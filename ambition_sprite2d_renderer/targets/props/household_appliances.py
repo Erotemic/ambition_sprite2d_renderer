@@ -8,7 +8,7 @@ opposite view is rendered from the object-space geometry, not a reflected PNG.
 from pathlib import Path
 
 from ...authoring.sheet_build import build_sheet
-from ..characters import barrow_minions, barrow_vacuum, barrow_blender, barrow_hair_dryer, barrow_sewing_machine
+from ..characters import barrow_minions, barrow_vacuum, barrow_blender, barrow_hair_dryer, barrow_sewing_machine, barrow_table_lamp
 
 
 def appliance_target(name, title, source, *, left=False):
@@ -51,6 +51,8 @@ for kind, title, source in (
     ('household_blender', 'Countertop Blender', barrow_blender),
     ('household_hair_dryer', 'Hair Dryer', barrow_hair_dryer),
     ('household_sewing_machine', 'Sewing Machine', barrow_sewing_machine),
+    ('household_table_lamp', 'Brass Table Lamp', barrow_table_lamp.prop_source(barrow_table_lamp.BRASS_LAMP)),
+    ('household_ceramic_lamp', 'Ceramic Table Lamp', barrow_table_lamp.prop_source(barrow_table_lamp.CERAMIC_LAMP)),
 ):
     TARGETS[kind] = appliance_target(kind, title, source)
     TARGETS[kind + '_left'] = appliance_target(kind + '_left', title, source, left=True)

@@ -11,11 +11,12 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import math
 
-from PIL import Image, ImageColor, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 from ...authoring.sheet_build import build_sheet
 from ...core.draw import blending_draw, resize_transparent_sprite
 from ...core.measure import body_metrics_for_box
+from ._lamp_art import draw_pleated_shade
 
 TARGET_NAME = "barrow_king"
 FRAME_SIZE = (448, 432)
@@ -449,22 +450,7 @@ def draw_staff(p, wrist, angle, light):
     # Warm light, with a broad pleated lampshade that reads at game scale.
     center=q.transform((0,-103))
     _glow(p.image,[center],34,(250,182,78,255),.35*light**2)
-    def shade(unlit, lit):
-        return tuple(round(_lerp(a, b, light)) for a, b in zip(ImageColor.getrgb(unlit), ImageColor.getrgb(lit)))
-
-    q.ellipse((0,-84),(10,4),GOLD,INK,1.2)
-    q.poly([(-16,-127),(12,-128),(19,-115),(33,-88),(25,-83),(-26,-83),(-32,-88)],shade("#5f4535", "#d09a53"),width=1.8)
-    q.poly([(-15,-124),(-7,-125),(-12,-88),(-26,-89)],shade("#8c674d", "#edc67e"),None)
-    q.poly([(-7,-125),(5,-126),(13,-88),(-12,-88)],shade("#a98262", "#fff4c7"),None)
-    q.poly([(5,-126),(12,-125),(28,-88),(13,-88)],shade("#7b5b46", "#e7b76f"),None)
-    for a,b in [((-16,-126),(-30,-88)),((-7,-125),(-12,-88)),((5,-126),(13,-88)),((12,-126),(30,-88))]:
-        q.line([a,b],"#a77a42",1.3)
-    q.line([(-30,-88),(-21,-84),(0,-83),(24,-84),(31,-88)],GOLD_DARK,3)
-    q.line([(-29,-89),(-21,-86),(0,-85),(24,-86),(30,-89)],GOLD_HI,1.2)
-    q.ellipse((0,-128),(9,2.7),GOLD,GOLD_DARK,1)
-    for x in range(-25,26,5):
-        q.line([(x,-83),(x+1,-78-abs(x)*.06)],GOLD,1)
-        q.ellipse((x+1,-78-abs(x)*.06),(1.2,1.9),GOLD_HI,GOLD_DARK,.5)
+    draw_pleated_shade(q, light)
     # The fingers overlap the shaft so the lamp cannot appear to float.
     q.poly([(-9,-9),(5,-9),(10,-5),(10,9),(1,12),(-9,6)],BONE,width=1.3)
     for y in [-6,-1,4,9]:
