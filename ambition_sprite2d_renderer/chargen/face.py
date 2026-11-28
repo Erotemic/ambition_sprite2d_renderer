@@ -19,6 +19,12 @@ corners. A clip asks for a face per frame with :func:`face_channels`.
 from __future__ import annotations
 
 from dataclasses import dataclass, fields, replace
+import functools
+import json
+import math
+import re
+from pathlib import Path
+from types import MappingProxyType
 from typing import Dict, Optional, Sequence, Tuple
 
 
@@ -140,6 +146,53 @@ def clamp(e: Expression) -> Expression:
             v = max(lo, min(hi, v))
         kw[name] = v
     return Expression(**kw)
+
+
+EXPRESSION_PROFILES = Path(__file__).resolve().parents[1] / "data" / "expression_profiles"
+
+
+def expression_profile_path(name: str) -> Path:
+    if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", name):
+        raise ValueError(f"invalid expression profile name: {name!r}")
+    return EXPRESSION_PROFILES / f"{name}.json"
+
+
+@functools.lru_cache(maxsize=64)
+def _load_expression_profile(path: Path, mtime_ns: int):
+    """Load sparse overrides without mutating the shared emotion palette."""
+    data = json.loads(path.read_text(encoding="utf8"))
+    if not isinstance(data, dict):
+        raise ValueError("expression profile must map expression names to parameters")
+    out = dict(FACES)
+    for name, overrides in data.items():
+        if name not in FACES or not isinstance(overrides, dict):
+            raise ValueError(f"unknown or malformed expression: {name!r}")
+        for key, value in overrides.items():
+            if key == "gaze":
+                if (not isinstance(value, list) or len(value) != 2 or
+                        any(isinstance(x, bool) or not isinstance(x, (int, float)) or not -1 <= x <= 1 for x in value)):
+                    raise ValueError(f"{name}.gaze requires two values in [-1, 1]")
+                overrides[key] = tuple(value)
+            elif key not in _RANGES:
+                raise ValueError(f"unknown expression parameter: {name}.{key}")
+            else:
+                lo, hi = _RANGES[key]
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not lo <= value <= hi:
+                    raise ValueError(f"{name}.{key} must be in [{lo}, {hi}]")
+        out[name] = replace(FACES[name], **overrides)
+    return MappingProxyType(out)
+
+
+def expression_palette(profile: str = ""):
+    """The existing face channels and visemes, with an optional authored look.
+
+    No profile means exactly the original palette. Profile files are data and
+    can be reused by alternate costumes or forms, independent of their rig.
+    """
+    if not profile:
+        return FACES
+    path = expression_profile_path(profile)
+    return _load_expression_profile(path, path.stat().st_mtime_ns)
 
 
 def with_viseme(e: Expression, viseme: str) -> Expression:

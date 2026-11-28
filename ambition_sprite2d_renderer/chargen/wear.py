@@ -368,6 +368,13 @@ def top_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     mask = all_of(neck, between(top - 1, hem))
     shaded_region(ctx, pt, shirt, top, hem, o.top_color, mask, lit=True)
     _top_folds(ctx, pt, shirt, profile, hem, o.top_color)
+    if o.top == "shirt" and o.outer == "coat" and o.outer_cut == "workwear":
+        # The shirt's narrow sewn placket follows its own surface beneath
+        # the open work coat. Avoid separate lines outlining the bust.
+        for angle,col in ((-4.,shade(o.top_color,.18)),(4.,light(o.top_color,.17))):
+            yy=[lerp(fig.y_nb+.09*T,hem-.035*T,i/24) for i in range(25)]
+            for run in surface_line(ctx,shirt,[(angle,y) for y in yy],thresh=.18):
+                pt.line(run,col,FINE*.58)
     if o.top == "sweater":
         rib = shade(o.top_color, 0.12)
         pt.flat(loft_region(ctx.view, shirt, top, fig.y_nb + 1.6, all_of(neck, between(fig.y_nb + 0.2, fig.y_nb + 1.6))), rib)
@@ -433,6 +440,7 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     out: List[Part] = []
     lower_margin = None
     open_lower = False
+    workwear = o.outer == "coat" and o.outer_cut == "workwear"
     if o.outer == "apron":
         bib = fig.y_chest - 0.04 * T
 
@@ -464,11 +472,15 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         _field_jacket(ctx, pt, shell, torso_bottom)
     else:
         half, lapel = {"vest": (6.0, 30.0), "jacket": (9.0, 22.0), "coat": (10.0, 24.0), "cardigan": (11.0, 16.0)}[o.outer]
+        if workwear:
+            half, lapel = 14.0, 32.0
         if not o.outer_open and o.outer != "vest":
             half, lapel = 0.0, 18.0 if o.outer != "cardigan" else 12.0
         edge = opening_edge(fig, shell, half, lapel)
         shaded_region(ctx, pt, shell, top, torso_bottom, col, opening(edge), lit=True)
-        if o.outer in ("jacket", "coat") and lapel:
+        if workwear:
+            _workcoat_details(ctx, pt, shell, edge, col, torso_bottom)
+        elif o.outer in ("jacket", "coat") and lapel:
             _lapels(ctx, pt, shell, edge, col)
         if not o.outer_open and o.outer != "vest":
             _buttons(ctx, pt, shell, [3.0], fig.y_chest, torso_bottom - 0.06 * T, 4 if o.outer != "cardigan" else 5, light(col, 0.35))
@@ -528,6 +540,86 @@ def _lapels(ctx: Ctx, pt: Paint, shell: Loft, edge, color: str) -> None:
         for run in surface_line(ctx, shell, [(sign * edge(y, inset(y)), y) for y in ys], out=0.10):
             pt.line(run, shade(color, 0.45), FINE)
 
+
+
+def _workcoat_details(ctx: Ctx, pt: Paint, shell: Loft, edge, color: str, bottom: float) -> None:
+    """Tailored canvas facings, topstitching and a tool pocket on one surface.
+
+    All landmarks are heights and surface angles, so a seam cannot drift
+    from the garment as its chest depth or camera direction changes.
+    """
+    fig, T, k = ctx.fig, ctx.fig.T, ctx.fig.k
+    top = fig.y_nb + .4*k
+    tip = fig.y_under + .025*T
+    seam = light(color,.25) if fig.spec.family == "void" else shade(color,.40)
+    stitch = light(color,.24)
+    facing_col = light(color,.10)
+    # Width of the collar, notch, lower lapel and tapered tip in cm.
+    # A single piece returns to the opening at the tip.
+    knots = ((top,.8*k), (fig.y_sh-.02*T,3.5*k),
+             (fig.y_sh+.075*T,2.1*k), (fig.y_sh+.105*T,3.5*k),
+             (fig.y_sh+.21*T,3.0*k), (tip,0.0))
+
+    def width(y):
+        for (a,x),(b,z) in zip(knots,knots[1:]):
+            if y <= b:
+                return lerp(x,z,max(0.,min(1.,(y-a)/max(1e-6,b-a))))
+        return 0.
+
+    def margin(a,y):
+        aa=abs(wrap180(a))
+        return min(aa-edge(y),edge(y,width(y))-aa)*.2
+
+    pt.flat(loft_region(ctx.view,shell,top,tip,margin),facing_col)
+    ys=sorted({y for y,_ in knots}|{lerp(top,tip,i/24) for i in range(25)})
+    for sign in (-1.,1.):
+        # Outer fold edge, followed by a narrow inset topstitch. Do not
+        # draw a second independent lapel on top of the already-cut coat.
+        for run in surface_line(ctx,shell,[(sign*edge(y,width(y)),y) for y in ys],out=.045,thresh=.13):
+            pt.line(run,seam,FINE*.95,smooth=False)
+        for run in surface_line(ctx,shell,[(sign*edge(y,max(0.,width(y)-.32*k)),y) for y in ys[1:-2]],out=.07,thresh=.16):
+            pt.line(run,stitch,FINE*.52,smooth=False)
+        # The opening is reinforced below the lapel. The line ends under
+        # the belt, rather than tracking an arbitrary chest silhouette.
+        yy=[lerp(tip,bottom-.025*T,i/14) for i in range(15)]
+        for run in surface_line(ctx,shell,[(sign*edge(y,.55*k),y) for y in yy],thresh=.15):
+            pt.line(run,stitch,FINE*.75)
+        # Side seam and the small fold of surplus cloth above the belt.
+        ys2=[lerp(fig.y_under+.015*T,fig.y_belt-.025*T,i/14) for i in range(15)]
+        for run in surface_line(ctx,shell,[(sign*lerp(85.,73.,i/14),y) for i,y in enumerate(ys2)],thresh=.18):
+            pt.line(run,seam,FINE*.75)
+        _cloth_fold(ctx,pt,shell,fig.y_under+.02*T,fig.y_belt-.015*T,
+                    sign*59,sign*43,4.8,color,.65)
+        _cloth_fold(ctx,pt,shell,fig.y_waist-.045*T,fig.y_belt-.012*T,
+                    sign*119,sign*108,4.2,color,.48)
+
+    # A small patch pocket with its flap is attached to the right front
+    # panel. Its own angle reverses in mirrored art, not its anatomical side.
+    center=-47.*ctx.view.lateral
+    y0,y1=fig.y_under-.015*T,fig.y_under+.135*T
+    if visible(ctx,center,.16):
+        pocket=all_of(opening(edge),_box(center,13.,y0,y1))
+        pt.region(loft_region(ctx.view,shell,y0,y1,pocket),shade(color,.10),outline=FINE*.65)
+        flap_end=y0+.047*T
+        flap=all_of(opening(edge),_box(center,14.5,y0-.010*T,flap_end))
+        pt.region(loft_region(ctx.view,shell,y0-.010*T,flap_end,flap),light(color,.12),outline=FINE*.65)
+        yy=[lerp(flap_end+.012*T,y1-.012*T,i/8) for i in range(9)]
+        for sign in (-1.,1.):
+            for run in surface_line(ctx,shell,[(center+sign*10.4,y) for y in yy],thresh=.14):
+                pt.line(run,stitch,FINE*.52)
+        pt.dot(ctx.p(shell.point(center,flap_end-.012*T,.18*k)),.46*k,
+               '#e9e9e9' if fig.spec.family == 'void' else '#b58a4b')
+
+    # Back yoke and center seam are placed on the rear surface, including
+    # the oblique rear views. Stitch marks follow the same curve.
+    for offset,col,line_w in ((0.,seam,FINE*.92),(.48*k,stitch,FINE*.60)):
+        rear=[(a,fig.y_sh+(.16+.065*math.sin(math.radians(a-90)))*T+offset)
+              for a in range(92,269,5)]
+        for run in surface_line(ctx,shell,rear,thresh=.13):
+            pt.line(run,col,line_w)
+    rear_y=fig.y_sh+.225*T
+    for run in surface_line(ctx,shell,[(180.,lerp(rear_y,fig.y_belt,i/14)) for i in range(15)],thresh=.15):
+        pt.line(run,seam,FINE*.75)
 
 def _box(alpha: float, half: float, y0: float, y1: float):
     """Covered inside a box on a loft: ``half`` degrees each side of
@@ -770,6 +862,31 @@ def _belt(ctx: Ctx, pt: Paint, shell: Loft, y: float) -> None:
         pt.region([q], "#c9a24a", outline=FINE * 0.7)
 
 
+
+def _workcoat_belt(ctx: Ctx, pt: Paint, shell: Loft, y: float) -> None:
+    """The outer utility belt encloses the garment, not the bare pelvis."""
+    fig, k = ctx.fig, ctx.fig.k
+    monochrome=fig.spec.family == "void"
+    col = '#19191b' if monochrome else '#50382b'
+    w = 1.35*k
+    pt.region(loft_region(ctx.view,shell,y-w,y+w),col,outline=FINE*.95)
+    for off in (-.88*k,.88*k):
+        for run in surface_line(ctx,shell,[(a,y+off) for a in range(-180,181,5)],thresh=.10):
+            pt.line(run,light(col,.24),FINE*.60)
+    # The rectangular buckle has thickness and shares the forward facing
+    # plane of the belt; its width naturally foreshortens in the turn.
+    if visible(ctx,0.,.16):
+        center=shell.point(0.,y,.35*k)
+        def rect(rx,ry):
+            return [ctx.p(add3(center,(x*k,z*k,0.))) for x,z in ((-rx,-ry),(rx,-ry),(rx,ry),(-rx,ry))]
+        metal='#efefef' if monochrome else '#c79b52'
+        pt.region([rect(1.85,1.45)],metal,outline=FINE*.85)
+        pt.flat([rect(1.12,.78)],col)
+        pt.line([ctx.p(add3(center,(-.4*k,0.,.06))),ctx.p(add3(center,(1.12*k,0.,.06)))],metal,FINE*.80)
+    for a in (-48,-32,32,48,160,180,200):
+        if visible(ctx,a,.23):
+            pt.dot(ctx.p(shell.point(a,y,.08*k)),.22*k,light(col,.42))
+
 def accessory_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     fig, o, plan = ctx.fig, ctx.fig.spec.outfit, ctx.plan
     out: List[Part] = []
@@ -777,7 +894,10 @@ def accessory_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     _, shirt = fitted_top(ctx)
     if "belt" in o.accessories:
         pt = ctx.new()
-        if plan["tucked"] or o.top == "tunic":
+        if o.outer == "coat" and o.outer_cut == "workwear":
+            _workcoat_belt(ctx,pt,outer_shell(ctx).shell(.62*fig.k),fig.y_belt+.01*T)
+            out.append(Part("torso__belt", "torso", 33.25, pt.els, "Coat utility belt", feature="acc:belt"))
+        elif plan["tucked"] or o.top == "tunic":
             if plan["tucked"]:
                 _belt(ctx, pt, fig.torso.shell(1.0), fig.y_belt + 0.01 * T)
                 out.append(Part("pelvis__belt", "pelvis", zmap["pelvis"] + LAYER["acc"], pt.els, "Belt", feature="acc:belt"))

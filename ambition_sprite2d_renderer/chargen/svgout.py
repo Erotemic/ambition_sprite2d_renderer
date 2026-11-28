@@ -119,6 +119,17 @@ class El:
     opacity: float = 1.0
 
 
+@dataclass(frozen=True)
+class SvgFragment:
+    """Trusted SVG art in local coordinates, including private clip paths.
+
+    The outer group receives the rig's element ID. The caller must namespace
+    every private ID within the fragment. No runtime SVG interpreter is added.
+    """
+    xml: str
+    transform: str = ""
+
+
 def simplify(pts: Sequence[Point], tol: float = 0.035, closed: bool = True) -> List[Point]:
     """Ramer-Douglas-Peucker: drop points within ``tol`` cm of the line."""
     pts = list(pts)
@@ -261,7 +272,9 @@ class Paint:
         self.els.append(El(self.cv.smooth_d(pts), fill=color))
 
 
-def element_xml(el: El, eid: str) -> str:
+def element_xml(el: El | SvgFragment, eid: str) -> str:
+    if isinstance(el, SvgFragment):
+        return f'<g id="{eid}" transform="{el.transform}">{el.xml}</g>'
     attrs = [f'id="{eid}"', f'd="{el.d}"']
     attrs.append(f'fill="{el.fill}"')
     if el.stroke != "none" and el.width > 0.0:
@@ -271,5 +284,5 @@ def element_xml(el: El, eid: str) -> str:
     return "<path " + " ".join(attrs) + "/>"
 
 
-__all__ = ["Canvas", "El", "FINE", "INK", "OUTLINE", "Paint", "STANDARD", "Style", "element_xml", "light", "luminance", "mix", "shade", "style",
+__all__ = ["Canvas", "El", "SvgFragment", "FINE", "INK", "OUTLINE", "Paint", "STANDARD", "Style", "element_xml", "light", "luminance", "mix", "shade", "style",
            "using"]

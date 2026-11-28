@@ -18,24 +18,29 @@ body:
   waist: 0.96
   hips: 1.0
   bust: 0.55
+  bust_profile: natural
   legs: 1.0
   limbs: 1.0
   age: 0.3
 face:
+  construction: anatomical
+  expression_profile: fia
   eye_shape: almond
-  eye_size: 1.05
-  eye_spacing: 1.05
-  brow: angled
-  brow_weight: 0.9
-  nose: button
-  nose_size: 0.9
+  eye_size: 1.03
+  eye_spacing: 1.02
+  brow: arched
+  brow_weight: 0.88
+  nose: upturned
+  nose_size: 1.06
+  relief: 0.83
   mouth: smirk
-  mouth_width: 0.95
-  lips: 0.95
+  mouth_width: 0.98
+  lips: 1.12
   jaw: round
-  jaw_width: 0.92
-  chin: 0.9
-  ears: 1.0
+  jaw_width: 0.91
+  jaw_roundness: 0.92
+  chin: 0.72
+  ears: 0.88
   ear_angle: 0.2
 hair:
   style: ponytail
@@ -46,11 +51,13 @@ palette:
   eyes: '#ffffff'
 outfit:
   top: shirt
+  top_fit: regular
   sleeves: rolled
   neckline: collar
   top_color: '#111113'
   tucked: true
   outer: coat
+  outer_cut: workwear
   outer_length: knee
   outer_color: '#0b0b0c'
   outer_open: true

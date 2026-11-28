@@ -1,0 +1,67 @@
+"""The bespoke head uses the existing SVG-part and face-channel contracts."""
+from dataclasses import replace
+from xml.etree import ElementTree as ET
+import json
+import re
+
+from ambition_sprite2d_renderer.chargen.custom_head import head_art_for
+from ambition_sprite2d_renderer.chargen.face import all_face_channel_names, face_channels
+from ambition_sprite2d_renderer.chargen.geometry import VIEW_BY_KEY
+from ambition_sprite2d_renderer.chargen.rig import draw_views, character_svg, view_document
+from ambition_sprite2d_renderer.chargen.spec import generate
+from ambition_sprite2d_renderer.chargen.svgout import SvgFragment
+from ambition_sprite2d_renderer.targets.characters.fia import load_spec, hybrid_rig, fia_clips
+
+
+def assert_refs(root):
+    ids = [e.get('id') for e in root.iter() if e.get('id')]
+    assert len(ids) == len(set(ids))
+    for e in root.iter():
+        for v in e.attrib.values():
+            assert all(ref in ids for ref in re.findall(r'url\(#([^)]*)\)', v))
+
+
+def test_custom_head_keeps_face_channel_and_pivot_contract(tmp_path):
+    view = VIEW_BY_KEY['front_3q']
+    bones = []
+    for look in ('fia', 'fia_touched', 'fia_void'):
+        spec = load_spec(look)
+        assert head_art_for(spec) is not None
+        fig, (dv,) = draw_views(spec, [view])
+        parts = {p.name: p for p in dv.parts}
+        assert parts['hair_back'].attachment[0] == 'head'
+        assert parts['hair_back'].bone == 'ponytail'
+        assert parts['hair_tie'].bone == 'head'
+        assert isinstance(parts['head'].els[0], SvgFragment)
+        assert set(all_face_channel_names()) <= {p.opacity for p in dv.parts}
+        assert parts['face_eyes__neutral'].opacity_default == 1
+        assert parts['face_eyes__angry'].opacity_default == 0
+        assert parts['face_eyes__neutral'].els != parts['face_eyes__angry'].els
+        assert parts['face_mouth__neutral__a'].els != parts['face_mouth__neutral__rest'].els
+        assert not any(p.name == 'hair__overlay' for p in dv.parts)
+        doc = view_document(spec, fig, dv, tmp_path/'probe.svg', tmp_path)
+        bones.append(doc['bones'])
+    assert bones[0] == bones[1] == bones[2]
+    assert head_art_for(generate('average_female', 1)) is None
+
+
+def test_custom_head_hybrid_scopes_clip_refs(tmp_path):
+    view = VIEW_BY_KEY['front_3q']
+    rigs = []
+    for look in ('fia_touched','fia_void'):
+        spec = load_spec(look)
+        v = replace(view, mirrored=True)
+        fig, (dv,) = draw_views(spec, [v])
+        svg = tmp_path/f'{look}.svg'
+        svg.write_text(character_svg(spec, [v], state=face_channels('happy','a')))
+        assert_refs(ET.parse(svg).getroot())
+        doc = view_document(spec, fig, dv, svg, tmp_path)
+        doc['clips'] = fia_clips(fig,v,doc,names=['idle'])
+        path = tmp_path/f'{look}.rig.json'
+        path.write_text(json.dumps(doc))
+        rigs.append(path)
+    hybrid = hybrid_rig(*rigs,view.key,tmp_path/'hybrid')
+    data = json.loads(hybrid.read_text())
+    root = ET.parse(hybrid.parent/data['svg_source']['path']).getroot()
+    assert_refs(root)
+    assert any(el.get('clip-path','').startswith('url(#src-') for el in root.iter())

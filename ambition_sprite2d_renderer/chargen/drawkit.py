@@ -15,7 +15,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from .body import Figure
 from .geometry import Loft, Point, Vec3, View, add3, capsule, capsule_band, column_bands, cross3, ellipse3, loft_region, norm3, scale3, sub3, tube, wrap180
-from .svgout import FINE, INK, OUTLINE, Canvas, El, Paint, luminance, mix, shade, style
+from .svgout import FINE, INK, OUTLINE, Canvas, El, SvgFragment, Paint, luminance, mix, shade, style
 
 Margin = Callable[[float, float], float]
 #: (depth word, the character's side, the side's sign on ``l``)
@@ -27,7 +27,7 @@ class Part:
     name: str
     bone: str
     z: float
-    els: List[El]
+    els: List[El | SvgFragment]
     label: str
     opacity: Optional[str] = None
     opacity_default: Optional[int] = None
@@ -35,6 +35,8 @@ class Part:
     # An authored outline behind other articulated parts. Replacing its
     # parent with hand-drawn art must also remove this generated backing.
     backing_for: Optional[str] = None
+    # Optional auxiliary attachment: parent bone, projected pivot (cm).
+    attachment: Optional[Tuple[str, Point]] = None
 
 
 @dataclass

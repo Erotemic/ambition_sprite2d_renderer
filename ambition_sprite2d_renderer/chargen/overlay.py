@@ -27,6 +27,10 @@ one rig part of that view::
   the art follows across and down. The file's ``data-overlay-ref`` holds
   each measure of the figure the art was drawn on, so the art grows and
   shrinks with the body (a taller character, a longer trunk).
+* ``data-overlay-bone`` and ``data-overlay-pivot`` (two local SVG coordinates)
+  optionally bind the artwork to a new auxiliary bone parented to the original
+  part's bone (or the explicit ``data-overlay-parent`` bone). Motion uses the new bone's existing rotation channel. ``data-overlay-z``
+  optionally sets the layer independently of the parent, including in previews.
 * ``data-overlay-gear="true"``: the part is one of a target's own gear
   (``extras``), not the generator's. The group is drawn when the gear is
   (inside ``extras.using``) and skipped when the spec is drawn alone (the
@@ -53,7 +57,7 @@ import math
 import re
 from dataclasses import replace
 from pathlib import Path
-from typing import Callable, Dict, List, Mapping, Sequence, Tuple
+from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 from xml.etree import ElementTree as ET
 
 from . import extras
@@ -108,8 +112,10 @@ def path_of(name: str) -> Path:
 class Group:
     """One group of a cell: the art of one part in one view."""
 
-    def __init__(self, part: str, mode: str, anchor: str, scale: Tuple[str, str], els: List[Tuple[List, dict]], gear: bool = False) -> None:
+    def __init__(self, part: str, mode: str, anchor: str, scale: Tuple[str, str], els: List[Tuple[List, dict]], gear: bool = False,
+                 *, bone: Optional[str] = None, pivot: Optional[Point] = None, z: Optional[float] = None, parent: Optional[str] = None) -> None:
         self.part, self.mode, self.anchor, self.scale, self.els, self.gear = part, mode, anchor, scale, els, gear
+        self.bone, self.pivot, self.z, self.parent = bone, pivot, z, parent
 
 
 class Overlay:
@@ -178,7 +184,25 @@ def parse(text: str, name: str = "overlay") -> Overlay:
             gear = g.attrib.get("data-overlay-gear", "false")
             if gear not in ("true", "false"):
                 raise ValueError(f"{where}: data-overlay-gear is {gear!r}, not true or false")
-            groups.append(Group(part, mode, anchor, scale, els, gear == "true"))  # type: ignore[arg-type]
+            bone = g.attrib.get("data-overlay-bone")
+            raw_pivot = g.attrib.get("data-overlay-pivot")
+            if (bone is None) != (raw_pivot is None):
+                raise ValueError(f"{where}: bone and pivot must be supplied together")
+            pivot = None
+            if bone is not None:
+                if not re.fullmatch(r"[a-z][a-z0-9_]*", bone):
+                    raise ValueError(f"{where}: invalid auxiliary bone name {bone!r}")
+                coords = tuple(map(float, raw_pivot.split()))
+                if len(coords) != 2 or not all(map(math.isfinite, coords)):
+                    raise ValueError(f"{where}: pivot must be two finite coordinates")
+                pivot = coords
+            parent = g.attrib.get("data-overlay-parent")
+            if parent is not None and (bone is None or not re.fullmatch(r"[a-z][a-z0-9_]*", parent) or parent == bone):
+                raise ValueError(f"{where}: parent requires a distinct auxiliary bone")
+            z = float(g.attrib["data-overlay-z"]) if "data-overlay-z" in g.attrib else None
+            if z is not None and not math.isfinite(z):
+                raise ValueError(f"{where}: z must be finite")
+            groups.append(Group(part, mode, anchor, scale, els, gear == "true", bone=bone, pivot=pivot, z=z, parent=parent))
         cells[view] = groups
     return Overlay(name, ref, cells)
 
@@ -315,7 +339,7 @@ def to_d(segs, fn: Callable[[Point], Point]) -> str:
 # ---- drawing -------------------------------------------------------------------------------------
 
 
-def apply(fig: Figure, view: View, canvas: Canvas, parts: Sequence[Part], joints: Mapping[str, Point]) -> List[Part]:
+def apply(fig: Figure, view: View, canvas: Canvas, parts: Sequence[Part], joints: Mapping[str, Point], *, skip_parts: frozenset[str] = frozenset()) -> List[Part]:
     """``parts`` with the spec's overlay drawn on them (unchanged without one)."""
     name = getattr(fig.spec, "overlay", "")
     if not name:
@@ -328,6 +352,8 @@ def apply(fig: Figure, view: View, canvas: Canvas, parts: Sequence[Part], joints
     out = list(parts)
     replaced = set()
     for g in groups:
+        if g.part in skip_parts:
+            continue  # The selected bespoke art owns this part.
         where = f"overlay {name}, view {view.key}, part {g.part}"
         if g.part not in by_name:
             if g.gear and not extras.active():
@@ -347,11 +373,19 @@ def apply(fig: Figure, view: View, canvas: Canvas, parts: Sequence[Part], joints
                   cap=paint["cap"], opacity=paint["opacity"]) for segs, paint, k in g.els]
         i = by_name[g.part]
         target = out[i]
+        binding = {}
+        if g.bone is not None:
+            assert g.pivot is not None
+            anchor = joints[g.anchor]
+            pivot = (anchor[0] + g.pivot[0] * sx / canvas.unit,
+                     anchor[1] + g.pivot[1] * sy / canvas.unit)
+            binding.update(bone=g.bone, attachment=(g.parent or target.bone, pivot))
+        z = g.z if g.z is not None else target.z + (0.01 if g.mode == "over" else 0.0)
         if g.mode == "replace":
-            out[i] = replace(target, els=els)
+            out[i] = replace(target, els=els, z=z, **binding)
             replaced.add(target.name)
         else:
-            out.append(replace(target, name=f"{target.name}__overlay", z=target.z + 0.01, els=els, label=f"{target.label} (overlay)"))
+            out.append(replace(target, name=f"{target.name}__overlay", z=z, els=els, label=f"{target.label} (overlay)", **binding))
     # A complete replacement owns the silhouette as well as its foreground
     # fill. Do not leave a procedurally generated backing under that artwork.
     return [p for p in out if p.backing_for not in replaced]

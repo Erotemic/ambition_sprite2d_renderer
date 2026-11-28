@@ -71,9 +71,9 @@ class GarmentLoft(Loft):
     against the interpolated body at *every* height. Cache repeated heights
     (the shading and the outline sample the same rings).
     """
-    def __init__(self, heights: Sequence[float], section: Callable[[float], RingKey], bumps=()):
+    def __init__(self, heights: Sequence[float], section: Callable[[float], RingKey], bumps=(), forward_bumps=()):
         self._profile_section = lru_cache(maxsize=1024)(section)
-        super().__init__([self._profile_section(y) for y in heights], list(bumps))
+        super().__init__([self._profile_section(y) for y in heights], list(bumps), forward_bumps=list(forward_bumps))
 
     def section(self, y: float) -> RingKey:
         return self._profile_section(max(self.top, min(self.bottom, y)))
@@ -83,7 +83,8 @@ class GarmentLoft(Loft):
         def section(y: float) -> RingKey:
             r = self.section(y)
             return replace(r, rx=r.rx + t, rzf=r.rzf + t, rzb=r.rzb + t)
-        return GarmentLoft([r.y for r in self.keys], section, self.bumps if bumps else ())
+        return GarmentLoft([r.y for r in self.keys], section, self.bumps if bumps else (),
+                           self.forward_bumps if bumps else ())
 
 
 def radial_allowance(inner: RingKey, outer: RingKey, alpha: float) -> float:
@@ -111,7 +112,10 @@ def top_shell(fig: Figure, plan: dict, profile: TopProfile) -> Loft:
     # uninterrupted unless it is actually tucked.
     gathered = tucked or (fig.spec.outfit.top == "tunic" and "belt" in fig.spec.outfit.accessories)
     gather_y = fig.y_belt if gathered else hem
-    start = fig.y_chest
+    natural = fig.female and fig.spec.body.bust_profile == "natural"
+    # Hang from the actual fullest part of the chest, not a higher ring.
+    start = (body.forward_bumps[0].apex if body.forward_bumps else
+             fig.y_sh + (fig.spec.body.bust_height - .05*fig.spec.body.bust_lift)*fig.T) if natural else fig.y_chest
     end = max(start + .12 * fig.T, gather_y)
     chest, bottom = body_section(start), body_section(end)
     hold = 1.0 - profile.cling
@@ -120,10 +124,13 @@ def top_shell(fig: Figure, plan: dict, profile: TopProfile) -> Loft:
 
     @lru_cache(maxsize=1024)
     def body_front(y: float) -> float:
-        # The garment does not reproduce the individual bust or belly lobes.
-        # Bridge the full depth of the front, and retain only the residual
-        # directional displacement needed to contain the body.
+        # Radial relief here is only the legacy bust or the belly. The
+        # natural bust has its own anterior field, handled separately below.
         return max((sum(b(a, y) for b in body.bumps) for a in range(-85, 86, 5)), default=0.)
+
+    @lru_cache(maxsize=1024)
+    def anterior_peak(y: float) -> float:
+        return max((sum(b(a,y) for b in body.forward_bumps) for a in range(0,90,5)), default=0.)
 
     def ease(y: float) -> float:
         # Smooth transitions in physical height, including the neckline.
@@ -150,12 +157,20 @@ def top_shell(fig: Figure, plan: dict, profile: TopProfile) -> Loft:
         hanging_b = lerp(chest.rzb, bottom.rzb, q)
         rx = r.rx + e + weight * max(0., hanging_x - r.rx)
         front = r.rzf + e + weight * max(body_front(y), hanging_f - r.rzf, 0.)
+        if natural:
+            # Transfer some volume into the broad front of the shirt, with a
+            # downward drape after the apex. Do not inflate its side width.
+            # Unlike the legacy path, neither displacement is radial.
+            peak = anterior_peak(y)
+            hanging = anterior_peak(start) * (1-q) if y >= start else peak
+            drape = lerp(peak, hanging, smoothstep(start,start+.12*fig.T,y))
+            front += hold * max(peak, drape)
         back = r.rzb + e + weight * max(0., hanging_b - r.rzb)
         if gathered:
             # A tuck/waist belt gathers cloth at a narrow ring, but a fold
             # of surplus fabric sits above it (blousing).
             gather = smoothstep(gather_y - .16 * fig.T, gather_y, y) * (1. - smoothstep(gather_y, gather_y + .07 * fig.T, y))
-            puff = profile.blouse * gauss(y, gather_y - .115 * fig.T, .07 * fig.T)
+            puff = profile.blouse * (.30 if natural else 1.) * gauss(y, gather_y - .115 * fig.T, .07 * fig.T)
             rx = lerp(rx + .45*puff, r.rx + clearance, gather)
             front = lerp(front + .85*puff, r.rzf + clearance, gather)
             back = lerp(back + .28*puff, r.rzb + clearance, gather)
@@ -171,10 +186,26 @@ def top_shell(fig: Figure, plan: dict, profile: TopProfile) -> Loft:
     def residual(alpha: float, y: float) -> float:
         bump = sum(b(alpha, y) for b in body.bumps)
         needed = bump + clearance - radial_allowance(body_section(y), section(y), alpha)
-        return max(bump * profile.cling, needed, 0.)
+        # Smooth woven clothing bridges the middle of the chest instead of
+        # reproducing two separate lobes; still enforce body clearance.
+        cling = profile.cling
+        return max(bump * cling, needed, 0.)
+
+    def forward_residual(alpha: float, y: float) -> float:
+        depth = sum(b(alpha,y) for b in body.forward_bumps)
+        if not depth:
+            return 0.
+        a = math.radians(alpha)
+        r, g = body_section(y), section(y)
+        c = max(0., math.cos(a))**(2.0/max(1.0,r.sq))
+        # Clearance not already provided by the wider front or radial ease.
+        radial_delta = (residual(alpha,y)-sum(b(alpha,y) for b in body.bumps)) if body.bumps else 0.
+        needed = depth - (g.rzf-r.rzf)*c - radial_delta*math.cos(a)
+        return max(profile.cling * depth, needed, 0.)
 
     heights = sorted({r.y for r in body.keys} | {hem, gather_y})
-    return GarmentLoft(heights, section, (residual,) if body.bumps else ())
+    return GarmentLoft(heights, section, (residual,) if body.bumps else (),
+                       (forward_residual,) if body.forward_bumps else ())
 
 
 def fitted_top(ctx: Ctx) -> tuple[TopProfile, Loft]:
@@ -199,15 +230,42 @@ def outer_shell(ctx: Ctx) -> Loft:
         if o.outer in ("none", "kimono"):
             return bare if o.outer == "kimono" else fitted_top(ctx)[1]
         _, inner = fitted_top(ctx)
+        workwear = o.outer == "coat" and o.outer_cut == "workwear"
         room = .45 * fig.k
         bare_section = lru_cache(maxsize=1024)(bare.section)
         @lru_cache(maxsize=1024)
         def section(y: float) -> RingKey:
             a, b = bare_section(y), inner.section(y)
-            return replace(a, rx=max(a.rx, b.rx+room), rzf=max(a.rzf, b.rzf+room), rzb=max(a.rzb, b.rzb+room))
+            if not workwear:
+                return replace(a, rx=max(a.rx, b.rx+room), rzf=max(a.rzf, b.rzf+room), rzb=max(a.rzb, b.rzb+room))
+            # A canvas coat has room at the shoulders and through the chest,
+            # then gathers toward a belt. Front depth bridges residual shirt
+            # lobes; it does not use an inflated uniformly round torso.
+            upper = smoothstep(fig.y_nb, fig.y_sh+.08*fig.T, y)
+            taper = 1.0 - smoothstep(fig.y_under, fig.y_belt, y)
+            ease = fig.k * (.22 + .52 * upper * taper)
+            residual = max((sum(f(a,y) for f in inner.bumps) for a in range(-65,66,10)), default=0.)
+            if inner.forward_bumps:
+                residual = max((sum(f(a,y) for f in inner.forward_bumps) for a in range(0,90,5)), default=0.)
+            bridge = .20 * residual * upper * taper
+            return replace(a, rx=max(a.rx,b.rx+room+ease),
+                           rzf=max(a.rzf,b.rzf+room+.40*ease+bridge),
+                           rzb=max(a.rzb,b.rzb+room+.55*ease))
         def bump(a: float, y: float) -> float:
             g = section(y)
             return max(0., sum(b(a,y) for b in bare.bumps) - radial_allowance(bare_section(y), g, a),
                        sum(b(a,y) for b in inner.bumps) + .20 * fig.k - radial_allowance(inner.section(y), g, a))
-        ctx.extra["outer_shell"] = GarmentLoft([r.y for r in bare.keys], section, (bump,) if bare.bumps else ())
+        def forward_bump(alpha: float, y: float) -> float:
+            g = section(y)
+            cosine = max(0., math.cos(math.radians(alpha)))
+            if not cosine:
+                return 0.
+            def needed(source: Loft, ring: RingKey) -> float:
+                depth = sum(f(alpha,y) for f in source.forward_bumps)
+                radial_delta = (bump(alpha,y)-sum(f(alpha,y) for f in source.bumps)) if bare.bumps else 0.
+                return depth - (g.rzf-ring.rzf)*cosine**(2/max(1.,ring.sq)) - radial_delta*cosine
+            depth = sum(f(alpha,y) for f in inner.forward_bumps)
+            return max(0., .60*depth, needed(bare,bare_section(y)), needed(inner,inner.section(y)))
+        ctx.extra["outer_shell"] = GarmentLoft([r.y for r in bare.keys], section, (bump,) if bare.bumps else (),
+                                                (forward_bump,) if bare.forward_bumps else ())
     return ctx.extra["outer_shell"]  # type: ignore[return-value]

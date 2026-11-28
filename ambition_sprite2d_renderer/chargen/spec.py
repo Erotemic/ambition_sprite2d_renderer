@@ -79,7 +79,7 @@ HATS = ("none", "cap", "flat_cap", "brimmed", "beanie", "headscarf", "top_hat", 
         "campaign")
 #: ``obi``: the wide sash of a kimono, knotted at the back (``outfit.obi_knot``).
 ACCESSORIES = ("glasses", "scarf", "belt", "necklace", "suspenders", "webbing", "dog_tags", "obi", "bow_tie")
-SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl", "kangaroo")
+SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl")
 EAR_STYLES = ("default", "floppy", "pointed")
 #: A dog's coat marking, in its second colour (the hair colour): a dark
 #: ``mask`` over the muzzle and round the eyes, a white ``blaze`` up the middle
@@ -147,6 +147,14 @@ class Body:
     hips: float = 1.0
     belly: float = 0.0
     bust: float = 0.0
+    #: Optional lower, fuller chest geometry; classic keeps older art stable.
+    bust_profile: str = "classic"
+    #: Apex measured down from the shoulder to the hip, natural profile only.
+    bust_height: float = 0.29
+    #: Width of the supported anterior volume, independent of the rib cage.
+    bust_width: float = 1.0
+    #: Vertical support: negative settles lower, positive lifts higher.
+    bust_lift: float = 0.0
     legs: float = 1.0
     arms: float = 1.0
     neck: float = 1.0
@@ -174,6 +182,17 @@ class Face:
     ear_angle: float = 0.3
     #: Face paint (``MAKEUPS``).
     makeup: str = "none"
+    #: Optional named expression overrides, shared across character looks.
+    expression_profile: str = ""
+    #: Human facial relief: 0 preserves the classic look; 1 adds a more
+    #: sculpted bridge, orbital sockets, cheeks and restrained cel planes.
+    relief: float = 0.0
+    #: Round the underside of the jaw toward the chin in three dimensions.
+    #: Zero retains the original loft; one gives a fully tapered chin.
+    jaw_roundness: float = 0.0
+    #: Alternative human facial construction: deeper, more frontal orbital
+    #: surfaces, projected eyelids, and integrated lip planes.
+    construction: str = "classic"
 
 
 @dataclass
@@ -203,11 +222,11 @@ class Head:
     #: Dog: the step from the brow down to the muzzle, 1 as drawn; less runs
     #: the forehead into the muzzle (a hound), more domes it (a boxer).
     stop: float = 1.0
-    #: The width of the skull.
+    #: Dog: the breadth of the skull.
     skull: float = 1.0
     #: Dog: how far the upper lip (the flews) hangs over the jaw, 0 tight.
     flews: float = 0.0
-    #: The length of the ear.
+    #: Dog: the ear's length.
     ear_length: float = 1.0
     #: Dog: a floppy ear folded forward (a button ear), a pointed ear's tip
     #: tipped over; 0 is the plain ear.
@@ -256,8 +275,6 @@ class Head:
     #: Finch: a red patch round the beak and over the face (a goldfinch's, a
     #: house finch's), its strength; 0 for none.
     face_patch: float = 0.0
-    #: Kangaroo: strength of the light cheek stripe and dark muzzle patches.
-    cheek_stripe: float = 1.0
     #: Rabbit: the ears lopped, 0 upright .. 1 hanging down beside the face.
     ear_lop: float = 0.0
     #: Ram: the horns' size, 1 as drawn; 0 for none (a polled head).
@@ -320,6 +337,8 @@ class Outfit:
     #: How much a long coat's skirt flares out at its hem (0 as cut, 1 a
     #: full swing).
     outer_flare: float = 0.0
+    #: Workwear: structured canvas, a wider opening and sewn construction.
+    outer_cut: str = "classic"
     #: The top's fit (``TOP_FITS``) and how much looser than that it hangs
     #: (0 as fitted, 1 the loosest): body and sleeves more than the collar.
     top_fit: str = "auto"
@@ -434,13 +453,21 @@ SPECIES_KNOBS: Dict[str, Tuple[str, ...]] = {
     "bear": ("ear_size",),
     "ram": ("horns", "horn_style", "beard"),
     "owl": ("ear_tufts", "disc"),
-    "kangaroo": ("skull", "ear_length", "cheek_stripe"),
 }
 HEAD_KNOB_DEFAULTS: Dict[str, Any] = {f.name: f.default for f in fields(Head) if f.name not in ("species", "muzzle", "ears")}
 #: Fields added after the first records: a record writes one only when it is
 #: not at its default, so an older record (and its SVG) stays as it was.
 OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
+    ("body", "bust_profile"): "classic",
+    ("body", "bust_height"): 0.29,
+    ("body", "bust_width"): 1.0,
+    ("body", "bust_lift"): 0.0,
+    ("outfit", "outer_cut"): "classic",
     ("face", "makeup"): "none",
+    ("face", "expression_profile"): "",
+    ("face", "relief"): 0.0,
+    ("face", "jaw_roundness"): 0.0,
+    ("face", "construction"): "classic",
     ("hair", "ornaments"): 0,
     ("hair", "ornament_color"): "",
     ("outfit", "trim_color"): "",
@@ -461,6 +488,10 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
 def _section_from_dict(kind, value: Mapping[str, Any], where: str):
     if not isinstance(value, Mapping):
         raise ValueError(f"{where} must be a mapping")
+    value = dict(value)
+    if where == "body" and "bust_sag" in value and "bust_lift" not in value:
+        # Backwards compatibility: positive sag settled the apex lower.
+        value["bust_lift"] = -float(value.pop("bust_sag"))
     unknown = set(value) - {f.name for f in fields(kind)}
     if unknown:
         raise ValueError(f"unknown {where} fields: {sorted(unknown)}")
@@ -479,6 +510,9 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "body.hips": (0.85, 1.4),
     "body.belly": (0.0, 1.0),
     "body.bust": (0.0, 1.0),
+    "body.bust_height": (0.25, 0.39),
+    "body.bust_width": (0.8, 1.2),
+    "body.bust_lift": (-1.0, 1.0),
     "body.legs": (0.9, 1.1),
     "body.arms": (0.9, 1.1),
     "body.neck": (0.8, 1.2),
@@ -488,6 +522,8 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "face.eye_spacing": (0.85, 1.15),
     "face.brow_weight": (0.5, 1.6),
     "face.nose_size": (0.75, 1.3),
+    "face.relief": (0.0, 1.0),
+    "face.jaw_roundness": (0.0, 1.0),
     "face.mouth_width": (0.8, 1.2),
     "face.lips": (0.5, 1.4),
     "face.jaw_width": (0.85, 1.18),
@@ -518,7 +554,6 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "head.beak_depth": (0.6, 1.6),
     "head.cap": (0.0, 1.0),
     "head.face_patch": (0.0, 1.0),
-    "head.cheek_stripe": (0.0, 1.0),
     "head.ear_lop": (0.0, 1.0),
     "head.horns": (0.0, 1.5),
     "head.beard": (0.0, 1.5),
@@ -530,6 +565,8 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
 }
 
 CHOICES: Dict[str, Sequence[str]] = {
+    "body.bust_profile": ("classic", "natural"),
+    "outfit.outer_cut": ("classic", "workwear"),
     "face.eye_shape": EYE_SHAPES,
     "face.brow": BROWS,
     "face.nose": NOSES,
@@ -553,6 +590,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "head.scute_rows": SCUTE_ROWS,
     "head.horn_style": HORN_STYLES,
     "face.makeup": MAKEUPS,
+    "face.construction": ("classic", "anatomical"),
     "outfit.motif": MOTIFS,
     "outfit.obi_knot": OBI_KNOTS,
     "outfit.shoe_style": SHOE_STYLES,
@@ -585,6 +623,13 @@ def validate(spec: CharacterSpec) -> List[str]:
 
         if spec.overlay not in available():
             errors.append(f"overlay {spec.overlay!r} is not one of {available()}")
+    if spec.face.expression_profile:
+        from .face import expression_palette
+
+        try:
+            expression_palette(spec.face.expression_profile)
+        except (ValueError, OSError) as ex:
+            errors.append(f"face.expression_profile: {ex}")
     for key, (lo, hi) in BOUNDS.items():
         v = _get(spec, key)
         if not isinstance(v, (int, float)) or isinstance(v, bool):

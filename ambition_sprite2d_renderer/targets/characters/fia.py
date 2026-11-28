@@ -15,15 +15,13 @@ conversation).
   generator's: fingerless gloves, baggy trousers into chunky boots, a duster
   whose skirt flares. The void's look is the chargen family ``void`` (white
   ink on black).
-* Her hand-drawn overlays (``scripts/draw_fia_overlays.py`` draws all three):
-  ``fia.overlay.svg`` (the high ponytail that rises and sweeps back in spiky
-  locks, the red bandana, freckles and the plaster, the belt over her duster
-  with the pouch and the wrench, rolled sleeves); ``fia_touched`` (the void's
-  first traces: a white streak in her hair, her hands black and the black
-  creeping up her forearms, two of its diamonds); ``fia_void`` (the same in
-  black and white, her hair loosed into a white flame bigger than the
-  ponytail was, a white diamond where the plaster was, the coat's hem coming
-  apart, white diamonds about her).
+* The independently authored head (``authoring/fia_head_art.py``) supplies
+  her face, hair, red cloth headwrap, freckles and expressions in all views.
+  ``chargen/custom_head.py`` places that art on the existing head and ponytail
+  bones. Her body overlays (``scripts/draw_fia_overlays.py``) supply the belt,
+  pouch, wrench, rolled sleeves and articulated coat. The touched look adds
+  black forearms and a white hair lock; the Void look keeps the same head
+  silhouette in black and white and the disintegrating coat hem.
 
 Each look's sheet has a ``transform`` row: the change INTO that look (the
 sheet of the look a body arrives at plays it, ``body::wear``) from the look
@@ -56,6 +54,7 @@ from __future__ import annotations
 import copy
 import json
 import math
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -64,9 +63,12 @@ import yaml
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from ...authoring import rigdoc
+from ...authoring.secondary_motion import lagged_rotation_track
+from ...chargen.motion import library_clips
 from ...chargen.overlay import path_of as overlay_path
-from ...chargen.rig import write_character
-from ...chargen.sheets import PUBLISH_ROWS, RiggedCharacter, actor_metadata
+from ...chargen.face import expression_profile_path
+from ...chargen.rig import CharacterFiles, write_character
+from ...chargen.sheets import MIRRORED_ROW, PUBLISH_ROWS, RiggedCharacter, actor_metadata
 from ...chargen.spec import CharacterSpec, complete
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "characters" / "fia"
@@ -133,11 +135,19 @@ def _merged_svg(dst_svg: Path, src_svg: Path, view: str, out: Path) -> Path:
     cell_id = f"view-{view}"
     dst_cell = next(el for el in dst.iter(f"{{{SVG_NS}}}g") if el.get("id") == cell_id)
     src_cell = next(el for el in src.iter(f"{{{SVG_NS}}}g") if el.get("id") == cell_id)
+    ids = {el.get("id"): SOURCE_PREFIX + el.get("id")
+           for el in src_cell.iter() if el.get("id")}
     for child in list(src_cell):
         child = copy.deepcopy(child)
         for el in child.iter():
-            if el.get("id"):
-                el.set("id", SOURCE_PREFIX + el.get("id"))
+            for attr, value in list(el.attrib.items()):
+                if attr == "id":
+                    el.set(attr, ids[value])
+                elif attr.endswith("href") and value.startswith("#"):
+                    el.set(attr, "#" + ids.get(value[1:], value[1:]))
+                elif "url(#" in value:
+                    el.set(attr, re.sub(r"url\(#([^)]*)\)",
+                                        lambda m: "url(#" + ids.get(m[1], m[1]) + ")", value))
         dst_cell.append(child)
     dst.write(out, encoding="utf-8", xml_declaration=True)
     return out
@@ -150,7 +160,7 @@ def hybrid_rig(src_rig: Path, dst_rig: Path, view_key: str, out_dir: Path) -> Pa
     (the rig's ``features``). Both rigs come from specs with the same body,
     so their bones, pivots and clips are one."""
     src, dst = json.loads(src_rig.read_text()), json.loads(dst_rig.read_text())
-    if [b["name"] for b in src["bones"]] != [b["name"] for b in dst["bones"]]:
+    if src["bones"] != dst["bones"]:
         raise ValueError(f"{src_rig.name} and {dst_rig.name} have different bones: the looks must share a body")
     out_dir.mkdir(parents=True, exist_ok=True)
     svg = _merged_svg(dst_rig.parent / dst["svg_source"]["path"], src_rig.parent / src["svg_source"]["path"], view_key,
@@ -291,10 +301,6 @@ def _band(points, widths, grow: float, k: float):
     return left + right[::-1]
 
 
-def _diamond(draw, x: float, y: float, r: float, k: float, fill) -> None:
-    draw.polygon([((x) * k, (y - r) * k), ((x + r * 0.62) * k, y * k), (x * k, (y + r) * k), ((x - r * 0.62) * k, y * k)], fill=fill)
-
-
 def swirl_layers(sil: Silhouette, size: Tuple[int, int], u: float, strength: float) -> Tuple[Image.Image, Image.Image]:
     """The swirl at ``u``: what passes behind her and what passes in front."""
     k = SUPERSAMPLE
@@ -318,24 +324,6 @@ def swirl_layers(sil: Silhouette, size: Tuple[int, int], u: float, strength: flo
         for pts, ws, f in runs:
             if f == front_layer:
                 draw.polygon(_band(pts, ws, 0.0, k), fill=SWIRL_CORE)
-    # The void's diamonds circle her with the ribbons, each showing once the
-    # ribbons have climbed to it, and shrink away as they fade.
-    fade = _ramp(u, 0.64, 0.94)
-    reach = sil.bottom - sil.height * 1.02 * (0.25 + 0.75 * _ramp(u, 0.02, 0.36))
-    if 0.08 < u < 0.94:
-        n_d = 4 + int(4 * strength)
-        for i in range(n_d):
-            a = 2.0 * math.pi * (i / n_d) + 2.0 * math.pi * 2.6 * u
-            h = sil.top + sil.height * (0.15 + 0.7 * ((i * 0.618) % 1.0))
-            if h < reach:
-                continue
-            r = sil.half_at(h) + sil.height * (0.06 + 0.12 * (1.0 - _ramp(u, 0.04, 0.34)))
-            x, y = sil.cx + r * math.sin(a), h + r * 0.24 * math.cos(a)
-            size_d = sil.height * (0.018 + 0.01 * ((i * 0.37) % 1.0)) * (1.0 - fade)
-            if size_d < 0.4:
-                continue
-            _diamond(df if math.cos(a) > 0 else db, x, y, size_d + rim, k, SWIRL_CORE)
-            _diamond(df if math.cos(a) > 0 else db, x, y, size_d, k, SWIRL_RIM)
     return back.resize(size, Image.LANCZOS), front.resize(size, Image.LANCZOS)
 
 
@@ -365,26 +353,43 @@ class FiaSheet(RiggedCharacter):
     under a swirl of the void (:func:`swirl_layers`)."""
 
     def __init__(self, rigs: Dict[str, Path], rows: Sequence[str], transform_rig: Path, order: Sequence[str],
-                 target: str = "fia_void") -> None:
-        super().__init__(rigs, rows)
+                 target: str = "fia_void", *, mirrored: Optional[Dict[str, Path]] = None,
+                 mirrored_transform: Optional[Path] = None) -> None:
+        super().__init__(rigs, rows, mirrored)
         from ...authoring.rigdoc import RigDocument
 
         self.transform = RigDocument.load(transform_rig)
+        self.mirrored_transform = RigDocument.load(mirrored_transform) if mirrored_transform else None
+        if bool(self.mirrored_docs) != bool(self.mirrored_transform):
+            raise ValueError("Fia needs both the mirrored body and transformation rigs")
         self.order = tuple(order)
         self.strength = SWIRL_STRENGTH.get(target, 1.0)
         self.leaving = target in LEAVING
-        self._sil: Dict[int, Silhouette] = {}
+        self._sil: Dict[Tuple[bool, int], Silhouette] = {}
 
     def rows(self) -> List[Tuple[str, int, int]]:
-        return super().rows() + [("transform", TRANSFORM_FRAMES, TRANSFORM_FRAME_MS)]
+        out = super().rows() + [("transform", TRANSFORM_FRAMES, TRANSFORM_FRAME_MS)]
+        if self.mirrored_transform is not None:
+            out.append((MIRRORED_ROW.format("transform"), TRANSFORM_FRAMES, TRANSFORM_FRAME_MS))
+        return out
 
-    def _body(self, changed: int) -> Image.Image:
-        self.transform.data["features"] = stage_features(changed, self.order)
-        pose = self.transform.clips[TRANSFORM_POSE]
-        return self.transform.render_frame(TRANSFORM_POSE, 0, int(pose["frames"]))
+    def mirror_of(self) -> Dict[str, str]:
+        out = super().mirror_of()
+        if self.mirrored_transform is not None:
+            out[MIRRORED_ROW.format("transform")] = "transform"
+        return out
+
+    def _body(self, changed: int, mirrored: bool = False) -> Image.Image:
+        doc = self.mirrored_transform if mirrored else self.transform
+        if doc is None:
+            raise ValueError("Missing mirrored transformation rig")
+        doc.data["features"] = stage_features(changed, self.order)
+        pose = doc.clips[TRANSFORM_POSE]
+        return doc.render_frame(TRANSFORM_POSE, 0, int(pose["frames"]))
 
     def render_frame(self, animation: str, frame_idx: int, frame_count: int):
-        if animation != "transform":
+        mirrored = animation == MIRRORED_ROW.format("transform")
+        if animation != "transform" and not mirrored:
             return super().render_frame(animation, frame_idx, frame_count)
         u = (frame_idx % TRANSFORM_FRAMES) / (TRANSFORM_FRAMES - 1)
         if self.leaving:
@@ -395,10 +400,11 @@ class FiaSheet(RiggedCharacter):
             changed = len(REGIONS) - changed_regions(u)
         else:
             changed = changed_regions(u)
-        body = self._body(changed)
-        if changed not in self._sil:
-            self._sil[changed] = Silhouette(body)
-        sil = self._sil[changed]
+        body = self._body(changed, mirrored)
+        key = (mirrored, changed)
+        if key not in self._sil:
+            self._sil[key] = Silhouette(body)
+        sil = self._sil[key]
         back, front = swirl_layers(sil, body.size, u, self.strength)
         canvas = Image.new("RGBA", body.size, (0, 0, 0, 0))
         rigdoc.composite_layer(canvas, back, (0, 0), name="swirl_back")
@@ -407,7 +413,7 @@ class FiaSheet(RiggedCharacter):
         if filled > 0.0 and amount > 0.01:
             rigdoc.composite_layer(canvas, shroud(sil, body, filled, amount), (0, 0), name="swirl_shroud")
         rigdoc.composite_layer(canvas, front, (0, 0), name="swirl_front")
-        return canvas
+        return rigdoc.mirrored_canvas(canvas) if mirrored else canvas
 
 
 def _metadata(target: str) -> dict:
@@ -423,31 +429,85 @@ def _metadata(target: str) -> dict:
 
 
 DESCRIPTIONS = {
-    "fia": ("Fia Knoss, the town mechanic who works under Oiler: freckled, a plaster on her cheek, dark hair "
-            "in a big high ponytail that sweeps back in spiky locks, under a red bandana; a canvas duster with its sleeves "
+    "fia": ("Fia Knoss, the town mechanic who works under Oiler: freckled, dark hair "
+            "in a big high ponytail that sweeps back in spiky locks, under a red cloth headwrap; a canvas duster with its sleeves "
             "rolled to the elbow and its skirt flaring, a belt over it with a tool pouch and a wrench whose slot glows, "
             "fingerless leather gloves, baggy trousers into chunky work boots. No goggles. One of the first people to "
             "treat the player with kindness."),
     "fia_touched": ("Fia with the void's first traces on her: a white streak in her hair, her hands gone black and the "
-                    "black creeping up her forearms, two small white diamonds near her. More power, subtle changes."),
-    "fia_void": ("Fia embraced by the void: the same woman drawn in the void's black and white. Her skin and clothes "
-                 "are black edged in white, her hair is white with one black streak and rises like flame, her eyes are "
-                 "white, a white diamond marks her cheek, her coat comes apart at the hem, and white diamonds drift about "
-                 "her. A temporary, dangerous state of great power."),
+                    "black creeping up her forearms with white edging. More power, subtle changes."),
+    "fia_void": ("Fia embraced by the void: the same woman drawn in the void's black and white. The same headwrap remains in silhouette. Her skin and clothes "
+                 "are black edged in white, her hair is white with the same swept ponytail and outlined lock, her eyes are "
+                 "white, and her coat comes apart at the hem. A temporary, dangerous state of great power."),
 }
 
 
 #: The rigs written in this process, by look and output directory.
-_RIGS: Dict[Tuple[str, str], Dict[str, Path]] = {}
+_RIGS: Dict[Tuple[str, str], CharacterFiles] = {}
 
 
-def _rigs(target: str, out_dir: Path) -> Dict[str, Path]:
+def fia_clips(fig, view, doc, names=None):
+    """Shared humanoid motion with independent hair and coat articulation.
+
+    The three forms use the same track and pivot so a transformation doesn't
+    displace the root. Foreshortened views use a quieter projected swing.
+    """
+    clips = library_clips(fig, view, doc, names=names)
+    if not any(b["name"] == "ponytail" for b in doc["bones"]):
+        raise ValueError("Fia needs her authored ponytail attachment")
+    strength = 0.30 + 0.70 * abs(view.s)
+    for name, clip in clips.items():
+        # Movement poses already carry torso/head lean and root bob. The hair
+        # follows those rather than the limbs. A small trailing bias during
+        # locomotion represents the direction of travel not in a local clip.
+        bias = -4.5 if name in {"run", "dash"} else -2.0 if name in {"walk", "fight_walk"} else 0.0
+        clip["channels"]["ponytail"] = lagged_rotation_track(
+            clip, {"head": strength, "torso": strength, "pelvis": strength,
+                   "root_y": 4.5 * strength}, response_seconds=0.12,
+            limit=15.0 * strength, bias=bias * strength,
+            settle_end=name in {"land", "land_light", "land_hard", "land_recovery", "hurt", "walk_stop", "run_stop"})
+        # Hang from the torso at the cinched belt; both sides trail together.
+        # Positive angles tip a hanging part back in the right-facing view.
+        # Use authored travel bias for treadmill locomotion, which has no
+        # horizontal root translation. The hems lag their own panel roots.
+        travel = 15.0 if name in {"run", "dash"} else 6.0 if name in {"walk", "fight_walk"} else 0.0
+        settle = name in {"land", "land_light", "land_hard", "land_recovery", "hurt", "walk_stop", "run_stop"}
+        for side, delay in (("far", .19), ("near", .16)):
+            bone = f"{side}_coat"
+            clip["channels"][bone] = lagged_rotation_track(
+                clip, {"torso": .40, "pelvis": .30, "root_y": 2.3 * strength},
+                response_seconds=delay, limit=20.0, bias=travel * strength,
+                rest_drivers={"torso": -.65, "pelvis": -.50}, rest_limit=12.0,
+                settle_end=settle)
+            clip["channels"][f"{bone}_hem"] = lagged_rotation_track(
+                clip, {bone: .85, "torso": .30, "root_y": 1.4 * strength},
+                response_seconds=delay * 1.35, limit=9.0, bias=travel * .30 * strength,
+                settle_end=settle)
+    return clips
+
+
+def _rigs(target: str, out_dir: Path) -> CharacterFiles:
     key = (target, str(out_dir))
-    rigs = _RIGS.get(key)
-    if rigs is None or not all(Path(p).is_file() for p in rigs.values()):
-        rigs = write_character(load_spec(target), out_dir).rigs
-        _RIGS[key] = rigs
-    return rigs
+    files = _RIGS.get(key)
+    if files is None or not all(p.is_file() for p in (*files.rigs.values(), *files.mirrored_rigs.values())):
+        files = write_character(load_spec(target), out_dir, clips=fia_clips)
+        _RIGS[key] = files
+    return files
+
+
+def _make_sheet(target: str, out_dir: Path) -> FiaSheet:
+    other = LOOKS[target][2]
+    files = _rigs(target, out_dir)
+    source = _rigs(other, out_dir / f"_{other}_rigs")
+    transform_rig = hybrid_rig(source.rigs[TRANSFORM_VIEW], files.rigs[TRANSFORM_VIEW],
+                               TRANSFORM_VIEW, out_dir / "_transform")
+    mirrored_transform = None
+    if files.mirrored_rigs:
+        mirrored_transform = hybrid_rig(source.mirrored_rigs[TRANSFORM_VIEW], files.mirrored_rigs[TRANSFORM_VIEW],
+                                        TRANSFORM_VIEW, out_dir / "_transform_mirrored")
+    order = tuple(reversed(REGIONS)) if target in LEAVING else REGIONS
+    return FiaSheet(files.rigs, PUBLISH_ROWS, transform_rig, order, target,
+                    mirrored=files.mirrored_rigs, mirrored_transform=mirrored_transform)
 
 
 def _make(target: str):
@@ -457,13 +517,7 @@ def _make(target: str):
         from ...authoring.sheet_build import build_sheet
 
         out_dir = Path(out_dir)
-        other = LOOKS[target][2]
-        rigs = _rigs(target, out_dir)
-        other_rigs = _rigs(other, out_dir / f"_{other}_rigs")
-        transform_rig = hybrid_rig(other_rigs[TRANSFORM_VIEW], rigs[TRANSFORM_VIEW], TRANSFORM_VIEW, out_dir / "_transform")
-        # The void takes her from the hands; giving her back, it lets go of the head first.
-        order = tuple(reversed(REGIONS)) if target in LEAVING else REGIONS
-        sheet = FiaSheet(rigs, PUBLISH_ROWS, transform_rig, order, target)
+        sheet = _make_sheet(target, out_dir)
         frame_transform: dict = {}
         outputs = build_sheet(
             parts=True,
@@ -477,6 +531,7 @@ def _make(target: str):
             crop_margin=4,
             actor_metadata=_metadata(target),
             sheet_tuning={"collision_scale": 1.7},
+            mirror_of=sheet.mirror_of() or None,
         )
         keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
         parts = publish_rig_flipbook(target, sheet.rows(), sheet.render_frame, outputs, frame_transform, out_dir)
@@ -494,7 +549,7 @@ def _make(target: str):
         raise FileNotFoundError(f"{target}: the canonical render wrote no canonical image in {out_dir}")
 
     return {"render": render, "render_canonical": render_canonical, "actor_metadata": lambda: _metadata(target),
-            "data": [DATA / LOOKS[t][0] for t in LOOKS] + [overlay_path(t) for t in LOOKS]}
+            "data": [DATA / LOOKS[t][0] for t in LOOKS] + [overlay_path(t) for t in LOOKS] + [expression_profile_path("fia"), Path(__file__).resolve().parents[2] / "authoring/fia_head_art.py", Path(__file__).resolve().parents[2] / "chargen/custom_head.py"]}
 
 
 TARGETS = {target: _make(target) for target in LOOKS}

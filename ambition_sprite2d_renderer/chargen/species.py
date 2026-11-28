@@ -24,12 +24,12 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Tuple
 
 from .family import family_of
-from .geometry import Loft, RingKey, gauss, lerp, smoothstep, wrap180
-from .spec import SPECIES
+from .geometry import Loft, RingKey, gauss, smoothstep, wrap180
 
+SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl")
 #: A species' head height against a human's of the same build.
 HEAD_SCALE = {"human": 1.0, "horse": 1.16, "dog": 1.05, "cat": 0.98, "bird": 1.0, "pigeon": 0.94, "sea_lion": 1.02, "alligator": 0.64, "finch": 0.94,
-              "rabbit": 1.0, "bear": 1.12, "ram": 1.08, "owl": 1.05, "kangaroo": 1.03}
+              "rabbit": 1.0, "bear": 1.12, "ram": 1.08, "owl": 1.05}
 #: Coats: fur and feathers, by species.
 COATS: Dict[str, Tuple[str, ...]] = {
     "horse": ("#7a4a2c", "#5c3a24", "#a8672f", "#2e2622", "#8d8a86", "#c9a26a", "#e6dfd2", "#4a3528"),
@@ -52,7 +52,6 @@ COATS: Dict[str, Tuple[str, ...]] = {
     "ram": ("#ece4d2", "#ddd0b6", "#3a3230", "#8a6e52", "#b49a78", "#9a928a", "#c9bda8", "#6e6258"),
     # Tawny, a barn owl's buff, grey, snowy white, dark brown.
     "owl": ("#8a6a4a", "#c9a06a", "#9a9690", "#ece6da", "#6e5440", "#b88a56", "#7a7068", "#a88460"),
-    "kangaroo": ("#af6546", "#bd8761", "#a3917d", "#7f7770", "#5f5450", "#c5ab8a"),
 }
 #: The alligator's albino coat: white to pale cream (its eyes are pink-red).
 ALBINO = "#efece3"
@@ -131,6 +130,15 @@ def _human(fig) -> HeadModel:
             elif jaw == "wide":
                 rx += 0.03 * t
             rx *= 1.0 + (jw - 1.0) * (0.4 + 0.6 * t)
+        # Round the lower jaw in depth as well as in width. The final
+        # ring approaches the chin, rather than leaving a flat slice all
+        # the way back toward the neck. Keep the upper skull and ears fixed.
+        rounding = s.face.jaw_roundness * smoothstep(0.74, 1.0, f)
+        if rounding:
+            rx *= 1.0 - 0.20 * rounding
+            cz += 0.17 * rounding
+            rzf *= 1.0 - 0.68 * rounding
+            rzb *= 1.0 - 0.82 * rounding
         if jaw == "long":
             rx *= 0.95
         if not fig.female and 0.3 < f < 0.95:
@@ -144,7 +152,27 @@ def _human(fig) -> HeadModel:
         "nose_tip_f": {"long": 0.655, "button": 0.6, "upturned": 0.605}.get(nose, 0.63), "mouth_f": 0.77,
         "mouth_alpha": 16.5 * s.face.mouth_width * (0.95 if fig.female else 1.0) * F.mouth, "nose": "human", "pupil": "round",
     }
-    model = HeadModel("human", _rows(fig.fy, hh, out), [], layout)
+    if s.face.construction == "anatomical":
+        # The orbital openings lie on the front of the face rather than
+        # wrapping far around its sides. Keep the skull, hair fit and joints.
+        layout["eye_alpha"] = 20.0 * s.face.eye_spacing
+        layout["eye_w"] *= .88
+        layout["iris"] *= .84
+        layout["brow_f"] += .008
+        layout["mouth_f"] += .006
+        layout["mouth_alpha"] *= 1.12
+    skull = _rows(fig.fy, hh, out)
+    if s.face.construction == "anatomical":
+        # A slightly flatter front cross-section through the orbital and
+        # cheek region. Vary the whole ring, not a local eye socket bump.
+        face_rows = []
+        for f, rx, rzf, rzb, cz, sq in out:
+            w = gauss(f, .48, .17) * smoothstep(.23, .38, f)
+            face_rows.append((f, rx * (1-.085*w), rzf * (1-.095*w),
+                              rzb * (1-.085*w), cz, 2.0 + 1.35*w))
+        model = HeadModel("human", _rows(fig.fy, hh, face_rows), [], layout, skull_keys=skull)
+    else:
+        model = HeadModel("human", skull, [], layout)
     model.bumps = _human_bumps(fig, layout)
     return model
 
@@ -165,6 +193,10 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
     width = {"broad": 1.35, "button": 1.1}.get(nose, 1.0) * (0.9 + 0.2 * size) * F.nose_width
     brow = (0.010 + (0.012 if male else 0.0)) * (0.8 + 0.4 * s.face.brow_weight)
     a["nose_width"] = width
+    sculpt = s.face.relief
+    anatomical = s.face.construction == "anatomical"
+    # Strengthen forward projection without expanding the hair-bearing skull.
+    length *= 1.0 + 0.42 * sculpt
 
     def f_of(y: float) -> float:
         return (y - fig.crown) / hh
@@ -172,11 +204,31 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
     def nose_bump(alpha: float, y: float) -> float:
         f = f_of(y)
         al = wrap180(alpha)
+        # A continuous nasal root instead of a ridge starting abruptly
+        # between the eyes. The tip and wings still share the head surface.
+        if anatomical:
+            start = bridge_f - .045
+            if abs(al) > 40 or not start < f < base_f + .018:
+                return 0.0
+            if f <= tip_f:
+                t = (f - start) / (tip_f - start)
+                prof = length * smoothstep(0.0, 1.0, t)
+                sig = 5.5 + (9.0 * width - 5.5) * t
+            else:
+                t = (f - tip_f) / (base_f + .018 - tip_f)
+                prof = length * (1.0 - smoothstep(0.0, 1.0, t))
+                sig = 9.0 * width
+            wings = .024 * width * gauss(f, tip_f+.018, .024) * (gauss(al, 11*width, 5) + gauss(al, -11*width, 5))
+            wings *= smoothstep(start, tip_f, f) * (1-smoothstep(base_f, base_f+.018, f))
+            return hh * (prof * gauss(al, 0, sig) + wings)
         if abs(al) > 40.0 or f < bridge_f - 0.02 or f > base_f + 0.01:
             return 0.0
         if f <= tip_f:
             t = max(0.0, (f - bridge_f) / (tip_f - bridge_f))
             prof = length * (0.22 + 0.78 * t ** 1.25) + curve * 0.018 * math.sin(math.pi * t)
+            if sculpt:
+                rounded = length * (0.22 + 0.78 * math.sin(math.pi * t / 2.0) ** 1.5)
+                prof = (1.0 - sculpt) * prof + sculpt * rounded
             if nose == "upturned":
                 prof -= 0.012 * smoothstep(0.75, 1.0, t)
             sig = 6.5 + 4.0 * width * t
@@ -186,6 +238,11 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
             sig = 10.5 * width
         fade = smoothstep(bridge_f - 0.02, bridge_f + 0.02, f)
         wings = 0.035 * width * gauss(f, tip_f + 0.015, 0.03) * (gauss(al, 13.0 * width, 6.0) + gauss(al, -13.0 * width, 6.0))
+        if sculpt:
+            # Keep a rounded tip with a broader lower bridge and a smooth
+            # transition into the philtrum. All views use this same relief.
+            sig *= 1.0 + 0.13 * sculpt
+            fade *= 1.0 - smoothstep(base_f - 0.005, base_f + 0.01, f)
         return hh * (fade * prof * gauss(al, 0.0, sig) + wings)
 
     def relief(alpha: float, y: float) -> float:
@@ -198,6 +255,17 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
         v += 0.019 * lips * gauss(f, mf + 0.028, 0.02) * gauss(al, 0.0, 15.0)
         v += 0.026 * s.face.chin * gauss(f, 0.925, 0.045) * gauss(al, 0.0, 22.0)
         v += 0.010 * gauss(f, 0.55, 0.06) * (gauss(al, 48.0, 18.0) + gauss(al, -48.0, 18.0))
+        if sculpt:
+            # A shallow orbit and cheekbone are relief on the same head
+            # surface used for eyes, freckles and the profile silhouette.
+            eye_a = a["eye_alpha"]
+            orbit = gauss(al, eye_a, 17.0) + gauss(al, -eye_a, 17.0)
+            cheek = gauss(al, 46.0, 20.0) + gauss(al, -46.0, 20.0)
+            v += sculpt * (
+                -0.019 * gauss(f, a["eye_f"], 0.048) * orbit
+                + 0.021 * gauss(f, 0.575, 0.075) * cheek
+                + 0.012 * gauss(f, 0.91, 0.055) * gauss(al, 0.0, 26.0)
+            )
         return hh * v
 
     return [nose_bump, relief]
@@ -711,46 +779,8 @@ def _owl(fig) -> HeadModel:
     return HeadModel("owl", _rows(fig.fy, hh, rows), [], layout, ears=ears, hair="none", neck_f=0.74)
 
 
-def _kangaroo(fig) -> HeadModel:
-    h = fig.spec.head
-    reach = 0.23 * h.muzzle
-    rows = [
-        (0.00, 0.00, 0.00, 0.00, -0.12, 2.0),
-        (0.09, 0.25, 0.28, 0.31, -0.10, 2.0),
-        (0.23, 0.34, 0.37 + 0.15 * reach, 0.34, -0.08, 2.0),
-        (0.36, 0.38, 0.39 + 0.36 * reach, 0.34, -0.06, 2.0),
-        (0.49, 0.35, 0.41 + 0.50 * reach, 0.33, -0.04, 2.0),
-        (0.61, 0.30, 0.45 + 0.80 * reach, 0.31, -0.01, 2.0),
-        (0.71, 0.28, 0.47 + reach, 0.27, 0.00, 2.1),
-        (0.80, 0.28, 0.48 + reach, 0.23, 0.02, 2.3),
-        (0.88, 0.24, 0.44 + reach, 0.21, 0.03, 2.3),
-        (0.95, 0.18, 0.34 + 0.80 * reach, 0.17, 0.04, 2.1),
-        (1.00, 0.09, 0.22 + 0.40 * reach, 0.15, 0.04, 2.0),
-    ]
-    rows = [
-        (f, rx * lerp(h.skull, 1.0, smoothstep(0.40, 0.81, f)), rzf, rzb, cz, sq)
-        for f, rx, rzf, rzb, cz, sq in rows
-    ]
-    layout = {
-        "eye_f": 0.36, "brow_f": 0.30, "eye_alpha": 48.0, "eye_w": 0.18, "iris": 1.05,
-        "sclera": "#2c2120", "brow_contrast": 0.46,
-        "nose_tip_f": 0.77, "mouth_f": 0.865, "mouth_alpha": 47.0, "nose": "kangaroo", "pupil": "round",
-    }
-
-    def relief(alpha: float, y: float) -> float:
-        f = (y - fig.crown) / fig.hh
-        a = abs(wrap180(alpha))
-        brow = 0.034 * gauss(f, 0.29, 0.062) * gauss(a, 44.0, 19.0)
-        eyelid = -0.016 * gauss(f, 0.39, 0.05) * gauss(a, 49.0, 12.0)
-        cheek = 0.038 * gauss(f, 0.57, 0.10) * gauss(a, 72.0, 23.0)
-        jowl = 0.038 * gauss(f, 0.81, 0.07) * gauss(a, 21.0, 13.0)
-        return fig.hh * (brow + eyelid + cheek + jowl)
-
-    return HeadModel("kangaroo", _rows(fig.fy, fig.hh, rows), [relief], layout, ears="kangaroo", hair="tuft", throat=True, neck_f=0.74)
-
-
 _BUILDERS = {"human": _human, "horse": _horse, "dog": _dog, "cat": _cat, "bird": _bird, "pigeon": _pigeon, "sea_lion": _sea_lion, "alligator": _alligator,
-             "finch": _finch, "rabbit": _rabbit, "bear": _bear, "ram": _ram, "owl": _owl, "kangaroo": _kangaroo}
+             "finch": _finch, "rabbit": _rabbit, "bear": _bear, "ram": _ram, "owl": _owl}
 
 
 def head_model(fig) -> HeadModel:

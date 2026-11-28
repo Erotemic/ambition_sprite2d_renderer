@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from typing import Dict, Optional, Tuple
 
 from .family import family_of
+from .bust import BustVolume
 from .geometry import Loft, RingKey, Vec3, add3, gauss, norm3, scale3, wrap180
 from .spec import CharacterSpec
 from .species import HEAD_SCALE, HeadModel, head_loft, head_model, skull_loft
@@ -83,6 +84,11 @@ class Figure:
     def T(self) -> float:
         return self.y_hip - self.y_sh
 
+    @property
+    def natural_upper_body(self) -> bool:
+        """Opt-in anatomical torso and shoulder construction, even at bust zero."""
+        return self.female and self.species == "human" and self.spec.body.bust_profile == "natural"
+
 
 def build(spec: CharacterSpec) -> Figure:
     b = spec.body
@@ -141,35 +147,41 @@ def build(spec: CharacterSpec) -> Figure:
     seat_rzf = min(hip_rzf, max(0.72 * hip_rzf, 0.87 * fig.thigh_depth + 0.3 * k))
     seat_rzb = min(hip_rzb, max(0.72 * hip_rzb, 0.87 * fig.thigh_depth - 0.3 * k))
     shoulder_cap = sh_hw + 2.2 * k * limbs
-    # Keep the shoulder width and the joint positions. Use the actual chest
-    # width for the taper through the lower ribs.
+    # Use the actual chest width for the taper through the lower ribs.
+    # The natural upper-body profile refines the shoulder rings below.
     chest_rx = max(chest_rx, shoulder_cap - 2.8 * k)
     chest_sq = 2.45 if female else 2.85
+    natural_bust = female and b.bust_profile == "natural" and b.bust > 0.0
+    # The rib cage is the support, not the bust itself. A small reduction in
+    # lower-rib depth lets the front volume return smoothly to the torso.
+    under_depth = 0.56 * chest_rzf + 0.44 * waist_rzf
     torso_keys = [
         RingKey(y_nb - 0.5, neck_r + 1.2, neck_r + 0.4, neck_r + 1.2, 0.0, -1.0 * k, 2.0),
         RingKey(y_sh - 2.2 * k, sh_hw * 0.74, 7.4 * k, 7.9 * k, 0.0, -1.0 * k, 2.3),
         RingKey(y_sh + 0.6 * k, sh_hw * 0.98, 8.8 * k * b.chest, 8.6 * k * b.chest, 0.0, -0.7 * k, 2.8),
         RingKey(y_sh + 3.2 * k, shoulder_cap, 9.4 * k * b.chest, 9.0 * k * b.chest, 0.0, -0.5 * k, 2.8),
         RingKey(fig.y_chest, chest_rx, chest_rzf, chest_rzb, 0.0, -0.15 * k, chest_sq),
-        RingKey(fig.y_under, 0.58 * chest_rx + 0.42 * waist_rx, 0.56 * chest_rzf + 0.44 * waist_rzf, (chest_rzb + 8.6 * k) / 2, 0.0, 0.0, 0.5 * (chest_sq + 2.3)),
+        RingKey(fig.y_under, 0.58 * chest_rx + 0.42 * waist_rx, under_depth, (chest_rzb + 8.6 * k) / 2, 0.0, 0.0, 0.5 * (chest_sq + 2.3)),
         RingKey(fig.y_waist, waist_rx, waist_rzf, 8.6 * k + 0.8 * k * b.belly, 0.0, 0.2 * k * b.belly, 2.3),
         RingKey(fig.y_hipw, hip_rx, hip_rzf, hip_rzb, 0.0, 0.0, 2.4),
         RingKey(fig.y_crotch, seat_rx, seat_rzf, seat_rzb, 0.0, 0.0, 2.0),
     ]
     bumps = []
+    forward_bumps = []
     if b.belly > 0.0:
         def belly(alpha: float, y: float, _b=b.belly, _k=k, _y=fig.y_waist + 0.08 * T, _T=T) -> float:
             return 4.2 * _k * _b * gauss(y, _y, 0.22 * _T) * gauss(wrap180(alpha), 0.0, 55.0)
         bumps.append(belly)
     if female and b.bust > 0.0:
-        # The bust has a gradual slope from the collarbone and into the ribs.
-        # A wide angular profile gives one continuous surface in oblique views.
-        def bust(alpha: float, y: float, _b=b.bust, _k=k, _y=fig.y_chest + 0.025 * T, _T=T) -> float:
-            al = wrap180(alpha)
-            fall = gauss(y, _y, (0.17 if y < _y else 0.115) * _T)
-            return 3.0 * _k * _b * fall * (gauss(al, 28.0, 26.0) + gauss(al, -28.0, 26.0))
-        bumps.append(bust)
-    fig.torso = Loft(torso_keys, bumps, shape_preserving=True)
+        if natural_bust:
+            forward_bumps.append(BustVolume(fig.y_sh, T, k, b.bust, b.bust_height, b.bust_width, b.bust_lift))
+        else:
+            # The earlier shallow profile is retained for existing content.
+            def bust(alpha: float, y: float, _b=b.bust, _k=k, _y=fig.y_chest + 0.025 * T, _T=T) -> float:
+                al = wrap180(alpha)
+                fall = gauss(y, _y, (0.17 if y < _y else 0.115) * _T)
+                return 3.0 * _k * _b * fall * (gauss(al, 28.0, 26.0) + gauss(al, -28.0, 26.0))
+            bumps.append(bust)
 
     # ---- neck and head -----------------------------------------------------------------
     fig.skull = skull_loft(fig.model)
@@ -189,6 +201,29 @@ def build(spec: CharacterSpec) -> Figure:
     fig.neck = Loft([top, mid, base])
     fig.neck_top = top
 
+    if fig.natural_upper_body:
+        # Clavicles span the upper chest, but do not create a second chest
+        # apex. Progress gradually from the neck to the anterior rib cage.
+        # The deltoids supply the rounded outer shoulders, so the trunk
+        # itself need not carry a boxy, shoulder-width ring at that height.
+        # This changes the support surface, independently of bust size.
+        neck_ring = fig.neck.section(torso_keys[0].y)
+        torso_keys[0] = neck_ring
+        # The neck and torso share the same cross-section at their join.
+        front0 = neck_ring.rzf
+        target_front = chest_rzf
+        for i, (dy, fraction, width, square) in enumerate((
+                (-2.9, .15, .75, 1.98), (.10, .33, .95, 2.03), (4.1, .53, 1.00, 2.12)), 1):
+            r = torso_keys[i]
+            y = max(neck_ring.y + (i * .42*k), y_sh+dy*k)
+            torso_keys[i] = RingKey(y, max(neck_ring.rx, sh_hw * width),
+                                   front0 + fraction * (target_front-front0),
+                                   neck_ring.rzb + fraction*(chest_rzb-neck_ring.rzb),
+                                   r.cl, neck_ring.cz + fraction*(-.15*k-neck_ring.cz), square)
+        r = torso_keys[4]
+        torso_keys[4] = RingKey(r.y, r.rx, r.rzf, r.rzb, r.cl, r.cz, 2.28)
+    fig.torso = Loft(torso_keys, bumps, shape_preserving=True, forward_bumps=forward_bumps)
+
     # ---- limbs --------------------------------------------------------------------------
     ma = 1.0 if female else 1.07
     ar, lr = P.arm_r, P.leg_r
@@ -207,7 +242,11 @@ def build(spec: CharacterSpec) -> Figure:
         "neck_base": (0.0, y_nb, -1.0 * k),
     }
     for side, sgn in (("right", -1.0), ("left", 1.0)):
-        S = (sgn * sh_hw, y_sh + 2.6 * k, -0.6 * k)
+        # The glenohumeral joint lies below and slightly behind the
+        # clavicle. A forward shoulder creates a false upper-chest peak
+        # when the far deltoid is seen in three-quarter view.
+        S = ((sgn * sh_hw * .95, y_sh + 1.85*k, -1.55*k) if fig.natural_upper_body
+             else (sgn * sh_hw, y_sh + 2.6 * k, -0.6 * k))
         # The rest arm is bent a little in EVERY view: back and then forward
         # (seen from the side), out and then in (seen from the front). A
         # straight arm leaves the IK no elbow to bend.

@@ -84,7 +84,16 @@ def draw_views(spec: CharacterSpec, views: Sequence[View] = VIEWS) -> Tuple[Figu
     out = []
     for i, view in enumerate(views):
         cv = Canvas(UNIT, (i * CELL_W + CELL_W / 2.0, GROUND))
-        out.append(DrawnView(view, draw_view(fig, view, cv), view_joints(fig, view), i * CELL_W))
+        parts = draw_view(fig, view, cv)
+        joints = view_joints(fig, view)
+        for part in parts:
+            if part.attachment is None:
+                continue
+            parent, pivot = part.attachment
+            if part.bone in joints and joints[part.bone] != pivot:
+                raise ValueError(f"conflicting auxiliary joint {part.bone!r}")
+            joints[part.bone] = pivot
+        out.append(DrawnView(view, parts, joints, i * CELL_W))
     return fig, out
 
 
@@ -196,8 +205,17 @@ def view_document(spec: CharacterSpec, fig: Figure, dv: "DrawnView", svg_path: P
         )
         for i, p in enumerate(dv.parts)
     ]
+    binding_spec = view_spec(spec, view, 0.0)
+    auxiliary = {a.name: a for a in binding_spec.auxiliary_bones}
+    for part in dv.parts:
+        if part.attachment is not None:
+            parent, _pivot = part.attachment
+            a = AuxiliaryBoneSpec(part.bone, parent, part.bone)
+            if a.name in auxiliary and auxiliary[a.name] != a:
+                raise ValueError(f"conflicting auxiliary bone {a.name!r}")
+            auxiliary[a.name] = a
     doc = humanoid_document_from_geometry(
-        spec=view_spec(spec, view, 0.0),
+        spec=replace(binding_spec, auxiliary_bones=tuple(auxiliary.values())),
         joints=joints,
         parts=parts,
         scale=PX_PER_CM / UNIT,
@@ -341,10 +359,12 @@ class CharacterFiles:
 
 
 def write_character(spec: CharacterSpec, out_dir: Path, *, rigs: bool = True, grip: str = "blade",
-                    frame_bottom_padding: int = 0) -> CharacterFiles:
+                    frame_bottom_padding: int = 0, clips=None) -> CharacterFiles:
     """``<out>/<slug>.chargen.json``, ``<slug>.svg`` and, when ``rigs``, one
     ``<slug>_<view>.rig.json`` per view (item clips posed for ``grip``); for
-    a one-sided character, the mirrored figure's SVG and rigs too."""
+    a one-sided character, the mirrored figure's SVG and rigs too.
+    ``clips`` is the optional clip authoring callback accepted by ``build_rigs``.
+    """
     if frame_bottom_padding < 0:
         raise ValueError("frame_bottom_padding cannot be negative")
     out_dir = Path(out_dir)
@@ -353,7 +373,7 @@ def write_character(spec: CharacterSpec, out_dir: Path, *, rigs: bool = True, gr
     spec_path = spec.save(out_dir / f"{name}.chargen.json")
     svg_path = out_dir / f"{name}.svg"
     svg_path.write_text(character_svg(spec), encoding="utf8")
-    rig_paths = build_rigs(spec, svg_path, out_dir, grip=grip, frame_bottom_padding=frame_bottom_padding) if rigs else {}
+    rig_paths = build_rigs(spec, svg_path, out_dir, grip=grip, clips=clips, frame_bottom_padding=frame_bottom_padding) if rigs else {}
     mirrored: Dict[str, Path] = {}
     if one_sided(spec):
         views = mirrored_views()

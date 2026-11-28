@@ -58,6 +58,7 @@ import math
 import os
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, replace
+from graphlib import TopologicalSorter
 from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
@@ -1057,12 +1058,17 @@ def humanoid_document_from_geometry(
         ("torso", "pelvis", mapped["waist"], None),
         ("head", "torso", mapped["neck"], None),
     ]
-    # An auxiliary bone on the trunk goes in here; one that hangs off a limb
-    # (a grip at the palm) goes after the limbs, once its parent exists.
+    # Attachment order is independent of paint order. A hem can paint
+    # behind its parent panel and still inherit the panel's transform.
     trunk = {"pelvis", "torso", "head"}
-    for aux in spec.auxiliary_bones:
-        if aux.parent in trunk or aux.parent in {a.name for a in spec.auxiliary_bones}:
+    by_aux = {a.name: a for a in spec.auxiliary_bones}
+    graph = TopologicalSorter({a.name: (a.parent,) for a in spec.auxiliary_bones})
+    ordered_aux = [by_aux[n] for n in graph.static_order() if n in by_aux]
+    early = set(trunk)
+    for aux in ordered_aux:
+        if aux.parent in early:
             bone_specs.append((aux.name, aux.parent, mapped[aux.joint], None))
+            early.add(aux.name)
     for side in ("far", "near"):
         bone_specs.extend(
             [
@@ -1105,9 +1111,13 @@ def humanoid_document_from_geometry(
             ]
         )
 
-    for aux in spec.auxiliary_bones:
-        if not (aux.parent in trunk or aux.parent in {a.name for a in spec.auxiliary_bones}):
+    known = {b[0] for b in bone_specs}
+    for aux in ordered_aux:
+        if aux.name not in early:
+            if aux.parent not in known:
+                raise ValueError(f"unknown parent {aux.parent!r} for auxiliary bone {aux.name!r}")
             bone_specs.append((aux.name, aux.parent, mapped[aux.joint], None))
+            known.add(aux.name)
 
     world: Dict[str, Tuple[Point, float]] = {}
     bones: List[dict] = []

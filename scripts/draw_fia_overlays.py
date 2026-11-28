@@ -18,6 +18,7 @@ for the tips of locks and tatters.
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 import sys
 from pathlib import Path
 from typing import List, Sequence, Tuple, Union
@@ -117,274 +118,42 @@ def inked(d: str, fill: str, ink: str, w: float) -> List[str]:
     """A shape with an outline outside it: the outline drawn under the fill."""
     return [el(d, fill, ink, w), el(d, fill)]
 
-from ambition_sprite2d_renderer.chargen.body import build  # noqa: E402
+from ambition_sprite2d_renderer.chargen.body import Figure  # noqa: E402
+from ambition_sprite2d_renderer.chargen.drawkit import make_ctx  # noqa: E402
+from ambition_sprite2d_renderer.chargen.garment import outer_shell  # noqa: E402
+from ambition_sprite2d_renderer.chargen.wear import skirt_loft  # noqa: E402
+from ambition_sprite2d_renderer.chargen.geometry import VIEWS as CAMERAS, View, _front_arc, hull, lerp as scalar_lerp  # noqa: E402
 from ambition_sprite2d_renderer.chargen.overlay import MEASURES, OVERLAYS  # noqa: E402
-from ambition_sprite2d_renderer.chargen.rig import CELL_H, CELL_W, GROUND, UNIT, draw_views  # noqa: E402
+from ambition_sprite2d_renderer.chargen.rig import CELL_H, CELL_W, GROUND, UNIT, draw_views, mirrored_views  # noqa: E402
 from ambition_sprite2d_renderer.chargen.spec import complete  # noqa: E402
 from ambition_sprite2d_renderer.chargen.svgout import Canvas  # noqa: E402
 
 DATA = Path(__file__).resolve().parents[1] / "ambition_sprite2d_renderer" / "data" / "characters" / "fia"
-VIEWS = ("front", "front_3q", "side", "back_3q", "back")
 
 LOOKS = {
     "fia": dict(
         ink="#14110f", hair="#3b2418", hair_dark="#25150d", hair_light="#6b4932", streak="#efe8dc", streak_shade="#c4b9a6",
-        band="#a8322d", band_dark="#741d1a", band_light="#cf5b50", freckle="#a35d3d", plaster="#efdcb8", plaster_dot="#c7a77c",
+        band="#a8322d", band_dark="#741d1a", band_light="#cf5b50", freckle="#a35d3d",
         cuff="#8c6c44", cuff_dark="#5e4428", leather="#4a3123", leather_dark="#2e1d14", leather_light="#6e4c35", brass="#c99a45",
         steel="#9aa0a6", steel_dark="#5d6268", steel_light="#d6dade", wrap="#a8322d", glow="#f2b44a", lining="#8e2a28",
+        outer="#ac8e62", outer_dark="#8b7148", outer_light="#c1a372", seam="#715a37",
+        shirt="#d7d1b8", shirt_dark="#bcb49e", shirt_light="#f2ecdb",
         # Her own hair has no white in it: the streak is the void's first mark.
         streaked=False,
     ),
 }
 W = 3.0     # the outline, in overlay units
 FINE = 1.3  # an inner line
+#: The void's ink and rim: white against black. Shared by void pieces and
+#: the void-touched edging.
+VOID_INK = "#f4f4f4"
 
 
-# ---- the head: hair, bandana, ponytail, face marks ------------------------------------------------
-
-def hair_side(c):
-    """Her own hair, side view (she faces +x): a messy crop over the crown with
-    a fringe of flicks, a lock before the ear, the nape in tufts."""
-    cap = path([
-        (48, -52, "c"), (42, -56), (45, -48, "c"), (38, -53), (37, -46, "c"), (31, -50), (27, -42),
-        (24, -28, "c"), (19, -37), (13, -39), (6, -41), (-2, -41), (-7, -33), (-9, -19, "c"), (-14, -27),
-        (-21, -8, "c"), (-24, -20), (-31, -14, "c"), (-33, -27), (-38, -42), (-38, -57), (-31, -71), (-16, -82),
-        (4, -85), (22, -81), (36, -72), (44, -62), (49, -55),
-    ])
-    out = inked(cap, c["hair"], c["ink"], W)
-    # shade under the crown and over the nape
-    out.append(el(path([(-36, -42), (-30, -24), (-22, -14), (-14, -26), (-8, -34), (-12, -40), (-24, -44)]), c["hair_dark"]))
-    # sheen on the crown
-    out.append(el(path([(-18, -77), (2, -81), (24, -76), (34, -68), (20, -72), (0, -75), (-14, -71)]), c["hair_light"]))
-    # strands
-    for pts in (((8, -82), (2, -64), (6, -48)), ((-10, -78), (-18, -58), (-14, -42)), ((26, -76), (24, -62), (30, -50))):
-        out.append(el(path(pts, closed=False), "none", c["hair_dark"], FINE))
-    return out
+def outline_ink(c) -> str:
+    return VOID_INK if c.get("void") else c["ink"]
 
 
-def streak_side(c):
-    # the white streak: one lock from the crown down over the brow
-    lock = path([(22, -80), (32, -73), (41, -62), (44, -50, "c"), (37, -58), (29, -67), (19, -75)])
-    return inked(lock, c["streak"], c["ink"], FINE) + [el(path([(26, -74), (34, -65), (39, -56)], closed=False), "none", c["streak_shade"], 1.0)]
-
-
-def bandana_side(c):
-    if c.get("void"):
-        return []
-    """The red bandana: a band over the crown behind the fringe, knotted at the
-    back of the head, its two tails out behind."""
-    strip = path(band([(30, -73), (14, -78), (-4, -78), (-20, -72), (-30, -61), (-35, -50)], [5.5, 6, 6.5, 6.5, 6, 5.5]))
-    out = inked(strip, c["band"], c["ink"], W * 0.7)
-    out.append(el(path(band([(25, -74), (10, -77.5), (-6, -77), (-19, -72)], 1.6)), c["band_light"]))
-    out.append(el(path([(-31, -60), (-35, -50)], closed=False), "none", c["band_dark"], 1.4))
-    # the knot and the tails
-    knot = ellipse(-37, -50, 4.6, 4.0, -20)
-    tail_a = path([(-39, -53), (-49, -58), (-58, -56, "c"), (-52, -51), (-43, -49)])
-    tail_b = path([(-39, -48), (-46, -42), (-53, -34, "c"), (-50, -42), (-41, -45)])
-    for d in (tail_a, tail_b):
-        out += inked(d, c["band"], c["ink"], W * 0.7)
-    out.append(el(path([(-43, -53), (-51, -55)], closed=False), "none", c["band_dark"], 1.1))
-    out += inked(knot, c["band_dark"], c["ink"], W * 0.7)
-    return out
-
-
-#: Her ponytail, side view: tied high at the back of the crown, it rises and
-#: sweeps back in big spiky locks, the shape that marks her at any size.
-TAIL_SIDE = [
-    (-20, -80), (-24, -96), (-34, -110), (-40, -122, "c"), (-44, -106), (-56, -112), (-70, -116, "c"), (-66, -102), (-82, -100),
-    (-98, -98, "c"), (-84, -88), (-94, -78), (-106, -70, "c"), (-88, -66), (-94, -54), (-100, -40, "c"), (-82, -46), (-76, -32, "c"),
-    (-66, -46), (-54, -42, "c"), (-48, -56), (-34, -58),
-]
-
-
-def _tail(c, pts, sheen, strands):
-    out = inked(path(pts), c["hair"], c["ink"], W)
-    out.append(el(path(sheen), c["hair_light"], opacity=0.6))
-    for q in strands:
-        out.append(el(path(q, closed=False), "none", c["hair_dark"], FINE))
-    return out
-
-
-def _squash(pts, kx, dx=0.0, ky=1.0, dy=0.0):
-    return [(x * kx + dx, y * ky + dy) + tuple(p[2:]) for p in pts for x, y in [p[:2]]]
-
-
-def ponytail_side(c):
-    """The high ponytail: up from the crown and back in spiky locks."""
-    return _tail(c, TAIL_SIDE, [(-26, -92), (-40, -106), (-62, -104), (-80, -92), (-60, -94), (-40, -94)],
-                 (((-30, -86), (-54, -96), (-84, -92)), ((-32, -76), (-62, -78), (-92, -68)), ((-36, -66), (-64, -62), (-84, -50))))
-
-
-def face_side(c):
-    out = []
-    for x, y in ((38, -29), (41, -27.5), (44, -29), (35, -26.5), (39, -25), (32, -28)):
-        out.append(el(ellipse(x, y, 0.8, 0.7), c["freckle"]))
-    # the plaster across her cheekbone
-    out += inked(rect(31, -20, 8.5, 3.8, -22), c["plaster"], c["ink"], 1.1)
-    for dx in (-2, 0, 2):
-        out.append(el(ellipse(31 + dx * 0.93, -20 - dx * 0.37, 0.42, 0.42), c["plaster_dot"]))
-    return out
-
-
-def hair_f3q(c):
-    cap = path([
-        (-31, -26, "c"), (-30, -40), (-36, -56), (-30, -72), (-14, -82), (6, -86), (26, -81), (39, -71), (45, -58),
-        (44, -50, "c"), (38, -56), (35, -48, "c"), (28, -55), (22, -47, "c"), (16, -54), (9, -46, "c"), (3, -52),
-        (-2, -44), (-5, -30, "c"), (-10, -40), (-15, -43), (-22, -42), (-26, -34),
-    ])
-    out = inked(cap, c["hair"], c["ink"], W)
-    out.append(el(path([(-30, -40), (-26, -28), (-22, -36), (-16, -40), (-24, -44)]), c["hair_dark"]))
-    out.append(el(path([(-16, -77), (6, -82), (26, -77), (36, -68), (20, -72), (2, -75), (-12, -71)]), c["hair_light"]))
-    for pts in (((-6, -80), (-12, -62), (-8, -46)), ((18, -80), (16, -62), (24, -50)), ((32, -74), (34, -62), (38, -54))):
-        out.append(el(path(pts, closed=False), "none", c["hair_dark"], FINE))
-    return out
-
-
-def streak_f3q(c):
-    lock = path([(2, -84), (11, -76), (14, -63), (11, -48, "c"), (6, -58), (1, -69), (-5, -78)])
-    return inked(lock, c["streak"], c["ink"], FINE) + [el(path([(4, -76), (9, -65), (10, -55)], closed=False), "none", c["streak_shade"], 1.0)]
-
-
-def bandana_f3q(c):
-    if c.get("void"):
-        return []
-    strip = path(band([(-32, -55), (-24, -67), (-8, -75), (12, -78), (29, -73), (40, -63)], [5.5, 6, 6.5, 6.5, 6, 5.5]))
-    out = inked(strip, c["band"], c["ink"], W * 0.7)
-    out.append(el(path(band([(-20, -69), (-6, -74.5), (12, -77), (27, -73)], 1.6)), c["band_light"]))
-    # a tail of the knot shows past the back of her head
-    tail = path([(-33, -56), (-43, -59), (-49, -53, "c"), (-43, -51), (-35, -52)])
-    out = inked(tail, c["band"], c["ink"], W * 0.7) + out
-    return out
-
-
-def ponytail_f3q(c):
-    """Turned toward us the tail sweeps back past the far side of her head."""
-    pts = _squash(TAIL_SIDE, 0.78, -6.0)
-    return _tail(c, pts, _squash([(-26, -92), (-40, -106), (-62, -104), (-80, -92), (-60, -94), (-40, -94)], 0.78, -6.0),
-                 [_squash(q, 0.78, -6.0) for q in (((-30, -86), (-54, -96), (-84, -92)), ((-36, -66), (-64, -62), (-84, -50)))])
-
-
-def face_f3q(c):
-    out = []
-    for x, y in ((24, -25), (27, -23.5), (30, -25.5), (34, -24), (21, -23), (25.5, -21.5), (36.5, -26)):
-        out.append(el(ellipse(x, y, 0.8, 0.7), c["freckle"]))
-    out += inked(rect(14, -22, 9, 3.9, -18), c["plaster"], c["ink"], 1.1)
-    for dx in (-2, 0, 2):
-        out.append(el(ellipse(14 + dx * 0.95, -22 - dx * 0.31, 0.42, 0.42), c["plaster_dot"]))
-    return out
-
-
-def hair_front(c):
-    cap = path([
-        (-33, -26, "c"), (-31, -40), (-37, -56), (-30, -72), (-14, -82), (2, -85), (18, -82), (31, -73), (37, -58), (32, -42),
-        (33, -27, "c"), (27, -38), (24, -48, "c"), (19, -54), (15, -47, "c"), (10, -55), (4, -47, "c"), (-1, -55),
-        (-6, -47, "c"), (-12, -55), (-17, -47, "c"), (-22, -53), (-25, -42), (-27, -30, "c"), (-30, -38),
-    ])
-    out = inked(cap, c["hair"], c["ink"], W)
-    out.append(el(path([(-18, -76), (0, -81), (18, -78), (28, -70), (14, -73), (0, -76), (-14, -72)]), c["hair_light"]))
-    for pts in (((-20, -78), (-24, -64), (-22, -50)), ((22, -78), (24, -64), (22, -50)), ((6, -82), (4, -68), (8, -54))):
-        out.append(el(path(pts, closed=False), "none", c["hair_dark"], FINE))
-    return out
-
-
-def bandana_front(c):
-    if c.get("void"):
-        return []
-    strip = path(band([(-35, -56), (-26, -69), (-10, -76), (8, -76), (24, -70), (34, -57)], [5.5, 6, 6.5, 6.5, 6, 5.5]))
-    out = inked(strip, c["band"], c["ink"], W * 0.7)
-    out.append(el(path(band([(-22, -71), (-8, -75.5), (8, -75.5), (22, -71)], 1.6)), c["band_light"]))
-    return out
-
-
-def streak_front(c):
-    lock = path([(-8, -84), (-14, -76), (-17, -63), (-14, -49, "c"), (-10, -59), (-5, -70), (0, -79)])
-    return inked(lock, c["streak"], c["ink"], FINE) + [el(path([(-10, -76), (-14, -65), (-14, -55)], closed=False), "none", c["streak_shade"], 1.0)]
-
-
-def ponytail_front(c):
-    """From the front the tail is behind her head, sweeping away from us: its
-    locks show over the crown and out past her left side (+x)."""
-    pts = [(-14, -80), (-12, -96), (-4, -108, "c"), (4, -98), (16, -112, "c"), (20, -96), (36, -104, "c"), (34, -90), (52, -88, "c"),
-           (42, -78), (56, -66, "c"), (40, -66), (46, -52, "c"), (32, -60), (24, -76)]
-    return inked(path(pts), c["hair"], c["ink"], W) + [el(path(((8, -92), (24, -94), (38, -84)), closed=False), "none", c["hair_dark"], FINE)]
-
-
-def face_front(c):
-    out = []
-    for x, y in ((-6, -25), (-3, -23.5), (3, -23.5), (6, -25), (-9, -23), (9, -23), (0, -26)):
-        out.append(el(ellipse(x, y, 0.8, 0.7), c["freckle"]))
-    out += inked(rect(-18, -21, 9, 3.9, 14), c["plaster"], c["ink"], 1.1)
-    for dx in (-2, 0, 2):
-        out.append(el(ellipse(-18 + dx * 0.97, -21 + dx * 0.24, 0.42, 0.42), c["plaster_dot"]))
-    return out
-
-
-def _back_tail(c, cx, lean):
-    """The ponytail from behind, over the back of her head: tied at the knot
-    (cx, -66), its locks spring up past the crown and fan out and down to
-    either side; ``lean`` turns it toward +x."""
-    pts = [(cx - 8, -68), (cx - 18 + lean, -84), (cx - 28 + lean, -100, "c"), (cx - 16 + lean, -96), (cx - 8 + lean, -112, "c"),
-           (cx + 2 + lean, -96), (cx + 16 + lean, -108, "c"), (cx + 16 + lean, -90), (cx + 30 + lean, -86, "c"), (cx + 22 + lean, -74),
-           (cx + 34 + lean, -52, "c"), (cx + 18 + lean, -60), (cx + 16 + lean, -36, "c"), (cx + 6 + lean, -52), (cx - 2 + lean, -30, "c"),
-           (cx - 8 + lean, -50), (cx - 20 + lean, -38, "c"), (cx - 20 + lean, -58), (cx - 32 + lean, -60, "c"), (cx - 22 + lean, -72)]
-    out = inked(path(pts), c["hair"], c["ink"], W)
-    out.append(el(path([(cx - 6, -74), (cx - 12 + lean, -92), (cx + 4 + lean, -100), (cx + 12 + lean, -88), (cx + 6, -74)]), c["hair_light"], opacity=0.55))
-    for pts2 in (((cx - 4, -70), (cx - 14 + lean, -86), (cx - 18 + lean, -96)), ((cx + 4, -70), (cx + 16 + lean, -84), (cx + 24 + lean, -92)),
-                 ((cx - 4, -62), (cx - 12 + lean, -52), (cx - 14 + lean, -46)), ((cx + 4, -62), (cx + 14 + lean, -54), (cx + 26 + lean, -54))):
-        out.append(el(path(pts2, closed=False), "none", c["hair_dark"], FINE))
-    # the bandana's knot, and its tails out over the hair
-    for d in (path([(cx - 3, -66), (cx - 16, -74), (cx - 26, -68, "c"), (cx - 17, -64), (cx - 5, -63)]),
-              path([(cx + 3, -66), (cx + 14, -58), (cx + 20, -46, "c"), (cx + 12, -54), (cx + 2, -62)])):
-        out += inked(d, c["band"], c["ink"], W * 0.7)
-    out += inked(ellipse(cx, -66, 5, 4.2), c["band_dark"], c["ink"], W * 0.7)
-    return out
-
-
-def hair_back_3q(c):
-    cap = path([
-        (-34, -46), (-38, -60), (-30, -74), (-14, -83), (6, -86), (24, -82), (37, -72), (41, -58), (40, -46),
-        (38, -36, "c"), (32, -42), (27, -44), (24, -36), (20, -20, "c"), (14, -16), (8, -10, "c"), (2, -16), (-6, -10, "c"),
-        (-10, -18), (-18, -14, "c"), (-22, -24), (-30, -30, "c"),
-    ])
-    out = inked(cap, c["hair"], c["ink"], W)
-    out.append(el(path([(-20, -78), (4, -83), (26, -78), (36, -68), (20, -73), (2, -76), (-14, -72)]), c["hair_light"]))
-    for pts in (((-24, -70), (-28, -50), (-22, -30)), ((24, -72), (26, -54), (20, -36))):
-        out.append(el(path(pts, closed=False), "none", c["hair_dark"], FINE))
-    # the band over the crown, from her ear round to the knot
-    if not c.get("void"):
-        strip = path(band([(36, -60), (30, -72), (16, -78), (2, -76)], [5.5, 6, 6, 5.5]))
-        out += inked(strip, c["band"], c["ink"], W * 0.7)
-    return out + (_back_flame(c, 0, -6) if c.get("void") else _back_tail(c, 0, -6))
-
-
-def hair_back_view(c):
-    cap = path([
-        (-35, -46), (-37, -60), (-30, -74), (-14, -83), (0, -85), (14, -83), (30, -74), (37, -60), (35, -46),
-        (34, -30, "c"), (28, -36), (24, -20, "c"), (17, -26), (12, -12, "c"), (6, -20), (0, -10, "c"), (-6, -20), (-12, -12, "c"),
-        (-17, -26), (-24, -20, "c"), (-28, -36), (-34, -30, "c"),
-    ])
-    out = inked(cap, c["hair"], c["ink"], W)
-    out.append(el(path([(-20, -78), (0, -82), (20, -78), (30, -70), (14, -74), (0, -76), (-14, -74)]), c["hair_light"]))
-    for pts in (((-24, -70), (-28, -50), (-24, -34)), ((24, -70), (28, -50), (24, -34))):
-        out.append(el(path(pts, closed=False), "none", c["hair_dark"], FINE))
-    for side in (-1, 1) if not c.get("void") else ():
-        strip = path(band([(side * 35, -56), (side * 28, -68), (side * 14, -74), (side * 4, -70)], [5.5, 6, 6, 5.5]))
-        out += inked(strip, c["band"], c["ink"], W * 0.7)
-    return out + (_back_flame(c, 0, 0) if c.get("void") else _back_tail(c, 0, 0))
-
-
-def nothing(c):
-    return []
-
-
-HEAD = {
-    "side": dict(hair=hair_side, bandana=bandana_side, streak=streak_side, ponytail=ponytail_side, face=face_side),
-    "front_3q": dict(hair=hair_f3q, bandana=bandana_f3q, streak=streak_f3q, ponytail=ponytail_f3q, face=face_f3q),
-    "front": dict(hair=hair_front, bandana=bandana_front, streak=streak_front, ponytail=ponytail_front, face=face_front),
-    "back_3q": dict(hair=hair_back_3q, bandana=nothing, streak=nothing, ponytail=nothing, face=nothing),
-    "back": dict(hair=hair_back_view, bandana=nothing, streak=nothing, ponytail=nothing, face=nothing),
-}
-
+# ---- the head: hair, ponytail, face marks ------------------------------------------------
 
 # ---- the body: belt over the coat, pouch and wrench, rolled sleeves, wrist cuffs ---------------------
 
@@ -440,6 +209,89 @@ def pouch(c, view, at=(0.0, 0.0)):
     return out
 
 
+
+
+def _ginked(d, fill, c, w):
+    return inked(d, fill, outline_ink(c), w)
+
+
+def _coat_lapels_front(c):
+    left = path([(-11, -75, "c"), (-1, -63), (-7, -36), (-17, -46)])
+    right = path([(11, -75, "c"), (1, -63), (7, -36), (17, -46)])
+    out = _ginked(left, c["outer_light"], c, W * 0.5) + _ginked(right, c["outer_light"], c, W * 0.5)
+    out += _ginked(poly([(-8, -76), (-1, -69), (-7, -58), (-14, -65)]), c["shirt"], c, 1.0)
+    out += _ginked(poly([(8, -76), (1, -69), (7, -58), (14, -65)]), c["shirt"], c, 1.0)
+    return out
+
+
+def workwear_front(c):
+    body = path([(-40, 22), (-40, -54), (-34, -71), (-18, -77), (18, -77), (34, -71), (40, -54), (40, 22), (22, 25), (-22, 25)])
+    out = _ginked(body, c["outer"], c, W)
+    out += _coat_lapels_front(c)
+    out.append(el(path([(-28, -73), (-24, -38), (-24, 18)], closed=False), "none", c["outer_light"], 1.2))
+    out.append(el(path([(28, -73), (24, -38), (24, 18)], closed=False), "none", c["outer_light"], 1.2))
+    out.append(el(path([(-10, -73), (-8, -48), (-8, 19)], closed=False), "none", c["seam"], 1.7))
+    out.append(el(path([(10, -73), (8, -48), (8, 19)], closed=False), "none", c["seam"], 1.7))
+    out.append(el(path([(-15, -15), (-22, -15), (-24, -4), (-14, -4)], closed=False), "none", c["outer_dark"], 1.0))
+    out.append(el(path([(15, -15), (22, -15), (24, -4), (14, -4)], closed=False), "none", c["outer_dark"], 1.0))
+    return out
+
+
+def workwear_front_3q(c):
+    body = path([(-34, 22), (-34, -57), (-28, -73), (-11, -79), (16, -78), (30, -72), (38, -60), (40, -40), (39, -12), (38, 21), (20, 25), (-18, 24)])
+    out = _ginked(body, c["outer"], c, W)
+    near_lapel = path([(10, -76, "c"), (22, -65), (18, -34), (9, -41)])
+    far_lapel = path([(-2, -78, "c"), (7, -66), (4, -39), (-4, -46)])
+    out += _ginked(far_lapel, c["outer_light"], c, W * 0.45)
+    out += _ginked(near_lapel, c["outer_light"], c, W * 0.45)
+    out += _ginked(poly([(8, -77), (14, -70), (9, -60), (2, -67)]), c["shirt"], c, 1.0)
+    out.append(el(path([(-24, -74), (-22, -38), (-21, 17)], closed=False), "none", c["outer_light"], 1.2))
+    out.append(el(path([(9, -74), (16, -52), (17, 19)], closed=False), "none", c["seam"], 1.7))
+    out.append(el(path([(24, -72), (28, -42), (28, 18)], closed=False), "none", c["outer_dark"], 1.0))
+    out.append(el(path([(-7, -10), (-13, -10), (-14, 1), (-5, 1), (-5, -10)], closed=False), "none", c["outer_dark"], 1.0))
+    return out
+
+
+def workwear_side(c):
+    body = path([(-32, 22), (-33, -56), (-30, -73), (-8, -76), (8, -74), (14, -61), (17, -42), (17, -18), (16, 4), (17, 22)])
+    out = _ginked(body, c["outer"], c, W)
+    collar = path([(6, -75, "c"), (15, -68), (13, -57), (4, -63)])
+    out += _ginked(collar, c["outer_light"], c, W * 0.45)
+    out += _ginked(poly([(4, -74), (10, -68), (7, -60), (1, -66)]), c["shirt"], c, 0.9)
+    out.append(el(path([(-24, -72), (-22, -28), (-22, 18)], closed=False), "none", c["outer_light"], 1.1))
+    out.append(el(path([(8, -72), (11, -55), (11, 18)], closed=False), "none", c["seam"], 1.6))
+    out.append(el(path([(12, -54), (16, -46), (15, -34)], closed=False), "none", c["outer_dark"], 1.0))
+    return out
+
+
+def workwear_back_3q(c):
+    body = path([(-34, 22), (-35, -56), (-28, -73), (-12, -78), (17, -77), (30, -70), (37, -59), (39, -40), (39, 22), (20, 25), (-19, 25)])
+    out = _ginked(body, c["outer"], c, W)
+    out.append(el(path([(-19, -55), (4, -60), (29, -54)], closed=False), "none", c["outer_dark"], 1.5))
+    out.append(el(path([(-21, -73), (-23, -40), (-22, 18)], closed=False), "none", c["outer_light"], 1.1))
+    out.append(el(path([(27, -71), (24, -38), (24, 18)], closed=False), "none", c["outer_light"], 1.1))
+    return out
+
+
+def workwear_back(c):
+    body = path([(-40, 22), (-40, -54), (-33, -71), (-16, -77), (16, -77), (33, -71), (40, -54), (40, 22), (22, 25), (-22, 25)])
+    out = _ginked(body, c["outer"], c, W)
+    out.append(el(path([(-24, -56), (0, -61), (24, -56)], closed=False), "none", c["outer_dark"], 1.5))
+    out.append(el(path([(-26, -73), (-24, -39), (-24, 18)], closed=False), "none", c["outer_light"], 1.1))
+    out.append(el(path([(26, -73), (24, -39), (24, 18)], closed=False), "none", c["outer_light"], 1.1))
+    return out
+
+
+def workwear_torso(c, view):
+    return {
+        "front": workwear_front,
+        "front_3q": workwear_front_3q,
+        "side": workwear_side,
+        "back_3q": workwear_back_3q,
+        "back": workwear_back,
+    }[view](c)
+
+
 def coat_cuff(c, view):
     """The coat's sleeve rolled up to the elbow (anchored at the elbow)."""
     out = inked(path(band([(-12, -3), (0, -2), (12, -3)], [9, 10, 9])), c["cuff"], c["ink"], W * 0.7)
@@ -457,18 +309,16 @@ def wrist_cuff(c, view):
 # ---- the void: Fia embraced ---------------------------------------------------------------------------
 
 #: Touched by the void: its first traces. A white streak in her hair, her
-#: hands gone black and the black creeping up her forearms from the wrists,
-#: two of its diamonds near her.
-LOOKS["fia_touched"] = dict(LOOKS["fia"], streaked=True, touched=True, creep="#1c1c20", creep_edge="#3a3a3e", white="#f6f6f6")
+#: hands gone black and the black creeping up her forearms from the wrists.
+LOOKS["fia_touched"] = dict(LOOKS["fia"], streaked=True, touched=True, creep="#16171b", creep_edge="#f4f4f4", white="#f6f6f6")
 
 LOOKS["fia_void"] = dict(
-    LOOKS["fia"], void=True, streaked=True, ink="#050506", hair="#f2f2f2", hair_dark="#9a9a9e", hair_light="#ffffff", streak="#0b0b0c",
-    streak_shade="#3a3a3e", cuff="#0b0b0c", cuff_dark="#3a3a3e", leather="#0b0b0c", leather_dark="#000000", leather_light="#26262a",
+    LOOKS["fia"], void=True, streaked=True, ink="#050506", hair="#f2f2f2", hair_dark="#9a9a9e", hair_light="#ffffff", streak="#ffffff",
+    streak_shade="#a0a0a0", cuff="#0b0b0c", cuff_dark="#3a3a3e", leather="#0b0b0c", leather_dark="#000000", leather_light="#26262a",
     brass="#f4f4f4", steel="#e6e6e8", steel_dark="#8a8a8e", steel_light="#ffffff", wrap="#0b0b0c", glow="#ffffff", band="#0b0b0c",
-    band_dark="#000000", band_light="#3a3a3e", white="#f6f6f6",
+    band_dark="#000000", band_light="#8e8e94", white="#f6f6f6",
 )
 #: The void's outline on its black pieces: white, as the family's ink.
-VOID_INK = "#f4f4f4"
 
 
 def _vinked(d, fill, c, w):
@@ -476,84 +326,12 @@ def _vinked(d, fill, c, w):
     return inked(d, fill, VOID_INK if c.get("void") else c["ink"], w)
 
 
-def _grow(pts, k, root):
-    """``pts`` scaled ``k`` times about ``root``: the void's flame is bigger
-    than the ponytail it was."""
-    rx, ry = root
-    return [(rx + (p[0] - rx) * k, ry + (p[1] - ry) * k) + tuple(p[2:]) for p in pts]
-
-
-#: How much bigger than her ponytail the void's flame is.
-FLAME = 1.45
-
-
-#: The void's flame, side view: her ponytail loosed, white locks rising up and back.
-FLAME_SIDE = [(-30, -64), (-42, -80), (-52, -100, "c"), (-52, -84), (-68, -96, "c"), (-64, -78), (-84, -78, "c"), (-70, -66),
-              (-86, -56, "c"), (-68, -52), (-78, -38, "c"), (-60, -42), (-60, -26, "c"), (-48, -38), (-42, -26, "c"), (-38, -40), (-33, -46)]
-FLAME_STRANDS = (((-38, -60), (-56, -72), (-70, -74)), ((-38, -52), (-58, -54), (-72, -50)), ((-40, -46), (-52, -40), (-56, -32)))
-
-
-def _flame(c, kx, dx):
-    root = (-30, -60)
-    out = inked(path(_squash(_grow(FLAME_SIDE, FLAME, root), kx, dx)), c["hair"], c["ink"], W)
-    for q in FLAME_STRANDS:
-        out.append(el(path(_squash(_grow(q, FLAME, root), kx, dx), closed=False), "none", c["hair_dark"], FINE))
-    return out
-
-
-def flame_side(c):
-    """Her ponytail loosed by the void: white locks rising up and back like flame."""
-    return _flame(c, 1.0, 0.0)
-
-
-def flame_f3q(c):
-    return _flame(c, 0.78, -2.0)
-
-
-def flame_front(c):
-    pts = [(-26, -74), (-34, -96, "c"), (-20, -86), (-12, -106, "c"), (-2, -88), (10, -108, "c"), (16, -88), (30, -100, "c"),
-           (30, -82), (44, -88, "c"), (36, -72)]
-    return inked(path(_grow(pts, FLAME * 0.9, (4, -72))), c["hair"], c["ink"], W)
-
-
-def _back_flame(c, cx, lean):
-    pts = [(cx - 10, -64), (cx - 22 + lean, -76), (cx - 30 + lean, -98, "c"), (cx - 16 + lean, -84), (cx - 8 + lean, -104, "c"),
-           (cx + 2 + lean, -86), (cx + 14 + lean, -102, "c"), (cx + 14 + lean, -82), (cx + 30 + lean, -90, "c"), (cx + 20 + lean, -72),
-           (cx + 10, -62)]
-    root = (cx, -66)
-    out = inked(path(_grow(pts, FLAME * 0.9, root)), c["hair"], c["ink"], W)
-    out.append(el(path(_grow(((cx - 4, -66), (cx - 8 + lean, -82), (cx - 10 + lean, -94)), FLAME * 0.9, root), closed=False), "none", c["hair_dark"],
-                  FINE))
-    return out
-
-
-def face_void(c, at, rot):
-    """Where her plaster was, a white diamond: the void's mark."""
-    x, y = at
-    d = path([(x, y - 4.2, "c"), (x + 2.4, y, "c"), (x, y + 4.2, "c"), (x - 2.4, y, "c")])
-    return inked(d, c["white"], c["ink"], 1.0)
-
-
-def tatters(c, view, side):
-    """The coat's hem coming apart into the void: long black tongues edged in
-    white, trailing (anchored at the hip; the hem is about 88 below it)."""
-    lean = -12 if view == "side" else (5 if side == "far" else -5)
-    tips = ((-24, 132), (-6, 116), (10, 146), (26, 124)) if side == "near" else ((-26, 122), (-8, 142), (12, 118), (28, 136))
-    pts = [(-33, 78), (-33, 92)]
-    roots = [-33, -15, 2, 18, 33]
-    for i, (tx, ty) in enumerate(tips):
-        pts += [(tx + lean * (ty - 88) / 50, ty, "c"), (roots[i + 1] - 1, 94 + (i % 2) * 4)]
-    pts += [(33, 78)]
-    out = _vinked(path(pts), c["leather"], c, W * 0.7)
-    for tx, ty in tips:
-        out.append(el(path([(tx * 0.8, 92), (tx + lean * (ty - 88) / 80, ty - 14)], closed=False), "none", "#3a3a3e", 1.2))
-    return out
-
-
 def creep(c, elbow, arm_r):
     """The void creeping up a forearm from the wrist (anchored at the wrist;
     ``elbow`` is the elbow from it, ``arm_r`` the arm's radii in cm): black
-    to a little past halfway, its top edge in flames, a vein or two above."""
+    to a little past halfway, its top edge in flames, a vein or two above. In
+    the touched stage the void manifestation gets the family's white edging so
+    the transformation reads more clearly at game size."""
     ex, ey = elbow
     L = math.hypot(ex, ey) or 1.0
     ux, uy = ex / L, ey / L
@@ -567,106 +345,264 @@ def creep(c, elbow, arm_r):
     pts = [at(-0.04, -1.0), at(-0.04, 1.0)]
     for t, k in ((0.38, 1.0), (0.5, 0.75), (0.44, 0.45), (0.6, 0.15), (0.47, -0.15), (0.54, -0.5), (0.4, -0.8), (0.36, -1.0)):
         pts.append(at(t, k) + (("c",) if abs(k) < 0.9 and t > 0.45 else ()))
-    out = [el(path(pts), c["creep"])]
+    outline = VOID_INK if c.get("touched") or c.get("void") else c["ink"]
+    out = [el(path(pts), c["creep"], outline, 1.6)]
     for t0, t1, k in ((0.5, 0.68, 0.3), (0.52, 0.64, -0.55)):
         out.append(el(path([at(t0, k), at((t0 + t1) / 2, k + 0.12), at(t1, k - 0.05)], closed=False), "none", c["creep_edge"], 1.2))
     return out
 
 
-def diamonds(c, view, which=(0, 1, 2, 3), size=1.0):
-    """White diamonds that drift about her (anchored at the waist): ``which``
-    of them, at ``size``."""
-    spots = {"side": ((-52, -50, 5.5), (56, -78, 4.0), (-62, 30, 3.2), (60, 20, 4.6)),
-             "front_3q": ((-58, -62, 5.0), (66, -70, 4.2), (-64, 24, 3.4), (70, 30, 4.4)),
-             "front": ((-66, -60, 5.0), (66, -72, 4.4), (-70, 26, 3.4), (70, 18, 4.2)),
-             "back_3q": ((-60, -70, 4.4), (66, -58, 5.0), (-66, 30, 4.2), (70, 22, 3.4)),
-             "back": ((-66, -70, 4.4), (66, -60, 5.0), (-70, 20, 4.2), (70, 28, 3.4))}[view]
+
+# ---- Fia's hair and facial identity --------------------------------------------------
+# Large, tapered locks, not a row of equally spaced teeth. The tied hair
+# and the loosed Void hair share the sweep; the latter opens into flames.
+# These are local artist-authored shapes, not a squashed profile drawing.
+CROWNS = {
+    'front': [(-32,-29,'c'),(-34,-46),(-36,-61),(-27,-76),(-13,-84),(4,-86),(22,-82),(33,-71),(37,-58),(33,-43),(29,-29,'c'),(24,-43),(19,-49),(8,-55),(11,-46,'c'),(-3,-51),(-11,-44,'c'),(-10,-56),(-21,-48),(-25,-34),(-30,-39)],
+    'front_3q': [(-30,-28,'c'),(-33,-44),(-36,-58),(-27,-75),(-10,-85),(9,-86),(29,-80),(42,-67),(46,-55),(43,-47,'c'),(33,-54),(25,-46,'c'),(24,-57),(12,-51),(5,-45,'c'),(8,-55),(-4,-49),(-10,-32,'c'),(-16,-43),(-26,-40)],
+    'side': [(47,-51,'c'),(37,-54),(42,-46,'c'),(30,-52),(22,-34,'c'),(21,-46),(9,-43),(-3,-39),(-12,-22,'c'),(-16,-32),(-26,-18,'c'),(-34,-37),(-37,-56),(-28,-73),(-13,-84),(6,-86),(25,-80),(39,-68),(47,-57)],
+    'back_3q': [(-33,-46),(-37,-59),(-30,-75),(-12,-85),(7,-86),(25,-82),(37,-70),(40,-55),(35,-40),(30,-26,'c'),(23,-34),(16,-22),(6,-12,'c'),(3,-23),(-8,-19),(-15,-14,'c'),(-18,-29),(-28,-25,'c')],
+    'back': [(-34,-46),(-37,-59),(-30,-75),(-13,-85),(3,-86),(23,-82),(35,-70),(37,-56),(34,-42),(30,-26,'c'),(21,-34),(14,-20),(5,-12,'c'),(0,-23),(-9,-20),(-16,-14,'c'),(-20,-28),(-30,-26,'c')],
+}
+CROWN_FLOW = {
+    'front': [((-23,-73),(-18,-79),(3,-83),(23,-75)),((-29,-58),(-25,-70),(-13,-76)),((3,-79),(17,-73),(28,-57))],
+    'front_3q': [((-22,-73),(-5,-82),(13,-81),(33,-71)),((-29,-57),(-24,-68),(-10,-77)),((13,-79),(28,-71),(37,-57))],
+    'side': [((-24,-70),(-10,-80),(12,-81),(33,-72)),((-29,-53),(-22,-65),(-10,-75)),((16,-78),(31,-69),(42,-57))],
+    'back_3q': [((-23,-73),(-10,-82),(12,-80),(27,-71)),((-27,-51),(-20,-64),(-10,-75))],
+    'back': [((-22,-73),(-9,-81),(12,-81),(26,-71)),((-27,-50),(-20,-65),(-10,-75)),((20,-71),(27,-55),(25,-39))],
+}
+# Ponytail contours, followed by the boundaries of its swept-over locks.
+# Rear hair is deliberately kept high, leaving the band knot unobstructed.
+TAILS = {
+    'side': ([(-19,-76),(-26,-94),(-44,-109),(-64,-111),(-83,-104),(-98,-86,'c'),(-80,-91),(-70,-85),(-81,-72),(-103,-61,'c'),(-81,-64),(-63,-70),(-70,-55),(-86,-44,'c'),(-66,-45),(-50,-54),(-42,-67),(-23,-64)],
+             [((-23,-82),(-44,-101),(-66,-104),(-88,-92)),((-28,-77),(-45,-85),(-64,-87),(-83,-78)),((-31,-71),(-48,-70),(-65,-59),(-77,-51))]),
+    'front_3q': ([(-18,-75),(-25,-94),(-40,-108),(-59,-110),(-76,-101),(-87,-85,'c'),(-70,-89),(-60,-85),(-69,-72),(-87,-60,'c'),(-67,-65),(-52,-71),(-56,-54),(-68,-45,'c'),(-47,-47),(-33,-60),(-20,-65)],
+                 [((-22,-83),(-41,-100),(-60,-103),(-77,-93)),((-26,-77),(-42,-86),(-60,-82),(-72,-72)),((-29,-69),(-42,-65),(-58,-54))]),
+    'front': ([(-16,-76),(-18,-93),(-7,-108),(11,-112),(31,-105),(44,-89,'c'),(29,-94),(20,-87),(32,-75),(47,-64,'c'),(32,-65),(19,-71),(25,-55),(20,-43,'c'),(13,-57),(4,-68),(-9,-66)],
+              [((-12,-92),(-1,-104),(17,-104),(33,-95)),((0,-88),(18,-85),(34,-73)),((5,-79),(17,-66),(19,-55))]),
+    'back_3q': ([(-10,-69),(-24,-83),(-26,-100),(-14,-111),(6,-111),(23,-100),(33,-85,'c'),(17,-90),(12,-84),(23,-72),(22,-59,'c'),(9,-67),(7,-54),(0,-51,'c'),(-7,-62),(-17,-58,'c'),(-23,-70),(-30,-75,'c'),(-25,-87)],
+                [((-12,-85),(-14,-100),(6,-105),(23,-95)),((-1,-88),(12,-78),(16,-65)),((-10,-81),(-16,-70),(-17,-63))]),
+    'back': ([(-11,-69),(-24,-84),(-23,-102),(-11,-111),(10,-111),(27,-101),(35,-85,'c'),(18,-90),(13,-84),(23,-72),(23,-59,'c'),(10,-67),(7,-55),(1,-51,'c'),(-6,-62),(-16,-58,'c'),(-22,-70),(-29,-75,'c'),(-24,-86)],
+             [((-11,-85),(-11,-102),(8,-105),(24,-95)),((0,-88),(12,-78),(15,-66)),((-10,-82),(-16,-70),(-16,-63))]),
+}
+# Preserve the large white Void silhouette, but draw curved flames with
+# distinct roots and a directional sweep, rather than triangular spokes.
+FLAMES = {
+    'side': ([(-22,-64),(-39,-78),(-50,-103),(-58,-122,'c'),(-59,-99),(-75,-105),(-95,-109,'c'),(-85,-93),(-67,-83),(-87,-86),(-111,-79,'c'),(-92,-69),(-70,-64),(-87,-53),(-102,-37,'c'),(-76,-42),(-57,-52),(-65,-30,'c'),(-47,-40),(-33,-52),(-22,-57)],
+              [((-27,-73),(-48,-92),(-58,-107)),((-34,-70),(-62,-80),(-90,-77)),((-31,-64),(-55,-58),(-81,-45))]),
+    'front_3q': ([(-18,-67),(-34,-83),(-42,-106),(-50,-121,'c'),(-52,-99),(-66,-105),(-87,-108,'c'),(-77,-93),(-62,-83),(-81,-84),(-98,-75,'c'),(-80,-66),(-61,-63),(-75,-50),(-87,-37,'c'),(-64,-41),(-48,-53),(-52,-30,'c'),(-34,-41),(-20,-54)],
+                 [((-23,-74),(-39,-94),(-49,-108)),((-29,-70),(-56,-80),(-80,-76)),((-24,-63),(-47,-56),(-68,-45))]),
+    'front': ([(-23,-70),(-34,-86),(-36,-107,'c'),(-22,-96),(-12,-90),(-9,-112),(1,-123,'c'),(2,-105),(13,-92),(24,-109),(35,-116,'c'),(30,-94),(42,-87),(52,-96,'c'),(48,-79),(33,-69),(20,-65),(-7,-64)],
+              [((-12,-71),(-18,-85),(-27,-97)),((2,-72),(4,-88),(2,-111)),((18,-72),(30,-87),(33,-103))]),
+    'back_3q': ([(-14,-67),(-29,-84),(-39,-108,'c'),(-23,-100),(-14,-88),(-10,-109),(1,-124,'c'),(3,-105),(13,-91),(25,-111),(34,-116,'c'),(29,-94),(40,-86),(47,-96,'c'),(43,-80),(27,-70),(12,-65),(-5,-64)],
+                [((-10,-70),(-21,-91),(-29,-99)),((2,-71),(4,-90),(2,-111)),((14,-70),(28,-89),(30,-103))]),
+    'back': ([(-21,-68),(-32,-83),(-37,-107,'c'),(-24,-96),(-12,-87),(-10,-108),(1,-124,'c'),(3,-105),(13,-91),(25,-109),(35,-115,'c'),(29,-94),(41,-87),(50,-96,'c'),(46,-80),(30,-70),(15,-65),(-5,-64)],
+             [((-12,-71),(-22,-89),(-27,-97)),((2,-70),(4,-88),(2,-111)),((16,-71),(29,-88),(31,-103))]),
+}
+
+
+def hair_mass(c, contour, flows, *, crown=False):
+    """A single local silhouette with shaded, tapered sweeps inside it."""
+    out = inked(path(contour), c['hair'], c['ink'], W)
+    for i, flow in enumerate(flows):
+        widths = [0.4] + [3.8 if crown else 5.4] * (len(flow)-2) + [0.5]
+        if not c.get('void'):
+            out.append(el(path(band(flow, widths)), c['hair_light'], opacity=.64 if i == 0 else .42))
+        else:
+            out.append(el(path(band(flow, widths)), '#dedede', opacity=.9))
+        out.append(el(path(flow, closed=False), 'none', c['hair_dark'], 1.3 if crown else 1.55))
+    return out
+
+
+def projected_lock(c, fig, view, neck):
+    """One anatomical right-front lock. Same 3D root, sweep and tip in all
+    looks. Its broad surface is white once touched; the Void keeps white
+    fill but gains a dark strand boundary. The cloth occludes the middle.
+    """
+    # (azimuth, height down skull, clearance, vertical lift in cm, half width degrees)
+    keys = [(-42,.008,.07,-3.0,1.0),(-48,.052,.075,-2.4,14),
+            (-47,.115,.083,-1.7,15),(-38,.19,.081,-1.0,13),
+            (-30,.265,.075,-.5,10),(-36,.35,.065,-.2,8),
+            (-46,.405,.055,0,0.0)]
+    # Sample all rows in the same head coordinates. Clip angular extents to
+    # the visible hemisphere before projecting; no far-side patch on the face.
+    lo, hi = -view.yaw-89.0, -view.yaw+89.0
+    left, right, mid = [], [], []
+    for k, (a,b) in enumerate(zip(keys,keys[1:])):
+        for j in range(5 + (k == len(keys)-2)):
+            t=j/5
+            ang,f,clear,lift,w = (scalar_lerp(x,y,t) for x,y in zip(a,b))
+            ang *= view.lateral
+            aa,bb=max(lo,ang-w),min(hi,ang+w)
+            if aa > bb:
+                continue
+            def local(angle):
+                x,y,z=fig.skull.point(angle,fig.fy(f),fig.hh*clear)
+                x,y=view.project((x,y+lift*fig.hh/32.4032,z))
+                return ((x-neck[0])*UNIT,(y-neck[1])*UNIT)
+            left.append(local(aa)); right.append(local(bb)); mid.append(local((aa+bb)/2))
+    if len(mid)<2:
+        return []
+    fill = c['streak'] if c.get('streaked') else c['hair']
+    edge = c['ink'] if c.get('streaked') else c['hair_dark']
+    shade = c['streak_shade'] if c.get('streaked') else c['hair_light']
+    out = inked(path(left+right[::-1], tension=.15), fill, edge, 1.6 if c.get('void') else 1.2)
+    out.append(el(path(mid,closed=False,tension=.25), 'none', shade, 1.0))
+    return out
+
+
+def projected_face_marks(c, fig, view, neck):
+    """Freckles on the face surface; no bandage or decorative Void mark."""
+    if c.get('void'):
+        return []
+    out=[]
+    for a,f,r in ((-28,.60,.95),(-38,.61,.8),(-48,.59,.7),(-16,.62,.65),(-22,.585,.7),(23,.60,.9),(34,.615,.7),(43,.59,.7),(12,.63,.65)):
+        a *= view.lateral
+        facing=view.facing(a)
+        if facing>.18:
+            x,y=view.project(fig.head.point(a,fig.fy(f),.18))
+            x,y=(x-neck[0])*UNIT,(y-neck[1])*UNIT
+            out.append(el(ellipse(x,y,r*max(.5,facing),r*.74),c['freckle']))
+    return out
+
+
+# A work headband, wrapped around the upper forehead and tied LOW at the
+# back under the high ponytail. Height is a function of *anatomical* azimuth,
+# never of camera yaw. The front is higher than the back. The same cloth
+# surface, stitching and knot are projected into every view and every look.
+HEADWRAP_FRONT = 0.10  # fraction down the skull
+HEADWRAP_BACK = 0.38
+HEADWRAP_WIDTH = 0.155
+HEADWRAP_CLEARANCE = 0.080
+
+
+def headwrap_surface(fig: Figure, alpha: float, across: float):
+    """3D point at azimuth and fractional width (0 upper edge, 1 lower)."""
+    angle = math.radians(alpha)
+    frontness = (1 + math.cos(angle)) / 2
+    center = HEADWRAP_BACK + (HEADWRAP_FRONT - HEADWRAP_BACK) * frontness
+    # The cloth narrows a little as the two ends gather toward the tie.
+    width = HEADWRAP_WIDTH * (0.83 + 0.17 * frontness)
+    f = center + (across - 0.5) * width
+    # The hand-painted cap is fuller than the skull, especially near the
+    # crown. The band compresses the hair slightly at its lower edge.
+    clearance = fig.hh * (HEADWRAP_CLEARANCE + 0.018 * (1 - across))
+    return fig.skull.point(alpha, fig.fy(f), clearance)
+
+
+def projected_headwrap(c, fig: Figure, view: View, neck):
+    """The visible surface of one sloped, finite-width textile loop."""
+    def local(p):
+        x, y = view.project(p)
+        return ((x-neck[0])*UNIT, (y-neck[1])*UNIT)
+
+    # The shared visible-arc calculation also works on non-horizontal
+    # rings. Use the middle of the cloth to find the two silhouette ends;
+    # the edges and sewn details use the same angular interval.
+    ring = [(a, headwrap_surface(fig, a, 0.5)) for a in range(0, 360, 5)]
+    angles = [a for a, _ in _front_arc(view, ring)]
+    def edge(across):
+        ring = [(a, headwrap_surface(fig, a, across)) for a in range(0, 360, 5)]
+        return [((x-neck[0])*UNIT, (y-neck[1])*UNIT)
+                for _, (x,y) in _front_arc(view, ring)]
+    def ribbon(a, b):
+        return path(edge(a) + edge(b)[::-1], tension=0.0)
+
+    # The broad folded cloth, a recessed lower fold, and a narrow turned hem.
+    ink = outline_ink(c)
+    base = ribbon(0, 1)
+    out = inked(base, c['band'], ink, 2.8)
+    out.append(el(ribbon(0.73, 1.0), c['band_dark']))
+    out.append(el(ribbon(0.08, 0.24), c['band_light'], opacity=.75))
+    out.append(el(path(edge(.68), closed=False, tension=0.0), 'none', c['band_dark'], 1.0))
+    # Short individual stitches in the same cloth coordinates; no arbitrary
+    # screen-space lines that jump position when she turns.
+    stitch = '#f4f4f4' if c.get('void') else '#db9b80'
+    for across in (.29, .84):
+        visible = set(angles[1:-1])
+        for a in range(0, 360, 10):
+            if a not in visible or (a+5)%360 not in visible:
+                continue
+            pts = [local(headwrap_surface(fig, a+5*t, across)) for t in (.12,.78)]
+            if math.dist(*pts) > .7:
+                out.append(el(path(pts, closed=False, tension=0.0), 'none', stitch, .75))
+    return out
+
+
+def projected_headwrap_tie(c, fig: Figure, view: View, neck):
+    """A compact 3D knot and two tapered cloth ends at the back of the loop.
+
+    The ends hang under gravity and separate laterally. Their depth offsets
+    give them a folded profile from the side instead of an edge-on line.
+    The caller paints this behind the head in forward views.
+    """
+    root = headwrap_surface(fig, 180, .52)
+    u = fig.hh / 32.4
+    def pt(x,y,z):
+        p = (root[0]+x*u*view.lateral, root[1]+y*u, root[2]+z*u)
+        a,b = view.project(p)
+        return ((a-neck[0])*UNIT, (b-neck[1])*UNIT)
+
+    # The ends emerge from the knot, bend away from the head and hang down.
+    # Slightly unequal lengths and a folded edge make these read as cloth.
+    tails = [
+        ([(-.8,.25,-.9),(-2.7,1.8,-1.4),(-4.0,6.8,-2.1),(-2.6,6.1,-2.9),(-1.6,7.3,-3.1),(-.7,3.3,-1.6),(.4,1,-1.0)],
+         [(-1.0,1.2,-1.25),(-2.15,3.4,-2.1),(-2.45,5.9,-2.7)]),
+        ([(.2,.3,-1.5),(2.3,1.7,-2.0),(3.0,5.7,-3.9),(1.65,5.0,-4.15),(.7,5.9,-3.8),(-.15,3.1,-2.6),(-.7,1.3,-1.6)],
+         [(.7,1.3,-1.8),(1.4,3.1,-3.1),(1.5,4.8,-3.9)]),
+    ]
+    def depth(tail):
+        pts = tail[0]
+        return sum(view.depth((x*view.lateral,y,z)) for x,y,z in pts)/len(pts)
     out = []
-    for x, y, r in (spots[i] for i in which):
-        r *= size
-        d = path([(x, y - r * 1.7, "c"), (x + r, y, "c"), (x, y + r * 1.7, "c"), (x - r, y, "c")])
-        out += inked(d, c["white"], c["ink"], 1.4)
-        out.append(el(path([(x, y - r * 1.1, "c"), (x + r * 0.35, y, "c"), (x, y + r * 1.1, "c"), (x - r * 0.35, y, "c")]), "#cfcfd3"))
+    for contour, fold in sorted(tails, key=depth):
+        q = [pt(*v) for v in contour]
+        # Notches at the tips, rather than perfect triangular ribbons.
+        q[2] += ('c',); q[3] += ('c',); q[4] += ('c',)
+        out += inked(path(q), c['band'], outline_ink(c), 2.2)
+        out.append(el(path([pt(*v) for v in fold], closed=False), 'none', c['band_dark'], 1.25))
+    # A rounded cloth knot with real thickness (ellipsoid, projected hull).
+    samples = [pt(2.0*math.sin(t)*math.cos(a),
+                  .5+1.65*math.cos(t),
+                  -1.15+1.5*math.sin(t)*math.sin(a))
+               for t in (0,math.pi/6,math.pi/3,math.pi/2,2*math.pi/3,5*math.pi/6,math.pi)
+               for a in (j*math.tau/16 for j in range(16))]
+    out += inked(path(hull(samples), tension=0.0), c['band_dark'], outline_ink(c), 2.4)
+    out.append(el(path([pt(-.75,-.45,-2.35),pt(-.4,.3,-2.65),pt(.4,1.45,-2.3)],closed=False),
+                  'none',c['band_light'],1.6))
     return out
 
 
-# ---- mechanic look: revised local artwork, shared by normal and touched ------
-# The accepted Void silhouette is deliberately left on the original contours.
-# These are local part drawings; the chargen rig still owns all posing.
-MECHANIC_TAILS = {
-    'side': [(-19,-77),(-28,-99),(-46,-111),(-67,-109),(-86,-99),(-98,-83,'c'),(-78,-89),(-83,-75),(-104,-61,'c'),(-82,-63),(-85,-49),(-96,-36,'c'),(-73,-40),(-62,-51),(-67,-31,'c'),(-48,-44),(-37,-60),(-23,-65)],
-    'front_3q': [(-18,-75),(-25,-97),(-41,-109),(-59,-107),(-75,-97),(-83,-82,'c'),(-67,-87),(-72,-72),(-88,-60,'c'),(-68,-64),(-70,-46),(-76,-37,'c'),(-57,-41),(-46,-57),(-48,-40,'c'),(-32,-53),(-21,-65)],
-    'front': [(-14,-77),(-17,-96),(-6,-110),(11,-112),(30,-105),(43,-89,'c'),(27,-92),(34,-75),(48,-62,'c'),(31,-65),(31,-49),(19,-37,'c'),(21,-58),(8,-68),(-5,-67)],
-    'back_3q': [(-6,-67),(-23,-88),(-25,-103),(-12,-111),(7,-109),(22,-99),(33,-80,'c'),(16,-88),(25,-65),(26,-47,'c'),(12,-59),(14,-38),(6,-24,'c'),(-1,-46),(-15,-36,'c'),(-18,-55),(-34,-46,'c'),(-25,-72)],
-    'back': [(-10,-67),(-24,-87),(-23,-103),(-9,-111),(10,-110),(25,-99),(34,-82,'c'),(18,-88),(23,-65),(29,-48,'c'),(13,-58),(13,-39),(3,-24,'c'),(-4,-48),(-17,-36,'c'),(-17,-55),(-30,-45,'c'),(-22,-74)],
-}
-
-MECHANIC_LOCKS = {
-    'side': [((-27,-88),(-47,-100),(-75,-97),(-89,-89)),((-30,-79),(-56,-85),(-84,-69)),((-34,-66),(-52,-62),(-75,-49))],
-    'front_3q': [((-25,-87),(-45,-99),(-69,-94)),((-29,-76),(-48,-81),(-72,-68)),((-31,-66),(-47,-58),(-61,-45))],
-    'front': [((-7,-95),(13,-103),(31,-93)),((0,-86),(17,-83),(31,-70)),((7,-75),(18,-63),(21,-48))],
-    'back_3q': [((-9,-82),(-11,-101),(9,-101),(22,-90)),((2,-76),(12,-63),(15,-47)),((-9,-70),(-20,-58),(-22,-53))],
-    'back': [((-9,-82),(-10,-102),(9,-101),(21,-91)),((3,-78),(9,-60),(5,-36)),((-9,-72),(-15,-60),(-20,-54))],
-}
-
-
-def mechanic_ponytail(c, view):
-    """A tied, layered mass of hair, not evenly spaced radial spikes."""
-    pts = MECHANIC_TAILS[view]
-    locks = MECHANIC_LOCKS[view]
-    out = inked(path(pts), c['hair'], c['ink'], W)
-    for i, lock in enumerate(locks):
-        out.append(el(path(band(lock, [1.0] + [5.0] * (len(lock)-2) + [0.6])),
-                      c['hair_light'], opacity=0.68 if i == 0 else 0.43))
-        out.append(el(path(lock, closed=False), 'none', c['hair_dark'], 1.5))
-    return out
+def fia_hair(c, fig, view, neck):
+    """Crown and tail, with the accepted headwrap composited above them."""
+    key=view.key
+    rear=key.startswith('back')
+    # Frontal/rear authored silhouettes keep their asymmetrical sweep when
+    # the runtime flips the mirrored figure. The other views keep the same
+    # directional silhouettes; the single projected lock supplies handedness.
+    def orient(points):
+        if view.mirrored and key in ('front','back'):
+            return [(-p[0],p[1],*p[2:]) for p in points]
+        return points
+    crown=hair_mass(c,orient(CROWNS[key]),[orient(p) for p in CROWN_FLOW[key]],crown=True)
+    outline,flows=(FLAMES if c.get('void') else TAILS)[key]
+    tail=hair_mass(c,orient(outline),[orient(p) for p in flows])
+    wrap=projected_headwrap(c,fig,view,neck)
+    tie=projected_headwrap_tie(c,fig,view,neck)
+    crown += projected_lock(c,fig,view,neck)
+    crown += wrap
+    return crown, tail, tie
 
 
-def mechanic_crown(c, view):
-    """Keep the crown fitted to the existing head; draw swept, uneven locks."""
-    if view == 'side':
-        pts = [(47,-52,'c'),(39,-56),(43,-46,'c'),(31,-51),(24,-35,'c'),(20,-44),(12,-43),(4,-39),(-8,-37),(-12,-19,'c'),(-19,-28),(-26,-17,'c'),(-33,-36),(-37,-55),(-31,-70),(-15,-82),(5,-85),(24,-80),(39,-68)]
-        locks = [((-20,-76),(-9,-64),(-11,-42)),((0,-80),(15,-70),(27,-53)),((19,-77),(32,-68),(41,-57))]
-    elif view == 'front_3q':
-        pts = [(-31,-26,'c'),(-30,-42),(-36,-56),(-30,-72),(-14,-82),(6,-86),(26,-81),(39,-71),(45,-58),(43,-48,'c'),(35,-56),(28,-46,'c'),(19,-55),(9,-48,'c'),(0,-54),(-6,-32,'c'),(-11,-43),(-21,-43),(-27,-32)]
-        locks = [((-20,-75),(-9,-66),(-8,-46)),((-1,-81),(12,-70),(18,-54)),((22,-78),(34,-65),(40,-54))]
-    elif view == 'front':
-        pts = [(-33,-26,'c'),(-31,-41),(-37,-57),(-30,-72),(-14,-82),(2,-85),(18,-82),(31,-73),(37,-58),(32,-42),(33,-27,'c'),(25,-37),(20,-52),(8,-47,'c'),(12,-59),(0,-53),(-9,-44,'c'),(-6,-58),(-18,-52),(-26,-37),(-28,-29,'c')]
-        locks = [((-21,-76),(-21,-64),(-26,-44)),((-5,-82),(1,-70),(-7,-52)),((12,-79),(23,-67),(28,-45))]
-    else:
-        # Rear cap, with the ponytail placed in front of it below.
-        pts = [(-34,-46),(-37,-60),(-30,-74),(-14,-83),(3,-86),(23,-82),(35,-72),(38,-58),(35,-43),(32,-28,'c'),(25,-34),(19,-17,'c'),(9,-22),(2,-11,'c'),(-5,-21),(-15,-14,'c'),(-20,-27),(-30,-24,'c')]
-        locks = [((-24,-71),(-27,-49),(-20,-32)),((18,-76),(27,-55),(24,-34))]
-    out = inked(path(pts), c['hair'], c['ink'], W)
-    for i, lock in enumerate(locks):
-        out.append(el(path(band(lock, [0.6] + [5.0] * (len(lock)-2) + [1.0])), c['hair_light'], opacity=.55))
-        out.append(el(path(lock, closed=False), 'none', c['hair_dark'], 1.2))
-    return out
+def ponytail_pivot(fig, view, neck):
+    """High rear hair attachment, shared by the ponytail and the Void flame.
 
+    The tie of the *headband* is lower and deliberately not on this bone.
+    """
+    p = fig.skull.point(180, fig.fy(.08), fig.hh * .06)
+    x, y = view.project(p)
+    return ((x-neck[0])*UNIT, (y-neck[1])*UNIT)
 
-def mechanic_hair(c, view):
-    out = mechanic_crown(c, view)
-    if view.startswith('back'):
-        # Behind, the knot and tail overlay the crown rather than hiding under it.
-        out += mechanic_ponytail(c, view)
-        for d in (path([(-3,-69),(-19,-75),(-27,-68,'c'),(-15,-63),(-3,-63)]),
-                  path([(3,-68),(14,-59),(21,-47,'c'),(10,-55),(1,-62)])):
-            out += inked(d,c['band'],c['ink'],W*.7)
-        out += inked(ellipse(0,-66,5,4.5),c['band_dark'],c['ink'],W*.7)
-    else:
-        # A wide cloth band across the crown, rather than a narrow hair hoop.
-        spine = {'side': [(31,-73),(16,-79),(-4,-79),(-22,-72),(-35,-53)],
-                 'front_3q': [(-32,-56),(-24,-69),(-8,-76),(12,-79),(29,-73),(40,-64)],
-                 'front': [(-35,-57),(-26,-69),(-10,-76),(8,-76),(24,-70),(34,-57)]}[view]
-        out += inked(path(band(spine, 9.0)),c['band'],c['ink'],W*.65)
-        out.append(el(path(spine,closed=False),'none',c['band_light'],1.6))
-        if view != 'front':
-            x,y = spine[-1] if view == 'side' else spine[0]
-            out += inked(path([(x,y-2),(x-9,y-2),(x-19,y+6,'c'),(x-8,y+6),(x-2,y+4)]),c['band_dark'],c['ink'],1.5)
-            out += inked(ellipse(x,y,4.5,4),c['band'],c['ink'],1.5)
-        if c.get('streaked'):
-            out += HEAD[view]['streak'](c)
-    return out
 
 
 def mechanic_coat(c, view):
@@ -701,32 +637,6 @@ def mechanic_coat(c, view):
     return out
 
 
-# Open panels below the cinched belt. The original skirt geometry draws the
-# whole near half of the loft; from the front that closes the opening. These
-# contours show her work trousers through it, in the same hip-local parts.
-MECHANIC_PANELS = {
-    ('front', 'near'): [(-18,-24),(15,-24),(13,-8),(11,20),(8,48),(2,86,'c'),(-31,87,'c'),(-25,52),(-23,18)],
-    ('front', 'far'): [(18,-24),(-15,-24),(-13,-8),(-11,20),(-8,48),(-2,86,'c'),(31,87,'c'),(25,52),(23,18)],
-    ('front_3q', 'near'): [(-21,-25),(31,-24),(28,-4),(25,21),(19,52),(9,86,'c'),(-32,88,'c'),(-26,51),(-24,17)],
-    ('front_3q', 'far'): [(-16,-23),(21,-25),(25,-10),(24,18),(28,49),(30,84,'c'),(13,86,'c'),(5,49),(4,18),(-6,-5)],
-}
-
-
-def mechanic_panel(c, view, side):
-    pts = MECHANIC_PANELS[(view, side)]
-    d = path(pts)
-    col = '#ac8e62' if side == 'near' else '#967951'
-    out = inked(d, col, c['ink'], W)
-    if view == 'front':
-        s = -1 if side == 'near' else 1
-        out.append(el(path([(s*18,-20),(s*23,17),(s*25,52),(s*29,85),(s*23,85),(s*19,49),(s*18,14)]), '#8b704e'))
-        out.append(el(path([(-s*13,-18),(-s*11,20),(-s*8,48),(-s*2,83)],closed=False),'none','#d4b88b',2.0))
-    elif side == 'near':
-        out.append(el(path([(-20,-20),(-24,18),(-26,51),(-30,85),(-22,85),(-20,47),(-19,15)]),'#8b704e'))
-        out.append(el(path([(28,-17),(25,21),(19,52),(10,82)],closed=False),'none','#d4b88b',2.0))
-    return out
-
-
 def mechanic_gear(c, view, at):
     # Reuse the same belt and pouch construction. A larger open-ended wrench
     # is visible above the pouch even at gameplay scale.
@@ -741,37 +651,137 @@ def mechanic_gear(c, view, at):
     return out
 
 
-def mechanic_skirt(c, view, side):
-    """A pocket and seam on the actual skirt part (hip-local coordinates)."""
-    # The visible front half differs by camera view. In profile the near half
-    # covers the far one; both use their own existing local hip attachment.
-    if view.startswith('back'):
-        x = 9 if side == 'near' else -9
-    elif view == 'side':
-        x = 5
-    elif view == 'front_3q':
-        x = -8 if side == 'near' else 10
+def coat_sections(fig, view, waist, side):
+    """Project the same split canvas duster in every view.
+
+    The top follows the existing coat shell. The hem has a wider front
+    opening and a narrow rear vent. Two overlapping articulated sections
+    share this rest geometry; neither is bound to the thigh.
+    """
+    ctx = make_ctx(fig, view, Canvas(UNIT, (0, 0)))
+    top = fig.y_belt - 0.7 * fig.k
+    bottom = ctx.plan['outer_hem'] - 1.4 * fig.k
+    shell = outer_shell(ctx)
+    loft = skirt_loft(fig, top, bottom, .55 * fig.k, 1.30, base=shell)
+    sign = -1 if side == 'near' else 1
+
+    def row(u):
+        y = scalar_lerp(top, bottom, u)
+        # Closed at the belt; the opening fans out towards the hem.
+        front = scalar_lerp(12, 39, u)
+        rear = 180 - 8 * max(0, (u - .45) / .55)
+        ring = [view.project(loft.point(sign * scalar_lerp(front, rear, i / 32), y)) for i in range(33)]
+        a, b = min(ring), max(ring)
+        return tuple(((q[0] - waist[0]) * UNIT, (q[1] - waist[1]) * UNIT) for q in (a, b))
+
+    def at(u, x):
+        a, b = row(u)
+        return lerp(a, b, x)
+
+    # The rear quarter hangs behind the leg, rather than drawing a front
+    # skirt on top of both legs. In head-on views both outer faces are visible.
+    root = at(.0, .5)
+    knee = at(.54, .5)
+    return at, root, knee
+
+
+def coat_panel_art(c, at, view, side, lower):
+    """Draw one piece of cloth with continuous vertical folds and a soft hem.
+
+    The lower piece underlaps the upper by ~16% of the length. There is no
+    outlined horizontal hinge; the separate pieces read as one cloth panel.
+    """
+    void = c.get('void', False)
+    ink = outline_ink(c)
+    base = ('#101012' if side == 'near' else '#09090a') if void else ('#ae9064' if side == 'near' else '#9b7d55')
+    shadow = '#29292b' if void else ('#866b49' if side == 'near' else '#755c40')
+    light = '#555557' if void else '#d0b386'
+    seam = '#777779' if void else '#69523a'
+    start, end = (.43, 1.0) if lower else (0.0, .65)
+    steps = [scalar_lerp(start, end, i / 5) for i in range(6)]
+    # Taper the concealed overlap: the edge does not jut out when bending.
+    def p(u, x):
+        inset = .06 * max(0, 1 - (u - start) / .17) if lower else 0
+        return at(u, scalar_lerp(inset, 1-inset, x))
+    left = [p(u, 0) for u in steps]
+    right = [p(u, 1) for u in steps]
+    if lower and void:
+        # Curved tongues with varied lengths and directions, instead of
+        # attaching a second strip of regular triangles to a finished hem.
+        hem = []
+        for frac, extra, drift in ((0,0,0),(.09,9,-2),(.16,26,-6),(.26,13,-4),(.34,3,0),(.47,19,-3),(.53,32,-5),(.63,11,1),(.74,5,0),(.84,21,4),(.93,11,2),(1,0,0)):
+            x, y = p(end, frac)
+            hem.append((x+drift,y+extra) + (('c',) if frac in (.16,.53,.84) else ()))
+    elif lower:
+        hem = [p(end,0), tuple(v+d for v,d in zip(p(end,.26),(0,2))),
+               tuple(v+d for v,d in zip(p(end,.70),(0,3))),p(end,1)]
     else:
-        x = -8 if side == 'near' else 8
-    seam, light, dark = '#67523d','#c6aa7d','#826b4e'
-    out = mechanic_panel(c, view, side) if (view,side) in MECHANIC_PANELS else []
-    if not (view == 'front_3q' and side == 'far'):
-        out.append(el(path([(x,3),(x-1,42),(x+2,76)],closed=False),'none',seam,1.3))
-    if not view.startswith('back') and not (view == 'front_3q' and side == 'far'):
-        d = path([(x-10,12),(x+10,12),(x+9,32),(x+5,37),(x-5,37),(x-9,32)])
-        out += inked(d,dark,seam,1.6)
-        out += inked(path([(x-11,11),(x+11,11),(x+9,18),(x,20),(x-9,18)]),light,seam,1.4)
-        out.append(el(ellipse(x,16,1.5,1.5),c['brass']))
-        out.append(el(path([(x-7,22),(x-7,31),(x-4,34)],closed=False),'none',light,1.1))
+        hem = [p(end,0),p(end,.5),p(end,1)]
+    contour = left[:-1] + hem + list(reversed(right[:-1]))
+    out = [el(path(contour), base)]
+    # Long soft folds share their positions at the hinge in both pieces.
+    out.append(el(path([p(u,.08) for u in steps] + [p(u,.28) for u in reversed(steps)]), shadow))
+    out.append(el(path([p(u,.67) for u in steps] + [p(u,.78) for u in reversed(steps)]), light, opacity=.40))
+    # Draw exterior edge lines but not the top/bottom articulation seam.
+    if lower:
+        out.append(el(path(left[:-1]+hem+list(reversed(right[:-1])), closed=False), 'none', ink, W))
+        if not void:
+            out.append(el(path([p(.955, .08),p(.97,.50),p(.955,.92)], closed=False), 'none', seam, 1.1))
+            out.append(el(path([p(.935,.08),p(.95,.50),p(.935,.92)], closed=False), 'none', light, 1.1))
+    else:
+        out += [el(path(edge, closed=False), 'none', ink, W) for edge in (left,right)]
+        # A canvas patch pocket has a folded flap and two reinforced corners.
+        # Its entire drawing lives on the upper panel, not on the hem.
+        pocket = not view.startswith('back') and (side == 'near' or view == 'front')
+        if pocket:
+            x,y = p(.37,.50)
+            a,b = p(.37,0),p(.37,1)
+            w = min(12.0, max(6.0, (b[0]-a[0])*.31))
+            h = 12.0
+            pocket_fill = '#171719' if void else '#987b54'
+            pocket_ink = ink if void else seam
+            out += inked(path([(x-w,y-h),(x+w,y-h),(x+w,y+6),(x+w*.65,y+h),(x-w*.65,y+h),(x-w,y+6)]),pocket_fill,pocket_ink,1.5)
+            out += inked(path([(x-w-1,y-h-1),(x+w+1,y-h-1),(x+w,y-h+6),(x,y-h+9),(x-w,y-h+6)]),base,pocket_ink,1.4)
+            out.append(el(ellipse(x,y-h+4,1.3,1.3),c['brass']))
+            out.append(el(path([(x-w+3,y-h+10),(x-w+3,y+5),(x-w*.55,y+h-3)],closed=False),'none',light,1.0))
+    out.append(el(path([p(u,.91) for u in steps], closed=False), 'none', light, 1.4))
     return out
+
+
+def coat_groups(c, fig, dv, J):
+    view = dv.view
+    groups = []
+    # Always replace the generated halves and the opaque thigh backings.
+    # Keep part names stable for the three-form transformation contract.
+    for side in ('far','near'):
+        at, root, hem = coat_sections(fig, view, dv.joints['waist'], side)
+        name = f'{side}_skirt__outer'
+        bone = f'{side}_coat'
+        z = 32.5 if side == 'near' else (5.4 if abs(view.s) > .5 and view.c >= 0 else 32.0)
+        groups += [
+            group(name,'replace','waist','trunk trunk',J['waist'],
+                  coat_panel_art(c, at, view.key, side, False), bone=bone, parent='torso',pivot=root,z=z),
+            group(name,'over','waist','trunk trunk',J['waist'],
+                  coat_panel_art(c, at, view.key, side, True), bone=f'{bone}_hem',parent=bone,pivot=hem,z=z-.05),
+        ]
+    for part in dv.parts:
+        if part.name.endswith('__outer_drape') or ('_skirt_lower__outer' in part.name):
+            groups.append(group(part.name,'replace','waist','trunk trunk',J['waist'],[]))
+    return groups
 
 
 # ---- the document -------------------------------------------------------------------------------------
 
-def group(part, mode, anchor, scale, at, els, gear=False):
+def group(part, mode, anchor, scale, at, els, gear=False, *, bone=None, pivot=None, z=None, parent=None):
     g = f'  <g data-overlay-part="{part}" data-overlay-mode="{mode}" data-overlay-anchor="{anchor}" data-overlay-scale="{scale}"'
     if gear:
         g += ' data-overlay-gear="true"'
+    if bone is not None:
+        g += f' data-overlay-bone="{bone}" data-overlay-pivot="{pivot[0]:.4f} {pivot[1]:.4f}"'
+    if parent is not None:
+        g += f' data-overlay-parent="{parent}"'
+    if z is not None:
+        g += f' data-overlay-z="{z:g}"'
     g += f' transform="translate({at[0]:.2f},{at[1]:.2f})">'
     return "\n".join([g] + ["    " + e for e in els] + ["  </g>"])
 
@@ -781,30 +791,29 @@ def write(look: str) -> Path:
     data = yaml.safe_load((DATA / f"{look}.chargen.yaml").read_text())
     data.pop("overlay", None)
     spec = complete(data)
-    fig, drawn = draw_views(spec)
+    fig, drawn = draw_views(spec, (*CAMERAS, *mirrored_views()))
     ref = " ".join(f"{k}:{MEASURES[k](fig):g}" for k in ("height", "head", "trunk", "leg"))
     cells = []
     for i, dv in enumerate(drawn):
         key = dv.view.key
-        if dv.view.mirrored or key not in HEAD:
-            continue
         cv = Canvas(UNIT, (i * CELL_W + CELL_W / 2.0, GROUND))
         J = {k: cv.xy(p) for k, p in dv.joints.items()}
-        h = dict(HEAD[key])
-        if c.get("void"):
-            mark = {"side": ((31, -21), 0), "front_3q": ((14, -23), 0), "front": ((-18, -22), 0)}.get(key)
-            h.update(ponytail={"side": flame_side, "front_3q": flame_f3q, "front": flame_front}.get(key, nothing),
-                     face=(lambda c, m=mark: face_void(c, *m)) if mark else nothing)
-            crown = h["hair"](c) + h["bandana"](c) + (h["streak"](c) if c.get("streaked") else [])
-            tail = h["ponytail"](c)
-        else:
-            crown = mechanic_hair(c, key)
-            tail = [] if key.startswith("back") else mechanic_ponytail(c, key)
+        crown, tail, tie = fia_hair(c, fig, dv.view, dv.joints['neck'])
+        rear = key.startswith('back')
+        # The rear tail overlaps the crown; the lower cloth tie stays fixed.
+        # Forward views keep both behind the head as before.
+        tail_z = 52.005 if rear else next(p.z for p in dv.parts if p.name == 'hair_back')
+        tie_z = 52.01 if rear else tail_z + .01
+        pivot = ponytail_pivot(fig, dv.view, dv.joints['neck'])
         gs = [
             group("hair", "replace", "neck", "head head", J["neck"], crown),
-            group("hair_back", "replace", "neck", "head head", J["neck"], tail),
-            group("head", "over", "neck", "head head", J["neck"], h["face"](c)),
+            group("hair_back", "replace", "neck", "head head", J["neck"], tail,
+                  bone="ponytail", pivot=pivot, z=tail_z),
+            group("hair", "over", "neck", "head head", J["neck"], tie, z=tie_z),
         ]
+        marks = projected_face_marks(c, fig, dv.view, dv.joints["neck"])
+        if marks:
+            gs.append(group("head", "over", "neck", "head head", J["neck"], marks))
         # The pouch hangs from the belt, so it is drawn with it, over the coat.
         hip_at = tuple(J["near_hip"][k] - J["waist"][k] for k in range(2))
         if c.get("void"):
@@ -812,19 +821,8 @@ def write(look: str) -> Path:
         else:
             coat_detail = mechanic_coat(c, key) + mechanic_gear(c, key, hip_at)
         gs.append(group("torso__outer", "over", "waist", "trunk trunk", J["waist"], coat_detail))
-        if not c.get("void"):
-            gs += [group(f"{side}_skirt__outer", "replace" if (key,side) in MECHANIC_PANELS else "over", f"{side}_hip", "trunk trunk", J[f"{side}_hip"],
-                         mechanic_skirt(c, key, side)) for side in ("near", "far")]
-            # The generic thigh drape is an opaque backing, visible through
-            # the new opening and as tan round caps at the knees. The coat's
-            # actual panels supply its silhouette; leave the trousers intact.
-            gs += [group(f"{side}_leg_u__outer_drape", "replace", f"{side}_hip", "trunk trunk", J[f"{side}_hip"], [])
-                   for side in ("near", "far")]
-        if c.get("void"):
-            gs += [group(f"{side}_skirt__outer", "over", f"{side}_hip", "trunk trunk", J[f"{side}_hip"], tatters(c, key, side)) for side in ("near", "far")]
-            gs.append(group("torso__top", "over", "waist", "trunk trunk", J["waist"], diamonds(c, key)))
+        gs += coat_groups(c, fig, dv, J)
         if c.get("touched"):
-            gs.append(group("torso__top", "over", "waist", "trunk trunk", J["waist"], diamonds(c, key, (0, 3), 0.7)))
             for side in ("near", "far"):
                 e = (J[f"{side}_elbow"][0] - J[f"{side}_wrist"][0], J[f"{side}_elbow"][1] - J[f"{side}_wrist"][1])
                 gs.append(group(f"{side}_arm_l", "over", f"{side}_wrist", "trunk trunk", J[f"{side}_wrist"], creep(c, e, fig.arm_r)))
@@ -833,8 +831,9 @@ def write(look: str) -> Path:
                 group(f"{side}_arm_l__outer", "replace", f"{side}_elbow", "trunk trunk", J[f"{side}_elbow"], []),
                 group(f"{side}_arm_u__outer", "over", f"{side}_elbow", "trunk trunk", J[f"{side}_elbow"], coat_cuff(c, key)),
             ]
-        cells.append(f'<g data-view="{key}">\n' + "\n".join(gs) + "\n</g>")
-    w = CELL_W * len(VIEWS)
+        figure = ' data-figure="mirrored"' if dv.view.mirrored else ""
+        cells.append(f'<g data-view="{key}"{figure}>\n' + "\n".join(gs) + "\n</g>")
+    w = CELL_W * len(drawn)
     svg = (f'<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="{w:g}mm" height="{CELL_H:g}mm" '
            f'viewBox="0 0 {w:g} {CELL_H:g}" data-overlay-ref="{ref}">\n'
            f"<!-- GENERATED by scripts/draw_fia_overlays.py ({look}): edit the script and run it again, not this file.\n"

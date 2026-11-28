@@ -310,18 +310,25 @@ def _draw_view(fig: Figure, view: View, canvas: Canvas) -> List[Part]:
     from . import headdraw, wear
     from .body import build
 
+    from .custom_head import head_art_for
+
+    authored_head = head_art_for(fig.spec)
     ctx = make_ctx(fig, view, canvas)
     zmap = zmap_for(view, ctx.plan["tucked"])
     parts: List[Part] = []
     parts += body_parts(ctx, zmap)
     fam = family_of(fig.spec)
-    with using(replace(fam.style, ink=fam.face.ink) if fam.face.ink else fam.style):
-        parts += headdraw.head_parts(ctx)
-        parts += headdraw.face_parts(ctx)
-    parts += headdraw.facial_hair_parts(ctx)
-    parts += headdraw.glasses_parts(ctx)
+    if authored_head is None:
+        with using(replace(fam.style, ink=fam.face.ink) if fam.face.ink else fam.style):
+            parts += headdraw.head_parts(ctx)
+            parts += headdraw.face_parts(ctx)
+        parts += headdraw.facial_hair_parts(ctx)
+        parts += headdraw.glasses_parts(ctx)
     parts += wear.accessory_parts(ctx, zmap)
-    parts += _component_parts(ctx, zmap, ("legwear", "top", "outer", "footwear", "hair", "hat"))
+    slots = ("legwear", "top", "outer", "footwear", "hat")
+    if authored_head is None:
+        slots = ("legwear", "top", "outer", "footwear", "hair", "hat")
+    parts += _component_parts(ctx, zmap, slots)
     # A target's own gear (``extras.using``): none unless a target asks.
     from .extras import extra_parts
 
@@ -330,7 +337,10 @@ def _draw_view(fig: Figure, view: View, canvas: Canvas) -> List[Part]:
     # names one.
     from .overlay import apply as apply_overlay
 
-    parts = apply_overlay(fig, view, canvas, parts, view_joints(fig, view))
+    parts = apply_overlay(fig, view, canvas, parts, view_joints(fig, view),
+                          skip_parts=frozenset({"head", "hair", "hair_back"}) if authored_head else frozenset())
+    if authored_head is not None:
+        parts = authored_head(fig, view, canvas, parts, view_joints(fig, view))
     for item in fig.spec.outfit.wardrobe:
         slot, _, kind = item.partition(":")
         alt_spec = _with_slot(fig.spec, slot, kind)
@@ -360,7 +370,14 @@ def foreground_arm(parts: List[Part]) -> List[Part]:
         return p.bone.startswith("near_arm_") or p.bone == "near_grip"
 
     arm = [p.z for p in parts if near(p)]
-    head = [p.z for p in parts if p.bone == "head"]
+    head_bones = {"head"}
+    # Auxiliary hair/hat parts are head art, regardless of their own pivot.
+    for _ in range(len(parts)):
+        before = len(head_bones)
+        head_bones.update(p.bone for p in parts if p.attachment and p.attachment[0] in head_bones)
+        if len(head_bones) == before:
+            break
+    head = [p.z for p in parts if p.bone in head_bones]
     if not arm or not head:
         return parts
     offset = max(0.0, max(head) + 1.0 - min(arm))
