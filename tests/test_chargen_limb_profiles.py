@@ -34,6 +34,33 @@ def test_profile_changes_do_not_move_joints(base):
                         assert p.projected_radius(view,t) > 0.
 
 
+def test_axillary_web_covers_shoulder_pivot_and_fades_into_arm():
+    # A rotating upper arm must continue to cover its pivot in all views.
+    # This is an attachment invariant, not a snapshot of a particular drawing.
+    def inside(point, polygon):
+        x,y = point
+        hit = False
+        for (a,b),(c,d) in zip(polygon,polygon[1:]+polygon[:1]):
+            if (b>y)!=(d>y) and x<a+(c-a)*(y-b)/(d-b):
+                hit = not hit
+        return hit
+
+    for base in ('slim_female','broad_male','heavy_male'):
+        fig = build(generate(base,13))
+        for definition in (0.,1.5):
+            for side in ('right','left'):
+                upper = replace(arm_profile(fig,side,True),strength=definition)
+                assert upper.medial_web(upper.axilla_end*.4) > 0.
+                assert upper.medial_web(upper.axilla_end) == 0.
+                shirt = upper.shell(.4,.6)
+                assert shirt.medial_web(.15) == upper.medial_web(.15)
+                for view in VIEWS:
+                    for profile in (upper,shirt):
+                        outline = profile.outline(view)
+                        assert inside(view.project(profile.a),outline.polygon)
+                        assert profile.axilla_end in outline.fractions
+
+
 def test_cloth_ease_and_cut_have_a_common_section():
     fig = build(generate('average_female', 4))
     for p in (arm_profile(fig,'right',True), arm_profile(fig,'right',False), calf_profile(fig,'right')):
@@ -88,5 +115,9 @@ def test_profiled_clothing_stays_on_the_existing_bones(tmp_path):
             if p.backing_for:
                 target = parts[p.backing_for]
                 assert target.bone == p.bone and target.feature == p.feature
+                if '_arm_u' in p.bone:
+                    assert p.z < parts['torso'].z < target.z
+        assert parts['near_arm_u_backing'].backing_for == 'near_arm_u'
+        assert ('far_arm_u_backing' in parts) == (dv.view.key == 'front')
         doc = view_document(spec,fig,dv,tmp_path/'body.svg',tmp_path)
         assert {'near_arm_u','near_arm_l','near_leg_l'} <= {b['name'] for b in doc['bones']}

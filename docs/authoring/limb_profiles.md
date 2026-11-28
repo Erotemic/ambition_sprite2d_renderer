@@ -36,6 +36,30 @@ The profile is for rest-art construction. It is not a deformation solver.
 The parts still move with their bones. The upper thigh and specialized
 loose garments still use their existing drawing methods.
 
+## Axillary connection and armhole ink
+
+The upper-arm profile extends medially at the shoulder, then returns to
+its ordinary cross-section near the underarm. The height of that join is
+relative to the ribcage and shoulder/elbow sockets. `medial_web` shifts the
+section center inward and adds the same amount to its lateral radius;
+it does not widen the outer lateral edge. The cloth shell adds ease after
+this anatomical construction, so sleeve cuts use the same section.
+
+The proximal arm should not be enclosed by a black U where it overlaps
+the torso. Skin and set-in sleeves keep the complete cap and rail outline
+in an ink backing behind the trunk, bound to the same upper-arm bone.
+The moving foreground fill has a tapered axillary crease and restores
+full outline weight farther down the limb. Sleeve seams use the cloth's
+shade, not the silhouette color. When the arm rotates clear of the trunk,
+the backing becomes visible and retains the complete exterior outline.
+Wardrobe alternates and replacement overlays use the existing `backing_for`
+relationship; no separate bone or runtime deformation rule is necessary.
+
+This is an articulated rest-art approximation, not a skinned muscle or
+fabric solver. Check overhead poses as well as neutral projections before
+publishing new character artwork. Kimono and other specialized loose
+sleeves retain their authored construction.
+
 ## Review
 
 Open Chargen Studio and select `body.limb_definition` in the parameter

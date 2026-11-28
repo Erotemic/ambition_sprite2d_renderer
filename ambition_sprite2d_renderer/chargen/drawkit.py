@@ -15,7 +15,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 from functools import lru_cache
 
 from .body import Figure
-from .limbs import LimbProfile
+from .limbs import LimbOutline, LimbProfile
 from .geometry import Loft, Point, Vec3, View, add3, capsule, capsule_band, column_bands, cross3, ellipse3, loft_region, norm3, ring_runs, scale3, smoothstep, sub3, tube, wrap180
 from .svgout import FINE, INK, OUTLINE, Canvas, El, SvgFragment, Paint, luminance, mix, shade, style
 
@@ -243,27 +243,102 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
                   shoulder_backing: Optional[Paint], crease: float) -> None:
     outline=profile.outline(ctx.view,*span,round_a=round_a,round_b=round_b)
     st=style()
-    # Draw only the exposed silhouette at a joint. A sleeve seam belongs to
-    # the arm, and its backing travels with the same bone.
+    # The entire proximal contour is still attached to the arm, but its
+    # silhouette ink sits behind the trunk. The torso covers the buried
+    # edges at rest; they reappear automatically when the arm swings out.
+    # Do not erase the contour permanently or paint a fixed torso patch.
+    blend = shoulder_backing is not None and round_a and profile.kind == "upper_arm" and span[0] == 0.
+    split = 0
+    if blend:
+        split = max(i for i,t in enumerate(outline.fractions) if t <= profile.axilla_end + 1e-8)
     if shoulder_backing is not None and round_a:
         shoulder_backing.line(outline.start_cap,INK,2*st.outline,smooth=False,fixed=True)
     else:
         pt.line(outline.start_cap,INK,2*st.outline,smooth=False,fixed=True)
-    for rail in (outline.negative,outline.positive):
-        pt.line(rail,INK,2*st.outline,smooth=False,fixed=True)
+    for rail, opposite in ((outline.negative,outline.positive), (outline.positive,outline.negative)):
+        if blend:
+            shoulder_backing.line(rail,INK,2*st.outline,smooth=False,fixed=True)
+            # The visible crease grows into a full silhouette stroke. If
+            # the arm lifts clear of the body, the full backing is visible
+            # instead, including the tapered part of the foreground ink.
+            _tapered_rail_ink(pt, rail, opposite, outline.fractions, profile.axilla_end)
+        else:
+            pt.line(rail,INK,2*st.outline,smooth=False,fixed=True)
     if not joint_b:
         pt.line(outline.end_cap,INK,2*st.outline,smooth=False,fixed=True)
     pt.flat([outline.polygon],color)
     if band:
-        pt.flat([outline.band(.19*st.shade_band)],shade(color))
+        fade = .22 if profile.kind == "upper_arm" else 0.
+        pt.flat([outline.band(.19*st.shade_band,root_fade=fade)],shade(color))
         if st.rim>0.:
-            pt.flat([outline.band(st.rim,right=True)],mix(color,"#fffaf0",st.rim_mix))
+            pt.flat([outline.band(st.rim,right=True,root_fade=fade)],mix(color,"#fffaf0",st.rim_mix))
         elif sheen(ctx,color):
-            pt.flat([outline.band(.08,right=True)],mix(color,"#fffaf0",.18))
-    if shoulder_backing is not None and round_a:
+            pt.flat([outline.band(.08,right=True,root_fade=fade)],mix(color,"#fffaf0",.18))
+    if blend:
+        _axillary_fold(ctx, pt, outline, profile, split, color)
+    elif shoulder_backing is not None and round_a:
         pt.line(outline.start_cap[2:-2],shade(color,.27),FINE*.85,smooth=False)
     if joint_b and crease>0.:
         pt.line(outline.end_cap[2:-2],shade(color,.25),FINE*.65*crease,smooth=False)
+
+
+def _tapered_rail_ink(pt: Paint, rail: Sequence[Point], opposite: Sequence[Point],
+                       fractions: Sequence[float], axilla: float) -> None:
+    """Outside half of the arm's usual outline, fading in below the fold.
+
+    The full-width silhouette is carried by the backing. This filled strip
+    only restores the part of the outline that should be visible OVER the
+    trunk. Compute outward normals from the local contour tangent; choose
+    their sign using the opposite rail of the same section.
+    """
+    width = style().outline
+    outside = []
+    for i, ((x,y), (X,Y), t) in enumerate(zip(rail, opposite, fractions)):
+        u,v = rail[max(0,i-1)],rail[min(len(rail)-1,i+1)]
+        dx,dy = v[0]-u[0],v[1]-u[1]
+        length = math.hypot(dx,dy) or 1.
+        nx,ny = -dy/length,dx/length
+        if nx*(x-X)+ny*(y-Y) < 0.:
+            nx,ny = -nx,-ny
+        w = width*smoothstep(axilla-.045,axilla+.16,t)
+        outside.append((x+w*nx,y+w*ny))
+    pt.flat([list(rail)+outside[::-1]],style().ink)
+
+
+def _axillary_fold(ctx: Ctx, pt: Paint, outline: LimbOutline, profile: LimbProfile,
+                  split: int, color: str) -> None:
+    """A tapered interior fold, distinct from the backed silhouette ink.
+
+    Choose the rail toward the projected trunk in this view. The cloth
+    seam follows the sleeve head; bare skin gets only a short soft crease.
+    The shape lives on the upper-arm part and does not bind it to the trunk.
+    """
+    if split < 2:
+        return
+    t = outline.fractions[split//2]
+    y = profile.a[1] + (profile.b[1]-profile.a[1])*t
+    r = ctx.fig.torso.section(y)
+    trunk_x = ctx.p((r.cl,y,r.cz))[0]
+    a,b = outline.negative,outline.positive
+    if abs(a[split//2][0]-trunk_x) > abs(b[split//2][0]-trunk_x):
+        a,b = b,a
+    skin = color == ctx.skin and profile.ease0 == profile.ease1 == 0.
+    # Taper a small cel-shadow into the axilla rather than drawing a dark
+    # U around the whole limb. Never put shading outside the arm fill.
+    inner, edge = [], []
+    for i in range(split+1):
+        f = i / split
+        w = (.105 if skin else .09)*smoothstep(.14, .85, f)*smoothstep(1.,.72,f)
+        x,y = a[i]; X,Y = b[i]
+        edge.append((x,y)); inner.append((x+(X-x)*w,y+(Y-y)*w))
+    pt.flat([edge+inner[::-1]],shade(color,.19 if skin else .20))
+    if not skin:
+        # A set-in sleeve has a seam, not an anatomical black outline.
+        # Trace the cap and medial edge with the garment's own shade.
+        seam = outline.start_cap if a is outline.negative else outline.start_cap[::-1]
+        pt.line(seam[3:]+a[1:split+1],shade(color,.26),FINE*.76,smooth=False)
+    else:
+        pt.line(a[max(1,split//2):split+1],shade(color,.24),FINE*.62,smooth=False)
 
 
 def thigh_radius(ctx: Ctx) -> float:

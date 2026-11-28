@@ -275,9 +275,15 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     for depth, side, _sgn in SIDES:
         S, E, W = j[f"{side}_shoulder"], j[f"{side}_elbow"], j[f"{side}_wrist"]
         pu = ctx.new()
+        profile = arm_profile(fig, side, True)
+        backing = ctx.new() if profile is not None and zmap[f"{depth}_arm_u"] > zmap["torso"] else None
         tube3(ctx, pu, S, E, rs * 0.86, re, ctx.skin, joint_b=True, shoulder=True,
-              profile=arm_profile(fig, side, True))
-        out.append(Part(f"{depth}_arm_u", f"{depth}_arm_u", zmap[f"{depth}_arm_u"], pu.els, f"Upper Arm - {depth.title()}"))
+              profile=profile, shoulder_backing=backing)
+        name = f"{depth}_arm_u"
+        out.append(Part(name, name, zmap[name], pu.els, f"Upper Arm - {depth.title()}"))
+        if backing is not None and backing.els:
+            out.append(Part(name+"_backing", name, zmap["torso"]-.5,
+                            backing.els, f"Upper Arm - {depth.title()} silhouette", backing_for=name))
         pl = ctx.new()
         tube3(ctx, pl, E, W, re * 0.97, rw, ctx.skin, profile=arm_profile(fig, side, False))
         out.append(Part(f"{depth}_arm_l", f"{depth}_arm_l", zmap[f"{depth}_arm_l"], pl.els, f"Lower Arm - {depth.title()}"))

@@ -13,7 +13,7 @@ from functools import cached_property
 from typing import TYPE_CHECKING
 
 from .family import family_of
-from .geometry import Point, Vec3, View, cross3, interp_knots, lerp, norm3, sub3
+from .geometry import Point, Vec3, View, cross3, interp_knots, lerp, norm3, smoothstep, sub3
 
 if TYPE_CHECKING:
     from .body import Figure
@@ -34,6 +34,7 @@ class LimbProfile:
     ease0: float = 0.0
     ease1: float = 0.0
     calf_radius: float = 0.0
+    axilla_end: float = .38
 
     def shell(self, start: float, end: float) -> LimbProfile:
         """Add cloth ease in cm, without moving the bone."""
@@ -46,7 +47,21 @@ class LimbProfile:
         """How strongly the proximal deltoid should blend into the torso."""
         if self.kind != "upper_arm":
             return 0.0
-        return interp_knots(t, ((0.,1.),(.10,.82),(.22,.28),(.34,0.),(1.,0.)))
+        return interp_knots(t / self.axilla_end, ((0.,1.),(.27,.82),(.58,.28),(1.,0.)))
+
+    def medial_web(self, t: float) -> float:
+        """Half of the additional medial reach of the proximal deltoid.
+
+        The lateral cross-section grows by this amount while its center
+        shifts the same distance inward. This creates an axillary fold
+        into the ribcage without inflating the outside of the shoulder.
+        It vanishes below the armpit and remains independent of cloth ease.
+        """
+        if self.kind != "upper_arm":
+            return 0.
+        f = t / self.axilla_end
+        return self.r0 * (.18 + .055*self.strength) * interp_knots(
+            f, ((0.,.68),(.40,1.),(.73,.46),(1.,0.)))
 
     def radii(self, t: float) -> tuple[float, float]:
         """Lateral and sagittal half-widths at a bone fraction."""
@@ -64,7 +79,8 @@ class LimbProfile:
         r = lerp(self.r0,self.r1,t) + amplitude*shape
         # The deltoid and forearm are not circular in cross section.
         ratio = 1.0 + self.strength*((-.13*(1-t)**2 + .09*shape) if upper else -.12*shape)
-        return r+ease, r*ratio+ease
+        root = 1. - (.10 + .07*self.strength)*self._upper_arm_root(t)
+        return r*root+self.medial_web(t)+ease, r*ratio*root+ease
 
     @cached_property
     def frame(self) -> tuple[Vec3,Vec3]:
@@ -81,6 +97,17 @@ class LimbProfile:
             _,depth=self.frame
             shift=-.12*self.calf_radius*self._calf_bump(t)
             x,y,z=(x+shift*depth[0],y+shift*depth[1],z+shift*depth[2])
+        if self.kind == "upper_arm":
+            lateral,_ = self.frame
+            # The local lateral axis points roughly toward body-left on
+            # both arms. Explicitly choose its inward direction.
+            sign = -math.copysign(1., self.a[0]*lateral[0])
+            shift = sign*self.medial_web(t)
+            axis = norm3(sub3(self.b,self.a))
+            down = (.08 + .04*self.strength)*min(self.r0,self.r1)*self._upper_arm_root(t)
+            x,y,z = (x+shift*lateral[0]+down*axis[0],
+                     y+shift*lateral[1]+down*axis[1],
+                     z+shift*lateral[2]+down*axis[2])
         return view.project((x,y,z))
 
     def projected_radius(self, view: View, t: float) -> float:
@@ -106,22 +133,16 @@ class LimbProfile:
             u=(0.,1.)
         n=(-u[1],u[0])
         def section(t):
-            root = self._upper_arm_root(t)
-            radius = self.projected_radius(view,t)
-            # Bury the first section of the deltoid into the shoulder girdle,
-            # rather than letting the arm begin as a free-standing cylinder.
-            # The bone stays fixed; only the rendered root narrows and tucks
-            # slightly down the arm before easing back to the normal shaft.
-            if root > 0.0:
-                radius *= 1.0 - (.10 + .07*self.strength) * root
-            return (*self.center(view,t),radius,root)
+            return (*self.center(view,t),self.projected_radius(view,t))
 
         def point(sec, side, axial=0.):
-            x,y,r,root=sec
-            if root > 0.0:
-                axial += (.16 + .06*self.strength) * min(self.r0, self.r1) * root
+            x,y,r=sec
             return (x+side*r*n[0]+axial*u[0],y+side*r*n[1]+axial*u[1])
         ts=[lerp(t0,t1,i/16) for i in range(17)]
+        if self.kind == "upper_arm" and t0 < self.axilla_end < t1:
+            # The boundary between backed silhouette and exposed ink must
+            # be exactly the same point on both rails, including short sleeves.
+            ts=sorted(set(ts+[self.axilla_end]))
         sections=[section(t) for t in ts]
         negative=[point(sec,-1.) for sec in sections]
         positive=[point(sec,1.) for sec in sections]
@@ -134,7 +155,9 @@ class LimbProfile:
             root = self._upper_arm_root(t) if proximal else 0.0
             scale=(.88-.24*self.strength if self.kind == "upper_arm" and proximal and t==0. else .88)
             scale *= 1.0 - .10 * root
-            extent=(r+d)*.5*scale
+            # Medial overlap is lateral reach, not extra height above the
+            # shoulder. Do not let the new web inflate the cap axially.
+            extent=(r-self.medial_web(t)+d)*.5*scale
             pts=[]
             for i in range(13):
                 theta = math.pi*i/12
@@ -148,7 +171,7 @@ class LimbProfile:
                     axial *= 1.0 - .18*root*(1.0-abs(math.cos(theta)))
                 pts.append(point(sec,side,axial))
             return pts
-        return LimbOutline(negative,positive,cap(t0,True,round_a),cap(t1,False,round_b))
+        return LimbOutline(negative,positive,cap(t0,True,round_a),cap(t1,False,round_b),ts)
 
 
 @dataclass(frozen=True)
@@ -157,18 +180,20 @@ class LimbOutline:
     positive: list[Point]
     start_cap: list[Point]
     end_cap: list[Point]
+    fractions: list[float]
 
     @property
     def polygon(self) -> list[Point]:
         return self.negative + self.end_cap[1:-1] + self.positive[::-1] + self.start_cap[1:-1]
 
-    def band(self, frac: float, *, right: bool = False) -> list[Point]:
+    def band(self, frac: float, *, right: bool = False, root_fade: float = 0.) -> list[Point]:
         """Shade inside the actual silhouette, not a second linear tube."""
         a,b=self.negative,self.positive
         if (a[0][0]>b[0][0]) != right:
             a,b=b,a
         f=max(0.,min(.45,frac))
-        interior=[(lerp(x,X,f),lerp(y,Y,f)) for (x,y),(X,Y) in zip(a,b)]
+        interior=[(lerp(x,X,f*w),lerp(y,Y,f*w)) for (x,y),(X,Y),w in
+                  zip(a,b,(smoothstep(0.,root_fade,t) if root_fade else 1. for t in self.fractions))]
         return a+interior[::-1]
 
 
@@ -182,7 +207,11 @@ def arm_profile(fig: Figure, side: str, upper: bool) -> LimbProfile | None:
     r0,r1=(rs*.86,re) if upper else (re*.97,rw)
     # The crew family deliberately uses stockier, less tapered limbs.
     strength=family_of(fig.spec).body.limb_form*fig.spec.body.limb_definition
-    return LimbProfile(j[f'{side}_{start}'],j[f'{side}_{end}'],r0,r1,"upper_arm" if upper else "forearm",strength)
+    a,b = j[f'{side}_{start}'],j[f'{side}_{end}']
+    # The axilla is related to the height of the ribcage rather than a
+    # screen-space guess or a constant distance down the sleeve.
+    axilla = max(.25,min(.43,(fig.y_chest+.045*fig.T-a[1])/max(b[1]-a[1],1e-6))) if upper else .38
+    return LimbProfile(a,b,r0,r1,"upper_arm" if upper else "forearm",strength,axilla_end=axilla)
 
 
 def calf_profile(fig: Figure, side: str) -> LimbProfile | None:
