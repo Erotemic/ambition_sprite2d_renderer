@@ -121,3 +121,70 @@ def test_profiled_clothing_stays_on_the_existing_bones(tmp_path):
         assert ('far_arm_u_backing' in parts) == (dv.view.key == 'front')
         doc = view_document(spec,fig,dv,tmp_path/'body.svg',tmp_path)
         assert {'near_arm_u','near_arm_l','near_leg_l'} <= {b['name'] for b in doc['bones']}
+
+
+def test_elbow_sections_share_a_circular_hinge():
+    # A common radius must survive projection and the rotation of either
+    # part, for skin as well as cloth with a shared joint allowance.
+    for base in ('slim_female', 'broad_male', 'heavy_male'):
+        fig = build(generate(base, 13))
+        for side in ('right', 'left'):
+            upper, lower = arm_profile(fig, side, True), arm_profile(fig, side, False)
+            for ease in (0., .8):
+                a, b = upper.shell(.3, ease), lower.shell(ease, .3)
+                for view in VIEWS:
+                    center = view.project(a.b)
+                    radius = a.projected_radius(view, 1.)
+                    assert b.projected_radius(view, 0.) == pytest.approx(radius)
+                    for q in a.outline(view).end_cap + b.outline(view).start_cap:
+                        assert math.dist(center, q) == pytest.approx(radius)
+
+
+def test_wrist_bridge_matches_forearm_and_palm_sections():
+    from ambition_sprite2d_renderer.chargen.drawkit import make_ctx
+    from ambition_sprite2d_renderer.chargen.hand import _open_palm, wrist_bridge
+    from ambition_sprite2d_renderer.chargen.svgout import Canvas
+
+    # Cut a convex palm and check that the bridge has exactly the same
+    # two endpoints as its open heel, rather than a second capped region.
+    for base in ('slim_female', 'heavy_male'):
+        fig = build(generate(base, 7))
+        for view in VIEWS:
+            ctx = make_ctx(fig, view, Canvas(1., (0., 0.)))
+            for side in ('right', 'left'):
+                p = arm_profile(fig, side, False)
+                wx, wy = p.center(view, 1.)
+                hull = [(wx-3, wy+1), (wx+3, wy+1), (wx+4, wy+9), (wx-4, wy+9)]
+                palm, heel, radius = _open_palm(hull, (wx, wy+4), (0., 1.))
+                bridge = wrist_bridge(ctx, side, heel, (0., 1.), radius, gloved=False)
+                actual = (bridge.left[0], bridge.right[0])
+                outline = p.outline(view, round_b=False)
+                for a,b in zip(actual, (outline.positive[-1], outline.negative[-1])):
+                    assert a == pytest.approx(b)
+                for a,b in zip(sorted((bridge.left[-1], bridge.right[-1])), sorted((palm[0], palm[-1]))):
+                    assert a == pytest.approx(b)
+                assert all(math.isfinite(v) for q in bridge.polygon for v in q)
+
+
+def test_hand_variants_keep_grip_binding_and_mirror_views(tmp_path):
+    from ambition_sprite2d_renderer.chargen.draw import draw_hand, grip_point
+    from ambition_sprite2d_renderer.chargen.drawkit import make_ctx
+    from ambition_sprite2d_renderer.chargen.svgout import Canvas, using
+    from ambition_sprite2d_renderer.chargen.family import family_of
+    for family, gloves in (('standard', 'none'), ('cast', 'fingerless'), ('crew', 'full'), ('void', 'none')):
+        spec = generate('average_male', 13, {'family':family, 'outfit':{'gloves':gloves}})
+        fig = build(spec)
+        for view in (*VIEWS, *(replace(v, mirrored=True) for v in VIEWS)):
+            ctx = make_ctx(fig, view, Canvas(1., (0., 0.)))
+            with using(family_of(spec).style):
+                for side in ('right', 'left'):
+                    g = grip_point(fig, side)
+                    for shape in ('grasp', 'open', 'fist', 'relaxed'):
+                        assert draw_hand(ctx, side, shape)
+                        assert grip_point(fig, side) == g
+        fig, (dv,) = draw_views(spec, [VIEW_BY_KEY['side']])
+        doc = view_document(spec, fig, dv, tmp_path/'body.svg', tmp_path)
+        parts = {p['name']:p for p in doc['parts']}
+        for depth in ('near','far'):
+            for suffix in ('hand','hand_open'):
+                assert parts[f'{depth}_{suffix}']['bone'] == f'{depth}_grip'

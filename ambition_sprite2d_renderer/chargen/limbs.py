@@ -74,7 +74,8 @@ class LimbProfile:
         upper = self.kind == "upper_arm"
         # Broad proximal muscle, then a smooth taper toward the joint.
         # Endpoints remain compatible with the existing elbow and wrist.
-        shape = math.sin(math.pi*t)**2 * (1.35-t if upper else 1.65-1.35*t)
+        shape = (math.sin(math.pi*t)**2 * (1.35-t) if upper else
+                 6.2*t*(1-t)**3)
         amplitude = (.19 if upper else .28)*max(self.r0,self.r1)*self.strength
         r = lerp(self.r0,self.r1,t) + amplitude*shape
         # The deltoid and forearm are not circular in cross section.
@@ -112,6 +113,10 @@ class LimbProfile:
 
     def projected_radius(self, view: View, t: float) -> float:
         """Support of the section ellipse normal to the projected bone."""
+        if ((self.kind == "upper_arm" and t == 1.) or
+                (self.kind == "forearm" and t == 0.)):
+            # A common hinge support, irrespective of projected bone angle.
+            return self.radii(t)[0]
         lateral,depth=self.frame
         A,B = view.project(self.a),view.project(self.b)
         dx,dy=B[0]-A[0],B[1]-A[1]
@@ -120,7 +125,12 @@ class LimbProfile:
             return max(self.radii(t))
         n=(-dy/length,dx/length)
         r,d=self.radii(t)
-        return math.hypot(r*_dot(n,view.project(lateral)),d*_dot(n,view.project(depth)))
+        support = math.hypot(r*_dot(n,view.project(lateral)),d*_dot(n,view.project(depth)))
+        if self.kind == "upper_arm":
+            support = lerp(support, r, smoothstep(.85,1.,t))
+        elif self.kind == "forearm":
+            support = lerp(r, support, smoothstep(0.,.15,t))
+        return support
 
     def outline(self, view: View, t0: float = 0., t1: float = 1., *,
                 round_a: bool = True, round_b: bool = True) -> LimbOutline:
@@ -158,6 +168,12 @@ class LimbProfile:
             # Medial overlap is lateral reach, not extra height above the
             # shoulder. Do not let the new web inflate the cap axially.
             extent=(r-self.medial_web(t)+d)*.5*scale
+            # Both parts at the elbow use the same circular hinge in the
+            # projected plane. A rotating half-ellipse leaves a step (and
+            # can uncover a wedge) when the two axes diverge.
+            if ((self.kind == "upper_arm" and not proximal and t == 1.)
+                    or (self.kind == "forearm" and proximal and t == 0.)):
+                extent = sec[2]
             pts=[]
             for i in range(13):
                 theta = math.pi*i/12
@@ -204,7 +220,7 @@ def arm_profile(fig: Figure, side: str, upper: bool) -> LimbProfile | None:
     j=fig.joints
     rs,re,rw=fig.arm_r
     start,end=('shoulder','elbow') if upper else ('elbow','wrist')
-    r0,r1=(rs*.86,re) if upper else (re*.97,rw)
+    r0,r1=(rs*.86,re) if upper else (re,rw)
     # The crew family deliberately uses stockier, less tapered limbs.
     strength=family_of(fig.spec).body.limb_form*fig.spec.body.limb_definition
     a,b = j[f'{side}_{start}'],j[f'{side}_{end}']

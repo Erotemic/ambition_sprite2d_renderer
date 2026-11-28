@@ -285,7 +285,11 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             out.append(Part(name+"_backing", name, zmap["torso"]-.5,
                             backing.els, f"Upper Arm - {depth.title()} silhouette", backing_for=name))
         pl = ctx.new()
-        tube3(ctx, pl, E, W, re * 0.97, rw, ctx.skin, profile=arm_profile(fig, side, False))
+        lower_profile = arm_profile(fig, side, False)
+        # The modeled hand owns the wrist transition. Leave the skin cap
+        # filled but without a transverse ring of ink under the palm.
+        tube3(ctx, pl, E, W, re * 0.97, rw, ctx.skin, profile=lower_profile,
+              joint_b=lower_profile is not None, crease=0.)
         out.append(Part(f"{depth}_arm_l", f"{depth}_arm_l", zmap[f"{depth}_arm_l"], pl.els, f"Lower Arm - {depth.title()}"))
         out += hand_parts(ctx, depth, side, zmap)
         Hp, K, A = j[f"{side}_hip"], j[f"{side}_knee"], j[f"{side}_ankle"]

@@ -8,10 +8,9 @@ and painted as SVG regions in the house style:
 * ONE outline round the whole hand (every piece's ink, then every fill);
 * a finger that crosses the palm (a fist seen from its palm side) gets a
   thin seam, not ink, so the fist reads as fingers over a palm;
-* the WRIST STUB joins the forearm: it starts at the wrist with the
-  forearm's own width and screen direction and runs into the heel of the
-  palm, inked along its sides only, so no line crosses the wrist. It never
-  reaches back past the wrist, so it cannot paint skin over a cuff.
+* a swept wrist bridge shares the forearm's projected section and replaces
+  the proximal heel of the palm; the common section has no transverse ink.
+  A glove has a short, separately inked cuff.
 
 The hand is still turned on screen about the grip so an item through the
 fist points ``ITEM_REST_ANGLE`` above forward (the game's contract); the
@@ -26,14 +25,14 @@ from __future__ import annotations
 
 import math
 from typing import List, Optional, Sequence
+from dataclasses import dataclass
 
-import numpy as np
-
-from ..handgen.model import FINGER_NAMES, HandPose, HandSpec, SPECS, digits, knuckle_edge, palm_face, thumb_web
+from ..handgen.model import HandPose, SPECS, digits, knuckle_edge, palm_face, thumb_web
 from ..handgen.poses import POSES
 from .drawkit import Ctx
-from .geometry import Point, Vec3, add3, capsule, capsule_band, hull, norm3, scale3, sub3
-from .svgout import FINE, El, shade, style
+from .geometry import Point, Vec3, add3, capsule, hull, lerp, norm3, scale3, sub3
+from .limbs import arm_profile
+from .svgout import FINE, El, mix, shade, style
 
 #: The hand shapes a chargen hand can be drawn in (``handgen.poses``). The
 #: rest shape (a loose fist, ready for an item) is ``grasp``.
@@ -45,9 +44,9 @@ SHAPES = {
 }
 REST_SHAPE = "grasp"
 
-#: How much wider than handgen's default hand a chargen hand is (the house
-#: style's hands are a little chunky, so they read at sprite size).
-WIDTH = 1.22
+#: Width multiplier relative to handgen's default adult hand. Family and
+#: character build also contribute; the crew retains its broad hand style.
+WIDTH = 1.04
 
 
 def _cross(a: Vec3, b: Vec3) -> Vec3:
@@ -56,6 +55,107 @@ def _cross(a: Vec3, b: Vec3) -> Vec3:
 
 def _dot(a: Vec3, b: Vec3) -> float:
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def _sub2(a: Point,b: Point) -> Point:
+    return a[0]-b[0],a[1]-b[1]
+
+
+def _dot2(a: Point,b: Point) -> float:
+    return a[0]*b[0]+a[1]*b[1]
+
+
+def _unit2(p: Point) -> Point:
+    length=math.hypot(*p)
+    return (p[0]/length,p[1]/length) if length>1e-8 else (0.,1.)
+
+
+@dataclass(frozen=True)
+class WristBridge:
+    left: list[Point]
+    right: list[Point]
+
+    @property
+    def polygon(self) -> list[Point]:
+        return self.left+self.right[::-1]
+
+
+def wrist_bridge(ctx: Ctx,side: str,heel: Point,palm_axis: Point,palm_radius: float,*,gloved: bool) -> WristBridge:
+    """A swept bridge from forearm to palm, using the existing wrist pivot.
+
+    Sample a cubic centerline with the forearm and palm as its end tangents.
+    The cross sections start at the exact skin radius. A glove's cuff starts
+    a short distance up the forearm and adds its own material allowance.
+    """
+    profile=arm_profile(ctx.fig,side,False)
+    assert profile is not None
+    W=ctx.p(profile.b);E=ctx.p(profile.a)
+    u=_unit2(_sub2(W,E))
+    t0=.94 if gloved else 1.
+    a=profile.center(ctx.view,t0)
+    r0=profile.projected_radius(ctx.view,t0)+(.36*ctx.fig.k if gloved else 0.)
+    r1=palm_radius
+    # Avoid a reversed cubic if the drawn heel nearly coincides with the
+    # wrist after grip-angle alignment. The palm itself covers the end.
+    dist=math.dist(a,heel)
+    tangent=min(dist*.31,r0*1.35)
+    b=(a[0]+u[0]*tangent,a[1]+u[1]*tangent)
+    c=(heel[0]-palm_axis[0]*tangent,heel[1]-palm_axis[1]*tangent)
+    left,right=[],[]
+    for i in range(9):
+        t=i/8; m=1-t
+        center=tuple(m**3*A+3*m*m*t*B+3*m*t*t*C+t**3*D for A,B,C,D in zip(a,b,c,heel))
+        dv=tuple(m*m*(B-A)+2*m*t*(C-B)+t*t*(D-C) for A,B,C,D in zip(a,b,c,heel))
+        direction=_unit2(dv)
+        # Wrist outline rotates gradually toward the palm instead of the
+        # hull abruptly picking one of two tangent points.
+        if _dot2(direction,u)<-.2:
+            direction=_unit2((lerp(u[0],palm_axis[0],t),lerp(u[1],palm_axis[1],t)))
+        n=(-direction[1],direction[0])
+        radius=lerp(r0,r1,t*t*(3-2*t))
+        left.append((center[0]+n[0]*radius,center[1]+n[1]*radius))
+        right.append((center[0]-n[0]*radius,center[1]-n[1]*radius))
+    return WristBridge(left,right)
+
+
+def _wrist_ink(rail: Sequence[Point],other: Sequence[Point],width: float):
+    outside=[]
+    for i,((x,y),(X,Y)) in enumerate(zip(rail,other)):
+        d=_unit2((x-X,y-Y))
+        w=width*lerp(1.,.76,i/(len(rail)-1))
+        outside.append((x+w*d[0],y+w*d[1]))
+    return list(rail)+outside[::-1]
+
+
+def _open_palm(poly: Sequence[Point], cut: Point, axis: Point) -> tuple[list[Point],Point,float]:
+    """Cut the heel out of a projected convex palm.
+
+    The retained boundary runs from one side of the cut to the other,
+    through the knuckles. Its ends are the *actual* projected heel section;
+    the wrist bridge replaces the discarded proximal face. No transverse
+    ink or duplicate heel volume remains inside the connected hand.
+    """
+    def distance(q):
+        return _dot2(_sub2(q,cut),axis)
+    # Pick the crossing from outside to inside, then walk the convex hull.
+    n=len(poly)
+    for i in range(n):
+        a,b=poly[i-1],poly[i]
+        if distance(a)<0.<=distance(b):
+            break
+    else:
+        raise ValueError("palm heel section does not cross projected palm")
+    def cross(a,b):
+        t=distance(a)/(distance(a)-distance(b))
+        return lerp(a[0],b[0],t),lerp(a[1],b[1],t)
+    path=[cross(a,b)]
+    for j in range(n):
+        q=poly[(i+j)%n]
+        if distance(q)<0.:
+            path.append(cross(path[-1],q));break
+        path.append(q)
+    a,b=path[0],path[-1]
+    return path,((a[0]+b[0])*.5,(a[1]+b[1])*.5),math.dist(a,b)*.5
 
 
 def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str = REST_SHAPE, *, turn_to: Optional[float]) -> List[El]:
@@ -93,13 +193,17 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
         spec, V = SPECS["default"], scale3(v, -1.0)
     else:
         spec, V = SPECS["default"].mirrored(), v
-    spec = spec.scaled(1.0, WIDTH * k)
+    # Retain the deliberate chunky proportions of the crew; the adult
+    # cast needs a less inflated palm. Match width to body build as well
+    # as the family multiplier already supplied by draw.draw_hand.
+    width = 1.16 if style().key == "crew" else WIDTH
+    spec = spec.scaled(1.0, width * k * (0.82 + 0.18*fig.spec.body.limbs))
     mid = spec.finger("middle")
     s = L / (spec.palm_length + sum(mid.bones))
     st = style()
     ol = st.outline
     # The hand starts where the heel's outline ends at the wrist.
-    O = add3(W, scale3(u, 2.2 * s + ol * 0.5))
+    O = add3(W, scale3(u, 2.2 * s + ol * 0.15))
 
     def world(p: Sequence[float]) -> Vec3:
         return add3(O, add3(scale3(u, float(p[0]) * s), add3(scale3(V, float(p[1]) * s), scale3(w, float(p[2]) * s))))
@@ -152,43 +256,17 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
     palm = hull(Pl(p) for p in near + far)
     web = [Pl(p) for p in thumb_web(spec, pose)]
 
-    # The wrist stub: from the wrist (unturned, the forearm's width and
-    # direction) into the heel (turned with the hand).
-    rs, re, rw = fig.arm_r
-    Ws = ctx.p(W)
-    E = fig.joints[f"{side}_elbow"]
-    fx, fy = Ws[0] - ctx.p(E)[0], Ws[1] - ctx.p(E)[1]
-    fl = math.hypot(fx, fy)
-    if fl < 1e-6:
-        fx, fy, fl = 0.0, 1.0, 1.0
-    nx, ny = -fy / fl, fx / fl
-    heel = Pl((spec.palm_length * 0.3, 0.0, 0.0))
-    rh = min(rw, spec.palm_half_width * s * 0.9)
     o = fig.spec.outfit
     gloved = o.gloves != "none"
     glove = o.glove_color or o.shoe_color
-    if gloved:
-        # A glove's cuff: over the wrist and a little up the forearm (a
-        # glove is worn over a sleeve's end), its edge inked.
-        cuff = 0.06 * math.dist(W, E)
-        Ws = (Ws[0] - fx / fl * cuff, Ws[1] - fy / fl * cuff)
-        rw = rw + 0.45
-        rh = rh + 0.3
-    back = [(Ws[0] + nx * rw, Ws[1] + ny * rw), (Ws[0] - nx * rw, Ws[1] - ny * rw)]
-    ring = [(heel[0] + rh * math.cos(t), heel[1] + rh * math.sin(t)) for t in np.linspace(0, math.tau, 16, endpoint=False)]
-    stub = hull(back + ring)
-    # Its ink: the hull without the edge across the wrist.
-    ib = [min(range(len(stub)), key=lambda j: math.dist(stub[j], b)) for b in back]
-    stub_ink: List[List[Point]] = []
-    a_, b_ = ib
-    if gloved:
-        stub_ink.append(stub + [stub[0]])
-    elif (a_ + 1) % len(stub) == b_:
-        stub_ink.append([stub[(b_ + j) % len(stub)] for j in range(len(stub) - 1)])
-    elif (b_ + 1) % len(stub) == a_:
-        stub_ink.append([stub[(a_ + j) % len(stub)] for j in range(len(stub) - 1)])
-    else:
-        stub_ink.append(stub + [stub[0]])
+    # The bridge starts at the same projected section used by the skin
+    # forearm. The other end is buried inside the palm heel, with a width
+    # derived from its projected cross section rather than a circular blob.
+    cut = Pl((spec.palm_length * .24, 0., 0.))
+    palm_axis = _unit2(_sub2(Pl((spec.palm_length, 0., 0.)), cut))
+    palm,heel,palm_radius = _open_palm(palm,cut,palm_axis)
+    bridge = wrist_bridge(ctx, side, heel, palm_axis, palm_radius, gloved=gloved)
+    stub = bridge.polygon
 
     def color(name: str, i: int) -> str:
         """The colour of a piece (``i`` a phalanx, -1 the palm and its web):
@@ -201,50 +279,107 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
         return glove
 
     cv = ctx.cv
-    ink_w = cv.w(2 * ol)
-    seam_w = cv.w(FINE * 0.75 * st.fine)
-    pieces = [phalanx(n, i) for _d, n, i in behind] + [palm, web] + [phalanx(n, i) for _d, n, i in front]
+    # A hand needs less ink than the much larger arm silhouette, otherwise
+    # a tiny pinky acquires the same border as an entire upper arm.
+    ink_w = cv.w(2 * ol * .76)
+    seam_w = cv.w(FINE * .62 * st.fine)
+    segments = {(n,i):phalanx(n,i) for _d,n,i in behind+front}
+    paths = {key:cv.poly_d(poly) for key,poly in segments.items()}
+    palm_d, web_d = cv.poly_d(palm), cv.poly_d(web)
     els: List[El] = []
-    # 1. One outline round everything.
-    for poly in pieces:
-        els.append(El(cv.smooth_d(poly) if len(poly) > 8 else cv.poly_d(poly), fill=st.ink, stroke=st.ink, width=ink_w))
-    for line in stub_ink:
-        els.append(El(cv.poly_d(line, closed=False), stroke=st.ink, width=ink_w))
-    # 2. The fills, far to near: the stub, the digits behind the palm, the
-    # palm with its web, the digits in front (each with its seam).
-    pc = color("palm", -1)
-    els.append(El(cv.poly_d(stub), fill=pc, stroke=pc, width=cv.w(0.12)))
-    for _d, n, i in behind:
-        c = color(n, i)
-        els.append(El(cv.smooth_d(phalanx(n, i)), fill=c, stroke=c, width=cv.w(0.12)))
-    els.append(El(cv.poly_d(palm), fill=pc, stroke=pc, width=cv.w(0.12)))
-    els.append(El(cv.poly_d(web), fill=pc, stroke=pc, width=cv.w(0.12)))
-    # The palm's shade, on its left edge (the house light comes from the right).
-    a = Pl((0.0, 0.0, 0.0))
-    b = Pl((spec.palm_length * 0.85, 0.0, 0.0))
-    hw = spec.palm_half_width * s
-    els.append(El(cv.poly_d(capsule_band(a, b, hw * 0.75, hw, 0.35 * hw * st.shade_band)), fill=ctx.skin_sh if not gloved else shade(glove, 0.16)))
+    # First, the union silhouette. No black segment boundary inside a hand.
+    buried_thumb = shape in ("grasp", "fist") and abs(ctx.view.s) < .5
+    for key,d in paths.items():
+        if key == ("thumb",0):
+            # The metacarpal grows out of the heel. Do not put a black
+            # capsule cap across the wrist at its buried proximal end.
+            poly=segments[key]
+            els.append(El(d,fill=st.ink))
+            if not buried_thumb:
+                els.append(El(cv.poly_d([poly[-1],*poly[:8]],closed=False),stroke=st.ink,width=ink_w,cap="butt"))
+        else:
+            els.append(El(d,fill=st.ink,stroke=st.ink,width=ink_w))
+    els.append(El(web_d,fill=st.ink))
+    if not buried_thumb:
+        els.append(El(cv.poly_d(web,closed=False),stroke=st.ink,width=ink_w,cap="butt"))
+    # Only the distal boundary of the palm has ink. The proximal boundary
+    # is not a line at all; it is the common section of the wrist bridge.
+    els.append(El(cv.poly_d(palm,closed=False),stroke=st.ink,width=ink_w))
+    for rail,other in ((bridge.left,bridge.right),(bridge.right,bridge.left)):
+        # Taper from forearm ink to hand ink. The proximal end is open on
+        # bare skin and on a glove it is a separate cuff edge.
+        els.append(El(cv.poly_d(_wrist_ink(rail,other,ol)),fill=st.ink))
     if gloved:
-        # The cuff's turned edge.
-        d = 0.9
-        c0, c1 = ((q[0] + fx / fl * d, q[1] + fy / fl * d) for q in back)
-        els.append(El(cv.poly_d([c0, c1], closed=False), stroke=shade(glove, 0.4), width=seam_w * 1.4))
-    if not palm_front:
-        # From the back, the knuckle ridge over the tucked fingers.
+        els.append(El(cv.poly_d([bridge.left[0],bridge.right[0]],closed=False),stroke=st.ink,width=ink_w))
+    pc = color("palm", -1)
+    els.append(El(cv.poly_d(stub),fill=pc,stroke=pc,width=cv.w(.08)))
+    # Shade stays inside the same bridge rails and continues the arm's
+    # cel band. It tapers as the wrist blends into the heel.
+    rails = sorted((bridge.left,bridge.right),key=lambda r:r[0][0])
+    edge,other = rails
+    inside = [(lerp(x,X,.19*st.shade_band*(1-.65*i/(len(edge)-1))),
+               lerp(y,Y,.19*st.shade_band*(1-.65*i/(len(edge)-1))))
+              for i,((x,y),(X,Y)) in enumerate(zip(edge,other))]
+    els.append(El(cv.poly_d(edge+inside[::-1]),fill=shade(pc)))
+
+    def paint_digits(order, *, overlap: bool):
+        # Each digit is a single visible surface. Group its phalanges and
+        # paint the boundary once, then the fills over it. Do not outline
+        # each cylinder and patch its joints with circles (robot fingers).
+        groups = {}
+        for dep,n,i in order:
+            groups.setdefault(n,[]).append((dep,i))
+        for n,items in sorted(groups.items(),key=lambda item:sum(d for d,_ in item[1])/len(item[1])):
+            if overlap:
+                for _dep,i in items:
+                    c = color(n,i)
+                    if not (n == "thumb" and i == 0 and buried_thumb):
+                        els.append(El(paths[n,i],fill=shade(c,.28),stroke=shade(c,.28),width=seam_w*1.7))
+            for _dep,i in items:
+                c = color(n,i)
+                els.append(El(paths[n,i],fill=c,stroke=c,width=cv.w(.08)))
+            # A color transition on a fingerless glove is real material,
+            # not a joint ring. The two materials follow the same geometry.
+            if overlap and gloved and o.gloves == "fingerless":
+                for _dep,i in items:
+                    if i > 0 and color(n,i) != color(n,i-1):
+                        dg=ds[n]
+                        a,b=Pl(dg.joints[i]),Pl(dg.joints[i+1])
+                        d=_unit2(_sub2(b,a)); r=dg.widths[i]*s*.38
+                        q=(-d[1]*r,d[0]*r)
+                        els.append(El(cv.poly_d([(a[0]+q[0],a[1]+q[1]),(a[0]-q[0],a[1]-q[1])],closed=False),
+                                      stroke=shade(glove,.35),width=seam_w))
+
+    paint_digits(behind,overlap=False)
+    els.append(El(palm_d,fill=pc,stroke=pc,width=cv.w(.08)))
+    els.append(El(web_d,fill=pc,stroke=pc,width=cv.w(.08)))
+    # A projected convex palm: a modest edge shade within the real hull.
+    # The former capsule shade could lie outside a foreshortened palm.
+    cx=sum(q[0] for q in palm)/len(palm);cy=sum(q[1] for q in palm)/len(palm)
+    # Follow the two open sides, not the discarded heel edge. A dark
+    # line across the cut would recreate the wrist seam as shading.
+    tip=max(range(len(palm)),key=lambda i:_dot2(_sub2(palm[i],heel),palm_axis))
+    sides=[palm[:tip+1],palm[tip:][::-1]]
+    sides.sort(key=lambda q:sum(x for x,y in q)/len(q))
+    def palm_band(edge,amount,ink):
+        if len(edge)<2:
+            return
+        inset=[]
+        for i,(x,y) in enumerate(edge):
+            f=amount*min(1.,i*1.3)
+            inset.append((lerp(x,cx,f),lerp(y,cy,f*.5)))
+        els.append(El(cv.poly_d(edge+inset[::-1]),fill=ink))
+    palm_band(sides[0],.23,shade(pc,.15))
+    if st.rim > 0:
+        palm_band(sides[1],.14,mix(pc,"#ffffff" if st.key=="void" else "#fffaf0",st.rim_mix))
+    if not palm_front and shape != "open":
         edge = [Pl(p) for p in knuckle_edge(spec, False)]
-        els.append(El(cv.smooth_d(edge, closed=False), stroke=shade(pc, 0.32), width=seam_w))
-    for _d, n, i in front:
-        c = color(n, i)
-        els.append(El(cv.smooth_d(phalanx(n, i)), fill=c, stroke=shade(c, 0.32), width=seam_w))
-    # A digit is one piece of flesh: patch over the seam where two of its
-    # phalanges meet (the joint's own crease stays at sprite size).
-    for _d, n, i in front:
-        if i > 0 and (n, i - 1) in {(nn, ii) for _dd, nn, ii in front}:
-            dg = ds[n]
-            r = dg.widths[i] / 2 * s * 0.85
-            c = Pl(dg.joints[i])
-            els.append(El(cv.smooth_d([(c[0] + r * math.cos(t), c[1] + r * math.sin(t)) for t in np.linspace(0, math.tau, 8, endpoint=False)]),
-                          fill=color(n, i)))
+        els.append(El(cv.smooth_d(edge,closed=False),stroke=shade(pc,.27),width=seam_w))
+    paint_digits(front,overlap=True)
+    if gloved:
+        # A short seam along the actual cuff edge, with no phantom wrist ring.
+        a,b=bridge.left[1],bridge.right[1]
+        els.append(El(cv.poly_d([a,b],closed=False),stroke=shade(glove,.35),width=seam_w))
     return els
 
 

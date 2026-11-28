@@ -243,6 +243,14 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
                   shoulder_backing: Optional[Paint], crease: float) -> None:
     outline=profile.outline(ctx.view,*span,round_a=round_a,round_b=round_b)
     st=style()
+    if profile.kind == "forearm" and round_a and span[0] == 0.:
+        # Full circular joint backing. Both adjoining profiles meet this
+        # radius, so the outside of the hinge stays inked as either bone
+        # rotates; the upper fill and lower rails cover the interior ink.
+        x,y=profile.center(ctx.view,0.)
+        r=profile.projected_radius(ctx.view,0.)
+        hub=[(x+r*math.cos(math.tau*i/24),y+r*math.sin(math.tau*i/24)) for i in range(24)]
+        pt.region([hub],color)
     # The entire proximal contour is still attached to the arm, but its
     # silhouette ink sits behind the trunk. The torso covers the buried
     # edges at rest; they reappear automatically when the arm swings out.
@@ -279,7 +287,33 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
     elif shoulder_backing is not None and round_a:
         pt.line(outline.start_cap[2:-2],shade(color,.27),FINE*.85,smooth=False)
     if joint_b and crease>0.:
-        pt.line(outline.end_cap[2:-2],shade(color,.25),FINE*.65*crease,smooth=False)
+        if profile.kind == "upper_arm":
+            _elbow_fold(ctx, pt, profile, outline, color, crease)
+        else:
+            pt.line(outline.end_cap[2:-2],shade(color,.25),FINE*.65*crease,smooth=False)
+
+
+def _elbow_fold(ctx: Ctx, pt: Paint, profile: LimbProfile, outline: LimbOutline,
+                color: str, crease: float) -> None:
+    """A short inner-elbow fold, not an annular seam around the joint.
+
+    The elbow belongs to the upper-arm part. Use the resting bend only to
+    choose its inside; the actual skeleton and bend branch are untouched.
+    """
+    side = "right" if profile.a[0] < 0 else "left"
+    a,b,c = (ctx.p(q) for q in (profile.a,profile.b,ctx.fig.joints[f"{side}_wrist"]))
+    u = (b[0]-a[0],b[1]-a[1]); v = (c[0]-b[0],c[1]-b[1])
+    cross = u[0]*v[1]-u[1]*v[0]
+    if abs(cross) < 1e-6:
+        return
+    rail = outline.positive if cross > 0 else outline.negative
+    edge = rail[-1]
+    # A shallow fold runs from the inside contour toward the olecranon,
+    # fading before it reaches the opposite rail.
+    x,y = edge; X,Y = b
+    q = (x+.48*(X-x)+.025*u[0], y+.48*(Y-y)+.025*u[1])
+    end = (x+.78*(X-x)+.045*u[0], y+.78*(Y-y)+.045*u[1])
+    pt.line([(x+.14*(X-x),y+.14*(Y-y)),q,end],shade(color,.22),FINE*.68*crease)
 
 
 def _tapered_rail_ink(pt: Paint, rail: Sequence[Point], opposite: Sequence[Point],

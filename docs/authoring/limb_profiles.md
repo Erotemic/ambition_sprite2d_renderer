@@ -66,3 +66,25 @@ Open Chargen Studio and select `body.limb_definition` in the parameter
 sweep. Compare the front, three-quarter, and side views, and test a walk
 and a crouch. Use the normal `scripts/regen/sprites.sh` publication route
 from the parent repository to publish the selected characters.
+
+## Elbow and hand joins
+
+The human upper arm and forearm share the same circular projected elbow
+section, including for matching sleeve allowances. The elbow backing and
+its exposed outline travel with the lower arm; upper-arm fill covers the
+interior. A short fold on the upper part replaces the old semicircular
+joint crease. The hinge is a 2D part-art construction, not a new joint or
+an IK solver. The nonhuman limb path is unchanged.
+
+`chargen.hand` continues to use the existing `handgen` five-digit skeleton
+and poses. It draws a wrist bridge whose start section is taken from
+`arm_profile` and whose end section is cut from the projected palm hull.
+The bridge and palm meet on their shared section without crosswise ink.
+A glove adds its own cuff, and fingerless material changes follow the same
+finger geometry. The crew family retains intentionally broad hands.
+
+The grip attachment, held-item rest angle, skeletal lengths, open/closed
+visibility channels and animation names are unchanged. The fingers remain
+part of the hand artwork, not new independently animated runtime bones.
+Extreme wrist rotation is still an overlap-based approximation; review
+held-item and bent-arm poses when authoring new motions.
