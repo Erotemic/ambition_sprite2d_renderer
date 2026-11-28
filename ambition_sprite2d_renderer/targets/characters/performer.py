@@ -34,7 +34,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ._authored_swing_fighter import AuthoredSwingFighter
+from ._authored_swing_fighter import AuthoredSwingFighter, reject_unsupported_quality_scale
 
 TARGET_NAME = "performer"
 _FIGHTER = AuthoredSwingFighter(TARGET_NAME)
@@ -171,7 +171,7 @@ ACTOR_METADATA = {
 
 
 def render(out_dir: str | Path, **opts):
-    del opts
+    reject_unsupported_quality_scale(TARGET_NAME, opts)
     return _FIGHTER.render(out_dir, ACTOR_METADATA)
 
 #: Extra stills a UI can address by name: `(clip, frame)`.
