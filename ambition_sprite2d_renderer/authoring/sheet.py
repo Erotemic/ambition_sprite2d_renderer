@@ -9,6 +9,7 @@ from PIL import Image, ImageColor, ImageDraw
 from ..registry.character_generators import get_generator
 from ..profiling import profile
 from .actor_contract import write_actor_contract_for_adapter
+from .facing_rows import symmetric_horizontal_crop
 from .sheet_build import hurtbox_with_union, publish_character_notes
 from ..registry import CharacterJob
 from ..registry.pack_groups import policy_for
@@ -87,13 +88,9 @@ def build_spritesheet(
     """
     generator = get_generator(job.target)
     spec = generator.sample_spec(job)
-    animations = generator.animations()
-    selected = [a for a in job.animations if a in animations]
-    missing = [a for a in job.animations if a not in animations]
-    if missing:
-        raise KeyError(
-            f"unsupported animations for {job.target}: {missing}; available={sorted(animations)}"
-        )
+    publication = generator.publication_rows(job.animations)
+    animations = publication.animations
+    selected = list(animations)
     # Render at `render_scale` x the authored canvas so the published texture
     # has more native pixels (the toon generator scales its 128-base design to
     # the frame width, so a bigger canvas = a bigger-drawn, higher-res
@@ -113,7 +110,7 @@ def build_spritesheet(
     any_visible = False
     flipbook = None
     if parts_as is not None:
-        flipbook, frame_of = _record_part_first(generator, spec, job, parts_as, selected, animations, (src_fw, src_fh))
+        flipbook, frame_of = _record_part_first(generator, spec, job, parts_as, publication, (src_fw, src_fh))
     for animation in selected:
         info = animations[animation]
         row_frames: List[Image.Image] = []
@@ -121,8 +118,8 @@ def build_spritesheet(
             if flipbook is not None:
                 frame = frame_of(animation, frame_index)
             else:
-                frame = generator.render_frame(
-                    spec, animation, frame_index, (src_fw, src_fh), job
+                frame = publication.render(
+                    generator, spec, animation, frame_index, (src_fw, src_fh), job
                 )
             row_frames.append(frame)
             bbox = frame.getbbox()
@@ -151,6 +148,8 @@ def build_spritesheet(
         # canvas size so downstream code never sees a zero-sized frame.
         crop_min_x, crop_min_y = 0, 0
         crop_max_x, crop_max_y = src_fw, src_fh
+    if publication.mirror_of:
+        crop_min_x, crop_max_x = symmetric_horizontal_crop(src_fw, crop_min_x, crop_max_x)
     fw = crop_max_x - crop_min_x
     fh = crop_max_y - crop_min_y
 
@@ -267,6 +266,7 @@ def build_spritesheet(
             max_dim=max_dim,
             page_size=page_size,
         )
+    publication.annotate(rows_meta)
     manifest["rows"] = rows_meta
     manifest["pages"] = num_pages
     metrics = (
@@ -296,6 +296,9 @@ def build_spritesheet(
         # {hurtbox, hitbox} pair for each row in the sheet.
         anim_metrics: Dict[str, Dict[str, Any]] = {}
         for animation, src_bbox in anim_union_bbox_src.items():
+            # Alternate facing is a visual selection, not a mechanical pose.
+            if animation in publication.mirror_of:
+                continue
             entry: Dict[str, Any] = {}
             if src_bbox is not None:
                 x0, y0, x1, y1 = src_bbox
@@ -478,7 +481,7 @@ def build_spritesheet(
     return pages, manifest
 
 
-def _record_part_first(generator, spec, job, name: str, selected, animations, size):
+def _record_part_first(generator, spec, job, name: str, publication, size):
     """Pass 1 of a part-first generator sheet: its part flipbook, recorded and
     not painted, at the source canvas with the origin at its corner, and the
     frame the sheet measures for each (row, index): redrawn from the
@@ -488,11 +491,11 @@ def _record_part_first(generator, spec, job, name: str, selected, animations, si
 
     from .part_flipbook import build_rig_flipbook
 
-    rows = [(a, animations[a]["frames"], animations[a]["duration_ms"]) for a in selected]
+    rows = [(a, info["frames"], info["duration_ms"]) for a, info in publication.animations.items()]
 
     def render(animation: str, index: int, count: int) -> Image.Image:
         del count
-        return generator.render_frame(spec, animation, index, size, job)
+        return publication.render(generator, spec, animation, index, size, job)
 
     try:
         flipbook = build_rig_flipbook(name, rows, render, None, (0.0, 0.0), size, (), paint=False)
@@ -503,8 +506,8 @@ def _record_part_first(generator, spec, job, name: str, selected, animations, si
         from .sheet_build import _audit_part_first
 
         _audit_part_first(name, rows, flipbook, render, None)
-    first = (selected[0], 0)
-    painted = generator.render_frame(spec, first[0], 0, size, job).convert("RGBA")
+    first = (rows[0][0], 0)
+    painted = publication.render(generator, spec, first[0], 0, size, job).convert("RGBA")
 
     def frame_of(animation: str, index: int) -> Image.Image:
         return painted if (animation, index) == first else flipbook.recompose(animation, index)
@@ -578,7 +581,9 @@ def write_spritesheet(
         from .part_flipbook import LOCOMOTION_LOOPS, REALIZE_PARTS, TWEEN_LINEAR
 
         flipbook = flipbooks[0]
-        flipbook.tweens = {row: TWEEN_LINEAR for row in LOCOMOTION_LOOPS if row in flipbook.clips}
+        publication = get_generator(job.target).publication_rows(job.animations)
+        flipbook.tweens = {row: TWEEN_LINEAR for row in publication.tween_rows(LOCOMOTION_LOOPS)
+                           if row in flipbook.clips}
         flipbook.realize = REALIZE_PARTS
         print(f"[part flipbook] {flipbook.target}: realize parts (part-first)", flush=True)
         flipbook.write(image_out.parent)
@@ -618,20 +623,26 @@ def publish_generator_flipbook(
     sheet = yaml.safe_load(Path(manifest_out).read_text())
     crop = sheet["crop"]
     size = (int(crop["source_frame_width"]), int(crop["source_frame_height"]))
-    animations = generator.animations()
-    rows = [
-        (a, animations[a]["frames"], animations[a]["duration_ms"])
-        for a in job.animations
-        if a in animations
-    ]
+    publication = generator.publication_rows(job.animations)
+    rows = [(a, info["frames"], info["duration_ms"]) for a, info in publication.animations.items()]
+    # The part table must cover the same row pairs as the sheet.
+    pairs = {row["animation"]: row["mirror_of"] for row in sheet["rows"] if row.get("mirror_of")}
+    if pairs != publication.mirror_of:
+        raise ValueError("Alternate-facing rows differ from the sheet manifest")
+    tween_rows = None
+    if publication.mirror_of:
+        from .part_flipbook import LOCOMOTION_LOOPS
+        from .sheet_build import declared_tween_rows
+        declared = declared_tween_rows(name)
+        tween_rows = publication.tween_rows(LOCOMOTION_LOOPS if declared is None else declared)
 
     def render(animation: str, index: int, count: int) -> Image.Image:
         del count
-        return generator.render_frame(spec, animation, index, size, job)
+        return publication.render(generator, spec, animation, index, size, job)
 
     offset = {"dx": -int(crop["offset"]["x"]), "dy": -int(crop["offset"]["y"])}
     return publish_rig_flipbook(
-        name, rows, render, {"yaml": str(manifest_out)}, offset, Path(out_dir)
+        name, rows, render, {"yaml": str(manifest_out)}, offset, Path(out_dir), tween_rows=tween_rows
     )
 
 

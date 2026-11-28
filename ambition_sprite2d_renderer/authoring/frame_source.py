@@ -141,23 +141,28 @@ class GeneratedFrameSource:
         self._job = job
         self._spec = generator.sample_spec(job)
         self.target = generator.target or job.target
+        self._publication = generator.publication_rows()
 
     def animations(self) -> Dict[str, Dict[str, int]]:
-        return self._generator.animations()
+        return dict(self._publication.animations)
+
+    @property
+    def mirror_of(self) -> Dict[str, str]:
+        return dict(self._publication.mirror_of)
 
     def frame(
         self, animation: str, index: int, count: int, size: Tuple[int, int]
     ) -> Image.Image:
-        del count  # the generator recomputes frame count from animations()
+        del count  # The generator uses the original row clock.
         w, h = size
         short = max(1, min(w, h))
         if short >= _MIN_RENDER_PX:
-            return self._generator.render_frame(self._spec, animation, index, size, self._job)
+            return self._publication.render(self._generator, self._spec, animation, index, size, self._job)
         # Render detail at a safe internal resolution, then downsample to the
         # requested (small) size.
         scale = _MIN_RENDER_PX / short
         internal = (max(1, round(w * scale)), max(1, round(h * scale)))
-        big = self._generator.render_frame(self._spec, animation, index, internal, self._job)
+        big = self._publication.render(self._generator, self._spec, animation, index, internal, self._job)
         return big.resize(size, Image.Resampling.LANCZOS)
 
     def canonical_pose(self) -> Tuple[str, int]:

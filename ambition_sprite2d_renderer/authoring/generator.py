@@ -71,6 +71,10 @@ class CharacterGenerator:
     #: Set it only when every frame is painted through rigdoc's seams.
     publishes_part_flipbook: bool = False
 
+    #: True only if the generator can render every selected row for the other
+    #: side, with the same frame clock and a reflected full-frame anchor.
+    publishes_alternate_facing: bool = False
+
     # -- animation surface ------------------------------------------------
 
     def animations(self) -> Dict[str, Dict[str, int]]:
@@ -78,6 +82,13 @@ class CharacterGenerator:
 
     def default_animations(self) -> List[str]:
         return list(self.animations().keys())
+
+    def publication_rows(self, selected=None):
+        """Expand the configured animation names into their visual rows."""
+        from .facing_rows import FacingRows
+
+        return FacingRows.from_animations(self.animations(), selected,
+                                          alternate=self.publishes_alternate_facing)
 
     def canonical_pose(self) -> Tuple[str, int]:
         """The (animation, frame) rendered as the single canonical pose."""
@@ -119,6 +130,18 @@ class CharacterGenerator:
     ) -> Image.Image:
         """Render one frame of ``animation`` at ``size``. Subclasses implement."""
         raise NotImplementedError
+
+    def render_alternate_frame(
+        self, spec: Any, animation: str, frame_index: int,
+        size: Tuple[int, int], job: CharacterJob,
+    ) -> Image.Image:
+        """Render the other side in its final screen orientation.
+
+        The animation name is the original name. The source frame has the
+        same dimensions and the reflected anchor. Use the part-rendering
+        functions for part-based figures. There is no automatic flip fallback.
+        """
+        raise NotImplementedError(f"{self.target}: alternate-facing art for {animation}")
 
     def render_single(
         self, spec: Any, animation: str, frame_index: int, job: CharacterJob
