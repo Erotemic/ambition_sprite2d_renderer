@@ -13,14 +13,15 @@ from . import _goblin_moves as M
 # The move clock in the game selects floor(phase * frames).
 SWORD = (9, 3, 9)
 MAUL = (15, 3, 18)
+SPEAR = (10, 3, 10)
 
 
-def attack_frames(heavy):
-    return MAUL if heavy else SWORD
+def attack_frames(heavy, spear=False):
+    return SPEAR if spear else MAUL if heavy else SWORD
 
 
-def attack_pose(heavy):
-    startup, active, recovery = attack_frames(heavy)
+def attack_pose(heavy, spear=False):
+    startup, active, recovery = attack_frames(heavy, spear)
     n = startup + active + recovery
     def key(i, **p):
         return (i / (n - 1), p)
@@ -50,24 +51,8 @@ def attack_pose(heavy):
                 nleg=M.g(14), fleg=M.g(-12)),
             key(n-1, **{**home,"nu":465,"nl":384,"wa":390}),
         ], home)
-    home = M.S()
-    return M.keyed([
-        key(0, **home),
-        key(3, by=7, bx=-3, tilt=-8, spine=-8, twist=-.75, hips=-.3, nheel=12, head=-5, nu=-80, nl=-118, wa=-125,
-            fu=82, fl=24, nleg=M.g(13), fleg=M.g(-12), mouth=.2),
-        key(startup-2, by=4, bx=-4, tilt=-14, spine=-12, twist=-1, hips=-.5, nheel=18, head=-5, nu=-113, nl=-142,
-            wa=-151, fu=62, fl=22, mouth=.45, squint=.35),
-        key(startup-1, nu=-51, nl=-65, wa=-65, tilt=0, spine=-2, twist=-.1, hips=.2, nheel=0, fheel=12, ease='in'),
-        key(startup, bx=-2, by=6, tilt=23, spine=11, twist=.95, hips=.65, fheel=27, head=8, nu=8, nl=-4, wa=6,
-            fu=152, fl=98, nleg=M.g(18), fleg=M.g(-12), mouth=.9,
-            fx__trail=1, ease='in'),
-        key(startup+active-1, bx=-1, by=8, tilt=27, spine=13, twist=.8, hips=.75, fheel=30, head=12, nu=30,
-            nl=20, wa=33, fx__trail=.65),
-        key(startup+active, fx__trail=0, mouth=.35),
-        key(n-5, bx=-2, by=6, tilt=0, spine=2, twist=.2, hips=.2, fheel=8, head=-6, nu=48, nl=5, wa=-20,
-            nleg=M.g(14), fleg=M.g(-12), fu=90, fl=44, squint=.2),
-        key(n-1, **home),
-    ], home)
+    keys = M.thrust_keys if spear else M.sword_cut_keys
+    return M.keyed(keys((startup-1)/(n-1),startup/(n-1),(startup+active-1)/(n-1)))
 
 
 def gait(t, heavy, running):

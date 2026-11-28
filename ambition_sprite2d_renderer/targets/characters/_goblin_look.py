@@ -360,6 +360,47 @@ def resolve_eye_parameters(look_name: str, eye_inset=None, eye_socket_darkness=N
     return tuple(values)
 
 
+def blade_and_guard(item, style):
+    """Blade and guard landmarks in the hand frame."""
+    if item == "dagger":
+        blade = [(5, -1.5), (14, -1.3), (19.5, 0.2, True), (14, 1.5), (5, 1.6)]
+        guard = [(3.6, -2.8), (5.4, -2.8), (5.4, 2.8), (3.6, 2.8)]
+    elif style == "clean":
+        blade = [(5, -1.7), (21, -1.7), (25.5, 0, True), (21, 1.7), (5, 1.7)]
+        guard = [(3.6, -4.0), (5.4, -4.0), (5.4, 4.0), (3.6, 4.0)]
+    elif style == "rusty":
+        blade = [(5, -1.6), (12, -1.8), (12.8, -1.0, True), (13.6, -1.9, True), (19, -2.6), (25, -0.6, True), (24, 1.6), (5, 1.8)]
+        guard = [(3.4, -3.4), (5.6, -3.0), (5.6, 3.4), (3.4, 3.0)]
+    else:
+        blade = [(5, -1.4), (9, -2.2, True), (11, -1.4, True), (14, -2.8, True), (16, -1.8, True), (20, -3.0, True), (25, 0.2, True), (18, 2.2), (5, 1.8)]
+        guard = [(3.6, -2.6), (5.6, -2.6), (5.6, 2.6), (3.6, 2.6)]
+    return blade, guard
+
+
+def hammer_head(kind):
+    """The striking head. The wooden haft is not a damage surface."""
+    n = {"maul": 21., "club": 19., "gavel": 19.}[kind]
+    if kind == "maul":
+        return [(n-4,-7.5),(n+6,-7.5),(n+6.5,-6.5,True),(n+6.5,7.5),(n-4.5,7.5),(n-4.5,-6.5)]
+    if kind == "club":
+        return [(n-6,-2.4),(n+1,-5.2),(n+6,-4.6),(n+7.8,0,True),(n+6,4.6),(n+1,5.2),(n-6,2.4)]
+    return [(n-3.5,-6.5),(n+4.5,-6.5),(n+5,-6),(n+5,6),(n+4.5,6.5),(n-3.5,6.5),(n-4,6),(n-4,-6)]
+
+
+SPEAR_HEAD = [(22,-1.8),(25,-2.6),(29.5,0,True),(25,2.6),(22,1.8)]
+
+
+def weapon_contact_outline(look, item):
+    """Local damage surface before the weapon transform. No trail or handle."""
+    if item in ('sword','dagger'):
+        return smooth(blade_and_guard(item, look.get('sword','clean'))[0], 2)
+    if item == 'hammer':
+        return smooth(hammer_head(look['hammer']), 6 if look['hammer']=='club' else 2)
+    if item == 'spear':
+        return smooth(SPEAR_HEAD, 3)
+    return None
+
+
 class Painter:
     """The parts of one look."""
 
@@ -704,18 +745,7 @@ class Painter:
             for x in (-2.0, 0.0, 2.0):
                 p.line([(x, -1.0), (x + 0.8, 1.0)], pal["leather"] if style != "clean" else pal["metal_sh"], 0.4)
             p.ellipse((-4.3, 0), (1.3, 1.3), pal["metal_sh"], ink, OW * 0.8)
-            if item == "dagger":
-                blade = [(5, -1.5), (14, -1.3), (19.5, 0.2, True), (14, 1.5), (5, 1.6)]
-                guard = [(3.6, -2.8), (5.4, -2.8), (5.4, 2.8), (3.6, 2.8)]
-            elif style == "clean":
-                blade = [(5, -1.7), (21, -1.7), (25.5, 0, True), (21, 1.7), (5, 1.7)]
-                guard = [(3.6, -4.0), (5.4, -4.0), (5.4, 4.0), (3.6, 4.0)]
-            elif style == "rusty":
-                blade = [(5, -1.6), (12, -1.8), (12.8, -1.0, True), (13.6, -1.9, True), (19, -2.6), (25, -0.6, True), (24, 1.6), (5, 1.8)]
-                guard = [(3.4, -3.4), (5.6, -3.0), (5.6, 3.4), (3.4, 3.0)]
-            else:
-                blade = [(5, -1.4), (9, -2.2, True), (11, -1.4, True), (14, -2.8, True), (16, -1.8, True), (20, -3.0, True), (25, 0.2, True), (18, 2.2), (5, 1.8)]
-                guard = [(3.6, -2.6), (5.6, -2.6), (5.6, 2.6), (3.6, 2.6)]
+            blade, guard = blade_and_guard(item, style)
             p.shape(guard, pal["leather"] if style != "clean" else pal["grip"], ink, OW * 0.8, corner_n=1)
             p.shape(blade, pal["metal"], ink, OW * 0.85, shade=pal["metal_sh"], d=(0.0, 1.2), corner_n=2)
             tip=max(blade,key=lambda q:q[0]); tx,ty=tip[:2]
@@ -730,7 +760,7 @@ class Painter:
             p.shape([(-8, -1.0), (23, -1.0), (23, 1.0), (-8, 1.0)], pal["wood"], ink, OW * 0.8, shade=pal["wood_sh"], d=(0, 0.8), corner_n=1)
             p.line([(19.5, -1.0), (21.5, 1.0)], pal["leather"], 0.6)
             p.line([(20.5, -1.0), (22.5, 1.0)], pal["leather"], 0.6)
-            p.shape([(22, -1.8), (25, -2.6), (29.5, 0, True), (25, 2.6), (22, 1.8)], pal["metal"], ink, OW * 0.8, shade=pal["metal_sh"], d=(0, 1.0), corner_n=3)
+            p.shape(SPEAR_HEAD, pal["metal"], ink, OW * 0.8, shade=pal["metal_sh"], d=(0, 1.0), corner_n=3)
         elif item == "staff":
             p.shape([(-10, -1.1), (22, -1.3), (24, -2.4, True), (25, 1.4), (-10, 1.1)], pal["wood"], ink, OW * 0.8, shade=pal["wood_sh"], d=(0, 0.8), corner_n=2)
             p.ellipse((27.0, 0.0), (3.0, 3.0), pal["eye"], ink, OW * 0.8)
@@ -752,7 +782,7 @@ class Painter:
             for x in (-9., -7., -5., -3.0, -1.0, 1.0):
                 p.line([(x, -1.4), (x + 0.9, 1.4)], pal["leather"], 0.5)
             if kind == "maul":
-                head = [(n - 4, -7.5), (n + 6, -7.5), (n + 6.5, -6.5, True), (n + 6.5, 7.5), (n - 4.5, 7.5), (n - 4.5, -6.5)]
+                head = hammer_head(kind)
                 p.shape(head, pal["iron"], ink, OW, shade=pal["iron_sh"], light=pal["iron_lt"], d=(1.4, 1.6), corner_n=2)
                 p.inner([(n-3.8,-6.9),(n+4.4,-6.9),(n+5.7,-5.3),(n-3.7,-4.8)],pal['iron_lt'],clip=head,corner=True)
                 p.inner([(n+3.6,-5.2),(n+6.3,-6.1),(n+6.3,7.1),(n+3.5,5.5)],pal['iron_sh'],clip=head,corner=True)
@@ -763,12 +793,12 @@ class Painter:
                 p.line([(n+4.4,-1.9),(n+2.5,-.4),(n+3.2,.3)],pal['iron_lt'],.55)
                 p.line([(n - 4.0, -7.2), (n - 4.0, 7.2)], pal["iron_sh"], 0.7)
             elif kind == "club":
-                head = [(n - 6, -2.4), (n + 1, -5.2), (n + 6, -4.6), (n + 7.8, 0, True), (n + 6, 4.6), (n + 1, 5.2), (n - 6, 2.4)]
+                head = hammer_head(kind)
                 p.shape(head, pal["stone"], ink, OW, shade=pal["stone_sh"], light=pal["stone_lt"], d=(1.4, 1.6))
                 for c in ((n + 2, -2.4), (n + 4.5, 2.0), (n - 1.5, 1.5)):
                     p.ellipse(c, (1.0, 0.8), pal["stone_sh"])
             else:
-                head = [(n - 3.5, -6.5), (n + 4.5, -6.5), (n + 5, -6), (n + 5, 6), (n + 4.5, 6.5), (n - 3.5, 6.5), (n - 4, 6), (n - 4, -6)]
+                head = hammer_head(kind)
                 p.shape(head, pal["wood"], ink, OW, shade=pal["wood_sh"], light=pal["wood_lt"], d=(1.4, 1.4), corner_n=2)
                 for y in (-4.2, 4.2):
                     p.inner([(n - 4, y - 1.0), (n + 5, y - 1.0), (n + 5, y + 1.0), (n - 4, y + 1.0)], pal["gold"], corner=True)

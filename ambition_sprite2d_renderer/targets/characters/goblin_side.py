@@ -232,6 +232,14 @@ class SideGoblinGenerator(CharacterGenerator):
         inset, darkness = LOOK.resolve_eye_parameters(spec.look, spec.eye_inset, spec.eye_socket_darkness)
         spec = replace(spec, eye_inset=inset, eye_socket_darkness=darkness)
         self._last_spec = spec
+        self._contact_windows = {}
+        for binding in job.animation_bindings.values():
+            name = binding.get('animation')
+            events = binding.get('events', ())
+            starts = [e['t'] for e in events if e.get('event') == 'hitbox_active_start']
+            ends = [e['t'] for e in events if e.get('event') == 'hitbox_active_end']
+            if name and len(starts)==len(ends)==1 and starts[0]<ends[0]:
+                self._contact_windows.setdefault(name, set()).add((starts[0],ends[0]))
         return spec
 
     def pose_for_animation(self, animation: str, frame_index: int, frame_count: int) -> GoblinPose:
@@ -383,7 +391,7 @@ class SideGoblinGenerator(CharacterGenerator):
     SHOULDERS = {"far": (7.0, -8.0), "near": (-1.0, -7.0)}
     BASE_X, GROUND = 60.0, 101.0
     #: Kicks hit with the near foot, the bite with the snout.
-    KICKS = frozenset({"attack_down", "air_back", "air_down"})
+    KICKS = frozenset({"attack_down", "air_back", "air_down", "dirt_kick"})
     BITES = frozenset({"pummel", "dash_attack"})
     PUNCHES = frozenset({"jab_2"})
     #: Rows whose speed lines stream vertically.
@@ -556,20 +564,22 @@ class SideGoblinGenerator(CharacterGenerator):
         lay = self._layout(spec, p, S)
         Sk = lay["Sk"]
         if animation in self.KICKS:
-            _hip, knee, ankle, _ = lay["near_leg"]
-            return [knee, ankle, add(ankle, vec(spec.foot_w * Sk, p.spin + 5.0))]
+            _hip, knee, ankle, planted = lay["near_leg"]
+            tilt = lay['near_heel'] if planted else (math.degrees(math.atan2(ankle[1]-knee[1],ankle[0]-knee[0]))-90.)*.6
+            at = (ankle[0], min(ankle[1],lay['ground']-3.6*Sk)) if planted else ankle
+            k = 1.+.3*(LOOK.LOOKS[spec.look]['limb']-1.)
+            return [add(at,_rot((x*Sk,y*Sk),tilt)) for x,y in LOOK.scaled([(-4.6,1.2),(1.5,-3.2),(16.5,2.2),(18.,2.9),(12.5,3.6),(-3.,3.6)],k,(0.,3.6))]
         if animation in self.BITES:
-            hx, hy = lay["head"]
-            return [(hx + 12 * Sk, hy), (hx + 20 * Sk, hy + 4 * Sk)]
+            head = lay['head']
+            return [add(head,_rot((x*Sk,y*Sk),p.head+p.spin)) for x,y in ((10,-5),(19,1),(13,7))]
         if animation in self.PUNCHES:
             _shoulder, elbow, fist = lay["far_arm"]
             return [elbow, fist]
-        hand = lay["near_arm"][2]
+        hand = lay[lay['weapon_side']+'_arm'][2]
+        outline = LOOK.weapon_contact_outline(LOOK.LOOKS[spec.look], spec.held_item.lower())
+        if outline is not None:
+            return [add(hand, _rot((x*Sk,y*Sk),p.wa)) for x,y in outline]
         reach = self._weapon_reach(spec) * S
-        if spec.held_item.lower() == "hammer":
-            kind=LOOK.LOOKS[spec.look]["hammer"]
-            x0,x1,half={"maul":(16.5,27.5,7.5),"club":(13.,26.8,5.2),"gavel":(15.,24.,6.5)}[kind]
-            return [add(hand,_rot((x*Sk,y*Sk),p.wa)) for x in (x0,x1) for y in (-half,half)]
         return [add(hand, vec(reach * k, p.wa)) for k in (0.3, 0.65, 1.0)]
 
     # --- effects ------------------------------------------------------------------------
@@ -754,21 +764,29 @@ class SideGoblinGenerator(CharacterGenerator):
         return GOBLIN_ROWS
 
     def _strike_frame_active(self, name, i, p):
+        windows = getattr(self,'_contact_windows',{}).get(name,())
+        if len(windows)==1:
+            n = self.animations()[name]['frames']
+            start,end = next(iter(windows))
+            # Markers describe the playback interval, not key interpolation.
+            return round(start*n) <= i < round(end*n)
         return p.fx.get("trail", 0.0) >= 0.5 or p.fx.get("spark", 0.0) >= 0.75
 
     def attack_hitboxes(self, size: Tuple[int, int]) -> Dict[str, Dict[str, object]]:
         """Each strike row's volume, measured from where the weapon (or boot,
         or teeth) actually is on its active frames, in source-canvas pixels.
-        The first active frame counts only the last 30% of its approach (the
-        rest is still the wind-up); a strike already under way counts all of
-        it."""
+        The first active frame starts at contact. Later contiguous active
+        frames include their intervening sweep. Do not damage with the
+        weapon during anticipation or bridge gaps between active windows."""
         spec = getattr(self, "_last_spec", None)
         if spec is None:
             return {}
         S = size[0] / (128.0 * LOOK.LOOKS[spec.look]["canvas"])
         out: Dict[str, Dict[str, object]] = {}
         for name, frames, _ms in self._strike_rows():
-            if name in MOVES.GOBLIN_LOOPS or (name not in MOVES.MOVES and name != "attack_side"):
+            # The tackle uses an explicit body volume in its move contract.
+            # Do not replace its grab volume with a blade polygon.
+            if name == 'headlong_charge' or name in MOVES.GOBLIN_LOOPS or (name not in MOVES.MOVES and name != "attack_side"):
                 continue
             dt = 1.0 / max(1, frames - 1)
             active: List[int] = []
@@ -778,13 +796,15 @@ class SideGoblinGenerator(CharacterGenerator):
                 p = self.pose_at(name, t)
                 if not self._strike_frame_active(name, i, p):
                     continue
-                span = 1.0 if active and active[-1] == i - 1 else 0.3
+                span = 1.0 if active and active[-1] == i - 1 else 0.0
                 active.append(i)
                 for k in range(4):
                     q = self.pose_at(name, max(0.0, t - dt * span * k / 3.0))
                     # Each point a small square: a thrust that moves straight
                     # along its own line still has a volume.
-                    r = 3.0 * S
+                    weapon = (name not in self.KICKS | self.BITES | self.PUNCHES and
+                              LOOK.weapon_contact_outline(LOOK.LOOKS[spec.look], spec.held_item.lower()) is not None)
+                    r = (1.15 * LOOK.LOOKS[spec.look]["k"] if weapon else 3.) * S
                     for x, y in self._strike_points(spec, name, q, S):
                         points += [(x - r, y - r), (x + r, y - r), (x + r, y + r), (x - r, y + r)]
             if not active:
@@ -1032,16 +1052,17 @@ class SideGoblinGenerator(CharacterGenerator):
 class GoblinEnemyGenerator(SideGoblinGenerator):
     """Use the goblin rig with dedicated ground-combat timing and poses."""
 
-    def __init__(self, heavy=False):
+    def __init__(self, heavy=False, spear=False):
         from . import _goblin_enemy_motion as enemy
         self.heavy = heavy
-        self.name = self.target = "goblin_heavy_enemy" if heavy else "goblin_enemy"
-        self._attack = enemy.attack_pose(heavy)
+        self.spear = spear
+        self.name = self.target = "goblin_spear_enemy" if spear else "goblin_heavy_enemy" if heavy else "goblin_enemy"
+        self._attack = enemy.attack_pose(heavy, spear)
         self.ANIMATIONS = {**SideGoblinGenerator.ANIMATIONS,
                            "walk": {"frames": 8, "duration_ms": 80 if heavy else 50},
                            "run": {"frames": 8, "duration_ms": 65 if heavy else 32},
                            "notice": {"frames": 6, "duration_ms": 60},
-                           "attack_side": {"frames": sum(enemy.attack_frames(heavy)), "duration_ms": 40}}
+                           "attack_side": {"frames": sum(enemy.attack_frames(heavy, spear)), "duration_ms": 40}}
 
     def pose_at(self, animation, t):
         from . import _goblin_enemy_motion as enemy
@@ -1063,6 +1084,6 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
     def _strike_frame_active(self, name, i, p):
         from . import _goblin_enemy_motion as enemy
         if name == "attack_side":
-            startup, active, _ = enemy.attack_frames(self.heavy)
+            startup, active, _ = enemy.attack_frames(self.heavy, self.spear)
             return startup <= i < startup+active
         return super()._strike_frame_active(name, i, p)

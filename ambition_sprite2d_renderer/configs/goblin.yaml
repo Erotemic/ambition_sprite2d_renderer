@@ -124,6 +124,8 @@ animations:
 - entrance
 - victory_hold
 - loss
+- headlong_charge
+- dirt_kick
 render:
   frame_width: 128
   frame_height: 128
@@ -336,14 +338,23 @@ animation_bindings:
       event: projectile_release
       source: explicit.profile.combat_humanoid
   action.special.side:
+    animation: headlong_charge
+    events:
+    - t: 0.23333333333333334
+      event: hitbox_active_start
+      source: explicit.profile.goblin_fighter
+    - t: 0.4
+      event: hitbox_active_end
+      source: explicit.profile.goblin_fighter
+  action.special.shiv_lunge:
     animation: shiv_lunge
     events:
-    - t: 0.333
+    - t: 0.3333333333333333
       event: hitbox_active_start
-      source: explicit.profile.combat_humanoid
-    - t: 0.556
+      source: explicit.profile.goblin_fighter
+    - t: 0.5555555555555556
       event: hitbox_active_end
-      source: explicit.profile.combat_humanoid
+      source: explicit.profile.goblin_fighter
   action.special.up:
     animation: spring_pounce
     events:
@@ -354,8 +365,14 @@ animation_bindings:
       event: hitbox_active_end
       source: explicit.profile.combat_humanoid
   action.special.down:
-    animation: play_dead
-    events: []
+    animation: dirt_kick
+    events:
+    - t: 0.21818181818181817
+      event: hitbox_active_start
+      source: explicit.profile.goblin_fighter
+    - t: 0.36363636363636365
+      event: hitbox_active_end
+      source: explicit.profile.goblin_fighter
   action.special.final:
     animation: goblin_frenzy
     events:

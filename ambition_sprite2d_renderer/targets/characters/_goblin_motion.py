@@ -165,6 +165,9 @@ GOBLIN_ROWS: Final[tuple[tuple[str, int, int], ...]] = LEGACY_ROWS + (
     ("entrance", 10, 84),
     ("victory_hold", 8, 118),
     ("loss", 8, 112),
+    # Selected specials previously used fallback artwork.
+    ("headlong_charge", 30, 20),
+    ("dirt_kick", 11, 50),
 )
 
 #: Rows that loop.
@@ -224,9 +227,9 @@ FIGHTER_MOTION_COVERAGE: Final[dict[str, str]] = {
     "air_down": "air_down",
     "air_land": "air_land",
     "special_neutral": "rock_toss",
-    "special_side": "shiv_lunge",
+    "special_side": "headlong_charge",
     "special_up": "spring_pounce",
-    "special_down": "play_dead",
+    "special_down": "dirt_kick",
     "final_smash": "goblin_frenzy",
     "grab": "grab",
     "grab_hold": "grab_hold",
@@ -307,9 +310,9 @@ APPLICABLE_MOTION_SCOPES: Final[tuple[str, ...]] = ("fighter_core", "generic_ite
 #: Standard categories whose row carries the goblin's own name for the move.
 EFFECT_ALIASES: Final[dict[str, str]] = {
     "special_neutral": "rock_toss",
-    "special_side": "shiv_lunge",
+    "special_side": "headlong_charge",
     "special_up": "spring_pounce",
-    "special_down": "play_dead",
+    "special_down": "dirt_kick",
     "final_smash": "goblin_frenzy",
 }
 

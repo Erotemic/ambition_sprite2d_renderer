@@ -445,15 +445,33 @@ _move("jump", [
            "nu": 0.0, "nl": -20.0, "wa": -50.0, "fu": 150.0, "fl": 110.0, "mouth": 0.2, "fx__dust": 0.0}),
     (1.0, AIR),
 ])
-_move("slash", [
-    (0.0, {}),
-    (0.167, {"spine": -11, "twist": -.85, "hips": -.35, "nheel": 14, "fheel": 0, "x": -2.0, "tilt": -10.0, "head": -6.0, "nu": -110.0, "nl": -150.0, "wa": -170.0, "fu": 60.0, "fl": 20.0,
-             "squint": 0.4, "mouth": 0.4, "ease": "out"}),
-    (0.333, {"spine": 12, "twist": .9, "hips": .55, "nheel": 0, "fheel": 27, "x": 4.0, "by": 5.0, "tilt": 22.0, "head": 10.0, "nu": 30.0, "nl": 40.0, "wa": 55.0, "fu": 160.0,
-             "fl": 120.0, "nleg": g(20.0), "mouth": 0.9, "fx__trail": 1.0, "fx__spark": 1.0, "ease": "in"}),
-    (0.5, {"spine": 15, "twist": .65, "hips": .72, "fheel": 30, "nu": 40.0, "nl": 55.0, "wa": 70.0, "fx__trail": 0.0, "fx__spark": 0.4, "ease": "out"}),
-    (1.0, HOME),
-])
+def sword_cut_keys(ready_t, contact_t, release_t):
+    """A short overhead cut with a planted rear toe and a late wrist release."""
+    return [
+        (0., S()),
+        (ready_t*.55, S(by=7., bx=-3., tilt=-5., spine=-7., twist=-.55,
+                        hips=-.3, nu=-54., nl=-109., wa=-122., fu=103., fl=54.,
+                        nleg=g(13.), fleg=g(-12.), head=-4., mouth=.15)),
+        (ready_t, S(by=5., bx=-4., tilt=-10., spine=-11., twist=-.9,
+                    hips=-.5, nheel=14., nu=-98., nl=-136., wa=-157.,
+                    fu=89., fl=35., nleg=g(14.), fleg=g(-12.), head=-7., mouth=.4)),
+        (contact_t, S(by=6., bx=-3., tilt=22., spine=10., twist=.75,
+                      hips=.55, fheel=25., nu=6., nl=-11., wa=2., fu=154., fl=106.,
+                      nleg=g(18.), fleg=g(-12.), head=8., mouth=.8,
+                      fx__trail=1., ease='in')),
+        (release_t, S(by=9., bx=-2., tilt=26., spine=12., twist=.65,
+                      hips=.65, fheel=26., nu=32., nl=21., wa=34., fu=146., fl=99.,
+                      nleg=g(18.), fleg=g(-12.), head=13., mouth=.5, fx__trail=.7)),
+        (release_t+(1-release_t)*.45, S(by=7., bx=-2., tilt=12., spine=4.,
+                      twist=.2, hips=.2, fheel=8., nu=62., nl=15., wa=-5.,
+                      fu=106., fl=55., nleg=g(15.), fleg=g(-11.), head=2.)),
+        (1., S()),
+    ]
+
+
+# These contact keys are already on the seven-frame clock. The extra load
+# key is between samples; do not snap it forward and delay contact.
+MOVES["slash"] = keyed(sword_cut_keys(1/6, 2/6, 3/6))
 _move("hit", [
     (0.0, {}),
     (0.25, {"x": -5.0, "by": 3.0, "tilt": -20.0, "head": -24.0, "hx": -2.0, "nu": -40.0, "nl": -90.0, "wa": -130.0,
@@ -1022,6 +1040,53 @@ _move("air_land", [
     (1.0, {**HOME, "fx__dust": 0.0}),
 ])
 
+# The selected fighter charge is a tackle, not a sword lunge. The move's
+# simulation owns its fast travel, so the key poses do not add root motion.
+_move("headlong_charge", [
+    (0., S()),
+    (3/29, S(by=8., bx=-4., tilt=20., spine=5., twist=-.4,
+              hips=-.25, nu=128., nl=146., wa=168., fu=105., fl=49.,
+              nleg=g(12.), fleg=g(-13.), head=-1., squint=.4)),
+    (6/29, S(by=12., bx=-3., tilt=31., spine=8., twist=-.6,
+              hips=-.4, nu=130., nl=145., wa=170., fu=64., fl=4.,
+              nleg=g(15.), fleg=g(-14.), head=8., mouth=.35)),
+    (7/29, S(by=5., bx=-3., tilt=36., spine=13., twist=.72,
+              hips=.5, fheel=22., nu=105., nl=155., wa=174.,
+              fu=26., fl=16., fz=1., nleg=a(39.,83.), fleg=a(134.,153.),
+              head=10., mouth=.8, fx__speed=.75, ease='in')),
+    (11/29, S(by=6., bx=-3., tilt=35., spine=12., twist=.65,
+               hips=.45, nu=110., nl=155., wa=172., fu=31., fl=21., fz=1.,
+               nleg=a(58.,97.), fleg=a(119.,149.), head=8., mouth=.7, fx__speed=.7)),
+    (17/29, S(by=9., bx=-2., tilt=21., spine=7., twist=.25,
+               nu=77., nl=41., wa=25., fu=95., fl=55.,
+               nleg=g(20.), fleg=g(-5.), head=10., fx__dust=.6)),
+    (23/29, S(by=7., tilt=13., nu=40., nl=0., wa=-20., fu=113., fl=61.,
+               nleg=g(13.), fleg=g(-10.), head=3.)),
+    (1., S()),
+])
+
+# A low, planted kick: the rear foot supports the body. The sword stays
+# back and the dust is a separate runtime effect, not a second damage blade.
+_move("dirt_kick", [
+    (0., S()),
+    (.10, S(by=9., bx=-5., tilt=-12., spine=-7., twist=-.6, hips=-.55,
+             nu=110., nl=135., wa=152., fu=64., fl=9., nleg=g(4.,7.),
+             fleg=g(-12.), head=0., mouth=.2)),
+    (.20, S(by=9., bx=-3., tilt=-8., spine=-6., twist=.4, hips=.5,
+             nu=130., nl=142., wa=168., fu=113., fl=50.,
+             nleg=a(22.,10.), fleg=g(-12.), head=8., mouth=.6, fx__dust=.5,
+             ease='in')),
+    (.30, S(by=10., bx=-3., tilt=-5., spine=-4., twist=.55, hips=.6,
+             nu=126., nl=145., wa=170., fu=121., fl=57.,
+             nleg=a(24.,18.), fleg=g(-12.), head=10., mouth=.5, fx__dust=.5)),
+    (.50, S(by=8., bx=-4., tilt=-3., spine=-3., twist=-.2, hips=-.25,
+             nu=82., nl=10., wa=-10., fu=112., fl=63., nleg=g(6.,4.),
+             fleg=g(-12.), head=2.)),
+    (.70, S(by=6., tilt=6., nu=39., nl=2., wa=-22., fu=118., fl=64.,
+             nleg=g(14.), fleg=g(-10.))),
+    (1., S()),
+])
+
 # Specials.
 _move("rock_toss", [
     # Neutral special: snatches a rock off the floor and lobs it.
@@ -1032,19 +1097,36 @@ _move("rock_toss", [
     (0.5, {"x": 3.0, "tilt": 20.0, "head": 8.0, "fu": 10.0, "fl": 0.0, "nleg": g(18.0), "mouth": 1.0, "ease": "in"}),
     (1.0, {**HOME, "mouth": 0.6}),
 ], extra=lambda t, p: p.update({"fx.rock": 0.0 if t < 0.36 else min(1.0, 0.001 + (t - 0.36) / 0.64)}))
-_move("shiv_lunge", [
-    # Side special: a darting lunge with the blade straight out.
-    (0.0, {}),
-    (0.22, {"spine": -9, "twist": -.95, "bx": 4.0, "hips": -.45, "nheel": 10, "fheel": 0, "x": -4.0, "by": 10.0, "tilt": 8.0, "nu": 155.0, "nl": 110.0, "wa": 168.0, "fu": 75.0, "fl": 15.0,
-            "nleg": g(10.0), "fleg": g(-16.0), "squint": 0.6, "ease": "out"}),
-    (0.33, {"spine": 8, "twist": .85, "bx": -5.0, "hips": .65, "nheel": 0, "fheel": 0, "x": 5.0, "by": 6.0, "tilt": 30.0, "head": 18.0, "nu": 2.0, "nl": 0.0, "wa": 0.0, "fu": 170.0, "fl": 175.0,
-            "nleg": g(30.0, 4.0), "fleg": g(-6.0, 8.0), "mouth": 1.0, "fx__trail": 1.0, "fx__speed": 1.0,
-            "fx__spark": 1.0, "ease": "in"}),
-    (0.67, {"spine": 7, "twist": .65, "bx": -6.0, "hips": .45, "x": 7.0, "fx__trail": 0.0, "fx__speed": 1.0, "fx__spark": 0.6, "ease": "lin"}),
-    (0.78, {"spine": 4, "twist": .4, "bx": -6.0, "hips": .25, "fheel": 15, "x": 6.0, "by": 9.0, "tilt": 10.0, "nleg": g(28.0), "fleg": g(4.0), "fx__speed": 0.0, "fx__spark": 0.0,
-            "fx__dust": 1.0}),
-    (1.0, {**HOME, "x": 3.0, "fx__dust": 0.0}),
-])
+def thrust_keys(ready_t, contact_t, release_t):
+    """A chambered thrust. The point stays in the attack lane during load.
+
+    The body advances by simulation, not by a second large sprite offset.
+    The rear foot drives the thrust, and the free hand counterbalances it.
+    """
+    return [
+        (0., S()),
+        (ready_t*.52, S(by=7., bx=-3., tilt=5., spine=-8., twist=-.65,
+                        hips=-.4, nu=112., nl=-13., wa=-4., fu=104., fl=43.,
+                        nleg=g(13.), fleg=g(-14.), head=-4., squint=.4, ease='out')),
+        (ready_t, S(by=8., bx=-4., tilt=9., spine=-9., twist=-.8,
+                    hips=-.45, nheel=10., nu=127., nl=-19., wa=-5., fu=105., fl=62.,
+                    nleg=g(13.), fleg=g(-14.), mouth=.15, squint=.55)),
+        (contact_t, S(by=5., bx=-3., tilt=23., spine=10., twist=.8,
+                      hips=.55, fheel=22., nu=3., nl=-6., wa=-3., fu=159., fl=124.,
+                      nleg=g(20.), fleg=g(-14.), head=7., mouth=.7, squint=.35,
+                      fx__trail=1., ease='in')),
+        (release_t, S(by=6., bx=-3., tilt=21., spine=9., twist=.65,
+                      hips=.45, fheel=20., nu=8., nl=-3., wa=1., fu=157., fl=119.,
+                      nleg=g(20.), fleg=g(-14.), head=7., mouth=.55, fx__trail=.45)),
+        (release_t+(1-release_t)*.45, S(by=8., bx=-2., tilt=10., spine=2.,
+                      twist=.2, hips=.15, fheel=8., nu=70., nl=-10., wa=-18.,
+                      fu=110., fl=60., nleg=g(17.), fleg=g(-12.), head=-4.)),
+        (1., S()),
+    ]
+
+
+# Same attack family as the forest spearman. Keep the fighter row length.
+_move("shiv_lunge", thrust_keys(.25,.375,.625))
 _move("spring_pounce", [
     # Up special: a coiled spring of a jump, blade whirling over its head.
     (0.0, {}),

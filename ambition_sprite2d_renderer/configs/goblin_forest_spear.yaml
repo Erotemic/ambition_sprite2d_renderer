@@ -1,4 +1,4 @@
-target: goblin
+target: goblin_spear_enemy
 name: goblin_forest_spear
 seed: 41
 archetype: forest
@@ -9,6 +9,13 @@ animations:
 - walk
 - run
 - slash
+- attack_side
+- notice
+- turnaround
+- walk_stop
+- run_stop
+- talk
+- interact
 - hit
 - death
 - dash
@@ -61,7 +68,7 @@ capabilities:
 brain:
   default_preset: melee_brute_striker
 actions:
-  default_preset: striker_swipe
+  default_preset: goblin_spear_thrust
 animation_bindings:
   default:
     animation: idle
@@ -76,12 +83,12 @@ animation_bindings:
     animation: interact
     events: []
   action.melee.primary:
-    animation: slash
+    animation: attack_side
     events:
-    - t: 0.34
+    - t: 0.43478260869565216
       event: hitbox_active_start
       source: explicit.profile.combat_humanoid
-    - t: 0.58
+    - t: 0.5652173913043478
       event: hitbox_active_end
       source: explicit.profile.combat_humanoid
 sockets:
