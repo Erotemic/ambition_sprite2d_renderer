@@ -5,9 +5,8 @@ clock (startup, active, recovery), so it needs no separate windup row.
 """
 from __future__ import annotations
 
-import math
-
 from . import _goblin_moves as M
+from . import _goblin_reactions as R
 
 # Frames at 40 ms. These windows match the character catalog action sets.
 # The move clock in the game selects floor(phase * frames).
@@ -25,15 +24,18 @@ def attack_pose(heavy, spear=False):
     n = startup + active + recovery
     def key(i, **p):
         return (i / (n - 1), p)
+    ready=idle(0.,heavy,spear)
     if heavy:
         # Carry the hammer low, pull its mass up behind the shoulder, drive
         # it into the lane, and lift it again after the impact.
         home = M.S(by=6, tilt=17, nu=105, nl=24, wa=30, fu=112, fl=82, grip=1,
                    nleg=M.g(13), fleg=M.g(-12), squint=.2)
+        # Keep the original intermediate poses and contact geometry.
+        chamber = {**home, "by":11, "tilt":25, "bx":-4, "spine":4, "twist":-.5, "hips":-.35, "nheel":12, "grip":1, "nu":145, "nl":189, "wa":174,
+                   "fu":95, "fl":62, "nleg":M.g(14), "fleg":M.g(-13), "head":9}
         return M.keyed([
-            key(0, **home),
-            key(4, by=11, tilt=25, bx=-4, spine=4, twist=-.5, hips=-.35, nheel=12, grip=1, nu=145, nl=189, wa=174,
-                fu=95, fl=62, nleg=M.g(14), fleg=M.g(-13), head=9),
+            key(0, **ready),
+            key(4, **chamber),
             key(10, by=2, tilt=-15, bx=-3, spine=-12, twist=-.85, hips=-.4, nheel=18, grip=1, nu=250, nl=232, wa=245,
                 fu=-48, fl=-65, head=-9, hy=-1, mouth=.5),
             key(startup-2, by=0, tilt=-20, spine=-14, twist=-1, hips=-.45, nheel=14, grip=1, nu=274, nl=240, wa=262,
@@ -49,10 +51,10 @@ def attack_pose(heavy, spear=False):
                 nl=390, wa=395, fu=90, fl=38),
             key(n-5, bx=1, by=8, tilt=20, spine=2, twist=.15, hips=.1, fheel=0, grip=1, nu=445, nl=395, wa=392, head=6,
                 nleg=M.g(14), fleg=M.g(-12)),
-            key(n-1, **{**home,"nu":465,"nl":384,"wa":390}),
+            key(n-1, **{**ready,"nu":ready["nu"]+360,"nl":ready["nl"]+360,"wa":ready["wa"]+360}),
         ], home)
     keys = M.thrust_keys if spear else M.sword_cut_keys
-    return M.keyed(keys((startup-1)/(n-1),startup/(n-1),(startup+active-1)/(n-1)))
+    return M.keyed(keys((startup-1)/(n-1),startup/(n-1),(startup+active-1)/(n-1),home=ready))
 
 
 def gait(t, heavy, kind, spear=False):
@@ -61,28 +63,19 @@ def gait(t, heavy, kind, spear=False):
 
 def transitions(heavy, spear):
     """Use the same movement curves with the enemy's resting grip."""
-    home=idle(0.,heavy)
-    if spear:
-        home.update(nu=35.,nl=8.,wa=-16.)
+    home=idle(0.,heavy,spear)
     names=('dash_startup','run_stop','walk_stop','jump_squat','jump','double_jump','land','land_hard')
     return {name:M.keyed(M._snap(name,M.locomotion_keys(name,heavy=heavy,spear=spear,home=home)))
             for name in names}
 
 
-def idle(t, heavy):
-    if not heavy:
-        return M.idle(t)
-    w = math.tau*t
-    return M.S(by=6+.6*math.sin(w), tilt=17+math.sin(w), grip=1, nu=105,
-               nl=24+2*math.sin(w), wa=30+2*math.sin(w), fu=112,
-               fl=82, head=3, nleg=M.g(13), fleg=M.g(-12), squint=.2)
+def idle(t, heavy, spear=False):
+    return R.ready(M,t,heavy=heavy,spear=spear)
 
 
-def notice(t, heavy):
-    # The engine pins this pose with a room clock. Keep its first and last
-    # frames the same. A startle one-shot would start at an arbitrary frame.
-    p = idle(t, heavy)
-    p.update(by=2 if heavy else 1, tilt=-6, head=-10, mouth=.5,
-             nu=55 if heavy else -10, nl=-25 if heavy else -60,
-             wa=-30 if heavy else -65, squint=0.)
-    return p
+def notice(t, heavy, spear=False):
+    return R.notice(M,t,heavy=heavy,spear=spear)
+
+
+def reactions(heavy, spear=False):
+    return {name:R.clip(M,name,heavy=heavy,spear=spear) for name in R.REACTIONS}
