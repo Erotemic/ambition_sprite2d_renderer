@@ -34,6 +34,27 @@ from ...authoring.sheet_build import build_sheet
 DATA = Path(__file__).resolve().parents[2] / "data" / "characters"
 
 
+def reject_unsupported_quality_scale(target: str, opts: dict) -> None:
+    """Refuse a quality scale this family's sheet render cannot honour.
+
+    A render that ignored `quality_scale` installed a full-resolution sheet
+    into a reduced tier directory, and nothing on screen looked wrong (the
+    art is right, only larger). Scaling the sheet is not one knob here:
+    `frame_size()` follows `doc.frame["render_scale"]` while the frames come
+    from `_raw_frame`, so shrinking the layout alone would crop every frame.
+    Tiers do not need this road: publication sends a `module` target's tiers
+    through `build_sheet_variant`, which resizes the published full sheet.
+    """
+    scale = opts.get("quality_scale")
+    if scale is None or float(scale) == 1.0:
+        return
+    raise ValueError(
+        f"{target}: this target's sheet render cannot honour quality_scale="
+        f"{scale}; it would publish full-resolution art into a reduced tier. "
+        "Publish tiers through the full sheet's variants (build_sheet_variant) "
+        "instead of rendering per tier."
+    )
+
 class AuthoredSwingFighter:
     """One SVG-rigged fighter, published with its authored effects and volumes."""
 

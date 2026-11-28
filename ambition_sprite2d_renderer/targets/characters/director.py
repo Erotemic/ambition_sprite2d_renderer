@@ -35,7 +35,7 @@ from ambition_sprite2d_renderer.authoring import strike_axis, swing_effects
 from ambition_sprite2d_renderer.authoring.rig_gameplay_body import gameplay_body_metrics
 from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
 from ambition_sprite2d_renderer.authoring.sheet_build import build_sheet
-from ._authored_swing_fighter import AuthoredSwingFighter
+from ._authored_swing_fighter import AuthoredSwingFighter, reject_unsupported_quality_scale
 
 TARGET_NAME = "director"
 MOTION_PATH = (
@@ -430,7 +430,7 @@ def _body_metrics(fw: int, fh: int):
 
 
 def render(out_dir: str | Path, **opts):
-    del opts
+    reject_unsupported_quality_scale(TARGET_NAME, opts)
     doc = _doc()
     frame_transform: dict = {}
     outputs = build_sheet(parts=True, render_clip=lambda row, count: list(_clip_frames.__wrapped__(row, count)), 
