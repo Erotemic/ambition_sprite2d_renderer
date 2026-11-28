@@ -269,7 +269,10 @@ def _sleeve(ctx: Ctx, side: str, piece: str, reach: float, add: float, color: st
     rs, re, rw = fig.arm_r
     ua, fa = math.dist(S, E), math.dist(E, W)
     total = ua + fa
-    shoulder = rs * .86 + .88 * add
+    # Keep the sleeve head sitting on the deltoid instead of ballooning out
+    # into a second shoulder. The cloth still has ease, but it should read
+    # as wrapping the arm, not replacing the torso's silhouette.
+    shoulder = rs * .84 + .76 * add
     elbow = re + add + .40 * wide
     wrist = rw + max(.32 * fig.k, .63 * add) + .15 * wide
     pt = ctx.new()

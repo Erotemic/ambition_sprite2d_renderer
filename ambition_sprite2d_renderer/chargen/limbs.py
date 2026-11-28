@@ -42,6 +42,12 @@ class LimbProfile:
     def _calf_bump(self, t: float) -> float:
         return interp_knots(t, ((0.,0.),(.30,1.),(1.,0.))) * self.strength
 
+    def _upper_arm_root(self, t: float) -> float:
+        """How strongly the proximal deltoid should blend into the torso."""
+        if self.kind != "upper_arm":
+            return 0.0
+        return interp_knots(t, ((0.,1.),(.10,.82),(.22,.28),(.34,0.),(1.,0.)))
+
     def radii(self, t: float) -> tuple[float, float]:
         """Lateral and sagittal half-widths at a bone fraction."""
         t = max(0., min(1., t))
@@ -100,10 +106,20 @@ class LimbProfile:
             u=(0.,1.)
         n=(-u[1],u[0])
         def section(t):
-            return (*self.center(view,t),self.projected_radius(view,t))
+            root = self._upper_arm_root(t)
+            radius = self.projected_radius(view,t)
+            # Bury the first section of the deltoid into the shoulder girdle,
+            # rather than letting the arm begin as a free-standing cylinder.
+            # The bone stays fixed; only the rendered root narrows and tucks
+            # slightly down the arm before easing back to the normal shaft.
+            if root > 0.0:
+                radius *= 1.0 - (.10 + .07*self.strength) * root
+            return (*self.center(view,t),radius,root)
 
         def point(sec, side, axial=0.):
-            x,y,r=sec
+            x,y,r,root=sec
+            if root > 0.0:
+                axial += (.16 + .06*self.strength) * min(self.r0, self.r1) * root
             return (x+side*r*n[0]+axial*u[0],y+side*r*n[1]+axial*u[1])
         ts=[lerp(t0,t1,i/16) for i in range(17)]
         sections=[section(t) for t in ts]
@@ -115,10 +131,23 @@ class LimbProfile:
             if not rounded:
                 return [point(sec,start),point(sec,-start)]
             r,d=self.radii(t)
+            root = self._upper_arm_root(t) if proximal else 0.0
             scale=(.88-.24*self.strength if self.kind == "upper_arm" and proximal and t==0. else .88)
+            scale *= 1.0 - .10 * root
             extent=(r+d)*.5*scale
-            return [point(sec,start*math.cos(math.pi*i/12),
-                          (-1. if proximal else 1.)*extent*math.sin(math.pi*i/12)) for i in range(13)]
+            pts=[]
+            for i in range(13):
+                theta = math.pi*i/12
+                side = start*math.cos(theta)
+                axial = (-1. if proximal else 1.)*extent*math.sin(theta)
+                # A shoulder cap reads better as a flattened deltoid than as a
+                # symmetric ball joint: it climbs the torso broadly but does
+                # not project as far past the clavicle.
+                if root > 0.0:
+                    side *= 1.0 - .10*root*math.sin(theta)**2
+                    axial *= 1.0 - .18*root*(1.0-abs(math.cos(theta)))
+                pts.append(point(sec,side,axial))
+            return pts
         return LimbOutline(negative,positive,cap(t0,True,round_a),cap(t1,False,round_b))
 
 
