@@ -52,7 +52,8 @@ ACTOR_METADATA = {
     'authoring_description': ('A crouched quadrupedal cathedral grotesque with a broad lionlike jaw, '
                               'carved stone ruff, heavy paws, and folded sculptural wings.'),
     'gameplay_description': ('A heavy grounded quadruped. It flares its stone wings, raises a '
-                             'forepaw and rakes forward. The wings do not provide flight.'),
+                             'forepaw and rakes downward, bearing weight on the extended paw before '
+                             'recovering. The wings do not provide flight.'),
 }
 
 INK = '#343831'
@@ -205,26 +206,58 @@ class Pose:
     ready: float = 0.
     strike: float = 0.
     recover: float = 0.
+    load: float = 0.
+    plant: float = 0.
+    gather: float = 0.
     notice: float = 0.
     hurt: float = 0.
     death: float = 0.
+
+
+def _anticipation(t):
+    """A slow weight transfer followed by lifting the striking forepaw."""
+    load=track(t,[(0,0),(.25,1),(.58,.82),(1,.65)])
+    ready=track(t,[(0,0),(.25,0),(.66,.82),(.88,1),(1,1)])
+    return Pose(load=load,ready=ready)
 
 
 def pose(anim,i,n):
     t=phase(i,n,anim in LOOPS); p=math.tau*t
     if anim=='idle': return Pose(p)
     if anim in ('walk','run'):return Pose(p, .70 if anim=='walk' else 1.0)
-    if anim=='notice':return Pose(notice=track(t,[(0,0),(.5,1),(1,.7)]))
-    if anim=='windup':return Pose(ready=track(t,[(0,0),(.80,1),(1,1)]))
+    if anim=='notice':return Pose(notice=track(t,[(0,0),(.18,0),(.52,1),(1,.75)]))
+    if anim=='windup':return _anticipation(t)
     if anim=='attack_side':
-        u=track(t,[(0,0),(.80*A,1),(A,1),(A+.065,0),(1,0)])
-        s=track(t,[(0,0),(A,0),(A+.045,1),(B,1),(B+.18,.23),(1,0)])
-        r=track(t,[(0,0),(B,0),(B+.17,1),(1,0)])
-        return Pose(ready=u,strike=s,recover=r)
+        # The Slam uses a single full-action clock. The separate windup row
+        # samples exactly the same anticipation, not another preparation.
+        if t<=A:return _anticipation(t/A)
+        # Commit at hitbox activation, contact early in the active interval,
+        # then leave the paw planted until the body catches up to it.
+        k=(t-A)/(B-A)
+        if k<=1:
+            ready=track(k,[(0,1),(.48,0),(1,0)])
+            strike=track(k,[(0,0),(.48,1),(1,1)])
+            load=track(k,[(0,.65),(.52,0),(1,0)])
+            return Pose(ready=ready,strike=strike,load=load,plant=strike)
+        r=(t-B)/(1-B)
+        return Pose(strike=track(r,[(0,1),(.16,.88),(.46,.30),(1,0)]),
+                    recover=track(r,[(0,0),(.20,1),(.58,.62),(1,0)]),
+                    plant=track(r,[(0,1),(.40,1),(.85,0),(1,0)]),
+                    gather=track(r,[(0,0),(.40,0),(.62,1),(.85,0),(1,0)]))
     if anim=='hit':return Pose(hurt=math.sin(math.pi*t))
     if anim in ('death','death_idle'):
         return Pose(death=1. if anim=='death_idle' else track(t,[(0,0),(.16,.10),(.72,.94),(1,1)]))
     raise ValueError(anim)
+
+
+def _foot_step(angle, gait):
+    """A slow planted sweep, then an eased, lifted return."""
+    t=(angle/math.tau)%1
+    stance=.70 if gait<.8 else .59
+    stride=27*gait
+    if t<stance:return stride*(1-2*t/stance),0.
+    u=(t-stance)/(1-stance)
+    return stride*(-math.cos(math.pi*u)),17*gait*math.sin(math.pi*u)
 
 
 def stone_wing(pen, shoulder, spread, side=1, far=False, frontal=False, collapse=0., quarter=False):
@@ -356,50 +389,71 @@ def side_frame(anim,i,n):
     pen=Pen(c,lambda x,y:(CX+x,GROUND+y))
     # The torso moves independently of the foot plants. Its long quadrupedal
     # silhouette and head carried out in front distinguish it from the imps.
-    bx=-9*q.ready+15*q.strike-7*q.hurt
-    by=4*q.ready+5*q.strike+3*q.recover+4*q.hurt+2*q.gait*math.cos(2*p)+44*d
-    def U(x,y):return x+bx,y+by
-    def us(pts):return [U(*v) for v in pts]
-    def ush(start,*segs,**kw):pen.shape(U(*start),*((U(*a),U(*b),U(*z)) for a,b,z in segs),**kw)
+    bx=-12*q.load-6*q.ready+20*q.strike+10*q.recover-7*q.hurt
+    by=11*q.load-6*q.ready+9*q.strike+5*q.recover+4*q.hurt+3*q.gait*(1-math.cos(2*p))+44*d
+    lean=7*q.load-16*q.ready+12*q.strike+4*q.recover-5*q.notice-7*q.hurt+2.5*q.gait*math.sin(2*p)+7*d
+    # A real rotating body part about its rear-weighted center. The roots of
+    # every carried appendage use the same transform. Limb endpoints are
+    # independent ground targets, not translated by the torso.
+    pivot=(-24.,-78.)
+    def U(x,y):return add((pivot[0]+bx,pivot[1]+by),rot((x-pivot[0],y-pivot[1]),lean))
+    def V(x,y):return x+bx,y+by
+    def us(pts):return [V(*v) for v in pts]
+    def ush(start,*segs,**kw):pen.shape(V(*start),*((V(*a),V(*b),V(*z)) for a,b,z in segs),**kw)
+    body_anchor=(CX+bx+pivot[0],GROUND+by+pivot[1])
+    def world(x,y):
+        a,b=U(x,y)
+        return CX+a,GROUND+b
     # A short, hooked architectural tail, unlike the imp's long pointed tail.
     with c.part('tail',(CX-80,GROUND-65),key=('side_tail',),
-                at=(CX+bx-80,GROUND+by-65-12*d),degrees=-7*q.ready+4*q.strike+5*d):
+                at=add(world(-80,-65),(0,-12*d)),degrees=lean-13*q.ready+9*q.strike+5*d):
         tail=path((-80,-65),((-105,-58),(-140,-45),(-150,-62)),
                   ((-158,-81),(-142,-89),(-133,-82)))
         pen.limb(tail,[11*(1-j/(len(tail)-1))**.75+3 for j in range(len(tail))],False,False)
         for j in (8,18):
             a=tail[j];v=perp(unit(sub(tail[j+1],tail[j-1])));r=11*(1-j/(len(tail)-1))**.75+3
             pen.crack([add(a,mul(v,-r*.8)),a,add(a,mul(v,r*.7))],1.)
-    spread=round(4*(.9*q.ready+.45*q.notice+.25*q.strike))/4
-    fold=round(4*d)/4
+    # Flare the stone wings as counterweights to the raised paw, then let
+    # them sweep back and fold during impact. The membrane facets stay
+    # in a small, reusable shape bank.
+    spread=round(4*(.65*q.ready+.25*q.notice+.20*q.load+.25*q.strike))/4
+    fold=round(4*min(1.,d+.20*q.recover))/4
     far_spread=round(3*spread)/4
-    with c.part('wing_far',(CX+bx+15,GROUND+by-110),key=('wing',True,far_spread,fold),degrees=-7*q.ready-4*q.strike):
+    with c.part('wing_far',world(15,-110),key=('wing',True,far_spread,fold),degrees=lean-4*q.ready+8*q.strike):
         stone_wing(pen,U(15,-110),far_spread,far=True,collapse=fold)
     def leg(fore,far):
-        angle=p+(math.pi if far else 0)+(math.pi if fore else 0)
-        step=23*q.gait*math.sin(angle); lift=max(0.,-math.cos(angle))*11*q.gait
+        # Four staggered footfalls, not a synchronized two-leg bob.
+        offset={(True,True):.43,(True,False):.91,(False,True):.17,(False,False):.66}[fore,far]
+        step,lift=_foot_step(p+math.tau*offset,q.gait)
         if fore:
             hip=U(40 if far else 28,-88)
             elbow=(hip[0]+5+step*.5, -47+by*.35+8*d)
             x=(62 if far else 35)+step
             y=-13-lift
+            paw_angle=0.
             if not far:
-                # Pull up and then swipe the near front paw out below the jaw.
-                # The other three limbs remain weight-bearing.
-                elbow=(elbow[0]-22*q.ready+29*q.strike,elbow[1]-14*q.ready-12*q.strike)
-                x+=-25*q.ready+85*q.strike+17*q.recover
-                y-=31*q.ready+34*q.strike+8*q.recover
+                # Cock the wrist below the near cheek, with elbow drawn back.
+                # Sweep down into a fully extended, grounded rake, then hold
+                # contact during recovery before stepping back under the body.
+                elbow=(elbow[0]-24*q.ready+27*q.strike+12*q.recover,
+                       elbow[1]-18*q.ready-3*q.strike-5*q.gather)
+                x+=14*q.ready+80*q.plant
+                y-=47*q.ready+14*q.gather
+                paw_angle=32*q.ready-12*q.gather-7*q.strike
+            else:
+                # The far forepaw braces and does not leave the ground.
+                x+=8*q.load
             ankle=(x,y)
             name='fore_far' if far else 'fore_near'
             stone_segment(c,name+'_shin',elbow,ankle,(16,17,12),far)
             stone_segment(c,name+'_upper',hip,elbow,(19,22,16),far)
             rake=round(4*q.strike)/4 if not far else 0.
-            with c.part(name+'_paw',(CX+ankle[0],GROUND+ankle[1]),key=('side_paw',far,rake)):
+            with c.part(name+'_paw',(CX+ankle[0],GROUND+ankle[1]),key=('side_paw',far,rake),degrees=paw_angle):
                 paw(pen,*ankle,far=far,rake=rake)
         else:
             hip=U(-64 if far else -78,-65)
-            knee=(hip[0]+27+step*.35,-36+by*.31+5*d)
-            ankle=((-55 if far else -82)+step,-13-lift)
+            knee=(hip[0]+27+step*.35+10*q.load-6*q.strike,-36+by*.31+8*q.load+5*d)
+            ankle=((-55 if far else -82)+step-9*q.load,-13-lift)
             name='hind_far' if far else 'hind_near'
             stone_segment(c,name+'_shin',knee,ankle,(16,15,10),far)
             stone_segment(c,name+'_upper',hip,knee,(22,24,17),far)
@@ -407,7 +461,7 @@ def side_frame(anim,i,n):
                 paw(pen,*ankle,far=far)
     leg(False,True);leg(True,True)
     # Low heavy haunches, arched spine, thick chest. No humanoid abdomen.
-    with c.part('torso',(CX+bx,GROUND+by),key=('side_torso',)):
+    with c.part('torso',body_anchor,key=('side_torso',),degrees=lean):
         ush((-94,-73),((-102,-97),(-80,-116),(-53,-114)),
             ((-29,-122),(-4,-119),(20,-116)),((45,-114),(56,-93),(57,-76)),
             ((65,-52),(39,-40),(12,-43)),((-8,-39),(-23,-49),(-48,-46)),
@@ -427,19 +481,26 @@ def side_frame(anim,i,n):
     # The near wing is on the visible flank, in front of the torso and
     # upper limb roots. Its base is recessed into the scapular stone.
     # The ruff/head are painted afterward and conceal only the forward edge.
-    with c.part('wing_near',(CX+bx+4,GROUND+by-91),key=('wing',False,spread,fold),degrees=6*q.ready-4*q.strike):
+    with c.part('wing_near',world(4,-91),key=('wing',False,spread,fold),degrees=lean+12*q.ready-9*q.strike):
         stone_wing(pen,U(4,-91),spread,collapse=fold)
-    with c.part('wing_root',(CX+bx,GROUND+by),key=('side_wing_root',)):
+    with c.part('wing_root',body_anchor,key=('side_wing_root',),degrees=lean):
         ush((-10,-91),((-10,-98),(1,-100),(9,-96)),
             ((18,-92),(16,-82),(8,-77)),((-1,-76),(-9,-83),(-10,-91)),fill=STONE,w=1.9)
         pen.line(us([(-7,-90),(-1,-95),(7,-94)]),LIGHT,1.8)
         pen.line(us([(8,-78),(13,-83),(14,-89)]),DARK,1.5)
     # Massive head held horizontally like a cathedral lion/bulldog grotesque.
     # The scalloped stone ruff joins the shoulders, hiding their limb roots.
-    hx=bx+44+9*q.strike-7*q.ready
-    hy=by-4*q.notice+4*q.hurt+3*d
+    # Independent neck tilt: awaken by raising the muzzle, look along the
+    # attack lane during anticipation, lower the head on impact. Every
+    # facial part rotates about the very same neck pivot.
+    neck=(-23.,-90.)
+    nx,ny=U(44+neck[0],neck[1])
+    hx=nx-neck[0]+8*q.strike-3*q.ready
+    hy=ny-neck[1]-3*q.notice+4*q.hurt+3*d
+    head_angle=lean-11*q.notice+10*q.ready+6*q.strike+11*d
+    head_anchor=(CX+hx+neck[0],GROUND+hy+neck[1])
     h=Pen(c,lambda x,y:(CX+x+hx,GROUND+y+hy))
-    with c.part('head',(CX+hx,GROUND+hy),key=('side_head',)):
+    with c.part('head',head_anchor,key=('side_head',),degrees=head_angle):
         h.shape((-39,-119),((-32,-133),(-16,-138),(-5,-129)),
                 ((1,-131),(11,-126),(14,-121)),((10,-106),(3,-99),(12,-88)),
                 ((2,-78),(-3,-70),(-13,-65)),((-15,-76),(-25,-78),(-26,-69)),
@@ -470,7 +531,7 @@ def side_frame(anim,i,n):
         h.poly([(20,-123),(35,-119),(40,-112),(27,-110),(16,-113)],MID,None)
     # Deep-set hooded eyes. The carved brow has a central downward wedge,
     # with small white recessed eyes instead of a yellow imp gaze.
-    with c.part('eyes_and_nose',(CX+hx,GROUND+hy),key=('side_eyes',d<.65)):
+    with c.part('eyes_and_nose',head_anchor,key=('side_eyes',d<.65),degrees=head_angle):
         h.poly([(-18,-117),(12,-110),(8,-100),(-12,-104)],'#45473f',INK,1.7)
         h.poly([(25,-111),(36,-118),(39,-108),(31,-103)],'#45473f',INK,1.4)
         if d<.65:
@@ -484,8 +545,8 @@ def side_frame(anim,i,n):
                 ((60,-101),(54,-95),(46,-95)),((35,-96),(30,-101),(31,-111)),fill=DARK)
         h.oval(38,-105,3.7,3,INK,None);h.oval(50,-104,3.5,2.7,INK,None)
         h.poly([(34,-112),(43,-114),(51,-111),(44,-108)],LIGHT,None)
-    gape=2*round((3+10*q.ready+12*q.strike+7*q.hurt+7*d)/2)
-    with c.part('jaw',(CX+hx,GROUND+hy),key=('side_jaw',gape)):
+    gape=2*round((3+8*q.ready+12*q.strike+3*q.recover+7*q.hurt+7*d)/2)
+    with c.part('jaw',head_anchor,key=('side_jaw',gape),degrees=head_angle):
         # The mouth is a snarl, with downward turned corners and deep jowls.
         h.shape((-2,-87),((10,-99),(30,-96),(53,-96)),
                 ((57,-85+gape*.42),(45,-81+gape*.55),(30,-83+gape*.45)),

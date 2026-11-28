@@ -65,3 +65,39 @@ def test_quarter_view_depth_and_parts():
     for name in ('hind_far', 'fore_far', 'hind_near', 'fore_near'):
         assert f'quarter_{name}_leg' in tracks
         assert f'quarter_{name}_paw' in tracks
+
+
+def test_claw_rake_anticipation_and_recovery():
+    # Separate windup and the full-action attack share the same curve.
+    count = next(n for name, n, _ in gargoyle.ROWS if name == 'windup')
+    assert gargoyle.pose('windup', 0, count) == gargoyle.pose('attack_side', 0, 42)
+    ready = gargoyle.pose('windup', count-1, count)
+    assert ready.ready == 1 and ready.strike == 0 and ready.load > 0
+    assert gargoyle._anticipation(gargoyle.A/gargoyle.A) == ready
+    samples = [(i/41, gargoyle.pose('attack_side', i, 42)) for i in range(42)]
+    assert any(gargoyle.A < t < gargoyle.B and q.strike > .99 and q.plant > .99 for t, q in samples)
+    assert any(t > gargoyle.B and q.plant > .99 and q.recover > .5 for t,q in samples)
+    assert any(t > gargoyle.B and q.gather > .5 for t,q in samples)
+    assert samples[-1][1] == gargoyle.Pose()
+    events = gargoyle.ACTOR_METADATA['animation_bindings']['action.melee.primary']['events']
+    assert [event['t'] for event in events] == [gargoyle.A, gargoyle.B]
+
+
+def test_claw_rake_rotates_reusable_parts():
+    rows = [('windup', 5, 132), ('attack_side', 12, 140)]
+    book = build_rig_flipbook(gargoyle.TARGET_NAME, rows, gargoyle._render_frame,
+                             None, (210., 261.), gargoyle.FRAME_SIZE, (), paint=False)
+    book.pack()
+    assert not book.baked_clips
+    _, attack = book.clips['attack_side']
+    _, windup = book.clips['windup']
+    def draw_for(frame, track):
+        return next(d for d in frame if track in (d.track or '').split('+'))
+    for frame in attack + windup:
+        tracks = [d.track for d in frame]
+        assert tracks.index('wing_far') < tracks.index('torso') < tracks.index('wing_near')
+        assert abs(draw_for(frame, 'head').rotation - draw_for(frame, 'jaw').rotation) < 1e-6
+    for track in ('torso', 'head', 'fore_near_upper', 'fore_near_shin', 'fore_near_paw'):
+        draws = [draw_for(frame, track) for frame in attack+windup]
+        assert len({round(d.rotation, 2) for d in draws}) > 2, track
+    assert len({draw_for(frame, 'torso').part for frame in attack+windup}) == 1
