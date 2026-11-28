@@ -1,4 +1,4 @@
-target: goblin
+target: goblin_heavy_enemy
 name: goblin_brute_hammer
 seed: 77
 archetype: brute
@@ -9,9 +9,30 @@ animations:
 - walk
 - run
 - slash
+- attack_side
+- notice
+- talk
+- interact
+- walk_stop
+- run_stop
+- turnaround
+- jump
+- fall
+- land
+- item_hold
+- item_pickup
+- item_heavy_pickup
+- item_heavy_carry
+- item_throw
+- item_drop
+- smash_down
+- throw_forward
 - hit
 - death
 - dash
+- dash_startup
+- jump_squat
+- land_hard
 render:
   # The heavy is drawn 1.32x the goblin on a canvas 1.375x its frame
   # (`_goblin_look` LOOKS["brute"]): 176 = 128 * 1.375.
@@ -58,7 +79,7 @@ capabilities:
 brain:
   default_preset: melee_brute_brute
 actions:
-  default_preset: brute_lunge
+  default_preset: goblin_brute_maul
 visual:
   default_pose: idle
 animation_bindings:
@@ -68,6 +89,9 @@ animation_bindings:
   locomotion.walk:
     animation: walk
     events: []
+  locomotion.run:
+    animation: run
+    events: []
   interaction.talk:
     animation: talk
     events: []
@@ -75,12 +99,12 @@ animation_bindings:
     animation: interact
     events: []
   action.melee.primary:
-    animation: slash
+    animation: attack_side
     events:
-    - t: 0.34
+    - t: 0.4166666666666667
       event: hitbox_active_start
       source: explicit.profile.combat_humanoid
-    - t: 0.58
+    - t: 0.5
       event: hitbox_active_end
       source: explicit.profile.combat_humanoid
 sockets:
