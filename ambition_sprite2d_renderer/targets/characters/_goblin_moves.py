@@ -16,6 +16,7 @@ Nothing here draws.
 ``tilt``             the body egg's lean (positive: forward)
 ``spine``            upper body rotation about the pelvis (clockwise)
 ``twist``, ``hips``   projected chest and pelvic rotation, -1 open, +1 closed
+``yaw``, ``head_yaw`` explicit torso and head view, 0 profile, .5 three-quarter, 1 front
 ``nheel``, ``fheel``  toe-anchored foot rotation in degrees (positive: heel up)
 ``grip``             0..1 support-hand weight for a hammer grip
 ``hx``, ``hy``       the head's offset from its usual perch
@@ -73,7 +74,7 @@ FX = ("trail", "spark", "dust", "shock", "speed", "shield", "hit", "stars", "zzz
 #: forward, the far fist tucked at its belly.
 STANCE: Pose = {
     "x": 0.0, "y": 0.0, "spin": 0.0, "bx": 0.0, "by": 3.0, "tilt": 8.0, "hx": 1.0, "hy": 1.0, "head": 4.0, "fz": 0.0,
-    "spine": 0.0, "twist": 0.0, "hips": 0.0, "nheel": 0.0, "fheel": 0.0, "grip": 0.0,
+    "spine": 0.0, "twist": 0.0, "hips": 0.0, "yaw": 0.0, "head_yaw": 0.0, "turn_mirror": False, "turn_pose": False, "nheel": 0.0, "fheel": 0.0, "grip": 0.0,
     "nu": 22.0, "nl": -8.0, "wa": -38.0, "wpn": 1.0, "fu": 118.0, "fl": 64.0,
     "nleg": g(14.0), "fleg": g(-9.0),
     "blink": False, "squint": 0.12, "dead": False, "mouth": 0.0,
@@ -513,13 +514,36 @@ _move("run_stop", [
            "fl": 60.0, "nleg": g(18.0), "fleg": g(-10.0), "fx__dust": 0.0}),
     (1.0, HOME),
 ])
-_move("turnaround", [
-    (0.0, {}),
-    (0.25, {"by": 8.0, "tilt": -16.0, "head": -12.0, "nu": 160.0, "nl": 170.0, "wa": 175.0, "fu": 60.0, "fl": 30.0,
-            "nleg": g(20.0, 0.0), "fleg": g(-6.0, 4.0), "ease": "out"}),
-    (0.5, {"y": -4.0, "by": 2.0, "tilt": 0.0, "nleg": g(12.0, 4.0), "fleg": g(-6.0, 0.0), "fx__dust": 0.8}),
-    (1.0, HOME),
-])
+def turnaround(t, home=None):
+    """Five yaw views in the new facing. Mirror only the first two views.
+
+    The enemy generator supplies its own idle stance (including a hammer
+    grip). All yawing stances use the same articulated parts as combat.
+    """
+    p = dict(idle(0.) if home is None else home)
+    yaw = round(2 * max(0.,1. - abs(2.*t-1.))) / 2
+    p.update(yaw=yaw,head_yaw=yaw,turn_mirror=t<.5,turn_pose=True)
+    if yaw:
+        p.update(spine=0.,twist=0.,hips=0.,nheel=0.,fheel=0.,x=0.,bx=0.,hx=0.,hy=0.,
+                 by=5. if p.get('grip') else 3.,tilt=5. if yaw==.5 else 0.,head=0.,
+                 nleg=g(-10.),fleg=g(10.))
+        if p.get('grip'):
+            # Carry the hammer low throughout the turn; keep its mass out
+            # of the face. The two-hand solver attaches the support hand.
+            if yaw==1.:
+                p.update(nu=62.,nl=12.,wa=80.,fu=105.,fl=160.)
+            else:
+                p.update(nu=68.,nl=-10.,wa=50.,fu=105.,fl=160.)
+        else:
+            # Sword upright and low at the midpoint, clear of the eyes.
+            if yaw==1.:
+                p.update(nu=70.,nl=55.,wa=-90.,fu=68.,fl=100.)
+            else:
+                p.update(nu=68.,nl=34.,wa=-55.,fu=75.,fl=110.)
+    return p
+
+
+MOVES["turnaround"] = turnaround
 _move("dash_startup", [
     (0.0, {}),
     (0.33, {"by": 10.0, "tilt": 14.0, "nleg": g(12.0), "fleg": g(-14.0), "ease": "out"}),
@@ -844,7 +868,7 @@ _move("jab_3", [
     (0.22, {"spine": -4, "twist": -.55, "hips": .1, "fheel": 5, "nu": 50.0, "nl": 140.0, "wa": 20.0, "fx__trail": 0.0, "fx__spark": 0.0}),
     (0.33, {"spine": 8, "twist": .85, "bx": -5.0, "hips": .5, "fheel": 22, "x": 2.0, "nu": -6.0, "nl": -4.0, "wa": -6.0, "fx__trail": 1.0, "fx__spark": 0.8, "ease": "in"}),
     (0.44, {"spine": -6, "twist": -.65, "hips": -.25, "fheel": 0, "nu": 60.0, "nl": 150.0, "wa": 30.0, "fx__trail": 0.0, "fx__spark": 0.0}),
-    (0.56, {"spine": -13, "twist": -.9, "hips": -.4, "nheel": 0, "x": 0.0, "y": -1.0, "tilt": -12.0, "head": -10.0, "nu": -120.0, "nl": -150.0, "wa": -175.0,
+    (0.56, {"spine": -13, "twist": -.9, "bx": 4.0, "hips": -.4, "nheel": 0, "x": 0.0, "y": -1.0, "tilt": -12.0, "head": -10.0, "nu": -120.0, "nl": -150.0, "wa": -175.0,
             "nleg": g(14.0, 3.0), "squint": 0.6, "ease": "out"}),
     (0.67, {"spine": 11, "twist": .9, "bx": -6.0, "hips": .6, "fheel": 26, "x": 2.0, "y": 0.0, "by": 7.0, "tilt": 28.0, "head": 14.0, "nu": 40.0, "nl": 60.0, "wa": 80.0,
             "nleg": g(22.0), "fx__trail": 1.0, "fx__spark": 1.0, "fx__shock": 0.8, "ease": "in"}),
@@ -919,9 +943,9 @@ _move("smash_down", [
     (0.33, {"spine": 10, "twist": .9, "hips": .75, "fheel": 27, "by": 17.0, "tilt": 40.0, "nu": 10.0, "nl": 10.0, "wa": 8.0, "nleg": g(24.0, 0.0), "mouth": 0.9,
             "fx__trail": 1.0, "fx__spark": 1.0, "fx__dust": 1.0, "ease": "in"}),
     (0.44, {"spine": 6, "twist": .5, "hips": .5, "fheel": 15, "fx__trail": 0.0, "fx__spark": 0.3}),
-    (0.56, {"spine": -8, "twist": -.9, "hips": -.8, "nheel": 26, "fheel": 0, "tilt": 20.0, "nu": 170.0, "nl": 172.0, "wa": 176.0, "nleg": g(14.0), "fleg": g(-22.0, 0.0),
+    (0.56, {"spine": -8, "twist": -.9, "bx": 6.0, "hips": -.8, "nheel": 26, "fheel": 0, "tilt": 20.0, "nu": 170.0, "nl": 172.0, "wa": 176.0, "nleg": g(14.0), "fleg": g(-22.0, 0.0),
             "fx__trail": 1.0, "fx__spark": 1.0, "ease": "in"}),
-    (0.67, {"spine": -5, "twist": -.55, "hips": -.45, "nheel": 13, "fx__trail": 0.0, "fx__spark": 0.3, "fx__dust": 0.3}),
+    (0.67, {"spine": -5, "twist": -.55, "bx": 3.0, "hips": -.45, "nheel": 13, "fx__trail": 0.0, "fx__spark": 0.3, "fx__dust": 0.3}),
     (1.0, {**HOME, "fx__dust": 0.0}),
 ])
 _move("air_neutral", [
@@ -993,7 +1017,7 @@ _move("rock_toss", [
 _move("shiv_lunge", [
     # Side special: a darting lunge with the blade straight out.
     (0.0, {}),
-    (0.22, {"spine": -9, "twist": -.95, "hips": -.45, "nheel": 10, "fheel": 0, "x": -4.0, "by": 10.0, "tilt": 8.0, "nu": 155.0, "nl": 110.0, "wa": 168.0, "fu": 75.0, "fl": 15.0,
+    (0.22, {"spine": -9, "twist": -.95, "bx": 4.0, "hips": -.45, "nheel": 10, "fheel": 0, "x": -4.0, "by": 10.0, "tilt": 8.0, "nu": 155.0, "nl": 110.0, "wa": 168.0, "fu": 75.0, "fl": 15.0,
             "nleg": g(10.0), "fleg": g(-16.0), "squint": 0.6, "ease": "out"}),
     (0.33, {"spine": 8, "twist": .85, "bx": -5.0, "hips": .65, "nheel": 0, "fheel": 0, "x": 5.0, "by": 6.0, "tilt": 30.0, "head": 18.0, "nu": 2.0, "nl": 0.0, "wa": 0.0, "fu": 170.0, "fl": 175.0,
             "nleg": g(30.0, 4.0), "fleg": g(-6.0, 8.0), "mouth": 1.0, "fx__trail": 1.0, "fx__speed": 1.0,

@@ -41,6 +41,7 @@ from ...authoring.rig import add, clamp, ease_out_cubic, smoothstep, vec
 from ...registry import CharacterJob
 from . import _goblin_look as LOOK
 from . import _goblin_moves as MOVES
+from . import _goblin_direction as DIR
 from ._goblin_motion import GOBLIN_ROWS
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
@@ -129,6 +130,10 @@ class GoblinPose:
     spine: float = 0.0
     twist: float = 0.0
     hips: float = 0.0
+    yaw: float = 0.0
+    head_yaw: float = 0.0
+    turn_mirror: bool = False
+    turn_pose: bool = False
     nheel: float = 0.0
     fheel: float = 0.0
     grip: float = 0.0
@@ -398,7 +403,10 @@ class SideGoblinGenerator(CharacterGenerator):
         is the figure's own scale."""
         Sk, (fx0, ground) = self._figure(spec, S)
         place = LOOK.LOOKS[spec.look]["layout"]
-        head_at, shoulders = place.get("head_at", self.HEAD_AT), place.get("shoulders", self.SHOULDERS)
+        head_at = place.get("head_at", self.HEAD_AT)
+        yaw = DIR.chest_yaw(p.twist, p.yaw)
+        head_yaw = DIR.head_yaw(p.head_yaw)
+        chest = DIR.chest_geometry(LOOK.LOOKS[spec.look], yaw)
         root = (fx0 + p.x * Sk, ground + p.y * Sk)
         rest_body = (root[0] + p.bx * Sk, root[1] + (-self.BODY_UP + p.by) * Sk)
         pelvis = add(rest_body, _rot((0., 9.*Sk), p.spin))
@@ -410,25 +418,33 @@ class SideGoblinGenerator(CharacterGenerator):
 
         torso_angle = p.tilt*.5+upper_turn
         out: Dict[str, object] = {"body": body, "ground": ground, "S": S, "Sk": Sk,
-                                  "pelvis": pelvis, "root": root, "neck_base": at((5.,-8.), torso_angle),
-                                  "torso_angle": torso_angle}
-        # The face can keep looking at the opponent as the shoulders turn.
-        out["head"] = at((head_at[0] + p.hx - 2*p.twist, head_at[1] + p.hy))
+                                  "pelvis": pelvis, "root": root, "neck_base": at(chest["neck"], torso_angle),
+                                  "torso_angle": torso_angle, "yaw": yaw, "head_yaw": head_yaw}
+        # Head looks down the attack lane independently of chest yaw.
+        # The neck follows the chest's collar, and the yawing skull moves
+        # its own center back over the neck in front/quarter views.
+        shift = chest["neck"][0] - DIR.chest_geometry(LOOK.LOOKS[spec.look], 0.)["neck"][0]
+        head_x = head_at[0]*(1.-head_yaw) + shift*(1.-head_yaw) + p.hx
+        out["head"] = at((head_x, head_at[1] + p.hy))
         for side in ("far", "near"):
             sign = 1. if side == "near" else -1.
-            sx, sy = shoulders[side]
-            # Use the painted chest angle. Keep the near shoulder
-            # on the visible plane when the chest closes in projection.
-            shoulder = at((sx + sign*2.3*p.twist, sy + sign*1.1*p.twist), torso_angle)
+            # Same local landmarks used by the chest painter. No arm root
+            # slides independently across the painted torso.
+            shoulder = at(chest[side], torso_angle)
             u, l = (p.nu, p.nl) if side == "near" else (p.fu, p.fl)
             elbow, hand = self._limb_chain(shoulder, spec.arm_upper * Sk, spec.arm_lower * Sk, u, l)
             out[f"{side}_arm"] = (shoulder, elbow, hand)
             # Pelvis turns less than the chest. Legs keep their own IK targets.
             hx, hy = self.HIPS[side]
+            if p.turn_pose and p.yaw:
+                # Front/quarter turnaround stance has paired hip and foot
+                # positions rather than two profile legs crossing each other.
+                hx = (-7.5 if side == "near" else 7.5)
             hip = at((hx + sign*2.8*p.hips, hy-9.), p.spin, pelvis)
             leg = p.nleg if side == "near" else p.fleg
             heel = p.nheel if side == "near" else p.fheel
-            knee, ankle, planted = self._leg(spec, hip, leg, Sk, fx0, ground, heel)
+            knee, ankle, planted = self._leg(spec, hip, leg, Sk, fx0, ground, heel,
+                                               bend_sign=-1. if p.turn_pose and p.yaw==1. and side=="near" else 1.)
             out[f"{side}_leg"] = (hip, knee, ankle, planted)
             out[f"{side}_heel"] = heel if leg[0] == "g" and abs(leg[2]) < 1e-6 else 0.
         if spec.held_item.lower() == "hammer" and p.wpn > .5 and p.grip > 0.:
@@ -510,14 +526,14 @@ class SideGoblinGenerator(CharacterGenerator):
         u = float(leg[3])
         return (pa[0] + (pb[0] - pa[0]) * u, pa[1] + (pb[1] - pa[1]) * u), (gb if u >= 0.5 else ga)
 
-    def _leg(self, spec: GoblinSpec, hip: Point, leg, Sk: float, fx0: float, ground: float, heel: float = 0.) -> Tuple[Point, Point, bool]:
+    def _leg(self, spec: GoblinSpec, hip: Point, leg, Sk: float, fx0: float, ground: float, heel: float = 0., bend_sign: float = 1.) -> Tuple[Point, Point, bool]:
         if leg[0] == "a":
             knee, ankle = self._limb_chain(hip, spec.leg_upper * Sk, spec.leg_lower * Sk, float(leg[1]), float(leg[2]))
             return knee, ankle, False
         ankle, planted = self._ankle_for(spec, hip, leg, Sk, fx0, ground)
         if leg[0] == "g" and abs(leg[2]) < 1e-6 and heel:
             ankle = add(ankle, self._heel_offset(spec, Sk, heel))
-        knee, _a1, _a2 = self._solve_leg_ik(hip, ankle, spec.leg_upper * Sk, spec.leg_lower * Sk, bend_sign=1.0)
+        knee, _a1, _a2 = self._solve_leg_ik(hip, ankle, spec.leg_upper * Sk, spec.leg_lower * Sk, bend_sign=bend_sign)
         return knee, ankle, planted
 
     #: How far each held item reaches from the fist (the figure's 128-frame
@@ -852,6 +868,8 @@ class SideGoblinGenerator(CharacterGenerator):
         """Place the anatomical layers of the laid-out skeleton in depth order."""
         Sk, ground_y = lay["Sk"], lay["ground"]
         look, pal, limb = painter.L, painter.pal, painter.L["limb"]
+        yaw, head_yaw = lay["yaw"], lay["head_yaw"]
+        turn_yaw = DIR.head_yaw(p.yaw) if p.turn_pose else 0.
 
         def group(items) -> None:
             # Every ink before any fill: the segments read as one limb.
@@ -862,7 +880,7 @@ class SideGoblinGenerator(CharacterGenerator):
                     shape_rig.place(img, part[1], at, deg, name)
 
         def tones(near: bool):
-            return (pal["skin"], pal["skin_sh"]) if near else (pal["skin_far"], pal["skin_far_sh"])
+            return (pal["skin"], pal["skin_sh"]) if near or turn_yaw==1. else (pal["skin_far"], pal["skin_far_sh"])
 
         def limb_items(a, b, c, l1, l2, radii, fill, shade, name, wraps=False, sleeve=None):
             r0, r1, r2 = (r * limb for r in radii)
@@ -881,7 +899,8 @@ class SideGoblinGenerator(CharacterGenerator):
             # A planted foot lies flat on the ground; one in the air follows its shin.
             tilt = lay[f"{side}_heel"] if planted else (math.degrees(math.atan2(ankle[1] - knee[1], ankle[0] - knee[0])) - 90.0) * 0.6
             at = (ankle[0], min(ankle[1], ground_y - 3.6 * Sk)) if planted else ankle
-            items.append((painter.foot(Sk, near), at, tilt, f"{side}_foot"))
+            foot = DIR.foot(painter,Sk,near,turn_yaw) if turn_yaw else painter.foot(Sk,near)
+            items.append((foot, at, tilt, f"{side}_foot"))
             group(items)
 
         supporting = spec.held_item.lower() == "hammer" and p.wpn > .5 and p.grip > .01
@@ -898,33 +917,42 @@ class SideGoblinGenerator(CharacterGenerator):
                                   (2.3, 1.7, 1.5), *tones(near), f"{side}_arm",
                                   wraps="wraps" in look["gear"], sleeve=sleeve)
             turn = p.wa if ((near and p.wpn > .5) or (not near and supporting)) else segments[-1][2]
-            fist = (painter.hand(Sk, near), hand, turn, f"{side}_hand")
+            piece = DIR.hand(painter,Sk,near,turn_yaw) if turn_yaw else painter.hand(Sk,near)
+            fist = (piece, hand, turn, f"{side}_hand")
             return segments, fist
 
         far, far_hand = arm_items("far")
         near, near_hand = arm_items("near")
         leg("far")
-        # Keep the far shoulder behind the torso in every pose.
-        group(far[:1] if cross else far)
-        if not cross:
-            group([far_hand])
+        # Profile/quarter: the far shoulder is occluded by the chest.
+        # Front: both shoulders and arms are on the visible plane.
+        front = yaw == 1.
+        if not front:
+            group(far[:1] if cross else far)
+            if not cross:
+                group([far_hand])
         body, head = lay["body"], lay["head"]
         head_turn = p.head + p.spin
-        group([(painter.far_ear(Sk), head, head_turn, "far_ear")])
+        far_ear = DIR.ear(painter,Sk,head_yaw,True) if head_yaw else painter.far_ear(Sk)
+        group([(far_ear, head, head_turn, "far_ear")])
+        if head_yaw:
+            group([(DIR.ear(painter,Sk,head_yaw,False),head,head_turn,"near_ear")])
         base = lay["neck_base"]
-        top = add(head, _rot((-4.0 * Sk, 7.0 * Sk), head_turn))
+        top = add(head, _rot((-4.0 * (1.-head_yaw) * Sk, 7.0 * Sk), head_turn))
         thick = min(limb, 1.3)
         neck = painter.segment(Sk, round(math.hypot(top[0] - base[0], top[1] - base[1]) / Sk, 1), 4.5 * thick, 3.8 * thick, pal["skin"], pal["skin_sh"])
         group([(neck, base, math.degrees(math.atan2(top[1] - base[1], top[0] - base[0])), "neck")])
         leg("near")
-        group([(painter.torso(Sk, p.twist), body, lay["torso_angle"], "torso")])
-        if cross:
-            group(far[1:])
+        group([(painter.torso(Sk,yaw=yaw), body, lay["torso_angle"], "torso")])
+        if front or cross:
+            group(far if front else far[1:])
             if not supporting:
                 group([far_hand])
         squint = round(p.squint * 10.0) / 10.0
         mouth = round(min(1.0, max(0.0, p.mouth)) * 2.0) / 2.0
-        group([(painter.head(Sk, p.blink, squint, p.dead, mouth), head, head_turn, "head")])
+        face = (DIR.head(painter,Sk,head_yaw,p.blink,squint,p.dead,mouth) if head_yaw
+                else painter.head(Sk,p.blink,squint,p.dead,mouth))
+        group([(face, head, head_turn, "head")])
         # Keep the near arm's ink and fill layers together at its elbow.
         group(near)
         if "pauldron" in look["gear"]:
@@ -950,7 +978,17 @@ class SideGoblinGenerator(CharacterGenerator):
     ) -> Image.Image:
         high = self._render_highres(spec, animation, frame_index, frame_count, size, background, max(1, int(supersample)))
         resample = RESAMPLING.NEAREST if downsample == "nearest" else RESAMPLING.LANCZOS
-        return rigdoc.downsampled_canvas(high, size, resample)
+        frame = rigdoc.downsampled_canvas(high, size, resample)
+        if animation == "turnaround" and self.pose_for_animation(animation,frame_index,frame_count).turn_mirror:
+            # Mirror AFTER supersampling: the recorder has now reduced the
+            # exact paint operations to continuous, mirrorable draws.
+            bg = (0,0,0,0) if background is None else background
+            flipped = Image.new("RGBA",size,bg)
+            S = size[0] / (128.0 * LOOK.LOOKS[spec.look]["canvas"])
+            rigdoc.composite_canvas(flipped,rigdoc.mirrored_canvas(frame),
+                                    (round(2*self._figure(spec,S)[1][0]-size[0]),0))
+            return flipped
+        return frame
 
     @profile
     def render_frame(
@@ -990,6 +1028,8 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
 
     def pose_at(self, animation, t):
         from . import _goblin_enemy_motion as enemy
+        if animation == "turnaround":
+            return GoblinPose.from_moves(MOVES.turnaround(t, enemy.idle(0., self.heavy)))
         if animation == "attack_side":
             return GoblinPose.from_moves(self._attack(t))
         if animation in ("walk", "run", "dash"):
