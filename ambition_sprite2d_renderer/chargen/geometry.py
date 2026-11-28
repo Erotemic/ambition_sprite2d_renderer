@@ -220,6 +220,9 @@ class Loft:
     bumps: List[Bump] = field(default_factory=list)
     #: Use height-aware, shape-preserving interpolation for authored profiles.
     shape_preserving: bool = False
+    #: Anterior relief (cm in +z, not radial). These displacements cannot
+    #: widen the rib cage or push the flank out into the upper arm.
+    forward_bumps: List[Bump] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.keys = sorted(self.keys, key=lambda k: k.y)
@@ -239,7 +242,8 @@ class Loft:
         if cap_top and self.keys[0].rx < 1e-6:
             k0 = self.keys[0]
             keys[0] = RingKey(k0.y - t, 0.0, 0.0, 0.0, k0.cl, k0.cz, k0.sq)
-        return Loft(keys, list(self.bumps) if bumps else [], shape_preserving=self.shape_preserving)
+        return Loft(keys, list(self.bumps) if bumps else [], shape_preserving=self.shape_preserving,
+                    forward_bumps=list(self.forward_bumps) if bumps else [])
 
     def section(self, y: float) -> RingKey:
         """The cross-section at ``y`` (interpolate between keys)."""
@@ -286,7 +290,8 @@ class Loft:
         bump = out
         for b in self.bumps:
             bump += b(alpha, k.y)
-        return (k.cl + k.rx * fs + bump * sa, k.y, k.cz + rz * fc + bump * ca)
+        forward = sum(b(alpha, k.y) for b in self.forward_bumps) if self.forward_bumps else 0.0
+        return (k.cl + k.rx * fs + bump * sa, k.y, k.cz + rz * fc + bump * ca + forward)
 
     def point(self, alpha: float, y: float, out: float = 0.0) -> Vec3:
         """The surface point at ``alpha`` degrees round the ring at ``y``,
@@ -297,6 +302,31 @@ class Loft:
     def ring(self, y: float, n: int = N_ALPHA) -> List[Tuple[float, Vec3]]:
         k = self.section(y)
         return [(a, self._at(k, a, sa, ca, 0.0)) for a, sa, ca in _trig(n)]
+
+
+class LoftSpan(Loft):
+    """A bounded portion of a loft, with the original interpolation intact.
+
+    Useful when a continuous surface belongs to two articulated parts. The
+    endpoints and derivatives agree in their overlap, including after shell
+    expansion. Splitting the key list into independent lofts would change
+    the interpolation tangent at the cut.
+    """
+
+    def __init__(self, source: Loft, top: float, bottom: float):
+        if not source.top <= top < bottom <= source.bottom:
+            raise ValueError("loft span must lie inside its source")
+        self.source = source
+        keys = [source.section(top), *(r for r in source.keys if top < r.y < bottom), source.section(bottom)]
+        super().__init__(keys, list(source.bumps), shape_preserving=source.shape_preserving,
+                         forward_bumps=list(source.forward_bumps))
+
+    def section(self, y: float) -> RingKey:
+        return self.source.section(max(self.top, min(self.bottom, y)))
+
+    def shell(self, t: float, *, bumps: bool = True, cap_top: bool = True) -> Loft:
+        source = self.source.shell(t, bumps=bumps, cap_top=False)
+        return LoftSpan(source, self.top, self.bottom)
 
 
 _TRIG: dict = {}

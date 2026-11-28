@@ -64,12 +64,16 @@ def neckline(fig: Figure, kind: str):
             depth = 0.2 * T * max(0.0, 1.0 - al / 24.0)
         elif kind == "scoop":
             depth = 0.11 * T * max(0.0, math.cos(math.radians(min(90.0, al * 1.6))))
-        elif kind == "crew" and fig.natural_upper_body:
+        elif kind == "crew" and (fig.natural_upper_body or fig.anatomical_neck):
             # The collar curves down from the sides of the neck over the
             # sternum, rather than reading as a horizontal neck cylinder.
             depth = .035*T * max(0., math.cos(math.radians(al)))**2
         else:
             depth = 0.0
+        if fig.anatomical_neck:
+            # Nape is higher than the throat; the edge follows a curved
+            # neckline rather than an inked horizontal slice of the neck.
+            depth -= .65 * fig.k * max(0., -math.cos(math.radians(al)))**2
         return y - (top + depth)
 
     return m

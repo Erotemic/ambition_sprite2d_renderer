@@ -158,6 +158,10 @@ class Body:
     legs: float = 1.0
     arms: float = 1.0
     neck: float = 1.0
+    #: Human neck/shoulder transition. Classic retains previous artwork.
+    neck_profile: str = "anatomical"
+    #: Relative trapezius fullness, independent of neck length and shoulder width.
+    trapezius: float = 1.0
     limbs: float = 1.0
     #: Contour definition of human arms and calves, separate from limb size.
     limb_definition: float = 1.0
@@ -465,6 +469,8 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("body", "bust_width"): 1.0,
     ("body", "bust_lift"): 0.0,
     ("body", "limb_definition"): 1.0,
+    ("body", "neck_profile"): "anatomical",
+    ("body", "trapezius"): 1.0,
     ("outfit", "outer_cut"): "classic",
     ("face", "makeup"): "none",
     ("face", "expression_profile"): "",
@@ -519,6 +525,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "body.legs": (0.9, 1.1),
     "body.arms": (0.9, 1.1),
     "body.neck": (0.8, 1.2),
+    "body.trapezius": (0.0, 1.5),
     "body.limbs": (0.8, 1.4),
     "body.limb_definition": (0.0, 1.5),
     "body.age": (0.0, 1.0),
@@ -570,6 +577,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
 
 CHOICES: Dict[str, Sequence[str]] = {
     "body.bust_profile": ("classic", "natural"),
+    "body.neck_profile": ("classic", "anatomical"),
     "outfit.outer_cut": ("classic", "workwear"),
     "face.eye_shape": EYE_SHAPES,
     "face.brow": BROWS,

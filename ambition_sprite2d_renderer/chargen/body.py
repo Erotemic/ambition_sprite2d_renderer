@@ -24,6 +24,7 @@ from typing import Dict, Optional, Tuple
 
 from .family import family_of
 from .bust import BustVolume
+from .neck import neck_and_girdle
 from .geometry import Loft, RingKey, Vec3, add3, gauss, norm3, scale3, wrap180
 from .spec import CharacterSpec
 from .species import HEAD_SCALE, HeadModel, head_loft, head_model, skull_loft
@@ -88,6 +89,12 @@ class Figure:
     def natural_upper_body(self) -> bool:
         """Opt-in anatomical torso and shoulder construction, even at bust zero."""
         return self.female and self.species == "human" and self.spec.body.bust_profile == "natural"
+
+
+    @property
+    def anatomical_neck(self) -> bool:
+        """Shared human cervical/shoulder shape, independent of bust profile."""
+        return self.species == "human" and self.spec.body.neck_profile == "anatomical"
 
 
 def build(spec: CharacterSpec) -> Figure:
@@ -222,7 +229,11 @@ def build(spec: CharacterSpec) -> Figure:
                                    r.cl, neck_ring.cz + fraction*(-.15*k-neck_ring.cz), square)
         r = torso_keys[4]
         torso_keys[4] = RingKey(r.y, r.rx, r.rzf, r.rzb, r.cl, r.cz, 2.28)
-    fig.torso = Loft(torso_keys, bumps, shape_preserving=True, forward_bumps=forward_bumps)
+    if fig.anatomical_neck:
+        fig.neck, fig.torso = neck_and_girdle(fig, top, base, torso_keys, sh_hw,
+                                              neck_r, bumps, forward_bumps)
+    else:
+        fig.torso = Loft(torso_keys, bumps, shape_preserving=True, forward_bumps=forward_bumps)
 
     # ---- limbs --------------------------------------------------------------------------
     ma = 1.0 if female else 1.07

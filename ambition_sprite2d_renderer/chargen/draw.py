@@ -222,7 +222,7 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     # under it.
     pt = ctx.new()
     torso_end = fig.y_belt + 0.06*T
-    if fig.natural_upper_body:
+    if fig.natural_upper_body or fig.anatomical_neck:
         # The skin is one continuous surface across the neck join. Ink its
         # silhouette, not the transverse edge of a buried torso ring. The
         # neck remains a distinct articulated part.
@@ -237,11 +237,17 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     out.append(Part("pelvis", "pelvis", zmap["pelvis"], pt.els, "Pelvis"))
     pt = ctx.new()
     nk = fig.neck
-    if fig.natural_upper_body:
-        shaded_open_loft(ctx, pt, nk, nk.top, fig.torso.top, ctx.skin, shade_frac=0.25)
+    if fig.anatomical_neck:
+        # The torso is painted over this small overlap. Only the side
+        # contours are inked; the lower join is not a collar on bare skin.
+        shaded_open_loft(ctx, pt, nk, nk.top, min(nk.bottom, fig.torso.top+.4*fig.k),
+                         ctx.skin, shade_frac=.20, shade_cap=2.5)
     else:
-        shaded_region(ctx, pt, nk, nk.top, nk.bottom, ctx.skin, shade_frac=0.25)
-    pt.flat(loft_region(ctx.view, nk, nk.top, nk.top + (nk.bottom - nk.top) * 0.55), ctx.skin_sh)
+        if fig.natural_upper_body:
+            shaded_open_loft(ctx, pt, nk, nk.top, fig.torso.top, ctx.skin, shade_frac=0.25)
+        else:
+            shaded_region(ctx, pt, nk, nk.top, nk.bottom, ctx.skin, shade_frac=0.25)
+        pt.flat(loft_region(ctx.view, nk, nk.top, nk.top + (nk.bottom - nk.top) * 0.55), ctx.skin_sh)
     _throat(ctx, pt, nk.top, nk.bottom)
     out.append(Part("neck", "torso", zmap["neck"], pt.els, "Neck"))
     # The neck's upper half again, on the HEAD: when the head turns about the
@@ -250,9 +256,17 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     # fill runs past its inked end), so the two read as one neck.
     pt = ctx.new()
     y_s = nk.top + (nk.bottom - nk.top) * NECK_SLEEVE
-    pt.region(loft_region(ctx.view, nk, nk.top, y_s), ctx.skin)
-    shaded_region(ctx, pt, nk, nk.top, y_s + 0.9, ctx.skin, ink=False, shade_frac=0.25)
-    pt.flat(loft_region(ctx.view, nk, nk.top, nk.top + (nk.bottom - nk.top) * 0.55), ctx.skin_sh)
+    if fig.anatomical_neck:
+        # Match the lower neck paint, and let the uninked fill overlap the
+        # split. At rest there is no dark horizontal band across the neck.
+        shaded_open_loft(ctx, pt, nk, nk.top, y_s, ctx.skin,
+                         shade_frac=.20, shade_cap=2.5)
+        shaded_region(ctx, pt, nk, nk.top, y_s + .9*fig.k, ctx.skin,
+                      ink=False, shade_frac=.20, shade_cap=2.5)
+    else:
+        pt.region(loft_region(ctx.view, nk, nk.top, y_s), ctx.skin)
+        shaded_region(ctx, pt, nk, nk.top, y_s + 0.9, ctx.skin, ink=False, shade_frac=0.25)
+        pt.flat(loft_region(ctx.view, nk, nk.top, nk.top + (nk.bottom - nk.top) * 0.55), ctx.skin_sh)
     _throat(ctx, pt, nk.top, y_s)
     out.append(Part("neck_upper", "head", NECK_UPPER_Z, pt.els, "Neck - Upper (turns with the head)"))
     j = fig.joints
