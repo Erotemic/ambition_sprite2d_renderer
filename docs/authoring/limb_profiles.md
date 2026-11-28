@@ -88,3 +88,17 @@ visibility channels and animation names are unchanged. The fingers remain
 part of the hand artwork, not new independently animated runtime bones.
 Extreme wrist rotation is still an overlap-based approximation; review
 held-item and bent-arm poses when authoring new motions.
+
+### Grasp alignment
+
+In turned views the held-item angle rotates the hand about its grip.
+The projected palm heel must not inherit that rotation as a rigid offset
+from the wrist. `fit_grasp_palm` cuts the actual projected palm on a plane
+perpendicular to the forearm, centers that section on the forearm axis,
+and blends the transverse correction out by the original grip plane.
+The forearm's terminal radius sets a minimum heel width, particularly
+when the palm is edge-on. The same fit maps the proximal digit joints and
+thumb web. The bridge begins on the original forearm section and ends on
+this corrected heel section. No grip socket or animation binding moves.
+The open-hand path is unchanged. This is a local fit in authored view art,
+not a runtime skinning rule; extreme hand-bone rotations still use overlap.

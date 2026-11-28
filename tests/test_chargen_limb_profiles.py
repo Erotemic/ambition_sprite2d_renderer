@@ -188,3 +188,66 @@ def test_hand_variants_keep_grip_binding_and_mirror_views(tmp_path):
         for depth in ('near','far'):
             for suffix in ('hand','hand_open'):
                 assert parts[f'{depth}_{suffix}']['bone'] == f'{depth}_grip'
+
+
+def test_grasp_heel_centers_on_real_forearm_without_moving_grip(monkeypatch):
+    """Exercise the actual rotated palm, not a synthetic centered rectangle."""
+    from ambition_sprite2d_renderer.chargen import hand
+    from ambition_sprite2d_renderer.chargen.draw import draw_hand, grip_point
+    from ambition_sprite2d_renderer.chargen.drawkit import make_ctx
+    from ambition_sprite2d_renderer.chargen.family import family_of
+    from ambition_sprite2d_renderer.chargen.svgout import Canvas, using
+
+    real_fit = hand.fit_grasp_palm
+    real_bridge = hand.wrist_bridge
+    calls = []
+
+    def inspect_fit(ctx, side, palm, grip):
+        fit, path, heel, radius = real_fit(ctx, side, palm, grip)
+        profile = arm_profile(ctx.fig, side, False)
+        assert fit.wrist == pytest.approx(profile.center(ctx.view, 1.))
+        assert grip == pytest.approx(ctx.p(grip_point(ctx.fig, side)))
+        assert fit.point(grip) == pytest.approx(grip)
+        assert radius >= .85*profile.projected_radius(ctx.view, 1.) - 1e-8
+        assert fit.grip_station > fit.heel_station > 0.
+        assert math.dist(heel, fit.wrist) == pytest.approx(fit.heel_station)
+        mid = tuple((a+b)*.5 for a,b in zip(path[0],path[-1]))
+        assert mid == pytest.approx(heel)
+        assert math.dist(path[0],path[-1]) == pytest.approx(2*radius)
+        for p in palm:
+            q = fit.point(p)
+            # Transverse fitting cannot fold the longitudinal coordinate.
+            t = sum((a-b)*u for a,b,u in zip(p,fit.wrist,fit.axis))
+            assert sum((a-b)*u for a,b,u in zip(q,fit.wrist,fit.axis)) == pytest.approx(t)
+            if t >= fit.grip_station:
+                assert q == pytest.approx(p)
+        calls.append((ctx,side,fit,path,heel,radius))
+        return fit,path,heel,radius
+
+    def inspect_bridge(ctx, side, heel, axis, radius, *, gloved):
+        bridge = real_bridge(ctx,side,heel,axis,radius,gloved=gloved)
+        if calls and calls[-1][0] is ctx and calls[-1][1] == side:
+            _,_,fit,path,end,r = calls[-1]
+            assert heel == pytest.approx(end)
+            assert axis == pytest.approx(fit.axis)
+            for a,b in zip(sorted((bridge.left[-1],bridge.right[-1])),sorted((path[0],path[-1]))):
+                assert a == pytest.approx(b)
+            p = arm_profile(ctx.fig,side,False)
+            t = .94 if gloved else 1.
+            assert tuple((a+b)*.5 for a,b in zip(bridge.left[0],bridge.right[0])) == pytest.approx(p.center(ctx.view,t))
+            assert all(math.isfinite(v) for q in bridge.polygon for v in q)
+        return bridge
+
+    monkeypatch.setattr(hand, 'fit_grasp_palm', inspect_fit)
+    monkeypatch.setattr(hand, 'wrist_bridge', inspect_bridge)
+    for base, family, gloves in (('slim_female','cast','none'),
+            ('average_female','standard','fingerless'),
+            ('heavy_male','crew','full'), ('broad_male','void','none')):
+        spec = generate(base,13,{'family':family,'outfit':{'gloves':gloves}})
+        fig = build(spec)
+        with using(family_of(spec).style):
+            for view in (*VIEWS, *(replace(v,mirrored=True) for v in VIEWS)):
+                ctx = make_ctx(fig,view,Canvas(1.,(0.,0.)))
+                for side in ('right','left'):
+                    assert draw_hand(ctx,side,'grasp')
+    assert len(calls) == 80

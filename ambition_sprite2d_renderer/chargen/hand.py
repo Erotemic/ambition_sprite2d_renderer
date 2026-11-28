@@ -12,9 +12,10 @@ and painted as SVG regions in the house style:
   the proximal heel of the palm; the common section has no transverse ink.
   A glove has a short, separately inked cuff.
 
-The hand is still turned on screen about the grip so an item through the
-fist points ``ITEM_REST_ANGLE`` above forward (the game's contract); the
-stub bends to meet it, as a wrist does.
+The hand is turned on screen about the grip so an item through the fist
+points ``ITEM_REST_ANGLE`` above forward (the game's contract). Fit the
+proximal closed-hand artwork to the actual forearm after that rotation,
+without moving the grip or changing the distal palm.
 
 At sprite size a finger is two or three pixels wide: what the model buys is
 the silhouette (knuckles, a thumb, a heel that flares out of the wrist) and
@@ -30,7 +31,7 @@ from dataclasses import dataclass
 from ..handgen.model import HandPose, SPECS, digits, knuckle_edge, palm_face, thumb_web
 from ..handgen.poses import POSES
 from .drawkit import Ctx
-from .geometry import Point, Vec3, add3, capsule, hull, lerp, norm3, scale3, sub3
+from .geometry import Point, Vec3, add3, capsule, hull, lerp, norm3, scale3, smoothstep, sub3
 from .limbs import arm_profile
 from .svgout import FINE, El, mix, shade, style
 
@@ -158,6 +159,82 @@ def _open_palm(poly: Sequence[Point], cut: Point, axis: Point) -> tuple[list[Poi
     return path,((a[0]+b[0])*.5,(a[1]+b[1])*.5),math.dist(a,b)*.5
 
 
+@dataclass(frozen=True)
+class GripWristFit:
+    """A local, monotone transverse fit of the projected grasp to its wrist.
+
+    The longitudinal coordinate is measured along the actual forearm, not
+    the rotated palm. At the heel the section is centered over the forearm;
+    at the grip plane the mapping is the identity. The distal grip and item
+    orientation therefore do not need a new socket or a changed skeleton.
+    """
+    wrist: Point
+    axis: Point
+    heel_station: float
+    grip_station: float
+    offset: float
+    radius: float
+    extra_width: float
+
+    @property
+    def normal(self) -> Point:
+        return -self.axis[1], self.axis[0]
+
+    def point(self, p: Point) -> Point:
+        along = _dot2(_sub2(p, self.wrist), self.axis)
+        across = _dot2(_sub2(p, self.wrist), self.normal)
+        weight = 1. - smoothstep(self.heel_station, self.grip_station, along)
+        # The narrow edge-on palm needs a small heel flare, not a pinched
+        # connector. Limit the extra width to the heel (even for the thumb).
+        lateral = max(-1., min(1., (across - self.offset) / self.radius))
+        delta = weight * (-self.offset + self.extra_width * lateral)
+        return p[0] + self.normal[0]*delta, p[1] + self.normal[1]*delta
+
+    def path(self, points: Sequence[Point], *, closed: bool = False) -> list[Point]:
+        """Sample each edge before fitting, so the heel taper is smooth."""
+        if not points:
+            return []
+        ends = list(points[1:]) + ([points[0]] if closed else [])
+        out = []
+        for a, b in zip(points, ends):
+            n = max(1, math.ceil(math.dist(a, b) / max(.35, self.radius*.45)))
+            out.extend(self.point((lerp(a[0], b[0], i/n), lerp(a[1], b[1], i/n))) for i in range(n))
+        if not closed:
+            out.append(self.point(points[-1]))
+        return out
+
+
+def fit_grasp_palm(ctx: Ctx, side: str, palm: Sequence[Point], grip: Point) -> tuple[GripWristFit, list[Point], Point, float]:
+    """Cut and fit a grasp's heel to the same plane as its forearm section.
+
+    Cutting in the palm's rotated frame leaves the heel to one side of the
+    wrist, especially in the oblique and profile views. Cut perpendicular to
+    the forearm instead, and distribute only the transverse correction over
+    the proximal palm. The grip plane and everything beyond it stay fixed.
+    """
+    profile = arm_profile(ctx.fig, side, False)
+    assert profile is not None
+    wrist = profile.center(ctx.view, 1.)
+    axis = _unit2(_sub2(wrist, profile.center(ctx.view, 0.)))
+    normal = (-axis[1], axis[0])
+    rw = profile.projected_radius(ctx.view, 1.)
+    stations = [_dot2(_sub2(p, wrist), axis) for p in palm]
+    lo, hi = min(stations), max(stations)
+    grip_station = _dot2(_sub2(grip, wrist), axis)
+    # The cut is distal to the wrist and inside the palm, before the grip.
+    # Bound it by the actual projected hull for short/foreshortened hands.
+    upper = min(hi - .08*(hi-lo), grip_station - .20*rw)
+    station = max(lo + .08*(hi-lo), min(.90*rw, upper))
+    if station >= grip_station or station <= 0.:
+        raise ValueError("grasp palm must extend forward of its wrist and before its grip")
+    center = (wrist[0]+station*axis[0], wrist[1]+station*axis[1])
+    path, heel, radius = _open_palm(palm, center, axis)
+    offset = _dot2(_sub2(heel, center), normal)
+    extra_width = max(0., .85*rw-radius)
+    fit = GripWristFit(wrist, axis, station, grip_station, offset, radius, extra_width)
+    return fit, fit.path(path), center, radius+extra_width
+
+
 def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str = REST_SHAPE, *, turn_to: Optional[float]) -> List[El]:
     """The hand of ``side`` in ``shape``, as paint elements.
 
@@ -225,8 +302,14 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
         dx, dy = x - gp[0], y - gp[1]
         return (gp[0] + dx * cs - dy * sn, gp[1] + dx * sn + dy * cs)
 
-    def Pl(p: Sequence[float]) -> Point:
+    def raw_project(p: Sequence[float]) -> Point:
         return P(world(p))
+
+    fit: GripWristFit | None = None
+
+    def Pl(p: Sequence[float]) -> Point:
+        q = raw_project(p)
+        return fit.point(q) if fit is not None else q
 
     def depth(p: Sequence[float]) -> float:
         return ctx.view.depth(world(p))
@@ -254,7 +337,6 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
 
     near, far = palm_face(spec, palm_front), palm_face(spec, not palm_front)
     palm = hull(Pl(p) for p in near + far)
-    web = [Pl(p) for p in thumb_web(spec, pose)]
 
     o = fig.spec.outfit
     gloved = o.gloves != "none"
@@ -262,9 +344,15 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
     # The bridge starts at the same projected section used by the skin
     # forearm. The other end is buried inside the palm heel, with a width
     # derived from its projected cross section rather than a circular blob.
-    cut = Pl((spec.palm_length * .24, 0., 0.))
-    palm_axis = _unit2(_sub2(Pl((spec.palm_length, 0., 0.)), cut))
-    palm,heel,palm_radius = _open_palm(palm,cut,palm_axis)
+    if turn_to is not None:
+        fit, palm, heel, palm_radius = fit_grasp_palm(ctx, side, palm, gp)
+        palm_axis = fit.axis
+        web = fit.path([raw_project(p) for p in thumb_web(spec, pose)])
+    else:
+        cut = Pl((spec.palm_length * .24, 0., 0.))
+        palm_axis = _unit2(_sub2(Pl((spec.palm_length, 0., 0.)), cut))
+        palm, heel, palm_radius = _open_palm(palm, cut, palm_axis)
+        web = [Pl(p) for p in thumb_web(spec, pose)]
     bridge = wrist_bridge(ctx, side, heel, palm_axis, palm_radius, gloved=gloved)
     stub = bridge.polygon
 
