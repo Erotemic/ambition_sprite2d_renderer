@@ -30,10 +30,29 @@ BODY_BOX = (291, 236, 413, 492)
 WINDUP, ACTIVE, RECOVERY = .84, .24, .92
 TOTAL = WINDUP + ACTIVE + RECOVERY
 A, B = WINDUP / TOTAL, (WINDUP + ACTIVE) / TOTAL
+# Uproot: fixed grounded lane, in body-local engine pixels. The content move
+# uses these same coordinates; its active window starts AFTER the spikes rise.
+UPROOT_MS = 40
+UPROOT_COUNT = 50
+UPROOT_TOTAL = 2.0
+UPROOT_TELL = .48
+UPROOT_RISE = .88
+UPROOT_ACTIVE = 1.0
+UPROOT_END = 1.24
+UPROOT_RETRACT = 1.60
+UPROOT_X = 108.
+UPROOT_HALF_W = 19.
+UPROOT_HEIGHT = 50.
+# The registered standing height is 108. The artist's body box is 256 high.
+# Coordinates are authored in sprite pixels about ORIGIN, not about the frame.
+WORLD_PER_ART = 108. / (BODY_BOX[3] - BODY_BOX[1])
+UPROOT_ART_X = UPROOT_X / WORLD_PER_ART
+UPROOT_ART_GROUND = BODY_BOX[3] - 1 - ORIGIN[1]
+
 ROWS = [('idle', 12, 100), ('walk', 16, 85), ('run', 16, 65),
         ('turnaround', 5, 64), ('notice', 8, 65), ('windup', 14, 60),
         ('attack_side', 50, 40), ('hit', 8, 65), ('death', 20, 65),
-        ('death_idle', 1, 200)]
+        ('death_idle', 1, 200), ('uproot', UPROOT_COUNT, UPROOT_MS)]
 LOOPS = {'idle', 'walk', 'run', 'death_idle'}
 TRAITS = ['enemy', 'fantasy', 'monster', 'treant', 'plant', 'wood', 'multileg', 'rooted']
 ACTOR_METADATA = {
@@ -51,6 +70,7 @@ ACTOR_METADATA = {
         'action.melee.primary': {'animation': 'attack_side', 'events': [
             {'t': A, 'event': 'hitbox_active_start', 'source': 'treant.branch_sweep'},
             {'t': B, 'event': 'hitbox_active_end', 'source': 'treant.branch_sweep'}]},
+        'action.special': {'animation': 'uproot', 'events': []},
         'combat.hurt': {'animation': 'hit', 'events': []},
         'combat.death': {'animation': 'death', 'events': []},
     },
@@ -58,7 +78,8 @@ ACTOR_METADATA = {
     'authoring_description': ('An animated tree with a continuous flared trunk and a face in its bark, '
                               'forked boughs, five articulated roots and a spreading canopy.'),
     'gameplay_description': ('A slow grounded bruiser. It anchors its roots, draws a branch '
-                             'back, sweeps it forward and returns to its resting stance.'),
+                             'back, sweeps it forward and returns to its resting stance. Uproot drives '
+                             'roots downward before a distant patch of dirt erupts.'),
 }
 @dataclass(frozen=True)
 class TreeStyle:
@@ -328,6 +349,16 @@ def root_points(view,s,q,T):
         if q.gait:
             dx,lift=(WALK if q.gait==1 else RUN).foot_offset(q.cycle,(.10,.55,.72,.28,.92)[k])
             d=add(d,(dx,-lift)); b=add(b,(dx*.42,-lift*.7))
+        if name in ('near_front','center') and (q.root_raise or q.root_plunge):
+            # Two flexible root tips lift and reorient; three other roots stay
+            # planted. The buried tips end at the soil surface, never in air.
+            lift=50. if name=='near_front' else 38.
+            target_x=(55. if name=='near_front' else -8.)*s.root_spread
+            d=(d[0]+18*q.root_raise if name=='near_front' else d[0]-12*q.root_raise,
+               d[1]-lift*q.root_raise)
+            b=add(b,(0,-.48*lift*q.root_raise))
+            d=mix(d,(target_x,UPROOT_ART_GROUND-1),q.root_plunge)
+            b=mix(b,(target_x+(-14 if name=='near_front' else 9),UPROOT_ART_GROUND-42),q.root_plunge)
         if q.dead:
             d=T((d[0]*.82,95+7*(k%2))); b=mix(b,d,.25*q.dead)
         else:
@@ -399,6 +430,12 @@ class Pose:
     notice: float = 0.
     hurt: float = 0.
     dead: float = 0.
+    root_raise: float = 0.
+    root_plunge: float = 0.
+    uproot_tell: float = 0.
+    uproot_spikes: float = 0.
+    uproot_dirt: float = 0.
+    uproot_clock: float = 0.
 
 
 WALK = Gait(stride=41,stance=.73,lift=13)
@@ -410,11 +447,33 @@ def anticipation(t):
                 cock=track(t,[(0,0),(.25,.18),(.70,1),(1,1)]))
 
 
+def uproot_pose(seconds):
+    """An exact-time driver, shared across all tree styles.
+
+    Three roots support the body; the other two cock upward, plant vertically,
+    then remain buried while the separate distant roots emerge and withdraw.
+    """
+    t=max(0.,min(UPROOT_TOTAL,seconds))
+    def curve(keys):return track(t/UPROOT_TOTAL,[(x/UPROOT_TOTAL,y) for x,y in keys])
+    return Pose(
+        load=curve([(0,0),(.28,.45),(.44,.85),(.64,.66),(1.24,.64),(1.64,.35),(2.,0)]),
+        cock=curve([(0,0),(.28,.16),(.44,0),(2.,0)]),
+        notice=curve([(0,0),(.22,.65),(.44,0),(2.,0)]),
+        root_raise=curve([(0,0),(.12,.35),(.28,1),(.36,1),(.48,0),(2.,0)]),
+        root_plunge=curve([(0,0),(.34,0),(.48,1),(1.48,1),(1.76,0),(2.,0)]),
+        uproot_tell=curve([(0,0),(.44,0),(.48,.55),(.84,1),(1.24,1),(1.60,.6),(1.92,0),(2.,0)]),
+        uproot_spikes=curve([(0,0),(UPROOT_RISE,0),(UPROOT_ACTIVE,1),(UPROOT_END,1),(UPROOT_RETRACT,0),(2.,0)]),
+        uproot_dirt=curve([(0,0),(.44,0),(.56,.5),(.84,.72),(.92,1),(1.24,.28),(1.72,0),(2.,0)]),
+        uproot_clock=t,
+    )
+
+
 def pose(anim,i,n):
     t=phase(i,n,anim in LOOPS)
     if anim=='idle': return Pose(cycle=t)
     if anim in ('walk','run'):return Pose(cycle=t,gait=1. if anim=='walk' else 1.5)
     if anim=='notice':return Pose(notice=track(t,[(0,0),(.32,.3),(.68,1),(1,.75)]))
+    if anim=='uproot':return uproot_pose(i * UPROOT_TOTAL / n)
     if anim=='windup':return anticipation(t)
     if anim=='attack_side':
         if t<=A:return anticipation(t/A)
@@ -490,6 +549,68 @@ def ground_collapse(c):
 
 
 
+
+def draw_uproot_zone(c,s,q):
+    """Separate rigid root-spike parts and quantized dirt shapes at the lane.
+
+    This content-only version shares the stationary owner's body frame with
+    the authored hitbox. No damage is generated by the artwork. The geometry
+    assumes uninterrupted level ground at the caster's foot elevation.
+    """
+    if q.uproot_tell <= 0 and q.uproot_spikes <= 0:return
+    x,y=UPROOT_ART_X,UPROOT_ART_GROUND
+    ground=(x,y)
+    ink,bark,dark,mid,light=s.bark
+    # Low, jagged ridges and fissures, not an opaque floor tile. Five reusable
+    # stages prevent the quake from allocating a new image for every frame.
+    stage=max(1,min(4,round(q.uproot_tell*4)))
+    dirt='#8b6847'; dirt_lit='#b38a5f'; dirt_dark='#554331'
+    with c.part('uproot_fissure',key=stage,at=ground):
+        h=stage*1.5
+        c.poly([(-49,1),(-40,-4),(-29,-2-h),(-20,-5),(-11,-3-h),(-3,-2),
+                (9,-5-h),(20,-4),(30,-2-h),(40,-3),(48,1),(30,4),(10,3),(-14,5),(-34,3)],dirt,dirt_dark,1.8)
+        c.line([(-45,0),(-29,-1),(-20,2),(-8,-3),(2,0),(15,-3),(28,1),(42,0)],dirt_dark,2.1)
+        c.line([(-29,-1),(-33,-6),(-40,-8)],dirt_dark,1.45)
+        c.line([(15,-3),(20,-8),(30,-10)],dirt_dark,1.45)
+        c.line([(-39,-4),(-29,-2-h),(-21,-4)],dirt_lit,1.5)
+        c.line([(4,-4),(9,-5-h),(19,-4)],dirt_lit,1.4)
+    # Each spike has its own authored curvature, bark grooves and growth delay.
+    # At full height the three roots occupy the rectangle's actual width.
+    grow=q.uproot_spikes
+    if grow>0:
+        for name,offset,tip,height,radius,delay in [('rear',-27,-36,102,17,.10),('front',27,36,111,18,.13),('middle',0,-2,UPROOT_HEIGHT/WORLD_PER_ART,23,0.)]:
+            ext=max(0.,(grow-delay)/(1-delay))
+            if ext<.025:continue
+            at=(x+offset,y)
+            with c.part('uproot_spike_'+name,key=(s,name),at=at,scale_y=ext):
+                dx=tip-offset
+                # A curved root with a sharp natural taper and layered bark.
+                shape(c,(-radius,0),((-radius-2,-height*.22),(dx-14,-height*.64),(dx,-height)),
+                      ((dx+9,-height*.75),(radius+5,-height*.34),(radius,0)),
+                      ((radius*.3,3),(-radius*.6,3),(-radius,0)),fill=bark,edge=ink,w=2.3)
+                shape(c,(-radius*.64,-2),((-radius*.78,-height*.26),(dx-6,-height*.64),(dx,-height+6)),
+                      ((dx+2,-height*.65),(radius*.25,-height*.27),(-radius*.13,-3)),
+                      ((-radius*.26,1),(-radius*.5,1),(-radius*.64,-2)),fill=mid)
+                grain(c,[(radius*.58,-2),(radius*.50,-height*.2),(dx+5,-height*.54),(dx+1,-height*.84)],s,1.7)
+                grain(c,[(-radius*.58,-8),(-radius*.43,-height*.28),(dx-5,-height*.48)],s,1.3)
+    # Dirt fragments shake locally with increasing amplitude. Each clod is a
+    # reusable raster, moved (not repainted) in the sprite's world-facing lane.
+    strength=q.uproot_dirt
+    if strength>.04:
+        for j,(dx,dy,size) in enumerate([(-43,-3,5),(-26,-4,6),(-13,-5,4),(13,-6,5),(31,-4,6),(43,-3,4),(0,-8,5)]):
+            rhythm=(q.uproot_clock*11+j*.31)%1
+            hop=math.sin(math.pi*rhythm)*strength*(16+4*(j%3))
+            if UPROOT_RISE<=q.uproot_clock<1.12:
+                hop+=max(0,1-abs(q.uproot_clock-.96)/.16)*22*(.7+(j%3)*.15)
+            at=(x+dx+strength*2*math.sin(2*math.pi*rhythm),y+dy-hop)
+            with c.part(f'uproot_dirt_{j}',key=(size,j%2),at=at,degrees=25*math.sin(math.tau*rhythm)):
+                c.poly([(-size,1),(-size*.7,-size*.7),(size*.4,-size),(size,0),(size*.3,size*.5)],dirt,dirt_dark,1.1)
+                c.line([(-size*.6,-size*.45),(size*.3,-size*.65)],dirt_lit,1.)
+    with c.part('uproot_foreground_soil',key=stage,at=ground):
+        c.poly([(-49,1),(-40,0),(-31,3),(-21,-2),(-11,1),(-2,-1),
+                (10,2),(20,-1),(31,2),(42,0),(48,1),(33,5),(4,6),(-23,5),(-40,4)],dirt,dirt_dark,1.2)
+        c.line([(-38,0),(-30,2),(-20,-1),(-10,1)],dirt_lit,1.)
+
 def _scene(view,s,q):
     p=math.tau*q.cycle
     pitch=-9*q.load-11*q.cock+18*q.swing+7*q.follow-9*q.hurt+76*q.dead
@@ -504,8 +625,9 @@ def _scene(view,s,q):
     trunk(c,T((0,0)),pitch,view,s)
     for name in ('near_back','near_front','center'):draw_root(c,name,roots[name],s)
     draw_attack_branch(c,'near_bough',arms['near_bough'],s)
-    face(c,T((0,0)),pitch,view,s,'dead' if q.dead>.5 else 'hurt' if q.hurt>.5 else 'attack' if q.cock>.6 or q.swing>.2 else 'rest')
+    face(c,T((0,0)),pitch,view,s,'dead' if q.dead>.5 else 'hurt' if q.hurt>.5 else 'attack' if q.cock>.6 or q.swing>.2 or q.root_plunge>.5 else 'rest')
     if q.dead:ground_collapse(c)
+    if q.uproot_tell or q.uproot_spikes:draw_uproot_zone(c,s,q)
     return c.finish()
 
 
