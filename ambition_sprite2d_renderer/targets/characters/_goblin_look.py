@@ -268,7 +268,7 @@ look("squat", head="bulb", torso="pot", outfit="hide", sword="jagged", pal=palet
     metal_lt="#ECEDE6", leather="#3E2C20", nail="#DCD3B5", belt="#3E2C20"))
 # The heavies: a hunched barrel of a body, a small low head, thick limbs.
 HEAVY = dict(head="brute", torso="barrel", outfit="kilt", k=1.32, head_scale=0.92, canvas=1.375,
-             layout=dict(head_at=(17.0, -24.0), shoulders={"far": (-9.0, -11.0), "near": (8.0, -11.0)}))
+             layout=dict(head_at=(17.0, -24.0), shoulders={"far": (9.0, -12.0), "near": (-3.0, -11.0)}))
 look("brute", **HEAVY, hammer="maul", limb=1.55, hats=("iron_cap",), gear=("pauldron", "harness"),
      pal=palette(**_skin(H("#7B8F3F"), H("#9DB25A"), H("#59692B"), H("#5D6D2E"), H("#475424"), H("#8DA04E"), H("#1C1F12")),
                  ear_in="#A86F5E", cloth="#7A3A2A", cloth_sh="#55271C", cloth_lt="#954C38", eye="#FF7A3D",
@@ -494,13 +494,23 @@ class Painter:
                 p.ellipse(c, (0.9, 0.9), pal["eye"], ink, 0.3)
 
     # -- torso ----------------------------------------------------------------------------
-    def torso(self, S):
-        return piece(self.key("torso"), 30, S, self._paint_torso)
+    def torso(self, S, twist=0.):
+        # A small bank of independently painted chest planes. Other costume
+        # types use their original torso art.
+        turn=round(max(-1.,min(1.,twist))*2)/2 if self.L["outfit"] in ("loincloth","tunic","hide","kilt") else 0.
+        return piece(self.key("torso", turn), 30, S, lambda p:self._paint_torso(p,turn))
 
-    def _paint_torso(self, p: Part) -> None:
+    def _paint_torso(self, p: Part, turn=0.) -> None:
         pal, ink, L = self.pal, self.pal["ink"], self.L
         t = TORSOS[L["torso"]]
         outfit = L["outfit"]
+        # Turn the chest relative to the belt: opening shows more of the
+        # belly and collar; closing leaves a narrower visible front plane.
+        dx=5.5*turn
+        opening=max(0.,-turn)
+        closing=max(0.,turn)
+        if turn:
+            t=[(x+(.13*x*opening-.08*x*closing+2.0*turn)*max(0.,min(1.,(8-y)/18)),y) for x,y in t]
         if "lute" in L["gear"]:
             # Slung across the back, its neck up behind the far shoulder.
             p.shape([(-6, -6), (-14, -16), (-16, -15), (-9, -3)], pal["wood_sh"], ink, OW, corner_n=2)
@@ -508,27 +518,29 @@ class Painter:
             p.shape([(-5, -6), (0, -2), (1, 4), (-3, 9), (-9, 9), (-12, 4), (-11, -2)], pal["wood"], ink, OW, shade=pal["wood_sh"], d=(1.2, 1.4))
         p.shape(t, pal["skin"], ink, OW, shade=pal["skin_sh"], light=pal["skin_lt"], d=(2.8, 3.0))
         if outfit == "loincloth":
-            p.inner([(0, -3), (8, -4), (11, 3), (7, 8), (0, 8), (-3, 3)], pal["belly"], clip=t)
+            p.inner([(0+dx-2*opening, -3), (8+dx-2*closing, -4), (11+dx-2*closing, 3), (7+dx*.65, 8), (0+dx*.65-2*opening, 8), (-3+dx-2*opening, 3)], pal["belly"], clip=t)
             p.shape([(-11.5, 4.5), (0, 5.5), (12.5, 4.0), (12.5, 8.5), (0, 10), (-11.5, 9)], pal["cloth"], ink, OW, shade=pal["cloth_sh"], light=pal["cloth_lt"], d=(0.8, 1.2))
-            p.shape([(2, 8.5), (10, 8), (11, 17.5, True), (6, 15.5), (2.5, 17, True)], pal["cloth"], ink, OW, shade=pal["cloth_sh"], d=(1.2, 1.2))
+            p.shape([(2+dx*.45, 8.5), (10+dx*.45, 8), (11+dx*.45, 17.5, True), (6+dx*.45, 15.5), (2.5+dx*.45, 17, True)], pal["cloth"], ink, OW, shade=pal["cloth_sh"], d=(1.2, 1.2))
         elif outfit == "tunic":
-            tun = [(-11.5, -4), (-8, -10), (-1, -12.5, True), (3, -8), (9, -9.5, True), (12.8, -2), (13, 6), (11, 14, True),
+            tun = [(-11.5-1.8*opening, -4), (-8-2*opening, -10), (-1+dx, -12.5, True), (3+dx, -8-1.5*opening), (9+dx*.35, -9.5, True), (12.8+1.2*opening, -2), (13, 6), (11, 14, True),
                    (8.5, 11.5, True), (5.5, 15, True), (2.5, 11.5, True), (-0.5, 14.5, True), (-3.5, 11, True), (-7, 13.5, True), (-9.5, 10, True), (-12, 5)]
             p.shape(tun, pal["cloth"], ink, OW, shade=pal["cloth_sh"], light=pal["cloth_lt"], d=(2.2, 2.4))
-            p.line([(-1, -12), (3, -8), (9, -9.3)], pal["cloth_sh"], 0.8)
-            p.line([(6, -3), (7.5, 4)], pal["cloth_sh"], 0.6)
+            p.line([(-1+dx, -12), (3+dx, -8-1.5*opening), (9+dx*.35, -9.3)], pal["cloth_sh"], 0.8)
+            p.line([(6+dx, -3), (7.5+dx*.65, 4)], pal["cloth_sh"], 0.6)
+            if turn<0:
+                p.line([(-4+dx*.4,-4),(-2+dx*.4,1),(-3+dx*.4,4)],pal["cloth_lt"],.65)
             p.inner([(-12.6, 4.5), (0, 5.5), (13.2, 3.6), (13.2, 7.0), (0, 8.8), (-12.6, 8)], pal["belt"], corner=True)
-            p.inner([(3.6, 4.6), (7.0, 4.4), (7.0, 8.3), (3.6, 8.5)], pal["buckle"], corner=True)
-            p.inner([(4.5, 5.6), (6.1, 5.5), (6.1, 7.3), (4.5, 7.4)], pal["belt"], corner=True)
+            p.inner([(3.6+dx*.7, 4.6), (7.0+dx*.7, 4.4), (7.0+dx*.7, 8.3), (3.6+dx*.7, 8.5)], pal["buckle"], corner=True)
+            p.inner([(4.5+dx*.7, 5.6), (6.1+dx*.7, 5.5), (6.1+dx*.7, 7.3), (4.5+dx*.7, 7.4)], pal["belt"], corner=True)
             p.shape([(-12, 7), (-7.5, 7.5), (-7.5, 12.5), (-11.5, 12.0)], pal["leather"], ink, OW * 0.8, corner_n=3)
         elif outfit == "hide":
-            p.inner([(1, -4), (10, -4), (13, 4), (9, 10), (1, 9), (-2, 3)], pal["belly"], clip=t)
+            p.inner([(1+dx-2*opening, -4), (10+dx-2*closing, -4), (13+dx-2*closing, 4), (9+dx*.6, 10), (1+dx*.6, 9), (-2+dx-2*opening, 3)], pal["belly"], clip=t)
             p.shape([(-11.5, 5.5), (0, 6.5), (14, 5.0), (14, 9.5), (0, 11), (-11.5, 10)], pal["cloth"], ink, OW, shade=pal["cloth_sh"], light=pal["cloth_lt"], d=(0.8, 1.2))
             p.shape([(1, 9.5), (11, 9), (12.5, 16, True), (9, 14.5, True), (6.5, 17, True), (4, 14.5, True), (1.5, 16.5, True)], pal["cloth"], ink, OW, shade=pal["cloth_sh"], d=(1.0, 1.2))
-            p.inner([(9.5, -9), (12, -7.5), (-9, 6.5), (-11, 4.5)], pal["belt"], clip=t, corner=True)
+            p.inner([(9.5+dx*.6, -9), (12+dx*.6, -7.5), (-9+dx*.3, 6.5), (-11+dx*.3, 4.5)], pal["belt"], clip=t, corner=True)
             p.shape([(1, -2.5), (5, -3.5), (5.5, -1.8), (1.2, -0.8)], pal["bone"], ink, OW * 0.6, corner_n=3)
         elif outfit == "kilt":
-            p.inner([(2, -8), (11, -9), (15, 0), (12, 8), (3, 9), (-1, 0)], pal["belly"], clip=t)
+            p.inner([(2+dx-3*opening, -8), (11+dx-3*closing, -9), (15+dx-3*closing, 0), (12+dx*.6, 8), (3+dx*.6-2*opening, 9), (-1+dx-2*opening, 0)], pal["belly"], clip=t)
             p.shape([(-13.5, 6), (0, 7.5), (15, 5.5), (15.2, 10.5), (0, 12.5), (-13.2, 11)], pal["cloth"], ink, OW, shade=pal["cloth_sh"], light=pal["cloth_lt"], d=(0.8, 1.2))
             p.shape([(-12, 10.5), (14.5, 9.5), (15, 18.5, True), (10, 16, True), (6, 19.5, True), (2, 16, True), (-2, 19, True), (-6.5, 15.5, True), (-11, 18, True)],
                     pal["cloth"], ink, OW, shade=pal["cloth_sh"], d=(1.4, 1.6))
@@ -561,8 +573,8 @@ class Painter:
                 x = -13 + i * 3.4
                 p.ellipse((x, 8.2 - 0.12 * x), (1.9, 1.3), pal["rope"], ink, 0.35)
         if "harness" in L["gear"]:
-            p.inner([(8, -15), (11.5, -13), (-10, 7.5), (-13, 5)], pal["leather"], clip=t, corner=True)
-            p.ellipse((1.5, -4.5), (1.6, 1.6), pal["iron"], ink, 0.45)
+            p.inner([(8+dx*.7, -15), (11.5+dx*.7, -13), (-10+dx*.5, 7.5), (-13+dx*.5, 5)], pal["leather"], clip=t, corner=True)
+            p.ellipse((1.5+dx*.6, -4.5), (1.6, 1.6), pal["iron"], ink, 0.45)
 
     def pauldron(self, S):
         """Iron over the near shoulder, about the shoulder joint."""
@@ -662,8 +674,8 @@ class Painter:
         else:  # hammer: a maul, a club or a tavern gavel on a haft
             kind = self.L["hammer"]
             n = {"maul": 21.0, "club": 19.0, "gavel": 19.0}[kind]
-            p.shape([(-4.5, -1.5), (n, -1.7), (n, 1.7), (-4.5, 1.5)], pal["wood"], ink, OW * 0.8, shade=pal["wood_sh"], d=(0, 1.0), corner_n=1)
-            for x in (-3.0, -1.0, 1.0):
+            p.shape([(-10.5, -1.5), (n, -1.7), (n, 1.7), (-10.5, 1.5)], pal["wood"], ink, OW * 0.8, shade=pal["wood_sh"], d=(0, 1.0), corner_n=1)
+            for x in (-9., -7., -5., -3.0, -1.0, 1.0):
                 p.line([(x, -1.4), (x + 0.9, 1.4)], pal["leather"], 0.5)
             if kind == "maul":
                 head = [(n - 4, -7.5), (n + 6, -7.5), (n + 6.5, -6.5, True), (n + 6.5, 7.5), (n - 4.5, 7.5), (n - 4.5, -6.5)]

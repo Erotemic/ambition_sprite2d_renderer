@@ -14,6 +14,10 @@ Nothing here draws.
 ``bx``, ``by``       the body's offset from where it sits on the hips' line
                      (``by`` > 0 squats it down, the legs folding under it)
 ``tilt``             the body egg's lean (positive: forward)
+``spine``            upper body rotation about the pelvis (clockwise)
+``twist``, ``hips``   projected chest and pelvic rotation, -1 open, +1 closed
+``nheel``, ``fheel``  toe-anchored foot rotation in degrees (positive: heel up)
+``grip``             0..1 support-hand weight for a hammer grip
 ``hx``, ``hy``       the head's offset from its usual perch
 ``head``             the head's tilt (positive: chin down, forward)
 ``nu``, ``nl``       the near (weapon) arm's upper / lower WORLD angles
@@ -21,7 +25,8 @@ Nothing here draws.
 ``fu``, ``fl``       the far arm's
 ``wa``               the weapon's world angle (it points along it from the
                      fist); ``wpn`` 0 stows it
-``fz``               1 draws the far arm in front of the body (a grab)
+``fz``               1 draws the far forearm and hand across the front of the chest
+                     (the far shoulder stays behind the body)
 ``nleg``, ``fleg``   a leg: ``("g", x, lift)`` its foot planted at ``x``
                      from the frame's centre line, ``lift`` off the ground
                      (the knee found by IK), or ``("a", upper, lower)``
@@ -68,6 +73,7 @@ FX = ("trail", "spark", "dust", "shock", "speed", "shield", "hit", "stars", "zzz
 #: forward, the far fist tucked at its belly.
 STANCE: Pose = {
     "x": 0.0, "y": 0.0, "spin": 0.0, "bx": 0.0, "by": 3.0, "tilt": 8.0, "hx": 1.0, "hy": 1.0, "head": 4.0, "fz": 0.0,
+    "spine": 0.0, "twist": 0.0, "hips": 0.0, "nheel": 0.0, "fheel": 0.0, "grip": 0.0,
     "nu": 22.0, "nl": -8.0, "wa": -38.0, "wpn": 1.0, "fu": 118.0, "fl": 64.0,
     "nleg": g(14.0), "fleg": g(-9.0),
     "blink": False, "squint": 0.12, "dead": False, "mouth": 0.0,
@@ -115,6 +121,11 @@ def _norm(k: Pose) -> Pose:
     return {name.replace("__", "."): v for name, v in k.items()}
 
 
+def _local_angle(angle: float) -> float:
+    """Signed relative joint angle. The upper arm owns the swing arc."""
+    return (angle + 180.) % 360. - 180.
+
+
 def lerp_pose(p: Pose, q: Pose, u: float) -> Pose:
     out: Pose = {}
     for name in set(p) | set(q):
@@ -129,6 +140,18 @@ def lerp_pose(p: Pose, q: Pose, u: float) -> Pose:
             out[name] = vb if u >= 1.0 else va
         else:
             out[name] = float(va) + (float(vb) - float(va)) * u
+    # Interpolate the hinge relative to its parent, not two unrelated
+    # world angles. Equivalent +/-360 degree keys must not make an elbow
+    # or wrist perform a full turn. The authored upper-arm arc is retained.
+    for upper, lower in (("nu", "nl"), ("fu", "fl")):
+        if all(k in a for a in (p, q) for k in (upper, lower)):
+            a = _local_angle(p[lower] - p[upper])
+            b = _local_angle(q[lower] - q[upper])
+            out[lower] = out[upper] + a + (b-a)*u
+    if all(k in a for a in (p,q) for k in ("nl", "wa")):
+        a = _local_angle(p["wa"] - p["nl"])
+        b = _local_angle(q["wa"] - q["nl"])
+        out["wa"] = out["nl"] + a + _local_angle(b-a)*u
     return out
 
 
@@ -331,8 +354,8 @@ def buried(t: float) -> Pose:
 def smash_charge(t: float) -> Pose:
     """Coiled back with the weapon raised, quivering, a glint building."""
     w = W * t
-    return S(x=-3.0 + 0.6 * math.sin(3 * w), by=7.0 + 0.6 * math.sin(5 * w), tilt=-12.0, head=-10.0, nu=-120.0, nl=-150.0,
-             wa=-165.0 + 6.0 * math.sin(4 * w), fu=40.0, fl=20.0, nleg=g(18.0), fleg=g(-14.0), squint=0.6, mouth=0.5,
+    return S(x=-3.0 + 0.6 * math.sin(3 * w), by=7.0 + 0.6 * math.sin(5 * w), tilt=-12.0, head=-10.0, nu=-100.0, nl=-125.0,
+             wa=-145.0 + 6.0 * math.sin(4 * w), spine=-11.0, twist=-.85, hips=-.35, nheel=12.0, fu=40.0, fl=20.0, nleg=g(18.0), fleg=g(-14.0), squint=0.6, mouth=0.5,
              **{"fx__charge": 0.7 + 0.3 * math.sin(2 * w)})
 
 
@@ -423,11 +446,11 @@ _move("jump", [
 ])
 _move("slash", [
     (0.0, {}),
-    (0.167, {"x": -2.0, "tilt": -10.0, "head": -6.0, "nu": -110.0, "nl": -150.0, "wa": -170.0, "fu": 60.0, "fl": 20.0,
+    (0.167, {"spine": -11, "twist": -.85, "hips": -.35, "nheel": 14, "fheel": 0, "x": -2.0, "tilt": -10.0, "head": -6.0, "nu": -110.0, "nl": -150.0, "wa": -170.0, "fu": 60.0, "fl": 20.0,
              "squint": 0.4, "mouth": 0.4, "ease": "out"}),
-    (0.333, {"x": 4.0, "by": 5.0, "tilt": 22.0, "head": 10.0, "nu": 30.0, "nl": 40.0, "wa": 55.0, "fu": 160.0,
+    (0.333, {"spine": 12, "twist": .9, "hips": .55, "nheel": 0, "fheel": 27, "x": 4.0, "by": 5.0, "tilt": 22.0, "head": 10.0, "nu": 30.0, "nl": 40.0, "wa": 55.0, "fu": 160.0,
              "fl": 120.0, "nleg": g(20.0), "mouth": 0.9, "fx__trail": 1.0, "fx__spark": 1.0, "ease": "in"}),
-    (0.5, {"nu": 40.0, "nl": 55.0, "wa": 70.0, "fx__trail": 0.0, "fx__spark": 0.4, "ease": "out"}),
+    (0.5, {"spine": 15, "twist": .65, "hips": .72, "fheel": 30, "nu": 40.0, "nl": 55.0, "wa": 70.0, "fx__trail": 0.0, "fx__spark": 0.4, "ease": "out"}),
     (1.0, HOME),
 ])
 _move("hit", [
@@ -799,33 +822,33 @@ _move("bury_escape", [
 # Attacks.
 _move("jab", [
     (0.0, {}),
-    (0.2, {"x": -1.0, "nu": 60.0, "nl": 150.0, "wa": 10.0, "tilt": 4.0, "ease": "out"}),
-    (0.4, {"x": 0.0, "tilt": 12.0, "head": 8.0, "nu": 6.0, "nl": 2.0, "wa": 0.0, "nleg": g(18.0), "mouth": 0.6,
+    (0.2, {"spine": -5, "twist": -.55, "hips": -.2, "nheel": 8, "x": -1.0, "nu": 60.0, "nl": 150.0, "wa": 10.0, "tilt": 4.0, "ease": "out"}),
+    (0.4, {"spine": 7, "twist": .85, "hips": .35, "nheel": 0, "fheel": 23, "x": 0.0, "tilt": 12.0, "head": 8.0, "nu": 6.0, "nl": 2.0, "wa": 0.0, "nleg": g(18.0), "mouth": 0.6,
            "fx__trail": 1.0, "fx__spark": 1.0, "ease": "in"}),
-    (0.6, {"fx__trail": 0.0, "fx__spark": 0.3}),
+    (0.6, {"spine": 3, "twist": .4, "hips": .3, "fheel": 10, "fx__trail": 0.0, "fx__spark": 0.3}),
     (1.0, {**HOME, "x": 1.0}),
 ])
 _move("jab_2", [
     (0.0, {"x": 1.0}),
-    (0.2, {"fz": 1.0, "fu": 40.0, "fl": 160.0, "tilt": 2.0, "nu": 150.0, "nl": -150.0, "wa": -140.0, "ease": "out"}),
-    (0.4, {"x": 4.0, "tilt": 18.0, "fu": 4.0, "fl": 0.0, "nleg": g(19.0), "mouth": 0.8, "fx__spark": 1.0,
+    (0.2, {"spine": -5, "twist": .65, "hips": .25, "fheel": 8, "fz": 1.0, "fu": 78.0, "fl": -38.0, "tilt": 2.0, "nu": 125.0, "nl": 40.0, "wa": -75.0, "ease": "out"}),
+    (0.4, {"spine": 7, "twist": -.85, "hips": -.4, "nheel": 17, "fheel": 0, "x": 4.0, "tilt": 18.0, "fu": 4.0, "fl": 0.0, "nleg": g(19.0), "mouth": 0.8, "fx__spark": 1.0,
            "ease": "in"}),
-    (0.6, {"fx__spark": 0.3}),
+    (0.6, {"spine": 3, "twist": -.3, "hips": -.15, "nheel": 5, "fx__spark": 0.3}),
     (1.0, {**HOME, "x": 2.0}),
 ])
 _move("jab_3", [
     # The flurry: a stab, a stab, a stab, then a wild overhead whack.
     (0.0, {"x": 2.0}),
-    (0.11, {"x": 1.0, "tilt": 14.0, "nu": 0.0, "nl": 0.0, "wa": 4.0, "mouth": 1.0, "fx__trail": 1.0, "fx__spark": 0.8,
+    (0.11, {"spine": 7, "twist": .8, "bx": -3.0, "hips": .4, "fheel": 19, "x": 1.0, "tilt": 14.0, "nu": 0.0, "nl": 0.0, "wa": 4.0, "mouth": 1.0, "fx__trail": 1.0, "fx__spark": 0.8,
             "ease": "in"}),
-    (0.22, {"nu": 50.0, "nl": 140.0, "wa": 20.0, "fx__trail": 0.0, "fx__spark": 0.0}),
-    (0.33, {"x": 2.0, "nu": -6.0, "nl": -4.0, "wa": -6.0, "fx__trail": 1.0, "fx__spark": 0.8, "ease": "in"}),
-    (0.44, {"nu": 60.0, "nl": 150.0, "wa": 30.0, "fx__trail": 0.0, "fx__spark": 0.0}),
-    (0.56, {"x": 0.0, "y": -1.0, "tilt": -12.0, "head": -10.0, "nu": -120.0, "nl": -150.0, "wa": -175.0,
+    (0.22, {"spine": -4, "twist": -.55, "hips": .1, "fheel": 5, "nu": 50.0, "nl": 140.0, "wa": 20.0, "fx__trail": 0.0, "fx__spark": 0.0}),
+    (0.33, {"spine": 8, "twist": .85, "bx": -5.0, "hips": .5, "fheel": 22, "x": 2.0, "nu": -6.0, "nl": -4.0, "wa": -6.0, "fx__trail": 1.0, "fx__spark": 0.8, "ease": "in"}),
+    (0.44, {"spine": -6, "twist": -.65, "hips": -.25, "fheel": 0, "nu": 60.0, "nl": 150.0, "wa": 30.0, "fx__trail": 0.0, "fx__spark": 0.0}),
+    (0.56, {"spine": -13, "twist": -.9, "hips": -.4, "nheel": 0, "x": 0.0, "y": -1.0, "tilt": -12.0, "head": -10.0, "nu": -120.0, "nl": -150.0, "wa": -175.0,
             "nleg": g(14.0, 3.0), "squint": 0.6, "ease": "out"}),
-    (0.67, {"x": 2.0, "y": 0.0, "by": 7.0, "tilt": 28.0, "head": 14.0, "nu": 40.0, "nl": 60.0, "wa": 80.0,
+    (0.67, {"spine": 11, "twist": .9, "bx": -6.0, "hips": .6, "fheel": 26, "x": 2.0, "y": 0.0, "by": 7.0, "tilt": 28.0, "head": 14.0, "nu": 40.0, "nl": 60.0, "wa": 80.0,
             "nleg": g(22.0), "fx__trail": 1.0, "fx__spark": 1.0, "fx__shock": 0.8, "ease": "in"}),
-    (0.78, {"fx__trail": 0.0, "fx__spark": 0.3, "fx__shock": 0.3}),
+    (0.78, {"spine": 9, "twist": .55, "hips": .45, "fheel": 16, "fx__trail": 0.0, "fx__spark": 0.3, "fx__shock": 0.0}),
     (1.0, HOME),
 ])
 _move("dash_attack", [
@@ -842,48 +865,48 @@ _move("dash_attack", [
 _move("attack_up", [
     # An upward jab with a hop: the blade straight up over its head.
     (0.0, {}),
-    (0.14, {**CROUCH, "by": 12.0, "nu": 100.0, "nl": 60.0, "wa": 20.0, "ease": "out"}),
-    (0.29, {"y": -2.0, "by": 0.0, "tilt": -10.0, "head": -20.0, "nu": -80.0, "nl": -90.0, "wa": -92.0,
+    (0.14, {**CROUCH, "spine": 7, "twist": -.45, "hips": -.25, "fheel": 0, "by": 12.0, "nu": 100.0, "nl": 60.0, "wa": 20.0, "ease": "out"}),
+    (0.29, {"spine": -12, "twist": .65, "hips": .25, "y": -2.0, "by": 0.0, "tilt": -10.0, "head": -20.0, "nu": -80.0, "nl": -90.0, "wa": -92.0,
             "nleg": g(14.0, 4.0), "fleg": g(-8.0, 6.0), "mouth": 1.0, "fx__trail": 1.0, "fx__spark": 1.0,
             "ease": "in"}),
-    (0.43, {"nu": -95.0, "nl": -110.0, "wa": -120.0, "fx__trail": 1.0, "fx__spark": 0.4, "ease": "lin"}),
-    (0.57, {"y": 0.0, "by": 4.0, "fx__trail": 0.0, "fx__spark": 0.0, "nleg": g(14.0), "fleg": g(-9.0)}),
+    (0.43, {"spine": -15, "twist": .85, "hips": .4, "nu": -95.0, "nl": -110.0, "wa": -120.0, "fx__trail": 1.0, "fx__spark": 0.4, "ease": "lin"}),
+    (0.57, {"spine": -4, "twist": .3, "hips": .1, "y": 0.0, "by": 4.0, "fx__trail": 0.0, "fx__spark": 0.0, "nleg": g(14.0), "fleg": g(-9.0)}),
     (1.0, HOME),
 ])
 _move("attack_down", [
     # A low, mean ankle-kick from the crouch.
     (0.0, CROUCH),
-    (0.17, {**CROUCH, "x": -2.0, "tilt": -6.0, "nleg": g(8.0, 4.0), "ease": "out"}),
-    (0.33, {**CROUCH, "x": 0.0, "tilt": -12.0, "head": 0.0, "nleg": a(-6.0, 4.0), "mouth": 0.8, "fx__spark": 1.0,
+    (0.17, {**CROUCH, "spine": -8, "twist": -.5, "hips": -.5, "fheel": 8, "x": -2.0, "tilt": -6.0, "nleg": g(8.0, 4.0), "ease": "out"}),
+    (0.33, {**CROUCH, "spine": -10, "twist": .5, "hips": .8, "fheel": 23, "x": 0.0, "tilt": -12.0, "head": 0.0, "nleg": a(-6.0, 4.0), "mouth": 0.8, "fx__spark": 1.0,
             "fx__dust": 0.7, "ease": "in"}),
-    (0.5, {"fx__spark": 0.3}),
+    (0.5, {"spine": -5, "twist": .25, "hips": .4, "fheel": 15, "fx__spark": 0.3}),
     (1.0, CROUCH),
 ], base=CROUCH)
 _move("smash_forward", [
-    # A leaping two-handed overhead chop that buries the blade in the floor.
+    # A leaping overhead chop. The free arm counterbalances the weapon arm.
     (0.0, {}),
-    (0.22, {**smash_charge(0.0), "fx__charge": 0.6, "ease": "out"}),
-    (0.33, {"x": 2.0, "y": -4.0, "by": 0.0, "tilt": -6.0, "nu": -110.0, "nl": -140.0, "wa": -175.0, "fu": -100.0,
-            "fl": -130.0, "nleg": a(70.0, 130.0), "fleg": a(120.0, 150.0), "fx__charge": 0.0, "mouth": 1.0,
+    (0.22, {**smash_charge(0.0), "spine": -13, "twist": -1, "hips": -.45, "nheel": 18, "fx__charge": 0.6, "ease": "out"}),
+    (0.33, {"spine": -11, "twist": -.85, "hips": -.3, "nheel": 0, "fheel": 0, "x": 2.0, "y": -4.0, "by": 0.0, "tilt": -6.0, "nu": -110.0, "nl": -140.0, "wa": -175.0, "fu": 80.0,
+            "fl": 12.0, "nleg": a(70.0, 130.0), "fleg": a(120.0, 150.0), "fx__charge": 0.0, "mouth": 1.0,
             "ease": "out"}),
-    (0.44, {"x": 5.0, "y": 0.0, "by": 9.0, "tilt": 34.0, "head": 18.0, "nu": 40.0, "nl": 50.0, "wa": 70.0, "fu": 40.0,
-            "fl": 50.0, "nleg": g(26.0), "fleg": g(0.0), "fx__trail": 1.0, "fx__spark": 1.0, "fx__shock": 1.0,
+    (0.44, {"spine": 11, "twist": .9, "bx": -4.0, "hips": .8, "fheel": 35, "x": 5.0, "y": 0.0, "by": 9.0, "tilt": 34.0, "head": 18.0, "nu": 40.0, "nl": 50.0, "wa": 70.0, "fu": 150.0,
+            "fl": 115.0, "nleg": g(26.0), "fleg": g(0.0), "fx__trail": 1.0, "fx__spark": 1.0, "fx__shock": 1.0,
             "fx__dust": 1.0, "ease": "in"}),
-    (0.56, {"fx__trail": 0.0, "fx__spark": 0.5, "fx__shock": 0.5}),
-    (0.78, {"x": 4.0, "by": 7.0, "tilt": 24.0, "fx__spark": 0.0, "fx__shock": 0.0, "fx__dust": 0.0}),
+    (0.56, {"spine": 12, "twist": .8, "bx": -4.0, "hips": .75, "fheel": 28, "fx__trail": 0.0, "fx__spark": 0.5, "fx__shock": 0.5}),
+    (0.78, {"spine": 7, "twist": .35, "bx": -2.0, "hips": .25, "fheel": 8, "x": 4.0, "by": 7.0, "tilt": 24.0, "fx__spark": 0.0, "fx__shock": 0.0, "fx__dust": 0.0}),
     (1.0, HOME),
 ])
 _move("smash_up", [
     # A spinning uppercut leap.
     (0.0, {}),
-    (0.22, {**CROUCH, "by": 15.0, "nu": 120.0, "nl": 150.0, "wa": 150.0, "squint": 0.6, "fx__charge": 0.5,
+    (0.22, {**CROUCH, "spine": 8, "twist": -.8, "hips": -.45, "nheel": 0, "fheel": 0, "by": 15.0, "nu": 120.0, "nl": 150.0, "wa": 150.0, "squint": 0.6, "fx__charge": 0.5,
             "ease": "out"}),
-    (0.33, {"y": -2.0, "by": -2.0, "tilt": -16.0, "head": -24.0, "nu": -30.0, "nl": -50.0, "wa": -60.0,
+    (0.33, {"spine": -13, "twist": .65, "hips": .2, "y": -2.0, "by": -2.0, "tilt": -16.0, "head": -24.0, "nu": -30.0, "nl": -50.0, "wa": -60.0,
             "nleg": a(110.0, 120.0), "fleg": a(80.0, 110.0), "mouth": 1.0, "fx__charge": 0.0, "fx__trail": 1.0,
             "ease": "in"}),
-    (0.44, {"y": 0.0, "spin": -40.0, "nu": -90.0, "nl": -70.0, "wa": -95.0, "fx__spark": 1.0, "fx__trail": 1.0,
+    (0.44, {"spine": -8, "twist": .95, "hips": .5, "y": 0.0, "spin": -40.0, "by": 6.0, "nu": -90.0, "nl": -70.0, "wa": -95.0, "fx__spark": 1.0, "fx__trail": 1.0,
             "ease": "lin"}),
-    (0.56, {"y": -2.0, "spin": -10.0, "nu": -140.0, "nl": -160.0, "wa": -170.0, "fx__spark": 0.3, "fx__trail": 1.0}),
+    (0.56, {"spine": -5, "twist": .4, "hips": .2, "y": -2.0, "spin": -10.0, "by": 6.0, "nu": -140.0, "nl": -160.0, "wa": -170.0, "fx__spark": 0.3, "fx__trail": 1.0}),
     (0.78, {**CROUCH, "y": 0.0, "spin": 0.0, "by": 10.0, "fx__trail": 0.0, "fx__spark": 0.0, "fx__dust": 0.8}),
     (1.0, {**HOME, "fx__dust": 0.0}),
 ])
@@ -891,14 +914,14 @@ _move("smash_down", [
     # A breakdance sweep: drops to its hands and scissors the blade round
     # in front and behind.
     (0.0, {}),
-    (0.22, {**CROUCH, "by": 16.0, "tilt": 30.0, "nu": 60.0, "nl": 80.0, "wa": 90.0, "fu": 90.0, "fl": 90.0,
+    (0.22, {**CROUCH, "spine": 8, "twist": -.7, "hips": -.4, "by": 16.0, "tilt": 30.0, "nu": 60.0, "nl": 80.0, "wa": 90.0, "fu": 90.0, "fl": 90.0,
             "ease": "out"}),
-    (0.33, {"by": 17.0, "tilt": 40.0, "nu": 10.0, "nl": 10.0, "wa": 8.0, "nleg": g(24.0, 0.0), "mouth": 0.9,
+    (0.33, {"spine": 10, "twist": .9, "hips": .75, "fheel": 27, "by": 17.0, "tilt": 40.0, "nu": 10.0, "nl": 10.0, "wa": 8.0, "nleg": g(24.0, 0.0), "mouth": 0.9,
             "fx__trail": 1.0, "fx__spark": 1.0, "fx__dust": 1.0, "ease": "in"}),
-    (0.44, {"fx__trail": 0.0, "fx__spark": 0.3}),
-    (0.56, {"tilt": 20.0, "nu": 170.0, "nl": 172.0, "wa": 176.0, "nleg": g(14.0), "fleg": g(-22.0, 0.0),
+    (0.44, {"spine": 6, "twist": .5, "hips": .5, "fheel": 15, "fx__trail": 0.0, "fx__spark": 0.3}),
+    (0.56, {"spine": -8, "twist": -.9, "hips": -.8, "nheel": 26, "fheel": 0, "tilt": 20.0, "nu": 170.0, "nl": 172.0, "wa": 176.0, "nleg": g(14.0), "fleg": g(-22.0, 0.0),
             "fx__trail": 1.0, "fx__spark": 1.0, "ease": "in"}),
-    (0.67, {"fx__trail": 0.0, "fx__spark": 0.3, "fx__dust": 0.3}),
+    (0.67, {"spine": -5, "twist": -.55, "hips": -.45, "nheel": 13, "fx__trail": 0.0, "fx__spark": 0.3, "fx__dust": 0.3}),
     (1.0, {**HOME, "fx__dust": 0.0}),
 ])
 _move("air_neutral", [
@@ -913,42 +936,42 @@ _move("air_neutral", [
 _move("air_forward", [
     # An overhead chop in the air that spikes.
     (0.0, AIR),
-    (0.25, {"tilt": -14.0, "head": -12.0, "nu": -120.0, "nl": -150.0, "wa": -170.0, "nleg": a(110.0, 80.0),
+    (0.25, {"spine": -12, "twist": -.9, "hips": -.45, "tilt": -14.0, "head": -12.0, "nu": -120.0, "nl": -150.0, "wa": -170.0, "nleg": a(110.0, 80.0),
             "fleg": a(130.0, 100.0), "ease": "out"}),
-    (0.375, {"tilt": 30.0, "head": 16.0, "nu": 50.0, "nl": 70.0, "wa": 95.0, "nleg": a(0.0, 90.0), "fleg": a(30.0, 120.0),
+    (0.375, {"spine": 14, "twist": .9, "hips": .55, "tilt": 30.0, "head": 16.0, "nu": 50.0, "nl": 70.0, "wa": 95.0, "nleg": a(0.0, 90.0), "fleg": a(30.0, 120.0),
              "mouth": 1.0, "fx__trail": 1.0, "fx__spark": 1.0, "ease": "in"}),
-    (0.5, {"fx__trail": 0.0, "fx__spark": 0.4}),
+    (0.5, {"spine": 11, "twist": .65, "hips": .3, "fx__trail": 0.0, "fx__spark": 0.4}),
     (1.0, AIR),
 ], base=AIR)
 _move("air_back", [
     # A mule kick behind it, both feet.
     (0.0, AIR),
-    (0.17, {"tilt": 20.0, "head": 10.0, "nleg": a(30.0, 150.0), "fleg": a(50.0, 160.0), "ease": "out"}),
-    (0.33, {"tilt": 36.0, "head": 20.0, "hx": 2.0, "nleg": a(170.0, 178.0), "fleg": a(160.0, 168.0), "mouth": 1.0,
+    (0.17, {"spine": 8, "twist": .6, "hips": -.35, "tilt": 20.0, "head": 10.0, "nleg": a(30.0, 150.0), "fleg": a(50.0, 160.0), "ease": "out"}),
+    (0.33, {"spine": 12, "twist": .85, "hips": -.85, "tilt": 36.0, "head": 20.0, "hx": 2.0, "nleg": a(170.0, 178.0), "fleg": a(160.0, 168.0), "mouth": 1.0,
             "fx__spark": 1.0, "ease": "in"}),
-    (0.5, {"fx__spark": 0.3}),
+    (0.5, {"spine": 7, "twist": .5, "hips": -.45, "fx__spark": 0.3}),
     (1.0, AIR),
 ], base=AIR)
 _move("air_up", [
     # A backflip slash, blade sweeping overhead from front to back.
     (0.0, AIR),
-    (0.17, {"spin": 10.0, "nu": 20.0, "nl": 20.0, "wa": 10.0, "ease": "out"}),
-    (0.33, {"spin": -20.0, "tilt": -10.0, "head": -24.0, "nu": -60.0, "nl": -70.0, "wa": -70.0, "fx__trail": 1.0,
+    (0.17, {"spine": 6, "twist": -.6, "hips": -.2, "spin": 10.0, "nu": 20.0, "nl": 20.0, "wa": 10.0, "ease": "out"}),
+    (0.33, {"spine": -9, "twist": .5, "hips": .2, "spin": -20.0, "by": 5.0, "tilt": -10.0, "head": -24.0, "nu": -60.0, "nl": -70.0, "wa": -70.0, "fx__trail": 1.0,
             "ease": "in"}),
-    (0.5, {"spin": -40.0, "nu": -110.0, "nl": -120.0, "wa": -120.0, "mouth": 1.0, "fx__trail": 1.0, "fx__spark": 1.0,
+    (0.5, {"spine": -8, "twist": .9, "hips": .45, "spin": -40.0, "by": 8.0, "nu": -110.0, "nl": -120.0, "wa": -120.0, "mouth": 1.0, "fx__trail": 1.0, "fx__spark": 1.0,
            "ease": "lin"}),
-    (0.67, {"spin": -30.0, "nu": -160.0, "nl": -170.0, "wa": -178.0, "fx__trail": 1.0, "fx__spark": 0.3}),
-    (0.83, {"fx__trail": 0.0, "fx__spark": 0.0}),
+    (0.67, {"spine": -3, "twist": .6, "hips": .25, "spin": -30.0, "by": 4.0, "nu": -160.0, "nl": -170.0, "wa": -178.0, "fx__trail": 1.0, "fx__spark": 0.3}),
+    (0.83, {"spine": 0, "twist": .25, "hips": .1, "fx__trail": 0.0, "fx__spark": 0.0}),
     (1.0, {**AIR, "spin": 0.0}),
 ], base=AIR)
 _move("air_down", [
     # A feet-first stomp dive.
     (0.0, AIR),
-    (0.29, {"y": -8.0, "tilt": -8.0, "nleg": a(-20.0, 60.0), "fleg": a(0.0, 80.0), "nu": -60.0, "nl": -80.0,
+    (0.29, {"spine": -8, "twist": -.5, "hips": -.3, "y": -2.0, "tilt": -8.0, "nleg": a(-20.0, 60.0), "fleg": a(0.0, 80.0), "nu": -60.0, "nl": -80.0,
             "wa": -100.0, "fu": -100.0, "fl": -120.0, "ease": "out"}),
-    (0.43, {"y": 2.0, "tilt": 4.0, "head": 10.0, "nleg": a(95.0, 92.0), "fleg": a(88.0, 86.0), "mouth": 1.0,
+    (0.43, {"spine": 4, "twist": .65, "hips": .4, "y": 2.0, "tilt": 4.0, "head": 10.0, "nleg": a(95.0, 92.0), "fleg": a(88.0, 86.0), "mouth": 1.0,
             "fx__spark": 1.0, "fx__speed": 1.0, "ease": "in"}),
-    (0.86, {"y": 4.0, "fx__spark": 0.6, "fx__speed": 1.0}),
+    (0.86, {"spine": 3, "twist": .4, "hips": .2, "y": 4.0, "fx__spark": 0.6, "fx__speed": 1.0}),
     (1.0, {**AIR, "fx__speed": 0.0, "fx__spark": 0.0}),
 ], base=AIR)
 _move("air_land", [
@@ -970,13 +993,13 @@ _move("rock_toss", [
 _move("shiv_lunge", [
     # Side special: a darting lunge with the blade straight out.
     (0.0, {}),
-    (0.22, {"x": -4.0, "by": 10.0, "tilt": 8.0, "nu": 150.0, "nl": 170.0, "wa": 175.0, "fu": 40.0, "fl": 20.0,
+    (0.22, {"spine": -9, "twist": -.95, "hips": -.45, "nheel": 10, "fheel": 0, "x": -4.0, "by": 10.0, "tilt": 8.0, "nu": 155.0, "nl": 110.0, "wa": 168.0, "fu": 75.0, "fl": 15.0,
             "nleg": g(10.0), "fleg": g(-16.0), "squint": 0.6, "ease": "out"}),
-    (0.33, {"x": 5.0, "by": 6.0, "tilt": 30.0, "head": 18.0, "nu": 2.0, "nl": 0.0, "wa": 0.0, "fu": 170.0, "fl": 175.0,
+    (0.33, {"spine": 8, "twist": .85, "bx": -5.0, "hips": .65, "nheel": 0, "fheel": 0, "x": 5.0, "by": 6.0, "tilt": 30.0, "head": 18.0, "nu": 2.0, "nl": 0.0, "wa": 0.0, "fu": 170.0, "fl": 175.0,
             "nleg": g(30.0, 4.0), "fleg": g(-6.0, 8.0), "mouth": 1.0, "fx__trail": 1.0, "fx__speed": 1.0,
             "fx__spark": 1.0, "ease": "in"}),
-    (0.67, {"x": 7.0, "fx__trail": 0.0, "fx__speed": 1.0, "fx__spark": 0.6, "ease": "lin"}),
-    (0.78, {"x": 6.0, "by": 9.0, "tilt": 10.0, "nleg": g(28.0), "fleg": g(4.0), "fx__speed": 0.0, "fx__spark": 0.0,
+    (0.67, {"spine": 7, "twist": .65, "bx": -6.0, "hips": .45, "x": 7.0, "fx__trail": 0.0, "fx__speed": 1.0, "fx__spark": 0.6, "ease": "lin"}),
+    (0.78, {"spine": 4, "twist": .4, "bx": -6.0, "hips": .25, "fheel": 15, "x": 6.0, "by": 9.0, "tilt": 10.0, "nleg": g(28.0), "fleg": g(4.0), "fx__speed": 0.0, "fx__spark": 0.0,
             "fx__dust": 1.0}),
     (1.0, {**HOME, "x": 3.0, "fx__dust": 0.0}),
 ])
