@@ -21,8 +21,9 @@ GROUND = 153.0
 BODY_BOX = (88, 67, 230, 154)
 ROWS = [('idle', 16, 75), ('walk', 16, 65), ('run', 16, 40),
         ('turnaround', 5, 44), ('notice', 8, 50), ('windup', 8, 40), ('attack_side', 12, 40),
-        ('hit', 8, 50), ('death', 18, 55), ('death_idle', 6, 150)]
-LOOPS = {'idle', 'walk', 'run', 'windup', 'death_idle'}
+        ('hit', 8, 50), ('death', 18, 55), ('death_idle', 6, 150),
+        ('jump_squat', 6, 40), ('jump', 8, 50), ('fall', 6, 65), ('land', 5, 45)]
+LOOPS = {'idle', 'walk', 'run', 'death_idle', 'fall'}
 TRAITS = ['enemy', 'fantasy', 'monster', 'rat', 'rodent', 'quadruped']
 ACTOR_METADATA = {
     'actor': {'character_id': TARGET_NAME, 'display_name': 'Giant Rat'},
@@ -44,7 +45,7 @@ ACTOR_METADATA = {
     },
     'tags': TRAITS,
     'authoring_description': 'A large rat with coarse brown-grey fur, rounded ears, long incisors, bare paws and a tapered scaly tail.',
-    'gameplay_description': 'It sniffs, crouches low, darts forward with its jaws open and retreats after it bites.',
+    'gameplay_description': 'It rocks onto its hind paws, rears, and springs forward with its jaws open before landing and recovering.',
 }
 
 INK = '#292327'
@@ -251,6 +252,7 @@ def _render_side_frame(anim, i, n):
     cyc = math.tau*t
     gait = stride = lift = pitch = bob = stretch = crouch = rear = strike = hurt = dead = 0.0
     mouth = sniff = ears = bristle = 0.0
+    load = tuck = reach = settle = airborne = 0.0
     lash = .32*math.sin(cyc)
     if anim == 'idle':
         bob = .8*math.sin(cyc)
@@ -271,22 +273,59 @@ def _render_side_frame(anim, i, n):
         bob = -3*rear
         mouth = .13*rear
         sniff = .45*math.sin(cyc*3)
-    elif anim == 'windup':
-        crouch = .90+.10*math.sin(cyc)
-        pitch = 4*crouch
-        ears = -.8
-        mouth = .48+.10*math.sin(cyc)
-        bristle = 1.0
-        lash = math.sin(cyc*2)
+    elif anim in ('windup', 'jump_squat'):
+        # Gather over the hind paws, then lift the chest and fold the
+        # forepaws. The last sample is the launch-ready pose, not idle.
+        load = track(t, [(0,0),(.32,.95),(.58,1),(1,.72)])
+        rear = track(t, [(0,0),(.28,.10),(.67,.85),(1,1)])
+        crouch = .72*load*(1-.60*rear)
+        pitch = 6*load-36*rear
+        bob = -3*rear
+        tuck = rear
+        ears = -.20-.55*load
+        mouth = (.16+.46*rear) if anim=='windup' else .05
+        bristle = load if anim=='windup' else .25*load
+        lash = -.35*load
     elif anim == 'attack_side':
-        strike = track(t, [(0,.85),(.12,1),(.25,.82),(.55,.32),(1,0)])
-        stretch = 11*strike
-        pitch = -5*strike
-        bob = -5*strike
-        ears = -.85*strike
-        mouth = track(t, [(0,1),(.12,.92),(.25,0),(.4,.14),(1,0)])
-        bristle = strike
-        lash = .95*strike
+        # The active bite starts at frame zero. Never hide anticipation
+        # inside the active hitbox window. Follow through, catch the floor
+        # with the forepaws, then gather the hind feet beneath the body.
+        strike = track(t, [(0,1),(.12,1),(.25,.80),(.48,.20),(1,0)])
+        reach = track(t, [(0,1),(.18,1),(.38,.65),(.70,.10),(1,0)])
+        airborne = track(t, [(0,.95),(.12,1),(.35,.15),(.45,0),(1,0)])
+        settle = track(t, [(0,0),(.24,0),(.46,1),(.72,.24),(1,0)])
+        stretch = 15*strike-5*settle
+        pitch = -9*airborne+9*settle
+        bob = -8*airborne+5*settle
+        ears = -.9*strike-.25*settle
+        mouth = track(t, [(0,1),(.12,.85),(.25,0),(.48,.06),(1,0)])
+        bristle = max(strike,.45*settle)
+        lash = .9*strike-.5*settle
+    elif anim in ('jump','fall'):
+        # These rows pose a body whose vertical trajectory is owned by
+        # simulation. They do not grant Jump to the rat or add a root hop.
+        airborne = 1.
+        if anim=='jump':
+            rise = track(t, [(0,1),(.35,.85),(1,0)])
+            rear = .42*rise
+            pitch = -24*rise+3*(1-rise)
+            stretch = 11*rise
+            reach = .55*rise
+            tuck = 1-.65*rise
+        else:
+            pitch = 9+2*math.sin(cyc)
+            reach = .75
+            tuck = .36
+        ears = -.6
+        lash = .5
+    elif anim == 'land':
+        settle = track(t, [(0,.82),(.25,1),(.60,.42),(1,0)])
+        crouch = .52*settle
+        pitch = 12*settle
+        bob = 3*settle
+        stretch = -6*settle
+        ears = -.45*settle
+        lash = -.65*settle
     elif anim == 'hit':
         hurt = track(t, [(0,.70),(.2,1),(.65,.25),(1,0)])
         pitch = -11*hurt
@@ -307,8 +346,9 @@ def _render_side_frame(anim, i, n):
         raise ValueError(anim)
 
     c = PartScene(sys.modules[__name__])
-    origin = (139-7*crouch+10*strike-8*hurt-3*dead,
-              102+bob+8*crouch+20*dead)
+    lift_rear = rear if anim in ('windup','jump_squat','jump','fall') else 0.
+    origin = (139-7*crouch-12*lift_rear+9*strike-8*hurt-3*dead,
+              102+bob+8*crouch+20*dead+3*load)
 
     def B(x,y):
         return add(origin, rot((x*(1+stretch*.009),y*(1-.23*crouch-.18*dead)), pitch))
@@ -328,7 +368,9 @@ def _render_side_frame(anim, i, n):
     tsx,tsy=1.,1.
     def T(x,y):
         return ((x+43)*tsx,(y-9)*tsy)
-    with c.part('tail',key=('tail',tail_lash,tail_dead),at=B(-43,9),degrees=pitch):
+    # A counterbalancing tail is not rigidly tied to the pitching chest.
+    tail_pitch = pitch+42*lift_rear-7*settle
+    with c.part('tail',key=('tail',tail_lash,tail_dead),at=B(-43,9),degrees=tail_pitch):
         root = T(-43,9)
         end = T(-116,15-9*tail_lash+17*tail_dead)
         tail = _curve([root,T(-68,33),T(-102,36),T(-112,23),
@@ -361,11 +403,22 @@ def _render_side_frame(anim, i, n):
             fx += gx
             fy += dy
         if rear and front:
-            fx += 4*rear if near else 9*rear
-            fy -= (15 if near else 22)*rear
-        if strike:
-            fx += (22 if front else -12)*strike
-            fy -= (16 if front else 6)*strike
+            if lift_rear:
+                fx -= (9 if near else 13)*rear
+                fy -= (27 if near else 32)*rear
+            else:
+                fx += 4*rear if near else 9*rear
+                fy -= (15 if near else 22)*rear
+        if load and not front:
+            fx += (4 if near else 9)*load
+        if anim in ('jump','fall'):
+            fx += (19 if front else -7)*reach
+            fx += (-9 if front else 14)*tuck
+            fy -= (23 if front else 20)*tuck
+        elif strike or settle:
+            fx += (30 if front else -14)*reach
+            fy -= (13 if front else 12)*airborne
+            fx += (-5 if front else 10)*settle
         if hurt:
             fx -= 8*hurt
             fy -= (7 if front else 3)*hurt
@@ -377,11 +430,11 @@ def _render_side_frame(anim, i, n):
         # The hind thigh joins the rump with a broad root. The foreleg
         # has a slimmer shoulder and an elbow that bends behind the wrist.
         if front:
-            knee = add(mix(top,foot,.43),(-10+3*strike,0))
+            knee = add(mix(top,foot,.43),(-10+9*reach-9*tuck,-4*tuck))
             ankle = mix(knee,foot,.84)
             radii=(8.5 if near else 6.2,4.8,2.7)
         else:
-            knee = add(mix(top,foot,.47),(13-3*dead,-3))
+            knee = add(mix(top,foot,.47),(13-3*dead+7*load-7*airborne,-3-6*load))
             ankle = add(mix(knee,foot,.70),(-9,-1))
             radii=(12.5 if near else 10,8.2 if near else 5.4,3.2)
         track_name=('near' if near else 'far')+('_fore' if front else '_hind')
@@ -443,7 +496,8 @@ def _render_side_frame(anim, i, n):
     # The face has its own pivot at the neck. The long snout and cheek
     # move together. The jaw opens about the cheek instead of scaling.
     headroot = B(34,-12)
-    ha = pitch-12*rear+9*crouch-4*strike-8*hurt+23*dead+2*sniff
+    # Look at the target while the chest rears; the neck counter-rotates.
+    ha = pitch-12*rear+29*lift_rear+9*crouch-4*strike-8*hurt+23*dead+2*sniff
     def HW(x,y):
         return add(headroot,rot((x*1.0,y*1.0),ha))
     def H(x,y):

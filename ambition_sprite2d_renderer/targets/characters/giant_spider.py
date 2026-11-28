@@ -31,7 +31,7 @@ BODY_BOX = (77, 86, 223, 170)
 ROWS = [('idle', 12, 100), ('walk', 16, 65), ('run', 16, 45),
         ('turnaround', 5, 44), ('notice', 8, 70), ('windup', 8, 60), ('attack_side', 12, 50),
         ('hit', 8, 55), ('death', 18, 65), ('death_idle', 6, 150)]
-LOOPS = {'idle', 'walk', 'run', 'windup', 'death_idle'}
+LOOPS = {'idle', 'walk', 'run', 'death_idle'}
 TRAITS = ['enemy', 'fantasy', 'monster', 'spider', 'arachnid']
 ACTOR_METADATA = {
     'actor': {'character_id': TARGET_NAME, 'display_name': 'Giant Spider'},
@@ -234,6 +234,7 @@ def _render_side_frame(anim, i, n):
     gait = 0.0
     bob = 1.1*math.sin(cyc)
     rear = strike = recoil = curl = 0.0
+    load = extension = landing = 0.0
     gape = .12 + .06*math.sin(cyc)
     alarm = 0.0
     if anim in ('walk', 'run'):
@@ -245,15 +246,20 @@ def _render_side_frame(anim, i, n):
         gape = .4*alarm
         bob = 0
     elif anim == 'windup':
-        rear = .98 + .02*math.sin(cyc)
-        gape = .9 + .08*math.sin(cyc)
-        bob = 0
+        # Six supporting legs brace, the front pair folds up and back,
+        # and the second pair lifts late. The fangs open as the body rocks.
+        load = track(t, [(0,0),(.34,1),(.72,.94),(1,.82)])
+        rear = track(t, [(0,0),(.30,.20),(.76,1),(1,1)])
+        gape = track(t, [(0,.12),(.42,.40),(.82,1),(1,1)])
+        bob = 6*load-6*rear
     elif anim == 'attack_side':
-        # The active strike comes first. The rest of the row is recovery.
-        strike = track(t, [(0,.9),(.12,1),(.20,.87),(.42,.43),(.72,.08),(1,0)])
-        gape = track(t, [(0,.95),(.12,.75),(.20,.05),(.35,.2),(1,.12)])
-        rear = track(t, [(0,.12),(.2,0),(.75,.08),(1,0)])
-        bob = 0
+        # Active fangs are extended immediately. The first legs reach,
+        # plant, and absorb the lunge before the rear legs gather again.
+        strike = track(t, [(0,1),(.12,1),(.24,.76),(.52,.20),(1,0)])
+        extension = track(t, [(0,1),(.18,1),(.34,.77),(.70,.15),(1,0)])
+        landing = track(t, [(0,0),(.20,0),(.44,1),(.72,.24),(1,0)])
+        gape = track(t, [(0,1),(.12,.80),(.24,.02),(.50,.14),(1,.12)])
+        bob = -4*strike+6*landing
     elif anim == 'hit':
         recoil = track(t, [(0,.75),(.2,1),(.58,.35),(1,0)])
         gape = .7*recoil
@@ -264,8 +270,9 @@ def _render_side_frame(anim, i, n):
         gape = track(t, [(0,.7),(.28,1),(.65,.4),(1,.05)]) if anim=='death' else .05
         bob = 0
     c = PartScene()
-    origin = (SIDE_PAD + 134 - 8*rear + 14*strike - 7*recoil, 123 + bob + 19*curl - 5*rear)
-    pitch = -18*rear + 10*strike - 9*recoil + 10*curl
+    origin = (SIDE_PAD + 134 - 8*rear - 8*load + 13*strike - 7*recoil,
+              123 + bob + 19*curl - 5*rear - 4*load)
+    pitch = -18*rear - 5*load + 8*strike + 4*landing - 9*recoil + 10*curl
 
     def B(x,y):
         return add(origin, rot((x,y), pitch))
@@ -294,18 +301,24 @@ def _render_side_frame(anim, i, n):
             fx += 11*gait*math.cos(p)
             fy -= 12*gait*max(0,math.sin(p))
         if k == 0:
-            fx += 4*rear + 8*strike
-            fy -= (63 if near else 49)*rear + 10*strike
+            fx += 4*rear - 24*load + 19*extension
+            fy -= (63 if near else 49)*rear + 13*strike
         elif k == 1:
-            fx += 5*rear + 5*strike
-            fy -= (21 if near else 15)*rear
+            fx += 5*rear + 12*extension
+            fy -= (21 if near else 15)*rear + 5*strike
+        else:
+            # Rear feet stay on the ground; flex the supporting legs
+            # beneath the retreating body rather than sliding them back.
+            fx += (7 if k==2 else 3)*load + (8 if k==2 else 5)*landing
         fx += (k-1.5)*3*recoil
         kx,ky = knees[k]
         knee = B(kx + .31*(fx-feet[k]), ky - .20*(gy-fy))
         if rear and k == 0:
             knee = mix(knee,B(55 if near else 36,-43 if near else -54),rear)
-        if strike and k == 0:
-            knee = mix(knee,B(72 if near else 53,-15 if near else -21),strike)
+        if load and k>=2:
+            knee = mix(knee,B(kx-7,ky-8),load)
+        if extension and k == 0:
+            knee = mix(knee,B(77 if near else 57,-12 if near else -19),extension)
         foot = (fx+SIDE_PAD,fy)
         if curl:
             # The rear legs fold backwards; front legs curl towards the
