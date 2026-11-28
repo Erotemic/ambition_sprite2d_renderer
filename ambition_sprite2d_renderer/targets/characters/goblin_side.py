@@ -677,20 +677,8 @@ class SideGoblinGenerator(CharacterGenerator):
             self._blit(img, ("goblin_fx_shock", pal["eye"], S), (2 * rx + 4, 2 * ry + 4), (rx + 2, ry + 2),
                        lambda d: d.ellipse((2, 2, 2 * rx + 2, 2 * ry + 2), outline=with_alpha(pal["eye"], 230), width=max(1, int(1.4 * S))),
                        (x, ground), 0.0, shock, "shock")
-        hit = fx.get("hit", 0.0)
-        if hit > 0.02:
-            r = 10 * S
-
-            def burst(d, r=r):
-                pts = []
-                for k in range(16):
-                    ang = math.radians(k * 22.5 - 90)
-                    rr = r if k % 2 == 0 else r * 0.4
-                    pts.append((r + 2 + math.cos(ang) * rr, r + 2 + math.sin(ang) * rr))
-                d.polygon(pts, fill=(255, 236, 120, 255), outline=outline)
-
-            self._blit(img, ("goblin_fx_hit", S), (2 * r + 4, 2 * r + 4), (r + 2, r + 2), burst,
-                       (body[0] + 8 * S, body[1] - 4 * S), 0.0, hit, "hit")
+        # Damage impact feedback is emitted by the engine at the resolved
+        # contact point. A reaction clip must not paint its own hit burst.
         flash = fx.get("flash", 0.0)
         if flash > 0.02:
             r = 22 * S
@@ -1062,10 +1050,9 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
         self.name = self.target = "goblin_spear_enemy" if spear else "goblin_heavy_enemy" if heavy else "goblin_enemy"
         self._attack = enemy.attack_pose(heavy, spear)
         self._locomotion = enemy.transitions(heavy, spear)
+        self._reactions = enemy.reactions(heavy, spear)
         from . import _goblin_movement_attacks as movement_combat
-        home = enemy.idle(0., heavy)
-        if spear:
-            home.update(nu=35.,nl=8.,wa=-16.)
+        home = enemy.idle(0., heavy, spear)
         names = ('jumping_overhead', 'landing_strike') if heavy else ('aerial_thrust',) if spear else tuple(MOVEMENT_ATTACKS)
         self._movement_attacks = {name: movement_combat.candidate(MOVES, name, heavy=heavy, spear=spear, home=home)
                                   for name in names}
@@ -1079,7 +1066,7 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
     def pose_at(self, animation, t):
         from . import _goblin_enemy_motion as enemy
         if animation == "turnaround":
-            return GoblinPose.from_moves(MOVES.turnaround(t, enemy.idle(0., self.heavy)))
+            return GoblinPose.from_moves(MOVES.turnaround(t, enemy.idle(0., self.heavy, self.spear)))
         if animation == "attack_side":
             return GoblinPose.from_moves(self._attack(t))
         if animation in self._movement_attacks:
@@ -1090,10 +1077,12 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
             return GoblinPose.from_moves(self._locomotion[animation](t))
         if animation == "fall":
             return GoblinPose.from_moves(MOVES.falling(t,heavy=self.heavy,spear=self.spear))
+        if animation in self._reactions:
+            return GoblinPose.from_moves(self._reactions[animation](t))
         if animation == "idle":
-            return GoblinPose.from_moves(enemy.idle(t, self.heavy))
+            return GoblinPose.from_moves(enemy.idle(t, self.heavy, self.spear))
         if animation == "notice":
-            return GoblinPose.from_moves(enemy.notice(t, self.heavy))
+            return GoblinPose.from_moves(enemy.notice(t, self.heavy, self.spear))
         return super().pose_at(animation, t)
 
     def _strike_rows(self):

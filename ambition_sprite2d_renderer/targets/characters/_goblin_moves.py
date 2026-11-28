@@ -52,6 +52,8 @@ from functools import lru_cache
 from typing import Callable, Dict, List, Sequence, Tuple, Union
 
 from ._goblin_motion import GOBLIN_LOOPS, GOBLIN_ROWS
+from . import _goblin_reactions as REACTIONS
+import sys as _sys
 
 Leg = Tuple[str, float, float]
 Value = Union[float, bool, Leg]
@@ -206,13 +208,7 @@ W = TAU
 
 
 def idle(t: float) -> Pose:
-    """Jittery: bouncing on its toes, head darting, the blade twitching."""
-    w = W * t
-    dart = 1.0 if 0.375 <= t < 0.625 else 0.0
-    return S(by=3.0 + 1.6 * abs(math.sin(w)), tilt=8.0 + 2.0 * math.sin(w), head=4.0 - 8.0 * dart + 2.0 * math.sin(2 * w),
-             hx=1.0 + 1.5 * dart, nu=22.0 + 4.0 * math.sin(w + 1.0), nl=-8.0 + 6.0 * math.sin(w + 1.4),
-             wa=-38.0 + 10.0 * math.sin(w + 1.8), fu=118.0 + 4.0 * math.sin(w), blink=0.75 <= t < 0.875,
-             squint=0.12 + 0.1 * dart)
+    return REACTIONS.ready(_sys.modules[__name__],t)
 
 
 def stride_foot(t, centre, stride, lift, duty, heel_max):
@@ -487,7 +483,7 @@ def _move(name: str, keys: Sequence[Key], base: Pose = STANCE, extra=None) -> No
 
 def locomotion_keys(name, *, heavy=False, spear=False, home=None):
     """Movement-only key poses. They do not change root velocity or timers."""
-    home=S() if home is None else dict(home)
+    home=idle(0.) if home is None else dict(home)
     def carry(**fields):
         p=S(**fields)
         if heavy:
@@ -556,10 +552,11 @@ def locomotion_keys(name, *, heavy=False, spear=False, home=None):
 
 # Legacy rows retain their published timing and clip names.
 _move('jump',locomotion_keys('jump'))
-def sword_cut_keys(ready_t, contact_t, release_t):
+def sword_cut_keys(ready_t, contact_t, release_t, *, home=None):
     """A short overhead cut with a planted rear toe and a late wrist release."""
+    home=idle(0.) if home is None else dict(home)
     return [
-        (0., S()),
+        (0., home),
         (ready_t*.55, S(by=7., bx=-3., tilt=-5., spine=-7., twist=-.55,
                         hips=-.3, nu=-54., nl=-109., wa=-122., fu=103., fl=54.,
                         nleg=g(13.), fleg=g(-12.), head=-4., mouth=.15)),
@@ -576,27 +573,20 @@ def sword_cut_keys(ready_t, contact_t, release_t):
         (release_t+(1-release_t)*.45, S(by=7., bx=-2., tilt=12., spine=4.,
                       twist=.2, hips=.2, fheel=8., nu=62., nl=15., wa=-5.,
                       fu=106., fl=55., nleg=g(15.), fleg=g(-11.), head=2.)),
-        (1., S()),
+        (1., home),
     ]
 
 
 # These contact keys are already on the seven-frame clock. The extra load
 # key is between samples; do not snap it forward and delay contact.
 MOVES["slash"] = keyed(sword_cut_keys(1/6, 2/6, 3/6))
-_move("hit", [
-    (0.0, {}),
-    (0.25, {"x": -5.0, "by": 3.0, "tilt": -20.0, "head": -24.0, "hx": -2.0, "nu": -40.0, "nl": -90.0, "wa": -130.0,
-            "fu": -120.0, "fl": -150.0, "nleg": g(18.0, 2.0), "squint": 0.8, "mouth": 1.0, "fx__hit": 1.0,
-            "ease": "out"}),
-    (0.5, {"x": -4.0, "tilt": -14.0, "head": -16.0, "fx__hit": 0.2}),
-    (1.0, {**HOME, "x": -2.0}),
-])
+MOVES['hit'] = REACTIONS.clip(_sys.modules[__name__], 'hit')
 _move("death", [
-    (0.0, {"fx__hit": 1.0}),
+    (0.0, {}),
     (0.14, {"x": -5.0, "tilt": -20.0, "head": -26.0, "nu": -60.0, "nl": -100.0, "wa": -140.0, "fu": -120.0, "fl": -150.0,
-            "squint": 0.9, "mouth": 1.0, "fx__hit": 0.4, "ease": "out"}),
+            "squint": 0.9, "mouth": 1.0, "ease": "out"}),
     (0.43, {"x": -2.0, "by": 10.0, "tilt": 20.0, "head": 24.0, "nu": 90.0, "nl": 50.0, "wa": 30.0, "fu": 100.0,
-            "fl": 110.0, "nleg": g(16.0), "fleg": g(-12.0), "fx__hit": 0.0, "dead": True}),
+            "fl": 110.0, "nleg": g(16.0), "fleg": g(-12.0), "dead": True}),
     (0.71, {**ON_FRONT, "y": 3.0, "dead": True, "fx__dust": 1.0, "ease": "in"}),
     (0.86, {**ON_FRONT, "y": 5.0, "head": 76.0, "dead": True, "fx__dust": 0.4}),
     (1.0, {**ON_FRONT, "dead": True, "wpn": 1.0}),
@@ -751,18 +741,17 @@ _move("parry", [
 
 # Damage.
 _move("launch", [
-    (0.0, {**AIR, "fx__hit": 1.0}),
+    (0.0, {**AIR}),
     (0.2, {"spin": -30.0, "tilt": -10.0, "head": -30.0, "nu": -150.0, "nl": -170.0, "wa": -170.0, "fu": -110.0,
-           "fl": -140.0, "nleg": a(40.0, 60.0), "fleg": a(20.0, 40.0), "mouth": 1.0, "squint": 0.9, "fx__hit": 0.4,
+           "fl": -140.0, "nleg": a(40.0, 60.0), "fleg": a(20.0, 40.0), "mouth": 1.0, "squint": 0.9,
            "fx__speed": 0.8, "ease": "out"}),
-    (1.0, {"spin": -50.0, "fx__hit": 0.0, "fx__speed": 0.5}),
+    (1.0, {"spin": -50.0, "fx__speed": 0.5}),
 ], base=AIR)
 _move("meteor", [
-    (0.0, {**AIR, "fx__hit": 1.0}),
+    (0.0, {**AIR}),
     (0.2, {"spin": 50.0, "tilt": 20.0, "head": 30.0, "nu": -100.0, "nl": -120.0, "wa": -120.0, "fu": -130.0,
-           "fl": -150.0, "nleg": a(-60.0, -40.0), "fleg": a(-80.0, -50.0), "mouth": 1.0, "squint": 0.9,
-           "fx__hit": 0.4, "ease": "out"}),
-    (1.0, {"spin": 70.0, "fx__hit": 0.0}),
+           "fl": -150.0, "nleg": a(-60.0, -40.0), "fleg": a(-80.0, -50.0), "mouth": 1.0, "squint": 0.9, "ease": "out"}),
+    (1.0, {"spin": 70.0}),
 ], base=AIR)
 _move("splat", [
     (0.0, {**AIR, "spin": 40.0, "mouth": 1.0}),
@@ -787,9 +776,8 @@ _move("knockdown", [
 ])
 _move("prone_damage", [
     (0.0, ON_BACK),
-    (0.33, {**ON_BACK, "y": 16.0, "spin": -84.0, "head": -60.0, "nu": -40.0, "fu": -60.0, "nleg": a(-50.0, -10.0),
-            "fx__hit": 1.0, "squint": 1.0, "ease": "out"}),
-    (1.0, {**ON_BACK, "fx__hit": 0.0}),
+    (0.33, {**ON_BACK, "y": 16.0, "spin": -84.0, "head": -60.0, "nu": -40.0, "fu": -60.0, "nleg": a(-50.0, -10.0), "squint": 1.0, "ease": "out"}),
+    (1.0, {**ON_BACK}),
 ])
 _move("getup", [
     (0.0, ON_BACK),
@@ -858,78 +846,28 @@ _move("wall_jump", [
 # the body goes back (``x`` < 0). A recoil ENDS on its settled pose: the game
 # holds a clip's last frame for the hitstun. A launch holds its flight shape,
 # the loose limbs trailing opposite the travel.
-_move("hit_high", [
-    (0.0, {}),
-    # The head snaps back, the chest follows, the blade arm flung up ahead
-    # and the far arm flung back.
-    (0.25, {"x": -4.0, "spin": -14.0, "by": 3.0, "tilt": -18.0, "head": -50.0, "hx": -4.0, "hy": -2.0, "nu": -30.0,
-            "nl": -50.0,
-            "wa": -70.0, "fu": 175.0, "fl": 165.0, "nleg": g(16.0), "fleg": g(-12.0, 2.0), "squint": 1.0,
-            "mouth": 1.0, "fx__hit": 1.0, "ease": "out"}),
-    (1.0, {"x": -3.0, "spin": -8.0, "tilt": -12.0, "head": -36.0, "hx": -3.0, "hy": -1.0, "nu": -6.0, "nl": -20.0,
-           "wa": -40.0,
-           "fu": 160.0, "fl": 150.0, "squint": 0.8, "mouth": 0.7, "fx__hit": 0.0}),
-])
-_move("hit_mid", [
-    (0.0, {}),
-    # Doubled over the blow: hips pushed back, knees giving, arms folding in.
-    (0.25, {"x": -5.0, "spin": 10.0, "by": 10.0, "tilt": 42.0, "head": 40.0, "hx": 2.0, "hy": 3.0, "nu": 95.0,
-            "nl": 10.0, "wa": 178.0, "fu": 80.0, "fl": 0.0, "nleg": g(12.0), "fleg": g(-14.0), "squint": 1.0, "mouth": 1.0,
-            "fx__hit": 1.0, "ease": "out"}),
-    (1.0, {"x": -4.0, "spin": 6.0, "by": 8.0, "tilt": 32.0, "head": 30.0, "nu": 90.0, "nl": 20.0, "wa": 172.0,
-           "fu": 85.0,
-           "fl": 10.0, "squint": 0.9, "mouth": 0.6, "fx__hit": 0.0}),
-])
-_move("hit_low", [
-    (0.0, {}),
-    # The legs are taken: the front foot knocked back and up, the body
-    # pitching forward over it, the arms thrown out for balance.
-    (0.25, {"x": -2.0, "spin": 22.0, "by": 5.0, "tilt": 30.0, "head": -10.0, "nu": -10.0, "nl": -30.0, "wa": -50.0,
-            "fu": -150.0, "fl": -165.0, "nleg": g(-22.0, 16.0), "fleg": g(-2.0), "squint": 0.0, "mouth": 1.0,
-            "fx__hit": 1.0, "ease": "out"}),
-    (1.0, {"x": -2.0, "spin": 16.0, "by": 4.0, "tilt": 24.0, "head": -6.0, "nu": 0.0, "nl": -20.0, "wa": -40.0,
-           "fu": -165.0, "fl": 175.0, "nleg": g(-16.0, 10.0), "squint": 0.1, "mouth": 0.8, "fx__hit": 0.0}),
-])
-_move("hit_air", [
-    (0.0, AIR),
-    # Curled round the blow in the air, knees to the chest, then opening
-    # part way.
-    (0.25, {"x": -4.0, "spin": 18.0, "tilt": 30.0, "head": 30.0, "nu": 95.0, "nl": 20.0, "wa": 100.0, "fu": 80.0,
-            "fl": 10.0, "nleg": a(-40.0, 70.0), "fleg": a(-20.0, 80.0), "squint": 1.0, "mouth": 1.0,
-            "fx__hit": 1.0, "ease": "out"}),
-    (1.0, {"x": -3.0, "spin": 8.0, "tilt": 16.0, "head": 16.0, "nu": 70.0, "nl": 40.0, "wa": 60.0, "fu": 110.0,
-           "fl": 60.0, "nleg": a(0.0, 90.0), "fleg": a(20.0, 100.0), "squint": 0.9, "mouth": 0.7, "fx__hit": 0.0}),
-], base=AIR)
+for _reaction in ('hit_high','hit_mid','hit_low','hit_air'):
+    MOVES[_reaction] = REACTIONS.clip(_sys.modules[__name__],_reaction)
 #: The frame a launch starts on: folded by the hit.
 LAUNCH_HIT = {**AIR, "tilt": 20.0, "head": 16.0, "nu": 80.0, "nl": 40.0, "wa": 60.0, "fu": 100.0, "fl": 70.0,
-              "squint": 1.0, "mouth": 1.0, "fx.hit": 1.0}
+              "squint": 1.0, "mouth": 1.0}
 _move("launch_up", [
     (0.0, LAUNCH_HIT),
     # Thrown upward: arched back, head thrown back, the arms flung up and
     # back over it, the legs hanging long below.
     (0.3, {"y": -8.0, "spin": -24.0, "tilt": -12.0, "head": -44.0, "nu": -108.0, "nl": -116.0, "wa": -112.0,
-           "fu": -84.0, "fl": -94.0, "nleg": a(72.0, 64.0), "fleg": a(60.0, 50.0), "fx__hit": 0.3,
+           "fu": -84.0, "fl": -94.0, "nleg": a(72.0, 64.0), "fleg": a(60.0, 50.0),
            "fx__speed": 0.8, "ease": "out"}),
     (1.0, {"spin": -28.0, "tilt": -14.0, "head": -50.0, "nu": -112.0, "nl": -120.0, "wa": -116.0, "fu": -88.0,
-           "fl": -98.0, "fx__hit": 0.0, "fx__speed": 0.5}),
+           "fl": -98.0, "fx__speed": 0.5}),
 ], base=AIR)
-_move("launch_horizontal", [
-    (0.0, LAUNCH_HIT),
-    # Thrown back along the ground: the hips lead, the body jackknifes round
-    # them, the arms and legs trailing forward toward the hit.
-    (0.3, {"x": -6.0, "y": -8.0, "spin": 44.0, "tilt": 24.0, "head": 50.0, "nu": 22.0, "nl": 30.0, "wa": 34.0,
-           "fu": 36.0, "fl": 44.0, "nleg": a(-28.0, -16.0), "fleg": a(-14.0, -4.0), "fx__hit": 0.3, "fx__speed": 0.9,
-           "ease": "out"}),
-    (1.0, {"x": -7.0, "spin": 48.0, "tilt": 26.0, "head": 54.0, "nu": 18.0, "nl": 26.0, "wa": 30.0, "fu": 32.0,
-           "fl": 40.0, "fx__hit": 0.0, "fx__speed": 0.6}),
-], base=AIR)
+MOVES['launch_horizontal'] = REACTIONS.clip(_sys.modules[__name__], 'launch_horizontal')
 _move("launch_down", [
     (0.0, LAUNCH_HIT),
     # Spiked: pitched head first at the floor, the limbs trailing above.
     (0.3, {"x": 2.0, "y": -14.0, "spin": 140.0, "tilt": 10.0, "head": 10.0, "nu": -100.0, "nl": -112.0,
-           "wa": -120.0, "fu": -76.0, "fl": -90.0, "nleg": a(-96.0, -88.0), "fleg": a(-74.0, -64.0),
-           "fx__hit": 0.3, "fx__speed": 0.8, "ease": "out"}),
-    (1.0, {"spin": 146.0, "nu": -104.0, "nl": -116.0, "wa": -124.0, "fu": -80.0, "fl": -94.0, "fx__hit": 0.0,
+           "wa": -120.0, "fu": -76.0, "fl": -90.0, "nleg": a(-96.0, -88.0), "fleg": a(-74.0, -64.0), "fx__speed": 0.8, "ease": "out"}),
+    (1.0, {"spin": 146.0, "nu": -104.0, "nl": -116.0, "wa": -124.0, "fu": -80.0, "fl": -94.0,
            "fx__speed": 0.5}),
 ], base=AIR)
 
@@ -1154,14 +1092,15 @@ _move("rock_toss", [
     (0.5, {"x": 3.0, "tilt": 20.0, "head": 8.0, "fu": 10.0, "fl": 0.0, "nleg": g(18.0), "mouth": 1.0, "ease": "in"}),
     (1.0, {**HOME, "mouth": 0.6}),
 ], extra=lambda t, p: p.update({"fx.rock": 0.0 if t < 0.36 else min(1.0, 0.001 + (t - 0.36) / 0.64)}))
-def thrust_keys(ready_t, contact_t, release_t):
+def thrust_keys(ready_t, contact_t, release_t, *, home=None):
     """A chambered thrust. The point stays in the attack lane during load.
 
     The body advances by simulation, not by a second large sprite offset.
     The rear foot drives the thrust, and the free hand counterbalances it.
     """
+    home=idle(0.) if home is None else dict(home)
     return [
-        (0., S()),
+        (0., home),
         (ready_t*.52, S(by=7., bx=-3., tilt=5., spine=-8., twist=-.65,
                         hips=-.4, nu=112., nl=-13., wa=-4., fu=104., fl=43.,
                         nleg=g(13.), fleg=g(-14.), head=-4., squint=.4, ease='out')),
@@ -1178,7 +1117,7 @@ def thrust_keys(ready_t, contact_t, release_t):
         (release_t+(1-release_t)*.45, S(by=8., bx=-2., tilt=10., spine=2.,
                       twist=.2, hips=.15, fheel=8., nu=70., nl=-10., wa=-18.,
                       fu=110., fl=60., nleg=g(17.), fleg=g(-12.), head=-4.)),
-        (1., S()),
+        (1., home),
     ]
 
 
@@ -1285,8 +1224,8 @@ _move("throw_down", [
 ], base=GRAB_HOLD)
 _move("grabbed_pummel", [
     (0.0, grabbed(0.0)),
-    (0.33, {**grabbed(0.0), "tilt": -24.0, "head": -30.0, "squint": 1.0, "fx__hit": 1.0, "ease": "out"}),
-    (1.0, {**grabbed(0.0), "fx__hit": 0.0}),
+    (0.33, {**grabbed(0.0), "tilt": -24.0, "head": -30.0, "squint": 1.0, "ease": "out"}),
+    (1.0, {**grabbed(0.0)}),
 ])
 _move("grab_escape", [
     (0.0, grabbed(0.0)),
@@ -1398,7 +1337,6 @@ def _spin_legs(p: Pose) -> None:
 # Movement-derived attacks and the selected aerial use the same authored
 # pose vocabulary. Import at the end to avoid a second rig or cyclic imports.
 from . import _goblin_movement_attacks as MOVEMENT_COMBAT
-import sys as _sys
 from ._goblin_motion import MOVEMENT_ATTACKS
 for _name in MOVEMENT_ATTACKS:
     MOVES[_name] = MOVEMENT_COMBAT.candidate(_sys.modules[__name__], _name)
