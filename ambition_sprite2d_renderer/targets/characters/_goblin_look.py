@@ -625,10 +625,10 @@ class Painter:
                 p.ellipse(c, (0.9, 0.9), pal["eye"], ink, 0.3)
 
     # -- torso ----------------------------------------------------------------------------
-    def torso(self, S, twist=0., *, yaw=None):
+    def torso(self, S, twist=0., *, yaw=None, opposite=False):
         """The shared anatomical projection; explicit yaw or authored twist."""
         from . import _goblin_direction as direction
-        return direction.torso(self, S, direction.chest_yaw(twist) if yaw is None else yaw)
+        return direction.torso(self, S, direction.chest_yaw(twist) if yaw is None else yaw, opposite=opposite)
 
     def pauldron(self, S):
         """Iron over the near shoulder, about the shoulder joint."""

@@ -419,7 +419,11 @@ class SideGoblinGenerator(CharacterGenerator):
         torso_angle = p.tilt*.5+upper_turn
         out: Dict[str, object] = {"body": body, "ground": ground, "S": S, "Sk": Sk,
                                   "pelvis": pelvis, "root": root, "neck_base": at(chest["neck"], torso_angle),
-                                  "torso_angle": torso_angle, "yaw": yaw, "head_yaw": head_yaw}
+                                  "torso_angle": torso_angle, "yaw": yaw, "head_yaw": head_yaw,
+                                  # near/far describes camera depth, NOT handedness.
+                                  # In the reflected half of a canonical front turn,
+                                  # the right arm is on the far plane before reflection.
+                                  "weapon_side": "far" if p.turn_pose and p.turn_mirror else "near"}
         # Head looks down the attack lane independently of chest yaw.
         # The neck follows the chest's collar, and the yawing skull moves
         # its own center back over the neck in front/quarter views.
@@ -439,7 +443,7 @@ class SideGoblinGenerator(CharacterGenerator):
             if p.turn_pose and p.yaw:
                 # Front/quarter turnaround stance has paired hip and foot
                 # positions rather than two profile legs crossing each other.
-                hx = (-7.5 if side == "near" else 7.5)
+                hx = (-1. if side == "near" else 1.) * (9.5 if LOOK.LOOKS[spec.look]["torso"] == "barrel" else 7.5)
             hip = at((hx + sign*2.8*p.hips, hy-9.), p.spin, pelvis)
             leg = p.nleg if side == "near" else p.fleg
             heel = p.nheel if side == "near" else p.fheel
@@ -490,7 +494,9 @@ class SideGoblinGenerator(CharacterGenerator):
         Sk=lay["Sk"]
         upper,lower=spec.arm_upper*Sk,spec.arm_lower*Sk
         radius=upper+lower-.05*Sk
-        near,far=lay["near_arm"],lay["far_arm"]
+        primary=lay['weapon_side']
+        support='far' if primary=='near' else 'near'
+        near,far=lay[primary+'_arm'],lay[support+'_arm']
         # The support hand sits 7.5 units behind the weapon hand on the haft.
         offset=vec(-7.5*Sk,p.wa)
         c2=(far[0][0]-offset[0],far[0][1]-offset[1])
@@ -510,7 +516,7 @@ class SideGoblinGenerator(CharacterGenerator):
             return shoulder,mid,end
         near=solve(near,mix(near[2],target),-1.)
         far=solve(far,mix(far[2],add(near[2],offset)),1.)
-        lay["near_arm"],lay["far_arm"]=near,far
+        lay[primary+"_arm"],lay[support+"_arm"]=near,far
 
     def _ankle_for(self, spec: GoblinSpec, hip: Point, leg, Sk: float, fx0: float, ground: float) -> Tuple[Point, bool]:
         mode = leg[0]
@@ -880,7 +886,7 @@ class SideGoblinGenerator(CharacterGenerator):
                     shape_rig.place(img, part[1], at, deg, name)
 
         def tones(near: bool):
-            return (pal["skin"], pal["skin_sh"]) if near or turn_yaw==1. else (pal["skin_far"], pal["skin_far_sh"])
+            return DIR.limb_tones(pal,near,turn_yaw)
 
         def limb_items(a, b, c, l1, l2, radii, fill, shade, name, wraps=False, sleeve=None):
             r0, r1, r2 = (r * limb for r in radii)
@@ -905,6 +911,8 @@ class SideGoblinGenerator(CharacterGenerator):
 
         supporting = spec.held_item.lower() == "hammer" and p.wpn > .5 and p.grip > .01
         cross = p.fz >= .5 or supporting
+        weapon_side = lay['weapon_side']
+        support_side = 'near' if weapon_side=='far' else 'far'
 
         def arm_items(side: str):
             shoulder, elbow, hand = lay[f"{side}_arm"]
@@ -912,11 +920,11 @@ class SideGoblinGenerator(CharacterGenerator):
             sleeve = None
             if look["sleeve"]:
                 cloth, cloth_sh = pal[look["sleeve"]], pal[look["sleeve"] + "_sh"]
-                sleeve = (cloth, cloth_sh) if near else (cloth_sh, cloth_sh)
+                sleeve = (LOOK.blend(cloth,cloth_sh,0. if near else (1.-turn_yaw)**2),cloth_sh)
             segments = limb_items(shoulder, elbow, hand, spec.arm_upper, spec.arm_lower,
                                   (2.3, 1.7, 1.5), *tones(near), f"{side}_arm",
                                   wraps="wraps" in look["gear"], sleeve=sleeve)
-            turn = p.wa if ((near and p.wpn > .5) or (not near and supporting)) else segments[-1][2]
+            turn = p.wa if ((side==weapon_side and p.wpn > .5) or (side==support_side and supporting)) else segments[-1][2]
             piece = DIR.hand(painter,Sk,near,turn_yaw) if turn_yaw else painter.hand(Sk,near)
             fist = (piece, hand, turn, f"{side}_hand")
             return segments, fist
@@ -927,9 +935,18 @@ class SideGoblinGenerator(CharacterGenerator):
         # Profile/quarter: the far shoulder is occluded by the chest.
         # Front: both shoulders and arms are on the visible plane.
         front = yaw == 1.
+        weapon_behind = weapon_side == 'far' and not front and not cross
+        def weapon():
+            if p.wpn > .5:
+                group([(painter.weapon(Sk,spec.held_item.lower()),lay[weapon_side+'_arm'][2],p.wa,'weapon')])
+        def pauldron(side):
+            if 'pauldron' in look['gear'] and side == weapon_side:
+                group([(painter.pauldron(Sk),lay[side+'_arm'][0],lay['torso_angle'],'pauldron')])
         if not front:
             group(far[:1] if cross else far)
+            pauldron('far')
             if not cross:
+                if weapon_behind:weapon()
                 group([far_hand])
         body, head = lay["body"], lay["head"]
         head_turn = p.head + p.spin
@@ -943,10 +960,11 @@ class SideGoblinGenerator(CharacterGenerator):
         neck = painter.segment(Sk, round(math.hypot(top[0] - base[0], top[1] - base[1]) / Sk, 1), 4.5 * thick, 3.8 * thick, pal["skin"], pal["skin_sh"])
         group([(neck, base, math.degrees(math.atan2(top[1] - base[1], top[0] - base[0])), "neck")])
         leg("near")
-        group([(painter.torso(Sk,yaw=yaw), body, lay["torso_angle"], "torso")])
+        group([(painter.torso(Sk,yaw=yaw,opposite=weapon_side=='far'), body, lay["torso_angle"], "torso")])
         if front or cross:
             group(far if front else far[1:])
-            if not supporting:
+            if front:pauldron('far')
+            if not supporting and weapon_side!='far':
                 group([far_hand])
         squint = round(p.squint * 10.0) / 10.0
         mouth = round(min(1.0, max(0.0, p.mouth)) * 2.0) / 2.0
@@ -955,12 +973,11 @@ class SideGoblinGenerator(CharacterGenerator):
         group([(face, head, head_turn, "head")])
         # Keep the near arm's ink and fill layers together at its elbow.
         group(near)
-        if "pauldron" in look["gear"]:
-            group([(painter.pauldron(Sk), lay["near_arm"][0], lay["torso_angle"], "pauldron")])
-        if p.wpn > .5:
-            group([(painter.weapon(Sk, spec.held_item.lower()), lay["near_arm"][2], p.wa, "weapon")])
-        # Both fists cover the haft. Put the nearer fist last.
-        if supporting:
+        pauldron('near')
+        if not weapon_behind:weapon()
+        # A hand covers its own grip; both fists cover the rigid haft when
+        # supporting. The far arm's depth is independent of weapon identity.
+        if supporting or (weapon_side=='far' and not weapon_behind):
             group([far_hand])
         group([near_hand])
 

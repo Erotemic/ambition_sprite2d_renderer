@@ -40,7 +40,7 @@ _CHESTS = {
               near=(-10,-8),far=(9,-8.5),neck=(2,-10),seam=4.,belt=3.5),
     1.: dict(outline=[(-15,-7),(-11,-11),(0,-12),(11,-11),(15,-7),
                        (14,2),(10,10),(0,11.5),(-10,10),(-14,2)],
-             near=(-12,-8),far=(12,-8),neck=(0,-10),seam=0.,belt=0.),
+             near=(-13.4,-7.5),far=(13.4,-7.5),neck=(0,-10),seam=0.,belt=0.),
 }
 
 # Barrel shoulders are broader and taller. Pot bellies remain low and full.
@@ -72,13 +72,13 @@ def chest_geometry(look, yaw):
                 w=w,h=h,yaw=yaw)
 
 
-def torso(painter, S, yaw):
+def torso(painter, S, yaw, *, opposite=False):
     yaw=chest_yaw(0.,yaw)
-    return L.piece(painter.key('directional_torso',yaw), 35,S,
-                   lambda p: _paint_torso(p,painter,chest_geometry(painter.L,yaw)))
+    return L.piece(painter.key('directional_torso',yaw,opposite), 35,S,
+                   lambda p: _paint_torso(p,painter,chest_geometry(painter.L,yaw),opposite=opposite))
 
 
-def _paint_torso(p, painter, g):
+def _paint_torso(p, painter, g, *, opposite=False):
     pal, ink, look=painter.pal,painter.pal['ink'],painter.L
     w,h,yaw=g['w'],g['h'],g['yaw']
     t=g['outline']; seam=g['seam']; belt=g['belt']; outfit=look['outfit']
@@ -182,7 +182,12 @@ def _paint_torso(p, painter, g):
     if outfit=='hide' or 'harness' in look['gear']:
         # One diagonal strap crosses the chest and also wraps the back.
         # The buckle is on the front and the rear has just leather.
-        a=(g['far'][0]-.5,g['far'][1]-2); b=(xleft+2,ybelt+1)
+        # Harness is on the anatomical nonweapon shoulder. When the
+        # canonical turn is reflected, change the projected attachment
+        # before reflection, rather than moving the strap across the chest.
+        shoulder=g['near' if opposite else 'far']
+        a=(shoulder[0]+(.5 if opposite else -.5),shoulder[1]-2)
+        b=(xright-2 if opposite else xleft+2,ybelt+1)
         if back:a=(g['near'][0],g['near'][1]-2);b=(xleft+2,ybelt+1)
         p.inner([(a[0]-1.4*w,a[1]),(a[0]+1.4*w,a[1]),(b[0]+1.4*w,b[1]),(b[0]-1.4*w,b[1])],pal['leather'],clip=t,corner=True)
         if not back:
@@ -363,6 +368,17 @@ def _paint_hats(p,painter,g,front):
         p.arc(((g['center']+(.0 if front else 5.5))*hs,4.1*hs),1.9*hs,300,200,pal['gold'],.85)
 
 
+def limb_tones(pal, near, yaw):
+    """Depth tint, not anatomical skin color. Front limbs share one palette.
+
+    The quarter view still has slight recession, but never inherits the
+    full profile's dark far-leg silhouette.
+    """
+    depth = 0. if near else max(0., 1. - max(0., yaw))**2
+    return (L.blend(pal['skin'], pal['skin_far'], depth),
+            L.blend(pal['skin_sh'], pal['skin_far_sh'], depth))
+
+
 def foot(painter,S,near,yaw):
     """An authored toe-facing-view foot; planted sole is still y=3.6."""
     yaw=head_yaw(yaw);pal=painter.pal;k=1+.3*(painter.L['limb']-1)
@@ -374,7 +390,7 @@ def foot(painter,S,near,yaw):
         else:
             contour=[(-4.6,-1.6),(-1.1,-3.3),(3.1,-2.5),(8.8,-.1),(11,2.4),(8.5,3.6),(-3.5,3.6),(-5.1,1.0)]
             toes=[(3.3,.8),(6.1,1.0),(8.5,1.7)]
-        fill=pal['skin'] if near or yaw==1 else pal['skin_far'];sh=pal['skin_sh'] if near or yaw==1 else pal['skin_far_sh']
+        fill,sh=limb_tones(pal,near,yaw)
         p.shape(L.scaled(contour,k,(0,3.6)),fill,pal['ink'],L.OW,shade=sh,light=pal['skin_lt'],d=(.9,1.1))
         for x,y in toes:
             p.line(L.scaled([(x-.6,y-.4),(x,y+1.4)],k,(0,3.6)),sh,.5)
@@ -383,13 +399,26 @@ def foot(painter,S,near,yaw):
 
 
 def hand(painter,S,near,yaw):
-    """A visible knuckle/palm projection, with the same grip origin."""
+    """Paired palm/knuckle geometry in the grip's local +x frame.
+
+    The opposite hand has its thumb on the other side of the grip axis.
+    The pivot remains the wrist/grip center; no weapon translation follows
+    from the hand artwork. The scene reflection then reflects the whole
+    anatomical assembly, not just its sword.
+    """
     yaw=head_yaw(yaw);pal=painter.pal;k=1+.45*(painter.L['limb']-1)
     def paint(p):
-        fill=pal['skin'] if near or yaw==1 else pal['skin_far'];sh=pal['skin_sh'] if near or yaw==1 else pal['skin_far_sh']
-        contour=[(-3.2,-1.5),(-1.8,-3),(1,-3.4),(3.2,-2.5),(3.9,.2),(3,2.8),(0,3.2),(-2.7,2)]
-        p.shape(L.scaled(contour,k),fill,pal['ink'],L.OW,shade=sh,d=(.8,.9))
-        p.inner(L.scaled([(-2,-1.8),(1,-2.6),(2.8,-1.5),(1.8,.2),(-1.6,.4)],k),L.blend(fill,pal['skin_lt'],.35),clip=L.scaled(contour,k))
-        for x in (.3,1.9):p.line(L.scaled([(x,-2.5),(x+.3,-.7)],k),sh,.5)
-        p.line(L.scaled([(-1.8,.5),(.3,-.1),(1.4,.7),(.9,2)],k),sh,.6)
+        fill,sh=limb_tones(pal,near,yaw)
+        def points(pts):
+            return L.scaled([(x,y if near else -y,*flags) for x,y,*flags in pts],k)
+        contour=points([(-3.2,-1.5),(-1.8,-3),(1,-3.4),(3.2,-2.5),(3.9,.2),
+                        (3,2.8),(0,3.2),(-2.7,2)])
+        p.shape(contour,fill,pal['ink'],L.OW,shade=sh,d=(.8,.9))
+        p.inner(points([(-2,-1.8),(1,-2.6),(2.8,-1.5),(1.8,.2),(-1.6,.4)]),
+                L.blend(fill,pal['skin_lt'],.35),clip=contour)
+        for x in (.3,1.9):p.line(points([(x,-2.5),(x+.3,-.7)]),sh,.5)
+        # Opposing thumb pad, separated from the finger row.
+        thumb=points([(-2,.5),(-.45,-.25),(1.4,.65),(.9,2.0),(-1.1,2.1)])
+        p.inner(thumb,L.blend(fill,pal['skin_lt'],.24),clip=contour)
+        p.line(points([(-1.8,.5),(-.2,-.1),(1.4,.7),(.9,2)]),sh,.6)
     return L.piece(painter.key('directional_hand',yaw,near),10,S,paint)

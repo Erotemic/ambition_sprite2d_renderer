@@ -84,3 +84,59 @@ def test_turn_row_publishes_parts(target,cfg):
     assert all(any(d.track=='torso' for d in frame) for frame in draws)
     assert all(any(d.track=='weapon' for d in frame) for frame in draws)
     assert any(d.track=='near_ear' for d in draws[2])
+
+
+def test_front_limb_depth_is_not_skin_identity():
+    pal=look.Painter('brute').pal
+    assert direction.limb_tones(pal,True,1.) == direction.limb_tones(pal,False,1.)
+    assert direction.limb_tones(pal,True,0.) == (pal['skin'],pal['skin_sh'])
+    assert direction.limb_tones(pal,False,0.) == (pal['skin_far'],pal['skin_far_sh'])
+    near=direction.limb_tones(pal,True,.5)[0]
+    far=direction.limb_tones(pal,False,.5)[0]
+    assert 0 < dist(near,far) < dist(pal['skin'],pal['skin_far'])
+
+
+@pytest.mark.parametrize('heavy',[False,True])
+def test_turn_weapon_hand_and_lateral_arms(monkeypatch,heavy):
+    gen=GoblinEnemyGenerator(heavy)
+    spec=gen.sample_spec(CharacterJob.load(CONFIG/('review/goblin_brute_hammer.yaml' if heavy else 'goblin_intro_raider.yaml')))
+    painter=look.Painter(spec.look)
+    calls=[]
+    monkeypatch.setattr(shape_rig,'place',lambda img,part,at,deg,name:calls.append((name,at,deg)))
+    for i in range(5):
+        p=gen.pose_for_animation('turnaround',i,5)
+        lay=gen._layout(spec,p,1.)
+        primary=lay['weapon_side'];support='near' if primary=='far' else 'far'
+        assert primary==('far' if i<2 else 'near')
+        calls.clear()
+        gen._draw_goblin(Image.new('RGBA',(176,176)),spec,painter,p,lay)
+        tracks={name:(at,deg) for name,at,deg in calls}
+        assert len(tracks)==len(calls)
+        assert tracks['weapon'][0]==pytest.approx(lay[primary+'_arm'][2])
+        assert tracks[primary+'_hand'][0]==pytest.approx(tracks['weapon'][0])
+        assert [name for name,*_ in calls].index('weapon') < [name for name,*_ in calls].index(primary+'_hand')
+        if 'pauldron' in painter.L['gear']:
+            assert tracks['pauldron'][0]==pytest.approx(lay[primary+'_arm'][0])
+        if i in (1,2,3):
+            # The projected right arm (weapon hand) stays on the viewer's
+            # left at the front of the canonical turn. A reflection changes
+            # screen position but not the anatomical identity.
+            sx=lay['body'][0]
+            hand=lay[primary+'_arm'][2]
+            # At the three-quarter view, the weapon hand may reach across
+            # the waist, but the shoulder must remain on the correct side.
+            shoulder=lay[primary+'_arm'][0]
+            assert (shoulder[0]-sx)*(-1 if p.turn_mirror else 1)<0
+            if i==2:
+                assert hand[0]<lay['body'][0]<lay[support+'_arm'][2][0]
+                for side in ('near','far'):
+                    shoulder,elbow,hand=lay[side+'_arm']
+                    hip=lay[side+'_leg'][0]
+                    assert abs(hand[0]-sx)>abs(hip[0]-sx)
+                    assert abs(hand[0]-shoulder[0]) < .5*spec.arm_upper*lay['Sk']
+                    assert hand[1]>elbow[1]>shoulder[1]
+                    assert dist(shoulder,elbow)==pytest.approx(spec.arm_upper*lay['Sk'])
+                    assert dist(elbow,hand)==pytest.approx(spec.arm_lower*lay['Sk'])
+                if heavy:assert p.grip==0.
+        if heavy and p.grip:
+            assert lay[support+'_arm'][2]==pytest.approx(add(lay[primary+'_arm'][2],vec(-7.5*lay['Sk'],p.wa)))

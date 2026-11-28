@@ -515,31 +515,49 @@ _move("run_stop", [
     (1.0, HOME),
 ])
 def turnaround(t, home=None):
-    """Five yaw views in the new facing. Mirror only the first two views.
+    """Five yaw views in the new facing, with a continuous weapon hand.
 
-    The enemy generator supplies its own idle stance (including a hammer
-    grip). All yawing stances use the same articulated parts as combat.
+    The first two views are reflected *after* changing weapon-arm depth.
+    The canonical turn keeps the same anatomical hand. The runtime still
+    mirrors the entire row for the opposite facing, as it does profile art.
+    The enemy supplies its own idle stance, including the hammer grip.
     """
     p = dict(idle(0.) if home is None else home)
     yaw = round(2 * max(0.,1. - abs(2.*t-1.))) / 2
     p.update(yaw=yaw,head_yaw=yaw,turn_mirror=t<.5,turn_pose=True)
     if yaw:
+        heavy = bool(p.get('grip'))
+        # Front-facing feet and arms have lateral, paired targets. In
+        # particular the broad brute must not keep its elbows pinned to the
+        # sternum. Release the support hand while turning, then regrip in
+        # profile. The combat slam still has its rigid two-handed grip.
         p.update(spine=0.,twist=0.,hips=0.,nheel=0.,fheel=0.,x=0.,bx=0.,hx=0.,hy=0.,
-                 by=5. if p.get('grip') else 3.,tilt=5. if yaw==.5 else 0.,head=0.,
-                 nleg=g(-10.),fleg=g(10.))
-        if p.get('grip'):
-            # Carry the hammer low throughout the turn; keep its mass out
-            # of the face. The two-hand solver attaches the support hand.
+                 by=5. if heavy else 3.,tilt=3. if yaw==.5 else 0.,head=0.,
+                 nleg=g(-12. if heavy else -10.),fleg=g(12. if heavy else 10.),
+                 grip=0.)
+        # Upper arms descend from the outer shoulders; wrists have only a
+        # small inward elbow bend. The weapon is carried outward, not over
+        # the face or in front of the opposite fist.
+        if heavy:
             if yaw==1.:
-                p.update(nu=62.,nl=12.,wa=80.,fu=105.,fl=160.)
+                p.update(nu=100.,nl=82.,fu=80.,fl=98.,wa=172.)
+            elif p['turn_mirror']:
+                p.update(nu=103.,nl=80.,fu=60.,fl=75.,wa=18.)
             else:
-                p.update(nu=68.,nl=-10.,wa=50.,fu=105.,fl=160.)
+                p.update(nu=101.,nl=64.,fu=74.,fl=100.,wa=17.)
         else:
-            # Sword upright and low at the midpoint, clear of the eyes.
             if yaw==1.:
-                p.update(nu=70.,nl=55.,wa=-90.,fu=68.,fl=100.)
+                p.update(nu=100.,nl=70.,fu=80.,fl=100.,wa=-125.)
+            elif p['turn_mirror']:
+                p.update(nu=105.,nl=84.,fu=57.,fl=22.,wa=-52.)
             else:
-                p.update(nu=68.,nl=34.,wa=-55.,fu=75.,fl=110.)
+                p.update(nu=100.,nl=26.,fu=78.,fl=100.,wa=-48.)
+    elif p['turn_mirror']:
+        # Before reflection, the anatomical right (weapon) arm is the far
+        # arm on this half of the canonical turn. Use its own shoulder.
+        # Outside this row the engine still mirrors profile art wholesale.
+        p['nu'],p['fu']=p['fu'],p['nu']
+        p['nl'],p['fl']=p['fl'],p['nl']
     return p
 
 
