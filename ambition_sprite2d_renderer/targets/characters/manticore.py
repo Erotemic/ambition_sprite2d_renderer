@@ -55,8 +55,6 @@ FUR = '#b87a40'
 GOLD = '#dfa45d'
 PALE = '#ebc693'
 SHADOW = '#8b5436'
-FAR = '#79513c'
-FAR_LIGHT = '#aa7548'
 MANE = '#793f32'
 MANE_LIGHT = '#b26444'
 MANE_DARK = '#47282a'
@@ -64,7 +62,6 @@ SKIN = '#c59061'
 SKIN_LIGHT = '#e5b17e'
 SKIN_DARK = '#986044'
 WING = '#81494c'
-WING_DARK = '#51323a'
 WING_LIGHT = '#b8786b'
 TAIL = '#844a34'
 TAIL_LIGHT = '#c18853'
@@ -228,37 +225,36 @@ def wing(c, name, at, *, far=False, view='side', flare=0., angle=0., dead=0.):
         for a,b in zip(tips,tips[1:]):
             pts.extend(bezier(a,mix(a,wrist,.36),mix(b,wrist,.42),b,n=15)[1:])
         pts.append(sh)
-        c.poly(pts,WING_DARK if far else WING,INK,2.4)
+        c.poly(pts,WING,INK,2.4)
         for k,(a,b) in enumerate(zip(tips,tips[1:])):
             aa=mix(wrist,a,.78); bb=mix(wrist,b,.73)
             mid=mix(mix(aa,bb,.5),wrist,.22)
-            c.poly([wrist,aa,mid,bb],('#67454a' if far else (WING_LIGHT if k==0 else '#995958')),None,1.)
+            c.poly([wrist,aa,mid,bb],(WING_LIGHT if k==0 else '#995958'),None,1.)
             # The creases follow the curved membrane panel, not world axes.
             p=mix(wrist,mix(a,b,.38),.43)
             q=mix(wrist,mix(a,b,.58),.58)
             line(c,bezier(mix(wrist,mix(a,b,.24),.24),p,mix(p,q,.65),q,n=13),
-                 '#86565a' if far else '#c08777',.85)
+                 '#c08777',.85)
             edge_curve=bezier(a,mix(a,wrist,.36),mix(b,wrist,.42),b,n=15)
             line(c,[mix(v,wrist,.08) for v in edge_curve[1:-1]],
-                 '#57353e' if far else '#653942',1.2)
+                 '#653942',1.2)
         for k,t in enumerate(tips[:-1]):
             a=mix(wrist,t,.48)
             c.poly([add(wrist,(0,-2)),add(a,(0,-1.3)),t,add(a,(0,1.7)),add(wrist,(0,3))],
                    '#57373b',INK,.9)
             line(c,bezier(add(wrist,(0,-1)),mix(wrist,t,.25),mix(wrist,t,.64),mix(wrist,t,.88),n=12),
-                 '#92615b' if far else '#e1aa86',1.45 if k==0 else 1.1)
+                 '#e1aa86',1.45 if k==0 else 1.1)
         line(c,[sh,add(mix(sh,wrist,.55),(side*4,-2)),wrist],INK,9)
-        line(c,[sh,add(mix(sh,wrist,.55),(side*4,-2)),wrist],FAR if far else SHADOW,6)
-        line(c,[mix(sh,wrist,.15),mix(sh,wrist,.9)],FAR_LIGHT if far else GOLD,1.7)
+        line(c,[sh,add(mix(sh,wrist,.55),(side*4,-2)),wrist],SHADOW,6)
+        line(c,[mix(sh,wrist,.15),mix(sh,wrist,.9)],GOLD,1.7)
         c.poly([add(wrist,(-side*4,2)),thumb,add(wrist,(side*8,-7)),add(wrist,(side*6,2))],HORN,INK,1.35)
 
 
-def paw(c, name, at, *, near=True, view='side', angle=0.):
+def paw(c, name, at, *, view='side', angle=0.):
     """Broad feline paws; individual toe ridges, pads and hooked claws."""
-    fur = FUR if near else FAR
-    light = GOLD if near else FAR_LIGHT
-    dark = SHADOW if near else '#593a32'
-    with c.part(name,key=('paw',view,near),at=at,degrees=angle):
+    # Occlusion and geometry, not a different coat, distinguish far paws.
+    fur, light, dark = FUR, GOLD, SHADOW
+    with c.part(name,key=('paw',view),at=at,degrees=angle):
         if view == 'side':
             shape(c,(-14,-6),((-12,-13),(-2,-14),(7,-8)),
                   ((13,-7),(22,-7),(26,-2)),((29,2),(27,7),(21,7)),
@@ -290,9 +286,7 @@ def lion_upper(c,name,a,b,*,near,fore):
     r=18.0 if fore else 25.0
     r*=1.0 if near else .84
     L=44.0
-    col=FUR if near else FAR
-    light=GOLD if near else FAR_LIGHT
-    dark=SHADOW if near else '#593a32'
+    col, light, dark = FUR, GOLD, SHADOW
     with c.part(name,key=('upper',near,fore),at=a,
                 degrees=math.degrees(math.atan2(-dx,dy)),scale_y=length/L):
         shape(c,(-r*.56,-9),((-r*1.02,-5),(-r*1.05,L*.20),(-r*.82,L*.48)),
@@ -310,9 +304,8 @@ def lion_upper(c,name,a,b,*,near,fore):
 
 
 def leg(c, name, hip, knee, ankle, foot, *, near, fore, view='side', angle=0.):
-    col = FUR if near else FAR
-    light = GOLD if near else FAR_LIGHT
-    paw(c,name+'_paw',foot,near=near,view=view,angle=angle)
+    col, light = FUR, GOLD
+    paw(c,name+'_paw',foot,view=view,angle=angle)
     bone(c,name+'_wrist',ankle,foot,8.7,8.,col,light,INK,bulk=1.0)
     bone(c,name+'_lower',knee,ankle,12.0 if fore else 13.5,8.8,col,light,INK,bulk=1.15)
     lion_upper(c,name+'_upper',hip,knee,near=near,fore=fore)
@@ -365,60 +358,153 @@ def torso(c, at, *, view='side', angle=0.):
                 line(c,[(s*40,-23),(s*35,-7),(s*36,12)],SHADOW,2.)
 
 
+def hair_lock(c, root, bend, tip, width, color, *, gleam=False):
+    """A tapered, curved lock with a broad root and a pointed free end.
+
+    Root, bend and tip are local anatomical landmarks, authored per view.
+    Both sides use the same curved centerline so the tips read as hair,
+    rather than disconnected spots. No outline is added around the root.
+    """
+    a,b,d=root,bend,tip
+    def normal(v):
+        length=max(.001,math.hypot(*v))
+        return (-v[1]/length,v[0]/length)
+    na=normal(sub(b,a)); nb=normal(sub(d,a)); nd=normal(sub(d,b))
+    def offset(p,n,w):return add(p,mul(n,w))
+    left=bezier(offset(a,na,-width*.52),offset(b,nb,-width*.68),
+                offset(mix(b,d,.70),nd,-width*.34),d,n=16)
+    right=bezier(offset(a,na,width*.52),offset(b,nb,width*.68),
+                 offset(mix(b,d,.68),nd,width*.30),d,n=16)
+    c.poly(left+right[::-1],color,None,1.)
+    if gleam:
+        # Keep the highlight inside its own curved surface and taper it.
+        curve=[mix(u,v,.33) for u,v in zip(left,right)]
+        line(c,curve[2:-4],'#c47a51',1.05)
+
+
 def mane(c, at, *, view='side', angle=0):
-    """A swept crown, overlapping cheek locks and a long lion's throat ruff."""
+    """The rear mane and throat ruff are one connected volume.
+
+    Crown hair is painted with the same palette in the head part, with
+    overlapping roots; the head can still turn and tilt over this ruff.
+    """
     with c.part('mane',key=view,at=at,degrees=angle):
-        # Authored ruff envelopes, rather than rotating a flat front mask.
-        if view == 'side':
-            shape(c,(-53,-23),((-51,-47),(-29,-63),(-9,-66)),
-                  ((7,-73),(24,-63),(31,-50)),((47,-44),(49,-19),(42,-9)),
-                  ((47,9),(43,22),(32,25)),((33,33),(25,39),(17,39)),
-                  ((18,46),(7,52),(1,57)),((-5,49),(-9,44),(-11,41)),
-                  ((-15,49),(-26,42),(-32,35)),((-38,36),(-48,28),(-49,19)),
-                  ((-58,20),(-60,8),(-55,1)),((-65,-5),(-62,-16),(-53,-23)),fill=MANE,w=2.6)
-        elif view == 'quarter':
-            shape(c,(-57,-28),((-55,-53),(-30,-69),(-9,-68)),
-                  ((14,-72),(39,-60),(45,-43)),((59,-30),(56,-8),(53,3)),
-                  ((61,21),(51,31),(39,31)),((40,38),(30,45),(19,41)),
-                  ((19,50),(7,59),(0,62)),((-6,52),(-11,46),(-16,44)),
-                  ((-25,49),(-35,44),(-39,35)),((-50,38),(-55,28),(-53,20)),
-                  ((-65,21),(-65,8),(-59,-1)),
-                  ((-68,-11),(-63,-22),(-57,-28)),fill=MANE,w=2.6)
+        if view=='side':
+            shape(c,(-53,-23),((-57,-43),(-35,-64),(-13,-68)),
+                  ((-3,-74),(17,-69),(28,-59)),((45,-54),(49,-24),(42,-9)),
+                  ((48,5),(45,18),(35,25)),((37,32),(29,40),(18,39)),
+                  ((17,46),(10,52),(1,58)),((-5,49),(-13,45),(-13,38)),
+                  ((-17,45),(-27,44),(-34,34)),((-43,35),(-51,27),(-50,17)),
+                  ((-58,20),(-63,8),(-55,0)),((-63,-4),(-61,-15),(-53,-23)),fill=MANE,w=2.6)
+            locks=[
+                ((9,-62),(-27,-69),(-52,-38),23,MANE_LIGHT,True),
+                ((-3,-51),(-37,-42),(-55,-8),21,'#93513c',True),
+                ((-25,-35),(-52,-18),(-49,20),20,MANE_DARK,False),
+                ((-17,-41),(-39,-22),(-37,28),25,MANE_LIGHT,True),
+                ((-9,-20),(-27,1),(-22,43),23,'#93513c',True),
+                ((-4,-10),(-12,12),(1,55),23,MANE_DARK,False),
+                ((6,0),(6,25),(1,54),15,MANE_LIGHT,True),
+                ((25,-13),(22,12),(16,39),19,'#93513c',True),
+                ((38,-11),(44,9),(31,26),12,MANE_DARK,False),
+            ]
+        elif view=='quarter':
+            shape(c,(-57,-28),((-59,-53),(-33,-72),(-10,-70)),
+                  ((15,-77),(40,-62),(46,-43)),((61,-30),(57,-8),(53,3)),
+                  ((61,18),(54,30),(40,32)),((41,38),(32,45),(20,42)),
+                  ((19,50),(7,59),(0,62)),((-8,52),(-13,46),(-16,43)),
+                  ((-26,49),(-36,43),(-40,35)),((-50,38),(-56,28),(-53,20)),
+                  ((-65,21),(-65,8),(-59,-1)),((-68,-11),(-63,-22),(-57,-28)),fill=MANE,w=2.6)
+            locks=[
+                ((4,-64),(-31,-70),(-55,-36),23,MANE_LIGHT,True),
+                ((-14,-53),(-45,-41),(-60,-6),22,'#93513c',True),
+                ((-34,-32),(-57,-9),(-47,25),22,MANE_DARK,False),
+                ((-22,-40),(-42,-15),(-35,35),24,MANE_LIGHT,True),
+                ((-15,-8),(-29,16),(-18,43),22,'#93513c',True),
+                ((-3,2),(-15,23),(0,60),26,MANE_DARK,False),
+                ((6,12),(8,37),(0,57),14,MANE_LIGHT,True),
+                ((23,-5),(34,21),(19,43),20,'#93513c',True),
+                ((32,-48),(52,-26),(49,13),22,MANE_DARK,False),
+                ((27,-55),(42,-32),(44,4),15,MANE_LIGHT,True),
+                ((37,1),(50,16),(39,30),12,'#93513c',True),
+            ]
         else:
-            shape(c,(-56,-29),((-54,-54),(-32,-69),(-14,-68)),
-                  ((-4,-72),(4,-72),(14,-68)),((32,-69),(54,-54),(56,-29)),
+            shape(c,(-56,-29),((-58,-52),(-35,-70),(-14,-70)),
+                  ((-4,-75),(4,-75),(14,-70)),((35,-70),(58,-52),(56,-29)),
                   ((65,-14),(59,5),(59,15)),((65,25),(55,34),(43,32)),
                   ((42,42),(30,47),(21,40)),((17,50),(7,58),(0,64)),
                   ((-7,58),(-17,50),(-21,40)),((-30,47),(-42,42),(-43,32)),
                   ((-55,36),(-67,29),(-59,15)),((-59,5),(-65,-14),(-56,-29)),fill=MANE,w=2.6)
-        # Locks are overlapping curved filled shapes, with alternating
-        # shadow cores and broad lit surfaces. Keep them inside the ruff.
-        def lock(x,y,dx,dy,width,fill):
-            shape(c,(x,y),((x+width*.50,y-7),(x+dx*.64+width*.55,y+dy*.24),(x+dx*.80+width*.30,y+dy*.54)),
-                  ((x+dx*.91+width*.12,y+dy*.74),(x+dx-width*.05,y+dy*.92),(x+dx-width*.34,y+dy)),
-                  ((x+dx-width*.22,y+dy*.74),(x-width*.66,y+dy*.42),(x,y)),fill=fill,edge=None)
-        if view=='side':
-            lock(-37,-47,-13,38,14,MANE_LIGHT)
-            lock(-19,-56,-17,42,15,'#92503b')
-            lock(-6,-58,-11,35,11,MANE_LIGHT)
-            lock(-46,-13,1,34,13,MANE_DARK)
-            lock(-31,-12,0,43,16,MANE_LIGHT)
-            lock(-21,8,6,36,15,MANE_DARK)
-            lock(-7,14,7,39,17,MANE_DARK)
-            lock(15,13,4,29,13,'#93513b')
-            lock(29,-6,7,33,12,MANE_DARK)
-        else:
+            locks=[]
             for side in (-1,1):
-                scale=.80 if view=='quarter' and side==1 else 1.
-                for x,y,dx,dy,w,col in [(35,-50,18,39,15,MANE_LIGHT),(47,-24,8,39,14,MANE_DARK),
-                    (27,-42,16,46,13,'#92503b'),(38,1,5,35,14,MANE_LIGHT),
-                    (24,12,-1,33,16,MANE_DARK),(11,18,-3,37,15,'#542d2c')]:
-                    lock(side*x*scale,y,side*dx*scale,dy,w*scale,col)
-            lock(-5,21,5,36,16,MANE_DARK)
-        # Small curved highlights echo the flow rather than drawing straight scratches.
-        for x,y,dx,dy in ([(-37,-43,-6,20),(-18,-48,-8,17),(-31,-8,2,19),(-8,22,6,17),(25,13,2,12)]
-                            if view=='side' else [(-39,-43,-8,21),(38,-43,8,21),(-36,3,1,18),(36,3,-1,18),(-9,27,5,17)]):
-            line(c,bezier((x,y),(x+dx*.25,y+dy*.25),(x+dx*.7,y+dy*.65),(x+dx,y+dy),n=10),'#c27a51',1.2)
+                def S(p):return (side*p[0],p[1])
+                for a,b,d,w,col,gl in [
+                    ((12,-65),(41,-64),(56,-30),23,MANE_LIGHT,True),
+                    ((26,-48),(52,-30),(59,10),20,'#93513c',True),
+                    ((37,-22),(56,4),(43,32),22,MANE_DARK,False),
+                    ((26,-36),(41,-10),(36,35),23,MANE_LIGHT,True),
+                    ((22,3),(35,22),(20,42),21,'#93513c',True),
+                    ((12,8),(19,35),(0,61),25,MANE_DARK,False),
+                    ((12,16),(13,35),(1,57),11,MANE_LIGHT,True),
+                ]:locks.append((S(a),S(b),S(d),w,col,gl))
+        for a,b,d,w,col,gl in locks:
+            hair_lock(c,a,b,d,w,col,gleam=gl)
+
+
+def crown(c, view):
+    """Draw the visible hairline and its continuous roots into the ruff.
+
+    The crown shares the ruff's local color. Its rear overlap has no
+    enclosing black contour: only the exposed hairline has an edge.
+    Each projection is authored, including the asymmetric quarter view.
+    """
+    if view=='side':
+        # Rearward sweep covers the scalp edge and merges with the upper mane.
+        shape(c,(-49,-22),((-54,-40),(-34,-58),(-15,-56)),
+              ((-5,-65),(17,-57),(26,-47)),((30,-43),(26,-38),(22,-35)),
+              ((13,-41),(8,-35),(3,-31)),((-3,-36),(-7,-34),(-12,-27)),
+              ((-20,-30),(-26,-17),(-29,-12)),((-35,-11),(-44,-12),(-49,-22)),fill=MANE,edge=None)
+        line(c,bezier((-15,-56),(-4,-65),(19,-57),(26,-47),n=18),INK,1.9)
+        line(c,bezier((26,-47),(31,-43),(25,-39),(22,-35),n=10),INK,1.6)
+        line(c,[(22,-35),(15,-39),(9,-35),(3,-31),(-4,-35),(-12,-27)],MANE_DARK,1.2)
+        hair_lock(c,(18,-46),(-7,-58),(-42,-29),18,MANE_LIGHT,gleam=True)
+        hair_lock(c,(3,-40),(-22,-49),(-49,-9),15,'#93513c',gleam=True)
+        # Sideburn continues down past the ear into the cheek ruff.
+        shape(c,(-27,-17),((-23,-11),(-25,0),(-23,11)),
+              ((-21,21),(-16,28),(-7,32)),((-17,36),(-29,28),(-34,19)),
+              ((-41,8),(-37,-4),(-33,-13)),fill=MANE,edge=None)
+        hair_lock(c,(-32,-11),(-39,9),(-17,30),12,MANE_LIGHT,gleam=True)
+    elif view=='quarter':
+        shape(c,(-47,-20),((-51,-42),(-37,-58),(-14,-57)),
+              ((-3,-65),(18,-59),(29,-48)),((34,-43),(32,-36),(26,-32)),
+              ((15,-41),(9,-35),(2,-29)),((-6,-34),(-14,-34),(-19,-25)),
+              ((-24,-27),(-30,-14),(-33,-10)),((-40,-8),(-44,-13),(-47,-20)),fill=MANE,edge=None)
+        line(c,bezier((-14,-57),(-3,-65),(18,-59),(29,-48),n=18),INK,1.9)
+        line(c,bezier((29,-48),(35,-43),(32,-36),(26,-32),n=12),INK,1.5)
+        line(c,[(26,-32),(16,-39),(9,-35),(2,-29),(-7,-34),(-19,-25)],MANE_DARK,1.2)
+        hair_lock(c,(21,-46),(-10,-61),(-43,-28),20,MANE_LIGHT,gleam=True)
+        hair_lock(c,(4,-40),(-23,-51),(-46,-6),17,'#93513c',gleam=True)
+        # Near cheek has more visible volume; far cheek is partially hidden.
+        shape(c,(-29,-15),((-25,-3),(-27,8),(-21,17)),
+              ((-15,29),(-4,31),(1,34)),((-12,39),(-29,30),(-35,19)),
+              ((-43,6),(-36,-6),(-33,-14)),fill=MANE,edge=None)
+        hair_lock(c,(-34,-12),(-42,7),(-13,33),13,MANE_LIGHT,gleam=True)
+    else:
+        shape(c,(-43,-19),((-47,-43),(-33,-59),(-11,-58)),
+              ((-3,-64),(5,-63),(13,-58)),((34,-61),(47,-43),(43,-19)),
+              ((37,-19),(30,-25),(25,-29)),((18,-37),(9,-40),(0,-29)),
+              ((-9,-40),(-18,-37),(-25,-29)),((-31,-25),(-37,-19),(-43,-19)),fill=MANE,edge=None)
+        line(c,bezier((-39,-42),(-27,-61),(-14,-63),(-4,-60),n=14),INK,1.8)
+        line(c,bezier((4,-60),(17,-63),(32,-58),(39,-42),n=14),INK,1.8)
+        line(c,[(-25,-29),(-16,-37),(-8,-37),(0,-29),(8,-37),(16,-37),(25,-29)],MANE_DARK,1.2)
+        for side in (-1,1):
+            def S(p):return (side*p[0],p[1])
+            hair_lock(c,S((4,-48)),S((25,-63)),S((41,-22)),17,MANE_LIGHT,gleam=True)
+            hair_lock(c,S((15,-42)),S((34,-51)),S((42,-8)),13,'#93513c',gleam=True)
+            def Q(a,b):return (side*a,b)
+            shape(c,Q(30,-13),(Q(34,-4),Q(30,9),Q(25,18)),
+                  (Q(22,29),Q(13,33),Q(8,36)),(Q(22,39),Q(35,30),Q(40,18)),
+                  (Q(45,5),Q(40,-6),Q(36,-15)),fill=MANE,edge=None)
+            hair_lock(c,S((37,-10)),S((42,10)),S((17,34)),12,MANE_LIGHT,gleam=True)
 
 
 def head(c, at, *, view='side', angle=0., snarl=0., dead=0.):
@@ -439,17 +525,6 @@ def head(c, at, *, view='side', angle=0., snarl=0., dead=0.):
                   ((-3,27),(-15,20),(-20,13)),((-22,9),(-24,4),(-22,0)),fill=SKIN_DARK,edge=None)
             line(c,[(-8,-5),(2,1),(13,3)],'#a46b4d',1.1)
             c.poly([(21,-15),(30,-15),(42,-1),(31,2),(25,-3)],SKIN_LIGHT,None,1.)
-            shape(c,(-25,-8),((-28,-17),(-40,-20),(-41,-16)),
-                  ((-36,-8),(-38,4),(-30,9)),((-23,11),(-22,2),(-25,-8)),fill=SKIN,w=1.7)
-            shape(c,(-29,-7),((-31,-12),(-35,-13),(-35,-12)),
-                  ((-32,-5),(-35,0),(-30,5)),((-27,5),(-27,-2),(-29,-7)),fill=SKIN_DARK,edge=None)
-            # A swept hairline connects the face to the mane.
-            shape(c,(-35,-26),((-39,-45),(-19,-55),(-4,-52)),
-                  ((5,-58),(22,-49),(26,-43)),((24,-37),(17,-36),(14,-34)),
-                  ((7,-43),(1,-39),(-5,-34)),((-14,-39),(-21,-32),(-24,-18)),
-                  ((-29,-16),(-34,-19),(-35,-26)),fill=MANE_DARK,w=1.5)
-            shape(c,(-31,-40),((-22,-52),(-5,-52),(7,-49)),((2,-45),(-12,-43),(-22,-38)),
-                  ((-26,-36),(-29,-37),(-31,-40)),fill=MANE_LIGHT,edge=None)
         else:
             if view == 'front':
                 pts=[(-36,-30),(-24,-45),(0,-49),(24,-45),(36,-30),(33,-6),(29,19),(16,34),(0,37),(-16,34),(-29,19),(-33,-6)]
@@ -464,27 +539,31 @@ def head(c, at, *, view='side', angle=0., snarl=0., dead=0.):
                 a,b=pts[k-1],pts[(k+1)%len(pts)]
                 smooth_pts.extend(bezier(mix(p,a,.25),p,p,mix(p,b,.25),n=7))
             c.poly(smooth_pts,SKIN,INK,2.4)
-            for s in (-1,1):
-                if far and s==1: continue
-                shape(c,(s*29,-8),((s*33,-16),(s*43,-19),(s*44,-15)),
-                      ((s*38,-5),(s*40,5),(s*34,9)),((s*29,10),(s*27,1),(s*29,-8)),fill=SKIN,w=1.5)
-                line(c,[(s*34,3),(s*37,-5),(s*40,-12)],SKIN_DARK,2.)
             if far:
                 c.poly([(-27,-22),(-17,-38),(3,-40),(14,-31),(2,-23),(-10,-10),(-20,-11)],SKIN_LIGHT,None,1.)
                 c.poly([(-25,0),(-12,3),(0,10),(13,8),(6,24),(-10,24),(-23,14)],SKIN_DARK,None,1.)
                 c.poly([(24,-17),(33,-13),(41,-2),(34,3),(27,-1)],SKIN_LIGHT,None,1.)
-                hair=[(-37,-24),(-34,-43),(-13,-52),(11,-49),(27,-40),(24,-31),(11,-37),(-1,-30),(-17,-34),(-28,-17)]
             else:
                 c.poly([(-26,-22),(-15,-38),(0,-40),(15,-38),(26,-22),(12,-25),(0,-17),(-12,-25)],SKIN_LIGHT,None,1.)
                 for s in (-1,1):
                     c.poly([(s*29,0),(s*14,4),(s*9,15),(s*16,24),(s*25,17)],SKIN_DARK,None,1.)
-                hair=[(-37,-25),(-31,-44),(-15,-51),(0,-47),(15,-51),(31,-44),(37,-25),(27,-32),(13,-35),(0,-29),(-13,-35),(-27,-32)]
-            smooth_hair=[]
-            for k,p in enumerate(hair):
-                a,b=hair[k-1],hair[(k+1)%len(hair)]
-                smooth_hair.extend(bezier(mix(p,a,.20),p,p,mix(p,b,.20),n=7))
-            c.poly(smooth_hair,MANE_DARK,INK,1.6)
-            line(c,bezier((-26,-40),(-17,-49),(-6,-47),(6,-44),n=14),MANE_LIGHT,2.2)
+        crown(c,view)
+        # Ears emerge through the temple locks. The roots disappear into
+        # the mane, rather than leaving a bare band around the entire face.
+        def ear(s, x, y, width=1.):
+            def E(u,v):return (x+s*u*width,y+v)
+            shape(c,E(-1,-7),(E(6,-13),E(13,-13),E(12,-9)),
+                  (E(9,-4),E(10,3),E(5,7)),(E(1,11),E(-2,4),E(-1,-7)),fill=SKIN,w=1.55)
+            shape(c,E(2,-6),(E(5,-10),E(9,-10),E(8,-7)),
+                  (E(5,-3),E(7,2),E(3,4)),(E(1,1),E(1,-4),E(2,-6)),fill=SKIN_DARK,edge=None)
+            line(c,[E(2,-7),E(5,-9),E(8,-9)],SKIN_LIGHT,1.05)
+        if view=='side':
+            ear(-1,-24,-3,1.)
+        elif view=='quarter':
+            ear(-1,-29,-4,.94)
+        else:
+            ear(-1,-31,-5,.90)
+            ear(1,31,-5,.90)
     with c.part('face',key=(view,expression,dead),at=at,degrees=angle):
         if view == 'side':
             eyes=[(15,-14,8.8,3.0)]; nose=(32,3); mouth=(23,17); mw=12
@@ -522,7 +601,9 @@ def head(c, at, *, view='side', angle=0., snarl=0., dead=0.):
         shape(c,(x-mw-6,y-2),((x-mw+1,y+5),(x-mw*.55,y+11),(x-mw*.36,y+14)),
               ((x-mw*.10,y+18),(x+mw*.10,y+19),(x+mw*.30,y+15)),
               ((x+mw*.74,y+9),(x+mw+2,y+5),(x+mw,y-1)),
-              ((x+mw*.38,y+4),(x-mw*.29,y+4),(x-mw-6,y-2)),fill=MANE_DARK,edge=None)
+              ((x+mw*.38,y+4),(x-mw*.29,y+4),(x-mw-6,y-2)),fill=MANE,edge=None)
+        hair_lock(c,(x-mw-3,y+1),(x-mw*.5,y+12),(x-mw*.15,y+17),
+                  5.5,'#93513c',gleam=True)
         gape=2.2+9*expression+3*dead
         shape(c,(x-mw,y+1),((x-mw*.4,y-3),(x+mw*.55,y-2),(x+mw,y-1)),
               ((x+mw*.7,y+gape),(x-mw*.65,y+gape),(x-mw,y+1)),fill='#39262a',w=1.4)
