@@ -13,20 +13,40 @@ those two concerns separate when adding tests.
 ## Authoring architecture
 
 The universal contract is a registered target that reproducibly publishes
-sprite-sheet page(s), animation/frame metadata, actor metadata, and review
-artifacts. The target's internal drawing or posing representation is not part of
-that contract.
+visual assets, animation/frame metadata, actor metadata, and review artifacts.
+The target's internal drawing or posing representation is not part of that
+contract.
 
-Character rigs are optional. Some characters use bone or SVG rigs; others use
-config-driven procedural generators, shared family helpers, scene graphs, or
-bespoke Python drawing. Do not migrate a target onto a rig merely for
-consistency, and do not describe direct procedural rendering as a temporary
-legacy path when it remains the clearest expression of the art.
+**Default new sprites to genuine runtime part-based rendering.** Author
+reusable rasters with named tracks and meaningful pivots; use the existing
+part-first publication path (`build_sheet(parts=True)`,
+`publish_rig_flipbook` or the appropriate shared equivalent). Procedural
+articulation that only exports flattened frames is not runtime part-based.
+Enable appropriate interpolated clips and review the in-between poses, not
+just the discrete frames. Prefer authored turnaround clips for directional
+actors, including distinct three-quarter and front views when meaningful.
+For asymmetric actors, maintain object-space attachment identities throughout
+both turns and locomotion. Use the existing `mirror_of` / `~mirrored` row
+mechanism for actual opposite-facing art; do not flip one-sided features to
+the other side. Honor the mirrored feet anchor for those rows. Check that
+planted feet sweep rearward relative to the body in forward locomotion, and
+swing forward while lifted; review both facings at interpolated phases.
 
-Unify at the family level when multiple related targets genuinely share anatomy,
-pose math, part composition, or animation construction. Keep cross-family output
-metadata such as bounds, anchors, sockets, face guides, and default poses
-independent of rig internals.
+A flipbook is a legitimate artistic choice: a whole actor may need frame-by-frame
+art, and a rig may contain animated/deforming flipbook components (faces,
+cloth, liquids, effects, etc.) or baked clips. Use the representation that
+produces the right art and runtime cost; document the reason for a new
+baked-only target, and do not force skeletal rigs or migrate existing targets
+merely for consistency. Verify the published runtime realization rather than
+assuming a parts file means the game actually draws parts.
+
+Reuse or improve the existing rig, IK, forward kinematics, pose channels,
+part-scene, compositing, and publication abstractions. In particular, use
+`authoring.skeleton.two_bone_ik_points` (or `two_bone_ik`) for two-link chains
+instead of reimplementing the solver. Unify at the family level when multiple
+related targets genuinely share anatomy, pose math, part composition, or
+animation construction. Keep cross-family output metadata such as bounds,
+anchors, sockets, face guides, and default poses independent of rig internals.
 
 ## Sprite art rules: no drop shadows
 

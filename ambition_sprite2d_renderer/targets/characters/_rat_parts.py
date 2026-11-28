@@ -2,99 +2,9 @@
 from __future__ import annotations
 
 import math
-from contextlib import contextmanager
-from PIL import Image
-import numpy as np
-from ._magic_character_art import Canvas, add, sub, mul, mix, unit, perp, rot, bezier
-from ...authoring import rigdoc
+from ._magic_character_art import add, sub, mul, mix, unit, perp, rot, bezier
 
-class PartScene:
-    """Record reusable local rasters, in the same order as the preview paint.
-
-    Joint targets are calculated in world pixels. Segment length changes use
-    local-axis scaling; no full character image is ever used as a part.
-    """
-    _cache = {}
-    s = 3
-    # Enough space to draw an entire anatomical part about its local pivot.
-    local_size = (512, 360)
-    center = (256, 170)
-
-    def __init__(self, module):
-        self.module = module
-        self.ops = []
-        self.local = None
-        self.anchor = None
-        self.cached = False
-
-    @contextmanager
-    def part(self, name, anchor=(0.,0.), *, key=None, at=None,
-             degrees=0., scale_y=1.):
-        assert self.anchor is None, name
-        self.anchor = anchor
-        key = (self.module.TARGET_NAME, key) if key is not None else None
-        cache = self._cache.get(key) if key is not None else None
-        self.cached = cache is not None
-        self.local = None if self.cached else Canvas(self.local_size, self.s)
-        try:
-            yield
-            if cache is None:
-                im = self.local.image
-                bbox = im.getbbox()
-                if bbox is None:
-                    return
-                x0,y0,x1,y1 = bbox
-                assert x0>0 and y0>0 and x1<im.width and y1<im.height, name
-                x0 = (x0-6)//self.s*self.s
-                y0 = (y0-6)//self.s*self.s
-                x1 = math.ceil((x1+6)/self.s)*self.s
-                y1 = math.ceil((y1+6)/self.s)*self.s
-                pivot = (self.center[0]*self.s-x0, self.center[1]*self.s-y0)
-                cache = (im.crop((x0,y0,x1,y1)),pivot)
-                if key is not None:
-                    self._cache[key] = cache
-            dest = tuple(round(v)*self.s for v in (anchor if at is None else at))
-            self.ops.append((name,*cache,dest,degrees,scale_y))
-        finally:
-            self.local = self.anchor = None
-            self.cached = False
-
-    def _pt(self, p):
-        return (p[0]-self.anchor[0]+self.center[0],
-                p[1]-self.anchor[1]+self.center[1])
-
-    def poly(self, pts, color, edge="#292327", w=1.8):
-        if not self.cached:
-            self.local.poly([self._pt(v) for v in pts], color, edge, w)
-
-    def line(self, pts, color, w=1.5):
-        if not self.cached:
-            self.local.line([self._pt(v) for v in pts], color, w)
-
-    def oval(self, p, rx, ry, fill, edge="#292327", w=1.5, angle=0):
-        if not self.cached:
-            self.local.oval(self._pt(p),rx,ry,fill,edge,w,angle)
-
-    def disk(self, p, r, fill, edge="#292327", w=1.5):
-        self.oval(p,r,r,fill,edge,w)
-
-    def finish(self, ground_lock=False):
-        frame = Image.new('RGBA', tuple(v*self.s for v in self.module.FRAME_SIZE))
-        dy = 0
-        if ground_lock:
-            bottom = -math.inf
-            for _,im,pivot,at,deg,sy in self.ops:
-                yy,xx = np.nonzero(np.asarray(im.getchannel('A'))>=32)
-                if len(yy):
-                    r = math.radians(deg)
-                    support = (xx-pivot[0])*math.sin(r)+(yy-pivot[1])*sy*math.cos(r)
-                    bottom = max(bottom, at[1]+float(support.max())+1)
-            dy = round((self.module.GROUND+1)*self.s-bottom)
-        for name,im,pivot,at,deg,sy in self.ops:
-            rigdoc.blit_rotated(frame,im,pivot,(at[0],at[1]+dy),deg,
-                                part_name=name,scale_y=sy)
-        return rigdoc.downsampled_canvas(frame,self.module.FRAME_SIZE,Image.Resampling.LANCZOS)
-
+from ._part_scene import PartScene, reflect
 
 
 def limb_segment(c, name, a, b, ra, rb, col, light, edge):
@@ -119,11 +29,6 @@ def limb_segment(c, name, a, b, ra, rb, col, light, edge):
         c.line([mix(x,y,.28) for x,y in zip(left,right)][3:-3],light,1.1)
 
 
-def reflect(module, frame):
-    out=Image.new('RGBA',module.FRAME_SIZE)
-    rigdoc.composite_canvas(out,rigdoc.mirrored_canvas(frame),
-                           (module.BODY_BOX[0]+module.BODY_BOX[2]-module.FRAME_SIZE[0],0))
-    return out
 
 
 def quarter_frame(m):
