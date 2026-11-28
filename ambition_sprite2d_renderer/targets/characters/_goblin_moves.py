@@ -215,35 +215,75 @@ def idle(t: float) -> Pose:
              squint=0.12 + 0.1 * dart)
 
 
-def walk(t: float) -> Pose:
-    """A sneaky, bow-legged creep with the blade held low and ready."""
-    w = W * t
-    p = S(by=2.0 + 1.6 * (1 - math.cos(2 * w)), tilt=12.0 + 2.0 * math.sin(w), head=6.0 - 2.0 * math.cos(2 * w),
-          x=0.8 * math.sin(w), nu=30.0 - 10.0 * math.sin(w), nl=0.0 - 6.0 * math.sin(w), wa=-28.0 - 8.0 * math.sin(w),
-          fu=120.0 + 14.0 * math.sin(w), fl=80.0 + 10.0 * math.sin(w), squint=0.18)
-    p["nleg"] = step(t, 4.0, 10.0, 6.0)
-    p["fleg"] = step(t + 0.5, 0.0, 10.0, 6.0)
+def stride_foot(t, centre, stride, lift, duty, heel_max):
+    """Return an ankle target and toe pivot for one complete stride.
+
+    The support foot moves back at constant speed. During swing it returns
+    forward on an elevated path. The toe pivot is continuous at both edges.
+    """
+    f=t%1.
+    if f<duty:
+        u=f/duty
+        heel=heel_max*max(0.,(u-.44)/.56)**1.5
+        return g(centre+stride*(1-2*u)),heel
+    u=(f-duty)/(1-duty)
+    # Bring the knee and ankle forward early, reach out before contact.
+    travel=u*u*(3-2*u)
+    return (g(centre+stride*(2*travel-1),lift*math.sin(math.pi*u)**1.55),
+            heel_max*(1-u)**3)
+
+
+def gait(t, kind, *, heavy=False, spear=False):
+    """Shared gait vocabulary. Heavies keep the hammer in a rigid grip."""
+    running=kind!='walk'; dashing=kind=='dash'; w=W*t
+    if heavy:
+        duty=.64 if not running else .48 if dashing else .52
+        stride=8.5 if not running else 14. if dashing else 12.
+        lift=4.5 if not running else 8. if dashing else 7.
+        heel=18. if not running else 30. if dashing else 26.
+        lean=12. if not running else 27. if dashing else 19.
+        p=S(by=8.5+2.5*math.cos(2*w),bx=.7*math.sin(w),tilt=lean,
+            spine=(7. if dashing else 0.)+3*math.sin(w),twist=.16*math.sin(w),hips=-.3*math.sin(w),
+            head=4-3*math.cos(2*w)-2*math.sin(w),grip=1,
+            nu=103+5*math.sin(w),nl=27+5*math.sin(w),wa=22+5*math.sin(w),
+            fu=108,fl=75,squint=.25,mouth=.12)
+    else:
+        duty=.65 if not running else .41 if dashing else .44
+        stride=10. if not running else 17. if dashing else 14.
+        lift=6. if not running else 10.5 if dashing else 11.5
+        heel=19. if not running else 24. if dashing else 22.
+        lean=10. if not running else 34. if dashing else 24.
+        # Lower the pelvis at foot contact and rise during the flight phase.
+        # The simulation moves the root; the rig only changes body posture.
+        p=S(by=(7.5 if not running else 8.5)+2.0*math.cos(2*w),
+            bx=(1.5 if running else 0.)+1.2*math.sin(w),tilt=lean,
+            spine=(2.5 if not running else 14. if dashing else 8.)+3.5*math.sin(w),
+            twist=.26*math.sin(w),hips=-.40*math.sin(w),
+            hx=1.,head=2-4*math.cos(2*w)-3*math.sin(w),
+            nu=(35 if not running else 128)+18*math.sin(w),
+            nl=(1 if not running else 160)+11*math.sin(w),
+            wa=(-25 if not running else 174)+9*math.sin(w),
+            fu=92-36*math.sin(w),fl=24-32*math.sin(w),
+            squint=.22 if not running else .36,mouth=.3 if dashing else .1)
+        if spear:
+            p.update(nu=36+8*math.sin(w),nl=10+6*math.sin(w),
+                     wa=-14+7*math.sin(w),fu=128-25*math.sin(w),fl=76-22*math.sin(w))
+    p['nleg'],p['nheel']=stride_foot(t,5.,stride,lift,duty,heel)
+    p['fleg'],p['fheel']=stride_foot(t+.5,-3.,stride,lift,duty,heel)
+    # A little more forward lean reads better than detached speed lines.
     return p
+
+
+def walk(t: float) -> Pose:
+    return gait(t,'walk')
 
 
 def run(t: float) -> Pose:
-    """Scampering on its toes, head down, blade trailing, far arm pumping."""
-    w = W * t
-    p = S(y=-1.5 * (1 - math.cos(2 * w)), by=4.0, tilt=24.0, head=14.0, hx=2.0, x=1.0 * math.sin(w),
-          nu=150.0 + 12.0 * math.sin(w), nl=170.0, wa=176.0, fu=60.0 - 50.0 * math.sin(w), fl=-10.0 - 30.0 * math.sin(w),
-          squint=0.3, mouth=0.3)
-    p["nleg"] = step(t, 6.0, 14.0, 9.0)
-    p["fleg"] = step(t + 0.5, 2.0, 14.0, 9.0)
-    return p
+    return gait(t,'run')
 
 
 def dash(t: float) -> Pose:
-    w = W * t
-    p = run(t)
-    p.update({"tilt": 32.0, "head": 18.0, "y": -2.0 * (1 - math.cos(2 * w)), "fx.speed": 1.0, "mouth": 0.6})
-    p["nleg"] = step(t, 8.0, 17.0, 10.0)
-    p["fleg"] = step(t + 0.5, 4.0, 17.0, 10.0)
-    return p
+    return gait(t,'dash')
 
 
 def talk(t: float) -> Pose:
@@ -280,13 +320,23 @@ def crouch_walk(t: float) -> Pose:
     return p
 
 
+def falling(t: float, *, heavy=False, spear=False) -> Pose:
+    """Look toward the floor, keep the feet apart and ready to land."""
+    w=W*t
+    p=S(by=1.,tilt=8.,spine=4.,head=13+3*math.sin(w),hx=1.,
+        nu=52+6*math.sin(w),nl=10+7*math.sin(w),wa=-20+5*math.sin(w),
+        fu=143-8*math.sin(w),fl=103-9*math.sin(w),
+        nleg=a(37+7*math.sin(w),85+6*math.sin(w)),
+        fleg=a(100-6*math.sin(w),142-7*math.sin(w)),mouth=.20,squint=.3)
+    if heavy:
+        p.update(nu=105,nl=25,wa=24,fu=108,fl=75,grip=1,tilt=12.,head=9.)
+    elif spear:
+        p.update(nu=40,nl=4,wa=-15)
+    return p
+
+
 def fall(t: float) -> Pose:
-    """Flailing on the way down."""
-    w = W * t
-    return {**AIR, "y": -2.0, "tilt": -4.0, "head": -12.0, "nu": -60.0 + 20.0 * math.sin(w), "nl": -90.0 + 20.0 * math.sin(w),
-            "wa": -110.0 + 20.0 * math.sin(w), "fu": -110.0 - 20.0 * math.sin(w + 1.5), "fl": -140.0 - 20.0 * math.sin(w + 1.5),
-            "nleg": a(70.0 + 10.0 * math.sin(w), 120.0), "fleg": a(100.0 - 10.0 * math.sin(w), 70.0),
-            "mouth": 0.7, "squint": 0.0}
+    return falling(t)
 
 
 def fall_special(t: float) -> Pose:
@@ -435,16 +485,77 @@ def _move(name: str, keys: Sequence[Key], base: Pose = STANCE, extra=None) -> No
     MOVES[name] = keyed(_snap(name, keys), base, extra)
 
 
-# Legacy rows, re-authored.
-_move("jump", [
-    (0.0, {**CROUCH, "by": 12.0, "fx__dust": 1.0}),
-    (0.2, {"y": -4.0, "by": -2.0, "tilt": -6.0, "head": -10.0, "nleg": a(100.0, 110.0), "fleg": a(110.0, 120.0),
-           "nu": -40.0, "nl": -40.0, "wa": -70.0, "fu": -110.0, "fl": -120.0, "mouth": 0.6, "fx__dust": 0.3,
-           "ease": "out"}),
-    (0.6, {"y": -6.0, "by": 0.0, "tilt": 4.0, "head": -2.0, "nleg": a(10.0, 100.0), "fleg": a(40.0, 130.0),
-           "nu": 0.0, "nl": -20.0, "wa": -50.0, "fu": 150.0, "fl": 110.0, "mouth": 0.2, "fx__dust": 0.0}),
-    (1.0, AIR),
-])
+def locomotion_keys(name, *, heavy=False, spear=False, home=None):
+    """Movement-only key poses. They do not change root velocity or timers."""
+    home=S() if home is None else dict(home)
+    def carry(**fields):
+        p=S(**fields)
+        if heavy:
+            # Keep the hammer on a rigid two-hand grip while the legs and
+            # torso load, extend and settle underneath it.
+            p.update(grip=1,nu=103+fields.get('spine',0.)*.4,nl=26,
+                     wa=24,fu=110,fl=75,twist=.12*fields.get('twist',0.))
+        elif spear:
+            p.update(nu=35,nl=8,wa=-16)
+        return p
+    # Neutral jump anticipation and takeoff are distinct clips: a jump
+    # clip starts extended, not with a second squat after liftoff.
+    loaded=carry(by=15.5,bx=-2.,tilt=16.,spine=7.,twist=-.22,hips=-.15,
+                 head=-5.,nu=134,nl=163,wa=175,fu=143,fl=128,
+                 nleg=g(9),fleg=g(-9),fheel=11.,mouth=.15,squint=.42)
+    launch=carry(by=-1.,bx=0.,tilt=-5.,spine=-6.,head=-9.,nu=-27,nl=-58,
+                 wa=-78,fu=22,fl=-54,nleg=a(74,96),fleg=a(108,128),
+                 squint=.22,mouth=.22)
+    tuck=carry(by=1.,bx=0.,tilt=6.,spine=3.,head=-2.,nu=34,nl=-9,wa=-37,
+               fu=133,fl=87,nleg=a(4,128),fleg=a(60,154),squint=.24)
+    contact=carry(by=10.,bx=0.,tilt=14.,spine=6.,head=7.,nu=54,nl=17,wa=-13,
+                  fu=145,fl=80,nleg=g(9),fleg=g(-10),squint=.35)
+    if name=='jump_squat':
+        mid=carry(by=9.,bx=-2.,tilt=12.,spine=4.,head=0.,nu=104,nl=132,wa=152,
+                  fu=130,fl=116,nleg=g(9),fleg=g(-9),squint=.30)
+        return [(0.,home),(.5,mid),(1.,loaded)]
+    if name=='jump':
+        return [(0.,launch),(.4,tuck),(1.,{**tuck,'nleg':a(20,118),'fleg':a(65,145),'head':5.})]
+    if name=='double_jump':
+        # A fast second knee drive, without a second grounded squat. Do
+        # not add a full-body flip or a root translation to simulate height.
+        coil=carry(by=4.,tilt=18.,spine=8.,head=4.,nu=112,nl=147,wa=162,
+                   fu=145,fl=112,nleg=a(-15,144),fleg=a(32,153),squint=.44)
+        return [(0.,tuck),(.17,coil),(.50,launch),(.83,tuck),(1.,{**tuck,'head':5.})]
+    if name in ('land','land_hard'):
+        hard=name=='land_hard'
+        compressed=carry(by=17. if hard else 14.,bx=1.,tilt=32. if hard else 19.,
+                         spine=11. if hard else 7.,head=19. if hard else 10.,nu=91,nl=47,
+                         wa=9,fu=115,fl=76,nleg=g(9),fleg=g(-10),squint=.7 if hard else .4,
+                         mouth=.4 if hard else .1,fx__dust=.85 if hard else .5,
+                         fx__shock=.45 if hard and not spear else 0.)
+        settle={**contact,'by':9. if hard else 7.,'head':3.}
+        return [(0.,contact),(.33,compressed),(.67,settle),(1.,home)]
+    if name=='dash_startup':
+        # Rock back on the support leg, extend through the rear toe, and
+        # join the actual dash cycle at its first contact frame.
+        load=carry(by=14.,bx=-5.,tilt=7.,spine=3.,twist=-.42,hips=-.3,
+                   head=-6.,nu=136,nl=152,wa=160,fu=102,fl=51,
+                   nleg=g(13),fleg=g(-10),nheel=11.,squint=.35)
+        push=carry(by=10.5,bx=3.,tilt=30.,spine=12.,twist=.33,hips=-.38,
+                   head=-8.,nu=151,nl=170,wa=181,fu=30,fl=-37,
+                   nleg=g(11,8),fleg=g(-16),fheel=24.,squint=.45,fx__dust=.7)
+        return [(0.,home),(.33,load),(.67,push),(1.,gait(0.,'dash',heavy=heavy,spear=spear))]
+    if name in ('run_stop','walk_stop'):
+        running=name=='run_stop'
+        start=gait(0.,'run' if running else 'walk',heavy=heavy,spear=spear)
+        # Front foot brakes; the hips and shoulder counter-rotate over it.
+        brake=carry(by=14. if running else 11.,bx=-3.,tilt=-18. if running else -8.,
+                    spine=-10. if running else -4.,twist=-.4,head=-12.,nu=20,nl=-31,wa=-55,
+                    fu=32,fl=4,nleg=g(15),fleg=g(-10,5),squint=.6,fx__dust=.8 if running else .3)
+        catch=carry(by=10.,bx=0.,tilt=-5.,spine=-3.,head=-3.,nu=30,nl=-10,wa=-35,
+                    fu=110,fl=65,nleg=g(15),fleg=g(-3,4),squint=.25)
+        return [(0.,start),(.25,brake),(.6,catch),(1.,home)]
+    raise ValueError(name)
+
+
+# Legacy rows retain their published timing and clip names.
+_move('jump',locomotion_keys('jump'))
 def sword_cut_keys(ready_t, contact_t, release_t):
     """A short overhead cut with a planted rear toe and a late wrist release."""
     return [
@@ -514,24 +625,9 @@ _move("celebrate", [
 ])
 
 # Locomotion.
-_move("walk_stop", [
-    (0.0, {**walk(0.25)}),
-    (0.25, {"x": 2.0, "by": 6.0, "tilt": -8.0, "head": -6.0, "nleg": g(18.0), "fleg": g(-12.0, 2.0), "fx__dust": 1.0,
-            "ease": "out"}),
-    (1.0, HOME),
-])
-_move("run_stop", [
-    (0.0, {**run(0.0)}),
-    # The lead foot planted far ahead, the hips dropped low and back, the
-    # body thrown back against the momentum, the arms flung ahead.
-    (0.25, {"x": -2.0, "y": 0.0, "by": 11.0, "tilt": -22.0, "head": -16.0, "hx": -1.0, "nu": -24.0, "nl": -10.0,
-            "wa": -14.0, "fu": 0.0, "fl": 16.0, "nleg": g(28.0), "fleg": g(-16.0, 3.0), "squint": 0.6, "mouth": 0.8,
-            "fx__dust": 1.0, "fx__speed": 0.0, "ease": "out"}),
-    (0.55, {"by": 10.0, "tilt": -18.0, "head": -12.0, "nleg": g(27.0), "fleg": g(-14.0, 2.0), "fx__dust": 0.5}),
-    (0.8, {"x": 0.0, "by": 5.0, "tilt": -2.0, "head": 0.0, "nu": 20.0, "nl": -10.0, "wa": -30.0, "fu": 100.0,
-           "fl": 60.0, "nleg": g(18.0), "fleg": g(-10.0), "fx__dust": 0.0}),
-    (1.0, HOME),
-])
+_move('walk_stop',locomotion_keys('walk_stop'))
+_move('run_stop',locomotion_keys('run_stop'))
+
 def turnaround(t, home=None):
     """Five yaw views in the new facing, with a continuous weapon hand.
 
@@ -580,11 +676,7 @@ def turnaround(t, home=None):
 
 
 MOVES["turnaround"] = turnaround
-_move("dash_startup", [
-    (0.0, {}),
-    (0.33, {"by": 10.0, "tilt": 14.0, "nleg": g(12.0), "fleg": g(-14.0), "ease": "out"}),
-    (1.0, {**dash(0.0), "fx__dust": 1.0, "ease": "in"}),
-])
+_move('dash_startup',locomotion_keys('dash_startup'))
 _move("stumble", [
     (0.0, {}),
     (0.2, {"x": 3.0, "tilt": 30.0, "head": 20.0, "nu": -60.0, "nl": -90.0, "wa": -100.0, "fu": -80.0, "fl": -120.0,
@@ -597,27 +689,8 @@ _move("stumble", [
 ])
 _move("crouch_start", [(0.0, {}), (0.5, {**CROUCH, "by": 14.0, "ease": "out"}), (1.0, CROUCH)])
 _move("crouch_end", [(0.0, CROUCH), (0.5, {**CROUCH, "by": 8.0}), (1.0, HOME)])
-_move("jump_squat", [(0.0, {}), (0.5, {**CROUCH, "by": 15.0, "tilt": 10.0, "ease": "out"}),
-                     (1.0, {**CROUCH, "by": 13.0, "nu": -40.0, "nl": -60.0, "wa": -90.0})])
-_move("double_jump", [
-    (0.0, {**AIR}),
-    (0.15, {"y": -6.0, "nleg": a(-20.0, 60.0), "fleg": a(10.0, 80.0), "nu": -10.0, "nl": 20.0, "wa": 0.0, "ease": "in"}),
-    (0.7, {"spin": 330.0, "ease": "lin"}),
-    (1.0, {"spin": 360.0, "nleg": a(10.0, 100.0), "fleg": a(40.0, 130.0), "nu": 0.0, "nl": -20.0, "wa": -50.0,
-           "ease": "out"}),
-], base=AIR, extra=lambda t, p: (body_arms(t, p), _spin_legs(p)))
-_move("land", [
-    (0.0, {**AIR}),
-    (0.33, {**CROUCH, "by": 14.0, "fx__dust": 1.0, "ease": "out"}),
-    (1.0, {**HOME, "fx__dust": 0.0}),
-])
-_move("land_hard", [
-    (0.0, {**AIR}),
-    (0.2, {**CROUCH, "by": 17.0, "tilt": 30.0, "head": 24.0, "nu": 90.0, "nl": 40.0, "wa": 30.0, "fu": 90.0, "fl": 80.0,
-           "squint": 0.9, "mouth": 0.8, "fx__dust": 1.0, "fx__shock": 1.0, "ease": "out"}),
-    (0.6, {"by": 13.0, "fx__shock": 0.0, "fx__dust": 0.3, "squint": 0.4}),
-    (1.0, HOME),
-])
+for _clip in ('jump_squat','double_jump','land','land_hard'):
+    _move(_clip,locomotion_keys(_clip))
 _move("roll", [
     (0.0, {}),
     (0.15, {**CROUCH, "by": 14.0, "tilt": 30.0, "head": 20.0, "ease": "out"}),

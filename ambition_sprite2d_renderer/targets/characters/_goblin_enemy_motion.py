@@ -55,30 +55,18 @@ def attack_pose(heavy, spear=False):
     return M.keyed(keys((startup-1)/(n-1),startup/(n-1),(startup+active-1)/(n-1)))
 
 
-def gait(t, heavy, running):
-    """Feet use planted targets and the existing leg IK."""
-    w = math.tau * t
-    if heavy:
-        stride = 12 if running else 9
-        p = M.S(by=6+2*(1-math.cos(2*w)), tilt=18+5*math.sin(w),
-                hx=1.2, head=8-3*math.cos(2*w),
-                grip=1, nu=104+8*math.sin(w), nl=23+8*math.sin(w),
-                wa=26+7*math.sin(w), fu=100-14*math.sin(w),
-                fl=64-13*math.sin(w), squint=.24)
-        p['nleg'] = M.step(t, 4, stride, 5 if running else 3.5)
-        p['fleg'] = M.step(t+.5, -1, stride, 5 if running else 3.5)
-    else:
-        stride = 16 if running else 11
-        p = M.S(by=5+1.5*(1-math.cos(2*w)), tilt=(30 if running else 13)+4*math.sin(w),
-                hx=3 if running else 1, head=9-4*math.cos(2*w),
-                nu=(135 if running else 35)+15*math.sin(w),
-                nl=(152 if running else 8)+12*math.sin(w),
-                wa=(166 if running else -28)+12*math.sin(w),
-                fu=95-46*math.sin(w), fl=40-42*math.sin(w),
-                squint=.25, mouth=.25 if running else 0)
-        p['nleg'] = M.step(t, 4, stride, 9 if running else 5)
-        p['fleg'] = M.step(t+.5, -1, stride, 9 if running else 5)
-    return p
+def gait(t, heavy, kind, spear=False):
+    return M.gait(t,kind,heavy=heavy,spear=spear)
+
+
+def transitions(heavy, spear):
+    """Use the same movement curves with the enemy's resting grip."""
+    home=idle(0.,heavy)
+    if spear:
+        home.update(nu=35.,nl=8.,wa=-16.)
+    names=('dash_startup','run_stop','walk_stop','jump_squat','jump','double_jump','land','land_hard')
+    return {name:M.keyed(M._snap(name,M.locomotion_keys(name,heavy=heavy,spear=spear,home=home)))
+            for name in names}
 
 
 def idle(t, heavy):

@@ -458,7 +458,7 @@ class SideGoblinGenerator(CharacterGenerator):
             knee, ankle, planted = self._leg(spec, hip, leg, Sk, fx0, ground, heel,
                                                bend_sign=-1. if p.turn_pose and p.yaw==1. and side=="near" else 1.)
             out[f"{side}_leg"] = (hip, knee, ankle, planted)
-            out[f"{side}_heel"] = heel if leg[0] == "g" and abs(leg[2]) < 1e-6 else 0.
+            out[f"{side}_heel"] = heel if leg[0] == "g" else 0.
         if spec.held_item.lower() == "hammer" and p.wpn > .5 and p.grip > 0.:
             self._hammer_grip(spec, p, out)
         return out
@@ -545,7 +545,7 @@ class SideGoblinGenerator(CharacterGenerator):
             knee, ankle = self._limb_chain(hip, spec.leg_upper * Sk, spec.leg_lower * Sk, float(leg[1]), float(leg[2]))
             return knee, ankle, False
         ankle, planted = self._ankle_for(spec, hip, leg, Sk, fx0, ground)
-        if leg[0] == "g" and abs(leg[2]) < 1e-6 and heel:
+        if leg[0] == "g" and heel:
             ankle = add(ankle, self._heel_offset(spec, Sk, heel))
         knee, _a1, _a2 = self._solve_leg_ik(hip, ankle, spec.leg_upper * Sk, spec.leg_lower * Sk, bend_sign=bend_sign)
         return knee, ankle, planted
@@ -1058,6 +1058,7 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
         self.spear = spear
         self.name = self.target = "goblin_spear_enemy" if spear else "goblin_heavy_enemy" if heavy else "goblin_enemy"
         self._attack = enemy.attack_pose(heavy, spear)
+        self._locomotion = enemy.transitions(heavy, spear)
         self.ANIMATIONS = {**SideGoblinGenerator.ANIMATIONS,
                            "walk": {"frames": 8, "duration_ms": 80 if heavy else 50},
                            "run": {"frames": 8, "duration_ms": 65 if heavy else 32},
@@ -1071,7 +1072,11 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
         if animation == "attack_side":
             return GoblinPose.from_moves(self._attack(t))
         if animation in ("walk", "run", "dash"):
-            return GoblinPose.from_moves(enemy.gait(t, self.heavy, animation != "walk"))
+            return GoblinPose.from_moves(enemy.gait(t, self.heavy, animation, self.spear))
+        if animation in self._locomotion:
+            return GoblinPose.from_moves(self._locomotion[animation](t))
+        if animation == "fall":
+            return GoblinPose.from_moves(MOVES.falling(t,heavy=self.heavy,spear=self.spear))
         if animation == "idle":
             return GoblinPose.from_moves(enemy.idle(t, self.heavy))
         if animation == "notice":

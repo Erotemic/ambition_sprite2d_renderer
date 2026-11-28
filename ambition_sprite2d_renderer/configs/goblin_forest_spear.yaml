@@ -19,6 +19,12 @@ animations:
 - hit
 - death
 - dash
+- dash_startup
+- jump_squat
+- jump
+- fall
+- land
+- land_hard
 render:
   frame_width: 128
   frame_height: 128
