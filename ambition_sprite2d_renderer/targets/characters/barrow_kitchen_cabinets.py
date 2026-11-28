@@ -1,0 +1,414 @@
+"""Refrigerator and microwave: common cabinet rig, different doors and attacks.
+
++x is the front. The door hinge and controls are fixed in object space.
+A refrigerator door changes its projected shape about its hinge. The microwave
+uses a fixed mesh window and a separate luminous pulse. The ordinary forms
+use the same cabinet, feet, handles, controls and electrical fittings.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+import math
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+from PIL import Image
+
+from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.sheet_build import build_sheet
+from ...core.measure import body_metrics_for_box
+from ._part_scene import PartScene
+from ._clockwork_enemy_art import add, sub, rot, phase, track
+from ._appliance_art import projection, surface, seam, draw_power_cord, telescoping_feet
+
+FRAME_SIZE = (320, 224)
+CENTER_X, GROUND = 160, 198
+SIDE_YAW = 42
+TURN_YAWS = (138, 114, 90, 66, 42)
+INK = '#2b3635'
+METAL, METAL_L, METAL_D = '#8d9e9b', '#dde1d5', '#536461'
+RUBBER, RUBBER_L = '#414846', '#78827b'
+GHOST, GHOST_L, GHOST_D = '#8fbda5', '#d7efd5', '#406a5d'
+LOOPS = {'idle', 'walk', 'run', 'windup', 'death_idle'}
+
+
+@dataclass(frozen=True)
+class Variant:
+    name: str
+    title: str
+    depth: int
+    width: int
+    height: int
+    colors: tuple[str, str, str]
+    fridge: bool
+    startup: int
+    active: int
+    recovery: int
+    reach: int
+
+    @property
+    def mounts(self):
+        return tuple((x, z) for x in (-self.depth+6, self.depth-6)
+                     for z in (-self.width+6, self.width-6))
+
+    @property
+    def cord(self):
+        return (-self.depth, -self.width+7, -5)
+
+    @property
+    def hinge(self):
+        return (self.depth+1, -self.width+2, -self.height+4)
+
+    @property
+    def body_box(self):
+        P = projection(SIDE_YAW)
+        radius = math.ceil(self.depth*math.cos(math.radians(SIDE_YAW)) +
+                           self.width*math.sin(math.radians(SIDE_YAW)))
+        floor = max(P(x,z,0)[1] for x,z in self.mounts)
+        top = round(GROUND-14-floor-self.height-9)
+        return CENTER_X-radius, top, CENTER_X+radius, GROUND+1
+
+    @property
+    def rows(self):
+        return [('idle',8,140), ('walk',12,90), ('run',12,70), ('turnaround',5,45),
+                ('notice',6,95), ('windup',self.startup,65),
+                ('attack_side',self.startup+self.active+self.recovery,65),
+                ('hit',6,70), ('death',12,85), ('death_idle',4,200)]
+
+    @property
+    def preset(self):
+        return self.name + ('_cold_blast' if self.fridge else '_pulse')
+
+
+FRIDGE = Variant('barrow_refrigerator', 'Haunted Refrigerator', 26, 27, 126,
+                 ('#91b4a5','#c7dbbf','#668c83'), True, 12, 8, 10, 126)
+MICROWAVE = Variant('barrow_microwave', 'Haunted Microwave', 20, 38, 53,
+                    ('#afaaa0','#e1d6c0','#7b7772'), False, 9, 5, 9, 120)
+VARIANTS = (FRIDGE, MICROWAVE)
+
+
+@dataclass(frozen=True)
+class Pose:
+    tilt: float = 0.
+    bob: float = 0.
+    stride: float = 0.
+    door: float = 0.
+    spirit: float = 1.
+    charge: float = 0.
+    blast: float = 0.
+    cord: float = 0.
+    dead: float = 0.
+
+
+def idle(v):
+    return Pose(door=24 if v.fridge else 0)
+
+
+def keyed(t, keys):
+    return Pose(**{k:track(t,[(a,getattr(p,k)) for a,p in keys]) for k in Pose.__dataclass_fields__})
+
+
+def pose(v,row,i,n):
+    t=phase(i,n,row in LOOPS); s=math.sin(math.tau*t)
+    rest=idle(v)
+    ready=replace(rest,door=56 if v.fridge else 0,charge=1,tilt=-3,spirit=1.05,cord=.3)
+    fire=replace(ready,door=100 if v.fridge else 0,tilt=2,blast=1)
+    spent=replace(rest,door=40 if v.fridge else 0,charge=.15,tilt=1)
+    dead=replace(rest,door=38 if v.fridge else 0,spirit=0,dead=1,tilt=75)
+    if row=='idle':return replace(rest,tilt=.5*s,spirit=1+.04*s,cord=.1*s)
+    if row in ('walk','run'):
+        fast=row=='run'
+        return replace(rest,tilt=(2 if fast else 1)+1.1*s,bob=-1.5*abs(s),
+                       stride=1.3 if fast else 1,cord=.25*s)
+    if row=='notice':return keyed(t,[(0,rest),(.5,replace(rest,tilt=-5,charge=.35)),(1,rest)])
+    if row=='windup':return replace(ready,tilt=-3+.7*s,charge=.8+.15*s)
+    if row=='attack_side':
+        a,b=v.startup,v.startup+v.active
+        p=keyed(i/n,[(0,rest),((a-1)/n,ready),(a/n,fire),((b-1)/n,fire),
+                      (b/n,spent),((n-2)/n,rest),(1,rest)])
+        return replace(p,blast=float(a<=i<b))
+    if row=='hit':return keyed(t,[(0,rest),(.3,replace(rest,tilt=-10,spirit=.65,charge=.1,cord=-.5)),(1,rest)])
+    if row=='death':return keyed(t,[(0,rest),(.2,ready),(.85,dead),(1,dead)])
+    if row=='death_idle':return dead
+    raise ValueError(row)
+
+
+def depth(p,yaw):
+    x,z,_=p;a=math.radians(yaw)
+    return x*math.sin(a)+z*math.cos(a)
+
+
+def cabinet_art(c,v,yaw):
+    P=projection(yaw);d,w,h=v.depth,v.width,v.height;mid,light,dark=v.colors
+    r=5 if v.fridge else 3
+    plan=[(-d,-w+r),(-d+r,-w),(d-r,-w),(d,-w+r),(d,w-r),(d-r,w),(-d+r,w),(-d,w-r)]
+    low=[(x,z,0) for x,z in plan];top=[(x,z,-h) for x,z in plan]
+    for i in sorted(range(8),key=lambda i:depth(low[i],yaw)+depth(low[(i+1)%8],yaw)):
+        j=(i+1)%8;x=(plan[i][0]+plan[j][0])/2;z=(plan[i][1]+plan[j][1])/2
+        if depth((x,z,0),yaw)<=0:continue
+        front=i==3
+        fill=mid if front else dark if abs(z)>w-r else mid
+        surface(c,P,[low[i],low[j],top[j],top[i]],fill,INK,1.4)
+        surface(c,P,[low[i],low[j],(plan[j][0],plan[j][1],-4),(plan[i][0],plan[i][1],-4)],dark,INK,.7)
+        if i in (1,5):
+            z=plan[i][1]
+            seam(c,P,[(-d+7,z,-h+7),(d-7,z,-h+7),(d-7,z,-10)],light,1.2)
+            if not v.fridge:
+                for j in range(5):seam(c,P,[(-d+4+j*3,z,-h+15),(-d+4+j*3,z,-h+29)],INK,1.15)
+            else:
+                seam(c,P,[(-d+7,z,-12),(d-7,z,-12)],mid,.9)
+    surface(c,P,top,light,INK,1.5)
+    seam(c,P,[(-d+6,-w+3,-h),(d-6,-w+3,-h),(d-2,-w+7,-h)],'#f3edda',1.1)
+    if depth(v.cord,yaw)>-12:c.disk(P(*v.cord),2.4,RUBBER,INK,.8)
+
+
+def rect(c,F,z0,y0,z1,y1,fill,edge=INK,w=.9):
+    c.poly([F(z0,y0),F(z1,y0),F(z1,y1),F(z0,y1)],fill,edge,w)
+
+
+def ellipse_plane(c,F,z,y,rz,ry,fill,edge=INK,w=.8):
+    c.poly([F(z+rz*math.cos(i*math.tau/40),y+ry*math.sin(i*math.tau/40)) for i in range(40)],fill,edge,w)
+
+
+def cavity_art(c,v,yaw,charge):
+    P=projection(yaw);d,w,h=v.depth,v.width,v.height
+    F=lambda z,y:P(d+.2,z,y)
+    if v.fridge:
+        rect(c,F,-w+3,-h+4,w-3,-5,'#516e69',INK,1.2)
+        rect(c,F,-w+7,-h+8,w-7,-9,'#b9cfc2',INK,.7)
+        rect(c,F,-w+9,-h+11,w-9,-h+34,'#86a5a0',METAL_D,.9)
+        seam(c,P,[(d+.5,-w+7,-h+37),(d+.5,w-7,-h+37)],METAL_L,1.5)
+        for y in (-62,-34):
+            c.line([F(-w+7,y),F(w-7,y)],METAL_D,2.5)
+            c.line([F(-w+7,y-1),F(w-7,y-1)],METAL_L,.85)
+        rect(c,F,-w+8,-22,w-8,-10,'#a5bdb3',METAL_D,.75)
+        rect(c,F,-7,-19,7,-16,METAL_L,None)
+        if charge>.1:
+            rect(c,F,-w+10,-h+12,-w+15,-h+18,'#ccf8e8',None)
+    else:
+        # Window cavity and the plate. The control panel remains outside.
+        rect(c,F,-w+4,-h+5,w-19,-5,'#394e50',INK,1.1)
+        rect(c,F,-w+8,-h+9,w-23,-9,'#597875',METAL_D,.8)
+        c.poly([P(d+.5,-w+10,-12),P(d+.5,w-25,-12),P(d-7,w-27,-15),P(d-7,-w+12,-15)],METAL_L,METAL_D,.8)
+        rect(c,F,-w+10,-h+11,-w+16,-h+15,'#d6e0c8' if charge>.1 else '#869892',None)
+
+
+def door_transform(v,yaw,angle):
+    """Projection of points on the moving door, relative to its hinge."""
+    P=projection(yaw);hx,hz,hy=v.hinge;root=P(hx,hz,hy)
+    a=math.radians(angle)
+    def F(z,y,normal=0.):
+        return sub(P(hx+z*math.sin(a)+normal*math.cos(a),
+                     hz+z*math.cos(a)-normal*math.sin(a),hy+y),root)
+    return root,F
+
+
+def fridge_door(c,v,yaw,angle):
+    _,F=door_transform(v,yaw,angle);w=2*v.width-4;h=v.height-7
+    mid,light,dark=v.colors
+    # Draw the two faces of the same slab. Its hinge is always at z=0.
+    a=math.radians(angle);view=math.sin(math.radians(yaw)-a)
+    profile=[(0,3),(3,0),(w-4,0),(w,4),(w,h-4),(w-4,h),(3,h),(0,h-3)]
+    for normal,fill in ((0,'#b9cfc2'),(3,mid)) if view>=0 else ((3,mid),(0,'#b9cfc2')):
+        c.poly([F(z,y,normal) for z,y in profile],fill,INK,1.25)
+    c.poly([F(w,4,0),F(w,4,3),F(w,h-4,3),F(w,h-4,0)],dark,INK,.9)
+    if view>=0:
+        # A chrome latch handle fixed on the free side, not on the screen side.
+        c.line([F(4,4,3.1),F(w-6,4,3.1)],light,1.6)
+        c.line([F(w-4,9,3.1),F(w-4,h-10,3.1)],dark,.9)
+        c.line([F(w-9,19,4),F(w-9,40,4)],METAL_D,5.5)
+        c.line([F(w-9,19,5),F(w-9,40,5)],METAL_L,3.)
+        c.line([F(w-10,20,5.1),F(w-10,38,5.1)],'#f4efdc',.9)
+        for k in range(3):c.line([F(8,12+k*2,3.1),F(18-k*2,12+k*2,3.1)],METAL_L,.9)
+        c.line([F(4,h-8,3.1),F(w-5,h-8,3.1)],light,1.)
+    else:
+        # Molded door liner and shallow racks on the inside face.
+        rect(c,lambda z,y:F(z,y,-.2),5,6,w-5,h-6,'#e1e6d0',METAL_D,.9)
+        for y in (h*.48,h*.78):
+            rect(c,lambda z,y:F(z,y,-1),8,y,w-8,y+12,'#acc9be',METAL_D,.8)
+            c.line([F(9,y+2,-1),F(w-9,y+2,-1)],METAL_L,1.)
+
+
+def microwave_front(c,v,yaw,charge):
+    P=projection(yaw);d,w,h=v.depth,v.width,v.height
+    F=lambda z,y:P(d+1,z,y)
+    # Outer door frame, tinted glass and fine mesh. No mesh across the control panel.
+    rect(c,F,-w+2,-h+2,w-16,-2,'#3e4848',INK,1.3)
+    rect(c,F,-w+6,-h+6,w-20,-6,'#72908a' if not charge else '#7ea9aa',METAL_D,.85)
+    for y in range(-h+9,-8,4):
+        c.line([F(-w+8,y),F(w-22,y)],(35,54,54,75),.55)
+    for z in range(-w+9,w-22,4):
+        c.line([F(z,-h+8),F(z,-8)],(35,54,54,65),.55)
+    c.line([F(-w+8,-h+9),F(-w+8,-h+23),F(-w+2+15,-h+8)],(220,234,220,150),1.25)
+    c.line([F(w-18,-h+11),F(w-18,-11)],METAL_D,4.8)
+    c.line([F(w-18,-h+12),F(w-18,-12)],METAL_L,2.5)
+    rect(c,F,w-14,-h+2,w-2,-2,'#d1c4ab',INK,1.)
+    rect(c,F,w-12,-h+6,w-4,-h+15,'#273d38',INK,.7)
+    for k in range(3):
+        z=w-11+k*2.2
+        c.line([F(z,-h+9),F(z,-h+12)],'#bef4bd' if charge else '#72967b',.8)
+    for i in range(3):
+        for j in range(2):
+            rect(c,F,w-12+j*4.2,-h+19+i*6,w-9+j*4.2,-h+22+i*6,'#7b8176',INK,.55)
+    ellipse_plane(c,F,w-8,-10,4.5,4.8,METAL_D,INK,.7)
+    ellipse_plane(c,F,w-8,-10,3.5,3.8,METAL_L,INK,.7)
+    c.line([F(w-8,-13),F(w-8,-10)],METAL_D,.9)
+
+
+def spirit_art(c,v,yaw,charge,spirit):
+    P=projection(yaw);d,w,h=v.depth,v.width,v.height
+    z0=0 if v.fridge else -8;y0=-h*.55
+    # The face follows the cabinet. Its body fits the opening or window.
+    rx,ry=(13,17) if v.fridge else (16,13)
+    F=lambda x,y:P(d+2.6,z0+x*rx,y0+y*ry*spirit)
+    c.poly([F(-1,.35),F(-1,-.2),F(-.65,-.8),F(0,-1),F(.7,-.75),F(1,-.15),
+            F(.9,.5),F(.5,.75),F(.1,.5),F(-.15,1),F(-.55,.65)],GHOST,GHOST_D,1.15)
+    c.line([F(-.75,-.3),F(-.6,-.65),F(-.2,-.83)],GHOST_L,1.2)
+    for x in (-.38,.38):
+        ellipse_plane(c,F,x,-.18,.19,.24,GHOST_D,None)
+        ellipse_plane(c,F,x-.04,-.22,.065,.09,GHOST_L,None)
+    c.line([F(-.68,-.46),F(-.12,-.30 if charge else -.46)],GHOST_D,1.2)
+    c.line([F(.12,-.30 if charge else -.46),F(.68,-.46)],GHOST_D,1.2)
+    c.line([F(-.2,.37),F(0,.21 if charge else .42),F(.2,.37)],GHOST_D,1.05)
+
+
+def microwave_glass(c,v,yaw):
+    P=projection(yaw);F=lambda z,y:P(v.depth+3,z,y)
+    rect(c,F,-v.width+7,-v.height+7,v.width-21,-7,(117,168,154,39),None)
+    for y in range(-v.height+10,-9,4):
+        c.line([F(-v.width+8,y),F(v.width-22,y)],(35,55,52,65),.5)
+    c.line([F(-v.width+9,-v.height+10),F(-v.width+15,-v.height+8)],(225,239,220,170),1.3)
+
+
+def blast_art(c,v,side,index):
+    """A cold turbulent cloud or concentric pressure pulse; no outlined strands."""
+    s=c.s;length=v.reach;hh=33 if v.fridge else 29
+    xx=np.arange(-4*s,(length+1)*s)/s;yy=np.arange(-hh*s,hh*s)/s
+    x,y=np.meshgrid(xx,yy);u=np.clip(x/length,0,1)
+    smooth=lambda a:np.clip(a,0,1)**2*(3-2*np.clip(a,0,1))
+    if v.fridge:
+        width=10+20*u
+        wave=.12*np.sin(.18*x+index*.8)+.08*np.sin(.31*x-.25*y-index*.6)
+        q=np.abs(y)/(width+.01)
+        edge=smooth((1.02+wave-q)/.42)
+        texture=.55+.24*np.cos(.23*x+.24*y-index*1.25)+.13*np.sin(.37*x-.38*y-index*.9)
+        core=np.exp(-2*q*q);alpha=208*edge*smooth((length-x)/18)*smooth((x+4)/8)*(.46+.46*core)*texture
+        tone=np.clip(.35+.4*core+.2*texture,0,1)
+        a=np.array([93,170,188]);b=np.array([227,253,237])
+    else:
+        width=7+19*u;q=np.abs(y)/(width+.01)
+        # The curved fronts travel away from the glass, not along parallel lines.
+        distance=x+.035*y*y
+        rings=np.exp(-((np.mod(distance-index*9+12,29)-14.5)/3.5)**2)
+        edge=smooth((1.04-q)/.30)
+        alpha=240*edge*smooth((length-x)/13)*smooth((x+4)/5)*(.13+.87*rings)
+        tone=np.clip(.25+.63*rings+.15*np.exp(-q*q*4),0,1)
+        a=np.array([109,124,192]);b=np.array([226,252,243])
+    rgb=a*(1-tone[...,None])+b*tone[...,None]
+    img=Image.fromarray(np.uint8(np.dstack((rgb,alpha)).clip(0,255)),'RGBA')
+    if side<0:img=img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    cx,cy=c.center;c.local.image.alpha_composite(img,(round((cx+(-4 if side>0 else -length-1))*s),round((cy-hh)*s)))
+    if v.fridge:
+        # Small ice crystals move within the cloud, with no detached floor shadow.
+        for k in range(6):
+            xp=17+(k*23+index*9)%(length-24);yp=math.sin(k*2.1+index*.8)*(6+xp*.12)
+            r=2.1+(k%2);x=side*xp
+            c.poly([(x-r,yp),(x,yp-r),(x+r,yp),(x,yp+r)],(219,246,241,190),(117,187,198,135),.7)
+
+
+def view_frame(v,p,t,yaw,*,mirrored=False,prop_form=False):
+    m=SimpleNamespace(TARGET_NAME=v.name,FRAME_SIZE=FRAME_SIZE,GROUND=GROUND)
+    c=PartScene(m,subpixel=True);P=projection(yaw);side=1 if yaw<90 else -1
+    cx=FRAME_SIZE[0]-CENTER_X if mirrored else CENTER_X
+    # Tip around the lower cabinet rather than its center.
+    origin=(cx,GROUND-(5 if prop_form else 14)-max(P(x,z,0)[1] for x,z in v.mounts)+p.bob-9*p.dead)
+    angle=p.tilt*side;body=lambda q:add(origin,rot(q,angle))
+    draw_power_cord(c,P,body,p,yaw,cx,socket=v.cord,ground=GROUND)
+    telescoping_feet(c,p,yaw,t,origin,body,prop_form,mounts=v.mounts,ground=GROUND,
+                     ink=INK,rubber=RUBBER,rubber_l=RUBBER_L,metal_d=METAL_D,metal_l=METAL_L)
+    with c.part('cabinet',key=('cabinet',yaw),at=origin,degrees=angle):
+        if not c.cached:cabinet_art(c,v,yaw)
+    charge=round(p.charge*4)/4
+    with c.part('cavity',key=('cavity',yaw,charge>0),at=origin,degrees=angle):
+        if not c.cached:cavity_art(c,v,yaw,charge)
+    if not v.fridge:
+        with c.part('door',key=('front',yaw,charge>0),at=origin,degrees=angle):
+            if not c.cached:microwave_front(c,v,yaw,charge)
+    if not prop_form and p.spirit>.02 and (not v.fridge or p.door>=64):
+        spirit=round(p.spirit*8)/8
+        with c.part('spirit',key=('spirit',yaw,charge>.5,spirit),at=origin,degrees=angle):
+            if not c.cached:spirit_art(c,v,yaw,charge>.5,spirit)
+    if v.fridge:
+        door=round(p.door/4)*4;root,_=door_transform(v,yaw,door)
+        with c.part('door',key=('door',yaw,door),at=body(root),degrees=angle):
+            if not c.cached:fridge_door(c,v,yaw,door)
+        # A small spirit peers out from the latch gap on the same physical side.
+        if not prop_form and p.spirit>.02 and door<64:
+            # Emerge through the gap at the free edge of the door.
+            _,F=door_transform(v,yaw,door)
+            free=add(root,F(2*v.width-4,v.height*.39-4))
+            latch=P(v.depth+2,v.width-2,-v.height*.61)
+            pt=body(tuple((a+b)/2 for a,b in zip(free,latch)))
+            with c.part('peek',key=('peek',side,charge>.5),at=pt,degrees=angle):
+                if not c.cached:
+                    c.poly([(-9,6),(-10,-3),(-5,-10),(3,-10),(9,-4),(8,4),(3,9),(0,6),(-4,11)],GHOST,GHOST_D,1.)
+                    for x in (-3.4,3.4):c.oval((x,-2),1.9,2.4,GHOST_D,None)
+                    c.line([(-5,-6),(-1,-4 if charge>.5 else -6)],GHOST_D,1.1)
+                    c.line([(1,-4 if charge>.5 else -6),(5,-6)],GHOST_D,1.1)
+                    c.line([(-2,4),(2,4)],GHOST_D,1.)
+    else:
+        with c.part('glass',key=('glass',yaw),at=origin,degrees=angle):
+            if not c.cached:microwave_glass(c,v,yaw)
+    if p.blast and not prop_form:
+        # Starts on the near portion of the opening, not at the body center.
+        root=body(P(v.depth+4,0 if v.fridge else -8,-v.height*.55))
+        index=round(t*40)%v.active
+        with c.part('blast',key=('blast',side,index),at=root):
+            if not c.cached:blast_art(c,v,side,index)
+    return c.finish(ground_lock=prop_form or p.dead==1)
+
+
+def prop_frame(v,yaw=SIDE_YAW,*,opened=False):
+    return view_frame(v,Pose(spirit=0,door=100 if opened and v.fridge else 0),0,yaw,prop_form=True)
+
+
+def prop_source(v,*,opened=False):
+    return SimpleNamespace(SIDE_YAW=SIDE_YAW,FRAME_SIZE=FRAME_SIZE,
+                           prop_frame=lambda yaw:prop_frame(v,yaw,opened=opened))
+
+
+def render_frame(v,row,i,n):
+    suffix='~mirrored';left=row.endswith(suffix);row=row.removesuffix(suffix)
+    if row=='turnaround':return view_frame(v,idle(v),0,TURN_YAWS[n-1-i if left else i],mirrored=left)
+    return view_frame(v,pose(v,row,i,n),phase(i,n,row in LOOPS),180-SIDE_YAW if left else SIDE_YAW,mirrored=left)
+
+
+def target(v):
+    metadata={'actor':{'character_id':v.name,'display_name':v.title},
+              'body':{'body_plan':'Prop','body_kind':'Standard','mass_class':'Heavy' if v.fridge else 'Medium','locomotion_hint':'Walk'},
+              'actions':{'default_preset':v.preset},
+              'animation_bindings':{k:{'animation':a,'events':[]} for k,a in {
+                  'default':'idle','locomotion.walk':'walk','locomotion.run':'run','locomotion.turnaround':'turnaround',
+                  'action.melee.primary':'attack_side','combat.hurt':'hit','combat.death':'death'}.items()},
+              'tags':['enemy','undead','barrow','construct']}
+    base=v.rows;mirror={f'{r}~mirrored':r for r,_,_ in base}
+    rows=base+[(f'{r}~mirrored',n,ms) for r,n,ms in base]
+    parents={k:'cabinet' for k in ('cavity','door','spirit','peek','glass','cord','blast')}
+    for x,z in v.mounts:
+        name=f'foot_{x}_{z}';parents[name+'_stem']='cabinet';parents[name]=name+'_stem'
+    def render(out_dir:str|Path,**opts):
+        del opts
+        out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True);transform={}
+        frame=lambda row,i,n:render_frame(v,row,i,n)
+        outputs=build_sheet(target=v.name,rows=rows,render_fn=frame,out_dir=out_dir,
+            frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=metadata,sits_on_ground=True,
+            body_metrics_fn=lambda w,h:body_metrics_for_box(v.body_box,w,h),
+            animation_key_map={r:r for r,_,_ in base},mirror_of=mirror,parts=True,
+            frame_transform_out=transform,track_parents=parents)
+        parts=publish_rig_flipbook(v.name,rows,frame,outputs,transform,out_dir,track_parents=parents)
+        return [outputs[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]+list(parts.values())
+    return {'render':render,'actor_metadata':metadata}
+
+
+TARGETS={v.name:target(v) for v in VARIANTS}
