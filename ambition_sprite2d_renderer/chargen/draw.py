@@ -28,9 +28,10 @@ from dataclasses import replace
 from typing import Dict, List, Tuple
 
 from .body import Figure
-from .drawkit import SIDES, Ctx, Part, hip_opening, make_ctx, shaded_region, thigh_radius, tube3
+from .drawkit import SIDES, Ctx, Part, hip_opening, make_ctx, shaded_open_loft, shaded_region, thigh_radius, tube3
 from .geometry import Point, Vec3, View, add3, capsule_band, hull, loft_region, norm3, scale3, sub3, wrap180
 from .family import family_of
+from .limbs import arm_profile, calf_profile
 from .svgout import FINE, Canvas, using
 
 #: The angle (degrees above forward) an item takes in an unturned hand.
@@ -220,7 +221,14 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     # that is not tucked lies over the trousers instead of skin showing
     # under it.
     pt = ctx.new()
-    shaded_region(ctx, pt, fig.torso, fig.torso.top, fig.y_belt + 0.06 * T, ctx.skin, shade_cap=2.5)
+    torso_end = fig.y_belt + 0.06*T
+    if fig.natural_upper_body:
+        # The skin is one continuous surface across the neck join. Ink its
+        # silhouette, not the transverse edge of a buried torso ring. The
+        # neck remains a distinct articulated part.
+        shaded_open_loft(ctx, pt, fig.torso, fig.torso.top, torso_end, ctx.skin, shade_cap=2.5)
+    else:
+        shaded_region(ctx, pt, fig.torso, fig.torso.top, torso_end, ctx.skin, shade_cap=2.5)
     out.append(Part("torso", "torso", zmap["torso"], pt.els, "Torso"))
     pt = ctx.new()
 
@@ -229,7 +237,10 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     out.append(Part("pelvis", "pelvis", zmap["pelvis"], pt.els, "Pelvis"))
     pt = ctx.new()
     nk = fig.neck
-    shaded_region(ctx, pt, nk, nk.top, nk.bottom, ctx.skin, shade_frac=0.25)
+    if fig.natural_upper_body:
+        shaded_open_loft(ctx, pt, nk, nk.top, fig.torso.top, ctx.skin, shade_frac=0.25)
+    else:
+        shaded_region(ctx, pt, nk, nk.top, nk.bottom, ctx.skin, shade_frac=0.25)
     pt.flat(loft_region(ctx.view, nk, nk.top, nk.top + (nk.bottom - nk.top) * 0.55), ctx.skin_sh)
     _throat(ctx, pt, nk.top, nk.bottom)
     out.append(Part("neck", "torso", zmap["neck"], pt.els, "Neck"))
@@ -250,10 +261,11 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     for depth, side, _sgn in SIDES:
         S, E, W = j[f"{side}_shoulder"], j[f"{side}_elbow"], j[f"{side}_wrist"]
         pu = ctx.new()
-        tube3(ctx, pu, S, E, rs * 0.86, re, ctx.skin, joint_b=True)
+        tube3(ctx, pu, S, E, rs * 0.86, re, ctx.skin, joint_b=True, shoulder=True,
+              profile=arm_profile(fig, side, True))
         out.append(Part(f"{depth}_arm_u", f"{depth}_arm_u", zmap[f"{depth}_arm_u"], pu.els, f"Upper Arm - {depth.title()}"))
         pl = ctx.new()
-        tube3(ctx, pl, E, W, re * 0.97, rw, ctx.skin)
+        tube3(ctx, pl, E, W, re * 0.97, rw, ctx.skin, profile=arm_profile(fig, side, False))
         out.append(Part(f"{depth}_arm_l", f"{depth}_arm_l", zmap[f"{depth}_arm_l"], pl.els, f"Lower Arm - {depth.title()}"))
         out += hand_parts(ctx, depth, side, zmap)
         Hp, K, A = j[f"{side}_hip"], j[f"{side}_knee"], j[f"{side}_ankle"]
@@ -261,7 +273,7 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         tube3(ctx, tu, Hp, K, thigh_radius(ctx), rk * 1.05, ctx.skin, joint_b=True)
         out.append(Part(f"{depth}_leg_u", f"{depth}_leg_u", zmap[f"{depth}_leg_u"], tu.els, f"Thigh - {depth.title()}"))
         tl = ctx.new()
-        tube3(ctx, tl, K, A, rc, ra, ctx.skin)
+        tube3(ctx, tl, K, A, rc, ra, ctx.skin, profile=calf_profile(fig, side))
         out.append(Part(f"{depth}_leg_l", f"{depth}_leg_l", zmap[f"{depth}_leg_l"], tl.els, f"Shin - {depth.title()}"))
         from .wear import foot_points
 
@@ -346,7 +358,8 @@ def _draw_view(fig: Figure, view: View, canvas: Canvas) -> List[Part]:
         alt_spec = _with_slot(fig.spec, slot, kind)
         alt = make_ctx(build(alt_spec), view, canvas)
         for p in _component_parts(alt, zmap, (slot,)):
-            parts.append(replace(p, name=f"{p.name}@{kind}", label=f"{p.label} ({kind})"))
+            parts.append(replace(p, name=f"{p.name}@{kind}", label=f"{p.label} ({kind})",
+                                 backing_for=f"{p.backing_for}@{kind}" if p.backing_for else None))
     parts = [p for p in parts if p.els]
     names = [p.name for p in parts]
     assert len(names) == len(set(names)), sorted(n for n in names if names.count(n) > 1)
@@ -367,7 +380,9 @@ def foreground_arm(parts: List[Part]) -> List[Part]:
     override. Preserve the ordering between sleeve, hand and held item.
     """
     def near(p: Part) -> bool:
-        return p.bone.startswith("near_arm_") or p.bone == "near_grip"
+        # A split shoulder outline is deliberately behind the torso. It
+        # shares the moving sleeve bone but is not a foreground arm layer.
+        return p.backing_for is None and (p.bone.startswith("near_arm_") or p.bone == "near_grip")
 
     arm = [p.z for p in parts if near(p)]
     head_bones = {"head"}

@@ -12,9 +12,11 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
+from functools import lru_cache
 
 from .body import Figure
-from .geometry import Loft, Point, Vec3, View, add3, capsule, capsule_band, column_bands, cross3, ellipse3, loft_region, norm3, scale3, sub3, tube, wrap180
+from .limbs import LimbProfile
+from .geometry import Loft, Point, Vec3, View, add3, capsule, capsule_band, column_bands, cross3, ellipse3, loft_region, norm3, ring_runs, scale3, smoothstep, sub3, tube, wrap180
 from .svgout import FINE, INK, OUTLINE, Canvas, El, SvgFragment, Paint, luminance, mix, shade, style
 
 Margin = Callable[[float, float], float]
@@ -109,22 +111,102 @@ def shaded_region(ctx: Ctx, pt: Paint, loft: Loft, y0: float, y1: float, color: 
     return True
 
 
+def shaded_open_loft(ctx: Ctx, pt: Paint, loft: Loft, y0: float, y1: float,
+                     color: str, **kwargs) -> None:
+    """An unbroken skin segment with ink along its sides but open ends.
+
+    Use for lofts joined on matching cross-sections, not for clothing hems.
+    Butt-ended strokes meet on the shared ring without a dark transverse seam.
+    """
+    count = max(2, math.ceil((y1-y0)/.5))
+    rows = [ring_runs(ctx.view, loft, y0+(y1-y0)*i/count)[0] for i in range(count+1)]
+    for edge in ([r.left for r in rows], [r.right for r in rows]):
+        pt.line(edge, INK, 2*style().outline, smooth=False, fixed=True, cap="butt")
+    shaded_region(ctx, pt, loft, y0, y1, color, ink=False, **kwargs)
+
+
+def anterior_form_shading(ctx: Ctx, pt: Paint, surface: Loft, color: str,
+                          y0: float, y1: float, margin: Optional[Margin] = None) -> bool:
+    """Cel-light a shaped garment with the actual normals of its loft.
+
+    Light comes from above and the right of the camera, matching the usual
+    cast palette. Shade the whole garment, not disconnected cup-shaped
+    patches at the bust. The geometry is identical for all cameras.
+    Return False for unmodified surfaces so callers keep the classic look.
+    """
+    if not ctx.fig.female or ctx.fig.spec.body.bust_profile != "natural":
+        return False
+    polys = loft_region(ctx.view, surface, y0, y1, margin)
+    if not polys:
+        return True
+    pt.region(polys, color)
+    v = ctx.view
+    light_dir = norm3((.30*v.c-.77*v.s, -.58, .30*v.s+.77*v.c))
+    T = ctx.fig.T
+    step_y = .007*T
+
+    @lru_cache(maxsize=8192)
+    def illumination(alpha: float, y: float) -> float:
+        u = sub3(surface.point(alpha+1.5, y), surface.point(alpha-1.5, y))
+        v = sub3(surface.point(alpha, y+step_y), surface.point(alpha, y-step_y))
+        n = norm3(cross3(u,v))
+        return sum(a*b for a,b in zip(n,light_dir))
+
+    def region(threshold: float, sign: float):
+        def mask(a: float, y: float) -> float:
+            score = sign*(illumination(a,y)-threshold)
+            return min(score, margin(a,y)) if margin is not None else score
+        return loft_region(ctx.view, surface, y0, y1, mask, step=.60)
+
+    # Small palette of flat cel tones. No screen-space outlines of breasts.
+    pt.flat(region(.50,-1), shade(color,.12))
+    pt.flat(region(.06,-1), shade(color,.19))
+    return True
+
+
 def tube3(ctx: Ctx, pt: Paint, a: Vec3, b: Vec3, r0: float, r1: float, color: str, *, band: bool = True,
           round_a: bool = True, round_b: bool = True, joint_b: bool = False,
-          shoulder_backing: Optional[Paint] = None, crease: float = 1.0) -> None:
+          shoulder_backing: Optional[Paint] = None, crease: float = 1.0,
+          shoulder: bool = False, profile: Optional[LimbProfile] = None,
+          span: Tuple[float, float] = (0., 1.)) -> None:
     """A limb tube between 3D points. ``joint_b``: the B end is a joint the
     next limb (drawn UNDER this one) continues from: its cap gets a thin
     crease instead of a full outline, so an elbow or a knee reads as one
     limb bending, not two tubes stacked."""
+    if profile is not None:
+        _profiled_limb(ctx, pt, profile, span, color, band=band, round_a=round_a,
+                      round_b=round_b, joint_b=joint_b, shoulder_backing=shoulder_backing, crease=crease)
+        return
     A, B = ctx.p(a), ctx.p(b)
     st = style()
+    # A deltoid joins the clavicle rather than sitting on it as a sphere.
+    # The proximal cap has less sagittal width and less height than an
+    # ordinary joint capsule. It is still authored in the upper-arm part,
+    # rotating about the resolved shoulder joint.
+    shaped = shoulder and round_a and ctx.fig.natural_upper_body
+    if shaped:
+        r0 *= math.hypot(ctx.view.c, .84 * ctx.view.s)
+
+    def limb_polygon(n: int = 10) -> List[Point]:
+        full = tube(A, B, r0, r1, round_a=round_a, round_b=round_b, n=n)
+        if shaped:
+            ux, uy = B[0]-A[0], B[1]-A[1]
+            length = math.hypot(ux, uy) or 1.
+            ux, uy = ux/length, uy/length
+            split = n+1 if round_b else 2
+            for i in range(split, len(full)):
+                x, y = full[i]
+                t = min(0., (x-A[0])*ux + (y-A[1])*uy)
+                full[i] = (x-.40*t*ux, y-.40*t*uy)
+        return full
+
     if shoulder_backing is not None and round_a:
         # The proximal cap is outlined behind the torso, but filled on the
         # moving sleeve. Outside the torso its silhouette stays inked; over
         # the torso the shoulder reads as an ordinary cloth seam. The distal
         # cap and the long edges stay on the arm, above the torso.
         n = 10
-        full = tube(A, B, r0, r1, round_a=True, round_b=round_b, n=n)
+        full = limb_polygon(n)
         split = n + 1 if round_b else 2
         b_arc, a_arc = full[:split], full[split:]
         shoulder_backing.line(a_arc, INK, 2 * st.outline, smooth=False, fixed=True)
@@ -139,7 +221,7 @@ def tube3(ctx: Ctx, pt: Paint, a: Vec3, b: Vec3, r0: float, r1: float, color: st
             pt.line(b_arc[2:-2], shade(color, 0.25), FINE * .65 * crease)
     elif joint_b and round_a:
         n = 10
-        full = capsule(A, B, r0, r1, n)
+        full = limb_polygon(n)
         b_arc, a_arc = full[: n + 1], full[n + 1:]
         open_path = [b_arc[-1]] + a_arc + [b_arc[0]]
         pt.line(open_path, INK, 2 * st.outline, smooth=False, fixed=True)
@@ -147,13 +229,41 @@ def tube3(ctx: Ctx, pt: Paint, a: Vec3, b: Vec3, r0: float, r1: float, color: st
         if crease > 0.0:
             pt.line(b_arc[2:-2], shade(color, 0.45 if crease == 1.0 else 0.26), FINE * 0.8 * crease)
     else:
-        pt.region([tube(A, B, r0, r1, round_a=round_a, round_b=round_b)], color)
+        pt.region([limb_polygon()], color)
     if band:
         pt.flat([capsule_band(A, B, r0, r1, 0.38 * min(r0, r1) * st.shade_band)], shade(color))
         if st.rim > 0.0:
             pt.flat([capsule_band(A, B, r0, r1, 2.0 * st.rim * min(r0, r1), side="right")], mix(color, "#fffaf0", st.rim_mix))
         elif sheen(ctx, color):
             pt.flat([capsule_band(A, B, r0, r1, 0.16 * min(r0, r1), side="right")], mix(color, "#fffaf0", 0.18))
+
+
+def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,float], color: str, *,
+                  band: bool, round_a: bool, round_b: bool, joint_b: bool,
+                  shoulder_backing: Optional[Paint], crease: float) -> None:
+    outline=profile.outline(ctx.view,*span,round_a=round_a,round_b=round_b)
+    st=style()
+    # Draw only the exposed silhouette at a joint. A sleeve seam belongs to
+    # the arm, and its backing travels with the same bone.
+    if shoulder_backing is not None and round_a:
+        shoulder_backing.line(outline.start_cap,INK,2*st.outline,smooth=False,fixed=True)
+    else:
+        pt.line(outline.start_cap,INK,2*st.outline,smooth=False,fixed=True)
+    for rail in (outline.negative,outline.positive):
+        pt.line(rail,INK,2*st.outline,smooth=False,fixed=True)
+    if not joint_b:
+        pt.line(outline.end_cap,INK,2*st.outline,smooth=False,fixed=True)
+    pt.flat([outline.polygon],color)
+    if band:
+        pt.flat([outline.band(.19*st.shade_band)],shade(color))
+        if st.rim>0.:
+            pt.flat([outline.band(st.rim,right=True)],mix(color,"#fffaf0",st.rim_mix))
+        elif sheen(ctx,color):
+            pt.flat([outline.band(.08,right=True)],mix(color,"#fffaf0",.18))
+    if shoulder_backing is not None and round_a:
+        pt.line(outline.start_cap[2:-2],shade(color,.27),FINE*.85,smooth=False)
+    if joint_b and crease>0.:
+        pt.line(outline.end_cap[2:-2],shade(color,.25),FINE*.65*crease,smooth=False)
 
 
 def thigh_radius(ctx: Ctx) -> float:

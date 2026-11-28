@@ -25,6 +25,7 @@ from .drawkit import (
     Ctx,
     Part,
     all_of,
+    anterior_form_shading,
     bands,
     between,
     half_of,
@@ -37,6 +38,7 @@ from .drawkit import (
     visible,
 )
 from .family import family_of
+from .limbs import LimbProfile, arm_profile, calf_profile
 from .garment import TopProfile, fitted_top, outer_shell, top_profile, top_shell
 from .geometry import Loft, Point as Point2, RingKey, Vec3, add3, hull, lerp, loft_region, scale3, smoothstep, sub3, wrap180
 from .svgout import FINE, INK, Paint, light, shade
@@ -62,6 +64,10 @@ def neckline(fig: Figure, kind: str):
             depth = 0.2 * T * max(0.0, 1.0 - al / 24.0)
         elif kind == "scoop":
             depth = 0.11 * T * max(0.0, math.cos(math.radians(min(90.0, al * 1.6))))
+        elif kind == "crew" and fig.natural_upper_body:
+            # The collar curves down from the sides of the neck over the
+            # sternum, rather than reading as a horizontal neck cylinder.
+            depth = .035*T * max(0., math.cos(math.radians(al)))**2
         else:
             depth = 0.0
         return y - (top + depth)
@@ -212,7 +218,8 @@ def drape_parts(ctx: Ctx, slot: str, feature: str, zmap: Dict[str, float]) -> Li
 
 
 def _limb_fold(ctx: Ctx, pt: Paint, a: Vec3, b: Vec3, r0: float, r1: float,
-               color: str, strength: float, *, at: float = .70) -> None:
+               color: str, strength: float, *, at: float = .70,
+               profile: Optional[LimbProfile] = None, span: Tuple[float,float] = (0.,1.)) -> None:
     """A tapered compression fold, in the same bone frame as the cloth.
 
     The two tones describe a single ridge, rather than outlining every
@@ -229,8 +236,14 @@ def _limb_fold(ctx: Ctx, pt: Paint, a: Vec3, b: Vec3, r0: float, r1: float,
     if nx < 0.:
         nx, ny = -nx, -ny
     def point(t, u):
-        r = lerp(r0,r1,t)
-        return (lerp(A[0],B[0],t)+nx*r*u, lerp(A[1],B[1],t)+ny*r*u)
+        if profile:
+            f=lerp(*span,t)
+            x,y=profile.center(ctx.view,f)
+            r=profile.projected_radius(ctx.view,f)
+        else:
+            x,y=lerp(A[0],B[0],t),lerp(A[1],B[1],t)
+            r=lerp(r0,r1,t)
+        return (x+nx*r*u,y+ny*r*u)
     strength = min(1., strength)
     # Start at a hanging edge, narrowing toward the middle of the limb.
     pt.flat([[point(at-.14,-.79), point(at-.06,-.30), point(at+.035,.30),
@@ -268,14 +281,21 @@ def _sleeve(ctx: Ctx, side: str, piece: str, reach: float, add: float, color: st
     if tt < 1.0:
         rr1 += .30 * wide
     joint = tt >= 1.0 and piece == "upper"
+    anatomy = arm_profile(fig,side,piece == "upper")
+    profile = anatomy.shell(r0-anatomy.r0,r1-anatomy.r1) if anatomy else None
+    if profile and tt < 1.0 and wide:
+        # Add the extra cloth ease at the cut end, without reshaping skin.
+        profile=profile.shell(0.,.30*wide/tt)
     tube3(ctx, pt, aa, bb, r0, rr1, color, round_b=joint, joint_b=joint,
-          shoulder_backing=shoulder_backing, crease=.55)
+          shoulder_backing=shoulder_backing, crease=.55, shoulder=piece == "upper",
+          profile=profile, span=(0.,tt))
     if add > .55 * fig.k:
-        _limb_fold(ctx, pt, aa, bb, r0, rr1, color, (add-.4*fig.k)/(1.8*fig.k), at=.68 if piece=="upper" else .81)
+        _limb_fold(ctx, pt, aa, bb, r0, rr1, color, (add-.4*fig.k)/(1.8*fig.k), at=.68 if piece=="upper" else .81, profile=profile, span=(0.,tt))
     if (rolled and tt < 1.0) or (cuff and tt >= 1.0 and piece == "lower"):
         ca, cb = segment(a, b, max(0.0, tt - .13), tt)
         tube3(ctx, pt, ca, cb, lerp(r0, r1, max(0., tt-.13)) + .30, rr1+.30,
-              light(color, .12) if rolled else shade(color, .10), band=False, round_a=False, round_b=False)
+              light(color, .12) if rolled else shade(color, .10), band=False, round_a=False, round_b=False,
+              profile=profile.shell(.30,.30) if profile else None, span=(max(0.,tt-.13),tt))
     return pt
 
 
@@ -366,7 +386,8 @@ def top_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     hem = min(plan["top_hem"], fig.y_crotch)
     neck = neckline(fig, o.neckline)
     mask = all_of(neck, between(top - 1, hem))
-    shaded_region(ctx, pt, shirt, top, hem, o.top_color, mask, lit=True)
+    if not anterior_form_shading(ctx, pt, shirt, o.top_color, top, hem, mask):
+        shaded_region(ctx, pt, shirt, top, hem, o.top_color, mask, lit=True)
     _top_folds(ctx, pt, shirt, profile, hem, o.top_color)
     if o.top == "shirt" and o.outer == "coat" and o.outer_cut == "workwear":
         # The shirt's narrow sewn placket follows its own surface beneath
@@ -477,7 +498,8 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         if not o.outer_open and o.outer != "vest":
             half, lapel = 0.0, 18.0 if o.outer != "cardigan" else 12.0
         edge = opening_edge(fig, shell, half, lapel)
-        shaded_region(ctx, pt, shell, top, torso_bottom, col, opening(edge), lit=True)
+        if not anterior_form_shading(ctx, pt, shell, col, top, torso_bottom, opening(edge)):
+            shaded_region(ctx, pt, shell, top, torso_bottom, col, opening(edge), lit=True)
         if workwear:
             _workcoat_details(ctx, pt, shell, edge, col, torso_bottom)
         elif o.outer in ("jacket", "coat") and lapel:
@@ -733,6 +755,7 @@ def legwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     rt = thigh_radius(ctx)
     for depth, side, _sgn in SIDES:
         Hp, K, A = j[f"{side}_hip"], j[f"{side}_knee"], j[f"{side}_ankle"]
+        calf = calf_profile(fig, side)
         if o.bottom == "trousers" and o.fit == "baggy":
             # Wide work trousers: full through the thigh and the knee, the
             # cloth gathered in a round fold where the boot (or the ankle)
@@ -743,18 +766,24 @@ def legwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             pl = ctx.new()
             gather = 0.42 if o.shoes == "boots" else 0.86
             aa, bb = segment(K, A, 0.0, gather)
-            tube3(ctx, pl, aa, bb, max(rk*1.05 + 2.6, rc+2.4), lerp(rc, ra, gather) + 3.4, col, round_b=True)
+            # The loose cloth stays full until its gathered hem.
+            loose_calf = calf.shell(2.6, 2.6 + .8/gather) if calf else None
+            tube3(ctx, pl, aa, bb, max(rk*1.05 + 2.6, rc+2.4), lerp(rc, ra, gather) + 3.4, col, round_b=True,
+                  profile=loose_calf, span=(0.,gather))
             if gather < 1.0:
                 ca, cb = segment(K, A, gather, 1.0)
-                tube3(ctx, pl, ca, cb, lerp(rc, ra, gather) + 0.8, ra + 0.9, col, round_a=False, round_b=False, band=False)
+                tube3(ctx, pl, ca, cb, lerp(rc, ra, gather) + 0.8, ra + 0.9, col, round_a=False, round_b=False, band=False,
+                      profile=calf.shell(.8,.9) if calf else None, span=(gather,1.))
             fa, fb = segment(K, A, gather - 0.12, gather)
             pl.line([ctx.p(fa), ctx.p(fb)], shade(col, 0.35), FINE)
         elif o.bottom == "trousers":
             pu = ctx.new()
-            tube3(ctx, pu, Hp, K, rt + 0.5, max(rk * 1.05 + .6, rc+.6), col, joint_b=True, crease=.5)
-            _limb_fold(ctx, pu, Hp, K, rt+.5, max(rk*1.05+.6, rc+.6), col, .25, at=.83)
+            knee_radius = rk*1.05+.6 if calf else max(rk*1.05+.6,rc+.6)
+            tube3(ctx, pu, Hp, K, rt + 0.5, knee_radius, col, joint_b=True, crease=.5)
+            _limb_fold(ctx, pu, Hp, K, rt+.5, knee_radius, col, .25, at=.83)
             pl = ctx.new()
-            tube3(ctx, pl, K, A, max(rk*1.05 + .6, rc+.6), ra + .9, col, round_b=False)
+            tube3(ctx, pl, K, A, max(rk*1.05 + .6, rc+.6), ra + .9, col, round_b=False,
+                  profile=calf.shell(.6,.9) if calf else None)
         elif o.bottom == "shorts":
             pu = ctx.new()
             aa, bb = segment(Hp, K, 0.0, 0.72)
@@ -823,23 +852,26 @@ def footwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         p = _part(f"{depth}_foot__footwear", f"{depth}_leg_foot", zmap[f"{depth}_leg_foot"] + LAYER["footwear"], pt, f"Shoe - {depth}", feature)
         if p:
             out.append(p)
+        calf = calf_profile(fig,side)
         if o.shoes == "boots" and chunky:
             # A wide shaft, a turned cuff over its top, a strap across it.
             K = j[f"{side}_knee"]
             pb = ctx.new()
             aa, bb = segment(K, A, 0.46, 1.0)
-            tube3(ctx, pb, aa, bb, lerp(rc, ra, 0.46) + 2.2, ra + 2.3, o.shoe_color, round_a=False)
+            tube3(ctx, pb, aa, bb, lerp(rc, ra, 0.46) + 2.2, ra + 2.3, o.shoe_color, round_a=False,
+                  profile=calf.shell(2.2,2.3) if calf else None,span=(.46,1.))
             ca, cb = segment(K, A, 0.42, 0.56)
             tube3(ctx, pb, ca, cb, lerp(rc, ra, 0.42) + 2.7, lerp(rc, ra, 0.56) + 3.0, light(o.shoe_color, 0.1), band=False, round_a=False,
-                  round_b=False)
+                  round_b=False,profile=calf.shell(2.8,2.9) if calf else None,span=(.42,.56))
         elif o.shoes == "boots":
             K = j[f"{side}_knee"]
             pb = ctx.new()
             aa, bb = segment(K, A, 0.42, 1.0)
-            tube3(ctx, pb, aa, bb, lerp(rc, ra, 0.42) + 1.2, ra + 1.25, o.shoe_color, round_a=False)
+            tube3(ctx, pb, aa, bb, lerp(rc, ra, 0.42) + 1.2, ra + 1.25, o.shoe_color, round_a=False,
+                  profile=calf.shell(1.2,1.25) if calf else None,span=(.42,1.))
             ca, cb = segment(K, A, 0.42, 0.49)
             tube3(ctx, pb, ca, cb, lerp(rc, ra, 0.42) + 1.4, lerp(rc, ra, 0.49) + 1.4, shade(o.shoe_color, 0.15), band=False, round_a=False,
-                  round_b=False)
+                  round_b=False,profile=calf.shell(1.4,1.4) if calf else None,span=(.42,.49))
         if o.shoes == "boots":
             p = _part(f"{depth}_leg_l__footwear", f"{depth}_leg_l", zmap[f"{depth}_leg_l"] + LAYER["footwear"], pb, f"Boot - {depth}", feature)
             if p:

@@ -60,6 +60,8 @@ class Proportions:
     arms: float = 1.0
     #: How far a hanging arm goes out from the body, in degrees.
     arm_splay: float = 10.0
+    #: Strength of the anatomical limb contours.
+    limb_form: float = 1.0
     #: Multipliers: the leg's radii (thigh, knee, calf, ankle).
     leg_r: Tuple[float, float, float, float] = (1.0, 1.0, 1.0, 1.0)
     #: Multipliers: the fist's size; a foot or a shoe's length, width and
@@ -138,6 +140,7 @@ FAMILIES: Dict[str, Family] = {
             arm_r=(1.12, 1.25, 1.45),
             arms=1.05,
             arm_splay=5.0,
+            limb_form=0.45,
             # Trouser leg 7.4 / 6.2 / 5.4 px: a tube, no calf.
             leg_r=(0.8, 1.02, 0.95, 1.3),
             hand=1.28,

@@ -159,6 +159,8 @@ class Body:
     arms: float = 1.0
     neck: float = 1.0
     limbs: float = 1.0
+    #: Contour definition of human arms and calves, separate from limb size.
+    limb_definition: float = 1.0
     #: 0 young adult .. 1 old: grey hair, a receding line, lines on the face.
     age: float = 0.3
 
@@ -462,6 +464,7 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("body", "bust_height"): 0.29,
     ("body", "bust_width"): 1.0,
     ("body", "bust_lift"): 0.0,
+    ("body", "limb_definition"): 1.0,
     ("outfit", "outer_cut"): "classic",
     ("face", "makeup"): "none",
     ("face", "expression_profile"): "",
@@ -517,6 +520,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "body.arms": (0.9, 1.1),
     "body.neck": (0.8, 1.2),
     "body.limbs": (0.8, 1.4),
+    "body.limb_definition": (0.0, 1.5),
     "body.age": (0.0, 1.0),
     "face.eye_size": (0.75, 1.2),
     "face.eye_spacing": (0.85, 1.15),

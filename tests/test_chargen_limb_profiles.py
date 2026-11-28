@@ -1,0 +1,92 @@
+"""Geometry and rig contracts for the common limb profiles."""
+from dataclasses import replace
+import math
+
+import pytest
+
+from ambition_sprite2d_renderer.chargen.body import build
+from ambition_sprite2d_renderer.chargen.geometry import VIEWS, VIEW_BY_KEY
+from ambition_sprite2d_renderer.chargen.limbs import arm_profile, calf_profile
+from ambition_sprite2d_renderer.chargen.rig import draw_views, view_document
+from ambition_sprite2d_renderer.chargen.spec import BASES, CharacterSpec, generate
+
+
+@pytest.mark.parametrize('base', sorted(BASES))
+def test_profile_changes_do_not_move_joints(base):
+    spec = generate(base, 11)
+    neutral = build(spec)
+    for definition in (0., 1.5):
+        fig = build(replace(spec, body=replace(spec.body, limb_definition=definition)))
+        assert fig.joints == neutral.joints
+        assert fig.arm_r == neutral.arm_r and fig.leg_r == neutral.leg_r
+        for side in ('left', 'right'):
+            upper, lower, calf = arm_profile(fig, side, True), arm_profile(fig, side, False), calf_profile(fig, side)
+            assert upper.a == fig.joints[f'{side}_shoulder']
+            assert upper.b == lower.a == fig.joints[f'{side}_elbow']
+            assert lower.b == fig.joints[f'{side}_wrist']
+            assert calf.a == fig.joints[f'{side}_knee'] and calf.b == fig.joints[f'{side}_ankle']
+            assert lower.radii(1.) == pytest.approx((fig.arm_r[2],)*2)
+            assert calf.radii(1.) == pytest.approx((fig.leg_r[3],)*2)
+            for p in (upper, lower, calf):
+                for t in (0., .2, .4, .6, .8, 1.):
+                    assert min(p.radii(t)) > 0.
+                    for view in VIEWS:
+                        assert p.projected_radius(view,t) > 0.
+
+
+def test_cloth_ease_and_cut_have_a_common_section():
+    fig = build(generate('average_female', 4))
+    for p in (arm_profile(fig,'right',True), arm_profile(fig,'right',False), calf_profile(fig,'right')):
+        shirt = p.shell(.5,.8)
+        coat = shirt.shell(.7,.5)
+        for view in VIEWS:
+            for t in (0.,.28,.42,.56,.83,1.):
+                assert shirt.center(view,t) == coat.center(view,t) == p.center(view,t)
+                assert p.projected_radius(view,t) < shirt.projected_radius(view,t) < coat.projected_radius(view,t)
+            # Cutting either side of the same section makes the same hem.
+            a = coat.outline(view,0.,.42,round_b=False)
+            b = coat.outline(view,.42,1.,round_a=False)
+            assert a.end_cap == list(reversed(b.start_cap))
+            assert a.negative[-1] == b.negative[0]
+            assert a.positive[-1] == b.positive[0]
+            assert all(math.isfinite(v) for point in a.polygon for v in point)
+
+
+def test_contour_definition_is_independent_of_size():
+    fig = build(generate('average_male', 4))
+    forearm = arm_profile(fig,'right',False)
+    calf = calf_profile(fig,'right')
+    for p in (forearm,calf):
+        plain = replace(p,strength=0.)
+        assert p.radii(0.) == plain.radii(0.)
+        assert p.radii(1.) == plain.radii(1.)
+        assert p.radii(.30)[0] > plain.radii(.30)[0]
+    side = VIEW_BY_KEY['side']
+    assert calf.center(side,.30)[0] < replace(calf,strength=0.).center(side,.30)[0]
+    spec = generate('average_female',4,{'body':{'limb_definition':.5}})
+    assert CharacterSpec.from_json(spec.to_json()).body.limb_definition == .5
+    assert 'limb_definition' not in generate('average_female',4).to_dict()['body']
+
+
+def test_nonhuman_limbs_keep_species_geometry():
+    fig = build(generate('average_male',4,{'head':{'species':'dog'}}))
+    assert arm_profile(fig,'right',True) is None
+    assert calf_profile(fig,'right') is None
+
+
+def test_profiled_clothing_stays_on_the_existing_bones(tmp_path):
+    spec = generate('average_female',4,{'outfit':{'top':'shirt','sleeves':'rolled',
+        'outer':'coat','bottom':'trousers','shoes':'boots','wardrobe':['top:sweater']}})
+    fig,views = draw_views(spec,[VIEW_BY_KEY['front'],VIEW_BY_KEY['side']])
+    for dv in views:
+        parts = {p.name:p for p in dv.parts}
+        for depth in ('near','far'):
+            for segment,slot in (('arm_u','top'),('arm_l','outer'),('leg_l','legwear'),('leg_l','footwear')):
+                part = parts[f'{depth}_{segment}__{slot}']
+                assert part.bone == f'{depth}_{segment}' and part.els
+        for p in dv.parts:
+            if p.backing_for:
+                target = parts[p.backing_for]
+                assert target.bone == p.bone and target.feature == p.feature
+        doc = view_document(spec,fig,dv,tmp_path/'body.svg',tmp_path)
+        assert {'near_arm_u','near_arm_l','near_leg_l'} <= {b['name'] for b in doc['bones']}
