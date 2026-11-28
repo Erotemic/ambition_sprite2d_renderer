@@ -860,10 +860,12 @@ class SideGoblinGenerator(CharacterGenerator):
 
         def limb_items(a, b, c, l1, l2, radii, fill, shade, name, wraps=False, sleeve=None):
             r0, r1, r2 = (r * limb for r in radii)
-            upper = painter.segment(Sk, l1, r0, r1, fill, shade) if sleeve is None else painter.segment(Sk, l1, r0 + 0.6, r1 + 0.9, *sleeve)
+            arm = name.endswith('_arm')
+            upper_kind, lower_kind = ('upper_arm','forearm') if arm else ('thigh','shin')
+            upper = painter.segment(Sk, l1, r0, r1, fill, shade, kind=upper_kind) if sleeve is None else painter.segment(Sk, l1, r0 + 0.6, r1 + 0.9, *sleeve)
             return [
                 (upper, a, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), name + "_upper"),
-                (painter.segment(Sk, l2, r1, r2, fill, shade, wraps), b, math.degrees(math.atan2(c[1] - b[1], c[0] - b[0])), name + "_lower"),
+                (painter.segment(Sk, l2, r1, r2, fill, shade, wraps, kind=lower_kind), b, math.degrees(math.atan2(c[1] - b[1], c[0] - b[0])), name + "_lower"),
             ]
 
         def leg(side: str) -> None:
@@ -906,7 +908,7 @@ class SideGoblinGenerator(CharacterGenerator):
         base = lay["neck_base"]
         top = add(head, _rot((-4.0 * Sk, 7.0 * Sk), head_turn))
         thick = min(limb, 1.3)
-        neck = painter.segment(Sk, round(math.hypot(top[0] - base[0], top[1] - base[1]) / Sk, 1), 3.8 * thick, 3.2 * thick, pal["skin"], pal["skin_sh"])
+        neck = painter.segment(Sk, round(math.hypot(top[0] - base[0], top[1] - base[1]) / Sk, 1), 4.5 * thick, 3.8 * thick, pal["skin"], pal["skin_sh"])
         group([(neck, base, math.degrees(math.atan2(top[1] - base[1], top[0] - base[0])), "neck")])
         leg("near")
         group([(painter.torso(Sk, p.twist), body, lay["torso_angle"], "torso")])
