@@ -34,8 +34,8 @@ ACTOR_METADATA = {
         'A lean soot-dark imp with swept horns, pointed ears, sulfur eyes, '
         'dark membrane wings, cloven feet, and a long barbed tail.'),
     'gameplay_description': (
-        'The imp flies around its target. Its throat glows before it spits an '
-        'ember. It moves away during recovery.'),
+        'The imp is a twitchy skirmisher. It flares its wings, hunches into a '
+        'quick spell-jab, spits an ember, then hop-drifts backward out of the lane.'),
     'animation_bindings': {
         'default': {'animation': 'idle', 'events': []},
         'locomotion.walk': {'animation': 'walk', 'events': []},
@@ -77,18 +77,19 @@ def _pose(anim: str, i: int, n: int) -> Pose:
     t = phase(i, n, anim in ('idle', 'walk', 'run', 'fly'))
     p = math.tau * t
     if anim == 'idle':
-        return Pose(p, 2.2 * math.sin(p))
+        return Pose(p, 2.2 * math.sin(p), 1.5 * math.sin(p - .4))
     if anim in ('walk', 'fly', 'run'):
-        return Pose(p, 2.0 * math.sin(p), 13.0 if anim == 'run' else 9.0)
+        speed = 1.0 if anim == 'walk' else (1.25 if anim == 'fly' else 1.6)
+        return Pose(p, 2.3 * speed * math.sin(p), 6.0 * speed + 2.2 * math.cos(p - .2))
     if anim == 'notice':
-        u = track(t, [(0, 0), (.55, 1), (1, .5)])
-        return Pose(p, -3 * u, -7 * u, alarm=u)
+        u = track(t, [(0, 0), (.22, .2), (.55, 1), (1, .55)])
+        return Pose(p, -4.5 * u, -10.0 * u, alarm=u)
     if anim in ('aim', 'windup'):
-        u = track(t, [(0, 0), (.8, 1), (1, 1)])
-        return Pose(p, 0, -6 * u, charge=u)
+        u = track(t, [(0, 0), (.20, .15), (.55, .82), (.82, 1), (1, 1)])
+        return Pose(p, 3.2 * u, -9.0 * u, charge=u)
     if anim == 'shoot':
-        u = track(t, [(0, 1), (.3, .55), (1, 0)])
-        return Pose(p, 0, -6 * u, charge=u * .65, spit=u)
+        u = track(t, [(0, 1), (.14, 1), (.34, .72), (.66, .18), (1, 0)])
+        return Pose(p, -1.8 * u, -10.0 * u, charge=u * .72, spit=u)
     if anim == 'hit':
         u = math.sin(math.pi * t)
         return Pose(p, 2 * u, -23 * u, hurt=u)
@@ -129,12 +130,15 @@ def _render_frame(anim: str, i: int, n: int):
     def shape(start, *segments, color, edge=INK, width=1.8):
         poly(path(start, *segments), color, edge, width)
 
-    # The tail attaches at the pelvis. The barb follows the last segment.
+    # The tail attaches at the pelvis. During the windup it tenses and lifts,
+    # then flicks downward as the imp spits and darts back.
     tail_death = quant(q.death,.5)
     tail_charge = quant(q.charge,.5)
-    sway = quant(7 * math.sin(p - .7) - 5 * q.death,4)
-    with c.part('tail',(-10,20),key=(sway,tail_death,tail_charge)):
-        tip = (-61 + 6 * tail_charge - 8 * tail_death, 14 + sway + 10 * tail_death)
+    tail_spit = quant(q.spit,.5)
+    sway = quant(7 * math.sin(p - .7) - 9 * q.charge + 5 * q.spit - 5 * q.death,4)
+    with c.part('tail',(-10,20),key=(sway,tail_death,tail_charge,tail_spit)):
+        tip = (-63 + 4 * tail_charge + 7 * tail_spit - 8 * tail_death,
+               16 + sway - 8 * tail_charge + 6 * tail_spit + 10 * tail_death)
         tail = path((-10, 20), ((-39, 36), (-68, 43), (-73, 29 + sway)),
                     ((-80, 13 + sway), (-72, 12 + sway + 8 * tail_death), tip))
         line(tail, INK, 8)
@@ -148,23 +152,24 @@ def _render_frame(anim: str, i: int, n: int):
     # Each wing has a wrist and three fingers. The membrane curves between
     # the fingers. The same projected joints move the ribs and the outline.
     def wing(far):
-        beat = math.sin(p + (.36 if far else 0))
-        fold = .68 * q.death + .22 * q.hurt
+        brace = q.charge * (1 - .35 * q.spit)
+        beat = math.sin(p + (.36 if far else 0)) * (1 - .55 * brace)
+        fold = .68 * q.death + .22 * q.hurt + .18 * brace
         hinge = (-9, -15) if not far else (5, -19)
         wing_phase = quant(p, math.tau/8)%math.tau
         fold_shape = quant(fold,.25)
         death_shape = quant(q.death,.5)
-        span = (0.72 + .20 * math.cos(wing_phase)) * max(.18, (1 - fold_shape))
-        tilt = 14 * beat - 8 * q.charge + 58 * q.death
+        span = (0.72 + .20 * math.cos(wing_phase)) * max(.18, (1 - fold_shape)) * (1 + .08 * q.alarm + .10 * brace - .06 * q.spit)
+        tilt = 14 * beat - 12 * brace + 12 * q.spit + 58 * q.death
         if far:
             span *= .78
-            tilt -= 18 + 8 * q.death
-        beat = math.sin(wing_phase+(.36 if far else 0))
+            tilt -= 18 + 8 * q.death - 4 * q.spit
+        beat = math.sin(wing_phase+(.36 if far else 0)) * (1 - .45 * brace)
         with c.part(('far' if far else 'near')+'_wing',hinge,
-                    key=(round(wing_phase,5),fold_shape,death_shape),degrees=tilt * (-1 if far else 1)):
+                    key=(round(wing_phase,5),fold_shape,death_shape,quant(brace,.25),quant(q.spit,.25)),degrees=tilt * (-1 if far else 1)):
             def W(x, y):
                 # The far wing extends on the opposite side of the back.
-                return add(hinge, (x * span * (-1 if far else 1), y + 10 * death_shape))
+                return add(hinge, (x * span * (-1 if far else 1), y - 8 * brace + 4 * q.spit + 10 * death_shape))
             shoulder = W(0, 0)
             wrist = W(-45, -35 - 17 * beat)
             thumb = W(-41, -47 - 17 * beat)
@@ -199,8 +204,11 @@ def _render_frame(anim: str, i: int, n: int):
         swing = 2.5 * math.sin(p + (math.pi if far else 0))
         x = -7 if far else 9
         death_fold = 13 * q.death
-        knee = (x + 8 + swing - 3 * q.death, 28 - 5 * q.charge + death_fold)
-        ankle = (x - 3 + swing - 4 * q.death, 40 - 5 * q.charge + 14 * q.death)
+        brace = q.charge + .55 * q.spit
+        knee = (x + 8 + swing + (2 if far else -2) * q.spit - 3 * q.death,
+                28 - 6 * brace + death_fold)
+        ankle = (x - 3 + swing + (5 if far else -4) * q.spit - 4 * q.death,
+                 40 - 7 * brace + 14 * q.death)
         label=('far' if far else 'near')+'_leg'
         with c.part(label+'_foot',ankle,key='foot'):
             ax, ay = ankle
@@ -220,19 +228,21 @@ def _render_frame(anim: str, i: int, n: int):
         recoil = max(q.hurt, q.death)
         if far:
             shoulder = (12, -13)
-            elbow = (23 + 3 * q.death, 5 + 1.7 * sway + 5 * q.death)
-            hand = (33 + 4 * q.charge + 3 * q.spit + 6 * q.death,
-                    2 - 6 * q.charge - 3 * q.spit + 12 * q.death)
+            elbow = (21 + 5 * q.charge + 4 * q.spit + 3 * q.death,
+                     3 + 1.7 * sway - 4 * q.charge + 4 * q.death)
+            hand = (29 + 8 * q.charge + 10 * q.spit + 6 * q.death,
+                    -3 - 10 * q.charge - 5 * q.spit + 12 * q.death)
         else:
             shoulder = (-13, -12)
-            elbow = (-29 - 3 * recoil, -1 + 2 * sway + 2 * q.death)
-            hand = (-25 + 2 * q.charge - 14 * q.death,
-                    13 - 5 * q.charge - 7 * q.death + 1.7 * sway)
+            elbow = (-30 - 6 * q.charge + 8 * q.spit - 3 * recoil,
+                     -2 + 2 * sway - 3 * q.charge + 2 * q.death)
+            hand = (-29 - 6 * q.charge + 18 * q.spit - 14 * q.death,
+                    14 - 11 * q.charge - 2 * q.spit - 7 * q.death + 1.7 * sway)
         color = FAR if far else SKIN
         label=('far' if far else 'near')+'_arm'
         angle=math.degrees(math.atan2(hand[1]-elbow[1],hand[0]-elbow[0]))
-        hand_spread=quant(1.1+1.7*q.death,.5)
-        hand_reach=quant(1.8*q.death,.9)
+        hand_spread=quant(1.1 + .9*q.charge + .6*q.spit + 1.7*q.death,.5)
+        hand_reach=quant(.9*q.charge + 1.2*q.spit + 1.8*q.death,.9)
         with c.part(label+'_hand',hand,key=(hand_spread,hand_reach),degrees=angle):
             hx, hy = hand
             def H(u, v):
