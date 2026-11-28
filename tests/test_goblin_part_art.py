@@ -52,3 +52,50 @@ def test_head_profiles_keep_distinct_silhouettes():
             ImageDraw.Draw(im).polygon([((x[0]+44)*2,(x[1]+44)*2) for x in look.smooth(g[part])],fill=255)
         masks.append(im.tobytes())
     assert len(set(masks)) == len(masks)
+
+
+def test_eye_controls_are_independent_and_cache_only_heads():
+    # Two variants of one look can be rendered in the same process.
+    neutral = look.Painter('raider', eye_inset=.25, eye_socket_darkness=.5)
+    darker = look.Painter('raider', eye_inset=.25, eye_socket_darkness=1.)
+    deeper = look.Painter('raider', eye_inset=1., eye_socket_darkness=.5)
+    g = neutral._head_geometry()
+    assert neutral._eye_geometry(g) == darker._eye_geometry(g)
+    assert deeper._eye_geometry(g) != neutral._eye_geometry(g)
+    args = (3., False, 0., False, 0.)
+    heads = [p.head(*args)[0] for p in (neutral, darker, deeper)]
+    assert len({im.tobytes() for im in heads}) == 3
+    # Darkness changes color, not the silhouette or position of the eye.
+    assert heads[0].getchannel('A').tobytes() == heads[1].getchannel('A').tobytes()
+    assert neutral.head(*args)[0] is heads[0]
+    assert darker.head(*args)[0] is heads[1]
+    assert deeper.head(*args)[0] is heads[2]
+    assert neutral.torso(3., 0.)[0] is deeper.torso(3., 0.)[0]
+    assert neutral.far_ear(3.)[0] is darker.far_ear(3.)[0]
+    assert neutral.pal == darker.pal == deeper.pal
+
+
+@pytest.mark.parametrize('target,archetype', [('goblin','raider'), ('goblin_enemy','raider'), ('goblin_heavy_enemy','brute')])
+def test_eye_spec_overrides_reach_renderer(target, archetype):
+    from ambition_sprite2d_renderer.registry import CharacterJob
+    from ambition_sprite2d_renderer.targets.characters.goblin_side import SideGoblinGenerator, GoblinEnemyGenerator
+    gen = SideGoblinGenerator() if target == 'goblin' else GoblinEnemyGenerator(target == 'goblin_heavy_enemy')
+    data = dict(target=target, archetype=archetype, seed=11, held_item='hammer' if archetype=='brute' else 'sword')
+    plain = gen.sample_spec(CharacterJob.from_dict(data))
+    variant = gen.sample_spec(CharacterJob.from_dict(dict(data, spec={'eye_inset':.8, 'eye_socket_darkness':.9})))
+    assert (variant.eye_inset, variant.eye_socket_darkness) == (.8, .9)
+    # Neither the layout nor the joint positions depend on the eye settings.
+    pose = gen.pose_for_animation('idle', 0, 8)
+    assert gen._layout(plain, pose, 1.) == gen._layout(variant, pose, 1.)
+    size = (176,176) if archetype=='brute' else (128,128)
+    a = gen.render_animation_frame(plain,'idle',0,8,size=size,supersample=2)
+    b = gen.render_animation_frame(variant,'idle',0,8,size=size,supersample=2)
+    assert a.tobytes() != b.tobytes()
+
+
+@pytest.mark.parametrize('value', [-.1, 1.1, float('nan'), True, 'dark'])
+def test_eye_controls_reject_invalid_values(value):
+    with pytest.raises(ValueError, match='eye_inset'):
+        look.Painter('classic', eye_inset=value)
+    with pytest.raises(ValueError, match='eye_socket_darkness'):
+        look.Painter('classic', eye_socket_darkness=value)

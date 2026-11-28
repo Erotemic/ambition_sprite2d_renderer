@@ -274,7 +274,8 @@ LOOKS: Dict[str, dict] = {}
 def look(name: str, **kw) -> None:
     kw.update(name=name)
     for key, value in (("k", 1.0), ("limb", 1.0), ("head_scale", 1.0), ("hats", ()), ("gear", ()),
-                       ("canvas", 1.0), ("sleeve", None), ("layout", {}), ("hammer", "maul"), ("eye", "beady")):
+                       ("canvas", 1.0), ("sleeve", None), ("layout", {}), ("hammer", "maul"), ("eye", "beady"),
+                       ("eye_inset", .25), ("eye_socket_darkness", 0. if kw["head"] == "host" else .5)):
         kw.setdefault(key, value)
     LOOKS[name] = kw
 
@@ -352,12 +353,30 @@ def look_for_archetype(archetype: Optional[str]) -> str:
 OW = 0.95
 
 
+def resolve_eye_parameters(look_name: str, eye_inset=None, eye_socket_darkness=None):
+    """Get the look defaults or the normalized per-character overrides.
+
+    Inset controls orbital geometry. Darkness controls only its colors.
+    Neither parameter changes the expression or the iris palette.
+    """
+    L = LOOKS[look_name]
+    values = []
+    for name, value in (("eye_inset", eye_inset), ("eye_socket_darkness", eye_socket_darkness)):
+        value = L[name] if value is None else value
+        if isinstance(value, bool) or not isinstance(value, (float, int)) or not 0. <= value <= 1.:
+            raise ValueError(f"{name} must be a number in [0, 1], got {value!r}")
+        values.append(float(value))
+    return tuple(values)
+
+
 class Painter:
     """The parts of one look."""
 
-    def __init__(self, look_name: str):
+    def __init__(self, look_name: str, *, eye_inset=None, eye_socket_darkness=None):
         self.L = LOOKS[look_name]
         self.pal = self.L["pal"]
+        self.eye_inset, self.eye_socket_darkness = resolve_eye_parameters(
+            look_name, eye_inset, eye_socket_darkness)
 
     def key(self, *rest) -> tuple:
         return (self.L["name"],) + rest
@@ -389,7 +408,49 @@ class Painter:
 
     # -- head -----------------------------------------------------------------------------
     def head(self, S, blink: bool, squint: float, dead: bool, mouth: float):
-        return piece(self.key("head", blink, squint, dead, mouth), 44, S, lambda p: self._paint_head(p, blink, squint, dead, mouth))
+        # Only head pieces depend on the eye parameters. Other parts share
+        # their cache entries across variations of the same look.
+        return piece(self.key("head", self.eye_inset, self.eye_socket_darkness,
+                              blink, squint, dead, mouth), 44, S,
+                     lambda p: self._paint_head(p, blink, squint, dead, mouth))
+
+    def _eye_geometry(self, g):
+        """Eye center and aperture scale in the side head's design units."""
+        hs = self.L["head_scale"]
+        delta = self.eye_inset - .25
+        ex, ey = g["eye"]
+        return ((ex - 1.8*delta)*hs, (ey - .45*delta)*hs,
+                1. - .14*delta, 1. - .18*delta)
+
+    def _paint_orbit(self, p, g, ex, ey):
+        """Draw the orbital planes behind the eye, clipped to the skull."""
+        darkness = self.eye_socket_darkness
+        if darkness == 0.:
+            return
+        pal, hs = self.pal, self.L["head_scale"]
+        depth = self.eye_inset
+        delta = depth - .25
+        color = blend(pal["skin"], pal["skin_sh"], darkness)
+        if darkness > .5:
+            color = blend(color, pal["ink"], .46*(darkness-.5))
+        # The upper rim keeps the approved v4 geometry at depth .25.
+        p.inner([(ex-(4.2+.8*delta)*hs, ey-(2.1+.6*delta)*hs),
+                 (ex-.6*hs, ey-(3.7+1.1*delta)*hs),
+                 (ex+(3.9+.4*delta)*hs, ey-(2.2+.6*delta)*hs),
+                 (ex+(3.8+.4*delta)*hs, ey-.9*hs),
+                 (ex-.6*hs, ey-1.2*hs),
+                 (ex-(3.8+.8*delta)*hs, ey+.1*hs)], color, clip=g["cran"])
+        # Deep-set eyes have a recessed lower plane as well as a brow rim.
+        # Keep the contour local to the orbit, not across the cheek.
+        recess = max(0., delta/.75)
+        if recess > 0.:
+            lower = blend(pal["skin"], color, .82*recess)
+            p.inner([(ex-(3.5+1.0*recess)*hs, ey-.8*hs),
+                     (ex+(3.0+.45*recess)*hs, ey-.9*hs),
+                     (ex+(3.1+.8*recess)*hs, ey+(2.5+.8*recess)*hs),
+                     (ex+.1*hs, ey+(3.0+1.25*recess)*hs),
+                     (ex-(2.9+.9*recess)*hs, ey+(2.7+.5*recess)*hs)],
+                    lower, clip=g["cran"])
 
     def far_ear(self, S):
         g = self._head_geometry()
@@ -421,7 +482,7 @@ class Painter:
             p.ellipse(c, (1.0, 1.0), (0, 0, 0, 0))
         p.shape(g["cran"], pal["skin"], ink, OW, shade=pal["skin_sh"], light=pal["skin_lt"], d=(2.6, 3.0))
         p.shape(g["nose"], pal["skin"], ink, OW, shade=pal["skin_sh"], light=pal["skin_lt"] if kind in ("bulb", "host", "brute") else None, d=(1.2, 1.5))
-        ex, ey = g["eye"][0] * hs, g["eye"][1] * hs
+        ex, ey, eye_w, eye_h = self._eye_geometry(g)
         if kind != 'host':
             # The light plane covers the brow and the cheek. Keep the lower
             # cheek full; a dark diagonal across it reads as a hollow face.
@@ -434,37 +495,33 @@ class Painter:
             p.inner(scaled([(-8,.2),(-3,-.5),(3,.4),(6,2.2),(3.3,4.4),
                             (-3.8,4.9),(-7.8,3.4)],hs),
                     blend(pal['skin'],pal['skin_lt'],.32),clip=g['cran'])
-            # The brow casts a local shadow above the eye, not a dark ring
-            # that makes the eye look sunken.
-            p.inner([(ex-4.2*hs,ey-2.1*hs),(ex-.6*hs,ey-3.7*hs),
-                     (ex+3.9*hs,ey-2.2*hs),(ex+3.8*hs,ey-.9*hs),
-                     (ex-.6*hs,ey-1.2*hs),(ex-3.8*hs,ey+.1*hs)],
-                    blend(pal['skin'],pal['skin_sh'],.50),clip=g['cran'])
             tip=max(g['nose'],key=lambda pt:pt[0])
             p.inner([(11*hs,-2.8*hs),(tip[0]-3.4*hs,tip[1]-1.8*hs),
                      (tip[0]-.8*hs,tip[1]-.3*hs),(13*hs,1.1*hs)],
                     blend(pal['skin'],pal['skin_lt'],.34),clip=g['nose'])
             p.ellipse((tip[0]-3.0*hs,tip[1]+.55*hs),(.95*hs,.52*hs),pal['skin_sh'])
+        self._paint_orbit(p, g, ex, ey)
         if dead:
             for s in (-1, 1):
-                p.line([(ex - 2, ey - 2 * s), (ex + 2, ey + 2 * s)], ink, 0.9)
+                p.line([(ex - 2*eye_w, ey - 2*s*eye_h), (ex + 2*eye_w, ey + 2*s*eye_h)], ink, 0.9)
         elif blink:
-            p.line([(ex - 2.6, ey + 0.3), (ex + 2.4, ey)], ink, 0.9)
+            p.line([(ex - 2.6*eye_w, ey + 0.3), (ex + 2.4*eye_w, ey)], ink, 0.9)
         else:
-            open_ = max(0.35, 1.0 - 0.55 * squint)
+            open_ = max(0.35, 1.0 - 0.55 * squint)*eye_h
             if L["eye"] == "glow":
-                p.ellipse((ex, ey), (2.6, 3.6 * open_), pal["eye"], ink, 0.5)
-                p.ellipse((ex + 0.6, ey - 1.0 * open_), (0.8, 1.0 * open_), pal["eye_glow"])
+                p.ellipse((ex, ey), (2.6*eye_w, 3.6 * open_), pal["eye"], ink, 0.5)
+                p.ellipse((ex + 0.6*eye_w, ey - 1.0 * open_), (0.8*eye_w, 1.0 * open_), pal["eye_glow"])
             else:
                 r = 2.65 if kind == "brute" else 3.1
-                aperture=[(ex-r,ey-.5),(ex-r*.35,ey-r*.72*open_-.35*squint),
-                          (ex+r*.9,ey-r*.29*open_+.55*squint), (ex+r*.85,ey+r*.45*open_),
-                          (ex,ey+r*.74*open_),(ex-r*.72,ey+r*.4*open_)]
+                w = r*eye_w
+                aperture=[(ex-w,ey-.5),(ex-w*.35,ey-r*.72*open_-.35*squint),
+                          (ex+w*.9,ey-r*.29*open_+.55*squint), (ex+w*.85,ey+r*.45*open_),
+                          (ex,ey+r*.74*open_),(ex-w*.72,ey+r*.4*open_)]
                 p.shape(aperture,pal['sclera'],ink,.43,corner_n=3)
-                p.ellipse((ex+.85,ey),(.95,1.35*open_),ink)
-                p.ellipse((ex+.52,ey-.55),(.38,.38),pal['eye_glow'])
+                p.ellipse((ex+.85*eye_w,ey),(.95*eye_w,1.35*open_),ink)
+                p.ellipse((ex+.52*eye_w,ey-.55*eye_h),(.38,.38),pal['eye_glow'])
         # A heavy brow slanting down to the nose: the scowl.
-        bx, by = ex, ey - 3.6 + (0.8 if squint > 0.3 else 0.0)
+        bx, by = ex, ey - 3.6*eye_h + (0.8 if squint > 0.3 else 0.0)
         heavy = 1.38 if kind == "brute" else 1.0
         brow_lift = (1.0-squint)*.25 if kind != 'host' else 0.
         by -= brow_lift

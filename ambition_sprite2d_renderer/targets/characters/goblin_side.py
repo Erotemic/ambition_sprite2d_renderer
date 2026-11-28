@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import math
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Dict, List, Optional, Tuple
 
 from PIL import Image
@@ -110,6 +110,9 @@ class GoblinSpec:
     eye_w: float
     eye_h: float
     tooth_size: float
+    # Per-character art overrides. None selects the look default.
+    eye_inset: Optional[float] = None
+    eye_socket_darkness: Optional[float] = None
 
 
 @dataclass
@@ -221,6 +224,8 @@ class SideGoblinGenerator(CharacterGenerator):
         # Remembered so ``attack_hitboxes`` (which the sheet asks for by frame
         # size alone) measures this goblin's own limbs and weapon.
         spec = super().sample_spec(job)
+        inset, darkness = LOOK.resolve_eye_parameters(spec.look, spec.eye_inset, spec.eye_socket_darkness)
+        spec = replace(spec, eye_inset=inset, eye_socket_darkness=darkness)
         self._last_spec = spec
         return spec
 
@@ -783,7 +788,8 @@ class SideGoblinGenerator(CharacterGenerator):
         # pixels (matches the toon generator's S=(W/128)*ss). A look on a
         # bigger canvas (``_goblin_look``) has that much more frame.
         S = float(scale) * (size[0] / (128.0 * LOOK.LOOKS[spec.look]["canvas"]))
-        painter = LOOK.Painter(spec.look)
+        painter = LOOK.Painter(spec.look, eye_inset=spec.eye_inset,
+                               eye_socket_darkness=spec.eye_socket_darkness)
         pal = self._fx_palette(painter.pal)
         p = self.pose_for_animation(animation, frame_index, frame_count)
         lay = self._layout(spec, p, S)
