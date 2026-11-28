@@ -1,0 +1,53 @@
+"""Ordinary scenery versions of the Barrows' possessed appliances.
+
+The character modules own the appliance geometry and normal/resting pose.
+These are single-frame static prop sheets, intentionally baked: the prop
+renderer samples sheet pages and there is no movement to interpolate. Each
+opposite view is rendered from the object-space geometry, not a reflected PNG.
+"""
+from pathlib import Path
+
+from ...authoring.sheet_build import build_sheet
+from ..characters import barrow_minions, barrow_vacuum
+
+
+def appliance_target(name, title, source, *, left=False):
+    metadata = {
+        'actor': {'character_id': f'prop_{name}', 'display_name': title},
+        'body': {'body_plan': 'Prop', 'body_kind': 'Scenery',
+                 'mass_class': 'Medium', 'locomotion_hint': 'Static',
+                 'traits': ['prop', 'scenery', 'household', 'appliance']},
+        'brain': {'default_preset': 'stand_still'},
+        'actions': {'default_preset': 'peaceful'},
+        'animation_bindings': {'default': {'animation': 'idle', 'events': []}},
+        'tags': ['prop', 'scenery', 'household', 'appliance'],
+    }
+    yaw = 180-source.SIDE_YAW if left else source.SIDE_YAW
+
+    def frame(row, i, n):
+        if row != 'idle':
+            raise ValueError(row)
+        return source.prop_frame(yaw)
+
+    def render(out_dir: str | Path, **opts):
+        del opts
+        out_dir = Path(out_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        outputs = build_sheet(
+            target=name, rows=[('idle', 1, 400)], render_fn=frame,
+            out_dir=out_dir, frame_size=source.FRAME_SIZE, auto_crop=True,
+            crop_margin=2, actor_metadata=metadata,
+        )
+        return [outputs[k] for k in ('canonical', 'canonical_transparent',
+                                    'spritesheet', 'yaml', 'ron', 'actor', 'preview')]
+
+    return {'render': render, 'actor_metadata': metadata}
+
+
+TARGETS = {}
+for kind, title, source in (
+    ('household_toaster', 'Toaster', barrow_minions),
+    ('household_vacuum', 'Upright Vacuum', barrow_vacuum),
+):
+    TARGETS[kind] = appliance_target(kind, title, source)
+    TARGETS[kind + '_left'] = appliance_target(kind + '_left', title, source, left=True)

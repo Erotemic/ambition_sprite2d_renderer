@@ -48,6 +48,20 @@ related targets genuinely share anatomy, pose math, part composition, or
 animation construction. Keep cross-family output metadata such as bounds,
 anchors, sockets, face guides, and default poses independent of rig internals.
 
+**Haunted items must have an ordinary prop form.** Every new possessed
+appliance or household object should also be publishable and placeable as the
+unpossessed object in a citizen's home. Share the underlying object geometry,
+materials and physical sockets between both forms; make ghost effects, damage,
+animated limbs and other possession-specific features optional. Functional
+hardware must make sense before possession (e.g. a vacuum hose connects to
+its intake and docks in a storage clip, a toaster has normal feet). Preserve
+physical chirality in the ordinary artwork too. Register ordinary scenery in
+`game/ambition_content/assets/data/prop_sheets.ron`, not as a hostile or
+peaceful copy of the enemy. A single baked idle frame is appropriate for
+static scenery; it does not replace the runtime part rig of the haunted actor.
+Review both forms together before publication. See the shared appliances in
+`targets/props/household_appliances.py` in the sprite renderer for an example.
+
 ## Sprite art rules: no drop shadows
 
 **NO BAKED DROP SHADOWS ON SPRITES.** Do not draw floor/contact ellipses,

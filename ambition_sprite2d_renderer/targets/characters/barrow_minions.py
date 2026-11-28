@@ -133,13 +133,17 @@ def _local(c):
     return Part(c.local, c.center, 0)
 
 
-def draw_cord(c, root, p, yaw, center_x):
+def draw_cord(c, root, p, yaw, center_x, *, prop_form=False):
     # Trail behind the control end, including when facing left. At front yaw
     # the cord mostly disappears behind the case, rather than changing sides.
     forward = math.cos(math.radians(yaw))
     tail = (center_x-forward*(49+4*p.cord),
             129-4*abs(p.cord)+2*p.dead)
     mid = (center_x-forward*44, 132)
+    if prop_form:
+        # On a counter the unplugged lead rests in a short loose loop.
+        tail = (center_x-forward*47, GROUND-4)
+        mid = (center_x-forward*50, GROUND-2)
     local_tail = (tail[0]-root[0], tail[1]-root[1])
     local_mid = (mid[0]-root[0], mid[1]-root[1])
     with c.part('cord', at=root):
@@ -280,7 +284,7 @@ def _turn_projection(yaw):
     return project
 
 
-def draw_turn_case(q, yaw):
+def draw_turn_case(q, yaw, *, prop_form=False):
     P = _turn_projection(yaw)
     def poly(points,fill,edge=INK,w=1.35):
         q.poly([P(*p) for p in points],fill,edge,w)
@@ -308,11 +312,13 @@ def draw_turn_case(q, yaw):
               (26,16,17),(-22,16,18),(-28,16,14)],BASE)
         broad_line([(-24,16,15),(-20,16,16),(20,16,16),(24,16,14)],BASE_L,.8)
         if side==1:
-            broad([(-21,16,5),(-17,16,3),(-15,16,7),(-18,16,10),(-22,16,9)],RUST,None)
+            if not prop_form:
+                broad([(-21,16,5),(-17,16,3),(-15,16,7),(-18,16,10),(-22,16,9)],RUST,None)
             broad_line([(-19,16,-9),(-8,16,-9)],STEEL_D,2.)
             broad_line([(-18,16,-9.3),(-9,16,-9.3)],ENAMEL_L,.6)
-            broad_line([(-10,16,-1),(-7,16,1),(-9,16,3),(-4,16,4)],'#858678',1.)
-            broad_line([(-10,16,-2),(-7,16,0)],ENAMEL_L,.7)
+            if not prop_form:
+                broad_line([(-10,16,-1),(-7,16,1),(-9,16,3),(-4,16,4)],'#858678',1.)
+                broad_line([(-10,16,-2),(-7,16,0)],ENAMEL_L,.7)
             center=P(12,16,5)
             q.oval(center,5.2*abs(co),5.2,BASE,INK,1.2)
             q.oval(center,3.7*abs(co),3.7,'#7e6550',None)
@@ -323,9 +329,11 @@ def draw_turn_case(q, yaw):
                 q.line([add(center,(v[0]*co,v[1])),add(center,(w[0]*co,w[1]))],INK,.65)
         else:
             # Different wear on the real opposite side, with no second dial.
-            broad([(13,16,8),(16,16,5),(21,16,6),(23,16,10),(18,16,11)],RUST,None)
+            if not prop_form:
+                broad([(13,16,8),(16,16,5),(21,16,6),(23,16,10),(18,16,11)],RUST,None)
             broad_line([(-19,16,-9),(-8,16,-9)],STEEL_D,1.8)
-            broad_line([(-3,16,1),(0,16,3),(4,16,2)],'#858678',1.)
+            if not prop_form:
+                broad_line([(-3,16,1),(0,16,3),(4,16,2)],'#858678',1.)
     poly([(28,-16,-19),(28,16,-19),(28,16,12),(28,12,17),
           (28,-12,17),(28,-16,12)],STEEL_D,INK,1.8)
     poly([(28,-13,-15),(28,13,-15),(28,13,9),(28,10,12),
@@ -359,40 +367,63 @@ def _lever_art(q, yaw):
     q.line([P(7,-3.5,-2),P(11,-3.5,-2)],'#b68b70',.9)
 
 
-def _view_frame(p, t, yaw, *, mirrored=False):
+def _rubber_foot(c, name, case, P, x, z, yaw):
+    """The same four chassis mounts carry ordinary short rubber feet."""
+    at = case.point(P(x,z,14))
+    with c.part(name, key=('rubber_foot',yaw), at=at, degrees=case.angle):
+        if not c.cached:
+            q = _local(c)
+            q.poly([P(-4,-3,0),P(4,-3,0),P(3,-3,7),P(-3,-3,7)],BASE,INK,1.)
+            q.poly([P(-4,3,0),P(4,3,0),P(3,3,7),P(-3,3,7)],BASE,INK,1.)
+            q.poly([P(4,-3,0),P(4,3,0),P(3,3,7),P(3,-3,7)],INK,INK,.8)
+            q.line([P(-3,3,5),P(3,3,5)],BASE_L,.9)
+
+
+def _view_frame(p, t, yaw, *, mirrored=False, prop_form=False):
     c=PartScene(sys.modules[__name__],subpixel=True)
     # The runtime's mirror rows stand on the mirrored feet anchor. Both
     # directions share a world-space origin even though frame x differs.
     center_x=FRAME_SIZE[0]-CENTER_X if mirrored else CENTER_X
-    center=(center_x,99+p.bob-8*p.dead)
+    center=(center_x,99+(10 if prop_form else 0)+p.bob-8*p.dead)
     forward=math.cos(math.radians(yaw))
     side=1 if forward>=0 else -1
     case=Part(None,center,p.pitch*side)
     P=_turn_projection(yaw)
-    draw_cord(c,case.point(P(*CORD_SOCKET)),p,yaw,center_x)
-    legs=[]
-    for x,fore in ((-18,False),(18,True)):
-        for z,dial_side in ((-12,False),(12,True)):
-            hip=case.point(P(x,z,14))
-            depth=P(x,z,0)[1]
-            foot=_foot_goal(p,t,x,z,yaw,center_x)
-            if p.dead:
-                foot=mix(foot,case.point(P(x*.55,z,5)),p.dead)
-            # Labels identify physical legs; depth sorting handles occlusion.
-            label=('near' if dial_side else 'far')+('_fore' if fore else '_rear')
-            legs.append((depth,label,hip,foot,depth<0))
-    for _,label,hip,foot,far in sorted(legs):
-        bend=-side if abs(forward)>.1 else (1 if hip[0]>center_x else -1)
-        draw_leg(c,label,hip,foot,far,bend=bend,forward=forward)
-    with c.part('case',key=('case',yaw),at=center,degrees=case.angle):
+    draw_cord(c,case.point(P(*CORD_SOCKET)),p,yaw,center_x,prop_form=prop_form)
+    if prop_form:
+        mounts = sorted((P(x,z,0)[1],x,z) for x in (-18,18) for z in (-12,12))
+        for _,x,z in mounts:
+            _rubber_foot(c,f'rubber_foot_{x}_{z}',case,P,x,z,yaw)
+    else:
+        legs=[]
+        for x,fore in ((-18,False),(18,True)):
+            for z,dial_side in ((-12,False),(12,True)):
+                hip=case.point(P(x,z,14))
+                depth=P(x,z,0)[1]
+                foot=_foot_goal(p,t,x,z,yaw,center_x)
+                if p.dead:
+                    foot=mix(foot,case.point(P(x*.55,z,5)),p.dead)
+                # Labels identify physical legs; depth sorting handles occlusion.
+                label=('near' if dial_side else 'far')+('_fore' if fore else '_rear')
+                legs.append((depth,label,hip,foot,depth<0))
+        for _,label,hip,foot,far in sorted(legs):
+            bend=-side if abs(forward)>.1 else (1 if hip[0]>center_x else -1)
+            draw_leg(c,label,hip,foot,far,bend=bend,forward=forward)
+    with c.part('case',key=('case',yaw,prop_form),at=center,degrees=case.angle):
         if not c.cached:
-            draw_turn_case(_local(c),yaw)
+            draw_turn_case(_local(c),yaw,prop_form=prop_form)
     with c.part('lever',key=('lever',yaw),at=case.point(P(HALF_LENGTH,0,-12+12*p.lever)),
                 degrees=case.angle):
         if not c.cached:
             _lever_art(_local(c),yaw)
-    draw_spirit(c,case,p,root=P(*OCCUPIED_SLOT),yaw=yaw)
-    return c.finish(ground_lock=p.dead==1)
+    if not prop_form:
+        draw_spirit(c,case,p,root=P(*OCCUPIED_SLOT),yaw=yaw)
+    return c.finish(ground_lock=prop_form or p.dead==1)
+
+
+def prop_frame(yaw=SIDE_YAW):
+    """Intact, unpossessed appliance, using the actual enemy chassis."""
+    return _view_frame(replace(IDLE,spirit=0),0,yaw,prop_form=True)
 
 
 def _render_frame(anim,i,n):
