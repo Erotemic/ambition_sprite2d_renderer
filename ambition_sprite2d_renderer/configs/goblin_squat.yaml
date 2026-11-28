@@ -127,6 +127,11 @@ animations:
 - loss
 - headlong_charge
 - dirt_kick
+- running_cut
+- retreating_slash
+- aerial_thrust
+- jumping_overhead
+- landing_strike
 render:
   frame_width: 128
   frame_height: 128

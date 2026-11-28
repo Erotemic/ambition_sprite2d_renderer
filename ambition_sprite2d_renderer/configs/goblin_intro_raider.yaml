@@ -31,6 +31,11 @@ animations:
 - dash_startup
 - jump_squat
 - land_hard
+- running_cut
+- retreating_slash
+- aerial_thrust
+- jumping_overhead
+- landing_strike
 render:
   frame_width: 128
   frame_height: 128

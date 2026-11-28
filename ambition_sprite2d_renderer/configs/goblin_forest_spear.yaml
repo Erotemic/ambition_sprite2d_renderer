@@ -25,6 +25,7 @@ animations:
 - fall
 - land
 - land_hard
+- aerial_thrust
 render:
   frame_width: 128
   frame_height: 128

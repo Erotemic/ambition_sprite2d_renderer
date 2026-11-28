@@ -33,6 +33,8 @@ animations:
 - dash_startup
 - jump_squat
 - land_hard
+- jumping_overhead
+- landing_strike
 render:
   # The heavy is drawn 1.32x the goblin on a canvas 1.375x its frame
   # (`_goblin_look` LOOKS["brute"]): 176 = 128 * 1.375.

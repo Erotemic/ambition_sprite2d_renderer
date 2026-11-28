@@ -42,7 +42,7 @@ from ...registry import CharacterJob
 from . import _goblin_look as LOOK
 from . import _goblin_moves as MOVES
 from . import _goblin_direction as DIR
-from ._goblin_motion import GOBLIN_ROWS
+from ._goblin_motion import GOBLIN_ROWS, MOVEMENT_ATTACKS
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 Color = Tuple[int, int, int, int]
@@ -764,6 +764,9 @@ class SideGoblinGenerator(CharacterGenerator):
         return GOBLIN_ROWS
 
     def _strike_frame_active(self, name, i, p):
+        if name in MOVEMENT_ATTACKS:
+            _, _, first, end = MOVEMENT_ATTACKS[name]
+            return first <= i < end
         windows = getattr(self,'_contact_windows',{}).get(name,())
         if len(windows)==1:
             n = self.animations()[name]['frames']
@@ -786,7 +789,7 @@ class SideGoblinGenerator(CharacterGenerator):
         for name, frames, _ms in self._strike_rows():
             # The tackle uses an explicit body volume in its move contract.
             # Do not replace its grab volume with a blade polygon.
-            if name == 'headlong_charge' or name in MOVES.GOBLIN_LOOPS or (name not in MOVES.MOVES and name != "attack_side"):
+            if name in ('headlong_charge', 'air_land') or name in MOVES.GOBLIN_LOOPS or (name not in MOVES.MOVES and name != "attack_side"):
                 continue
             dt = 1.0 / max(1, frames - 1)
             active: List[int] = []
@@ -1059,7 +1062,15 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
         self.name = self.target = "goblin_spear_enemy" if spear else "goblin_heavy_enemy" if heavy else "goblin_enemy"
         self._attack = enemy.attack_pose(heavy, spear)
         self._locomotion = enemy.transitions(heavy, spear)
-        self.ANIMATIONS = {**SideGoblinGenerator.ANIMATIONS,
+        from . import _goblin_movement_attacks as movement_combat
+        home = enemy.idle(0., heavy)
+        if spear:
+            home.update(nu=35.,nl=8.,wa=-16.)
+        names = ('jumping_overhead', 'landing_strike') if heavy else ('aerial_thrust',) if spear else tuple(MOVEMENT_ATTACKS)
+        self._movement_attacks = {name: movement_combat.candidate(MOVES, name, heavy=heavy, spear=spear, home=home)
+                                  for name in names}
+        self.ANIMATIONS = {**{name: row for name, row in SideGoblinGenerator.ANIMATIONS.items()
+                                if name not in MOVEMENT_ATTACKS or name in names},
                            "walk": {"frames": 8, "duration_ms": 80 if heavy else 50},
                            "run": {"frames": 8, "duration_ms": 65 if heavy else 32},
                            "notice": {"frames": 6, "duration_ms": 60},
@@ -1071,6 +1082,8 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
             return GoblinPose.from_moves(MOVES.turnaround(t, enemy.idle(0., self.heavy)))
         if animation == "attack_side":
             return GoblinPose.from_moves(self._attack(t))
+        if animation in self._movement_attacks:
+            return GoblinPose.from_moves(self._movement_attacks[animation](t))
         if animation in ("walk", "run", "dash"):
             return GoblinPose.from_moves(enemy.gait(t, self.heavy, animation, self.spear))
         if animation in self._locomotion:
@@ -1084,7 +1097,8 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
         return super().pose_at(animation, t)
 
     def _strike_rows(self):
-        return (*GOBLIN_ROWS, ("attack_side", self.ANIMATIONS["attack_side"]["frames"], 40))
+        rows = tuple(row for row in GOBLIN_ROWS if row[0] in self.ANIMATIONS)
+        return (*rows, ("attack_side", self.ANIMATIONS["attack_side"]["frames"], 40))
 
     def _strike_frame_active(self, name, i, p):
         from . import _goblin_enemy_motion as enemy

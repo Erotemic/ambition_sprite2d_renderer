@@ -1066,16 +1066,6 @@ _move("air_neutral", [
     (0.86, {"spin": 360.0, "fx__trail": 0.0, "fx__spark": 0.0}),
     (1.0, {**AIR, "spin": 360.0}),
 ], base=AIR, extra=lambda t, p: (body_arms(t, p), _spin_legs(p)))
-_move("air_forward", [
-    # An overhead chop in the air that spikes.
-    (0.0, AIR),
-    (0.25, {"spine": -12, "twist": -.9, "hips": -.45, "tilt": -14.0, "head": -12.0, "nu": -120.0, "nl": -150.0, "wa": -170.0, "nleg": a(110.0, 80.0),
-            "fleg": a(130.0, 100.0), "ease": "out"}),
-    (0.375, {"spine": 14, "twist": .9, "hips": .55, "tilt": 30.0, "head": 16.0, "nu": 50.0, "nl": 70.0, "wa": 95.0, "nleg": a(0.0, 90.0), "fleg": a(30.0, 120.0),
-             "mouth": 1.0, "fx__trail": 1.0, "fx__spark": 1.0, "ease": "in"}),
-    (0.5, {"spine": 11, "twist": .65, "hips": .3, "fx__trail": 0.0, "fx__spark": 0.4}),
-    (1.0, AIR),
-], base=AIR)
 _move("air_back", [
     # A mule kick behind it, both feet.
     (0.0, AIR),
@@ -1107,12 +1097,6 @@ _move("air_down", [
     (0.86, {"spine": 3, "twist": .4, "hips": .2, "y": 4.0, "fx__spark": 0.6, "fx__speed": 1.0}),
     (1.0, {**AIR, "fx__speed": 0.0, "fx__spark": 0.0}),
 ], base=AIR)
-_move("air_land", [
-    (0.0, {**AIR, "nu": 60.0, "nl": 80.0, "wa": 80.0}),
-    (0.33, {**CROUCH, "by": 15.0, "fx__dust": 1.0, "ease": "out"}),
-    (1.0, {**HOME, "fx__dust": 0.0}),
-])
-
 # The selected fighter charge is a tackle, not a sword lunge. The move's
 # simulation owns its fast travel, so the key poses do not add root motion.
 _move("headlong_charge", [
@@ -1409,6 +1393,18 @@ def _spin_legs(p: Pose) -> None:
         leg = p.get(k)
         if isinstance(leg, tuple) and leg[0] == "a":
             p[k] = ("a", leg[1] + s, leg[2] + s)
+
+
+# Movement-derived attacks and the selected aerial use the same authored
+# pose vocabulary. Import at the end to avoid a second rig or cyclic imports.
+from . import _goblin_movement_attacks as MOVEMENT_COMBAT
+import sys as _sys
+from ._goblin_motion import MOVEMENT_ATTACKS
+for _name in MOVEMENT_ATTACKS:
+    MOVES[_name] = MOVEMENT_COMBAT.candidate(_sys.modules[__name__], _name)
+MOVES['air_forward'] = MOVEMENT_COMBAT.forward_air(_sys.modules[__name__])
+# Landing lag is a movement transition, not a fresh damaging attack.
+_move('air_land',locomotion_keys('land'))
 
 
 LOOPS: Dict[str, Callable[[float], Pose]] = {

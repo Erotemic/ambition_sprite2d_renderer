@@ -42,6 +42,18 @@ LEGACY_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
     ("block", 6, 85),
 )
 
+# Additional attack candidates. The frame windows are half-open and describe
+# authored contact, not the presence of an effect or a runtime AI policy.
+# Keep these separate from the already selected fighter actions.
+MOVEMENT_ATTACKS: Final[dict[str, tuple[int, int, int, int]]] = {
+    # frames, milliseconds per frame, first active, end active (exclusive)
+    "running_cut": (12, 40, 4, 6),
+    "retreating_slash": (12, 45, 3, 5),
+    "aerial_thrust": (12, 40, 4, 7),
+    "jumping_overhead": (12, 50, 6, 8),
+    "landing_strike": (12, 45, 2, 4),
+}
+
 #: (row, frames, duration ms), legacy rows first in their old order.
 GOBLIN_ROWS: Final[tuple[tuple[str, int, int], ...]] = LEGACY_ROWS + (
     # Stance / locomotion / traversal.
@@ -168,7 +180,7 @@ GOBLIN_ROWS: Final[tuple[tuple[str, int, int], ...]] = LEGACY_ROWS + (
     # Selected specials previously used fallback artwork.
     ("headlong_charge", 30, 20),
     ("dirt_kick", 11, 50),
-)
+) + tuple((name, n, ms) for name, (n, ms, _, _) in MOVEMENT_ATTACKS.items())
 
 #: Rows that loop.
 GOBLIN_LOOPS: Final[frozenset[str]] = frozenset({
