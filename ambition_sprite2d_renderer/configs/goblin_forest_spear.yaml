@@ -17,6 +17,11 @@ animations:
 - talk
 - interact
 - hit
+- hit_high
+- hit_mid
+- hit_low
+- hit_air
+- launch_horizontal
 - death
 - dash
 - dash_startup
@@ -26,6 +31,13 @@ animations:
 - land
 - land_hard
 - aerial_thrust
+- weapon_guard
+- weapon_parry
+- backstep
+- feint
+- riposte
+- spot_dodge
+- air_dodge
 render:
   frame_width: 128
   frame_height: 128

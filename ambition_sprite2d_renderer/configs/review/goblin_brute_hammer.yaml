@@ -28,6 +28,11 @@ animations:
 - smash_down
 - throw_forward
 - hit
+- hit_high
+- hit_mid
+- hit_low
+- hit_air
+- launch_horizontal
 - death
 - dash
 - dash_startup
@@ -35,6 +40,13 @@ animations:
 - land_hard
 - jumping_overhead
 - landing_strike
+- weapon_guard
+- weapon_parry
+- backstep
+- feint
+- riposte
+- spot_dodge
+- air_dodge
 render:
   # The heavy is drawn 1.32x the goblin on a canvas 1.375x its frame
   # (`_goblin_look` LOOKS["brute"]): 176 = 128 * 1.375.

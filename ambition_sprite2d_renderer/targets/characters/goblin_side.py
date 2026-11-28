@@ -42,7 +42,8 @@ from ...registry import CharacterJob
 from . import _goblin_look as LOOK
 from . import _goblin_moves as MOVES
 from . import _goblin_direction as DIR
-from ._goblin_motion import GOBLIN_ROWS, MOVEMENT_ATTACKS
+from ._goblin_motion import GOBLIN_ROWS, MOVEMENT_ATTACKS, COUNTER_ATTACKS
+from . import _goblin_defense as DEFENSE
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 Color = Tuple[int, int, int, int]
@@ -752,6 +753,11 @@ class SideGoblinGenerator(CharacterGenerator):
         return GOBLIN_ROWS
 
     def _strike_frame_active(self, name, i, p):
+        if name in DEFENSE.PASSIVE:
+            return False
+        if name in COUNTER_ATTACKS:
+            _, _, first, end = COUNTER_ATTACKS[name]
+            return first <= i < end
         if name in MOVEMENT_ATTACKS:
             _, _, first, end = MOVEMENT_ATTACKS[name]
             return first <= i < end
@@ -1051,6 +1057,8 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
         self._attack = enemy.attack_pose(heavy, spear)
         self._locomotion = enemy.transitions(heavy, spear)
         self._reactions = enemy.reactions(heavy, spear)
+        self._defense = {name: DEFENSE.clip(MOVES, name, heavy=heavy, spear=spear)
+                         for name in (*DEFENSE.EXISTING, *DEFENSE.CANDIDATES)}
         from . import _goblin_movement_attacks as movement_combat
         home = enemy.idle(0., heavy, spear)
         names = ('jumping_overhead', 'landing_strike') if heavy else ('aerial_thrust',) if spear else tuple(MOVEMENT_ATTACKS)
@@ -1077,6 +1085,8 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
             return GoblinPose.from_moves(self._locomotion[animation](t))
         if animation == "fall":
             return GoblinPose.from_moves(MOVES.falling(t,heavy=self.heavy,spear=self.spear))
+        if animation in self._defense:
+            return GoblinPose.from_moves(self._defense[animation](t))
         if animation in self._reactions:
             return GoblinPose.from_moves(self._reactions[animation](t))
         if animation == "idle":

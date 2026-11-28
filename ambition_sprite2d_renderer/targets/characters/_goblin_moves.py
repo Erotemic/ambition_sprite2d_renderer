@@ -53,6 +53,7 @@ from typing import Callable, Dict, List, Sequence, Tuple, Union
 
 from ._goblin_motion import GOBLIN_LOOPS, GOBLIN_ROWS
 from . import _goblin_reactions as REACTIONS
+from . import _goblin_defense as DEFENSE
 import sys as _sys
 
 Leg = Tuple[str, float, float]
@@ -298,8 +299,7 @@ def interact(t: float) -> Pose:
 
 
 def block(t: float) -> Pose:
-    w = W * t
-    return {**GUARD, "by": 8.0 + 0.8 * math.sin(w), "fx.shield": 0.92 + 0.08 * math.sin(2 * w)}
+    return DEFENSE.block(_sys.modules[__name__], t)
 
 
 def crouch(t: float) -> Pose:
@@ -695,20 +695,6 @@ _move("roll_back", [
     (0.9, {"x": -4.0, "spin": -360.0, "by": 8.0, "nleg": g(10.0), "fleg": g(-14.0)}),
     (1.0, {**HOME, "spin": -360.0}),
 ], extra=lambda t, p: _spin_legs(p))
-_move("spot_dodge", [
-    (0.0, {}),
-    (0.2, {"by": 15.0, "tilt": -20.0, "head": -20.0, "x": -2.0, "nu": 150.0, "nl": 170.0, "wa": 170.0, "fu": 160.0,
-           "fl": 170.0, "squint": 0.8, "mouth": 0.6, "ease": "out"}),
-    (0.6, {"by": 13.0}),
-    (1.0, HOME),
-])
-_move("air_dodge", [
-    (0.0, AIR),
-    (0.2, {"y": -6.0, "spin": -20.0, "tilt": 20.0, "head": 20.0, "nleg": a(-20.0, 60.0), "fleg": a(0.0, 80.0),
-           "nu": 80.0, "nl": -40.0, "wa": -60.0, "fu": 60.0, "fl": -20.0, "squint": 0.9, "ease": "out"}),
-    (0.7, {"spin": -10.0}),
-    (1.0, AIR),
-], base=AIR)
 _move("platform_drop", [
     (0.0, {}),
     (0.33, {**CROUCH, "by": 12.0, "ease": "out"}),
@@ -722,22 +708,10 @@ _move("footstool_jump", [
     (1.0, AIR),
 ], base=AIR)
 
-# Defense.
-_move("shield_raise", [(0.0, {}), (0.5, {**GUARD, "fx__shield": 0.9, "ease": "out"}), (1.0, GUARD)])
-_move("shield_release", [(0.0, GUARD), (0.5, {**GUARD, "fx__shield": 0.3, "by": 6.0}), (1.0, HOME)])
-_move("shield_hit", [
-    (0.0, GUARD),
-    (0.33, {**GUARD, "x": -4.0, "tilt": -16.0, "head": -14.0, "squint": 0.9, "fx__flash": 1.0, "ease": "out"}),
-    (1.0, {**GUARD, "x": -2.0}),
-], base=GUARD)
-_move("parry", [
-    (0.0, {}),
-    (0.2, {"by": 6.0, "tilt": -6.0, "nu": 10.0, "nl": -60.0, "wa": -80.0, "squint": 0.4, "ease": "out"}),
-    (0.4, {"x": -2.0, "tilt": -12.0, "nu": -40.0, "nl": -90.0, "wa": -130.0, "mouth": 0.8, "fx__flash": 1.0,
-           "fx__spark": 0.8, "ease": "in"}),
-    (0.7, {"fx__flash": 0.2, "fx__spark": 0.0, "mouth": 0.4}),
-    (1.0, HOME),
-])
+# Defense. Shared poses also serve the platformer variants.
+for _name in (*DEFENSE.EXISTING, *DEFENSE.CANDIDATES):
+    if _name != 'block':
+        MOVES[_name] = DEFENSE.clip(_sys.modules[__name__], _name)
 
 # Damage.
 _move("launch", [

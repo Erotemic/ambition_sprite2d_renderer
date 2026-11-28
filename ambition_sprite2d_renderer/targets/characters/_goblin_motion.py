@@ -54,6 +54,13 @@ MOVEMENT_ATTACKS: Final[dict[str, tuple[int, int, int, int]]] = {
     "landing_strike": (12, 45, 2, 4),
 }
 
+# Defense candidates are presentation rows, not simulation actions.
+DEFENSE_ROWS = (
+    ("weapon_guard", 6, 50), ("weapon_parry", 6, 55),
+    ("backstep", 10, 40), ("feint", 12, 40),
+)
+COUNTER_ATTACKS = {"riposte": (12, 40, 3, 6)}
+
 #: (row, frames, duration ms), legacy rows first in their old order.
 GOBLIN_ROWS: Final[tuple[tuple[str, int, int], ...]] = LEGACY_ROWS + (
     # Stance / locomotion / traversal.
@@ -180,7 +187,8 @@ GOBLIN_ROWS: Final[tuple[tuple[str, int, int], ...]] = LEGACY_ROWS + (
     # Selected specials previously used fallback artwork.
     ("headlong_charge", 30, 20),
     ("dirt_kick", 11, 50),
-) + tuple((name, n, ms) for name, (n, ms, _, _) in MOVEMENT_ATTACKS.items())
+) + tuple((name, n, ms) for name, (n, ms, _, _) in MOVEMENT_ATTACKS.items()) + DEFENSE_ROWS + tuple(
+    (name, n, ms) for name, (n, ms, _, _) in COUNTER_ATTACKS.items())
 
 #: Rows that loop.
 GOBLIN_LOOPS: Final[frozenset[str]] = frozenset({

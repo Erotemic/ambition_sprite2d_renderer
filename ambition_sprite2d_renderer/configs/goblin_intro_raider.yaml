@@ -14,6 +14,11 @@ animations:
 - notice
 - attack_side
 - hit
+- hit_high
+- hit_mid
+- hit_low
+- hit_air
+- launch_horizontal
 - death
 - jump
 - fall
@@ -36,6 +41,13 @@ animations:
 - aerial_thrust
 - jumping_overhead
 - landing_strike
+- weapon_guard
+- weapon_parry
+- backstep
+- feint
+- riposte
+- spot_dodge
+- air_dodge
 render:
   frame_width: 128
   frame_height: 128
