@@ -78,3 +78,24 @@ def test_prop_targets():
     for name in ('household_refrigerator','household_refrigerator_open','household_microwave'):
         for suffix in ('','_left'):
             assert TARGETS[name+suffix]['actor_metadata']['body']['body_kind']=='Scenery'
+
+
+@pytest.mark.parametrize('yaw',(b.SIDE_YAW,180-b.SIDE_YAW))
+def test_cold_blast_door_clears_opening_and_frost_is_attached(monkeypatch,yaw):
+    """The active door must not obscure the cavity in either facing."""
+    monkeypatch.setattr(PartScene,'finish',lambda self,**kw:self.ops)
+    v=b.FRIDGE
+    P=b.projection(yaw)
+    n=v.startup+v.active+v.recovery
+    p=b.pose(v,'attack_side',v.startup,n)
+    root,F=b.door_transform(v,yaw,p.door)
+    # The free edge and the hinge must project on the opposite side of the
+    # hinge from the cavity, rather than lying across the front opening.
+    free=b.add(root,F(2*v.width-4,0))
+    other=P(v.depth+1,v.width-2,-v.height+4)
+    assert (free[0]-root[0])*(other[0]-root[0])<0
+    t=tracks(b.view_frame(v,p,0,yaw))
+    assert t['frost']==t['cabinet']
+    assert 'frost' in tracks(b.view_frame(v,b.pose(v,'windup',0,v.startup),0,yaw))
+    assert 'frost' not in tracks(b.prop_frame(v,yaw,opened=True))
+    assert 'frost' not in tracks(b.view_frame(v,b.idle(v),0,yaw))
