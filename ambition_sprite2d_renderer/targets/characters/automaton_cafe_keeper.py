@@ -372,11 +372,34 @@ def _gear_art(c: PartScene, view: View, side: int) -> None:
         c.poly(ring(11.9,3.9),BRASS_DARK,None)
 
 
-def _pendulum_art(c: PartScene) -> None:
-    c.line([(0.0, 0.0), (0.0, 10.0)], BRASS_DARK, 2.2)
-    c.line([(-0.8, 0.0), (-0.8, 8.0)], BRASS_LIGHT, 0.8)
-    c.oval((0.0, 11.0), 3.0, 3.6, BRASS, INK, 1.0)
-    c.oval((-0.8, 10.0), 1.1, 1.4, BRASS_LIGHT, None, 0.0)
+def _pendulum_art(c: PartScene, yaw: float, swing: float) -> None:
+    """Draw the pendulum in torso-local 3D so it yaws with the housing.
+
+    The pendulum swings in the chest-window plane. When the torso turns toward
+    profile, the visible lateral excursion foreshortens instead of remaining a
+    screen-space flat decal. The bob also narrows slightly at strong profiles.
+    """
+    view = View("tilda_torso", 90. - yaw, "TildaTorso", pitch=0.)
+
+    theta = math.radians(swing)
+    amp = 4.1
+    length = 9.8
+
+    def proj(x: float, y: float, z: float = 0.0) -> tuple[float, float]:
+        return view.project((x, y, z))
+
+    pivot = proj(0.0, 0.0, 0.0)
+    bob = proj(math.sin(theta) * amp, length, 0.0)
+    rod_hi = proj(math.sin(theta) * (amp * 0.13), length * 0.78, 0.0)
+
+    c.line([pivot, bob], BRASS_DARK, 2.0)
+    c.line([(pivot[0] - 0.6, pivot[1]), (rod_hi[0] - 0.6, rod_hi[1])], BRASS_LIGHT, 0.8)
+
+    bob_scale = 0.55 + 0.45 * abs(math.sin(math.radians(yaw)))
+    bob_w = 1.8 + 1.8 * bob_scale
+    bob_h = 3.5
+    c.oval(bob, bob_w, bob_h, BRASS, INK, 1.0)
+    c.oval((bob[0] - 0.65 * bob_w / 2.6, bob[1] - 1.0), bob_w * 0.34, 1.25, BRASS_LIGHT, None, 0.0)
 
 
 def _kettle_art(c: PartScene, facing: float = 1.0) -> None:
@@ -512,10 +535,11 @@ def view_frame(q: Pose, yaw: float, *, mirrored: bool = False):
     torso_width = (13.0 + 1.0 * frontness) * width_scale
     with c.part("torso", at=torso, degrees=sk["torso"].angle, key=("torso", yaw_key, backness > 0.45)):
         _torso_art(c, frontness, backness, torso_width)
-    # Pendulum swings in the chest window. It is a separate moving part.
+    # Pendulum swings in the chest window and shares the torso's yaw.
     pendulum_at = sk["torso"].to_world((0.0, -6.0))
-    with c.part("pendulum", at=pendulum_at, degrees=sk["torso"].angle + q.pendulum, key=("pendulum",)):
-        _pendulum_art(c)
+    with c.part("pendulum", at=pendulum_at, degrees=sk["torso"].angle,
+                key=("pendulum", yaw_key, round(q.pendulum, 2))):
+        _pendulum_art(c, yaw, q.pendulum)
     apron_at = sk["torso"].to_world((0.0, 11.0))
     with c.part("apron", at=apron_at, degrees=sk["torso"].angle, key=("apron", yaw_key)):
         _apron_art(c, frontness)
