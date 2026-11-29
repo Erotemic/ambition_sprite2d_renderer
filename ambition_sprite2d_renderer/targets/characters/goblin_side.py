@@ -1045,6 +1045,25 @@ class SideGoblinGenerator(CharacterGenerator):
             downsample=job.render.downsample,
         )
 
+    def render_portraits(self, spec: GoblinSpec, job: CharacterJob, *, target: str, out_dir: str):
+        visual = dict(job.visual or {})
+        portrait = visual.get("portrait")
+        has_portrait_guide = isinstance(portrait, dict) and "face_guide" in portrait
+        if not has_portrait_guide and "face_guide" not in visual:
+            animation, frame = self.canonical_pose()
+            pose = self.pose_for_animation(animation, frame, self.animations()[animation]["frames"])
+            width = job.render.frame_width
+            scale = width / (128.0 * LOOK.LOOKS[spec.look]["canvas"])
+            layout = self._layout(spec, pose, scale)
+            figure_scale = layout["Sk"]
+            # Use the skull position in this look's native canvas.
+            visual["face_guide"] = {
+                "center": layout["head"],
+                "size": (spec.head_w * figure_scale, spec.head_h * figure_scale),
+            }
+            job = replace(job, visual=visual)
+        return super().render_portraits(spec, job, target=target, out_dir=out_dir)
+
 
 class GoblinEnemyGenerator(SideGoblinGenerator):
     """Use the goblin rig with dedicated ground-combat timing and poses."""
