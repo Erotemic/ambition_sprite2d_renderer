@@ -372,37 +372,207 @@ def cottage(c, k):
     _street_beam(c,(274,G-8),(293,G-8),2.3)
 
 
+def _smithy_forge(c):
+    """Open workshop: masonry hearth and hood behind a stump-mounted anvil."""
+    left, right, top = 1040, 1148, G-67
+    opening = c.mask(box(left+4,top+4,right-4,G))
+    c.put(c.mask(box(left,top,right,G)),scale(OAK,.56))
+    c.put(opening,(42,37,33))
+    # A back wall, a dark ceiling recess, and visible stone jamb returns.
+    back = _street_stone(c,left+10,top+10,right-10,G-5,(99,87,73),'forge_back',course=9,span=18)
+    c.tone(back,-.24)
+    c.put(c.mask(lambda p:p.poly([(left+4,top+4),(right-4,top+4),(right-10,top+10),(left+10,top+10)])),(35,30,27))
+    c.put(c.mask(lambda p:p.poly([(left+4,top+4),(left+10,top+10),(left+10,G-5),(left+4,G)])),(76,62,49))
+    c.put(c.mask(lambda p:p.poly([(right-4,top+4),(right-10,top+10),(right-10,G-5),(right-4,G)])),(49,42,36))
+    c.put(c.mask(lambda p:p.poly([(left+4,G),(left+10,G-5),(right-10,G-5),(right-4,G)])),(103,87,67))
+    # Furnace stack, flared smoke hood and refractory-brick hearth.
+    x = 1119
+    _street_stone(c,x-7,top+4,x+7,G-43,(112,96,83),'forge_flue',course=6,span=8)
+    hood = c.mask(lambda p:p.poly([(x-7,G-47),(x+7,G-47),(x+19,G-33),(x+19,G-29),(x-19,G-29),(x-19,G-33)]))
+    c.put(hood,(54,55,54))
+    c.tone(hood*np.clip((x-c.x)/18,-1,1),.40)
+    c.put(c.mask(lambda p:p.line([(x-7,G-47),(x-19,G-33),(x+19,G-33)],1.2))*hood,(115,115,105))
+    c.put(c.mask(lambda p:p.line([(x+7,G-46),(x+18,G-33)],1.0))*hood,(31,32,33))
+    c.put(c.mask(box(x-20,G-33,x+20,G-30)),(77,75,69))
+    c.put(c.mask(box(x-19,G-31,x+19,G-29)),(31,28,25))
+    _street_stone(c,x-17,G-30,x+17,G,(144,108,83),'forge_bricks',course=6,span=10)
+    # The arched opening is cut into the masonry; the individual arch bricks
+    # radiate from its spring line instead of crossing the mouth.
+    spring=G-14
+    r=10.0
+    c.put(c.mask(lambda p:p.arch(x-12.5,spring-12.5,x+12.5,G-4)),(76,48,36))
+    for i in range(9):
+        a=math.pi+i*math.pi/9+.035
+        b=math.pi+(i+1)*math.pi/9-.035
+        q=[(x+rr*math.cos(t),spring+rr*math.sin(t)) for rr,t in ((r,a),(14,a),(14,b),(r,b))]
+        c.put(c.mask(lambda p:p.poly(q)),(155+7*(i%3),105+5*(i%3),77+4*(i%3)))
+    mouth=c.mask(lambda p:p.arch(x-r,spring-r,x+r,G-5))
+    c.put(mouth,(34,24,21))
+    # Interior illumination is confined to the workshop surfaces, never an
+    # external glow or a baked ground shadow.
+    glow=np.exp(-(((c.x-x)/22)**2+((c.y-(G-12))/20)**2)*1.8)
+    c.tint(opening*glow,(218,101,44),.36)
+    c.put(mouth,(62,30,21))
+    c.tint(mouth*np.clip((c.y-(G-24))/17,0,1),(231,85,27),.65)
+    rng=c.rand('smithy','embers')
+    for j in range(17):
+        xx=x+rng.uniform(-9,9); yy=G-rng.uniform(5.5,9.8)
+        rr=rng.uniform(.8,2.1)
+        coal=[(xx-rr,yy+.5),(xx-rr*.55,yy-rr*.65),(xx+rr*.6,yy-rr),(xx+rr,yy+.5),(xx+.4,yy+rr*.5)]
+        c.put(c.mask(lambda p:p.poly(coal))*mouth,((255,163,52),(177,55,25),(255,215,105),(85,39,26))[j%4])
+    c.put(c.mask(box(x-17,G-5,x+17,G-2)),(96,66,48))
+    c.put(c.mask(box(x-16,G-5,x+16,G-4)),(187,124,76))
+    # A compact leather bellows feeds the hearth through a short iron tuyere.
+    # Its lower board rests on a trestle, and the nozzle enters the brick side.
+    _street_beam(c,(1094,G-13),(1094,G),2.4,BOARD)
+    _street_beam(c,(1090,G-3),(1098,G-3),2.1,BOARD)
+    bellows=[(1089,G-23),(1100,G-19),(1102,G-15),(1089,G-13)]
+    c.put(c.mask(lambda p:p.poly(bellows)),(83,61,43))
+    c.put(c.mask(lambda p:p.line([(1089,G-23),(1102,G-16)],2.0)),OAK_LIGHT)
+    c.put(c.mask(lambda p:p.line([(1089,G-13),(1102,G-15)],2.0)),OAK)
+    c.put(c.mask(lambda p:[p.line([(1089,G-y),(1100,G-17)],.55) for y in (16,19,21)]),(151,108,71),.80)
+    c.put(c.mask(lambda p:p.line([(1101,G-16),(1106,G-16)],2.0)),(97,99,95))
+    # Anvil: iron feet and a curved waist, a polished face, tapered horn,
+    # squared heel and hardy hole. All are attached to the same stump.
+    a=1073
+    foot=G-16
+    stump=c.mask(lambda p:p.poly([(a-9,foot-1),(a+9,foot-1),(a+8,G-1),(a+4,G),(a-8,G),(a-10,G-3)]))
+    c.put(stump,(119,81,50))
+    c.tone(stump*np.clip((a-c.x)/10,-1,1),.30)
+    c.put(c.mask(lambda p:[p.line([(a+d,foot+1),(a+d*.82,G-8),(a+d*1.1,G-1)],.75) for d in (-7,-4,-1,3,6)])*stump,(72,49,35),.80)
+    c.put(c.mask(lambda p:p.ellipse(a,foot,9,2.4)),(163,121,75))
+    c.put(c.mask(lambda p:p.ellipse(a,foot,6.4,1.5)),(123,88,55))
+    c.put(c.mask(box(a-10,G-6,a+9,G-3))*stump,(51,52,49))
+    c.put(c.mask(box(a-10,G-6,a+9,G-5))*stump,(118,114,99))
+    shape=[(a-22,foot-17),(a-17,foot-17.7),(a-9,foot-21),(a+13,foot-21),
+           (a+15,foot-18),(a+15,foot-14),(a+7,foot-14),(a+3,foot-9),
+           (a+4,foot-4),(a+10,foot-2),(a+10,foot),(a-10,foot),
+           (a-10,foot-2),(a-4,foot-4),(a-3,foot-9),(a-7,foot-14),(a-15,foot-15)]
+    body=c.mask(lambda p:p.poly(shape))
+    c.put(body,(78,86,90))
+    c.tone(body*np.clip((a-c.x)/18,-1,1),.25)
+    c.put(c.mask(lambda p:p.poly([(a-22,foot-17),(a-9,foot-21),(a+13,foot-21),(a+15,foot-18),(a-8,foot-18)]))*body,(179,186,184))
+    c.put(c.mask(lambda p:p.line([(a-22,foot-17),(a-8,foot-18),(a+15,foot-18)],1.05))*body,(222,223,209))
+    c.put(c.mask(lambda p:p.poly([(a-8,foot-17),(a+15,foot-17),(a+15,foot-14),(a+7,foot-14),(a+3,foot-9),(a+4,foot-4),(a+10,foot-2),(a+10,foot),(a+3,foot),(a-1,foot-5),(a-1,foot-10)]))*body,(49,55,59))
+    c.put(c.mask(lambda p:p.line([(a-6,foot-13),(a-3,foot-9),(a-4,foot-4),(a-9,foot-2)],1.1))*body,(124,134,135))
+    c.put(c.mask(lambda p:p.poly([(a+8,foot-20),(a+11,foot-20),(a+12,foot-18.9),(a+9,foot-18.9)])),(48,51,52))
+    c.tint(body*np.clip((c.x-a)/16,0,1),(190,105,52),.20)
+    # A hammer and tongs on the back wall, above the work area.
+    _street_beam(c,(1061,top+13),(1093,top+13),2.6,BOARD)
+    c.put(c.mask(lambda p:p.line([(1067,top+14),(1067,top+26)],1.9)),OAK_LIGHT)
+    c.put(c.mask(box(1062,top+14,1072,top+18)),(94,99,99))
+    c.put(c.mask(box(1062,top+14,1072,top+15)),(158,162,155))
+    c.put(c.mask(lambda p:p.line([(1080,top+14),(1085,top+20),(1083,top+28)],1.15)),(133,136,130))
+    c.put(c.mask(lambda p:p.line([(1090,top+14),(1085,top+20),(1088,top+28)],1.15)),(133,136,130))
+    c.put(c.mask(lambda p:p.ellipse(1085,top+20,1.2)),(183,177,158))
+    # Foreground lintel and jambs, with pegged knee braces.
+    _street_beam(c,(left+3,top+3),(right-3,top+3),6.0,pegs=True)
+    for x,dx in ((left+3,1),(right-3,-1)):
+        _street_beam(c,(x,top+5),(x,G),6.0,pegs=True)
+        _street_beam(c,(x,top+18),(x+dx*12,top+5),4.0,pegs=True)
+        c.put(c.mask(box(x-3,G-5,x+3,G)),(110,99,83))
+
+
+def _smithy_loft(c,k):
+    """A timber hay loft with inset doors, a threshold and a braced hoist."""
+    x0,x1=1000,1120
+    k.wall(x0,LOFT,x1,ROOF,(194,172,133),texture='plaster',tag='loft')
+    # Inset timber panels, each board with its own grain and shaded lower edge.
+    for a,b in ((1004,1038),(1082,1116)):
+        panel=c.mask(box(a,LOFT+7,b,ROOF-5))
+        c.put(panel,scale(BOARD,.75))
+        for i,x in enumerate(np.arange(a,b,6.0)):
+            end=min(x+5.6,b)
+            c.put(c.mask(box(x+.3,LOFT+7,end,ROOF-5))*panel,scale(BOARD,.94+.07*(i%3)))
+            c.put(c.mask(lambda p:p.line([(x+1,LOFT+9),(x+1.4,ROOF-7)],.6))*panel,scale(BOARD,1.35),.75)
+        c.tone(panel*(c.noise(('smithy','loft_planks',a),12,6,2)-.5),.18)
+    # Deep doorway, inner floor and stacked hay. Doors are swung outward,
+    # revealing their inner braces and iron strap hinges.
+    c.put(c.mask(box(1037,LOFT+6,1083,ROOF-3)),scale(OAK,.54))
+    c.put(c.mask(box(1041,LOFT+11,1079,ROOF-4)),(38,33,28))
+    c.put(c.mask(lambda p:p.poly([(1041,LOFT+11),(1046,LOFT+15),(1046,ROOF-8),(1041,ROOF-4)])),(92,65,43))
+    c.put(c.mask(lambda p:p.poly([(1041,ROOF-4),(1046,ROOF-8),(1075,ROOF-8),(1079,ROOF-4)])),(116,84,51))
+    for i,(x,y,w,h) in enumerate(((1048,ROOF-19,15,11),(1062,ROOF-19,14,11),(1055,ROOF-30,15,11))):
+        bale=c.mask(lambda p:p.poly([(x,y+2),(x+2,y),(x+w-2,y),(x+w,y+2),(x+w,y+h-1),(x+w-2,y+h),(x,y+h)]))
+        c.put(bale,scale(THATCH,.83+i*.09))
+        rng=c.rand('smithy','bale',i)
+        straw=[[(x+rng.uniform(0,w),y+rng.uniform(1,h-1)),(x+rng.uniform(0,w),y+rng.uniform(1,h-1))] for _ in range(15)]
+        c.put(c.mask(lambda p:[p.line(q,.4) for q in straw])*bale,scale(THATCH,1.38),.72)
+        c.put(c.mask(lambda p:[p.line([(x+d,y),(x+d,y+h)],.85) for d in (w*.27,w*.73)])*bale,(89,65,40))
+    for x,dx in ((1038,-1),(1082,1)):
+        outer=x+dx*15
+        door=c.mask(lambda p:p.poly([(x,LOFT+8),(outer,LOFT+12),(outer,ROOF-7),(x,ROOF-3)]))
+        c.put(door,scale(BOARD,1.13 if dx<0 else .89))
+        for i in (1,2,3):
+            xx=x+dx*i*3.6
+            c.put(c.mask(lambda p:p.line([(xx,LOFT+8+i),(xx,ROOF-3-i)],.7))*door,scale(OAK,.73))
+        for y in (LOFT+17,ROOF-13):
+            c.put(c.mask(lambda p:p.line([(x,y),(outer,y+dx*.4)],2.1))*door,scale(OAK,.80))
+            c.put(c.mask(box(x-2,y-1,x+2,y+1)),IRON)
+        c.put(c.mask(lambda p:p.line([(outer,LOFT+18),(x,ROOF-13)],2.4))*door,scale(OAK,.81))
+        c.put(c.mask(lambda p:p.ring(outer-dx*3,LOFT+36,1.7,.7)),(150,136,105))
+    # Structural beams frame the panels; the sill supports the open doors.
+    for x in (1002,1038,1082,1118):
+        _street_beam(c,(x,LOFT+4),(x,ROOF-2),4.8,pegs=True)
+    for a,b in (((1002,LOFT+18),(1016,LOFT+5)),((1118,LOFT+18),(1104,LOFT+5))):
+        _street_beam(c,a,b,3.8,pegs=True)
+    _street_beam(c,(1000,ROOF-2),(1120,ROOF-2),4.0,pegs=True)
+    _street_beam(c,(1036,ROOF-4),(1084,ROOF-4),3.4,OAK_LIGHT)
+    _street_slate(c,1000,1120,LOFT,LOFT-43,'loft_roof',inset=.36,overhang=6)
+    # Separate the sunlit hip and the cooler main slate face. The mask
+    # stays within the original roof silhouette and preserves the walk line.
+    roof=c.mask(lambda p:p.poly([(994,LOFT),(1043.2,LOFT-43),(1076.8,LOFT-43),(1126,LOFT)]))
+    c.tone(roof*np.clip((1126-c.x)/132,0,1),.22)
+    c.put(c.mask(lambda p:p.line([(994,LOFT),(1043.2,LOFT-43)],1.8))*roof,scale(SLATE,1.18),.72)
+    c.put(c.mask(lambda p:p.line([(1076.8,LOFT-43),(1126,LOFT)],1.6))*roof,scale(SLATE,.64),.85)
+    # Roof edges and exposed rafter ends under the fascia.
+    c.put(c.mask(lambda p:p.line([(994,LOFT-.8),(1043.2,LOFT-43),(1076.8,LOFT-43),(1126,LOFT-.8)],1.3)),scale(SLATE,1.12))
+    walk_edge(c,994,1126,LOFT)
+    for x in np.arange(998,1125,8):
+        c.put(c.mask(box(x,LOFT+4,x+2.4,LOFT+7)),scale(OAK,.73))
+    # Hoist mast, diagonal knee brace, iron straps and a winding drum.
+    mast=1115; tip=1146; beam_y=LOFT-29
+    _street_beam(c,(mast,ROOF-4),(mast,beam_y),7.4,pegs=True)
+    _street_beam(c,(1108,beam_y),(1150,beam_y),6.8,pegs=True)
+    _street_beam(c,(mast,LOFT+2),(1143,LOFT-26),5.1,pegs=True)
+    for y in (LOFT+9,ROOF-10):
+        c.put(c.mask(box(mast-4,y,mast+4,y+2.8)),(68,69,65))
+        c.put(c.mask(lambda p:p.ellipse(mast,y+1.4,.8)),(155,148,126))
+    # Rope runs from the drum up the mast, around a guide, along the beam
+    # and over the grooved tip sheave. The hook hangs from a closed eye.
+    drum_y=LOFT+17
+    c.put(c.mask(box(mast-6,drum_y-4,mast+5,drum_y+4)),scale(BOARD,.66))
+    c.put(c.mask(lambda p:[p.line([(x,drum_y-3),(x+.6,drum_y+3)],.85) for x in np.arange(mast-4,mast+4,1.6)]),(174,139,89))
+    for x in (mast-6,mast+5):
+        c.put(c.mask(lambda p:p.ellipse(x,drum_y,1.6,5)),(68,70,66))
+    c.put(c.mask(lambda p:p.line([(mast-6,drum_y),(mast-10,drum_y),(mast-12,drum_y+6)],1.8)),IRON)
+    c.put(c.mask(box(mast-14,drum_y+4.5,mast-10,drum_y+7)),OAK_LIGHT)
+    rope=(193,157,104)
+    guide=mast+4; sy=beam_y+5; radius=3.7
+    for x in (guide,tip):
+        c.put(c.mask(lambda p:p.ellipse(x,sy,4.6)),(49,51,50))
+        c.put(c.mask(lambda p:p.ellipse(x,sy,3.3)),(139,126,100))
+        c.put(c.mask(lambda p:p.ring(x,sy,3.0,.7)),(77,70,57))
+        c.put(c.mask(lambda p:p.ellipse(x,sy,1.1)),(198,185,150))
+    # Tangent segments and quarter turns follow the two pulley grooves.
+    rope_path=[(guide-radius,drum_y-4),(guide-radius,sy)]
+    rope_path += [(guide+radius*math.cos(t),sy+radius*math.sin(t)) for t in np.linspace(math.pi,1.5*math.pi,7)]
+    rope_path += [(tip+radius*math.cos(t),sy+radius*math.sin(t)) for t in np.linspace(-math.pi/2,0,7)]
+    rope_path.append((tip+radius,LOFT+17))
+    c.put(c.mask(lambda p:p.line(rope_path,1.15)),rope)
+    c.put(c.mask(lambda p:p.ring(tip+3.7,LOFT+18,1.5,.8)),(113,117,112))
+    c.put(c.mask(lambda p:p.line([(tip+3.7,LOFT+19.5),(tip+3.7,LOFT+23),(tip+1.2,LOFT+25.5),(tip-1.4,LOFT+24),(tip-1.4,LOFT+21.5)],1.9)),(93,100,101))
+    c.put(c.mask(lambda p:p.line([(tip+3,LOFT+21),(tip+2.7,LOFT+23),(tip+1.1,LOFT+24)],.65)),(172,177,167))
+
+
 def smithy(c,k):
     x0,x1=900,1160
     _street_wall(c,x0,x1,ROOF,G,LIMESTONE_WARM,'smithy')
     k.eave_shade(x0,x1,ROOF+4,12)
-    # Recessed forge with a heavy timber frame, an anvil and a cold hearth.
-    c.put(c.mask(box(1060,G-62,1130,G)),scale(OAK,.66))
-    c.put(c.mask(box(1065,G-57,1125,G)),(40,36,33))
-    c.put(c.mask(box(1071,G-52,1120,G-4)),(56,49,41))
-    c.put(c.mask(box(1102,G-24,1123,G)),(89,75,61))
-    c.put(c.mask(lambda pen: pen.arch(1106,G-22,1120,G-7)),(28,25,24))
-    c.put(c.mask(lambda pen: pen.poly([(1074,G-25),(1098,G-25),(1103,G-28),(1100,G-22),(1092,G-20),(1090,G-14),(1081,G-14),(1079,G-20)])),(114,119,119))
-    c.put(c.mask(box(1080,G-14,1093,G)),scale(BOARD,.76))
-    _street_beam(c,(1063,G-59),(1127,G-59),6.0,pegs=True)
-    for x in (1063,1127): _street_beam(c,(x,G-57),(x,G),5.5,pegs=True)
+    _smithy_forge(c)
     k.window(950,ROOF+32,26,22,shutters=OAK,tag='smithy_win')
     _street_thatch(c,x0,x1,ROOF,ROOF-54,'smithy_thatch')
-    # Loft boards and the timber-framed hoist support.
-    k.wall(1000,LOFT,1120,ROOF,(174,148,110),texture='plaster',tag='loft')
-    k.timber(1000,LOFT,1120,ROOF,OAK,posts=3,tag='loft_frame')
-    c.put(c.mask(box(1042,LOFT+9,1078,ROOF)),scale(OAK,.60))
-    c.put(c.mask(box(1046,LOFT+13,1074,ROOF)),(36,32,29))
-    _street_slate(c,1000,1120,LOFT,LOFT-43,'loft_roof',inset=.36,overhang=6)
-    walk_edge(c,994,1126,LOFT)
-    # The hoist is attached to the loft post, with a diagonal brace and a pulley.
-    _street_beam(c,(1115,LOFT+30),(1115,LOFT-29),6.2,pegs=True)
-    _street_beam(c,(1108,LOFT-29),(1150,LOFT-29),6.0,pegs=True)
-    _street_beam(c,(1115,LOFT+2),(1143,LOFT-26),4.8,pegs=True)
-    c.put(c.mask(lambda pen: pen.ellipse(1146,LOFT-24,4.1)),IRON)
-    c.put(c.mask(lambda pen: pen.ellipse(1146,LOFT-24,2.5)),(158,130,86))
-    c.put(c.mask(lambda pen: pen.line([(1147,LOFT-24),(1147,LOFT+17)],1.15)),(167,139,95))
-    c.put(c.mask(lambda pen: pen.line([(1147,LOFT+17),(1147,LOFT+22),(1143,LOFT+25),(1141,LOFT+22),(1143,LOFT+20)],1.5)),IRON)
+    _smithy_loft(c,k)
     _street_chimney(c,920,ROOF-24,18,46,'smithy_chim')
     _street_porch(c,860,940,x0,'smithy')
     for i,(bx,by) in enumerate(((960,G-26),(990,G-26),(972,G-50))):
