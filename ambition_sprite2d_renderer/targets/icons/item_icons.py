@@ -14,7 +14,9 @@ from typing import Callable, Dict, Iterable, List, Tuple
 
 import yaml
 from PIL import Image, ImageColor, ImageDraw
-from ambition_sprite2d_renderer.core.draw import rgba, with_alpha, bbox
+from ambition_sprite2d_renderer.core.draw import (
+    rgba, with_alpha, bbox, resize_transparent_sprite, rotate_transparent_sprite,
+)
 
 try:
     RESAMPLING = Image.Resampling
@@ -735,33 +737,98 @@ def icon_bomb(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
 
 
 def icon_grapple(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.line(
-        [(32 * s, 25 * s), (32 * s, 50 * s)], fill=accent, width=max(1, int(3.5 * s))
-    )
-    d.ellipse(
-        bbox(32 * s, 53 * s, 10 * s, 10 * s), outline=accent, width=max(1, int(2.5 * s))
-    )
-    d.arc(
-        (14 * s, 12 * s, 33 * s, 33 * s),
-        start=0,
-        end=150,
-        fill=accent,
-        width=max(1, int(3 * s)),
-    )
-    d.arc(
-        (31 * s, 12 * s, 50 * s, 33 * s),
-        start=30,
-        end=180,
-        fill=accent,
-        width=max(1, int(3 * s)),
-    )
-    d.line([(32 * s, 25 * s), (32 * s, 13 * s)], fill=accent, width=max(1, int(3 * s)))
-    for tx, ty in [(15, 16), (49, 16), (32, 12)]:
-        d.ellipse(
-            bbox(tx * s, ty * s, 5 * s, 5 * s),
-            fill=rgba("#FFF3D0"),
-            outline=rgba("#05070D"),
-        )
+    """A steel hook with three curved flukes and a rope eye. Forward is +X."""
+    from ..props import _held_prop_common as hp
+
+    ink = hp.OUTLINE
+    dark = hp.IRON_DARK
+    steel = hp.IRON
+    light = hp.IRON_HI
+    edge = hp.STEEL_EDGE
+    brass = accent
+    brass_hi = hp.BRASS_HI
+
+    def poly(points, fill, outline=None, width=1.35):
+        d.polygon(scaled(points, s), fill=fill)
+        if outline is not None:
+            d.line(scaled([*points, points[0]], s), fill=outline,
+                   width=max(1, round(width * s)), joint="curve")
+
+    def line(points, fill, width=1.0):
+        d.line(scaled(points, s), fill=fill,
+               width=max(1, round(width * s)), joint="curve")
+
+    def oval(box, fill, outline=None, width=1.0):
+        d.ellipse(tuple(v * s for v in box), fill=fill, outline=outline,
+                  width=max(1, round(width * s)))
+
+    def collar(x0, x1):
+        poly([(x0, 26.8), (x1, 26.8), (x1 + .7, 29),
+              (x1 + .7, 35), (x1, 37.2), (x0, 37.2),
+              (x0 - .7, 35), (x0 - .7, 29)], brass, ink)
+        poly([(x0, 33.6), (x1 + .2, 33.6), (x1, 36.5),
+              (x0, 36.5)], hp.BRASS_DARK)
+        line([(x0 + .5, 28.1), (x1 - .5, 28.1)], brass_hi, 1.2)
+
+    # The eye is open. Its inner edge is dark, not a filled hole.
+    oval((3.3, 25.2, 16.3, 38.8), hp.BRASS_DARK, ink, 1.5)
+    oval((4.5, 25.7, 15.5, 37.5), brass, ink, .7)
+    oval((7.0, 28.4, 12.9, 35.5), (0, 0, 0, 0), ink, 1.05)
+    line([(5.8, 29.2), (6.7, 27.7), (8.8, 27.0), (11.2, 27.2)], brass_hi, 1.0)
+
+    # The shaft and the leather wrap share the same axis as the hand grip.
+    poly([(14.0, 28.8), (50.0, 28.8), (55.5, 27.8), (59.7, 32),
+          (55.5, 36.2), (50.0, 35.2), (14.0, 35.2)], steel, ink)
+    poly([(30.0, 29.4), (50.5, 29.4), (55.3, 28.6), (57.7, 31),
+          (31.0, 31)], light)
+    poly([(30.0, 33.4), (57.7, 33.4), (55.1, 35.4), (30.0, 34.6)], dark)
+    poly([(14.2, 27.9), (29.7, 27.9), (30.5, 29.3), (30.5, 34.7),
+          (29.7, 36.1), (14.2, 36.1), (13.4, 34.7), (13.4, 29.3)], hp.LEATHER, ink)
+    for x in (15.7, 19.4, 23.1, 26.8):
+        line([(x, 28.8), (x + 2.1, 35.2)], hp.LEATHER_DARK, 1.25)
+        line([(x + 1.0, 29.0), (x + 2.7, 33.9)], hp.WOOD_HI, .65)
+    collar(29.8, 34.5)
+
+    # The far fluke is foreshortened. It curves back towards the rope eye.
+    poly([(53.6, 31.8), (56.0, 29.2), (55.0, 25.7), (51.6, 23.2),
+          (47.2, 22.2), (42.4, 22.6), (36.5, 24.4), (34.5, 26.7),
+          (41.8, 25.9), (46.7, 26.9), (48.7, 28.7), (48.3, 31.6)], dark, ink)
+    line([(36.7, 25.5), (43.1, 24.0), (49.5, 24.6), (53.2, 26.4)], light, 1.1)
+
+    # The upper fluke has a curved outer edge and a sharpened inner edge.
+    upper = [(49.1, 32.0), (54.8, 30.1), (57.2, 26.0), (56.8, 21.0),
+             (54.0, 16.4), (49.5, 12.8), (44.0, 10.8), (38.5, 10.6),
+             (33.8, 12.5), (30.9, 16.2), (30.0, 19.7), (35.6, 16.6),
+             (39.5, 16.0), (43.0, 17.5),
+             (46.1, 20.7), (47.0, 24.2), (45.8, 27.2), (42.6, 29.8)]
+    poly(upper, steel, ink, 1.55)
+    poly([(31.4, 18.2), (35.6, 15.6), (39.6, 15.1), (43.4, 16.6), (47.0, 20.0),
+          (48.1, 24.1), (46.9, 27.9), (44.1, 29.8), (48.5, 29.8),
+          (51.2, 25.3), (50.0, 20.4), (46.1, 16.1), (40.0, 13.1),
+          (35.5, 13.1)], light)
+    line([(31.7, 17.9), (35.8, 15.8), (39.5, 15.4), (43.0, 17.1), (46.3, 20.5)], edge, 1.0)
+    line([(49.7, 14.2), (53.2, 17.4), (55.6, 21.5), (55.8, 25.4)], dark, 1.0)
+
+    # The near fluke is wider. The bevel catches light along its inner edge.
+    lower = [(43.0, 33.8), (46.4, 36.7), (47.2, 40.0), (45.9, 43.5),
+             (42.3, 46.4), (38.4, 47.6), (34.8, 46.9), (30.0, 44.3),
+             (31.0, 48.4), (34.8, 51.5),
+             (39.8, 53.4), (45.6, 53.1), (51.1, 50.5), (55.3, 46.1),
+             (57.5, 41.0), (57.1, 36.7), (54.4, 33.1), (49.7, 31.8)]
+    poly(lower, steel, ink, 1.55)
+    poly([(31.4, 46.1), (35.0, 48.0), (38.4, 48.6), (42.8, 47.2), (46.9, 44.0),
+          (48.3, 40.0), (47.5, 36.4), (44.7, 34.0), (49.4, 34.0),
+          (51.3, 38.8), (50.6, 43.6), (47.0, 48.0), (41.3, 50.8),
+          (36.6, 50.4)], light)
+    line([(31.7, 46.0), (35.0, 47.7), (38.4, 48.1), (42.5, 46.7), (46.0, 43.8)], edge, 1.1)
+    line([(46.0, 51.7), (50.8, 49.3), (54.1, 45.3), (56.1, 40.7)], dark, 1.0)
+
+    # The forged hub joins the three flukes to the shaft.
+    poly([(48.6, 28.7), (54.5, 28.2), (59.8, 32.0), (54.5, 35.8),
+          (48.6, 35.3), (47.2, 32.0)], dark, ink, 1.35)
+    poly([(48.7, 29.6), (54.4, 29.2), (58.0, 31.7), (49.1, 31.7)], light)
+    oval((50.5, 30.0, 54.5, 34.0), brass, ink, .85)
+    line([(51.5, 31.1), (53.2, 31.1)], brass_hi, .8)
 
 
 def icon_gravity_grenade(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
@@ -1207,6 +1274,30 @@ def render_item_object(
     return img.resize(size, RESAMPLING.LANCZOS)
 
 
+def _grapple_picture() -> Image.Image:
+    # Keep the grip on the horizontal centerline. Publish at 4 texels per
+    # world pixel (32 x 24 in held_item_art.ron).
+    s = 8
+    img = Image.new("RGBA", (64 * s, 64 * s))
+    icon_grapple(blending_draw(img), s, rgba("#C9A24B"))
+    img = img.crop((0, 8 * s, 64 * s, 56 * s))
+    return resize_transparent_sprite(img, (128, 96))
+
+
+def _grapple_inventory_icon(picture: Image.Image) -> Image.Image:
+    # Turn the same physical object diagonally. Keep a clear margin in the
+    # square UI slot. Do not add a panel or a shadow.
+    turned = rotate_transparent_sprite(picture, 38, expand=True)
+    turned = turned.crop(turned.getbbox())
+    scale = 58 / max(turned.size)
+    turned = resize_transparent_sprite(
+        turned, tuple(round(v * scale) for v in turned.size)
+    )
+    icon = Image.new("RGBA", (64, 64))
+    icon.alpha_composite(turned, ((64 - turned.width) // 2, (64 - turned.height) // 2))
+    return icon
+
+
 def _puppy_slug_gun_picture() -> Image.Image:
     from ..props._puppy_slug_gun_art import picture
 
@@ -1218,6 +1309,7 @@ def _puppy_slug_gun_picture() -> Image.Image:
 #: it in the world).
 PICTURES: Dict[str, Callable[[], Image.Image]] = {
     "puppy_slug_gun": _puppy_slug_gun_picture,
+    "grapple": _grapple_picture,
 }
 
 
@@ -1276,8 +1368,13 @@ def write_gauntlet_props(
         path = out_dir / spec.filename
         # Panel-free render: the gauntlets/held-items read as items lying on the
         # ground, not symbols on a square tile (the `_base` panel).
-        render_item_object(spec, size).save(path)
+        picture = render_item_object(spec, size)
+        picture.save(path)
         outputs.append(path)
+        if spec.key == "grapple":
+            icon_path = out_dir / "grapple_icon.png"
+            _grapple_inventory_icon(picture).save(icon_path)
+            outputs.append(icon_path)
     return outputs
 
 
@@ -1392,5 +1489,5 @@ def render_props(out_dir: str | Path, **opts) -> List[Path]:
 TARGETS = {
     "item_icons": {"render": render, "sheet_files": SHEET_FILES},
     "item_props": {"render": render_props, "install_subdir": "props",
-                   "sheet_files": [spec.filename for spec in (*GAUNTLET_ICON_SPECS, *HELD_ITEM_ICON_SPECS)] + ["mark_beacon.png"]},
+                   "sheet_files": [spec.filename for spec in (*GAUNTLET_ICON_SPECS, *HELD_ITEM_ICON_SPECS)] + ["grapple_icon.png", "mark_beacon.png"]},
 }
