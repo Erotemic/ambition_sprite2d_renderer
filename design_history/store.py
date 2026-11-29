@@ -85,6 +85,8 @@ def fetch(store: Path, *, active_ambition: Path | None, active_renderer: Path | 
     wanted = {
         "refs/epochs/ambition/000/heads/main": HISTORY_URL,
         "refs/epochs/ambition_sprite2d_renderer/000/heads/main": HISTORY_URL,
+        # The asset inspector's music history reads the music renderer's epoch 0.
+        "refs/epochs/ambition_music_renderer/000/heads/main": HISTORY_URL,
     }
     for ref, url in wanted.items():
         if not have_ref(store, ref):
