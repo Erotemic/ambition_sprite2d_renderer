@@ -94,7 +94,7 @@ def _eyes(layers, expr, neutral, *, blink=False, palette=None):
             eye.append(ET.Element(f"{NS}path", {"d": shape.get("d"), "fill": palette.skin,
                 "stroke": palette.skin, "stroke-width": "5", "stroke-linejoin": "round"}))
             nums = re.findall(r"-?\d+(?:\.\d+)?", shape.get("d"))
-            left = float(nums[0]); right = -left if left != -18 else 17
+            left = float(nums[0]); right = {-18.0: 17.0, -13.0: 12.0}.get(left, -left)
             eye.append(ET.Element(f"{NS}path", {"d": f"M{left} 0 Q0 5 {right} 1", "fill": "none",
                 "stroke": palette.ink, "stroke-width": "2", "stroke-linecap": "round"}))
             continue
@@ -115,8 +115,8 @@ def _eyes(layers, expr, neutral, *, blink=False, palette=None):
     return node
 
 
-BROW_CENTERS = {"front": ((159,156), (210,156)), "front_3q": ((196,155), (240,155)), "side": ((226,155),)}
-MOUTH = {"front": (185,215,18,18), "front_3q": (230,211,18,14), "side": (241,213,15,8)}
+BROW_CENTERS = {"front": ((159,156), (210,156)), "front_3q": ((196,155), (240,155)), "side": ((230,155),)}
+MOUTH = {"front": (185,215,18,18), "front_3q": (230,211,18,14), "side": (246,213,14,11)}
 
 
 def _brows(layers, view, expr, neutral):
@@ -140,6 +140,12 @@ def _mouth(layers, view, p, expr, neutral):
     wide = max(.6, 1 + expr.wide - .4 * expr.round)
     wl *= wide; wr *= wide
     lx,rx = x-wl,x+wr
+    if view == 'side':
+        # The visible corner moves along the cheek; the other corner turns
+        # out of view at the lip silhouette, rather than expanding past it.
+        # The caller clips the expression against the authored face.
+        rx = min(rx, 257.0)
+        wr = rx-x
     smile = expr.smile - neutral.smile
     yl,yr = y - 4*smile + 1.5*expr.skew, y-2-4*smile-1.5*expr.skew
     opening = max(0, 11 * expr.open)
@@ -196,7 +202,7 @@ def fia_head_parts(fig, view, canvas, parts, joints):
             add(en,54.2,[_eyes(layers,expr,neutral,palette=p)],channel=en+'_vis',default=int(name=='neutral'))
             # Keep the far brow inside the same authored face clip as the eyes.
             brows=_brows(layers,view.key,expr,neutral)
-            if view.key=='front_3q':
+            if view.key in ('front_3q','side'):
                 clipped=ET.Element(f'{NS}g',{'clip-path':'url(#local-face)'})
                 clipped.append(brows); brows=clipped
             add(bn,54.3,[brows],channel=bn+'_vis',default=int(name=='neutral'))
@@ -204,7 +210,7 @@ def fia_head_parts(fig, view, canvas, parts, joints):
             for vis in face.VISEMES:
                 mn=face.mouth_part(name,vis)
                 mouth=_mouth(layers,view.key,p,face.with_viseme(expressions[name],vis),neutral)
-                if view.key=='front_3q':
+                if view.key in ('front_3q','side'):
                     clipped=ET.Element(f'{NS}g',{'clip-path':'url(#local-face)'})
                     clipped.append(mouth); mouth=clipped
                 add(mn,54.6,[mouth],channel=mn+'_vis',default=int((name,vis)==('neutral','rest')))

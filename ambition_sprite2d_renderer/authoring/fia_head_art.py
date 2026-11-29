@@ -125,9 +125,9 @@ def eye(d: Drawing, p: Palette, name: str, x: float, y: float,
         'front': ('M-17 0 C-10 -8 1 -9 9 -6 Q14 -3 17 1 C8 8 -9 7 -17 0 Z',
                   'M-17 0 C-10 -8 1 -9 9 -6 Q14 -3 17 1',
                   'M-17 0 C-9 7 8 8 17 1', 'M-12 -10 Q0 -14 11 -10', 6.3, 7.0),
-        'side': ('M-13 -1 Q-5 -7 4 -5 Q9 -3 12 0 Q6 7 -4 5 Z',
-                 'M-13 -1 Q-5 -7 4 -5 Q9 -3 12 0',
-                 'M-13 -1 Q-4 8 12 0', 'M-8 -10 Q0 -12 7 -8', 4.3, 6.2),
+        'side': ('M-13 1 C-8 -2 -3 -8 5 -6 Q10 -5 12 0 C9 4 2 6 -4 4 Z',
+                 'M-13 1 C-8 -2 -3 -8 5 -6 Q10 -5 12 0',
+                 'M-13 1 Q-1 7 7 4 Q10 3 12 0', 'M-8 -8 Q2 -13 9 -8', 3.55, 6.4),
     }
     outline, upper, lower, crease, rx, ry = designs[kind]
     d.group(f'translate({x} {y})')
@@ -135,7 +135,7 @@ def eye(d: Drawing, p: Palette, name: str, x: float, y: float,
     key = d.clip(name, outline)
     d.begin_clip(key)
     d.path('M-22 -10 L22 -10 L22 -1 Q0 -6 -22 2 Z', '#d7bcaa' if not p.void else '#c9c9c9')
-    ix = gaze + (2.8 if kind in ('near', 'side', 'far') else 0.0)
+    ix = gaze + (5.2 if kind == 'side' else 2.8 if kind in ('near', 'far') else 0.0)
     d.ellipse(ix, -0.2, rx, ry, p.iris, p.pupil, 0.9)
     if not p.void:
         d.ellipse(ix+0.7, 2.0, rx*0.64, ry*0.49, '#a77346')
@@ -403,35 +403,51 @@ def face_side(d: Drawing,p: Palette) -> None:
     d.path('M176 250 Q179 269 173 281',stroke=p.shade,width=1.4)
     d.end()
     d.layer('face')
-    face=('M132 140 C135 113 167 94 195 99 C228 99 248 121 249 143 '
-          'C249 153 247 163 249 173 C250 179 255 185 262 190 '
-          'Q266 195 258 197 L249 198 Q247 203 249 207 Q253 211 249 214 '
-          'Q251 218 246 220 C247 232 242 239 232 241 C220 243 211 237 199 233 '
-          'C177 225 159 219 150 206 Q137 188 133 168 Q130 153 132 140 Z')
+    # A genuine profile, not the three-quarter face with one eye removed.
+    # The brow projects slightly, the nasal root sits behind it, and the
+    # rounded tip, lips and chin all follow the same forward facial plane.
+    face=('M132 140 C135 113 167 94 195 99 C228 99 249 121 251 143 '
+          'C252 151 254 159 252 165 C250 169 249 173 251 177 '
+          'C254 182 262 186 267 190 Q271 194 266 196 '
+          'C262 198 258 197 255 200 Q253 204 257 207 '
+          'Q259 210 257 212 Q258 215 255 217 '
+          'Q251 220 252 224 C254 232 250 239 242 241 '
+          'C230 244 217 239 202 234 C179 227 160 218 150 206 '
+          'Q137 188 133 168 Q130 153 132 140 Z')
     shape(d,face,p.skin,p.ink,2.8)
-    d.begin_clip(d.clip('face',face))
-    d.path('M132 133 Q158 141 167 168 C170 189 169 207 186 217 C201 227 218 235 236 239 L235 251 L130 240 Z',p.shade)
-    d.path('M184 193 Q199 182 218 190 Q208 198 192 201 Z',p.light,extra='opacity="0.35"')
-    d.path('M240 173 Q243 181 257 192 Q248 193 242 187 Z',p.light)
+    clip=d.clip('face',face); d.begin_clip(clip)
+    # The temple and jaw form a single soft-edged cel plane; leave the
+    # cheekbone and the forward surface of the chin in the light.
+    d.path('M132 133 Q156 140 170 164 C176 181 168 194 178 208 C189 224 217 235 242 240 L242 251 L130 240 Z',p.shade)
+    d.path('M181 190 C193 183 207 181 219 185 Q230 189 236 192 C220 192 208 200 196 201 Q188 199 181 190 Z',p.light,extra='opacity="0.35"')
+    # Side plane of the nose narrows at the root, widens over the ala and
+    # joins the philtrum. The highlight follows the actual silhouette.
+    d.path('M245 165 C246 175 248 181 251 186 C254 190 253 193 250 194 Q252 200 258 199 Q254 195 260 191 C253 185 251 178 250 173 Z',p.shade,extra='opacity="0.56"')
+    d.path('M251 176 C255 183 262 187 266 191 Q266 193 263 193 C258 188 254 184 251 176 Z',p.light,extra='opacity="0.80"')
+    d.path('M254 200 Q251 204 255 208 L252 210 Q249 204 252 201 Z',p.shade,extra='opacity="0.48"')
+    d.path('M245 220 Q250 225 248 232 Q246 236 240 237 Q245 230 245 220 Z',p.light,extra='opacity="0.45"')
     d.end()
-    ear(d,p,'M159 174 C150 164 138 171 140 187 Q143 205 154 203 Q163 200 164 188 Z',
-        'M153 179 Q145 172 145 185 Q146 196 154 198 Q150 191 156 186 Z',
-        'M145 181 Q152 178 157 185 L151 190')
+    ear(d,p,'M163 173 C154 164 142 171 143 186 C144 198 152 205 159 202 Q169 198 169 187 Z',
+        'M158 177 C150 173 147 179 149 186 Q151 195 158 197 Q155 191 161 185 Z',
+        'M151 181 Q158 178 162 185 Q156 188 157 192')
     d.end()
     d.layer('eyes')
-    eye(d,p,'eye',226,170,'side',0.7)
+    d.begin_clip(clip)
+    eye(d,p,'eye',230,170,'side',0.3)
     d.layer('brows')
-    d.path('M211 157 Q224 148 237 153 L241 157 L238 160 Q222 154 212 160 Z',p.hair_dark if not p.void else p.hair)
-    d.end(); d.end()
+    d.path('M215 157 Q227 149 238 152 Q244 153 246 157 L243 160 Q228 154 216 160 Z',p.hair_dark if not p.void else p.hair)
+    d.end(); d.end(); d.end()
     d.layer('nose-mouth')
-    d.path('M246 194 Q250 191 254 194',stroke=p.deep if not p.void else '#aeaeae',width=1.55)
+    d.begin_clip(clip)
+    d.path('M250 194 Q254 190.8 259 193 Q255 193 253 195 Z',p.deep if not p.void else '#c6c6c8')
+    d.path('M248 192 Q247 196 251 197',stroke=p.deep if not p.void else '#88888a',width=1.05,extra='opacity="0.72"')
     d.layer('mouth')
-    d.path('M226 214 Q237 211 249 208 L250 213 Q239 218 226 214 Z',p.lip)
-    d.path('M226 214 Q237 215 249 211',stroke=p.mouth,width=1.8)
-    d.path('M235 219 Q242 220 245 217',stroke=p.lip,width=1.25)
+    d.path('M232 213 Q239 211 246 210 Q251 208 256 209.5 L257 212 Q253 215 245 216 Q238 216 232 213 Z',p.lip,extra='opacity="0.78"')
+    d.path('M232 213 C239 215 249 213.5 257 211.8',stroke=p.mouth,width=1.65)
+    d.path('M240 218 Q247 220 253 216.5 Q249 221 244 220 Z',p.light,extra='opacity="0.56"')
     d.end()
-    freckles(d,p,((209,187),(213,190),(219,188),(224,191),(229,186),(235,190)))
-    d.end()
+    freckles(d,p,((208,187),(213,190),(219,188),(224,191),(229,186),(236,189),(242,187)))
+    d.end(); d.end()
 
 
 def cap_side(d: Drawing,p: Palette,lock_visible: bool) -> None:

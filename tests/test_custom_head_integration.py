@@ -4,6 +4,8 @@ from xml.etree import ElementTree as ET
 import json
 import re
 
+import pytest
+
 from ambition_sprite2d_renderer.chargen.custom_head import head_art_for
 from ambition_sprite2d_renderer.chargen.face import all_face_channel_names, face_channels
 from ambition_sprite2d_renderer.chargen.geometry import VIEW_BY_KEY
@@ -21,8 +23,9 @@ def assert_refs(root):
             assert all(ref in ids for ref in re.findall(r'url\(#([^)]*)\)', v))
 
 
-def test_custom_head_keeps_face_channel_and_pivot_contract(tmp_path):
-    view = VIEW_BY_KEY['front_3q']
+@pytest.mark.parametrize('view_key', ['front_3q', 'side'])
+def test_custom_head_keeps_face_channel_and_pivot_contract(tmp_path, view_key):
+    view = VIEW_BY_KEY[view_key]
     bones = []
     for look in ('fia', 'fia_touched', 'fia_void'):
         spec = load_spec(look)
@@ -45,8 +48,9 @@ def test_custom_head_keeps_face_channel_and_pivot_contract(tmp_path):
     assert head_art_for(generate('average_female', 1)) is None
 
 
-def test_custom_head_hybrid_scopes_clip_refs(tmp_path):
-    view = VIEW_BY_KEY['front_3q']
+@pytest.mark.parametrize('view_key', ['front_3q', 'side'])
+def test_custom_head_hybrid_scopes_clip_refs(tmp_path, view_key):
+    view = VIEW_BY_KEY[view_key]
     rigs = []
     for look in ('fia_touched','fia_void'):
         spec = load_spec(look)

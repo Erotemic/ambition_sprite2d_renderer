@@ -10,6 +10,7 @@ from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 from ._part_scene import PartScene
+from ._appliance_art import projection, surface, seam, draw_power_cord
 from ._clockwork_enemy_art import add, sub, mul, mix, norm, unit, perp, rot, bezier, phase, track
 
 TARGET_NAME = 'barrow_vacuum'
@@ -97,20 +98,6 @@ def pose(row, i, n):
     if row=='death_idle':
         return DEAD
     raise ValueError(row)
-
-
-def projection(yaw):
-    a=math.radians(yaw)
-    co,si=math.cos(a),math.sin(a)
-    return lambda x,z,y:(x*co-z*si,y+.35*(x*si+z*co))
-
-
-def surface(c, P, pts, fill, edge=INK, w=1.4):
-    c.poly([P(*v) for v in pts],fill,edge,w)
-
-
-def seam(c,P,pts,fill,w=1):
-    c.line([P(*v) for v in pts],fill,w)
 
 
 def head_art(c,yaw,*,prop_form=False):
@@ -365,17 +352,7 @@ def nozzle_clip(c,P,upper,yaw,angle=0.):
 
 
 def cord(c,P,base,p,yaw,center_x):
-    root=base(P(*CORD_SOCKET)); f=math.cos(math.radians(yaw))
-    end=(center_x-56*f,GROUND-3-2*abs(p.cord))
-    mid=(center_x-42*f,GROUND-1)
-    points=bezier(root,add(root,(-14*f,12)),add(mid,(7*f,-5)),mid,n=12)
-    points+=bezier(mid,add(mid,(-8*f,3)),add(end,(-4*f,-8)),end,n=10)[1:]
-    with c.part('cord',at=root):
-        pts=[sub(v,root) for v in points];c.line(pts,INK,3.5);c.line(pts,RUBBER_L,1.3)
-    with c.part('plug',key=('plug',),at=end,degrees=0 if f>=0 else 180):
-        if not c.cached:
-            c.poly([(-5,-3),(2,-3),(4,1),(1,3),(-5,3)],RUBBER,INK,1.)
-            for y in (-1.5,1.5):c.line([(-5,y),(-8,y)],METAL_L,1.1)
+    draw_power_cord(c,P,base,p,yaw,center_x,socket=CORD_SOCKET,ground=GROUND)
 
 
 def airflow(c,p,t,tip,forward):

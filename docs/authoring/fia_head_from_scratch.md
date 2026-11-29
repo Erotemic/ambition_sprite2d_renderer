@@ -16,8 +16,9 @@ python scripts/draw_fia_head_from_scratch.py --outdir build/fia_head_study --png
 ```
 
 The script writes the 24 transparent head SVGs and the review sheets. PNG
-previews optionally use CairoSVG. The neutral contours are the same as the
-approved review; nested brow and mouth groups expose independently paintable
+previews optionally use CairoSVG. The front and three-quarter neutral contours are the same as the
+approved review; the profile has separately authored brow, nasal root, tip,
+cheek, lip and chin contours. Nested brow and mouth groups expose independently paintable
 features without redrawing the neutral face. The touched white lock stays on
 its anatomical side; opposite-facing artwork is handled before the runtime
 mirror. The Void head uses black skin and white hair with no decorative
@@ -42,7 +43,10 @@ to the existing `ponytail` bone; the wrap and cloth ties remain on `head`.
 The neutral head's separate eye, brow, mouth and fixed facial-line layers are
 bound to the existing face channels. Alternative eyes retain the authored
 apertures, with iris motion and independent lid-opening adjustments; the
-mouth variants use the local authored mouth anchors. The existing Fia
+mouth variants use the local authored mouth anchors. In profile the visible
+corner moves along the cheek and the forward edge is constrained by the lip
+silhouette. The eyes, brows and mouth are clipped to the authored face in
+the forward three-quarter and side views. The existing Fia
 expression profile and speech visemes remain the input to this authoring
 step. These are newly authored expression variants, not imported generic
 chargen faces. There is no new runtime face system.

@@ -61,10 +61,10 @@ def test_review_clip_ids_unique():
         assert len(ids) == len(set(ids))
 
 
-def test_three_quarter_features_stay_inside_face():
-    """Both turned faces use the authored cheek silhouette as the clip."""
+def test_turned_features_stay_inside_face():
+    """Turned eyes and mouth stay within the authored facial contour."""
     for look in art.LOOKS:
-        for view in ('front_3q', 'front_3q_left'):
+        for view in ('front_3q', 'front_3q_left', 'side', 'side_left'):
             root = ET.fromstring(art.svg_document(art.draw_head(look, view)))
             for part in ('eyes', 'nose-mouth'):
                 layer = root.find(f'.//s:g[@data-part="{part}"]', NS)
