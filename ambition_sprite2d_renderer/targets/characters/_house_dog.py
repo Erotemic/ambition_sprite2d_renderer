@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from ambition_sprite2d_renderer.authoring import rigdoc
-from ambition_sprite2d_renderer.authoring.part_flipbook import publish_rig_flipbook
+from ambition_sprite2d_renderer.authoring.part_flipbook import publish_rig_flipbook, resolve_tween_rows
 from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
 from ambition_sprite2d_renderer.authoring.sheet_build import build_sheet
 
@@ -60,8 +60,8 @@ def rig_path(target: str, left_side: bool = False) -> Path:
 
 def borrowed_clips(target: str) -> Dict[str, Any]:
     """The companion dog's clips, as ``target`` plays them: the body goes
-    down by its own leg length, and the mouth at rest is hidden for the
-    frames in which the bark mouth is shown."""
+    down by its own leg length, and the mouth is animated using each dog's
+    own artwork and rig."""
     clips = copy.deepcopy(json.loads(COMPANION_RIG_PATH.read_text())["clips"])
     scale = LEG_SCALE[target]
     for clip in clips.values():
@@ -76,6 +76,49 @@ def borrowed_clips(target: str) -> Dict[str, Any]:
             if set(bark) != {"expr"}:
                 raise RuntimeError("a companion dog clip states bark_mouth in a form this loader does not turn about")
             channels["rest_mouth"] = {"expr": f"1-({bark['expr']})"}
+    # Honey's shorter legs need a more folded hock during the sit. Author
+    # the shin correction over the same seven samples in each transition;
+    # counterrotate the paw by the net body + thigh + shin rotation so its
+    # sole stays level. Keep the companion motion for the other dogs.
+    if target == "dog_honey":
+        # A rigid lower jaw hinged under the cheek. A positive local angle
+        # opens it; the tongue is a child of the jaw, and the intervening
+        # space is transparent. Never scale either texture or swap mouths.
+        jaw_angles = {
+            "bark": "24*sin(pi*t)**2",
+            "hurt": "8*sin(pi*t)**2",
+            "happy": "10*sin(tau*t)**2",
+            "petted": "7*sin(2*tau*t)**2",
+        }
+        for name, clip in clips.items():
+            channels = clip.setdefault("channels", {})
+            for obsolete in ("bark_mouth", "rest_mouth", "parted_mouth"):
+                channels.pop(obsolete, None)
+            channels["jaw"] = {"expr": jaw_angles.get(name, "0")}
+            # The tongue rests inside the lower jaw. Let the upper muzzle
+            # occlude it when closed; no independent licking motion.
+        # Match the existing grounded raster height after tucking the hocks.
+        for name, amount in (("sit_down", "2*t"), ("sit_idle", "2"), ("stand_up", "2*(1-t)")):
+            drop = clips[name]["channels"]["root_y"]
+            drop["expr"] = f"({drop['expr']})+({amount})"
+        for side, corrections in (
+            ("near", (0., -35., -40., -39., -36., -31., -26.)),
+            ("far", (0., -17., -19., -15., -9., -2., 6.)),
+        ):
+            for name, u in (("sit_down", "t"), ("stand_up", "(1-t)")):
+                # Ease each authored correction between its keys, but keep
+                # the nominal rotation linear so the two channels exactly
+                # cancel the inherited body and thigh angles at subframes.
+                correction = "+".join(
+                    f"({b-a})*(lambda v: v*v*(3-2*v))(max(0,min(1,6*{u}-{i})))"
+                    for i, (a, b) in enumerate(zip(corrections, corrections[1:]))
+                )
+                channels = clips[name]["channels"]
+                channels[f"{side}_hind_lower"] = {"expr": f"-120*{u}+({correction})"}
+                channels[f"{side}_hind_paw"] = {"expr": f"75*{u}-({correction})"}
+            channels = clips["sit_idle"]["channels"]
+            channels[f"{side}_hind_lower"] = {"const": -120. + corrections[-1]}
+            channels[f"{side}_hind_paw"] = {"const": 75. - corrections[-1]}
     return clips
 
 
@@ -165,7 +208,18 @@ def render(target: str, metadata: Dict[str, Any], out_dir: str | Path):
         return rigdoc.mirrored_canvas(doc(target, left_side=True).render_frame(original, frame_idx, frame_count))
 
     frame_transform: dict = {}
-    outputs = build_sheet(parts=True, 
+    publication = {}
+    if target == "dog_honey":
+        # Preserve the configured locomotion tween policy, and interpolate
+        # expressive jaw motion about its parent head rather than in world space.
+        names = [name for name, _n, _ms in rows]
+        tweened = set(resolve_tween_rows(target, names))
+        tweened.update(name for name in names if mirror_of.get(name, name)
+                       in {"bark", "hurt", "happy", "petted"})
+        publication = {"tween_rows": [name for name in names if name in tweened],
+                       "track_parents": {"jaw": "head", "tongue": "jaw"}}
+    outputs = build_sheet(parts=True,
+        **publication,
         frame_transform_out=frame_transform,
         target=target,
         rows=rows,
@@ -181,7 +235,7 @@ def render(target: str, metadata: Dict[str, Any], out_dir: str | Path):
         sits_on_ground=True,
     )
     keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
-    parts = publish_rig_flipbook(target, rows, render_frame, outputs, frame_transform, Path(out_dir))
+    parts = publish_rig_flipbook(target, rows, render_frame, outputs, frame_transform, Path(out_dir), **publication)
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
 
 
