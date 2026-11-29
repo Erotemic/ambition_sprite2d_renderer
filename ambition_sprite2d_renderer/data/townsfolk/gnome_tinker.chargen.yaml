@@ -4,40 +4,43 @@ base: broad_female
 seed: 102
 family: gnome
 body:
-  head: 0.18
-  legs: 0.92
-  arms: 0.96
-  neck: 0.82
+  head: 0.183
+  legs: 0.94
+  arms: 0.93
+  neck: 0.8
   limbs: 1.14
   trapezius: 0.8
-  limb_definition: 0.7
+  limb_definition: 0.62
   height_cm: 108
-  shoulders: 1.15
-  chest: 1.2
-  waist: 1.29
-  hips: 1.16
-  belly: 0.38
+  shoulders: 1.22
+  chest: 1.22
+  waist: 1.2
+  hips: 1.18
+  belly: 0.32
   age: 0.42
   bust: 0.15
   bust_profile: natural
 face:
-  eye_shape: almond
-  eye_size: 1.0
-  brow: straight
+  eye_shape: round
+  eye_size: 1.18
+  brow: arched
   nose: broad
-  nose_size: 1.22
+  nose_size: 1.23
   jaw: wide
-  ears: 1.12
-  ear_angle: 0.5
-  relief: 0.75
-  jaw_roundness: 0.85
-  mouth: neutral
+  ears: 1.18
+  ear_angle: 0.82
+  relief: 0.82
+  jaw_roundness: 0.88
+  mouth: smile
   jaw_width: 1.05
+  brow_weight: 1.25
+  eye_spacing: 1.04
+  freckles: 0.78
 hair:
-  style: short
+  style: curly
   facial: none
-  volume: 0.66
-  length: 0.3
+  volume: 0.76
+  length: 0.48
 palette:
   skin: '#ad7953'
   hair: '#43342d'
@@ -50,25 +53,28 @@ outfit:
   top_fit: relaxed
   outer: vest
   bottom: trousers
-  fit: regular
+  fit: baggy
   shoes: boots
   shoe_style: chunky
   hat: none
   accessories:
   - belt
-  accent_color: '#bb9455'
+  accent_color: '#d0a263'
   wardrobe: []
-  top_color: '#c5b99a'
-  outer_color: '#685143'
-  bottom_color: '#536b70'
+  top_color: '#dbc4a1'
+  outer_color: '#78513b'
+  bottom_color: '#536771'
   shoe_color: '#513b30'
-  hat_color: '#526b86'
+  hat_color: '#506d83'
 game:
   character_id: gnome_tinker
   description: A practical gnome in a blue cap and a leather vest. Wears rolled sleeves
     and heavy boots.
   gear:
   - gnome_cap
+  - gnome_goggles
+  - gnome_wide_belt
+  - gnome_tool_pouches
   rows:
   - idle
   - idle_back
@@ -105,7 +111,7 @@ game:
   grip: blade
   identity_kind: species
   concept: woodland gnome
-  frame_bottom_padding: 40
+  frame_bottom_padding: 48
   action_set: gnome_brawl
   traits:
   - fantasy

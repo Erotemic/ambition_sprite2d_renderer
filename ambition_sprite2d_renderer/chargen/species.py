@@ -206,6 +206,12 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
         al = wrap180(alpha)
         # A continuous nasal root instead of a ridge starting abruptly
         # between the eyes. The tip and wings still share the head surface.
+        if F.nose_style == "bulb":
+            # Root of the nose; the rounded tip is a partially embedded
+            # volume drawn by the head renderer. Do not draw a duplicate
+            # triangular profile or squeeze the eye apertures.
+            gate = 1.0 - smoothstep(28., 45., abs(al))
+            return hh * gate * .047 * gauss(f, tip_f-.072, .075) * gauss(al, 0., 7.5)
         if anatomical:
             start = bridge_f - .045
             if abs(al) > 40 or not start < f < base_f + .018:

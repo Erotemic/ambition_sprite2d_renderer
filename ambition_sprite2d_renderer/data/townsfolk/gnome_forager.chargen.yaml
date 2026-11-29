@@ -4,73 +4,81 @@ base: average_female
 seed: 103
 family: gnome
 body:
-  head: 0.18
-  legs: 0.92
-  arms: 0.96
-  neck: 0.82
+  head: 0.183
+  legs: 0.94
+  arms: 0.93
+  neck: 0.8
   limbs: 1.14
   trapezius: 0.8
-  limb_definition: 0.7
+  limb_definition: 0.62
   height_cm: 98
-  shoulders: 0.91
-  chest: 1.04
-  waist: 1.02
+  shoulders: 1.05
+  chest: 1.08
+  waist: 1.09
   hips: 1.16
-  belly: 0.26
+  belly: 0.25
   age: 0.24
   bust: 0.12
   bust_profile: natural
 face:
-  eye_shape: almond
-  eye_size: 1.14
+  eye_shape: round
+  eye_size: 1.18
   brow: arched
   nose: button
-  nose_size: 1.12
+  nose_size: 1.14
   jaw: round
-  ears: 1.12
-  ear_angle: 0.5
-  relief: 0.75
-  jaw_roundness: 0.85
-  mouth: neutral
-  jaw_width: 0.94
+  ears: 1.18
+  ear_angle: 0.82
+  relief: 0.82
+  jaw_roundness: 0.88
+  mouth: smile
+  jaw_width: 1.02
+  brow_weight: 1.05
+  eye_spacing: 1.04
+  freckles: 0.62
 hair:
   style: braid
   facial: none
-  volume: 0.52
-  length: 0.75
+  volume: 0.77
+  length: 0.92
 palette:
   skin: '#e1b28b'
   hair: '#99513a'
   eyes: '#526c46'
 outfit:
-  top: tunic
-  sleeves: long
+  top: shirt
+  sleeves: rolled
   neckline: v
   tucked: true
   top_fit: relaxed
-  outer: coat
-  bottom: trousers
+  outer: none
+  bottom: skirt
   fit: regular
   shoes: boots
   shoe_style: chunky
   hat: none
   accessories:
   - belt
-  accent_color: '#bb9455'
+  accent_color: '#dfbd77'
   wardrobe: []
-  top_color: '#bba45e'
+  top_color: '#68774c'
   outer_length: hip
-  outer_color: '#557459'
+  outer_color: '#536538'
   outer_open: true
-  bottom_color: '#776052'
-  shoe_color: '#674b3a'
-  hat_color: '#78834c'
+  bottom_color: '#b4a064'
+  shoe_color: '#654b38'
+  hat_color: '#7f8a4a'
+  tunic_extension: 0.12
 game:
   character_id: gnome_forager
   description: A woodland gnome in a moss-green felt cap, a short coat and field boots.
     Braided hair and a narrow frame distinguish this appearance.
   gear:
   - gnome_cap
+  - gnome_mantle
+  - gnome_wide_belt
+  - gnome_flower
+  - gnome_herb_pouches
   rows:
   - idle
   - idle_back
@@ -107,7 +115,7 @@ game:
   grip: blade
   identity_kind: species
   concept: woodland gnome
-  frame_bottom_padding: 40
+  frame_bottom_padding: 48
   action_set: gnome_brawl
   traits:
   - fantasy

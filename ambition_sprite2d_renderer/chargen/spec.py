@@ -193,6 +193,8 @@ class Face:
     #: Human facial relief: 0 preserves the classic look; 1 adds a more
     #: sculpted bridge, orbital sockets, cheeks and restrained cel planes.
     relief: float = 0.0
+    #: Density of small cheek freckles.
+    freckles: float = 0.0
     #: Round the underside of the jaw toward the chin in three dimensions.
     #: Zero retains the original loft; one gives a fully tapered chin.
     jaw_roundness: float = 0.0
@@ -351,6 +353,8 @@ class Outfit:
     #: The top's fit (``TOP_FITS``) and how much looser than that it hangs
     #: (0 as fitted, 1 the loosest): body and sleeves more than the collar.
     top_fit: str = "auto"
+    #: Tunic skirt extension below the crotch as a fraction of trunk length.
+    tunic_extension: float = 0.32
     top_bagginess: float = 0.0
 
 
@@ -533,6 +537,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "body.limb_definition": (0.0, 1.5),
     "body.age": (0.0, 1.0),
     "face.eye_size": (0.75, 1.2),
+    "face.freckles": (0.0, 1.0),
     "face.eye_spacing": (0.85, 1.15),
     "face.brow_weight": (0.5, 1.6),
     "face.nose_size": (0.75, 1.3),
@@ -547,6 +552,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "hair.volume": (0.0, 1.0),
     "hair.length": (0.0, 1.0),
     "hair.beard_length": (0.0, 1.0),
+    "outfit.tunic_extension": (0.0, 0.6),
     "head.muzzle": (0.6, 1.4),
     "head.stop": (0.3, 1.6),
     "head.skull": (0.85, 1.2),

@@ -242,7 +242,7 @@ def build(spec: CharacterSpec) -> Figure:
     fig.leg_r = (rt, 4.8 * k * limbs * lr[1], 5.1 * k * limbs * lr[2], 3.3 * k * limbs * lr[3])
     ua = 0.172 * H * b.arms * P.arms
     fa = 0.150 * H * b.arms * P.arms
-    hand = 0.104 * H
+    hand = 0.104 * H * P.hand_length
     ankle_h = 0.045 * H
     foot = 0.15 * H * P.foot[0]
     j: Dict[str, Vec3] = {

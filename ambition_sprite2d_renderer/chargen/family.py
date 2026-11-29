@@ -67,6 +67,8 @@ class Proportions:
     #: Multipliers: the fist's size; a foot or a shoe's length, width and
     #: height.
     hand: float = 1.0
+    #: Longitudinal hand scale (also moves the grip attachment).
+    hand_length: float = 1.0
     foot: Tuple[float, float, float] = (1.0, 1.0, 1.0)
 
 
@@ -100,6 +102,10 @@ class FaceStyle:
     eye_style: str = "standard"
     #: ``line``: the nose is one line down its shadow side and a short foot.
     nose_style: str = "standard"
+    #: Pointed outer ear, independently of size and angle.
+    ear_point: float = 0.0
+    #: Use the actual hair material for thick pale brows when desired.
+    brow_color: str = "dark"
     #: The ink of the head and the face (the skin's outline, the eye lines).
     #: ``None``: the style's ink.
     ink: Optional[str] = None
@@ -183,16 +189,17 @@ FAMILIES["gnome"] = Family(
     "gnome",
     "A short, stocky adult with a large head, short legs, broad hands and boots.",
     body=Proportions(
-        hip=0.315, belt=0.73, neck_base=0.10, shoulder_drop=0.28,
-        head=1.49, head_width=1.26, head_depth=1.12,
-        neck_r=1.12, shoulders=1.34, torso=1.30,
-        arm_r=(1.17, 1.20, 1.24), arms=0.85, arm_splay=13.0,
-        leg_r=(1.08, 1.12, 1.15, 1.2), hand=1.22,
-        foot=(1.24, 1.38, 1.12),
+        hip=0.245, belt=0.76, neck_base=0.035, shoulder_drop=0.12,
+        head=1.90, head_width=1.24, head_depth=1.01,
+        neck_r=1.16, shoulders=1.53, torso=1.49,
+        arm_r=(1.27, 1.30, 1.38), arms=0.80, arm_splay=17.0,
+        leg_r=(1.08, 1.11, 1.16, 1.26), hand=1.42, hand_length=1.30,
+        foot=(1.33, 1.42, 1.03),
     ),
-    face=FaceStyle(eye=1.16, eye_open=0.96, nose=1.28, nose_width=1.25,
-                   brow=1.15, mouth=1.05, lash=0.8),
-    style=Style(key="gnome", ink="#30251f", outline=1.12, fine=1.15,
+    face=FaceStyle(eye=1.30, eye_open=1.13, nose=1.62, nose_width=1.33,
+                   brow=1.30, mouth=1.05, lash=0.8, ear_point=0.83,
+                   nose_style="bulb", brow_color="hair"),
+    style=Style(key="gnome", ink="#30251f", outline=0.95, fine=1.02,
                 shade_tint="#493329", shade_mix=1.0),
 )
 

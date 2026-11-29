@@ -4,41 +4,42 @@ base: broad_male
 seed: 101
 family: gnome
 body:
-  head: 0.18
-  legs: 0.92
-  arms: 0.96
-  neck: 0.82
+  head: 0.183
+  legs: 0.94
+  arms: 0.93
+  neck: 0.8
   limbs: 1.14
   trapezius: 0.8
-  limb_definition: 0.7
+  limb_definition: 0.62
   height_cm: 104
-  shoulders: 1.2
-  chest: 1.3
-  waist: 1.38
+  shoulders: 1.22
+  chest: 1.24
+  waist: 1.28
   hips: 1.22
-  belly: 0.72
+  belly: 0.52
   age: 0.65
   bust: 0
 face:
-  eye_shape: almond
-  eye_size: 1.08
+  eye_shape: round
+  eye_size: 1.18
   brow: heavy
   nose: button
-  nose_size: 1.25
+  nose_size: 1.26
   jaw: round
-  ears: 1.12
-  ear_angle: 0.5
-  relief: 0.75
-  jaw_roundness: 0.85
+  ears: 1.18
+  ear_angle: 0.82
+  relief: 0.82
+  jaw_roundness: 0.88
   mouth: neutral
-  brow_weight: 1.18
-  jaw_width: 1.08
+  brow_weight: 1.45
+  jaw_width: 1.1
+  eye_spacing: 1.04
 hair:
   style: side_part
   facial: full_beard
   length: 0.65
-  volume: 0.6
-  beard_length: 0.73
+  volume: 0.64
+  beard_length: 0.9
 palette:
   skin: '#d7a378'
   hair: '#d4c5ad'
@@ -47,28 +48,32 @@ outfit:
   top: shirt
   sleeves: long
   neckline: v
-  tucked: true
+  tucked: false
   top_fit: relaxed
   outer: none
   bottom: trousers
-  fit: regular
+  fit: baggy
   shoes: boots
   shoe_style: chunky
   hat: none
   accessories:
   - belt
-  accent_color: '#bb9455'
+  accent_color: '#c3a269'
   wardrobe: []
-  top_color: '#647c50'
+  top_color: '#647447'
   bottom_color: '#594736'
-  shoe_color: '#604333'
-  hat_color: '#a84b38'
+  shoe_color: '#644534'
+  hat_color: '#ab4b39'
+  tunic_extension: 0.035
+  outer_color: '#505e36'
 game:
   character_id: gnome
   description: A compact woodland gnome in a red felt cap, a green tunic and sturdy
     boots. A beard is an independent appearance choice.
   gear:
   - gnome_cap
+  - gnome_mantle
+  - gnome_wide_belt
   rows:
   - idle
   - idle_back
@@ -105,7 +110,7 @@ game:
   grip: blade
   identity_kind: species
   concept: woodland gnome
-  frame_bottom_padding: 40
+  frame_bottom_padding: 48
   action_set: gnome_brawl
   traits:
   - fantasy

@@ -483,7 +483,7 @@ def outfit_plan(fig: Figure) -> Dict[str, object]:
         "shirt": fig.y_hipw + 0.02 * T,
         "blouse": fig.y_hipw - 0.04 * T,
         "sweater": fig.y_hipw,
-        "tunic": fig.y_crotch + 0.32 * T,
+        "tunic": fig.y_crotch + o.tunic_extension * T,
     }[o.top]
     tucked = o.tucked and o.top != "tunic"
     plan["tucked"] = tucked

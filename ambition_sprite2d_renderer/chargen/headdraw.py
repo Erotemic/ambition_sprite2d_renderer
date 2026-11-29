@@ -58,6 +58,19 @@ def _human_ear(fig: Figure, sgn: float) -> Tuple[List[Vec3], List[Vec3]]:
             return add3(c, add3(scale3(u, a*w), (0.0,b*h,0.0)))
         outer = [ear_point(a,b) for a,b in contour]
         inner = [ear_point(a,b) for a,b in ((-.20,-.28),(.13,-.33),(.27,-.18),(.16,.02),(-.06,.14),(.06,.28))]
+    point = family_of(fig.spec).face.ear_point
+    if point > 0:
+        # A tapered outer helix that grows from the real skull attachment.
+        # Keep the ear's root and inner ridge in the same 3D plane.
+        axis = norm3((sgn * (0.52 + .30 * point), -.22, -.38))
+        width = hh * .21 * s.ears
+        length = hh * (.13 + .16 * point) * s.ears
+        across = norm3((sgn * .14, .96, -.10))
+        def ep(t, v):
+            return add3(base, add3(scale3(axis, length*t), scale3(across, width*v)))
+        outer = [ep(0,-.38),ep(.26,-.53),ep(.68,-.43),ep(1,-.24),
+                 ep(.82,.11),ep(.46,.50),ep(.12,.40)]
+        inner = [ep(.16,-.19),ep(.48,-.25),ep(.77,-.22),ep(.44,.12),ep(.22,.19)]
     return outer + root, inner
 
 
@@ -1520,6 +1533,8 @@ def facial_hair_parts(ctx: Ctx) -> List[Part]:
 
     def lips_out(a: float, y: float) -> float:
         f = f_of(y)
+        if kind == "full_beard" and fig.spec.hair.beard_length > 0:
+            return (wrap180(a)/(mw*1.13))**2 + ((f-mf-.024)/.068)**2 - 1.0
         return max(abs(wrap180(a)) - mw * 1.05, (f - (mf + 0.05)), (mf - 0.022) - f) * 3.0
 
     def beard(a: float, y: float) -> float:
@@ -1532,6 +1547,10 @@ def facial_hair_parts(ctx: Ctx) -> List[Part]:
         al = abs(wrap180(a))
         f = f_of(y)
         u = al / (mw * 1.15)
+        if kind == "full_beard" and fig.spec.hair.beard_length > 0:
+            u = al / (mw * 1.45)
+            return min((1-u)*.065, f-(mf-.090+.037*u*u),
+                       mf+.012+.032*u*u-f)
         return min((1.0 - u) * 0.05, f - (mf - 0.052 + 0.03 * u * u), (mf - 0.008 + 0.025 * u * u) - f)
 
     def goatee(a: float, y: float) -> float:
@@ -1550,12 +1569,12 @@ def facial_hair_parts(ctx: Ctx) -> List[Part]:
         # with a tapered cross-section, instead of adding a second piece.
         top = fig.fy(0.83)
         root = hd.section(top)
-        end = 1.07 + 0.72 * length
+        end = 1.04 + 0.70 * length
         beard_loft = Loft([k for k in hd.keys if k.y < top] + [
             RingKey(top, root.rx, root.rzf, root.rzb, root.cl, root.cz, root.sq),
-            RingKey(fig.fy(0.99), 0.28 * hh, 0.35 * hh, 0.16 * hh, 0, 0.04 * hh, 2),
-            RingKey(fig.fy(1.0 + (end - 1.0) * 0.53), 0.21 * hh, 0.30 * hh, 0.08 * hh, 0, 0.07 * hh, 2),
-            RingKey(fig.fy(end), 0.015 * hh, 0.04 * hh, 0.015 * hh, 0, 0.12 * hh, 2),
+            RingKey(fig.fy(0.99), 0.32 * hh, 0.38 * hh, 0.14 * hh, 0, 0.04 * hh, 2),
+            RingKey(fig.fy(1.0 + (end - 1.0) * 0.53), 0.24 * hh, 0.31 * hh, 0.075 * hh, 0, 0.07 * hh, 2),
+            RingKey(fig.fy(end), 0.023 * hh, 0.06 * hh, 0.015 * hh, 0, 0.19 * hh, 2),
         ], list(hd.bumps), shape_preserving=True)
     if kind == "stubble":
         pt.flat(loft_region(ctx.view, beard_loft.shell(0.12), fig.fy(0.5), fig.fy(1.0), all_of(beard, lips_out)), mix(ctx.skin, dark_of(ctx.hair), 0.18))
@@ -1563,20 +1582,38 @@ def facial_hair_parts(ctx: Ctx) -> List[Part]:
         sh = beard_loft.shell(0.35 + 0.02 * hh)
         shaded_region(ctx, pt, sh, fig.fy(0.5), sh.bottom, col, all_of(beard, lips_out), shade_frac=0.25, shade_cap=0.08 * hh)
         if fig.spec.hair.beard_length > 0:
-            for a in (-72, -43, -12, 25, 56, 81):
-                start = fig.fy(1.0)
+            for a in (-78, -47, -17, 19, 49, 76):
+                start = fig.fy(0.93)
                 span = beard_loft.bottom - start
                 strand = [(a, start), (a * 0.86, start + 0.36 * span),
-                          (a * 0.72 + 4, start + 0.72 * span), (a * 0.6 + 3, start + 0.9 * span)]
+                          (a * 0.72 + 4, start + 0.72 * span), (a * 0.55 + 10, start + 0.9 * span)]
                 for run in surface_line(ctx, sh, strand, out=0.035, thresh=0.24):
-                    pt.line(run, shade(col, 0.24), FINE * 0.72, smooth=True)
+                    pt.line(run, shade(col, 0.22), FINE * 0.65, smooth=True)
     if kind == "goatee":
         sh = beard_loft.shell(0.3)
         shaded_region(ctx, pt, sh, fig.fy(mf), sh.bottom, col, goatee, shade_frac=0.25, shade_cap=0.05 * hh)
     if kind == "chops":
         shaded_region(ctx, pt, hd.shell(0.3), fig.fy(0.44), fig.fy(0.88), col, chops, shade_frac=0.2, shade_cap=0.05 * hh)
     if kind in ("mustache", "goatee", "full_beard"):
-        shaded_region(ctx, pt, hd.shell(0.45), fig.fy(tip + 0.03), fig.fy(mf), col, mustache, shade_frac=0.2, shade_cap=0.04 * hh)
+        extended = kind == "full_beard" and fig.spec.hair.beard_length > 0
+        if extended:
+            surface = hd.shell(.60)
+            # Two moustache lobes, rooted immediately below the nose.
+            # Their pointed outer ends blend into the cheek beard. The
+            # small mouth expression remains independently animated.
+            for sgn in (-1.,1.):
+                landmarks = [(0,mf-.070),(9,mf-.091),(20,mf-.073),
+                             (30,mf-.038),(39,mf+.027),(31,mf+.057),
+                             (17,mf+.035),(5,mf+.004),(0,mf-.015)]
+                poly = [ctx.p(surface.point(sgn*a,fig.fy(f),.12))
+                        for a,f in landmarks if ctx.view.facing(sgn*a) > .025]
+                if len(poly) >= 4:
+                    pt.region([poly],col,outline=FINE*.63,smooth=True)
+                for run in surface_line(ctx,surface,[(sgn*a,fig.fy(f)) for a,f in
+                        [(4,mf-.045),(13,mf-.054),(24,mf-.018),(33,mf+.024)]],out=.15,thresh=.13):
+                    pt.line(run,shade(col,.21),FINE*.58,smooth=True)
+        else:
+            shaded_region(ctx, pt, hd.shell(0.45), fig.fy(tip + 0.03), fig.fy(mf), col, mustache, shade_frac=0.2, shade_cap=0.04 * hh)
     if not pt.els:
         return []
     # Facial hair lies over the mouth's corners but under its open shapes.
@@ -1969,6 +2006,8 @@ def _brow(ctx: Ctx, pt: Paint, g: Dict[str, object], sgn: float, e: Expression) 
         pts.append((a, yb + dy))
     w = 0.033 * hh * s.brow_weight * {"heavy": 1.4, "soft": 0.75}.get(kind, 1.0) * (1.12 if not fig.female else 0.9) * family_of(fig.spec).face.brow
     col = dark_of(fig.spec.palette.hair) if fig.species == "human" else _brow_of_coat(ctx.skin)
+    if fig.species == "human" and family_of(fig.spec).face.brow_color == "hair":
+        col = ctx.hair if luminance(ctx.hair) > .48 else dark_of(ctx.hair)
     if painted(ctx):
         # Painted brows: a soft charcoal on the white.
         col = "#3a2a2a"
@@ -1982,7 +2021,10 @@ def _brow(ctx: Ctx, pt: Paint, g: Dict[str, object], sgn: float, e: Expression) 
             n = math.hypot(dx, dy) or 1.0
             nx, ny = -dy / n, dx / n
             frac = i / max(1, len(run) - 1)
-            ww = w * (1.0 - 0.45 * frac) / 2.0
+            if family_of(fig.spec).face.brow_color == "hair":
+                ww = w * (.27 + .73 * math.sin(math.pi * frac)**.65) * (1-.24*frac) / 2
+            else:
+                ww = w * (1.0 - 0.45 * frac) / 2.0
             left.append((q[0] + nx * ww, q[1] + ny * ww))
             right.append((q[0] - nx * ww, q[1] - ny * ww))
         if dark_skin:
@@ -1991,7 +2033,11 @@ def _brow(ctx: Ctx, pt: Paint, g: Dict[str, object], sgn: float, e: Expression) 
             lift = w * 0.55
             glow = [(x, y + lift) for x, y in left] + [(x, y + lift * 1.9) for x, y in reversed(right)]
             pt.flat([glow], light(ctx.skin, 0.32), smooth=True)
-        pt.flat([left + list(reversed(right))], col, smooth=True)
+        shape = left + list(reversed(right))
+        if family_of(fig.spec).face.brow_color == "hair" and luminance(ctx.hair) > .48:
+            pt.region([shape], col, outline=FINE*.48, smooth=True)
+        else:
+            pt.flat([shape], col, smooth=True)
 
 
 def _line_nose(ctx: Ctx, pt: Paint) -> None:
@@ -2042,6 +2088,33 @@ def _sculpted_nose(ctx: Ctx, pt: Paint) -> None:
 def _human_nose(ctx: Ctx, pt: Paint) -> None:
     fig = ctx.fig
     hd = fig.head
+    if family_of(fig.spec).face.nose_style == "bulb":
+        if ctx.view.c < -.06:
+            return
+        hh = fig.hh
+        tip = fig.face["nose_tip_f"]
+        y = fig.fy(tip + .007)
+        z = fig.skull.point(0., y, 0.)[2] + .063*hh
+        size = fig.spec.face.nose_size
+        rx = hh * (.106 if fig.spec.face.nose == "button" else .127) * size
+        ry = hh * .076 * size
+        rz = hh * .095 * size
+        def ell(cx, cy, cz, sx, sy, sz):
+            pts = []
+            for i in range(32):
+                a = math.tau*i/32
+                for j in range(13):
+                    b = math.pi*j/12 - math.pi/2
+                    pts.append(ctx.p((cx+sx*math.cos(a)*math.cos(b),
+                                     cy+sy*math.sin(b),cz+sz*math.sin(a)*math.cos(b))))
+            return hull(pts)
+        skin = mix(ctx.skin, "#c78060", .22)
+        pt.region([ell(0,y,z,rx,ry,rz)],skin,outline=FINE*.82,smooth=True)
+        # A shaded underside and small broad highlight rather than a
+        # second full outline. Their ellipsoids are inset into the tip.
+        pt.flat([ell(0,y+.027*hh,z+.003*hh,rx*.88,ry*.50,rz*.83)],shade(skin,.17),smooth=True)
+        pt.flat([ell(-.026*hh,y-.024*hh,z+.028*hh,rx*.42,ry*.30,rz*.46)],light(skin,.23),smooth=True)
+        return
     if fig.spec.face.relief:
         _sculpted_nose(ctx, pt)
         return
@@ -2318,6 +2391,15 @@ def face_parts(ctx: Ctx) -> List[Part]:
     neutral_eyes = {sgn: _eye_geometry(fig, sgn, expressions["neutral"]) for _n, _s, sgn in SIDES}
     _age_lines(ctx, fixed, neutral_eyes)
     if fig.face["nose"] == "human":
+        if fig.spec.face.freckles > 0:
+            count = round(7*fig.spec.face.freckles)
+            for sgn in (-1.,1.):
+                for a,f,r in [(24,.586,.010),(31,.56,.012),(39,.59,.010),
+                              (45,.568,.008),(32,.62,.008),(50,.603,.009),
+                              (20,.625,.007)][:count]:
+                    if ctx.view.facing(sgn*a) > .22:
+                        fixed.dot(ctx.p(fig.head.point(sgn*a,fig.fy(f),.05)),
+                                  fig.hh*r, mix(ctx.skin,"#825036",.52))
         _human_nose(ctx, fixed)
     if fig.spec.face.makeup == "geisha":
         _eye_corners(ctx, fixed, neutral_eyes)
