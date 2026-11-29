@@ -38,9 +38,49 @@ from ambition_sprite2d_renderer.chargen.spec import CharacterSpec, complete
 SPECS = Path(__file__).resolve().parents[2] / "data" / "townsfolk"
 
 
+#: The fields of a resident's ``game`` section (the module docstring, and
+#: the actor metadata, ``action_set``, ``traits`` and ``jump``; ``concept``
+#: and ``identity_kind`` describe it to the art inspector).
+GAME_FIELDS = frozenset({"character_id", "description", "rows", "grip", "gear", "frame_bottom_padding",
+                         "action_set", "traits", "jump", "concept", "identity_kind"})
+
+
+def check_game(path: Path, data: dict) -> None:
+    """Refuse a resident file whose recipe would be drawn wrong in silence:
+    an unknown ``game`` field (a ``row`` for ``rows`` was ignored), an unknown
+    grip, gear or row profile, or a schema other than the generator's (which
+    ``complete`` would replace). Before anything is drawn or solved."""
+    from ambition_sprite2d_renderer.chargen.motion import GRIPS
+    from ambition_sprite2d_renderer.chargen.spec import SCHEMA
+
+    from ._townsfolk_gear import GEAR
+
+    problems = []
+    if data.get("schema", SCHEMA) != SCHEMA:
+        problems.append(f"schema: {data['schema']!r} is not {SCHEMA!r}")
+    game = data.get("game")
+    if not isinstance(game, dict):
+        problems.append("game: missing")
+        game = {}
+    problems += [f"game.{key}: not a field (known: {', '.join(sorted(GAME_FIELDS))})" for key in sorted(set(game) - GAME_FIELDS)]
+    problems += [f"game.{key}: missing" for key in ("character_id", "description") if key not in game]
+    rows = game.get("rows", "townsfolk")
+    if not (rows in ("townsfolk", "full") or (isinstance(rows, list) and rows and all(isinstance(r, str) for r in rows))):
+        problems.append(f"game.rows: {rows!r} is neither 'townsfolk', 'full' nor a list of clip names")
+    if game.get("grip", "blade") not in GRIPS:
+        problems.append(f"game.grip: {game['grip']!r} is not one of {', '.join(GRIPS)}")
+    problems += [f"game.gear: {name!r} is not one of {', '.join(sorted(GEAR))}" for name in game.get("gear", []) if name not in GEAR]
+    padding = game.get("frame_bottom_padding", 0)
+    if not isinstance(padding, int) or padding < 0:
+        problems.append(f"game.frame_bottom_padding: {padding!r} is not a whole number of pixels >= 0")
+    if problems:
+        raise ValueError(f"{path}: " + "; ".join(problems))
+
+
 def load(path: Path) -> Tuple[CharacterSpec, dict]:
-    """The spec of a resident file, and its ``game`` section."""
+    """The spec of a resident file, and its ``game`` section (``check_game``)."""
     data = yaml.safe_load(path.read_text(encoding="utf8"))
+    check_game(path, data)
     game = data.pop("game")
     return complete(data), game
 
@@ -87,22 +127,38 @@ def inspection(path: Path) -> dict:
 _WRITTEN: Dict[Tuple[Path, str, str], Tuple[dict, dict]] = {}
 
 
-def _rigs(path: Path, spec: CharacterSpec, grip: str, out_dir: Path) -> Tuple[dict, dict]:
-    """The rigs of the resident at ``path``, and its mirrored figure's (none
-    for a symmetric resident): the ones this process wrote for the same spec
-    text and grip, when their files are still there; otherwise new ones,
-    written to ``out_dir``."""
+def write_resident(spec: CharacterSpec, game: dict, out_dir: Path):
+    """A resident's character files from its whole recipe: its spec drawn
+    with its gear, its item clips posed for its grip, its frame padding, and
+    only the clips its published rows draw. Publication and a named-target
+    preview (`chargen.studio`) both make them here."""
     from ambition_sprite2d_renderer.chargen import extras
     from ambition_sprite2d_renderer.chargen.rig import write_character
 
     from ._townsfolk_gear import gear_parts
 
+    with extras.using(*gear_parts(game.get("gear", []))):
+        # Only the clips its published rows draw, each in the views it is
+        # drawn from (`sheets.row_demand`), not the library in every view.
+        return write_character(spec, out_dir, grip=game.get("grip", "blade"),
+                               frame_bottom_padding=game.get("frame_bottom_padding", 0), rows=publication_rows(game))
+
+
+#: The files that turn a resident's recipe into character files, besides
+#: the generator: a named-target preview's cache names them.
+RECIPE_CODE = (Path(__file__), Path(__file__).with_name("_townsfolk_gear.py"))
+
+
+def _rigs(path: Path, spec: CharacterSpec, grip: str, out_dir: Path) -> Tuple[dict, dict]:
+    """The rigs of the resident at ``path``, and its mirrored figure's (none
+    for a symmetric resident): the ones this process wrote for the same spec
+    text and grip, when their files are still there; otherwise new ones,
+    written to ``out_dir``."""
     key = (path.resolve(), path.read_text(encoding="utf8"), grip)
     rigs = _WRITTEN.get(key)
     if rigs is None or not all(Path(rig).is_file() for some in rigs for rig in some.values()):
         _, game = load(path)
-        with extras.using(*gear_parts(game.get("gear", []))):
-            files = write_character(spec, out_dir, grip=grip, frame_bottom_padding=game.get("frame_bottom_padding", 0))
+        files = write_resident(spec, game, out_dir)
         rigs = (files.rigs, files.mirrored_rigs)
         _WRITTEN[key] = rigs
     return rigs
@@ -147,4 +203,4 @@ def _targets() -> Dict[str, dict]:
 
 TARGETS = _targets()
 
-__all__ = ["SPECS", "TARGETS", "load"]
+__all__ = ["GAME_FIELDS", "RECIPE_CODE", "SPECS", "TARGETS", "check_game", "load", "write_resident"]

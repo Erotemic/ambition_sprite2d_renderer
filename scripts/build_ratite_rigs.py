@@ -50,11 +50,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from ambition_sprite2d_renderer.rigbuild import ratite as R  # noqa: E402
+from ambition_sprite2d_renderer.rigbuild.creature_rig import read_svg  # noqa: E402
 from ambition_sprite2d_renderer.rigbuild.ratite import Pose, eyes, track  # noqa: E402
 
 PKG = ROOT / "ambition_sprite2d_renderer"
 CENTER_X, GROUND_Y = 256.0, 416.0
-ANKLE_Y = 404.0
 
 #: (row, frames, ms, loops).
 ROWS = [
@@ -79,14 +79,11 @@ K = track
 
 @dataclass(frozen=True)
 class Bird:
-    """What the clips need to know of one bird's drawing (SVG units)."""
+    """How one bird moves and publishes. Where its joints are is its SVG's
+    (``Rest``)."""
 
     name: str
     label: str
-    #: The body joint, and each ankle's x from the centre line.
-    body: Tuple[float, float]
-    near_x: float
-    far_x: float
     #: Sprite pixels per SVG unit, and the frame.
     scale: float
     frame: Tuple[int, int]
@@ -104,9 +101,6 @@ class Bird:
     attack: str
     #: ``sand``, ``dance``, ``stamp``, ``probe`` or ``clatter``.
     taunt: str
-    #: The height its ankles are drawn at (a drawing made smaller about a
-    #: point on the ground has them lower).
-    ankle_y: float = ANKLE_Y
     #: It has a ``shoot`` row too (the dilophosaurus spits).
     shoots: bool = False
     #: How far its neck falls when it dies (a part of a long bird neck's fall)
@@ -116,9 +110,8 @@ class Bird:
     death_head: float = 0.0
 
     @property
-    def leg(self) -> float:
-        """The body joint's height over the ankles."""
-        return self.ankle_y - self.body[1]
+    def svg_path(self) -> Path:
+        return PKG / "data" / "characters" / self.name / f"{self.name}.svg"
 
     @property
     def rows(self) -> List[Tuple[str, int, int, bool]]:
@@ -126,22 +119,22 @@ class Bird:
 
 
 BIRDS = [
-    Bird("ostrich", "Ostrich", (246.0, 232.0), 8.0, -12.0, 0.5, (256, 256), 26.0, 44.0, 34.0, 130.0, 70.0, "kick", "sand"),
-    Bird("ostrich_hen", "Ostrich Hen", (246.0, 232.0), 8.0, -12.0, 0.5, (256, 256), 26.0, 44.0, 34.0, 130.0, 70.0, "kick",
+    Bird("ostrich", "Ostrich", 0.5, (256, 256), 26.0, 44.0, 34.0, 130.0, 70.0, "kick", "sand"),
+    Bird("ostrich_hen", "Ostrich Hen", 0.5, (256, 256), 26.0, 44.0, 34.0, 130.0, 70.0, "kick",
          "sand"),
-    Bird("emu", "Emu", (244.0, 252.0), 4.0, -14.0, 0.5, (256, 256), 24.0, 40.0, 30.0, 100.0, 30.0, "kick", "dance"),
-    Bird("cassowary", "Cassowary", (242.0, 258.0), 4.0, -14.0, 0.5, (256, 256), 22.0, 36.0, 28.0, 96.0, 30.0, "kick", "stamp"),
-    Bird("kiwi", "Kiwi", (236.0, 332.0), 4.0, -28.0, 0.25, (128, 128), 12.0, 18.0, 12.0, 20.0, 20.0, "stab", "probe"),
-    Bird("shoebill", "Shoebill", (244.0, 250.0), 2.0, -16.0, 0.5, (256, 256), 16.0, 26.0, 22.0, 100.0, 46.0, "lunge",
+    Bird("emu", "Emu", 0.5, (256, 256), 24.0, 40.0, 30.0, 100.0, 30.0, "kick", "dance"),
+    Bird("cassowary", "Cassowary", 0.5, (256, 256), 22.0, 36.0, 28.0, 96.0, 30.0, "kick", "stamp"),
+    Bird("kiwi", "Kiwi", 0.25, (128, 128), 12.0, 18.0, 12.0, 20.0, 20.0, "stab", "probe"),
+    Bird("shoebill", "Shoebill", 0.5, (256, 256), 16.0, 26.0, 22.0, 100.0, 46.0, "lunge",
          "clatter"),
     # The small dinosaurs (`scripts/svg_art/dinosaurs_art.py`): the same build, with arms where a bird has wings.
-    Bird("dilophosaurus", "Dilophosaurus", (236.0, 262.0), -18.0, -36.0, 0.5, (256, 256), 24.0, 40.0, 30.0, 104.0, 30.0,
+    Bird("dilophosaurus", "Dilophosaurus", 0.5, (256, 256), 24.0, 40.0, 30.0, 104.0, 30.0,
          "bite", "stamp", shoots=True, death_neck=0.62, death_head=-50.0),
-    Bird("pachycephalosaurus", "Pachycephalosaurus", (236.0, 262.0), -18.0, -36.0, 0.5, (256, 256), 22.0, 38.0, 28.0, 104.0,
+    Bird("pachycephalosaurus", "Pachycephalosaurus", 0.5, (256, 256), 22.0, 38.0, 28.0, 104.0,
          30.0, "butt", "stamp", death_neck=0.62, death_head=-50.0),
-    # The build at 0.62 about (236, 416): its joints are where that puts them.
-    Bird("compsognathus", "Compsognathus", (236.0, 320.5), -18.8, -29.9, 0.25, (128, 128), 15.0, 25.0, 18.0, 64.0, 30.0,
-         "bite", "dance", ankle_y=408.6, death_neck=0.62, death_head=-50.0),
+    # The build at 0.62 about (236, 416): its SVG's joints are where that puts them.
+    Bird("compsognathus", "Compsognathus", 0.25, (128, 128), 15.0, 25.0, 18.0, 64.0, 30.0,
+         "bite", "dance", death_neck=0.62, death_head=-50.0),
 ]
 
 
@@ -150,12 +143,45 @@ def eye_at(t: float, states: List[str]) -> Pose:
     return eyes(states[min(len(states) - 1, int(round(t * (len(states) - 1))))])
 
 
+@dataclass(frozen=True)
+class Rest:
+    """A bird's rest geometry, read from its SVG's joints, in SVG units like
+    its clips (``CreatureSpec.scale`` turns both into sprite pixels): the body
+    joint, each ankle's x from the centre line and the ankles' height. The
+    skeleton and the IK legs are derived from the same joints
+    (``creature_rig.build``), so a joint moved in the drawing moves the bones
+    and the neutral feet together. A clip's offsets are from this rest."""
+
+    body: Tuple[float, float]
+    near_x: float
+    far_x: float
+    ankle_y: float
+
+    @property
+    def leg(self) -> float:
+        """The body joint's height over the ankles."""
+        return self.ankle_y - self.body[1]
+
+
+def rest_of(b: Bird) -> Rest:
+    J, _parts = read_svg(b.svg_path)
+    missing = sorted({"body", "near_ankle", "far_ankle"} - set(J))
+    if missing:
+        raise SystemExit(f"{b.name}: {b.svg_path} marks no joint {missing}")
+    if abs(J["near_ankle"][1] - J["far_ankle"][1]) > 1e-6:
+        # The document has one ankle height (`ankle_h`, from the near ankle).
+        raise SystemExit(f"{b.name}: its ankles are drawn at two heights ({J['near_ankle'][1]}, {J['far_ankle'][1]})")
+    return Rest(J["body"], J["near_ankle"][0] - CENTER_X, J["far_ankle"][0] - CENTER_X, J["near_ankle"][1])
+
+
 def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
+    r = rest_of(b)
+
     def foot(p: Pose, side: str, local) -> None:
-        R.foot_at(p, side, local, body_origin=b.body, center_x=CENTER_X, ankle_y=b.ankle_y, pitch=30.0)
+        R.foot_at(p, side, local, body_origin=r.body, center_x=CENTER_X, ankle_y=r.ankle_y, pitch=30.0)
 
     def standing(**extra: float) -> Pose:
-        p: Pose = {"near_foot_x": b.near_x, "far_foot_x": b.far_x, "near_foot_lift": 0.0, "far_foot_lift": 0.0}
+        p: Pose = {"near_foot_x": r.near_x, "far_foot_x": r.far_x, "near_foot_lift": 0.0, "far_foot_lift": 0.0}
         p.update(eyes("open"))
         p.update(extra)
         return p
@@ -179,8 +205,8 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
 
     def gait(t: float, stride: float, lift: float) -> Pose:
         p = standing()
-        nx, nl, npitch = R.step(t, b.near_x + 0.2 * stride, stride, lift)
-        fx, fl, fpitch = R.step(t + 0.5, b.far_x + 0.2 * stride, stride, lift)
+        nx, nl, npitch = R.step(t, r.near_x + 0.2 * stride, stride, lift)
+        fx, fl, fpitch = R.step(t + 0.5, r.far_x + 0.2 * stride, stride, lift)
         p.update(near_foot_x=nx, near_foot_lift=nl, near_foot_pitch=npitch,
                  far_foot_x=fx, far_foot_lift=fl, far_foot_pitch=fpitch)
         return p
@@ -189,7 +215,7 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
         """Long easy steps, the neck swinging against each one."""
         w = math.tau * t
         p = gait(t, b.stride, b.lift)
-        p["root_y"] = -0.03 * b.leg * abs(math.sin(w))
+        p["root_y"] = -0.03 * r.leg * abs(math.sin(w))
         p["body"] = 2.0 + 2.0 * math.sin(2.0 * w)
         p["neck"] = 5.0 * math.sin(2.0 * w + 0.6)
         p["head"] = -5.0 * math.sin(2.0 * w + 0.6)
@@ -202,7 +228,7 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
         the wings out for balance."""
         w = math.tau * t
         p = gait(t, b.run_stride, 1.3 * b.lift)
-        p["root_y"] = 0.04 * b.leg - 0.06 * b.leg * abs(math.sin(w))
+        p["root_y"] = 0.04 * r.leg - 0.06 * r.leg * abs(math.sin(w))
         p["body"] = 12.0 + 3.0 * math.sin(2.0 * w)
         p["neck"] = 16.0 + 5.0 * math.sin(2.0 * w + 0.6)
         p["head"] = -24.0 - 4.0 * math.sin(2.0 * w + 0.6)
@@ -214,12 +240,12 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
         """Off the ground: the wings beating, the legs drawn up ``tuck`` (0..1)."""
         w = math.tau * t
         p: Pose = {"body": pitch, "neck": -0.5 * pitch + 6.0, "head": -0.4 * pitch, "tail": 8.0 + 5.0 * math.sin(w)}
-        p["root_y"] = -0.18 * b.leg - 0.02 * b.leg * math.sin(w)
+        p["root_y"] = -0.18 * r.leg - 0.02 * r.leg * math.sin(w)
         wings(p, 0.7, math.sin(w))
         p.update(eyes("open"))
-        drop = b.leg * (1.0 - 0.34 * tuck)
-        foot(p, "near", (b.near_x + CENTER_X - b.body[0] - 8.0 * tuck, drop))
-        foot(p, "far", (b.far_x + CENTER_X - b.body[0] - 14.0 * tuck, drop - 0.04 * b.leg))
+        drop = r.leg * (1.0 - 0.34 * tuck)
+        foot(p, "near", (r.near_x + CENTER_X - r.body[0] - 8.0 * tuck, drop))
+        foot(p, "far", (r.far_x + CENTER_X - r.body[0] - 14.0 * tuck, drop - 0.04 * r.leg))
         return p
 
     def jump(i: int, n: int, t: float) -> Pose:
@@ -232,15 +258,15 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
         """The kick: the body thrown back over the far leg, the near leg
         driven forward and up with the claws leading, and set down again."""
         p = standing()
-        reach = 0.56 * b.leg
+        reach = 0.56 * r.leg
         p["root_x"] = K([0, -8, -12, 4, 6, 2, 0], t)
         p["body"] = K([0, -10, -22, -26, -20, -8, 0], t)
         p["neck"] = K([0, 8, 16, 22, 16, 6, 0], t)
         p["head"] = K([0, -4, -8, -12, -8, -4, 0], t)
         p["jaw"] = K([0, 6, 14, 18, 12, 4, 0], t)
         p["tail"] = K([0, -6, -12, -14, -10, -4, 0], t)
-        p["near_foot_x"] = b.near_x + reach * K([0, -0.1, 0.25, 1, 0.9, 0.3, 0], t)
-        p["near_foot_lift"] = b.leg * K([0, 0.16, 0.42, 0.46, 0.36, 0.12, 0], t)
+        p["near_foot_x"] = r.near_x + reach * K([0, -0.1, 0.25, 1, 0.9, 0.3, 0], t)
+        p["near_foot_lift"] = r.leg * K([0, 0.16, 0.42, 0.46, 0.36, 0.12, 0], t)
         p["near_foot_pitch"] = K([0, 20, -30, -70, -60, -20, 0], t)
         wing = K([0, 0.3, 0.8, 1, 0.7, 0.2, 0], t)
         wings(p, wing)
@@ -258,7 +284,7 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
         p["neck"] = K([0, -16, -6, -26, -22, -8, 0], t)
         p["head"] = K([0, -10, -20, -14, -12, -4, 0], t)
         p["jaw"] = K([0, 4, 8, 2, 4, 0, 0], t)
-        p["near_foot_x"] = b.near_x + K([0, 0, 6, 14, 12, 4, 0], t)
+        p["near_foot_x"] = r.near_x + K([0, 0, 6, 14, 12, 4, 0], t)
         p.update(eye_at(t, ["open", "angry", "angry", "angry", "angry", "open", "open"]))
         p["fx.peck"] = K([0, 0, 0, 1, 0.6, 0, 0], t)
         return p
@@ -287,7 +313,7 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
         p["neck"] = K([0, -16, 24, 34, 28, 10, 0], t)
         p["head"] = K([0, -10, 20, 26, 20, 8, 0], t)
         p["tail"] = K([0, 8, -8, -14, -10, -4, 0], t)
-        for side, x in (("near", b.near_x), ("far", b.far_x)):
+        for side, x in (("near", r.near_x), ("far", r.far_x)):
             p[f"{side}_foot_x"] = x + 0.6 * p["root_x"]
         wings(p, K([0, 0.2, 0.6, 0.8, 0.5, 0.1, 0], t))
         p.update(eye_at(t, ["open", "angry", "angry", "angry", "angry", "open", "open"]))
@@ -357,14 +383,14 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
         w = math.tau * t
         p = standing()
         hop = abs(math.sin(2.0 * w))
-        p["root_y"] = -0.07 * b.leg * hop
+        p["root_y"] = -0.07 * r.leg * hop
         p["body"] = 6.0 * math.sin(2.0 * w)
         p["neck"] = 14.0 * math.sin(2.0 * w + 0.5)
         p["head"] = -16.0 * math.sin(2.0 * w + 0.9)
         p["jaw"] = 16.0 + 10.0 * math.sin(4.0 * w)
         p["tail"] = 10.0 * math.sin(2.0 * w)
-        p["near_foot_lift"] = 0.12 * b.leg * max(0.0, math.sin(2.0 * w))
-        p["far_foot_lift"] = 0.12 * b.leg * max(0.0, -math.sin(2.0 * w))
+        p["near_foot_lift"] = 0.12 * r.leg * max(0.0, math.sin(2.0 * w))
+        p["far_foot_lift"] = 0.12 * r.leg * max(0.0, -math.sin(2.0 * w))
         wings(p, 0.6, math.sin(4.0 * w))
         p["fx.notes"] = 1.0
         return p
@@ -374,13 +400,13 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
         swelled and booming, and one foot brought down hard, twice."""
         p = standing()
         up = K([0, 0.6, 1, 1, 1, 1, 0.8, 0.3, 0], t)
-        p["root_y"] = -0.04 * b.leg * up
+        p["root_y"] = -0.04 * r.leg * up
         p["body"] = -8.0 * up
         p["neck"] = -8.0 * up
         p["head"] = 14.0 * up
         p["jaw"] = K([0, 10, 20, 8, 20, 8, 14, 4, 0], t)
-        p["near_foot_lift"] = 0.2 * b.leg * K([0, 0.6, 1, 0, 1, 0, 0, 0, 0], t)
-        p["near_foot_x"] = b.near_x + 0.1 * b.leg * K([0, 0.6, 1, 1, 1, 1, 0.5, 0, 0], t)
+        p["near_foot_lift"] = 0.2 * r.leg * K([0, 0.6, 1, 0, 1, 0, 0, 0, 0], t)
+        p["near_foot_x"] = r.near_x + 0.1 * r.leg * K([0, 0.6, 1, 1, 1, 1, 0.5, 0, 0], t)
         wings(p, 0.8 * up)
         p.update(eye_at(t, ["open", "angry", "angry", "angry", "angry", "angry", "angry", "open", "open"]))
         p["fx.dust"] = K([0, 0, 0, 1, 0.3, 1, 0.4, 0, 0], t)
@@ -411,7 +437,7 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
         p["jaw"] = K([24, 18, 6, 2], t)
         p["tail"] = K([14, 18, 8, 2], t)
         wings(p, K([1, 0.8, 0.4, 0], t))
-        for side, x in (("near", b.near_x), ("far", b.far_x)):
+        for side, x in (("near", r.near_x), ("far", r.far_x)):
             p[f"{side}_foot_x"] = x + 0.6 * p["root_x"]
         p.update(eye_at(t, ["shut", "shut", "angry", "angry"]))
         p["fx.hit"] = K([1, 0.4, 0, 0], t)
@@ -447,7 +473,7 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
         p["head"] = K([10, 6, 0, -6, -10, -14, -12, -12], t)
         p["jaw"] = K([20, 22, 16, 18, 20, 22, 20, 20], t)
         up = K([0, 0.3, 0.7, 1, 1, 1, 1, 1], t)
-        for side, x, local in (("near", b.near_x, (22.0, 0.9 * b.leg)), ("far", b.far_x, (-8.0, 0.86 * b.leg))):
+        for side, x, local in (("near", r.near_x, (22.0, 0.9 * r.leg)), ("far", r.far_x, (-8.0, 0.86 * r.leg))):
             foot(p, side, local)
             if up < 1.0:
                 p[f"{side}_foot_x"] = x * (1 - up) + p[f"{side}_foot_x"] * up
@@ -463,7 +489,7 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
         wings or arms thrown up and the tail raised. Held, with a shiver."""
         p = standing()
         up = K([0.92, 1, 0.96], t)
-        p["root_y"] = -0.05 * b.leg * up
+        p["root_y"] = -0.05 * r.leg * up
         p["body"] = -12.0 * up
         p["neck"] = -26.0 * up
         p["head"] = 12.0 * up + K([0, 0, -3], t)
@@ -478,16 +504,16 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
         and cocked with its claws turned back."""
         p = standing()
         p["root_x"] = -12.0 + tremble
-        p["root_y"] = 0.04 * b.leg
+        p["root_y"] = 0.04 * r.leg
         p["body"] = -22.0
         p["neck"] = 18.0
         p["head"] = -10.0
         p["jaw"] = 14.0
         p["tail"] = 6.0
-        p["near_foot_x"] = b.near_x - 0.06 * b.leg + tremble
-        p["near_foot_lift"] = 0.40 * b.leg
+        p["near_foot_x"] = r.near_x - 0.06 * r.leg + tremble
+        p["near_foot_lift"] = 0.40 * r.leg
         p["near_foot_pitch"] = 34.0
-        p["far_foot_x"] = b.far_x - 4.0
+        p["far_foot_x"] = r.far_x - 4.0
         wings(p, 0.9, tremble / 2.0)
         return p
 
@@ -496,13 +522,13 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
         and the jaws open, the tail up."""
         p = standing()
         p["root_x"] = -10.0 + tremble
-        p["root_y"] = 0.18 * b.leg
+        p["root_y"] = 0.18 * r.leg
         p["body"] = 12.0
         p["neck"] = -16.0
         p["head"] = 14.0
         p["jaw"] = 34.0 + 2.0 * tremble
         p["tail"] = 14.0 + tremble
-        for side, x in (("near", b.near_x), ("far", b.far_x)):
+        for side, x in (("near", r.near_x), ("far", r.far_x)):
             p[f"{side}_foot_x"] = x - 4.0
         wings(p, 0.6, tremble / 2.0)
         return p
@@ -512,13 +538,13 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
         (back) foot scraping the ground."""
         p = standing()
         p["root_x"] = -20.0 + tremble
-        p["root_y"] = 0.10 * b.leg
+        p["root_y"] = 0.10 * r.leg
         p["body"] = 8.0
         p["neck"] = 22.0
         p["head"] = 6.0
         p["tail"] = 8.0
-        p["near_foot_x"] = b.near_x - 6.0
-        p["far_foot_x"] = b.far_x - 10.0 + K([0, -18, -6], t)
+        p["near_foot_x"] = r.near_x - 6.0
+        p["far_foot_x"] = r.far_x - 10.0 + K([0, -18, -6], t)
         p["far_foot_lift"] = K([10, 0, 8], t)
         p["far_foot_pitch"] = K([20, 0, 16], t)
         p["fx.dust"] = K([0, 0.9, 0.2], t)
@@ -529,7 +555,7 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
         """The beak drawn back like a needle, the body low behind it."""
         p = standing()
         p["root_x"] = -12.0 + tremble
-        p["root_y"] = 0.06 * b.leg
+        p["root_y"] = 0.06 * r.leg
         p["body"] = -14.0
         p["neck"] = -22.0
         p["head"] = 2.0
@@ -582,7 +608,7 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
 def spec(b: Bird):
     return R.ratite_spec(
         name=b.name,
-        svg_path=PKG / "data" / "characters" / b.name / f"{b.name}.svg",
+        svg_path=b.svg_path,
         rig_path=PKG / "targets" / "characters" / "rigged" / b.name / f"{b.name}_side.rig.json",
         view_label=f"{b.label} - Side Right",
         scale=b.scale,

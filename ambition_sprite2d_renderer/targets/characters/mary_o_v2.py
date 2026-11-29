@@ -360,6 +360,7 @@ def _render_form_with_products(form: FormSpec, out_dir: str | Path):
             },
         }
 
+    tween_rows = [row for row, _count, _ms in form.rows if row in TWEENED_ROWS]
     outputs = build_sheet(
         parts=True,
         target=form.target_name,
@@ -382,6 +383,7 @@ def _render_form_with_products(form: FormSpec, out_dir: str | Path):
         # exclude. The authored width stands in every pose; only the ceiling
         # follows the drawing, and only downward.
         pose_bodies="authored",
+        tween_rows=tween_rows,
     )
     # Her semantic body rig, solved from the same SVG rig and pose table as
     # the frames above. A gameplay product: it does not change the sheet.
@@ -394,9 +396,8 @@ def _render_form_with_products(form: FormSpec, out_dir: str | Path):
     # frame its draws do not reproduce exactly.
     from ...authoring.part_flipbook import build_rig_flipbook, write_part_first
 
-    tween_rows = [row for row, _count, _ms in form.rows if row in TWEENED_ROWS]
     flipbook = outputs.get("flipbook")
-    parts = write_part_first(outputs, out_dir, tween_rows)
+    parts = write_part_first(outputs, out_dir)
     if parts is None:
         box = form_collision_box(form)
         feet = (box["x"] + box["w"] / 2.0, float(box["y"] + box["h"]))

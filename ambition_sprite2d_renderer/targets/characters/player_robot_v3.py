@@ -16,6 +16,7 @@ not reintroduce a config under a name a module target already claims.
 
 from __future__ import annotations
 
+import copy
 import math
 from functools import lru_cache
 from pathlib import Path
@@ -1115,14 +1116,31 @@ def build_part_flipbook():
     return flipbook
 
 
-def eye_landmarks(flipbook) -> Dict[str, list]:
+def remembered_frame_meta():
+    """``frame_meta`` remembered for one render, by its whole argument tuple:
+    with the loaded rig documents, the row, frame and frame count decide
+    the document, view, clip, phase and side a frame is solved from. The
+    sheet's metadata and the eye landmarks then solve each frame once. Each
+    call returns its own copy."""
+    known: Dict[tuple, dict] = {}
+
+    def remembered(animation: str, frame_idx: int, frame_count: int) -> dict:
+        key = (animation, frame_idx, frame_count)
+        if key not in known:
+            known[key] = frame_meta(*key)
+        return copy.deepcopy(known[key])
+
+    return remembered
+
+
+def eye_landmarks(flipbook, meta=frame_meta) -> Dict[str, list]:
     """Each row's eye per frame, from its feet in the published (padded) frame."""
     density = flipbook.texel_scale
     landmarks = {}
     for row, count, _duration in ROWS:
         frames = []
         for index in range(count):
-            eye = frame_meta(row, index, count)["anchors"].get("eye")
+            eye = meta(row, index, count)["anchors"].get("eye")
             frames.append({"eye": ((eye[0] + PUBLISH_PADDING[0]) * density - flipbook.feet[0],
                                    (eye[1] + PUBLISH_PADDING[1]) * density - flipbook.feet[1])} if eye else {})
         if any(frames):
@@ -1137,6 +1155,7 @@ def _render_with_products(out_dir: str | Path, **opts):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     hitboxes: Dict[str, dict] = _translated_legacy_hitboxes()
+    meta = remembered_frame_meta()
     outputs = build_sheet(
         parts=True,
         part_texel_scale=PART_TEXEL_SCALE,
@@ -1145,7 +1164,7 @@ def _render_with_products(out_dir: str | Path, **opts):
         render_fn=render_frame,
         out_dir=out_dir,
         frame_size=FRAME_SIZE,
-        frame_meta_fn=frame_meta,
+        frame_meta_fn=meta,
         auto_crop=False,
         frame_padding=PUBLISH_PADDING,
         actor_metadata=ACTOR_METADATA,
@@ -1169,6 +1188,7 @@ def _render_with_products(out_dir: str | Path, **opts):
         # excluded, which is what keeps `block` at 58 rather than 128.
         hurtbox_parts=hurtbox_parts_for_rows(ROBOT_ROWS),
         pose_bodies="authored",
+        tween_rows=TWEENED_ROWS,
     )
     keys = (
         "spritesheet", "yaml", "ron", "actor", "canonical",
@@ -1180,7 +1200,7 @@ def _render_with_products(out_dir: str | Path, **opts):
         return paths, {"outputs": outputs}
     from ...authoring.part_flipbook import write_part_first
 
-    parts = write_part_first(outputs, out_dir, TWEENED_ROWS, eye_landmarks)
+    parts = write_part_first(outputs, out_dir, lambda flipbook: eye_landmarks(flipbook, meta))
     flipbook = outputs.get("flipbook")
     if parts is None:
         flipbook = build_part_flipbook()

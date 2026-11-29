@@ -122,6 +122,13 @@ class PartFlipbook:
     texel_scale: int = 1
     #: Child track to parent track. Empty for independent draws.
     track_parents: Dict[str, str] = field(default_factory=dict)
+    #: row -> track -> per frame ``((x, y), (min_x, min_y, max_x, max_y))``
+    #: or None: the place and bounds, as recorded before the visual
+    #: optimization, of each track that optimization changed (a rigid merge
+    #: renames a track, a symmetric split stores half of it). The game reads
+    #: these tracks' geometry from here and every other track's from the draws
+    #: (`Published::track_geometry`). Flipbook pixels from the feet.
+    track_geometry: Dict[str, Dict[str, List[Optional[tuple]]]] = field(default_factory=dict)
 
     def hierarchy_tracks(self):
         return set(self.track_parents) | set(self.track_parents.values())
@@ -210,6 +217,16 @@ class PartFlipbook:
         if self.track_parents:
             entries = ", ".join(f'"{child}": "{parent}"' for child, parent in sorted(self.track_parents.items()))
             lines.append("    track_parents: {" + entries + "},")
+        if self.track_geometry:
+            rows = []
+            for row, tracks in self.track_geometry.items():
+                entries = []
+                for track, frames in tracks.items():
+                    values = ["None" if g is None else
+                              f"Some(({logical(g[0])}, ({', '.join(num(v / texel_scale) for v in g[1])})))" for g in frames]
+                    entries.append(f'"{track}": [' + ", ".join(values) + "]")
+                rows.append(f'"{row}": {{' + ", ".join(entries) + "}")
+            lines.append("    track_geometry: {" + ", ".join(rows) + "},")
         if self.landmarks:
             rows = []
             for row, frames in self.landmarks.items():
@@ -348,6 +365,9 @@ class PartFlipbook:
         import ast
         landmark_line = next((line.strip() for line in text.splitlines() if line.strip().startswith("landmarks:")), None)
         landmarks = ast.literal_eval(landmark_line[len("landmarks:"):].strip().removesuffix(",")) if landmark_line else {}
+        # `Some(x)` reads as the parenthesised `(x)`, which is `x`.
+        geometry_line = next((line.strip() for line in text.splitlines() if line.strip().startswith("track_geometry:")), None)
+        geometry = ast.literal_eval(geometry_line[len("track_geometry:"):].strip().removesuffix(",").replace("Some(", "(")) if geometry_line else {}
         parents = re.search(r"track_parents:\s*(\{[^}]*\})", text)
         track_parents = ast.literal_eval(parents.group(1)) if parents else {}
         from .part_hierarchy import validate_hierarchy
@@ -371,6 +391,8 @@ class PartFlipbook:
                    for frame in frames] for row, frames in landmarks.items()},
             texel_scale,
             track_parents,
+            {row: {track: [None if g is None else (tuple(v * texel_scale for v in g[0]), tuple(v * texel_scale for v in g[1]))
+                           for g in frames] for track, frames in tracks.items()} for row, tracks in geometry.items()},
         )
 
     def draw_frame(
@@ -1535,6 +1557,35 @@ def _snapped_blit(
 LOCOMOTION_LOOPS = ("walk", "run", "crouch_walk", "climb", "swim")
 
 
+def resolve_tween_rows(target: str, names, tween_rows: Optional[Sequence[str]] = None) -> List[str]:
+    """The rows of ``names`` that the flipbook of ``target`` tweens:
+    ``tween_rows`` when given, else the rows the publication policy declares
+    (``declared_tween_rows``), else ``LOCOMOTION_LOOPS``.
+
+    ⛔ Resolve it BEFORE the flipbook is built. Sharing reads it: two frames
+    of a tweened track that drew different rasters stay two sources
+    (``_drawn_from_sources``), or the in-between turns one raster through a
+    pose neither frame drew. A policy set after optimization tweens parts
+    that were shared on the assumption that they step."""
+    from .sheet_build import declared_tween_rows
+
+    names = set(names)
+    if tween_rows is None:
+        tween_rows = declared_tween_rows(target)
+    return [row for row in (LOCOMOTION_LOOPS if tween_rows is None else tween_rows) if row in names]
+
+
+def _check_recorded_tweens(flipbook: "PartFlipbook", tweened: Sequence[str]) -> None:
+    """Refuse to publish a recorded flipbook under a tween policy other than
+    the one its parts were optimized for (``resolve_tween_rows``)."""
+    recorded = {row for row, policy in flipbook.tweens.items() if policy == TWEEN_LINEAR}
+    if recorded != set(tweened):
+        raise AssertionError(
+            f"{flipbook.target}: its parts were shared for tween rows {sorted(recorded)}, but it is published "
+            f"with {sorted(tweened)}: pass the rows to the recording (`build_sheet(tween_rows=...)`)"
+        )
+
+
 def publish_rig_flipbook(
     target: str,
     rows: Sequence[Tuple[str, int, int]],
@@ -1571,17 +1622,12 @@ def publish_rig_flipbook(
     # derived from this one (`generate_visual_quality_variants.py`).
     if rendering_canonical_only() or rendering_quality_tier() or "yaml" not in outputs:
         return {}
-    from .sheet_build import declared_tween_rows
-
-    names = {row for row, _count, _ms in rows}
-    if tween_rows is None:
-        tween_rows = declared_tween_rows(target)
-    tweened = [row for row in (LOCOMOTION_LOOPS if tween_rows is None else tween_rows) if row in names]
+    tweened = resolve_tween_rows(target, [row for row, _count, _ms in rows], tween_rows)
     if outputs.get("flipbook") is not None:
         # A part-first sheet (`build_sheet(parts=True)`) recorded its flipbook
-        # while it measured its frames, and chose its road then.
+        # while it measured its frames, and chose its road and its tweens then.
         flipbook = outputs["flipbook"]
-        flipbook.tweens = {row: TWEEN_LINEAR for row in tweened}
+        _check_recorded_tweens(flipbook, tweened)
         flipbook.realize = REALIZE_PARTS
         print(f"[part flipbook] {flipbook.target}: realize parts (part-first)", flush=True)
         return flipbook.write(Path(out_dir))
@@ -1604,19 +1650,18 @@ def publish_rig_flipbook(
 
 
 def write_part_first(
-    outputs: Mapping[str, Any], out_dir: Path, tween_rows: Sequence[str] = (),
+    outputs: Mapping[str, Any], out_dir: Path,
     landmarks: Optional[Callable[["PartFlipbook"], Dict[str, list]]] = None,
 ) -> Optional[Dict[str, Path]]:
     """Write the flipbook a part-first sheet recorded (``build_sheet(parts=True)``'s
-    ``outputs["flipbook"]``), its ``tween_rows`` tweened and its ``landmarks``
-    (computed from the flipbook, in its published frame) added. ``None`` when
-    the sheet recorded none (its parts cost more, so it was painted): the
-    caller builds its flipbook as before."""
+    ``outputs["flipbook"]``), with the tweens it was recorded with
+    (``build_sheet(tween_rows=...)``) and its ``landmarks`` (computed from
+    the flipbook, in its published frame) added. ``None`` when the sheet
+    recorded none (its parts cost more, so it was painted): the caller builds
+    its flipbook as before."""
     flipbook = outputs.get("flipbook")
     if flipbook is None:
         return None
-    names = set(flipbook.clips)
-    flipbook.tweens = {row: TWEEN_LINEAR for row in tween_rows if row in names}
     flipbook.realize = REALIZE_PARTS
     if landmarks is not None:
         flipbook.landmarks.update(landmarks(flipbook))
@@ -1697,6 +1742,7 @@ def build_rig_flipbook(
     render_clip: Optional[Callable[[str, int], Sequence[Image.Image]]] = None,
     paint: bool = True,
     track_parents: Optional[Mapping[str, str]] = None,
+    accepted: Optional[Callable[[str, int, Image.Image], None]] = None,
 ) -> PartFlipbook:
     """The flipbook of a rig-document character: ``part_rows`` from parts (every
     row when ``None``), and any other row of ``rows`` left to the baked sheet.
@@ -1713,6 +1759,12 @@ def build_rig_flipbook(
     at once and CACHES it (a swing trail is drawn from the frames before it):
     a frame handed back from a cache filled outside the recording carries no
     record, and pass the UNCACHED function (``lru_cache``'s ``__wrapped__``).
+
+    ``accepted(row, index, image)``, when given, receives each frame as the
+    finished flipbook redraws it for the final replay check (every frame, the
+    flipbook as returned): a caller that needs the redrawn frames keeps them
+    instead of drawing them again. A frame the check refuses raises after
+    it is handed over.
 
     A rig painted at frame resolution is SNAPPED (whole-pixel places, see
     ``PartFlipbook.placement``); a supersampled rig, reduced through
@@ -1892,6 +1944,10 @@ def build_rig_flipbook(
     flipbook.track_parents = {child: parent for child, parent in (track_parents or {}).items() if child in present}
     from .part_hierarchy import validate_hierarchy
     validate_hierarchy(flipbook.track_parents, flipbook.clips)
+    # What a reader of track geometry would read of the recording, before
+    # any optimization renames or splits a track (`changed_tracks`).
+    recorded_geometry = track_geometry(flipbook)
+    recorded_drawn = track_geometry(flipbook, drawn=True)
     if not paint:
         rendered = {
             (row, index): painted_sample.get((row, index)) or flipbook.recompose(row, index)
@@ -1927,6 +1983,8 @@ def build_rig_flipbook(
         rendered = {key: lossy.painted.get(key, frame) for key, frame in rendered.items()}
     for (row, index), frame in rendered.items():
         replayed = flipbook.recompose(row, index)
+        if accepted is not None:
+            accepted(row, index, replayed)
         if flipbook.placement == PLACEMENT_SNAPPED:
             worst = _max_channel_difference(replayed, frame)
             if worst > REPLAY_ROUNDING:
@@ -1941,7 +1999,89 @@ def build_rig_flipbook(
                 f"{target} {row}:{index}: the draws do not reproduce the render ({wrong:.2%} of its "
                 f"pixels wrong, a blob of {blob}) — something painted the frame outside rigdoc's seams"
             )
+    changed = changed_tracks(recorded_drawn, track_geometry(flipbook, drawn=True))
+    if changed:
+        flipbook.track_geometry = {row: {track: recorded_geometry[row][track] for track in sorted(tracks)}
+                                   for row, tracks in changed.items()}
     return flipbook
+
+
+def _quad_bounds(d: "PartDraw", box, pivot) -> Tuple[float, float, float, float]:
+    """The bounds of rectangle ``box`` of a part's raster (pivot ``pivot``)
+    as draw ``d`` places it: turned and scaled about the pivot, from the feet."""
+    x0, y0, x1, y1 = box
+    c, s = math.cos(d.rotation), math.sin(d.rotation)
+    xs, ys = [], []
+    for x, y in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+        lx, ly = (x - pivot[0]) * d.scale[0], (y - pivot[1]) * d.scale[1]
+        xs.append(d.at[0] + c * lx - s * ly)
+        ys.append(d.at[1] + s * lx + c * ly)
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def track_geometry(flipbook: "PartFlipbook", *, drawn: bool = False) -> Dict[str, Dict[str, List[Optional[tuple]]]]:
+    """Each clip's tracks, per frame: the track's place (its first draw's
+    ``at``) and the bounds of its draws' quads (each part's raster turned and
+    scaled about its pivot), from the feet; None where the frame draws no
+    such track. What the game's landmark projection reads of a track
+    (`sprite_tree::landmarks_of`). With ``drawn``, the bounds of the pixels
+    each draw paints instead of its raster: what the track looks like,
+    whatever padding its raster has. A mirror row (``~``) is not read there."""
+    boxes: Dict[int, Optional[tuple]] = {}
+
+    def box_of(index: int):
+        if index not in boxes:
+            image = flipbook.parts[index].image
+            boxes[index] = image.getchannel("A").getbbox() if drawn else (0, 0, image.width, image.height)
+        return boxes[index]
+
+    out: Dict[str, Dict[str, List[Optional[tuple]]]] = {}
+    for row, (_duration, frames) in flipbook.clips.items():
+        if "~" in row:
+            continue
+        tracks: Dict[str, List[Optional[tuple]]] = {}
+        for index, draws in enumerate(frames):
+            for d in draws:
+                if d.track is None:
+                    continue
+                per = tracks.setdefault(d.track, [None] * len(frames))
+                box = box_of(d.part)
+                bounds = None if box is None else _quad_bounds(d, box, flipbook.parts[d.part].pivot)
+                if per[index] is None:
+                    per[index] = (tuple(d.at), bounds)
+                elif bounds is not None:
+                    at, old = per[index]
+                    per[index] = (at, bounds if old is None else
+                                  (min(old[0], bounds[0]), min(old[1], bounds[1]), max(old[2], bounds[2]), max(old[3], bounds[3])))
+        out[row] = tracks
+    return out
+
+
+def changed_tracks(before: Dict[str, Dict[str, list]], after: Dict[str, Dict[str, list]],
+                   tolerance: float = 1.0) -> Dict[str, set]:
+    """Per clip, the tracks of ``before`` (``track_geometry(drawn=True)`` of
+    the recording) that ``after`` (of the optimized flipbook) does not keep:
+    gone from a frame that drew them, moved, or drawing pixels whose bounds
+    moved by more than ``tolerance`` (a rigid merge takes a track's name; a
+    symmetric split leaves half of it under the name). Lossless sharing keeps
+    a track's pixels and its tracked pivot, so it changes none. No naming
+    rule of any optimizer."""
+    def same(a, b) -> bool:
+        if a is None or b is None:
+            return a is b
+        if any(abs(u - v) > tolerance for u, v in zip(a[0], b[0])):
+            return False
+        if a[1] is None or b[1] is None:
+            return a[1] is b[1]
+        return all(abs(u - v) <= tolerance for u, v in zip(a[1], b[1]))
+
+    out: Dict[str, set] = {}
+    for row, tracks in before.items():
+        for track, frames in tracks.items():
+            kept = after.get(row, {}).get(track) or [None] * len(frames)
+            if not all(same(a, b) for a, b in zip(frames, kept)):
+                out.setdefault(row, set()).add(track)
+    return out
 
 
 def counts_of(rows, selected) -> Dict[str, int]:

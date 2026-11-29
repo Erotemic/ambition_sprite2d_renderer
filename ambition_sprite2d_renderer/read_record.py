@@ -1,8 +1,15 @@
 """Record source files read by one isolated render worker.
 
 The worker starts recording before it loads its target. This includes shared
-art and modules loaded at import time. Source membership records absent inputs.
-The publication owner copies these sources before it starts the worker.
+art and modules loaded at import time. The publication owner copies these
+sources before it starts the worker.
+
+An optional input is a path the render asked about (``Path.exists``,
+``is_file``, ``os.path.isfile``): it changes the result by being there or
+not. A present one is recorded as a read; an absent one as an ``a`` line,
+so the file appearing later makes the render stale. No audit event reports a
+``stat``, so ``start`` wraps ``os.stat`` and ``os.lstat`` (the import system
+calls ``posix.stat`` directly and is not seen).
 """
 
 from __future__ import annotations
@@ -10,8 +17,10 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import stat as _stat
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any, Iterable
@@ -23,9 +32,13 @@ _WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_TRUNC
 
 _files: set[str] | None = None
 _dirs: set[str] | None = None
+_absent: set[str] | None = None
 _root = ""
 _excluded: tuple[str, ...] = ()
 _hooked = False
+_raw_lstat = os.lstat
+#: Set while an observation resolves its path: `realpath` stats each part.
+_observing_now = threading.local()
 
 
 def _relative(path: object) -> str | None:
@@ -55,8 +68,16 @@ def _from_the_import_system() -> bool:
 
 
 def _hook(event: str, args: tuple) -> None:
-    if _files is None or _dirs is None:
+    if _files is None or _dirs is None or getattr(_observing_now, "busy", False):
         return
+    _observing_now.busy = True
+    try:
+        _observe(event, args)
+    finally:
+        _observing_now.busy = False
+
+
+def _observe(event: str, args: tuple) -> None:
     if event == "open":
         path, mode, flags = args
         if mode is not None:
@@ -75,15 +96,47 @@ def _hook(event: str, args: tuple) -> None:
             _dirs.add(rel)
 
 
+def _observing(stat):
+    """``stat`` that also records the source path it was asked about: a
+    regular file as read, a missing path as absent. Not re-entered:
+    resolving the path (``os.path.realpath``) calls ``lstat`` itself."""
+    def observed(path, *args, **kwargs):
+        if getattr(_observing_now, "busy", False) or _files is None or isinstance(path, int) or kwargs.get("dir_fd") is not None:
+            return stat(path, *args, **kwargs)
+        try:
+            result = stat(path, *args, **kwargs)
+        except FileNotFoundError:
+            _note(path, absent=True)
+            raise
+        if _stat.S_ISREG(result.st_mode):
+            _note(path, absent=False)
+        return result
+    observed.__wrapped__ = stat
+    return observed
+
+
+def _note(path, *, absent: bool) -> None:
+    _observing_now.busy = True
+    try:
+        rel = _relative(path)
+    finally:
+        _observing_now.busy = False
+    if rel is None or _files is None or _absent is None:
+        return
+    (_absent if absent else _files).add(rel)
+
+
 def start(root: Path, excluded: Iterable[Path]) -> None:
     """Record from now on, in this process. An audit hook cannot be removed,
     so a process records at most one target's render."""
-    global _files, _dirs, _root, _excluded, _hooked
+    global _files, _dirs, _absent, _root, _excluded, _hooked
     _root = os.path.realpath(root)
     _excluded = tuple(os.path.realpath(path) for path in excluded)
-    _files, _dirs = set(), set()
+    _files, _dirs, _absent = set(), set(), set()
     if not _hooked:
         sys.addaudithook(_hook)
+        os.stat = _observing(os.stat)
+        os.lstat = _observing(os.lstat)
         _hooked = True
 
 
@@ -118,16 +171,31 @@ def recorded() -> list[str] | None:
     return sorted(os.path.join(_root, rel) for rel in _files | _modules())
 
 
+def absent() -> list[str]:
+    """The source paths the render asked about that were not there, relative
+    to the repository: each one appearing makes the render stale."""
+    if _absent is None:
+        return []
+    def missing(rel: str) -> bool:
+        try:
+            _raw_lstat(os.path.join(_root, rel))
+        except OSError:
+            return True
+        return False
+    return sorted(rel for rel in list(_absent) if missing(rel))
+
+
 def directories() -> list[dict]:
     """The directory membership that a recorded publication used."""
     return [{"path": rel, "members": sorted(os.listdir(os.path.join(_root, rel)))}
             for rel in sorted(_dirs or ()) if os.path.isdir(os.path.join(_root, rel))]
 
 
-def merge(files: list[str], directories: list[dict]) -> None:
+def merge(files: list[str], directories: list[dict], absent: Iterable[str] = ()) -> None:
     """Add the input observations of a rendering worker."""
-    if _files is None or _dirs is None:
+    if _files is None or _dirs is None or _absent is None:
         return
+    _absent.update(absent)
     for path in files:
         rel = _relative(path)
         if rel:
@@ -144,10 +212,12 @@ def exclude(path: Path) -> None:
 
 
 def write(path: Path) -> None:
-    """Write the record: `f <file>` and `d <directory>` lines, relative to the
-    repository, sorted. Written whole, then moved into place."""
+    """Write the record: `f <file>`, `d <directory>` and `a <absent path>`
+    lines, relative to the repository, sorted. Written whole, then moved
+    into place."""
     files, dirs = sorted((_files or set()) | _modules()), sorted(_dirs or ())
-    text = "".join(f"f {rel}\n" for rel in files) + "".join(f"d {rel}\n" for rel in dirs)
+    text = ("".join(f"f {rel}\n" for rel in files) + "".join(f"d {rel}\n" for rel in dirs)
+            + "".join(f"a {rel}\n" for rel in absent()))
     path.parent.mkdir(parents=True, exist_ok=True)
     partial = path.with_suffix(path.suffix + ".partial")
     partial.write_text(text)

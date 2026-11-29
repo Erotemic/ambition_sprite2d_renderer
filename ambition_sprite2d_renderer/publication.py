@@ -16,7 +16,7 @@ import time
 
 from . import artifacts
 from .build_selection import BuildMode
-from .publication_store import Store, TIERS, MANAGED_ROOTS, digest, identity, write_json
+from .publication_store import Store, TIERS, MANAGED_ROOTS, copy_digest, digest, identity, write_json
 
 RENDERER = Path(__file__).resolve().parents[1]
 
@@ -210,7 +210,9 @@ def recipe_state(recipe: dict | None, files: dict[str, Path], chain: dict, hashe
     of a data folder): a file added elsewhere does not change it. A recipe
     without them (recorded before they were) keys every source file's name.
     A target recipe's `policy` is the part of the sprite policy its render
-    read, so editing the collections does not change it."""
+    read, so editing the collections does not change it. Its `absent` paths
+    are optional inputs the render looked for and did not find
+    (`read_record.absent`): one that is now a source file changes it."""
     if recipe is None:
         return "unknown", [{"code": "unknown-inputs", "scope": "direct"}]
     changed = []
@@ -226,6 +228,10 @@ def recipe_state(recipe: dict | None, files: dict[str, Path], chain: dict, hashe
                                 "scope": "direct" if direct_input(unit, directory, count) else "shared"})
     if "policy" in recipe and recipe["policy"] != target_policy(unit.removeprefix("target:")):
         changed.append({"code": "changed-policy", "scope": "direct"})
+    for name in recipe.get("absent", ()):
+        if name in files:
+            changed.append({"code": "added-input", "path": name,
+                            "scope": "direct" if direct_input(unit, name, count) else "shared"})
     for name, expected in recipe["inputs"].items():
         path = files.get(name)
         actual = hashes.file(path) if hashes is not None and path else digest(path) if path else None
@@ -365,7 +371,7 @@ def _worker(spec: dict) -> int:
                     files[logical] = [str(path), "runtime", tier]
     reads = read_record.recorded() or []
     write_json(work / "result.json", {"files": files, "reads": [Path(p).relative_to(root).as_posix() for p in reads],
-                                      "directories": read_record.directories()})
+                                      "directories": read_record.directories(), "absent": read_record.absent()})
     return 0
 
 
@@ -416,7 +422,69 @@ def pack_parents(report) -> dict[str, str]:
     return owners
 
 
-def build_packs(store: Store, bundles: dict, report, sources: dict, chain: dict, *, mode=BuildMode.DEFAULT) -> dict:
+#: The logical name of an atlas tier's pack state in its bundle (role
+#: ``state``: never published). It lets the next pack patch the pages of
+#: the sheets whose pixels alone changed (`ultrapack.pack_tier`).
+ATLAS_STATE = "state/atlas_{}.json"
+
+
+def _restore_atlas(store: Store, key: str | None, tier: str, out: Path, state_path: Path) -> str | None:
+    """Copy the accepted atlas ``key``'s pages, catalog and pack state into
+    private staging (``out``, ``state_path``), each checked against the
+    digest the bundle recorded, so the pack patches what changed instead of
+    packing again. The state itself says when it applies (the packer's code,
+    settings, sheet set, catalog and frame sizes: `ultrapack._plan_patch`);
+    otherwise the pack is a full one. Returns why nothing was restored, or
+    None. An accepted page is never patched in place."""
+    if not key:
+        return "no accepted atlas"
+    files = store.bundle(key)["files"]
+    state_row = files.get(ATLAS_STATE.format(tier))
+    if state_row is None:
+        return "the accepted atlas kept no pack state"
+    bundle = store.root / "bundles" / key
+    out.mkdir(parents=True, exist_ok=True)
+    members = [(bundle / row["path"], out / Path(logical).name, row) for logical, row in files.items()
+               if logical.startswith(f"sprite_packs/{tier}/") and row["role"] == "runtime"]
+    for source, dest, row in [*members, (bundle / state_row["path"], state_path, state_row)]:
+        try:
+            found, _size = copy_digest(source, dest)
+        except OSError:
+            found = None
+        if found != row["sha256"]:
+            shutil.rmtree(out, ignore_errors=True)
+            state_path.unlink(missing_ok=True)
+            return f"{source.name} differs from its record"
+    try:
+        state = json.loads(state_path.read_text())
+    except ValueError:
+        shutil.rmtree(out, ignore_errors=True)
+        state_path.unlink(missing_ok=True)
+        return "unreadable pack state"
+    # The page records are [size, mtime, pixel digest]. The pages were just
+    # checked against their digests, so a page of the recorded size is known
+    # by its record at its new mtime, and is not decoded again.
+    for name, record in (state.get("pages") or {}).items():
+        page = out / name
+        if isinstance(record, list) and len(record) == 3 and page.is_file() and page.stat().st_size == record[0]:
+            record[1] = page.stat().st_mtime_ns
+    state_path.write_text(json.dumps(state))
+    return None
+
+
+def _portable_state(state_path: Path, dest: Path) -> Path:
+    """``state_path`` without the mtimes of this staging (the sheet memo, the
+    page mtimes): the same pack keeps the same bytes, so the atlas bundle's
+    identity does not change with the run."""
+    state = json.loads(state_path.read_text())
+    state["digests"] = {}
+    state["pages"] = {name: [record[0], 0, record[2]] for name, record in (state.get("pages") or {}).items()}
+    dest.write_text(json.dumps(state, sort_keys=True))
+    return dest
+
+
+def build_packs(store: Store, bundles: dict, report, sources: dict, chain: dict, *, mode=BuildMode.DEFAULT,
+                hashes=None) -> dict:
     owners = pack_parents(report)
     parents = {unit: bundles[unit] for unit in set(owners.values()) if unit in bundles}
     if not parents:
@@ -428,7 +496,7 @@ def build_packs(store: Store, bundles: dict, report, sources: dict, chain: dict,
     recipe = {"inputs": inputs, "listings": {}, "toolchain": chain, "quality": True}
     def needs_pack(tier):
         key = bundles.get("atlas:" + tier)
-        if not key or store.bundle(key)["parents"] != parents or store.integrity(key):
+        if not key or store.bundle(key)["parents"] != parents or store.integrity(key, hashes=hashes):
             return True
         state, reasons = recipe_state(store.bundle(key)["recipe"], sources, chain)
         return mode.includes(state, stale_scope(reasons))
@@ -451,8 +519,12 @@ def build_packs(store: Store, bundles: dict, report, sources: dict, chain: dict,
         for tier in required:
             scale, minimum, page_size = settings[tier]
             out = work / "packs" / tier
+            state = work / (tier + ".state.json")
+            # The last accepted atlas of this tier, whatever its parents: a
+            # recolour patches its pages (`_restore_atlas`).
+            not_restored = _restore_atlas(store, bundles.get("atlas:" + tier), tier, out, state)
             command = [sys.executable, "-m", "ambition_sprite2d_renderer.authoring.ultrapack", "--from-rendered", str(work / "sprites"),
-                "--out", str(out), "--state", str(work / (tier+".state.json")), "--runtime-only", "--scale", str(scale),
+                "--out", str(out), "--state", str(state), "--runtime-only", "--scale", str(scale),
                 "--min-frame-px", str(minimum), "--page-size", str(page_size), "--pack-plan", "ambition_sprite2d_renderer/data/pack_plan.yaml", "--jobs", "1"]
             done = subprocess.run(command, cwd=renderer, capture_output=True, text=True,
                                   env=dict(os.environ, PYTHONPATH=str(renderer), AMBITION_REPO_ROOT=str(snapshot),
@@ -462,8 +534,11 @@ def build_packs(store: Store, bundles: dict, report, sources: dict, chain: dict,
             catalog = out / "ultrapack.json"
             files = {f"sprite_packs/{tier}/{path.name}": (path, "runtime", tier)
                      for path in [catalog] + [out / page for page in json.loads(catalog.read_text())["pages"]]}
+            if state.is_file():
+                files[ATLAS_STATE.format(tier)] = (_portable_state(state, work / (tier + ".state.portable.json")), "state", tier)
             result["atlas:"+tier] = store.accept("atlas:"+tier, files, recipe, parents=parents)
-            print(f"art: atlas {tier}", file=sys.stderr, flush=True)
+            how = next((line.split(": ", 1)[-1] for line in done.stdout.splitlines() if line.startswith("ultrapack '")), "")
+            print(f"art: atlas {tier}: {how}" + (f" ({not_restored})" if not_restored else ""), file=sys.stderr, flush=True)
     return result
 
 
@@ -569,7 +644,8 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
                         if path.endswith(("/publication.py", "/artifacts.py", "/publication_store.py", "/library.json", "/quality.py")):
                             inputs[path] = sha
                     listings = {row["path"]: identity(row["members"]) for row in result["directories"]}
-                    recipe = {"inputs": inputs, "listings": listings, "policy": target_policy(name), "toolchain": chain,
+                    recipe = {"inputs": inputs, "listings": listings, "absent": result.get("absent", []),
+                              "policy": target_policy(name), "toolchain": chain,
                               "quality": True, "tiers": getattr(target, "publication_tiers", list(TIERS))}
                     key = store.accept("target:" + name, {k: (Path(v[0]), v[1], v[2]) for k,v in result["files"].items()}, recipe)
                     return name, key, time.monotonic() - started
@@ -601,7 +677,7 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
                 print("art: the rendering toolchain changed during generation; the new bundles are stale", file=sys.stderr)
     candidate = selected["bundles"] | replacements
     if maintain_atlases:
-        replacements.update(build_packs(store, candidate, report, sources, chain, mode=mode))
+        replacements.update(build_packs(store, candidate, report, sources, chain, mode=mode, hashes=hashes))
     if not publish:
         return {"exact": True, "bundles": replacements,
                 "files": sorted({logical for key in replacements.values() for logical in store.bundle(key)["files"]})}

@@ -293,12 +293,15 @@ profile; ordinary publication uses the bounded parallel transform path.
 or when project dependencies, the selected Python version, submodules, or host
 packages change; normal profiling and regeneration reuse the existing `.venv`.
 
-Atlas packing uses an area-derived near-square MaxRects pass and reuses the
-first successful placement. It does not binary-search every possible pixel
-width for an exactly minimal square: that former search repeated the NP-hard
-heuristic many times per sheet and dominated profiled roster regeneration.
-Published pages are still cropped to occupied extents and validated by a
-lossless packed-pixel check.
+Atlas packing (`authoring/packer.py`) trims each frame and places the frames,
+tallest first, on shelves with a deterministic best-fit pass. It does not
+search for a minimal page: that search repeated an NP-hard placement many
+times per sheet and dominated profiled roster regeneration. Published pages
+are still cropped to occupied extents and validated by a lossless
+packed-pixel check. A shared atlas tier keeps its pack state in its bundle,
+so the next publication patches the pages of a sheet whose pixels alone
+changed and packs again only when a frame's trimmed size or the sheet set
+changed (`publication.build_packs`, `ultrapack.pack_tier`).
 
 **Pipeline commands** (their own semantics; see `--help` for flags):
 

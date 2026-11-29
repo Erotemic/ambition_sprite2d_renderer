@@ -231,21 +231,25 @@
   });
 
   // ---- posing ------------------------------------------------------------------------
+  // A resident is posed as its target (its gear, grip and rows); a bare
+  // spec as the generator's playground (every clip, no gear).
   let posedFor = null, anim = 0;
+  const posing = () => JSON.stringify(game ? { spec, game } : { spec });
   function markPose() {
-    const stale = posedFor !== null && posedFor !== JSON.stringify(spec);
+    const stale = posedFor !== null && posedFor !== posing();
     $("poseGo").textContent = posedFor === null ? "build the rig" : stale ? "rebuild the rig (the spec changed)" : "rig built";
     $("clip").disabled = posedFor === null || stale;
   }
   async function buildRig() {
-    const res = await busy("building the rig (about 40 s the first time)", () => api("/api/clips", { spec }));
-    posedFor = JSON.stringify(spec);
+    const res = await busy(game ? "building the target's rig" : "building the rig (about 40 s the first time)",
+                           () => api("/api/clips", JSON.parse(posing())));
+    posedFor = posing();
     $("clip").innerHTML = res.clips.map((c) => `<option value="${esc(c.name)}">${esc(c.name)} · ${c.frames} fr · ${esc(c.view)}</option>`).join("");
     markPose(); playClip();
   }
   async function playClip() {
     const clip = $("clip").value; if (!clip) return;
-    const res = await busy(`posing ${clip}`, () => api("/api/pose", { spec: JSON.parse(posedFor), clip }));
+    const res = await busy(`posing ${clip}`, () => api("/api/pose", { ...JSON.parse(posedFor), clip }));
     clearInterval(anim);
     let i = 0;
     $("poseStrip").innerHTML = res.frames.map((src, n) => `<img src="${src}" alt="frame ${n + 1}" data-n="${n}">`).join("");

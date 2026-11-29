@@ -283,6 +283,31 @@ COMPOSED: Dict[str, Tuple[Tuple[str, bool], ...]] = {
 MIRRORED_ROW = "{}~mirrored"
 
 
+def row_demand(rows: Sequence[str], library: Dict[str, object], view_keys: Sequence[str]) -> Dict[str, set]:
+    """The library clips each view's rig must hold for ``RiggedCharacter`` to
+    draw ``rows``: a clip in the view the library names for it; a clip with
+    a turn (``Clip.turn``) in every view ``combat_turn.view_at`` can choose;
+    each view's ``idle`` (a :data:`COMPOSED` turn draws it, and a rig is
+    never empty). A mirrored row is its row drawn from the mirrored figure,
+    whose rigs copy these clips view by view."""
+    from .combat_turn import TURN_VIEWS
+
+    demand = {key: {"idle"} for key in view_keys}
+    for name in rows:
+        if name in COMPOSED:
+            continue
+        clip = library.get(name)
+        if clip is None:
+            raise ValueError(f"{name!r} is neither a motion-library clip nor a composed row")
+        wanted = {clip.view} | (set(TURN_VIEWS) if clip.turn else set())
+        for key in wanted:
+            if key in demand:
+                demand[key].add(name)
+        if clip.view not in demand:
+            raise ValueError(f"{name!r} is drawn from the {clip.view!r} view, which these rigs do not draw")
+    return demand
+
+
 class RiggedCharacter:
     """The rigs of one generated character, rendered as sheet rows. A row is
     a motion-library clip drawn from the view the library names for it
@@ -299,9 +324,13 @@ class RiggedCharacter:
 
         self.docs = {k: RigDocument.load(p) for k, p in rigs.items()}
         self.mirrored_docs = {k: RigDocument.load(p) for k, p in (mirrored or {}).items()}
-        some = next(iter(self.docs.values()))
-        views = some.data.get("chargen", {}).get("publish_views") or {}
-        self.views: Dict[str, str] = {name: views.get(name, "side") for name in some.clips}
+        # The row policy is the sheet's, recorded in every rig (`build_rigs`):
+        # a rig built for selected rows holds only the clips drawn from it.
+        views: Dict[str, str] = {}
+        for doc in self.docs.values():
+            views.update(doc.data.get("chargen", {}).get("publish_views") or {})
+        names = dict.fromkeys(name for doc in self.docs.values() for name in doc.clips)
+        self.views: Dict[str, str] = {name: views.get(name, "side") for name in names}
         self.names = list(rows) if rows is not None else [r for r in TOWNSFOLK_ROWS if r in self.views or r in COMPOSED]
 
     def frame_size(self) -> Tuple[int, int]:

@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 from .body import Figure
 from .combat_turn import Turn, with_combat_turns
@@ -1087,18 +1087,22 @@ def _world(pre: str, frame: dict, solver: ViewSolver) -> Tuple[float, float]:
     return a + rel, a
 
 
-def library_clips(fig: Figure, view: View, doc: dict, names: Optional[Sequence[str]] = None, *, grip: str = "blade") -> Dict[str, dict]:
+def library_clips(fig: Figure, view: View, doc: dict, names: Optional[Sequence[str]] = None, *, grip: str = "blade",
+                  library: Optional[Mapping[str, Clip]] = None) -> Dict[str, dict]:
     """Every clip of the library (or ``names``) solved for one view's rig,
-    the item clips posed for ``grip``."""
+    the item clips posed for ``grip``. ``library`` is ``build_library(fig,
+    grip)`` when the caller already built it (one per figure, not one per view)."""
     from .rig import PX_PER_CM
 
-    lib = build_library(fig, grip)
+    lib = build_library(fig, grip) if library is None else library
     solver = ViewSolver(fig, view, doc, PX_PER_CM)
     return {name: solve_clip(c, solver) for name, c in lib.items() if names is None or name in names}
 
 
-def publish_views(fig: Figure) -> Dict[str, str]:
-    return {name: c.view for name, c in build_library(fig).items()}
+def publish_views(fig: Figure, library: Optional[Mapping[str, Clip]] = None) -> Dict[str, str]:
+    """The view the sprite sheet draws each clip from. A clip's view does not
+    depend on the grip its items are posed for."""
+    return {name: c.view for name, c in (build_library(fig) if library is None else library).items()}
 
 
 __all__ = ["GRIPS", "Clip", "Kit", "build_library", "library_clips", "pose_at", "publish_views", "solve_clip"]

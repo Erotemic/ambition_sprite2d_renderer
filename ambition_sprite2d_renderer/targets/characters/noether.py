@@ -314,6 +314,7 @@ def render(out_dir: str | Path, **opts):
         attack_hitboxes=attack_hitboxes(),
         hurtbox_parts=hurtbox_parts_for_rows(ROWS),
         pose_bodies="authored",
+        tween_rows=TWEENED_ROWS,
     )
     keys = (
         "spritesheet",
@@ -330,7 +331,7 @@ def render(out_dir: str | Path, **opts):
         return paths
     from ...authoring.part_flipbook import write_part_first
 
-    parts = write_part_first(outputs, Path(out_dir), TWEENED_ROWS)
+    parts = write_part_first(outputs, Path(out_dir))
     if parts is None:
         parts = build_part_flipbook(profile).write(Path(out_dir))
     return paths + list(parts.values())

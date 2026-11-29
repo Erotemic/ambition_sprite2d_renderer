@@ -155,7 +155,7 @@ def build_spritesheet(
 
     # Pass 2: crop every frame to the logical box, gather per-animation source
     # alpha bboxes (hurtboxes) + the reference pose, then lay the frames out.
-    #   render.trim → alpha-trim + MaxRects-pack every frame onto tight square
+    #   render.trim → alpha-trim + shelf-pack every frame onto tight square
     #     pages (the professional packer; frames carry a `page` + trim `off`).
     #   otherwise → the legacy one-animation-per-labeled-row grid, split into
     #     page images only when it would exceed the GPU texture limit. Byte-
@@ -233,7 +233,7 @@ def build_spritesheet(
         anim_union_bbox_src[animation] = anim_bbox
 
     # One layout seam for both spines (see sheet_build.layout_sheet_rows): trim
-    # → alpha-trim + MaxRects-pack; untrimmed → the legacy labeled grid. Every
+    # → alpha-trim + shelf-pack; untrimmed → the legacy labeled grid. Every
     # adapter generator is trim=True, so this packs exactly as the former inline
     # pack_frames did — the RON and page PNGs are byte-identical (the shared
     # emitter ignores the per-rect index/duration the old inline path carried).
@@ -481,6 +481,19 @@ def build_spritesheet(
     return pages, manifest
 
 
+def generator_tween_rows(name: str, publication) -> List[str]:
+    """The rows the part flipbook of generator sheet ``name`` tweens: the
+    publication policy's (``declared_tween_rows``), else the locomotion
+    loops, each with its other-facing twin (``FacingRows.tween_rows``). One
+    answer for the recorded and the painted route, resolved before either
+    builds its flipbook (``part_flipbook.resolve_tween_rows``)."""
+    from .part_flipbook import LOCOMOTION_LOOPS
+    from .sheet_build import declared_tween_rows
+
+    declared = declared_tween_rows(name)
+    return publication.tween_rows(LOCOMOTION_LOOPS if declared is None else declared)
+
+
 def _record_part_first(generator, spec, job, name: str, publication, size):
     """Pass 1 of a part-first generator sheet: its part flipbook, recorded and
     not painted, at the source canvas with the origin at its corner, and the
@@ -492,16 +505,17 @@ def _record_part_first(generator, spec, job, name: str, publication, size):
     from .part_flipbook import build_rig_flipbook
 
     rows = [(a, info["frames"], info["duration_ms"]) for a, info in publication.animations.items()]
+    tweened = generator_tween_rows(name, publication)
 
     def render(animation: str, index: int, count: int) -> Image.Image:
         del count
         return publication.render(generator, spec, animation, index, size, job)
 
     try:
-        flipbook = build_rig_flipbook(name, rows, render, None, (0.0, 0.0), size, (), paint=False)
+        flipbook = build_rig_flipbook(name, rows, render, None, (0.0, 0.0), size, tweened, paint=False)
     except Exception as refused:  # noqa: BLE001 - the painted build re-raises a real defect
         print(f"[sheet:{name}] recorded only, refused ({type(refused).__name__}: {str(refused)[:160]}): painting its frames", flush=True)
-        flipbook = build_rig_flipbook(name, rows, render, None, (0.0, 0.0), size, (), paint=True)
+        flipbook = build_rig_flipbook(name, rows, render, None, (0.0, 0.0), size, tweened, paint=True)
     if os.environ.get("AMBITION_PART_FIRST_AUDIT"):
         from .sheet_build import _audit_part_first
 
@@ -578,12 +592,10 @@ def write_spritesheet(
     from .sheet_build import rendering_quality_tier
 
     if flipbooks:
-        from .part_flipbook import LOCOMOTION_LOOPS, REALIZE_PARTS, TWEEN_LINEAR
+        from .part_flipbook import REALIZE_PARTS
 
+        # Its tweens were resolved before its parts were shared (`_record_part_first`).
         flipbook = flipbooks[0]
-        publication = get_generator(job.target).publication_rows(job.animations)
-        flipbook.tweens = {row: TWEEN_LINEAR for row in publication.tween_rows(LOCOMOTION_LOOPS)
-                           if row in flipbook.clips}
         flipbook.realize = REALIZE_PARTS
         print(f"[part flipbook] {flipbook.target}: realize parts (part-first)", flush=True)
         flipbook.write(image_out.parent)
@@ -629,12 +641,7 @@ def publish_generator_flipbook(
     pairs = {row["animation"]: row["mirror_of"] for row in sheet["rows"] if row.get("mirror_of")}
     if pairs != publication.mirror_of:
         raise ValueError("Alternate-facing rows differ from the sheet manifest")
-    tween_rows = None
-    if publication.mirror_of:
-        from .part_flipbook import LOCOMOTION_LOOPS
-        from .sheet_build import declared_tween_rows
-        declared = declared_tween_rows(name)
-        tween_rows = publication.tween_rows(LOCOMOTION_LOOPS if declared is None else declared)
+    tween_rows = generator_tween_rows(name, publication)
 
     def render(animation: str, index: int, count: int) -> Image.Image:
         del count

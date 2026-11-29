@@ -33,13 +33,17 @@ def yaw_at(path: Sequence[Sequence[float]], t: float) -> float:
     return path[-1][1]
 
 
+#: The views a turning clip is drawn from, by body yaw (degrees).
+TURN_VIEWS = {"front_3q": 45., "side": 90., "back_3q": 135.}
+
+
 def view_at(clip: Mapping, t: float, default: str, available) -> str:
     """Resolve the same view for art, effects and hit geometry at time t."""
     path = clip.get("publish_turn")
     if not path:
         return default
     yaw = yaw_at(path, t)
-    choices = {"front_3q": 45., "side": 90., "back_3q": 135.}
+    choices = TURN_VIEWS
     # Prefer the side at a tie. Partial rig sets retain their existing view.
     return min((key for key in choices if key in available),
                key=lambda key: (abs(choices[key]-yaw), abs(choices[key]-90.)),

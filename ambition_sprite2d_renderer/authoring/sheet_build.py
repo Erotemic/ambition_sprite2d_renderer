@@ -729,7 +729,7 @@ def _grid_sheet_rows(target, rendered_rows, fw, fh, label_width, max_dim):
 
 @profile
 def _packed_sheet_rows(target, rendered_rows, fw, fh, max_dim, page_size=4096):
-    """Professional layout: alpha-trim every frame + MaxRects-pack ALL frames
+    """Professional layout: alpha-trim every frame + shelf-pack ALL frames
     freely onto tight square pages (best fill). Frames of one animation may
     span pages, so each frame carries its own `page` (and `off` trim offset);
     the runtime addresses frames per-page. Returns ``(page_sheets, rows_meta,
@@ -834,7 +834,7 @@ def layout_sheet_rows(
     normalized ``rows_meta`` (explicit rects, per-frame ``fpage``/``off``).
 
     ``rendered_rows`` is ``[(anim, nframes, duration_ms, [(frame_img, meta), …]), …]``.
-    ``trim=True`` alpha-trims + MaxRects-packs onto tight pages; ``trim=False``
+    ``trim=True`` alpha-trims + shelf-packs onto tight pages; ``trim=False``
     keeps the legacy one-animation-per-labeled-row grid. Returns
     ``(page_sheets, rows_meta, num_pages)``. Shared by [`build_sheet`] and the
     bespoke boss generators so there is exactly one packer + grid code path."""
@@ -875,6 +875,7 @@ def build_sheet(
     render_clip: Optional[Callable[[str, int], Sequence[Image.Image]]] = None,
     sits_on_ground: bool = False,
     track_parents: Optional[Dict[str, str]] = None,
+    tween_rows: Optional[Sequence[str]] = None,
 ):
     """Build one module target's sheet from a frame callable + rows.
 
@@ -889,6 +890,9 @@ def build_sheet(
     metadata still uses the logical frame.
     ``render_clip`` is ``publish_rig_flipbook``'s, for a target that renders
     a clip at once; only a part-first sheet records through it.
+    ``tween_rows`` are the clips a part-first flipbook tweens
+    (``part_flipbook.resolve_tween_rows``: the publication policy's, else
+    the locomotion loops). The recording optimizes its parts for them.
     ``sits_on_ground``: the sheet's sit rows rest the body on the ground (a dog
     on its haunches), so the game lets it sit wherever it stands; a sheet that
     does not say so has a seated pose, which the game does not take on a bare
@@ -955,6 +959,7 @@ def build_sheet(
     source.part_texel_scale = part_texel_scale
     source.track_parents = dict(track_parents or {})
     source.render_clip = render_clip
+    source.tween_rows = None if tween_rows is None else list(tween_rows)
     source.sits_on_ground = bool(sits_on_ground)
     return render_sheet(source, out_dir, frame_transform_out=frame_transform_out)
 
@@ -1340,7 +1345,7 @@ def render_sheet(source: FrameSource, out_dir: Path, frame_transform_out: Option
     # A combined LABELED PREVIEW (one tall grid image, human-only — never a GPU
     # texture, never installed) is always built so reviewers can see every row.
     # The actual GPU page images come from one of two layouts:
-    #   - trim=True : alpha-trim every frame + MaxRects-pack the animations onto
+    #   - trim=True : alpha-trim every frame + shelf-pack the animations onto
     #     tight pages (the professional packer; reclaims the 84-97% transparent
     #     margins). Each animation stays on one page so the per-row page model
     #     holds; frames carry a trim `off` so the runtime repositions them.
@@ -1607,10 +1612,13 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
     ``rendered_rows`` filled with each frame redrawn from it. The first row's
     first and canonical frames are painted: the body box is measured off
     them, and the canonical picture is published, as a painted sheet's are.
+    Every other frame is the one the final replay check redrew and accepted
+    (``build_rig_flipbook(accepted=...)``), not drawn a second time.
     Returns the flipbook."""
     from . import rigdoc
-    from .part_flipbook import build_rig_flipbook
+    from .part_flipbook import build_rig_flipbook, resolve_tween_rows
 
+    tweened = resolve_tween_rows(source.target, [row for row, _count, _ms in source.rows], getattr(source, "tween_rows", None))
     pad_left, pad_top, pad_right, pad_bottom = frame_padding
     fw, fh = source.frame_size
     logical_size = (fw + pad_left + pad_right, fh + pad_top + pad_bottom)
@@ -1635,31 +1643,43 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
                 frames.append(canvas)
             return frames
 
+    first_row, first_count = source.rows[0][0], int(source.rows[0][1])
+    painted_indices = {0, min(1, first_count - 1)}
+    # The frames the final replay check redraws, at the logical size: the
+    # sheet measures them (the first row's first and canonical frames are
+    # painted instead, below).
+    replayed: Dict[Tuple[str, int], Image.Image] = {}
+
+    def accepted(row, index, image):
+        if row == first_row and index in painted_indices:
+            return
+        replayed[(row, index)] = image if density == 1 else image.resize(logical_size, Image.Resampling.LANCZOS)
+
     try:
-        flipbook = build_rig_flipbook(source.target, source.rows, padded, None, (0.0, 0.0), size, (),
-                                      render_clip=padded_clip, paint=False, track_parents=getattr(source, "track_parents", None))
+        flipbook = build_rig_flipbook(source.target, source.rows, padded, None, (0.0, 0.0), size, tweened,
+                                      render_clip=padded_clip, paint=False, track_parents=getattr(source, "track_parents", None),
+                                      accepted=accepted)
     except Exception as refused:  # noqa: BLE001 - the painted build re-raises a real defect
         # Its paint reads pixels it painted (a swing trail drawn from the
         # frames before it, a piece raster cropped to what it drew): recorded
         # only, those pixels are blank. Its frames are painted for the
         # flipbook, once; still no page.
         print(f"[sheet:{source.target}] recorded only, refused ({type(refused).__name__}: {str(refused)[:160]}): painting its frames", flush=True)
-        flipbook = build_rig_flipbook(source.target, source.rows, padded, None, (0.0, 0.0), size, (),
-                                      render_clip=padded_clip, paint=True, track_parents=getattr(source, "track_parents", None))
+        replayed.clear()
+        flipbook = build_rig_flipbook(source.target, source.rows, padded, None, (0.0, 0.0), size, tweened,
+                                      render_clip=padded_clip, paint=True, track_parents=getattr(source, "track_parents", None),
+                                      accepted=accepted)
     flipbook.texel_scale = density
     if os.environ.get("AMBITION_PART_FIRST_AUDIT"):
         _audit_part_first(source.target, source.rows, flipbook, padded, padded_clip)
-    first_row, first_count = source.rows[0][0], int(source.rows[0][1])
     painted = {index: _pad_rgba_frame(source.render_fn(first_row, index, first_count).convert("RGBA"), frame_padding)
-               for index in {0, min(1, first_count - 1)}}
+               for index in painted_indices}
     for anim, nframes, duration_ms in source.rows:
         frames_data = []
         for frame_idx in range(int(nframes)):
             frame = painted.get(frame_idx) if anim == first_row else None
             if frame is None:
-                frame = flipbook.recompose(anim, frame_idx)
-                if density != 1:
-                    frame = frame.resize(logical_size, Image.Resampling.LANCZOS)
+                frame = replayed.pop((anim, frame_idx))
             clipped = clipped_frame_edges(frame.crop((pad_left, pad_top, pad_left + fw, pad_top + fh)))
             if clipped:
                 clipped_frames.append((anim, frame_idx, ",".join(clipped)))
@@ -1743,6 +1763,11 @@ def _rebased_flipbook(flipbook, frame_size, crop, feet):
     flipbook.clips = {
         row: (duration, [[replace(d, at=(d.at[0] - dx, d.at[1] - dy)) for d in draws] for draws in frames])
         for row, (duration, frames) in flipbook.clips.items()
+    }
+    flipbook.track_geometry = {
+        row: {track: [None if g is None else ((g[0][0] - dx, g[0][1] - dy), (g[1][0] - dx, g[1][1] - dy, g[1][2] - dx, g[1][3] - dy))
+                      for g in frames] for track, frames in tracks.items()}
+        for row, tracks in flipbook.track_geometry.items()
     }
     flipbook.frame_size = tuple(size * density for size in frame_size)
     flipbook.feet = tuple(foot * density for foot in feet)

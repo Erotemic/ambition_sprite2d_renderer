@@ -1113,15 +1113,16 @@ def _record_parts(rows: List[Tuple[str, str, int, int]]):
     A painter the recording refuses is painted for its draws instead."""
     import os
 
-    from ...authoring.part_flipbook import build_rig_flipbook
+    from ...authoring.part_flipbook import build_rig_flipbook, resolve_tween_rows
 
     flip_rows = [(source, frames, ms) for _row, source, frames, ms in rows]
     size = (FRAME_W, FRAME_H)
+    tweened = resolve_tween_rows(TARGET_NAME, [source for source, _frames, _ms in flip_rows])
     try:
-        flipbook = build_rig_flipbook(TARGET_NAME, flip_rows, render_sandbag_frame, None, (0.0, 0.0), size, (), paint=False)
+        flipbook = build_rig_flipbook(TARGET_NAME, flip_rows, render_sandbag_frame, None, (0.0, 0.0), size, tweened, paint=False)
     except Exception as refused:  # noqa: BLE001 - the painted build re-raises a real defect
         print(f"[sheet:{TARGET_NAME}] recorded only, refused ({type(refused).__name__}: {str(refused)[:160]}): painting its frames", flush=True)
-        flipbook = build_rig_flipbook(TARGET_NAME, flip_rows, render_sandbag_frame, None, (0.0, 0.0), size, (), paint=True)
+        flipbook = build_rig_flipbook(TARGET_NAME, flip_rows, render_sandbag_frame, None, (0.0, 0.0), size, tweened, paint=True)
     if os.environ.get("AMBITION_PART_FIRST_AUDIT"):
         from ...authoring.sheet_build import _audit_part_first
 

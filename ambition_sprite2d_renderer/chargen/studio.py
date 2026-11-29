@@ -166,34 +166,94 @@ def sweep_values(dotted: str, steps: int = 7) -> List[Any]:
 _POSED: Dict[str, Any] = {}
 
 
-def spec_key(spec_dict: Mapping[str, Any]) -> str:
-    return hashlib.sha1(json.dumps(complete(spec_dict).to_dict(), sort_keys=True).encode()).hexdigest()[:16]
+def _posing_code() -> str:
+    """The digest of the code that poses a spec (the generator, the rig
+    document and its binding). Read once: a server picks up an edit to it
+    when it restarts, and the disk cache then stops matching."""
+    global _POSING_CODE
+    if _POSING_CODE is None:
+        package = RENDERER / "ambition_sprite2d_renderer"
+        digest = hashlib.sha1()
+        for path in [*sorted((package / "chargen").glob("*.py")), package / "authoring" / "rigdoc.py",
+                     package / "authoring" / "humanoid_svg_rig.py"]:
+            digest.update(path.name.encode() + b"\0" + path.read_bytes())
+        _POSING_CODE = digest.hexdigest()
+    return _POSING_CODE
 
 
-def _rigged(spec_dict: Mapping[str, Any]):
+_POSING_CODE: Optional[str] = None
+
+
+#: The owner of a resident's whole recipe (its gear, grip and rows): a
+#: named-target preview poses through it, as its publication does. Imported
+#: by name when a preview names a recipe; the generator does not depend on it.
+RESIDENT_OWNER = "ambition_sprite2d_renderer.targets.characters.townsfolk"
+
+
+def _resident_owner():
+    import importlib
+
+    return importlib.import_module(RESIDENT_OWNER)
+
+
+def spec_key(spec_dict: Mapping[str, Any], game: Optional[Mapping[str, Any]] = None) -> str:
+    """The posed rigs' key: everything they are made from. The completed
+    spec; the art files it draws (its overlay, the expression profiles),
+    read each time, so an edit to an overlay alone poses afresh; the posing
+    code; and for a named target, its recipe (``game``) and the code that
+    applies it (its gear)."""
+    from .face import EXPRESSION_PROFILES
+    from .overlay import path_of
+
+    spec = complete(spec_dict)
+    digest = hashlib.sha1(json.dumps(spec.to_dict(), sort_keys=True).encode())
+    art = sorted(EXPRESSION_PROFILES.glob("*.json")) + ([path_of(spec.overlay)] if getattr(spec, "overlay", "") else [])
+    if game is not None:
+        digest.update(b"\0game\0" + json.dumps(game, sort_keys=True).encode())
+        art += list(_resident_owner().RECIPE_CODE)
+    for path in art:
+        digest.update(b"\0" + path.name.encode() + b"\0" + (path.read_bytes() if path.is_file() else b"<absent>"))
+    digest.update(_posing_code().encode())
+    return digest.hexdigest()[:16]
+
+
+def _rigged(spec_dict: Mapping[str, Any], game: Optional[Mapping[str, Any]] = None):
+    """The posed character of ``spec_dict``: the spec alone (every library
+    clip, no gear: the generator's playground), or with ``game``, the named
+    target as it is published (its gear, grip, rows and mirrored side,
+    through the resident's own recipe)."""
     from .rig import find_rigs, write_character
     from .sheets import RiggedCharacter
 
-    key = spec_key(spec_dict)
+    key = spec_key(spec_dict, game)
     if key not in _POSED:
         out = CACHE / key
+        rows = None
+        if game is not None:
+            owner = _resident_owner()
+            owner.check_game(Path("(the page's resident)"), {"game": dict(game)})
+            rows = owner.publication_rows(game)
         if not (out / "done").exists():
-            write_character(complete(spec_dict), out)
+            if game is None:
+                write_character(complete(spec_dict), out)
+            else:
+                owner.write_resident(complete(spec_dict), dict(game), out)
             (out / "done").write_text("")
         rigs = find_rigs(out)
-        some = json.loads(next(iter(rigs.values())).read_text())
+        if rows is None:
+            rows = list(json.loads(next(iter(rigs.values())).read_text())["chargen"]["publish_views"])
         _POSED.clear()  # one posed character at a time: rigs are large
-        _POSED[key] = RiggedCharacter(rigs, list(some["clips"]))
+        _POSED[key] = RiggedCharacter(rigs, rows, find_rigs(out, mirrored=True) if game is not None else None)
     return _POSED[key]
 
 
-def _clips(spec_dict: Mapping[str, Any]) -> List[Dict[str, Any]]:
-    rc = _rigged(spec_dict)
+def _clips(spec_dict: Mapping[str, Any], game: Optional[Mapping[str, Any]] = None) -> List[Dict[str, Any]]:
+    rc = _rigged(spec_dict, game)
     return [{"name": n, "frames": f, "ms": ms, "view": rc.views.get(n, "side")} for n, f, ms in rc.rows()]
 
 
-def _pose_frames(spec_dict: Mapping[str, Any], clip: str) -> Dict[str, Any]:
-    rc = _rigged(spec_dict)
+def _pose_frames(spec_dict: Mapping[str, Any], clip: str, game: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
+    rc = _rigged(spec_dict, game)
     counts = {n: (f, ms) for n, f, ms in rc.rows()}
     frames, ms = counts[clip]
     images = [rc.render_frame(clip, i, frames) for i in range(frames)]
@@ -298,10 +358,11 @@ class Studio:
                                                               for n in names]]}
 
     def clips(self, body: Mapping[str, Any]) -> Dict[str, Any]:
-        return {"key": spec_key(body["spec"]), "clips": self.pose.submit(_clips, body["spec"]).result()}
+        game = body.get("game")
+        return {"key": spec_key(body["spec"], game), "clips": self.pose.submit(_clips, body["spec"], game).result()}
 
     def posed(self, body: Mapping[str, Any]) -> Dict[str, Any]:
-        return self.pose.submit(_pose_frames, body["spec"], body["clip"]).result()
+        return self.pose.submit(_pose_frames, body["spec"], body["clip"], body.get("game")).result()
 
 
 def _handler(studio: Studio):

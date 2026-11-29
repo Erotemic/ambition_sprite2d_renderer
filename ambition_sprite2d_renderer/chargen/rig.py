@@ -102,9 +102,11 @@ def _esc(text: str) -> str:
 
 
 def character_svg(spec: CharacterSpec, views: Sequence[View] = VIEWS, *, joints: bool = True,
-                  state: Optional[Mapping[str, float]] = None, features: Optional[Mapping[str, bool]] = None) -> str:
-    """The multiview SVG of ``spec``: one cell per view, left to right."""
-    _fig, drawn = draw_views(spec, views)
+                  state: Optional[Mapping[str, float]] = None, features: Optional[Mapping[str, bool]] = None,
+                  drawn: Optional[Tuple[Figure, List[DrawnView]]] = None) -> str:
+    """The multiview SVG of ``spec``: one cell per view, left to right.
+    ``drawn`` is ``draw_views(spec, views)`` when the caller has it already."""
+    _fig, drawn = drawn if drawn is not None else draw_views(spec, views)
     w = CELL_W * len(drawn)
     out = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -299,26 +301,43 @@ def _head_on_neck(fig: Figure, view: View, doc: dict) -> List[dict]:
 
 def build_rigs(spec: CharacterSpec, svg_path: Path, rig_dir: Path, views: Sequence[View] = VIEWS, *, clips=None,
                grip: str = "blade", clips_of: Optional[Mapping[str, Path]] = None,
-               frame_bottom_padding: int = 0) -> Dict[str, Path]:
+               frame_bottom_padding: int = 0, rows: Optional[Sequence[str]] = None,
+               drawn: Optional[Tuple[Figure, List[DrawnView]]] = None) -> Dict[str, Path]:
     """One ``.rig.json`` per view, bound to ``svg_path``, with its clips
     (``clips(fig, view, doc) -> {name: clip}``; the motion library by
     default, its item clips posed for the grip class ``grip``).
     ``clips_of``: rigs by view key whose clips and published views these
     take as they are (the mirrored figure's, on the same skeleton).
-    ``frame_bottom_padding`` adds canvas space below the planted ground line."""
+    ``frame_bottom_padding`` adds canvas space below the planted ground line.
+    ``rows``: the sheet rows these rigs are for. Each view then holds only
+    the library clips those rows draw from it (``sheets.row_demand``),
+    instead of the whole library solved in every view. ``drawn`` is
+    ``draw_views(spec, views)`` when the caller has it already.
+
+    Every rig records the sheet's whole row policy (``publish_views``: each
+    clip and the view it is drawn from), not only its own clips."""
     rig_dir = Path(rig_dir)
     rig_dir.mkdir(parents=True, exist_ok=True)
-    fig, drawn = draw_views(spec, views)
-    from .motion import publish_views
+    fig, drawn = drawn if drawn is not None else draw_views(spec, views)
+    demand = None
+    views_of: Dict[str, str] = {}
+    if clips_of is None:
+        from .motion import build_library, publish_views
 
-    if clips is None:
-        from functools import partial
+        library = build_library(fig, grip) if clips is None or rows is not None else None
+        if rows is not None:
+            from .sheets import row_demand
 
-        from .motion import library_clips
+            demand = row_demand(rows, library, [dv.view.key for dv in drawn])
+        if clips is None:
+            from functools import partial
 
-        clips = partial(library_clips, grip=grip)
-    views_of = publish_views(fig)
+            from .motion import library_clips
+
+            clips = partial(library_clips, grip=grip, library=library)
+        views_of = publish_views(fig, library)
     out: Dict[str, Path] = {}
+    docs = []
     for dv in drawn:
         doc = view_document(spec, fig, dv, svg_path, rig_dir)
         doc["frame"]["height"] += frame_bottom_padding
@@ -327,9 +346,17 @@ def build_rigs(spec: CharacterSpec, svg_path: Path, rig_dir: Path, views: Sequen
             doc["clips"] = twin["clips"]
             doc["chargen"]["publish_views"] = twin["chargen"]["publish_views"]
         else:
-            doc["clips"] = clips(fig, dv.view, doc)
-            # Which view the sprite sheet draws each clip from.
-            doc["chargen"]["publish_views"] = {name: views_of.get(name, "side") for name in doc["clips"]}
+            doc["clips"] = clips(fig, dv.view, doc) if demand is None else clips(fig, dv.view, doc, names=demand[dv.view.key])
+        docs.append(doc)
+    if clips_of is None:
+        # Which view the sprite sheet draws each clip from: the clips of
+        # every view, in library order.
+        names = {name for doc in docs for name in doc["clips"]}
+        policy = {name: view for name, view in views_of.items() if name in names}
+        policy.update({name: "side" for name in sorted(names - set(policy))})
+        for doc in docs:
+            doc["chargen"]["publish_views"] = dict(policy)
+    for doc, dv in zip(docs, drawn):
         doc["chargen"]["grip"] = grip
         path = rig_dir / f"{doc['name']}.rig.json"
         path.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf8")
@@ -359,11 +386,13 @@ class CharacterFiles:
 
 
 def write_character(spec: CharacterSpec, out_dir: Path, *, rigs: bool = True, grip: str = "blade",
-                    frame_bottom_padding: int = 0, clips=None) -> CharacterFiles:
+                    frame_bottom_padding: int = 0, clips=None, rows: Optional[Sequence[str]] = None) -> CharacterFiles:
     """``<out>/<slug>.chargen.json``, ``<slug>.svg`` and, when ``rigs``, one
     ``<slug>_<view>.rig.json`` per view (item clips posed for ``grip``); for
     a one-sided character, the mirrored figure's SVG and rigs too.
-    ``clips`` is the optional clip authoring callback accepted by ``build_rigs``.
+    ``clips`` is the optional clip authoring callback accepted by ``build_rigs``;
+    ``rows`` limits the rigs to the clips those sheet rows draw (``build_rigs``).
+    The SVG keeps every view. Each figure is drawn once, for its SVG and its rigs.
     """
     if frame_bottom_padding < 0:
         raise ValueError("frame_bottom_padding cannot be negative")
@@ -372,16 +401,19 @@ def write_character(spec: CharacterSpec, out_dir: Path, *, rigs: bool = True, gr
     name = slug(spec.name)
     spec_path = spec.save(out_dir / f"{name}.chargen.json")
     svg_path = out_dir / f"{name}.svg"
-    svg_path.write_text(character_svg(spec), encoding="utf8")
-    rig_paths = build_rigs(spec, svg_path, out_dir, grip=grip, clips=clips, frame_bottom_padding=frame_bottom_padding) if rigs else {}
+    drawn = draw_views(spec)
+    svg_path.write_text(character_svg(spec, drawn=drawn), encoding="utf8")
+    rig_paths = build_rigs(spec, svg_path, out_dir, grip=grip, clips=clips, frame_bottom_padding=frame_bottom_padding,
+                           rows=rows, drawn=drawn) if rigs else {}
     mirrored: Dict[str, Path] = {}
     if one_sided(spec):
         views = mirrored_views()
+        drawn = draw_views(spec, views)
         mirrored_svg = out_dir / f"{name}.mirrored.svg"
-        mirrored_svg.write_text(character_svg(spec, views), encoding="utf8")
+        mirrored_svg.write_text(character_svg(spec, views, drawn=drawn), encoding="utf8")
         if rigs:
             mirrored = build_rigs(spec, mirrored_svg, out_dir, views, grip=grip, clips_of=rig_paths,
-                                  frame_bottom_padding=frame_bottom_padding)
+                                  frame_bottom_padding=frame_bottom_padding, drawn=drawn)
     return CharacterFiles(spec_path, svg_path, rig_paths, mirrored)
 
 
