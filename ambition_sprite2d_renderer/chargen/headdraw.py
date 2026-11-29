@@ -1544,11 +1544,32 @@ def facial_hair_parts(ctx: Ctx) -> List[Part]:
 
     col = ctx.hair
     beard_loft = Loft(list(hd.keys) + [RingKey(fig.fy(1.07), 0.08 * hh, 0.26 * hh, 0.0, 0.0, 0.05 * hh, 2.0)], list(hd.bumps))
+    if kind == "full_beard" and fig.spec.hair.beard_length > 0:
+        length = fig.spec.hair.beard_length
+        # Keep the cheek and mouth surface. Extend the chin as one beard,
+        # with a tapered cross-section, instead of adding a second piece.
+        top = fig.fy(0.83)
+        root = hd.section(top)
+        end = 1.07 + 0.72 * length
+        beard_loft = Loft([k for k in hd.keys if k.y < top] + [
+            RingKey(top, root.rx, root.rzf, root.rzb, root.cl, root.cz, root.sq),
+            RingKey(fig.fy(0.99), 0.28 * hh, 0.35 * hh, 0.16 * hh, 0, 0.04 * hh, 2),
+            RingKey(fig.fy(1.0 + (end - 1.0) * 0.53), 0.21 * hh, 0.30 * hh, 0.08 * hh, 0, 0.07 * hh, 2),
+            RingKey(fig.fy(end), 0.015 * hh, 0.04 * hh, 0.015 * hh, 0, 0.12 * hh, 2),
+        ], list(hd.bumps), shape_preserving=True)
     if kind == "stubble":
         pt.flat(loft_region(ctx.view, beard_loft.shell(0.12), fig.fy(0.5), fig.fy(1.0), all_of(beard, lips_out)), mix(ctx.skin, dark_of(ctx.hair), 0.18))
     if kind == "full_beard":
         sh = beard_loft.shell(0.35 + 0.02 * hh)
         shaded_region(ctx, pt, sh, fig.fy(0.5), sh.bottom, col, all_of(beard, lips_out), shade_frac=0.25, shade_cap=0.08 * hh)
+        if fig.spec.hair.beard_length > 0:
+            for a in (-72, -43, -12, 25, 56, 81):
+                start = fig.fy(1.0)
+                span = beard_loft.bottom - start
+                strand = [(a, start), (a * 0.86, start + 0.36 * span),
+                          (a * 0.72 + 4, start + 0.72 * span), (a * 0.6 + 3, start + 0.9 * span)]
+                for run in surface_line(ctx, sh, strand, out=0.035, thresh=0.24):
+                    pt.line(run, shade(col, 0.24), FINE * 0.72, smooth=True)
     if kind == "goatee":
         sh = beard_loft.shell(0.3)
         shaded_region(ctx, pt, sh, fig.fy(mf), sh.bottom, col, goatee, shade_frac=0.25, shade_cap=0.05 * hh)

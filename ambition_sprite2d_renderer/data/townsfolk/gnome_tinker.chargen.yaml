@@ -1,0 +1,114 @@
+schema: ambition-chargen-v1
+name: Tinker Gnome
+base: broad_female
+seed: 102
+family: gnome
+body:
+  head: 0.18
+  legs: 0.92
+  arms: 0.96
+  neck: 0.82
+  limbs: 1.14
+  trapezius: 0.8
+  limb_definition: 0.7
+  height_cm: 108
+  shoulders: 1.15
+  chest: 1.2
+  waist: 1.29
+  hips: 1.16
+  belly: 0.38
+  age: 0.42
+  bust: 0.15
+  bust_profile: natural
+face:
+  eye_shape: almond
+  eye_size: 1.0
+  brow: straight
+  nose: broad
+  nose_size: 1.22
+  jaw: wide
+  ears: 1.12
+  ear_angle: 0.5
+  relief: 0.75
+  jaw_roundness: 0.85
+  mouth: neutral
+  jaw_width: 1.05
+hair:
+  style: short
+  facial: none
+  volume: 0.66
+  length: 0.3
+palette:
+  skin: '#ad7953'
+  hair: '#43342d'
+  eyes: '#57452e'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: v
+  tucked: true
+  top_fit: relaxed
+  outer: vest
+  bottom: trousers
+  fit: regular
+  shoes: boots
+  shoe_style: chunky
+  hat: none
+  accessories:
+  - belt
+  accent_color: '#bb9455'
+  wardrobe: []
+  top_color: '#c5b99a'
+  outer_color: '#685143'
+  bottom_color: '#536b70'
+  shoe_color: '#513b30'
+  hat_color: '#526b86'
+game:
+  character_id: gnome_tinker
+  description: A practical gnome in a blue cap and a leather vest. Wears rolled sleeves
+    and heavy boots.
+  gear:
+  - gnome_cap
+  rows:
+  - idle
+  - idle_back
+  - walk
+  - walk_away
+  - walk_toward
+  - run
+  - jump
+  - fall
+  - land
+  - talk
+  - interact
+  - turnaround
+  - turn_away
+  - fight_idle
+  - fight_walk
+  - attack_side
+  - jab
+  - hurt
+  - death
+  - death_idle
+  - hit_high
+  - hit_mid
+  - hit_low
+  - hit_air
+  - launch_up
+  - launch_horizontal
+  - launch_down
+  - tumble
+  - prone_face_up
+  - prone_face_down
+  - getup
+  - grabbed
+  grip: blade
+  identity_kind: species
+  concept: woodland gnome
+  frame_bottom_padding: 40
+  action_set: gnome_brawl
+  traits:
+  - fantasy
+  - fey
+  - gnome
+  jump: true

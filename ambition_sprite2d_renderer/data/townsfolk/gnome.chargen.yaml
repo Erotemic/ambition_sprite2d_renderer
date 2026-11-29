@@ -1,0 +1,114 @@
+schema: ambition-chargen-v1
+name: Gnome
+base: broad_male
+seed: 101
+family: gnome
+body:
+  head: 0.18
+  legs: 0.92
+  arms: 0.96
+  neck: 0.82
+  limbs: 1.14
+  trapezius: 0.8
+  limb_definition: 0.7
+  height_cm: 104
+  shoulders: 1.2
+  chest: 1.3
+  waist: 1.38
+  hips: 1.22
+  belly: 0.72
+  age: 0.65
+  bust: 0
+face:
+  eye_shape: almond
+  eye_size: 1.08
+  brow: heavy
+  nose: button
+  nose_size: 1.25
+  jaw: round
+  ears: 1.12
+  ear_angle: 0.5
+  relief: 0.75
+  jaw_roundness: 0.85
+  mouth: neutral
+  brow_weight: 1.18
+  jaw_width: 1.08
+hair:
+  style: side_part
+  facial: full_beard
+  length: 0.65
+  volume: 0.6
+  beard_length: 0.73
+palette:
+  skin: '#d7a378'
+  hair: '#d4c5ad'
+  eyes: '#675a40'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: v
+  tucked: true
+  top_fit: relaxed
+  outer: none
+  bottom: trousers
+  fit: regular
+  shoes: boots
+  shoe_style: chunky
+  hat: none
+  accessories:
+  - belt
+  accent_color: '#bb9455'
+  wardrobe: []
+  top_color: '#647c50'
+  bottom_color: '#594736'
+  shoe_color: '#604333'
+  hat_color: '#a84b38'
+game:
+  character_id: gnome
+  description: A compact woodland gnome in a red felt cap, a green tunic and sturdy
+    boots. A beard is an independent appearance choice.
+  gear:
+  - gnome_cap
+  rows:
+  - idle
+  - idle_back
+  - walk
+  - walk_away
+  - walk_toward
+  - run
+  - jump
+  - fall
+  - land
+  - talk
+  - interact
+  - turnaround
+  - turn_away
+  - fight_idle
+  - fight_walk
+  - attack_side
+  - jab
+  - hurt
+  - death
+  - death_idle
+  - hit_high
+  - hit_mid
+  - hit_low
+  - hit_air
+  - launch_up
+  - launch_horizontal
+  - launch_down
+  - tumble
+  - prone_face_up
+  - prone_face_down
+  - getup
+  - grabbed
+  grip: blade
+  identity_kind: species
+  concept: woodland gnome
+  frame_bottom_padding: 40
+  action_set: gnome_brawl
+  traits:
+  - fantasy
+  - fey
+  - gnome
+  jump: true

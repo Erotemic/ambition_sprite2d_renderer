@@ -47,7 +47,20 @@ def load(path: Path) -> Tuple[CharacterSpec, dict]:
 
 def _metadata(path: Path) -> dict:
     spec, game = load(path)
-    return actor_metadata(spec, character_id=game["character_id"], description=game["description"])
+    return _game_metadata(spec, game)
+
+
+def _game_metadata(spec: CharacterSpec, game: dict) -> dict:
+    """Apply optional authored actor metadata to a resident."""
+    meta = actor_metadata(spec, character_id=game["character_id"], description=game["description"])
+    if "action_set" in game:
+        meta["actions"]["default_preset"] = game["action_set"]
+    if "traits" in game:
+        meta["body"]["traits"] += game["traits"]
+        meta["tags"] += game["traits"]
+    if "jump" in game:
+        meta["capabilities"]["traversal"]["jump"] = game["jump"]
+    return meta
 
 
 def publication_rows(game: dict) -> list[str]:
@@ -101,7 +114,7 @@ def _make(path: Path):
     def render(out_dir: str | Path, **opts):
         del opts
         spec, game = load(path)
-        meta = actor_metadata(spec, character_id=game["character_id"], description=game["description"])
+        meta = _game_metadata(spec, game)
         rows = publication_rows(game)
         grip = game.get("grip", "blade")
         rigs, mirrored = _rigs(path, spec, grip, Path(out_dir))

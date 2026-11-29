@@ -1,0 +1,116 @@
+schema: ambition-chargen-v1
+name: Forager Gnome
+base: average_female
+seed: 103
+family: gnome
+body:
+  head: 0.18
+  legs: 0.92
+  arms: 0.96
+  neck: 0.82
+  limbs: 1.14
+  trapezius: 0.8
+  limb_definition: 0.7
+  height_cm: 98
+  shoulders: 0.91
+  chest: 1.04
+  waist: 1.02
+  hips: 1.16
+  belly: 0.26
+  age: 0.24
+  bust: 0.12
+  bust_profile: natural
+face:
+  eye_shape: almond
+  eye_size: 1.14
+  brow: arched
+  nose: button
+  nose_size: 1.12
+  jaw: round
+  ears: 1.12
+  ear_angle: 0.5
+  relief: 0.75
+  jaw_roundness: 0.85
+  mouth: neutral
+  jaw_width: 0.94
+hair:
+  style: braid
+  facial: none
+  volume: 0.52
+  length: 0.75
+palette:
+  skin: '#e1b28b'
+  hair: '#99513a'
+  eyes: '#526c46'
+outfit:
+  top: tunic
+  sleeves: long
+  neckline: v
+  tucked: true
+  top_fit: relaxed
+  outer: coat
+  bottom: trousers
+  fit: regular
+  shoes: boots
+  shoe_style: chunky
+  hat: none
+  accessories:
+  - belt
+  accent_color: '#bb9455'
+  wardrobe: []
+  top_color: '#bba45e'
+  outer_length: hip
+  outer_color: '#557459'
+  outer_open: true
+  bottom_color: '#776052'
+  shoe_color: '#674b3a'
+  hat_color: '#78834c'
+game:
+  character_id: gnome_forager
+  description: A woodland gnome in a moss-green felt cap, a short coat and field boots.
+    Braided hair and a narrow frame distinguish this appearance.
+  gear:
+  - gnome_cap
+  rows:
+  - idle
+  - idle_back
+  - walk
+  - walk_away
+  - walk_toward
+  - run
+  - jump
+  - fall
+  - land
+  - talk
+  - interact
+  - turnaround
+  - turn_away
+  - fight_idle
+  - fight_walk
+  - attack_side
+  - jab
+  - hurt
+  - death
+  - death_idle
+  - hit_high
+  - hit_mid
+  - hit_low
+  - hit_air
+  - launch_up
+  - launch_horizontal
+  - launch_down
+  - tumble
+  - prone_face_up
+  - prone_face_down
+  - getup
+  - grabbed
+  grip: blade
+  identity_kind: species
+  concept: woodland gnome
+  frame_bottom_padding: 40
+  action_set: gnome_brawl
+  traits:
+  - fantasy
+  - fey
+  - gnome
+  jump: true

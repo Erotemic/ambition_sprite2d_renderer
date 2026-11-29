@@ -133,6 +133,35 @@ def wizard_hat(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     return [Part("wizard_hat", "head", 58.0, pt.els, "Wizard's hat")]
 
 
+def gnome_cap(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
+    """A soft felt cap. The bend and the turned edge follow the head."""
+    fig = ctx.fig
+    hh = fig.hh
+    sit = fig.crown + 0.24 * hh
+    base = fig.skull.section(sit)
+    # Leave room for the hair and ears. Draw one surface in every view.
+    rx = base.rx + 0.095 * hh
+    front = base.rzf + 0.11 * hh
+    back = base.rzb + 0.11 * hh
+
+    def ring(h, w, rake=0.0):
+        return RingKey(sit - h * hh, rx * w, front * w, back * w,
+                       base.cl, base.cz - rake * hh)
+
+    crown = Loft([ring(0.76, 0.018, 0.28), ring(0.69, 0.20, 0.23),
+                  ring(0.48, 0.46, 0.13), ring(0.24, 0.80, 0.045),
+                  ring(0.08, 1.02), ring(-0.035, 1.02)])
+    cloth = fig.spec.outfit.hat_color
+    pt = ctx.new()
+    shaded_region(ctx, pt, crown, crown.top, crown.bottom, cloth, lit=True)
+    # A short folded band, not a wizard's wide brim.
+    band = Loft([ring(0.13, 1.035), ring(0.035, 1.075), ring(-0.06, 1.04)])
+    shaded_region(ctx, pt, band, band.top, band.bottom, shade(cloth, 0.12), lit=True)
+    for run in surface_line(ctx, band, [(a, sit - 0.04 * hh) for a in range(-180, 181, 10)], out=0.04):
+        pt.line(run, shade(cloth, 0.25), FINE * 0.7, smooth=True)
+    return [Part("gnome_cap", "head", 58.0, pt.els, "Felt cap")]
+
+
 def chef_toque(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
     """A brimless linen toque with a folded band and a pleated crown."""
     fig = ctx.fig
@@ -230,6 +259,7 @@ def head_torch(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
 GEAR: Dict[str, Callable[[Ctx, Dict[str, float]], List[Part]]] = {
     "laser_sword": laser_sword,
     "calculator": calculator,
+    "gnome_cap": gnome_cap,
     "wizard_hat": wizard_hat,
     "chef_toque": chef_toque,
     "apron_spoon": apron_spoon,

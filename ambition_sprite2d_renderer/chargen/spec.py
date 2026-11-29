@@ -214,6 +214,9 @@ class Hair:
     ornaments: int = 0
     ornament_color: str = ""
 
+    #: Extra length of a full beard, from 0 (short) to 1 (long).
+    beard_length: float = 0.0
+
 
 @dataclass
 class Head:
@@ -511,7 +514,7 @@ def _section_from_dict(kind, value: Mapping[str, Any], where: str):
 
 #: The hard limits a spec, generated or hand-edited, must keep (inclusive).
 BOUNDS: Dict[str, Tuple[float, float]] = {
-    "body.height_cm": (145.0, 205.0),
+    "body.height_cm": (80.0, 205.0),
     "body.head": (0.135, 0.185),
     "body.shoulders": (0.8, 1.25),
     "body.chest": (0.8, 1.35),
@@ -543,6 +546,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "face.ear_angle": (0.0, 1.0),
     "hair.volume": (0.0, 1.0),
     "hair.length": (0.0, 1.0),
+    "hair.beard_length": (0.0, 1.0),
     "head.muzzle": (0.6, 1.4),
     "head.stop": (0.3, 1.6),
     "head.skull": (0.85, 1.2),

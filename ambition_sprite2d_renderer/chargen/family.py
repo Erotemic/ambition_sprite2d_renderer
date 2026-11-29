@@ -178,6 +178,24 @@ FAMILIES["void"] = Family(
     style=Style(key="void", ink="#f4f4f4", outline=1.25, fine=1.3, shade_tint="#000000", shade_mix=1.6, rim=0.11, rim_mix=0.9),
 )
 
+# Compact adult fey. Keep the standard joint and garment construction.
+FAMILIES["gnome"] = Family(
+    "gnome",
+    "A short, stocky adult with a large head, short legs, broad hands and boots.",
+    body=Proportions(
+        hip=0.315, belt=0.73, neck_base=0.10, shoulder_drop=0.28,
+        head=1.49, head_width=1.26, head_depth=1.12,
+        neck_r=1.12, shoulders=1.34, torso=1.30,
+        arm_r=(1.17, 1.20, 1.24), arms=0.85, arm_splay=13.0,
+        leg_r=(1.08, 1.12, 1.15, 1.2), hand=1.22,
+        foot=(1.24, 1.38, 1.12),
+    ),
+    face=FaceStyle(eye=1.16, eye_open=0.96, nose=1.28, nose_width=1.25,
+                   brow=1.15, mouth=1.05, lash=0.8),
+    style=Style(key="gnome", ink="#30251f", outline=1.12, fine=1.15,
+                shade_tint="#493329", shade_mix=1.0),
+)
+
 DEFAULT = "standard"
 
 
