@@ -1,0 +1,583 @@
+"""Monty Carlo's prize convertible, and the artwork for A NEW CAR.
+
+A single projected mid-century roadster: four physical wheels, a sprung
+chassis, cockpit and removable gift bow. Combat animates the headlamp eyes and grille, suspension and damage.
+The ordinary prize and prop have no face. Movement and damage belong to the game.
+"""
+from __future__ import annotations
+from dataclasses import dataclass, replace
+import math
+from pathlib import Path
+import sys
+
+from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.sheet_build import build_sheet
+from ...chargen.geometry import View, hull
+from ...core.measure import body_metrics_for_box
+from ._part_scene import PartScene
+from ._magic_character_art import smooth, track
+
+TARGET_NAME = 'math_show_car'
+FRAME_SIZE = (420, 208)
+GROUND = 199.
+# Preserve the earlier prize's logical scale, not the width of smoke or bow.
+BODY_BOX = (5, 94, 415, 206)
+SIDE_YAW = 77.
+# Slightly more frontal combat view to keep both the face and bumper readable.
+BOSS_YAW = 66.
+TURN_YAWS = tuple(SIDE_YAW*(1-i/6) for i in range(13))
+BASE_ROWS = [('idle',12,110),('walk',12,55),('turnaround',13,40),
+             ('notice',8,80),('boss_idle',12,110),('boss_turnaround',13,40),
+             ('windup',18,50),('attack_side',12,50),('recover',16,50),
+             ('brake',12,50),('hit',6,45),('donut',24,55),
+             ('death',16,85),('death_idle',12,110)]
+# Persistent condition is selected by the encounter, not inferred from time
+# or baked into the normal prize. All playable boss phases have variants.
+DAMAGE_LEVELS = {'_damaged': .38, '_critical': .72}
+BOSS_ROWS = {'boss_idle','boss_turnaround','windup','attack_side','recover','brake','hit','donut'}
+BASE_ROWS += [(r+suffix,n,ms) for r,n,ms in BASE_ROWS if r in BOSS_ROWS
+              for suffix in DAMAGE_LEVELS]
+MIRROR_OF = {row+'~mirrored':row for row,_,_ in BASE_ROWS}
+ROWS = BASE_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in BASE_ROWS]
+LOOPS = {'idle','walk','boss_idle','death_idle','donut'}
+
+def split_condition(row):
+    for suffix,damage in DAMAGE_LEVELS.items():
+        if row.endswith(suffix): return row[:-len(suffix)],damage
+    return row,0.
+
+# The projected donut is sampled (not interpolated as a flat image).
+TWEENS = [r for r,_,_ in ROWS if split_condition(MIRROR_OF.get(r,r))[0]
+          in {'idle','walk','boss_idle','death_idle'}]
+INK='#321b24'; RED='#bb2836'; DARK='#671b2b'; MID='#941e31'; LIGHT='#e34b47'; HI='#ff9580'
+CHROME='#c5ccd0'; STEEL='#717f8b'; WHITE='#fff7e7'; BLACK='#24212b'; RUBBER='#34343f'
+CREAM='#f2deb4'; LEATHER='#bd9872'; GLASS='#8cbac7'; GLASS_DARK='#4b7184'; GOLD='#dfad42'; GOLD_DARK='#91601c'; GOLD_HI='#ffe7a2'
+AXLES=(-105.,112.); HALF_TRACK=54.; RADIUS=27.
+TRACK_PARENTS={'cockpit':'chassis','hood':'chassis','ribbon':'chassis','bow':'chassis',
+               'lamp_left':'chassis','lamp_right':'chassis','grille_expression':'chassis',
+               'tail_left':'chassis','tail_right':'chassis','damage':'chassis','steam':'chassis'}
+for end in ('rear','front'):
+    for side in ('left','right'):
+        TRACK_PARENTS[f'{end}_{side}_hub']=f'{end}_{side}_tire'
+
+ACTOR_METADATA={
+    'actor':{'character_id':TARGET_NAME,'display_name':'The Car'},
+    'body':{'body_plan':'vehicle','body_kind':'Wide','mass_class':'Medium','traits':['vehicle','car','prize','game_show'],'locomotion_hint':'Walk'},
+    'visual':{'default_pose':'idle','portrait':{'animation':'idle','frame':0}},
+    'tags':['art','vehicle','prize'],
+    'authoring_description': 'A fictional 1950s red convertible, with whitewall tires, chrome brightwork, cream upholstery and an optional gold prize bow. The game-show reveal borrows the prize-car convention; the hostile car and its attacks are invented. The same physical car serves both the ordinary prize and boss artwork.',
+    'animation_bindings':{k:{'animation':v,'events':[]} for k,v in {
+        'default':'idle','locomotion.walk':'walk','locomotion.turnaround':'turnaround',
+        'combat.hurt':'hit','combat.death':'death','action.melee.primary':'attack_side'}.items()},
+}
+
+@dataclass(frozen=True)
+class Pose:
+    lift:float=0.
+    tilt:float=0.
+    roll:float=0.
+    flat:float=0.
+    lamp:float=0.
+    smoke:float=0.
+    damage:float=0.
+    hood:float=0.
+    ribbon:float=0.
+    phase:float=0.
+    face:float=0.       # 0: ordinary automotive lamps, 1: expressive optics
+    squint:float=0.     # positive: angry brows, negative: worried brows
+    blink:float=0.
+    gaze:float=0.
+    mouth:float=0.      # negative: clenched, positive: open/worried
+    rear_roll:float|None=None
+    steer:float=0.
+    burnout:float=0.
+    rev:float=0.
+
+
+
+def pose(row,i,n):
+    row,condition=split_condition(row)
+    q=_pose(row,i,n)
+    if condition:
+        # Mechanical wear persists during every boss action. No flat tires
+        # before defeat, and critical damage adds a small hood gap and steam.
+        q=replace(q,damage=condition,hood=.19 if condition>.6 else 0.,
+                  squint=q.squint-.18*condition,
+                  blink=max(q.blink,.15*condition),
+                  smoke=max(q.smoke,.23 if condition>.6 else 0.))
+    return q
+
+
+def _pose(row,i,n):
+    t=i/max(1,n if row in LOOPS else n-1); a=math.tau*t
+    if row=='idle': return Pose(ribbon=.7*math.sin(a),phase=t)
+    if row=='walk': return Pose(lift=.7*math.sin(2*a),roll=360*t,ribbon=1.2*math.sin(a),phase=t)
+    if row=='turnaround': return Pose()
+    if row=='notice':
+        wake=smooth(t)
+        return Pose(face=wake,lamp=wake,lift=1.4*math.sin(4*a)*wake,
+                    squint=.55*wake,mouth=-.3*wake,gaze=.3*wake,phase=t)
+    if row=='boss_idle':
+        blink=math.sin(math.pi*(t-.66)/.20)**2 if .66<t<.86 else 0.
+        return Pose(face=1,lamp=.75,lift=.65*math.sin(2*a),squint=.18,
+                    blink=blink,gaze=.35*math.sin(a),mouth=-.1,phase=t)
+    if row=='boss_turnaround':
+        return Pose(face=1,lamp=.8,squint=.38,gaze=.6*math.cos(math.pi*t),phase=t)
+    if row=='windup':
+        # Two distinct throttle blips, then a sustained high-RPM hold.
+        rev=track(t,[(0,.12),(.16,.68),(.28,.24),(.46,.91),(.56,.46),(.76,1),(1,1)])
+        squat=track(t,[(0,0),(.16,1),(.28,.25),(.46,1),(.56,.45),(.80,1),(1,1)])
+        shake=math.sin(math.tau*(3*t+4*t*t))*rev
+        return Pose(lift=-1.5*squat+1.6*shake,tilt=-2.7*squat+.30*shake,
+                    roll=0.,rear_roll=1260*t*t,lamp=.85+.15*rev,
+                    smoke=track(t,[(0,0),(.16,.24),(.28,.13),(.46,.55),(.56,.43),(.80,1),(1,1)]),burnout=rev,ribbon=-4*rev,
+                    face=1,squint=.35+.65*rev,gaze=.65,mouth=-.5-.45*rev,rev=rev,phase=t)
+    if row=='attack_side':
+        return Pose(lift=track(t,[(0,-1.5),(.20,3),(.70,1),(1,-1)]),
+                    tilt=track(t,[(0,-2.7),(.20,-3.3),(.8,-.2),(1,2)]),
+                    roll=720*t, rear_roll=1260+720*t,lamp=1,
+                    smoke=.8*(1-smooth(t)),burnout=1-smooth(t),ribbon=-5+2*t,
+                    face=1,squint=1.,gaze=.7,mouth=-.82,rev=1.,phase=t)
+    if row=='donut':
+        # A full sampled revolution; actual orbit and traction are engine-owned.
+        return Pose(lift=-1.+1.4*math.sin(2*a),tilt=1.8*math.sin(a),
+                    roll=720*t,rear_roll=1440*t,steer=26.,lamp=1.,smoke=.9,
+                    burnout=1.,face=1,squint=.84,gaze=.45,mouth=-.6,
+                    rev=.9,ribbon=-4.,phase=t)
+    if row in ('recover','brake'):
+        u=smooth(t); shock=math.sin(a*1.5)*(1-u)
+        return Pose(lift=-1+u-2*shock,tilt=2.4*(1-u)+.9*shock,
+                    roll=360*(1-(1-t)**2),lamp=1-.35*u,smoke=.33*(1-u),
+                    ribbon=-3*(1-u),face=1,squint=-.65*(1-u)-.2*u,
+                    mouth=.85*(1-u)+.35*u,gaze=-.3,rev=.15*(1-u),phase=t)
+    if row=='hit':
+        u=math.sin(math.pi*t);return Pose(lift=-2.8*u,tilt=3.6*u*math.cos(a),
+                    lamp=.7,face=1,squint=-.9,blink=.82*u,gaze=-.5,
+                    mouth=.85,ribbon=3*u,phase=t)
+    if row=='death':
+        u=smooth(t);return Pose(lift=-2*u,tilt=1.5*u,flat=u,damage=.72+.28*u,
+                    hood=.19+.81*u,smoke=.5+.25*u,ribbon=-5*u,
+                    face=1,squint=-.85,blink=smooth((t-.45)/.4),mouth=.65,phase=t)
+    if row=='death_idle': return Pose(lift=-2,tilt=1.5,flat=1,damage=1,hood=1,
+                    smoke=.65,ribbon=-5,face=1,blink=1.,mouth=.4,phase=t)
+    raise ValueError(row)
+
+
+def _part(c,name,at,key,draw,angle=0.):
+    with c.part(name,at=at,degrees=angle,key=(name,key)):
+        if not c.cached: draw(c)
+
+
+def _poly(c,v,pts,color,edge=INK,w=1.4): c.poly([v.project(p) for p in pts],color,edge,w)
+def _line(c,v,pts,color,w=1.4): c.line([v.project(p) for p in pts],color,w)
+
+def _ring(v,l,y,z,r,ry=None):
+    ry=r if ry is None else ry
+    return [v.project((l,y+ry*math.sin(math.tau*i/40),z+r*math.cos(math.tau*i/40))) for i in range(40)]
+
+
+def _wheel(c,v,side,flat,hub=False,angle=0.):
+    # Geometry is relative to the wheel centre: the whitewall is on the
+    # physical outer face, and the hub spokes rotate in its own plane.
+    r=RADIUS; ry=r*(1-.15*flat); outside=side*10.; inside=-outside
+    ring=lambda l,r,ry: _ring(v,l,0.,0.,r,ry)
+    if not hub:
+        c.poly(hull(ring(outside,r,ry)+ring(inside,r,ry)),BLACK,INK,1.8)
+        if v.depth((side,0,0))>=0:
+            c.poly(ring(outside,r-1.8,ry-1.8),RUBBER,INK,1.2)
+            c.poly(ring(outside+.3*side,21,20*(1-.15*flat)),WHITE,BLACK,1.2)
+            c.poly(ring(outside+.5*side,14.8,14.8),STEEL,INK,1.1)
+        return
+    if v.depth((side,0,0))<-.0001:return
+    c.poly(ring(outside+side,13.4,13.4),CHROME,STEEL,1.)
+    c.poly(ring(outside+1.2*side,9.5,9.5),WHITE,STEEL,.8)
+    for k in range(5):
+        a=math.radians(angle+k*72)
+        pts=[(outside+1.4*side,5*math.sin(a),5*math.cos(a)),(outside+1.4*side,11*math.sin(a),11*math.cos(a))]
+        _line(c,v,pts,STEEL,2.)
+    c.poly(ring(outside+1.5*side,3.9,3.9),STEEL,INK,.8)
+
+# Upper sill profiles, including raised rear fins and rounded hood.
+TOP=[(-185,-18),(-178,-35),(-167,-51),(-146,-41),(-111,-39),(-81,-38),(-39,-38),(34,-38),(78,-38),(128,-39),(157,-36),(177,-32),(185,-24)]
+
+def _top_at(z):
+    for (a,y0),(b,y1) in zip(TOP,TOP[1:]):
+        if z<=b:return y0+(y1-y0)*(z-a)/(b-a)
+    return TOP[-1][1]
+
+
+def _side_shape(side):
+    l=side*64
+    pts=[(l,y,z) for z,y in TOP]+[(l,10,185),(l,16,174)]
+    for z0 in reversed(AXLES):
+        # Open wheel arches on the lower contour, not black painted circles.
+        pts.extend((l,12-34*math.sin(math.pi*i/24),z0+33*math.cos(math.pi*i/24)) for i in range(25))
+    pts.extend([(l,16,-176),(l,9,-185)])
+    return pts
+
+
+def _chassis(c,v):
+    near=-1 if v.s>=0 else 1; far=-near
+    _poly(c,v,_side_shape(far),MID)
+    # Top deck, cabin opening and curved fender shoulders are all real
+    # surfaces connecting the two sides of the same vehicle.
+    for a,b,col in [(-185,-86,RED),(-86,40,BLACK),(40,185,LIGHT)]:
+        ya,yb=_top_at(a),_top_at(b)
+        _poly(c,v,[(far*64,ya,a),(far*64,yb,b),(near*64,yb,b),(near*64,ya,a)],col)
+    for a,b in [(-185,-86),(40,185)]:
+        za=[a]+[z for z,_ in TOP if a<z<b]+[b]
+        for side in (-1,1):
+            pts=[(side*64,_top_at(z),z) for z in za]+[(side*45,_top_at(z)-4,z) for z in reversed(za)]
+            _poly(c,v,pts,LIGHT if side==near else MID,None)
+    # Rear/front fascias. Only the visible end is painted in front of the shell.
+    end=185 if v.c>=0 else -185
+    _poly(c,v,[(-64,_top_at(end),end),(64,_top_at(end),end),(64,10,end),(53,15,end),(-53,15,end),(-64,10,end)],RED)
+    if end>0:
+        _poly(c,v,[(-56,-10,end+.6),(56,-10,end+.6),(51,8,end),(-51,8,end)],BLACK,INK,1.)
+        for l in range(-48,49,8): _line(c,v,[(l,-7,end),(l,6,end)],STEEL,2.)
+    else:
+        _poly(c,v,[(-49,-20,end-.8),(49,-20,end-.8),(49,-7,end-.8),(-49,-7,end-.8)],DARK,INK,1.)
+        _line(c,v,[(-47,-18,end-1),(47,-18,end-1)],CHROME,2.)
+        _poly(c,v,[(-17,-15,end-1.5),(17,-15,end-1.5),(17,-2,end-1.5),(-17,-2,end-1.5)],CHROME,INK,1.)
+        _poly(c,v,[(-14,-12,end-2),(14,-12,end-2),(14,-5,end-2),(-14,-5,end-2)],CREAM,STEEL,.8)
+        for l in (-9,-3,3,9): _line(c,v,[(l,-11,end-2.2),(l+1,-6,end-2.2)],INK,.9)
+    # Visible side with a broad curved highlight and tapered side spear.
+    _poly(c,v,_side_shape(near),RED)
+    l=near*64.3
+    _poly(c,v,[(l,_top_at(z)+2,z) for z,_ in TOP]+[(l,_top_at(z)+9,z) for z,_ in reversed(TOP)],LIGHT,None)
+    # Lower rocker chrome is split around the two arches.
+    for a,b in [(-184,-140),(-70,77),(147,184)]:
+        _poly(c,v,[(l,9,a),(l,9,b),(l,15,b),(l,15,a)],DARK,None)
+        _line(c,v,[(l,9,a),(l,9,b)],STEEL,1.6)
+    _poly(c,v,[(l,-22,-139),(l,-28,-32),(l,-24,175),(l,-19,175),(l,-17,-24),(l,-18,-138)],CREAM,STEEL,1.)
+    _line(c,v,[(l,-23,-138),(l,-26,-32),(l,-22,175)],WHITE,1.2)
+    # Two-door body seam, handle, rear fin, fuel cap.
+    _line(c,v,[(l,-37,-66),(l,-16,-68),(l,7,-64),(l,9,46),(l,-37,51)],DARK,1.5)
+    _line(c,v,[(l,-32,-55),(l,-32,-39)],CHROME,3.)
+    _line(c,v,[(l,-33,-55),(l,-33,-40)],WHITE,.9)
+    _poly(c,v,[(l,-42,-168),(l,-32,-174),(l,-20,-182),(l,-23,-172)],'#ff6860',DARK,1.)
+    _line(c,v,[(l,-41,-168),(l,-24,-178)],WHITE,1.)
+    # Massive rounded chrome bumper bars and overriders, attached to body.
+    for e in (-1,1):
+        z=e*187
+        _poly(c,v,[(-68,1,z),(68,1,z),(68,8,z),(58,11,z),(-58,11,z),(-68,8,z)],STEEL,INK,1.4)
+        _poly(c,v,[(-67,1,z),(67,1,z),(63,6,z),(-63,6,z)],CHROME,None)
+        _line(c,v,[(-64,2,z),(64,2,z)],WHITE,1.5)
+        for l0 in (-36,36):_line(c,v,[(l0,-3,z),(l0,13,z)],CHROME,4.)
+    # Hood seam and subtle fins on the deck.
+    _line(c,v,[(-40,-41,48),(-40,-40,154),(-32,-36,174),(32,-36,174),(40,-40,154),(40,-41,48)],MID,1.15)
+    _line(c,v,[(0,-42,45),(0,-39,171)],HI,1.5)
+    for side in (-1,1): _line(c,v,[(side*50,-41,-92),(side*50,-42,-147),(side*54,-49,-166)],HI,1.3)
+
+
+def _cockpit(c,v):
+    # Recessed leather bench seats, backrest front and rear faces.
+    for z in (-52.,13.):
+        _poly(c,v,[(-43,-32,z-17),(43,-32,z-17),(42,-37,z+14),(-42,-37,z+14)],LEATHER)
+        _poly(c,v,[(-43,-32,z-16),(43,-32,z-16),(40,-62,z-23),(-40,-62,z-23)],CREAM,INK,1.4)
+        _poly(c,v,[(-40,-62,z-23),(40,-62,z-23),(39,-60,z-28),(-39,-60,z-28)],WHITE,INK,1.)
+        for l in (-28,-14,0,14,28):_line(c,v,[(l,-34,z-16),(l,-59,z-22)],LEATHER,1.)
+    # Folded soft top, dashboard and steering wheel (on physical left).
+    _poly(c,v,[(-43,-39,-84),(43,-39,-84),(40,-47,-75),(-40,-47,-75)],DARK)
+    _line(c,v,[(-40,-43,-81),(40,-43,-81)],LEATHER,1.3)
+    _poly(c,v,[(-55,-37,41),(55,-37,41),(49,-47,32),(-49,-47,32)],DARK)
+    pts=[v.project((24+10*math.cos(math.tau*i/32),-49+8*math.sin(math.tau*i/32),24)) for i in range(33)]
+    c.line(pts,INK,2.4)
+    # Sloped wraparound windshield, opaque tinted glass to avoid dirty alpha
+    # overlaps between independent runtime parts.
+    base=[(-55,-39,42),(55,-39,42)]
+    top=[(-46,-81,24),(46,-81,24)]
+    _poly(c,v,[base[0],base[1],top[1],top[0]],GLASS_DARK,INK,2.)
+    _poly(c,v,[(-50,-42,41),(50,-42,41),(43,-77,25),(-43,-77,25)],GLASS,CHROME,1.7)
+    _line(c,v,[(-28,-45,39),(-4,-74,27)],WHITE,2.1)
+    _line(c,v,[(-17,-45,39),(5,-67,30)],'#bfe0df',1.2)
+    _line(c,v,[(0,-40,42),(0,-80,24)],STEEL,1.5)
+    _line(c,v,[base[0],top[0],top[1],base[1]],CHROME,2.6)
+
+
+def _gift(c,v,bow=False,ribbon=0.):
+    z=88.
+    if not bow:
+        _poly(c,v,[(-64,-36,z-5),(64,-36,z-5),(64,-36,z+6),(-64,-36,z+6)],GOLD, GOLD_DARK,.8)
+        for side in (-1,1):
+            if v.depth((side,0,0))>=0:
+                # Keep band above the wheel arch at this longitudinal position.
+                _poly(c,v,[(side*64.8,-36,z-5),(side*64.8,-36,z+6),(side*64.8,-14,z+6),(side*64.8,-14,z-5)],GOLD,GOLD_DARK,.8)
+        return
+    knot=v.project((0,-44,z))
+    for sign in (-1,1):
+        # Two loops open in the transverse plane: front and profile agree.
+        # Rounded loop laid out diagonally across the hood; enough depth to
+        # retain the ribbon's width in side view as well as head-on.
+        pts=[]
+        for i in range(40):
+            a=math.tau*i/40; u=(1-math.cos(a))*.5; w=math.sin(a)
+            pts.append((sign*36*u,-44-18*u-7*w,z+sign*10*u+13*w))
+        _poly(c,v,pts,GOLD,GOLD_DARK,1.2)
+        pts=[]
+        for i in range(32):
+            a=math.tau*i/32;u=(1-math.cos(a))*.5;w=math.sin(a)
+            pts.append((sign*(5+24*u),-45-11*u-3.8*w,z+sign*7*u+6*w))
+        _poly(c,v,pts,GOLD_DARK,None)
+        _line(c,v,[(sign*6,-49,z-5),(sign*19,-61,z-8+sign*5),(sign*31,-59,z+sign*8)],GOLD_HI,1.7)
+        _poly(c,v,[(0,-44,z),(sign*12,-39,z+12),(sign*20,-38,z+29+ribbon),(sign*10,-38,z+23+ribbon),(sign*5,-38,z+30+ribbon)],GOLD,GOLD_DARK,1.)
+    c.oval(knot,5.6,4.8,GOLD,GOLD_DARK,1.1);c.oval((knot[0]-1.5,knot[1]-1.4),2.6,1.4,GOLD_HI,None)
+
+
+def _lamp(c,v,side,charge,dead):
+    # Headlamps on the front corners, with a visible thickness from profile.
+    l=side*49; y=-22; z=182
+    pts=[v.project((l+10*math.cos(math.tau*i/36),y+10*math.sin(math.tau*i/36),z+2)) for i in range(36)]
+    c.poly(hull(pts+[v.project((l,y-10,z-6)),v.project((l,y+10,z-6))]),STEEL,INK,1.)
+    if v.c>0:
+        c.poly(pts,CHROME,INK,.8)
+        c.poly([v.project((l+7.5*math.cos(math.tau*i/36),y+7.5*math.sin(math.tau*i/36),z+3)) for i in range(36)],
+               '#635c59' if dead else '#fffbe0' if charge>.35 else '#ead6ac',STEEL,.7)
+    if dead:return
+    if charge>.35:
+        q=v.project((l,y,z+3));c.line([(q[0]-5,q[1]),(q[0]+5,q[1])],'#fff7ce',1.3)
+
+
+
+def _boss_eye(c,v,side,q):
+    """Headlight eye on a real outward-facing fender lens, not a decal.
+
+    The lens normal wraps 35 degrees toward the corner for profile reads.
+    Upper and lower metal shutters are drawn in the same projected plane.
+    """
+    ang=math.radians(38.*q.face)
+    normal=(side*math.sin(ang),0.,math.cos(ang))
+    if v.depth(normal)<=.015: return
+    # Avoid seeing the far corner through the hood during rear-quarter turns.
+    if v.c < -.04 and v.depth(normal)<.45:return
+    tangent=(math.cos(ang),0.,-side*math.sin(ang))
+    l,y,z=side*50.,-23.,181.5
+    def p(u,w,offset=0.):
+        return (l+u*tangent[0]+offset*normal[0],y+w,z+u*tangent[2]+offset*normal[2])
+    def poly(pts,col,edge=INK,width=1.):
+        _poly(c,v,[p(u,w,o) for u,w,o in pts],col,edge,width)
+    def oval(cx,cy,rx,ry,col,edge=INK,width=1.,offset=1.5):
+        poly([(cx+rx*math.cos(math.tau*i/40),cy+ry*math.sin(math.tau*i/40),offset)
+              for i in range(40)],col,edge,width)
+    # The bulb gradually acquires a pupil during the notice, and the housing
+    # grows only slightly; no extra pair of eyes or windshield face.
+    f=q.face;rx=10.+5.2*f;ry=10.+5.8*f
+    oval(0,0,rx+1.6,ry+1.5,STEEL,INK,1.25,0.)
+    oval(0,0,rx,ry,CHROME,INK,.85,.8)
+    oval(0,0,rx-2.,ry-2.,'#f8e9c9' if q.damage<.98 else '#645b5c',STEEL,.75,1.3)
+    if q.damage>=.98:
+        _line(c,v,[p(-5,-4,2),p(0,0,2),p(4,6,2)],INK,1.2)
+        return
+    # Local gaze points ahead, away, or back across the arena; both eyes
+    # maintain their fixed mount and visibility through yaw.
+    r=(6.8-1.9*max(0.,-q.squint))*f
+    if r>.15:
+        # Focus along the vehicle's forward axis, through the corner lens.
+        gaze=-side*q.gaze*2.0
+        oval(gaze,.7,r,r*1.12,'#7a9aa2',INK,1.05,1.8)
+        oval(gaze+.22,.7,r*.60,r*.76,BLACK,None,0.,2.1)
+        oval(gaze-1.1,-.9,max(.3,r*.22),max(.3,r*.22),WHITE,None,0.,2.2)
+    # Metal shutters are clipped to the circular lens. Angry brows slope down
+    # toward the nose; worried brows rise there. Blink closes from both ends.
+    ex=rx-1.5; ey=ry-1.5
+    # Define a slanted cut across the pupil and sample circular boundary.
+    def shutter(upper):
+        pts=[];pts2=[]
+        for i in range(41):
+            u=-ex+2*ex*i/40; cap=ey*math.sqrt(max(0.,1-(u/ex)**2))
+            if upper:
+                cut=-ey*.70+f*(q.blink*ey*.96+max(0.,q.squint)*ey*.52)
+                cut+=-side*u*q.squint*.54*f
+                inner=max(-cap,min(cap,cut))
+                pts.append((u,-cap,2.6));pts2.append((u,inner,2.6))
+            else:
+                cut=ey*.78-f*(q.blink*ey*.95+max(0.,-q.squint)*ey*.13)
+                inner=max(-cap,min(cap,cut))
+                pts.append((u,cap,2.6));pts2.append((u,inner,2.6))
+        poly(pts+list(reversed(pts2)),RED if upper else DARK,None)
+        _line(c,v,[p(u,w,2.8) for u,w,_ in pts2],INK,1.65 if upper else 1.0)
+    shutter(True)
+    shutter(False)
+    if q.damage>.30 and side<0:
+        _line(c,v,[p(-6,-8,3.),p(-2,-3,3.),p(1,-4,3.),p(3,5,3.),p(7,8,3.)],DARK,1.15)
+        _line(c,v,[p(-2,-3,3.),p(-6,2,3.),p(-8,6,3.)],STEEL,.9)
+    if q.damage>.6 and side>0:
+        _line(c,v,[p(-7,4,3.),p(-1,1,3.),p(5,-7,3.)],DARK,1.3)
+
+
+def _grille_expression(c,v,q):
+    # A flexible dark grille insert between the unchanged chrome bumper and
+    # hood. Subtle mouth shapes, not teeth or an extra face on the windshield.
+    if v.c<=.08 or q.face<=.02:return
+    z=186.7
+    half=48.; opening=3.8+5.2*max(0.,q.mouth)
+    curve=4.2*q.mouth
+    def center(x): return -3.+curve*(1.-(x/half)**2)
+    up=[(x,center(x)-opening*math.sqrt(max(0.,1.-(x/half)**2)),z) for x in range(-48,49,4)]
+    down=[(x,center(x)+opening*math.sqrt(max(0.,1.-(x/half)**2)),z) for x in range(48,-49,-4)]
+    _poly(c,v,[(-55,-10,z),(55,-10,z),(52,8,z),(-52,8,z)],DARK,None)
+    _poly(c,v,up+down,BLACK,STEEL,1.2)
+    for x in range(-40,41,10):
+        h=opening*math.sqrt(max(0.,1.-(x/half)**2))*.78
+        _line(c,v,[(x,center(x)-h,z+.3),(x,center(x)+h,z+.3)],STEEL,1.4)
+    _line(c,v,up,CHROME,1.1)
+    _line(c,v,down,CHROME,1.1)
+
+
+def _tail_lamp(c,v,side):
+    if v.c>=.08:return
+    l=side*53.;z=-187.
+    _poly(c,v,[(l-7,-31,z),(l+7,-31,z),(l+6,-14,z),(l-6,-14,z)],CHROME,INK,1.)
+    _poly(c,v,[(l-5,-28,z-1),(l+5,-28,z-1),(l+4,-17,z-1),(l-4,-17,z-1)],'#ed4b43',DARK,.8)
+    _line(c,v,[(l-3,-27,z-2),(l-3,-19,z-2)],HI,1.)
+
+
+def _damage(c,v,amount,hood):
+    near=-1 if v.s>=0 else 1;l=near*65
+    # Actual persistent surface marks. A scraped front fender, bent trim,
+    # and dented door are already visible in stage 2, with more in stage 3.
+    if amount>.15:
+        for pts in [[(l,-29,128),(l,-23,140),(l,-15,136),(l,-10,149)],
+                    [(l,-25,115),(l,-19,124),(l,-17,135)],
+                    [(l,-25,-29),(l,-16,-20),(l,-9,-32),(l,-2,-24)]]:
+            _line(c,v,pts,DARK,2.4)
+        _poly(c,v,[(l,-24,112),(l,-21,128),(l,-9,133),(l,-13,116)],MID,None)
+        _line(c,v,[(l,-23,-27),(l,-16,-18),(l,-9,-30)],HI,1.1)
+        # Scuffed metal shows through the missing paint.
+        for z in (119,125,132):_line(c,v,[(l,-18,z),(l,-15,z+7)],CHROME,1.15)
+    if amount>.6:
+        _poly(c,v,[(l,-30,-60),(l,-21,-69),(l,-9,-55),(l,-6,-26),(l,-18,-35)],DARK,None)
+        _line(c,v,[(l,-29,-60),(l,-22,-67),(l,-12,-55),(l,-9,-29)],HI,1.3)
+        _line(c,v,[(l,9,-176),(l,4,-159),(l,11,-143)],STEEL,3.2)
+        _line(c,v,[(l,-30,159),(l,-21,169),(l,-11,171)],DARK,3.)
+        # Cracked windshield: glass is still attached to its original frame.
+        for pts in [[(-26,-74,26),(-12,-60,33),(0,-57,34),(9,-42,41)],
+                    [(-12,-60,33),(-25,-49,38)],[(0,-57,34),(20,-66,30)]]:
+            _line(c,v,pts,WHITE,1.2)
+    if hood>.02:
+        # Exposed bay only when the hood actually opens, not on the first hit.
+        _poly(c,v,[(-43,-39,50),(43,-39,50),(42,-36,168),(-42,-36,168)],BLACK)
+        _poly(c,v,[(-29,-41,73),(29,-41,73),(29,-41,122),(-29,-41,122)],STEEL,INK,1.4)
+        for z in (80,91,102,113): _line(c,v,[(-26,-43,z),(26,-43,z)],CHROME,1.5)
+
+def _raised_hood(c,v,angle):
+    a=math.radians(17*angle)
+    def point(l,z):return (l,-40-(z-45)*math.sin(a),45+(z-45)*math.cos(a))
+    _poly(c,v,[point(-45,45),point(45,45),point(42,160),point(32,174),point(-32,174),point(-42,160)],RED,INK,1.6)
+    _line(c,v,[point(0,49),point(0,169)],HI,1.6)
+    _line(c,v,[point(-41,55),point(-38,154)],LIGHT,2.)
+
+
+def view_frame(q:Pose,yaw:float,*,gift=True):
+    c=PartScene(sys.modules[__name__],subpixel=True); v=View('car',yaw,'Car',pitch=9.)
+    # Nose-up suspension pitch follows the physical forward axis in either facing.
+    q=replace(q,tilt=q.tilt*v.s/math.sin(math.radians(BOSS_YAW)))
+    near=-1 if v.s>=0 else 1; far=-near
+    max_depth=max(v.depth((s*HALF_TRACK,0,z)) for s in (-1,1) for z in AXLES)
+    base=(210.,GROUND-RADIUS-max_depth*v.sp)
+    # Tire contact is fixed; the body pitches independently around the axle
+    # plane. No world translation is baked into the attack artwork.
+    body=(base[0]+1.6*q.rev*v.s*math.sin(math.tau*(4*q.phase+5*q.phase*q.phase)),base[1]-q.lift+2*q.flat)
+    key=round(yaw,4)
+    def wheel(side,z,end):
+        dx,dy=v.project((side*HALF_TRACK,0,z));at=(base[0]+dx,base[1]+dy+RADIUS*.15*q.flat)
+        name=end+('_left' if side>0 else '_right')
+        wheel_v=View('wheel',yaw+(q.steer if end=='front' else 0.),'Wheel',pitch=9.)
+        roll=q.rear_roll if end=='rear' and q.rear_roll is not None else q.roll
+        wk=(key,round(q.steer if end=='front' else 0.,2),round(q.flat,2))
+        _part(c,name+'_tire',at,wk,lambda a:_wheel(a,wheel_v,side,q.flat))
+        if wheel_v.depth((side,0,0))>=-.0001:
+            # Roll is drawn on the physically projected hub plane, rather
+            # than rotating the elliptical side view about the screen axis.
+            _part(c,name+'_hub',at,(*wk,round(roll%72,2)),lambda a:_wheel(a,wheel_v,side,q.flat,True,roll))
+    for z,end in sorted(zip(AXLES,('rear','front')),key=lambda x:v.depth((far*HALF_TRACK,0,x[0]))):wheel(far,z,end)
+    # On a front view both wheel pairs are behind the front fascia.
+    front=abs(v.s)<.2
+    if front:
+        for z,end in sorted(zip(AXLES,('rear','front')),key=lambda x:v.depth((near*HALF_TRACK,0,x[0]))):wheel(near,z,end)
+    _part(c,'chassis',body,key,lambda a:_chassis(a,v),q.tilt)
+    _part(c,'cockpit',body,key,lambda a:_cockpit(a,v),q.tilt)
+    if q.damage>.01:
+        _part(c,'damage',body,(key,round(q.damage,2),q.hood>.02),lambda a:_damage(a,v,q.damage,q.hood),q.tilt)
+    if q.hood>.02:
+        _part(c,'hood',body,(key,round(q.hood,2)),lambda a:_raised_hood(a,v,q.hood),q.tilt)
+    if gift and q.damage<.3:
+        _part(c,'ribbon',body,key,lambda a:_gift(a,v),q.tilt)
+        _part(c,'bow',body,(key,round(q.ribbon,1)),lambda a:_gift(a,v,True,q.ribbon),q.tilt)
+    if q.face>.02 and v.c>.08:
+        _part(c,'grille_expression',body,(key,round(q.face,2),round(q.mouth,2)),lambda a:_grille_expression(a,v,q),q.tilt)
+    for side,label in ((far,'far'),(near,'near')):
+        name='left' if side>0 else 'right'
+        if q.face>.02:
+            eye_key=(key,round(q.face,2),round(q.squint,2),round(q.blink,2),round(q.gaze,2),round(q.damage,2))
+            _part(c,'lamp_'+name,body,eye_key,lambda a:_boss_eye(a,v,side,q),q.tilt)
+        elif v.c>.0001 or (side==near and v.c>-.05):
+            _part(c,'lamp_'+name,body,(key,q.lamp>.35,q.damage>.45),lambda a:_lamp(a,v,side,q.lamp,q.damage>.45),q.tilt)
+        if v.c<.08:
+            _part(c,'tail_'+name,body,key,lambda a:_tail_lamp(a,v,side),q.tilt)
+    if not front:
+        for z,end in sorted(zip(AXLES,('rear','front')),key=lambda x:v.depth((near*HALF_TRACK,0,x[0]))):wheel(near,z,end)
+    if q.smoke>.04 and (q.burnout>.02 or q.damage<.6):
+        # Contact-patch smoke from rear driven wheels. Puffs rise and expand
+        # behind the car; retain a small transparent margin at steep yaws.
+        pos=v.project((near*HALF_TRACK,16,AXLES[0]))
+        at=(base[0]+pos[0],base[1]+pos[1]);facing=v.s
+        def smoke(a):
+            for j in range(7):
+                u=(q.phase*(1.7+q.rev)+j/7)%1
+                alpha=round(245*q.smoke*(1-u)**.36)
+                x=-facing*(8+39*u);y=-4-43*u
+                a.oval((x,y),9+10*u,5+8*u,(142,147,154,alpha),(88,92,102,alpha),.9)
+                a.oval((x-2,y-3),6+8*u,4+6*u,(227,228,224,alpha),None)
+        _part(c,'tire_smoke',at,(key,round(q.phase,4),round(q.smoke,3),round(q.rev,2)),smoke)
+    if q.damage>.6 and q.smoke>.04:
+        # Steam is a separate, chassis-mounted effect, never a hidden hitbox.
+        pos=v.project((0,-48,96))
+        r=math.radians(q.tilt);dx=pos[0]*math.cos(r)-pos[1]*math.sin(r);dy=pos[0]*math.sin(r)+pos[1]*math.cos(r)
+        at=(body[0]+dx,body[1]+dy)
+        def steam(a):
+            for j in range(5):
+                u=(q.phase*1.8+j*.2)%1;alpha=round(180*q.smoke*(1-u))
+                x=8*u*math.sin(u*4+q.phase*math.tau);y=-6-27*u
+                a.oval((x,y),4+7*u,3+5*u,(193,201,204,alpha),None)
+                a.oval((x-2,y-2),3+4*u,2+3*u,(244,241,223,alpha),None)
+        _part(c,'steam',at,(key,round(q.phase,4),round(q.smoke,3)),steam)
+    return c.finish()
+
+
+def _render_frame(row,i,n):
+    src=MIRROR_OF.get(row,row);base,_=split_condition(src)
+    sign=-1 if row in MIRROR_OF else 1
+    q=pose(src,i,n)
+    if base=='turnaround': yaw=TURN_YAWS[n-1-i if sign<0 else i]
+    elif base=='boss_turnaround':
+        # Reverse the sampled path exactly for the opposite turn; expression
+        # uses the same local geometry rather than mirrored eye swapping.
+        j=n-1-i if sign<0 else i
+        yaw=BOSS_YAW*(1-2*j/max(1,n-1));q=pose(src,j,n)
+    elif base=='donut': yaw=sign*(BOSS_YAW+360*i/n);q=replace(q,steer=sign*q.steer)
+    elif base=='notice': yaw=sign*(SIDE_YAW+(BOSS_YAW-SIDE_YAW)*q.face)
+    else: yaw=sign*(SIDE_YAW if base in ('idle','walk') else BOSS_YAW)
+    return view_frame(q,yaw)
+
+
+def render(out_dir,**opts):
+    out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True);transform={}
+    outputs=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=_render_frame,out_dir=out_dir,frame_size=FRAME_SIZE,
+                        auto_crop=False,actor_metadata=ACTOR_METADATA,body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),
+                        animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,parts=True,
+                        frame_transform_out=transform,track_parents=TRACK_PARENTS,tween_rows=TWEENS)
+    parts=publish_rig_flipbook(TARGET_NAME,ROWS,_render_frame,outputs,transform,out_dir,tween_rows=TWEENS,track_parents=TRACK_PARENTS)
+    return [Path(outputs[k]) for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]+list(parts.values())
+
+
+def car_at_rest(c,g,*,gift=True):
+    """Static prop uses the identical parked geometry, in the town canvas."""
+    import numpy as np
+    from PIL import Image
+    image=view_frame(Pose(),SIDE_YAW,gift=gift)
+    scale=c.k/2.;im=image.resize((round(image.width*scale),round(image.height*scale)),Image.Resampling.LANCZOS)
+    layer=Image.new('RGBA',(c.W,c.H));layer.paste(im,(round(-c.o[0]*c.k),round((g-image.getbbox()[3]/2-c.o[1])*c.k)))
+    arr=np.asarray(layer,dtype=np.float32);c.paint(arr[:,:,3]/255.,arr[:,:,:3])
+
+TARGETS={TARGET_NAME:{'render':render,'actor_metadata':ACTOR_METADATA}}
