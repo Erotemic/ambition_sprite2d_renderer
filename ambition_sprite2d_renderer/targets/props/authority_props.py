@@ -13,9 +13,10 @@ numbers here are the generator's; change them together.
   (the grate at y 640, steps at 768, 832, 896, 960); the baggage hall: the
   conveyor (y 984), the claw, the carts, Lost Baggage.
 - Authority Plaza (floor y 640): the clock arcade, its balcony (y 448) and
-  steps (y 512, 576); the blossom tree on its planter (y 576), the benches
-  (y 604), a bough (y 448), the lamp posts; the notice board; the Manifest
-  Office's portico.
+  steps (y 512, 576); the blossom tree on its planter (y 576), a bough
+  (y 448); the notice board; the Manifest Office's portico. The benches
+  and lamp posts are independent, locally authored props, placed with their
+  collision or emitter by the room generator.
 - The Manifest Office (floor y 640): the take-a-number machine, the board,
   the chairs (y 604), the counter; the filing cabinets (y 512, 384).
 
@@ -75,7 +76,6 @@ BALCONY = (16, 520, 448)
 PLAZA_STEPS = ((520, 600, 512), (600, 680, 576))
 CLOCK_WALK = (512, 1056, 448)
 PLANTER = (1040, 1360, 576)
-BENCHES = ((940, 1040, 604), (1360, 1460, 604))
 BOUGH = (1120, 1280, 448)
 GARDEN_PERCH = (1280, 1392, 512)
 #: The Manifest Office.
@@ -601,8 +601,8 @@ def _plaza_banner(p, x, top, bottom, w, color=MAROON):
     _triangle(p, x, top+(bottom-top)*.39, w*.27)
 
 
-def _plaza_lamp(p, x, foot):
-    """Iron civic lantern: glass panes, cap, foot and banner bracket."""
+def _plaza_lamp(p, x, foot, *, bannered=False):
+    """Iron civic lantern, with optional banner bracket and banner."""
     top = foot-200
     _outline(p, [(x-10, foot), (x-10, foot-9), (x-6, foot-13),
                  (x-5, foot-42), (x-3.5, top), (x+3.5, top),
@@ -624,18 +624,19 @@ def _plaza_lamp(p, x, foot):
                  (x+10, top-39), (x+17, top-34)], NAVY, PLAZA_INK, 1.3)
     p.line([(x-12, top-35), (x, top-45), (x+11, top-35)], 1.4, STEEL_LIGHT)
     p.ellipse(x, top-49, 3, 4, GOLD)
-    p.line([(x, top+9), (x+43, top+9), (x+46, top+4)], 3.5, IRON)
-    p.line([(x+3, top+20), (x+14, top+11)], 2.5, BRONZE_DARK)
-    _plaza_banner(p, x+30, top+13, top+111, 34)
+    if bannered:
+        p.line([(x, top+9), (x+43, top+9), (x+46, top+4)], 3.5, IRON)
+        p.line([(x+3, top+20), (x+14, top+11)], 2.5, BRONZE_DARK)
+        _plaza_banner(p, x+30, top+13, top+111, 34)
 
 
-def _bench(p, x0, x1, y):
+def _bench(p, x0, x1, y, foot):
     # Seat top is the ledge. The backrest is background-facing, with open
     # space between its slats; the legs terminate on the actual floor.
     for x in (x0+10, x1-10):
-        p.line([(x, y-36), (x-2, y+8), (x-7, FLOOR-3),
-                (x+5, FLOOR-3)], 5, IRON)
-        p.line([(x, y+8), (x+7, FLOOR-3)], 4, STEEL_DARK)
+        p.line([(x, y-36), (x-2, y+8), (x-7, foot-3),
+                (x+5, foot-3)], 5, IRON)
+        p.line([(x, y+8), (x+7, foot-3)], 4, STEEL_DARK)
         p.line([(x-3, y+14), (x+3, y+28)], 2, BRONZE)
     for yy in (y-34, y-22):
         _outline(p, [(x0+4, yy), (x1-4, yy), (x1-4, yy+8),
@@ -845,8 +846,6 @@ def blossom_tree(c, k):
         for x in (x0+8, x1-8):
             p.ellipse(x, y+7, 2.2, 2.2, GOLD)
         _garden_planter(p, rng)
-        for x0, x1, y in BENCHES:
-            _bench(p, x0, x1, y)
         # A few curved falling petals, not a regular spray of dots. Keep
         # the walkway and plaque readable; no floor-shadow artwork.
         for _ in range(26):
@@ -859,10 +858,39 @@ def blossom_tree(c, k):
             p.poly([pt(-3, 0), pt(-1.2, -2), pt(2.1, -1.6), pt(3.8, .4),
                     pt(.5, 2.3)], FLOWER_PINK)
             p.line([pt(-1.8, -.7), pt(1.4, -.9)], .8, FLOWER_WHITE)
-        for x in (840, 1580):
-            _plaza_lamp(p, x, FLOOR)
 
     _plaza_layer(c, draw)
+
+
+# Standalone street furniture. Author in reusable local coordinates rather
+# than baking a copy into every garden. These are static one-frame props;
+# light, collision, occupancy and animation are separate runtime concerns.
+# Keep the frame-relative anchors in sync with authority/props.py. The extra
+# border is transparent, not part of the floor or seat collision.
+BENCH_FRAME = (0, 0, 108, 80)
+BENCH_LEFT = 4
+BENCH_WIDTH = 100
+BENCH_SEAT_Y = 40
+BENCH_FOOT_Y = 76
+LAMP_FRAME = (0, 0, 44, 260)
+BANNER_LAMP_FRAME = (0, 0, 84, 260)
+LAMP_X = 20
+LAMP_FOOT_Y = 256
+LAMP_GLASS_Y = LAMP_FOOT_Y - 218
+
+
+def plaza_bench(c, k):
+    """A 100-unit seat, 36 units above its floor; no baked occupancy."""
+    _plaza_layer(c, lambda p: _bench(p, BENCH_LEFT, BENCH_LEFT + BENCH_WIDTH,
+                                    BENCH_SEAT_Y, BENCH_FOOT_Y))
+
+
+def plaza_lamp(c, k):
+    _plaza_layer(c, lambda p: _plaza_lamp(p, LAMP_X, LAMP_FOOT_Y))
+
+
+def plaza_banner_lamp(c, k):
+    _plaza_layer(c, lambda p: _plaza_lamp(p, LAMP_X, LAMP_FOOT_Y, bannered=True))
 
 
 def notice_board(c, k):
@@ -1042,6 +1070,9 @@ PIECES: Dict[str, Piece] = {
     "authority_clock_walk": Piece((508, 394, 1064, 640), clock_walk),
     "authority_clock_arcade": Piece((0, 140, 700, 640), clock_arcade),
     "authority_blossom_tree": Piece((780, 160, 1640, 640), blossom_tree),
+    "authority_bench": Piece(BENCH_FRAME, plaza_bench, traits=("furniture", "bench")),
+    "authority_lamp_post": Piece(LAMP_FRAME, plaza_lamp, traits=("fixture", "lamp")),
+    "authority_banner_lamp_post": Piece(BANNER_LAMP_FRAME, plaza_banner_lamp, traits=("fixture", "lamp")),
     "authority_notice_board": Piece((1610, 420, 2030, 640), notice_board),
     "authority_manifest_portico": Piece((2100, 350, 2360, 640), manifest_portico),
     # The Manifest Office.
