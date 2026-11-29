@@ -8,7 +8,9 @@ too colourful). Six legs, two feelers. Now and then a slice of it slips
 sideways and slips back: it does not render quite right.
 
 It scuttles; when it sees you it rears with its feelers up. Its windup
-crouches and shivers, its strike is a bite with a short rush. A hit tears it
+braces the legs, opens the jaws and sends a missing-texture error across
+the shell toward the head. The bite releases in a short, torn-frame rush;
+the displaced strips settle back into place during recovery. A hit tears it
 into slices that slide apart; at its death it breaks into squares that fall
 and go out.
 """
@@ -17,6 +19,7 @@ from __future__ import annotations
 
 import math
 import random
+from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Tuple
 
@@ -27,15 +30,30 @@ from ...authoring.skeleton import two_bone_ik_points
 
 TARGET_NAME = "glitch_bug"
 FRAME_SIZE = (96, 96)
-ROWS = K.ENEMY_ROWS
+# Match the existing glitch_bug_bite catalog action. The windup row is
+# pinned over startup; the attack row is sampled at whole-move progress.
+WINDUP_MS, ACTIVE_MS, RECOVERY_MS = 400, 120, 450
+MOVE_MS = WINDUP_MS + ACTIVE_MS + RECOVERY_MS
+# 39 samples put the active window at indices 16..20. The row clock is
+# 975 ms (25 ms/sample); the move's normalized clock is authoritative.
+ROWS = [(name, 8, 50) if name == 'windup' else
+        (name, 39, 25) if name == 'attack_side' else (name, count, ms)
+        for name, count, ms in K.ENEMY_ROWS]
 GROUND = 90.0
 
 ACTOR_METADATA = K.enemy_metadata(
     TARGET_NAME, "Bug", "Multileg", "Small", "Light", "Walk", ["beetle", "bug", "glitch"],
     "A beetle loose on the Unfinished dimension, its shell the checkerboard of a missing texture. It scuttles, rears, "
-    "and bites with a short rush; a slice of it slips sideways now and then.",
+    "braces as its checkerboard error propagates into the mandibles, and releases in a short torn-frame bite.",
 )
 ACTOR_METADATA["tags"] = ["enemy", "unfinished"]
+# These markers describe presentation, not a new damaging volume or timing rule.
+ACTOR_METADATA["animation_bindings"]["action.melee.primary"] = {
+    "animation": "attack_side", "events": [
+        {"t": WINDUP_MS/MOVE_MS, "event": "hitbox_active_start", "source": "glitch_bug.bite"},
+        {"t": (WINDUP_MS+ACTIVE_MS)/MOVE_MS, "event": "hitbox_active_end", "source": "glitch_bug.bite"},
+    ],
+}
 
 # Missing-texture colors, tempered for the Unfinished dimension. The gray
 # cuticle, black checks and magenta checks share the same light direction.
@@ -46,6 +64,92 @@ CUTICLE_SHADE = (49, 45, 57, 255)
 CHECK_A = (177, 87, 156, 255)
 CHECK_B = (45, 40, 51, 255)
 EYE = (226, 218, 223, 255)
+ERROR = (218, 117, 185, 255)
+ERROR_LIGHT = (245, 195, 226, 255)
+
+
+def _smooth(v):
+    v = max(0., min(1., v))
+    return v*v*(3.-2.*v)
+
+
+def _track(t, keys):
+    if t <= keys[0][0]:
+        return keys[0][1]
+    for (a,x), (b,y) in zip(keys, keys[1:]):
+        if t <= b:
+            return x+(y-x)*_smooth((t-a)/(b-a))
+    return keys[-1][1]
+
+
+def _mix(a, b, t):
+    t = max(0., min(1., t))
+    return tuple(round(x+(y-x)*t) for x,y in zip(a,b))
+
+
+@dataclass(frozen=True)
+class _AttackPose:
+    # All displacements are local visual pose offsets. The engine moves
+    # the actor; these do not encode the 90-pixel rush a second time.
+    x: float = 43.
+    bob: float = 0.
+    tilt: float = 0.
+    load: float = 0.
+    reach: float = 0.
+    settle: float = 0.
+    feelers: float = .25
+    jaw: float = 0.
+    aim: float = 0.
+    charge: float = 0.
+    wave: float = -1.
+    tear: float = 0.
+    trail: float = 0.
+    snap: float = 0.
+
+
+def _attack_pose(anim, i, n):
+    """One authored timeline; the startup pin and attack prefix agree.
+
+    Normalize against the same frame bins used by the runtime. Reserve the
+    containing bin for the active boundary so the first damaging sample
+    already shows a bite. No anticipation is hidden inside the active window.
+    """
+    if anim == 'windup':
+        ms = WINDUP_MS * i / n
+    else:
+        ms = MOVE_MS * i / n
+        # The first/last active bins straddle a boundary by a few ms.
+        first = math.floor(WINDUP_MS*n/MOVE_MS)
+        after = math.ceil((WINDUP_MS+ACTIVE_MS)*n/MOVE_MS)
+        if first <= i < after:
+            ms = WINDUP_MS + ACTIVE_MS*(i-first)/max(1,after-first)
+        elif i >= after:
+            ms = WINDUP_MS+ACTIVE_MS + RECOVERY_MS*(i-after)/max(1,n-1-after)
+    if ms < WINDUP_MS:
+        u = ms/WINDUP_MS
+        load = _track(u, [(0.,0.),(.35,.60),(.78,1.),(1.,1.)])
+        return _AttackPose(x=43.-2.8*load, bob=2.4*load, tilt=-17.*load,
+                           load=load, feelers=.25+.63*load, jaw=.98*load,
+                           aim=.8*load, charge=load, wave=-.25+1.35*u,
+                           tear=.55*load)
+    if ms < WINDUP_MS+ACTIVE_MS:
+        u = (ms-WINDUP_MS)/ACTIVE_MS
+        return _AttackPose(x=47.+1.5*_track(u,[(0.,0.),(.38,1.),(1.,.25)]),
+                           bob=_track(u,[(0.,-2.4),(.40,-2.),(1.,1.8)]),
+                           tilt=_track(u,[(0.,-5.),(.40,3.),(1.,6.)]),
+                           reach=_track(u,[(0.,1.),(.60,1.),(1.,.78)]),
+                           feelers=.07, jaw=_track(u,[(0.,1.),(.28,.95),(.62,0.),(1.,0.)]),
+                           aim=1., charge=1.-.65*u, wave=1.15,
+                           tear=1.-.35*u, trail=1.-.40*u,
+                           snap=_track(u,[(0.,0.),(.25,.15),(.55,1.),(.90,.1),(1.,0.)]))
+    u = (ms-WINDUP_MS-ACTIVE_MS)/RECOVERY_MS
+    ease = _smooth(min(1.,u/.84))
+    settle = _track(u,[(0.,.70),(.18,1.),(.48,.48),(.90,0.),(1.,0.)])
+    return _AttackPose(x=43.+4.*(1.-ease), bob=2.8*settle,
+                       tilt=7.*settle, reach=.65*(1.-ease), settle=settle,
+                       feelers=.25+.35*settle, jaw=.10*settle,
+                       aim=.7*(1.-ease), charge=.23*(1.-ease), wave=1.15,
+                       tear=.62*(1.-ease), trail=.24*(1.-ease))
 
 Point = Tuple[float, float]
 
@@ -79,7 +183,7 @@ class _Body:
         self.frame.ink(self.p(*points), width, fill)
 
 
-def _shell(p: _Body) -> None:
+def _shell(p: _Body, q: _AttackPose = _AttackPose()) -> None:
     """A domed elytron, with the missing-texture grid on its curved surface.
 
     The grid is a tessellation of one projected half-ellipsoid. Adjacent
@@ -111,11 +215,21 @@ def _shell(p: _Body) -> None:
             # A broad top-left light and an occluded lower/rear rim.
             light = .88 - .25*math.sin(v) - .11*math.sin(u)
             base = CHECK_A if (col + row) % 2 == 0 else CHECK_B
-            near_cells.append((cell, K.shade(base,light)))
+            # The charge follows the surface's own cell coordinates, not
+            # a floating glow. Previously traversed cells retain a dim
+            # error state; the bright leading band travels toward the head.
+            longitude = (u+math.pi*.5)/math.pi
+            band = max(0., 1.-abs(longitude-q.wave)/.34)
+            passed = _smooth((q.wave-longitude)/.28)
+            energy = q.charge * max(.44*passed, band)
+            lit = _mix(K.shade(base,light), ERROR_LIGHT if (col+row)%2==0 else ERROR,
+                       energy*(1.0 if (col+row)%2==0 else .72))
+            near_cells.append((cell, lit))
             # First paint the far case (slightly smaller/darker). The near
             # case covers its lower portion in the next pass.
             p.poly([(cx+.8+(x-cx)*(rx-.5)/rx, y-2.) for x,y in cell],
-                   K.shade(base, light*.74), body=False)
+                   _mix(K.shade(base,light*.74), K.shade(ERROR_LIGHT if (col+row)%2==0 else ERROR,.74),
+                        energy*(1.0 if (col+row)%2==0 else .72)), body=False)
     p.oval(cx, cy, rx, ry, CHECK_B)
     for cell, color in near_cells:
         p.poly(cell, color, body=False)
@@ -152,7 +266,8 @@ def _tapered_segment(f: K.Frame, a: Point, b: Point, r0: float, r1: float,
                (b[0]-nx*.48*r1, b[1]-ny*.48*r1)], .55, light)
 
 
-def _legs(p: _Body, phase: float, stride: float, rear: float, near: bool) -> None:
+def _legs(p: _Body, phase: float, stride: float, rear: float, near: bool,
+          q: _AttackPose = _AttackPose()) -> None:
     """Six thoracic legs in alternating tripods, rooted on the body.
 
     Stance goes rearward and the return swing goes forward above ground.
@@ -173,7 +288,15 @@ def _legs(p: _Body, phase: float, stride: float, rear: float, near: bool) -> Non
         foot_y = GROUND - (1.7 if near else 4.8) - lift
         if j:
             foot_y -= rear*(6. if j == 1 else 13.)
-        b = (p.x + foot_x + travel + (0. if near else 5.) - rear*j*1.5, foot_y)
+        # Braced stance: keep the rear contact planted as the body loads,
+        # spread the front tarsus. During the strike tuck the two rearward
+        # pairs and extend the front pair to catch the floor on recovery.
+        # All targets still go through the same two-bone IK.
+        stance = (p.x-q.x+43.) if q.load else p.x
+        brace = q.load * (0., -3., 2.)[j]
+        sweep = q.reach * (-8., -5., 6.)[j]
+        foot_y -= q.reach * (4., 5., 2.5)[j] * (1.-.70*q.settle)
+        b = (stance + foot_x + travel + (0. if near else 5.) - rear*j*1.5 + brace+sweep, foot_y)
         knee, tip = two_bone_ik_points(a, b, upper, lower, bend=bend)
         color = CUTICLE if near else (54, 49, 62, 255)
         lit = CUTICLE_LIGHT if near else (81, 74, 88, 255)
@@ -191,7 +314,8 @@ def _legs(p: _Body, phase: float, stride: float, rear: float, near: bool) -> Non
             f.ink([(tip[0]+.4,tip[1]-.25),(tip[0]+2.,tip[1]+.1)], .55, lit)
 
 
-def _head(p: _Body, feelers: float, jaw: float, t: float) -> None:
+def _head(p: _Body, feelers: float, jaw: float, t: float,
+          q: _AttackPose = _AttackPose()) -> None:
     # Far antenna first; both roots are on the head, including in a rear.
     for far in (True, False):
         x, y = (20., -19.5) if far else (24., -19.)
@@ -199,8 +323,12 @@ def _head(p: _Body, feelers: float, jaw: float, t: float) -> None:
         elbow = (x + (1. if far else 5.) - 5.*feelers, y-6.-4.*feelers)
         tip = (elbow[0]+(5. if far else 6.)-3.*feelers,
                elbow[1]-3.2-4.*feelers + .8*math.sin(t+int(far)))
+        # Both antennae lock on the target instead of bouncing during the
+        # tell. They fold forward on the release, remaining rooted to the head.
+        elbow = tuple(a+(b-a)*q.aim for a,b in zip(elbow,(x+3.5,y-6.0 if far else y-4.8)))
+        tip = tuple(a+(b-a)*q.aim for a,b in zip(tip,(x+9.5,y-8.8 if far else y-6.7)))
         p.limb([a,elbow,tip], 1.35 if far else 1.7, CUTICLE_SHADE if far else CUTICLE)
-        p.oval(*tip, 1.7, 1.15, INK)
+        p.oval(*tip, 1.7, 1.15, _mix(INK, ERROR, q.charge*.75))
         if not far:
             p.ink([elbow,tip], .55, CUTICLE_LIGHT)
 
@@ -212,7 +340,10 @@ def _head(p: _Body, feelers: float, jaw: float, t: float) -> None:
     p.poly([(17.,-19.),(22.,-20.),(26.,-18.2),(23.5,-17.3),(17.5,-17.6)],
            CUTICLE_LIGHT, body=False)
     p.poly([(21.,-17.8),(26.5,-17.),(27.3,-15.),(22.8,-14.2)], INK, body=False)
-    p.poly([(22.,-17.1),(26.,-16.5),(25.3,-15.4),(22.8,-15.)], EYE, body=False)
+    p.poly([(22.,-17.1),(26.,-16.5),(25.3,-15.4),(22.8,-15.)],
+           _mix(EYE,ERROR_LIGHT,q.charge), body=False)
+    if q.charge > .35:
+        p.ink([(23.5,-17.0),(26.1,-16.55)], .95, ERROR_LIGHT)
     p.ink([(21.,-11.5),(25.4,-12.),(27.1,-13.6)], .6, CUTICLE_SHADE)
 
     # Two chitin pincers curve inward. Opening is a rotation around each
@@ -221,10 +352,20 @@ def _head(p: _Body, feelers: float, jaw: float, t: float) -> None:
         shape = [(x-1.5,y-.8),(x+4.5,y+1.2*sign),(x+8.,y+.2*sign),
                  (x+6.7,y-2.2*sign),(x+3.6,y-.7*sign),(x-.6,y+1.4)]
         # The hinge is also the rotation point of the painted jaw.
-        angle = sign*(3.+34.*jaw)
+        # The upper and lower tips open around their own fixed hinges.
+        # Only the combat pose has the slightly exaggerated biting profile.
+        extra = 1.8*max(q.load,q.reach)
+        shape = [(px+extra*max(0.,(px-x)/8.),py) for px,py in shape]
+        angle = sign*(3.+(34.+15.*max(q.load,q.reach))*jaw)
         p.poly(K.turn(shape,x,y,angle), INK)
         ridge = [(x+.4,y),(x+4.1,y-.55*sign),(x+6.5,y+.3*sign)]
-        p.ink(K.turn(ridge,x,y,angle), 1.0, shade)
+        p.ink(K.turn(ridge,x,y,angle), 1.0, _mix(shade,ERROR_LIGHT,q.charge*.8))
+    # A small square error at the actual point of closure, not an arc or
+    # a projectile. Its size stays within the mandible reach.
+    if q.snap > .1:
+        r = 1.1+1.15*q.snap
+        p.poly([(34.-r,-14.-r),(34.+r,-14.-r),(34.+r,-14.+r),(34.-r,-14.+r)],
+               K.alpha(ERROR_LIGHT,.75*q.snap),body=False)
 
 
 def _render_frame(anim: str, i: int, n: int):
@@ -232,6 +373,7 @@ def _render_frame(anim: str, i: int, n: int):
     cyc = math.tau*t
     f = K.Frame(FRAME_SIZE)
     x, bob, tilt, stride, rear, feelers, jaw, gait = 43.,0.,0.,0.,0.,.25,0.,2.*t
+    q = _AttackPose()
     if anim == 'idle':
         bob = .5*math.sin(cyc)
         feelers = .25 + .15*math.sin(cyc)
@@ -243,25 +385,20 @@ def _render_frame(anim: str, i: int, n: int):
     elif anim == 'notice':
         rear = math.sin(math.pi*min(1., t*1.4))
         tilt, feelers, jaw = -22.*rear, .25+.75*rear, .45*rear
-    elif anim == 'windup':
-        bob, x = 2.2 + .35*math.sin(2.*cyc), x-3.-.8*math.sin(3.*cyc)
-        tilt, feelers, jaw = 4., .15, .72+.15*math.sin(2.*cyc)
-    elif anim == 'attack_side':
-        pulse = math.sin(math.pi*min(1.,t*1.4))
-        x += 11.*pulse
-        jaw = max(0., math.sin(math.pi*min(1.,t*2.8)))
-        stride, gait, tilt = 3.*pulse, 2.*t, 3.*pulse
-        feelers = .1+.3*(1.-pulse)
+    elif anim in ('windup','attack_side'):
+        q = _attack_pose(anim,i,n)
+        x,bob,tilt,feelers,jaw = q.x,q.bob,q.tilt,q.feelers,q.jaw
+        rear = .58*q.load
     elif anim == 'hit':
         recoil = math.sin(math.pi*t)
         x, tilt, rear, jaw = x-1.*recoil,-8.*recoil,.35*recoil,.5*recoil
     p = _Body(f,x,bob,tilt)
-    _legs(p,gait,stride,rear,False)
+    _legs(p,gait,stride,rear,False,q)
     # Abdomen, thorax, then near limbs under the hard wing case.
     p.oval(-8.,-14.5,20.,7.,CUTICLE_SHADE)
     p.oval(7.,-13.5,11.,8.,CUTICLE_SHADE)
-    _legs(p,gait,stride,rear,True)
-    _shell(p)
+    _legs(p,gait,stride,rear,True,q)
+    _shell(p,q)
     # Pronotum is a separate collar/shield joining elytron and head.
     p.poly([(8.,-26.),(16.,-25.),(21.,-20.),(21.,-13.),(16.,-9.),
             (9.,-10.),(6.,-15.),(6.5,-22.)],INK)
@@ -272,11 +409,53 @@ def _render_frame(anim: str, i: int, n: int):
     p.ink([(9.,-22.),(8.5,-17.),(10.7,-12.)], .8, CUTICLE_SHADE)
     # A broken check on the collar suggests the texture error continues.
     p.poly([(13.,-20.6),(16.4,-20.1),(16.2,-17.2),(12.8,-17.6)],
-           K.shade(CHECK_A,.84),body=False)
-    p.poly([(16.2,-17.2),(18.9,-16.8),(18.6,-14.),(15.8,-14.2)],CHECK_A,body=False)
-    _head(p,feelers,jaw,cyc)
+           _mix(K.shade(CHECK_A,.84),ERROR_LIGHT,q.charge*_smooth(q.wave-.3)),body=False)
+    p.poly([(16.2,-17.2),(18.9,-16.8),(18.6,-14.),(15.8,-14.2)],_mix(CHECK_A,ERROR_LIGHT,q.charge*_smooth(q.wave-.5)),body=False)
+    _head(p,feelers,jaw,cyc,q)
     image = f.finish(outline=INK,width=.75)
+    if anim in ('windup','attack_side'):
+        return _attack_glitch(image,q)
     return _glitch(image,anim,i,t)
+
+
+def _attack_glitch(image: Image.Image, q: _AttackPose) -> Image.Image:
+    """Readable glitch: displace broad shell slices, not the feet or jaws.
+
+    The bite releases the same visual error as a rearward, blocky afterimage.
+    The primary head stays at its posed location, and the trail is always
+    behind the actor; no apparent second strike or extra forward reach.
+    """
+    if q.tear <= .02 and q.trail <= .02:
+        return image
+    w,h = image.size
+    bbox = image.getchannel('A').getbbox()
+    x0,y0,x1,y1 = bbox
+    # Limit the tear to the upper shell. Keep head and leg tips registered.
+    seam = max(x0+2, min(x1-2, round(q.x+12)))
+    mid = round(y0+.36*(y1-y0))
+    bands = [(mid-4,mid-1,-round(5.*q.tear)),
+             (mid,mid+4,round(3.*q.tear)),
+             (mid+5,mid+7,-round(3.*q.tear))]
+    out = Image.new('RGBA',image.size)
+    if q.trail > .04:
+        # A few coarse, low-alpha echoes of actual body pixels. Use clipped
+        # source masks rather than drawing speed lines of arbitrary length.
+        for a,b,dx in [(mid-7,mid-3,-10),(mid-1,mid+2,-14),(mid+5,mid+9,-9)]:
+            dx = max(2-x0, round(dx*q.trail))
+            tile=image.crop((x0,a,seam,b))
+            tint=Image.new('RGBA',tile.size,ERROR)
+            tint.putalpha(tile.getchannel('A').point(lambda v:round(v*.43*q.trail)))
+            out.alpha_composite(tint,(x0+dx,a))
+    # Recompose non-overlapping bands. Preserve the head independently.
+    pos=0
+    for a,b,dx in bands:
+        out.alpha_composite(image.crop((0,pos,w,a)),(0,pos))
+        dx = max(2-x0,dx) if dx < 0 else dx
+        out.alpha_composite(image.crop((0,a,seam,b)),(dx,a))
+        out.alpha_composite(image.crop((seam,a,w,b)),(seam,a))
+        pos=b
+    out.alpha_composite(image.crop((0,pos,w,h)),(0,pos))
+    return out
 
 
 def _glitch(image: Image.Image, anim: str, i: int, t: float) -> Image.Image:
