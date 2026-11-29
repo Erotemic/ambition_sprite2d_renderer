@@ -432,46 +432,220 @@ def _on_the_ground(c, ground):
     return (c.y <= ground(c.x) + 1.5).astype(np.float32)
 
 
+# Use the same light direction for the rock faces, leaves and flowers.
+FELL_STONE = (143, 145, 133)
+FELL_STONE_EDGE = (69, 77, 70)
+FELL_GRASS = (91, 120, 60)
+GORSE_SHADE = (38, 62, 40)
+GORSE_TIP = (120, 151, 70)
+
+
+def _fell_poly(c, pts, colour, clip=None, alpha=1.0):
+    mask = c.mask(lambda pen: pen.poly(pts))
+    if clip is not None:
+        mask *= clip
+    c.put(mask, colour, alpha)
+    return mask
+
+
+def _fell_line(c, pts, width, colour, clip=None, alpha=1.0):
+    mask = c.mask(lambda pen: pen.line(pts, width))
+    if clip is not None:
+        mask *= clip
+    c.put(mask, colour, alpha)
+
+
+def _grass_tuft(c, x, y, height, rng, clip):
+    """Draw tapered blades from one root, not a row of vertical lines."""
+    for n in range(5):
+        dx = (n - 2) * height * 0.31 + rng.uniform(-0.9, 0.9)
+        h = height * rng.uniform(0.55, 1.0)
+        root = x + rng.uniform(-1.6, 1.6)
+        pts = [(root - 0.65, y), (root + dx * 0.38 - 0.45, y - h * 0.56),
+               (root + dx, y - h), (root + dx * 0.38 + 0.65, y - h * 0.45),
+               (root + 0.6, y)]
+        _fell_poly(c, pts, scale(FELL_GRASS, rng.uniform(0.73, 1.22)), clip)
+
+
+def _lichen(c, x, y, radius, rng, clip):
+    """Draw a small group of irregular lichen patches on the stone face."""
+    patches = [(x, y, radius)]
+    for _ in range(4):
+        a = rng.uniform(0, math.tau)
+        r = rng.uniform(0.25, 0.85) * radius
+        patches.append((x + math.cos(a) * radius, y + math.sin(a) * radius * 0.64, r))
+    m = c.mask(lambda pen: [pen.ellipse(px, py, r, r * 0.62) for px, py, r in patches]) * clip
+    c.put(m, (114, 126, 79), 0.85)
+    hi = c.mask(lambda pen: [pen.ellipse(px - r * 0.2, py - r * 0.12, r * 0.63, r * 0.4)
+                             for px, py, r in patches]) * clip
+    c.put(hi, (177, 183, 119), 0.75)
+
+
+def _fell_rock(c, x, rx, height, ground, grade, rng, clip, tag):
+    """Draw a weathered rock with connected top, front and side faces."""
+    base = ground(x)
+    lean = rng.uniform(-0.23, 0.23)
+    crown = rng.uniform(-0.22, 0.22)
+    shoulder = rng.uniform(-0.12, 0.12)
+
+    def pt(u, v):
+        # The base follows the ground. The upper rock does not shear.
+        xx = u + lean * max(0, v)
+        vv = v * (1 + crown * u + shoulder * (1 - abs(u)))
+        return (x + xx * rx, base - height * vv - grade * xx * rx * (1 - v) ** 2)
+
+    a = pt(-0.98, -0.025)
+    b = pt(-1.0, 0.29)
+    d = pt(-0.72, 0.76)
+    e = pt(-0.23, 0.98)
+    f = pt(0.34, 0.92)
+    g = pt(0.77, 0.66)
+    h = pt(0.98, 0.27)
+    i = pt(0.85, -0.025)
+    j = pt(0.16, 0.66)
+    k = pt(-0.62, 0.54)
+    l = pt(0.35, 0.35)
+    m = pt(0.32, 0.025)
+    outline = [a, b, d, e, f, g, h, i]
+    rock = _fell_poly(c, outline, FELL_STONE_EDGE, clip)
+    col = scale(FELL_STONE, rng.uniform(0.92, 1.07))
+    # Draw the faces from the top to the shaded side.
+    _fell_poly(c, [d, e, f, g, j, k], scale(col, 1.21), rock)
+    _fell_poly(c, [a, b, d, k, j, l, m], col, rock)
+    _fell_poly(c, [j, g, h, i, m, l], scale(col, 0.73), rock)
+    _fell_poly(c, [a, m, l, pt(-0.36, 0.20)], scale(col, 0.86), rock)
+    _fell_line(c, [d, e, f], 0.85, mix(col, (239, 229, 199), 0.62), rock, 0.86)
+    _fell_line(c, [k, j, g], 0.65, scale(col, 0.83), rock, 0.65)
+    _fell_line(c, [j, l, m], 0.7, FELL_STONE_EDGE, rock, 0.7)
+    # Larger rocks have fractures. Change their path with the rock shape.
+    if rx >= 12:
+        start = rng.uniform(-0.55, 0.25)
+        drift = rng.uniform(-0.22, 0.22)
+        crack = [pt(start + drift * t + rng.uniform(-0.10, 0.10), v)
+                 for t, v in enumerate((0.90, 0.73, 0.57, 0.38, 0.22))]
+        _fell_line(c, crack, 0.65, scale(col, 0.55), rock, 0.8)
+        _fell_line(c, [(px - 0.55, py + 0.55) for px, py in crack], 0.45,
+                   scale(col, 1.25), rock, 0.8)
+        # Small seams interrupt the broad front face.
+        for _ in range(3):
+            u, v = rng.uniform(-0.72, 0.2), rng.uniform(0.16, 0.54)
+            _fell_line(c, [pt(u, v), pt(u + rng.uniform(0.07, 0.2), v + 0.045)],
+                       0.45, scale(col, 0.76), rock, 0.55)
+    c.tone(rock * (c.noise((tag, "grain"), 24, 12, 2) - 0.5), 0.15)
+    for _ in range(3 if rx >= 18 else 1):
+        px, py = pt(rng.uniform(-0.68, 0.32), rng.uniform(0.40, 0.87))
+        _lichen(c, px, py, rng.uniform(1.3, 2.3) * min(1, rx / 20), rng, rock)
+    # A little moss follows the lower cracks, not the whole outline.
+    moss = c.mask(lambda pen: [pen.ellipse(*pt(u, v), rx * 0.07, height * 0.045)
+                               for u, v in ((-0.72, 0.11), (-0.59, 0.09), (-0.46, 0.12))]) * rock
+    c.put(moss, (91, 115, 68), 0.8)
+
+
 def rocks(c, width, foot, grade, tag):
-    """Three boulders, bedded in the turf, lichen on them, lit from the west."""
+    """Draw a group of rocks bedded in the turf."""
     ground = _ground(width, foot, grade)
-    rng = c.rand(tag, "rocks")
-    stones = [(width * 0.30, 26, 18), (width * 0.62, 20, 14), (width * 0.82, 12, 9)]
-    for n, (x, rx, ry) in enumerate(stones):
-        x += rng.uniform(-4, 4)
-        base = ground(x)
-        pts = [(x - rx, base + 4), (x - rx * 0.9, base - ry * 0.9), (x - rx * 0.3, base - ry * 1.6),
-               (x + rx * 0.5, base - ry * 1.5), (x + rx, base - ry * 0.6), (x + rx * 1.05, base + 4)]
-        m = c.mask(lambda pen: pen.poly(pts), blur=0.5) * _on_the_ground(c, ground)
-        c.put(m, scale(STONE_GREY, 1.0 - 0.06 * n))
-        c.tone(m * (c.noise((tag, "rock", n), 6, 4, 3) - 0.5), 0.35)
-        c.tone(m * np.clip((x - c.x) / rx, -1, 1), 0.18)
-        lichen = c.mask(lambda pen: [pen.ellipse(x + rng.uniform(-rx * 0.7, rx * 0.4), base - rng.uniform(ry * 0.4, ry * 1.3),
-                                                 rng.uniform(1.0, 2.2), rng.uniform(0.7, 1.5)) for _ in range(6)])
-        c.put(lichen * m, (178, 176, 118), 0.5)
-    # Grass at their feet.
-    blades = c.mask(lambda pen: [pen.line([(x, ground(x) + 2), (x + rng.uniform(-2, 2), ground(x) - rng.uniform(3, 8))], 0.8)
-                                 for x in np.arange(4, width - 4, 3.0)])
-    c.put(blades, (96, 130, 64), 0.8)
+    clip = _on_the_ground(c, ground)
+    rng = c.rand(tag, "rock_group")
+    # Draw the distant stones before the large foreground stone.
+    for n, (x, rx, h) in enumerate(((87, 25, 29), (108, 12, 14), (36, 27, 36),
+                                    (66, 13, 15), (14, 7, 7), (98, 8, 8))):
+        _fell_rock(c, x, rx, h, ground, grade, rng, clip, (tag, n))
+    for x, h in ((9, 7), (26, 5), (57, 9), (78, 6), (92, 8), (118, 6)):
+        _grass_tuft(c, x, ground(x) + 0.5, h, rng, clip)
+
+
+def _gorse_flower(c, x, y, size, angle, clip):
+    """Draw the banner, wings and keel of a gorse flower."""
+    ca, sa = math.cos(angle), math.sin(angle)
+
+    def pt(u, v):
+        return (x + size * (u * ca - v * sa), y + size * (u * sa + v * ca))
+
+    _fell_poly(c, [pt(-0.85, 0.25), pt(-0.5, -0.75), pt(0.1, -0.96),
+                   pt(0.78, -0.52), pt(0.86, 0.13), pt(0.2, 0.73), pt(-0.5, 0.68)],
+               (161, 114, 29), clip)
+    _fell_poly(c, [pt(-0.68, -0.12), pt(-0.37, -0.7), pt(0.16, -0.83),
+                   pt(0.63, -0.49), pt(0.48, 0.12), pt(-0.18, 0.28)],
+               (255, 219, 86), clip)
+    _fell_poly(c, [pt(-0.65, 0.18), pt(-0.22, -0.02), pt(0.56, 0.12),
+                   pt(0.31, 0.55), pt(-0.24, 0.62)], GORSE_FLOWER, clip)
+    _fell_line(c, [pt(-0.35, -0.57), pt(0.10, -0.66)], 0.42,
+               (255, 239, 154), clip)
+
+
+def _gorse_spray(c, x, y, rx, ry, rng, clip, colour, flowering):
+    """Draw one spiny spray with a dark interior and sunlit tips."""
+    outline = []
+    for n in range(32):
+        a = math.tau * (n + rng.uniform(-0.20, 0.20)) / 32
+        r = rng.uniform(0.84, 1.0) if n % 2 == 0 else rng.uniform(0.66, 0.90)
+        outline.append((x + math.cos(a) * rx * r, y + math.sin(a) * ry * r))
+    m = _fell_poly(c, outline, GORSE_SHADE, clip)
+    # The broad leaves of the mass are small, pointed shoots.
+    inner = [(x + (px - x) * 0.90 - 0.3, y + (py - y) * 0.89 - 0.45)
+             for px, py in outline]
+    _fell_poly(c, inner, colour, m)
+    c.tone(m * np.clip((x - c.x) / max(rx, 1) * 0.5 + (y - c.y) / max(ry, 1), -1, 1), 0.23)
+    # Each shoot starts inside the spray and extends towards its edge.
+    for n in range(11):
+        a = rng.uniform(-math.pi, math.pi)
+        r = rng.uniform(0.28, 0.75)
+        px, py = x + math.cos(a) * rx * r, y + math.sin(a) * ry * r
+        length = rng.uniform(2.4, 5.2)
+        dx, dy = math.cos(a), math.sin(a)
+        tip = (px + dx * length, py + dy * length)
+        side = (-dy * 0.9, dx * 0.9)
+        shade = mix(colour, GORSE_TIP, rng.uniform(0.35, 0.9)) if dx + dy < 0.4 else scale(colour, 0.73)
+        _fell_poly(c, [(px - side[0], py - side[1]), tip, (px + side[0], py + side[1])], shade, clip)
+        _fell_line(c, [(px, py), (px + dx * length * 0.65, py + dy * length * 0.65)],
+                   0.35, scale(shade, 0.78), clip)
+    if flowering:
+        # Concentrate blossoms in small groups near the outer shoots.
+        for _ in range(flowering):
+            a = rng.uniform(-math.pi * 0.96, 0.1)
+            r = rng.uniform(0.36, 0.75)
+            px, py = x + math.cos(a) * rx * r, y + math.sin(a) * ry * r
+            _gorse_flower(c, px, py, rng.uniform(1.15, 1.85), rng.uniform(-0.8, 0.8), clip)
 
 
 def gorse(c, width, foot, grade, tag):
-    """A gorse bush in flower: dark spiny green, yellow all over the sun side."""
+    """Draw a flowering gorse bush with rooted, overlapping branches."""
     ground = _ground(width, foot, grade)
-    rng = c.rand(tag, "gorse")
-    clumps = [(rng.uniform(width * 0.2, width * 0.8), 0, rng.uniform(12, 20), rng.uniform(10, 16)) for _ in range(9)]
-    clumps = [(x, ground(x) - ry * rng.uniform(0.7, 1.6), rx, ry) for x, _, rx, ry in clumps]
-    # Its stems meet the ground along the whole bush, so no clump floats.
-    base = [(x, ground(x) + 3) for x in (width * 0.12, width * 0.88)] + [(x, ground(x) - 14) for x in (width * 0.8, width * 0.2)]
-    m = c.mask(lambda pen: ([pen.ellipse(*cl) for cl in clumps], pen.poly(base)), blur=0.8) * _on_the_ground(c, ground)
-    c.put(m, GORSE)
-    spines = c.mask(lambda pen: [pen.line([(x, y), (x + rng.uniform(-3, 3), y - rng.uniform(2, 5))], 0.5)
-                                 for x, y in ((rng.uniform(4, width - 4), rng.uniform(foot - 40, foot)) for _ in range(160))])
-    c.put(spines * m, scale(GORSE, 0.6), 0.8)
-    c.tone(m * np.clip((width / 2 - c.x) / width, -0.5, 0.5), 0.3)
-    flowers = c.mask(lambda pen: [pen.ellipse(x, y, 1.4, 1.2) for x, y in
-                                  ((rng.uniform(4, width * 0.8), rng.uniform(foot - 44, foot - 4)) for _ in range(70))])
-    c.put(flowers * m, GORSE_FLOWER, 0.95)
+    clip = _on_the_ground(c, ground)
+    rng = c.rand(tag, "gorse_sprays")
+    # Each root supports a branch. Use ground height at the root, not a
+    # continuous polygon cut along the entire slope.
+    branches = ((22, -3, 26, 12, 10), (35, -2, 34, 14, 12),
+                (50, 4, 36, 14, 11), (69, 4, 29, 13, 11),
+                (77, 0, 17, 9, 8), (18, -2, 12, 10, 8),
+                (34, -4, 17, 13, 11), (53, 2, 18, 14, 11),
+                (72, -2, 12, 12, 8))
+    # Draw the dense interior behind the separate flowering branches.
+    for x, h, rx, ry in ((27, 15, 16, 12), (47, 18, 19, 14), (65, 14, 16, 11)):
+        _gorse_spray(c, x, ground(x) - h, rx, ry, rng, clip, (49, 75, 40), 2)
+    for n, (root, dx, h, rx, ry) in enumerate(branches):
+        y = ground(root) + 0.7
+        x, cy = root + dx, y - h
+        bend = (root + dx * 0.32, y - h * 0.48)
+        _fell_line(c, [(root, y), bend, (x, cy)], 2.1, (63, 69, 42), clip)
+        _fell_line(c, [(root - 0.4, y - 0.8), (bend[0] - 0.4, bend[1]), (x, cy)],
+                   0.7, (113, 112, 61), clip)
+        for side in (-1, 1):
+            tx = x + side * rx * 0.72
+            ty = cy + ry * 0.63
+            _fell_line(c, [bend, (tx, ty)], 1.0, GORSE_SHADE, clip)
+        colour = mix(GORSE, (87, 120, 57), 0.15 + 0.55 * (n / (len(branches) - 1)))
+        _gorse_spray(c, x - rx * 0.45, cy + ry * 0.52, rx * 0.62, ry * 0.68,
+                     rng, clip, scale(colour, 0.86), 3)
+        _gorse_spray(c, x + rx * 0.45, cy + ry * 0.38, rx * 0.64, ry * 0.72,
+                     rng, clip, scale(colour, 0.94), 3)
+        _gorse_spray(c, x, cy, rx * 0.78, ry, rng, clip, colour, 6 if n < 5 else 4)
+    # Low shoots hide most of the woody stems. Keep gaps between the roots.
+    for x, h, rx, ry in ((19, 7, 9, 5), (31, 9, 10, 6), (48, 8, 12, 6),
+                          (62, 6, 9, 4), (76, 7, 10, 5)):
+        _gorse_spray(c, x, ground(x) - h, rx, ry, rng, clip, (68, 99, 49), 2)
+    for x, h in ((12, 5), (44, 6), (84, 5)):
+        _grass_tuft(c, x, ground(x) + 0.4, h, rng, clip)
 
 
 def sheep(c, width, foot, grazing, tag):
@@ -559,35 +733,87 @@ def dry_stone(c, width, height, tag, coping, at=(0.0, 0.0)):
     c.put(moss, (110, 132, 72), 0.4)
 
 
+def _fell_masonry(c, width, height, tag, coping):
+    """Draw dry-stacked stones. Keep the solid block's full walk surface."""
+    rng = c.rand(tag, "masonry")
+    bounds = c.mask(box(0, 0, width, height))
+    c.put(bounds, (62, 69, 62))
+    # Draw large footings first. Use smaller stones near the top.
+    y = float(height)
+    cap = 7 if coping else 0
+    course_weights = [rng.uniform(0.82, 1.18) for _ in range(4)]
+    for n, weight in enumerate(course_weights):
+        top = cap if n == len(course_weights) - 1 else y - (height - cap) * weight / sum(course_weights)
+        x = -rng.uniform(2.0, 8.0)
+        while x < width:
+            w = rng.uniform(9, 19) if coping else rng.uniform(10, 24)
+            right = x + w
+            h = y - top
+            pts = [(x + 0.6, y - h * 0.22), (x + 0.5, top + h * 0.34),
+                   (x + w * 0.22, top + rng.uniform(0.1, 0.8)),
+                   (x + w * 0.75, top + rng.uniform(0.1, 0.9)),
+                   (right - 0.6, top + h * 0.30), (right - 0.5, y - h * 0.23),
+                   (x + w * 0.74, y - 0.55), (x + w * 0.20, y - 0.55)]
+            if not coping:
+                # Small packing stones fill the gaps between larger stones.
+                chip = [(x - 2.4, top + h * 0.72), (x - 0.9, top + h * 0.42),
+                        (x + 2.6, top + h * 0.48), (x + 3.3, y - 0.2), (x - 1.9, y - 0.2)]
+                _fell_poly(c, chip, scale(FELL_STONE, rng.uniform(0.70, 0.86)), bounds)
+                # Round the loose stones and vary their upper faces.
+                pts = [(px + rng.uniform(-0.65, 0.65), py + rng.uniform(-0.65, 0.65))
+                       for px, py in pts]
+                pts = [q for a, b in zip(pts, pts[1:] + pts[:1])
+                       for q in ((a[0] * 0.82 + b[0] * 0.18, a[1] * 0.82 + b[1] * 0.18),
+                                 (a[0] * 0.18 + b[0] * 0.82, a[1] * 0.18 + b[1] * 0.82))]
+            col = scale(FELL_STONE, rng.uniform(0.79, 1.08))
+            stone = _fell_poly(c, pts, col, bounds)
+            if coping:
+                _fell_poly(c, [pts[1], pts[2], pts[3], pts[4], (right - w * 0.20, top + h * 0.40),
+                               (x + w * 0.24, top + h * 0.36)], scale(col, 1.23), stone)
+                _fell_poly(c, [pts[4], pts[5], pts[6], pts[7], pts[0],
+                               (x + w * 0.30, y - h * 0.29), (right - w * 0.20, top + h * 0.40)],
+                           scale(col, 0.76), stone)
+                _fell_line(c, [pts[1], pts[2], pts[3]], 0.65, scale(col, 1.28), stone)
+            else:
+                # The cairn has rounded faces, not squared masonry.
+                light = np.clip((x + w * 0.42 - c.x) / max(w * 0.55, 1) +
+                                (top + h * 0.50 - c.y) / max(h * 0.55, 1), -1, 1)
+                c.tone(stone * light, 0.29)
+                _fell_poly(c, [(x + w * 0.17, top + h * 0.24), (x + w * 0.37, top + h * 0.08),
+                               (x + w * 0.72, top + h * 0.15), (x + w * 0.83, top + h * 0.32),
+                               (x + w * 0.39, top + h * 0.37)], scale(col, 1.20), stone, 0.78)
+                _fell_line(c, [(x + w * 0.55, top + h * 0.49), (x + w * 0.76, top + h * 0.57),
+                               (x + w * 0.81, top + h * 0.81)], 0.55, scale(col, 0.72), stone, 0.7)
+            if rng.random() < 0.42:
+                _lichen(c, x + w * 0.34, top + h * 0.44, rng.uniform(0.7, 1.3), rng, stone)
+            x = right
+        y = top
+    if coping:
+        # Upright cap stones lock the courses together.
+        x = 0.0
+        while x < width:
+            w = rng.uniform(4.5, 7.0)
+            pts = [(x + 0.25, 7.5), (x + 0.65, 0), (x + w - 0.2, 0), (x + w - 0.3, 6.9)]
+            col = scale(FELL_STONE, rng.uniform(0.96, 1.15))
+            stone = _fell_poly(c, pts, col, bounds)
+            _fell_poly(c, [pts[0], pts[1], (x + w * 0.35, 0), (x + w * 0.30, 6.8)],
+                       scale(col, 1.2), stone)
+            _fell_line(c, [(x + w - 0.6, 1), (x + w - 0.65, 6.4)], 0.65,
+                       scale(col, 0.65), stone)
+            x += w
+    c.tone(bounds * (c.noise((tag, "stone_grain"), 18, 18, 3) - 0.5), 0.16)
+    c.tone(bounds * np.clip((c.y - height * 0.65) / (height * 0.35), 0, 1), -0.13)
+
+
 def cairn(c, width, height):
-    """A walkers' cairn: rounded stones heaped to fill a solid block's box,
-    each one put there by someone who reached the top."""
-    rng = c.rand("cairn", "stones")
-    c.put(c.mask(box(0, 0, width, height)), scale(STONE_GREY, 0.4))
-    stones = []
-    y = height - 4
-    while y > -3:
-        x = rng.uniform(-3, 2)
-        r = rng.uniform(4.0, 6.5) * (0.75 + 0.25 * y / height)
-        while x < width + 2:
-            stones.append((x + r, y, r * rng.uniform(1.0, 1.4), r * rng.uniform(0.7, 0.95)))
-            x += r * 2 + rng.uniform(-1.5, 0.5)
-        y -= r * 1.35
-    for n, (cx, cy, rx, ry) in enumerate(stones):
-        inside = c.mask(box(0, 0, width, height))
-        c.put(c.mask(lambda pen: pen.ellipse(cx, cy, rx + 0.9, ry + 0.9), blur=0.3) * inside, scale(STONE_GREY, 0.45))
-        m = c.mask(lambda pen: pen.ellipse(cx, cy, rx, ry), blur=0.3) * inside
-        c.put(m, scale(STONE_GREY, rng.uniform(0.8, 1.1)))
-        c.tone(m * np.clip((cx - c.x) / rx, -1, 1) * np.clip((cy - c.y) / ry + 0.3, 0, 1), 0.3)
-    lichen = c.mask(lambda pen: [pen.ellipse(rng.uniform(0, width), rng.uniform(0, height), rng.uniform(0.8, 1.8), rng.uniform(0.5, 1.1))
-                                 for _ in range(10)])
-    c.put(lichen, (178, 176, 118), 0.45)
+    """Draw a summit cairn from larger, irregular stones."""
+    _fell_masonry(c, width, height, "cairn", coping=False)
 
 
 PIECES.update({
     # intro_fell: the sheepfold's wall and the cairn on the top, each over
     # the solid block it is (48 x 48 and 64 x 48)
-    "hill_fell_fold_wall": Piece((0, 0, 48, 48), lambda c, k: dry_stone(c, 48, 48, "fold_wall", coping=True)),
+    "hill_fell_fold_wall": Piece((0, 0, 48, 48), lambda c, k: _fell_masonry(c, 48, 48, "fold_wall", coping=True)),
     "hill_fell_cairn": Piece((0, 0, 64, 48), lambda c, k: cairn(c, 64, 48)),
 })
 
