@@ -414,8 +414,13 @@ class Painter:
         return (self.L["name"],) + rest
 
     # -- limbs ----------------------------------------------------------------------------
-    def segment(self, S, length, r0, r1, fill, shade, wraps=False, kind="plain"):
-        """A limb segment, split (ink, fill) so its joint blends."""
+    def segment(self, S, length, r0, r1, fill, shade, wraps=False, kind="plain", *, root_join_radius=0.):
+        """Split ink/fill. Optionally omit the buried proximal cap seam.
+
+        root_join_radius is the radius guaranteed to lie inside the parent
+        fill, in design units. Only proximal ink inside that disk is softened;
+        the outline outside the torso and the pivot remain unchanged.
+        """
         pal = self.pal
 
         def paint(p: Part):
@@ -436,7 +441,24 @@ class Painter:
                     p.inner([(x - 1.2, -r - 0.2), (x + 1.0, -r - 0.2), (x + 1.8, r + 0.2), (x - 0.4, r + 0.2)], pal["wrap"], corner=True, clip=shape)
                     p.line([(x + 1.0, -r), (x + 1.8, r)], pal["wrap_sh"], 0.35)
 
-        return piece(self.key("seg", round(length, 2), round(r0, 3), round(r1, 3), fill, shade, wraps, kind), length + r0 + 3, S, paint, split=True)
+            if root_join_radius > 0.:
+                # Soften the buried cap in a conservative, torso-contained
+                # disk. This keeps exterior ink when the shoulder approaches
+                # the silhouette during a turn. The fill is never modified.
+                ramp = Image.new("L", (p.ink.width, 1))
+                ramp.putdata([round(255*min(1.,max(0.,(x/S-p.half)/.6)))
+                              for x in range(p.ink.width)])
+                ramp = ramp.resize(p.ink.size, Image.Resampling.NEAREST)
+                disk = Image.new("L",p.ink.size,255)
+                d = ImageDraw.Draw(disk)
+                cx,cy=p.pivot()
+                for i in range(1,5):
+                    radius=max(0.,root_join_radius-.12*i)*S
+                    d.ellipse((cx-radius,cy-radius,cx+radius,cy+radius),fill=round(255*(4-i)/4))
+                keep=ImageChops.lighter(disk,ramp)
+                p.ink.putalpha(ImageChops.multiply(p.ink.getchannel("A"),keep))
+
+        return piece(self.key("seg", round(length, 2), round(r0, 3), round(r1, 3), fill, shade, wraps, kind, root_join_radius), length + r0 + 3, S, paint, split=True)
 
     # -- head -----------------------------------------------------------------------------
     def head(self, S, blink: bool, squint: float, dead: bool, mouth: float):

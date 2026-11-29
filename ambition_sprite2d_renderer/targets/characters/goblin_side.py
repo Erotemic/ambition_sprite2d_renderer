@@ -28,6 +28,7 @@ from __future__ import annotations
 import math
 import random
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 from typing import Dict, List, Optional, Tuple
 
 from PIL import Image
@@ -38,6 +39,7 @@ from ...authoring import rigdoc, shape_rig
 from ...authoring.common_draw import RESAMPLING
 from ...authoring.generator import CharacterGenerator
 from ...authoring.rig import add, clamp, ease_out_cubic, smoothstep, vec
+from ...authoring.skeleton import Skeleton, two_bone_ik_points
 from ...registry import CharacterJob
 from . import _goblin_look as LOOK
 from . import _goblin_moves as MOVES
@@ -64,6 +66,19 @@ def _rot(p: Point, degrees: float) -> Point:
     """``p`` turned ``degrees`` clockwise on screen (y down)."""
     r = math.radians(degrees)
     return (p[0] * math.cos(r) - p[1] * math.sin(r), p[0] * math.sin(r) + p[1] * math.cos(r))
+
+
+@lru_cache(maxsize=32)
+def _upper_body_skeleton(upper: float, lower: float) -> Skeleton:
+    """Build the torso tree in design units. The chest supplies socket offsets."""
+    rig = Skeleton().bone("spine")
+    rig.bone("torso", "spine", (0., -9.))
+    rig.bone("neck", "torso")
+    for side in ("far", "near"):
+        arm = side + "_upper"
+        rig.bone(arm, "torso", length=upper)
+        rig.bone(side + "_lower", arm, (upper, 0.), length=lower)
+    return rig
 
 
 def _hull(points) -> list:
@@ -389,7 +404,6 @@ class SideGoblinGenerator(CharacterGenerator):
     BODY_UP = 37.0
     HEAD_AT = (16.0, -25.0)
     HIPS = {"far": (-5.0, 9.0), "near": (7.0, 9.0)}
-    SHOULDERS = {"far": (7.0, -8.0), "near": (-1.0, -7.0)}
     BASE_X, GROUND = 60.0, 101.0
     #: Kicks hit with the near foot, the bite with the snout.
     KICKS = frozenset({"attack_down", "air_back", "air_down", "dirt_kick"})
@@ -420,15 +434,29 @@ class SideGoblinGenerator(CharacterGenerator):
         rest_body = (root[0] + p.bx * Sk, root[1] + (-self.BODY_UP + p.by) * Sk)
         pelvis = add(rest_body, _rot((0., 9.*Sk), p.spin))
         upper_turn = p.spin + p.spine
-        body = add(pelvis, _rot((0., -9.*Sk), upper_turn))
+        torso_angle = p.tilt*.5+upper_turn
+        rig = _upper_body_skeleton(spec.arm_upper, spec.arm_lower)
+        angles = {"spine": p.spine, "torso": p.tilt*.5}
+        offsets = {"neck": chest["neck"]}
+        for side, u, l in (("far", p.fu, p.fl), ("near", p.nu, p.nl)):
+            # The move channels use world angles. Convert them to local angles
+            # so the FK chain keeps its root at the torso socket.
+            angles[side + "_upper"] = u - torso_angle
+            angles[side + "_lower"] = l - u
+            offsets[side + "_upper"] = chest[side]
+        bones = rig.world(angles, root_angle=p.spin, offsets=offsets)
+
+        def canvas(point: Point) -> Point:
+            return add(pelvis, (point[0]*Sk, point[1]*Sk))
+
+        body = canvas(bones["torso"].origin)
 
         def at(off: Point, angle=upper_turn, center=body) -> Point:
             return add(center, _rot((off[0]*Sk, off[1]*Sk), angle))
 
-        torso_angle = p.tilt*.5+upper_turn
         out: Dict[str, object] = {"body": body, "ground": ground, "S": S, "Sk": Sk,
-                                  "pelvis": pelvis, "root": root, "neck_base": at(chest["neck"], torso_angle),
-                                  "torso_angle": torso_angle, "yaw": yaw, "head_yaw": head_yaw,
+                                  "pelvis": pelvis, "root": root, "neck_base": canvas(bones["neck"].origin),
+                                  "torso_angle": bones["torso"].angle, "yaw": yaw, "head_yaw": head_yaw,
                                   # near/far describes camera depth, NOT handedness.
                                   # In the reflected half of a canonical front turn,
                                   # the right arm is on the far plane before reflection.
@@ -441,12 +469,9 @@ class SideGoblinGenerator(CharacterGenerator):
         out["head"] = at((head_x, head_at[1] + p.hy))
         for side in ("far", "near"):
             sign = 1. if side == "near" else -1.
-            # Same local landmarks used by the chest painter. No arm root
-            # slides independently across the painted torso.
-            shoulder = at(chest[side], torso_angle)
-            u, l = (p.nu, p.nl) if side == "near" else (p.fu, p.fl)
-            elbow, hand = self._limb_chain(shoulder, spec.arm_upper * Sk, spec.arm_lower * Sk, u, l)
-            out[f"{side}_arm"] = (shoulder, elbow, hand)
+            upper = bones[side + "_upper"]
+            lower = bones[side + "_lower"]
+            out[f"{side}_arm"] = (canvas(upper.origin), canvas(lower.origin), canvas(lower.tip))
             # Pelvis turns less than the chest. Legs keep their own IK targets.
             hx, hy = self.HIPS[side]
             if p.turn_pose and p.yaw:
@@ -474,29 +499,45 @@ class SideGoblinGenerator(CharacterGenerator):
         return toe[0]-turned[0], toe[1]-turned[1]
 
     @staticmethod
-    def _project_grip(point, centers, radius):
-        """Closest point in the intersection of the two arm reach disks."""
-        def inside(p, c):
-            return math.hypot(p[0]-c[0], p[1]-c[1]) <= radius+1e-7
-        if all(inside(point,c) for c in centers):
-            return point
+    def _project_grip(point, centers, radius, minimum=0.):
+        """Closest point in the intersection of both arm reach annuli.
+
+        The common grip must respect both extension and fold limits. A
+        projected point in the outer disks alone can fold one arm beyond
+        reach, causing the independently solved hands to slide on the haft.
+        """
+        def reachable(p):
+            return all(minimum-1e-8 <= math.dist(p,c) <= radius+1e-8 for c in centers)
+        if reachable(point):return point
         candidates=[]
-        for i,c in enumerate(centers):
+        radii=(minimum,radius) if minimum>0 else (radius,)
+        for c in centers:
             dx,dy=point[0]-c[0],point[1]-c[1]
-            dist=math.hypot(dx,dy)
-            if dist>radius:
-                q=(c[0]+dx*radius/dist,c[1]+dy*radius/dist)
-                if inside(q,centers[1-i]): candidates.append(q)
+            d=math.hypot(dx,dy)
+            for r in radii:
+                if d:
+                    q=(c[0]+dx*r/d,c[1]+dy*r/d)
+                    if reachable(q):candidates.append(q)
+                else:
+                    for x,y in ((r,0),(-r,0),(0,r),(0,-r)):
+                        q=(c[0]+x,c[1]+y)
+                        if reachable(q):candidates.append(q)
         a,b=centers
         dx,dy=b[0]-a[0],b[1]-a[1]
         d=math.hypot(dx,dy)
-        if 0<d<=2*radius:
-            mid=((a[0]+b[0])*.5,(a[1]+b[1])*.5)
-            h=math.sqrt(max(0.,radius*radius-d*d*.25))
-            candidates += [(mid[0]-dy*h/d,mid[1]+dx*h/d),(mid[0]+dy*h/d,mid[1]-dx*h/d)]
+        if d>0:
+            for r in radii:
+                for t in radii:
+                    if abs(r-t)-1e-8<=d<=r+t+1e-8:
+                        x=(r*r-t*t+d*d)/(2*d)
+                        h=math.sqrt(max(0.,r*r-x*x))
+                        mid=(a[0]+dx*x/d,a[1]+dy*x/d)
+                        for sign in (-1,1):
+                            q=(mid[0]-sign*dy*h/d,mid[1]+sign*dx*h/d)
+                            if reachable(q):candidates.append(q)
         if not candidates:
             return point  # No common grip for this geometry.
-        return min(candidates,key=lambda q:math.hypot(q[0]-point[0],q[1]-point[1]))
+        return min(candidates,key=lambda q:math.dist(q,point))
 
     def _hammer_grip(self, spec, p, lay):
         """Use the same two-bone IK as the feet to grip one rigid handle."""
@@ -509,20 +550,17 @@ class SideGoblinGenerator(CharacterGenerator):
         # The support hand sits 7.5 units behind the weapon hand on the haft.
         offset=vec(-7.5*Sk,p.wa)
         c2=(far[0][0]-offset[0],far[0][1]-offset[1])
-        target=self._project_grip(near[2],(near[0],c2),radius)
+        target=self._project_grip(near[2],(near[0],c2),radius,abs(upper-lower)+.01*Sk)
         weight=clamp(p.grip,0.,1.)
         def mix(a,b):return (a[0]+(b[0]-a[0])*weight,a[1]+(b[1]-a[1])*weight)
         def solve(chain, end, bend_sign):
-            shoulder,elbow,_=chain
-            dx,dy=end[0]-shoulder[0],end[1]-shoulder[1]
-            length=math.hypot(dx,dy)
-            # Avoid a degenerate zero-length target.
-            if length<1e-8:dx,dy,length=1.,0.,1.
-            reach=clamp(length,abs(upper-lower)+.01*Sk,radius)
-            end=add(shoulder,(dx*reach/length,dy*reach/length))
-            # Keep the same elbow branch for the duration of the grip.
-            mid,_,_=self._solve_leg_ik(shoulder,end,upper,lower,bend_sign=bend_sign)
-            return shoulder,mid,end
+            shoulder = chain[0]
+            # Use the same bend branch and the actual reachable tip.
+            mid, tip = two_bone_ik_points(
+                shoulder, end, upper, lower, bend=bend_sign,
+                fold_margin=.01*Sk, extension_margin=.05*Sk,
+            )
+            return shoulder, mid, tip
         near=solve(near,mix(near[2],target),-1.)
         far=solve(far,mix(far[2],add(near[2],offset)),1.)
         lay[primary+"_arm"],lay[support+"_arm"]=near,far
@@ -905,11 +943,11 @@ class SideGoblinGenerator(CharacterGenerator):
         def tones(near: bool):
             return DIR.limb_tones(pal,near,turn_yaw)
 
-        def limb_items(a, b, c, l1, l2, radii, fill, shade, name, wraps=False, sleeve=None):
+        def limb_items(a, b, c, l1, l2, radii, fill, shade, name, wraps=False, sleeve=None, root_join_radius=0.):
             r0, r1, r2 = (r * limb for r in radii)
             arm = name.endswith('_arm')
             upper_kind, lower_kind = ('upper_arm','forearm') if arm else ('thigh','shin')
-            upper = painter.segment(Sk, l1, r0, r1, fill, shade, kind=upper_kind) if sleeve is None else painter.segment(Sk, l1, r0 + 0.6, r1 + 0.9, *sleeve)
+            upper = painter.segment(Sk, l1, r0, r1, fill, shade, kind=upper_kind, root_join_radius=root_join_radius) if sleeve is None else painter.segment(Sk, l1, r0 + 0.6, r1 + 0.9, *sleeve)
             return [
                 (upper, a, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), name + "_upper"),
                 (painter.segment(Sk, l2, r1, r2, fill, shade, wraps, kind=lower_kind), b, math.degrees(math.atan2(c[1] - b[1], c[0] - b[0])), name + "_lower"),
@@ -931,6 +969,8 @@ class SideGoblinGenerator(CharacterGenerator):
         weapon_side = lay['weapon_side']
         support_side = 'near' if weapon_side=='far' else 'far'
 
+        chest = DIR.chest_geometry(look,yaw)
+
         def arm_items(side: str):
             shoulder, elbow, hand = lay[f"{side}_arm"]
             near = side == "near"
@@ -938,9 +978,17 @@ class SideGoblinGenerator(CharacterGenerator):
             if look["sleeve"]:
                 cloth, cloth_sh = pal[look["sleeve"]], pal[look["sleeve"] + "_sh"]
                 sleeve = (LOOK.blend(cloth,cloth_sh,0. if near else (1.-turn_yaw)**2),cloth_sh)
+            # Blend a bare shoulder only inside the chest fill. Quantize
+            # the conservative radius down (not the yaw) so the reusable
+            # arm art needs just a handful of seam variants.
+            join = 0.
+            if near and look['outfit'] not in ('tunic','host','bard'):
+                safe = max(0.,DIR.shoulder_clearance(chest,side)-.4)
+                join = math.floor(4*min(safe,2.3*limb+LOOK.OW+1.))/4
             segments = limb_items(shoulder, elbow, hand, spec.arm_upper, spec.arm_lower,
                                   (2.3, 1.7, 1.5), *tones(near), f"{side}_arm",
-                                  wraps="wraps" in look["gear"], sleeve=sleeve)
+                                  wraps="wraps" in look["gear"], sleeve=sleeve,
+                                  root_join_radius=join)
             turn = p.wa if ((side==weapon_side and p.wpn > .5) or (side==support_side and supporting)) else segments[-1][2]
             piece = DIR.hand(painter,Sk,near,turn_yaw) if turn_yaw else painter.hand(Sk,near)
             fist = (piece, hand, turn, f"{side}_hand")

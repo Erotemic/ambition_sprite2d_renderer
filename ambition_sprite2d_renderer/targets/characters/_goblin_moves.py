@@ -240,7 +240,7 @@ def gait(t, kind, *, heavy=False, spear=False):
         heel=18. if not running else 30. if dashing else 26.
         lean=12. if not running else 27. if dashing else 19.
         p=S(by=8.5+2.5*math.cos(2*w),bx=.7*math.sin(w),tilt=lean,
-            spine=(7. if dashing else 0.)+3*math.sin(w),twist=.16*math.sin(w),hips=-.3*math.sin(w),
+            spine=(7. if dashing else 0.)+3*math.sin(w),twist=.30*math.sin(w),hips=-.3*math.sin(w),
             head=4-3*math.cos(2*w)-2*math.sin(w),grip=1,
             nu=103+5*math.sin(w),nl=27+5*math.sin(w),wa=22+5*math.sin(w),
             fu=108,fl=75,squint=.25,mouth=.12)
@@ -255,7 +255,7 @@ def gait(t, kind, *, heavy=False, spear=False):
         p=S(by=(7.5 if not running else 8.5)+2.0*math.cos(2*w),
             bx=(1.5 if running else 0.)+1.2*math.sin(w),tilt=lean,
             spine=(2.5 if not running else 14. if dashing else 8.)+3.5*math.sin(w),
-            twist=.26*math.sin(w),hips=-.40*math.sin(w),
+            twist=(.42 if not running else .56 if dashing else .50)*math.sin(w),hips=-.40*math.sin(w),
             hx=1.,head=2-4*math.cos(2*w)-3*math.sin(w),
             nu=(35 if not running else 128)+18*math.sin(w),
             nl=(1 if not running else 160)+11*math.sin(w),
@@ -265,6 +265,8 @@ def gait(t, kind, *, heavy=False, spear=False):
         if spear:
             p.update(nu=36+8*math.sin(w),nl=10+6*math.sin(w),
                      wa=-14+7*math.sin(w),fu=128-25*math.sin(w),fl=76-22*math.sin(w))
+    # Counter-rotate the rib cage against the pelvis. Its painted surface
+    # and both shoulder sockets are projected by the same directional rig.
     p['nleg'],p['nheel']=stride_foot(t,5.,stride,lift,duty,heel)
     p['fleg'],p['fheel']=stride_foot(t+.5,-3.,stride,lift,duty,heel)
     # A little more forward lean reads better than detached speed lines.

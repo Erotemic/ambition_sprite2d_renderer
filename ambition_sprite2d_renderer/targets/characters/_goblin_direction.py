@@ -3,17 +3,20 @@
 Yaw is expressed relative to a right-facing profile: 0 = profile,
 .5 = front three-quarter, 1 = front, -.5 = rear three-quarter.
 Each principal chest and head is drawn in its own local frame. Intermediate
-chests interpolate anatomical landmarks, never pixels from a side image.
-The chest drawing and joint layout use exactly the same shoulder landmarks.
+chests interpolate their silhouette; fixed chest-local anatomical sockets
+and painted surface panels rotate in one shared orthographic projection.
+This is a 2.5D authoring model, not a runtime 3D mesh.
 """
 from __future__ import annotations
+
+import math
 
 from . import _goblin_look as L
 
 
 def chest_yaw(twist, yaw=0.):
     value = yaw if yaw else -.5 * twist
-    return round(8 * max(-.5, min(1., value))) / 8
+    return max(-.5, min(1., value))
 
 
 def head_yaw(yaw):
@@ -27,20 +30,17 @@ def _mix(a, b, u):
 # Each outline is a closed anatomical contour, from the near shoulder,
 # over the collar and far shoulder, to the lower rib cage and belt. These
 # are four different projections, not a horizontal scale of one contour.
-# shoulder pairs and neck are in the very same body-local coordinates.
+# The silhouette is hand-tuned; sockets and surface panels are projected
+# from their own persistent material coordinates below.
 _CHESTS = {
     -.5: dict(outline=[(-12,-7),(-8,-12),(0,-13),(9,-11),(13,-6),
-                         (12,2),(9,10),(1,11),(-8,10),(-13,3)],
-               near=(7,-8),far=(-9,-8),neck=(2,-10),seam=9.,belt=2.),
+                         (12,2),(9,10),(1,11),(-8,10),(-13,3)]),
     0.: dict(outline=[(-10,-7),(-6,-11),(1,-12),(7,-10),(11,-5),
-                        (12,2),(8,10),(0,11),(-8,9),(-11,2)],
-              near=(-1,-8),far=(3.5,-8.5),neck=(5,-9),seam=8.,belt=6.),
+                        (12,2),(8,10),(0,11),(-8,9),(-11,2)]),
     .5: dict(outline=[(-14,-7),(-10,-11),(-1,-12),(8,-11),(13,-6),
-                        (13,2),(10,10),(1,12),(-9,10),(-13,3)],
-              near=(-10,-8),far=(9,-8.5),neck=(2,-10),seam=4.,belt=3.5),
+                        (13,2),(10,10),(1,12),(-9,10),(-13,3)]),
     1.: dict(outline=[(-15,-7),(-11,-11),(0,-12),(11,-11),(15,-7),
-                       (14,2),(10,10),(0,11.5),(-10,10),(-14,2)],
-             near=(-13.4,-7.5),far=(13.4,-7.5),neck=(0,-10),seam=0.,belt=0.),
+                       (14,2),(10,10),(0,11.5),(-10,10),(-14,2)]),
 }
 
 # Barrel shoulders are broader and taller. Pot bellies remain low and full.
@@ -49,27 +49,122 @@ _BODY = {'round':(1.,1.,0.), 'lean':(1.02,1.0,-.35),
          'pot':(1.07,.96,2.0), 'barrel':(1.37,1.30,1.1)}
 
 
+# Chest-local 3D landmarks: (forward, lateral toward the near camera, down).
+# They are not animation channels. The slight profile asymmetry is retained
+# from the authored goblin rest pose. A single rigid rotation determines
+# the horizontal projection of both roots, even between authored views.
+_CHEST_SOCKETS = {
+    'near': (-1., 12.0, -7.8),
+    'far': (3.5, -12.0, -7.8),
+    'neck': (5., 0., -9.5),
+}
+
+
+def project_chest_point(point, yaw, w=1., h=1.):
+    """Project a fixed chest-local point; yaw=1 is a front view."""
+    forward, lateral, down = point
+    angle = math.pi * .5 * yaw
+    return (w * (forward * math.cos(angle) - lateral * math.sin(angle)),
+            h * down)
+
+
 def chest_geometry(look, yaw):
-    """Return outline, paired shoulder locations, neck and clothing centerline."""
+    """Shared silhouette, projected FK sockets, and surface orientation."""
     yaw = chest_yaw(0., yaw)
     keys=sorted(_CHESTS)
     lo=max(k for k in keys if k<=yaw); hi=min(k for k in keys if k>=yaw)
     u=(yaw-lo)/(hi-lo) if hi!=lo else 0.
     a,b=_CHESTS[lo],_CHESTS[hi]
     w,h,belly=_BODY[look['torso']]
+    belly_weight = min(1., 2. * (1. - yaw))
     def pt(p):
         x,y=p
-        return (x*w + (belly*max(0.,y)/12 if yaw<.75 else 0.), y*h)
+        return (x*w + belly*belly_weight*max(0.,y)/12, y*h)
     outline=[pt(_mix(p,q,u)) for p,q in zip(a['outline'],b['outline'])]
-    near,far,neck=(pt(_mix(a[k],b[k],u)) for k in ('near','far','neck'))
-    # Retain the established heavy shoulder height, including the armor
-    # socket, while allowing the paired roots to follow the wider chest.
+    sockets={name:project_chest_point(point,yaw,w,h)
+             for name,point in _CHEST_SOCKETS.items()}
     if look['torso']=='barrel':
-        near=(near[0],near[1]-.5); far=(far[0],far[1]-.5)
-    return dict(outline=outline, near=near, far=far, neck=neck,
-                seam=(a['seam']+(b['seam']-a['seam'])*u)*w,
-                belt=(a['belt']+(b['belt']-a['belt'])*u)*w,
-                w=w,h=h,yaw=yaw)
+        for side in ('near','far'):
+            x,y=sockets[side]; sockets[side]=(x,y-.5)
+    # The front of the belt and shirt is a material point on the chest.
+    # Its view-facing visibility is separate from its projected x position.
+    angle=math.pi*.5*yaw
+    return dict(outline=outline, **sockets,
+                seam=8.5*w*math.cos(angle), belt=7.5*w*math.cos(angle),
+                w=w,h=h,yaw=yaw,angle=angle)
+
+
+def shoulder_clearance(g, side):
+    """Signed distance from a socket to the painted (smoothed) chest edge."""
+    x,y=g[side]; poly=L.smooth(g['outline']); inside=False; distance=math.inf
+    for (ax,ay),(bx,by) in zip(poly,poly[1:]+poly[:1]):
+        dx,dy=bx-ax,by-ay
+        if (ay>y)!=(by>y) and x<ax+dx*(y-ay)/dy:
+            inside=not inside
+        d2=dx*dx+dy*dy
+        t=max(0.,min(1.,((x-ax)*dx+(y-ay)*dy)/d2)) if d2 else 0.
+        distance=min(distance,math.hypot(x-ax-t*dx,y-ay-t*dy))
+    return distance if inside else -distance
+
+
+def _surface_span(g, y):
+    """Horizontal bounds of the authored chest silhouette at design y."""
+    outline=g['outline']; y*=g['h']; xs=[]
+    for (ax,ay),(bx,by) in zip(outline,outline[1:]+outline[:1]):
+        if min(ay,by)<=y<=max(ay,by) and ay!=by:
+            xs.append(ax+(bx-ax)*(y-ay)/(by-ay))
+    if not xs:
+        # Surface panels only sample the rib cage, not the extended garment.
+        return (0.,0.)
+    return min(xs),max(xs)
+
+
+def _surface_center(g):
+    # For an elliptical cross section, the visible material hemisphere is
+    # centred at atan2(width*sin(yaw), depth*cos(yaw)).
+    a=g['angle']
+    return math.atan2(12.*math.sin(a),10.*math.cos(a))
+
+
+def _surface_point(g, phi, y):
+    """Material longitude: 0 near flank, pi/2 sternum, -pi/2 spine.
+
+    Scale the projected ellipse to the hand-authored outline at this height.
+    This retains its character-specific silhouette while material features
+    move around the rib cage instead of sliding on a static flat image.
+    """
+    left,right=_surface_span(g,y)
+    return ((left+right)*.5 + (right-left)*.5*math.sin(phi-_surface_center(g)),
+            y*g['h'])
+
+
+def _clip_longitude(poly, boundary, keep_greater):
+    """Clip one polygon in material space, before projection (no backface bleed)."""
+    if not poly:return []
+    inside=lambda v: v[0]>=boundary if keep_greater else v[0]<=boundary
+    out=[]
+    for a,b in zip(poly[-1:]+poly[:-1],poly):
+        ia,ib=inside(a),inside(b)
+        if ia!=ib:
+            t=(boundary-a[0])/(b[0]-a[0])
+            out.append((boundary,a[1]+t*(b[1]-a[1])))
+        if ib:out.append(b)
+    return out
+
+
+def _surface_polygon(g, points):
+    """Visible projected portion of a material polygon (longitude in degrees)."""
+    center=_surface_center(g)
+    poly=[(math.radians(phi),y) for phi,y in points]
+    poly=_clip_longitude(poly,center-math.pi*.5,True)
+    poly=_clip_longitude(poly,center+math.pi*.5,False)
+    if len(poly)<3:return []
+    # Sample curved projected edges, not straight chords across the ellipse.
+    out=[]
+    for a,b in zip(poly,poly[1:]+poly[:1]):
+        n=max(1,math.ceil(abs(b[0]-a[0])/.18),math.ceil(abs(b[1]-a[1])/2.))
+        out.extend(_surface_point(g,*_mix(a,b,i/n)) for i in range(n))
+    return out
 
 
 def torso(painter, S, yaw, *, opposite=False):
@@ -83,8 +178,6 @@ def _paint_torso(p, painter, g, *, opposite=False):
     w,h,yaw=g['w'],g['h'],g['yaw']
     t=g['outline']; seam=g['seam']; belt=g['belt']; outfit=look['outfit']
     back=yaw<-.24
-    def xy(x,y):return x*w,y*h
-    def pts(points):return [xy(x,y) for x,y in points]
     def plane(points,col,clip=t):p.inner(points,col,clip=clip)
     def stroke(points,col,weight=.65):p.line(points,col,weight)
     skin,sh,lt=pal['skin'],pal['skin_sh'],pal['skin_lt']
@@ -94,40 +187,45 @@ def _paint_torso(p, painter, g, *, opposite=False):
     shade=cs if outfit=='tunic' else pal['shirt_sh'] if shirt else sh
     light=cl if outfit=='tunic' else L.blend(fill,pal['bone'],.18) if shirt else lt
     p.shape(t,fill,ink,L.OW,shade=shade,light=light,d=(1.8,2.1))
-    # Collar/upper chest: front projections expose two pectoral planes,
-    # whereas profile shows one flank and the rear projection a scapula.
-    nx,ny=g['neck']; sy=-8*h
-    if back:
-        plane([(nx-7*w,sy),(nx-1*w,ny),(nx+5*w,sy),(nx+8*w,-1*h),
-               (nx+2*w,2*h),(nx-5*w,-1*h)],L.blend(fill,light,.31))
-        stroke([(nx,ny+1.5),(nx-1*w,-3*h),(nx+.7*w,3*h)],L.blend(fill,shade,.74),.7)
-    elif yaw>=.25:
-        # Sternum remains aligned with the front surface; unequal pecs
-        # in the quarter view give it volume without a dark ribcage.
-        for side in (-1,1):
-            span=(9.2 if side<0 else 7.4 if yaw<.75 else 9.2)*w
-            edge=seam+side*span
-            plane([(seam+side*.8,sy),(seam+side*3*w,-10*h),(edge,-7*h),
-                   (edge+side*.6,-3*h),(seam+side*3*w,0),(seam+side*.6,-2*h)],
-                  L.blend(fill,light,.28 if side<0 else .15))
-            stroke([(seam+side*.9,-1.6*h),(seam+side*4.0*w,.6*h),
-                    (edge,-1.4*h)],L.blend(fill,shade,.48),.55)
-        if not shirt:
-            plane([(seam-4*w,.8*h),(seam+4*w,.7*h),(seam+6*w,5.6*h),
-                   (seam+2*w,8.8*h),(seam-4*w,8.8*h),(seam-6*w,4*h)],
-                  L.blend(skin,pal['belly'],.65))
-        else:
-            stroke([(seam,-5*h),(seam+.4,1*h),(seam,5*h)],L.blend(fill,shade,.6),.65)
-    else:
-        # Side: the sternum is at the leading edge, not in the middle of
-        # a frontal breastplate. Show a broad flank plane behind it.
-        plane(pts([(-8,-6),(-4,-10),(3,-10),(6,-6),(5,-1),(-3,1),(-8,-1)]),
-              L.blend(fill,light,.33))
-        if not shirt:
-            plane([(seam-3*w,-5*h),(seam+2*w,-3*h),(seam+2*w,5*h),
-                   (seam-1*w,9*h),(seam-4*w,5*h)],L.blend(skin,pal['belly'],.72))
-        stroke([(seam-4*w,-2*h),(seam-1*w,-1*h),(seam+.7*w,-3*h)],
-               L.blend(fill,shade,.43),.6)
+    # Anatomical planes are material-space polygons, clipped to the visible
+    # half of the chest and projected on every yaw. At profile, the near
+    # flank is broad. As it turns, the pecs or back roll into view; no hard
+    # profile/quarter switch at an arbitrary yaw threshold.
+    nx,ny=g['neck']
+    def surface(points,col):
+        projected=_surface_polygon(g,points)
+        if projected:plane(projected,col)
+    # Scapula, near flank, near pec, far pec and belly are distinct material
+    # regions, not different colors assigned to an invariant screen patch.
+    surface([(-145,-7),(-108,-10),(-60,-8),(-32,-5),(-57,-.5),(-112,1),(-150,-2)],
+            L.blend(fill,shade,.43))
+    surface([(-42,-7),(-18,-10),(24,-9),(48,-5),(32,-1),(-18,1),(-45,-2)],
+            L.blend(fill,light,.37))
+    for lo,hi in ((32,87),(93,148)):
+        surface([(lo,-7),(lo+14,-10),(hi-8,-8.5),(hi,-5),
+                 (hi-5,-1.8),(lo+15,-.5),(lo,-3)],L.blend(fill,light,.43))
+        surface([(lo+5,-2),(lo+15,-.5),(hi-5,-1.8),(hi-8,-.7),
+                 (lo+14,1),(lo+4,-.9)],L.blend(fill,shade,.68))
+    if not shirt:
+        surface([(42,.3),(73,-1),(111,-.4),(139,2),(125,7.8),
+                 (62,8.5),(42,4.5)],L.blend(skin,pal['belly'],.66))
+        surface([(-127,1),(-89,2),(-53,1),(-42,5),(-73,8.5),(-114,8)],
+                L.blend(fill,shade,.19))
+    # The attachment footprint lives at the actual projected near-arm FK
+    # socket. A tapered deltoid plane helps it read as one continuous body.
+    sx,sy=g['near']; span=max(.25,math.cos(g['angle']))*w
+    plane([(sx-3.6*span,sy-1.1*h),(sx-1.9*span,sy-2.5*h),
+           (sx+1.6*span,sy-2.0*h),(sx+3.5*span,sy+.9*h),
+           (sx+.7*span,sy+3.5*h),(sx-2.6*span,sy+2.2*h)],
+          L.blend(fill,light,.29))
+    # Sternum/spine creases emerge gradually from the tangent rather than
+    # snapping into a different drawing. Their contrast follows visibility.
+    center=_surface_center(g)
+    for phi in (-math.pi/2,math.pi/2):
+        visibility=math.cos(phi-center)
+        if visibility>0.01:
+            stroke([_surface_point(g,phi,y) for y in (-7,-4,-1,2)],
+                   L.blend(fill,shade,.74*min(1.,visibility*2.)),.65)
     # Neck opening is actually centered on the painted collar rather
     # than sliding sideways on the tunic as the chest turns.
     if outfit=='tunic':
@@ -159,7 +257,7 @@ def _paint_torso(p, painter, g, *, opposite=False):
                    (seam+1.8*w,18.6,True),(seam,17.0,True),(seam-2*w,18.5,True),
                    (xleft+.5,17.5,True)]
         else:
-            c=0 if back else belt
+            c=belt
             panel=[(c-4.8*w,ybelt+1),(c+4.5*w,ybelt+1),
                    (c+5.5*w,16.5*h,True),(c+.3*w,15.5*h,True),(c-4.7*w,16.9*h,True)]
         p.shape(panel,cloth,ink,L.OW,shade=cs,light=cl,d=(1.0,1.2),corner_n=3)
