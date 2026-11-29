@@ -141,96 +141,344 @@ def porch(c, x0, x1, wall_x, tag):
         post(c, x, PORCH + 6, G, 5)
 
 
+# Materials for the lower street and the millstream.
+def _street_stone(c, x0, y0, x1, y1, colour, tag, *, course=11, span=23):
+    """Stone courses with irregular joints and light on the cut faces."""
+    rng = c.rand(tag, 'courses')
+    bounds = c.mask(box(x0, y0, x1, y1))
+    c.put(bounds, scale(colour, 0.61))
+    faces = [[] for _ in range(6)]
+    lights, darks, chips = [], [], []
+    y = y1
+    row = 0
+    while y > y0:
+        top = max(y0, y - rng.uniform(course * .84, course * 1.16))
+        x = x0 - (span * .5 if row % 2 else 0)
+        while x < x1:
+            w = rng.uniform(span * .68, span * 1.34)
+            a, b = x + .5, x + w - .5
+            t, d = top + .5, y - .45
+            if d - t > 1 and b - a > 2:
+                pts = [(a,t+1.2),(a+1.7,t),(b-1.7,t+rng.uniform(-.25,.45)),(b,t+1.3),
+                       (b-.2,d-1.3),(b-1.3,d),(a+1.5,d),(a,d-1.4)]
+                faces[rng.randrange(len(faces))].append(pts)
+                lights.append([pts[0],pts[1],pts[2],pts[3],(b-2.5,t+2.4),(a+2.1,t+2.1)])
+                darks.append([pts[3],pts[4],pts[5],pts[6],pts[7],(a+1.8,d-1.7),(b-2.0,d-2.0)])
+                if rng.random() < .27:
+                    u = rng.uniform(a+2,b-2)
+                    v = rng.uniform(t+2,max(t+2,d-1.7))
+                    chips.append([(u-1.5,v),(u+.3,v-.7),(u+1.8,v+.1)])
+            x += w
+        y = top
+        row += 1
+    for i, polys in enumerate(faces):
+        c.put(c.mask(lambda pen: [pen.poly(q) for q in polys]) * bounds, scale(colour,.85+i*.057))
+    c.put(c.mask(lambda pen: [pen.poly(q) for q in lights])*bounds, scale(colour,1.19), .74)
+    c.put(c.mask(lambda pen: [pen.poly(q) for q in darks])*bounds, scale(colour,.70), .75)
+    c.put(c.mask(lambda pen: [pen.line(q,.5) for q in chips])*bounds, scale(colour,.72), .52)
+    c.tone(bounds*(c.noise((tag,'grain'),28,20,3)-.5),.16)
+    c.tone(bounds*np.clip((c.y-y0)/max(1,y1-y0),0,1),-.13)
+    return bounds
+
+
+def _street_beam(c, a, b, w, colour=OAK, *, pegs=False):
+    """A timber with a lit edge and end pegs."""
+    dx,dy=b[0]-a[0],b[1]-a[1]
+    length=math.hypot(dx,dy)
+    if length < .001:
+        return
+    nx,ny=-dy/length,dx/length
+    def shift(p,t):
+        return p[0]+nx*t,p[1]+ny*t
+    pts=[shift(a,-w/2),shift(b,-w/2),shift(b,w/2),shift(a,w/2)]
+    m=c.mask(lambda pen: pen.poly(pts))
+    c.put(m,scale(colour,.68))
+    c.put(c.mask(lambda pen: pen.line([a,b],w*.76))*m,colour)
+    side=-1 if nx+ny>0 else 1
+    c.put(c.mask(lambda pen: pen.line([shift(a,side*w*.32),shift(b,side*w*.32)],max(.6,w*.16)))*m,scale(colour,1.46))
+    if pegs:
+        for t in (.10,.90):
+            x,y=a[0]+dx*t,a[1]+dy*t
+            c.put(c.mask(lambda pen: pen.ellipse(x,y,w*.15))*m,scale(colour,.48))
+
+
+def _street_thatch(c,x0,x1,eave,ridge,tag):
+    """Overlapping straw courses with a rounded ridge and a cut eave."""
+    rng=c.rand(tag,'bundles')
+    w=x1-x0
+    left,right=x0-13,x1+13
+    pts=[(left,eave+4),(left+3,eave-5),(x0+w*.12,ridge+8),(x0+w*.23,ridge+2),
+         (x0+w*.76,ridge+2),(x1-w*.10,ridge+10),(right-3,eave-5),(right,eave+4)]
+    m=c.mask(lambda pen: pen.poly(pts))
+    c.put(m,THATCH_DARK)
+    groups=[[] for _ in range(7)]
+    strands=[[],[]]
+    hems=[]
+    depth=eave-ridge
+    for i,y in enumerate(np.arange(eave+2,ridge-8,-8.5)):
+        t=np.clip((eave-y)/depth,0,1)
+        step=8.8-2.5*t
+        for x in np.arange(left-8+(i%2)*step*.5,right+8,step):
+            bw=step*rng.uniform(.88,1.18)
+            dx=(x-(x0+x1)*.5)*.065
+            y0=y-rng.uniform(8.7,9.7)
+            bottom=y+rng.uniform(-1.2,1.3)
+            q=[(x-dx,y0),(x+bw-dx,y0+.6),(x+bw,bottom-1.3),(x+bw*.65,bottom+.4),(x+bw*.18,bottom+.1),(x,bottom-1)]
+            groups[rng.randrange(7)].append(q)
+            hems.append(q[2:])
+            for _ in range(6):
+                u=rng.uniform(.08,.92)*bw
+                strands[rng.randrange(2)].append([(x+u-dx,y0+2),(x+u-dx*.5+rng.uniform(-.7,.7),(y0+bottom)*.5),(x+u,bottom-1)])
+    # Group the straw bundles by shade to limit the number of masks.
+    for i,polys in enumerate(groups):
+        c.put(c.mask(lambda pen: [pen.poly(q) for q in polys])*m,scale(THATCH,.91+i*.036))
+    c.put(c.mask(lambda pen: [pen.line(q,.65) for q in hems])*m,scale(THATCH,.60),.66)
+    for lines,col in zip(strands,(scale(THATCH,.64),scale(THATCH,1.34))):
+        c.put(c.mask(lambda pen: [pen.line(q,.39) for q in lines])*m,col,.63)
+    c.tone(m*np.clip(((x0+x1)*.5-c.x)/w,-.5,.5),.24)
+    c.tone(m*(c.noise((tag,'straw'),35,18,3)-.5),.18)
+    # A bound ridge and a straight eave at the walk line.
+    a,b=x0+w*.22,x0+w*.77
+    cap=c.mask(lambda pen: pen.poly([(a-6,ridge+8),(a,ridge),(b,ridge),(b+6,ridge+8),(b-3,ridge+11),(a+3,ridge+11)]))
+    c.put(cap,scale(THATCH,.83))
+    c.put(c.mask(lambda pen: pen.line([(a,ridge+1.3),(b,ridge+1.3)],2.2))*cap,scale(THATCH,1.28))
+    c.put(c.mask(lambda pen: [pen.line([(x,ridge+2),(x-2,ridge+9)],.9) for x in np.arange(a+4,b,7)])*cap,scale(THATCH,.63))
+    c.put(c.mask(box(left,eave,right,eave+5)),scale(OAK,.91))
+    c.put(c.mask(box(left,eave,right,eave+1.3)),scale(THATCH,1.30))
+    c.put(c.mask(lambda pen: [pen.rect(x,eave+2,x+2,eave+5) for x in np.arange(left+4,right,10)]),scale(OAK,.61))
+
+
+def _street_slate(c,x0,x1,eave,ridge,tag,*,inset=.25,overhang=10):
+    """Slate roof with a separate near face, hips, and staggered courses."""
+    rng=c.rand(tag,'slates')
+    a,b=x0-overhang,x1+overhang
+    u,v=x0+(x1-x0)*inset,x1-(x1-x0)*inset
+    pts=[(a,eave),(u,ridge),(v,ridge),(b,eave)]
+    m=c.mask(lambda pen: pen.poly(pts))
+    c.put(m,scale(SLATE,.63))
+    faces=[[] for _ in range(6)]
+    edges=[]
+    for i,y in enumerate(np.arange(eave-5,ridge-6,-5.2)):
+        for x in np.arange(a-10+(i%2)*5,b+10,10):
+            t=y+rng.uniform(-.25,.25)
+            q=[(x+.45,t),(x+9.5,t),(x+9.6,t+4.1),(x+8.6,t+4.8),(x+1.2,t+4.8),(x+.4,t+3.9)]
+            faces[rng.randrange(6)].append(q)
+            edges.append(q[3:5])
+    for i,polys in enumerate(faces):
+        c.put(c.mask(lambda pen: [pen.poly(q) for q in polys])*m,scale(SLATE,.86+i*.085))
+    c.put(c.mask(lambda pen: [pen.line(q,.65) for q in edges])*m,scale(SLATE,1.38),.70)
+    # Hip seams and ridge cap.
+    c.tone(c.mask(lambda pen: pen.poly([(a,eave),(u,ridge),(u+12,eave)]))*m,.14)
+    c.tone(c.mask(lambda pen: pen.poly([(b,eave),(v,ridge),(v-12,eave)]))*m,-.20)
+    c.put(c.mask(lambda pen: pen.line([(a,eave),(u,ridge),(v,ridge),(b,eave)],2.1)),scale(SLATE,.73))
+    c.put(c.mask(lambda pen: pen.line([(u,ridge-.6),(v,ridge-.6)],1.8)),scale(SLATE,1.48))
+    c.put(c.mask(box(a,eave,b,eave+4)),scale(OAK,.82))
+    c.put(c.mask(box(a,eave,b,eave+1.2)),scale(SLATE,1.38))
+
+
+def _street_wall(c,x0,x1,top,floor,colour,tag):
+    m=_street_stone(c,x0,top,x1,floor,colour,tag,course=11,span=24)
+    # Corner stones and the foundation have larger faces.
+    for a,b in ((x0,x0+10),(x1-10,x1)):
+        _street_stone(c,a,top,b,floor,scale(colour,.96),(tag,'corner',a),course=15,span=15)
+    _street_stone(c,x0,floor-9,x1,floor,scale(colour,.79),(tag,'plinth'),course=9,span=28)
+    c.tone(m*np.clip((c.x-(x1-12))/12,0,1),-.19)
+    return m
+
+
+def _street_porch(c,x0,x1,wall_x,tag):
+    # The boards are at PORCH. Braces join the posts to the deck.
+    _street_slate(c,x0,x1,PORCH,PORCH-10,tag,inset=.18,overhang=4)
+    walk_edge(c,x0,x1,PORCH,OAK)
+    for x in (x0+5,wall_x-6 if wall_x<x1 else x1-6):
+        _street_beam(c,(x,PORCH+6),(x,G),5.8,pegs=True)
+        dx=11 if x<x0+10 else -11
+        _street_beam(c,(x,PORCH+20),(x+dx,PORCH+6),3.6,pegs=True)
+
+
+def _street_chimney(c,x,y_base,w,h,tag):
+    top=y_base-h
+    _street_stone(c,x-w/2,top,x+w/2,y_base,LIMESTONE_WARM,tag,course=6,span=10)
+    c.put(c.mask(box(x+w/2-3,top,x+w/2,y_base)),scale(LIMESTONE_WARM,.64),.72)
+    c.put(c.mask(box(x-w/2-2,top-3,x+w/2+2,top+2)),scale(STONE_GREY,.80))
+    c.put(c.mask(box(x-w/2-2,top-3,x+w/2+2,top-1.7)),scale(LIMESTONE,1.10))
+    c.put(c.mask(box(x-w/2+2,top-2.7,x+w/2-2,top-1.5)),(48,45,41))
+
+
+def _street_door(c,k,cx,w,h,colour,tag,*,arch=False):
+    k.door(cx,w,h,colour,arch=arch,tag=tag)
+    x0,x1=cx-w/2,cx+w/2
+    top=G-h
+    # Recessed panels, iron hinges, and a thick threshold.
+    y=top+(w*.52 if arch else 5)
+    for a,b in ((x0+3,cx-1.4),(cx+1.4,x1-3)):
+        c.put(c.mask(box(a,y,b,G-7)),scale(colour,.66))
+        c.put(c.mask(box(a+1,y+1,b-1,G-8)),scale(colour,1.12))
+        c.put(c.mask(box(a+1,y+1,b-1,y+2)),scale(colour,1.37))
+    for hy in (y+5,G-12):
+        c.put(c.mask(box(x0+.8,hy,x0+6,hy+2)),IRON)
+        c.put(c.mask(lambda pen: pen.ellipse(x0+4.8,hy+1,.6)),(174,164,138))
+    c.put(c.mask(lambda pen: pen.ring(x1-5,G-24,1.8,.9)),(210,167,80))
+    c.put(c.mask(box(x0-4,G-3,x1+4,G)),scale(LIMESTONE,.77))
+    c.put(c.mask(box(x0-4,G-3,x1+4,G-2)),scale(LIMESTONE,1.10))
+
+
+def _street_crate(c,x,y,w,h,mark):
+    m=c.mask(box(x,y,x+w,y+h))
+    c.put(m,scale(BOARD,.63))
+    for i in range(4):
+        a=x+i*w/4
+        c.put(c.mask(box(a+.5,y+1,a+w/4-.4,y+h-1))*m,scale(BOARD,.95+.10*(i%2)))
+    for a,b in (((x+1.5,y+1.5),(x+w-1.5,y+1.5)),((x+1.5,y+h-1.5),(x+w-1.5,y+h-1.5)),
+                ((x+1.5,y+1.5),(x+1.5,y+h-1.5)),((x+w-1.5,y+1.5),(x+w-1.5,y+h-1.5))):
+        _street_beam(c,a,b,2.6,BOARD,pegs=True)
+    cx,cy=x+w/2,y+h/2
+    if mark=='battery':
+        c.put(c.mask(box(cx-4,cy-5,cx+4,cy+6)),(53,57,51))
+        c.put(c.mask(box(cx-2,cy-7,cx+2,cy-5)),(53,57,51))
+        c.put(c.mask(lambda pen: pen.line([(cx-2,cy),(cx+2,cy)],.9)),(224,204,151))
+    else:
+        c.put(c.mask(lambda pen: (pen.poly([(cx,cy-6),(cx-4,cy+1),(cx+4,cy+1)]),pen.ellipse(cx,cy+1,4,4))),(53,57,51))
+
+
+def _street_barrel(c,x,foot,w,h):
+    y=foot-h
+    m=c.mask(lambda pen: pen.poly([(x-w*.36,y+1),(x+w*.36,y+1),(x+w*.5,y+h*.42),(x+w*.42,foot-2),
+                                   (x+w*.28,foot),(x-w*.28,foot),(x-w*.42,foot-2),(x-w*.5,y+h*.42)]))
+    c.put(m,BOARD)
+    c.tone(m*np.clip((x-c.x)/(w*.5),-1,1),.30)
+    c.put(c.mask(lambda pen: [pen.line([(x+dx*.72,y+2),(x+dx,y+h*.45),(x+dx*.76,foot-1)],.55) for dx in np.linspace(-w*.42,w*.42,6)])*m,scale(BOARD,.56))
+    c.put(c.mask(lambda pen: pen.ellipse(x,y+1,w*.36,2.2)),scale(BOARD,.69))
+    c.put(c.mask(lambda pen: pen.ellipse(x,y+.7,w*.29,1.2)),scale(BOARD,1.18))
+    for yy in (y+h*.25,y+h*.77):
+        c.put(c.mask(box(x-w/2,yy,x+w/2,yy+2.2))*m,IRON)
+        c.put(c.mask(box(x-w/2,yy,x+w/2,yy+.65))*m,(143,148,145))
+
+
 def cottage(c, k):
-    x0, x1 = 300, 540
-    k.wall(x0, ROOF, x1, G, LIMESTONE, texture="stone", tag="cottage")
-    k.eave_shade(x0, x1, ROOF + 4, 8)
-    k.door(470, 26, 52, DOOR_GREEN, arch=False, tag="cottage_door")
-    for cx in (340, 410):
-        k.window(cx, ROOF + 30, 22, 24, shutters=DOOR_GREEN, flowers=(214, 70, 80), tag=f"cottage_win{cx}")
-    thatch(c, x0, x1, ROOF, ROOF - 70, "cottage_thatch")
-    k.chimney(500, ROOF - 12, 14, 58, LIMESTONE_WARM, smoke=(236, 236, 236), tag="cottage_chim")
-    porch(c, 260, 340, x0, "cottage")
-    bench(c, 268, 296, G - 18)
+    x0,x1=300,540
+    _street_wall(c,x0,x1,ROOF,G,LIMESTONE,'cottage')
+    k.eave_shade(x0,x1,ROOF+4,12)
+    _street_door(c,k,470,28,54,DOOR_GREEN,'cottage_door')
+    for cx in (340,410):
+        k.window(cx,ROOF+30,22,24,shutters=DOOR_GREEN,flowers=(214,70,80),tag=f'cottage_win{cx}')
+    _street_thatch(c,x0,x1,ROOF,ROOF-70,'cottage_thatch')
+    _street_chimney(c,500,ROOF-12,16,72,'cottage_chim')
+    _street_porch(c,260,340,x0,'cottage')
+    # Bench under the porch.
+    _street_beam(c,(270,G-18),(297,G-18),4.2,OAK_LIGHT)
+    for x in (274,293):
+        _street_beam(c,(x,G-16),(x,G),3.5)
+    _street_beam(c,(274,G-8),(293,G-8),2.3)
 
 
-def smithy(c, k):
-    x0, x1 = 900, 1160
-    k.wall(x0, ROOF, x1, G, LIMESTONE_WARM, texture="stone", tag="smithy")
-    k.eave_shade(x0, x1, ROOF + 4, 8)
-    # The wide old forge door, open: the dark inside and the cold forge.
-    c.put(c.mask(box(1060, G - 62, 1130, G)), OAK)
-    c.put(c.mask(box(1064, G - 58, 1126, G)), (30, 26, 24))
-    c.put(c.mask(lambda p: p.ellipse(1095, G - 14, 16, 8)), (90, 50, 34))
-    k.window(950, ROOF + 32, 26, 22, shutters=OAK, tag="smithy_win")
-    thatch(c, x0, x1, ROOF, ROOF - 54, "smithy_thatch")
-    # The loft: a timber gable on the roof, its floor the walk line at LOFT,
-    # its hoist beam out over the street.
-    k.wall(1000, LOFT, 1120, ROOF, OAK_LIGHT, texture="none", tag="loft")
-    k.timber(1000, LOFT, 1120, ROOF, OAK, posts=3, tag="loft_frame")
-    c.put(c.mask(box(1044, LOFT + 12, 1076, ROOF)), (40, 34, 30))
-    k.gable(1000, 1120, LOFT, 46, SLATE, tiles="slate", overhang=6, tag="loft_roof")
-    walk_edge(c, 994, 1126, LOFT)
-    c.put(c.mask(box(1110, LOFT - 30, 1150, LOFT - 25)), OAK)
-    c.put(c.mask(lambda p: p.line([(1146, LOFT - 25), (1146, LOFT + 20)], 0.8)), IRON)
-    c.put(c.mask(lambda p: p.ring(1146, LOFT + 23, 3, 1.0)), IRON)
-    k.chimney(920, ROOF - 24, 18, 46, LIMESTONE, tag="smithy_chim")
-    porch(c, 860, 940, x0, "smithy")
-    # Gate goods outside: crates stencilled with a battery and a drop of oil.
-    for i, (bx, by) in enumerate(((960, G - 26), (990, G - 26), (972, G - 50))):
-        crate = c.mask(box(bx, by, bx + 26, by + 24))
-        c.put(crate, BOARD)
-        c.put(c.mask(lambda p: (p.line([(bx + 1, by + 1), (bx + 25, by + 23)], 1.0), p.rect(bx, by, bx + 26, by + 2))) * crate, scale(BOARD, 0.7))
-        if i == 2:
-            c.put(c.mask(box(bx + 9, by + 8, bx + 17, by + 18)), (40, 40, 40))
-            c.put(c.mask(box(bx + 11, by + 6, bx + 15, by + 8)), (40, 40, 40))
-        else:
-            c.put(c.mask(lambda p: p.ellipse(bx + 13, by + 14, 4, 5)), (40, 40, 40))
+def smithy(c,k):
+    x0,x1=900,1160
+    _street_wall(c,x0,x1,ROOF,G,LIMESTONE_WARM,'smithy')
+    k.eave_shade(x0,x1,ROOF+4,12)
+    # Recessed forge with a heavy timber frame, an anvil and a cold hearth.
+    c.put(c.mask(box(1060,G-62,1130,G)),scale(OAK,.66))
+    c.put(c.mask(box(1065,G-57,1125,G)),(40,36,33))
+    c.put(c.mask(box(1071,G-52,1120,G-4)),(56,49,41))
+    c.put(c.mask(box(1102,G-24,1123,G)),(89,75,61))
+    c.put(c.mask(lambda pen: pen.arch(1106,G-22,1120,G-7)),(28,25,24))
+    c.put(c.mask(lambda pen: pen.poly([(1074,G-25),(1098,G-25),(1103,G-28),(1100,G-22),(1092,G-20),(1090,G-14),(1081,G-14),(1079,G-20)])),(114,119,119))
+    c.put(c.mask(box(1080,G-14,1093,G)),scale(BOARD,.76))
+    _street_beam(c,(1063,G-59),(1127,G-59),6.0,pegs=True)
+    for x in (1063,1127): _street_beam(c,(x,G-57),(x,G),5.5,pegs=True)
+    k.window(950,ROOF+32,26,22,shutters=OAK,tag='smithy_win')
+    _street_thatch(c,x0,x1,ROOF,ROOF-54,'smithy_thatch')
+    # Loft boards and the timber-framed hoist support.
+    k.wall(1000,LOFT,1120,ROOF,(174,148,110),texture='plaster',tag='loft')
+    k.timber(1000,LOFT,1120,ROOF,OAK,posts=3,tag='loft_frame')
+    c.put(c.mask(box(1042,LOFT+9,1078,ROOF)),scale(OAK,.60))
+    c.put(c.mask(box(1046,LOFT+13,1074,ROOF)),(36,32,29))
+    _street_slate(c,1000,1120,LOFT,LOFT-43,'loft_roof',inset=.36,overhang=6)
+    walk_edge(c,994,1126,LOFT)
+    # The hoist is attached to the loft post, with a diagonal brace and a pulley.
+    _street_beam(c,(1115,LOFT+30),(1115,LOFT-29),6.2,pegs=True)
+    _street_beam(c,(1108,LOFT-29),(1150,LOFT-29),6.0,pegs=True)
+    _street_beam(c,(1115,LOFT+2),(1143,LOFT-26),4.8,pegs=True)
+    c.put(c.mask(lambda pen: pen.ellipse(1146,LOFT-24,4.1)),IRON)
+    c.put(c.mask(lambda pen: pen.ellipse(1146,LOFT-24,2.5)),(158,130,86))
+    c.put(c.mask(lambda pen: pen.line([(1147,LOFT-24),(1147,LOFT+17)],1.15)),(167,139,95))
+    c.put(c.mask(lambda pen: pen.line([(1147,LOFT+17),(1147,LOFT+22),(1143,LOFT+25),(1141,LOFT+22),(1143,LOFT+20)],1.5)),IRON)
+    _street_chimney(c,920,ROOF-24,18,46,'smithy_chim')
+    _street_porch(c,860,940,x0,'smithy')
+    for i,(bx,by) in enumerate(((960,G-26),(990,G-26),(972,G-50))):
+        _street_crate(c,bx,by,26,24,'battery' if i==2 else 'oil')
 
 
-def inn(c, k):
-    x0, x1 = 1500, 1800
-    k.wall(x0, ROOF, x1, G, LIMESTONE, texture="stone", tag="inn")
-    k.timber(x0, ROOF, x1, ROOF + 40, OAK, posts=6, tag="inn_frame")
-    k.eave_shade(x0, x1, ROOF + 4, 8)
-    k.door(1570, 30, 56, DOOR_RED, arch=True, glass_lit=0.4, tag="inn_door")
-    # The bay window of the bar, lit.
-    bay = c.mask(lambda p: p.poly([(1640, G - 20), (1640, G - 74), (1650, G - 82), (1730, G - 82), (1740, G - 74), (1740, G - 20)]))
-    c.put(bay, OAK)
-    k.glass(c.mask(box(1648, G - 76, 1732, G - 26)), 0.55, G - 76, G - 26, "inn_bay")
-    c.put(c.mask(lambda p: [p.rect(x, G - 76, x + 1.6, G - 26) for x in (1676, 1704)]), OAK)
-    for cx in (1540, 1680, 1760):
-        k.window(cx, ROOF + 8, 20, 22, lit=0.3, tag=f"inn_up{cx}")
-    k.hipped(x0, x1, ROOF, 54, SLATE, tiles="slate", overhang=10, tag="inn_roof")
-    walk_edge(c, x0 - 10, x1 + 10, ROOF, scale(SLATE, 0.8))
-    k.chimney(1530, ROOF - 18, 16, 72, LIMESTONE_WARM, smoke=(236, 236, 236), tag="inn_chim")
-    k.chimney(1760, ROOF - 18, 16, 72, LIMESTONE_WARM, tag="inn_chim2")
-    porch(c, 1460, 1540, x0, "inn")
-    # Barrels by the bar's door.
-    for bx in (1606, 1620):
-        barrel = c.mask(lambda p: p.ellipse(bx, G - 12, 7, 12))
-        c.put(barrel, BOARD)
-        c.put(c.mask(lambda p: [p.rect(bx - 7, y, bx + 7, y + 1.4) for y in (G - 19, G - 6)]) * barrel, IRON)
+def inn(c,k):
+    x0,x1=1500,1800
+    _street_wall(c,x0,x1,ROOF,G,LIMESTONE,'inn')
+    k.wall(x0,ROOF,x1,ROOF+40,(217,205,180),texture='plaster',tag='inn_upper')
+    k.timber(x0,ROOF,x1,ROOF+40,OAK,posts=6,tag='inn_frame')
+    k.eave_shade(x0,x1,ROOF+4,10)
+    _street_door(c,k,1570,30,56,DOOR_RED,'inn_door',arch=True)
+    # Projecting bay: the narrow side panes are darker than the front panes.
+    x,y=1640,G-73
+    bay=[(x,y+8),(x+12,y),(x+88,y),(x+100,y+8),(x+100,G-20),(x,G-20)]
+    c.put(c.mask(lambda pen: pen.poly(bay)),scale(OAK,.73))
+    for i,(a,b) in enumerate(((x+4,x+13),(x+16,x+37),(x+40,x+60),(x+63,x+84),(x+87,x+96))):
+        pane=c.mask(box(a,y+11,b,G-34))
+        k.glass(pane,.65,y+11,G-34,f'inn_bay{i}')
+        if i in (0,4): c.tone(pane,-.25)
+        c.put(c.mask(box(a,y+31,b,y+32.5)),OAK)
+    c.put(c.mask(box(x+5,G-32,x+95,G-21)),OAK_LIGHT)
+    for bx in np.arange(x+12,x+90,18):
+        c.put(c.mask(box(bx,G-30,bx+13,G-23)),scale(OAK_LIGHT,.72))
+    c.put(c.mask(lambda pen: pen.poly([(x-4,y+8),(x+10,y-5),(x+90,y-5),(x+104,y+8)])),SLATE)
+    c.put(c.mask(box(x-4,y+7,x+104,y+10)),scale(SLATE,.64))
+    c.put(c.mask(box(x-4,G-22,x+104,G-18)),OAK)
+    for bx in (x+15,x+85): _street_beam(c,(bx,G-18),(bx+3,G-8),4.2)
+    for cx in (1540,1680,1760):
+        k.window(cx,ROOF+8,20,22,lit=.3,tag=f'inn_up{cx}')
+    _street_slate(c,x0,x1,ROOF,ROOF-54,'inn_roof',inset=.25)
+    walk_edge(c,x0-10,x1+10,ROOF,scale(SLATE,.83))
+    for cx in (1530,1760): _street_chimney(c,cx,ROOF-18,17,72,f'inn_chim{cx}')
+    _street_porch(c,1460,1540,x0,'inn')
+    for bx,w,h in ((1605,16,24),(1622,14,20)):
+        _street_barrel(c,bx,G,w,h)
 
 
-def well(c, k):
-    x0, x1 = 1248, 1312
-    # The curb is the solid block the well stands on: dry stone, so no bare
-    # earth shows under the posts.
-    dry_stone(c, x1 - x0, G - PORCH, "well_curb", coping=False, at=(x0, PORCH))
-    for x in (x0 + 5, x1 - 5):
-        post(c, x, PORCH - 64, PORCH, 6)
-    roof = c.mask(lambda p: p.poly([(x0 - 10, PORCH - 60), ((x0 + x1) / 2, PORCH - 86), (x1 + 10, PORCH - 60)]))
-    c.put(roof, SLATE)
-    c.tone(roof * (c.noise(("well", "roof"), 12, 6, 2) - 0.5), 0.2)
-    c.put(c.mask(box(x0 - 10, PORCH - 61, x1 + 10, PORCH - 58)), scale(SLATE, 0.6))
-    # The windlass, its rope and the bucket.
-    c.put(c.mask(box(x0 + 5, PORCH - 44, x1 - 5, PORCH - 39)), OAK_LIGHT)
-    c.put(c.mask(lambda p: p.line([(x1 - 5, PORCH - 41), (x1 + 4, PORCH - 33)], 1.6)), IRON)
-    c.put(c.mask(lambda p: p.line([((x0 + x1) / 2, PORCH - 39), ((x0 + x1) / 2, PORCH - 16)], 0.8)), (150, 130, 96))
-    bucket = c.mask(lambda p: p.poly([((x0 + x1) / 2 - 7, PORCH - 16), ((x0 + x1) / 2 + 7, PORCH - 16), ((x0 + x1) / 2 + 5, PORCH - 4), ((x0 + x1) / 2 - 5, PORCH - 4)]))
-    c.put(bucket, BOARD)
-    c.put(c.mask(box(x0 - 2, PORCH - 3, x1 + 2, PORCH + 1)), PAL["stone_light"])
+def well(c,k):
+    x0,x1=1248,1312
+    cx=(x0+x1)/2
+    # Full solid curb, with the dark opening behind its coping stones.
+    _street_stone(c,x0,PORCH,x1,G,STONE_GREY,'well_curb',course=10,span=19)
+    c.put(c.mask(lambda pen: pen.ellipse(cx,PORCH-1,32,7)),scale(STONE_GREY,1.18))
+    c.put(c.mask(lambda pen: pen.ellipse(cx,PORCH-2,25,4.4)),(45,49,47))
+    c.put(c.mask(lambda pen: pen.ellipse(cx,PORCH+1,32,4.5)),scale(STONE_GREY,.80))
+    c.put(c.mask(box(x0,PORCH,x1,PORCH+5)),scale(STONE_GREY,1.13))
+    c.put(c.mask(box(x0,PORCH,x1,PORCH+1.1)),scale(LIMESTONE,1.05))
+    for x in (x0+5,x1-5):
+        _street_beam(c,(x,PORCH-65),(x,PORCH),6.8,pegs=True)
+        dx=12 if x<cx else -12
+        _street_beam(c,(x,PORCH-47),(x+dx,PORCH-61),4.2,pegs=True)
+    # Drum, flanges, wound rope and a crank connected to the axle.
+    yy=PORCH-40
+    _street_beam(c,(x0+5,yy),(x1-5,yy),5.5,OAK_LIGHT)
+    c.put(c.mask(box(cx-10,yy-5,cx+10,yy+5)),scale(BOARD,.76))
+    c.put(c.mask(lambda pen: [pen.line([(x,yy-4),(x+1.2,yy+4)],1.35) for x in np.arange(cx-8,cx+8,2)]),(188,157,104))
+    for x in (cx-10,cx+10):
+        c.put(c.mask(lambda pen: pen.ellipse(x,yy,2.5,6.1)),OAK_LIGHT)
+        c.put(c.mask(lambda pen: pen.ellipse(x+.4,yy,1.2,3.5)),scale(OAK,.71))
+    c.put(c.mask(lambda pen: pen.line([(x1-5,yy),(x1+3,yy),(x1+5,yy+8),(x1+10,yy+8)],2.1)),IRON)
+    c.put(c.mask(box(x1+6,yy+6.4,x1+11,yy+9.6)),OAK_LIGHT)
+    c.put(c.mask(lambda pen: pen.line([(cx,yy+4),(cx,PORCH-23)],1.15)),(193,164,110))
+    # Bucket hangs from its bail; the open rim and bands show its volume.
+    by=PORCH-17
+    c.put(c.mask(lambda pen: pen.line([(cx-6,by+1),(cx-4,by-4),(cx,by-6),(cx+4,by-4),(cx+6,by+1)],1.0)),IRON)
+    bucket=c.mask(lambda pen: pen.poly([(cx-7,by),(cx+7,by),(cx+5,by+12),(cx-5,by+12)]))
+    c.put(bucket,BOARD)
+    c.tone(bucket*np.clip((cx-c.x)/7,-1,1),.27)
+    c.put(c.mask(lambda pen: [pen.line([(cx+dx,by+1),(cx+dx*.75,by+11)],.55) for dx in (-4,-2,0,2,4)])*bucket,scale(BOARD,.63))
+    c.put(c.mask(lambda pen: pen.ellipse(cx,by,7,2.2)),OAK_LIGHT)
+    c.put(c.mask(lambda pen: pen.ellipse(cx,by,5.4,1.25)),(43,45,42))
+    for y in (by+3,by+9):
+        c.put(c.mask(box(cx-7,y,cx+7,y+1.5))*bucket,IRON)
+    _street_slate(c,x0,x1,PORCH-60,PORCH-86,'well_roof',inset=.38,overhang=10)
 
 
 def notice_board(c, k):
@@ -1025,20 +1273,53 @@ def boulder(c, width, height, tag, water_line=None):
         c.put(lichen * m, (178, 176, 118), 0.5)
 
 
+def _stream_weather(c, bounds, width, height, water_line, tag):
+    """Wet stone, algae and small weed clusters below the water line."""
+    rng=c.rand(tag,'water')
+    wet=bounds*(c.y>=water_line)
+    c.tint(wet,(74,99,94),.38)
+    c.tone(wet*np.clip((c.y-water_line)/max(1,height-water_line),0,1),-.23)
+    band=bounds*np.clip(1-np.abs(c.y-water_line-2)/3,0,1)
+    c.tint(band,(90,112,68),.54)
+    # Moss follows cracks and the water line. Keep all plants inside the block.
+    for _ in range(max(5,int(width/7))):
+        x=rng.uniform(2,width-2)
+        y=rng.choice((rng.uniform(max(2,water_line+2),height-2),height-rng.uniform(2,7)))
+        r=rng.uniform(1.6,3.5)
+        patch=c.mask(lambda pen: pen.ellipse(x,y,r,r*.43))*wet
+        c.put(patch,(64,89,56),.74)
+        for j in range(rng.randint(2,4)):
+            dx=rng.uniform(-r,r)
+            tip=rng.uniform(2,8)
+            _fell_line(c,[(x+dx,y),(x+dx*.8,y-tip*.5),(x+dx+rng.uniform(-1.5,1.5),y-tip)],rng.uniform(.55,1.0),rng.choice(((74,107,63),(104,126,73),(49,78,58))),wet,.85)
+
+
+def stream_rock(c,width,height,tag):
+    """A submerged fractured rock over the full solid block."""
+    bounds=c.mask(box(0,0,width,height))
+    c.put(bounds,(69,78,77))
+    m=_fell_poly(c,[(0,3),(6,0),(width-7,0),(width,4),(width,height),(0,height)],(137,144,137),bounds)
+    _fell_poly(c,[(0,3),(6,0),(width-7,0),(width-17,8),(width*.36,11),(0,8)],(174,180,166),m)
+    _fell_poly(c,[(width*.36,11),(width-17,8),(width,4),(width,height),(width*.64,height),(width*.57,25)],(103,119,116),m)
+    _fell_poly(c,[(0,8),(width*.36,11),(width*.57,25),(width*.40,height),(0,height)],(127,137,128),m)
+    for q in ([(width*.36,11),(width*.31,19),(width*.42,25),(width*.40,34),(width*.49,height)],
+              [(width-17,8),(width-22,18),(width-15,24),(width,27)]):
+        _fell_line(c,q,1.1,(67,79,77),m)
+        _fell_line(c,[(x-.8,y+.65) for x,y in q],.55,(177,184,169),m,.66)
+    c.tone(m*(c.noise((tag,'stone'),18,14,3)-.5),.22)
+    _stream_weather(c,bounds,width,height,0,tag)
+
+
 def stepping_stone(c, width, height, tag):
-    """A stepping stone: a pier of laid stone from the stream bed to the
-    bank's height, its top slab worn flat by boots, dark and weedy below the
-    water."""
-    rng = c.rand(tag, "pier")
-    dry_stone(c, width, height, tag, coping=False)
-    wet = c.mask(box(0, 8, width, height))
-    c.put(wet, WET, 0.45)
-    c.tone(wet * np.clip((c.y - 8) / height, 0, 1), -0.3)
-    weed = c.mask(lambda pen: [pen.line([(x, height), (x + rng.uniform(-2, 2), height - rng.uniform(6, 20))], 0.8)
-                               for x in (rng.uniform(0, width) for _ in range(int(width / 4)))])
-    c.put(weed, ALGAE, 0.75)
-    c.put(c.mask(box(-0.5, 0, width + 0.5, 5)), scale(STONE_GREY, 1.05))
-    c.put(c.mask(lambda pen: pen.poly([(2, 1), (width - 2, 1), (width - 4, 3.5), (4, 3.5)])), mix(STONE_GREY, (240, 236, 220), 0.25), 0.8)
+    """A stone pier with a worn slab at the exact walk line."""
+    bounds=_street_stone(c,0,0,width,height,(154,151,135),tag,course=14,span=26)
+    _stream_weather(c,bounds,width,height,8,tag)
+    # The slab fills the full collision width and has a cut face below its top.
+    c.put(c.mask(box(0,0,width,8)),(107,112,103))
+    c.put(c.mask(lambda pen: pen.poly([(0,0),(width,0),(width-2,2.6),(width*.58,3.3),(3,2.6)])),(189,187,168))
+    c.put(c.mask(lambda pen: pen.poly([(0,3),(width*.58,3.3),(width-2,2.6),(width,7),(0,7)])),(147,148,131))
+    _fell_line(c,[(width*.31,0),(width*.32,2.5),(width*.29,5)],.75,(95,103,93),bounds)
+    _fell_line(c,[(width*.79,0),(width*.76,2.4),(width*.79,4.6)],.65,(101,108,96),bounds)
 
 
 def standing_stone(c, width, height, tag):
@@ -1142,7 +1423,7 @@ PIECES.update({
     # intro_millstream: the stepping stones and the rock in the stream
     "hill_stepping_stone": _block_piece(80, 96, stepping_stone, "stepping_stone"),
     "hill_stepping_stone_narrow": _block_piece(64, 96, stepping_stone, "stepping_stone_narrow"),
-    "hill_stream_rock": _block_piece(64, 48, lambda c, w, h, t: boulder(c, w, h, t, water_line=-1), "stream_rock"),
+    "hill_stream_rock": _block_piece(64, 48, stream_rock, "stream_rock"),
     # intro_woods: the roots across the path
     "hill_woods_root": _block_piece(80, 48, woods_root, "woods_root"),
     # intro_gate_clearing: the standing stones
