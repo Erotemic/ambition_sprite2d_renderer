@@ -1,8 +1,7 @@
 """Procedural ability and item icons for Ambition review builds.
 
-The Rust game does not consume these yet; the goal is to keep ability icon art in
-one deterministic Python pipeline alongside sprites.  Each icon is deliberately
-simple at 64x64: strong silhouette, dark outline, one accent glow, and no text.
+The review icons and runtime inventory and prop art share one deterministic
+Python pipeline. Icons use strong silhouettes and no text.
 """
 
 from __future__ import annotations
@@ -1114,6 +1113,199 @@ def _cubic(p0: Point, p1: Point, p2: Point, p3: Point, n: int = 26) -> List[Poin
     return out
 
 
+# Inventory art for the equipped projectile abilities. These icons are not
+# projectile sprites. Keep the gauntlet sprites independent of these icons.
+ABILITY_ITEM_ICON_SPECS: List[IconSpec] = [
+    IconSpec(
+        "fireball", "ability_fireball.png", "ability",
+        "charged fire shot", "#FF6A2A", "ability_fireball",
+    ),
+    IconSpec(
+        "eye_laser", "ability_eye_laser.png", "ability",
+        "continuous visor beam", "#FF5E5E", "ability_eye_laser",
+    ),
+    IconSpec(
+        "lightning", "ability_lightning.png", "ability",
+        "branching cone of electricity", "#72CFFF", "ability_lightning",
+    ),
+]
+
+
+def _ability_points(points: Iterable[Point], s: float) -> List[Point]:
+    """Turn the local +X direction up by 22 degrees in the icon."""
+    a = math.radians(-22)
+    c, sn = math.cos(a), math.sin(a)
+    return [((32 + 0.90 * (c * (x - 32) - sn * (y - 32))) * s,
+             (32 + 0.90 * (sn * (x - 32) + c * (y - 32))) * s) for x, y in points]
+
+
+def _ability_curve(d: ImageDraw.ImageDraw, s: float, start: Point,
+                   segments: Iterable[Tuple[Point, Point, Point]], color: Color) -> None:
+    """Fill a closed shape from connected cubic curves."""
+    points = [start]
+    for a, b, end in segments:
+        points.extend(_cubic(points[-1], a, b, end, n=16)[1:])
+    d.polygon(_ability_points(points, s), fill=color)
+
+
+def icon_ability_fireball(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
+    # The dark red edge belongs to the flame. No black outline or drop shadow.
+    _ability_curve(d, s, (58, 32), [
+        ((58, 19), (46, 12), (35, 17)),
+        ((26, 20), (22, 26), (11, 17)),
+        ((13, 24), (19, 28), (24, 29)),
+        ((16, 31), (11, 28), (3, 30)),
+        ((9, 37), (15, 40), (24, 40)),
+        ((21, 43), (16, 45), (11, 43)),
+        ((20, 52), (30, 47), (39, 48)),
+        ((50, 49), (58, 43), (58, 32)),
+    ], rgba("#962B23"))
+    _ability_curve(d, s, (56, 32), [
+        ((56, 21), (46, 15), (36, 19)),
+        ((27, 22), (22, 28), (15, 22)),
+        ((18, 28), (24, 31), (30, 31)),
+        ((20, 34), (13, 31), (8, 32)),
+        ((15, 38), (21, 39), (31, 38)),
+        ((25, 43), (20, 45), (17, 46)),
+        ((27, 48), (32, 44), (40, 46)),
+        ((49, 46), (56, 41), (56, 32)),
+    ], accent)
+    _ability_curve(d, s, (53, 32), [
+        ((53, 24), (46, 19), (39, 21)),
+        ((31, 23), (29, 29), (22, 29)),
+        ((26, 32), (32, 32), (35, 32)),
+        ((28, 35), (23, 36), (18, 35)),
+        ((26, 40), (31, 38), (35, 39)),
+        ((33, 42), (30, 43), (28, 44)),
+        ((35, 44), (37, 42), (43, 43)),
+        ((49, 42), (53, 38), (53, 32)),
+    ], rgba("#FFB63F"))
+    _ability_curve(d, s, (51, 32), [
+        ((51, 25), (46, 23), (41, 25)),
+        ((35, 27), (34, 31), (28, 34)),
+        ((34, 34), (36, 35), (37, 37)),
+        ((40, 40), (47, 40), (50, 35)),
+        ((51, 34), (51, 33), (51, 32)),
+    ], rgba("#FFF0AC"))
+    _ability_curve(d, s, (48, 27), [
+        ((51, 31), (49, 36), (44, 37)),
+        ((47, 33), (45, 29), (42, 27)),
+        ((44, 26), (46, 26), (48, 27)),
+    ], rgba("#FFFFF4"))
+    for points in (
+        [(5, 23), (10, 24), (8, 26), (4, 25)],
+        [(7, 40), (12, 39), (10, 42), (6, 43)],
+        [(20, 15), (23, 14), (24, 17), (21, 18)],
+    ):
+        d.polygon(_ability_points(points, s), fill=rgba("#FFAD45"))
+
+
+def icon_ability_eye_laser(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
+    # The visor, not an individual eye, emits the beam. The straight edges
+    # distinguish it from the flame and the branching discharge.
+    def poly(points, color):
+        d.polygon(_ability_points(points, s), fill=color)
+
+    for y0, y1, color in (
+        (22, 42, with_alpha(accent, 54)),
+        (24, 40, rgba("#A72A43")),
+        (27, 37, accent),
+        (29, 35, rgba("#FFAAA4")),
+        (31, 33, rgba("#FFF8EF")),
+    ):
+        poly([(25, y0), (53, y0), (53, y1), (25, y1)], color)
+        for x, opacity in ((53, 0.85), (55, 0.56), (57, 0.26)):
+            poly([(x, y0), (x + 2, y0), (x + 2, y1), (x, y1)],
+                 with_alpha(color, round(color[3] * opacity)))
+    # A compact white robot helmet with a dark visor bezel.
+    _ability_curve(d, s, (8, 17), [
+        ((13, 13), (23, 13), (29, 18)),
+        ((35, 22), (35, 37), (30, 44)),
+        ((25, 50), (13, 50), (8, 45)),
+        ((2, 39), (2, 24), (8, 17)),
+    ], rgba("#1C202B"))
+    _ability_curve(d, s, (9, 19), [
+        ((14, 15), (23, 15), (28, 20)),
+        ((33, 24), (33, 37), (28, 43)),
+        ((24, 47), (14, 48), (9, 43)),
+        ((4, 38), (4, 25), (9, 19)),
+    ], rgba("#DCE5EB"))
+    _ability_curve(d, s, (8, 34), [
+        ((10, 40), (19, 44), (28, 40)),
+        ((26, 46), (15, 48), (10, 43)),
+        ((7, 40), (7, 37), (8, 34)),
+    ], rgba("#A1AFBF"))
+    _ability_curve(d, s, (10, 21), [
+        ((15, 17), (23, 17), (27, 21)),
+        ((23, 20), (16, 20), (11, 24)),
+        ((10, 23), (10, 22), (10, 21)),
+    ], rgba("#FFFFFF"))
+    _ability_curve(d, s, (16, 24), [
+        ((20, 21), (29, 22), (33, 25)),
+        ((36, 28), (36, 36), (33, 39)),
+        ((29, 42), (20, 42), (16, 39)),
+        ((12, 36), (12, 27), (16, 24)),
+    ], rgba("#202332"))
+    _ability_curve(d, s, (17, 26), [
+        ((21, 24), (29, 24), (33, 27)),
+        ((35, 30), (35, 35), (33, 37)),
+        ((29, 40), (21, 40), (17, 37)),
+        ((14, 34), (14, 29), (17, 26)),
+    ], rgba("#D33C51"))
+    _ability_curve(d, s, (17, 29), [
+        ((22, 27), (29, 27), (34, 29)),
+        ((35, 31), (35, 33), (34, 35)),
+        ((29, 37), (22, 37), (17, 35)),
+        ((16, 33), (16, 31), (17, 29)),
+    ], rgba("#FF8D89"))
+    poly([(19, 30), (34, 30), (34, 34), (19, 34), (17, 32)], rgba("#FFF4E8"))
+    # Keep the beam continuous across the front edge of the visor.
+    poly([(33, 27), (37, 27), (37, 37), (33, 37)], accent)
+    poly([(33, 29), (38, 29), (38, 35), (33, 35)], rgba("#FFAAA4"))
+    poly([(33, 31), (38, 31), (38, 33), (33, 33)], rgba("#FFF8EF"))
+    # Ear cup and antenna, with a small cool accent on the hardware.
+    d.line(_ability_points([(10, 27), (11, 17), (11, 12)], s), fill=rgba("#202332"), width=max(1, round(3.1*s)))
+    d.line(_ability_points([(10, 25), (11, 17), (11, 12)], s), fill=rgba("#A8B8C9"), width=max(1, round(1.3*s)))
+    for x, y, r, color in ((11, 12, 2.2, rgba("#202332")), (11, 12, 1.1, rgba("#7FE6F2")),
+                           (9, 31, 4.3, rgba("#202332")), (9, 31, 2.9, rgba("#75899E")),
+                           (9, 31, 1.4, rgba("#C8E6EF"))):
+        cx, cy = _ability_points([(x, y)], s)[0]
+        d.ellipse(bbox(cx, cy, 2*r*s, 2*r*s), fill=color)
+
+
+def icon_ability_lightning(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
+    # A broad central bolt and narrow forks that share the same junctions.
+    # Draw the dark rim of every strand before the bright interiors.
+    strands = [
+        ([(5, 34), (18, 26), (24, 34), (37, 20), (40, 28), (59, 20)],
+         [8.8, 8.8, 8.4, 7.5, 6.8, 0.4]),
+        ([(18, 26), (22, 15), (30, 18), (37, 9)], [5.0, 4.3, 3.4, 0.3]),
+        ([(24, 34), (32, 44), (41, 38), (54, 49)], [5.0, 4.2, 3.4, 0.3]),
+    ]
+
+    def ribbon(points: List[Point], widths: List[float], scale: float) -> List[Point]:
+        left, right = [], []
+        for i, ((x, y), w) in enumerate(zip(points, widths)):
+            ax, ay = points[max(0, i - 1)]
+            bx, by = points[min(len(points) - 1, i + 1)]
+            length = math.hypot(bx - ax, by - ay)
+            nx, ny = -(by - ay) / length, (bx - ax) / length
+            r = w * scale / 2
+            left.append((x + nx * r, y + ny * r))
+            right.append((x - nx * r, y - ny * r))
+        return left + right[::-1]
+
+    for scale, color in ((1.0, rgba("#1D438A")), (0.68, accent), (0.28, rgba("#F2FCFF"))):
+        for points, widths in strands:
+            d.polygon(_ability_points(ribbon(points, widths, scale), s), fill=color)
+    for points in (
+        [(9, 22), (14, 18), (13, 23), (10, 25)],
+        [(23, 47), (26, 45), (27, 49), (24, 51)],
+        [(49, 34), (54, 32), (53, 35), (49, 36)],
+    ):
+        d.polygon(_ability_points(points, s), fill=rgba("#A6E6FF"))
+
+
 def _tress_radius(t: float) -> float:
     """Half-width of a gathered tress at fraction ``t`` along its length.
 
@@ -1242,6 +1434,9 @@ DRAWERS: Dict[str, Callable[[ImageDraw.ImageDraw, float, Color], None]] = {
     "mark_recall": icon_mark_recall,
     "blink_crystal": icon_blink_crystal,
     "fireball": icon_fireball,
+    "ability_fireball": icon_ability_fireball,
+    "ability_eye_laser": icon_ability_eye_laser,
+    "ability_lightning": icon_ability_lightning,
 }
 
 
@@ -1352,19 +1547,24 @@ def write_item_icons(
     return outputs
 
 
+ITEM_PROP_SPECS = (*GAUNTLET_ICON_SPECS, *HELD_ITEM_ICON_SPECS, *ABILITY_ITEM_ICON_SPECS)
+
+
 def write_gauntlet_props(
     out_dir: str | Path, *, size: Tuple[int, int] = (64, 64)
 ) -> List[Path]:
-    """Render the wielded-gauntlet ground-item icons into ``out_dir`` (the sandbox
+    """Render ground-item and inventory icons into ``out_dir`` (the sandbox
     ``sprites/props/`` dir). Unlike ``write_item_icons`` (the review-only ability
     set), these icons ARE consumed by the runtime via ``item_pickup::item_sprite``
     / ``ItemArt`` — one ``gauntlet_<id>.png`` per wielded gauntlet, plus the
     ``HELD_ITEM_ICON_SPECS`` ground props (``polygon_*.png``), which land in the
-    same directory and are resolved by ``HeldItemArt`` rather than ``ItemArt``."""
+    same directory and are resolved by ``HeldItemArt`` rather than ``ItemArt``.
+    The equipped projectile abilities use separate panel-free inventory icons.
+    """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     outputs: List[Path] = []
-    for spec in (*GAUNTLET_ICON_SPECS, *HELD_ITEM_ICON_SPECS):
+    for spec in ITEM_PROP_SPECS:
         path = out_dir / spec.filename
         # Panel-free render: the gauntlets/held-items read as items lying on the
         # ground, not symbols on a square tile (the `_base` panel).
@@ -1489,5 +1689,5 @@ def render_props(out_dir: str | Path, **opts) -> List[Path]:
 TARGETS = {
     "item_icons": {"render": render, "sheet_files": SHEET_FILES},
     "item_props": {"render": render_props, "install_subdir": "props",
-                   "sheet_files": [spec.filename for spec in (*GAUNTLET_ICON_SPECS, *HELD_ITEM_ICON_SPECS)] + ["grapple_icon.png", "mark_beacon.png"]},
+                   "sheet_files": [spec.filename for spec in ITEM_PROP_SPECS] + ["grapple_icon.png", "mark_beacon.png"]},
 }
