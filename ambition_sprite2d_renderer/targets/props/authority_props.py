@@ -9,7 +9,7 @@ the piece draws the light top edge of the thing walked on at that y. The
 numbers here are the generator's; change them together.
 
 - The Concourse (floor y 640, the baggage hall's floor y 1024): the
-  information booth; the catwalk (y 512) and its freight; the stairwell
+  information booth; the catwalk (y 512) and separately placed freight; the stairwell
   (the grate at y 640, steps at 768, 832, 896, 960); the baggage hall: the
   conveyor (y 984), the claw, the carts, Lost Baggage.
 - Authority Plaza (floor y 640): the clock arcade, its balcony (y 448) and
@@ -150,109 +150,258 @@ def cart(c, x0, foot, w):
 
 
 def info_booth(c, k):
-    """The information booth: a round kiosk of glass under a blue dome with
-    a gold lamp on top, a wooden counter and a screen in it."""
-    x0, x1, g = 640, 880, FLOOR
-    cx = (x0 + x1) / 2
-    # The counter and the glass.
-    glass = c.mask(box(x0 + 10, 520, x1 - 10, g - 60))
-    c.paint(glass, c.ramp([(520, GLASS), (g - 60, mix(GLASS, (255, 240, 210), 0.5))]), 0.55)
-    c.put(c.mask(lambda p: [p.rect(x, 520, x + 4, g - 60) for x in (x0 + 10, cx - 2, x1 - 14)]), NAVY)
-    c.put(c.mask(box(x0, g - 64, x1, g)), WOOD)
-    c.put(c.mask(box(x0 - 6, g - 68, x1 + 6, g - 60)), mix(WOOD, (255, 240, 210), 0.3))
-    c.put(c.mask(lambda p: [p.rect(x, g - 56, x + 50, g - 8) for x in (x0 + 16, x1 - 66)]), WOOD_DARK, 0.5)
-    # The screen on the counter.
-    c.put(c.mask(box(cx + 30, g - 100, cx + 70, g - 72)), SCREEN)
-    c.put(c.mask(box(cx + 34, g - 96, cx + 66, g - 76)), SCREEN_LIGHT, 0.7)
-    c.put(c.mask(box(cx + 46, g - 72, cx + 54, g - 68)), IRON)
-    # The dome: navy with gold ribs and a gold rim.
-    dome = c.mask(lambda p: (p.ellipse(cx, 520, (x1 - x0) / 2 + 10, 64), p.rect(x0 - 10, 504, x1 + 10, 520)))
-    dome = dome * (c.y < 522)
-    c.put(dome, NAVY)
-    c.light(dome * np.clip((520 - c.y) / 64, 0, 1) * (c.x < cx), NAVY_LIGHT, 0.35)
-    for dx in (-80, -40, 0, 40, 80):
-        c.put(c.mask(lambda p: p.line([(cx + dx * 1.4, 520), (cx + dx * 0.5, 470), (cx, 456)], 3)) * dome, GOLD, 0.8)
-    c.put(c.mask(box(x0 - 14, 516, x1 + 14, 526)), GOLD)
-    c.put(c.mask(lambda p: (p.rect(cx - 4, 430, cx + 4, 458), p.ellipse(cx, 426, 12, 12))), GOLD)
-    c.light(c.mask(lambda p: p.ellipse(cx, 426, 30, 30), blur=12), LAMP, 0.5)
-    # A lamp inside, over the counter.
-    c.light(c.mask(lambda p: p.ellipse(cx, 560, 60, 40), blur=20), LAMP, 0.35)
+    """Enamel-and-bronze information kiosk, open at the attendant's window."""
+    # Tinted panes behind the window surround, not an opaque wall hiding the
+    # attendant. Illumination belongs to the room, not a halo on the sprite.
+    c.put(c.mask(box(650, 522, 870, 576)), (163, 196, 214), .36)
+
+    def draw(p):
+        x0, x1, cx, g = 640, 880, 760, FLOOR
+        ink = PLAZA_INK
+        # Rear mullions and the open service window.
+        for x in (650, 870):
+            p.rect(x-4, 520, x+4, 576, STEEL_DARK)
+            p.rect(x-2, 523, x, 576, BRONZE)
+        for x in (680, 840):
+            p.line([(x,529),(x,574)],1.4,(130,156,182))
+        # Reflections confined to the two side panes, outside the open hatch.
+        for x in (659, 851):
+            p.line([(x,533),(x+8,543)],1.4,(204,224,235))
+            p.line([(x,540),(x+5,546)],.8,(204,224,235))
+        # The counter base has recessed enamel panels in a stone surround.
+        _outline(p,[(x0,576),(x1,576),(x1,634),(x1-6,g-1),(x0+6,g-1),(x0,634)],STONE_MID,ink,1.8)
+        p.rect(x0+2,581,x0+12,634,STONE_LIGHT)
+        p.rect(x1-12,581,x1-2,634,STONE_SHADE)
+        for a,b in ((654,718),(726,794),(802,866)):
+            p.rect(a,585,b,630,STONE_SHADE)
+            p.rect(a+2,587,b-2,628,NAVY)
+            p.rect(a+4,589,b-4,592,NAVY_LIGHT)
+            p.rect(a+4,625,b-4,628,STEEL_DARK)
+            p.line([(a+3,625),(a+3,591),(b-3,591)],.8,BRONZE)
+        p.ring(cx,607,13,1.4,GOLD)
+        _triangle(p,cx,607,9,GOLD_LIGHT)
+        p.rect(x0+6,634,x1-6,g,STONE_SHADE)
+        # Rounded hardwood service counter, with a brass inlay.
+        _outline(p,[(634,572),(886,572),(890,576),(885,583),(635,583),(630,578)],WOOD,ink,1.6)
+        p.rect(635,573,885,576,(182,130,89))
+        p.line([(635,579),(885,579)],1.6,BRONZE)
+        # A compact built-in terminal angled toward its attendant.
+        _outline(p,[(808,541),(851,538),(855,565),(810,567)],STEEL_DARK,ink,1.3)
+        p.poly([(813,545),(846,542),(849,560),(815,562)],SCREEN)
+        for y,w in ((548,23),(552,18),(556,25)):
+            p.rect(818,y,818+w,y+1.2,SCREEN_LIGHT)
+        p.rect(828,566,835,572,STEEL)
+        p.rect(820,570,843,573,STEEL_DARK)
+        # A ribbed segmented dome, preserving the old clearance and footprint.
+        def roof(u):
+            return 520 - 63*math.sqrt(max(0.,1-u*u))
+        def dome_pt(u):return (cx+129*u,roof(u))
+        arc=[dome_pt(-1+i/64*2) for i in range(65)]
+        _outline(p,arc+[(889,523),(631,523)],NAVY,ink,1.8)
+        # Long curved highlights following the roof rather than a triangular fill.
+        p.poly([dome_pt(-1+i/64) for i in range(65)] + [(cx,467),(cx-25,468),(cx-66,480),(cx-101,497),(cx-129,520)],(57,72,125))
+        p.poly([(cx,457),(cx+39,460),(cx+78,472),(cx+110,492),(cx+129,520),(cx+87,520),(cx+65,490),(cx+33,468)],(31,42,84))
+        for dx in (-112,-72,-36,0,36,72,112):
+            pts=[(cx+dx*math.sin(math.pi*i/2/24),457+63*(1-math.cos(math.pi*i/2/24))) for i in range(25)]
+            p.line(pts,3.8,BRONZE_DARK)
+            p.line([(x-.8,y-.4) for x,y in pts],1.3,GOLD)
+        _outline(p,[(630,514),(890,514),(894,520),(890,528),(630,528),(626,520)],BRONZE,ink,1.5)
+        p.rect(631,516,889,519,GOLD_LIGHT)
+        p.rect(630,524,890,528,BRONZE_DARK)
+        # Finial: a lit glass globe and its actual metal mounting.
+        p.rect(cx-8,448,cx+8,458,BRONZE_DARK)
+        p.rect(cx-4,434,cx+4,452,BRONZE)
+        p.ellipse(cx,426,12,12,ink)
+        p.ellipse(cx,426,10,10,GOLD)
+        p.ellipse(cx-2,424,7.5,7.5,(255,235,182))
+        p.ellipse(cx-5,420,3,3,(255,250,221))
+        p.line([(cx-10,429),(cx+10,429)],1.4,BRONZE)
+        # The sign belongs on the face of the dome. Words are the map label.
+        p.ellipse(cx,499,14,14,BRONZE_DARK)
+        p.ellipse(cx,499,12,12,STEEL_DARK)
+        _triangle(p,cx,499,8,GOLD_LIGHT)
+    _plaza_layer(c,draw)
+
+
+def _metal_panel(p, x0, y0, x1, y1, color=STEEL, edge=STEEL_DARK):
+    """A shallow painted-metal face; highlights remain within its shape."""
+    p.rect(x0,y0,x1,y1,edge)
+    p.rect(x0+1.5,y0+1.5,x1-1.5,y1-1.5,color)
+    p.line([(x0+2,y1-2),(x0+2,y0+2),(x1-2,y0+2)],1.1,STEEL_LIGHT)
+    p.line([(x1-2,y0+3),(x1-2,y1-2),(x0+3,y1-2)],1.1,edge)
+
+
+def _rivet(p,x,y,r=1.8):
+    p.ellipse(x,y,r,r,STEEL_DARK)
+    p.ellipse(x-.4,y-.5,r*.53,r*.53,STEEL_LIGHT)
+
+
+def _grated_deck(p,x0,x1,y,h=12):
+    # Its highest opaque surface is the original one-way collision height.
+    p.rect(x0,y,x1,y+h,STEEL_DARK)
+    p.rect(x0,y,x1,y+2.2,STONE_LIGHT)
+    for x in range(int(x0)+5,int(x1)-3,10):
+        p.rect(x,y+3,x+3,y+h-2,STEEL_LIGHT)
+    p.rect(x0,y+h-2,x1,y+h,STEEL)
 
 
 def catwalk(c, k):
-    """The catwalk over the Concourse (y 512): a steel truss on two
-    columns, a brass rail, crates of freight and a lit crate on it."""
-    x0, x1, top = CATWALK
-    for cx in (x0 + 40, x1 - 40):
-        col = c.mask(box(cx - 14, top + 40, cx + 14, FLOOR))
-        c.put(col, STEEL)
-        c.tone(c.mask(box(cx + 4, top + 40, cx + 14, FLOOR)), -0.2)
-        c.put(c.mask(lambda p: [p.rect(cx - 18, y, cx + 18, y + 8) for y in (top + 40, FLOOR - 16)]), GOLD)
-        c.light(c.mask(lambda p: p.ellipse(cx, top + 64, 6, 6)), LAMP, 0.8)
-        c.light(c.mask(lambda p: p.ellipse(cx, top + 70, 30, 24), blur=10), LAMP, 0.3)
-    body = c.mask(box(x0, top, x1, top + 40))
-    c.put(body, STEEL_DARK)
-    c.put(c.mask(lambda p: [p.line([(x, top + 6), (x + 20, top + 34), (x + 40, top + 6)], 3) for x in np.arange(x0, x1 - 20, 40)]), STEEL)
-    c.put(c.mask(box(x0, top + 34, x1, top + 40)), STEEL)
-    walk_top(c, x0, x1, top, STEEL_LIGHT)
-    # The brass rail.
-    c.put(c.mask(lambda p: ([p.rect(x, top - 34, x + 3, top) for x in np.arange(x0 + 4, x1, 48)], p.rect(x0, top - 36, x1, top - 32))), GOLD, 0.9)
-    # Freight on it.
-    crate(c, x0 + 420, top, 60, 56)
-    crate(c, x0 + 486, top, 48, 40)
-    crate(c, x0 + 440, top - 56, 40, 34)
-    m = c.mask(box(x0 + 560, top - 44, x0 + 620, top))
-    c.put(m, STEEL)
-    c.put(c.mask(box(x0 + 574, top - 34, x0 + 606, top - 22)), SCREEN_LIGHT)
-    c.light(c.mask(lambda p: p.ellipse(x0 + 590, top - 28, 24, 16), blur=8), SCREEN_LIGHT, 0.4)
+    """Open rail and riveted girder; freight is separately placed scenery."""
+    def draw(p):
+        x0,x1,top=CATWALK
+        for cx in (x0+40,x1-40):
+            _metal_panel(p,cx-15,top+33,cx+15,FLOOR,NAVY)
+            p.rect(cx-10,top+43,cx-5,FLOOR-7,NAVY_LIGHT)
+            p.rect(cx+8,top+43,cx+13,FLOOR-7,STEEL_DARK)
+            for y in (top+39,FLOOR-15):
+                _metal_panel(p,cx-19,y,cx+19,y+8,BRONZE,BRONZE_DARK)
+                for dx in (-13,13):_rivet(p,cx+dx,y+4)
+            # A built-in unlit inspection plate rather than fake light spill.
+            p.rect(cx-7,top+57,cx+7,top+73,STEEL_DARK)
+            p.rect(cx-4,top+60,cx+4,top+70,BRONZE)
+            _triangle(p,cx,top+65,3,GOLD_LIGHT)
+        p.rect(x0,top,x1,top+40,STEEL_DARK)
+        for x in range(x0+4,x1-40,42):
+            p.line([(x,top+9),(x+20,top+30),(x+40,top+9)],5,STEEL)
+            p.line([(x,top+7.5),(x+20,top+28.5),(x+40,top+7.5)],1.2,STEEL_LIGHT)
+            for xx,yy in ((x,top+9),(x+20,top+30)):_rivet(p,xx,yy)
+        _metal_panel(p,x0,top+33,x1,top+40,STEEL)
+        _grated_deck(p,x0,x1,top,9)
+        # Railing in the rear plane. Keep the whole silhouette within y470.
+        for x in range(x0+7,x1-2,46):
+            p.rect(x-2.2,top-35,x+2.2,top,STEEL_DARK)
+            p.rect(x-1.2,top-33,x,top-4,STEEL_LIGHT)
+            p.rect(x-4,top-5,x+4,top,BRONZE)
+        p.rect(x0,top-38,x1,top-32,BRONZE_DARK)
+        p.rect(x0,top-38,x1,top-36,GOLD_LIGHT)
+        p.line([(x0,top-16),(x1,top-16)],2.2,STEEL)
+        p.rect(x0,top,x1,top+2,STONE_LIGHT)
+    _plaza_layer(c,draw)
 
 
 def stairwell(c, k):
-    """The stairwell down to the baggage hall: a grate over it in the
-    Concourse's floor (y 640), steps of steel down (y 768, 832, 896, 960),
-    a brass rail along them."""
-    g0, g1 = STAIR_GAP
-    grate = c.mask(box(g0, FLOOR, g1, FLOOR + 10))
-    c.put(grate, STEEL_DARK)
-    c.put(c.mask(lambda p: [p.rect(x, FLOOR + 2, x + 4, FLOOR + 10) for x in np.arange(g0 + 4, g1, 10)]), STEEL_LIGHT, 0.6)
-    walk_top(c, g0, g1, FLOOR, STEEL_LIGHT)
-    for x0, x1, top in STEPS:
-        step = c.mask(box(x0, top, x1, top + 18))
-        c.put(step, STEEL)
-        c.put(c.mask(box(x0, top + 14, x1, top + 18)), STEEL_DARK)
-        walk_top(c, x0, x1, top, STEEL_LIGHT)
-        c.put(c.mask(box(x0 + 4, top + 18, x0 + 10, HALL_FLOOR)), STEEL_DARK, 0.7)
-    # The rail, along the steps' nosings.
-    pts = [(x1 - 4, top - 34) for x0, x1, top in STEPS] + [(STEPS[-1][0] + 4, STEPS[-1][2] - 34)]
-    c.put(c.mask(lambda p: p.line(pts, 3)), GOLD)
-    c.put(c.mask(lambda p: [p.rect(x1 - 6, top - 34, x1 - 3, top) for x0, x1, top in STEPS]), GOLD, 0.9)
-    c.light(c.mask(lambda p: p.ellipse((g0 + g1) / 2, FLOOR + 40, 120, 40), blur=16), LAMP, 0.2)
+    """Riveted stair treads on a braced stringer, not a solid ramp."""
+    def draw(p):
+        g0,g1=STAIR_GAP
+        _grated_deck(p,g0,g1,FLOOR,12)
+        # Each tread is still an individual one-way ledge. The stringer is
+        # below the treads, leaving the jump path transparent.
+        stringer=[(x1-8,top+14) for x0,x1,top in STEPS]+[(STEPS[-1][0]+8,STEPS[-1][2]+14)]
+        p.line(stringer,12,STEEL_DARK)
+        p.line([(x,y-3) for x,y in stringer],3,STEEL_LIGHT)
+        for x0,x1,top in STEPS:
+            p.rect(x0+7,top+14,x0+15,HALL_FLOOR,STEEL_DARK)
+            p.rect(x0+8,top+16,x0+10,HALL_FLOOR,STEEL_LIGHT)
+            p.rect(x0+4,HALL_FLOOR-8,x0+19,HALL_FLOOR,STEEL)
+            _grated_deck(p,x0,x1,top,10)
+            _metal_panel(p,x0,top+10,x1,top+19,NAVY)
+            for x in (x0+8,x1-8):_rivet(p,x,top+14,2)
+            p.rect(x1-7,top-36,x1-2,top,STEEL_DARK)
+            p.rect(x1-6,top-34,x1-5,top-2,STEEL_LIGHT)
+            p.rect(x1-10,top-5,x1,top,BRONZE_DARK)
+        pts=[(x1-4,top-36) for x0,x1,top in STEPS]+[(STEPS[-1][0]+4,STEPS[-1][2]-36)]
+        p.rect(STEPS[-1][0]+2,STEPS[-1][2]-36,STEPS[-1][0]+6,STEPS[-1][2],STEEL_DARK)
+        p.line(pts,6,BRONZE_DARK)
+        p.line([(x,y-1) for x,y in pts],2,GOLD_LIGHT)
+    _plaza_layer(c,draw)
 
 
 def baggage_lift_shaft(c, _kit):
-    """Draw the lift rails and the grate at the upper stop."""
-    c.put(c.mask(box(1120, 644, 1280, 1008)), NAVY, 0.84)
-    for x in (1120, 1272):
-        c.put(c.mask(box(x, 616, x + 8, 1008)), STEEL_DARK)
-        c.put(c.mask(box(x + 2, 616, x + 4, 1008)), STEEL_LIGHT)
-        c.put(c.mask(lambda p: [p.rect(x - 4, y, x + 12, y + 4) for y in range(640, 1008, 64)]), GOLD)
-    c.put(c.mask(box(1120, FLOOR, 1280, FLOOR + 10)), STEEL_DARK)
-    c.put(c.mask(lambda p: [p.rect(x, FLOOR + 2, x + 3, FLOOR + 10) for x in range(1124, 1280, 10)]), STEEL_LIGHT)
-    walk_top(c, 1120, 1280, FLOOR, STEEL_LIGHT)
-    c.put(c.mask(box(1172, 598, 1228, 625)), IRON)
-    c.put(c.mask(lambda p: p.poly([(1187, 614), (1200, 602), (1213, 614), (1204, 614), (1204, 621), (1196, 621), (1196, 614)])), GOLD_LIGHT)
+    """Shaft liner, guide rails, access panels and upper landing grate."""
+    def draw(p):
+        # The moving car remains its own visual; the shaft is fixed scenery.
+        p.rect(1120,644,1280,1008,STEEL_DARK)
+        for y in range(646,1008,58):
+            _metal_panel(p,1136,y,1264,min(y+55,1008),(45,53,83))
+            p.rect(1144,y+5,1148,min(y+50,1008),NAVY)
+            for x in (1140,1260):_rivet(p,x,y+5,1.6)
+        # Slotted guide channels. Both sides have the same mounting pitch.
+        for x in (1120,1272):
+            p.rect(x-3,616,x+11,1008,STEEL_DARK)
+            p.rect(x,616,x+8,1008,STEEL)
+            p.rect(x+2,616,x+4,1008,STEEL_LIGHT)
+            p.rect(x+5,616,x+7,1008,(27,32,49))
+            for y in range(644,1008,64):
+                _metal_panel(p,x-5,y,x+13,y+7,BRONZE,BRONZE_DARK)
+                _rivet(p,x-2,y+3,1.5);_rivet(p,x+10,y+3,1.5)
+        # Fixed rack in the rear of the shaft, behind the lift travel path.
+        p.rect(1196,656,1204,1008,STEEL_DARK)
+        for y in range(661,1008,9):p.rect(1198,y,1206,y+2,STEEL_LIGHT)
+        _grated_deck(p,1120,1280,FLOOR,10)
+        _metal_panel(p,1172,600,1228,625,NAVY,PLAZA_INK)
+        p.poly([(1187,614),(1200,603),(1213,614),(1204,614),(1204,621),(1196,621),(1196,614)],GOLD_LIGHT)
+        _rivet(p,1177,605,1.3);_rivet(p,1223,605,1.3)
+    _plaza_layer(c,draw)
 
 
 def baggage_lift(c, _kit):
-    """Draw the lift car with the walking surface at y 20."""
-    c.put(c.mask(box(12, 20, 164, 40)), STEEL_DARK)
-    walk_top(c, 12, 164, 20, STEEL_LIGHT)
-    c.put(c.mask(box(15, 30, 161, 33)), GOLD)
-    c.put(c.mask(lambda p: [
-        p.poly([(x, 39), (x + 12, 39), (x + 8, 46), (x + 4, 46)])
-        for x in (18, 146)
-    ]), STEEL)
-    c.put(c.mask(box(70, 34, 106, 38)), SCREEN_LIGHT)
+    """Moving platform art: retain the existing x12..164, y20..46 envelope."""
+    def draw(p):
+        _grated_deck(p,12,164,20,8)
+        _metal_panel(p,12,28,164,40,NAVY)
+        p.rect(15,30,161,32,BRONZE)
+        for x in (22,154):
+            _rivet(p,x,35,2)
+        for x in (18,146):
+            p.poly([(x,39),(x+12,39),(x+8,46),(x+4,46)],STEEL_DARK)
+            p.poly([(x+2,40),(x+10,40),(x+7,44),(x+5,44)],STEEL)
+        p.rect(69,33,107,38,STEEL_DARK)
+        p.rect(72,34,104,37,SCREEN_LIGHT)
+        for x in (81,88,95):p.rect(x,34,x+1,37,SCREEN)
+    _plaza_layer(c,draw)
+
+
+# Local freight frames. Place by the left edge of the box and its bottom;
+# unlike the structural scenery these can be reused at any room coordinate.
+FREIGHT_CRATE_FRAME = (0,0,68,64)
+FREIGHT_SMALL_FRAME = (0,0,56,48)
+FREIGHT_CASE_FRAME = (0,0,68,52)
+
+
+def _freight_wood(p,w,h):
+    x,y=4,4
+    _outline(p,[(x,y+5),(x+6,y),(x+w,y),(x+w,y+h-1),(x,y+h-1)],(160,115,76),PLAZA_INK,1.4)
+    p.poly([(x,y+5),(x+6,y),(x+w,y),(x+w-5,y+5)],(201,154,105))
+    p.rect(x+w-8,y+5,x+w,y+h,(121,83,61))
+    p.rect(x+4,y+7,x+w-8,y+h-5,(130,88,58))
+    for i in range(3):
+        a=x+6+(w-17)*i/3;b=x+6+(w-17)*(i+1)/3
+        p.rect(a,y+8,b-1,y+h-6,(172+i*7,123+i*4,79+i*3))
+        p.line([(a+1,y+13),(a+1,y+h-10)],.8,(205,156,110))
+    # Diagonal brace and metal corners.
+    p.line([(x+5,y+h-5),(x+w-10,y+8)],7,WOOD_DARK)
+    p.line([(x+5,y+h-6),(x+w-10,y+7)],4,(192,141,92))
+    for xx in (x+1,x+w-7):
+        for yy in (y+5,y+h-8):
+            p.rect(xx,yy,xx+6,yy+7,STEEL_DARK)
+            p.rect(xx+1,yy+1,xx+5,yy+2,STEEL_LIGHT)
+            _rivet(p,xx+3,yy+4,1.3)
+    p.rect(x+9,y+8,x+20,y+16,PAPER)
+    p.line([(x+11,y+11),(x+18,y+11)],1,BRONZE_DARK)
+
+
+def freight_crate(c,k):
+    _plaza_layer(c,lambda p:_freight_wood(p,60,56))
+
+
+def freight_crate_small(c,k):
+    _plaza_layer(c,lambda p:_freight_wood(p,48,40))
+
+
+def freight_case(c,k):
+    def draw(p):
+        _metal_panel(p,4,4,64,48,NAVY)
+        p.rect(7,9,61,13,STEEL_DARK)
+        p.rect(7,10,61,11.5,STEEL_LIGHT)
+        for x in (10,54):
+            p.rect(x,5,x+4,47,BRONZE_DARK)
+            p.rect(x,6,x+1.2,46,GOLD)
+        _metal_panel(p,19,16,49,32,SCREEN,PLAZA_INK)
+        p.rect(22,19,46,29,(70,162,183))
+        p.line([(24,24),(29,24),(33,20),(37,26),(43,23)],1.5,SCREEN_LIGHT)
+        for x in (18,50):_rivet(p,x,41,2)
+        _triangle(p,34,40,5,GOLD_LIGHT)
+    _plaza_layer(c,draw)
 
 
 def _baggage_wall(x0, x1):
@@ -1066,6 +1215,9 @@ PIECES: Dict[str, Piece] = {
     "authority_baggage_hall": Piece((16, 704, 1720, 1024), baggage_hall),
     "authority_baggage_lift_shaft": Piece((1100, 598, 1300, 1016), baggage_lift_shaft),
     "authority_baggage_lift": Piece((0, 0, 176, 52), baggage_lift),
+    "authority_freight_crate": Piece(FREIGHT_CRATE_FRAME, freight_crate, traits=("cargo", "crate")),
+    "authority_freight_crate_small": Piece(FREIGHT_SMALL_FRAME, freight_crate_small, traits=("cargo", "crate")),
+    "authority_freight_case": Piece(FREIGHT_CASE_FRAME, freight_case, traits=("cargo", "case")),
     # Authority Plaza.
     "authority_clock_walk": Piece((508, 394, 1064, 640), clock_walk),
     "authority_clock_arcade": Piece((0, 140, 700, 640), clock_arcade),
