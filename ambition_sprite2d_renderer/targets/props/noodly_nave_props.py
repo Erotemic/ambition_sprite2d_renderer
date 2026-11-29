@@ -1,4 +1,4 @@
-"""Draw the stone alcoves and signs of the Noodly Nave."""
+"""Draw the gallery signs and stonework of the Noodly Nave."""
 
 from ._district_props import Piece, targets
 from ._town_kit import box
@@ -11,16 +11,6 @@ GOLD = (221, 168, 92)
 WATER = (152, 208, 220)
 OFFERING = (169, 199, 126)
 SILVER = (218, 214, 221)
-
-
-def alcove(c, door, floor):
-    """Draw stone behind a door and keep its sill at the floor."""
-    c.put(c.mask(lambda p: p.arch(door - 56, floor - 158, door + 56, floor)), STONE)
-    c.put(c.mask(lambda p: p.arch(door - 43, floor - 144, door + 43, floor)), SHADOW)
-    c.put(c.mask(box(door - 57, floor - 5, door + 57, floor)), BRONZE)
-    for x in (door - 54, door + 46):
-        c.put(c.mask(box(x, floor - 82, x + 8, floor - 78)), MORTAR)
-        c.put(c.mask(box(x, floor - 46, x + 8, floor - 42)), MORTAR)
 
 
 def sign(c, x, y, post, floor, color, emblem):
@@ -62,13 +52,19 @@ def colander(c, x, y, color):
 
 
 def nave(c, kit):
-    for x, floor in ((88, 416), (88, 736), (1512, 416), (1512, 736)):
-        alcove(c, x, floor)
-    sign(c, 406, 154, 275, 224, GOLD, bell)
-    sign(c, 406, 474, 275, 544, WATER, wheel)
-    sign(c, 1192, 154, 1325, 224, SILVER, colander)
-    sign(c, 1096, 474, 1229, 544, OFFERING, vessel)
+    for top, bottom in ((192, 624), (624, 1008), (1008, 1648)):
+        for x in (736, 864):
+            c.put(c.mask(box(x - 12, top, x + 12, bottom)), SHADOW)
+            c.put(c.mask(box(x - 9, top, x - 4, bottom)), STONE)
+            for y in range(top + 32, bottom - 16, 48):
+                c.put(c.mask(box(x - 12, y, x + 12, y + 2)), MORTAR)
+            c.put(c.mask(box(x - 16, bottom - 12, x + 16, bottom)), BRONZE)
+        c.put(c.mask(box(732, top, 868, top + 8)), STONE)
+    sign(c, 400, 90, 405, 192, GOLD, bell)
+    sign(c, 400, 906, 405, 1008, WATER, wheel)
+    sign(c, 1200, 90, 1195, 192, SILVER, colander)
+    sign(c, 1101, 906, 1096, 1008, OFFERING, vessel)
 
 
-PIECES = {"noodly_nave_fixtures": Piece((16, 128, 1584, 992), nave, px=1.25)}
+PIECES = {"noodly_nave_fixtures": Piece((16, 16, 1584, 1648), nave, px=1.25)}
 TARGETS = targets(PIECES, {"accent": GOLD})

@@ -13,11 +13,13 @@ CREAM = (247, 222, 170)
 OPEN = (63, 118, 148)
 SHUT = (153, 87, 37)
 POOL_TOP, POOL_BED = 784, 864
-POOLS = ((336, 448), (560, 704), (832, 992), (1216, 1424))
+ROOM_W = 1600
+POOLS = ((176, 384), (608, 768), (896, 1040), (1152, 1264))
 
 
 def pipe(c, points, metal):
     """Draw a pipe with a metal rim at each end."""
+    points = [(ROOM_W - x, y) for x, y in points]
     c.put(c.mask(lambda p: p.line(points, 15)), JOINT)
     c.put(c.mask(lambda p: p.line(points, 11)), metal)
     shine = [(x - 2, y - 2) for x, y in points]
@@ -71,19 +73,19 @@ def cistern(c, k):
     pipe(c, [(386, 559), (425, 559), (425, 704), (479, 704)], COPPER)
     pipe(c, [(836, 298), (836, 432), (958, 432), (958, 680), (1039, 680)], COPPER)
     for x, y, n, colour in ((282, 714, 1, COPPER), (768, 714, 2, VERDIGRIS), (702, 314, 3, IRON)):
-        valve(c, x, y, n, colour)
+        valve(c, ROOM_W - x, y, n, colour)
     for x, y, n, shuts in ((520, 324, 2, False), (468, 704, 1, False), (898, 298, 1, True),
                             (1027, 680, 1, True), (1176, 734, 3, False)):
-        plate(c, x, y, n, SHUT if shuts else OPEN, shut=shuts)
+        plate(c, ROOM_W - x, y, n, SHUT if shuts else OPEN, shut=shuts)
 
-    above_shelf = c.mask(box(1295, 165, 1457, 304))
-    c.put(above_shelf * c.mask(lambda p: p.arch(1295, 165, 1457, 304)), (79, 65, 65))
-    c.put(above_shelf * c.mask(lambda p: p.arch(1306, 178, 1446, 304)), (54, 75, 59))
-    c.put(c.mask(lambda p: (p.ellipse(1369, 210, 7, 4), p.ellipse(1383, 204, 7, 4),
-                            p.line([(1374, 218), (1378, 199)], 2))), (140, 158, 98))
-    c.put(c.mask(box(1296, 304, 1456, 311)), (109, 127, 96))
-    c.put(c.mask(box(1296, 304, 1456, 307)), CREAM)
-    c.put(c.mask(lambda p: p.ellipse(1376, 237, 29)), (62, 93, 61))
+    above_shelf = c.mask(box(143, 165, 305, 304))
+    c.put(above_shelf * c.mask(lambda p: p.arch(143, 165, 305, 304)), (79, 65, 65))
+    c.put(above_shelf * c.mask(lambda p: p.arch(154, 178, 294, 304)), (54, 75, 59))
+    c.put(c.mask(lambda p: (p.ellipse(231, 210, 7, 4), p.ellipse(217, 204, 7, 4),
+                            p.line([(226, 218), (222, 199)], 2))), (140, 158, 98))
+    c.put(c.mask(box(144, 304, 304, 311)), (109, 127, 96))
+    c.put(c.mask(box(144, 304, 304, 307)), CREAM)
+    c.put(c.mask(lambda p: p.ellipse(224, 237, 29)), (62, 93, 61))
 
 
 PIECES = {"noodly_cistern_plumbing": Piece((16, 96, 1584, 864), cistern, px=1.5)}
