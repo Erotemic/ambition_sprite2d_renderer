@@ -86,6 +86,11 @@ class PartScene:
 
     def finish(self, ground_lock=False):
         frame = Image.new('RGBA', tuple(v*self.s for v in self.module.FRAME_SIZE))
+        # A deliberately empty frame (e.g. a dissolved corpse) is still an
+        # authored part frame. Register it at the existing composite seam.
+        if not self.ops:
+            rigdoc.composite_canvas(frame, Image.new('RGBA', (1, 1)))
+            return rigdoc.downsampled_canvas(frame,self.module.FRAME_SIZE,Image.Resampling.LANCZOS)
         dy = 0
         if ground_lock:
             bottom = -math.inf

@@ -1,112 +1,495 @@
-"""The Attention Head: an eye on rotors that watches the Weights (the Neural
-dimension, gate address LATENT).
+"""Attention Head: a hovering optical drone from the Weights.
 
-A round red eye in a dark shell, a ring of targeting brackets round it, two
-small rotors on arms over it and a stub of an antenna. It hovers, turns to
-what it is looking at, and fires a bolt at it. Its windup is a focus: the
-brackets close in and the pupil narrows. A hit makes it blink and wobble;
-its death is a spin and a fall, the eye going out.
+The red optic is nested in a beveled dark-plum housing. Two independent
+rotor pods keep it aloft; a short antenna reports lock state, and four
+reticle brackets close into a square lock around whatever it has attended to.
+The eye, shell, rotors, brackets and projectile are reusable runtime parts,
+not a flattened frame effect. Its death settles into a crashed broken shell.
 """
-
 from __future__ import annotations
 
+from dataclasses import dataclass
 import math
 from pathlib import Path
+import sys
 from typing import List
 
+from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.sheet_build import build_sheet
+from ...core.measure import body_metrics_for_box
 from . import _art_cast_kit as K
+from ._part_scene import PartScene
 
 TARGET_NAME = "attention_head"
 FRAME_SIZE = (96, 96)
 ROWS = K.ENEMY_ROWS
+LOOPS = {"idle", "walk"}
+# Preserve the original 56 x 49 logical body contract. Rotor guards and the
+# reticle are visual appendages, not an enlargement of the drone's core body.
+BODY_BOX = (20.0, 24.0, 76.0, 73.0)
 
 ACTOR_METADATA = K.enemy_metadata(
-    TARGET_NAME, "Attention Head", "Drone", "Small", "Light", "Float", ["eye", "floating", "machine"],
-    "An eye on rotors in the Weights of the Neural dimension: a red eye in a dark shell with targeting brackets round it. "
-    "It hovers, watches what it attends to, and fires at it.",
+    TARGET_NAME, "Attention Head", "Drone", "Small", "Light", "Float",
+    ["eye", "floating", "machine", "targeting", "rotor"],
+    "A hovering optical drone from the Weights in the Neural dimension. Its red iris tracks a target inside a dark, "
+    "beveled sensor housing. Twin rotors keep it aloft while four illuminated reticle brackets close as it focuses "
+    "and fires a compact energy bolt.",
 )
-ACTOR_METADATA["tags"] = ["enemy", "neural"]
+ACTOR_METADATA["tags"] = ["enemy", "neural", "machine", "attention_head"]
 
-SHELL = (52, 50, 72, 255)
-SHELL_LIGHT = (120, 118, 150, 255)
-IRIS = (226, 40, 64, 255)
-IRIS_LIGHT = (255, 120, 130, 255)
-SCLERA = (244, 236, 236, 255)
-BRACKET = (255, 80, 90, 255)
+INK = "#201b2c"
+SHELL = "#39354d"
+SHELL_DARK = "#252338"
+SHELL_LIGHT = "#77758e"
+SHELL_HI = "#b4b1c8"
+METAL = "#56556f"
+METAL_DARK = "#343249"
+METAL_HI = "#c1bfd0"
+LENS_DARK = "#2b1e32"
+SCLERA = "#eee9e8"
+SCLERA_SHADE = "#b9b3bd"
+IRIS = "#df294c"
+IRIS_DARK = "#941c3a"
+IRIS_LIGHT = "#ff7186"
+PUPIL = "#211526"
+BRACKET = "#ff536c"
+BRACKET_HI = "#ff9baa"
+CYAN = "#75dbe6"
+CYAN_DARK = "#327c91"
 
 
-def _render_frame(anim: str, i: int, n: int):
-    t = K.phase(i, n, anim in K.LOOPS)
+@dataclass(frozen=True)
+class Pose:
+    x: float = 0.0
+    y: float = 0.0
+    tilt: float = 0.0
+    gaze: float = 0.0
+    focus: float = 0.0
+    blink: float = 0.0
+    rotor: float = 0.0
+    rotor_blur: float = 0.0
+    recoil: float = 0.0
+    bolt: float = 0.0
+    death: float = 0.0
+
+
+def _clamp(t: float) -> float:
+    return max(0.0, min(1.0, t))
+
+
+def _smooth(t: float) -> float:
+    t = _clamp(t)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def _lerp(a: float, b: float, t: float) -> float:
+    return a + (b - a) * t
+
+
+def _track(t: float, keys) -> float:
+    if t <= keys[0][0]:
+        return keys[0][1]
+    for (ta, a), (tb, b) in zip(keys, keys[1:]):
+        if t <= tb:
+            return _lerp(a, b, _smooth((t - ta) / (tb - ta)))
+    return keys[-1][1]
+
+
+def _rot(point, degrees):
+    a = math.radians(degrees)
+    c, s = math.cos(a), math.sin(a)
+    return point[0] * c - point[1] * s, point[0] * s + point[1] * c
+
+
+def _add(a, b):
+    return a[0] + b[0], a[1] + b[1]
+
+
+def _rgba(color: str, alpha: float = 1.0):
+    color = color.lstrip("#")
+    return (int(color[0:2], 16), int(color[2:4], 16), int(color[4:6], 16), round(255 * _clamp(alpha)))
+
+
+def pose(animation: str, i: int, n: int) -> Pose:
+    t = K.phase(i, n, animation in LOOPS)
     cyc = math.tau * t
-    f = K.Frame(FRAME_SIZE)
-    cx, cy, r = 48.0, 50.0, 15.0
-    look, pupil, tilt, brackets, fade, lid = 2.0, 4.0, 0.0, 1.0, 1.0, 0.0
-    if anim == "idle":
-        cy += 2.0 * math.sin(cyc)
-        look = 2.0 * math.sin(cyc * 0.5)
-    elif anim == "walk":
-        cy += 1.5 * math.sin(cyc * 2.0)
-        tilt = 8.0
-        look = 4.0
-    elif anim == "notice":
-        pupil = 5.0 + 1.5 * math.sin(math.pi * t)
-        brackets = 1.3 - 0.3 * t
-        look = 4.0
-    elif anim == "windup":
-        pupil = 2.4
-        brackets = 0.72 + 0.04 * math.sin(cyc * 3.0)
-        look = 4.5
-    elif anim == "attack_side":
-        strike = math.sin(math.pi * min(1.0, t * 1.5))
-        pupil = 2.2
-        brackets = 0.7
-        look = 5.0
-        tilt = -6.0 * strike
-        cx -= 3.0 * strike
-    elif anim == "hit":
-        lid = 0.8
-        tilt = 14.0 * math.sin(cyc * 2.0)
-    elif anim == "death":
-        tilt = 280.0 * t
-        cy += 30.0 * t * t
-        lid = min(1.0, t * 1.3)
-        fade = 1.0 - max(0.0, t - 0.6) / 0.4
-    # The rotors on their arms, over the shell.
-    blur = abs(math.sin(cyc * 6.0))
-    for side in (-1.0, 1.0):
-        ax, ay = cx + side * 15.0, cy - 14.0
-        f.limb(K.turn([(cx + side * 6.0, cy - 8.0), (ax, ay)], cx, cy, tilt), 3.0, SHELL)
-        hub = K.turn([(ax, ay - 2.0)], cx, cy, tilt)[0]
-        f.ellipse(hub[0], hub[1], 11.0, 2.0 + 1.5 * blur, K.alpha(SHELL_LIGHT, 0.75))
-        f.dot(hub[0], hub[1], 1.6, SHELL)
-    # The antenna.
-    f.limb(K.turn([(cx - 4.0, cy - r + 2.0), (cx - 8.0, cy - r - 8.0)], cx, cy, tilt), 1.6, SHELL)
-    tip = K.turn([(cx - 8.0, cy - r - 9.0)], cx, cy, tilt)[0]
-    f.dot(tip[0], tip[1], 1.8, IRIS)
-    # The shell and the eye.
-    f.ellipse(cx, cy, r, r, SHELL)
-    f.ellipse(cx - 3.0, cy - 4.0, r * 0.5, r * 0.35, K.alpha(SHELL_LIGHT, 0.6), body=False)
-    f.ellipse(cx + look * 0.4, cy, r * 0.72, r * 0.72, SCLERA, body=False)
-    f.ellipse(cx + look, cy, pupil + 3.0, pupil + 3.0, IRIS, body=False)
-    f.dot(cx + look, cy, pupil * 0.6, K.INK)
-    f.dot(cx + look - 1.5, cy - 1.8, 1.2, IRIS_LIGHT)
-    if lid > 0.0:
-        f.poly([(cx - r * 0.75, cy - r * 0.75), (cx + r * 0.75, cy - r * 0.75), (cx + r * 0.75, cy - r * 0.75 + r * 1.5 * lid), (cx - r * 0.75, cy - r * 0.75 + r * 1.5 * lid)], SHELL, body=False)
-    # The brackets of its attention: four corners round the eye.
-    d = (r + 7.0) * brackets
-    for sxn, syn in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-        x, y = cx + sxn * d, cy + syn * d
-        f.ink([(x, y - syn * 5.0), (x, y), (x - sxn * 5.0, y)], 1.6, K.alpha(BRACKET, fade))
-    if anim == "attack_side" and t > 0.2:
-        bx = cx + r + 6.0 + 28.0 * (t - 0.2)
-        f.limb([(bx - 8.0, cy), (bx + 4.0, cy)], 3.0, IRIS)
-        f.glow(bx, cy, 6.0, K.alpha(IRIS_LIGHT, 0.6))
-    f.glow(cx + look, cy, 7.0, K.alpha(IRIS, 0.35 * fade))
-    return f.finish(outline=K.shade(SHELL, 0.5), width=1.4, glow_blur=2.5, fade=fade)
+    if animation == "idle":
+        return Pose(
+            y=1.1 * math.sin(cyc), tilt=1.8 * math.sin(cyc),
+            gaze=2.0 * math.sin(cyc * .5), focus=.12,
+            rotor=cyc * 3.5, rotor_blur=.58,
+        )
+    if animation == "walk":
+        return Pose(
+            y=1.7 * math.sin(cyc * 2.0), tilt=4.5 * math.sin(cyc),
+            gaze=2.8 * math.sin(cyc * .5 + .5), focus=.08,
+            rotor=cyc * 4.6, rotor_blur=.76,
+        )
+    if animation == "notice":
+        alert = _track(t, [(0.0, 0.0), (.35, 1.0), (.72, .92), (1.0, .82)])
+        return Pose(
+            y=-2.0 * alert, tilt=-2.0 * alert, gaze=4.5 * alert,
+            focus=alert, rotor=cyc * 5.0, rotor_blur=.9,
+        )
+    if animation == "windup":
+        focus = .9 + .07 * math.sin(cyc * 2.0)
+        return Pose(
+            x=-1.8 * t, y=-1.5 - .7 * math.sin(cyc * 2.0), tilt=-4.0,
+            gaze=5.0, focus=focus, rotor=cyc * 9.0, rotor_blur=1.0,
+        )
+    if animation == "attack_side":
+        launch = _smooth((t - .20) / .64)
+        recoil = math.sin(math.pi * _clamp((t - .16) / .5))
+        return Pose(
+            x=-2.0 * recoil, y=-1.0 * recoil, tilt=-5.0 * recoil,
+            gaze=5.2, focus=1.0, rotor=cyc * 8.0,
+            rotor_blur=1.0, recoil=recoil, bolt=launch,
+        )
+    if animation == "hit":
+        flinch = math.sin(math.pi * t)
+        return Pose(
+            x=-3.0 * flinch, y=1.0 * flinch,
+            tilt=13.0 * math.sin(cyc * 2.0) * flinch,
+            gaze=-1.0 * flinch, focus=.25,
+            blink=.95 * flinch, rotor=cyc * 2.0,
+            rotor_blur=.25 + .2 * (1.0 - flinch), recoil=flinch,
+        )
+    if animation == "death":
+        d = _smooth(t)
+        return Pose(
+            x=4.0 * math.sin(t * math.pi), y=14.0 * d * d, tilt=92.0 * d,
+            gaze=-2.0 * d, focus=0.0, blink=_clamp((t - .2) * 2.6),
+            rotor=cyc * 4.2 + 55.0 * d, rotor_blur=0.8 - .55 * d,
+            recoil=d, death=d,
+        )
+    raise ValueError(f"unknown Attention Head animation: {animation}")
+
+
+def _part(scene: PartScene, name: str, key, at, degrees: float, draw) -> None:
+    with scene.part(name, key=(name, key), at=at, degrees=degrees):
+        if not scene.cached:
+            draw(scene)
+
+
+def _shell(scene: PartScene, fade: float) -> None:
+    ink = _rgba(INK, fade)
+    shell = _rgba(SHELL, fade)
+    dark = _rgba(SHELL_DARK, fade)
+    light = _rgba(SHELL_LIGHT, fade)
+    hi = _rgba(SHELL_HI, fade)
+    metal = _rgba(METAL, fade)
+    # A clipped octagonal housing, with a deep lower chin and a raised brow.
+    scene.poly([(-17,-14),(-11,-19),(11,-19),(19,-11),(21,-2),(19,11),
+                (12,18),(-11,18),(-20,10),(-21,-2)], shell, ink, 1.8)
+    scene.poly([(-16,-12),(-10,-17),(8,-17),(15,-12),(8,-11),(-6,-12),(-15,-7)], light, None)
+    scene.poly([(-18,3),(-10,8),(0,10),(12,7),(19,2),(17,12),(10,17),(-10,16),(-18,9)], dark, None)
+    scene.poly([(-12,-16),(9,-16),(14,-11),(4,-9),(-9,-10)], _rgba(METAL_DARK, fade), None)
+    # Side cheek plates and two recessed fasteners give the housing thickness.
+    scene.poly([(-18,-4),(-14,-9),(-11,-7),(-12,5),(-17,8),(-20,3)], metal, ink, .8)
+    scene.poly([(18,-4),(14,-9),(11,-7),(12,5),(17,8),(20,3)], _rgba(METAL_DARK, fade), ink, .8)
+    for x in (-15.5, 15.5):
+        scene.disk((x, -2.5), 1.5, _rgba(METAL_HI, fade), ink, .55)
+        scene.disk((x, -2.5), .55, dark, None)
+    # Lower cooling slots are cut into the shell, not floating decoration.
+    for x in (-5.0, 0.0, 5.0):
+        scene.line([(x-1.3, 13.0), (x+1.3, 13.0)], _rgba("#a7a3bb", fade), .8)
+    scene.line([(-10,-15),(0,-17),(9,-15)], hi, .65)
+
+
+def _wreck(p: Pose, i: int, n: int):
+    """Impact, a short settling bounce, then a persistent solid wreck."""
+    c = PartScene(sys.modules[__name__], subpixel=True)
+    u = (i-n//2)/max(1,n-1-n//2)
+    bounce = 3.0*math.sin(math.pi*u)
+    center = (48.0+2*(1-u), 53.0-bounce)
+    angle = _lerp(24.,-8.,_smooth(u))
+    def world(local): return _add(center,_rot(local,angle))
+    # Bent lift arms, one snapped loose, and their inert rotor hardware.
+    for side,label in ((-1,"far"),(1,"near")):
+        a = world((side*14,-8))
+        b = (center[0]+side*(27+4*u), 65-3*(1-u))
+        delta=(b[0]-a[0],b[1]-a[1]); length=math.hypot(*delta)
+        degrees=math.degrees(math.atan2(delta[1],delta[0]))
+        def arm(q,L=length):
+            q.poly([(0,-2),(L*.45,-2),(L*.52,2),(L-2,1),(L,3),(L*.45,5),(0,2)],METAL_DARK,INK,1.)
+            q.line([(1,-1),(L*.45,-1),(L*.52,3),(L-3,2)],METAL_HI,.8)
+        _part(c,"wreck_arm_"+label,round(length,3),a,degrees,arm)
+        def rotor(q,side=side):
+            q.oval((0,0),8,5,SHELL_DARK,INK,1.1)
+            q.oval((0,-.4),6,3.6,METAL,METAL_DARK,.8)
+            q.disk((0,0),2.1,SHELL_LIGHT,INK,.7)
+            q.poly([(-1,-1),(-7,-5),(-9,-3),(-3,1)],METAL_HI,INK,.7)
+            q.poly([(1,1),(5,1),(7,4),(4,3)],METAL,INK,.7)
+        _part(c,"wreck_rotor_"+label,label,b,side*12*(1-u),rotor)
+    _part(c,"wreck_shell",(),center,angle,lambda q:_shell(q,1.))
+    def lens(q):
+        q.disk((0,0),15.2,INK,METAL_HI,1.25)
+        q.disk((0,0),12.9,METAL_DARK,SHELL_LIGHT,.9)
+        q.disk((0,0),10.9,"#484257",INK,.8)
+        q.poly([(-9,-6),(-3,-10),(3,-8),(0,-2),(-6,1)],"#6f697c",None)
+        q.poly([(0,-2),(7,-6),(10,1),(5,9),(-2,7)],"#302b40",None)
+        q.line([(-9,-7),(-3,-3),(0,-2),(4,4),(7,9)],INK,1.65)
+        q.line([(-3,-3),(-1,3),(-6,8)],INK,1.15)
+        q.line([(0,-2),(5,-4),(10,-2)],INK,1.1)
+        q.line([(-8,-7),(-3,-4),(1,-3)],METAL_HI,.75)
+        q.poly([(12,-10),(17,-8),(14,-4),(18,0),(12,3),(10,-1)],INK,None)
+        q.line([(14,-6),(17,-3),(20,-2)],"#b98454",1.15)
+        q.line([(14,-4),(16,1),(20,2)],"#9389ab",.95)
+        q.line([(-17,5),(-12,9),(-15,15)],INK,1.5)
+    _part(c,"wreck_lens",(),center,angle,lens)
+    def fragment(q):
+        q.poly([(-3,-2),(2,-3),(4,1),(0,3)],METAL,INK,.7)
+        q.line([(-2,-1),(1,-2)],METAL_HI,.65)
+    _part(c,"wreck_debris",(),(22-2*u,70),-25+35*u,fragment)
+    return c.finish()
+
+
+def _draw_frame(animation: str, i: int, n: int):
+    p = pose(animation, i, n)
+    if animation == "death" and i >= n//2:
+        return _wreck(p, i, n)
+    scene = PartScene(sys.modules[__name__], subpixel=True)
+    cx, cy = 48.0 + p.x, 50.0 + p.y
+    fade = 1.0
+    optic_fade = max(0.0, 1.0 - 1.25 * p.death)
+    body_angle = p.tilt
+
+    def world(local):
+        return _add((cx, cy), _rot(local, body_angle))
+
+    # Rotor arms and the far rotor sit behind the sensor housing.
+    for side, label in ((-1.0, "far"), (1.0, "near")):
+        root = world((side * 12.0, -12.5 + 2.0*p.death))
+        rotor = world((side * (28.0 - 5.0*p.death), -24.0 + 4.0*p.death))
+        detach = p.death
+        arm_dx = 16.0 - 3.0*detach
+        arm_dy = -11.5 + 2.0*detach
+        arm_fade = fade * (1.0 - .16 * detach)
+        def arm_art(c, side=side, a=arm_fade, dx=arm_dx, dy=arm_dy):
+            c.poly([(0,-2.6),(side*(dx-.8),dy-.5),(side*dx,dy+2.5),(side*2.0,1.0)],
+                   _rgba(METAL_DARK,a), _rgba(INK,a), 1.0)
+            c.poly([(side*1.0,-2.0),(side*(dx-1.8),dy+.4),(side*(dx-1.0),dy+1.8),(side*2.0,-.4)],
+                   _rgba(METAL,a), None)
+            c.line([(side*1.0,-1.5),(side*(dx-1.3),dy+1.0)], _rgba(METAL_HI,a), .8)
+            c.disk((side*(dx-1.0),dy+.7),1.25,_rgba(METAL,a),_rgba(INK,a),.65)
+        _part(scene, f"rotor_arm_{label}", (label, round(arm_fade,2), round(detach,3)), root, body_angle, arm_art)
+        def pod_art(c, a=arm_fade):
+            c.oval((0,0),8.0,5.8,_rgba(SHELL_DARK,a),_rgba(INK,a),1.1)
+            c.oval((0,-.3),6.1,4.25,_rgba(METAL,a),_rgba(METAL_DARK,a),.8)
+            c.line([(-4.7,-1.8),(4.7,-1.8)],_rgba(METAL_HI,a),.75)
+            c.disk((-5.0,1.8),.65,_rgba(SHELL_HI,a),None)
+            c.disk((5.0,1.8),.65,_rgba(SHELL_HI,a),None)
+        _part(scene, f"rotor_pod_{label}", (label, round(arm_fade,2)), rotor, body_angle, pod_art)
+        blade_angle = p.rotor * (1.0 if side < 0 else -1.0) + 90.0 + body_angle
+        def blur_art(c, a=arm_fade, blur=p.rotor_blur):
+            c.oval((0,0),10.0,3.25,_rgba("#c4c1d8",a*.12*blur),None)
+            c.oval((0,0),8.6,2.2,_rgba("#e4e0f0",a*.10*blur),None)
+        _part(scene, f"rotor_blur_{label}", (label, round(arm_fade,2), round(p.rotor_blur,2)), rotor, blade_angle, blur_art)
+        def blade_art(c, a=arm_fade, blur=p.rotor_blur):
+            blade = _rgba("#a9a7bd", a * (1.0 - .12*blur))
+            edge = _rgba(INK, a)
+            hi = _rgba("#ece9f3", a * (1.0 - .2*blur))
+            for angle in (0, 180):
+                pts = [_rot(q, angle) for q in [(-1.3,-1.8),(-2.1,-4.6),(-1.8,-7.6),(0,-8.7),(1.8,-7.6),(2.1,-4.6),(1.3,-1.8)]]
+                c.poly(pts, blade, edge, .85)
+                c.line([_rot((-.4,-3.2),angle),_rot((.2,-9.3),angle)],hi,.75)
+        _part(scene, f"rotor_blade_{label}", (label, round(arm_fade,2), round(p.rotor_blur,2)), rotor, blade_angle, blade_art)
+        def hub_art(c, a=arm_fade):
+            c.disk((0,0),2.3,_rgba(SHELL_LIGHT,a),_rgba(INK,a),.75)
+            c.disk((0,0),.85,_rgba(CYAN,a),_rgba(CYAN_DARK,a),.4)
+        _part(scene, f"rotor_hub_{label}", (label, round(arm_fade,2)), rotor, body_angle, hub_art)
+
+    # The antenna stem is behind the shell; its red sensor cap remains visible.
+    antenna_root = world((-9.5,-14.0))
+    antenna_tip = world((-12.5,-25.0))
+    if p.death:
+        antenna_tip = _add(antenna_tip, (-3.0*p.death, 5.0*p.death))
+    def antenna_art(c):
+        c.disk((0,0),2.0,_rgba(METAL_DARK,fade),_rgba(INK,fade),.75)
+        c.line([(0,0),(-3.0,-10.8)],_rgba(INK,fade),2.1)
+        c.line([(-.5,-1.0),(-3.0,-9.7)],_rgba(METAL_HI,fade),.8)
+    _part(scene,"antenna",round(fade,2),antenna_root,body_angle,antenna_art)
+
+    # Main optical housing and its independent surface details.
+    _part(scene,"shell",round(fade,2),(cx,cy),body_angle,lambda c:_shell(c,fade))
+    def shell_badge(c):
+        c.poly([(-7,-17),(0,-18),(7,-17),(5,-14),(-5,-14)],_rgba(METAL_DARK,fade),_rgba(INK,fade),.65)
+        c.disk((0,-15.7),1.15,_rgba(BRACKET,fade),None)
+        c.line([(-3,16),(3,16)],_rgba(SHELL_HI,fade),.7)
+    _part(scene,"shell_badge",round(fade,2),(cx,cy),body_angle,shell_badge)
+
+    # A recessed lens, pale glass, and a layered red iris. The pupil and glint
+    # are independent tracks, so gaze changes do not repaint the shell.
+    _part(scene,"eye_socket",round(fade,2),(cx,cy),body_angle,lambda c:(
+        c.disk((0,0),15.2,_rgba(INK,fade),_rgba(METAL_HI,fade),1.25),
+        c.disk((0,0),13.3,_rgba(METAL_DARK,fade),_rgba(SHELL_LIGHT,fade),.85),
+        c.disk((0,0),11.7,_rgba(LENS_DARK,fade),_rgba(INK,fade),.75)))
+    def sclera_art(c):
+        c.oval((0,0),10.6,10.1,_rgba(SCLERA,optic_fade),_rgba(INK,optic_fade),.8)
+        c.poly([(-8,-4),(-5,-9),(3,-10),(8,-5),(2,-6),(-4,-5)],_rgba(SCLERA_SHADE,optic_fade*.55),None)
+    _part(scene,"eye_sclera",round(optic_fade,2),(cx,cy),body_angle,sclera_art)
+    eye_center = world((p.gaze,0.0))
+    def iris_art(c):
+        c.disk((0,0),7.35,_rgba(IRIS_DARK,optic_fade),_rgba(INK,optic_fade),.7)
+        c.disk((0,0),6.55,_rgba(IRIS,optic_fade),None)
+        c.disk((0,0),4.85,_rgba(IRIS_LIGHT,optic_fade*.38),None)
+        for a in range(0,360,45):
+            r0,r1=4.7,6.0
+            q0=_rot((0,-r0),a); q1=_rot((0,-r1),a)
+            c.line([q0,q1],_rgba(IRIS_DARK,optic_fade*.75),.7)
+    _part(scene,"eye_iris",round(optic_fade,2),eye_center,body_angle,iris_art)
+    pupil_rx = 2.7 - .65*p.focus
+    def pupil_art(c):
+        c.oval((0,.2),pupil_rx,4.25,_rgba(PUPIL,optic_fade),_rgba(IRIS_DARK,optic_fade),.55)
+    _part(scene,"eye_pupil",(round(optic_fade,2),round(p.focus,2)),eye_center,body_angle,pupil_art)
+    def glint_art(c):
+        c.oval((-2.2,-2.8),1.45,1.8,_rgba("#fff8f5",optic_fade),None)
+        c.disk((2.2,1.9),.7,_rgba("#fff8f5",optic_fade*.8),None)
+    _part(scene,"eye_glint",round(optic_fade,2),eye_center,body_angle,glint_art)
+
+    # The lid is normally a slim armored brow. It closes over the optic on a
+    # hit or shutdown rather than shrinking the entire eye artwork.
+    if p.blink > .04:
+        lid_drop = 18.0 * p.blink
+        def lid_art(c):
+            c.poly([(-11,-11),(-8,-13),(8,-13),(11,-11),(10,-11+lid_drop),
+                    (5,-10+lid_drop),(-5,-10+lid_drop),(-10,-11+lid_drop)],
+                   _rgba(SHELL,fade),_rgba(INK,fade),1.0)
+            c.line([(-7,-11),(0,-12),(7,-11)],_rgba(SHELL_HI,fade),.7)
+        _part(scene,"eye_lid",(round(fade,2),round(p.blink,2)),(cx,cy),body_angle,lid_art)
+
+    # Four independent illuminated brackets close around the optic as focus
+    # increases. Their asymmetrical ticks make the lock state readable at 1x.
+    dx = dy = 21.5 - 4.5*p.focus
+    bracket_alpha = optic_fade
+    for sx,sy,name in ([(-1,-1,"tl"),(1,-1,"tr"),(1,1,"br"),(-1,1,"bl")] if bracket_alpha > .01 else []):
+        at = world((sx*dx,sy*dy))
+        col = _rgba(BRACKET,bracket_alpha*(.78+.22*p.focus))
+        hi = _rgba(BRACKET_HI,bracket_alpha*(.55+.35*p.focus))
+        def bracket_art(c,sx=sx,sy=sy,col=col,hi=hi):
+            c.line([(0,-sy*5.5),(0,0),(-sx*5.5,0)],col,1.45)
+            c.line([(0,-sy*5.5),(0,0),(-sx*5.5,0)],hi,.65)
+            c.disk((0,0),.8,hi,None)
+        _part(scene,f"reticle_{name}",(name,round(p.focus,2),round(bracket_alpha,2)),at,body_angle,bracket_art)
+
+    # Side status lamps sit inside the cheek plates, distinct from the red eye.
+    for side,label in [(-1.0,"left"),(1.0,"right")]:
+        at=world((side*16.0,5.0))
+        lamp = CYAN if p.focus < .65 else BRACKET_HI
+        def lamp_art(c,lamp=lamp):
+            c.oval((0,0),1.6,2.25,_rgba(METAL_DARK,fade),_rgba(INK,fade),.55)
+            c.disk((0,-.1),.85,_rgba(lamp,fade),None)
+        _part(scene,f"status_{label}",(label,lamp,round(fade,2)),at,body_angle,lamp_art)
+
+    # Antenna cap is last among the body details so it reads as an indicator.
+    tip_intensity = optic_fade * (.42 + .58*p.focus)
+    def antenna_tip_art(c):
+        c.disk((0,0),2.2,_rgba(INK,fade),_rgba(METAL_HI,fade),.7)
+        c.disk((0,0),1.35,_rgba(BRACKET,tip_intensity),None)
+        c.disk((-.45,-.55),.48,_rgba(BRACKET_HI,tip_intensity),None)
+    _part(scene,"antenna_tip",round(tip_intensity,2),antenna_tip,body_angle,antenna_tip_art)
+
+    if p.death > .2:
+        crack = _smooth((p.death - .2) / .8)
+        def shell_crack(c):
+            c.line([(-7.0,-5.0),(-2.0,-1.0),(5.0,2.0),(8.0,7.0)], _rgba(INK,.8*crack), 1.0)
+            c.line([(-2.5,-9.0),(1.0,-3.0),(4.2,-1.0)], _rgba(METAL_HI,.6*crack), .75)
+            c.line([(-8.0,5.0),(-3.0,3.0),(2.0,8.0)], _rgba(METAL_HI,.55*crack), .7)
+        _part(scene, "shell_crack", round(crack,2), (cx,cy), body_angle, shell_crack)
+    if p.death > .55:
+        def broken_optic(c):
+            c.line([(-6.8,-5.8),(6.8,5.8)], _rgba(INK,.78), 1.15)
+            c.line([(-6.2,5.8),(6.2,-5.2)], _rgba(INK,.78), 1.15)
+        _part(scene, "broken_optic", (), eye_center, body_angle, broken_optic)
+
+    # A short red-white bolt, kept inside the 96px frame. The gameplay
+    # projectile remains an engine-owned action; this is its authored visual.
+    if p.bolt > .02:
+        bx = cx + 19.0 + 15.0*p.bolt
+        by = cy + 1.0 - 1.0*p.recoil
+        def bolt_art(c):
+            c.line([(-8,0),(-3,0)],_rgba(IRIS_LIGHT,.65),1.0)
+            c.poly([(-3,-2.2),(1,-3.1),(5,0),(1,3.1),(-3,2.2)],_rgba(IRIS,fade),_rgba(INK,fade),.8)
+            c.poly([(-1,-1.1),(1,-1.5),(3,0),(1,1.5),(-1,1.1)],_rgba("#fff0ed",fade),None)
+        _part(scene,"bolt",round(p.bolt,2),(bx,by),0.0,bolt_art)
+
+    # On shutdown, three small metal/electrical fragments leave the housing.
+    if p.death > .16:
+        for k,(local,vec) in enumerate([((-16,-5),(-1,-.7)),((10,-13),(1,-.5)),((4,15),(.3,1.0))]):
+            pos = _add(world(local), (vec[0]*9*p.death, vec[1]*10*p.death))
+            a = fade * _clamp((p.death-.12)*2.2)
+            def fragment_art(c,a=a,k=k):
+                c.poly([(-2,-1),(1,-2),(3,0),(0,2)],_rgba(METAL_HI if k==1 else SHELL_LIGHT,a),_rgba(INK,a),.65)
+                c.line([(-1,0),(1,0)],_rgba(BRACKET_HI,a),.55)
+            _part(scene,f"death_fragment_{k}",(k,round(a,2)),pos,body_angle+vec[0]*35*p.death,fragment_art)
+
+    return scene.finish()
+
+
+TRACK_PARENTS = {
+    "wreck_lens": "wreck_shell",
+    "wreck_arm_far": "wreck_shell",
+    "wreck_arm_near": "wreck_shell",
+    "wreck_rotor_far": "wreck_arm_far",
+    "wreck_rotor_near": "wreck_arm_near",
+    "shell_badge": "shell",
+    "eye_socket": "shell",
+    "eye_sclera": "eye_socket",
+    "eye_iris": "eye_socket",
+    "eye_pupil": "eye_iris",
+    "eye_glint": "eye_iris",
+    "eye_lid": "shell",
+    "antenna": "shell",
+    "antenna_tip": "antenna",
+    "rotor_arm_far": "shell",
+    "rotor_pod_far": "rotor_arm_far",
+    "rotor_blade_far": "rotor_pod_far",
+    "rotor_blur_far": "rotor_pod_far",
+    "rotor_hub_far": "rotor_pod_far",
+    "rotor_arm_near": "shell",
+    "rotor_pod_near": "rotor_arm_near",
+    "rotor_blade_near": "rotor_pod_near",
+    "rotor_blur_near": "rotor_pod_near",
+    "rotor_hub_near": "rotor_pod_near",
+    "reticle_tl": "shell",
+    "reticle_tr": "shell",
+    "reticle_br": "shell",
+    "reticle_bl": "shell",
+    "status_left": "shell",
+    "status_right": "shell",
+}
+
+
+def _render_frame(animation: str, i: int, n: int):
+    return _draw_frame(animation, i, n)
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
-    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir, **opts)
+    del opts
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    transform = {}
+    outputs = build_sheet(
+        target=TARGET_NAME,
+        rows=ROWS,
+        render_fn=_render_frame,
+        out_dir=out_dir,
+        frame_size=FRAME_SIZE,
+        auto_crop=False,
+        actor_metadata=ACTOR_METADATA,
+        body_metrics_fn=lambda w, h: body_metrics_for_box(BODY_BOX, w, h),
+        animation_key_map={name: name for name, _frames, _ms in ROWS},
+        pose_bodies="authored",
+        parts=True,
+        frame_transform_out=transform,
+        track_parents=TRACK_PARENTS,
+    )
+    part_outputs = publish_rig_flipbook(
+        TARGET_NAME, ROWS, _render_frame, outputs, transform, out_dir,
+        tween_rows=["idle", "walk"], track_parents=TRACK_PARENTS,
+    )
+    keys = ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
+    return [Path(outputs[k]) for k in keys if outputs.get(k)] + list(part_outputs.values())
 
 
 TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}
