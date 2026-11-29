@@ -320,47 +320,210 @@ def survey_station(c, k):
     c.put(c.mask(lambda p: p.poly([(1018, g - 31), (1050, g - 31), (1046, g - 34), (1022, g - 34)])), PAPER)
 
 
+
+# Oak material shared by the living trees and the obstacles made of their wood.
+OAK_BARK_DARK = (55, 46, 35)
+OAK_BARK_MID = (104, 79, 54)
+OAK_BARK_LIT = (151, 118, 79)
+OAK_LEAF_DARK = (43, 69, 42)
+
+
+def _wood_curve(spine):
+    """Smooth authored control points without changing the endpoints."""
+    out = []
+    for i in range(len(spine)-1):
+        a,b,c,d = (spine[max(0,i-1)],spine[i],spine[i+1],spine[min(len(spine)-1,i+2)])
+        for t in np.linspace(0,1,7,endpoint=False):
+            t2,t3=t*t,t*t*t
+            q=tuple(.5*((2*v)+(-u+w)*t+(2*u-5*v+4*w-z)*t2+(-u+3*v-3*w+z)*t3)
+                    for u,v,w,z in zip(a,b,c,d))
+            out.append((q[0],q[1],max(.2,q[2])))
+    return [*out,spine[-1]]
+
+
+def _wood_strip(spine, lo, hi):
+    """A ribbon along a variable-width spine, with offsets in half-widths.
+
+    The normals follow the tangent, so bark grain and taper follow the branch
+    rather than running vertically through horizontal limbs.
+    """
+    sides = []
+    for frac in (lo, hi):
+        edge = []
+        for i, (x, y, r) in enumerate(spine):
+            a, b = spine[max(0, i - 1)], spine[min(len(spine) - 1, i + 1)]
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            length = max(math.hypot(dx, dy), 1e-6)
+            edge.append((x - dy / length * r * frac, y + dx / length * r * frac))
+        sides.append(edge)
+    return sides[0] + sides[1][::-1]
+
+
+def _oak_wood(c, spines, tag, clip=None):
+    """Bark on tapered limbs, with curved ridges and interrupted furrows."""
+    rng = c.rand(tag, 'bark')
+    curves = [_wood_curve(sp) for sp in spines]
+    m = c.mask(lambda pen: [pen.poly(_wood_strip(sp, -1, 1)) for sp in curves])
+    if clip is not None:
+        m *= clip
+    c.put(m, OAK_BARK_DARK)
+    c.put(c.mask(lambda pen: [pen.poly(_wood_strip(sp, -.96, .95)) for sp in curves]) * m,
+          OAK_BARK_MID)
+    c.put(c.mask(lambda pen: [pen.poly(_wood_strip(sp, -.90, -.15)) for sp in curves]) * m,
+          OAK_BARK_LIT, .52)
+    c.put(c.mask(lambda pen: [pen.poly(_wood_strip(sp, .37, .96)) for sp in curves]) * m,
+          (78, 57, 42), .69)
+    dark, light, plates = [], [], []
+    for sp in curves:
+        # Bark is a collection of interrupted, interlocking ridges. Use
+        # different lengths and widths instead of uniform pinstripes.
+        n = max(2, min(12, int(max(q[2] for q in sp) / 4.5)))
+        for i in range(n):
+            f = -.86 + 1.72 * (i + .5) / n + rng.uniform(-.045,.045)
+            phase = rng.uniform(0,math.tau)
+            local = [(x, y, r*(.95+.05*math.sin(phase+j*.31))) for j,(x,y,r) in enumerate(sp)]
+            w = rng.uniform(.026,.065)
+            # Leave gaps and vary the lateral offset at each break.
+            start = rng.randrange(0, min(5,len(sp)-2))
+            while start < len(sp)-3:
+                end = min(len(sp),start+rng.randint(5,15))
+                seg=local[start:end]
+                drift=f+rng.uniform(-.04,.04)
+                dark.append(_wood_strip(seg,drift-w,drift+w))
+                light.append(_wood_strip(seg,drift-w-.05,drift-w-.012))
+                if rng.random()<.48:
+                    plates.append(_wood_strip(seg,drift+w+.015,drift+w+.085))
+                start=end+rng.randint(1,4)
+    c.put(c.mask(lambda pen: [pen.poly(q) for q in plates]) * m, (133,101,66), .55)
+    c.put(c.mask(lambda pen: [pen.poly(q) for q in dark]) * m, OAK_BARK_DARK, .67)
+    c.put(c.mask(lambda pen: [pen.poly(q) for q in light]) * m, (174,135,91), .48)
+    c.tone(m * (c.noise((tag, 'grain'), 42, 49, 3) - .5), .29)
+    return m
+
+
+def _oak_lobe(rng, x, y, rx, ry):
+    """A cluster outline, not a circular stamp. Broad lobes with small bites."""
+    pts = []
+    phase = rng.uniform(0, math.tau)
+    for i in range(40):
+        a = math.tau * i / 40
+        r = .88 + .08 * math.sin(7 * a + phase) + rng.uniform(-.045, .045)
+        pts.append((x + rx * math.cos(a) * r, y + ry * math.sin(a) * r))
+    return pts
+
+
+def _oak_leaf(x, y, length, angle):
+    """A simplified lobed oak leaf, oriented along its own midrib."""
+    ca, sa = math.cos(angle), math.sin(angle)
+    profile = [(-.52, 0), (-.31, -.18), (-.21, -.10), (-.08, -.31),
+               (.07, -.16), (.21, -.29), (.32, -.13), (.52, 0),
+               (.32, .13), (.21, .29), (.07, .16), (-.08, .31),
+               (-.21, .10), (-.31, .18)]
+    return [(x + length * (u * ca - v * sa), y + length * (u * sa + v * ca))
+            for u, v in profile]
+
+
+def _oak_crown(c, clusters, tag, *, front=False):
+    """Overlapping bough-sized foliage masses with localized leaf sprays.
+
+    Batch masks by depth and color: a tree is a large room-coordinate canvas,
+    so avoid allocating a full-size mask for every individual leaf.
+    """
+    rng = c.rand(tag, 'crown')
+    outline, mids, lights = [], [[], [], []], [[], [], []]
+    leaves = [[], [], [], []]
+    for x, y, rx, ry in clusters:
+        q = _oak_lobe(rng, x, y, rx, ry)
+        outline.append(q)
+        mids[rng.randrange(3)].append([(x + (u-x)*.94-.9, y+(v-y)*.93-1.1) for u,v in q])
+        # Offset the sunlit lobes up and left; retain the darker undersides.
+        for _ in range(5):
+            a = rng.uniform(math.pi, math.tau)
+            xx = x + math.cos(a)*rx*rng.uniform(.15,.63) - rx*.08
+            yy = y + math.sin(a)*ry*rng.uniform(.15,.62) - ry*.05
+            lights[rng.randrange(3)].append(_oak_lobe(rng, xx, yy,
+                rx*rng.uniform(.20,.38), ry*rng.uniform(.22,.44)))
+        # Individual lobed leaves concentrate in irregular little sprays.
+        for _ in range(max(14, int(rx*ry/52))):
+            a = rng.uniform(0, math.tau)
+            r = rng.uniform(.18,.95)
+            xx, yy = x+math.cos(a)*rx*r, y+math.sin(a)*ry*r
+            l = rng.uniform(4.5,10.5)
+            index = rng.choice((0,1,2,3) if yy < y else (0,0,1,2))
+            leaves[index].append(_oak_leaf(xx, yy, l, a+rng.uniform(-.8,.8)))
+    m = c.mask(lambda pen: [pen.poly(q) for q in outline])
+    c.put(m, OAK_LEAF_DARK)
+    mid_colors = [(61,92,46), (74,106,50), (85,117,55)] if front else [(48,76,43),(56,85,45),(65,94,47)]
+    hi_colors = [(95,126,59),(110,140,65),(125,149,72)] if front else [(69,99,48),(79,109,52),(92,119,57)]
+    for polys,col in zip(mids,mid_colors):
+        c.put(c.mask(lambda pen: [pen.poly(q) for q in polys])*m,col)
+    for polys,col in zip(lights,hi_colors):
+        c.put(c.mask(lambda pen: [pen.poly(q) for q in polys])*m,col,.82)
+    for polys,col in zip(leaves,[(42,69,39),(70,100,46),(113,145,65),(155,174,82)] if front else [(40,65,40),(57,85,43),(87,116,52),(114,140,65)]):
+        c.put(c.mask(lambda pen: [pen.poly(q) for q in polys])*m,col,.87)
+    c.tone(m*(c.noise((tag,'leaf_grain'), 36, 36, 2)-.5),.12)
+
+
+def _oak_knot(c, x, y, rx, ry, clip):
+    """A closed knot, with the grain curling around the dark center."""
+    for f,col in ((1.0,OAK_BARK_DARK),(.79,OAK_BARK_LIT),(.60,OAK_BARK_MID),(.38,OAK_BARK_DARK),(.20,(48,39,31))):
+        c.put(c.mask(lambda pen: pen.ellipse(x,y,rx*f,ry*f))*clip,col)
+
+
+def _oak_moss(c, patches, tag, clip):
+    rng = c.rand(tag, 'moss')
+    blobs, tips = [], []
+    for x,y,rx,ry in patches:
+        for _ in range(max(8,int(rx*ry/12))):
+            a = rng.uniform(0,math.tau); r = rng.uniform(0,1)**.5
+            xx,yy=x+math.cos(a)*rx*r,y+math.sin(a)*ry*r
+            rr=rng.uniform(1.1,3.1)
+            blobs.append((xx,yy,rr,rr*rng.uniform(.55,.90)))
+            tips.append((xx-.45,yy-.65,rr*.53,rr*.36))
+    c.put(c.mask(lambda pen: [pen.ellipse(*q) for q in blobs])*clip,(72,99,46),.93)
+    c.put(c.mask(lambda pen: [pen.ellipse(*q) for q in tips])*clip,(131,153,69),.86)
+
+
 def meadow_oak(c, k):
-    """The old oak by the shepherd's hut. Nothing stands on it: its boughs
-    climb and taper as an oak's do, so none reads as a board."""
+    """An old open-grown oak, its root flare on the meadow terrace.
+
+    Boughs curve upwards; there are no implied walkable boards. Keep the
+    foliage inside the original 380 x 472 world-unit frame.
+    """
     g = UPPER
-    tx = 1066
-    bark = (96, 74, 54)
-    leaf = (74, 112, 60)
-    rng = c.rand("oak", "crown")
-    # Each bough: from the trunk, rising and thinning to the crown.
-    boughs = [(-1, 470, 940, 380), (1, 452, 1190, 360), (-1, 400, 960, 300), (1, 380, 1170, 280), (-1, 340, 1010, 250)]
-    clumps = []
-    for _, _, x, y in boughs:
-        for _ in range(9):
-            clumps.append((rng.uniform(x - 60, x + 60), rng.uniform(y - 50, y + 20), rng.uniform(22, 34), rng.uniform(15, 24)))
-    for _ in range(14):
-        clumps.append((rng.uniform(930, 1200), rng.uniform(200, 290), rng.uniform(26, 40), rng.uniform(18, 26)))
-    crown = c.mask(lambda p: [p.ellipse(*cl) for cl in clumps], blur=1.4)
-    c.put(crown, leaf)
-    c.tone(crown * (c.noise(("oak", "leaf"), 30, 30, 3) - 0.5), 0.32)
-    c.tone(crown * np.clip((c.x - 1070) / 170, -1, 1), -0.16)
-    c.put(crown * c.mask(lambda p: [p.ellipse(cx - rx * 0.3, cy - ry * 0.35, rx * 0.5, ry * 0.4) for cx, cy, rx, ry in clumps], blur=2.0), mix(leaf, (220, 236, 160), 0.35), 0.5)
-    # The trunk, flaring into its roots, forking into the crown.
-    trunk = c.mask(lambda p: (p.poly([(tx - 44, g), (tx - 26, g - 16), (tx - 18, 330), (tx + 22, 330), (tx + 30, g - 16), (tx + 50, g)]),
-                              p.poly([(tx - 18, 336), (tx - 40, 250), (tx - 26, 246), (tx, 320)]),
-                              p.poly([(tx + 22, 336), (tx + 44, 254), (tx + 30, 250), (tx + 2, 320)])))
-    c.put(trunk, bark)
-    c.put(trunk * c.mask(lambda p: [p.line([(tx - 24 + i * 7, g), (tx - 12 + i * 4, 330)], 0.9) for i in range(9)]), scale(bark, 0.7), 0.6)
-    c.tone(trunk * np.clip((c.x - tx) / 30, 0, 1), -0.2)
-    for side, y0, x1, y1 in boughs:
-        near = tx + (14 if side > 0 else -10)
-        # A tapering curve: thick at the trunk, thin in the leaves.
-        ts = np.linspace(0.0, 1.0, 14)
-        ctrl = ((near + x1) / 2, min(y0, y1) + (y0 - y1) * 0.15 - 10)
-        spine = [((1 - t) ** 2 * near + 2 * (1 - t) * t * ctrl[0] + t * t * x1,
-                  (1 - t) ** 2 * y0 + 2 * (1 - t) * t * ctrl[1] + t * t * y1) for t in ts]
-        half = [8.0 * (1 - t) + 1.5 * t for t in ts]
-        upper = [(x, y - w) for (x, y), w in zip(spine, half)]
-        lower = [(x, y + w) for (x, y), w in zip(spine, half)]
-        thick = c.mask(lambda p: p.poly(upper + lower[::-1]), blur=0.5)
-        c.put(thick, bark)
-        c.tone(thick * np.clip((c.y - min(y0, y1)) / 60, 0, 1), -0.18)
+    back = [(949,334,56,39),(963,290,62,47),(1015,263,64,43),
+            (1075,249,64,40),(1135,266,59,47),(1190,308,58,46),
+            (1170,357,68,42),(1044,327,61,43),(1094,315,66,47)]
+    _oak_crown(c,back,'meadow_back')
+    # Each branch runs from its attachment toward the leaves. Draw the
+    # distant forks first, then the trunk and near forks.
+    forks = [[(1064,474,16),(1024,431,15),(987,396,12),(947,369,8),(929,338,3)],
+             [(1062,450,15),(1104,415,15),(1150,390,11),(1196,360,7),(1212,329,3)],
+             [(1066,402,14),(1028,366,12),(997,328,9),(979,292,4)],
+             [(1067,386,15),(1114,345,12),(1148,310,8),(1162,271,3)],
+             [(1061,365,14),(1050,325,12),(1058,284,7),(1071,251,3)],
+             [(1014,416,7),(985,377,5),(975,347,2)],
+             [(1145,393,7),(1171,350,5),(1176,320,2)]]
+    _oak_wood(c,forks,'meadow_forks')
+    trunk = [(1068,g,43),(1066,638,31),(1057,584,25),(1061,530,24),
+             (1074,480,25),(1066,430,23),(1063,384,20),(1047,339,12),(1035,299,4)]
+    # A flared, uneven foot, with roots ending exactly at the ground.
+    roots = [[(1060,621,22),(1032,646,17),(1007,661,9),(988,g,0.3)],
+             [(1081,623,22),(1101,648,15),(1130,664,8),(1149,g,.3)],
+             [(1067,636,19),(1079,657,12),(1091,g,.3)]]
+    # Clip only the underground part of the root flare; no detached shadow.
+    wood = _oak_wood(c,[trunk,*roots],'meadow_trunk',clip=(c.y < g))
+    _oak_knot(c,1055,553,7.0,16.0,wood)
+    _oak_knot(c,1080,473,5.0,11.0,wood)
+    _oak_moss(c,[(1026,656,18,6),(1108,660,17,6),(1042,628,5,11)],'meadow_foot',wood)
+    near = [[(1071,481,14),(1101,447,11),(1130,424,8),(1155,390,3)],
+            [(1059,425,12),(1023,394,10),(1000,361,5),(996,331,2)]]
+    _oak_wood(c,near,'meadow_near')
+    front = [(928,332,42,31),(963,350,52,38),(1004,308,53,38),
+             (1018,254,50,40),(1070,246,48,36),(1108,286,57,44),
+             (1160,254,48,36),(1198,307,51,39),(1169,354,58,39),
+             (1118,375,45,32),(1055,342,48,37)]
+    _oak_crown(c,front,'meadow_front',front=True)
 
 
 def gate_office(c, k):
@@ -733,8 +896,9 @@ def dry_stone(c, width, height, tag, coping, at=(0.0, 0.0)):
     c.put(moss, (110, 132, 72), 0.4)
 
 
-def _fell_masonry(c, width, height, tag, coping):
+def _fell_masonry(c, width, height, tag, coping, *, dressed=None):
     """Draw dry-stacked stones. Keep the solid block's full walk surface."""
+    dressed = coping if dressed is None else dressed
     rng = c.rand(tag, "masonry")
     bounds = c.mask(box(0, 0, width, height))
     c.put(bounds, (62, 69, 62))
@@ -746,7 +910,7 @@ def _fell_masonry(c, width, height, tag, coping):
         top = cap if n == len(course_weights) - 1 else y - (height - cap) * weight / sum(course_weights)
         x = -rng.uniform(2.0, 8.0)
         while x < width:
-            w = rng.uniform(9, 19) if coping else rng.uniform(10, 24)
+            w = rng.uniform(9, 19) if dressed else rng.uniform(10, 24)
             right = x + w
             h = y - top
             pts = [(x + 0.6, y - h * 0.22), (x + 0.5, top + h * 0.34),
@@ -754,7 +918,7 @@ def _fell_masonry(c, width, height, tag, coping):
                    (x + w * 0.75, top + rng.uniform(0.1, 0.9)),
                    (right - 0.6, top + h * 0.30), (right - 0.5, y - h * 0.23),
                    (x + w * 0.74, y - 0.55), (x + w * 0.20, y - 0.55)]
-            if not coping:
+            if not dressed:
                 # Small packing stones fill the gaps between larger stones.
                 chip = [(x - 2.4, top + h * 0.72), (x - 0.9, top + h * 0.42),
                         (x + 2.6, top + h * 0.48), (x + 3.3, y - 0.2), (x - 1.9, y - 0.2)]
@@ -767,7 +931,7 @@ def _fell_masonry(c, width, height, tag, coping):
                                  (a[0] * 0.18 + b[0] * 0.82, a[1] * 0.18 + b[1] * 0.82))]
             col = scale(FELL_STONE, rng.uniform(0.79, 1.08))
             stone = _fell_poly(c, pts, col, bounds)
-            if coping:
+            if dressed:
                 _fell_poly(c, [pts[1], pts[2], pts[3], pts[4], (right - w * 0.20, top + h * 0.40),
                                (x + w * 0.24, top + h * 0.36)], scale(col, 1.23), stone)
                 _fell_poly(c, [pts[4], pts[5], pts[6], pts[7], pts[0],
@@ -878,43 +1042,96 @@ def stepping_stone(c, width, height, tag):
 
 
 def standing_stone(c, width, height, tag):
-    """One of the old standing stones by the road to the gate: a squat slab,
-    lichened, a spiral cut in it long before anyone could read."""
-    boulder(c, width, height, tag)
-    cx, cy = width * 0.5, height * 0.52
-    spiral = [(cx + math.cos(t) * t * 1.35, cy + math.sin(t) * t * 1.35) for t in np.arange(0.5, 10.5, 0.25)]
-    c.put(c.mask(lambda pen: pen.line(spiral, 0.9)), scale(STONE_GREY, 0.55), 0.8)
+    """A weathered, carved monolith over the full 48 x 48 solid block."""
+    rng = c.rand(tag, 'carving')
+    bounds = c.mask(box(0,0,width,height))
+    c.put(bounds,(77,83,77))
+    face = [(0,5),(5,0),(width-7,0),(width-3,6),(width-8,height-3),(0,height)]
+    m = _fell_poly(c,face,(151,151,135),bounds)
+    _fell_poly(c,[(0,5),(5,0),(width-7,0),(width-3,6),(width*.52,9),(7,9)],(191,188,164),bounds)
+    _fell_poly(c,[(width-3,6),(width,9),(width,height),(width-8,height-3)],(100,108,100),bounds)
+    _fell_poly(c,[(0,height-5),(width*.55,height-7),(width-8,height-3),(width,height),(0,height)],(111,117,100),bounds)
+    c.tone(bounds*(c.noise((tag,'stone'),13,15,3)-.5),.19)
+    for line in [[(6,0),(8,5),(5,12),(9,15)],[(width-6,8),(width-13,12),(width-11,19)],
+                 [(3,height-12),(9,height-16),(12,height-13)],[(width-7,height-4),(width-11,height-10),(width-16,height-11)]]:
+        _fell_line(c,line,.75,(82,90,82),bounds,.84)
+        _fell_line(c,[(x-.6,y+.65) for x,y in line],.5,(189,189,162),bounds,.8)
+    cx,cy=width*.45,height*.52
+    spiral=[(cx+math.cos(t)*t*1.18,cy+math.sin(t)*t*1.18) for t in np.arange(.6,10.7,.12)]
+    # Incised groove: the lower-right rim catches light, the upper wall is dark.
+    _fell_line(c,[(x+.65,y+.7) for x,y in spiral],1.7,(203,199,170),m,.85)
+    _fell_line(c,spiral,1.35,(82,88,79),m,.95)
+    for x,y,r in ((5,10,2.3),(8,39,3.0),(width-7,29,2.5),(width-10,6,2.1),(22,43,1.8)):
+        _lichen(c,x,y,r,rng,bounds)
 
 
 def woods_root(c, width, height, tag):
-    """A root of one of the great trees, arched out of the woods' floor:
-    bark ridged along it, moss on its back, which is where a foot goes."""
-    rng = c.rand(tag, "root")
-    m = c.mask(lambda pen: pen.poly([(0, height), (0, 6), (width * 0.2, 0.5), (width * 0.8, 0.5), (width, 6), (width, height)]), blur=0.5)
-    c.put(m, BARK)
-    ridges = c.mask(lambda pen: [pen.line([(x, height), (x + rng.uniform(-4, 4), height * 0.5), (x + rng.uniform(-6, 6), 2)], 1.0)
-                                 for x in np.arange(3, width, 5.5)])
-    c.put(ridges * m, scale(BARK, 0.65), 0.7)
-    c.tone(m * np.clip((width * 0.35 - c.x) / width, -0.5, 0.5), 0.28)
-    c.tone(m * np.clip((c.y - 6) / height, 0, 1), -0.25)
-    moss = c.mask(lambda pen: [pen.ellipse(rng.uniform(0, width), rng.uniform(0, 5), rng.uniform(3, 7), rng.uniform(1.5, 3)) for _ in range(9)], blur=0.5)
-    c.put(moss * m, (88, 120, 60), 0.9)
+    """An exposed root running along the path, its crest at the walk line.
+
+    Cover the whole solid block with wood. Grain bends along the root, not
+    across it; moss is clustered on the upper surface.
+    """
+    bounds = c.mask(box(0,0,width,height))
+    c.put(bounds,OAK_BARK_DARK)
+    spine=[(-9,30,24),(12,23,24),(33,22,25),(57,26,26),(width+10,35,26)]
+    _oak_wood(c,[spine],tag)
+    # Keep the top surface continuous across the collision block.
+    top=[(0,0),(width,0),(width,6),(width*.79,9),(width*.53,7),(width*.25,5),(0,10)]
+    _fell_poly(c,top,(119,100,65),bounds)
+    _fell_line(c,[(0,0),(width,0)],1.1,(159,133,86),bounds)
+    # The lower face is a second, partly buried root.
+    _fell_poly(c,[(0,37),(19,32),(36,36),(56,34),(width,40),(width,height),(0,height)],(79,61,43),bounds)
+    _fell_line(c,[(0,37),(19,32),(36,36),(56,34),(width,40)],1.0,OAK_BARK_DARK,bounds)
+    _oak_knot(c,47,20,9,4.8,bounds)
+    _oak_moss(c,[(11,3,12,4),(30,5,10,4),(64,4,16,5),(4,30,5,3)],tag,bounds)
+    c.tone(bounds*np.clip((c.y-height*.65)/(height*.35),0,1),-.17)
 
 
 def shepherds_hut(c, width, height, tag):
-    """The shepherd's hut on the meadow terrace: a low bothy of dry stone
-    under a turf roof, its door on the west, a small window. Its roof is
-    the step a walker climbs."""
-    dry_stone(c, width, height, tag, coping=False)
-    roof = c.mask(lambda pen: pen.poly([(-1, 9), (2, 0), (width - 2, 0), (width + 1, 9)]), blur=0.4)
-    c.put(roof, TURF)
-    c.tone(roof * (c.noise((tag, "turf"), 14, 2, 2) - 0.5), 0.3)
-    c.put(c.mask(lambda pen: [pen.line([(x, 1), (x + 0.6, -2.5)], 0.6) for x in np.arange(2, width - 2, 2.2)]), mix(TURF, (190, 214, 120), 0.4), 0.8)
-    c.put(c.mask(box(0, 9, width, 11)), scale(TURF, 0.6), 0.8)
-    c.put(c.mask(lambda pen: pen.arch(18, 22, 38, height)), (34, 30, 26))
-    c.put(c.mask(box(17, 21, 39, 22.5)), OAK_LIGHT)
-    c.put(c.mask(box(width - 54, 26, width - 38, 38)), (46, 52, 56))
-    c.put(c.mask(box(width - 55, 38, width - 37, 40)), OAK_LIGHT)
+    """A turf-roofed dry-stone bothy; the flat roof is the 176-unit step."""
+    _fell_masonry(c,width,height,tag,coping=False,dressed=True)
+    bounds=c.mask(box(0,0,width,height))
+    # Deep turf, soil and timber at the eave; the walk line remains y=0.
+    c.put(c.mask(box(0,0,width,14)),(73,79,46))
+    _fell_poly(c,[(0,0),(width,0),(width,5),(width-13,8),(width*.62,6),(width*.35,9),(0,7)],(102,132,63),bounds)
+    _fell_poly(c,[(0,8),(22,10),(47,8),(76,11),(111,8),(143,10),(width,7),(width,14),(0,14)],(96,78,49),bounds)
+    c.put(c.mask(box(0,13,width,16)),(71,53,37))
+    _fell_line(c,[(0,13.3),(width,13.3)],.7,(147,113,71),bounds)
+    rng=c.rand(tag,'roof')
+    blades=[]
+    for _ in range(78):
+        x=rng.uniform(0,width); y=rng.uniform(1.0,6.8); h=rng.uniform(1.0,3.3)
+        blades.append([(x,y),(x+rng.uniform(-1.8,1.8),max(0,y-h))])
+    c.put(c.mask(lambda pen:[pen.line(q,.65) for q in blades])*bounds,(157,174,86),.78)
+    _oak_moss(c,[(14,5,14,3),(59,5,16,3),(107,4,19,3),(159,5,16,3)],tag,bounds)
+    c.tone(c.mask(box(0,16,width,23))*np.clip((23-c.y)/7,0,1),-.26)
+    # A lintel and jamb stones frame a recessed plank door.
+    door_x=27
+    for x in (door_x-14,door_x+10):
+        for y in (23,35,47,58):
+            _fell_poly(c,[(x,y),(x+5,y-1),(x+6,y+9),(x,y+10)],(174,172,151),bounds)
+    c.put(c.mask(box(door_x-14,19,door_x+16,25)),(185,182,160))
+    c.put(c.mask(box(door_x-13,24,door_x+15,26)),(77,78,67))
+    c.put(c.mask(box(door_x-9,26,door_x+10,height)),(49,40,32))
+    c.put(c.mask(box(door_x-7,28,door_x+8,height)),(110,79,51))
+    for x in (door_x-3,door_x+2,door_x+6):
+        _fell_line(c,[(x,28),(x,height)],.65,(64,47,34),bounds)
+    for y in (35,54):
+        c.put(c.mask(box(door_x-7,y,door_x+8,y+2)),(77,64,48))
+        c.put(c.mask(lambda pen:pen.ellipse(door_x-5,y+1,.65)),(150,143,118))
+    c.put(c.mask(lambda pen:pen.ring(door_x+5,44,1.6,.65)),(185,153,85))
+    # Deep-set small window with stone sill and wooden crossbars.
+    wx=width-47
+    c.put(c.mask(box(wx-13,24,wx+13,43)),(168,168,148))
+    c.put(c.mask(box(wx-10,27,wx+10,40)),(40,46,42))
+    c.put(c.mask(box(wx-8,28,wx+8,39)),(84,111,111))
+    c.put(c.mask(box(wx-8,28,wx+8,31)),(133,158,153))
+    c.put(c.mask(box(wx-1,28,wx+1,40)),OAK)
+    c.put(c.mask(box(wx-9,33,wx+9,35)),OAK)
+    c.put(c.mask(box(wx-14,41,wx+14,44)),(191,187,163))
+    c.put(c.mask(box(wx-13,44,wx+13,45.5)),(81,85,75))
+    # Small weathered moss patches on the masonry, not a green stripe.
+    _oak_moss(c,[(7,60,7,3),(68,61,12,3),(151,60,9,4)],(tag,'foot'),bounds)
 
 
 def _block_piece(width, height, draw, tag):
@@ -931,7 +1148,7 @@ PIECES.update({
     # intro_gate_clearing: the standing stones
     "hill_standing_stone": _block_piece(48, 48, standing_stone, "standing_stone"),
     # intro_high_meadow: the wall on the hilltop, the shepherd's hut
-    "hill_meadow_wall": _block_piece(32, 48, lambda c, w, h, t: dry_stone(c, w, h, t, coping=True), "meadow_wall"),
+    "hill_meadow_wall": _block_piece(32, 48, lambda c, w, h, t: _fell_masonry(c, w, h, t, coping=True), "meadow_wall"),
     "hill_meadow_hut": _block_piece(176, 64, shepherds_hut, "meadow_hut"),
 })
 
@@ -1061,32 +1278,46 @@ def fingerpost(c, width, height, tag):
 
 
 def fallen_trunk(c, width, height, tag):
-    """A tree the wind brought down across the woods' path: its trunk lies
-    level, its top the walk line, on its torn-up root plate at the west end
-    and a broken stump at the east. A walker goes under it."""
-    rng = c.rand(tag, "trunk")
-    log = 22.0
-    # The root plate: a disc of earth and roots, torn up on edge.
-    plate = c.mask(lambda pen: pen.ellipse(21, height * 0.52, 20, height * 0.47), blur=0.6)
-    c.put(plate, (86, 66, 48))
-    c.tone(plate * (c.noise((tag, "soil"), 6, 8, 2) - 0.5), 0.35)
-    roots = c.mask(lambda pen: [pen.line([(20, height * 0.5), (20 + math.cos(a) * rng.uniform(18, 26), height * 0.5 + math.sin(a) * rng.uniform(22, 32))], rng.uniform(1.2, 2.4))
-                                for a in np.linspace(0, math.tau, 13)])
-    c.put(roots * plate, scale(BARK, 0.8))
-    # The broken stump at the east end, its splintered top under the log.
-    sx0, sx1 = width - 40, width - 12
-    stump = c.mask(lambda pen: pen.poly([(sx0 - 3, height), (sx0, log - 4), (sx0 + 7, log - 9), (sx0 + 13, log - 3), (sx0 + 20, log - 10), (sx1, log - 4), (sx1 + 3, height)]), blur=0.4)
-    c.put(stump, BARK)
-    c.put(c.mask(lambda pen: [pen.line([(x, height), (x + rng.uniform(-1, 1), log)], 0.9) for x in np.arange(sx0 + 2, sx1, 4)]) * stump, scale(BARK, 0.65), 0.7)
-    # The trunk, level, across the two.
-    trunk = c.mask(lambda pen: pen.poly([(0, 0.5), (width - 2, 0.5), (width, log * 0.5), (width - 2, log), (0, log + 0.5)]), blur=0.5)
-    c.put(trunk, mix(BARK, OAK_LIGHT, 0.15))
-    c.put(c.mask(lambda pen: [pen.line([(x, 2), (x + rng.uniform(4, 9), log - 1)], 0.8) for x in np.arange(16, width - 6, 7)]) * trunk, scale(BARK, 0.6), 0.7)
-    c.tone(trunk * np.clip((c.y - 2) / log, 0, 1), -0.3)
-    moss = c.mask(lambda pen: [pen.ellipse(rng.uniform(20, width - 10), rng.uniform(0.5, 3), rng.uniform(5, 10), rng.uniform(1.4, 2.6)) for _ in range(8)], blur=0.5)
-    c.put(moss * trunk, (88, 120, 60), 0.9)
-    # The broken end of the trunk, pale wood, at the stump.
-    c.put(c.mask(lambda pen: pen.ellipse(width - 1, log * 0.5, 2.5, log * 0.48)), (206, 176, 128))
+    """A wind-thrown oak spanning the path. The log's top is the ledge.
+
+    Leave the underpass open, with a torn root plate and stump supporting
+    the two ends. The horizontal bark follows the long axis of the log.
+    """
+    rng=c.rand(tag,'trunk')
+    # Root plate, rough earth with branching roots rather than radial spokes.
+    plate_pts=[(3,17),(9,8),(27,8),(40,19),(43,36),(36,51),(25,height),(9,height-3),(2,45)]
+    plate=c.mask(lambda pen:pen.poly(plate_pts))
+    c.put(plate,(79,65,46))
+    c.tone(plate*(c.noise((tag,'soil'),8,9,3)-.5),.38)
+    roots=[[(20,15,6),(16,30,5),(7,40,3),(4,53,.7)],
+           [(24,16,6),(31,31,4),(28,47,3),(35,59,.7)],
+           [(19,24,4),(22,40,3),(17,55,1),(13,62,.4)],
+           [(30,25,4),(37,33,2),(41,46,.5)]]
+    _oak_wood(c,roots,(tag,'roots'))
+    sx=width-27
+    stump=[(sx-19,height),(sx-16,35),(sx-13,19),(sx-7,13),(sx-2,23),(sx+4,12),(sx+12,21),(sx+16,38),(sx+20,height)]
+    sm=c.mask(lambda pen:pen.poly(stump));c.put(sm,OAK_BARK_MID)
+    c.put(c.mask(lambda pen:pen.poly([(sx-19,height),(sx-16,35),(sx-13,19),(sx-7,13),(sx-3,36),(sx-8,height)]))*sm,OAK_BARK_LIT,.76)
+    c.put(c.mask(lambda pen:[pen.line([(x,height),(x+2,39),(x-1,21)],1.1) for x in np.arange(sx-13,sx+15,4)])*sm,OAK_BARK_DARK,.72)
+    # The top must be straight at y=0, but the underside is tapered and
+    # irregular. The trunk itself spans the entire one-way platform.
+    outline=[(0,0),(width,0),(width,19),(width-9,23),(width-52,24),(width-92,22),(width-142,25),(45,23),(0,27)]
+    log=c.mask(lambda pen:pen.poly(outline));c.put(log,OAK_BARK_DARK)
+    c.put(c.mask(lambda pen:pen.poly([(0,1),(width,1),(width,18),(width-10,21),(width-53,22),(width-92,20),(width-142,23),(45,21),(0,25)]))*log,OAK_BARK_MID)
+    c.put(c.mask(lambda pen:pen.poly([(0,1),(width,1),(width,6),(width-43,8),(width-85,6),(width-140,9),(40,7),(0,10)]))*log,OAK_BARK_LIT,.82)
+    grooves=[]
+    for i in range(7):
+        y=4+i*3
+        grooves.append([(x,y+rng.uniform(-1.7,1.7)) for x in np.linspace(-2,width+2,16)])
+    c.put(c.mask(lambda pen:[pen.line(q,.85) for q in grooves])*log,OAK_BARK_DARK,.8)
+    c.put(c.mask(lambda pen:[pen.line([(x,y-.85) for x,y in q],.55) for q in grooves])*log,(164,124,81),.66)
+    _oak_knot(c,78,13,12,4.6,log);_oak_knot(c,165,16,9,3.4,log)
+    # Splintered end grain, seen obliquely at the eastern end.
+    end=c.mask(lambda pen:pen.poly([(width-7,0),(width,0),(width,19),(width-6,22),(width-9,14),(width-5,8)]))*log
+    c.put(end,(185,151,100))
+    c.put(c.mask(lambda pen:[pen.line([(width-1+math.cos(a)*r*.36,10+math.sin(a)*r) for a in np.linspace(0,math.tau,36)],.6) for r in (9,6,3)])*end,(132,97,62),.75)
+    c.put(c.mask(lambda pen:pen.line([(width-4,2),(width-2,8),(width-5,14)],.8))*end,(91,68,44))
+    _oak_moss(c,[(22,2,18,3),(88,2,22,3),(145,2,13,3),(195,2,17,3)],tag,log)
 
 
 def stake_board(c, width, height, tag):
@@ -1181,53 +1412,102 @@ def gate_barrier(c, width, height, tag):
 
 
 def hollow_oak(c, k):
-    """The woods' hollow oak (`intro_woods`, `HOLLOW`): an old trunk split
-    open from the ground to the crown's fork. Its inside is climbed on three
-    shelves of its own wood (the boards x 1700..1796 at 448, 1600..1696 at
-    384, 1700..1796 at 320); between the roots at its foot a dark gap goes
-    down (x 1640..1688): the way into the salt run."""
-    g = G
-    rng = c.rand("hollow_oak", "crown")
-    leaf = (66, 104, 56)
-    clumps = [(rng.uniform(1470, 1930), rng.uniform(40, 230), rng.uniform(30, 48), rng.uniform(20, 32)) for _ in range(44)]
-    crown = c.mask(lambda pen: [pen.ellipse(*cl) for cl in clumps], blur=1.4)
-    c.put(crown, leaf)
-    c.tone(crown * (c.noise(("hollow_oak", "leaf"), 30, 30, 3) - 0.5), 0.32)
-    c.tone(crown * np.clip((c.x - 1700) / 220, -1, 1), -0.16)
-    # The trunk, broad and flared, into its two forks.
-    outer = [(1500, g), (1556, g - 30), (1572, 300), (1590, 210), (1560, 120), (1600, 112), (1660, 200),
-             (1740, 200), (1810, 110), (1850, 118), (1818, 210), (1832, 300), (1846, g - 30), (1906, g)]
-    trunk = c.mask(lambda pen: pen.poly(outer), blur=0.5)
-    c.put(trunk, BARK)
-    c.put(trunk * c.mask(lambda pen: [pen.line([(x, g), (x + rng.uniform(-6, 6), 380), (x + rng.uniform(-8, 8), 220)], 1.1)
-                                      for x in np.arange(1560, 1850, 9)]), scale(BARK, 0.68), 0.6)
-    c.tone(trunk * np.clip((c.x - 1700) / 120, -1, 1), -0.2)
-    # The hollow: the split, dark inside, its rim lighter where the bark
-    # curls in.
-    hollow = c.mask(lambda pen: pen.arch(1592, 268, 1808, g), blur=0.6)
-    c.put(hollow, (40, 28, 20))
-    c.tone(hollow * np.clip((c.y - 268) / 244, 0, 1), 0.18)
-    rim = c.mask(lambda pen: pen.arch(1586, 262, 1814, g), blur=0.6) * (1 - hollow)
-    c.put(rim, OAK_LIGHT, 0.8)
-    c.put(hollow * c.mask(lambda pen: [pen.line([(x, g), (x + rng.uniform(-4, 4), 300)], 0.8) for x in np.arange(1600, 1800, 13)]),
-          (58, 42, 30), 0.7)
-    # Its shelves: lips of its own wood, their tops the walk line.
-    for x0, top in ((1700, 448), (1600, 384), (1700, 320)):
-        lip = c.mask(lambda pen: pen.poly([(x0 - 2, top), (x0 + 98, top), (x0 + 90, top + 10), (x0 + 6, top + 12)]), blur=0.4)
-        c.put(lip, mix(BARK, OAK_LIGHT, 0.5))
-        c.put(c.mask(box(x0, top, x0 + 96, top + 2)), OAK_LIGHT)
-    # The roots, flaring out over the ground, and the gap between two of
-    # them that goes down.
-    roots = c.mask(lambda pen: [pen.poly([(1440, g + 6), (1520, g - 24), (1580, g - 10), (1600, g + 4)]),
-                                pen.poly([(1820, g + 4), (1846, g - 14), (1900, g - 22), (1970, g + 6)]),
-                                pen.poly([(1616, g + 8), (1630, g - 6), (1640, g + 10)]),
-                                pen.poly([(1688, g + 10), (1700, g - 6), (1716, g + 8)])], blur=0.6)
-    c.put(roots, BARK)
-    c.tone(roots * np.clip((c.y - (g - 20)) / 30, 0, 1), -0.25)
-    gap = c.mask(lambda pen: pen.ellipse(1664, g + 10, 26, 22), blur=1.0)
-    c.put(gap, (14, 10, 8))
-    c.put(c.mask(lambda pen: [pen.line([(x, g - 2), (x + rng.uniform(-3, 3), g + 18)], 0.7) for x in np.arange(1644, 1686, 7)]),
-          (70, 52, 36), 0.8)
+    """Ancient split oak. Its three shelves are wood, not separate boards.
+
+    The walk lines are the room's HOLLOW entries: x=1700..1796 at 448,
+    x=1600..1696 at 384, x=1700..1796 at 320. The salt-run entrance is
+    x=1640..1688 at the foot. Keep these coordinates and the frame fixed.
+    """
+    g=G
+    back=[(1518,150,65,44),(1542,101,75,54),(1601,78,70,50),
+          (1682,77,80,48),(1760,78,70,49),(1840,97,76,54),
+          (1911,144,52,46),(1877,202,71,47),(1788,174,75,55),
+          (1650,166,83,58),(1555,211,70,48)]
+    _oak_crown(c,back,'hollow_back')
+    forks=[[(1602,274,34),(1575,223,29),(1542,181,22),(1514,148,10),(1505,113,3)],
+           [(1618,222,28),(1634,167,20),(1621,121,12),(1597,82,4)],
+           [(1791,261,35),(1817,215,29),(1850,170,20),(1895,140,8),(1910,110,3)],
+           [(1776,221,28),(1754,168,21),(1764,121,11),(1790,80,3)],
+           [(1706,277,28),(1712,210,25),(1692,158,18),(1699,111,9),(1706,76,3)]]
+    _oak_wood(c,forks,'hollow_forks')
+    # Broad living trunk with a split center. The edge ridges twist as the
+    # wood flares into its roots. The cavity is cut into this material.
+    outer=[(1490,g),(1526,491),(1548,462),(1556,405),(1565,346),
+           (1573,289),(1563,245),(1554,210),(1572,177),(1600,154),
+           (1633,177),(1661,215),(1690,229),(1722,217),(1755,175),
+           (1785,154),(1815,171),(1838,204),(1827,254),(1836,302),
+           (1841,361),(1847,423),(1863,471),(1886,493),(1920,g)]
+    trunk=c.mask(lambda pen:pen.poly(outer));c.put(trunk,OAK_BARK_DARK)
+    c.put(c.mask(lambda pen:pen.poly([(x+(2 if x<1700 else -2),y) for x,y in outer]))*trunk,OAK_BARK_MID)
+    # The flanks have broad convex ribs, bark fissures and root flare.
+    left=[[(1533,g,39),(1574,467,34),(1590,407,32),(1596,347,31),(1599,287,31),(1587,228,26),(1598,183,12)],
+          [(1591,g,26),(1603,466,22),(1614,407,18),(1610,352,15),(1615,300,13),(1631,256,8)]]
+    right=[[(1880,g,40),(1843,469,34),(1822,412,31),(1815,353,31),(1812,294,30),(1817,233,27),(1794,180,14)],
+           [(1818,g,27),(1805,469,23),(1798,414,18),(1802,359,16),(1792,310,13),(1776,267,8)]]
+    upper=[[(1652,344,26),(1641,291,22),(1629,245,19),(1609,197,15)],
+           [(1749,344,27),(1758,290,22),(1771,245,19),(1790,196,15)]]
+    _oak_wood(c,upper,'hollow_split_wood',clip=trunk)
+    wood=_oak_wood(c,left+right,'hollow_flanks',clip=(c.y < g+2))
+    _oak_knot(c,1578,388,10,23,wood);_oak_knot(c,1831,428,8,18,wood)
+    # Irregular split with a tapering, jagged top. Nested contours reveal
+    # the warm exposed wood and the recessed, dark interior.
+    rim=[(1588,g+3),(1589,465),(1592,414),(1594,362),(1602,315),
+         (1615,277),(1639,246),(1664,231),(1686,240),(1701,220),
+         (1720,249),(1746,244),(1771,265),(1791,302),(1804,351),
+         (1810,405),(1815,462),(1817,g+3)]
+    rm=c.mask(lambda pen:pen.poly(rim));c.put(rm,(143,104,67))
+    hollow=[(1600,g+4),(1600,464),(1604,413),(1607,362),(1615,316),
+            (1627,285),(1646,260),(1665,249),(1688,258),(1701,240),
+            (1721,267),(1743,260),(1761,280),(1779,314),(1792,356),
+            (1798,406),(1804,464),(1806,g+4)]
+    hm=c.mask(lambda pen:pen.poly(hollow));c.put(hm,(49,39,30))
+    c.tone(hm*np.clip((c.y-270)/230,0,1),.28)
+    # Subtle interior ridges, brighter toward the opening, never flat boards.
+    interior=[];rng=c.rand('hollow','inside')
+    for x in np.arange(1606,1806,12):
+        interior.append([(x,g+4),(x+rng.uniform(-5,5),455),(x+rng.uniform(-7,7),390),
+                         (x+rng.uniform(-8,8),324),(1700+(x-1700)*.60,252)])
+    c.put(c.mask(lambda pen:[pen.line(q,2.1) for q in interior])*hm,(72,54,38),.47)
+    c.put(c.mask(lambda pen:[pen.line([(x-1.8,y) for x,y in q],.75) for q in interior])*hm,(107,77,49),.28)
+    # Exposed sapwood follows the jagged rim, with brighter left edge.
+    c.put(c.mask(lambda pen:pen.line(rim[:10],3.0))*rm,(187,142,88),.78)
+    c.put(c.mask(lambda pen:pen.line(rim[10:],3.2))*rm,(88,62,43),.8)
+    # Three shelves merge into the sides. Their tops exactly match HOLLOW.
+    for x0,top,side in ((1700,448,1),(1600,384,-1),(1700,320,1)):
+        x1=x0+96
+        if side>0:
+            pts=[(x0,top),(x1,top),(x1+12,top-8),(x1+21,top+4),(x1+11,top+27),
+                 (x1-11,top+23),(x1-42,top+14),(x0+13,top+10)]
+            grain=[(x0+5,top+4),(x0+35,top+7),(x1-15,top+12),(x1+10,top+20)]
+        else:
+            pts=[(x0-20,top+4),(x0-11,top-8),(x0,top),(x1,top),(x1-13,top+10),
+                 (x0+42,top+14),(x0+11,top+23),(x0-11,top+27)]
+            grain=[(x1-5,top+4),(x1-35,top+7),(x0+15,top+12),(x0-10,top+20)]
+        lip=c.mask(lambda pen:pen.poly(pts));c.put(lip,OAK_BARK_DARK)
+        c.put(c.mask(lambda pen:pen.poly([(x0,top),(x1,top),(x1-8,top+7),(x0+8,top+7)]))*lip,(174,131,83))
+        c.put(c.mask(lambda pen:pen.line(grain,4.0))*lip,(117,84,52))
+        c.put(c.mask(lambda pen:pen.line([(x,y+3) for x,y in grain],1.1))*lip,(150,108,64))
+        c.put(c.mask(box(x0,top,x1,top+2)),(204,160,102))
+    # Twisted roots spread along the ground and around the salt-run mouth.
+    roots=[[(1568,465,23),(1537,486,22),(1507,501,12),(1449,g+5,1)],
+           [(1844,465,23),(1872,487,21),(1904,501,12),(1960,g+5,1)],
+           [(1588,448,18),(1607,478,16),(1630,505,10),(1636,g+6,1)],
+           [(1812,448,18),(1762,478,17),(1706,507,11),(1692,g+6,1)]]
+    rootmask=_oak_wood(c,roots,'hollow_roots',clip=(c.y < g+6))
+    _oak_moss(c,[(1500,501,24,5),(1889,500,22,6),(1620,494,8,5),(1720,503,13,5)],'hollow_foot',rootmask)
+    # A dark, irregular tunnel opening is visible above the floor, not a
+    # detached black disk. It meets the cavity and extends into the roots.
+    mouth=[(1640,g+12),(1640,g-14),(1645,g-29),(1657,g-37),(1672,g-34),
+           (1683,g-24),(1688,g-11),(1688,g+12),(1676,g+17),(1650,g+16)]
+    mm=c.mask(lambda pen:pen.poly(mouth));c.put(mm,(28,24,20))
+    c.put(c.mask(lambda pen:pen.poly([(1640,g+21),(1640,g-14),(1645,g-29),(1657,g-37),(1663,g-33),(1651,g-21),(1648,g+22)]))*mm,(104,76,48))
+    c.put(c.mask(lambda pen:pen.poly([(1672,g-34),(1683,g-24),(1688,g-11),(1688,g+21),(1681,g+25),(1680,g-12)]))*mm,(69,49,33))
+    # Foreground boughs hide the fork tips, not the climb or entrance.
+    front=[(1509,138,56,43),(1547,91,60,49),(1607,67,63,39),
+           (1670,76,64,46),(1736,65,63,38),(1800,80,63,47),
+           (1863,109,65,46),(1911,156,48,40),(1857,192,62,41),
+           (1765,163,63,42),(1664,151,64,41),(1563,186,63,42)]
+    _oak_crown(c,front,'hollow_front',front=True)
 
 
 def hatch(c, width, height, tag):
