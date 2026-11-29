@@ -178,22 +178,22 @@ def _shell(scene: PartScene, fade: float) -> None:
     light = _rgba(SHELL_LIGHT, fade)
     hi = _rgba(SHELL_HI, fade)
     metal = _rgba(METAL, fade)
-    # A clipped octagonal housing, with a deep lower chin and a raised brow.
-    scene.poly([(-17,-14),(-11,-19),(11,-19),(19,-11),(21,-2),(19,11),
-                (12,18),(-11,18),(-20,10),(-21,-2)], shell, ink, 1.8)
-    scene.poly([(-16,-12),(-10,-17),(8,-17),(15,-12),(8,-11),(-6,-12),(-15,-7)], light, None)
-    scene.poly([(-18,3),(-10,8),(0,10),(12,7),(19,2),(17,12),(10,17),(-10,16),(-18,9)], dark, None)
-    scene.poly([(-12,-16),(9,-16),(14,-11),(4,-9),(-9,-10)], _rgba(METAL_DARK, fade), None)
-    # Side cheek plates and two recessed fasteners give the housing thickness.
-    scene.poly([(-18,-4),(-14,-9),(-11,-7),(-12,5),(-17,8),(-20,3)], metal, ink, .8)
-    scene.poly([(18,-4),(14,-9),(11,-7),(12,5),(17,8),(20,3)], _rgba(METAL_DARK, fade), ink, .8)
-    for x in (-15.5, 15.5):
-        scene.disk((x, -2.5), 1.5, _rgba(METAL_HI, fade), ink, .55)
-        scene.disk((x, -2.5), .55, dark, None)
+    # Rounded housing: the square visual language belongs to the reticle, not the drone body.
+    scene.oval((0, 0), 20.8, 18.9, shell, ink, 1.8)
+    scene.poly([(-16.5,-12.5),(-8.5,-17.0),(7.5,-17.0),(15.5,-11.5),(16.8,-3.2),(13.4,7.5),(4.8,15.2),(-8.2,14.2),(-16.0,7.2),(-18.0,-2.8)], shell, ink, 1.25)
+    scene.poly([(-14.5,-11.6),(-7.5,-15.1),(6.5,-15.3),(13.2,-10.8),(10.0,-9.8),(-2.0,-10.6),(-12.0,-8.5)], light, None)
+    scene.poly([(-17.0,4.0),(-10.0,8.6),(0.0,10.6),(11.0,8.2),(17.0,3.0),(14.6,11.2),(8.0,15.1),(-8.0,14.5),(-15.7,9.0)], dark, None)
+    scene.poly([(-10.8,-15.0),(8.8,-15.1),(13.0,-10.8),(3.6,-8.8),(-8.0,-9.6)], _rgba(METAL_DARK, fade), None)
+    # Curved side cheek plates give thickness without making the silhouette read as a square panel.
+    scene.poly([(-17.8,-3.5),(-14.2,-8.5),(-11.3,-7.0),(-12.0,5.2),(-16.0,8.0),(-18.9,2.5)], metal, ink, .8)
+    scene.poly([(17.8,-3.5),(14.2,-8.5),(11.3,-7.0),(12.0,5.2),(16.0,8.0),(18.9,2.5)], _rgba(METAL_DARK, fade), ink, .8)
+    for x in (-14.6, 14.6):
+        scene.disk((x, -1.8), 1.35, _rgba(METAL_HI, fade), ink, .5)
+        scene.disk((x, -1.8), .52, dark, None)
     # Lower cooling slots are cut into the shell, not floating decoration.
-    for x in (-5.0, 0.0, 5.0):
-        scene.line([(x-1.3, 13.0), (x+1.3, 13.0)], _rgba("#a7a3bb", fade), .8)
-    scene.line([(-10,-15),(0,-17),(9,-15)], hi, .65)
+    for x in (-5.2, 0.0, 5.2):
+        scene.line([(x-1.2, 12.8), (x+1.2, 12.8)], _rgba("#a7a3bb", fade), .78)
+    scene.line([(-9.8,-14.6),(-0.3,-16.1),(8.8,-14.4)], hi, .65)
 
 
 def _wreck(p: Pose, i: int, n: int):
@@ -480,6 +480,7 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
         body_metrics_fn=lambda w, h: body_metrics_for_box(BODY_BOX, w, h),
         animation_key_map={name: name for name, _frames, _ms in ROWS},
         pose_bodies="authored",
+        tween_rows=["idle", "walk"],
         parts=True,
         frame_transform_out=transform,
         track_parents=TRACK_PARENTS,
