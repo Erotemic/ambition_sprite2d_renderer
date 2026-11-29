@@ -16,12 +16,14 @@ and go out.
 from __future__ import annotations
 
 import math
+import random
 from pathlib import Path
-from typing import List, Sequence, Tuple
+from typing import List, Tuple
 
 from PIL import Image
 
 from . import _art_cast_kit as K
+from ...authoring.skeleton import two_bone_ik_points
 
 TARGET_NAME = "glitch_bug"
 FRAME_SIZE = (96, 96)
@@ -35,111 +37,295 @@ ACTOR_METADATA = K.enemy_metadata(
 )
 ACTOR_METADATA["tags"] = ["enemy", "unfinished"]
 
-CHECK_A = (176, 84, 158, 255)
-CHECK_B = (34, 30, 40, 255)
-LEG = (40, 36, 46, 255)
-EYE = (230, 230, 236, 255)
+# Missing-texture colors, tempered for the Unfinished dimension. The gray
+# cuticle, black checks and magenta checks share the same light direction.
+INK = (23, 21, 29, 255)
+CUTICLE = (87, 81, 93, 255)
+CUTICLE_LIGHT = (145, 135, 148, 255)
+CUTICLE_SHADE = (49, 45, 57, 255)
+CHECK_A = (177, 87, 156, 255)
+CHECK_B = (45, 40, 51, 255)
+EYE = (226, 218, 223, 255)
 
 Point = Tuple[float, float]
 
 
-def _shell(f: K.Frame, cx: float, cy: float, rx: float, ry: float) -> None:
-    """The shell: an oval cut into a checkerboard of squares."""
-    f.poly(K.ellipse_points(cx, cy, rx, ry, 28), CHECK_B)
-    s = 5.0
-    y = cy - ry
-    row = 0
-    while y < cy + ry:
-        x = cx - rx + (s if row % 2 else 0.0)
-        while x < cx + rx:
-            sq = [(x, y), (x + s, y), (x + s, y + s), (x, y + s)]
-            inside = [(px, py) for px, py in sq if ((px - cx) / rx) ** 2 + ((py - cy) / ry) ** 2 <= 1.05]
-            if len(inside) >= 3:
-                f.poly(sq, CHECK_A, body=False)
-            x += 2 * s
-        y += s
-        row += 1
-    f.ink([(cx, cy - ry + 1.0), (cx, cy + ry - 1.0)], 1.0, K.shade(CHECK_B, 0.6))
+class _Body:
+    """One transform for shell, head, and all anatomical attachments.
+
+    This is a baked flipbook on purpose: the visible raster itself tears
+    across part boundaries on a hit, and disintegrates into pixels at death.
+    Retain the existing publication contract rather than baking an extra rig.
+    """
+
+    def __init__(self, frame: K.Frame, x: float, bob: float, tilt: float):
+        self.frame = frame
+        self.x, self.bob, self.tilt = x, bob, tilt
+
+    def p(self, *points: Point) -> List[Point]:
+        pts = [(self.x + x, GROUND + self.bob + y) for x, y in points]
+        return K.turn(pts, self.x - 22., GROUND - 2., self.tilt)
+
+    def poly(self, points, fill, body=True):
+        self.frame.poly(self.p(*points), fill, body=body)
+
+    def oval(self, x, y, rx, ry, fill, body=True):
+        self.poly(K.ellipse_points(x, y, rx, ry, 40), fill, body)
+
+    def limb(self, points, width, fill, body=True):
+        self.frame.limb(self.p(*points), width, fill, body=body)
+
+    def ink(self, points, width, fill):
+        self.frame.ink(self.p(*points), width, fill)
+
+
+def _shell(p: _Body) -> None:
+    """A domed elytron, with the missing-texture grid on its curved surface.
+
+    The grid is a tessellation of one projected half-ellipsoid. Adjacent
+    cells share the same parametric boundary; no square spills over the
+    silhouette. The ribs and edge of the wing case remain readable at 1x.
+    """
+    cx, cy, rx, ry = -9., -19.2, 21.5, 12.2
+
+    def point(u, v):
+        return (cx + rx * math.sin(u) * math.cos(v), cy + ry * math.sin(v))
+
+    # The opposite elytron peeks above the near one, as a raised curved
+    # strip. Use the same pattern geometry rather than a separate decal.
+    p.oval(cx+.8, cy-2.0, rx-.5, ry, CHECK_B)
+    cols, rows, sub = 8, 5, 5
+    near_cells = []
+    for row in range(rows):
+        v0, v1 = (math.pi * (k / rows - .5) for k in (row, row + 1))
+        for col in range(cols):
+            u0, u1 = (math.pi * (k / cols - .5) for k in (col, col + 1))
+            # Curved vertical edges and matching horizontal edges.
+            us = [u0 + (u1-u0)*j/sub for j in range(sub+1)]
+            vs = [v0 + (v1-v0)*j/sub for j in range(sub+1)]
+            cell = ([point(u, v0) for u in us]
+                    + [point(u1, v) for v in vs[1:]]
+                    + [point(u, v1) for u in reversed(us[:-1])]
+                    + [point(u0, v) for v in reversed(vs[1:-1])])
+            u, v = (u0+u1)/2, (v0+v1)/2
+            # A broad top-left light and an occluded lower/rear rim.
+            light = .88 - .25*math.sin(v) - .11*math.sin(u)
+            base = CHECK_A if (col + row) % 2 == 0 else CHECK_B
+            near_cells.append((cell, K.shade(base,light)))
+            # First paint the far case (slightly smaller/darker). The near
+            # case covers its lower portion in the next pass.
+            p.poly([(cx+.8+(x-cx)*(rx-.5)/rx, y-2.) for x,y in cell],
+                   K.shade(base, light*.74), body=False)
+    p.oval(cx, cy, rx, ry, CHECK_B)
+    for cell, color in near_cells:
+        p.poly(cell, color, body=False)
+    # Elytra meet at the dorsal ridge, not at a vertical stripe across the
+    # abdomen. A lower turned rim gives the wing case real thickness.
+    # The top half of the near case defines the actual overlap seam.
+    upper = [(cx+rx*math.cos(a),cy+ry*math.sin(a))
+             for a in [math.pi+math.pi*j/30 for j in range(31)]]
+    p.ink(upper, .65, INK)
+    rim = [(cx+rx*math.cos(a), cy+ry*math.sin(a))
+           for a in [math.pi*j/30 for j in range(31)]]
+    p.ink(rim, 1.15, INK)
+    p.ink([(-27., -22.8), (-23.5, -26.2), (-18., -28.5), (-12.5, -29.4)],
+          .8, (193, 133, 180, 255))
+
+
+def _tapered_segment(f: K.Frame, a: Point, b: Point, r0: float, r1: float,
+                     color, light, near: bool) -> None:
+    """An insect's tapered chitin segment with a narrow lit ridge."""
+    dx, dy = b[0]-a[0], b[1]-a[1]
+    d = math.hypot(dx, dy) or 1.
+    nx, ny = -dy/d, dx/d
+    poly = [(a[0]+nx*r0, a[1]+ny*r0), (b[0]+nx*r1, b[1]+ny*r1),
+            (b[0]-nx*r1, b[1]-ny*r1), (a[0]-nx*r0, a[1]-ny*r0)]
+    f.poly(poly, INK)
+    # Recess the fill slightly to keep each joint readable at overlaps.
+    inset = .45 if near else .36
+    f.poly([(a[0]+nx*(r0-inset), a[1]+ny*(r0-inset)),
+            (b[0]+nx*(r1-inset), b[1]+ny*(r1-inset)),
+            (b[0]-nx*(r1-inset), b[1]-ny*(r1-inset)),
+            (a[0]-nx*(r0-inset), a[1]-ny*(r0-inset))], color, body=False)
+    if near:
+        f.ink([(a[0]-nx*.55*r0, a[1]-ny*.55*r0),
+               (b[0]-nx*.48*r1, b[1]-ny*.48*r1)], .55, light)
+
+
+def _legs(p: _Body, phase: float, stride: float, rear: float, near: bool) -> None:
+    """Six thoracic legs in alternating tripods, rooted on the body.
+
+    Stance goes rearward and the return swing goes forward above ground.
+    Use the existing two-link IK so the segments don't stretch as the
+    beetle crouches or rears. Rear tarsi stay down during the notice pose.
+    """
+    f = p.frame
+    for j, (root_x, foot_x, upper, lower, bend) in enumerate((
+            (1.0, -25., 15., 18., -1.),
+            (7.0, -3., 8., 11., -1.),
+            (12.0, 26., 12., 15., 1.))):
+        a = p.p((root_x, -11. if near else -14.))[0]
+        ph = phase + (0.5 if (j + int(near)) % 2 else 0.)
+        travel = math.cos(math.tau*ph)*stride
+        lift = max(0., -math.sin(math.tau*ph))*stride*.82
+        # Keep stance targets on the world ground, not on the tilted torso.
+        # Front legs curl up when the body rears.
+        foot_y = GROUND - (1.7 if near else 4.8) - lift
+        if j:
+            foot_y -= rear*(6. if j == 1 else 13.)
+        b = (p.x + foot_x + travel + (0. if near else 5.) - rear*j*1.5, foot_y)
+        knee, tip = two_bone_ik_points(a, b, upper, lower, bend=bend)
+        color = CUTICLE if near else (54, 49, 62, 255)
+        lit = CUTICLE_LIGHT if near else (81, 74, 88, 255)
+        rad = 1. if near else .8
+        # Coxa, femur, tibia, and a short hooked tarsus.
+        f.ellipse(*a, 2.25*rad, 2.15*rad, INK)
+        f.ellipse(*a, 1.55*rad, 1.45*rad, color, body=False)
+        _tapered_segment(f, a, knee, 2.15*rad, 1.5*rad, color, lit, near)
+        _tapered_segment(f, knee, tip, 1.55*rad, .86*rad, color, lit, near)
+        f.ellipse(*knee, 1.8*rad, 1.8*rad, INK)
+        f.ellipse(*knee, 1.05*rad, 1.05*rad, lit, body=False)
+        foot = [(tip[0], tip[1]), (tip[0]+2.6, min(GROUND,tip[1]+.65))]
+        f.limb(foot, 1.65*rad, INK)
+        if near:
+            f.ink([(tip[0]+.4,tip[1]-.25),(tip[0]+2.,tip[1]+.1)], .55, lit)
+
+
+def _head(p: _Body, feelers: float, jaw: float, t: float) -> None:
+    # Far antenna first; both roots are on the head, including in a rear.
+    for far in (True, False):
+        x, y = (20., -19.5) if far else (24., -19.)
+        a = (x, y)
+        elbow = (x + (1. if far else 5.) - 5.*feelers, y-6.-4.*feelers)
+        tip = (elbow[0]+(5. if far else 6.)-3.*feelers,
+               elbow[1]-3.2-4.*feelers + .8*math.sin(t+int(far)))
+        p.limb([a,elbow,tip], 1.35 if far else 1.7, CUTICLE_SHADE if far else CUTICLE)
+        p.oval(*tip, 1.7, 1.15, INK)
+        if not far:
+            p.ink([elbow,tip], .55, CUTICLE_LIGHT)
+
+    # A short, angular head with cheek plates and pale dead-pixel eyes.
+    p.poly([(15.,-21.),(22.,-22.),(28.,-18.5),(30.,-14.),
+            (27.,-10.),(20.,-9.5),(15.,-13.)], INK)
+    p.poly([(16.,-20.),(22.,-20.8),(26.8,-18.),(28.4,-14.2),
+            (25.8,-10.9),(20.,-11.),(16.,-14.)], CUTICLE, body=False)
+    p.poly([(17.,-19.),(22.,-20.),(26.,-18.2),(23.5,-17.3),(17.5,-17.6)],
+           CUTICLE_LIGHT, body=False)
+    p.poly([(21.,-17.8),(26.5,-17.),(27.3,-15.),(22.8,-14.2)], INK, body=False)
+    p.poly([(22.,-17.1),(26.,-16.5),(25.3,-15.4),(22.8,-15.)], EYE, body=False)
+    p.ink([(21.,-11.5),(25.4,-12.),(27.1,-13.6)], .6, CUTICLE_SHADE)
+
+    # Two chitin pincers curve inward. Opening is a rotation around each
+    # mandible's real hinge, not a detached line extension.
+    for sign, x, y, shade in ((-1.,27.,-15.9,CUTICLE_SHADE),(1.,27.,-12.4,CUTICLE)):
+        shape = [(x-1.5,y-.8),(x+4.5,y+1.2*sign),(x+8.,y+.2*sign),
+                 (x+6.7,y-2.2*sign),(x+3.6,y-.7*sign),(x-.6,y+1.4)]
+        # The hinge is also the rotation point of the painted jaw.
+        angle = sign*(3.+34.*jaw)
+        p.poly(K.turn(shape,x,y,angle), INK)
+        ridge = [(x+.4,y),(x+4.1,y-.55*sign),(x+6.5,y+.3*sign)]
+        p.ink(K.turn(ridge,x,y,angle), 1.0, shade)
 
 
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
-    cyc = math.tau * t
+    cyc = math.tau*t
     f = K.Frame(FRAME_SIZE)
-    cx, cy = 44.0, GROUND - 12.0
-    gait, rear, rush, feelers, bite = 0.0, 0.0, 0.0, 0.3, 0.0
-    if anim == "idle":
-        gait = 0.2 * math.sin(cyc)
-    elif anim == "walk":
-        gait = math.sin(cyc * 2.0)
-        cy -= abs(math.sin(cyc * 2.0)) * 1.0
-    elif anim == "notice":
-        rear = math.sin(math.pi * min(1.0, t * 1.4))
-        feelers = 1.0
-    elif anim == "windup":
-        cy += 2.0
-        cx -= 3.0 + 1.0 * math.sin(cyc * 6.0)
-        feelers = 0.6
-    elif anim == "attack_side":
-        s = math.sin(math.pi * min(1.0, t * 1.4))
-        rush = 14.0 * s
-        bite = s
-    cx += rush
-    tilt = -18.0 * rear
-    # The legs: three a side, alternating.
-    for k, lx in enumerate((-14.0, 0.0, 14.0)):
-        sw = gait * (1.0 if k % 2 else -1.0) * 4.0
-        for side, depth in ((1.0, 0.0), (-1.0, 2.0)):
-            hip = (cx + lx * 0.7, cy - 2.0 - depth)
-            knee = (cx + lx * 1.45 + sw * side, cy - 13.0 - depth)
-            foot = (cx + lx * 2.0 + sw * side, GROUND - depth * 0.5)
-            f.limb(K.turn([hip, knee, foot], cx, GROUND, tilt), 1.7, LEG if side > 0 else K.shade(LEG, 0.8))
-    # The head, its jaws and feelers.
-    hx, hy = K.turn([(cx + 25.0, cy + 1.0)], cx, GROUND, tilt)[0]
-    f.ellipse(hx, hy, 7.0, 5.5, CHECK_B)
-    jaw = 2.0 + 4.0 * bite
-    f.limb([(hx + 6.0, hy + 1.0), (hx + 11.0, hy - jaw)], 2.0, LEG)
-    f.limb([(hx + 6.0, hy + 3.0), (hx + 11.0, hy + 3.0 + jaw)], 2.0, LEG)
-    for d in (-1.0, 1.0):
-        up = 10.0 + 8.0 * feelers
-        f.ink([(hx + 2.0, hy - 5.0), (hx + 8.0 + d * 2.0, hy - up * 0.6), (hx + 14.0 + d * 3.0, hy - up)], 1.0, LEG)
-    f.dot(hx + 4.0, hy - 2.0, 1.4, EYE)
-    # The shell, turned with the body.
-    shell_cx, shell_cy = K.turn([(cx, cy)], cx, GROUND, tilt)[0]
-    _shell(f, shell_cx, shell_cy, 22.0, 9.0)
-    image = f.finish(outline=K.shade(CHECK_B, 0.5), width=1.3, glow_blur=1.5)
-    return _glitch(image, anim, i, t)
+    x, bob, tilt, stride, rear, feelers, jaw, gait = 43.,0.,0.,0.,0.,.25,0.,2.*t
+    if anim == 'idle':
+        bob = .5*math.sin(cyc)
+        feelers = .25 + .15*math.sin(cyc)
+    elif anim == 'walk':
+        stride = 4.5
+        # Two full tripod cycles in one row.
+        bob = -.7*abs(math.sin(2.*cyc))
+        feelers = .32 + .12*math.sin(2.*cyc)
+    elif anim == 'notice':
+        rear = math.sin(math.pi*min(1., t*1.4))
+        tilt, feelers, jaw = -22.*rear, .25+.75*rear, .45*rear
+    elif anim == 'windup':
+        bob, x = 2.2 + .35*math.sin(2.*cyc), x-3.-.8*math.sin(3.*cyc)
+        tilt, feelers, jaw = 4., .15, .72+.15*math.sin(2.*cyc)
+    elif anim == 'attack_side':
+        pulse = math.sin(math.pi*min(1.,t*1.4))
+        x += 11.*pulse
+        jaw = max(0., math.sin(math.pi*min(1.,t*2.8)))
+        stride, gait, tilt = 3.*pulse, 2.*t, 3.*pulse
+        feelers = .1+.3*(1.-pulse)
+    elif anim == 'hit':
+        recoil = math.sin(math.pi*t)
+        x, tilt, rear, jaw = x-1.*recoil,-8.*recoil,.35*recoil,.5*recoil
+    p = _Body(f,x,bob,tilt)
+    _legs(p,gait,stride,rear,False)
+    # Abdomen, thorax, then near limbs under the hard wing case.
+    p.oval(-8.,-14.5,20.,7.,CUTICLE_SHADE)
+    p.oval(7.,-13.5,11.,8.,CUTICLE_SHADE)
+    _legs(p,gait,stride,rear,True)
+    _shell(p)
+    # Pronotum is a separate collar/shield joining elytron and head.
+    p.poly([(8.,-26.),(16.,-25.),(21.,-20.),(21.,-13.),(16.,-9.),
+            (9.,-10.),(6.,-15.),(6.5,-22.)],INK)
+    p.poly([(9.,-24.6),(15.6,-23.8),(19.6,-19.5),(19.4,-13.5),
+            (15.5,-10.6),(10.,-11.6),(7.4,-15.4),(8.,-21.)],CUTICLE,body=False)
+    p.poly([(9.,-24.4),(15.,-23.7),(18.6,-20.1),(14.8,-19.7),(9.,-21.3)],
+           CUTICLE_LIGHT,body=False)
+    p.ink([(9.,-22.),(8.5,-17.),(10.7,-12.)], .8, CUTICLE_SHADE)
+    # A broken check on the collar suggests the texture error continues.
+    p.poly([(13.,-20.6),(16.4,-20.1),(16.2,-17.2),(12.8,-17.6)],
+           K.shade(CHECK_A,.84),body=False)
+    p.poly([(16.2,-17.2),(18.9,-16.8),(18.6,-14.),(15.8,-14.2)],CHECK_A,body=False)
+    _head(p,feelers,jaw,cyc)
+    image = f.finish(outline=INK,width=.75)
+    return _glitch(image,anim,i,t)
 
 
 def _glitch(image: Image.Image, anim: str, i: int, t: float) -> Image.Image:
-    """Slip slices of the picture sideways: now and then at rest, apart on a
-    hit, into falling squares at death."""
-    w, h = image.size
-    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    if anim == "death":
-        size = max(2, w // 24)
-        fall = t * t * h * 0.6
-        keep = 1.0 - t
-        for y in range(0, h, size):
-            for x in range(0, w, size):
-                tile = image.crop((x, y, x + size, y + size))
-                if tile.getbbox() is None:
+    """A few actual scanline offsets across the occupied image, not the canvas.
+
+    Death deliberately pixelates and sheds the source fragments. No detached
+    shadow and no clamping fragments into a pile at the bottom of the frame.
+    """
+    w,h = image.size
+    bbox = image.getchannel('A').getbbox()
+    if bbox is None:
+        return image
+    x0,y0,x1,y1 = bbox
+    if anim == 'death':
+        if t <= 0.: return image
+        out = Image.new('RGBA',image.size)
+        if t >= 1.: return out
+        size = 4
+        # Block size stays fixed in screen pixels. Blocks keep source colors,
+        # but a stable hash assigns their horizontal drift and fall speed.
+        for y in range(y0//size*size,y1,size):
+            for x in range(x0//size*size,x1,size):
+                tile = image.crop((x,y,x+size,y+size))
+                if tile.getchannel('A').getbbox() is None: continue
+                k = random.Random((x << 16) + y + 8191).random()
+                if k < .75*t*t: continue
+                tile = tile.resize((1,1),Image.Resampling.BOX).resize((size,size),Image.Resampling.NEAREST)
+                tile.putalpha(tile.getchannel('A').point(lambda a: round(a*(1.-t*t))))
+                dx = round((k-.5)*18.*t)
+                dy = round((.25+.75*k)*h*.58*t*t)
+                # A fragment that leaves the canvas vanishes as a whole
+                # block instead of producing a visibly truncated square.
+                if x+dx < 0 or x+dx+size > w or y+dy+size > h:
                     continue
-                if ((x * 7 + y * 13) % 97) / 97.0 > keep:
-                    continue
-                drift = int(fall * (0.5 + ((x * 31 + y) % 17) / 17.0))
-                out.alpha_composite(tile, (x, min(h - size, y + drift)))
+                out.alpha_composite(tile,(x+dx,y+dy))
         return out
-    bands: Sequence[Tuple[int, int, int]]
-    if anim == "hit":
-        k = int(8 * math.sin(math.pi * t) + 4)
-        bands = ((0, h // 3, -k), (h // 3, 2 * h // 3, k), (2 * h // 3, h, -k // 2))
-    elif anim in ("idle", "walk") and i % 3 == 2:
-        bands = ((0, h // 2 - 6, 0), (h // 2 - 6, h // 2 + 2, 5), (h // 2 + 2, h, 0))
+    if anim == 'hit':
+        k = round(6.*math.sin(math.pi*t))
+        if k == 0: return image
+        mid = y0 + (y1-y0)//2
+        bands = [(0,mid-4,0),(mid-4,mid,-k),(mid,mid+4,k),(mid+4,h,-k//2)]
+    elif (anim == 'idle' and i == 2) or (anim == 'walk' and i == 5):
+        mid = y0 + round(.44*(y1-y0))
+        bands = [(0,mid,0),(mid,mid+3,4),(mid+3,mid+5,-2),(mid+5,h,0)]
     else:
         return image
-    for y0, y1, dx in bands:
-        out.alpha_composite(image.crop((0, y0, w, y1)), (dx, y0))
+    out = Image.new('RGBA',image.size)
+    for a,b,dx in bands:
+        out.alpha_composite(image.crop((0,a,w,b)),(dx,a))
     return out
 
 
