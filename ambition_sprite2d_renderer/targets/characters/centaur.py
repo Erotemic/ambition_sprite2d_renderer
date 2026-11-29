@@ -292,9 +292,10 @@ def _render(s,anim,i,n,view='side'):
             poly([(-5,-6),(5,-6),(4.8,7),(-4.8,7)],LEATHER,INK,1.2)
             line([(-4,-3),(4,-3)],GOLD,1.2)
         return tip,math.degrees(math.atan2(tip[1]-mid[1],tip[0]-mid[0]))
-    far,fa=arm('far_arm',farroot,far_goal,-1.)
+    # Side elbows bend back; frontal elbows fold out from the chest.
+    far,fa=arm('far_arm',farroot,far_goal,-1. if view=='side' else 1.)
     upper_body(c,s,upper,view,pitch)
-    near,na=arm('near_arm',nearroot,near_goal,1.)
+    near,na=arm('near_arm',nearroot,near_goal,-1.)
     # The bow is slung low at rest. At full draw the string's midpoint is
     # positioned at the draw hand in the bow's local horizontal direction.
     angle= (25*(1-load)-9*swing+70*dead) if view=='side' else (25 if view=='quarter' else 12)

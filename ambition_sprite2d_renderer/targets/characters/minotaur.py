@@ -218,7 +218,9 @@ def _render(s,anim,i,n,view='side'):
             if dead:gx+=10*dead;gy+=14*dead
             goal=T(gx,gy)
         root=T(sx,-66)
-        mid,tip=limb(c,name,root,goal,(31,34),(14,10,7.),s.fur,s.light,1 if near else -1)
+        # Side elbows bend back; frontal elbows fold out from the chest.
+        bend=-1 if near or view=='side' else 1
+        mid,tip=limb(c,name,root,goal,(31,34),(14,10,7.),s.fur,s.light,bend)
         # Broad cuff sits on the solved forearm, not at the wrist target.
         at=mix(mid,tip,.7); a=math.degrees(math.atan2(-(tip[0]-mid[0]),tip[1]-mid[1]))
         with c.part(name+'_cuff',at,key='cuff',degrees=a):
