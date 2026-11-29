@@ -361,13 +361,16 @@ for side in (-1,1):
 
 def render(out_dir: str | Path, **opts):
     out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True);transform={}
-    outputs=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=_render_frame,out_dir=out_dir,
+    # One list for the recording and the publish: the part flipbook refuses
+    # tween rows the sheet's recording did not share parts for.
+    tween_rows=[r for r,_,_ in ROWS if MIRROR_OF.get(r,r) in LOOPS]
+    outputs=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=_render_frame,out_dir=out_dir,tween_rows=tween_rows,
         frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
         body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),pose_bodies='authored',
         animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,parts=True,
         frame_transform_out=transform,track_parents=TRACK_PARENTS)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,_render_frame,outputs,transform,out_dir,
-        tween_rows=[r for r,_,_ in ROWS if MIRROR_OF.get(r,r) in LOOPS],track_parents=TRACK_PARENTS)
+        tween_rows=tween_rows,track_parents=TRACK_PARENTS)
     return [outputs[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]+list(parts.values())
 
 
