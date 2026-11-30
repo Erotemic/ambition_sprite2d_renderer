@@ -8,7 +8,7 @@ import math
 import numpy as np
 
 from .artkit import Art, Pen, mix, polar, scale, smoothstep
-from .parts import HORIZON, cloud_mask, crystal_cluster, fog, haze, lamps, shafts, solid, vignette, window_grid
+from .parts import HORIZON, cloud_mask, fog, haze, lamps, shafts, solid, vignette, window_grid
 
 # ---------------------------------------------------------------------------
 # The lab: the hall of a reactor
@@ -506,83 +506,7 @@ CAVE = {
 }
 
 
-def _crystals(art: Art, layer: np.ndarray, places, colour, halo: float = 1.0) -> None:
-    """Paint crystal clusters at `(u, v, size, up)` on `layer`, with their light."""
-    rng = art.rand(("crystals", tuple(places)))
-    body, body_pen = art.drawing()
-    facet, facet_pen = art.drawing()
-    wide, wide_pen = art.drawing()
-    for u, v, size, up in places:
-        crystal_cluster(body_pen, facet_pen, rng, u, v, size, count=rng.randint(5, 8), up=up, spread=30.0)
-        wide_pen.ellipse(u, v + (size * 0.4 if up > 0 else -size * 0.4), size * 0.9)
-    art.put(layer, art.mask_of(wide, blur=22.0 * halo), colour, 0.34)
-    art.put(layer, art.mask_of(body), scale(colour, 0.55))
-    art.put(layer, art.mask_of(facet), mix(colour, (255, 255, 255), 0.35), 0.9)
-    art.put(layer, art.mask_of(body, blur=2.0), colour, 0.25)
-
-
 def cave(layer_key: str, art: Art) -> np.ndarray:
-    p = CAVE
-    opening = (0.33, 0.43)
-    if layer_key == "sky":
-        layer = art.opaque(art.ramp([(0.0, p["black"]), (0.34, p["wall"]), (0.58, p["air"]), (0.80, p["wall"]), (1.0, p["black"])]))
-        # The beds of the rock, and the dark between them.
-        strata = art.noise("strata", cells=5.0, octaves=5, stretch=5.0)
-        art.shade(layer, smoothstep(0.42, 0.74, strata), 0.30)
-        art.light(layer, smoothstep(0.62, 0.9, art.noise("wet", cells=22.0, octaves=3, stretch=3.0)) * art.band(0.5, 0.3), p["glow"], 0.10)
-        # A way out, far back: daylight comes down a shaft.
-        art.light(layer, art.spot(*opening, 0.36, 1.7, squash=0.8), p["glow"], 0.40)
-        beam, pen = art.drawing()
-        pen.poly([(opening[0] - 0.03, 0.0), (opening[0] + 0.05, 0.0), (opening[0] + 0.16, 0.9), (opening[0] - 0.10, 0.9)], 190)
-        art.light(layer, art.mask_of(beam, blur=14.0) * smoothstep(0.9, 0.2, art.v), (214, 240, 255), 0.30)
-        art.grain(layer, "grain")
-        return layer
-    if layer_key == "far_backplate":
-        floor, _ = art.ridge("far floor", HORIZON + 0.03, 0.10, cells=11.0, octaves=4, sharp=0.9)
-        roof, _ = art.ridge("far roof", 0.33, -0.12, cells=12.0, octaves=4, sharp=0.9)
-        mask = np.maximum(floor, 1.0 - roof)
-        layer = solid(art, mask, mix(p["rock_light"], p["wall"], 0.55), p["rock"], 0.30, 0.70, "far rock", 0.10)
-        art.light(layer, art.rim(mask, 0.004, 0.0, 0.6) * mask, p["glow"], 0.30)
-        _crystals(art, layer, [(0.12, 0.60, 0.06, -90.0), (0.58, 0.63, 0.07, -90.0), (0.86, 0.59, 0.05, -90.0), (0.70, 0.30, 0.05, 90.0)], p["glow"])
-        haze(art, layer, p["air"], 0.24, HORIZON + 0.05)
-        return layer
-    if layer_key == "near_background":
-        rng = art.rand("near cave")
-        floor, _ = art.ridge("floor", 0.69, 0.05, cells=9.0, octaves=5, sharp=0.75)
-        roof, _ = art.ridge("roof", 0.27, -0.13, cells=8.0, octaves=5, sharp=0.9)
-        # Columns where a stalactite has met its stalagmite.
-        image, pen = art.drawing()
-        for u, w in ((0.05, 0.05), (0.60, 0.028), (0.955, 0.045)):
-            pts_left, pts_right = [], []
-            for k in range(13):
-                v = k / 12.0
-                waist = 0.55 + 0.45 * abs(v * 2.0 - 1.25) ** 1.5
-                pts_left.append((u - w * waist + rng.uniform(-0.004, 0.004), v))
-                pts_right.append((u + w * waist + rng.uniform(-0.004, 0.004), v))
-            pen.poly(pts_left + pts_right[::-1])
-        # Mushrooms on the floor.
-        caps = []
-        for _ in range(9):
-            u, h = rng.uniform(0.1, 0.92), rng.uniform(0.012, 0.03)
-            v = 0.69
-            pen.rect(u - 0.002, v - h, u + 0.002, v + 0.03)
-            pen.draw.pieslice([(u - h * 0.8) * art.n, (v - h * 1.5) * art.n, (u + h * 0.8) * art.n, (v - h * 0.5) * art.n], 180, 360, fill=255)
-            caps.append((u, v - h * 0.96, h * 0.75))
-        mask = np.maximum.reduce([floor, 1.0 - roof, art.mask_of(image)])
-        layer = solid(art, mask, mix(p["rock"], p["rock_light"], 0.4), scale(p["rock"], 0.8), 0.24, 0.74, "near rock", 0.12)
-        art.light(layer, art.rim(mask, 0.004, 0.002, 0.5) * mask, p["glow"], 0.36)
-        art.shade(layer, art.rim(mask, -0.005, 0.0, 1.4) * mask, 0.30)
-        _crystals(art, layer, [(0.20, 0.685, 0.085, -90.0), (0.78, 0.67, 0.07, -90.0), (0.43, 0.30, 0.06, 90.0)], p["pink"], halo=1.2)
-        _crystals(art, layer, [(0.33, 0.70, 0.045, -90.0), (0.90, 0.33, 0.05, 90.0)], p["glow"])
-        # The under side of each mushroom gives light.
-        gills, gill_pen = art.drawing()
-        for u, v, r in caps:
-            gill_pen.rect(u - r, v, u + r, v + 0.004)
-        art.put(layer, art.mask_of(gills, blur=0.6), p["glow"], 0.9)
-        art.put(layer, art.mask_of(gills, blur=7.0), p["glow"], 0.45)
-        haze(art, layer, p["wall"], 0.10, 0.73)
-        return layer
-    layer = art.blank()
-    art.put(layer, fog(art, "cave mist", 0.70, 0.17), p["air"], 0.36)
-    vignette(art, layer, p["black"], 0.40)
-    return layer
+    from . import cave_geology
+
+    return cave_geology.cave(layer_key, art, CAVE)
