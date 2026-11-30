@@ -91,6 +91,7 @@ def chest_geometry(look, yaw):
     angle=math.pi*.5*yaw
     return dict(outline=outline, **sockets,
                 seam=8.5*w*math.cos(angle), belt=7.5*w*math.cos(angle),
+                neck_shift=sockets['neck'][0] - w * _CHEST_SOCKETS['neck'][0],
                 w=w,h=h,yaw=yaw,angle=angle)
 
 

@@ -433,18 +433,16 @@ class SideGoblinGenerator(CharacterGenerator):
         def at(off: Point, angle=upper_turn, center=body) -> Point:
             return add(center, _rot((off[0]*Sk, off[1]*Sk), angle))
 
+        # The right arm holds the weapon. It is far from the camera in the first two turn views.
+        weapon_side, support_side = ("far", "near") if p.turn_pose and p.turn_mirror else ("near", "far")
         out: Dict[str, object] = {"body": body, "ground": ground, "S": S, "Sk": Sk,
                                   "pelvis": pelvis, "root": root, "neck_base": canvas(bones["neck"].origin),
                                   "torso_angle": bones["torso"].angle, "yaw": yaw, "head_yaw": head_yaw,
-                                  # near/far describes camera depth, NOT handedness.
-                                  # In the reflected half of a canonical front turn,
-                                  # the right arm is on the far plane before reflection.
-                                  "weapon_side": "far" if p.turn_pose and p.turn_mirror else "near"}
+                                  "chest": chest, "weapon_side": weapon_side, "support_side": support_side}
         # Head looks down the attack lane independently of chest yaw.
         # The neck follows the chest's collar, and the yawing skull moves
         # its own center back over the neck in front/quarter views.
-        shift = chest["neck"][0] - DIR.chest_geometry(LOOK.LOOKS[spec.look], 0.)["neck"][0]
-        head_x = head_at[0]*(1.-head_yaw) + shift*(1.-head_yaw) + p.hx
+        head_x = head_at[0]*(1.-head_yaw) + chest["neck_shift"]*(1.-head_yaw) + p.hx
         out["head"] = at((head_x, head_at[1] + p.hy))
         for side in ("far", "near"):
             sign = 1. if side == "near" else -1.
@@ -524,7 +522,7 @@ class SideGoblinGenerator(CharacterGenerator):
         upper,lower=spec.arm_upper*Sk,spec.arm_lower*Sk
         radius=upper+lower-.05*Sk
         primary=lay['weapon_side']
-        support='far' if primary=='near' else 'near'
+        support=lay['support_side']
         near,far=lay[primary+'_arm'],lay[support+'_arm']
         # The support hand sits 7.5 units behind the weapon hand on the haft.
         offset=vec(-7.5*Sk,p.wa)
@@ -576,10 +574,10 @@ class SideGoblinGenerator(CharacterGenerator):
         """How far the held item reaches from the fist, in canvas units."""
         return self.WEAPON_REACH.get(spec.held_item.lower(), 19.0) * LOOK.LOOKS[spec.look]["k"]
 
-    def _strike_points(self, spec: GoblinSpec, animation: str, p: GoblinPose, S: float) -> List[Point]:
+    def _strike_points(self, spec: GoblinSpec, animation: str, p: GoblinPose, S: float, *, layout=None) -> List[Point]:
         """What hits on this frame: the weapon from fist to tip, or the boot
         of a kick, or the snout of a bite."""
-        lay = self._layout(spec, p, S)
+        lay = self._layout(spec, p, S) if layout is None else layout
         Sk = lay["Sk"]
         if animation in self.KICKS:
             _hip, knee, ankle, planted = lay["near_leg"]
@@ -591,7 +589,7 @@ class SideGoblinGenerator(CharacterGenerator):
             head = lay['head']
             return [add(head,_rot((x*Sk,y*Sk),p.head+p.spin)) for x,y in ((10,-5),(19,1),(13,7))]
         if animation in self.PUNCHES:
-            _shoulder, elbow, fist = lay["far_arm"]
+            _shoulder, elbow, fist = lay[lay["support_side"] + "_arm"]
             return [elbow, fist]
         hand = lay[lay['weapon_side']+'_arm'][2]
         outline = LOOK.weapon_contact_outline(LOOK.LOOKS[spec.look], spec.held_item.lower())
@@ -635,7 +633,8 @@ class SideGoblinGenerator(CharacterGenerator):
         outer, inner = [], []
         for k in range(6, -1, -1):
             q = self.pose_at(animation, max(0.0, t - dt * k / 6.0))
-            hand = self._layout(spec, q, S)["near_arm"][2]
+            layout = self._layout(spec, q, S)
+            hand = layout[layout["weapon_side"] + "_arm"][2]
             outer.append(add(hand, vec(reach, q.wa)))
             inner.append(add(hand, vec(reach * 0.45, q.wa)))
         span = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(outer, outer[1:]))
@@ -659,7 +658,7 @@ class SideGoblinGenerator(CharacterGenerator):
         spark = fx.get("spark", 0.0)
         if spark > 0.02:
             # On the blade, not past its tip: where the hit lands.
-            pts = self._strike_points(spec, animation, p, S)
+            pts = self._strike_points(spec, animation, p, S, layout=lay)
             at = pts[-2] if len(pts) > 2 else pts[-1]
             r = 9 * S
 
@@ -675,7 +674,7 @@ class SideGoblinGenerator(CharacterGenerator):
                        22.5 * (frame_index % 2), spark, "spark")
         charge = fx.get("charge", 0.0)
         if charge > 0.02 and p.wpn > 0.5:
-            hand = lay["near_arm"][2]
+            hand = lay[lay["weapon_side"] + "_arm"][2]
             at = add(hand, vec(self._weapon_reach(spec) * S, p.wa))
             r = 7 * S
             self._blit(img, ("goblin_fx_charge", pal["eye"], S), (2 * r + 4, 2 * r + 4), (r + 2, r + 2),
@@ -690,7 +689,7 @@ class SideGoblinGenerator(CharacterGenerator):
                 self._dust(img, (ankle[0] + 3 * S, min(ground, ankle[1] + 5 * S)), S, dust * fade, f"{side}_dust")
         shock = fx.get("shock", 0.0)
         if shock > 0.02:
-            x = self._strike_points(spec, animation, p, S)[-1][0] if p.wpn > 0.5 else body[0] + 14 * S
+            x = self._strike_points(spec, animation, p, S, layout=lay)[-1][0] if p.wpn > 0.5 else body[0] + 14 * S
             rx, ry = 20 * S, 3.5 * S
             self._blit(img, ("goblin_fx_shock", pal["eye"], S), (2 * rx + 4, 2 * ry + 4), (rx + 2, ry + 2),
                        lambda d: d.ellipse((2, 2, 2 * rx + 2, 2 * ry + 2), outline=with_alpha(pal["eye"], 230), width=max(1, int(1.4 * S))),
@@ -720,7 +719,8 @@ class SideGoblinGenerator(CharacterGenerator):
         rock = fx.get("rock", 0.0)
         if 0.0 < rock < 0.999:
             q = self.pose_at(animation, 0.5)
-            start = self._layout(spec, q, S)["far_arm"][2]
+            layout = self._layout(spec, q, S)
+            start = layout[layout["support_side"] + "_arm"][2]
             at = (start[0] + 42 * S * rock, start[1] - 18 * S * math.sin(math.pi * rock) + 10 * S * rock)
             r = 3.5 * S
             self._blit(img, ("goblin_fx_rock", S), (2 * r + 4, 2 * r + 4), (r + 2, r + 2),
@@ -835,7 +835,7 @@ class SideGoblinGenerator(CharacterGenerator):
 
     # --- the frame --------------------------------------------------------------------------
 
-    def _render_highres(self, spec: GoblinSpec, animation: str, frame_index: int, frame_count: int, size: Tuple[int, int], background: Optional[Color], scale: int) -> Image.Image:
+    def _render_highres(self, spec: GoblinSpec, animation: str, frame_index: int, frame_count: int, size: Tuple[int, int], background: Optional[Color], scale: int, p: GoblinPose) -> Image.Image:
         W, H = size[0] * scale, size[1] * scale
         bg = (0, 0, 0, 0) if background is None else background
         img = Image.new("RGBA", (W, H), bg)
@@ -847,7 +847,6 @@ class SideGoblinGenerator(CharacterGenerator):
         painter = LOOK.Painter(spec.look, eye_inset=spec.eye_inset,
                                eye_socket_darkness=spec.eye_socket_darkness)
         pal = self._fx_palette(painter.pal)
-        p = self.pose_for_animation(animation, frame_index, frame_count)
         lay = self._layout(spec, p, S)
         ground_y, Sk = lay["ground"], lay["Sk"]
         root_x = lay["root"][0]
@@ -946,9 +945,9 @@ class SideGoblinGenerator(CharacterGenerator):
         supporting = spec.held_item.lower() == "hammer" and p.wpn > .5 and p.grip > .01
         cross = p.fz >= .5 or supporting
         weapon_side = lay['weapon_side']
-        support_side = 'near' if weapon_side=='far' else 'far'
+        support_side = lay['support_side']
 
-        chest = DIR.chest_geometry(look,yaw)
+        chest = lay['chest']
 
         def arm_items(side: str):
             shoulder, elbow, hand = lay[f"{side}_arm"]
@@ -1037,10 +1036,11 @@ class SideGoblinGenerator(CharacterGenerator):
         supersample: int = 4,
         downsample: str = "lanczos",
     ) -> Image.Image:
-        high = self._render_highres(spec, animation, frame_index, frame_count, size, background, max(1, int(supersample)))
+        pose = self.pose_for_animation(animation, frame_index, frame_count)
+        high = self._render_highres(spec, animation, frame_index, frame_count, size, background, max(1, int(supersample)), pose)
         resample = RESAMPLING.NEAREST if downsample == "nearest" else RESAMPLING.LANCZOS
         frame = rigdoc.downsampled_canvas(high, size, resample)
-        if animation == "turnaround" and self.pose_for_animation(animation,frame_index,frame_count).turn_mirror:
+        if animation == "turnaround" and pose.turn_mirror:
             # Mirror AFTER supersampling: the recorder has now reduced the
             # exact paint operations to continuous, mirrorable draws.
             bg = (0,0,0,0) if background is None else background
