@@ -261,21 +261,56 @@ def satchel(x, y, m=lambda pts: pts, slim=False, quill_dir=1):
     return out
 
 
+def hip_bag_z():
+    # The bag is on the anatomical LEFT hip. Opposite-facing art is stored
+    # facing right and is mirrored only at publication, not here.
+    return 46 if left() else 13
+
+
 def s_hip_bag():
-    x = 238 if left() else 237
-    belt = smooth([(241,315,True),(269,316,True),(269,327,True),(239,327,True)])
-    return C(belt,"apron",[],s=2,sw=1.8) + satchel(x,346,slim=not left(),quill_dir=-1)
+    if left():
+        belt = smooth([(241,315,True),(269,316,True),(269,327,True),(239,327,True)])
+        return C(belt,"apron",[],s=2,sw=1.8) + satchel(238,346,quill_dir=-1)
+    # Far hip: the torso and coat occlude the bag; only its rear edge can
+    # protrude. Do not paint a second bag over the visible right hip.
+    return satchel(240,346,slim=True,quill_dir=-1)
+
+
+def q_hip_bag():
+    # Near half of tq() is screen-left in the stored facing; it represents
+    # his anatomical left only in the authored left-facing view.
+    return satchel(242 if left() else 317,346,m=tq,slim=not left(),
+                   quill_dir=-1 if left() else 1)
 
 
 # Reuse the articulated hand model and painter. Each authored view has its own
 # wrist-bound raster; no hand pixels are baked into the arm or body.
+HAND_SPEC = SPECS["default"].scaled(length=0.96, width=1.32)
+HAND_SCALE = 0.58
+
+
+def hand_roll(near, quarter=False):
+    return (18 if quarter else 8) if near else (155 if quarter else 172)
+
+
+def wrist_radius(roll):
+    """Projected radius of the shared model's wrist ring (pitch=0).
+
+    Use the same model and camera as the hand, rather than independently
+    guessing a forearm width for each view.
+    """
+    r = math.radians(roll)
+    return HAND_SCALE * math.hypot(HAND_SPEC.wrist_half_width * math.cos(r),
+                                   HAND_SPEC.wrist_half_depth * math.sin(r))
+
+
 def shared_hand(wrist, a, *, right, roll, near=True):
     """Project a relaxed hand at its wrist in design units.
 
     Left-facing source views are stored facing right and mirrored by the
     publisher; choose chirality in that stored coordinate system.
     """
-    spec = SPECS["default"].scaled(length=0.96, width=1.32)
+    spec = HAND_SPEC
     if not right:
         spec = spec.mirrored()
     def rgba(key):
@@ -285,10 +320,11 @@ def shared_hand(wrist, a, *, right, roll, near=True):
                       seam=rgba("skin_dk"), seam_width=0.65,
                       ink=ImageColor.getcolor(INK, "RGBA"),
                       highlight=rgba("skin_lt"), nail=rgba("skin_lt"),
-                      nail_shine=rgba("skin_lt"), ink_width=2.55, light_strength=0.22)
-    # Leave a small overlap with the forearm at the actual wrist pivot.
-    cam = Camera((43,43), math.degrees(a), roll, 0.58, pitch=0)
-    drawing = draw_hand(spec, POSES["relaxed"], cam, (86,86), style, ss=4, wrist="none")
+                      nail_shine=rgba("skin_lt"), ink_width=2.55, light_strength=0.10)
+    # Reuse the model's own wrist stub. Its proximal edge fades into the
+    # overlapping forearm instead of inking a closed heel across the joint.
+    cam = Camera((43,43), math.degrees(a), roll, HAND_SCALE, pitch=0)
+    drawing = draw_hand(spec, POSES["relaxed"], cam, (86,86), style, ss=4, wrist="fade")
     image = drawing.image
     box = image.getbbox()
     assert box is not None
@@ -308,7 +344,7 @@ def shared_hand(wrist, a, *, right, roll, near=True):
 
 def hand_side(wrist, a, near=True, *, quarter=False):
     return shared_hand(wrist, a, right=near,
-                       roll=(18 if quarter else 8) if near else (155 if quarter else 172),
+                       roll=hand_roll(near, quarter),
                        near=near)
 
 
@@ -316,16 +352,38 @@ def hand_front(wrist, a, inward):
     return shared_hand(wrist, a, right=inward > 0, roll=40*inward)
 
 
-def forearm(e, w, near=True, r=(9.0, 7.8)):
-    """A bare forearm (the banyan and the shirt pushed up to the elbow), with
-    the roll of the linen shirt sleeve at its top."""
+def forearm(e, w, near=True, elbow_radius=9.0, *, roll=None):
+    """A tapered bare forearm with an overlapping, un-inked wrist cap.
+
+    The hand remains independently wrist-bound. Both parts cover the pivot,
+    so flexing the wrist cannot expose a hole. Only the longitudinal contours
+    are inked: a closed outline at the distal end would look like a bracelet.
+    """
     a = ang(e, w)
     p = frame(e, a)
+    length = math.dist(e, w)
+    roll = hand_roll(near) if roll is None else roll
+    r0 = elbow_radius if near else elbow_radius - 0.8
+    # Blend to the projected wrist of the actual hand, not a wider capsule.
+    r1 = wrist_radius(roll) + 0.35
+    d = capsule(e, w, r0, r1)
+    edges = [[p(0, side*r0), p(length*0.55, side*(r0*0.45+r1*0.55)),
+              p(length, side*r1)] for side in (-1, 1)]
+    # Cel shading runs along the arm; don't shade across its open wrist.
+    nx, ny = -math.sin(a), math.cos(a)
+    sign = 1 if nx*SD[0]+ny*SD[1] >= 0 else -1
+    shade_dir = (sign*nx, sign*ny)
+    light_dir = (-shade_dir[0], -shade_dir[1])
     if near:
-        out = cel(capsule(e, w, *r), O["skin"], O["skin_sh"], O["skin_lt"], [line([p(12, -3), p(24, -3.5)], O["skin_sh"], 0.8)], s=3)
-        return out + C(capsule(p(-2, 0), p(7, 0), r[0] + 3.5, r[0] + 3.2), "shirt", [line([p(2, -11), p(3, 11)], O["shirt_sh"], 1.0)], s=3)
-    out = cel(capsule(e, w, r[0] - 0.8, r[1] - 0.6), O["skin_sh"], O["skin_dk"], None, [], s=1)
-    return out + far(capsule(p(-2, 0), p(7, 0), r[0] + 2.6, r[0] + 2.3), "shirt")
+        out = cel(d, O["skin"], O["skin_sh"], O["skin_lt"],
+                  [line([p(12,-3),p(24,-3.5)],O["skin_sh"],0.8)],
+                  sdir=shade_dir, ldir=light_dir, s=2.2, l=1.4,
+                  sw=2.5, edges=edges)
+        return out + C(capsule(p(-2,0),p(7,0),r0+3.5,r0+3.2), "shirt",
+                       [line([p(2,-11),p(3,11)],O["shirt_sh"],1.0)], s=3)
+    out = cel(d, O["skin_sh"], O["skin_dk"], None, [], sdir=shade_dir,
+              s=1.8, sw=2.5, edges=edges)
+    return out + far(capsule(p(-2,0),p(7,0),elbow_radius+2.6,elbow_radius+2.3), "shirt")
 
 
 def sleeve(s, e, near=True, r=(12.5, 13.0)):
@@ -612,7 +670,7 @@ def side_layers():
         ("gown", "Banyan", "gown", "torso", 36, "", s_gown),
         ("near-skirt", "Near Skirt", "near_skirt", "near_leg_u", 40, "", lambda: s_skirt("near")),
         ("apron", "Apron", "apron", "torso", 44, "", s_apron),
-        ("hip-bag", "Hip Bag", "hip_bag", "torso", 46, "", s_hip_bag),
+        ("hip-bag", "Hip Bag", "hip_bag", "torso", hip_bag_z(), "", s_hip_bag),
         ("neck", "Neck, Collar and Neckcloth", "neck", "torso", 50, "", s_neck),
         ("head", "Head", "head", "head", 60, "", s_head),
         *face_layers(s_face_features, lambda: [S_EYE], (0.85,), s_mouth_open),
@@ -839,7 +897,7 @@ def f_arm(side, piece):
     if piece == "upper":
         return sleeve(s, e)
     if piece == "lower":
-        return forearm(e, w, r=(8.0, 7.0))
+        return forearm(e, w, elbow_radius=8.0, roll=40*inward)
     return hand_front(w, ang(e, w), inward)
 
 
@@ -1003,7 +1061,7 @@ def q_arm(side, piece):
     if piece == "upper":
         return sleeve(s, e, near=near, r=(12.5, 13.0) if near else (11.0, 11.5))
     if piece == "lower":
-        return forearm(e, w, near=near)
+        return forearm(e, w, near=near, roll=hand_roll(near, quarter=True))
     return hand_side(w, ang(e, w), near=near, quarter=True)
 
 
@@ -1028,7 +1086,7 @@ def tq_layers():
         ("vest", "Shirt and Waistcoat", "vest", "torso", 30, "", q_vest),
         ("apron", "Apron", "apron", "torso", 34, "", q_apron),
         ("gown", "Banyan", "gown", "torso", 36, "", q_gown),
-        ("hip-bag", "Hip Bag", "hip_bag", "torso", 46, "", lambda: satchel(242 if left() else 317,346,m=tq,slim=not left(),quill_dir=-1 if left() else 1)),
+        ("hip-bag", "Hip Bag", "hip_bag", "torso", hip_bag_z(), "", q_hip_bag),
         ("neck", "Neck, Collar and Neckcloth", "neck", "torso", 50, "", q_neck),
         ("head", "Head", "head", "head", 60, "", q_head),
         *face_layers(q_face_features, lambda: [Q_EYE_N, Q_EYE_F], (1.0, 0.72), q_mouth_open),

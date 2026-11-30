@@ -258,7 +258,8 @@
     "side-far-arm-lower-7",
     "side-far-arm-lower-8",
     "side-far-arm-lower-9",
-    "side-far-arm-lower-10"
+    "side-far-arm-lower-10",
+    "side-far-arm-lower-11"
    ],
    "pivot": [
     1376.0,
@@ -399,246 +400,9 @@
    "svg_source_order": 7
   },
   {
-   "name": "pelvis_yoke",
-   "bone": "pelvis",
-   "z": 19.0,
-   "kind": "sprite",
-   "include": [
-    "side-pelvis-1",
-    "side-pelvis-2",
-    "side-pelvis-3",
-    "side-pelvis-4",
-    "side-pelvis-5",
-    "side-pelvis-6"
-   ],
-   "pivot": [
-    1390.0,
-    348.0
-   ],
-   "rest_angle": 0.0,
-   "svg_source_order": 8
-  },
-  {
-   "name": "near_leg_u",
-   "bone": "near_leg_u",
-   "z": 20.0,
-   "kind": "sprite",
-   "include": [
-    "side-near-thigh-1",
-    "side-near-thigh-2",
-    "side-near-thigh-3",
-    "side-near-thigh-4",
-    "side-near-thigh-5",
-    "side-near-thigh-6",
-    "side-near-thigh-7",
-    "side-near-thigh-8"
-   ],
-   "pivot": [
-    1398.0,
-    348.0
-   ],
-   "rest_angle": 84.9575,
-   "svg_source_order": 9
-  },
-  {
-   "name": "near_leg_l",
-   "bone": "near_leg_l",
-   "z": 21.0,
-   "kind": "sprite",
-   "include": [
-    "side-near-shin-1",
-    "side-near-shin-2",
-    "side-near-shin-3",
-    "side-near-shin-4",
-    "side-near-shin-5",
-    "side-near-shin-6",
-    "side-near-shin-7",
-    "side-near-shin-8",
-    "side-near-shin-9",
-    "side-near-shin-10",
-    "side-near-shin-11",
-    "side-near-shin-12",
-    "side-near-shin-13",
-    "side-near-shin-14",
-    "side-near-shin-15"
-   ],
-   "pivot": [
-    1404.0,
-    416.0
-   ],
-   "rest_angle": 94.2054,
-   "svg_source_order": 10
-  },
-  {
-   "name": "near_leg_foot",
-   "bone": "near_leg_foot",
-   "z": 22.0,
-   "kind": "sprite",
-   "include": [
-    "side-near-foot-1",
-    "side-near-foot-2",
-    "side-near-foot-3",
-    "side-near-foot-4",
-    "side-near-foot-5",
-    "side-near-foot-6",
-    "side-near-foot-7",
-    "side-near-foot-8",
-    "side-near-foot-9",
-    "side-near-foot-10"
-   ],
-   "pivot": [
-    1399.0,
-    484.0
-   ],
-   "rest_angle": 26.5651,
-   "svg_source_order": 11
-  },
-  {
-   "name": "vest",
-   "bone": "torso",
-   "z": 30.0,
-   "kind": "sprite",
-   "include": [
-    "side-vest-1",
-    "side-vest-2",
-    "side-vest-3",
-    "side-vest-4",
-    "side-vest-5",
-    "side-vest-6",
-    "side-vest-7",
-    "side-vest-8",
-    "side-vest-9",
-    "side-vest-10",
-    "side-vest-11",
-    "side-vest-12",
-    "side-vest-13",
-    "side-vest-14",
-    "side-vest-15",
-    "side-vest-16",
-    "side-vest-17"
-   ],
-   "pivot": [
-    1390.0,
-    300.0
-   ],
-   "rest_angle": 0.0,
-   "svg_source_order": 12
-  },
-  {
-   "name": "gown",
-   "bone": "torso",
-   "z": 36.0,
-   "kind": "sprite",
-   "include": [
-    "side-gown-1",
-    "side-gown-2",
-    "side-gown-3",
-    "side-gown-4",
-    "side-gown-5",
-    "side-gown-6",
-    "side-gown-7",
-    "side-gown-8",
-    "side-gown-9",
-    "side-gown-10",
-    "side-gown-11",
-    "side-gown-12",
-    "side-gown-13",
-    "side-gown-14",
-    "side-gown-15",
-    "side-gown-16"
-   ],
-   "pivot": [
-    1390.0,
-    300.0
-   ],
-   "rest_angle": 0.0,
-   "svg_source_order": 13
-  },
-  {
-   "name": "near_skirt",
-   "bone": "near_leg_u",
-   "z": 40.0,
-   "kind": "sprite",
-   "include": [
-    "side-near-skirt-1",
-    "side-near-skirt-2",
-    "side-near-skirt-3",
-    "side-near-skirt-4",
-    "side-near-skirt-5",
-    "side-near-skirt-6",
-    "side-near-skirt-7",
-    "side-near-skirt-8",
-    "side-near-skirt-9",
-    "side-near-skirt-10",
-    "side-near-skirt-11",
-    "side-near-skirt-12",
-    "side-near-skirt-13",
-    "side-near-skirt-14",
-    "side-near-skirt-15",
-    "side-near-skirt-16",
-    "side-near-skirt-17",
-    "side-near-skirt-18",
-    "side-near-skirt-19",
-    "side-near-skirt-20",
-    "side-near-skirt-21",
-    "side-near-skirt-22",
-    "side-near-skirt-23",
-    "side-near-skirt-24",
-    "side-near-skirt-25",
-    "side-near-skirt-26",
-    "side-near-skirt-27",
-    "side-near-skirt-28",
-    "side-near-skirt-29"
-   ],
-   "pivot": [
-    1398.0,
-    348.0
-   ],
-   "rest_angle": 84.9575,
-   "svg_source_order": 14
-  },
-  {
-   "name": "apron",
-   "bone": "torso",
-   "z": 44.0,
-   "kind": "sprite",
-   "include": [
-    "side-apron-1",
-    "side-apron-2",
-    "side-apron-3",
-    "side-apron-4",
-    "side-apron-5",
-    "side-apron-6",
-    "side-apron-7",
-    "side-apron-8",
-    "side-apron-9",
-    "side-apron-10",
-    "side-apron-11",
-    "side-apron-12",
-    "side-apron-13",
-    "side-apron-14",
-    "side-apron-15",
-    "side-apron-16",
-    "side-apron-17",
-    "side-apron-18",
-    "side-apron-19",
-    "side-apron-20",
-    "side-apron-21",
-    "side-apron-22",
-    "side-apron-23",
-    "side-apron-24"
-   ],
-   "pivot": [
-    1390.0,
-    300.0
-   ],
-   "rest_angle": 0.0,
-   "svg_source_order": 15
-  },
-  {
    "name": "hip_bag",
    "bone": "torso",
-   "z": 46.0,
+   "z": 13.0,
    "kind": "sprite",
    "include": [
     "side-hip-bag-1",
@@ -704,13 +468,244 @@
     "side-hip-bag-61",
     "side-hip-bag-62",
     "side-hip-bag-63",
-    "side-hip-bag-64",
-    "side-hip-bag-65",
-    "side-hip-bag-66",
-    "side-hip-bag-67",
-    "side-hip-bag-68",
-    "side-hip-bag-69",
-    "side-hip-bag-70"
+    "side-hip-bag-64"
+   ],
+   "pivot": [
+    1390.0,
+    300.0
+   ],
+   "rest_angle": 0.0,
+   "svg_source_order": 8
+  },
+  {
+   "name": "pelvis_yoke",
+   "bone": "pelvis",
+   "z": 19.0,
+   "kind": "sprite",
+   "include": [
+    "side-pelvis-1",
+    "side-pelvis-2",
+    "side-pelvis-3",
+    "side-pelvis-4",
+    "side-pelvis-5",
+    "side-pelvis-6"
+   ],
+   "pivot": [
+    1390.0,
+    348.0
+   ],
+   "rest_angle": 0.0,
+   "svg_source_order": 9
+  },
+  {
+   "name": "near_leg_u",
+   "bone": "near_leg_u",
+   "z": 20.0,
+   "kind": "sprite",
+   "include": [
+    "side-near-thigh-1",
+    "side-near-thigh-2",
+    "side-near-thigh-3",
+    "side-near-thigh-4",
+    "side-near-thigh-5",
+    "side-near-thigh-6",
+    "side-near-thigh-7",
+    "side-near-thigh-8"
+   ],
+   "pivot": [
+    1398.0,
+    348.0
+   ],
+   "rest_angle": 84.9575,
+   "svg_source_order": 10
+  },
+  {
+   "name": "near_leg_l",
+   "bone": "near_leg_l",
+   "z": 21.0,
+   "kind": "sprite",
+   "include": [
+    "side-near-shin-1",
+    "side-near-shin-2",
+    "side-near-shin-3",
+    "side-near-shin-4",
+    "side-near-shin-5",
+    "side-near-shin-6",
+    "side-near-shin-7",
+    "side-near-shin-8",
+    "side-near-shin-9",
+    "side-near-shin-10",
+    "side-near-shin-11",
+    "side-near-shin-12",
+    "side-near-shin-13",
+    "side-near-shin-14",
+    "side-near-shin-15"
+   ],
+   "pivot": [
+    1404.0,
+    416.0
+   ],
+   "rest_angle": 94.2054,
+   "svg_source_order": 11
+  },
+  {
+   "name": "near_leg_foot",
+   "bone": "near_leg_foot",
+   "z": 22.0,
+   "kind": "sprite",
+   "include": [
+    "side-near-foot-1",
+    "side-near-foot-2",
+    "side-near-foot-3",
+    "side-near-foot-4",
+    "side-near-foot-5",
+    "side-near-foot-6",
+    "side-near-foot-7",
+    "side-near-foot-8",
+    "side-near-foot-9",
+    "side-near-foot-10"
+   ],
+   "pivot": [
+    1399.0,
+    484.0
+   ],
+   "rest_angle": 26.5651,
+   "svg_source_order": 12
+  },
+  {
+   "name": "vest",
+   "bone": "torso",
+   "z": 30.0,
+   "kind": "sprite",
+   "include": [
+    "side-vest-1",
+    "side-vest-2",
+    "side-vest-3",
+    "side-vest-4",
+    "side-vest-5",
+    "side-vest-6",
+    "side-vest-7",
+    "side-vest-8",
+    "side-vest-9",
+    "side-vest-10",
+    "side-vest-11",
+    "side-vest-12",
+    "side-vest-13",
+    "side-vest-14",
+    "side-vest-15",
+    "side-vest-16",
+    "side-vest-17"
+   ],
+   "pivot": [
+    1390.0,
+    300.0
+   ],
+   "rest_angle": 0.0,
+   "svg_source_order": 13
+  },
+  {
+   "name": "gown",
+   "bone": "torso",
+   "z": 36.0,
+   "kind": "sprite",
+   "include": [
+    "side-gown-1",
+    "side-gown-2",
+    "side-gown-3",
+    "side-gown-4",
+    "side-gown-5",
+    "side-gown-6",
+    "side-gown-7",
+    "side-gown-8",
+    "side-gown-9",
+    "side-gown-10",
+    "side-gown-11",
+    "side-gown-12",
+    "side-gown-13",
+    "side-gown-14",
+    "side-gown-15",
+    "side-gown-16"
+   ],
+   "pivot": [
+    1390.0,
+    300.0
+   ],
+   "rest_angle": 0.0,
+   "svg_source_order": 14
+  },
+  {
+   "name": "near_skirt",
+   "bone": "near_leg_u",
+   "z": 40.0,
+   "kind": "sprite",
+   "include": [
+    "side-near-skirt-1",
+    "side-near-skirt-2",
+    "side-near-skirt-3",
+    "side-near-skirt-4",
+    "side-near-skirt-5",
+    "side-near-skirt-6",
+    "side-near-skirt-7",
+    "side-near-skirt-8",
+    "side-near-skirt-9",
+    "side-near-skirt-10",
+    "side-near-skirt-11",
+    "side-near-skirt-12",
+    "side-near-skirt-13",
+    "side-near-skirt-14",
+    "side-near-skirt-15",
+    "side-near-skirt-16",
+    "side-near-skirt-17",
+    "side-near-skirt-18",
+    "side-near-skirt-19",
+    "side-near-skirt-20",
+    "side-near-skirt-21",
+    "side-near-skirt-22",
+    "side-near-skirt-23",
+    "side-near-skirt-24",
+    "side-near-skirt-25",
+    "side-near-skirt-26",
+    "side-near-skirt-27",
+    "side-near-skirt-28",
+    "side-near-skirt-29"
+   ],
+   "pivot": [
+    1398.0,
+    348.0
+   ],
+   "rest_angle": 84.9575,
+   "svg_source_order": 15
+  },
+  {
+   "name": "apron",
+   "bone": "torso",
+   "z": 44.0,
+   "kind": "sprite",
+   "include": [
+    "side-apron-1",
+    "side-apron-2",
+    "side-apron-3",
+    "side-apron-4",
+    "side-apron-5",
+    "side-apron-6",
+    "side-apron-7",
+    "side-apron-8",
+    "side-apron-9",
+    "side-apron-10",
+    "side-apron-11",
+    "side-apron-12",
+    "side-apron-13",
+    "side-apron-14",
+    "side-apron-15",
+    "side-apron-16",
+    "side-apron-17",
+    "side-apron-18",
+    "side-apron-19",
+    "side-apron-20",
+    "side-apron-21",
+    "side-apron-22",
+    "side-apron-23",
+    "side-apron-24"
    ],
    "pivot": [
     1390.0,
@@ -1121,7 +1116,8 @@
     "side-near-arm-lower-11",
     "side-near-arm-lower-12",
     "side-near-arm-lower-13",
-    "side-near-arm-lower-14"
+    "side-near-arm-lower-14",
+    "side-near-arm-lower-15"
    ],
    "pivot": [
     1386.0,

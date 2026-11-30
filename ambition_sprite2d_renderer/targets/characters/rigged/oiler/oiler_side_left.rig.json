@@ -265,7 +265,8 @@
     "side_left-far-arm-lower-7",
     "side_left-far-arm-lower-8",
     "side_left-far-arm-lower-9",
-    "side_left-far-arm-lower-10"
+    "side_left-far-arm-lower-10",
+    "side_left-far-arm-lower-11"
    ],
    "pivot": [
     2496.0,
@@ -1134,7 +1135,8 @@
     "side_left-near-arm-lower-11",
     "side_left-near-arm-lower-12",
     "side_left-near-arm-lower-13",
-    "side_left-near-arm-lower-14"
+    "side_left-near-arm-lower-14",
+    "side_left-near-arm-lower-15"
    ],
    "pivot": [
     2506.0,

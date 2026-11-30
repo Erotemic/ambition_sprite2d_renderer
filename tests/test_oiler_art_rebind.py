@@ -52,3 +52,23 @@ def test_sunglasses_are_a_separate_optional_head_part():
         faces = [p for p in data["parts"] if p.get("opacity_channel", "").startswith("face_")]
         assert faces and all(p["bone"] == "head" and part_visible(p, {"sunglasses": False}) for p in faces)
         assert not set(glasses["include"]).intersection(e for p in faces for e in p["include"])
+
+
+def test_satchel_keeps_anatomical_left_side_through_turnaround():
+    """The same left-hip attachment passes behind the coat on right views.
+
+    The left-facing source is mirrored at publication. Its near hip is the
+    anatomical left, even though the stored drawing still faces right.
+    """
+    import json
+    from scripts.build_oiler_rig import RIG_DIR, VIEWS
+
+    for key, spec in VIEWS.items():
+        data = json.loads((RIG_DIR / f"{spec.name}.rig.json").read_text())
+        bag, = [part for part in data["parts"] if part["name"] == "hip_bag"]
+        coat = next(part for part in data["parts"] if part["name"] == "gown")
+        assert bag["bone"] == "torso"
+        if key in {"side", "three_quarter"}:
+            assert bag["z"] < coat["z"], key
+        else:
+            assert bag["z"] > coat["z"], key

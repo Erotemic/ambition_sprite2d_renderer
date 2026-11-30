@@ -1130,7 +1130,8 @@
     "front-left-arm-lower-11",
     "front-left-arm-lower-12",
     "front-left-arm-lower-13",
-    "front-left-arm-lower-14"
+    "front-left-arm-lower-14",
+    "front-left-arm-lower-15"
    ],
    "pivot": [
     880.0,
@@ -1203,7 +1204,8 @@
     "front-right-arm-lower-11",
     "front-right-arm-lower-12",
     "front-right-arm-lower-13",
-    "front-right-arm-lower-14"
+    "front-right-arm-lower-14",
+    "front-right-arm-lower-15"
    ],
    "pivot": [
     800.0,
