@@ -32,7 +32,7 @@ from typing import Dict
 
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
-from .magical_square_props import CREAM, GOLD, GOLD_DARK, INK, LILAC, LILAC_DARK, MINT, MINT_DARK, PINK, PINK_DARK, PINK_LIGHT, WOOD, star
+from .magical_square_props import CREAM, GOLD, GOLD_DARK, INK, LILAC, LILAC_DARK, MINT, MINT_DARK, PINK, PINK_DARK, PINK_LIGHT, WOOD, star, rounded_panel
 
 FLOOR = 640
 HOLLOW_FLOOR, HOLLOW_ROOF = 576, 64
@@ -242,28 +242,65 @@ def star_tree(c, k):
         c.put(c.mask(lambda p: p.ellipse(*xy(u-2.3,v-3.4),r*0.17,r*0.10)),CREAM)
 
 
-def beds(c, k):
-    c.put(c.mask(box(64, FLOOR - 8, 300, FLOOR)), WOOD_DARK)
-    c.put(c.mask(lambda p: [p.rect(x, FLOOR - 26, x + 5, FLOOR) for x in range(64, 300, 26)]), CREAM)
-    c.put(c.mask(box(60, FLOOR - 22, 304, FLOOR - 18)), CREAM)
-    for i, x in enumerate(range(80, 290, 22)):
-        flower(c, x, FLOOR - 34 - (i * 7) % 14, (GOLD, PINK_LIGHT, LILAC)[i % 3])
+def beds(c,k):
+    """A row of star flowers growing behind a small painted picket fence."""
+    f=FLOOR
+    c.put(c.mask(lambda p:p.poly([(58,f),(64,f-12),(95,f-19),(139,f-15),(188,f-21),(244,f-16),(291,f-19),(306,f-9),(308,f)])),WOOD_DARK)
+    c.put(c.mask(lambda p:p.line([(64,f-11),(95,f-16),(139,f-12),(188,f-18),(244,f-13),(291,f-16),(304,f-8)],3)),MINT_DARK)
+    # Varied curved stems and paired leaves, all rooted in the bed.
+    for i,x in enumerate(range(78,294,23)):
+        y=f-34-(i*7)%15
+        dx=(i%3-1)*5
+        stem=[(x,f-10),(x+dx*.45,f-24),(x+dx,y)]
+        c.put(c.mask(lambda p:p.line(stem,2.5)),mix(MINT_DARK,INK,.30))
+        for side in (-1,1):
+            yy=f-22+side*3
+            c.put(c.mask(lambda p:p.poly([(x,yy),(x+side*8,yy-6),(x+side*12,yy-7),(x+side*9,yy),(x,yy+3)])),MINT_DARK)
+            c.put(c.mask(lambda p:p.line([(x,yy+1),(x+side*8,yy-5)],1.2)),MINT)
+        r=7+(i%3)*.9
+        col=(GOLD,PINK_LIGHT,LILAC)[i%3]
+        star(c,x+dx,y,r+1.3,mix(col,INK,.48),.48)
+        star(c,x+dx,y,r,col,.48)
+        c.put(c.mask(lambda p:p.ellipse(x+dx,y,2.2)),CREAM)
+    # Little pointed fence posts, capped rails and round fasteners.
+    c.put(c.mask(box(60,f-13,304,f-8)),mix(CREAM,WOOD,.34))
+    c.put(c.mask(box(60,f-13,304,f-11)),CREAM)
+    for x in range(64,305,26):
+        pts=[(x-2,f),(x-2,f-23),(x+2,f-28),(x+6,f-23),(x+6,f)]
+        c.put(c.mask(lambda p:p.poly(pts)),mix(CREAM,INK,.28))
+        c.put(c.mask(box(x,f-22,x+4,f)),CREAM)
+        c.put(c.mask(lambda p:p.ellipse(x+2,f-10,1.3)),WOOD_DARK)
 
 
-def asleep(c, x, y, r, tilt=0.0, light=0.25):
-    """A star asleep: dim, its eyes shut, a faint glow left in it."""
-    c.put(c.mask(lambda p: p.ellipse(x, y, r * 1.5), blur=r * 0.45), GOLD, light)
-    pts = []
-    for i in range(10):
-        a = -math.pi / 2 + tilt + i * math.pi / 5
-        rr = r if i % 2 == 0 else r * 0.5
-        pts.append((x + rr * math.cos(a), y + rr * math.sin(a)))
-    c.put(c.mask(lambda p: p.poly(pts)), STAR_ASLEEP)
-    c.put(c.mask(lambda p: p.ellipse(x + r * 0.15, y + r * 0.2, r * 0.42)), STAR_ASLEEP_DARK, 0.35)
-    # Shut eyes: two little arcs, and a smile.
-    for ex in (-0.22, 0.22):
-        c.put(c.mask(lambda p: p.line([(x + (ex - 0.1) * r, y - 0.02 * r), (x + ex * r, y + 0.06 * r), (x + (ex + 0.1) * r, y - 0.02 * r)], max(1.0, r * 0.05))), INK)
-    c.put(c.mask(lambda p: p.line([(x - 0.08 * r, y + 0.22 * r), (x, y + 0.27 * r), (x + 0.08 * r, y + 0.22 * r)], max(0.8, r * 0.04))), INK, 0.7)
+def asleep(c,x,y,r,tilt=0.0,light=.25):
+    """A sleepy, rounded star. Facial features rotate with its body."""
+    ct,st=math.cos(tilt),math.sin(tilt)
+    def xy(u,v): return (x+r*(ct*u-st*v),y+r*(st*u+ct*v))
+    # Round the ten tips/valleys by cutting back each corner, then sampling
+    # a quadratic curve through the corner. This keeps the star's silhouette.
+    v=[(math.cos(-math.pi/2+i*math.pi/5)*(1 if i%2==0 else .50),
+        math.sin(-math.pi/2+i*math.pi/5)*(1 if i%2==0 else .50)) for i in range(10)]
+    pts=[]
+    for i,q in enumerate(v):
+        a,b=v[i-1],v[(i+1)%len(v)]
+        k=.13 if i%2==0 else .09
+        l=(q[0]+k*(a[0]-q[0]),q[1]+k*(a[1]-q[1]))
+        h=(q[0]+k*(b[0]-q[0]),q[1]+k*(b[1]-q[1]))
+        for j in range(6):
+            t=j/5
+            pts.append(((1-t)**2*l[0]+2*t*(1-t)*q[0]+t*t*h[0],(1-t)**2*l[1]+2*t*(1-t)*q[1]+t*t*h[1]))
+    if light>0:
+        c.put(c.mask(lambda p:p.ellipse(x,y,r*1.22),blur=r*.25),GOLD,light*.66)
+    c.put(c.mask(lambda p:p.poly([xy(u,v) for u,v in pts])),mix(STAR_ASLEEP_DARK,INK,.32))
+    face=c.mask(lambda p:p.poly([xy(u*.93,v*.93) for u,v in pts]))
+    c.put(face,STAR_ASLEEP)
+    c.put(face*c.mask(lambda p:p.poly([xy(-.8,.3),xy(-.24,.47),xy(.45,.37),xy(.85,.1),xy(.75,.88),xy(-.8,.9)])),STAR_ASLEEP_DARK,.32)
+    c.put(face*c.mask(lambda p:p.line([xy(-.19,-.52),xy(0,-.79),xy(.10,-.55)],max(.8,r*.065))),CREAM,.75)
+    for ex in (-.22,.22):
+        arc=[xy(ex+u,-.015+.08*math.sin(math.pi*(u+.115)/.23)) for u in (-.115,-.075,-.035,0,.035,.075,.115)]
+        c.put(c.mask(lambda p:p.line(arc,max(.9,r*.056))),INK)
+    c.put(c.mask(lambda p:p.line([xy(-.08,.23),xy(-.03,.27),xy(.03,.27),xy(.08,.23)],max(.7,r*.045))),INK,.85)
+    c.put(face*c.mask(lambda p:[p.ellipse(*xy(u,.16),max(1,r*.085),max(.7,r*.055)) for u in (-.36,.36)]),PINK_DARK,.38)
 
 
 def zzz(c, x, y, s):
@@ -273,13 +310,24 @@ def zzz(c, x, y, s):
 
 
 def heap(c, cx, n_back, seed):
+    """Nestle the little sleepers together, with a distinct heap at each site."""
     f = HOLLOW_FLOOR
-    for i in range(n_back):
-        dx = ((i * 41 + seed) % 180) - 90
-        r = 20 + (i * 7 + seed) % 10
-        asleep(c, cx + dx, f - r * 0.7 - (14 if abs(dx) < 50 else 0), r, tilt=((i * 13) % 7 - 3) * 0.12, light=0.08)
-    asleep(c, cx - 10, f - 54, 38, tilt=0.15, light=0.16)
-    zzz(c, cx + 26, f - 110, 11)
+    if n_back >= 7:
+        back = [(-49, 48, 29, -.22), (2, 66, 37, .10), (47, 47, 29, .20)]
+        front = [(-83, 22, -.15), (-45, 24, -.18), (-4, 26, .10),
+                 (39, 24, .29), (79, 22, .15)]
+    else:
+        back = [(-24, 60, 36, .13), (35, 44, 29, -.10)]
+        front = [(-70, 23, -.23), (-29, 25, .16), (14, 24, -.15), (56, 24, .26)]
+    for dx, dy, r, tilt in back:
+        asleep(c, cx + dx, f - dy, r, tilt, light=.09)
+    # Let the lower tips rest on the floor (the round tips are slightly
+    # inset from the mathematical vertices). The stars remain whole.
+    for dx, r, tilt in front:
+        extent = max(math.sin(-math.pi / 2 + i * math.pi / 5 + tilt) * (1 if i % 2 == 0 else .5)
+                     for i in range(10))
+        asleep(c, cx + dx, f - r * extent, r, tilt, light=.10)
+    zzz(c, cx + 29 + seed % 3, f - 109, 10)
 
 
 def star_heap(c, k):
@@ -332,31 +380,61 @@ ROOTS = (700, 2420)
 
 
 def star_roots(c, k):
+    """The roots curl out of the ceiling, bearing little dormant stars."""
     top = HOLLOW_ROOF
     x0, x1 = ROOTS
+    trunks, branches, lights, sleepy, beads = [], [], [], [], []
     for i, x in enumerate(range(x0 + 20, x1 - 20, 97)):
-        ln = 30 + (i * 37) % 60
-        c.put(c.mask(lambda p: p.line([(x, top), (x + (i % 3 - 1) * 8, top + ln)], 2.2)), LILAC_DARK)
+        length = 30 + (i * 37) % 57
+        dx = (i % 3 - 1) * 11
+        curve = [(x + dx * (j / 12)**1.4 + 3 * math.sin(j * math.pi / 12),
+                  top + length * j / 12) for j in range(13)]
+        trunks.append(curve)
+        lights.append([(a - 1.2, b) for a, b in curve[:8]])
+        for side, idx in ((-1, 3), (1, 6)):
+            bx, by = curve[idx]
+            branches.append([(bx, by), (bx + side * 8, by + 5),
+                             (bx + side * 13, by + 13), (bx + side * 11, by + 18)])
+        ex, ey = curve[-1]
         if i % 2 == 0:
-            asleep(c, x + (i % 3 - 1) * 8, top + ln + 10, 9 + i % 4, tilt=0.3 * (i % 3 - 1), light=0.15)
+            sleepy.append((ex, ey + 8, 9 + i % 4, .18 * (i % 3 - 1)))
         else:
-            c.put(c.mask(lambda p: p.ellipse(x + (i % 3 - 1) * 8, top + ln, 3)), GOLD_DARK, 0.6)
+            beads.append((ex, ey))
+    c.put(c.mask(lambda p: [p.line(q, 4.5) for q in trunks]), mix(LILAC_DARK, INK, .42))
+    c.put(c.mask(lambda p: [p.line(q, 2.5) for q in trunks]), LILAC_DARK)
+    c.put(c.mask(lambda p: [p.line(q, 1.1) for q in lights]), LILAC, .66)
+    c.put(c.mask(lambda p: [p.line(q, 1.5) for q in branches]), LILAC_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x,y,3.3) for x,y in beads]), GOLD_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x-.8,y-.8,1.5) for x,y in beads]), CREAM, .85)
+    for x,y,r,tilt in sleepy:
+        asleep(c, x, y, r, tilt, light=.10)
 
 
-def dune(c, x0, x1, top):
-    """A soft dune under a walk (`x0..x1` at `top`): a round rise, its lee
-    in shade, ripples of wind."""
-    w = x1 - x0
-    flare = 110
-    c.put(c.mask(lambda p: p.poly(mound(x0, x1, top, flare, True))), SAND)
-    c.put(c.mask(lambda p: p.poly([*slope(x1, x1 + flare, top, s_curve=True), *slope(x1 - 30, x1 + flare - 60, top + 10, s_curve=True)[::-1]])), SAND_DARK)
-    c.put(c.mask(box(x0, top, x1, top + 3)), SAND_LIGHT)
+def dune(c,x0,x1,top):
+    """A wind-shaped mound with a continuous flat gameplay crest."""
+    w=x1-x0; flare=110
+    pts=mound(x0,x1,top,flare,True)
+    land=c.mask(lambda p:p.poly(pts))
+    c.paint(land,c.ramp([(top,SAND_LIGHT),(top+20,SAND),(FLOOR,mix(SAND,SAND_DARK,.42))]))
+    # A narrow slip face follows the natural lee slope; not an extruded side.
+    lee=[*slope(x1,x1+flare,top,s_curve=True),*slope(x1-25,x1+flare-32,top+8,s_curve=True)[::-1]]
+    c.put(land*c.mask(lambda p:p.poly(lee)),mix(SAND,SAND_DARK,.63),.82)
+    c.put(c.mask(lambda p:p.line(pts,1.6)),mix(SAND_DARK,INK,.16),.65)
+    c.put(c.mask(box(x0,top,x1,top+2.5)),CREAM,.9)
+    # Wind ripples have curved, broken crests rather than straight ruled lines.
     for j in range(3):
-        y = top + 30 + j * 24
-        if y > FLOOR - 10:
-            break
-        c.put(c.mask(lambda p: p.line([(x0 - 10 - j * 14, y), (x0 + w * 0.4, y - 5), (x1 - 20 + j * 4, y + 2)], 1.4)), SAND_DARK, 0.5)
-    star(c, x0 + w * 0.7, top + 40, 4, GOLD_DARK)
+        y=top+28+j*29
+        if y>FLOOR-13: break
+        lines=[]
+        for a,b in ((x0-15-j*12,x0+w*.38),(x0+w*.47,x1+12+j*9)):
+            lines.append([(a+(b-a)*i/20,y+4*math.sin(i*math.pi/20)-3*math.sin(i*math.tau/20)) for i in range(21)])
+        c.put(land*c.mask(lambda p:[p.line(q,1.4) for q in lines]),SAND_DARK,.66)
+        c.put(land*c.mask(lambda p:[p.line([(x,y-2) for x,y in q],1) for q in lines]),CREAM,.52)
+    rng=c.rand('sand_grains',x0)
+    dots=[(rng.uniform(x0-70,x1+70),rng.uniform(top+12,FLOOR-8),rng.uniform(.8,1.6)) for _ in range(44)]
+    c.put(land*c.mask(lambda p:[p.ellipse(x,y,r,r*.65) for x,y,r in dots]),SAND_DARK,.55)
+    for x,y,r in ((x0+w*.72,top+40,4.6),(x0+w*.22,FLOOR-17,3.4)):
+        star(c,x,y,r,GOLD_DARK,.43)
 
 
 def dunes(c, k):
@@ -382,61 +460,92 @@ def dune_far(c, k):
     dune(c, *DUNE_C)
 
 
-def cart(c, k):
-    x, f = CART_X, FLOOR
-    # The bed, tipped: its east wheel off and lying by it.
-    bed = [(x - 70, f - 52), (x + 64, f - 30), (x + 60, f - 6), (x - 74, f - 28)]
-    c.put(c.mask(lambda p: p.poly(bed)), PINK)
-    c.put(c.mask(lambda p: p.poly([(x - 74, f - 28), (x + 60, f - 6), (x + 60, f - 12), (x - 72, f - 34)])), PINK_DARK)
-    c.put(c.mask(lambda p: p.line([(x - 70, f - 52), (x + 64, f - 30)], 3)), CREAM)
-    # The shafts it was pulled by, down in the sand.
-    c.put(c.mask(lambda p: p.line([(x - 72, f - 40), (x - 130, f - 4)], 3)), WOOD)
-    # Its west wheel, still on.
-    c.put(c.mask(lambda p: p.ring(x - 40, f - 22, 20, 4)), WOOD_DARK)
-    c.put(c.mask(lambda p: [p.line([(x - 40 + 18 * math.cos(a), f - 22 + 18 * math.sin(a)), (x - 40, f - 22)], 2) for a in (0.3, 1.35, 2.4, 3.45, 4.5, 5.55)]), WOOD)
-    c.put(c.mask(lambda p: p.ellipse(x - 40, f - 22, 4)), GOLD)
-    # The other, off and flat on the road.
-    c.put(c.mask(lambda p: p.ellipse(x + 104, f - 4, 22, 5)), WOOD_DARK)
-    c.put(c.mask(lambda p: p.ellipse(x + 104, f - 6, 16, 3)), WOOD)
-    # The load, spilled: stars, asleep where they rolled.
-    for dx, dy, r in ((-20, -66, 12), (10, -58, 10), (36, -46, 9), (82, -10, 9), (130, -10, 8)):
-        asleep(c, x + dx, f + dy, r, tilt=dx * 0.01, light=0.12)
+def cart(c,k):
+    """A broken pink star wagon, with one attached and one detached wheel."""
+    x,f=CART_X,FLOOR
+    edge=mix(PINK_DARK,INK,.52)
+    # The underside and the still-attached towing shaft follow the tipped bed.
+    c.put(c.mask(lambda p:p.line([(x-68,f-43),(x-128,f-6)],6)),INK)
+    c.put(c.mask(lambda p:p.line([(x-68,f-43),(x-128,f-6)],3.2)),WOOD)
+    c.put(c.mask(lambda p:p.line([(x-62,f-26),(x+55,f-7)],6)),WOOD_DARK)
+    # The load sits behind the side boards, not floating above the wagon.
+    for dx,dy,r,t in ((-42,-59,17,-.23),(-16,-67,19,.16),(8,-54,17,-.20),(35,-45,16,.30)):
+        asleep(c,x+dx,f+dy,r,t,light=.10)
+    pts=[(x-74,f-53),(x+66,f-30),(x+59,f-7),(x-70,f-29)]
+    bed=c.mask(lambda p:p.poly(pts)); c.put(bed,edge)
+    c.put(c.mask(lambda p:p.poly([(x-70,f-49),(x+62,f-28),(x+56,f-11),(x-67,f-32)])),PINK)
+    for t in (.34,.67):
+        c.put(c.mask(lambda p:p.line([(x-71,f-51+22*t),(x+64,f-29+19*t)],1.5)),PINK_DARK)
+    c.put(c.mask(lambda p:p.line([(x-74,f-53),(x+66,f-30)],4)),CREAM)
+    for dx in (-65,55):
+        y=f-52+(dx+74)*23/140
+        c.put(c.mask(lambda p:p.line([(x+dx,y),(x+dx-2,y+21)],4.2)),WOOD_DARK)
+        c.put(c.mask(lambda p:p.ellipse(x+dx,y+4,1.7)),GOLD)
+    star(c,x+9,f-28,7,GOLD_DARK); star(c,x+9,f-29,5.4,GOLD)
+    def wheel(wx,wy,r):
+        c.put(c.mask(lambda p:p.ring(wx,wy,r,5)),INK)
+        c.put(c.mask(lambda p:p.ring(wx,wy,r-1.3,3.3)),WOOD_DARK)
+        c.put(c.mask(lambda p:p.ring(wx,wy,r-2.2,1.1)),WOOD)
+        c.put(c.mask(lambda p:[p.line([(wx,wy),(wx+(r-4)*math.cos(a),wy+(r-4)*math.sin(a))],2.6) for a in [i*math.tau/8 for i in range(8)]]),WOOD_DARK)
+        c.put(c.mask(lambda p:p.ellipse(wx,wy,4.5)),INK)
+        c.put(c.mask(lambda p:p.ellipse(wx,wy,2.8)),GOLD)
+    wheel(x-40,f-22,20)
+    # The other wheel is off the axle, resting on the road beside the spill.
+    wheel(x+98,f-18,17)
+    for dx,dy,r,t in ((78,-12,10,-.18),(124,-10,9,.18)):
+        asleep(c,x+dx,f+dy,r,t,light=.10)
 
 
-def lamp(c, k):
-    x, f = LAMP_X, FLOOR
-    # The post, bent toward the castle; its star cold.
-    post = [(x - 4, f), (x + 4, f), (x + 6, f - 90), (x + 30, f - 150), (x + 24, f - 154), (x - 2, f - 94)]
-    c.put(c.mask(lambda p: p.poly(post)), LILAC_DARK)
-    c.put(c.mask(box(x - 12, f - 8, x + 12, f)), LILAC_DARK)
-    star(c, x + 34, f - 164, 11, STAR_ASLEEP_DARK, 0.5)
-    # The void's ink, climbing it from the ground, glossy.
-    goo = [(x - 26, f), (x + 26, f), (x + 14, f - 10), (x + 8, f - 40), (x + 10, f - 62), (x + 2, f - 58), (x - 2, f - 30), (x - 12, f - 12)]
-    c.put(c.mask(lambda p: p.poly(goo)), VOID)
-    c.put(c.mask(lambda p: [p.ellipse(x + 9, f - 64, 4, 6), p.ellipse(x - 20, f - 3, 9, 4)]), VOID)
-    c.put(c.mask(lambda p: p.line([(x + 4, f - 50), (x + 6, f - 24)], 1.4)), VOID_GLOSS, 0.8)
-    # A little of it drips from the arm; the castle is that way.
-    c.put(c.mask(lambda p: [p.ellipse(x + 22, f - 140, 3, 5), p.ellipse(x + 22, f - 118, 2, 3)]), VOID)
+def lamp(c,k):
+    """A broken star lantern being overtaken by monochrome Void."""
+    x,f=LAMP_X,FLOOR
+    pts=[(x,f-8),(x+1,f-86),(x+8,f-116),(x+26,f-151)]
+    c.put(c.mask(lambda p:p.line(pts,10)),INK)
+    c.put(c.mask(lambda p:p.line(pts,6)),LILAC_DARK)
+    c.put(c.mask(lambda p:p.line([(px-1.7,py) for px,py in pts],1.8)),LILAC)
+    rounded_panel(c,x-17,f-13,x+17,f,LILAC_DARK,INK,4,2)
+    rounded_panel(c,x-9,f-28,x+9,f-12,LILAC,INK,4,2)
+    # Ornamental finial, bracket and a cracked, dim star lantern.
+    c.put(c.mask(lambda p:p.line([(x+26,f-151),(x+34,f-152),(x+36,f-158)],4)),GOLD_DARK)
+    c.put(c.mask(lambda p:p.ellipse(x+35,f-166,17)),INK)
+    c.put(c.mask(lambda p:p.ellipse(x+35,f-166,14)),mix(STAR_ASLEEP_DARK,LILAC_DARK,.45))
+    star(c,x+35,f-166,12,STAR_ASLEEP,.48)
+    c.put(c.mask(lambda p:p.line([(x+37,f-176),(x+32,f-168),(x+38,f-163),(x+34,f-157)],1.4)),INK)
+    # Void runs as a connected pool up the pole. Use only neutral tones.
+    goo=[(x-29,f),(x-20,f-5),(x-13,f-7),(x-8,f-22),(x-3,f-29),(x-4,f-55),(x+2,f-69),(x+7,f-60),(x+6,f-40),(x+13,f-23),(x+14,f-10),(x+27,f-4),(x+29,f)]
+    c.put(c.mask(lambda p:p.poly(goo)),(12,12,12))
+    c.put(c.mask(lambda p:p.line(goo[1:-1],1.3)),(104,104,104),.85)
+    c.put(c.mask(lambda p:p.line([(x+2,f-60),(x+2,f-39),(x+9,f-24)],1.2)),(214,214,214),.70)
+    c.put(c.mask(lambda p:(p.ellipse(x+20,f-138,4,7),p.ellipse(x+20,f-119,2.5,4))), (10,10,10))
+    c.put(c.mask(lambda p:p.ellipse(x+19,f-141,1.1,2)),(180,180,180))
 
 
 PIPE_X = 1960
 
 
-def pipe(c, k):
-    x, f = PIPE_X, FLOOR
-    # The pipe: a body, a lip, highlights, as the old games had them, in pink.
-    c.put(c.mask(box(x - 30, f - 70, x + 30, f)), PINK)
-    c.put(c.mask(box(x - 38, f - 96, x + 38, f - 70)), PINK)
-    c.put(c.mask(box(x + 16, f - 70, x + 30, f)), PINK_DARK)
-    c.put(c.mask(box(x + 22, f - 96, x + 38, f - 70)), PINK_DARK)
-    c.put(c.mask(box(x - 24, f - 66, x - 16, f - 4)), PINK_LIGHT)
-    c.put(c.mask(box(x - 32, f - 92, x - 24, f - 74)), PINK_LIGHT)
-    c.put(c.mask(box(x - 38, f - 72, x + 38, f - 69)), PINK_DARK)
-    # Her name on a plate, and a mat.
-    c.put(c.mask(box(x - 22, f - 50, x + 22, f - 36)), CREAM)
-    c.put(c.mask(lambda p: [p.rect(x - 16 + i * 8, f - 45, x - 12 + i * 8, f - 41) for i in range(5)]), INK, 0.7)
-    c.put(c.mask(lambda p: p.ellipse(x + 50, f - 2, 18, 3)), LILAC)
-    star(c, x, f - 82, 6, GOLD)
+def pipe(c,k):
+    """Mary-O's pink pipe, with ceramic fittings, name medallion and mat."""
+    x,f=PIPE_X,FLOOR
+    edge=mix(PINK_DARK,INK,.48)
+    # Orthographic cylindrical body with a broad collar and a fine seam.
+    c.put(c.mask(box(x-30,f-72,x+30,f)),edge)
+    body=c.mask(box(x-27,f-72,x+27,f))
+    c.put(body,PINK)
+    c.put(c.mask(box(x-24,f-68,x-18,f-6)),PINK_LIGHT,.85)
+    c.put(c.mask(box(x+20,f-68,x+27,f-6)),PINK_DARK,.85)
+    c.put(c.mask(box(x-27,f-7,x+27,f)),PINK_DARK)
+    rounded_panel(c,x-38,f-96,x+38,f-69,PINK,edge,5,3)
+    c.put(c.mask(box(x-33,f-92,x+33,f-88)),PINK_LIGHT)
+    c.put(c.mask(box(x-34,f-75,x+34,f-72)),PINK_DARK)
+    # A monogram on a gold-edged plaque, rather than fake text blocks.
+    rounded_panel(c,x-22,f-54,x+22,f-33,CREAM,GOLD_DARK,5,2)
+    c.put(c.mask(lambda p:p.line([(x-13,f-38),(x-13,f-49),(x-7,f-43),(x-1,f-49),(x-1,f-38)],2.2)),INK)
+    c.put(c.mask(lambda p:p.ring(x+9,f-43,5.3,2)),INK)
+    for xx in (x-17,x+17): c.put(c.mask(lambda p:p.ellipse(xx,f-43,1.3)),GOLD_DARK)
+    star(c,x,f-82,7,GOLD_DARK,.45); star(c,x,f-82,5.5,GOLD,.45)
+    # Small woven welcome mat beside the pipe, confined to its ground footprint.
+    rounded_panel(c,x+32,f-7,x+68,f,LILAC_DARK,INK,3,1.3)
+    c.put(c.mask(lambda p:[p.line([(xx,f-5),(xx,f-1)],.9) for xx in range(x+35,x+67,4)]),LILAC)
 
 
 PIECES: Dict[str, Piece] = {
