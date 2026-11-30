@@ -455,8 +455,7 @@ def paint_visage(c,o):
     c.poly([P(-8,-22),P(5,-28),P(12,-9),P(14,13),P(5,22),P(-10,19),P(-15,11)],colour(FACE,FACE_SHADE,.72),None)
     c.poly([P(-8,-22),P(0,-27),P(2,10),P(-6,17),P(-15,11)],colour(FACE,QUARTZ,.39),None)
     c.line([P(-7,17),P(1,20),P(8,17)],colour(FACE_SHADE,INK,.38),1.7)
-    c.line([P(-43,-53),P(-19,-58),P(8,-57)],colour(FACE,FACE_SHADE,.32),1.3)
-    curved_line(c,o,[(-26,-43),(-12,-46),(9,-46),(25,-42)],colour(FACE,FACE_SHADE,.29),1.15)
+    curved_line(c,o,[(-29,-38),(-20,-40),(-11,-39),(-5,-37)],colour(FACE,FACE_SHADE,.29),1.15)
     c.line([P(49,-40),P(42,-32),P(45,-24)],colour(FACE,FACE_SHADE,.59),1.4)
     c.line([P(-60,12),P(-54,17),P(-56,24)],colour(FACE,FACE_SHADE,.58),1.4)
     rng=Random(284)
@@ -521,7 +520,7 @@ def mouth(c,o,shout,hurt):
 
 
 def crown_root(c,o):
-    # A narrow ridge of back/crown rock is the provisional weak-spot location.
+    # Mineral outcrops rise from the rock behind the hair.
     sculpt(c,o,[(-68,27),(-71,-5),(-47,-31),(-16,-37),(15,-36),(49,-27),(71,-4),(67,28)],HAIR,light=.38,rim=.16)
     for side in (-1,1):
         crystal(c,add(o,(side*45,6)),add(o,(side*61,-38)),10,(155,175,188),light=.12)
@@ -529,12 +528,77 @@ def crown_root(c,o):
     bismuth_crystal(c,add(o,(-2,-28)),20,20,-7,seed=11,levels=4,shade=.88)
 
 
-def crown_shutter(c,o,side):
-    pts=[(side*x,y) for x,y in [(-4,-20),(5,-25),(25,-30),(43,-12),(39,8),(18,20),(-4,22)]]
-    sculpt(c,o,pts,HAIR,light=.60,rim=.17,rounds=0,weight=2.6)
-    c.poly([add(o,(side*x,y)) for x,y in [(3,-17),(25,-25),(36,-13),(16,-9)]],colour(OXIDES[0 if side<0 else 3],HAIR,.46),None)
-    c.line([add(o,(side*3,-16)),add(o,(side*24,-25)),add(o,(side*39,-12))],colour(HAIR,QUARTZ,.53),1.8)
-    c.line([add(o,(side*4,4)),add(o,(side*17,-1)),add(o,(side*33,3))],colour(HAIR,INK,.36),1.35)
+def forehead_lock(c,o):
+    """A stone fringe grows from the crown and sweeps to one temple."""
+    pts=[(-53,-71),(-43,-86),(-22,-94),(3,-94),(23,-88),(30,-77),
+         (17,-78),(0,-72),(-16,-61),(-32,-53),(-43,-39),(-46,-27),
+         (-54,-36),(-59,-50),(-58,-62)]
+    tone=colour(HAIR,QUARTZ,.09)
+    sculpt(c,o,pts,tone,light=.61,rim=.14,rounds=1,weight=2.5)
+    curved_line(c,o,[(-46,-48),(-38,-72),(-10,-85),(17,-84)],
+                colour(tone,QUARTZ,.43),2.7)
+    curved_line(c,o,[(-48,-39),(-37,-62),(-17,-72),(-3,-78)],
+                colour(tone,INK,.38),1.65)
+    c.line([add(o,p) for p in [(-38,-60),(-28,-61),(-24,-68)]],
+           colour(tone,QUARTZ,.25),1.2)
+
+
+# The fault is part of the forehead. Its endpoints and branches remain fixed
+# as the rock edges separate. Coordinates are relative to the core pivot.
+FOREHEAD_FAULT = [(-39,-8),(-26,-5),(-17,-9),(-6,1),(2,-2),
+                  (21,5),(28,-2),(38,1),(45,-1)]
+FOREHEAD_SPREAD = [0,.24,.57,1.,.84,.70,.38,.16,0]
+
+
+def forehead_fault(c,o,opening,power):
+    """Draw the recessed mineral fault and its illuminated stone edges."""
+    def P(pts): return [add(o,p) for p in pts]
+    seam=FOREHEAD_FAULT
+    # The break follows a jagged seam, not the outline of a separate gem.
+    # A narrow contact crack remains when the forehead is closed.
+    upper=[(x-.8*opening*w,y-(1.0+8.5*opening)*w)
+           for (x,y),w in zip(seam,FOREHEAD_SPREAD)]
+    lower=[(x+1.4*opening*w,y+(1.0+9.5*opening)*w)
+           for (x,y),w in zip(seam,FOREHEAD_SPREAD)]
+    heat=min(1.,opening*.82+power*.36)
+    shadow=colour(FACE_SHADE,INK,.65)
+    # The branching fractures taper into the face stone. They do not move
+    # with the widening central cavity.
+    branches=[([upper[2],(-15,-17),(-20,-23)],(1.65,.85)),
+              ([lower[3],(-10,14),(-5,18)],(1.7,.85)),
+              ([upper[6],(30,-10),(38,-13)],(1.45,.7)),
+              ([lower[7],(42,12)],(1.1,))]
+    for pts,widths in branches:
+        for (a,b),width in zip(zip(pts,pts[1:]),widths):
+            c.line(P([a,b]),colour(shadow,COPPER,heat*.55),width)
+    c.poly(P(upper+lower[::-1]),shadow,None)
+    if opening>.01:
+        # Recessed faces follow the irregular edges. The upper wall stays
+        # in shade and the lower lip catches light from the ore.
+        middle=[mix(a,b,.50) for a,b in zip(upper,lower)]
+        inner_top=[mix(a,b,.40) for a,b in zip(upper,lower)]
+        inner_bottom=[mix(a,b,.79) for a,b in zip(upper,lower)]
+        gold=colour(COPPER,AMBER,.45+.45*heat)
+        light=colour(AMBER,IVORY,.24+.60*heat)
+        c.poly(P(upper+inner_top[::-1]),colour(shadow,COPPER,.28+.28*heat),None)
+        c.poly(P(inner_bottom+lower[::-1]),colour(FACE,AMBER,.30+.32*heat),None)
+        c.poly(P(inner_top+inner_bottom[::-1]),gold,None)
+        for k in range(1,len(seam)-2):
+            a,b=inner_top[k:k+2]
+            d,e=inner_bottom[k:k+2]
+            c.poly(P([a,b,d]),colour(gold,light,.28+.14*(k%3)),None)
+            c.poly(P([b,e,d]),colour(gold,COPPER,.25+.09*(k%2)),None)
+        c.line(P(middle[2:5]),light,.8+1.7*opening)
+        c.line(P(middle[5:7]),colour(light,AMBER,.35),.7+opening)
+    c.line(P(upper),colour(shadow,FACE_SHADE,.20),1.05)
+    c.line(P(lower),colour(FACE_SHADE,AMBER,.20+.63*heat),.9+opening*.7)
+    # A warm highlight along the surrounding forehead shows the emitted
+    # light without a detached halo or a change to the face silhouette.
+    if opening>.01:
+        lip=[(x,y+2.3*w) for (x,y),w in zip(lower,FOREHEAD_SPREAD)]
+        c.line(P(lip[1:-1]),colour(FACE,AMBER,.32+.47*heat),1.4+opening*.6)
+    elif heat>.23:
+        c.line(P(seam[2:7]),colour(FACE_SHADE,AMBER,min(1.,heat*1.5)),1.05)
 
 
 UPPER_GIANT=[(-34,-17),(-12,-27),(17,-23),(34,-7),(35,26),(27,62),(22,94),(2,113),(-22,104),(-33,67),(-37,23)]
@@ -722,15 +786,14 @@ def render_frame(row,index,count):
     piece(scene,'eyes_brows',head,lambda c,o:maternal_eyes(c,o,*expr),key=expr,angle=ha,scale_y=sy)
     ex=(round(q.shout*4)/4,round(q.hurt*4)/4)
     piece(scene,'jaw',hpos(0,43),lambda c,o:mouth(c,o,*ex),key=ex,angle=ha,scale_y=sy)
-    # Mineral coronet: expose the core on the upper/back ridge, not a
-    # chest plate. This is a visual cue only; fight vulnerability is unchanged.
-    crest=hpos(0,-84)
-    charge=round((.26+.74*max(q.opening,q.energy))*4)/4
-    # When shut, draw the continuous crown shutters with an overlap.
-    piece(scene,'amber_core',crest,lambda c,o:core(c,o,1.10,charge),key=charge,angle=ha,scale_y=sy)
-    for side,label in ((-1,'left'),(1,'right')):
-        a=hpos(side*(1+36*q.opening+12*f),-84-6*q.opening)
-        piece(scene,label+'_crown_shutter',a,lambda c,o,s=side:crown_shutter(c,o,s),angle=ha-side*(16*q.opening+12*f),scale_y=sy)
+    # The core stays attached to the forehead. Quantized aperture and
+    # charge states reuse rasters across frames and retain the pose timing.
+    crest=hpos(0,-51)
+    opening=round(q.opening*8)/8
+    charge=round(q.energy*4)/4
+    piece(scene,'amber_core',crest,lambda c,o:forehead_fault(c,o,opening,charge),
+          key=(opening,charge),angle=ha,scale_y=sy)
+    piece(scene,'forehead_stone_lock',head,forehead_lock,angle=ha,scale_y=sy)
     for args in hands:hand_art(scene,*args,q)
     if q.flare>.01:
         for k in range(4):
@@ -745,19 +808,18 @@ ACTOR_METADATA = {
     'body': {'body_plan': 'Quadruped', 'body_kind': 'Wide', 'mass_class': 'Heavy', 'locomotion_hint': 'Walk'},
     'animation_bindings': {'default': {'animation':'idle','events':[]}},
     'tags': ['boss','science','mine','elemental'],
-    'authoring_description': 'An ancient maternal mountain spirit: massive quartz and bismuth outcrops on a layered mobile stone carapace, a weathered carved face, articulated legs and enormous hands. The amber core lies on the crown/back ridge. Rise, stand_idle, walk and lower are art-only motion clips. World depth, hand platforms, collision and vulnerability remain runtime policy.',
+    'authoring_description': 'An ancient maternal mountain spirit: massive quartz and bismuth outcrops on a layered mobile stone carapace, a weathered carved face, articulated legs and enormous hands. The amber core glows inside a fault in the forehead, framed by three prominent stone locks. Rise, stand_idle, walk and lower are art-only motion clips. World depth, hand platforms, collision and vulnerability remain runtime policy.',
 }
 # Keep existing rows/counts/timings. A future boss conductor may drive the
 # hands independently and place the mantle behind the actors in world depth.
 TWEENS=[r for r,_,_ in ROWS if r!='death_idle']
-TRACK_PARENTS={'eyes_brows':'head','jaw':'head','head_mane':'head','back_crown':'head','amber_core':'head',
+TRACK_PARENTS={'eyes_brows':'head','jaw':'head','head_mane':'head','back_crown':'head','amber_core':'head','forehead_stone_lock':'head',
                'dorsal_ridge':'background_mantle','thorax':'background_mantle'}
 for label in ('left','right'):
     TRACK_PARENTS[label+'_dorsal_outcrop']='background_mantle'
     # Only dorsal and digit relationships are hierarchical. Limb placement
     # is solved in world space so tweening cannot apply a second FK transform.
     for k in range(2):TRACK_PARENTS[label+'_stone_lock_'+str(k)]='head'
-    TRACK_PARENTS[label+'_crown_shutter']='head'
     for k in range(4):TRACK_PARENTS[label+'_finger_'+str(k)]=label+'_palm'
     TRACK_PARENTS[label+'_thumb']=label+'_palm'
     TRACK_PARENTS[label+'_palm_seam']=label+'_palm'
