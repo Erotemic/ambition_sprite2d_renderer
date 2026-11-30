@@ -1565,7 +1565,7 @@ def build_spritesheet(outdir: Path) -> List[Path]:
     # sheet (catalog id `gnu_ton`); it shares the body/hands packed layout so the
     # one published record drives all three textures.
     alias_path = outdir / f"{TARGET_NAME}_spritesheet.png"
-    layer_pages["full"][0].save(str(alias_path), "PNG")
+    shutil.copyfile(outdir / f"{TARGET_NAME}_full_spritesheet.png", alias_path)
     outputs.append(alias_path)
 
     parts_doc = {
@@ -1596,9 +1596,8 @@ def build_spritesheet(outdir: Path) -> List[Path]:
     # the SAME rows_meta (identical placement) and the same runtime body_metrics
     # (same giant). giant_gnu_body = the scholar-less body page; giant_gnu_hands
     # = the (identical) hands page; the alias composites the two (hands z-front).
-    giant_hands_page = layer_pages["hands"][0]
     giant_hands_path = outdir / f"{GIANT_TARGET_NAME}_hands_spritesheet.png"
-    giant_hands_page.save(str(giant_hands_path), "PNG")
+    shutil.copyfile(outdir / f"{TARGET_NAME}_hands_spritesheet.png", giant_hands_path)
     outputs.append(giant_hands_path)
     giant_page_names = [f"{GIANT_TARGET_NAME}_spritesheet.png"] + [
         f"{GIANT_TARGET_NAME}_spritesheet.{k}.png" for k in range(1, num_pages)
@@ -1669,7 +1668,7 @@ def build_spritesheet(outdir: Path) -> List[Path]:
         encoding="utf8",
     )
     outputs.append(hands_ron_path)
-    del layer_pages, giant_body_page, giant_hands_page, giant_flipbook
+    del layer_pages, giant_body_page, giant_flipbook
 
     # ── ADR 0020 RIDER: gnu_ton_rider (scholar alone, own tight-trim sheet) ───
     # Packed SEPARATELY from the giant (its own atlas/off), so it is NOT lockstep
