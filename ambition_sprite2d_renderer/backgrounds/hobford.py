@@ -1,22 +1,11 @@
-"""The scenes of Hobford, level 1: hill country joined to the gate network
-last year (`docs/planning/game/level-1.md` in the game repository).
+"""The scenes of Hobford, level 1: hill country joined to the gate network.
 
-- `hobford`: the open country on a clear morning. Rolling hills in fields
-  and hedgerows, a few dry-stone walls, the village down by the stream with
-  its mill, and on the east hill the old stone ring with new steel on it: a
-  scaffold, a crane arm, cable poles marching up to it. Near the play: a
-  hedge bank, a fence of split rails, an oak.
-- `hobford_gateside`: the same country without the ring and its steel, for
-  the rooms where the ring stands in the play itself (a landmark is in one
-  place: the background of its own room does not paint it again far off).
-- `hobford_woods`: the same morning under broadleaf trees: trunks in rows
-  that go paler with distance, light coming through the canopy.
-- `creator_workshop`: the inside of the Creator's barn: plank walls, the
-  roof trusses, a window of morning light, a pegboard of tools, shelves of
-  parts boxes.
-
-Each is a working place, not a postcard: the steel on the ring is new and
-does not match the stone.
+- `hobford`: the cultivated valley, small distant cottages, hedges and an oak.
+- `hobford_gateside`: open upland pastures viewed from the higher ground.
+  Both are landscapes in their own right. The gate itself is a playable-plane
+  landmark, never a second ring painted into the scenery.
+- `hobford_woods`: the same morning under broadleaf trees.
+- `creator_workshop`: the inside of the Creator's barn.
 """
 
 from __future__ import annotations
@@ -73,41 +62,22 @@ def _mill(walls: Pen, roofs: Pen, wheel: Pen, u: float, foot: float, w: float) -
         wheel.line([(cu - np.cos(a) * r, cv - np.sin(a) * r), (cu + np.cos(a) * r, cv + np.sin(a) * r)], w * 0.02)
 
 
-def _ring(stone: Pen, steel: Pen, cu: float, foot: float, r: float) -> None:
-    """The old ring on its hill: a triangle of stone (the network's rings are
-    triangles) on a stepped plinth, with new steel round it: two towers of
-    scaffold, a crane arm, cable poles."""
-    stone.rect(cu - r * 1.25, foot - r * 0.16, cu + r * 1.25, foot + 0.01)
-    stone.rect(cu - r * 1.05, foot - r * 0.30, cu + r * 1.05, foot - r * 0.14)
-    apex, left, right = (cu, foot - r * 2.35), (cu - r * 1.10, foot - r * 0.28), (cu + r * 1.10, foot - r * 0.28)
-    stone.line([left, apex, right, left], r * 0.22)
-    for side in (-1, 1):
-        x = cu + side * r * 1.45
-        steel.rect(x - r * 0.10, foot - r * 2.45, x - r * 0.07, foot)
-        steel.rect(x + r * 0.07, foot - r * 2.45, x + r * 0.10, foot)
-        for k in range(7):
-            y = foot - r * 0.35 * (k + 1)
-            steel.line([(x - r * 0.09, y), (x + r * 0.09, y - r * 0.32)], r * 0.025)
-            steel.rect(x - r * 0.10, y - r * 0.02, x + r * 0.10, y + r * 0.01)
-    # The crane: a mast on the right tower and its arm over the ring.
-    x = cu + r * 1.45
-    steel.rect(x - r * 0.04, foot - r * 3.1, x + r * 0.04, foot - r * 2.4)
-    steel.line([(x + r * 0.5, foot - r * 3.0), (cu - r * 0.6, foot - r * 3.0)], r * 0.05)
-    steel.line([(x, foot - r * 3.3), (cu - r * 0.6, foot - r * 3.0)], r * 0.015)
-    steel.line([(cu - r * 0.2, foot - r * 3.0), (cu - r * 0.2, foot - r * 2.55)], r * 0.012)
-
-
 def hobford(layer_key: str, art: Art) -> np.ndarray:
-    return _country(layer_key, art, ring=True)
+    return _country(layer_key, art)
 
 
 def hobford_gateside(layer_key: str, art: Art) -> np.ndarray:
-    # Drawn from the country's own seed, so its hills, fields and clouds are
-    # the ones the next room shows.
-    return _country(layer_key, Art(art.size, "hobford", layer_key), ring=False)
+    from .fantasy_uplands import far_pastures, near_pasture
+
+    if layer_key == "far_backplate":
+        return far_pastures(art, HOBFORD)
+    if layer_key == "near_background":
+        return near_pasture(art, HOBFORD)
+    # Same region and weather, independently seeded horizon and atmosphere.
+    return _country(layer_key, art)
 
 
-def _country(layer_key: str, art: Art, *, ring: bool) -> np.ndarray:
+def _country(layer_key: str, art: Art) -> np.ndarray:
     p = HOBFORD
     sun_at = (0.30, 0.34)
     if layer_key == "sky":
@@ -129,13 +99,11 @@ def _country(layer_key: str, art: Art, *, ring: bool) -> np.ndarray:
     if layer_key == "far_backplate":
         rng = art.rand("hobford country")
         ground, line = art.ridge("valley", HORIZON + 0.025, 0.035, cells=2.0, octaves=3, sharp=0.2)
-        # The east hill, where the ring stands.
-        hill, hill_line = art.ridge("ring hill", HORIZON - 0.02, 0.025, cells=1.2, octaves=3)
+        # The higher ground on the east side of the valley.
+        hill, _ = art.ridge("ring hill", HORIZON - 0.02, 0.025, cells=1.2, octaves=3)
         hill = hill * smoothstep(0.55, 0.68, art.u)
         # Fields: bands of colour across the slopes, cut by hedges.
         fields = art.noise("fields", cells=6.0, octaves=2)
-        stone, stone_pen = art.drawing()
-        steel, steel_pen = art.drawing()
         walls, wall_pen = art.drawing()
         roofs, roof_pen = art.drawing()
         wheel, wheel_pen = art.drawing()
@@ -158,16 +126,6 @@ def _country(layer_key: str, art: Art, *, ring: bool) -> np.ndarray:
         mill_foot = float(line[int(mill_u * art.n)]) + 0.006
         _mill(wall_pen, roof_pen, wheel_pen, mill_u, mill_foot, 0.04)
         houses.append((mill_u, mill_foot, .04, .038))
-        # The ring on the east hill, and the cable poles up to it.
-        cu = 0.78
-        foot = float(hill_line[int(cu * art.n)]) + 0.004
-        if ring:
-            _ring(stone_pen, steel_pen, cu, foot, 0.035)
-        for k in range(6 if ring else 0):
-            pu = 0.50 + k * 0.045
-            pv = float(np.minimum(line, hill_line)[int(pu * art.n)]) if pu > 0.55 else float(line[int(pu * art.n)])
-            steel_pen.rect(pu - 0.0012, pv - 0.05, pu + 0.0012, pv)
-            steel_pen.rect(pu - 0.006, pv - 0.05, pu + 0.006, pv - 0.047)
         land = np.clip(np.maximum(ground, hill), 0, 1)
         air = p["low"]
         layer = solid(art, land, mix(p["hill_mid"], air, 0.30), mix(p["hill_mid"], air, 0.10), HORIZON - 0.05, HORIZON + 0.08, "turf", 0.05)
@@ -178,8 +136,6 @@ def _country(layer_key: str, art: Art, *, ring: bool) -> np.ndarray:
         art.put(layer, art.mask_of(walls), mix(p["wall"], air, 0.40))
         art.put(layer, art.mask_of(roofs), mix(p["roof"], air, 0.25))
         art.put(layer, art.mask_of(wheel), mix(p["timber"], air, 0.30))
-        art.put(layer, art.mask_of(stone), mix(p["stone"], air, 0.25))
-        art.put(layer, art.mask_of(steel), mix(p["steel"], air, 0.30))
         details = LandscapeBrush(art)
         for x, y, w, h in houses:
             # Shadowed gable, dark door and modest window mullions. Keep
@@ -194,9 +150,8 @@ def _country(layer_key: str, art: Art, *, ring: bool) -> np.ndarray:
                 details.line([(x+w*cx,y-h*.77),(x+w*cx,y-h*.55)],w*.025,mix(p["wall"],air,.35))
         details.composite(layer)
 
-        body = np.clip(np.maximum.reduce([land, art.mask_of(walls), art.mask_of(roofs), art.mask_of(stone), art.mask_of(steel)]), 0, 1)
+        body = np.clip(np.maximum.reduce([land, art.mask_of(walls), art.mask_of(roofs)]), 0, 1)
         art.light(layer, art.rim(body, 0.003, 0.003, 0.5) * body, p["sun"], 0.30)
-        art.light(layer, art.mask_of(steel) * art.rim(art.mask_of(steel), 0.002, 0.0, 0.0), p["steel_light"], 0.45)
         haze(art, layer, p["mist"], 0.11)
         art.tint(layer, art.band(HORIZON + 0.085, .17, 1.4), p["mist"], .21)
         return layer
