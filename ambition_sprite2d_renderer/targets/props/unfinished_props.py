@@ -4,7 +4,7 @@ building (gate address INSTALLING, `docs/planning/game/unfinished-dimension.md`)
 The rooms are written by
 `game/ambition_map_assets/ambition_content/generators/unfinished/make_specs.py`.
 Each piece is drawn in its room's coordinates (`_district_props`): where the
-room places a walk line (a deck of the scaffold), the piece draws the light
+room places a walk line, the piece draws the light
 top edge of it at that y. The numbers here are the generator's; change them
 together.
 
@@ -14,7 +14,9 @@ yellow of a hard hat.
 
 - The Staging Area (floor y 640): the site cabin; the survey post (the
   easel and the theodolite); three trees, painted on one side and still a
-  drawing on the other; the scaffold, its decks at y 512 and 384.
+  drawing on the other; what the scaffold carries (its hazard board, a hard
+  hat, a lamp). The scaffold, its decks at y 512 and 384, is the room's
+  Structure cells.
 - The Draft (the built ground's floor y 640, the void under it): the
   ground's torn edge and the water that runs off it; the cranes' cables
   down to the slabs and the painter's platform, and the outlines of the
@@ -35,7 +37,7 @@ from typing import Dict
 import numpy as np
 
 from ._district_props import Piece, targets
-from ._town_kit import box, mix, scale
+from ._town_kit import box, mix
 
 PAL = {
     "stone": (170, 164, 158), "stone_light": (210, 206, 200), "trim": (232, 190, 70), "dark": (30, 28, 30),
@@ -75,8 +77,6 @@ SCAFFOLD_STEPS = ((1648, 1760, 576), (2032, 2144, 448), (2128, 2240, 512), (2208
 SLABS = ((700, 860, 640), (960, 1120, 576), (1220, 1380, 640), (1740, 1900, 640), (2000, 2160, 576))
 PAINTER = (1460, 1640, 560)
 UNBUILT = ((870, 950, 720), (1500, 1580, 738), (1910, 1990, 700))
-INSPECTION_DECKS = ((608, 640, 640), (640, 1008, 800), (1056, 1456, 768))
-INSPECTION_LADDERS = ((656, 592, 800), (1408, 496, 768))
 VOID_TOP = 1120
 #: The Site Office.
 OFFICE_FLOOR = 512
@@ -183,42 +183,6 @@ def half_trees(c, k):
         c.put(c.mask(box(tx, cy - r - 4, tx + 2, g)) * np.clip(crown + trunk, 0, 1), HAT, 0.8)
 
 
-def scaffold(c, k):
-    """The scaffold: two posts, decks at y 512 and 384, crossed braces, a
-    lamp, and a hard hat left on the top deck."""
-    x0, x1 = SCAFFOLD
-    for x in (x0, x1 - 8):
-        c.put(c.mask(box(x, 340, x + 8, FLOOR)), STEEL)
-        c.tone(c.mask(box(x + 5, 340, x + 8, FLOOR)), -0.2)
-    for ya, yb in ((FLOOR, DECKS[0]), (DECKS[0], DECKS[1])):
-        c.put(c.mask(lambda p: (p.line([(x0 + 4, ya), (x1 - 4, yb + 12)], 3), p.line([(x1 - 4, ya), (x0 + 4, yb + 12)], 3))), STEEL_LIGHT, 0.8)
-    for y in DECKS:
-        c.put(c.mask(box(x0 - 6, y, x1 + 6, y + 12)), WOOD)
-        c.put(c.mask(lambda p: [p.rect(x, y, x + 1.5, y + 12) for x in np.arange(x0, x1, 30)]), WOOD_DARK)
-        walk_top(c, x0 - 6, x1 + 6, y, WOOD)
-    c.put(c.mask(lambda p: ([p.rect(x, 340, x + 3, DECKS[1]) for x in (x0 + 4, x1 - 7)], p.rect(x0, 350, x1, 354))), STEEL_LIGHT)
-    # The board for its sign, hazard-striped, hung under the top deck.
-    stripes(c, x0 + 20, DECKS[1] + 30, x1 - 20, DECKS[1] + 38)
-    c.put(c.mask(lambda p: p.poly([(x1 - 50, DECKS[1]), (x1 - 20, DECKS[1]), (x1 - 24, DECKS[1] - 10), (x1 - 35, DECKS[1] - 16), (x1 - 46, DECKS[1] - 10)])), HAT)
-    c.put(c.mask(lambda p: p.ellipse(x1 - 2, DECKS[0] + 24, 5)), STEEL_DARK)
-    c.light(c.mask(lambda p: p.ellipse(x1 - 2, DECKS[0] + 34, 40, 30), blur=12), LAMP, 0.4)
-
-    for left, right, top in SCAFFOLD_STEPS:
-        post_a, post_b = left + 14, right - 14
-        c.put(c.mask(lambda p: (
-            p.line([(post_a, top + 12), (post_b, FLOOR - 5)], 3),
-            p.line([(post_b, top + 12), (post_a, FLOOR - 5)], 3),
-        )), STEEL_LIGHT)
-        c.put(c.mask(lambda p: [
-            (p.rect(x - 3, top + 10, x + 3, FLOOR - 4), p.rect(x - 8, FLOOR - 4, x + 8, FLOOR))
-            for x in (post_a, post_b)
-        ]), STEEL)
-        c.put(c.mask(box(left, top, right, top + 12)), WOOD)
-        stripes(c, left, top + 7, left + 16, top + 12)
-        stripes(c, right - 16, top + 7, right, top + 12)
-        walk_top(c, left, right, top, WOOD)
-
-
 # ---------------------------------------------------------------------------
 # The Draft
 # ---------------------------------------------------------------------------
@@ -265,32 +229,6 @@ def cranes(c, k):
         c.put(c.mask(box(x, ptop - 18, x + 16, ptop - 15)), STEEL_LIGHT)
     for x0, x1, y in UNBUILT:
         wire_box(c, x0, y, x1, y + 24)
-
-
-def inspection_scaffold(c, k):
-    """Draw the inspection decks and the ladders beside the suspended slabs."""
-    for x, slab_bottom, deck_top in ((728, 672, 800), (820, 672, 800),
-                                     (1080, 608, 768), (1256, 672, 768), (1344, 672, 768)):
-        c.put(c.mask(box(x - 2, slab_bottom, x + 2, deck_top)), STEEL_LIGHT)
-        c.put(c.mask(box(x - 5, slab_bottom, x + 5, slab_bottom + 7)), STEEL)
-    for x0, x1, top in INSPECTION_DECKS:
-        c.put(c.mask(box(x0, top, x1, top + 16)), STEEL)
-        c.put(c.mask(box(x0 + 2, top + 3, x1 - 2, top + 9)), WOOD)
-        c.put(c.mask(lambda p: [p.rect(x, top + 3, x + 2, top + 9)
-                                for x in range(x0 + 16, x1, 16)]), WOOD_DARK)
-        walk_top(c, x0, x1, top, HAT)
-        stripes(c, x0, top + 9, x0 + 16, top + 16)
-        stripes(c, x1 - 16, top + 9, x1, top + 16)
-        bevel = min(32, (x1 - x0) // 3)
-        c.put(c.mask(lambda p: p.line(
-            [(x0 + 8, top + 16), (x0 + bevel, top + 32),
-             (x1 - bevel, top + 32), (x1 - 8, top + 16)], 4
-        )), STEEL)
-    for x, top, bottom in INSPECTION_LADDERS:
-        c.put(c.mask(lambda p: [p.rect(rail, top, rail + 4, bottom)
-                                for rail in (x + 2, x + 26)]), WOOD_DARK)
-        c.put(c.mask(lambda p: [p.rect(x + 6, y, x + 26, y + 4)
-                                for y in range(top + 8, bottom, 16)]), HAT)
 
 
 # ---------------------------------------------------------------------------
@@ -385,16 +323,26 @@ def backlog(c, k):
 
 
 #: Every piece: its frame in its room, and how it is drawn.
+def scaffold_dressing(c, k):
+    """What the scaffold carries: the hazard board hung under its top deck, a
+    hard hat left on that deck, and a lamp under the lower one. The scaffold
+    is the room's Structure cells."""
+    x0, x1 = SCAFFOLD
+    stripes(c, x0 + 20, DECKS[1] + 30, x1 - 20, DECKS[1] + 38)
+    c.put(c.mask(lambda p: p.poly([(x1 - 50, DECKS[1]), (x1 - 20, DECKS[1]), (x1 - 24, DECKS[1] - 10), (x1 - 35, DECKS[1] - 16), (x1 - 46, DECKS[1] - 10)])), HAT)
+    c.put(c.mask(lambda p: p.ellipse(x1 - 2, DECKS[0] + 24, 5)), STEEL_DARK)
+    c.light(c.mask(lambda p: p.ellipse(x1 - 2, DECKS[0] + 34, 40, 30), blur=12), LAMP, 0.4)
+
+
 PIECES: Dict[str, Piece] = {
+    "unfinished_scaffold_dressing": Piece((SCAFFOLD[0], DECKS[1] - 20, SCAFFOLD[1] + 44, DECKS[0] + 68), scaffold_dressing),
     # The Staging Area.
     "unfinished_site_cabin": Piece((580, 440, 900, 640), site_cabin),
     "unfinished_survey_post": Piece((920, 520, 1140, 640), survey_post),
     "unfinished_half_trees": Piece((1170, 330, 1700, 640), half_trees),
-    "unfinished_scaffold": Piece((1632, 330, 2336, 640), scaffold),
     # The Draft.
     "unfinished_spill": Piece((540, 590, 700, 1136), spill),
     "unfinished_cranes": Piece((680, 24, 2180, 800), cranes),
-    "unfinished_inspection_scaffold": Piece((588, 488, 1472, 840), inspection_scaffold),
     # The Site Office.
     "unfinished_office_wall": Piece((0, 0, 1280, 512), office_wall),
     "unfinished_gauges": Piece((180, 32, 900, 512), gauges),

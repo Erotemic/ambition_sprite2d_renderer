@@ -67,6 +67,9 @@ def jobs(names: list[str]) -> list[Job]:
     out += [(key, "shimmer", shimmer.picture, lambda key=key: shimmer.picture(key)) for key in keyed(shimmer.SHIMMERS)]
     for skin in chosen:
         out.append((skin.key, "ladder", fixtures.ladder, lambda key=skin.key: fixtures.ladder(key)))
+        for part in ("structure_post", "structure_beam", "structure_rail"):
+            fn = getattr(fixtures, part)
+            out.append((skin.key, part, fn, lambda key=skin.key, fn=fn: fn(key)))
         for part in _WATER:
             fn = fixtures.PAINTERS.get((skin.key, part)) or getattr(fixtures, part)
             out.append((skin.key, part, fn, fn))

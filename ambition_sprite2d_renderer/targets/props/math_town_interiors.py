@@ -397,18 +397,11 @@ def office_theodolite(c: Canvas, k: Kit, w: float, h: float) -> None:
     c.put(c.mask(lambda p: p.ellipse(cx + 14, head - 10, 1.4, 2.6)), (120, 170, 214))
 
 
-def office_gallery(c: Canvas, k: Kit, w: float, h: float) -> None:
-    """A gallery on timber posts along the wall, with a rail, and shelves of
-    rolled maps on it; a ladder up to it at its left end. Its floor is at
-    `GALLERY_FLOOR` from the frame's top."""
+def office_map_shelves(c: Canvas, k: Kit, w: float, h: float) -> None:
+    """The shelves of rolled maps over the surveyors' gallery: the gallery,
+    its posts and rail are the room's cells, its ladder a Climbable. The
+    gallery's floor is at `GALLERY_FLOOR` from the frame's top."""
     floor = GALLERY_FLOOR
-    # Posts and braces under it.
-    for x in np.arange(40, w, (w - 40) / 3):
-        c.put(c.mask(box(x - 4, floor + 6, x + 4, h)), WOOD_DARK)
-        c.put(c.mask(lambda p: [p.line([(x - 4, floor + 26), (x - 22, floor + 6)], 2.4), p.line([(x + 4, floor + 26), (x + 22, floor + 6)], 2.4)]), WOOD_DARK)
-    wood_box(c, 20, floor, w, floor + 8, WOOD, "gallery floor")
-    # The rail.
-    c.put(c.mask(lambda p: [p.line([(24, floor - 22), (w, floor - 22)], 2.2)] + [p.line([(x, floor), (x, floor - 22)], 1.4) for x in np.arange(30, w, 14)]), WOOD_DARK)
     # Shelves of rolled maps behind the rail.
     for i, y in enumerate((floor - 70, floor - 44)):
         wood_box(c, 40, y, w - 10, y + 4, WOOD, f"map shelf {i}")
@@ -417,9 +410,6 @@ def office_gallery(c: Canvas, k: Kit, w: float, h: float) -> None:
             r = rng.uniform(3, 4.2)
             c.put(c.mask(lambda p: p.rect(x, y - 2 * r, x + 7, y)), mix(PAPER, PAPER_DARK, rng.uniform(0, 1)))
             c.put(c.mask(lambda p: p.ellipse(x + 3.5, y - r, 3.2, r * 0.9)), PAPER_DARK)
-    # The ladder at the left end.
-    lx0, lx1 = 2, 18
-    c.put(c.mask(lambda p: [p.line([(lx0, floor - 30), (lx0, h)], 1.8), p.line([(lx1, floor - 30), (lx1, h)], 1.8)] + [p.line([(lx0, y), (lx1, y)], 1.4) for y in np.arange(floor - 22, h, 12)]), WOOD_LIGHT)
 
 
 # ---- The Observatory ---------------------------------------------------------------
@@ -554,7 +544,7 @@ PIECES: Dict[str, Tuple[float, float, Callable]] = {
     "math_office_drafting": (120, 90, office_drafting),
     "math_office_cabinet": (70, 120, office_cabinet),
     "math_office_theodolite": (60, 90, office_theodolite),
-    "math_office_gallery": (380, 300, office_gallery),
+    "math_office_map_shelves": (380, 300, office_map_shelves),
     "math_obs_dome": (800, 260, obs_dome),
     "math_obs_telescope": (240, 300, obs_telescope),
     "math_obs_platform": (420, 260, obs_platform),

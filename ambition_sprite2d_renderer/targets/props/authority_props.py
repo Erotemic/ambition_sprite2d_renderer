@@ -9,11 +9,11 @@ the piece draws the light top edge of the thing walked on at that y. The
 numbers here are the generator's; change them together.
 
 - The Concourse (floor y 640, the baggage hall's floor y 1024): the
-  information booth; the catwalk (y 512) and separately placed freight; the stairwell
-  (the grate at y 640, steps at 768, 832, 896, 960); the baggage hall: the
-  conveyor (y 984), the claw, the carts, Lost Baggage.
-- Authority Plaza (floor y 640): the clock arcade, its balcony (y 448) and
-  steps (y 512, 576); the blossom tree on its planter (y 576), a bough
+  information booth; separately placed freight on the catwalk (y 512); the
+  baggage hall: the conveyor (y 984), the claw, the carts, Lost Baggage. The
+  catwalk and the stairwell are the room's Structure cells.
+- Authority Plaza (floor y 640): the clock arcade (its balcony and steps are
+  the room's Structure cells); the blossom tree on its planter (y 576), a bough
   (y 448); the notice board; the Manifest Office's portico. The benches
   and lamp posts are independent, locally authored props, placed with their
   collision or emitter by the room generator.
@@ -218,67 +218,6 @@ def _grated_deck(p,x0,x1,y,h=12):
     for x in range(int(x0)+5,int(x1)-3,10):
         p.rect(x,y+3,x+3,y+h-2,STEEL_LIGHT)
     p.rect(x0,y+h-2,x1,y+h,STEEL)
-
-
-def catwalk(c, k):
-    """Open rail and riveted girder; freight is separately placed scenery."""
-    def draw(p):
-        x0,x1,top=CATWALK
-        for cx in (x0+40,x1-40):
-            _metal_panel(p,cx-15,top+33,cx+15,FLOOR,NAVY)
-            p.rect(cx-10,top+43,cx-5,FLOOR-7,NAVY_LIGHT)
-            p.rect(cx+8,top+43,cx+13,FLOOR-7,STEEL_DARK)
-            for y in (top+39,FLOOR-15):
-                _metal_panel(p,cx-19,y,cx+19,y+8,BRONZE,BRONZE_DARK)
-                for dx in (-13,13):_rivet(p,cx+dx,y+4)
-            # A built-in unlit inspection plate rather than fake light spill.
-            p.rect(cx-7,top+57,cx+7,top+73,STEEL_DARK)
-            p.rect(cx-4,top+60,cx+4,top+70,BRONZE)
-            _triangle(p,cx,top+65,3,GOLD_LIGHT)
-        p.rect(x0,top,x1,top+40,STEEL_DARK)
-        for x in range(x0+4,x1-40,42):
-            p.line([(x,top+9),(x+20,top+30),(x+40,top+9)],5,STEEL)
-            p.line([(x,top+7.5),(x+20,top+28.5),(x+40,top+7.5)],1.2,STEEL_LIGHT)
-            for xx,yy in ((x,top+9),(x+20,top+30)):_rivet(p,xx,yy)
-        _metal_panel(p,x0,top+33,x1,top+40,STEEL)
-        _grated_deck(p,x0,x1,top,9)
-        # Railing in the rear plane. Keep the whole silhouette within y470.
-        for x in range(x0+7,x1-2,46):
-            p.rect(x-2.2,top-35,x+2.2,top,STEEL_DARK)
-            p.rect(x-1.2,top-33,x,top-4,STEEL_LIGHT)
-            p.rect(x-4,top-5,x+4,top,BRONZE)
-        p.rect(x0,top-38,x1,top-32,BRONZE_DARK)
-        p.rect(x0,top-38,x1,top-36,GOLD_LIGHT)
-        p.line([(x0,top-16),(x1,top-16)],2.2,STEEL)
-        p.rect(x0,top,x1,top+2,STONE_LIGHT)
-    _plaza_layer(c,draw)
-
-
-def stairwell(c, k):
-    """Riveted stair treads on a braced stringer, not a solid ramp."""
-    def draw(p):
-        g0,g1=STAIR_GAP
-        _grated_deck(p,g0,g1,FLOOR,12)
-        # Each tread is still an individual one-way ledge. The stringer is
-        # below the treads, leaving the jump path transparent.
-        stringer=[(x1-8,top+14) for x0,x1,top in STEPS]+[(STEPS[-1][0]+8,STEPS[-1][2]+14)]
-        p.line(stringer,12,STEEL_DARK)
-        p.line([(x,y-3) for x,y in stringer],3,STEEL_LIGHT)
-        for x0,x1,top in STEPS:
-            p.rect(x0+7,top+14,x0+15,HALL_FLOOR,STEEL_DARK)
-            p.rect(x0+8,top+16,x0+10,HALL_FLOOR,STEEL_LIGHT)
-            p.rect(x0+4,HALL_FLOOR-8,x0+19,HALL_FLOOR,STEEL)
-            _grated_deck(p,x0,x1,top,10)
-            _metal_panel(p,x0,top+10,x1,top+19,NAVY)
-            for x in (x0+8,x1-8):_rivet(p,x,top+14,2)
-            p.rect(x1-7,top-36,x1-2,top,STEEL_DARK)
-            p.rect(x1-6,top-34,x1-5,top-2,STEEL_LIGHT)
-            p.rect(x1-10,top-5,x1,top,BRONZE_DARK)
-        pts=[(x1-4,top-36) for x0,x1,top in STEPS]+[(STEPS[-1][0]+4,STEPS[-1][2]-36)]
-        p.rect(STEPS[-1][0]+2,STEPS[-1][2]-36,STEPS[-1][0]+6,STEPS[-1][2],STEEL_DARK)
-        p.line(pts,6,BRONZE_DARK)
-        p.line([(x,y-1) for x,y in pts],2,GOLD_LIGHT)
-    _plaza_layer(c,draw)
 
 
 def baggage_lift_shaft(c, _kit):
@@ -860,51 +799,6 @@ def clock_arcade(c, k):
             p.ellipse((c0+c1)/2,ay+29,(c1-c0)/2,6.5,scale(col,.85))
         p.line([(84,ay+1),(296,ay+1)],1.7,WOOD_DARK)
         _plaza_banner(p,160,top+114,top+168,30,MAROON)
-    _plaza_layer(c,draw)
-
-
-def clock_walk(c, k):
-    """Raised masonry arcade, with transparent arch openings and iron rail."""
-    x0, x1, top = CLOCK_WALK
-
-    def draw(p):
-        cap = top+17
-        for left, right in ((x0+12, 764), (764, x1-14)):
-            cx = (left+right)/2
-            rx = (right-left)/2-25
-            ry = min(70, rx*.70)
-            spring = cap+24+ry
-            def arc(a, r):
-                return (cx+(rx+r)*math.cos(a), spring-(ry+r)*math.sin(a))
-            # The inner opening is omitted from the polygon, not painted
-            # a background color. The street is still visible through it.
-            inner = [arc(math.pi*i/40,0) for i in range(41)]
-            pts = [(left,cap),(right,cap),(right,FLOOR),
-                   (cx+rx,FLOOR)] + inner + [(cx-rx,FLOOR),(left,FLOOR)]
-            _outline(p,pts,STONE_MID,STONE_SHADE,1.4)
-            for i in range(13):
-                a, b = math.pi*i/13, math.pi*(i+1)/13
-                pts = [arc(a,0),arc(b,0),arc(b,15),arc(a,15)]
-                _outline(p,pts,mix(STONE,STONE_LIGHT,.30 if i in (5,6,7) else .10),STONE_SHADE,1.)
-                p.line([arc(a+.016,13),arc(b-.016,13)],1.3,STONE_LIGHT)
-            # Keystone and pilasters at both spring points.
-            keystone = [(cx-9,spring-ry-20),(cx+9,spring-ry-20),
-                        (cx+6,spring-ry+1),(cx-6,spring-ry+1)]
-            _outline(p,keystone,STONE_LIGHT,STONE_SHADE,1.3)
-            for x, sign in ((cx-rx,-1),(cx+rx,1)):
-                a,b=sorted((x,x+sign*14))
-                p.rect(a,spring,b,FLOOR,STONE)
-                p.rect(b-3,spring,b,FLOOR,STONE_SHADE)
-                _moulding(p,a-3,b+3,spring-3,7)
-                for y in range(round(spring+16),FLOOR-16,22):
-                    p.line([(a+1,y),(b-1,y)],1.1,STONE_SHADE)
-                _moulding(p,a-4,b+4,FLOOR-15,15,STONE_MID)
-        # Top of the balcony stays exactly at the ledge height.
-        _moulding(p,x0,x1,top,21)
-        p.rect(x0+2,top+8,x1-2,top+12,STONE_MID)
-        for x in range(x0+16,x1-12,56):
-            p.line([(x,top+7),(x,top+14)],1.2,STONE_SHADE)
-        _plaza_rail(p,x0,x1,top)
     _plaza_layer(c,draw)
 
 
@@ -1650,8 +1544,6 @@ def office_file_tray(c,k):
 PIECES: Dict[str, Piece] = {
     # The Concourse.
     "authority_info_booth": Piece((620, 400, 900, 640), info_booth),
-    "authority_catwalk": Piece((940, 470, 1740, 640), catwalk),
-    "authority_stairwell": Piece((1720, 620, 2160, 1024), stairwell),
     "authority_baggage_wall_west": Piece((8, 696, 1224, 1032), _baggage_wall(16, 1216)),
     "authority_baggage_wall_east": Piece((1176, 696, 2392, 1032), _baggage_wall(1184, 2384)),
     "authority_baggage_hall": Piece((360, 696, 1120, 1032), baggage_hall),
@@ -1671,7 +1563,6 @@ PIECES: Dict[str, Piece] = {
     "authority_freight_crate_small": Piece(FREIGHT_SMALL_FRAME, freight_crate_small, traits=("cargo", "crate")),
     "authority_freight_case": Piece(FREIGHT_CASE_FRAME, freight_case, traits=("cargo", "case")),
     # Authority Plaza.
-    "authority_clock_walk": Piece((508, 394, 1064, 640), clock_walk),
     "authority_clock_arcade": Piece((0, 140, 700, 640), clock_arcade),
     "authority_blossom_tree": Piece((780, 160, 1640, 640), blossom_tree),
     "authority_bench": Piece(BENCH_FRAME, plaza_bench, traits=("furniture", "bench")),

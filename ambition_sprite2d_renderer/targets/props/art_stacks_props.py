@@ -341,16 +341,11 @@ def _draw_door(ending: str):
 # Library of Endings.
 # ---------------------------------------------------------------------------
 
-def _library_stair(c, _kit):
-    """Support the shelves and balcony on the west side of the doors."""
+def _library_book_shelves(c, _kit):
+    """The shelves of books under the library's walks: the walks are the
+    room's cells, and their posts and railing are Structure cells."""
     timber = (94, 57, 41)
-    trim = (169, 116, 73)
     brass = (184, 130, 62)
-    for x, top in ((565, 384), (650, 384), (680, 336), (790, 448), (1108, 336)):
-        c.put(c.mask(box(x, top + 5, x + 7, 576)), timber)
-        c.put(c.mask(box(x + 1, top + 5, x + 2, 576)), trim)
-
-    # The lower shelves hold short rows of books.
     for left, right, top, colours in (
         (570, 650, 512, ((91, 53, 66), (82, 104, 83), (135, 77, 48))),
         (686, 787, 448, ((75, 92, 124), (132, 72, 61), (107, 91, 115))),
@@ -363,24 +358,12 @@ def _library_stair(c, _kit):
             c.put(c.mask(box(x, shelf - height, x + width, shelf)), colour)
             c.put(c.mask(box(x + 2, shelf - height + 5, x + width - 2, shelf - height + 7)), brass)
 
-    # The rail is behind the walk surface. The left end is open at the stair.
-    c.put(c.mask(box(704, 308, 1120, 313)), timber)
-    c.put(c.mask(box(704, 308, 1120, 309)), trim)
-    for x in range(704, 1110, 26):
-        c.put(c.mask(box(x, 313, x + 3, 336)), timber)
 
-
-def _stacks_ladder_case(c, _kit):
+def _stacks_book_shelf(c, _kit):
+    """The shelf of books in the ladder case: the case is the room's walks
+    and Structure cells."""
     timber = (92, 56, 41)
-    edge = (171, 116, 73)
     brass = (211, 156, 80)
-    for x in (1722, 1878):
-        c.put(c.mask(box(x, 832, x + 8, 960)), timber)
-        c.put(c.mask(box(x + 1, 838, x + 3, 955)), edge)
-        c.put(c.mask(box(x - 3, 950, x + 11, 960)), edge)
-
-    c.put(c.mask(box(1712, 832, 1888, 842)), timber)
-    c.put(c.mask(box(1712, 832, 1888, 834)), brass)
     c.put(c.mask(box(1730, 874, 1808, 880)), timber)
     for x, width, height, colour in (
         (1736, 10, 25, OXBLOOD),
@@ -453,9 +436,9 @@ for _ending in ENDINGS:
 
 TARGETS.update(targets(
     {
-        "art_library_stair": Piece((552, 300, 1124, 576), _library_stair),
+        "art_library_book_shelves": Piece((568, 396, 792, 568), _library_book_shelves),
         "art_library_endings": Piece((1192, 146, 1568, 574), _library_endings),
-        "art_stacks_ladder_case": Piece((1704, 824, 1896, 964), _stacks_ladder_case),
+        "art_stacks_book_shelf": Piece((1728, 844, 1812, 880), _stacks_book_shelf),
     },
     {},
 ))

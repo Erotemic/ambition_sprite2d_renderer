@@ -1,4 +1,5 @@
-"""Draw the War Room wall, relay bays, and gallery decks."""
+"""Draw the War Room wall and relay bays. Its gallery decks are the room's
+Structure cells."""
 
 from __future__ import annotations
 
@@ -8,9 +9,6 @@ from .evil_forest_props import PAL
 
 FLOOR = 704
 UPLINKS = (344, 1576)
-STEPS = ((432, 560, 624), (704, 832, 496), (1088, 1216, 496), (1360, 1488, 624))
-SIDE_DECKS = ((512, 720, 560), (1200, 1408, 560))
-GALLERY = (848, 1072, 432)
 STEEL = (59, 65, 70)
 SEAM = (20, 23, 28)
 TRIM = (110, 104, 89)
@@ -85,23 +83,6 @@ def deck(c, left, right, top, depth):
                             for x in range(left + 9, right - 5, 19)]), BOLT)
 
 
-def galleries(c, _):
-    for x, top in ((476, 624), (535, 560), (698, 560), (864, 432), (1048, 432),
-                   (1224, 560), (1384, 560), (1446, 624)):
-        c.put(c.mask(box(x, top + 11, x + 6, FLOOR)), SEAM)
-        c.put(c.mask(box(x, top + 11, x + 2, FLOOR)), STEEL)
-    for left, right, top in (*STEPS, *SIDE_DECKS, GALLERY):
-        c.put(c.mask(lambda p: (
-            p.line([(left + 9, top + 10), (left + 37, top + 41)], 4),
-            p.line([(right - 9, top + 10), (right - 37, top + 41)], 4),
-        )), SEAM)
-    for left, right, top in (*STEPS, GALLERY):
-        deck(c, left, right, top, 16)
-    for left, right, top in SIDE_DECKS:
-        deck(c, left, right, top, 32)
-
-
 TARGETS = targets({
     "war_room_command_wall": Piece((16, 32, 1904, FLOOR), command_wall, px=1),
-    "war_room_galleries": Piece((416, 416, 1504, FLOOR), galleries, px=1),
 }, PAL)

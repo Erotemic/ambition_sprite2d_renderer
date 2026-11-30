@@ -1891,22 +1891,6 @@ def goblins_crate(c,width,height,tag):
     c.put(c.mask(lambda p:(p.line([(x-4,y),(x+3,y+3),(x+6,y+8)],1.8),p.line([(x+4,y-1),(x-2,y+2),(x-5,y+7)],1.8))),ROPE)
 
 
-def loading_stage(c,width,height,tag):
-    deck=8.0; legs=np.linspace(5,width-5,4)
-    for x in legs:
-        _street_beam(c,(x,deck),(x,height),7,OAK_LIGHT,pegs=True)
-        c.put(c.mask(box(x-4,height-5,x+4,height)),(77,80,74))
-    for a,b in zip(legs[:-1],legs[1:]):
-        _street_beam(c,(a+2,deck+5),(b-2,height-12),3.7,OAK,pegs=True)
-        _street_beam(c,(a+2,height-12),(b-2,deck+5),3.7,scale(OAK_LIGHT,.83),pegs=True)
-    _civic_planks(c,0,0,width,deck,scale(BOARD,1.08),tag,pitch=15,vertical=True)
-    c.put(c.mask(box(0,0,width,1.5)),scale(OAK_LIGHT,1.36))
-    c.put(c.mask(box(0,deck,width,deck+4)),scale(OAK,.75))
-    _civic_fasteners(c,[(x,deck+1.7) for x in legs],1.1)
-    for i,(x,w,h) in enumerate(((24,20,24),(42,18,19),(width-46,22,27))):
-        _mill_sack(c,x,height,w,h,(tag,i))
-
-
 def _posted_board(c,width,height,tag,board,colour,*,iron=False):
     for x in (17 if iron else 25,width-17 if iron else width-25):
         _street_beam(c,(x,board-4),(x,height),6.5,OAK_LIGHT,pegs=True)
@@ -2023,7 +2007,6 @@ PIECES.update({
     # stages (one-way decks), the platform's notice, the drove road's post
     "hill_freight_crates": _block_piece(96, 48, freight_crates, "freight_crates"),
     "hill_goblins_crate": _block_piece(76, 58, goblins_crate, "goblins_crate"),
-    "hill_loading_stage": _block_piece(160, 112, loading_stage, "loading_stage"),
     "hill_siding_notice": _block_piece(240, 112, notice_on_posts, "siding_notice"),
     "hill_fingerpost": _block_piece(150, 120, fingerpost, "fingerpost"),
 })

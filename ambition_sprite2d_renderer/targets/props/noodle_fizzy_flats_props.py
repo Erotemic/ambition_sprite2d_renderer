@@ -1,4 +1,5 @@
-"""Draw the Fizzy Flats sampling walk and spring markers."""
+"""Draw the Fizzy Flats spring markers, the hermitage and the crystals: the
+sampling walk's decks are the room's walks, with Structure posts."""
 
 from ._district_props import Piece, targets
 from ._town_kit import box
@@ -45,19 +46,6 @@ def crystals(c, x):
                                   (x + 38, 501), (x + 40, FLOOR)])), STONE)
 
 
-def deck(c, left, right, top, posts):
-    """Draw a deck at its walking height."""
-    for x in posts:
-        c.put(c.mask(box(x - 5, top + 8, x + 5, FLOOR)), SHADE)
-        c.put(c.mask(box(x - 9, FLOOR - 6, x + 9, FLOOR)), STONE)
-        c.put(c.mask(lambda p: p.line([(x - 12, top + 10), (x, top + 24),
-                                      (x + 12, top + 10)], 3)), COPPER)
-    c.put(c.mask(box(left, top, right, top + 11)), WOOD)
-    c.put(c.mask(box(left, top, right, top + 3)), GOLD)
-    c.put(c.mask(lambda p: [p.ellipse(x, top + 7, 1.5)
-                            for x in range(left + 11, right - 6, 24)]), COPPER)
-
-
 def flats(c, kit):
     hermitage(c)
     for left, right in ((560, 720), (1008, 1200), (1408, 1520)):
@@ -70,11 +58,6 @@ def flats(c, kit):
     c.put(c.mask(box(414, 399, 866, 402)), GOLD)
     c.put(c.mask(box(1072, 512, 1120, 534)), STONE)
     c.put(c.mask(box(1072, 512, 1120, 516)), GOLD)
-    deck(c, 800, 928, 448, (815, 905))
-    deck(c, 912, 1056, 384, (936, 997))
-    deck(c, 1104, 1264, 384, (1110, 1233))
-    deck(c, 1280, 1424, 416, (1297, 1390))
-    deck(c, 1472, 1616, 416, (1535, 1600))
 
 
 PIECES = {"noodle_fizzy_flats_fixtures": Piece((16, 288, 1904, 560), flats, px=1.25)}

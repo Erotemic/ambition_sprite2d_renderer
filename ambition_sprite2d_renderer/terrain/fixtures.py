@@ -21,7 +21,18 @@
     hazard_edge    64 by 12 units, repeats along an open edge of that
                    surface: a row of spikes. Its top row is the outer side
 
-The theme sets the ladder material. It can also supply a liquid body and
+    structure_post 16 by 32 units, repeats down an upright of a built
+                   structure, stretched to its width: a timber post, a steel
+                   column, a stack of stone blocks, a pair of bamboo poles
+    structure_beam 32 by 16 units, repeats along a beam, stretched to its
+                   height: a tie beam, a lattice girder, a lintel
+    structure_rail 32 by 16 units, repeats along a railing, stretched to its
+                   height: a handrail on balusters. Its bottom row stands on
+                   the walk under it
+
+The theme sets the ladder material, and the build of its structures
+(`structure_build`: the style of its one-way platform says what its
+builders build with). It can also supply a liquid body and
 surface. Blink walls and spikes use the same colors in all themes.
 """
 
@@ -32,7 +43,7 @@ import math
 import numpy as np
 from PIL import Image
 
-from .skins import SKINS, Tile, _box, _dot, _line, _mix, _poly
+from .skins import SKINS, Skin, Tile, _box, _dot, _line, _mix, _poly
 
 RGB = tuple[int, int, int]
 
@@ -43,6 +54,8 @@ BLINK = (64, 64)
 BLINK_EDGE = (64, 6)
 HAZARD = (64, 64)
 HAZARD_EDGE = (64, 12)
+STRUCTURE_POST = (16, 32)
+STRUCTURE_SPAN = (32, 16)
 
 #: The skins whose ladder is steel. Each other one has a ladder of wood.
 STEEL = {"lab", "alarm", "undertown", "hub", "basement", "boss", "boss_stage", "business_office", "neural_circuit", "authority_hall", "unfinished_void", "automaton_life", "eclipse", "hub_clean", "hub_corrupt", "castle_godwin", "castle_godwin_lab", "castle_godwin_throne", "orbital", "orbital_truss", "military_tower", "eureka_heights", "frontier_refinery", "frontier_rails", "frontier_works"}
@@ -256,4 +269,201 @@ def hazard_edge() -> Image.Image:
     # The bar the spikes stand on.
     tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 10.4, 64.0, 12.0)), dark)
     tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 10.4, 64.0, 10.9)), steel, 0.7)
+    return tile.publish()
+
+
+# ---------------------------------------------------------------------------
+# Structures: the posts, beams and railings of a built structure, which no
+# body touches. The walks of the structure are its one-way platforms.
+# ---------------------------------------------------------------------------
+
+#: One-way styles whose builders build in steel.
+_STEEL_WALKS = {"grate", "catwalk", "lattice_girder", "rail_trestle", "ironwork", "wrought_balcony"}
+#: One-way styles whose builders build in stone.
+_STONE_WALKS = {"slab", "flagstone", "basalt_column", "stone_step", "limestone_shelf", "andesite_step",
+                "sandstone_lintel", "slate_slab", "granite_step", "balustrade_walk", "terrace_step",
+                "ghat_step", "hall_step", "lintel", "sarsen", "ahu", "rim", "hotel_ledge"}
+#: One-way styles whose builders build in bamboo or reed.
+_CANE_WALKS = {"bamboo", "split_bamboo", "bamboo_walk", "reed_mat", "papyrus_raft"}
+
+
+def structure_build(skin: Skin) -> str:
+    """What the structures of `skin` are built of: "steel", "stone", "cane",
+    "void" or "timber"."""
+    if skin.material == "void":
+        return "void"
+    if skin.oneway in _STEEL_WALKS or skin.key in STEEL or skin.material in ("panel", "deckplate"):
+        return "steel"
+    if skin.oneway in _STONE_WALKS:
+        return "stone"
+    if skin.oneway in _CANE_WALKS:
+        return "cane"
+    return "timber"
+
+
+def _skin(theme_key: str) -> Skin:
+    return next(skin for skin in SKINS if skin.key == theme_key)
+
+
+def _structure_colours(skin: Skin) -> tuple[RGB, RGB, RGB]:
+    """The body, the light and the dark of the structures of `skin`."""
+    build = structure_build(skin)
+    if build == "steel":
+        body = _mix(skin.light, (150, 160, 170), 0.5)
+    elif build == "stone":
+        body = _mix(skin.cap_colour, skin.light, 0.4)
+    elif build == "cane":
+        body = _mix((176, 150, 84), skin.base, 0.15)
+    else:
+        body = _mix((128, 90, 56), skin.base, 0.2)
+    return body, _mix(body, (255, 255, 255), 0.35), _mix(body, _mix(skin.dark, (10, 10, 14), 0.4), 0.6)
+
+
+def structure_post(theme_key: str) -> Image.Image:
+    skin = _skin(theme_key)
+    build = structure_build(skin)
+    body, light, dark = _structure_colours(skin)
+    tile = Tile(STRUCTURE_POST, False, True, theme_key, "structure_post")
+    w, h = STRUCTURE_POST
+    if build == "void":
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 1.0, 0.0, 15.0, h)), skin.cap_colour)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 2.2, 0.0, 13.8, h)), skin.dark)
+        return tile.publish()
+    if build == "steel":
+        # A column of I section: the web, two flanges, a row of rivets down each.
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 4.0, 0.0, 12.0, h)), dark)
+        for x0, x1 in ((1.0, 4.5), (11.5, 15.0)):
+            tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, x0, 0.0, x1, h)), body)
+            tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, x0, 0.0, x0 + 0.8, h)), light)
+            tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, x1 - 0.7, 0.0, x1, h)), dark, 0.7)
+        tile.put(tile.mask(lambda p, dx, dy: [_dot(p, dx, dy, x, y, 0.6) for x in (2.8, 13.2) for y in (4.0, 12.0, 20.0, 28.0)]), light)
+        # A plate across the web each 32 units.
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 4.0, 14.5, 12.0, 17.5)), body)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 4.0, 14.5, 12.0, 15.2)), light)
+        return tile.publish()
+    if build == "stone":
+        # Blocks laid one on the next, each with a chamfered face.
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 1.0, 0.0, 15.0, h)), body)
+        grain = tile.noise(3, 6, 3)
+        tile.put(np.clip((grain - 0.55) * 3.0, 0.0, 1.0) * tile.mask(lambda p, dx, dy: _box(p, dx, dy, 1.0, 0.0, 15.0, h)), light, 0.35)
+        for y in (0.0, 16.0):
+            tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 1.0, y, 15.0, y + 1.2)), dark)
+            tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 1.0, y + 1.2, 15.0, y + 2.2)), light, 0.6)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 1.0, 0.0, 2.2, h)), light, 0.5)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 13.6, 0.0, 15.0, h)), dark, 0.8)
+        return tile.publish()
+    if build == "cane":
+        # Two poles with a node each 16 units, lashed where they meet.
+        for x0, x1, off in ((2.0, 7.5, 0.0), (8.5, 14.0, 8.0)):
+            tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, x0, 0.0, x1, h)), body)
+            tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, x0 + 0.8, 0.0, x0 + 1.8, h)), light, 0.7)
+            tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, x1 - 1.2, 0.0, x1, h)), dark, 0.7)
+            for y in (off + 4.0, off + 20.0):
+                tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, x0 - 0.3, y, x1 + 0.3, y + 1.4)), dark)
+        tile.put(tile.mask(lambda p, dx, dy: [_line(p, dx, dy, [(1.6, y), (14.4, y + 2.0)], 0.9) for y in (13.0, 15.0)]), (206, 180, 128))
+        return tile.publish()
+    # Timber: a squared post with its grain, and an iron strap with two bolts.
+    tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 1.5, 0.0, 14.5, h)), body)
+    grain = tile.noise(5, 2, 3)
+    tile.put(np.clip((grain - 0.5) * 2.5, 0.0, 1.0) * tile.mask(lambda p, dx, dy: _box(p, dx, dy, 1.5, 0.0, 14.5, h)), dark, 0.45)
+    tile.put(tile.mask(lambda p, dx, dy: [_line(p, dx, dy, [(x, 0.0), (x + 0.4, h)], 0.35) for x in (4.5, 7.8, 11.2)]), dark, 0.5)
+    tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 1.5, 0.0, 2.6, h)), light, 0.6)
+    tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 13.2, 0.0, 14.5, h)), dark, 0.8)
+    tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 1.0, 22.0, 15.0, 25.0)), (70, 66, 64))
+    tile.put(tile.mask(lambda p, dx, dy: [_dot(p, dx, dy, x, 23.5, 0.8) for x in (4.5, 11.5)]), (150, 146, 140))
+    return tile.publish()
+
+
+def structure_beam(theme_key: str) -> Image.Image:
+    skin = _skin(theme_key)
+    build = structure_build(skin)
+    body, light, dark = _structure_colours(skin)
+    tile = Tile(STRUCTURE_SPAN, True, False, theme_key, "structure_beam")
+    w, h = STRUCTURE_SPAN
+    if build == "void":
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 2.0, w, 14.0)), skin.cap_colour)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 3.2, w, 12.8)), skin.dark)
+        return tile.publish()
+    if build == "steel":
+        # A girder: two chords and a lattice between them.
+        tile.put(tile.mask(lambda p, dx, dy: [_line(p, dx, dy, [(x, 4.0), (x + 8.0, 12.0)], 1.4) for x in (0.0, 16.0, -16.0)]
+                           + [_line(p, dx, dy, [(x + 8.0, 4.0), (x + 16.0, 12.0)], 0.0) for x in ()]), dark)
+        tile.put(tile.mask(lambda p, dx, dy: [_line(p, dx, dy, [(x, 12.0), (x + 8.0, 4.0)], 1.4) for x in (8.0, 24.0, -8.0)]), dark)
+        for y0, y1 in ((1.5, 4.5), (11.5, 14.5)):
+            tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, y0, w, y1)), body)
+            tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, y0, w, y0 + 0.8)), light)
+            tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, y1 - 0.7, w, y1)), dark, 0.7)
+        tile.put(tile.mask(lambda p, dx, dy: [_dot(p, dx, dy, x, y, 0.6) for x in (0.0, 8.0, 16.0, 24.0, 32.0) for y in (3.0, 13.0)]), light)
+        return tile.publish()
+    if build == "stone":
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 1.0, w, 15.0)), body)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 1.0, w, 2.4)), light, 0.7)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 13.4, w, 15.0)), dark, 0.8)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 1.0, 1.2, 15.0)), dark)
+        return tile.publish()
+    if build == "cane":
+        for y0, y1 in ((2.0, 7.0), (9.0, 14.0)):
+            tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, y0, w, y1)), body)
+            tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, y0 + 0.6, w, y0 + 1.6)), light, 0.7)
+            tile.put(tile.mask(lambda p, dx, dy: [_box(p, dx, dy, x, y0 - 0.3, x + 1.4, y1 + 0.3) for x in (6.0, 22.0)]), dark)
+        tile.put(tile.mask(lambda p, dx, dy: [_line(p, dx, dy, [(x, 1.5), (x + 2.0, 14.5)], 0.9) for x in (14.0, 30.0)]), (206, 180, 128))
+        return tile.publish()
+    tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 2.0, w, 14.0)), body)
+    grain = tile.noise(2, 5, 3)
+    tile.put(np.clip((grain - 0.5) * 2.5, 0.0, 1.0) * tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 2.0, w, 14.0)), dark, 0.45)
+    tile.put(tile.mask(lambda p, dx, dy: [_line(p, dx, dy, [(0.0, y), (w, y + 0.3)], 0.35) for y in (5.5, 8.6, 11.2)]), dark, 0.5)
+    tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 2.0, w, 3.1)), light, 0.6)
+    tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 12.8, w, 14.0)), dark, 0.8)
+    tile.put(tile.mask(lambda p, dx, dy: _dot(p, dx, dy, 16.0, 8.0, 1.1)), (70, 66, 64))
+    tile.put(tile.mask(lambda p, dx, dy: _dot(p, dx, dy, 15.8, 7.8, 0.5)), (150, 146, 140))
+    return tile.publish()
+
+
+def structure_rail(theme_key: str) -> Image.Image:
+    skin = _skin(theme_key)
+    build = structure_build(skin)
+    body, light, dark = _structure_colours(skin)
+    tile = Tile(STRUCTURE_SPAN, True, False, theme_key, "structure_rail")
+    w, h = STRUCTURE_SPAN
+    if build == "void":
+        tile.put(tile.mask(lambda p, dx, dy: [_box(p, dx, dy, 0.0, 1.0, w, 4.0)] + [_box(p, dx, dy, x - 1.2, 1.0, x + 1.2, h) for x in (8.0, 24.0)]), skin.cap_colour)
+        tile.put(tile.mask(lambda p, dx, dy: [_box(p, dx, dy, 0.0, 2.0, w, 3.0)] + [_box(p, dx, dy, x - 0.4, 2.0, x + 0.4, h) for x in (8.0, 24.0)]), skin.dark)
+        return tile.publish()
+    if build == "steel":
+        # Two pipe rails on a stanchion each 32 units, and a toe plate.
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 14.8, 1.0, 17.2, h)), body)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 14.8, 1.0, 15.5, h)), light)
+        for y0, y1 in ((1.0, 3.6), (7.5, 9.5)):
+            tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, y0, w, y1)), body)
+            tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, y0, w, y0 + 0.7)), light)
+            tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, y1 - 0.6, w, y1)), dark, 0.7)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 13.0, w, h)), dark)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 13.0, w, 13.7)), body)
+        return tile.publish()
+    if build == "stone":
+        # A balustrade: a coping, a row of balusters, a plinth.
+        def baluster(p, dx, dy, x):
+            _poly(p, dx, dy, [(x - 1.6, 4.0), (x + 1.6, 4.0), (x + 1.0, 6.5), (x + 2.2, 10.0), (x + 1.4, 13.0),
+                              (x - 1.4, 13.0), (x - 2.2, 10.0), (x - 1.0, 6.5)])
+        tile.put(tile.mask(lambda p, dx, dy: [baluster(p, dx, dy, x) for x in (4.0, 12.0, 20.0, 28.0)]), body)
+        tile.put(tile.mask(lambda p, dx, dy: [_box(p, dx, dy, x + 0.8, 4.0, x + 2.2, 13.0) for x in (4.0, 12.0, 20.0, 28.0)]), dark, 0.6)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 0.5, w, 4.0)), body)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 0.5, w, 1.4)), light)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 13.0, w, h)), body)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 13.0, w, 13.8)), light, 0.6)
+        return tile.publish()
+    if build == "cane":
+        tile.put(tile.mask(lambda p, dx, dy: [_box(p, dx, dy, x - 1.0, 1.0, x + 1.0, h) for x in (4.0, 20.0)]), body)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 1.0, w, 3.6)), body)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 1.4, w, 2.2)), light, 0.7)
+        tile.put(tile.mask(lambda p, dx, dy: [_box(p, dx, dy, x, 0.7, x + 1.2, 3.9) for x in (10.0, 26.0)]), dark)
+        tile.put(tile.mask(lambda p, dx, dy: [_line(p, dx, dy, [(x - 1.4, 1.0), (x + 1.4, 3.6)], 0.8) for x in (4.0, 20.0)]), (206, 180, 128))
+        return tile.publish()
+    # Timber: a handrail on square balusters, and a bottom rail.
+    tile.put(tile.mask(lambda p, dx, dy: [_box(p, dx, dy, x - 0.9, 3.0, x + 0.9, 13.0) for x in (4.0, 12.0, 20.0, 28.0)]), body)
+    tile.put(tile.mask(lambda p, dx, dy: [_box(p, dx, dy, x + 0.3, 3.0, x + 0.9, 13.0) for x in (4.0, 12.0, 20.0, 28.0)]), dark, 0.7)
+    for y0, y1 in ((0.5, 3.5), (12.5, h)):
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, y0, w, y1)), body)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, y0, w, y0 + 0.8)), light, 0.7)
+        tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, y1 - 0.7, w, y1)), dark, 0.7)
     return tile.publish()

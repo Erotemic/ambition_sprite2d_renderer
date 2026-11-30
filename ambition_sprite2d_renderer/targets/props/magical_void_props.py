@@ -34,10 +34,6 @@ STAIR_W = (480, 544)
 BANNER_X = 760
 BANNER_TOP = 96
 STATUE_X = 1310
-KEEP_GALLERY_RAMPS = (
-    ((1464, 352), (1472, 352), (1496, 366), (1592, 444), (1632, 472), (1656, 480), (1672, 480)),
-    ((1744, 480), (1760, 480), (1784, 494), (1850, 536), (1920, 576), (1960, 576)),
-)
 BRIDGE_FLOOR = 576
 SPAN = (760, 1800)
 PIT_FLOOR = 632
@@ -121,30 +117,6 @@ def gate(c, k):
     c.put(c.mask(lambda p:p.poly([(64,198),(136,198),(134,237),(100,260),(66,237)])),(0,0,0))
     c.put(c.mask(lizard_shape(100,225,62)), EDGE)
     c.put(c.mask(lambda p:p.poly([(112,209),(120,211),(113,213)])), VOID)
-
-
-def keep_gallery_ramps(c, _kit):
-    """Masonry ramp slabs and wrought iron rails, on the existing walk lines."""
-    for points in KEEP_GALLERY_RAMPS:
-        under=[(x,y+16) for x,y in reversed(points)]
-        rail=[(x,y-23) for x,y in points]
-        c.put(c.mask(lambda p:p.line(rail,3.2)),IRON)
-        c.put(c.mask(lambda p:p.line([(x,y-1) for x,y in rail],1)),IRON_LIGHT)
-        posts=[]
-        for (xa,ya),(xb,yb) in zip(points,points[1:]):
-            n=max(1,math.ceil((xb-xa)/28))
-            posts.extend((xa+(xb-xa)*j/n,ya+(yb-ya)*j/n) for j in range(n))
-        posts.append(points[-1])
-        c.put(c.mask(lambda p:[p.line([(x,y-23),(x,y)],2.6) for x,y in posts]),IRON)
-        c.put(c.mask(lambda p:[p.ellipse(x,y-23,2.3) for x,y in points]),IRON_LIGHT)
-        c.put(c.mask(lambda p:p.poly([*points, *under])),STONE)
-        c.put(c.mask(lambda p:[p.line([(x,y+2),(x-2,y+14)],1.3) for x,y in posts[1:-1]]),STONE_DARK)
-        c.put(c.mask(lambda p:p.line(points,3.2)),STONE_LIGHT)
-        c.put(c.mask(lambda p:p.line(under,2.6)),STONE_DARK)
-    # Bearing column for the lower landing.
-    c.put(c.mask(lambda p:p.poly([(1910,591),(1942,591),(1934,600),(1934,630),(1942,635),(1942,640),(1908,640),(1908,635),(1917,630),(1917,600)])),STONE_DARK)
-    c.put(c.mask(box(1919,602,1932,630)),STONE)
-    c.put(c.mask(lambda p:(p.rect(1910,591,1942,595),p.rect(1910,635,1940,638))),STONE_LIGHT)
 
 
 def banner(c, k):
@@ -409,7 +381,6 @@ PIECES: Dict[str, Piece] = {
     "keep_gate": Piece((0, 150, 200, KEEP_FLOOR), gate),
     "keep_banner": Piece((BANNER_X - 64, BANNER_TOP - 14, BANNER_X + 64, BANNER_TOP + 236), banner),
     "keep_star_statue": Piece((STATUE_X - 90, KEEP_FLOOR - 240, STATUE_X + 90, KEEP_FLOOR), star_statue),
-    "keep_gallery_ramps": Piece((1460, 321, 1966, KEEP_FLOOR), keep_gallery_ramps),
     "keep_stair": Piece((STAIR_W[0] - 32, KEEP_FLOOR - 76, STAIR_W[1] + 32, KEEP_FLOOR), stair),
     "bridge_span": Piece((SPAN[0] - 10, BRIDGE_FLOOR - 70, SPAN[1] + 10, PIT_FLOOR + 8), span),
     "bridge_switch": Piece((SWITCH_X - 110, BRIDGE_FLOOR - 64, SWITCH_X + 36, BRIDGE_FLOOR), switch),

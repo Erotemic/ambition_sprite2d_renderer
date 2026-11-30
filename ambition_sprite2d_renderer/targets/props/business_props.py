@@ -15,7 +15,8 @@ generator's; change them together.
   portico of the Business College with its doorway (x 2276 to 2332).
 - Records & Processing (floor y 960): the conveyor, the APPROVED press over
   it, the shredder in its pit (x 1280 to 1440), the clerk's desk on the
-  high catwalk (y 448).
+  high catwalk (y 448), the track of the folder carrier. The service steps
+  and the archive stairs are the room's Structure cells.
 - The Business College's lecture hall (floor y 576): the board, the
   lectern's stage, the desks and the aisle under the tiers.
 
@@ -764,29 +765,6 @@ def records_catwalk(c, left, right, y):
     ]), STEEL_LIGHT, 0.8)
 
 
-def records_service_stairs(c, _kit):
-    """Draw the east service steps and the carrier track."""
-    for left, right, y in (
-        (1488, 1616, 896), (1600, 1968, 832), (1936, 2160, 768),
-        (2128, 2544, 704), (2112, 2256, 640),
-    ):
-        records_catwalk(c, left, right, y)
-    c.put(c.mask(box(1520, 548, 2128, 555)), STEEL_DARK)
-    c.put(c.mask(box(1520, 548, 2128, 550)), STEEL_LIGHT)
-    c.put(c.mask(lambda p: [
-        p.rect(x - 3, 530, x + 3, 548) for x in (1530, 1680, 1830, 1980, 2118)
-    ]), STEEL)
-
-
-def records_archive_stairs(c, _kit):
-    """Draw the west shelves from the carrier to the archive."""
-    for left, right, y in (
-        (1040, 1504, 576), (880, 1056, 512), (400, 912, 448),
-        (336, 464, 384), (16, 368, 320),
-    ):
-        records_catwalk(c, left, right, y)
-
-
 # ---------------------------------------------------------------------------
 # The Business College's lecture hall
 # ---------------------------------------------------------------------------
@@ -873,15 +851,24 @@ def _draw_carrier():
 
 
 #: Every piece: its frame in its room, and how it is drawn.
+def carrier_track(c, _kit):
+    """The track the folder carrier hangs from, over the service steps, on
+    its hangers. The steps are the room's Structure cells."""
+    c.put(c.mask(box(1520, 548, 2128, 555)), STEEL_DARK)
+    c.put(c.mask(box(1520, 548, 2128, 550)), STEEL_LIGHT)
+    c.put(c.mask(lambda p: [
+        p.rect(x - 3, 530, x + 3, 548) for x in (1530, 1680, 1830, 1980, 2118)
+    ]), STEEL)
+
+
 PIECES: Dict[str, Piece] = {
+    "business_carrier_track": Piece((1512, 524, 2136, 560), carrier_track),
     # business_founders_plaza
     "business_cafe_front": Piece((528, 290, 1264, 640), cafe_front),
     "business_founder_statue": Piece((1260, 300, 1620, 640), founder_statue),
     "business_picket_line": Piece((1690, 480, 2060, 640), picket_line),
     "business_college_front": Piece((2060, 140, 2544, 640), college_front),
     # business_records_processing
-    "business_records_service_stairs": Piece((1488, 530, 2544, 932), records_service_stairs),
-    "business_records_archive_stairs": Piece((16, 300, 1504, 612), records_archive_stairs),
     "business_records_conveyor": Piece((160, 900, 1180, 960), records_conveyor),
     "business_stamp_press": Piece((580, 600, 850, 960), stamp_press),
     "business_shredder": Piece((1250, 800, 1470, 1088), shredder),

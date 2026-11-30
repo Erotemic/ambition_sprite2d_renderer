@@ -10,12 +10,14 @@ draws the light top edge of the thing that is walked on at that y.
 - The plaza: the harbour house with its balcony (y 448) and the stone stair
   up to it; the dock clerk's freight booth and the ring's crates.
 - The waterfront: timber-and-plaster houses with one long gallery (y 512),
-  the stair to it, the chandler's stall, the front of The Drowned Compass,
+  the chandler's stall, the front of The Drowned Compass,
   the chandlery and the net loft with roof terraces (y 448, 384).
 - The tavern: the chart gallery, the bar, and the tables.
-- The docks: the bonded warehouse (roof y 448), the gantry and its crane
-  (y 384), and the brig PERSISTENCE: her hull (deck y 640), two masts, the
+- The docks: the bonded warehouse (roof y 448), the crane at the east end
+  of the gantry (y 384), and the brig PERSISTENCE: her hull (deck y 640), two masts, the
   yards (y 528, 416), the crow's nest (y 304), the signal rope (y 416).
+- The waterfront's stair, the gantry and the pier's pilings are the rooms'
+  Structure cells.
 - Small things: lamp posts, barrels and rope, and the clerk's page (the
   pickup of the port's problem).
 
@@ -359,21 +361,6 @@ def tavern_front(c, k):
     gallery_run(c, k, 1100, 1600)
 
 
-def waterfront_stair(c, k):
-    """The timber stair from the street to the gallery: treads at y 704, 640,
-    576 (x 400..496, 480..576, 560..656)."""
-    for (sx, top) in ((400, 704), (480, 640), (560, 576)):
-        post(c, sx + 8, top, STREET, 7)
-        post(c, sx + 88, top, STREET, 7)
-        c.put(c.mask(lambda p: p.line([(sx + 8, top + 12), (sx + 88, STREET - 6)], 3.0)), TIMBER)
-        c.put(c.mask(box(sx, top, sx + 96, top + 10)), PLANK)
-        c.put(c.mask(box(sx, top + 8, sx + 96, top + 10)), PLANK_DARK)
-        deck_edge(c, sx, sx + 96, top)
-    c.put(c.mask(lambda p: p.line([(404, 676), (660, 516)], 3.0)), TIMBER)
-    for x, y in ((404, 676), (532, 596), (660, 516)):
-        post(c, x, y, y + 30, 3.2)
-
-
 def chandler_stall(c, k):
     """Agnes's stall: an awning whose frame top is the room's ledge (y 656,
     x 760..920), goods on a table under it."""
@@ -440,19 +427,9 @@ def net_loft(c, k):
     rope_line(c, [(x0 + 3, ROOF_B - 18), (x1 - 3, ROOF_B - 18)], 0.8)
 
 
-def net_alley(c, k):
-    """Draw the decks for sorting nets between the two roofs."""
-    for x, top in ((2022, 454), (2073, 454)):
-        post(c, x, top, STREET, 7, TIMBER)
-    c.put(c.mask(lambda p: p.line([(2024, 704), (2074, 624), (2024, 544), (2074, 464)], 5)), TIMBER)
-    for x0, x1, top in ((1984, 2080, 704), (2048, 2144, 624), (1952, 2048, 544), (2016, 2112, 464)):
-        c.put(c.mask(lambda p: (
-            p.poly([(x0 + 16, top + 10), (x0 + 42, top + 10), (x0 + 42, top + 38)]),
-            p.poly([(x1 - 42, top + 10), (x1 - 16, top + 10), (x1 - 42, top + 38)]),
-        )), TIMBER)
-        planks(c, k, x0, top, x1, top + 12, (65, 96, 93), step=8, tag=("net_alley_deck", top))
-        deck_edge(c, x0, x1, top, (106, 154, 141))
-        c.put(c.mask(lambda p: ([p.ellipse(x, top + 8, 1.4) for x in (x0 + 8, x1 - 8)])), PAL["brass"])
+def net_alley_nets(c, k):
+    """The nets, rope and lantern of the net-sorting decks between the two
+    roofs: the decks are the room's walks, with Structure posts."""
     coil(c, 2001, 704, 8)
     c.put(c.mask(lambda p: p.line(sag((2068, 636), (2116, 636), 26), 2)), ROPE)
     c.put(c.mask(lambda p: [p.line(sag((1964, 556 + y), (2002, 556 + y), 16), 0.6)
@@ -573,23 +550,6 @@ def pilings(c, x0, x1, step=48):
         c.put(c.mask(box(x - 4, DECK + 30, x + 4, DECK + 34)), (50, 70, 60), 0.6)
 
 
-def east_pier_supports(c, _kit):
-    """Draw the pilings and braces beneath the brig."""
-    hatch_left, hatch_right = 2560, 2624
-    for left, right in ((1616, hatch_left), (hatch_right, 2816)):
-        pilings(c, left, right, step=56)
-        c.put(c.mask(box(left, DECK + 26, right, DECK + 37)), PLANK_DARK)
-        c.put(c.mask(lambda p: [
-            p.line([(x, DECK + 33), (x + 55, SEA_FLOOR - 20)], 7)
-            for x in range(left + 8, right - 55, 112)
-        ]), TIMBER)
-    c.put(c.mask(box(hatch_left, DECK, hatch_right, DECK + 8)), PLANK_DARK)
-    c.put(c.mask(lambda p: [
-        p.rect(x, DECK, x + 3, DECK + 8)
-        for x in range(hatch_left + 4, hatch_right, 8)
-    ]), PLANK_LIGHT)
-
-
 def swim_landing(c, _kit):
     """Mark the ladder at the edge of a pier."""
     post(c, 12, 6, 58, 7, PLANK_DARK)
@@ -620,26 +580,6 @@ def warehouse(c, k):
     rope_line(c, [(1286, WAREHOUSE_ROOF + 14), (1286, WAREHOUSE_ROOF + 120)], 1.0)
     c.put(c.mask(lambda p: p.ring(1286, WAREHOUSE_ROOF + 124, 4, 1.4)), PAL["iron"])
     deck_edge(c, x0, x1, WAREHOUSE_ROOF, PLANK)
-
-
-def gantry(c, k):
-    """The gantry from the west wall to the warehouse (walk line y 384), on
-    trestles to the pier and the harbour, a crane at its east end."""
-    x0, x1 = 16, 864
-    pilings(c, 0, 720)
-    for x in np.arange(60, x1, 140):
-        post(c, x, GANTRY + 4, DECK if x < 720 else SEA_FLOOR, 7, TIMBER)
-        c.put(c.mask(lambda p: p.line([(x, GANTRY + 70), (x + 70, GANTRY + 6)], 3)), TIMBER)
-    c.put(c.mask(box(x0, GANTRY + 4, x1, GANTRY + 12)), PLANK_DARK)
-    deck_edge(c, x0, x1, GANTRY)
-    # The crane: a mast and a jib over the gap, its hook down to the water.
-    post(c, 800, GANTRY - 140, GANTRY, 8, TIMBER)
-    c.put(c.mask(lambda p: p.line([(800, GANTRY - 120), (880, GANTRY - 150)], 5)), TIMBER)
-    rope_line(c, [(800, GANTRY - 140), (878, GANTRY - 150)], 1.0)
-    rope_line(c, [(876, GANTRY - 148), (876, GANTRY + 210)], 1.0)
-    c.put(c.mask(lambda p: p.line([(870, GANTRY + 210), (876, GANTRY + 218), (882, GANTRY + 210)], 2.0)), PAL["iron"])
-    # The rail behind the walk.
-    c.put(c.mask(lambda p: (p.rect(x0, GANTRY - 18, x1, GANTRY - 16), [p.rect(x, GANTRY - 18, x + 2, GANTRY) for x in np.arange(x0, x1, 40)])), TIMBER)
 
 
 def brig(c, k):
@@ -772,8 +712,9 @@ def manifest_page(c, k):
 
 
 #: Every piece: its frame in its room, and how it is drawn.
-def plaza_loading_walk(c, k):
-    """Draw the hoist guides and the loading walk to the balcony."""
+def plaza_hoist(c, k):
+    """Draw the hoist's guides and the crossbar by the plaza's loading walk:
+    the walk's decks are the room's cells, with Structure posts."""
     for x in (681, 785):
         c.put(c.mask(box(x, 351, x + 7, PLAZA_FLOOR)), TIMBER)
         c.put(c.mask(box(x - 3, 687, x + 10, PLAZA_FLOOR)), PLANK_DARK)
@@ -783,14 +724,6 @@ def plaza_loading_walk(c, k):
     for x in (710, 768):
         c.put(c.mask(lambda p: p.ring(x, 363, 9, 3)), TIMBER)
         c.put(c.mask(box(x - 1, 368, x + 1, 645)), ROPE, 0.64)
-    for left, right, top in ((800, 1008, 480), (1056, 1200, 448)):
-        for x in (left + 13, right - 22):
-            c.put(c.mask(box(x, top + 10, x + 6, top + 83)), TIMBER)
-            c.put(c.mask(lambda p: p.line([(x + 2, top + 64), (x + 35, top + 12)], 3)), PLANK_DARK)
-        c.put(c.mask(box(left, top, right, top + 14)), TIMBER)
-        c.put(c.mask(box(left, top, right, top + 3)), mix(PLANK, SAIL, 0.48))
-        for x in range(left + 12, right - 8, 30):
-            c.put(c.mask(lambda p: p.ellipse(x, top + 8, 1.6)), ROPE)
     c.put(c.mask(box(486, 543, 914, 573)), TIMBER)
     c.put(c.mask(box(491, 544, 909, 546)), PLANK)
 
@@ -804,28 +737,37 @@ def plaza_cargo_sling(c, k):
         c.put(c.mask(lambda p: p.line([(x - 5, 7), (x, 13), (x, 30)], 3)), ROPE)
 
 
+def gantry_crane(c, k):
+    """The crane at the east end of the gantry (walk line y 384): a mast and
+    a jib over the gap, its hook down to the water. The gantry itself is the
+    room's Structure cells."""
+    post(c, 800, GANTRY - 140, GANTRY, 8, TIMBER)
+    c.put(c.mask(lambda p: p.line([(800, GANTRY - 120), (880, GANTRY - 150)], 5)), TIMBER)
+    rope_line(c, [(800, GANTRY - 140), (878, GANTRY - 150)], 1.0)
+    rope_line(c, [(876, GANTRY - 148), (876, GANTRY + 210)], 1.0)
+    c.put(c.mask(lambda p: p.line([(870, GANTRY + 210), (876, GANTRY + 218), (882, GANTRY + 210)], 2.0)), PAL["iron"])
+
+
 PIECES: Dict[str, Piece] = {
+    "port_gantry_crane": Piece((784, 224, 892, 608), gantry_crane),
     # pirate_port_gate_plaza
     "port_harbour_house": Piece((990, 120, 1600, 704), harbour_house),
     "port_freight_booth": Piece((520, 560, 850, 704), freight_booth),
-    "port_plaza_loading_walk": Piece((480, 340, 1216, 704), plaza_loading_walk),
+    "port_plaza_hoist": Piece((480, 340, 920, 704), plaza_hoist),
     "port_plaza_cargo_sling": Piece((0, 0, 112, 44), plaza_cargo_sling),
     "port_lamp_post": Piece((0, 600, 32, 704), lamp_post),
     # pirate_port_waterfront
     "port_waterfront_west": Piece((0, 160, 580, 768), waterfront_west),
     "port_waterfront_middle": Piece((540, 140, 1120, 768), waterfront_middle),
     "port_tavern_front": Piece((1080, 160, 1620, 768), tavern_front),
-    "port_waterfront_stair": Piece((396, 560, 664, 768), waterfront_stair),
     "port_chandler_stall": Piece((750, 630, 970, 768), chandler_stall),
     "port_chandlery": Piece((1660, 420, 2020, 768), chandlery),
     "port_net_loft": Piece((2076, 356, 2560, 768), net_loft),
-    "port_net_alley": Piece((1948, 450, 2148, 768), net_alley),
+    "port_net_alley_nets": Piece((1956, 466, 2124, 716), net_alley_nets),
     # pirate_port_tavern
     "port_tavern_room": Piece((16, 32, 1008, 384), tavern_room),
     # pirate_port_docks
     "port_warehouse": Piece((828, 440, 1508, 928), warehouse),
-    "port_gantry": Piece((0, 220, 890, 928), gantry),
-    "port_east_pier_supports": Piece((1616, 768, 2816, 928), east_pier_supports),
     "port_swim_landing": Piece((0, 0, 32, 64), swim_landing),
     "port_brig": Piece((1496, 196, 2640, 772), brig),
     "port_cove_entrance": Piece((2664, 568, 2800, 768), cove_entrance),

@@ -1,4 +1,5 @@
-"""Draw the broth paddies, upper fields, and grain lift of the Durum Terraces."""
+"""Draw the broth paddies, the wheat and the grain lift of the Durum Terraces:
+the upper fields' ledges are the room's walks, with Structure posts."""
 
 from ._district_props import Piece, targets
 from ._town_kit import box
@@ -35,16 +36,6 @@ def paddy_banks(c):
     wheat(c, 1596, 1695, 1216)
 
 
-def field_ledge(c, left, top):
-    """Mark the edge of a high field."""
-    right = left + 192
-    c.put(c.mask(box(left, top, right, top + 4)), GOLD)
-    c.put(c.mask(box(left, top + 4, right, top + 12)), STONE)
-    for x in (left + 29, right - 29):
-        c.put(c.mask(lambda p: p.line([(x - 12, top + 9), (x, top + 27),
-                                      (x + 12, top + 9)], 3)), SHADE)
-
-
 def gantry(c):
     """Draw the lift rails between the dry field and the upper landing."""
     for x in (855, 969):
@@ -76,8 +67,6 @@ def threshing_floor(c):
 def terraces(c, kit):
     paddy_banks(c)
     gantry(c)
-    for n in range(11):
-        field_ledge(c, 32 + 160 * n, 896 - 64 * n)
     threshing_floor(c)
 
 

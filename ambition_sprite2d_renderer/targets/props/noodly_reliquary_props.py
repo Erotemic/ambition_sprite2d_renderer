@@ -13,24 +13,6 @@ IRON = (79, 76, 91)
 CREAM = (248, 220, 172)
 FLOOR = 608
 
-STALLS = (
-    (384, 464, 544),
-    (448, 592, 464),
-    (528, 640, 400),
-    (608, 752, 336),
-    (720, 848, 400),
-    (768, 912, 464),
-    (896, 992, 544),
-)
-
-
-def stall(c, left, right, top):
-    """Draw the top and apron of an offering stall."""
-    c.put(c.mask(box(left, top, right, top + 4)), GOLD)
-    c.put(c.mask(box(left, top + 4, right, top + 13)), WOOD)
-    c.put(c.mask(box(left, top + 13, right, top + 17)), TIMBER)
-    for x in range(left + 14, right - 8, 28):
-        c.put(c.mask(lambda p: p.ellipse(x, top + 8, 2)), GOLD)
 
 
 def lantern(c, x, top):
@@ -42,17 +24,8 @@ def lantern(c, x, top):
 
 
 def reliquary(c, k):
-    for x in (407, 962):
-        c.put(c.mask(box(x, 304, x + 13, FLOOR)), TIMBER)
-        c.put(c.mask(box(x + 2, 305, x + 5, FLOOR)), WOOD)
-    c.put(c.mask(box(395, 294, 987, 306)), TIMBER)
-    c.put(c.mask(box(395, 296, 987, 299)), BRONZE)
-    for x, top in ((470, 464), (556, 400), (625, 336), (735, 336), (804, 400), (893, 464)):
-        c.put(c.mask(box(x, 302, x + 3, top)), IRON)
-    for x in (625, 735):
-        c.put(c.mask(lambda p: [p.rect(x - 1, y, x + 4, y + 2) for y in range(304, 332, 6)]), BRONZE)
-    for left, right, top in STALLS:
-        stall(c, left, right, top)
+    # The stalls, their hangers, beam and posts are the room's walks and
+    # Structure cells; the lamps hang where they did.
     for x, y in ((407, 350), (968, 350), (680, 368)):
         lantern(c, x, y)
 
