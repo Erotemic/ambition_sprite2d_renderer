@@ -198,21 +198,118 @@ def switch(c, k):
     c.put(c.mask(lambda p: p.line([(x - 28, f - 6), (x - 70, f - 4), (x - 100, f - 2)], 1.6)), LAVA_DEEP)
 
 
-def tea_table(c, k):
+def tea_table(c, _kit):
     x, f = TABLE_X, BRIDGE_FLOOR
-    c.put(c.mask(box(x - 40, f - 44, x + 40, f - 38)), WOOD)
-    for lx in (x - 32, x + 28):
-        c.put(c.mask(box(lx, f - 38, lx + 4, f)), WOOD_DARK)
-    # Set two cups beside the pot.
-    c.put(c.mask(lambda p: p.poly([(x - 42, f - 44), (x + 42, f - 44), (x + 38, f - 30), (x - 38, f - 30)])), CREAM)
-    c.put(c.mask(lambda p: [p.ellipse(x, f - 37, 3) for x in range(int(x - 34), int(x + 36), 10)]), PINK_LIGHT)
-    void(c, lambda p, inset=0.0: (p.ellipse(x - 18, f - 56, 12 - inset, 11 - inset), p.rect(x - 34 + inset, f - 60 + inset, x - 28, f - 56 - inset)), 1.2)
-    c.put(c.mask(lambda p: p.ellipse(x + 10, f - 45, 9, 2.5)), CREAM)
-    c.put(c.mask(lambda p: p.poly([(x + 4, f - 54), (x + 16, f - 54), (x + 14, f - 46), (x + 6, f - 46)])), CREAM)
-    c.put(c.mask(lambda p: p.ring(x + 18, f - 50, 3, 1.2)), CREAM)
-    c.put(c.mask(lambda p: p.ellipse(x + 29, f - 45, 9, 2.5)), CREAM)
-    c.put(c.mask(lambda p: p.poly([(x + 23, f - 52), (x + 35, f - 52), (x + 33, f - 46), (x + 25, f - 46)])), PINK_LIGHT)
-    c.put(c.mask(lambda p: p.ring(x + 36, f - 49, 2.8, 1.1)), PINK_LIGHT)
+    ink = (53, 35, 39)
+    walnut = (113, 66, 47)
+    wood_light = (186, 119, 78)
+    wood_shade = (82, 47, 39)
+    brass = (202, 153, 84)
+    linen_shade = (211, 181, 175)
+    tea = (122, 68, 38)
+    pot_black = (9, 9, 12)
+    pot_edge = (249, 247, 245)
+
+    def polygon(colour, points):
+        c.put(c.mask(lambda p: p.poly([(x + u, f + v) for u, v in points])), colour)
+
+    def ellipse(colour, u, v, rx, ry):
+        c.put(c.mask(lambda p: p.ellipse(x + u, f + v, rx, ry)), colour)
+
+    def stroke(colour, points, width):
+        c.put(c.mask(lambda p: p.line([(x + u, f + v) for u, v in points], width)), colour)
+
+    # Draw the rear legs first. Their feet are behind the front feet.
+    for side in (-1, 1):
+        polygon(ink, [(side * u, v) for u, v in ((23, -43), (30, -43),
+                (29, -28), (27, -16), (32, -8), (32, -6), (25, -6), (22, -14), (23, -28))])
+        stroke(wood_shade, [(side * 26, -40), (side * 26, -27),
+                            (side * 25, -16), (side * 29, -8)], 2.6)
+    polygon(ink, [(-29, -16), (29, -16), (29, -11), (-29, -11)])
+    stroke(walnut, [(-27, -14.5), (27, -14.5)], 2.1)
+
+    # The front legs have carved knees, narrow ankles, and brass feet.
+    for side in (-1, 1):
+        polygon(ink, [(side * u, v) for u, v in ((27, -36), (38, -36),
+                (39, -29), (36, -22), (31, -14), (32, -6),
+                (38, -4), (38, -0.6), (28, -0.6), (26, -4), (27, -16), (31, -25))])
+        polygon(walnut, [(side * u, v) for u, v in ((30, -35), (36, -35),
+                (37, -29), (34, -23), (29, -15), (30, -6),
+                (35, -3), (30, -2), (28, -5), (29, -16), (33, -26))])
+        stroke(wood_light, [(side * 33, -33), (side * 35, -29),
+                           (side * 32, -22), (side * 29, -15)], 1.1)
+        ellipse(brass, side * 34, -1.5, 3.2, 0.8)
+
+    # The apron and the oval tabletop have separate front and top faces.
+    polygon(ink, [(-40, -42), (40, -42), (37, -31), (30, -28),
+                  (20, -31), (-20, -31), (-30, -28), (-37, -31)])
+    polygon(walnut, [(-38, -40), (38, -40), (35, -32), (30, -30),
+                     (20, -33), (-20, -33), (-30, -30), (-35, -32)])
+    stroke(brass, [(-34, -34), (-27, -32), (-19, -34)], 0.8)
+    stroke(brass, [(34, -34), (27, -32), (19, -34)], 0.8)
+    ellipse(ink, 0, -42, 44, 8.5)
+    ellipse(wood_shade, 0, -42, 42.5, 7)
+    ellipse(ink, 0, -45, 44, 7.5)
+    ellipse(wood_light, 0, -45, 42.5, 6)
+    ellipse(walnut, 0, -45, 39.8, 4.8)
+    stroke(brass, [(-35, -40), (-20, -38.6), (0, -38), (20, -38.6), (35, -40)], 0.9)
+
+    # A linen runner drapes over the front edge of the table.
+    polygon(linen_shade, [(-14, -50), (13, -50), (17, -39), (17, -28),
+                          (12, -25), (6, -27), (0, -25), (-6, -27),
+                          (-12, -25), (-17, -28), (-17, -39)])
+    polygon(CREAM, [(-13, -50), (12, -50), (15, -39), (15, -29),
+                    (12, -27), (6, -29), (0, -27), (-6, -29),
+                    (-12, -27), (-15, -29), (-15, -39)])
+    stroke(PINK_DARK, [(-13, -33), (-7, -34), (0, -33), (7, -34), (13, -33)], 0.9)
+    for u in (-9, 0, 9):
+        star(c, x + u, f - 30, 1.65, PINK_DARK)
+    stroke(linen_shade, [(-14, -40), (-7, -38.5), (7, -38.5), (14, -40)], 0.8)
+
+    # The Void teapot has a hollow handle and a raised pouring spout.
+    stroke(pot_edge, [(-12, -61), (-6, -62), (-3, -59), (-4, -54), (-12, -51)], 3.6)
+    stroke(pot_black, [(-12, -61), (-6, -62), (-3, -59), (-4, -54), (-12, -51)], 1.6)
+    polygon(pot_edge, [(-27, -53), (-33, -54), (-38, -61), (-43, -64),
+                       (-43, -67), (-37, -66), (-32, -60), (-26, -59)])
+    polygon(pot_black, [(-28, -55), (-33, -56), (-37, -62), (-42, -65),
+                        (-38, -65), (-33, -59), (-27, -58)])
+    ellipse(pot_edge, -22, -48, 8, 2.2)
+    ellipse(pot_black, -22, -48, 6.6, 1.1)
+    ellipse(pot_edge, -22, -56, 11.5, 10)
+    ellipse(pot_black, -22, -56, 10.2, 8.7)
+    ellipse(pot_edge, -22, -64.5, 8, 2.4)
+    ellipse(pot_black, -22, -64.6, 6.5, 1.2)
+    ellipse(pot_edge, -22, -67.7, 2.5, 1.5)
+    ellipse(pot_black, -22, -67.7, 1.2, 0.6)
+
+    # Two cups have rims, tea, handles and saucers.
+    for u, v, colour, shade in ((8, -45, CREAM, linen_shade),
+                               (28, -43, PINK_LIGHT, PINK_DARK)):
+        ellipse(ink, u, v, 9.6, 3.1)
+        ellipse(shade, u, v - 0.6, 8.6, 2.3)
+        ellipse(colour, u, v - 1, 7, 1.65)
+        stroke(ink, [(u + 4, v - 10), (u + 8, v - 10), (u + 9, v - 7.6),
+                     (u + 7, v - 5), (u + 4, v - 4.8)], 2.8)
+        stroke(colour, [(u + 4, v - 10), (u + 8, v - 10), (u + 9, v - 7.6),
+                        (u + 7, v - 5), (u + 4, v - 4.8)], 1.2)
+        polygon(ink, [(u - 6.8, v - 11), (u + 6.8, v - 11),
+                      (u + 5, v - 3), (u + 3, v - 1.7), (u - 3, v - 1.7), (u - 5, v - 3)])
+        polygon(colour, [(u - 5.8, v - 10), (u + 5.8, v - 10),
+                         (u + 4.2, v - 3.7), (u + 2.5, v - 2.7),
+                         (u - 2.5, v - 2.7), (u - 4.2, v - 3.7)])
+        polygon(shade, [(u + 2.8, v - 9), (u + 5.5, v - 9),
+                        (u + 4.2, v - 3.7), (u + 2.5, v - 2.7)])
+        ellipse(ink, u, v - 11, 6.8, 2.9)
+        ellipse(colour, u, v - 11, 5.9, 2.05)
+        ellipse(tea, u, v - 10.7, 4.6, 1.35)
+        stroke(brass, [(u - 3.7, v - 4.2), (u, v - 3.8), (u + 3.7, v - 4.2)], 0.8)
+
+    # A small closed book rests at the front of the tabletop.
+    polygon(ink, [(-13, -43), (-2, -46), (4, -41), (3, -38), (-8, -35), (-14, -40)])
+    polygon((236, 216, 178), [(-13, -40), (-8, -36.2), (2.8, -39.2), (2.8, -41.2), (-8, -38)])
+    polygon((124, 60, 88), [(-13, -43), (-2, -45.5), (3.2, -41.2), (-8, -38)])
+    stroke(PINK, [(-11.4, -42.6), (-7.3, -39.2), (1.4, -41.6)], 0.7)
+    star(c, x - 5, f - 41.5, 1.6, GOLD)
 
 
 PIECES: Dict[str, Piece] = {
