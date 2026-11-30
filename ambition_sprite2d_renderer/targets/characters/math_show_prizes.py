@@ -9,12 +9,8 @@ two at rest, so the props and the actors cannot drift apart.
   ear, blinks and flicks its tail; `walk` steps in diagonal pairs, the head
   nodding; `hit` throws the head up, ears back and eyes wide; `death`
   buckles the knees, lies down, closes its eyes and fades.
-- `math_show_car`: a red fifties convertible, the top folded down, a gold
-  ribbon round its bonnet tied in a bow: tail fins, whitewall tyres,
-  chrome bumpers, a side spear, cream seats. `idle` is the showroom: the
-  bow's tails stir, a gleam runs along the paint, the headlamp winks;
-  `walk` rolls the wheels; `hit` rocks it on its springs; `death` lets its
-  tyres down, a hubcap drops off, steam leaks from the bonnet and it fades.
+The car now lives in `math_show_car.py`, which also owns the shared parked
+prop geometry.
 
 Each faces right, drawn at two frame pixels to each room pixel, inked, its
 ground line where the prop's was.
@@ -341,216 +337,12 @@ def _goat_frame(anim: str, i: int, n: int) -> Image.Image:
     return image
 
 
-# ---------------------------------------------------------------------- car
-
-CAR = "math_show_car"
-CAR_W, CAR_H = 210.0, 104.0
-CAR_G = CAR_H - 2.0
-CAR_ROWS: List[Tuple[str, int, int]] = [("idle", 12, 110), ("walk", 4, 110), ("hit", 3, 90), ("death", 6, 140)]
-CAR_METADATA = _metadata(
-    CAR, "The Car", "vehicle", ["vehicle", "car", "prize", "game_show"],
-    "The car behind a door of Hylbert's game show, the closet prop drawn to move: a red fifties convertible with tail "
-    "fins and whitewalls, a gold ribbon and bow on its bonnet; its paint gleams; it rocks on its springs when struck.",
-)
-RED = (204, 34, 40)
-RED_DARK = (120, 18, 26)
-CHROME = (226, 230, 236)
-CHROME_DARK = (136, 142, 156)
-GLASS = (176, 214, 232)
-SEAT = (238, 226, 200)
-TOP = (214, 196, 160)
-TYRE = (34, 32, 36)
-WHITEWALL = (240, 238, 230)
-LAMP = (255, 244, 200)
-TAIL_LAMP = (255, 96, 64)
-WELL = (24, 18, 20)
-GOLD_DARK = _shade(GOLD, 0.7)
-WHEELS = (48.0, 162.0)
-WHEEL_R = 14.5
-
-
-def _arc(cx: float, cy: float, r: float, a0: float, a1: float, n: int = 12) -> List[Point]:
-    return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
-
-
-def _loop(knot: Point, deg: float, length: float = 25.0, depth: float = 17.0) -> Tuple[List[Point], List[Point]]:
-    """One loop of a bow from its knot at `deg`: a rounded oval that pinches
-    to the knot, and the shadowed fold inside it."""
-
-    def oval(scale: float, along: float) -> List[Point]:
-        a = math.radians(deg)
-        out = []
-        for i in range(24):
-            u = 2 * math.pi * i / 24
-            x = along + length / 2 * scale * (1 - math.cos(u)) * 0.5 + length / 2 * (1 - scale) * 0.5
-            y = depth / 2 * scale * math.sin(u) * min(1.0, 0.35 + (1 - math.cos(u)) * 0.6)
-            out.append((knot[0] + x * math.cos(a) - y * math.sin(a), knot[1] + x * math.sin(a) + y * math.cos(a)))
-        return out
-
-    return oval(1.0, 0.0), oval(0.42, length * 0.32)
-
-
-def draw_car(c, *, lift: float, tilt: float, flat: float, ribbon: float, gleam: Optional[float], lamp: float, roll: float,
-             steam: float = 0.0, cap_off: float = 0.0, g: float = CAR_G) -> None:
-    """The car, posed: `lift` raises the body on its springs, `tilt` noses
-    it down (+) or up; `flat` lets the tyres down; `ribbon` stirs the bow's
-    tails; `gleam` is where a light runs along the paint (0 to 1, or none);
-    `lamp` lights the headlamp; `roll` turns the wheels (degrees); `steam`
-    leaks from the bonnet (0 to 1); `cap_off` drops the rear hubcap (0 to 1);
-    `g` is the ground line."""
-    r = WHEEL_R * (1.0 - 0.22 * flat)
-    axle = g - r - 1.2 * flat
-    sink = 4.0 * flat
-
-    def at(x: float, h: float) -> Point:
-        return (x, g - h - lift + sink + tilt * (x - 105.0) / 105.0 * 3.0)
-
-    # The wheel wells, dark, behind the body.
-    for x in WHEELS:
-        c.put(c.mask(lambda p: p.ellipse(*at(x, 16.5), 17.0, 16.0)), WELL)
-    # The folded top behind the rear seat, the seats and the wheel, then the
-    # windscreen: what stands above the body's belt line.
-    top = c.mask(lambda p: (p.ellipse(*at(30.0, 40.5), 9.0, 4.0), p.poly([at(22, 39), at(40, 39), at(38, 43), at(24, 43)])))
-    _inked(c, top, TOP, 0.55)
-    c.put(c.mask(lambda p: [p.line([at(x, 37.5), at(x + 2, 44)], 0.4) for x in (26, 31, 36)]), _shade(TOP, 0.7))
-    for x0, x1, h in ((52, 80, 47.0), (90, 112, 48.5)):
-        seat = c.mask(lambda p: (p.poly([at(x0, 37), at(x0 + 1, h - 2.5), at(x1 - 1, h - 2.5), at(x1, 37)]),
-                                 p.ellipse(*at((x0 + x1) / 2, h - 2.5), (x1 - x0) / 2, 2.6)))
-        _inked(c, seat, SEAT, 0.55)
-        c.put(c.mask(lambda p: [p.line([at(x, 38), at(x, h - 1.5)], 0.35) for x in np.linspace(x0 + 4, x1 - 4, 4)]), _shade(SEAT, 0.78))
-    wheel_c = at(116.0, 44.0)
-    c.put(c.mask(lambda p: p.line([at(122.0, 38.5), wheel_c], 1.2)), INK)
-    c.put(c.mask(lambda p: p.ring(wheel_c[0], wheel_c[1], 3.4, 1.1)), INK)
-    screen = [at(119, 37), at(126, 37), at(116, 55), at(110, 55)]
-    c.put(c.mask(lambda p: p.poly(screen)), GLASS, 0.55)
-    c.light(c.mask(lambda p: p.line([at(122, 39), at(114, 53)], 0.8)), (255, 255, 255), 0.5)
-    c.put(c.mask(lambda p: (p.line([at(119, 37), at(110, 55), at(116, 55), at(126, 37)], 1.0))), CHROME_DARK)
-    c.put(c.mask(lambda p: p.ellipse(*at(124.0, 40.0), 1.8, 1.2)), CHROME)  # the mirror
-
-    # The body: a long low side, fins at the tail, a hooded headlamp, cut
-    # round the wheels.
-    front_arch = _arc(WHEELS[1], 0.0, 17.5, 0.0, -180.0)
-    rear_arch = _arc(WHEELS[0], 0.0, 17.5, 0.0, -180.0)
-    outline = [(7, 15), (6, 27), (8, 35), (13, 42.5), (17, 42.8), (24, 39), (60, 37.2), (119, 37.4), (160, 37.0), (186, 35.4),
-               (195, 33.5), (200, 29.5), (201, 22), (199, 15)]
-    outline += [(x, 16.5 - y) for x, y in front_arch]
-    outline += [(x, 16.5 - y) for x, y in rear_arch]
-    pts = [at(x, h) for x, h in outline]
-    bm = c.mask(lambda p: p.poly(pts))
-    _inked(c, bm, RED, 0.8)
-    # Paint: lit along the shoulder, darker down the side and under it.
-    c.tone(bm * np.clip((c.y - (at(0, 34)[1])) / 22.0, 0, 1), -0.32)
-    c.light(bm * np.clip(1.0 - np.abs(c.y - at(0, 33.0)[1]) / 2.2, 0, 1), (255, 220, 214), 0.5)
-    c.tint(bm * np.clip(1.0 - np.abs(c.y - at(0, 15.5)[1]) / 3.0, 0, 1), RED_DARK, 0.45)
-    if gleam is not None:
-        gx = 10 + 190 * gleam
-        band = np.clip(1.0 - np.abs(c.x - gx - (c.y - at(0, 30)[1]) * 0.45) / 5.0, 0, 1)
-        c.light(bm * band, (255, 255, 255), 0.6)
-    # The belt line's chrome, the side spear, the door, its handle.
-    c.put(c.mask(lambda p: p.line([at(24, 38.4), at(60, 36.6), at(119, 36.8), at(186, 34.8)], 1.1)), CHROME)
-    spear = c.mask(lambda p: p.poly([at(60, 25.5), at(188, 27.8), at(188, 26.2), at(70, 24.0)]))
-    c.put(_grow(c, spear, 0.35), CHROME_DARK)
-    c.put(spear, CHROME)
-    c.put(c.mask(lambda p: (p.line([at(84, 36.2), at(83, 13.4)], 0.5), p.line([at(128, 36.2), at(130, 13.2)], 0.5))), _shade(RED_DARK, 0.7))
-    c.put(c.mask(lambda p: p.rect(*at(88, 32.4), *at(93, 31.0))), CHROME)
-    # The fin's tail lamp, the bumpers, the headlamp in its hood, the
-    # bonnet's ornament.
-    c.put(c.mask(lambda p: p.ellipse(*at(9.5, 33.5), 1.6, 3.6)), TAIL_LAMP)
-    for x0, x1 in ((3.0, 15.0), (192.0, 205.0)):
-        bumper = c.mask(lambda p: p.poly([at(x0, 21.5), at(x1, 21.5), at(x1 + (1 if x1 > 100 else 0), 15.0), at(x0 - (0 if x1 > 100 else 1), 15.0)]))
-        _inked(c, bumper, CHROME, 0.55)
-        c.light(bumper * np.clip(1.0 - np.abs(c.y - at(0, 19.5)[1]) / 1.0, 0, 1), (255, 255, 255), 0.7)
-    hx, hy = at(197.2, 28.2)
-    _inked(c, c.mask(lambda p: p.ellipse(hx, hy, 3.4, 3.8)), CHROME, 0.5)
-    c.put(c.mask(lambda p: p.ellipse(hx + 0.3, hy, 2.4, 2.8)), LAMP if lamp > 0.5 else (232, 220, 190))
-    if lamp > 0.5:
-        # The wink: a light thrown ahead and a glint.
-        c.put(c.mask(lambda p: p.ellipse(hx + 7.0, hy, 8.0, 4.4), blur=1.6), LAMP, 0.5)
-        c.put(c.mask(lambda p: (p.line([(hx + 2.0, hy - 5.0), (hx + 2.0, hy + 5.0)], 0.5), p.line([(hx - 3.0, hy), (hx + 7.0, hy)], 0.5))), (255, 255, 255))
-    c.put(c.mask(lambda p: p.poly([at(184, 35.2), at(191, 37.6), at(189, 35.0)])), CHROME)
-
-    # The ribbon round the bonnet and the bow on it.
-    rx = 140.0
-    band = c.mask(lambda p: p.poly([at(rx - 2.6, 37.4), at(rx + 2.6, 37.4), at(rx + 2.9, 13.4), at(rx - 2.3, 13.4)]))
-    _inked(c, band, GOLD, 0.45)
-    c.tone(band * np.clip((c.y - at(0, 37)[1]) / 24.0, 0, 1), -0.25)
-    knot = at(rx + 0.4, 40.5)
-    s = ribbon
-    loops = [_loop(knot, -150.0 - 3.0 * s), _loop(knot, -30.0 + 3.0 * s)]
-    tails = [_leaf(knot, 128.0 + 6.0 * s, 15.0, 4.6, bend=-18.0), _leaf(knot, 52.0 - 6.0 * s, 14.0, 4.6, bend=22.0)]
-    for leaf in tails:
-        _inked(c, c.mask(lambda p: p.poly(leaf)), GOLD_DARK, 0.5)
-    for leaf, fold in loops:
-        lm = c.mask(lambda p: p.poly(leaf))
-        _inked(c, lm, GOLD, 0.5)
-        c.tone(lm * np.clip((c.y - (knot[1] - 12)) / 14.0, 0, 1), -0.22)
-        # The inside of the loop, in its own shadow.
-        c.put(c.mask(lambda p: p.poly(fold)), GOLD_DARK)
-    _inked(c, c.mask(lambda p: p.ellipse(knot[0], knot[1], 3.4, 3.0)), _shade(GOLD, 0.88), 0.5)
-
-    # The wheels: whitewalls and chrome caps, turning.
-    for j, x in enumerate(WHEELS):
-        cx, cy = x, axle
-        tyre = c.mask(lambda p: p.ellipse(cx, cy, WHEEL_R * (1.0 + 0.12 * flat), r))
-        _inked(c, tyre, TYRE, 0.5)
-        c.put(c.mask(lambda p: p.ring(cx, cy, r * 0.68, 2.6)), WHITEWALL)
-        off = cap_off if j == 0 else 0.0
-        if off < 1.0:
-            ccx, ccy = cx - 6.0 * off, cy + (r - 5.0) * off
-            cap = c.mask(lambda p: p.ellipse(ccx, ccy, 5.6, 5.6 * (1.0 - 0.6 * off)))
-            _inked(c, cap, CHROME, 0.4)
-            for k in range(3):
-                a = math.radians(roll + 120.0 * k)
-                c.put(c.mask(lambda p: p.line([(ccx, ccy), (ccx + 4.4 * math.cos(a), ccy + 4.4 * math.sin(a) * (1.0 - 0.6 * off))], 0.7)),
-                      CHROME_DARK)
-            c.light(c.mask(lambda p: p.ellipse(ccx - 1.6, ccy - 1.8, 1.4)), (255, 255, 255), 0.8)
-        else:
-            c.put(c.mask(lambda p: p.ellipse(cx, cy, 3.6)), (70, 70, 76))
-            c.put(c.mask(lambda p: [p.ellipse(cx + 2.4 * math.cos(math.radians(72 * k)), cy + 2.4 * math.sin(math.radians(72 * k)), 0.6)
-                                    for k in range(5)]), CHROME_DARK)
-        if off >= 1.0:
-            # The hubcap, fallen flat on the ground beside its wheel.
-            _inked(c, c.mask(lambda p: p.ellipse(cx - 20.0, g - 1.2, 5.6, 1.3)), CHROME, 0.4)
-
-    if steam > 0.0:
-        rng = np.random.default_rng(7)
-        for k in range(5):
-            u = (steam * 1.6 + k * 0.21) % 1.0
-            px, py = at(168.0 + 10.0 * rng.random(), 38.0 + 22.0 * u)
-            c.put(c.mask(lambda p: p.ellipse(px + 4.0 * u, py, 3.0 + 4.0 * u), blur=1.6), (236, 238, 240), 0.6 * (1.0 - u) * min(1.0, steam * 3.0))
-
-
-def _car_pose(anim: str, i: int, n: int) -> dict:
-    t = K.phase(i, n, anim in {"idle", "walk"})
-    if anim == "idle":
-        gleam = t / 0.6 if t < 0.6 else None
-        return dict(lift=0.0, tilt=0.0, flat=0.0, ribbon=math.sin(t * math.tau * 2.0), gleam=gleam, lamp=1.0 if 0.75 <= t < 0.85 else 0.0, roll=0.0)
-    if anim == "walk":
-        return dict(lift=0.5 * abs(math.sin(t * math.tau)), tilt=0.0, flat=0.0, ribbon=math.sin(t * math.tau), gleam=None, lamp=0.0, roll=120.0 * t * 4 / n)
-    if anim == "hit":
-        k = [1.0, -0.7, 0.3][min(i, 2)]
-        return dict(lift=2.0 * k, tilt=2.0 * k, flat=0.0, ribbon=2.0 * k, gleam=None, lamp=0.0, roll=0.0)
-    s = _smooth(t * 1.3)
-    return dict(lift=0.0, tilt=-0.8 * s, flat=s, ribbon=-s, gleam=None, lamp=0.0, roll=0.0, steam=t, cap_off=_smooth((t - 0.2) / 0.3))
-
-
-def _car_frame(anim: str, i: int, n: int) -> Image.Image:
-    c = Canvas(CAR, CAR_W, CAR_H, (0.0, 0.0), PPU)
-    draw_car(c, **_car_pose(anim, i, n))
-    image = c.image()
-    if anim == "death":
-        image = _fade(image, 1.0 - _smooth((K.phase(i, n, False) - 0.6) / 0.4))
-    return image
-
-
 def goat_at_rest(c, g: float) -> None:
     """The goat as the closet's prop picture shows it: standing still."""
     draw_goat(c, legs=[(0.0, 0.0)] * 4, sink=0.0, bob=0.0, dip=0.12, chew=0.0, tail=0.0, start=0.0, g=g)
 
 
-def car_at_rest(c, g: float) -> None:
-    """The car as the closet's prop picture shows it: parked, the bow still."""
-    draw_car(c, lift=0.0, tilt=0.0, flat=0.0, ribbon=0.0, gleam=None, lamp=0.0, roll=0.0, g=g)
+from .math_show_car import car_at_rest
 
 
 def _render(name, rows, frame, metadata, w, h):
@@ -562,5 +354,4 @@ def _render(name, rows, frame, metadata, w, h):
 
 TARGETS = {
     GOAT: {"render": _render(GOAT, GOAT_ROWS, _goat_frame, GOAT_METADATA, GOAT_W, GOAT_H), "actor_metadata": GOAT_METADATA},
-    CAR: {"render": _render(CAR, CAR_ROWS, _car_frame, CAR_METADATA, CAR_W, CAR_H), "actor_metadata": CAR_METADATA},
 }

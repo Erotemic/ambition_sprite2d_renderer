@@ -11,6 +11,11 @@ orientation of the user's reference drawing (y increasing down). Numerical
 parameters from https://planex2d.org/docs/examples/square-packing.html
 (and its cited Squares in Squares catalogue). These are floating-point
 construction data, not an optimality certificate.
+
+Göbel’s five- and ten-square cases and Walter Trump’s eleven-square case
+use the same tray and hinged shell. Proven-optimal status follows the Squares
+Project case records (https://squaremath.org/cases/5.html, /10.html, /11.html).
+The numerical placement formulas below are independent of the art styling.
 """
 from __future__ import annotations
 
@@ -71,6 +76,71 @@ def bidwell17() -> SquarePacking:
     return SquarePacking(side, tuple(squares))
 
 
+def gobel5() -> SquarePacking:
+    """Four corner squares and one centered 45-degree square."""
+    side = 2 + 1 / math.sqrt(2)
+    middle = UnitSquare(side / 2, side / 2 - 1 / math.sqrt(2), math.pi / 4)
+    return SquarePacking(side, tuple(UnitSquare(x, y)
+        for y in (0., side - 1) for x in (0., side - 1)) + (middle,))
+
+
+def gobel10() -> SquarePacking:
+    """Göbel's two-square diagonal strip, optimal by Stromquist (2003).
+
+    https://squaremath.org/cases/10.html and
+    https://planex2d.org/docs/examples/square-packing.html
+    """
+    side = 3 + 1 / math.sqrt(2)
+    corner = ((0., 0.), (1., 0.), (0., 1.), (side - 1, 0.))
+    squares = [UnitSquare(x, y) for x, y in corner]
+    squares += [UnitSquare(side - 1 - x, side - 1 - y) for x, y in corner]
+    tilted = UnitSquare(1.5, 1.5, math.pi / 4)
+    for offset in (-1., 0.):
+        x, y = tilted.point(0., offset)
+        squares.append(UnitSquare(x, y, tilted.angle))
+    return SquarePacking(side, tuple(squares))
+
+
+def trump11() -> SquarePacking:
+    """Walter Trump's 1979 packing; optimality result T-060 (2026).
+
+    Floating-point evaluation of the placement formulas in Appendix A of
+    https://squaremath.org/papers/n11-optimality-review.html .
+    The half-angle parameter is isolated by bisection, not fitted to an image.
+    """
+    def polynomial(u):
+        result = 0.
+        for coefficient in (5, -10, -2, 14, 12, -6, 2, 2, -1):
+            result = result * u + coefficient
+        return result
+
+    lo, hi = .36, .37
+    for _ in range(55):
+        u = (lo + hi) / 2
+        if polynomial(u) < 0:
+            lo = u
+        else:
+            hi = u
+    u = (lo + hi) / 2
+    angle = 2 * math.atan(u)
+    c, s = math.cos(angle), math.sin(angle)
+    side = (6*u + 4) / (1 + 2*u - u*u)
+    rho = 1 - (side - 3)*c
+    eta = ((1 + rho)*c - 1)/s
+    v = c - s
+    zeta = (side - 1)/s - rho - (3 + eta)*c/s
+    x0 = 1 + 2/c - (side - 2)*s/c
+    squares = [UnitSquare(x, y) for x, y in (
+        (0., 0.), (side - 1, 0.), (x0, side - 1),
+        (0., side - 1), (1., side - 1), (0., side - 2))]
+    origin = UnitSquare(1., 1., angle)
+    for x, y in ((0., 0.), (eta, -1.), (1., v),
+                 (eta + 1, v - 1), (eta + 2, -zeta)):
+        px, py = origin.point(x, y - rho)
+        squares.append(UnitSquare(px, py, angle))
+    return SquarePacking(side, tuple(squares))
+
+
 PACKING = bidwell17()
 
 # Math Town's warm leather and brass, rather than Authority navy.
@@ -84,6 +154,51 @@ BRASS = (200, 152, 78)
 BRASS_HI = (247, 218, 151)
 BRASS_LOW = (105, 67, 43)
 CREAM = (230, 205, 157)
+
+@dataclass(frozen=True)
+class CaseStyle:
+    leather: tuple[int, int, int] = LEATHER
+    leather_hi: tuple[int, int, int] = LEATHER_HI
+    leather_low: tuple[int, int, int] = LEATHER_LOW
+    lining: tuple[int, int, int] = LINING
+    lining_dark: tuple[int, int, int] = LINING_DARK
+    pouch_colors: tuple[tuple[int, int, int], ...] = (
+        (209,175,122), (169,124,91), (143,150,113),
+        (184,155,117), (148,100,92), (210,186,143))
+    side_thread: tuple[int, int, int] = (175,111,79)
+    top_thread: tuple[int, int, int] = (202,136,96)
+    lid_thread: tuple[int, int, int] = (212,153,104)
+    outer_thread: tuple[int, int, int] = (171,108,81)
+    pocket_thread: tuple[int, int, int] = (205,144,96)
+    size: float = 1.
+
+
+BIDWELL_STYLE = CaseStyle()
+GOBEL5_STYLE = CaseStyle(
+    leather=(46, 96, 80), leather_hi=(78, 141, 112), leather_low=(33, 64, 56),
+    lining=(85, 79, 59), lining_dark=(49, 52, 39),
+    pouch_colors=((219,187,130), (158,102,68), (191,158,109),
+                  (163,169,122), (225,201,155), (177,128,90)),
+    side_thread=(121,151,111), top_thread=(166,178,123),
+    lid_thread=(180,183,135), outer_thread=(120,151,109),
+    pocket_thread=(168,175,125), size=.82)
+GOBEL10_STYLE = CaseStyle(
+    leather=(147, 98, 54), leather_hi=(198, 143, 82), leather_low=(96, 59, 35),
+    lining=(78, 73, 64), lining_dark=(49, 45, 38),
+    pouch_colors=((122,146,165), (209,188,146), (139,155,155),
+                  (171,112,76), (193,172,133), (106,126,145)),
+    side_thread=(192,144,87), top_thread=(223,172,103),
+    lid_thread=(231,184,120), outer_thread=(185,137,82),
+    pocket_thread=(224,176,113), size=.94)
+TRUMP11_STYLE = CaseStyle(
+    leather=(48, 76, 119), leather_hi=(82, 116, 159), leather_low=(33, 47, 81),
+    lining=(69, 75, 86), lining_dark=(38, 45, 57),
+    pouch_colors=((212,188,151), (178,124,96), (147,156,175),
+                  (216,177,119), (155,110,103), (191,201,183)),
+    side_thread=(114,139,165), top_thread=(146,165,184),
+    lid_thread=(166,184,191), outer_thread=(110,137,162),
+    pocket_thread=(152,174,190))
+
 # Shared frame and ground anchor for the two appearances, so swapping the
 # artwork later need not translate the case's body or hinge.
 FRAME = (0, 0, 128, 104)
@@ -192,10 +307,10 @@ def padded_panel(p, view, bounds, color, radius, *, weight=.65):
     line(p,view,[(x0+radius,y0+.7),(x1-radius,y0+.7)],.6,mix(color,CREAM,.38))
 
 
-def packing_tray(p, transform, packing=PACKING, *, bounds=(5,5,63,63)):
+def packing_tray(p, transform, packing=PACKING, *, style=BIDWELL_STYLE, bounds=(5,5,63,63)):
     """The exact square recesses carry individually sewn travel pouches.
 
-    Each square's local coordinates stay in the Bidwell packing. Its visible
+    Each square's local coordinates stay in its mathematical packing. Its visible
     top has a small clearance and rounded corners; the lower edge and soft
     shading imply a stuffed cloth object rather than a solid square tile.
     """
@@ -203,8 +318,7 @@ def packing_tray(p, transform, packing=PACKING, *, bounds=(5,5,63,63)):
     unit=min(x1-x0,y1-y0)/packing.side
     left=(x0+x1-packing.side*unit)/2
     top=(y0+y1-packing.side*unit)/2
-    colors=((209,175,122),(169,124,91),(143,150,113),
-            (184,155,117),(148,100,92),(210,186,143))
+    colors=style.pouch_colors
     def local_view(sq,z):
         def local(u,v):
             x,y=sq.point(u,v)
@@ -213,7 +327,7 @@ def packing_tray(p, transform, packing=PACKING, *, bounds=(5,5,63,63)):
     # Every slot is authored and projected before the raised packet faces.
     for sq in packing.squares:
         view=local_view(sq,-9.5)
-        panel(p,view,rect(.014,.014,.986,.986),LINING_DARK,(113,97,77),.30)
+        panel(p,view,rect(.014,.014,.986,.986),style.lining_dark,(113,97,77),.30)
     # Back to front for the slight occlusion between neighbouring pouches.
     for i,sq in sorted(enumerate(packing.squares), key=lambda q:q[1].point(.5,.5)[0]):
         lower=local_view(sq,-9.)
@@ -237,7 +351,7 @@ def packing_tray(p, transform, packing=PACKING, *, bounds=(5,5,63,63)):
             line(p,upper,[(.24,.24),(.74,.24)],.28,mix(color,CREAM,.42))
             panel(p,upper,rounded_rect(.62,.25,.76,.38,.025),BRASS,BRASS_LOW,.28)
         elif i%4 == 2:
-            panel(p,upper,rect(.12,.44,.88,.57),mix(color,LINING_DARK,.28),weight=0)
+            panel(p,upper,rect(.12,.44,.88,.57),mix(color,style.lining_dark,.28),weight=0)
             line(p,upper,[(.17,.45),(.83,.45)],.28,mix(color,CREAM,.40))
             panel(p,upper,rounded_rect(.42,.40,.59,.61,.03),CREAM,scale(color,.63),.26)
         else:
@@ -262,7 +376,7 @@ def brass_corner(p, view, x, y, sx, sy):
     panel(p,local,rounded_rect(3.15,3.1,4.35,4.3,.6),BRASS_HI,weight=0)
 
 
-def shell(p, packing, layer):
+def shell(p, packing, layer, style=BIDWELL_STYLE):
     front=lambda x,y:project(x,y,0.)
     back=lambda x,y:project(x,y,-DEPTH)
     rim=rounded_rect(0,0,SIDE,SIDE,5.4)
@@ -275,51 +389,51 @@ def shell(p, packing, layer):
             extruded_panel(p,f,b,rounded_rect(x,65,x+9,74,2),
                            (77,58,49),weight=.65,side_gain=.68)
             panel(p,f,rounded_rect(x+1,69,x+8,72,1),BRASS_LOW,weight=0)
-    extruded_panel(p,front,back,rim,LEATHER,side_gain=.69)
+    extruded_panel(p,front,back,rim,style.leather,side_gain=.69)
     # Broad visible right wall, with a curved seam running around the depth.
     side=lambda z,y:project(SIDE,y,z)
     panel(p,side,rounded_rect(-DEPTH+3,6,-3,62,3),
-          LEATHER_LOW,scale(LEATHER_LOW,.62),.6)
+          style.leather_low,scale(style.leather_low,.62),.6)
     panel(p,side,rounded_rect(-DEPTH+5,8,-5,60,3),
-          mix(LEATHER,LEATHER_LOW,.55),weight=0)
+          mix(style.leather,style.leather_low,.55),weight=0)
     for z in (-DEPTH+4,-4):
-        line(p,side,[(z,9),(z,58)],.7,LEATHER_HI)
-        stitch(p,side,(z+1.25,10),(z+1.25,57),(175,111,79))
+        line(p,side,[(z,9),(z,58)],.7,style.leather_hi)
+        stitch(p,side,(z+1.25,10),(z+1.25,57),style.side_thread)
     # The top wall has a softly rounded ridge and mount plates.
     top=lambda x,z:project(x,0,z)
     panel(p,top,rounded_rect(7,-DEPTH+3,61,-4,3),
-          mix(LEATHER,LEATHER_HI,.45),LEATHER_LOW,.55)
-    stitch(p,top,(9,-DEPTH+5),(59,-DEPTH+5),(202,136,96))
+          mix(style.leather,style.leather_hi,.45),style.leather_low,.55)
+    stitch(p,top,(9,-DEPTH+5),(59,-DEPTH+5),style.top_thread)
     # A wide, padded frame and a deep recessed liner. Pocket plane is below
     # the outer rim, not simply painted on the front of the case.
-    padded_panel(p,front,(1,1,67,67),LEATHER_HI,5)
-    panel(p,front,rounded_rect(3.5,3.5,64.5,64.5,3),LEATHER_LOW,INK,.65)
+    padded_panel(p,front,(1,1,67,67),style.leather_hi,5)
+    panel(p,front,rounded_rect(3.5,3.5,64.5,64.5,3),style.leather_low,INK,.65)
     inside=lambda x,y:project(x,y,-9.5)
     inner=rounded_rect(4.5,4.5,63.5,63.5,2.5)
-    panel(p,front,inner,LINING_DARK,INK,.7)
+    panel(p,front,inner,style.lining_dark,INK,.7)
     # Draw the recessed interior on a local layer, and clip it to the front
     # aperture. A deeper back plane otherwise projects outside the rim.
     contents=Image.new('RGBA',layer.size)
     interior=Pen(ImageDraw.Draw(contents),p.k,o=(p.ox,p.oy))
-    panel(interior,inside,inner,LINING,LINING_DARK,.55)
+    panel(interior,inside,inner,style.lining,style.lining_dark,.55)
     # Recess walls, including the shaded right edge and the visible lower lip.
     for a,b in zip(inner,inner[1:]+inner[:1]):
         A,B=front(*a),front(*b)
         C,D=inside(*a),inside(*b)
         dx,dy=B[0]-A[0],B[1]-A[1]
         if dx*(C[1]-A[1])-dy*(C[0]-A[0]) > 0:
-            col=mix(LINING_DARK,(138,110,81),max(0.,-dx/max(.01,math.hypot(dx,dy)))*.7)
+            col=mix(style.lining_dark,(138,110,81),max(0.,-dx/max(.01,math.hypot(dx,dy)))*.7)
             face(interior,[A,B,D,C],col,weight=0)
     # The recess is clipped by the rounded rim; packet bounds deliberately
     # leave a margin so the physical lip does not conceal an edge square.
-    packing_tray(interior,project,packing,bounds=(6,6,62,62))
+    packing_tray(interior,project,packing,style=style,bounds=(6,6,62,62))
     aperture=Image.new('L',layer.size)
     mask_pen=Pen(ImageDraw.Draw(aperture),p.k,o=(p.ox,p.oy))
     mask_pen.poly([front(*q) for q in inner],255)
     contents.putalpha(ImageChops.multiply(contents.getchannel('A'),aperture))
     layer.alpha_composite(contents)
     # Reassert the soft front piping over the recessed tray edges.
-    line(p,front,[(7,64.5),(61,64.5)],.9,LEATHER_HI)
+    line(p,front,[(7,64.5),(61,64.5)],.9,style.leather_hi)
     # A rounded grip, mounted on the top of the thicker shell. Its opening
     # remains transparent, and both mount points are on the same top wall.
     handle=lambda x,y:project(x,y,-DEPTH*.55)
@@ -328,8 +442,8 @@ def shell(p, packing, layer):
     path=[(23,.4),(23,-3.8),(24,-6.4),(26.2,-8.0),(29,-8.7),
           (39,-8.7),(41.8,-8.0),(44,-6.4),(45,-3.8),(45,.4)]
     line(p,handle,path,4.5,INK)
-    line(p,handle,path,3.3,LEATHER)
-    line(p,handle,[(24,-4.6),(26.4,-7.3),(29,-7.8),(39,-7.8),(42,-7.1),(44,-4.5)],1.05,LEATHER_HI)
+    line(p,handle,path,3.3,style.leather)
+    line(p,handle,[(24,-4.6),(26.4,-7.3),(29,-7.8),(39,-7.8),(42,-7.1),(44,-4.5)],1.05,style.leather_hi)
     stitch(p,handle,(29,-8.8),(39,-8.8),CREAM)
     # Catch mounts on the fixed box's right edge.
     for y in (17,51):
@@ -337,7 +451,7 @@ def shell(p, packing, layer):
         line(p,front,[(64.5,y-1.9),(67,y-1.9)],.7,BRASS_HI)
 
 
-def lid(p, angle):
+def lid(p, angle, style=BIDWELL_STYLE):
     """A rounded, rigid cover of constant thickness around a vertical hinge."""
     ca,sa=math.cos(angle),math.sin(angle)
     def view(z):
@@ -345,19 +459,19 @@ def lid(p, angle):
     inner,outer=view(0.),view(LID_DEPTH)
     outline=rounded_rect(0,0,SIDE,SIDE,5.2)
     near,far=(inner,outer) if angle else (outer,inner)
-    extruded_panel(p,near,far,outline,LEATHER,side_gain=.69)
+    extruded_panel(p,near,far,outline,style.leather,side_gain=.69)
     # Padded leather around the opening; use thread instead of an ornamental
     # stack of brass rectangle outlines.
-    padded_panel(p,near,(1.5,1.5,66.5,66.5),LEATHER_HI,5.2)
-    panel(p,near,rounded_rect(4.3,4.3,63.7,63.7,3.6),LEATHER_LOW,BRASS_LOW,.65)
-    stitched_outline(p,near,rounded_rect(3.4,3.4,64.6,64.6,3.1),(212,153,104))
+    padded_panel(p,near,(1.5,1.5,66.5,66.5),style.leather_hi,5.2)
+    panel(p,near,rounded_rect(4.3,4.3,63.7,63.7,3.6),style.leather_low,BRASS_LOW,.65)
+    stitched_outline(p,near,rounded_rect(3.4,3.4,64.6,64.6,3.1),style.lid_thread)
     if angle:
         # Recessed fabric liner and loose travel papers, all tucked into the
         # soft rounded pocket. No logo or backwards typography.
         lining=(176,145,108)
         padded_panel(p,near,(6,6,62,62),lining,3.5)
         for yy in (12,20,28):
-            line(p,near,[(9,yy),(59,yy)],.34,mix(lining,LINING_DARK,.14))
+            line(p,near,[(9,yy),(59,yy)],.34,mix(lining,style.lining_dark,.14))
         panel(p,near,((14,38),(17,16),(37,19),(34,43)),CREAM,BRASS_LOW,.65)
         panel(p,near,((33,43),(30,24),(48,20),(53,40)),(227,197,147),BRASS_LOW,.6)
         panel(p,near,((31,25),(36,22),(36.7,28)),(195,163,117),weight=0)
@@ -366,18 +480,18 @@ def lid(p, angle):
             line(p,near,[a,b],.48,(153,121,88))
         pocket=((10,38),(14,36),(28,38),(40,37),(54,36),(58,38),
                 (58,51),(56,56),(51,58),(17,58),(12,56),(10,51))
-        panel(p,near,pocket,LEATHER,INK,.8)
-        panel(p,near,rounded_rect(12,40,56,56,4),mix(LEATHER,LEATHER_HI,.27),weight=0)
-        line(p,near,[(11,38),(14,37),(28,39),(40,38),(54,37),(57,38)],1.15,LEATHER_HI)
-        stitched_outline(p,near,rounded_rect(12.5,40,55.5,55.5,3),(205,144,96))
+        panel(p,near,pocket,style.leather,INK,.8)
+        panel(p,near,rounded_rect(12,40,56,56,4),mix(style.leather,style.leather_hi,.27),weight=0)
+        line(p,near,[(11,38),(14,37),(28,39),(40,38),(54,37),(57,38)],1.15,style.leather_hi)
+        stitched_outline(p,near,rounded_rect(12.5,40,55.5,55.5,3),style.pocket_thread)
         # Blank snap and folded strap hold the contents; not a monogram.
-        panel(p,near,rounded_rect(30,36,38,47,2),LEATHER_LOW,INK,.55)
+        panel(p,near,rounded_rect(30,36,38,47,2),style.leather_low,INK,.55)
         panel(p,near,rounded_rect(32,42,36,46,2),BRASS,BRASS_LOW,.45)
         panel(p,near,rounded_rect(32.7,42.6,34.5,44.4,.9),BRASS_HI,weight=0)
     else:
         # Opaque, softly padded leather with a restrained maker's plate.
-        padded_panel(p,near,(6,6,62,62),LEATHER,5.2)
-        stitched_outline(p,near,rounded_rect(8.2,8.2,59.8,59.8,4),(171,108,81))
+        padded_panel(p,near,(6,6,62,62),style.leather,5.2)
+        stitched_outline(p,near,rounded_rect(8.2,8.2,59.8,59.8,4),style.outer_thread)
         panel(p,near,rounded_rect(23,13,45,21,2),BRASS,BRASS_LOW,.7)
         line(p,near,[(25,14),(43,14)],.65,BRASS_HI)
         for x in (25,43):
@@ -397,22 +511,37 @@ def lid(p, angle):
         p.line([project(-.5,y-2.5,0),project(-.5,y+2.5,0)],.65,BRASS_HI)
 
 
-def draw_case(opened, packing=PACKING):
+def draw_case(opened, packing=PACKING, style=BIDWELL_STYLE):
     def draw(c,k):
         del k
         # Static props use a single opaque layer on the town-kit canvas.
         # The shared alpha-correct downsample is unchanged.
         layer = Image.new('RGBA',(c.W,c.H))
-        p = Pen(ImageDraw.Draw(layer),c.k,o=c.o)  # raw-draw-ok: opaque local layer
-        shell(p, packing, layer)
-        lid(p, HINGE_OPEN if opened else 0.)
+        # Uniformly resize the object about the common hinge/ground reference,
+        # leaving the frame and map placement anchors unchanged.
+        k = style.size
+        origin = (BASE_X + (c.o[0]-BASE_X)/k, FOOT + (c.o[1]-FOOT)/k)
+        p = Pen(ImageDraw.Draw(layer),c.k*k,o=origin)  # raw-draw-ok: opaque local layer
+        shell(p, packing, layer, style)
+        lid(p, HINGE_OPEN if opened else 0., style)
         a=np.asarray(layer)
         c.paint(a[:,:,3].astype(np.float32)/255.,a[:,:,:3])
     return draw
 
 
+# Each variant is static scenery, with distinct open and opaque closed forms.
+# All share the existing frame, projection and authored ground reference.
+CASES = {
+    'bidwell17': (PACKING, BIDWELL_STYLE),
+    'gobel5': (gobel5(), GOBEL5_STYLE),
+    'gobel10': (gobel10(), GOBEL10_STYLE),
+    'trump11': (trump11(), TRUMP11_STYLE),
+}
 PIECES = {
-    'math_luggage_bidwell17_closed': Piece(FRAME, draw_case(False), traits=('cargo','luggage','math')),
-    'math_luggage_bidwell17_open': Piece(FRAME, draw_case(True), traits=('cargo','luggage','math')),
+    f'math_luggage_{name}_{state}': Piece(
+        FRAME, draw_case(state == 'open', packing, style),
+        traits=('cargo', 'luggage', 'math'))
+    for name, (packing, style) in CASES.items()
+    for state in ('closed', 'open')
 }
 TARGETS = targets(PIECES, {})

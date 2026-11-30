@@ -115,6 +115,11 @@ def car(c, k):
     car_at_rest(c, 89.2)
 
 
+def car_plain(c, k):
+    from ..characters.math_show_car import car_at_rest
+    car_at_rest(c, 89.2, gift=False)
+
+
 def closet_curtain(c, k):
     """Red velvet in folds, two halves that meet in the middle, a gold-fringed
     valance at the top and a gold fringe at the floor."""
@@ -177,6 +182,7 @@ PIECES: Dict[str, Piece] = {
     "math_ballroom_room": Piece((16, CEILING, W - 16, FLOOR), ballroom),
     "math_goat": Piece((0, 0, 100, 80), goat),
     "math_car": Piece((0, 0, 210, 90), car),
+    "math_car_plain": Piece((0, 0, 210, 90), car_plain),
     "math_closet_curtain": Piece(CLOSET_CURTAIN, closet_curtain),
     "math_prize_case": Piece(PRIZE_CASE, prize_case),
 }
