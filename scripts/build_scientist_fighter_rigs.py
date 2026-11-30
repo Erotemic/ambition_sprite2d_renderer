@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 from copy import deepcopy
-import hashlib
 import importlib
 import importlib.machinery
 import importlib.metadata
@@ -34,9 +33,6 @@ from PIL import ImageChops
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-
-
-BUILDER_VERSION = 22
 
 
 def _is_extension_path(path: Path) -> bool:
@@ -168,8 +164,7 @@ def _resolve_svg_renderer() -> tuple[str, str, str, str]:
         return "cairosvg", path, str(version), "fallback-review"
 
 
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+from ambition_sprite2d_renderer.authoring.canonical_scientist_rig import builder_sha256, source_sha256  # noqa: E402
 
 
 from ambition_sprite2d_renderer.authoring.humanoid_svg_rig import (  # noqa: E402
@@ -2781,7 +2776,7 @@ def _visible_joint_copy(svg_path: Path) -> Path:
     return path
 
 
-def build_one(spec: CharacterSpec) -> Path:
+def build_document(spec: CharacterSpec) -> dict:
     if spec.name == "patent_clerk":
         validate_motion_coverage(
             row_names=[name for name, _frames, _duration in spec.rows],
@@ -2880,15 +2875,20 @@ def build_one(spec: CharacterSpec) -> Path:
     }
     doc["build_provenance"] = {
         "schema": "canonical-svg-rig-v3",
-        "builder_version": BUILDER_VERSION,
+        "builder_sha256": builder_sha256(spec.name),
         "renderer": renderer_name,
         "renderer_version": renderer_version,
         "renderer_backend": renderer_backend,
         "renderer_origin": renderer_path,
-        "svg_sha256": _sha256(spec.svg_path),
+        "svg_sha256": source_sha256(spec.svg_path),
         "part_order_policy": "svg-document-order",
         "part_order": "svg-document",
     }
+    return doc
+
+
+def build_one(spec: CharacterSpec) -> Path:
+    doc = build_document(spec)
     spec.rig_dir.mkdir(parents=True, exist_ok=True)
     text = json.dumps(doc, indent=2, sort_keys=False) + "\n"
     spec.rig_path.write_text(text, encoding="utf-8")
@@ -2896,8 +2896,7 @@ def build_one(spec: CharacterSpec) -> Path:
 
 
 def validate_one(spec: CharacterSpec) -> None:
-    path = build_one(spec)
-    doc = RigDocument.load(path)
+    doc = RigDocument(build_document(spec), source_path=spec.rig_path)
     expected = {name for name, _frames, _duration in spec.rows}
     actual = set(doc.clips)
     if actual != expected:
@@ -2924,7 +2923,7 @@ def validate_one(spec: CharacterSpec) -> None:
             f"{spec.name} rig has unsupported SVG renderer provenance: "
             f"{provenance.get('renderer')!r}"
         )
-    if provenance.get("svg_sha256") != _sha256(spec.svg_path):
+    if provenance.get("svg_sha256") != source_sha256(spec.svg_path):
         raise ValueError(f"{spec.name} rig source hash does not match its SVG")
     if provenance.get("part_order") != "svg-document":
         raise ValueError(f"{spec.name} rig does not preserve SVG document order")
@@ -2959,7 +2958,7 @@ def validate_one(spec: CharacterSpec) -> None:
     renderer_name = str(provenance.get("renderer") or "unknown-renderer")
     print(
         f"{spec.name}: {len(doc.parts)} parts, {len(doc.bones)} bones, "
-        f"{len(doc.clips)} clips, {rendered_frames} {renderer_name} frames -> {path}"
+        f"{len(doc.clips)} clips, {rendered_frames} {renderer_name} frames"
     )
 
 

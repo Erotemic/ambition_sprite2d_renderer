@@ -43621,7 +43621,7 @@
   },
   "build_provenance": {
     "schema": "canonical-svg-rig-v3",
-    "builder_version": 22,
+    "builder_sha256": "65611628ff093fff7b702891cc771e45ed9097553f9ccfa075ac214f5e081a84",
     "renderer": "resvg_py",
     "renderer_version": "0.3.3",
     "renderer_backend": "native-extension",

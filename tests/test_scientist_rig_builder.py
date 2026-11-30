@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import sys
 from types import SimpleNamespace
@@ -17,37 +18,46 @@ from ambition_sprite2d_renderer.authoring import canonical_scientist_rig
 from ambition_sprite2d_renderer.authoring.humanoid_svg_rig import LimbPoseHint
 
 
-def test_load_scientist_rig_reuses_doc_until_generated_rig_changes(
-    tmp_path: Path, monkeypatch
-):
-    rig = tmp_path / "noether_side.rig.json"
-    rig.write_text('{"name":"cached-rig"}', encoding="utf8")
+def test_scientist_inspection_and_preparation_leave_stored_rig_untouched(tmp_path, monkeypatch):
+    from ambition_sprite2d_renderer.authoring.pose_audit import find_rig_document
 
-    calls: list[str] = []
+    source = tmp_path / "noether.svg"
+    source.write_text("<svg />", encoding="utf8")
+    builder = tmp_path / "builder.py"
+    program = (
+        "SPECS = {'noether': None}\n"
+        "def build_document(spec):\n"
+        "    return {'name': 'noether', 'clips': {'idle': {'frames': %d}}}\n"
+    )
+    builder.write_text(program % 2, encoding="utf8")
+    stored = tmp_path / "noether_side.rig.json"
+    monkeypatch.setattr(canonical_scientist_rig, "svg_path", lambda _character: source)
+    monkeypatch.setattr(canonical_scientist_rig, "rig_path", lambda _character: stored)
+    monkeypatch.setattr(canonical_scientist_rig, "BUILDER_PATH", builder)
+    snapshot = json.dumps({
+        "name": "noether",
+        "clips": {"idle": {"frames": 1}},
+        "build_provenance": {
+            "schema": canonical_scientist_rig.EXPECTED_SCHEMA,
+            "renderer": "resvg_py",
+            "renderer_version": "test",
+            "builder_sha256": canonical_scientist_rig.builder_sha256("noether"),
+            "svg_sha256": canonical_scientist_rig.source_sha256(source),
+            "part_order": "svg-document",
+        },
+    })
+    stored.write_text(snapshot, encoding="utf8")
 
-    def fake_ensure(_character: str) -> Path:
-        return rig
+    assert find_rig_document("noether") == stored
+    assert canonical_scientist_rig.load_scientist_rig("noether").clips["idle"]["frames"] == 1
 
-    def fake_load(path_text: str):
-        calls.append(path_text)
-        return {"path": path_text, "call": len(calls)}
-
-    canonical_scientist_rig._load_doc_cached.cache_clear()
-    monkeypatch.setattr(canonical_scientist_rig, "ensure_scientist_rig", fake_ensure)
-    monkeypatch.setattr(canonical_scientist_rig.RigDocument, "load", staticmethod(fake_load))
-
-    first = canonical_scientist_rig.load_scientist_rig("noether")
-    second = canonical_scientist_rig.load_scientist_rig("noether")
-
-    assert first is second
-    assert calls == [str(rig)]
-
-    rig.write_text('{"name":"cached-rig", "rev":2}', encoding="utf8")
-
-    third = canonical_scientist_rig.load_scientist_rig("noether")
-
-    assert third is not first
-    assert calls == [str(rig), str(rig)]
+    builder.write_text(program % 3, encoding="utf8")
+    with pytest.raises(ValueError, match="clip builder changed"):
+        find_rig_document("noether")
+    prepared = canonical_scientist_rig.load_scientist_rig("noether")
+    assert prepared.clips["idle"]["frames"] == 3
+    assert canonical_scientist_rig.load_scientist_rig("noether") is prepared
+    assert stored.read_text(encoding="utf8") == snapshot
 
 
 def test_scientist_renderer_falls_back_to_cairosvg_for_review(monkeypatch):

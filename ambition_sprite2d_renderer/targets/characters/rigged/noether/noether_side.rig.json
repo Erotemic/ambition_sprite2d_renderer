@@ -48800,7 +48800,7 @@
   },
   "build_provenance": {
     "schema": "canonical-svg-rig-v3",
-    "builder_version": 22,
+    "builder_sha256": "a10ad7e4bbe1ef1d98b2f31536a5b83d6f8eaa7a3e767604c4bf8df48042361f",
     "renderer": "resvg_py",
     "renderer_version": "0.3.3",
     "renderer_backend": "native-extension",

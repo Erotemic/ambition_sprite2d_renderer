@@ -917,18 +917,20 @@ def find_rig_document(target: str, *, explicit: Path | None = None) -> Path:
             raise FileNotFoundError(path)
         return path
 
-    # Canonical SVG fighters have a stronger lifecycle than loose rig JSON:
-    # freshness-check (and rebuild when necessary) before auditing so an old
-    # compatibility document cannot silently win by filename. The import is
-    # local to keep the generic geometry auditor independent of that builder.
     try:
-        from .canonical_scientist_rig import ensure_scientist_rig, svg_path
+        from .canonical_scientist_rig import rig_path, rig_status
 
-        svg_path(target)  # raises KeyError when this is not a canonical fighter
+        projection = rig_path(target)
     except KeyError:
         pass
     else:
-        return ensure_scientist_rig(target).resolve()
+        current, reason = rig_status(target)
+        if not current:
+            raise ValueError(
+                f"{target}: {reason}. Run scripts/build_scientist_fighter_rigs.py build {target} "
+                "to update the stored projection."
+            )
+        return projection.resolve()
 
     package_root = Path(__file__).resolve().parents[1]
     rig_root = package_root / "targets" / "characters" / "rigged"

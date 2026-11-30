@@ -18,7 +18,7 @@ import json
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring import shape_rig, strike_axis, swing_effects
 from ...authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
-from ...authoring.canonical_scientist_rig import ensure_scientist_rig
+from ...authoring.canonical_scientist_rig import load_scientist_rig
 from ...authoring.rigdoc import RigDocument
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ._svg_fighter_effects import (
@@ -181,16 +181,8 @@ TELESCOPE = (72, 72, 82, 255)
 TELESCOPE_LIGHT = (151, 151, 162, 255)
 
 
-@lru_cache(maxsize=4)
-def _load_doc_cached(path_text: str, mtime_ns: int, size: int) -> RigDocument:
-    del mtime_ns, size
-    return RigDocument.load(path_text)
-
-
 def _doc() -> RigDocument:
-    path = ensure_scientist_rig("carl_stargan")
-    stat = path.stat()
-    return _load_doc_cached(str(path), stat.st_mtime_ns, stat.st_size)
+    return load_scientist_rig("carl_stargan")
 
 
 # --- Cosmic effects as GLYPHS -------------------------------------------------

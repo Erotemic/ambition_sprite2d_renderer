@@ -57632,7 +57632,7 @@
   },
   "build_provenance": {
     "schema": "canonical-svg-rig-v3",
-    "builder_version": 22,
+    "builder_sha256": "d2179882a0db6c966d615bcf8b2bf6d60ed03947564fc696e7f8c8a9eb191bad",
     "renderer": "resvg_py",
     "renderer_version": "0.3.3",
     "renderer_backend": "native-extension",
