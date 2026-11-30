@@ -306,18 +306,27 @@ def pipe(c, pts, r, colour=STEEL, tag="pipe"):
 
 
 def tank(c, x0, x1, top, bottom, colour, tag):
-    """A round storage tank, its stairs spiralling round it."""
-    m = c.mask(lambda p: (p.rect(x0, top + 10, x1, bottom), p.ellipse((x0 + x1) / 2, top + 10, (x1 - x0) / 2, 10)))
-    c.put(m, colour)
-    cx, r = (x0 + x1) / 2, (x1 - x0) / 2
-    c.tone(m * np.clip((c.x - cx) / r, -1, 1), -0.32)
-    c.light(m * np.clip(1 - np.abs(c.x - (cx - r * 0.45)) / (r * 0.25), 0, 1), (255, 240, 220), 0.25)
-    c.put(c.mask(lambda p: [p.rect(x0, y, x1, y + 0.8) for y in np.arange(top + 30, bottom, 22)]) * m, scale(colour, 0.7), 0.8)
-    stair = [(x0 + 4, bottom - 6), (x1 - 6, top + 40)]
-    c.put(c.mask(lambda p: p.line(stair, 2.2)), STEEL_DARK)
-    c.put(c.mask(lambda p: p.line([(x, y - 10) for x, y in stair], 1.0)), HAZARD, 0.8)
-    rust = c.noise((tag, "rust"), 4, 6, 3)
-    c.put(m * np.clip((rust - 0.62) * 3, 0, 1), RUST, 0.55)
+    """Orthographic welded storage vessel with a domed top and pipe fittings."""
+    cx=(x0+x1)/2; r=(x1-x0)/2
+    cap=[(cx+r*math.cos(a),top+20+20*math.sin(a)) for a in np.linspace(math.pi,2*math.pi,25)]
+    shape=cap+[(x1,bottom),(x0,bottom)]
+    m=c.mask(lambda p:p.poly(shape))
+    c.put(m,MACHINE_INK)
+    inner=c.mask(lambda p:p.poly([(cx+(r-3)*math.cos(a),top+22+19*math.sin(a)) for a in np.linspace(math.pi,2*math.pi,25)]+[(x1-3,bottom-5),(x0+3,bottom-5)]))
+    c.put(inner,colour)
+    # Modest cylindrical lighting, no extruded face or fake side panel.
+    c.tone(inner*np.clip((c.x-cx)/r,-1,1),-.16)
+    for y in np.arange(top+42,bottom-10,46):
+        c.put(inner*c.mask(box(x0,y,x1,y+1.4)),scale(colour,.58))
+        c.put(inner*c.mask(box(x0,y+1.4,x1,y+2.5)),mix(colour,(238,231,210),.55))
+    c.put(m*c.mask(box(x0,bottom-12,x1,bottom-5)),STEEL_DARK)
+    c.put(inner*c.mask(box(x0+3,top+23,x1-3,top+28)),scale(colour,.7))
+    machine_panel(c,cx-22,top+40,cx+22,top+64,scale(colour,.8))
+    c.put(c.mask(lambda p:p.ellipse(cx,top+112,13)),MACHINE_INK)
+    c.put(c.mask(lambda p:p.ellipse(cx,top+112,10)),scale(colour,.75))
+    machine_bolts(c,[(cx+12*math.cos(a),top+112+12*math.sin(a)) for a in np.linspace(0,math.tau,6,endpoint=False)],1.1)
+    c.put(c.mask(box(cx-15,top-5,cx+15,top+3)),STEEL_DARK)
+    c.put(c.mask(box(cx-10,top-10,cx+10,top-5)),STEEL_LIGHT)
 
 
 # ---------------------------------------------------------------------------
@@ -325,36 +334,127 @@ def tank(c, x0, x1, top, bottom, colour, tag):
 # ---------------------------------------------------------------------------
 
 
+# Fittings shared by the port and ore-handling machinery. All views are
+# orthographic; outlines and seams describe actual construction.
+MACHINE_INK = (42, 39, 38)
+MACHINE_EDGE = (164, 157, 143)
+
+
+def machine_bolts(c, points, r=1.6):
+    points = tuple(points)
+    c.put(c.mask(lambda p: [p.ellipse(x, y, r + .7) for x, y in points]), MACHINE_INK)
+    c.put(c.mask(lambda p: [p.ellipse(x - .4, y - .4, r) for x, y in points]), MACHINE_EDGE)
+
+
+def machine_panel(c, xa, ya, xb, yb, colour, *, bolts=True):
+    c.put(c.mask(box(xa, ya, xb, yb)), MACHINE_INK)
+    c.put(c.mask(box(xa + 2, ya + 2, xb - 2, yb - 2)), colour)
+    c.put(c.mask(box(xa + 2, ya + 2, xb - 2, ya + 3.5)), mix(colour, MACHINE_EDGE, .45))
+    if bolts:
+        machine_bolts(c, [(x, y) for x in (xa + 5, xb - 5) for y in (ya + 5, yb - 5)], 1.2)
+
+
+def machine_ladder(c, x0, x1, top, bottom):
+    """Ladder rails at the actual climbable span, with fixed mounting feet."""
+    c.put(c.mask(lambda p: [p.rect(x, top, x + 3, bottom) for x in (x0, x1 - 3)]), MACHINE_INK)
+    ys = list(np.arange(top + 6, bottom - 3, 12))
+    c.put(c.mask(lambda p: [p.rect(x0, y, x1, y + 3) for y in ys]), STEEL_DARK)
+    c.put(c.mask(lambda p: [p.rect(x0 + 3, y, x1 - 3, y + 1) for y in ys]), STEEL_LIGHT)
+    machine_bolts(c, [(x, y) for x in (x0 + 1.5, x1 - 1.5) for y in ys[::4]], 1.0)
+
+
+def machine_gauge(c, x, y, r=8):
+    c.put(c.mask(lambda p: p.ellipse(x, y, r + 2)), MACHINE_INK)
+    c.put(c.mask(lambda p: p.ellipse(x, y, r)), (227, 218, 195))
+    ticks = [[(x + (r - 3) * math.cos(a), y + (r - 3) * math.sin(a)),
+              (x + (r - 1) * math.cos(a), y + (r - 1) * math.sin(a))]
+             for a in np.linspace(math.pi * .8, math.pi * 2.2, 7)]
+    c.put(c.mask(lambda p: [p.line(t, .8) for t in ticks]), MACHINE_INK)
+    c.put(c.mask(lambda p: (p.line([(x, y), (x + r * .45, y - r * .55)], 1.3), p.ellipse(x, y, 1.6))), (153, 53, 36))
+
+
+def machine_valve(c, x, y, r=8):
+    c.put(c.mask(lambda p: p.ellipse(x, y, r + 1)), MACHINE_INK)
+    c.put(c.mask(lambda p: p.ellipse(x, y, r - 2)), STEEL_DARK)
+    c.put(c.mask(lambda p: (p.ring(x, y, r, 2.4), p.line([(x-r, y), (x+r, y)], 2), p.line([(x,y-r),(x,y+r)],2))), (175, 67, 42))
+    c.put(c.mask(lambda p: p.ellipse(x, y, 2)), MACHINE_EDGE)
+
+
 def pad_booth(c, k):
-    """The arrivals booth: a prefab cabin of tin, its flat roof (y 528,
-    x 640..848) a step for the bold, a dish on it."""
+    """Riveted arrivals office. Roof and doorway stay in their authored spans."""
     g, roof = STREET, 528
     k.ground = g
-    m = c.mask(box(648, roof + 6, 840, g))
-    c.put(m, (176, 168, 150))
-    c.put(c.mask(lambda p: [p.rect(x, roof + 6, x + 0.8, g) for x in np.arange(652, 840, 16)]) * m, (120, 114, 104), 0.9)
-    c.tone(m * (c.noise("booth", 6, 4, 3) - 0.5), 0.15)
-    k.window(700, roof + 30, 44, 34, "rect", lit=0.5, tag="booth_w")
-    door_surround(c, 776, 812, g, 70)
-    c.put(c.mask(box(780, g - 66, 808, g)), (96, 104, 112))
-    tin_roof(c, 640, roof - 2, 848, roof + 8, "booth_roof", (150, 146, 138))
-    deck_edge(c, 640, 848, roof, (170, 166, 156))
-    dish(c, 820, roof - 22, 10, "booth")
-    # A ticket slot and the fare board (the room's label is the word).
-    c.put(c.mask(box(670, roof + 74, 730, roof + 80)), (40, 40, 44))
+    xa, xb = 648, 840
+    c.put(c.mask(box(xa, roof + 6, xb, g)), MACHINE_INK)
+    c.put(c.mask(box(xa + 3, roof + 8, xb - 3, g - 5)), (188, 180, 158))
+    # Separate enamel panels, a dark green lower kick plate and corner posts.
+    c.put(c.mask(box(xa + 3, 602, xb - 3, g - 5)), (83, 103, 101))
+    c.put(c.mask(box(xa + 3, 598, xb - 3, 602)), (118, 132, 124))
+    c.put(c.mask(lambda p: [p.rect(x, roof + 9, x + 1, 598) for x in (674, 724, 759, 824)]), (113, 110, 101))
+    machine_bolts(c, [(x,y) for x in (654,834) for y in (541,585,630)], 1.4)
+    # Ticket hatch with an actual service counter, folded shutter and speaker.
+    machine_panel(c, 662, 546, 744, 593, (68, 79, 80), bolts=False)
+    c.put(c.mask(box(667, 551, 739, 575)), (36, 42, 43))
+    k.glass(c.mask(box(667,551,739,575)), .35, 551,575,"booth_glass")
+    c.put(c.mask(box(701, 551, 704, 575)), MACHINE_INK)
+    c.put(c.mask(box(667, 576, 739, 591)), (67, 58, 47))
+    c.put(c.mask(box(658, 591, 748, 596)), MACHINE_INK)
+    c.put(c.mask(box(658, 591, 748, 593)), STEEL_LIGHT)
+    machine_panel(c, 668, 608, 726, 623, (115, 124, 117), bolts=True)
+    c.put(c.mask(box(680, 613, 714, 616)), MACHINE_INK)
+    machine_panel(c, 776, 566, 812, g, (92, 111, 111), bolts=False)
+    c.put(c.mask(box(782, 574, 806, 590)), (45, 61, 66))
+    c.put(c.mask(box(781, 595, 807, 631)), (108, 123, 119))
+    c.put(c.mask(box(802, 605, 806, 608)), PAL['brass'])
+    machine_panel(c, 819, 577, 832, 596, (110, 117, 110), bolts=False)
+    c.put(c.mask(lambda p: (p.ellipse(825,583,2),p.rect(822,589,828,592))), NEON_TEAL)
+    # The sign's lettering is supplied by the room at y488.
+    for x in (684,804):
+        c.put(c.mask(box(x-2, 505, x+2, roof)), STEEL_DARK)
+    signboard(c, 666, 481, 822, 510, (53, 75, 76), (196, 187, 158), "arrivals", bolts=False)
+    c.put(c.mask(box(640, roof, 848, roof + 12)), MACHINE_INK)
+    c.put(c.mask(box(640, roof+2, 848, roof+7)), (165,158,141))
+    deck_edge(c, 640, 848, roof, STEEL_LIGHT)
+    dish(c, 839, 516, 8, "booth")
 
 
 def pad_cargo(c, k):
-    """Containers stacked by the freighter: tops at y 576 (x 1008..1136),
-    512 (x 1072..1200) and 576 (x 1200..1312)."""
+    """Three freight cases, with a supporting rack under the offset top case."""
     g = STREET
-    container(c, 1008, 576, 1136, g, (62, 98, 120), "c1")
-    container(c, 1200, 576, 1312, g, (152, 64, 44), "c3")
-    container(c, 1072, 512, 1200, 576, HULL_ORANGE, "c2")
-    for x0, x1, top in ((1008, 1136, 576), (1072, 1200, 512), (1200, 1312, 576)):
-        deck_edge(c, x0, x1, top, (190, 180, 160))
-    crate(c, 1316, g - 26, 1344, g, PLANK)
-    barrel(c, 990, g, 14, 20)
+    # The existing offset stack overhangs its blue base: support it on a
+    # narrow steel cradle behind the cargo, without adding any walk lines.
+    for x in (1141,1193):
+        girder(c,x,576,g,7)
+        c.put(c.mask(box(x-7,g-5,x+7,g)),MACHINE_INK)
+    x_brace(c,1141,1193,583,g-7,STEEL_DARK,4)
+    c.put(c.mask(box(1136,576,1200,583)),STEEL_DARK)
+    def freight_case(x0,y0,x1,y1,colour,serial):
+        ink=scale(colour,.43); light=mix(colour,(231,213,175),.42)
+        c.put(c.mask(box(x0,y0,x1,y1)),ink)
+        c.put(c.mask(box(x0+4,y0+5,x1-4,y1-5)),colour)
+        # Corrugated face with recessed vertical channels and corner castings.
+        ribs=list(np.arange(x0+9,x1-8,12))
+        c.put(c.mask(lambda p:[p.rect(x,y0+8,x+5,y1-8) for x in ribs]),scale(colour,.78))
+        c.put(c.mask(lambda p:[p.rect(x+5,y0+8,x+6.3,y1-8) for x in ribs]),light,.85)
+        c.put(c.mask(lambda p:(p.rect(x0,y0,x1,y0+5),p.rect(x0,y1-5,x1,y1))),ink)
+        for x in (x0+2,x1-9):
+            c.put(c.mask(lambda p:(p.rect(x,y0+2,x+7,y0+10),p.rect(x,y1-10,x+7,y1-2))),light)
+        machine_bolts(c,[(x,y) for x in (x0+5.5,x1-5.5) for y in (y0+6,y1-6)],1.2)
+        # A narrow shipping plate and a locking bar, not a fictitious game label.
+        px=x0+12; py=y0+15
+        c.put(c.mask(box(px,py,px+36,py+14)),(221,211,183))
+        for i,v in enumerate(serial):
+            c.put(c.mask(box(px+4+i*5,py+3,px+5+i*5+v,py+11)),MACHINE_INK)
+        x=x1-16
+        c.put(c.mask(box(x-2,y0+8,x+2,y1-8)),MACHINE_INK)
+        c.put(c.mask(box(x-1,y0+8,x+1,y1-8)),STEEL_LIGHT)
+        c.put(c.mask(box(x-10,(y0+y1)/2,x+2,(y0+y1)/2+3)),STEEL_DARK)
+        deck_edge(c,x0,x1,y0,light)
+    freight_case(1008,576,1136,g,(65,111,131),(1,2,0,2,1))
+    freight_case(1200,576,1312,g,(143,69,49),(2,0,1,1,2))
+    freight_case(1072,512,1200,576,HULL_ORANGE,(0,1,2,2,0))
+    crate(c,1316,g-26,1344,g,PLANK)
+    barrel(c,990,g,14,20)
 
 
 FREIGHTER_X0, FREIGHTER_X1 = 1300, 1980
@@ -363,46 +463,93 @@ CARGO_DECK = 448
 
 
 def pad_freighter(c, k):
-    """The freighter on the next pad: a squat, patched hull on landing legs,
-    her hold open on the near side; its floor (y 448, x 1328..1728) is the
-    walk line. Her cockpit is at the east end, her engines at the west."""
+    """A workhorse space freighter, shown square-on with its hold open."""
     g = STREET
-    top, belly = 292, 548
-    for x in (1380, 1620, 1880):
-        c.put(c.mask(lambda p: (p.line([(x, belly - 10), (x - 24, g - 8)], 7), p.rect(x - 40, g - 8, x - 8, g))), STEEL_DARK)
-        c.put(c.mask(lambda p: p.line([(x + 8, belly - 6), (x - 12, g - 30)], 3)), STEEL)
-    hull = c.mask(lambda p: (p.poly([(FREIGHTER_X0 + 40, top), (1830, top), (1950, top + 50), (FREIGHTER_X1, top + 130),
-                                     (1950, belly), (FREIGHTER_X0 + 20, belly), (FREIGHTER_X0, belly - 60), (FREIGHTER_X0, top + 40)])))
-    plates(c, hull, HULL, FREIGHTER_X0, top, FREIGHTER_X1, belly, 96, 52, tag="freighter")
-    c.tone(hull * np.clip((c.y - top) / (belly - top), 0, 1), -0.28)
-    # A stripe of paint along her, and a patch of other plating.
-    c.put(c.mask(box(FREIGHTER_X0, top + 26, FREIGHTER_X1, top + 38)) * hull, HULL_ORANGE)
-    patch = c.mask(box(1760, belly - 70, 1840, belly - 20))
-    plates(c, patch, (150, 156, 150), 1760, belly - 70, 1840, belly - 20, 20, 12, tag="patch")
-    # The open hold: the dark inside, cargo nets, the deck edge.
-    hold = c.mask(box(HOLD_X0, top + 46, HOLD_X1, CARGO_DECK))
-    c.put(hold, (44, 38, 36))
-    c.tone(hold * np.clip((c.y - (top + 46)) / (CARGO_DECK - top - 46), 0, 1), 0.12)
-    for x in np.arange(HOLD_X0 + 30, HOLD_X1, 80):
-        c.put(c.mask(lambda p: p.rect(x - 2, top + 46, x + 2, CARGO_DECK)), (70, 64, 60))
-    net = c.mask(lambda p: ([p.line([(x, top + 60), (x + 30, CARGO_DECK - 30)], 0.8) for x in np.arange(HOLD_X0 + 300, HOLD_X1 - 30, 12)]))
-    c.put(net, (150, 130, 96), 0.6)
-    crate(c, HOLD_X0 + 30, CARGO_DECK - 40, HOLD_X0 + 72, CARGO_DECK, PLANK)
-    crate(c, HOLD_X0 + 74, CARGO_DECK - 30, HOLD_X0 + 104, CARGO_DECK, PLANK_LIGHT)
-    c.light(c.mask(lambda p: p.ellipse(1500, top + 60, 120, 20), blur=10), GLOW, 0.35)
-    deck_edge(c, HOLD_X0, HOLD_X1, CARGO_DECK, (180, 176, 166))
-    c.put(c.mask(lambda p: [p.poly([(x, CARGO_DECK + 5), (x + 10, CARGO_DECK + 5), (x + 5, CARGO_DECK + 11)]) for x in np.arange(HOLD_X0, HOLD_X1, 20)]), HAZARD, 0.9)
-    # The cockpit's canopy along her nose, a light on in it.
-    canopy = c.mask(lambda p: p.poly([(1836, top + 54), (1924, top + 62), (1962, top + 112), (1836, top + 100)]))
-    c.put(c.mask(lambda p: p.poly([(1830, top + 48), (1930, top + 56), (1972, top + 116), (1830, top + 106)])), (70, 66, 64))
-    k.glass(canopy, 0.2, top + 54, top + 112, "cockpit")
-    c.put(c.mask(lambda p: [p.line([(x, top + 56), (x + 8, top + 104)], 2.2) for x in (1870, 1904)]), (70, 66, 64))
-    # Her engines at the west end: two nozzles, scorched.
-    for y in (top + 70, top + 160):
-        noz = c.mask(lambda p: p.poly([(FREIGHTER_X0 + 6, y), (FREIGHTER_X0 + 6, y + 60), (FREIGHTER_X0 - 6, y + 70), (FREIGHTER_X0 - 6, y - 10)]))
-        c.put(noz, (70, 66, 64))
-        c.light(c.mask(lambda p: p.ellipse(FREIGHTER_X0 - 4, y + 30, 6, 26), blur=4), (120, 200, 255), 0.35)
-    c.tone(hull * np.clip(1 - (c.x - FREIGHTER_X0) / 60, 0, 1), -0.35)
+    # Landing gear: hydraulic cylinders, diagonal load paths and wide shoes.
+    for x in (1380,1620,1880):
+        c.put(c.mask(lambda p:p.line([(x+16,531),(x-18,624)],13)),MACHINE_INK)
+        c.put(c.mask(lambda p:p.line([(x+13,538),(x-7,590)],8)),STEEL_DARK)
+        c.put(c.mask(lambda p:p.line([(x-7,590),(x-18,625)],5)),STEEL_LIGHT)
+        c.put(c.mask(lambda p:p.line([(x+42,540),(x-18,624)],5)),STEEL_DARK)
+        c.put(c.mask(lambda p:p.poly([(x-41,632),(x-31,624),(x-3,624),(x+4,632),(x+4,g),(x-41,g)])),MACHINE_INK)
+        c.put(c.mask(box(x-35,633,x-1,636)),MACHINE_EDGE)
+        machine_bolts(c,[(x+13,542),(x-18,624)],3)
+    # Main hull: a load-bearing cream shell, sloping pilot cabin, and flat keel.
+    outline=[(1340,294),(1430,294),(1450,286),(1690,286),(1710,294),
+             (1828,294),(1906,320),(1954,358),(1980,422),(1962,518),
+             (1934,548),(1320,548),(1300,524),(1300,334)]
+    hull=c.mask(lambda p:p.poly(outline))
+    c.put(hull,MACHINE_INK)
+    inner=[(1342,300),(1432,300),(1452,292),(1688,292),(1708,300),(1826,300),
+           (1903,326),(1949,362),(1974,422),(1956,515),(1931,542),(1323,542),(1306,521),(1306,336)]
+    body=c.mask(lambda p:p.poly(inner))
+    c.put(body,(205,192,166))
+    # Broad structural bands and mechanically meaningful joints.
+    c.put(body*c.mask(box(1300,312,1980,328)),(165,83,48))
+    c.put(body*c.mask(box(1300,328,1980,333)),(229,164,97))
+    c.put(body*c.mask(box(1300,474,1980,548)),(93,99,98))
+    c.put(body*c.mask(box(1300,475,1980,479)),(172,177,164))
+    c.put(body*c.mask(lambda p:[p.line([(x,480),(x,542)],1.5) for x in (1410,1530,1650,1770,1886)]),MACHINE_INK,.65)
+    c.put(body*c.mask(lambda p:[p.line([(x,300),(x,332)],1.2) for x in (1420,1580,1720,1810)]),MACHINE_INK,.65)
+    # Hold opening is exactly the old traversable rectangle. Trim around it.
+    c.put(c.mask(box(HOLD_X0-7,331,HOLD_X1+7,CARGO_DECK+17)),MACHINE_INK)
+    c.put(c.mask(box(HOLD_X0,338,HOLD_X1,CARGO_DECK)),(53,55,54))
+    c.put(c.mask(box(HOLD_X0,338,HOLD_X1,350)),(30,34,35))
+    c.put(c.mask(box(HOLD_X0,426,HOLD_X1,CARGO_DECK)),(61,64,62))
+    c.put(c.mask(lambda p:[p.rect(x-4,350,x+4,426) for x in (1360,1448,1536,1624,1708)]),(79,84,81))
+    c.put(c.mask(lambda p:[p.rect(x-4,350,x-2,426) for x in (1360,1448,1536,1624,1708)]),(118,124,116))
+    # Overhead strip lighting and tie-down netting on the back wall.
+    for x in (1392,1518,1644):
+        c.put(c.mask(box(x-15,343,x+15,350)),MACHINE_INK)
+        c.put(c.mask(box(x-12,346,x+12,349)),(247,221,160))
+        c.light(c.mask(lambda p:p.ellipse(x,356,37,20),blur=9),GLOW,.22)
+    net=c.mask(lambda p:([p.line([(x,377),(x+28,426)],1) for x in np.arange(1630,1702,10)],
+                         [p.line([(x,426),(x+28,377)],1) for x in np.arange(1630,1702,10)]))
+    c.put(net*c.mask(box(1630,377,1720,426)),(161,145,109),.8)
+    for xa,xb,y in ((1342,1386,410),(1388,1424,418),(1667,1715,411)):
+        crate(c,xa,y,xb,CARGO_DECK,PLANK)
+    # Cargo sill, including its standing surface and alternating hazard marks.
+    c.put(c.mask(box(HOLD_X0,CARGO_DECK,HOLD_X1,CARGO_DECK+16)),(77,80,77))
+    deck_edge(c,HOLD_X0,HOLD_X1,CARGO_DECK,STEEL_LIGHT)
+    c.put(c.mask(lambda p:[p.poly([(x,CARGO_DECK+5),(x+8,CARGO_DECK+5),(x+2,CARGO_DECK+12),(x-6,CARGO_DECK+12)]) for x in np.arange(HOLD_X0+8,HOLD_X1-4,18)]),HAZARD)
+    machine_bolts(c,[(x,460) for x in np.arange(HOLD_X0+12,HOLD_X1-8,34)],1.3)
+    # Forward cabin with a wrap-free angular glazing silhouette.
+    pane=[(1821,346),(1898,347),(1933,366),(1960,409),(1947,420),(1821,420)]
+    c.put(c.mask(lambda p:p.poly(pane)),MACHINE_INK)
+    canopy=c.mask(lambda p:p.poly([(1827,352),(1896,353),(1929,371),(1953,409),(1944,414),(1827,414)]))
+    k.glass(canopy,.18,352,414,"cockpit")
+    c.put(c.mask(lambda p:(p.line([(1880,353),(1880,414)],4),p.line([(1924,368),(1917,414)],4))),MACHINE_INK)
+    c.put(canopy*c.mask(lambda p:p.line([(1831,356),(1860,356),(1843,378)],2)),(195,220,217),.7)
+    # Cockpit service door and external handles; no new standing surfaces.
+    machine_panel(c,1758,388,1812,512,(183,173,150))
+    machine_panel(c,1765,398,1805,430,(67,91,99),bolts=False)
+    c.put(c.mask(box(1799,457,1805,475)),MACHINE_INK)
+    c.put(c.mask(box(1800,459,1802,473)),STEEL_LIGHT)
+    machine_panel(c,1830,438,1917,463,(140,151,146))
+    c.put(c.mask(lambda p:[p.rect(x,444,x+3,457) for x in np.arange(1838,1910,7)]),MACHINE_INK)
+    # Belly inspection plates and an orange safety panel.
+    machine_panel(c,1361,490,1486,533,(119,125,119))
+    machine_panel(c,1510,490,1650,533,(119,125,119))
+    machine_panel(c,1819,488,1865,533,(145,151,144))
+    c.put(c.mask(box(1371,498,1476,504)),(193,114,59))
+    c.put(c.mask(lambda p:[p.rect(x,502,x+3,523) for x in np.arange(1520,1640,9)]),MACHINE_INK)
+    c.put(c.mask(lambda p:p.ellipse(1842,510,14)),MACHINE_INK)
+    c.put(c.mask(lambda p:p.ring(1842,510,11,2)),MACHINE_EDGE)
+    machine_bolts(c,[(x,538) for x in np.arange(1340,1930,40)],1.4)
+    # The two aft exhaust bells have dark throats and reinforcing collars.
+    for y in (363,457):
+        pts=[(1309,y-25),(1293,y-32),(1283,y-32),(1283,y+32),(1293,y+32),(1309,y+25)]
+        c.put(c.mask(lambda p:p.poly(pts)),MACHINE_INK)
+        c.put(c.mask(box(1285,y-28,1291,y+28)),STEEL_DARK)
+        c.put(c.mask(box(1287,y-22,1290,y+22)),(56,99,116))
+        c.put(c.mask(box(1295,y-26,1300,y+26)),(143,147,140))
+        c.put(c.mask(lambda p:[p.rect(1296,yy,1306,yy+2) for yy in (y-16,y,y+16)]),MACHINE_INK)
+    # Navigation lights and lifting points.
+    for x,y,colour in ((1945,430,(222,104,56)),(1312,340,NEON_TEAL)):
+        c.put(c.mask(box(x-5,y-4,x+5,y+4)),MACHINE_INK)
+        c.put(c.mask(box(x-3,y-2,x+3,y+2)),colour)
+    for x in (1438,1702):
+        c.put(c.mask(lambda p:p.ring(x,305,6,2)),STEEL_DARK)
 
 
 # ---------------------------------------------------------------------------
@@ -745,58 +892,96 @@ def livery_room(c, k):
 
 
 def refinery_tanks(c, k):
-    """Draw the tanks and the walkway to the upper road."""
-    g = 704
-    tank(c, 812, 960, 470, g, (178, 170, 156), "tank_a")
-    tank(c, 1110, 1270, 440, g, (196, 186, 166), "tank_b")
-    c.put(c.mask(box(1124, 520, 1256, 546)), (190, 60, 40))
-    for x in (884, 1040, 1196):
-        girder(c, x, 576, g)
-    x_brace(c, 884, 1040, 590, g - 6)
-    x_brace(c, 1040, 1196, 590, g - 6)
-    supports = ((1196, g), (1280, g), (1376, 666), (1472, 628), (1568, 589))
-    for x, foot in supports[1:]:
-        girder(c, x, 576, foot)
-    c.put(c.mask(lambda p: [
-        p.line([(left, 582), (right, foot - 4)], 3)
-        for (left, _), (right, foot) in zip(supports, supports[1:])
-    ]), STEEL_DARK)
-    for y, r, col in ((600, 5, STEEL), (616, 4, (170, 120, 60)), (630, 6, (90, 120, 140))):
-        pipe(c, [(790, y), (1290, y)], r, col)
-    pipe(c, [(960, 650), (1000, 650), (1000, 560), (1110, 560)], 4, (170, 120, 60))
-    grating(c, 880, 1600, 576)
-    # A valve wheel and a gauge.
-    c.put(c.mask(lambda p: p.ring(1040, 642, 7, 1.6)), (190, 40, 30))
-    c.put(c.mask(lambda p: p.ellipse(950, 616, 5)), (236, 230, 216))
+    """Tank farm, connected pipework and the walk to the upper terrace."""
+    g=704
+    tank(c,812,960,470,g,(173,179,167),"tank_a")
+    tank(c,1110,1270,440,g,(193,180,152),"tank_b")
+    # Distinct painted service bands and feed pipe connections.
+    c.put(c.mask(box(815,535,957,554)),(63,102,107))
+    c.put(c.mask(box(1113,511,1267,533)),(158,68,45))
+    for x,y in ((884,544),(1190,521)):
+        c.put(c.mask(lambda p:p.poly([(x,y-8),(x+8,y),(x,y+8),(x-8,y)])),(223,211,178))
+        c.put(c.mask(lambda p:p.line([(x,y-4),(x,y+2)],1.6)),MACHINE_INK)
+        c.put(c.mask(lambda p:p.ellipse(x,y+5,1.0)),MACHINE_INK)
+    # Columns follow the terrace ramp instead of hanging in mid-air.
+    supports=[(884,g),(1040,g),(1196,g),(1280,g),(1376,666),(1472,628),(1568,589)]
+    for x,foot in supports:
+        girder(c,x,582,foot,9)
+        c.put(c.mask(box(x-8,foot-5,x+8,foot)),MACHINE_INK)
+        machine_bolts(c,[(x,588)],1.5)
+    for (xa,fa),(xb,fb) in zip(supports,supports[1:]):
+        if min(fa,fb)>604:
+            c.put(c.mask(lambda p:(p.line([(xa,588),(xb,fb-8)],4),p.line([(xb,588),(xa,fa-8)],4))),STEEL_DARK)
+    # Three process lines, terminated in the tanks or a downcomer.
+    pipe(c,[(812,620),(798,620),(798,590),(884,590),(884,582)],5,STEEL)
+    pipe(c,[(960,658),(1000,658),(1000,548),(1110,548)],5,(163,118,67))
+    pipe(c,[(1270,620),(1300,620),(1300,596),(1510,596)],6,(83,116,132))
+    pipe(c,[(960,628),(1110,628)],4,(159,165,154))
+    c.put(c.mask(box(1507,588,1513,604)),STEEL_DARK)
+    for x,y in ((1000,608),(1058,628),(1300,609)):
+        machine_valve(c,x,y,8)
+    pipe(c,[(1040,628),(1040,600)],2.8,STEEL)
+    machine_gauge(c,1040,599,7)
+    # Ladder matches the existing climbable IntGrid at x912..944.
+    grating(c,880,1600,576)
+    machine_ladder(c,914,942,576,g)
+    c.put(c.mask(box(912,576,944,579)),STEEL_LIGHT)
+    machine_panel(c,1014,650,1080,697,(98,109,105))
+    c.put(c.mask(lambda p:[p.rect(x,659,x+3,681) for x in np.arange(1021,1072,7)]),MACHINE_INK)
+    machine_bolts(c,[(x,579) for x,_ in supports],1.2)
 
 
 def cracking_tower(c, k):
-    """The cracking tower on the upper terrace (y 576), its platforms (y 448,
-    x 1696..1904; y 320, x 1824..2000) and the flare on its top."""
-    g = 576
-    col_x0, col_x1 = 1846, 1894
-    column = c.mask(box(col_x0, 80, col_x1, g))
-    c.put(column, (186, 180, 170))
-    c.tone(column * np.clip((c.x - 1870) / 24, -1, 1), -0.32)
-    c.put(c.mask(lambda p: [p.rect(col_x0, y, col_x1, y + 2) for y in np.arange(110, g, 36)]), (120, 116, 110))
-    c.put(c.mask(lambda p: p.ellipse(1870, 80, 24, 8)), (196, 190, 180))
-    # The flare stack and its flame.
-    c.put(c.mask(box(1930, 60, 1940, g)), STEEL_DARK)
-    flame = [(1935, 58), (1928, 40), (1936, 18), (1942, 36), (1946, 22), (1944, 50)]
-    c.light(c.mask(lambda p: p.ellipse(1936, 38, 20, 28), blur=10), (255, 170, 60), 0.6)
-    c.put(c.mask(lambda p: p.poly(flame)), (255, 170, 60))
-    c.put(c.mask(lambda p: p.poly([(1935, 56), (1932, 44), (1937, 30), (1941, 46)])), (255, 236, 170))
-    # The platforms: legs, bracing, grating.
-    for x in (1700, 1800, 1900):
-        girder(c, x, 448, g)
-    x_brace(c, 1700, 1800, 456, g - 4)
-    for x in (1828, 1996):
-        girder(c, x, 320, 448 if x < 1904 else g)
-    x_brace(c, 1904, 1996, 330, 440)
-    grating(c, 1696, 1904, 448)
-    grating(c, 1824, 2000, 320)
-    pipe(c, [(1846, 520), (1720, 520), (1720, g)], 5, (170, 120, 60))
-    c.put(c.mask(lambda p: [p.poly([(x, 572), (x + 10, 572), (x + 5, 566)]) for x in np.arange(1680, 2040, 20)]), HAZARD, 0.8)
+    """Tall fractionation column, flare stack and two service platforms."""
+    g=576
+    # Steel framework behind the vessel; real braces and foot plates.
+    for x in (1700,1800,1900):
+        girder(c,x,448,g,9)
+    x_brace(c,1700,1800,460,g-10,STEEL_DARK,4)
+    x_brace(c,1800,1900,460,g-10,STEEL_DARK,4)
+    for x in (1828,1996):
+        girder(c,x,320,448 if x<1904 else g,8)
+    x_brace(c,1900,1996,332,440,STEEL_DARK,4)
+    x_brace(c,1900,1996,460,g-8,STEEL_DARK,4)
+    c.put(c.mask(lambda p:[p.rect(x-9,g-6,x+9,g) for x in (1700,1800,1900,1996)]),MACHINE_INK)
+    # Pressure vessel, with a domed head and skirt, front-facing seam rings.
+    cx=1870; xa,xb=1846,1894
+    cap=[(cx+24*math.cos(a),94+14*math.sin(a)) for a in np.linspace(math.pi,2*math.pi,21)]
+    col=c.mask(lambda p:p.poly(cap+[(xb,g-18),(xa,g-18)]))
+    c.put(col,MACHINE_INK)
+    c.put(col*c.mask(box(xa+2,82,xb-2,g-20)),(184,183,170))
+    c.tone(col*np.clip((c.x-cx)/24,-1,1),-.15)
+    for y in range(120,550,36):
+        c.put(col*c.mask(box(xa,y,xb,y+3)),(101,106,103))
+        c.put(col*c.mask(box(xa,y,xb,y+1)),(208,207,193))
+    c.put(c.mask(box(xa-4,g-20,xb+4,g)),STEEL_DARK)
+    machine_bolts(c,[(x,g-8) for x in (xa+2,xb-2)],2)
+    # Connected side process pipes and two valve stations.
+    pipe(c,[(xa,520),(1720,520),(1720,g)],5,(169,119,65))
+    pipe(c,[(xb,180),(1910,180),(1910,288),(xb,288)],4,(94,126,137))
+    pipe(c,[(xb,380),(1958,380),(1958,550),(xb,550)],5,(155,116,68))
+    machine_valve(c,1768,520,9)
+    machine_valve(c,1958,500,8)
+    pipe(c,[(1786,520),(1786,492)],3,STEEL)
+    machine_gauge(c,1786,490,8)
+    # Burner stack, with a flame cup and a compact flame silhouette.
+    c.put(c.mask(box(1930,60,1940,g)),MACHINE_INK)
+    c.put(c.mask(box(1932,64,1937,g-4)),(134,137,130))
+    for y in range(104,560,72):
+        c.put(c.mask(box(1927,y,1943,y+4)),STEEL_DARK)
+    c.put(c.mask(lambda p:p.poly([(1926,52),(1944,52),(1940,65),(1930,65)])),MACHINE_INK)
+    flame=[(1935,55),(1928,44),(1927,34),(1934,39),(1931,22),(1940,9),(1938,29),(1947,21),(1944,42),(1940,55)]
+    c.put(c.mask(lambda p:p.poly(flame)),(223,103,37))
+    c.put(c.mask(lambda p:p.poly([(1935,53),(1931,45),(1938,28),(1942,45),(1939,53)])),(255,204,92))
+    c.put(c.mask(lambda p:p.poly([(1935,52),(1935,43),(1939,39),(1939,50)])),(255,241,189))
+    # The platform surfaces remain exactly the authored ledges.
+    grating(c,1696,1904,448)
+    grating(c,1824,2000,320)
+    machine_ladder(c,1842,1870,320,g)
+    for x,y in ((1700,451),(1800,451),(1900,451),(1828,323),(1996,323)):
+        machine_bolts(c,[(x,y)],1.6)
+    machine_panel(c,1683,538,1711,g-4,(103,119,115))
+    c.put(c.mask(lambda p:p.ellipse(1697,549,3)),NEON_TEAL)
 
 
 # ---------------------------------------------------------------------------
@@ -809,30 +994,60 @@ CATWALK = 384
 
 
 def corral_side(c, k, x0, x1, dock_x0, dock_x1, flip):
-    """One side of the corral: the catwalk (y 384, x0..x1) on legs down to
-    the dock (y 512) and the yard, an ore chute, a cart on the dock."""
-    for x in (x0 + 6, (x0 + x1) / 2, x1 - 6):
-        floor = DOCK if dock_x0 <= x <= dock_x1 else CORRAL_FLOOR
-        girder(c, x, CATWALK, floor)
-    grating(c, x0, x1, CATWALK)
-    # The ore chute from the catwalk down to the cart.
-    cx = dock_x0 + 120 if not flip else dock_x1 - 120
-    hopper = c.mask(lambda p: p.poly([(cx - 30, CATWALK - 60), (cx + 30, CATWALK - 60), (cx + 12, CATWALK - 20), (cx - 12, CATWALK - 20)]))
-    c.put(hopper, (130, 100, 70))
-    c.tone(hopper * np.clip((c.x - cx) / 30, -1, 1), -0.3)
-    c.put(c.mask(lambda p: p.poly([(cx - 10, CATWALK + 6), (cx + 10, CATWALK + 6), (cx + 26 * (1 if not flip else -1), DOCK - 46), (cx + 6 * (1 if not flip else -1), DOCK - 46)])), STEEL)
-    # A cart of ore on its rails.
-    rx0, rx1 = dock_x0 + 6, dock_x1 - 6
-    c.put(c.mask(box(rx0, DOCK - 4, rx1, DOCK - 1)), (70, 66, 64))
-    kx = cx + (34 if not flip else -34)
-    cart = c.mask(lambda p: p.poly([(kx - 34, DOCK - 44), (kx + 34, DOCK - 44), (kx + 28, DOCK - 12), (kx - 28, DOCK - 12)]))
-    c.put(cart, RUST)
-    c.tone(cart * (c.noise(("cart", flip), 6, 3, 2) - 0.5), 0.3)
-    rng = c.rand("ore", flip)
-    c.put(c.mask(lambda p: [p.ellipse(kx + rng.uniform(-28, 28), DOCK - 46 - rng.uniform(0, 8), rng.uniform(4, 8), rng.uniform(3, 6)) for _ in range(18)]), (78, 74, 80))
-    c.put(c.mask(lambda p: [p.ellipse(kx + rng.uniform(-24, 24), DOCK - 48 - rng.uniform(0, 6), 2) for _ in range(8)]), (200, 170, 80))
-    for wx in (kx - 18, kx + 18):
-        c.put(c.mask(lambda p: p.ellipse(wx, DOCK - 9, 7)), (40, 38, 38))
+    """Mirrored ore loading bays, with a chute mounted to the catwalk."""
+    support=[x0+8,(x0+x1)/2,x1-8]
+    feet=[DOCK if dock_x0<=x<=dock_x1 else CORRAL_FLOOR for x in support]
+    for x,foot in zip(support,feet):
+        girder(c,x,CATWALK+6,foot,8)
+        c.put(c.mask(box(x-8,foot-5,x+8,foot)),MACHINE_INK)
+    for (xa,fa),(xb,fb) in zip(zip(support,feet),zip(support[1:],feet[1:])):
+        c.put(c.mask(lambda p:(p.line([(xa,CATWALK+12),(xb,fb-8)],3),p.line([(xb,CATWALK+12),(xa,fa-8)],3))),STEEL_DARK)
+    sign=-1 if flip else 1
+    cx=dock_x0+120 if not flip else dock_x1-120
+    kx=cx+34*sign
+    # A continuous, correctly mirrored chute from hopper to the cart.
+    pts=[(cx-13,CATWALK-22),(cx+13,CATWALK-22),(cx+34*sign+10,DOCK-55),(cx+34*sign-10,DOCK-55)]
+    c.put(c.mask(lambda p:p.poly(pts)),MACHINE_INK)
+    c.put(c.mask(lambda p:p.poly([(cx-9,CATWALK-22),(cx+9,CATWALK-22),(kx+7,DOCK-57),(kx-7,DOCK-57)])),(134,132,121))
+    # Hopper with flanged lip and panel braces.
+    c.put(c.mask(lambda p:p.poly([(cx-35,CATWALK-62),(cx+35,CATWALK-62),(cx+15,CATWALK-20),(cx-15,CATWALK-20)])),MACHINE_INK)
+    c.put(c.mask(lambda p:p.poly([(cx-31,CATWALK-58),(cx+31,CATWALK-58),(cx+12,CATWALK-24),(cx-12,CATWALK-24)])),(143,107,73))
+    c.put(c.mask(box(cx-37,CATWALK-65,cx+37,CATWALK-58)),STEEL_DARK)
+    c.put(c.mask(box(cx-37,CATWALK-65,cx+37,CATWALK-63)),MACHINE_EDGE)
+    c.put(c.mask(lambda p:(p.line([(cx-23,CATWALK-56),(cx-7,CATWALK-26)],3),p.line([(cx+23,CATWALK-56),(cx+7,CATWALK-26)],3))),STEEL_DARK)
+    machine_bolts(c,[(cx+x,CATWALK+y) for x,y in ((-24,-54),(24,-54),(-8,-28),(8,-28))],1.2)
+    # Hopper feet support it at the catwalk instead of suspending it above it.
+    for x in (cx-27,cx+27):
+        girder(c,x,CATWALK-58,CATWALK,5)
+    grating(c,x0,x1,CATWALK)
+    # Rails, carriage frame and heavy cast wheels.
+    rx0,rx1=dock_x0+6,dock_x1-6
+    c.put(c.mask(lambda p:[p.rect(x,DOCK-5,x+9,DOCK) for x in np.arange(rx0,rx1-8,18)]),PLANK_DARK)
+    c.put(c.mask(box(rx0,DOCK-4,rx1,DOCK-2)),STEEL_LIGHT)
+    c.put(c.mask(box(kx-31,DOCK-19,kx+31,DOCK-10)),MACHINE_INK)
+    for x in (kx-20,kx+20):
+        c.put(c.mask(lambda p:p.ellipse(x,DOCK-10,8)),MACHINE_INK)
+        c.put(c.mask(lambda p:p.ring(x,DOCK-10,6,1.5)),MACHINE_EDGE)
+        c.put(c.mask(lambda p:p.ellipse(x,DOCK-10,2.5)),STEEL_DARK)
+    # Angular ore, not a pile of smooth balls.
+    rng=c.rand("ore",flip)
+    rocks=[]
+    for i,x in enumerate(np.linspace(kx-26,kx+26,8)):
+        y=DOCK-44-rng.uniform(2,10); r=rng.uniform(5,9)
+        poly=[(x+r*math.cos(a)*rng.uniform(.8,1.15),y+r*.72*math.sin(a)*rng.uniform(.8,1.1)) for a in np.linspace(0,math.tau,6,endpoint=False)]
+        rocks.append((poly,((87,80,79),(113,104,97),(145,124,80))[i%3]))
+    for poly,colour in rocks:
+        c.put(c.mask(lambda p:p.poly(poly)),MACHINE_INK)
+        c.put(c.mask(lambda p:p.poly([(poly[0][0],poly[0][1]),*poly[1:4]])),colour)
+    c.put(c.mask(lambda p:p.poly([(kx-36,DOCK-45),(kx+36,DOCK-45),(kx+29,DOCK-17),(kx-29,DOCK-17)])),MACHINE_INK)
+    c.put(c.mask(lambda p:p.poly([(kx-32,DOCK-42),(kx+32,DOCK-42),(kx+26,DOCK-20),(kx-26,DOCK-20)])),(132,77,50))
+    c.put(c.mask(box(kx-37,DOCK-46,kx+37,DOCK-41)),STEEL_DARK)
+    c.put(c.mask(lambda p:[p.line([(x,DOCK-41),(x,DOCK-21)],3) for x in (kx-20,kx,kx+20)]),scale(RUST,.56))
+    machine_bolts(c,[(x,y) for x in (kx-23,kx+23) for y in (DOCK-38,DOCK-24)],1.3)
+    # A connected brake lever on the exposed end.
+    end=kx+sign*30
+    c.put(c.mask(lambda p:p.line([(end,DOCK-20),(end+sign*7,DOCK-35)],2.5)),MACHINE_INK)
+    c.put(c.mask(lambda p:p.ellipse(end+sign*7,DOCK-35,2)),PAL['brass'])
 
 
 def corral_west(c, k):
@@ -844,63 +1059,93 @@ def corral_east(c, k):
 
 
 def corral_fence(c, k):
-    """The rail fence along the back of the yard, the Marshal's notice on it,
-    and lamps on poles for the night shift."""
-    y0, g = 480, CORRAL_FLOOR
-    for x in np.arange(300, 1301, 100):
-        post(c, x, y0, g, 7, TIMBER)
-    for y in (y0 + 10, y0 + 40, y0 + 70):
-        c.put(c.mask(lambda p: p.rect(300, y, 1300, y + 6)), PLANK)
-        c.put(c.mask(lambda p: p.rect(300, y, 1300, y + 1.2)), PLANK_LIGHT)
-    # The notice nailed to the fence.
-    c.put(c.mask(lambda p: p.poly([(880, y0 + 6), (930, y0 + 4), (932, y0 + 56), (882, y0 + 58)])), (232, 220, 186))
-    c.put(c.mask(lambda p: p.ellipse(906, y0 + 22, 8, 7)), (60, 40, 30), 0.8)
-    c.put(c.mask(lambda p: [p.rect(888, y, 924, y + 1.2) for y in (y0 + 36, y0 + 42, y0 + 48)]), (60, 40, 30), 0.7)
-    for x in (420, 1180):
-        c.put(c.mask(lambda p: p.rect(x - 2, 300, x + 2, g)), STEEL_DARK)
-        c.put(c.mask(lambda p: p.rect(x - 14, 296, x + 14, 304)), STEEL_DARK)
-        for dx in (-10, 10):
-            c.put(c.mask(lambda p: p.ellipse(x + dx, 306, 4, 3)), GLOW)
-        c.light(c.mask(lambda p: p.ellipse(x, 330, 60, 50), blur=16), GLOW, 0.2)
+    """The Marshal's yard fence with braced posts and caged work lamps."""
+    y0,g=480,CORRAL_FLOOR
+    xs=list(range(300,1301,100))
+    for x in xs:
+        post(c,x,y0,g,8,TIMBER)
+        c.put(c.mask(lambda p:p.poly([(x-5,y0),(x,y0-5),(x+5,y0),(x+5,y0+3),(x-5,y0+3)])),PLANK_LIGHT)
+    for y in (490,520,550):
+        c.put(c.mask(box(300,y,1300,y+8)),PLANK_DARK)
+        c.put(c.mask(box(300,y,1300,y+5)),PLANK)
+        c.put(c.mask(box(300,y,1300,y+1.1)),PLANK_LIGHT)
+    c.put(c.mask(lambda p:[p.line([(x,550),(x+100,490)],4) for x in (300,700,1100)]),PLANK_DARK)
+    machine_bolts(c,[(x,y+3) for x in xs for y in (490,520,550)],1.15)
+    # A weathered posted notice with a Marshal star and printed rules.
+    c.put(c.mask(lambda p:p.poly([(879,487),(931,485),(932,539),(881,541)])),(230,216,182))
+    star=[(906+9*(1 if i%2==0 else .48)*math.cos(a-math.pi/2),501+9*(1 if i%2==0 else .48)*math.sin(a-math.pi/2)) for i,a in enumerate(np.linspace(0,math.tau,10,endpoint=False))]
+    c.put(c.mask(lambda p:p.poly(star)),(107,77,48))
+    c.put(c.mask(lambda p:[p.rect(888,y,924-(y%3)*3,y+1.4) for y in (516,521,526,531)]),(93,72,51),.85)
+    machine_bolts(c,[(884,490),(927,489)],1.05)
+    for x in (420,1180):
+        girder(c,x,300,g,7)
+        c.put(c.mask(box(x-9,g-6,x+9,g)),MACHINE_INK)
+        c.put(c.mask(box(x-19,300,x+19,305)),STEEL_DARK)
+        for dx in (-13,13):
+            xx=x+dx
+            c.put(c.mask(lambda p:p.poly([(xx-10,303),(xx+10,303),(xx+13,311),(xx-13,311)])),MACHINE_INK)
+            c.put(c.mask(box(xx-8,311,xx+8,321)),(220,178,103))
+            c.put(c.mask(lambda p:(p.rect(xx-8,311,xx-6,322),p.rect(xx+6,311,xx+8,322),p.rect(xx-8,321,xx+8,323),p.rect(xx-1,311,xx+1,322))),STEEL_DARK)
+        machine_bolts(c,[(x,303),(x,g-10)],1.3)
 
 
 def lookout_post(c, k):
-    """Survey decks on the slope and a shelter with a bench on the summit."""
-    for x0, x1, deck in ((272, 400, 448), (448, 592, 384), (640, 816, 320)):
-        for x in (x0 + 12, x1 - 12):
-            ground = 512 - 0.4 * min(max(x - 480, 0), 320)
-            post(c, x, deck + 5, ground, 7, TIMBER)
-        left_ground = 512 - 0.4 * min(max(x0 + 12 - 480, 0), 320)
-        c.put(c.mask(lambda p: p.line([(x0 + 12, left_ground - 8), (x1 - 12, deck + 9)], 4)), PLANK_DARK)
-        c.put(c.mask(box(x0, deck + 4, x1, deck + 11)), PLANK_DARK)
-        deck_edge(c, x0, x1, deck, PLANK_LIGHT)
-    for x in (668, 720, 772):
-        post(c, x, 290, 320, 5, TIMBER)
-    rope_line(c, [(668, 294), (720, 294), (772, 294)], 3, PLANK_DARK)
-
-    g = 384
-    k.ground = g
-    for x in (908, 1096):
-        post(c, x, 279, g, 7)
-    c.put(c.mask(box(896, 285, 1104, 291)), TIMBER)
-    tin_roof(c, 880, 272, 1120, 286, "lookout_roof")
-    c.put(c.mask(box(880, 272, 1120, 273.2)), STEEL_LIGHT)
-    # The bench.
-    c.put(c.mask(box(960, g - 30, 1090, g - 24)), PLANK_LIGHT)
-    for x in (968, 1080):
-        c.put(c.mask(box(x, g - 24, x + 6, g)), TIMBER)
-    # The spyglass on its tripod.
-    c.put(c.mask(lambda p: (p.line([(1180, g), (1196, g - 46)], 2), p.line([(1212, g), (1196, g - 46)], 2), p.line([(1196, g), (1196, g - 46)], 2))), TIMBER)
-    c.put(c.mask(lambda p: p.line([(1180, g - 40), (1230, g - 58)], 6)), (200, 160, 80))
-    c.put(c.mask(lambda p: p.line([(1180, g - 40), (1200, g - 47)], 7)), (150, 116, 60))
-    # The flag: a star on red, frayed.
-    c.put(c.mask(box(1470, 200, 1474, g)), STEEL_DARK)
-    flag = c.mask(lambda p: p.poly([(1474, 206), (1540, 214), (1534, 232), (1544, 250), (1474, 248)]))
-    c.put(flag, CLOTH_RED)
-    c.tone(flag * (c.noise("flag", 6, 2, 2) - 0.5), 0.3)
-    star = [(1500 + 10 * math.cos(a - math.pi / 2) * (1 if i % 2 == 0 else 0.45), 228 + 10 * math.sin(a - math.pi / 2) * (1 if i % 2 == 0 else 0.45))
-            for i, a in enumerate(np.linspace(0, math.tau, 11)[:-1])]
-    c.put(c.mask(lambda p: p.poly(star)), (236, 210, 120))
+    """Survey decks and the summit shelter; every walk height is unchanged."""
+    for x0,x1,deck in ((272,400,448),(448,592,384),(640,816,320)):
+        feet=[]
+        for x in (x0+12,x1-12):
+            ground=512-.4*min(max(x-480,0),320)
+            feet.append((x,ground))
+            post(c,x,deck+8,ground,9,TIMBER)
+            c.put(c.mask(box(x-7,ground-5,x+7,ground)),PLANK_DARK)
+        (xa,fa),(xb,fb)=feet
+        c.put(c.mask(lambda p:(p.line([(xa,fa-7),(xb,deck+10)],5),p.line([(xb,fb-7),(xa,deck+10)],5))),PLANK_DARK)
+        c.put(c.mask(box(x0,deck,x1,deck+12)),TIMBER)
+        c.put(c.mask(box(x0,deck+2,x1,deck+7)),PLANK)
+        deck_edge(c,x0,x1,deck,PLANK_LIGHT)
+        machine_bolts(c,[(x,deck+8) for x in (xa,xb)],1.2)
+    # The rim deck's existing rail, made into a clearly attached timber fence.
+    for x in (656,700,744,800):
+        post(c,x,290,320,5,TIMBER)
+    rope_line(c,[(656,294),(678,298),(700,294),(722,298),(744,294),(772,298),(800,294)],2.2,PLANK_DARK)
+    g=384
+    k.ground=g
+    for x in (908,1096):
+        post(c,x,284,g,9,TIMBER)
+        c.put(c.mask(box(x-7,g-6,x+7,g)),PLANK_DARK)
+    c.put(c.mask(lambda p:(p.line([(908,314),(930,287)],5),p.line([(1096,314),(1074,287)],5))),TIMBER)
+    c.put(c.mask(box(896,284,1104,294)),TIMBER)
+    c.put(c.mask(box(880,272,1120,286)),MACHINE_INK)
+    c.put(c.mask(box(880,274,1120,281)),(139,134,120))
+    c.put(c.mask(lambda p:[p.rect(x,274,x+1.5,281) for x in np.arange(884,1120,8)]),STEEL_DARK,.7)
+    deck_edge(c,880,1120,272,STEEL_LIGHT)
+    # A real bench with backrest and two brackets, clear of the floor.
+    for x in (968,1080):
+        post(c,x,g-51,g,6,TIMBER)
+    for y in (g-49,g-40):
+        c.put(c.mask(box(956,y,1094,y+6)),PLANK)
+        c.put(c.mask(box(956,y,1094,y+1.4)),PLANK_LIGHT)
+    c.put(c.mask(box(956,g-30,1094,g-24)),PLANK_DARK)
+    c.put(c.mask(box(956,g-30,1094,g-27)),PLANK_LIGHT)
+    machine_bolts(c,[(x,g-46) for x in (968,1080)],1.2)
+    # Brass survey telescope: two telescoping barrels, eyepiece and tripod.
+    c.put(c.mask(lambda p:(p.line([(1180,g),(1196,g-46)],3),p.line([(1212,g),(1196,g-46)],3),p.line([(1196,g),(1196,g-46)],3))),TIMBER)
+    c.put(c.mask(lambda p:(p.line([(1180,g-40),(1230,g-58)],9),p.ellipse(1196,g-46,5))),MACHINE_INK)
+    c.put(c.mask(lambda p:p.line([(1182,g-40),(1200,g-46)],5)),(149,111,58))
+    c.put(c.mask(lambda p:p.line([(1200,g-46),(1228,g-56)],7)),PAL['brass'])
+    c.put(c.mask(lambda p:p.line([(1202,g-48),(1227,g-57)],1.4)),(241,218,150))
+    c.put(c.mask(lambda p:p.line([(1227,g-62),(1232,g-53)],3)),STEEL_DARK)
+    c.put(c.mask(lambda p:p.line([(1178,g-44),(1181,g-36)],3)),STEEL_DARK)
+    # Flag remains the existing red star design, with hem and simple folds.
+    c.put(c.mask(box(1470,200,1474,g)),STEEL_DARK)
+    c.put(c.mask(lambda p:p.ellipse(1472,200,3)),PAL['brass'])
+    flag_pts=[(1474,206),(1493,208),(1515,212),(1540,214),(1534,232),(1544,250),(1518,247),(1492,245),(1474,248)]
+    flag=c.mask(lambda p:p.poly(flag_pts))
+    c.put(flag,CLOTH_RED)
+    c.put(flag*c.mask(lambda p:p.poly([(1474,207),(1494,210),(1487,247),(1474,248)])),(125,42,39))
+    c.put(flag*c.mask(lambda p:p.line(flag_pts[:4],1.4)),(202,96,75))
+    star=[(1500+10*math.cos(a-math.pi/2)*(1 if i%2==0 else .45),228+10*math.sin(a-math.pi/2)*(1 if i%2==0 else .45)) for i,a in enumerate(np.linspace(0,math.tau,10,endpoint=False))]
+    c.put(c.mask(lambda p:p.poly(star)),(236,210,120))
 
 
 #: Every piece: its frame in its room, and how it is drawn.
