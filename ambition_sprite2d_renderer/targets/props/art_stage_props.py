@@ -315,18 +315,10 @@ def _pit_walkway(c, _kit):
         c.put(c.mask(box(x - 2, 952, x + 9, 960)), trim)
 
 
-def _backstage_costume_rig(c, _kit):
-    frame, brass = (76, 56, 66), (210, 151, 82)
-    for x in (966, 1186):
-        c.put(c.mask(box(x, 445, x + 7, 576)), frame)
-        c.put(c.mask(box(x + 2, 452, x + 4, 572)), brass)
-        c.put(c.mask(box(x - 4, 569, x + 11, 576)), frame)
-    for left, top, right in ((960, 448, 1200), (912, 512, 992), (1136, 512, 1200)):
-        c.put(c.mask(box(left, top + 2, right, top + 12)), frame)
-        c.put(c.mask(box(left, top + 3, right, top + 5)), brass)
-    c.put(c.mask(lambda p: p.line([(966, 549), (928, 522)], 4)), frame)
-    c.put(c.mask(lambda p: p.line([(1191, 550), (1151, 522)], 4)), frame)
-
+def _backstage_costumes(c, _kit):
+    """The costumes on the rig's rail and the hat boxes on its top: the rig
+    itself is the room's walks and Structure cells."""
+    brass = (210, 151, 82)
     for x, hem, cloth, shade in (
         (1023, 520, (137, 54, 79), (105, 47, 71)),
         (1068, 507, (88, 86, 133), (62, 64, 105)),
@@ -363,7 +355,7 @@ TARGETS: Dict[str, dict] = {
 TARGETS.update(targets(
     {
         "art_amphi_pit_walkway": Piece((1288, 864, 1704, 964), _pit_walkway),
-        "art_backstage_costume_rig": Piece((904, 428, 1208, 580), _backstage_costume_rig),
+        "art_backstage_costumes": Piece((1000, 432, 1136, 528), _backstage_costumes),
     },
     {},
 ))

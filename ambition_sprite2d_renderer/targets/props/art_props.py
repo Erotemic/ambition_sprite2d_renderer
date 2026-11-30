@@ -263,21 +263,10 @@ def _draw_pots():
     return f.finish(width=1.6)
 
 
-def _plaza_gallery(c, _kit):
-    wood, dark, light = (158, 94, 68), (89, 53, 83), (229, 164, 108)
-    for x, y, right, posts in (
-        (1792, 912, 1888, (1806, 1874)),
-        (1952, 864, 2208, (1972, 2158)),
-    ):
-        for post in posts:
-            c.put(c.mask(lambda p: p.rect(post, y + 8, post + 9, 960)), wood)
-            c.put(c.mask(lambda p: p.rect(post + 6, y + 8, post + 9, 960)), dark)
-        c.put(c.mask(lambda p: p.rect(x, y, right, y + 14)), wood)
-        c.put(c.mask(lambda p: p.rect(x, y, right, y + 3)), light)
-        c.put(c.mask(lambda p: p.rect(x, y + 10, right, y + 14)), dark)
-        for seam in range(x + 25, right - 8, 27):
-            c.put(c.mask(lambda p: p.line([(seam, y + 5), (seam - 7, y + 9)], 1.5)), light)
-
+def _plaza_paintings(c, _kit):
+    """The two paintings on the gallery's high table: the tables are the
+    room's walks and Structure cells."""
+    dark, light = (89, 53, 83), (229, 164, 108)
     for x, sky, hills in (
         (2025, (249, 218, 172), (169, 98, 175)),
         (2094, (191, 230, 233), (89, 166, 162)),
@@ -306,20 +295,9 @@ def _cliffs_fold(c, _kit):
     c.put(c.mask(lambda p: p.line([(2498, 903), (2514, 908), (2532, 908)], 1.2)), (138, 163, 187))
 
 
-def _garden_scaffold(c, _kit):
-    timber, shadow, rim = (158, 103, 97), (102, 75, 101), (222, 168, 129)
-    for x, y in ((1268, 768), (1364, 704), (1492, 704)):
-        c.put(c.mask(lambda p: p.rect(x, y + 8, x + 9, 960)), timber)
-        c.put(c.mask(lambda p: p.rect(x + 6, y + 8, x + 9, 960)), shadow)
-    c.put(c.mask(lambda p: p.line([(1276, 916), (1369, 855)], 6)), timber)
-    c.put(c.mask(lambda p: p.line([(1371, 864), (1496, 937)], 6)), timber)
-    c.put(c.mask(lambda p: p.line([(1371, 803), (1496, 733)], 6)), timber)
-    for x, y, width in ((1248, 896, 128), (1376, 832, 128), (1248, 768, 128), (1360, 704, 160)):
-        c.put(c.mask(lambda p: p.rect(x, y, x + width, y + 12)), timber)
-        c.put(c.mask(lambda p: p.rect(x, y, x + width, y + 3)), rim)
-        c.put(c.mask(lambda p: p.rect(x, y + 9, x + width, y + 12)), shadow)
-        c.put(c.mask(lambda p: [p.ellipse(x + dx, y + 7, 1.7) for dx in (11, width - 11)]), shadow)
-
+def _garden_bust(c, _kit):
+    """The bust on the scaffold's top deck: the scaffold is the room's walks
+    and Structure cells."""
     stone = [(1473, 696), (1477, 682), (1471, 671), (1474, 661), (1484, 651),
              (1502, 655), (1510, 666), (1506, 678), (1498, 684), (1503, 696)]
     c.put(c.mask(lambda p: p.poly(stone)), (216, 211, 221))
@@ -344,20 +322,10 @@ def _caverns_cork(c, _kit):
         c.put(c.mask(lambda p: p.ellipse(x + dx, y + dy, 1.3, 0.8)), (137, 86, 83))
 
 
-def _gallery_staging(c, _kit):
-    wood, shade, light = (167, 112, 91), (99, 65, 99), (228, 178, 127)
-    decks = (
-        (416, 528, 528), (512, 480, 688), (688, 448, 816),
-        (832, 416, 1008), (1072, 480, 1216), (1184, 528, 1296),
-    )
-    for left, top, right in decks:
-        for x, direction in ((left + 13, 1), (right - 17, -1)):
-            c.put(c.mask(lambda p: p.rect(x, top + 10, x + 5, 576)), wood)
-            c.put(c.mask(lambda p: p.line([(x, top + 31), (x + direction * 21, top + 11)], 4)), shade)
-        c.put(c.mask(lambda p: p.rect(left, top, right, top + 14)), wood)
-        c.put(c.mask(lambda p: p.rect(left, top, right, top + 3)), light)
-        c.put(c.mask(lambda p: p.rect(left, top + 10, right, top + 14)), shade)
-
+def _staging_sketches(c, _kit):
+    """The three sketches propped on the staging's decks: the decks are the
+    room's walks and Structure cells."""
+    shade = (99, 65, 99)
     for x, y, colour in ((553, 454, (203, 131, 170)), (869, 390, (104, 177, 186)),
                          (1108, 454, (232, 179, 95))):
         c.put(c.mask(lambda p: p.rect(x, y, x + 57, y + 24)), shade)
@@ -411,9 +379,9 @@ TARGETS["art_easel"] = _publisher("art_easel", "Easel", STILL, EASEL_FRAME, lamb
 TARGETS["art_giant_crayon"] = _publisher("art_giant_crayon", "Giant Crayon", STILL, CRAYON_FRAME, lambda anim, i, n: _draw_crayon(), {"foot": (32.0, 256.0)}, "Scenery", ["prop", "scenery", "art"])
 TARGETS["art_paint_pots"] = _publisher("art_paint_pots", "Paint Pots", STILL, POTS_FRAME, lambda anim, i, n: _draw_pots(), {"foot": (72.0, 96.0)}, "Scenery", ["prop", "scenery", "art"])
 TARGETS.update(targets({
-    "art_plaza_open_gallery": Piece((1784, 814, 2216, 962), _plaza_gallery),
+    "art_plaza_paintings": Piece((2016, 816, 2148, 864), _plaza_paintings),
     "art_cliffs_fold": Piece((2364, 892, 2596, 928), _cliffs_fold),
-    "art_garden_scaffold": Piece((1240, 646, 1528, 964), _garden_scaffold),
+    "art_garden_bust": Piece((1464, 648, 1512, 704), _garden_bust),
     "art_caverns_cork": Piece((2928, 928, 2976, 960), _caverns_cork),
-    "art_gallery_staging": Piece((408, 384, 1304, 580), _gallery_staging),
+    "art_staging_sketches": Piece((552, 388, 1168, 480), _staging_sketches),
 }, {}))

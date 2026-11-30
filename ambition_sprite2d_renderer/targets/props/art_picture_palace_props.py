@@ -374,32 +374,18 @@ def _draw_clapper():
     return f.finish(width=1.6)
 
 
-def _palace_catwalk(c, _kit):
-    rail, edge, dark = (65, 57, 71), (145, 113, 103), (49, 43, 57)
-    for x, top in ((361, 400), (822, 400), (949, 368), (1405, 368), (1471, 400), (1674, 400)):
-        c.put(c.mask(box(x, top + 6, x + 6, 576)), rail)
-        c.put(c.mask(box(x + 1, top + 12, x + 3, 568)), edge)
-        c.put(c.mask(box(x - 4, 569, x + 10, 576)), dark)
+def _palace_catwalk_lamp(x, y, colour):
+    """A lamp under a catwalk and its cone of light down to the floor: the
+    catwalk is the room's walks and Structure cells."""
+    dark = (49, 43, 57)
 
-    for left, top, right, colour in (
-        (320, 400, 864, (228, 157, 100)),
-        (896, 368, 1424, (214, 191, 140)),
-        (1456, 400, 1680, (159, 166, 211)),
-    ):
-        c.put(c.mask(box(left, top + 2, right, top + 14)), dark)
-        c.put(c.mask(box(left + 7, top - 27, right - 7, top - 24)), rail)
-        c.put(c.mask(box(left + 7, top - 27, right - 7, top - 26)), edge)
-        for x in range(left + 20, right - 12, 40):
-            c.put(c.mask(box(x, top - 25, x + 3, top + 3)), rail)
-            c.put(c.mask(box(x - 4, top + 8, x + 7, top + 10)), colour)
-
-    for x, y, colour in ((564, 410, (236, 167, 111)), (1188, 378, (221, 205, 158)),
-                         (1584, 410, (162, 171, 220))):
+    def draw(c, _kit):
         c.put(c.mask(lambda p: p.poly([
             (x - 8, y + 12), (x + 8, y + 12), (x + 88, 575), (x - 88, 575),
         ])), colour, 0.14)
         c.put(c.mask(box(x - 11, y, x + 11, y + 12)), dark)
         c.put(c.mask(box(x - 7, y + 9, x + 7, y + 12)), colour)
+    return draw
 
 
 def _palace_orbital_flat(c, _kit):
@@ -462,7 +448,9 @@ TARGETS: Dict[str, dict] = {
 
 TARGETS.update(targets(
     {
-        "art_picture_catwalk": Piece((312, 332, 1692, 580), _palace_catwalk),
+        "art_palace_catwalk_lamp_amber": Piece((472, 408, 656, 576), _palace_catwalk_lamp(564, 410, (236, 167, 111))),
+        "art_palace_catwalk_lamp_cream": Piece((1096, 376, 1280, 576), _palace_catwalk_lamp(1188, 378, (221, 205, 158))),
+        "art_palace_catwalk_lamp_blue": Piece((1492, 408, 1676, 576), _palace_catwalk_lamp(1584, 410, (162, 171, 220))),
         "art_picture_orbital_flat": Piece((1688, 214, 2120, 580), _palace_orbital_flat),
     },
     {},

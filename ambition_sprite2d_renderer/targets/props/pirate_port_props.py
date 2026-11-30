@@ -427,19 +427,9 @@ def net_loft(c, k):
     rope_line(c, [(x0 + 3, ROOF_B - 18), (x1 - 3, ROOF_B - 18)], 0.8)
 
 
-def net_alley(c, k):
-    """Draw the decks for sorting nets between the two roofs."""
-    for x, top in ((2022, 454), (2073, 454)):
-        post(c, x, top, STREET, 7, TIMBER)
-    c.put(c.mask(lambda p: p.line([(2024, 704), (2074, 624), (2024, 544), (2074, 464)], 5)), TIMBER)
-    for x0, x1, top in ((1984, 2080, 704), (2048, 2144, 624), (1952, 2048, 544), (2016, 2112, 464)):
-        c.put(c.mask(lambda p: (
-            p.poly([(x0 + 16, top + 10), (x0 + 42, top + 10), (x0 + 42, top + 38)]),
-            p.poly([(x1 - 42, top + 10), (x1 - 16, top + 10), (x1 - 42, top + 38)]),
-        )), TIMBER)
-        planks(c, k, x0, top, x1, top + 12, (65, 96, 93), step=8, tag=("net_alley_deck", top))
-        deck_edge(c, x0, x1, top, (106, 154, 141))
-        c.put(c.mask(lambda p: ([p.ellipse(x, top + 8, 1.4) for x in (x0 + 8, x1 - 8)])), PAL["brass"])
+def net_alley_nets(c, k):
+    """The nets, rope and lantern of the net-sorting decks between the two
+    roofs: the decks are the room's walks, with Structure posts."""
     coil(c, 2001, 704, 8)
     c.put(c.mask(lambda p: p.line(sag((2068, 636), (2116, 636), 26), 2)), ROPE)
     c.put(c.mask(lambda p: [p.line(sag((1964, 556 + y), (2002, 556 + y), 16), 0.6)
@@ -722,8 +712,9 @@ def manifest_page(c, k):
 
 
 #: Every piece: its frame in its room, and how it is drawn.
-def plaza_loading_walk(c, k):
-    """Draw the hoist guides and the loading walk to the balcony."""
+def plaza_hoist(c, k):
+    """Draw the hoist's guides and the crossbar by the plaza's loading walk:
+    the walk's decks are the room's cells, with Structure posts."""
     for x in (681, 785):
         c.put(c.mask(box(x, 351, x + 7, PLAZA_FLOOR)), TIMBER)
         c.put(c.mask(box(x - 3, 687, x + 10, PLAZA_FLOOR)), PLANK_DARK)
@@ -733,14 +724,6 @@ def plaza_loading_walk(c, k):
     for x in (710, 768):
         c.put(c.mask(lambda p: p.ring(x, 363, 9, 3)), TIMBER)
         c.put(c.mask(box(x - 1, 368, x + 1, 645)), ROPE, 0.64)
-    for left, right, top in ((800, 1008, 480), (1056, 1200, 448)):
-        for x in (left + 13, right - 22):
-            c.put(c.mask(box(x, top + 10, x + 6, top + 83)), TIMBER)
-            c.put(c.mask(lambda p: p.line([(x + 2, top + 64), (x + 35, top + 12)], 3)), PLANK_DARK)
-        c.put(c.mask(box(left, top, right, top + 14)), TIMBER)
-        c.put(c.mask(box(left, top, right, top + 3)), mix(PLANK, SAIL, 0.48))
-        for x in range(left + 12, right - 8, 30):
-            c.put(c.mask(lambda p: p.ellipse(x, top + 8, 1.6)), ROPE)
     c.put(c.mask(box(486, 543, 914, 573)), TIMBER)
     c.put(c.mask(box(491, 544, 909, 546)), PLANK)
 
@@ -770,7 +753,7 @@ PIECES: Dict[str, Piece] = {
     # pirate_port_gate_plaza
     "port_harbour_house": Piece((990, 120, 1600, 704), harbour_house),
     "port_freight_booth": Piece((520, 560, 850, 704), freight_booth),
-    "port_plaza_loading_walk": Piece((480, 340, 1216, 704), plaza_loading_walk),
+    "port_plaza_hoist": Piece((480, 340, 920, 704), plaza_hoist),
     "port_plaza_cargo_sling": Piece((0, 0, 112, 44), plaza_cargo_sling),
     "port_lamp_post": Piece((0, 600, 32, 704), lamp_post),
     # pirate_port_waterfront
@@ -780,7 +763,7 @@ PIECES: Dict[str, Piece] = {
     "port_chandler_stall": Piece((750, 630, 970, 768), chandler_stall),
     "port_chandlery": Piece((1660, 420, 2020, 768), chandlery),
     "port_net_loft": Piece((2076, 356, 2560, 768), net_loft),
-    "port_net_alley": Piece((1948, 450, 2148, 768), net_alley),
+    "port_net_alley_nets": Piece((1956, 466, 2124, 716), net_alley_nets),
     # pirate_port_tavern
     "port_tavern_room": Piece((16, 32, 1008, 384), tavern_room),
     # pirate_port_docks

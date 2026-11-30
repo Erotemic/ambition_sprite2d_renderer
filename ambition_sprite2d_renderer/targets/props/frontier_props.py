@@ -1089,36 +1089,11 @@ def corral_fence(c, k):
         machine_bolts(c,[(x,303),(x,g-10)],1.3)
 
 
-def lookout_post(c, k):
-    """Survey decks and the summit shelter; every walk height is unchanged."""
-    for x0,x1,deck in ((272,400,448),(448,592,384),(640,816,320)):
-        feet=[]
-        for x in (x0+12,x1-12):
-            ground=512-.4*min(max(x-480,0),320)
-            feet.append((x,ground))
-            post(c,x,deck+8,ground,9,TIMBER)
-            c.put(c.mask(box(x-7,ground-5,x+7,ground)),PLANK_DARK)
-        (xa,fa),(xb,fb)=feet
-        c.put(c.mask(lambda p:(p.line([(xa,fa-7),(xb,deck+10)],5),p.line([(xb,fb-7),(xa,deck+10)],5))),PLANK_DARK)
-        c.put(c.mask(box(x0,deck,x1,deck+12)),TIMBER)
-        c.put(c.mask(box(x0,deck+2,x1,deck+7)),PLANK)
-        deck_edge(c,x0,x1,deck,PLANK_LIGHT)
-        machine_bolts(c,[(x,deck+8) for x in (xa,xb)],1.2)
-    # The rim deck's existing rail, made into a clearly attached timber fence.
-    for x in (656,700,744,800):
-        post(c,x,290,320,5,TIMBER)
-    rope_line(c,[(656,294),(678,298),(700,294),(722,298),(744,294),(772,298),(800,294)],2.2,PLANK_DARK)
+def lookout_summit(c, k):
+    """The summit's bench, survey telescope and flag: the survey decks and
+    the shelter are the room's walks, with Structure posts and railings."""
     g=384
     k.ground=g
-    for x in (908,1096):
-        post(c,x,284,g,9,TIMBER)
-        c.put(c.mask(box(x-7,g-6,x+7,g)),PLANK_DARK)
-    c.put(c.mask(lambda p:(p.line([(908,314),(930,287)],5),p.line([(1096,314),(1074,287)],5))),TIMBER)
-    c.put(c.mask(box(896,284,1104,294)),TIMBER)
-    c.put(c.mask(box(880,272,1120,286)),MACHINE_INK)
-    c.put(c.mask(box(880,274,1120,281)),(139,134,120))
-    c.put(c.mask(lambda p:[p.rect(x,274,x+1.5,281) for x in np.arange(884,1120,8)]),STEEL_DARK,.7)
-    deck_edge(c,880,1120,272,STEEL_LIGHT)
     # A real bench with backrest and two brackets, clear of the floor.
     for x in (968,1080):
         post(c,x,g-51,g,6,TIMBER)
@@ -1172,7 +1147,7 @@ PIECES: Dict[str, Piece] = {
     "frontier_corral_east": Piece((1200, 300, 1584, 576), corral_east),
     "frontier_corral_fence": Piece((280, 280, 1320, 576), corral_fence),
     # frontier_saddle_lookout
-    "frontier_lookout_post": Piece((256, 180, 1560, 512), lookout_post),
+    "frontier_lookout_summit": Piece((950, 194, 1552, 388), lookout_summit),
 }
 
 TARGETS = targets(PIECES, PAL)

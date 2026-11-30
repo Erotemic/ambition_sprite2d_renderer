@@ -199,21 +199,11 @@ def callosum_caps(c, k):
 # ---------------------------------------------------------------------------
 
 
-def memory_gallery(c, k):
-    """The gallery of memories, its walk at y 544: a balcony of flesh hung
-    from the vault on fibres, and on the fibres frames of places, a strip
-    of film looping between them."""
+def memory_frames(c, k):
+    """The frames of places hung in the gallery of memories, and the strip of
+    film looping between them: the balcony is the room's walk, hung from the
+    vault on Structure posts."""
     x0, x1, walk = GALLERY
-    # The fibres it hangs from, down from the vault.
-    fibres = (x0 + 24, x0 + 220, x1 - 220, x1 - 24)
-    for n, fx in enumerate(fibres):
-        sway = 10 * (1 if n % 2 else -1)
-        branch(c, [(fx + sway, 32), (fx - sway * 0.5, 280), (fx, walk)], 7)
-    # The balcony: a thick lip of flesh under the walk, a rim of light on it.
-    lip = c.mask(lambda p: p.poly([(x0, walk), (x1, walk), (x1 - 12, walk + 18), ((x0 + x1) / 2, walk + 28), (x0 + 12, walk + 18)]))
-    c.put(lip, FLESH_DARK)
-    c.tone(lip * (c.noise("gallery lip", 12, 4, 3) - 0.5), 0.2)
-    c.put(c.mask(box(x0, walk, x1, walk + 3)), FLESH_LIGHT)
     # The frames, each hung on a thread from the fibres' height.
     scenes = ("hills", "house", "sea", "room", "hills", "sea")
     for i, scene in enumerate(scenes):
@@ -365,7 +355,7 @@ PIECES: Dict[str, Piece] = {
     "neural_signpost": Piece((640, 440, 840, 640), signpost),
     "neural_callosum_caps": Piece((1076, 312, 2080, 640), callosum_caps),
     # neural_cathedral
-    "neural_memory_gallery": Piece((580, 32, 1260, 576), memory_gallery),
+    "neural_memory_frames": Piece((620, 290, 1240, 500), memory_frames),
     "neural_dendrite_tree": Piece((1260, 590, 1800, 1024), dendrite_tree),
     # neural_weights
     "neural_logic_gates": Piece((1040, 830, 1400, 990), logic_gates),
