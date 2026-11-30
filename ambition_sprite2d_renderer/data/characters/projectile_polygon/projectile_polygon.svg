@@ -1,947 +1,111 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg
-   width="238.125mm"
-   height="238.125mm"
-   viewBox="0 0 900 900"
-   version="1.1"
-   id="svg191"
-   sodipodi:docname="projectile_polygon.svg"
-   inkscape:version="1.2.2 (b0a8486541, 2022-12-01)"
-   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
-   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
-   xmlns="http://www.w3.org/2000/svg"
-   xmlns:svg="http://www.w3.org/2000/svg">
-  <defs
-     id="defs195" />
-  <sodipodi:namedview
-     id="namedview193"
-     pagecolor="#505050"
-     bordercolor="#ffffff"
-     borderopacity="1"
-     inkscape:showpageshadow="0"
-     inkscape:pageopacity="0"
-     inkscape:pagecheckerboard="1"
-     inkscape:deskcolor="#505050"
-     inkscape:document-units="mm"
-     showgrid="false"
-     inkscape:zoom="1.6137748"
-     inkscape:cx="486.43714"
-     inkscape:cy="554.29047"
-     inkscape:window-width="2560"
-     inkscape:window-height="1371"
-     inkscape:window-x="0"
-     inkscape:window-y="1472"
-     inkscape:window-maximized="1"
-     inkscape:current-layer="ambition-rig-markers-side" />
-  <g
-     id="view-projectile-polygon"
-     inkscape:groupmode="layer"
-     inkscape:label="Projectile Polygon - Side">
-    <g
-       id="polygon-far-leg-u"
-       inkscape:label="Far Upper Leg">
-      <polygon
-         points="615.1,538.2 689.7,533.4 699.8,614.9 659.8,636.8 613.2,608.0"
-         fill="#174A52"
-         stroke="#0B252A"
-         stroke-width="5"
-         id="polygon2" />
-      <polygon
-         points="615.1,538.2 689.7,533.4 660.0,592.2 613.2,608.0"
-         fill="#246C72"
-         id="polygon4" />
-    </g>
-    <g
-       id="polygon-far-leg-l"
-       inkscape:label="Far Lower Leg">
-      <polygon
-         points="623.4,623.5 683.0,631.8 677.0,710.1 619.9,710.9 609.5,661.7"
-         fill="#143F47"
-         stroke="#0B252A"
-         stroke-width="5"
-         id="polygon7" />
-      <polygon
-         points="623.4,623.5 683.0,631.8 663.6,671.0 609.5,661.7"
-         fill="#205D65"
-         id="polygon9" />
-    </g>
-    <g
-       id="polygon-far-foot"
-       inkscape:label="Far Foot">
-      <polygon
-         points="632.3,672.7 677.7,674.9 735.7,690.0 732.0,713.3 675.3,724.6 618.3,723.3 611.8,698.5"
-         fill="#123940"
-         stroke="#0B252A"
-         stroke-width="5"
-         id="polygon12" />
-      <polygon
-         points="677.7,674.9 735.7,690.0 691.2,705.0 618.3,723.3"
-         fill="#276A6D"
-         id="polygon14" />
-    </g>
-    <g
-       id="polygon-far-arm-u"
-       inkscape:label="Far Upper Arm">
-      <polygon
-         points="699.0,368.6 724.0,373.6 735.0,432.6 713.0,439.6 694.0,409.6"
-         fill="#1A5058"
-         stroke="#0B252A"
-         stroke-width="5"
-         id="polygon17" />
-      <polygon
-         points="699.0,368.6 724.0,373.6 716.0,406.6 694.0,409.6"
-         fill="#2A7477"
-         id="polygon19" />
-    </g>
-    <g
-       id="polygon-far-arm-l"
-       inkscape:label="Far Lower Arm">
-      <polygon
-         points="712.0,431.6 737.0,436.6 743.0,499.6 721.0,506.6 706.0,471.6"
-         fill="#16454D"
-         stroke="#0B252A"
-         stroke-width="5"
-         id="polygon22" />
-      <polygon
-         points="712.0,431.6 737.0,436.6 735.0,467.6 706.0,471.6"
-         fill="#23646A"
-         id="polygon24" />
-    </g>
-    <g
-       id="polygon-far-hand"
-       inkscape:label="Far Hand">
-      <polygon
-         points="719.0,496.6 749.0,503.6 743.0,530.6 723.0,533.6 711.0,519.6"
-         fill="#1D5A61"
-         stroke="#0B252A"
-         stroke-width="5"
-         id="polygon27" />
-      <polygon
-         points="743.0,503.6 749.0,515.6 735.0,519.6 723.0,533.6"
-         fill="#2D7B7B"
-         id="polygon29" />
-    </g>
-    <g
-       id="polygon-pelvis"
-       inkscape:label="Pelvis">
-      <polygon
-         id="polygon-tail-blade"
-         points="395.0,515.6 464.0,477.6 533.0,488.6 558.0,518.6 515.0,534.6 437.0,531.6"
-         fill="#2A6F74"
-         stroke="#0B252A"
-         stroke-width="6" />
-      <polygon
-         points="429.0,499.6 482.0,486.6 515.0,534.6 437.0,531.6"
-         fill="#50B1A1"
-         opacity="0.88"
-         id="polygon33" />
-      <polygon
-         points="543.0,512.6 686.0,512.6 697.0,564.6 658.0,595.6 578.0,596.6 535.0,566.6"
-         fill="#26757A"
-         stroke="#0B252A"
-         stroke-width="6"
-         id="polygon35" />
-      <polygon
-         points="543.0,512.6 615.0,530.6 578.0,596.6 535.0,566.6"
-         fill="#3EA39A"
-         id="polygon37" />
-      <polygon
-         points="615.0,530.6 686.0,512.6 697.0,564.6 658.0,595.6"
-         fill="#1B515A"
-         id="polygon39" />
-    </g>
-    <g
-       id="polygon-torso"
-       inkscape:label="Torso">
-      <polygon
-         points="496.0,371.6 669.0,350.6 744.0,382.6 730.0,471.6 641.0,520.6 546.0,513.6 492.0,454.6"
-         fill="#2B7F82"
-         stroke="#0B252A"
-         stroke-width="7"
-         id="polygon42" />
-      <polygon
-         points="496.0,371.6 595.0,381.6 597.0,515.6 546.0,513.6 492.0,454.6"
-         fill="#49B5A7"
-         id="polygon44" />
-      <polygon
-         points="597.0,381.6 669.0,350.6 744.0,382.6 730.0,471.6 641.0,520.6 597.0,515.6"
-         fill="#1C5860"
-         id="polygon46" />
-      <polygon
-         points="560.0,403.6 633.0,388.6 709.0,405.6 668.0,433.6 616.0,450.6 568.0,434.6"
-         fill="#76D8C4"
-         opacity="0.62"
-         id="polygon48" />
-      <polygon
-         points="585.0,469.6 623.0,452.6 671.0,469.6 651.0,496.6 598.0,498.6"
-         fill="#163F49"
-         opacity="0.72"
-         id="polygon50" />
-      <polygon
-         id="polygon-chest-emitter"
-         points="605.0,464.6 620.0,454.6 637.0,465.6 622.0,482.6"
-         fill="#A4FFEB"
-         opacity="0.92" />
-    </g>
-    <g
-       id="polygon-head"
-       inkscape:label="Head">
-      <!-- Oversized source geometry keeps the cannon legible after downsampling. -->
-      <polygon
-         id="polygon-head-cannon-mount"
-         points="685.0,247.6 705.0,212.6 744.0,193.6 783.0,201.6 801.0,230.6 786.0,262.6 718.0,267.6"
-         fill="#205E67"
-         stroke="#0B252A"
-         stroke-width="6" />
-      <polygon
-         id="polygon-head-cannon"
-         points="744.0,208.6 854.0,208.6 879.0,222.6 879.0,250.6 854.0,263.6 746.0,259.6 733.0,235.6"
-         fill="#2D8D8D"
-         stroke="#0B252A"
-         stroke-width="7" />
-      <polygon
-         id="polygon-head-cannon-highlight"
-         points="764.0,218.6 846.0,218.6 862.0,227.6 846.0,236.6 769.0,236.6"
-         fill="#74D7C8"
-         opacity="0.88" />
-      <polygon
-         id="polygon-head-cannon-muzzle"
-         points="852.0,207.6 888.0,213.6 903.0,235.6 889.0,261.6 852.0,264.6 839.0,235.6"
-         fill="#17464F"
-         stroke="#0B252A"
-         stroke-width="7" />
-      <polygon
-         id="polygon-head-cannon-bore"
-         points="866.0,225.6 889.0,226.6 894.0,236.6 888.0,249.6 865.0,249.6 858.0,236.6"
-         fill="#061C21" />
-      <!-- Skull and neck mass. -->
-      <polygon
-         points="654.0,272.6 717.0,247.6 782.0,256.6 813.0,283.6 802.0,328.6 751.0,361.6 691.0,359.6 650.0,324.6"
-         fill="#28777B"
-         stroke="#0B252A"
-         stroke-width="7"
-         id="polygon59" />
-      <polygon
-         points="654.0,272.6 717.0,247.6 714.0,306.6 650.0,324.6"
-         fill="#55BBAA"
-         id="polygon61" />
-      <polygon
-         points="717.0,247.6 782.0,256.6 813.0,283.6 714.0,306.6"
-         fill="#37958E"
-         id="polygon63" />
-      <polygon
-         points="714.0,306.6 803.0,296.6 802.0,328.6 751.0,361.6 702.0,340.6"
-         fill="#184B55"
-         id="polygon65" />
-      <polygon
-         points="650.0,324.6 714.0,306.6 702.0,340.6 691.0,359.6"
-         fill="#2D8583"
-         id="polygon67" />
-      <!-- The snout is a distinct upper/lower jaw silhouette, not one head wedge. -->
-      <polygon
-         id="polygon-snout-upper"
-         points="769.0,284.6 837.0,275.6 882.0,296.6 882.0,323.6 812.0,331.6 761.0,313.6"
-         fill="#3B9E95"
-         stroke="#0B252A"
-         stroke-width="7" />
-      <polygon
-         id="polygon-snout-highlight"
-         points="792.0,289.6 835.0,284.6 868.0,297.6 823.0,307.6 773.0,302.6"
-         fill="#68C9B7"
-         opacity="0.92" />
-      <polygon
-         id="polygon-snout-lower"
-         points="812.0,331.6 882.0,323.6 871.0,354.6 830.0,373.6 777.0,355.6 762.0,336.6"
-         fill="#174A53"
-         stroke="#0B252A"
-         stroke-width="7" />
-      <polyline
-         id="polygon-mouth-line"
-         points="772.0,329.6 821.0,333.6 874.0,324.6"
-         fill="none"
-         stroke="#071F24"
-         stroke-width="8"
-         stroke-linecap="round" />
-      <polygon
-         id="polygon-nostril"
-         points="850.0,296.6 863.0,299.6 859.0,309.6 848.0,307.6"
-         fill="#0B252A" />
-      <polygon
-         id="polygon-visor"
-         points="698.0,288.6 739.0,276.6 780.0,283.6 763.0,306.6 710.0,310.6"
-         fill="#B8FFF0"
-         opacity="0.86" />
-    </g>
-    <g
-       id="polygon-near-leg-u"
-       inkscape:label="Near Upper Leg">
-      <polygon
-         points="534.2,532.7 613.7,541.4 595.7,623.0 529.3,630.6 517.4,592.9"
-         fill="#3A9C95"
-         stroke="#0B252A"
-         stroke-width="5"
-         id="polygon76" />
-      <polygon
-         points="534.2,532.7 613.7,541.4 578.1,590.1 517.4,592.9"
-         fill="#63CDBA"
-         id="polygon78" />
-    </g>
-    <g
-       id="polygon-near-leg-l"
-       inkscape:label="Near Lower Leg">
-      <polygon
-         points="512.5,619.3 587.6,630.9 570.9,708.1 503.3,706.9 489.8,656.6"
-         fill="#31877F"
-         stroke="#0B252A"
-         stroke-width="5"
-         id="polygon81" />
-      <polygon
-         points="512.5,619.3 587.6,630.9 565.2,669.6 489.8,656.6"
-         fill="#51B7A7"
-         id="polygon83" />
-    </g>
-    <g
-       id="polygon-near-foot"
-       inkscape:label="Near Foot">
-      <polygon
-         points="517.3,678.1 575.0,679.5 647.1,693.5 633.9,717.2 549.4,728.8 496.2,727.1 489.4,704.1"
-         fill="#2C7975"
-         stroke="#0B252A"
-         stroke-width="5"
-         id="polygon86" />
-      <polygon
-         points="575.0,679.5 647.1,693.5 586.8,709.5 496.2,727.1"
-         fill="#49A89C"
-         id="polygon88" />
-    </g>
-    <g
-       id="polygon-near-arm-u"
-       inkscape:label="Near Upper Arm"
-       transform="translate(93.700034,7.9834341)">
-      <polygon
-         points="535,373.6 523,432.6 498,436.6 495,404.6 510,368.6 "
-         fill="#48ada1"
-         stroke="#0b252a"
-         stroke-width="5"
-         id="polygon91" />
-      <polygon
-         points="535,373.6 521,404.6 495,404.6 510,368.6 "
-         fill="#72d8c3"
-         id="polygon93" />
-    </g>
-    <g
-       id="polygon-near-arm-l"
-       inkscape:label="Near Lower Arm"
-       transform="translate(93.700034,7.9834341)">
-      <polygon
-         points="521,437.6 508,500.6 484,505.6 478,470.6 495,431.6 "
-         fill="#3a958f"
-         stroke="#0b252a"
-         stroke-width="5"
-         id="polygon96" />
-      <polygon
-         points="521,437.6 510,469.6 478,470.6 495,431.6 "
-         fill="#5dc2b2"
-         id="polygon98" />
-    </g>
-    <g
-       id="polygon-near-hand"
-       inkscape:label="Near Hand"
-       transform="translate(93.700034,7.9834341)">
-      <polygon
-         points="510,502.6 505,529.6 481,533.6 467,518.6 480,496.6 "
-         fill="#47a99f"
-         stroke="#0b252a"
-         stroke-width="5"
-         id="polygon101" />
-      <polygon
-         points="505,514.6 492,517.6 481,533.6 510,502.6 "
-         fill="#72d7c2"
-         id="polygon103" />
-    </g>
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg" width="238.125mm" height="238.125mm" viewBox="0 0 900 900" version="1.1" id="svg191" sodipodi:docname="projectile_polygon.svg" inkscape:version="1.2.2 (b0a8486541, 2022-12-01)">
+  <defs id="defs195"/>
+  <sodipodi:namedview id="namedview193" pagecolor="#505050" bordercolor="#ffffff" borderopacity="1" inkscape:showpageshadow="0" inkscape:pageopacity="0" inkscape:pagecheckerboard="1" inkscape:deskcolor="#505050" inkscape:document-units="mm" showgrid="false" inkscape:zoom="1.6137748" inkscape:cx="486.43714" inkscape:cy="554.29047" inkscape:window-width="2560" inkscape:window-height="1371" inkscape:window-x="0" inkscape:window-y="1472" inkscape:window-maximized="1" inkscape:current-layer="ambition-rig-markers-side"/>
+  <g id="view-projectile-polygon" inkscape:groupmode="layer" inkscape:label="Projectile Polygon - Side">
+    <g id="polygon-far-leg-u" inkscape:label="Far Upper Leg">
+      <polygon points="615.100,538.200 689.700,533.400 699.800,614.900 659.800,636.800 613.200,608.000" fill="#246b72" stroke="#10272f" stroke-width="5" stroke-linejoin="round" id="polygon2"/><polygon points="616.919,540.363 688.162,535.779 655.520,586.260" fill="#68c1b4"/><polygon points="688.162,535.779 697.807,613.611 655.520,586.260" fill="#184650"/><polygon points="697.807,613.611 659.607,634.526 655.520,586.260" fill="#102c35"/><polygon points="659.607,634.526 615.104,607.022 655.520,586.260" fill="#184650"/><polygon points="615.104,607.022 616.919,540.363 655.520,586.260" fill="#68c1b4"/></g>
+    <g id="polygon-far-leg-l" inkscape:label="Far Lower Leg">
+      <polygon points="623.400,623.500 683.000,631.800 677.000,710.100 619.900,710.900 609.500,661.700" fill="#246b72" stroke="#10272f" stroke-width="5" stroke-linejoin="round" id="polygon7"/><polygon points="624.262,625.485 681.180,633.411 642.560,667.600" fill="#68c1b4"/><polygon points="681.180,633.411 675.450,708.188 642.560,667.600" fill="#102c35"/><polygon points="675.450,708.188 620.920,708.952 642.560,667.600" fill="#102c35"/><polygon points="620.920,708.952 610.988,661.966 642.560,667.600" fill="#246b72"/><polygon points="610.988,661.966 624.262,625.485 642.560,667.600" fill="#68c1b4"/></g>
+    <g id="polygon-far-foot" inkscape:label="Far Foot">
+      <polygon points="632.300,672.700 677.700,674.900 735.700,690.000 732.000,713.300 675.300,724.600 618.300,723.300 611.800,698.500" fill="#246b72" stroke="#10272f" stroke-width="5" stroke-linejoin="round" id="polygon12"/><polygon points="633.952,673.911 677.309,676.012 669.014,699.614" fill="#68c1b4"/><polygon points="677.309,676.012 732.699,690.433 669.014,699.614" fill="#184650"/><polygon points="732.699,690.433 729.166,712.684 669.014,699.614" fill="#102c35"/><polygon points="729.166,712.684 675.017,723.476 669.014,699.614" fill="#102c35"/><polygon points="675.017,723.476 620.582,722.234 669.014,699.614" fill="#184650"/><polygon points="620.582,722.234 614.375,698.550 669.014,699.614" fill="#419b95"/><polygon points="614.375,698.550 633.952,673.911 669.014,699.614" fill="#68c1b4"/><polygon points="677.005,676.877 730.365,690.769 726.961,712.205" fill="#419b95"/><polygon points="725.700,692.000 715.700,699.000 720.700,706.000 727.700,702.000" fill="#184650"/></g>
+    <g id="polygon-far-arm-u" inkscape:label="Far Upper Arm">
+      <polygon points="699.000,368.600 724.000,373.600 735.000,432.600 713.000,439.600 694.000,409.600" fill="#246b72" stroke="#10272f" stroke-width="5" stroke-linejoin="round" id="polygon17"/><polygon points="699.630,370.229 723.505,375.004 713.000,404.800" fill="#68c1b4"/><polygon points="723.505,375.004 734.010,431.349 713.000,404.800" fill="#184650"/><polygon points="734.010,431.349 713.000,438.034 713.000,404.800" fill="#102c35"/><polygon points="713.000,438.034 694.855,409.384 713.000,404.800" fill="#184650"/><polygon points="694.855,409.384 699.630,370.229 713.000,404.800" fill="#68c1b4"/></g>
+    <g id="polygon-far-arm-l" inkscape:label="Far Lower Arm">
+      <polygon points="712.000,431.600 737.000,436.600 743.000,499.600 721.000,506.600 706.000,471.600" fill="#246b72" stroke="#10272f" stroke-width="5" stroke-linejoin="round" id="polygon22"/><polygon points="712.531,433.292 736.406,438.067 723.800,469.200" fill="#68c1b4"/><polygon points="736.406,438.067 742.136,498.232 723.800,469.200" fill="#184650"/><polygon points="742.136,498.232 721.126,504.917 723.800,469.200" fill="#102c35"/><polygon points="721.126,504.917 706.801,471.492 723.800,469.200" fill="#184650"/><polygon points="706.801,471.492 712.531,433.292 723.800,469.200" fill="#68c1b4"/></g>
+    <g id="polygon-far-hand" inkscape:label="Far Hand">
+      <polygon points="719.000,496.600 749.000,503.600 743.000,530.600 723.000,533.600 711.000,519.600" fill="#246b72" stroke="#10272f" stroke-width="5" stroke-linejoin="round" id="polygon27"/><polygon points="719.450,497.509 748.100,504.194 729.000,516.800" fill="#419b95"/><polygon points="748.100,504.194 742.370,529.979 729.000,516.800" fill="#102c35"/><polygon points="742.370,529.979 723.270,532.844 729.000,516.800" fill="#102c35"/><polygon points="723.270,532.844 711.810,519.474 729.000,516.800" fill="#246b72"/><polygon points="711.810,519.474 719.450,497.509 729.000,516.800" fill="#68c1b4"/></g>
+    <g id="polygon-pelvis" inkscape:label="Pelvis">
+      <polygon points="395.000,516.000 436.000,494.000 466.000,477.000 505.000,483.000 535.000,494.000 563.000,519.000 516.000,537.000 437.000,532.000" fill="#368f91" stroke="#10272f" stroke-width="5" stroke-linejoin="round" id="polygon-tail-blade"/><polygon points="398.735,515.910 437.890,494.900 478.000,514.000" fill="#61c7b9"/><polygon points="437.890,494.900 466.540,478.665 478.000,514.000" fill="#a2e9d4"/><polygon points="466.540,478.665 503.785,484.395 478.000,514.000" fill="#61c7b9"/><polygon points="503.785,484.395 532.435,494.900 478.000,514.000" fill="#368f91"/><polygon points="532.435,494.900 559.175,518.775 478.000,514.000" fill="#205c64"/><polygon points="559.175,518.775 514.290,535.965 478.000,514.000" fill="#123841"/><polygon points="514.290,535.965 438.845,531.190 478.000,514.000" fill="#205c64"/><polygon points="438.845,531.190 398.735,515.910 478.000,514.000" fill="#368f91"/><polygon points="543.000,513.000 614.000,521.000 686.000,512.000 700.000,563.000 660.000,598.000 578.000,599.000 535.000,565.000" fill="#368f91" stroke="#10272f" stroke-width="5" stroke-linejoin="round" id="polygon35"/><polygon points="546.240,514.890 614.045,522.530 615.000,555.000" fill="#61c7b9"/><polygon points="614.045,522.530 682.805,513.935 615.000,555.000" fill="#a2e9d4"/><polygon points="682.805,513.935 696.175,562.640 615.000,555.000" fill="#368f91"/><polygon points="696.175,562.640 657.975,596.065 615.000,555.000" fill="#123841"/><polygon points="657.975,596.065 579.665,597.020 615.000,555.000" fill="#205c64"/><polygon points="579.665,597.020 538.600,564.550 615.000,555.000" fill="#368f91"/><polygon points="538.600,564.550 546.240,514.890 615.000,555.000" fill="#61c7b9"/></g>
+    <g id="polygon-torso" inkscape:label="Torso">
+      <polygon points="490.000,378.000 549.000,360.000 629.000,356.000 674.000,340.000 733.000,358.000 752.000,382.000 738.000,433.000 712.000,481.000 650.000,521.000 547.000,519.000 492.000,457.000" fill="#368f91" stroke="#10272f" stroke-width="6" stroke-linejoin="round" id="polygon42"/><polygon points="495.670,380.700 552.015,363.510 616.000,438.000" fill="#a2e9d4"/><polygon points="552.015,363.510 628.415,359.690 616.000,438.000" fill="#61c7b9"/><polygon points="628.415,359.690 671.390,344.410 616.000,438.000" fill="#a2e9d4"/><polygon points="671.390,344.410 727.735,361.600 616.000,438.000" fill="#61c7b9"/><polygon points="727.735,361.600 745.880,384.520 616.000,438.000" fill="#368f91"/><polygon points="745.880,384.520 732.510,433.225 616.000,438.000" fill="#205c64"/><polygon points="732.510,433.225 707.680,479.065 616.000,438.000" fill="#123841"/><polygon points="707.680,479.065 648.470,517.265 616.000,438.000" fill="#205c64"/><polygon points="648.470,517.265 550.105,515.355 616.000,438.000" fill="#123841"/><polygon points="550.105,515.355 497.580,456.145 616.000,438.000" fill="#205c64"/><polygon points="497.580,456.145 495.670,380.700 616.000,438.000" fill="#61c7b9"/><polygon points="503.000,382.000 553.000,366.000 629.000,363.000 673.000,348.000 701.000,364.000 628.000,388.000 545.000,402.000" fill="#61c7b9"/><polygon points="545.000,402.000 628.000,388.000 698.000,404.000 665.000,439.000 603.000,457.000 559.000,438.000" fill="#368f91"/><polygon points="545.000,402.000 628.000,388.000 603.000,457.000 559.000,438.000" fill="#61c7b9"/><polygon points="628.000,388.000 698.000,404.000 665.000,439.000 603.000,457.000" fill="#205c64"/><polygon points="563.000,459.000 603.000,457.000 647.000,449.000 683.000,468.000 651.000,503.000 598.000,506.000" fill="#123841"/><polygon points="595.000,468.000 621.000,453.000 645.000,465.000 625.000,488.000" fill="#205c64"/><polygon points="605.000,467.000 621.000,459.000 636.000,469.000 622.000,481.000" fill="#a2e9d4" id="polygon-chest-emitter"/></g>
+    <g id="polygon-head" inkscape:label="Head">
+      <polygon points="684.000,251.000 702.000,214.000 730.000,192.000 768.000,192.000 797.000,219.000 787.000,257.000 718.000,273.000" fill="#368f91" stroke="#10272f" stroke-width="6" stroke-linejoin="round" id="polygon-head-cannon-mount"/><polygon points="686.790,250.190 703.980,214.855 746.000,233.000" fill="#61c7b9"/><polygon points="703.980,214.855 730.720,193.845 746.000,233.000" fill="#a2e9d4"/><polygon points="730.720,193.845 767.010,193.845 746.000,233.000" fill="#61c7b9"/><polygon points="767.010,193.845 794.705,219.630 746.000,233.000" fill="#368f91"/><polygon points="794.705,219.630 785.155,255.920 746.000,233.000" fill="#205c64"/><polygon points="785.155,255.920 719.260,271.200 746.000,233.000" fill="#123841"/><polygon points="719.260,271.200 686.790,250.190 746.000,233.000" fill="#205c64"/><polygon points="737.000,211.000 757.000,200.000 852.000,192.000 879.000,203.000 887.000,222.000 875.000,244.000 761.000,263.000 733.000,247.000 728.000,231.000" fill="#368f91" stroke="#10272f" stroke-width="5" stroke-linejoin="round" id="polygon-head-cannon"/><polygon points="740.015,211.720 759.115,201.215 804.000,227.000" fill="#a2e9d4"/><polygon points="759.115,201.215 849.840,193.575 804.000,227.000" fill="#61c7b9"/><polygon points="849.840,193.575 875.625,204.080 804.000,227.000" fill="#61c7b9"/><polygon points="875.625,204.080 883.265,222.225 804.000,227.000" fill="#368f91"/><polygon points="883.265,222.225 871.805,243.235 804.000,227.000" fill="#205c64"/><polygon points="871.805,243.235 762.935,261.380 804.000,227.000" fill="#123841"/><polygon points="762.935,261.380 736.195,246.100 804.000,227.000" fill="#205c64"/><polygon points="736.195,246.100 731.420,230.820 804.000,227.000" fill="#368f91"/><polygon points="731.420,230.820 740.015,211.720 804.000,227.000" fill="#61c7b9"/><polygon points="756.000,209.000 848.000,201.000 866.000,210.000 843.000,217.000 761.000,226.000" fill="#a2e9d4" id="polygon-head-cannon-highlight"/><polygon points="756.000,242.000 854.000,231.000 870.000,238.000 760.000,253.000" fill="#205c64"/><polygon points="851.000,196.000 881.000,191.000 898.000,203.000 903.000,222.000 890.000,245.000 865.000,250.000 847.000,236.000 844.000,216.000" fill="#368f91" stroke="#10272f" stroke-width="5" stroke-linejoin="round" id="polygon-head-cannon-muzzle"/><polygon points="852.080,197.125 880.730,192.350 875.000,221.000" fill="#61c7b9"/><polygon points="880.730,192.350 896.965,203.810 875.000,221.000" fill="#a2e9d4"/><polygon points="896.965,203.810 901.740,221.955 875.000,221.000" fill="#368f91"/><polygon points="901.740,221.955 889.325,243.920 875.000,221.000" fill="#205c64"/><polygon points="889.325,243.920 865.450,248.695 875.000,221.000" fill="#123841"/><polygon points="865.450,248.695 848.260,235.325 875.000,221.000" fill="#205c64"/><polygon points="848.260,235.325 845.395,216.225 875.000,221.000" fill="#368f91"/><polygon points="845.395,216.225 852.080,197.125 875.000,221.000" fill="#61c7b9"/><polygon points="865.000,207.000 882.000,203.000 891.000,213.000 892.000,226.000 882.000,237.000 866.000,233.000 859.000,221.000" fill="#123841"/><polygon points="869.000,212.000 881.000,210.000 886.000,217.000 886.000,227.000 879.000,231.000 869.000,228.000 865.000,220.000" fill="#071a22" id="polygon-head-cannon-bore"/><polygon points="649.000,276.000 682.000,253.000 719.000,245.000 766.000,250.000 797.000,266.000 819.000,292.000 805.000,329.000 754.000,363.000 690.000,364.000 651.000,334.000 641.000,306.000" fill="#368f91" stroke="#10272f" stroke-width="6" stroke-linejoin="round" id="polygon59"/><polygon points="652.375,277.305 683.890,255.340 724.000,305.000" fill="#61c7b9"/><polygon points="683.890,255.340 719.225,247.700 724.000,305.000" fill="#a2e9d4"/><polygon points="719.225,247.700 764.110,252.475 724.000,305.000" fill="#61c7b9"/><polygon points="764.110,252.475 793.715,267.755 724.000,305.000" fill="#368f91"/><polygon points="793.715,267.755 814.725,292.585 724.000,305.000" fill="#205c64"/><polygon points="814.725,292.585 801.355,327.920 724.000,305.000" fill="#123841"/><polygon points="801.355,327.920 752.650,360.390 724.000,305.000" fill="#123841"/><polygon points="752.650,360.390 691.530,361.345 724.000,305.000" fill="#205c64"/><polygon points="691.530,361.345 654.285,332.695 724.000,305.000" fill="#368f91"/><polygon points="654.285,332.695 644.735,305.955 724.000,305.000" fill="#61c7b9"/><polygon points="644.735,305.955 652.375,277.305 724.000,305.000" fill="#61c7b9"/><polygon points="651.000,276.000 682.000,253.000 719.000,245.000 766.000,250.000 788.000,267.000 727.000,271.000 668.000,292.000" fill="#61c7b9"/><polygon points="674.000,285.000 714.000,268.000 763.000,269.000 789.000,284.000 774.000,310.000 717.000,319.000 685.000,307.000" fill="#123841"/><polygon points="690.000,285.000 714.000,276.000 754.000,275.000 775.000,285.000 758.000,298.000 714.000,305.000 698.000,299.000" fill="#61c7b9" id="polygon-visor"/><polygon points="690.000,285.000 714.000,276.000 754.000,275.000 766.000,282.000 714.000,286.000 698.000,294.000" fill="#a2e9d4"/><polygon points="765.000,287.000 798.000,276.000 837.000,272.000 876.000,286.000 889.000,300.000 883.000,324.000 815.000,337.000 766.000,316.000" fill="#368f91" stroke="#10272f" stroke-width="5" stroke-linejoin="round" id="polygon-snout-upper"/><polygon points="767.745,287.675 799.260,277.170 826.000,302.000" fill="#61c7b9"/><polygon points="799.260,277.170 836.505,273.350 826.000,302.000" fill="#a2e9d4"/><polygon points="836.505,273.350 873.750,286.720 826.000,302.000" fill="#61c7b9"/><polygon points="873.750,286.720 886.165,300.090 826.000,302.000" fill="#368f91"/><polygon points="886.165,300.090 880.435,323.010 826.000,302.000" fill="#205c64"/><polygon points="880.435,323.010 815.495,335.425 826.000,302.000" fill="#123841"/><polygon points="815.495,335.425 768.700,315.370 826.000,302.000" fill="#205c64"/><polygon points="768.700,315.370 767.745,287.675 826.000,302.000" fill="#61c7b9"/><polygon points="786.000,289.000 837.000,279.000 869.000,290.000 847.000,299.000 819.000,302.000" fill="#61c7b9" id="polygon-snout-highlight"/><polygon points="849.000,298.000 865.000,296.000 873.000,304.000 859.000,311.000 848.000,307.000" fill="#123841" id="polygon-nostril"/><polygon points="768.000,321.000 815.000,332.000 882.000,322.000 873.000,350.000 833.000,373.000 787.000,359.000 761.000,339.000" fill="#368f91" stroke="#10272f" stroke-width="5" stroke-linejoin="round" id="polygon-snout-lower"/><polygon points="770.430,322.170 815.315,332.675 822.000,347.000" fill="#368f91"/><polygon points="815.315,332.675 879.300,323.125 822.000,347.000" fill="#368f91"/><polygon points="879.300,323.125 870.705,349.865 822.000,347.000" fill="#205c64"/><polygon points="870.705,349.865 832.505,371.830 822.000,347.000" fill="#123841"/><polygon points="832.505,371.830 788.575,358.460 822.000,347.000" fill="#205c64"/><polygon points="788.575,358.460 763.745,339.360 822.000,347.000" fill="#368f91"/><polygon points="763.745,339.360 770.430,322.170 822.000,347.000" fill="#61c7b9"/><polygon points="770.000,323.000 815.000,332.000 881.000,323.000 872.000,330.000 815.000,340.000 769.000,330.000" fill="#10272f" id="polygon-mouth-line"/></g>
+    <g id="polygon-near-leg-u" inkscape:label="Near Upper Leg">
+      <polygon points="534.200,532.700 613.700,541.400 595.700,623.000 529.300,630.600 517.400,592.900" fill="#368f91" stroke="#10272f" stroke-width="5" stroke-linejoin="round" id="polygon76"/><polygon points="535.274,535.014 611.196,543.322 558.060,584.120" fill="#61c7b9"/><polygon points="611.196,543.322 594.006,621.250 558.060,584.120" fill="#205c64"/><polygon points="594.006,621.250 530.594,628.508 558.060,584.120" fill="#123841"/><polygon points="530.594,628.508 519.230,592.505 558.060,584.120" fill="#368f91"/><polygon points="519.230,592.505 535.274,535.014 558.060,584.120" fill="#a2e9d4"/></g>
+    <g id="polygon-near-leg-l" inkscape:label="Near Lower Leg">
+      <polygon points="512.500,619.300 587.600,630.900 570.900,708.100 503.300,706.900 489.800,656.600" fill="#368f91" stroke="#10272f" stroke-width="5" stroke-linejoin="round" id="polygon81"/><polygon points="513.414,621.328 585.135,632.406 532.820,664.360" fill="#61c7b9"/><polygon points="585.135,632.406 569.186,706.132 532.820,664.360" fill="#123841"/><polygon points="569.186,706.132 504.628,704.986 532.820,664.360" fill="#123841"/><polygon points="504.628,704.986 491.736,656.949 532.820,664.360" fill="#61c7b9"/><polygon points="491.736,656.949 513.414,621.328 532.820,664.360" fill="#a2e9d4"/></g>
+    <g id="polygon-near-foot" inkscape:label="Near Foot">
+      <polygon points="517.300,678.100 575.000,679.500 647.100,693.500 633.900,717.200 549.400,728.800 496.200,727.100 489.400,704.100" fill="#368f91" stroke="#10272f" stroke-width="5" stroke-linejoin="round" id="polygon86"/><polygon points="519.146,679.267 574.250,680.604 558.329,704.043" fill="#a2e9d4"/><polygon points="574.250,680.604 643.105,693.974 558.329,704.043" fill="#205c64"/><polygon points="643.105,693.974 630.499,716.608 558.329,704.043" fill="#123841"/><polygon points="630.499,716.608 549.802,727.686 558.329,704.043" fill="#123841"/><polygon points="549.802,727.686 498.996,726.062 558.329,704.043" fill="#368f91"/><polygon points="498.996,726.062 492.502,704.097 558.329,704.043" fill="#61c7b9"/><polygon points="492.502,704.097 519.146,679.267 558.329,704.043" fill="#a2e9d4"/><polygon points="573.666,681.463 639.998,694.343 627.854,716.147" fill="#61c7b9"/><polygon points="637.100,695.500 627.100,702.500 632.100,709.500 639.100,705.500" fill="#205c64"/></g>
+    <g id="polygon-near-arm-u" inkscape:label="Near Upper Arm" transform="translate(93.700034,7.9834341)">
+      <polygon points="535.000,373.600 523.000,432.600 498.000,436.600 495.000,404.600 510.000,368.600" fill="#368f91" stroke="#10272f" stroke-width="5" stroke-linejoin="round" id="polygon91"/><polygon points="533.974,374.932 522.514,431.277 512.200,403.200" fill="#205c64"/><polygon points="522.514,431.277 498.639,435.097 512.200,403.200" fill="#123841"/><polygon points="498.639,435.097 495.774,404.537 512.200,403.200" fill="#205c64"/><polygon points="495.774,404.537 510.099,370.157 512.200,403.200" fill="#a2e9d4"/><polygon points="510.099,370.157 533.974,374.932 512.200,403.200" fill="#61c7b9"/></g>
+    <g id="polygon-near-arm-l" inkscape:label="Near Lower Arm" transform="translate(93.700034,7.9834341)">
+      <polygon points="521.000,437.600 508.000,500.600 484.000,505.600 478.000,470.600 495.000,431.600" fill="#368f91" stroke="#10272f" stroke-width="5" stroke-linejoin="round" id="polygon96"/><polygon points="519.929,439.022 507.514,499.187 497.200,469.200" fill="#205c64"/><polygon points="507.514,499.187 484.594,503.962 497.200,469.200" fill="#123841"/><polygon points="484.594,503.962 478.864,470.537 497.200,469.200" fill="#205c64"/><polygon points="478.864,470.537 495.099,433.292 497.200,469.200" fill="#a2e9d4"/><polygon points="495.099,433.292 519.929,439.022 497.200,469.200" fill="#61c7b9"/></g>
+    <g id="polygon-near-hand" inkscape:label="Near Hand" transform="translate(93.700034,7.9834341)">
+      <polygon points="510.000,502.600 505.000,529.600 481.000,533.600 467.000,518.600 480.000,496.600" fill="#368f91" stroke="#10272f" stroke-width="5" stroke-linejoin="round" id="polygon101"/><polygon points="509.037,503.212 504.262,528.997 488.600,516.200" fill="#205c64"/><polygon points="504.262,528.997 481.342,532.817 488.600,516.200" fill="#123841"/><polygon points="481.342,532.817 467.972,518.492 488.600,516.200" fill="#368f91"/><polygon points="467.972,518.492 480.387,497.482 488.600,516.200" fill="#a2e9d4"/><polygon points="480.387,497.482 509.037,503.212 488.600,516.200" fill="#61c7b9"/></g>
   </g>
   <!-- BEGIN AMBITION SVG RIG v1 -->
-  <metadata
-     id="ambition-rig-metadata"
-     data-ambition-schema="ambition-svg-rig-v1"
-     data-ambition-role="character-rig"
-     data-rig-coordinate-space="root-svg-user-space"
-     data-rig-rest-authority="markers">
-    <g
-       id="ambition-rig-view-side"
-       data-rig-view-def="side"
-       data-rig-source-layer="view-projectile-polygon"
-       data-rig-source-label="Projectile Polygon - Side"
-       data-rig-root="ambition-rig-side-joint-rig_root"
-       data-rig-projection="side"
-       data-rig-profile="humanoid-articulated-v1"
-       data-rig-pose-authority="geometry-only"
-       data-rig-part-order="attribute"
-       data-rig-source-map-quality="exact-pivot-fit">
-      <g
-         id="ambition-rig-side-bone-pelvis"
-         data-rig-bone-def="pelvis"
-         data-rig-origin="ambition-rig-side-joint-hip_center" />
-      <g
-         id="ambition-rig-side-bone-torso"
-         data-rig-bone-def="torso"
-         data-rig-parent="pelvis"
-         data-rig-origin="ambition-rig-side-joint-waist" />
-      <g
-         id="ambition-rig-side-bone-head"
-         data-rig-bone-def="head"
-         data-rig-parent="torso"
-         data-rig-origin="ambition-rig-side-joint-neck" />
-      <g
-         id="ambition-rig-side-bone-far_arm_u"
-         data-rig-bone-def="far_arm_u"
-         data-rig-parent="torso"
-         data-rig-origin="ambition-rig-side-joint-far_shoulder"
-         data-rig-tip="ambition-rig-side-joint-far_elbow" />
-      <g
-         id="ambition-rig-side-bone-far_arm_l"
-         data-rig-bone-def="far_arm_l"
-         data-rig-parent="far_arm_u"
-         data-rig-origin="ambition-rig-side-joint-far_elbow"
-         data-rig-tip="ambition-rig-side-joint-far_wrist" />
-      <g
-         id="ambition-rig-side-bone-far_arm_hand"
-         data-rig-bone-def="far_arm_hand"
-         data-rig-parent="far_arm_l"
-         data-rig-origin="ambition-rig-side-joint-far_wrist"
-         data-rig-tip="ambition-rig-side-joint-far_handtip" />
-      <g
-         id="ambition-rig-side-bone-far_leg_u"
-         data-rig-bone-def="far_leg_u"
-         data-rig-parent="pelvis"
-         data-rig-origin="ambition-rig-side-joint-far_hip"
-         data-rig-tip="ambition-rig-side-joint-far_knee" />
-      <g
-         id="ambition-rig-side-bone-far_leg_l"
-         data-rig-bone-def="far_leg_l"
-         data-rig-parent="far_leg_u"
-         data-rig-origin="ambition-rig-side-joint-far_knee"
-         data-rig-tip="ambition-rig-side-joint-far_ankle" />
-      <g
-         id="ambition-rig-side-bone-far_leg_foot"
-         data-rig-bone-def="far_leg_foot"
-         data-rig-parent="far_leg_l"
-         data-rig-origin="ambition-rig-side-joint-far_ankle"
-         data-rig-tip="ambition-rig-side-joint-far_toe" />
-      <g
-         id="ambition-rig-side-bone-near_arm_u"
-         data-rig-bone-def="near_arm_u"
-         data-rig-parent="torso"
-         data-rig-origin="ambition-rig-side-joint-near_shoulder"
-         data-rig-tip="ambition-rig-side-joint-near_elbow" />
-      <g
-         id="ambition-rig-side-bone-near_arm_l"
-         data-rig-bone-def="near_arm_l"
-         data-rig-parent="near_arm_u"
-         data-rig-origin="ambition-rig-side-joint-near_elbow"
-         data-rig-tip="ambition-rig-side-joint-near_wrist" />
-      <g
-         id="ambition-rig-side-bone-near_arm_hand"
-         data-rig-bone-def="near_arm_hand"
-         data-rig-parent="near_arm_l"
-         data-rig-origin="ambition-rig-side-joint-near_wrist"
-         data-rig-tip="ambition-rig-side-joint-near_handtip" />
-      <g
-         id="ambition-rig-side-bone-near_leg_u"
-         data-rig-bone-def="near_leg_u"
-         data-rig-parent="pelvis"
-         data-rig-origin="ambition-rig-side-joint-near_hip"
-         data-rig-tip="ambition-rig-side-joint-near_knee" />
-      <g
-         id="ambition-rig-side-bone-near_leg_l"
-         data-rig-bone-def="near_leg_l"
-         data-rig-parent="near_leg_u"
-         data-rig-origin="ambition-rig-side-joint-near_knee"
-         data-rig-tip="ambition-rig-side-joint-near_ankle" />
-      <g
-         id="ambition-rig-side-bone-near_leg_foot"
-         data-rig-bone-def="near_leg_foot"
-         data-rig-parent="near_leg_l"
-         data-rig-origin="ambition-rig-side-joint-near_ankle"
-         data-rig-tip="ambition-rig-side-joint-near_toe" />
-      <g
-         id="ambition-rig-side-part-far_leg_u"
-         data-rig-part-def="far_leg_u"
-         data-rig-bone="far_leg_u"
-         data-rig-z="5"
-        
-         data-rig-bind-angle="87.172091"
-         data-rig-elements="polygon-far-leg-u" />
-      <g
-         id="ambition-rig-side-part-far_leg_l"
-         data-rig-part-def="far_leg_l"
-         data-rig-bone="far_leg_l"
-         data-rig-z="6"
-        
-         data-rig-bind-angle="108.754236"
-         data-rig-elements="polygon-far-leg-l" />
-      <g
-         id="ambition-rig-side-part-far_leg_foot"
-         data-rig-part-def="far_leg_foot"
-         data-rig-bone="far_leg_foot"
-         data-rig-z="7"
-        
-         data-rig-bind-angle="7.376173"
-         data-rig-elements="polygon-far-foot" />
-      <g
-         id="ambition-rig-side-part-far_arm_u"
-         data-rig-part-def="far_arm_u"
-         data-rig-bone="far_arm_u"
-         data-rig-z="8"
-        
-         data-rig-bind-angle="78.696839"
-         data-rig-elements="polygon-far-arm-u" />
-      <g
-         id="ambition-rig-side-part-far_arm_l"
-         data-rig-part-def="far_arm_l"
-         data-rig-bone="far_arm_l"
-         data-rig-z="9"
-        
-         data-rig-bind-angle="82.224878"
-         data-rig-elements="polygon-far-arm-l" />
-      <g
-         id="ambition-rig-side-part-far_arm_hand"
-         data-rig-part-def="far_arm_hand"
-         data-rig-bone="far_arm_hand"
-         data-rig-z="10"
-        
-         data-rig-bind-angle="97.290742"
-         data-rig-elements="polygon-far-hand" />
-      <g
-         id="ambition-rig-side-part-pelvis"
-         data-rig-part-def="pelvis"
-         data-rig-bone="pelvis"
-         data-rig-z="20"
-        
-         data-rig-bind-angle="0"
-         data-rig-elements="polygon-pelvis" />
-      <g
-         id="ambition-rig-side-part-torso"
-         data-rig-part-def="torso"
-         data-rig-bone="torso"
-         data-rig-z="22"
-        
-         data-rig-bind-angle="0"
-         data-rig-elements="polygon-torso" />
-      <g
-         id="ambition-rig-side-part-head"
-         data-rig-part-def="head"
-         data-rig-bone="head"
-         data-rig-z="30"
-        
-         data-rig-bind-angle="0"
-         data-rig-elements="polygon-head" />
-      <g
-         id="ambition-rig-side-part-near_leg_u"
-         data-rig-part-def="near_leg_u"
-         data-rig-bone="near_leg_u"
-         data-rig-z="40"
-        
-         data-rig-bind-angle="99.672578"
-         data-rig-elements="polygon-near-leg-u" />
-      <g
-         id="ambition-rig-side-part-near_leg_l"
-         data-rig-part-def="near_leg_l"
-         data-rig-bone="near_leg_l"
-         data-rig-z="41"
-        
-         data-rig-bind-angle="119.203481"
-         data-rig-elements="polygon-near-leg-l" />
-      <g
-         id="ambition-rig-side-part-near_leg_foot"
-         data-rig-part-def="near_leg_foot"
-         data-rig-bone="near_leg_foot"
-         data-rig-z="42"
-        
-         data-rig-bind-angle="3.339348"
-         data-rig-elements="polygon-near-foot" />
-      <g
-         id="ambition-rig-side-part-near_arm_u"
-         data-rig-part-def="near_arm_u"
-         data-rig-bone="near_arm_u"
-         data-rig-z="60"
-        
-         data-rig-bind-angle="106.394138"
-         data-rig-elements="polygon-near-arm-u" />
-      <g
-         id="ambition-rig-side-part-near_arm_l"
-         data-rig-part-def="near_arm_l"
-         data-rig-bone="near_arm_l"
-         data-rig-z="61"
-        
-         data-rig-bind-angle="96.520385"
-         data-rig-elements="polygon-near-arm-l" />
-      <g
-         id="ambition-rig-side-part-near_arm_hand"
-         data-rig-part-def="near_arm_hand"
-         data-rig-bone="near_arm_hand"
-         data-rig-z="62"
-        
-         data-rig-bind-angle="114.858173"
-         data-rig-elements="polygon-near-hand" />
-      <g
-         id="ambition-rig-side-bone-cannon"
-         data-rig-bone-def="cannon"
-         data-rig-parent="head"
-         data-rig-origin="ambition-rig-side-joint-cannon_breech"
-         data-rig-tip="ambition-rig-side-joint-muzzle" />
+  <metadata id="ambition-rig-metadata" data-ambition-schema="ambition-svg-rig-v1" data-ambition-role="character-rig" data-rig-coordinate-space="root-svg-user-space" data-rig-rest-authority="markers">
+    <g id="ambition-rig-view-side" data-rig-view-def="side" data-rig-source-layer="view-projectile-polygon" data-rig-source-label="Projectile Polygon - Side" data-rig-root="ambition-rig-side-joint-rig_root" data-rig-projection="side" data-rig-profile="humanoid-articulated-v1" data-rig-pose-authority="geometry-only" data-rig-part-order="attribute" data-rig-source-map-quality="exact-pivot-fit">
+      <g id="ambition-rig-side-bone-pelvis" data-rig-bone-def="pelvis" data-rig-origin="ambition-rig-side-joint-hip_center"/>
+      <g id="ambition-rig-side-bone-torso" data-rig-bone-def="torso" data-rig-parent="pelvis" data-rig-origin="ambition-rig-side-joint-waist"/>
+      <g id="ambition-rig-side-bone-head" data-rig-bone-def="head" data-rig-parent="torso" data-rig-origin="ambition-rig-side-joint-neck"/>
+      <g id="ambition-rig-side-bone-far_arm_u" data-rig-bone-def="far_arm_u" data-rig-parent="torso" data-rig-origin="ambition-rig-side-joint-far_shoulder" data-rig-tip="ambition-rig-side-joint-far_elbow"/>
+      <g id="ambition-rig-side-bone-far_arm_l" data-rig-bone-def="far_arm_l" data-rig-parent="far_arm_u" data-rig-origin="ambition-rig-side-joint-far_elbow" data-rig-tip="ambition-rig-side-joint-far_wrist"/>
+      <g id="ambition-rig-side-bone-far_arm_hand" data-rig-bone-def="far_arm_hand" data-rig-parent="far_arm_l" data-rig-origin="ambition-rig-side-joint-far_wrist" data-rig-tip="ambition-rig-side-joint-far_handtip"/>
+      <g id="ambition-rig-side-bone-far_leg_u" data-rig-bone-def="far_leg_u" data-rig-parent="pelvis" data-rig-origin="ambition-rig-side-joint-far_hip" data-rig-tip="ambition-rig-side-joint-far_knee"/>
+      <g id="ambition-rig-side-bone-far_leg_l" data-rig-bone-def="far_leg_l" data-rig-parent="far_leg_u" data-rig-origin="ambition-rig-side-joint-far_knee" data-rig-tip="ambition-rig-side-joint-far_ankle"/>
+      <g id="ambition-rig-side-bone-far_leg_foot" data-rig-bone-def="far_leg_foot" data-rig-parent="far_leg_l" data-rig-origin="ambition-rig-side-joint-far_ankle" data-rig-tip="ambition-rig-side-joint-far_toe"/>
+      <g id="ambition-rig-side-bone-near_arm_u" data-rig-bone-def="near_arm_u" data-rig-parent="torso" data-rig-origin="ambition-rig-side-joint-near_shoulder" data-rig-tip="ambition-rig-side-joint-near_elbow"/>
+      <g id="ambition-rig-side-bone-near_arm_l" data-rig-bone-def="near_arm_l" data-rig-parent="near_arm_u" data-rig-origin="ambition-rig-side-joint-near_elbow" data-rig-tip="ambition-rig-side-joint-near_wrist"/>
+      <g id="ambition-rig-side-bone-near_arm_hand" data-rig-bone-def="near_arm_hand" data-rig-parent="near_arm_l" data-rig-origin="ambition-rig-side-joint-near_wrist" data-rig-tip="ambition-rig-side-joint-near_handtip"/>
+      <g id="ambition-rig-side-bone-near_leg_u" data-rig-bone-def="near_leg_u" data-rig-parent="pelvis" data-rig-origin="ambition-rig-side-joint-near_hip" data-rig-tip="ambition-rig-side-joint-near_knee"/>
+      <g id="ambition-rig-side-bone-near_leg_l" data-rig-bone-def="near_leg_l" data-rig-parent="near_leg_u" data-rig-origin="ambition-rig-side-joint-near_knee" data-rig-tip="ambition-rig-side-joint-near_ankle"/>
+      <g id="ambition-rig-side-bone-near_leg_foot" data-rig-bone-def="near_leg_foot" data-rig-parent="near_leg_l" data-rig-origin="ambition-rig-side-joint-near_ankle" data-rig-tip="ambition-rig-side-joint-near_toe"/>
+      <g id="ambition-rig-side-part-far_leg_u" data-rig-part-def="far_leg_u" data-rig-bone="far_leg_u" data-rig-z="5" data-rig-bind-angle="87.172091" data-rig-elements="polygon-far-leg-u"/>
+      <g id="ambition-rig-side-part-far_leg_l" data-rig-part-def="far_leg_l" data-rig-bone="far_leg_l" data-rig-z="6" data-rig-bind-angle="108.754236" data-rig-elements="polygon-far-leg-l"/>
+      <g id="ambition-rig-side-part-far_leg_foot" data-rig-part-def="far_leg_foot" data-rig-bone="far_leg_foot" data-rig-z="7" data-rig-bind-angle="7.376173" data-rig-elements="polygon-far-foot"/>
+      <g id="ambition-rig-side-part-far_arm_u" data-rig-part-def="far_arm_u" data-rig-bone="far_arm_u" data-rig-z="8" data-rig-bind-angle="78.696839" data-rig-elements="polygon-far-arm-u"/>
+      <g id="ambition-rig-side-part-far_arm_l" data-rig-part-def="far_arm_l" data-rig-bone="far_arm_l" data-rig-z="9" data-rig-bind-angle="82.224878" data-rig-elements="polygon-far-arm-l"/>
+      <g id="ambition-rig-side-part-far_arm_hand" data-rig-part-def="far_arm_hand" data-rig-bone="far_arm_hand" data-rig-z="10" data-rig-bind-angle="97.290742" data-rig-elements="polygon-far-hand"/>
+      <g id="ambition-rig-side-part-pelvis" data-rig-part-def="pelvis" data-rig-bone="pelvis" data-rig-z="20" data-rig-bind-angle="0" data-rig-elements="polygon-pelvis"/>
+      <g id="ambition-rig-side-part-torso" data-rig-part-def="torso" data-rig-bone="torso" data-rig-z="22" data-rig-bind-angle="0" data-rig-elements="polygon-torso"/>
+      <g id="ambition-rig-side-part-head" data-rig-part-def="head" data-rig-bone="head" data-rig-z="30" data-rig-bind-angle="0" data-rig-elements="polygon-head"/>
+      <g id="ambition-rig-side-part-near_leg_u" data-rig-part-def="near_leg_u" data-rig-bone="near_leg_u" data-rig-z="40" data-rig-bind-angle="99.672578" data-rig-elements="polygon-near-leg-u"/>
+      <g id="ambition-rig-side-part-near_leg_l" data-rig-part-def="near_leg_l" data-rig-bone="near_leg_l" data-rig-z="41" data-rig-bind-angle="119.203481" data-rig-elements="polygon-near-leg-l"/>
+      <g id="ambition-rig-side-part-near_leg_foot" data-rig-part-def="near_leg_foot" data-rig-bone="near_leg_foot" data-rig-z="42" data-rig-bind-angle="3.339348" data-rig-elements="polygon-near-foot"/>
+      <g id="ambition-rig-side-part-near_arm_u" data-rig-part-def="near_arm_u" data-rig-bone="near_arm_u" data-rig-z="60" data-rig-bind-angle="106.394138" data-rig-elements="polygon-near-arm-u"/>
+      <g id="ambition-rig-side-part-near_arm_l" data-rig-part-def="near_arm_l" data-rig-bone="near_arm_l" data-rig-z="61" data-rig-bind-angle="96.520385" data-rig-elements="polygon-near-arm-l"/>
+      <g id="ambition-rig-side-part-near_arm_hand" data-rig-part-def="near_arm_hand" data-rig-bone="near_arm_hand" data-rig-z="62" data-rig-bind-angle="114.858173" data-rig-elements="polygon-near-hand"/>
+      <g id="ambition-rig-side-bone-cannon" data-rig-bone-def="cannon" data-rig-parent="head" data-rig-origin="ambition-rig-side-joint-cannon_breech" data-rig-tip="ambition-rig-side-joint-muzzle"/>
     </g>
   </metadata>
-  <g
-     id="ambition-rig-markers"
-     data-rig-editor-layer="true"
-     inkscape:groupmode="layer"
-     inkscape:label="Ambition Rig Markers">
-    <g
-       id="ambition-rig-markers-side"
-       data-rig-view="side"
-       inkscape:label="Rig Markers - Projectile Polygon - Side"
-       style="display:inline">
-      <line
-         id="ambition-rig-side-guide-far_arm_u"
-         data-rig-bone-guide="far_arm_u"
-         x1="707.995"
-         y1="371.63931"
-         x2="720.56836"
-         y2="434.54477"
-         stroke="#d226c6"
-         stroke-width="1.25"
-         stroke-opacity="0.32" />
-      <line
-         id="ambition-rig-side-guide-far_arm_l"
-         data-rig-bone-guide="far_arm_l"
-         x1="720.56836"
-         y1="434.54477"
-         x2="729.60583"
-         y2="500.73364"
-         stroke="#d226c6"
-         stroke-width="1.25"
-         stroke-opacity="0.32" />
-      <line
-         id="ambition-rig-side-guide-far_arm_hand"
-         data-rig-bone-guide="far_arm_hand"
-         x1="729.60583"
-         y1="500.73364"
-         x2="725.17877"
-         y2="535.33661"
-         stroke="#d226c6"
-         stroke-width="1.25"
-         stroke-opacity="0.32" />
-      <line
-         id="ambition-rig-side-guide-far_leg_u"
-         data-rig-bone-guide="far_leg_u"
-         x1="655.99658"
-         y1="545.64014"
-         x2="660.27722"
-         y2="632.29901"
-         stroke="#d226c6"
-         stroke-width="1.25"
-         stroke-opacity="0.32" />
-      <line
-         id="ambition-rig-side-guide-far_leg_l"
-         data-rig-bone-guide="far_leg_l"
-         x1="660.27722"
-         y1="632.29901"
-         x2="642.38336"
-         y2="684.99982"
-         stroke="#d226c6"
-         stroke-width="1.25"
-         stroke-opacity="0.32" />
-      <line
-         id="ambition-rig-side-guide-far_leg_foot"
-         data-rig-bone-guide="far_leg_foot"
-         x1="642.38336"
-         y1="684.99982"
-         x2="731.03375"
-         y2="696.47601"
-         stroke="#d226c6"
-         stroke-width="1.25"
-         stroke-opacity="0.32" />
-      <line
-         id="ambition-rig-side-guide-near_arm_u"
-         data-rig-bone-guide="near_arm_u"
-         x1="614.91541"
-         y1="380.80176"
-         x2="596.39233"
-         y2="443.76157"
-         stroke="#d226c6"
-         stroke-width="1.25"
-         stroke-opacity="0.32" />
-      <line
-         id="ambition-rig-side-guide-near_arm_l"
-         data-rig-bone-guide="near_arm_l"
-         x1="596.39233"
-         y1="443.76157"
-         x2="588.98663"
-         y2="508.5556"
-         stroke="#d226c6"
-         stroke-width="1.25"
-         stroke-opacity="0.32" />
-      <line
-         id="ambition-rig-side-guide-near_arm_hand"
-         data-rig-bone-guide="near_arm_hand"
-         x1="588.98663"
-         y1="508.5556"
-         x2="575.26025"
-         y2="538.18317"
-         stroke="#d226c6"
-         stroke-width="1.25"
-         stroke-opacity="0.32" />
-      <line
-         id="ambition-rig-side-guide-near_leg_u"
-         data-rig-bone-guide="near_leg_u"
-         x1="575.49738"
-         y1="545.64014"
-         x2="561.94904"
-         y2="625.13025"
-         stroke="#d226c6"
-         stroke-width="1.25"
-         stroke-opacity="0.32" />
-      <line
-         id="ambition-rig-side-guide-near_leg_l"
-         data-rig-bone-guide="near_leg_l"
-         x1="561.94904"
-         y1="625.13025"
-         x2="521.35144"
-         y2="697.76074"
-         stroke="#d226c6"
-         stroke-width="1.25"
-         stroke-opacity="0.32" />
-      <line
-         id="ambition-rig-side-guide-near_leg_foot"
-         data-rig-bone-guide="near_leg_foot"
-         x1="521.35144"
-         y1="697.76074"
-         x2="625.94519"
-         y2="703.86365"
-         stroke="#d226c6"
-         stroke-width="1.25"
-         stroke-opacity="0.32" />
-      <circle
-         id="ambition-rig-side-joint-far_ankle"
-         data-rig-joint="far_ankle"
-         cx="642.38336"
-         cy="684.99982"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-far_elbow"
-         data-rig-joint="far_elbow"
-         cx="720.56836"
-         cy="434.54477"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-far_handtip"
-         data-rig-joint="far_handtip"
-         cx="725.17877"
-         cy="535.33661"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-far_hip"
-         data-rig-joint="far_hip"
-         cx="655.99658"
-         cy="545.64014"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-far_knee"
-         data-rig-joint="far_knee"
-         cx="660.27722"
-         cy="632.29901"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-far_shoulder"
-         data-rig-joint="far_shoulder"
-         cx="707.995"
-         cy="371.63931"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-far_toe"
-         data-rig-joint="far_toe"
-         cx="731.03375"
-         cy="696.47601"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-far_wrist"
-         data-rig-joint="far_wrist"
-         cx="729.60583"
-         cy="500.73364"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-hip_center"
-         data-rig-joint="hip_center"
-         cx="615.74695"
-         cy="545.64014"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-near_ankle"
-         data-rig-joint="near_ankle"
-         cx="521.35144"
-         cy="697.76074"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-near_elbow"
-         data-rig-joint="near_elbow"
-         cx="596.39233"
-         cy="443.76157"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-near_handtip"
-         data-rig-joint="near_handtip"
-         cx="575.26025"
-         cy="538.18317"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-near_hip"
-         data-rig-joint="near_hip"
-         cx="575.49738"
-         cy="545.64014"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-near_knee"
-         data-rig-joint="near_knee"
-         cx="561.94904"
-         cy="625.13025"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-near_shoulder"
-         data-rig-joint="near_shoulder"
-         cx="614.91541"
-         cy="380.80176"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-near_toe"
-         data-rig-joint="near_toe"
-         cx="625.94519"
-         cy="703.86365"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-near_wrist"
-         data-rig-joint="near_wrist"
-         cx="588.98663"
-         cy="508.5556"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-neck"
-         data-rig-joint="neck"
-         cx="679.05359"
-         cy="346.30087"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-rig_root"
-         data-rig-joint="rig_root"
-         cx="622.78967"
-         cy="728.73505"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-waist"
-         data-rig-joint="waist"
-         cx="622.99701"
-         cy="502.13992"
-         r="3"
-         fill="#ff3bd4"
-         fill-opacity="0.58"
-         stroke="#43133d"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-cannon_breech"
-         data-rig-joint="cannon_breech"
-         cx="748"
-         cy="233"
-         r="3"
-         fill="#ffb03b"
-         fill-opacity="0.7"
-         stroke="#4a2c05"
-         stroke-width="1" />
-      <circle
-         id="ambition-rig-side-joint-muzzle"
-         data-rig-joint="muzzle"
-         cx="878"
-         cy="221"
-         r="3"
-         fill="#ffb03b"
-         fill-opacity="0.7"
-         stroke="#4a2c05"
-         stroke-width="1" />
+  <g id="ambition-rig-markers" data-rig-editor-layer="true" inkscape:groupmode="layer" inkscape:label="Ambition Rig Markers">
+    <g id="ambition-rig-markers-side" data-rig-view="side" inkscape:label="Rig Markers - Projectile Polygon - Side" style="display:inline">
+      <line id="ambition-rig-side-guide-far_arm_u" data-rig-bone-guide="far_arm_u" x1="707.995" y1="371.63931" x2="720.56836" y2="434.54477" stroke="#d226c6" stroke-width="1.25" stroke-opacity="0.32"/>
+      <line id="ambition-rig-side-guide-far_arm_l" data-rig-bone-guide="far_arm_l" x1="720.56836" y1="434.54477" x2="729.60583" y2="500.73364" stroke="#d226c6" stroke-width="1.25" stroke-opacity="0.32"/>
+      <line id="ambition-rig-side-guide-far_arm_hand" data-rig-bone-guide="far_arm_hand" x1="729.60583" y1="500.73364" x2="725.17877" y2="535.33661" stroke="#d226c6" stroke-width="1.25" stroke-opacity="0.32"/>
+      <line id="ambition-rig-side-guide-far_leg_u" data-rig-bone-guide="far_leg_u" x1="655.99658" y1="545.64014" x2="660.27722" y2="632.29901" stroke="#d226c6" stroke-width="1.25" stroke-opacity="0.32"/>
+      <line id="ambition-rig-side-guide-far_leg_l" data-rig-bone-guide="far_leg_l" x1="660.27722" y1="632.29901" x2="642.38336" y2="684.99982" stroke="#d226c6" stroke-width="1.25" stroke-opacity="0.32"/>
+      <line id="ambition-rig-side-guide-far_leg_foot" data-rig-bone-guide="far_leg_foot" x1="642.38336" y1="684.99982" x2="731.03375" y2="696.47601" stroke="#d226c6" stroke-width="1.25" stroke-opacity="0.32"/>
+      <line id="ambition-rig-side-guide-near_arm_u" data-rig-bone-guide="near_arm_u" x1="614.91541" y1="380.80176" x2="596.39233" y2="443.76157" stroke="#d226c6" stroke-width="1.25" stroke-opacity="0.32"/>
+      <line id="ambition-rig-side-guide-near_arm_l" data-rig-bone-guide="near_arm_l" x1="596.39233" y1="443.76157" x2="588.98663" y2="508.5556" stroke="#d226c6" stroke-width="1.25" stroke-opacity="0.32"/>
+      <line id="ambition-rig-side-guide-near_arm_hand" data-rig-bone-guide="near_arm_hand" x1="588.98663" y1="508.5556" x2="575.26025" y2="538.18317" stroke="#d226c6" stroke-width="1.25" stroke-opacity="0.32"/>
+      <line id="ambition-rig-side-guide-near_leg_u" data-rig-bone-guide="near_leg_u" x1="575.49738" y1="545.64014" x2="561.94904" y2="625.13025" stroke="#d226c6" stroke-width="1.25" stroke-opacity="0.32"/>
+      <line id="ambition-rig-side-guide-near_leg_l" data-rig-bone-guide="near_leg_l" x1="561.94904" y1="625.13025" x2="521.35144" y2="697.76074" stroke="#d226c6" stroke-width="1.25" stroke-opacity="0.32"/>
+      <line id="ambition-rig-side-guide-near_leg_foot" data-rig-bone-guide="near_leg_foot" x1="521.35144" y1="697.76074" x2="625.94519" y2="703.86365" stroke="#d226c6" stroke-width="1.25" stroke-opacity="0.32"/>
+      <circle id="ambition-rig-side-joint-far_ankle" data-rig-joint="far_ankle" cx="642.38336" cy="684.99982" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-far_elbow" data-rig-joint="far_elbow" cx="720.56836" cy="434.54477" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-far_handtip" data-rig-joint="far_handtip" cx="725.17877" cy="535.33661" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-far_hip" data-rig-joint="far_hip" cx="655.99658" cy="545.64014" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-far_knee" data-rig-joint="far_knee" cx="660.27722" cy="632.29901" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-far_shoulder" data-rig-joint="far_shoulder" cx="707.995" cy="371.63931" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-far_toe" data-rig-joint="far_toe" cx="731.03375" cy="696.47601" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-far_wrist" data-rig-joint="far_wrist" cx="729.60583" cy="500.73364" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-hip_center" data-rig-joint="hip_center" cx="615.74695" cy="545.64014" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-near_ankle" data-rig-joint="near_ankle" cx="521.35144" cy="697.76074" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-near_elbow" data-rig-joint="near_elbow" cx="596.39233" cy="443.76157" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-near_handtip" data-rig-joint="near_handtip" cx="575.26025" cy="538.18317" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-near_hip" data-rig-joint="near_hip" cx="575.49738" cy="545.64014" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-near_knee" data-rig-joint="near_knee" cx="561.94904" cy="625.13025" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-near_shoulder" data-rig-joint="near_shoulder" cx="614.91541" cy="380.80176" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-near_toe" data-rig-joint="near_toe" cx="625.94519" cy="703.86365" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-near_wrist" data-rig-joint="near_wrist" cx="588.98663" cy="508.5556" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-neck" data-rig-joint="neck" cx="679.05359" cy="346.30087" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-rig_root" data-rig-joint="rig_root" cx="622.78967" cy="728.73505" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-waist" data-rig-joint="waist" cx="622.99701" cy="502.13992" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-cannon_breech" data-rig-joint="cannon_breech" cx="748" cy="233" r="3" fill="#ffb03b" fill-opacity="0.7" stroke="#4a2c05" stroke-width="1"/>
+      <circle id="ambition-rig-side-joint-muzzle" data-rig-joint="muzzle" cx="878" cy="221" r="3" fill="#ffb03b" fill-opacity="0.7" stroke="#4a2c05" stroke-width="1"/>
     </g>
   </g>
   <!-- END AMBITION SVG RIG v1 -->
