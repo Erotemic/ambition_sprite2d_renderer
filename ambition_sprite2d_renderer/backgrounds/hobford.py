@@ -25,6 +25,7 @@ import numpy as np
 
 from .artkit import Art, Pen, mix, scale, smoothstep
 from .parts import HORIZON, cumulus, fog, haze, shafts, solid, vignette
+from .fantasy_landscape import LandscapeBrush, country_bank, field_patches, woodland_bank
 
 HOBFORD = {
     "top": (104, 160, 214),
@@ -139,24 +140,24 @@ def _country(layer_key: str, art: Art, *, ring: bool) -> np.ndarray:
         roofs, roof_pen = art.drawing()
         wheel, wheel_pen = art.drawing()
         hedges, hedge_pen = art.drawing()
-        # Hedgerows along the field edges: dark lines that follow the slope.
-        for k in range(9):
-            v0 = HORIZON + 0.03 + k * 0.022
-            pts = [(u / 40.0, v0 + 0.006 * np.sin(u * 0.7 + k)) for u in range(41)]
-            hedge_pen.line(pts, 0.004)
         for _ in range(26):
             u = rng.uniform(0.0, 1.0)
             v = float(line[min(art.n - 1, int(u * art.n))])
             hedge_pen.ellipse(u, v - 0.006, rng.uniform(0.008, 0.016), rng.uniform(0.008, 0.014))
         # The village down the valley on the left, and the mill by it.
+        houses = []
         u = 0.08
         while u < 0.40:
             w = rng.uniform(0.014, 0.022)
             foot = float(line[min(art.n - 1, int((u + w * 0.5) * art.n))]) + 0.006
-            _cottage(wall_pen, roof_pen, u, foot, w, w * rng.uniform(0.50, 0.65))
+            h = w * rng.uniform(0.50, 0.65)
+            _cottage(wall_pen, roof_pen, u, foot, w, h)
+            houses.append((u, foot, w, h))
             u += w * rng.uniform(1.5, 2.4)
         mill_u = 0.43
-        _mill(wall_pen, roof_pen, wheel_pen, mill_u, float(line[int(mill_u * art.n)]) + 0.006, 0.04)
+        mill_foot = float(line[int(mill_u * art.n)]) + 0.006
+        _mill(wall_pen, roof_pen, wheel_pen, mill_u, mill_foot, 0.04)
+        houses.append((mill_u, mill_foot, .04, .038))
         # The ring on the east hill, and the cable poles up to it.
         cu = 0.78
         foot = float(hill_line[int(cu * art.n)]) + 0.004
@@ -172,47 +173,35 @@ def _country(layer_key: str, art: Art, *, ring: bool) -> np.ndarray:
         layer = solid(art, land, mix(p["hill_mid"], air, 0.30), mix(p["hill_mid"], air, 0.10), HORIZON - 0.05, HORIZON + 0.08, "turf", 0.05)
         art.tint(layer, land * smoothstep(0.55, 0.62, fields), mix(p["field_gold"], air, 0.25), 0.55)
         art.tint(layer, land * smoothstep(0.35, 0.28, fields), mix(p["field_pale"], air, 0.25), 0.45)
+        field_patches(art, layer, land, line)
         art.put(layer, art.mask_of(hedges) * land, mix(p["hedge"], air, 0.25))
         art.put(layer, art.mask_of(walls), mix(p["wall"], air, 0.40))
         art.put(layer, art.mask_of(roofs), mix(p["roof"], air, 0.25))
         art.put(layer, art.mask_of(wheel), mix(p["timber"], air, 0.30))
         art.put(layer, art.mask_of(stone), mix(p["stone"], air, 0.25))
         art.put(layer, art.mask_of(steel), mix(p["steel"], air, 0.30))
+        details = LandscapeBrush(art)
+        for x, y, w, h in houses:
+            # Shadowed gable, dark door and modest window mullions. Keep
+            # distant architecture low contrast and below gameplay scale.
+            c = mix(p["wall"], p["timber"], .23)
+            details.polygon([(x+w*.72,y-h),(x+w,y-h),(x+w,y),(x+w*.72,y)],c)
+            details.polygon([(x+w*.44,y-h),(x+w*.50,y-h-w*.55),(x+w*1.08,y-h),(x+w*.68,y-h)],mix(p["roof"],air,.40))
+            frame = mix(p["timber"],air,.42)
+            details.polygon([(x+w*.42,y),(x+w*.58,y),(x+w*.58,y-h*.55),(x+w*.42,y-h*.55)],frame)
+            for cx in (.23,.79):
+                details.polygon([(x+w*(cx-.09),y-h*.55),(x+w*(cx+.09),y-h*.55),(x+w*(cx+.09),y-h*.78),(x+w*(cx-.09),y-h*.78)],frame)
+                details.line([(x+w*cx,y-h*.77),(x+w*cx,y-h*.55)],w*.025,mix(p["wall"],air,.35))
+        details.composite(layer)
+
         body = np.clip(np.maximum.reduce([land, art.mask_of(walls), art.mask_of(roofs), art.mask_of(stone), art.mask_of(steel)]), 0, 1)
         art.light(layer, art.rim(body, 0.003, 0.003, 0.5) * body, p["sun"], 0.30)
         art.light(layer, art.mask_of(steel) * art.rim(art.mask_of(steel), 0.002, 0.0, 0.0), p["steel_light"], 0.45)
-        haze(art, layer, p["mist"], 0.16, HORIZON + 0.06)
+        haze(art, layer, p["mist"], 0.11)
+        art.tint(layer, art.band(HORIZON + 0.085, .17, 1.4), p["mist"], .21)
         return layer
     if layer_key == "near_background":
-        rng = art.rand("hobford near")
-        image, pen = art.drawing()
-        crown, crown_pen = art.drawing()
-        ground, _ = art.ridge("bank", 0.70, 0.012, cells=4.0, octaves=3)
-        # A fence of split rails along the bank.
-        for k in range(14):
-            u = 0.34 + k * 0.035
-            pen.rect(u - 0.003, 0.645, u + 0.003, 0.705)
-        pen.line([(0.33, 0.660), (0.83, 0.655)], 0.004)
-        pen.line([(0.33, 0.682), (0.83, 0.679)], 0.004)
-        # An oak on the left: a broad trunk, limbs, and a heavy crown.
-        pen.poly([(0.10, 0.71), (0.19, 0.71), (0.17, 0.44), (0.16, 0.30), (0.13, 0.30), (0.12, 0.44)])
-        pen.line([(0.15, 0.40), (0.06, 0.30)], 0.010)
-        pen.line([(0.155, 0.36), (0.27, 0.28)], 0.010)
-        pen.line([(0.16, 0.33), (0.20, 0.20)], 0.008)
-        for _ in range(40):
-            crown_pen.ellipse(0.15 + rng.gauss(0.0, 0.07), 0.22 + rng.gauss(0.0, 0.05), rng.uniform(0.03, 0.06), rng.uniform(0.025, 0.045))
-        # A hedge bank on the right.
-        for _ in range(30):
-            crown_pen.ellipse(0.90 + rng.gauss(0.0, 0.05), 0.66 + rng.gauss(0.0, 0.02), rng.uniform(0.02, 0.04), rng.uniform(0.02, 0.035))
-        crown_mask = art.mask_of(crown)
-        mask = np.maximum(ground, art.mask_of(image))
-        layer = solid(art, mask, mix(p["near"], p["near_light"], 0.35), scale(p["near"], 0.9), 0.30, 0.75, "turf near", 0.10)
-        art.put(layer, crown_mask, mix(p["hedge"], p["near"], 0.40))
-        art.light(layer, crown_mask * art.noise("leaf light", cells=12.0, octaves=2), p["near_light"], 0.40)
-        body = np.maximum(mask, crown_mask)
-        art.light(layer, art.rim(body, 0.003, 0.003, 0.4) * body, p["sun"], 0.35)
-        haze(art, layer, p["low"], 0.08, 0.74)
-        return layer
+        return country_bank(art, p)
     layer = art.blank()
     art.put(layer, fog(art, "morning mist", 0.70, 0.07), p["mist"], 0.20)
     art.put(layer, art.spot(*sun_at, 0.45, 2.4), p["sun"], 0.06)
@@ -233,44 +222,14 @@ def hobford_woods(layer_key: str, art: Art) -> np.ndarray:
         art.grain(layer, "grain")
         return layer
     if layer_key == "far_backplate":
-        rng = art.rand("far trunks")
-        image, pen = art.drawing()
-        for _ in range(34):
-            u = rng.random()
-            w = rng.uniform(0.006, 0.014)
-            pen.rect(u - w, 0.10, u + w, HORIZON + 0.08)
-        ground, _ = art.ridge("woods floor far", HORIZON + 0.06, 0.012, cells=4.0, octaves=3)
-        canopy = smoothstep(0.50, 0.58, art.noise("far canopy", cells=8.0, octaves=4)) * smoothstep(0.46, 0.30, art.v)
-        mask = np.clip(np.maximum.reduce([art.mask_of(image), ground, canopy]), 0, 1)
         air = mix(p["low"], leaf, 0.35)
-        layer = solid(art, mask, mix(bark, air, 0.55), mix(leaf_dark, air, 0.45), 0.10, 0.70, "far wood", 0.06)
-        art.tint(layer, canopy, mix(leaf, air, 0.40), 0.7)
-        art.put(layer, shafts(art, "far shafts", 4, -0.10, 0.10, 0.75, 0.04), light, 0.18)
-        haze(art, layer, air, 0.14, HORIZON + 0.07)
+        layer = woodland_bank(art, near=False, air=air, light=light)
+        art.put(layer, shafts(art, "far shafts", 4, -0.10, 0.10, 0.75, 0.04), light, 0.12)
         return layer
     if layer_key == "near_background":
-        rng = art.rand("near trunks")
-        image, pen = art.drawing()
-        crown, crown_pen = art.drawing()
-        for u in (0.07, 0.27, 0.62, 0.88):
-            w = rng.uniform(0.022, 0.034)
-            pen.poly([(u - w * 1.4, 0.72), (u + w * 1.4, 0.72), (u + w, 0.60), (u + w * 0.9, 0.0), (u - w * 0.9, 0.0), (u - w, 0.60)])
-            pen.line([(u, 0.30), (u + rng.choice([-1, 1]) * 0.08, 0.20)], 0.007)
-        ground, _ = art.ridge("woods floor near", 0.71, 0.010, cells=5.0, octaves=3)
-        for _ in range(90):
-            crown_pen.ellipse(rng.random(), rng.uniform(0.0, 0.34) ** 1.4 + 0.02, rng.uniform(0.03, 0.06), rng.uniform(0.02, 0.04))
-        for _ in range(26):
-            crown_pen.ellipse(rng.random(), 0.70 + rng.gauss(0.0, 0.008), rng.uniform(0.012, 0.025), rng.uniform(0.010, 0.018))
-        mask = np.maximum(ground, art.mask_of(image))
-        crown_mask = art.mask_of(crown)
-        layer = solid(art, mask, mix(bark, leaf_dark, 0.35), scale(bark, 0.7), 0.20, 0.75, "bark", 0.12)
-        art.put(layer, crown_mask, leaf_dark)
-        art.light(layer, crown_mask * art.noise("near leaf light", cells=12.0, octaves=2), leaf, 0.40)
-        body = np.maximum(mask, crown_mask)
-        art.light(layer, art.rim(body, -0.003, 0.002, 0.4) * body, light, 0.30)
-        return layer
+        return woodland_bank(art, near=True, air=mix(p["low"], leaf, 0.30), light=light)
     layer = art.blank()
-    art.put(layer, shafts(art, "sun through leaves", 6, -0.14, 0.0, 0.85, 0.05), light, 0.20)
+    art.put(layer, shafts(art, "sun through leaves", 4, -0.14, 0.0, 0.85, 0.045), light, 0.14)
     art.put(layer, fog(art, "woods mist", 0.70, 0.06), p["mist"], 0.10)
     vignette(art, layer, leaf_dark, 0.25)
     return layer
