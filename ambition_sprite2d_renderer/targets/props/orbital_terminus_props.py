@@ -19,7 +19,8 @@ from typing import Dict
 import numpy as np
 
 from ._district_props import Piece, targets
-from ._town_kit import box
+from ._town_kit import box, mix, scale
+from .eureka_tether_props import detail_window, instrument_panel, deck_face, fasteners, rect, line, ellipse, poly
 from .orbital_station import AMBER, CYAN, GREEN, HULL, HULL_DARK, HULL_LIGHT, INK, LEAF, LEAF_DARK, RED, STEEL, STEEL_DARK, STEEL_LIGHT, hazard, lamp, plate, screen
 
 W, FLOOR, VAULT = 1280, 944, 48
@@ -36,22 +37,64 @@ CLOUD = (236, 242, 248)
 PANEL = (29, 45, 57)
 
 
-def notice(c, x0, y0, x1, y1):
-    c.put(c.mask(box(x0, y0, x1, y1)), STEEL)
-    c.put(c.mask(box(x0 + 4, y0 + 4, x1 - 4, y1 - 4)), PANEL)
-    c.put(c.mask(lambda p: [p.ellipse(x, y0 + 8, 1.8)
-                            for x in (x0 + 8, x1 - 8)]), AMBER)
+def notice(c,x0,y0,x1,y1):
+    detail_window(c,(x0,y0,x1,y1),instrument_panel,x0,y0,x1,y1)
 
 
-def deck(c, left, right, top):
-    c.put(c.mask(lambda p: [
-        p.line([(x, top + 16), (x + 17, top + 38)], 5)
-        for x in (left + 13, right - 38)
-    ]), STEEL_DARK)
-    c.put(c.mask(box(left, top, right, top + 16)), STEEL)
-    c.put(c.mask(box(left, top, right, top + 3)), STEEL_LIGHT)
-    c.put(c.mask(lambda p: [p.ellipse(x, top + 10, 1.5)
-                            for x in range(left + 9, right - 7, 20)]), INK)
+def deck(c,left,right,top):
+    c.put(c.mask(lambda p:[p.line([(x,top+16),(x+17,top+38)],5)
+                            for x in (left+13,right-38)]),STEEL_DARK)
+    detail_window(c,(left,top,right,top+16),deck_face,left,right,top,16)
+
+
+def planet_view(c, bounds):
+    """Orthographic illuminated planet, cloud bands and atmospheric limb.
+
+    The broad window looks onto a full disk from the orbital station. No
+    literal Earth geography is implied: this is the Science dimension.
+    """
+    x0,y0,x1,y1=bounds
+    glass=c.mask(lambda p:(p.rect(x0+30,y0,x1-30,y1),p.rect(x0,y0+30,x1,y1-30),
+                          [p.ellipse(x,y,30) for x in (x0+30,x1-30) for y in (y0+30,y1-30)]))
+    c.put(glass,(7,11,25))
+    rng=c.rand('terminus_stars')
+    stars=[(rng.uniform(x0+6,x1-6),rng.uniform(y0+6,y1-6),rng.uniform(.35,1.1)) for _ in range(95)]
+    c.put(glass*c.mask(lambda p:[p.ellipse(x,y,r) for x,y,r in stars]),(180,204,232),.75)
+    cx,cy,r=(x0+x1)/2,(y0+y1)/2+30,126
+    # 3D normal on the visible hemisphere and directional illumination.
+    nx,ny=(c.x-cx)/r,(c.y-cy)/r
+    radial=nx*nx+ny*ny
+    nz=np.sqrt(np.clip(1-radial,0,1))
+    diffuse=np.clip(-.55*nx-.43*ny+.71*nz,0,1)
+    world=glass*c.mask(lambda p:p.ellipse(cx,cy,r))
+    # Land masses and cloud fields, stretched into belts, with coherent
+    # multi-scale variation; shade both by the same light vector.
+    land=c.noise('terminus_continents',5,5,4)
+    coast=np.clip((land-.51)*22,0,1)
+    dry=np.clip(.65-np.abs(ny),0,1)*coast
+    color=np.empty((*radial.shape,3),np.float32)
+    for i,(o,l,d) in enumerate(zip((35,95,167),(88,137,96),(182,162,102))):
+        color[...,i]=o*(1-coast)+l*coast+(d-l)*dry*.7
+    cloud=c.noise('terminus_cloud_belts',6,14,4)
+    wisps=np.clip((cloud-.55+.07*np.sin(ny*14+nx*3))*6,0,.91)
+    color=color*(1-wisps[...,None])+np.asarray((230,239,243))*wisps[...,None]
+    shade=.15+.85*diffuse
+    color=color*shade[...,None]
+    limb=np.clip((1-nz)**3,0,1)*(.2+.8*diffuse)
+    color=color*(1-.47*limb[...,None])+np.asarray((81,163,230))*.47*limb[...,None]
+    c.paint(world,np.clip(color,0,255))
+    halo=glass*c.mask(lambda p:p.ring(cx,cy,r+1.8,2.6),blur=1.2)
+    c.light(halo,(95,178,245),.70)
+    # A low-reflection protective viewport, with its original rounded rim.
+    c.light(glass*c.mask(lambda p:p.poly([(x0+42,y1),(x0+61,y1),(x0+207,y0),(x0+190,y0)]),blur=2), (211,236,250),.12)
+    rim=c.mask(lambda p:(p.rect(x0+30,y0-12,x1-30,y0),p.rect(x0+30,y1,x1-30,y1+12),
+                         p.rect(x0-12,y0+30,x0,y1-30),p.rect(x1,y0+30,x1+12,y1-30),
+                         [p.ring(x,y,36,12) for x in (x0+30,x1-30) for y in (y0+30,y1-30)]))*(1-glass)
+    c.put(rim,STEEL_DARK)
+    c.put(rim*c.mask(lambda p:(p.rect(x0+30,y0-11,x1-30,y0-7),p.rect(x0-11,y0+30,x0-7,y1-30))),STEEL_LIGHT)
+    c.put(rim*c.mask(lambda p:(p.rect(x0+30,y1+3,x1-30,y1+8),p.rect(x1+3,y0+30,x1+8,y1-30))),STEEL)
+    fasteners(c,[(x,y) for x in (x0-6,x1+6) for y in range(y0+48,y1-31,44)],2.6)
+    fasteners(c,[(x,y) for x in range(x0+48,x1-31,44) for y in (y0-6,y1+6)],2.6)
 
 
 def hall(c, k):
@@ -59,30 +102,24 @@ def hall(c, k):
     plate(c, 16, VAULT, W - 16, FLOOR, HULL, "terminus_wall", seams=64.0)
     # A band of darker plate along the foot of the wall.
     plate(c, 16, FLOOR - 120, W - 16, FLOOR, HULL_DARK, "terminus_dado", seams=64.0, rivets=False)
-    # The window on the planet's limb: space, stars, the curve of the world.
-    x0, y0, x1, y1 = WIN
-    glass = c.mask(lambda p: (p.rect(x0 + 30, y0, x1 - 30, y1), p.rect(x0, y0 + 30, x1, y1 - 30),
-                              [p.ellipse(x, y, 30) for x in (x0 + 30, x1 - 30) for y in (y0 + 30, y1 - 30)]))
-    c.put(glass, SPACE)
-    c.put(glass * c.mask(lambda p: [p.ellipse(rng.uniform(x0, x1), rng.uniform(y0, y1 - 160), rng.uniform(0.6, 1.4)) for _ in range(60)]), (230, 236, 255))
-    cx, cy, r = (x0 + x1) / 2 - 60, 1850, 1290
-    world = glass * c.mask(lambda p: p.ellipse(cx, cy, r))
-    c.put(world, OCEAN)
-    c.put(world * np.clip((c.noise("land", 5, 3, 3) - 0.56) * 6, 0, 1), LAND)
-    c.put(world * np.clip((c.noise("cloud", 9, 4, 3) - 0.5) * 4, 0, 1), CLOUD, 0.85)
-    c.put(world * np.clip((c.y - (cy - r)) / 140, 0, 1), (6, 14, 40), 0.55)
-    c.put(glass * c.mask(lambda p: p.ring(cx, cy, r + 3, 5), blur=3), CYAN, 0.7)
-    rim = c.mask(lambda p: (p.rect(x0 + 30, y0 - 12, x1 - 30, y0), p.rect(x0 + 30, y1, x1 - 30, y1 + 12),
-                            p.rect(x0 - 12, y0 + 30, x0, y1 - 30), p.rect(x1, y0 + 30, x1 + 12, y1 - 30),
-                            [p.ring(x, y, 36, 12) for x in (x0 + 30, x1 - 30) for y in (y0 + 30, y1 - 30)]))
-    c.put(rim * (1 - glass), STEEL)
-    c.light(glass * c.mask(lambda p: p.poly([(x0 + 40, y1), (x0 + 90, y1), (x0 + 220, y0), (x0 + 170, y0)]), blur=6), (255, 255, 255), 0.08)
+    # Flush overhead equipment ribs, warm-white strip lights. Darker
+    # recesses behind the existing pale hull keep the walkable levels clear.
+    c.put(c.mask(box(16,VAULT,W-16,VAULT+28)),STEEL_DARK)
+    c.put(c.mask(box(16,VAULT+28,W-16,VAULT+33)),STEEL_LIGHT)
+    c.put(c.mask(lambda p:[p.rect(x,VAULT+6,x+110,VAULT+17) for x in (98,328,838,1068)]),HULL)
+    c.put(c.mask(lambda p:[p.rect(x+4,VAULT+9,x+106,VAULT+14) for x in (98,328,838,1068)]),(247,237,210))
+    # Secondary vertical equipment channels inset into the bulkhead.
+    for x in (56,214,724,1182):
+        rect(c,x,VAULT+33,x+12,FLOOR-120,STEEL_DARK)
+        rect(c,x+1,VAULT+33,x+4,FLOOR-120,STEEL_LIGHT)
+    detail_window(c,(WIN[0]-14,WIN[1]-14,WIN[2]+14,WIN[3]+14),planet_view,WIN)
     # The tether: a ribbon up the middle, through a collar in floor and vault.
     mx = (SHAFT[0] + SHAFT[1]) / 2
     c.put(c.mask(box(mx - 6, VAULT, mx + 6, FLOOR)), (40, 40, 46))
-    c.put(c.mask(box(mx - 6, VAULT, mx - 3, FLOOR)), (90, 92, 100))
+    c.put(c.mask(box(mx - 6, VAULT, mx - 3, FLOOR)), (145, 164, 178))
+    c.put(c.mask(lambda p:[p.rect(mx-3,y,mx+5,y+2) for y in range(VAULT+20,FLOOR,64)]),(93,112,128))
     for y, h in ((VAULT, 26), (FLOOR - 30, 30)):
-        plate(c, SHAFT[0] - 12, y, SHAFT[1] + 12, y + h, STEEL, ("collar", y), seams=0)
+        detail_window(c,(SHAFT[0]-12,y,SHAFT[1]+12,y+h),deck_face,SHAFT[0]-12,SHAFT[1]+12,y,h)
         hazard(c, SHAFT[0] - 12, y + h - 8 if y == VAULT else y, SHAFT[1] + 12, y + h if y == VAULT else y + 8, tag=("collar_h", y))
     for x in (SHAFT[0] - 4, SHAFT[1] + 4):
         lamp(c, x, FLOOR - 40, GREEN, r=3, glow=10)
@@ -116,6 +153,7 @@ def hall(c, k):
     c.put(c.mask(lambda p: [p.rect(x, FLOOR - 112, x + 3, FLOOR - 36) for x in (k0 + 4, k1 - 7)]), STEEL)
     awning = c.mask(lambda p: p.poly([(k0 - 6, FLOOR - 118), (k1 + 6, FLOOR - 118), (k1 + 12, FLOOR - 104), (k0 - 12, FLOOR - 104)]))
     c.put(awning, HULL_LIGHT)
+    c.tone(awning*np.clip((c.y-(FLOOR-118))/14,0,1),-.16)
     c.put(awning * c.mask(lambda p: [p.rect(x, FLOOR - 118, x + 12, FLOOR - 104) for x in range(k0 - 12, k1 + 12, 24)]), RED)
     c.put(c.mask(lambda p: p.line([(k0 + 10, FLOOR - 96), (k1 - 10, FLOOR - 96)], 0.8)), INK)
     for i, colour in enumerate((AMBER, CYAN, GREEN, RED)):
@@ -124,7 +162,11 @@ def hall(c, k):
         c.put(shirt, colour)
         c.put(c.mask(lambda p: p.ellipse(sx, FLOOR - 82, 3)), OCEAN)
     plate(c, k0, FLOOR - 36, k1, FLOOR, STEEL_DARK, "counter", seams=30.0, rivets=False)
+    # Recessed enamel counter panels and brass lower trim, inside its old outline.
+    c.put(c.mask(lambda p:[p.rect(x,FLOOR-30,x+40,FLOOR-7) for x in (k0+6,k0+55,k0+104)]),STEEL_DARK)
+    c.put(c.mask(lambda p:[p.rect(x+2,FLOOR-28,x+38,FLOOR-9) for x in (k0+6,k0+55,k0+104)]),(48,83,111))
     c.put(c.mask(box(k0 - 3, FLOOR - 39, k1 + 3, FLOOR - 35)), STEEL_LIGHT)
+    c.put(c.mask(box(k0+3,FLOOR-4,k1-3,FLOOR-2)),AMBER)
     for gx in (k0 + 16, k0 + 32, k0 + 48):
         c.put(c.mask(lambda p: p.rect(gx - 5, FLOOR - 42, gx + 5, FLOOR - 39)), STEEL)
         c.put(c.mask(lambda p: p.ellipse(gx, FLOOR - 47, 5.5)), (210, 230, 245), 0.55)
