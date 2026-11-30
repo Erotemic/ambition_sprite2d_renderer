@@ -301,12 +301,13 @@ Use three distinct work products, with no implicit escalation:
    and no automatic publication of all history. Use the ordinary quality products
    and skin rules, not a parallel historical-asset system.
 
-Concrete cleanup: `lineage_variants.py:render` currently calls
-`discover_all_targets()` for every variant task; `main` submits one task per
-variant and reconstructs the report afterwards. Resolve selected recipes once
-per source snapshot, or initialize the registry once per worker if objects are
-not safe to serialize. Reuse native canonical hooks and avoid redundant PNG
-encode/decode passes only if the output and crop contract are preserved. Add
+The lineage renderer now discovers registered targets once per worker. A config
+recipe opens its config directly. Alice v2 prepares the canonical row for a
+still. A comparison of three variants kept the images and lineage records.
+The maintained-lineage tests check that current recipes work without the archive.
+
+Reuse native canonical hooks and remove redundant PNG conversions when the
+output and crop contract agree. Add
 incremental still reuse based on the current source recipe and its transitive
 inputs, image hash, backend/options and crop policy; reference-commit/label edits
 alone should not invalidate pixels. The existing partial manifest merge checks

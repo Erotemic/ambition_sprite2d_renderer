@@ -45,7 +45,7 @@ from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.part_hierarchy import rig_track_parents
 from ...authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
 from ...authoring.rigdoc import RigDocument, mirrored_canvas, reframe_document
-from ...authoring.sheet_build import build_sheet
+from ...authoring.sheet_build import build_sheet, canonical_render_only
 from ...chargen import extras
 from ...chargen.body import build as build_figure
 from ...chargen.geometry import VIEWS
@@ -730,8 +730,26 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
 
 
+def render_canonical(out_dir: str | Path, **opts) -> Path:
+    """Render the first sheet row for a character review."""
+    del opts
+    out_dir = Path(out_dir)
+    rows = (ROWS[0],)
+    sheet = AliceSheet(build(out_dir / "rig", rows=rows), rows=rows)
+    with canonical_render_only():
+        outputs = build_sheet(
+            target=TARGET_NAME,
+            rows=sheet.rows(),
+            render_fn=sheet.render_frame,
+            out_dir=out_dir,
+            frame_size=sheet.frame_size(),
+            auto_crop=False,
+        )
+    return Path(outputs["canonical_transparent"])
+
+
 __all__ = ["ACTOR_METADATA", "CONTRACT_ROWS", "MOVESET_ROWS", "ROWS", "TARGET_NAME", "AliceSheet", "attack_hitboxes", "build", "load_spec",
-           "render", "render_portraits"]
+           "render", "render_canonical", "render_portraits"]
 
 
 def main(argv: Sequence[str] | None = None) -> int:

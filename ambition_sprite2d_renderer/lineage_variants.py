@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from functools import lru_cache
 import json
 from pathlib import Path
 import sys
@@ -30,12 +31,20 @@ def select(book: dict, names: list[str]) -> dict:
     return found
 
 
-def source_target(source: dict, targets: dict, root: Path = ROOT):
+@lru_cache(maxsize=1)
+def _registered_targets() -> dict:
+    from .registry.discovery import discover_all_targets
+
+    return discover_all_targets().targets
+
+
+def source_target(source: dict, targets: dict | None = None, root: Path = ROOT):
     from .registry.discovery import Target
 
     if source['kind'] == 'target':
         try:
-            return targets[source['name']]
+            registry = _registered_targets() if targets is None else targets
+            return registry[source['name']]
         except KeyError:
             raise ValueError('Current target is not registered: ' + source['name']) from None
     if source['kind'] == 'config':
@@ -47,13 +56,12 @@ def source_target(source: dict, targets: dict, root: Path = ROOT):
 
 
 def render(key: str, row: dict, out: Path) -> dict:
-    from .registry.discovery import discover_all_targets
     from .authoring.canonical import draw_canonical_of
     from .authoring.sheet_build import canonical_render_only
 
     result = dict(row, id=key)
     try:
-        target = source_target(row['source'], discover_all_targets().targets)
+        target = source_target(row['source'])
         destination = out / key
         destination.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix='lineage-', dir=out) as scratch:
@@ -85,12 +93,10 @@ def main(argv=None) -> int:
         parser.error(str(error))
     rows = []
     if args.plan:
-        from .registry.discovery import discover_all_targets
-        targets = discover_all_targets().targets
         for key, row in chosen.items():
             result = dict(row, id=key)
             try:
-                result.update(state='available', target=source_target(row['source'], targets).name)
+                result.update(state='available', target=source_target(row['source']).name)
             except (ValueError, OSError) as error:
                 result.update(state='failed', failure=str(error))
             rows.append(result)
