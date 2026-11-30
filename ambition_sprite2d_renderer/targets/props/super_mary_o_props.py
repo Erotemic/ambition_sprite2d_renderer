@@ -363,46 +363,108 @@ def _cinder_beacon_frame(animation: str, frame_idx: int, nframes: int) -> Image.
 
 
 def _cosmic_quasar_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
-    """Mary-O's cosmic invincibility pickup: a star-core quasar with orbiting light."""
-    bob = [0.0, -0.4, -0.8, -0.4, 0.0, -0.2][frame_idx % 6]
-    ring_phase = frame_idx % 6
-    pulse = [0.3, 0.55, 0.9, 1.0, 0.7, 0.45][frame_idx % 6]
+    """A pocket-sized active galactic nucleus: hot disk, core and twin jets.
+
+    Retain the small pickup's six-frame flipbook: the plasma streams and
+    moving highlights are deforming emissive art, not rigid sprite parts.
+    All motion shares one center and axis; no orbiting mote teleports at
+    the loop seam. The game owns the pickup's movement and invincibility.
+    """
+    del animation
+    phase = 2.0 * pi * (frame_idx % max(1, nframes)) / max(1, nframes)
+    cx, cy = 14.0, 12.8 - 0.35 * sin(phase)
+    tilt = -pi / 11.0
+    ct, st = cos(tilt), sin(tilt)
+    midnight = (36, 26, 86, 255)
+    blue = (70, 104, 215, 255)
+    ice = (201, 251, 255, 255)
+    gold = (255, 183, 91, 255)
+    hot = (255, 249, 217, 255)
+
+    def project(x: float, y: float) -> Tuple[float, float]:
+        return cx + ct*x - st*y, cy + st*x + ct*y
 
     def painter(px) -> None:
-        cx = 14.0
-        cy = 13.0 + bob
+        def poly(points, color, outline=None, width=0.4):
+            px.polygon([project(x, y) for x, y in points],
+                       fill=color, outline=outline, width=width)
 
-        # Outer cosmic shell with a strong star silhouette so it still reads at small scale.
-        px.polygon(_star_points(cx, cy, 6.4, 3.0), fill=OUTLINE)
-        px.polygon(_star_points(cx, cy, 5.5, 2.5), fill=QUASAR_VIOLET)
-        px.polygon(_star_points(cx, cy, 4.2, 1.8, rotation=-pi / 2.0 + pi / 10.0), fill=QUASAR_PINK)
-        px.ellipse(cx - 2.2, cy - 2.2, cx + 2.2, cy + 2.2, fill=QUASAR_CORE, outline=OUTLINE, width=0.45)
-        px.ellipse(cx - 0.9, cy - 1.2, cx + 0.2, cy - 0.1, fill=WHITE, outline=None)
+        def ellipse_points(rx, ry, start=0.0, sweep=2*pi, count=48):
+            return [project(rx*cos(start+sweep*i/count),
+                            ry*sin(start+sweep*i/count)) for i in range(count+1)]
 
-        # Bright equatorial ring shifts through a few orientations to suggest orbital motion.
-        ring_y = [0.0, -0.3, -0.6, 0.0, 0.5, 0.2][ring_phase]
-        left = [7.0, 7.8, 8.8, 7.2, 8.2, 7.4][ring_phase]
-        right = [21.0, 20.2, 19.2, 20.8, 19.8, 20.6][ring_phase]
-        px.line([(left, cy + ring_y), (right, cy + ring_y + 0.4)], fill=OUTLINE, width=2.8)
-        px.line([(left + 0.4, cy + ring_y), (right - 0.4, cy + ring_y + 0.4)], fill=QUASAR_CYAN, width=1.3)
-        px.line([(left + 1.4, cy + ring_y + 0.1), (right - 1.1, cy + ring_y + 0.45)], fill=(214, 255, 255, 255), width=0.45)
+        def disk(rx, ry, color, outline=None):
+            px.polygon(ellipse_points(rx, ry), fill=color, outline=outline, width=.45)
 
-        # Small orbiting glint / moonlet.
-        orbit_positions = [(22.3, 9.0), (21.1, 7.4), (18.8, 6.4), (6.0, 15.9), (7.5, 18.0), (20.9, 17.2)]
-        ox, oy = orbit_positions[ring_phase]
-        oy += bob
-        px.ellipse(ox - 1.4, oy - 1.4, ox + 1.4, oy + 1.4, fill=QUASAR_CYAN, outline=OUTLINE, width=0.4)
-        px.ellipse(ox - 0.55, oy - 0.55, ox + 0.55, oy + 0.55, fill=WHITE, outline=None)
+        def arc(rx, ry, start, sweep, color, width):
+            px.line(ellipse_points(rx, ry, start, sweep, 24), fill=color, width=width)
 
-        # Sparse star glints keep the pickup lively without turning into haze.
-        sparkle_fill = COIN_GOLD_LIGHT if pulse > 0.75 else QUASAR_CYAN
-        for sx, sy in ((5.0, 8.0), (23.0, 13.5), (10.2, 22.0)):
-            sy += bob * 0.3
-            px.rect(sx - 0.25, sy - 0.9, sx + 0.25, sy + 0.9, fill=sparkle_fill)
-            px.rect(sx - 0.9, sy - 0.25, sx + 0.9, sy + 0.25, fill=sparkle_fill)
+        def dot(x, y, r, color):
+            u, v = project(x, y)
+            px.ellipse(u-r, v-r, u+r, v+r, fill=color)
 
-        if pulse > 0.85:
-            px.ellipse(cx - 3.3, cy - 3.3, cx + 3.3, cy + 3.3, fill=(255, 247, 212, 70), outline=None)
+        # Bipolar jets share the disk normal. Their outer silhouette stays
+        # nearly fixed while luminous knots travel outward along both beams.
+        def jet(sign):
+            length = 8.6 + .35*cos(phase + (0 if sign < 0 else pi))
+            def shape(points, color):
+                poly([(x, sign*y) for x, y in points], color)
+            shape([(-1.6, .3), (-1.05, 3.0), (-1.6, 5.9), (-.8, length-.9),
+                   (0, length), (.8, length-.9), (1.55, 5.9),
+                   (1.05, 3.0), (1.6, .3)], midnight)
+            shape([(-1.1, .3), (-.65, 3.0), (-1.0, 5.8), (0, length-.35),
+                   (1.0, 5.8), (.65, 3.0), (1.1, .3)], QUASAR_VIOLET)
+            shape([(-.8, .4), (-.35, 3.3), (-.65, 5.9), (0, length-.85),
+                   (.65, 5.9), (.35, 3.3), (.8, .4)], QUASAR_CYAN)
+            shape([(-.4, .45), (0, 7.15), (.4, .45)], ice)
+            for j in range(2):
+                t = ((phase / (2*pi) + .5*j) % 1.0)
+                y = 2.0 + 5.8*t
+                r = .46 * sin(pi*t)
+                if r > .12:
+                    dot(0, sign*y, r, WHITE)
+
+        jet(-1)
+        jet(1)
+        # A real projected disk, rather than a horizontal bar crossing a star.
+        # The dark rim defines the silhouette on both bright and dark rooms.
+        disk(8.65, 3.35, midnight, OUTLINE)
+        disk(8.05, 2.91, QUASAR_INDIGO)
+        disk(7.1, 2.55, QUASAR_VIOLET)
+        disk(5.4, 1.95, QUASAR_PINK)
+        disk(3.4, 1.35, gold)
+        # Rotating accretion streams: short nested arcs are phase-offset
+        # across hot/cool bands, but remain in the disk's local plane.
+        for j in range(3):
+            a = phase + j*2*pi/3
+            arc(7.45, 2.69, a, .76, blue, .65)
+            arc(6.45, 2.28, a+.47, .94, QUASAR_CYAN, .43)
+            arc(4.85, 1.71, a+.9, .88, QUASAR_CORE, .51)
+        # A permanent luminous near edge and a hot central point. Draw the
+        # back half of the disk before the core and the near rim after it.
+        arc(8.02, 2.96, .22, pi-.44, QUASAR_PINK, .5)
+        arc(6.94, 2.48, .34, pi-.68, (247, 174, 230, 255), .35)
+        r = 1.95 + .14*cos(phase)
+        dot(0, 0, r+.64, QUASAR_PINK)
+        dot(0, 0, r+.23, gold)
+        dot(0, 0, r, QUASAR_CORE)
+        dot(-.12, -.12, r*.7, hot)
+        # Small four-point diffraction glint, not a second opaque star shell.
+        poly([(0, -3.7), (.48, -.75), (2.8, 0), (.48, .68), (0, 3.4),
+              (-.48, .68), (-2.8, 0), (-.48, -.75)], hot)
+        dot(0, 0, .74, WHITE)
+        # Near-side highlights below the nucleus give the disk visible depth.
+        arc(4.6, 1.78, .48, pi-.96, gold, .45)
+        arc(7.7, 2.8, phase, .43, ice, .44)
+
+        # Two restrained diffraction flecks. Their brightness breathes in
+        # place, rather than jumping among disconnected orbital positions.
+        for x, y, p in ((-8.1, -5.9, phase), (8.0, 6.1, phase+pi)):
+            size = .65 + .25*cos(p)
+            color = ice if cos(p) > 0 else QUASAR_CYAN
+            poly([(x, y-size), (x+.22, y-.22), (x+size, y),
+                  (x+.22, y+.22), (x, y+size), (x-.22, y+.22),
+                  (x-size, y), (x-.22, y-.22)], color)
 
     sprite = rasterize_logical(LOGICAL, SCALE, painter)
     return bottom_center_canvas(sprite, FRAME)
