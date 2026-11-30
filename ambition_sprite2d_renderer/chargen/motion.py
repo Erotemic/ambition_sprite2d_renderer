@@ -198,6 +198,22 @@ def _seq(name, frames, ms, loop, keys, view="side", cat="misc") -> Clip:
     return Clip(name, frames, ms, loop, keys, view, cat)
 
 
+def _sampled_landmarks(frames: int, keys: Sequence[Tuple[float, Pose]]) -> List[Tuple[float, Pose]]:
+    """Keep a short pose hold through the nearest published frame.
+
+    Retain the authored times. An impact between two frame samples must
+    still show its full reach in a stepped clip. Extend each interior key
+    to its nearest sample only when that sample stays between its two
+    neighbours; no hold crosses another authored landmark.
+    """
+    held = dict(keys)
+    for index, (time, pose) in enumerate(keys[1:-1], 1):
+        sample = math.floor(time * (frames - 1) + 0.5) / max(1, frames - 1)
+        if keys[index - 1][0] < sample < keys[index + 1][0] and sample not in held:
+            held[sample] = pose
+    return sorted(held.items())
+
+
 def _cycle(poses: Sequence[Pose]) -> List[Tuple[float, Pose]]:
     """Evenly spaced keys of a loop that ends where it began."""
     n = len(poses)
@@ -207,6 +223,97 @@ def _cycle(poses: Sequence[Pose]) -> List[Tuple[float, Pose]]:
 def _even(poses: Sequence[Pose]) -> List[Tuple[float, Pose]]:
     n = len(poses)
     return [(i / max(1, n - 1), p) for i, p in enumerate(poses)]
+
+
+# Each phase describes one leg's ankle from the hip, in leg lengths, and
+# the *opposite* arm's wrist from the shoulder, in arm lengths. No duplicated
+# IK or view-dependent silhouettes. Positive toe pitch points down.
+@dataclass(frozen=True)
+class StridePhase:
+    ankle_fwd: float
+    ankle_down: float
+    toe: float
+    opposite_hand_fwd: float
+    opposite_hand_down: float
+    clearance: float  # desired sole clearance, in body heights
+    lean: float
+
+
+# Touchdown, load, toe-off, flight, heel recovery, passing, knee drive,
+# reach. The paired leg is four phases ahead. Root bob is shared by both
+# legs; this makes successive left and right contacts equivalent.
+_RUN = (
+    StridePhase(.35, .90, -13, .53, .36, 0., 13),
+    StridePhase(.02, .84, 0, .28, .50, 0., 15),
+    StridePhase(-.34, .86, 32, .02, .65, 0., 17),
+    StridePhase(-.39, .55, 46, -.24, .64, .075, 15),
+    StridePhase(-.19, .47, 29, -.29, .61, 0., 13),
+    StridePhase(.06, .49, 12, -.15, .64, 0., 15),
+    StridePhase(.36, .61, -3, .13, .56, 0., 17),
+    StridePhase(.43, .78, -15, .43, .40, .075, 15),
+)
+
+# The dash is an accelerating sprint, not a faster playback of the jog.
+# Longer stride, lower trunk, stronger arm pump and pronounced flight.
+_DASH = (
+    StridePhase(.40, .89, -9, .59, .36, 0., 26),
+    StridePhase(-.04, .82, 3, .20, .50, 0., 29),
+    StridePhase(-.48, .79, 39, -.23, .65, .045, 30),
+    StridePhase(-.28, .45, 44, -.30, .62, 0., 26),
+    StridePhase(.13, .49, 19, -.06, .60, 0., 29),
+    StridePhase(.49, .68, -9, .52, .34, .045, 30),
+)
+
+
+def _stride_root_up(k: Kit, feet: Dict[str, Foot], clearance: float) -> float:
+    """Align the lower pitched sole to the nominal support plane in 3D.
+
+    Reuse the footwear construction used by the view solver's sole-roll
+    constraint. This authors root height from contact geometry instead of
+    tuning a different bob for every character. Row planting still removes
+    residual projection/raster offsets; it must not plant flight frames.
+    """
+    from .wear import foot_points
+
+    fig = k.fig
+    bottoms = []
+    for side, foot in feet.items():
+        ankle = fig.joints[f"{side}_ankle"]
+        hip = fig.joints[f"{side}_hip"]
+        sole, _, _ = foot_points(fig, side, 1.14 if fig.spec.outfit.shoe_style == "chunky" else 1.)
+        a = math.radians(foot.toe)
+        extent = max((q[1]-ankle[1])*math.cos(a) + (q[2]-ankle[2])*math.sin(a) for q in sole)
+        bottoms.append(hip[1] + foot.at[1] + extent)
+    return (max(bottoms)-fig.sole_y)/k.H + clearance
+
+
+def stride_poses(k: Kit, phases: Sequence[StridePhase]) -> List[Pose]:
+    """Counter-swing and support/flight on the existing humanoid solver.
+
+    Ankles are root-relative here; the existing row-planting pass aligns
+    the lowest support frame, preserving flight. No gameplay translation.
+    """
+    n = len(phases)
+    if n < 4 or n % 2:
+        raise ValueError("a bilateral stride needs an even number of phases")
+    poses = []
+    for i, a in enumerate(phases):
+        b = phases[(i+n//2) % n]
+        def foot(side, key):
+            return k.bfoot(side, key.ankle_fwd, key.ankle_down, .045, toe=key.toe)
+        def hand(side, key):
+            # Keep the elbow on the posterior side of the reach throughout
+            # the swing. A fixed world pole crosses the reach direction at
+            # the back of the arc, so the solver can choose a reversed arm.
+            f, d = key.opposite_hand_fwd, key.opposite_hand_down
+            return k.hand(side, f, d, .13, pole=(.16, f, -d))
+        feet = {"right": foot("right", a), "left": foot("left", b)}
+        poses.append(k.pose(root=(0., _stride_root_up(k, feet, a.clearance), 0.), lean=a.lean,
+                            head=(-.72*a.lean, 0.),
+                            rf=feet["right"], lf=feet["left"],
+                            rh=hand("right", b), lh=hand("left", a),
+                            face="determined"))
+    return poses
 
 
 # ---- the library -----------------------------------------------------------------------------
@@ -354,27 +461,30 @@ def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
     add(_seq("fight_idle", 8, 110, True, _cycle([fight_pose(2 * math.pi * i / 4) for i in range(4)]), cat="idle"))
     add(_seq("fight_walk", 8, 95, True, _cycle([fight_step(2 * math.pi * i / 8) for i in range(8)]), cat="locomotion"))
 
-    def run_pose(ph: float) -> Pose:
-        c, s = math.cos(ph), math.sin(ph)
-        return k.pose(root=(0.0, -0.035 + 0.03 * abs(s), 0.0), lean=16.0, head=(-10.0, 0.0),
-                      rf=k.bfoot(R, 0.42 * c, 0.86 - 0.32 * max(0.0, -s), 0.04, toe=20 * max(0.0, -s)),
-                      lf=k.bfoot(Lf, -0.42 * c, 0.86 - 0.32 * max(0.0, s), 0.04, toe=20 * max(0.0, s)),
-                      rh=k.hand(R, 0.3 - 0.45 * c, 0.6, 0.14, pole=(0.2, 0.4, -1.0)), lh=k.hand(Lf, 0.3 + 0.45 * c, 0.6, 0.14, pole=(0.2, 0.4, -1.0)),
-                      face="determined")
-
-    # A run's planted foot is under the body, so its feet ride the hips.
-    add(_seq("run", 8, 75, True, _cycle([run_pose(2 * math.pi * i / 8) for i in range(8)]), cat="locomotion"))
-    add(_seq("dash_startup", 4, 50, False, _even([stand, k.crouch(0.08, lean=24, rh=k.hand(R, -0.35, 0.6), lh=k.hand(Lf, 0.45, 0.55)),
-                                                     run_pose(0.0)]), cat="locomotion"))
-    add(_seq("dash", 6, 65, True, _cycle([run_pose(2 * math.pi * i / 6) for i in range(6)]), cat="locomotion"))
+    run_poses = stride_poses(k, _RUN)
+    dash_poses = stride_poses(k, _DASH)
+    run_start = run_poses[0]
+    add(_seq("run", 8, 75, True, _cycle(run_poses), cat="locomotion"))
+    # A planted rear foot takes the load; the front knee drives as the
+    # torso tips forward. End on exactly the first dash pose.
+    dash_load = k.braced(front=.10, rear=-.17, weight=.38, drop=.085,
+                         lean=23, head=(-16, 0),
+                         rh=k.hand(R, -.20, .67, .14), lh=k.hand(Lf, .46, .40, .14))
+    dash_drive = k.pose(root=(0, -.045, 0), lean=29, head=(-20, 0),
+                         rf=k.bfoot(R, .24, .61, .04, toe=-3),
+                         lf=k.bfoot(Lf, -.32, .91, .04, toe=26),
+                         rh=k.hand(R, -.32, .61, .14), lh=k.hand(Lf, .55, .34, .14),
+                         face="determined")
+    add(_seq("dash_startup", 4, 50, False, _even([stand, dash_load, dash_drive, dash_poses[0]]), cat="locomotion"))
+    add(_seq("dash", 6, 65, True, _cycle(dash_poses), cat="locomotion"))
     skid = k.pose(root=(-0.02, -0.06, 0), lean=-14.0, head=(8, 0), rf=k.foot(R, 0.3, 0.0, 0.0, toe=-25), lf=k.foot(Lf, -0.12, 0.0),
                   rh=k.hand(R, 0.4, 0.4, 0.4), lh=k.hand(Lf, 0.0, 0.5, 0.45), face="surprised")
-    add(_seq("skid", 4, 60, False, _even([run_pose(0.0), skid, skid]), cat="locomotion"))
+    add(_seq("skid", 4, 60, False, _even([run_start, skid, skid]), cat="locomotion"))
     # A run's brake: the front heel plants far ahead, the hips drop and stay
     # back, and the chest carries on over the front knee; arms thrown forward.
     brake = k.pose(root=(-0.03, -0.1, 0), lean=18.0, head=(-6, 0), rf=k.foot(R, 0.42, 0.0, 0.02, toe=-30), lf=k.foot(Lf, -0.22, 0.0, 0.02, toe=10),
                    rh=k.hand(R, 0.7, 0.3, 0.3, pole=(0.4, 0.5, -0.5)), lh=k.hand(Lf, 0.55, 0.15, 0.4, pole=(0.4, 0.5, -0.5)), face="determined")
-    add(_seq("run_stop", 5, 60, False, _even([run_pose(0.0), brake, replace(brake, lean=8.0, root=(-0.02, -0.06, 0)), stand]), cat="locomotion"))
+    add(_seq("run_stop", 5, 60, False, _even([run_start, brake, replace(brake, lean=8.0, root=(0., .045*k.H, -.015*k.H)), stand]), cat="locomotion"))
     add(_seq("turnaround", 5, 60, False, _even([stand, stand]), cat="locomotion"))
     add(_seq("turn_away", 3, 80, False, _even([stand, stand]), view="back_3q", cat="locomotion"))
     add(_seq("stumble", 6, 70, False, _even([walk_pose(0.4), k.pose(root=(0.03, -0.05, 0), lean=28, head=(-20, 0), rf=k.foot(R, 0.25),
@@ -382,7 +492,7 @@ def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
                                                                     face="afraid"), k.guard()]), cat="locomotion"))
     slide = k.pose(root=(0.0, -0.33, 0.0), spin=-28, lean=-10, rf=k.bfoot(R, 0.75, 0.55), lf=k.bfoot(Lf, 0.25, 0.75),
                    rh=k.hand(R, -0.3, 0.6, 0.3), lh=k.hand(Lf, -0.2, 0.75, 0.3), face="determined", ground=True)
-    add(_seq("slide", 6, 70, False, _even([run_pose(0.0), slide, slide, k.crouch(0.15)]), cat="locomotion"))
+    add(_seq("slide", 6, 70, False, _even([run_start, slide, slide, k.crouch(0.15)]), cat="locomotion"))
     crouch = k.crouch()
     add(_seq("crouch_start", 3, 60, False, _even([stand, crouch]), cat="locomotion"))
     add(_seq("crouch", 5, 95, True, _cycle([crouch, k.crouch(0.225, lean=23)]), cat="locomotion"))
@@ -416,31 +526,72 @@ def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
     add(_seq("platform_drop", 4, 60, False, _even([k.crouch(0.12), k.air(root=(0, -0.04, 0), face="surprised")]), cat="footing"))
 
     # ---- air ---------------------------------------------------------------------------
-    squat = k.crouch(0.14, lean=14, rh=k.hand(R, -0.25, 0.75, 0.2), lh=k.hand(Lf, -0.3, 0.75, 0.22), face="determined")
-    rise = k.pose(lean=-2, head=(-10, 0), rh=k.hand(R, 0.35, -0.6, 0.2, pole=(0.4, 0.2, -0.8)), lh=k.hand(Lf, 0.25, -0.5, 0.25, pole=(0.4, 0.2, -0.8)),
-                  rf=k.bfoot(R, 0.05, 0.98, toe=25), lf=k.bfoot(Lf, -0.1, 0.96, toe=30))
-    apex = k.air()
-    falling = k.air(lean=-4, head=(6, 0), rh=k.hand(R, 0.25, -0.2, 0.55, pole=(0.7, 0.3, -0.3)), lh=k.hand(Lf, 0.0, -0.1, 0.6, pole=(0.7, 0.3, -0.3)),
-                    rf=k.bfoot(R, 0.15, 0.88), lf=k.bfoot(Lf, -0.12, 0.93), face="surprised")
-    add(_seq("jump_squat", 3, 50, False, _even([stand, squat]), cat="air"))
-    swing = k.crouch(0.06, lean=8, rh=k.hand(R, 0.7, 0.45, 0.2, pole=(0.4, 0.4, -0.7)), lh=k.hand(Lf, 0.65, 0.5, 0.22, pole=(0.4, 0.4, -0.7)),
+    # Anticipation is grounded; the jump row itself starts with a push-off
+    # silhouette. Gameplay controls the actual vertical trajectory.
+    squat = k.crouch(.135, lean=23, head=(-16, 0),
+                     rh=k.hand(R, -.28, .64, .17), lh=k.hand(Lf, -.23, .68, .19),
+                     rf=k.foot(R, .075, out=.045), lf=k.foot(Lf, -.095, out=.045),
                      face="determined")
-    add(_seq("jump", 6, 95, False, [(0.0, squat), (0.2, swing), (0.4, rise), (0.7, rise), (1.0, apex)], cat="air"))
-    add(_seq("double_jump", 6, 70, False, _even([apex, k.air(spin=180.0, rf=k.bfoot(R, 0.3, 0.45), lf=k.bfoot(Lf, 0.25, 0.5),
-                                                              rh=k.hand(R, 0.4, 0.5, 0.2), lh=k.hand(Lf, 0.4, 0.5, 0.25)),
-                                                    k.air(spin=355.0), apex]), cat="air"))
-    add(_seq("fall", 6, 95, True, _cycle([falling, k.air(lean=-2, head=(4, 0), rh=k.hand(R, 0.3, -0.1, 0.55, pole=(0.7, 0.3, -0.3)),
-                                                          lh=k.hand(Lf, 0.05, -0.2, 0.6, pole=(0.7, 0.3, -0.3)), rf=k.bfoot(R, 0.12, 0.9),
-                                                          lf=k.bfoot(Lf, -0.1, 0.92), face="surprised")]), cat="air"))
+    swing = k.crouch(.055, lean=13, head=(-12, 0),
+                     rh=k.hand(R, .45, .36, .16), lh=k.hand(Lf, .35, .44, .19),
+                     rf=k.foot(R, .075, out=.045), lf=k.foot(Lf, -.095, out=.045),
+                     face="determined")
+    rise = k.pose(lean=4, head=(-10, 0),
+                  rh=k.hand(R, .49, -.57, .18, pole=(.35, .85, -.4)),
+                  lh=k.hand(Lf, -.18, .68, .19, pole=(.35, .85, -.4)),
+                  rf=k.bfoot(R, .18, .86, .045, toe=17),
+                  lf=k.bfoot(Lf, -.20, .94, .05, toe=28), face="determined")
+    drive = k.air(lean=10, head=(-10, 0),
+                  rh=k.hand(R, .57, -.12, .18, pole=(.35,.85,-.4)),
+                  lh=k.hand(Lf, -.22, .66, .24, pole=(.30,.85,-.4)),
+                  rf=k.bfoot(R, .38, .55, .045, toe=7),
+                  lf=k.bfoot(Lf, -.25, .85, .05, toe=28), face="determined")
+    apex = k.air(lean=7, head=(-5, 0),
+                 rh=k.hand(R, .42, .52, .25, pole=(.3,.86,-.4)),
+                 lh=k.hand(Lf, -.23, .66, .30, pole=(.3,.86,-.4)),
+                 rf=k.bfoot(R, .35, .60, .055, toe=6),
+                 lf=k.bfoot(Lf, -.22, .71, .07, toe=22), face="determined")
+    falling = k.air(lean=-2, head=(8, 0),
+                    rh=k.hand(R, .27, .67, .40, pole=(.5,.85,-.2)),
+                    lh=k.hand(Lf, -.15, .73, .43, pole=(.5,.85,-.2)),
+                    rf=k.bfoot(R, .14, .91, .06, toe=-3),
+                    lf=k.bfoot(Lf, -.11, .94, .075, toe=8), face="determined",
+                    open_right=1., open_left=1.)
+    add(_seq("jump_squat", 3, 50, False, _even([stand, squat, swing]), cat="air"))
+    add(_seq("jump", 6, 95, False, [(0., rise), (.20, drive), (.60, apex), (1., apex)], cat="air"))
+    # Keep the established second-jump flip, but fold the legs during the
+    # turn and return to the same balanced apex instead of generic air.
+    flip = k.air(spin=120, lean=14, head=(-10,0),
+                 rf=k.bfoot(R,.37,.44,.06), lf=k.bfoot(Lf,.21,.49,.06),
+                 rh=k.hand(R,.38,.52,.18), lh=k.hand(Lf,.33,.49,.20), face="determined")
+    add(_seq("double_jump", 6, 70, False, [(0., apex), (.33, flip),
+             (.67, replace(flip, spin=240.)), (1., replace(apex, spin=360.))], cat="air"))
+    fall_balance = replace(falling, lean=1., head=(5., 0.),
+                           hands={R:k.hand(R,.32,.65,.36,pole=(.5,.85,-.2)),
+                                  Lf:k.hand(Lf,-.18,.72,.38,pole=(.5,.85,-.2))},
+                           feet={R:k.bfoot(R,.19,.88,.06, toe=2), Lf:k.bfoot(Lf,-.13,.91,.075, toe=10)})
+    add(_seq("fall", 6, 95, True, _cycle([falling, fall_balance]), cat="air"))
     add(_seq("fall_special", 6, 95, True, _cycle([k.air(lean=10, head=(14, 0), face="pained", rh=k.hand(R, 0.1, 0.7, 0.3),
                                                         lh=k.hand(Lf, 0.0, 0.75, 0.35)), k.air(lean=12, head=(16, 0), face="pained")]), cat="air"))
-    land = k.crouch(0.16, lean=18, face="determined")
-    add(_seq("land", 6, 72, False, _even([falling, land, k.crouch(0.08), stand]), cat="air"))
-    add(_seq("land_light", 4, 60, False, _even([land, stand]), cat="air"))
-    add(_seq("land_hard", 8, 95, False, _even([falling, k.crouch(0.3, lean=34, head=(-28, 0), face="pained"), k.crouch(0.28, lean=30),
-                                              k.crouch(0.15), stand]), cat="air"))
-    add(_seq("land_recovery", 6, 75, False, _even([k.crouch(0.2), k.crouch(0.08), stand]), cat="air"))
-    add(_seq("air_land", 4, 60, False, _even([land, k.crouch(0.06), stand]), cat="air"))
+    # Ground contact begins at the ankles, then the hips absorb the impact.
+    # Preserve the foot positions through compression/rebound; do not replay
+    # an airborne falling frame after the physics has reported contact.
+    def landing(drop, lean, face="determined"):
+        return k.pose(root=(0., -drop, 0.), lean=lean, head=(-.70*lean, 0),
+                      rf=k.foot(R, .09, out=.05), lf=k.foot(Lf, -.09, out=.05),
+                      rh=k.hand(R,.37,.61,.24,pole=(.3,.85,-.4)),
+                      lh=k.hand(Lf,.02,.73,.28,pole=(.3,.85,-.4)),
+                      face=face, open_right=1., open_left=1.)
+    contact = landing(.035, 7.)
+    land = landing(.14, 24.)
+    rebound = landing(.055, 10.)
+    hard = landing(.255, 39., "pained")
+    add(_seq("land", 6, 72, False, [(0.,contact), (.20,land), (.60,rebound), (1.,stand)], cat="air"))
+    add(_seq("land_light", 4, 60, False, _even([contact, landing(.07, 14.), stand]), cat="air"))
+    add(_seq("land_hard", 8, 95, False, [(0.,contact), (.16,hard), (.40,hard),
+              (.72,landing(.13, 21.)), (1.,stand)], cat="air"))
+    add(_seq("land_recovery", 6, 75, False, _even([land, rebound, stand]), cat="air"))
+    add(_seq("air_land", 4, 60, False, _even([contact, land, stand]), cat="air"))
     tumble_keys = [(i / 8, k.air(spin=45.0 * i, rf=k.bfoot(R, 0.35, 0.55), lf=k.bfoot(Lf, -0.1, 0.7), rh=k.hand(R, 0.3, -0.4, 0.5),
                                  lh=k.hand(Lf, -0.3, 0.3, 0.55), face="pained")) for i in range(8)]
     add(_seq("tumble", 8, 70, True, tumble_keys + [(1.0, replace(tumble_keys[0][1], spin=360.0))], cat="reaction"))
@@ -537,28 +688,37 @@ def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
     combat_guard = k.braced(front=0.25, rear=-0.26, weight=0.50, drop=0.07, front_toe=4, rear_toe=-8, head=(-4, 0))
 
     def strike(name: str, wind: Pose, hit: Pose, follow: Pose, frames: int = 8, ms: int = 60, cat: str = "attack", start: Pose = combat_guard,
-               end: Optional[Pose] = None) -> None:
-        add(_seq(name, frames, ms, False, [(0.0, start), (0.28, wind), (0.45, hit), (0.62, follow), (1.0, end or start)], cat=cat))
+               end: Optional[Pose] = None, sampled: bool = False) -> None:
+        keys = [(0.0, start), (0.28, wind), (0.45, hit), (0.62, follow), (1.0, end or start)]
+        add(_seq(name, frames, ms, False, _sampled_landmarks(frames, keys) if sampled else keys, cat=cat))
 
     # Keep the free hand at cheek height. Small punches transfer weight
     # without resetting the feet, and heavy blows use a broader base.
-    jab_wind = k.braced(weight=0.40, drop=0.068, lean=2, front_toe=4, rear_toe=-12, rear_lift=0.01,
-                        rh=k.hand(R, 0.18, 0.16, 0.15, pole=(0.45, 0.75, -0.4)))
-    jab_hit = k.braced(weight=0.68, drop=0.065, lean=12, head=(-9, 0), front_toe=7, rear_toe=-18, rear_lift=0.03,
-                       rh=k.hand(R, 0.94, -0.12, 0.08, pole=(0.3, 0.8, -0.2)), face="angry")
-    jab_follow = k.braced(weight=0.64, drop=0.065, lean=9, head=(-7, 0), front_toe=5, rear_toe=-14, rear_lift=0.02,
-                          rh=k.hand(R, 0.73, 0.02, 0.10, pole=(0.3, 0.8, -0.2)), face="angry")
-    strike("jab", jab_wind, jab_hit, jab_follow, frames=6, ms=40)
-    jab2_hit = k.braced(weight=0.72, drop=0.075, lean=16, side=5, head=(-10, 0), front_toe=7, rear_toe=-16, rear_lift=0.03,
-                        rh=k.hand(R, 0.23, 0.08, 0.12), lh=k.hand(Lf, 0.94, -0.12, 0.02, pole=(0.3, 0.8, -0.2)), face="angry")
-    strike("jab_2", k.braced(weight=0.36, lean=-3, side=-5, front_toe=2, rear_toe=-10, lh=k.hand(Lf, -0.1, 0.12, 0.16)),
-           jab2_hit, replace(jab2_hit, hands={**jab2_hit.hands, Lf: k.hand(Lf, 0.72, 0.08, 0.1)}), frames=6, ms=40)
-    kick_wind = k.braced(weight=0.12, drop=0.09, lean=-5, rear_toe=-12, rear_lift=0.015, rf=k.bfoot(R, 0.25, 0.48),
-                         rh=k.hand(R, 0.15, 0.12, 0.3), lh=k.hand(Lf, 0.45, 0.15, 0.25))
-    kick_hit = k.braced(weight=0.15, drop=0.065, lean=-23, head=(17, 0), rf=k.bfoot(R, 0.91, 0.20, 0.04, toe=-12),
-                        rh=k.hand(R, -0.15, 0.42, 0.35), lh=k.hand(Lf, 0.45, 0.12, 0.3), face="angry")
-    strike("jab_3", kick_wind, kick_hit, replace(kick_wind, lean=-10), frames=8, ms=45)
-    strike("punch", jab_wind, jab_hit, replace(jab_hit, hands={**jab_hit.hands, R: k.hand(R, 0.62, 0.12, 0.13)}), frames=6, ms=45)
+    cheek = k.hand(Lf, 0.24, -0.14, 0.22, pole=(0.4, 0.65, -0.45))
+    jab_wind = k.braced(weight=0.42, drop=0.068, lean=3, head=(-5, 0), front_toe=4, rear_toe=-12, rear_lift=0.01,
+                        rh=k.hand(R, 0.27, 0.03, 0.12, pole=(0.45, 0.75, -0.4)), lh=cheek)
+    jab_hit = k.braced(weight=0.68, drop=0.065, lean=12, head=(-10, 0), front_toe=7, rear_toe=-18, rear_lift=0.03,
+                       rh=k.hand(R, 0.94, -0.10, 0.10, pole=(0.3, 0.8, -0.2)), lh=cheek, face="angry")
+    jab_follow = k.braced(weight=0.60, drop=0.065, lean=8, head=(-7, 0), front_toe=5, rear_toe=-14, rear_lift=0.02,
+                          rh=k.hand(R, 0.54, -0.05, 0.14, pole=(0.3, 0.8, -0.2)), lh=cheek, face="determined")
+    strike("jab", jab_wind, jab_hit, jab_follow, frames=6, ms=40, sampled=True)
+    cross_wind = k.braced(weight=0.34, drop=0.08, lean=-4, side=-6, head=(2, 0), front_toe=2, rear_toe=-12,
+                          rh=k.hand(R, 0.37, -0.12, 0.16), lh=k.hand(Lf, 0.10, 0.24, 0.20, pole=(0.4, 0.65, -0.5)))
+    jab2_hit = k.braced(weight=0.72, drop=0.075, lean=16, side=6, head=(-11, 0), front_toe=7, rear_toe=-18, rear_lift=0.03,
+                        rh=k.hand(R, 0.22, -0.20, 0.16), lh=k.hand(Lf, 0.94, -0.07, 0.10, pole=(0.3, 0.8, -0.2)), face="angry")
+    cross_follow = k.braced(weight=0.65, drop=0.075, lean=11, side=4, head=(-8, 0), front_toe=5, rear_toe=-14, rear_lift=0.02,
+                            rh=k.hand(R, 0.30, -0.12, 0.18), lh=k.hand(Lf, 0.50, 0.10, 0.02, pole=(0.4, 0.7, -0.3)))
+    strike("jab_2", cross_wind, jab2_hit, cross_follow, frames=6, ms=40, sampled=True)
+    # Lift the knee first, drive the heel out, then fold through the same
+    # chamber before the foot returns to the floor. The other leg supports.
+    kick_wind = k.braced(weight=0.10, drop=0.09, lean=-5, head=(2, 0), rear_toe=-12,
+                         rf=k.bfoot(R, 0.34, 0.33, 0.08, toe=8), rh=k.hand(R, 0.12, 0.20, 0.32), lh=cheek)
+    kick_hit = k.braced(weight=0.15, drop=0.065, lean=-18, head=(12, 0), rear_toe=-12,
+                        rf=k.bfoot(R, 0.92, 0.13, 0.06, toe=-6),
+                        rh=k.hand(R, -0.13, 0.38, 0.34), lh=cheek, face="angry")
+    kick_recoil = replace(kick_wind, lean=-7, feet={**kick_wind.feet, R: k.bfoot(R, 0.32, 0.45, 0.08, toe=8)})
+    strike("jab_3", kick_wind, kick_hit, kick_recoil, frames=8, ms=45, sampled=True)
+    strike("punch", jab_wind, jab_hit, jab_follow, frames=6, ms=45, sampled=True)
     side_wind = k.braced(front=0.29, rear=-0.26, weight=0.32, drop=0.085, lean=-8, side=-5, head=(6, 0),
                          front_toe=9, rear_toe=-18, rear_lift=0.015,
                          rh=k.hand(R, -0.38, 0.12, 0.28, pole=(0.9, 0.1, -0.3), wrist=-25), face="angry")
@@ -643,23 +803,45 @@ def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
                  (0.45, k.air(spin=200, rf=k.bfoot(R, 0.6, 0.5), lf=k.bfoot(Lf, -0.6, 0.5), rh=k.hand(R, 0.6, 0.0, 0.5), lh=k.hand(Lf, -0.6, 0.0, 0.5),
                               face="angry")), (0.75, k.air(spin=355)), (1.0, apex)]
     add(_seq("air_neutral", 8, 60, False, nair_keys, cat="aerial"))
-    add(_seq("air_forward", 10, 44, False, [(0.0, apex), (0.15, k.air(lean=-6, rh=k.hand(R, 0.45, -0.55, 0.15), rf=k.bfoot(R, 0.42, 0.57), lf=k.bfoot(Lf, -0.23, 0.82), face="angry")),
-                                            (0.3, k.air(lean=-16, rh=k.hand(R, -0.35, -0.76, 0.18, pole=(0.5, 0.2, -0.6)), rf=k.bfoot(R, 0.35, 0.48), lf=k.bfoot(Lf, -0.30, 0.79), face="angry")),
-                                            (0.5, k.air(lean=23, rh=k.hand(R, 0.94, -0.12, 0.08), lh=k.hand(Lf, -0.40, 0.25, 0.35),
-                                                        rf=k.bfoot(R, -0.35, 0.82), lf=k.bfoot(Lf, 0.48, 0.47), face="angry")),
-                                            (0.7, k.air(lean=18, rh=k.hand(R, 0.66, 0.45, -0.05), rf=k.bfoot(R, -0.22, 0.80), lf=k.bfoot(Lf, 0.32, 0.63))), (1.0, apex)], cat="aerial"))
-    add(_seq("air_back", 7, 62, False, [(0.0, apex), (0.3, k.air(lean=18, rf=k.bfoot(R, 0.42, 0.35), lf=k.bfoot(Lf, 0.05, 0.72), face="angry")),
-                                         (0.5, k.air(lean=38, head=(8, 0), rf=k.bfoot(R, -0.90, 0.24, toe=12), lf=k.bfoot(Lf, 0.25, 0.53),
-                                                     rh=k.hand(R, 0.48, 0.0, 0.45), lh=k.hand(Lf, 0.40, 0.40, 0.35), face="angry")),
-                                         (0.7, k.air(lean=23, rf=k.bfoot(R, -0.60, 0.48), lf=k.bfoot(Lf, 0.18, 0.66))), (1.0, apex)], cat="aerial"))
-    add(_seq("air_up", 7, 62, False, [(0.0, apex), (0.3, k.air(spin=-32, lean=-8, rf=k.bfoot(R, 0.48, 0.48), lf=k.bfoot(Lf, 0.12, 0.62), face="angry")),
-                                       (0.55, k.air(root=(0, 0.14, 0), spin=-142, lean=8, rf=k.bfoot(R, -0.30, 0.94, toe=-8), lf=k.bfoot(Lf, 0.32, 0.52),
-                                                    rh=k.hand(R, 0.38, 0.60, 0.26), lh=k.hand(Lf, 0.22, 0.68, 0.35), face="angry")),
-                                       (0.8, k.air(root=(0, 0.10, 0), spin=-265, rf=k.bfoot(R, 0.32, 0.59), lf=k.bfoot(Lf, 0.2, 0.61))), (1.0, apex)], cat="aerial"))
-    add(_seq("air_down", 7, 70, False, [(0.0, apex), (0.3, k.air(lean=-12, rf=k.bfoot(R, 0.42, 0.35), lf=k.bfoot(Lf, 0.32, 0.47), face="angry")),
-                                         (0.55, k.air(lean=9, rf=k.bfoot(R, 0.07, 0.97, toe=-25), lf=k.bfoot(Lf, -0.16, 0.90, toe=-22),
-                                                      rh=k.hand(R, 0.05, -0.70, 0.42), lh=k.hand(Lf, -0.10, -0.64, 0.42), face="angry", vis="o")),
-                                         (1.0, apex)], cat="aerial"))
+    # These rows step in the published parts by default. Keep the chamber,
+    # extension and recoil visible at that cadence, with an opposing bent
+    # limb that separates the striking silhouette from an ordinary jump.
+    fair_guard = k.hand(Lf, 0.24, 0.26, 0.25, pole=(0.45, 0.65, -0.5))
+    fair_keys = [(0.0, apex),
+                (0.15, k.air(lean=-6, head=(3, 0), rh=k.hand(R, 0.45, -0.55, 0.15), lh=fair_guard,
+                             rf=k.bfoot(R, 0.42, 0.50), lf=k.bfoot(Lf, -0.23, 0.82), face="determined")),
+                (0.3, k.air(lean=-16, head=(8, 0), rh=k.hand(R, -0.35, -0.76, 0.18, pole=(0.5, 0.2, -0.6)),
+                            lh=fair_guard, rf=k.bfoot(R, 0.42, 0.38), lf=k.bfoot(Lf, -0.30, 0.79), face="angry")),
+                (0.5, k.air(lean=23, head=(-16, 0), rh=k.hand(R, 0.94, -0.12, 0.08),
+                            lh=fair_guard, rf=k.bfoot(R, -0.35, 0.82), lf=k.bfoot(Lf, 0.48, 0.43), face="angry")),
+                (0.7, k.air(lean=18, head=(-10, 0), rh=k.hand(R, 0.62, 0.48, 0.10, wrist=12), lh=fair_guard,
+                            rf=k.bfoot(R, -0.22, 0.80), lf=k.bfoot(Lf, 0.35, 0.55))), (1.0, apex)]
+    add(_seq("air_forward", 10, 44, False, _sampled_landmarks(10, fair_keys), cat="aerial"))
+    bair_keys = [(0.0, apex),
+                (0.3, k.air(lean=12, head=(-5, 0), rf=k.bfoot(R, 0.35, 0.35), lf=k.bfoot(Lf, 0.05, 0.72),
+                            rh=k.hand(R, 0.40, -0.12, 0.25), lh=k.hand(Lf, 0.10, 0.25, 0.30), face="angry")),
+                (0.5, k.air(lean=34, head=(10, 0), rf=k.bfoot(R, -0.90, 0.24, toe=12), lf=k.bfoot(Lf, 0.38, 0.47),
+                            rh=k.hand(R, 0.58, 0.06, 0.18), lh=k.hand(Lf, 0.23, 0.33, 0.30), face="angry")),
+                (0.7, k.air(lean=20, head=(4, 0), rf=k.bfoot(R, -0.48, 0.48), lf=k.bfoot(Lf, 0.18, 0.62),
+                            rh=k.hand(R, 0.36, 0.15, 0.22), lh=k.hand(Lf, 0.02, 0.34, 0.30))), (1.0, apex)]
+    add(_seq("air_back", 7, 62, False, _sampled_landmarks(7, bair_keys), cat="aerial"))
+    uair_keys = [(0.0, apex),
+                (0.3, k.air(spin=-32, lean=-8, rf=k.bfoot(R, 0.50, 0.34), lf=k.bfoot(Lf, 0.20, 0.47),
+                            rh=k.hand(R, 0.28, 0.10, 0.22), lh=k.hand(Lf, -0.05, 0.35, 0.28), face="angry")),
+                (0.55, k.air(root=(0, 0.14, 0), spin=-142, lean=8, rf=k.bfoot(R, -0.20, 0.94, toe=-8), lf=k.bfoot(Lf, 0.44, 0.42, toe=5),
+                             rh=k.hand(R, 0.30, 0.48, 0.16), lh=k.hand(Lf, 0.08, 0.50, 0.22), face="angry")),
+                (0.8, k.air(root=(0, 0.10, 0), spin=-265, rf=k.bfoot(R, 0.40, 0.44), lf=k.bfoot(Lf, 0.10, 0.53),
+                            rh=k.hand(R, 0.32, 0.30, 0.22), lh=k.hand(Lf, -0.02, 0.42, 0.28))), (1.0, apex)]
+    add(_seq("air_up", 7, 62, False, _sampled_landmarks(7, uair_keys), cat="aerial"))
+    dair_keys = [(0.0, apex),
+                (0.3, k.air(lean=-12, head=(-2, 0), rf=k.bfoot(R, 0.42, 0.35), lf=k.bfoot(Lf, 0.32, 0.47),
+                            rh=k.hand(R, 0.36, 0.10, 0.24), lh=k.hand(Lf, -0.12, 0.45, 0.30), face="angry")),
+                (0.55, k.air(lean=6, head=(10, 0), rf=k.bfoot(R, 0.10, 0.96, toe=-18), lf=k.bfoot(Lf, -0.28, 0.72, toe=12),
+                             rh=k.hand(R, 0.40, 0.15, 0.18, pole=(0.4, 0.7, -0.3)),
+                             lh=k.hand(Lf, -0.30, 0.35, 0.32, pole=(0.6, 0.3, -0.6)), face="angry", vis="o")),
+                (0.78, k.air(lean=10, head=(4, 0), rf=k.bfoot(R, 0.22, 0.69), lf=k.bfoot(Lf, -0.22, 0.76),
+                             rh=k.hand(R, 0.20, 0.20, 0.25), lh=k.hand(Lf, -0.14, 0.40, 0.32))), (1.0, apex)]
+    add(_seq("air_down", 7, 70, False, _sampled_landmarks(7, dair_keys), cat="aerial"))
 
     # ---- specials and ranged -----------------------------------------------------------
     gather = k.crouch(0.1, lean=-6, rh=k.hand(R, -0.05, 0.5, 0.05, pole=(0.4, 0.4, -0.6)), lh=k.hand(Lf, -0.05, 0.52, 0.0, pole=(0.4, 0.4, -0.6)),
@@ -670,8 +852,15 @@ def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
     add(_seq("special_neutral", 8, 72, False, out["special"].keys, cat="special"))
     add(_seq("special_side", 10, 66, False, [(0.0, guard), (0.25, side_wind), (0.45, replace(dash_hit, root=(0.1 * k.H * 0, -0.12 * k.H * 0, 0.12 * k.H))),
                                               (0.7, dash_hit), (1.0, guard)], cat="special"))
+    # Consecutive turns stay below 180 degrees: pose blending follows the
+    # shortest angular path, so a lone 0 -> 360 pair would not turn at all.
+    spiral = k.air(root=(0, 0.14, 0), rh=k.hand(R, 0.25, -0.55, 0.16), lh=k.hand(Lf, 0.15, 0.22, 0.20),
+                   rf=k.bfoot(R, 0.38, 0.50), lf=k.bfoot(Lf, 0.10, 0.63), head=(-10, 0), face="angry")
     add(_seq("special_up", 12, 100, False, [(0.0, guard), (0.2, sup_wind), (0.4, replace(sup_hit, spin=0.0)),
-                                            (0.6, k.air(spin=360, rh=k.hand(R, 0.1, -0.95, 0.2, wrist=-30))), (0.8, falling), (1.0, falling)], cat="special"))
+                                            (5 / 11, replace(spiral, spin=90)), (6 / 11, replace(spiral, spin=180)),
+                                            (7 / 11, replace(spiral, spin=270)),
+                                            (8 / 11, k.air(spin=360, rh=k.hand(R, 0.1, -0.95, 0.2, wrist=-30))),
+                                            (0.8, falling), (1.0, falling)], cat="special"))
     add(_seq("special_down", 10, 48, False, [(0.0, guard), (0.3, sdn_wind), (0.5, sdn_hit), (0.8, sdn_hit), (1.0, guard)], cat="special"))
     add(_seq("final_smash", 12, 90, False, [(0.0, guard), (0.25, k.pose(root=(0, 0.03, 0), lean=-10, head=(-24, 0),
                                                                         rh=k.hand(R, 0.1, -0.95, 0.45, pole=(0.6, 0.2, -0.6)),
@@ -739,7 +928,9 @@ def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
     # Mid: doubled over the gut, the hips pushed back, the hands at the belly.
     hit_mid = k.pose(root=(-0.04, -0.05, 0), lean=30, head=(14, 0), rh=k.hand(R, 0.3, 0.75, 0.05, pole=(0.6, 0.4, -0.4)),
                      lh=k.hand(Lf, 0.25, 0.78, 0.1, pole=(0.6, 0.4, -0.4)), rf=k.foot(R, 0.1), lf=k.foot(Lf, -0.14), face="pained")
-    add(_seq("hit_mid", 5, 70, False, _even([stand, hit_mid, replace(hit_mid, lean=24, root=(-0.03, -0.045, 0))]), cat="reaction"))
+    # Pose.root stores (out, down, forward) centimetres, unlike Kit.pose's
+    # (forward, up, out) fractions of body height.
+    add(_seq("hit_mid", 5, 70, False, _even([stand, hit_mid, replace(hit_mid, lean=24, root=(0, 0.045 * k.H, -0.03 * k.H))]), cat="reaction"))
     # Low: the legs are struck out; one foot kicked up, the body tips back
     # and to the side, the arms flung out to catch the balance.
     def hit_low(lean: float, kick: float) -> Pose:

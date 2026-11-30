@@ -908,8 +908,15 @@ frames, so no clip pops. `build_library` holds the clip union of the cast and
 more (locomotion, air, wall/ledge/ladder, swim, defence, strikes, aerials,
 specials, grabs and throws, reactions, status, items, social and emotes,
 talk per emotion); each clip names the view the sheet draws it from (a
-ladder from behind, a chat at three-quarters). Every clip is audit-clean
-(`pose_audit`) in every view; the test suite holds that.
+ladder from behind, a chat at three-quarters). Use `pose_audit` and native
+frame previews to check the views a clip publishes. Review the other views
+before changing its turn policy.
+
+For shared pose work, see [platformer locomotion](docs/authoring/chargen_locomotion.md)
+and [action poses and review](docs/authoring/chargen_action_poses.md).
+`scripts/review_chargen_moves.py` renders selected rows with their normal rig
+and can compare a saved motion module at the published frame cadence. This
+review does not generate or publish the full cast.
 
 **Held items.** The runtime puts an item's grip on the hand part's pivot
 (the `near_grip` bone) and holds it ACROSS the fist: forward and 24° up with

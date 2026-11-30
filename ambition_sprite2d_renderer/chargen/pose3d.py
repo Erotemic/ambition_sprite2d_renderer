@@ -141,11 +141,16 @@ def blend(a: Pose, b: Pose, t: float, rest: "RestFrame", *, item_arc: bool = Fal
                            _lerp(ha.two_hand, hb.two_hand, t))
     feet = {}
     for side in set(a.feet) | set(b.feet):
-        fa = a.feet.get(side) or Foot(body=(b.feet.get(side) or Foot()).body)
-        fb = b.feet.get(side) or Foot(body=fa.body)
+        # An omitted foot means the REST ankle in world space, not a zero
+        # vector from the hip (which folds the entire leg at takeoff).
+        fa = a.feet.get(side) or Foot()
+        fb = b.feet.get(side) or Foot()
         if fa.body != fb.body:
-            # From planted to in the air: express both from the hip.
-            fa, fb = rest.foot_from_hip(side, fa), rest.foot_from_hip(side, fb)
+            # Express each planted endpoint relative to its own moving hip.
+            # Subtract its root offset before interpolation, so a crouched
+            # foot does not sink through the ground at the space switch.
+            fa = rest.foot_from_hip(side, fa, root=a.root, spin=a.spin)
+            fb = rest.foot_from_hip(side, fb, root=b.root, spin=b.spin)
         feet[side] = Foot(_arc(fa.at, fb.at, t) if fa.body else _lerp3(fa.at, fb.at, t), _lerp(fa.toe, fb.toe, t), norm3(_lerp3(fa.pole, fb.pole, t)), fa.body, _lerp(fa.roll, fb.roll, t))
     face = {k: _lerp(a.face.get(k, 0.0), b.face.get(k, 0.0), t) for k in set(a.face) | set(b.face)}
     extra = {k: _lerp(a.extra.get(k, 0.0), b.extra.get(k, 0.0), t) for k in set(a.extra) | set(b.extra)}
@@ -173,11 +178,22 @@ class RestFrame:
     def forearm_dir(self, side: str) -> Vec3:
         return norm3(sub3(self.j[f"{side}_handtip"], self.j[f"{side}_wrist"]))
 
-    def foot_from_hip(self, side: str, foot: Foot) -> Foot:
+    def foot_from_hip(self, side: str, foot: Foot, *, root: Vec3 = (0., 0., 0.), spin: float = 0.) -> Foot:
+        """Convert a planted ankle at a key into the pelvis frame.
+
+        The pelvis spin rotates its local sagittal plane; undo that rotation
+        as well as the root displacement. As with the rest of the solver,
+        off-axis views approximate 3D rotation with fixed-length 2D bones.
+        """
         if foot.body:
             return foot
-        rel = sub3(add3(self.j[f"{side}_ankle"], foot.at), self.j[f"{side}_hip"])
-        return Foot(rel, foot.toe, foot.pole, True)
+        rel = sub3(add3(self.j[f"{side}_ankle"], foot.at), add3(self.j[f"{side}_hip"], root))
+        a = math.radians(spin)
+        c, s = math.cos(a), math.sin(a)
+        def local(v):
+            x, y, z = v
+            return (x, c*y-s*z, s*y+c*z)
+        return Foot(local(rel), foot.toe-spin, local(foot.pole), True, foot.roll)
 
 
 # ---- 3D limb solve ----------------------------------------------------------------
