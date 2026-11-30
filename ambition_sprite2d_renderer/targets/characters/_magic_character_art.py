@@ -8,6 +8,8 @@ from __future__ import annotations
 import math
 from PIL import Image, ImageDraw
 
+from ...core.curves import bezier as bezier
+
 INK = '#29303a'
 
 
@@ -32,8 +34,6 @@ def track(t,keys):
     for (a,x),(b,y) in zip(keys,keys[1:]):
         if t<=b: return lerp(x,y,smooth((t-a)/(b-a)))
     return keys[-1][1]
-def bezier(p0,p1,p2,p3,n=20):
-    return [mix(mix(mix(p0,p1,t),mix(p1,p2,t),t),mix(mix(p1,p2,t),mix(p2,p3,t),t),t) for t in (i/n for i in range(n+1))]
 def phase(i,n,loop): return i/max(1,n if loop else n-1)
 
 
