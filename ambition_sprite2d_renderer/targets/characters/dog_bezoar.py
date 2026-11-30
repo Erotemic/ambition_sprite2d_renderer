@@ -1,4 +1,4 @@
-"""Bezoar: a tall, lanky fawn dog, with a dark mask, ears that fold at the end, and its tongue out.
+"""Bezoar: a tall, lanky fawn dog, with a dark mask, ears that fold at the end, and a resting tongue in its articulated jaw.
 
 Drawn from a photograph of a dog of Jon's (2026-10-13). The drawing is
 ``data/characters/dog_bezoar/dog_bezoar_side.svg``. The joints and the motion are the
@@ -18,7 +18,7 @@ ACTOR_METADATA = _house_dog.actor_metadata(
     {"character_id": "npc_dog_bezoar", "display_name": "Bezoar"},
     [
         "Bezoar, tall and lanky (40 lb): a fawn dog on long legs, with a dark mask on its muzzle.",
-        "Ears that stand up and fold at the end, a tongue that hangs out.",
+        "Ears that stand up and fold at the end; a rigid hinged jaw with a resting tongue.",
         "A brown collar with a pattern, a brass tag and a blue tag in the shape of a bone.",
     ],
 )

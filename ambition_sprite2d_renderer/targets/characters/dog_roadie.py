@@ -1,4 +1,4 @@
-"""Roadie: a cattle dog, with a tan head and legs, a blue-grey saddle, a white end to its tail.
+"""Roadie: a cattle dog, with a tan head and legs, a salt-and-pepper blue-grey saddle, a pale end to its tail.
 
 Drawn from a photograph of a dog of Jon's (2026-10-13). The drawing is
 ``data/characters/dog_roadie/dog_roadie_side.svg``. The joints and the motion are the
@@ -18,7 +18,7 @@ ACTOR_METADATA = _house_dog.actor_metadata(
     {"character_id": "npc_dog_roadie", "display_name": "Roadie"},
     [
         "Roadie, the biggest of the three (50 lb): a cattle dog with a tan head and legs, and a blue-grey saddle with pale flecks.",
-        "A ruff at the neck, a brush of a tail with a white end, an orange collar.",
+        "A ruff at the neck, a brush of a tail with a pale end, a brown leather collar.",
     ],
 )
 
