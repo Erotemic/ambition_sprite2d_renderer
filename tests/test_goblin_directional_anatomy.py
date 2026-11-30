@@ -3,8 +3,10 @@ from pathlib import Path
 from math import dist
 import pytest
 from PIL import Image, ImageChops
-from ambition_sprite2d_renderer.authoring import shape_rig
+from ambition_sprite2d_renderer.authoring import rigdoc, shape_rig
+from ambition_sprite2d_renderer.authoring.facing_rows import FacingRows
 from ambition_sprite2d_renderer.authoring.part_flipbook import build_rig_flipbook
+from ambition_sprite2d_renderer.core.measure import measure_body_metrics
 from ambition_sprite2d_renderer.registry import CharacterJob
 from ambition_sprite2d_renderer.targets.characters import _goblin_direction as direction, _goblin_look as look, _goblin_moves as moves
 from ambition_sprite2d_renderer.targets.characters.goblin_side import GoblinEnemyGenerator, GoblinPose, SideGoblinGenerator, _rot
@@ -67,18 +69,38 @@ def test_turn_row_publishes_parts(target,cfg):
     assert [p.yaw for p in poses]==[0.,.5,1.,.5,0.]
     assert [p.head_yaw for p in poses]==[0.,.5,1.,.5,0.]
     assert [p.turn_mirror for p in poses]==[True,True,False,False,False]
+    publication = FacingRows.from_animations(gen.animations(), ['idle', 'turnaround'], alternate=True)
+    draw, reference = gen.sheet_frames(spec, job, size, publication)
+
     def render(a,i,count):
-        im=gen.render_animation_frame(spec,a,i,count,size,supersample=3)
+        im = draw(a, i)
         x,y,r,b=im.getchannel('A').getbbox()
         assert min(x,y,size[0]-r,size[1]-b)>0,(target,a,i)
         return im
     frames=[render('turnaround',i,n) for i in range(n)]
     assert len({im.tobytes() for im in frames})==5
-    assert frames[-1].tobytes()==gen.render_animation_frame(spec,'idle',0,gen.animations()['idle']['frames'],size,supersample=3).tobytes()
-    book=build_rig_flipbook(gen.name,[('turnaround',n,anim['duration_ms'])],render,None,
-                            gen._figure(spec,1.)[1],size,(),paint=True)
+    alternate = [render('turnaround~mirrored', i, n) for i in range(n)]
+    right_idle = draw('idle', 0)
+    left_idle = draw('idle~mirrored', 0)
+    assert reference.tobytes() == right_idle.tobytes()
+    left_to_right = round(2 * measure_body_metrics(reference)['feet_pixel']['x'] - size[0])
+
+    def rebase(frame, offset):
+        canvas = Image.new('RGBA', size)
+        rigdoc.composite_canvas(canvas, frame, (offset, 0))
+        return canvas.tobytes()
+
+    assert frames[0].tobytes() == rebase(left_idle, left_to_right)
+    assert frames[-1].tobytes() == right_idle.tobytes()
+    assert alternate[0].tobytes() == rebase(right_idle, -left_to_right)
+    assert alternate[-1].tobytes() == left_idle.tobytes()
+    assert [rebase(frame, 0) for frame in alternate] == [
+        rebase(frame, -left_to_right) for frame in reversed(frames)
+    ]
+    rows = [(name, n, anim['duration_ms']) for name in ('turnaround', 'turnaround~mirrored')]
+    book=build_rig_flipbook(gen.name,rows,render,None,gen._figure(spec,1.)[1],size,(),paint=True)
     book.pack();assert not book.baked_clips
-    assert book.frame_count()==5
+    assert book.frame_count()==10
     _,draws=book.clips['turnaround']
     assert len({d.part for frame in draws[1:4] for d in frame if d.track=='head'})>=2
     assert all(any(d.track=='torso' for d in frame) for frame in draws)
@@ -94,6 +116,30 @@ def test_front_limb_depth_is_not_skin_identity():
     near=direction.limb_tones(pal,True,.5)[0]
     far=direction.limb_tones(pal,False,.5)[0]
     assert 0 < dist(near,far) < dist(pal['skin'],pal['skin_far'])
+
+
+@pytest.mark.parametrize('heavy', [False, True])
+def test_opposite_profile_places_the_same_weapon_hand_on_the_far_plane(heavy):
+    gen = GoblinEnemyGenerator(heavy)
+    job = CharacterJob.load(CONFIG / ('review/goblin_brute_hammer.yaml' if heavy else 'goblin_intro_raider.yaml'))
+    spec = gen.sample_spec(job)
+    size = (job.render.frame_width, job.render.frame_height)
+    for row in ('walk', 'attack_side'):
+        count = gen.animations()[row]['frames']
+        for index in range(count):
+            pose = gen.pose_for_animation(row, index, count)
+            layout = gen._layout(spec, pose, 1.0)
+            opposite = gen._layout(spec, pose, 1.0, other_side=True)
+            assert opposite['weapon_side'] == 'far' and opposite['support_side'] == 'near'
+            assert opposite['far_arm'] == layout['near_arm']
+            assert opposite['near_arm'] == layout['far_arm']
+            assert opposite['near_leg'] == layout['far_leg']
+            assert opposite['chest']['far'] == layout['chest']['near']
+            assert gen._strike_points(spec, row, pose, 1.0, layout=opposite) == gen._strike_points(spec, row, pose, 1.0)
+        front = gen.render_frame(spec, row, count // 2, size, job)
+        back = gen.render_alternate_frame(spec, row, count // 2, size, job)
+        assert back.getchannel('A').getbbox()
+        assert back.tobytes() != front.transpose(Image.Transpose.FLIP_LEFT_RIGHT).tobytes()
 
 
 @pytest.mark.parametrize('heavy',[False,True])

@@ -101,6 +101,7 @@ def build_spritesheet(
     src_fh = max(1, round(job.render.frame_height * render_scale))
     label_w = max(0, job.render.label_width)
     border = max(0, job.render.border)
+    render, body_reference = generator.sheet_frames(spec, job, (src_fw, src_fh), publication)
 
     # Pass 1: render every frame at full canvas size and accumulate the
     # union of opaque-pixel bboxes.
@@ -108,19 +109,19 @@ def build_spritesheet(
     union_min_x, union_min_y = src_fw, src_fh
     union_max_x, union_max_y = 0, 0
     any_visible = False
+    if body_reference is not None and (bbox := body_reference.getbbox()) is not None:
+        union_min_x, union_min_y, union_max_x, union_max_y = bbox
+        any_visible = True
     flipbook = None
     if parts_as is not None:
-        flipbook, frame_of = _record_part_first(generator, spec, job, parts_as, publication, (src_fw, src_fh))
+        flipbook, frame_of = _record_part_first(render, parts_as, publication, (src_fw, src_fh))
+    else:
+        frame_of = render
     for animation in selected:
         info = animations[animation]
         row_frames: List[Image.Image] = []
         for frame_index in range(info["frames"]):
-            if flipbook is not None:
-                frame = frame_of(animation, frame_index)
-            else:
-                frame = publication.render(
-                    generator, spec, animation, frame_index, (src_fw, src_fh), job
-                )
+            frame = frame_of(animation, frame_index)
             row_frames.append(frame)
             bbox = frame.getbbox()
             if bbox is not None:
@@ -203,7 +204,8 @@ def build_spritesheet(
             "dialogue_hints": job.dialogue_hints,
         },
     )
-    body_metric_frame: Image.Image | None = None
+    crop_box = (crop_min_x, crop_min_y, crop_max_x, crop_max_y)
+    body_metric_frame = body_reference.crop(crop_box) if body_reference is not None else None
     # Per-animation union VISIBLE boxes (`visible_bbox`) in source canvas
     # coords (before the sheet-wide crop) → per-animation hurtboxes.
     # Layout-independent.
@@ -213,7 +215,7 @@ def build_spritesheet(
         anim_bbox: Tuple[int, int, int, int] | None = None
         row_imgs: List[Image.Image] = []
         for src_frame in rendered[row_idx]:
-            cropped = src_frame.crop((crop_min_x, crop_min_y, crop_max_x, crop_max_y))
+            cropped = src_frame.crop(crop_box)
             row_imgs.append(cropped)
             src_bbox = visible_bbox(src_frame)
             if src_bbox is not None:
@@ -494,7 +496,7 @@ def generator_tween_rows(name: str, publication) -> List[str]:
     return publication.tween_rows(LOCOMOTION_LOOPS if declared is None else declared)
 
 
-def _record_part_first(generator, spec, job, name: str, publication, size):
+def _record_part_first(paint_frame, name: str, publication, size):
     """Pass 1 of a part-first generator sheet: its part flipbook, recorded and
     not painted, at the source canvas with the origin at its corner, and the
     frame the sheet measures for each (row, index): redrawn from the
@@ -509,7 +511,7 @@ def _record_part_first(generator, spec, job, name: str, publication, size):
 
     def render(animation: str, index: int, count: int) -> Image.Image:
         del count
-        return publication.render(generator, spec, animation, index, size, job)
+        return paint_frame(animation, index)
 
     try:
         flipbook = build_rig_flipbook(name, rows, render, None, (0.0, 0.0), size, tweened, paint=False)
@@ -521,7 +523,7 @@ def _record_part_first(generator, spec, job, name: str, publication, size):
 
         _audit_part_first(name, rows, flipbook, render, None)
     first = (rows[0][0], 0)
-    painted = publication.render(generator, spec, first[0], 0, size, job).convert("RGBA")
+    painted = paint_frame(*first).convert("RGBA")
 
     def frame_of(animation: str, index: int) -> Image.Image:
         return painted if (animation, index) == first else flipbook.recompose(animation, index)
@@ -642,10 +644,11 @@ def publish_generator_flipbook(
     if pairs != publication.mirror_of:
         raise ValueError("Alternate-facing rows differ from the sheet manifest")
     tween_rows = generator_tween_rows(name, publication)
+    paint_frame, _ = generator.sheet_frames(spec, job, size, publication)
 
     def render(animation: str, index: int, count: int) -> Image.Image:
         del count
-        return publication.render(generator, spec, animation, index, size, job)
+        return paint_frame(animation, index)
 
     offset = {"dx": -int(crop["offset"]["x"]), "dy": -int(crop["offset"]["y"])}
     return publish_rig_flipbook(

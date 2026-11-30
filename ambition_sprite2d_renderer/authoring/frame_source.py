@@ -142,6 +142,8 @@ class GeneratedFrameSource:
         self._spec = generator.sample_spec(job)
         self.target = generator.target or job.target
         self._publication = generator.publication_rows()
+        self._paint_size = None
+        self._paint_frame = None
 
     def animations(self) -> Dict[str, Dict[str, int]]:
         return dict(self._publication.animations)
@@ -156,14 +158,15 @@ class GeneratedFrameSource:
         del count  # The generator uses the original row clock.
         w, h = size
         short = max(1, min(w, h))
-        if short >= _MIN_RENDER_PX:
-            return self._publication.render(self._generator, self._spec, animation, index, size, self._job)
-        # Render detail at a safe internal resolution, then downsample to the
-        # requested (small) size.
-        scale = _MIN_RENDER_PX / short
-        internal = (max(1, round(w * scale)), max(1, round(h * scale)))
-        big = self._publication.render(self._generator, self._spec, animation, index, internal, self._job)
-        return big.resize(size, Image.Resampling.LANCZOS)
+        internal = size
+        if short < _MIN_RENDER_PX:
+            scale = _MIN_RENDER_PX / short
+            internal = (max(1, round(w * scale)), max(1, round(h * scale)))
+        if self._paint_size != internal:
+            self._paint_frame, _ = self._generator.sheet_frames(self._spec, self._job, internal, self._publication)
+            self._paint_size = internal
+        frame = self._paint_frame(animation, index)
+        return frame if internal == size else frame.resize(size, Image.Resampling.LANCZOS)
 
     def canonical_pose(self) -> Tuple[str, int]:
         return self._generator.canonical_pose()

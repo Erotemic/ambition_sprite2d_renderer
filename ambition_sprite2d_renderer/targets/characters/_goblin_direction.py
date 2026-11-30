@@ -168,10 +168,21 @@ def _surface_polygon(g, points):
     return out
 
 
-def torso(painter, S, yaw, *, opposite=False):
+def swap_chest_depth(chest):
+    """Put the same shoulder sockets on the opposite camera planes."""
+    return dict(chest, near=chest['far'], far=chest['near'])
+
+
+def torso(painter, S, yaw, *, opposite=False, swapped_depth=False):
     yaw=chest_yaw(0.,yaw)
-    return L.piece(painter.key('directional_torso',yaw,opposite), 35,S,
-                   lambda p: _paint_torso(p,painter,chest_geometry(painter.L,yaw),opposite=opposite))
+
+    def paint(p):
+        chest = chest_geometry(painter.L, yaw)
+        if swapped_depth:
+            chest = swap_chest_depth(chest)
+        _paint_torso(p, painter, chest, opposite=opposite)
+
+    return L.piece(painter.key('directional_torso',yaw,opposite,swapped_depth), 35,S,paint)
 
 
 def _paint_torso(p, painter, g, *, opposite=False):

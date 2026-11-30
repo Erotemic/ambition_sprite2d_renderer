@@ -177,8 +177,9 @@ def test_rig_document_forwards_actor_metadata_to_sheet_builder(monkeypatch, tmp_
 def test_adapter_manifest_publishes_character_notes(monkeypatch):
     from ambition_sprite2d_renderer.authoring import sheet as sheet_module
     from ambition_sprite2d_renderer.authoring import sheet_build as sheet_build_module
+    from ambition_sprite2d_renderer.authoring.generator import CharacterGenerator
 
-    class FakeGenerator:
+    class FakeGenerator(CharacterGenerator):
         def sample_spec(self, _job):
             return object()
 

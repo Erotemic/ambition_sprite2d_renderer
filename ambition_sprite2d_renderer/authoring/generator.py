@@ -120,6 +120,13 @@ class CharacterGenerator:
 
     # -- frame rendering --------------------------------------------------
 
+    def sheet_frames(self, spec, job, size, publication):
+        """Return the frame painter and an optional reference for the body measurements."""
+        def render(animation, index):
+            return publication.render(self, spec, animation, index, size, job)
+
+        return render, None
+
     def render_frame(
         self,
         spec: Any,
