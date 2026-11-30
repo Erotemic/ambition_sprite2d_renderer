@@ -20,8 +20,10 @@ from ._magic_character_art import smooth, track
 TARGET_NAME = 'math_show_car'
 FRAME_SIZE = (420, 208)
 GROUND = 199.
-# Preserve the earlier prize's logical scale, not the width of smoke or bow.
-BODY_BOX = (5, 94, 415, 206)
+# The car at rest, windshield to tyre contact: not the width of smoke or bow.
+# The sizing reads the idle pose's box and the boss draw centres this one, so
+# the two must agree or the car floats over its body.
+BODY_BOX = (5, 71, 415, 202)
 SIDE_YAW = 77.
 # Slightly more frontal combat view to keep both the face and bumper readable.
 BOSS_YAW = 66.
