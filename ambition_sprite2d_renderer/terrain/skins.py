@@ -865,6 +865,10 @@ def breakable_brick(skin: Skin) -> Image.Image:
 
 
 def fill(skin: Skin) -> Image.Image:
+    if skin.key == "barrow_vault":
+        from . import barrow_skin
+
+        return barrow_skin.fill(skin)
     tile = Tile(FILL, True, True, skin.key, "fill")
     rng = tile.rng
     if skin.material == "panel":
@@ -2706,6 +2710,10 @@ def fill(skin: Skin) -> Image.Image:
 
 
 def cap(skin: Skin) -> Image.Image:
+    if skin.key == "barrow_vault":
+        from . import barrow_skin
+
+        return barrow_skin.cap(skin)
     tile = Tile(CAP, True, False, skin.key, "cap")
     rng = tile.rng
     s = CAP_SURFACE
@@ -3904,6 +3912,10 @@ def cap(skin: Skin) -> Image.Image:
 
 
 def under(skin: Skin) -> Image.Image:
+    if skin.key == "barrow_vault":
+        from . import barrow_skin
+
+        return barrow_skin.under(skin)
     tile = Tile(UNDER, True, False, skin.key, "under")
     rng = tile.rng
     e = UNDER_EDGE
@@ -4060,6 +4072,10 @@ def side(skin: Skin) -> Image.Image:
 
 
 def oneway(skin: Skin) -> Image.Image:
+    if skin.key == "barrow_vault":
+        from . import barrow_skin
+
+        return barrow_skin.oneway(skin)
     tile = Tile(ONEWAY, True, False, skin.key, "oneway")
     rng = tile.rng
     y = tile.y
