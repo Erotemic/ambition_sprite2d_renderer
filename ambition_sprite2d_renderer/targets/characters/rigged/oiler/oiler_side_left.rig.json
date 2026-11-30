@@ -217,6 +217,40 @@
  ],
  "parts": [
   {
+   "name": "wrap_back",
+   "bone": "head",
+   "z": 4.0,
+   "kind": "sprite",
+   "include": [
+    "side_left-wrap-back-1",
+    "side_left-wrap-back-2",
+    "side_left-wrap-back-3",
+    "side_left-wrap-back-4",
+    "side_left-wrap-back-5",
+    "side_left-wrap-back-6",
+    "side_left-wrap-back-7",
+    "side_left-wrap-back-8",
+    "side_left-wrap-back-9",
+    "side_left-wrap-back-10",
+    "side_left-wrap-back-11",
+    "side_left-wrap-back-12",
+    "side_left-wrap-back-13",
+    "side_left-wrap-back-14",
+    "side_left-wrap-back-15",
+    "side_left-wrap-back-16",
+    "side_left-wrap-back-17",
+    "side_left-wrap-back-18",
+    "side_left-wrap-back-19",
+    "side_left-wrap-back-20"
+   ],
+   "pivot": [
+    2519.0,
+    244.0
+   ],
+   "rest_angle": 0.0,
+   "svg_source_order": 0
+  },
+  {
    "name": "far_arm_l",
    "bone": "far_arm_l",
    "z": 6.0,
@@ -238,7 +272,7 @@
     314.0
    ],
    "rest_angle": 76.6075,
-   "svg_source_order": 0
+   "svg_source_order": 1
   },
   {
    "name": "far_arm_u",
@@ -262,7 +296,7 @@
     262.0
    ],
    "rest_angle": 96.5819,
-   "svg_source_order": 1
+   "svg_source_order": 2
   },
   {
    "name": "far_hand",
@@ -270,50 +304,14 @@
    "z": 8.0,
    "kind": "sprite",
    "include": [
-    "side_left-far-hand-1",
-    "side_left-far-hand-2",
-    "side_left-far-hand-3",
-    "side_left-far-hand-4",
-    "side_left-far-hand-5",
-    "side_left-far-hand-6",
-    "side_left-far-hand-7",
-    "side_left-far-hand-8",
-    "side_left-far-hand-9",
-    "side_left-far-hand-10",
-    "side_left-far-hand-11",
-    "side_left-far-hand-12",
-    "side_left-far-hand-13",
-    "side_left-far-hand-14",
-    "side_left-far-hand-15",
-    "side_left-far-hand-16",
-    "side_left-far-hand-17",
-    "side_left-far-hand-18",
-    "side_left-far-hand-19",
-    "side_left-far-hand-20",
-    "side_left-far-hand-21",
-    "side_left-far-hand-22",
-    "side_left-far-hand-23",
-    "side_left-far-hand-24",
-    "side_left-far-hand-25",
-    "side_left-far-hand-26",
-    "side_left-far-hand-27",
-    "side_left-far-hand-28",
-    "side_left-far-hand-29",
-    "side_left-far-hand-30",
-    "side_left-far-hand-31",
-    "side_left-far-hand-32",
-    "side_left-far-hand-33",
-    "side_left-far-hand-34",
-    "side_left-far-hand-35",
-    "side_left-far-hand-36",
-    "side_left-far-hand-37"
+    "side_left-far-hand-1"
    ],
    "pivot": [
     2506.0,
     356.0
    ],
    "rest_angle": 76.6513,
-   "svg_source_order": 2
+   "svg_source_order": 3
   },
   {
    "name": "far_skirt",
@@ -325,14 +323,20 @@
     "side_left-far-skirt-2",
     "side_left-far-skirt-3",
     "side_left-far-skirt-4",
-    "side_left-far-skirt-5"
+    "side_left-far-skirt-5",
+    "side_left-far-skirt-6",
+    "side_left-far-skirt-7",
+    "side_left-far-skirt-8",
+    "side_left-far-skirt-9",
+    "side_left-far-skirt-10",
+    "side_left-far-skirt-11"
    ],
    "pivot": [
     2502.0,
     348.0
    ],
    "rest_angle": 91.6847,
-   "svg_source_order": 3
+   "svg_source_order": 4
   },
   {
    "name": "far_leg_u",
@@ -351,7 +355,7 @@
     348.0
    ],
    "rest_angle": 91.6847,
-   "svg_source_order": 4
+   "svg_source_order": 5
   },
   {
    "name": "far_leg_l",
@@ -368,14 +372,15 @@
     "side_left-far-shin-7",
     "side_left-far-shin-8",
     "side_left-far-shin-9",
-    "side_left-far-shin-10"
+    "side_left-far-shin-10",
+    "side_left-far-shin-11"
    ],
    "pivot": [
     2500.0,
     416.0
    ],
    "rest_angle": 96.7098,
-   "svg_source_order": 5
+   "svg_source_order": 6
   },
   {
    "name": "far_leg_foot",
@@ -387,14 +392,18 @@
     "side_left-far-foot-2",
     "side_left-far-foot-3",
     "side_left-far-foot-4",
-    "side_left-far-foot-5"
+    "side_left-far-foot-5",
+    "side_left-far-foot-6",
+    "side_left-far-foot-7",
+    "side_left-far-foot-8",
+    "side_left-far-foot-9"
    ],
    "pivot": [
     2492.0,
     484.0
    ],
    "rest_angle": 26.5651,
-   "svg_source_order": 6
+   "svg_source_order": 7
   },
   {
    "name": "pelvis_yoke",
@@ -414,7 +423,7 @@
     348.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 7
+   "svg_source_order": 8
   },
   {
    "name": "near_leg_u",
@@ -427,14 +436,16 @@
     "side_left-near-thigh-3",
     "side_left-near-thigh-4",
     "side_left-near-thigh-5",
-    "side_left-near-thigh-6"
+    "side_left-near-thigh-6",
+    "side_left-near-thigh-7",
+    "side_left-near-thigh-8"
    ],
    "pivot": [
     2518.0,
     348.0
    ],
    "rest_angle": 84.9575,
-   "svg_source_order": 8
+   "svg_source_order": 9
   },
   {
    "name": "near_leg_l",
@@ -454,14 +465,16 @@
     "side_left-near-shin-10",
     "side_left-near-shin-11",
     "side_left-near-shin-12",
-    "side_left-near-shin-13"
+    "side_left-near-shin-13",
+    "side_left-near-shin-14",
+    "side_left-near-shin-15"
    ],
    "pivot": [
     2524.0,
     416.0
    ],
    "rest_angle": 94.2054,
-   "svg_source_order": 9
+   "svg_source_order": 10
   },
   {
    "name": "near_leg_foot",
@@ -475,14 +488,17 @@
     "side_left-near-foot-4",
     "side_left-near-foot-5",
     "side_left-near-foot-6",
-    "side_left-near-foot-7"
+    "side_left-near-foot-7",
+    "side_left-near-foot-8",
+    "side_left-near-foot-9",
+    "side_left-near-foot-10"
    ],
    "pivot": [
     2519.0,
     484.0
    ],
    "rest_angle": 26.5651,
-   "svg_source_order": 10
+   "svg_source_order": 11
   },
   {
    "name": "vest",
@@ -513,7 +529,7 @@
     300.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 11
+   "svg_source_order": 12
   },
   {
    "name": "gown",
@@ -536,114 +552,14 @@
     "side_left-gown-13",
     "side_left-gown-14",
     "side_left-gown-15",
-    "side_left-gown-16",
-    "side_left-gown-17",
-    "side_left-gown-18",
-    "side_left-gown-19",
-    "side_left-gown-20",
-    "side_left-gown-21",
-    "side_left-gown-22",
-    "side_left-gown-23",
-    "side_left-gown-24",
-    "side_left-gown-25",
-    "side_left-gown-26",
-    "side_left-gown-27",
-    "side_left-gown-28",
-    "side_left-gown-29",
-    "side_left-gown-30",
-    "side_left-gown-31",
-    "side_left-gown-32",
-    "side_left-gown-33",
-    "side_left-gown-34",
-    "side_left-gown-35",
-    "side_left-gown-36",
-    "side_left-gown-37",
-    "side_left-gown-38",
-    "side_left-gown-39",
-    "side_left-gown-40",
-    "side_left-gown-41",
-    "side_left-gown-42",
-    "side_left-gown-43",
-    "side_left-gown-44",
-    "side_left-gown-45",
-    "side_left-gown-46",
-    "side_left-gown-47",
-    "side_left-gown-48",
-    "side_left-gown-49",
-    "side_left-gown-50",
-    "side_left-gown-51",
-    "side_left-gown-52",
-    "side_left-gown-53",
-    "side_left-gown-54",
-    "side_left-gown-55",
-    "side_left-gown-56",
-    "side_left-gown-57",
-    "side_left-gown-58",
-    "side_left-gown-59",
-    "side_left-gown-60",
-    "side_left-gown-61",
-    "side_left-gown-62",
-    "side_left-gown-63",
-    "side_left-gown-64",
-    "side_left-gown-65",
-    "side_left-gown-66",
-    "side_left-gown-67",
-    "side_left-gown-68",
-    "side_left-gown-69",
-    "side_left-gown-70",
-    "side_left-gown-71",
-    "side_left-gown-72",
-    "side_left-gown-73",
-    "side_left-gown-74",
-    "side_left-gown-75",
-    "side_left-gown-76",
-    "side_left-gown-77",
-    "side_left-gown-78",
-    "side_left-gown-79",
-    "side_left-gown-80",
-    "side_left-gown-81",
-    "side_left-gown-82",
-    "side_left-gown-83",
-    "side_left-gown-84",
-    "side_left-gown-85",
-    "side_left-gown-86",
-    "side_left-gown-87",
-    "side_left-gown-88",
-    "side_left-gown-89",
-    "side_left-gown-90",
-    "side_left-gown-91",
-    "side_left-gown-92",
-    "side_left-gown-93",
-    "side_left-gown-94",
-    "side_left-gown-95",
-    "side_left-gown-96",
-    "side_left-gown-97",
-    "side_left-gown-98",
-    "side_left-gown-99",
-    "side_left-gown-100",
-    "side_left-gown-101",
-    "side_left-gown-102",
-    "side_left-gown-103",
-    "side_left-gown-104",
-    "side_left-gown-105",
-    "side_left-gown-106",
-    "side_left-gown-107",
-    "side_left-gown-108",
-    "side_left-gown-109",
-    "side_left-gown-110",
-    "side_left-gown-111",
-    "side_left-gown-112",
-    "side_left-gown-113",
-    "side_left-gown-114",
-    "side_left-gown-115",
-    "side_left-gown-116"
+    "side_left-gown-16"
    ],
    "pivot": [
     2510.0,
     300.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 12
+   "svg_source_order": 13
   },
   {
    "name": "near_skirt",
@@ -679,138 +595,14 @@
     "side_left-near-skirt-26",
     "side_left-near-skirt-27",
     "side_left-near-skirt-28",
-    "side_left-near-skirt-29",
-    "side_left-near-skirt-30",
-    "side_left-near-skirt-31",
-    "side_left-near-skirt-32",
-    "side_left-near-skirt-33",
-    "side_left-near-skirt-34",
-    "side_left-near-skirt-35",
-    "side_left-near-skirt-36",
-    "side_left-near-skirt-37",
-    "side_left-near-skirt-38",
-    "side_left-near-skirt-39",
-    "side_left-near-skirt-40",
-    "side_left-near-skirt-41",
-    "side_left-near-skirt-42",
-    "side_left-near-skirt-43",
-    "side_left-near-skirt-44",
-    "side_left-near-skirt-45",
-    "side_left-near-skirt-46",
-    "side_left-near-skirt-47",
-    "side_left-near-skirt-48",
-    "side_left-near-skirt-49",
-    "side_left-near-skirt-50",
-    "side_left-near-skirt-51",
-    "side_left-near-skirt-52",
-    "side_left-near-skirt-53",
-    "side_left-near-skirt-54",
-    "side_left-near-skirt-55",
-    "side_left-near-skirt-56",
-    "side_left-near-skirt-57",
-    "side_left-near-skirt-58",
-    "side_left-near-skirt-59",
-    "side_left-near-skirt-60",
-    "side_left-near-skirt-61",
-    "side_left-near-skirt-62",
-    "side_left-near-skirt-63",
-    "side_left-near-skirt-64",
-    "side_left-near-skirt-65",
-    "side_left-near-skirt-66",
-    "side_left-near-skirt-67",
-    "side_left-near-skirt-68",
-    "side_left-near-skirt-69",
-    "side_left-near-skirt-70",
-    "side_left-near-skirt-71",
-    "side_left-near-skirt-72",
-    "side_left-near-skirt-73",
-    "side_left-near-skirt-74",
-    "side_left-near-skirt-75",
-    "side_left-near-skirt-76",
-    "side_left-near-skirt-77",
-    "side_left-near-skirt-78",
-    "side_left-near-skirt-79",
-    "side_left-near-skirt-80",
-    "side_left-near-skirt-81",
-    "side_left-near-skirt-82",
-    "side_left-near-skirt-83",
-    "side_left-near-skirt-84",
-    "side_left-near-skirt-85",
-    "side_left-near-skirt-86",
-    "side_left-near-skirt-87",
-    "side_left-near-skirt-88",
-    "side_left-near-skirt-89",
-    "side_left-near-skirt-90",
-    "side_left-near-skirt-91",
-    "side_left-near-skirt-92",
-    "side_left-near-skirt-93",
-    "side_left-near-skirt-94",
-    "side_left-near-skirt-95",
-    "side_left-near-skirt-96",
-    "side_left-near-skirt-97",
-    "side_left-near-skirt-98",
-    "side_left-near-skirt-99",
-    "side_left-near-skirt-100",
-    "side_left-near-skirt-101",
-    "side_left-near-skirt-102",
-    "side_left-near-skirt-103",
-    "side_left-near-skirt-104",
-    "side_left-near-skirt-105",
-    "side_left-near-skirt-106",
-    "side_left-near-skirt-107",
-    "side_left-near-skirt-108",
-    "side_left-near-skirt-109",
-    "side_left-near-skirt-110",
-    "side_left-near-skirt-111",
-    "side_left-near-skirt-112",
-    "side_left-near-skirt-113",
-    "side_left-near-skirt-114",
-    "side_left-near-skirt-115",
-    "side_left-near-skirt-116",
-    "side_left-near-skirt-117",
-    "side_left-near-skirt-118",
-    "side_left-near-skirt-119",
-    "side_left-near-skirt-120",
-    "side_left-near-skirt-121",
-    "side_left-near-skirt-122",
-    "side_left-near-skirt-123",
-    "side_left-near-skirt-124",
-    "side_left-near-skirt-125",
-    "side_left-near-skirt-126",
-    "side_left-near-skirt-127",
-    "side_left-near-skirt-128",
-    "side_left-near-skirt-129",
-    "side_left-near-skirt-130",
-    "side_left-near-skirt-131",
-    "side_left-near-skirt-132",
-    "side_left-near-skirt-133",
-    "side_left-near-skirt-134",
-    "side_left-near-skirt-135",
-    "side_left-near-skirt-136",
-    "side_left-near-skirt-137",
-    "side_left-near-skirt-138",
-    "side_left-near-skirt-139",
-    "side_left-near-skirt-140",
-    "side_left-near-skirt-141",
-    "side_left-near-skirt-142",
-    "side_left-near-skirt-143",
-    "side_left-near-skirt-144",
-    "side_left-near-skirt-145",
-    "side_left-near-skirt-146",
-    "side_left-near-skirt-147",
-    "side_left-near-skirt-148",
-    "side_left-near-skirt-149",
-    "side_left-near-skirt-150",
-    "side_left-near-skirt-151",
-    "side_left-near-skirt-152",
-    "side_left-near-skirt-153"
+    "side_left-near-skirt-29"
    ],
    "pivot": [
     2518.0,
     348.0
    ],
    "rest_angle": 84.9575,
-   "svg_source_order": 13
+   "svg_source_order": 14
   },
   {
    "name": "apron",
@@ -832,14 +624,107 @@
     "side_left-apron-12",
     "side_left-apron-13",
     "side_left-apron-14",
-    "side_left-apron-15"
+    "side_left-apron-15",
+    "side_left-apron-16",
+    "side_left-apron-17",
+    "side_left-apron-18",
+    "side_left-apron-19",
+    "side_left-apron-20",
+    "side_left-apron-21",
+    "side_left-apron-22",
+    "side_left-apron-23",
+    "side_left-apron-24"
    ],
    "pivot": [
     2510.0,
     300.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 14
+   "svg_source_order": 15
+  },
+  {
+   "name": "hip_bag",
+   "bone": "torso",
+   "z": 46.0,
+   "kind": "sprite",
+   "include": [
+    "side_left-hip-bag-1",
+    "side_left-hip-bag-2",
+    "side_left-hip-bag-3",
+    "side_left-hip-bag-4",
+    "side_left-hip-bag-5",
+    "side_left-hip-bag-6",
+    "side_left-hip-bag-7",
+    "side_left-hip-bag-8",
+    "side_left-hip-bag-9",
+    "side_left-hip-bag-10",
+    "side_left-hip-bag-11",
+    "side_left-hip-bag-12",
+    "side_left-hip-bag-13",
+    "side_left-hip-bag-14",
+    "side_left-hip-bag-15",
+    "side_left-hip-bag-16",
+    "side_left-hip-bag-17",
+    "side_left-hip-bag-18",
+    "side_left-hip-bag-19",
+    "side_left-hip-bag-20",
+    "side_left-hip-bag-21",
+    "side_left-hip-bag-22",
+    "side_left-hip-bag-23",
+    "side_left-hip-bag-24",
+    "side_left-hip-bag-25",
+    "side_left-hip-bag-26",
+    "side_left-hip-bag-27",
+    "side_left-hip-bag-28",
+    "side_left-hip-bag-29",
+    "side_left-hip-bag-30",
+    "side_left-hip-bag-31",
+    "side_left-hip-bag-32",
+    "side_left-hip-bag-33",
+    "side_left-hip-bag-34",
+    "side_left-hip-bag-35",
+    "side_left-hip-bag-36",
+    "side_left-hip-bag-37",
+    "side_left-hip-bag-38",
+    "side_left-hip-bag-39",
+    "side_left-hip-bag-40",
+    "side_left-hip-bag-41",
+    "side_left-hip-bag-42",
+    "side_left-hip-bag-43",
+    "side_left-hip-bag-44",
+    "side_left-hip-bag-45",
+    "side_left-hip-bag-46",
+    "side_left-hip-bag-47",
+    "side_left-hip-bag-48",
+    "side_left-hip-bag-49",
+    "side_left-hip-bag-50",
+    "side_left-hip-bag-51",
+    "side_left-hip-bag-52",
+    "side_left-hip-bag-53",
+    "side_left-hip-bag-54",
+    "side_left-hip-bag-55",
+    "side_left-hip-bag-56",
+    "side_left-hip-bag-57",
+    "side_left-hip-bag-58",
+    "side_left-hip-bag-59",
+    "side_left-hip-bag-60",
+    "side_left-hip-bag-61",
+    "side_left-hip-bag-62",
+    "side_left-hip-bag-63",
+    "side_left-hip-bag-64",
+    "side_left-hip-bag-65",
+    "side_left-hip-bag-66",
+    "side_left-hip-bag-67",
+    "side_left-hip-bag-68",
+    "side_left-hip-bag-69",
+    "side_left-hip-bag-70"
+   ],
+   "pivot": [
+    2510.0,
+    300.0
+   ],
+   "rest_angle": 0.0,
+   "svg_source_order": 16
   },
   {
    "name": "neck",
@@ -872,14 +757,16 @@
     "side_left-neck-23",
     "side_left-neck-24",
     "side_left-neck-25",
-    "side_left-neck-26"
+    "side_left-neck-26",
+    "side_left-neck-27",
+    "side_left-neck-28"
    ],
    "pivot": [
     2510.0,
     300.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 15
+   "svg_source_order": 17
   },
   {
    "name": "head",
@@ -933,36 +820,14 @@
     "side_left-head-44",
     "side_left-head-45",
     "side_left-head-46",
-    "side_left-head-47",
-    "side_left-head-48",
-    "side_left-head-49",
-    "side_left-head-50",
-    "side_left-head-51",
-    "side_left-head-52",
-    "side_left-head-53",
-    "side_left-head-54",
-    "side_left-head-55",
-    "side_left-head-56",
-    "side_left-head-57",
-    "side_left-head-58",
-    "side_left-head-59",
-    "side_left-head-60",
-    "side_left-head-61",
-    "side_left-head-62",
-    "side_left-head-63",
-    "side_left-head-64",
-    "side_left-head-65",
-    "side_left-head-66",
-    "side_left-head-67",
-    "side_left-head-68",
-    "side_left-head-69"
+    "side_left-head-47"
    ],
    "pivot": [
     2519.0,
     244.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 16
+   "svg_source_order": 18
   },
   {
    "name": "face_knowing",
@@ -990,7 +855,7 @@
     244.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 17,
+   "svg_source_order": 19,
    "opacity_channel": "face_knowing_vis",
    "opacity_default": 1.0
   },
@@ -1021,7 +886,7 @@
     244.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 18,
+   "svg_source_order": 20,
    "opacity_channel": "face_pleased_vis"
   },
   {
@@ -1046,7 +911,7 @@
     244.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 19,
+   "svg_source_order": 21,
    "opacity_channel": "face_delighted_vis"
   },
   {
@@ -1073,7 +938,7 @@
     244.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 20,
+   "svg_source_order": 22,
    "opacity_channel": "face_surprised_vis"
   },
   {
@@ -1102,7 +967,7 @@
     244.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 21,
+   "svg_source_order": 23,
    "opacity_channel": "face_thinking_vis"
   },
   {
@@ -1132,7 +997,7 @@
     244.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 22,
+   "svg_source_order": 24,
    "opacity_channel": "face_stern_vis"
   },
   {
@@ -1161,7 +1026,7 @@
     244.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 23,
+   "svg_source_order": 25,
    "opacity_channel": "face_worried_vis"
   },
   {
@@ -1189,7 +1054,7 @@
     244.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 24,
+   "svg_source_order": 26,
    "opacity_channel": "face_hurt_vis"
   },
   {
@@ -1206,7 +1071,7 @@
     244.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 25,
+   "svg_source_order": 27,
    "opacity_channel": "blink_vis"
   },
   {
@@ -1225,8 +1090,30 @@
     244.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 26,
+   "svg_source_order": 28,
    "opacity_channel": "talk_vis"
+  },
+  {
+   "name": "sunglasses",
+   "bone": "head",
+   "z": 62.0,
+   "kind": "sprite",
+   "include": [
+    "side_left-sunglasses-1",
+    "side_left-sunglasses-2",
+    "side_left-sunglasses-3",
+    "side_left-sunglasses-4",
+    "side_left-sunglasses-5"
+   ],
+   "pivot": [
+    2519.0,
+    244.0
+   ],
+   "rest_angle": 0.0,
+   "svg_source_order": 29,
+   "opacity_channel": "sunglasses_vis",
+   "opacity_default": 1.0,
+   "feature": "sunglasses"
   },
   {
    "name": "near_arm_l",
@@ -1254,7 +1141,7 @@
     314.0
    ],
    "rest_angle": 70.71,
-   "svg_source_order": 27
+   "svg_source_order": 30
   },
   {
    "name": "near_arm_u",
@@ -1277,65 +1164,14 @@
     "side_left-near-arm-upper-13",
     "side_left-near-arm-upper-14",
     "side_left-near-arm-upper-15",
-    "side_left-near-arm-upper-16",
-    "side_left-near-arm-upper-17",
-    "side_left-near-arm-upper-18",
-    "side_left-near-arm-upper-19",
-    "side_left-near-arm-upper-20",
-    "side_left-near-arm-upper-21",
-    "side_left-near-arm-upper-22",
-    "side_left-near-arm-upper-23",
-    "side_left-near-arm-upper-24",
-    "side_left-near-arm-upper-25",
-    "side_left-near-arm-upper-26",
-    "side_left-near-arm-upper-27",
-    "side_left-near-arm-upper-28",
-    "side_left-near-arm-upper-29",
-    "side_left-near-arm-upper-30",
-    "side_left-near-arm-upper-31",
-    "side_left-near-arm-upper-32",
-    "side_left-near-arm-upper-33",
-    "side_left-near-arm-upper-34",
-    "side_left-near-arm-upper-35",
-    "side_left-near-arm-upper-36",
-    "side_left-near-arm-upper-37",
-    "side_left-near-arm-upper-38",
-    "side_left-near-arm-upper-39",
-    "side_left-near-arm-upper-40",
-    "side_left-near-arm-upper-41",
-    "side_left-near-arm-upper-42",
-    "side_left-near-arm-upper-43",
-    "side_left-near-arm-upper-44",
-    "side_left-near-arm-upper-45",
-    "side_left-near-arm-upper-46",
-    "side_left-near-arm-upper-47",
-    "side_left-near-arm-upper-48",
-    "side_left-near-arm-upper-49",
-    "side_left-near-arm-upper-50",
-    "side_left-near-arm-upper-51",
-    "side_left-near-arm-upper-52",
-    "side_left-near-arm-upper-53",
-    "side_left-near-arm-upper-54",
-    "side_left-near-arm-upper-55",
-    "side_left-near-arm-upper-56",
-    "side_left-near-arm-upper-57",
-    "side_left-near-arm-upper-58",
-    "side_left-near-arm-upper-59",
-    "side_left-near-arm-upper-60",
-    "side_left-near-arm-upper-61",
-    "side_left-near-arm-upper-62",
-    "side_left-near-arm-upper-63",
-    "side_left-near-arm-upper-64",
-    "side_left-near-arm-upper-65",
-    "side_left-near-arm-upper-66",
-    "side_left-near-arm-upper-67"
+    "side_left-near-arm-upper-16"
    ],
    "pivot": [
     2512.0,
     262.0
    ],
    "rest_angle": 96.5819,
-   "svg_source_order": 28
+   "svg_source_order": 31
   },
   {
    "name": "near_hand",
@@ -1343,53 +1179,14 @@
    "z": 82.0,
    "kind": "sprite",
    "include": [
-    "side_left-near-hand-1",
-    "side_left-near-hand-2",
-    "side_left-near-hand-3",
-    "side_left-near-hand-4",
-    "side_left-near-hand-5",
-    "side_left-near-hand-6",
-    "side_left-near-hand-7",
-    "side_left-near-hand-8",
-    "side_left-near-hand-9",
-    "side_left-near-hand-10",
-    "side_left-near-hand-11",
-    "side_left-near-hand-12",
-    "side_left-near-hand-13",
-    "side_left-near-hand-14",
-    "side_left-near-hand-15",
-    "side_left-near-hand-16",
-    "side_left-near-hand-17",
-    "side_left-near-hand-18",
-    "side_left-near-hand-19",
-    "side_left-near-hand-20",
-    "side_left-near-hand-21",
-    "side_left-near-hand-22",
-    "side_left-near-hand-23",
-    "side_left-near-hand-24",
-    "side_left-near-hand-25",
-    "side_left-near-hand-26",
-    "side_left-near-hand-27",
-    "side_left-near-hand-28",
-    "side_left-near-hand-29",
-    "side_left-near-hand-30",
-    "side_left-near-hand-31",
-    "side_left-near-hand-32",
-    "side_left-near-hand-33",
-    "side_left-near-hand-34",
-    "side_left-near-hand-35",
-    "side_left-near-hand-36",
-    "side_left-near-hand-37",
-    "side_left-near-hand-38",
-    "side_left-near-hand-39",
-    "side_left-near-hand-40"
+    "side_left-near-hand-1"
    ],
    "pivot": [
     2520.0,
     354.0
    ],
    "rest_angle": 71.5651,
-   "svg_source_order": 29
+   "svg_source_order": 32
   }
  ],
  "ik_legs": [

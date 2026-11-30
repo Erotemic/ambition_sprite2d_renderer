@@ -3,15 +3,15 @@
 
     uv run python scripts/svg_art/oiler_art.py --multiview \
         ambition_sprite2d_renderer/data/characters/oiler/oiler-multiview.svg
-    uv run python scripts/build_oiler_rig.py build --fresh
-    uv run python scripts/build_oiler_rig.py validate
+    uv run python scripts/build_oiler_rig.py build --art-only
+    uv run python scripts/build_oiler_rig.py validate --art-only
 
-The SVG is drawn by ``scripts/svg_art/oiler_art.py`` (the 2026-10-20 redesign:
-Euler after the 1753 pastel, a silk banyan over his workshop clothes). This
+The SVG is drawn by ``scripts/svg_art/oiler_art.py`` (the 2026-11-29 redesign:
+cream linen wrap and blue-and-gold banyan over his workshop clothes). This
 command checks its art contract, then refreshes geometry and seeds the clips.
-A plain ``build`` keeps clips already in the ``.rig.json`` files; ``--fresh``
-reseeds them from this script (their hand targets are absolute, so a redrawn
-body needs ``--fresh``).
+A plain ``build`` refreshes geometry while keeping existing clips; ``--fresh``
+reseeds clips when joints or scale change. ``--art-only`` refreshes only SVG
+part bindings, retaining the existing geometry and clips for costume revisions.
 
 Oiler is ASYMMETRIC: his right eye fails. The two left views
 (``three_quarter_left``, ``side_left``) are his left side, drawn facing right
@@ -25,7 +25,7 @@ to the ``turnaround`` row that turns him through them.
 
 Each view's face is one of ``FACES``, an opacity channel apiece
 (``face_<name>_vis``; ``knowing`` by default), under the ``blink_vis`` and
-``talk_vis`` overlays.
+``talk_vis`` overlays, and an independent ``sunglasses_vis`` layer.
 """
 
 from __future__ import annotations
@@ -64,7 +64,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SVG = ROOT / "ambition_sprite2d_renderer/data/characters/oiler/oiler-multiview.svg"
 RIG_DIR = ROOT / "ambition_sprite2d_renderer/targets/characters/rigged/oiler"
 SCRATCH = ROOT / "agent-scratch/oiler_rig"
-DESIGN_ID = "euler-banyan-v2"
+DESIGN_ID = "euler-banyan-v3"
 #: The expressions every view draws, in the art script's order.
 FACES = ("knowing", "pleased", "delighted", "surprised", "thinking", "stern", "worried", "hurt")
 #: The face each clip wears; any clip not named here keeps ``knowing``.
@@ -122,8 +122,9 @@ VIEWS = {
 
 
 def _validate_svg_source() -> None:
-    """Reject a source that drifted from Oiler's art contract: flat paint and
-    no props, the redesign's marker, all five views, every expression."""
+    """Reject drift from the art contract: flat paint, no embedded hand tools,
+    the redesign marker, all five views and every expression. The hip bag is
+    costume art on the torso, not an equippable prop."""
 
     text = SVG.read_text(encoding="utf8").lower()
     forbidden = (
@@ -135,7 +136,6 @@ def _validate_svg_source() -> None:
         'data-rig-part="machine"',
         'data-rig-part="wrench"',
         "oil-flask",
-        "satchel",
     )
     present = [token for token in forbidden if token in text]
     if present:
@@ -157,12 +157,12 @@ def _validate_svg_source() -> None:
             ch = elem.get("data-rig-opacity")
             if ch:
                 channels[ch] = elem.get("data-rig-opacity-default")
-        wanted = {f"face_{face}_vis" for face in FACES} | {"blink_vis", "talk_vis"}
+        wanted = {f"face_{face}_vis" for face in FACES} | {"blink_vis", "talk_vis", "sunglasses_vis"}
         if set(channels) != wanted:
             raise ValueError(f"{name!r} face channels {sorted(channels)} != {sorted(wanted)}")
         defaults = sorted(ch for ch, d in channels.items() if d == "1")
-        if defaults != ["face_knowing_vis"]:
-            raise ValueError(f"{name!r}: exactly face_knowing_vis is shown by default, not {defaults}")
+        if defaults != ["face_knowing_vis", "sunglasses_vis"]:
+            raise ValueError(f"{name!r}: face_knowing_vis and sunglasses_vis are shown by default, not {defaults}")
 
 
 def _set_face(channels: dict, face: str) -> dict:
@@ -1073,7 +1073,49 @@ def _drop_retired_prop_channels(clips: dict) -> None:
         channels.pop("machine_vis", None)
 
 
-def build_one(view_name: str, *, fresh: bool) -> Path:
+def _rebind_art(existing: dict, generated: dict) -> dict:
+    """Refresh drawable ownership and layering, leaving pose geometry intact.
+
+    The existing rig is the pose authority. Art-only revisions may change the
+    silhouette (the hat, coat, etc.), but must not move skeleton joints or
+    change the coordinate scale used by absolute IK targets. The ordinary
+    geometry builder is still responsible for validating source ownership.
+    """
+    by_bone = {}
+    for part in existing["parts"]:
+        by_bone.setdefault(part["bone"], part)
+    old_bones = {b["name"]: b for b in existing["bones"]}
+    new_bones = {b["name"]: b for b in generated["bones"]}
+    if old_bones.keys() != new_bones.keys():
+        raise ValueError("Art-only rebind cannot add or remove skeleton bones")
+    for name, bone in old_bones.items():
+        if bone.get("parent") != new_bones[name].get("parent"):
+            raise ValueError(f"Art-only rebind cannot reparent {name}")
+    old_source, new_source = existing["svg_source"], generated["svg_source"]
+    if {k:v for k,v in old_source.items() if k != "scale"} != {k:v for k,v in new_source.items() if k != "scale"}:
+        raise ValueError("Art-only rebind cannot change the source coordinate system")
+
+    def tip(part, bone, scale):
+        angle = math.radians(part["rest_angle"])
+        length = bone["length"] / scale
+        x, y = part["pivot"]
+        return (x + length * math.cos(angle), y + length * math.sin(angle))
+    # The extracted coordinates can differ by a fraction of a source pixel
+    # across SVG rasterizers. The old source pivots remain the binding authority.
+    parts = []
+    for part in generated["parts"]:
+        old = by_bone[part["bone"]]
+        bone_name = part["bone"]
+        if math.dist(old["pivot"], part["pivot"]) > 1.0:
+            raise ValueError(f"Art-only rebind moved source pivot of {bone_name}; rebuild geometry explicitly")
+        if math.dist(tip(old, old_bones[bone_name], old_source["scale"]),
+                     tip(part, new_bones[bone_name], new_source["scale"])) > 1.5:
+            raise ValueError(f"Art-only rebind moved source tip of {bone_name}; rebuild geometry explicitly")
+        parts.append({**part, "pivot": old["pivot"], "rest_angle": old["rest_angle"]})
+    return {**existing, "parts": parts}
+
+
+def build_one(view_name: str, *, fresh: bool, art_only: bool = False) -> Path:
     spec = VIEWS[view_name]
     path = RIG_DIR / f"{spec.name}.rig.json"
     generated = build_humanoid_view_document(SVG, RIG_DIR, spec)
@@ -1084,8 +1126,13 @@ def build_one(view_name: str, *, fresh: bool) -> Path:
     existing = {}
     if path.exists() and not fresh:
         existing = json.loads(path.read_text(encoding="utf8"))
-    doc = generated if fresh else merge_generated_geometry(existing, generated)
-    _drop_retired_prop_channels(doc.get("clips", {}))
+    if art_only:
+        if not existing:
+            raise ValueError(f"Art-only rebind needs an existing rig: {path}")
+        doc = _rebind_art(existing, generated)
+    else:
+        doc = generated if fresh else merge_generated_geometry(existing, generated)
+        _drop_retired_prop_channels(doc.get("clips", {}))
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf8")
     print(
@@ -1098,12 +1145,12 @@ def build_one(view_name: str, *, fresh: bool) -> Path:
 def cmd_build(args) -> None:
     _validate_svg_source()
     for name in VIEWS:
-        build_one(name, fresh=args.fresh)
+        build_one(name, fresh=args.fresh, art_only=args.art_only)
 
 
 def cmd_validate(args) -> None:
     _validate_svg_source()
-    paths = [build_one(name, fresh=args.fresh) for name in VIEWS]
+    paths = [build_one(name, fresh=args.fresh, art_only=args.art_only) for name in VIEWS]
     SCRATCH.mkdir(parents=True, exist_ok=True)
     for path in paths:
         doc = RigDocument.load(path)
@@ -1126,10 +1173,14 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="command", required=True)
     build = sub.add_parser("build")
-    build.add_argument("--fresh", action="store_true")
+    modes = build.add_mutually_exclusive_group()
+    modes.add_argument("--fresh", action="store_true")
+    modes.add_argument("--art-only", action="store_true", help="Refresh drawable bindings, preserve skeleton and clips")
     build.set_defaults(func=cmd_build)
     validate = sub.add_parser("validate")
-    validate.add_argument("--fresh", action="store_true")
+    modes = validate.add_mutually_exclusive_group()
+    modes.add_argument("--fresh", action="store_true")
+    modes.add_argument("--art-only", action="store_true", help="Refresh drawable bindings, preserve skeleton and clips")
     validate.set_defaults(func=cmd_validate)
     args = parser.parse_args()
     args.func(args)

@@ -139,3 +139,13 @@ def test_localized_glow_agrees_with_full_frame_blur():
     whole = src.convert("RGBa").filter(ImageFilter.GaussianBlur(radius * ss)).convert("RGBA")
     # Pillow may quantize the outermost halo differently, but not clip it.
     assert np.max(np.abs(np.asarray(img, np.int16) - np.asarray(whole, np.int16))) <= 1
+
+
+def test_hand_lighting_strength_does_not_change_silhouette():
+    from dataclasses import replace
+    cam = Camera((48, 24), 90, 15, 0.6, pitch=0)
+    plain = STYLES["skin"]
+    a = np.asarray(draw_hand(HandSpec(), POSES["relaxed"], cam, (96, 96), plain).image)
+    b = np.asarray(draw_hand(HandSpec(), POSES["relaxed"], cam, (96, 96), replace(plain, light_strength=0)).image)
+    assert np.array_equal(a[..., 3], b[..., 3])
+    assert not np.array_equal(a[..., :3], b[..., :3])

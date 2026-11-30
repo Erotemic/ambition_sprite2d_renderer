@@ -131,3 +131,39 @@ def test_standard_humanoid_leftovers_split_at_intervening_svg_layers():
         ("head_features", ("features",)),
     ]
     assert parts[0].bone == parts[2].bone == "head"
+
+
+def test_embedded_image_is_owned_only_by_its_rig_part(tmp_path):
+    """An authored raster embedded in an SVG is a normal independent part."""
+    import base64
+    import io
+    import xml.etree.ElementTree as ET
+    from PIL import Image
+    from ambition_sprite2d_renderer.authoring.humanoid_svg_rig import _collect_parts
+    from ambition_sprite2d_renderer.authoring.svg_parts import rasterize_subset
+
+    buf = io.BytesIO()
+    Image.new("RGBA", (8, 8), "red").save(buf, format="PNG")
+    png = base64.b64encode(buf.getvalue()).decode("ascii")
+    source = tmp_path / "embedded.svg"
+    source.write_text(f'''<svg xmlns="http://www.w3.org/2000/svg"
+        xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+        xmlns:xlink="http://www.w3.org/1999/xlink"
+        width="60mm" height="60mm" viewBox="0 0 60 60">
+      <g inkscape:label="Side">
+        <g data-rig-part="hand" data-rig-bone="near_arm_hand" data-rig-z="3">
+          <image id="hand-image" x="5" y="5" width="10" height="10" xlink:href="data:image/png;base64,{png}"/>
+        </g>
+        <g data-rig-part="arm" data-rig-bone="near_arm_l" data-rig-z="2">
+          <rect id="arm-shape" x="30" y="30" width="10" height="10" fill="#00ff00"/>
+        </g>
+      </g></svg>''')
+    parts = _collect_parts(ET.parse(source).getroot(), "Side")
+    assert {p.name: p.include for p in parts} == {"hand": ("hand-image",), "arm": ("arm-shape",)}
+    hand, _, _ = rasterize_subset(source, "Side", ["hand-image"], 96.0)
+    arm, _, _ = rasterize_subset(source, "Side", ["arm-shape"], 96.0)
+    assert hand and arm
+    assert hand.getpixel((hand.width//2, hand.height//2)) == (255, 0, 0, 255)
+    assert arm.getpixel((arm.width//2, arm.height//2)) == (0, 255, 0, 255)
+    assert all(g == 0 for r,g,b,a in hand.getdata() if a == 255)
+    assert all(r == 0 for r,g,b,a in arm.getdata() if a == 255)

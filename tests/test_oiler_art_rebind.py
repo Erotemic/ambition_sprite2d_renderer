@@ -1,0 +1,54 @@
+"""Art-only binding refresh must not silently alter authored IK geometry."""
+from copy import deepcopy
+
+import pytest
+
+from scripts.build_oiler_rig import _rebind_art, _validate_svg_source
+
+
+def test_oiler_art_source_contract():
+    _validate_svg_source()
+
+
+def test_rebind_art_preserves_pose_authority():
+    part = dict(name="sleeve", bone="arm", include=["old"], pivot=[10., 12.], rest_angle=90., z=1.)
+    existing = dict(bones=[dict(name="arm", parent=None, length=10.)],
+                    svg_source=dict(view="side", scale=0.5),
+                    parts=[part], clips={"attack": {"channels": {"hand_x": {"const": 2.}}}})
+    generated = deepcopy(existing)
+    generated["svg_source"]["scale"] = 0.6
+    generated["bones"][0]["length"] = 12.
+    generated["parts"][0]["include"] = ["new"]
+    generated["parts"].append({**part, "name": "cuff", "include": ["new_cuff"]})
+    bound = _rebind_art(existing, generated)
+    assert {k:v for k,v in bound.items() if k != "parts"} == {k:v for k,v in existing.items() if k != "parts"}
+    assert [p["include"] for p in bound["parts"]] == [["new"], ["new_cuff"]]
+    for changed in ("pivot", "length", "parent"):
+        bad = deepcopy(generated)
+        if changed == "pivot":
+            bad["parts"][0]["pivot"] = [14., 12.]
+        elif changed == "length":
+            bad["bones"][0]["length"] = 20.
+        else:
+            bad["bones"][0]["parent"] = "body"
+        with pytest.raises(ValueError, match="Art-only rebind"):
+            _rebind_art(existing, bad)
+
+
+def test_sunglasses_are_a_separate_optional_head_part():
+    """The accessory can be removed without hiding eyes or expressions."""
+    import json
+    from scripts.build_oiler_rig import RIG_DIR, VIEWS
+    from ambition_sprite2d_renderer.authoring.rigdoc import part_visible
+
+    for spec in VIEWS.values():
+        data = json.loads((RIG_DIR / f"{spec.name}.rig.json").read_text())
+        glasses = next(p for p in data["parts"] if p["name"] == "sunglasses")
+        assert glasses["bone"] == "head"
+        assert glasses["opacity_channel"] == "sunglasses_vis"
+        assert glasses["opacity_default"] == 1.0
+        assert part_visible(glasses, {})
+        assert not part_visible(glasses, {"sunglasses": False})
+        faces = [p for p in data["parts"] if p.get("opacity_channel", "").startswith("face_")]
+        assert faces and all(p["bone"] == "head" and part_visible(p, {"sunglasses": False}) for p in faces)
+        assert not set(glasses["include"]).intersection(e for p in faces for e in p["include"])

@@ -69,7 +69,7 @@ Point = Tuple[float, float]
 #: The elements that put ink on the canvas. ``use`` is an Inkscape clone: a
 #: view can draw a part as a clone of another view's art, and the clone is a
 #: drawable of the part it sits in (``svg_parts`` draws what it refers to).
-_DRAWABLE = {"path", "polygon", "rect", "ellipse", "circle", "line", "use"}
+_DRAWABLE = {"path", "polygon", "rect", "ellipse", "circle", "line", "use", "image"}
 _PART_NAME_ATTR = "data-rig-part"
 _PART_BONE_ATTR = "data-rig-bone"
 _PART_Z_ATTR = "data-rig-z"

@@ -84,8 +84,8 @@ def test_oiler_has_five_views_and_only_his_left_side_is_stored_to_be_mirrored():
 def test_every_view_draws_every_expression_and_shows_knowing_by_default():
     for name, layer in _views().items():
         channels = {e.get("data-rig-opacity"): e.get("data-rig-opacity-default") for e in layer.iter() if e.get("data-rig-opacity")}
-        assert set(channels) == {f"face_{face}_vis" for face in FACES} | {"blink_vis", "talk_vis"}, name
-        assert [ch for ch, default in channels.items() if default == "1"] == ["face_knowing_vis"], name
+        assert set(channels) == {f"face_{face}_vis" for face in FACES} | {"blink_vis", "talk_vis", "sunglasses_vis"}, name
+        assert [ch for ch, default in channels.items() if default == "1"] == ["face_knowing_vis", "sunglasses_vis"], name
 
 
 def test_a_left_view_takes_its_right_twins_clips():

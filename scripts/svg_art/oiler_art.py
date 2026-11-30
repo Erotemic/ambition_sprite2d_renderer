@@ -10,32 +10,35 @@ as much as a knowing smile. he should give off a wise vibe. we're also going
 to need the side view the three quarters view in the front view." And: "he's
 also probably going to be an asymmetric character, due to his eye".
 
-CANDIDATES, NOT CAST: nothing registers these drawings yet. Oiler's game art is
-still ``data/characters/oiler/oiler-multiview.svg``; once Jon approves this
-turnaround it is redrawn there, in place, with a design_history lineage entry.
+The canonical look is now ``blue_gold`` (2026-11-29 reference turnaround).
+Generate the five-view rig source with ``--multiview``. The other palettes are
+optional authoring studies; they use the same geometry.
 
 THE DESIGN.  The workshop round's clothes (a linen shirt, an ochre waistcoat, a
 long leather apron with its pouch, dark breeches, boots) under an open silk
 banyan, the loose gown a gentleman of his day wore at home and at work, its
 sleeves pushed up to the elbow so the forearms and the hands are bare; a
 lining of pale straw silk shows at the shawl collar, the front edges and the
-turned-back cuffs.  On his head a soft linen wrap, close to the skull, its
-end tucked at the left and hanging to the nape.  A long straight nose, a full
+turned-back cuffs.  On his head a soft layered cream linen wrap, with a blue tie at the left
+and a tail hanging to the nape.  A long straight nose, a small
 closed mouth lifted at one corner (his left): a knowing smile, not a happy
 one, under eyes that sit a little narrowed.
 
 ASYMMETRY IS THE CHARACTER.  His RIGHT eye is the failing one in every view:
-a heavier, lower lid over a clouded iris, a swollen bag, a lower brow.  The
+a heavier, lower lid over a muted pale-blue iris, a lower brow and a few creases.  The
 side view faces right and so shows his right side; the three-quarter view
 turns toward screen-right with his right side near; the front view has it on
 screen-left.  Mirroring a sheet moves the bad eye to the other side, so a
-left-facing Oiler needs its own drawing rather than a flip.
+left-facing Oiler needs its own drawing rather than a flip. Sunglasses are a separate head-bound layer, controlled by
+``sunglasses_vis`` (default 1); none of the facial artwork is removed.
 
 House style: the Colonial Statesman's (flat cel shading, thin warm ink, the
 shade below-left and the light above-right), adult proportions.
 """
 from __future__ import annotations
 
+import base64
+import io
 import math
 import re
 import sys
@@ -43,6 +46,11 @@ from pathlib import Path
 from typing import Callable, Dict, List, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from PIL import ImageColor
+from ambition_sprite2d_renderer.handgen.draw import HandStyle, draw_hand
+from ambition_sprite2d_renderer.handgen.model import Camera, SPECS
+from ambition_sprite2d_renderer.handgen.poses import POSES
+
 import svgkit as svg  # noqa: E402
 from svgkit import capsule, ellipse, line, part, path, smooth  # noqa: E402
 
@@ -54,18 +62,19 @@ GROUND_Y = 502.0
 SD, LD = (-1.0, 0.6), (1.0, -0.8)
 
 BASE = dict(
-    skin="#e7bf9c", skin_sh="#c99a78", skin_lt="#f4d6bc", skin_dk="#9c6a52", lip="#bd8070", lip_dk="#8a4e42",
-    wrap="#e6e4e0", wrap_sh="#b4b3b4", wrap_lt="#fbfaf7", wrap_dk="#8c8b8f", blush="#eab69c",
-    hair="#a59684", hair_sh="#7f7264", hair_lt="#c0b4a4", brow="#a8927c",
+    skin="#e6ad7a", skin_sh="#c58e63", skin_lt="#f5c69a", skin_dk="#96623f", lip="#cb916f", lip_dk="#83583f",
+    wrap="#e9dac6", wrap_sh="#b7a38d", wrap_lt="#fbefd9", wrap_dk="#8b7866", blush="#e5ab7d",
+    hair="#94877a", hair_sh="#63594f", hair_lt="#c4b6a3", brow="#8a7765",
     shirt="#ece6da", shirt_sh="#c9c0ae", shirt_lt="#faf7f0",
-    vest="#b07a2a", vest_sh="#87591a", vest_lt="#c9933f", button="#c9a24a",
-    apron="#6b4a33", apron_sh="#4a3220", apron_lt="#8a6347",
-    breech="#3b3f4a", breech_sh="#272a33", breech_lt="#50566a",
-    boot="#3a2a20", boot_sh="#1e150f", boot_lt="#5a4434",
-    lining="#e2d3a4", lining_sh="#bfae7c", lining_lt="#f2e8c6",
-    iris="#6f93b8", cloud="#9a968e",
+    vest="#795234", vest_sh="#513721", vest_lt="#ae824d", button="#d3a352",
+    apron="#724a32", apron_sh="#492f22", apron_lt="#956744",
+    breech="#403a35", breech_sh="#282522", breech_lt="#5b5148",
+    boot="#463125", boot_sh="#281e1a", boot_lt="#72513a",
+    lining="#d8a355", lining_sh="#a87739", lining_lt="#f5d49a",
+    iris="#6095bd", cloud="#9fb4c0",
 )
 LOOKS = {
+    "blue_gold": dict(label="royal blue banyan with gold edging", gown="#285e85", gown_sh="#183d59", gown_lt="#487da0", sheen="#78a2bc", pattern="hem"),
     "teal": dict(label="teal silk banyan", gown="#2c6a78", gown_sh="#1c4954", gown_lt="#4c92a0", sheen="#86c3c6"),
     # the 1753 pastel's banyan: blue silk with dark stripes, faced in dark silk
     "teal_portrait": dict(label="teal striped banyan, dark facings (the 1753 pastel)", gown="#2f7286", gown_sh="#1e4f5e", gown_lt="#4c95a8",
@@ -90,6 +99,7 @@ def _P(x, y):
         x = cx + (x - cx) * k
     X, Y = _P0(x, y)
     X += _MAP.get("dx") or 0.0
+    Y += _MAP.get("dy") or 0.0
     return (W - X if _MAP["mirror"] else X), Y
 
 
@@ -172,6 +182,8 @@ def damask(x0, y0, x1, y1, step=17.0):
     """The silk's woven figure: a small four-petal sprig on a diamond grid --
     or, for the portrait's banyan, its dark stripes."""
     out = []
+    if O.get("pattern") == "hem":
+        return []  # the reference concentrates embroidery at the hem
     if O.get("pattern") == "stripes":
         return [line([(x, y0 - 4), (x, y1 + 4)], O["stripe"], 4.4) for x in range(int(x0) + 4, int(x1), 14)]
     for j, y in enumerate(range(int(y0), int(y1), int(step))):
@@ -181,72 +193,127 @@ def damask(x0, y0, x1, y1, step=17.0):
     return out
 
 
-#: Hands are drawn this much larger than their first sketch: they matter.
-HAND = 1.2
+def buckle(cx, cy, w=9, h=7, m=lambda pts: pts):
+    """A leather strap's brass frame and tongue, rather than a painted dot."""
+    rect = [(cx-w/2, cy-h/2, True), (cx+w/2, cy-h/2, True),
+            (cx+w/2, cy+h/2, True), (cx-w/2, cy+h/2, True)]
+    return [path(smooth(m(rect)), O["apron_sh"], O["button"], 1.6),
+            line(m([(cx-w/2, cy), (cx+w/5, cy)]), O["lining_lt"], 0.9)]
 
 
-# ---- shared pieces: hands, forearms, boots ---------------------------------------------------
-
-def finger(b, m, e, w0, w1, w2):
-    """One finger as a single tapered outline through its base ``b``, middle
-    knuckle ``m`` and tip ``e``, half-widths ``w0``, ``w1``, ``w2``."""
-    def nrm(p0, p1):
-        dx, dy = p1[0] - p0[0], p1[1] - p0[1]
-        L = math.hypot(dx, dy) or 1.0
-        return -dy / L, dx / L, dx / L, dy / L
-    n0x, n0y, _, _ = nrm(b, m)
-    n1x, n1y, ux, uy = nrm(m, e)
-    side_a = [(b[0] + n0x * w0, b[1] + n0y * w0), (m[0] + (n0x + n1x) / 2 * w1, m[1] + (n0y + n1y) / 2 * w1), (e[0] + n1x * w2, e[1] + n1y * w2)]
-    side_b = [(e[0] - n1x * w2, e[1] - n1y * w2), (m[0] - (n0x + n1x) / 2 * w1, m[1] - (n0y + n1y) / 2 * w1), (b[0] - n0x * w0, b[1] - n0y * w0)]
-    tip = (e[0] + ux * w2 * 1.1, e[1] + uy * w2 * 1.1)
-    return smooth(side_a + [tip] + side_b)
-
-
-def hand_side(wrist, a, near=True):
-    """A relaxed hand hanging from ``wrist`` along ``a`` (radians), seen from its
-    back: the thumb, four fingers side by side (the index at the front, toward
-    +x) curling a little forward, each in a finer ink so it reads, then the
-    back of the hand, inked only where it is not joined to the wrist.  ``t``
-    runs down the hand, ``f`` toward the front."""
-    q = frame(wrist, a)
-    p = lambda t, f: q(HAND * t, -HAND * f)  # the frame's +s is the back while the hand hangs down
-    sk, sh, lt, dk = (O["skin"], O["skin_sh"], O["skin_lt"], O["skin_dk"]) if near else (O["skin_sh"], O["skin_dk"], None, O["skin_dk"])
-    fine = 1.3
+def hem_motifs(xs, y, m=lambda pts: pts):
+    """Sparse gold lozenges and stitches above the gold hem."""
     out = []
-    thumb = finger(p(4, 5.0), p(11, 8.6), p(16.5, 9.6), 3.4 * HAND, 2.8 * HAND, 2.2 * HAND)
-    out += cel(thumb, sk, sh, lt, [line([p(14.6, 8.0), p(15.4, 10.8)], dk, 0.7)], s=1.6, sw=fine)
-    for f0, length, curl in ((-5.0, 12.5, 2.0), (-1.7, 15.0, 2.8), (1.6, 16.0, 3.4), (4.8, 14.5, 3.6)):
-        fing = finger(p(10, f0), p(10 + length * 0.55, f0 + curl * 0.3), p(10 + length, f0 + curl), 2.1 * HAND, 1.95 * HAND, 1.7 * HAND)
-        out += cel(fing, sk, sh, lt if f0 > 4 else None, [line([p(10 + length * 0.55, f0 + curl * 0.3 - 1.2), p(10 + length * 0.55, f0 + curl * 0.3 + 1.2)],
-                                                              sh, 0.7)], s=1.0, sw=fine)
-    run = [p(-1, -6.8), p(6, -7.4), p(11, -7.0), p(13.5, -3), p(14, 2), p(13, 6.6), p(7, 7.2), p(-1, 6.8)]
-    palm = smooth([p(-3, -6.6)] + run + [p(-3, 6.6)])
-    items = [line([p(4, -2.5), p(9.5, -3.2)], sh, 0.8), line([p(4, 1.5), p(9.5, 1.5)], sh, 0.8)]
-    out += cel(palm, sk, sh, lt, items, s=2.5, edges=[run])
+    for x in xs:
+        diamond = [(x, y-5, True), (x+3.5, y, True), (x, y+5, True), (x-3.5, y, True)]
+        out += [path(smooth(m(diamond)), "none", O["button"], 1.15),
+                line(m([(x, y-2), (x, y+2)]), O["lining_lt"], 0.85)]
     return out
+
+
+def ribbon_tail(x, y, k=1.0, far_side=False):
+    """Linen and blue tie falling from the knot at the back of the wrap."""
+    def m(pts):
+        return [(x+px*k, y+py*k)+tuple(p[2:]) for p in pts for px,py in [p[:2]]]
+    out = C(smooth(m([(-3,0), (8,4), (9,28), (6,58,True), (-3,61,True), (-5,27)])),
+            "wrap", [line(m([(3,8),(3,27),(1,55)]), O["wrap_sh"], 1.2)], s=3)
+    if not far_side:
+        out += C(smooth(m([(-8,1), (1,2), (0,25), (-1,47,True), (-14,45,True), (-12,25)])),
+                 "gown", [line(m([(-5,10),(-7,33),(-8,44)]), O["gown_sh"], 1.5)], s=3)
+    out += C(smooth(m([(-9,-1), (-1,-5), (8,0), (4,10), (-3,8), (-8,12)])), "gown", [], s=2)
+    return out
+
+
+def hair_lock(pts):
+    """A visible, angular wave of silver-grey hair below the head wrap."""
+    return C(smooth(pts), "hair", [], s=2.5, l=2, sw=2.0)
+
+
+def satchel(x, y, m=lambda pts: pts, slim=False, quill_dir=1):
+    """Belt-hung book/scroll bag. All contents follow the torso, not the hand.
+
+    ``m`` supplies the view projection; x/y are the bag's top centre. The bag
+    is worn on his left posterior hip. Far-side views may show a narrower
+    slice of the same bag, not a second bag.
+    """
+    sx=0.72 if slim else 1.0
+    def p(pts):
+        return m([(x+u*sx,y+v)+tuple(pt[2:]) for pt in pts for u,v in [pt[:2]]])
+    # Two belt loops at the same height as the apron belt; the bag cannot float.
+    out = C(smooth(p([(-13,-27),(-6,-27),(-5,2),(-12,2)])), "apron", [], s=2, sw=1.6)
+    out += C(smooth(p([(5,-27),(12,-27),(13,2),(6,2)])), "apron", [], s=2, sw=1.6)
+    out += C(smooth(p([(-13,-2),(-10,-14),(-3,-17),(3,-16),(9,-12),(12,1)])), "apron", [], s=2)
+    # Rolled notebook pages and a quill behind the open bag lip.
+    for u,v,h in [(-10,-3,20),(0,-2,28)]:
+        out += C(smooth(p([(u-4,v+3),(u-5,v-h),(u+2,v-h-1),(u+4,v+3)])), "shirt",
+                 [line(p([(u-2,v-h+2),(u,v+1)]), O["shirt_sh"], 0.8)], s=2, sw=1.5)
+        out += [line(p([(u-4,v-h),(u+2,v-h-1)]), O["skin_dk"], 0.8)]
+    def q(pts): return p([(u*quill_dir,v)+tuple(t[2:]) for t in pts for u,v in [t[:2]]])
+    out += C(smooth(q([(6,5),(9,-16),(15,-31),(25,-39,True),(22,-26),(17,-18),(11,-7)])), "wrap",
+             [line(q([(6,6),(13,-15),(24,-37)]), O["wrap_dk"], 1.0),
+              line(q([(13,-15),(21,-20)]), O["wrap_sh"], 0.9),
+              line(q([(16,-22),(23,-28)]), O["wrap_sh"], 0.8)], s=2, sw=1.6)
+    out += C(smooth(p([(-16,-2,True),(14,-2,True),(18,9),(17,31,True),(10,36),(-12,34),(-18,28,True)])),
+             "apron", [line(p([(-13,8),(-12,28),(11,30)]), O["apron_lt"], 1.0)], s=4)
+    out += C(smooth(p([(-16,-2),(14,-2),(15,8),(5,14,True),(-9,11),(-17,7)])), "apron", [], s=2, sw=1.8)
+    out += C(smooth(p([(-2,6),(4,6),(4,22,True),(-2,22,True)])), "apron", [], s=1, sw=1.1)
+    out += buckle(x+1*sx, y+14, 7*sx, 6, m)
+    return out
+
+
+def s_hip_bag():
+    x = 238 if left() else 237
+    belt = smooth([(241,315,True),(269,316,True),(269,327,True),(239,327,True)])
+    return C(belt,"apron",[],s=2,sw=1.8) + satchel(x,346,slim=not left(),quill_dir=-1)
+
+
+# Reuse the articulated hand model and painter. Each authored view has its own
+# wrist-bound raster; no hand pixels are baked into the arm or body.
+def shared_hand(wrist, a, *, right, roll, near=True):
+    """Project a relaxed hand at its wrist in design units.
+
+    Left-facing source views are stored facing right and mirrored by the
+    publisher; choose chirality in that stored coordinate system.
+    """
+    spec = SPECS["default"].scaled(length=0.96, width=1.32)
+    if not right:
+        spec = spec.mirrored()
+    def rgba(key):
+        return ImageColor.getcolor(O[key], "RGBA")
+    style = HandStyle(flesh=rgba("skin" if near else "skin_sh"),
+                      shade=rgba("skin_sh" if near else "skin_dk"),
+                      seam=rgba("skin_dk"), seam_width=0.65,
+                      ink=ImageColor.getcolor(INK, "RGBA"),
+                      highlight=rgba("skin_lt"), nail=rgba("skin_lt"),
+                      nail_shine=rgba("skin_lt"), ink_width=2.55, light_strength=0.22)
+    # Leave a small overlap with the forearm at the actual wrist pivot.
+    cam = Camera((43,43), math.degrees(a), roll, 0.58, pitch=0)
+    drawing = draw_hand(spec, POSES["relaxed"], cam, (86,86), style, ss=4, wrist="none")
+    image = drawing.image
+    box = image.getbbox()
+    assert box is not None
+    image = image.crop(box)
+    if _MAP["mirror"]:
+        from PIL import Image
+        image = image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    buf = io.BytesIO()
+    image.save(buf, format="PNG")
+    data = base64.b64encode(buf.getvalue()).decode("ascii")
+    x0, y0 = svg.P(wrist[0]+box[0]/4-43, wrist[1]+box[1]/4-43)
+    x1, y1 = svg.P(wrist[0]+box[2]/4-43, wrist[1]+box[3]/4-43)
+    return [f'<image x="{svg.f(min(x0,x1))}" y="{svg.f(min(y0,y1))}" '
+            f'width="{svg.f(abs(x1-x0))}" height="{svg.f(abs(y1-y0))}" '
+            f'xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="data:image/png;base64,{data}"/>']
+
+
+def hand_side(wrist, a, near=True, *, quarter=False):
+    return shared_hand(wrist, a, right=near,
+                       roll=(18 if quarter else 8) if near else (155 if quarter else 172),
+                       near=near)
 
 
 def hand_front(wrist, a, inward):
-    """A relaxed hand hanging at his side, seen from the front: the palm faces
-    his thigh (``inward`` is +1 when the body is toward +x), so the camera sees
-    the back of the hand edge-on, the index finger curling in toward the thigh
-    with the tips of the others just behind it, and the thumb lying down the
-    front of the hand."""
-    q = frame(wrist, a)
-    p = lambda t, i: q(HAND * t, -HAND * i * inward)  # i > 0 runs toward his body
-    sk, sh, lt, dk = O["skin"], O["skin_sh"], O["skin_lt"], O["skin_dk"]
-    fine = 1.3
-    out = []
-    for i0, length, curl in ((3.2, 13.0, 3.0), (1.4, 14.5, 3.4)):  # ring and middle, behind
-        out += cel(finger(p(9, i0), p(9 + length * 0.6, i0 + curl * 0.4), p(9 + length, i0 + curl), 2.1 * HAND, 2.0 * HAND, 1.7 * HAND),
-                   sh, dk, None, [], s=1.0, sw=fine)
-    run = [p(-1, -5.4), p(7, -6.0), p(12, -5.0), p(13.5, 0), p(12.5, 5.0), p(6, 5.6), p(-1, 5.4)]
-    out += cel(smooth([p(-3, -5.2)] + run + [p(-3, 5.2)]), sk, sh, lt, [], s=2.0, edges=[run])
-    idx = finger(p(10, -1.0), p(18.5, 0.6), p(24, 4.0), 2.4 * HAND, 2.2 * HAND, 1.9 * HAND)
-    out += cel(idx, sk, sh, lt, [line([p(18.4, -1.4), p(18.8, 2.4)], sh, 0.7)], s=1.2, sw=fine)
-    thumb = finger(p(3, -4.4), p(11, -6.0), p(17.5, -4.2), 3.0 * HAND, 2.6 * HAND, 2.1 * HAND)
-    out += cel(thumb, sk, sh, lt, [line([p(15.2, -6.2), p(15.8, -2.6)], dk, 0.7)], s=1.6, sw=fine)
-    return out
+    return shared_hand(wrist, a, right=inward > 0, roll=40*inward)
 
 
 def forearm(e, w, near=True, r=(9.0, 7.8)):
@@ -267,12 +334,14 @@ def sleeve(s, e, near=True, r=(12.5, 13.0)):
     a = ang(s, e)
     p = frame(e, a)
     body = capsule(s, e, *r)
-    cuff = smooth([p(-7, -r[1] - 0.8), p(1.5, -r[1] - 1.4), p(3, 0), p(1.5, r[1] + 1.4), p(-7, r[1] + 0.8)])
+    cuff = smooth([p(-10, -r[1] - 1.5)+(True,), p(1.0, -r[1] - 2.0)+(True,), p(2.2, 0),
+                   p(1.0, r[1] + 2.0)+(True,), p(-10, r[1] + 1.5)+(True,)])
     if near:
         bx = sorted([s[0], e[0]])
         out = C(body, "gown", damask(bx[0] - 16, s[1] - 14, bx[1] + 16, e[1] + 14) + [sheen([frame(s, a)(4, -r[0] * 0.45), frame(s, a)(20, -r[0] * 0.5)]),
                                                                                     line([frame(s, a)(6, 4), frame(s, a)(24, 5)], O["gown_sh"], 1.1)], s=5)
-        return out + C(cuff, "lining", [line([p(-4, -r[1]), p(-3, r[1])], O["lining_sh"], 1.0)], s=3)
+        out += [line([frame(s,a)(28,-r[0]*0.68),frame(s,a)(35,-r[0]*0.18),frame(s,a)(38,-r[0]*0.58)], O["gown_sh"], 1.6)]
+        return out + C(cuff, "lining", [line([p(-7, -r[1]), p(-6, r[1])], O["lining_lt"], 1.1)], s=3)
     return far(body, "gown") + far(cuff, "lining")
 
 
@@ -283,7 +352,9 @@ def leg_piece(hip, knee, ankle, toe_dx, piece, near=True, front=False):
     (kx, ky), (ax, ay) = knee, ankle
     if piece == "thigh":
         d = capsule(hip, knee, 13, 11)
-        return C(d, "breech", [], s=4) if near else far(d, "breech")
+        items = [line([(hip[0]+3,hip[1]+11),(knee[0]+4,knee[1]-7)], O["breech_lt"],1.3),
+                 line([(knee[0]-8,knee[1]-4),(knee[0]+5,knee[1]+1)], O["breech_sh"],1.3)]
+        return C(d, "breech", items, s=4) if near else far(d, "breech")
     sg = 1 if toe_dx >= 0 else -1
     if piece == "shin":
         out = C(capsule(knee, (ax, ay - 10), 10, 8), "breech", [], s=4) if near else far(capsule(knee, (ax, ay - 10), 10, 8), "breech")
@@ -292,15 +363,19 @@ def leg_piece(hip, knee, ankle, toe_dx, piece, near=True, front=False):
         else:
             d = smooth([(kx - 11 * sg, ky + 12), (kx + 10 * sg, ky + 10), (ax + 8 * sg, ay - 8), (ax + 9 * sg, ay + 4, True), (ax - 10 * sg, ay + 4, True),
                         (ax - 10 * sg, ay - 14)])
-        top = [line([(kx - 11, ky + 20), (kx + 10, ky + 19)], O["boot_sh"], 1.3)]
-        return out + (C(d, "boot", top, s=4) if near else cel(d, O["boot_sh"], "#120c08", None, [], s=1))
+        top = [line([(kx-10,ky+17),(kx+9,ky+16)], O["boot_sh"],1.5),
+               line([(kx-5,ky+25),(ax-4,ay-12)], O["boot_lt"],1.2),
+               line([(ax-8,ay-5),(ax+6,ay-7)], O["boot_sh"],1.4)]
+        return out + (C(d, "boot", top, s=4) if near else cel(d, "#38291f", "#211711", None, top[:1], s=2))
     if front:
         d = smooth([(ax - 9.6, ay - 4), (ax + 9.6, ay - 4), (ax + 11, ay + 6), (ax + 8, ay + 14, True), (ax - 8, ay + 14, True), (ax - 11, ay + 6)])
-        items = [line([(ax - 9, ay + 6), (ax + 9, ay + 6)], O["boot_sh"], 1.0)]
+        items = [line([(ax - 9, ay + 8), (ax + 9, ay + 8)], O["boot_sh"], 1.6),
+                 line([(ax-8,ay+2),(ax+8,ay+2)], O["apron_lt"], 2.8)] + buckle(ax, ay+2, 8, 5)
     else:
         d = smooth([(ax - 10 * sg, ay - 6), (ax + 6 * sg, ay - 6), (ax + toe_dx, ay + 8), (ax + toe_dx + 2 * sg, ay + 14, True), (ax - 10 * sg, ay + 16, True)])
-        items = [line([(ax - 9 * sg, ay + 8), (ax + 10 * sg, ay + 8)], O["boot_sh"], 1.0)]
-    return C(d, "boot", items, s=4) if near else cel(d, O["boot_sh"], "#120c08", None, [], s=1)
+        items = [line([(ax-9*sg,ay+10),(ax+10*sg,ay+11),(ax+toe_dx*0.83,ay+11)], O["boot_sh"], 1.6),
+                 line([(ax+2*sg,ay-2),(ax+11*sg,ay+6)], O["apron_lt"], 3.0)] + buckle(ax+7*sg, ay+3, 8, 6)
+    return C(d, "boot", items, s=4) if near else cel(d, "#38291f", "#211711", None, items, s=2)
 
 
 def pelvis_block(pts):
@@ -343,19 +418,17 @@ def s_leg(side, piece):
 
 
 def s_skirt(side):
-    """The banyan below the waist, in two panels so a stride swings it: the near
-    one over the near thigh, its front edge lined, the far one behind."""
+    """Two swingable, knee-length coat panels, with a gold border."""
     if side == "far":
-        d = smooth([(246, 330), (270, 332), (272, 380), (274, 436, True), (232, 437, True), (236, 396), (242, 360)])
-        return far(d, "gown")
-    d = smooth([(246, 330), (290, 334), (293, 380), (296, 438, True), (236, 440, True), (240, 400), (244, 362)])
-    items = damask(228, 336, 300, 440) + [line([(254, 352), (250, 400), (248, 436)], O["gown_sh"], 1.3), line([(272, 356), (274, 436)], O["gown_sh"], 1.1),
-                                          sheen([(262, 360), (260, 400)]), sheen([(282, 372), (284, 420)], 1.1)]
-    out = C(d, "gown", items, s=6, edges=[[(290, 334), (293, 380), (296, 438)], [(296, 438), (236, 440)], [(236, 440), (240, 400), (244, 362), (246, 340)]])
-    edge = smooth([(287, 330), (292, 330), (295, 380), (297, 438, True), (290, 438, True), (288, 380)])
-    out += C(edge, "lining", [], s=2, edges=[[(292, 330), (295, 380), (297, 438)], [(290, 438), (288, 380), (287, 330)]])
-    hem = smooth([(236, 435), (296, 434), (296, 440, True), (236, 441, True)])
-    return out + C(hem, "lining", [], s=1.5)
+        d = smooth([(247,330),(272,332),(273,377),(280,424,True),(227,428,True),(233,389),(241,356)])
+        return far(d, "gown") + C(smooth([(228,423),(279,419),(280,424,True),(227,428,True)]), "lining", [], s=1.5)
+    d = smooth([(243,330),(291,332),(291,372),(301,429,True),(229,435,True),(233,391),(240,356)])
+    items = [path(smooth([(243,343),(251,363),(245,423),(231,433),(234,385)]), O["gown_sh"]),
+             path(smooth([(260,349),(269,350),(274,419),(263,424)]), O["gown_lt"]),
+             line([(252,350),(246,405),(245,426)], O["gown_sh"], 1.4)] + hem_motifs((248,267,284),418)
+    out = C(d, "gown", items, s=6, edges=[[(291,332),(291,372),(301,429)],[(301,429),(229,435)],[(229,435),(233,391),(240,356),(243,340)]])
+    out += C(smooth([(285,331),(291,331),(292,372),(301,429,True),(295,429,True),(286,374)]), "lining", [], s=2)
+    return out + C(smooth([(229,430),(300,424),(301,429,True),(229,435,True)]), "lining", [], s=1.5)
 
 
 def s_vest():
@@ -369,52 +442,55 @@ def s_vest():
 
 
 def s_gown():
-    """The banyan from the shoulders to the waist, hanging open at the front."""
-    back = [(291, 356), (292, 320), (294, 290), (293, 262), (288, 246), (276, 238), (264, 238), (254, 244), (249, 260), (247, 290), (246, 324),
-            (246, 356)]
-    d = smooth([p if i not in (0, len(back) - 1) else p + (True,) for i, p in enumerate(back)])
-    items = damask(234, 246, 292, 360) + [line([(256, 262), (252, 300), (252, 344)], O["gown_sh"], 1.3), sheen([(262, 258), (260, 292)]),
-                                          sheen([(268, 300), (266, 340)], 1.1)]
-    out = C(d, "gown", items, s=6, edges=[back[:6], back[5:]])
-    edge = smooth([(284, 244), (291, 248), (295, 262), (297, 290), (295, 320), (293, 354, True), (287, 354, True), (289, 320), (290, 290),
-                   (289, 264), (281, 252)])
+    """Broad-shouldered, slightly tapered open banyan."""
+    back = [(292,356),(294,322),(296,286),(296,263),(288,247),(275,239),(260,241),(249,250),(242,269),(240,291),(241,328),(242,356)]
+    d = smooth([p if i not in (0,len(back)-1) else p+(True,) for i,p in enumerate(back)])
+    items = [path(smooth([(247,254),(259,250),(250,282),(247,323),(242,354),(241,292)]), O["gown_sh"]),
+             path(smooth([(262,254),(276,247),(281,263),(267,290),(261,323),(254,304)]), O["gown_lt"]),
+             line([(258,282),(252,311),(254,343)], O["gown_sh"], 1.6)]
+    out = C(d, "gown", items, s=5, edges=[back[:6],back[5:]])
+    edge = smooth([(282,245),(289,248),(297,263),(299,287),(297,324),(294,355,True),(288,355,True),(291,323),(293,285),(289,264),(277,251)])
     return out + C(edge, "lining", [], s=2)
 
 
 def s_apron():
-    bottom = 408  # mid-thigh: bound to the torso, a longer apron juts out like a board when he bends
-    d = smooth([(282, 300), (302, 302), (309, 320), (309, 350), (306, bottom - 30), (304, bottom, True), (278, bottom + 2, True), (278, bottom - 30),
-                (282, 350)])
-    items = [line([(294, 318), (294, bottom - 6)], O["apron_sh"], 1.1)]
-    pouch = smooth([(288, 340, True), (307, 340, True), (307, 362, True), (288, 362, True)])
-    items += [path(pouch, O["apron_sh"], INK, 1.0), path(smooth([(288, 340, True), (307, 340, True), (305, 348), (290, 348)]), O["apron_lt"], INK, 0.9),
-              ellipse(297.5, 346, 1.8, 1.8, O["button"], INK, 0.6)]
-    out = C(d, "apron", items, s=4)
-    strap = smooth([(286, 302), (304, 302), (304, 309), (286, 310)])
-    return out + cel(strap, O["apron_sh"], "#2e2014", None, [], s=1)
+    d = smooth([(283,287),(305,290),(310,320),(309,351),(306,392),(305,425,True),(274,426,True),(277,387),(278,348)])
+    pouch = smooth([(285,345,True),(306,345,True),(305,371),(296,376,True),(283,370,True)])
+    items = [line([(280,352),(279,418)], O["apron_lt"], 1.0), path(pouch,O["apron"],INK,1.3),
+             path(smooth([(285,345,True),(306,345,True),(305,353),(296,357,True),(284,352)]),O["apron_lt"],INK,1.0),
+             ellipse(296,353,2.2,2.2,O["button"],INK,0.7)]
+    out = C(d,"apron",items,s=4)
+    out += C(smooth([(290,251),(296,252),(300,289),(294,296),(289,286)]),"apron",[],s=2,sw=1.7)
+    out += C(smooth([(275,315,True),(310,315,True),(310,329,True),(275,330,True)]),"apron",[],s=2)
+    out += buckle(303,322,8,8)
+    return out
 
 
 def s_neck():
-    out = C(smooth([(262, 228), (290, 230), (296, 250), (284, 256), (264, 254)]), "skin", [], s=4)
-    # the banyan's shawl collar, rolled round the back of the neck
-    collar = smooth([(262, 236), (276, 234), (288, 240), (292, 250), (284, 250), (272, 244), (260, 246)])
-    out += C(collar, "lining", [], s=2.5)
-    stock = smooth([(271, 236), (293, 238), (298, 250), (274, 252)])
-    out += C(stock, "shirt", [line([(275, 244), (295, 245)], O["shirt_sh"], 0.9)], s=3)
-    tie = smooth([(292, 244), (301, 246), (305, 256), (300, 262), (304, 272), (298, 280), (294, 268), (291, 256)])
-    return out + C(tie, "shirt", [line([(296, 250), (299, 260), (297, 272)], O["shirt_sh"], 1.0)], s=3)
+    skin = smooth([(263,224),(285,226),(288,242),(294,252),
+                   (285,262),(267,259),(264,249),(262,237)])
+    out = C(skin, "skin", [path(smooth([(263,225),(281,229),(285,239),(279,244),(266,241)]), O["skin_sh"]),
+                            line([(283,241),(286,249)], O["skin_lt"],1.3)], s=3)
+    collar = smooth([(258,249),(268,247),(277,253),(288,256),(291,261),(277,260),(266,256),(260,258)])
+    out += C(collar, "lining", [], s=2)
+    stock = smooth([(272,251),(291,252),(298,260),(291,265),(274,260)])
+    out += C(stock,"shirt",[line([(277,255),(293,259)],O["shirt_sh"],1.0)],s=2)
+    tie = smooth([(291,259),(300,260),(302,268),(297,273),(299,282),(293,286),(289,274),(289,266)])
+    return out + C(tie,"shirt",[line([(296,263),(295,273),(294,281)],O["shirt_sh"],1.0)],s=2)
 
 
 def s_face_points():
-    """Euler in profile, drawn to the front view's measure -- the eye at 203,
-    the round nose tip at 221, the mouth at 233, the chin at 249, a skull as
-    round behind as the front is broad: a short upright forehead under the
-    cap, the long upper lip, a small mouth set back, a round chin and a soft
-    second chin, the back of the head one curve down to the nape."""
-    return [(262, 170), (282, 168.6), (293, 173), (298, 182), (299.8, 190), (299.4, 196), (301.4, 202), (304.6, 209), (307.8, 215), (309.8, 219.4),
-            (309.0, 222.8), (305.8, 224.4), (302.6, 224.8), (301.6, 227.0), (302.2, 230.6), (300.4, 233.2, True), (301.8, 235.4), (300.4, 238.4, True),
-            (301.4, 242.0), (300.6, 246.4), (296.4, 249.6), (288, 251.2), (278, 250.4), (268, 246.4), (258.6, 238.6), (250.6, 227), (246.4, 212),
-            (246.8, 196), (251.6, 181)]
+    """A mature profile with a distinct temple, cheek and mandible.
+
+    Keep the eye and mouth anchors fixed; give the chin a firm ledge instead
+    of letting the whole lower face taper into the throat.
+    """
+    return [(258,170),(280,168.6),(293,173),(298,182),(300,190),(299.4,196),
+            (301.4,202),(304.6,209),(308.4,215),(310.5,219.4,True),
+            (309,222.8),(305.8,224.4),(302.6,224.8),(301.6,227),(302.2,230.6),
+            (300.4,233.2,True),(302,235.4),(300.6,238.4,True),(303.2,242),
+            (303,245,True),(299,247.5),(288,248,True),(276,245.8),
+            (265,241,True),(255,233),(249,223),(246,211),(247,195),(251.6,181)]
 
 
 def s_head():
@@ -422,11 +498,10 @@ def s_head():
     ex, ey = S_EYE
     out = []
     items = [
-        # the line of the jaw, back from the chin to under the ear; its shade;
-        # the fold of the second chin
-        line([(296, 249.4), (284, 247.6), (273, 240), (266, 229), (265, 220)], sk, 1.3),
-        path(smooth([(254, 214), (262, 230), (274, 242), (288, 248), (298, 248), (288, 251), (272, 247), (258, 234)]), sk),
-        line([(278, 248), (288, 250.6), (297, 249)], sk, 1.2),
+        # Separate the cheek and jaw planes without tracing another chin.
+        path(smooth([(254,211),(262,222),(267,232,True),(282,241),(298,244),
+                     (288,248),(265,241,True),(255,233),(249,223)]), sk),
+        line([(268,233),(280,240),(291,242)], O["skin_dk"], 0.9),
         ellipse(285, 222, 8, 5.2, O["blush"]),
         line([(279, 212), (287, 214.6), (294, 213.6)], sk, 1.1),
         # the nose: the round tip's light, the wing and the nostril, the fold
@@ -442,12 +517,8 @@ def s_head():
     out += C(smooth(s_face_points()), "skin", items, s=6)
     # the grey-brown hair round the back of the skull under the cap, inked only
     # where it meets the skin, so the head's outline stays one round curve
-    hair = [(247.4, 190), (257, 188), (259.6, 202), (257, 218), (252, 227)]
-    out += cel(smooth(hair + [(249, 220), (246.6, 206)]), O["hair"], O["hair_sh"], O["hair_lt"], [line([(251.6, 196), (252.6, 212)], O["hair_sh"], 0.9)],
-               s=2, edges=[hair])
-    if left():  # the cap's long end, hanging behind his left ear down the side of the neck
-        out += C(smooth([(250, 186), (259, 190), (261, 210), (258, 236), (255, 262, True), (247, 260, True), (247, 234), (246, 206)]), "wrap",
-                 [line([(253, 196), (254, 222), (252, 250)], O["wrap_sh"], 1.1), line([(257, 200), (257, 220)], O["wrap_lt"], 1.2)], s=3)
+    out += hair_lock([(247,178),(264,183),(265,194),(258,201),(257,213),(261,224),(257,232),(249,233),(243,229),(241,222),(244,217),(240,210),(242,200),(240,192)])
+    out += [line([(247,196),(251,203),(248,213),(253,226)], O["hair_sh"], 1.1)]
     out += C(smooth([(258.6, 198), (265.6, 196.6), (268.2, 206), (266, 216.4), (259.6, 215.6)]), "skin",
              [line([(262.4, 201), (265.4, 206), (262.6, 211.4)], dk, 1.0)], s=3)
     # the cap keeps the measure it was drawn in: its first-sketch units, scaled about the throat
@@ -460,23 +531,30 @@ def s_head():
 
 
 def s_wrap():
-    """The cap in profile: the band round the head above the bare forehead,
-    running back over the ear, and the loose cloth above it in rumpled layers
-    climbing from the brow toward the back of the head, higher on his left."""
-    out = []
-    lift = 4.0 if left() else 0.0
-    out += layer([(298, 166), (294, 158 - lift), (286, 154 - lift, True), (278, 151 - lift), (268, 149 - lift, True), (260, 148 - lift),
-                  (252, 149 - lift, True), (246, 152 - lift), (244, 158, True), (248, 163), (256, 165, True), (268, 166), (280, 169), (292, 172)],
-                 [(290, 156 - lift), (268, 150 - lift), (248, 153 - lift)], [[(260, 153), (256, 160)]],
-                 [[(270, 150 - lift), (276, 166), (264, 165)], [(254, 150 - lift), (258, 164), (248, 162)]])
-    out += layer([(305, 175), (303, 167), (296, 163, True), (286, 160), (274, 158, True), (264, 157), (254, 158, True), (246, 161), (242, 168), (242, 178),
-                  (246, 186, True), (252, 192), (260, 192), (268, 184, True), (286, 179)],
-                 [(298, 166), (272, 159), (246, 162)], [[(264, 168), (258, 178)], [(246, 170), (248, 182)]],
-                 [[(284, 160), (290, 178), (276, 179)], [(256, 158), (260, 190), (250, 190)], [(244, 164), (246, 182), (242, 174)]])
-    band = smooth([(250, 186), (266, 179), (286, 174), (303, 173), (308, 177, True), (306, 184, True), (288, 182), (268, 188), (253, 197, True)])
-    out += C(band, "wrap", [line([(258, 188), (280, 181), (302, 179)], O["wrap_sh"], 1.0), line([(262, 184), (290, 177)], O["wrap_lt"], 1.2)],
-             s=3, sdir=(0.0, 1.0))
-    return out
+    """Profile: tension from the knot crosses the crown diagonally."""
+    outline = [(241,180,True),(240,166,True),(249,151,True),(264,143,True),
+               (273,138,True),(285,138,True),(294,142,True),(303,155,True),(308,166,True),
+               (313,175,True),(306,186,True),(284,183),(266,187),(250,195,True),(242,191)]
+    items = [
+        path(smooth([(244,162),(249,151,True),(264,143,True),(273,138,True),(285,138,True),(294,142,True),
+                     (301,152,True),(287,147),(275,146),(260,154),(250,166)]),O["wrap_sh"]),
+        path(smooth([(254,150),(277,139,True),(288,143,True),(271,146),(259,154)]),O["wrap_lt"]),
+        path(smooth([(241,169,True),(260,153),(281,148),(300,153),(307,161,True),
+                     (286,155),(269,161),(251,177),(242,180,True)]),O["wrap_lt"]),
+        path(smooth([(242,180,True),(261,166),(285,154),(307,159,True),(311,169,True),
+                     (295,164),(280,166),(264,177),(247,187,True)]),O["wrap_sh"]),
+        path(smooth([(243,183,True),(267,169),(286,160),(301,162),(311,170,True),
+                     (313,175,True),(306,186,True),(284,183),(266,187),(250,195,True)]),O["wrap"]),
+        path(smooth([(248,183,True),(270,170),(288,165),(301,167),(309,174,True),
+                     (293,171),(279,174),(261,184),(250,190,True)]),O["wrap_lt"]),
+        path(smooth([(251,193,True),(270,182),(290,177),(306,180,True),(306,186,True),
+                     (284,183),(266,187)]),O["wrap_sh"]),
+        line([(242,177),(259,164),(278,154),(292,153),(304,158)],O["wrap_dk"],1.5),
+        line([(244,190),(264,178),(286,163),(301,163),(310,169)],O["wrap_dk"],1.45),
+        line([(269,155),(277,150),(285,149)],O["wrap"],1.0),
+        line([(273,184),(285,180),(296,180)],O["wrap_dk"],0.9),
+    ]
+    return C(smooth(outline),"wrap",items,s=3,sdir=(-0.3,1.0))
 
 
 def s_mouth_open():
@@ -518,6 +596,7 @@ def s_near_hand():
 
 def side_layers():
     return [
+        ("wrap-back", "Wrap - Ends", "wrap_back", "head", 4, "", lambda: ribbon_tail(246,184,1.0 if left() else 0.82,far_side=not left())),
         ("far-arm-lower", "Far Arm - Lower", "far_arm_l", "far_arm_l", 6, "", s_far_lower),
         ("far-arm-upper", "Far Arm - Upper", "far_arm_u", "far_arm_u", 7, "", s_far_upper),
         ("far-hand", "Far Hand", "far_hand", "far_arm_hand", 8, "", s_far_hand),
@@ -533,6 +612,7 @@ def side_layers():
         ("gown", "Banyan", "gown", "torso", 36, "", s_gown),
         ("near-skirt", "Near Skirt", "near_skirt", "near_leg_u", 40, "", lambda: s_skirt("near")),
         ("apron", "Apron", "apron", "torso", 44, "", s_apron),
+        ("hip-bag", "Hip Bag", "hip_bag", "torso", 46, "", s_hip_bag),
         ("neck", "Neck, Collar and Neckcloth", "neck", "torso", 50, "", s_neck),
         ("head", "Head", "head", "head", 60, "", s_head),
         *face_layers(s_face_features, lambda: [S_EYE], (0.85,), s_mouth_open),
@@ -568,17 +648,16 @@ def f_joints():
 
 
 def f_wrap_back():
-    """The cap's long end, hanging behind his left ear to the collar."""
-    d = smooth([(309, 180), (318, 184), (321, 200), (319, 222), (316, 242), (310, 248, True), (308, 234), (310, 212), (307, 194)])
-    return C(d, "wrap", [line([(314, 192), (315, 214), (313, 236)], O["wrap_sh"], 1.1), line([(317, 190), (318, 206)], O["wrap_lt"], 1.2)], s=3)
+    """Knot and blue ribbon behind his left ear, with linen tail."""
+    return ribbon_tail(309,188,0.95)
 
 
 def f_face(cx=280.0, k=1.0):
-    """The front face outline: broad and round, full at the cheeks, the jaw
-    soft, his left cheek a little fuller where the smile lifts it."""
-    pts = [(255, 178), (253, 192), (252, 206), (253, 220), (257, 232), (264, 241), (272, 246.5), (280, 248.5), (288, 246.5), (296, 241), (303.5, 232),
-           (307.5, 220), (308.5, 206), (307.5, 192), (305, 178), (296, 171), (280, 169), (264, 171)]
-    return smooth([(cx + (x - 280) * k, y) for x, y in pts])
+    """Broad cheekbones and a definite, lightly asymmetric adult jaw."""
+    pts = [(253,178),(250,191),(250,205),(253,214),(254,226),(258,237,True),
+           (270,244),(278,246,True),(288,246,True),(299,241),(306,235,True),
+           (309,223),(311,212),(310,201),(308,189),(305,178),(296,171),(280,169),(264,171)]
+    return smooth([(cx + (p[0] - 280) * k, p[1]) + tuple(p[2:]) for p in pts])
 
 
 def f_head():
@@ -589,11 +668,15 @@ def f_head():
         ex = 280 + sgn * 27.5
         ear = smooth([(ex - sgn * 1, 197), (ex + sgn * 4.5, 195), (ex + sgn * 6.5, 205), (ex + sgn * 4.5, 217), (ex - sgn * 0.5, 217)])
         out += C(ear, "skin", [line([(ex + sgn * 2, 200), (ex + sgn * 4.2, 206), (ex + sgn * 2.4, 212)], dk, 1.0)], s=2)
-    for pts in ([(251, 180), (260, 178), (259, 196), (252, 200)], mx([(251, 180), (260, 178), (259, 196), (252, 200)])):
-        out += C(smooth(pts), "hair", [], s=2)
-    out += C(smooth([(266, 242), (280, 250), (294, 242), (292, 254), (280, 257), (268, 254)]), "skin", [], s=2)  # the second chin
+    for m in (lambda pts:pts,mx):
+        out += hair_lock(m([(249,175),(260,177),(263,188),(260,199),(255,203),(254,214),(258,223),(254,230),(246,228),(242,222),(244,212),(241,205),(246,197),(244,188)]))
     items = [
-        path(smooth([(252, 208), (255, 226), (264, 240), (276, 247), (264, 236), (257, 222)]), sk),
+        path(smooth([(251,206),(257,214),(260,225),(259,234,True),(272,241),
+                     (282,246),(270,244),(258,237,True),(254,226),(253,214)]), sk),
+        path(smooth([(310,207),(304,216),(302,229),(296,237),(288,244),
+                     (299,241),(306,235,True),(309,223)]), O["skin_lt"]),
+        line([(263,229),(265,234),(270,237)], sk, 1.1),
+        line([(300,226),(298,234),(293,238)], sk, 1.1),
         ellipse(263, 223, 5.5, 3.6, O["blush"]), ellipse(297.5, 222.5, 5.5, 3.6, O["blush"]),
         # the crease between the brows, a line across the forehead
         line([(279.4, 189.4), (280, 196.4)], dk, 0.9), line([(268, 184), (279, 182.4)], sk, 1.0),
@@ -605,19 +688,20 @@ def f_head():
         ellipse(276.8, 223.0, 1.4, 0.8, dk), ellipse(283.2, 223.0, 1.4, 0.8, dk),
     ]
     out += C(f_face(), "skin", items, s=5)
+    for m in (lambda pts:pts,mx):
+        out += hair_lock(m([(249,178),(262,178),(261,188),(257,193),(255,199),(250,196),(247,188)]))
     return out + f_wrap()
 
 
 def tight(pts):
-    """The cap held close: as wide as before over the head, but its loose upper
-    layers a little lower and the overhang past his left temple drawn in."""
+    """Keep the wrap close over the temples and flatten the crown."""
     out = []
     for p in pts:
         x, y = p[0], p[1]
         if x > 312:
             x = 312 + (x - 312) * 0.6
-        if y < 180:
-            y = 180 + (y - 180) * 0.92
+        if y < 170:
+            y = 170 + (y - 170) * 0.77
         out.append((x, y) + tuple(p[2:]))
     return out
 
@@ -626,34 +710,38 @@ def f_wrap():
     return cap_front(tight)
 
 
-def layer(pts, ridge, folds=(), pockets=(), m=lambda q: q):
-    """One loose layer of the cap's silk, rumpled: pinched corners along its
-    edges, its shade along the lower edge, deep fold pockets, a bright ridge
-    along the top and a few crisp creases."""
-    items = [path(smooth(m([tuple(v) + (True,) for v in q])), O["wrap_sh"]) for q in pockets]
-    items += [line(m(ridge), O["wrap_lt"], 1.8)] + [line(m(f), O["wrap_dk"], 1.0) for f in folds]
-    return C(smooth(m(pts)), "wrap", items, s=5, sdir=(-0.3, 1.0))
-
-
 def cap_front(m=lambda pts: pts):
-    """The cap after the 1753 pastel, from the front (``m`` turns the points
-    for the three-quarter view): a band of silk wound round the head above the
-    bare forehead, and above it the loose cloth heaped in rumpled layers --
-    wider than the head, low on his right and climbing to his left, where it
-    overhangs and droops past the temple."""
-    out = []
-    out += layer([(256, 162), (260, 153), (268, 149, True), (276, 147), (286, 144, True), (294, 143), (304, 141, True), (312, 141), (318, 141, True),
-                  (325, 146), (327, 153), (323, 159, True), (314, 160), (304, 162, True), (294, 162), (280, 165, True), (266, 167), (258, 169)],
-                 [(264, 152), (284, 146), (310, 142), (322, 144)], [[(300, 150), (310, 158)], [(276, 154), (280, 163)]],
-                 [[(287, 145), (296, 161), (283, 164)], [(316, 142), (324, 158), (312, 160)], [(268, 150), (272, 166), (262, 167)]], m)
-    out += layer([(249, 178), (250, 168), (258, 162, True), (268, 160), (280, 157, True), (292, 155), (304, 153, True), (316, 153), (325, 157), (330, 166),
-                  (328, 176), (322, 186, True), (318, 180), (314, 175, True), (304, 172), (292, 173, True), (278, 173), (264, 177, True), (256, 178)],
-                 [(256, 166), (280, 159), (312, 156), (326, 160)], [[(270, 166), (284, 171)], [(318, 164), (324, 180)]],
-                 [[(296, 155), (304, 172), (291, 173)], [(318, 155), (330, 170), (323, 185), (318, 178)], [(262, 162), (264, 177), (254, 178)],
-                  [(280, 158), (284, 173), (276, 173)]], m)
-    band = smooth(m([(251, 184), (264, 178), (284, 175), (304, 175), (314, 180, True), (311, 188, True), (290, 183), (268, 186), (253, 192, True)]))
-    return out + C(band, "wrap", [line(m([(260, 182), (284, 178.6), (306, 179)]), O["wrap_sh"], 1.0), line(m([(262, 179), (288, 176.4)]), O["wrap_lt"], 1.2)],
-                   s=3, sdir=(0.0, 1.0))
+    """A folded linen wrap with a diagonal forehead band and a tucked crown.
+
+    The folds are deliberately not concentric; the band crosses and hides
+    the lower edge of the earlier wrap, with a pinched tuck at the left knot.
+    """
+    outline = [(244,177,True),(241,165,True),(247,151,True),(259,143,True),
+               (275,139,True),(281,135,True),(296,134,True),(306,139,True),(313,148,True),
+               (319,159,True),(316,172),(320,184,True),(311,193,True),
+               (299,184),(282,181),(265,186),(251,194,True),(245,187)]
+    def sh(pts,color): return path(smooth(m(pts)),O[color])
+    def ln(pts,color,w): return line(m(pts),O[color],w)
+    items = [
+        sh([(247,152,True),(259,143,True),(275,139,True),(281,135,True),(296,134,True),(306,139,True),
+            (313,148,True),(293,142),(278,145),(260,153),(248,163)],"wrap_sh"),
+        sh([(268,141),(282,137,True),(295,136,True),(304,141,True),(309,146,True),(291,141),(278,143)],"wrap_lt"),
+        sh([(243,165,True),(261,151),(280,145),(299,146),(313,150),(318,159,True),
+            (300,154),(281,155),(260,164),(244,174,True)],"wrap_lt"),
+        sh([(243,174,True),(263,162),(284,151),(303,151),(316,159,True),(317,167,True),
+            (301,160),(285,163),(265,175),(246,186,True)],"wrap_sh"),
+        sh([(246,184,True),(267,170),(289,158),(302,157),(314,163),(320,179,True),
+            (311,193,True),(299,184),(282,181),(265,186),(251,194,True)],"wrap"),
+        sh([(249,184,True),(270,173),(290,162),(302,161),(314,169,True),
+            (298,168),(282,173),(261,186),(251,190,True)],"wrap_lt"),
+        sh([(252,193,True),(270,181),(287,176),(302,177),(313,185,True),(311,193,True),
+            (299,184),(282,181),(265,186)],"wrap_sh"),
+        ln([(244,173),(262,161),(280,151),(298,149),(312,154)],"wrap_dk",1.45),
+        ln([(247,186),(265,175),(286,163),(301,157),(314,164)],"wrap_dk",1.55),
+        ln([(292,176),(303,178),(312,185)],"wrap_dk",1.1),
+        ln([(273,147),(285,144),(296,145)],"wrap_lt",1.1),
+    ]
+    return C(smooth(m(outline)),"wrap",items,s=3,sdir=(-0.3,1.0))
 
 
 def f_mouth_open():
@@ -663,14 +751,22 @@ def f_mouth_open():
             path(smooth([(275.0, 236.6), (280, 237.2), (285.4, 236.0), (283.6, 238.8), (280, 239.4), (276.4, 238.8)]), O["lip"])]
 
 
+def neck_front(m=lambda pts:pts):
+    def shape(pts): return smooth(m(pts))
+    def ln(pts,color,w=1.2): return line(m(pts),color,w)
+    skin = shape([(267,226),(293,226),(291,241),(291,248),(299,257),
+                  (294,264),(266,264),(261,257),(269,248),(269,241)])
+    out = C(skin,"skin",[path(shape([(267,228),(293,228),(292,238),(280,245),(269,241)]),O["skin_sh"]),
+                         ln([(272,242),(274,250),(278,253)],O["skin_dk"],0.95),
+                         ln([(288,242),(286,250)],O["skin_lt"],1.15)],s=3)
+    out += C(shape([(256,256),(268,249),(274,255),(280,258),(286,255),(292,249),(304,256),(296,264),(280,262),(264,264)]),"lining",[],s=2)
+    out += C(shape([(267,254),(275,257),(280,258),(285,257),(293,254),(294,263),(280,268),(266,263)]),"shirt",[],s=2)
+    tie = shape([(276,264),(284,264),(288,273),(283,283),(280,287),(277,283),(272,273)])
+    return out + C(tie,"shirt",[ln([(280,267),(280,283)],O["shirt_sh"],1.0)],s=2)
+
+
 def f_neck():
-    out = C(capsule((280, 234), (280, 256), 13, 13), "skin", [], s=4)
-    # the banyan's shawl collar, rolled round the back of the neck
-    out += C(smooth([(258, 252), (270, 244), (290, 244), (302, 252), (296, 256), (280, 251), (264, 256)]), "lining", [], s=2.5)
-    stock = smooth([(267, 248), (293, 248), (294, 258), (266, 258)])
-    out += C(stock, "shirt", [line([(268, 253), (292, 253)], O["shirt_sh"], 0.9)], s=2.5)
-    tie = smooth([(276, 256), (284, 256), (287, 266), (283, 280), (280, 284), (277, 280), (273, 266)])
-    return out + C(tie, "shirt", [line([(280, 260), (280, 280)], O["shirt_sh"], 1.0)], s=2.5)
+    return neck_front()
 
 
 def f_vest():
@@ -682,31 +778,59 @@ def f_vest():
     return out + C(vest, "vest", items, s=5)
 
 
+def apron_front(m=lambda pts: pts):
+    """Bib apron, leather suspenders, substantial belt and working pocket."""
+    def shape(pts): return smooth(m(pts))
+    def ln(pts, color, w=1.2): return line(m(pts),color,w)
+    straps = []
+    for pts in ([(263,253),(268,254),(270,278),(269,304),(262,306),(263,278)],
+                [(292,254),(297,253),(297,278),(298,306),(291,304),(290,278)]):
+        straps += C(shape(pts),"apron",[],s=2,sw=1.7)
+    d = shape([(262,285,True),(298,285,True),(302,305),(306,357),(308,400),(309,430,True),(251,430,True),(252,399),(254,356),(258,305)])
+    pouch = shape([(262,346,True),(298,346,True),(300,375),(293,384,True),(268,384,True),(260,375)])
+    flap = shape([(262,346,True),(298,346,True),(298,355),(280,364,True),(262,355)])
+    items = [ln([(258,342),(257,388),(257,424)],O["apron_lt"]),ln([(302,344),(303,422)],O["apron_sh"]),
+             path(pouch,O["apron"],INK,1.45),path(flap,O["apron_lt"],INK,1.1),
+             ellipse(*m([(280,358)])[0],2.4,2.4,O["button"],INK,0.7),
+             ln([(267,378),(292,378)],O["apron_sh"],1.0)]
+    out = straps + C(d,"apron",items,s=5)
+    out += C(shape([(262,288,True),(298,288,True),(298,304,True),(262,304,True)]), "apron",
+             [ln([(265,291),(295,291)],O["apron_lt"],1.1)],s=2,sw=1.4)
+    out += C(shape([(250,310,True),(310,310,True),(310,325,True),(250,325,True)]),"apron",[],s=2)
+    out += buckle(280,317.5,12,9,m)
+    for x in (263,297):
+        out += [ellipse(*m([(x,300)])[0],1.8,1.8,O["button"],INK,0.65)]
+    return out
+
+
 def f_apron():
-    d = smooth([(256, 304), (304, 304), (306, 360), (307, 392), (308, 410, True), (252, 410, True), (253, 392), (254, 360)])
-    items = [line([(280, 362), (280, 404)], O["apron_sh"], 1.1)]
-    pouch = smooth([(266, 326, True), (294, 326, True), (294, 352, True), (266, 352, True)])
-    items += [path(pouch, O["apron_sh"], INK, 1.0), path(smooth([(266, 326, True), (294, 326, True), (292, 335), (268, 335)]), O["apron_lt"], INK, 0.9),
-              ellipse(280, 332, 2.0, 2.0, O["button"], INK, 0.6)]
-    out = C(d, "apron", items, s=4)
-    return out + cel(smooth([(250, 300), (310, 300), (310, 308), (250, 308)]), O["apron_sh"], "#2e2014", None, [], s=1)
+    return apron_front()
+
+
+def gown_front(m=lambda pts: pts):
+    """Open blue coat with broad shoulders, slanted side panels and gold hem."""
+    def shape(pts): return smooth(m(pts))
+    d = shape([(249,249),(237,260),(232,286),(231,319),(229,365),(222,436,True),(261,438,True),
+               (259,382),(259,319),(262,280),(270,258),(280,254),(290,258),(298,280),(301,319),
+               (301,382),(299,438,True),(338,436,True),(331,365),(329,319),(328,286),(323,260),(311,249),(296,243),(280,243),(264,243)])
+    items = []
+    for mirror in (False,True):
+        t = (lambda pts:m(mx(pts))) if mirror else m
+        items += [path(smooth(t([(235,269),(245,257),(240,294),(237,339),(230,429),(224,434),(230,351)])), O["gown_sh"]),
+                  path(smooth(t([(248,270),(254,272),(248,304),(247,345),(253,421),(242,427),(241,363)])), O["gown_lt"]),
+                  line(t([(245,297),(240,331),(242,380)]), O["gown_sh"],1.5),
+                  line(t([(249,355),(247,392),(248,421)]), O["gown_sh"],1.25)] + hem_motifs((234,250),422,t)
+    out = C(d,"gown",items,s=5)
+    lap=[(269,248),(275,254),(266,280),(264,319),(264,438,True),(257,438,True),(257,319),(259,280),(263,255)]
+    hem=[(222,430),(261,432),(264,438,True),(222,436,True)]
+    for pts in (lap,hem):
+        out += C(shape(pts),"lining",[],s=2 if pts is lap else 1.5)
+        out += C(shape(mx(pts)),"lining",[],s=2 if pts is lap else 1.5)
+    return out
 
 
 def f_gown():
-    """The open banyan: a panel down each side, the shawl collar of straw silk
-    running round the neck and down both front edges to the hem."""
-    d = smooth([(250, 252), (238, 264), (234, 290), (234, 330), (232, 380), (230, 438, True), (260, 440, True), (259, 380), (259, 320), (262, 284),
-                (270, 258), (280, 254), (290, 258), (298, 284), (301, 320), (301, 380), (300, 440, True), (330, 438, True), (328, 380), (326, 330),
-                (326, 290), (322, 264), (310, 252), (296, 245), (280, 243), (264, 245)])
-    items = damask(228, 250, 334, 442) + [line([(244, 300), (240, 380), (238, 434)], O["gown_sh"], 1.3), line([(316, 300), (320, 380), (322, 434)], O["gown_sh"], 1.3),
-             sheen([(250, 290), (248, 340)]), sheen([(312, 286), (314, 330)]), sheen([(252, 380), (251, 420)], 1.1)]
-    out = C(d, "gown", items, s=6)
-    for pts in ([(270, 248), (276, 254), (266, 282), (263, 320), (263, 440, True), (257.5, 440, True), (257.5, 320), (259, 282), (264, 254)],):
-        out += C(smooth(pts), "lining", [], s=2)
-        out += C(smooth(mx(pts)), "lining", [], s=2)
-    hem = smooth([(230, 436), (262, 438), (262, 443, True), (230, 441, True)])
-    out += C(hem, "lining", [], s=1.5) + C(smooth(mx([(230, 436), (262, 438), (262, 443, True), (230, 441, True)])), "lining", [], s=1.5)
-    return out
+    return gown_front()
 
 
 def f_arm(side, piece):
@@ -736,6 +860,7 @@ def front_layers():
     L += [("vest", "Shirt and Waistcoat", "vest", "torso", 30, "", f_vest),
           ("apron", "Apron", "apron", "torso", 34, "", f_apron),
           ("gown", "Banyan", "gown", "torso", 36, "", f_gown),
+          ("hip-bag", "Hip Bag", "hip_bag", "torso", 46, "", lambda: satchel(316,346,slim=True)),
           ("neck", "Neck, Collar and Neckcloth", "neck", "torso", 50, "", f_neck),
           ("head", "Head", "head", "head", 60, "", f_head),
           ]
@@ -791,13 +916,10 @@ def q_joints():
 
 
 def q_wrap_back():
-    """The cap's long end hangs behind his left ear: facing right that ear is
-    the far one and only the end's tip shows behind the neck; facing left it
-    is the near one and the whole fall shows behind it."""
+    """The left-side knot remains on the same anatomical side of the head."""
     if left():
-        return C(smooth([(252, 186), (262, 188), (264, 206), (262, 228), (258, 252, True), (250, 250, True), (250, 228), (248, 204)]), "wrap",
-                 [line([(256, 196), (257, 222), (254, 244)], O["wrap_sh"], 1.1), line([(260, 198), (260, 216)], O["wrap_lt"], 1.2)], s=3)
-    return C(smooth([(306, 236), (314, 238), (316, 252), (311, 262, True), (306, 256, True), (307, 246)]), "wrap", [], s=2)
+        return ribbon_tail(249,185,1.0)
+    return ribbon_tail(313,193,0.78,far_side=True)
 
 
 def q_head():
@@ -807,12 +929,17 @@ def q_head():
     sk, dk = O["skin_sh"], O["skin_dk"]
     (nx, ny), (fx, fy) = Q_EYE_N, Q_EYE_F
     out = []
-    out += C(smooth([(256, 180), (266, 178), (266, 196), (258, 202)]), "hair", [], s=2)
-    out += C(smooth([(276, 244), (292, 252), (306, 244), (302, 256), (288, 259), (278, 253)]), "skin", [], s=2)
-    face = smooth([(264, 178), (260, 192), (259, 206), (261, 220), (266, 232), (274, 242), (284, 248.4), (295, 250), (303, 247.6), (309, 240),
-                   (313, 229), (314.6, 216), (314, 204), (311, 192), (308, 180), (296, 172), (280, 171)])
+    out += hair_lock([(252,178),(267,178),(270,191),(265,201),(260,207),(263,220),(259,230),(252,233),(245,228),(243,222),(246,216),(242,207),(245,196),(242,188)])
+    face = smooth([(263,178),(259,192),(258,206),(261,215),(262,226),
+                   (267,237,True),(279,244),(289,247,True),(300,247,True),
+                   (308,242),(313,235,True),(315,224),(316,214),(314,204),
+                   (311,192),(308,180),(296,172),(280,171)])
     items = [
-        path(smooth([(259, 208), (262, 224), (272, 240), (284, 247), (272, 238), (264, 224)]), sk),
+        path(smooth([(259,208),(265,216),(269,228),(268,235,True),(281,241),
+                     (290,247),(279,244),(267,237,True),(262,226),(261,215)]), sk),
+        path(smooth([(315,208),(310,216),(309,229),(303,240),(298,246),
+                     (308,242),(313,235,True),(315,224)]), O["skin_lt"]),
+        line([(270,230),(274,235),(281,238)], sk, 1.1),
         ellipse(275.5, 223, 6, 3.8, O["blush"]), ellipse(309.8, 222, 3.0, 3.2, O["blush"]),
         line([(292.4, 189.6), (293, 196.4)], dk, 0.9), line([(280, 184.4), (292, 182.8)], sk, 1.0),
         # the near plane of the nose in shade, its ridge, the round tip and its
@@ -827,6 +954,7 @@ def q_head():
     out += C(face, "skin", items, s=5)
     ear = smooth([(262, 197), (256.5, 196), (254, 206), (256, 217), (262, 219)])
     out += C(ear, "skin", [line([(258.6, 200), (256.8, 206.4), (258.8, 213)], dk, 1.0)], s=2)
+    out += hair_lock([(252,178),(269,177),(269,188),(264,196),(260,200),(255,197),(250,189)])
     return out + q_wrap()
 
 
@@ -849,11 +977,7 @@ def q_mouth_open():
 
 
 def q_neck():
-    out = C(capsule((287, 234), (288, 256), 12.5, 12.5), "skin", [], s=4)
-    out += C(smooth(tq([(258, 252), (270, 244), (290, 244), (302, 252), (296, 256), (280, 251), (264, 256)])), "lining", [], s=2.5)
-    out += C(smooth(tq([(267, 248), (293, 248), (294, 258), (266, 258)])), "shirt", [line(tq([(268, 253), (292, 253)]), O["shirt_sh"], 0.9)], s=2.5)
-    tie = smooth(tq([(276, 256), (284, 256), (287, 266), (283, 280), (280, 284), (277, 280), (273, 266)]))
-    return out + C(tie, "shirt", [line(tq([(280, 260), (280, 280)]), O["shirt_sh"], 1.0)], s=2.5)
+    return neck_front(tq)
 
 
 def q_vest():
@@ -866,31 +990,11 @@ def q_vest():
 
 
 def q_apron():
-    d = smooth(tq([(254, 304), (306, 304), (308, 360), (309, 392), (310, 410, True), (250, 410, True), (251, 392), (252, 360)]))
-    items = [line(tq([(280, 362), (280, 404)]), O["apron_sh"], 1.1)]
-    pouch = smooth(tq([(266, 326, True), (294, 326, True), (294, 352, True), (266, 352, True)]))
-    items += [path(pouch, O["apron_sh"], INK, 1.0), path(smooth(tq([(266, 326, True), (294, 326, True), (292, 335), (268, 335)])), O["apron_lt"], INK, 0.9),
-              ellipse(*tq([(280, 332)])[0], 2.0, 2.0, O["button"], INK, 0.6)]
-    out = C(d, "apron", items, s=4)
-    return out + cel(smooth(tq([(246, 300), (312, 300), (312, 308), (246, 308)])), O["apron_sh"], "#2e2014", None, [], s=1)
+    return apron_front(tq)
 
 
 def q_gown():
-    """The banyan turned: the near panel shows the side of the gown as well."""
-    near = [(256, 250), (244, 256), (236, 270), (232, 300), (232, 340), (230, 390), (228, 440, True), (264, 442, True), (263, 380), (263, 320),
-            (266, 284), (272, 258), (280, 254)]
-    farp = [(280, 254), (290, 258), (298, 284), (301, 320), (301, 380), (300, 440, True), (332, 438, True), (330, 380), (328, 330), (328, 290),
-            (324, 264), (310, 252), (296, 245), (280, 243), (264, 245)]
-    d = smooth(tq(near + farp))
-    items = damask(226, 250, 312, 444) + [line(tq([(246, 300), (241, 380), (238, 434)]), O["gown_sh"], 1.3), line(tq([(318, 300), (322, 380), (324, 434)]), O["gown_sh"], 1.2),
-             sheen(tq([(250, 290), (248, 340)])), sheen(tq([(254, 380), (253, 420)]), 1.1), line(tq([(258, 268), (252, 300)]), O["gown_sh"], 1.0)]
-    out = C(d, "gown", items, s=6)
-    lap = [(270, 248), (276, 254), (266, 282), (263, 320), (263, 442, True), (257.5, 442, True), (257.5, 320), (259, 282), (264, 254)]
-    out += C(smooth(tq(lap)), "lining", [], s=2)
-    out += C(smooth(tq(mx(lap))), "lining", [], s=1.5)
-    out += C(smooth(tq([(228, 437), (264, 439), (264, 444, True), (228, 442, True)])), "lining", [], s=1.5)
-    out += C(smooth(tq(mx([(228, 437), (262, 439), (262, 444, True), (228, 442, True)]))), "lining", [], s=1.5)
-    return out
+    return gown_front(tq)
 
 
 def q_arm(side, piece):
@@ -900,7 +1004,7 @@ def q_arm(side, piece):
         return sleeve(s, e, near=near, r=(12.5, 13.0) if near else (11.0, 11.5))
     if piece == "lower":
         return forearm(e, w, near=near)
-    return hand_side(w, ang(e, w), near=near)
+    return hand_side(w, ang(e, w), near=near, quarter=True)
 
 
 def q_leg(side, piece):
@@ -924,6 +1028,7 @@ def tq_layers():
         ("vest", "Shirt and Waistcoat", "vest", "torso", 30, "", q_vest),
         ("apron", "Apron", "apron", "torso", 34, "", q_apron),
         ("gown", "Banyan", "gown", "torso", 36, "", q_gown),
+        ("hip-bag", "Hip Bag", "hip_bag", "torso", 46, "", lambda: satchel(242 if left() else 317,346,m=tq,slim=not left(),quill_dir=-1 if left() else 1)),
         ("neck", "Neck, Collar and Neckcloth", "neck", "torso", 50, "", q_neck),
         ("head", "Head", "head", "head", 60, "", q_head),
         *face_layers(q_face_features, lambda: [Q_EYE_N, Q_EYE_F], (1.0, 0.72), q_mouth_open),
@@ -946,20 +1051,20 @@ def tq_layers():
 # shown by default.  Two overlays sit on top of any of them: ``blink`` (skin
 # over the eyes, the lids closed) and ``talk_mouth`` (an open, speaking mouth).
 #
-# His RIGHT eye fails in every expression: at rest it is screwed into a squint,
-# it opens only to a heavy-lidded half when he is startled, and it closes with
+# His RIGHT eye fails in every expression: at rest it is heavy-lidded,
+# it can open only halfway, and it closes with
 # the other when he laughs or winces.
 
 #: name -> the good eye, the failing eye, the gaze of the good eye (dx, dy), the
 #: brows over the good and the failing eye as (inner, outer) lifts (negative is
 #: up), the mouth, and the folds beside it.
 EXPRESSIONS = {
-    "knowing": dict(good="knowing", bad="squint", gaze=(1.8, -0.6), brow_good=(0.0, 0.0), brow_bad=(0.0, 0.0), mouth="knowing"),
-    "pleased": dict(good="smiling", bad="squint", gaze=(1.0, -0.2), brow_good=(-0.8, -0.6), brow_bad=(-0.4, -0.2), mouth="smile"),
+    "knowing": dict(good="knowing", bad="half", gaze=(0.5, -0.2), brow_good=(0.0, 0.0), brow_bad=(0.0, 0.0), mouth="knowing"),
+    "pleased": dict(good="smiling", bad="half", gaze=(1.0, -0.2), brow_good=(-0.8, -0.6), brow_bad=(-0.4, -0.2), mouth="smile"),
     "delighted": dict(good="happy", bad="happy", gaze=(0, 0), brow_good=(-1.6, -1.0), brow_bad=(-1.2, -0.8), mouth="laugh"),
     "surprised": dict(good="wide", bad="half", gaze=(0.4, 0.0), brow_good=(-3.2, -2.6), brow_bad=(-2.4, -2.0), mouth="o"),
-    "thinking": dict(good="open", bad="squint", gaze=(-1.6, -1.6), brow_good=(-2.4, -1.6), brow_bad=(0.8, 0.2), mouth="pursed"),
-    "stern": dict(good="knowing", bad="squint", gaze=(0.6, 0.2), brow_good=(2.0, -0.4), brow_bad=(2.0, 0.0), mouth="flat"),
+    "thinking": dict(good="open", bad="half", gaze=(-1.6, -1.6), brow_good=(-2.4, -1.6), brow_bad=(0.8, 0.2), mouth="pursed"),
+    "stern": dict(good="knowing", bad="half", gaze=(0.6, 0.2), brow_good=(2.0, -0.4), brow_bad=(2.0, 0.0), mouth="flat"),
     "worried": dict(good="open", bad="squint", gaze=(0.2, 0.6), brow_good=(-2.6, 0.8), brow_bad=(-2.0, 0.6), mouth="frown"),
     "hurt": dict(good="shut", bad="shut", gaze=(0, 0), brow_good=(2.4, 0.4), brow_bad=(2.4, 0.4), mouth="grit"),
 }
@@ -1025,7 +1130,7 @@ def brow_line(pts, inner_end, lift):
     else:
         a, b = (a[0], a[1] + outer), (b[0], b[1] + inner)
     m = (m[0], m[1] + (inner + outer) / 2 - (0.6 if inner < -1.5 and outer > 0 else 0.0))
-    out = [line([a, m, b], O["brow"], 2.2)]
+    out = [line([a, m, b], O["brow"], 2.65)]
     if inner > 1.0:  # knit: the crease the brows push up between them
         x = a[0] if inner_end == 0 else b[0]
         y = a[1] if inner_end == 0 else b[1]
@@ -1046,7 +1151,7 @@ def mouth_frontal(cx, cy, hw_l, hw_r, lift, kind):
         up = [(L + 0.4, cy - 0.2 - 1.2 * lift_l), (cx - hw_l * 0.45, cy - 1.6), (cx, cy - 1.0), (cx + hw_r * 0.45, cy - 1.8), (R - 0.4, cy - 2.0 * lift_r - 0.2),
               (cx + hw_r * 0.6, cy - 0.2), (cx, cy + 0.2), (cx - hw_l * 0.6, cy)]
         lo = [(L + hw_l * 0.25, cy + 1.2), (cx, cy + 1.6), (R - hw_r * 0.25, cy + 0.8), (cx + hw_r * 0.5, cy + 4.2), (cx, cy + 4.8), (cx - hw_l * 0.5, cy + 3.8)]
-        out = [path(smooth(up), O["lip"]), path(smooth(lo), O["lip"]),
+        out = [path(smooth(up), O["lip"]), path(smooth(lo), O["skin_sh"]),
                line([(L, yl), (cx - hw_l * 0.5, cy + 0.6), (cx, cy + 0.8), (cx + hw_r * 0.5, cy + 0.2), (R, yr)], INK, 1.5),
                line([(cx - 3.4, cy + 7.0), (cx + 3.4, cy + 6.8)], dk, 0.9)]
         cx_c = R if lift > 0 else L
@@ -1185,6 +1290,7 @@ def eye_profile(ex, ey, state, gaze=(0.0, 0.0)):
     if state == "half":
         return [path(smooth([(ex - 4.2, ey + 0.8), (ex + 0.4, ey - 1.4), (ex + 4.4, ey - 0.4), (ex + 3.8, ey + 1.8), (ex - 0.6, ey + 2.4)]), WHITE),
                 ellipse(ex + 2.4, ey + 0.4, 1.3, 1.6, O["cloud"]),
+                ellipse(ex + 2.6, ey + 0.5, 0.55, 0.85, "#3a4246"),
                 path(smooth([(ex - 4.8, ey + 0.6), (ex + 0.4, ey - 3.4), (ex + 5.0, ey - 1.6), (ex + 4.6, ey + 0.2), (ex + 0.4, ey - 0.4)]), sk, INK, 0.8),
                 line([(ex - 4.6, ey + 0.8), (ex + 0.4, ey - 0.4), (ex + 4.8, ey + 0.2)], INK, 1.7),
                 line([(ex - 2.4, ey + 2.6), (ex + 3.4, ey + 2.0)], INK, 0.7)]
@@ -1264,6 +1370,47 @@ def blink_patch(eyes, k_of):
     return out
 
 
+def sunglasses(eyes, ks):
+    """Dark smoke lenses in a fine bronze frame, above the original eyes.
+
+    Use the actual view's authored eye anchors, not a mirror of the face.
+    A separate opacity channel allows a future clip to take the glasses off.
+    """
+    frame_ink = "#352820"
+    metal = "#ba945e"
+    lens = "#202f39"
+    glint = "#526c79"
+    out = []
+    if len(eyes) == 1:
+        (x,y), = eyes
+        # Temple goes back to the ear; the nose-facing rim is foreshortened.
+        out += [line([(x-11,y-2),(x-28,y-3),(x-30,y+3)],frame_ink,3.0),
+                line([(x-11,y-2.3),(x-28,y-3.3)],metal,0.9)]
+        out += [path(smooth([(x-10,y-7,True),(x+5,y-7,True),(x+8,y-4,True),
+                             (x+6,y+7),(x-2,y+9),(x-9,y+5)]),lens,frame_ink,2.0),
+                line([(x-7,y-5),(x+4,y-5)],metal,1.25),
+                line([(x-7,y-2),(x-3,y+2)],glint,1.1)]
+        return out
+    (x,y),(X,Y) = eyes
+    front = ks[1] == 1.0
+    # Temples travel from the outer rims to the anatomical ears.
+    out += [line([(x-11,y-2),(x-19,y-4),(x-23,y+1)],frame_ink,2.8),
+            line([(x-11,y-2.4),(x-19,y-4.4)],metal,0.85)]
+    if front:
+        out += [line([(X+11,Y-2),(X+20,Y-4),(X+23,Y+1)],frame_ink,2.8)]
+    # A compact arched nose bridge, not a continuous black strip.
+    out += [line([(x+9,y-2),((x+X)/2,(y+Y)/2-4),(X-9*ks[1],Y-2)],frame_ink,2.9),
+            line([(x+9,y-2.4),((x+X)/2,(y+Y)/2-4.4),(X-9*ks[1],Y-2.4)],metal,0.8)]
+    for (cx,cy),k in zip(eyes,ks):
+        def p(u,v,corner=False): return (cx+u*k,cy+v,corner)
+        rim = smooth([p(-11,-7,True),p(9.5,-7,True),p(12,-4,True),p(9,6),p(3,9),p(-6,8),p(-10,4)])
+        out += [path(rim,lens,frame_ink,1.8),
+                path(smooth([p(-8,-5,True),p(8,-5,True),p(5,-2),p(-3,-2)]),"#30434f"),
+                line([p(-8,-5),p(7,-5)],metal,0.95),
+                line([p(-7,-2),p(-3,2)],glint,1.05)]
+    return out
+
+
 def face_layers(features, eyes, ks, talk):
     """The expression layers, then the blink and the talking mouth over them."""
     L = []
@@ -1271,6 +1418,7 @@ def face_layers(features, eyes, ks, talk):
         L.append((f"face-{name}", f"Face - {name.title()}", f"face_{name}", "head", 61 + i * 0.01, f"face_{name}_vis", lambda n=name: features(n)))
     L.append(("blink", "Blink", "blink", "head", 61.5, "blink_vis", lambda: blink_patch(eyes(), ks)))
     L.append(("talk-mouth", "Talk Mouth", "talk_mouth", "head", 61.6, "talk_vis", talk))
+    L.append(("sunglasses", "Sunglasses", "sunglasses", "head", 62, "sunglasses_vis", lambda: sunglasses(eyes(),ks)))
     return L
 
 
@@ -1284,7 +1432,8 @@ VIEWS: Dict[str, Tuple[str, Callable[[], List], Callable[[], Dict]]] = {
 #: The side view's torso pieces, drawn narrower front to back than first sketched.
 SIDE_TORSO = {"vest", "gown", "near-skirt", "far-skirt", "apron", "neck"}
 SIDE_SQUEEZE = (270.0, 0.84)
-SHOWN = {"face_knowing_vis"}
+SHOWN = {"face_knowing_vis", "sunglasses_vis"}
+HEAD_RISE = 8.0
 
 
 def svg_text(look: str, view: str) -> str:
@@ -1296,17 +1445,21 @@ def svg_text(look: str, view: str) -> str:
     O["facing"] = "left" if view.endswith("_left") else "right"
     _MAP["mirror"] = left()
     for group, plabel, name, bone, z, channel, painter in layers():
-        extra = (f' data-rig-opacity="{channel}"' + (' data-rig-default="1"' if channel in SHOWN else "")) if channel else ""
+        extra = (f' data-rig-opacity="{channel}"' + (' data-rig-opacity-default="1"' if channel in SHOWN else "")) if channel else ""
         _MAP["dx"] = S_HEAD_DX / 2 if (side and group == "neck") else 0.0
         _MAP["sq"] = SIDE_SQUEEZE if (side and group in SIDE_TORSO) else None
+        _MAP["dy"] = -HEAD_RISE if bone == "head" else 0.0
         body = painter()
+        _MAP["dy"] = 0.0
         _MAP["sq"] = None
         _MAP["dx"] = 0.0
         svg.transform(None)
+        if group == "sunglasses":
+            extra += ' data-rig-feature="sunglasses"'
         part(group, plabel, name, bone, z, body, extra)
     return svg.document(
         size=(W, H), design=f"oiler-banyan-{look}", layer_id="oiler", label=label,
-        comment=[f"  <!-- CANDIDATE, NOT CAST: Oiler, {O['label']}, {label} (2026-10-20); the ground at y={GROUND_Y:g}.",
+        comment=[f"  <!-- Oiler palette study, {O['label']}, {label} (2026-11-29); the ground at y={GROUND_Y:g}.",
                  "       Drawn by scripts/svg_art/oiler_art.py. -->"],
         joints=_joints_then_reset(joints),
     )
@@ -1333,7 +1486,7 @@ MULTIVIEW = (
     ("tq_left", "Oiler - Three Quarter Left", None),
     ("side_left", "Oiler - Side Left", None),
 )
-DESIGN_ID = "euler-banyan-v2"
+DESIGN_ID = "euler-banyan-v3"
 
 
 def _tip(a, b, length):
@@ -1371,10 +1524,10 @@ def _with_ids(items: List[str], prefix: str) -> List[str]:
     def tag(m):
         n[0] += 1
         return f'<{m.group(1)} id="{prefix}-{n[0]}"'
-    return [re.sub(r"<(path|ellipse|circle)\b", tag, item) for item in items]
+    return [re.sub(r"<(path|ellipse|circle|image)\b", tag, item) for item in items]
 
 
-def multiview_text(look: str = "teal") -> str:
+def multiview_text(look: str = "blue_gold") -> str:
     """Oiler's rig source: the five views side by side, each a layer of rig
     parts (``data-rig-part``/``-bone``/``-z``, opacity channels for the faces)
     and its joint markers."""
@@ -1400,11 +1553,15 @@ def multiview_text(look: str = "teal") -> str:
         for group, plabel, name, bone, z, channel, painter in layers():
             _MAP["sq"] = SIDE_SQUEEZE if (side and group in SIDE_TORSO) else None
             _MAP["dx"] = S_HEAD_DX / 2 if (side and group == "neck") else 0.0
+            _MAP["dy"] = -HEAD_RISE if bone == "head" else 0.0
             body = painter()
+            _MAP["dy"] = 0.0
             _MAP["sq"], _MAP["dx"] = None, 0.0
             extra = ""
             if channel:
                 extra = f' data-rig-opacity="{channel}"' + (' data-rig-opacity-default="1"' if channel in SHOWN else "")
+            if group == "sunglasses":
+                extra += ' data-rig-feature="sunglasses"'
             parts.append((z, group, plabel, name, bone, extra, _with_ids(body, f"{view}-{group}")))
         for z, group, plabel, name, bone, extra, body in sorted(parts, key=lambda q: q[0]):
             out.append(f'    <g id="{view}-{group}" inkscape:groupmode="layer" inkscape:label="{plabel}" data-rig-part="{name}" '
@@ -1436,7 +1593,7 @@ def main() -> None:
                 p.write_text(svg_text(look, view), encoding="utf8")
                 print(p)
         return
-    raise SystemExit("usage: oiler_art.py --all DIR   (candidates only; nothing is cast yet)")
+    raise SystemExit("usage: oiler_art.py --all DIR | --multiview FILE")
 
 
 if __name__ == "__main__":

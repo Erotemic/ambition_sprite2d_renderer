@@ -65,6 +65,8 @@ class HandStyle:
     claw_tip: RGBA = (214, 206, 186, 255)
     #: The ink's width (frame px).
     ink_width: float = 1.0
+    #: Strength of the broad lighting pass; 0 suits flat cel-painted rigs.
+    light_strength: float = 1.0
 
 
 STYLES: Dict[str, HandStyle] = {
@@ -589,6 +591,8 @@ def _light(img: Image.Image, cam: Camera, style: HandStyle, ss: int) -> Image.Im
     span = 50.0 * cam.scale
     rel = (ys / ss - (cam.wrist[1] - 30.0 * cam.scale)) / span
     light = np.clip(1.12 - 0.42 * rel - 0.06 * (xs / ss - cam.wrist[0]) / (1.2 * span), 0.6, 1.15)
+    if style.light_strength != 1.0:
+        light = 1.0 + (light - 1.0) * style.light_strength
     rgb = px[..., :3] * light[..., None]
     if style.rim is not None:
         a = px[..., 3] / 255.0
