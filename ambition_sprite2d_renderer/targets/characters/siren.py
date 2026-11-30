@@ -309,7 +309,10 @@ def arm(c,name,shoulder,goal,near,view,bend,spread):
     limb_segment(c,name+'_upper',shoulder,elbow,6.6,4.7,col,light,INK)
     limb_segment(c,name+'_lower',elbow,wrist,4.7,3.3,col,light,INK)
     dx,dy=sub(wrist,elbow);a=math.degrees(math.atan2(-dx,dy))
-    fin(c,name+'_fin',elbow,a, -1 if near else 1, True)
+    # The fin grows along the posterior/outboard forearm, not out of the
+    # elbow hinge. Both sagittal arms have the same anatomical side.
+    fin_root=add(elbow,rot((0,6),a))
+    fin(c,name+'_fin',fin_root,a,1 if view=='front' and near else -1,True)
     hand(c,name+'_hand',wrist,a,near,spread)
 
 
@@ -381,17 +384,42 @@ def pose(anim,i,n,view):
             angle,(-1 if view!='front' else (1 if j else -1)))
     def draw_arm(j):
         sx,sy=shoulders[j]
-        gx,gy=(sx*.7+5,0) if view!='front' else (sx*1.15,-1)
-        if gait:gx+=(-1 if j else 1)*11*math.sin(w);gy-=5*abs(math.sin(w))
-        if moving_swim:gx=sx*.5+10*math.sin(w+j*math.pi);gy=1+12*math.cos(w+j*math.pi)
-        elif swim:gx=sx+12*math.sin(w+j*math.pi);gy=-15
-        elif air:gx+=10;gy=-22
-        if singing:gx+=(-14 if j else 18)*singing;gy-=32*singing
-        if load:gx-=20*load if j else 8*load;gy-=32*load if j else 19*load
+        # Neutral wrists are close to full extension: relaxed arms hang
+        # along the torso, with the forearms slightly forward of the elbows.
+        if view=='front':
+            gx,gy=sx+(-3 if j==0 else 3),sy+56
+        else:
+            gx,gy=sx+7,sy+55
+        def reach(x,y,f):
+            # Continuous pose transitions, not a new IK branch at a state
+            # threshold. Targets are relative to each anatomical shoulder.
+            nonlocal gx,gy
+            gx+=(sx+x-gx)*f;gy+=(sy+y-gy)*f
+        if gait:
+            swing=(-1 if j else 1)*math.sin(w)
+            gx+=19*swing;gy-=5*abs(swing)
+        if moving_swim:
+            # Alternate compact pull/recovery strokes in body coordinates.
+            # The tail provides the main thrust; arms never reverse hinges.
+            sw=math.sin(w+j*math.pi)
+            reach(7+13*sw,43+9*math.cos(w+j*math.pi),1.)
+        elif swim:
+            reach(13+10*math.sin(w+j*math.pi),39+5*math.cos(w+j*math.pi),1.)
+        elif air:
+            reach(20 if j else 13,35,1.)
+        if singing:
+            # Open palms in front of the chest, at distinct heights.
+            reach(40 if j else 35,23 if j else 11,singing)
+        if load:
+            reach(12 if j else 25,31 if j else 30,load)
         if attack:
-            gx+=59*attack if j else 8*attack;gy-=34*attack if j else 16*attack
+            reach(57 if j else 21,12 if j else 37,attack)
         gx-=7*hurt;gy+=8*dead
-        bend=(1 if j else -1) if view=='front' else (-1 if attack or singing or j==0 else 1)
+        # bend=-1 puts the elbow behind a downward chain facing +x.
+        # Both arms share that sagittal flexion direction, regardless of
+        # locomotion, attack, or singing. Front-view elbows point outward;
+        # the authored turnaround mirrors the entire anatomical pose.
+        bend=1 if view=='front' and j==1 else -1
         arm(c,('near' if j else 'far')+'_arm',B((sx,sy)),B((gx,gy)),j==1,view,bend, bool(singing>.12 or attack>.15 or swim or load>.4))
     draw_leg(0);draw_arm(0);draw_leg(1)
     torso(c,origin,pitch,view)
