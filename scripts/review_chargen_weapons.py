@@ -35,30 +35,8 @@ SOURCE_FINGERPRINTS = {"motion.py": hashlib.sha256(Path(motion.__file__).read_by
                        "review_chargen_weapons.py": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
 
 GRIP_ITEMS = {"blade": "gun_sword", "staff": "javelin", "tool": "axe", "two_handed": "axe", "shield": "shield_fixture"}
-ROWS = ("item_hold", "item_hold_crouch", "item_swing", "item_swing_up", "item_swing_down", "item_swing_back")
-
-
-class ReviewFrame:
-    """Keep painted pixels, retaining the original overscan coordinates.
-
-    An overview retains several rows at once. Keeping each full transparent
-    overscan canvas costs far more than the artwork. These two image methods
-    are what the review layout needs; crops still accept absolute coordinates,
-    so every frame keeps the same ground and before/after registration.
-    """
-    __slots__ = ("image", "box", "origin")
-
-    def __init__(self, image):
-        self.box = image.getbbox()
-        self.origin = self.box[:2] if self.box else (0, 0)
-        self.image = image.crop(self.box) if self.box else Image.new("RGBA", (1, 1))
-
-    def getbbox(self):
-        return self.box
-
-    def crop(self, box):
-        x, y = self.origin
-        return self.image.crop((box[0]-x, box[1]-y, box[2]-x, box[3]-y))
+DEFAULT_ROWS = ("item_hold", "item_hold_crouch", "item_swing", "item_swing_up", "item_swing_down", "item_swing_back")
+ROWS = (*DEFAULT_ROWS, *motion.WEAPON_VARIANT_GRIPS)
 
 
 def artwork(game_root, out, grips, pairs):
@@ -110,6 +88,9 @@ def artwork(game_root, out, grips, pairs):
 def prepare(name, grip, rows, out, module, label, fig, drawn, svg):
     """One authored library per figure/grip, only requested clips per view."""
     library = module.build_library(fig, grip)
+    missing = set(rows) - set(library)
+    if missing:
+        raise ValueError(f"{label} {grip} library lacks {', '.join(sorted(missing))}; review new variants without --previous-motion")
     docs = {}
     for dv in drawn:
         raw = view_document(fig.spec, fig, dv, svg, out)
@@ -192,7 +173,7 @@ class HoldingRow(common.SampledRow):
         box = image.getbbox()
         if box and (0 in box[:2] or box[2] == image.width or box[3] == image.height):
             raise ValueError(f"Weapon review overscan too small: {key}/{self.row}/{t:g}")
-        return ReviewFrame(image)
+        return common.ReviewFrame(image)
 
 
 def boundaries(sample, move_duration_ms=None):
@@ -350,7 +331,12 @@ def main():
     args.outdir = args.outdir.resolve()
     args.outdir.mkdir(parents=True, exist_ok=True)
     grips = list(dict.fromkeys(args.grip or GRIP_ITEMS))
-    rows = list(dict.fromkeys(args.row or ROWS))
+    rows = list(dict.fromkeys(args.row or DEFAULT_ROWS))
+    for row in rows:
+        supported = motion.WEAPON_VARIANT_GRIPS.get(row)
+        incompatible = [grip for grip in grips if supported is not None and grip not in supported]
+        if incompatible:
+            parser.error(f"{row} is not authored for {', '.join(incompatible)}; select --grip from {', '.join(supported)}")
     pairs = dict(GRIP_ITEMS)
     for pair in args.item:
         key, separator, value = pair.partition("=")
@@ -371,7 +357,7 @@ def main():
         fig, drawn = draw_views(common.character(name), views)
         svg = args.outdir / f"{name}.svg"
         svg.write_text(character_svg(fig.spec, views, drawn=(fig, drawn)), encoding="utf8")
-        overview_rows = args.overview_row or [r for r in rows if r.startswith("item_swing")]
+        overview_rows = args.overview_row or [r for r in rows if r not in ("item_hold", "item_hold_crouch")]
         overviews = {(key, row): {} for key in keys for row in overview_rows}
         for grip in grips:
             variants = {label: prepare(name, grip, rows, args.outdir, module, label, fig, drawn, svg)

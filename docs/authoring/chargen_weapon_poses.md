@@ -27,6 +27,12 @@ the main wrist's rotation limit, to place the second fist. Closing around
 the unattained requested direction can visibly detach that fist from the
 item. Far-arm reach and wrist constraints still limit possible closure.
 
+Follow-through needs its own motion before braking. After contact, keep the
+hand travelling through the target while the hips and chest carry the cut;
+then arrest the weapon and settle into guard. Retracting the hand as soon as
+the strike lands makes even a large windup read as a checked blow. A later
+braking key preserves the pass-through without extending the entire move.
+
 The pose library does not know the equipped item's length, grip point, or
 collision shape. An angle that clears the floor with a short sword can put
 a long axe through it. Review the real art at its registered world size and
@@ -57,6 +63,56 @@ The registrations belong to the parent repository's
 `crates/ambition_characters/src/brain/action_set/mod.rs`. Review pairings do not add
 item definitions or alter their gameplay actions.
 
+## Select a larger vocabulary without enlarging every character
+
+The library provides three additional named actions. They are opt-in rows,
+outside both `TOWNSFOLK_ROWS` and `PUBLISH_ROWS`:
+
+| Row | Intention | Authored grips |
+|---|---|---|
+| `item_cut_return` | A rising return cut, suitable as a contrasting second strike | `blade`, `two_handed` |
+| `item_thrust` | A direct extension, short carry, and deliberate retraction | `blade`, `two_handed`, `staff` |
+| `item_cut_heavy` | A committed overhead cut with a distinct brake | `blade`, `two_handed` |
+
+Use a resident's `game.extra_rows` to add these to an existing profile:
+
+```yaml
+game:
+  character_id: npc_example_fighter
+  description: A fighter with authored weapon variants.
+  rows: full
+  grip: blade
+  extra_rows: [item_cut_return, item_thrust, item_cut_heavy]
+```
+
+The extra list appends in order and removes duplicates. It also works with
+an explicit `game.rows` list. Recipe validation rejects incompatible
+variant/grip combinations before rendering, and the existing row-demand
+planner rejects unknown clip names before solving. Only selected clips and
+the views they need are solved by the resident publication path; no extra
+variant is automatically added to the cast.
+
+Fia's custom hair and coat clip callback also passes `PUBLISH_ROWS` to the
+shared builder. It computes those secondary channels only for demanded
+clips and views, retaining idle in every view for her transformation. Her
+mirrored rigs reuse the prepared clips with their own asymmetric art.
+Adding a library row should not make a named character solve it unless
+that character's publication needs it.
+
+These new rows publish the side view. They do not introduce an automatic
+combat turn. The other views can be inspected with the review command,
+but two-hand reach in a back three-quarter view needs further work before
+enabling a turn through it. A valid arm pose does not by itself prove that
+the second hand has reached the weapon's axis.
+
+An authored gameplay move must still select the published clip name through
+the existing animation binding. Publishing a row does not add a new input,
+combo transition, weapon registration, or automatic on-equip profile switch.
+Review the variants with the intended weapon's actual size and grip: the
+more committed cuts cannot inherit the clearance of a level long-item
+thrust. The existing `item_swing` remains suitable for the registered long
+batter presentation; blade-specific variants can use a larger arc.
+
 ## Check action phase as well as row duration
 
 An active move requests `ClipTime::Phase`. The animator chooses the frame
@@ -70,7 +126,8 @@ active window is 80–200 ms: normalized phase 0.222–0.556. Load should finish
 before that interval, contact should be visible inside it, and recovery
 should read after it. The revised weapon rows put their load, contact, and
 follow-through keys at 0.18, 0.38, and 0.56; the other attack helpers retain
-their own timing. This starts the sweep earlier without changing the
+their own timing. The blade/two-handed forward swing adds a separate brake
+at 0.72, keeping the hand extended through the follow pose. This starts the sweep earlier without changing the
 gameplay window or asserting that its rectangle follows the visible tip.
 Check the solved frame count: adaptive sampling can
 add frames when a forearm turns quickly. Declared swing rows remain 10 ×
@@ -107,6 +164,17 @@ character/grip and solves only the requested rows and views. It loads
 registered prop PNGs when available; otherwise it renders only the required
 native prop targets into the review directory. It does not publish the cast.
 
+For the optional blade rows, use a supported grip and request the rows
+explicitly. A newly added row has no previous version to compare, so review
+it without `--previous-motion`:
+
+```bash
+PYTHONPATH=. python3 scripts/review_chargen_weapons.py /tmp/chargen-cuts \
+  --game-root /path/to/ambition --character female --grip blade \
+  --row item_cut_return --row item_thrust --row item_cut_heavy \
+  --view side --view front_3q
+```
+
 The compositor uses the registered size, image-x grip, and 24-degree hand
 rest angle, placing the item behind the evaluated near-hand part. It retains
 an overscan margin for long tips and uses a fixed scale and idle-floor
@@ -135,5 +203,16 @@ throw makes that hand converge on the main grip before it releases. The
 staff retains its existing one-handed support in this pass; its authored
 thrust and directional paths do not require a new grip constraint system.
 
+There is also a concrete elbow-transition limit to address in a separate
+solver review. On the reviewed female side rig, the 95% arm-reach cap leaves
+the two possible elbow locations about 9.83 logical pixels apart, while the
+solver's threshold for a cheap branch crossover is about 7.63 pixels. A late
+elbow-pole reversal cannot cross that gap; the wrist clamps instead of
+producing the requested deep cut. The revised poses use reachable paths on
+the existing branch. An intentional elbow/forearm-roll transition should
+have explicit support and visible diagnostics, rather than relying on more
+pose keys or widening a joint limit.
+
 See also [action poses](chargen_action_poses.md) and
-[platformer locomotion](chargen_locomotion.md).
+[platformer locomotion](chargen_locomotion.md), and
+[Alice's range-pole fighter poses](alice_fighter_poses.md).

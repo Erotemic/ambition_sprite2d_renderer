@@ -10,6 +10,8 @@ drawn from its ``base`` and ``seed``) with one more section, ``game``:
   :data:`~ambition_sprite2d_renderer.chargen.sheets.TOWNSFOLK_ROWS`),
   ``full`` (:data:`~ambition_sprite2d_renderer.chargen.sheets.PUBLISH_ROWS`:
   moving, fighting, holding items) or a list of clip names;
+* ``extra_rows`` (optional): additional clip names to publish after that
+  profile, without copying the profile's list into every character file;
 * ``grip`` (optional): the grip class its item rows are posed for
   (``chargen.motion.GRIPS``; default ``blade``);
 * ``gear`` (optional): things it carries or wears that the generator has
@@ -41,7 +43,7 @@ SPECS = Path(__file__).resolve().parents[2] / "data" / "townsfolk"
 #: The fields of a resident's ``game`` section (the module docstring, and
 #: the actor metadata, ``action_set``, ``traits`` and ``jump``; ``concept``
 #: and ``identity_kind`` describe it to the art inspector).
-GAME_FIELDS = frozenset({"character_id", "description", "rows", "grip", "gear", "frame_bottom_padding",
+GAME_FIELDS = frozenset({"character_id", "description", "rows", "extra_rows", "grip", "gear", "frame_bottom_padding",
                          "action_set", "traits", "jump", "concept", "identity_kind"})
 
 
@@ -50,7 +52,7 @@ def check_game(path: Path, data: dict) -> None:
     an unknown ``game`` field (a ``row`` for ``rows`` was ignored), an unknown
     grip, gear or row profile, or a schema other than the generator's (which
     ``complete`` would replace). Before anything is drawn or solved."""
-    from ambition_sprite2d_renderer.chargen.motion import GRIPS
+    from ambition_sprite2d_renderer.chargen.motion import GRIPS, WEAPON_VARIANT_GRIPS
     from ambition_sprite2d_renderer.chargen.spec import SCHEMA
 
     from ._townsfolk_gear import GEAR
@@ -65,10 +67,21 @@ def check_game(path: Path, data: dict) -> None:
     problems += [f"game.{key}: not a field (known: {', '.join(sorted(GAME_FIELDS))})" for key in sorted(set(game) - GAME_FIELDS)]
     problems += [f"game.{key}: missing" for key in ("character_id", "description") if key not in game]
     rows = game.get("rows", "townsfolk")
-    if not (rows in ("townsfolk", "full") or (isinstance(rows, list) and rows and all(isinstance(r, str) for r in rows))):
+    named_rows = isinstance(rows, list) and bool(rows) and all(isinstance(r, str) and r.strip() for r in rows)
+    if not (rows in ("townsfolk", "full") or named_rows):
         problems.append(f"game.rows: {rows!r} is neither 'townsfolk', 'full' nor a list of clip names")
-    if game.get("grip", "blade") not in GRIPS:
+    extra_rows = game.get("extra_rows", [])
+    valid_extras = isinstance(extra_rows, list) and all(isinstance(r, str) and r.strip() for r in extra_rows)
+    if not valid_extras:
+        problems.append(f"game.extra_rows: {extra_rows!r} is not a list of nonempty clip names")
+    grip = game.get("grip", "blade")
+    if grip not in GRIPS:
         problems.append(f"game.grip: {game['grip']!r} is not one of {', '.join(GRIPS)}")
+    selected = (rows if named_rows else []) + (extra_rows if valid_extras else [])
+    for row in dict.fromkeys(selected):
+        supported = WEAPON_VARIANT_GRIPS.get(row)
+        if supported is not None and grip not in supported:
+            problems.append(f"game rows: {row!r} needs one of these grips: {', '.join(supported)}; got {grip!r}")
     problems += [f"game.gear: {name!r} is not one of {', '.join(sorted(GEAR))}" for name in game.get("gear", []) if name not in GEAR]
     padding = game.get("frame_bottom_padding", 0)
     if not isinstance(padding, int) or padding < 0:
@@ -104,8 +117,15 @@ def _game_metadata(spec: CharacterSpec, game: dict) -> dict:
 
 
 def publication_rows(game: dict) -> list[str]:
+    """The chosen profile plus opt-in rows, preserving order without duplicates.
+
+    The normal profiles stay small; weapon variants cost publication work only
+    for characters that select them. ``check_game`` validates the recipe and
+    ``sheets.row_demand`` checks clip existence before solving any frames.
+    """
     rows = game.get("rows", "townsfolk")
-    return list({"townsfolk": TOWNSFOLK_ROWS, "full": PUBLISH_ROWS}[rows] if isinstance(rows, str) else rows)
+    base = {"townsfolk": TOWNSFOLK_ROWS, "full": PUBLISH_ROWS}[rows] if isinstance(rows, str) else rows
+    return list(dict.fromkeys([*base, *game.get("extra_rows", [])]))
 
 
 def inspection(path: Path) -> dict:

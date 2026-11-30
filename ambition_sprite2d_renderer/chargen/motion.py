@@ -324,11 +324,23 @@ def stride_poses(k: Kit, phases: Sequence[StridePhase]) -> List[Pose]:
 #: a heavy thing carried in both hands).
 GRIPS = ("blade", "two_handed", "gun", "staff", "shield", "tool", "carried", "thrown")
 
+#: Optional authored attacks. These are available to an explicit row selection,
+#: not appended to either normal publication profile. A cut assumes blade-sized
+#: art; the very long, end-gripped Batter keeps the ordinary item_swing rows.
+WEAPON_VARIANT_GRIPS = {
+    "item_cut_return": ("blade", "two_handed"),
+    "item_thrust": ("blade", "two_handed", "staff"),
+    "item_cut_heavy": ("blade", "two_handed"),
+}
+
 
 def _grip_poses(k: "Kit", grip: str) -> Dict[str, object]:
     """The item poses of one grip class: ``ready`` (item_hold), ``crouch``,
-    the ``throw_*`` keys and ``swings`` (name -> wind, hit, follow)."""
+    the ``throw_*`` keys, ``swings`` (name -> wind, hit, follow), optional
+    late ``brakes`` and the explicitly selectable weapon ``variants``."""
     R, Lf = "right", "left"
+    brakes = {}
+    variants = []
     two = 0.0
     if grip == "two_handed":
         two = 0.22 * k.A
@@ -360,8 +372,9 @@ def _grip_poses(k: "Kit", grip: str) -> Dict[str, object]:
         return k.braced(**base)
 
     if grip in ("blade", "two_handed"):
-        # A cut begins above the rear shoulder, crosses the target, then
-        # arrests on a low diagonal instead of following through to the feet.
+        # The ordinary Batter row carries the hand and chest through contact
+        # before braking. Its shallow finish also serves very long end-gripped
+        # props; deeper blade cuts are separate, explicitly selected rows below.
         heavy = grip == "two_handed"
         side_out = 0.02 if heavy else 0.12
         def blade(fwd, down, pitch, **kw):
@@ -371,7 +384,8 @@ def _grip_poses(k: "Kit", grip: str) -> Dict[str, object]:
             "item_swing": (
                 blade(0.17 if heavy else 0.03, -0.42, 126., lean=-8., weight=0.34, drop=0.08, side=-4.),
                 blade(0.79 if heavy else 0.84, 0.16, 2., lean=17., weight=0.70, drop=0.08, face="angry"),
-                blade(0.50 if heavy else 0.55, 0.30, -24., lean=18., weight=0.66, drop=0.09)),
+                blade(0.84 if heavy else 0.90, 0.28, -16., lean=24., weight=0.82, drop=0.055,
+                      rear_toe=-18., front_toe=2.)),
             "item_swing_up": (
                 blade(0.28, 0.50, -18., lean=8., weight=0.43, drop=0.11),
                 blade(0.40, -0.62, 88., lean=-4., weight=0.53, drop=0.035, head=(-18., 0.), face="angry"),
@@ -386,7 +400,38 @@ def _grip_poses(k: "Kit", grip: str) -> Dict[str, object]:
                       pole=(0.55, 0.3, -0.7), head=(4., 0.), face="angry"),
                 blade(-0.40, 0.30, 153., lean=-5., weight=0.36, drop=0.08)),
         }
+        brakes["item_swing"] = blade(0.65 if heavy else 0.70, 0.38, -14.,
+                                     lean=20., weight=0.74, drop=0.07, rear_toe=-10.)
         crouch = blade(0.48, 0.35, 48. if heavy else 58., lean=16., drop=0.19)
+
+        # Unlike the all-item Batter, these cuts are authored for blade art.
+        # Stay on the hold's elbow branch throughout. A late pole reversal
+        # cannot produce a deep cut: the solver correctly retains that branch,
+        # and the requested item angle would just run into its wrist limit.
+        return_wind = blade(0.78, 0.25, -20., lean=18., weight=0.68, drop=0.03)
+        return_hit = blade(0.88, 0.03, 25., lean=16., weight=0.70, drop=0.055,
+                           face="angry", rear_toe=-16.)
+        return_through = blade(0.54, -0.52, 105., lean=-4., weight=0.47, drop=0.035,
+                               head=(-18., 0.))
+        return_brake = blade(0.18, -0.59, 140., lean=-10., weight=0.38, drop=0.045,
+                             head=(-16., 0.))
+        variants.append(_seq("item_cut_return", 12, 45, False,
+                             [(0., ready), (0.18, return_wind), (0.38, return_hit),
+                              (0.55, return_through), (0.70, return_brake), (1., ready)], cat="item"))
+
+        heavy_wind = blade(0.12, -0.68, 122., lean=-11., weight=0.28, drop=0.045,
+                           front_toe=10.)
+        heavy_hit = blade(0.86, -0.02, 0., lean=18., weight=0.74, drop=0.035,
+                          rear_toe=-20., face="angry")
+        heavy_through = blade(0.95, 0.20, -34., lean=20., weight=0.86, drop=0.,
+                              rear_toe=-22., front_toe=0.)
+        heavy_brake = blade(0.86, 0.30, -30., lean=17., weight=0.76, drop=0.025,
+                            rear_toe=-12.)
+        heavy_recover = blade(0.46, 0.18, 24., lean=9., weight=0.55, drop=0.07)
+        variants.append(_seq("item_cut_heavy", 12, 60, False,
+                             [(0., ready), (0.25, heavy_wind), (0.43, heavy_hit),
+                              (0.58, heavy_through), (0.73, heavy_brake),
+                              (0.89, heavy_recover), (1., ready)], cat="item"))
     elif grip == "staff":
         # A centre-held polearm loads into a thrust and high/low strikes
         # instead of the blade's cut. Keep the existing one-hand contract,
@@ -483,6 +528,17 @@ def _grip_poses(k: "Kit", grip: str) -> Dict[str, object]:
                          guard(lean=14, rh=h(0.5, 0.75, 0.0, item=-50.0)))
                   for name in ("item_swing", "item_swing_up", "item_swing_down", "item_swing_back")}
         crouch = k.crouch(0.2, rh=h(0.45, 0.6, 0.08, item=10.0))
+    if grip in WEAPON_VARIANT_GRIPS["item_thrust"]:
+        def thrust(fwd, down, pitch=0., **kw):
+            return weapon_pose(fwd, down, pitch, out=0.02 if grip == "two_handed" else 0.08, **kw)
+        chamber = thrust(0.15, 0.10, lean=-5., weight=0.32, drop=0.075)
+        contact = thrust(0.94, 0.08, lean=23., weight=0.83, drop=0.065,
+                         rear_toe=-19., face="angry")
+        through = thrust(0.96, 0.10, -2., lean=25., weight=0.86, drop=0.065, rear_toe=-22.)
+        recoil = thrust(0.27, 0.12, 3., lean=10., weight=0.50, drop=0.075)
+        variants.append(_seq("item_thrust", 12, 45, False,
+                             [(0., ready), (0.20, chamber), (0.44, contact),
+                              (0.55, through), (0.78, recoil), (1., ready)], cat="item"))
     throw = {
         "throw_wind": guard(lean=-14, side=-4, rh=h(-0.45, -0.55, 0.3, item=140.0, pole=(0.5, 0.2, -0.6)), lh=k.hand(Lf, 0.6, 0.3, 0.2),
                             rf=k.foot(R, 0.2), lf=k.foot(Lf, -0.25)),
@@ -490,7 +546,8 @@ def _grip_poses(k: "Kit", grip: str) -> Dict[str, object]:
                                rf=k.foot(R, 0.3), lf=k.foot(Lf, -0.25, toe=-15), face="angry", vis="a"),
         "throw_follow": guard(root=(0.04, -0.05, 0), lean=20, rh=h(0.55, 0.75, -0.1, item=-50.0), rf=k.foot(R, 0.28)),
     }
-    return {"ready": ready, "crouch": crouch, "swings": swings, **throw}
+    return {"ready": ready, "crouch": crouch, "swings": swings,
+            "brakes": brakes, "variants": variants, **throw}
 
 
 def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
@@ -1107,7 +1164,14 @@ def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
                                           (1.0, guard)], cat="item"))
     add(_seq("item_drop", 5, 80, False, _even([item_ready, k.pose(rh=k.hand(R, 0.4, 0.75, 0.2, item=-60), face="surprised"), stand]), cat="item"))
     for name, (wind, hit, follow) in g["swings"].items():
-        if grip in ("blade", "two_handed", "staff", "tool", "shield"):
+        if name in g["brakes"]:
+            # Continue through contact before yielding the front-loaded pose.
+            # The release still lands in the Batter window; braking occupies
+            # recovery instead of retracting the hand at the moment of impact.
+            add(_seq(name, 10, 50, False,
+                     [(0., item_ready), (0.18, wind), (0.38, hit),
+                      (0.56, follow), (0.72, g["brakes"][name]), (1., item_ready)], cat="item"))
+        elif grip in ("blade", "two_handed", "staff", "tool", "shield"):
             # The runtime drives an active move by normalized phase. Load
             # before the registered Batter's active window and deliver the
             # strike within it, retaining each row's public frame budget.
@@ -1116,6 +1180,8 @@ def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
                       (0.56, follow), (1., item_ready)], cat="item"))
         else:
             strike(name, wind, hit, follow, start=item_ready, end=item_ready, cat="item", frames=10, ms=50)
+    for variant in g["variants"]:
+        add(variant)
 
     # ---- talk, emotes and social -------------------------------------------------------------
     def talk_keys(face: str) -> List[Tuple[float, Pose]]:
@@ -1402,4 +1468,4 @@ def publish_views(fig: Figure, library: Optional[Mapping[str, Clip]] = None) -> 
     return {name: c.view for name, c in (build_library(fig) if library is None else library).items()}
 
 
-__all__ = ["GRIPS", "Clip", "Kit", "build_library", "library_clips", "pose_at", "publish_views", "solve_clip"]
+__all__ = ["GRIPS", "WEAPON_VARIANT_GRIPS", "Clip", "Kit", "build_library", "library_clips", "pose_at", "publish_views", "solve_clip"]

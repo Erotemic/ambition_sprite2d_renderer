@@ -918,6 +918,11 @@ and [weapon poses and attachment review](docs/authoring/chargen_weapon_poses.md)
 `scripts/review_chargen_moves.py` renders selected rows with their normal rig
 and can compare a saved motion module at the published frame cadence. This
 review does not generate or publish the full cast.
+Optional weapon variants can be added to a resident with `game.extra_rows`
+without enlarging the normal row profiles. For Alice's native range-pole
+attacks, see [Alice fighter poses](docs/authoring/alice_fighter_poses.md) and
+`scripts/review_alice_fighter.py`; her exported hit geometry also needs review
+when her pole motion or strike effects change.
 
 **Held items.** The runtime puts an item's grip on the hand part's pivot
 (the `near_grip` bone) and holds it ACROSS the fist: forward and 24° up with

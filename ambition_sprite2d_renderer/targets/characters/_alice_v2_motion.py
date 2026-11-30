@@ -241,22 +241,37 @@ def alice_library(fig) -> Dict[str, Clip]:
 
     # ---- strikes with the pole -------------------------------------------------------------------
     def strike(name: str, wind_: Pose, hit: Pose, follow: Pose, frames: int = 8, ms: int = 65, start: Pose = guard, end=None,
-               at=(0.28, 0.45, 0.62)) -> None:
-        add(_seq(name, frames, ms, False, [(0.0, start), (at[0], wind_), (at[1], _x(hit, fx_trail=1.0, fx_spark=1.0)),
-                                           (at[2], _x(follow, fx_spark=0.35)), (1.0, end or start)], cat="attack"))
+               at=(0.28, 0.45, 0.62), *, recoil: Pose | None = None, recover_at=0.78, through_trail=0.0) -> None:
+        # The through pose is still travelling with the blow. A separate
+        # recoil lets the hands draw back before the body settles to guard;
+        # the whole recovery must not be one slow reversal of the strike.
+        keys = [(0.0, start), (at[0], wind_), (at[1], _x(hit, fx_trail=1.0, fx_spark=1.0)),
+                (at[2], _x(follow, fx_trail=through_trail, fx_spark=0.35))]
+        if recoil is not None:
+            keys.append((recover_at, recoil))
+        keys.append((1.0, end or start))
+        add(_seq(name, frames, ms, False, keys, cat="attack"))
 
     # Ground strikes: a surveyor's pole is a long reach weapon, not a
     # sword. A thrust's point stays level as the torso drives forward.
-    strike("jab", staff_stance(0.17, 0.43, 9, lean=1, weight=0.38, drop=0.065, front_toe=4, rear_toe=-12, rear_lift=0.01),
-           staff_stance(0.93, 0.24, 5, lean=12, weight=0.68, drop=0.065, front_toe=7, rear_toe=-20, rear_lift=0.035, face="angry"),
-           staff_stance(0.72, 0.36, 8, lean=9, weight=0.60, front_toe=5, rear_toe=-14, rear_lift=0.02), frames=7, ms=40, start=fight_guard, at=(0.2, 0.36, 0.55))
+    strike("jab", staff_stance(0.12, 0.39, 8, lean=0, weight=0.37, drop=0.065, front_toe=4, rear_toe=-12, rear_lift=0.01),
+           staff_stance(0.91, 0.22, 3, lean=12, weight=0.67, drop=0.065, front_toe=7, rear_toe=-20, rear_lift=0.035, face="angry"),
+           staff_stance(0.98, 0.22, 1, lean=15, weight=0.72, drop=0.07, front_toe=5, rear_toe=-16, rear_lift=0.025),
+           frames=7, ms=40, start=fight_guard, at=(1/6, 1/3, 0.46),
+           recoil=staff_stance(0.25, 0.34, 15, lean=4, weight=0.45, front_toe=4, rear_toe=-10), recover_at=2/3)
     side_base = dict(front=0.32, rear=-0.30, drop=0.10)
-    strike("attack_side", staff_stance(0.10, 0.44, 12, lean=-6, weight=0.30, front_toe=10, rear_toe=-18, rear_lift=0.015, **side_base),
-           staff_stance(0.94, 0.25, 1, lean=20, weight=0.72, front_toe=12, rear_toe=-28, rear_lift=0.045, face="angry", **side_base),
-           staff_stance(0.79, 0.37, 0, lean=23, weight=0.77, front_toe=8, rear_toe=-24, rear_lift=0.035, **side_base), start=fight_guard)
-    strike("slash", staff_stance(-0.08, -0.58, 126, lean=-10, weight=0.34, front_toe=9, rear_toe=-18, rear_lift=0.015, **side_base),
-           staff_stance(0.85, 0.26, -10, lean=18, weight=0.72, front_toe=12, rear_toe=-26, rear_lift=0.04, face="angry", **side_base),
-           staff_stance(0.65, 0.47, -27, lean=22, weight=0.75, front_toe=8, rear_toe=-22, rear_lift=0.03, **side_base), ms=66, start=fight_guard)
+    strike("attack_side", staff_stance(-0.06, 0.38, 12, lean=-8, weight=0.30, front_toe=10, rear_toe=-18, rear_lift=0.015, **side_base),
+           staff_stance(0.94, 0.16, 1, lean=20, weight=0.70, front_toe=12, rear_toe=-28, rear_lift=0.045, face="angry", **side_base),
+           staff_stance(1.02, 0.18, -2, lean=25, weight=0.79, front_toe=8, rear_toe=-24, rear_lift=0.035, **side_base),
+           start=fight_guard, at=(1/7, 2/7, 3/7), through_trail=0.65,
+           recoil=staff_stance(0.32, 0.35, 17, lean=5, weight=0.43, front_toe=6, rear_toe=-12, **side_base), recover_at=5/7)
+    strike("slash", staff_stance(0.06, -0.70, 140, lean=-14, weight=0.28, front_toe=9, rear_toe=-18, rear_lift=0.015,
+                                  pole_=(0.6, 0.2, -0.6), **side_base),
+           staff_stance(0.86, -0.02, 8, lean=21, weight=0.70, front_toe=12, rear_toe=-28, rear_lift=0.045, face="angry", **side_base),
+           staff_stance(0.81, 0.34, -32, lean=23, weight=0.79, front_toe=8, rear_toe=-22, rear_lift=0.03,
+                        front=0.32, rear=-0.30, drop=0.08),
+           ms=66, start=fight_guard, at=(0.24, 0.40, 0.57), through_trail=0.45,
+           recoil=staff_stance(0.58, 0.30, -9, lean=16, weight=0.58, front_toe=6, rear_toe=-14, **side_base), recover_at=0.80)
     strike("attack_up", staff_stance(0.25, 0.60, -6, lean=12, drop=0.14, weight=0.36, front_toe=3, rear_toe=-14, rear_lift=0.01, face="angry"),
            staff_stance(0.35, -0.78, 83, lean=-8, drop=0.052, weight=0.65, front_toe=10, rear_toe=-18, rear_lift=0.05, head=(-18, 0), face="angry", pole_=(0.6, 0.2, -0.6)),
            staff_stance(0.05, -0.83, 112, lean=-11, drop=0.06, weight=0.60, front_toe=8, rear_toe=-16, rear_lift=0.035, pole_=(0.6, 0.2, -0.6)), start=fight_guard)
@@ -334,15 +349,34 @@ def alice_library(fig) -> Dict[str, Clip]:
                                                           pole_=(0.4, 0.5, -0.6)), rf=k.bfoot(R, 0.35, 0.55), lf=k.bfoot(L, 0.25, 0.6)),
                                                 fx_compass=1.0 if 0 < i < 8 else 0.0)))
     add(_seq("air_neutral", 12, 40, False, [(0.0, hang)] + spin + [(1.0, hang)], cat="aerial"))
-    strike("air_forward", air(lean=-14, rh=pole(-0.16, -0.60, 107, pole_=(0.5, 0.2, -0.6)),
-                               rf=k.bfoot(R, 0.42, 0.45), lf=k.bfoot(L, -0.26, 0.80)),
-           air(lean=20, rh=pole(0.92, 0.10, 20), rf=k.bfoot(R, -0.30, 0.82), lf=k.bfoot(L, 0.44, 0.51), face="angry"),
-           air(lean=16, rh=pole(0.66, 0.44, -20), rf=k.bfoot(R, -0.16, 0.78), lf=k.bfoot(L, 0.32, 0.64)), frames=8, ms=48,
-           start=hang, end=hang)
-    strike("air_back", air(lean=14, rh=pole(0.52, 0.30, 22), rf=k.bfoot(R, 0.42, 0.45), lf=k.bfoot(L, -0.12, 0.82)),
-           air(lean=-12, side=-8, head=(6, 0), rh=pole(-0.86, 0.16, 170, two=0.0, pole_=(0.8, 0.3, -0.3)),
-               lh=k.hand(L, 0.52, 0.12, 0.35), rf=k.bfoot(R, 0.34, 0.72), lf=k.bfoot(L, 0.50, 0.54), face="angry"),
-           air(lean=-8, rh=pole(-0.63, 0.44, 183, two=0.0, pole_=(0.8, 0.3, -0.3)), rf=k.bfoot(R, 0.15, 0.65)), frames=8, ms=50, start=hang, end=hang)
+    # The airborne cut curls around the pole: a tucked load, a long leg
+    # counterweight at contact, then both knees pull clear of the low arc.
+    # Contact precedes the old .45 landmark so the exported strike is
+    # visible during signature's existing active window.
+    strike("air_forward", air(lean=-18, side=-4, rh=pole(0.06, -0.64, 117, pole_=(0.6, 0.2, -0.6)),
+                               rf=k.bfoot(R, 0.52, 0.43, toe=-12), lf=k.bfoot(L, -0.08, 0.68, toe=18)),
+           air(lean=24, head=(-9, 0), rh=pole(0.91, -0.14, 16),
+               rf=k.bfoot(R, -0.43, 0.80, toe=24), lf=k.bfoot(L, 0.48, 0.39, toe=-18), face="angry"),
+           air(lean=32, head=(-10, 0), rh=pole(0.84, 0.38, -8),
+               rf=k.bfoot(R, -0.38, 0.58, toe=28), lf=k.bfoot(L, 0.38, 0.43, toe=-12)),
+           frames=8, ms=48, start=hang, end=hang, at=(0.18, 0.36, 0.54), through_trail=0.45,
+           recoil=air(lean=12, rh=pole(0.30, 0.28, 16), rf=k.bfoot(R, 0.20, 0.55, toe=8),
+                      lf=k.bfoot(L, -0.18, 0.76, toe=12)), recover_at=0.76)
+    # Back air uses one hand throughout, with the free arm as counterweight.
+    # Interpolating two_hand to zero would keep closing that fist on the
+    # pole until contact, then snap it to the free-arm pose. Start and end
+    # close to the airborne guard, and recover over the shoulder.
+    back_hang = air(rh=pole(0.4, 0.55, 20, two=0.0), lh=k.hand(L, 0.24, 0.32, 0.23))
+    strike("air_back", air(lean=12, rh=pole(-0.12, -0.42, 116, two=0.0, pole_=(0.6, 0.2, -0.6)),
+                            lh=k.hand(L, 0.40, 0.12, 0.28),
+                            rf=k.bfoot(R, 0.48, 0.43, toe=-12), lf=k.bfoot(L, -0.14, 0.74, toe=18)),
+           air(lean=-16, side=-8, head=(6, 0), rh=pole(-0.91, 0.02, 158, two=0.0, pole_=(0.8, 0.3, -0.3)),
+               lh=k.hand(L, 0.60, 0.08, 0.35), rf=k.bfoot(R, 0.42, 0.72, toe=-16), lf=k.bfoot(L, 0.52, 0.42, toe=10), face="angry"),
+           air(lean=-22, side=-5, head=(9, 0), rh=pole(-0.97, 0.12, 168, two=0.0, pole_=(0.8, 0.3, -0.3)),
+               lh=k.hand(L, 0.65, 0.18, 0.30), rf=k.bfoot(R, 0.53, 0.56, toe=-18), lf=k.bfoot(L, 0.31, 0.62, toe=12)),
+           frames=8, ms=50, start=back_hang, end=back_hang, at=(0.18, 0.36, 0.53), through_trail=0.4,
+           recoil=air(lean=-4, rh=pole(-0.08, -0.46, 112, two=0.0, pole_=(0.6, 0.2, -0.6)),
+                      lh=k.hand(L, 0.38, 0.04, 0.26), rf=k.bfoot(R, 0.29, 0.59), lf=k.bfoot(L, -0.12, 0.78)), recover_at=0.76)
     strike("air_up", air(lean=12, rh=pole(0.30, 0.52, -15), rf=k.bfoot(R, 0.42, 0.50), lf=k.bfoot(L, 0.22, 0.57)),
            air(lean=-10, head=(-22, 0), rh=pole(0.26, -0.89, 80, pole_=(0.6, 0.2, -0.6)), rf=k.bfoot(R, 0.02, 0.96), lf=k.bfoot(L, -0.21, 0.88), face="angry"),
            air(lean=-8, head=(-17, 0), rh=pole(0.02, -0.82, 107, pole_=(0.6, 0.2, -0.6)), rf=k.bfoot(R, 0.20, 0.72), lf=k.bfoot(L, -0.13, 0.83)), frames=8, ms=46, start=hang, end=hang)
@@ -353,22 +387,43 @@ def alice_library(fig) -> Dict[str, Clip]:
     # ---- specials ------------------------------------------------------------------------------
     # One-time pad: her hardest blow, used once. She takes a hit while she
     # raises the pole (armour), then brings it down with everything.
-    high = _x(k.pose(root=(-0.02, -0.02, 0.0), lean=-10, head=(-12.0, 0.0), rh=pole(0.0, -0.85, 105.0, pole_=(0.6, 0.2, -0.6)),
-                     rf=k.foot(R, 0.16), lf=k.foot(L, -0.22), face="angry", vis="e"), fx_charge=1.0)
-    higher = _x(replace(high, lean=-14.0, hands={**high.hands, R: pole(-0.18, -0.9, 128.0, pole_=(0.6, 0.2, -0.6))}), fx_charge=1.0)
-    pad_hit = _x(k.crouch(0.14, root=(0.07, -0.14, 0.0), lean=32, head=(-4.0, 0.0), rh=pole(0.95, 0.6, -34.0), rf=k.foot(R, 0.42, toe=-4),
-                          lf=k.foot(L, -0.3, toe=-24), face="angry", vis="a"), fx_trail=1.0, fx_spark=1.0, fx_burst=1.0, fx_dust=1.0)
-    add(_seq("one_time_pad", 11, 60, False, [(0.0, guard), (0.14, high), (0.26, higher), (0.34, pad_hit),
-                                             (0.5, _x(k.crouch(0.16, lean=30, rh=pole(0.72, 0.88, -58.0)), fx_spark=0.3)),
-                                             (0.78, k.crouch(0.1, lean=18, rh=pole(0.6, 0.7, -20.0))), (1.0, guard)], cat="special"))
+    pad_base = dict(front=0.36, rear=-0.32)
+    high = _x(staff_stance(0.10, -0.60, 110, lean=-10, head=(-12, 0), weight=0.34, drop=0.075,
+                          rf=k.foot(R, 0.36, 0.055, 0.055, toe=12), rear_toe=-14,
+                          pole_=(0.6, 0.2, -0.6), face="angry", vis="e", **pad_base), fx_charge=0.8)
+    higher = _x(staff_stance(0.42, -0.56, 145, lean=-14, head=(-12, 0), weight=0.28, drop=0.10,
+                            front_toe=10, rear_toe=-20, rear_lift=0.015,
+                            pole_=(0.6, 0.2, -0.6), face="angry", vis="e", **pad_base), fx_charge=1.0)
+    pad_hit = _x(staff_stance(0.88, -0.06, -9, lean=26, head=(-9, 0), weight=0.73, drop=0.13,
+                             front_toe=12, rear_toe=-30, rear_lift=0.05, face="angry", vis="a", **pad_base),
+                 fx_trail=1.0, fx_spark=1.0, fx_burst=1.0)
+    # Keep the grip high while the point continues down. The previous low
+    # grip drove a 122 cm pole through the floor during the recovery.
+    pad_through = _x(staff_stance(0.82, 0.26, -26, lean=31, head=(-8, 0), weight=0.79, drop=0.15,
+                                 front_toe=7, rear_toe=-24, rear_lift=0.03, face="angry", **pad_base),
+                     fx_trail=0.65, fx_spark=0.4, fx_dust=0.8)
+    add(_seq("one_time_pad", 11, 60, False, [(0.0, fight_guard), (0.14, high), (0.20, higher), (0.32, pad_hit),
+        (0.42, pad_through), (0.46, _x(pad_through, fx_trail=0.0, fx_spark=0.2, fx_dust=0.35)),
+        (0.62, staff_stance(0.62, 0.36, -12, lean=18, weight=0.62, drop=0.12,
+                           front_toe=6, rear_toe=-16, **pad_base)),
+        (0.82, staff_stance(0.35, 0.32, 13, lean=9, weight=0.48, drop=0.08,
+                           front_toe=4, rear_toe=-10, **pad_base)), (1.0, fight_guard)], cat="special"))
     # Key exchange: she crosses the gap low and fast, and arrives agreed.
-    cross = _x(ready(root=(0.09, -0.12, 0.0), lean=34, head=(-10.0, 0.0), rh=pole(1.0, 0.45, 2.0), rf=k.foot(R, 0.5, 0.04, toe=-8),
-                     lf=k.foot(L, -0.42, 0.12, toe=-36), face="angry"), fx_speed=1.0, fx_trail=1.0)
-    add(_seq("key_exchange", 10, 58, False, [(0.0, guard), (0.18, _x(k.crouch(0.14, lean=22, rh=pole(0.2, 0.62, 10.0), face="determined"),
-                                                                     fx_speed=0.3)),
-                                             (0.3, cross), (0.4, _x(cross, fx_spark=1.0, fx_key=1.0)),
-                                             (0.62, _x(ready(root=(0.06, -0.08, 0.0), lean=18, rh=pole(0.9, 0.48, -4.0)), fx_key=0.6, fx_spark=0.0)),
-                                             (1.0, guard)], cat="special"))
+    cross = _x(staff_stance(0.96, 0.16, 1, lean=30, head=(-10, 0), front=0.46, rear=-0.40,
+                            weight=0.70, drop=0.13, rf=k.foot(R, 0.46, 0.05, 0.055, toe=12),
+                            rear_lift=0.11, rear_toe=-28, face="angry"), fx_speed=1.0, fx_trail=1.0, fx_spark=1.0)
+    planted = _x(staff_stance(0.98, 0.20, -2, lean=26, head=(-9, 0), front=0.46, rear=-0.40,
+                              weight=0.78, drop=0.16, front_toe=8, rear_lift=0.07, rear_toe=-24, face="angry"),
+                 fx_speed=0.45, fx_trail=0.8, fx_spark=0.7, fx_key=1.0, fx_dust=0.6)
+    add(_seq("key_exchange", 10, 58, False, [(0.0, fight_guard),
+        (0.16, _x(staff_stance(0.12, 0.48, 6, lean=18, front=0.24, rear=-0.36, weight=0.26, drop=0.15,
+                              rf=k.foot(R, 0.24, 0.04, 0.055, toe=12), rear_toe=-18), fx_speed=0.3)),
+        (0.28, cross), (0.38, planted),
+        (0.57, _x(staff_stance(0.76, 0.24, 3, lean=8, front=0.46, rear=-0.28, weight=0.68, drop=0.15,
+                              front_toe=4, rf=k.foot(R, 0.46, 0.0, 0.055, toe=4),
+                              lf=k.foot(L, -0.28, 0.08, 0.055, toe=-12)), fx_key=0.45)),
+        (0.78, staff_stance(0.40, 0.40, 12, lean=6, weight=0.48, drop=0.075,
+                           rf=k.foot(R, 0.24, 0.04, 0.055, toe=8))), (1.0, fight_guard)], cat="special"))
     # Elliptic curve: a rising cut, then she drops feet first into the
     # portal the game opens under her (the game draws the portal, never her
     # sheet).

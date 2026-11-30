@@ -92,6 +92,29 @@ def prepare(name, names, out, module, label, fig, drawn, svg):
     return docs
 
 
+class ReviewFrame:
+    """Keep painted pixels, retaining the original overscan coordinates.
+
+    An overview retains several rows at once. Keeping each full transparent
+    overscan canvas costs far more than the artwork. These two image methods
+    are what the review layout needs; crops still accept absolute coordinates,
+    so every frame keeps the same ground and before/after registration.
+    """
+    __slots__ = ("image", "box", "origin")
+
+    def __init__(self, image):
+        self.box = image.getbbox()
+        self.origin = self.box[:2] if self.box else (0, 0)
+        self.image = image.crop(self.box) if self.box else Image.new("RGBA", (1, 1))
+
+    def getbbox(self):
+        return self.box
+
+    def crop(self, box):
+        x, y = self.origin
+        return self.image.crop((box[0]-x, box[1]-y, box[2]-x, box[3]-y))
+
+
 class SampledRow:
     def __init__(self, docs, view, row, inbetweens):
         self.docs, self.view, self.row = docs, view, row
@@ -215,7 +238,7 @@ def render_review(name, view, row, versions, out, sample_count, before_label, ti
     print(f"{stem}: {sheet.width}x{sheet.height}",flush=True)
 
 
-def overview(name, view, rows, out, before_label, title):
+def overview(name, view, rows, out, before_label, title, *, heading="shared fighting poses"):
     """Three exported samples per move, with one scale for the whole sheet."""
     if not rows:
         return
@@ -226,8 +249,8 @@ def overview(name, view, rows, out, before_label, title):
     label_w, header, cap, margin = 146, 88, 28, 14
     image = Image.new("RGB", (label_w+len(labels)*3*w+margin, header+len(rows)*(h+cap)+margin), BG)
     draw = ImageDraw.Draw(image)
-    draw.text((margin,10), f"{name.title()} · shared fighting poses · {view.replace('_',' ')}", font=font(24,True),fill=INK)
-    draw.text((margin,44), "Exported load, contact and recovery samples · one scale · idle floor reference",font=font(14),fill=MUTED)
+    draw.text((margin,10), f"{name.title()} · {heading} · {view.replace('_',' ')}", font=font(24,True),fill=INK)
+    draw.text((margin,44), "Exported samples near authored phases .25, .45, .65 · one scale · idle floor",font=font(14),fill=MUTED)
     for col,label in enumerate(labels):
         draw.text((label_w+col*3*w+10,68),before_label if label=="before" else title,font=font(15,True),fill=INK)
     for row_index,(row,versions) in enumerate(rows.items()):
@@ -256,7 +279,7 @@ def overview(name, view, rows, out, before_label, title):
     for start,end in zip(times,times[1:]):
         canvas = Image.new("RGB",(label_w+2*w+margin,header+len(rows)*(h+cap)+margin),BG)
         d = ImageDraw.Draw(canvas)
-        d.text((margin,10),"Shared fighting poses",font=font(22,True),fill=INK)
+        d.text((margin,10),heading.capitalize(),font=font(22,True),fill=INK)
         d.text((margin,42),f"{view.replace('_',' ')} · exported frame cadence",font=font(13),fill=MUTED)
         for col,label in enumerate(labels):
             d.text((label_w+col*w+10,68),before_label if label=="before" else title,font=font(15,True),fill=INK)

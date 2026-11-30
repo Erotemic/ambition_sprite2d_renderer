@@ -490,7 +490,7 @@ def _rigs(target: str, out_dir: Path) -> CharacterFiles:
     key = (target, str(out_dir))
     files = _RIGS.get(key)
     if files is None or not all(p.is_file() for p in (*files.rigs.values(), *files.mirrored_rigs.values())):
-        files = write_character(load_spec(target), out_dir, clips=fia_clips)
+        files = write_character(load_spec(target), out_dir, clips=fia_clips, rows=PUBLISH_ROWS)
         _RIGS[key] = files
     return files
 
