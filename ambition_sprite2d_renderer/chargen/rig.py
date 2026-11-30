@@ -26,7 +26,7 @@ import math
 import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from ..authoring.humanoid_svg_rig import AuxiliaryBoneSpec, HumanoidViewSpec, PartBinding, humanoid_document_from_geometry
 from .body import Figure, build
@@ -35,6 +35,9 @@ from .drawkit import Part
 from .geometry import VIEWS, View
 from .spec import CharacterSpec, check
 from .svgout import Canvas, element_xml
+
+if TYPE_CHECKING:
+    from .motion import Clip
 
 #: SVG user units per centimetre.
 UNIT = 2.5
@@ -302,10 +305,12 @@ def _head_on_neck(fig: Figure, view: View, doc: dict) -> List[dict]:
 def build_rigs(spec: CharacterSpec, svg_path: Path, rig_dir: Path, views: Sequence[View] = VIEWS, *, clips=None,
                grip: str = "blade", clips_of: Optional[Mapping[str, Path]] = None,
                frame_bottom_padding: int = 0, rows: Optional[Sequence[str]] = None,
-               drawn: Optional[Tuple[Figure, List[DrawnView]]] = None) -> Dict[str, Path]:
+               drawn: Optional[Tuple[Figure, List[DrawnView]]] = None,
+               library: Optional[Mapping[str, Clip]] = None) -> Dict[str, Path]:
     """One ``.rig.json`` per view, bound to ``svg_path``, with its clips
     (``clips(fig, view, doc) -> {name: clip}``; the motion library by
     default, its item clips posed for the grip class ``grip``).
+    Supply ``library`` to select and solve clips from a custom motion library.
     ``clips_of``: rigs by view key whose clips and published views these
     take as they are (the mirrored figure's, on the same skeleton).
     ``frame_bottom_padding`` adds canvas space below the planted ground line.
@@ -324,7 +329,8 @@ def build_rigs(spec: CharacterSpec, svg_path: Path, rig_dir: Path, views: Sequen
     if clips_of is None:
         from .motion import build_library, publish_views
 
-        library = build_library(fig, grip) if clips is None or rows is not None else None
+        if library is None and (clips is None or rows is not None):
+            library = build_library(fig, grip)
         if rows is not None:
             from .sheets import row_demand
 

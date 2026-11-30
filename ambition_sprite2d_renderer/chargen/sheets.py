@@ -17,7 +17,7 @@ import io
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from PIL import Image
 
@@ -28,6 +28,9 @@ from .geometry import VIEW_BY_KEY, VIEWS, View
 from .combat_turn import view_at
 from .rig import UNIT, slug, view_svg, write_character
 from .spec import CharacterSpec
+
+if TYPE_CHECKING:
+    from .motion import Clip
 
 BG = (214, 219, 226, 255)
 TEXT = (40, 36, 44, 255)
@@ -283,7 +286,7 @@ COMPOSED: Dict[str, Tuple[Tuple[str, bool], ...]] = {
 MIRRORED_ROW = "{}~mirrored"
 
 
-def row_demand(rows: Sequence[str], library: Dict[str, object], view_keys: Sequence[str]) -> Dict[str, set]:
+def row_demand(rows: Sequence[str], library: Mapping[str, Clip], view_keys: Sequence[str]) -> Dict[str, set[str]]:
     """The library clips each view's rig must hold for ``RiggedCharacter`` to
     draw ``rows``: a clip in the view the library names for it; a clip with
     a turn (``Clip.turn``) in every view ``combat_turn.view_at`` can choose;

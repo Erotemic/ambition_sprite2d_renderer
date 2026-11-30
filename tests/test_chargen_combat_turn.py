@@ -1,21 +1,18 @@
 """Contracts at the multiview combat publication boundary."""
 from __future__ import annotations
 
-import json
 import math
 
 from ambition_sprite2d_renderer.authoring.contact_cues import contact_frames, read_contact_cues
-from ambition_sprite2d_renderer.authoring.rigdoc import reframe_document
 from ambition_sprite2d_renderer.chargen import extras
 from ambition_sprite2d_renderer.chargen.body import build
 from ambition_sprite2d_renderer.chargen.combat_turn import view_at
-from ambition_sprite2d_renderer.chargen.geometry import VIEW_BY_KEY, VIEWS
-from ambition_sprite2d_renderer.chargen.motion import Kit, build_library, solve_clip
+from ambition_sprite2d_renderer.chargen.geometry import VIEW_BY_KEY
+from ambition_sprite2d_renderer.chargen.motion import Kit, build_library
 from ambition_sprite2d_renderer.chargen.pose3d import ViewSolver
 from ambition_sprite2d_renderer.chargen.rig import PX_PER_CM, character_svg, draw_views, view_document
 from ambition_sprite2d_renderer.chargen.spec import generate
 from ambition_sprite2d_renderer.targets.characters import alice_v2
-from ambition_sprite2d_renderer.targets.characters._alice_v2_motion import alice_library
 
 
 def test_alice_foreground_arm_includes_every_sleeve_hand_and_prop():
@@ -77,28 +74,8 @@ def test_fixed_stage_root_and_sole_contact(tmp_path):
 
 
 def test_alice_turn_sampling_uses_selected_weapon_geometry(tmp_path):
-    spec = alice_v2.load_spec()
-    views = [VIEW_BY_KEY[n] for n in ('front_3q','side','back_3q')]
-    with extras.using(alice_v2.alice_parts):
-        fig, drawn = draw_views(spec, views)
-        svg = character_svg(spec, views)
-    from ambition_sprite2d_renderer.chargen.rig import CELL_W, CELL_H
-    w = CELL_W * len(views)
-    svg = svg.replace(f'width="{w:g}mm" height="{CELL_H:g}mm" viewBox="0 0 {w:g} {CELL_H:g}"',
-                      f'width="{w+CELL_W:g}mm" height="{CELL_H:g}mm" viewBox="0 0 {w+CELL_W:g} {CELL_H:g}"', 1)
-    path = tmp_path / 'alice.svg'; path.write_text(svg)
-    lib = alice_library(fig)
     names = ('smash_forward', 'smash_up', 'smash_down', 'dash_attack')
-    rigs = {}
-    for dv in drawn:
-        raw = view_document(spec, fig, dv, path, tmp_path)
-        solver = ViewSolver(fig, dv.view, raw, PX_PER_CM)
-        raw['clips'] = {n: solve_clip(lib[n], solver) for n in names}
-        raw['chargen']['publish_views'] = {n: lib[n].view for n in names}
-        reframe_document(raw, width=alice_v2.FRAME_W, height=alice_v2.FRAME_H,
-                         center_x=alice_v2.FRAME_CX, ground_y=alice_v2.FRAME_GROUND)
-        rig = tmp_path / f'{dv.view.key}.rig.json'
-        rig.write_text(json.dumps(raw)); rigs[dv.view.key] = rig
+    rigs = alice_v2.build(tmp_path, rows=names)
     sheet = alice_v2.AliceSheet(rigs, rows=names)
     assert sheet.doc_at('smash_forward', .27)[0].data['chargen']['view'] == 'front_3q'
     assert sheet.doc_at('smash_forward', .65)[0].data['chargen']['view'] == 'back_3q'

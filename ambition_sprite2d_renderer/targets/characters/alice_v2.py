@@ -50,9 +50,7 @@ from ...chargen import extras
 from ...chargen.body import build as build_figure
 from ...chargen.geometry import VIEWS
 from ...chargen.combat_turn import view_at
-from ...chargen.motion import solve_clip
-from ...chargen.pose3d import ViewSolver
-from ...chargen.rig import CELL_H, CELL_W, PX_PER_CM, build_rigs, character_svg, slug
+from ...chargen.rig import CELL_H, CELL_W, PX_PER_CM, build_rigs, character_svg, draw_views, slug
 from ...chargen.sheets import COMPOSED
 from ...chargen.spec import CharacterSpec, complete
 from . import _creature_fx as FX
@@ -79,13 +77,6 @@ def load_spec() -> CharacterSpec:
 # ---- the rigs -------------------------------------------------------------------------------------
 
 
-def _clips(fig, view, doc) -> Dict[str, dict]:
-    """Her rows, solved for one view's rig."""
-    lib = alice_library(fig)
-    solver = ViewSolver(fig, view, doc, PX_PER_CM)
-    return {name: solve_clip(lib[name], solver) for name in SOLVED_ROWS}
-
-
 def _with_room_for_the_pole(svg: str) -> str:
     """The multiview SVG with one empty cell more on its right.
 
@@ -101,22 +92,22 @@ def _with_room_for_the_pole(svg: str) -> str:
     return svg.replace(old, new, 1)
 
 
-def build(out_dir: Path) -> Dict[str, Path]:
-    """Her multiview SVG and one rig per view in ``out_dir``; the rigs, by
-    view key."""
+def build(out_dir: Path, *, rows: Optional[Sequence[str]] = None) -> Dict[str, Path]:
+    """Write the multiview SVG and rigs. With no rows, solve every clip in each view."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     spec = load_spec()
     name = slug(spec.name) + "_v2"
     svg_path = out_dir / f"{name}.svg"
     with extras.using(alice_parts):
-        svg_path.write_text(_with_room_for_the_pole(character_svg(spec)), encoding="utf8")
-        rigs = build_rigs(spec, svg_path, out_dir, clips=_clips, grip="staff")
-    views = {name: clip.view for name, clip in alice_library(build_figure(spec)).items() if name in SOLVED_ROWS}
-    for key, path in rigs.items():
+        drawn = draw_views(spec)
+        svg_path.write_text(_with_room_for_the_pole(character_svg(spec, drawn=drawn)), encoding="utf8")
+        authored = alice_library(drawn[0])
+        library = {name: authored[name] for name in SOLVED_ROWS}
+        rigs = build_rigs(spec, svg_path, out_dir, grip="staff", rows=rows, drawn=drawn, library=library)
+    for path in rigs.values():
         doc = json.loads(path.read_text(encoding="utf8"))
         reframe_document(doc, width=FRAME_W, height=FRAME_H, center_x=FRAME_CX, ground_y=FRAME_GROUND)
-        doc["chargen"]["publish_views"] = views
         path.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf8")
     return rigs
 
@@ -715,7 +706,7 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
     del opts
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    rigs = build(out_dir / "rig")
+    rigs = build(out_dir / "rig", rows=ROWS)
     sheet = AliceSheet(rigs)
     hits = attack_hitboxes(sheet)
     meta = dict(ACTOR_METADATA, animation_bindings=_bindings(hits))
