@@ -4,6 +4,7 @@ not a second raster)."""
 
 import math
 import random
+from dataclasses import replace
 
 from PIL import Image
 
@@ -14,6 +15,7 @@ from ambition_sprite2d_renderer.authoring.part_flipbook import (
     PartFlipbook,
     PartRaster,
     _LOSSLESS,
+    _NearReplayChecks,
     _near_sources,
     _share_near_parts,
     _share_transformed_parts,
@@ -40,7 +42,9 @@ def _piece() -> Image.Image:
 
 def _flipbook(tween: bool = False) -> PartFlipbook:
     base = _piece()
-    parts = [PartRaster("base", base, (4.0, 3.0))]
+    joint = Image.new("1", base.size)
+    joint.putpixel((3, 2), 1)
+    parts = [PartRaster("base", base, (3.5, 2.5))]
     draws = [PartDraw(0, (-20.0, -40.0), 0.3, (1.0, 1.0), "base")]
     # Every lossless transform of the base, each with its own pivot and
     # padding, drawn at its own place, turn and (mirrored) scale.
@@ -48,7 +52,8 @@ def _flipbook(tween: bool = False) -> PartFlipbook:
         turned = base.transpose(op)
         padded = Image.new("RGBA", (turned.width + k, turned.height + 2), (0, 0, 0, 0))
         padded.alpha_composite(turned, (k, 1))
-        parts.append(PartRaster(f"copy{k}", padded, (2.0 + k * 0.5, 5.0)))
+        x, y, _, _ = joint.transpose(op).getbbox()
+        parts.append(PartRaster(f"copy{k}", padded, (x + k + 0.5, y + 1.5)))
         draws.append(
             PartDraw(k + 1, (-30.0 + 9 * k, -20.0 - 3 * k), 0.4 * k - 1.0, (-1.0 if k % 3 == 0 else 1.0, 1.0), f"copy{k}")
         )
@@ -97,16 +102,18 @@ def test_a_draw_turned_by_a_shared_quarter_turn_keeps_square_axes():
         assert math.isfinite(draw.rotation)
 
 
-def test_the_same_pixels_at_another_pivot_are_one_part():
+def test_padding_moves_the_pivot_coordinates_of_the_same_joint():
     base = _piece()
     padded = Image.new("RGBA", (base.width + 3, base.height + 1), (0, 0, 0, 0))
     padded.alpha_composite(base, (3, 1))
-    parts = [PartRaster("a", base, (4.0, 3.0)), PartRaster("b", padded, (1.5, 6.0))]
+    parts = [PartRaster("a", base, (4.0, 3.0)), PartRaster("b", padded, (7.0, 4.0))]
     draws = [PartDraw(0, (-30.0, -40.0), 0.0, (1.0, 1.0), "a"), PartDraw(1, (5.0, -20.0), 0.6, (-1.0, 1.0), "b")]
     flipbook = PartFlipbook("twin", (96, 72), (60.0, 66.0), parts, {"idle": (0.1, [draws])}, placement=PLACEMENT_CONTINUOUS)
     shared = _share_transformed_parts(flipbook)
     assert len(shared.parts) == 1
     assert _differs(flipbook.recompose("idle", 0), shared.recompose("idle", 0)) == 0
+    moved_joint = replace(flipbook, parts=[parts[0], replace(parts[1], pivot=(1.5, 6.0))])
+    assert _share_transformed_parts(moved_joint) is moved_joint
 
 
 def _limb(shade: float, length: int) -> Image.Image:
@@ -124,12 +131,36 @@ def _limb(shade: float, length: int) -> Image.Image:
     return image
 
 
-def _limb_flipbook(back):
+def _limb_flipbook(back, back_pivot=(3.0, 7.0)):
     front = _limb(1.0, 30)
-    parts = [PartRaster("front", front, (3.0, 7.0)), PartRaster("back", back, (4.0, 7.0))]
+    parts = [PartRaster("front", front, (3.0, 7.0)), PartRaster("back", back, back_pivot)]
     draws = [PartDraw(0, (-10.0, -30.0), 0.2, (1.0, 1.0), "front_arm"), PartDraw(1, (12.0, -28.0), -0.4, (1.0, 1.0), "back_arm")]
     flipbook = PartFlipbook("limbs", (96, 72), (48.0, 66.0), parts, {"idle": (0.1, [draws])}, placement=PLACEMENT_CONTINUOUS)
     return flipbook, {("idle", 0): flipbook.recompose("idle", 0)}
+
+
+def test_near_validation_reuses_resolved_draws_with_the_same_reference():
+    flipbook, rendered = _limb_flipbook(_limb(0.8, 30))
+    keys = [("idle", 0)]
+    replay = _NearReplayChecks(flipbook, rendered)
+    assert replay.failures(flipbook, keys) == []
+
+    duration, frames = flipbook.clips["idle"]
+    remapped = replace(flipbook, parts=list(reversed(flipbook.parts)),
+                       clips={"idle": (duration, [[replace(d, part=1 - d.part) for d in frames[0]]])})
+    assert replay.failures(remapped, keys) == []
+    assert (replay.compared, replay.reused) == (1, 1)
+
+    faded = replace(remapped, frame_opacity={"idle": [0.0]})
+    assert replay.failures(faded, keys) == ["idle:0"]
+    assert replay.failures(faded, keys) == ["idle:0"]
+    assert (replay.compared, replay.reused) == (2, 2)
+
+    invalid_raster = replace(remapped.parts[0], image=Image.new("RGBA", (30, 30), "white"))
+    changed = replace(remapped, parts=[invalid_raster, remapped.parts[1]])
+    assert replay.failures(changed, keys) == ["idle:0"]
+    assert replay.failures(changed, keys) == ["idle:0"]
+    assert (replay.compared, replay.reused) == (4, 2)
 
 
 def test_a_back_limb_that_is_its_front_limb_darker_and_mirrored_is_drawn_from_it():
@@ -138,7 +169,7 @@ def test_a_back_limb_that_is_its_front_limb_darker_and_mirrored_is_drawn_from_it
     # front limb with a flip and a tint, and the frame still replays.
     back = Image.new("RGBA", (37, 15), (0, 0, 0, 0))
     back.alpha_composite(_limb(0.8, 30).transpose(Image.Transpose.FLIP_LEFT_RIGHT), (1, 1))
-    flipbook, rendered = _limb_flipbook(back)
+    flipbook, rendered = _limb_flipbook(back, back_pivot=(34.0, 8.0))
     sources = _near_sources(flipbook)
     assert set(sources) == {1}, sources
     src, op, _offset, tint = sources[1]

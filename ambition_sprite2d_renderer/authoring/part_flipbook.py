@@ -2301,9 +2301,12 @@ class _PaintOnDemand(Mapping):
         self._render = render
         self._render_clip = render_clip
         self.painted = set(painted)
+        self._measure = performance.enabled()
+        self.paint_seconds = 0.0
 
     def __getitem__(self, key):
         if key not in self.painted:
+            started = time.monotonic() if self._measure else None
             row, index = key
             if self._render_clip is not None:
                 for i, frame in enumerate(self._render_clip(row, self._counts[row])):
@@ -2314,6 +2317,8 @@ class _PaintOnDemand(Mapping):
             else:
                 self.references.put(key, self._render(row, index, self._counts[row]))
                 self.painted.add(key)
+            if started is not None:
+                self.paint_seconds += time.monotonic() - started
         return self.references[key]
 
     def __iter__(self):
@@ -2334,17 +2339,56 @@ def replay_sample(count: int) -> List[int]:
 
 def _replay_failures(flipbook: "PartFlipbook", rendered: Mapping[Tuple[str, int], Image.Image]) -> List[str]:
     """The frames ``flipbook`` does not redraw within the replay guard's bounds."""
-    failing = []
-    for (row, index), frame in rendered.items():
-        replayed = flipbook.recompose(row, index)
-        if flipbook.placement == PLACEMENT_SNAPPED:
-            if _max_channel_difference(replayed, frame) > REPLAY_ROUNDING:
+    return [f"{row}:{index}" for (row, index), frame in rendered.items()
+            if _replay_mismatch(flipbook, (row, index), frame)]
+
+
+def _replay_mismatch(flipbook: PartFlipbook, key: Tuple[str, int], frame: Image.Image) -> bool:
+    replayed = flipbook.recompose(*key)
+    if flipbook.placement == PLACEMENT_SNAPPED:
+        return _max_channel_difference(replayed, frame) > REPLAY_ROUNDING
+    wrong, blob = replay_measure(frame, replayed, **CONTINUOUS_REPLAY_TOLERANCE)
+    return wrong > CONTINUOUS_REPLAY_PARITY or blob > CONTINUOUS_REPLAY_BLOB
+
+
+class _NearReplayChecks:
+    """Reuse checks within one near-part search and its fixed paint references."""
+
+    def __init__(self, flipbook: PartFlipbook, references):
+        self.references = references
+        self.images = {id(part.image): part.image for part in flipbook.parts}
+        self.answers = OrderedDict()
+        self.compared = self.reused = 0
+
+    def failures(self, flipbook: PartFlipbook, keys) -> List[str]:
+        if flipbook.rects:
+            return _replay_failures(flipbook, _FrameSubset(self.references, keys))
+        rasters = [(id(part.image), part.pivot) for part in flipbook.parts]
+        settings = (flipbook.frame_size, flipbook.feet, flipbook.placement, flipbook.bilinear)
+        failing = []
+        for key in keys:
+            row, index = key
+            draws = flipbook.clips[row][1][index]
+            signature = (
+                key, settings, flipbook.opacity_of(row, index), flipbook.tweens.get(row),
+                tuple((rasters[d.part], d.at, d.rotation, d.scale, d.opacity, d.tint, d.track) for d in draws),
+            )
+            if signature in self.answers:
+                self.reused += 1
+                mismatch = self.answers[signature]
+                self.answers.move_to_end(signature)
+            else:
+                self.compared += 1
+                mismatch = _replay_mismatch(flipbook, key, self.references[key])
+                # Near sharing uses the same rasters. Keep a result only
+                # while each raster's identity is held by this search.
+                if all(rasters[d.part][0] in self.images for d in draws):
+                    self.answers[signature] = mismatch
+                    if len(self.answers) > 1024:
+                        self.answers.popitem(last=False)
+            if mismatch:
                 failing.append(f"{row}:{index}")
-            continue
-        wrong, blob = replay_measure(frame, replayed, **CONTINUOUS_REPLAY_TOLERANCE)
-        if wrong > CONTINUOUS_REPLAY_PARITY or blob > CONTINUOUS_REPLAY_BLOB:
-            failing.append(f"{row}:{index}")
-    return failing
+        return failing
 
 
 def _merge_rigid_neighbours(flipbook: "PartFlipbook") -> "PartFlipbook":
@@ -3011,7 +3055,7 @@ def _split_symmetric_parts(flipbook: "PartFlipbook", rendered, distinct=frozense
     return _withdrawn_until_replayed(flipbook, rendered, chosen, split, "symmetric halves")
 
 
-def _withdrawn_until_replayed(flipbook, rendered, chosen: dict, build, label: str = "") -> "PartFlipbook":
+def _withdrawn_until_replayed(flipbook, rendered, chosen: dict, build, label: str = "", *, check=None) -> "PartFlipbook":
     """``build(chosen)`` with the candidates in ``chosen`` (part -> change)
     that keep every frame replaying, or ``flipbook`` when none do.
 
@@ -3025,29 +3069,30 @@ def _withdrawn_until_replayed(flipbook, rendered, chosen: dict, build, label: st
     chosen = dict(chosen)
     nominated = len(chosen)
     withdrawn = []
+    if check is None:
+        def check(candidate, keys):
+            return _replay_failures(candidate, _FrameSubset(rendered, keys))
 
     def drawing(parts):
         # Only a frame that draws a changed part can change. Do not retain
         # the images of all these frames in a dictionary.
-        return _FrameSubset(rendered, ((row, index) for row, index in rendered
-                            if any(d.part in parts for d in flipbook.clips[row][1][index])))
+        return ((row, index) for row, index in rendered
+                if any(d.part in parts for d in flipbook.clips[row][1][index]))
 
     for _attempt in range(8):
         if not chosen:
             break
         result = build(chosen)
-        failing = _replay_failures(result, drawing(chosen))
+        failing = check(result, drawing(chosen))
         if not failing:
             if label:
                 print(f"[part flipbook] {flipbook.target}: {label}: {len(chosen)} of {nominated} kept"
                       + (f"; replay withdrew {[flipbook.parts[p].name for p in withdrawn][:8]}" if withdrawn else ""), flush=True)
             return result
-        sample = failing[:6]
-        subset = _FrameSubset(rendered, ((row, int(index)) for row, index in
-                                        (name.rsplit(":", 1) for name in sample)))
-        suspects = {d.part for name in sample for d in flipbook.clips[name.rsplit(":", 1)[0]][1][int(name.rsplit(":", 1)[1])]}
+        sample = [(row, int(index)) for row, index in (name.rsplit(":", 1) for name in failing[:6])]
+        suspects = {d.part for row, index in sample for d in flipbook.clips[row][1][index]}
         suspects &= set(chosen)
-        culprits = {part for part in suspects if _replay_failures(build({part: chosen[part]}), subset)}
+        culprits = {part for part in suspects if check(build({part: chosen[part]}), sample)}
         for part in culprits or suspects:
             chosen.pop(part, None)
             withdrawn.append(part)
@@ -3069,8 +3114,21 @@ def _share_near_parts(flipbook: "PartFlipbook", rendered, distinct=frozenset()) 
     """
     if flipbook.placement == PLACEMENT_SNAPPED:
         return flipbook
+    started = time.monotonic()
     sources = _near_sources(flipbook, distinct)
-    return _withdrawn_until_replayed(flipbook, rendered, sources, lambda chosen: _drawn_from_sources(flipbook, chosen), "near twins")
+    performance.event("parts.near_nomination", started, target=flipbook.target, candidates=len(sources))
+    if not sources:
+        return flipbook
+    started = time.monotonic()
+    checks = _NearReplayChecks(flipbook, rendered)
+    paint_before = getattr(rendered, "paint_seconds", 0.0)
+    result = _withdrawn_until_replayed(flipbook, rendered, sources,
+                                       lambda chosen: _drawn_from_sources(flipbook, chosen),
+                                       "near twins", check=checks.failures)
+    performance.event("parts.near_withdrawal", started, target=flipbook.target,
+                      compared=checks.compared, reused=checks.reused,
+                      paint_seconds=round(getattr(rendered, "paint_seconds", 0.0) - paint_before, 6))
+    return result
 
 
 #: How far a replayed frame may differ from its render, per 8-bit channel.
