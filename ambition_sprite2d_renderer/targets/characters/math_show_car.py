@@ -20,8 +20,10 @@ from ._magic_character_art import smooth, track
 TARGET_NAME = 'math_show_car'
 FRAME_SIZE = (420, 208)
 GROUND = 199.
-# Preserve the earlier prize's logical scale, not the width of smoke or bow.
-BODY_BOX = (5, 94, 415, 206)
+# The car at rest, windshield to tyre contact: not the width of smoke or bow.
+# The sizing reads the idle pose's box and the boss draw centres this one, so
+# the two must agree or the car floats over its body.
+BODY_BOX = (5, 71, 415, 202)
 SIDE_YAW = 77.
 # Slightly more frontal combat view to keep both the face and bumper readable.
 BOSS_YAW = 66.
@@ -30,16 +32,21 @@ BASE_ROWS = [('idle',12,110),('walk',12,55),('turnaround',13,40),
              ('notice',8,80),('boss_idle',12,110),('boss_turnaround',13,40),
              ('windup',18,50),('attack_side',12,50),('recover',16,50),
              ('brake',12,50),('hit',6,45),('donut',24,55),
-             ('death',16,85),('death_idle',12,110)]
+             ('death',16,85),('death_idle',12,110),
+             # The fight's own motion: a charge held at speed, the spring tell
+             # and pop of the enrage, and the flight out of a portal.
+             ('boss_drive',8,45),('spring_coil',10,50),('spring_jump',8,40),
+             ('airborne',8,70)]
 # Persistent condition is selected by the encounter, not inferred from time
 # or baked into the normal prize. All playable boss phases have variants.
 DAMAGE_LEVELS = {'_damaged': .38, '_critical': .72}
-BOSS_ROWS = {'boss_idle','boss_turnaround','windup','attack_side','recover','brake','hit','donut'}
+BOSS_ROWS = {'boss_idle','boss_turnaround','windup','attack_side','recover','brake','hit','donut',
+             'boss_drive','spring_coil','spring_jump','airborne'}
 BASE_ROWS += [(r+suffix,n,ms) for r,n,ms in BASE_ROWS if r in BOSS_ROWS
               for suffix in DAMAGE_LEVELS]
 MIRROR_OF = {row+'~mirrored':row for row,_,_ in BASE_ROWS}
 ROWS = BASE_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in BASE_ROWS]
-LOOPS = {'idle','walk','boss_idle','death_idle','donut'}
+LOOPS = {'idle','walk','boss_idle','death_idle','donut','boss_drive','airborne'}
 
 def split_condition(row):
     for suffix,damage in DAMAGE_LEVELS.items():
@@ -92,6 +99,8 @@ class Pose:
     steer:float=0.
     burnout:float=0.
     rev:float=0.
+    spring:float=0.     # px the wheels hang below the chassis on coil springs
+    coil:float=0.       # 0..1: the springs glow (the tell before a spring jump)
 
 
 
@@ -160,6 +169,30 @@ def _pose(row,i,n):
                     face=1,squint=-.85,blink=smooth((t-.45)/.4),mouth=.65,phase=t)
     if row=='death_idle': return Pose(lift=-2,tilt=1.5,flat=1,damage=1,hood=1,
                     smoke=.65,ribbon=-5,face=1,blink=1.,mouth=.4,phase=t)
+    if row=='boss_drive':
+        # Flat out: the wheels a blur of spokes, the body hunched on its
+        # springs, the throttle shaking it.
+        shake=math.sin(4*a)
+        return Pose(lift=.8*shake,tilt=-1.2+.4*math.sin(2*a),roll=720*t,rear_roll=900*t,
+                    lamp=1.,smoke=.35,burnout=.35,ribbon=-5+.8*math.sin(2*a),
+                    face=1,squint=.9,gaze=.75,mouth=-.7,rev=.75,phase=t)
+    if row=='spring_coil':
+        # The tell: it squats, the coils show and glow, twice brighter.
+        u=smooth(t);pulse=.5+.5*math.sin(math.tau*2*t-math.pi/2)
+        return Pose(lift=-3.5*u,tilt=-1.*u,spring=6+12*u*pulse,coil=.35+.65*max(u*pulse,u*u),
+                    lamp=1.,ribbon=2*math.sin(3*a),face=1,squint=.7,gaze=.9,
+                    mouth=-.3+.9*u,rev=.4*u,phase=t)
+    if row=='spring_jump':
+        # The pop: the coils throw the chassis up off the wheels.
+        u=smooth(min(1.,t*1.6))
+        return Pose(lift=4*u,tilt=2.2*u,spring=36*u,coil=1-.6*t,lamp=1.,
+                    ribbon=-6*u,face=1,squint=.4,gaze=.4,mouth=.9,rev=.6,phase=t)
+    if row=='airborne':
+        # Out of a portal: wheels hanging on their springs, still spinning,
+        # the nose dipping into the fall. A grin.
+        return Pose(lift=1.5*math.sin(a),tilt=1.6+1.2*math.sin(a),spring=34+3*math.sin(2*a),
+                    roll=540*t,rear_roll=540*t,lamp=1.,ribbon=-6+1.5*math.sin(2*a),
+                    face=1,squint=.2,gaze=.2,mouth=.75,phase=t)
     raise ValueError(row)
 
 
@@ -424,6 +457,23 @@ def _grille_expression(c,v,q):
     _line(c,v,down,CHROME,1.1)
 
 
+def _spring(c,extension,glow):
+    # Behind the tyre (local origin: its hub): a glowing rim (the tell), and
+    # the coil from the tyre's top up into the arch, `extension` px longer
+    # than at rest.
+    if glow>.02:
+        a=round(200*glow)
+        c.oval((0,0),RADIUS+5+4*glow,RADIUS+5+4*glow,(255,214,64,a),(255,244,170,a),2.)
+    top=-(RADIUS-8.);arch=-(22.+extension+3.)
+    if arch>=top-2.:return
+    turns=5;pts=[(0.,top)]
+    for k in range(1,2*turns):
+        pts.append(((-9. if k%2 else 9.),top+(arch-top)*k/(2*turns)))
+    pts.append((0.,arch))
+    c.line(pts,INK,5.2)
+    c.line(pts,GOLD if glow>.5 else CHROME,3.)
+
+
 def _tail_lamp(c,v,side):
     if v.c>=.08:return
     l=side*53.;z=-187.
@@ -477,7 +527,7 @@ def view_frame(q:Pose,yaw:float,*,gift=True):
     base=(210.,GROUND-RADIUS-max_depth*v.sp)
     # Tire contact is fixed; the body pitches independently around the axle
     # plane. No world translation is baked into the attack artwork.
-    body=(base[0]+1.6*q.rev*v.s*math.sin(math.tau*(4*q.phase+5*q.phase*q.phase)),base[1]-q.lift+2*q.flat)
+    body=(base[0]+1.6*q.rev*v.s*math.sin(math.tau*(4*q.phase+5*q.phase*q.phase)),base[1]-q.lift+2*q.flat-q.spring)
     key=round(yaw,4)
     def wheel(side,z,end):
         dx,dy=v.project((side*HALF_TRACK,0,z));at=(base[0]+dx,base[1]+dy+RADIUS*.15*q.flat)
@@ -491,6 +541,16 @@ def view_frame(q:Pose,yaw:float,*,gift=True):
             # than rotating the elliptical side view about the screen axis.
             _part(c,name+'_hub',at,(*wk,round(roll%72,2)),lambda a:_wheel(a,wheel_v,side,q.flat,True,roll))
     for z,end in sorted(zip(AXLES,('rear','front')),key=lambda x:v.depth((far*HALF_TRACK,0,x[0]))):wheel(far,z,end)
+    if q.spring>=1. or q.coil>.02:
+        # The coils: from each tyre up into its arch on the chassis, behind
+        # the chassis and the near tyres.
+        for side in (far,near):
+            for z,end in zip(AXLES,('rear','front')):
+                dx,dy=v.project((side*HALF_TRACK,0,z))
+                hub=(base[0]+dx,base[1]+dy)
+                ext=q.spring+q.lift-2*q.flat
+                _part(c,'spring_'+end+('_left' if side>0 else '_right'),hub,(key,round(ext,1),round(q.coil,2)),
+                      lambda a,e=ext:_spring(a,e,q.coil))
     # On a front view both wheel pairs are behind the front fascia.
     front=abs(v.s)<.2
     if front:
