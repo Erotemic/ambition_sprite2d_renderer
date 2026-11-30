@@ -81,20 +81,46 @@ def mound(x0, x1, top, flare, s_curve=False):
 
 
 def hill(c, x0, x1, top, body, cap, dots):
-    """A round hill under a step: its flat top the step's walk (`x0..x1` at
-    `top`), its sides rolling down to the ground; a cap of grass, dots."""
+    """A soft, grassy hill with its original flat walking surface."""
     flare = min(60, (FLOOR - top) * 0.4)
-    c.put(c.mask(lambda p: p.poly(mound(x0, x1, top, flare))), body)
-    c.put(c.mask(lambda p: p.poly([*slope(x1, x1 + flare, top), *slope(x1 - 18, x1 + flare - 18, top + 14)[::-1]])), scale(body, 0.9))
-    # The grass cap, rolling over the shoulders in round tufts.
-    c.put(c.mask(lambda p: (p.rect(x0, top - 2, x1, top + 10), [p.ellipse(x, top + 10, 10, 9) for x in range(int(x0) - 6, int(x1) + 10, 16)])), cap)
-    c.put(c.mask(box(x0, top - 2, x1, top + 2)), mix(cap, (255, 255, 255), 0.4))
-    # Its dots, as the old games had them.
+    outline = mound(x0, x1, top, flare)
+    land = c.mask(lambda p: p.poly(outline))
     h = FLOOR - top
-    for i in range(max(2, int((x1 - x0 + flare) * h / 7000))):
-        dx = x0 + 14 + (i * 53) % max(1, int(x1 - x0 - 28))
-        dy = top + 44 + (i * 37) % max(1, int(h - 64))
-        c.put(c.mask(lambda p: p.ellipse(dx, dy, 6, 9)), dots)
+    edge = mix(body, dots, 0.74)
+    # One consistent side-view contour, no extruded side strip.
+    c.put(land, body)
+    c.put(land * c.mask(lambda p: p.line(outline, 5.0)), edge)
+    # A darker band of earth where the hill meets the ground.
+    c.put(land * c.mask(box(x0-flare, FLOOR-11, x1+flare, FLOOR)), mix(body, dots, 0.40))
+    # The grassy lip conforms to the actual shoulders. Its flat upper edge
+    # remains at the authored platform, with a softly scalloped lower edge.
+    grass = c.mask(lambda p: (p.rect(x0-flare, top, x1+flare, top+17),
+                              [p.ellipse(x, top+17, 10, 6+(i%3)*2) for i,x in enumerate(range(int(x0-flare), int(x1+flare)+1, 14))]))
+    c.put(land * grass, MINT_DARK)
+    soft_grass = c.mask(lambda p: (p.rect(x0-flare, top, x1+flare, top+13),
+                                   [p.ellipse(x, top+13, 10, 6+(i%3)*2) for i,x in enumerate(range(int(x0-flare), int(x1+flare)+1, 14))]))
+    c.put(land * soft_grass, cap)
+    c.put(c.mask(box(x0, top-2, x1, top+2)), mix(cap, CREAM, 0.55))
+    # Clusters of short grass marks and a few light clover leaves, rather
+    # than a row of identical dots. Keep these inside the grass band.
+    blades = [(x0+12+i*27, top+8+(i%2)*3) for i in range(max(1,int((x1-x0-18)/27)))]
+    c.put(land * c.mask(lambda p: [p.line([(x-3,y-2),(x,y+3),(x+4,y-3)], 1.5) for x,y in blades]), MINT_DARK, 0.9)
+    # Small rounded stones and little carved star/flower-like flecks. Batch
+    # the masks to keep large hill renders economical.
+    marks = []
+    for row in range(1 if h < 160 else 3):
+        for j in range(3):
+            x = x0 + (x1-x0)*(j+0.5)/3 + (row%2)*12-6
+            y = top + 49 + row*52 + (j%2)*17
+            if y < FLOOR-23:
+                marks.append((x,y, 5+(j+row)%3))
+    c.put(land * c.mask(lambda p: [p.ellipse(x,y,r,r*0.65) for x,y,r in marks]), mix(body, dots, 0.68))
+    c.put(land * c.mask(lambda p: [p.ellipse(x-1,y-1,r*0.55,r*0.28) for x,y,r in marks]), mix(body, CREAM, 0.42))
+    flowers = [(x0+21, FLOOR-24), (x1-26, FLOOR-35)]
+    if h > 160:
+        flowers += [(x0+30,top+103),(x1-27,top+142)]
+    c.put(land * c.mask(lambda p: [p.ellipse(x+dx,y+dy,3.4) for x,y in flowers for dx,dy in ((0,-4),(-4,0),(4,0),(0,4))]), mix(body, CREAM, 0.50))
+    c.put(land * c.mask(lambda p: [p.ellipse(x,y,2.4) for x,y in flowers]), dots, 0.8)
 
 
 def flower(c, x, y, colour, r=7):
@@ -131,36 +157,89 @@ def moon_step(c, _kit):
 
 def hatch(c, k):
     x0, x1 = HATCH
-    # The boards across the hole (you stand on them; down drops you through).
-    c.put(c.mask(box(x0 - 4, FLOOR, x1 + 4, FLOOR + 10)), WOOD)
-    c.put(c.mask(lambda p: [p.rect(x, FLOOR, x + 1.5, FLOOR + 10) for x in range(x0 + 12, x1, 14)]), WOOD_DARK)
-    c.put(c.mask(box(x0 - 4, FLOOR, x1 + 4, FLOOR + 2)), mix(WOOD, (255, 255, 255), 0.3))
-    # Its frame, a stone kerb either side.
-    for a, b in ((x0 - 22, x0 - 2), (x1 + 2, x1 + 22)):
-        c.put(c.mask(box(a, FLOOR - 14, b, FLOOR)), CREAM)
-        c.put(c.mask(box(a, FLOOR - 4, b, FLOOR)), LILAC_DARK, 0.5)
-    # The lid, propped open against the west kerb, a star on its face.
-    lid = [(x0 - 22, FLOOR - 14), (x0 - 10, FLOOR - 14), (x0 - 46, FLOOR - 86), (x0 - 58, FLOOR - 80)]
-    c.put(c.mask(lambda p: p.poly(lid)), WOOD)
-    c.put(c.mask(lambda p: p.line([(x0 - 16, FLOOR - 16), (x0 - 52, FLOOR - 82)], 1.5)), WOOD_DARK)
-    star(c, x0 - 34, FLOOR - 50, 8, GOLD)
-    c.put(c.mask(lambda p: p.ellipse(x0 - 12, FLOOR - 26, 3)), GOLD_DARK)
+    f = FLOOR
+    # The original one-way walking surface is still exactly at f. The
+    # horizontal slats, stone jambs and propped lid read as one assembly.
+    c.put(c.mask(box(x0-4, f, x1+4, f+10)), WOOD_DARK)
+    c.put(c.mask(box(x0-2, f+1, x1+2, f+7)), WOOD)
+    c.put(c.mask(lambda p: [p.rect(x, f+1, x+1.4, f+9) for x in range(x0+10,x1,12)]), WOOD_DARK)
+    c.put(c.mask(box(x0-3,f,x1+3,f+1.5)), mix(WOOD, CREAM, 0.6))
+    c.put(c.mask(lambda p: [p.ellipse(x,f+5,1.1) for x in (x0+3,x1-3)]), INK)
+    # Carved masonry curb, visible hinge and iron fittings.
+    for a,b in ((x0-22,x0-2),(x1+2,x1+22)):
+        c.put(c.mask(lambda p: p.poly([(a,f),(a,f-11),(a+3,f-15),(b-3,f-15),(b,f-11),(b,f)])), LILAC_DARK)
+        c.put(c.mask(box(a+2,f-11,b-2,f-2)), CREAM)
+        c.put(c.mask(box(a+4,f-13,b-4,f-11)), (255,255,244))
+        c.put(c.mask(lambda p: p.line([(a+5,f-5),(b-5,f-5)],1.4)), mix(CREAM,LILAC_DARK,0.5))
+    # Flat face of the raised lid, seen in the plane of the room.
+    lid = [(x0-23,f-14),(x0-3,f-23),(x0-41,f-88),(x0-62,f-77)]
+    c.put(c.mask(lambda p: p.poly(lid)), INK)
+    c.put(c.mask(lambda p: p.poly([(x0-23,f-18),(x0-7,f-24),(x0-42,f-84),(x0-58,f-76)])), WOOD)
+    c.put(c.mask(lambda p: p.line([(x0-50,f-79),(x0-15,f-23)],1.5)), mix(WOOD, CREAM, 0.50))
+    c.put(c.mask(lambda p: p.line([(x0-44,f-81),(x0-9,f-25)],1.2)), WOOD_DARK)
+    # End bands, rivets, and a star-shaped brass escutcheon.
+    bands = [[(x0-58,f-75),(x0-41,f-83)],[(x0-25,f-23),(x0-9,f-31)]]
+    c.put(c.mask(lambda p: [p.line(b,4.4) for b in bands]), GOLD_DARK)
+    c.put(c.mask(lambda p: [p.line(b,2.0) for b in bands]), GOLD)
+    c.put(c.mask(lambda p: [p.ellipse(x,y,1.3) for x,y in ((x0-54,f-77),(x0-43,f-82),(x0-23,f-24),(x0-12,f-30))]), INK)
+    star(c,x0-33,f-52,10,GOLD_DARK)
+    star(c,x0-33,f-52,7.5,GOLD)
+    c.put(c.mask(lambda p: p.ring(x0-42,f-68,3.5,1.8)), INK)
+    c.put(c.mask(lambda p: (p.rect(x0-20,f-19,x0-8,f-14),p.ellipse(x0-14,f-17,5,3.4))), GOLD_DARK)
+    c.put(c.mask(lambda p: p.ellipse(x0-14,f-18,3,1.5)), GOLD)
 
 
 def star_tree(c, k):
     x, f = TREE_X, FLOOR
-    # The trunk, a little bent, pink-barked.
-    c.put(c.mask(lambda p: p.poly([(x - 16, f), (x + 18, f), (x + 10, f - 150), (x - 4, f - 220), (x - 14, f - 214), (x - 6, f - 150)])), PINK_DARK)
-    c.put(c.mask(lambda p: p.poly([(x + 6, f), (x + 18, f), (x + 10, f - 150), (x + 2, f - 150)])), scale(PINK_DARK, 0.85))
-    # The crown: round puffs, mint over cream.
-    puffs = [(-90, -250, 70), (0, -300, 90), (90, -250, 72), (-40, -210, 60), (50, -205, 62)]
-    c.put(c.mask(lambda p: [p.ellipse(x + dx, f + dy, r) for dx, dy, r in puffs]), MINT_DARK)
-    c.put(c.mask(lambda p: [p.ellipse(x + dx - 6, f + dy - 8, r - 8) for dx, dy, r in puffs]), MINT)
-    c.put(c.mask(lambda p: [p.ellipse(x + dx - 22, f + dy - 26, r * 0.35) for dx, dy, r in puffs]), mix(MINT, (255, 255, 255), 0.45))
-    # Its fruit, stars; one fallen on the grass.
-    for dx, dy in ((-110, -240), (-50, -320), (20, -260), (70, -330), (110, -220), (-20, -200), (60, -190)):
-        star(c, x + dx, f + dy, 11, GOLD)
-    star(c, x + 70, f - 8, 9, GOLD_DARK)
+    def xy(u,v):
+        return x+u, f+v
+
+    def poly(p, pts):
+        p.poly([xy(u,v) for u,v in pts])
+
+    def line(p, pts, width):
+        p.line([xy(u,v) for u,v in pts],width)
+
+    # Pink bark and visible branches, with flared roots instead of a thin
+    # straight triangle. The trunk remains centred on the old floor anchor.
+    bark_edge = mix(PINK_DARK, INK, 0.43)
+    trunk = [(-42,0),(-24,-14),(-17,-56),(-15,-116),(-22,-167),(-49,-201),(-87,-228),(-76,-240),(-31,-215),(-7,-181),(7,-215),(29,-253),(43,-244),(25,-197),(20,-168),(53,-195),(89,-214),(98,-202),(55,-176),(22,-138),(17,-70),(22,-22),(42,0)]
+    c.put(c.mask(lambda p: poly(p,trunk)), bark_edge)
+    inside = [(-31,0),(-18,-14),(-11,-60),(-9,-115),(-16,-168),(-44,-206),(-78,-229),(-75,-233),(-28,-209),(-6,-171),(12,-216),(32,-244),(36,-242),(20,-197),(13,-160),(55,-190),(89,-209),(91,-204),(51,-179),(16,-140),(10,-70),(16,-20),(31,0)]
+    c.put(c.mask(lambda p: poly(p,inside)), PINK_DARK)
+    c.put(c.mask(lambda p: line(p,[(-14,-5),(-5,-35),(-4,-96),(-8,-139),(-19,-169)],5.5)), PINK)
+    c.put(c.mask(lambda p: [line(p,pts,w) for pts,w in [([(8,-29),(3,-59),(7,-84)],2.5),([(-9,-112),(-3,-125),(-6,-143)],2.5),([(16,-158),(32,-180),(45,-188)],3),([(-24,-193),(-39,-208),(-57,-219)],3)]]), bark_edge,0.8)
+    c.put(c.mask(lambda p: p.ellipse(*xy(-3,-77),6,10)), bark_edge)
+    c.put(c.mask(lambda p: p.ellipse(*xy(-4,-78),2.5,5)), PINK)
+    # A single connected, irregular crown. Offset leaf lobes overlap to
+    # form organic foliage rather than a group of separate circular discs.
+    lobes = [(0,-269,75,72),(-111,-250,57,62),(-83,-302,61,60),(-34,-337,60,53),(31,-337,69,57),(85,-300,60,61),(119,-246,49,60),(67,-214,66,58),(7,-212,64,55),(-59,-217,64,54)]
+    canopy = c.mask(lambda p: [p.ellipse(*xy(u,v),rx,ry) for u,v,rx,ry in lobes])
+    c.put(canopy, MINT_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(*xy(u,v-2),rx-4.5,ry-4.5) for u,v,rx,ry in lobes]), MINT)
+    # Scalloped leaf clusters, in a subtle second foliage colour. Each is
+    # drawn from a tapered leaf contour rather than a circular shine spot.
+    light = mix(MINT, CREAM, 0.40)
+    shade = mix(MINT,MINT_DARK,0.55)
+    def leaf(p,u,v,angle,length,width):
+        a=math.radians(angle)
+        def local(t,b):
+            return (u+t*math.cos(a)-b*math.sin(a),v+t*math.sin(a)+b*math.cos(a))
+        pts=[local(-length/2,0),local(-length*.23,-width*.48),local(length*.14,-width*.52),local(length/2,0),local(length*.18,width*.47),local(-length*.2,width*.48)]
+        poly(p,pts)
+    clusters=[(-120,-275),(-80,-324),(-29,-354),(43,-357),(91,-310),(133,-255),(-87,-220),(-28,-237),(26,-279),(81,-227)]
+    light_leaves=[(u+du,v+dv,a,l,w) for u,v in clusters for du,dv,a,l,w in ((-8,-2,-55,28,12),(6,-7,-15,26,11),(7,8,45,21,10))]
+    c.put(canopy*c.mask(lambda p: [leaf(p,*args) for args in light_leaves]), light,0.85)
+    shadow_leaves=[(-124,-231,25,24,10),(-45,-279,-60,28,12),(8,-321,45,24,11),(104,-268,-35,26,12),(38,-191,25,23,10),(-47,-183,48,26,11)]
+    c.put(canopy*c.mask(lambda p: [leaf(p,*args) for args in shadow_leaves]),shade)
+    # The stars are fruit, hanging from little stems, with a thick golden
+    # contour and an inset highlight. A fallen fruit still rests by the foot.
+    fruits = [(-126,-260,15),(-67,-310,14),(-9,-336,16),(61,-316,15),(120,-245,14),(-53,-230,15),(23,-248,18),(75,-195,14),(-5,-181,13)]
+    c.put(canopy*c.mask(lambda p: [line(p,[(u+2,v-r-11),(u-1,v-r-4),(u,v-r+2)],2.8) for u,v,r in fruits]),MINT_DARK)
+    for u,v,r in fruits + [(69,-13,12)]:
+        star(c,x+u,f+v,r,GOLD_DARK,0.53)
+        star(c,x+u,f+v-0.6,r*0.79,GOLD,0.53)
+        c.put(c.mask(lambda p: p.ellipse(*xy(u-2.3,v-3.4),r*0.17,r*0.10)),CREAM)
 
 
 def beds(c, k):

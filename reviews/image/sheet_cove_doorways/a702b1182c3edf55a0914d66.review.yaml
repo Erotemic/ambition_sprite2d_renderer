@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:cove_doorways
+  products:
+  - path: sprites/cove_doorways_actor.ron
+    sha256: 5b511e0bda2c53e6edb034e1089a7ca57384fb42fd26da7a6a3cf37b8cdb3d0a
+  - path: sprites/cove_doorways_spritesheet.png
+    sha256: 7ffedc886c040a9938429d8bf5c09c73544f830219e0c3101a49ffb36af604ae
+  - path: sprites/cove_doorways_spritesheet.ron
+    sha256: be09bb40c3aaf4f23208514a028e632a19ded0f9add2194bf1fd2596c830ad63
+  - path: sprites/cove_doorways_spritesheet.yaml
+    sha256: 034d128748c7856414abc261b4313262bebf2d01cf7508cdecd9af327fa8d2c0
+  - path: sprites_0_25x/cove_doorways_spritesheet.png
+    sha256: 97168364f7037ba0de53d91b5d7a845b005e17e24064f2b2d186b08239457cc8
+  - path: sprites_0_25x/cove_doorways_spritesheet.ron
+    sha256: efdbf430675203a37b224b6307e29055d5a200369a449f99de13d908fc264be9
+  - path: sprites_0_5x/cove_doorways_spritesheet.png
+    sha256: ed09d01cbcef5c41826d2708521e6ca8e1c33d47d41da8fbd95b93ece86532c1
+  - path: sprites_0_5x/cove_doorways_spritesheet.ron
+    sha256: 9146df0a2814eef1dbc92687f2f4b8b5bafc6f0b14e9870330f3e6674e876260
+  - path: sprites_potato/cove_doorways_spritesheet.png
+    sha256: 2559863ee4fc5b5c6d099d4f2b60468767277439dd3363e02b73132d5801eb8b
+  - path: sprites_potato/cove_doorways_spritesheet.ron
+    sha256: 34529dba04aa1722fffa2214a376120f526eac022293a8ee09b6343f248fe964
+  kind: image
+  id: sheet:cove_doorways
+  title: Cove Doorways
+  version_id: a702b1182c3edf55a0914d66b150084fa629984a3a261629ea3fa06504bcbeae
+  family: prop
+  category: props
+  generator: target:cove_doorways
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: needs prop split and polish. (props should not have static imagery that expect be animated)
+  issues: []
+  created_at: '2026-11-30T03:44:55Z'
+  updated_at: '2026-11-30T03:44:55Z'
+  reviewed_at: '2026-11-30T03:44:55Z'
+history: []

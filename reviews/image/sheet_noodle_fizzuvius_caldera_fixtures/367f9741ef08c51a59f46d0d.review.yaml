@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:noodle_fizzuvius_caldera_fixtures
+  products:
+  - path: sprites/noodle_fizzuvius_caldera_fixtures_actor.ron
+    sha256: 46ae95e2b68b51b8f3eb9f2544983afe8df2b33685ce279d333a678c4ffde1e5
+  - path: sprites/noodle_fizzuvius_caldera_fixtures_spritesheet.png
+    sha256: c590b524331d0aa3f13df7c3dcd639c1b8e70bfe769e0b91a6d8edd89c31d85a
+  - path: sprites/noodle_fizzuvius_caldera_fixtures_spritesheet.ron
+    sha256: 6aff456cc5942c39058358df397080266f424cc8d2075242796444d723e5b153
+  - path: sprites/noodle_fizzuvius_caldera_fixtures_spritesheet.yaml
+    sha256: bdf8f674c80935b1b5d9cf8afc17a082d2ad65dbab033159ca4a13a775d52ff1
+  - path: sprites_0_25x/noodle_fizzuvius_caldera_fixtures_spritesheet.png
+    sha256: af4e4b710dc6348f8da818dad8405a06b1f44a9d0915e3ca4ab72335db217802
+  - path: sprites_0_25x/noodle_fizzuvius_caldera_fixtures_spritesheet.ron
+    sha256: 613c27ea12b41aa8465be8c6f11c28c5a3825a007bec8602f3c67734bdda9e37
+  - path: sprites_0_5x/noodle_fizzuvius_caldera_fixtures_spritesheet.png
+    sha256: e89ee3ae5c2945fc9e581e2aa0c29128ff8a5f348771506d40193da8528d3731
+  - path: sprites_0_5x/noodle_fizzuvius_caldera_fixtures_spritesheet.ron
+    sha256: a6476cac517ca62cfbb036795d6db68818521fdd99397069a7755560d53ce555
+  - path: sprites_potato/noodle_fizzuvius_caldera_fixtures_spritesheet.png
+    sha256: 3c178fc71c1586d925fd0ef8a9541136feb0ccfb64ed3c49843149b7a3b7d23a
+  - path: sprites_potato/noodle_fizzuvius_caldera_fixtures_spritesheet.ron
+    sha256: 65b4414c3cd20ffed3145818202f5a6eb341d887ec03a32819775dcffa89cb34
+  kind: image
+  id: sheet:noodle_fizzuvius_caldera_fixtures
+  title: Noodle Fizzuvius Caldera Fixtures
+  version_id: 367f9741ef08c51a59f46d0d87b0f2df9c50e42d78158e635f11886719381d4b
+  family: prop
+  category: props
+  generator: target:noodle_fizzuvius_caldera_fixtures
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: needs prop split and polish
+  issues: []
+  created_at: '2026-11-30T03:51:17Z'
+  updated_at: '2026-11-30T03:51:17Z'
+  reviewed_at: '2026-11-30T03:51:17Z'
+history: []

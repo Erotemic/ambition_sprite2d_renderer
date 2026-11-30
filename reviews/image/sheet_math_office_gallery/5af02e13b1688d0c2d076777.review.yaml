@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_office_gallery
+  products:
+  - path: sprites/math_office_gallery_actor.ron
+    sha256: 05c8320be4018defa3bf66335c6162fb73145d059e8809bf043e214f12c85185
+  - path: sprites/math_office_gallery_spritesheet.png
+    sha256: f5a0500aa52e061a39d136bbc53180e944e2a0480dbba0946786e68617316909
+  - path: sprites/math_office_gallery_spritesheet.ron
+    sha256: 79ddd511b8ab6ddb5ca8e53f0d4bac1624349dfba9a93eecc0e766842cee8bd3
+  - path: sprites/math_office_gallery_spritesheet.yaml
+    sha256: 2c53139f254e6270671e9f9c5a29c702680de0b1c7a516823844dc62d41e1aa7
+  - path: sprites_0_25x/math_office_gallery_spritesheet.png
+    sha256: 4dff1ab777539ee68f7354a59393a05a82055360fa114f4d7245039f039d40ad
+  - path: sprites_0_25x/math_office_gallery_spritesheet.ron
+    sha256: e53838bc5d929872f625a9d9b60ea5c5ce58caa64de9276694ac2d6bf020f907
+  - path: sprites_0_5x/math_office_gallery_spritesheet.png
+    sha256: 899f8b3766c49636e7f705aff32fe4e536318403556d7b0c3ef4923ed37a1704
+  - path: sprites_0_5x/math_office_gallery_spritesheet.ron
+    sha256: 2574ef078d48b2e792ec08625ca31cc4d2e1f4d422a1193c7549c122dd6cfeba
+  - path: sprites_potato/math_office_gallery_spritesheet.png
+    sha256: 2be49c258b75d9c360d514f38b9df178e8fb34a0bb9e5b8e887999c492b6cdb1
+  - path: sprites_potato/math_office_gallery_spritesheet.ron
+    sha256: 4855571b2726a0b568fcaa1cf1ed4fe451b2383f798e94c737bd1817146fa274
+  kind: image
+  id: sheet:math_office_gallery
+  title: Math Office Gallery
+  version_id: 5af02e13b1688d0c2d076777b640fa7482124d0cfb2c276ed5049cd8055f41f4
+  family: prop
+  category: props
+  generator: target:math_office_gallery
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: needs prop split and polish
+  issues: []
+  created_at: '2026-11-30T03:50:04Z'
+  updated_at: '2026-11-30T03:50:04Z'
+  reviewed_at: '2026-11-30T03:50:04Z'
+history: []

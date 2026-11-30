@@ -1508,6 +1508,50 @@ def squashed_sprite(sprite: Image.Image, pivot: Point, scale_y: float) -> Tuple[
     return squashed, (pivot[0], py - top)
 
 
+@profile
+def _rotate_bounded(sprite: Image.Image, pivot: Point, angle: float,
+                    resample) -> Tuple[Image.Image, Point]:
+    """Rotate only the raster and its filter margin. Return image and pivot.
+
+    Match the old rotation about the rounded pivot on a transparent square.
+    A pivot outside the raster is valid; do not allocate pixels to reach it.
+    The inverse affine map uses the same coefficients as Pillow.rotate.
+    """
+    w, h = sprite.size
+    px, py = pivot
+    ix, iy = round(px), round(py)
+    radius = math.ceil(max(math.hypot(x - px, y - py)
+                           for x in (0, w) for y in (0, h))) + 2
+    # Keep the old path for filters with different coordinate rounding.
+    if sprite.mode != "RGBA" or resample not in (RESAMPLING.BILINEAR, RESAMPLING.BICUBIC):
+        pad = Image.new("RGBA", (2 * radius, 2 * radius), (0, 0, 0, 0))
+        pad.alpha_composite(sprite, (radius - ix, radius - iy))
+        return (rotate_transparent_sprite(pad, -angle, center=(radius, radius),
+                                          resample=resample), (radius, radius))
+
+    # Two transparent pixels cover the bicubic filter. They also prevent
+    # Pillow from extending the edge texels of the source raster.
+    margin = 2
+    radians = -math.radians((-angle) % 360.0)
+    c, s = round(math.cos(radians), 15), round(math.sin(radians), 15)
+    corners = [(c * x - s * y, s * x + c * y)
+               for x in (-ix - margin, w - ix + margin)
+               for y in (-iy - margin, h - iy + margin)]
+    # Bound the result by the old square as well as the rotated rectangle.
+    left = max(-radius, math.floor(min(x for x, _ in corners)))
+    top = max(-radius, math.floor(min(y for _, y in corners)))
+    right = min(radius, math.ceil(max(x for x, _ in corners)))
+    bottom = min(radius, math.ceil(max(y for _, y in corners)))
+
+    source = Image.new("RGBa", (w + 2 * margin, h + 2 * margin), (0, 0, 0, 0))
+    source.paste(sprite.convert("RGBa"), (margin, margin))
+    matrix = (c, s, c * left + s * top + ix + margin,
+              -s, c, -s * left + c * top + iy + margin)
+    result = source.transform((right - left, bottom - top), Image.Transform.AFFINE,
+                              matrix, resample=resample)
+    return result.convert("RGBA"), (-left, -top)
+
+
 def blit_rotated(
     canvas: Image.Image,
     sprite: Image.Image,
@@ -1585,23 +1629,9 @@ def blit_rotated(
             anchor_x = R
             anchor_y = R
     else:
-        w, h = sprite.size
-        radius = max(
-            math.hypot(cx - px, cy - py) for cx in (0, w) for cy in (0, h)
+        rot, (anchor_x, anchor_y) = _rotate_bounded(
+            sprite, pivot, angle, RESAMPLING.BICUBIC if resample is None else resample,
         )
-        R = int(math.ceil(radius)) + 2
-        pad = Image.new("RGBA", (2 * R, 2 * R), (0, 0, 0, 0))
-        pad.alpha_composite(sprite, (R - int(round(px)), R - int(round(py))))
-        # The toolkit's angles are clockwise-positive in screen space (+y down);
-        # PIL's rotate() is counter-clockwise-positive, so negate to match bones.
-        rot = rotate_transparent_sprite(
-            pad,
-            -angle,
-            center=(R, R),
-            **({} if resample is None else {"resample": resample}),
-        )
-        anchor_x = R
-        anchor_y = R
     if opacity < 1.0:
         # Cached rotations stay full-opacity and immutable; fade a throwaway copy.
         rot = rot.copy()

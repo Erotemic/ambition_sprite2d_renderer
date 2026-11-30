@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:court_furniture
+  products:
+  - path: sprites/court_furniture_actor.ron
+    sha256: b8ede4c4224ad67b9aa865aa22b1ccf40410d7c5122503b08e0e6c230ddf0094
+  - path: sprites/court_furniture_spritesheet.png
+    sha256: 20e4f8e56fa251fd863c80660371f27ade4de1770e0d112727565994ebaba396
+  - path: sprites/court_furniture_spritesheet.ron
+    sha256: 6988ebc67f738b5e3d64b055ebb116c6c082b5994a399a8711bf80502068a7f9
+  - path: sprites/court_furniture_spritesheet.yaml
+    sha256: f4b7a3f03bfc987042783e19e0e9dc28e958b5fad43ab3a6d9969944fe37ebbe
+  - path: sprites_0_25x/court_furniture_spritesheet.png
+    sha256: 57d5b272114a76880c98640e2270311ab827f64c67a2ed5c7e2ed5e0d977f94a
+  - path: sprites_0_25x/court_furniture_spritesheet.ron
+    sha256: a6beef9072dcff738039ae87b8736a3086a83e42d695e9770804f677c7590cb2
+  - path: sprites_0_5x/court_furniture_spritesheet.png
+    sha256: 2e836f45465f09372b5915c6114735e1763c7f13ea101dcfc76daaa570544e3a
+  - path: sprites_0_5x/court_furniture_spritesheet.ron
+    sha256: e0d0e1f5ddfb4c16ce85b84c3853d98d83fe87a12c86d86f760e1adcf097f165
+  - path: sprites_potato/court_furniture_spritesheet.png
+    sha256: 252d8d3e3ecc04141afcb91fe844f59d515f0d9207114661ed36836bd3f4ebae
+  - path: sprites_potato/court_furniture_spritesheet.ron
+    sha256: 8f49abb4125119bc739f194eff2885d8e9c79e6fa620aa309e2c845fc14483e6
+  kind: image
+  id: sheet:court_furniture
+  title: Court Furniture
+  version_id: 02d0c1469f8ce2cc5bdb7830e0d68cd8f29f0b8f4824a5e4b07fb614fbf80c23
+  family: prop
+  category: props
+  generator: target:court_furniture
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: Needs to be split into individual props. (and they need to be polished)
+  issues: []
+  created_at: '2026-11-30T03:43:54Z'
+  updated_at: '2026-11-30T03:43:54Z'
+  reviewed_at: '2026-11-30T03:43:54Z'
+history: []

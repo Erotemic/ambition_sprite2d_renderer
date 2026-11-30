@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_hall_lamps
+  products:
+  - path: sprites/math_hall_lamps_actor.ron
+    sha256: 59998e15ee28712f28413588ecbde42369841b4e31d834eaa250aedb0e548153
+  - path: sprites/math_hall_lamps_spritesheet.png
+    sha256: 5bdc0fb8d48df429bb8868a7621a39a34afc41509e7ddd0bf60eb5f16fc9c48f
+  - path: sprites/math_hall_lamps_spritesheet.ron
+    sha256: 8da0807ad50ecbddb12b5a2196a582663d523a0171fba106b8158f96de6310d6
+  - path: sprites/math_hall_lamps_spritesheet.yaml
+    sha256: f7fbf9e39ddce9c1e4254b323ff269119a9a51adeb3635ca502e55bc3c2f2114
+  - path: sprites_0_25x/math_hall_lamps_spritesheet.png
+    sha256: 9bf3a5fce82eae6a431ccb5b9be9ae9548baeb456bf8ac122fc8cdf7345e7ee0
+  - path: sprites_0_25x/math_hall_lamps_spritesheet.ron
+    sha256: 57a46dd0398d833b9632ca91794128e0e87427dfdf7f3f540c7eaf0272b6e1bc
+  - path: sprites_0_5x/math_hall_lamps_spritesheet.png
+    sha256: 8faf045653b8e448280354868fde5cfa25ad74aa96bcbc691ef61cf81c21cb8c
+  - path: sprites_0_5x/math_hall_lamps_spritesheet.ron
+    sha256: be149e2e3509c5d38153753402a7828bf6bcc9cf448fda9797124e165a6c640c
+  - path: sprites_potato/math_hall_lamps_spritesheet.png
+    sha256: 3f5d6fd1d1001557ebd2e6f7206384cda20f56ad29195706ccf1ba9a87915e58
+  - path: sprites_potato/math_hall_lamps_spritesheet.ron
+    sha256: 50e8be836835129996db1df26aec3517641261401831c2c2ca7278f44deebf01
+  kind: image
+  id: sheet:math_hall_lamps
+  title: Math Hall Lamps
+  version_id: 5d6f1107a9926a6d07a68cbe1aa488d24c4664d6209769dbf7455825997846a4
+  family: prop
+  category: props
+  generator: target:math_hall_lamps
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: needs prop split and polish
+  issues: []
+  created_at: '2026-11-30T03:49:15Z'
+  updated_at: '2026-11-30T03:49:15Z'
+  reviewed_at: '2026-11-30T03:49:15Z'
+history: []

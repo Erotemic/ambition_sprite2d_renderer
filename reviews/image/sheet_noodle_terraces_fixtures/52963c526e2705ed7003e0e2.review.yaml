@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:noodle_terraces_fixtures
+  products:
+  - path: sprites/noodle_terraces_fixtures_actor.ron
+    sha256: e2c2cc41cd78643aa734d4b157470df0bd5b927d435384d92aabe4f9c7281bcd
+  - path: sprites/noodle_terraces_fixtures_spritesheet.png
+    sha256: c4b9eea1d619d855fdd6aef3f1344a8d1ca71ef7e905d16f0c8739e9e4da6b2f
+  - path: sprites/noodle_terraces_fixtures_spritesheet.ron
+    sha256: 2b19bb70cddcc138cbc95a7c6549ab13f1246d666f9dfb3bea1af275ef9f3bee
+  - path: sprites/noodle_terraces_fixtures_spritesheet.yaml
+    sha256: 9c1a366dff6c70050df96fa69b67db316f5afaa63576c83a991172299d20004c
+  - path: sprites_0_25x/noodle_terraces_fixtures_spritesheet.png
+    sha256: 25d20e2698e2daa6fc9313002d18f28f5f2b7e0edce41fdcf6e44b7f4d2efbe2
+  - path: sprites_0_25x/noodle_terraces_fixtures_spritesheet.ron
+    sha256: a9f93cfaf5d83837a98a8718340a2180f79bbb4df35b6de526f623e85c0d9171
+  - path: sprites_0_5x/noodle_terraces_fixtures_spritesheet.png
+    sha256: ebd537afe72397a07cb2749e407d7ff11bf34f214e08011d5b65d8696308a01d
+  - path: sprites_0_5x/noodle_terraces_fixtures_spritesheet.ron
+    sha256: 61ee3ddcfede1e86f246f2eb26d3ee94224364d7518135b90b3bf2a5b1105f34
+  - path: sprites_potato/noodle_terraces_fixtures_spritesheet.png
+    sha256: 1d0445a9562139e1ee79f23fedb2fa2ddc4c7c2da1e970cffc2b7d3d9ca3f644
+  - path: sprites_potato/noodle_terraces_fixtures_spritesheet.ron
+    sha256: d8e62c303b3d050c2487e44bbe6f7d3c552a5ee3d2d21983730016cfe086d869
+  kind: image
+  id: sheet:noodle_terraces_fixtures
+  title: Noodle Terraces Fixtures
+  version_id: 52963c526e2705ed7003e0e2f6b1349f49861d5409c1426c56c702e9b9eb26be
+  family: prop
+  category: props
+  generator: target:noodle_terraces_fixtures
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: needs prop split and polish
+  issues: []
+  created_at: '2026-11-30T03:51:22Z'
+  updated_at: '2026-11-30T03:51:22Z'
+  reviewed_at: '2026-11-30T03:51:22Z'
+history: []
