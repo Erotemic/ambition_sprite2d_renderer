@@ -20,26 +20,23 @@ lands exactly where the base hand is, with the same pivot and rest angle, so
 swapping it in is only a visibility change. Eye variants are drawn in place
 over the base eyes, which become their own part so they can be hidden.
 
-The second half binds the parts in ``perfect_cellular_automaton.rig.json``,
-which is GUI-edited and the rig's geometry authority (its extractor is stale):
-each variant becomes a part on the base part's bone, behind a channel
-``<slot>.<variant>``; the base part answers ``<slot>.open`` and is visible by
-default. Re-running is idempotent.
+The SVG also defines which bone and opacity channel each swap uses.
 """
 
 from __future__ import annotations
 
-import json
 import math
 import os
 import re
+import sys
 from pathlib import Path
 from typing import Iterable, List, Sequence, Tuple
 
 ROOT = Path(__file__).resolve().parents[2]
-SVG = ROOT / "assets" / "perfect-cellular-automaton" / "PCA-multiview.svg"
-RIG = (ROOT / "ambition_sprite2d_renderer" / "targets" / "characters" / "rigged"
-       / "perfect_cellular_automaton.rig.json")
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from ambition_sprite2d_renderer.targets.characters.pca_authoring import SVG, prepare_geometry
 
 LAYER_ID = "pca-rig-swaps"
 LAYER_LABEL = "PCA Rig Swaps - Front Right"
@@ -188,10 +185,6 @@ EYE_VARIANTS = {
 
 # --- svg -------------------------------------------------------------------
 
-def _rig() -> dict:
-    return json.loads(RIG.read_text(encoding="utf8"))
-
-
 def _part(rig: dict, name: str) -> dict:
     return next(p for p in rig["parts"] if p["name"] == name)
 
@@ -246,38 +239,6 @@ def write_svg(rig: dict) -> None:
 
 # --- rig -------------------------------------------------------------------
 
-BASE_EYES = ["path53807", "path53809"]
-
-
-def bind_rig(rig: dict) -> dict:
-    parts = [p for p in rig["parts"] if not p["name"].startswith("swap.")]
-    by_name = {p["name"]: p for p in parts}
-
-    head = by_name["head"]
-    if "eyes" not in by_name:
-        head["include"] = [i for i in head["include"] if i not in BASE_EYES]
-        eyes = {"name": "eyes", "bone": "head", "z": head["z"] + 0.5, "kind": "sprite",
-                "include": list(BASE_EYES), "pivot": head["pivot"], "rest_angle": head["rest_angle"]}
-        parts.insert(parts.index(head) + 1, eyes)
-        by_name["eyes"] = eyes
-
-    bases = {"near_hand": by_name["near_arm_hand"], "far_hand": by_name["far_arm_hand"],
-             "eyes": by_name["eyes"]}
-    for slot, base in bases.items():
-        base["opacity_channel"] = f"{slot}.open"
-        base["opacity_default"] = 1.0
-
-    for slot, variant, _elems in swap_groups(rig):
-        base = bases[slot]
-        part = {"name": f"swap.{slot}.{variant}", "bone": base["bone"], "z": base["z"] + 0.05,
-                "kind": "sprite", "include": [_group_id(slot, variant)],
-                "pivot": base["pivot"], "rest_angle": base["rest_angle"],
-                "opacity_channel": f"{slot}.{variant}"}
-        parts.insert(parts.index(base) + 1, part)
-    rig["parts"] = parts
-    return rig
-
-
 def _atomic_write(path: Path, text: str) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(text, encoding="utf8")
@@ -285,11 +246,8 @@ def _atomic_write(path: Path, text: str) -> None:
 
 
 def main() -> None:
-    rig = _rig()
-    write_svg(rig)
-    _atomic_write(RIG, json.dumps(bind_rig(rig), indent=1))
-    print(f"wrote {SVG.name} layer {LAYER_LABEL!r} and bound "
-          f"{len(swap_groups(rig))} swap parts in {RIG.name}")
+    write_svg(prepare_geometry(SVG))
+    print(f"wrote {SVG.name} layer {LAYER_LABEL!r}")
 
 
 if __name__ == "__main__":

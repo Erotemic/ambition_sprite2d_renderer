@@ -1,5 +1,6 @@
 from ambition_sprite2d_renderer.authoring import rigdoc
 from ambition_sprite2d_renderer.targets.characters import imperfect_cellular_automaton as target
+from ambition_sprite2d_renderer.targets.characters.pca_authoring import prepare_geometry
 
 
 def test_each_row_is_published_from_both_sides():
@@ -39,8 +40,8 @@ def test_her_rig_has_the_bones_of_the_clips_she_borrows():
     # She plays the perfect one's clips. A channel that names a bone she does
     # not have would be read as a free parameter, and the limb would not move.
     doc = target._doc()
-    perfect = rigdoc.RigDocument.load(str(target.PERFECT_RIG_PATH))
-    assert {bone["name"] for bone in perfect.bones} <= {bone["name"] for bone in doc.bones}
+    perfect = prepare_geometry()
+    assert {bone["name"] for bone in perfect["bones"]} <= {bone["name"] for bone in doc.bones}
 
 
 def test_imperfect_cellular_automaton_declares_model_lineage():

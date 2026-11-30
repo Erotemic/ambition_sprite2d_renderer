@@ -26,7 +26,6 @@ Publish:
 from __future__ import annotations
 
 import copy
-import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Dict, List, Tuple
@@ -39,7 +38,7 @@ from ...authoring.rigdoc import RigDocument, sample_channel_spec
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...core.measure import union_visible_bbox
 from ._svg_fighter_effects import compose_rig_frame
-from .pca_combat_authoring import author_pca_combat_clips
+from .pca_authoring import MOTION, prepared_motion, revision
 from .pca_effects import EFFECTFUL_ANIMATIONS, draw_pca_behind, draw_pca_front
 from .pca_motion import PCA_ROWS
 
@@ -47,7 +46,6 @@ TARGET_NAME = "imperfect_cellular_automaton"
 _RIGGED = Path(__file__).resolve().parent / "rigged"
 RIG_PATH = _RIGGED / "imperfect_cellular_automaton" / "imperfect_cellular_automaton.rig.json"
 FAULT_SIDE_RIG_PATH = _RIGGED / "imperfect_cellular_automaton" / "imperfect_cellular_automaton_fault_side.rig.json"
-PERFECT_RIG_PATH = _RIGGED / "perfect_cellular_automaton.rig.json"
 
 RIG_SIZE = (160, 192)
 RENDER_SCALE = 2
@@ -196,8 +194,7 @@ def _author_own_motion(clips: Dict[str, dict], rest_pitch: Dict[str, float]) -> 
 def _borrow_clips(doc: RigDocument) -> RigDocument:
     """Give ``doc`` the perfect one's clips, as its own target plays them,
     and then her own motion."""
-    doc.data["clips"] = copy.deepcopy(json.loads(PERFECT_RIG_PATH.read_text())["clips"])
-    author_pca_combat_clips(doc.data)
+    doc.data["clips"] = copy.deepcopy(prepared_motion(MOTION)[0])
     rest_pitch = {str(leg["channel_prefix"]): float(leg["rest_pitch"]) for leg in doc.ik_legs}
     _author_own_motion(doc.data["clips"], rest_pitch)
     missing = [name for name, _frames, _duration in BASE_ROWS if name not in doc.clips]
@@ -207,15 +204,15 @@ def _borrow_clips(doc: RigDocument) -> RigDocument:
 
 
 @lru_cache(maxsize=4)
-def _load_doc_cached(path_text: str, mtime_ns: int, perfect_mtime_ns: int) -> RigDocument:
+def _load_doc_cached(path: Path, rig_version: tuple, motion_version: tuple) -> RigDocument:
     # One document for the whole process: it owns the rasters of its parts.
-    del mtime_ns, perfect_mtime_ns
-    return _borrow_clips(RigDocument.load(path_text))
+    del rig_version, motion_version
+    return _borrow_clips(RigDocument.load(path))
 
 
 def _doc(fault_side: bool = False) -> RigDocument:
     path = FAULT_SIDE_RIG_PATH if fault_side else RIG_PATH
-    return _load_doc_cached(str(path), path.stat().st_mtime_ns, PERFECT_RIG_PATH.stat().st_mtime_ns)
+    return _load_doc_cached(path, revision(path), revision(MOTION))
 
 
 def _row(animation: str) -> Tuple[str, bool]:

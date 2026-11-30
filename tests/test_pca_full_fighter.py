@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from copy import deepcopy
 from pathlib import Path
 import json
 from types import SimpleNamespace
@@ -8,7 +7,7 @@ from types import SimpleNamespace
 from PIL import Image
 
 from ambition_sprite2d_renderer.targets.characters._svg_fighter_effects import FxCanvas, compose_rig_frame
-from ambition_sprite2d_renderer.targets.characters.pca_combat_authoring import author_pca_combat_clips
+from ambition_sprite2d_renderer.targets.characters.pca_authoring import MOTION, prepared_motion
 from ambition_sprite2d_renderer.targets.characters.pca_effects import (
     EFFECTFUL_ANIMATIONS,
     draw_pca_behind,
@@ -20,10 +19,6 @@ from ambition_sprite2d_renderer.targets.characters.pca_gameplay import (
 )
 from ambition_sprite2d_renderer.targets.characters.pca_motion import PCA_ROWS, POSE_ALIASES
 from ambition_sprite2d_renderer.targets.characters import perfect_cellular_automaton as target
-
-
-ROOT = Path(__file__).resolve().parents[1]
-RIG = ROOT / "ambition_sprite2d_renderer" / "targets" / "characters" / "rigged" / "perfect_cellular_automaton.rig.json"
 
 
 def _fake_world():
@@ -82,11 +77,7 @@ def test_pca_has_full_authored_geometry_surface():
 
 
 def test_pca_combat_authoring_graduates_key_aliases_to_bespoke_clips():
-    data = json.loads(RIG.read_text(encoding="utf8"))
-    author_pca_combat_clips(data)
-    authored_once = deepcopy(data["clips"])
-    author_pca_combat_clips(data)
-    assert data["clips"] == authored_once
+    clips, _ = prepared_motion()
 
     for name in (
         "parry",
@@ -101,10 +92,26 @@ def test_pca_combat_authoring_graduates_key_aliases_to_bespoke_clips():
         "throw_down",
         "final_smash",
     ):
-        assert name in data["clips"]
+        assert name in clips
         alias = POSE_ALIASES.get(name)
-        if alias and alias in data["clips"]:
-            assert data["clips"][name]["channels"] != data["clips"][alias]["channels"]
+        if alias and alias in clips:
+            assert clips[name]["channels"] != clips[alias]["channels"]
+
+
+def test_pca_source_override_changes_the_target_frame(tmp_path, monkeypatch):
+    row, frames = "parry", 6
+    before = target.render_frame(row, 2, frames).tobytes()
+    path = tmp_path / "motion.json"
+    source = json.loads(MOTION.read_text())
+    source["channel_overrides"] = {row: {"near_arm_u": {"const": -10.0}}}
+    text = json.dumps(source)
+    path.write_text(text)
+    monkeypatch.setattr(target, "MOTION", path)
+
+    after = target._doc()
+    assert after.clips[row]["channels"]["near_arm_u"] == {"const": -10.0}
+    assert target.render_frame(row, 2, frames).tobytes() != before
+    assert path.read_text() == text
 
 
 def test_every_pca_signature_effect_draws_pixels():
@@ -176,21 +183,21 @@ def test_pca_doc_cache_preserves_rig_owned_render_caches(monkeypatch):
             self.frame = {}
             self.clips = {name: {} for name, _frames, _duration in PCA_ROWS}
 
-    def fake_load(path):
-        calls.append(path)
+    def fake_load(svg, motion):
+        calls.append((svg, motion))
         return FakeDoc()
 
     target._load_doc_cached.cache_clear()
-    monkeypatch.setattr(target.RigDocument, "load", fake_load)
-    monkeypatch.setattr(target, "author_pca_combat_clips", lambda data: data)
+    monkeypatch.setattr(target, "prepare_document", fake_load)
 
-    first = target._load_doc_cached("/tmp/pca.rig.json", 1, 2)
-    second = target._load_doc_cached("/tmp/pca.rig.json", 1, 2)
-    revised = target._load_doc_cached("/tmp/pca.rig.json", 2, 2)
+    svg, motion = Path("pca.svg"), Path("pca-motion.json")
+    first = target._load_doc_cached(svg, motion, (1,), (2,))
+    second = target._load_doc_cached(svg, motion, (1,), (2,))
+    revised = target._load_doc_cached(svg, motion, (1,), (3,))
 
     assert first is second
     assert revised is not first
-    assert calls == ["/tmp/pca.rig.json", "/tmp/pca.rig.json"]
+    assert calls == [(svg, motion), (svg, motion)]
     target._load_doc_cached.cache_clear()
 
 

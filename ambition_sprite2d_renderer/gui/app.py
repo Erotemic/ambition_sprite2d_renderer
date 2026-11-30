@@ -399,7 +399,9 @@ class MainWindow(QMainWindow):
         projection = data.get("generated_projection")
         features = data.get("features", {})
         if projection:
-            if projection.get("builder"):
+            if projection.get("motion"):
+                message = f"Edit {projection['source']} for art or {projection['motion']} for motion. Then prepare the rig."
+            elif projection.get("builder"):
                 message = (
                     f"Edit {projection['source']} for art, {projection['builder']} for clips, "
                     f"or {projection['authored_blocks']} for geometry and constraints. Then prepare the rig."

@@ -982,6 +982,56 @@ class RenderBinding:
         }
 
 
+def project_rig_geometry(rig: RigDefinition, render: RenderBinding) -> dict[str, Any]:
+    """Map SVG bones and parts to the frame used by RigDocument."""
+    scale = render.frame_px_per_rig_unit
+    reference = svg_reference_space(rig.source_svg, dpi=render.svg_ref_dpi)
+    parts = []
+    for part in rig.parts:
+        item: dict[str, Any] = {
+            "name": part.id,
+            "bone": part.bone,
+            "z": part.z,
+            "kind": "sprite",
+            "include": list(part.elements),
+            "pivot": list(_vec_round(reference.user_to_reference(part.pivot))),
+            "rest_angle": _round(part.bind_world_rotation_deg),
+        }
+        if part.opacity_parameter:
+            item["opacity_channel"] = part.opacity_parameter
+            if part.opacity_default:
+                item["opacity_default"] = part.opacity_default
+        parts.append(item)
+    return {
+        "frame": {
+            "width": render.frame_width_px,
+            "height": render.frame_height_px,
+            "ground_y": render.root_anchor_px[1],
+            "center_x": render.root_anchor_px[0],
+            "ankle_h": render.ankle_h_px,
+            "supersample": render.supersample,
+            "render_scale": render.render_scale,
+        },
+        "svg_source": {
+            "path": str(rig.source_svg),
+            "view": rig.source_label,
+            "ref_dpi": render.svg_ref_dpi,
+            "scale": scale / reference.reference_px_per_user_x,
+        },
+        "bones": [
+            {
+                "name": bone.id,
+                "parent": bone.parent,
+                "offset": list(_vec_round(_mul(bone.rest.position, scale))),
+                "length": _round(bone.length * scale),
+                "rest_angle": _round(bone.rest.rotation_deg),
+            }
+            for bone in rig.bones
+        ],
+        "parts": parts,
+    }
+
+
 @dataclass(frozen=True)
 class CharacterMotionBinding:
     character: str
@@ -1086,15 +1136,6 @@ class PreparedCharacterMotion:
         """Convert an edited clip to source motion units and facing."""
         return self.binding._motion_space_map(self.rig).inverse().clip(clip)
 
-    def _rig_to_frame_delta(self, point: Point) -> Point:
-        return _mul(point, self.binding.render.frame_px_per_rig_unit)
-
-    def _rig_to_frame_point(self, point: Point) -> Point:
-        return _add(
-            self.binding.render.root_anchor_px,
-            self._rig_to_frame_delta(_sub(point, self.rig.root_anchor)),
-        )
-
     def to_rig_document(self):
         """Build the current renderer's ``RigDocument`` as a disposable projection.
 
@@ -1107,8 +1148,6 @@ class PreparedCharacterMotion:
         render = self.binding.render
         scale = render.frame_px_per_rig_unit
         translation_epsilon = _EPS * self.binding.motion_to_rig
-        reference = svg_reference_space(self.rig.source_svg, dpi=render.svg_ref_dpi)
-        frame_per_reference_px = scale / reference.reference_px_per_user_x
         features = dict(self.binding.features)
         if self.rig.facing is not None:
             # The SVG is the authority for how the static artwork itself faces.
@@ -1118,24 +1157,8 @@ class PreparedCharacterMotion:
 
         data: dict[str, Any] = {
             "name": self.binding.character,
-            "frame": {
-                "width": render.frame_width_px,
-                "height": render.frame_height_px,
-                "ground_y": render.root_anchor_px[1],
-                "center_x": render.root_anchor_px[0],
-                "ankle_h": render.ankle_h_px,
-                "supersample": render.supersample,
-                "render_scale": render.render_scale,
-            },
-            "svg_source": {
-                "path": str(self.rig.source_svg),
-                "view": self.rig.source_label,
-                "ref_dpi": render.svg_ref_dpi,
-                "scale": frame_per_reference_px,
-            },
+            **project_rig_geometry(self.rig, render),
             "palette": {},
-            "bones": [],
-            "parts": [],
             "ik_legs": [],
             "ik_chains": [],
             "clips": {},
@@ -1148,33 +1171,6 @@ class PreparedCharacterMotion:
                 "note": "Disposable compatibility projection; edit SVG rig metadata and motion JSON instead.",
             },
         }
-        for bone in self.rig.bones:
-            data["bones"].append(
-                {
-                    "name": bone.id,
-                    "parent": bone.parent,
-                    "offset": list(_vec_round(self._rig_to_frame_delta(bone.rest.position))),
-                    "length": _round(bone.length * scale),
-                    "rest_angle": _round(bone.rest.rotation_deg),
-                }
-            )
-        for part in self.rig.parts:
-            pivot = reference.user_to_reference(part.pivot)
-            item: dict[str, Any] = {
-                "name": part.id,
-                "bone": part.bone,
-                "z": part.z,
-                "kind": "sprite",
-                "include": list(part.elements),
-                "pivot": list(_vec_round(pivot)),
-                "rest_angle": _round(part.bind_world_rotation_deg),
-            }
-            if part.opacity_parameter:
-                item["opacity_channel"] = part.opacity_parameter
-                if part.opacity_default:
-                    item["opacity_default"] = part.opacity_default
-            data["parts"].append(item)
-
         for clip_name, clip in self.library.clips.items():
             # Resolve the complete pose state first.  Sparse authored poses are
             # excellent source data, but the compatibility projection needs a
@@ -1609,6 +1605,7 @@ __all__ = [
     "binding_dict",
     "fit_legacy_render_binding",
     "load_svg_rig_definition",
+    "project_rig_geometry",
     "svg_reference_space",
     "write_json",
 ]

@@ -576,13 +576,14 @@ uv run python scripts/build_scientist_fighter_rigs.py build carl_stargan
 uv run ambition-sprite2d-renderer sheet carl_stargan
 ```
 
-Player Robot v3 follows the same pattern through its dedicated builder. PCA is
-slightly different: its extractor preserves hand-authored clips, then materializes only
-missing semantic rows from established PCA choreography, so later GUI-polished
-clips survive SVG geometry rebuilds. Its refresh command is:
+Player Robot v3 uses its dedicated builder. PCA uses the joints and part
+bindings in `PCA-multiview.svg`. Edit authored clips in `PCA-motion.json`.
+Use `channel_overrides` to change a channel that the combat program supplies.
+The target prepares the rig from these sources. To write a rig for review,
+run the first command below.
 
 ```bash
-uv run python ambition_sprite2d_renderer/targets/characters/rigged/pca_rig_extract.py build
+uv run python -m ambition_sprite2d_renderer.targets.characters.pca_authoring build
 uv run ambition-sprite2d-renderer sheet perfect_cellular_automaton
 ```
 

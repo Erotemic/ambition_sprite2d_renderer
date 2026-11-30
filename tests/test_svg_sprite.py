@@ -8,32 +8,17 @@ artist's drawing (a high-overlap diff against a full-view raster, per the
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 
 resvg = pytest.importorskip("resvg_py")
 
 from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
-
-RIG = (
-    Path(__file__).resolve().parent.parent
-    / "ambition_sprite2d_renderer"
-    / "targets"
-    / "characters"
-    / "rigged"
-    / "perfect_cellular_automaton.rig.json"
-)
+from ambition_sprite2d_renderer.targets.characters.pca_authoring import prepare_document
 
 
 @pytest.fixture()
 def doc() -> RigDocument:
-    if not RIG.exists():
-        pytest.skip(
-            "pca rig not generated "
-            "(run targets/characters/rigged/pca_rig_extract.py build)"
-        )
-    return RigDocument.load(RIG)
+    return prepare_document()
 
 
 def _alpha_mask(img):

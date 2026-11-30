@@ -1,6 +1,6 @@
 """Dedicated full-fighter target for the Perfect Cellular Automaton (PCA).
 
-The hand-drawn SVG + extracted rig remain the character-art authority.  This
+The hand-drawn SVG supplies the geometry. This
 module supplies the Smash-facing publication contract: bespoke combat clip
 refinements, code-authored cellular effects, authored body/hurt/hit geometry,
 and per-frame anchors.  Nothing rewrites the SVG.
@@ -26,7 +26,8 @@ from ...authoring.portrait import (
     write_portrait_sheet,
 )
 from ._svg_fighter_effects import compose_rig_frame
-from .pca_combat_authoring import REACTION_PLANTED, author_pca_combat_clips
+from .pca_authoring import MOTION, SVG, prepare_document, prepared_motion, revision
+from .pca_combat_authoring import REACTION_PLANTED
 from .pca_effects import EFFECTFUL_ANIMATIONS, draw_pca_behind, draw_pca_front
 from .pca_gameplay import (
     ATTACK_HITBOXES,
@@ -44,7 +45,6 @@ from .pca_gameplay import (
 from .pca_motion import FIGHTER_MOTION_COVERAGE, PCA_ROWS
 
 TARGET_NAME = "perfect_cellular_automaton"
-RIG_PATH = Path(__file__).resolve().parent / "rigged" / "perfect_cellular_automaton.rig.json"
 ROWS: List[Tuple[str, int, int]] = list(PCA_ROWS)
 FRAME_SIZE = (
     (RIG_SIZE[0] + 2 * PADDING) * RENDER_SCALE,
@@ -60,27 +60,12 @@ FRAME_SIZE = (
 RIG_RENDER_SUPERSAMPLE = 1
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=2)
 @profile
-def _load_doc_cached(path_text: str, mtime_ns: int, size: int) -> RigDocument:
-    """Load and author one PCA rig revision exactly once per process.
-
-    Keeping the same :class:`RigDocument` alive is important beyond avoiding
-    JSON parsing: the document owns the expensive SVG-part raster and rotated
-    sprite caches. Reconstructing it per frame used to throw those caches away
-    and could invoke native SVG rasterization hundreds of times per sheet.
-    """
-    del mtime_ns, size
-    doc = RigDocument.load(path_text)
-    author_pca_combat_clips(doc.data)
-    missing = [name for name, _frames, _duration in ROWS if name not in doc.clips]
-    if missing:
-        raise RuntimeError(
-            "PCA rig is missing full-fighter clips: "
-            + ", ".join(missing[:12])
-            + (" ..." if len(missing) > 12 else "")
-            + "; run targets/characters/rigged/pca_rig_extract.py build"
-        )
+def _load_doc_cached(svg: Path, motion: Path, svg_version: tuple, motion_version: tuple) -> RigDocument:
+    """Keep the document's part rasters for the current source revision."""
+    del svg_version, motion_version
+    doc = prepare_document(svg, motion)
     # Her walk keeps a foot on the ground she stands on, and her run's lowest
     # stride touches it (`RigDocument.plant_offsets`): the run rode 4 px over.
     # The grounded reaction rows (`REACTION_PLANTED`) are put on that ground too.
@@ -90,8 +75,11 @@ def _load_doc_cached(path_text: str, mtime_ns: int, size: int) -> RigDocument:
 
 @profile
 def _doc() -> RigDocument:
-    stat = RIG_PATH.stat()
-    return _load_doc_cached(str(RIG_PATH), stat.st_mtime_ns, stat.st_size)
+    return _load_doc_cached(*_doc_key())
+
+
+def _doc_key() -> tuple:
+    return SVG, MOTION, revision(SVG), revision(MOTION)
 
 
 @lru_cache(maxsize=8)
@@ -100,12 +88,10 @@ def _frame_solution_cached(
     animation: str,
     frame_idx: int,
     frame_count: int,
-    mtime_ns: int,
-    size: int,
+    doc_key: tuple,
 ):
     """Share the solve used by render_frame with the immediately-following metadata pass."""
-    del mtime_ns, size
-    doc = _doc()
+    doc = _load_doc_cached(*doc_key)
     times = [doc.frame_time(animation, k, frame_count) for k in range(frame_count)]
     t, lift = times[frame_idx], doc.plant_offsets(animation, times, padding=PADDING)[frame_idx]
     return t, doc.solve(animation, t, channel_overrides=doc.lowered(animation, t, lift) if lift else None)
@@ -113,32 +99,17 @@ def _frame_solution_cached(
 
 @profile
 def _frame_solution(animation: str, frame_idx: int, frame_count: int):
-    stat = RIG_PATH.stat()
-    return _frame_solution_cached(
-        animation, frame_idx, frame_count, stat.st_mtime_ns, stat.st_size
-    )
+    return _frame_solution_cached(animation, frame_idx, frame_count, _doc_key())
 
 
 def actor_metadata() -> dict:
-    """**This character's actor metadata**, resolved from its rig document.
-
-    ⭐ **the public name exists because the metadata is REAL but was invisible.**
-    Most character targets publish a module-level `ACTOR_METADATA` constant, and
-    the contract test looked for exactly that — so this target, whose metadata is
-    authored in `perfect_cellular_automaton.rig.json` and handed to `build_sheet`
-    at render time, read as *"a registered character with no local actor
-    metadata"* and had the suite red on it.
-
-    ⚠ **a function, not a constant, on purpose**: the constant form would parse
-    the rig document at IMPORT time, for every discovery, and the whole reason
-    `_load_doc_cached` exists is that this document is expensive.
-    """
-    return _actor_metadata(_doc())
+    """Read the actor metadata on request."""
+    return _actor_metadata(prepared_motion(MOTION)[1])
 
 
 @profile
-def _actor_metadata(doc: RigDocument) -> dict:
-    metadata = deepcopy(doc.data.get("actor_metadata") or {})
+def _actor_metadata(authored: dict) -> dict:
+    metadata = deepcopy(authored)
     metadata.setdefault("actor", {})
     metadata["actor"].update(
         {
@@ -308,7 +279,7 @@ def render(out_dir: str | Path, **opts):
         frame_size=FRAME_SIZE,
         frame_meta_fn=frame_meta,
         auto_crop=False,
-        actor_metadata=_actor_metadata(doc),
+        actor_metadata=_actor_metadata(doc.data["actor_metadata"]),
         body_metrics_fn=authored_body_metrics,
         sheet_tuning=doc.sprite_tuning or {"collision_scale": 2.4},
         animation_key_map={name: name for name, _frames, _duration in ROWS},

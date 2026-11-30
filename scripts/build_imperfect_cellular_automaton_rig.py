@@ -40,7 +40,7 @@ if str(ROOT) not in sys.path:
 PKG = ROOT / "ambition_sprite2d_renderer"
 DATA = PKG / "data" / "characters" / "imperfect_cellular_automaton"
 RIGGED = PKG / "targets" / "characters" / "rigged" / "imperfect_cellular_automaton"
-PERFECT = PKG / "targets" / "characters" / "rigged" / "perfect_cellular_automaton.rig.json"
+from ambition_sprite2d_renderer.targets.characters.pca_authoring import prepare_geometry
 
 Point = Tuple[float, float]
 
@@ -92,7 +92,7 @@ def read_svg(path: Path):
 
 
 def perfect_rest_pitch() -> Dict[str, float]:
-    legs = json.loads(PERFECT.read_text())["ik_legs"]
+    legs = prepare_geometry()["ik_legs"]
     return {leg["foot"]: float(leg["rest_pitch"]) for leg in legs}
 
 

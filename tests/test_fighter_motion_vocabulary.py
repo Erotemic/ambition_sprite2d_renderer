@@ -320,26 +320,16 @@ def test_pca_covers_every_current_applicable_motion_category():
     )
 
 
-def test_pca_checked_in_rig_has_full_fighter_rows_and_real_back_roll():
-    import json
-    from pathlib import Path
-
+def test_pca_prepared_motion_has_full_fighter_rows_and_real_back_roll():
+    from ambition_sprite2d_renderer.targets.characters.pca_authoring import prepared_motion
     from ambition_sprite2d_renderer.targets.characters.pca_motion import PCA_ROWS
 
-    path = (
-        Path(__file__).resolve().parents[1]
-        / "ambition_sprite2d_renderer"
-        / "targets"
-        / "characters"
-        / "rigged"
-        / "perfect_cellular_automaton.rig.json"
-    )
-    doc = json.loads(path.read_text(encoding="utf8"))
+    clips, _ = prepared_motion()
     row_names = {name for name, _frames, _duration in PCA_ROWS}
 
-    assert row_names <= set(doc["clips"])
-    assert doc["clips"]["roll"]["channels"]["pelvis"]["keys"][1][1] > 0
-    assert doc["clips"]["roll_back"]["channels"]["pelvis"]["keys"][1][1] < 0
+    assert row_names <= set(clips)
+    assert clips["roll"]["channels"]["pelvis"]["keys"][1][1] > 0
+    assert clips["roll_back"]["channels"]["pelvis"]["keys"][1][1] < 0
 
 
 def test_pca_keeps_existing_signature_specials():
