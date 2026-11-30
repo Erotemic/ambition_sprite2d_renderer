@@ -243192,5 +243192,11 @@
       "tech",
       "run_stop"
     ]
+  },
+  "generated_projection": {
+    "schema": "ambition-procedural-rig-projection-v1",
+    "source": "ambition_sprite2d_renderer/data/characters/player_robot_v3_svg/player-robot-v3.svg",
+    "builder": "scripts/build_player_robot_v3_svg.py",
+    "authored_blocks": "ambition_sprite2d_renderer/data/characters/player_robot_v3_svg/player-robot-v3.authoring.json"
   }
 }

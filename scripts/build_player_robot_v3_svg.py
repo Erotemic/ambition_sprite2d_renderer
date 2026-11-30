@@ -59,6 +59,7 @@ PKG = ROOT / "ambition_sprite2d_renderer"
 # Every view of the robot is a layer of one SVG, each in a cell of a grid on
 # its canvas (`scripts/merge_player_robot_v3_views.py`), and each has a rig.
 SVG_PATH = PKG / "data/characters/player_robot_v3_svg/player-robot-v3.svg"
+AUTHORING_JSON = SVG_PATH.with_name("player-robot-v3.authoring.json")
 RIG_DIR = PKG / "targets/characters/rigged/player_robot_v3"
 RIG_JSON = RIG_DIR / "player_robot_v3.rig.json"
 VIEW_LABEL = "Player Robot - Side Right"
@@ -676,6 +677,7 @@ def build_doc() -> dict:
             "item_hold_crouch", "double_jump", "turnaround", "turn_away", "walk", "run", "wall_climb", "wall_land", "wall_grab", "wall_slide", "wall_jump", *STRIKES, *REACTIONS,
         ],
     }
+    doc.update(_authored_blocks())
     return doc
 
 
@@ -756,29 +758,16 @@ def build_pure_side_doc(side: dict) -> dict:
     return doc
 
 
-def _preserved_authoring_blocks() -> dict[str, dict]:
-    """Keep GUI-authored metadata across deterministic rig regeneration.
-
-    The builder owns SVG/bone/clip generation, but it must not erase manually
-    authored gameplay geometry or continuous animation constraints.
-    """
-    if not RIG_JSON.exists():
-        return {}
+def _authored_blocks() -> dict[str, dict]:
+    """Read the authored geometry and constraints for the side rig."""
     try:
-        existing = json.loads(RIG_JSON.read_text(encoding="utf8"))
-    except (OSError, ValueError):
+        data = json.loads(AUTHORING_JSON.read_text(encoding="utf8"))
+    except FileNotFoundError:
         return {}
-    preserved = {}
-    for key in ("gameplay_geometry", "animation_constraints"):
-        value = existing.get(key)
-        if isinstance(value, dict):
-            preserved[key] = value
-    return preserved
-
-
-def _preserved_gameplay_geometry() -> dict | None:
-    """Backward-compatible accessor retained for existing tests/tools."""
-    return _preserved_authoring_blocks().get("gameplay_geometry")
+    fields = {"gameplay_geometry", "animation_constraints"}
+    if not isinstance(data, dict) or data.keys() - fields or any(not isinstance(value, dict) for value in data.values()):
+        raise ValueError(f"{AUTHORING_JSON}: expected gameplay_geometry and animation_constraints objects")
+    return data
 
 
 def build_front_doc(side: dict) -> dict:
@@ -796,9 +785,7 @@ def build_front_doc(side: dict) -> dict:
 
 
 def cmd_build() -> None:
-    preserved = _preserved_authoring_blocks()
     doc = build_doc()
-    doc.update(preserved)
     pure = build_pure_side_doc(doc)
     # The side rig keeps the clip of each pure-side row: the game solves the
     # body's hurt volumes from the side rig's clip of the row it draws.
@@ -807,14 +794,21 @@ def cmd_build() -> None:
     # find their SVG beside it.
     keep_over_ground(RigDocument(doc, source_path=RIG_JSON))
     plant_on_ground(RigDocument(doc, source_path=RIG_JSON), REACTIONS_PLANTED)
-    RIG_JSON.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf8")
-    print(RIG_JSON)
-    PURE_SIDE_RIG_JSON.write_text(json.dumps(pure, indent=2) + "\n", encoding="utf8")
-    print(PURE_SIDE_RIG_JSON)
-    BACK_RIG_JSON.write_text(json.dumps(build_back_doc(doc), indent=2) + "\n", encoding="utf8")
-    print(BACK_RIG_JSON)
-    FRONT_RIG_JSON.write_text(json.dumps(build_front_doc(doc), indent=2) + "\n", encoding="utf8")
-    print(FRONT_RIG_JSON)
+    projections = (
+        (RIG_JSON, doc),
+        (PURE_SIDE_RIG_JSON, pure),
+        (BACK_RIG_JSON, build_back_doc(doc)),
+        (FRONT_RIG_JSON, build_front_doc(doc)),
+    )
+    for path, projection in projections:
+        projection["generated_projection"] = {
+            "schema": "ambition-procedural-rig-projection-v1",
+            "source": SVG_PATH.relative_to(ROOT).as_posix(),
+            "builder": Path(__file__).resolve().relative_to(ROOT).as_posix(),
+            "authored_blocks": AUTHORING_JSON.relative_to(ROOT).as_posix(),
+        }
+        path.write_text(json.dumps(projection, indent=2) + "\n", encoding="utf8")
+        print(path)
 
 
 def main(argv: Sequence[str] | None = None) -> None:

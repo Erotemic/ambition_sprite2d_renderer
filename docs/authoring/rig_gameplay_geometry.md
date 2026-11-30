@@ -93,6 +93,9 @@ Hitbox entries also hold an active-frame interval and optional lists of VFX and
 SFX cue identifiers. These bindings are not resolved or published yet; they
 reserve the authoring contract for later attack-event integration.
 
-The Player Robot builder preserves `gameplay_geometry` across deterministic
-SVG/animation regeneration. Unknown rig fields are otherwise ignored by the
-current renderer and publication path.
+For Player Robot v3, put the optional `gameplay_geometry` and
+`animation_constraints` objects in
+`ambition_sprite2d_renderer/data/characters/player_robot_v3_svg/player-robot-v3.authoring.json`.
+The side rig takes these blocks from that file when the builder runs.
+Use `python -m scripts.build_player_robot_v3_svg build` to prepare the views.
+Open a prepared view in the editor to inspect the result.

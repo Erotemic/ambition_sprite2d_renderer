@@ -394,7 +394,30 @@ class MainWindow(QMainWindow):
         self.canvas.fit()
         self.timeline.refresh()
 
+    def _can_save_rig(self) -> bool:
+        data = self.state.doc.data
+        projection = data.get("generated_projection")
+        features = data.get("features", {})
+        if projection:
+            if projection.get("builder"):
+                message = (
+                    f"Edit {projection['source']} for art, {projection['builder']} for clips, "
+                    f"or {projection['authored_blocks']} for geometry and constraints. Then prepare the rig."
+                )
+            else:
+                message = f"Edit the motion sources selected by {projection['source']}. Then prepare the rig."
+        elif features.get("canonical_svg"):
+            svg = features["source_authority"]
+            builder = data["asset_metadata"]["builder"]
+            message = f"Edit {svg} for rig geometry or {builder} for clips. Then prepare the rig."
+        else:
+            return True
+        QMessageBox.warning(self, "Edit rig source", message)
+        return False
+
     def save(self) -> None:
+        if not self._can_save_rig():
+            return
         if not self.state.path:
             self.save_as()
             return
@@ -404,6 +427,8 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(f"Saved {self.state.path}", 4000)
 
     def save_as(self) -> None:
+        if not self._can_save_rig():
+            return
         RIGGED_DIR.mkdir(parents=True, exist_ok=True)
         suggested = str(RIGGED_DIR / f"{self.state.doc.name}.rig.json")
         path, _ = QFileDialog.getSaveFileName(self, "Save rig", suggested, "Rig documents (*.rig.json)")

@@ -9,13 +9,17 @@ temporary RigDocument projection used by the existing renderer.
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
+import hashlib
 import json
 from pathlib import Path
+import tempfile
 from typing import Sequence
 
 from ambition_sprite2d_renderer.authoring.motion_ir import (
     CharacterMotionBinding,
     MotionLibrary,
+    PoseState,
     bake_legacy_motion_library,
     binding_dict,
     fit_legacy_render_binding,
@@ -23,6 +27,8 @@ from ambition_sprite2d_renderer.authoring.motion_ir import (
     write_json,
 )
 from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
+
+POSE_DRAFT_SCHEMA = "ambition-motion-pose-draft-v1"
 
 
 DEFAULT_CANONICAL_POSES: dict[str, tuple[str, int]] = {
@@ -83,6 +89,79 @@ def validate_binding(binding_path: Path) -> list[str]:
     except Exception as ex:
         return [str(ex)]
     return [*prepared.rig.validate(), *prepared.library.validate(prepared.rig)]
+
+
+def _pose_revision(binding: CharacterMotionBinding, source: Path) -> dict[str, str]:
+    paths = {"binding": binding.path, "rig": binding.rig_svg, "library": binding.library_path, "pose": source}
+    return {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in paths.items()}
+
+
+def _pose_edit(binding_path: Path, pose_id: str):
+    binding = CharacterMotionBinding.load(binding_path)
+    prepared = binding.load_prepared()
+    pose = prepared.library.poses.get(pose_id)
+    if pose is None or pose.path is None:
+        raise ValueError(f"{binding.character}: no authored pose {pose_id!r}")
+    return prepared, pose
+
+
+def pose_draft(binding_path: Path, pose_id: str) -> dict:
+    prepared, pose = _pose_edit(binding_path, pose_id)
+    return {**_pose_context(prepared, pose), "state": pose.state.to_dict()}
+
+
+def _pose_context(prepared, pose) -> dict:
+    binding = prepared.binding
+    readers = {binding.character}
+    for path in binding.path.parents[1].glob("*/*.motion.json"):
+        other = CharacterMotionBinding.load(path)
+        if other.library_path == binding.library_path:
+            readers.add(other.character)
+    return {
+        "schema": POSE_DRAFT_SCHEMA,
+        "character": binding.character,
+        "binding": str(binding.path),
+        "view": binding.rig_view,
+        "facing": prepared.rig.facing,
+        "motion_to_rig": binding.motion_to_rig,
+        "pose": pose.id,
+        "source": str(pose.path),
+        "affected_bindings": sorted(readers),
+        "revision": _pose_revision(binding, pose.path),
+    }
+
+
+def apply_pose_draft(path: Path) -> Path:
+    draft = json.loads(path.read_text(encoding="utf8"))
+    if not isinstance(draft, dict) or draft.get("schema") != POSE_DRAFT_SCHEMA:
+        raise ValueError(f"{path}: expected a motion pose draft")
+    prepared, pose = _pose_edit(Path(draft["binding"]), draft["pose"])
+    binding, source = prepared.binding, pose.path
+    context = _pose_context(prepared, pose)
+    if any(draft.get(key) != value for key, value in context.items()):
+        raise ValueError(f"{source}: source or binding changed after the pose draft was opened")
+    state = draft.get("state")
+    if not isinstance(state, dict):
+        raise ValueError(f"{path}: expected a pose state.")
+    if state == pose.state.to_dict():
+        return source
+
+    candidate = replace(pose, state=PoseState.from_dict(state))
+    library = replace(prepared.library, poses={**prepared.library.poses, pose.id: candidate})
+    errors = library.validate(prepared.rig)
+    if errors:
+        raise ValueError(f"{source}: {'; '.join(errors)}")
+    replace(prepared, library=library).to_rig_document()
+
+    data = json.loads(source.read_text(encoding="utf8"))
+    data["state"] = prepared.to_source_pose(candidate).state.to_dict()
+    with tempfile.TemporaryDirectory(dir=source.parent, prefix=".pose-edit-") as directory:
+        candidate_path = write_json(Path(directory) / "pose.partial", data)
+        candidate_path.chmod(source.stat().st_mode & 0o777)
+        if draft["revision"] != _pose_revision(binding, source):
+            raise ValueError(f"{source}: source changed while preparing the pose edit")
+        candidate_path.replace(source)
+    return source
 
 
 def compare_legacy(binding_path: Path, legacy_path: Path, *, tolerance: float = 2e-4) -> dict:
@@ -255,6 +334,13 @@ def build_parser() -> argparse.ArgumentParser:
     project_cmd.add_argument("binding", type=Path)
     project_cmd.add_argument("--out", required=True, type=Path)
 
+    draft_cmd = sub.add_parser("pose-draft", help="Print an editable pose draft in the selected rig's space")
+    draft_cmd.add_argument("binding", type=Path)
+    draft_cmd.add_argument("pose")
+
+    apply_cmd = sub.add_parser("apply-pose", help="Apply one current pose draft to its authored source")
+    apply_cmd.add_argument("draft", type=Path)
+
     compare_cmd = sub.add_parser("compare-legacy", help="Compare every published frame against an old RigDocument")
     compare_cmd.add_argument("binding", type=Path)
     compare_cmd.add_argument("legacy", type=Path)
@@ -299,6 +385,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         binding = CharacterMotionBinding.load(args.binding)
         out = binding.load_prepared().write_legacy_projection(args.out)
         print(out)
+        return 0
+    if args.command == "pose-draft":
+        print(json.dumps(pose_draft(args.binding, args.pose), indent=2))
+        return 0
+    if args.command == "apply-pose":
+        print(apply_pose_draft(args.draft))
         return 0
     if args.command == "compare-legacy":
         print(json.dumps(compare_legacy(args.binding, args.legacy, tolerance=args.tolerance), indent=2))

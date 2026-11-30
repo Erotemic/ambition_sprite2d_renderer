@@ -134,7 +134,7 @@ def test_generated_geometry_is_not_used_by_rendering():
     assert before == after
 
 
-def test_player_robot_v3_builder_preserves_existing_geometry(tmp_path, monkeypatch):
+def test_player_robot_v3_builder_uses_the_authored_geometry_and_constraints(tmp_path, monkeypatch):
     import importlib.util
     from pathlib import Path
 
@@ -145,16 +145,18 @@ def test_player_robot_v3_builder_preserves_existing_geometry(tmp_path, monkeypat
     spec.loader.exec_module(module)
 
     rig_path = tmp_path / "player_robot_v3.rig.json"
-    rig_path.write_text(
+    rig_path.write_text('{"gameplay_geometry":{"version":1,"collision":{"shape":{"w":99}}}}', encoding="utf8")
+    source_path = tmp_path / "player-robot-v3.authoring.json"
+    source_path.write_text(
         '{"gameplay_geometry":{"version":1,"collision":{"shape":{"kind":"rect","x":1,"y":2,"w":3,"h":4}}},'
         '"animation_constraints":{"version":1,"clips":{"idle":{"foot_plants":[{"foot":"near_leg_foot"}]}}}}',
         encoding="utf8",
     )
     monkeypatch.setattr(module, "RIG_JSON", rig_path)
-    preserved = module._preserved_gameplay_geometry()
-    assert preserved["collision"]["shape"]["w"] == 3
-    blocks = module._preserved_authoring_blocks()
-    assert blocks["animation_constraints"]["clips"]["idle"]["foot_plants"][0]["foot"] == "near_leg_foot"
+    monkeypatch.setattr(module, "AUTHORING_JSON", source_path)
+    doc = module.build_doc()
+    assert doc["gameplay_geometry"]["collision"]["shape"]["w"] == 3
+    assert doc["animation_constraints"]["clips"]["idle"]["foot_plants"][0]["foot"] == "near_leg_foot"
 
 
 def test_shape_conversion_translation_and_hit_testing():

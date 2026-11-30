@@ -75,6 +75,29 @@ frame_point_px = root_anchor_px
 This preserves the current publication frame without making 128x192 sprite
 pixels the coordinate system of the authored pose library.
 
+### Edit a named pose
+
+Print a draft from a character's binding:
+
+```bash
+python -m ambition_sprite2d_renderer.devtools.motion_ir_tool pose-draft \
+  ambition_sprite2d_renderer/data/characters/pointed_polygon/pointed_polygon.motion.json \
+  humanoid/fighting_polygon/jab/contact > /tmp/pose-draft.json
+```
+
+The draft identifies the authored pose file, selected rig view, and all
+character bindings in the catalog that read the library. Edit its `state`
+in the printed rig's units and facing. Then save the source:
+
+```bash
+python -m ambition_sprite2d_renderer.devtools.motion_ir_tool apply-pose /tmp/pose-draft.json
+```
+
+Apply checks the source revisions and writes one pose file in library space.
+Open a new draft after a source change. The renderer prepares the rig for
+the next preview or publication. The rig editor can open generated
+projections for inspection.
+
 ## Motion library
 
 A library is a directory with a small `library.json` manifest and independently

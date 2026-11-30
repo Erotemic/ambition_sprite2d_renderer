@@ -1,5 +1,6 @@
 from dataclasses import replace
 import json
+import shutil
 import xml.etree.ElementTree as ET
 
 import pytest
@@ -19,6 +20,7 @@ from ambition_sprite2d_renderer.authoring.motion_ir import (
 )
 from ambition_sprite2d_renderer.authoring.motion_evaluation import sample_clip_state
 from ambition_sprite2d_renderer.authoring.rig_gameplay_body import gameplay_body_metrics
+from ambition_sprite2d_renderer.devtools.motion_ir_tool import apply_pose_draft, pose_draft
 from ambition_sprite2d_renderer.targets.characters import (
     pugnacious_polygon,
     pointed_polygon,
@@ -159,6 +161,47 @@ def test_clip_sampling_is_separate_from_animation_time():
     assert jab.frame_duration_ms == 19
     assert jab.duration_s == pytest.approx(12 * 0.019)
     assert [key.at_s for key in jab.pose_keys] == pytest.approx([i * 0.019 for i in range(12)])
+
+
+def test_pose_draft_saves_shared_source_and_refuses_a_stale_draft(tmp_path):
+    original, _ = _bindings()
+    library = tmp_path / "motion"
+    shutil.copytree(original.library_path.parent, library)
+    bindings = {}
+    for name in ("pointed_polygon", "shared_reader"):
+        path = tmp_path / "characters" / name / f"{name}.motion.json"
+        path.parent.mkdir(parents=True)
+        raw = json.loads(original.path.read_text())
+        raw["character"] = name
+        raw["rig"]["svg"] = str(original.rig_svg)
+        raw["motion_library"] = str(library / original.library_path.name)
+        path.write_text(json.dumps(raw))
+        bindings[name] = path
+
+    pose_id = "humanoid/fighting_polygon/jab/contact"
+    selected = bindings["pointed_polygon"]
+    draft = pose_draft(selected, pose_id)
+    assert draft["affected_bindings"] == sorted(bindings)
+    prepared = CharacterMotionBinding.load(selected).load_prepared()
+    jab = prepared.library.clips["jab"]
+    phase = next(key.at_s for key in jab.pose_keys if key.pose == pose_id) / jab.duration_s
+    before = prepared.to_rig_document().render_at("jab", phase).tobytes()
+    files = {path: path.read_bytes() for path in library.rglob("*.json")}
+    output = tmp_path / "draft.json"
+
+    draft["state"]["bones"]["near_arm_u"]["rotation_deg"] += 7.5
+    output.write_text(json.dumps(draft))
+    source = apply_pose_draft(output)
+    assert source == Path(draft["source"])
+    assert {path for path, contents in files.items() if path.read_bytes() != contents} == {source}
+    after = CharacterMotionBinding.load(bindings["shared_reader"]).load_prepared()
+    assert after.library.poses[pose_id].state.to_dict() == draft["state"]
+    assert after.to_rig_document().render_at("jab", phase).tobytes() != before
+
+    contents = source.read_bytes()
+    with pytest.raises(ValueError, match="changed after the pose draft"):
+        apply_pose_draft(output)
+    assert source.read_bytes() == contents
 
 
 def test_renderer_projection_is_generated_from_motion_ir_and_contains_no_legacy_solver_language():
