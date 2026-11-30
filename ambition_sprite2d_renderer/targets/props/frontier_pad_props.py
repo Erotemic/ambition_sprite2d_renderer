@@ -6,7 +6,7 @@ from __future__ import annotations
 from ._district_props import Piece, targets
 from ._town_kit import box
 from .frontier_props import (
-    HAZARD, HULL, HULL_ORANGE, MACHINE_EDGE, MACHINE_INK, NEON_TEAL,
+    HAZARD, HULL, MACHINE_EDGE, MACHINE_INK, NEON_TEAL,
     PAL, STEEL_DARK, STEEL_LIGHT, deck_edge, girder, machine_bolts,
     machine_panel, x_brace,
 )
