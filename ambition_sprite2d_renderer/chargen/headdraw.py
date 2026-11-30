@@ -511,6 +511,11 @@ def head_parts(ctx: Ctx) -> List[Part]:
     fig = ctx.fig
     model = fig.model
     pt = ctx.new()
+    if fig.species == "nautilus":
+        from .nautilus import shell_paint
+
+        shell_paint(ctx, pt)
+        return [Part("head", "head", 50.0, pt.els, "Nautilus shell and face")]
     top_ears = ctx.new()
     hh = fig.hh
     skin, muzzle = coat_colors(ctx)
@@ -1074,7 +1079,7 @@ def hair_thickness(fig: Figure, style: Optional[str] = None) -> float:
         return 0.05 * hh
     if fig.species != "human":
         return {"horse": 0.04, "dog": 0.0, "cat": 0.04, "bird": 0.05, "pigeon": 0.0, "sea_lion": 0.0, "alligator": 0.0,
-                "finch": 0.0, "rabbit": 0.03, "bear": 0.035, "ram": 0.06, "owl": 0.0}[fig.species] * hh
+                "finch": 0.0, "rabbit": 0.03, "bear": 0.035, "ram": 0.06, "owl": 0.0, "nautilus": 0.0}[fig.species] * hh
     return {
         "buzz": 0.012, "short": 0.03 + 0.03 * v, "side_part": 0.035 + 0.035 * v, "curly": 0.05 + 0.06 * v, "afro": 0.16 + 0.12 * v,
         "pixie": 0.035 + 0.025 * v, "bob": 0.045 + 0.04 * v, "long": 0.035 + 0.04 * v, "ponytail": 0.025, "bun": 0.025, "braid": 0.025,
@@ -1747,7 +1752,7 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression) -> Dict[str, object]:
     lay = fig.face
     shape = s.eye_shape if fig.species == "human" else {"horse": "almond", "dog": "round", "cat": "almond", "bird": "round", "pigeon": "round",
                                                                 "sea_lion": "round", "alligator": "almond", "finch": "round", "rabbit": "round",
-                                                                "bear": "round", "ram": "almond", "owl": "round"}[fig.species]
+                                                                "bear": "round", "ram": "almond", "owl": "round", "nautilus": "round"}[fig.species]
     ratio = {"almond": 0.42, "round": 0.56, "narrow": 0.3, "hooded": 0.36, "downturned": 0.42, "upturned": 0.42}[shape]
     if fig.species == "human":
         ratio *= family_of(fig.spec).face.eye_open
@@ -1929,7 +1934,7 @@ def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
             eye_col = fig.spec.palette.eyes if fig.species == "human" else {"horse": "#3a261c", "dog": "#4a2e1e", "cat": "#9aa83a",
                                                                              "bird": "#2a2020", "pigeon": "#d8681f", "sea_lion": "#1e1612",
                                                                              "finch": "#1a1312", "rabbit": "#2a1a14", "bear": "#2e1e14",
-                                                                             "ram": "#c8962c", "owl": "#f0a81e",
+                                                                             "ram": "#c8962c", "owl": "#f0a81e", "nautilus": "#533b2b",
                                                                              "alligator": "#c4405a" if luminance(ctx.skin) > 0.75 else
                                                                              "#b39a3c"}[fig.species]
             if fig.species == "human" and family_of(fig.spec).face.pupil == "dot":
@@ -2189,6 +2194,11 @@ def _mouth(ctx: Ctx, pt: Paint, e: Expression) -> None:
         if ctx.view.c > -0.05:
             _beak(ctx, pt, e.open)
         return
+    if kind == "nautilus":
+        from .nautilus import mouth_paint
+
+        mouth_paint(ctx, pt, e)
+        return
     if kind == "alligator":
         _alligator_mouth(ctx, pt, e)
         return
@@ -2387,6 +2397,9 @@ def face_parts(ctx: Ctx) -> List[Part]:
     expressions = expression_palette(fig.spec.face.expression_profile)
     if fig.spec.face.expression_profile and ctx.view.mirrored:
         expressions = {name: replace(e, gaze=(-e.gaze[0], e.gaze[1])) for name, e in expressions.items()}
+    if fig.species == "nautilus":
+        from .nautilus import face_parts as nautilus_face_parts
+        return nautilus_face_parts(ctx, expressions)
     fixed = ctx.new()
     neutral_eyes = {sgn: _eye_geometry(fig, sgn, expressions["neutral"]) for _n, _s, sgn in SIDES}
     _age_lines(ctx, fixed, neutral_eyes)
@@ -2431,7 +2444,8 @@ def face_parts(ctx: Ctx) -> List[Part]:
             _mouth(ctx, mouth, with_viseme(expressions[name], vis))
             if mouth.els:
                 default = 1 if (name, vis) == ("neutral", "rest") else 0
-                out.append(Part(mouth_part(name, vis), "head", 54.6, mouth.els, f"Mouth - {name} {vis}", mouth_part(name, vis) + "_vis", default))
+                z = 49.4 if fig.species == "nautilus" and ctx.view.c < -.25 else 54.6
+                out.append(Part(mouth_part(name, vis), "head", z, mouth.els, f"Mouth - {name} {vis}", mouth_part(name, vis) + "_vis", default))
     blink, blink_far = ctx.new(), ctx.new()
     for _n, _s, sgn in SIDES:
         g = _eye_geometry(fig, sgn, expressions["neutral"])

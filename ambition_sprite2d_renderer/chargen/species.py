@@ -26,10 +26,10 @@ from typing import Dict, List, Tuple
 from .family import family_of
 from .geometry import Loft, RingKey, gauss, smoothstep, wrap180
 
-SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl")
+SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl", "nautilus")
 #: A species' head height against a human's of the same build.
 HEAD_SCALE = {"human": 1.0, "horse": 1.16, "dog": 1.05, "cat": 0.98, "bird": 1.0, "pigeon": 0.94, "sea_lion": 1.02, "alligator": 0.64, "finch": 0.94,
-              "rabbit": 1.0, "bear": 1.12, "ram": 1.08, "owl": 1.05}
+              "rabbit": 1.0, "bear": 1.12, "ram": 1.08, "owl": 1.05, "nautilus": 1.16}
 #: Coats: fur and feathers, by species.
 COATS: Dict[str, Tuple[str, ...]] = {
     "horse": ("#7a4a2c", "#5c3a24", "#a8672f", "#2e2622", "#8d8a86", "#c9a26a", "#e6dfd2", "#4a3528"),
@@ -51,6 +51,7 @@ COATS: Dict[str, Tuple[str, ...]] = {
     # Wool white, cream, a black face, a brown goat, tan, grey.
     "ram": ("#ece4d2", "#ddd0b6", "#3a3230", "#8a6e52", "#b49a78", "#9a928a", "#c9bda8", "#6e6258"),
     # Tawny, a barn owl's buff, grey, snowy white, dark brown.
+    "nautilus": ("#bd8870", "#ae795e", "#c39574", "#a46e58", "#b99079", "#d2ab87"),
     "owl": ("#8a6a4a", "#c9a06a", "#9a9690", "#ece6da", "#6e5440", "#b88a56", "#7a7068", "#a88460"),
 }
 #: The alligator's albino coat: white to pale cream (its eyes are pink-red).
@@ -785,8 +786,58 @@ def _owl(fig) -> HeadModel:
     return HeadModel("owl", _rows(fig.fy, hh, rows), [], layout, ears=ears, hair="none", neck_f=0.74)
 
 
+
+def _nautilus(fig) -> HeadModel:
+    """A planispiral shell surrounding a separate protruding soft head.
+
+    The skull loft represents the coiled shell and is used for hat fit and
+    the neck socket. The face loft represents the animal in the aperture;
+    the shell's concave anterior edge and the face are not the same surface.
+    """
+    # f, transverse radius, forward radius, rear radius, sagittal centre.
+    # The broad lower body whorl curves up into the aperture at the front.
+    # A circular involute body whorl in the sagittal plane, narrowed across
+    # its axis. The anterior indentation is the aperture's upper return;
+    # the lower whorl then curves forward around the animal. Sample the
+    # continuous contour densely so the shell is round at all sprite scales.
+    shell = []
+    for i in range(41):
+        f = -.09 + 1.18*i/40
+        r = math.sqrt(max(0., 1.-((f-.50)/.59)**2))
+        back = -.35-.64*r
+        front = -.35+.63*r-.44*gauss(f,.435,.105)+.13*gauss(f,.755,.17)
+        cz = -.35+.28*smoothstep(.79,.99,f)
+        if i in (0,40):
+            shell.append((f,0.,0.,0.,-.35,2.))
+        else:
+            # Keep the neck socket central while preserving the actual
+            # front and rear contours of the last whorl.
+            cz = min(front-.001,max(back+.001,cz))
+            shell.append((f,.52*r,front-cz,cz-back,cz,2.))
+    # Soft head is tucked into the recess, not a humanoid face painted on
+    # the shell. The lower portion is the muscular oral crown and funnel.
+    rows = [
+        (.24, 0., 0., 0., .015, 2.),
+        (.32, .15, .16, .20, .08, 2.),
+        (.42, .25, .28, .26, .13, 2.),
+        (.53, .31, .38, .29, .21, 2.),
+        (.63, .34, .39, .25, .23, 2.),
+        (.73, .30, .39, .26, .20, 2.),
+        (.83, .25, .30, .27, .15, 2.),
+        (.94, .17, .21, .22, .06, 2.),
+        (1.0, .11, .15, .14, .015, 2.),
+    ]
+    layout = {"eye_f": .655, "brow_f": .57, "eye_alpha": 52.,
+              "eye_w": .18 * fig.spec.face.eye_size, "iris": .70,
+              "nose_tip_f": .70, "mouth_f": .82, "mouth_alpha": 14.,
+              "nose": "nautilus", "pupil": "round"}
+    return HeadModel("nautilus", _rows(fig.fy, fig.hh, rows), [], layout,
+                     ears="none", hair="none", neck_f=.94,
+                     skull_keys=_rows(fig.fy, fig.hh, shell))
+
+
 _BUILDERS = {"human": _human, "horse": _horse, "dog": _dog, "cat": _cat, "bird": _bird, "pigeon": _pigeon, "sea_lion": _sea_lion, "alligator": _alligator,
-             "finch": _finch, "rabbit": _rabbit, "bear": _bear, "ram": _ram, "owl": _owl}
+             "finch": _finch, "rabbit": _rabbit, "bear": _bear, "ram": _ram, "owl": _owl, "nautilus": _nautilus}
 
 
 def head_model(fig) -> HeadModel:
