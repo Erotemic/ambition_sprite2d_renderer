@@ -554,12 +554,25 @@ def limb(c,p,yaw,side,far,leg):
             web_hand(c,side,k,shaded)
 
 
+def limb_layer_sides(yaw):
+    """Get the far and near sides for the authored view.
+
+    Projection uses x = u*cos(yaw) + z*sin(yaw). Camera-facing depth
+    is z*cos(yaw) - u*sin(yaw), so the near lateral socket has the
+    opposite sign to yaw in a three-quarter view. Keep the authored
+    front and profile layer choices unchanged.
+    """
+    sign=direction(yaw)
+    near=-sign if 1.<abs(yaw)<89. else sign
+    return -near,near
+
+
 def view_frame(p,yaw):
     c=PartScene(sys.modules[__name__],subpixel=True)
     f,co=proj(yaw); sign=direction(yaw)
     center,tilt,at=geometry(p,yaw)
-    far=-sign; near=sign
     front=abs(yaw)<1.
+    far,near=limb_layer_sides(yaw)
     if not front:
         limb(c,p,yaw,far,True,True)
         limb(c,p,yaw,far,True,False)

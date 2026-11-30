@@ -136,3 +136,31 @@ def test_limb_socket_positions_and_sagittal_bend():
                 q=k.pose(row,i,n)
                 assert k.arm_chain(q,side)[0]==pytest.approx(k._body_point(q,side*19,-20,6))
                 assert k.leg_chain(q,side)[0]==pytest.approx(k._body_point(q,side*14,15,-5))
+
+
+def test_quarter_limb_layer_depth():
+    # In the intermediate views the visible lateral shoulder is on the
+    # rear side of the screen, not the leading edge of the chest.
+    p=k.Pose()
+    for yaw in (-45,45):
+        far,near=k.limb_layer_sides(yaw)
+        f,co=k.proj(yaw)
+        def depth(point):
+            u,_,z=point
+            return z*co-u*f
+        for chain in (k.arm_chain,k.leg_chain):
+            assert depth(chain(p,near)[0])>depth(chain(p,far)[0])
+        with recorded_paint(paint=False) as record:
+            frame=k.view_frame(p,yaw)
+        ops=record.ops_for(frame)
+        names=[op.name for op in ops]
+        by_name={op.name:op for op in ops}
+        for kind,project in (('arm',k.arm_geometry),('leg',k.leg_geometry)):
+            far_name='far_'+kind+'_upper'
+            near_name='near_'+kind+'_upper'
+            assert names.index(far_name)<names.index('torso')<names.index(near_name)
+            for side,name in ((far,far_name),(near,near_name)):
+                # Ground lock translates all parts in Y, never in X.
+                assert by_name[name].world[0]==pytest.approx(project(p,yaw,side)[0][0],abs=0.4)
+    for yaw in (-90,0,90):
+        assert k.limb_layer_sides(yaw)==(-k.direction(yaw),k.direction(yaw))
