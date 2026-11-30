@@ -15,8 +15,8 @@ import numpy as np
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 from .eureka_props import (
-    PAL, LAB_FLOOR, LAB_CEILING, LAB_CRATE, LAB_GANTRY_WEST, LAB_GANTRY_EAST,
-    LAB_SERVICE_DECKS, LAB_BENCH, COIL_WEST_X, COIL_EAST_X, TOROID_Y,
+    PAL, LAB_FLOOR, LAB_CEILING, LAB_CRATE,
+    LAB_BENCH, COIL_WEST_X, COIL_EAST_X, TOROID_Y,
     Batch, tesla_coil, bolt_points, OAK, OAK_DARK, OAK_LIGHT,
 )
 
@@ -83,36 +83,6 @@ def coil_arcs(c,k):
         discharge(c,bolt_points(rng,q,(q[0]+delta[0],q[1]+delta[1]),6,6),.8,.60)
     discharge(c,bolt_points(rng,(COIL_WEST_X-40,TOROID_Y+2),(COIL_WEST_X-96,TOROID_Y+52),8,8),1.,.65)
     discharge(c,bolt_points(rng,(COIL_EAST_X+29,TOROID_Y+8),(COIL_EAST_X+58,84),8,8),1.,.65)
-
-
-def gantries(c,k):
-    """Walkable caps retain their exact room-space tops, no gaps."""
-    for left,right,top in (LAB_GANTRY_WEST,LAB_GANTRY_EAST):
-        for x in (left+10,right-18):
-            rect(c,x,top+11,x+9,LAB_FLOOR,INK)
-            rect(c,x+1,top+11,x+3,LAB_FLOOR,ALLOY)
-            rect(c,x-4,LAB_FLOOR-5,x+13,LAB_FLOOR,STEEL)
-            bolts(c,[(x+4,y) for y in range(top+28,LAB_FLOOR-12,36)],1.5)
-        line(c,[(left+14,top+42),(left+44,top+12)],5,STEEL)
-        line(c,[(right-14,top+42),(right-44,top+12)],5,STEEL)
-        rect(c,left,top-32,right,top-28,STEEL)
-        rect(c,left,top-32,right,top-31,ALLOY)
-        c.put(c.mask(lambda p:[p.rect(x,top-30,x+2.3,top) for x in range(left+4,right-2,24)]),STEEL)
-        rect(c,left,top-16,right,top-14,STEEL)
-        rect(c,left,top,right,top+13,INK)
-        rect(c,left,top,right,top+2,ALLOY)
-        rect(c,left+2,top+4,right-2,top+10,ENAMEL)
-        c.put(c.mask(lambda p:[p.poly([(x,top+4),(x+3,top+4),(x+14,top+10),(x+11,top+10)]) for x in range(left+4,right-16,24)]),STEEL)
-        bolts(c,[(x,top+7) for x in range(left+8,right-5,24)],1.6)
-    for left,right,top in LAB_SERVICE_DECKS:
-        mid=(left+right)/2
-        line(c,[(left+9,top+10),(mid,top+45),(right-9,top+10)],5,INK)
-        line(c,[(left+9,top+10),(mid,top+44),(right-9,top+10)],2,STEEL)
-        rect(c,mid-6,top+11,mid+6,top+48,STEEL)
-        rect(c,left,top,right,top+12,INK)
-        rect(c,left,top,right,top+2,ALLOY)
-        rect(c,left+2,top+4,right-2,top+9,ENAMEL)
-        bolts(c,[(x,top+7) for x in range(left+8,right-4,16)],1.35)
 
 
 def pigeon_coop(c,k):
@@ -278,7 +248,6 @@ PIECES = {
     'eureka_lab_coil_west': Piece((388,132,492,512),partial(coil,x=COIL_WEST_X,top=TOROID_Y,r=46)),
     'eureka_lab_coil_east': Piece((796,144,884,512),partial(coil,x=COIL_EAST_X,top=TOROID_Y+10,r=40)),
     'eureka_lab_discharge': Piece((318,60,924,236),coil_arcs),
-    'eureka_lab_gantries': Piece((318,254,1170,512),gantries),
     'eureka_lab_van_de_graaff': Piece((90,356,150,512),van_de_graaff),
     'eureka_lab_crate': Piece((192,432,304,512),crate),
     'eureka_lab_workbench': Piece((992,464,1168,512),bench),
