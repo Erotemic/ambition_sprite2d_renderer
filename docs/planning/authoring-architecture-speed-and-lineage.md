@@ -301,22 +301,22 @@ Use three distinct work products, with no implicit escalation:
    and no automatic publication of all history. Use the ordinary quality products
    and skin rules, not a parallel historical-asset system.
 
-The lineage renderer now discovers registered targets once per worker. A config
-recipe opens its config directly. Alice v2 prepares the canonical row for a
-still. A comparison of three variants kept the images and lineage records.
-The maintained-lineage tests check that current recipes work without the archive.
+The lineage renderer discovers registered targets once per request. A config
+recipe opens its config directly. Alice v2 prepares the canonical row for a still.
+
+**Still reuse, 2026-11-30.** A worker draws a still from the publication source
+snapshot. The report records the resolved target, the observed inputs and the
+PNG checksum. A repeat request verifies that evidence before it draws. The
+report marks an unselected still stale if its inputs change. A label or reference
+edit updates the report. Use `--force` to draw the selected stills again.
+One run with three Alice and Robot variants and one worker took 3.76 s cold and
+1.53 s warm. The warm run started no render workers and kept the PNG and report
+timestamps. The three PNGs and their lineage records match the previous renderer.
+The tests and the isolated source check cover archive-free rendering, changed
+inputs, and repair of a damaged still.
 
 Reuse native canonical hooks and remove redundant PNG conversions when the
-output and crop contract agree. Add
-incremental still reuse based on the current source recipe and its transitive
-inputs, image hash, backend/options and crop policy; reference-commit/label edits
-alone should not invalidate pixels. The existing partial manifest merge checks
-whether the source selector is unchanged, not whether transitive source content
-is current. Extend its evidence so unchanged-selector but edited-source stills
-are reported stale, and unselected failures/stale entries cannot be presented as
-fresh. Reuse the existing publication/read-record machinery where sensible; a
-review still need not become a full runtime bundle. Keep cache files and generated
-images ignored, and preserve existing inspector distinctions.
+output and crop contract agree.
 
 Across compatible looks, share local art, prepared rigs, static pose evaluation,
 and motion definitions when inputs actually match. Avoid keying solely on

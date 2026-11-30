@@ -14,7 +14,7 @@ from .publication_policy import policy, target_policy
 from .publication_store import TIERS, identity, write_json
 
 
-def _spec(target, root: Path, repo: Path) -> dict:
+def target_spec(target, root: Path, repo: Path) -> dict:
     return {"name": target.name, "kind": target.kind, "category": target.category,
             "module_path": target.module_path, "lineup_row": getattr(target, "_lineup_row", False),
             "config_path": str(root / target._config_path.relative_to(repo)) if target._config_path else None}
@@ -23,7 +23,7 @@ def _spec(target, root: Path, repo: Path) -> dict:
 
 def worker_spec(target, snapshot: Path, work: Path, repo: Path) -> dict:
     """The exact parameters that can affect a target's published products."""
-    return {"target": _spec(target, snapshot, repo), "root": str(snapshot), "work": str(work),
+    return {"target": target_spec(target, snapshot, repo), "root": str(snapshot), "work": str(work),
             "static_prop": policy()["static_props"].get(target.name),
             "tiers": getattr(target, "publication_tiers", list(TIERS)),
             "output_root": getattr(target, "publication_root", "sprites")}

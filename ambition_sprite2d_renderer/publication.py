@@ -127,14 +127,18 @@ def plan(scope=None, requested=()) -> dict:
             "exact": False, "unresolved": [name for name in names if any(p.endswith("_spritesheet.ron") for p in artifacts.required_names(report.targets[name]))]}
 
 
-def source_files() -> dict[str, Path]:
-    root = repo_root()
+def source_files(*, root: Path | None = None, include_library: bool = True) -> dict[str, Path]:
+    root = repo_root() if root is None else root
     files = {}
-    for directory in (RENDERER / "ambition_sprite2d_renderer", RENDERER / "assets", RENDERER / "scripts", *[library_path().parent / path for path in library()["producers"]["sprites"].get("sources", [])]):
+    directories = [RENDERER / name for name in ("ambition_sprite2d_renderer", "assets", "scripts")]
+    if include_library:
+        manifest = library_path(root)
+        directories.extend(manifest.parent / path for path in library(root)["producers"]["sprites"].get("sources", []))
+        files[manifest.relative_to(root).as_posix()] = manifest
+    for directory in directories:
         for path in ([directory] if directory.is_file() else directory.rglob("*")):
             if path.is_file() and not any(part in ("__pycache__", ".cache", ".venv", "build", ".profiles") for part in path.parts) and path.suffix != ".pyc":
                 files[path.relative_to(root).as_posix()] = path
-    files[library_path().relative_to(root).as_posix()] = library_path()
     for name in ("pyproject.toml", "uv.lock"):
         path = RENDERER / name
         if path.is_file():

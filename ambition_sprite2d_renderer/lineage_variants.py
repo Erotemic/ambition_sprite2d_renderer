@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import fcntl
 from functools import lru_cache
 import json
+import os
 from pathlib import Path
 import sys
-import shutil
+import subprocess
 import tempfile
 
 from .yaml_io import safe_load
@@ -56,25 +58,196 @@ def source_target(source: dict, targets: dict | None = None, root: Path = ROOT):
 
 
 def render(key: str, row: dict, out: Path) -> dict:
-    from .authoring.canonical import draw_canonical_of
-    from .authoring.sheet_build import canonical_render_only
-
     result = dict(row, id=key)
     try:
         target = source_target(row['source'])
         destination = out / key
         destination.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix='lineage-', dir=out) as scratch:
-            with canonical_render_only():
-                source = draw_canonical_of(target, Path(scratch))
-            image = destination / source.name
-            partial = image.with_suffix('.partial.png')
-            shutil.copyfile(source, partial)
-            partial.replace(image)
+            source = _canonical_image(target, Path(scratch))
+            image, _ = _install_still(source, destination)
         result.update(state='ready', target=target.name, image=str(image.resolve()))
     except Exception as error:
         result.update(state='failed', failure=f'{type(error).__name__}: {error}')
     return result
+
+
+def _canonical_image(target, out: Path) -> Path:
+    from .authoring.canonical import draw_canonical_of
+    from .authoring.sheet_build import canonical_render_only
+
+    with canonical_render_only():
+        return draw_canonical_of(target, out)
+
+
+def _install_still(source: Path, destination: Path) -> tuple[Path, str]:
+    from .publication_store import copy_digest
+
+    destination.mkdir(parents=True, exist_ok=True)
+    image = destination / source.name
+    with tempfile.TemporaryDirectory(dir=destination, prefix=".still-") as scratch:
+        temporary = Path(scratch) / source.name
+        digest, _ = copy_digest(source, temporary)
+        temporary.replace(image)
+    return image.resolve(), digest
+
+
+def _worker(spec: dict) -> int:
+    from . import read_record
+
+    root, work = Path(spec["root"]), Path(spec["work"])
+    read_record.start(root, [work])
+    target = read_record._one_target(spec["target"])
+    image = _canonical_image(target, work)
+    reads = [Path(path).relative_to(root).as_posix() for path in read_record.recorded()]
+    value = {"image": image.name, "target": target.name, "reads": reads,
+             "directories": read_record.directories(), "absent": read_record.absent()}
+    (work / "result.json").write_text(json.dumps(value), encoding="utf8")
+    return 0
+
+
+def _render_snapshot(key, row, route, work, renderer, snapshot, original, chain) -> dict:
+    from .publication_store import identity
+
+    try:
+        work.mkdir()
+        target = dict(route)
+        if target["config_path"]:
+            target["config_path"] = str(snapshot / target["config_path"])
+        spec = {"root": str(snapshot), "work": str(work), "target": target}
+        environment = dict(os.environ, AMBITION_REPO_ROOT=str(snapshot), PYTHONPATH=str(renderer),
+                           PYTHONDONTWRITEBYTECODE="1")
+        process = subprocess.run(
+            [sys.executable, "-m", "ambition_sprite2d_renderer.lineage_variants", "--worker", json.dumps(spec)],
+            cwd=renderer, env=environment, capture_output=True, text=True,
+        )
+        if process.returncode:
+            raise RuntimeError(process.stderr.strip() or f"worker exited {process.returncode}")
+        result = json.loads((work / "result.json").read_text())
+        recipe = {
+            "inputs": {name: original[name] for name in result["reads"]},
+            "listings": {entry["path"]: identity(entry["members"]) for entry in result["directories"]},
+            "absent": result["absent"],
+            "toolchain": chain,
+            "route": route,
+        }
+        return dict(row, id=key, state="ready", target=result["target"],
+                    image=str(work / result["image"]), recipe=recipe)
+    except (ValueError, OSError, RuntimeError, KeyError) as error:
+        return dict(row, id=key, state="failed", failure=f"{type(error).__name__}: {error}")
+
+
+def _prior_rows(path: Path) -> dict:
+    try:
+        return {row["id"]: row for row in json.loads(path.read_text())["variants"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
+def _retained_row(key, row, prior, route, files, chain, hashes, out) -> dict:
+    from .publication import recipe_state
+
+    rendered_source = prior.get("rendered_source", prior["source"])
+    products = {name: prior[name] for name in ("image", "image_sha256", "recipe", "target") if name in prior}
+    image = products.get("image")
+    recipe = products.get("recipe")
+    current = (
+        rendered_source == row["source"]
+        and image is not None
+        and isinstance(products.get("image_sha256"), str)
+        and Path(image).resolve().parent == (out / key).resolve()
+        and route is not None and recipe is not None and recipe.get("route") == route
+        and recipe_state(recipe, files, chain, hashes, first_change=True)[0] == "current"
+        and hashes.file(Path(image)) == products.get("image_sha256")
+    )
+    if current:
+        return dict(row, **products, id=key, state="ready")
+    state = "failed" if prior.get("state") == "failed" and rendered_source == row["source"] else "stale"
+    if state == "failed":
+        products["failure"] = prior["failure"]
+    return dict(row, **products, id=key, state=state, rendered_source=rendered_source)
+
+
+def _resolve_routes(book, keys, root):
+    from .publication_worker import target_spec
+
+    routes, failures = {}, {}
+    for key in keys:
+        try:
+            routes[key] = target_spec(source_target(book[key]["source"]), Path(), root)
+        except (ValueError, OSError) as error:
+            failures[key] = dict(book[key], id=key, state="failed", failure=str(error))
+    return routes, failures
+
+
+def _render_selected(book, chosen, out, jobs, force):
+    from .products import Digests
+    from .publication import library_path, repo_root, source_files, source_snapshot, toolchain
+    from .publication_store import identity
+
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / "manifest.json"
+    previous = _prior_rows(path)
+    root = repo_root().resolve()
+    manifest = library_path(root)
+    include_library = manifest.is_file() and ROOT.is_relative_to(root)
+    if not include_library:
+        root = ROOT.parent
+    files = source_files(root=root, include_library=include_library)
+    chain = {"sha256": identity(toolchain())}
+    routes, failures = _resolve_routes(book, chosen.keys() | (previous.keys() & book.keys()), root)
+    hashes = Digests()
+    pending = [key for key in chosen if key in routes and (
+        force or key not in previous or
+        _retained_row(key, book[key], previous[key], routes[key], files, chain, hashes, out)["state"] != "ready"
+    )]
+    updates = {key: failures[key] for key in chosen.keys() & failures.keys()}
+    with tempfile.TemporaryDirectory(dir=out, prefix=".lineage-") as scratch:
+        if pending:
+            with source_snapshot(files) as (snapshot, original), ThreadPoolExecutor(max_workers=jobs) as pool:
+                renderer = snapshot / ROOT.parent.relative_to(root)
+                futures = {
+                    pool.submit(_render_snapshot, key, chosen[key], routes[key], Path(scratch) / key,
+                                renderer, snapshot, original, chain): key
+                    for key in pending
+                }
+                for future in as_completed(futures):
+                    key = futures[future]
+                    updates[key] = future.result()
+        with (out / ".lineages.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            latest = _prior_rows(path)
+            if pending or latest != previous:
+                files = source_files(root=root, include_library=include_library)
+                hashes = Digests()
+            new_keys = (latest.keys() & book.keys()) - routes.keys() - failures.keys()
+            if new_keys:
+                routes.update(_resolve_routes(book, new_keys, root)[0])
+            rows = _write_review(path, book, routes, latest, updates, files, chain, hashes)
+    print(f"Maintained variant report: {path}", file=sys.stderr)
+    return [row for row in rows if row["id"] in chosen]
+
+
+def _write_review(path, book, routes, prior, updates, files, chain, hashes):
+    from .publication_store import write_json
+
+    out = path.parent
+    for key, row in updates.items():
+        if row["state"] == "ready":
+            image, digest = _install_still(Path(row["image"]), out / key)
+            row.update(image=str(image), image_sha256=digest)
+        print(f"{key}: {row['state']}", file=sys.stderr)
+    latest = prior | updates
+    rows = [_retained_row(key, book[key], latest[key], routes.get(key), files, chain, hashes, out)
+            for key in sorted(latest.keys() & book.keys())]
+    if rows != list(prior.values()) or not path.is_file():
+        write_json(path, _report(rows))
+    return rows
+
+
+def _report(rows) -> dict:
+    return {"schema": "ambition.maintained_lineage_variants.v1", "variants": rows,
+            "scope": "Current authored render sources. Historical refs are optional provenance, not render inputs."}
 
 
 def main(argv=None) -> int:
@@ -83,9 +256,13 @@ def main(argv=None) -> int:
     parser.add_argument('--all', action='store_true')
     parser.add_argument('--plan', action='store_true', help='resolve current sources without rendering')
     parser.add_argument('--json', action='store_true')
+    parser.add_argument('--force', action='store_true', help='Draw the selected variants again')
     parser.add_argument('--jobs', type=int, choices=range(1, 7), default=2)
     parser.add_argument('--out', type=Path, default=OUT)
+    parser.add_argument('--worker', help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.worker:
+        return _worker(json.loads(args.worker))
     try:
         book = recipes()
         chosen = select(book, [] if args.all else args.names)
@@ -101,34 +278,16 @@ def main(argv=None) -> int:
                 result.update(state='failed', failure=str(error))
             rows.append(result)
     else:
-        with ProcessPoolExecutor(max_workers=args.jobs) as pool:
-            futures = [pool.submit(render, key, row, args.out) for key, row in chosen.items()]
-            for future in as_completed(futures):
-                result = future.result()
-                rows.append(result)
-                print(result['id'] + ': ' + result['state'], file=sys.stderr, flush=True)
+        rows = _render_selected(book, chosen, args.out.resolve(), args.jobs, args.force)
     rows.sort(key=lambda row: row['id'])
-    report = {'schema': 'ambition.maintained_lineage_variants.v1', 'variants': rows,
-              'scope': 'Current authored render sources. Historical refs are optional provenance, not render inputs.'}
-    if not args.plan:
-        args.out.mkdir(parents=True, exist_ok=True)
-        path = args.out / 'manifest.json'
-        partial = path.with_suffix('.json.partial')
-        try:
-            previous = json.loads(path.read_text()).get('variants', [])
-        except (OSError, ValueError):
-            previous = []
-        complete = {row['id']: row for row in previous if row['id'] in book and row.get('source') == book[row['id']]['source']}
-        complete.update({row['id']: row for row in rows})
-        stored = dict(report, variants=sorted(complete.values(), key=lambda row: row['id']))
-        partial.write_text(json.dumps(stored, indent=2) + '\n')
-        partial.replace(path)
-        print('Maintained variant report: ' + str(path), file=sys.stderr)
+    report = _report(rows)
     if args.json:
-        print(json.dumps(report, indent=2))
+        print(json.dumps(report, indent=2, sort_keys=True))
     else:
-        print(f"{len(rows)} maintained variants; {sum(row['state'] == 'failed' for row in rows)} failures")
-    return int(any(row['state'] == 'failed' for row in rows))
+        failed = sum(row['state'] == 'failed' for row in rows)
+        stale = sum(row['state'] == 'stale' for row in rows)
+        print(f"{len(rows)} maintained variants, {failed} failures, {stale} stale")
+    return int(any(row['state'] in {'failed', 'stale'} for row in rows))
 
 
 if __name__ == '__main__':
