@@ -1093,10 +1093,6 @@ class PreparedCharacterMotion:
             self._rig_to_frame_delta(_sub(point, self.rig.root_anchor)),
         )
 
-    def _part_reference_pivot(self, part: PartDefinition) -> Point:
-        reference = svg_reference_space(self.rig.source_svg, dpi=self.binding.render.svg_ref_dpi)
-        return reference.user_to_reference(part.pivot)
-
     def to_rig_document(self):
         """Build the current renderer's ``RigDocument`` as a disposable projection.
 
@@ -1105,20 +1101,6 @@ class PreparedCharacterMotion:
         """
 
         from .rigdoc import RigDocument
-
-        for clip in self.library.clips.values():
-            for key in clip.pose_keys:
-                state = self.library.resolve_pose_key(key)
-                transforms = [("root", state.root), *state.bones.items()]
-                for label, transform in transforms:
-                    if label == "root" and abs(transform.rotation_deg) > _EPS:
-                        raise ValueError(
-                            f"clip {clip.id!r}: legacy renderer projection cannot represent root rotation"
-                        )
-                    if any(abs(v - 1.0) > _EPS for v in transform.scale):
-                        raise ValueError(
-                            f"clip {clip.id!r}: legacy renderer projection cannot represent scale on {label!r}"
-                        )
 
         render = self.binding.render
         scale = render.frame_px_per_rig_unit
@@ -1174,7 +1156,7 @@ class PreparedCharacterMotion:
                 }
             )
         for part in self.rig.parts:
-            pivot = self._part_reference_pivot(part)
+            pivot = reference.user_to_reference(part.pivot)
             item: dict[str, Any] = {
                 "name": part.id,
                 "bone": part.bone,
@@ -1202,6 +1184,15 @@ class PreparedCharacterMotion:
             parameter_channels: set[str] = set()
             for pose_key in clip.pose_keys:
                 state = self.library.resolve_pose_key(pose_key)
+                if abs(state.root.rotation_deg) > _EPS:
+                    raise ValueError(
+                        f"clip {clip.id!r}: legacy renderer projection cannot represent root rotation"
+                    )
+                for label, transform in (("root", state.root), *state.bones.items()):
+                    if any(abs(v - 1.0) > _EPS for v in transform.scale):
+                        raise ValueError(
+                            f"clip {clip.id!r}: legacy renderer projection cannot represent scale on {label!r}"
+                        )
                 # Motion keys live in authored clip time.  Sprite sampling is a
                 # separate publication concern, so the compatibility projection
                 # normalizes every key against duration_s rather than against the
