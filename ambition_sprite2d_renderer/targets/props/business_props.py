@@ -25,19 +25,22 @@ its top bar the platform (`CARRIER_SPAN`, `CARRIER_TOP`).
 
 Nothing here is writing: the words of the rooms are their signs.
 
-Animations: ``idle``, 1 frame each.
+Animations: ``idle``. The founder fountain has a looping water animation;
+other pieces have one frame.
 """
 
 from __future__ import annotations
 
 import math
+from pathlib import Path
 from typing import Dict
 
 import numpy as np
 
+from ...authoring.sheet_build import build_sheet
 from ..characters import _art_cast_kit as K
-from ._district_props import Piece, targets
-from ._town_kit import box, mix, scale
+from ._district_props import Piece, draw, frame_size, targets
+from ._town_kit import Canvas, box, mix, scale
 from .art_props import STILL, _publisher
 
 PAL = {
@@ -237,53 +240,272 @@ def cafe_front(c, k):
     c.put(c.mask(box(x0, g - 4, x1, g)), STONE_DARK, 0.5)
 
 
+# The two spouts on each side discharge into the rear and front of the basin.
+# (start x, start y, end x, end y, arc height, depth).
+FOUNDER_JETS = (
+    (1381, 545, 1333, 575, 21, 0),
+    (1499, 545, 1547, 575, 21, 0),
+    (1378, 557, 1306, 586, 25, 1),
+    (1502, 557, 1574, 586, 25, 1),
+)
+FOUNDER_ROWS = [("idle", 10, 80)]
+# Draw just the moving water in this window. The statue and stone are static.
+FOUNDER_WATER_FRAME = (1280, 520, 1600, RIM)
+
+
+def _founder_sculpture(c, cx, top):
+    """Draw the gilt figure in a tailored suit, looking east and up."""
+    edge = (91, 59, 31)
+    shade = (135, 94, 43)
+    middle = (190, 137, 57)
+    gold = (218, 169, 77)
+    light = (247, 211, 127)
+    shine = (255, 233, 170)
+
+    def pts(points):
+        return [(cx + x, top + y) for x, y in points]
+
+    def poly(points, colour):
+        c.put(c.mask(lambda p: p.poly(pts(points))), colour)
+
+    def line(points, width, colour):
+        c.put(c.mask(lambda p: p.line(pts(points), width)), colour)
+
+    def oval(x, y, rx, ry, colour):
+        c.put(c.mask(lambda p: p.ellipse(cx + x, top + y, rx, ry)), colour)
+
+    # Rear leg and shoe. The front leg carries the figure's weight.
+    poly([(-17, -84), (5, -84), (1, -45), (-5, -7), (4, -3),
+          (4, 0), (-26, 0), (-27, -5), (-22, -14), (-20, -46)], edge)
+    poly([(-16, -81), (1, -80), (-3, -46), (-9, -12), (-20, -13),
+          (-17, -47)], middle)
+    poly([(-16, -79), (-9, -80), (-12, -46), (-17, -15), (-20, -15)], light)
+    line([(-25, -4), (-12, -4), (0, -2)], 1.5, gold)
+    poly([(1, -87), (24, -83), (23, -43), (20, -10), (29, -5),
+          (31, -2), (30, 0), (4, 0), (0, -4), (5, -12), (3, -43)], edge)
+    poly([(4, -82), (20, -81), (19, -43), (16, -13), (7, -12), (7, -44)], gold)
+    poly([(14, -82), (20, -81), (19, -43), (16, -13), (13, -13), (15, -46)], shade)
+    line([(7, -76), (9, -45), (8, -16)], 2, light)
+    poly([(6, -10), (18, -10), (26, -5), (28, -3), (4, -3)], middle)
+    line([(7, -9), (17, -8), (23, -5)], 1.3, light)
+
+    # Far arm. The hand holds the handle of the briefcase.
+    poly([(18, -153), (29, -150), (35, -137), (39, -115), (41, -99),
+          (30, -96), (25, -115), (19, -136)], edge)
+    poly([(23, -151), (30, -143), (34, -119), (38, -101), (31, -101),
+          (26, -119), (23, -136)], middle)
+    line([(29, -142), (31, -124), (35, -105)], 2, gold)
+    poly([(29, -104), (39, -106), (41, -100), (31, -98)], light)
+    line([(35, -95), (35, -102), (44, -102), (48, -96)], 3.5, edge)
+    line([(35, -97), (36, -101), (43, -101), (46, -97)], 1.2, light)
+    oval(36, -99, 5, 5, gold)
+    line([(38, -100), (40, -97)], 1, shade)
+    # Briefcase: a front panel, side face, flap and two clasps.
+    poly([(23, -95), (53, -98), (59, -93), (59, -66), (26, -63), (21, -68)], edge)
+    poly([(25, -93), (51, -95), (52, -68), (24, -66)], middle)
+    poly([(52, -95), (57, -92), (57, -68), (53, -68)], shade)
+    poly([(25, -92), (51, -94), (51, -85), (38, -81), (24, -83)], gold)
+    line([(25, -92), (50, -94)], 1.4, light)
+    line([(25, -83), (38, -81), (51, -85)], 1.3, edge)
+    for x, y in [(30, -82), (45, -84)]:
+        poly([(x-2, y-2), (x+2, y-2), (x+2, y+3), (x-2, y+3)], shine)
+
+    # Coat silhouette and its separate front panels.
+    poly([(-10, -162), (8, -163), (26, -154), (30, -145), (23, -122),
+          (23, -100), (29, -77), (11, -72), (0, -79), (-10, -72),
+          (-28, -76), (-23, -108), (-27, -141), (-23, -153)], edge)
+    poly([(-10, -159), (4, -159), (24, -151), (25, -142), (19, -120),
+          (20, -100), (25, -80), (12, -76), (0, -82), (-11, -76),
+          (-24, -79), (-19, -108), (-23, -142), (-20, -151)], gold)
+    poly([(10, -153), (24, -151), (25, -142), (19, -120), (20, -100),
+          (25, -80), (12, -76), (4, -105)], middle)
+    poly([(-20, -151), (-10, -157), (-7, -143), (-12, -118),
+          (-16, -91), (-24, -81), (-19, -108), (-23, -142)], light)
+    # Collar, tie and angular lapels.
+    poly([(-10, -158), (8, -160), (12, -145), (1, -117), (-11, -145)], shade)
+    poly([(-8, -156), (7, -158), (9, -146), (1, -125), (-8, -146)], shine)
+    poly([(-2, -149), (3, -150), (5, -146), (3, -142), (5, -129),
+          (1, -124), (-3, -129), (0, -142), (-4, -146)], shade)
+    poly([(-10, -158), (-20, -151), (-13, -143), (-17, -138), (0, -116), (-7, -145)], light)
+    poly([(8, -160), (19, -152), (14, -144), (18, -140), (1, -116), (10, -146)], gold)
+    line([(-17, -138), (0, -116), (1, -96), (0, -83)], 1.3, shade)
+    line([(18, -140), (1, -116)], 1.3, edge)
+    for y in (-111, -100, -90):
+        oval(2, y, 1.7, 1.7, shade)
+        oval(1.5, y-0.4, 0.6, 0.6, shine)
+    line([(14, -108), (21, -109)], 2.2, edge)
+    line([(14, -110), (21, -111)], 1.4, light)
+    # Bent near arm with a hand on the lapel.
+    poly([(-22, -152), (-30, -147), (-35, -132), (-39, -116), (-32, -108),
+          (-20, -110), (-6, -131), (-13, -139), (-25, -125), (-24, -140)], edge)
+    poly([(-23, -149), (-28, -144), (-32, -130), (-35, -117), (-31, -112),
+          (-22, -114), (-10, -132), (-14, -135), (-26, -121), (-25, -139)], middle)
+    poly([(-24, -148), (-28, -144), (-31, -131), (-34, -119), (-30, -116),
+          (-24, -119), (-13, -133), (-15, -135), (-28, -125)], light)
+    line([(-29, -119), (-26, -115), (-20, -120)], 1.5, shade)
+    poly([(-14, -135), (-9, -139), (-3, -132), (-9, -127)], shine)
+    poly([(-8, -139), (-3, -145), (2, -144), (4, -141), (1, -136),
+          (-3, -132), (-8, -133)], gold)
+    line([(-5, -138), (-1, -141), (2, -141)], 1.1, shade)
+    line([(-5, -135), (-1, -138)], 1.1, light)
+
+    # Neck, face and swept-back hair. The nose and brow point up and east.
+    poly([(-8, -177), (8, -178), (10, -161), (3, -153), (-8, -160)], edge)
+    poly([(-7, -176), (7, -176), (8, -162), (2, -156), (-6, -162)], middle)
+    line([(-6, -173), (-5, -163), (1, -159)], 2, light)
+    poly([(-15, -193), (-11, -204), (0, -208), (12, -205), (19, -198),
+          (20, -191), (26, -185), (24, -182), (20, -181), (20, -174),
+          (15, -168), (4, -167), (-6, -173), (-11, -181), (-16, -185)], edge)
+    poly([(-12, -192), (-9, -202), (1, -205), (11, -202), (16, -197),
+          (17, -190), (23, -185), (19, -184), (17, -181), (17, -175),
+          (13, -171), (5, -170), (-4, -175), (-9, -183)], gold)
+    poly([(-9, -198), (0, -204), (10, -201), (14, -194), (9, -189),
+          (12, -183), (6, -178), (-3, -179), (-9, -185)], light)
+    poly([(17, -181), (17, -175), (13, -171), (5, -170), (0, -174),
+          (10, -176), (12, -181)], middle)
+    oval(-8, -185, 4.5, 5.5, middle)
+    line([(-9, -188), (-6, -187), (-7, -183)], 1.3, light)
+    line([(10, -192), (14, -194), (17, -194)], 1.8, shade)
+    line([(11, -190), (15, -191)], 1.5, edge)
+    line([(16, -190), (19, -185), (22, -185)], 1.2, shine)
+    line([(12, -179), (16, -180), (18, -180)], 1.2, shade)
+    line([(9, -173), (14, -174)], 1.1, light)
+    # Hair has sculpted ridges, not a separate hat.
+    poly([(-15, -183), (-18, -193), (-15, -203), (-7, -209), (4, -211),
+          (16, -207), (20, -201), (16, -197), (11, -200), (3, -199),
+          (-5, -195), (-8, -187), (-11, -187), (-11, -182)], shade)
+    poly([(-15, -194), (-13, -202), (-6, -207), (4, -208), (14, -205),
+          (17, -201), (10, -203), (0, -202), (-8, -198), (-11, -190)], middle)
+    line([(-12, -198), (-6, -204), (3, -206), (12, -204)], 1.7, gold)
+    line([(-10, -194), (-4, -200), (4, -202), (12, -201)], 1.2, gold)
+
+
 def founder_statue(c, k):
-    """The Founder: a gilt statue of a man in a suit with a briefcase,
-    looking up at the Tower, on a pedestal (y 528) in a round fountain (its
-    rim y 592), water from four spouts."""
-    g = PLAZA_FLOOR
-    cx = 1440
-    # The basin: its rim (the walk) and the water in it.
-    basin = c.mask(box(1280, RIM, 1600, g))
-    c.put(basin, STONE)
-    c.tone(basin * np.clip((c.y - RIM) / 48, 0, 1), -0.15)
-    c.put(c.mask(box(1280, RIM, 1600, RIM + 4)), STONE_LIGHT)
-    c.put(c.mask(lambda p: [p.rect(x, RIM + 10, x + 2, g - 6) for x in np.arange(1290, 1600, 40)]), STONE_DARK, 0.5)
-    c.put(c.mask(box(1288, RIM - 6, 1592, RIM)), WATER, 0.65)
-    # The pedestal, in two steps, a plaque on its face.
-    ped = c.mask(box(1384, PEDESTAL, 1496, RIM))
-    c.put(ped, STONE)
-    c.tone(ped * np.clip((c.x - cx) / 56, -1, 1), -0.22)
-    c.put(c.mask(box(1378, PEDESTAL, 1502, PEDESTAL + 5)), STONE_LIGHT)
-    c.put(c.mask(box(1412, PEDESTAL + 20, 1468, PEDESTAL + 46)), GOLD_DARK)
-    c.put(c.mask(box(1415, PEDESTAL + 23, 1465, PEDESTAL + 43)), GOLD)
-    # The jets of the spouts, arcing into the basin.
-    for sx, d in ((1392, -1), (1488, 1)):
-        jet = c.mask(lambda p: p.line([(sx, PEDESTAL + 18), (sx + d * 30, PEDESTAL + 6), (sx + d * 60, PEDESTAL + 20), (sx + d * 80, RIM - 4)], 3), blur=0.8)
-        c.put(jet, WATER, 0.8)
-        c.light(jet, (255, 255, 255), 0.3)
-    # The figure: legs, coat, arm up holding his lapel, briefcase in the other.
-    top = PEDESTAL
-    fig = []
-    fig.append(lambda p: p.poly([(cx - 16, top), (cx - 6, top), (cx - 3, top - 70), (cx - 15, top - 70)]))
-    fig.append(lambda p: p.poly([(cx + 4, top), (cx + 14, top), (cx + 16, top - 70), (cx + 4, top - 70)]))
-    fig.append(lambda p: p.poly([(cx - 22, top - 66), (cx + 22, top - 66), (cx + 20, top - 150), (cx + 8, top - 160), (cx - 8, top - 160), (cx - 20, top - 150)]))
-    fig.append(lambda p: p.poly([(cx + 18, top - 150), (cx + 28, top - 140), (cx + 32, top - 100), (cx + 24, top - 98), (cx + 18, top - 130)]))
-    fig.append(lambda p: p.poly([(cx - 18, top - 150), (cx - 30, top - 120), (cx - 18, top - 112), (cx - 6, top - 138)]))
-    fig.append(lambda p: p.ellipse(cx + 2, top - 176, 13, 15))
-    fig.append(lambda p: p.rect(cx - 3, top - 162, cx + 7, top - 156))
-    figure = c.mask(lambda p: [f(p) for f in fig])
-    c.put(figure, GOLD)
-    c.tone(figure * np.clip((c.x - cx + 6) / 26, -1, 1), -0.35)
-    c.light(figure * c.mask(lambda p: p.rect(cx - 30, top - 200, cx - 4, top), blur=6), GOLD_LIGHT, 0.5)
-    # His briefcase, his tie, his hair; he looks up and to the east.
-    case = c.mask(lambda p: (p.rect(cx + 18, top - 98, cx + 48, top - 76), p.rect(cx + 28, top - 104, cx + 38, top - 98)))
-    c.put(case, GOLD_DARK)
-    c.put(c.mask(lambda p: p.rect(cx + 18, top - 98, cx + 48, top - 95)), GOLD_LIGHT, 0.6)
-    c.put(c.mask(lambda p: p.poly([(cx - 1, top - 156), (cx + 5, top - 156), (cx + 6, top - 118), (cx + 2, top - 112), (cx - 2, top - 118)])), GOLD_DARK)
-    c.put(c.mask(lambda p: p.ellipse(cx - 1, top - 186, 13, 7)), GOLD_DARK)
-    c.put(c.mask(lambda p: p.ellipse(cx + 10, top - 178, 2, 2)), GOLD_DARK)
-    c.light(c.mask(lambda p: p.ellipse(cx, top - 120, 70, 110), blur=20), GOLD_LIGHT, 0.12)
+    """Draw the static statue, pedestal and stone basin in room coordinates."""
+    g, cx = PLAZA_FLOOR, 1440
+    # Rear of the pool. The front rim has its walk surface at y 592.
+    c.put(c.mask(lambda p: p.ellipse(cx, RIM - 10, 160, 32)), STONE_DARK)
+    c.put(c.mask(lambda p: p.ellipse(cx, RIM - 12, 160, 29)), STONE_LIGHT)
+    c.put(c.mask(lambda p: p.ellipse(cx, RIM - 10, 150, 23)), (65, 84, 105))
+    pool = c.mask(lambda p: p.ellipse(cx, RIM - 6, 145, 19))
+    c.paint(pool, c.ramp([(RIM - 25, (65, 119, 159)),
+                          (RIM, (118, 193, 215))]))
+    c.put(pool * c.mask(lambda p: p.line([(1302, 582), (1334, 572),
+                                          (1363, 570)], 1.6)), (196, 230, 236), 0.55)
+    c.put(pool * c.mask(lambda p: p.line([(1517, 570), (1547, 573),
+                                          (1578, 583)], 1.6)), (196, 230, 236), 0.55)
+    # The pedestal uses the existing 112-unit walk span.
+    c.put(c.mask(box(1384, PEDESTAL, 1496, RIM)), STONE_DARK)
+    body = c.mask(box(1389, PEDESTAL + 9, 1491, RIM - 7))
+    c.paint(body, c.ramp([(PEDESTAL + 8, STONE_LIGHT), (RIM, STONE)]))
+    c.tone(body * np.clip((c.x - cx) / 56, -1, 1), -0.12)
+    c.put(c.mask(box(1384, PEDESTAL, 1496, PEDESTAL + 4)), STONE_LIGHT)
+    c.put(c.mask(box(1384, PEDESTAL + 4, 1496, PEDESTAL + 9)), STONE)
+    c.put(c.mask(box(1387, PEDESTAL + 9, 1493, PEDESTAL + 12)), STONE_DARK)
+    c.put(c.mask(box(1384, RIM - 9, 1496, RIM - 5)), STONE_LIGHT)
+    c.put(c.mask(box(1384, RIM - 5, 1496, RIM)), STONE)
+    # Recessed bronze plaque. Its inscription is a separate room sign.
+    c.put(c.mask(box(1409, 547, 1471, 579)), (93, 77, 72))
+    c.put(c.mask(box(1411, 549, 1469, 577)), GOLD_DARK)
+    plaque = c.mask(box(1414, 552, 1466, 574))
+    c.paint(plaque, c.ramp([(552, GOLD_LIGHT), (574, (181, 130, 55))]))
+    for x in (1416, 1464):
+        for y in (554, 572):
+            c.put(c.mask(lambda p: p.ellipse(x, y, 1.0)), GOLD_DARK)
+    # The plaque has a raised rising-chart emblem, not more writing.
+    c.put(c.mask(lambda p: [p.rect(1428 + i * 7, 569 - h, 1433 + i * 7, 569)
+                            for i, h in enumerate((5, 9, 14, 18))]), GOLD_DARK)
+    # The nozzles extend from the pedestal wall. The water starts at each lip.
+    for sx, sy, _ex, _ey, _h, depth in FOUNDER_JETS:
+        side = -1 if sx < cx else 1
+        radius = 4 if depth else 3
+        c.put(c.mask(lambda p: p.line([(sx - side * 12, sy + 2), (sx, sy)], radius * 2)), GOLD_DARK)
+        c.put(c.mask(lambda p: p.line([(sx - side * 10, sy), (sx, sy - 1)], radius)), GOLD)
+        c.put(c.mask(lambda p: p.ellipse(sx, sy, radius, radius + 1)), GOLD_LIGHT)
+        c.put(c.mask(lambda p: p.ellipse(sx, sy, radius - 1.5, radius - 0.5)), (69, 63, 59))
+    _founder_sculpture(c, cx, PEDESTAL)
+    # Front wall, with a flush top lip at the collision surface.
+    front = c.mask(box(1280, RIM, 1600, g))
+    c.paint(front, c.ramp([(RIM, STONE), (RIM + 8, (178, 163, 160)),
+                           (g - 6, (156, 140, 139)), (g, STONE_DARK)]))
+    c.put(c.mask(box(1280, RIM, 1600, RIM + 5)), STONE_LIGHT)
+    c.put(c.mask(box(1280, RIM + 5, 1600, RIM + 10)), STONE)
+    c.put(c.mask(box(1280, RIM + 10, 1600, RIM + 12)), STONE_DARK)
+    for x in range(1293, 1560, 50):
+        c.put(c.mask(box(x, RIM + 15, x + 40, g - 9)), STONE_DARK, 0.65)
+        c.put(c.mask(box(x + 2, RIM + 17, x + 38, g - 11)), STONE, 0.8)
+        c.put(c.mask(box(x + 3, RIM + 18, x + 37, RIM + 20)), STONE_LIGHT, 0.55)
+    c.put(c.mask(box(1280, g - 7, 1600, g - 4)), STONE_LIGHT)
+    c.put(c.mask(box(1280, g - 4, 1600, g)), STONE_DARK)
+
+
+def _founder_water(phase, px):
+    """Paint four continuous jets, travelling highlights and expanding ripples."""
+    x0, y0, x1, y1 = FOUNDER_WATER_FRAME
+    c = Canvas("founder_water", x1 - x0, y1 - y0, origin=(x0, y0), ppu=px)
+    for j, (sx, sy, ex, ey, height, depth) in enumerate(FOUNDER_JETS):
+        def point(t):
+            # A ballistic arc with a fixed outlet and landing point.
+            return (sx + (ex - sx) * t,
+                    sy + (ey - sy) * t - 4 * height * t * (1 - t))
+
+        samples = [point(t / 28) for t in range(29)]
+        width = 2.8 if depth else 1.9
+        c.put(c.mask(lambda p: p.line(samples, width + 1.0)), (65, 134, 177), 0.82)
+        c.put(c.mask(lambda p: p.line(samples, width)), (147, 210, 234), 0.88)
+        # Flow travels from the spout to the basin. Stagger the four jets.
+        travel = (phase + j * 0.19) % 1.0
+        for i in range(3):
+            t = (travel + i / 3) % 1.0
+            t1 = min(1.0, t + 0.10)
+            seg = [point(t + (t1 - t) * k / 5) for k in range(6)]
+            c.put(c.mask(lambda p: p.line(seg, width * 0.62)), (226, 250, 255), 0.92)
+        # Splashes and concentric ripples are born and fade in place.
+        for i in range(2):
+            t = (travel + 0.5 * i) % 1.0
+            rx = 2.0 + 10.0 * t
+            ry = 0.7 + 2.0 * t
+            rim = [(ex + rx * math.cos(a * math.tau / 32),
+                    ey + ry * math.sin(a * math.tau / 32)) for a in range(33)]
+            c.put(c.mask(lambda p: p.line(rim, 0.9)), (217, 248, 250), 0.75 * (1 - t))
+        for i in range(4):
+            t = (travel + i / 4) % 1.0
+            dx = (i - 1.5) * (2 + 5 * t)
+            dy = 12 * t * (1 - t)
+            c.put(c.mask(lambda p: p.ellipse(ex + dx, ey - dy, 0.8, 1.3)),
+                  (228, 250, 255), 0.8 * (1 - t))
+    return c.image()
+
+
+def _publish_founder(out_dir, **opts):
+    """Publish a short baked loop for the flowing water, with fixed stone art."""
+    del opts
+    name = "business_founder_statue"
+    piece = PIECES[name]
+    fw, fh = frame_size(piece)
+    x0, y0, _, _ = piece.frame
+    wx, wy, _, _ = FOUNDER_WATER_FRAME
+    offset = (int((wx - x0) * piece.px), int((wy - y0) * piece.px))
+    # Reuse one rendered statue. Only the much smaller water window is redrawn.
+    static = draw(name, piece, PAL)
+
+    def render_frame(anim, i, n):
+        if anim != "idle":
+            raise ValueError(f"unknown animation: {anim}")
+        frame = static.copy()
+        frame.alpha_composite(_founder_water(i / n, piece.px), offset)
+        return frame
+
+    def frame_meta(anim, i, n):
+        return {"anchors": {"foot": {"x": fw / 2, "y": float(fh)}},
+                "forward": {"x": 0.0, "y": -1.0}, "angle_deg": 0.0}
+
+    outputs = build_sheet(target=name, rows=FOUNDER_ROWS, render_fn=render_frame,
+                          out_dir=Path(out_dir), frame_size=(fw, fh),
+                          frame_meta_fn=frame_meta, auto_crop=False,
+                          actor_metadata=TARGETS[name]["actor_metadata"])
+    return [outputs[key] for key in ("canonical", "canonical_transparent", "spritesheet",
+                                     "yaml", "ron", "actor", "preview")]
 
 
 def picket_line(c, k):
@@ -584,6 +806,7 @@ PIECES: Dict[str, Piece] = {
 }
 
 TARGETS = targets(PIECES, PAL)
+TARGETS["business_founder_statue"].update(render=_publish_founder, rows=FOUNDER_ROWS)
 TARGETS["business_folder_carrier"] = _publisher(
     "business_folder_carrier", "Folder Carrier", STILL, CARRIER_FRAME, lambda anim, i, n: _draw_carrier(),
     {"top": ((CARRIER_SPAN[0] + CARRIER_SPAN[1]) / 2.0, CARRIER_TOP)}, "Scenery", ["prop", "platform", "business"])
