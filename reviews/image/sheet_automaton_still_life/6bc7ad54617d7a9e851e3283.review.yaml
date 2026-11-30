@@ -1,0 +1,46 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:automaton_still_life
+  products:
+  - path: sprites/automaton_still_life_actor.ron
+    sha256: fba57b9dade5884a29b0795102d0d4272360230abfeb1d5f16d1ce270d050fd1
+  - path: sprites/automaton_still_life_spritesheet.png
+    sha256: a7d93fdb0d2ac2560b86cfcead6e6522eaad52a9b9494c2689fae1f8d4871ba7
+  - path: sprites/automaton_still_life_spritesheet.ron
+    sha256: 92a06ea86684db6a0f641ded5b4123ec80ee1951addbea85875ae536ed3e9b14
+  - path: sprites/automaton_still_life_spritesheet.yaml
+    sha256: 7c1893ed1be40525475edc9245e240a0cea90bf0437424eece50929d79d4244c
+  - path: sprites_0_25x/automaton_still_life_spritesheet.png
+    sha256: c9ba3db064db29cbfb2c72c80fbdc758b7a223498b8047cc361a8310b0d04f73
+  - path: sprites_0_25x/automaton_still_life_spritesheet.ron
+    sha256: e042df969732791374842e619aeb80e751d8e6e5f9aa9a8285368f0c15729d20
+  - path: sprites_0_5x/automaton_still_life_spritesheet.png
+    sha256: da03c81213a9634bc0300d5308880c81361975edef024837ee3671dd56afb422
+  - path: sprites_0_5x/automaton_still_life_spritesheet.ron
+    sha256: 1eeb44f7135dabf81d4128db86a3ba33cedadb61784f5069954adefcf2aac8b6
+  - path: sprites_potato/automaton_still_life_spritesheet.png
+    sha256: dc7fc555ee7f04aa4ac6b5a54f93756dba9c0e596a3ccaa7b8b9013feb8c7ad2
+  - path: sprites_potato/automaton_still_life_spritesheet.ron
+    sha256: 3dc42554a2f471f608502eba5023eac825628d8bd62f3c86d609e9558c214b14
+  kind: image
+  id: sheet:automaton_still_life
+  title: Automaton Still Life
+  version_id: 6bc7ad54617d7a9e851e328373fe0d233f2a83e59a968ad926777cddcb4f7212
+  family: prop
+  category: props
+  generator: target:automaton_still_life
+  part: ''
+current:
+  score: 9.0
+  label: Standout
+  notes: This is hilarious. The joke needs to land better. I didn't know what it was until I saw the sprite title.
+    I feel like it might be better done as a painting, or maybe someone from the automaton dimension is in a painting
+    session in the art dimension and everyone else has a still life and they have this.
+  issues: []
+  created_at: '2026-11-30T03:33:29Z'
+  updated_at: '2026-11-30T03:33:29Z'
+  reviewed_at: '2026-11-30T03:33:29Z'
+history: []

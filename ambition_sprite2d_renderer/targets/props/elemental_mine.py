@@ -27,31 +27,90 @@ def rivets(c, points):
 
 
 def headframe(c, _):
-    for a, b in (((34, 286), (99, 51)), ((286, 286), (221, 51)),
-                 ((90, 52), (231, 52)), ((66, 176), (253, 176)),
-                 ((43, 257), (252, 178)), ((66, 178), (276, 260)),
-                 ((69, 166), (226, 64)), ((94, 65), (251, 165))):
+    # The two braced legs support the bearing deck at its original height.
+    for a, b in (((34, 282), (99, 51)), ((286, 282), (221, 51)),
+                 ((66, 176), (253, 176)), ((43, 257), (252, 178)),
+                 ((66, 178), (276, 260)), ((69, 166), (226, 64)),
+                 ((94, 65), (251, 165))):
         beam(c, a, b, 12, RUST)
+    # A flange at each end of the beam carries the load into a gusset.
+    for x, y in ((99, 55), (221, 55), (67, 176), (253, 176),
+                 (43, 257), (277, 260)):
+        polygon(c, [(x-12,y-6),(x+10,y-6),(x+10,y+10),(x-10,y+10)], INK)
+        rect(c,x-9,y-4,x+8,y+7,STEEL)
+        rivets(c, [(x-5,y),(x+5,y+3)])
+    # Flat bearing deck and two sheaves. The vertical ropes leave the rims.
+    rect(c, 83, 46, 238, 62, INK)
+    rect(c, 86, 49, 235, 59, RUST)
+    rect(c, 84, 46, 237, 49, OCHRE)
     for x in (115, 201):
-        wheel(c, x, 39, 30, STEEL)
-        line(c, [(x + 29, 40), (x + 29, 290)], 2.3, INK)
-        ring(c, x, 39, 31, 2.1, LIGHT)
-    for x in (29, 263):
-        polygon(c, [(x - 13, 286), (x - 8, 271), (x + 21, 271), (x + 32, 286)], ROCK)
+        line(c, [(x + 29, 39), (x + 29, 290)], 3.2, INK)
+        line(c, [(x + 28.6, 40), (x + 28.6, 289)], .9, (163,145,112))
+        polygon(c, [(x-17,56),(x-9,36),(x+9,36),(x+17,56)], INK)
+        polygon(c, [(x-12,53),(x-6,39),(x+6,39),(x+12,53)], STEEL)
+        ring(c,x,39,33,9,INK)
+        ring(c,x,39,30,5,STEEL)
+        ring(c,x,39,31,1.7,LIGHT)
+        for i in range(6):
+            a = i*pi/3
+            b = (x+25*cos(a),39+25*sin(a))
+            line(c,[(x,39),b],5,INK)
+            line(c,[(x,39),b],2.8,STEEL)
+        oval(c,x,39,9,9,INK)
+        oval(c,x,39,6,6,OCHRE)
+        oval(c,x-1,38,2.1,2.1,LAMP)
+        rivets(c, [(x-13,55),(x+13,55)])
+    # Foot plates and foundation bolts do not extend below the old base.
+    for x in (34, 286):
+        polygon(c, [(x-16,286),(x-11,272),(x+11,272),(x+16,286)], INK)
+        rect(c,x-11,274,x+11,283,ROCK)
+        rect(c,x-16,283,x+16,287,STEEL)
+        rivets(c,[(x-9,277),(x+9,277)])
+    # Identification plate on the upper deck.
+    rect(c,145,51,172,59,INK)
+    rect(c,147,52,170,58,OCHRE)
+    for x in (150,167):
+        oval(c,x,55,.8,.8,INK)
 
 
 def hopper(c, _):
+    # Keep the original legs and put their cross-bracing behind the bin.
     for x in (34, 170):
-        beam(c, (x, 83), (x, 155), 10)
-    polygon(c, [(16, 22), (203, 22), (185, 78), (148, 111),
-                (63, 111), (33, 75)], INK)
-    polygon(c, [(24, 29), (195, 29), (175, 74), (144, 102),
-                (66, 102), (41, 73)], STEEL)
-    for x in (47, 88, 129, 170):
-        beam(c, (x, 33), (105 + (x - 106) * 0.42, 100), 5)
-    rect(c, 12, 18, 207, 30, OCHRE)
+        beam(c, (x, 83), (x, 151), 11)
+        rect(c, x-12, 150, x+12, 156, INK)
+        rect(c, x-10, 150, x+10, 153, LIGHT)
     beam(c, (42, 148), (166, 96), 7)
     beam(c, (42, 96), (166, 148), 7)
+    # The gated discharge is visible below the sloped bin.
+    rect(c, 79, 99, 141, 116, INK)
+    rect(c, 84, 108, 136, 115, RUST)
+    polygon(c, [(84,115),(136,115),(130,127),(90,127)], INK)
+    rect(c, 90, 117, 130, 122, STEEL)
+    rect(c, 87, 123, 133, 127, LIGHT)
+    beam(c, (140, 112), (157, 112), 4, RUST)
+    oval(c, 159, 112, 5, 5, INK)
+    oval(c, 159, 112, 3, 3, OCHRE)
+    # Broad steel panels lead into a single discharge throat.
+    polygon(c, [(16,22),(203,22),(185,78),(148,111),(63,111),(33,75)], INK)
+    polygon(c, [(22,27),(197,27),(180,75),(145,106),(66,106),(38,73)], STEEL)
+    polygon(c, [(25,30),(194,30),(178,73),(143,103),(68,103),(42,72)], (82,105,105))
+    for x in (47, 88, 129, 170):
+        end = (105+(x-106)*.42, 102)
+        beam(c,(x,32),end,5)
+        rivets(c, [(x,36),(end[0],end[1]-4)])
+    # A reinforced lip and a bolted seam at the throat.
+    rect(c, 12, 18, 207, 30, INK)
+    rect(c, 15, 20, 204, 28, OCHRE)
+    rect(c, 15, 20, 204, 22, LAMP)
+    for x in range(22, 202, 22):
+        rivets(c,[(x,25)])
+    rect(c, 63, 103, 148, 111, INK)
+    rect(c, 66, 104, 145, 108, STEEL)
+    rivets(c, [(72,106),(138,106)])
+    # Small wear marks are confined to the steel panels.
+    for a,b in (((51,60),(56,68)),((70,82),(77,88)),((145,45),(142,53)),
+                ((162,76),(155,84))):
+        line(c,[a,b],1.2,LIGHT)
 
 
 def rail(c, _):
@@ -76,31 +135,79 @@ def rack(c, _):
 
 
 def brace(c, _):
-    for a, b in (((16, 216), (16, 25)), ((144, 216), (144, 25)), ((7, 22), (153, 22)),
-                 ((16, 97), (76, 24)), ((143, 97), (83, 24))):
-        beam(c, a, b, 12)
-    for x in (16, 144):
-        rivets(c, [(x, 26), (x, 88), (x, 207)])
-    line(c, [(80, 25), (80, 45)], 2, INK)
-    rect(c, 71, 46, 89, 51, INK)
-    rect(c, 74, 52, 86, 60, LAMP)
+    # Preserve the opening and the top beam location.
+    for a,b in (((16,216),(16,25)),((144,216),(144,25)),
+                ((16,97),(76,24)),((143,97),(83,24))):
+        beam(c,a,b,12)
+    # Bolt the diagonal members to plates at the ends of the portal.
+    for x, y, direction in ((16,91,1),(144,91,-1)):
+        polygon(c, [(x-7,y+12),(x+7,y+12),(x+direction*19,y-12),
+                    (x-direction*7,y-12)], INK)
+        polygon(c, [(x-4,y+8),(x+4,y+8),(x+direction*14,y-9),
+                    (x-direction*4,y-9)], STEEL)
+        rivets(c, [(x,y+6),(x+direction*7,y-5)])
+    rect(c, 7, 14, 153, 31, INK)
+    rect(c, 9, 17, 151, 28, STEEL)
+    rect(c, 9, 17, 151, 19, LIGHT)
+    rect(c, 9, 26, 151, 28, ROCK)
+    for x in (16,144):
+        rect(c,x-10,207,x+10,217,INK)
+        rect(c,x-8,209,x+8,215,STEEL)
+        rivets(c, [(x,23),(x,211)])
+    for x in (65,95):
+        rivets(c, [(x,23)])
+    # Hang the existing small inspection lamp from the crossbeam.
+    line(c,[(80,30),(80,43)],2,INK)
+    polygon(c,[(70,48),(74,42),(86,42),(90,48)],INK)
+    rect(c,72,48,88,59,INK)
+    rect(c,75,49,85,57,LAMP)
+    line(c,[(80,49),(80,57)],1.3,OCHRE)
+    rect(c,71,58,89,61,STEEL)
 
 
 def fan(c, _):
-    beam(c, (91, 80), (91, 154), 28)
-    for x in (28, 153):
-        beam(c, (x, 152), (91, 111), 9)
-    oval(c, 90, 68, 62, 62, STEEL)
-    oval(c, 90, 68, 50, 50, INK)
+    # A bolted motor stand replaces the plain triangular support.
+    beam(c, (91,80), (91,151), 28)
+    for x in (28,153):
+        beam(c,(x,152),(91,111),9)
+        rect(c,x-9,150,x+9,156,INK)
+        rect(c,x-7,150,x+7,153,STEEL)
+    rect(c,75,145,107,155,INK)
+    rect(c,77,145,105,151,STEEL)
+    rivets(c,[(82,148),(100,148)])
+    # Use the original shroud diameter and center. The rotor has broad,
+    # swept blades and a single central hub.
+    oval(c,90,68,62,62,INK)
+    oval(c,90,68,59,59,STEEL)
+    oval(c,90,68,51,51,INK)
     for i in range(5):
-        angle = i * 2 * pi / 5
-        points = [(90 + cos(angle + a) * r, 68 + sin(angle + a) * r)
-                  for a, r in ((0, 5), (0.29, 48), (0.75, 44), (0.92, 21))]
-        polygon(c, points, LIGHT)
-    oval(c, 90, 68, 10, 10, RUST)
-    for radius in (43, 56):
-        ring(c, 90, 68, radius, 2.5, LIGHT)
-    rivets(c, [(90, 13), (38, 67), (141, 67), (90, 124)])
+        a = i*2*pi/5
+        def point(angle, r):
+            return (90+cos(a+angle)*r,68+sin(a+angle)*r)
+        blade = [point(t,r) for t,r in ((-.22,8),(-.18,25),(.02,41),(.28,49),
+                                       (.66,47),(.78,39),(.62,23),(.32,8))]
+        polygon(c,blade,LIGHT)
+        polygon(c,[point(t,r) for t,r in ((-.22,8),(-.18,25),(.02,41),(.28,49),
+                                         (.36,48),(.18,34),(.08,19),(.15,8))],STEEL)
+        line(c,[point(.28,48),point(.60,46),point(.71,39)],1.5,(183,200,192))
+    # A light wire guard protects the blades without hiding their shape.
+    for r in (24, 42):
+        ring(c,90,68,r,1.25,(90,113,112))
+    for i in range(4):
+        a = pi/4+i*pi/2
+        line(c,[(90+12*cos(a),68+12*sin(a)),(90+50*cos(a),68+50*sin(a))],1.2,(90,113,112))
+    ring(c,90,68,53,3,INK)
+    ring(c,90,68,57,1.8,LIGHT)
+    oval(c,90,68,12,12,INK)
+    oval(c,90,68,9.5,9.5,RUST)
+    oval(c,90,68,5.5,5.5,STEEL)
+    oval(c,88.7,66.7,2.0,2.0,LIGHT)
+    rivets(c,[(90+56*cos(i*pi/4),68+56*sin(i*pi/4)) for i in range(8)])
+    # A junction box and conduit belong to the motor assembly.
+    rect(c,105,127,118,141,INK)
+    rect(c,107,129,116,139,RUST)
+    rect(c,109,131,114,134,OCHRE)
+    line(c,[(111,127),(111,120),(104,117)],2.1,INK)
 
 
 def crystals(c, _):
@@ -181,13 +288,29 @@ def falling_crystal(c, _):
 
 
 def lamp(c, _):
-    line(c, [(24, 0), (24, 40)], 2.2, INK)
-    polygon(c, [(7, 52), (14, 38), (34, 38), (41, 52)], RUST)
-    rect(c, 11, 52, 37, 69, INK)
-    rect(c, 14, 54, 34, 64, LAMP)
-    for x in (19, 29):
-        line(c, [(x, 51), (x, 66)], 1.3, OCHRE)
-    rect(c, 7, 67, 41, 71, STEEL)
+    # Retain the ceiling attachment and the bottom of the old fixture.
+    line(c,[(24,0),(24,34)],3.1,INK)
+    line(c,[(23.5,0),(23.5,34)],.8,LIGHT)
+    rect(c,20,33,28,40,INK)
+    rect(c,22,34,26,39,OCHRE)
+    # Enamel hood with a rolled lower lip.
+    polygon(c,[(6,51),(11,47),(15,38),(33,38),(37,47),(42,51),
+               (42,54),(6,54)],INK)
+    polygon(c,[(9,50),(14,47),(17,40),(31,40),(34,47),(39,50)],RUST)
+    line(c,[(16,41),(31,41),(33,46)],1.1,OCHRE)
+    rect(c,8,50,40,53,STEEL)
+    rect(c,9,50,39,51,LIGHT)
+    # Amber glass and a visible incandescent center behind a metal cage.
+    polygon(c,[(11,53),(37,53),(34,67),(14,67)],INK)
+    polygon(c,[(14,54),(34,54),(32,65),(16,65)],OCHRE)
+    oval(c,24,59.5,8,5.5,LAMP)
+    oval(c,24,59.5,3.2,4.5,(255,239,180))
+    for x, bottom in ((13,16),(20,21),(28,27),(35,32)):
+        line(c,[(x,53),(bottom,67)],1.65,INK)
+        line(c,[(x+.65,54),(bottom+.65,66)],.55,LIGHT)
+    rect(c,7,66,41,71,INK)
+    rect(c,9,67,39,69,STEEL)
+    rect(c,10,67,38,68,LIGHT)
 
 
 def air_line(c, _):

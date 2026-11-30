@@ -88,72 +88,69 @@ def _draw_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
         raise ValueError(f"unknown animation: {anim}")
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     draw = blending_draw(img)
-
     del frame_idx, nframes
-    y = 0.0
 
-    # Hanging hook / strap. Match the anvil's hang socket so the trap reads
-    # as the same authored prop mechanically, just with a sillier payload.
-    draw.rectangle(
-        _box(59, 2 + y, 69, 18 + y), fill=BRASS, outline=OUTLINE, width=_s(1.0)
-    )
-    draw.ellipse(_box(54, 4 + y, 74, 24 + y), outline=OUTLINE, width=_s(2.0))
-    draw.ellipse(_box(59, 9 + y, 69, 19 + y), outline=BRASS, width=_s(1.4))
+    # The ring uses the same centered socket as the anvil. Its stem reaches
+    # the cabinet's top rail; nothing floats above the piano.
+    draw.rounded_rectangle(_box(58, 13, 70, 27), radius=_s(2),
+                           fill=BRASS, outline=OUTLINE, width=_s(1.4))
+    draw.ellipse(_box(56, 1, 72, 17), fill=BRASS, outline=OUTLINE, width=_s(1.5))
+    draw.ellipse(_box(60, 5, 68, 13), fill=(0, 0, 0, 0),
+                 outline=OUTLINE, width=_s(1))
+    draw.arc(_box(57.8, 2.8, 70.2, 15.2), 200, 305, fill=KEY_WHITE, width=_s(0.8))
 
-    # Upright piano cabinet, slightly cartooned but with a readable heavy mass.
-    draw.rounded_rectangle(
-        _box(25, 26 + y, 103, 88 + y),
-        radius=_s(5.0),
-        fill=WOOD_DARK,
-        outline=OUTLINE,
-        width=_s(2.0),
-    )
-    draw.rounded_rectangle(
-        _box(31, 31 + y, 97, 51 + y),
-        radius=_s(3.0),
-        fill=WOOD_MID,
-        outline=OUTLINE,
-        width=_s(1.2),
-    )
-    draw.rectangle(
-        _box(33, 53 + y, 95, 70 + y), fill=WOOD_LIGHT, outline=OUTLINE, width=_s(1.2)
-    )
-    draw.rectangle(_box(34, 56 + y, 94, 68 + y), fill=KEY_WHITE, outline=None)
+    # Straight-on traditional upright. Decorative molding and inset panels
+    # articulate the woodwork without introducing a side or top plane.
+    draw.rounded_rectangle(_box(24, 25, 104, 86), radius=_s(2.5),
+                           fill=WOOD_DARK, outline=OUTLINE, width=_s(1.6))
+    draw.rounded_rectangle(_box(21, 22, 107, 28), radius=_s(1.5),
+                           fill=WOOD_MID, outline=OUTLINE, width=_s(1.4))
+    draw.line(_poly([(24, 24), (104, 24)]), fill=WOOD_LIGHT, width=_s(0.9))
+    for x1, x2 in ((26, 32), (96, 102)):
+        draw.rounded_rectangle(_box(x1, 29, x2, 84), radius=_s(1.2),
+                               fill=WOOD_MID, outline=OUTLINE, width=_s(0.7))
+        draw.line(_poly([(x1 + 1.4, 32), (x1 + 1.4, 82)]), fill=WOOD_LIGHT, width=_s(0.7))
 
-    # Individual white and black keys.
-    for x in range(36, 94, 8):
-        draw.line(_poly([(x, 56 + y), (x, 68 + y)]), fill=OUTLINE, width=_s(0.7))
-    for x in (40, 48, 64, 72, 80):
-        draw.rectangle(_box(x, 56 + y, x + 4, 63 + y), fill=KEY_BLACK, outline=None)
+    # Upper soundboard: a central raised panel and two narrow pilasters.
+    draw.rounded_rectangle(_box(34, 31, 94, 49), radius=_s(2),
+                           fill=WOOD_MID, outline=OUTLINE, width=_s(1))
+    draw.rounded_rectangle(_box(39, 34, 89, 46), radius=_s(1.5),
+                           fill=WOOD_DARK, outline=WOOD_LIGHT, width=_s(0.8))
+    draw.arc(_box(45, 35, 83, 49), 192, 348, fill=BRASS, width=_s(0.8))
+    draw.polygon(_poly([(64, 36), (67, 39), (64, 42), (61, 39)]), fill=BRASS)
+    for x in (42, 86):
+        draw.ellipse(_box(x - 0.9, 39, x + 0.9, 40.8), fill=BRASS)
+    draw.line(_poly([(35, 48), (93, 48)]), fill=WOOD_LIGHT, width=_s(0.7))
 
-    # Lid/side accents and front panel.
-    draw.line(_poly([(34, 34 + y), (94, 34 + y)]), fill=HIGHLIGHT, width=_s(1.5))
-    draw.arc(
-        _box(41, 32 + y, 87, 51 + y), start=190, end=350, fill=HIGHLIGHT, width=_s(1.2)
-    )
-    draw.rectangle(
-        _box(36, 72 + y, 92, 82 + y), fill=WOOD_MID, outline=OUTLINE, width=_s(1.0)
-    )
-    draw.line(_poly([(40, 77 + y), (88, 77 + y)]), fill=WOOD_LIGHT, width=_s(1.2))
+    # Open keyboard, drawn front-on. Fourteen white keys span two octaves;
+    # the black keys follow the actual repeating groups of two and three.
+    draw.rounded_rectangle(_box(22, 50, 106, 68), radius=_s(1.5),
+                           fill=WOOD_MID, outline=OUTLINE, width=_s(1.3))
+    draw.rectangle(_box(28, 53, 100, 65), fill=KEY_WHITE, outline=OUTLINE, width=_s(0.8))
+    left, key_width = 29.0, 5.0
+    for i in range(1, 14):
+        x = left + i * key_width
+        draw.line(_poly([(x, 54), (x, 64.5)]), fill=WOOD_LIGHT, width=_s(0.6))
+    for i in (1, 2, 4, 5, 6, 8, 9, 11, 12, 13):
+        x = left + i * key_width
+        draw.rounded_rectangle(_box(x - 1.55, 53.4, x + 1.55, 60.7), radius=_s(0.5), fill=KEY_BLACK)
+    draw.line(_poly([(24, 66.5), (104, 66.5)]), fill=WOOD_LIGHT, width=_s(0.8))
 
-    # Little feet / casters.
-    draw.rectangle(
-        _box(32, 86 + y, 42, 92 + y), fill=WOOD_DARK, outline=OUTLINE, width=_s(1.0)
-    )
-    draw.rectangle(
-        _box(86, 86 + y, 96, 92 + y), fill=WOOD_DARK, outline=OUTLINE, width=_s(1.0)
-    )
-    draw.ellipse(_box(33, 90 + y, 41, 95 + y), fill=BRASS, outline=OUTLINE)
-    draw.ellipse(_box(87, 90 + y, 95, 95 + y), fill=BRASS, outline=OUTLINE)
-
-    # Impact-facing outline/chips so it still reads under motion blur / explosion.
-    draw.line(_poly([(26, 87 + y), (102, 87 + y)]), fill=OUTLINE, width=_s(1.1))
-    draw.line(
-        _poly([(97, 35 + y), (101, 41 + y), (97, 46 + y)]),
-        fill=HIGHLIGHT,
-        width=_s(1.1),
-    )
-
+    # Lower kickboard and period brass foot pedals.
+    draw.rounded_rectangle(_box(34, 70, 94, 82), radius=_s(1.5),
+                           fill=WOOD_MID, outline=OUTLINE, width=_s(0.9))
+    draw.rounded_rectangle(_box(39, 73, 89, 79), radius=_s(1),
+                           fill=WOOD_DARK, outline=WOOD_LIGHT, width=_s(0.7))
+    draw.rectangle(_box(24, 83, 104, 86), fill=WOOD_MID, outline=OUTLINE, width=_s(0.8))
+    for x in (60, 64, 68):
+        draw.line(_poly([(x, 84), (x, 89)]), fill=OUTLINE, width=_s(2.2))
+        draw.rounded_rectangle(_box(x - 1, 86.5, x + 1.4, 90), radius=_s(0.6), fill=BRASS)
+    for x in (33, 95):
+        draw.polygon(_poly([(x - 5, 85), (x + 5, 85), (x + 3, 92), (x - 3, 92)]),
+                     fill=WOOD_MID, outline=OUTLINE)
+        draw.line(_poly([(x - 2, 87), (x - 1.5, 91)]), fill=WOOD_LIGHT, width=_s(0.8))
+        draw.ellipse(_box(x - 3, 90, x + 3, 95), fill=BRASS, outline=OUTLINE, width=_s(1))
+        draw.line(_poly([(x - 1.5, 92), (x + 1.5, 92)]), fill=KEY_WHITE, width=_s(0.6))
     return img.resize(FRAME_SIZE, Image.Resampling.LANCZOS)
 
 
@@ -202,5 +199,4 @@ def render_canonical(out_dir: str | Path, **opts) -> Path:
         _draw_frame,
         Path(out_dir),
         frame_size=FRAME_SIZE,
-        label_width=124,
     )

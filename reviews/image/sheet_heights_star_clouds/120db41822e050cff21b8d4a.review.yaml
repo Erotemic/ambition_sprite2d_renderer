@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:heights_star_clouds
+  products:
+  - path: sprites/heights_star_clouds_actor.ron
+    sha256: 4eddc72e5734e2ee04e39f17b7290290493790f882291660a86298aff167f739
+  - path: sprites/heights_star_clouds_spritesheet.png
+    sha256: bc17d7d9403470d8142e90cb4b39eee4603a10745d124ff7931055b00b0813be
+  - path: sprites/heights_star_clouds_spritesheet.ron
+    sha256: d152e6351fd2c1d3bc9dd8fcf0b68b3a13d2c02d5319555f866523ce2034ef13
+  - path: sprites/heights_star_clouds_spritesheet.yaml
+    sha256: 334acddbef22fe1696f1c6b698fe9b54cd3127453d488167e00a1c7e4117c81a
+  - path: sprites_0_25x/heights_star_clouds_spritesheet.png
+    sha256: 578791e2a9db7f167840962ceb5222fe6ddb2ab26342b602b7839495566d206d
+  - path: sprites_0_25x/heights_star_clouds_spritesheet.ron
+    sha256: 0f23ea0f8795b0361143c0110d294755019e0fb526ad12da66d62b290f75a6f7
+  - path: sprites_0_5x/heights_star_clouds_spritesheet.png
+    sha256: 3e2eb048df747b5c9fa01763a3ed4284e39e3da578e8dfa8a43c9ab6d3478969
+  - path: sprites_0_5x/heights_star_clouds_spritesheet.ron
+    sha256: 876e47b67bd3397164c76f1b938c80ba211b82e6494fedc6f2256c8be334d786
+  - path: sprites_potato/heights_star_clouds_spritesheet.png
+    sha256: 64732a14242c9b2dcaa977ac0a1fbfae4045670d740c42daedceb00887487bb6
+  - path: sprites_potato/heights_star_clouds_spritesheet.ron
+    sha256: 4cbbe92f8c8877257b3ef36d7ef629fdcfb9f48e3d1f352c93c7b3bf48ace297
+  kind: image
+  id: sheet:heights_star_clouds
+  title: Heights Star Clouds
+  version_id: 120db41822e050cff21b8d4a6533e43a59236332c74c0c73e1f15a217302a333
+  family: prop
+  category: props
+  generator: target:heights_star_clouds
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: needs prop split
+  issues: []
+  created_at: '2026-11-30T03:48:11Z'
+  updated_at: '2026-11-30T03:48:11Z'
+  reviewed_at: '2026-11-30T03:48:11Z'
+history: []

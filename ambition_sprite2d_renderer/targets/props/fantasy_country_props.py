@@ -2,8 +2,15 @@
 
 from __future__ import annotations
 
+import math
+
 from ._district_props import Piece, targets
-from ._town_kit import box
+from ._town_kit import box, scale
+
+
+STONE_EDGE = (49, 54, 56)
+ALPINE_STONE = (100, 119, 126)
+BURIAL_STONE = (121, 112, 94)
 
 
 def polygon(canvas, points, color):
@@ -18,82 +25,211 @@ def oval(canvas, x, y, rx, ry, color):
     canvas.put(canvas.mask(lambda pen: pen.ellipse(x, y, rx, ry)), color)
 
 
-def grave_niche(canvas, _):
-    arch = [(3, 111), (8, 43), (26, 20), (48, 6), (83, 4), (111, 21),
-            (123, 42), (126, 111)]
-    polygon(canvas, arch, (92, 90, 86))
-    polygon(canvas, [(20, 102), (24, 46), (44, 24), (76, 20), (100, 36),
-                     (108, 57), (110, 102)], (42, 45, 49))
-    for seam in [[(8, 55), (24, 60)], [(13, 83), (23, 80)], [(23, 22), (40, 33)],
-                 [(50, 6), (54, 22)], [(81, 6), (77, 20)], [(113, 25), (97, 37)],
-                 [(121, 63), (106, 64)], [(123, 93), (108, 87)]]:
-        line(canvas, seam, 2, (60, 64, 63))
-    polygon(canvas, [(34, 108), (39, 84), (74, 78), (96, 89), (93, 109)], (113, 106, 92))
-    line(canvas, [(39, 84), (74, 78), (95, 89)], 2, (153, 141, 114))
-    line(canvas, [(61, 14), (65, 9), (70, 15)], 2, (182, 159, 113))
-    for x, y in [(12, 102), (109, 89), (120, 106), (21, 95)]:
-        oval(canvas, x, y, 5, 3, (85, 100, 75))
+def rect(canvas, x0, y0, x1, y1, color):
+    canvas.put(canvas.mask(box(x0, y0, x1, y1)), color)
 
 
-def strata(canvas, _):
-    outline = [(0, 118), (4, 68), (21, 46), (25, 32), (58, 18),
-               (94, 8), (127, 23), (137, 50), (134, 72), (143, 119)]
-    silhouette = canvas.mask(lambda pen: pen.poly(outline))
-    canvas.put(silhouette, (87, 100, 110))
-    for y, col in [(34, (130, 146, 151)), (49, (101, 115, 121)),
-                   (64, (141, 142, 131)), (78, (72, 90, 101)),
-                   (96, (113, 122, 119)), (111, (67, 78, 83))]:
-        points = [(0, y + 22), (32, y + 8), (60, y + 1), (110, y - 12), (144, y - 5)]
-        canvas.put(canvas.mask(lambda pen: pen.line(points, 7)) * silhouette, col)
-    for points in [[(32, 56), (45, 62), (42, 82)], [(92, 29), (94, 53), (78, 68)],
-                   [(114, 85), (101, 94), (98, 111)]]:
-        line(canvas, points, 1.6, (61, 74, 83))
-    rng = canvas.rand("talus")
-    for _ in range(21):
-        x, y = rng.uniform(6, 138), rng.uniform(103, 118)
-        oval(canvas, x, y, rng.uniform(2, 6), rng.uniform(1, 4), (112, 123, 127))
+def stone_face(c, points, color, tag, *, bevel=1.5, wear=True):
+    """Draw a stone with inset edges and light on the upper left face."""
+    m = c.mask(lambda p: p.poly(points))
+    c.put(m, scale(color, .53))
+    cx = sum(x for x, _ in points) / len(points)
+    cy = sum(y for _, y in points) / len(points)
+    inner = []
+    for x, y in points:
+        d = math.hypot(x-cx, y-cy)
+        t = min(.22, bevel / max(d, .01))
+        inner.append((x+(cx-x)*t, y+(cy-y)*t))
+    c.put(c.mask(lambda p: p.poly(inner)) * m, color)
+    # The winding of the polygon gives the outward edge normal.
+    winding = sum(x0*y1-y0*x1 for (x0,y0),(x1,y1) in zip(points,points[1:]+points[:1]))
+    for i, (a, b) in enumerate(zip(points, points[1:]+points[:1])):
+        dx, dy = b[0]-a[0], b[1]-a[1]
+        normal_light = (dx-dy) * (1 if winding > 0 else -1) / max(math.hypot(dx,dy), .01)
+        shade = scale(color, 1.32 if normal_light > .15 else .69)
+        c.put(c.mask(lambda p: p.poly([a,b,inner[(i+1)%len(inner)],inner[i]]))*m, shade)
+    if wear:
+        rng = c.rand(tag, "stone wear")
+        x0,x1 = min(x for x,_ in points),max(x for x,_ in points)
+        y0,y1 = min(y for _,y in points),max(y for _,y in points)
+        scratches = [(rng.uniform(x0,x1),rng.uniform(y0,y1),rng.uniform(.8,3.8)) for _ in range(8)]
+        c.put(c.mask(lambda p: [p.line([(x,y),(x+d,y-.5)],.55) for x,y,d in scratches])*m, scale(color,.77), .63)
+    return m
 
 
-def pines(canvas, _):
-    for x, top, span, dark in [(96, 4, 33, (56, 89, 88)), (48, 24, 29, (61, 95, 89)),
-                               (119, 60, 24, (68, 101, 93)), (22, 83, 18, (71, 111, 99))]:
-        line(canvas, [(x, top + 16), (x - 2, 156)], 4, (82, 86, 73))
-        height = 150 - top
-        for scale, depth in [(0.49, 0.22), (0.66, 0.41), (0.85, 0.60), (1, 0.79)]:
-            y = top + height * depth
-            w = span * scale
-            polygon(canvas, [(x, y - height * 0.23), (x - w, y), (x - w * 0.38, y + 3),
-                             (x, y - 1), (x + w, y + 6), (x + w * 0.43, y - 8)], dark)
-            line(canvas, [(x - w * 0.66, y - 2), (x - 3, y - height * 0.12)], 1.3, (109, 140, 123))
+def rock_surface(c, outline, facets, color, tag):
+    """Draw rock faces and a shared pattern of sediment and fractures."""
+    m = c.mask(lambda p:p.poly(outline))
+    c.put(m, color)
+    for pts, value in facets:
+        c.put(c.mask(lambda p:p.poly(pts))*m, scale(color,value))
+    c.tone(m*(c.noise((tag,"grain"),23,17,3)-.5), .21)
+    return m
 
 
-def shelter_face(canvas, _):
-    polygon(canvas, [(1, 131), (8, 88), (44, 58), (58, 31), (105, 7),
-                     (172, 16), (195, 47), (222, 56), (231, 130)], (91, 107, 116))
-    polygon(canvas, [(68, 129), (69, 83), (84, 54), (112, 43), (143, 52),
-                     (155, 70), (171, 130)], (42, 54, 62))
-    for points in [[(9, 103), (43, 78), (66, 70)], [(65, 44), (110, 19), (166, 28)],
-                   [(150, 45), (183, 48), (219, 74)], [(167, 89), (201, 92), (224, 104)]]:
-        line(canvas, points, 3, (143, 154, 155))
-    for x, y, r in [(27, 122, 15), (49, 122, 12), (186, 119, 16), (217, 122, 12)]:
-        oval(canvas, x, y, r, 7, (113, 123, 117))
+def crack(c, pts, clip, color=STONE_EDGE, width=1.25):
+    c.put(c.mask(lambda p:p.line(pts,width))*clip, color, .89)
+    c.put(c.mask(lambda p:p.line([(x-.7,y+.65) for x,y in pts],.65))*clip,(172,180,171),.58)
 
 
-def junk_heap(canvas, _):
-    for x, y, rx, ry, color in [(31, 84, 27, 15, (97, 89, 83)), (126, 86, 34, 13, (95, 82, 73)),
-                                (87, 87, 39, 10, (78, 78, 75))]:
-        oval(canvas, x, y, rx, ry, color)
-    for x0, y0, x1, y1, color in [(29, 38, 79, 90, (111, 114, 104)),
-                                   (55, 25, 96, 72, (132, 115, 94)),
-                                   (104, 61, 148, 91, (116, 105, 91))]:
-        canvas.put(canvas.mask(box(x0, y0, x1, y1)), color)
-        line(canvas, [(x0 + 2, y1 - 2), (x0 + 2, y0 + 2), (x1 - 3, y0 + 2)], 2, (153, 146, 122))
-    canvas.put(canvas.mask(box(61, 31, 88, 47)), (50, 61, 59))
-    for x in (40, 48, 91, 113, 135):
-        oval(canvas, x, 83, 3, 3, (60, 59, 54))
-    line(canvas, [(12, 96), (34, 92), (50, 95), (57, 79), (78, 79), (100, 96), (150, 98)], 2, (66, 58, 54))
-    line(canvas, [(39, 44), (34, 60), (51, 68), (51, 88), (61, 94)], 2, (56, 53, 47))
-    line(canvas, [(107, 65), (136, 65)], 2, (57, 56, 52))
+def lichen(c, x, y, r, clip, tag):
+    rng=c.rand(tag,"lichen")
+    spots=[(x,y,r)]
+    for _ in range(7):
+        a=rng.uniform(0,math.tau);d=rng.uniform(.3,1.1)*r
+        spots.append((x+math.cos(a)*d,y+math.sin(a)*d*.64,rng.uniform(.24,.65)*r))
+    c.put(c.mask(lambda p:[p.ellipse(px,py,s,s*.63) for px,py,s in spots])*clip,(102,119,80),.86)
+    c.put(c.mask(lambda p:[p.ellipse(px-s*.18,py-s*.12,s*.63,s*.37) for px,py,s in spots])*clip,(177,183,129),.77)
+
+
+def rubble(c,x,y,rx,h,tag,color=ALPINE_STONE):
+    pts=[(x-rx,y),(x-rx*.9,y-h*.43),(x-rx*.4,y-h),(x+rx*.46,y-h*.88),(x+rx,y-h*.29),(x+rx*.75,y)]
+    m=stone_face(c,pts,color,tag,bevel=.9)
+    polygon(c,[(x-rx*.4,y-h),(x+rx*.46,y-h*.88),(x+rx*.22,y-h*.4),(x-rx*.65,y-h*.35)],scale(color,1.19))
+    polygon(c,[(x+rx*.46,y-h*.88),(x+rx,y-h*.29),(x+rx*.75,y),(x+rx*.22,y-h*.4)],scale(color,.72))
+    return m
+
+
+def arch_blocks(c, cx, spring, rx, ry, thick, bottom, color, tag, *, count=11):
+    """Draw the voussoirs and courses around an open passage."""
+    rng=c.rand(tag,"masonry")
+    def pt(a,xr,yr):return cx+xr*math.cos(a),spring-yr*math.sin(a)
+    # Put recessed mortar behind the stones. Keep the passage transparent.
+    angles = [math.pi*i/(count*3) for i in range(count*3+1)]
+    polygon(c, [pt(a,rx-1,ry-1) for a in angles] +
+            [pt(a,rx-thick+.5,ry-thick+.5) for a in reversed(angles)],
+            scale(color,.46))
+    for side in (-1,1):
+        # The courses have slightly different heights and offset joints.
+        x0,x1=sorted((cx+side*(rx-thick),cx+side*rx))
+        rect(c,x0+.5,spring,x1-.5,bottom,scale(color,.46))
+        y=spring; i=0
+        while y<bottom:
+            y1=min(bottom,y+rng.uniform(13,20));shift=rng.uniform(-.8,.8)
+            pts=[(x0+shift,y+.5),(x1-.5+shift,y),(x1+shift,y1-.6),(x0+.5+shift,y1)]
+            stone_face(c,pts,scale(color,rng.uniform(.91,1.12)),(tag,side,i));y=y1;i+=1
+    for i in range(count):
+        a,b=math.pi*i/count,math.pi*(i+1)/count
+        pad=.012
+        pts=[pt(a+pad,rx,ry),pt((a+b)*.5,rx+.35,ry+.35),pt(b-pad,rx,ry),pt(b-pad,rx-thick,ry-thick),pt(a+pad,rx-thick,ry-thick)]
+        stone_face(c,pts,scale(color,rng.uniform(.88,1.13)),(tag,"arch",i),bevel=1.25)
+    # The keystone and plinths make the stone support clear.
+    stone_face(c,[(cx-thick*.37,spring-ry-1),(cx+thick*.37,spring-ry-1),(cx+thick*.27,spring-ry+thick+2),(cx-thick*.27,spring-ry+thick+2)],scale(color,1.15),(tag,"key"))
+    for side in (-1,1):
+        a,b=sorted((cx+side*(rx-thick),cx+side*rx))
+        stone_face(c,[(a-1.5,bottom-7),(b+1.5,bottom-7),(b+2,bottom),(a-2,bottom)],scale(color,.9),(tag,"foot",side),bevel=1)
+
+
+def grave_niche(c, _):
+    # A stone-lined recess, with a low burial chest under the arch.
+    outer=[(4,110),(5,54),(13,33),(28,17),(49,6),(78,5),(99,13),(117,29),(124,54),(124,110)]
+    m=rock_surface(c,outer,[( [(5,54),(13,33),(28,17),(49,6),(63,8),(19,47),(13,110),(4,110)],1.2), ([(78,5),(99,13),(117,29),(124,54),(124,110),(108,110),(110,42)],.7)],BURIAL_STONE,"grave")
+    polygon(c,[(22,109),(22,53),(33,34),(49,22),(76,21),(92,31),(106,53),(106,109)],(41,43,43))
+    polygon(c,[(31,107),(31,57),(43,39),(61,32),(80,36),(97,55),(97,107)],(56,55,51))
+    for y in (61,79,97):line(c,[(32,y),(96,y+1)],.8,(44,44,41))
+    arch_blocks(c,64,55,56,48,15,110,BURIAL_STONE,"niche")
+    # The chest lid has a top, bevel and front plane.
+    stone_face(c,[(35,94),(91,94),(91,108),(35,108)],(115,105,83),"niche chest")
+    polygon(c,[(32,94),(40,86),(83,84),(95,91),(90,98),(36,98)],(151,139,109))
+    line(c,[(33,94),(40,87),(82,85)],1.15,(193,178,139))
+    line(c,[(37,99),(90,99)],1.35,(73,65,52))
+    for x in (46,64,82):
+        line(c,[(x-3,103),(x,100),(x+3,103),(x,106),(x-3,103)],.8,(180,154,102))
+    for x,y,r in [(14,94,3.8),(112,95,4),(30,24,2.4)]:lichen(c,x,y,r,m,(x,y))
+
+
+def strata(c, _):
+    outline=[(1,119),(5,72),(20,54),(27,32),(47,23),(76,12),(95,8),(119,18),(132,32),(138,52),(133,76),(142,119)]
+    m=rock_surface(c,outline,[([(5,72),(20,54),(27,32),(47,23),(76,12),(95,8),(119,18),(105,40),(53,60),(27,81)],1.23), ([(105,40),(119,18),(132,32),(138,52),(133,76),(142,119),(110,119),(98,85)],.72), ([(1,119),(5,72),(27,81),(53,60),(76,77),(70,119)],.87)],ALPINE_STONE,"strata")
+    # The sediment bends at the fracture between the front and side faces.
+    for i,(y,col) in enumerate([(37,(144,157,157)),(52,(83,102,113)),(67,(156,151,130)),(83,(79,97,104)),(101,(125,134,132))]):
+        pts=[(0,y+21),(22,y+13),(50,y+3),(75,y-4),(105,y-12),(143,y-2)]
+        c.put(c.mask(lambda p:p.line(pts,5.2 if i%2==0 else 3.2))*m,col,.8)
+        c.put(c.mask(lambda p:p.line([(x,y-2) for x,y in pts],.7))*m,scale(col,1.23),.8)
+    for pts in [[(39,28),(34,47),(45,61),(41,83),(53,105)],[(96,10),(92,33),(104,40),(97,67),(110,86),(107,117)],[(12,91),(24,88),(34,99)]]:crack(c,pts,m)
+    for i,(x,y,r,h) in enumerate([(11,118,10,8),(30,119,13,12),(58,119,7,6),(121,119,13,13),(135,119,6,6)]):rubble(c,x,y,r,h,("talus",i),scale(ALPINE_STONE,.9+i*.04))
+    for x,y,r in [(27,62,3.5),(74,79,4.5),(111,101,4)]:lichen(c,x,y,r,m,(x,y))
+
+
+def _pine(c,x,top,height,span,tag,color):
+    rng=c.rand(tag,"pine");floor=top+height
+    # Taper the trunk and join the root flare to the trunk.
+    polygon(c,[(x-4,floor),(x-2,top+height*.12),(x+1,top+height*.12),(x+3,floor-3),(x+7,floor),(x+2,floor-1),(x-1,floor)],(78,75,61))
+    line(c,[(x-2,floor-2),(x-1,top+height*.26)],.9,(137,124,94))
+    # Draw the low boughs first. Upper boughs overlap the branch bases.
+    for i in reversed(range(7)):
+        t=(i+1)/8;y=top+height*(.11+.79*t);w=span*(.17+.83*t)*rng.uniform(.87,1.1)
+        tip=y-height*(.17 if i else .13)
+        left=[(x,tip),(x-w*.22,y-height*.065),(x-w*.49,y-height*.035),(x-w*.46,y-height*.018),(x-w*.77,y-height*.004),(x-w*.69,y+1),(x-w,y+height*.025),(x-w*.57,y+height*.039),(x-w*.39,y+height*.024),(x-w*.25,y+height*.047),(x,y+height*.025)]
+        right=[(x,tip),(x+w*.22,y-height*.068),(x+w*.53,y-height*.032),(x+w*.48,y-height*.016),(x+w*.77,y),(x+w*.71,y+height*.017),(x+w*.94,y+height*.039),(x+w*.51,y+height*.05),(x+w*.34,y+height*.029),(x+w*.13,y+height*.048),(x,y+height*.025)]
+        polygon(c,left+right[::-1],scale(color,.72+i*.022))
+        polygon(c,left,scale(color,1.13-i*.022))
+        polygon(c,[(x,tip),(x-w*.25,y-height*.04),(x-w*.67,y+height*.02),(x-w*.29,y+height*.007),(x,y-height*.012)],scale(color,1.26-i*.018))
+        line(c,[(x-w*.55,y+height*.012),(x-w*.23,y-height*.022),(x,y-height*.063)],.65,scale(color,1.43-i*.018))
+        for j in range(3):
+            u=rng.uniform(.15,.8);s=rng.choice((-1,1));a=x+s*w*u;b=y-height*.02+u*height*.036
+            line(c,[(a,b),(a+s*w*.1,b-height*.025)],.65,scale(color,1.08 if s<0 else .88))
+    polygon(c,[(x,top),(x-4,top+height*.115),(x-1,top+height*.097),(x-7,top+height*.17),(x,top+height*.145),(x+7,top+height*.18),(x+3,top+height*.095)],scale(color,1.06))
+
+
+def pines(c, _):
+    _pine(c,99,4,150,32,"far tall",(64,105,100))
+    _pine(c,48,24,132,29,"near tall",(58,99,84))
+    _pine(c,118,60,96,22,"far short",(74,116,100))
+    _pine(c,24,82,74,19,"near short",(77,120,92))
+
+
+def shelter_face(c, _):
+    outline=[(2,131),(9,95),(23,75),(43,58),(56,35),(82,16),(106,7),(145,10),(173,17),(195,46),(221,57),(230,88),(230,131)]
+    facets=[([(2,131),(9,95),(23,75),(43,58),(56,35),(82,16),(106,7),(145,10),(140,31),(91,47),(52,76),(26,131)],1.19), ([(145,10),(173,17),(195,46),(221,57),(230,88),(230,131),(194,131),(179,82),(159,45),(140,31)],.72), ([(26,131),(52,76),(91,47),(140,31),(159,45),(179,82),(194,131)],.93)]
+    m=rock_surface(c,outline,facets,ALPINE_STONE,"shelter")
+    # Rock layers run around the natural opening, not across the cave mouth.
+    for y,w,col in [(44,3,(139,150,149)),(65,5,(124,138,141)),(90,3,(83,102,112)),(115,3,(134,144,138))]:
+        pts=[(0,y+38),(40,y+16),(78,y+2),(137,y-14),(178,y-8),(233,y+22)]
+        c.put(c.mask(lambda p:p.line(pts,w))*m,col,.75)
+    for pts in [[(58,35),(63,49),(45,77),(53,101),(39,130)],[(147,12),(140,31),(159,45),(156,68)],[(201,52),(191,74),(207,95),(203,130)]]:crack(c,pts,m)
+    mouth=[(66,131),(68,94),(74,77),(81,58),(104,46),(126,44),(143,53),(158,75),(166,99),(171,131)]
+    polygon(c,mouth,(38,46,51))
+    polygon(c,[(72,130),(76,95),(88,70),(110,57),(129,59),(146,77),(157,105),(160,131)],(24,31,37))
+    polygon(c,[(66,131),(68,94),(74,77),(81,58),(104,46),(111,47),(87,66),(78,87),(76,110),(77,131)],(134,149,150))
+    polygon(c,[(126,44),(143,53),(158,75),(166,99),(171,131),(160,131),(151,97),(143,77),(130,62),(110,57)],(62,76,85))
+    line(c,[(77,89),(81,69),(92,56),(108,48)],1.5,(169,179,174))
+    for i,(x,y,r,h) in enumerate([(15,130,12,13),(36,131,18,19),(52,130,10,10),(183,131,10,12),(201,131,17,21),(221,131,8,9)]):rubble(c,x,y,r,h,("shelter rubble",i),scale(ALPINE_STONE,.91+i*.025))
+    for x,y,r in [(33,88,4),(57,64,4.5),(185,100,5),(117,24,4)]:lichen(c,x,y,r,m,(x,y))
+
+
+def junk_heap(c, _):
+    # The imported wreckage is recognizable even when it is damaged.
+    for i,(x,y,r,h) in enumerate([(20,98,17,15),(48,98,23,16),(85,98,29,12),(133,98,25,19)]):rubble(c,x,y,r,h,("junk base",i),(96,91,80))
+    # A broken sheet-metal cabinet with a dented side and an open panel.
+    polygon(c,[(24,40),(57,32),(81,40),(78,89),(27,94),(15,80)],(50,57,54))
+    polygon(c,[(24,40),(57,32),(81,40),(49,50)],(149,148,123))
+    polygon(c,[(49,50),(81,40),(78,89),(48,94)],(82,91,84))
+    polygon(c,[(24,40),(49,50),(48,94),(17,80)],(109,119,109))
+    polygon(c,[(26,47),(43,54),(43,83),(24,77)],(42,51,48))
+    for y in (59,65,71):line(c,[(28,y),(40,y+4)],1.4,(158,142,96))
+    line(c,[(49,51),(48,92)],1.2,(161,162,142))
+    for x,y in [(53,54),(75,47),(72,84),(53,88)]:oval(c,x,y,1.2,1.2,(42,46,43))
+    # A salvaged CRT with a cracked screen, depth and ventilation slots.
+    polygon(c,[(54,30),(60,19),(103,16),(120,30),(122,66),(109,76),(56,75),(49,62)],(49,53,49))
+    polygon(c,[(60,19),(103,16),(120,30),(108,33),(58,32)],(170,159,132))
+    polygon(c,[(108,33),(120,30),(122,66),(109,76)],(105,104,88))
+    polygon(c,[(54,30),(108,33),(109,76),(56,75),(49,62)],(143,137,110))
+    c.put(c.mask(lambda p:p.poly([(60,37),(96,39),(101,44),(101,61),(96,66),(61,65),(56,60),(56,43)])),(34,51,51))
+    polygon(c,[(60,39),(94,41),(98,45),(97,59),(64,63),(58,59),(58,44)],(57,83,79))
+    line(c,[(60,42),(60,57),(64,60)],1.1,(122,156,139))
+    line(c,[(78,41),(75,50),(82,54),(78,65)],.85,(25,39,39));line(c,[(75,50),(66,55)],.7,(25,39,39))
+    for x in (63,69,75,81,87):line(c,[(x,70),(x+3,70)],1.0,(72,72,60))
+    oval(c,102,70,1.5,1.5,(196,148,73))
+    # The disconnected wheel has a visible rim and a dark rubber tire.
+    oval(c,132,80,17,17,(44,47,45));oval(c,132,80,12,12,(119,123,113));oval(c,132,80,8,8,(62,72,69));oval(c,132,80,3.4,3.4,(165,159,137))
+    for i in range(5):
+        a=i*math.tau/5;line(c,[(132+4*math.cos(a),80+4*math.sin(a)),(132+11*math.cos(a),80+11*math.sin(a))],2.0,(142,145,134))
+    polygon(c,[(74,82),(102,78),(111,85),(103,97),(75,96)],(126,116,87));line(c,[(76,83),(101,80),(108,85)],1.1,(185,168,116))
+    # Cables drape over the damaged cabinet and terminate at the pile.
+    for path,col in [([(64,73),(65,83),(58,90),(61,96),(86,96),(91,90)],(43,43,39)), ([(114,62),(119,70),(110,82),(112,94),(125,97)],(86,57,43))]:
+        line(c,path,2.7,(42,44,40));line(c,[(x-.4,y-.5) for x,y in path],1,col)
+    for x,y in [(91,90),(125,97)]:line(c,[(x,y),(x+4,y-1)],1.8,(180,139,77))
 
 
 PIECES = {

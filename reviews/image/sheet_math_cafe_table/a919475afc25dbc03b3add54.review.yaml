@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_cafe_table
+  products:
+  - path: sprites/math_cafe_table_actor.ron
+    sha256: 5432342f1951ae3cbc987e92e415aa54a4c3d79bd12d8e2e6646a0ba95c013df
+  - path: sprites/math_cafe_table_spritesheet.png
+    sha256: 1b5850be855e84e5f02c58b1b53df2f36964c977fbdbe7ff62632b8f292ec7d0
+  - path: sprites/math_cafe_table_spritesheet.ron
+    sha256: d382b2e2af4bf76886544e397437fdfae616d600b510db7fe72f7db150b2672f
+  - path: sprites/math_cafe_table_spritesheet.yaml
+    sha256: eeb24458ed031fb5f5c5bfb515029ca4c033e378c98e23a37d6dc61f6ad7c018
+  - path: sprites_0_25x/math_cafe_table_spritesheet.png
+    sha256: 629dbaae3a8114f696913203e379d35b04ac5018a2c261512f23c60a815912e7
+  - path: sprites_0_25x/math_cafe_table_spritesheet.ron
+    sha256: bb502d852bc712bf541ac6af5f4cf1a395010f1b01f98ea608e289fc322c08e2
+  - path: sprites_0_5x/math_cafe_table_spritesheet.png
+    sha256: 30cd632060deb4f558c33b8ae7a6fac12495ce7045002973fe838c9e35996741
+  - path: sprites_0_5x/math_cafe_table_spritesheet.ron
+    sha256: c91efca6e9e48c46a576e7b0ca5720c7a47fd4a25b1fee3c19e60b2cc61b4555
+  - path: sprites_potato/math_cafe_table_spritesheet.png
+    sha256: 28b9e27d210dbd049c7164420f6d7065f8494313960464042b53c9c95c4e9a19
+  - path: sprites_potato/math_cafe_table_spritesheet.ron
+    sha256: 4588cfcc34ed2daf733825b2c32fb3e19c4ff1dc1accf9621bc4b17078e875c7
+  kind: image
+  id: sheet:math_cafe_table
+  title: Math Cafe Table
+  version_id: a919475afc25dbc03b3add549ef784d8fbabee02ef71577dd070cd138f96ef13
+  family: prop
+  category: props
+  generator: target:math_cafe_table
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: needs prop split and polish
+  issues: []
+  created_at: '2026-11-30T03:49:39Z'
+  updated_at: '2026-11-30T03:49:39Z'
+  reviewed_at: '2026-11-30T03:49:39Z'
+history: []

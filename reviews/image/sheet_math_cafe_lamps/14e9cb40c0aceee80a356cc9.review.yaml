@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_cafe_lamps
+  products:
+  - path: sprites/math_cafe_lamps_actor.ron
+    sha256: facec60b13c1592855c85d9ce957e275f81a651c1906e9634b41ec48afb0cb68
+  - path: sprites/math_cafe_lamps_spritesheet.png
+    sha256: 9f135c295e27a6dd0a4164563b92df01905fbf46a7626aeb8a91b1487b09ee75
+  - path: sprites/math_cafe_lamps_spritesheet.ron
+    sha256: aa012ef47aa282ae9e570910a5f6d82acf3280ba37b47a4b62cfd925783aa92e
+  - path: sprites/math_cafe_lamps_spritesheet.yaml
+    sha256: a133f495f8af5d8b7a27a3f2074049c712fda9149f1bc4ca0345389d22c3225a
+  - path: sprites_0_25x/math_cafe_lamps_spritesheet.png
+    sha256: 54aed3e484928c97607fa967782b97a6bbff5c9502995162951a2d01c3037913
+  - path: sprites_0_25x/math_cafe_lamps_spritesheet.ron
+    sha256: 75088f5d7358b1a11f22e4d86809c9939a9bbb591e3c16d70b29d428561de771
+  - path: sprites_0_5x/math_cafe_lamps_spritesheet.png
+    sha256: f8d410f38b16d9d68708233827c1dd7c3e6f3bb9a06ef7d5fdd0f7796b0cf754
+  - path: sprites_0_5x/math_cafe_lamps_spritesheet.ron
+    sha256: 4c040ab01ac144bdff71aa4308d9d58e78ba4c4689939c728c93886d644fec08
+  - path: sprites_potato/math_cafe_lamps_spritesheet.png
+    sha256: 9655ea50e63a9a7c049c2f8868b3d7ff2da688bd2166011f1a6868cc78e726f0
+  - path: sprites_potato/math_cafe_lamps_spritesheet.ron
+    sha256: 5a5e181a8c0019ed04b3c7c3628c69c686c4314cbb27eeb2708c6cd3b2552d5c
+  kind: image
+  id: sheet:math_cafe_lamps
+  title: Math Cafe Lamps
+  version_id: 14e9cb40c0aceee80a356cc947a762bc03d8b1a29f70913075157033f9e713d5
+  family: prop
+  category: props
+  generator: target:math_cafe_lamps
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: needs prop split and polish
+  issues: []
+  created_at: '2026-11-30T03:48:57Z'
+  updated_at: '2026-11-30T03:48:57Z'
+  reviewed_at: '2026-11-30T03:48:57Z'
+history: []

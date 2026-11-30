@@ -373,15 +373,64 @@ def storehouse(c, k):
 
 
 def notice_board(c, k):
-    """The village notice board (the room's label says what it says)."""
+    """Draw the village notice board, its tiled canopy and pinned notices."""
     g = STREET
+    # Use the original post positions and ground line.
     for x in (2212, 2268):
-        post(c, x, g - 92, g, 5, CEDAR)
-    c.put(c.mask(box(2200, g - 92, 2280, g - 40)), CEDAR_LIGHT)
-    c.put(c.mask(lambda p: p.poly([(2192, g - 92), (2288, g - 92), (2276, g - 102), (2204, g - 102)])), TILE)
-    for i, (x, y) in enumerate(((2206, g - 86), (2232, g - 84), (2256, g - 88), (2216, g - 64), (2246, g - 62))):
-        c.put(c.mask(box(x, y, x + 20, y + 20)), PAPER if i % 2 else (240, 236, 224))
-        c.put(c.mask(lambda p: [p.rect(x + 3, yy, x + 17, yy + 0.8) for yy in np.arange(y + 4, y + 18, 3)]), (60, 50, 44), 0.7)
+        post(c, x, g - 92, g, 7, TIMBER)
+        post(c, x, g - 91, g, 4.6, CEDAR)
+        c.put(c.mask(box(x - 4, g - 6, x + 4, g)), TIMBER)
+    c.put(c.mask(box(2207, g - 38, 2273, g - 34)), TIMBER)
+    c.put(c.mask(box(2208, g - 38, 2272, g - 36.5)), CEDAR)
+    # A plank backing sits inside a separate wooden frame.
+    c.put(c.mask(box(2199, g - 93, 2281, g - 39)), TIMBER)
+    c.put(c.mask(box(2203, g - 89, 2277, g - 43)), CEDAR_LIGHT)
+    c.put(c.mask(lambda p: [p.rect(2204, g - 89 + 11*i, 2276, g - 88.4 + 11*i)
+                           for i in range(1, 4)]), scale(CEDAR, .8))
+    rng = c.rand("notice board grain")
+    c.put(c.mask(lambda p: [p.line([(x, y), (x + length*.45, y-.6),
+                                   (x + length, y)], .45)
+                           for x, y, length in [(rng.uniform(2205, 2260),
+                               rng.uniform(g-88, g-44), rng.uniform(5, 14))
+                               for _ in range(15)]]), CEDAR, .65)
+    # Vary the size, orientation and marks on the paper notices.
+    papers = ((2206, g-86, 20, 24, PLASTER, 1),
+              (2230, g-85, 19, 18, PAPER, -1),
+              (2253, g-87, 20, 26, (239, 232, 208), 0),
+              (2214, g-59, 23, 13, PAPER, -1),
+              (2241, g-65, 24, 18, PLASTER, 1))
+    for i, (x, y, w, h, colour, skew) in enumerate(papers):
+        pts = [(x, y+skew), (x+w, y), (x+w, y+h-2),
+               (x+w-2, y+h), (x, y+h+skew)]
+        c.put(c.mask(lambda p: p.poly([(a+.7,b+.8) for a,b in pts])), CEDAR)
+        c.put(c.mask(lambda p: p.poly(pts)), colour)
+        c.put(c.mask(lambda p: p.poly([(x+w-3,y+h),(x+w-3,y+h-3),
+                                       (x+w,y+h-2)])), scale(colour,.81))
+        c.put(c.mask(lambda p: p.ellipse(x+w/2, y+2, .85, .85)), TIMBER)
+        # Brush marks suggest notices without inventing readable Japanese text.
+        for j, xx in enumerate(range(x+4, x+w-2, 4)):
+            end = y + h - (4 if j % 3 else 7)
+            if end > y+5:
+                c.put(c.mask(lambda p: p.line([(xx,y+5),(xx+.4,y+8),
+                                                (xx-.3,end)], .65)), TIMBER, .7)
+        if i in (0, 2, 4):
+            c.put(c.mask(box(x+2, y+h-5, x+5, y+h-2)), VERMILION, .85)
+    c.put(c.mask(box(2198, g-43, 2282, g-39)), CEDAR)
+    c.put(c.mask(box(2198, g-43, 2282, g-42)), CEDAR_LIGHT)
+    for x in (2201, 2279):
+        for y in (g-87, g-41):
+            c.put(c.mask(lambda p: p.ellipse(x,y,1,1)), TIMBER)
+    # A small roof protects the board. Keep it within the original frame.
+    roof = [(2190,g-95),(2198,g-98),(2205,g-104),(2275,g-104),
+            (2282,g-98),(2290,g-95),(2288,g-91),(2192,g-91)]
+    c.put(c.mask(lambda p: p.poly(roof)), TIMBER)
+    tiles = c.mask(lambda p: p.poly([(2192,g-95),(2205,g-103),
+                                    (2275,g-103),(2288,g-95),(2287,g-93),(2193,g-93)]))
+    c.put(tiles, TILE)
+    c.put(c.mask(lambda p: [p.line([(x,g-103),(x-1.2,g-94)],.9)
+                             for x in range(2195,2290,6)]) * tiles, scale(TILE,.7))
+    c.put(c.mask(lambda p: p.line([(2206,g-104),(2274,g-104)],2.1)), TILE_LIGHT)
+    c.put(c.mask(lambda p: p.line([(2193,g-94),(2287,g-94)],1.3)), TILE_LIGHT)
 
 
 def watch_house(c, k):

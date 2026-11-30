@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:neural_logic_gates
+  products:
+  - path: sprites/neural_logic_gates_actor.ron
+    sha256: e424dd366268825a2f244b98c5b302f821d4802e08d4eab4034ed402410a4bc0
+  - path: sprites/neural_logic_gates_spritesheet.png
+    sha256: 22f2df9096ecb3daae33861b74195faa7d27374da8a4dfc2bd50ab7b09906fca
+  - path: sprites/neural_logic_gates_spritesheet.ron
+    sha256: b965dd65dd172c3dfba146d0476801814f8809b386dd5c1e9fc8b92e92daca7a
+  - path: sprites/neural_logic_gates_spritesheet.yaml
+    sha256: addc98e60f07d93bd395416e2e55d8b418d51c0b5b74b1fde6d642e45611c4ff
+  - path: sprites_0_25x/neural_logic_gates_spritesheet.png
+    sha256: f54a6e57835c21920e95345ab1f9636f4e0eb08c5309cd23ad8feb037d0bf5cb
+  - path: sprites_0_25x/neural_logic_gates_spritesheet.ron
+    sha256: ed2c7b1b5a97100120f889cc90dac2b9a49a2a95a669588393589b0028083702
+  - path: sprites_0_5x/neural_logic_gates_spritesheet.png
+    sha256: a092129d4595feb2f72ac04ee351d93389065123c18956810fe4840fc7cc1f76
+  - path: sprites_0_5x/neural_logic_gates_spritesheet.ron
+    sha256: 28f47cdbbf8620f917ed0d2d62b9c66209669da6e575744b4f4963d9a43a0f45
+  - path: sprites_potato/neural_logic_gates_spritesheet.png
+    sha256: 4f49056b60e43d47ed661cb38b82a4ad8529eba441856c6c616f4b91ad2a4f2f
+  - path: sprites_potato/neural_logic_gates_spritesheet.ron
+    sha256: 0f9800d01a9265692b596ca5da365ba900e89f91c8d5f750acbf5bb25861e5eb
+  kind: image
+  id: sheet:neural_logic_gates
+  title: Neural Logic Gates
+  version_id: 5657b52e444cb2b9f4a6b9311b9b9f0d3df625a380b1429dff5c2ba1247a4008
+  family: prop
+  category: props
+  generator: target:neural_logic_gates
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: needs prop split
+  issues: []
+  created_at: '2026-11-30T03:50:58Z'
+  updated_at: '2026-11-30T03:50:58Z'
+  reviewed_at: '2026-11-30T03:50:58Z'
+history: []

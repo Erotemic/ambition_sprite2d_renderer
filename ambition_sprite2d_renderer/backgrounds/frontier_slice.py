@@ -158,112 +158,10 @@ def frontier_rails(layer_key: str, art: Art) -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 
-def _stack(pen: Pen, u: float, foot: float, h: float, w: float) -> tuple[float, float]:
-    """A brick smelter stack with a band near its top; its mouth."""
-    pen.poly([(u - w * 0.6, foot), (u + w * 0.6, foot), (u + w * 0.45, foot - h), (u - w * 0.45, foot - h)])
-    pen.rect(u - w * 0.55, foot - h, u + w * 0.55, foot - h + w * 0.25)
-    return u, foot - h
-
-
-def _furnace_house(pen: Pen, u: float, foot: float, w: float, h: float) -> None:
-    """A long shed with a monitor roof (a raised strip of windows along it)."""
-    pen.rect(u, foot - h, u + w, foot)
-    pen.poly([(u - w * 0.02, foot - h), (u + w * 1.02, foot - h), (u + w * 0.8, foot - h * 1.3), (u + w * 0.2, foot - h * 1.3)])
-    pen.rect(u + w * 0.3, foot - h * 1.5, u + w * 0.7, foot - h * 1.3)
-
-
-def _crane(pen: Pen, u: float, foot: float, h: float, reach: float) -> None:
-    """A gantry crane's leg and its boom, a hook on a cable."""
-    pen.line([(u, foot), (u, foot - h)], 0.006)
-    pen.line([(u + 0.03, foot), (u + 0.03, foot - h)], 0.006)
-    for k in range(5):
-        y = foot - h * (k + 0.5) / 5
-        pen.line([(u, y), (u + 0.03, y - h * 0.08)], 0.003)
-    pen.rect(u - 0.01, foot - h - 0.012, u + reach, foot - h)
-    pen.line([(u + reach * 0.8, foot - h), (u + reach * 0.8, foot - h * 0.55)], 0.0015)
-    pen.ring(u + reach * 0.8, foot - h * 0.53, 0.006, 0.002)
-
-
 def frontier_works(layer_key: str, art: Art) -> np.ndarray:
-    p = WORKS
-    if layer_key == "sky":
-        layer = art.opaque(art.ramp([(0.0, p["top"]), (0.3, p["high"]), (0.5, p["mid"]), (HORIZON, p["low"]), (1.0, p["haze"])]))
-        art.light(layer, art.spot(0.62, 0.18, 0.3, 2.0), (255, 220, 170), 0.45)
-        # The town's own smoke, in long brown banks across the sky.
-        from .parts import cloud_mask
-        smoke = cloud_mask(art, "smoke banks", 0.28, 0.12, cells=3.0, cover=0.5, soft=0.35, stretch=4.0)
-        art.put(layer, smoke, p["smoke"], 0.45)
-        far, pen = art.drawing()
-        _mesa(pen, -0.1, 0.3, HORIZON - 0.08, HORIZON + 0.04, 0.02)
-        _mesa(pen, 0.7, 1.1, HORIZON - 0.06, HORIZON + 0.04, 0.02)
-        mesas = art.mask_of(far, blur=0.5)
-        art.put(layer, mesas, mix(p["mesa"], p["haze"], 0.78))
-        art.grain(layer, "grain")
-        return layer
-    if layer_key == "far_backplate":
-        # The works on its terrace: stacks, furnace houses, a crane; slag
-        # heaps either side, one with a glowing pour down it.
-        land, _ = art.ridge("works terrace", HORIZON + 0.06, 0.006, cells=2.0, octaves=2)
-        image, pen = art.drawing()
-        mouths = []
-        for u, h in ((0.30, 0.30), (0.36, 0.34), (0.55, 0.26), (0.70, 0.32)):
-            mouths.append(_stack(pen, u, HORIZON + 0.06, h, 0.018))
-        _furnace_house(pen, 0.26, HORIZON + 0.06, 0.16, 0.08)
-        _furnace_house(pen, 0.52, HORIZON + 0.06, 0.22, 0.07)
-        _crane(pen, 0.78, HORIZON + 0.06, 0.16, 0.12)
-        heaps, heap_pen = art.drawing()
-        heap_pen.poly([(-0.05, HORIZON + 0.07), (0.08, HORIZON - 0.06), (0.22, HORIZON + 0.07)])
-        heap_pen.poly([(0.84, HORIZON + 0.07), (0.95, HORIZON - 0.04), (1.08, HORIZON + 0.07)])
-        heap = art.mask_of(heaps, blur=0.6)
-        body = np.clip(land + art.mask_of(image), 0, 1)
-        layer = solid(art, body, mix(p["iron_light"], p["haze"], 0.35), mix(p["iron"], p["haze"], 0.25), HORIZON - 0.3, HORIZON + 0.1, "soot", 0.08)
-        art.put(layer, heap, mix(p["slag"], p["haze"], 0.25))
-        art.light(layer, art.rim(heap, 0.002, 0.0, 0.5) * heap, p["slag_light"], 0.3)
-        # The pour: a bright run of slag down the west heap's face.
-        pour, pour_pen = art.drawing()
-        pour_pen.line([(0.08, HORIZON - 0.055), (0.11, HORIZON - 0.02), (0.13, HORIZON + 0.02), (0.16, HORIZON + 0.06)], 0.006)
-        pmask = art.mask_of(pour, blur=0.6)
-        art.light(layer, art.blur(pmask, 10.0), p["glow"], 0.6)
-        art.put(layer, pmask, (255, 196, 96))
-        # Furnace glow in the shed windows, smoke from the stacks.
-        art.light(layer, art.band(HORIZON + 0.02, 0.02, 2.0) * art.mask_of(image), p["glow"], 0.25)
-        for at in mouths:
-            art.put(layer, art.spot(at[0] + 0.06, at[1] - 0.06, 0.08, 2.0, squash=2.5) * 0.7, p["smoke"], 0.6)
-            _flare(art, layer, at, 0.004, p["glow"])
-        haze(art, layer, p["haze"], 0.22, HORIZON + 0.07)
-        return layer
-    if layer_key == "near_background":
-        rng = art.rand("clinker shacks")
-        image, pen = art.drawing()
-        wins, win_pen = art.drawing()
-        foot = 0.80
-        u = -0.02
-        while u < 1.02:
-            w = rng.uniform(0.05, 0.09)
-            h = rng.uniform(0.05, 0.09)
-            top = foot - h
-            pen.rect(u, top, u + w, foot + 0.2)
-            # A lean-to roof, high at one side.
-            if rng.random() < 0.5:
-                pen.poly([(u - w * 0.05, top), (u + w * 1.05, top - h * 0.25), (u + w * 1.05, top), (u - w * 0.05, top + h * 0.04)])
-            else:
-                pen.poly([(u - w * 0.05, top - h * 0.25), (u + w * 1.05, top), (u + w * 1.05, top + h * 0.04), (u - w * 0.05, top)])
-            pen.rect(u + w * 0.15, top - h * 0.6, u + w * 0.2, top)
-            if rng.random() < 0.6:
-                win_pen.rect(u + w * 0.5, top + h * 0.3, u + w * 0.7, top + h * 0.55)
-            u += w + rng.uniform(0.0, 0.05)
-        _water_tower(pen, 0.62, foot - 0.04, 0.24, 0.05)
-        pen.rect(0.0, foot, 1.0, 1.0)
-        body = art.mask_of(image)
-        layer = solid(art, body, p["tin"], (54, 50, 50), 0.5, 0.95, "rust", 0.12)
-        art.put(layer, art.mask_of(wins) * body, (255, 190, 110), 0.85)
-        art.light(layer, art.rim(body, 0.0, 0.004, 0.4) * body, (255, 210, 160), 0.25)
-        haze(art, layer, p["haze"], 0.2, None)
-        return layer
-    layer = art.blank()
-    art.put(layer, fog(art, "soot", 0.5, 0.2, cells=2.5), p["smoke"], 0.18)
-    art.put(layer, fog(art, "ash", 0.8, 0.08, cells=3.0), (140, 130, 126), 0.25)
-    return layer
+    from .frontier_smelter import paint
+
+    return paint(layer_key, art, WORKS)
 
 
 # ---------------------------------------------------------------------------
@@ -293,9 +191,6 @@ def rails_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
 
 
 def works_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    """A crane's chain and hook hanging into the view, and a heap of cinders."""
-    pen.rect(0.32, 0.30, 0.334, 0.31)
-    for k in range(10):
-        pen.ellipse(0.327, 0.315 + k * 0.008, 0.003, 0.005)
-    pen.ring(0.327, 0.40, 0.012, 0.004)
-    pen.poly([(0.7, 0.70), (0.78, 0.66), (0.86, 0.70)])
+    from .frontier_smelter import foreground
+
+    foreground(art, pen)

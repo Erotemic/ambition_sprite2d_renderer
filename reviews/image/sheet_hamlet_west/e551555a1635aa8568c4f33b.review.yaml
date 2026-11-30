@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:hamlet_west
+  products:
+  - path: sprites/hamlet_west_actor.ron
+    sha256: ea91653285f895a55bf8a54dcfe8e3cd3f09bdd3a6ee5a6d4d3f91c4fa384183
+  - path: sprites/hamlet_west_spritesheet.png
+    sha256: 75be44612b398d0362ff11b295fc486d0e34c48da743cca51b94f57830c15a07
+  - path: sprites/hamlet_west_spritesheet.ron
+    sha256: daa5550277a5de632c8df14ce48998e41b08ae8f0341a9659cc1cfcdc38f979d
+  - path: sprites/hamlet_west_spritesheet.yaml
+    sha256: 2f285da539a70a2dedc1d18b4ea2a2cc22796404a2367143b0aff653199d0dee
+  - path: sprites_0_25x/hamlet_west_spritesheet.png
+    sha256: 6d44d869784e6d1fa96b3aa9bda6402056b82ae1f6853df2db0b4a8a666b057e
+  - path: sprites_0_25x/hamlet_west_spritesheet.ron
+    sha256: d3f1377e873d2a883e886752f2d84ef27d0f15d28efbeb6f35c2cf9aea43bbf9
+  - path: sprites_0_5x/hamlet_west_spritesheet.png
+    sha256: 46c3fbca418d792c213d3d410c65d48417949ee6614a97ce0d4ae810596919cd
+  - path: sprites_0_5x/hamlet_west_spritesheet.ron
+    sha256: 7385749feeddefb52466294ad9e87ca2a17df79e3242eaeec9f3ff762f619966
+  - path: sprites_potato/hamlet_west_spritesheet.png
+    sha256: f5cc56c0583d036235aab61584975aec5ff47e2f8e019ee706a4212df7258ebf
+  - path: sprites_potato/hamlet_west_spritesheet.ron
+    sha256: 3b193669da7b404a77d5d142125af3f55e817388eeef723492cdbb81c4f361a9
+  kind: image
+  id: sheet:hamlet_west
+  title: Hamlet West
+  version_id: e551555a1635aa8568c4f33b534033991369e0563cab35a57d35a06dced39442
+  family: prop
+  category: props
+  generator: target:hamlet_west
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: needs prop split and polish
+  issues: []
+  created_at: '2026-11-30T03:47:33Z'
+  updated_at: '2026-11-30T03:47:33Z'
+  reviewed_at: '2026-11-30T03:47:33Z'
+history: []

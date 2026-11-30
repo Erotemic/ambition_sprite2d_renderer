@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:frontier_corral_west
+  products:
+  - path: sprites/frontier_corral_west_actor.ron
+    sha256: 15da9d69efe6a3ffc231c0fa776f0224203ce10cd6298a93ba8a99431b5a0933
+  - path: sprites/frontier_corral_west_spritesheet.png
+    sha256: 87f0d4db51a6f7e8d53f9abc53a43047eca39af46716bc4f81e851d35649da49
+  - path: sprites/frontier_corral_west_spritesheet.ron
+    sha256: a12e1eeeeb8190f47f1ff9cb696c1736e963f5e357aed18af3d29cf9d7c6e4ff
+  - path: sprites/frontier_corral_west_spritesheet.yaml
+    sha256: d6f0e616a5744e29aeda170c6fe560fe4d9f663c915a0d8927b2895f10921c38
+  - path: sprites_0_25x/frontier_corral_west_spritesheet.png
+    sha256: 5b247c190de37eb55d20a9eb3b4eefa219b63735efaa56f34c0dccc8739cfce0
+  - path: sprites_0_25x/frontier_corral_west_spritesheet.ron
+    sha256: 58645d800d4b186c1a309ea6db3cfb9820e2ec2c0e54d0235a54e49e58944fa4
+  - path: sprites_0_5x/frontier_corral_west_spritesheet.png
+    sha256: 2ce326b18186aa2fce416362173a7e0e137abc3b49d65fcc05b0fc93f0275189
+  - path: sprites_0_5x/frontier_corral_west_spritesheet.ron
+    sha256: a5964e0030bff0b1229560177a917553db5366fd99bdda9065c3f8b72427b39e
+  - path: sprites_potato/frontier_corral_west_spritesheet.png
+    sha256: 9ab1e228c4627a12b2534cd363d09b5764d37d174354d1452c49871d7e86ba60
+  - path: sprites_potato/frontier_corral_west_spritesheet.ron
+    sha256: 2210b3d0eea922ead021113264fb0ca83f6fd07c41e4e80fafda7b72c7f922e4
+  kind: image
+  id: sheet:frontier_corral_west
+  title: Frontier Corral West
+  version_id: 5a9080cbbec4f26a1e68f91d069f136b4bbe9309760d276878fe70ab28e9ae63
+  family: prop
+  category: props
+  generator: target:frontier_corral_west
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: needs prop split and polish
+  issues: []
+  created_at: '2026-11-30T03:45:51Z'
+  updated_at: '2026-11-30T03:45:51Z'
+  reviewed_at: '2026-11-30T03:45:51Z'
+history: []

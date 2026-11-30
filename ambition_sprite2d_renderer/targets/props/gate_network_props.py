@@ -72,6 +72,46 @@ CYAN_GLOW = (57, 212, 255)
 SCREEN = (16, 42, 52)
 
 
+# Match the old bronze and dark plaques of the gate assemblies.
+DIAL_EDGE = (30, 23, 20)
+DIAL_BRONZE = (147, 110, 72)
+DIAL_GOLD = (202, 163, 105)
+DIAL_SHADE = (83, 61, 43)
+DIAL_CASE = (53, 48, 44)
+DIAL_FACE = (37, 40, 42)
+DIAL_KEY = (37, 46, 48)
+
+
+def _dial_keys(c: Canvas, cx: float, cy: float, slant: float,
+               pose: Callable[[int], Tuple[float, float, float]],
+               width: float, length: float) -> None:
+    """Individual chamfered plaques under the existing fifteen glyphs.
+
+    Construct in the dial's own plane before foreshortening, just like
+    the glyphs. Leave a narrow gap between adjacent keys.
+    """
+    def plaques(inset):
+        w, h = width / 2 - inset, length / 2 - inset
+        cut = 0.5
+        local = [(-w + cut, -h), (w - cut, -h), (w, -h + cut),
+                 (w, h - cut), (w - cut, h), (-w + cut, h),
+                 (-w, h - cut), (-w, -h + cut)]
+        result = []
+        for glyph in GLYPHS:
+            dx, dy, out = pose(glyph.index)
+            a = math.radians(out)
+            nx, ny = math.cos(a), math.sin(a)
+            tx, ty = -ny, nx
+            result.append([(cx + dx + u * tx + v * nx,
+                            cy + (dy + u * ty + v * ny) * slant)
+                           for u, v in local])
+        return result
+
+    for inset, colour in ((0.0, (109, 91, 72)), (0.30, DIAL_KEY)):
+        shapes = plaques(inset)
+        c.put(c.mask(lambda p: [p.poly(shape) for shape in shapes]), colour)
+
+
 def _dial_glyphs(c: Canvas, cx: float, cy: float, cap: float, slant: float, pose: Callable[[int], Tuple[float, float, float]]) -> np.ndarray:
     """The coverage of the fifteen glyphs on a dial centred at (cx, cy)
     (units), seen at a slant that shortens the dial to ``slant`` of its
@@ -91,12 +131,16 @@ def _dial_press(c: Canvas, cx: float, top: float, foot: float, half: float) -> N
     """The accept press: a solid Δ from ``top`` to ``foot``, ``half`` of its
     foot wide, raised on a bronze bezel."""
     press = [(cx, top), (cx + half, foot), (cx - half, foot)]
-    bezel = [(cx, top - 1.6), (cx + half + 1.9, foot + 1.0), (cx - half - 1.9, foot + 1.0)]
-    c.put(c.mask(lambda p: p.poly([(x, y + 0.8) for x, y in bezel])), WOOD_DARK)
-    c.put(c.mask(lambda p: p.poly(bezel)), BRASS)
-    c.put(c.mask(lambda p: p.poly(press), blur=0.9), CYAN_GLOW, 0.6)
-    c.put(c.mask(lambda p: p.poly(press)), CYAN)
-    c.put(c.mask(lambda p: p.poly([(cx, top + 1.2), (cx + half * 0.45, foot - 2.2), (cx - half * 0.45, foot - 2.2)]), blur=0.3), (225, 255, 255), 0.7)
+    bezel = [(cx, top - 1.2), (cx + half + 1.4, foot + 0.8),
+             (cx - half - 1.4, foot + 0.8)]
+    c.put(c.mask(lambda p: p.poly([(x, y + 0.65) for x, y in bezel])), DIAL_EDGE)
+    c.put(c.mask(lambda p: p.poly(bezel)), DIAL_GOLD)
+    c.put(c.mask(lambda p: p.poly(press)), SCREEN)
+    key = [(cx, top + 0.9), (cx + half - 0.9, foot - 0.65),
+           (cx - half + 0.9, foot - 0.65)]
+    c.put(c.mask(lambda p: p.poly(key), blur=0.6), CYAN_GLOW, 0.35)
+    c.put(c.mask(lambda p: p.poly(key)), (113, 220, 226))
+    c.put(c.mask(lambda p: p.line([key[2], key[0], key[1]], 0.45)), (216, 255, 253))
 
 
 def _round_dial(c: Canvas, cx: float) -> None:
@@ -104,21 +148,22 @@ def _round_dial(c: Canvas, cx: float) -> None:
     band laid out as the ring (``arch_angle``), a bronze hub and its dark
     centre, and the press in the slice the glyphs leave open."""
     cy, slant = 22.5, 0.5
-    c.put(c.mask(lambda p: p.ellipse(cx, cy + 0.8, 18, 18 * slant)), WOOD_DARK)
-    c.put(c.mask(lambda p: p.ellipse(cx, cy, 17.5, 17.5 * slant)), BRASS)
-    c.put(c.mask(lambda p: p.ellipse(cx, cy, 16, 16 * slant)), WOOD_DARK)
-    c.put(c.mask(lambda p: p.ellipse(cx, cy, 9.5, 9.5 * slant)), BRASS_DARK)
-    c.put(c.mask(lambda p: p.ellipse(cx, cy - 0.3, 8, 8 * slant)), (34, 30, 30))
-    c.put(c.mask(lambda p: p.ellipse(cx - 2, cy - 1.2, 3, 3 * slant), blur=0.6), CYAN_GLOW, 0.25)
+    # Machined concentric rim, matching the actual ring's bronze band.
+    for radius, colour in ((18.8, DIAL_EDGE), (18.1, DIAL_GOLD),
+                           (17.2, DIAL_BRONZE), (16.0, DIAL_FACE),
+                           (9.2, DIAL_GOLD), (8.5, DIAL_SHADE),
+                           (7.6, DIAL_FACE), (6.4, SCREEN)):
+        c.put(c.mask(lambda p: p.ellipse(cx, cy, radius, radius * slant)), colour)
 
     def ring(index: int) -> Tuple[float, float, float]:
         ang = arch_angle(index)
         rad = math.radians(ang)
         return 12.6 * math.cos(rad), 12.6 * math.sin(rad), ang
 
+    _dial_keys(c, cx, cy, slant, ring, 3.8, 5.6)
     glyphs = _dial_glyphs(c, cx, cy, 3.6, slant, ring)
-    c.put(c.soften(glyphs, 0.5), CYAN_GLOW, 0.55)
-    c.put(glyphs, CYAN)
+    c.put(c.soften(glyphs, 0.35), CYAN_GLOW, 0.36)
+    c.put(glyphs, (163, 250, 255))
     # The press bites into the band and the hub.
     half = 12.6 * math.sin(math.radians(ARCH_GAP_DEG / 2.0)) * 0.62
     _dial_press(c, cx, cy + 3.2 * slant * 2.0 - 4.4, cy + 15.2 * slant, half)
@@ -171,16 +216,19 @@ def _triangle_dial(c: Canvas, cx: float) -> None:
     on an upright triangle. The glyphs along the sides, the Δ at the apex,
     and the press in the base, where the gate has its pedestal."""
     cy, slant = 25.4, 0.5
-    tri = lambda r: _triangle(cx, cy, r, slant)  # noqa: E731
-    c.put(c.mask(lambda p: p.poly([(x, y + 0.8) for x, y in _triangle(cx, cy, TRI_DIAL_RIM + 0.4, slant)])), WOOD_DARK)
-    c.put(c.mask(lambda p: p.poly(tri(TRI_DIAL_RIM))), BRASS)
-    c.put(c.mask(lambda p: p.poly(tri(TRI_DIAL_BAND_OUT))), WOOD_DARK)
-    c.put(c.mask(lambda p: p.poly(tri(TRI_DIAL_BAND_IN))), BRASS_DARK)
-    c.put(c.mask(lambda p: p.poly([(x, y - 0.3) for x, y in tri(TRI_DIAL_OPEN)])), (34, 30, 30))
-    c.put(c.mask(lambda p: p.ellipse(cx - 1.5, cy - 2.0, 2.5, 2.5 * slant), blur=0.6), CYAN_GLOW, 0.25)
+    # The same machined rim, formed into the triangle gate's geometry.
+    for radius, colour in ((TRI_DIAL_RIM + 0.4, DIAL_EDGE),
+                           (TRI_DIAL_RIM, DIAL_GOLD),
+                           (TRI_DIAL_RIM - 0.5, DIAL_BRONZE),
+                           (TRI_DIAL_BAND_OUT, DIAL_FACE),
+                           (TRI_DIAL_BAND_IN, DIAL_GOLD),
+                           (TRI_DIAL_OPEN + 0.4, DIAL_SHADE),
+                           (TRI_DIAL_OPEN - 0.25, SCREEN)):
+        c.put(c.mask(lambda p: p.poly(_triangle(cx, cy, radius, slant))), colour)
+    _dial_keys(c, cx, cy, slant, _triangle_side, 3.3, 4.8)
     glyphs = _dial_glyphs(c, cx, cy, TRI_DIAL_CAP, slant, _triangle_side)
-    c.put(c.soften(glyphs, 0.5), CYAN_GLOW, 0.55)
-    c.put(glyphs, CYAN)
+    c.put(c.soften(glyphs, 0.35), CYAN_GLOW, 0.36)
+    c.put(glyphs, (163, 250, 255))
     # The press stands on the base and rises into the opening.
     foot = cy + TRI_DIAL_BAND_OUT * slant
     _dial_press(c, cx, cy - 2.0 * TRI_DIAL_OPEN * slant + 0.6, foot, 5.2)
@@ -191,30 +239,81 @@ def _dialer_console(c: Canvas, dial: Callable[[Canvas, float], None]) -> None:
     ``dial`` on the desk; the brass plate on the front holds the press
     button the game draws."""
     w, h = DIALER_W, DIALER_H
-    # The plinth on the floor.
-    c.put(c.mask(box(5, h - 6, w - 5, h)), WOOD_DARK)
-    c.put(c.mask(box(6, h - 6, w - 6, h - 5)), WOOD_LIGHT, 0.6)
-    # The pedestal: its front, and a sliver of its right side for depth.
-    c.put(c.mask(box(9, 30, w - 7, h - 6)), WOOD_DARK)
-    c.paint(c.mask(box(10, 31, w - 10, h - 6)), c.ramp([(31, WOOD), (h, WOOD_DARK)]))
-    c.tone(c.mask(box(10, 31, w - 10, h - 6)) * (c.noise("pedestal", 3, 4, 2) - 0.5), 0.14)
-    c.put(c.mask(lambda p: p.poly([(w - 10, 31), (w - 7, 29), (w - 7, h - 6), (w - 10, h - 6)])), WOOD_DARK)
-    # The screen behind the desk, on a stem: three lines of cyan text.
-    c.put(c.mask(box(30, 11, 34, 16)), WOOD_DARK)
-    c.put(c.mask(box(18, 1, 46, 13)), WOOD_DARK)
-    c.put(c.mask(box(19, 2, 45, 12)), WOOD)
-    c.put(c.mask(box(20.5, 3.5, 43.5, 10.5)), SCREEN)
-    c.put(c.mask(lambda p: [p.rect(22.5, 5 + 2 * i, 22.5 + (17, 13, 9)[i], 6 + 2 * i) for i in range(3)], blur=0.15), CYAN, 0.85)
-    c.put(c.mask(box(20.5, 3.5, 43.5, 10.5), blur=1.2), CYAN_GLOW, 0.18)
-    # The desk: a slab leaning toward the user, with its front edge.
-    desk = [(5, 14), (w - 5, 14), (w - 7, 31), (7, 31)]
-    c.paint(c.mask(lambda p: p.poly(desk)), c.ramp([(14, WOOD_LIGHT), (31, WOOD)]))
-    c.put(c.mask(lambda p: p.poly([(7, 31), (w - 7, 31), (w - 8, 34), (8, 34)])), WOOD_DARK)
-    c.put(c.mask(lambda p: p.line(desk[:2], 0.8)), WOOD_LIGHT, 0.9)
+
+    def panel(points, colour):
+        c.put(c.mask(lambda p: p.poly(points)), colour)
+
+    def rect(x0, y0, x1, y1, colour):
+        c.put(c.mask(box(x0, y0, x1, y1)), colour)
+
+    def line(points, width, colour):
+        c.put(c.mask(lambda p: p.line(points, width)), colour)
+
+    # Orthographic pedestal, with a narrower neck and broad stepped foot.
+    panel([(9, 30), (55, 30), (51, 48), (54, 51), (10, 51), (13, 48)], DIAL_EDGE)
+    panel([(10.3, 31), (53.7, 31), (49.8, 48), (52, 50),
+           (12, 50), (14.2, 48)], DIAL_BRONZE)
+    panel([(17, 34), (47, 34), (45, 49), (19, 49)], DIAL_SHADE)
+    panel([(19, 35), (45, 35), (43.8, 48.5), (20.2, 48.5)], DIAL_CASE)
+    for side in (-1, 1):
+        x = 32 + side * 15.6
+        line([(x + side * 1.2, 34.8), (x - side * 0.6, 46.8)], 0.65, DIAL_GOLD)
+        for j in range(3):
+            y = 39 + 2.6 * j
+            line([(x - 1.25, y), (x + 1.25, y)], 0.75, DIAL_EDGE)
+    # The floor and outer width are unchanged.
+    panel([(10, 49.4), (54, 49.4), (59, 52), (59, h), (5, h), (5, 52)], DIAL_EDGE)
+    panel([(10.8, 50.2), (53.2, 50.2), (56.9, 52), (7.1, 52)], DIAL_GOLD)
+    rect(6.1, 52.2, 57.9, h - 0.9, DIAL_SHADE)
+    rect(7, 52.4, 57, 53.3, DIAL_BRONZE)
+    for x in (10, 54):
+        rect(x - 1.3, 54.1, x + 1.3, 55, DIAL_EDGE)
+
+    # Monitor attached to a sturdy stem. A small gate-status pictogram
+    # matches the hardware variant; the other marks are status segments.
+    rect(28, 9.8, 36, 15.0, DIAL_EDGE)
+    rect(30, 10.8, 34, 14.7, DIAL_BRONZE)
+    panel([(17, 0.8), (47, 0.8), (49, 2.6), (49, 11.4),
+           (47.2, 13), (16.8, 13), (15, 11.4), (15, 2.6)], DIAL_EDGE)
+    panel([(17.5, 1.6), (46.5, 1.6), (48, 3), (48, 11),
+           (46.5, 12.1), (17.5, 12.1), (16, 11), (16, 3)], DIAL_BRONZE)
+    rect(18, 2.8, 46, 10.7, DIAL_EDGE)
+    rect(19, 3.4, 45, 10, SCREEN)
+    if dial is _triangle_dial:
+        line([(23.5, 4.4), (27.5, 9.0), (19.8, 9.0), (23.5, 4.4)], 0.7, CYAN)
+    else:
+        c.put(c.mask(lambda p: p.ring(23.5, 6.7, 2.6, 0.7)), CYAN)
+    for j, length in enumerate((12, 9, 6)):
+        rect(29, 4.3 + j * 1.65, 29 + length, 5.0 + j * 1.65, (113, 220, 226))
+    rect(42.2, 4.2, 43.7, 5.2, CYAN)
+    rect(42.2, 7.9, 43.7, 8.9, (66, 128, 135))
+    line([(19.3, 3.7), (44.5, 3.7)], 0.4, (79, 125, 134))
+
+    # Sloped control surface: only the physically sloped desk and dial
+    # are foreshortened. All cabinet features are straight-on.
+    panel([(7, 12.7), (57, 12.7), (59, 15), (57, 31.8),
+           (55, 34), (9, 34), (7, 31.8), (5, 15)], DIAL_EDGE)
+    panel([(7.7, 13.6), (56.3, 13.6), (57.8, 15.3),
+           (55.9, 31.1), (8.1, 31.1), (6.2, 15.3)], DIAL_BRONZE)
+    panel([(8.3, 14.6), (55.7, 14.6), (54.4, 30.3), (9.6, 30.3)], DIAL_CASE)
+    line([(7.8, 14.0), (56.2, 14.0)], 0.6, DIAL_GOLD)
+    for x in (10.4, 53.6):
+        c.put(c.mask(lambda p: p.ellipse(x, 17.2, 1.1)), DIAL_EDGE)
+        c.put(c.mask(lambda p: p.ellipse(x, 17.0, 0.65)), DIAL_GOLD)
+        line([(x - 0.45, 17), (x + 0.45, 17)], 0.35, DIAL_SHADE)
+        # Paired hardware lamps, outside the dial surface.
+        rect(x - 1.0, 24, x + 1.0, 27.8, DIAL_EDGE)
+        rect(x - 0.55, 24.5, x + 0.55, 25.7, (117, 225, 225))
+        rect(x - 0.55, 26.2, x + 0.55, 27.3, (173, 115, 55))
+    rect(9, 31.5, 55, 33, DIAL_SHADE)
     dial(c, w * 0.5)
-    # A brass plate on the front, where the press button sits.
-    c.put(c.mask(box(w * 0.5 - 9, 37, w * 0.5 + 9, h - 9)), BRASS_DARK)
-    c.put(c.mask(box(w * 0.5 - 8, 38, w * 0.5 + 8, h - 10)), BRASS, 0.55)
+    # Leave the original front button's mounting area clear for the game.
+    rect(23, 37, 41, h - 9, DIAL_EDGE)
+    rect(23.7, 37.7, 40.3, h - 9.7, DIAL_GOLD)
+    rect(24.4, 38.4, 39.6, h - 10.4, DIAL_BRONZE)
+    rect(25, 39, 39, h - 11, DIAL_SHADE)
+    for x in (24.8, 39.2):
+        c.put(c.mask(lambda p: p.ellipse(x, 38.7, 0.4)), DIAL_EDGE)
 
 
 def _dialer(c: Canvas) -> None:
@@ -230,35 +329,64 @@ DIALER_W, DIALER_H = 64, 56
 
 def _power_cabinet(c: Canvas) -> None:
     w, h = CABINET_W, CABINET_H
-    body = c.mask(box(4, 10, w - 14, h))
-    c.put(c.mask(box(3, 9, w - 13, h)), INK)
-    c.paint(body, c.ramp([(10, STEEL_LIGHT), (h, STEEL)]))
-    c.tone(body * (c.noise("cabinet", 4, 8, 2) - 0.5), 0.12)
-    # The roof lip and the louvres.
-    c.put(c.mask(box(1, 6, w - 11, 11)), STEEL_DARK)
-    c.put(c.mask(lambda p: [p.rect(10, 16 + 4 * i, w - 22, 17.4 + 4 * i) for i in range(4)]), STEEL_DARK, 0.8)
-    # The meter: a dial with its needle near the red.
-    c.put(c.mask(lambda p: p.ellipse(w * 0.4, 44, 9)), INK)
-    c.put(c.mask(lambda p: p.ellipse(w * 0.4, 44, 8)), CREAM)
-    c.put(c.mask(lambda p: p.line([(w * 0.4, 44), (w * 0.4 + 6, 38.5)], 1.0)), RED)
-    c.put(c.mask(lambda p: p.ellipse(w * 0.4, 44, 1.4)), INK)
-    # The lamps: green run, amber load.
-    c.put(c.mask(lambda p: p.ellipse(w * 0.4 + 16, 38, 2.4)), GREEN)
-    c.put(c.mask(lambda p: p.ellipse(w * 0.4 + 16, 46, 2.4)), AMBER)
-    # The lever.
-    c.put(c.mask(box(10, 58, 16, 74)), STEEL_DARK)
-    c.put(c.mask(lambda p: p.line([(13, 66), (24, 58)], 2.2)), INK)
-    c.put(c.mask(lambda p: p.ellipse(24, 58, 2.6)), RED)
-    # The warning stripes at the foot, and the word POWER.
-    stripes = c.mask(lambda p: [p.poly([(6 + 8 * i, h - 4), (10 + 8 * i, h - 4), (16 + 8 * i, h - 14), (12 + 8 * i, h - 14)]) for i in range(-1, 6)])
-    band = c.mask(box(6, h - 14, w - 16, h - 4))
-    c.put(band, INK)
-    c.put(stripes * band, HAZARD)
-    lettering(c, "POWER", (w - 10) / 2, 80, 6, CREAM)
-    # The conduit out of its side, bent down to the floor toward the ring.
-    c.put(c.mask(lambda p: p.line([(w - 14, 30), (w - 4, 30), (w - 4, h)], 6.0)), INK)
-    c.put(c.mask(lambda p: p.line([(w - 14, 30), (w - 4, 30), (w - 4, h)], 4.0)), BRASS_DARK)
-    c.put(c.mask(lambda p: p.line([(w - 14, 29), (w - 5, 29), (w - 5, h)], 1.2)), BRASS, 0.7)
+    face = (170, 181, 190)
+    bevel = (212, 219, 222)
+    # Orthographic industrial switchgear. Keep the envelope, floor and
+    # conduit attachment in their existing positions.
+    c.put(c.mask(box(3, 9, w-13, h)), INK)
+    c.put(c.mask(box(4.5, 10.5, w-14.5, h-1)), STEEL)
+    c.put(c.mask(box(1, 6, w-11, 11)), INK)
+    c.put(c.mask(box(2, 7, w-12, 9)), STEEL_LIGHT)
+    # Upper door and recessed cooling louvers.
+    c.put(c.mask(box(6, 12, w-16, 81)), STEEL_DARK)
+    c.put(c.mask(box(7, 13, w-17, 80)), face)
+    c.put(c.mask(box(7,13,w-17,14.5)),bevel)
+    c.put(c.mask(box(10,16,44,30)),STEEL)
+    c.put(c.mask(lambda p: [p.rect(11,17.5+3*i,43,19.5+3*i) for i in range(4)]),INK)
+    c.put(c.mask(lambda p: [p.rect(11,19.5+3*i,43,20.2+3*i) for i in range(4)]),STEEL_LIGHT)
+    # Analog power gauge, with real ticks and a red warning sector.
+    cx,cy,r=24,44,11.5
+    c.put(c.mask(lambda p: p.ellipse(cx,cy,r)),INK)
+    c.put(c.mask(lambda p: p.ellipse(cx,cy,r-1.3)),BRASS)
+    c.put(c.mask(lambda p: p.ellipse(cx,cy,r-2.5)),CREAM)
+    def radial(a,dist):
+        return cx+math.cos(math.radians(a))*dist,cy+math.sin(math.radians(a))*dist
+    ticks=[225,252,279,306,333]
+    c.put(c.mask(lambda p: [p.line([radial(a,6.4),radial(a,8.1)],0.75) for a in ticks]),INK)
+    c.put(c.mask(lambda p: p.line([radial(a,7.5) for a in range(309,337,3)],1.2)),RED)
+    c.put(c.mask(lambda p: (p.line([(cx,cy),radial(316,7.0)],1.1),p.ellipse(cx,cy,1.5))),INK)
+    lettering(c,'LOAD',cx,cy+3.1,2.2,STEEL_DARK)
+    # Recessed indicator lamps, green run and amber load.
+    for y,color in ((39,GREEN),(49,AMBER)):
+        c.put(c.mask(lambda p: p.ellipse(41,y,3.3)),STEEL_DARK)
+        c.put(c.mask(lambda p: p.ellipse(41,y,2.2)),color)
+        c.put(c.mask(lambda p: p.ellipse(40.3,y-0.7,0.8)),CREAM)
+    # Breaker lever and triangular electrical hazard plate.
+    c.put(c.mask(box(9,58,25,73)),STEEL_DARK)
+    c.put(c.mask(box(11,59.5,23,71.5)),STEEL)
+    c.put(c.mask(lambda p: (p.ellipse(17,67,3.3),p.line([(17,67),(25,59)],2.7))),INK)
+    c.put(c.mask(lambda p: p.ellipse(25,59,3.0)),RED)
+    c.put(c.mask(lambda p: p.ellipse(24.3,58.3,0.9)),(255,151,125))
+    c.put(c.mask(lambda p: p.poly([(37,57),(45,71),(29,71)])),INK)
+    c.put(c.mask(lambda p: p.poly([(37,59),(43,70),(31,70)])),HAZARD)
+    c.put(c.mask(lambda p: p.poly([(37,61),(34,66),(37,66),(36,69),(40,64),(37,64),(39,61)])),INK)
+    # Door screws and a separate nameplate above the striped kick panel.
+    c.put(c.mask(lambda p: [p.ellipse(x,y,1.0) for x,y in ((9,15),(45,15),(9,77),(45,77))]),INK)
+    c.put(c.mask(box(14,74,40,79)),STEEL_DARK)
+    lettering(c,'POWER',27,74.7,3.7,CREAM)
+    band=c.mask(box(5,h-14,w-15,h-4))
+    stripes=c.mask(lambda p: [p.poly([(4+8*i,h-4),(8+8*i,h-4),(14+8*i,h-14),(10+8*i,h-14)]) for i in range(-1,7)])
+    c.put(band,INK)
+    c.put(band*stripes,HAZARD)
+    c.put(c.mask(box(4,h-3,w-14,h-1)),STEEL_DARK)
+    # The power conduit remains attached to the original side of the cabinet.
+    conduit=[(w-14,30),(w-7,30),(w-4,33),(w-4,h)]
+    c.put(c.mask(lambda p: p.line(conduit,6.0)),INK)
+    c.put(c.mask(lambda p: p.line(conduit,4.0)),BRASS_DARK)
+    c.put(c.mask(lambda p: p.line([(w-14,29),(w-7,29),(w-5,33),(w-5,h)],1.1)),BRASS)
+    c.put(c.mask(box(w-16,26,w-11,34)),STEEL_DARK)
+    c.put(c.mask(box(w-15,27,w-12,33)),BRASS)
+    c.put(c.mask(lambda p: [p.rect(w-7,y,w-1,y+1.5) for y in (43,72)]),STEEL_DARK)
 
 
 CABINET_W, CABINET_H = 64, 96
@@ -295,18 +423,44 @@ BOARD_ADDRESSES = ("TANGENT", "GENESIS", "SAILING", "CITADEL", "SILENT")
 
 def _transit_bags(c: Canvas) -> None:
     w, h = BAGS_W, BAGS_H
-    c.put(c.mask(box(2, 4, w - 2, h - 10)), INK)
-    c.paint(c.mask(box(3, 5, w - 3, h - 11)), c.ramp([(5, (210, 214, 220)), (h, (160, 166, 176))]))
-    # The slot and the bags in it, paper brown.
-    c.put(c.mask(box(7, h - 22, w - 7, h - 14)), INK)
-    c.put(c.mask(lambda p: [p.rect(9 + 3 * i, h - 26, 11 + 3 * i, h - 15) for i in range(4)]), (190, 160, 110))
-    # A green face and a cross over a gear: organics only.
-    c.put(c.mask(lambda p: p.ellipse(w * 0.35, 16, 5)), GREEN)
-    c.put(c.mask(lambda p: p.line([(w * 0.35 - 2.5, 18.5), (w * 0.35 + 2.5, 18.5)], 1.0)), INK)
-    c.put(c.mask(lambda p: p.ellipse(w * 0.72, 16, 4.5)), STEEL_DARK)
-    c.put(c.mask(lambda p: [p.line([(w * 0.72 - 5, 11), (w * 0.72 + 5, 21)], 1.2), p.line([(w * 0.72 - 5, 21), (w * 0.72 + 5, 11)], 1.2)]), RED)
-    # Its bracket on the wall.
-    c.put(c.mask(box(w * 0.5 - 2, h - 10, w * 0.5 + 2, h)), STEEL_DARK)
+    paper=(208,178,125)
+    fold=(161,131,88)
+    # Wall plate, enamel dispenser and its bottom mounting bracket.
+    c.put(c.mask(box(w/2-2.5,h-12,w/2+2.5,h)),STEEL_DARK)
+    c.put(c.mask(box(w/2-1,h-11,w/2+1,h-2)),STEEL)
+    c.put(c.mask(lambda p: p.poly([(2,7),(5,4),(w-5,4),(w-2,7),(w-2,h-10),(2,h-10)])),INK)
+    c.put(c.mask(lambda p: p.poly([(3.3,7.5),(5.4,5.4),(w-5.4,5.4),(w-3.3,7.5),(w-3.3,h-11.4),(3.3,h-11.4)])),(219,226,222))
+    c.put(c.mask(box(4.5,7,w-4.5,12)),STEEL_DARK)
+    lettering(c,'BAGS',w/2,7.8,3.1,CREAM)
+    # Organic traveller (sick face) and mechanical traveller (crossed gear).
+    ox,oy=10,19.2
+    c.put(c.mask(lambda p: p.ellipse(ox,oy,5.0)),(49,105,75))
+    c.put(c.mask(lambda p: p.ellipse(ox,oy,4.1)),GREEN)
+    c.put(c.mask(lambda p: [p.line([(ox+dx-0.8,oy-1.2),(ox+dx+0.6,oy-0.6)],0.7) for dx in (-1.6,1.6)]),INK)
+    c.put(c.mask(lambda p: p.line([(ox-2,oy+2),(ox-1,oy+1.3),(ox,oy+2),(ox+1,oy+1.3),(ox+2,oy+2)],0.7)),INK)
+    gx,gy=22,19.2
+    gear=[]
+    for i in range(32):
+        a=i*math.tau/32
+        r=5.0 if i%4 in (1,2) else 4.0
+        gear.append((gx+math.cos(a)*r,gy+math.sin(a)*r))
+    c.put(c.mask(lambda p: p.poly(gear)),STEEL_DARK)
+    c.put(c.mask(lambda p: p.ellipse(gx,gy,1.8)),STEEL_LIGHT)
+    c.put(c.mask(lambda p: p.line([(gx-4.7,gy+4.7),(gx+4.7,gy-4.7)],1.6)),RED)
+    # A wide dispensing slot with folded paper bags. Their loose flap is
+    # visible and one bag projects below the slot, ready to be pulled out.
+    c.put(c.mask(box(5,h-22,w-5,h-13)),STEEL_DARK)
+    c.put(c.mask(box(6,h-21,w-6,h-14)),INK)
+    for i in range(3):
+        x=7+i*5.3
+        c.put(c.mask(lambda p: p.poly([(x,h-22),(x+7,h-22),(x+7,h-15),(x+5.5,h-14),(x+1,h-15)])),fold)
+        c.put(c.mask(box(x+0.8,h-21,x+6.2,h-16)),paper)
+    c.put(c.mask(lambda p: p.poly([(12,h-20),(23,h-20),(22,h-9),(20,h-7),(14,h-7),(12,h-10)])),fold)
+    c.put(c.mask(lambda p: p.poly([(13,h-19),(22,h-19),(21,h-10),(20,h-8),(14,h-8),(13,h-10)])),paper)
+    c.put(c.mask(lambda p: p.line([(14,h-10),(14,h-16),(16,h-18)],0.9)),fold)
+    c.put(c.mask(lambda p: p.line([(20,h-10),(20,h-16)],0.8)),fold)
+    c.put(c.mask(lambda p: p.ellipse(17,h-13.5,1.1)),(79,132,94))
+    c.put(c.mask(lambda p: [p.ellipse(x,8,0.7) for x in (5,27)]),STEEL_LIGHT)
 
 
 BAGS_W, BAGS_H = 32, 48

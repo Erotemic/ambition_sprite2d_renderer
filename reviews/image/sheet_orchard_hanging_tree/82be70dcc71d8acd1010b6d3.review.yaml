@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:orchard_hanging_tree
+  products:
+  - path: sprites/orchard_hanging_tree_actor.ron
+    sha256: bab89a23a5237f08dadd1635b8fd417e983c45751133f174b015e22ca65bce5b
+  - path: sprites/orchard_hanging_tree_spritesheet.png
+    sha256: 158bc2c6cfbeaf8d2cebbd729c6d6bd62055b734547682452cef2012f88e97f1
+  - path: sprites/orchard_hanging_tree_spritesheet.ron
+    sha256: 4b42385b25519da9d1dc7d11b6a8d8c0be53e0d5c84c86cf366be040d142211f
+  - path: sprites/orchard_hanging_tree_spritesheet.yaml
+    sha256: cd8d552a2d6b0e19e719cd69f54731dd591f5f393c072f3dcc6455bdd06bd73e
+  - path: sprites_0_25x/orchard_hanging_tree_spritesheet.png
+    sha256: 7fbcc29555aed8c4fd232dc5c96782a2195408f80a1c10e118face2495af6506
+  - path: sprites_0_25x/orchard_hanging_tree_spritesheet.ron
+    sha256: a547c683e06df45f764d8c1458b0812a2bd95b33ba850716e51f0f46fe64f9a8
+  - path: sprites_0_5x/orchard_hanging_tree_spritesheet.png
+    sha256: 8a59de85ee97c883dc6cf806c7ed1fd24a44ae58ecaea91016ae07e688e6cc4e
+  - path: sprites_0_5x/orchard_hanging_tree_spritesheet.ron
+    sha256: bd8c5c62ae5f3fb89b28c698cf706324a2f8256e8efb5b5e5f53c0f306664879
+  - path: sprites_potato/orchard_hanging_tree_spritesheet.png
+    sha256: dae80c320ec724aae040a8b5a2e772e0d2ad2f0e9d1aeeab15fc975471d65da3
+  - path: sprites_potato/orchard_hanging_tree_spritesheet.ron
+    sha256: 9200234b4b4b6a8cd2158ee6ad79ed2628e3b089297b1383c6524a2a398966df
+  kind: image
+  id: sheet:orchard_hanging_tree
+  title: Orchard Hanging Tree
+  version_id: 82be70dcc71d8acd1010b6d334b927fd4ff41b271bc8a423c1bb87aa825e61d2
+  family: prop
+  category: props
+  generator: target:orchard_hanging_tree
+  part: ''
+current:
+  score: 1.0
+  label: Replace
+  notes: Should just be able to mirror the upright tree in the engine.
+  issues: []
+  created_at: '2026-11-30T03:53:22Z'
+  updated_at: '2026-11-30T03:53:22Z'
+  reviewed_at: '2026-11-30T03:53:22Z'
+history: []

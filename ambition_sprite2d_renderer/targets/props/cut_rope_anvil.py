@@ -83,59 +83,92 @@ def _poly(points: List[Tuple[float, float]]) -> List[Tuple[int, int]]:
 def _draw_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
     if anim != "idle":
         raise ValueError(f"unknown animation: {anim}")
+    del frame_idx, nframes
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     draw = blending_draw(img)
 
-    # Static prop: runtime movement, not sprite animation, handles falling.
-    del frame_idx, nframes
-    y = 0.0
+    # A broad cartoon casting, with a nearly side-on view and just enough
+    # of the striking surface visible to distinguish it from the cast iron.
+    ink = OUTLINE
+    cast = (83, 94, 111, 255)
+    dark = (55, 65, 81, 255)
+    light = (124, 138, 155, 255)
+    steel = (158, 172, 183, 255)
+    bevel = (106, 120, 135, 255)
+    stamp = (43, 54, 67, 255)
 
-    # Hanging eye/strap at the top.
-    draw.rectangle(
-        _box(58, 2 + y, 70, 16 + y), fill=STRAP, outline=OUTLINE, width=_s(1.0)
-    )
-    draw.ellipse(_box(54, 3 + y, 74, 21 + y), outline=OUTLINE, width=_s(2.0))
-    draw.ellipse(_box(59, 8 + y, 69, 18 + y), outline=METAL_LIGHT, width=_s(1.2))
+    def plate(points, fill, width=1.5):
+        draw.polygon(_poly(points), fill=fill)
+        draw.line(_poly(points + [points[0]]), fill=ink,
+                  width=_s(width), joint="curve")
 
-    # Top face and horn. Broad classic blacksmith anvil silhouette.
-    horn = _poly(
-        [
-            (13, 34 + y),
-            (40, 23 + y),
-            (90, 23 + y),
-            (116, 34 + y),
-            (93, 43 + y),
-            (36, 43 + y),
-        ]
-    )
-    draw.polygon(horn, fill=METAL_MID, outline=OUTLINE)
-    draw.line(_poly([(39, 25 + y), (89, 25 + y)]), fill=RIM, width=_s(1.6))
+    # The broad, low foot has a rounded chamfer and two casting steps.
+    # Its lower edge stays at the original impact socket (64, 88).
+    plate([(37, 73), (87, 73), (100, 78), (108, 85),
+           (105, 89), (21, 89), (18, 85), (25, 79)], dark)
+    plate([(25, 79), (37, 73), (87, 73), (100, 78),
+           (98, 81), (28, 81)], light, 1.15)
+    draw.line(_poly([(24, 85), (102, 85)]), fill=bevel, width=_s(1.15))
+    plate([(37, 65), (87, 65), (87, 75), (83, 78),
+           (41, 78), (37, 75)], dark)
+    draw.line(_poly([(42, 75), (81, 75)]), fill=bevel, width=_s(1.0))
 
-    # Main body taper.
-    body = _poly([(33, 43 + y), (96, 43 + y), (87, 67 + y), (43, 67 + y)])
-    draw.polygon(body, fill=METAL_DARK, outline=OUTLINE)
-    draw.rectangle(_box(42, 45 + y, 86, 52 + y), fill=METAL_LIGHT, outline=None)
-    draw.rectangle(_box(43, 53 + y, 85, 64 + y), fill=METAL_MID, outline=None)
+    # Single connected casting: squared heel at left, full cheek, broad
+    # waist, and an upturned horn projecting to the right. The asymmetric
+    # silhouette is intentional; avoid the hourglass of a shop anvil.
+    body = [(12, 28), (86, 28), (91, 32), (101, 32),
+            (111, 30), (118, 27), (122, 27), (124, 29),
+            (123, 32), (119, 36), (113, 40), (105, 44),
+            (97, 47), (91, 51), (87, 56), (85, 61),
+            (84, 67), (81, 71), (43, 71), (39, 68),
+            (36, 61), (32, 54), (27, 49), (21, 46),
+            (15, 44), (12, 41)]
+    plate(body, cast, 1.7)
 
-    # Hardy hole / face detail.
-    draw.rectangle(_box(79, 31 + y, 88, 38 + y), fill=OUTLINE)
-    draw.rectangle(_box(18, 33 + y, 39, 38 + y), fill=METAL_LIGHT)
+    # A dark underside follows the actual horn and heel contours. It is a
+    # cast-metal shading accent, not a separate protruding face.
+    draw.polygon(_poly([(119, 35), (112, 39), (104, 43), (96, 46),
+                        (89, 50), (85, 56), (83, 63), (81, 69),
+                        (44, 69), (40, 64), (37, 57), (32, 50),
+                        (25, 46), (18, 43), (15, 40), (23, 40),
+                        (31, 45), (38, 52), (43, 61), (47, 65),
+                        (77, 65), (81, 56), (85, 49), (94, 44),
+                        (107, 39)]), fill=dark)
 
-    # Waist and base.
-    draw.rectangle(
-        _box(51, 67 + y, 78, 79 + y), fill=METAL_MID, outline=OUTLINE, width=_s(1.0)
-    )
-    base = _poly([(31, 78 + y), (98, 78 + y), (111, 89 + y), (18, 89 + y)])
-    draw.polygon(base, fill=METAL_DARK, outline=OUTLINE)
-    draw.rectangle(_box(29, 79 + y, 100, 84 + y), fill=METAL_LIGHT, outline=None)
-    draw.line(_poly([(22, 88 + y), (106, 88 + y)]), fill=OUTLINE, width=_s(1.0))
+    # Replace the reference's slanted slab with a straight striking plate
+    # and a shallow rounded bevel. The horn grows from the same casting.
+    plate([(12, 28), (19, 23), (82, 23), (89, 28),
+           (87, 34), (14, 34)], steel, 1.3)
+    draw.line(_poly([(16, 29), (85, 29)]), fill=bevel, width=_s(1.1))
+    draw.line(_poly([(22, 25), (79, 25)]), fill=RIM, width=_s(0.85))
+    draw.line(_poly([(91, 35), (102, 35), (112, 32), (119, 29)]),
+              fill=light, width=_s(1.25), joint="curve")
 
-    # White-edge chips on the corners.
-    draw.line(
-        _poly([(96, 31 + y), (105, 34 + y), (96, 38 + y)]), fill=RIM, width=_s(1.2)
-    )
-    draw.line(_poly([(37, 70 + y), (47, 70 + y)]), fill=RIM, width=_s(1.0))
+    # A small recessed manufacturer's cartouche with an original symbol
+    # and weight mark. Keep it subordinate to the silhouette.
+    draw.rounded_rectangle(_box(45, 43, 79, 60), radius=_s(3.0),
+                           fill=dark, outline=stamp, width=_s(0.9))
+    draw.line(_poly([(49, 44.5), (74, 44.5)]), fill=light, width=_s(0.65))
+    # Cast-in "1t", using simple lettering independent of installed fonts.
+    draw.line(_poly([(56, 49), (59, 46.8), (59, 56)]),
+              fill=RIM, width=_s(1.5), joint="curve")
+    draw.line(_poly([(56, 56), (62, 56)]), fill=RIM, width=_s(1.3))
+    draw.line(_poly([(68, 47.5), (68, 54.5), (69, 56), (73, 56)]),
+              fill=RIM, width=_s(1.5), joint="curve")
+    draw.line(_poly([(65.5, 50), (73, 50)]), fill=RIM, width=_s(1.3))
+    # Sparse surface wear rather than decorative facets.
+    draw.line(_poly([(24, 37), (34, 37)]), fill=light, width=_s(0.8))
+    draw.line(_poly([(85, 38), (87, 41)]), fill=light, width=_s(0.8))
 
+    # Lifting eye with its opening centered on the existing rope socket.
+    draw.rounded_rectangle(_box(58, 12, 70, 26), radius=_s(2),
+                           fill=dark, outline=ink, width=_s(1.3))
+    draw.line(_poly([(60.5, 16), (60.5, 23)]), fill=light, width=_s(0.9))
+    draw.ellipse(_box(56.5, 1, 71.5, 15), fill=STRAP,
+                 outline=ink, width=_s(1.3))
+    draw.ellipse(_box(60, 4, 68, 12), fill=(0, 0, 0, 0),
+                 outline=ink, width=_s(0.9))
+    draw.arc(_box(58, 2, 70, 14), 205, 300, fill=RIM, width=_s(0.8))
     return img.resize(FRAME_SIZE, Image.Resampling.LANCZOS)
 
 
@@ -184,5 +217,4 @@ def render_canonical(out_dir: str | Path, **opts) -> Path:
         _draw_frame,
         Path(out_dir),
         frame_size=FRAME_SIZE,
-        label_width=124,
     )

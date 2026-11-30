@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:noodly_belfry_fixtures
+  products:
+  - path: sprites/noodly_belfry_fixtures_actor.ron
+    sha256: c65e2dead5de2a89d1710cd22e949585743bc5c655eb4932c98f2c4c59d85070
+  - path: sprites/noodly_belfry_fixtures_spritesheet.png
+    sha256: b99ae567fa5f6d9ac741f37a783276f82f0b0d16a31e2b46ac10560f4a062a14
+  - path: sprites/noodly_belfry_fixtures_spritesheet.ron
+    sha256: 66ce01a32da90aa53aac1896708d5a9cb4abf4abe33168c7d5515d46d3ebe80c
+  - path: sprites/noodly_belfry_fixtures_spritesheet.yaml
+    sha256: 51035f3849db3206fb80e124fde4ca3c64ffc0cd3e449e93953d1c169499f4bc
+  - path: sprites_0_25x/noodly_belfry_fixtures_spritesheet.png
+    sha256: 4af936846c577a0531a8dd4923fc7476cc8557f6d3efe5bf2598de5747c7ea7c
+  - path: sprites_0_25x/noodly_belfry_fixtures_spritesheet.ron
+    sha256: 9c08635dee38c57ae97f0eb5ac2c4d3e21c0d33b67d60c61cbf6790ce872a137
+  - path: sprites_0_5x/noodly_belfry_fixtures_spritesheet.png
+    sha256: 02cfb976aa616a3f39c181379eca36c4e2199b194eade479011f8254280c4ea8
+  - path: sprites_0_5x/noodly_belfry_fixtures_spritesheet.ron
+    sha256: a04fc2abf8d660b0462a827146b0cd2da48d86afbf7b2b0c6ac63292031ec9d8
+  - path: sprites_potato/noodly_belfry_fixtures_spritesheet.png
+    sha256: 671e801ae926424b0cdfa61a954402d1c590ac7d214553ce9e4a6a1517b674b2
+  - path: sprites_potato/noodly_belfry_fixtures_spritesheet.ron
+    sha256: 918825e54d4d197780b9410c6ded5e708489123ca8b7843810f8e40322301ccc
+  kind: image
+  id: sheet:noodly_belfry_fixtures
+  title: Noodly Belfry Fixtures
+  version_id: 5b1e230735d5967b9704d6c810dae08a7a29d70d61d1ebbf30a7a32119be0894
+  family: prop
+  category: props
+  generator: target:noodly_belfry_fixtures
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: These should be separate props placed individually.
+  issues: []
+  created_at: '2026-11-30T03:30:10Z'
+  updated_at: '2026-11-30T03:30:10Z'
+  reviewed_at: '2026-11-30T03:30:10Z'
+history: []
