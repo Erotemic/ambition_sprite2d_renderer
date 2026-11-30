@@ -28,7 +28,7 @@ Drawn in room coordinates (`_district_props`) on the numbers of
   goes out: crescent cradles in white line, a little black star asleep in
   each, and a mobile of outlined stars over them.
 
-Animations: ``idle``, 1 frame each. No drop shadows.
+Animations: ``idle``; moving Void matter uses part-first loops. No drop shadows.
 """
 
 from __future__ import annotations
@@ -37,6 +37,7 @@ import math
 from typing import Dict
 
 from ._district_props import Piece, targets
+from ._void_motion import animated_target, envelope
 from ._town_kit import box, mix
 from .magical_void_props import STONE, STONE_DARK, STONE_LIGHT, round_corners
 
@@ -95,7 +96,7 @@ def circle(x, y, r, n=40):
     return [(x + r * math.cos(2 * math.pi * i / n), y + r * math.sin(2 * math.pi * i / n)) for i in range(n + 1)]
 
 
-def tear(c,k):
+def tear(c,k, *, moving=True):
     # A single fractured wall edge: uneven breaks through real mortar courses,
     # then a decreasing scatter of isolated black fragments.
     rng=c.rand('rupture')
@@ -122,8 +123,10 @@ def tear(c,k):
     c.put(c.mask(lambda p:p.line(jag,2.5)),EDGE)
     # Fissures along the exposed stone turn white as they enter the void.
     c.put(c.mask(lambda p:[p.line([(x-22,y-12),(x-11,y-3),(x,y)],1.1) for x,y in jag[2::8]])*wall,GREY,.85)
-    c.put(c.mask(lambda p:[p.poly(pts) for pts in fragments]),VOID)
-    c.put(c.mask(lambda p:[p.line(pts+[pts[0]],1.4) for pts in fragments]),EDGE,.78)
+    if moving:
+        c.put(c.mask(lambda p:[p.poly(pts) for pts in fragments]),VOID)
+        c.put(c.mask(lambda p:[p.line(pts+[pts[0]],1.4) for pts in fragments]),EDGE,.78)
+    return fragments
 
 
 def outlines(c,k):
@@ -219,7 +222,7 @@ def exhibits(c,k):
         c.put(c.mask(lambda p:p.line([(a,f-9),(b,f-9)],2.0)),EDGE)
 
 
-def cascade(c,k):
+def cascade(c,k, *, moving=True):
     # A tall ink-black waterfall: asymmetric joined ribbons, tapering spray,
     # and a widening impact fan at the foot. All accents are achromatic.
     f=FALLS_FLOOR
@@ -234,31 +237,33 @@ def cascade(c,k):
     left=[(edge(y,-1),y) for y in ys]; right=[(edge(y,1),y) for y in ys]
     c.put(c.mask(lambda p:p.poly(left+right[::-1])),VOID)
     c.put(c.mask(lambda p:(p.line(left,2.4),p.line(right,2.4))),EDGE)
-    # Long interrupted liquid filaments, rather than a column of short ticks.
-    rng=c.rand('ink_fall'); streams=[]
-    for j in range(6):
-        yy=ROOF+30+rng.uniform(0,120); xx=626+j*13
-        while yy<f-60:
-            length=min(rng.uniform(42,158),f-54-yy)
-            streams.append([(xx+3.4*math.sin((yy+t)/37+j),yy+t) for t in range(0,max(1,int(length)),7)])
-            yy+=length+rng.uniform(25,98)
-    c.put(c.mask(lambda p:[p.line(pts,1.2) for pts in streams if len(pts)>1]),(122,122,122),.8)
+    if moving:
+        # Long interrupted liquid filaments, rather than a column of short ticks.
+        rng=c.rand('ink_fall'); streams=[]
+        for j in range(6):
+            yy=ROOF+30+rng.uniform(0,120); xx=626+j*13
+            while yy<f-60:
+                length=min(rng.uniform(42,158),f-54-yy)
+                streams.append([(xx+3.4*math.sin((yy+t)/37+j),yy+t) for t in range(0,max(1,int(length)),7)])
+                yy+=length+rng.uniform(25,98)
+        c.put(c.mask(lambda p:[p.line(pts,1.2) for pts in streams if len(pts)>1]),(122,122,122),.8)
     # Impact pool and nested white ripples, with broken arcs and small splashes.
     rim=[(546,f-14),(568,f-25),(601,f-28),(630,f-22),(660,f-28),(689,f-22),(716,f-28),(750,f-14),(750,f),(546,f)]
     c.put(c.mask(lambda p:p.poly(round_corners(rim,.16))),VOID)
     c.put(c.mask(lambda p:p.line(rim[:8],2.0)),EDGE)
-    for r,ry,opacity in ((34,4,.9),(61,6,.66),(88,8,.42)):
-        pts=[(660+r*math.cos(t*math.pi/24),f-17+ry*math.sin(t*math.pi/24)) for t in range(25)]
-        c.put(c.mask(lambda p:p.line(pts,1.6)),EDGE,opacity)
-    drops=[]
-    for side in (-1,1):
-        for i in range(7):
-            dx=rng.uniform(51,91); dy=rng.uniform(30,64)
-            drops.append([(660+side*dx,f-dy),(660+side*(dx+3),f-dy-7)])
-    c.put(c.mask(lambda p:[p.line(pts,1.8) for pts in drops]),EDGE,.75)
+    if moving:
+        for r,ry,opacity in ((34,4,.9),(61,6,.66),(88,8,.42)):
+            pts=[(660+r*math.cos(t*math.pi/24),f-17+ry*math.sin(t*math.pi/24)) for t in range(25)]
+            c.put(c.mask(lambda p:p.line(pts,1.6)),EDGE,opacity)
+        drops=[]
+        for side in (-1,1):
+            for i in range(7):
+                dx=rng.uniform(51,91); dy=rng.uniform(30,64)
+                drops.append([(660+side*dx,f-dy),(660+side*(dx+3),f-dy-7)])
+        c.put(c.mask(lambda p:[p.line(pts,1.8) for pts in drops]),EDGE,.75)
 
 
-def black_star(c,k):
+def black_star(c,k, *, moving=True):
     x,y,r=700,320,236
     # Match the rounded silhouette of the living Void stars at monument scale.
     pts=rounded_star(x,y,r,.49,.06,.22)
@@ -275,12 +280,13 @@ def black_star(c,k):
     c.put(c.mask(lambda p:p.line(crack,6.0),blur=3)*mask,EDGE,.2)
     c.put(c.mask(lambda p:p.line(crack,1.8))*mask,EDGE,.85)
     c.put(c.mask(lambda p:p.line([(x+6,y-142),(x+30,y-151),(x+42,y-174)],1.1))*mask,EDGE,.48)
-    # Only a few very faint motes beyond the contour; avoid fake projectiles.
-    rng=c.rand('heart_motes')
-    for j in range(12):
-        a=rng.uniform(0,math.tau); rad=rng.uniform(240,264); sx=x+math.cos(a)*rad; sy=y+math.sin(a)*rad*.84
-        if 74<sy<565:
-            c.put(c.mask(lambda p:p.ellipse(sx,sy,rng.uniform(0.9,1.8))),GREY,.65)
+    if moving:
+        # Only a few very faint motes beyond the contour; avoid fake projectiles.
+        rng=c.rand('heart_motes')
+        for j in range(12):
+            a=rng.uniform(0,math.tau); rad=rng.uniform(240,264); sx=x+math.cos(a)*rad; sy=y+math.sin(a)*rad*.84
+            if 74<sy<565:
+                c.put(c.mask(lambda p:p.ellipse(sx,sy,rng.uniform(0.9,1.8))),GREY,.65)
 
 
 def cradles(c,k):
@@ -325,17 +331,18 @@ def cradles(c,k):
 POOL = (1872, 2160)
 
 
-def pool(c,k):
+def pool(c,k, *, moving=True):
     x0,x1=POOL; surface=FLOOR+16; bed=FLOOR+64
     # A black pool with an irregular surface meniscus; white banks preserve
     # the actual hazard boundary and the stepping-shard placement.
     c.put(c.mask(box(x0,surface-2,x1,bed)),VOID)
     west=[(x0+16,FLOOR),(x0+16,surface),(x0,surface),(x0,bed)]
     c.put(c.mask(lambda p:(p.line(west,2),p.line([(x1,FLOOR),(x1,bed)],2))),EDGE)
-    for i in range(3):
-        y=surface+3+i*13
-        pts=[(x0+4+(x1-x0-8)*t/48,y+2.8*math.sin(t*.35+i*.8)+.8*math.sin(t*.8)) for t in range(49)]
-        dashed(c,pts,1.5,33-i*5,12,EDGE,.82-i*.2)
+    if moving:
+        for i in range(3):
+            y=surface+3+i*13
+            pts=[(x0+4+(x1-x0-8)*t/48,y+2.8*math.sin(t*.35+i*.8)+.8*math.sin(t*.8)) for t in range(49)]
+            dashed(c,pts,1.5,33-i*5,12,EDGE,.82-i*.2)
 
 
 def shard(c,k):
@@ -371,5 +378,147 @@ PIECES: Dict[str, Piece] = {
 }
 
 TARGETS = targets(PIECES, PAL)
+
+
+def _prepare_tear(m):
+    fragments=[]
+    def body(c,k): fragments.extend(tear(c,k,moving=False))
+    base=m.tiled(m.base(body))
+    parts=[m.fragment(q) for q in fragments]
+    def frame(t):
+        out=m.frame(); m.layers(out,base)
+        for i,(img,(x,y),pivot) in enumerate(parts):
+            a=math.tau*(t+i*.173)
+            # The loose stone drifts in place as the edge consumes it; the
+            # colored wall and its structural fracture never move.
+            dx=4.2*math.sin(a); dy=3.1*math.cos(a+i*.48)
+            # Keep fragments entirely within the logical room frame.
+            dy=max(m.y0+img.height/m.px/2+2-y,min(dy,m.piece.frame[3]-img.height/m.px/2-2-y))
+            m.place(out,img,x+dx,y+dy,name=f'fragment_{i}',pivot=pivot,
+                    angle=8*math.sin(a+.4),opacity=.70+.22*math.cos(a))
+        return out
+    return frame
+
+
+def _prepare_falls(m):
+    base=m.tiled(m.base(lambda c,k:cascade(c,k,moving=False)))
+    # Reusable curved filaments slide DOWN the ink body. Each fades at the
+    # source and the splash fan rather than jumping across the loop seam.
+    ribbons=[]
+    for j,length in enumerate((68,108,84,132,95,112)):
+        def filament(c,k,j=j,length=length):
+            pts=[(6+2.3*math.sin(y/29+j),y+2) for y in range(0,length+1,4)]
+            c.put(c.mask(lambda p:p.line(pts,1.35)),(160,160,160))
+            c.put(c.mask(lambda p:p.line(pts[:max(3,len(pts)//3)],.65)),(214,214,214))
+        ribbons.append(m.raster((0,0,12,length+5),filament,tag=f'ink_ribbon_{j}'))
+    def splash(c,k,t):
+        f=FALLS_FLOOR
+        for i in range(3):
+            u=(t*2+i/3)%1; r=18+72*u; ry=2.5+5*u
+            pts=[(660+r*math.cos(a),f-17+ry*math.sin(a)) for a in [math.pi*j/36 for j in range(37)]]
+            c.put(c.mask(lambda p:p.line(pts,1.5)),EDGE,.83*envelope(u,.18))
+        for side in (-1,1):
+            for j in range(5):
+                u=(t*2+j*.2+(side+1)*.07)%1
+                x=660+side*(46+43*u); y=f-27-(32+8*(j%3))*4*u*(1-u)
+                pts=[(x-side*2,y+3),(x,y),(x+side*2,y-3+4*u)]
+                c.put(c.mask(lambda p:p.line(pts,1.5)),EDGE,.78*envelope(u,.17))
+    bounds=(540,FALLS_FLOOR-82,760,FALLS_FLOOR)
+    def frame(t):
+        out=m.frame(); m.layers(out,base)
+        period=192
+        for j,img in enumerate(ribbons):
+            # An integer number of spatial periods per animation cycle.
+            for n in range(-1,7):
+                y=ROOF+36+n*period+((t*period*(2+j%2)+j*47)%period)
+                h=img.height/m.px
+                if y-h/2<ROOF+25 or y+h/2>FALLS_FLOOR-34: continue
+                alpha=min(1.,(y-h/2-ROOF-25)/48,(FALLS_FLOOR-34-y-h/2)/48)
+                x=628+j*12+2.2*math.sin(y/61+j)
+                m.place(out,img,x,y,name=f'flow_{j}_{n}',opacity=.76*max(0,alpha))
+        layer=m.raster(bounds,lambda c,k:splash(c,k,t))
+        m.layer(out,layer,*bounds[:2],name='impact')
+        return out
+    return frame
+
+
+def _prepare_pool(m):
+    base=m.base(lambda c,k:pool(c,k,moving=False)); x0,x1=POOL
+    bounds=(x0+2,FLOOR+16,x1-2,FLOOR+58)
+    def frame(t):
+        out=m.frame(); m.layer(out,base)
+        def currents(c,k):
+            # Three currents with different wavelength and direction; their
+            # offsets advance by whole cycles and the ends dissolve at banks.
+            for i in range(3):
+                period=(52,64,43)[i]; length=(34,36,23)[i]
+                shift=((t*(1 if i!=1 else -1)+i*.27)%1)*period
+                for n in range(-1,8):
+                    a=x0+4+n*period+shift; b=a+length
+                    lo=max(a,x0+4); hi=min(b,x1-4)
+                    if hi<=lo+2: continue
+                    mid=(lo+hi)/2; strength=min(1.,(mid-x0)/22,(x1-mid)/22)
+                    pts=[(x,FLOOR+20+i*13+2.1*math.sin((x-x0)/16-math.tau*t+i*.8))
+                         for x in [lo+(hi-lo)*q/12 for q in range(13)]]
+                    c.put(c.mask(lambda p:p.line(pts,1.5)),EDGE,(.84-i*.18)*strength)
+        m.layer(out,m.raster(bounds,currents),*bounds[:2],name='currents')
+        return out
+    return frame
+
+
+def _prepare_heart(m):
+    base=m.base(lambda c,k:black_star(c,k,moving=False)); x,y=700,320
+    # A small moving brightness in the existing fault, not a new crack.
+    fault=[(703,107),(691,150),(706,178),(694,205),(712,230),(705,260)]
+    bounds=(683,100,720,267)
+    def glow(c,k):
+        c.put(c.mask(lambda p:p.line(fault,5.0),blur=2.3),(230,230,230),.50)
+        c.put(c.mask(lambda p:p.line(fault,1.65)),EDGE,.95)
+    fissure=m.raster(bounds,glow)
+    def dot(c,k): c.put(c.mask(lambda p:p.ellipse(3,3,1.45)),GREY)
+    mote=m.raster((0,0,6,6),dot)
+    def frame(t):
+        out=m.frame(); a=math.tau*t
+        # A slow rise and fall and a pulse in the fault evoke breathing
+        # without asking the current snapped part recorder to bake a new
+        # full-size raster for every squash factor.
+        bob=3.8*math.sin(a)
+        m.place(out,base,x,y+bob,pivot=m.pixel(x,y),name='sleeping_star')
+        m.place(out,fissure,x,y+bob,pivot=((x-bounds[0])*m.px,(y-bounds[1])*m.px),
+                name='breathing_fault',opacity=.2+.6*(.5+.5*math.sin(a-.6)))
+        for i in range(12):
+            b=i*math.tau/12+.12; rad=246+10*math.sin(a+b*2)
+            xx=x+rad*math.cos(b)+3*math.sin(a+b); yy=y+rad*.84*math.sin(b)+4*math.cos(a+b)
+            m.place(out,mote,xx,yy,name=f'mote_{i}',opacity=.24+.36*(.5+.5*math.sin(a+b)))
+        return out
+    return frame
+
+
+def _prepare_fault(m, points, bounds):
+    # Keep the collision read static: a light travels along the existing
+    # fracture, with no fake destruction or change in the physical outline.
+    base=m.base()
+    def frame(t):
+        out=m.frame(); m.layer(out,base)
+        def highlights(c,k):
+            for i,(a,b) in enumerate(zip(points,points[1:])):
+                brightness=.12+.77*(.5+.5*math.cos(math.tau*(t-i/(len(points)-1))))**4
+                c.put(c.mask(lambda p:p.line([a,b],2.5),blur=.8),EDGE,brightness*.52)
+                c.put(c.mask(lambda p:p.line([a,b],1.15)),(255,255,255),brightness)
+        m.layer(out,m.raster(bounds,highlights),*bounds[:2],name='fault_pulse')
+        return out
+    return frame
+
+
+# Environmental matter, not gameplay-state transitions. The small shard
+# and wall keep their solid silhouettes until the game actually breaks them.
+animated_target(TARGETS,PIECES,PAL,'rift_tear',[('idle',16,110)],_prepare_tear)
+animated_target(TARGETS,PIECES,PAL,'falls_cascade',[('idle',16,85)],_prepare_falls)
+animated_target(TARGETS,PIECES,PAL,'rift_pool',[('idle',16,110)],_prepare_pool)
+animated_target(TARGETS,PIECES,PAL,'heart_black_star',[('idle',20,160)],_prepare_heart)
+animated_target(TARGETS,PIECES,PAL,'void_crack_wall',[('idle',12,115)],
+                lambda m:_prepare_fault(m,[(14,0),(17,12),(12,25),(21,38),(16,52),(9,63),(18,76),(14,96)],(0,0,32,96)))
+animated_target(TARGETS,PIECES,PAL,'rift_shard',[('idle',12,115)],
+                lambda m:_prepare_fault(m,[(20,1),(25,6),(24,11)],(17,0,28,15)))
 
 __all__ = ["PIECES", "TARGETS"]

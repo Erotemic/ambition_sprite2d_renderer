@@ -19,7 +19,7 @@ Drawn in room coordinates (`_district_props`) on the numbers of
   the void left out here, in grey line: the star trees with nothing on them,
   a lamp on its side, a wheel.
 
-Animations: ``idle``, 1 frame each. No drop shadows.
+Animations: ``idle``; debris beneath the ledges falls in a loop. No drop shadows.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ import math
 from typing import Dict
 
 from ._district_props import Piece, targets
+from ._void_motion import animated_target, envelope
 from .magical_void_depths_props import EDGE, GREY, PAL, VOID, dashed, rounded_star, round_corners
 
 #: The stands' edges are grey: in the void a white edge is a thing you can
@@ -178,7 +179,7 @@ def chain(c,x,y0,y1):
     c.put(c.mask(lambda p:p.ellipse(x,y1-7,2.7,4.1)),VOID)
 
 
-def gap(c,k):
+def gap(c,k, *, moving=True):
     x0,x1=GAP
     chain(c,x0-30,ROOF_Y,LEDGE_Y); chain(c,x1+30,ROOF_Y,LEDGE_Y)
     f=WASTES_FLOOR; rng=c.rand('gap_stone'); fragments=[]
@@ -189,8 +190,10 @@ def gap(c,k):
         a=rng.uniform(-1,1)
         q=[(x0+dx+r*math.cos(a+j*math.tau/5),f+dy+r*math.sin(a+j*math.tau/5)*.72) for j in range(5)]
         fragments.append(q)
-    c.put(c.mask(lambda p:[p.poly(q) for q in fragments]),VOID)
-    c.put(c.mask(lambda p:[p.line(q+[q[0]],1.1) for q in fragments]),GREY,.75)
+    if moving:
+        c.put(c.mask(lambda p:[p.poly(q) for q in fragments]),VOID)
+        c.put(c.mask(lambda p:[p.line(q+[q[0]],1.1) for q in fragments]),GREY,.75)
+    return fragments
 
 
 def transfer_step(c,k):
@@ -241,5 +244,26 @@ PIECES: Dict[str, Piece] = {
 }
 
 TARGETS = targets(PIECES, PAL)
+
+
+def _prepare_gap(m):
+    fragments=[]
+    def structure(c,k): fragments.extend(gap(c,k,moving=False))
+    base=m.tiled(m.base(structure))
+    parts=[m.fragment(q,GREY,1.1) for q in fragments]
+    def frame(t):
+        out=m.frame(); m.layers(out,base)
+        for i,(img,(x,y),pivot) in enumerate(parts):
+            u=(t+(y-WASTES_FLOOR)/58)%1
+            margin=img.height/m.px/2+3
+            yy=WASTES_FLOOR+margin+(64-2*margin)*u*u
+            xx=x+4*math.sin(math.tau*u+i*.8)
+            m.place(out,img,xx,yy,name=f'falling_{i}',pivot=pivot,
+                    angle=15*math.sin(math.tau*u+i),opacity=.8*envelope(u,.18))
+        return out
+    return frame
+
+
+animated_target(TARGETS,PIECES,PAL,'ledges_gap',[('idle',16,100)],_prepare_gap)
 
 __all__ = ["PIECES", "TARGETS"]

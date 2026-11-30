@@ -17,7 +17,7 @@ Drawn in room coordinates (`_district_props`) on the numbers of
   `bridge_tea_table`, the lizard's table on its bridge: a cup, a pot, a book.
 
 The void is a body with no light in it and a white edge, as the lizard is.
-Animations: ``idle``, 1 frame each. No drop shadows.
+Animations: ``idle``; the statue's Void ink drips. No drop shadows.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ import math
 from typing import Dict
 
 from ._district_props import Piece, targets
+from ._void_motion import animated_target, envelope
 from ._town_kit import box, mix, scale
 from .magical_square_props import CREAM, GOLD, PINK, PINK_DARK, PINK_LIGHT, star
 
@@ -140,7 +141,7 @@ def banner(c, k):
     c.put(c.mask(lambda p:[p.line([(x+d,t+17),(x+d*0.92,t+51)],.8) for d in (-27,-13,13,27)]),(81,81,81))
 
 
-def star_statue(c, k):
+def star_statue(c, k, *, moving=True):
     """The former mascot, desecrated by a stream of ink-black Void."""
     x,f=STATUE_X,KEEP_FLOOR
     # Moulded stone socle and an engraved front panel, square on.
@@ -168,7 +169,8 @@ def star_statue(c, k):
     c.put(mask,(0,0,0))
     c.put(c.mask(lambda p:p.line(pts+[pts[0]],2.0))*c.mask(lambda p:p.poly(round_corners(ink,.2))),EDGE)
     c.put(c.mask(lambda p:p.line(round_corners(ink,.2)+round_corners(ink,.2)[:1],1.4))*c.mask(lambda p:p.poly(pts)),(245,245,245))
-    c.put(c.mask(lambda p:(p.ellipse(x+28,statue_f-119,2.7,5.6),p.ellipse(x-16,statue_f-130,2,3.5))), (0,0,0))
+    if moving:
+        c.put(c.mask(lambda p:(p.ellipse(x+28,statue_f-119,2.7,5.6),p.ellipse(x-16,statue_f-130,2,3.5))), (0,0,0))
     c.put(c.mask(lambda p:p.ellipse(x+30,f-87,21,3.6)),(242,242,242))
     c.put(c.mask(lambda p:p.ellipse(x+30,f-87,19.5,2.5)),(0,0,0))
 
@@ -388,5 +390,36 @@ PIECES: Dict[str, Piece] = {
 }
 
 TARGETS = targets(PIECES, PAL)
+
+
+def _prepare_statue(m):
+    x,f=STATUE_X,KEEP_FLOOR
+    base=m.base(lambda c,k:star_statue(c,k,moving=False))
+    def drop(c,k):
+        q=round_corners([(5,1),(8,7),(9,11),(7,14),(3,14),(1,11),(2,7)],.25)
+        c.put(c.mask(lambda p:p.poly(q)),VOID)
+        c.put(c.mask(lambda p:p.line(q+[q[0]],.9)),EDGE)
+    ink=m.raster((0,0,10,16),drop)
+    def frame(t):
+        out=m.frame(); m.layer(out,base)
+        # The coating stays on the face; a bead forms, detaches and runs
+        # down to the plinth. The stone beneath never shifts.
+        for i,(dx,dy,fall) in enumerate(((25,-126,34),(-17,-135,42))):
+            u=(t+i*.47)%1
+            yy=f+dy+fall*u*u
+            # The second bead traces the adjacent slope before it vanishes.
+            xx=x+dx+(5 if i==0 else -4)*u
+            m.place(out,ink,xx,yy,name=f'ink_drop_{i}',opacity=envelope(u,.14),scale_y=.75+.45*u)
+        bounds=(x+7,f-94,x+53,f-81)
+        def ripple(c,k):
+            u=(t+.16)%1; r=4+14*u
+            pts=[(x+30+r*math.cos(a),f-87+1.5*u*math.sin(a)) for a in [math.pi*j/20 for j in range(21)]]
+            c.put(c.mask(lambda p:p.line(pts,.85)),EDGE,.7*envelope(u,.18))
+        m.layer(out,m.raster(bounds,ripple),*bounds[:2],name='ink_ripple')
+        return out
+    return frame
+
+
+animated_target(TARGETS,PIECES,PAL,'keep_star_statue',[('idle',16,110)],_prepare_statue)
 
 __all__ = ["PIECES", "TARGETS"]
