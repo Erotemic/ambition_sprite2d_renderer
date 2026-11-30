@@ -80,25 +80,53 @@ def rounded_panel(c, x0, y0, x1, y1, colour, edge, radius=10, border=3):
     c.put(c.mask(lambda p: shape(p,border)), colour)
 
 
-def dome(c, x0, x1, top, spring, colour, edge, trim):
-    """A shallow curved tile roof in elevation, with overlapping scales."""
+def curved_path(points, steps=8):
+    """Smooth a small artist-authored contour using interpolating cubics."""
+    out = []
+    for i in range(len(points)-1):
+        a, b = points[max(0,i-1)], points[i]
+        d, e = points[i+1], points[min(len(points)-1,i+2)]
+        for j in range(steps):
+            t = j/steps
+            out.append(tuple(.5*((2*b[k])+(-a[k]+d[k])*t
+                +(2*a[k]-5*b[k]+4*d[k]-e[k])*t*t
+                +(-a[k]+3*b[k]-3*d[k]+e[k])*t*t*t) for k in (0,1)))
+    return out+[points[-1]]
+
+
+def dome(c, x0, x1, top, spring, colour, edge, trim, *, profile="round"):
+    """Hand-shaped roof profiles, tiled in elevation (no extruded side)."""
     cx, rx = (x0+x1)/2, (x1-x0)/2
     rise = spring-top
-    arc = [(cx+rx*math.cos(a), spring-rise*math.sin(a))
-           for a in [math.pi-i*math.pi/48 for i in range(49)]]
+    # The bell roof, soft bakery cap, and residential cupola share a
+    # material vocabulary but not a silhouette.
+    profiles = {
+        "bell": [(-1,1),(-.79,.91),(-.55,.73),(-.32,.43),(-.13,.12),(0,0),(.13,.12),(.32,.43),(.55,.73),(.79,.91),(1,1)],
+        "bun": [(-1,1),(-.95,.70),(-.72,.31),(-.35,.07),(0,0),(.35,.07),(.72,.31),(.95,.70),(1,1)],
+        "cupola": [(-1,1),(-.82,.83),(-.76,.57),(-.66,.30),(-.38,.09),(0,0),(.38,.09),(.66,.30),(.76,.57),(.82,.83),(1,1)],
+    }
+    if profile == "round":
+        arc = [(cx+rx*math.cos(a), spring-rise*math.sin(a))
+               for a in [math.pi-i*math.pi/48 for i in range(49)]]
+    else:
+        arc = curved_path([(cx+rx*u,top+rise*v) for u,v in profiles[profile]])
     shape = c.mask(lambda p: p.poly(arc+[(x1,spring+9),(x0,spring+9)]))
-    c.put(shape, colour)
-    tiles = []
-    for row,y in enumerate(range(int(top)+10,int(spring)+10,17)):
-        for x in range(int(x0)-16+(row%2)*15,int(x1)+16,30):
-            tiles.append([(x,y-9),(x+2,y-2),(x+8,y+3),(x+15,y+5),
-                          (x+22,y+3),(x+28,y-2),(x+30,y-9)])
-    c.put(shape*c.mask(lambda p: [p.line(q,1.8) for q in tiles]),edge,0.68)
-    c.put(shape*c.mask(lambda p: [p.line([(x+1,y-2) for x,y in q],1.2) for q in tiles]),trim,0.5)
-    c.put(c.mask(lambda p: p.line(arc,3.6)),edge)
-    c.put(c.mask(lambda p: p.line([(x,y+3.2) for x,y in arc],2)),trim,0.92)
-    c.put(c.mask(box(x0,spring+4,x1,spring+12)),edge)
-    c.put(c.mask(box(x0,spring+4,x1,spring+7)),trim)
+    c.paint(shape,c.ramp([(top,mix(colour,trim,.34)),(spring-10,colour),(spring+9,mix(colour,edge,.27))]))
+    # Staggered broad ceramic tiles, with a dark overlap and a subtle
+    # glazed lip. Avoid hairline texture that vanishes at play scale.
+    tiles=[]; highlights=[]
+    spacing=34 if profile!="round" else 25
+    for row,y in enumerate(range(int(top)+12,int(spring)+14,19)):
+        for x in range(int(x0)-spacing+(row%2)*(spacing//2),int(x1)+spacing,spacing):
+            q=[(x+spacing*t/12,y-7+10*math.sin(math.pi*t/12)) for t in range(13)]
+            tiles.append(q)
+            highlights.append([(a,b-2.6) for a,b in q[2:-2]])
+    c.put(shape*c.mask(lambda p:[p.line(q,2.2) for q in tiles]),edge,.73)
+    c.put(shape*c.mask(lambda p:[p.line(q,1.6) for q in highlights]),trim,.62)
+    c.put(c.mask(lambda p:p.line(arc,3.5)),edge)
+    c.put(shape*c.mask(lambda p:p.line([(x,y+4) for x,y in arc],2.5)),trim,.92)
+    c.put(c.mask(box(x0,spring+2,x1,spring+12)),edge)
+    c.put(c.mask(box(x0+2,spring+3,x1-2,spring+7)),trim)
 
 
 def icing(c, x0, x1, y, depth=10, colour=MINT):
@@ -116,7 +144,7 @@ def icing(c, x0, x1, y, depth=10, colour=MINT):
     c.put(c.mask(box(x0+2,y+2,x1-2,y+5)),mix(colour,CREAM,0.68))
 
 
-def facade(c, x0, x1, top, colour, roof):
+def facade(c, x0, x1, top, colour, roof, *, roof_top=None, profile="round"):
     """A front elevation, with curved roof and pale masonry trim."""
     edge = mix(colour,INK,0.50)
     c.put(c.mask(box(x0,top+40,x1,FLOOR)),edge)
@@ -129,7 +157,7 @@ def facade(c, x0, x1, top, colour, roof):
     c.put(c.mask(box(x0+5,FLOOR-14,x1-5,FLOOR)),mix(colour,INK,0.24))
     c.put(c.mask(box(x0+5,FLOOR-14,x1-5,FLOOR-11)),mix(colour,CREAM,0.62))
     c.put(c.mask(lambda p: [p.rect(x,FLOOR-11,x+1.5,FLOOR) for x in range(int(x0)+26,int(x1)-15,28)]),edge,0.65)
-    dome(c,x0-6,x1+6,top,top+40,roof,mix(roof,INK,0.46),mix(roof,CREAM,0.68))
+    dome(c,x0-8,x1+8,top if roof_top is None else roof_top,top+40,roof,mix(roof,INK,0.46),mix(roof,CREAM,0.68),profile=profile)
     icing(c,x0-4,x1+4,top+52,9,mix(roof,CREAM,0.18))
 
 
@@ -195,75 +223,116 @@ def medallion(c,x,y,r,colour):
 
 
 def wand_shop(c, k):
-    x0,x1=WAND_SHOP
-    cx=(x0+x1)/2
-    facade(c,x0,x1,250,PINK,MINT_DARK)
-    # An emblem of crossed wands, instead of an empty sign field.
-    rounded_panel(c,x0+72,330,x1-72,395,PINK_LIGHT,mix(PINK_DARK,INK,0.42),20,4)
-    medallion(c,cx,361,25,LILAC_DARK)
-    c.put(c.mask(lambda p:(p.line([(cx-10,373),(cx+10,350)],4),p.line([(cx+10,373),(cx-10,350)],4))),CREAM)
-    star(c,cx+11,348,7,GOLD); star(c,cx-11,348,7,MINT)
-    for x in (x0+95,x1-95):
-        star(c,x,362,9,GOLD,0.40)
-    for x in (x0+72,x1-72):
-        window(c,x-23,410,x+23,468,arch=18)
+    x0,x1=WAND_SHOP; cx=(x0+x1)/2
+    facade(c,x0,x1,250,PINK,(91,169,158),roof_top=207,profile="bell")
+    edge=mix(PINK_DARK,INK,.46)
+    # A wizard's shop: tall pointed central crest, gilded crossed wands,
+    # and two narrow flanking casements. The real title is a level label.
+    crest=curved_path([(cx-79,392),(cx-79,353),(cx-57,331),(cx-24,317),(cx,300),
+                       (cx+24,317),(cx+57,331),(cx+79,353),(cx+79,392)])
+    c.put(c.mask(lambda p:p.poly(crest)),edge)
+    c.put(c.mask(lambda p:p.poly([(cx+(x-cx)*.94,354+(y-354)*.94) for x,y in crest])),PINK_LIGHT)
+    medallion(c,cx,352,32,LILAC_DARK)
+    c.put(c.mask(lambda p:(p.line([(cx-16,368),(cx+15,338)],5),p.line([(cx+16,368),(cx-15,338)],5))),INK)
+    c.put(c.mask(lambda p:(p.line([(cx-16,367),(cx+15,338)],2.6),p.line([(cx+16,367),(cx-15,338)],2.6))),CREAM)
+    star(c,cx+16,335,9,GOLD); star(c,cx-16,335,9,MINT)
+    for x in (x0+52,x1-52):
+        window(c,x-25,346,x+25,421,arch=23,colour=(126,182,210))
+        c.put(c.mask(lambda p:p.poly([(x-30,344),(x,326),(x+30,344)])),edge)
+        c.put(c.mask(lambda p:p.line([(x-30,344),(x,329),(x+30,344)],3)),CREAM)
+    # A continuous ledge and star-inlaid frieze visually support the canopy.
+    c.put(c.mask(box(x0+10,438,x1-10,449)),edge)
+    c.put(c.mask(box(x0+10,438,x1-10,442)),CREAM)
+    for x in (x0+40,cx-62,cx,cx+62,x1-40):
+        star(c,x,460,6,GOLD_DARK,.48)
+        star(c,x,459,4.5,GOLD,.48)
     awning(c,480,720,AWNING_Y,PINK_DARK)
-    # Shop display at pedestrian height; wands rest in a rack.
-    a,b=x0+39,x0+200
-    window(c,a,530,b,616,arch=13,mullions=False,colour=(163,199,225))
-    c.put(c.mask(box(a+12,602,b-12,608)),WOOD)
-    for i,x in enumerate(range(a+24,b-15,27)):
-        bend=12 if i==2 else (i%3-1)*4
-        c.put(c.mask(lambda p:p.line([(x,602),(x-2,578),(x+bend,553)],3.8)),INK)
-        c.put(c.mask(lambda p:p.line([(x,600),(x-2,578),(x+bend,553)],2.2)),WOOD)
-        c.put(c.mask(lambda p:p.line([(x-2,584),(x-2,590)],3)),GOLD)
-        star(c,x+bend,550,8,(GOLD,MINT,PINK_LIGHT,LILAC)[i%4])
+    a,b=x0+30,x0+205
+    window(c,a,529,b,615,arch=15,mullions=False,colour=(117,153,197))
+    # A velvet-lined display rack with four individually authored tools.
+    c.put(c.mask(box(a+10,563,b-10,604)),(108,101,158),.66)
+    rounded_panel(c,a+10,597,b-10,607,WOOD,INK,4,1.5)
+    for i,(x,bend,tip) in enumerate([(a+29,-5,'star'),(a+66,10,'moon'),(a+108,16,'bent'),(a+143,-5,'crystal')]):
+        pts=[(x,599),(x-2,578),(x+bend,551)] if tip!='bent' else [(x,599),(x-4,581),(x+15,569),(x+11,549)]
+        c.put(c.mask(lambda p:p.line(pts,5)),INK)
+        c.put(c.mask(lambda p:p.line(pts,2.6)),WOOD if i%2==0 else LILAC)
+        c.put(c.mask(lambda p:p.line(pts[:2],3)),GOLD_DARK)
+        tx,ty=pts[-1]
+        if tip=='star': star(c,tx,ty-3,9,GOLD)
+        elif tip=='moon':
+            m=c.mask(lambda p:p.ellipse(tx,ty-3,8))*(1-c.mask(lambda p:p.ellipse(tx+3,ty-7,7)))
+            c.put(m,CREAM)
+        elif tip=='crystal':
+            c.put(c.mask(lambda p:p.poly([(tx,ty-12),(tx+7,ty-4),(tx,ty+5),(tx-7,ty-4)])),MINT)
+            c.put(c.mask(lambda p:p.line([(tx,ty-10),(tx-3,ty-4),(tx,ty+2)],1.5)),CREAM)
+        else:
+            star(c,tx,ty-3,7,PINK_LIGHT)
+            c.put(c.mask(lambda p:p.line([(x+8,571),(x+14,573)],2.6)),CREAM)
+    # Brass-framed door, small closed notice, and an attached sconce.
     door(c,x1-110,52)
-    # A tiny hanging closed notice; its real text is a level label.
     c.put(c.mask(lambda p:p.line([(x1-90,570),(x1-85,563),(x1-69,570)],1.4)),INK)
     rounded_panel(c,x1-105,570,x1-63,585,CREAM,INK,4,1.5)
     c.put(c.mask(lambda p:p.line([(x1-97,573),(x1-71,581)],3.4)),PINK_DARK)
-    star(c,cx,239,14,GOLD)
+    c.put(c.mask(lambda p:p.line([(x1-26,542),(x1-35,542),(x1-35,550)],3)),GOLD_DARK)
+    star(c,x1-35,556,9,GOLD_DARK); star(c,x1-35,555,6.8,GOLD)
+    c.put(c.mask(lambda p:p.line([(cx,207),(cx,198)],3.5)),GOLD_DARK)
+    star(c,cx,193,10,GOLD_DARK); star(c,cx,192,7.7,GOLD)
 
 
 def bakery(c,k):
-    x0,x1=BAKERY
-    cx=(x0+x1)/2
-    # Chimney behind the rounded roof, with striped cap and star finial.
-    c.put(c.mask(box(x1-94,200,x1-58,302)),INK)
-    c.put(c.mask(box(x1-90,204,x1-62,302)),PINK_DARK)
-    for y in (216,240,264):
-        c.put(c.mask(box(x1-90,y,x1-62,y+3)),PINK_LIGHT)
-    rounded_panel(c,x1-101,195,x1-51,209,PINK_LIGHT,INK,5,2)
-    star(c,x1-76,186,11,GOLD)
-    facade(c,x0,x1,260,MINT,PINK_DARK)
-    # A moon-shaped bakery emblem and ornamental flourishes.
-    medallion(c,cx,363,34,MINT_DARK)
-    moon=c.mask(lambda p:p.ellipse(cx-2,363,21))*(1-c.mask(lambda p:p.ellipse(cx+8,353,20)))
-    c.put(moon,GOLD_DARK); c.put(moon*c.mask(lambda p:p.ellipse(cx-4,360,19)),GOLD)
-    for x in (x0+72,x1-72):
-        window(c,x-22,402,x+22,464,arch=20,colour=(238,203,151))
+    x0,x1=BAKERY; cx=(x0+x1)/2
+    edge=mix(MINT_DARK,INK,.46)
+    # Warm rose roof like a baked bun, chimney made of pale brick bands.
+    c.put(c.mask(box(x1-94,204,x1-52,302)),INK)
+    c.put(c.mask(box(x1-90,208,x1-56,302)),PINK_DARK)
+    for y in (222,242,262,282):
+        c.put(c.mask(box(x1-90,y,x1-56,y+2.4)),PINK_LIGHT)
+        c.put(c.mask(box(x1-74+(y//20%2)*6,y-16,x1-72+(y//20%2)*6,y)),PINK_LIGHT,.8)
+    rounded_panel(c,x1-101,195,x1-45,211,PINK_LIGHT,INK,5,2)
+    c.put(c.mask(lambda p:p.line([(x1-73,195),(x1-73,189)],3)),GOLD_DARK)
+    star(c,x1-73,185,10,GOLD_DARK); star(c,x1-73,184,7.8,GOLD)
+    facade(c,x0,x1,260,MINT,(217,122,157),roof_top=221,profile="bun")
+    # One generous round bakery emblem flanked by decorative shutters.
+    rounded_panel(c,cx-61,329,cx+61,417,mix(MINT,CREAM,.48),edge,20,3)
+    medallion(c,cx,371,37,(90,160,143))
+    moon=c.mask(lambda p:p.ellipse(cx-4,371,24))*(1-c.mask(lambda p:p.ellipse(cx+9,359,22)))
+    c.put(moon,GOLD_DARK)
+    c.put(moon*c.mask(lambda p:p.ellipse(cx-5,368,21)),GOLD)
+    c.put(moon*c.mask(lambda p:p.line([(cx-17,356),(cx-22,367),(cx-18,378)],2)),CREAM)
+    for x in (x0+59,x1-59):
+        window(c,x-24,353,x+24,429,arch=22,colour=(232,183,125))
+        for side in (-1,1):
+            a=x+side*25; b=a+side*12
+            rounded_panel(c,min(a,b),365,max(a,b),425,MINT_DARK,edge,3,1.4)
+            c.put(c.mask(lambda p:[p.line([(min(a,b)+2,yy),(max(a,b)-2,yy)],1.2) for yy in range(372,423,7)]),MINT)
+    c.put(c.mask(box(x0+12,442,x1-12,455)),edge)
+    c.put(c.mask(box(x0+12,442,x1-12,446)),CREAM)
+    for x in range(x0+40,x1-35,43):
+        c.put(c.mask(lambda p:p.ellipse(x,463,3.8)),GOLD_DARK)
+        c.put(c.mask(lambda p:p.ellipse(x,462,2.4)),CREAM)
     awning(c,980,1220,AWNING_Y,MINT_DARK)
     door(c,x0+50,52,PINK_DARK)
-    a,b=x0+139,x1-39
-    window(c,a,530,b,617,arch=14,mullions=False,colour=(240,218,176))
-    c.put(c.mask(box(a+10,601,b-10,609)),WOOD)
-    # Pastries: two crescents, a half moon and a sugared full moon.
-    for i,x in enumerate(range(a+27,b-13,37)):
-        y=589
-        pastry=c.mask(lambda p:p.ellipse(x,y,14,11))
-        if i<2:
-            pastry=pastry*(1-c.mask(lambda p:p.ellipse(x+3,y-8,12,10)))
-        elif i==2:
-            pastry=pastry*c.mask(box(x-16,y,x+16,y+12))
-        c.put(pastry,GOLD_DARK)
-        c.put(pastry*c.mask(lambda p:p.ellipse(x-1,y-2,13,9)),(246,192,104))
-        c.put(pastry*c.mask(lambda p:[p.ellipse(x+dx,y+dy,1.3) for dx,dy in ((-5,2),(4,1),(0,6))]),CREAM)
-    # A small bread rack beside the door, visible behind the window.
-    c.put(c.mask(box(a+12,565,b-12,568)),WOOD)
-    for x in (a+29,a+75,b-29):
-        c.put(c.mask(lambda p:p.ellipse(x,559,14,6)),GOLD_DARK)
-        c.put(c.mask(lambda p:p.line([(x-7,555),(x-3,559),(x+1,555),(x+5,559)],1.3)),CREAM)
+    a,b=x0+128,x1-29
+    window(c,a,526,b,616,arch=17,mullions=False,colour=(248,216,155))
+    c.put(c.mask(box(a+10,552,b-10,605)),(164,113,90),.78)
+    for y in (569,605):
+        rounded_panel(c,a+9,y,b-9,y+5,WOOD,INK,2,1)
+    # Four unmistakable crescents, half-moons, and round buns. Shape the
+    # crust, highlight and score the baked surface rather than stamp icons.
+    for row,y in enumerate((558,594)):
+        for i,x in enumerate(range(a+30,b-18,41)):
+            rx,ry=(15,9) if row else (15,8)
+            m=c.mask(lambda p:p.ellipse(x,y,rx,ry))
+            if row==1 and i<2:
+                m=m*(1-c.mask(lambda p:p.ellipse(x+2,y-8,12,8)))
+            if row==1 and i==2: m=m*c.mask(box(x-15,y,x+15,y+10))
+            c.put(m,(162,99,51))
+            c.put(m*c.mask(lambda p:p.ellipse(x-1,y-2,rx-1,ry-1)),(242,181,92))
+            c.put(m*c.mask(lambda p:p.line([(x-8,y-1),(x-3,y-4),(x+3,y-4),(x+8,y-1)],1.8)),CREAM,.82)
+            c.put(m*c.mask(lambda p:[p.ellipse(x+dx,y+dy,1.0) for dx,dy in ((-7,3),(0,2),(7,3))]),CREAM,.9)
+    # Little wall-mounted bread basket outside the entry; no floor protrusion.
+    c.put(c.mask(lambda p:p.ellipse(x0+29,584,9,12)),GOLD_DARK)
+    c.put(c.mask(lambda p:p.line([(x0+22,580),(x0+36,580),(x0+32,593),(x0+26,593),(x0+22,580)],2)),WOOD)
 
 
 def well(c,k):
@@ -279,21 +348,29 @@ def well(c,k):
         rounded_panel(c,a-3 if a<x0 else a,f-47,b if b==x0 else b+3,f-36,CREAM,STONE_DARK,4,2)
     # Carved posts with mortise joints supporting the roof and spindle.
     for x in (x0-27,x1+27):
-        c.put(c.mask(box(x-6,f-180,x+6,f-45)),INK)
-        c.put(c.mask(box(x-3,f-176,x+3,f-46)),WOOD)
-        c.put(c.mask(box(x-3,f-176,x-1,f-47)),mix(WOOD,CREAM,0.5))
+        c.put(c.mask(box(x-6,f-169,x+6,f-45)),INK)
+        c.put(c.mask(box(x-3,f-167,x+3,f-46)),WOOD)
+        c.put(c.mask(box(x-3,f-167,x-1,f-47)),mix(WOOD,CREAM,0.5))
         for y in (f-158,f-60):
             rounded_panel(c,x-9,y,x+9,y+10,GOLD,INK,3,2)
         c.put(c.mask(lambda p:p.line([(x,f-137),(cx+(-19 if x<cx else 19),f-162)],5)),WOOD)
-    dome(c,cx-78,cx+78,f-200,f-169,LILAC_DARK,INK,LILAC)
+    dome(c,cx-78,cx+78,f-207,f-169,LILAC_DARK,INK,LILAC,profile="bell")
     icing(c,cx-77,cx+77,f-157,7,LILAC)
-    c.put(c.mask(lambda p:p.line([(cx,f-201),(cx,f-211)],4)),INK)
-    c.put(c.mask(lambda p:p.line([(cx,f-201),(cx,f-211)],2)),GOLD_DARK)
-    star(c,cx,f-214,10,GOLD)
+    c.put(c.mask(lambda p:p.line([(cx,f-206),(cx,f-215)],4)),INK)
+    c.put(c.mask(lambda p:p.line([(cx,f-206),(cx,f-215)],2)),GOLD_DARK)
+    star(c,cx,f-220,8.5,GOLD_DARK); star(c,cx,f-220,6.8,GOLD)
     c.put(c.mask(box(x0-28,f-142,x1+28,f-134)),INK)
     c.put(c.mask(box(x0-28,f-140,x1+28,f-137)),WOOD)
+    # The rope wraps around a wooden drum centered between the posts.
+    rounded_panel(c,cx-16,f-145,cx+16,f-130,WOOD,INK,4,2)
+    c.put(c.mask(lambda p:[p.line([(x,f-143),(x+1,f-132)],1.5) for x in range(int(cx)-11,int(cx)+12,4)]),CREAM,.86)
+    for x in (x0-27,x1+27):
+        c.put(c.mask(lambda p:p.ellipse(x,f-138,6)),INK)
+        c.put(c.mask(lambda p:p.ellipse(x,f-138,4)),GOLD_DARK)
+        c.put(c.mask(lambda p:p.ellipse(x-1,f-139,1.8)),GOLD)
     c.put(c.mask(lambda p:p.line([(x1+28,f-139),(x1+39,f-139),(x1+39,f-125)],3)),INK)
-    c.put(c.mask(lambda p:p.ellipse(x1+39,f-124,3.4)),GOLD)
+    c.put(c.mask(lambda p:p.line([(x1+39,f-132),(x1+39,f-122)],5)),WOOD)
+    c.put(c.mask(lambda p:p.ellipse(x1+39,f-122,3.4)),GOLD)
     c.put(c.mask(lambda p:p.line([(cx,f-141),(cx,f-100)],2.3)),WOOD)
     c.put(c.mask(lambda p:p.line([(cx-1,f-140),(cx-1,f-101)],0.8)),CREAM)
     c.put(c.mask(lambda p:p.ellipse(cx,f-97,10,9)),INK)
@@ -319,35 +396,66 @@ def bean_leaf(c,base,tip):
 
 
 def beanstalk(c,_kit):
-    """The intertwined stems remain behind the authored ladder."""
+    """A living, climbing vine, continuing through the room's top edge."""
     x=BEANSTALK_X
-    stem=[(x+12*math.sin(y/54),y) for y in range(-10,FLOOR+10,6)]
-    shoot=[(x+23*math.sin(y/43+1.7),y) for y in range(-10,FLOOR+10,6)]
-    dark=mix(MINT_DARK,INK,.48)
-    c.put(c.mask(lambda p:p.line(stem,58)),dark)
-    c.put(c.mask(lambda p:p.line(stem,48)),MINT_DARK)
-    c.put(c.mask(lambda p:p.line([(sx-10,y) for sx,y in stem],8)),mix(MINT_DARK,MINT,.55))
-    c.put(c.mask(lambda p:p.line(shoot,19)),dark)
-    c.put(c.mask(lambda p:p.line(shoot,13)),MINT)
-    c.put(c.mask(lambda p:p.line([(sx-2,y) for sx,y in shoot],3)),CREAM,.55)
-    for y,side,length in ((91,-1,86),(155,1,80),(240,-1,97),(295,1,88),(347,-1,84),(465,-1,92),(518,1,75),(605,-1,83)):
-        joint=(x+side*14,y); base=(x+side*30,y-8)
-        c.put(c.mask(lambda p:p.line([joint,base],7)),dark)
-        bean_leaf(c,base,(x+side*length,y-29))
-        # Small curled tendril, attached to the leaf joint.
-        tx,ty=base[0],base[1]+14
-        curl=[(base[0],base[1])]+[(tx+side*(13-i*.35)*math.cos(i*.34),ty+(13-i*.35)*math.sin(i*.34)) for i in range(27)]
-        c.put(c.mask(lambda p:p.line(curl,2.2)),dark)
-        if side>0:
-            px,py=base[0]+12,y+9
-            c.put(c.mask(lambda p:p.ellipse(px,py,10,18)),dark)
-            c.put(c.mask(lambda p:p.ellipse(px,py,7.5,15)),MINT_DARK)
-            c.put(c.mask(lambda p:p.line([(px-3,py-10),(px-4,py),(px,py+11)],2)),MINT)
-    # Flared roots flow into the floor, rather than a triangular block.
-    roots=[(x-16,FLOOR-34),(x-28,FLOOR-17),(x-53,FLOOR),(x-14,FLOOR),
-           (x+7,FLOOR-12),(x+22,FLOOR),(x+53,FLOOR),(x+29,FLOOR-18),(x+16,FLOOR-35)]
-    c.put(c.mask(lambda p:p.poly(roots)),dark)
-    c.put(c.mask(lambda p:p.line([(x-12,FLOOR-24),(x-26,FLOOR-10),(x-41,FLOOR-1)],3)),MINT_DARK)
+    def center(y): return x+11*math.sin(y/58)+4*math.sin(y/23)
+    def radius(y): return 20+9*max(0,min(1,y/FLOOR))+3*math.sin(y/46)
+    ys=list(range(-8,FLOOR+13,5))
+    dark=mix(MINT_DARK,INK,.47)
+    body=[(center(y)-radius(y),y) for y in ys]+[(center(y)+radius(y),y) for y in reversed(ys)]
+    c.put(c.mask(lambda p:p.poly(body)),dark)
+    inner=[(center(y)-radius(y)+3,y) for y in ys]+[(center(y)+radius(y)-3,y) for y in reversed(ys)]
+    m=c.mask(lambda p:p.poly(inner))
+    c.put(m,(104,186,139))
+    # A broad interrupted light ribbon follows the stalk rather than
+    # suggesting a straight extrusion; periodic nodes cross it.
+    ribbon=[(center(y)-radius(y)*.53+radius(y)*.18*math.sin(y/30),y) for y in ys]
+    c.put(m*c.mask(lambda p:p.line(ribbon,9)),MINT,.80)
+    c.put(m*c.mask(lambda p:p.line([(a-2,b) for a,b in ribbon],2)),CREAM,.52)
+    for y in range(55,FLOOR-22,88):
+        cx=center(y); r=radius(y)
+        q=curved_path([(cx-r,y-4),(cx-r*.5,y+3),(cx+r*.4,y+5),(cx+r,y-2)])
+        c.put(m*c.mask(lambda p:p.line(q,3)),dark,.65)
+        c.put(m*c.mask(lambda p:p.line([(a,b-2) for a,b in q],1.4)),MINT,.80)
+    # The secondary shoot crosses the main vine in front and then behind,
+    # with its own petioles, pea pods and curling tendrils.
+    shoot=[(center(y)+radius(y)*1.10*math.sin(y/42+1.1),y) for y in ys]
+    for i in range(0,len(shoot)-1,3):
+        q=shoot[i:i+4]
+        if math.cos(q[0][1]/42+1.1)<-.16:
+            # Behind the main stem: only the portion outside its silhouette.
+            c.put(c.mask(lambda p:p.line(q,14))*(1-m),dark)
+            c.put(c.mask(lambda p:p.line(q,9))*(1-m),MINT_DARK)
+        else:
+            c.put(c.mask(lambda p:p.line(q,14)),dark)
+            c.put(c.mask(lambda p:p.line(q,9)),MINT)
+            c.put(c.mask(lambda p:p.line([(a-1.5,b) for a,b in q],2)),CREAM,.66)
+    for i,(y,side,length) in enumerate(((76,-1,80),(139,1,94),(211,-1,96),(288,1,86),(363,-1,87),(437,1,95),(509,-1,92),(577,1,82))):
+        cx=center(y); joint=(cx+side*(radius(y)-3),y); base=(x+side*39,y-11)
+        q=curved_path([joint,(joint[0]+side*9,y-4),base])
+        c.put(c.mask(lambda p:p.line(q,7)),dark)
+        c.put(c.mask(lambda p:p.line(q,4)),MINT_DARK)
+        bean_leaf(c,base,(x+side*length,y-31-(i%3)*4))
+        # Secondary, smaller leaf or a curling tendril on the opposite side
+        # of the petiole. The curl starts at the joint, never floats.
+        if i%2==0:
+            bean_leaf(c,(base[0]-side*5,base[1]+3),(x+side*70,y+15))
+        tx,ty=base[0]-side*2,base[1]+15
+        curl=[base]+[(tx+side*(13-j*.34)*math.cos(j*.38),ty+(13-j*.34)*math.sin(j*.38)) for j in range(27)]
+        c.put(c.mask(lambda p:p.line(curl,2.1)),dark)
+        if i in (1,5,7):
+            px,py=base[0]+side*14,y+11
+            c.put(c.mask(lambda p:p.line([base,(px,py-15)],2.8)),dark)
+            pod=curved_path([(px,py-17),(px-10,py-8),(px-7,py+7),(px+2,py+20),(px+9,py+9),(px+8,py-6),(px,py-17)])
+            c.put(c.mask(lambda p:p.poly(pod)),dark)
+            c.put(c.mask(lambda p:p.poly([(px+(a-px)*.75,py+(b-py)*.83) for a,b in pod])),MINT_DARK)
+            c.put(c.mask(lambda p:p.line([(px-2,py-12),(px-4,py),(px+1,py+13)],2.3)),MINT)
+    # Splayed roots, grown into the ground rather than a triangle on top.
+    for side in (-1,1):
+        q=curved_path([(center(FLOOR-42)+side*12,FLOOR-42),(x+side*21,FLOOR-21),(x+side*35,FLOOR-9),(x+side*59,FLOOR-1)])
+        c.put(c.mask(lambda p:p.line(q,12)),dark)
+        c.put(c.mask(lambda p:p.line(q,7)),MINT_DARK)
+        c.put(c.mask(lambda p:p.line(q,2.2)),MINT,.65)
 
 
 def house(c,k):
@@ -357,10 +465,16 @@ def house(c,k):
     c.put(c.mask(box(a,200,b,FLOOR)),edge)
     c.put(c.mask(box(a+4,200,b-4,FLOOR)),LILAC)
     c.put(c.mask(lambda p:[p.rect(x,204,x+11,FLOOR) for x in (a+8,b-19)]),PINK_LIGHT)
-    dome(c,a-6,b+6,130,200,LILAC_DARK,edge,LILAC)
+    dome(c,a-9,b+9,130,200,(137,110,190),edge,LILAC,profile="cupola")
     icing(c,a-4,b+4,212,10,PINK_LIGHT)
-    medallion(c,cx,260,25,LILAC_DARK)
-    star(c,cx,260,15,GOLD,0.45)
+    c.put(c.mask(lambda p:p.line([(cx,130),(cx,123)],4)),GOLD_DARK)
+    star(c,cx,121,9,GOLD_DARK); star(c,cx,120,6.8,GOLD)
+    medallion(c,cx,255,26,LILAC_DARK)
+    star(c,cx,255,15,GOLD,0.45)
+    # A tall balcony opening between the two casements.
+    window(c,cx-30,304,cx+30,445,arch=28,colour=(118,158,196),trim=PINK_LIGHT)
+    c.put(c.mask(box(cx-25,421,cx+25,445)),LILAC_DARK)
+    c.put(c.mask(lambda p:p.ellipse(cx+8,430,3)),GOLD)
     for x in (x0+87,x1-87):
         window(c,x-34,284,x+34,391,arch=30)
         rounded_panel(c,x-40,391,x+40,406,PINK_LIGHT,edge,5,2)
@@ -372,15 +486,21 @@ def house(c,k):
     c.put(c.mask(box(l,y,r,y+12)),edge)
     c.put(c.mask(box(l,y,r,y+4)),CREAM)
     c.put(c.mask(box(l,y+4,r,y+9)),PINK_LIGHT)
-    for x in range(l+9,r-5,22):
-        c.put(c.mask(lambda p:p.line([(x,y-35),(x,y-25),(x+4,y-18),(x,y-9),(x,y)],3)),edge)
-        c.put(c.mask(lambda p:p.line([(x-1,y-35),(x-1,y-25),(x+3,y-18),(x-1,y-9),(x-1,y)],1.6)),CREAM)
+    for x in range(l+15,r-8,24):
+        pts=[(x,y-35),(x-5,y-23),(x-5,y-17),(x,y-7),(x,y)]
+        pts2=[(x,y-35),(x+5,y-23),(x+5,y-17),(x,y-7),(x,y)]
+        c.put(c.mask(lambda p:(p.line(pts,2.7),p.line(pts2,2.7))),edge)
+        c.put(c.mask(lambda p:(p.line(pts,1.2),p.line(pts2,1.2))),CREAM)
+        c.put(c.mask(lambda p:p.ellipse(x,y-19,2.4)),GOLD)
     rounded_panel(c,l,y-39,r,y-32,CREAM,edge,3,1.6)
     for x in (l+4,r-4):
         c.put(c.mask(box(x-3,y-41,x+3,y)),edge)
         c.put(c.mask(lambda p:p.ellipse(x,y-42,5)),GOLD)
     door(c,cx-31,62,PINK)
-    for x in (cx-93,cx+93): window(c,x-23,533,x+23,593,arch=22)
+    for x in (cx-93,cx+93):
+        window(c,x-23,533,x+23,593,arch=22)
+        c.put(c.mask(lambda p:p.poly([(x-29,531),(x,508),(x+29,531)])),edge)
+        c.put(c.mask(lambda p:p.line([(x-28,531),(x,511),(x+28,531)],3)),PINK_LIGHT)
     c.put(c.mask(box(a+4,FLOOR-11,b-4,FLOOR)),LILAC_DARK)
     lx=cx+60
     c.put(c.mask(box(lx-4,FLOOR-118,lx+4,FLOOR)),INK)
