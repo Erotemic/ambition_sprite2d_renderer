@@ -1,8 +1,9 @@
 """Shared equine anatomy and pose authoring for horse, unicorn and kelpie.
 
 Derived from the original kelpie rig. Species own palettes and optional
-anatomical attachments; gait, IK and publication are shared. No gameplay
-movement, swimming physics, or magic is implemented here.
+anatomical attachments; gait, IK and publication are shared. Ignition and
+wingless flight use the same body with attached flame rasters. The game
+controls ignition state, flight permission, movement and damage.
 """
 from __future__ import annotations
 
@@ -28,8 +29,21 @@ COMMON_ROWS = [('idle',12,120), ('walk',12,90), ('run',16,60),
         ('windup',10,75), ('attack_side',12,60), ('rear',12,75),
         ('kick',12,65), ('jump',8,75), ('fall',8,80), ('hit',6,80),
         ('death',12,100), ('death_idle',1,200), ('turnaround',5,100)]
-LOOPS = {'idle','walk','run','swim_idle','swim','fall','death_idle'}
-COMMON_TWEENS = ['idle','walk','run','swim_idle','swim','fall']
+FIRE_ROWS = [('ignite', 12, 80), ('ignited_idle', 12, 100),
+             ('ignited_walk', 12, 90), ('ignited_run', 16, 60),
+             ('fly_idle', 12, 90), ('fly', 16, 70),
+             ('fly_attack', 12, 60), ('extinguish', 12, 80),
+             ('ignited_turnaround', 5, 100)]
+FIRE_LOOPS = {'ignited_idle', 'ignited_walk', 'ignited_run', 'fly_idle', 'fly'}
+LOOPS = {'idle','walk','run','swim_idle','swim','fall','death_idle'} | FIRE_LOOPS
+COMMON_TWEENS = ['idle','walk','run','swim_idle','swim','fall',
+                 'ignited_idle','ignited_walk','ignited_run','fly_idle','fly']
+# Each palette runs from the outer flame to its hot center.
+FIRE_COLORS = {
+    'horse': ('#b83b28', '#f47727', '#ffc34d', '#fff1ae'),
+    'unicorn': ('#af4b83', '#f78b5c', '#ffd581', '#fff9dc'),
+    'kelpie': ('#245f9b', '#3ba8c5', '#8ee9dc', '#f1ffdc'),
+}
 
 _DEFAULT_EDGE=object()
 
@@ -80,7 +94,7 @@ class EquineArt:
         self.GROUND = GROUND + self.y_offset
         self.BODY_BOX = (BODY_BOX[0]+self.x_offset, BODY_BOX[1]+self.y_offset, BODY_BOX[2]+self.x_offset, BODY_BOX[3]+self.y_offset)
         # Horses can paddle too, so all three have authored swimming clips.
-        self.ROWS = list(COMMON_ROWS)
+        self.ROWS = list(COMMON_ROWS) + list(FIRE_ROWS)
         self.TWEENS = list(COMMON_TWEENS)
         self.ACTOR_METADATA = self.metadata()
 
@@ -100,12 +114,13 @@ class EquineArt:
             'visual': {'default_pose': 'idle', 'portrait': {'animation': 'idle', 'frame': 0}},
             'animation_bindings': {k: {'animation': a, 'events': []} for k,a in (
                 ('default','idle'),('locomotion.walk','walk'),('locomotion.run','run'),
-                ('locomotion.swim','swim'),('locomotion.jump','jump'),('locomotion.fall','fall'),
+                ('locomotion.swim','swim'),('locomotion.fly','fly'),
+                ('locomotion.jump','jump'),('locomotion.fall','fall'),
                 ('locomotion.turnaround','turnaround'),('action.melee.primary','attack_side'),
                 ('combat.hurt','hit'),('combat.death','death'))},
             'tags': traits,
             'authoring_description': desc,
-            'gameplay_description': 'Equine walking, galloping, paddling, rearing, biting and kicking poses; behavior is supplied by the game.',
+            'gameplay_description': 'Equine walking, galloping, paddling, rearing, biting and kicking poses. All three species have ignition, burning locomotion and wingless flight art. The game must permit flight only during ignition and select the matching clips.',
         }
 
     def shape(self,c,start,*segs,fill,edge=_DEFAULT_EDGE,w=1.6):
@@ -377,8 +392,99 @@ class EquineArt:
                 for x in (-6,0,7):c.line([(0,-3),(x,7)],self.p.FIN,1.1)
 
 
-    def pose(self,anim,i,n,view='side'):
+    def flame(self, c, name, at, angle, kind, step, strength, flip=False):
+        """Draw a reusable, animated flame with its root at the attachment."""
+        level = min(4, max(1, math.ceil(strength * 4)))
+        size = {'crest': .64, 'mane': .90, 'tail': .90,
+                'fin': .78, 'hoof': .57, 'horn': .38}[kind]
+        size *= .34 + .66 * level / 4
+        sway = math.sin(math.tau * step / 6) * 6
+        colors = FIRE_COLORS[self.TARGET_NAME]
+        with c.part(name, key=('equine_fire', kind, step, level, flip),
+                    at=at, degrees=angle):
+            # Curved tongues share a root. The flame grows away from the body.
+            # The nested hot core has the same base and a shorter reach.
+            for scale, color in zip((1., .79, .54, .29), colors):
+                def P(x, y):
+                    return ((-1 if flip else 1) * x * size * scale,
+                            y * size * scale)
+                self.shape(c, P(11, 4),
+                    (P(22, -6), P(14, -21), P(9, -29 + sway*.35)),
+                    (P(12, -14), P(-2, -10), P(-4, -21)),
+                    (P(-8, -30), P(-4, -39), P(-21, -56 + sway)),
+                    (P(-13, -36), P(-35, -34), P(-28, -19)),
+                    (P(-40, -21), P(-34, -36), P(-52, -34 - sway*.4)),
+                    (P(-42, -23), P(-51, -8), P(-34, 1)),
+                    (P(-23, 9), P(0, 9), P(11, 4)),
+                    fill=color, edge=None)
+
+    def fire_effects(self, c, t, strength, view, flying, hovering):
+        """Attach fire to the recorded anatomy, not to fixed frame points.
+
+        Insert the flames immediately behind their anatomical parents. This
+        keeps the far limbs behind the body and leaves the hoof silhouettes,
+        horn, mane and fluke readable. Flame tracks follow the parent joints
+        between keyframes, even when a flicker raster changes.
+        """
+        if strength <= 0:
+            return
+        anatomy = list(c.ops)
+        effects = {}
+        for name, _, _, dest, degrees, _ in anatomy:
+            flip = False
+            angle = degrees * .35
+            if name.startswith('mane_'):
+                kind = 'mane'
+                j = int(name[-1])
+                flip = view == 'front' and j == 1
+                local = (18 if flip else -18, 5)
+                angle = degrees*.30 + (-20 if flying and not flip else 0)
+            elif name == 'head':
+                kind = 'crest'; local = (-10, -21)
+                angle = degrees*.25 + (-15 if flying else 0)
+            elif name == 'tail_root':
+                kind = 'fin' if self.aquatic else 'tail'
+                local = (-22, -12) if self.aquatic else (-16, 12)
+                angle = degrees*.5 - (25 if flying else 0)
+            elif name == 'tail_tip' and not self.aquatic:
+                kind = 'tail'; local = (-12, 23)
+                angle = degrees*.35 - (18 if flying else 0)
+            elif name == 'tail_mid' and self.aquatic:
+                kind = 'fin'; local = (-13, -12)
+                angle = degrees*.5 - (20 if flying else 0)
+            elif name == 'tail_fluke' and self.aquatic:
+                kind = 'fin'; local = (-11, -9)
+                angle = degrees*.5 - (26 if flying else 0)
+            elif name.endswith('_hoof'):
+                kind = 'hoof'; local = (0, 1)
+                flip = view == 'front' and name.startswith('near')
+                angle = -135 if hovering else -100 if flying else 0
+            elif name == 'horn' and self.unicorn:
+                # Keep the horn point and spiral visible.
+                kind = 'horn'; local = (0, -6)
+                angle = degrees*.3
+            else:
+                continue
+            at = add(tuple(v / c.s for v in dest), rot(local, degrees))
+            step = (int(t * 12 + 1e-7) + sum(map(ord, name))) % 6
+            self.flame(c, 'fire_' + name, at, angle, kind, step, strength, flip)
+            effects[name] = c.ops.pop()
+        c.ops[:] = [op for body in anatomy
+                    for op in ([effects[body[0]], body] if body[0] in effects else [body])]
+
+    def pose(self,anim,i,n,view='side',force_fire=False):
         t=phase(i,n,anim in LOOPS); w=math.tau*t
+        flying = anim in ('fly_idle', 'fly', 'fly_attack')
+        hovering = anim == 'fly_idle'
+        fire = float(force_fire or flying or anim.startswith('ignited_'))
+        if anim == 'ignite':
+            fire = track(t, [(0,0),(.16,0),(.56,.60),(1,1)])
+        elif anim == 'extinguish':
+            fire = 1-track(t, [(0,0),(.22,.15),(.85,1),(1,1)])
+        anim = {'ignite':'idle', 'extinguish':'idle',
+                'ignited_idle':'idle', 'ignited_walk':'walk',
+                'ignited_run':'run', 'fly_idle':'idle', 'fly':'idle',
+                'fly_attack':'attack_side'}.get(anim, anim)
         c=PartScene(self,subpixel=True)
         bob=pitch=lean=head_pitch=neck_pitch=jaw=fold=kick=0.; blink=False
         swim=anim in ('swim','swim_idle'); g={}; rear=0.
@@ -408,6 +514,14 @@ class EquineArt:
             fold=track(t,[(0,0),(.35,.35),(.76,1),(1,1)]) if anim=='death' else 1.
             bob=65*fold;pitch=10*fold;neck_pitch=54*fold;head_pitch=8*fold;blink=fold>.4
         else: raise ValueError(anim)
+        if flying:
+            # In flight, the trunk levels out, the legs fold and the neck
+            # reaches forward. These are local poses, not world movement.
+            bob = -14 + (3 if hovering else 4)*math.sin(w)
+            pitch += (-7 if hovering else -3) + 3*math.sin(w+.6)
+            neck_pitch += 8 if hovering else 24
+            head_pitch -= 7
+            fold = .72
         if view=='side':
             origin=(192+lean,197+bob);roots={'far_hind':(-46,-2),'near_hind':(-51,5),'far_fore':(45,-1),'near_fore':(50,4)};tail_root=(-63,-25);neck_root=(44,-14)
         elif view=='quarter':
@@ -421,12 +535,27 @@ class EquineArt:
         def B(p):return add(origin,rot(p,pitch))
         if self.aquatic:
             tail_root={'side':(-53,-13),'quarter':(-46,-12),'front':(-7,-27)}[view]
-        self.tail(c,B(tail_root),pitch,view,(15 if swim and self.aquatic else 6)*math.sin(w-.5)+(20 if anim=='run' and not self.aquatic else 0),swim)
+        tail_wave = (15 if (swim or flying) and self.aquatic else 6)*math.sin(w-.5)
+        if flying and not self.aquatic:
+            tail_wave -= 8
+        elif anim=='run' and not self.aquatic:
+            tail_wave += 20
+        self.tail(c,B(tail_root),pitch,view,tail_wave,swim or flying)
         def L(name):
             fore=name.endswith('fore');near=name.startswith('near');top=B(roots[name])
             gx=g.get(name+'_x',rest[name]);gy=self.GROUND-9-(0 if near else 5)-g.get(name+'_lift',0)
             if view=='front':gy=self.GROUND-9-(0 if fore else 10)
-            if swim:
+            if flying:
+                # Distinct fore and hind reaches. No planted-foot cycle in air.
+                j = WALK_PHASES[name]*math.tau
+                u = math.sin(w+j)
+                v = math.cos(w+j)
+                if hovering:
+                    dx,dy = (15+8*u, 53+5*v) if fore else (-26+8*u, 56+5*v)
+                else:
+                    dx,dy = (34+12*u, 40+8*v) if fore else (-43+12*u, 47+8*v)
+                goal = add(top,rot((dx,dy),pitch))
+            elif swim:
                 j=WALK_PHASES[name]*math.tau; u=math.sin(w+j);v=math.cos(w+j)
                 goal=add(top,rot((-43+29*u,50+13*v),pitch))
             else:
@@ -439,7 +568,7 @@ class EquineArt:
                 if anim in ('death','death_idle'):
                     gx,gy=mix((gx,gy),add(top,((40 if fore else -38),25)),fold)
                 goal=(gx,gy)
-            self.leg(c,name,top,goal,view,near,fore,swim or anim in ('jump','fall'),fold,kick)
+            self.leg(c,name,top,goal,view,near,fore,swim or flying or anim in ('jump','fall'),fold,kick)
         L('far_hind')
         if view=='front':L('near_hind')
         else:L('far_fore')
@@ -448,15 +577,16 @@ class EquineArt:
         else:L('near_hind')
         L('near_fore')
         np=pitch+neck_pitch
-        h=self.neck(c,B(neck_root),np,view,4*math.sin(w)+(14 if swim else 0))
+        h=self.neck(c,B(neck_root),np,view,4*math.sin(w)+(14 if swim or flying else 0))
         self.head(c,h,np+head_pitch,view,jaw,blink,4*math.sin(w+.4))
+        self.fire_effects(c,t,fire,view,flying,hovering)
         return c.finish(ground_lock=anim in ('death','death_idle'))
 
 
     def render_frame(self,anim,i,n):
-        if anim=='turnaround':
+        if anim in ('turnaround','ignited_turnaround'):
             view='front' if i==2 else 'quarter' if i in (1,3) else 'side'
-            im=self.pose('idle',0,12,view)
+            im=self.pose('idle',0,12,view,force_fire=anim=='ignited_turnaround')
             return rigdoc.mirrored_canvas(im) if i<2 else im
         return self.pose(anim,i,n)
 
@@ -474,6 +604,14 @@ class EquineArt:
                 if name in ('tail_mid','tail_fluke') or name.endswith(('_paddle','_fetlock_fin')):
                     parents.pop(name)
         if not self.unicorn: parents.pop('horn')
+        fire_parents = ('head','tail_root','tail_mid','tail_tip','tail_fluke','horn',
+                        'mane_0','mane_1','mane_2')
+        for name in fire_parents:
+            if name in parents and not (self.aquatic and name=='tail_tip'):
+                parents['fire_'+name] = name
+        for name in tuple(parents):
+            if name.endswith('_hoof'):
+                parents['fire_'+name] = name
         out=build_sheet(target=self.TARGET_NAME,rows=self.ROWS,render_fn=self.render_frame,out_dir=out_dir,
             frame_size=self.FRAME_SIZE,auto_crop=False,actor_metadata=self.ACTOR_METADATA,
             body_metrics_fn=lambda w,h:body_metrics_for_box(self.BODY_BOX,w,h),
