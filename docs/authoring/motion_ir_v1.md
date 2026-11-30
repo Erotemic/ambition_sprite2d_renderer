@@ -87,7 +87,17 @@ python -m ambition_sprite2d_renderer.devtools.motion_ir_tool pose-draft \
 
 The draft identifies the authored pose file, selected rig view, and all
 character bindings in the catalog that read the library. Edit its `state`
-in the printed rig's units and facing. Then save the source:
+in the printed rig's units and facing. Use `preview-pose` to draw the Pointed
+Polygon draft with its clip effects. The frame index starts at zero.
+
+```bash
+python -m ambition_sprite2d_renderer.devtools.motion_ir_tool preview-pose \
+  /tmp/pose-draft.json --clip jab --frame 5 --out /tmp/jab.png
+```
+
+In the rig editor, choose **File → Preview pose draft** to draw the first
+clip key that reads the pose. The preview reads the draft from its JSON file.
+Use `apply-pose` to save the source.
 
 ```bash
 python -m ambition_sprite2d_renderer.devtools.motion_ir_tool apply-pose /tmp/pose-draft.json

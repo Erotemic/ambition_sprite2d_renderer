@@ -15,19 +15,22 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtGui import QAction, QKeySequence, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QAbstractScrollArea,
     QDockWidget,
+    QDialog,
     QFileDialog,
     QInputDialog,
+    QLabel,
     QMainWindow,
     QMessageBox,
     QScrollArea,
     QSizePolicy,
     QTabWidget,
     QToolBar,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -157,6 +160,7 @@ class MainWindow(QMainWindow):
         self._action(filem, "New from template…", "Ctrl+N", self.new_from_template)
         self._action(filem, "New empty", None, self.new_empty)
         self._action(filem, "Open…", "Ctrl+O", self.open_doc)
+        self._action(filem, "Preview pose draft…", None, self.preview_draft)
         filem.addSeparator()
         self._action(filem, "Save", "Ctrl+S", self.save)
         self._action(filem, "Save As…", "Ctrl+Shift+S", self.save_as)
@@ -416,6 +420,36 @@ class MainWindow(QMainWindow):
             return True
         QMessageBox.warning(self, "Edit rig source", message)
         return False
+
+    def preview_draft(self) -> None:
+        from PIL.ImageQt import ImageQt
+
+        from ..devtools.motion_ir_tool import preview_pose_draft
+
+        start = str(Path(self.state.path).parent if self.state.path else Path.cwd())
+        path, _ = QFileDialog.getOpenFileName(self, "Preview pose draft", start, "JSON files (*.json)")
+        if not path:
+            return
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            preview = preview_pose_draft(Path(path))
+        except (ValueError, OSError, KeyError, TypeError) as error:
+            QMessageBox.critical(self, "Preview pose draft", str(error))
+            return
+        finally:
+            QApplication.restoreOverrideCursor()
+        dialog = QDialog(self)
+        dialog.setWindowTitle(f"Target composition — {preview.character.replace('_', ' ').title()}")
+        layout = QVBoxLayout(dialog)
+        layout.addWidget(QLabel(f"{preview.clip} · Frame {preview.frame + 1} of {preview.frame_count}"))
+        image = QLabel()
+        pixmap = QPixmap.fromImage(ImageQt(preview.image))
+        limit = self.screen().availableGeometry().size() * 0.8
+        if pixmap.width() > limit.width() or pixmap.height() > limit.height():
+            pixmap = pixmap.scaled(limit, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        image.setPixmap(pixmap)
+        layout.addWidget(image)
+        dialog.exec()
 
     def save(self) -> None:
         if not self._can_save_rig():

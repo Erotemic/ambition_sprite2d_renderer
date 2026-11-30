@@ -16,7 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from ambition_sprite2d_renderer.authoring.part_flipbook import publish_rig_flipbook
-from ambition_sprite2d_renderer.authoring.motion_ir import CharacterMotionBinding
+from ambition_sprite2d_renderer.authoring.motion_ir import CharacterMotionBinding, PreparedCharacterMotion
 from ambition_sprite2d_renderer.authoring import swing_effects
 from ambition_sprite2d_renderer.authoring.rig_gameplay_body import gameplay_body_metrics
 from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
@@ -202,11 +202,15 @@ def _prepared():
 
 @lru_cache(maxsize=1)
 def _doc() -> RigDocument:
+    return _prepare_doc(_prepared())
+
+
+def _prepare_doc(prepared: PreparedCharacterMotion) -> RigDocument:
     # RigDocument is a temporary renderer projection.  The editable sources are
     # the SVG static rig plus the shared Ambition pose/clip library selected by
     # this character binding. Its walk keeps a foot on the ground it stands
     # on, and its run's lowest stride touches it (`RigDocument.plant_offsets`).
-    doc = _prepared().to_rig_document()
+    doc = prepared.to_rig_document()
     # The grounded reaction rows (`devtools/reaction_keys.py`) stand, kneel
     # or lie on the same floor: every frame's lowest visible row on it.
     from ambition_sprite2d_renderer.devtools.reaction_keys import PLANTED
@@ -217,58 +221,43 @@ def _doc() -> RigDocument:
 
 @lru_cache(maxsize=1)
 def _publication_padding() -> tuple[int, int, int, int]:
+    doc = _doc()
+    return _padding_for(_prepared(), doc, doc.rows())
+
+
+def _padding_for(prepared: PreparedCharacterMotion, doc: RigDocument, rows) -> tuple[int, int, int, int]:
     """Minimal overscan for the exact poses published by this sheet.
 
     The rig's logical frame is an authoring coordinate system, not a clipping
     promise.  Measure the publication samples cheaply at 1x, then render the
     real sheet with enough transparent room to preserve every transformed part.
     """
-    prepared = _prepared()
-    samples = []
-    for animation, frame_count, _duration_ms in _doc().rows():
-        clip = prepared.library.clips[animation]
-        for frame_idx in range(frame_count):
-            at_s = frame_idx * clip.frame_duration_ms / 1000.0
-            samples.append(
-                (animation, round(at_s / max(clip.duration_s, 1e-9), 9))
-            )
-    pose = _doc().measure_render_padding(samples, margin=4)
+    samples = [(animation, time) for animation, count, _ms in rows
+               for time in _sample_times(prepared, animation, count)]
+    pose = doc.measure_render_padding(samples, margin=4)
     # ⛔ AND THE EFFECT REACHES FURTHER THAN THE POSE. The ribbon is drawn from
     # where the blade WAS, so it extends past the sword's own envelope — measure
     # the poses alone and the publish clips 91 frames of trail at the frame edge,
     # which is what the sheet warns about and what nothing downstream can undo.
-    return tuple(max(a, b) for a, b in zip(pose, _effect_padding(pose)))
+    return tuple(max(a, b) for a, b in zip(pose, _effect_padding(prepared, doc, rows)))
 
 
-def _effect_padding(pose_padding) -> tuple[int, int, int, int]:
+def _effect_padding(prepared: PreparedCharacterMotion, doc: RigDocument, rows) -> tuple[int, int, int, int]:
     """Overscan the authored EFFECT needs, on top of the poses'.
 
     A cheap 1x probe on a generous canvas, the same shape as
     `measure_render_padding`'s: composite each specced clip, measure where the
     light actually lands, and report the smallest overscan that keeps it.
     """
-    doc = _doc()
-    prepared = _prepared()
     width, height = int(doc.frame["width"]), int(doc.frame["height"])
     probe = max(width, height)
     required = [0, 0, 0, 0]
-    for animation, frame_count, _duration_ms in doc.rows():
-        spec = _spec_for(animation)
+    for animation, frame_count, _duration_ms in rows:
+        spec = _read_spec(prepared, animation)
         if not spec:
             continue
-        clip = prepared.library.clips[animation]
-        frames = []
-        for frame_idx in range(frame_count):
-            at_s = frame_idx * clip.frame_duration_ms / 1000.0
-            frames.append(
-                doc.render_at(
-                    animation,
-                    round(at_s / max(clip.duration_s, 1e-9), 9),
-                    supersample=1,
-                    scale=1,
-                    padding=probe,
-                )
-            )
+        frames = [doc.render_at(animation, time, supersample=1, scale=1, padding=probe)
+                  for time in _sample_times(prepared, animation, frame_count)]
         for image in swing_effects.composite_authored_effect(frames, spec):
             bbox = image.getchannel("A").getbbox()
             if bbox is None:
@@ -290,22 +279,16 @@ def _publication_frame_size() -> tuple[int, int]:
     )
 
 
-@lru_cache(maxsize=1)
-def _spec_dir() -> Path:
-    """Where the swing specs live — asked of the LIBRARY this character binds.
-
-    Not restated from a path constant: the specs sit beside the clips they
-    describe, and the binding already knows which library that is.
-    """
-    return Path(_prepared().library.path).parent / "specs"
-
-
 def _spec_for(animation: str) -> dict | None:
     """The authored swing spec for one clip, or `None` for a clip with no swing.
 
     The SAME file the review tool reads, so what ships is what was reviewed.
     """
-    path = _spec_dir() / f"{animation}.spec.json"
+    return _read_spec(_prepared(), animation)
+
+
+def _read_spec(prepared: PreparedCharacterMotion, animation: str) -> dict | None:
+    path = prepared.library.path.parent / "specs" / f"{animation}.spec.json"
     if not path.exists():
         return None
     return json.loads(path.read_text())
@@ -321,8 +304,12 @@ def _clip_frames(animation: str, frame_count: int) -> tuple:
     only ever sees one frame — which is exactly why the published sheet carried
     no ribbons at all while every review artifact showed them.
     """
-    raw = [_raw_frame(animation, i, frame_count) for i in range(frame_count)]
-    spec = _spec_for(animation)
+    return _compose_clip(_prepared(), _doc(), animation, frame_count, _publication_padding())
+
+
+def _compose_clip(prepared, doc, animation, frame_count, padding) -> tuple:
+    raw = _raw_clip(prepared, doc, animation, frame_count, padding)
+    spec = _read_spec(prepared, animation)
     if not spec:
         return tuple(raw)
     return tuple(swing_effects.composite_authored_effect(raw, spec))
@@ -332,19 +319,31 @@ def _render_frame(animation: str, frame_idx: int, frame_count: int):
     return _clip_frames(animation, frame_count)[frame_idx]
 
 
-def _raw_frame(animation: str, frame_idx: int, frame_count: int):
+def _sample_times(prepared: PreparedCharacterMotion, animation: str, frame_count: int) -> list[float]:
     # The shipped sheet still honors each clip's legacy publication cadence.
     # Authored motion itself is normalized against duration_s, so publication
     # samples are converted from absolute seconds explicitly rather than using
     # RigDocument's generic i/(n-1) one-shot convention.
-    clip = _prepared().library.clips[animation]
+    clip = prepared.library.clips[animation]
     if frame_count != clip.frame_count:
         raise ValueError(
             f"{animation}: requested {frame_count} publication frames, source declares {clip.frame_count}"
         )
-    times = [round(i * clip.frame_duration_ms / 1000.0 / max(clip.duration_s, 1e-9), 9) for i in range(frame_count)]
-    lift = _doc().plant_offsets(animation, times, padding=_publication_padding())[frame_idx]
-    return _doc().render_planted(animation, times[frame_idx], lift, padding=_publication_padding())
+    return [round(i * clip.frame_duration_ms / 1000.0 / max(clip.duration_s, 1e-9), 9) for i in range(frame_count)]
+
+
+def _raw_clip(prepared, doc, animation, frame_count, padding) -> list:
+    times = _sample_times(prepared, animation, frame_count)
+    lifts = doc.plant_offsets(animation, times, padding=padding)
+    return [doc.render_planted(animation, time, lift, padding=padding) for time, lift in zip(times, lifts)]
+
+
+def preview_motion(prepared: PreparedCharacterMotion, animation: str, frame_index: int):
+    clip = prepared.library.clips[animation]
+    doc = _prepare_doc(prepared)
+    rows = [(animation, clip.frame_count, clip.frame_duration_ms)]
+    padding = _padding_for(prepared, doc, rows)
+    return _compose_clip(prepared, doc, animation, clip.frame_count, padding)[frame_index]
 
 
 @lru_cache(maxsize=1)
@@ -366,7 +365,7 @@ def _attack_hitboxes() -> dict:
         spec = _spec_for(animation)
         if not spec:
             continue
-        raw = [_raw_frame(animation, i, frame_count) for i in range(frame_count)]
+        raw = _raw_clip(_prepared(), _doc(), animation, frame_count, _publication_padding())
         poly = swing_effects.authored_hit_volume(raw, spec)
         if poly:
             out[animation] = {"poly": poly}

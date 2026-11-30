@@ -9,12 +9,15 @@ temporary RigDocument projection used by the existing renderer.
 from __future__ import annotations
 
 import argparse
-from dataclasses import replace
+from dataclasses import dataclass, replace
 import hashlib
+from importlib import import_module
 import json
 from pathlib import Path
 import tempfile
 from typing import Sequence
+
+from PIL import Image
 
 from ambition_sprite2d_renderer.authoring.motion_ir import (
     CharacterMotionBinding,
@@ -131,12 +134,15 @@ def _pose_context(prepared, pose) -> dict:
     }
 
 
-def apply_pose_draft(path: Path) -> Path:
+def _load_pose_draft(path: Path):
     draft = json.loads(path.read_text(encoding="utf8"))
     if not isinstance(draft, dict) or draft.get("schema") != POSE_DRAFT_SCHEMA:
         raise ValueError(f"{path}: expected a motion pose draft")
-    prepared, pose = _pose_edit(Path(draft["binding"]), draft["pose"])
-    binding, source = prepared.binding, pose.path
+    binding_path, pose_id = draft.get("binding"), draft.get("pose")
+    if not isinstance(binding_path, str) or not isinstance(pose_id, str):
+        raise ValueError(f"{path}: a draft must name its motion binding and pose")
+    prepared, pose = _pose_edit(Path(binding_path), pose_id)
+    source = pose.path
     context = _pose_context(prepared, pose)
     if any(draft.get(key) != value for key, value in context.items()):
         raise ValueError(f"{source}: source or binding changed after the pose draft was opened")
@@ -144,14 +150,22 @@ def apply_pose_draft(path: Path) -> Path:
     if not isinstance(state, dict):
         raise ValueError(f"{path}: expected a pose state.")
     if state == pose.state.to_dict():
-        return source
+        return draft, prepared, pose, prepared
 
     candidate = replace(pose, state=PoseState.from_dict(state))
     library = replace(prepared.library, poses={**prepared.library.poses, pose.id: candidate})
     errors = library.validate(prepared.rig)
     if errors:
         raise ValueError(f"{source}: {'; '.join(errors)}")
-    replace(prepared, library=library).to_rig_document()
+    return draft, prepared, candidate, replace(prepared, library=library)
+
+
+def apply_pose_draft(path: Path) -> Path:
+    draft, prepared, candidate, edited = _load_pose_draft(path)
+    binding, source = prepared.binding, candidate.path
+    if prepared is edited:
+        return source
+    edited.to_rig_document()
 
     data = json.loads(source.read_text(encoding="utf8"))
     data["state"] = prepared.to_source_pose(candidate).state.to_dict()
@@ -162,6 +176,47 @@ def apply_pose_draft(path: Path) -> Path:
             raise ValueError(f"{source}: source changed while preparing the pose edit")
         candidate_path.replace(source)
     return source
+
+
+@dataclass(frozen=True)
+class PoseDraftPreview:
+    character: str
+    clip: str
+    frame: int
+    frame_count: int
+    image: Image.Image
+
+
+def preview_pose_draft(path: Path, clip: str | None = None, frame: int | None = None) -> PoseDraftPreview:
+    """Draw a draft through the target's clip composer."""
+    _draft, _original, pose, prepared = _load_pose_draft(path)
+    character = prepared.binding.character
+    if not character.isidentifier():
+        raise ValueError(f"Invalid target name {character!r}")
+    module_name = f"ambition_sprite2d_renderer.targets.characters.{character}"
+    try:
+        target = import_module(module_name)
+    except ModuleNotFoundError as error:
+        if error.name != module_name:
+            raise
+        raise ValueError(f"{character}: target composition is unavailable") from error
+    compose = getattr(target, "preview_motion", None)
+    if compose is None:
+        raise ValueError(f"{character}: target composition is unavailable")
+    if clip is None:
+        clip = next((item.id for item in prepared.library.clips.values()
+                     if any(key.pose == pose.id for key in item.pose_keys)), None)
+        if clip is None:
+            raise ValueError(f"{pose.id}: no clip uses this pose. Select a clip to preview.")
+    animation = prepared.library.clips.get(clip)
+    if animation is None:
+        raise ValueError(f"{character}: unknown clip {clip!r}")
+    if frame is None:
+        at_s = next((key.at_s for key in animation.pose_keys if key.pose == pose.id), 0.0)
+        frame = min(animation.frame_count - 1, round(at_s * 1000.0 / animation.frame_duration_ms))
+    if not 0 <= frame < animation.frame_count:
+        raise ValueError(f"{clip}: frame must be in 0..{animation.frame_count - 1}")
+    return PoseDraftPreview(character, clip, frame, animation.frame_count, compose(prepared, clip, frame))
 
 
 def compare_legacy(binding_path: Path, legacy_path: Path, *, tolerance: float = 2e-4) -> dict:
@@ -341,6 +396,12 @@ def build_parser() -> argparse.ArgumentParser:
     apply_cmd = sub.add_parser("apply-pose", help="Apply one current pose draft to its authored source")
     apply_cmd.add_argument("draft", type=Path)
 
+    preview_cmd = sub.add_parser("preview-pose", help="Draw a draft with the target's clip composition")
+    preview_cmd.add_argument("draft", type=Path)
+    preview_cmd.add_argument("--clip")
+    preview_cmd.add_argument("--frame", type=int, help="Frame index, starting at zero")
+    preview_cmd.add_argument("--out", required=True, type=Path)
+
     compare_cmd = sub.add_parser("compare-legacy", help="Compare every published frame against an old RigDocument")
     compare_cmd.add_argument("binding", type=Path)
     compare_cmd.add_argument("legacy", type=Path)
@@ -391,6 +452,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.command == "apply-pose":
         print(apply_pose_draft(args.draft))
+        return 0
+    if args.command == "preview-pose":
+        preview = preview_pose_draft(args.draft, args.clip, args.frame)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        preview.image.save(args.out)
+        print(f"Target composition for {preview.character}/{preview.clip}, frame {preview.frame}, in {args.out}")
         return 0
     if args.command == "compare-legacy":
         print(json.dumps(compare_legacy(args.binding, args.legacy, tolerance=args.tolerance), indent=2))

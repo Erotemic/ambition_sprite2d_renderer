@@ -20,7 +20,7 @@ from ambition_sprite2d_renderer.authoring.motion_ir import (
 )
 from ambition_sprite2d_renderer.authoring.motion_evaluation import sample_clip_state
 from ambition_sprite2d_renderer.authoring.rig_gameplay_body import gameplay_body_metrics
-from ambition_sprite2d_renderer.devtools.motion_ir_tool import apply_pose_draft, pose_draft
+from ambition_sprite2d_renderer.devtools.motion_ir_tool import apply_pose_draft, pose_draft, preview_pose_draft
 from ambition_sprite2d_renderer.targets.characters import (
     pugnacious_polygon,
     pointed_polygon,
@@ -188,9 +188,15 @@ def test_pose_draft_saves_shared_source_and_refuses_a_stale_draft(tmp_path):
     before = prepared.to_rig_document().render_at("jab", phase).tobytes()
     files = {path: path.read_bytes() for path in library.rglob("*.json")}
     output = tmp_path / "draft.json"
+    output.write_text(json.dumps(draft))
+    baseline = preview_pose_draft(output, "jab", 5)
 
     draft["state"]["bones"]["near_arm_u"]["rotation_deg"] += 7.5
     output.write_text(json.dumps(draft))
+    preview = preview_pose_draft(output, "jab", 5)
+    assert (preview.character, preview.clip, preview.frame, preview.frame_count) == ("pointed_polygon", "jab", 5, 12)
+    assert preview.image.tobytes() != baseline.image.tobytes()
+    assert all(path.read_bytes() == contents for path, contents in files.items())
     source = apply_pose_draft(output)
     assert source == Path(draft["source"])
     assert {path for path, contents in files.items() if path.read_bytes() != contents} == {source}
@@ -201,6 +207,8 @@ def test_pose_draft_saves_shared_source_and_refuses_a_stale_draft(tmp_path):
     contents = source.read_bytes()
     with pytest.raises(ValueError, match="changed after the pose draft"):
         apply_pose_draft(output)
+    with pytest.raises(ValueError, match="changed after the pose draft"):
+        preview_pose_draft(output, "jab", 5)
     assert source.read_bytes() == contents
 
 
