@@ -25,8 +25,9 @@ its top bar the platform (`CARRIER_SPAN`, `CARRIER_TOP`).
 
 Nothing here is writing: the words of the rooms are their signs.
 
-Animations: ``idle``. The founder fountain has a looping water animation;
-other pieces have one frame.
+Animations: ``idle``. The founder fountain has a looping water animation,
+and the shredder has a short cutter-and-paper loop; other pieces have one
+frame.
 """
 
 from __future__ import annotations
@@ -614,32 +615,116 @@ def stamp_press(c, k):
     c.put(c.mask(lambda p: p.line([(cx - 10, g - 41), (cx - 3, g - 38), (cx + 10, g - 44)], 2)), RED)
 
 
-def shredder(c, k):
-    """The shredder over its pit (x 1280 to 1440): a hopper with a red lamp,
-    the teeth of its cutters at the bottom of the pit, shreds everywhere,
-    hazard paint on the pit's edges."""
+SHREDDER_ROWS = [("idle", 8, 90)]
+SHREDDER_MOTION_FRAME = (1264, 878, 1456, 1088)
+
+
+def _shredder_static(c):
+    """Draw the fixed shredder body, pit and hopper casing."""
     g = RECORDS_FLOOR
     x0, x1 = PIT
     bottom = 1072
-    # The pit's walls, dark.
-    c.put(c.mask(box(x0, g, x1, bottom + 16)), (24, 20, 28))
-    # The cutters: rows of teeth.
-    for row, y in enumerate((bottom - 26, bottom - 10)):
-        c.put(c.mask(box(x0, y, x1, y + 12)), STEEL_DARK)
-        c.put(c.mask(lambda p: [p.poly([(x, y), (x + 8, y), (x + 4, y - 10)]) for x in np.arange(x0 + (row * 4), x1, 8)]), STEEL_LIGHT)
-    rng = c.rand("shreds")
-    c.put(c.mask(lambda p: [p.rect(x, y, x + 1.6, y + rng.uniform(4, 9)) for x, y in ((rng.uniform(x0, x1), rng.uniform(g + 20, bottom - 30)) for _ in range(90))]), PAPER, 0.8)
+    # The pit: lined steel walls, a shadowed throat and lip plates flush with the floor.
+    shell = c.mask(box(x0, g, x1, bottom + 16))
+    c.paint(shell, c.ramp([(g, (42, 38, 48)), (g + 18, (30, 26, 34)), (bottom + 12, (18, 16, 22))]))
+    for xx in (x0 + 12, x1 - 14):
+        c.put(c.mask(box(xx, g + 14, xx + 4, bottom + 8)), STEEL_LIGHT, 0.45)
+    c.put(c.mask(box(x0 - 2, g, x1 + 2, g + 6)), STEEL_LIGHT)
+    c.put(c.mask(box(x0, g + 6, x1, g + 11)), STEEL_DARK)
+    c.put(c.mask(box(x0 + 12, g + 18, x1 - 12, g + 22)), (58, 52, 64), 0.85)
+    c.put(c.mask(box(x0 + 12, bottom - 54, x1 - 12, bottom - 50)), (16, 14, 18), 0.9)
     hazard_stripe(c, x0 - 16, x0, g - 6, g + 60)
     hazard_stripe(c, x1, x1 + 16, g - 6, g + 60)
-    # The hopper over the pit, hung from the ceiling on a pipe.
-    c.put(c.mask(box(1356, 820, 1364, 880)), STEEL_DARK)
-    hop = c.mask(lambda p: p.poly([(1300, 880), (1420, 880), (1400, 930), (1320, 930)]))
-    c.put(hop, (150, 146, 160))
-    c.tone(hop * np.clip((c.x - 1360) / 60, -1, 1), -0.3)
-    c.put(c.mask(box(1300, 880, 1420, 886)), STEEL_LIGHT)
-    c.put(c.mask(lambda p: [p.rect(x, 930, x + 2, 944) for x in np.arange(1324, 1398, 6)]), PAPER, 0.85)
-    c.put(c.mask(lambda p: p.ellipse(1410, 896, 5, 5)), (255, 60, 60))
-    c.light(c.mask(lambda p: p.ellipse(1410, 896, 16, 16), blur=6), (255, 60, 60), 0.5)
+    for xx in (x0 - 10, x1 + 2):
+        c.put(c.mask(box(xx, g + 8, xx + 8, g + 56)), STEEL_DARK)
+        c.put(c.mask(box(xx + 1, g + 9, xx + 3, g + 55)), STEEL_LIGHT, 0.45)
+    # Pipe and suspension.
+    c.put(c.mask(box(1356, 812, 1364, 880)), STEEL_DARK)
+    c.put(c.mask(box(1357, 812, 1360, 880)), STEEL_LIGHT, 0.35)
+    c.put(c.mask(box(1332, 834, 1388, 842)), STEEL)
+    c.put(c.mask(lambda p: [p.ellipse(x, 838, 2.0, 2.0) for x in (1340, 1380)]), STEEL_LIGHT)
+    # Hopper shell: a blunt wedge with framed panels, chute throat and service hatch.
+    hop = c.mask(lambda p: p.poly([(1294, 878), (1426, 878), (1412, 930), (1308, 930)]))
+    c.put(hop, (138, 136, 148))
+    c.tone(hop * np.clip((c.x - 1360) / 62, -1, 1), -0.24)
+    c.put(c.mask(box(1294, 878, 1426, 884)), STEEL_LIGHT)
+    c.put(c.mask(box(1298, 886, 1422, 890)), (84, 80, 92), 0.55)
+    throat = c.mask(lambda p: p.poly([(1320, 930), (1400, 930), (1392, 946), (1328, 946)]))
+    c.put(throat, (82, 78, 92))
+    c.put(c.mask(box(1326, 944, 1394, 948)), STEEL_LIGHT, 0.35)
+    side = c.mask(lambda p: p.poly([(1426, 878), (1444, 888), (1430, 938), (1412, 930)]))
+    c.put(side, (110, 106, 118))
+    c.put(c.mask(lambda p: p.poly([(1310, 892), (1378, 892), (1372, 918), (1316, 918)])), (150, 148, 160), 0.65)
+    c.put(c.mask(lambda p: p.poly([(1386, 892), (1408, 892), (1402, 914), (1388, 914)])), (88, 84, 96), 0.8)
+    for x, y in ((1316, 898), (1370, 898), (1319, 912), (1367, 912), (1392, 898), (1401, 909)):
+        c.put(c.mask(lambda p, x=x, y=y: p.ellipse(x, y, 1.6, 1.6)), STEEL_LIGHT)
+    c.put(c.mask(box(1416, 888, 1426, 904)), (92, 90, 104))
+    c.put(c.mask(box(1419, 891, 1423, 901)), RED, 0.6)
+    c.put(c.mask(box(1414, 906, 1428, 910)), STEEL_DARK)
+    for sx in (1311, 1405):
+        c.put(c.mask(lambda p, sx=sx: p.poly([(sx, 930), (sx + 8, 930), (sx + 14, 948), (sx + 6, 948)])), STEEL_DARK)
+
+
+def _draw_shredder_motion(c, phase):
+    """Paint the moving shreds, cutter teeth and warning lamp on `c`."""
+    g = RECORDS_FLOOR
+    pit0, pit1 = PIT
+    bottom = 1072
+    # Feed strips emerging from the throat.
+    drift = phase * 16.0
+    for idx, x in enumerate(np.arange(1326, 1394, 8)):
+        length = 10 + 6 * ((idx % 3) / 2)
+        offset = (idx * 2.4 + drift) % 14.0
+        top = 932 + offset
+        c.put(c.mask(lambda p, x=x, top=top, length=length: p.rect(x, top, x + 2, min(946, top + length))), PAPER, 0.92)
+        c.put(c.mask(lambda p, x=x, top=top, length=length: p.rect(x, top, x + 0.8, min(946, top + length))), (255, 252, 246), 0.7)
+    # Counter-rotating cutter rows.
+    for row, y in enumerate((bottom - 26, bottom - 10)):
+        c.put(c.mask(box(pit0, y, pit1, y + 12)), STEEL_DARK)
+        shift = (phase * 8.0 * (1 if row == 0 else -1)) % 8.0
+        teeth = []
+        for x in np.arange(pit0 - 8, pit1 + 8, 8):
+            xx = x + shift
+            teeth.append([(xx, y), (xx + 8, y), (xx + 4, y - 10)])
+        c.put(c.mask(lambda p, teeth=teeth: [p.poly(t) for t in teeth]), STEEL_LIGHT)
+        c.put(c.mask(lambda p, teeth=teeth: [p.line([t[0], t[2], t[1]], 1.2) for t in teeth]), (208, 206, 220), 0.45)
+        for x in np.arange(pit0 + 14, pit1 - 8, 24):
+            cx = x + ((phase * 24.0 * (1 if row == 0 else -1)) % 24.0)
+            c.put(c.mask(lambda p, cx=cx, y=y: p.ellipse(cx, y + 6, 2.0, 2.0)), (130, 128, 146), 0.55)
+    # Falling shredded paper in lanes.
+    depth = bottom - (g + 30)
+    for j in range(36):
+        lane = (j * 17.0 + 11.0) % (pit1 - pit0 - 8)
+        x = pit0 + 4 + lane + 2.2 * math.sin(math.tau * (phase + j * 0.113))
+        y = g + 24 + ((j * 13.0 + phase * 170.0) % depth)
+        h = 5.0 + (j % 5)
+        tilt = 0.6 * math.sin(math.tau * (phase * 1.4 + j * 0.07))
+        c.put(c.mask(lambda p, x=x, y=y, h=h, tilt=tilt: p.poly([(x, y), (x + 1.4, y + tilt), (x + 1.6, y + h + tilt), (x + 0.2, y + h)])), PAPER, 0.82)
+    # A few curled confetti bits lower in the pit.
+    for j in range(10):
+        x = pit0 + 18 + (j * 11) % (pit1 - pit0 - 36)
+        y = g + 82 + ((j * 19 + phase * 90.0) % (bottom - g - 130))
+        c.put(c.mask(lambda p, x=x, y=y: p.line([(x, y), (x + 3, y + 1.4), (x + 5, y - 0.6)], 1.2)), PAPER_SHADE, 0.7)
+    # Warning lamp pulse.
+    lamp = 0.45 + 0.55 * max(0.0, math.sin(math.tau * phase))
+    c.put(c.mask(lambda p: p.ellipse(1421, 896, 4.5, 4.5)), (255, 76, 76), 0.55 + lamp * 0.35)
+    c.light(c.mask(lambda p: p.ellipse(1421, 896, 15, 15), blur=6), (255, 60, 60), 0.18 + lamp * 0.45)
+
+
+
+def _shredder_motion(phase, px):
+    """Return only the moving region of the shredder for baked animation."""
+    x0, y0, x1, y1 = SHREDDER_MOTION_FRAME
+    c = Canvas("shredder_motion", x1 - x0, y1 - y0, origin=(x0, y0), ppu=px)
+    _draw_shredder_motion(c, phase)
+    return c.image()
+
+
+def shredder(c, k):
+    """The shredder over its pit: a suspended hopper above animated cutters,
+    with a warning lamp and falling paper shreds."""
+    _shredder_static(c)
+    _draw_shredder_motion(c, 0.0)
 
 
 def records_desk(c, k):
@@ -807,6 +892,39 @@ PIECES: Dict[str, Piece] = {
 
 TARGETS = targets(PIECES, PAL)
 TARGETS["business_founder_statue"].update(render=_publish_founder, rows=FOUNDER_ROWS)
+
+
+def _publish_shredder(out_dir, **opts):
+    """Publish a short loop for the shredder's cutters, paper and warning lamp."""
+    del opts
+    name = "business_shredder"
+    piece = PIECES[name]
+    fw, fh = frame_size(piece)
+    x0, y0, _, _ = piece.frame
+    wx, wy, _, _ = SHREDDER_MOTION_FRAME
+    offset = (int((wx - x0) * piece.px), int((wy - y0) * piece.px))
+    static = draw(name, piece, PAL)
+
+    def render_frame(anim, i, n):
+        if anim != "idle":
+            raise ValueError(f"unknown animation: {anim}")
+        frame = static.copy()
+        frame.alpha_composite(_shredder_motion(i / n, piece.px), offset)
+        return frame
+
+    def frame_meta(anim, i, n):
+        return {"anchors": {"foot": {"x": fw / 2, "y": float(fh)}},
+                "forward": {"x": 0.0, "y": -1.0}, "angle_deg": 0.0}
+
+    outputs = build_sheet(target=name, rows=SHREDDER_ROWS, render_fn=render_frame,
+                          out_dir=Path(out_dir), frame_size=(fw, fh),
+                          frame_meta_fn=frame_meta, auto_crop=False,
+                          actor_metadata=TARGETS[name]["actor_metadata"])
+    return [outputs[key] for key in ("canonical", "canonical_transparent", "spritesheet",
+                                     "yaml", "ron", "actor", "preview")]
+
+
+TARGETS["business_shredder"].update(render=_publish_shredder, rows=SHREDDER_ROWS)
 TARGETS["business_folder_carrier"] = _publisher(
     "business_folder_carrier", "Folder Carrier", STILL, CARRIER_FRAME, lambda anim, i, n: _draw_carrier(),
     {"top": ((CARRIER_SPAN[0] + CARRIER_SPAN[1]) / 2.0, CARRIER_TOP)}, "Scenery", ["prop", "platform", "business"])
