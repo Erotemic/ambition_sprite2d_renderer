@@ -413,35 +413,104 @@ SWITCH_SPENT: RGBA = (110, 40, 48, 255)
 SWITCH_SPENT_DARK: RGBA = (70, 24, 36, 255)
 
 
+# The castle sequence lowers the player's support by 15 world px. The
+# switch is drawn in a 48-world-px square, so 5 of our 16 logical units
+# must separate the highest points of the raised and recessed cap.
+SWITCH_CAP_TRAVEL = 5.0
+
+
 def _switch_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
-    """A large button on a block of stone. `idle` is the button up, with a light
-    that goes across it. `pressed` is the button down in its collar."""
+    """A mechanical castle switch with a recessed, rigid moving cap.
+
+    Keep the fixed-canvas flipbook: the game selects one of two states,
+    with only a tiny status-light pulse in the raised state. No extra
+    runtime part draws or changes to the castle sequence are necessary.
+    """
     del nframes
     down = animation == "pressed"
+    drop = SWITCH_CAP_TRAVEL if down else 0.0
+    stone_mid = (135, 126, 149, 255)
+    stone_shadow = (82, 75, 99, 255)
+    brass_high = (255, 226, 143, 255)
+    brass_shadow = (110, 74, 34, 255)
+    red_mid = (204, 42, 35, 255)
+    red_high = (255, 179, 133, 255)
+    metal = (169, 167, 181, 255)
+    metal_dark = (76, 73, 91, 255)
+    status = (105, 222, 151, 255) if down else (
+        (255, 226, 124, 255) if frame_idx % 2 else (223, 160, 57, 255)
+    )
 
     def painter(px: PixelCanvas) -> None:
-        # The block of stone, with a bevel and two rivets.
-        px.rect(1.0, 9.0, 15.0, 16.0, fill=SWITCH_STONE_DARK, outline=OUTLINE, width=0.5)
-        px.rect(1.5, 9.5, 14.5, 15.5, fill=SWITCH_STONE)
-        px.rect(1.5, 9.5, 14.5, 10.5, fill=SWITCH_STONE_LIGHT)
-        px.rect(1.5, 14.5, 14.5, 15.5, fill=SWITCH_STONE_DARK)
-        px.rect(3.0, 12.0, 4.0, 13.0, fill=SWITCH_BRASS)
-        px.rect(12.0, 12.0, 13.0, 13.0, fill=SWITCH_BRASS)
-        # The collar the button moves in.
-        px.rect(2.5, 7.5, 13.5, 9.5, fill=SWITCH_BRASS_DARK, outline=OUTLINE, width=0.5)
-        px.rect(3.0, 8.0, 13.0, 8.75, fill=SWITCH_BRASS)
+        # Solid chamfered stone plinth, with its full bottom on the floor.
+        px.polygon([(2., 9.), (14., 9.), (15., 10.25), (15., 16.),
+                    (1., 16.), (1., 10.25)], fill=OUTLINE)
+        px.polygon([(2.25, 9.5), (13.75, 9.5), (14.5, 10.5),
+                    (14.5, 15.5), (1.5, 15.5), (1.5, 10.5)], fill=stone_shadow)
+        px.polygon([(2.25, 9.5), (13.75, 9.5), (14.5, 10.5),
+                    (1.5, 10.5)], fill=SWITCH_STONE_LIGHT)
+        px.polygon([(2., 10.75), (14., 10.75), (14., 14.75),
+                    (13.5, 15.25), (2.5, 15.25), (2., 14.75)], fill=SWITCH_STONE)
+        px.line([(2.25, 14.75), (2.25, 11.), (13.5, 11.)], fill=stone_mid, width=.25)
+        px.line([(2.75, 15.25), (13.5, 15.25), (14., 14.75)], fill=SWITCH_STONE_DARK, width=.25)
+
+        # Inset status panel: keep the plinth face simple, and let it light up
+        # only after the switch is pressed.
+        panel_fill = SWITCH_STONE_DARK if not down else status
+        panel_inner = stone_shadow if not down else (204, 255, 217, 255)
+        px.rounded_rect(5., 11.5, 11., 14.75, radius=.5, fill=panel_fill,
+                        outline=OUTLINE, width=.25)
+        px.rounded_rect(5.5, 12.0, 10.5, 14.25, radius=.35, fill=panel_inner)
         if down:
-            px.rect(3.5, 6.5, 12.5, 8.0, fill=SWITCH_SPENT_DARK, outline=OUTLINE, width=0.5)
-            px.rect(4.0, 7.0, 12.0, 7.5, fill=SWITCH_SPENT)
-            return
-        px.ellipse(3.0, 1.5, 13.0, 10.5, fill=SWITCH_RED_DARK, outline=OUTLINE, width=0.5)
-        px.rect(3.25, 6.0, 12.75, 8.0, fill=SWITCH_RED_DARK)
-        px.ellipse(3.5, 2.0, 12.5, 9.0, fill=SWITCH_RED)
-        px.rect(2.5, 7.5, 13.5, 9.5, fill=SWITCH_BRASS_DARK, outline=OUTLINE, width=0.5)
-        px.rect(3.0, 8.0, 13.0, 8.75, fill=SWITCH_BRASS)
-        # The light goes from the left of the button to its top.
-        gleam = (4.5, 3.5) if frame_idx % 2 == 0 else (6.5, 2.75)
-        px.ellipse(gleam[0], gleam[1], gleam[0] + 2.5, gleam[1] + 1.5, fill=SWITCH_RED_LIGHT)
+            px.line([(6.0, 12.45), (7.1, 12.2), (8.5, 12.15)], fill=(244, 255, 248, 255), width=.35)
+            px.line([(5.9, 13.75), (10.1, 13.75)], fill=(102, 172, 126, 255), width=.25)
+        else:
+            px.line([(6.0, 12.4), (10.0, 12.4)], fill=stone_mid, width=.25)
+            px.line([(6.0, 13.9), (10.0, 13.9)], fill=SWITCH_STONE_DARK, width=.25)
+
+        # Two inset indicators, not floating highlights.
+        for x in (3.25, 12.75):
+            px.ellipse(x-.75, 12.1, x+.75, 13.6, fill=OUTLINE)
+            px.ellipse(x-.45, 12.4, x+.45, 13.3, fill=status)
+            px.rect(x-.2, 12.5, x+.05, 12.75, fill=brass_high if not down else (204, 255, 217, 255))
+
+        # Socket rear rim and dark bore. The front lip is drawn last so the
+        # plunger is physically occluded by the same fixed housing.
+        px.ellipse(2., 7., 14., 10.25, fill=brass_shadow, outline=OUTLINE, width=.5)
+        px.ellipse(2.5, 7.5, 13.5, 9.75, fill=SWITCH_BRASS_DARK)
+        px.ellipse(3.25, 7.5, 12.75, 9.5, fill=OUTLINE)
+        px.line([(3., 8.), (4.25, 7.5), (11.75, 7.5), (13., 8.)], fill=brass_high, width=.25)
+
+        # Cylindrical steel stem, behind the cap and collar.
+        if not down:
+            px.rounded_rect(5., 4.5, 11., 8.5, radius=.5, fill=metal_dark, outline=OUTLINE, width=.5)
+            px.rect(5.75, 5., 7., 8.25, fill=metal)
+            px.rect(7., 5., 9.75, 8.25, fill=(113, 111, 129, 255))
+            px.rect(5.5, 6.75, 10.5, 7., fill=OUTLINE)
+
+        # One cap geometry in both states. It translates, rather than
+        # shrinking or changing into an unrelated rectangle when pressed.
+        def cap_poly(points, **kwargs):
+            px.polygon([(x, y + drop) for x, y in points], **kwargs)
+
+        cap_poly([(3., 2.75), (13., 2.75), (13., 4.25), (12.5, 5.),
+                  (10.75, 5.5), (5.25, 5.5), (3.5, 5.), (3., 4.25)],
+                 fill=SWITCH_RED_DARK, outline=OUTLINE, width=.5)
+        cap_poly([(3.5, 3.5), (5.5, 4.25), (10.5, 4.25), (12.5, 3.5),
+                  (12.5, 4.25), (10.5, 4.9), (5.5, 4.9), (3.5, 4.25)], fill=red_mid)
+        px.ellipse(3., 1.5+drop, 13., 4.25+drop, fill=SWITCH_RED,
+                   outline=OUTLINE, width=.5)
+        px.ellipse(3.75, 2.+drop, 12.25, 3.75+drop, fill=SWITCH_RED_LIGHT)
+        px.ellipse(4.25, 2.25+drop, 11.75, 3.75+drop, fill=SWITCH_RED)
+        px.line([(4.25, 2.65+drop), (5.25, 2.25+drop), (7.25, 2.1+drop)],
+                fill=red_high, width=.4)
+
+        # Fixed front wall of the socket hides the cap's lower edge when down.
+        px.polygon([(2., 8.5), (3.5, 9.), (5., 9.25), (11., 9.25), (12.5, 9.),
+                    (14., 8.5), (14., 10.), (12.5, 10.5), (3.5, 10.5), (2., 10.)],
+                   fill=SWITCH_BRASS_DARK, outline=OUTLINE, width=.5)
+        px.line([(2.5, 9.), (4., 9.5), (12., 9.5), (13.5, 9.)], fill=brass_high, width=.5)
+        px.line([(3., 10.), (13., 10.)], fill=brass_shadow, width=.25)
 
     return rasterize_logical(SWITCH_LOGICAL, SCALE, painter)
 
