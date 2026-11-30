@@ -120,6 +120,18 @@ def plank(tile: Tile, c: dict) -> np.ndarray:
     return leaf
 
 
+def hobford_plank(tile: Tile, c: dict) -> np.ndarray:
+    from .fantasy_doors import paint
+
+    return paint(tile, c)
+
+
+def barrow_plank(tile: Tile, c: dict) -> np.ndarray:
+    from .fantasy_doors import paint
+
+    return paint(tile, c, barrow=True)
+
+
 def shoji(tile: Tile, c: dict) -> np.ndarray:
     """Paper screens in a frame of dark wood."""
     leaf = _frame(tile, c)
@@ -2648,6 +2660,8 @@ MOTIONS: dict[Draw, tuple[str, bool]] = {
     bulkhead: (SLIDE, True),
     iron: (SWING, False),
     plank: (SWING, False),
+    hobford_plank: (SWING, False),
+    barrow_plank: (SWING, False),
     shoji: (SLIDE, True),
     cabin: (SWING, False),
     stone: (SWING, True),
@@ -2972,12 +2986,12 @@ DOORS: dict[str, tuple[Draw, dict]] = {
     # The village: sliding paper screens in a frame of dark cedar.
     "ninja_village": (shoji, _colours((52, 36, 30), (226, 216, 190), (24, 18, 16), (176, 60, 44), (255, 214, 160))),
     # Hobford: a cottage door of painted planks in a stone frame.
-    "hobford": (plank, _colours((150, 140, 120), (70, 104, 82), (34, 28, 22), (196, 160, 80), (255, 222, 160))),
+    "hobford": (hobford_plank, _colours((150, 140, 120), (70, 104, 82), (34, 28, 22), (196, 160, 80), (255, 222, 160))),
     # The woods: a door of rough planks, as on a woodman's hut.
-    "hobford_woods": (plank, _colours((86, 66, 46), (120, 92, 62), (30, 22, 16), (160, 130, 70), (255, 214, 150))),
+    "hobford_woods": (hobford_plank, _colours((86, 66, 46), (120, 92, 62), (30, 22, 16), (160, 130, 70), (255, 214, 150))),
     "mine_cut": (plank, _colours((56, 70, 75), (88, 113, 116), (27, 36, 39), (157, 118, 71), (232, 182, 98))),
     "mine_lode": (plank, _colours((55, 68, 76), (80, 109, 116), (31, 43, 51), (120, 142, 136), (179, 218, 190))),
-    "barrow_vault": (plank, _colours((60, 48, 38), (92, 73, 51), (31, 30, 27), (145, 121, 76), (234, 178, 101))),
+    "barrow_vault": (barrow_plank, _colours((60, 48, 38), (92, 73, 51), (31, 30, 27), (145, 121, 76), (234, 178, 101))),
     # The barn: a door of red-painted boards.
     "creator_workshop": (plank, _colours((92, 64, 44), (150, 58, 44), (34, 22, 16), (220, 186, 120), (255, 222, 160))),
     "evil_forest": (iron, _colours((40, 30, 32), (70, 24, 26), (10, 4, 6), (220, 50, 36), (255, 110, 60))),

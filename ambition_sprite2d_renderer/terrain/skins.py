@@ -871,6 +871,10 @@ def fill(skin: Skin) -> Image.Image:
         return barrow_skin.fill(skin)
     tile = Tile(FILL, True, True, skin.key, "fill")
     rng = tile.rng
+    if skin.key in ("hobford", "hobford_woods"):
+        from . import hobford_skin
+
+        return hobford_skin.fill(tile, skin)
     if skin.material == "panel":
         tile.put(np.ones_like(tile.alpha), skin.dark)
         for px in range(2):
@@ -2716,6 +2720,10 @@ def cap(skin: Skin) -> Image.Image:
         return barrow_skin.cap(skin)
     tile = Tile(CAP, True, False, skin.key, "cap")
     rng = tile.rng
+    if skin.key in ("hobford", "hobford_woods"):
+        from . import hobford_skin
+
+        return hobford_skin.cap(tile, skin)
     s = CAP_SURFACE
     y = tile.y
     if skin.cap == "deck":
@@ -3918,6 +3926,10 @@ def under(skin: Skin) -> Image.Image:
         return barrow_skin.under(skin)
     tile = Tile(UNDER, True, False, skin.key, "under")
     rng = tile.rng
+    if skin.key in ("hobford", "hobford_woods"):
+        from . import hobford_skin
+
+        return hobford_skin.under(tile, skin)
     e = UNDER_EDGE
     y = tile.y
     # The lower lip of the block is in shade.
@@ -4078,6 +4090,10 @@ def oneway(skin: Skin) -> Image.Image:
         return barrow_skin.oneway(skin)
     tile = Tile(ONEWAY, True, False, skin.key, "oneway")
     rng = tile.rng
+    if skin.key in ("hobford", "hobford_woods"):
+        from . import hobford_skin
+
+        return hobford_skin.oneway(tile, skin)
     y = tile.y
     if skin.oneway == "grate":
         metal = _mix(skin.cap_colour, skin.light, 0.35)
