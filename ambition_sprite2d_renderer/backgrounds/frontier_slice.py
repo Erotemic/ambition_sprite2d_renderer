@@ -123,54 +123,20 @@ def _houses(pen: Pen, wins: Pen, rng, u0: float, u1: float, foot: float) -> None
 
 
 def frontier_siding(layer_key: str, art: Art) -> np.ndarray:
+    from . import frontier_landscape
+
     p = SIDING
     if layer_key == "sky":
-        layer = _sky(art, p, (0.78, HORIZON - 0.22), planet=True)
-        rng = art.rand("siding buttes")
-        far, pen = art.drawing()
-        _buttes(pen, rng, -0.04, 1.04, HORIZON + 0.02, 0.07, 0.15)
-        buttes = art.mask_of(far, blur=0.5)
-        art.put(layer, buttes, mix(p["mesa"], p["mid"], 0.62))
-        _strata(art, layer, buttes, HORIZON - 0.16, HORIZON - 0.02, mix(p["mesa_light"], p["mid"], 0.55), mix(p["mesa_dark"], p["mid"], 0.55))
-        art.tint(layer, fog(art, "far haze", HORIZON - 0.01, 0.05), p["haze"], 0.6)
+        layer = _sky(art, p, (0.78, HORIZON - 0.22), planet=False)
+        frontier_landscape.ringed_planet(art, layer, p, siding=True)
+        frontier_landscape.mesas(art, layer, p, siding=True)
+        art.tint(layer, fog(art, "far haze", HORIZON - 0.01, 0.05), p["haze"], 0.35)
         art.grain(layer, "grain")
         return layer
     if layer_key == "far_backplate":
-        # The far rim of the gulch: a long wall of banded rock with a flat top,
-        # notched where side canyons come in; the gulch itself a dark cleft
-        # under it.
-        body, _ = art.ridge("far rim", HORIZON + 0.02, 0.012, cells=3.0, octaves=3)
-        layer = art.blank()
-        art.put(layer, body, mix(p["mesa"], p["haze"], 0.3))
-        _strata(art, layer, body, HORIZON, HORIZON + 0.2, mix(p["mesa_light"], p["haze"], 0.25), mix(p["mesa_dark"], p["haze"], 0.25))
-        art.light(layer, art.rim(body, 0.0, 0.004, 0.6) * body, p["sun"], 0.3)
-        cleft = art.band(HORIZON + 0.16, 0.035, 2.0) * body
-        art.shade(layer, cleft, 0.45)
-        haze(art, layer, p["haze"], 0.28, HORIZON + 0.05)
-        return layer
+        return frontier_landscape.gulch(art, p)
     if layer_key == "near_background":
-        rng = art.rand("siding houses")
-        image, pen = art.drawing()
-        wins, win_pen = art.drawing()
-        foot = 0.80
-        _houses(pen, win_pen, rng, 0.02, 0.98, foot)
-        _windmill(pen, 0.47, foot, 0.22)
-        _water_tower(pen, 0.82, foot, 0.20, 0.05)
-        for u in (0.12, 0.38, 0.64, 0.90):
-            _pole(pen, u, foot, 0.30)
-        pen.rect(0.0, foot, 1.0, 1.0)
-        wire, wire_pen = art.drawing()
-        for a, b in ((0.12, 0.38), (0.38, 0.64), (0.64, 0.90), (0.90, 1.16), (-0.14, 0.12)):
-            wire_pen.curve((a, foot - 0.276), (b, foot - 0.276), 0.025, 0.0012)
-        body = art.mask_of(image)
-        layer = art.blank()
-        paint = art.ramp([(0.0, (176, 150, 128)), (0.6, (136, 108, 84)), (1.0, (96, 74, 58))])
-        art.put(layer, body, paint)
-        art.put(layer, art.mask_of(wins) * body, (70, 60, 56))
-        art.put(layer, art.mask_of(wire, blur=0.3), (80, 60, 46), 0.8)
-        art.light(layer, art.rim(body, -0.003, 0.0, 0.4) * body, p["sun"], 0.3)
-        haze(art, layer, p["haze"], 0.24, None)
-        return layer
+        return frontier_landscape.settlement(art, p, siding=True)
     layer = art.blank()
     art.put(layer, fog(art, "rim dust", 0.76, 0.08, cells=3.0), p["dust"], 0.2)
     return layer

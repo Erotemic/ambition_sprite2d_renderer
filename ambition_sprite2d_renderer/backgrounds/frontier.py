@@ -198,67 +198,20 @@ def _sky(art: Art, p: dict, sun_at, planet: bool) -> np.ndarray:
 
 
 def frontier(layer_key: str, art: Art) -> np.ndarray:
+    from . import frontier_landscape
+
     p = FRONTIER
     if layer_key == "sky":
-        layer = _sky(art, p, (0.18, HORIZON - 0.14), planet=True)
-        # The two mesas far off, with the saddle between them, in the colour of the air.
-        far, pen = art.drawing()
-        _mesa(pen, -0.05, 0.36, HORIZON - 0.13, HORIZON + 0.04, 0.03)
-        _mesa(pen, 0.62, 1.05, HORIZON - 0.10, HORIZON + 0.04, 0.025)
-        pen.poly([(0.30, HORIZON + 0.04), (0.36, HORIZON - 0.04), (0.50, HORIZON - 0.02), (0.64, HORIZON - 0.05), (0.70, HORIZON + 0.04)])
-        mesas = art.mask_of(far, blur=0.5)
-        art.put(layer, mesas, mix(p["mesa"], p["mid"], 0.55))
-        _strata(art, layer, mesas, HORIZON - 0.13, HORIZON + 0.04, mix(p["mesa_light"], p["mid"], 0.5), mix(p["mesa_dark"], p["mid"], 0.5))
-        art.light(layer, art.rim(mesas, 0.003, 0.0, 0.6) * mesas, p["sun"], 0.35)
-        art.tint(layer, fog(art, "far dust", HORIZON + 0.02, 0.06), p["haze"], 0.55)
+        layer = _sky(art, p, (0.18, HORIZON - 0.14), planet=False)
+        frontier_landscape.ringed_planet(art, layer, p)
+        frontier_landscape.mesas(art, layer, p)
+        art.tint(layer, fog(art, "far dust", HORIZON + 0.02, 0.06), p["haze"], 0.32)
         art.grain(layer, "grain")
         return layer
     if layer_key == "far_backplate":
-        rng = art.rand("far town")
-        land, line = art.ridge("saddle floor", HORIZON + 0.08, 0.008, cells=2.0, octaves=2)
-        image, pen = art.drawing()
-        flares: list = []
-        # The pads: gantries, a docked freighter, a second ship coming down.
-        _gantry(pen, 0.08, HORIZON + 0.08, 0.16, 0.03)
-        _freighter(pen, 0.12, HORIZON + 0.08, 0.16)
-        _gantry(pen, 0.30, HORIZON + 0.08, 0.12, 0.025)
-        # The refinery on the east side of the pass.
-        _refinery(pen, flares, rng, 0.58, 0.98, HORIZON + 0.08, 1.0)
-        body = np.clip(land + art.mask_of(image), 0, 1)
-        layer = solid(art, body, mix(p["steel_light"], p["haze"], 0.45), mix(p["mesa"], p["haze"], 0.35), HORIZON - 0.15, HORIZON + 0.12, "dust", 0.05)
-        art.light(layer, art.rim(body, 0.003, 0.0, 0.5) * body, p["sun"], 0.30)
-        for at in flares:
-            _flare(art, layer, at, 0.008, p["flare"])
-        # Smoke from the stacks drifts east.
-        for at in flares:
-            art.put(layer, art.spot(at[0] + 0.05, at[1] - 0.05, 0.06, 2.0, squash=2.5) * 0.6, mix((110, 100, 96), p["haze"], 0.4), 0.5)
-        haze(art, layer, p["haze"], 0.22, HORIZON + 0.09)
-        return layer
+        return frontier_landscape.port(art, p)
     if layer_key == "near_background":
-        rng = art.rand("near town")
-        image, pen = art.drawing()
-        wins, win_pen = art.drawing()
-        foot = 0.80
-        _false_fronts(pen, win_pen, rng, -0.02, 1.02, foot, 0.10, 0.20, 0.06, 0.11)
-        _water_tower(pen, 0.70, foot - 0.08, 0.26, 0.06)
-        for u in (0.05, 0.31, 0.57, 0.83):
-            _pole(pen, u, foot, 0.32)
-        pen.rect(0.0, foot, 1.0, 1.0)
-        wire, wire_pen = art.drawing()
-        for a, b in ((0.05, 0.31), (0.31, 0.57), (0.57, 0.83), (0.83, 1.09)):
-            wire_pen.curve((a, foot - 0.29), (b, foot - 0.29), 0.03, 0.0012)
-        body = art.mask_of(image)
-        layer = art.blank()
-        planks = 0.5 + 0.5 * np.sin(art.u * 900.0)
-        paint = art.ramp([(0.0, p["wood_light"]), (0.6, p["wood"]), (1.0, p["wood_dark"])])
-        paint = paint * (0.92 + 0.08 * planks)[:, :, None]
-        art.put(layer, body, paint)
-        art.put(layer, art.mask_of(wins) * body, (64, 48, 40))
-        art.put(layer, art.mask_of(wire, blur=0.3), p["wood_dark"], 0.8)
-        art.light(layer, art.rim(body, 0.003, 0.0, 0.4) * body, p["sun"], 0.35)
-        art.shade(layer, art.rim(body, -0.004, 0.0, 0.8) * body, 0.12)
-        haze(art, layer, p["haze"], 0.20, None)
-        return layer
+        return frontier_landscape.settlement(art, p)
     # The air: dust low down, a little heat haze.
     layer = art.blank()
     art.put(layer, fog(art, "blown dust", 0.74, 0.10, cells=3.0), p["dust"], 0.25)
