@@ -1,19 +1,23 @@
-"""A cheap check that an image fits in memory before it is made.
+"""Reserve room for large pages before allocation.
 
 A packed sheet page can be very large (a boss that packs one page per layer
 reaches 15040 x 11968 RGBA, 720 MB), and a publish holds several of them at
 once on top of every rendered frame. When memory runs out the kernel kills
 the largest process on the machine, which need not be the renderer. So an
-allocation of a page asks first: :func:`require` reads ``MemAvailable`` from
-``/proc/meminfo`` (microseconds) and raises :class:`OutOfImageMemory`, naming
-what needed the memory, when the image would leave less than
+allocation of a page checks ``MemAvailable`` in ``/proc/meminfo``. A lock
+covers the check and page initialization for the same Linux user. The next
+allocation sees the memory used by the preceding allocations. The check raises
+:class:`OutOfImageMemory` when the image would leave less than
 :data:`RESERVE_BYTES` free. Where ``/proc/meminfo`` is absent (not Linux),
 nothing is checked.
 """
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 import os
+from pathlib import Path
+import sys
 from typing import Optional, Tuple
 
 #: What an allocation must leave free for everything else on the machine.
@@ -22,6 +26,7 @@ RESERVE_BYTES = int(float(os.environ.get("AMBITION_ART_MEMORY_RESERVE_GB", "1.5"
 SMALL_BYTES = 64 << 20
 
 _MEMINFO = "/proc/meminfo"
+_ALLOCATION_LOCK = Path(f"/tmp/ambition-sprite-pages-{os.getuid()}.lock") if sys.platform == "linux" else None
 
 
 class OutOfImageMemory(MemoryError):
@@ -62,17 +67,32 @@ def require(nbytes: int, what: str) -> None:
     )
 
 
-def require_image(size: Tuple[int, int], what: str, mode: str = "RGBA") -> None:
-    """:func:`require` for one ``mode`` image of ``size``."""
-    require(image_bytes(size, mode), f"{what} ({int(size[0])}x{int(size[1])} {mode})")
+@contextmanager
+def reserve_images(sizes, what: str, mode: str = "RGBA"):
+    """Check and allocate large pages under one lock per Linux user.
 
-
-def require_images(sizes, what: str, mode: str = "RGBA") -> None:
-    """:func:`require` for several images made together (the pages of a pack)."""
+    Initialize each page inside the context. The next process then sees the
+    new page memory in MemAvailable. Release the lock before painting or
+    encoding the pages.
+    """
     sizes = list(sizes)
     total = sum(image_bytes(s, mode) for s in sizes)
+    if total < SMALL_BYTES:
+        yield
+        return
     shape = ", ".join(f"{int(w)}x{int(h)}" for w, h in sizes[:4]) + (" ..." if len(sizes) > 4 else "")
-    require(total, f"{what} ({len(sizes)} {mode} page(s): {shape})")
+    request = f"{shape} {mode}" if len(sizes) == 1 else f"{len(sizes)} {mode} page(s): {shape}"
+    label = f"{what} ({request})"
+    if _ALLOCATION_LOCK is None:
+        require(total, label)
+        yield
+        return
+    import fcntl
+
+    with _ALLOCATION_LOCK.open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        require(total, label)
+        yield
 
 
-__all__ = ["OutOfImageMemory", "RESERVE_BYTES", "available_bytes", "image_bytes", "require", "require_image", "require_images"]
+__all__ = ["OutOfImageMemory", "RESERVE_BYTES", "available_bytes", "image_bytes", "require", "reserve_images"]

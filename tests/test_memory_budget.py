@@ -1,4 +1,6 @@
-"""The cheap memory check before a sheet page is made (``core/memory_budget.py``)."""
+"""Large allocations leave enough memory for other work."""
+
+import sys
 
 import pytest
 
@@ -13,30 +15,52 @@ def meminfo(tmp_path, monkeypatch):
         monkeypatch.setattr(mb, "_MEMINFO", str(path))
 
     monkeypatch.setattr(mb, "RESERVE_BYTES", 1 << 30)
+    if sys.platform == "linux":
+        monkeypatch.setattr(mb, "_ALLOCATION_LOCK", tmp_path / "pages.lock")
     return set_available
 
 
 def test_a_page_that_fits_passes(meminfo):
     meminfo(8.0)
-    mb.require_image((15040, 11968), "giant page")  # 0.67 GiB
+    with mb.reserve_images([(15040, 11968)], "giant page"):
+        pass
 
 
 def test_a_page_that_would_leave_too_little_names_itself(meminfo):
     meminfo(1.5)
     with pytest.raises(mb.OutOfImageMemory, match=r"giant page \(15040x11968 RGBA\)"):
-        mb.require_image((15040, 11968), "giant page")
+        with mb.reserve_images([(15040, 11968)], "giant page"):
+            pass
 
 
 def test_pages_made_together_are_counted_together(meminfo):
     meminfo(3.0)
-    mb.require_images([(15040, 11968)] * 2, "layers")
+    with mb.reserve_images([(15040, 11968)] * 2, "layers"):
+        pass
     with pytest.raises(mb.OutOfImageMemory, match="4 RGBA page"):
-        mb.require_images([(15040, 11968)] * 4, "layers")
+        with mb.reserve_images([(15040, 11968)] * 4, "layers"):
+            pass
 
 
 def test_small_images_and_unknown_memory_are_not_checked(tmp_path, monkeypatch):
     monkeypatch.setattr(mb, "_MEMINFO", str(tmp_path / "missing"))
-    mb.require_image((15040, 11968), "anything")
+    if sys.platform == "linux":
+        monkeypatch.setattr(mb, "_ALLOCATION_LOCK", tmp_path / "pages.lock")
+    with mb.reserve_images([(15040, 11968)], "anything"):
+        pass
     assert mb.available_bytes() is None
     monkeypatch.setattr(mb, "available_bytes", lambda: 0)
-    mb.require_image((256, 256), "a frame")
+    with mb.reserve_images([(256, 256)], "a frame"):
+        pass
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Uses the Linux allocation lock")
+def test_other_open_file_descriptions_wait_for_large_page_initialization(meminfo):
+    import fcntl
+
+    meminfo(8.0)
+    with mb._ALLOCATION_LOCK.open("a") as other_process:
+        with mb.reserve_images([(4096, 4096)], "atlas page"):
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(other_process, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fcntl.flock(other_process, fcntl.LOCK_EX | fcntl.LOCK_NB)

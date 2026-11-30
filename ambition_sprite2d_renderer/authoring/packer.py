@@ -83,6 +83,8 @@ def _trim(image: Image.Image, logical_size: Tuple[int, int], trim: bool):
     bbox = image.getchannel("A").getbbox()
     if bbox is None:
         return Image.new("RGBA", (1, 1), (0, 0, 0, 0)), 0, 0
+    if bbox == (0, 0, image.width, image.height):
+        return image, 0, 0
     x0, y0, x1, y1 = bbox
     return image.crop((x0, y0, x1, y1)), x0, y0
 
@@ -174,10 +176,11 @@ def pack_frames(
         ew, eh = page_extent[binid]
         page_extent[binid] = (max(ew, x + w), max(eh, y + h))
 
-    from ..core.memory_budget import require_images
+    from ..core.memory_budget import reserve_images
 
-    require_images([(max(1, w), max(1, h)) for (w, h) in page_extent], "packed sheet pages")
-    pages = [Image.new("RGBA", (max(1, w), max(1, h)), background) for (w, h) in page_extent]
+    sizes = [(max(1, w), max(1, h)) for w, h in page_extent]
+    with reserve_images(sizes, "packed sheet pages"):
+        pages = [Image.new("RGBA", size, background) for size in sizes]
 
     placements: Dict[Hashable, FramePlacement] = {}
     for idx, (fr, timg, ox, oy) in enumerate(trimmed):
@@ -449,14 +452,11 @@ def pack_frames_grouped(
         page_extent[page] = (max(ew, bx + bw), max(eh, by + bh))
 
     num_pages = (max(page_extent) + 1) if page_extent else 0
-    from ..core.memory_budget import require_images
+    from ..core.memory_budget import reserve_images
 
-    require_images([(max(1, page_extent.get(p, (1, 1))[0]), max(1, page_extent.get(p, (1, 1))[1])) for p in range(num_pages)],
-                   "packed sheet pages")
-    pages = [
-        Image.new("RGBA", (max(1, page_extent.get(p, (1, 1))[0]), max(1, page_extent.get(p, (1, 1))[1])), background)
-        for p in range(num_pages)
-    ]
+    sizes = [(max(1, w), max(1, h)) for w, h in (page_extent.get(p, (1, 1)) for p in range(num_pages))]
+    with reserve_images(sizes, "packed sheet pages"):
+        pages = [Image.new("RGBA", size, background) for size in sizes]
 
     # 3. Compose + record placements (gutter inside each frame's padded cell).
     placements: Dict[Hashable, FramePlacement] = {}

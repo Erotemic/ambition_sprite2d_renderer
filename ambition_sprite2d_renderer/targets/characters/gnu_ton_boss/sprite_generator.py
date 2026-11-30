@@ -1382,23 +1382,21 @@ def _pack_layers(rendered: dict, manifest_rows: list[dict], policy, layers=_LAYE
             f"{len(result.pages)} — raise the gnu_ton page_size policy"
         )
 
-    layer_pages: dict[str, list[Image.Image]] = {}
     page_size = result.pages[0].size
-    from ambition_sprite2d_renderer.core.memory_budget import require_images
+    from ambition_sprite2d_renderer.core.memory_budget import reserve_images
 
-    require_images([page_size] * (len(layers) - 1), f"{TARGET_NAME} layer pages")
-    for layer in layers:
-        if layer == "full":
-            layer_pages[layer] = list(result.pages)
-            continue
-        page = Image.new("RGBA", page_size, (0, 0, 0, 0))
+    extra_layers = [layer for layer in layers if layer != "full"]
+    with reserve_images([page_size] * len(extra_layers), f"{TARGET_NAME} layer pages"):
+        layer_pages = {layer: [Image.new("RGBA", page_size, (0, 0, 0, 0))] for layer in extra_layers}
+    for layer, (page,) in layer_pages.items():
         for (row, f), pl in result.placements.items():
             ox, oy = origins.get((row, f), (0, 0))
             crop = rendered[layer][(row, f)].crop(
                 (pl.off_x - ox, pl.off_y - oy, pl.off_x - ox + pl.w, pl.off_y - oy + pl.h)
             )
             page.alpha_composite(crop, (pl.x, pl.y))
-        layer_pages[layer] = [page]
+    if "full" in layers:
+        layer_pages["full"] = list(result.pages)
 
     rows_meta = []
     for r in manifest_rows:
@@ -1865,11 +1863,11 @@ def build_hitbox_debug(
     outdir: Path, full_frames: dict, origins: dict, grid: tuple[int, int], manifest: dict, parts_doc: dict
 ) -> Path:
     """Composite each review frame before placing it on the grid."""
-    from ambition_sprite2d_renderer.core.memory_budget import require_image
+    from ambition_sprite2d_renderer.core.memory_budget import reserve_images
 
     size = (grid[0] * FRAME_W, grid[1] * FRAME_H)
-    require_image(size, f"{TARGET_NAME} hitbox review grid")
-    debug = Image.new("RGBA", size)
+    with reserve_images([size], f"{TARGET_NAME} hitbox review grid"):
+        debug = Image.new("RGBA", size)
     metrics = _gnu_ton_body_metrics(parts_doc)
     for row in manifest["rows"]:
         anim = row["name"]
