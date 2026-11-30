@@ -31,7 +31,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from ambition_sprite2d_renderer.devtools.svg_rig_tool import install_repo_metadata  # noqa: E402
-from ambition_sprite2d_renderer.targets.characters._house_dog import HIP_Y, LEFT_SIDE, LEG_SCALE, leg_y, rig_path  # noqa: E402
+from ambition_sprite2d_renderer.targets.characters._house_dog import HIP_Y, JAW_PIVOTS, LEFT_SIDE, LEG_SCALE, leg_y, rig_path  # noqa: E402
 
 PKG = ROOT / "ambition_sprite2d_renderer"
 RIGGED = PKG / "targets" / "characters" / "rigged"
@@ -82,20 +82,69 @@ def fit_legs(doc: dict, scale: float) -> None:
     assert body[1] == HIP_Y, "the body joint is on the line the legs are measured from"
 
 
+def shared_template(companion: dict) -> dict:
+    """Strip companion-specific head attachments before fitting another dog.
+
+    The original body/leg pivots and clips remain the shared authority.
+    The house dogs have their own jaw, tongue, and neck art and pivots.
+    """
+    doc = copy.deepcopy(companion)
+    parts = doc["parts"]
+    bones = doc["bones"]
+    by_bone = {b["name"]: b for b in bones}
+    by_part = {p["name"]: p for p in parts}
+    if "jaw" in by_part:
+        i = parts.index(by_part["jaw"])
+        doc["parts"] = [p for p in parts if p["name"] not in {"jaw", "tongue"}]
+        doc["parts"].insert(i, dict(name="bark_mouth", bone="head", z=41,
+            kind="sprite", include=["bark-mouth"], pivot=list(by_part["head"]["pivot"]),
+            rest_angle=0, opacity_channel="bark_mouth"))
+        doc["bones"] = [b for b in bones if b["name"] not in {"jaw", "tongue"}]
+    if "neck" in by_bone:
+        head, neck = by_bone["head"], by_bone["neck"]
+        head.update(parent=neck["parent"], offset=list(neck["offset"]))
+        doc["bones"].remove(neck)
+        by_part["neck"].update(bone="body", pivot=list(by_part["body"]["pivot"]))
+    return doc
+
+
 def give_a_mouth_at_rest(doc: dict) -> None:
-    """A house dog has its mouth open, with its tongue out. That mouth is a
-    part of its own behind the head (the muzzle is drawn over the root of
-    the tongue), and a bark shows the bark mouth in its place, behind the
-    head too. The loader gives each clip the channel that hides it."""
+    """Use head-local hinges for opted-in dogs; others keep mouth swaps."""
     bark = next(part for part in doc["parts"] if part["name"] == "bark_mouth")
+    if doc["name"] in JAW_PIVOTS:
+        pivot, tongue_pivot = map(list, JAW_PIVOTS[doc["name"]])
+        head = next(part for part in doc["parts"] if part["name"] == "head")
+        scale = doc["svg_source"]["scale"]
+        doc["bones"].append(dict(name="jaw", parent="head", length=0, rest_angle=0,
+            offset=[(p-h)*scale for p, h in zip(pivot, head["pivot"])]))
+        doc["parts"][doc["parts"].index(bark)] = dict(name="jaw", bone="jaw", z=39,
+            kind="sprite", include=["lower-jaw"], pivot=pivot, rest_angle=0)
+        doc["bones"].append(dict(name="tongue", parent="jaw", length=0, rest_angle=0,
+            offset=[(p-h)*scale for p, h in zip(tongue_pivot, pivot)]))
+        doc["parts"].insert(doc["parts"].index(next(p for p in doc["parts"] if p["name"] == "jaw"))+1,
+            dict(name="tongue", bone="tongue", z=39, kind="sprite", include=["tongue"],
+                 pivot=tongue_pivot, rest_angle=0))
+        return
     bark["z"] = 39
     rest = copy.deepcopy(bark)
     rest.update(name="rest_mouth", include=["rest-mouth"], opacity_channel="rest_mouth", opacity_default=1)
     doc["parts"].insert(doc["parts"].index(bark), rest)
 
 
+def fit_neck(doc: dict) -> None:
+    """Keep the neck and collar on their own head-hinge joint."""
+    if doc["name"] not in {"dog_bezoar", "dog_roadie"}:
+        return
+    head = next(b for b in doc["bones"] if b["name"] == "head")
+    doc["bones"].insert(doc["bones"].index(head), dict(name="neck", parent="body",
+        offset=list(head["offset"]), length=0, rest_angle=0))
+    head.update(parent="neck", offset=[0, 0])
+    parts = {p["name"]: p for p in doc["parts"]}
+    parts["neck"].update(bone="neck", pivot=list(parts["head"]["pivot"]))
+
+
 def main() -> None:
-    companion = json.loads(COMPANION_RIG.read_text())
+    companion = shared_template(json.loads(COMPANION_RIG.read_text()))
     for name, view in DOGS.items():
         sides = [(False, f"{name}_side", view)]
         if name in LEFT_SIDE:
@@ -108,6 +157,7 @@ def main() -> None:
             doc["clips"] = {}
             fit_legs(doc, LEG_SCALE[name])
             give_a_mouth_at_rest(doc)
+            fit_neck(doc)
             if name in LEFT_SIDE:
                 # A row of the left side is mirrored about the middle of the
                 # frame, so the dog stands at the middle of it.

@@ -5,107 +5,145 @@
      data-character-design="companion-dog-side-v1">
   <g id="companion-dog-side" inkscape:groupmode="layer" inkscape:label="Companion Dog - Side Right">
     <g id="tail-base" inkscape:groupmode="layer" inkscape:label="Tail - Base" data-rig-part="tail_base" data-rig-bone="tail_base" data-rig-z="1">
-      <path d="M207 273 C170 268 142 251 128 222 C123 211 126 203 136 200 C147 197 152 206 157 217 C169 237 185 244 213 245 Z" fill="#a65d32" stroke="#3b2926" stroke-width="8" stroke-linejoin="round"/>
-      <path d="M189 249 C169 244 151 229 143 211" fill="none" stroke="#d99050" stroke-width="8" stroke-linecap="round"/>
+      <path d="M215 277 C187 277 158 263 142 241 C132 228 122 217 128 207 C133 197 145 195 154 207 C167 229 189 241 215 243 Z" fill="#bf7b46"/>
+      <path d="M209 247 Q176 244 155 218 Q144 201 136 206 Q142 226 159 241 Q184 261 211 261 Z" fill="#dca064"/>
+      <path d="M215 277 C187 277 158 263 142 241 C132 228 122 217 128 207 C133 197 145 195 154 207" fill="none" stroke="#44312c" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M163 222 C177 237 195 242 215 243" fill="none" stroke="#44312c" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
     <g id="tail-tip" inkscape:groupmode="layer" inkscape:label="Tail - Tip" data-rig-part="tail_tip" data-rig-bone="tail_tip" data-rig-z="2">
-      <path d="M138 210 C122 189 116 166 125 151 C130 142 142 143 149 152 C155 164 156 184 153 213 C149 222 142 221 138 210 Z" fill="#b86c3a" stroke="#3b2926" stroke-width="8" stroke-linejoin="round"/>
-      <path d="M127 155 C132 146 143 147 149 157 C151 167 150 174 148 181 C140 177 132 167 127 155 Z" fill="#f7e7c2"/>
+      <path d="M134 222 C123 204 114 182 120 160 C123 145 136 138 145 150 C155 162 161 185 157 204 L153 218 Q143 229 134 222 Z" fill="#bf7b46"/>
+      <path d="M120 162 Q124 145 137 144 Q147 145 152 162 L157 181 Q145 177 138 184 Q126 176 120 162 Z" fill="#f2dfb7"/>
+      <path d="M128 187 Q134 202 143 214 L151 213 Q145 195 140 187 Z" fill="#dca064"/>
+      <path d="M132 218 C123 204 114 182 120 160 C123 145 136 138 145 150 C155 162 161 185 157 204" fill="none" stroke="#44312c" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
 
     <g id="far-hind-upper" inkscape:groupmode="layer" inkscape:label="Far Hind Leg - Upper" data-rig-part="far_hind_upper" data-rig-bone="far_hind_upper" data-rig-z="5">
-      <path d="M264 294 C276 306 282 327 280 348 C279 364 267 377 252 376 C238 373 232 360 235 345 L237 312 Z" fill="#87543a" stroke="#3b2926" stroke-width="8"/>
+      <path d="M239 288 C255 277 276 293 282 316 Q292 344 278 368 Q263 386 243 375 Q231 366 232 348 Z" fill="#99623e"/>
+      <path d="M233 322 Q225 353 240 374" fill="none" stroke="#44312c" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M282 328 Q286 353 273 373" fill="none" stroke="#44312c" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
     <g id="far-hind-lower" inkscape:groupmode="layer" inkscape:label="Far Hind Leg - Lower" data-rig-part="far_hind_lower" data-rig-bone="far_hind_lower" data-rig-z="6">
-      <path d="M257 354 C267 351 278 359 280 371 L269 448 C267 460 255 467 246 461 C238 457 236 447 240 435 L240 371 C240 362 247 355 257 354 Z" fill="#a16a43" stroke="#3b2926" stroke-width="8"/>
+      <path d="M245 347 Q260 342 273 351 Q285 365 278 389 L270 449 Q269 469 251 467 Q235 464 237 448 L240 388 Q236 366 245 347 Z" fill="#99623e"/>
+      <path d="M240 376 L237 448" fill="none" stroke="#44312c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M280 381 L270 449" fill="none" stroke="#44312c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M253 383 L251 441" fill="none" stroke="#c18b55" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
     <g id="far-hind-paw" inkscape:groupmode="layer" inkscape:label="Far Hind Paw" data-rig-part="far_hind_paw" data-rig-bone="far_hind_paw" data-rig-z="7">
-      <path d="M244 444 C257 437 268 443 275 453 L291 458 C301 461 305 472 299 480 C291 486 267 484 247 482 C231 480 228 467 235 454 Z" fill="#e9bd7f" stroke="#3b2926" stroke-width="8"/>
-      <path d="M271 460 L273 479 M286 464 L289 479" fill="none" stroke="#a66a44" stroke-width="4" stroke-linecap="round"/>
+      <path d="M237.04 442 Q252 435 267.84 445 C273.12 453 281.04 457 289.84 460 Q301.28 466 298.64 475 C294.24 484 267.84 484 244.96 481 Q230 480 230 468 Q230.88 455 237.04 442 Z" fill="#c18b55"/>
+      <path d="M234.4 459 Q250.24 465 268.72 460 Q289.84 459 295.12 469 Q296.88 479 274 480 L244.96 479 Q231.76 477 234.4 459 Z" fill="#dbbd8e"/>
+      <path d="M237.04 442 Q230.88 455 230 468 Q230 480 244.96 481 Q273.12 485 288.96 481 Q301.28 477 298.64 470 Q297.76 463 289.84 460 Q273.12 455 267.84 445" fill="none" stroke="#44312c" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M277.52 470 Q279.28 475 279.28 480 M289.84 470 Q292.48 475 290.72 479" fill="none" stroke="#9c603c" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
     <g id="far-fore-upper" inkscape:groupmode="layer" inkscape:label="Far Foreleg - Upper" data-rig-part="far_fore_upper" data-rig-bone="far_fore_upper" data-rig-z="8">
-      <path d="M389 282 C401 284 408 295 407 311 L396 374 C393 391 377 399 365 391 C353 385 352 373 356 361 L363 296 Z" fill="#865139" stroke="#3b2926" stroke-width="8"/>
+      <path d="M366 278 Q388 267 403 285 Q414 305 402 330 L397 377 Q395 396 377 399 Q355 397 354 377 Q353 367 361 340 L362 301 Z" fill="#99623e"/>
+      <path d="M358 321 L354 368 Q351 381 360 391" fill="none" stroke="#44312c" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M408 318 L397 377" fill="none" stroke="#44312c" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
     <g id="far-fore-lower" inkscape:groupmode="layer" inkscape:label="Far Foreleg - Lower" data-rig-part="far_fore_lower" data-rig-bone="far_fore_lower" data-rig-z="9">
-      <path d="M375 371 C388 368 398 378 397 391 L395 459 C394 471 385 477 374 475 C363 473 360 464 363 452 L358 393 C357 381 364 373 375 371 Z" fill="#ae754b" stroke="#3b2926" stroke-width="8"/>
-      <path d="M368 403 L370 455" stroke="#c88d59" stroke-width="7" stroke-linecap="round"/>
+      <path d="M362 361 Q379 354 391 366 Q401 378 398 398 L395 459 Q395 475 377 478 Q360 474 361 457 L356 394 Q353 375 362 361 Z" fill="#99623e"/>
+      <path d="M356 391 L361 457" fill="none" stroke="#44312c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M398 390 L395 459" fill="none" stroke="#44312c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M367 396 L373 451" fill="none" stroke="#c18b55" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
     <g id="far-fore-paw" inkscape:groupmode="layer" inkscape:label="Far Forepaw" data-rig-part="far_fore_paw" data-rig-bone="far_fore_paw" data-rig-z="10">
-      <path d="M368 447 C380 441 391 448 399 457 L411 459 C421 461 427 472 420 481 C413 487 382 485 364 482 C351 480 349 468 356 456 Z" fill="#e5b579" stroke="#3b2926" stroke-width="8"/>
-      <path d="M390 460 L391 480 M404 463 L406 480" fill="none" stroke="#a46b47" stroke-width="4" stroke-linecap="round"/>
+      <path d="M360.04 444 Q375 437 390.84 447 C396.12 455 404.04 459 412.84 462 Q424.28 468 421.64 477 C417.24 486 390.84 486 367.96 483 Q353 482 353 470 Q353.88 457 360.04 444 Z" fill="#c18b55"/>
+      <path d="M357.4 461 Q373.24 467 391.72 462 Q412.84 461 418.12 471 Q419.88 481 397 482 L367.96 481 Q354.76 479 357.4 461 Z" fill="#dbbd8e"/>
+      <path d="M360.04 444 Q353.88 457 353 470 Q353 482 367.96 483 Q396.12 487 411.96 483 Q424.28 479 421.64 472 Q420.76 465 412.84 462 Q396.12 457 390.84 447" fill="none" stroke="#44312c" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M400.52 472 Q402.28 477 402.28 482 M412.84 472 Q415.48 477 413.72 481" fill="none" stroke="#9c603c" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
 
     <g id="body" inkscape:groupmode="layer" inkscape:label="Body" data-rig-part="body" data-rig-bone="body" data-rig-z="20">
-      <path d="M196 245 C216 216 250 201 291 206 C326 208 349 218 382 215 C420 208 457 220 474 250 C486 273 475 312 453 328 C425 346 392 335 366 333 C326 330 285 349 244 341 C208 333 183 300 196 245 Z" fill="#bc7543" stroke="#3b2926" stroke-width="9" stroke-linejoin="round"/>
-      <path d="M205 257 C217 230 248 216 280 216 C260 229 252 247 247 267 C238 295 228 309 211 305 C197 294 198 274 205 257 Z" fill="#d89453"/>
-      <path d="M325 222 C345 231 367 236 393 226 C426 214 451 227 464 252 C465 277 452 293 431 305 C401 311 376 294 350 286 C333 270 325 246 325 222 Z" fill="#d18b4c"/>
-      <path d="M271 315 C315 327 344 307 377 312 C400 319 425 324 449 309 C431 340 406 339 373 331 C325 325 293 351 253 337 Z" fill="#f0d8a7"/>
-      <path d="M199 270 C202 239 225 219 251 211" fill="none" stroke="#e2a969" stroke-width="7" stroke-linecap="round"/>
-      <path d="M424 223 C450 227 470 245 476 268" fill="none" stroke="#e8b170" stroke-width="7" stroke-linecap="round"/>
+      <path d="M196 246 C213 221 252 200 290 206 C329 212 351 218 382 215 C421 209 454 220 473 248 C486 274 474 310 453 327 C427 344 397 337 366 333 C329 329 288 348 245 342 C208 336 183 300 196 246 Z" fill="#bf7b46" stroke="#44312c" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M203 251 C221 224 253 210 290 214 C315 218 333 226 353 229 C313 231 294 221 272 226 C243 232 225 247 214 274 Q201 278 203 251 Z" fill="#dca064"/>
+      <path d="M315 220 Q352 232 389 222 C424 216 451 231 464 254 C466 278 449 295 430 303 Q403 311 381 294 Q349 283 315 220 Z" fill="#dca064"/>
+      <path d="M211 306 C246 324 273 324 306 321 C339 318 357 308 380 312 C403 319 426 322 455 309 C434 337 408 337 373 331 C332 326 289 345 247 339 Q222 334 211 306 Z" fill="#f2dfb7"/>
+      <path d="M198 245 C214 222 247 207 282 208" fill="none" stroke="#44312c" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
 
     <g id="near-hind-upper" inkscape:groupmode="layer" inkscape:label="Near Hind Leg - Upper" data-rig-part="near_hind_upper" data-rig-bone="near_hind_upper" data-rig-z="30">
-      <path d="M252 291 C279 286 299 307 303 337 C306 362 289 382 270 384 C247 386 232 370 233 349 C234 327 239 304 252 291 Z" fill="#c9854c" stroke="#3b2926" stroke-width="8"/>
-      <path d="M255 307 C272 302 290 317 290 340" fill="none" stroke="#e5a862" stroke-width="7" stroke-linecap="round"/>
+      <path d="M240 284 C260 276 283 288 295 312 C308 333 306 357 291 376 Q272 393 249 381 Q230 370 231 347 C232 323 228 302 240 284 Z" fill="#bf7b46"/>
+      <path d="M243 293 Q264 282 284 307 C296 323 297 343 284 357 Q263 372 247 356 Q239 340 243 293 Z" fill="#dca064"/>
+      <path d="M233 319 Q224 358 244 378" fill="none" stroke="#44312c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M300 328 Q312 351 291 376" fill="none" stroke="#44312c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
     <g id="near-hind-lower" inkscape:groupmode="layer" inkscape:label="Near Hind Leg - Lower" data-rig-part="near_hind_lower" data-rig-bone="near_hind_lower" data-rig-z="31">
-      <path d="M271 364 C286 358 299 368 299 384 C296 407 279 421 276 453 C275 466 266 474 254 470 C242 466 240 455 245 443 L257 386 C257 376 262 368 271 364 Z" fill="#d99556" stroke="#3b2926" stroke-width="8"/>
-      <path d="M280 392 L261 444" fill="none" stroke="#efb66e" stroke-width="7" stroke-linecap="round"/>
+      <path d="M263 352 Q280 346 293 361 Q304 378 293 400 Q281 426 278 453 Q276 469 259 473 Q240 468 244 449 L254 402 Q258 382 253 369 Q254 358 263 352 Z" fill="#bf7b46"/>
+      <path d="M255 379 Q259 391 254 411 L244 449" fill="none" stroke="#44312c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M299 382 Q291 407 282 428 L278 454" fill="none" stroke="#44312c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M276 382 Q279 401 265 439" fill="none" stroke="#dca064" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
     <g id="near-hind-paw" inkscape:groupmode="layer" inkscape:label="Near Hind Paw" data-rig-part="near_hind_paw" data-rig-bone="near_hind_paw" data-rig-z="32">
-      <path d="M250 446 C267 438 282 447 291 457 L309 459 C322 462 327 474 319 482 C312 488 276 486 254 483 C236 481 231 469 238 456 Z" fill="#f4d29b" stroke="#3b2926" stroke-width="8"/>
-      <path d="M281 460 L283 481 M300 463 L302 481" fill="none" stroke="#b58358" stroke-width="4" stroke-linecap="round"/>
+      <path d="M241 442 Q258 435 276 445 C282 453 291 457 301 460 Q314 466 311 475 C306 484 276 484 250 481 Q233 480 233 468 Q234 455 241 442 Z" fill="#dca064"/>
+      <path d="M238 459 Q256 465 277 460 Q301 459 307 469 Q309 479 283 480 L250 479 Q235 477 238 459 Z" fill="#f2dfb7"/>
+      <path d="M241 442 Q234 455 233 468 Q233 480 250 481 Q282 485 300 481 Q314 477 311 470 Q310 463 301 460 Q282 455 276 445" fill="none" stroke="#44312c" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M287 470 Q289 475 289 480 M301 470 Q304 475 302 479" fill="none" stroke="#9c603c" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
     <g id="near-fore-upper" inkscape:groupmode="layer" inkscape:label="Near Foreleg - Upper" data-rig-part="near_fore_upper" data-rig-bone="near_fore_upper" data-rig-z="33">
-      <path d="M422 283 C441 282 452 297 448 318 L434 384 C431 400 413 408 399 398 C388 389 390 375 395 360 L402 302 C405 290 411 284 422 283 Z" fill="#c98249" stroke="#3b2926" stroke-width="8"/>
-      <path d="M420 302 L410 363" fill="none" stroke="#e8a965" stroke-width="8" stroke-linecap="round"/>
+      <path d="M404 275 C426 266 446 280 450 302 C454 320 440 359 436 383 Q435 404 417 408 Q396 406 391 387 C388 369 400 348 399 326 Q392 299 404 275 Z" fill="#bf7b46"/>
+      <path d="M409 283 Q432 275 434 302 Q432 326 423 351 L415 388 Q405 397 399 385 Q397 366 408 337 Q415 311 409 283 Z" fill="#dca064"/>
+      <path d="M396 321 Q400 341 392 366 Q389 379 394 390" fill="none" stroke="#44312c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M448 318 Q441 346 436 382" fill="none" stroke="#44312c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
     <g id="near-fore-lower" inkscape:groupmode="layer" inkscape:label="Near Foreleg - Lower" data-rig-part="near_fore_lower" data-rig-bone="near_fore_lower" data-rig-z="34">
-      <path d="M413 378 C429 373 439 382 439 397 L436 456 C436 470 428 478 414 476 C402 475 397 466 401 453 L398 398 C397 389 403 381 413 378 Z" fill="#dc9958" stroke="#3b2926" stroke-width="8"/>
-      <path d="M411 404 L414 449" fill="none" stroke="#f1b775" stroke-width="7" stroke-linecap="round"/>
+      <path d="M403 367 Q419 358 433 373 Q442 383 439 402 L436 456 Q438 472 419 479 Q399 478 399 459 L397 398 Q394 380 403 367 Z" fill="#bf7b46"/>
+      <path d="M397 392 L399 459" fill="none" stroke="#44312c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M440 392 L436 456" fill="none" stroke="#44312c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M409 397 L414 449" fill="none" stroke="#dca064" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
     <g id="near-fore-paw" inkscape:groupmode="layer" inkscape:label="Near Forepaw" data-rig-part="near_fore_paw" data-rig-bone="near_fore_paw" data-rig-z="35">
-      <path d="M407 447 C423 440 437 447 446 458 L462 461 C475 465 478 476 469 483 C461 488 425 486 405 483 C391 481 387 468 395 456 Z" fill="#f6d6a1" stroke="#3b2926" stroke-width="8"/>
-      <path d="M436 461 L438 482 M454 464 L456 482" fill="none" stroke="#b58358" stroke-width="4" stroke-linecap="round"/>
+      <path d="M400 444 Q417 437 435 447 C441 455 450 459 460 462 Q473 468 470 477 C465 486 435 486 409 483 Q392 482 392 470 Q393 457 400 444 Z" fill="#dca064"/>
+      <path d="M397 461 Q415 467 436 462 Q460 461 466 471 Q468 481 442 482 L409 481 Q394 479 397 461 Z" fill="#f2dfb7"/>
+      <path d="M400 444 Q393 457 392 470 Q392 482 409 483 Q441 487 459 483 Q473 479 470 472 Q469 465 460 462 Q441 457 435 447" fill="none" stroke="#44312c" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M446 472 Q448 477 448 482 M460 472 Q463 477 461 481" fill="none" stroke="#9c603c" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
 
-    <g id="neck" inkscape:groupmode="layer" inkscape:label="Neck and Collar" data-rig-part="neck" data-rig-bone="body" data-rig-z="38">
-      <path d="M429 226 C454 204 483 207 503 227 L497 289 C479 314 457 331 439 329 C453 296 449 255 429 226 Z" fill="#d99554" stroke="#3b2926" stroke-width="8"/>
-      <path d="M459 230 C473 229 488 237 497 253 L491 290 C480 311 461 326 448 322 C466 294 469 256 459 230 Z" fill="#f7e7c7"/>
-      <path d="M445 218 C463 211 481 215 494 224 L496 240 C481 229 465 227 453 235 Z" fill="#447f81" stroke="#26494d" stroke-width="5"/>
-      <circle cx="475" cy="240" r="9" fill="#edc74e" stroke="#73592f" stroke-width="4"/>
+    <g id="neck" inkscape:groupmode="layer" inkscape:label="Neck and Collar" data-rig-part="neck" data-rig-bone="neck" data-rig-z="38">
+      <path d="M421 228 C447 204 480 203 500 222 C513 239 508 272 496 292 C480 315 459 336 438 334 C449 309 445 281 435 259 Z" fill="#bf7b46"/>
+      <path d="M472 225 C490 229 504 246 505 265 C501 287 488 304 472 320 L460 330 Q450 335 445 330 C460 299 469 261 472 225 Z" fill="#f2dfb7"/>
+      <path d="M480 206 Q507 215 509 249 C508 282 486 310 472 320 Q455 334 443 334" fill="none" stroke="#44312c" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M436 242 Q459 255 505 257 L503 269 Q464 267 436 254 Z" fill="#38787a" stroke="#2b4c4b" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M439 245 Q468 263 502 261" fill="none" stroke="#73aaa4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M478 255 L491 257 L490 269 L477 267 Z" fill="#b6a27e" stroke="#51473b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M480 258 L487 260 L486 265" fill="none" stroke="#f2dec0" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+      <ellipse cx="481" cy="274" rx="5.5" ry="6.3" fill="#d9ac53" stroke="#72583c" stroke-width="2.1"/>
     </g>
     <g id="head" inkscape:groupmode="layer" inkscape:label="Head and Muzzle" data-rig-part="head" data-rig-bone="head" data-rig-z="40">
-      <path d="M453 193 C468 166 505 154 538 162 C564 168 581 190 579 220 C577 246 562 266 536 274 C504 283 473 269 458 247 C448 231 445 207 453 193 Z" fill="#d79050" stroke="#3b2926" stroke-width="9" stroke-linejoin="round"/>
-      <path d="M500 172 C517 161 543 164 556 180 C546 179 537 188 533 201 C519 198 508 188 500 172 Z" fill="#efb66d"/>
-      <path d="M542 218 C561 208 583 211 603 220 C616 228 622 244 617 257 C610 269 582 270 557 267 L533 251 C529 237 533 224 542 218 Z" fill="#f7e4bd" stroke="#3b2926" stroke-width="8" stroke-linejoin="round"/>
-      <path d="M548 223 C563 218 584 222 596 232" fill="none" stroke="#fff2d5" stroke-width="7" stroke-linecap="round"/>
-      <path d="M562 262 C579 269 602 266 611 256" fill="none" stroke="#9a6545" stroke-width="5" stroke-linecap="round"/>
-      <path d="M536 269 C546 285 567 291 582 278 C578 296 562 309 544 306 C530 301 522 287 522 272 Z" fill="#f6e1b7" stroke="#3b2926" stroke-width="7"/>
-      <path d="M486 212 C500 202 517 205 526 216" fill="none" stroke="#674329" stroke-width="6" stroke-linecap="round"/>
-      <path d="M588 216 C599 211 611 216 617 225 C621 233 615 244 603 244 C594 244 588 236 586 228 Z" fill="#303033" stroke="#231f21" stroke-width="4"/>
-      <path d="M601 220 C606 219 610 222 611 225" fill="none" stroke="#777073" stroke-width="3" stroke-linecap="round"/>
-      <path d="M588 255 C591 261 597 263 603 261" fill="none" stroke="#71503f" stroke-width="4" stroke-linecap="round"/>
+      <path d="M453 194 C464 174 490 158 520 160 C548 160 567 175 575 195 Q580 207 580 215 C593 219 611 222 619 235 Q627 247 615 259 C606 267 584 270 562 267 C551 274 535 280 516 279 C488 279 466 264 454 244 C445 229 445 208 453 194 Z" fill="#bf7b46" stroke="#44312c" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M458 195 C474 174 498 165 520 166 Q543 166 558 180 Q541 180 533 199 Q500 181 458 195 Z" fill="#eab77a"/>
+      <path d="M459 234 C474 239 485 233 499 235 Q513 239 526 249 C540 255 549 251 554 242 Q563 218 584 221 Q608 222 618 237 C624 249 615 262 599 265 Q580 269 562 267 Q546 277 522 278 C491 280 473 261 459 245 Z" fill="#f2dfb7"/>
+      <path d="M560 222 Q582 216 602 227 Q612 231 616 240 Q597 233 579 237 Q562 241 553 245 Z" fill="#e6c99b"/>
+      <path d="M584 225 Q599 216 612 225 Q623 233 620 243 Q617 251 607 249 Q595 248 590 238 Z" fill="#302b2a" stroke="#262423" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M596 228 Q605 224 613 230" fill="none" stroke="#817573" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M498 208 Q511 200 523 205 Q528 206 532 210 Q517 207 502 213 Z" fill="#885334"/>
+      <ellipse cx="580" cy="251" rx="1.4" ry="1.4" fill="#a18369"/>
+      <ellipse cx="588" cy="253" rx="1.2" ry="1.2" fill="#a18369"/>
     </g>
     <g id="eye-open" inkscape:groupmode="layer" inkscape:label="Eye - Open" data-rig-part="eye_open" data-rig-bone="head" data-rig-z="41">
-      <ellipse cx="514" cy="224" rx="8" ry="10" fill="#fff7e9"/>
-      <ellipse cx="517" cy="226" rx="4.5" ry="6" fill="#2c2726"/>
-      <circle cx="519" cy="223" r="2" fill="#ffffff"/>
+      <ellipse cx="518" cy="224" rx="10" ry="10.2" fill="#f4e7cf" stroke="#6a4736" stroke-width="2.4"/>
+      <ellipse cx="520" cy="224" rx="7.5" ry="8" fill="#735037"/>
+      <ellipse cx="521" cy="224" rx="5.3" ry="6.1" fill="#292422"/>
+      <ellipse cx="523" cy="220.7" rx="2.6" ry="2.4" fill="#fff8e9"/>
     </g>
     <g id="eye-x" inkscape:groupmode="layer" inkscape:label="Eye - Death X" data-rig-part="eye_x" data-rig-bone="head" data-rig-z="41">
-      <ellipse cx="524" cy="224" rx="13" ry="15" fill="#fff0d8"/>
-      <path d="M515 214 L533 234 M533 214 L515 234" fill="none" stroke="#242126" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="518" cy="224" rx="11.5" ry="11.5" fill="#bf7b46"/>
+      <path d="M511 217 L525 231 M525 217 L511 231" fill="none" stroke="#392c28" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
     <g id="eye-happy" inkscape:groupmode="layer" inkscape:label="Eye - Happy (closed)" data-rig-part="eye_happy" data-rig-bone="head" data-rig-z="41">
-      <path d="M505 228 C509 217 521 216 526 227" fill="none" stroke="#2c2726" stroke-width="5" stroke-linecap="round"/>
+      <path d="M508 226 Q518 216 528 226" fill="none" stroke="#52382d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
-    <g id="bark-mouth" inkscape:groupmode="layer" inkscape:label="Mouth - Bark" data-rig-part="bark_mouth" data-rig-bone="head" data-rig-z="41">
-      <path d="M558 265 C575 275 593 274 606 264 C601 285 581 291 566 281 Z" fill="#67333a" stroke="#3b2926" stroke-width="5"/>
-      <path d="M576 282 C586 274 595 278 599 282" fill="none" stroke="#e99195" stroke-width="4" stroke-linecap="round"/>
+    <g id="lower-jaw" inkscape:groupmode="layer" inkscape:label="Jaw" data-rig-part="jaw" data-rig-bone="jaw" data-rig-z="39">
+      <path d="M529 243 C541 240 551 247 564 253 Q585 261 611 252 C617 260 608 269 596 273 C580 278 563 275 548 269 Q535 262 529 243 Z" fill="#f2dfb7" stroke="#44312c" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M543 259 Q564 272 582 273 Q601 273 609 263 Q596 272 577 271 Q558 269 543 259 Z" fill="#dbbd8e"/>
+    </g>
+    <g id="tongue" inkscape:groupmode="layer" inkscape:label="Tongue" data-rig-part="tongue" data-rig-bone="tongue" data-rig-z="39">
+      <path d="M554 254 Q568 253 584 258 Q600 261 610 255 Q607 264 594 267 Q575 269 555 261 Z" fill="#d98d93" stroke="#a06c70" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M571 259 Q589 265 602 261" fill="none" stroke="#b66f77" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
     <g id="ear" inkscape:groupmode="layer" inkscape:label="Floppy Ear" data-rig-part="ear" data-rig-bone="ear" data-rig-z="42">
-      <path d="M483 174 C470 164 454 168 448 183 C437 205 444 237 458 253 C470 267 489 261 492 243 C497 220 491 193 483 174 Z" fill="#74442f" stroke="#3b2926" stroke-width="8" stroke-linejoin="round"/>
-      <path d="M468 187 C457 201 458 230 467 244" fill="none" stroke="#a26541" stroke-width="7" stroke-linecap="round"/>
+      <path d="M479 169 C465 165 451 172 445 190 C437 211 441 236 454 252 C463 264 477 266 486 256 C495 246 498 229 494 210 Q490 182 479 169 Z" fill="#805038"/>
+      <path d="M475 176 C462 174 452 187 450 207 Q448 237 463 251 Q475 258 480 244 C489 224 485 193 475 176 Z" fill="#65402e"/>
+      <path d="M463 181 Q451 195 455 216 Q457 234 464 240 Q458 216 464 200 Q472 186 473 179 Z" fill="#ab7650"/>
+      <path d="M479 169 C465 165 451 172 445 190 C437 211 441 236 454 252 C463 264 477 266 486 256 C495 246 498 229 494 210 Q490 182 479 169 Z" fill="none" stroke="#44312c" stroke-width="5.6" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
   </g>
   <!-- BEGIN AMBITION SVG RIG v1 -->
@@ -126,8 +164,11 @@
       <g id="ambition-rig-side-bone-near_fore_upper" data-rig-bone-def="near_fore_upper" data-rig-parent="body" data-rig-origin="ambition-rig-side-joint-near_fore_upper_pivot" data-rig-tip="ambition-rig-side-joint-near_fore_upper_tip" />
       <g id="ambition-rig-side-bone-near_fore_lower" data-rig-bone-def="near_fore_lower" data-rig-parent="near_fore_upper" data-rig-origin="ambition-rig-side-joint-near_fore_lower_pivot" data-rig-tip="ambition-rig-side-joint-near_fore_lower_tip" />
       <g id="ambition-rig-side-bone-near_fore_paw" data-rig-bone-def="near_fore_paw" data-rig-parent="near_fore_lower" data-rig-origin="ambition-rig-side-joint-near_fore_paw_pivot" />
-      <g id="ambition-rig-side-bone-head" data-rig-bone-def="head" data-rig-parent="body" data-rig-origin="ambition-rig-side-joint-neck" />
+      <g id="ambition-rig-side-bone-neck" data-rig-bone-def="neck" data-rig-parent="body" data-rig-origin="ambition-rig-side-joint-neck_pivot" />
+      <g id="ambition-rig-side-bone-head" data-rig-bone-def="head" data-rig-parent="neck" data-rig-origin="ambition-rig-side-joint-neck" />
       <g id="ambition-rig-side-bone-ear" data-rig-bone-def="ear" data-rig-parent="head" data-rig-origin="ambition-rig-side-joint-ear_pivot" />
+      <g id="ambition-rig-side-bone-jaw" data-rig-bone-def="jaw" data-rig-parent="head" data-rig-origin="ambition-rig-side-joint-jaw_hinge" />
+      <g id="ambition-rig-side-bone-tongue" data-rig-bone-def="tongue" data-rig-parent="jaw" data-rig-origin="ambition-rig-side-joint-tongue_pivot" />
       <g id="ambition-rig-side-part-body" data-rig-part-def="body" data-rig-bone="body" data-rig-z="20" data-rig-pivot="ambition-rig-side-bind-body" data-rig-bind-angle="0" data-rig-elements="body" />
       <g id="ambition-rig-side-part-tail_base" data-rig-part-def="tail_base" data-rig-bone="tail_base" data-rig-z="1" data-rig-pivot="ambition-rig-side-bind-tail_base" data-rig-bind-angle="-141.8013" data-rig-elements="tail-base" />
       <g id="ambition-rig-side-part-tail_tip" data-rig-part-def="tail_tip" data-rig-bone="tail_tip" data-rig-z="2" data-rig-pivot="ambition-rig-side-bind-tail_tip" data-rig-bind-angle="0" data-rig-elements="tail-tip" />
@@ -145,11 +186,12 @@
       <g id="ambition-rig-side-part-near_fore_paw" data-rig-part-def="near_fore_paw" data-rig-bone="near_fore_paw" data-rig-z="35" data-rig-pivot="ambition-rig-side-bind-near_fore_paw" data-rig-bind-angle="0" data-rig-elements="near-fore-paw" />
       <g id="ambition-rig-side-part-head" data-rig-part-def="head" data-rig-bone="head" data-rig-z="40" data-rig-pivot="ambition-rig-side-bind-head" data-rig-bind-angle="0" data-rig-elements="head" />
       <g id="ambition-rig-side-part-ear" data-rig-part-def="ear" data-rig-bone="ear" data-rig-z="42" data-rig-pivot="ambition-rig-side-bind-ear" data-rig-bind-angle="0" data-rig-elements="ear" />
-      <g id="ambition-rig-side-part-neck" data-rig-part-def="neck" data-rig-bone="body" data-rig-z="38" data-rig-pivot="ambition-rig-side-bind-neck" data-rig-bind-angle="0" data-rig-elements="neck" />
+      <g id="ambition-rig-side-part-neck" data-rig-part-def="neck" data-rig-bone="neck" data-rig-z="38" data-rig-pivot="ambition-rig-side-bind-neck" data-rig-bind-angle="0" data-rig-elements="neck" />
       <g id="ambition-rig-side-part-eye_open" data-rig-part-def="eye_open" data-rig-bone="head" data-rig-z="41" data-rig-pivot="ambition-rig-side-bind-eye_open" data-rig-bind-angle="0" data-rig-opacity="eye_open" data-rig-elements="eye-open" />
       <g id="ambition-rig-side-part-eye_x" data-rig-part-def="eye_x" data-rig-bone="head" data-rig-z="44" data-rig-pivot="ambition-rig-side-bind-eye_x" data-rig-bind-angle="0" data-rig-opacity="eye_x" data-rig-elements="eye-x" />
       <g id="ambition-rig-side-part-eye_happy" data-rig-part-def="eye_happy" data-rig-bone="head" data-rig-z="41" data-rig-pivot="ambition-rig-side-bind-eye_happy" data-rig-bind-angle="0" data-rig-opacity="eye_happy" data-rig-elements="eye-happy" />
-      <g id="ambition-rig-side-part-bark_mouth" data-rig-part-def="bark_mouth" data-rig-bone="head" data-rig-z="41" data-rig-pivot="ambition-rig-side-bind-bark_mouth" data-rig-bind-angle="0" data-rig-opacity="bark_mouth" data-rig-elements="bark-mouth" />
+      <g id="ambition-rig-side-part-jaw" data-rig-part-def="jaw" data-rig-bone="jaw" data-rig-z="39" data-rig-pivot="ambition-rig-side-bind-jaw" data-rig-bind-angle="0" data-rig-elements="lower-jaw" />
+      <g id="ambition-rig-side-part-tongue" data-rig-part-def="tongue" data-rig-bone="tongue" data-rig-z="39" data-rig-pivot="ambition-rig-side-bind-tongue" data-rig-bind-angle="0" data-rig-elements="tongue" />
     </g>
   </metadata>
   <g id="ambition-rig-markers" data-rig-editor-layer="true" inkscape:groupmode="layer" inkscape:label="Ambition Rig Markers">
@@ -175,6 +217,7 @@
       <circle id="ambition-rig-side-joint-far_hind_paw_pivot" data-rig-joint="far_hind_paw_pivot" cx="252.000006" cy="455.000038" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1" />
       <circle id="ambition-rig-side-joint-far_hind_upper_pivot" data-rig-joint="far_hind_upper_pivot" cx="251" cy="307" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1" />
       <circle id="ambition-rig-side-joint-far_hind_upper_tip" data-rig-joint="far_hind_upper_tip" cx="255.999997" cy="365.000082" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1" />
+      <circle id="ambition-rig-side-joint-jaw_hinge" data-rig-joint="jaw_hinge" cx="535" cy="248" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1" />
       <circle id="ambition-rig-side-joint-near_fore_lower_pivot" data-rig-joint="near_fore_lower_pivot" cx="416.999967" cy="389.000089" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1" />
       <circle id="ambition-rig-side-joint-near_fore_lower_tip" data-rig-joint="near_fore_lower_tip" cx="416.999967" cy="457.000089" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1" />
       <circle id="ambition-rig-side-joint-near_fore_paw_pivot" data-rig-joint="near_fore_paw_pivot" cx="416.999967" cy="457.000089" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1" />
@@ -186,10 +229,12 @@
       <circle id="ambition-rig-side-joint-near_hind_upper_pivot" data-rig-joint="near_hind_upper_pivot" cx="259" cy="313" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1" />
       <circle id="ambition-rig-side-joint-near_hind_upper_tip" data-rig-joint="near_hind_upper_tip" cx="273.99991" cy="372.999833" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1" />
       <circle id="ambition-rig-side-joint-neck" data-rig-joint="neck" cx="473" cy="219" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1" />
+      <circle id="ambition-rig-side-joint-neck_pivot" data-rig-joint="neck_pivot" cx="473" cy="219" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1" />
       <circle id="ambition-rig-side-joint-rig_root" data-rig-joint="rig_root" cx="320" cy="480" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1" />
       <circle id="ambition-rig-side-joint-tail_base_pivot" data-rig-joint="tail_base_pivot" cx="204" cy="258" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1" />
       <circle id="ambition-rig-side-joint-tail_base_tip" data-rig-joint="tail_base_tip" cx="143.00007" cy="210.00003" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1" />
       <circle id="ambition-rig-side-joint-tail_tip_pivot" data-rig-joint="tail_tip_pivot" cx="143.00007" cy="210.00003" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1" />
+      <circle id="ambition-rig-side-joint-tongue_pivot" data-rig-joint="tongue_pivot" cx="558" cy="258" r="3" fill="#ff3bd4" fill-opacity="0.58" stroke="#43133d" stroke-width="1" />
       <circle id="ambition-rig-side-bind-body" data-rig-bind-pivot="body" cx="320" cy="300" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-side-bind-tail_base" data-rig-bind-pivot="tail_base" cx="204" cy="258" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-side-bind-tail_tip" data-rig-bind-pivot="tail_tip" cx="143" cy="210" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
@@ -207,11 +252,12 @@
       <circle id="ambition-rig-side-bind-near_fore_paw" data-rig-bind-pivot="near_fore_paw" cx="417" cy="457" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-side-bind-head" data-rig-bind-pivot="head" cx="473" cy="219" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-side-bind-ear" data-rig-bind-pivot="ear" cx="478" cy="180" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
-      <circle id="ambition-rig-side-bind-neck" data-rig-bind-pivot="neck" cx="320" cy="300" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
+      <circle id="ambition-rig-side-bind-neck" data-rig-bind-pivot="neck" cx="473" cy="219" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-side-bind-eye_open" data-rig-bind-pivot="eye_open" cx="473" cy="219" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-side-bind-eye_x" data-rig-bind-pivot="eye_x" cx="473" cy="219" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-side-bind-eye_happy" data-rig-bind-pivot="eye_happy" cx="473" cy="219" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
-      <circle id="ambition-rig-side-bind-bark_mouth" data-rig-bind-pivot="bark_mouth" cx="473" cy="219" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
+      <circle id="ambition-rig-side-bind-jaw" data-rig-bind-pivot="jaw" cx="535" cy="248" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
+      <circle id="ambition-rig-side-bind-tongue" data-rig-bind-pivot="tongue" cx="558" cy="258" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
     </g>
   </g>
   <!-- END AMBITION SVG RIG v1 -->

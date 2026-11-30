@@ -33,14 +33,18 @@ def test_the_leg_joints_are_where_the_drawing_has_them(dog: str) -> None:
     scale = _house_dog.LEG_SCALE[dog]
     companion = {part["name"]: part["pivot"] for part in _companion()["parts"]}
     for part in json.loads(_house_dog.rig_path(dog).read_text())["parts"]:
-        # Honey has its own jaw pivot; its hierarchy is tested separately.
-        if dog == "dog_honey" and part["name"] in {"jaw", "tongue"}:
+        # Articulated mouths have character-local pivots.
+        if dog in _house_dog.JAW_PIVOTS and part["name"] in {"jaw", "tongue"}:
             continue
-        x, y = companion["head" if part["name"] == "rest_mouth" else part["name"]]
+        if dog in {"dog_bezoar", "dog_roadie"} and part["name"] == "neck":
+            assert part["pivot"] == companion["head"]
+            continue
+        reference = "body" if part["name"] == "neck" else ("head" if part["name"] == "rest_mouth" else part["name"])
+        x, y = companion[reference]
         assert part["pivot"] == pytest.approx([x, _house_dog.leg_y(y, scale)], abs=0.01), part["name"]
 
 
-@pytest.mark.parametrize("dog", [dog for dog in DOGS if dog != "dog_honey"])
+@pytest.mark.parametrize("dog", [dog for dog in DOGS if dog not in _house_dog.JAW_PIVOTS])
 def test_a_bark_shows_one_mouth(dog: str) -> None:
     """Other dogs retain their exclusive mouth swaps."""
     doc = _house_dog.doc(dog)

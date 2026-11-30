@@ -5,9 +5,8 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from ambition_sprite2d_renderer.authoring.part_flipbook import publish_rig_flipbook
 from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
-from ambition_sprite2d_renderer.authoring.sheet_build import build_sheet
+from . import _house_dog
 
 TARGET_NAME = "companion_dog"
 RIG_PATH = (
@@ -81,7 +80,7 @@ ACTOR_METADATA = {
 
 @lru_cache(maxsize=1)
 def _doc() -> RigDocument:
-    return RigDocument.load(RIG_PATH)
+    return _house_dog.doc(TARGET_NAME)
 
 
 def _render_frame(animation: str, frame_idx: int, frame_count: int):
@@ -90,35 +89,7 @@ def _render_frame(animation: str, frame_idx: int, frame_count: int):
 
 def render(out_dir: str | Path, **opts):
     del opts
-    doc = _doc()
-    frame_transform: dict = {}
-    outputs = build_sheet(parts=True, 
-        frame_transform_out=frame_transform,
-        target=TARGET_NAME,
-        rows=doc.rows(),
-        render_fn=_render_frame,
-        out_dir=Path(out_dir),
-        frame_size=(168, 168),
-        auto_crop=True,
-        crop_margin=4,
-        actor_metadata=ACTOR_METADATA,
-        sheet_tuning=doc.sprite_tuning,
-        # A dog sits on its haunches, on the ground under it.
-        sits_on_ground=True,
-    )
-    keys = (
-        "spritesheet",
-        "yaml",
-        "ron",
-        "actor",
-        "canonical",
-        "canonical_transparent",
-        "preview",
-    )
-    parts = publish_rig_flipbook(
-        TARGET_NAME, doc.rows(), _render_frame, outputs, frame_transform, Path(out_dir),
-    )
-    return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
+    return _house_dog.render(TARGET_NAME, ACTOR_METADATA, out_dir)
 
 
 __all__ = ["ACTOR_METADATA", "render"]

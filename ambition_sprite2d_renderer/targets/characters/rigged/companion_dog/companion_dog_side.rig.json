@@ -172,11 +172,21 @@
       "rest_angle": -90.0
     },
     {
-      "name": "head",
+      "name": "neck",
       "parent": "body",
       "offset": [
         38.25,
         -20.25
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "head",
+      "parent": "neck",
+      "offset": [
+        0,
+        0
       ],
       "length": 0,
       "rest_angle": 0
@@ -187,6 +197,26 @@
       "offset": [
         1.25,
         -9.75
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "jaw",
+      "parent": "head",
+      "offset": [
+        15.5,
+        7.25
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "tongue",
+      "parent": "jaw",
+      "offset": [
+        5.75,
+        2.5
       ],
       "length": 0,
       "rest_angle": 0
@@ -433,15 +463,15 @@
     },
     {
       "name": "neck",
-      "bone": "body",
+      "bone": "neck",
       "z": 38,
       "kind": "sprite",
       "include": [
         "neck"
       ],
       "pivot": [
-        320,
-        300
+        473,
+        219
       ],
       "rest_angle": 0
     },
@@ -492,19 +522,32 @@
       "opacity_channel": "eye_happy"
     },
     {
-      "name": "bark_mouth",
-      "bone": "head",
-      "z": 41,
+      "name": "jaw",
+      "bone": "jaw",
+      "z": 39,
       "kind": "sprite",
       "include": [
-        "bark-mouth"
+        "lower-jaw"
       ],
       "pivot": [
-        473,
-        219
+        535,
+        248
       ],
-      "rest_angle": 0,
-      "opacity_channel": "bark_mouth"
+      "rest_angle": 0
+    },
+    {
+      "name": "tongue",
+      "bone": "tongue",
+      "z": 39,
+      "kind": "sprite",
+      "include": [
+        "tongue"
+      ],
+      "pivot": [
+        558,
+        258
+      ],
+      "rest_angle": 0
     }
   ],
   "ik_legs": [],
