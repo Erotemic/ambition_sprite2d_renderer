@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
-"""Profile representative sprite targets and materialize readable reports.
+"""Measure representative sprite targets in separate processes.
 
-This runner is intentionally local to the sprite renderer repository. It runs
-one target per Python process so every target receives an isolated line-profiler
-database, converts that database to a stable text report, and writes a summary
-that is convenient for before/after comparisons.
+Each run writes its sheet to a temporary directory. Use the default mode
+to find expensive lines. Use unprofiled runs to compare time and memory.
 
 Examples:
     ./scripts/profile_benchmarks.py
     ./scripts/profile_benchmarks.py --suite representative
     ./scripts/profile_benchmarks.py --target oiler --target ninja_heavy
     ./scripts/profile_benchmarks.py --repeat 3 --target oiler
+    ./scripts/profile_benchmarks.py --unprofiled --repeat 3 --target chlorine_elemental
 """
 
 from __future__ import annotations
@@ -21,8 +20,10 @@ import json
 import os
 from pathlib import Path
 import shlex
+from statistics import median
 import subprocess
 import sys
+import tempfile
 import time
 from typing import Iterable, Sequence
 
@@ -115,6 +116,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Number of isolated captures per target (default: 1).",
     )
     parser.add_argument(
+        "--unprofiled", action="store_true",
+        help="Measure time and process memory with line profiling disabled.",
+    )
+    parser.add_argument(
         "--python",
         type=Path,
         default=None,
@@ -182,7 +187,7 @@ def stream_command(
     env: dict[str, str],
     log_path: Path,
     quiet: bool,
-) -> int:
+) -> tuple[int, dict[str, int | float]]:
     with log_path.open("w", encoding="utf8") as log_file:
         log_file.write(f"$ {shell_join(command)}\n")
         log_file.flush()
@@ -206,7 +211,15 @@ def stream_command(
             process.send_signal(2)
             process.wait()
             raise
-        return process.wait()
+        if not hasattr(os, "wait4"):
+            return process.wait(), {}
+        _, status, usage = os.wait4(process.pid, 0)
+        process.returncode = os.waitstatus_to_exitcode(status)
+        return process.returncode, {
+            "user_cpu_seconds": round(usage.ru_utime, 6),
+            "system_cpu_seconds": round(usage.ru_stime, 6),
+            "peak_rss_bytes": usage.ru_maxrss if sys.platform == "darwin" else usage.ru_maxrss * 1024,
+        }
 
 
 def render_text_report(python: Path, root: Path, lprof: Path, text: Path) -> int:
@@ -243,6 +256,7 @@ def run_capture(
     repeat_index: int,
     repeat_count: int,
     quiet: bool,
+    unprofiled: bool,
 ) -> dict[str, object]:
     suffix = f"-r{repeat_index:02d}" if repeat_count > 1 else ""
     stem = f"{ordinal:02d}-{target}{suffix}"
@@ -251,57 +265,39 @@ def run_capture(
     text_path = prefix.with_suffix(".txt")
     log_path = prefix.with_suffix(".log")
 
-    command = [
-        os.fspath(python),
-        "-m",
-        "ambition_sprite2d_renderer",
-        "sheet",
-        target,
-    ]
     environment = os.environ.copy()
-    environment.update(
-        {
-            "LINE_PROFILE": "1",
-            "AMBITION_LINE_PROFILE_OUTPUT": os.fspath(prefix),
-            # The runner performs the conversion explicitly so every report has
-            # a predictable filename and the command used is recorded here.
-            "AMBITION_LINE_PROFILE_TEXT": "0",
-            "PYTHONUNBUFFERED": "1",
-        }
-    )
+    environment["LINE_PROFILE"] = "0" if unprofiled else "1"
+    environment["PYTHONUNBUFFERED"] = "1"
+    environment["PYTHONPATH"] = os.pathsep.join(filter(None, (os.fspath(root), environment.get("PYTHONPATH"))))
 
-    print(f"\n[{ordinal:02d}] profiling {target}", flush=True)
-    print(f"     command: {shell_join(command)}", flush=True)
-    print(f"     output:  {prefix}.[lprof|txt|log]", flush=True)
+    print(f"\n[{ordinal:02d}] {'timing' if unprofiled else 'profiling'} {target}", flush=True)
     started_at = iso_now()
-    started = time.perf_counter()
-    return_code = stream_command(
-        command,
-        cwd=root,
-        env=environment,
-        log_path=log_path,
-        quiet=quiet,
-    )
-    elapsed = time.perf_counter() - started
-
+    with tempfile.TemporaryDirectory(prefix=f"{stem}-", dir=output_dir) as scratch:
+        work = Path(scratch)
+        command = sheet_command(python, target, work / "sheet")
+        print(f"     command: {shell_join(command)}", flush=True)
+        started = time.perf_counter()
+        return_code, usage = stream_command(command, cwd=work, env=environment, log_path=log_path, quiet=quiet)
+        elapsed = time.perf_counter() - started
+        report = work / "profile_output.lprof"
+        if report.is_file():
+            report.replace(lprof_path)
     conversion_code: int | None = None
-    if lprof_path.is_file():
-        conversion_code = render_text_report(python, root, lprof_path, text_path)
     status = "ok"
     if return_code != 0:
         status = "render-failed"
-    elif not lprof_path.is_file():
-        status = "missing-lprof"
-    elif conversion_code != 0:
-        status = "conversion-failed"
-    elif not text_path.is_file() or text_path.stat().st_size == 0:
-        status = "missing-text"
+    elif not unprofiled:
+        if lprof_path.is_file():
+            conversion_code = render_text_report(python, root, lprof_path, text_path)
+            if conversion_code != 0:
+                status = "conversion-failed"
+            elif not text_path.is_file() or text_path.stat().st_size == 0:
+                status = "missing-text"
+        else:
+            status = "missing-lprof"
 
-    print(
-        f"     {status}: {elapsed:.2f}s; "
-        f"text={text_path if text_path.exists() else 'missing'}",
-        flush=True,
-    )
+    peak = f"; peak RSS {usage['peak_rss_bytes'] / 2**20:.1f} MiB" if usage else ""
+    print(f"     {status}: {elapsed:.2f}s{peak}", flush=True)
     return {
         "target": target,
         "repeat": repeat_index,
@@ -311,10 +307,26 @@ def run_capture(
         "return_code": return_code,
         "conversion_return_code": conversion_code,
         "command": command,
-        "lprof": os.fspath(lprof_path),
-        "text": os.fspath(text_path),
+        "lprof": os.fspath(lprof_path) if not unprofiled else None,
+        "text": os.fspath(text_path) if not unprofiled else None,
         "log": os.fspath(log_path),
+        **usage,
     }
+
+
+def sheet_command(python: Path, target: str, output_dir: Path) -> list[str]:
+    return [os.fspath(python), "-m", "ambition_sprite2d_renderer", "sheet", target,
+            "--output-dir", os.fspath(output_dir)]
+
+
+def measurements(results: Sequence[dict[str, object]], target: str) -> dict:
+    runs = [result for result in results if result["target"] == target and result["status"] == "ok"]
+    summary = {}
+    for metric in ("elapsed_seconds", "user_cpu_seconds", "system_cpu_seconds", "peak_rss_bytes"):
+        values = [value for result in runs if isinstance(value := result.get(metric), (int, float))]
+        if values:
+            summary[metric] = {"median": median(values), "min": min(values), "max": max(values)}
+    return summary
 
 
 def write_summary(
@@ -326,6 +338,7 @@ def write_summary(
     targets: Sequence[str],
     started_at: str,
     results: Sequence[dict[str, object]],
+    unprofiled: bool,
 ) -> None:
     finished_at = iso_now()
     payload = {
@@ -333,17 +346,19 @@ def write_summary(
         "repository": os.fspath(root),
         "python": os.fspath(python),
         "suite": suite,
+        "mode": "unprofiled" if unprofiled else "line-profile",
         "targets": list(targets),
         "started_at": started_at,
         "finished_at": finished_at,
         "results": list(results),
+        "measurements": {target: measurements(results, target) for target in targets},
     }
     (output_dir / "profile-summary.json").write_text(
         json.dumps(payload, indent=2) + "\n", encoding="utf8"
     )
 
     rows = [
-        "Sprite line-profile benchmark",
+        "Sprite timing benchmark" if unprofiled else "Sprite line-profile benchmark",
         "=============================",
         f"Repository: {root}",
         f"Python:     {python}",
@@ -351,21 +366,22 @@ def write_summary(
         f"Started:    {started_at}",
         f"Finished:   {finished_at}",
         "",
-        "Status               Seconds  Target",
-        "-------------------  -------  ------------------------------",
+        "Status               Seconds  Peak MiB  Target",
+        "-------------------  -------  --------  ------------------------------",
     ]
     for result in results:
+        rss = result.get("peak_rss_bytes")
+        peak = f"{float(rss) / 2**20:8.1f}" if rss is not None else "       -"
         rows.append(
             f"{str(result['status']):19}  "
             f"{float(result['elapsed_seconds']):7.2f}  "
+            f"{peak}  "
             f"{result['target']} r{int(result['repeat']):02d}"
         )
     rows.extend(
         [
             "",
-            "Each target has matching .lprof, .txt, and .log files.",
-            "The .txt report is sorted by total time, summarizes functions,",
-            "and omits instrumented functions that received no calls.",
+            "Each run has a log. Line-profile runs also have .lprof and .txt reports.",
             "",
         ]
     )
@@ -388,28 +404,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         else root / ".profiles" / "benchmarks" / local_timestamp()
     ).resolve()
 
-    commands = [
-        [
-            os.fspath(python),
-            "-m",
-            "ambition_sprite2d_renderer",
-            "sheet",
-            target,
-        ]
-        for target in targets
-        for _repeat in range(args.repeat)
-    ]
     if args.dry_run:
         print(f"repository: {root}")
         print(f"python:     {python}")
         print(f"output:     {output_dir}")
-        for command in commands:
-            print(shell_join(command))
+        for target in targets:
+            for _repeat in range(args.repeat):
+                print(shell_join(sheet_command(python, target, output_dir / "<run>" / "sheet")))
         return 0
 
     if not python.is_file():
         raise SystemExit(f"selected Python interpreter does not exist: {python}")
-    check_profiler(python, root)
+    if not args.unprofiled:
+        check_profiler(python, root)
     output_dir.mkdir(parents=True, exist_ok=False)
 
     started_at = iso_now()
@@ -428,6 +435,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 repeat_index=repeat_index,
                 repeat_count=args.repeat,
                 quiet=args.quiet,
+                unprofiled=args.unprofiled,
             )
             results.append(result)
             if result["status"] != "ok":
@@ -441,6 +449,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         targets=targets,
                         started_at=started_at,
                         results=results,
+                        unprofiled=args.unprofiled,
                     )
                     print(f"\nStopped after failure. Reports: {output_dir}")
                     return 1
@@ -453,8 +462,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         targets=targets,
         started_at=started_at,
         results=results,
+        unprofiled=args.unprofiled,
     )
-    print(f"\nProfile reports: {output_dir}")
+    print(f"\nBenchmark reports: {output_dir}")
     print(f"Index:           {output_dir / 'profile-index.txt'}")
     return 1 if failed else 0
 

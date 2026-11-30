@@ -180,6 +180,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_optional_target_arg(p)
     _add_quality_render_args(p)
+    p.add_argument("--output-dir", type=Path, help="Write a named target's products here.")
     p.set_defaults(func=_cmd_sheet)
 
     p = sub.add_parser(

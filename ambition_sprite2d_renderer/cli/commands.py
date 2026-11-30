@@ -923,11 +923,11 @@ def _target_render_opts(args: argparse.Namespace) -> dict[str, object]:
 
 
 @profile
-def _render_target(target_name: str, **opts) -> List[Path]:
+def _render_target(target_name: str, *, output_dir: Path | None = None, **opts) -> List[Path]:
     started = time.perf_counter()
     _render_progress(f"[render] resolve {target_name}")
     target = _get_target(target_name)
-    out_dir = generated_dir(target_name)
+    out_dir = output_dir if output_dir is not None else generated_dir(target_name)
     _render_progress(
         f"[render] start {target_name} | module={getattr(target, 'module_path', '<adapter>')} "
         f"| out={out_dir}"
@@ -1052,8 +1052,10 @@ def _cmd_sheet(args: argparse.Namespace) -> int:
     os.environ.setdefault("AMBITION_SPRITE_PROGRESS", "1")
     opts = _target_render_opts(args)
     if args.target:
-        _render_target(args.target, **opts)
+        _render_target(args.target, output_dir=args.output_dir, **opts)
         return 0
+    if args.output_dir is not None:
+        raise SystemExit("error: sheet --output-dir requires a target")
     return _bulk_over(
         "sheet", _module_target_names(), lambda name: _render_target(name, **opts)
     )

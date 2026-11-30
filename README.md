@@ -228,6 +228,17 @@ uv run ambition-sprite2d-renderer regenerate-all           # draw-all + publish 
 The renderer keeps optional `line_profiler` decorators in the expensive command,
 sheet-building, packing, portrait, and representative generator-family paths.
 They are inert when `line_profiler` is absent and when profiling is not enabled.
+
+Compare authoring time and memory with profiling disabled:
+
+```bash
+scripts/profile_benchmarks.py --unprofiled --repeat 3 --target chlorine_elemental
+```
+
+The runner uses a temporary output directory for each run. The report gives
+each elapsed time and, on systems that supply them, process CPU time and
+peak RSS. The JSON report includes the median and range for each measurement.
+
 Install the profiler once into the existing sprite-renderer environment:
 
 ```bash
