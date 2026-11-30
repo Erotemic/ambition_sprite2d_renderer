@@ -286,14 +286,15 @@ def _street_wall(c,x0,x1,top,floor,colour,tag):
     return m
 
 
-def _street_porch(c,x0,x1,wall_x,tag):
-    # The boards are at PORCH. Braces join the posts to the deck.
-    _street_slate(c,x0,x1,PORCH,PORCH-10,tag,inset=.18,overhang=4)
-    walk_edge(c,x0,x1,PORCH,OAK)
+def _street_porch(c,x0,x1,wall_x,tag,*,floor=G):
+    # Braces join the posts to the deck.
+    top=floor-48
+    _street_slate(c,x0,x1,top,top-10,tag,inset=.18,overhang=4)
+    walk_edge(c,x0,x1,top,OAK)
     for x in (x0+5,wall_x-6 if wall_x<x1 else x1-6):
-        _street_beam(c,(x,PORCH+6),(x,G),5.8,pegs=True)
+        _street_beam(c,(x,top+6),(x,floor),5.8,pegs=True)
         dx=11 if x<x0+10 else -11
-        _street_beam(c,(x,PORCH+20),(x+dx,PORCH+6),3.6,pegs=True)
+        _street_beam(c,(x,top+20),(x+dx,top+6),3.6,pegs=True)
 
 
 def _street_chimney(c,x,y_base,w,h,tag):
@@ -305,22 +306,23 @@ def _street_chimney(c,x,y_base,w,h,tag):
     c.put(c.mask(box(x-w/2+2,top-2.7,x+w/2-2,top-1.5)),(48,45,41))
 
 
-def _street_door(c,k,cx,w,h,colour,tag,*,arch=False):
-    k.door(cx,w,h,colour,arch=arch,tag=tag)
+def _street_door(c,k,cx,w,h,colour,tag,*,arch=False,glass_lit=0.0):
+    k.door(cx,w,h,colour,arch=arch,glass_lit=glass_lit,tag=tag)
     x0,x1=cx-w/2,cx+w/2
-    top=G-h
+    floor=k.ground
+    top=floor-h
     # Recessed panels, iron hinges, and a thick threshold.
     y=top+(w*.52 if arch else 5)
     for a,b in ((x0+3,cx-1.4),(cx+1.4,x1-3)):
-        c.put(c.mask(box(a,y,b,G-7)),scale(colour,.66))
-        c.put(c.mask(box(a+1,y+1,b-1,G-8)),scale(colour,1.12))
+        c.put(c.mask(box(a,y,b,floor-7)),scale(colour,.66))
+        c.put(c.mask(box(a+1,y+1,b-1,floor-8)),scale(colour,1.12))
         c.put(c.mask(box(a+1,y+1,b-1,y+2)),scale(colour,1.37))
-    for hy in (y+5,G-12):
+    for hy in (y+5,floor-12):
         c.put(c.mask(box(x0+.8,hy,x0+6,hy+2)),IRON)
         c.put(c.mask(lambda pen: pen.ellipse(x0+4.8,hy+1,.6)),(174,164,138))
-    c.put(c.mask(lambda pen: pen.ring(x1-5,G-24,1.8,.9)),(210,167,80))
-    c.put(c.mask(box(x0-4,G-3,x1+4,G)),scale(LIMESTONE,.77))
-    c.put(c.mask(box(x0-4,G-3,x1+4,G-2)),scale(LIMESTONE,1.10))
+    c.put(c.mask(lambda pen: pen.ring(x1-5,floor-24,1.8,.9)),(210,167,80))
+    c.put(c.mask(box(x0-4,floor-3,x1+4,floor)),scale(LIMESTONE,.77))
+    c.put(c.mask(box(x0-4,floor-3,x1+4,floor-2)),scale(LIMESTONE,1.10))
 
 
 def _street_crate(c,x,y,w,h,mark):
@@ -666,48 +668,157 @@ def notice_board(c, k):
         c.put(c.mask(box(px, py, px + rng.uniform(16, 26), py + rng.uniform(12, 18))), mix(PAPER, (180, 170, 140), rng.uniform(0, 0.5)), 0.85)
 
 
-def mill(c, k):
-    x0, x1 = 1600, 1900
-    upper = G - 112
-    # The stone ground floor, the timber storey over it, the loft in the gable.
-    k.wall(x0, upper, x1, G, LIMESTONE_WARM, texture="stone", tag="mill")
-    k.wall(x0 + 10, LOFT, x1 - 10, upper, OAK_LIGHT, texture="none", tag="mill_upper")
-    k.timber(x0 + 10, LOFT, x1 - 10, upper, OAK, posts=5, tag="mill_frame")
-    k.door(1710, 32, 58, OAK, arch=True, tag="mill_door")
-    for cx in (1790, 1856):
-        k.window(cx, upper + 34, 22, 24, shutters=OAK, tag=f"mill_win{cx}")
-    # The upper floor's gallery (its boards at `upper`, x 1600..1820) and rail.
-    walk_edge(c, 1600, 1820, upper)
-    c.put(c.mask(lambda p: [p.rect(x, upper - 20, x + 2, upper) for x in np.arange(1604, 1820, 18)]), OAK)
-    c.put(c.mask(box(1600, upper - 22, 1820, upper - 18)), OAK_LIGHT)
-    # The loft door and its landing (x 1720..1840 at LOFT), the hoist over it.
-    k.gable(x0 + 10, x1 - 10, LOFT, 92, SLATE, tiles="slate", overhang=14, tag="mill_roof")
-    c.put(c.mask(box(1758, LOFT - 46, 1802, LOFT)), OAK)
-    c.put(c.mask(box(1762, LOFT - 42, 1798, LOFT)), (40, 34, 30))
-    walk_edge(c, 1720, 1840, LOFT)
-    c.put(c.mask(box(1774, LOFT - 70, 1830, LOFT - 64)), OAK)
-    c.put(c.mask(lambda p: p.line([(1826, LOFT - 64), (1826, LOFT - 20)], 0.8)), IRON)
-    sack = c.mask(lambda p: p.ellipse(1826, LOFT - 12, 8, 10))
-    c.put(sack, (210, 196, 160))
-    # The porch on the west front (boards x 1520..1680 at PORCH).
-    porch(c, 1520, 1680, x0, "mill")
-    for i, sx in enumerate((1536, 1554, 1545)):
-        sy = G - 12 if i < 2 else G - 30
-        c.put(c.mask(lambda p: p.ellipse(sx, sy, 10, 12)), (214, 200, 166))
-        c.put(c.mask(lambda p: p.rect(sx - 3, sy - 13, sx + 3, sy - 9)), (150, 130, 96))
-    # The wheel on the east end, and the wooden flume over it.
-    wx, wy, r = 1960, G - 70, 66
-    rim = c.mask(lambda p: (p.ring(wx, wy, r, 7), p.ring(wx, wy, r - 22, 3)))
-    c.put(rim, OAK)
-    spokes = c.mask(lambda p: [p.line([(wx, wy), (wx + (r - 4) * math.cos(a), wy + (r - 4) * math.sin(a))], 2.4) for a in np.arange(0, math.tau, math.tau / 8)])
-    c.put(spokes, scale(OAK, 0.85))
-    paddles = c.mask(lambda p: [p.line([(wx + (r - 2) * math.cos(a), wy + (r - 2) * math.sin(a)), (wx + (r + 10) * math.cos(a), wy + (r + 10) * math.sin(a))], 4.0) for a in np.arange(0, math.tau, math.tau / 16)])
-    c.put(paddles, OAK_LIGHT)
-    c.put(c.mask(lambda p: p.ellipse(wx, wy, 8)), IRON)
-    c.put(c.mask(box(1930, wy - r - 22, 2060, wy - r - 12)), BOARD)
-    for x in (1950, 2040):
-        post(c, x, wy - r - 12, G, 5)
-    k.chimney(1640, LOFT - 30, 16, 50, LIMESTONE, tag="mill_chim")
+def _lime_plaster(c,x0,x1,y0,y1,colour,tag):
+    """Limewash with fine trowel texture and weathering near timber joints."""
+    m=c.mask(box(x0,y0,x1,y1))
+    c.put(m,colour)
+    c.tone(m*(c.noise((tag,"limewash"),18,12,3)-.5),.14)
+    c.tone(m*np.clip((c.y-y0)/max(1,y1-y0),0,1),-.075)
+    edge=np.maximum(np.clip(1-(c.x-x0)/7,0,1),np.clip(1-(x1-c.x)/7,0,1))
+    c.tone(m*edge,-.11)
+    return m
+
+
+def _framed_storey(c,k,x0,x1,y0,y1,posts,tag,*,planks=False):
+    """Timber frame with pegged joints and braced end bays."""
+    colour=scale(BOARD,.94) if planks else mix(WHITEWASH,LIMESTONE,.30)
+    wall=k.wall(x0,y0,x1,y1,colour,texture="none",tag=tag) if planks else _lime_plaster(c,x0,x1,y0,y1,colour,tag)
+    if planks:
+        c.put(c.mask(lambda p:[p.rect(x,y0,x+.7,y1) for x in np.arange(x0+3,x1,7)])*wall,scale(BOARD,.58))
+        c.put(c.mask(lambda p:[p.rect(x+.8,y0,x+1.5,y1) for x in np.arange(x0+3,x1,7)])*wall,scale(BOARD,1.35),.8)
+        c.tone(wall*(c.noise((tag,"grain"),36,6,2)-.5),.22)
+    for x in posts:
+        _street_beam(c,(x,y0+3),(x,y1-3),5.8,pegs=True)
+    for a,b in ((posts[0],posts[1]),(posts[-1],posts[-2])):
+        _street_beam(c,(a,y1-4),(b,y0+4),4.6,pegs=True)
+    for y in (y0+3,y1-3):
+        _street_beam(c,(x0,y),(x1,y),6.0,pegs=True)
+    k.eave_shade(x0,x1,y0+5,9)
+
+
+def _gallery(c,x0,x1,y,*,rail=True,posts_to=None,brackets=True):
+    """A deck with its upper surface at the room's walk line."""
+    if posts_to is not None:
+        for x,sign in ((x0+6,1),(x1-6,-1)):
+            _street_beam(c,(x,y+7),(x,posts_to),6.0,pegs=True)
+            _street_beam(c,(x,y+24),(x+sign*14,y+7),4.0,pegs=True)
+    elif brackets:
+        for x in np.linspace(x0+12,x1-12,max(2,int((x1-x0)/50))):
+            c.put(c.mask(lambda p:p.poly([(x-4,y+8),(x+5,y+8),(x+4,y+25),(x-3,y+19)])),scale(OAK,.72))
+            c.put(c.mask(lambda p:p.line([(x-2,y+9),(x-1,y+19),(x+2,y+23)],1.4)),OAK_LIGHT)
+    walk_edge(c,x0,x1,y)
+    c.put(c.mask(box(x0,y+6,x1,y+10)),scale(OAK,.72))
+    c.put(c.mask(lambda p:[p.rect(x,y+2,x+.65,y+6) for x in np.arange(x0+8,x1,12)]),scale(OAK,.62))
+    if rail:
+        for x in np.linspace(x0+3,x1-3,max(3,int((x1-x0)/22)+1)):
+            _street_beam(c,(x,y-21),(x,y),2.8,pegs=False)
+        _street_beam(c,(x0,y-21),(x1,y-21),3.8,OAK_LIGHT)
+        _street_beam(c,(x0,y-7),(x1,y-7),1.8,OAK)
+
+
+def _mill_sack(c,x,foot,w,h,tag):
+    y=foot-h
+    sack=c.mask(lambda p:p.poly([(x-w*.25,y+3),(x-w*.16,y),(x+w*.17,y),(x+w*.25,y+3),
+                                (x+w*.42,y+h*.40),(x+w*.5,foot-3),(x+w*.30,foot),
+                                (x-w*.34,foot),(x-w*.5,foot-3),(x-w*.41,y+h*.42)]))
+    linen=(207,187,143)
+    c.put(sack,linen)
+    c.tone(sack*np.clip((x-c.x)/(w*.5),-1,1),.24)
+    c.tone(sack*(c.noise((tag,"linen"),14,12,2)-.5),.17)
+    c.put(c.mask(lambda p:p.line([(x-w*.23,y+4),(x+w*.23,y+4)],1.2)),scale(OAK,.94))
+    c.put(c.mask(lambda p:p.line([(x-w*.30,y+h*.37),(x-w*.38,foot-4),(x-w*.18,foot-1)],.7))*sack,scale(linen,.67))
+
+
+def _mill_wheel(c):
+    """Two wooden rims, cross-paddles, a supported axle and a feed flume."""
+    wx,wy,r=1960,G-70,61
+    # The axle runs into the mill wall; the outer bearing stands on a trestle.
+    _street_beam(c,(1895,wy),(wx+12,wy),12,scale(BOARD,.75),pegs=True)
+    for a,b in (((wx+11,wy+1),(wx+33,G)),((wx+11,wy+1),(wx-7,G)),((wx-7,G-8),(wx+33,G-8))):
+        _street_beam(c,a,b,7.5,scale(BOARD,.83),pegs=True)
+    # Rear rim and spokes are offset to show the wheel's depth.
+    def ring(x,y,r,w,colour):
+        c.put(c.mask(lambda p:p.ring(x,y,r,w)),colour)
+    ring(wx+7,wy-4,r,8,scale(OAK,.74))
+    ring(wx+7,wy-4,r-20,4,scale(OAK,.80))
+    for a in np.arange(0,math.tau,math.tau/8):
+        _street_beam(c,(wx+7,wy-4),(wx+7+(r-3)*math.cos(a),wy-4+(r-3)*math.sin(a)),5,scale(BOARD,.73))
+    # Paddles bridge the front and back rim, with the outer edge of each blade
+    # at radius 69. The lowest blade stays above the ground.
+    for a in np.arange(0,math.tau,math.tau/16):
+        ux,uy=math.cos(a),math.sin(a)
+        tx,ty=-uy,ux
+        def pt(d,t,back=False):
+            return (wx+d*ux+t*tx+(7 if back else 0),wy+d*uy+t*ty+(-4 if back else 0))
+        q=[pt(r-10,-3),pt(r+8,-3),pt(r+8,-3,True),pt(r-10,-3,True)]
+        c.put(c.mask(lambda p:p.poly(q)),scale(BOARD,.86+.22*max(0,-ux)))
+        c.put(c.mask(lambda p:p.line(q[1:3],1.0)),scale(BOARD,1.43))
+    for a in np.arange(0,math.tau,math.tau/8):
+        _street_beam(c,(wx,wy),(wx+(r-3)*math.cos(a),wy+(r-3)*math.sin(a)),6.4,BOARD,pegs=True)
+    ring(wx,wy,r,9,scale(OAK,.72))
+    ring(wx,wy,r-1.5,5,BOARD)
+    ring(wx,wy,r-.5,1.2,scale(BOARD,1.40))
+    ring(wx,wy,r-20,4.5,scale(BOARD,.86))
+    ring(wx,wy,r-20,1.1,scale(BOARD,1.36))
+    for a in np.arange(0,math.tau,math.tau/16):
+        x,y=wx+(r-4)*math.cos(a),wy+(r-4)*math.sin(a)
+        c.put(c.mask(lambda p:p.ellipse(x,y,1.35)),IRON)
+        c.put(c.mask(lambda p:p.ellipse(x-.3,y-.4,.5)),(181,177,158))
+    c.put(c.mask(lambda p:p.ellipse(wx,wy,13)),scale(OAK,.66))
+    c.put(c.mask(lambda p:p.ellipse(wx,wy,10)),(107,112,111))
+    c.put(c.mask(lambda p:p.ring(wx,wy,9,1.4)),(181,184,175))
+    c.put(c.mask(lambda p:p.ellipse(wx,wy,4.7)),(50,54,56))
+    # Feed channel from the east wall to the wheel's upper left quadrant.
+    x0,x1=1890,1947; fy=wy-r-23
+    _street_beam(c,(1901,fy+10),(1901,G),6,pegs=True)
+    _street_beam(c,(1901,fy+39),(1936,fy+11),5,pegs=True)
+    c.put(c.mask(lambda p:p.poly([(x0,fy),(x1,fy+3),(x1,fy+14),(x0,fy+10)])),scale(BOARD,.72))
+    c.put(c.mask(lambda p:p.poly([(x0,fy-3),(x1,fy),(x1,fy+5),(x0,fy+2)])),(86,151,165))
+    c.put(c.mask(lambda p:p.line([(x0,fy+1),(x1,fy+4)],1.1)),(185,220,217))
+    _street_beam(c,(x0,fy+6),(x1,fy+9),6,BOARD)
+    for x in (1904,1926,1943):
+        c.put(c.mask(box(x,fy+4,x+2,fy+14)),IRON)
+    water=c.mask(lambda p:p.poly([(x1-4,fy+3),(x1+2,fy+3),(x1+5,wy-r+3),(x1-5,wy-r+5)]))
+    c.put(water,(105,174,185),.88)
+    c.put(c.mask(lambda p:p.line([(x1-2,fy+4),(x1-1,wy-r+2)],1.2))*water,(208,238,230),.85)
+
+
+def mill(c,k):
+    x0,x1=1600,1900
+    upper=G-112
+    _street_wall(c,x0,x1,upper,G,LIMESTONE_WARM,"mill")
+    _framed_storey(c,k,x0+10,x1-10,LOFT,upper,(1614,1660,1720,1780,1840,1886),"mill_upper",planks=True)
+    _street_door(c,k,1710,32,58,OAK,"mill_door",arch=True)
+    for cx in (1790,1856):
+        k.window(cx,upper+34,22,24,shutters=OAK,tag=f"mill_win{cx}")
+    for cx in (1650,1750,1850):
+        k.window(cx,LOFT+19,23,27,frame=OAK_LIGHT,tag=f"mill_upper_win{cx}")
+    # A dormer gives the loading door a frame and a sill within the roof.
+    _street_chimney(c,1640,LOFT-30,16,50,"mill_chim")
+    _street_slate(c,x0+10,x1-10,LOFT,LOFT-92,"mill_roof",inset=.28,overhang=14)
+    c.put(c.mask(lambda p:p.poly([(1748,LOFT),(1748,LOFT-46),(1780,LOFT-67),(1812,LOFT-46),(1812,LOFT)])),scale(BOARD,.86))
+    c.put(c.mask(box(1756,LOFT-45,1804,LOFT)),scale(OAK,.60))
+    c.put(c.mask(box(1761,LOFT-40,1799,LOFT)),(41,34,27))
+    for x in (1750,1810):
+        _street_beam(c,(x,LOFT-45),(x,LOFT),5.2,pegs=True)
+    for a,b in (((1744,LOFT-45),(1780,LOFT-70)),((1780,LOFT-70),(1816,LOFT-45))):
+        _street_beam(c,a,b,5.4,SLATE)
+    _mill_sack(c,1770,LOFT,15,20,"loft_sack")
+    _mill_sack(c,1787,LOFT,17,22,"loft_sack2")
+    # A mast, knee brace and pulley support the suspended sack.
+    _street_beam(c,(1808,LOFT),(1808,LOFT-68),6.4,pegs=True)
+    _street_beam(c,(1797,LOFT-68),(1840,LOFT-68),6.0,pegs=True)
+    _street_beam(c,(1808,LOFT-45),(1835,LOFT-65),4.6,pegs=True)
+    c.put(c.mask(lambda p:p.ellipse(1834,LOFT-62,4.8)),IRON)
+    c.put(c.mask(lambda p:p.ring(1834,LOFT-62,3.4,1.0)),(157,140,105))
+    c.put(c.mask(lambda p:p.line([(1808,LOFT-38),(1808,LOFT-65),(1834,LOFT-65),(1838,LOFT-62),(1838,LOFT-24)],1.1)),(189,153,100))
+    _mill_sack(c,1838,LOFT-3,16,21,"hanging_sack")
+    _gallery(c,1600,1820,upper)
+    _gallery(c,1720,1840,LOFT,rail=False)
+    _street_porch(c,1520,1680,x0,"mill_porch")
+    for i,(sx,sy) in enumerate(((1536,G),(1554,G),(1545,G-21))):
+        _mill_sack(c,sx,sy,19,24,("mill_sack",i))
+    _mill_wheel(c)
 
 
 UPPER = 672
@@ -2044,30 +2155,12 @@ GLOW = (120, 236, 220)
 LASER = (255, 92, 120)
 
 
-def _porch_at(c, x0, x1, wall_x, floor, tag):
-    """`porch` over a floor of the caller's: its boards 48 over `floor`."""
-    top = floor - 48
-    roof = c.mask(lambda p: p.poly([(x0 - 6, top + 6), (x1, top + 6), (x1, top - 10), (x0 - 6, top - 2)]))
-    c.put(roof, ROOF_SLATE)
-    c.tone(roof * (c.noise((tag, "porch"), 20, 4, 2) - 0.5), 0.2)
-    walk_edge(c, x0 - 6, x1, top)
-    for x in (x0 + 4, wall_x - 6 if wall_x < x1 else x1 - 6):
-        post(c, x, top + 6, floor, 5)
+def _porch_at(c,x0,x1,wall_x,floor,tag):
+    _street_porch(c,x0,x1,wall_x,tag,floor=floor)
 
 
-def _landing(c, x0, x1, y, posts_to=None, tag="landing"):
-    """A timber landing whose boards are at `y`: on posts down to `posts_to`,
-    or on two brackets from the wall behind it."""
-    walk_edge(c, x0, x1, y)
-    c.put(c.mask(box(x0, y + 6, x1, y + 10)), scale(OAK, 0.8))
-    if posts_to is not None:
-        for x in (x0 + 5, x1 - 5):
-            post(c, x, y + 6, posts_to, 5)
-    else:
-        for x in (x0 + 10, x1 - 10):
-            c.put(c.mask(lambda p: p.poly([(x - 3, y + 6), (x + 3, y + 6), (x + 3, y + 26), (x - 3, y + 10)])), OAK)
-    c.put(c.mask(lambda p: [p.rect(x, y - 18, x + 1.6, y) for x in np.arange(x0 + 2, x1, 12)]), OAK, 0.85)
-    c.put(c.mask(box(x0, y - 20, x1, y - 17)), OAK_LIGHT, 0.9)
+def _landing(c,x0,x1,y,posts_to=None,tag="landing"):
+    _gallery(c,x0,x1,y,posts_to=posts_to)
 
 
 #: The terrace wall's run, and its buttresses. The wall is drawn in four
@@ -2116,29 +2209,47 @@ def terrace_wall(sx0, sx1):
     def draw(c, k):
         x0, x1 = max(TERRACE_X[0], sx0), sx1
         rng = c.rand("terrace", "wall", sx0)
-        k.wall(x0, VU + 6, x1, VG, mix(LIMESTONE_WARM, STONE_GREY, 0.45), texture="stone", tag=f"terrace_wall{sx0}")
+        stone=mix(LIMESTONE_WARM,STONE_GREY,.45)
+        wall=_street_stone(c,x0,VU+6,x1,VG,stone,("terrace_wall",sx0),course=16,span=33)
         if sx0 <= 1560 < sx1:
             spout = (1560, VU + 70)
             c.put(c.mask(box(spout[0] - 6, spout[1], spout[0] + 6, spout[1] + 8)), IRON)
             streak = c.mask(lambda p: p.poly([(spout[0] - 5, spout[1] + 8), (spout[0] + 5, spout[1] + 8), (spout[0] + 9, VG), (spout[0] - 9, VG)]), blur=2.0)
             c.put(streak, ALGAE, 0.45)
-        ivy = c.mask(lambda p: [p.ellipse(rng.uniform(x0, x1), rng.uniform(VU + 10, VG - 20), rng.uniform(2, 5), rng.uniform(1.5, 3.5))
-                                for _ in range(int((x1 - x0) / 5))], blur=0.4)
-        ivy_band = np.clip(1 - np.abs(((c.x - TERRACE_X[0]) % 420) - 120) / 90, 0, 1)
-        c.put(ivy * ivy_band, (70, 110, 58), 0.85)
-        walk_edge(c, x0 - 4, x1, VU, mix(STONE_GREY, LIMESTONE, 0.4))
+        # Rooted vines with a visible stem and alternating pointed leaves.
+        vines=[]; leaves=[[],[],[]]
+        for bx in (1240,1318,1625,1970,2250,2300):
+            if not sx0+24<bx<sx1-24:
+                continue
+            for i in range(rng.randint(2,4)):
+                height=rng.uniform(52,194)
+                lean=rng.uniform(-22,22)
+                phase=rng.uniform(0,math.tau)
+                path=[(bx+(i-1)*6+lean*j/15+math.sin(j*.62+phase)*rng.uniform(4,12),VG-3-j*height/15) for j in range(16)]
+                vines.append(path)
+                for j,(x,y) in enumerate(path[1:]):
+                    side=(-1)**j
+                    leaves[(j+i)%3].append([(x,y),(x+side*4,y+2),(x+side*7,y-2),(x+side*4,y-5),(x+side*2,y-4)])
+        c.put(c.mask(lambda p:[p.line(q,1.2) for q in vines])*wall,(72,83,46))
+        for colour,polys in zip(((63,91,50),(83,117,62),(109,139,77)),leaves):
+            c.put(c.mask(lambda p:[p.poly(q) for q in polys])*wall,colour)
+        coping=mix(STONE_GREY,LIMESTONE,.48)
+        walk_edge(c,x0-4,x1,VU,coping)
+        c.put(c.mask(lambda p:[p.rect(x,VU+2,x+.8,VU+6) for x in np.arange(x0+12,x1,26)]),scale(coping,.63))
         for bx in BUTTRESSES:
             if bx + 24 < sx0 or bx - 24 > sx1:
                 continue
             butt = c.mask(lambda p: p.poly([(bx - 22, VG), (bx - 14, VU + 30), (bx + 14, VU + 30), (bx + 22, VG)]))
-            c.put(butt, mix(LIMESTONE_WARM, STONE_GREY, 0.3))
+            c.put(butt,mix(LIMESTONE_WARM,STONE_GREY,.30))
+            c.put(c.mask(lambda p:p.poly([(bx+5,VU+30),(bx+14,VU+30),(bx+22,VG),(bx+9,VG)]))*butt,scale(stone,.80))
             c.put(butt * c.mask(lambda p: [p.rect(bx - 24, y, bx + 24, y + 0.7) for y in np.arange(VU + 40, VG, 14)]), scale(STONE_GREY, 0.7), 0.6)
-            c.tone(butt * np.clip((bx - c.x) / 22, -1, 1), 0.14)
+            c.tone(butt * np.clip((bx - c.x) / 22, -1, 1), 0.22)
+            c.put(c.mask(lambda p:[p.rect(bx-24,y+.8,bx+24,y+1.7) for y in np.arange(VU+40,VG,14)])*butt,scale(stone,1.16),.8)
             c.put(c.mask(lambda p: p.poly([(bx - 16, VU + 30), (bx, VU + 16), (bx + 16, VU + 30)])), STONE_GREY)
         if sx0 <= TERRACE_STAIR[0]:
             lx0, lx1, ly = TERRACE_STAIR
             wx = TERRACE_X[0]
-            c.put(c.mask(box(wx - 2, ly, wx + 30, VG)), mix(LIMESTONE_WARM, STONE_GREY, 0.3))
+            _street_stone(c,wx-2,ly,wx+30,VG,mix(LIMESTONE_WARM,STONE_GREY,.3),"terrace_corbel_post",course=15,span=20)
             corbel = c.mask(lambda p: p.poly([(lx0, ly + 10), (lx1, ly + 10), (lx1 - 20, ly + 34), (lx0 + 30, ly + 34)]))
             c.put(corbel, STONE_GREY)
             c.tone(corbel * np.clip((c.y - ly - 10) / 24, 0, 1), -0.25)
@@ -2152,29 +2263,36 @@ def terrace_wall(sx0, sx1):
     return draw
 
 
-def upper_cottage(c, k):
-    """A whitewashed cottage on the upper street: porch boards x 1240..1320 at
-    VU - 48, roof x 1280..1440 at VU - 112. On its thatch a satellite dish
-    off the freight, pointed at the gate."""
-    k.ground = VU
-    x0, x1, eave = 1280, 1440, VU - 112
-    k.wall(x0, eave, x1, VU, WHITEWASH, texture="plaster", tag="upper_cottage")
-    k.eave_shade(x0, x1, eave + 4, 8)
-    k.door(1400, 26, 52, DOOR_BLUE, arch=False, tag="upper_cottage_door")
-    k.window(1340, eave + 30, 22, 24, shutters=DOOR_BLUE, flowers=(240, 200, 70), tag="upper_cottage_win")
-    thatch(c, x0, x1, eave, eave - 62, "upper_cottage_thatch")
-    k.chimney(1300, eave - 26, 14, 36, LIMESTONE_WARM, smoke=(236, 236, 236), tag="upper_cottage_chim")
-    # The dish: a pale bowl on a bracket strapped to the ridge, its feed arm,
-    # and a cable stapled down the thatch to the window.
-    dx, dy = 1396, eave - 66
-    c.put(c.mask(lambda p: p.line([(dx, dy + 18), (dx, dy + 36)], 1.4)), IRON)
-    bowl = c.mask(lambda p: p.ellipse(dx - 4, dy + 6, 11, 14), blur=0.3)
-    c.put(bowl, (226, 228, 230))
-    c.tone(bowl * np.clip((c.x - dx + 4) / 11, -1, 1), -0.2)
-    c.put(c.mask(lambda p: p.line([(dx - 4, dy + 6), (dx + 12, dy + 2)], 0.8)), IRON)
-    c.put(c.mask(lambda p: p.ellipse(dx + 13, dy + 2, 1.8)), (60, 60, 64))
-    c.put(c.mask(lambda p: p.line([(dx, dy + 36), (1372, eave + 4), (1352, eave + 28)], 0.6)), (30, 30, 30), 0.9)
-    _porch_at(c, 1240, 1320, x0, VU, "upper_cottage")
+def upper_cottage(c,k):
+    """Whitewashed cottage with a roof-mounted satellite dish."""
+    k.ground=VU
+    x0,x1,eave=1280,1440,VU-112
+    _lime_plaster(c,x0,x1,eave,VU,WHITEWASH,"upper_cottage")
+    _street_stone(c,x0,VU-12,x1,VU,LIMESTONE_WARM,"upper_plinth",course=10,span=20)
+    for x in (x0+3,x1-9):
+        _street_stone(c,x,eave+3,x+6,VU-12,scale(LIMESTONE,.97),("upper_corner",x),course=13,span=12)
+    k.eave_shade(x0,x1,eave+4,10)
+    _street_door(c,k,1400,26,52,DOOR_BLUE,"upper_cottage_door")
+    k.window(1340,eave+30,24,27,shutters=DOOR_BLUE,flowers=(240,200,70),tag="upper_cottage_win")
+    _street_thatch(c,x0,x1,eave,eave-62,"upper_cottage_thatch")
+    _street_chimney(c,1300,eave-26,14,36,"upper_cottage_chim")
+    # The mast is bolted to a bracket on the near roof slope. The feed horn
+    # sits in front of the concave dish and its cable reaches the window.
+    dx,dy=1390,eave-66
+    _street_beam(c,(dx-9,eave-34),(dx+10,eave-34),3.8,IRON,pegs=True)
+    _street_beam(c,(dx,eave-34),(dx,dy+8),3.6,(113,120,122))
+    _street_beam(c,(dx+8,eave-34),(dx,dy+15),2.0,IRON)
+    bowl=[(dx-10,dy-16),(dx-13,dy-7),(dx-12,dy+4),(dx-6,dy+14),(dx+2,dy+17),(dx+10,dy+12),(dx+3,dy+5),(dx-2,dy-5),(dx-3,dy-15)]
+    c.put(c.mask(lambda p:p.poly(bowl)),(105,118,124))
+    face=c.mask(lambda p:p.poly([(dx-8,dy-17),(dx-1,dy-13),(dx+7,dy-3),(dx+12,dy+8),(dx+10,dy+12),(dx+3,dy+11),(dx-5,dy+2),(dx-10,dy-9)]))
+    c.put(face,(218,224,224))
+    c.tone(face*np.clip((dx-c.x)/12,-1,1),.19)
+    c.put(c.mask(lambda p:p.line([(dx-8,dy-17),(dx-1,dy-13),(dx+7,dy-3),(dx+12,dy+8)],1.3)),(245,247,241))
+    c.put(c.mask(lambda p:p.line([(dx+6,dy+10),(dx+19,dy-3)],1.9)),(80,87,91))
+    c.put(c.mask(lambda p:p.poly([(dx+15,dy-7),(dx+20,dy-9),(dx+24,dy-4),(dx+19,dy)])),(132,142,145))
+    c.put(c.mask(lambda p:p.line([(dx+20,dy-8),(dx+23,dy-5)],1.4)),(218,225,222))
+    c.put(c.mask(lambda p:p.line([(dx+19,dy),(dx+10,dy+13),(dx+1,eave-34),(1372,eave+4),(1352,eave+28)],.85)),(43,45,44))
+    _porch_at(c,1240,1320,x0,VU,"upper_cottage")
 
 
 def guild_hall(c, k):
@@ -2189,138 +2307,203 @@ def guild_hall(c, k):
     first, top, eaves = VU - 112, VU - 224, VU - 336
     # The ground floor: rough stone, the double door, two windows.
     k.ground = VU
-    k.wall(x0, first, x1, VU, mix(LIMESTONE_WARM, STONE_GREY, 0.25), texture="stone", tag="guild_ground")
-    k.door(1680, 40, 70, OAK, arch=True, glass_lit=0.5, tag="guild_door")
+    _street_wall(c,x0,x1,first,VU,mix(LIMESTONE_WARM,STONE_GREY,.25),"guild_ground")
+    _street_door(c,k,1680,40,70,OAK,"guild_door",arch=True,glass_lit=.5)
     for cx in (1580, 1780):
         k.window(cx, first + 34, 24, 30, kind="arch", lit=0.45, tag=f"guild_win{cx}")
     # The first floor: oak frame on plaster, jettied out over the gallery.
-    k.wall(x0 + 6, top, x1 - 6, first, mix(WHITEWASH, LIMESTONE, 0.4), texture="plaster", tag="guild_first")
-    k.timber(x0 + 6, top, x1 - 6, first, OAK, posts=6, tag="guild_first_frame")
+    _framed_storey(c,k,x0+6,x1-6,top,first,(1530,1560,1640,1720,1800,1830),"guild_first")
     for cx in (1600, 1680, 1760):
         k.window(cx, top + 34, 22, 28, lit=0.35, tag=f"guild_first_win{cx}")
     # The top floor: the trophy room, its window lit the plate's cold green;
     # through it a chair stands on the ceiling.
-    k.wall(x0 + 14, eaves, x1 - 14, top, mix(WHITEWASH, LIMESTONE, 0.4), texture="plaster", tag="guild_top")
-    k.timber(x0 + 14, eaves, x1 - 14, top, OAK, posts=5, tag="guild_top_frame")
+    _framed_storey(c,k,x0+14,x1-14,eaves,top,(1538,1568,1640,1684,1796,1822),"guild_top")
     wx0, wx1, wy0, wy1 = 1690, 1790, eaves + 26, eaves + 82
     pane = c.mask(box(wx0, wy0, wx1, wy1))
     c.put(c.mask(box(wx0 - 3, wy0 - 3, wx1 + 3, wy1 + 3)), OAK)
     c.put(pane, (30, 52, 54))
     c.light(pane * np.clip((wy1 - c.y) / (wy1 - wy0), 0, 1), GLOW, 0.55)
-    chair = c.mask(lambda p: (p.rect(1726, wy0, 1729, wy0 + 18), p.rect(1748, wy0, 1751, wy0 + 18),
-                              p.rect(1724, wy0 + 18, 1753, wy0 + 22), p.rect(1724, wy0 + 22, 1727, wy0 + 40)))
-    c.put(chair * pane, (40, 30, 24))
-    c.put(c.mask(lambda p: [p.rect(x, wy0, x + 1.4, wy1) for x in (1723, 1757)]) * pane, OAK)
-    c.put(c.mask(box(wx0, (wy0 + wy1) / 2, wx1, (wy0 + wy1) / 2 + 1.4)), OAK)
+    # The chair stands on the ceiling. The legs meet the upper edge of the
+    # pane, and the shaped back extends down below the seat.
+    chair_wood=(73,52,35)
+    for x,dx in ((1710,-2),(1732,2),(1739,3),(1760,4)):
+        c.put(c.mask(lambda p:p.line([(x,wy0),(x+dx,wy0+21)],2.4))*pane,chair_wood)
+    seat=[(1708,wy0+19),(1743,wy0+19),(1762,wy0+24),(1722,wy0+24)]
+    c.put(c.mask(lambda p:p.poly(seat))*pane,(118,83,49))
+    c.put(c.mask(lambda p:p.line([(1722,wy0+24),(1762,wy0+24)],2.8))*pane,chair_wood)
+    c.put(c.mask(lambda p:p.line([(1743,wy0+20),(1747,wy0+42),(1759,wy0+43),(1762,wy0+24)],3.2))*pane,chair_wood)
+    c.put(c.mask(lambda p:p.line([(1746,wy0+36),(1760,wy0+37)],3.0))*pane,(100,70,43))
+    # Beveled window frame and mullions sit in front of the furniture.
+    for x in (wx0-2,wx1-1,1738,1770):
+        c.put(c.mask(box(x,wy0-2,x+2,wy1+2)),scale(OAK,.83))
+        c.put(c.mask(box(x,wy0-2,x+.6,wy1+2)),OAK_LIGHT)
+    for y in (wy0-2,wy1,wy0+30):
+        c.put(c.mask(box(wx0-2,y,wx1+2,y+2)),OAK)
+        c.put(c.mask(box(wx0-2,y,wx1+2,y+.6)),OAK_LIGHT)
+    c.put(c.mask(lambda p:p.poly([(wx0+3,wy0+3),(wx0+9,wy0+3),(wx0+36,wy1-2),(wx0+31,wy1-2)]))*pane,(168,224,216),.12)
     # The trophy room's door on the top gallery.
     k.ground = top
-    k.door(1600, 30, 58, DOOR_RED, arch=True, step=False, glass_lit=0.3, tag="guild_top_door")
+    _street_door(c,k,1600,30,58,DOOR_RED,"guild_top_door",arch=True,glass_lit=.3)
     # The roof, and on its ridge a weathervane cut as a laser sword.
-    k.gable(x0 + 14, x1 - 14, eaves, 72, ROOF_SLATE, tiles="slate", overhang=16, tag="guild_roof")
+    _street_chimney(c,1560,eaves-20,16,46,"guild_chim")
+    _street_slate(c,x0+14,x1-14,eaves,eaves-72,"guild_roof",inset=.31,overhang=16)
     vx, vy = 1680, eaves - 72
-    c.put(c.mask(lambda p: p.line([(vx, vy), (vx, vy - 26)], 1.2)), IRON)
-    c.put(c.mask(lambda p: p.line([(vx - 14, vy - 26), (vx - 4, vy - 26)], 2.0)), (60, 60, 66))
-    blade = c.mask(lambda p: p.line([(vx - 4, vy - 26), (vx + 22, vy - 26)], 1.8), blur=0.6)
-    c.put(blade, LASER)
-    c.light(c.mask(lambda p: p.line([(vx - 4, vy - 26), (vx + 22, vy - 26)], 4.0), blur=3), LASER, 0.5)
-    k.chimney(1560, eaves - 20, 16, 46, LIMESTONE_WARM, smoke=(236, 236, 236), tag="guild_chim")
+    c.put(c.mask(lambda p:p.line([(vx,vy),(vx,vy-26)],2.1)),IRON)
+    c.put(c.mask(lambda p:p.ellipse(vx,vy-10,2.7)),(175,140,76))
+    c.put(c.mask(lambda p:p.line([(vx-17,vy-26),(vx-5,vy-26)],3.2)),(74,79,82))
+    c.put(c.mask(lambda p:p.line([(vx-6,vy-31),(vx-6,vy-21)],2.2)),(178,145,82))
+    c.put(c.mask(lambda p:p.poly([(vx-5,vy-28),(vx+18,vy-28),(vx+24,vy-26),(vx+18,vy-24),(vx-5,vy-24)])),LASER)
+    c.put(c.mask(lambda p:p.line([(vx-4,vy-26),(vx+21,vy-26)],1.0)),(255,212,218))
     # The galleries and the stair's landings.
-    for y in (first, top):
-        walk_edge(c, x0, x1, y)
-        c.put(c.mask(box(x0, y + 6, x1, y + 12)), scale(OAK, 0.85))
-        c.put(c.mask(lambda p: [p.poly([(x, y + 12), (x + 6, y + 12), (x + 3, y + 22)]) for x in np.arange(x0 + 10, x1 - 10, 40)]), OAK)
-        c.put(c.mask(lambda p: [p.rect(x, y - 20, x + 1.8, y) for x in np.arange(x0 + 4, x1, 14)]), OAK, 0.85)
-        c.put(c.mask(box(x0, y - 22, x1, y - 18)), OAK_LIGHT)
+    for y in (first,top):
+        _gallery(c,x0,x1,y)
     _landing(c, 1480, 1560, VU - 64, posts_to=VU, tag="guild_west_landing")
     _landing(c, 1800, 1880, VU - 176, tag="guild_east_landing")
     # The guild's sign: crossed swords on a board, one blade glowing.
     sx, sy = 1846, first + 20
     c.put(c.mask(lambda p: (p.line([(x1, sy - 6), (sx + 30, sy - 6)], 1.4), p.line([(x1, sy + 8), (sx + 4, sy - 6)], 0.8))), IRON)
-    board = c.mask(box(sx, sy, sx + 32, sy + 26))
-    c.put(board, BOARD)
-    c.put(c.mask(lambda p: p.line([(sx + 6, sy + 22), (sx + 26, sy + 4)], 1.4)), (196, 196, 200))
-    c.put(c.mask(lambda p: p.line([(sx + 6, sy + 4), (sx + 26, sy + 22)], 1.6), blur=0.5), LASER)
-    c.light(c.mask(lambda p: p.line([(sx + 6, sy + 4), (sx + 26, sy + 22)], 3.0), blur=2), LASER, 0.4)
+    # Beveled shield with two crossed swords, one an imported laser blade.
+    shield=c.mask(lambda p:p.poly([(sx,sy),(sx+32,sy),(sx+30,sy+20),(sx+16,sy+30),(sx+2,sy+20)]))
+    c.put(shield,scale(OAK,.66))
+    inner=c.mask(lambda p:p.poly([(sx+2,sy+2),(sx+30,sy+2),(sx+28,sy+19),(sx+16,sy+27),(sx+4,sy+19)]))
+    c.put(inner,DOOR_BLUE)
+    c.put(c.mask(lambda p:p.line([(sx+2,sy+2),(sx+30,sy+2),(sx+28,sy+19),(sx+16,sy+27),(sx+4,sy+19),(sx+2,sy+2)],1.0)),(185,151,89))
+    for sign,colour in ((1,(214,221,222)),(-1,LASER)):
+        start=(sx+16-10*sign,sy+22); end=(sx+16+10*sign,sy+4)
+        guard=(sx+16-5*sign,sy+17)
+        c.put(c.mask(lambda p:p.line([start,guard],2.6)),(75,61,48))
+        c.put(c.mask(lambda p:p.line([(guard[0]-3,guard[1]-3*sign),(guard[0]+3,guard[1]+3*sign)],1.6)),(208,174,104))
+        c.put(c.mask(lambda p:p.line([guard,end],2.2)),colour)
+        c.put(c.mask(lambda p:p.line([guard,end],.7)),(255,236,218))
     # By the door: the rack of laser swords, hilts up, blades dark but one,
     # and the drinks machine humming beside the old oak.
     k.ground = VU
-    rx = 1622
-    c.put(c.mask(box(rx - 16, VU - 40, rx + 16, VU - 36)), OAK)
-    c.put(c.mask(box(rx - 16, VU - 6, rx + 16, VU)), OAK)
-    for n, hx in enumerate((rx - 10, rx, rx + 10)):
-        c.put(c.mask(box(hx - 1.6, VU - 52, hx + 1.6, VU - 36)), (70, 70, 76))
-        c.put(c.mask(box(hx - 3, VU - 38, hx + 3, VU - 36)), (176, 140, 72))
-        if n == 1:
-            c.put(c.mask(box(hx - 1.2, VU - 36, hx + 1.2, VU - 6), blur=0.4), (120, 210, 255))
-            c.light(c.mask(box(hx - 3, VU - 36, hx + 3, VU - 6), blur=3), (120, 210, 255), 0.5)
-    mx0, mx1 = 1712, 1748
-    c.put(c.mask(box(mx0, VU - 70, mx1, VU)), (176, 34, 40))
-    c.put(c.mask(box(mx0, VU - 70, mx1, VU - 68)), (220, 90, 90))
-    c.put(c.mask(box(mx0 + 4, VU - 62, mx1 - 14, VU - 26)), (230, 236, 240))
-    c.light(c.mask(box(mx0 + 4, VU - 62, mx1 - 14, VU - 26)), (255, 255, 255), 0.3)
-    c.put(c.mask(lambda p: [p.rect(mx0 + 6, y, mx1 - 16, y + 3) for y in np.arange(VU - 58, VU - 30, 7)]), (70, 120, 200), 0.8)
-    c.put(c.mask(box(mx1 - 11, VU - 56, mx1 - 5, VU - 40)), (40, 40, 44))
-    c.put(c.mask(box(mx0 + 4, VU - 18, mx1 - 4, VU - 10)), (30, 30, 32))
+    rx=1622
+    for x in (rx-17,rx+17):
+        _street_beam(c,(x,VU-44),(x,VU),4.0,pegs=True)
+    _street_beam(c,(rx-19,VU-37),(rx+19,VU-37),5.2,pegs=True)
+    _street_beam(c,(rx-19,VU-5),(rx+19,VU-5),5.2,pegs=True)
+    for n,hx in enumerate((rx-11,rx,rx+11)):
+        c.put(c.mask(box(hx-2,VU-52,hx+2,VU-36)),(74,79,83))
+        c.put(c.mask(lambda p:[p.rect(hx-2,y,hx+2,y+.7) for y in np.arange(VU-50,VU-39,2.3)]),IRON)
+        c.put(c.mask(box(hx-3.5,VU-39,hx+3.5,VU-36)),(185,151,89))
+        c.put(c.mask(box(hx-1.4,VU-36,hx+1.4,VU-32)),(117,128,130))
+        if n==1:
+            blade=c.mask(box(hx-1.7,VU-32,hx+1.7,VU-7))
+            c.put(blade,(105,210,252))
+            c.put(c.mask(box(hx-.55,VU-32,hx+.55,VU-7)),(226,253,255))
+            c.light(c.mask(box(hx-3,VU-32,hx+3,VU-7),blur=2), (120,210,255),.45)
+    # Imported drinks machine with a beveled cabinet, glazed stock display,
+    # selection buttons, coin slot and a recessed dispensing hatch.
+    a,b=1712,1748; y=VU-70
+    case=c.mask(lambda p:p.poly([(a,y+4),(a+4,y),(b-4,y),(b,y+4),(b,VU),(a,VU)]))
+    c.put(case,(143,35,42))
+    c.put(c.mask(box(a+2,y+4,b-5,VU-2))*case,(181,45,51))
+    c.put(c.mask(box(a+3,y+3,b-5,y+5))*case,(226,111,103))
+    c.put(c.mask(box(b-5,y+5,b,VU))*case,(99,29,37))
+    c.put(c.mask(box(a+4,y+10,b-12,y+43)),(43,49,52))
+    c.put(c.mask(box(a+5,y+11,b-13,y+42)),(168,203,212))
+    for row in range(3):
+        yy=y+14+row*9
+        for i,x in enumerate((a+7,a+12,a+17)):
+            colour=((212,111,55),(77,143,169),(160,189,81))[(i+row)%3]
+            c.put(c.mask(box(x,yy,x+3.8,yy+6)),colour)
+            c.put(c.mask(box(x,yy,x+3.8,yy+.8)),(221,228,220))
+            c.put(c.mask(box(x,yy+3,x+3.8,yy+4)),scale(colour,.72))
+        c.put(c.mask(box(a+5,yy+6,b-13,yy+7)),(73,88,91))
+    c.put(c.mask(lambda p:p.poly([(a+6,y+12),(a+9,y+12),(b-14,y+28),(b-14,y+31)])),(236,250,248),.42)
+    c.put(c.mask(box(b-10,y+13,b-5,y+32)),(47,50,53))
+    for yy in (y+16,y+21,y+26):
+        c.put(c.mask(lambda p:p.ellipse(b-7.5,yy,1.25)),(193,212,174))
+    c.put(c.mask(box(b-10,y+35,b-5,y+38)),IRON)
+    c.put(c.mask(box(a+5,VU-19,b-7,VU-9)),scale(IRON,.70))
+    c.put(c.mask(box(a+6,VU-11,b-8,VU-9)),(116,119,119))
+    c.put(c.mask(box(a+3,VU-4,b-3,VU)),(54,56,57))
 
 
-def watch_tower(c, k):
-    """The old watch tower at the upper street's east end, x 2060..2220: a
-    stone base to VU - 128 (its top a floor across it), a timber stage above
-    it with landings climbing alternate sides (x 2140..2220 at VU - 192, x
-    2060..2140 at VU - 256, x 2140..2220 at VU - 320, x 2060..2140 at VU -
-    384) to the lookout x 2040..2240 at VU - 448 under a pyramid roof; its
-    first step a landing x 2040..2120 at VU - 64. On the lookout an imported
-    floodlight is clamped to the rail."""
-    x0, x1 = 2060, 2220
-    base_top, look = VU - 128, VU - 448
-    # The timber stage first, so the base and landings draw over its feet.
-    for x in (x0 + 6, x1 - 6):
-        post(c, x, look, base_top, 8)
-    rng = c.rand("tower", "braces")
-    for y0 in range(base_top, look, -64):
-        y1 = y0 - 64
-        c.put(c.mask(lambda p: p.line([(x0 + 8, y0), (x1 - 8, y1)] if (y0 // 64) % 2 else [(x0 + 8, y1), (x1 - 8, y0)], 2.6)), scale(OAK, 0.9))
-    # The base: big squared stones, a round-headed doorway, an arrow slit.
-    k.ground = VU
-    k.wall(x0, base_top, x1, VU, mix(STONE_GREY, LIMESTONE, 0.35), texture="stone", tag="tower_base")
-    door = c.mask(lambda p: p.arch(2120, VU - 74, 2160, VU))
-    c.put(c.mask(lambda p: p.arch(2116, VU - 78, 2164, VU)), mix(STONE_GREY, LIMESTONE, 0.6))
-    c.put(door, (36, 30, 26))
-    c.put(c.mask(box(2186, VU - 104, 2192, VU - 74)), (30, 26, 24))
-    walk_edge(c, x0 - 2, x1 + 2, base_top, mix(STONE_GREY, LIMESTONE, 0.5))
-    _landing(c, 2040, 2120, VU - 64, posts_to=VU, tag="tower_step")
-    for n, (lx0, lx1, ly) in enumerate(((2140, 2220, VU - 192), (2060, 2140, VU - 256),
-                                         (2140, 2220, VU - 320), (2060, 2140, VU - 384))):
-        walk_edge(c, lx0, lx1, ly)
-        c.put(c.mask(box(lx0, ly + 6, lx1, ly + 10)), scale(OAK, 0.8))
-    # The lookout: its deck, rail, the posts of its roof and the roof.
-    walk_edge(c, 2040, 2240, look)
-    c.put(c.mask(box(2040, look + 6, 2240, look + 12)), scale(OAK, 0.8))
-    c.put(c.mask(lambda p: [p.rect(x, look - 22, x + 2, look) for x in np.arange(2042, 2240, 12)]), OAK, 0.9)
-    c.put(c.mask(box(2040, look - 24, 2240, look - 20)), OAK_LIGHT)
-    for x in (2046, 2234):
-        post(c, x, look - 76, look, 5)
-    roof = c.mask(lambda p: p.poly([(2026, look - 72), (2254, look - 72), (2140, look - 128)]))
-    c.put(roof, ROOF_SLATE)
-    c.tone(roof * (c.noise(("tower", "roof"), 18, 8, 2) - 0.5), 0.18)
-    c.put(c.mask(lambda p: p.line([(2026, look - 72), (2140, look - 128)], 2.0)), mix(ROOF_SLATE, (255, 240, 220), 0.4))
-    c.put(c.mask(box(2026, look - 74, 2254, look - 70)), scale(ROOF_SLATE, 0.6))
-    # The bell under the roof, and a pennant on the finial.
-    bell = c.mask(lambda p: p.poly([(2132, look - 48), (2148, look - 48), (2152, look - 34), (2128, look - 34)]))
-    c.put(c.mask(lambda p: p.line([(2140, look - 70), (2140, look - 48)], 0.8)), IRON)
-    c.put(bell, (176, 140, 72))
-    c.put(c.mask(lambda p: p.line([(2140, look - 128), (2140, look - 158)], 1.0)), IRON)
-    c.put(c.mask(lambda p: p.poly([(2140, look - 158), (2168, look - 152), (2140, look - 146)])), DOOR_RED)
-    # The floodlight off the freight: a grey can on a yoke clamped to the
-    # rail, its cable looped down the post.
-    fx, fy = 2222, look - 34
-    c.put(c.mask(lambda p: p.line([(fx - 8, look - 22), (fx - 8, fy + 6)], 1.4)), (90, 90, 96))
-    can = c.mask(lambda p: p.poly([(fx - 16, fy - 6), (fx + 2, fy - 10), (fx + 4, fy + 8), (fx - 16, fy + 6)]))
-    c.put(can, (150, 154, 160))
-    c.put(c.mask(lambda p: p.ellipse(fx + 3, fy - 1, 3, 9)), (250, 250, 230))
-    c.light(c.mask(lambda p: p.ellipse(fx + 3, fy - 1, 10, 14), blur=6), (255, 250, 220), 0.4)
-    cable = [(fx - 8, fy + 6), (fx - 2, look + 20), (x1 - 6, look + 60), (x1 - 4, base_top)]
-    c.put(c.mask(lambda p: p.line(cable, 0.7)), (24, 24, 24), 0.9)
+def watch_tower(c,k):
+    """Stone base, timber climbing stage, bell and imported floodlight."""
+    x0,x1=2060,2220
+    base_top,look=VU-128,VU-448
+    # Rear posts and braces are in shadow; front posts carry the landings.
+    for x in (x0+17,x1-17):
+        _street_beam(c,(x,look),(x,base_top),7.0,scale(OAK,.77))
+    for i,y in enumerate(range(base_top,look,-64)):
+        a,b=((x0+12,y),(x1-12,y-64)) if i%2==0 else ((x1-12,y),(x0+12,y-64))
+        _street_beam(c,a,b,6.2,scale(BOARD,.82),pegs=True)
+    for x in (x0+5,x1-5):
+        _street_beam(c,(x,look),(x,base_top),10,BOARD,pegs=True)
+    k.ground=VU
+    stone=mix(STONE_GREY,LIMESTONE,.35)
+    _street_wall(c,x0,x1,base_top,VU,stone,"tower_base")
+    # Recessed doorway with radial arch blocks and iron-strapped oak door.
+    cx=2140; top=VU-74; r=20; cy=top+r
+    surround=c.mask(lambda p:p.arch(cx-r-7,top-7,cx+r+7,VU))
+    c.put(surround,scale(stone,.70))
+    for i in range(9):
+        a=math.pi+i*math.pi/9+.014; b=math.pi+(i+1)*math.pi/9-.014
+        q=[(cx+rr*math.cos(t),cy+rr*math.sin(t)) for rr,t in ((r+6,a),(r+6,b),(r,b),(r,a))]
+        c.put(c.mask(lambda p:p.poly(q)),scale(stone,.96+.055*(i%3)))
+        c.put(c.mask(lambda p:p.line(q[:2],.8)),scale(stone,1.22))
+    for x in (cx-r-7,cx+r):
+        _street_stone(c,x,cy,x+7,VU,stone,("tower_jamb",x),course=12,span=12)
+    door=c.mask(lambda p:p.arch(cx-r,top,cx+r,VU))
+    c.put(door,scale(OAK,.50))
+    inner=c.mask(lambda p:p.arch(cx-r+3,top+4,cx+r-3,VU))
+    c.put(inner,scale(BOARD,.75))
+    c.put(c.mask(lambda p:[p.rect(x,top,x+.75,VU) for x in np.arange(cx-r+5,cx+r,6)])*inner,scale(OAK,.55))
+    for y in (VU-38,VU-13):
+        c.put(c.mask(box(cx-r+4,y,cx+r-4,y+3))*inner,IRON)
+        c.put(c.mask(lambda p:[p.ellipse(x,y+1.5,.75) for x in (cx-r+7,cx+r-7)]),(164,159,139))
+    c.put(c.mask(lambda p:p.ring(cx+8,VU-26,2.4,1.1)),(182,147,87))
+    c.put(c.mask(lambda p:p.poly([(2182,VU-108),(2196,VU-108),(2193,VU-73),(2185,VU-73)])),scale(stone,.65))
+    c.put(c.mask(box(2187,VU-104,2191,VU-77)),(34,32,29))
+    walk_edge(c,x0-2,x1+2,base_top,mix(stone,LIMESTONE,.35))
+    c.put(c.mask(lambda p:[p.rect(x,base_top+2,x+.7,base_top+6) for x in np.arange(x0+12,x1,16)]),scale(stone,.62))
+    _landing(c,2040,2120,VU-64,posts_to=VU,tag="tower_step")
+    for a,b,y in ((2140,2220,VU-192),(2060,2140,VU-256),(2140,2220,VU-320),(2060,2140,VU-384)):
+        _gallery(c,a,b,y,rail=False)
+        # The outer post and diagonal knee carry the free end of each deck.
+        anchor=b-6 if a==2140 else a+6
+        end=a+7 if a==2140 else b-7
+        _street_beam(c,(anchor,y+31),(end,y+9),5.0,BOARD,pegs=True)
+    _gallery(c,2040,2240,look)
+    for x,sign in ((2046,1),(2234,-1)):
+        _street_beam(c,(x,look-72),(x,look),7.5,pegs=True)
+        _street_beam(c,(x,look-49),(x+sign*19,look-71),4.5,pegs=True)
+    _street_slate(c,2036,2244,look-72,look-128,"tower_roof",inset=.48,overhang=10)
+    # Bell: wooden yoke, bronze shoulder and flared lip, with a clapper.
+    _street_beam(c,(2115,look-66),(2165,look-66),6.5,pegs=True)
+    c.put(c.mask(box(2137,look-66,2143,look-53)),IRON)
+    bell=c.mask(lambda p:p.poly([(2134,look-53),(2146,look-53),(2150,look-48),(2151,look-40),(2157,look-33),(2123,look-33),(2129,look-40),(2130,look-48)]))
+    c.put(bell,(166,123,57))
+    c.tone(bell*np.clip((2140-c.x)/17,-1,1),.30)
+    c.put(c.mask(lambda p:p.ellipse(2140,look-33,17,3)),(105,72,36))
+    c.put(c.mask(lambda p:p.ellipse(2140,look-32,13,1.8)),(52,42,30))
+    c.put(c.mask(lambda p:p.line([(2126,look-34),(2154,look-34)],1.3)),(219,173,86))
+    c.put(c.mask(lambda p:p.line([(2140,look-34),(2140,look-27)],1.8)),IRON)
+    c.put(c.mask(lambda p:p.ellipse(2140,look-27,3)),(126,91,46))
+    # The pennant is tied to a capped finial.
+    c.put(c.mask(lambda p:p.line([(2140,look-128),(2140,look-158)],1.8)),IRON)
+    c.put(c.mask(lambda p:p.ellipse(2140,look-158,2.4)),(186,151,85))
+    flag=c.mask(lambda p:p.poly([(2141,look-155),(2151,look-154),(2162,look-150),(2170,look-152),(2164,look-146),(2151,look-148),(2141,look-144)]))
+    c.put(flag,DOOR_RED)
+    c.put(c.mask(lambda p:p.line([(2143,look-153),(2153,look-151),(2163,look-150)],1.1))*flag,scale(DOOR_RED,1.65))
+    # A metal floodlight on a bolted yoke. Cable follows the tower post.
+    fx,fy=2222,look-34
+    _street_beam(c,(fx-8,look-22),(fx-8,fy+9),3.0,IRON,pegs=True)
+    c.put(c.mask(lambda p:p.line([(fx-12,fy+5),(fx-9,fy+11),(fx+2,fy+10),(fx+5,fy+4)],2.4)),(91,99,101))
+    housing=c.mask(lambda p:p.poly([(fx-18,fy-7),(fx-14,fy-11),(fx+3,fy-12),(fx+7,fy-7),(fx+7,fy+8),(fx+2,fy+11),(fx-17,fy+7)]))
+    c.put(housing,(113,124,129))
+    c.put(c.mask(lambda p:p.line([(fx-17,fy-7),(fx-13,fy-10),(fx+3,fy-11)],1.3)),(188,197,196))
+    c.put(c.mask(lambda p:[p.line([(x,fy-7),(x,fy+7)],1.1) for x in (fx-15,fx-11,fx-7)])*housing,(64,72,76))
+    c.put(c.mask(lambda p:p.ellipse(fx+5,fy-1,4.5,10.3)),(52,59,62))
+    c.put(c.mask(lambda p:p.ellipse(fx+6,fy-1,3.2,8.2)),(212,228,227))
+    c.put(c.mask(lambda p:p.ellipse(fx+6.5,fy-2,1.4,5.5)),(247,250,229))
+    c.put(c.mask(lambda p:p.ellipse(fx-8,fy+6,1.5)),(178,185,182))
+    cable=[(fx-17,fy+4),(fx-20,fy+13),(fx-14,look+9),(x1-5,look+15),(x1-5,base_top)]
+    c.put(c.mask(lambda p:p.line(cable,1.2)),(32,34,34))
+    c.put(c.mask(lambda p:[p.rect(x1-7,y,x1-3,y+1.3) for y in np.arange(look+25,base_top,32)]),(134,137,129))
 
 
 #: The guild's trophy room (`intro_guild_trophy_room`): floor at 384, the
