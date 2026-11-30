@@ -35,6 +35,7 @@ from typing import Dict, List, Sequence, Tuple
 from ...chargen.motion import Clip, Kit, build_library
 from ...chargen.combat_turn import with_combat_turns
 from ...chargen.pose3d import Pose
+from ._alice_v2_contacts import with_contacts
 
 R, L = "right", "left"
 #: How far (cm) along the pole her far fist closes, for a two-handed grip.
@@ -377,12 +378,31 @@ def alice_library(fig) -> Dict[str, Clip]:
            frames=8, ms=50, start=back_hang, end=back_hang, at=(0.18, 0.36, 0.53), through_trail=0.4,
            recoil=air(lean=-4, rh=pole(-0.08, -0.46, 112, two=0.0, pole_=(0.6, 0.2, -0.6)),
                       lh=k.hand(L, 0.38, 0.04, 0.26), rf=k.bfoot(R, 0.29, 0.59), lf=k.bfoot(L, -0.12, 0.78)), recover_at=0.76)
-    strike("air_up", air(lean=12, rh=pole(0.30, 0.52, -15), rf=k.bfoot(R, 0.42, 0.50), lf=k.bfoot(L, 0.22, 0.57)),
-           air(lean=-10, head=(-22, 0), rh=pole(0.26, -0.89, 80, pole_=(0.6, 0.2, -0.6)), rf=k.bfoot(R, 0.02, 0.96), lf=k.bfoot(L, -0.21, 0.88), face="angry"),
-           air(lean=-8, head=(-17, 0), rh=pole(0.02, -0.82, 107, pole_=(0.6, 0.2, -0.6)), rf=k.bfoot(R, 0.20, 0.72), lf=k.bfoot(L, -0.13, 0.83)), frames=8, ms=46, start=hang, end=hang)
-    strike("air_down", air(lean=-6, rh=pole(0.26, -0.44, 71), rf=k.bfoot(R, 0.42, 0.37), lf=k.bfoot(L, 0.25, 0.49)),
-           air(lean=12, head=(16, 0), rh=pole(0.32, 0.86, -76, pole_=(0.4, 0.5, -0.6)), rf=k.bfoot(R, -0.24, 0.61), lf=k.bfoot(L, 0.18, 0.68), face="angry"),
-           air(lean=8, rh=pole(0.31, 0.82, -80), rf=k.bfoot(R, -0.12, 0.75), lf=k.bfoot(L, 0.24, 0.55)), frames=8, ms=50, start=hang, end=hang)
+    # Public key opens from a tight airborne load into an overhead reach,
+    # then carries the pole past vertical. The long rear leg opposes that
+    # upward pull before both knees gather for the brake. Its first high
+    # pose is exported before the existing .07 s active window opens.
+    strike("air_up", air(lean=16, head=(-5, 0), rh=pole(0.30, 0.28, 11),
+                           rf=k.bfoot(R, 0.49, 0.40, toe=-14), lf=k.bfoot(L, 0.24, 0.52, toe=10)),
+           air(lean=-10, head=(-22, 0), rh=pole(0.74, -0.38, 48, pole_=(0.6, 0.2, -0.6)),
+               rf=k.bfoot(R, 0.22, 0.76, toe=-12), lf=k.bfoot(L, -0.30, 0.90, toe=24), face="angry"),
+           air(lean=-18, head=(-18, 0), rh=pole(0.10, -0.67, 104, pole_=(0.6, 0.2, -0.6)),
+               rf=k.bfoot(R, 0.46, 0.51, toe=-18), lf=k.bfoot(L, -0.36, 0.78, toe=24)),
+           frames=12, ms=27, start=hang, end=hang, at=(0.09, 0.18, 0.46), through_trail=0.65,
+           recoil=air(lean=-5, head=(-9, 0), rh=pole(0.30, -0.35, 91, pole_=(0.6, 0.2, -0.6)),
+                      rf=k.bfoot(R, 0.38, 0.49, toe=-10), lf=k.bfoot(L, -0.05, 0.64, toe=12)), recover_at=0.70)
+    # Known plaintext folds the legs clear of a downward drive. Contact
+    # comes during the existing .11-.18 s window, then the hips and pole
+    # keep moving before a separate pullback; it is not a held windup.
+    strike("air_down", air(lean=-10, head=(-8, 0), rh=pole(0.50, -0.20, 70, pole_=(0.6, 0.2, -0.6)),
+                             rf=k.bfoot(R, 0.50, 0.33, toe=-16), lf=k.bfoot(L, 0.30, 0.47, toe=14)),
+           air(lean=16, head=(12, 0), rh=pole(0.36, 0.79, -62, pole_=(0.4, 0.5, -0.6)),
+               rf=k.bfoot(R, -0.22, 0.62, toe=26), lf=k.bfoot(L, 0.40, 0.42, toe=-14), face="angry"),
+           air(lean=24, head=(10, 0), rh=pole(0.36, 0.79, -56, pole_=(0.4, 0.5, -0.6)),
+               rf=k.bfoot(R, -0.32, 0.48, toe=28), lf=k.bfoot(L, 0.32, 0.45, toe=-16)),
+           frames=8, ms=50, start=hang, end=hang, at=(0.12, 0.27, 0.43), through_trail=0.65,
+           recoil=air(lean=6, head=(8, 0), rh=pole(0.36, 0.40, -29),
+                      rf=k.bfoot(R, 0.34, 0.46, toe=-10), lf=k.bfoot(L, -0.12, 0.66, toe=18)), recover_at=0.67)
 
     # ---- specials ------------------------------------------------------------------------------
     # One-time pad: her hardest blow, used once. She takes a hit while she
@@ -434,17 +454,50 @@ def alice_library(fig) -> Dict[str, Clip]:
                                                                rh=pole(0.25, -0.95, 100.0, pole_=(0.6, 0.2, -0.6)), rf=k.foot(R, 0.04, 0.06, toe=30),
                                                                lf=k.foot(L, -0.06, 0.1, toe=30), face="angry"), fx_trail=1.0, fx_spark=1.0)),
                                               (0.6, drop), (1.0, replace(drop, lean=-2.0))], cat="special"))
-    # Hash collision: two pins driven into the floor, one either side of
-    # her, then the one output: a rising blow that launches.
-    lifted = k.pose(lean=-4, rh=pole(0.4, -0.2, 84.0, pole_=(0.5, 0.3, -0.6)), face="determined")
-    pin_front = _x(k.crouch(0.16, lean=20, rh=pole(0.6, 0.8, -84.0, two=18.0)), fx_pin=1.0, fx_dust=0.8)
-    pin_back = _x(k.crouch(0.16, lean=0, side=-4, rh=pole(-0.35, 0.78, -100.0, two=18.0, pole_=(0.8, 0.4, -0.3))), fx_pin=1.0, fx_dust=0.8)
-    launch = _x(k.pose(root=(0.02, 0.02, 0.0), lean=-8, head=(-18.0, 0.0), rh=pole(0.3, -0.92, 96.0, pole_=(0.6, 0.2, -0.6)), face="angry",
-                       vis="a"), fx_trail=1.0, fx_spark=1.0, fx_burst=1.0)
-    add(_seq("hash_collision", 11, 60, False, [(0.0, guard), (0.14, lifted), (0.24, pin_front), (0.31, lifted), (0.38, pin_back),
-                                               (0.46, k.crouch(0.2, lean=12, rh=pole(0.4, 0.8, -40.0), face="angry")), (0.55, launch),
-                                               (0.72, _x(k.pose(lean=-10, rh=pole(-0.05, -0.86, 120.0, pole_=(0.6, 0.2, -0.6))), fx_spark=0.3)),
-                                               (1.0, guard)], cat="special"))
+    # Hash collision keeps both feet planted while the weight crosses the
+    # base: front pin, rear pin, then an uncoiling launcher. A 122 cm pole
+    # needs a high grip even for a low strike; the old knee-height grip
+    # pushed its head through the floor. Keep the transfer's head clear too.
+    # The assisting elbow stays back and up as its fist closes on the
+    # shaft. That keeps the rear view's bent-arm solution on one branch
+    # through the pins and rising pull; no joint limit changes are needed.
+    hash_left = k.hand(L, -0.40, -0.40, 0.16, pole=(0.4, -0.5, -0.5))
+    hash_guard = replace(fight_guard, hands={**fight_guard.hands, L: hash_left})
+    hash_base = dict(front=0.32, rear=-0.30, lh=hash_left)
+    hash_load = staff_stance(-0.16, 0.08, -34, lean=10, weight=0.42, drop=0.06,
+                             head=(3, 0), front_toe=6, rear_toe=-12, **hash_base)
+    pin_front = _x(staff_stance(-0.20, 0.20, -62, lean=16, weight=0.70, drop=0.075,
+                                head=(6, 0), front_toe=3, rear_toe=-14, face="angry", **hash_base),
+                   fx_pin=1.0, fx_dust=0.8)
+    front_rebound = _x(staff_stance(-0.20, 0.12, -66, lean=14, weight=0.62, drop=0.065,
+                                    head=(6, 0), front_toe=4, rear_toe=-12, **hash_base),
+                       fx_pin=0.65, fx_dust=0.35)
+    pin_back = _x(staff_stance(-0.40, -0.20, -100, lean=-6, weight=0.32, drop=0.13,
+                               head=(8, 0), front_toe=8, rear_toe=-8, face="angry", **hash_base),
+                  fx_pin=1.0, fx_dust=0.8)
+    launch_start = _x(staff_stance(-0.22, -0.42, 30, lean=6, weight=0.50, drop=0.10,
+                                   head=(-12, 0), front_toe=4, rear_toe=-15,
+                                   pole_=(0.6, 0.2, -0.6), face="angry", **hash_base),
+                      fx_trail=1.0, fx_spark=0.8)
+    launch = _x(staff_stance(0.34, -0.68, 78, lean=-7, weight=0.65, drop=0.055,
+                             head=(-22, 0), front_toe=10, rear_toe=-20, rear_lift=0.035,
+                             pole_=(0.6, 0.2, -0.6), face="angry", vis="a", **hash_base),
+                fx_trail=1.0, fx_spark=1.0, fx_burst=1.0)
+    launch_through = _x(staff_stance(0.08, -0.68, 116, lean=-13, weight=0.62, drop=0.055,
+                                     head=(-18, 0), front_toe=8, rear_toe=-16, rear_lift=0.025,
+                                     pole_=(0.6, 0.2, -0.6), face="angry", **hash_base),
+                        fx_trail=0.65, fx_spark=0.5)
+    # Gameplay selects floor(phase * frames), while a one-shot rig authors
+    # i/(frames-1). Sixteen cells give the two short pin windows distinct
+    # samples from each other and the launcher, within the existing 656 ms.
+    add(_seq("hash_collision", 16, 41, False, [(0.0, hash_guard), (0.10, hash_load),
+        (3/15, pin_front), (4/15, front_rebound), (5/15, pin_back),
+        (6/15, launch_start), (7/15, launch), (8/15, launch_through),
+        (0.68, _x(staff_stance(0.10, -0.48, 112, lean=-8, weight=0.48, drop=0.085,
+                               head=(-14, 0), front_toe=5, rear_toe=-12,
+                               pole_=(0.6, 0.2, -0.6), **hash_base), fx_spark=0.15)),
+        (0.84, staff_stance(0.28, 0.18, 48, lean=4, weight=0.50, drop=0.075,
+                            front_toe=4, rear_toe=-10, **hash_base)), (1.0, hash_guard)], cat="special"))
     # Collision dive: in the air, she arrives at the output point first.
     dive = _x(air(spin=24.0, lean=18.0, head=(18.0, 0.0), rh=pole(0.35, 0.95, -86.0), rf=k.bfoot(R, -0.05, 0.95), lf=k.bfoot(L, -0.1, 0.92),
                   face="angry"), fx_speed=1.0, fx_trail=1.0)
@@ -496,7 +549,7 @@ def alice_library(fig) -> Dict[str, Clip]:
     for name in POLE_AWAY:
         c = out[name]
         out[name] = replace(c, keys=[(t, _x(p, prop_staff=0.0)) for t, p in c.keys])
-    return with_combat_turns(out, staff=True)
+    return with_contacts(with_combat_turns(out, staff=True))
 
 
 __all__ = ["CONTRACT_ROWS", "FIGHTER_ROWS", "MOVESET_ROWS", "POLE_AWAY", "ROWS", "SOLVED_ROWS", "TURN_ROWS", "alice_library"]

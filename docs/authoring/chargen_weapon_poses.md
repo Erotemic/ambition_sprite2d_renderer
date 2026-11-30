@@ -108,6 +108,11 @@ the second hand has reached the weapon's axis.
 An authored gameplay move must still select the published clip name through
 the existing animation binding. Publishing a row does not add a new input,
 combo transition, weapon registration, or automatic on-equip profile switch.
+The supplied engine can bind these rows through named `MoveSpec` clips in
+content data. Its `ItemSwingDir` and `ItemSwingFact` path still recognizes
+the four ordinary `item_swing` rows, so a new row does not inherit that
+procedural held-item fallback. Odile is a useful next content fixture: her
+source selects the full blade-grip profile and an existing swipe action.
 Review the variants with the intended weapon's actual size and grip: the
 more committed cuts cannot inherit the clearance of a level long-item
 thrust. The existing `item_swing` remains suitable for the registered long
@@ -140,6 +145,13 @@ facing and the engine's body/gravity placement; they do not follow the
 rendered hand, item tip, or item length. The batter prefab clears authored
 volume VFX bindings, so those volumes do not resolve a weapon-art shape.
 Better art alone does not make contact geometry follow the visible swing.
+
+For character-owned attacks, the shared `Clip.contacts` field can retain
+named authoring intent independently of cosmetic effects. Alice uses it to
+publish separate contact beats through the existing shape-frame format.
+Her move windows still own live damage timing. See
+[Alice's contact contract](alice_fighter_poses.md#separate-contacts-from-cosmetic-effects)
+before using that authoring metadata as a gameplay gate.
 
 The parent source owners are
 `crates/ambition_characters/src/moveset_prefabs.rs`,

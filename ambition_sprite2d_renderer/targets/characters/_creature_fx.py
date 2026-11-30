@@ -88,9 +88,9 @@ class Glyphs:
             cached = self._rasters[name] = (canvas.image, (left * FX_SCALE * k, top * FX_SCALE * k))
         return cached
 
-    def place(self, canvas: FxCanvas, name: str, at: Point, opacity: float, degrees: float = 0.0) -> None:
+    def place(self, canvas: FxCanvas, name: str, at: Point, opacity: float, degrees: float = 0.0, *, track: str | None = None) -> None:
         if opacity > 0.02:
-            canvas.place(self.raster(name), at, degrees, min(1.0, opacity), name=name)
+            canvas.place(self.raster(name), at, degrees, min(1.0, opacity), name=name, track=track)
 
     def place_on_ground(self, canvas: FxCanvas, name: str, at: Point, opacity: float) -> None:
         """``place`` with the glyph's low edge on the ground point ``at``: a

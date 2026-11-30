@@ -30,6 +30,7 @@ from .combat_turn import Turn, with_combat_turns
 from .face import brows_part, eyes_part, face_channels, mouth_part
 from .geometry import View
 from .pose3d import ITEM_REST, Foot, Hand, Pose, RestFrame, ViewSolver, blend
+from ..authoring.contact_cues import ContactCue
 
 Vec = Tuple[float, float, float]
 
@@ -46,6 +47,8 @@ class Clip:
     category: str = "misc"
     #: Optional body-yaw choreography, sampled from the existing drawn views.
     turn: Turn = ()
+    #: Contact intent in move phase, independent of cosmetic effect strength.
+    contacts: Tuple[ContactCue, ...] = ()
 
 
 # ---- the vocabulary of poses -----------------------------------------------------------------
@@ -1434,6 +1437,8 @@ def solve_clip(clip: Clip, solver: ViewSolver) -> dict:
     result = {"loop": clip.loop, "frames": clip.frames, "duration_ms": clip.ms, "channels": channels}
     if clip.turn:
         result["publish_turn"] = [list(key) for key in clip.turn]
+    if clip.contacts:
+        result["contact_cues"] = [cue.to_dict() for cue in clip.contacts]
     return result
 
 

@@ -317,18 +317,25 @@ class FxCanvas:
             )
             self.line([end, tip], fill, width)
 
-    def place(self, part, at: Point, degrees: float = 0.0, opacity: float = 1.0, name: str = "glyph") -> None:
+    def place(self, part, at: Point, degrees: float = 0.0, opacity: float = 1.0, name: str = "glyph", *, track: str | None = None) -> None:
         """Place an authored glyph (``shape_rig.piece``, painted at this
         canvas's pixels) with its pivot at the logical point ``at``, turned
         ``degrees`` clockwise and faded by ``opacity``: one raster however
-        often it recurs. Only a ``pieces`` canvas records it as a part."""
+        often it recurs. Only a ``pieces`` canvas records it as a part.
+
+        ``track`` gives a placed instance a stable identity across frames,
+        independent of which other effects draw before it. A publisher can
+        attach that track through its existing ``track_parents`` graph.
+        Repeated instances must name distinct tracks. Without one, retain
+        the canvas's normal ordered-piece names.
+        """
         self._dirty = True
         self._flush_dust()
         q = self.draw_scale
         self._count += 1
         rigdoc.blit_rotated(
             self.image, part[0], part[1], ((at[0] + self.origin[0]) * q, (at[1] + self.origin[1]) * q),
-            degrees, opacity, part_name=f"{self.name}:{name}{self._count}",
+            degrees, opacity, part_name=track if track is not None else f"{self.name}:{name}{self._count}",
         )
 
     def finish(self) -> Image.Image:

@@ -17,6 +17,7 @@ import sys
 from PIL import Image, ImageDraw
 
 import review_chargen_moves as common
+from ambition_sprite2d_renderer.authoring.rigdoc import reframe_document
 from ambition_sprite2d_renderer.chargen import extras, motion
 from ambition_sprite2d_renderer.chargen.geometry import VIEW_BY_KEY
 from ambition_sprite2d_renderer.chargen.pose3d import ViewSolver
@@ -48,9 +49,9 @@ def prepare(fig, drawn, svg, out, module, label, names, keys):
         raw = view_document(fig.spec, fig, dv, svg, out)
         solver = ViewSolver(fig, dv.view, raw, PX_PER_CM)
         raw["clips"] = {name: motion.solve_clip(lib[name], solver) for name in names}
-        raw["frame"].update(width=alice.FRAME_W, height=alice.FRAME_H,
-                            center_x=alice.FRAME_CX, ground_y=alice.FRAME_GROUND,
-                            render_scale=2, supersample=1)
+        reframe_document(raw, width=alice.FRAME_W, height=alice.FRAME_H,
+                         center_x=alice.FRAME_CX, ground_y=alice.FRAME_GROUND,
+                         render_scale=2, supersample=1)
         raw["chargen"]["publish_views"] = {name: lib[name].view for name in names}
         path = out / f"alice_{dv.view.key}_{label}.rig.json"
         path.write_text(json.dumps(raw, indent=1) + "\n", encoding="utf8")
@@ -130,10 +131,12 @@ def moveset_windows(path):
             for move in value.get("moves", []):
                 duration = float(move["duration_s"])
                 row = move["clip"]["clip"]
-                active = [[float(w["start_s"])/duration, float(w["end_s"])/duration]
-                          for w in move.get("windows", []) if w["tag"] == "Active"]
+                active_windows = [{"start_s": float(w["start_s"]), "end_s": float(w["end_s"]),
+                                   "volumes": w.get("volumes", [])}
+                                  for w in move.get("windows", []) if w["tag"] == "Active"]
+                active = [[w["start_s"]/duration, w["end_s"]/duration] for w in active_windows]
                 found.setdefault(row, []).append({"id": move["id"], "duration_s": duration,
-                    "active_phase_intervals": active})
+                    "active_phase_intervals": active, "active_windows": active_windows})
             for child in value.values():
                 walk(child)
         elif isinstance(value, list):
@@ -179,7 +182,7 @@ def timing_audit(sheets, hitboxes, windows):
 
     The engine chooses floor(move_phase * frame_count); the authoring samples
     inside a nonlooping clip are i/(frame_count-1). The two phases differ.
-    This checks effects/metadata timing, not collision success in the game.
+    This checks authoring metadata, not collision success in the game.
     """
     result = []
     for label, sheet in sheets.items():
@@ -195,26 +198,80 @@ def timing_audit(sheets, hitboxes, windows):
                 result.append({"version": label, "row": row, **move,
                     "frames": count, "library_ms_per_frame": ms,
                     "frames_displayed_during_gameplay_active": displayed,
-                    "effect_active_frames": frames,
-                    "gameplay_active_covered_by_effect_cells_fraction": overlap/duration if duration else None})
+                    "authored_contact_frames": frames,
+                    "contact_basis": "named_cues" if box.get("contact_cues") else "legacy_effect_threshold",
+                    "gameplay_active_covered_by_contact_cells_fraction": overlap/duration if duration else None})
+    return result
+
+
+def geometry_bindings(sheets, hitboxes, windows):
+    """Inspect the existing runtime's shape choice at each window opening.
+
+    The move resolver samples a native frame shape once at window start.
+    A missing frame falls back to the row shape, then to the RON volume.
+    Shapes here are in sprite-frame pixels, before the runtime's body-space
+    conversion, art-area minimum and reach back to the body origin. This is
+    a source-based inspection, not an executed gameplay trace.
+    """
+    def populated(shape):
+        return bool(shape.get("poly") or shape.get("parts") or shape.get("bbox"))
+
+    result = []
+    for label, sheet in sheets.items():
+        for row, count, _ms in sheet.rows():
+            box = hitboxes[label].get(row, {})
+            for move in windows.get(row, []):
+                for beat, (interval, window) in enumerate(zip(move["active_phase_intervals"], move["active_windows"])):
+                    phase = interval[0]
+                    display_index = min(count - 1, int(math.floor(phase * count)))
+                    shape, basis = box, "sprite_row"
+                    shape_frames = box.get("frames", [])
+                    index = None
+                    if shape_frames:
+                        index = min(len(shape_frames) - 1, int(math.floor(phase * len(shape_frames))))
+                        candidate = shape_frames[index]
+                        if populated(candidate):
+                            shape, basis = candidate, "sprite_frame"
+                    cue = next((cue for cue in box.get("contact_cues", [])
+                                if cue["start"] <= phase < cue["end"]), None)
+                    volumes = []
+                    for volume in window["volumes"]:
+                        uses_native = volume.get("vfx") is not None and populated(shape)
+                        volumes.append({"geometry_source": basis if uses_native else "moveset",
+                            "shape": {key: shape[key] for key in ("poly", "parts", "bbox") if key in shape}
+                                     if uses_native else volume.get("shape"),
+                            "damage": volume.get("damage"), "reaction": volume.get("reaction"),
+                            "vfx": volume.get("vfx")})
+                    result.append({"version": label, "row": row, "move": move["id"], "beat": beat + 1,
+                        "active_phase_interval": interval, "display_frame": display_index,
+                        "display_pose_sample": display_index / max(1, count - 1),
+                        "geometry_frame": index, "frame_count_matches_row": not shape_frames or len(shape_frames) == count,
+                        "contact_name": cue["name"] if cue else None, "volumes": volumes})
     return result
 
 
 def gameplay_strip(view, row, versions, move, out, before_label, title):
     """Reuse native exported pictures at the frames a gameplay phase selects."""
     active = move["active_phase_intervals"]
-    if len(active) != 1:
+    if not active:
         return
-    a,b = active[0]
-    phases = (("Startup", a*.5), ("Active starts", a), ("Active middle", (a+b)*.5),
-              ("Active ends", math.nextafter(b, a)), ("Recovery", (b+1)*.5))
+    if len(active) == 1:
+        a,b = active[0]
+        phases = (("Startup", a*.5), ("Active starts", a), ("Active middle", (a+b)*.5),
+                  ("Active ends", math.nextafter(b, a)), ("Recovery", (b+1)*.5))
+    else:
+        phases = [("Startup", active[0][0]*.5)]
+        for beat, (a,b) in enumerate(active, 1):
+            phases.extend(((f"Beat {beat} starts", a), (f"Beat {beat} middle", (a+b)*.5)))
+        phases.append(("Recovery", (active[-1][1]+1)*.5))
     box = common.bounds(versions.values())
     w,h = box[2]-box[0], box[3]-box[1]
     label_w, header, cap, margin = 164, 100, 46, 14
-    image = Image.new("RGB", (label_w+5*w+margin, header+len(versions)*(h+cap)+margin), common.BG)
+    image = Image.new("RGB", (label_w+len(phases)*w+margin, header+len(versions)*(h+cap)+margin), common.BG)
     draw = ImageDraw.Draw(image)
     draw.text((margin,10), f"Alice · {move['id'].replace('_',' ')} · {view.replace('_',' ')}", font=common.font(22,True),fill=common.INK)
-    draw.text((margin,42), f"Gameplay duration {move['duration_s']*1000:.0f} ms · Active phase {a:.3f}–{b:.3f} · source: supplied moveset RON", font=common.font(14),fill=common.MUTED)
+    spans = ", ".join(f"{a:.3f}–{b:.3f}" for a,b in active)
+    draw.text((margin,42), f"Source moveset {move['duration_s']*1000:.0f} ms · Active phases {spans} · live clock may be retimed", font=common.font(14),fill=common.MUTED)
     draw.text((margin,66), "Authoring preview: exported frames selected by move phase; not a running-game capture", font=common.font(14),fill=common.MUTED)
     for j,(version,sample) in enumerate(versions.items()):
         y = header+j*(h+cap)
@@ -237,6 +294,7 @@ def main():
     parser.add_argument("--motion-file", type=Path, help="Use a saved Alice motion module as the candidate")
     parser.add_argument("--shared-motion-file", type=Path, help="Shared library used by --motion-file")
     parser.add_argument("--previous-motion", type=Path, help="Earlier Alice motion module for comparison")
+    parser.add_argument("--previous-target", type=Path, help="Earlier Alice target for its previous hit-geometry contract")
     parser.add_argument("--previous-shared-motion", type=Path, help="Earlier shared library used by the earlier Alice module")
     parser.add_argument("--moveset", type=Path, help="Read gameplay Active windows from the game's Alice RON moveset")
     parser.add_argument("--audit-row", action="append", default=[], help="Solve this additional row for geometry/timing only")
@@ -261,6 +319,9 @@ def main():
             parser.error("--shared-motion-file requires --motion-file")
         candidate.build_library = previous_module(args.shared_motion_file, "_review_candidate_shared", "chargen").build_library
     old = previous_module(args.previous_motion, "_review_previous_alice") if args.previous_motion else None
+    old_target = previous_module(args.previous_target, "_review_previous_target") if args.previous_target else alice
+    if args.previous_target and old is None:
+        parser.error("--previous-target requires --previous-motion")
     if args.previous_shared_motion:
         if old is None:
             parser.error("--previous-shared-motion requires --previous-motion")
@@ -270,12 +331,17 @@ def main():
                "alice_v2.py": Path(alice.__file__), "review_alice_fighter.py": Path(__file__),
                "review_chargen_moves.py": Path(common.__file__), "alice_v2.chargen.yaml": alice.SPEC_PATH,
                "alice_v2.overlay.svg": Path(alice.__file__).resolve().parents[2]/"data/overlays/alice_v2.overlay.svg"}
-    for name in ("_alice_v2_gear.py", "_svg_fighter_effects.py"):
+    for name in ("_alice_v2_gear.py", "_svg_fighter_effects.py", "_creature_fx.py"):
         sources[name] = Path(alice.__file__).with_name(name)
     for name in ("pose3d.py", "combat_turn.py", "rig.py"):
         sources[name] = Path(motion.__file__).with_name(name)
+    for name in ("contact_cues.py", "rigdoc.py", "part_flipbook.py"):
+        sources[name] = Path(motion.__file__).parents[1] / "authoring" / name
     if old:
         sources["previous_alice_motion.py"] = Path(old.__file__)
+    if args.previous_target:
+        sources["previous_alice_v2.py"] = args.previous_target
+    sources["alice_contacts.py"] = Path(alice.__file__).with_name("_alice_v2_contacts.py")
     for name, path in (("previous_shared_motion.py", args.previous_shared_motion),
                        ("candidate_shared_motion.py", args.shared_motion_file), ("moveset.ron", args.moveset)):
         if path:
@@ -290,7 +356,8 @@ def main():
     prepared = {label: prepare(fig, drawn, svg, out, module, label, ["idle", *audited], keys)
                 for label, module in variants}
     sheets = {label: pair[0] for label,pair in prepared.items()}
-    hitboxes = {label: alice.attack_hitboxes(sheet) for label, sheet in sheets.items()}
+    hitboxes = {label: (old_target if label == "before" else alice).attack_hitboxes(sheet)
+                for label, sheet in sheets.items()}
     windows = moveset_windows(args.moveset)
     measurements = []
     for view in ([] if args.skip_images else views):
@@ -310,8 +377,12 @@ def main():
     for label, boxes in hitboxes.items():
         for row, box in boxes.items():
             n = int(sheets[label].doc_of(row)[0].clips[row]["frames"])
-            box["active_phase_interval"] = [box["active_frames"][0]/n, (box["active_frames"][-1]+1)/n]
-            box["polygon_area_px2"] = polygon_area(box["poly"])
+            box["contact_phase_intervals"] = [[cue["start"], cue["end"]] for cue in box.get("contact_cues", [])]
+            if not box["contact_phase_intervals"]:
+                box["contact_phase_intervals"] = [[box["active_frames"][0]/n, (box["active_frames"][-1]+1)/n]]
+            box["polygon_area_px2"] = polygon_area(box.get("poly", [])) if box.get("poly") else None
+            for cue in box.get("contact_cues", []):
+                cue["polygon_area_px2"] = polygon_area(cue.get("poly", [])) if cue.get("poly") else None
     geometry = {label: geometry_audit(sheet, audited, views) for label,sheet in sheets.items()}
     timing = timing_audit(sheets, hitboxes, windows)
     (out / "alice-review.json").write_text(json.dumps({
@@ -322,14 +393,19 @@ def main():
             for name in audited} for view,doc in sheet.docs.items()} for label,sheet in sheets.items()},
         "measurements": measurements, "published_attack_hitboxes": hitboxes,
         "geometry_audit": geometry, "gameplay_timing": timing,
+        "window_geometry_bindings": geometry_bindings(sheets, hitboxes, windows),
         "notes": ["Native Alice_v2 art, pole and effects; this is an authoring review, not a running-game capture.",
                   "Primary GIFs show exported library cadence; active gameplay moves may instead drive normalized phase.",
                   "Interpolated GIFs are review studies and do not change runtime tween policy.",
-                  "Generated hit polygons follow Alice's existing fx.trail/spark threshold; regenerated geometry can change even when RON damage/windows do not.",
+                  "Named contact cues select native pole samples independently of cosmetic effects; the moveset owns damage timing.",
+                  "Frame geometry is selected once at each Active window opening. Empty frame plus no coarse shape retains the RON volume.",
+                  "Window geometry bindings inspect the supplied runtime source contract; they are not a running-game trace.",
+                  "Source move phase is retained when the character profile retimes its live move clock.",
+                  "Reported geometry is in sprite-frame pixels, before body-space conversion, art-area minimum and reaching back to the body origin.",
                   "Pole endpoint measurements are rig geometry, not raster-alpha or physics clearance.",
                   "Dense geometry samples evaluate authoring curves, not runtime interpolation between published parts.",
                   "Offhand distance is diagnostic; intentional release poses are valid and this is not a grip failure threshold.",
-                  "Timing coverage measures overlap of effect-active frame cells with gameplay Active windows, not gameplay hit success."]
+                  "Timing coverage measures authored contact intent against gameplay windows, not visual impact or gameplay hit success."]
     }, indent=2)+"\n", encoding="utf8")
 
 

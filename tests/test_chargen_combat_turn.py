@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import math
 
+from ambition_sprite2d_renderer.authoring.contact_cues import contact_frames, read_contact_cues
+from ambition_sprite2d_renderer.authoring.rigdoc import reframe_document
 from ambition_sprite2d_renderer.chargen import extras
 from ambition_sprite2d_renderer.chargen.body import build
 from ambition_sprite2d_renderer.chargen.combat_turn import view_at
@@ -93,8 +95,8 @@ def test_alice_turn_sampling_uses_selected_weapon_geometry(tmp_path):
         solver = ViewSolver(fig, dv.view, raw, PX_PER_CM)
         raw['clips'] = {n: solve_clip(lib[n], solver) for n in names}
         raw['chargen']['publish_views'] = {n: lib[n].view for n in names}
-        raw['frame'].update(width=alice_v2.FRAME_W, height=alice_v2.FRAME_H,
-                            center_x=alice_v2.FRAME_CX, ground_y=alice_v2.FRAME_GROUND)
+        reframe_document(raw, width=alice_v2.FRAME_W, height=alice_v2.FRAME_H,
+                         center_x=alice_v2.FRAME_CX, ground_y=alice_v2.FRAME_GROUND)
         rig = tmp_path / f'{dv.view.key}.rig.json'
         rig.write_text(json.dumps(raw)); rigs[dv.view.key] = rig
     sheet = alice_v2.AliceSheet(rigs, rows=names)
@@ -109,15 +111,13 @@ def test_alice_turn_sampling_uses_selected_weapon_geometry(tmp_path):
             g = world['near_grip']
             pole = alice_v2._pole_local(path)
             assert max(g.to_world(pole[key])[1] for key in ('tip','butt')) <= alice_v2.FRAME_GROUND + .5
-        active=[]
-        for i in range(count):
+        clip = sheet.doc_of(name)[0].clips[name]
+        active = sorted(i for cue in read_contact_cues(clip['contact_cues']) for i in contact_frames(cue, count))
+        for i in active:
             doc, path=sheet.doc_at(name, i/(count-1))
-            world, p=doc.solve(name,i/(count-1))
-            if max(p.get('fx.spark',0.),p.get('fx.trail',0.)) < .5:
-                continue
-            active.append(i)
+            world, _=doc.solve(name,i/(count-1))
             tip=world['near_grip'].to_world(alice_v2._pole_local(path)['tip'])
-            x,y,w,h=hits[name]['bbox']
+            x,y,w,h=(hits[name]['bbox'][key] for key in ('x','y','w','h'))
             scale=int(doc.frame['render_scale'])
             assert x <= scale*tip[0] <= x+w and y <= scale*tip[1] <= y+h
         assert active == hits[name]['active_frames']

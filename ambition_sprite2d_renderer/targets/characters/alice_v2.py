@@ -40,9 +40,11 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import yaml
 from PIL import Image
 
+from ...authoring.contact_cues import contact_frame_map, contact_frames, read_contact_cues
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.part_hierarchy import rig_track_parents
 from ...authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
-from ...authoring.rigdoc import RigDocument, mirrored_canvas
+from ...authoring.rigdoc import RigDocument, mirrored_canvas, reframe_document
 from ...authoring.sheet_build import build_sheet
 from ...chargen import extras
 from ...chargen.body import build as build_figure
@@ -55,6 +57,7 @@ from ...chargen.sheets import COMPOSED
 from ...chargen.spec import CharacterSpec, complete
 from . import _creature_fx as FX
 from ._alice_v2_gear import POLE_BUTT, POLE_LENGTH, alice_parts
+from ._alice_v2_contacts import MOVESET_GEOMETRY
 from ._alice_v2_motion import CONTRACT_ROWS, MOVESET_ROWS, ROWS, SOLVED_ROWS, alice_library
 from ._svg_fighter_effects import FxCanvas, compose_rig_frame
 
@@ -112,8 +115,7 @@ def build(out_dir: Path) -> Dict[str, Path]:
     views = {name: clip.view for name, clip in alice_library(build_figure(spec)).items() if name in SOLVED_ROWS}
     for key, path in rigs.items():
         doc = json.loads(path.read_text(encoding="utf8"))
-        fr = doc["frame"]
-        fr.update(width=FRAME_W, height=FRAME_H, center_x=FRAME_CX, ground_y=FRAME_GROUND)
+        reframe_document(doc, width=FRAME_W, height=FRAME_H, center_x=FRAME_CX, ground_y=FRAME_GROUND)
         doc["chargen"]["publish_views"] = views
         path.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf8")
     return rigs
@@ -277,6 +279,15 @@ GLYPHS = FX.Glyphs(
 )
 _place = GLYPHS.place
 
+# These glyphs stay at the held pole; the trail is sampled history, the pin
+# belongs to the floor, and the dart is emitted. Publish the graph BEFORE
+# part optimization so the pole remains a stable joint across art views.
+POLE_EFFECT_TRACKS = {name: f"fx_front:pole_{name}"
+                      for name in ("spark", "burst", "charge", "cast", "sight", "key")}
+# The rest of the attachment graph comes from the rig's actual bone/part
+# ownership. Keep canonical track names for hands, landmarks and runtime gear.
+TRACK_PARENTS = {track: "pole" for track in POLE_EFFECT_TRACKS.values()}
+
 
 # ---- the pole, in its bone's frame ------------------------------------------------------------------
 
@@ -348,6 +359,7 @@ def _trail(canvas: FxCanvas, grips, strength: float) -> None:
 
 def _effects(doc: RigDocument, rig_path: str, animation: str, frame_count: int, *, select=None):
     pole = _pole_local(rig_path)
+    tracks = POLE_EFFECT_TRACKS
 
     def body(world) -> Point:
         return world["torso"].origin if "torso" in world else world["pelvis"].origin
@@ -384,18 +396,19 @@ def _effects(doc: RigDocument, rig_path: str, animation: str, frame_count: int, 
             for key, glyph, k in (("fx.spark", "spark", 1.0), ("fx.burst", "burst", 1.0)):
                 v = params.get(key, 0.0)
                 if v > 0.02:
-                    _place(canvas, glyph, tip, k * v, 22.5 * (round(t * 8) % 2))
+                    _place(canvas, glyph, tip, k * v, 22.5 * (round(t * 8) % 2), track=tracks[glyph])
             charge = params.get("fx.charge", 0.0)
             if charge > 0.02:
-                _place(canvas, "charge", tip, charge, 360.0 * t)
+                _place(canvas, "charge", tip, charge, 360.0 * t, track=tracks["charge"])
             cast = params.get("fx.cast", 0.0)
             if cast > 0.02:
                 ux, uy = tip[0] - g.origin[0], tip[1] - g.origin[1]
                 n = math.hypot(ux, uy) or 1.0
-                _place(canvas, "cast", (tip[0] + ux / n * 16.0 * CM, tip[1] + uy / n * 16.0 * CM), cast, 90.0 * t)
+                _place(canvas, "cast", (tip[0] + ux / n * 16.0 * CM, tip[1] + uy / n * 16.0 * CM), cast, 90.0 * t,
+                       track=tracks["cast"])
             aim = params.get("fx.aim", 0.0)
             if aim > 0.02:
-                _place(canvas, "sight", tip, 0.85 * aim)
+                _place(canvas, "sight", tip, 0.85 * aim, track=tracks["sight"])
             dart = params.get("fx.dart", 0.0)
             if dart > 0.02:
                 _place(canvas, "dart", (tip[0] + 30.0 * CM * dart, tip[1]), min(1.0, 1.6 * (1.0 - abs(2.0 * dart - 1.0)) + 0.3))
@@ -404,7 +417,8 @@ def _effects(doc: RigDocument, rig_path: str, animation: str, frame_count: int, 
                 _place(canvas, "pin", (tip[0], float(doc.frame["ground_y"]) - 1.0), pin)
             key = params.get("fx.key", 0.0)
             if key > 0.02:
-                _place(canvas, "key", (tip[0] + 6.0 * CM, tip[1] - 8.0 * CM), key, -20.0)
+                _place(canvas, "key", (tip[0] + 6.0 * CM, tip[1] - 8.0 * CM), key, -20.0,
+                       track=tracks["key"])
         dust = params.get("fx.dust", 0.0)
         if dust > 0.02:
             _place(canvas, "dust", feet(world), dust)
@@ -430,6 +444,7 @@ class AliceSheet:
     def __init__(self, rigs: Dict[str, Path], rows: Sequence[str] = ROWS) -> None:
         self.paths = {k: str(Path(p).resolve()) for k, p in rigs.items()}
         self.docs = {k: RigDocument.load(Path(p)) for k, p in self.paths.items()}
+        self.track_parents = rig_track_parents(doc.data for doc in self.docs.values()) | TRACK_PARENTS
         some = next(iter(self.docs.values()))
         self.views: Dict[str, str] = dict(some.data["chargen"]["publish_views"])
         self.names = list(rows)
@@ -475,10 +490,6 @@ class AliceSheet:
 
 # ---- hit volumes ------------------------------------------------------------------------------------
 
-#: Effects that make a frame of a row active.
-_STRIKE_FX = ("fx.trail", "fx.spark")
-
-
 def _hull(points: Sequence[Point]) -> List[Point]:
     pts = sorted(set((round(x, 1), round(y, 1)) for x, y in points))
     if len(pts) <= 2:
@@ -501,10 +512,14 @@ def _hull(points: Sequence[Point]) -> List[Point]:
 
 
 def attack_hitboxes(sheet: AliceSheet) -> Dict[str, dict]:
-    """Each row that strikes with the pole gets the volume the pole sweeps on
-    its active frames (published frame pixels): the pole's outline at each
-    frame and through the interval before it, hulled. Measured from the rig,
-    so the volume she hits with is the arc she is shown swinging."""
+    """Publish pole geometry from named contacts, independent of effects.
+
+    A single contact keeps its row hull. A multi-contact row publishes one
+    hull per beat in the existing frame table. It has no coarse fallback:
+    an empty frame keeps that gameplay window's authored moveset geometry.
+    The runtime selects a shape when each Active window opens and retains
+    it for that window; this table does not add continuous collision motion.
+    """
     out: Dict[str, dict] = {}
     for name, frames, _ms in sheet.rows():
         # A composed turn swings nothing, and has no clip of its own.
@@ -513,48 +528,73 @@ def attack_hitboxes(sheet: AliceSheet) -> Dict[str, dict]:
         doc, path = sheet.doc_of(name)
         if bool(doc.clips[name].get("loop", True)):
             continue
+        cues = read_contact_cues(doc.clips[name].get("contact_cues", ()))
+        if not cues:
+            continue
+        contact_frame_map(cues, frames)
         k = int(doc.frame.get("render_scale", 1))
         r = 2.2 * CM
-        active, points = [], []
-        for i in range(frames):
-            t = doc.frame_time(name, i, frames)
-            frame_doc, frame_path = sheet.doc_at(name, t)
-            world, params = frame_doc.solve(name, t)
-            if not _pole_shown(params) or max(params.get(f, 0.0) for f in _STRIKE_FX) < 0.5:
+        records, frame_shapes, active = [], [{} for _ in range(frames)], []
+        for cue in cues:
+            indices = contact_frames(cue, frames)
+            active.extend(indices)
+            source = "moveset" if (name, cue.name) in MOVESET_GEOMETRY else "native_pole"
+            record = {**cue.to_dict(), "active_frames": list(indices), "geometry_source": source}
+            if source == "moveset":
+                records.append(record)
                 continue
-            span = 1.0 if active and active[-1] == i - 1 else 0.3
-            active.append(i)
-            samples = _samples(frame_doc, frame_path, name, t, frames, steps=4, span=span,
-                               select=lambda u: sheet.doc_at(name, u))
-            for g, pole in samples or [(world["near_grip"], _pole_local(frame_path))]:
-                local = [(p[0] + dx, p[1] + dy) for p in (pole["tip"], pole["mid"])
-                         for dx, dy in ((r, r), (r, -r), (-r, r), (-r, -r))]
-                points += [g.to_world(p) for p in local]
-        if not active:
-            continue
-        poly = [(round(x * k, 2), round(y * k, 2)) for x, y in _hull(points)]
-        xs, ys = [p[0] for p in poly], [p[1] for p in poly]
-        x0, y0 = int(math.floor(min(xs))), int(math.floor(min(ys)))
-        x1, y1 = int(math.ceil(max(xs))), int(math.ceil(max(ys)))
-        out[name] = {"active_frames": active, "bbox": (x0, y0, x1 - x0, y1 - y0), "poly": poly}
+            points, previous = [], None
+            for i in indices:
+                t = doc.frame_time(name, i, frames)
+                frame_doc, frame_path = sheet.doc_at(name, t)
+                world, params = frame_doc.solve(name, t)
+                if not _pole_shown(params):
+                    continue
+                span = 1.0 if previous is not None and previous == i - 1 else 0.3
+                previous = i
+                samples = _samples(frame_doc, frame_path, name, t, frames, steps=4, span=span,
+                                   select=lambda u: sheet.doc_at(name, u))
+                for g, pole in samples or [(world["near_grip"], _pole_local(frame_path))]:
+                    local = [(p[0] + dx, p[1] + dy) for p in (pole["tip"], pole["mid"])
+                             for dx, dy in ((r, r), (r, -r), (-r, r), (-r, -r))]
+                    points += [g.to_world(p) for p in local]
+            if not points:
+                raise ValueError(f"{name}/{cue.name}: a pole contact has no visible pole samples")
+            poly = [(round(x * k, 2), round(y * k, 2)) for x, y in _hull(points)]
+            xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+            x0, y0 = int(math.floor(min(xs))), int(math.floor(min(ys)))
+            x1, y1 = int(math.ceil(max(xs))), int(math.ceil(max(ys)))
+            shape = {"bbox": {"x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0}, "poly": poly}
+            record.update(shape)
+            records.append(record)
+            for i in indices:
+                frame_shapes[i] = shape
+        box = {"active_frames": sorted(active), "contact_cues": records}
+        if len(cues) == 1 and records[0]["geometry_source"] == "native_pole":
+            box.update({key: records[0][key] for key in ("bbox", "poly")})
+        else:
+            box["frames"] = frame_shapes
+        out[name] = box
     return out
 
 
 # ---- the actor ---------------------------------------------------------------------------------------
 
 
-def _bind(row: str, hits: Dict[str, dict], frames: Dict[str, int]) -> dict:
+def _bind(row: str, hits: Dict[str, dict]) -> dict:
     box = hits.get(row)
     if not box:
         return {"animation": row, "events": []}
-    first, last, n = box["active_frames"][0], box["active_frames"][-1], frames[row]
-    src = "explicit.profile.alice_v2"
-    return {"animation": row, "events": [{"t": round(first / n, 3), "event": "hitbox_active_start", "source": src},
-                                         {"t": round(min(1.0, (last + 1) / n), 3), "event": "hitbox_active_end", "source": src}]}
+    events = []
+    for cue in box["contact_cues"]:
+        src = f"explicit.profile.alice_v2.contact.{cue['name']}"
+        events.extend(({"t": cue["start"], "event": "hitbox_active_start", "source": src},
+                       {"t": cue["end"], "event": "hitbox_active_end", "source": src}))
+    return {"animation": row, "events": sorted(events, key=lambda event: event["t"])}
 
 
-def _bindings(hits: Dict[str, dict], frames: Dict[str, int]) -> Dict[str, dict]:
-    b = {key: _bind(row, hits, frames) for key, row in (
+def _bindings(hits: Dict[str, dict]) -> Dict[str, dict]:
+    b = {key: _bind(row, hits) for key, row in (
         ("default", "idle"), ("locomotion.walk", "walk"), ("locomotion.run", "run"), ("locomotion.hover", "hover"),
         ("traversal.jump", "jump"), ("traversal.fall", "fall"), ("locomotion.crouch", "crouch"), ("locomotion.land", "land"),
         ("locomotion.swim", "swim"), ("locomotion.climb", "climb"), ("locomotion.wall_slide", "wall_slide"),
@@ -678,8 +718,7 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
     rigs = build(out_dir / "rig")
     sheet = AliceSheet(rigs)
     hits = attack_hitboxes(sheet)
-    frames = {name: n for name, n, _ms in sheet.rows()}
-    meta = dict(ACTOR_METADATA, animation_bindings=_bindings(hits, frames))
+    meta = dict(ACTOR_METADATA, animation_bindings=_bindings(hits))
     frame_transform: dict = {}
     outputs = build_sheet(parts=True, 
         frame_transform_out=frame_transform,
@@ -693,6 +732,7 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
         sheet_tuning={"collision_scale": 1.7},
         animation_key_map={name: name for name in sheet.names},
         attack_hitboxes=hits,
+        track_parents=sheet.track_parents,
     )
     parts = publish_rig_flipbook(TARGET_NAME, sheet.rows(), sheet.render_frame, outputs, frame_transform, out_dir)
     keys = ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")

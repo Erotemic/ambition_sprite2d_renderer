@@ -160,6 +160,50 @@ def translate_bone_worlds(
     }
 
 
+def reframe_document(data: dict, **frame_values) -> None:
+    """Change a raw rig's canvas while carrying its frame-space annotations.
+
+    Bone offsets and pose channels are relative to ``center_x/ground_y``;
+    continuity annotations and authored gameplay shapes are in logical frame
+    pixels. Translate those annotations by the change of origin. Canvas size
+    and resolution do not rescale the rig or its local artwork. Accepting the
+    raw document keeps generated-rig preparation independent of raster caches.
+    """
+    frame = data["frame"]
+    before = (float(frame.get("center_x", frame["width"] / 2)),
+              float(frame.get("ground_y", frame["height"] - 2)))
+    changed = dict(frame, **frame_values)
+    after = (float(changed.get("center_x", changed["width"] / 2)),
+             float(changed.get("ground_y", changed["height"] - 2)))
+    dx, dy = after[0] - before[0], after[1] - before[1]
+    geometry = data.get("gameplay_geometry") or {}
+    if (dx or dy) and geometry.get("space", "rig_frame_pixels") != "rig_frame_pixels":
+        raise ValueError("cannot reframe gameplay geometry in an unknown coordinate space")
+    if dx or dy:
+        for item in data.get("continuity") or []:
+            for block in (item["carried"], item["within"]):
+                for key in ("points", "polygon"):
+                    if key in block:
+                        block[key] = [[x + dx, y + dy] for x, y in block[key]]
+                if "polygons" in block:
+                    block["polygons"] = [[[x + dx, y + dy] for x, y in polygon]
+                                         for polygon in block["polygons"]]
+        if geometry:
+            from .gameplay_geometry import entry_shapes, translate_shape
+            hurt = geometry.get("hurtboxes") or {}
+            bindings = list((hurt.get("clips") or {}).values())
+            entries = [geometry.get("collision"), *(hurt.get("profiles") or {}).values(),
+                       *bindings, *(b.get("override") for b in bindings if b),
+                       *(geometry.get("hitboxes", {}).get("clips") or {}).values()]
+            seen = set()
+            for entry in entries:
+                for shape in entry_shapes(entry):
+                    if id(shape) not in seen:
+                        translate_shape(shape, dx, dy)
+                        seen.add(id(shape))
+    frame.update(frame_values)
+
+
 PART_KINDS = ("polygon", "capsule", "circle", "sprite")
 EASE_NAMES = ("linear", "smooth", "out", "in", "sine", "hold")
 DEFAULT_SPRITE_TRANSFORM_CACHE_MB = 128

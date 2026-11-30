@@ -10,6 +10,70 @@ from dataclasses import replace
 import math
 
 
+def rig_track_parents(documents):
+    """Derive rigid draw parents from one rig's authored views.
+
+    Keep canonical sprite track names. A bone's unconditional sprite is its
+    representative; prefer the sprite named for that bone. Other sprites on
+    that bone attach to it, and representatives attach to the nearest drawn
+    ancestor. Bones with only conditional sprites (an open/closed hand, or a
+    carried tool) have no representative: all their variants attach to the
+    nearest stable ancestor instead.
+
+    Features are fixed for a rig, but opacity channels are sampled, so a
+    channel-controlled sprite is never chosen as another draw's parent.
+    Representatives must exist in every supplied view. Publication still
+    validates actual recorded presence before optimizing any part.
+    """
+    from .rigdoc import part_visible
+
+    bones, owners, eligible = {}, {}, None
+    for data in documents:
+        for bone in data.get("bones", ()):
+            name, parent = bone["name"], bone.get("parent")
+            if name in bones and bones[name] != parent:
+                raise ValueError(f"rig views disagree on parent of bone {name!r}")
+            bones[name] = parent
+        stable = {}
+        seen = set()
+        for part in data.get("parts", ()):
+            if part.get("kind") != "sprite" or not part_visible(part, data.get("features") or {}):
+                continue
+            name, bone = str(part.get("name") or part["bone"]), part["bone"]
+            if name in seen:
+                raise ValueError(f"rig draws sprite track {name!r} twice")
+            seen.add(name)
+            if name in owners and owners[name] != bone:
+                raise ValueError(f"rig views disagree on owner of sprite {name!r}")
+            owners[name] = bone
+            if not part.get("opacity_channel"):
+                stable.setdefault(bone, set()).add(name)
+        if eligible is None:
+            eligible = stable
+        else:
+            eligible = {bone: names & stable.get(bone, set()) for bone, names in eligible.items()}
+    representatives = {bone: min(names, key=lambda name: (name != bone, name))
+                       for bone, names in (eligible or {}).items() if names}
+    result = {}
+    for name, bone in owners.items():
+        if bone not in bones:
+            raise ValueError(f"sprite {name!r} refers to unknown bone {bone!r}")
+        representative = representatives.get(bone)
+        if representative is not None and representative != name:
+            result[name] = representative
+            continue
+        ancestor, visited = bones[bone], {bone}
+        while ancestor is not None:
+            if ancestor in visited or ancestor not in bones:
+                raise ValueError(f"invalid ancestry for bone {bone!r}")
+            visited.add(ancestor)
+            if ancestor in representatives:
+                result[name] = representatives[ancestor]
+                break
+            ancestor = bones[ancestor]
+    return result
+
+
 def hierarchy_order(parents, tracks):
     """Return (track, parent) pairs in parent-first order."""
     pending = {name: None for name in parents.values()}

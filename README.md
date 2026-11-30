@@ -921,8 +921,10 @@ review does not generate or publish the full cast.
 Optional weapon variants can be added to a resident with `game.extra_rows`
 without enlarging the normal row profiles. For Alice's native range-pole
 attacks, see [Alice fighter poses](docs/authoring/alice_fighter_poses.md) and
-`scripts/review_alice_fighter.py`; her exported hit geometry also needs review
-when her pole motion or strike effects change.
+`scripts/review_alice_fighter.py`. Named contact cues select her pole geometry
+independently of trail strength. Hash Collision retains its two authored
+catch rectangles and selects native geometry only for the launcher. Review
+the actual published part interpolation when changing pole-bound effects.
 
 **Held items.** The runtime puts an item's grip on the hand part's pivot
 (the `near_grip` bone) and holds it ACROSS the fist: forward and 24° up with
