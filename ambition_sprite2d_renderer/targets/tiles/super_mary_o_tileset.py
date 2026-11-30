@@ -13,6 +13,7 @@ from typing import Dict, Iterable, List, Sequence, Tuple
 import yaml
 from PIL import Image, ImageDraw, ImageFont
 
+from .._bonus_block_art import bonus_block_image
 from ..super_mary_o_common import (
     BRICK,
     BRICK_DARK,
@@ -94,57 +95,15 @@ def _brick_lines(draw: ImageDraw.ImageDraw, *, fill, mortar, variant: str = "pla
 
 
 
-#: The interrobang, pixel by pixel, on the 16x16 cell.
-#:
-#: Pixel interrobang: the `?` hook, and an upright `!` stroke through it
-#: that starts two rows above the hook's crown. A hook that shared the
-#: stroke as its own stem was a plain `?` (Jon, 2026-10-11).
-#:
-#: Authored as explicit runs rather than a font glyph because at 16px a font is
-#: unreadable mush, and because `ImageFont` would make the tileset depend on which
-#: fonts happen to be installed.
-_INTERROBANG_RUNS: Sequence[Tuple[int, int, int]] = (
-    # (y, x_start, x_end) — the hook, opening at the top-left like a `?`
-    (4, 4, 11),
-    (5, 3, 12),
-    (6, 3, 4),
-    (6, 11, 12),
-    (7, 11, 12),
-    (8, 10, 12),
-    (9, 8, 11),
-    # the `!` stroke, from over the crown to under the hook
-    *((y, 7, 8) for y in range(2, 12)),
-    # the detached dot
-    (13, 7, 8),
-    (14, 7, 8),
-)
-
-
 def _block_tile(coin: bool = False, spent: bool = False) -> Image.Image:
-    """A bonus block. `spent` draws the used state: dim, flat, and glyphless."""
+    """Match live/spent entity artwork; preserve the editor's coin marker."""
+    if spent or not coin:
+        return bonus_block_image(TILE, spent=spent)
     img, draw = _new_tile()
-    if spent:
-        # A spent block is darker and loses its inner highlight so it reads as
-        # inert without animation.
-        draw.rectangle((0, 0, 15, 15), fill=(138, 106, 52, 255), outline=OUTLINE, width=1)
-        draw.rectangle((2, 2, 13, 13), outline=(112, 86, 42, 255), width=1)
-        return img
     draw.rectangle((0, 0, 15, 15), fill=(210, 162, 76, 255), outline=OUTLINE, width=1)
     draw.rectangle((2, 2, 13, 13), outline=(244, 217, 142, 255), width=1)
-    if coin:
-        draw.ellipse((5, 4, 10, 11), fill=(248, 198, 60, 255), outline=OUTLINE, width=1)
-        draw.line((7, 5, 7, 10), fill=OUTLINE, width=1)
-    else:
-        # It was a featureless bar — `draw.rectangle((6, 5, 9, 10))` — which is why
-        # a `?`-block did not read as one.
-        # DARK on the gold, the way the classic blocks read — a bright glyph on a
-        # bright block washes out at this size, which the first pass proved.
-        for y, x0, x1 in _INTERROBANG_RUNS:
-            draw.rectangle((x0, y, x1, y), fill=(74, 48, 18, 255))
-        #  no drop shadow. A one-pixel offset copy was tried and it muddied
-        # the stem at 16px — the straight stroke is what carries the `!` half of
-        # the joke, and softening it left only the `?`. (The repo's standing
-        # no-drop-shadow rule says the same thing for characters.)
+    draw.ellipse((5, 4, 10, 11), fill=(248, 198, 60, 255), outline=OUTLINE, width=1)
+    draw.line((7, 5, 7, 10), fill=OUTLINE, width=1)
     return img
 
 

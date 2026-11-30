@@ -17,6 +17,7 @@ from ambition_sprite2d_renderer.core.draw import (
     with_alpha,
 )
 from ambition_sprite2d_renderer.core.draw import blending_draw, downsample
+from ambition_sprite2d_renderer.targets._bonus_block_art import paint_bonus_block
 from ambition_sprite2d_renderer.terrain.door_swing import SWING, Leaf, Room, opening_frames
 from ambition_sprite2d_renderer.terrain.skins import Skin, breakable_brick
 from ambition_sprite2d_renderer.core.pipeline import (
@@ -998,80 +999,9 @@ def _seamless_brick_pattern(
             )
 
 
-#: The interrobang, at 2x the tileset's 16px authoring, as explicit runs.
-#:
-#: Pixel interrobang: a question-mark hook and exclamation stroke overlap into
-#: one compact glyph.
-#:
-#:  these runs are the 16px ones from
-#: `targets/tiles/super_mary_o_tileset.py` doubled, deliberately COPIED rather
-#: than imported: that module authors a packed LDtk TILESET for a tile-layer
-#: workflow, and this one authors standalone 32px entity textures. Importing
-#: across would tie two independent pipelines together to save ten lines, and the
-#: tileset's cell size is free to change without breaking this.
-#: The EROTEME's hook: the `?` curve alone, one run per pixel row as
-#: ``(y, x_start, x_end)`` with ``x_end`` exclusive. It is three rows thick
-#: and it ends ON the exclamation stroke.
-#:
-#: The exclamation stroke is upright, thicker than the hook, and starts four
-#: rows above the crown. A stroke as thin as the hook made the glyph read as a
-#: plain `?` in play (Jon, 2026-10-11): the part of the stroke above the crown
-#: is what says `!`.
-_EROTEME_HOOK_RUNS_32 = (
-    # the crown
-    (6, 10, 23),
-    (7, 8, 25),
-    (8, 7, 26),
-    # the left end hangs down; the right side comes down
-    (9, 7, 11),
-    (9, 22, 26),
-    (10, 7, 11),
-    (10, 22, 26),
-    (11, 7, 10),
-    (11, 22, 26),
-    (12, 22, 26),
-    # and curves back in to the stroke
-    (13, 21, 26),
-    (14, 19, 25),
-    (15, 17, 24),
-    (16, 16, 22),
-    (17, 16, 20),
-)
-
-
 def bonus_block_tile(d: ImageDraw.ImageDraw, s: float) -> None:
-    """A live bonus block: warm plate, riveted corners, interrobang glyph.
-
-    ⛔ **the block a game must be able to tell apart from a wall.** Art came from
-    `BlockKind` alone, so a bonus block, the used block it becomes and an
-    ordinary solid were one texture (queue D11). The `EntityArt` component is the
-    seam that lets a game say otherwise; this is what it says for a LIVE block.
-    The USED state needs no art of its own -- a spent block is a plain solid, so
-    it simply drops the override and falls back to the kind's tile.
-    """
-    plate = rgba("#C8892E")
-    edge = rgba("#8A5A16")
-    highlight = rgba("#F0C46A")
-    glyph = rgba("#4A2F08")
-
-    d.rectangle((0, 0, 32 * s - 1, 32 * s - 1), fill=plate)
-    # Bevelled frame: light from the top-left, exactly as the tileset reads.
-    d.rectangle((0, 0, 32 * s - 1, 32 * s - 1), outline=edge, width=max(1, int(2 * s)))
-    d.line([(2 * s, 2 * s), (29 * s, 2 * s)], fill=highlight, width=max(1, int(1 * s)))
-    d.line([(2 * s, 2 * s), (2 * s, 29 * s)], fill=highlight, width=max(1, int(1 * s)))
-    # Rivets, one per corner, the pixel shorthand for "this is a device".
-    for cx, cy in ((5, 5), (26, 5), (5, 26), (26, 26)):
-        d.rectangle((cx * s, cy * s, (cx + 1) * s, (cy + 1) * s), fill=edge)
-    for y, x0, x1 in _EROTEME_HOOK_RUNS_32:
-        d.rectangle((x0 * s, y * s, x1 * s - 1, (y + 1) * s - 1), fill=glyph)
-    # The exclamation stroke over the hook: a wedge from above the crown to
-    # under the hook's end.
-    for y in range(2, 22):
-        w = 4 if y < 12 else 3 if y < 18 else 2
-        x0 = 16 - w // 2
-        d.rectangle((x0 * s, y * s, (x0 + w) * s - 1, (y + 1) * s - 1), fill=glyph)
-    # The detached dot, under the stroke's foot.
-    d.rectangle((14 * s, 24 * s, 18 * s - 1, 28 * s - 1), fill=glyph)
+    """Live bonus block: beveled gold plate and a readable interrobang."""
+    paint_bonus_block(d, s, spent=False)
 
 
 #: The palette of a breakable brick in a room with no terrain skin: brick red.
@@ -1091,22 +1021,8 @@ def brick_block_tile(d: ImageDraw.ImageDraw, s: float) -> None:
 
 
 def spent_block_tile(d: ImageDraw.ImageDraw, s: float) -> None:
-    """Draw a spent bonus block: same silhouette, desaturated and glyphless.
-
-    It remains recognizable as a bonus block while reading as inert rather than
-    falling back to ordinary wall art.
-    """
-    plate = rgba("#8A7A62")
-    edge = rgba("#5C503F")
-    highlight = rgba("#A9884F")
-
-    d.rectangle((0, 0, 32 * s - 1, 32 * s - 1), fill=plate)
-    d.rectangle((0, 0, 32 * s - 1, 32 * s - 1), outline=edge, width=max(1, int(2 * s)))
-    d.line([(2 * s, 2 * s), (29 * s, 2 * s)], fill=highlight, width=max(1, int(1 * s)))
-    d.line([(2 * s, 2 * s), (2 * s, 29 * s)], fill=highlight, width=max(1, int(1 * s)))
-    # The rivets stay: a spent block is still a BLOCK, not a wall.
-    for cx, cy in ((5, 5), (26, 5), (5, 26), (26, 26)):
-        d.rectangle((cx * s, cy * s, (cx + 1) * s, (cy + 1) * s), fill=edge)
+    """The same bonus block after activation, dull and glyphless."""
+    paint_bonus_block(d, s, spent=True)
 
 
 def bridge_plank_tile(d: ImageDraw.ImageDraw, s: float) -> None:
