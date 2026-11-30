@@ -912,8 +912,9 @@ ladder from behind, a chat at three-quarters). Use `pose_audit` and native
 frame previews to check the views a clip publishes. Review the other views
 before changing its turn policy.
 
-For shared pose work, see [platformer locomotion](docs/authoring/chargen_locomotion.md)
-and [action poses and review](docs/authoring/chargen_action_poses.md).
+For shared pose work, see [platformer locomotion](docs/authoring/chargen_locomotion.md),
+[action poses and review](docs/authoring/chargen_action_poses.md),
+and [weapon poses and attachment review](docs/authoring/chargen_weapon_poses.md).
 `scripts/review_chargen_moves.py` renders selected rows with their normal rig
 and can compare a saved motion module at the published frame cadence. This
 review does not generate or publish the full cast.
@@ -925,7 +926,7 @@ the arm hanging, turning with the hand. A grip class (`motion.GRIPS`:
 `thrown`) poses the `item_*` clips its own way: each item key names where
 the item points (`Kit.hand(..., item=DEG)`) and the solver turns the wrist
 so it points there in each view (within `WRIST_LIMIT`); `two_handed` closes
-the far fist on the item's line. Publish with `grip=` (a townsfolk spec's
+the far fist on the item's solved line. Publish with `grip=` (a townsfolk spec's
 `game.grip`). `sheets.held_items_sheet`/`grips_sheet` draw the game's own
 item art (`held_item_art.ron`) on the fist through the clips, as the game
 places it. A sheet's rows are `sheets.TOWNSFOLK_ROWS` by default, or

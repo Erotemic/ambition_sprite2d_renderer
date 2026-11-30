@@ -17,7 +17,7 @@ keys. This makes a short load, contact, or recoil visible. It does not change
 clip names or declared frame counts and durations. Use it for selected short
 actions; a hold on every motion can make a continuous swing too abrupt.
 
-The solver can add frames when a hand turns too far between samples. Compare
+The solver can add frames when a forearm turns too far between samples. Compare
 the solved frame count and total duration after editing fast actions. The
 minimum frame duration can lengthen an over-sampled clip. Fix the pose path
 before treating a larger export as a visual improvement.

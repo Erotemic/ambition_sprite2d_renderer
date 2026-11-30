@@ -341,26 +341,104 @@ def _grip_poses(k: "Kit", grip: str) -> Dict[str, object]:
     def guard(**kw):
         return k.guard(face=kw.pop("face", "determined"), **kw)
 
-    if grip in ("blade", "two_handed", "tool", "staff"):
-        out = -0.02 if grip == "two_handed" else 0.1
-        ready_item = {"blade": 62.0, "two_handed": 50.0, "tool": 28.0, "staff": 88.0}[grip]
-        ready_at = {"blade": (0.45, 0.45), "two_handed": (0.42, 0.52), "tool": (0.32, 0.72), "staff": (0.3, 0.5)}[grip]
-        ready = guard(lean=6, rh=h(*ready_at, out, item=ready_item))
+    def weapon_pose(fwd, down, pitch, *, lean=8.0, weight=0.52, drop=0.07,
+                    out=0.12, pole=(0.35, 0.65, -0.45), **kw):
+        """A planted weapon pose; pitch is measured above the gameplay floor.
+
+        Hand item directions live in the trunk frame. Add the trunk lean
+        to keep the authored weapon pitch stable as the body loads a blow.
+        The ordinary hand solver still applies its wrist and reach limits.
+        """
+        base = dict(front=0.29 if grip == "two_handed" else 0.26,
+                    rear=-0.29 if grip == "two_handed" else -0.25,
+                    weight=weight, drop=drop, lean=lean, head=(-0.65 * lean, 0.),
+                    front_toe=4., rear_toe=-8.,
+                    rh=k.hand(R, fwd, down, out, pole=pole, item=pitch + lean, two_hand=two),
+                    lh=k.hand(Lf, 0.24, -0.05, 0.22, pole=(0.4, 0.65, -0.45)),
+                    face="determined")
+        base.update(kw)
+        return k.braced(**base)
+
+    if grip in ("blade", "two_handed"):
+        # A cut begins above the rear shoulder, crosses the target, then
+        # arrests on a low diagonal instead of following through to the feet.
+        heavy = grip == "two_handed"
+        side_out = 0.02 if heavy else 0.12
+        def blade(fwd, down, pitch, **kw):
+            return weapon_pose(fwd, down, pitch, out=side_out, **kw)
+        ready = blade(0.42, 0.43 if heavy else 0.33, 50. if heavy else 62., lean=6.)
         swings = {
-            "item_swing": (guard(lean=-8, side=-4, rh=h(-0.3, -0.55, 0.25 if grip != "two_handed" else 0.05, item=150, pole=(0.6, -0.4, -0.5))),
-                           guard(root=(0.04, -0.05, 0), lean=18, rh=h(0.9, 0.2, out, item=2, pole=(0.3, 0.8, -0.2)), face="angry"),
-                           guard(root=(0.04, -0.05, 0), lean=20, rh=h(0.55, 0.75, out - 0.12, item=-55, pole=(0.3, 0.8, -0.2)))),
-            "item_swing_up": (k.crouch(0.1, lean=10, rh=h(0.4, 0.75, out, item=-30), face="angry"),
-                              k.pose(root=(0.01, 0.01, 0), lean=-8, head=(-20, 0), rh=h(0.3, -0.9, out, item=95, pole=(0.5, 0.2, -0.6)), face="angry"),
-                              k.pose(lean=-12, head=(-22, 0), rh=h(-0.1, -0.88, out, item=125, pole=(0.5, 0.2, -0.6)))),
-            "item_swing_down": (k.pose(lean=-8, rh=h(0.05, -0.92, out, item=115, pole=(0.5, 0.2, -0.6)), face="angry"),
-                                k.crouch(0.14, lean=26, rh=h(0.9, 0.5, out, item=-25), face="angry"),
-                                k.crouch(0.14, lean=28, rh=h(0.62, 0.82, out - 0.1, item=-70))),
-            "item_swing_back": (guard(lean=10, rh=h(0.6, 0.25, out - 0.2, item=20)),
-                                guard(lean=-16, side=-6, head=(8, 0), rh=h(-0.8, 0.25, 0.35, item=172), face="angry"),
-                                guard(lean=-12, rh=h(-0.55, 0.55, 0.35, item=-150))),
+            "item_swing": (
+                blade(0.17 if heavy else 0.03, -0.42, 126., lean=-8., weight=0.34, drop=0.08, side=-4.),
+                blade(0.79 if heavy else 0.84, 0.16, 2., lean=17., weight=0.70, drop=0.08, face="angry"),
+                blade(0.50 if heavy else 0.55, 0.30, -24., lean=18., weight=0.66, drop=0.09)),
+            "item_swing_up": (
+                blade(0.28, 0.50, -18., lean=8., weight=0.43, drop=0.11),
+                blade(0.40, -0.62, 88., lean=-4., weight=0.53, drop=0.035, head=(-18., 0.), face="angry"),
+                blade(0.12, -0.68, 110., lean=-8., weight=0.50, drop=0.04, head=(-20., 0.))),
+            "item_swing_down": (
+                blade(0.18, -0.65, 104., lean=-5., weight=0.38, drop=0.035),
+                blade(0.55, 0.55, -20., lean=23., weight=0.72, drop=0.055, face="angry"),
+                blade(0.45, 0.50, -16., lean=18., weight=0.62, drop=0.065)),
+            "item_swing_back": (
+                blade(0.55, 0.12, 30., lean=9., weight=0.62, drop=0.075),
+                blade(-0.64, 0.18, 168., lean=-10., weight=0.30, drop=0.08,
+                      pole=(0.55, 0.3, -0.7), head=(4., 0.), face="angry"),
+                blade(-0.40, 0.30, 153., lean=-5., weight=0.36, drop=0.08)),
         }
-        crouch = k.crouch(0.2, rh=h(ready_at[0] + 0.1, ready_at[1] + 0.1, out, item=ready_item - 10))
+        crouch = blade(0.48, 0.35, 48. if heavy else 58., lean=16., drop=0.19)
+    elif grip == "staff":
+        # A centre-held polearm loads into a thrust and high/low strikes
+        # instead of the blade's cut. Keep the existing one-hand contract,
+        # including its release into a throw. Length belongs to the item;
+        # check its actual art at publish.
+        def staff(fwd, down, pitch, **kw):
+            return weapon_pose(fwd, down, pitch, out=0.08, **kw)
+        ready = staff(0.32, 0.50, 88., lean=5.)
+        swings = {
+            "item_swing": (
+                staff(0.10, 0.43, 16., lean=0., weight=0.28, drop=0.08),
+                staff(0.80, 0.25, 4., lean=16., weight=0.72, drop=0.075, face="angry"),
+                staff(0.60, 0.32, 10., lean=11., weight=0.63, drop=0.075)),
+            "item_swing_up": (
+                staff(0.28, 0.50, 22., lean=12., weight=0.40, drop=0.12),
+                staff(0.55, -0.25, 80., lean=-6., weight=0.55, drop=0.04, head=(-18., 0.), face="angry"),
+                staff(0.40, -0.32, 98., lean=-8., weight=0.52, drop=0.045, head=(-20., 0.))),
+            "item_swing_down": (
+                staff(0.30, -0.37, 92., lean=-4., weight=0.38, drop=0.055),
+                staff(0.66, 0.52, -42., lean=20., weight=0.70, drop=0.10, face="angry"),
+                staff(0.50, 0.54, -38., lean=20., weight=0.64, drop=0.12)),
+            "item_swing_back": (
+                staff(0.50, 0.37, 16., lean=10., weight=0.60),
+                staff(-0.50, 0.28, 170., lean=-8., weight=0.30, drop=0.08, head=(5., 0.), face="angry"),
+                staff(-0.30, 0.35, 154., lean=-4., weight=0.40, drop=0.08)),
+        }
+        crouch = staff(0.38, 0.35, 70., lean=15., drop=0.19)
+    elif grip == "tool":
+        # A forward-weighted tool uses the whole body to load and brake.
+        # Its downstroke keeps the hand high enough for a long axe head.
+        def tool(fwd, down, pitch, **kw):
+            return weapon_pose(fwd, down, pitch, out=0.16, **kw)
+        ready = tool(0.34, 0.63, 28., lean=6., drop=0.06)
+        swings = {
+            "item_swing": (
+                tool(0.12, -0.45, 118., lean=-9., weight=0.32, drop=0.08),
+                tool(0.72, 0.26, -18., lean=22., weight=0.75, drop=0.11, face="angry"),
+                tool(0.52, 0.40, -25., lean=21., weight=0.70, drop=0.12)),
+            "item_swing_up": (
+                tool(0.26, 0.58, -28., lean=16., weight=0.40, drop=0.13),
+                tool(0.45, -0.48, 68., lean=-6., weight=0.55, drop=0.045, head=(-16., 0.), face="angry"),
+                tool(0.22, -0.54, 92., lean=-8., weight=0.50, drop=0.05)),
+            "item_swing_down": (
+                tool(0.14, -0.63, 98., lean=-7., weight=0.36, drop=0.07),
+                tool(0.62, 0.22, -42., lean=26., weight=0.74, drop=0.13, face="angry"),
+                tool(0.48, 0.32, -36., lean=23., weight=0.70, drop=0.14)),
+            "item_swing_back": (
+                tool(0.50, 0.21, 30., lean=12., weight=0.60),
+                tool(-0.56, 0.20, 160., lean=-14., weight=0.28, drop=0.085, head=(6., 0.), face="angry"),
+                tool(-0.34, 0.37, 145., lean=-8., weight=0.36, drop=0.085)),
+        }
+        crouch = tool(0.46, 0.43, 24., lean=18., drop=0.20)
     elif grip == "gun":
         ready = guard(lean=4, head=(2, 0), rh=h(0.95, 0.08, 0.02, item=0.0, pole=(0.5, 0.6, -0.3)))
         swings = {
@@ -375,11 +453,28 @@ def _grip_poses(k: "Kit", grip: str) -> Dict[str, object]:
         }
         crouch = k.crouch(0.2, rh=h(0.95, 0.15, 0.02, item=0.0, pole=(0.5, 0.6, -0.3)))
     elif grip == "shield":
-        ready = guard(lean=4, rh=h(0.42, 0.18, 0.02, item=88.0, pole=(0.6, 0.5, -0.3)))
-        bash = guard(root=(0.04, -0.04, 0), lean=14, rh=h(0.8, 0.12, 0.0, item=86.0, pole=(0.6, 0.5, -0.3)), face="angry")
-        swings = {name: (guard(lean=-4, rh=h(0.25, 0.25, 0.05, item=88.0)), bash, guard(lean=10, rh=h(0.6, 0.15, 0.0, item=88.0)))
-                  for name in ("item_swing", "item_swing_up", "item_swing_down", "item_swing_back")}
-        crouch = k.crouch(0.24, rh=h(0.45, 0.25, 0.02, item=88.0, pole=(0.6, 0.5, -0.3)))
+        def shield(fwd, down, pitch=88., **kw):
+            return weapon_pose(fwd, down, pitch, out=0.07, pole=(0.45, 0.65, -0.45), **kw)
+        ready = shield(0.45, 0.22, lean=6.)
+        swings = {
+            "item_swing": (
+                shield(0.24, 0.24, lean=-4., weight=0.35),
+                shield(0.78, 0.14, 78., lean=17., weight=0.73, face="angry"),
+                shield(0.58, 0.18, 84., lean=10., weight=0.60)),
+            "item_swing_up": (
+                shield(0.34, 0.40, 82., lean=10., weight=0.43, drop=0.10),
+                shield(0.43, -0.45, 82., lean=-5., weight=0.55, drop=0.04, head=(-16., 0.), face="angry"),
+                shield(0.36, -0.34, 92., lean=-3., weight=0.52, drop=0.045)),
+            "item_swing_down": (
+                shield(0.43, -0.22, 100., lean=-3., weight=0.40),
+                shield(0.60, 0.61, 84., lean=22., weight=0.70, drop=0.15, face="angry"),
+                shield(0.45, 0.48, 90., lean=16., weight=0.60, drop=0.12)),
+            "item_swing_back": (
+                shield(0.53, 0.12, 85., lean=8., weight=0.62),
+                shield(-0.48, 0.15, 100., lean=-10., weight=0.30, side=-6., head=(6., 0.), face="angry"),
+                shield(-0.28, 0.25, 96., lean=-6., weight=0.40)),
+        }
+        crouch = shield(0.46, 0.32, 88., lean=17., drop=0.20)
     else:  # carried, thrown
         lift = grip == "carried"
         ready = guard(lean=2, rh=h(0.4, 0.5 if lift else 0.62, 0.05 if lift else 0.15, item=0.0 if lift else 35.0),
@@ -1012,7 +1107,15 @@ def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
                                           (1.0, guard)], cat="item"))
     add(_seq("item_drop", 5, 80, False, _even([item_ready, k.pose(rh=k.hand(R, 0.4, 0.75, 0.2, item=-60), face="surprised"), stand]), cat="item"))
     for name, (wind, hit, follow) in g["swings"].items():
-        strike(name, wind, hit, follow, start=item_ready, end=item_ready, cat="item", frames=10, ms=50)
+        if grip in ("blade", "two_handed", "staff", "tool", "shield"):
+            # The runtime drives an active move by normalized phase. Load
+            # before the registered Batter's active window and deliver the
+            # strike within it, retaining each row's public frame budget.
+            add(_seq(name, 10, 50, False,
+                     [(0., item_ready), (0.18, wind), (0.38, hit),
+                      (0.56, follow), (1., item_ready)], cat="item"))
+        else:
+            strike(name, wind, hit, follow, start=item_ready, end=item_ready, cat="item", frames=10, ms=50)
 
     # ---- talk, emotes and social -------------------------------------------------------------
     def talk_keys(face: str) -> List[Tuple[float, Pose]]:
@@ -1185,7 +1288,10 @@ def _close_other_hand(frame: dict, solver: ViewSolver) -> None:
     rest = solver.rest_world
     near_end, far_end = solver.chains["near_hand"]["end"], solver.chains["far_hand"]["end"]
     turn = world[near_end].angle - rest[near_end].angle
-    theta = math.radians(frame["near_hand_item"])
+    # The held art follows the solved hand, including its wrist limit.
+    # Closing on the requested angle would detach the other fist whenever
+    # that requested item direction exceeded the near wrist's reach.
+    theta = math.radians(turn - ITEM_REST)
     d = (math.cos(theta), math.sin(theta))
     g = world["near_grip"].origin
     chain = solver.chains["far_hand"]
