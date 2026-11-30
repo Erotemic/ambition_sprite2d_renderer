@@ -29,7 +29,8 @@ from typing import Dict
 import numpy as np
 
 from ._district_props import Piece, targets
-from ._town_kit import box, mix, scale
+from ._town_kit import Pen, box, mix, scale
+from PIL import Image, ImageDraw
 from .eureka_props import Batch, edge_line, panels
 from .math_hotel_props import BRASS, CLARET, CREAM, GOLD, WOOD, WOOD_DARK, infinity
 from .math_town_terraces import PAL
@@ -59,46 +60,195 @@ def digit(c, n, cx, cy, s, colour):
     c.put(c.mask(lambda p: [p.line(seg[k], s * 0.12) for k in on]), colour)
 
 
+# Warm theatre wood, velvet, aged brass, and blue-green enamel. Keep the
+# entire stage's original room-space frame and the three door openings.
+SHOW_INK = (43, 23, 36)
+SHOW_GOLD = (190, 132, 62)
+SHOW_HI = (245, 211, 139)
+SHOW_DARK = (105, 65, 44)
+SHOW_TEAL = (49, 92, 98)
+SHOW_RED = (152, 33, 55)
+
+
+def _paint_opaque(c, draw):
+    """One opaque, ordered local layer; Canvas performs alpha-safe sampling."""
+    layer = Image.new("RGBA", (c.W, c.H))
+    draw(Pen(ImageDraw.Draw(layer), c.k, o=c.o))  # raw-draw-ok: opaque shapes
+    pixels = np.asarray(layer)
+    c.paint(pixels[:, :, 3].astype(np.float32) / 255, pixels[:, :, :3])
+
+
+def _outline(p, points, colour, edge=SHOW_INK, width=1.5):
+    p.poly(points, colour)
+    p.line(points + [points[0]], width, edge)
+
+
+def _metal_strip(p, x0, y0, x1, y1, vertical=False):
+    """A bevel with a narrow highlight and a warm reflected edge."""
+    p.rect(x0, y0, x1, y1, SHOW_DARK)
+    p.rect(x0+1, y0+1, x1-1, y1-1, SHOW_GOLD)
+    if vertical:
+        p.rect(x0+1.5, y0+1, x0+3, y1-1, SHOW_HI)
+        p.rect(x1-2.4, y0+1, x1-1, y1-1, (146, 91, 46))
+    else:
+        p.rect(x0+1, y0+1.5, x1-1, y0+3, SHOW_HI)
+        p.rect(x0+1, y1-2.4, x1-1, y1-1, (146, 91, 46))
+
+
+def _velvet(p, bounds, color, tie=None, folds=11):
+    """Tapered, curved cloth ribs clipped by the curtain's own silhouette.
+
+    bounds is a sequence of (height, left, right). Ribs follow the gathered
+    fabric instead of being flat vertical stripes.
+    """
+    for i in range(folds):
+        for j in range(8):
+            t0 = (i + j/8) / folds
+            t1 = (i + (j+1)/8) / folds
+            shade = .70 + .37 * (0.5 + .5 * math.sin((j+.5)/8*math.tau - .9))
+            points = [(a+(b-a)*t0, y) for y,a,b in bounds]
+            points += [(a+(b-a)*t1, y) for y,a,b in reversed(bounds)]
+            p.poly(points, scale(color, shade))
+    for t in (0., 1.):
+        p.line([(a+(b-a)*t,y) for y,a,b in bounds], 1.8, (83,24,39))
+    if tie is not None:
+        y, a, b, handedness = tie
+        p.line([(a+4,y-4), ((a+b)/2,y+3),(b-3,y-2)], 6, SHOW_DARK)
+        p.line([(a+4,y-5), ((a+b)/2,y+1),(b-3,y-3)], 3.6, SHOW_HI)
+        for xx in ((b-8,b-17) if handedness>0 else (a+8,a+17)):
+            tip=xx+5*handedness
+            p.line([(xx,y),(tip,y+23)],1.5,SHOW_GOLD)
+            p.ellipse(tip,y+24,3,5,SHOW_GOLD)
+            p.poly([(tip-3,y+25),(tip+3,y+25),(tip+5,y+38),(tip-5,y+38)],SHOW_HI)
+
+
+def _bulb(p,x,y,r=3.3):
+    p.ellipse(x,y,r+1,r+1,SHOW_DARK)
+    p.ellipse(x,y,r,r,(239,183,86))
+    p.ellipse(x-.45,y-.65,r*.67,r*.67,(255,237,178))
+    p.ellipse(x-.65,y-.85,r*.29,r*.29,(255,252,225))
+
+
+def _number(p,n,x,y,s,col):
+    # Geometric studio lettering, not a mirrored font glyph.
+    strokes={1:[[(x-s*.15,y-s*.33),(x+s*.04,y-s*.5),(x+s*.04,y+s*.5)],
+                [(x-s*.20,y+s*.5),(x+s*.23,y+s*.5)]],
+             2:[[(x-s*.23,y-s*.35),(x-s*.12,y-s*.5),(x+s*.16,y-s*.5),(x+s*.26,y-s*.32),
+                 (x+s*.20,y-s*.13),(x-s*.24,y+s*.4),(x-s*.24,y+s*.5),(x+s*.27,y+s*.5)]],
+             3:[[(x-s*.23,y-s*.42),(x+s*.13,y-s*.5),(x+s*.26,y-s*.32),(x+s*.12,y-s*.07),(x-s*.04,y),
+                 (x+s*.15,y+.06*s),(x+s*.27,y+s*.27),(x+s*.12,y+s*.5),(x-s*.23,y+s*.43)]]}
+    for stroke in strokes[n]:
+        p.line(stroke,max(1.2,s*.105),col)
+
+
 def ballroom(c, k):
-    g = FLOOR
-    # The back wall in the dark of a stage, the curtains drawn back to each side.
-    c.put(c.mask(box(16, CEILING, W - 16, g)), (40, 22, 30))
-    for x0, x1, d in ((16, 300, 1), (W - 300, W - 16, -1)):
-        m = c.mask(lambda p: p.poly([(x0, CEILING), (x1, CEILING), (x1 - d * 120, g - 300), (x1 - d * 60, g), (x0, g)] if d > 0 else
-                                    [(x0, CEILING), (x1, CEILING), (x1, g), (x0 + 60, g), (x0 + 120, g - 300)]))
-        c.put(m, CURTAIN)
-        c.put(m * c.mask(lambda p: [p.rect(x, CEILING, x + 6, g) for x in range(x0, x1, 22)]), CURTAIN_DARK, 0.7)
-        c.tone(m * np.clip((c.y - CEILING) / (g - CEILING), 0, 1), -0.2)
-        ty = g - 300
-        c.put(c.mask(lambda p: p.line([(x1 - d * 120 - 14, ty), (x1 - d * 120 + 14, ty + 6)], 5)), GOLD)
-    # The proscenium: a gold arch, its valance.
-    c.put(c.mask(box(16, CEILING, W - 16, CEILING + 40)), CURTAIN_DARK)
-    c.put(c.mask(lambda p: [p.ellipse(x, CEILING + 40, 30, 14) for x in range(40, W, 60)]) * c.mask(box(0, CEILING + 40, W, CEILING + 56)), CURTAIN)
-    c.put(c.mask(box(16, CEILING + 40, W - 16, CEILING + 44)), GOLD)
-    # The three doors' frames, a number lit over each, bulbs round the frames.
-    for n, x in enumerate(STAGE_DOORS, start=1):
-        x0, x1 = x - 16, x + DOOR_W + 16
-        c.put(c.mask(box(x0, g - 140, x1, g)), GOLD)
-        c.put(c.mask(box(x0 + 8, g - 132, x1 - 8, g)), (30, 20, 26))
-        c.put(c.mask(lambda p: [p.ellipse(bx, g - 136, 2.6) for bx in np.arange(x0 + 6, x1, 10)] + [p.ellipse(x0 + 4, by, 2.6) for by in np.arange(g - 126, g, 12)] + [p.ellipse(x1 - 4, by, 2.6) for by in np.arange(g - 126, g, 12)]), LAMP)
-        c.put(c.mask(lambda p: p.ellipse((x0 + x1) / 2, g - 186, 28, 28)), (30, 20, 26))
-        c.put(c.mask(lambda p: p.ring((x0 + x1) / 2, g - 186, 28, 3)), GOLD)
-        digit(c, n, (x0 + x1) / 2, g - 186, 30, LAMP)
-        c.light(c.mask(lambda p: p.ellipse((x0 + x1) / 2, g - 186, 50), blur=12), LAMP, 0.25)
-    # The scoreboard: stay 1/3, switch 2/3, as bars.
-    sx0, sy0 = 1010, 150
-    c.put(c.mask(box(sx0, sy0, sx0 + 180, sy0 + 110)), (24, 20, 30))
-    c.put(c.mask(box(sx0 + 20, sy0 + 26, sx0 + 20 + 140 / 3, sy0 + 42)), (110, 160, 230))
-    c.put(c.mask(box(sx0 + 20, sy0 + 66, sx0 + 20 + 280 / 3, sy0 + 82)), (240, 200, 80))
-    c.put(c.mask(lambda p: [p.rect(sx0 + 20 + 140 * f, sy0 + 20, sx0 + 21 + 140 * f, sy0 + 90) for f in (1 / 3, 2 / 3, 1.0)]), (90, 90, 110))
-    # Footlights along the stage's edge, the audience's empty chairs.
-    c.put(c.mask(box(16, g - 10, W - 16, g)), WOOD_DARK)
-    c.put(c.mask(lambda p: [p.ellipse(x, g - 8, 5, 3) for x in range(330, 960, 40)]), LAMP)
-    c.light(c.mask(lambda p: p.poly([(320, g), (960, g), (920, g - 240), (360, g - 240)]), blur=20), LAMP, 0.18)
-    # The audience's chairs; east of the stage they leave room for the prize case.
-    for x in list(range(110, 300, 50)) + list(range(PRIZE_CASE[2] + 24, 1240, 50)):
-        c.put(c.mask(lambda p: (p.rect(x, g - 30, x + 26, g - 24), p.rect(x + 22, g - 56, x + 26, g - 24), p.rect(x + 2, g - 24, x + 5, g), p.rect(x + 21, g - 24, x + 24, g))), CLARET)
-    infinity(c, W / 2, CEILING + 22, 18, GOLD, 2.4)
+    """A hotel theatre dressed for a mid-century probability game show."""
+    del k
+    g=FLOOR
+    wall=c.mask(box(16,CEILING,W-16,g))
+    c.paint(wall,c.ramp([(CEILING,(32,27,42)),(210,(62,43,53)),(g,(48,31,40))]))
+    def draw(p):
+        # Shallow wall panels and a stepped brass proscenium. Doorway centers
+        # and floor contacts are authored by the level and are not shifted.
+        for x in (322,578,834,1090):
+            p.rect(x-7,92,x+7,g-10,(52,31,41))
+            p.rect(x-5,96,x-3,g-12,(119,80,54))
+        for x in (336,592,848):
+            p.rect(x,101,x+224,g-13,(65,41,54))
+            p.rect(x+4,105,x+220,g-16,(52,36,49))
+            # Art deco fan inlay, deliberately quiet behind the foreground.
+            cx=x+112; top=199
+            for angle in np.linspace(-math.pi*.92,-math.pi*.08,11):
+                px=cx+98*math.cos(angle); py=top+78*math.sin(angle)
+                p.line([(cx,top),(px,py)],.8,(94,64,67))
+            p.ellipse(cx,top,7,5,(116,79,65))
+        # Grand side curtains: folds gather at cords, then flare to hem.
+        left=[(CEILING,16,305),(98,16,268),(158,16,222),(218,16,157),
+              (252,16,143),(282,16,154),(360,16,176),(g-1,16,218)]
+        right=[(y,W-b,W-a) for y,a,b in left]
+        _velvet(p,left,SHOW_RED,tie=(252,16,143,1))
+        _velvet(p,right,SHOW_RED,tie=(252,W-143,W-16,-1))
+        # Pilasters and stepped crown, wood core with brass molding.
+        for x in (26,W-46):
+            p.rect(x,62,x+20,g,(88,42,40))
+            _metal_strip(p,x+3,65,x+9,g-15,True)
+            _metal_strip(p,x+12,65,x+17,g-15,True)
+            _metal_strip(p,x-4,g-25,x+24,g)
+        p.rect(16,CEILING,W-16,CEILING+55,SHOW_INK)
+        _metal_strip(p,16,CEILING+2,W-16,CEILING+11)
+        p.rect(16,CEILING+12,W-16,CEILING+44,(112,23,39))
+        for x in range(44,W-20,56):
+            p.ellipse(x,CEILING+43,30,15,(97,20,37))
+            p.ellipse(x,CEILING+39,27,13,(159,39,57))
+            p.line([(x-24,CEILING+46),(x,CEILING+51),(x+24,CEILING+46)],1.2,SHOW_GOLD)
+        _metal_strip(p,16,CEILING+11,W-16,CEILING+16)
+        for x in range(47,W-30,34):
+            _bulb(p,x,CEILING+7,2.)
+        # Center crest: a theatrical infinity medallion instead of a large
+        # modern sign. Reuse the room's mathematical visual motif.
+        p.ellipse(W/2,CEILING+30,52,25,SHOW_DARK)
+        p.ellipse(W/2,CEILING+30,48,22,SHOW_HI)
+        p.ellipse(W/2,CEILING+30,44,18,(47,64,73))
+        pts=[(W/2+24*math.sin(t),CEILING+30+10*math.sin(t)*math.cos(t)*2) for t in np.linspace(0,math.tau,65)]
+        p.line(pts,2.7,SHOW_HI)
+        # The three distinct but equal-size prize doorways, with real trim
+        # around the original x..x+48 portal openings. No changed door bounds.
+        for n,x in enumerate(STAGE_DOORS,1):
+            cx=x+DOOR_W/2
+            accent=((58,102,119),(113,48,65),(94,103,70))[n-1]
+            p.rect(x-25,g-150,x+DOOR_W+25,g,SHOW_INK)
+            p.rect(x-21,g-146,x+DOOR_W+21,g,accent)
+            # Recessed opening with an illuminated jamb, not a fake solid door.
+            p.rect(x,g-132,x+DOOR_W,g,(24,20,29))
+            p.poly([(x,g-132),(x+7,g-125),(x+7,g),(x,g)],(49,35,42))
+            p.poly([(x+DOOR_W,g-132),(x+DOOR_W-5,g-125),(x+DOOR_W-5,g),(x+DOOR_W,g)],(39,29,36))
+            for xx in (x-16,x+DOOR_W+5):
+                _metal_strip(p,xx,g-143,xx+11,g,True)
+                for yy in range(g-125,g-5,15): _bulb(p,xx+5.5,yy,2.7)
+            _metal_strip(p,x-16,g-147,x+DOOR_W+16,g-132)
+            for xx in np.linspace(x-10,x+DOOR_W+10,7): _bulb(p,xx,g-139,2.7)
+            # Equal frame, separate colored badge. Three prize choices should
+            # not visually suggest different probabilities before a reveal.
+            p.poly([(cx-46,g-158),(cx-46,g-210),(cx-29,g-229),(cx+29,g-229),(cx+46,g-210),(cx+46,g-158)],SHOW_DARK)
+            p.poly([(cx-42,g-161),(cx-42,g-208),(cx-27,g-225),(cx+27,g-225),(cx+42,g-208),(cx+42,g-161)],SHOW_HI)
+            p.poly([(cx-38,g-164),(cx-38,g-206),(cx-25,g-221),(cx+25,g-221),(cx+38,g-206),(cx+38,g-164)],accent)
+            p.ellipse(cx,g-193,25,25,SHOW_INK)
+            p.ring(cx,g-193,24,1.2,SHOW_GOLD)
+            _number(p,n,cx,g-193,28,(255,237,178))
+            for xx in (cx-33,cx+33): _bulb(p,xx,g-190,2.4)
+        # Probability board, exact 1:2 filled lengths and three tick columns.
+        sx,sy=1010,150
+        p.rect(sx-5,sy-5,sx+185,sy+115,SHOW_INK)
+        _metal_strip(p,sx-3,sy-3,sx+183,sy+5)
+        _metal_strip(p,sx-3,sy+105,sx+183,sy+113)
+        _metal_strip(p,sx-3,sy+4,sx+5,sy+106,True)
+        _metal_strip(p,sx+175,sy+4,sx+183,sy+106,True)
+        p.rect(sx+6,sy+6,sx+174,sy+104,(27,40,48))
+        for row,(fraction,col,num) in enumerate(((1/3,(96,179,205),1),(2/3,(231,181,82),2))):
+            yy=sy+30+42*row
+            p.rect(sx+14,yy-8,sx+146,yy+8,(47,58,65))
+            p.rect(sx+14,yy-8,sx+14+132*fraction,yy+8,col)
+            p.rect(sx+14,yy-8,sx+14+132*fraction,yy-6,mix(col,(255,255,220),.45))
+            for xx in (sx+58,sx+102,sx+146): p.line([(xx,yy-10),(xx,yy+10)],.9,(105,117,118))
+            _number(p,num,sx+157,yy-6,9,SHOW_HI)
+            p.line([(sx+152,yy),(sx+162,yy)],.8,SHOW_HI)
+            _number(p,3,sx+157,yy+6,9,SHOW_HI)
+        # Existing chairs remain subdued scenic silhouettes at the sides of
+        # this wall illustration; actual interactive seats are separate work.
+        p.rect(16,g-10,W-16,g,(84,41,33))
+        p.rect(16,g-10,W-16,g-8,(154,97,62))
+        for x in list(range(110,300,50))+list(range(PRIZE_CASE[2]+24,1240,50)):
+            p.poly([(x+2,g-26),(x+5,g-3),(x+9,g-3),(x+9,g-26)],(55,31,38))
+            p.poly([(x+23,g-27),(x+24,g-2),(x+28,g-2),(x+28,g-27)],(63,34,37))
+            p.ellipse(x+13,g-29,16,5,(97,35,47))
+            p.rect(x+1,g-30,x+26,g-24,(115,46,56))
+            p.poly([(x+20,g-28),(x+20,g-54),(x+24,g-57),(x+29,g-54),(x+27,g-28)],(112,44,54))
+            p.line([(x+22,g-52),(x+22,g-32)],1,(154,78,79))
+        for x in range(330,960,40):
+            p.ellipse(x,g-5,7,4,(63,37,33))
+            p.ellipse(x,g-7,5.2,2.7,SHOW_GOLD)
+            p.ellipse(x,g-7.8,3.2,1.6,LAMP)
+    _paint_opaque(c,draw)
 
 
 def goat(c, k):
@@ -110,72 +260,77 @@ def goat(c, k):
 
 
 def car(c, k):
-    from ..characters.math_show_prizes import car_at_rest
+    from ..characters.math_show_car import car_at_rest
 
-    car_at_rest(c, 89.2)
+    car_at_rest(c, 89.2, gift=True)
 
 
 def car_plain(c, k):
     from ..characters.math_show_car import car_at_rest
+
     car_at_rest(c, 89.2, gift=False)
 
 
 def closet_curtain(c, k):
-    """Red velvet in folds, two halves that meet in the middle, a gold-fringed
-    valance at the top and a gold fringe at the floor."""
-    x0, y0, x1, y1 = CLOSET_CURTAIN
-    mid = (x0 + x1) / 2
-    cloth = c.mask(box(x0, y0, x1, y1))
-    c.put(cloth, CURTAIN)
-    # The folds: each half gathers toward its outer edge.
-    for a, b in ((x0, mid), (mid, x1)):
-        phase = (c.x - a) / (b - a)
-        fold = np.sin(phase * np.pi * 7.0) * (0.55 + 0.45 * np.abs(phase - 0.5) * 2)
-        half = cloth * ((c.x >= a) & (c.x < b))
-        c.tone(half * np.clip(-fold, 0, 1), -0.38)
-        c.tone(half * np.clip(fold, 0, 1), 0.16)
-    # Where the halves meet, and the shade of the floor.
-    c.put(c.mask(lambda p: p.rect(mid - 1.2, y0, mid + 1.2, y1)), CURTAIN_DARK)
-    c.tone(cloth * np.clip((c.y - (y1 - 60)) / 60, 0, 1), -0.2)
-    # The valance: a deeper red, scalloped, with its gold edge and fringe.
-    c.put(c.mask(box(x0, y0, x1, y0 + 26)), CURTAIN_DARK)
-    c.put(c.mask(lambda p: [p.ellipse(x, y0 + 26, 13, 8) for x in np.arange(x0 + 13, x1, 26)]) * c.mask(box(x0, y0 + 26, x1, y0 + 34)), CURTAIN_DARK)
-    c.put(c.mask(box(x0, y0 + 22, x1, y0 + 25)), GOLD)
-    c.put(c.mask(lambda p: [p.line([(x, y0 + 25), (x, y0 + 34)], 1.2) for x in np.arange(x0 + 3, x1, 5)]), GOLD, 0.85)
-    # The fringe at the floor.
-    c.put(c.mask(box(x0, y1 - 8, x1, y1 - 6)), GOLD)
-    c.put(c.mask(lambda p: [p.line([(x, y1 - 6), (x, y1)], 1.2) for x in np.arange(x0 + 2, x1, 4)]), GOLD, 0.85)
-    # A gold tassel on a cord at the seam, at chest height.
-    ty = y1 - 70
-    c.put(c.mask(lambda p: (p.ellipse(mid, ty, 5, 6), p.poly([(mid - 4, ty + 4), (mid + 4, ty + 4), (mid + 7, ty + 22), (mid - 7, ty + 22)]))), GOLD)
-    c.tone(c.mask(lambda p: p.poly([(mid, ty + 4), (mid + 4, ty + 4), (mid + 7, ty + 22), (mid, ty + 22)])), -0.25)
-    c.put(c.mask(lambda p: p.line([(mid, y0 + 34), (mid, ty - 5)], 1.0)), GOLD, 0.8)
+    """Full lock-wall velvet, with a physical track and floor-length hem."""
+    del k
+    x0,y0,x1,y1=CLOSET_CURTAIN
+    mid=(x0+x1)/2
+    c.put(c.mask(box(x0,y0,x1,y1)),(94,24,39))
+    def draw(p):
+        for a,b in ((x0,mid),(mid,x1)):
+            _velvet(p,[(y0,a,b),(y0+55,a,b),(y1,a,b)],SHOW_RED,folds=8)
+            p.line([(a+1,y1-10),(b-1,y1-10)],2.0,SHOW_GOLD)
+        p.rect(mid-1,y0+32,mid+1,y1,(58,18,29))
+        p.rect(x0,y0,x1,y0+22,(91,22,36))
+        for x in np.arange(x0+16,x1,32):
+            p.ellipse(x,y0+23,18,11,(112,25,40))
+            p.ellipse(x,y0+20,15,9,(163,41,57))
+            p.line([(x-13,y0+28),(x,y0+32),(x+13,y0+28)],1.1,SHOW_GOLD)
+        _metal_strip(p,x0,y0,x1,y0+8)
+        for y in (y1-9,y1-7): p.rect(x0,y,x1,y+1,SHOW_HI)
+        for x in np.arange(x0+2,x1-1,3.3):
+            p.line([(x,y1-6),(x+.9,y1-1)],1.1,SHOW_GOLD)
+        # Two pulls have actual hanging cords with simple knotted tassels.
+        for x,dx in ((mid-7,-1),(mid+7,1)):
+            ty=y1-70
+            p.line([(mid+dx*2,y0+30),(x,ty-8)],1.6,SHOW_DARK)
+            p.line([(mid+dx*2-0.6,y0+30),(x-.6,ty-8)],.8,SHOW_HI)
+            p.ellipse(x,ty-4,3.7,5,SHOW_GOLD)
+            p.poly([(x-3,ty),(x+3,ty),(x+5,ty+18),(x-5,ty+18)],SHOW_GOLD)
+            for xx in (x-2,x,x+2): p.line([(xx,ty+2),(xx*1.02-x*.02,ty+17)],.7,SHOW_HI)
+    _paint_opaque(c,draw)
 
 
 def prize_case(c, k):
-    """A glass case on a gold-trimmed base: brass posts at its corners, a
-    lid, panes with a cool tint and the streaks of the stage lights on them.
-    The chest stands in it; through the glass it is all seen."""
-    x0, y0, x1, y1 = PRIZE_CASE
-    base = 10
-    # The panes: a faint tint, brighter at the top, and two streaks.
-    glass = c.mask(box(x0 + 3, y0 + 6, x1 - 3, y1 - base))
-    c.put(glass, (190, 220, 240), 0.16)
-    c.put(glass * np.clip(1 - (c.y - y0) / (y1 - y0), 0, 1), (230, 245, 255), 0.12)
-    for sx, w in ((x0 + 16, 7), (x0 + 30, 3), (x1 - 26, 5)):
-        c.put(c.mask(lambda p: p.poly([(sx, y0 + 8), (sx + w, y0 + 8), (sx + w - 14, y1 - base - 4), (sx - 14, y1 - base - 4)])) * glass, (250, 252, 255), 0.22)
-    # The base: dark wood, a gold band, a brass plate on its front.
-    c.put(c.mask(box(x0, y1 - base, x1, y1)), WOOD)
-    c.tone(c.mask(box(x0, y1 - base / 2, x1, y1)), -0.3)
-    c.put(c.mask(box(x0, y1 - base, x1, y1 - base + 2)), GOLD)
-    c.put(c.mask(box((x0 + x1) / 2 - 14, y1 - base + 3, (x0 + x1) / 2 + 14, y1 - 2)), BRASS)
-    # The posts and the lid.
-    for px_ in (x0, x1 - 3):
-        c.put(c.mask(box(px_, y0 + 4, px_ + 3, y1 - base)), BRASS)
-    c.put(c.mask(box(x0 - 1, y0, x1 + 1, y0 + 6)), BRASS)
-    c.tone(c.mask(box(x0 - 1, y0 + 4, x1 + 1, y0 + 6)), -0.3)
-    c.put(c.mask(lambda p: p.ellipse((x0 + x1) / 2, y0 - 1, 6, 3)), GOLD)
-    c.put(c.mask(lambda p: p.line([(x0 + 3, y0 + 6), (x1 - 3, y0 + 6)], 0.8)), (240, 250, 255), 0.6)
+    """Glazed display cabinet, keeping the original 96 by 88 lock-wall frame.
+
+    Translucent glass is a separate pass; the prize remains visible through it.
+    """
+    del k
+    x0,y0,x1,y1=PRIZE_CASE
+    # Faint blue-green glass, faceted side pane and reflected light, no halo.
+    glass=c.mask(box(x0+4,y0+10,x1-4,y1-12))
+    c.put(glass,(157,205,211),.13)
+    c.put(c.mask(lambda p:p.poly([(x1-15,y0+13),(x1-4,y0+9),(x1-4,y1-13),(x1-15,y1-16)])),(104,171,180),.20)
+    for sx,w in ((x0+16,3),(x0+23,2),(x1-25,3)):
+        c.put(c.mask(lambda p:p.poly([(sx,y0+11),(sx+w,y0+11),(sx+w-10,y1-16),(sx-10,y1-16)]))*glass,(236,250,248),.22)
+    def draw(p):
+        p.rect(x0,y1-12,x1,y1,SHOW_INK)
+        p.rect(x0+2,y1-10,x1-2,y1-1,(116,62,40))
+        p.rect(x0+4,y1-9,x1-4,y1-3,(143,85,51))
+        _metal_strip(p,x0,y1-14,x1,y1-10)
+        p.rect(x0+31,y1-8,x1-31,y1-3,SHOW_GOLD)
+        p.rect(x0+33,y1-7,x1-33,y1-4,SHOW_HI)
+        for xx in (x0+34,x1-34): p.ellipse(xx,y1-5.5,.7,.7,SHOW_DARK)
+        for xx in (x0+1,x1-5): _metal_strip(p,xx,y0+7,xx+4,y1-13,True)
+        # Slender back mullion reads as depth, not an opaque wall over the chest.
+        p.line([(x1-15,y0+14),(x1-15,y1-16)],.8,(147,186,184))
+        _outline(p,[(x0,y0+8),(x0+8,y0),(x1-8,y0),(x1,y0+8),(x1,y0+12),(x0,y0+12)],SHOW_GOLD,width=1.)
+        p.poly([(x0+8,y0+1),(x1-8,y0+1),(x1-3,y0+7),(x0+3,y0+7)],SHOW_HI)
+        p.rect(x0+4,y0+8,x1-4,y0+10,(121,78,42))
+        for xx in (x0+5,x1-5): p.ellipse(xx,y0+10,1.2,1.2,SHOW_DARK)
+    _paint_opaque(c,draw)
 
 
 PIECES: Dict[str, Piece] = {

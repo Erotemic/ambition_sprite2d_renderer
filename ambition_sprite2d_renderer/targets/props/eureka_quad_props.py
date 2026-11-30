@@ -16,7 +16,7 @@ its terrace (y 576, x 1600..2320); the lab's door (x 2440..2488).
   between the columns, the hall's steps, the terrace's balustrade.
 - `quad_fountain`: a fountain whose basin is a Klein bottle, pouring into
   itself.
-- `quad_lab_front`: Tesseract Laboratories: red brick and a sawtooth roof, a
+- `quad_lab_front`: Tezla Laboratories: red brick and a sawtooth roof, a
   tesla coil on the ridge, sparking.
 - `court_furniture` (the gate court, `court`): the founders' plinth with a
   bronze light bulb on it, a bench, lamp posts, the steps, the raised walk
@@ -165,24 +165,51 @@ def lab_front(c, k):
     d0, d1 = LAB_DOOR
     x0, x1, top = 2340, 2780, 560
     ashlar(c, x0, top, x1, STREET, BRICK, course=10, block=20, tag="lab_brick", vary=0.1)
-    # Sawtooth roof, its glazing to the north.
-    teeth = [(x, top) for x in range(x0, x1, 88)]
-    for x, y in teeth:
-        c.put(c.mask(lambda p: p.poly([(x, y), (x + 88, y), (x + 88, y - 50)])), IRON)
-        c.put(c.mask(lambda p: p.poly([(x + 70, y - 2), (x + 86, y - 2), (x + 86, y - 44)])), GLASS, 0.8)
-    c.put(c.mask(box(x0 - 6, top - 4, x1 + 6, top + 6)), IRON_LIGHT)
-    # Windows, the door's frame.
-    c.put(c.mask(lambda p: [p.rect(x, top + 50, x + 40, top + 120) for x in (x0 + 30, x0 + 210, x0 + 300, x0 + 380) if x + 40 < x1]), (60, 80, 100))
-    c.light(c.mask(lambda p: [p.rect(x, top + 50, x + 40, top + 120) for x in (x0 + 30, x0 + 210, x0 + 300, x0 + 380) if x + 40 < x1]), (190, 220, 255), 0.4)
-    # The door (the room's door zone is this): oak planks in an iron frame.
-    c.put(c.mask(box(d0 - 12, STREET - 116, d1 + 12, STREET)), IRON)
-    c.put(c.mask(box(d0, STREET - 104, d1, STREET)), OAK)
-    c.put(c.mask(lambda p: [p.rect(x, STREET - 104, x + 1.2, STREET) for x in np.arange(d0 + 8, d1, 8)]), OAK_DARK)
-    c.put(c.mask(lambda p: [p.rect(d0, y, d1, y + 4) for y in (STREET - 90, STREET - 30)]), IRON)
-    c.put(c.mask(lambda p: p.ellipse(d1 - 8, STREET - 52, 3)), (220, 190, 110))
-    c.put(c.mask(lambda p: p.ellipse((d0 + d1) / 2, STREET - 76, 7)), (220, 230, 240))
+    # Sheet-metal sawtooth roof with raised ribs and inset skylights.
+    for x in range(x0,x1,88):
+        roof=c.mask(lambda p:p.poly([(x,top),(x+88,top),(x+88,top-50)]))
+        c.put(roof,(79,93,105))
+        c.tone(roof*np.clip((top-c.y)/50,0,1),.22)
+        c.put(roof*c.mask(lambda p:[p.line([(x+i,top),(x+i,top-54)],1.1) for i in range(12,88,12)]),(48,62,77),.70)
+        c.put(c.mask(lambda p:p.line([(x,top-.5),(x+87,top-49)],2)),(162,179,187))
+        c.put(c.mask(lambda p:p.poly([(x+67,top-1),(x+87,top-1),(x+87,top-46)])),(34,53,68))
+        c.put(c.mask(lambda p:p.poly([(x+71,top-3),(x+84,top-3),(x+84,top-38)])),(128,182,205))
+        c.put(c.mask(lambda p:p.line([(x+78,top-3),(x+84,top-17)],1.4)),(224,232,229))
+    c.put(c.mask(box(x0-6,top-4,x1+6,top+6)),IRON_LIGHT)
+    c.put(c.mask(box(x0-6,top+3,x1+6,top+6)),IRON)
+    # Masonry pilasters and dressed sills support the window arches.
+    for x in (x0+8,x0+180,x0+272,x1-15):
+        c.put(c.mask(box(x,top+8,x+8,STREET)),(115,65,52))
+        c.put(c.mask(box(x,top+8,x+2,STREET)),(184,112,82))
+    for x in (x0+30,x0+210,x0+300,x0+380):
+        y=top+50
+        c.put(c.mask(lambda p:p.arch(x-4,y-5,x+44,y+71)),(103,58,49))
+        c.put(c.mask(lambda p:p.arch(x,y,x+40,y+70)),(57,74,89))
+        glass=c.mask(lambda p:p.arch(x+3,y+3,x+37,y+67))
+        c.put(glass,(104,153,179))
+        c.tone(glass*np.clip((c.y-y)/70,0,1),-.42)
+        c.put(glass*c.mask(lambda p:p.poly([(x+5,y+12),(x+18,y+4),(x+37,y+24),(x+37,y+32)])),(192,221,232),.40)
+        c.put(c.mask(lambda p:(p.rect(x+19,y+3,x+21,y+69),p.rect(x+1,y+36,x+39,y+39))),(42,54,68))
+        c.put(c.mask(box(x-5,y+68,x+45,y+72)),SANDSTONE_DARK)
+    # Recessed brass-trimmed double doors, glazing and kickplates.
+    c.put(c.mask(box(d0-12,STREET-116,d1+12,STREET)),IRON)
+    c.put(c.mask(box(d0-9,STREET-112,d1+9,STREET)),(131,139,147))
+    c.put(c.mask(box(d0-4,STREET-107,d1+4,STREET)),(42,44,47))
+    c.put(c.mask(box(d0,STREET-104,d1,STREET)),OAK)
+    mid=(d0+d1)/2
+    for left,right in ((d0+3,mid-2),(mid+2,d1-3)):
+        c.put(c.mask(box(left,STREET-98,right,STREET-50)),(52,67,81))
+        c.put(c.mask(box(left+2,STREET-96,right-2,STREET-52)),(102,155,180))
+        c.put(c.mask(box(left,STREET-44,right,STREET-8)),OAK_DARK)
+        c.put(c.mask(box(left+2,STREET-42,right-2,STREET-10)),(151,105,66))
+        c.put(c.mask(box(left,STREET-7,right,STREET-2)),(191,147,81))
+    c.put(c.mask(lambda p:[p.ellipse(mid+dx,STREET-48,2.5) for dx in (-4,4)]),(221,181,93))
     # The coil on the ridge, sparking at the sky.
-    tesla_coil(c, x0 + 330, top - 40, top - 170, r_toroid=28, tag="lab_roof_coil")
+    cx=x0+330
+    # Two bolted support feet transfer the coil load into the sawtooth roof.
+    c.put(c.mask(lambda p:p.poly([(cx-29,top-41),(cx-19,top-41),(cx-19,top-19),(cx-29,top-13)])),IRON)
+    c.put(c.mask(lambda p:p.poly([(cx+14,top-41),(cx+23,top-41),(cx+23,top-50),(cx+14,top-46)])),IRON)
+    tesla_coil(c, cx, top - 40, top - 170, r_toroid=28, tag="lab_roof_coil")
     rng = c.rand("roof_arc")
     for _ in range(3):
         arc(c, bolt_points(rng, (x0 + 330, top - 176), (x0 + 330 + rng.uniform(-90, 90), top - 260), n=8, jag=10), width=1.6)

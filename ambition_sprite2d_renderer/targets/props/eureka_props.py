@@ -674,7 +674,7 @@ def observatory_room(c, k):
 
 
 # ---------------------------------------------------------------------------
-# Tesseract Laboratories inside
+# Tezla Laboratories inside
 # ---------------------------------------------------------------------------
 
 LAB_W, LAB_FLOOR, LAB_CEILING = 1280, 512, 32
@@ -717,31 +717,72 @@ def arc(c, pts, width=2.2, glow=1.0):
 
 
 def tesla_coil(c, x, base_y, top_y, r_toroid=46.0, tag="coil"):
-    """A tall Tesla coil: a plinth, a copper-wound column, a toroid on top."""
-    b = Batch(c)
-    b.add(IRON, 1.0, box(x - 40, base_y - 26, x + 40, base_y))
-    b.add(IRON_LIGHT, 1.0, box(x - 40, base_y - 26, x + 40, base_y - 24))
-    b.add((40, 44, 52), 1.0, box(x - 22, base_y - 44, x + 22, base_y - 26))
-    b.draw()
-    col0, col1 = top_y + 18, base_y - 44
-    c.put(c.mask(box(x - 13, col0, x + 13, col1)), (70, 48, 34))
-    turns = c.mask(lambda p: [p.rect(x - 13, y, x + 13, y + 1.1) for y in np.arange(col0 + 2, col1, 2.6)])
-    c.put(turns, COPPER_WIRE)
-    c.tone(c.mask(box(x - 13, col0, x + 13, col1)) * np.clip((c.x - x) / 13, -1, 1), -0.3)
-    # The toroid, a fat ring seen side-on, lit from the arc.
-    tor = c.mask(lambda p: p.ellipse(x, top_y, r_toroid, r_toroid * 0.32))
-    c.put(tor, (176, 182, 194))
-    c.tone(tor * np.clip((top_y - c.y) / (r_toroid * 0.32), -1, 1), 0.25)
-    c.put(c.mask(lambda p: p.ellipse(x, top_y + 3, r_toroid * 0.55, r_toroid * 0.12)), (110, 116, 130))
-    c.light(c.mask(lambda p: p.ellipse(x - r_toroid * 0.4, top_y - 5, 10, 3), blur=1.5), (255, 255, 255), 0.6)
+    """A cylindrical secondary winding, ceramic insulators and a spun-metal
+    toroidal terminal. The terminal uses an oblique top view and a dark bore;
+    the column and base terminate exactly at their existing mounting points.
+    """
+    def rect(a, b, d, e, col):
+        c.put(c.mask(box(a,b,d,e)),col)
+
+    def ell(cx,cy,rx,ry,col):
+        c.put(c.mask(lambda p:p.ellipse(cx,cy,rx,ry)),col)
+
+    short = base_y-top_y < 180
+    hbase = 24 if short else 44
+    half = 35 if short else 40
+    width = 10.5 if short else 17.0
+    ink = (34,39,47)
+    metal = (142,155,165)
+    bright = (221,229,232)
+    bronze = (209,135,71)
+    # Cast base: bevel, recessed transformer cabinet and bolted flanges.
+    rect(x-half,base_y-8,x+half,base_y,ink)
+    rect(x-half,base_y-10,x+half,base_y-7,metal)
+    rect(x-half+3,base_y-hbase+8,x+half-3,base_y-10,(64,79,91))
+    rect(x-half+4,base_y-hbase+8,x+half-4,base_y-hbase+10,metal)
+    rect(x-half+8,base_y-hbase+12,x+half-8,base_y-13,ink)
+    rect(x-half+10,base_y-hbase+14,x+half-10,base_y-15,(49,65,77))
+    if not short:
+        c.put(c.mask(lambda p:[p.rect(x+dx,base_y-29,x+dx+2,base_y-19) for dx in range(-22,24,5)]),(123,139,150))
+        ell(x+28,base_y-18,2.2,2.2,(236,189,92))
+    c.put(c.mask(lambda p:[p.ellipse(x+dx,base_y-4,1.5) for dx in (-half+6,half-6)]),bright)
+    ell(x,base_y-hbase+8,width+9,5,ink)
+    ell(x,base_y-hbase+5,width+9,4,metal)
+    col0, col1 = top_y+12, base_y-hbase+2
+    # Porcelain end collars with overlapping skirts. Keep the winding below
+    # the top terminal and make the full copper cylinder visibly round.
+    rect(x-width,col0,x+width,col1,(91,51,34))
+    coil=c.mask(box(x-width,col0+9,x+width,col1-9))
+    c.put(coil,(139,79,43))
+    turns=c.mask(lambda p:[p.rect(x-width,y,x+width,y+1.25) for y in np.arange(col0+10,col1-9,2.4)])
+    c.put(turns*coil,bronze)
+    u=np.clip((c.x-x)/width,-1,1)
+    c.tone(coil, -.25)
+    c.light(coil*np.exp(-((u+.40)/.48)**2),(255,197,119),.32)
+    c.tone(coil*np.clip(u,0,1),-.40)
+    for y in (col0+1,col0+7,col1-8,col1-2):
+        ell(x,y,width+3.2,3.5,ink)
+        ell(x,y-1,width+2.5,2.8,(213,208,190))
+        ell(x,y-1.6,width+1.5,1.1,(245,237,214))
+    rect(x-4,top_y+3,x+4,col0+2,metal)
+    # The near side of a toroid hides the lower portion of its inner bore.
+    # Smooth cylinder-like shading plus separate rear / front lip highlights.
+    r=r_toroid; ry=r*.32
+    outer=c.mask(lambda p:p.ellipse(x,top_y,r,ry))
+    c.put(outer,(115,130,147))
+    v=np.clip((c.y-top_y)/ry,-1,1)
+    c.light(outer*np.exp(-((v+.48)/.28)**2),(255,255,255),.69)
+    c.tone(outer*np.exp(-((v-.50)/.30)**2),-.32)
+    c.light(outer*np.exp(-((v-.05)/.19)**2),(189,218,242),.27)
+    ell(x,top_y-3.0,r*.58,ry*.36,(62,75,91))
+    ell(x,top_y-4.0,r*.51,ry*.25,(111,130,151))
+    # Small connecting post inside the terminal; no unsupported floating ring.
+    ell(x,top_y-2.7,5.5,2.1,(180,191,203))
+    c.light(outer*c.mask(lambda p:p.ellipse(x-r*.40,top_y-ry*.58,r*.19,ry*.13),blur=1.0),bright,.8)
 
 
 def lab_room(c, k):
-    """Tesseract Laboratories inside: a brick hall with tall windows, two great
-    coils with an arc between their toroids, riveted gantries (y 352, 288)
-    round them, a Van de Graaff sphere, the crate (y 432), the bench (y 464)
-    with a Jacob's ladder and a bulb lit with no wires, the pigeon coops and
-    the director's chalkboard, and the gravity rig."""
+    """Tezla Laboratories' structural shell and fixed gravity conduit."""
     x0, x1 = 16, LAB_W - 16
     g = LAB_FLOOR
     k.ground = g
@@ -763,98 +804,26 @@ def lab_room(c, k):
     b.draw()
     # Floor plates.
     c.put(c.mask(box(x0, g - 6, x1, g)), (70, 72, 80))
-    # The pigeon coops over the door: the director keeps pigeons.
-    cx0, cy0 = 30, 150
-    c.put(c.mask(box(cx0, cy0, cx0 + 170, cy0 + 96)), OAK_DARK)
-    b = Batch(c)
-    for row in range(2):
-        for col in range(4):
-            hx, hy = cx0 + 8 + col * 41, cy0 + 8 + row * 44
-            b.add(scale(OAK_DARK, 0.4), 1.0, lambda p, hx=hx, hy=hy: p.arch(hx, hy, hx + 34, hy + 38))
-            b.add(OAK_LIGHT, 1.0, box(hx - 2, hy + 38, hx + 36, hy + 41))
+    # Fixed architectural shell. Machinery, access gantries and furnishings
+    # are authored and placed independently in eureka_lab_equipment.py.
+    c.put(c.mask(lambda p:[p.rect(x,g-6,x+1,g) for x in range(x0+32,x1,64)]),IRON_DARK)
+    c.put(c.mask(box(x0,g-6,x1,g-5)),IRON_LIGHT,.55)
+    # More substantial pilaster flanges and riveted truss joints.
+    b=Batch(c)
+    for px in np.arange(x0+110,x1,170):
+        b.add(IRON_DARK,1.,box(px+4,LAB_CEILING,px+7,g))
+        b.add(IRON_LIGHT,.7,box(px-6,LAB_CEILING,px-4,g))
+        for yy in range(92,g-12,48):
+            b.add(IRON_DARK,1.,lambda p,px=px,yy=yy:p.ellipse(px,yy,2.3))
+            b.add(IRON_LIGHT,1.,lambda p,px=px,yy=yy:p.ellipse(px-.5,yy-.5,1.15))
     b.draw()
-    rng = c.rand("pigeons")
-    for col, row in ((0, 0), (2, 0), (1, 1), (3, 1)):
-        hx, hy = cx0 + 8 + col * 41 + 17, cy0 + 8 + row * 44 + 30
-        grey = rng.choice(((150, 154, 168), (120, 124, 140), (180, 182, 190)))
-        c.put(c.mask(lambda p: (p.ellipse(hx, hy, 9, 7), p.ellipse(hx + 7, hy - 7, 4.5))), grey)
-        c.put(c.mask(lambda p: p.ellipse(hx + 7, hy - 3, 4, 2.4)), (90, 140, 120), 0.8)
-        c.put(c.mask(lambda p: p.poly([(hx + 11, hy - 8), (hx + 15, hy - 7), (hx + 11, hy - 6)])), (60, 56, 52))
-        c.put(c.mask(lambda p: p.ellipse(hx + 8, hy - 8, 0.9)), (230, 120, 40))
-    # The two great coils, and the arc between them.
-    tesla_coil(c, COIL_WEST_X, g, TOROID_Y, tag="coil_w")
-    tesla_coil(c, COIL_EAST_X, g, TOROID_Y + 10, r_toroid=40, tag="coil_e")
-    rng = c.rand("arcs")
-    arc(c, bolt_points(rng, (COIL_WEST_X + 44, TOROID_Y), (COIL_EAST_X - 38, TOROID_Y + 10), 18, 26), 2.0, 1.2)
-    arc(c, bolt_points(rng, (COIL_WEST_X + 30, TOROID_Y - 8), (COIL_WEST_X + 140, TOROID_Y - 80), 8, 14), 1.2, 0.7)
-    arc(c, bolt_points(rng, (COIL_EAST_X - 20, TOROID_Y), (COIL_EAST_X + 60, LAB_CEILING + 40), 9, 12), 1.2, 0.7)
-    arc(c, bolt_points(rng, (COIL_WEST_X - 40, TOROID_Y + 4), (COIL_WEST_X - 120, TOROID_Y + 60), 7, 10), 1.0, 0.6)
-    c.light(c.mask(lambda p: p.ellipse((COIL_WEST_X + COIL_EAST_X) / 2, TOROID_Y + 30, 260, 120), blur=60), ARC, 0.18)
-    # The gantries round the coils: riveted girders whose tops are the walk
-    # lines, on posts to the floor, with a rail behind.
-    for gx0, gx1, gy in (LAB_GANTRY_WEST, LAB_GANTRY_EAST):
-        b = Batch(c)
-        for px in (gx0 + 10, gx1 - 14):
-            b.add(IRON, 1.0, box(px, gy + 12, px + 6, g))
-        b.add(IRON, 1.0, box(gx0, gy, gx1, gy + 12))
-        b.add(IRON, 0.9, box(gx0, gy - 30, gx1, gy - 28))
-        for rx in np.arange(gx0 + 2, gx1, 16):
-            b.add(IRON, 0.9, box(rx, gy - 30, rx + 1.4, gy))
-        b.draw()
-        c.put(c.mask(lambda p: [p.ellipse(x, gy + 6, 1.3) for x in np.arange(gx0 + 6, gx1, 12)]), IRON_LIGHT)
-        c.put(c.mask(lambda p: [p.line([(x, gy + 12), (x + 30, gy + 40)], 1.4) for x in (gx0 + 16, gx1 - 50)]), IRON)
-        edge_line(c, gx0, gx1, gy, IRON_LIGHT, 4)
-    for left, right, top in LAB_SERVICE_DECKS:
-        centre = (left + right) // 2
-        c.put(c.mask(lambda p: (
-            p.line([(left + 10, top + 10), (centre, top + 47), (right - 10, top + 10)], 5),
-            p.rect(centre - 6, top + 10, centre + 6, top + 49),
-        )), IRON)
-        edge_line(c, left, right, top, IRON_LIGHT, 12)
-        c.put(c.mask(lambda p: [p.ellipse(x, top + 7, 1.5) for x in np.arange(left + 8, right, 14)]), IRON_DARK)
-    # The Van de Graaff sphere by the door.
-    vx = 120
-    c.put(c.mask(box(vx - 7, g - 110, vx + 7, g - 8)), (200, 170, 120))
-    c.put(c.mask(box(vx - 20, g - 10, vx + 20, g)), IRON)
-    sph = c.mask(lambda p: p.ellipse(vx, g - 128, 26))
-    c.put(sph, (200, 206, 216))
-    c.tone(sph * np.clip((c.x - vx + (c.y - g + 128) * 0.6) / 26, -1, 1), -0.35)
-    c.light(c.mask(lambda p: p.ellipse(vx - 9, g - 138, 7, 5), blur=2), (255, 255, 255), 0.7)
-    # The crate (y 432): stencilled with the lab's bolt.
-    cx0_, cx1_, cy = LAB_CRATE
-    c.put(c.mask(box(cx0_, cy, cx1_, g)), (128, 96, 60))
-    c.put(c.mask(lambda p: (p.rect(cx0_, cy, cx1_, cy + 3), p.rect(cx0_, g - 3, cx1_, g), p.line([(cx0_ + 4, g - 4), (cx1_ - 4, cy + 4)], 2.5))), (92, 68, 42))
-    c.put(c.mask(lambda p: p.poly([(cx0_ + 52, cy + 14), (cx0_ + 38, cy + 44), (cx0_ + 50, cy + 44), (cx0_ + 42, cy + 70), (cx0_ + 62, cy + 36), (cx0_ + 50, cy + 36)])), (232, 200, 80))
-    edge_line(c, cx0_, cx1_, cy, (170, 130, 84), 4)
-    # The bench (y 464) and its apparatus.
-    bx0, bx1, by = LAB_BENCH
-    c.put(c.mask(box(bx0, by, bx1, by + 8)), OAK)
-    c.put(c.mask(lambda p: (p.rect(bx0 + 6, by + 8, bx0 + 14, g), p.rect(bx1 - 14, by + 8, bx1 - 6, g))), OAK_DARK)
-    edge_line(c, bx0, bx1, by, OAK_LIGHT, 4)
-    jx = bx0 + 30  # a Jacob's ladder: two rods, a climbing arc
-    c.put(c.mask(lambda p: (p.line([(jx - 3, by), (jx - 8, by - 70)], 1.4), p.line([(jx + 3, by), (jx + 8, by - 70)], 1.4))), (200, 200, 210))
-    c.put(c.mask(box(jx - 10, by - 6, jx + 10, by)), IRON)
-    arc(c, bolt_points(c.rand("jacob"), (jx - 6.5, by - 50), (jx + 6.5, by - 52), 5, 2), 0.9, 0.8)
-    wx_ = bx0 + 90  # the bulb lit with no wires
-    bulb(c, wx_, by - 30, 9.0, (255, 240, 170), 1.3)
-    c.light(c.mask(lambda p: p.ellipse(wx_, by - 30, 26), blur=10), (255, 230, 150), 0.7)
-    c.put(c.mask(lambda p: p.ellipse(wx_ + 30, by - 4, 10, 4)), (60, 60, 70))
-    c.put(c.mask(lambda p: [p.ring(wx_ + 30, by - 16, r, 0.7) for r in (4, 7, 10)]), (120, 200, 255), 0.5)
-    for i, (tx_, col) in enumerate(((bx1 - 34, (120, 220, 160)), (bx1 - 20, (230, 120, 220)))):
-        c.put(c.mask(lambda p: (p.rect(tx_ - 3, by - 34, tx_ + 3, by), p.ellipse(tx_, by - 34, 3))), col, 0.8)
-        c.light(c.mask(lambda p: p.ellipse(tx_, by - 18, 8, 18), blur=5), col, 0.4)
-    # The director's chalkboard: alternating current beats a crossed-out
-    # direct one.
-    kx0, ky0, kx1, ky1 = 990, 108, 1134, 222
-    c.put(c.mask(box(kx0 - 4, ky0 - 4, kx1 + 4, ky1 + 6)), OAK)
-    board = c.mask(box(kx0, ky0, kx1, ky1))
-    c.put(board, BOARD)
-    c.tone(board * (c.noise("lab_chalk", 8, 6, 3) - 0.5), 0.35)
-    wave = [(kx0 + 12 + t * 146, ky0 + 40 - 20 * math.sin(t * math.tau * 2)) for t in np.linspace(0, 1, 60)]
-    c.put(c.mask(lambda p: (p.line(wave, 0.9), p.line([(kx0 + 10, ky0 + 40), (kx1 - 10, ky0 + 40)], 0.4))), CHALK, 0.85)
-    c.put(c.mask(lambda p: (p.line([(kx0 + 14, ky0 + 88), (kx1 - 14, ky0 + 88)], 1.0), p.line([(kx0 + 30, ky0 + 74), (kx1 - 30, ky0 + 102)], 1.4), p.line([(kx0 + 30, ky0 + 102), (kx1 - 30, ky0 + 74)], 1.4))), CHALK, 0.85)
-    c.put(c.mask(lambda p: p.ring(kx0 + 150, ky0 + 18, 6, 0.8)), CHALK, 0.85)
-    c.put(c.mask(lambda p: p.line([(kx0 + 146, ky0 + 18), (kx0 + 154, ky0 + 18)], 0.8)), CHALK, 0.85)
+    c.put(c.mask(lambda p:[p.rect(x-4,LAB_CEILING+35,x+4,LAB_CEILING+43) for x in range(x0+42,x1,85)]),IRON_LIGHT)
+    # Paint the door surround at the actual exit position; the door's runtime
+    # loading-zone entity remains separate.
+    c.put(c.mask(box(29,g-106,100,g)),IRON_DARK)
+    c.put(c.mask(box(34,g-101,95,g)),IRON_LIGHT)
+    c.put(c.mask(box(40,g-96,89,g)),(47,58,69))
+    c.put(c.mask(lambda p:[p.rect(40,y,89,y+2) for y in range(g-80,g,20)]),(67,77,86))
     # The conduit links the switches. Each arrow points across the room.
     c.put(c.mask(box(1227, LAB_CEILING + 12, 1239, g - 12)), IRON)
     c.put(c.mask(box(1229, LAB_CEILING + 12, 1232, g - 12)), BRASS)
@@ -869,12 +838,6 @@ def lab_room(c, k):
             p.poly([(1194, base + direction * 54), (1214, base + direction * 54),
                     (1204, base + direction * 65)]),
         )), GOLD)
-    # Cable spools and a coil of cable on the floor.
-    for sx_, r in ((660, 26), (700, 18)):
-        c.put(c.mask(lambda p: p.ellipse(sx_, g - r, r)), (110, 80, 50))
-        c.put(c.mask(lambda p: p.ellipse(sx_, g - r, r * 0.62)), COPPER_WIRE)
-        c.put(c.mask(lambda p: p.ellipse(sx_, g - r, r * 0.2)), (60, 44, 30))
-    c.put(c.mask(lambda p: p.line([(COIL_WEST_X + 30, g - 30), (560, g - 6), (640, g - 4), (680, g - 26)], 3)), (40, 40, 44))
 
 
 # ---------------------------------------------------------------------------
