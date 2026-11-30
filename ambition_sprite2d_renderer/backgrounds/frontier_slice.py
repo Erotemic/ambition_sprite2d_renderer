@@ -147,62 +147,10 @@ def frontier_siding(layer_key: str, art: Art) -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 
-def _boulders(pen: Pen, rng, foot: float, count: int, r0: float, r1: float) -> None:
-    for _ in range(count):
-        u = rng.random()
-        r = rng.uniform(r0, r1)
-        pen.ellipse(u, foot - r * 0.5, r * 1.3, r * 0.8)
-
-
 def frontier_rails(layer_key: str, art: Art) -> np.ndarray:
-    p = RAILS
-    if layer_key == "sky":
-        # A strip of sky between the gulch's walls, the far wall in the air's
-        # colour.
-        layer = art.opaque(art.ramp([(0.0, p["top"]), (0.3, p["high"]), (0.55, p["mid"]), (1.0, p["haze"])]))
-        art.light(layer, art.spot(0.3, 0.15, 0.4, 2.0), p["sun"], 0.3)
-        wall, _ = art.ridge("far wall", 0.30, 0.05, cells=4.0, octaves=4)
-        art.put(layer, wall, mix(p["rock"], p["haze"], 0.55))
-        _strata(art, layer, wall, 0.3, 0.9, mix(p["rock_light"], p["haze"], 0.5), mix(p["rock_dark"], p["haze"], 0.5))
-        art.grain(layer, "grain")
-        return layer
-    if layer_key == "far_backplate":
-        # The near wall of the gulch: banded cliffs with ledges, darker below.
-        wall, _ = art.ridge("near wall", 0.42, 0.07, cells=5.0, octaves=4)
-        layer = art.blank()
-        paint = art.ramp([(0.3, p["rock_light"]), (0.7, p["rock"]), (1.0, p["rock_dark"])])
-        art.put(layer, wall, paint)
-        _strata(art, layer, wall, 0.4, 1.0, p["rock_light"], p["rock_dark"])
-        ledges = 0.5 + 0.5 * np.sin(art.v * 90.0 + art.noise("ledges", cells=6.0, octaves=2) * 3.0)
-        art.shade(layer, wall * smoothstep(0.85, 1.0, ledges), 0.25)
-        streaks = art.noise("varnish", cells=3.0, octaves=2, stretch=0.08)
-        streaks = smoothstep(0.62, 0.8, streaks) * smoothstep(0.42, 0.75, art.v)
-        art.tint(layer, wall * streaks, (60, 34, 30), 0.35)
-        art.light(layer, art.rim(wall, 0.0, 0.004, 0.6) * wall, p["sun"], 0.3)
-        haze(art, layer, p["haze"], 0.2, 0.7)
-        return layer
-    if layer_key == "near_background":
-        # Boulders and scrub on the gulch floor beside the line, and the
-        # telegraph poles that follow it.
-        rng = art.rand("gulch floor")
-        image, pen = art.drawing()
-        foot = 0.84
-        pen.rect(0.0, foot, 1.0, 1.0)
-        _boulders(pen, rng, foot + 0.005, 9, 0.012, 0.05)
-        for u in (0.1, 0.43, 0.76):
-            _pole(pen, u, foot, 0.34)
-        wire, wire_pen = art.drawing()
-        for a, b in ((0.1, 0.43), (0.43, 0.76), (0.76, 1.09), (-0.23, 0.1)):
-            wire_pen.curve((a, foot - 0.316), (b, foot - 0.316), 0.03, 0.0012)
-        body = art.mask_of(image)
-        layer = solid(art, body, p["rock_light"], p["rock_dark"], 0.6, 1.0, "gulch stones", 0.10)
-        art.put(layer, art.mask_of(wire, blur=0.3), (70, 50, 40), 0.8)
-        art.light(layer, art.rim(body, 0.0, 0.004, 0.5) * body, p["sun"], 0.3)
-        return layer
-    # The dust the train raises, low down.
-    layer = art.blank()
-    art.put(layer, fog(art, "train dust", 0.86, 0.08, cells=4.0), p["dust"], 0.35)
-    return layer
+    from .frontier_railway import paint
+
+    return paint(layer_key, art, RAILS)
 
 
 # ---------------------------------------------------------------------------
@@ -339,14 +287,9 @@ def siding_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
 
 
 def rails_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    """Scrub and stones flying past low down; a pole's crossarm at the top."""
-    rng = art.rand("rails scrub")
-    for _ in range(10):
-        u = rng.random()
-        r = rng.uniform(0.006, 0.016)
-        pen.ellipse(u, 0.70, r * 1.6, r)
-    pen.rect(0.55, 0.34, 0.6, 0.346)
-    pen.rect(0.574, 0.34, 0.578, 0.40)
+    from .frontier_railway import foreground
+
+    foreground(art, pen)
 
 
 def works_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
