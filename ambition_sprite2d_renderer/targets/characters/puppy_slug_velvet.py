@@ -5,7 +5,8 @@ than reskinning either existing puppy-slug target.  It is one coherent animal:
 
 * a continuous low slug mantle and ventral crawling foot,
 * two oversized floppy sensory ears,
-* one expressive puppy face integrated into the head,
+* one articulated puppy face and smaller dream-faces in the mantle,
+* nested eyes and contour rosettes anchored in the deforming skin,
 * a wagging paddle-tail grown from the mantle,
 * paw-like locomotor lobes with visible pad markings.
 
@@ -173,19 +174,19 @@ ACTOR_METADATA = {
 
 # Palette: deliberately unrelated to the jaundiced/brown existing variants.
 OUTLINE = "#241a31"
-BODY_DARK = "#593d7d"
-BODY_MID = "#8760b9"
-BODY_LIGHT = "#c5a2eb"
-BODY_GLEAM = "#eadcff"
-BELLY = "#f0d3c7"
+BODY_DARK = "#594368"
+BODY_MID = "#876caa"
+BODY_LIGHT = "#bda1d3"
+BODY_GLEAM = "#e3cfe8"
+BELLY = "#d5b9aa"
 BELLY_LIGHT = "#ffe8dd"
-EAR_OUTER = "#694894"
-EAR_INNER = "#ee8eae"
+EAR_OUTER = "#775687"
+EAR_INNER = "#b97194"
 EAR_GLEAM = "#ffc1d2"
-FRILL = "#67cfbd"
-FRILL_LIGHT = "#a9f1df"
-MUZZLE = "#f3cfba"
-MUZZLE_LIGHT = "#ffe8d6"
+FRILL = "#82b5ac"
+FRILL_LIGHT = "#c5d9bf"
+MUZZLE = "#dbbda1"
+MUZZLE_LIGHT = "#f1dcc2"
 NOSE = "#2a1a2c"
 EYE_WHITE = "#fff8ef"
 EYE_IRIS = "#e39a3d"
@@ -619,7 +620,8 @@ def _draw_ellipse(
 
 
 def _ear_shape(pose: Pose, near: bool) -> tuple[list[Point], list[Point], Point, Point]:
-    base_local = (15.5 if not near else 20.5, -12.0 if not near else -11.0)
+    base_local = (20.0 + pose.head_reach * .42 if not near else 23.5 + pose.head_reach * .42,
+                  (-12.0 if not near else -10.5) + pose.head_lift)
     base = _local_to_world(base_local, pose)
     back = _vector_to_world((-13.0 - pose.ear_sweep * 0.18, -6.5), pose)
     side = _vector_to_world((-3.0, 2.0), pose)
@@ -662,7 +664,8 @@ def _ear_shape(pose: Pose, near: bool) -> tuple[list[Point], list[Point], Point,
 
 
 def _tail_shape(pose: Pose) -> list[Point]:
-    root = _local_to_world((-37.0, -1.0), pose)
+    x, y = _centerline(pose)[1]
+    root = _local_to_world((x, y), pose)
     back = _vector_to_world((-11.0, -1.0), pose)
     up = _vector_to_world((0.0, -7.0), pose)
     wag = math.radians(pose.tail_wag)
@@ -689,7 +692,9 @@ def _tail_shape(pose: Pose) -> list[Point]:
 
 
 def _lobe_shape(pose: Pose, x: float, lift: float, near: bool) -> list[Point]:
-    base = _local_to_world((x, 10.0 - lift * 0.18), pose)
+    line = _centerline(pose)
+    nearest = min(line, key=lambda p: abs(p[0] - x))
+    base = _local_to_world((x, nearest[1] + 10.0 - lift * 0.18), pose)
     down = _vector_to_world((0.0, 8.0 - lift), pose)
     fore = _vector_to_world((6.5 if x > 0 else -5.5, 1.0), pose)
     tip = (base[0] + down[0] + fore[0], base[1] + down[1] + fore[1])
@@ -838,7 +843,8 @@ def _stage_tail_and_ears(stage: _Stage, pose: Pose) -> None:
     root = ((tail[0][0] + tail[-1][0]) / 2.0, (tail[0][1] + tail[-1][1]) / 2.0)
     _stage_leaf(
         stage, "tail", ("tail", _q(pose.death, 0.05)),
-        lambda c, f: _draw_poly(c, [f(p) for p in tail], BODY_DARK, OUTLINE, 1.5),
+        lambda c, f: (_draw_poly(c, [f(p) for p in tail], BODY_DARK, OUTLINE, 1.35),
+                      _draw_line(c, [f(p) for p in tail[2:10]], BODY_LIGHT, 1.25)),
         root, tail[11], "tail",
     )
     far_outer, far_inner, far_base, far_tip = _ear_shape(pose, near=False)
@@ -867,197 +873,286 @@ def _stage_lobes(stage: _Stage, pose: Pose) -> None:
         shape = _lobe_shape(pose, x, lift, near=False)
         base = ((shape[0][0] + shape[-1][0]) / 2.0, (shape[0][1] + shape[-1][1]) / 2.0)
         _stage_leaf(
-            stage, "far_lobes", ("far_lobe",),
+            stage, "far_lobes", ("far_lobe", _q(pose.stretch, .025), _q(pose.squash, .025)),
             lambda c, f, shape=shape: _draw_poly(c, [f(p) for p in shape], BODY_DARK, OUTLINE, 1.2),
             base, shape[9], f"far_lobe_{i}",
         )
     for i, (x, lift) in enumerate(near_specs):
         shape = _lobe_shape(pose, x, lift, near=True)
         base = ((shape[0][0] + shape[-1][0]) / 2.0, (shape[0][1] + shape[-1][1]) / 2.0)
-        _stage_leaf(
-            stage, "near_lobes", ("near_lobe",),
-            lambda c, f, shape=shape: _draw_poly(c, [f(p) for p in shape], BODY_MID, OUTLINE, 1.35),
-            base, shape[9], f"near_lobe_{i}",
-        )
-        # Paw-pad rosette: intrinsic anatomy, not a carried decoration.
-        tip = shape[len(shape) // 2 - 1]
-        stage.put(
-            "details",
-            ("pad",),
-            lambda c: _draw_ellipse(c, HOME, 2.4, 1.7, 0.0, PAD, OUTLINE, 0.75),
-            tip,
-            pose.angle,
-            f"pad_{i}",
-        )
+        def paint(c, f, shape=shape, base=base):
+            _draw_poly(c, [f(p) for p in shape], BODY_MID, OUTLINE, 1.2)
+            _draw_line(c, [f(p) for p in shape[2:8]], BODY_LIGHT, .9)
+            # Local +x runs down the lobe. Paw markings live *inside* it.
+            tip=f(shape[9]); length=tip[0]-HOME[0]
+            px=HOME[0]+length*.59; py=HOME[1]
+            _draw_ellipse(c,(px,py),1.55,2.,0,PAD,"#65405f",.55)
+            for dy in (-1.7,0.,1.7):
+                _draw_ellipse(c,(px+2.1,py+dy),.58,.65,0,EAR_GLEAM)
+        _stage_leaf(stage, "near_lobes", ("near_lobe", _q(pose.stretch,.025), _q(pose.squash,.025)),
+                    paint,base,shape[9],f"near_lobe_{i}")
+
+
+def _skin_point(pose: Pose, u: float, v: float, line=None) -> Point:
+    """Material coordinates: u follows the mantle, v spans its local radius."""
+    line = _centerline(pose, 65) if line is None else line
+    u = max(0., min(1., u))
+    i = min(63, max(0, int(u*64)))
+    f = u*64-i
+    a,b = line[i:i+2]
+    x,y = (_lerp(a[j],b[j],f) for j in (0,1))
+    dx,dy = b[0]-a[0],b[1]-a[1]
+    l = math.hypot(dx,dy) or 1.
+    r = _radius(u,pose)
+    return _local_to_world((x-dy/l*r*v,y+dx/l*r*v),pose)
+
+
+# Fixed locations and color families; never reseed per animation frame.
+# Large eyes give the texture a face-like reading at gameplay resolution.
+DREAM_EYES = (
+    (.13,-.02,.055,.23,0), (.25,-.43,.070,.29,1),
+    (.28,.34,.048,.21,2), (.41,-.12,.043,.25,2), (.50,-.09,.047,.28,0),
+    (.55,-.59,.043,.17,0), (.61,.46,.057,.21,1),
+    (.70,-.25,.065,.30,0), (.82,.28,.050,.19,2),
+    (.89,-.45,.040,.20,1), (.19,.55,.032,.14,2),
+)
+DREAM_COLORS = (
+    ("#866eab","#d0a1a6","#ebd1ae","#926936"),
+    ("#6f9293","#b4c0a6","#e9d9b3","#6d9d91"),
+    ("#8b638d","#c8a1c3","#e5cdb2","#b17b54"),
+)
 
 
 def _paint_body(c, pose: Pose) -> None:
-    """The body and its belly band (``pose`` is level, at ``HOME``)."""
-    _draw_poly(c, _body_outline(pose), BODY_MID, OUTLINE, 1.8)
-    _draw_poly(c, _body_outline(pose, inset=3.0), BODY_LIGHT, None)
-    # Dorsal gleam follows the creature's own axis and survives wall/ceiling
-    # rotation without becoming a fake lighting shadow.
-    gleam_local = _bezier(
-        (-27.0, -7.0),
-        (-10.0, -14.5),
-        (11.0, -16.0 + pose.head_lift * 0.35),
-        (27.0 + pose.head_reach * 0.25, -10.0 + pose.head_lift * 0.7),
-        24,
-    )
-    _draw_line(c, [_local_to_world(p, pose) for p in gleam_local], _rgba(BODY_GLEAM, 175), 2.0)
-    # Ventral foot / belly ribbon.  It is a solid anatomical band, never a
-    # detached ground ellipse.
-    lower_local = _bezier(
-        (-30.0, 8.0),
-        (-12.0, 16.0),
-        (13.0, 16.5),
-        (31.0 + pose.head_reach * 0.30, 8.0 + pose.head_lift * 0.2),
-        28,
-    )
-    upper_local = _bezier(
-        (31.0 + pose.head_reach * 0.30, 4.0 + pose.head_lift * 0.2),
-        (12.0, 10.5),
-        (-12.0, 10.0),
-        (-30.0, 5.0),
-        28,
-    )
-    _draw_poly(c, [_local_to_world(p, pose) for p in lower_local + upper_local], BELLY, OUTLINE, 1.15)
-    belly_gleam = _bezier((-20.0, 9.0), (-7.0, 13.0), (9.0, 13.0), (22.0, 8.5), 18)
-    _draw_line(c, [_local_to_world(p, pose) for p in belly_gleam], _rgba(BELLY_LIGHT, 190), 1.2)
+    """Paint a soft mantle in its deforming material coordinates.
+
+    The rosettes, small faces and eye glints follow the same surface as the
+    traveling body wave; nothing is stamped in screen coordinates.
+    """
+    _draw_poly(c, _body_outline(pose), BODY_MID, OUTLINE, 1.55)
+    line = _centerline(pose,65)
+    def sp(u,v): return _skin_point(pose,u,v,line)
+    def band(v0,v1,col):
+        us = [i/48 for i in range(1,48)]
+        _draw_poly(c,[sp(u,v0(u)) for u in us]+[sp(u,v1(u)) for u in reversed(us)],col)
+    band(lambda u:-.92,lambda u:.15+.08*math.sin(u*13),BODY_DARK)
+    band(lambda u:-.74+.06*math.sin(18*u),lambda u:.55+.05*math.cos(22*u),BODY_LIGHT)
+    band(lambda u:-.86,lambda u:-.66+.05*math.sin(u*24),"#9d82be")
+    band(lambda u:.63+.04*math.sin(25*u),lambda u:.93,BELLY)
+    _draw_line(c,[sp(i/36,.72+.05*math.sin(i*.7)) for i in range(2,35)],"#f4ddc4",.85)
+    # Small elongated islands of color, with nested contour rings rather than
+    # a grid of identical dots. A handful echo the dream eyes at finer scale.
+    for i in range(36):
+        u=.07+((i*37)%89)/100.
+        v=-.68+((i*19)%71)/55.
+        if any(((u-eu)/(ru*1.25))**2+((v-ev)/(rv*1.18))**2 < 1 for eu,ev,ru,rv,_ in DREAM_EYES):
+            continue
+        col = ("#9880b6","#d6b7d0","#9eb5ab","#d5b596")[i%4]
+        du=.011+.006*(i%3); dv=.06+.014*(i%4)
+        _draw_poly(c,[sp(u+du*math.cos(t*math.tau/16),v+dv*math.sin(t*math.tau/16)) for t in range(16)],col)
+    # Swirling, organic contours follow the local body wave, even on ceilings.
+    for j,(u,v,ru,rv,style) in enumerate(DREAM_EYES):
+        dark,mid,pale,iris=DREAM_COLORS[style]
+        def ring(scale, col, offset=0., ripple=0.):
+            pts=[]
+            for k in range(36):
+                a=math.tau*k/36
+                wob=1+ripple*math.sin(3*a+j*1.7)+ripple*.4*math.cos(5*a)
+                pts.append(sp(u+ru*scale*math.cos(a)*wob+offset,v+rv*scale*math.sin(a)*wob))
+            _draw_poly(c,pts,col)
+        ring(1.29,dark,ripple=.16)
+        ring(1.08,mid,ripple=.09)
+        ring(.84,pale,ripple=.04)
+        ring(.64,dark,ripple=.025)
+        # No white sclera floating on the skin: the orbit itself is a ring.
+        # Some eyes remain quietly closed while their neighbors look around.
+        shut = pose.eye_open <= .12 and j%3==0 or pose.death>.64+(j%3)*.09
+        if shut:
+            ring(.48,mid)
+            _draw_line(c,[sp(u-ru*.47,v),sp(u,v+rv*.09),sp(u+ru*.47,v)],OUTLINE,.75)
+        else:
+            look=.09*math.sin(pose.wave_phase*.7+j*1.61)+.028*pose.pupil_shift
+            ring(.48,iris,look*ru)
+            ring(.27,EYE_PUPIL,look*ru)
+            gl=sp(u+look*ru-ru*.16,v-rv*.17)
+            _draw_ellipse(c,gl,.65,.55,0,"#f8ebcb")
+        # A few broken filigree strokes concentric to the orbital ridge.
+        for phase in (0.4,3.6):
+            pts=[sp(u+ru*1.39*math.cos(phase+k*.13),v+rv*1.37*math.sin(phase+k*.13)) for k in range(9)]
+            _draw_line(c,pts,"#dfc3c2",.5)
+
+    # A pair of partial puppy faces emerge *inside* the eye-patterned skin.
+    # The existing rosettes become their eyes; their pale muzzles and tiny
+    # noses are surface patches, neither a second sprite nor a decal in world
+    # space. Unlike the dorsal buds they cannot detach from the soft mantle.
+    for u,v,du,dv,direction in ((.46,.23,.093,.21,1),(.72,.12,.069,.19,-1)):
+        def patch(cx,cy,rx,ry,col):
+            _draw_poly(c,[sp(cx+rx*math.cos(k*math.tau/24),cy+ry*math.sin(k*math.tau/24)) for k in range(24)],col)
+        # Muzzle emerges from the contour rings; a tiny lip crease follows it.
+        patch(u,v,du,dv,"#c6a5bc")
+        patch(u+direction*.011,v-.014,du*.75,dv*.72,"#ddc2ae")
+        patch(u+direction*du*.24,v-.035,du*.29,dv*.30,"#705069")
+        _draw_line(c,[sp(u-direction*du*.25,v+.07),sp(u,v+.10),sp(u+direction*du*.52,v+.055)],"#79566e",.62)
+    # Fractal suggestion at sub-eye scale: small, broken ridges and flecks
+    # weave the large motifs together without using unstable screen noise.
+    for i in range(30):
+        u=.075+(i*47%85)*.010
+        v=-.73+(i*31%45)*.026
+        if any(((u-eu)/(ru*1.33))**2+((v-ev)/(rv*1.33))**2 < 1 for eu,ev,ru,rv,_ in DREAM_EYES):
+            continue
+        _draw_line(c,[sp(u-.012,v+.035),sp(u,v-.013),sp(u+.014,v+.022)],
+                   ("#967caa","#e2c6d0","#acc3b0")[i%3],.47)
 
 
 def _stage_body(stage: _Stage, pose: Pose) -> None:
     level = _level(pose)
-    # Keyed in steps a reader cannot tell apart at frame size: the wave's
-    # phase in steps that move the body by half a pixel at its amplitude.
-    phase_step = 0.5 / max(0.5, pose.wave)
-    key = ("body", round(pose.wave_phase / phase_step) if pose.wave > 0.05 else 0) + tuple(
-        _q(v, step) for v, step in (
-            (pose.stretch, 0.015), (pose.squash, 0.02), (pose.wave, 0.1),
-            (pose.head_lift, 0.25), (pose.head_reach, 0.25), (pose.death, 0.02),
-        )
-    )
+    # A changing soft-body raster is a local flipbook part. The surrounding
+    # anatomy is still independently placed and interpolated.
+    key = ("body", pose.wave_phase, pose.eye_open, pose.pupil_shift,
+           pose.stretch, pose.squash, pose.wave, pose.head_lift,
+           pose.head_reach, pose.death)
     stage.put("body", key, lambda c: _paint_body(c, level), pose.center, pose.angle, "body")
 
 
+def _dream_bud(c, size: float, blink: bool, variant: int) -> None:
+    x,y=HOME
+    # A left-facing face, a frontal puppy, and a right-facing puppy: the
+    # repeated dogs have the same color vocabulary but distinct morphologies.
+    turn=(-.90,0.,.85)[variant]
+    def pt(dx,dy): return x+size*dx,y+size*dy
+    def ellipse(dx,dy,rx,ry,color,edge=None,stroke=.7,angle=0.):
+        _draw_ellipse(c,pt(dx,dy),size*rx,size*ry,angle,color,edge,stroke)
+    def poly(points,col,edge=None,stroke=.7):
+        _draw_poly(c,[pt(*p) for p in points],col,edge,stroke)
+    fill=("#bb9aaf","#c7aa99","#b0afad")[variant]
+    # Deep, broad roots overlap the mantle, like a face coalescing from fur.
+    poly([(-6,2),(-7,-4),(-6,-7.4),(-2.5,-6),(3,-6),(6,-8),(7,-4),(6.5,1.8)],BODY_DARK,OUTLINE,.85)
+    ellipse(-.8,-2.3,5.6,5.7,fill,OUTLINE,.65)
+    ellipse(-4.3,-4.0,2.05,3.0,"#876780",OUTLINE,.6,angle=-28)
+    ellipse(-4.6,-4.2,1.1,1.9,EAR_INNER,None,angle=-28)
+    ellipse(3.6,-4.7,1.8,2.8,BODY_DARK,OUTLINE,.5,angle=26)
+    for dx, factor in ((-2.0,1.-.40*max(turn,0)),(2.2,1.-.40*max(-turn,0))):
+        dx+=turn*1.25
+        if blink:
+            _draw_line(c,[pt(dx-1,-3.7),pt(dx,-3.45),pt(dx+1,-3.7)],OUTLINE,.6)
+        else:
+            ellipse(dx,-3.9,1.55*factor,1.55,MUZZLE_LIGHT,OUTLINE,.45)
+            ellipse(dx+.27*turn,-3.8,.90*factor,1.04,"#775e47")
+            ellipse(dx+.27*turn,-3.8,.58*factor,.71,NOSE)
+            ellipse(dx-.24,-4.25,.31,.30,BODY_GLEAM)
+    ellipse(2.9*turn,-.65,3.4,2.35,MUZZLE_LIGHT,OUTLINE,.55)
+    ellipse(3.75*turn,-1.45,1.45,1.,NOSE)
+    _draw_line(c,[pt(2.9*turn-1.3,.15),pt(2.9*turn,.75),pt(2.9*turn+1.5,.35)],OUTLINE,.55)
+    # The bottom of the face dissolves into a collar of mantle color.
+    poly([(-5,1.0),(-2.8,2.0),(-1.5,1.4),(.5,3),(2.7,1.6),(5.2,1.0),(6.5,3.4),(0,4.4),(-6,3.2)],BODY_MID)
+    _draw_line(c,[pt(-4,2.7),pt(-1.8,3.2),pt(0,2.8),pt(2.3,3.1),pt(4.5,2.6)],BODY_LIGHT,.7)
+
+
 def _stage_dorsal(stage: _Stage, pose: Pose) -> None:
-    level = _level(pose)
-    for i, x in enumerate((-18.0, -3.0, 12.0)):
-        base = _local_to_world((x, -11.5), level)
-
-        def paint(c, base=base, i=i) -> None:
-            up = _vector_to_world((0.0, -7.0 * level.frill_spread), level)
-            side = _vector_to_world((4.2, 0.0), level)
-            f = _to_local(base, 0.0)
-            tip = (base[0] + up[0], base[1] + up[1])
-            leaf = _bezier(
-                (base[0] - side[0], base[1] - side[1]),
-                (base[0] - side[0] * 1.15 + up[0] * 0.45, base[1] - side[1] * 1.15 + up[1] * 0.45),
-                (tip[0] - side[0] * 0.35, tip[1] - side[1] * 0.35),
-                tip,
-                8,
-            ) + _bezier(
-                tip,
-                (tip[0] + side[0] * 0.35, tip[1] + side[1] * 0.35),
-                (base[0] + side[0] * 1.15 + up[0] * 0.45, base[1] + side[1] * 1.15 + up[1] * 0.45),
-                (base[0] + side[0], base[1] + side[1]),
-                8,
-            )
-            _draw_poly(c, [f(p) for p in leaf], FRILL, OUTLINE, 1.1)
-            mid = ((base[0] + tip[0]) * 0.5, (base[1] + tip[1]) * 0.5)
-            _draw_line(c, [f(base), f(mid), f(tip)], _rgba(FRILL_LIGHT, 210 - i * 16), 0.85)
-
-        key = ("frill", i, _q(pose.frill_spread * pose.squash, 0.04), _q(pose.stretch, 0.04))
-        stage.put("dorsal", key, paint, _local_to_world((x, -11.5), pose), pose.angle, f"frill_{i}")
+    # Alternate protruding faces and a half-submerged ocular frill. The
+    # surface point (rather than a static x/y) is shared with the mantle.
+    for i,(u,base_size) in enumerate(((.29,.84),(.49,1.04),(.68,.72))):
+        size=max(.25,base_size*pose.frill_spread*(1.-.58*pose.death))
+        anchor=_skin_point(pose,u,-.80)
+        wink=pose.eye_open<=.12 and i!=1 or pose.death>.45+i*.12
+        tilt=pose.angle+math.sin(pose.wave_phase+i*1.5)*5
+        key=("dream_bud",i,round(size,3),wink)
+        stage.put("dorsal",key,lambda c,size=size,wink=wink,i=i:_dream_bud(c,size,wink,i),anchor,tilt,f"frill_{i}")
 
 
 def _head_center(pose: Pose) -> Point:
     return _local_to_world((29.0 + pose.head_reach * 0.42, -1.5 + pose.head_lift), pose)
 
 
-def _paint_head(c, pose: Pose) -> None:
-    """The head and muzzle (``pose`` level, its head centre at ``HOME``)."""
-    head_center = _head_center(pose)
-    # The head overlaps the continuous mantle with the same palette, so it reads
-    # as one body rather than a dog-face sticker.
-    _draw_ellipse(c, head_center, 18.5 * pose.stretch, 15.5 * pose.squash, pose.angle - 2.0, BODY_LIGHT, OUTLINE, 1.55)
-    muzzle_center = _local_to_world((41.0 + pose.head_reach * 0.72, 3.0 + pose.head_lift), pose)
-    if pose.mouth_open < 0.08:
-        _draw_ellipse(c, muzzle_center, 10.8, 7.2, pose.angle, MUZZLE, OUTLINE, 1.25)
-    else:
-        jaw_gap = 5.0 * pose.mouth_open
-        upper = _local_to_world((41.5 + pose.head_reach * 0.72, 0.0 + pose.head_lift), pose)
-        lower = _local_to_world((40.5 + pose.head_reach * 0.68, 5.0 + jaw_gap + pose.head_lift), pose)
-        _draw_ellipse(c, upper, 10.7, 5.4, pose.angle - 4.0, MUZZLE, OUTLINE, 1.2)
-        _draw_ellipse(c, lower, 9.7, 4.8, pose.angle + 9.0, MUZZLE, OUTLINE, 1.2)
-        mouth_center = _local_to_world((44.0 + pose.head_reach * 0.75, 5.0 + jaw_gap * 0.45 + pose.head_lift), pose)
-        _draw_ellipse(c, mouth_center, 7.2, 3.0 + jaw_gap * 0.42, pose.angle, NOSE, OUTLINE, 0.9)
+def _head_point(x: float, y: float, flatten: float=1.) -> Point:
+    return HOME[0]+x, HOME[1]+y*flatten
 
 
-def _paint_face_details(c, pose: Pose) -> None:
-    """Tongue, tooth, eyes, nose, mouth and follicles (``pose`` level, its head
-    centre at ``HOME``)."""
-    if pose.mouth_open >= 0.08:
-        jaw_gap = 5.0 * pose.mouth_open
-        if pose.tongue > 0.02:
-            tongue_center = _local_to_world((46.0 + pose.head_reach * 0.75, 7.0 + jaw_gap * 0.48 + pose.head_lift), pose)
-            _draw_ellipse(c, tongue_center, 4.0, 1.5 + 2.0 * pose.tongue, pose.angle + 5.0, TONGUE, OUTLINE, 0.8)
-        tooth = _local_to_world((47.0 + pose.head_reach * 0.75, 2.8 + pose.head_lift), pose)
-        tooth_vec = _vector_to_world((0.0, 4.1), pose)
-        tooth_side = _vector_to_world((2.1, 0.0), pose)
-        _draw_poly(
-            c,
-            [
-                (tooth[0] - tooth_side[0], tooth[1] - tooth_side[1]),
-                (tooth[0] + tooth_side[0], tooth[1] + tooth_side[1]),
-                (tooth[0] + tooth_vec[0], tooth[1] + tooth_vec[1]),
-            ],
-            TOOTH,
-            OUTLINE,
-            0.7,
-        )
-    # Two eyes in a clear three-quarter face.  The far eye is smaller but never
-    # omitted, preventing the frontal-cyclops failure seen in other sprites.
-    far_eye = _local_to_world((29.0 + pose.head_reach * 0.45, -6.0 + pose.head_lift), pose)
-    near_eye = _local_to_world((35.5 + pose.head_reach * 0.55, -5.2 + pose.head_lift), pose)
-    for center, rx, ry, shift_scale in ((far_eye, 3.6, 4.3, 0.65), (near_eye, 4.5, 5.1, 1.0)):
-        if pose.eye_open <= 0.12:
-            axis = _vector_to_world((3.0, 0.0), pose)
-            _draw_line(c, [(center[0] - axis[0], center[1] - axis[1]), (center[0] + axis[0], center[1] + axis[1])], EYE_PUPIL, 1.2)
-            continue
-        _draw_ellipse(c, center, rx, max(0.8, ry * pose.eye_open), pose.angle, EYE_WHITE, OUTLINE, 0.9)
-        shift = _vector_to_world((pose.pupil_shift * shift_scale, 0.2), pose)
-        iris = (center[0] + shift[0], center[1] + shift[1])
-        _draw_ellipse(c, iris, rx * 0.56, ry * 0.58, pose.angle, EYE_IRIS, None)
-        _draw_ellipse(c, iris, rx * 0.28, ry * 0.40, pose.angle, EYE_PUPIL, None)
-        _draw_ellipse(c, (iris[0] - 1.0, iris[1] - 1.3), 0.75, 0.75, 0.0, EYE_WHITE, None)
-    nose = _local_to_world((50.0 + pose.head_reach * 0.78, 1.4 + pose.head_lift), pose)
-    _draw_ellipse(c, nose, 3.5, 3.0, pose.angle, NOSE, OUTLINE, 0.8)
-    nose_glint = _local_to_world((49.0 + pose.head_reach * 0.78, 0.2 + pose.head_lift), pose)
-    _draw_ellipse(c, nose_glint, 0.8, 0.6, pose.angle, BODY_GLEAM, None)
-    if pose.mouth_open < 0.08:
-        mouth_a = _local_to_world((44.0 + pose.head_reach * 0.72, 6.0 + pose.head_lift), pose)
-        mouth_b = _local_to_world((49.0 + pose.head_reach * 0.75, 5.0 + pose.head_lift), pose)
-        _draw_line(c, [mouth_a, mouth_b], OUTLINE, 1.1)
-    # Three small cheek follicles keep the muzzle organic without reading as
-    # detached particles or a decorative prop.
-    for i in range(3):
-        follicle = _local_to_world((43.0 + i * 2.3 + pose.head_reach * 0.7, 2.0 + (i % 2) * 1.5 + pose.head_lift), pose)
-        _draw_ellipse(c, follicle, 0.55, 0.55, 0.0, EAR_INNER, None)
+def _paint_head(c, flatten: float) -> None:
+    """One continuous puppy skull with an irregular cheek-to-mantle join."""
+    def poly(points,col,edge=None,w=1.):
+        _draw_poly(c,[_head_point(x,y,flatten) for x,y in points],col,edge,w)
+    def curve(a,b,d,e): return _bezier(a,b,d,e,16)
+    def ellipse(x,y,rx,ry,col,edge=None,w=.8,angle=0.):
+        _draw_ellipse(c,_head_point(x,y,flatten),rx,ry*flatten,angle,col,edge,w)
+    skull=(curve((-15,9),(-21,-1),(-15,-15),(-4,-15.6))+
+           curve((-4,-15.6),(6,-17),(12,-11),(13,-5.5))+
+           curve((13,-5.5),(16,-3.8),(20,-2.6),(23,-.8))+
+           curve((23,-.8),(25,2),(22,7),(15.4,8.0))+
+           curve((15.4,8),(8.2,9),(7.4,14),(-2,14))+
+           curve((-2,14),(-7,14),(-11,11),(-15,9)))
+    poly(skull,BODY_LIGHT,OUTLINE,1.35)
+    poly(curve((-14,-8),(-9,-15),(2,-16),(7,-11))+
+         curve((7,-11),(1,-10),(-3,-6),(-6,4))+
+         curve((-6,4),(-10,11),(-15,6),(-16,1)),"#a18ab9")
+    # Warm muzzle blends into the cheek. The lip contour is the skull's
+    # lower silhouette; the only separate lower mouth piece is the jaw.
+    muzzle=curve((1,1),(6,-3),(9,-5),(14,-4.3))+curve((14,-4.3),(18,-3),(22,-2),(23,-.5))+curve((23,-.5),(24,4),(20,7),(14.8,7.4))+curve((14.8,7.4),(8.3,8.2),(3,9),(1,4))
+    poly(muzzle,MUZZLE)
+    poly(curve((4,0),(8,-2.4),(12,-4),(17,-2.3))+curve((17,-2.3),(13,-.8),(12,1.6),(8.5,2.1))+curve((8.5,2.1),(6,2.5),(5,1.7),(4,0)),MUZZLE_LIGHT)
+    ellipse(21.5,.35,3.6,2.8,NOSE,OUTLINE,.7,angle=9)
+    ellipse(20.5,-.65,1.2,.55,"#917c92")
+    # Layered ear-side cheek swirls echo the orbit rosettes in the mantle.
+    for x,y,rx,ry in ((-11,1.5,3.5,2.8),(-8,7,2.6,1.7)):
+        ellipse(x,y,rx,ry,"#8b759e")
+        ellipse(x,y,rx*.75,ry*.67,"#cfadd0")
+        ellipse(x,y,rx*.35,ry*.37,"#96719a")
+    # A smaller eye is only half-resolved in the cheek's spiral, as in
+    # the early feature-visualization images; the main eyes remain dominant.
+    ellipse(-10.6,1.8,2.5,1.75,"#d2bbc1")
+    ellipse(-10.3,1.7,1.33,1.23,"#ad805b")
+    ellipse(-10.2,1.7,.65,.78,EYE_PUPIL)
+    ellipse(-10.6,1.25,.33,.29,BODY_GLEAM)
+    for x,y in ((12,4.1),(15,3.5),(17.3,4.6)):
+        ellipse(x,y,.55,.45,"#a77b7e")
+    _draw_line(c,[_head_point(x,y,flatten) for x,y in ((3,6.8),(6,8.0),(9,8.0),(13,7.2),(18,6.5),(22,4.6))],"#493649",.85)
+
+
+def _paint_jaw(c, flatten: float) -> None:
+    # Local origin is the actual hinge under the cheek. Tongue is inside the
+    # jaw, and never a stretched texture connecting the upper and lower lips.
+    def pts(seq): return [_head_point(x,y,flatten) for x,y in seq]
+    jaw=(_bezier((-2,-1),(2,-2.7),(13,-1.8),(20,-2.8),12)+
+         _bezier((20,-2.8),(22,-2),(20,3),(15.5,3.6),12)+
+         _bezier((15.5,3.6),(5,5.8),(0,3.2),(-2,-1),12))
+    _draw_poly(c,pts(jaw),MUZZLE,OUTLINE,1.1)
+    tongue=_bezier((3,-.6),(7,-2),(14,-2.7),(16,-1.6),12)+_bezier((16,-1.6),(14,0),(7,1.1),(3,-.6),12)
+    _draw_poly(c,pts(tongue),TONGUE,"#975a80",.5)
+    _draw_line(c,pts(((7,-.6),(12,-.9),(15,-1.4))),"#f8aabc",.55)
+
+
+def _paint_eyes(c, openness: float, shift: float, flatten: float) -> None:
+    for x,y,rx,ry,weight in ((-1.8,-6.1,3.6,4.2,.65),(7.0,-5.2,4.6,4.8,1.)):
+        def oval(dx,dy,ax,ay,col,edge=None,w=.8,angle=0.):
+            _draw_ellipse(c,_head_point(x+dx,y+dy,flatten),ax,ay*flatten,angle,col,edge,w)
+        # Fur brow and orbital pigment, not two pasted-on white discs.
+        oval(-.25,-.25,rx+1.05,ry+1.1,"#8b719e",angle=-12)
+        _draw_line(c,[_head_point(x-rx*.85,y-ry-.8,flatten),_head_point(x,y-ry-1.5,flatten),_head_point(x+rx*.7,y-ry-.9,flatten)],BODY_DARK,1.)
+        if openness<=.12:
+            oval(0,0,rx,ry*.68,BODY_LIGHT)
+            _draw_line(c,[_head_point(x-rx,y,flatten),_head_point(x,y+1,flatten),_head_point(x+rx,y-.2,flatten)],OUTLINE,1.15)
+        else:
+            ry*=max(.23,openness)
+            oval(0,0,rx,ry,EYE_WHITE,OUTLINE,.8)
+            sx=max(-rx*.21,min(rx*.21,shift*.60*weight))
+            oval(sx,.05,rx*.70,ry*.84,EYE_IRIS,"#82533d",.55)
+            oval(sx+.1,.1,rx*.37,ry*.56,EYE_PUPIL)
+            oval(sx-.7,-ry*.33,.8,.7,"#fff3d6")
 
 
 def _stage_face(stage: _Stage, pose: Pose) -> None:
-    # The head piece's pose: level, with its head centre at HOME.
-    # In steps a reader cannot tell apart at frame size: each step is a piece.
-    shape = (_q(pose.stretch, 0.05), _q(pose.squash, 0.05), _q(pose.head_reach, 0.5), _q(pose.mouth_open, 0.05))
-    level = replace(_level(pose), stretch=shape[0], squash=shape[1], head_reach=shape[2], mouth_open=shape[3])
-    shift = _head_center(level)
-    head = replace(level, center=(2 * HOME[0] - shift[0], 2 * HOME[1] - shift[1]))
-    anchor = _head_center(pose)
-    stage.put("face", ("head",) + shape, lambda c: _paint_head(c, head), anchor, pose.angle, "head")
-    looks = (_q(pose.eye_open, 0.1), _q(pose.pupil_shift, 0.25), _q(pose.tongue, 0.1))
-    details = replace(head, eye_open=looks[0], pupil_shift=looks[1], tongue=looks[2])
-    stage.put("details", ("face_details",) + shape + looks, lambda c: _paint_face_details(c, details), anchor, pose.angle, "face_details")
+    # A single rotating jaw, two independently changing eyes, and one skull.
+    # The visible jaw gap is empty space, not a changing ellipse of black.
+    anchor=_head_center(pose)
+    flatten=round(1.-.43*pose.death,3)
+    hinge=(-.5,5.3*flatten)
+    a=math.radians(pose.angle)
+    jaw_at=(anchor[0]+hinge[0]*math.cos(a)-hinge[1]*math.sin(a),
+            anchor[1]+hinge[0]*math.sin(a)+hinge[1]*math.cos(a))
+    stage.put("face",("jaw",flatten),lambda c:_paint_jaw(c,flatten),jaw_at,pose.angle+27*pose.mouth_open,"jaw")
+    stage.put("face",("head",flatten),lambda c:_paint_head(c,flatten),anchor,pose.angle,"head")
+    looks=(_q(pose.eye_open,.1),_q(pose.pupil_shift,.25))
+    stage.put("details",("eyes",flatten)+looks,lambda c:_paint_eyes(c,looks[0],looks[1],flatten),anchor,pose.angle,"face_details")
 
 
 def _stage_motion_front(stage: _Stage, pose: Pose, animation: str) -> None:
@@ -1101,10 +1196,19 @@ def render_canonical(out_dir: str | Path, **opts) -> Path:
     )
 
 
+TRACK_PARENTS = {
+    "head": "body", "jaw": "head", "face_details": "head",
+    "tail": "body", "far_ear": "head", "near_ear": "head",
+    **{f"frill_{i}": "body" for i in range(3)},
+    **{f"{side}_lobe_{i}": "body" for side in ("far", "near") for i in range(2)},
+}
+TWEEN_ROWS = ["idle", "walk", "wall_walk", "ceiling_walk"]
+
+
 def render(out_dir: str | Path, **opts) -> list[Path]:
     del opts
     frame_transform: dict = {}
-    outputs = build_sheet(parts=True, 
+    outputs = build_sheet(parts=True, track_parents=TRACK_PARENTS, tween_rows=TWEEN_ROWS, 
         frame_transform_out=frame_transform,
         target=TARGET_NAME,
         rows=ROWS,
@@ -1129,16 +1233,10 @@ def render(out_dir: str | Path, **opts) -> list[Path]:
             }
         },
     )
-    parts = publish_rig_flipbook(TARGET_NAME, ROWS, render_frame, outputs, frame_transform, Path(out_dir))
-    return [
-        outputs["canonical"],
-        outputs["canonical_transparent"],
-        outputs["spritesheet"],
-        outputs["yaml"],
-        outputs["ron"],
-        outputs["actor"],
-        outputs["preview"],
-    ] + list(parts.values())
+    parts = publish_rig_flipbook(TARGET_NAME, ROWS, render_frame, outputs, frame_transform, Path(out_dir),
+                                 tween_rows=TWEEN_ROWS, track_parents=TRACK_PARENTS)
+    return [outputs[k] for k in ("canonical", "canonical_transparent", "spritesheet", "yaml", "ron", "actor", "preview")
+            if outputs.get(k) is not None] + list(parts.values())
 
 
 __all__ = [
