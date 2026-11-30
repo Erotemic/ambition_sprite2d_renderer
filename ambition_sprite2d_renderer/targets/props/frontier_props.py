@@ -143,6 +143,35 @@ def door_surround(c, x0, x1, floor, h=104):
     c.put(c.mask(box(x0 - 8, floor - h, x1 + 8, floor - h + 1.2)), mix(TIMBER, (255, 230, 190), 0.35))
 
 
+def signboard(c, x0, y0, x1, y1, board, trim, tag, *, bolts=True, accent=None):
+    """A painted board sign with a framed edge and scuffed face.
+
+    The rooms carry the actual label text; this adds the carpentry and a
+    readable sign field under it.
+    """
+    m = c.mask(box(x0, y0, x1, y1))
+    c.put(m, board)
+    c.tone(m * (c.noise((tag, 'grain'), max(2, (x1 - x0) / 18), 2, 3) - 0.5), 0.18)
+    c.tone(m * np.clip((c.y - y0) / max(1.0, y1 - y0), 0, 1), -0.08)
+    c.put(c.mask(lambda p: (p.rect(x0, y0, x1, y0 + 3), p.rect(x0, y1 - 3, x1, y1),
+                            p.rect(x0, y0, x0 + 3, y1), p.rect(x1 - 3, y0, x1, y1))), trim)
+    c.put(c.mask(box(x0 + 3, y0 + 3, x1 - 3, y0 + 4.4)), mix(trim, (255, 240, 210), 0.45))
+    if accent is not None:
+        c.put(c.mask(lambda p: (p.rect(x0 + 12, y0 + 8, x1 - 12, y0 + 11), p.rect(x0 + 12, y1 - 11, x1 - 12, y1 - 8))), accent, 0.85)
+    if bolts:
+        pts = [(x0 + 10, y0 + 8), (x1 - 10, y0 + 8), (x0 + 10, y1 - 8), (x1 - 10, y1 - 8)]
+        c.put(c.mask(lambda p: [p.ellipse(x, y, 2.2) for x, y in pts]), (56, 52, 50), 0.9)
+        c.put(c.mask(lambda p: [p.ellipse(x - 0.5, y - 0.6, 1.4) for x, y in pts]), STEEL_LIGHT, 0.85)
+
+
+def hitching_rail(c, x0, x1, y, ground):
+    """A simple hitching rail in front of a building."""
+    for x in np.arange(x0, x1 + 1, 44):
+        post(c, x, y, ground, 5, TIMBER)
+    c.put(c.mask(box(x0, y, x1, y + 4)), TIMBER)
+    c.put(c.mask(box(x0, y, x1, y + 1.3)), mix(TIMBER, (255, 232, 196), 0.25))
+
+
 def neon(c, pts, colour, w=1.6):
     """A tube of gas light: the tube, and its glow on the wall behind."""
     c.light(c.mask(lambda p: p.line(pts, w * 6), blur=4), colour, 0.55)
@@ -315,6 +344,8 @@ def saloon_front(c, k):
     x0, x1, top, g = 160, 640, 200, BOARDWALK
     k.ground = g
     false_front(c, k, x0, x1, top, g, SIDING_RED, "saloon", step=60)
+    signboard(c, 238, 220, 562, 268, (106, 48, 34), (226, 202, 160), "saloon_sign", accent=(186, 88, 58))
+    c.put(c.mask(lambda p: [p.ring(x, 244, 7, 1.8) for x in (270, 530)]), (226, 202, 160), 0.9)
     for cx in (230, 330, 470, 570):
         k.window(cx, 300, 34, 56, "rect", lit=0.35, frame=(220, 200, 160), tag=("saloon_up", cx))
     # The balcony rail of the upper floor (art only: the porch roof is the walk).
@@ -333,6 +364,9 @@ def saloon_front(c, k):
     neon(c, [(gx - 12, gy + 12), (gx + 12, gy + 12)], NEON_PINK)
     neon(c, [(gx + 26, gy - 20), (gx + 30, gy - 10), (gx + 26, gy - 4), (gx + 22, gy - 10), (gx + 26, gy - 20)], NEON_TEAL, 1.2)
     porch(c, k, 208, 608, PORCH, g, [214, 340, 470, 602], "saloon")
+    hitching_rail(c, 234, 336, g - 28, g)
+    c.put(c.mask(lambda p: [p.ellipse(x, 468, 4, 6) for x in (286, 546)]), GLOW, 0.8)
+    c.light(c.mask(lambda p: [p.ellipse(x, 470, 12, 18) for x in (286, 546)], blur=6), GLOW, 0.25)
     barrel(c, 186, g, 16, 22)
 
 
@@ -342,6 +376,7 @@ def store_front(c, k):
     x0, x1, top, g = 648, 1120, 240, BOARDWALK
     k.ground = g
     false_front(c, k, x0, x1, top, g, SIDING_BLUE, "store")
+    signboard(c, 710, 258, 1058, 304, (92, 104, 112), (228, 216, 184), "store_sign", accent=(208, 164, 96))
     for cx in (720, 880, 1040):
         k.window(cx, 300, 40, 50, "rect", lit=0.15, tag=("store_up", cx))
     for cx in (730, 1020):
@@ -352,6 +387,7 @@ def store_front(c, k):
     c.put(c.mask(lambda p: (p.ellipse(700, g - 34, 10, 6), p.ring(1000, g - 40, 8, 2.4))), (60, 60, 64))
     c.put(c.mask(box(1030, g - 54, 1046, g - 28)), HULL_ORANGE)
     porch(c, k, 672, 1072, PORCH, g, [678, 810, 940, 1066], "store")
+    hitching_rail(c, 738, 840, g - 28, g)
     crate(c, 1080, g - 26, 1110, g, PLANK)
     crate(c, 1084, g - 46, 1106, g - 26, PLANK_LIGHT)
     k.awning(700, 780, 512, 10, ((230, 220, 196), (86, 120, 132)), tag="store_aw")
@@ -369,6 +405,8 @@ def water_tower(c, k):
     for ya, yb in ((TOWER + 10, TOWER + 110), (TOWER + 110, TOWER + 210)):
         c.put(c.mask(lambda p: (p.line([(1214, ya), (1426, yb)], 3), p.line([(1426, ya), (1214, yb)], 3))), scale(TIMBER, 0.9))
     # The tank: staves, iron hoops, a conical lid, the spout.
+    c.put(c.mask(box(1280, 316, 1360, 336)), (118, 74, 48), 0.95)
+    c.put(c.mask(box(1284, 320, 1356, 323)), PLANK_LIGHT)
     tx0, tx1, ttop = 1226, 1414, 268
     staves = c.mask(box(tx0, ttop, tx1, TOWER))
     planks(c, None, tx0, ttop, tx1, TOWER, (120, 84, 56), step=8.0, vertical=True, tag="tank")
@@ -380,6 +418,8 @@ def water_tower(c, k):
     c.alpha[:] = np.where((c.y < ttop) & (c.y > ttop - 56) & (lid < 0.5), 0, c.alpha)
     c.put(lid * c.mask(box(tx0 - 8, ttop - 2, tx1 + 8, ttop + 2)), (70, 66, 62))
     c.put(c.mask(lambda p: p.line([(tx1, 360), (tx1 + 26, 372), (tx1 + 26, 420)], 3)), STEEL_DARK)
+    c.put(c.mask(lambda p: p.line([(1208, 392), (1208, 292), (1228, 292)], 2.0)), STEEL_DARK)
+    c.put(c.mask(lambda p: [p.rect(1200, y, 1216, y + 3) for y in np.arange(312, 390, 14)]), STEEL_LIGHT)
     # The walk round its foot.
     deck_edge(c, 1200, 1440, TOWER, PLANK_LIGHT)
     c.put(c.mask(lambda p: ([p.rect(x, TOWER - 18, x + 1.4, TOWER) for x in np.arange(1202, 1440, 16)], p.rect(1200, TOWER - 19, 1440, TOWER - 17))), TIMBER)
@@ -387,6 +427,8 @@ def water_tower(c, k):
     post(c, 1080, 432, g, 6)
     post(c, 1560, 432, g, 6)
     board = c.mask(box(1056, 432, 1584, 548))
+    c.put(c.mask(box(1186, 404, 1454, 430)), (90, 66, 48))
+    c.put(c.mask(box(1190, 408, 1450, 411)), PLANK_LIGHT)
     c.put(board, (91, 68, 50))
     c.tone(board * (c.noise("ordinance", 20, 4, 3) - 0.5), 0.2)
     c.put(c.mask(lambda p: (p.rect(1056, 432, 1584, 435), p.rect(1056, 545, 1584, 548), p.rect(1056, 432, 1059, 548), p.rect(1581, 432, 1584, 548))), PLANK)
@@ -403,6 +445,7 @@ def livery_front(c, k):
     eave = 330
     barn = c.mask(lambda p: p.poly([(x0, g), (x0, eave), (x0 + 70, 230), (1878, 178), (x1 - 70, 230), (x1, eave), (x1, g)]))
     planks(c, None, x0, 178, x1, g, (156, 70, 50), step=7.0, vertical=True, tag="barn")
+    signboard(c, 1714, 250, 2040, 294, (114, 58, 40), (232, 222, 200), "livery_sign", accent=(186, 138, 84))
     c.alpha[:] = c.alpha * barn
     c.tone(barn * np.clip((c.y - 178) / (g - 178), 0, 1), -0.14)
     roof = c.mask(lambda p: p.line([(x0 - 10, eave + 6), (x0 + 70, 230), (1878, 172), (x1 - 70, 230), (x1 + 10, eave + 6)], 9))
@@ -424,6 +467,7 @@ def livery_front(c, k):
     for cx in (1700, 2056):
         k.window(cx, 380, 36, 40, "rect", lit=0.2, tag=("barn_w", cx))
     porch(c, k, 1664, 2096, PORCH, g, [1670, 1760, 2000, 2090], "livery")
+    hitching_rail(c, 1738, 1850, g - 26, g)
     # A saddle on the rail by the door; a horseshoe over it.
     c.put(c.mask(lambda p: p.rect(1700, g - 40, 1760, g - 36)), TIMBER)
     c.put(c.mask(lambda p: p.poly([(1708, g - 40), (1752, g - 40), (1744, g - 56), (1716, g - 56)])), (120, 66, 38))
@@ -436,11 +480,13 @@ def assay_front(c, k):
     x0, x1, top, g = 2148, 2648, 280, BOARDWALK
     k.ground = g
     k.wall(x0, top, x1, g, ADOBE, "plaster", tag="assay")
+    c.put(c.mask(box(x0, g - 18, x1, g)), mix(ADOBE, TIMBER, 0.28), 0.9)
     cx = (x0 + x1) / 2
     c.put(c.mask(lambda p: p.poly([(x0, top), (x0 + 80, top), (x0 + 80, top - 20), (cx - 60, top - 20), (cx - 60, top - 40),
                                    (cx + 60, top - 40), (cx + 60, top - 20), (x1 - 80, top - 20), (x1 - 80, top), (x1, top), (x1, top + 4), (x0, top + 4)])), ADOBE)
     c.put(c.mask(lambda p: [p.rect(x, top + 30, x + 10, top + 36) for x in np.arange(x0 + 20, x1 - 20, 40)]), TIMBER)
     k.eave_shade(x0, x1, top + 36, 6)
+    signboard(c, 2234, 294, 2566, 340, (140, 108, 74), (222, 194, 150), "assay_sign", accent=(92, 126, 124))
     for cx_ in (2240, 2560):
         k.window(cx_, 360, 46, 60, "arch", lit=0.25, frame=(200, 170, 130), tag=("assay_w", cx_))
     k.window(2400, 520, 120, 64, "rect", lit=0.4, bars=False, frame=(200, 170, 130), tag="assay_low")
@@ -451,6 +497,8 @@ def assay_front(c, k):
     c.put(c.mask(box(2300, g - 86, 2332, g)), (96, 62, 42))
     dish(c, 2580, top - 40, 16, "assay")
     porch(c, k, 2160, 2592, PORCH, g, [2166, 2290, 2460, 2586], "assay")
+    crate(c, 2180, g - 24, 2210, g, PLANK_LIGHT)
+    c.put(c.mask(lambda p: [p.ellipse(2190 + i * 8, g - 30 - (i % 2) * 5, 5, 4) for i in range(3)]), (110, 120, 128), 0.85)
 
 
 # ---------------------------------------------------------------------------
@@ -765,4 +813,4 @@ PIECES: Dict[str, Piece] = {
 
 TARGETS = targets(PIECES, PAL)
 
-__all__ = ["PAL", "PIECES", "TARGETS"]
+__all__ = ["PAL", "PIECES", "TARGETS", "signboard", "hitching_rail"]
