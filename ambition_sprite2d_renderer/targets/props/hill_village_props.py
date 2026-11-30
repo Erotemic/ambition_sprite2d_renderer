@@ -653,19 +653,64 @@ def well(c,k):
     _street_slate(c,x0,x1,PORCH-60,PORCH-86,'well_roof',inset=.38,overhang=10)
 
 
-def notice_board(c, k):
-    x0, x1, y0, y1 = 1860, 2320, 300, 404
-    for x in (x0 + 8, x1 - 8):
-        post(c, x, y0 - 6, G, 7)
-    face = c.mask(box(x0, y0, x1, y1))
-    c.put(face, BOARD)
-    c.put(c.mask(lambda p: [p.rect(x0, y, x1, y + 0.8) for y in np.arange(y0 + 10, y1, 10)]) * face, scale(BOARD, 0.75))
-    c.put(c.mask(lambda p: p.poly([(x0 - 10, y0), (x1 + 10, y0), (x1, y0 - 14), (x0, y0 - 14)])), SLATE)
-    # Old notices, pinned under the three the room writes.
-    rng = c.rand("board", "papers")
-    for _ in range(9):
-        px, py = rng.uniform(x0 + 6, x1 - 30), rng.uniform(y0 + 4, y1 - 20)
-        c.put(c.mask(box(px, py, px + rng.uniform(16, 26), py + rng.uniform(12, 18))), mix(PAPER, (180, 170, 140), rng.uniform(0, 0.5)), 0.85)
+def _civic_planks(c,x0,y0,x1,y1,colour,tag,*,pitch=12,vertical=False):
+    """Paint a plank surface with staggered grain and beveled joints."""
+    m=c.mask(box(x0,y0,x1,y1))
+    c.put(m,scale(colour,.60))
+    rng=c.rand(tag,'planks')
+    lo,hi=(x0,x1) if vertical else (y0,y1)
+    faces=[[] for _ in range(5)]; lit=[]; grain=[]
+    a=lo
+    while a<hi:
+        b=min(hi,a+pitch*rng.uniform(.86,1.14))
+        if vertical:
+            faces[rng.randrange(5)].append((a+.35,y0,b-.35,y1))
+            lit.append((a+.35,y0,a+1.05,y1))
+            for _ in range(3):
+                x=rng.uniform(a+.7,max(a+.7,b-.7)); y=rng.uniform(y0,y1)
+                grain.append([(x,y),(x+rng.uniform(-.6,.6),min(y1,y+pitch*1.7))])
+        else:
+            faces[rng.randrange(5)].append((x0,a+.35,x1,b-.35))
+            lit.append((x0,a+.35,x1,a+1.05))
+            for _ in range(5):
+                x=rng.uniform(x0,x1); y=rng.uniform(a+.7,max(a+.7,b-.7))
+                grain.append([(x,y),(min(x1,x+pitch*2.2),y+rng.uniform(-.6,.6))])
+        a=b
+    for i,rs in enumerate(faces):
+        c.put(c.mask(lambda pen:[pen.rect(*r) for r in rs])*m,scale(colour,.88+i*.055))
+    c.put(c.mask(lambda pen:[pen.rect(*r) for r in lit])*m,scale(colour,1.30),.62)
+    c.put(c.mask(lambda pen:[pen.line(q,.5) for q in grain])*m,scale(colour,.65),.48)
+    c.tone(m*(c.noise((tag,'wood'),24 if not vertical else 8,8 if not vertical else 24,2)-.5),.16)
+    return m
+
+
+def _civic_fasteners(c,points,r=1.4):
+    c.put(c.mask(lambda p:[p.ellipse(x,y,r) for x,y in points]),(49,47,43))
+    c.put(c.mask(lambda p:[p.ellipse(x-r*.22,y-r*.28,r*.42) for x,y in points]),(171,170,151))
+
+
+def notice_board(c,k):
+    x0,x1,y0,y1=1860,2320,300,404
+    for x in (x0+8,x1-8):
+        _street_beam(c,(x,y0-5),(x,G),9,OAK,pegs=True)
+        _street_stone(c,x-8,G-12,x+8,G,LIMESTONE_WARM,('notice_foot',x),course=6,span=10)
+    for x,sgn in ((x0+8,1),(x1-8,-1)):
+        _street_beam(c,(x,y1+30),(x+sgn*34,y1-1),6,OAK,pegs=True)
+    _civic_planks(c,x0,y0,x1,y1,scale(BOARD,.69),'village_notice',pitch=15)
+    # Leave the three runtime notice lines clear of pins and old paper.
+    for y in (y0+2,y1-2):
+        _street_beam(c,(x0,y),(x1,y),4.5,OAK_LIGHT,pegs=True)
+    for x in (x0+2,x1-2):
+        _street_beam(c,(x,y0),(x,y1),4.5,OAK_LIGHT,pegs=True)
+    for y in (y0+8,y1-8):
+        _civic_fasteners(c,[(x0+8,y),(x1-8,y)],1.5)
+    # A shallow shed roof with overlapping slate courses.
+    roof=c.mask(lambda p:p.poly([(x0-10,y0),(x1+10,y0),(x1,y0-14),(x0,y0-14)]))
+    c.put(roof,(74,82,91))
+    for j,y in enumerate((y0-13,y0-8,y0-3)):
+        c.put(c.mask(lambda p:p.line([(x0-10,y),(x1+10,y)],1.1))*roof,(139,147,151))
+        c.put(c.mask(lambda p:[p.line([(x,y),(x-2,y+5)],.7) for x in np.arange(x0+j*7,x1+10,18)])*roof,(44,51,60))
+    c.put(c.mask(box(x0-10,y0-1,x1+10,y0+2)),(52,48,42))
 
 
 def _lime_plaster(c,x0,x1,y0,y1,colour,tag):
@@ -824,30 +869,57 @@ def mill(c,k):
 UPPER = 672
 
 
-def survey_station(c, k):
-    g = UPPER
-    # The tent: a ridge tent of green canvas, its door flap tied back.
-    tent = c.mask(lambda p: p.poly([(1060, g), (1110, g - 58), (1160, g)]))
-    c.put(tent, (96, 122, 82))
-    c.tone(tent * np.clip((c.x - 1110) / 50, 0, 1), -0.2)
-    c.put(c.mask(lambda p: p.poly([(1100, g), (1110, g - 40), (1122, g)])), (40, 44, 34))
-    c.put(c.mask(lambda p: p.line([(1110, g - 58), (1110, g - 66)], 1.6)), OAK)
-    c.put(c.mask(lambda p: (p.line([(1060, g), (1046, g - 2)], 0.6), p.line([(1160, g), (1174, g - 2)], 0.6))), (200, 190, 160))
-    # The theodolite on its tripod.
-    tx = 990
-    for dx in (-14, 0, 14):
-        c.put(c.mask(lambda p: p.line([(tx, g - 46), (tx + dx, g)], 1.8)), OAK_LIGHT)
-    c.put(c.mask(box(tx - 6, g - 52, tx + 6, g - 46)), IRON)
-    c.put(c.mask(box(tx - 4, g - 62, tx + 4, g - 52)), (196, 160, 70))
-    c.put(c.mask(box(tx - 9, g - 60, tx + 9, g - 56)), (60, 60, 64))
-    # A ranging pole, red and white, and the table of maps.
+def survey_station(c,k):
+    g=UPPER
+    # Canvas panels meet at the ridge. The door opens into a dark interior.
+    tent=c.mask(lambda p:p.poly([(1060,g),(1107,g-59),(1135,g-54),(1160,g)]))
+    c.put(tent,(87,110,76))
+    front=c.mask(lambda p:p.poly([(1060,g),(1107,g-59),(1132,g)]))
+    c.put(front,(134,151,103))
+    c.tone(tent*(c.noise(('survey','canvas'),17,20,2)-.5),.14)
+    c.put(c.mask(lambda p:p.poly([(1078,g),(1106,g-49),(1121,g)])),(38,44,35))
+    c.put(c.mask(lambda p:p.poly([(1060,g),(1106,g-49),(1096,g-17),(1078,g)])),(157,168,116))
+    c.put(c.mask(lambda p:p.poly([(1106,g-49),(1121,g),(1132,g),(1115,g-18)])),(110,128,86))
+    c.put(c.mask(lambda p:p.line([(1060,g-1),(1107,g-59),(1135,g-54),(1160,g-1)],1.4)),(63,81,55))
+    c.put(c.mask(lambda p:p.line([(1108,g-57),(1132,g-1)],.9)),(181,188,136))
+    c.put(c.mask(lambda p:p.line([(1064,g-3),(1093,g-38),(1105,g-55)],.7)),(196,200,149),.65)
+    c.put(c.mask(lambda p:p.line([(1136,g-52),(1158,g-3)],.7)),(164,177,123),.7)
+    _street_beam(c,(1107,g-59),(1107,g-66),2.2,OAK_LIGHT)
+    for a,b in (((1107,g-59),(1046,g-2)),((1135,g-54),(1174,g-2))):
+        c.put(c.mask(lambda p:p.line([a,b],.75)),(213,201,162))
+        _street_beam(c,(b[0]-1,g-5),(b[0]+1,g),2,OAK)
+    # Brass theodolite with a leveled tripod, azimuth circle and telescope.
+    tx=990; hy=g-47
+    for dx in (-14,14,0):
+        a=(tx+dx*.28,hy); b=(tx+dx,g)
+        _street_beam(c,a,b,3.2 if dx else 2.5,OAK_LIGHT)
+        t=.64
+        x=a[0]+(b[0]-a[0])*t; y=a[1]+(b[1]-a[1])*t
+        c.put(c.mask(lambda p:p.ellipse(x,y,2.1,1.8)),(58,63,61))
+        c.put(c.mask(lambda p:p.line([(b[0],g-5),b],2.2)),(52,58,57))
+    c.put(c.mask(lambda p:p.ellipse(tx,hy-1,8,2.8)),(55,61,60))
+    c.put(c.mask(box(tx-7,hy-5,tx+7,hy-1)),(178,145,70))
+    c.put(c.mask(lambda p:p.ellipse(tx,hy-5,7,2.3)),(228,194,112))
+    c.put(c.mask(lambda p:p.ring(tx,hy-11,7,2.4)),(195,160,82))
+    c.put(c.mask(box(tx-3,hy-14,tx+3,hy-5)),(144,116,57))
+    _street_beam(c,(tx-11,hy-11),(tx+12,hy-16),5.5,(91,108,108))
+    c.put(c.mask(lambda p:p.ellipse(tx+12,hy-16,2.8,3.8)),(49,57,60))
+    c.put(c.mask(lambda p:p.ellipse(tx+12.4,hy-16,1.5,2.6)),(126,200,205))
+    _civic_fasteners(c,[(tx-6,hy-2),(tx+5,hy-2)],.9)
+    # Red and white ranging pole with a metal point.
     for i in range(6):
-        c.put(c.mask(box(1176, g - 90 + i * 15, 1180, g - 75 + i * 15)), (200, 60, 50) if i % 2 == 0 else (236, 232, 222))
-    c.put(c.mask(box(1016, g - 30, 1052, g - 27)), OAK_LIGHT)
-    for x in (1020, 1048):
-        c.put(c.mask(lambda p: p.line([(x, g - 27), (x + (4 if x < 1030 else -4), g)], 1.2)), OAK)
-    c.put(c.mask(lambda p: p.poly([(1018, g - 31), (1050, g - 31), (1046, g - 34), (1022, g - 34)])), PAPER)
-
+        c.put(c.mask(box(1176,g-90+i*15,1180,g-75+i*15)),(190,60,47) if i%2==0 else (232,230,216))
+    c.put(c.mask(box(1179,g-90,1180,g)),(68,62,52),.38)
+    c.put(c.mask(box(1176,g-90,1177,g)),(249,239,217),.52)
+    # Folding table, folded map and notebook.
+    for a,b in (((1020,g-27),(1048,g)),((1048,g-27),(1020,g))):
+        _street_beam(c,a,b,2.5,OAK_LIGHT,pegs=True)
+    _civic_fasteners(c,[(1034,g-13)],1.5)
+    c.put(c.mask(box(1016,g-30,1052,g-26)),OAK)
+    c.put(c.mask(lambda p:p.poly([(1016,g-30),(1052,g-30),(1048,g-34),(1020,g-34)])),OAK_LIGHT)
+    c.put(c.mask(lambda p:p.poly([(1019,g-31),(1039,g-31),(1043,g-35),(1024,g-35)])),PAPER)
+    c.put(c.mask(lambda p:p.line([(1022,g-33),(1028,g-34),(1033,g-32),(1039,g-34)],.65)),(81,126,109))
+    c.put(c.mask(box(1041,g-34,1048,g-31)),(49,83,115))
 
 
 # Oak material shared by the living trees and the obstacles made of their wood.
@@ -1055,27 +1127,67 @@ def meadow_oak(c, k):
     _oak_crown(c,front,'meadow_front',front=True)
 
 
-def gate_office(c, k):
-    g = UPPER
-    x0, x1, roof = 1388, 1552, g - 192
-    # A stone footing, prefabricated steel walls, the new roof board.
-    k.wall(x0 - 4, g - 20, x1 + 4, g, PAL["stone"], texture="stone", tag="post_foot")
-    walls = c.mask(box(x0, roof + 6, x1, g - 20))
-    c.put(walls, (150, 160, 168))
-    c.put(walls * c.mask(lambda p: [p.rect(x, roof + 6, x + 1.2, g - 20) for x in np.arange(x0 + 12, x1, 12)]), (112, 122, 130), 0.8)
-    c.tone(walls * np.clip((c.y - roof) / 192, 0, 1), -0.12)
-    k.eave_shade(x0, x1, roof + 6, 10)
-    walk_edge(c, 1380, 1560, roof, (70, 78, 86))
-    # The window and its counter, a door, a lamp, the cable run.
-    k.window(1430, roof + 60, 46, 36, frame=(60, 66, 72), bars=False, tag="post_win")
-    c.put(c.mask(box(1400, roof + 100, 1460, roof + 105)), OAK_LIGHT)
-    k.door(1510, 30, 64, (60, 70, 80), arch=False, step=True, tag="post_door")
-    k.lamp(1480, h=40, lit=0.0, tag="post_lamp")
-    c.put(c.mask(lambda p: p.line([(x1, roof + 20), (x1 + 6, roof + 30), (x1 + 6, g - 20)], 1.4)), IRON)
-    # Yellow and black hazard band along the footing.
-    band = c.mask(box(x0, g - 26, x1, g - 20))
-    c.put(band, (220, 180, 40))
-    c.put(band * c.mask(lambda p: [p.poly([(x, g - 26), (x + 6, g - 26), (x + 2, g - 20), (x - 4, g - 20)]) for x in np.arange(x0, x1, 12)]), (30, 30, 30))
+def gate_office(c,k):
+    g=UPPER; x0,x1,roof=1388,1552,g-192
+    _street_stone(c,x0-4,g-20,x1+4,g,LIMESTONE_WARM,'office_foot',course=8,span=20)
+    # Factory-made steel wall panels, corner posts and a bolted roof cap.
+    wall=c.mask(box(x0,roof+6,x1,g-20))
+    c.put(wall,(80,94,100))
+    for i,a in enumerate(range(x0,x1,27)):
+        b=min(x1,a+27)
+        c.put(c.mask(box(a+1,roof+7,b-1,g-21)),(145+i%2*6,157+i%2*6,161+i%2*6))
+        c.put(c.mask(box(a+1,roof+7,a+2.3,g-21)),(191,199,195))
+        c.put(c.mask(box(b-2.1,roof+7,b-1,g-21)),(103,116,121))
+    c.tone(wall*(c.noise(('office','paint'),15,22,2)-.5),.10)
+    c.tone(wall*np.clip((c.y-roof)/192,0,1),-.14)
+    for x in (x0+2,x1-2):
+        _street_beam(c,(x,roof+6),(x,g-20),5,(87,101,107))
+    _civic_fasteners(c,[(x,y) for x in (x0+2,x1-2) for y in range(roof+14,g-20,24)],1.1)
+    k.eave_shade(x0,x1,roof+6,10)
+    walk_edge(c,1380,1560,roof,(72,85,91))
+    c.put(c.mask(box(1380,roof+2,1560,roof+5)),(104,120,123))
+    _civic_fasteners(c,[(x,roof+3.5) for x in range(1390,1560,18)],.85)
+    # A flat sign panel leaves space for the room's two lines of text.
+    c.put(c.mask(box(1401,roof+10,1539,roof+47)),(65,80,87))
+    c.put(c.mask(box(1403,roof+12,1537,roof+45)),(77,94,99))
+    _civic_fasteners(c,[(x,y) for x in (1405,1535) for y in (roof+14,roof+43)],.8)
+    # Service hatch: recessed interior, glass, sliding rails and counter.
+    c.put(c.mask(box(1402,roof+53,1461,roof+100)),(52,65,69))
+    k.window(1430,roof+60,46,36,frame=(66,77,81),bars=False,tag='post_win')
+    c.put(c.mask(box(1408,roof+77,1452,roof+96)),(49,63,66))
+    c.put(c.mask(box(1436,roof+81,1448,roof+96)),(82,94,89))
+    c.put(c.mask(box(1438,roof+82,1446,roof+88)),(127,218,186))
+    c.put(c.mask(box(1400,roof+100,1463,roof+105)),(87,100,103))
+    c.put(c.mask(box(1400,roof+100,1463,roof+101.6)),(191,204,199))
+    for x in (1405,1457):
+        _street_beam(c,(x,roof+105),(x+3,roof+116),3,(80,92,96))
+    # Steel door sits on the raised footing, not below it.
+    c.put(c.mask(box(1491,g-95,1529,g-20)),(52,64,70))
+    c.put(c.mask(box(1492,g-94,1494,g-20)),(173,186,184))
+    c.put(c.mask(box(1494,g-92,1526,g-20)),(69,84,92))
+    c.put(c.mask(box(1496,g-63,1524,g-23)),(79,94,100))
+    c.put(c.mask(box(1496,g-63,1524,g-61)),(104,119,123))
+    c.put(c.mask(box(1520,g-53,1523,g-43)),(166,180,175))
+    # A hooded lamp lights the door.
+    c.put(c.mask(box(1504,g-113,1516,g-105)),(62,75,79))
+    c.put(c.mask(box(1506,g-110,1514,g-105)),(241,216,149))
+    c.put(c.mask(box(1503,g-114,1517,g-111)),(104,118,119))
+    c.put(c.mask(box(1498,g-86,1522,g-66)),(42,55,62))
+    c.put(c.mask(box(1500,g-84,1520,g-68)),(111,146,151))
+    c.put(c.mask(lambda p:p.line([(1501,g-71),(1515,g-83)],1.1)),(192,219,212),.75)
+    c.put(c.mask(box(1528,g-57,1537,g-44)),(52,63,66))
+    c.put(c.mask(box(1530,g-55,1535,g-51)),(103,224,173))
+    _civic_fasteners(c,[(1495,g-79),(1495,g-31)],1.2)
+    c.put(c.mask(box(1490,g-20,1530,g-15)),(92,104,104))
+    c.put(c.mask(box(1490,g-20,1530,g-18)),(181,191,185))
+    # Junction box, conduit and status lamp.
+    c.put(c.mask(box(1470,roof+62,1484,roof+78)),(61,75,80))
+    c.put(c.mask(box(1472,roof+64,1482,roof+70)),(116,216,178))
+    c.put(c.mask(lambda p:p.line([(1477,roof+78),(1477,g-30),(1548,g-30),(1548,roof+20),(1558,roof+30),(1558,g-20)],1.8)),(45,54,57))
+    c.put(c.mask(lambda p:[p.rect(1556,y,1560,y+1.5) for y in range(roof+38,g-20,24)]),(150,159,156))
+    band=c.mask(box(x0,g-26,x1,g-20))
+    c.put(band,(216,175,53))
+    c.put(band*c.mask(lambda p:[p.poly([(x,g-26),(x+6,g-26),(x+2,g-20),(x-4,g-20)]) for x in range(x0,x1,12)]),(49,52,49))
 
 
 #: Every piece: its frame in its room, and how it is drawn.
@@ -1720,123 +1832,108 @@ STENCIL = (44, 38, 34)
 BURLAP = (178, 152, 106)
 
 
-def freight_crates(c, width, height, tag):
-    """Freight crates off the train on the siding's ground, two side by
-    side: planked, framed, braced corner to corner and iron-banded, a
-    stencilled arrow for which way is up. Their lids are the step a walker
-    climbs."""
-    rng = c.rand(tag, "crates")
-    for i, (x0, x1) in enumerate(((0.5, width / 2 - 0.5), (width / 2 + 0.5, width - 0.5))):
-        wood = scale(CRATE, rng.uniform(0.88, 1.04))
-        face = c.mask(box(x0, 0.5, x1, height))
-        c.put(face, wood)
-        c.tone(face * (c.noise((tag, "grain", i), 3, 9, 2) - 0.5), 0.2)
-        c.put(c.mask(lambda p: [p.rect(x0, y, x1, y + 0.6) for y in np.arange(height / 4, height - 1, height / 4)]) * face, scale(wood, 0.6))
-        c.put(c.mask(lambda p: p.line([(x0 + 3, height - 3), (x1 - 3, 3.5)], 2.2)) * face, scale(wood, 0.84))
-        frame = c.mask(lambda p: [p.rect(x0, 0.5, x0 + 3, height), p.rect(x1 - 3, 0.5, x1, height),
-                                  p.rect(x0, 0.5, x1, 3.5), p.rect(x0, height - 3, x1, height)])
-        c.put(frame, scale(wood, 0.78))
-        for bx in (x0 + 9, x1 - 9):
-            c.put(c.mask(box(bx - 0.7, 0.5, bx + 0.7, height)), IRON, 0.8)
-        cx, cy = (x0 + x1) / 2, height * 0.5
-        arrow = [(cx, cy - 9), (cx - 5, cy - 3), (cx - 1.6, cy - 3), (cx - 1.6, cy + 6), (cx + 1.6, cy + 6), (cx + 1.6, cy - 3), (cx + 5, cy - 3)]
-        c.put(c.mask(lambda p: p.poly(arrow)), STENCIL, 0.65)
-    whole = c.mask(box(0, 0, width, height))
-    c.tone(whole * np.clip((width * 0.3 - c.x) / width, -0.4, 0.4), 0.22)
-    c.tone(whole * np.clip((c.y - height * 0.6) / height, 0, 1), -0.25)
+def _freight_box(c,x0,y0,x1,y1,tag):
+    """A planked freight case with iron corners and a recessed face."""
+    w=x1-x0; h=y1-y0
+    _civic_planks(c,x0,y0,x1,y1,CRATE,tag,pitch=10)
+    c.put(c.mask(box(x0,y0,x1,y0+3)),scale(CRATE,1.29))
+    c.put(c.mask(box(x0,y1-3,x1,y1)),scale(CRATE,.60))
+    _street_beam(c,(x0+4,y1-4),(x1-4,y0+4),3.4,scale(CRATE,.81),pegs=True)
+    for x in (x0+2.5,x1-2.5):
+        _street_beam(c,(x,y0+2.5),(x,y1-2.5),5,scale(CRATE,.86))
+    for y in (y0+2.5,y1-2.5):
+        _street_beam(c,(x0+2.5,y),(x1-2.5,y),5,scale(CRATE,.96))
+    # Corner straps wrap over the face and the lid.
+    c.put(c.mask(lambda p:[p.rect(x,y,x+6,y+6) for x in (x0,x1-6) for y in (y0,y1-6)]),(76,82,79))
+    c.put(c.mask(lambda p:[p.rect(x,y,x+6,y+.8) for x in (x0,x1-6) for y in (y0,y1-6)]),(157,164,155))
+    _civic_fasteners(c,[(x,y) for x in (x0+3,x1-3) for y in (y0+3,y1-3)],.85)
+    # A thin shadow on the right-hand edge gives the case thickness.
+    c.put(c.mask(box(x1-1.3,y0,x1,y1)),scale(CRATE,.47),.72)
+
+
+def freight_crates(c,width,height,tag):
+    # Both lids cover the full solid-block walk line.
+    for i,(a,b) in enumerate(((0,width/2),(width/2,width))):
+        _freight_box(c,a,0,b,height,(tag,i))
+        cx=(a+b)/2; cy=height*.48
+        # A shipping stencil, with a separate small consignment label.
+        arrow=[(cx,cy-9),(cx-5,cy-3),(cx-1.8,cy-3),(cx-1.8,cy+7),(cx+1.8,cy+7),(cx+1.8,cy-3),(cx+5,cy-3)]
+        c.put(c.mask(lambda p:p.poly(arrow)),STENCIL,.83)
+        c.put(c.mask(box(a+7,height-15,a+17,height-8)),(211,198,158))
+        c.put(c.mask(lambda p:[p.line([(a+8,y),(a+15,y)],.5) for y in (height-13,height-11)]),STENCIL,.75)
+    c.put(c.mask(box(width/2-.45,2,width/2+.45,height)),scale(CRATE,.48))
 
 
 GOBLIN_DAUB = (150, 46, 34)
 ROPE = (164, 134, 86)
 
 
-def goblins_crate(c, width, height, tag):
-    """The crate the raiders packed the Creator's notes in (the siding's
-    chest): a freight crate like the others, lashed with a rope, its stencil
-    painted over with a goblin's red daub (a toothy grin), the lid nailed
-    down crooked."""
-    lid = 7.0
-    face = c.mask(box(0.5, lid, width - 0.5, height))
-    c.put(face, CRATE)
-    c.tone(face * (c.noise((tag, "grain"), 3, 8, 2) - 0.5), 0.2)
-    c.put(c.mask(lambda p: [p.rect(0.5, y, width - 0.5, y + 0.6) for y in np.arange(lid + 12, height - 1, 12)]) * face, scale(CRATE, 0.6))
-    c.put(c.mask(lambda p: p.line([(4, height - 4), (width - 4, lid + 4)], 2.4)) * face, scale(CRATE, 0.84))
-    frame = c.mask(lambda p: [p.rect(0.5, lid, 4, height), p.rect(width - 4, lid, width - 0.5, height),
-                              p.rect(0.5, height - 3.5, width - 0.5, height)])
-    c.put(frame, scale(CRATE, 0.78))
-    # The lid, nailed down askew.
-    c.put(c.mask(lambda p: p.poly([(-0.5, lid + 1), (width + 0.5, lid - 2.5), (width + 0.5, lid + 1.5), (-0.5, lid + 4.5)])), scale(CRATE, 0.9))
-    for nx in (6.0, width - 6.0):
-        c.put(c.mask(lambda p: p.ellipse(nx, lid + (2.6 if nx < 10 else 0.0), 0.9)), IRON)
-    # The daub: a grin of teeth, in red paint, over the up-arrow.
-    cx, cy = width / 2, lid + (height - lid) * 0.55
-    c.put(c.mask(lambda p: p.line([(cx - 13, cy - 3), (cx - 6, cy + 4), (cx + 6, cy + 4), (cx + 13, cy - 3)], 2.6)), GOBLIN_DAUB, 0.9)
-    c.put(c.mask(lambda p: [p.line([(x, cy + 3.5), (x + 1.5, cy - 0.5)], 1.6) for x in np.arange(cx - 7, cx + 8, 4)]), GOBLIN_DAUB, 0.9)
-    c.put(c.mask(lambda p: [p.ellipse(cx - 7, cy - 9, 2.2), p.ellipse(cx + 7, cy - 9, 2.2)]), GOBLIN_DAUB, 0.9)
-    # The rope round it, knotted on the front.
-    for rx in (14.0, width - 14.0):
-        c.put(c.mask(box(rx - 1.3, lid - 1, rx + 1.3, height - 1)), ROPE)
-        c.put(c.mask(lambda p: [p.line([(rx - 1.3, y), (rx + 1.3, y + 1.6)], 0.6) for y in np.arange(lid, height - 2, 3)]), scale(ROPE, 0.7))
-    c.put(c.mask(lambda p: p.ellipse(width - 14.0, lid + 12, 2.6)), scale(ROPE, 0.85))
-    whole = c.mask(box(0, 0, width, height))
-    c.tone(whole * np.clip((width * 0.3 - c.x) / width, -0.4, 0.4), 0.22)
-    c.tone(whole * np.clip((c.y - height * 0.6) / height, 0, 1), -0.25)
+def goblins_crate(c,width,height,tag):
+    lid=7.0
+    _freight_box(c,.5,lid,width-.5,height,tag)
+    # Crooked lid with a beveled top and bent nails.
+    c.put(c.mask(lambda p:p.poly([(0,lid+1),(width,lid-2.5),(width,lid+2),(0,lid+5)])),scale(CRATE,.71))
+    c.put(c.mask(lambda p:p.poly([(0,lid+1),(width,lid-2.5),(width,lid-1),(0,lid+2.6)])),scale(CRATE,1.29))
+    _civic_fasteners(c,[(6,lid+2.8),(width-6,lid-.3)],1.0)
+    cx,cy=width/2,lid+(height-lid)*.53
+    c.put(c.mask(box(cx-11,cy-14,cx+11,cy+13)),scale(CRATE,.97),.55)
+    c.put(c.mask(lambda p:p.poly([(cx,cy-11),(cx-6,cy-3),(cx-2,cy-3),(cx-2,cy+8),(cx+2,cy+8),(cx+2,cy-3),(cx+6,cy-3)])),STENCIL,.42)
+    # The raiders painted their grin over the shipping stencil.
+    c.put(c.mask(lambda p:p.poly([(cx-14,cy-2),(cx-8,cy+7),(cx+7,cy+7),(cx+14,cy-2),(cx+8,cy+1),(cx-8,cy+1)])),GOBLIN_DAUB)
+    c.put(c.mask(lambda p:[p.line([(x,cy+1),(x+1,cy+6)],1.3) for x in np.arange(cx-8,cx+9,4)]),scale(CRATE,1.2))
+    c.put(c.mask(lambda p:[p.line([(cx+d-3,cy-10),(cx+d+2,cy-7)],2.8) for d in (-7,7)]),GOBLIN_DAUB)
+    for x in (13,width-13):
+        c.put(c.mask(box(x-2,lid-1,x+2,height)),scale(ROPE,.58))
+        c.put(c.mask(box(x-1.3,lid-1,x+1.4,height)),ROPE)
+        c.put(c.mask(lambda p:[p.line([(x-1.4,y),(x+1.4,y+1.5)],.75) for y in np.arange(lid,height-1,2.7)]),scale(ROPE,1.27))
+    x=width-13;y=lid+13
+    c.put(c.mask(lambda p:(p.ellipse(x-2,y,4,2.7),p.ellipse(x+2,y+1,4,2.7))),scale(ROPE,.68))
+    c.put(c.mask(lambda p:(p.line([(x-4,y),(x+3,y+3),(x+6,y+8)],1.8),p.line([(x+4,y-1),(x-2,y+2),(x-5,y+7)],1.8))),ROPE)
 
 
-def loading_stage(c, width, height, tag):
-    """The siding's loading stage: a deck of planks on trestle legs, the
-    height of a wagon's bed, so goods go across onto the freight without
-    lifting. Its deck is the walk line; a walker goes under it. Sacks wait
-    on the ground beneath for the noon window."""
-    rng = c.rand(tag, "stage")
-    deck = 8.0
-    legs = np.linspace(4, width - 10, 4)
-    for lx in legs:
-        c.put(c.mask(box(lx, deck, lx + 6, height)), OAK)
-        c.put(c.mask(box(lx, deck, lx + 1.6, height)), OAK_LIGHT, 0.6)
-    for a, b in zip(legs[:-1], legs[1:]):
-        c.put(c.mask(lambda p: p.line([(a + 6, deck + 4), (b, height - 10)], 2.0)), scale(OAK, 0.85))
-        c.put(c.mask(lambda p: p.line([(a + 6, height - 10), (b, deck + 4)], 2.0)), scale(OAK, 0.75))
-    c.put(c.mask(box(0, deck, width, deck + 3)), scale(OAK, 0.7))
-    planks = c.mask(box(0, 0, width, deck))
-    c.put(planks, OAK_LIGHT)
-    c.put(c.mask(lambda p: [p.rect(x, 0, x + 0.6, deck) for x in np.arange(14, width, 14 + rng.uniform(-1, 1))]) * planks, scale(OAK_LIGHT, 0.7))
-    c.tone(planks * np.clip((c.y - 1.0) / deck, 0, 1), -0.3)
-    # Sacks under the stage, on the ground.
-    for sx in (24.0, 40.0, width - 46.0):
-        sack = c.mask(lambda p: p.poly([(sx - 9, height), (sx - 10, height - 12), (sx - 6, height - 19), (sx, height - 21),
-                                        (sx + 6, height - 19), (sx + 10, height - 12), (sx + 9, height)]), blur=0.5)
-        c.put(sack, scale(BURLAP, rng.uniform(0.9, 1.05)))
-        c.tone(sack * np.clip((c.x - sx) / 10.0, -1, 1), -0.18)
-        c.put(c.mask(lambda p: p.line([(sx - 3, height - 19), (sx + 3, height - 19)], 1.2)), scale(BURLAP, 0.55))
+def loading_stage(c,width,height,tag):
+    deck=8.0; legs=np.linspace(5,width-5,4)
+    for x in legs:
+        _street_beam(c,(x,deck),(x,height),7,OAK_LIGHT,pegs=True)
+        c.put(c.mask(box(x-4,height-5,x+4,height)),(77,80,74))
+    for a,b in zip(legs[:-1],legs[1:]):
+        _street_beam(c,(a+2,deck+5),(b-2,height-12),3.7,OAK,pegs=True)
+        _street_beam(c,(a+2,height-12),(b-2,deck+5),3.7,scale(OAK_LIGHT,.83),pegs=True)
+    _civic_planks(c,0,0,width,deck,scale(BOARD,1.08),tag,pitch=15,vertical=True)
+    c.put(c.mask(box(0,0,width,1.5)),scale(OAK_LIGHT,1.36))
+    c.put(c.mask(box(0,deck,width,deck+4)),scale(OAK,.75))
+    _civic_fasteners(c,[(x,deck+1.7) for x in legs],1.1)
+    for i,(x,w,h) in enumerate(((24,20,24),(42,18,19),(width-46,22,27))):
+        _mill_sack(c,x,height,w,h,(tag,i))
 
 
-def notice_on_posts(c, width, height, tag):
-    """A railway notice board on two posts: planks painted the railway's
-    dark green in an iron frame, for pale words (the room writes them over
-    it)."""
-    board = 52.0
-    for x in (14.0, width - 20.0):
-        c.put(c.mask(box(x, board - 4, x + 6, height)), OAK)
-    face = c.mask(box(2, 2, width - 2, board))
-    c.put(c.mask(box(0, 0, width, board + 2)), IRON)
-    c.put(face, (40, 62, 50))
-    c.put(c.mask(lambda p: [p.rect(2, y, width - 2, y + 0.6) for y in np.arange(14, board, 13)]) * face, (30, 46, 38))
-    c.tone(face * np.clip((c.y - 2) / board, 0, 1), -0.15)
+def _posted_board(c,width,height,tag,board,colour,*,iron=False):
+    for x in (17 if iron else 25,width-17 if iron else width-25):
+        _street_beam(c,(x,board-4),(x,height),6.5,OAK_LIGHT,pegs=True)
+        c.put(c.mask(box(x-4,height-6,x+4,height)),scale(OAK,.70))
+    c.put(c.mask(box(0,0,width,board+2)),(58,66,61) if iron else scale(OAK,.57))
+    _civic_planks(c,2,2,width-2,board,colour,tag,pitch=18)
+    trim=(128,143,130) if iron else OAK_LIGHT
+    c.put(c.mask(box(0,0,width,1.4)),trim)
+    c.put(c.mask(box(0,board+.8,width,board+2)),scale(trim,.58))
+    _civic_fasteners(c,[(x,y) for x in (5,width-5) for y in (5,board-4)],1.1)
 
 
-def fingerpost(c, width, height, tag):
-    """A fingerpost at the foot of the drove road: an oak post and one dark
-    arm pointing east, up the fell (the room writes the way on the arm in
-    pale letters)."""
-    post_x = 16.0
-    c.put(c.mask(box(post_x, 6, post_x + 7, height)), OAK)
-    c.put(c.mask(box(post_x, 6, post_x + 2, height)), OAK_LIGHT, 0.6)
-    c.put(c.mask(lambda p: p.poly([(post_x - 1, 6), (post_x + 3.5, 1), (post_x + 8, 6)])), scale(OAK, 0.8))
-    arm = c.mask(lambda p: p.poly([(post_x - 4, 12), (width - 14, 12), (width - 1, 23), (width - 14, 34), (post_x - 4, 34)]))
-    c.put(c.mask(lambda p: p.poly([(post_x - 6, 10.5), (width - 13, 10.5), (width + 1, 23), (width - 13, 35.5), (post_x - 6, 35.5)])), scale(OAK, 0.6))
-    c.put(arm, scale(OAK, 0.8))
-    c.tone(arm * np.clip((c.y - 12) / 22, 0, 1), -0.15)
+def notice_on_posts(c,width,height,tag):
+    _posted_board(c,width,height,tag,52,(43,68,54),iron=True)
+
+
+def fingerpost(c,width,height,tag):
+    x=19.5
+    _street_beam(c,(x,6),(x,height),7,OAK_LIGHT)
+    c.put(c.mask(lambda p:p.poly([(x-4.5,6),(x,1),(x+4.5,6)])),scale(OAK_LIGHT,1.13))
+    arm=c.mask(lambda p:p.poly([(10,10.5),(width-13,10.5),(width-1.5,23),(width-13,35.5),(10,35.5)]))
+    c.put(arm,scale(OAK,.56))
+    face=c.mask(lambda p:p.poly([(12,12),(width-14,12),(width-3.5,23),(width-14,34),(12,34)]))
+    c.put(face,(75,58,41))
+    c.tone(face*(c.noise((tag,'grain'),18,3,2)-.5),.14)
+    c.put(c.mask(lambda p:p.line([(12,12.4),(width-14,12.4),(width-3.5,23)],.9))*face,scale(OAK_LIGHT,1.15))
+    _civic_fasteners(c,[(x,16),(x,30)],1.25)
 
 
 def fallen_trunk(c, width, height, tag):
@@ -1882,23 +1979,8 @@ def fallen_trunk(c, width, height, tag):
     _oak_moss(c,[(22,2,18,3),(88,2,22,3),(145,2,13,3),(195,2,17,3)],tag,log)
 
 
-def stake_board(c, width, height, tag):
-    """A board of the surveyors': a dark-stained oak board nailed to two
-    stakes driven into the ground, for a few pale words (the room writes
-    them over it)."""
-    board = 64.0
-    for x in (22.0, width - 28.0):
-        stake = c.mask(lambda pen: pen.poly([(x, board - 4), (x + 6, board - 4), (x + 6, height - 3), (x + 3, height), (x, height - 3)]))
-        c.put(stake, OAK)
-        c.put(c.mask(box(x, board - 4, x + 1.6, height - 3)), OAK_LIGHT, 0.6)
-    face = c.mask(box(2, 2, width - 2, board))
-    c.put(c.mask(box(0, 0, width, board + 2)), scale(OAK, 0.55))
-    c.put(face, scale(OAK, 0.82))
-    c.put(c.mask(lambda pen: [pen.rect(2, y, width - 2, y + 0.6) for y in (22.0, 43.0)]) * face, scale(OAK, 0.6))
-    c.tone(face * (c.noise((tag, "grain"), 8, 2, 2) - 0.5), 0.15)
-    for x in (24.5, width - 25.5):
-        for y in (8.0, board - 8.0):
-            c.put(c.mask(lambda pen: pen.ellipse(x, y, 1.1)), IRON)
+def stake_board(c,width,height,tag):
+    _posted_board(c,width,height,tag,64,(74,57,42))
 
 
 SLATE = (40, 46, 44)
@@ -2511,92 +2593,147 @@ def watch_tower(c,k):
 TROPHY_FLOOR, TROPHY_CEILING, PLATE_X = 384, 64, 480
 
 
-def trophy_room(c, k):
-    """The guild's top room, from inside. By the door (the west end) all is
-    as it should be: a counter, a coat stand, the guild's book. Past it the
-    imported gravity plate in the floor, fitted upside down: there down is
-    up, so the guild furnished the ceiling (a rug, a table and its chairs, a
-    tankard) and hung its trophies on the floor (the chandelier stands up
-    off the boards, the banners rise, the heads on their shields are the
-    wrong way up)."""
-    f, ceil, x1 = TROPHY_FLOOR, TROPHY_CEILING, 1248
-    # The back wall: oak panels under a plaster frieze.
-    wall = c.mask(box(32, ceil, x1, f))
-    c.put(wall, mix(OAK_LIGHT, LIMESTONE, 0.35))
-    c.put(c.mask(lambda p: [p.rect(x, ceil, x + 2, f) for x in np.arange(32, x1, 64)]) * wall, scale(OAK, 0.9), 0.7)
-    c.put(c.mask(lambda p: [p.rect(32, y, x1, y + 2) for y in (ceil + 40, f - 70)]), scale(OAK, 0.9), 0.8)
-    c.tone(wall * (c.noise(("trophy", "panel"), 20, 6, 3) - 0.5), 0.14)
-    # The plate's field: a cold shimmer rising off the floor.
-    field = c.mask(box(PLATE_X, ceil, x1, f))
-    streaks = np.clip(1 - np.abs(((c.x - PLATE_X) % 37.0) - 18) / 2.0, 0, 1) * np.clip((c.y - ceil) / (f - ceil), 0, 1)
-    c.light(field * streaks, GLOW, 0.22)
-    c.light(field * np.clip((c.y - (f - 60)) / 60, 0, 1), GLOW, 0.25)
-    # The plate in the floor, its hexes lit, stencilled THIS SIDE UP with
-    # the arrow pointing at the boards.
-    plate = c.mask(box(PLATE_X + 8, f - 6, x1 - 8, f))
-    c.put(plate, (60, 70, 76))
-    c.light(plate * c.mask(lambda p: [p.ellipse(x, f - 3, 5, 2) for x in np.arange(PLATE_X + 20, x1 - 10, 14)]), GLOW, 0.9)
-    for ax in (PLATE_X + 60, 860, 1160):
-        c.put(c.mask(lambda p: (p.rect(ax - 1.5, f - 34, ax + 1.5, f - 14), p.poly([(ax - 6, f - 14), (ax + 6, f - 14), (ax, f - 8)]))), (240, 200, 60))
-    # The west end: the counter, the guild's book on it, a coat stand.
-    c.put(c.mask(box(180, f - 46, 300, f)), OAK)
-    c.put(c.mask(box(176, f - 50, 304, f - 44)), OAK_LIGHT)
-    c.put(c.mask(box(220, f - 56, 252, f - 50)), (120, 40, 36))
-    c.put(c.mask(box(222, f - 57, 250, f - 55)), PAPER)
-    c.put(c.mask(lambda p: p.ellipse(280, f - 53, 4, 3)), (176, 140, 72))
-    c.put(c.mask(lambda p: (p.rect(372, f - 96, 375, f), p.rect(362, f - 4, 386, f), p.line([(373, f - 92), (360, f - 84)], 1.2),
-                             p.line([(373, f - 92), (386, f - 84)], 1.2))), OAK)
-    cloak = c.mask(lambda p: p.poly([(360, f - 84), (366, f - 86), (370, f - 40), (354, f - 44)]))
-    c.put(cloak, (70, 60, 110))
-    # The ceiling's furniture, standing on the ceiling: the rug, the table
-    # (its legs up into the ceiling) and two chairs, a tankard on the table.
-    c.put(c.mask(box(700, ceil, 1000, ceil + 4)), (150, 50, 50))
-    c.put(c.mask(lambda p: [p.rect(x, ceil, x + 6, ceil + 4) for x in np.arange(704, 1000, 18)]), (210, 170, 90), 0.8)
-    for lx in (790, 900):
-        c.put(c.mask(box(lx, ceil + 4, lx + 5, ceil + 40)), OAK)
-    c.put(c.mask(box(770, ceil + 40, 926, ceil + 47)), OAK_LIGHT)
-    tank = c.mask(box(840, ceil + 47, 852, ceil + 62))
-    c.put(tank, (150, 150, 156))
-    c.put(c.mask(lambda p: p.ring(855, ceil + 54, 4, 1.2)), (150, 150, 156))
-    for cx, back in ((734, 0), (944, 15)):
-        c.put(c.mask(lambda p: (p.rect(cx, ceil + 4, cx + 3, ceil + 26), p.rect(cx + 15, ceil + 4, cx + 18, ceil + 26),
-                                 p.rect(cx - 1, ceil + 26, cx + 19, ceil + 30), p.rect(cx + back, ceil + 30, cx + back + 3, ceil + 58),
-                                 p.rect(cx + back - 1, ceil + 52, cx + back + 4, ceil + 55))), OAK)
-    # The trophies, hung on the floor: the chandelier stands up off the
-    # boards on its chain, its candles' flames pointing down.
-    chx = 640
-    c.put(c.mask(lambda p: p.line([(chx, f), (chx, f - 60)], 1.0)), IRON)
-    c.put(c.mask(lambda p: p.ellipse(chx, f - 70, 34, 6)), IRON)
-    for dx in (-30, -15, 0, 15, 30):
-        c.put(c.mask(box(chx + dx - 2, f - 88, chx + dx + 2, f - 72)), PAPER)
-        flame = c.mask(lambda p: p.poly([(chx + dx - 2.5, f - 88), (chx + dx + 2.5, f - 88), (chx + dx, f - 98)]), blur=0.4)
-        flame = c.mask(lambda p: p.ellipse(chx + dx, f - 92, 2.2, 4), blur=0.5)
-        c.put(flame, (255, 210, 120))
-        c.light(c.mask(lambda p: p.ellipse(chx + dx, f - 92, 8), blur=5), (255, 200, 120), 0.4)
-    # Banners rising from the floor, the guild's crossed swords on them.
-    for bx, colour in ((1060, (60, 80, 140)), (1180, (130, 40, 40))):
-        c.put(c.mask(box(bx - 1, f - 150, bx + 1, f)), IRON)
-        ban = c.mask(lambda p: p.poly([(bx - 20, f - 20), (bx + 20, f - 20), (bx + 20, f - 140), (bx, f - 156), (bx - 20, f - 140)]))
-        c.put(ban, colour)
-        c.put(c.mask(lambda p: (p.line([(bx - 10, f - 110), (bx + 10, f - 50)], 1.4), p.line([(bx + 10, f - 110), (bx - 10, f - 50)], 1.4))), (220, 200, 140))
-        c.put(c.mask(box(bx - 22, f - 22, bx + 22, f - 18)), OAK)
-    # The heads on their shields, upside down on the back wall: a goblin's
-    # helmet and a cloud sheep's fleece in a jar.
-    for hx, kind in ((760, "helmet"), (930, "cloud")):
-        hy = f - 120
-        shield = c.mask(lambda p: p.poly([(hx - 22, hy + 30), (hx + 22, hy + 30), (hx + 22, hy - 4), (hx, hy - 24), (hx - 22, hy - 4)]))
-        c.put(shield, OAK)
-        c.put(c.mask(lambda p: p.poly([(hx - 18, hy + 26), (hx + 18, hy + 26), (hx + 18, hy - 2), (hx, hy - 19), (hx - 18, hy - 2)])), mix(OAK_LIGHT, OAK, 0.4))
-        if kind == "helmet":
-            helm = c.mask(lambda p: (p.ellipse(hx, hy + 6, 12, 10), p.poly([(hx - 14, hy + 6), (hx - 22, hy - 6), (hx - 10, hy + 2)]),
-                                     p.poly([(hx + 14, hy + 6), (hx + 22, hy - 6), (hx + 10, hy + 2)])))
-            c.put(helm, (110, 120, 70))
-            c.put(c.mask(box(hx - 8, hy + 8, hx + 8, hy + 11)), (30, 30, 30))
-        else:
-            jar = c.mask(lambda p: p.ellipse(hx, hy + 6, 11, 14))
-            c.put(jar, (200, 220, 236), 0.6)
-            c.put(c.mask(lambda p: [p.ellipse(hx + dx, hy + 6 + dy, 6) for dx, dy in ((-3, 2), (3, 4), (0, -3))], blur=1.0), (250, 250, 252))
-            c.put(c.mask(box(hx - 7, hy + 18, hx + 7, hy + 22)), (176, 140, 72))
+def _trophy_shield(c,x,y):
+    # The point faces the ceiling because the shield is inverted.
+    outer=[(x-28,y-13),(x,y-30),(x+28,y-13),(x+28,y+28),(x-28,y+28)]
+    c.put(c.mask(lambda p:p.poly(outer)),scale(OAK,.59))
+    inner=[(x-24,y-11),(x,y-25),(x+24,y-11),(x+24,y+24),(x-24,y+24)]
+    m=c.mask(lambda p:p.poly(inner))
+    c.put(m,(126,87,51))
+    c.put(c.mask(lambda p:[p.line([(a,y-28),(a,y+28)],.65) for a in np.arange(x-22,x+24,7)])*m,scale(OAK,.8))
+    c.put(c.mask(lambda p:p.line(outer[:3],1.4)),(190,150,86))
+    _civic_fasteners(c,[(x-23,y+23),(x+23,y+23),(x,y-23)],1.1)
+
+
+def _trophy_chair(c,x,ceil,side):
+    # Feet touch the ceiling rug. The back extends down past the seat.
+    for dx in (-9,9):
+        _street_beam(c,(x+dx,ceil+4),(x+dx*.82,ceil+28),3.6,OAK_LIGHT)
+    _street_beam(c,(x-11,ceil+28),(x+11,ceil+28),5,OAK_LIGHT,pegs=True)
+    bx=x+side*9
+    _street_beam(c,(bx,ceil+28),(bx+side*3,ceil+61),4.6,OAK_LIGHT,pegs=True)
+    c.put(c.mask(lambda p:p.poly([(bx-4,ceil+40),(bx+4,ceil+40),(bx+side*3+5,ceil+61),(bx+side*3-5,ceil+61)])),(119,70,45))
+    c.put(c.mask(lambda p:p.line([(bx-3,ceil+57),(bx+side*3+4,ceil+57)],1.4)),(191,137,78))
+
+
+def trophy_room(c,k):
+    """The guild furnished the ceiling above its inverted gravity plate."""
+    f,ceil,x1=TROPHY_FLOOR,TROPHY_CEILING,1248
+    # Lime plaster above a carved oak dado. The back wall fills the room.
+    _lime_plaster(c,32,x1,ceil,f,(185,172,145),'trophy_lime')
+    _civic_planks(c,32,f-80,x1,f,scale(BOARD,.89),'trophy_dado',pitch=18,vertical=True)
+    c.put(c.mask(box(32,f-83,x1,f-78)),scale(OAK,.68))
+    c.put(c.mask(box(32,f-83,x1,f-81)),scale(OAK_LIGHT,1.22))
+    c.put(c.mask(box(32,ceil,x1,ceil+9)),scale(OAK,.70))
+    c.put(c.mask(box(32,ceil+7,x1,ceil+9)),scale(OAK_LIGHT,1.22))
+    # Broad wall bays frame the exhibits without crossing the room's signs.
+    for x in (40,460,690,1020,1240):
+        _street_beam(c,(x,ceil+9),(x,f-3),9,scale(OAK_LIGHT,.76),pegs=True)
+    c.put(c.mask(box(32,f-5,x1,f)),scale(OAK,.64))
+    # A faint cool field stops at the authored gravity boundary.
+    field=c.mask(box(PLATE_X,ceil,x1,f))
+    c.tint(field,(129,169,166),.16)
+    c.light(field*np.clip((c.y-(f-66))/66,0,1),GLOW,.15)
+    # The plate is a segmented imported machine set flush with the floor.
+    c.put(c.mask(box(PLATE_X,f-9,x1,f)),(44,55,62))
+    for a in range(PLATE_X+2,x1,48):
+        b=min(x1-1,a+46)
+        c.put(c.mask(box(a,f-8,b,f-1)),(91,108,112))
+        c.put(c.mask(box(a,f-8,b,f-6.5)),(177,190,184))
+        c.put(c.mask(box(a+4,f-5,b-4,f-2)),(41,57,63))
+        c.put(c.mask(box(a+6,f-4.4,b-6,f-2.8)),(111,235,208))
+    # The plate's direction arrows point toward the floor.
+    for ax in (PLATE_X+38,860,1160):
+        c.put(c.mask(lambda p:p.poly([(ax-2,f-33),(ax+2,f-33),(ax+2,f-18),(ax+8,f-18),(ax,f-10),(ax-8,f-18),(ax-2,f-18)])),(232,188,66))
+    # Counter and open register on the ordinary-gravity side.
+    _civic_planks(c,180,f-46,300,f,scale(BOARD,.93),'trophy_counter',pitch=16,vertical=True)
+    for a,b in ((184,234),(246,296)):
+        c.put(c.mask(box(a,f-41,b,f-8)),scale(OAK,.65))
+        c.put(c.mask(box(a+2,f-39,b-2,f-10)),scale(BOARD,1.03))
+        c.put(c.mask(box(a+4,f-37,b-4,f-35)),scale(OAK_LIGHT,1.15))
+    c.put(c.mask(box(176,f-50,304,f-44)),scale(OAK,.68))
+    c.put(c.mask(box(176,f-50,304,f-48)),scale(OAK_LIGHT,1.30))
+    c.put(c.mask(lambda p:p.poly([(216,f-51),(236,f-58),(256,f-51),(256,f-49),(216,f-49)])),(105,49,41))
+    c.put(c.mask(lambda p:p.poly([(217,f-52),(235,f-59),(235,f-51),(217,f-50)])),PAPER)
+    c.put(c.mask(lambda p:p.poly([(237,f-59),(255,f-52),(255,f-50),(237,f-51)])),(217,203,166))
+    c.put(c.mask(lambda p:p.line([(236,f-59),(236,f-51)],.8)),(118,98,70))
+    c.put(c.mask(lambda p:p.ellipse(280,f-53,5,2.6)),(68,56,43))
+    c.put(c.mask(box(277,f-59,283,f-53)),(54,62,64))
+    c.put(c.mask(lambda p:p.line([(281,f-57),(286,f-73)],1.1)),(217,211,185))
+    # Coat stand, cloak folds, and a hat on a hook.
+    _street_beam(c,(373,f-98),(373,f-3),4.2,OAK_LIGHT)
+    for a,b in (((373,f-5),(359,f)),((373,f-5),(387,f)),((373,f-92),(360,f-85)),((373,f-92),(386,f-85))):
+        _street_beam(c,a,b,3.4,OAK_LIGHT)
+    cloak=c.mask(lambda p:p.poly([(359,f-85),(367,f-88),(370,f-65),(375,f-39),(352,f-44),(354,f-68)]))
+    c.put(cloak,(79,66,114))
+    c.put(c.mask(lambda p:p.poly([(360,f-84),(363,f-83),(361,f-45),(355,f-46)]))*cloak,(123,102,156))
+    c.put(c.mask(lambda p:p.line([(367,f-84),(365,f-65),(370,f-43)],1.4))*cloak,(49,42,80))
+    c.put(c.mask(lambda p:p.ellipse(387,f-86,11,2.2)),(72,53,39))
+    c.put(c.mask(lambda p:p.poly([(380,f-86),(382,f-94),(390,f-95),(394,f-86)])),(117,87,52))
+    # The ceiling rug has its pile facing down. Furniture feet rest on it.
+    c.put(c.mask(box(700,ceil,1000,ceil+5)),(116,46,45))
+    c.put(c.mask(box(708,ceil+1,992,ceil+4)),(188,141,77))
+    c.put(c.mask(lambda p:[p.poly([(x,ceil+1),(x+4,ceil+2.5),(x,ceil+4),(x-4,ceil+2.5)]) for x in range(718,992,16)]),(110,57,51))
+    c.put(c.mask(lambda p:[p.line([(x,ceil+4),(x,ceil+7)],.7) for x in range(700,1001,4)]),(181,141,81))
+    # Table, chairs, and an inverted tankard. The tankard's base is on the table.
+    for x in (790,900):
+        _street_beam(c,(x,ceil+5),(x,ceil+41),6.2,OAK_LIGHT,pegs=True)
+    _street_beam(c,(791,ceil+19),(899,ceil+19),3.8,OAK)
+    c.put(c.mask(box(776,ceil+36,920,ceil+41)),scale(OAK,.78))
+    c.put(c.mask(box(770,ceil+41,926,ceil+48)),scale(OAK_LIGHT,.87))
+    c.put(c.mask(box(770,ceil+46,926,ceil+48)),scale(OAK_LIGHT,1.35))
+    _trophy_chair(c,742,ceil,-1);_trophy_chair(c,950,ceil,1)
+    tank=c.mask(lambda p:p.poly([(840,ceil+48),(851,ceil+48),(853,ceil+63),(838,ceil+63)]))
+    c.put(tank,(125,137,139));c.tone(tank*np.clip((845-c.x)/7,-1,1),.36)
+    c.put(c.mask(lambda p:p.ring(854,ceil+55,4,1.6)),(117,128,129))
+    c.put(c.mask(lambda p:p.ellipse(845.5,ceil+63,7.5,2.0)),(188,198,191))
+    c.put(c.mask(lambda p:p.ellipse(845.5,ceil+63.3,5.7,1.2)),(59,69,69))
+    # The chandelier hangs toward the ceiling. Its candle flames point down.
+    chx=640
+    c.put(c.mask(lambda p:p.ellipse(chx,f-9,10,3)),(109,91,53))
+    c.put(c.mask(lambda p:[p.ring(chx,f-12-i*4.5,2.2,1.0) for i in range(12)]),(69,70,66))
+    for dx in (-31,0,31):
+        c.put(c.mask(lambda p:p.line([(chx,f-62),(chx+dx*.7,f-70),(chx+dx,f-78)],2.2)),(112,92,55))
+    c.put(c.mask(lambda p:p.ellipse(chx,f-78,35,7)),(71,63,46))
+    c.put(c.mask(lambda p:p.ellipse(chx,f-79,32,4.7)),(161,126,65))
+    c.put(c.mask(lambda p:p.ellipse(chx,f-79,28,2.7)),(77,66,48))
+    for dx in (-30,-15,0,15,30):
+        x=chx+dx;y=f-78+(2 if abs(dx)<25 else 0)
+        c.put(c.mask(lambda p:p.ellipse(x,y,4,1.9)),(177,139,69))
+        c.put(c.mask(box(x-2,y,x+2,y+12)),(224,210,166))
+        c.put(c.mask(lambda p:p.poly([(x-2.4,y+12),(x+2.4,y+12),(x+1.4,y+17),(x,y+20),(x-1.6,y+17)])),(255,185,78))
+        c.put(c.mask(lambda p:p.ellipse(x,y+15,1.1,2.4)),(255,238,169))
+        c.light(c.mask(lambda p:p.ellipse(x,y+15,7),blur=4),(255,189,89),.28)
+    # Floor-mounted banners rise in the inverted field.
+    for bx,colour in ((1060,(55,76,124)),(1180,(126,49,44))):
+        c.put(c.mask(lambda p:p.line([(bx,f-9),(bx,f-22)],3)),(111,95,58))
+        pts=[(bx-21,f-22),(bx+21,f-22),(bx+21,f-140),(bx,f-156),(bx-21,f-140)]
+        m=c.mask(lambda p:p.poly(pts));c.put(m,colour)
+        c.tone(m*(.5+.5*np.cos((c.x-bx)*.33)),.16)
+        c.put(c.mask(lambda p:p.line(pts+[pts[0]],1.7)),(201,164,93))
+        for dx in (-10,10):
+            c.put(c.mask(lambda p:p.line([(bx+dx,f-107),(bx-dx,f-61)],2.0)),(219,208,167))
+            c.put(c.mask(lambda p:p.line([(bx-dx-4,f-66),(bx-dx+4,f-60)],1.7)),(206,164,83))
+        c.put(c.mask(box(bx-25,f-25,bx+25,f-20)),scale(OAK,.72))
+        c.put(c.mask(lambda p:[p.ellipse(bx+d,f-22,3) for d in (-25,25)]),(191,149,76))
+    # An inverted goblin helmet and a sealed cloud-sheep jar on shields.
+    x=760;y=f-120
+    _trophy_shield(c,x,y)
+    helm=c.mask(lambda p:p.poly([(x-16,y+11),(x-16,y-4),(x-12,y-12),(x+12,y-12),(x+16,y-4),(x+16,y+11),(x+10,y+20),(x-10,y+20)]))
+    c.put(helm,(104,117,83));c.tone(helm*np.clip((x-c.x)/17,-1,1),.32)
+    c.put(c.mask(lambda p:p.poly([(x-14,y-5),(x-23,y-18),(x-19,y+3),(x-13,y+8)])),(187,178,139))
+    c.put(c.mask(lambda p:p.poly([(x+14,y-5),(x+23,y-18),(x+19,y+3),(x+13,y+8)])),(158,151,116))
+    c.put(c.mask(box(x-12,y-6,x+12,y-1)),(39,44,39))
+    c.put(c.mask(box(x-2,y-9,x+2,y+18)),(142,152,108))
+    _civic_fasteners(c,[(x-11,y+9),(x+11,y+9)],1.3)
+    x=930;_trophy_shield(c,x,y)
+    jar=c.mask(lambda p:p.poly([(x-7,y+17),(x-12,y+12),(x-13,y-13),(x-9,y-18),(x+9,y-18),(x+13,y-13),(x+12,y+12),(x+7,y+17)]))
+    c.put(jar,(113,157,164));c.put(c.mask(lambda p:p.ellipse(x,y-5,10,10))*jar,(169,199,200))
+    c.put(c.mask(lambda p:[p.ellipse(x+dx,y+dy,r) for dx,dy,r in ((-4,-5,5),(3,-5,6),(0,-10,5),(-1,1,6))])*jar,(237,239,226))
+    c.put(c.mask(lambda p:p.line([(x-10,y-13),(x-10,y+10),(x-6,y+14)],1.5))*jar,(211,241,231),.84)
+    c.put(c.mask(box(x-9,y+16,x+9,y+21)),(157,121,61))
+    c.put(c.mask(box(x-9,y+16,x+9,y+17.2)),(224,191,113))
+    c.put(c.mask(box(x-7,y+18,x+7,y+19)),(101,81,48))
 
 
 PIECES.update({
