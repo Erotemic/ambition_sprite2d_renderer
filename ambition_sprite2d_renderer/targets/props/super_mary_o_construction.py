@@ -130,93 +130,119 @@ def _pipe_top_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image
     return rasterize_logical(PIPE_LOGICAL, SCALE, painter)
 
 
+def _paint_pole_shaft(px: PixelCanvas, top: float) -> None:
+    """One cylindrical cross-section for both the repeated shaft and cap."""
+    px.rect(2.75, top, 5.25, 8.0, fill=OUTLINE)
+    px.rect(3.0, top, 5.0, 8.0, fill=POLE_DARK)
+    px.rect(3.0, top, 4.5, 8.0, fill=POLE_MID)
+    px.rect(3.25, top, 3.75, 8.0, fill=POLE_LIGHT)
+    px.rect(3.25, top, 3.25, 8.0, fill=POLE_GLEAM)
+    px.rect(4.75, top, 4.75, 8.0, fill=(137, 148, 145, 255))
+
+
 def _pole_body_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
     del animation, frame_idx, nframes
-
-    def painter(px: PixelCanvas) -> None:
-        # Like the pipe body, this runs through both vertical edges unchanged.
-        px.rect(3.0, 0.0, 5.0, 8.0, fill=POLE_DARK)
-        px.rect(3.25, 0.0, 4.75, 8.0, fill=POLE_MID)
-        px.rect(3.25, 0.0, 3.75, 8.0, fill=POLE_LIGHT)
-        px.rect(3.5, 0.0, 3.75, 8.0, fill=POLE_GLEAM)
-
-    return rasterize_logical(POLE_LOGICAL, SCALE, painter)
+    return rasterize_logical(POLE_LOGICAL, SCALE, lambda px: _paint_pole_shaft(px, 0.0))
 
 
 def _pole_top_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
     del animation, frame_idx, nframes
 
     def painter(px: PixelCanvas) -> None:
-        # Stem first, then finial. The bottom row matches the body target.
-        px.rect(3.0, 3.0, 5.0, 8.0, fill=POLE_DARK)
-        px.rect(3.25, 3.0, 4.75, 8.0, fill=POLE_MID)
-        px.rect(3.25, 3.0, 3.75, 8.0, fill=POLE_LIGHT)
-        px.rect(3.5, 3.0, 3.75, 8.0, fill=POLE_GLEAM)
-        px.ellipse(1.5, 0.0, 6.5, 4.5, fill=POLE_DARK, outline=OUTLINE, width=0.5)
-        px.ellipse(2.0, 0.5, 6.0, 4.0, fill=POLE_LIGHT)
-        px.ellipse(2.5, 0.8, 4.2, 2.3, fill=POLE_GLEAM)
+        _paint_pole_shaft(px, 3.0)
+        # A short brass ferrule below the finial, clear of the stack seam.
+        px.rounded_rect(2.5, 3.75, 5.5, 5.5, radius=.35, fill=(145, 91, 36, 255),
+                        outline=OUTLINE, width=.25)
+        px.rect(2.75, 4.1, 5.25, 4.85, fill=FLAG_GOLD)
+        px.rect(3.0, 4.15, 3.5, 4.85, fill=FLAG_CREAM)
+        px.ellipse(1.5, 0.0, 6.5, 4.5, fill=(155, 94, 35, 255),
+                   outline=OUTLINE, width=.4)
+        px.ellipse(2.0, .5, 6.0, 3.8, fill=(235, 165, 55, 255))
+        px.ellipse(2.25, .65, 5.5, 3.0, fill=FLAG_GOLD)
+        px.ellipse(2.55, .8, 4.0, 1.95, fill=FLAG_CREAM)
+        px.rect(2.75, 1.0, 3.0, 1.25, fill=POLE_GLEAM)
+        px.line([(4.75, 3.75), (5.5, 3.35), (5.85, 2.7)],
+                fill=(183, 118, 41, 255), width=.25)
 
     return rasterize_logical(POLE_LOGICAL, SCALE, painter)
 
 
+def _flag_cloth_point(x: float, y: float, phase: float) -> tuple[float, float]:
+    """Project a material point on the flag, with a fixed hoist.
+
+    The field is shared by the silhouette, trim, folds and insignia. The
+    first strip is pinned to the pole; motion grows toward the fly edge.
+    """
+    u = max(0.0, min(1.0, (x - 2.5) / 12.5))
+    bend = math.tau * (1.10 * u - phase)
+    shift = .88 * u * math.sin(bend) - .12 * u
+    compression = .65 * u * (.5 + .5 * math.cos(bend))
+    height = 1.0 - .055 * u * (1.0 + math.sin(bend + .7))
+    return x - compression, 6.0 + (y - 6.0) * height + shift
+
+
 def _flag_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
     del animation
-    wave = (-0.5, 0.0, 0.75, 0.0)[frame_idx % 4]
-    curl = (0.5, 1.0, 0.0, -0.5)[frame_idx % 4]
+    phase = (frame_idx % nframes) / nframes
 
     def painter(px: PixelCanvas) -> None:
-        # Fixed tie loops: animation moves only the free edge, so a renderer can
-        # pin every frame to the same pole attachment points.
-        px.rect(0.5, 2.0, 2.5, 3.5, fill=FLAG_GOLD, outline=OUTLINE, width=0.5)
-        px.rect(0.5, 8.5, 2.5, 10.0, fill=FLAG_GOLD, outline=OUTLINE, width=0.5)
+        def cloth(points, color, outline=None, width=.25):
+            # Sample long edges so the warp bends the entire hem, not just
+            # the vertices of a polygon. All positions use flag-local UVs.
+            warped = []
+            for a, b in zip(points, points[1:] + points[:1]):
+                steps = max(1, math.ceil(math.dist(a, b) * 2.0))
+                for i in range(steps):
+                    t = i / steps
+                    warped.append(_flag_cloth_point(a[0] + (b[0] - a[0]) * t,
+                                                    a[1] + (b[1] - a[1]) * t, phase))
+            px.polygon(warped, fill=color, outline=outline, width=width)
 
-        outer = [
-            (2.0, 1.5),
-            (12.5, 1.5 + wave),
-            (15.0, 3.0 + curl),
-            (14.0, 6.0 + wave),
-            (15.0, 9.0 - curl),
-            (12.5, 10.5 - wave),
-            (2.0, 10.5),
-        ]
-        px.polygon(outer, fill=OUTLINE)
-        inner = [
-            (2.5, 2.0),
-            (12.2, 2.0 + wave),
-            (14.2, 3.3 + curl),
-            (13.2, 6.0 + wave),
-            (14.2, 8.7 - curl),
-            (12.2, 10.0 - wave),
-            (2.5, 10.0),
-        ]
-        px.polygon(inner, fill=FLAG_RED)
-        px.polygon(
-            [
-                (2.5, 2.0),
-                (12.2, 2.0 + wave),
-                (13.0, 3.0 + curl),
-                (3.0, 3.0),
-            ],
-            fill=FLAG_RED_LIGHT,
-        )
-        px.polygon(
-            [
-                (3.0, 8.7),
-                (13.0, 7.9 - curl * 0.5),
-                (14.2, 8.7 - curl),
-                (12.2, 10.0 - wave),
-                (2.5, 10.0),
-            ],
-            fill=FLAG_RED_DARK,
-        )
-        # A simple coin-diamond emblem avoids baking text into the reusable art.
-        px.polygon(
-            [(6.0, 4.0), (8.0, 3.0), (10.0, 4.25), (8.0, 7.75), (6.0, 6.5)],
-            fill=FLAG_CREAM,
-            outline=FLAG_GOLD,
-            width=0.5,
-        )
-        px.rect(7.5, 4.25, 8.5, 6.75, fill=FLAG_GOLD)
+        # Fixed brass ties and a reinforced cloth hoist. The two ties retain
+        # exactly the published mount coordinates throughout the loop.
+        for y in (2.0, 8.5):
+            px.rounded_rect(.5, y, 2.9, y + 1.5, radius=.35, fill=(153, 98, 34, 255),
+                            outline=OUTLINE, width=.25)
+            px.rect(.75, y + .25, 2.5, y + .65, fill=FLAG_GOLD)
+            px.rect(.75, y + .25, 1.25, y + .5, fill=FLAG_CREAM)
+
+        # A broad, forked red flag. The hem and the emblem live in the same
+        # material space as the cloth; nothing floats over the waving shape.
+        outer = [(2., 1.5), (12.8, 1.5), (15., 1.9), (13.3, 6.),
+                 (15., 10.1), (12.8, 10.5), (2., 10.5)]
+        inner = [(2.5, 2.), (12.7, 2.), (14.3, 2.3), (12.65, 6.),
+                 (14.3, 9.7), (12.7, 10.), (2.5, 10.)]
+        cloth(outer, OUTLINE, OUTLINE, .5)
+        cloth(inner, FLAG_RED)
+
+        # Lit and shaded folds travel across the material. Stay away from
+        # the cutout at the fly edge so no shading can bridge the fork.
+        for i in range(19):
+            x = 2.75 + i * .5
+            mid = x + .25
+            u = (mid - 2.5) / 12.5
+            light = math.cos(math.tau * (1.10 * u - phase) + .7)
+            if light > .42:
+                col = FLAG_RED_LIGHT if light > .82 else (215, 58, 43, 255)
+            elif light < -.42:
+                col = FLAG_RED_DARK if light < -.82 else (161, 35, 34, 255)
+            else:
+                continue
+            cloth([(x, 2.65), (x + .5, 2.65), (x + .5, 9.35), (x, 9.35)], col)
+
+        # Gold woven hems, with a thin highlight and a deeper lower edge.
+        cloth([(2.5, 2.), (12.7, 2.), (14.3, 2.3), (14.0, 2.9),
+               (12.6, 2.65), (2.5, 2.65)], FLAG_GOLD)
+        cloth([(2.5, 9.35), (12.6, 9.35), (14.0, 9.1), (14.3, 9.7),
+               (12.7, 10.), (2.5, 10.)], (218, 146, 44, 255))
+        cloth([(2.5, 2.), (3.2, 2.), (3.2, 10.), (2.5, 10.)], (150, 37, 35, 255))
+        # A beveled coin diamond, retaining the original flag's insignia.
+        cloth([(5.65, 5.9), (8.1, 3.05), (10.55, 5.9), (8.1, 8.75)],
+              (124, 43, 31, 255))
+        cloth([(5.9, 5.75), (8.1, 3.35), (10.3, 5.75), (8.1, 8.15)], FLAG_GOLD)
+        cloth([(6.45, 5.75), (8.1, 3.95), (9.75, 5.75), (8.1, 7.55)], FLAG_CREAM)
+        cloth([(7.72, 4.75), (8.48, 4.75), (8.48, 6.75), (7.72, 6.75)],
+              (184, 112, 30, 255))
 
     return rasterize_logical(FLAG_LOGICAL, SCALE, painter)
 
