@@ -1552,6 +1552,8 @@ def build_spritesheet(outdir: Path) -> List[Path]:
     layer_pages, rows_meta, num_pages = _pack_layers(
         rendered, manifest["rows"], policy, layers=lockstep, origins=origins
     )
+    full_frames = rendered["full"]
+    del rendered, whole
 
     outputs: List[Path] = []
     for layer in _LAYERS:
@@ -1667,6 +1669,7 @@ def build_spritesheet(outdir: Path) -> List[Path]:
         encoding="utf8",
     )
     outputs.append(hands_ron_path)
+    del layer_pages, giant_body_page, giant_hands_page, giant_flipbook
 
     # ── ADR 0020 RIDER: gnu_ton_rider (scholar alone, own tight-trim sheet) ───
     # Packed SEPARATELY from the giant (its own atlas/off), so it is NOT lockstep
@@ -1676,14 +1679,14 @@ def build_spritesheet(outdir: Path) -> List[Path]:
     )
     rider_path = outdir / f"{RIDER_TARGET_NAME}_spritesheet.png"
     rider_page.save(str(rider_path), "PNG")
+    del rider_page
     outputs.append(rider_path)
     rider_page_names = [f"{RIDER_TARGET_NAME}_spritesheet.png"] + [
         f"{RIDER_TARGET_NAME}_spritesheet.{k}.png" for k in range(1, rider_num_pages)
     ]
     rider_ron_path = outdir / f"{RIDER_TARGET_NAME}_spritesheet.ron"
-    rider_rest = [
-        rendered_scholar[(0, f)] for f in range(RIDER_ROWS[0][1])
-    ]
+    rider_bounds = _union_bbox(rendered_scholar[(0, f)] for f in range(RIDER_ROWS[0][1]))
+    del rendered_scholar
     rider_ron_path.write_text(
         _runtime_spritesheet_ron(
             rider_rows_meta,
@@ -1691,7 +1694,7 @@ def build_spritesheet(outdir: Path) -> List[Path]:
             rider_page_names,
             target=RIDER_TARGET_NAME,
             frame_size=RIDER_FRAME,
-            metrics_ron=_authored_body_metrics_ron(_union_bbox(rider_rest)),
+            metrics_ron=_authored_body_metrics_ron(rider_bounds),
         ),
         encoding="utf8",
     )
@@ -1712,29 +1715,10 @@ def build_spritesheet(outdir: Path) -> List[Path]:
         )
     )
 
+    debug_path = build_hitbox_debug(outdir, full_frames, origins, (max_frames, rows), manifest, parts_doc)
+    del full_frames
     outputs.extend(build_fist_sheet(outdir, policy))
     outputs.extend(_publish_gnu2(outdir, manifest, parts_doc, policy))
-
-    # G3 NOTE: the per-frame hand hit-geometry (`_hand_hit_frames` /
-    # `gnu_hand_*` in `_gnu_ton_body_metrics`) is intentionally LEFT in place —
-    # its removal is coupled to G3's StrikeRect teardown, not this split.
-
-    # Review-only hitbox overlay: composite the full-layer frames into a plain
-    # GRID (human-only, never a GPU texture) so the per-frame box coordinates
-    # read against an untrimmed canvas.
-    # The pages are written: let them go before the grid is made.
-    del layer_pages, giant_body_page, giant_hands_page
-    for layer in lockstep:
-        if layer != "full":
-            rendered[layer].clear()
-    from ambition_sprite2d_renderer.core.memory_budget import require_image
-
-    require_image((max_frames * FRAME_W, rows * FRAME_H), f"{TARGET_NAME} hitbox review grid")
-    grid_full = Image.new("RGBA", (max_frames * FRAME_W, rows * FRAME_H), (0, 0, 0, 0))
-    for (row_idx, f), img in rendered["full"].items():
-        ox, oy = origins[(row_idx, f)]
-        grid_full.paste(img, (f * FRAME_W + ox, row_idx * FRAME_H + oy))
-    debug_path = build_hitbox_debug(outdir, grid_full, manifest, parts_doc)
     outputs.append(debug_path)
 
     return outputs
@@ -1855,8 +1839,6 @@ def _box_parts_for_frame(box: dict, frame_index: int) -> list[dict]:
 
 def _draw_metric_parts(
     draw: ImageDraw.ImageDraw,
-    frame_x: int,
-    frame_y: int,
     parts: list[dict],
     *,
     is_hitbox: bool,
@@ -1871,32 +1853,42 @@ def _draw_metric_parts(
         h = int(part["h"])
         if w <= 0 or h <= 0:
             continue
-        rect = (frame_x + x, frame_y + y, frame_x + x + w - 1, frame_y + y + h - 1)
+        rect = (x, y, x + w - 1, y + h - 1)
         draw.rectangle(rect, fill=fill, outline=outline, width=2)
         name = str(part.get("name", ""))
         if name:
             draw.text(
-                (frame_x + x + 3, frame_y + y + 2), f"{prefix} {name}", fill=LABEL_FILL
+                (x + 3, y + 2), f"{prefix} {name}", fill=LABEL_FILL
             )
 
 
 def build_hitbox_debug(
-    outdir: Path, full_sheet: Image.Image, manifest: dict, parts_doc: dict
+    outdir: Path, full_frames: dict, origins: dict, grid: tuple[int, int], manifest: dict, parts_doc: dict
 ) -> Path:
-    """Write a per-frame visual review of the exact RON hit/hurt boxes."""
+    """Composite each review frame before placing it on the grid."""
+    from ambition_sprite2d_renderer.core.memory_budget import require_image
+
+    size = (grid[0] * FRAME_W, grid[1] * FRAME_H)
+    require_image(size, f"{TARGET_NAME} hitbox review grid")
+    debug = Image.new("RGBA", size)
     metrics = _gnu_ton_body_metrics(parts_doc)
-    overlay = Image.new("RGBA", full_sheet.size, (0, 0, 0, 0))
-    draw = blending_draw(overlay)
     for row in manifest["rows"]:
         anim = row["name"]
         row_index = int(row["row"])
         frame_count = int(row["frames"])
         metric_keys = _ROW_METRIC_KEYS.get(anim, ())
-        if not metric_keys:
-            continue
         for frame_index in range(frame_count):
+            key = (row_index, frame_index)
+            ink, origin = full_frames.pop(key), origins[key]
             frame_x = frame_index * FRAME_W
             frame_y = row_index * FRAME_H
+            if not metric_keys:
+                debug.paste(ink, (frame_x + origin[0], frame_y + origin[1]))
+                continue
+            frame = Image.new("RGBA", FRAME_SIZE)
+            frame.paste(ink, origin)
+            overlay = Image.new("RGBA", FRAME_SIZE)
+            draw = blending_draw(overlay)
             for metric_key in metric_keys:
                 metric = metrics.get(metric_key, {})
                 hurtbox = metric.get("hurtbox")
@@ -1907,23 +1899,20 @@ def build_hitbox_debug(
                 if hitbox:
                     _draw_metric_parts(
                         draw,
-                        frame_x,
-                        frame_y,
                         _box_parts_for_frame(hitbox, frame_index),
                         is_hitbox=True,
                     )
                 if hurtbox:
                     _draw_metric_parts(
                         draw,
-                        frame_x,
-                        frame_y,
                         _box_parts_for_frame(hurtbox, frame_index),
                         is_hitbox=False,
                     )
             draw.text(
-                (frame_x + 6, frame_y + 6), f"{anim} #{frame_index}", fill=LABEL_FILL
+                (6, 6), f"{anim} #{frame_index}", fill=LABEL_FILL
             )
-    debug = Image.alpha_composite(full_sheet.convert("RGBA"), overlay)
+            frame.alpha_composite(overlay)
+            debug.paste(frame, (frame_x, frame_y))
     path = outdir / HITBOX_DEBUG_FILE
     debug.save(path, "PNG")
     return path
