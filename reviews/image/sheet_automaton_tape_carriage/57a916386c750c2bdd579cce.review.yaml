@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:automaton_tape_carriage
+  products:
+  - path: sprites/automaton_tape_carriage_actor.ron
+    sha256: eb383a7911717ef3cef46ea940e2a76141df21ae99c681ddaa562c14118015ad
+  - path: sprites/automaton_tape_carriage_spritesheet.png
+    sha256: 14d3267f6da24e23253ac74ac9960c69ae59f5fbe6629c66a2a2f99c187d22fb
+  - path: sprites/automaton_tape_carriage_spritesheet.ron
+    sha256: f2f0bd3fe6362c6fc9a7e3f8497acaef347af3679a9dc4a6f080bb28f480d01f
+  - path: sprites/automaton_tape_carriage_spritesheet.yaml
+    sha256: 33369f3fbe9259e7897de0e86c3ed5e501e98041607f2558492537d65efb3d8f
+  - path: sprites_0_25x/automaton_tape_carriage_spritesheet.png
+    sha256: e8ed458140225d8b58c0b4cb3fc50510c41e58173caab68968da531f1dcea239
+  - path: sprites_0_25x/automaton_tape_carriage_spritesheet.ron
+    sha256: cf06dd1203ca3c993de3f4130ce223c8b9147dc0c6b079556a4e04c2c614f2f5
+  - path: sprites_0_5x/automaton_tape_carriage_spritesheet.png
+    sha256: 47e757724c53c55882f815de9d90ee68461a032fa604fb3f86fafa1a74cf25a9
+  - path: sprites_0_5x/automaton_tape_carriage_spritesheet.ron
+    sha256: a41126859eb0d07e373a604b8ae8554940f5db820d386171c4853c8c4cf002a5
+  - path: sprites_potato/automaton_tape_carriage_spritesheet.png
+    sha256: 9c02323e41efb8f8fbcd296e9b03f16c8436ae82e8b38a661b7317ad1e769584
+  - path: sprites_potato/automaton_tape_carriage_spritesheet.ron
+    sha256: 66806eb60088cbcac900e78f98ff1783ad3ddb323def355c53348249d425a218
+  kind: image
+  id: sheet:automaton_tape_carriage
+  title: Inspection Carriage
+  version_id: 57a916386c750c2bdd579ccea7dc2c875035ddc6de955c3751215b057d70c1ef
+  family: prop
+  category: props
+  generator: target:automaton_tape_carriage
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: needs detail
+  issues: []
+  created_at: '2026-11-30T00:25:48Z'
+  updated_at: '2026-11-30T00:25:48Z'
+  reviewed_at: '2026-11-30T00:25:48Z'
+history: []

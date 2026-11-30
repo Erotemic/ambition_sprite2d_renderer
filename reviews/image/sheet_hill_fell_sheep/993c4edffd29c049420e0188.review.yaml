@@ -1,0 +1,45 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:hill_fell_sheep
+  products:
+  - path: sprites/hill_fell_sheep_actor.ron
+    sha256: ceb9f8bf5ae5b87568841608cfcebf88e76319995d77ff3b5220115231ec2f54
+  - path: sprites/hill_fell_sheep_spritesheet.png
+    sha256: 69f5af98306cd4d88a9a8d32e16574cb9ea3bd4033cd8f22693bb2302b0f953b
+  - path: sprites/hill_fell_sheep_spritesheet.ron
+    sha256: 60dd033378f6e1a5e4fcb7981b4a499bb3c7c4ca3ce3b29a9ac98113af88d661
+  - path: sprites/hill_fell_sheep_spritesheet.yaml
+    sha256: f4b7cc6bcbcbed4d043abeae9374d2c5baf7fa4f3e5efd1759532be651ae347a
+  - path: sprites_0_25x/hill_fell_sheep_spritesheet.png
+    sha256: 278bed53bfdf727f96e753332178356ef4450ce10bac72faa8f4305e51c7b630
+  - path: sprites_0_25x/hill_fell_sheep_spritesheet.ron
+    sha256: fbb724ab1625c2a2855c9cb87f4af4aef7dd48393286faf963662df12b357961
+  - path: sprites_0_5x/hill_fell_sheep_spritesheet.png
+    sha256: d5b1ae31ea4ec1754393b0dbe2a4cb35d509ab1acee54567f27413680ed041ef
+  - path: sprites_0_5x/hill_fell_sheep_spritesheet.ron
+    sha256: f4dd3b11a27c75803aa2c9298e89227e06fd6ad81b7e805ae6ce6e988f95fe19
+  - path: sprites_potato/hill_fell_sheep_spritesheet.png
+    sha256: 9b00512b43b96cb2d568bbdc2e13c1197faf3a17ef501c1c06ba63b83a9c8195
+  - path: sprites_potato/hill_fell_sheep_spritesheet.ron
+    sha256: 95863f206cfa020e6b937caac52e90bc40c7cb565d07d7e4e5aeff4090c0d0a3
+  kind: image
+  id: sheet:hill_fell_sheep
+  title: Hill Fell Sheep
+  version_id: 993c4edffd29c049420e01885023b4699680c7004622ae67a983823445b385be
+  family: prop
+  category: props
+  generator: target:hill_fell_sheep
+  part: ''
+current:
+  score: 1.0
+  label: Replace
+  notes: Should be removed as a prop. This is something that is alive, so it should be a character. (it already
+    is)
+  issues: []
+  created_at: '2026-11-30T00:23:58Z'
+  updated_at: '2026-11-30T00:23:58Z'
+  reviewed_at: '2026-11-30T00:23:58Z'
+history: []

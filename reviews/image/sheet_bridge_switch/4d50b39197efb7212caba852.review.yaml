@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:bridge_switch
+  products:
+  - path: sprites/bridge_switch_actor.ron
+    sha256: de602210995dbc7e1203d497e42ec4906f55ca924c800388ab0101a878fb8df8
+  - path: sprites/bridge_switch_spritesheet.png
+    sha256: f265e93691ed7386ae1cd396ef3c16e3e4e0a1cc0b08a9c041c59c64964ef855
+  - path: sprites/bridge_switch_spritesheet.ron
+    sha256: 14e59b580310919db5ca4706420e149ef60e5bd9f3329f4e0efdaeedec9c0897
+  - path: sprites/bridge_switch_spritesheet.yaml
+    sha256: 8f009de31e3f49853f723237fffc2ba31e42d7b57541d50a6a82728ee6669c3c
+  - path: sprites_0_25x/bridge_switch_spritesheet.png
+    sha256: 4e044249c1d8e6ed5c73ac2c76a939a7714e3150b6e77e74ad085f72695ae930
+  - path: sprites_0_25x/bridge_switch_spritesheet.ron
+    sha256: 6ca68cf5d281d9242b3f8c78f1d84b81e2d39b68e51ac4c833b2f7ecb98a1066
+  - path: sprites_0_5x/bridge_switch_spritesheet.png
+    sha256: 931795efd6f232818d0ff798e2672b8fedd7dfd83e0a081a15bafbd5747a92ee
+  - path: sprites_0_5x/bridge_switch_spritesheet.ron
+    sha256: ca263d9eee5581e36092bba110d227d505aac69181071a8dea0be3fbf8f82682
+  - path: sprites_potato/bridge_switch_spritesheet.png
+    sha256: c1b1aa22d6a807d7c665a0b3588e102bd6ae56da7a899b2fdd832e49a7422bda
+  - path: sprites_potato/bridge_switch_spritesheet.ron
+    sha256: ee7a254853a3e075256230b69dbf6c3eb3fe2129bf815f5ecf13730b0366e39d
+  kind: image
+  id: sheet:bridge_switch
+  title: Bridge Switch
+  version_id: 4d50b39197efb7212caba852b3d2cc2b7c7460bcfe23eb2a9ac57431b6fa0598
+  family: prop
+  category: props
+  generator: target:bridge_switch
+  part: ''
+current:
+  score: 1.0
+  label: Replace
+  notes: This should just use the actual switched used in maryo. This can be removed.
+  issues: []
+  created_at: '2026-11-30T02:52:39Z'
+  updated_at: '2026-11-30T02:52:39Z'
+  reviewed_at: '2026-11-30T02:52:39Z'
+history: []

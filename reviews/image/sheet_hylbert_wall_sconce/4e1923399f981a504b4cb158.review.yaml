@@ -1,0 +1,45 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:hylbert_wall_sconce
+  products:
+  - path: sprites/hylbert_wall_sconce_actor.ron
+    sha256: 5bc59e42e894e7f58f4ad3560169996569d19f8affa43590444f74d949c1fa94
+  - path: sprites/hylbert_wall_sconce_spritesheet.png
+    sha256: 79448b2707bb8e82aa7332947df62c18df3bb16c4c2dbc01dfb1e545681cff04
+  - path: sprites/hylbert_wall_sconce_spritesheet.ron
+    sha256: 84464d6882202f64a9aa1f97fbcf0b196cac42ed390da32b8252baebed40d05a
+  - path: sprites/hylbert_wall_sconce_spritesheet.yaml
+    sha256: b7f8312f49ec6f79d496bf4d83fa98e2cdc211eca8ba8f912205f785f3b868f2
+  - path: sprites_0_25x/hylbert_wall_sconce_spritesheet.png
+    sha256: ae877ed8328bad28495375bbe2a2b3db5ea8733a71a2e28b96efdf5d4610ff34
+  - path: sprites_0_25x/hylbert_wall_sconce_spritesheet.ron
+    sha256: ecdbf6591a91aece70a833541174747495ab91e08b328f2aecaaf9672ad76c01
+  - path: sprites_0_5x/hylbert_wall_sconce_spritesheet.png
+    sha256: f5da36a044b19033353487dfa1a878a2ad35c17cd1b75901f2c4ad5296c6af2e
+  - path: sprites_0_5x/hylbert_wall_sconce_spritesheet.ron
+    sha256: db607a5a4999a1f74d95424fed279f2563334905b3b6fcd1c2be18eb805a0e97
+  - path: sprites_potato/hylbert_wall_sconce_spritesheet.png
+    sha256: 0ec27b4d293891d0264b1d86dae671200dd81ec86dde5f7144f387860dc432a9
+  - path: sprites_potato/hylbert_wall_sconce_spritesheet.ron
+    sha256: 07630d5c09819064c966d13f24ab12fed2b64deecfe15030472b2bbbd676f752
+  kind: image
+  id: sheet:hylbert_wall_sconce
+  title: Hylbert Wall Sconce
+  version_id: 4e1923399f981a504b4cb158e718a3c8924ce15f7c6bce26d0b33b9e8b86209d
+  family: prop
+  category: props
+  generator: target:hylbert_wall_sconce
+  part: ''
+current:
+  score: 4.0
+  label: Major polish
+  notes: needs detail, and the glow should center on the lamp. We should probably have particles be engine based
+    rather than baked into the sprite.
+  issues: []
+  created_at: '2026-11-30T00:25:28Z'
+  updated_at: '2026-11-30T00:25:28Z'
+  reviewed_at: '2026-11-30T00:25:28Z'
+history: []

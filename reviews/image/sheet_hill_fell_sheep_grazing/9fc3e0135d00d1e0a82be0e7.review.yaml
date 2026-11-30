@@ -1,0 +1,45 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:hill_fell_sheep_grazing
+  products:
+  - path: sprites/hill_fell_sheep_grazing_actor.ron
+    sha256: c7520e235618e777cd1b7f6532d9bfb1a4f6984a3d5861f9517a8d29db9795dd
+  - path: sprites/hill_fell_sheep_grazing_spritesheet.png
+    sha256: b941a3173a53648c41ca997d9ffd486746f63c9b0ab2557604e8d138376f2605
+  - path: sprites/hill_fell_sheep_grazing_spritesheet.ron
+    sha256: b3b4b30e31a71587f50e87621b23f7814da80466a77a6af65602949b91958fc4
+  - path: sprites/hill_fell_sheep_grazing_spritesheet.yaml
+    sha256: 3b0a3311ea3f86ba08a8a201908a5415f45645c9992b8e8fef67e0d34f7e991f
+  - path: sprites_0_25x/hill_fell_sheep_grazing_spritesheet.png
+    sha256: b97dd3d33fcf8b166739832129dc0a5ef20817bd5b85103ab0e049556bff5295
+  - path: sprites_0_25x/hill_fell_sheep_grazing_spritesheet.ron
+    sha256: 39799222f112b956f6434009adbaec5ead3ae0d301e88aa947d6d3e85e058c18
+  - path: sprites_0_5x/hill_fell_sheep_grazing_spritesheet.png
+    sha256: b3a924db10fe84616e37c4f6710e19e869db4d9be951fa15c1a56b756b43279f
+  - path: sprites_0_5x/hill_fell_sheep_grazing_spritesheet.ron
+    sha256: e16b3cafc21e9f6cdf08842f11cbb8985af4e2938ff3f231a8e22e77038ad258
+  - path: sprites_potato/hill_fell_sheep_grazing_spritesheet.png
+    sha256: a008fab8c33a0f21006f2a8fd61da7b72ec70eacfdf6ea9a9b419c323593a97f
+  - path: sprites_potato/hill_fell_sheep_grazing_spritesheet.ron
+    sha256: bad58854f16700b9b6fea785376e781f5f7948b38722ea529981baa06dfabe24
+  kind: image
+  id: sheet:hill_fell_sheep_grazing
+  title: Hill Fell Sheep Grazing
+  version_id: 9fc3e0135d00d1e0a82be0e75ed0cc0dd93a4981a56bdc24d808f3cc188a39c1
+  family: prop
+  category: props
+  generator: target:hill_fell_sheep_grazing
+  part: ''
+current:
+  score: 1.0
+  label: Replace
+  notes: Should be removed as a prop. This is something that is alive, so it should be a character. (it already
+    is)
+  issues: []
+  created_at: '2026-11-30T00:23:52Z'
+  updated_at: '2026-11-30T00:23:52Z'
+  reviewed_at: '2026-11-30T00:23:52Z'
+history: []

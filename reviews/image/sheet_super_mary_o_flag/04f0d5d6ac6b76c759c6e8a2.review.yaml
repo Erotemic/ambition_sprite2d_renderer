@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:super_mary_o_flag
+  products:
+  - path: sprites/super_mary_o_flag_actor.ron
+    sha256: 4c3103e3302e035e15a84741e5fab078d34d5bc17ae2adb5eefa618a733f7455
+  - path: sprites/super_mary_o_flag_spritesheet.png
+    sha256: 93b1849bb373aea009a2b50b6e2c071de3147bca412c9fcfff634338ee162a0c
+  - path: sprites/super_mary_o_flag_spritesheet.ron
+    sha256: b2f1d7def43f72987167505c397f9ed8ce7dd57ce1bbf6a5682e224c45143606
+  - path: sprites/super_mary_o_flag_spritesheet.yaml
+    sha256: b0fde62dde8fbaa92b65179d207027538085ef79d7a3bb81ed24d8ed17470591
+  - path: sprites_0_25x/super_mary_o_flag_spritesheet.png
+    sha256: 1598aeefb252ccfcc6dfafa272539f2d682616d065547c82b2ed0cb7f0b02a27
+  - path: sprites_0_25x/super_mary_o_flag_spritesheet.ron
+    sha256: 39a30d46b2d441e0e7b55a84fb9d7a57209c1ac02dca33c46243b4a8ab298ae6
+  - path: sprites_0_5x/super_mary_o_flag_spritesheet.png
+    sha256: c36271e1582cf428ef51a538af2b88521a022730a83b544aa85922c2e5753acc
+  - path: sprites_0_5x/super_mary_o_flag_spritesheet.ron
+    sha256: 0241a7c03671b8123483918d31f016259d77e4c25e1eda26d911585558a6bfbc
+  - path: sprites_potato/super_mary_o_flag_spritesheet.png
+    sha256: 90dd46d238709de9dd98f7de9e03875ff1046856e2d85540316cade12fd0645f
+  - path: sprites_potato/super_mary_o_flag_spritesheet.ron
+    sha256: 4ea7b9fbae243dce3ccd504eebebb88e1ad3dacee65c5e31ffc83c2589a82895
+  kind: image
+  id: sheet:super_mary_o_flag
+  title: Mary-O Goal Flag
+  version_id: 04f0d5d6ac6b76c759c6e8a25ed535ff95571233f6a4fb841abf2484df166f4f
+  family: prop
+  category: props
+  generator: target:super_mary_o_flag
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: needs a rework.
+  issues: []
+  created_at: '2026-11-30T00:24:44Z'
+  updated_at: '2026-11-30T00:24:44Z'
+  reviewed_at: '2026-11-30T00:24:44Z'
+history: []

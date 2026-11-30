@@ -1,0 +1,45 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:castle_gatehouse_gallery
+  products:
+  - path: sprites/castle_gatehouse_gallery_actor.ron
+    sha256: f608c0cd465a4f2416a44ae4486dc28801bd1dd0d3e566934e7598db946e90dc
+  - path: sprites/castle_gatehouse_gallery_spritesheet.png
+    sha256: 3b722e8059e54a3f1134d5b62fdfb67b2d649de95d35f6cd5af9c570aae83c9d
+  - path: sprites/castle_gatehouse_gallery_spritesheet.ron
+    sha256: fbcb04738838772f993e1349ffb956f0913a4380b8f293aa24b6ea220e34d09e
+  - path: sprites/castle_gatehouse_gallery_spritesheet.yaml
+    sha256: 91121135511c26dcdbadb9eebb37c5e286496e895a7e4ab14a9f7f8b76fa28f5
+  - path: sprites_0_25x/castle_gatehouse_gallery_spritesheet.png
+    sha256: 114a94cbd0605bc322b2a6484393219bde409edf36be08f51595c14914a7ebd8
+  - path: sprites_0_25x/castle_gatehouse_gallery_spritesheet.ron
+    sha256: 4dfa331852767940b8495d0a81ba711b5def0b7514b53f346d909a5dcbd0658d
+  - path: sprites_0_5x/castle_gatehouse_gallery_spritesheet.png
+    sha256: f4649c0f2bd43cc45fd7f9fea4b06b63ac67e725743265bff6a467592a9a772d
+  - path: sprites_0_5x/castle_gatehouse_gallery_spritesheet.ron
+    sha256: 5b674bec31961b73e1492bf994c824e7b18a5c542187c3a4515f21c3ec2cb535
+  - path: sprites_potato/castle_gatehouse_gallery_spritesheet.png
+    sha256: ee6622bdba8e69e365d62013706c6301ada14198d1b16849a289c1a537ef0c73
+  - path: sprites_potato/castle_gatehouse_gallery_spritesheet.ron
+    sha256: 60dfdc6eb7f83fa4d6ac1ec044d9f25d17ec6d56d6d1d0cbb836e4b121c691aa
+  kind: image
+  id: sheet:castle_gatehouse_gallery
+  title: Castle Gatehouse Gallery
+  version_id: f3c21bfe45c27ac30f503cfa3f34a2af2d30171b891efbbd54c342ff31f6704f
+  family: prop
+  category: props
+  generator: target:castle_gatehouse_gallery
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: This should likely not be a prop. This should be constructed via individual platforms and beams and signs
+    (if we want that) in the level editor.
+  issues: []
+  created_at: '2026-11-30T03:08:08Z'
+  updated_at: '2026-11-30T03:08:08Z'
+  reviewed_at: '2026-11-30T03:08:08Z'
+history: []

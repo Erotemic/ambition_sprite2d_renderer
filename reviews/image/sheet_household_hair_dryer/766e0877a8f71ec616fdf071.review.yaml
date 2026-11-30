@@ -1,0 +1,45 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:household_hair_dryer
+  products:
+  - path: sprites/household_hair_dryer_actor.ron
+    sha256: 6d1a9f9b1ab25c760a946060d342bb227e320e88b16b676f2c53ed75bc96431c
+  - path: sprites/household_hair_dryer_spritesheet.png
+    sha256: 2b7117f677be9f612760403b11f0099399e5a24d6501133d34ac74a1283bc8e6
+  - path: sprites/household_hair_dryer_spritesheet.ron
+    sha256: bd2d50b21873e22a61552baae291f3e214a4b014e691fd0d403f2b2b0d00c86a
+  - path: sprites/household_hair_dryer_spritesheet.yaml
+    sha256: 40d0e1d5c273199fba23d00952d3648b3dd6f8548b491bfa516f7643d92e01b2
+  - path: sprites_0_25x/household_hair_dryer_spritesheet.png
+    sha256: 7d2e703ace3e6a8a6aeb055cb7144a6b09a0a216a31befce4f46f8d35117758c
+  - path: sprites_0_25x/household_hair_dryer_spritesheet.ron
+    sha256: f94c37eb30851dd783ecc9921600be355eb9fc136456ad866b92bdca4f52ffb6
+  - path: sprites_0_5x/household_hair_dryer_spritesheet.png
+    sha256: 3cfd1e551e318d33b71ac21b3c6b939ab0fd3c9054497b0c101ef468de5b5018
+  - path: sprites_0_5x/household_hair_dryer_spritesheet.ron
+    sha256: 67154c685db7cb5a06eff45b57f396de3fb9e1e931093d441254202edce2ca65
+  - path: sprites_potato/household_hair_dryer_spritesheet.png
+    sha256: e547d60a70b6454ac114fd8c4591fe073854a7e4d89d848831500a2d03e08489
+  - path: sprites_potato/household_hair_dryer_spritesheet.ron
+    sha256: 4638c1227ee0c5913620ef90971d05a96eefb6f30e57a088fe76b5318a68936a
+  kind: image
+  id: sheet:household_hair_dryer
+  title: Hair Dryer
+  version_id: 766e0877a8f71ec616fdf0711480d23db07ed42f0e4edef2ef5435c4e50d0bea
+  family: prop
+  category: props
+  generator: target:household_hair_dryer
+  part: ''
+current:
+  score: 6.0
+  label: Acceptable
+  notes: odd that there seems to be two hair dryer props that are mirrored? Seems like engine should handle that.
+    But the sprite itself is fine.
+  issues: []
+  created_at: '2026-11-30T03:04:33Z'
+  updated_at: '2026-11-30T03:04:33Z'
+  reviewed_at: '2026-11-30T03:04:33Z'
+history: []

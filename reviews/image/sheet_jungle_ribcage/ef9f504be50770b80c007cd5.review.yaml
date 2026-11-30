@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:jungle_ribcage
+  products:
+  - path: sprites/jungle_ribcage_actor.ron
+    sha256: 79d0988f9a8ee616102b42ce2a1b02ea99c44758823ce5bf0b49d747dc46ea06
+  - path: sprites/jungle_ribcage_spritesheet.png
+    sha256: 698e7fb608735fe6b5ac193592f7fa40fd5727435243185be896217266adadb0
+  - path: sprites/jungle_ribcage_spritesheet.ron
+    sha256: dd76d20845d186a34e74b594adc35e27fc9866594b780909d6247a50483ab059
+  - path: sprites/jungle_ribcage_spritesheet.yaml
+    sha256: 74c1706df6c11a3379901e8c4d478662597c4a5b22c024221d38fb7d5dad39bf
+  - path: sprites_0_25x/jungle_ribcage_spritesheet.png
+    sha256: 4570424a6cf6dd1f28da44aaeb8a6af8464a1c9d46bd3c4d71ac791a7428f094
+  - path: sprites_0_25x/jungle_ribcage_spritesheet.ron
+    sha256: 1abafbe0916329c785cb074b5954d45d7c768892ebda587c0f824766269d49b6
+  - path: sprites_0_5x/jungle_ribcage_spritesheet.png
+    sha256: b4429033a014df16dce23e8196e1f72ca74270e830268dbcb054443589bbb840
+  - path: sprites_0_5x/jungle_ribcage_spritesheet.ron
+    sha256: 7b2d1ec937bfc789e7749ea7b54e8486ed25e6b564ebbd767d3cce3fd06319dd
+  - path: sprites_potato/jungle_ribcage_spritesheet.png
+    sha256: 3a3b056d8cd157e120ce41c784b09e120d6eb25ae8a8374e877389bbfecca54a
+  - path: sprites_potato/jungle_ribcage_spritesheet.ron
+    sha256: 5d87fdc8820db5b6fb1f4501afebc5548d841fd8aa0e5263d627e9d08c147e24
+  kind: image
+  id: sheet:jungle_ribcage
+  title: Jungle Ribcage
+  version_id: ef9f504be50770b80c007cd56cbfcf1807c2714c01a20c9381a7386df9d8de79
+  family: prop
+  category: props
+  generator: target:jungle_ribcage
+  part: ''
+current:
+  score: 4.0
+  label: Major polish
+  notes: lacks detail.
+  issues: []
+  created_at: '2026-11-30T00:24:22Z'
+  updated_at: '2026-11-30T00:24:22Z'
+  reviewed_at: '2026-11-30T00:24:22Z'
+history: []

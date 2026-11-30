@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:supreme_leader_shell
+  products:
+  - path: sprites/supreme_leader_shell_actor.ron
+    sha256: 46c678a1a1b0f9fc2365b0e60119ce3eb8c6aaa89eff8f09b9bbec5a568ecc8b
+  - path: sprites/supreme_leader_shell_spritesheet.png
+    sha256: 0e21ef1cc872aa1b94a53115dd6ff6e0861781f833c60543c28a2b4a2409b769
+  - path: sprites/supreme_leader_shell_spritesheet.ron
+    sha256: 03ee3a5b71b53d139dd9f0c1a301c14e93afaa0bd30b30727ad5c2bfc9c35cf3
+  - path: sprites/supreme_leader_shell_spritesheet.yaml
+    sha256: 9a1474248aad1711c89c6978482979b25381fd3d2f4f0f50437ba154408f1598
+  - path: sprites_0_25x/supreme_leader_shell_spritesheet.png
+    sha256: 48e9518e0b267c8581d3adba70d5266697338290582bafee161c80756d61f86b
+  - path: sprites_0_25x/supreme_leader_shell_spritesheet.ron
+    sha256: 9f82033f213611d133ebef01d77cd4d7ac8bdce3aaa4f0a154b9645d73be5a9e
+  - path: sprites_0_5x/supreme_leader_shell_spritesheet.png
+    sha256: f3cf991abe4e691dc81675515e7b45bf59ccc43e73e1cc0ad247b566f88ed3d8
+  - path: sprites_0_5x/supreme_leader_shell_spritesheet.ron
+    sha256: 6ff9bf9debad993515a1969e503d5e6625796614032fc192f51b35674078a2f7
+  - path: sprites_potato/supreme_leader_shell_spritesheet.png
+    sha256: 725757fb454778dc44e9f061dc000ba1bea4326c4bb27f3bc4c8ed1f97a79db0
+  - path: sprites_potato/supreme_leader_shell_spritesheet.ron
+    sha256: ba98b505cb6c36503fbb5ef1de9d2725547971ebaeeac8a87313c670b5c5f7b2
+  kind: image
+  id: sheet:supreme_leader_shell
+  title: Supreme Leader Shell
+  version_id: e91e1f58681920f26c76e39e63c96ad91f90d5564c5e53f3723c6732ced1e83c
+  family: projectile
+  category: effects
+  generator: target:supreme_leader_shell
+  part: ''
+current:
+  score: 2.0
+  label: Replace
+  notes: low quality
+  issues: []
+  created_at: '2026-11-30T01:19:16Z'
+  updated_at: '2026-11-30T01:19:16Z'
+  reviewed_at: '2026-11-30T01:19:16Z'
+history: []

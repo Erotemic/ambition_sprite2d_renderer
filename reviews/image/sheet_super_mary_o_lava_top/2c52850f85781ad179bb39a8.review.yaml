@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:super_mary_o_lava_top
+  products:
+  - path: sprites/super_mary_o_lava_top_actor.ron
+    sha256: ac41a7c0b3228e6abd49a88d055097054798843a64d0099a5eb6d6326d889673
+  - path: sprites/super_mary_o_lava_top_spritesheet.png
+    sha256: 8c8ec67101a57cb99993fb40810f0e17052fa93229b7365a927210976662cc31
+  - path: sprites/super_mary_o_lava_top_spritesheet.ron
+    sha256: 33c2c5732ccf0cf020665ee4276985808c404cd992e9a41380344d8dc79c98a6
+  - path: sprites/super_mary_o_lava_top_spritesheet.yaml
+    sha256: db469fe34586ade2827efe3bc4f9825fb43629906d54884bdcb2dc873d35716d
+  - path: sprites_0_25x/super_mary_o_lava_top_spritesheet.png
+    sha256: 64cb596d719ba7d25fc644ec243b598476731e6fc2fa8876f4438b44d02d2236
+  - path: sprites_0_25x/super_mary_o_lava_top_spritesheet.ron
+    sha256: 7b4e85b9028a747e7b08f103105a7432f3d48831ff137f901c715ca96d075cad
+  - path: sprites_0_5x/super_mary_o_lava_top_spritesheet.png
+    sha256: a7561c7bdf95962011915083601ea73f32a6537ce2fdc54259e54d80a7fbe5ee
+  - path: sprites_0_5x/super_mary_o_lava_top_spritesheet.ron
+    sha256: e9d195c6f13a5d528506631769eeeec480073c4327a5c82c1949ccdb589e5114
+  - path: sprites_potato/super_mary_o_lava_top_spritesheet.png
+    sha256: 9c67f9e9f0c65a04ee9ee1b9c4cb0d8e94503e9afd5e363fecd799f6ad232527
+  - path: sprites_potato/super_mary_o_lava_top_spritesheet.ron
+    sha256: fa5fd9fba04c1d0e9aecedddf49d817aa0684b230a460c67321951d2fe4d4d37
+  kind: image
+  id: sheet:super_mary_o_lava_top
+  title: Mary-O Lava Top
+  version_id: 2c52850f85781ad179bb39a8dd136409ad99baf0e5174dcf383ef8b9a3f3c48d
+  family: prop
+  category: props
+  generator: target:super_mary_o_lava_top
+  part: ''
+current:
+  score: 10.0
+  label: Standout
+  notes: Really good pixel artwork. We should likely use more stuff like this for dynamic liquid surfaces elsewhere.
+  issues: []
+  created_at: '2026-11-30T00:28:41Z'
+  updated_at: '2026-11-30T00:28:41Z'
+  reviewed_at: '2026-11-30T00:28:41Z'
+history: []

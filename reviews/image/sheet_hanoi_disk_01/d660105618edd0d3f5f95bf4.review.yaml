@@ -1,0 +1,45 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:hanoi_disk_01
+  products:
+  - path: sprites/hanoi_disk_01_actor.ron
+    sha256: 5380ac95c15f5cbdb9c6b9a8b3562d8535a46edc8192c75cb91f1806d1736661
+  - path: sprites/hanoi_disk_01_spritesheet.png
+    sha256: e047a72e47eb341fbb9a722ffb5fc87441e492c16681eabc34aa1099a369ca2b
+  - path: sprites/hanoi_disk_01_spritesheet.ron
+    sha256: 206997097749f2c49751330fe5269bf4ef9660b960fd534e1497fedf4df83161
+  - path: sprites/hanoi_disk_01_spritesheet.yaml
+    sha256: ae977ac2836c12db1a60be5efbe8016049c01ee8d2fabc8a2dbe7596cb95e33d
+  - path: sprites_0_25x/hanoi_disk_01_spritesheet.png
+    sha256: 7ef5c95aea4e95490518fc6c297f00a32f82a6482607a6ebc8ea13cd174a305e
+  - path: sprites_0_25x/hanoi_disk_01_spritesheet.ron
+    sha256: 0f18d37d26edad592dbfcd556a6d0091d3484067c6d7a146b4a99435d26c7074
+  - path: sprites_0_5x/hanoi_disk_01_spritesheet.png
+    sha256: 08a8f238b8c204faf1de29e67a01dbc593094b1f1e96c1bb0d02f3367673f2a8
+  - path: sprites_0_5x/hanoi_disk_01_spritesheet.ron
+    sha256: 4fb50052adafe0b1026398e3805b2e226471b64c2e652f2b04570e804c407557
+  - path: sprites_potato/hanoi_disk_01_spritesheet.png
+    sha256: 4e297e50041c0719593ccf7a47576b80affaf721c4d9b81daeda723005a30e98
+  - path: sprites_potato/hanoi_disk_01_spritesheet.ron
+    sha256: 4fb50052adafe0b1026398e3805b2e226471b64c2e652f2b04570e804c407557
+  kind: image
+  id: sheet:hanoi_disk_01
+  title: Hanoi Disk 01
+  version_id: d660105618edd0d3f5f95bf4594585f3da7343824e61ee7b6fee4e007d8b8576
+  family: prop
+  category: props
+  generator: target:hanoi_disk_01
+  part: ''
+current:
+  score: 6.0
+  label: Acceptable
+  notes: This might be something to handle in-game via a script. I'm not sure generating 64 of these textures seems
+    like excess. It might be fine though. It's a fine sprite for it.
+  issues: []
+  created_at: '2026-11-30T03:05:51Z'
+  updated_at: '2026-11-30T03:05:51Z'
+  reviewed_at: '2026-11-30T03:05:51Z'
+history: []
