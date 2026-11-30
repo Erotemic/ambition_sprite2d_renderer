@@ -315,24 +315,6 @@ def _pit_walkway(c, _kit):
         c.put(c.mask(box(x - 2, 952, x + 9, 960)), trim)
 
 
-def _east_aisle(c, _kit):
-    frame, velvet, trim = (81, 56, 68), (143, 58, 71), (206, 150, 87)
-    for x, top in ((2322, 768), (2430, 768), (2538, 832), (2590, 896)):
-        c.put(c.mask(box(x, top + 4, x + 7, 960)), frame)
-        c.put(c.mask(box(x + 1, top + 8, x + 2, 953)), trim)
-    for left, top, right in ((2304, 768, 2448), (2416, 832, 2560), (2496, 896, 2608)):
-        c.put(c.mask(box(left, top + 2, right, top + 14)), frame)
-        c.put(c.mask(box(left + 3, top + 4, right - 3, top + 10)), velvet)
-        for x in range(left + 16, right - 10, 20):
-            c.put(c.mask(lambda p: p.ellipse(x, top + 7, 1.5)), trim)
-    for x in (2191, 2230):
-        c.put(c.mask(box(x + 4, 635, x + 7, 641)), frame)
-        c.put(c.mask(box(x + 24, 635, x + 27, 641)), frame)
-        c.put(c.mask(lambda p: p.ellipse(x + 15, 626, 15, 8)), velvet)
-        c.put(c.mask(box(x, 630, x + 30, 636)), velvet)
-        c.put(c.mask(box(x + 2, 631, x + 28, 633)), trim)
-
-
 def _backstage_costume_rig(c, _kit):
     frame, brass = (76, 56, 66), (210, 151, 82)
     for x in (966, 1186):
@@ -381,7 +363,6 @@ TARGETS: Dict[str, dict] = {
 TARGETS.update(targets(
     {
         "art_amphi_pit_walkway": Piece((1288, 864, 1704, 964), _pit_walkway),
-        "art_amphi_east_aisle": Piece((2184, 612, 2616, 964), _east_aisle),
         "art_backstage_costume_rig": Piece((904, 428, 1208, 580), _backstage_costume_rig),
     },
     {},

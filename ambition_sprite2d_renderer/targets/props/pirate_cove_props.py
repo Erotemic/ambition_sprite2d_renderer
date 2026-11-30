@@ -7,8 +7,8 @@ floor (y 608), the lookout ledges (y 384, x 320..512; y 320, x 720..912).
 - `cove_cave`: the cave round the room: rock walls, the great mouth open on
   the night sea (the backdrop shows through it), dripping stalactites, the
   Jolly Roger, lanterns on chains, the wanted board.
-- `cove_ledges`: the two lookouts, rope-lashed plank scaffolds on posts, and
-  the ladder from the floor to the right lookout and the skyship door.
+- `cove_skyship_pennant`: the pennant that marks the skyship door on the
+  right lookout. The lookouts are the room's Structure cells.
 - `cove_doorways`: the stair passage to the hub (x 56), the timber tunnel to
   the port's docks (x 808), the scorched mouth to the arena (x 1180).
 - `cove_dressing`: a beached longboat, the quartermaster's treasure heap,
@@ -25,8 +25,8 @@ from typing import Dict
 import numpy as np
 
 from ._district_props import Piece, targets
-from ._town_kit import box, mix, scale
-from .pirate_port_props import PAL, PLANK, PLANK_DARK, PLANK_LIGHT, ROPE, TIMBER, barrel, coil, crate, deck_edge, lantern, post, rope_line, sag
+from ._town_kit import box
+from .pirate_port_props import PAL, PLANK, PLANK_DARK, PLANK_LIGHT, ROPE, TIMBER, barrel, coil, crate, lantern, post, rope_line
 
 W, H, FLOOR = 1280, 640, 608
 LEDGE_L = (320, 512, 384)
@@ -102,36 +102,6 @@ def cove_cave(c, k):
         lantern(c, k, lx, ly + 10, 0.9)
 
 
-def cove_ledges(c, k):
-    """Draw the lookout decks and mark the skyship door."""
-    for x0, x1, y in (LEDGE_L, LEDGE_R):
-        for px in (x0 + 14, x1 - 14):
-            post(c, px, y + 5, FLOOR, 7, TIMBER)
-        rope_line(c, [(x0 + 14, y + 40), (x1 - 14, FLOOR - 40)], 1.4)
-        rope_line(c, [(x1 - 14, y + 40), (x0 + 14, FLOOR - 40)], 1.4)
-        c.put(c.mask(box(x0, y, x1, y + 12)), PLANK)
-        c.put(c.mask(lambda p: [p.rect(x, y, x + 0.8, y + 12) for x in np.arange(x0 + 16, x1, 16)]), PLANK_DARK, 0.9)
-        deck_edge(c, x0 - 4, x1 + 4, y, PLANK_LIGHT)
-        # Rope lashings round the posts.
-        for px in (x0 + 14, x1 - 14):
-            c.put(c.mask(lambda p: [p.rect(px - 5, yy, px + 5, yy + 1.4) for yy in (y + 14, y + 18, y + 22)]), ROPE)
-        rope_line(c, sag((x0, y - 26), (x1, y - 26), 6), 1.1)
-        for px in (x0 + 2, x1 - 2):
-            post(c, px, y - 30, y, 3, TIMBER)
-    # Put the ladder ties outside the game-drawn rungs.
-    for x in (748, 788):
-        for y in (325, 590):
-            c.put(c.mask(box(x - 3, y, x + 3, y + 12)), PLANK_DARK)
-        rope_line(c, [(x, 332), (x, 600)], 1.4, ROPE)
-    # A pennant with a sail marks the door on the upper deck.
-    pennant = c.mask(lambda p: p.poly([(HATCH_X - 23, 188), (HATCH_X + 23, 188),
-                                      (HATCH_X + 23, 215), (HATCH_X, 210), (HATCH_X - 23, 215)]))
-    c.put(pennant, (49, 91, 114))
-    c.put(c.mask(lambda p: p.poly([(HATCH_X - 9, 204), (HATCH_X + 7, 204),
-                                  (HATCH_X + 3, 193)])), (231, 219, 177))
-    rope_line(c, [(HATCH_X - 24, 187), (HATCH_X + 24, 187)], 2, ROPE)
-
-
 def cove_doorways(c, k):
     """The ways out: stairs to the hub, the tunnel to the docks, the arena."""
     # The hub door (x 56..104): a passage cut in the rock with steps going up.
@@ -195,9 +165,20 @@ def cove_dressing(c, k):
     c.put(c.mask(lambda p: p.ellipse(px + 22, FLOOR - 92, 5, 4)), (230, 200, 90))
 
 
+def skyship_pennant(c, k):
+    """The pennant with a sail that marks the skyship door on the upper
+    lookout. The lookouts are the room's Structure cells."""
+    pennant = c.mask(lambda p: p.poly([(HATCH_X - 23, 188), (HATCH_X + 23, 188),
+                                      (HATCH_X + 23, 215), (HATCH_X, 210), (HATCH_X - 23, 215)]))
+    c.put(pennant, (49, 91, 114))
+    c.put(c.mask(lambda p: p.poly([(HATCH_X - 9, 204), (HATCH_X + 7, 204),
+                                  (HATCH_X + 3, 193)])), (231, 219, 177))
+    rope_line(c, [(HATCH_X - 24, 187), (HATCH_X + 24, 187)], 2, ROPE)
+
+
 PIECES: Dict[str, Piece] = {
+    "cove_skyship_pennant": Piece((HATCH_X - 32, 180, HATCH_X + 32, 220), skyship_pennant),
     "cove_cave": Piece((0, 0, W, FLOOR), cove_cave),
-    "cove_ledges": Piece((300, 0, 940, FLOOR), cove_ledges),
     "cove_doorways": Piece((40, FLOOR - 170, 1260, FLOOR), cove_doorways),
     "cove_dressing": Piece((120, FLOOR - 110, 1130, FLOOR), cove_dressing),
 }

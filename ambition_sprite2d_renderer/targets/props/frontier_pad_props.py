@@ -1,10 +1,11 @@
-"""The loading walks and service steps at Pad Three."""
+"""The loading walks at Pad Three. Its service steps are the room's
+Structure cells."""
 
 from __future__ import annotations
 
 from ._district_props import Piece, targets
 from ._town_kit import box
-from .frontier_props import HAZARD, HULL, HULL_ORANGE, PAL, STEEL, STEEL_DARK, STEEL_LIGHT, container, deck_edge
+from .frontier_props import HAZARD, HULL, PAL, STEEL, STEEL_DARK, STEEL_LIGHT, container, deck_edge
 
 
 STREET = 640
@@ -35,19 +36,6 @@ def loading_walk(canvas, _kit):
         loading_deck(canvas, left, right, top)
 
 
-def service_steps(canvas, _kit):
-    """Draw the steps below the cockpit and their supports on the apron."""
-    canvas.put(canvas.mask(lambda pen: pen.line(
-        [(1754, 518), (1810, 527), (1904, 600), (1944, STREET)], 7
-    )), STEEL_DARK)
-    canvas.put(canvas.mask(lambda pen: pen.line(
-        [(1764, 486), (1836, 486), (1848, 522), (1935, 550), (1943, 576)], 4
-    )), HULL_ORANGE)
-    for left, right, top in ((1752, 1848, 512), (1840, 1952, 576)):
-        loading_deck(canvas, left, right, top)
-
-
 TARGETS = targets({
     "frontier_pad_loading_walk": Piece((530, 482, 1304, 642), loading_walk),
-    "frontier_pad_service_steps": Piece((1736, 480, 1960, 642), service_steps),
 }, PAL)
