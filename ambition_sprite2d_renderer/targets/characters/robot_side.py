@@ -33,7 +33,7 @@ from ...authoring.animation_vocab import (
     DEFAULT_TRAVERSAL_POLISH_TIMINGS,
 )
 from ambition_sprite2d_renderer.core.draw import blending_draw
-from ...authoring.rig import add, clamp, ease_in_out_sine, ease_out_cubic, lerp, smoothstep, vec
+from ...authoring.rig import add, clamp, ease_in_out_sine, ease_out_cubic, lerp, smoothstep, two_bone_knee, vec
 
 Color = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -1628,26 +1628,6 @@ class SideRobotGenerator(CharacterGenerator):
         ankle = add(knee, vec(lower_len, a2))
         return knee, ankle
 
-    def _solve_leg_ik(self, hip: Point, ankle: Point, upper_len: float, lower_len: float, bend_sign: float = 1.0) -> Tuple[Point, float, float]:
-        """Solve a simple two-bone leg toward an ankle target.
-
-        `bend_sign=+1` keeps the knee pitched toward screen-right / facing-forward
-        for the right-facing robot silhouette.
-        """
-        dx = ankle[0] - hip[0]
-        dy = ankle[1] - hip[1]
-        dist = math.hypot(dx, dy)
-        min_reach = abs(upper_len - lower_len) + 0.001
-        max_reach = max(min_reach + 0.001, upper_len + lower_len - 0.001)
-        dist = clamp(dist, min_reach, max_reach)
-        base = math.degrees(math.atan2(dy, dx))
-        cos_off = clamp((upper_len * upper_len + dist * dist - lower_len * lower_len) / (2.0 * upper_len * dist), -1.0, 1.0)
-        off = math.degrees(math.acos(cos_off))
-        a1 = base - bend_sign * off
-        knee = add(hip, vec(upper_len, a1))
-        a2 = math.degrees(math.atan2(ankle[1] - knee[1], ankle[0] - knee[0]))
-        return knee, a1, a2
-
     def _sample_cycle(self, samples: Tuple[float, ...], phase: float) -> float:
         count = len(samples)
         if count == 0:
@@ -1713,7 +1693,7 @@ class SideRobotGenerator(CharacterGenerator):
             shift = (clamped_ankle[0] - ankle[0], clamped_ankle[1] - ankle[1])
             ankle = clamped_ankle
             foot_center = (foot_center[0] + shift[0], foot_center[1] + shift[1])
-        knee, _a1, _a2 = self._solve_leg_ik(hip, ankle, upper_len, lower_len, bend_sign)
+        knee = two_bone_knee(hip, ankle, upper_len, lower_len, bend_sign)
         img.capsule(hip, knee, 2.9 * pixel_scale, tint, outline_color, outline * 0.65, "thigh", length=upper_len)
         img.capsule(knee, ankle, 2.7 * pixel_scale, tint, outline_color, outline * 0.65, "shin", length=lower_len)
         img.rounded_rect(foot_center, foot_size, foot_angle, 3.0 * pixel_scale, tint, outline_color, outline * 0.7, "foot")
@@ -2351,14 +2331,14 @@ class SideRobotGenerator(CharacterGenerator):
             # - player-right leg = darker leg on screen-left
             # - player-left leg  = lighter leg on screen-right
             ankle = (body_center[0] + far_ax[idx] * S, body_center[1] + far_ay[idx] * S)
-            knee, _a1, _a2 = self._solve_leg_ik(hip_far, ankle, spec.leg_upper * S, spec.leg_lower * S, bend_sign=1.0)
+            knee = two_bone_knee(hip_far, ankle, spec.leg_upper * S, spec.leg_lower * S)
             foot_w = 12.0 * S
             foot_h = 6.0 * S
             foot_center = (ankle[0] + foot_w * 0.34 + far_shift[idx] * S, ankle[1] + 2.0 * S)
             player_right_leg = (hip_far, knee, ankle, pal["shell_side"], foot_center, foot_w, foot_h, foot_tilt[idx] + body_angle * 0.10)
 
             ankle = (body_center[0] + near_ax[idx] * S, body_center[1] + near_ay[idx] * S)
-            knee, _a1, _a2 = self._solve_leg_ik(hip_near, ankle, spec.leg_upper * S, spec.leg_lower * S, bend_sign=1.0)
+            knee = two_bone_knee(hip_near, ankle, spec.leg_upper * S, spec.leg_lower * S)
             foot_center = (ankle[0] + foot_w * 0.34 + near_shift[idx] * S, ankle[1] + 2.0 * S)
             player_left_leg = (hip_near, knee, ankle, pal["shell"], foot_center, foot_w, foot_h, -foot_tilt[(idx + 4) % 8] + body_angle * 0.10)
 
@@ -2385,12 +2365,12 @@ class SideRobotGenerator(CharacterGenerator):
             foot_tilt = (-8, -5, -2, 3, 8, 5, 2, -3) if animation == "run" else (-6, -4, -2, 2, 6, 4, 2, -2)
 
             ankle = (body_center[0] + far_x[idx] * stride, hip_far[1] + base_drop - far_lift[idx] * leg_len)
-            knee, _a1, _a2 = self._solve_leg_ik(hip_far, ankle, spec.leg_upper * S, spec.leg_lower * S, bend_sign=1.0)
+            knee = two_bone_knee(hip_far, ankle, spec.leg_upper * S, spec.leg_lower * S)
             foot_center = (ankle[0] + (foot_w * 0.34) + far_shift[idx] * S, ankle[1] + 2.0 * S)
             player_right_leg = (hip_far, knee, ankle, pal["shell_side"], foot_center, foot_w, foot_h, foot_tilt[idx] + body_angle * 0.10)
 
             ankle = (body_center[0] + near_x[idx] * stride, hip_near[1] + base_drop - near_lift[idx] * leg_len)
-            knee, _a1, _a2 = self._solve_leg_ik(hip_near, ankle, spec.leg_upper * S, spec.leg_lower * S, bend_sign=1.0)
+            knee = two_bone_knee(hip_near, ankle, spec.leg_upper * S, spec.leg_lower * S)
             foot_center = (ankle[0] + (foot_w * 0.34) + near_shift[idx] * S, ankle[1] + 2.0 * S)
             player_left_leg = (hip_near, knee, ankle, pal["shell"], foot_center, foot_w, foot_h, -foot_tilt[(idx + 4) % 8] + body_angle * 0.10)
         elif animation in {"attack_down", "dash_startup", "jump", "land_hard"}:
@@ -2441,12 +2421,12 @@ class SideRobotGenerator(CharacterGenerator):
                 foot_tilt_near = (-4, -3, -2, -2, -3, -3, -4, -4)
 
             ankle = (body_center[0] + far_ax[idx] * S, body_center[1] + far_ay[idx] * S)
-            knee, _a1, _a2 = self._solve_leg_ik(hip_far, ankle, spec.leg_upper * S, spec.leg_lower * S, bend_sign=1.0)
+            knee = two_bone_knee(hip_far, ankle, spec.leg_upper * S, spec.leg_lower * S)
             foot_center = (ankle[0] + (foot_w * 0.34) + far_shift[idx] * S, ankle[1] + 2.0 * S)
             player_right_leg = (hip_far, knee, ankle, pal["shell_side"], foot_center, foot_w, foot_h, foot_tilt_far[idx] + body_angle * 0.10)
 
             ankle = (body_center[0] + near_ax[idx] * S, body_center[1] + near_ay[idx] * S)
-            knee, _a1, _a2 = self._solve_leg_ik(hip_near, ankle, spec.leg_upper * S, spec.leg_lower * S, bend_sign=1.0)
+            knee = two_bone_knee(hip_near, ankle, spec.leg_upper * S, spec.leg_lower * S)
             foot_center = (ankle[0] + (foot_w * 0.34) + near_shift[idx] * S, ankle[1] + 2.0 * S)
             player_left_leg = (hip_near, knee, ankle, pal["shell"], foot_center, foot_w, foot_h, foot_tilt_near[idx] + body_angle * 0.10)
         else:

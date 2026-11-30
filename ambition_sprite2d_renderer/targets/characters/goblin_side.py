@@ -38,7 +38,7 @@ from ...profiling import profile
 from ...authoring import rigdoc, shape_rig
 from ...authoring.common_draw import RESAMPLING
 from ...authoring.generator import CharacterGenerator
-from ...authoring.rig import add, clamp, ease_out_cubic, smoothstep, vec
+from ...authoring.rig import add, clamp, ease_out_cubic, smoothstep, two_bone_knee, vec
 from ...authoring.skeleton import Skeleton, two_bone_ik_points
 from ...registry import CharacterJob
 from . import _goblin_look as LOOK
@@ -269,27 +269,6 @@ class SideGoblinGenerator(CharacterGenerator):
         mid = add(root, vec(upper, a1))
         end = add(mid, vec(lower, a2))
         return mid, end
-
-    def _solve_leg_ik(self, hip: Point, ankle: Point, upper_len: float, lower_len: float, bend_sign: float = 1.0) -> Tuple[Point, float, float]:
-        """Solve a two-segment side-view leg toward a reachable ankle target.
-
-        This is the same baseline used by the compact player walk: fixed upper
-        and lower segment lengths, authored ankle targets, and forward-bending
-        knees for a right-facing side profile.
-        """
-        dx = ankle[0] - hip[0]
-        dy = ankle[1] - hip[1]
-        dist = math.hypot(dx, dy)
-        min_reach = abs(upper_len - lower_len) + 0.001
-        max_reach = max(min_reach + 0.001, upper_len + lower_len - 0.001)
-        dist = clamp(dist, min_reach, max_reach)
-        base = math.degrees(math.atan2(dy, dx))
-        cos_off = clamp((upper_len * upper_len + dist * dist - lower_len * lower_len) / (2.0 * upper_len * dist), -1.0, 1.0)
-        off = math.degrees(math.acos(cos_off))
-        a1 = base - bend_sign * off
-        knee = add(hip, vec(upper_len, a1))
-        a2 = math.degrees(math.atan2(ankle[1] - knee[1], ankle[0] - knee[0]))
-        return knee, a1, a2
 
     def _draw_blink_out_fx(self, img: Image.Image, root_x: float, ground_y: float, S: float, frame_index: int, frame_count: int, pal: Dict[str, Color]) -> None:
         d = blending_draw(img)
@@ -586,7 +565,7 @@ class SideGoblinGenerator(CharacterGenerator):
         ankle, planted = self._ankle_for(spec, hip, leg, Sk, fx0, ground)
         if leg[0] == "g" and heel:
             ankle = add(ankle, self._heel_offset(spec, Sk, heel))
-        knee, _a1, _a2 = self._solve_leg_ik(hip, ankle, spec.leg_upper * Sk, spec.leg_lower * Sk, bend_sign=bend_sign)
+        knee = two_bone_knee(hip, ankle, spec.leg_upper * Sk, spec.leg_lower * Sk, bend=bend_sign)
         return knee, ankle, planted
 
     #: How far each held item reaches from the fist (the figure's 128-frame

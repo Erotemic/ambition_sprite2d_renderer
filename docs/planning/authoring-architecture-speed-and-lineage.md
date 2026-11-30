@@ -100,6 +100,13 @@ unreachable, coincident, straight, folded, and zero-length cases. Use
 inspect their actual contracts before migrating callers. A shared solver should
 not import character palettes, motion libraries, or a drawing backend.
 
+**Side-view knees, 2026-11-30.** `authoring/rig.py` supplies the angle and
+point solvers and imports only the standard library. The procedural Robot,
+Goblin, and Toon painters use `two_bone_knee` when source data sets the ankle
+position. The function calculates the knee with the family's reach margins.
+It uses the same bend calculation as the angle solver. All 188 checked frame
+rasters match across six target configurations.
+
 ### 2.2 Local artwork and stable attachment frames
 
 Use `draw.part()` and the existing local-paint/recording infrastructure rather

@@ -27,7 +27,7 @@ from ambition_sprite2d_renderer.core.draw import rgba, with_alpha, bbox_from_cen
 from ...profiling import profile
 from ...authoring import rigdoc, shape_rig
 from ...authoring.common_draw import RESAMPLING, draw_rotated_ellipse, draw_rotated_rounded_rect
-from ...authoring.rig import add, clamp, ease_in_out_sine, ease_out_cubic, smoothstep, vec
+from ...authoring.rig import add, clamp, ease_in_out_sine, ease_out_cubic, smoothstep, two_bone_knee, vec
 from ...authoring.generator import CharacterGenerator
 from ...registry import CharacterJob
 from ._toon_palettes import PALETTES as _TOON_PALETTES
@@ -289,22 +289,6 @@ class ToonSideGenerator(CharacterGenerator):
             scale = max_reach / dist
             return (hip[0] + dx * scale, hip[1] + dy * scale)
         return ankle
-
-    def _solve_leg_ik(self, hip: Point, ankle: Point, upper_len: float, lower_len: float, bend_sign: float = 1.0) -> Tuple[Point, float, float]:
-        """Solve a two-bone side-view leg toward a reachable ankle target."""
-        dx = ankle[0] - hip[0]
-        dy = ankle[1] - hip[1]
-        dist = math.hypot(dx, dy)
-        min_reach = abs(upper_len - lower_len) + 0.001
-        max_reach = max(min_reach + 0.001, upper_len + lower_len - 0.001)
-        dist = clamp(dist, min_reach, max_reach)
-        base = math.degrees(math.atan2(dy, dx))
-        cos_off = clamp((upper_len * upper_len + dist * dist - lower_len * lower_len) / (2.0 * upper_len * dist), -1.0, 1.0)
-        off = math.degrees(math.acos(cos_off))
-        a1 = base - bend_sign * off
-        knee = add(hip, vec(upper_len, a1))
-        a2 = math.degrees(math.atan2(ankle[1] - knee[1], ankle[0] - knee[0]))
-        return knee, a1, a2
 
     def pose_for_animation(self, animation: str, frame_index: int, frame_count: int, spec: ToonSpec) -> ToonPose:
         p = ToonPose()
@@ -2322,13 +2306,13 @@ class ToonSideGenerator(CharacterGenerator):
             if is_near:
                 ankle = (hip_center[0] + near_x[idx] * stride, ground - near_lift[idx] * leg_len)
                 ankle = self._clamp_leg_target(hip, ankle, leg_bone * S, leg_bone * S)
-                knee, _a1, _a2 = self._solve_leg_ik(hip, ankle, leg_bone * S, leg_bone * S, bend_sign=1.0)
+                knee = two_bone_knee(hip, ankle, leg_bone * S, leg_bone * S)
                 foot_center = (ankle[0] + spec.foot_w * 0.28 * S + near_shift[idx] * S, ankle[1] + 2.0 * S)
                 foot_angle = -foot_tilt[(idx + 4) % 8] + p.torso_tilt * 0.10
             else:
                 ankle = (hip_center[0] + far_x[idx] * stride, ground - far_lift[idx] * leg_len)
                 ankle = self._clamp_leg_target(hip, ankle, leg_bone * S, leg_bone * S)
-                knee, _a1, _a2 = self._solve_leg_ik(hip, ankle, leg_bone * S, leg_bone * S, bend_sign=1.0)
+                knee = two_bone_knee(hip, ankle, leg_bone * S, leg_bone * S)
                 foot_center = (ankle[0] + spec.foot_w * 0.25 * S + far_shift[idx] * S, ankle[1] + 2.0 * S)
                 foot_angle = foot_tilt[idx] + p.torso_tilt * 0.08
             return hip, knee, ankle, foot_center, foot_angle
