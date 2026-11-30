@@ -23,11 +23,7 @@ SVG = "http://www.w3.org/2000/svg"
 INK = "http://www.inkscape.org/namespaces/inkscape"
 SODIPODI = "http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
 
-#: Standing height every character in the shared humanoid library is measured
-#: against. ⛔ THE LIBRARY'S TRANSLATIONS ARE ABSOLUTE: `space.linear_unit` is
-#: "rig_user_unit", so a dash authored as "-276 units left" means units of the
-#: rig reading it. This art is drawn in millimetres; without the normalization a
-#: dash throws the character clean out of the frame.
+#: Standing height of the library's reference rig, in SVG user units.
 LIBRARY_STANDING_HEIGHT = 671.43
 
 

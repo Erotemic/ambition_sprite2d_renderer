@@ -17,6 +17,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable, Dict, Optional, Sequence, Tuple
 
+from ..authoring.motion_ir import PoseState, Transform2D
 from ..authoring.skeleton import two_bone_ik
 
 Foot = Tuple[float, float, float]  # (forward px from the standing ankle, lift px, pitch deg)
@@ -135,8 +136,8 @@ class Body:
         prepared = target._prepared()
         doc = target._doc()
         self.library = Path(prepared.library.path).parent
-        self.unit = 1.0 / float(prepared.binding.render.frame_px_per_rig_unit)
-        self.mirror = bool(prepared.reflects_motion_x)
+        self.prepared = prepared
+        self.rig_units_per_px = 1.0 / prepared.binding.render.frame_px_per_rig_unit
         self.sk = doc.build_skeleton()
         self.rest = {name: b.rest_angle for name, b in self.sk.bones.items()}
         self.parent = {name: b.parent for name, b in self.sk.bones.items()}
@@ -233,12 +234,12 @@ class Body:
     def state(self, key: Key) -> dict:
         """The clip JSON state of `key`, in the library's authored facing."""
         d = self.channels(key)
-        m = -1.0 if self.mirror else 1.0
-        bones = {
-            name: {"rotation_deg": round(m * _wrap(d[name]), 4)}
-            for name in sorted(self.sk.bones) if name in d
-        }
-        root = [round(m * d["_root_x"] * self.unit, 4), round(d["_root_y"] * self.unit, 4)]
+        source = self.prepared.to_source_state(PoseState(
+            root=Transform2D(position=(d["_root_x"] * self.rig_units_per_px, d["_root_y"] * self.rig_units_per_px)),
+            bones={name: Transform2D(rotation_deg=_wrap(d[name])) for name in sorted(self.sk.bones) if name in d},
+        ))
+        bones = {name: {"rotation_deg": round(pose.rotation_deg, 4)} for name, pose in source.bones.items()}
+        root = [round(value, 4) for value in source.root.position]
         return {"root": {"position": root}, "bones": bones}
 
     def rest_key(self, at: float, *, air: bool = False, ease: str = "in", turn: int = 0) -> Key:

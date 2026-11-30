@@ -248,11 +248,7 @@ def main() -> None:
         by_id[group_id] = group
 
     joints = dict(JOINTS)
-    # ⛔ THE SHARED LIBRARY'S TRANSLATIONS ARE ABSOLUTE. `space.linear_unit` is
-    # "rig_user_unit", so a dash authored as "-276 units left" means units of
-    # the rig reading it, and this art is drawn in millimetres. Standing height
-    # is the normalization that keeps the roster one size on screen: the art
-    # view carries the ratio and every marker is authored in library space.
+    # Put the generated SVG in the library's reference units.
     scale = round(671.43 / (joints["rig_root"][1] - HEAD_TOP_Y), 4)
     joints = {name: (x * scale, y * scale) for name, (x, y) in joints.items()}
     view.set("transform", f"scale({scale})")

@@ -41,14 +41,8 @@ def main() -> None:
     )
     joints["rig_root"] = (90.75, 230.5)
 
-    # ⛔ THE SHARED LIBRARY'S TRANSLATIONS ARE ABSOLUTE. `space.linear_unit` is
-    # "rig_user_unit", so a dash authored as "-276 units left" means units of
-    # the rig reading it. Jon's art is authored in millimetres (1 user unit =
-    # 1 mm, 150.6 units tall); the library was authored against a rig 671.4
-    # units tall. Bound unscaled, his dash_attack threw him 227px out of a
-    # 128px frame. Standing height is the normalization that keeps the roster
-    # one size on screen, so the art view carries the ratio and every marker is
-    # authored in the library's space.
+    # Put the generated SVG in the library's reference units. The binding
+    # uses a motion_to_rig factor of 1.0.
     scale = round(671.43 / (joints["rig_root"][1] - HEAD_TOP_Y), 4)
     joints = {name: (x * scale, y * scale) for name, (x, y) in joints.items()}
     view_scale = scale

@@ -1,13 +1,24 @@
+from dataclasses import replace
 import json
+import xml.etree.ElementTree as ET
 
 import pytest
 from pathlib import Path
 
 from ambition_sprite2d_renderer.authoring.motion_ir import (
     CharacterMotionBinding,
+    ClipDefinition,
+    ClipPoseKey,
+    PoseDefinition,
+    PoseState,
+    ScalarKey,
+    ScalarTrack,
+    Transform2D,
     MOTION_SPACE_V1,
     MotionLibrary,
 )
+from ambition_sprite2d_renderer.authoring.motion_evaluation import sample_clip_state
+from ambition_sprite2d_renderer.authoring.rig_gameplay_body import gameplay_body_metrics
 from ambition_sprite2d_renderer.targets.characters import (
     pugnacious_polygon,
     pointed_polygon,
@@ -166,31 +177,116 @@ def test_renderer_projection_is_generated_from_motion_ir_and_contains_no_legacy_
             )
 
 
-def test_every_binding_on_one_library_shares_that_library_unit_scale():
-    """A shared library's translations are absolute, so its readers share a scale.
+@pytest.mark.parametrize("character", ["director", "director_boss"])
+def test_director_dash_keeps_its_frame_space_when_svg_units_change(character, tmp_path):
+    data = Path(__file__).resolve().parents[1] / "ambition_sprite2d_renderer/data/characters"
+    binding = CharacterMotionBinding.load(data / character / f"{character}.motion.json")
+    baseline = binding.load_prepared()
+    original_doc = baseline.to_rig_document()
 
-    `space.linear_unit` is `rig_user_unit`: a dash authored as "276 units
-    forward" means units of whichever rig reads it. Bind art drawn at another
-    scale and only the translations are wrong — the character walks correctly
-    and then throws itself a frame-and-a-half sideways on its first dash, which
-    is exactly how the Director arrived. Grouping by library instead of naming the
-    fighters keeps this true for the next character to bind one.
-    """
-    root = Path(__file__).resolve().parents[1] / "ambition_sprite2d_renderer/data/characters"
-    by_library: dict[Path, dict[str, float]] = {}
-    for path in sorted(root.glob("*/*.motion.json")):
-        binding = CharacterMotionBinding.load(path)
-        by_library.setdefault(binding.library_path, {})[binding.character] = (
-            binding.render.frame_px_per_rig_unit
-        )
+    factor = 2.75
+    svg = ET.parse(binding.rig_svg)
+    root = svg.getroot()
+    view_box = [float(value) for value in root.attrib["viewBox"].split()]
+    root.set("viewBox", " ".join(str(factor * value) for value in view_box))
+    group = ET.Element("{http://www.w3.org/2000/svg}g", transform=f"scale({factor})")
+    group.extend(root)
+    root[:] = [group]
+    svg_path = tmp_path / f"{character}.svg"
+    svg.write(svg_path, encoding="utf8")
 
-    assert by_library, "no character motion bindings discovered"
-    disagreements = {
-        library.name: scales
-        for library, scales in by_library.items()
-        if len(set(scales.values())) > 1
-    }
-    assert disagreements == {}
+    rescaled = replace(
+        binding,
+        rig_svg=svg_path,
+        motion_to_rig=binding.motion_to_rig * factor,
+        render=replace(binding.render, frame_px_per_rig_unit=binding.render.frame_px_per_rig_unit / factor),
+    ).load_prepared()
+    rescaled_doc = rescaled.to_rig_document()
+    row = "dash_attack"
+    dash = baseline.library.clips[row]
+    distances = []
+    for phase in (0.0, 0.19, 0.5, 0.79, 1.0):
+        original_world, original_params = original_doc.solve(row, phase)
+        rescaled_world, rescaled_params = rescaled_doc.solve(row, phase)
+        distances.append(original_params["root_x"])
+        for name, bone in original_world.items():
+            assert rescaled_world[name].origin == pytest.approx(bone.origin, abs=1e-5)
+            assert rescaled_world[name].angle == pytest.approx(bone.angle)
+            assert rescaled_world[name].length == pytest.approx(bone.length)
+        assert rescaled_params == pytest.approx(original_params)
+        original_state = sample_clip_state(baseline.library, dash, phase * dash.duration_s)
+        rescaled_state = sample_clip_state(rescaled.library, rescaled.library.clips[row], phase * dash.duration_s)
+        assert rescaled_state.root.position == pytest.approx(tuple(value * factor for value in original_state.root.position))
+
+    assert 0.0 < max(distances) - min(distances) < original_doc.frame["width"]
+    for original_part, rescaled_part in zip(original_doc.data["parts"], rescaled_doc.data["parts"], strict=True):
+        assert {**rescaled_part, "pivot": original_part["pivot"]} == original_part
+        assert rescaled_part["pivot"] == pytest.approx(original_part["pivot"], abs=2e-6, rel=0)
+    options = {"padding": 0, "frame_size": (original_doc.frame["width"], original_doc.frame["height"])}
+    metrics = gameplay_body_metrics(original_doc, **options)
+    assert metrics is not None
+    assert gameplay_body_metrics(rescaled_doc, **options) == metrics
+
+
+@pytest.mark.parametrize("factor", [0.0, -1.0, float("nan"), float("inf")])
+def test_motion_binding_requires_a_positive_finite_conversion(factor):
+    binding, _ = _bindings()
+    with pytest.raises(ValueError, match="motion_to_rig"):
+        replace(binding, motion_to_rig=factor)
+
+
+@pytest.mark.parametrize("reflect", [False, True])
+def test_motion_units_apply_to_named_and_inline_keys_overrides_and_tracks(reflect, tmp_path):
+    from ambition_sprite2d_renderer.targets.characters import director
+
+    baseline = CharacterMotionBinding.load(director.MOTION_PATH).load_prepared()
+    (tmp_path / "poses").mkdir()
+    (tmp_path / "clips").mkdir()
+    manifest = tmp_path / "library.json"
+    manifest.write_text(json.dumps({
+        "schema": "ambition-motion-library-v1",
+        "id": "unit-map",
+        "rig_profile": baseline.rig.profile,
+        "space": MOTION_SPACE_V1,
+    }))
+    pose = PoseDefinition(
+        "translated",
+        PoseState(root=Transform2D(position=(4.0, 6.0)),
+                  bones={"near_arm_u": Transform2D(position=(2.0, 3.0), rotation_deg=10.0)}),
+    )
+    (tmp_path / "poses/translated.pose.json").write_text(json.dumps(pose.to_dict()))
+    clip = ClipDefinition(
+        id="translated", loop=False, duration_s=1.0, frame_count=2, frame_duration_ms=500,
+        pose_keys=(
+            ClipPoseKey(0.0, pose=pose.id, overrides={"root": {"position": [8.0, 10.0]}}),
+            ClipPoseKey(1.0, state=PoseState(root=Transform2D(position=(12.0, 14.0)))),
+        ),
+        tracks=(
+            ScalarTrack("bone.near_arm_u.position.x", (ScalarKey(0.0, 16.0),)),
+            ScalarTrack("parameter.paint.position.x", (ScalarKey(0.0, 0.75),)),
+        ),
+    )
+    (tmp_path / "clips/translated.clip.json").write_text(json.dumps(clip.to_dict()))
+
+    same = baseline.rig.facing
+    opposite = "east" if same == "west" else "west"
+    binding = replace(
+        baseline.binding, library_path=manifest, motion_to_rig=2.5,
+        motion_source_facing=opposite if reflect else same,
+    )
+    prepared = binding.load_prepared()
+    prepared_clip = prepared.library.clips[clip.id]
+    sign = -1.0 if reflect else 1.0
+    state = sample_clip_state(prepared.library, prepared_clip, 0.0)
+    assert state.root.position == (20.0 * sign, 25.0)
+    assert state.bones["near_arm_u"].position == (40.0 * sign, 7.5)
+    assert state.bones["near_arm_u"].rotation_deg == 10.0 * sign
+    assert state.parameters["paint.position.x"] == 0.75
+    assert sample_clip_state(prepared.library, prepared_clip, 1.0).root.position == (30.0 * sign, 35.0)
+    assert prepared.to_source_pose(prepared.library.poses[pose.id]).to_dict() == pose.to_dict()
+    assert prepared.to_source_clip(prepared_clip).to_dict() == clip.to_dict()
+    _, parameters = prepared.to_rig_document().solve(clip.id, 0.0)
+    assert parameters["paint.position.x"] == 0.75
 
 
 def test_a_clip_that_swaps_torsos_shows_exactly_one_on_every_frame():

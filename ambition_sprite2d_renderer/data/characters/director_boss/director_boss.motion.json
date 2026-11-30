@@ -6,6 +6,7 @@
     "view": "side"
   },
   "motion_library": "../../motion/humanoid/director_pen_v1/library.json",
+  "motion_to_rig": 1.0,
   "motion_source_facing": "east",
   "render": {
     "frame_px": [

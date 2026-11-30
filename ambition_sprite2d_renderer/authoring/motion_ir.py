@@ -14,9 +14,8 @@ The first pilot deliberately targets rigid cutout 2D rigs:
   pose keys, optionally referring to reusable named poses.  Explicit scalar
   property tracks are supported for motion that genuinely needs independent
   continuous curves.
-* :class:`CharacterMotionBinding` selects a motion library, maps it into a
-  character's native SVG facing when needed, and supplies presentation-frame
-  mapping for the sprite backend.
+* :class:`CharacterMotionBinding` maps motion to the SVG rig's units and
+  facing. It also supplies the rig-to-frame mapping for sprite publication.
 
 ``RigDocument`` remains a renderer compatibility projection for now.  The
 adapter here intentionally bakes IK/procedural legacy channels into direct FK
@@ -847,106 +846,104 @@ def _normalize_facing(value: str | None) -> str | None:
     return normalized
 
 
-def _mirror_transform_x(transform: Transform2D) -> Transform2D:
-    """Reflect a parent-local motion delta through the character's y axis."""
-
-    return Transform2D(
-        position=(-transform.position[0], transform.position[1]),
-        rotation_deg=-transform.rotation_deg,
-        scale=transform.scale,
-    )
+def _position_axis(target: str) -> str | None:
+    match = re.fullmatch(r"(?:root|bone\.[^.]+)\.position\.([xy])", target)
+    return match.group(1) if match else None
 
 
-def _mirror_pose_state_x(state: PoseState) -> PoseState:
-    return PoseState(
-        root=_mirror_transform_x(state.root),
-        bones={name: _mirror_transform_x(transform) for name, transform in state.bones.items()},
-        parameters=dict(state.parameters),
-    )
+@dataclass(frozen=True)
+class _MotionSpaceMap:
+    linear_scale: float
+    reflect_x: bool
 
+    @property
+    def is_identity(self) -> bool:
+        return self.linear_scale == 1.0 and not self.reflect_x
 
-def _mirror_transform_patch_x(raw: Mapping[str, Any]) -> dict[str, Any]:
-    """Reflect only fields present in a sparse Transform2D patch."""
+    def inverse(self) -> "_MotionSpaceMap":
+        return _MotionSpaceMap(1.0 / self.linear_scale, self.reflect_x)
 
-    out = dict(raw)
-    if "position" in raw:
-        position = raw["position"]
-        if not isinstance(position, Sequence) or len(position) != 2:
-            raise ValueError(f"malformed transform position patch {position!r}")
-        out["position"] = [-float(position[0]), float(position[1])]
-    if "rotation_deg" in raw:
-        out["rotation_deg"] = -float(raw["rotation_deg"])
-    return out
+    def position(self, point: Point) -> Point:
+        x, y = _mul(point, self.linear_scale)
+        return (-x if self.reflect_x else x, y)
 
+    def rotation(self, degrees: float) -> float:
+        return -degrees if self.reflect_x else degrees
 
-def _mirror_pose_patch_x(raw: Mapping[str, Any]) -> dict[str, Any]:
-    """Reflect a sparse clip pose override without expanding its authored shape."""
+    def transform(self, transform: Transform2D) -> Transform2D:
+        return replace(
+            transform,
+            position=self.position(transform.position),
+            rotation_deg=self.rotation(transform.rotation_deg),
+        )
 
-    out = dict(raw)
-    root = raw.get("root")
-    if isinstance(root, Mapping):
-        out["root"] = _mirror_transform_patch_x(root)
-    bones = raw.get("bones")
-    if isinstance(bones, Mapping):
-        out["bones"] = {
-            str(name): _mirror_transform_patch_x(transform)
-            if isinstance(transform, Mapping)
-            else transform
-            for name, transform in bones.items()
-        }
-    if isinstance(raw.get("parameters"), Mapping):
-        out["parameters"] = dict(raw["parameters"])
-    return out
+    def state(self, state: PoseState) -> PoseState:
+        if self.is_identity:
+            return state
+        return replace(
+            state,
+            root=self.transform(state.root),
+            bones={name: self.transform(transform) for name, transform in state.bones.items()},
+        )
 
+    def transform_patch(self, raw: Mapping[str, Any]) -> dict[str, Any]:
+        out = dict(raw)
+        if "position" in raw:
+            position = raw["position"]
+            if not isinstance(position, Sequence) or len(position) != 2:
+                raise ValueError(f"malformed transform position patch {position!r}")
+            out["position"] = list(self.position((float(position[0]), float(position[1]))))
+        if "rotation_deg" in raw:
+            out["rotation_deg"] = self.rotation(float(raw["rotation_deg"]))
+        return out
 
-def _mirror_scalar_target_x(target: str) -> bool:
-    if target in {"root.position.x", "root.rotation_deg"}:
-        return True
-    return bool(
-        re.fullmatch(r"bone\.[^.]+\.(?:position\.x|rotation_deg)", target)
-    )
+    def pose_patch(self, raw: Mapping[str, Any]) -> dict[str, Any]:
+        out = dict(raw)
+        root = raw.get("root")
+        if isinstance(root, Mapping):
+            out["root"] = self.transform_patch(root)
+        bones = raw.get("bones")
+        if isinstance(bones, Mapping):
+            out["bones"] = {name: self.transform_patch(transform) for name, transform in bones.items()}
+        return out
 
+    def track(self, track: ScalarTrack) -> ScalarTrack:
+        axis = _position_axis(track.target)
+        if axis is not None:
+            factor = -self.linear_scale if self.reflect_x and axis == "x" else self.linear_scale
+        elif self.reflect_x and re.fullmatch(r"(?:root|bone\.[^.]+)\.rotation_deg", track.target):
+            factor = -1.0
+        else:
+            return track
+        return replace(track, keys=tuple(replace(key, value=key.value * factor) for key in track.keys))
 
-def _mirror_scalar_track_x(track: ScalarTrack) -> ScalarTrack:
-    if not _mirror_scalar_target_x(track.target):
-        return track
-    return replace(
-        track,
-        keys=tuple(replace(key, value=-key.value) for key in track.keys),
-    )
+    def pose(self, pose: PoseDefinition) -> PoseDefinition:
+        return pose if self.is_identity else replace(pose, state=self.state(pose.state))
 
+    def clip(self, clip: ClipDefinition) -> ClipDefinition:
+        if self.is_identity:
+            return clip
+        return replace(
+            clip,
+            pose_keys=tuple(
+                replace(
+                    key,
+                    state=self.state(key.state) if key.state is not None else None,
+                    overrides=self.pose_patch(key.overrides),
+                )
+                for key in clip.pose_keys
+            ),
+            tracks=tuple(self.track(track) for track in clip.tracks),
+        )
 
-def _mirror_pose_definition_x(pose: PoseDefinition) -> PoseDefinition:
-    return replace(pose, state=_mirror_pose_state_x(pose.state))
-
-
-def _mirror_clip_definition_x(clip: ClipDefinition) -> ClipDefinition:
-    return replace(
-        clip,
-        pose_keys=tuple(
-            replace(
-                key,
-                state=_mirror_pose_state_x(key.state) if key.state is not None else None,
-                overrides=_mirror_pose_patch_x(key.overrides),
-            )
-            for key in clip.pose_keys
-        ),
-        tracks=tuple(_mirror_scalar_track_x(track) for track in clip.tracks),
-    )
-
-
-def _mirror_motion_library_x(library: MotionLibrary) -> MotionLibrary:
-    """Return a character-local horizontal reflection of a source library.
-
-    Source paths and IDs remain identical.  The reflected library is a prepared
-    view for an editor/renderer, not a second source library on disk.
-    """
-
-    return replace(
-        library,
-        poses={name: _mirror_pose_definition_x(pose) for name, pose in library.poses.items()},
-        clips={name: _mirror_clip_definition_x(clip) for name, clip in library.clips.items()},
-    )
+    def library(self, library: MotionLibrary) -> MotionLibrary:
+        if self.is_identity:
+            return library
+        return replace(
+            library,
+            poses={name: self.pose(pose) for name, pose in library.poses.items()},
+            clips={name: self.clip(clip) for name, clip in library.clips.items()},
+        )
 
 
 @dataclass(frozen=True)
@@ -997,6 +994,12 @@ class CharacterMotionBinding:
     features: Mapping[str, Any]
     natural_pose: str
     path: Path
+    motion_to_rig: float = 1.0
+
+    def __post_init__(self) -> None:
+        scale = self.motion_to_rig
+        if not math.isfinite(scale) or scale <= 0.0 or not math.isfinite(1.0 / scale):
+            raise ValueError(f"{self.path}: motion_to_rig must be positive, finite, and invertible")
 
     @classmethod
     def load(cls, path: str | Path) -> "CharacterMotionBinding":
@@ -1016,11 +1019,18 @@ class CharacterMotionBinding:
             features=dict(raw.get("features") or {}),
             natural_pose=str(raw.get("natural_pose", "idle")),
             path=path,
+            motion_to_rig=float(raw.get("motion_to_rig", 1.0)),
         )
+
+    def _motion_space_map(self, rig: RigDefinition) -> _MotionSpaceMap:
+        source_facing = _normalize_facing(self.motion_source_facing)
+        rig_facing = _normalize_facing(rig.facing)
+        reflect_x = source_facing is not None and rig_facing is not None and source_facing != rig_facing
+        return _MotionSpaceMap(self.motion_to_rig, reflect_x)
 
     def load_prepared(self) -> "PreparedCharacterMotion":
         rig = load_svg_rig_definition(self.rig_svg, view_id=self.rig_view)
-        library = MotionLibrary.load(self.library_path)
+        library = self._motion_space_map(rig).library(MotionLibrary.load(self.library_path))
         errors = library.validate(rig)
         if rig.profile != library.rig_profile:
             errors.append(
@@ -1028,10 +1038,6 @@ class CharacterMotionBinding:
             )
         if errors:
             raise ValueError(f"{self.path}: {'; '.join(errors)}")
-        source_facing = _normalize_facing(self.motion_source_facing)
-        rig_facing = _normalize_facing(rig.facing)
-        if source_facing is not None and rig_facing is not None and source_facing != rig_facing:
-            library = _mirror_motion_library_x(library)
         return PreparedCharacterMotion(binding=self, rig=rig, library=library)
 
 
@@ -1066,23 +1072,19 @@ class PreparedCharacterMotion:
 
     @property
     def reflects_motion_x(self) -> bool:
-        source_facing = _normalize_facing(self.binding.motion_source_facing)
-        rig_facing = _normalize_facing(self.rig.facing)
-        return (
-            source_facing is not None
-            and rig_facing is not None
-            and source_facing != rig_facing
-        )
+        return self.binding._motion_space_map(self.rig).reflect_x
+
+    def to_source_state(self, state: PoseState) -> PoseState:
+        """Convert a rig-space state to source motion units and facing."""
+        return self.binding._motion_space_map(self.rig).inverse().state(state)
 
     def to_source_pose(self, pose: PoseDefinition) -> PoseDefinition:
-        """Convert a character-local edited pose back to source-library orientation."""
-
-        return _mirror_pose_definition_x(pose) if self.reflects_motion_x else pose
+        """Convert an edited pose to source motion units and facing."""
+        return self.binding._motion_space_map(self.rig).inverse().pose(pose)
 
     def to_source_clip(self, clip: ClipDefinition) -> ClipDefinition:
-        """Convert a character-local edited clip back to source-library orientation."""
-
-        return _mirror_clip_definition_x(clip) if self.reflects_motion_x else clip
+        """Convert an edited clip to source motion units and facing."""
+        return self.binding._motion_space_map(self.rig).inverse().clip(clip)
 
     def _rig_to_frame_delta(self, point: Point) -> Point:
         return _mul(point, self.binding.render.frame_px_per_rig_unit)
@@ -1104,6 +1106,7 @@ class PreparedCharacterMotion:
 
         render = self.binding.render
         scale = render.frame_px_per_rig_unit
+        translation_epsilon = _EPS * self.binding.motion_to_rig
         reference = svg_reference_space(self.rig.source_svg, dpi=render.svg_ref_dpi)
         frame_per_reference_px = scale / reference.reference_px_per_user_x
         features = dict(self.binding.features)
@@ -1204,9 +1207,9 @@ class PreparedCharacterMotion:
                 parameter_channels.update(state.parameters)
                 for bone in self.rig.bones:
                     delta = state.bones.get(bone.id, Transform2D())
-                    if abs(delta.position[0]) > _EPS:
+                    if abs(delta.position[0]) > translation_epsilon:
                         translated_channels.add(f"bone.{bone.id}.x")
-                    if abs(delta.position[1]) > _EPS:
+                    if abs(delta.position[1]) > translation_epsilon:
                         translated_channels.add(f"bone.{bone.id}.y")
 
             pose_channels = {
@@ -1237,12 +1240,11 @@ class PreparedCharacterMotion:
 
             for track in clip.tracks:
                 channel = _target_to_legacy_channel(track.target)
+                track_scale = scale if _position_axis(track.target) is not None else 1.0
                 keys: list[list[Any]] = []
                 for key in track.keys:
                     t = key.at_s / max(clip.duration_s, 1e-9)
-                    value = key.value
-                    if track.target.endswith("position.x") or track.target.endswith("position.y"):
-                        value *= scale
+                    value = key.value * track_scale
                     keys.append([_round(t, 9), _round(value), _legacy_ease(key.interpolation)])
                 channel_keys[channel] = keys
 
@@ -1564,12 +1566,14 @@ def binding_dict(
     sprite_tuning: Mapping[str, Any] | None = None,
     features: Mapping[str, Any] | None = None,
     natural_pose: str = "idle",
+    motion_to_rig: float = 1.0,
 ) -> dict[str, Any]:
     return {
         "schema": MOTION_BINDING_SCHEMA,
         "character": character,
         "rig": {"svg": svg_relpath, "view": view},
         "motion_library": library_relpath,
+        "motion_to_rig": motion_to_rig,
         "render": render.to_dict(),
         "sprite_tuning": dict(sprite_tuning or {}),
         "features": dict(features or {}),

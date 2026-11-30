@@ -47,21 +47,23 @@ other fighter semantics remain outside this representation.
 
 ## Character binding
 
-Each character has one small `*.motion.json` binding. It chooses an SVG view, a
-motion library, and the presentation mapping needed by the existing sheet
-renderer. Sword and brawler have distinct SVG bindings but deliberately point at
-the same motion library in the pilot.
+Each character has one `*.motion.json` binding. It selects an SVG view, a
+motion library, and the conversion factors for the rig and the sprite frame.
+
+`motion_to_rig` is the number of the selected rig's SVG user units per
+motion library unit. Use a positive, finite value. The default is 1.0.
+Preparation multiplies root and bone-local position deltas and position track
+values by this factor. Angles, relative scales, and scalar parameters keep
+their units. Pose and clip export divides positions by the same factor.
 
 The selected SVG view is also authoritative for the artwork's native horizontal
 facing through `data-rig-facing="east|west"`. A shared motion library may declare
 the character-local facing in which its directional deltas were authored via the
 binding's optional `motion_source_facing`. When those differ, preparation reflects
-the motion deltas into the SVG's native frame (`position.x` and rotation change
-sign) without copying or forking the shared pose/clip files. Godot therefore edits
-the character in the direction its art is actually drawn. Export applies the same
-self-inverse transform before writing, so the shared source library retains one
-stable orientation. Runtime sheet metadata publishes the SVG-declared art facing;
-`sprite_tuning` is not a second facing authority.
+the motion deltas into the SVG's native frame. Horizontal positions and
+rotations change sign. Godot edits in the resulting rig space. Export applies
+the reflection again before it writes to the source library. The SVG view
+also supplies the facing in the published sheet metadata.
 
 The render mapping is presentation data rather than pose data:
 
@@ -106,24 +108,16 @@ The v1 coordinate contract is serialized explicitly:
 }
 ```
 
-`rig_user_unit` means the root SVG's user-space unit for the selected rig view.
-This is deliberately not a Godot unit or a sprite pixel.
+`rig_user_unit` is a user unit of the reference rig used to author the library.
+Each binding maps that unit to its selected SVG view with `motion_to_rig`.
 
-### A shared library fixes its readers' unit scale
+### Set the conversion for a shared library
 
-Root and bone translations in a library are *absolute*, in the unit above. A
-dash authored as "276 units forward" therefore means 276 units of whichever rig
-reads it. Characters that share one library must consequently be authored at
-one scale, and the observable form of that rule is a single
-`render.frame_px_per_rig_unit` across every binding that names the library.
-
-New art rarely arrives at that scale — a drawing in millimetres is a different
-size in user units than one drawn on a 900-unit canvas, and binding it unchanged
-makes only the translations wrong, so the character walks correctly and then
-throws itself out of frame on its first dash. The fix belongs in the rig, not in
-the binding: put the ratio on the art view's `transform` and author the markers
-in the library's space, so the whole skeleton, not just the sheet, is at the
-library's scale. `test_motion_ir.py` pins the resulting invariant.
+If the same rig uses twice as many SVG units, multiply `motion_to_rig` by
+two and divide `render.frame_px_per_rig_unit` by two. The resulting
+frame-space rig and motion have the same positions. To change the frame's
+raster density, set the presentation factor. To adapt motion to different
+body proportions, retarget the motion to the selected rig.
 
 ## Pose
 
