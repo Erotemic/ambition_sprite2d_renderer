@@ -111,255 +111,253 @@ def _pipe_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
 
 
 def _milk_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
-    bob = [0.0, -0.5, -1.0, -0.4][frame_idx % 4]
-    tilt = [-0.3, 0.0, 0.3, 0.0][frame_idx % 4]
+    """A folded gable-top milk carton with a printed blue dairy label."""
+    del animation, nframes
+    bob = [0.0, -.4, -1., -.7][frame_idx % 4]
+    paper = (255, 250, 231, 255)
+    shade = (185, 207, 225, 255)
+    blue = (48, 106, 184, 255)
+    deep = (35, 66, 121, 255)
 
     def painter(px) -> None:
-        left = 9.0 + tilt
-        right = 19.0 + tilt
-        _outlined_rect(px, left, 9.0 + bob, right, 23.0 + bob, fill=MILK_WHITE)
-        px.polygon(
-            [(left, 9.0 + bob), (left + 2.4, 6.0 + bob), (right - 2.4, 6.0 + bob), (right, 9.0 + bob)],
-            fill=MILK_WHITE,
-            outline=OUTLINE,
-        )
-        px.rect(left + 1.0, 12.0 + bob, right - 1.0, 17.0 + bob, fill=MILK_BLUE)
-        px.line([(left + 2.6, 10.6 + bob), (left + 2.6, 21.0 + bob)], fill=(216, 230, 255, 255), width=0.6)
-        _outlined_rect(px, left + 2.1, 13.0 + bob, left + 3.4, 16.5 + bob, fill=WHITE, inset=0.15)
-        _outlined_rect(px, left + 5.0, 13.2 + bob, left + 8.2, 14.4 + bob, fill=WHITE, inset=0.15)
-        _outlined_rect(px, left + 5.0, 15.1 + bob, left + 8.6, 16.3 + bob, fill=WHITE, inset=0.15)
-        px.rect(left + 2.0, 18.1 + bob, right - 2.0, 20.0 + bob, fill=(209, 230, 255, 255))
+        def poly(points, fill, outline=None, width=.45):
+            px.polygon([(x, y+bob) for x,y in points], fill=fill, outline=outline, width=width)
+        def line(points, fill, width=.4):
+            px.line([(x,y+bob) for x,y in points], fill=fill, width=width)
+        # The front and side share one silhouette. Top folds meet a crimp,
+        # rather than drawing the carton as a separate triangle on a box.
+        poly([(8.5,9.7),(10.9,6.7),(10.9,5.8),(17.1,5.8),
+              (17.1,6.7),(20,9.2),(20,21.9),(17.8,23.2),(8.5,22.3)], paper, OUTLINE, .65)
+        poly([(17.5,10.5),(20,9.2),(20,21.9),(17.8,23.2)], shade, OUTLINE)
+        poly([(8.5,9.7),(10.9,6.7),(16.1,6.7),(17.5,10.5)], paper, OUTLINE)
+        poly([(16.1,6.7),(17.1,6.7),(20,9.2),(17.5,10.5)], shade, OUTLINE)
+        poly([(10.9,5.8),(17.1,5.8),(17.1,6.7),(10.9,6.7)], MILK_BLUE, OUTLINE, .35)
+        line([(11.3,6.05),(16.7,6.05)], WHITE, .3)
+        # Printed wrap continues around the visible side of the carton.
+        poly([(9,13),(17.4,13.6),(17.4,20.1),(9,19.4)], blue)
+        poly([(17.9,13.5),(19.6,12.6),(19.6,19.1),(17.9,20.1)], deep)
+        line([(9.4,13.4),(17,14)], (120,177,232,255), .4)
+        # A droplet emblem, not tiny unreadable letters.
+        poly([(13.1,14.35),(14.8,16.4),(14.8,17.3),(14,18.1),
+              (12.3,18.0),(11.6,17.15),(11.8,16.25)], WHITE)
+        line([(12.35,16.7),(12.55,17.2),(13.1,17.45)], shade, .3)
+        line([(9.3,11),(9.3,12.4)], WHITE, .55)
+        line([(9.3,20.5),(9.3,21.75),(16.9,22.4)], shade, .4)
 
-    sprite = rasterize_logical(LOGICAL, SCALE, painter)
-    frame = bottom_center_canvas(sprite, FRAME)
-    return frame
-
+    return bottom_center_canvas(rasterize_logical(LOGICAL, SCALE, painter), FRAME)
 
 
 def _gas_tank_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
-    bob = [0.0, -0.5, -0.8, -0.2][frame_idx % 4]
-    glow = [0.0, 0.6, 1.0, 0.4][frame_idx % 4]
+    """A red jerrycan: open handle, sealed cap, pressed metal stiffeners."""
+    del animation, nframes
+    bob = [0.0, -.4, -.9, -.7][frame_idx % 4]
+    bright = (251, 133, 102, 255)
+    red = (215, 64, 52, 255)
+    dark = (124, 37, 38, 255)
+    steel_hi = (222, 228, 226, 255)
 
     def painter(px) -> None:
-        _outlined_rect(px, 8.0, 10.5 + bob, 19.8, 23.0 + bob, fill=GAS_RED)
-        _outlined_rect(px, 10.4, 8.8 + bob, 17.2, 12.0 + bob, fill=GAS_RED)
-        _outlined_rect(px, 16.6, 8.0 + bob, 18.6, 10.8 + bob, fill=STEEL)
-        _outlined_rect(px, 18.4, 8.5 + bob, 21.5, 10.0 + bob, fill=STEEL)
-        px.rect(18.2, 10.2 + bob, 19.8, 12.6 + bob, fill=STEEL_DARK)
-        px.rect(9.4, 13.0 + bob, 12.4, 21.0 + bob, fill=(255, 189, 171, 255))
-        px.rect(13.2, 13.0 + bob, 18.4, 14.4 + bob, fill=GAS_RED_DARK)
-        px.rect(13.2, 16.2 + bob, 18.4, 17.6 + bob, fill=GAS_RED_DARK)
-        px.rect(13.2, 19.4 + bob, 18.4, 20.8 + bob, fill=GAS_RED_DARK)
-        if glow > 0.0:
-            px.ellipse(11.2, 12.2 + bob, 19.0, 20.0 + bob, fill=(255, 236, 192, int(70 * glow)), outline=None)
+        def poly(points, fill, outline=None, width=.5):
+            px.polygon([(x,y+bob) for x,y in points], fill=fill, outline=outline, width=width)
+        def line(points, fill, width=.4):
+            px.line([(x,y+bob) for x,y in points], fill=fill, width=width)
+        # Handle has actual transparent clearance. Draw its three connected
+        # rails before the tank, so the body occludes the roots.
+        line([(10.0,11.3),(10.0,8.65),(10.8,7.7),(15.3,7.7),(16.1,8.6),(16.1,11.0)], OUTLINE, 2.0)
+        line([(10.0,11.3),(10.0,8.65),(10.8,7.7),(15.3,7.7),(16.1,8.6),(16.1,11.0)], dark, 1.25)
+        line([(10.2,8.65),(10.9,7.9),(15.25,7.9)], bright, .45)
+        # Short angled filling neck and capped closure.
+        poly([(17.1,10.8),(17.5,8.7),(19.2,8.15),(20.2,9.6),(19.0,11.6)], dark, OUTLINE)
+        poly([(16.9,8.4),(19.35,7.35),(20.15,7.7),(20.7,9.0),(18.0,10.05)], STEEL, OUTLINE, .55)
+        line([(17.75,8.55),(19.65,7.8)], steel_hi, .45)
+        line([(18.7,8.4),(19.25,9.25)], STEEL_DARK, .35)
+        # Chamfered can with a raised rolled seam and a darker side panel.
+        poly([(8.0,11.9),(9.4,10.4),(17.0,10.4),(20.0,11.7),(20.0,21.7),
+              (18.7,23.1),(9.2,23.1),(8.0,21.8)], red, OUTLINE, .7)
+        poly([(17.45,11.15),(19.5,12.0),(19.5,21.5),(18.35,22.6),(17.45,22.6)], dark)
+        line([(8.9,12.3),(9.85,11.3),(16.8,11.3)], bright, .55)
+        line([(8.9,12.6),(8.9,21.25),(9.6,22.1)], (242,104,83,255), .45)
+        line([(9.8,22.1),(17.0,22.1)], GAS_RED_DARK, .5)
+        # Pressed X-shaped reinforcement, lit on the upper edge and shaded
+        # on the lower edge. No translucent highlight across the whole can.
+        line([(10.2,13.5),(16.4,20.7)], dark, 1.4)
+        line([(10.2,20.7),(16.4,13.5)], dark, 1.4)
+        line([(10.45,13.4),(16.4,20.3)], bright, .4)
+        line([(10.3,20.25),(16.25,13.35)], bright, .4)
+        poly([(13.3,15.65),(14.6,16.9),(13.3,18.2),(12.0,16.9)], red, dark, .35)
 
-    sprite = rasterize_logical(LOGICAL, SCALE, painter)
-    frame = bottom_center_canvas(sprite, FRAME)
-    return frame
-
+    return bottom_center_canvas(rasterize_logical(LOGICAL, SCALE, painter), FRAME)
 
 
 def _spark_blossom_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
-    """The spark-blossom (fire-flower) pickup.
-
-    The runtime has referenced ``super_mary_o_spark_blossom`` through
-    ``WorldItemArt`` since the spark form landed, but no generator target ever
-    produced it — so the item was collectible and completely invisible. This is
-    that missing target.
-
-    Four petals around a bright core on a two-leaf stem, cycling the core
-    between gold and red so a dropped blossom reads as "live" at a glance the
-    way the milk carton's bob does.
-    """
-    bob = [0.0, -0.6, -1.0, -0.4][frame_idx % 4]
-    pulse = [0.0, 0.55, 1.0, 0.45][frame_idx % 4]
-    core = (
-        int(COIN_GOLD[0] + (GAS_RED[0] - COIN_GOLD[0]) * pulse),
-        int(COIN_GOLD[1] + (GAS_RED[1] - COIN_GOLD[1]) * pulse),
-        int(COIN_GOLD[2] + (GAS_RED[2] - COIN_GOLD[2]) * pulse),
-        255,
-    )
+    """A fire-flower with glowing, flame-shaped petals and a living ember."""
+    del animation, nframes
+    phase = frame_idx % 4 * pi/2
+    bob = -.45 + .45*cos(phase)
+    pulse = .5 - .5*cos(phase)
+    cx, cy = 14., 12.0+bob
+    petal_edge = (114,41,41,255)
+    orange = (247,111,37,255)
+    yellow = (255,205,69,255)
+    cream = (255,247,185,255)
+    leaf_dark = (35,75,48,255)
+    leaf = (66,151,71,255)
+    leaf_hi = (147,218,93,255)
 
     def painter(px) -> None:
-        cx = 14.0
-        cy = 12.0 + bob
-        # Stem + the two leaves, so the blossom sits on the ground rather than
-        # floating like the coin does.
-        px.rect(cx - 0.7, cy + 3.0, cx + 0.7, 22.5, fill=PIPE_COPPER_DARK)
-        px.ellipse(cx - 6.0, 17.0, cx - 0.8, 20.4, fill=PIPE_COPPER, outline=OUTLINE, width=0.6)
-        px.ellipse(cx + 0.8, 18.6, cx + 6.0, 22.0, fill=PIPE_COPPER, outline=OUTLINE, width=0.6)
-        # Four petals, drawn before the core so the core caps their seams.
-        petal = 4.4
-        for dx, dy in ((0.0, -1.0), (0.0, 1.0), (-1.0, 0.0), (1.0, 0.0)):
-            px.ellipse(
-                cx + dx * 3.1 - petal / 2.0,
-                cy + dy * 3.1 - petal / 2.0,
-                cx + dx * 3.1 + petal / 2.0,
-                cy + dy * 3.1 + petal / 2.0,
-                fill=MILK_WHITE,
-                outline=OUTLINE,
-                width=0.6,
-            )
-        px.ellipse(cx - 3.0, cy - 3.0, cx + 3.0, cy + 3.0, fill=core, outline=OUTLINE, width=0.7)
-        px.ellipse(cx - 1.3, cy - 1.6, cx + 0.9, cy + 0.4, fill=COIN_GOLD_LIGHT, outline=None)
-        # Deliberately NO glow halo. A translucent ellipse over the transparent
-        # canvas composites as a visible disc rather than a glow (the same class
-        # of trap as alpha-0 blending acting as an eraser), and the classic
-        # flower has no aura anyway — the pulsing core is the whole tell.
+        # Roots stay on the old ground line; the stem bends into the bloom.
+        stem = [(14.1,22.5),(13.8,19.0),(14.2,15.1+bob)]
+        px.line(stem, fill=OUTLINE, width=2.1)
+        px.line(stem, fill=leaf, width=1.25)
+        px.line([(13.65,21.7),(13.45,19.0),(13.85,16+bob)], fill=leaf_hi, width=.35)
+        for sign,y in ((-1,18.8),(1,20.2)):
+            def point(x,dy): return (14+sign*x,y+dy)
+            px.polygon([point(0,0),point(2,-2),point(4.6,-2.3),point(6,-3),
+                        point(5.5,-.5),point(3.4,1),point(1.3,1)], fill=leaf, outline=leaf_dark, width=.55)
+            px.line([point(.7,0),point(3,-.5),point(5.1,-2.15)], fill=leaf_hi, width=.45)
+        # Five tapered petals with a small repeating flex. The roots overlap
+        # beneath the core, so no seams open up when the bloom pulses.
+        for i in range(5):
+            a = -pi/2+i*2*pi/5
+            stretch = 1+.07*cos(phase+i*2*pi/5)
+            def point(x,y):
+                return cx+cos(a)*y*stretch-sin(a)*x, cy+sin(a)*y*stretch+cos(a)*x
+            def petal(points,color,outline=None,width=.45):
+                px.polygon([point(x,y) for x,y in points],fill=color,outline=outline,width=width)
+            petal([(-2.0,1.25),(-2.65,3.25),(-1.85,5.0),(-.5,5.8),(.1,6.5),
+                   (1.9,4.95),(2.7,3.15),(1.65,1.1)], orange,petal_edge,.6)
+            petal([(-1.45,2),(-1.95,3.45),(-.85,4.7),(.1,5.65),(1.5,4.25),(1.7,2.8),(.95,1.8)], yellow)
+            petal([(-.8,2.25),(-.9,3.7),(.05,4.8),(.55,3.6),(.65,2.0)], cream)
+        px.ellipse(cx-3.15,cy-3.15,cx+3.15,cy+3.15,fill=petal_edge,outline=OUTLINE,width=.45)
+        px.ellipse(cx-2.7,cy-2.7,cx+2.7,cy+2.7,fill=orange)
+        r=1.6+.35*pulse
+        px.ellipse(cx-r,cy-r,cx+r,cy+r,fill=yellow)
+        px.polygon([(cx+.25,cy-1.75),(cx+1.05,cy-.1),(cx+.65,cy+.95),
+                    (cx-.6,cy+1.05),(cx-1.1,cy+.1),(cx-.7,cy-.55)],fill=cream)
+        # Two sparks brighten in place, without a hard circular halo.
+        for x,y,b in ((6.6,7.5,pulse),(21.6,8.7,1-pulse)):
+            if b>.2:
+                r=.45+.35*b
+                px.line([(x-r,y),(x+r,y)],fill=yellow,width=.35)
+                px.line([(x,y-r),(x,y+r)],fill=cream,width=.35)
 
-    sprite = rasterize_logical(LOGICAL, SCALE, painter)
-    frame = bottom_center_canvas(sprite, FRAME)
-    return frame
+    return bottom_center_canvas(rasterize_logical(LOGICAL, SCALE, painter), FRAME)
 
 
 def _star_wand_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
-    """Magical-girl wand pickup: Mary-O's invincibility-grade star item."""
-    bob = [0.0, -0.5, -0.9, -0.5, 0.0, -0.3][frame_idx % 6]
-    pulse = [0.15, 0.45, 1.0, 0.55, 0.25, 0.7][frame_idx % 6]
-    sparkle_slot = frame_idx % 3
+    """Starlight wand: an enamel grip, gilded crown, and inset pink jewel."""
+    del animation, nframes
+    phase = 2*pi*(frame_idx % 6)/6
+    bob = -.45+.45*cos(phase)
+    pulse = .5-.5*cos(phase)
+    gold_dark=(142,78,37,255)
+    gold=(247,190,65,255)
+    gold_hi=(255,244,154,255)
+    violet=(100,65,158,255)
+    violet_dark=(55,35,101,255)
+    pink_hi=(255,182,225,255)
+    cx,cy=17.15,8.1+bob
+    # All grip geometry is defined along the same rigid diagonal shaft.
+    def point(x,y):
+        return (cx+.85*x-.53*y,cy+.53*x+.85*y)
 
     def painter(px) -> None:
-        # A diagonal silhouette reads as a held wand rather than a generic
-        # collectible star. The ribbon wings below the crown supply the
-        # magical-girl read at the tiny 28 px authoring scale.
-        px.line([(8.0, 23.0 + bob), (16.4, 11.3 + bob)], fill=OUTLINE, width=3.0)
-        px.line([(8.0, 23.0 + bob), (16.4, 11.3 + bob)], fill=WAND_PINK, width=1.55)
-        px.line([(9.1, 21.7 + bob), (15.8, 12.2 + bob)], fill=(255, 174, 216, 255), width=0.45)
+        def poly(points,color,outline=None,width=.45):
+            px.polygon([point(x,y) for x,y in points],fill=color,outline=outline,width=width)
+        def line(points,color,width):
+            px.line([point(x,y) for x,y in points],fill=color,width=width)
+        # Tapered handle, contrasting edges, two metal bands and end cap.
+        poly([(-1.05,3.6),(1.05,3.6),(1.35,16.7),(.8,18.2),(-.8,18.2),(-1.35,16.7)], violet_dark,OUTLINE,.6)
+        poly([(-.82,4.2),(.67,4.2),(.88,16.7),(-.95,16.7)], WAND_PINK)
+        line([(-.52,4.8),(-.62,16.4)],pink_hi,.5)
+        for y in (6.5,15.7):
+            poly([(-1.45,y),(1.45,y),(1.45,y+.85),(-1.45,y+.85)],gold, gold_dark,.3)
+            line([(-1.2,y+.15),(.9,y+.15)],gold_hi,.3)
+        poly([(-1.25,17), (1.25,17), (1.7,17.9),(0,19),(-1.7,17.9)],gold,OUTLINE,.45)
+        poly([(-.75,17.55),(0,17.15),(.75,17.55),(0,18.4)],violet)
+        # Ornate symmetrical ribbon shoulders stay attached to the crown.
+        for s in (-1,1):
+            poly([(s*.4,4.15),(s*2.3,3.9),(s*4.1,3.1),(s*3.65,5.0),
+                  (s*2.05,6.2),(s*.55,5.3)],WAND_PINK_DARK,OUTLINE,.45)
+            poly([(s*.9,4.5),(s*3.35,3.9),(s*2.4,5.25),(s*1.55,5.2)],WAND_PINK)
+            line([(s*1.3,4.55),(s*2.9,4.15)],pink_hi,.32)
+        # A bevel follows the star itself; highlight planes are fixed to it.
+        star=_star_points(cx,cy,5.6,2.7)
+        px.polygon(star,fill=gold_dark,outline=OUTLINE,width=.55)
+        px.polygon(_star_points(cx,cy,4.8,2.35),fill=gold)
+        for i in range(5):
+            tip=star[2*i]
+            inner=star[(2*i-1)%10]
+            px.polygon([(cx,cy),((tip[0]+cx)*.5,(tip[1]+cy)*.5),
+                        ((inner[0]+cx)*.5,(inner[1]+cy)*.5)],fill=gold_hi if i in (0,3,4) else (224,142,51,255))
+        # Faceted rose jewel, not a flat circular spot.
+        px.polygon([(cx,cy-1.85),(cx+1.7,cy-.45),(cx+1.0,cy+1.45),
+                    (cx-1.0,cy+1.45),(cx-1.7,cy-.45)],fill=WAND_PINK_DARK,outline=gold_dark,width=.4)
+        gem=(247, int(100+80*pulse),int(180+40*pulse),255)
+        px.polygon([(cx,cy-1.45),(cx+1.3,cy-.35),(cx,cy+.3),(cx-1.3,cy-.35)],fill=gem)
+        px.polygon([(cx-.65,cy-.8),(cx,cy-1.4),(cx+.4,cy-.65),(cx,cy-.25)],fill=WHITE)
+        for x,y,p in ((23.5,4.3,.5+.5*sin(phase)),(11.0,5.9,.5-.5*sin(phase))):
+            r=.45+.65*p
+            px.line([(x-r,y+bob),(x+r,y+bob)],fill=gold_hi,width=.35)
+            px.line([(x,y+bob-r),(x,y+bob+r)],fill=WHITE,width=.35)
 
-        # Pommel and grip collar.
-        px.ellipse(5.8, 21.0 + bob, 9.8, 25.0 + bob, fill=WAND_VIOLET, outline=OUTLINE, width=0.7)
-        px.ellipse(6.8, 21.8 + bob, 8.8, 23.8 + bob, fill=(199, 162, 255, 255), outline=None)
-        px.polygon(
-            [(13.1, 14.4 + bob), (15.0, 11.8 + bob), (17.1, 13.5 + bob), (15.2, 15.5 + bob)],
-            fill=WAND_PINK_DARK,
-            outline=OUTLINE,
-            width=0.55,
-        )
-
-        # Ribbon / wing flourishes make the head more ornate without turning
-        # the entire pickup into an unreadable halo.
-        px.polygon(
-            [(14.6, 12.2 + bob), (10.5, 11.3 + bob), (12.8, 14.2 + bob)],
-            fill=WAND_PINK,
-            outline=OUTLINE,
-            width=0.55,
-        )
-        px.polygon(
-            [(17.1, 11.9 + bob), (20.9, 10.5 + bob), (18.9, 13.9 + bob)],
-            fill=WAND_PINK,
-            outline=OUTLINE,
-            width=0.55,
-        )
-
-        # Star crown: outlined first, then a smaller gold inset so the shape
-        # survives nearest-neighbor scaling and still reads against bright sky.
-        crown_x = 17.1
-        crown_y = 8.0 + bob
-        px.polygon(
-            _star_points(crown_x, crown_y, 5.5, 2.5),
-            fill=OUTLINE,
-        )
-        px.polygon(
-            _star_points(crown_x, crown_y, 4.55, 2.0),
-            fill=COIN_GOLD,
-        )
-        gem = (
-            int(WAND_PINK[0] + (255 - WAND_PINK[0]) * pulse * 0.35),
-            int(WAND_PINK[1] + (205 - WAND_PINK[1]) * pulse * 0.35),
-            int(WAND_PINK[2] + (236 - WAND_PINK[2]) * pulse * 0.35),
-            255,
-        )
-        px.ellipse(crown_x - 1.65, crown_y - 1.65, crown_x + 1.65, crown_y + 1.65, fill=gem, outline=OUTLINE, width=0.45)
-        px.ellipse(crown_x - 0.75, crown_y - 1.0, crown_x + 0.25, crown_y, fill=WHITE, outline=None)
-
-        # Tiny hard-edged glints animate around the crown. These are deliberately
-        # sparse pixels, not translucent discs, so the pickup remains crisp.
-        sparkle_positions = ((22.6, 5.0), (21.9, 14.1), (11.2, 5.9))
-        sx, sy = sparkle_positions[sparkle_slot]
-        sy += bob
-        px.rect(sx - 0.35, sy - 1.1, sx + 0.35, sy + 1.1, fill=COIN_GOLD_LIGHT)
-        px.rect(sx - 1.1, sy - 0.35, sx + 1.1, sy + 0.35, fill=COIN_GOLD_LIGHT)
-
-    sprite = rasterize_logical(LOGICAL, SCALE, painter)
-    return bottom_center_canvas(sprite, FRAME)
+    return bottom_center_canvas(rasterize_logical(LOGICAL, SCALE, painter), FRAME)
 
 
 def _cinder_beacon_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
-    """Ornate hand lantern with an ember that visibly flickers."""
-    bob = [0.0, -0.4, -0.8, -0.3][frame_idx % 4]
-    flicker = [0.25, 0.75, 1.0, 0.45][frame_idx % 4]
+    """Brass lantern with a live flame enclosed by a rigid glass cage."""
+    del animation, nframes
+    phase = (frame_idx % 4)*pi/2
+    bob = -.4+.4*cos(phase)
+    flicker = .5-.5*cos(phase)
+    brass_mid=(190,122,47,255)
+    brass_hi=(255,214,124,255)
+    brass_shadow=(96,56,39,255)
+    glass_dark=(103,46,35,255)
+    glass_lit=(189,93,39,255)
 
     def painter(px) -> None:
-        # Angular handle approximates a forged arch and keeps the silhouette
-        # pixel-clean. It is doubled with an outline like the rest of the prop.
-        handle = [
-            (9.8, 10.2 + bob),
-            (9.8, 7.2 + bob),
-            (12.0, 4.8 + bob),
-            (16.0, 4.8 + bob),
-            (18.2, 7.2 + bob),
-            (18.2, 10.2 + bob),
-        ]
-        px.line(handle, fill=OUTLINE, width=2.2)
-        px.line(handle, fill=BRASS, width=1.0)
+        def poly(points,fill,outline=None,width=.5):
+            px.polygon([(x,y+bob) for x,y in points],fill=fill,outline=outline,width=width)
+        def line(points,fill,width=.4):
+            px.line([(x,y+bob) for x,y in points],fill=fill,width=width)
+        # Open forged carrying loop with a highlight on the outer edge.
+        handle=[(10.35,10.0),(10.35,7.1),(11.55,5.45),(14,4.5),(16.45,5.45),(17.65,7.1),(17.65,10)]
+        line(handle,OUTLINE,2.0)
+        line(handle,brass_mid,1.3)
+        line([(10.55,7.2),(11.75,5.6),(14,4.75),(16.2,5.6)],brass_hi,.45)
+        # Enclosed chamber, opaque lit glass rather than alpha haze.
+        poly([(10.25,10.8),(17.75,10.8),(19.0,20.3),(9,20.3)],glass_dark,OUTLINE,.7)
+        poly([(11.1,11.6),(16.85,11.6),(17.9,19.5),(10.15,19.5)],glass_lit)
+        poly([(11.5,12.1),(13.5,12.1),(13.15,19.5),(10.5,19.5)],(226,139,57,255))
+        poly([(15.2,12.0),(16.8,12.0),(17.65,19.5),(15.1,19.5)],(150,65,32,255))
+        # Wick and asymmetric moving flame behind the glass ribs.
+        line([(13,19.0),(15,19.0)],brass_shadow,.85)
+        flame=[(14+sin(phase)*.65,12.9-.85*flicker),(14.9,15.35),(16.0,16.65),
+               (15.8,18.0),(14.7,19.0),(13,19.0),(12,18.05),(12.05,16.4),(13.25,15.15)]
+        poly(flame,EMBER_ORANGE)
+        poly([(14.0,14.55-.4*flicker),(14.55,16.2),(15.05,17.0),(14.8,18.0),
+              (13.3,18.0),(12.95,17.0)],EMBER_YELLOW)
+        poly([(13.8,16.0),(14.45,17.25),(14.15,18.05),(13.45,17.7)],(255,249,200,255))
+        # Metal ribs occlude flame; diagonal glass reflection confined to pane.
+        for points in ([(10.5,11.1),(9.5,20.1)],[(17.55,11.1),(18.55,20.1)]):
+            line(points,OUTLINE,1.5)
+            line(points,brass_mid,.95)
+        line([(10.35,11.4),(9.65,19.9)],brass_hi,.35)
+        line([(17.45,11.4),(18.15,19.9)],brass_hi,.35)
+        line([(11.65,12.3),(11.35,14.1)],(255,214,126,255),.45)
+        # Recessed chimney cap and broad stepped base, drawn last to hide seams.
+        poly([(8.6,10.25),(10.4,8.65),(12.2,8.15),(15.8,8.15),(17.6,8.65),(19.4,10.25),
+              (18.5,11.65),(9.5,11.65)],brass_mid,OUTLINE,.65)
+        poly([(9.3,10.2),(11.1,9.0),(16.9,9.0),(18.7,10.2)],brass_hi)
+        line([(10,11.15),(18,11.15)],brass_shadow,.5)
+        poly([(9.05,19.9),(18.95,19.9),(19.7,21.4),(18.4,23),(9.6,23),(8.3,21.4)],brass_mid,OUTLINE,.65)
+        poly([(9.35,20.4),(18.65,20.4),(19,21.1),(9,21.1)],brass_hi)
+        line([(9.6,22.35),(18.4,22.35)],brass_shadow,.6)
+        for x in (10.4,17.6):
+            px.ellipse(x-.35,21.15+bob,x+.35,21.85+bob,fill=brass_shadow)
 
-        # Crown and foot use stepped finials so this reads as an ornate hand
-        # lantern rather than a modern camping lamp.
-        px.polygon(
-            [(9.0, 10.0 + bob), (11.0, 8.5 + bob), (17.0, 8.5 + bob), (19.0, 10.0 + bob), (17.7, 12.0 + bob), (10.3, 12.0 + bob)],
-            fill=BRASS_DARK,
-            outline=OUTLINE,
-            width=0.55,
-        )
-        px.rect(10.2, 9.6 + bob, 17.8, 11.2 + bob, fill=BRASS_LIGHT)
-        px.ellipse(13.0, 7.3 + bob, 15.0, 9.3 + bob, fill=BRASS_LIGHT, outline=OUTLINE, width=0.45)
-
-        # Glass chamber and forged ribs.
-        px.polygon(
-            [(10.3, 11.0 + bob), (17.7, 11.0 + bob), (18.5, 20.5 + bob), (9.5, 20.5 + bob)],
-            fill=LANTERN_GLASS,
-            outline=OUTLINE,
-            width=0.75,
-        )
-        px.polygon(
-            [(11.4, 12.0 + bob), (16.6, 12.0 + bob), (17.1, 19.4 + bob), (10.9, 19.4 + bob)],
-            fill=(118, 46, 28, 120),
-        )
-        px.line([(11.2, 11.0 + bob), (10.4, 20.5 + bob)], fill=BRASS, width=0.8)
-        px.line([(16.8, 11.0 + bob), (17.6, 20.5 + bob)], fill=BRASS, width=0.8)
-        px.line([(14.0, 11.0 + bob), (14.0, 20.5 + bob)], fill=BRASS_DARK, width=0.65)
-
-        # Ember flame: broad orange body, bright inner tongue, then a one-pixel
-        # white-hot fleck at peak intensity.
-        flame_top = 13.2 + bob - flicker * 0.9
-        px.polygon(
-            [(14.0, flame_top), (16.1, 16.7 + bob), (15.3, 19.0 + bob), (12.7, 19.0 + bob), (11.9, 16.7 + bob)],
-            fill=EMBER_ORANGE,
-            outline=OUTLINE,
-            width=0.45,
-        )
-        px.polygon(
-            [(14.0, 15.0 + bob - flicker * 0.55), (15.0, 17.1 + bob), (14.4, 18.3 + bob), (13.3, 18.3 + bob), (13.0, 17.1 + bob)],
-            fill=EMBER_YELLOW,
-        )
-        if flicker > 0.7:
-            px.rect(13.7, 16.3 + bob, 14.3, 17.4 + bob, fill=WHITE)
-
-        # Heavy base, side curls, and jewel-like rivets complete the beacon.
-        px.polygon(
-            [(9.4, 20.0 + bob), (18.6, 20.0 + bob), (19.2, 22.0 + bob), (17.0, 23.0 + bob), (11.0, 23.0 + bob), (8.8, 22.0 + bob)],
-            fill=BRASS_DARK,
-            outline=OUTLINE,
-            width=0.65,
-        )
-        px.rect(10.2, 20.3 + bob, 17.8, 21.5 + bob, fill=BRASS_LIGHT)
-        px.ellipse(7.8, 14.0 + bob, 10.1, 16.3 + bob, fill=BRASS, outline=OUTLINE, width=0.45)
-        px.ellipse(17.9, 14.0 + bob, 20.2, 16.3 + bob, fill=BRASS, outline=OUTLINE, width=0.45)
-        px.ellipse(8.45, 14.65 + bob, 9.45, 15.65 + bob, fill=EMBER_ORANGE, outline=None)
-        px.ellipse(18.55, 14.65 + bob, 19.55, 15.65 + bob, fill=EMBER_ORANGE, outline=None)
-
-    sprite = rasterize_logical(LOGICAL, SCALE, painter)
-    return bottom_center_canvas(sprite, FRAME)
+    return bottom_center_canvas(rasterize_logical(LOGICAL, SCALE, painter), FRAME)
 
 
 def _cosmic_quasar_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
@@ -471,26 +469,63 @@ def _cosmic_quasar_frame(animation: str, frame_idx: int, nframes: int) -> Image.
 
 
 def _coin_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
-    phase = frame_idx % max(1, nframes)
-    widths = [7.6, 4.2, 2.4, 4.2, 7.6, 4.8]
-    inner = [5.2, 2.2, 0.8, 2.2, 5.2, 2.8]
-    w = widths[phase % len(widths)]
-    iw = inner[phase % len(inner)]
-    left = 14.0 - w / 2.0
-    right = 14.0 + w / 2.0
+    """A double-sided gold coin with projected relief and a solid milled rim."""
+    # Both faces carry the same upright denomination. A half-turn repeats the
+    # artwork, so six equally spaced frames give a true edge-on sample.
+    yaw = 0.0 if animation == "idle" else pi*(frame_idx % 6)/6
+    face = abs(cos(yaw))
+    depth = sin(yaw)
+    cx,cy=14.,14.5
+    rx=4.7*face
+    ry=6.05
+    thick=1.0*depth
+    gold_dark=(139,78,26,255)
+    gold_side=(197,130,31,255)
+    gold_mid=(245,181,43,255)
+    gold_hi=(255,233,117,255)
+    gold_shadow=(221,142,33,255)
 
     def painter(px) -> None:
-        px.ellipse(left, 8.5, right, 20.5, fill=COIN_GOLD, outline=OUTLINE, width=0.8)
-        if iw > 1.0:
-            ileft = 14.0 - iw / 2.0
-            iright = 14.0 + iw / 2.0
-            px.ellipse(ileft, 10.2, iright, 18.8, fill=COIN_GOLD_LIGHT, outline=None)
-        px.rect(13.4, 10.8, 14.8, 18.4, fill=OUTLINE)
-        px.rect(12.2, 12.0, 15.6, 13.2, fill=OUTLINE)
+        def oval(x,r1,r2,fill,outline=None,width=.5):
+            px.ellipse(x-r1,cy-r2,x+r1,cy+r2,fill=fill,outline=outline,width=width)
+        # The face center shifts by half the projected thickness. At the
+        # edge-on sample the coin is only its solid rim; no floating numeral.
+        if face < .01:
+            px.rounded_rect(cx-thick,cy-ry,cx+thick,cy+ry,radius=.55,
+                            fill=gold_side,outline=OUTLINE,width=.6)
+            px.line([(cx-.35,cy-ry+.8),(cx-.35,cy+ry-.8)],fill=gold_hi,width=.45)
+            for y in range(-4,5,2):
+                px.line([(cx-.05,cy+y),(cx+.55,cy+y)],fill=gold_dark,width=.4)
+            return
+        front=cx-(.5*thick if cos(yaw)>=0 else -.5*thick)
+        back=2*cx-front
+        # Extruded rim behind the facing side. The mills remain on the rim.
+        if thick>.1:
+            oval(back,rx,ry,gold_side,OUTLINE,.65)
+            px.rect(min(front,back),cy-ry+.35,max(front,back),cy+ry-.35,fill=gold_side)
+        oval(front,rx,ry,gold_mid,OUTLINE,.65)
+        if face>.22:
+            oval(front,max(.25,rx-.55*face),ry-.65,gold_hi)
+            oval(front,max(.25,rx-1.05*face),ry-1.3,gold_shadow)
+            oval(front,max(.25,rx-1.55*face),ry-1.85,gold_mid)
+            # Recessed denomination with one bright edge, foreshortened with
+            # the face rather than drawn at a fixed screen-space width.
+            def p(x,y): return (front+x*face,cy+y)
+            px.polygon([p(-1.7,-1.9),p(-.25,-3.1),p(.8,-3.1),p(.8,2.15),
+                        p(1.85,2.15),p(1.85,3.05),p(-1.3,3.05),p(-1.3,2.15),
+                        p(-.55,2.15),p(-.55,-1.55),p(-1.45,-1.05)],fill=gold_dark)
+            px.line([p(-1.45,-1.9),p(-.25,-2.85),p(.55,-2.85)],fill=gold_hi,width=.35)
+            # A short curved bevel highlight, confined to the gold face.
+            pts=[(front+rx*.85*cos(a*pi/180),cy+(ry-.8)*sin(a*pi/180)) for a in range(205,285,10)]
+            px.line(pts,fill=(255,249,190,255),width=.45)
+        if thick>.2:
+            side=1 if back>front else -1
+            for y in (-4,-2,0,2,4):
+                x=front+side*rx*(max(0.,1-(y/ry)**2)**.5)
+                px.line([(x+side*.15,cy+y),(x+side*.65*thick,cy+y-.25)],fill=gold_dark,width=.3)
 
-    sprite = rasterize_logical(LOGICAL, SCALE, painter)
-    frame = bottom_center_canvas(sprite, FRAME, offset_y=-4)
-    return frame
+    sprite=rasterize_logical(LOGICAL,SCALE,painter)
+    return bottom_center_canvas(sprite,FRAME,offset_y=-4)
 
 
 SPECS: Dict[str, PropSpec] = {
