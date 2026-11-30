@@ -14,8 +14,10 @@ import sys
 import tempfile
 import time
 
-from . import artifacts
+from . import artifacts, performance
 from .build_selection import BuildMode
+from .publication_policy import policy, target_policy
+from .publication_worker import _worker, worker_spec, worker_recipe, validate_metadata
 from .publication_store import Store, TIERS, MANAGED_ROOTS, copy_digest, digest, identity, write_json
 
 RENDERER = Path(__file__).resolve().parents[1]
@@ -46,19 +48,6 @@ def publish_sprites(store: Store, replacements: dict, selected: dict, *, replace
     return published
 
 
-_POLICY: dict = {}
-
-
-def policy() -> dict:
-    """The sprite policy file, parsed once per file version (a report asks once per target)."""
-    import copy
-    from .yaml_io import safe_load
-    path = library_path().parent / library()["producers"]["sprites"]["policy"]
-    st = path.stat()
-    stamp = (str(path), st.st_size, st.st_mtime_ns)
-    if _POLICY.get("stamp") != stamp:
-        _POLICY.update(stamp=stamp, data=safe_load(path.read_text()))
-    return copy.deepcopy(_POLICY["data"])
 
 
 def discover():
@@ -198,7 +187,7 @@ def direct_input(unit: str, path: str, count: dict[str, int] | None) -> bool:
 
 
 def recipe_state(recipe: dict | None, files: dict[str, Path], chain: dict, hashes=None, *,
-                 unit: str = "", count: dict[str, int] | None = None) -> tuple[str, list[dict]]:
+                 unit: str = "", count: dict[str, int] | None = None, first_change: bool = False) -> tuple[str, list[dict]]:
     """`current` only when every recorded input is unchanged: the strict guarantee.
 
     Each reason has a `scope`: `direct` when the unit's own inputs changed, or
@@ -218,20 +207,30 @@ def recipe_state(recipe: dict | None, files: dict[str, Path], chain: dict, hashe
     changed = []
     if recipe["toolchain"] != chain:
         changed.append({"code": "changed-toolchain", "scope": "shared"})
+        if first_change:
+            return "stale", changed
     if "listings" not in recipe:
         if recipe["membership"] != identity(sorted(files)):
             changed.append({"code": "changed-source-membership", "scope": "shared"})
+            if first_change:
+                return "stale", changed
     else:
         for directory, expected in recipe["listings"].items():
             if identity(listing(files, directory)) != expected:
                 changed.append({"code": "changed-listing", "path": directory,
                                 "scope": "direct" if direct_input(unit, directory, count) else "shared"})
+                if first_change:
+                    return "stale", changed
     if "policy" in recipe and recipe["policy"] != target_policy(unit.removeprefix("target:")):
         changed.append({"code": "changed-policy", "scope": "direct"})
+        if first_change:
+            return "stale", changed
     for name in recipe.get("absent", ()):
         if name in files:
             changed.append({"code": "added-input", "path": name,
                             "scope": "direct" if direct_input(unit, name, count) else "shared"})
+            if first_change:
+                return "stale", changed
     for name, expected in recipe["inputs"].items():
         path = files.get(name)
         actual = hashes.file(path) if hashes is not None and path else digest(path) if path else None
@@ -239,8 +238,9 @@ def recipe_state(recipe: dict | None, files: dict[str, Path], chain: dict, hashe
             direct = direct_input(unit, name, count)
             changed.append({"code": "changed-input", "path": name, "scope": "direct" if direct else "shared",
                             **({} if direct or count is None else {"readers": count.get(name, 0)})})
+            if first_change:
+                return "stale", changed
     return ("stale", changed) if changed else ("current", [])
-
 
 def listing(files: dict[str, Path], directory: str) -> list[str]:
     """The names in `directory` of the source snapshot, which holds exactly the
@@ -249,19 +249,6 @@ def listing(files: dict[str, Path], directory: str) -> list[str]:
     return sorted({name[len(prefix):].split("/", 1)[0] for name in files if name.startswith(prefix)})
 
 
-def target_policy(name: str) -> dict:
-    """The part of the sprite policy a target's render reads."""
-    rules = policy()
-    found = {"static_prop": rules["static_props"].get(name)}
-    baked = rules.get("baked_pages", {}).get(name)
-    if baked:
-        # A part-first sheet whose pages the game still reads (`build_sheet`).
-        found["baked_pages"] = baked
-    tweened = rules.get("tween_rows", {}).get(name)
-    if tweened is not None:
-        # The clips its part flipbook tweens (`declared_tween_rows`).
-        found["tween_rows"] = list(tweened)
-    return found
 
 
 def stale_scope(reasons: list[dict]) -> str | None:
@@ -279,132 +266,10 @@ def source_snapshot(files: dict[str, Path]):
         for name, source in files.items():
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source, target)
-            hashes[name] = digest(target)
+            hashes[name], _size = copy_digest(source, target)
         yield root, hashes
 
 
-def _spec(target, root: Path) -> dict:
-    return {"name": target.name, "kind": target.kind, "category": target.category,
-            "module_path": target.module_path, "lineup_row": getattr(target, "_lineup_row", False),
-            "config_path": str(root / target._config_path.relative_to(repo_root())) if target._config_path else None}
-
-
-def _worker(spec: dict) -> int:
-    from . import read_record
-    root, work = Path(spec["root"]), Path(spec["work"])
-    read_record.start(root, [work, root / "tools/ambition_sprite2d_renderer/generated"])
-    target = read_record._one_target(spec["target"])
-    rendered = work / "render"
-    target.render_sheet(rendered)
-    if target.supports_portraits:
-        target.render_portraits(rendered)
-    members = artifacts.collect(target, rendered)
-    from PIL import Image
-    from .image_io import configure_generated_image_reads
-    configure_generated_image_reads()
-    for path in set(members.values()):
-        if path.suffix == ".png":
-            with Image.open(path) as image:
-                image.verify()
-    output_root = spec.get("output_root", "sprites")
-    files = {output_root + "/" + name: [str(path), "runtime", "full"] for name, path in members.items()}
-    if spec.get("static_prop"):
-        canonical = rendered / f"{target.name}_canonical_transparent.png"
-        if not canonical.is_file():
-            raise ValueError(f"Missing static prop product: {canonical}")
-        files[f"sprites/props/{spec['static_prop']}.png"] = [str(canonical), "runtime", "full"]
-    runtime_sources = {Path(row[0]).resolve() for row in files.values()}
-    for path in rendered.rglob("*"):
-        if path.is_file() and path.resolve() not in runtime_sources:
-            files[f"review/{path.relative_to(rendered).as_posix()}"] = [str(path), "review", "full"]
-    if output_root == "sprites" and any(tier != "full" for tier in spec["tiers"]):
-        from .quality import (VARIANTS, SheetSource, build_sheet_variant,
-            build_parts_variant, build_portrait_variant, resize_png, portrait_claims, sheet_page_claims,
-            part_flipbook_claims, publish_source_quality_target)
-        full = work / "assets/sprites"
-        for logical, row in files.items():
-            if row[1] != "runtime":
-                continue
-            dest = work / "assets" / logical
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(row[0], dest)
-        sheets = sheet_page_claims(full)
-        parts = part_flipbook_claims(full)
-        portraits = portrait_claims(full)
-        claimed = {page.resolve() for pages in sheets.values() for page in pages}
-        claimed |= {page.resolve() for pages in parts.values() for page in pages}
-        claimed |= {page.resolve() for page in portraits.values()}
-        for variant in VARIANTS:
-            tier = {"0_5x": "half", "0_25x": "quarter", "potato": "potato"}[variant.suffix]
-            if tier not in spec["tiers"]:
-                continue
-            dest = work / "assets" / TIERS[tier]
-            if target.kind == "config" and (not sheets or any(sheets.values())):
-                # A painted generator sheet is drawn again at the tier's scale;
-                # one drawn from parts has no page to draw, and its tiers are
-                # its record scaled and its parts downsampled, as below.
-                publish_source_quality_target(target, variant, dest)
-            else:
-                for ron in sheets:
-                    sheet = SheetSource.load(ron)
-                    try:
-                        build_sheet_variant(sheet, dest / ron.relative_to(full), variant)
-                    finally:
-                        sheet.close()
-            for ron in parts:
-                build_parts_variant(ron, dest / ron.relative_to(full), variant)
-            for ron, png in portraits.items():
-                build_portrait_variant(ron, png, dest / ron.relative_to(full), variant)
-            for png in full.rglob("*.png"):
-                if png.resolve() not in claimed:
-                    resize_png(png, dest / png.relative_to(full), variant.nominal_scale, min_px=variant.min_frame_px)
-            for metadata in set(sheets) | set(parts) | set(portraits):
-                if not (dest / metadata.relative_to(full)).is_file():
-                    raise ValueError(f"Missing quality metadata: {tier}: {metadata.name}")
-            for path in dest.rglob("*"):
-                if path.is_file():
-                    for page in artifacts.references(path):
-                        if not (path.parent / page).is_file():
-                            raise ValueError(f"Missing quality page: {path}: {page}")
-                    logical = f"{TIERS[tier]}/{path.relative_to(dest).as_posix()}"
-                    files[logical] = [str(path), "runtime", tier]
-    reads = read_record.recorded() or []
-    write_json(work / "result.json", {"files": files, "reads": [Path(p).relative_to(root).as_posix() for p in reads],
-                                      "directories": read_record.directories(), "absent": read_record.absent()})
-    return 0
-
-
-def validate_metadata(files: dict) -> None:
-    roots = sorted({str(Path(row[0]).parent) for logical, row in files.items()
-                    if row[1] == "runtime" and logical.endswith("_spritesheet.ron")})
-    if not roots:
-        return
-    # The game's own parser is an extra check, run only when a built validator
-    # is already there. Art never waits on cargo: without it the check is not
-    # run, and the game's loader still reports metadata it cannot read.
-    binary = Path(os.environ.get("AMBITION_ART_CONTENT_BIN", repo_root() / "target/debug/ambition_content"))
-    if not binary.is_file():
-        print(f"art: Rust metadata check not run (no {binary})", file=sys.stderr)
-        return
-    command = [str(binary), "--inspect-art"]
-    for root in roots:
-        command += ["--sheet-root", root]
-    done = subprocess.run(command, capture_output=True, text=True)
-    if done.returncode:
-        raise ValueError(f"Metadata validation failed: {done.stderr[-2000:]}")
-    report = json.loads(done.stdout)
-    if report.get("failures"):
-        raise ValueError(f"Invalid sheet metadata: {report['failures']}")
-    for path, records in report.get("sheets", {}).items():
-        for record in records:
-            rows = [row for row in record["rows"] if not row["valid"]]
-            pages = [page for page in record["pages"] if not page["exists"]]
-            if rows or pages:
-                # Name what failed: a bare path sends the reader to rebuild the
-                # whole target with no idea which row or page to look at.
-                raise ValueError(f"Invalid sheet rows or pages: {path}: invalid rows {rows[:8]}; "
-                                 f"missing pages {pages[:8]}")
 
 
 def pack_parents(report) -> dict[str, str]:
@@ -526,9 +391,12 @@ def build_packs(store: Store, bundles: dict, report, sources: dict, chain: dict,
             command = [sys.executable, "-m", "ambition_sprite2d_renderer.authoring.ultrapack", "--from-rendered", str(work / "sprites"),
                 "--out", str(out), "--state", str(state), "--runtime-only", "--scale", str(scale),
                 "--min-frame-px", str(minimum), "--page-size", str(page_size), "--pack-plan", "ambition_sprite2d_renderer/data/pack_plan.yaml", "--jobs", "1"]
+            stage_started = time.monotonic()
             done = subprocess.run(command, cwd=renderer, capture_output=True, text=True,
                                   env=dict(os.environ, PYTHONPATH=str(renderer), AMBITION_REPO_ROOT=str(snapshot),
                                            AMBITION_CONTENT_LIBRARY=library_path().relative_to(repo_root()).as_posix()))
+            performance.event("coordinator.atlas_tier", stage_started, tier=tier)
+            performance.relay(done.stderr)
             if done.returncode:
                 raise ValueError(f"Atlas {tier}: {done.stderr[-3000:]}")
             catalog = out / "ultrapack.json"
@@ -542,14 +410,95 @@ def build_packs(store: Store, bundles: dict, report, sources: dict, chain: dict,
     return result
 
 
+def select_reusable(store, selected, names, report, sources, chain, hashes, mode):
+    """Prefer selected bundles, then the first usable historical ID per unit.
+
+    Scan history at most once, only if a unit still needs a bundle. Keep one
+    historical manifest at a time, even when no matching recipe exists.
+    """
+    stats = {"selected_checked": 0, "history_checked": 0, "history_invalid": 0,
+             "history_reused": 0, "history_seconds": 0.0}
+    count = None
+    if mode in {BuildMode.LOOSE, BuildMode.POSSIBLY_STALE}:
+        count = readers(store.bundle(key)["recipe"] for unit, key in selected["bundles"].items()
+                        if unit.startswith("target:"))
+    replacements = {}
+    unresolved = {}
+    kept_loose = 0
+    checked = set()
+
+    def reuse(unit, key, manifest, state=None):
+        nonlocal kept_loose
+        recipe = manifest["recipe"]
+        if manifest["unit"] != unit or recipe is None or recipe.get("quality") is not True:
+            return False
+        if state is None:
+            state = recipe_state(recipe, sources, chain, hashes, unit=unit, count=count,
+                                 first_change=mode != BuildMode.LOOSE)
+        freshness, reasons = state
+        if freshness != "current" and not (mode == BuildMode.LOOSE and stale_scope(reasons) == "shared"):
+            return False
+        if store._integrity(key, manifest, hashes=hashes):
+            return False
+        replacements[unit] = key
+        kept_loose += int(freshness != "current")
+        return True
+
+    for name in names:
+        unit = "target:" + name
+        key = selected["bundles"].get(unit)
+        if mode == BuildMode.MISSING and (key or any(
+                path in selected["files"] for path in definition(report.targets[name])["required"])):
+            continue
+        if mode == BuildMode.FORCE:
+            unresolved[unit] = name
+            continue
+        if mode == BuildMode.POSSIBLY_STALE and not key:
+            continue
+        if key:
+            manifest = store.bundle(key)
+            checked.add(key)
+            stats["selected_checked"] += 1
+            state = None
+            if mode == BuildMode.POSSIBLY_STALE:
+                state = recipe_state(manifest["recipe"], sources, chain, hashes, unit=unit, count=count)
+                if not mode.includes(state[0], stale_scope(state[1])) or store._integrity(key, manifest, hashes=hashes):
+                    continue
+            if reuse(unit, key, manifest, state):
+                continue
+        unresolved[unit] = name
+
+    if unresolved and mode != BuildMode.FORCE:
+        started = time.monotonic()
+        for key in store.historical_keys():
+            if key in checked:
+                continue
+            stats["history_checked"] += 1
+            try:
+                manifest = store.bundle(key, cache=False)
+            except (ValueError, OSError):
+                stats["history_invalid"] += 1
+                continue
+            unit = manifest["unit"]
+            if unit in unresolved and reuse(unit, key, manifest):
+                del unresolved[unit]
+                stats["history_reused"] += 1
+                if not unresolved:
+                    break
+        stats["history_seconds"] = time.monotonic() - started
+    return replacements, list(unresolved.values()), kept_loose, stats
+
+
 def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=False,
           missing_only=False, possibly_stale_only=False) -> dict:
     """Publish the targets of `scope`. A target is rebuilt unless an accepted
     bundle is current. With `loose`, a bundle stale only for shared reasons
     (`stale_scope`) is kept too: it stays possibly stale until a strict build."""
+    build_started = time.monotonic()
     mode = BuildMode.from_flags(loose=loose, missing_only=missing_only,
                                 possibly_stale_only=possibly_stale_only, force=force)
     names, report = names_in(scope, requested)
+    performance.event("coordinator.discovery", build_started, targets=len(names))
     if report.failures and not requested:
         raise ValueError(f"Target discovery failed: {report.failures}")
     store = Store(store_root())
@@ -559,95 +508,59 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
         atlas_owners = set(pack_parents(report).values())
         if any("target:"+name in atlas_owners for name in names):
             names = list(dict.fromkeys(names + [unit.removeprefix("target:") for unit in atlas_owners if unit not in selected["bundles"]]))
+    started = time.monotonic()
     sources, chain = source_files(), toolchain()
     from .products import Digests
     hashes = Digests(RENDERER / ".cache/publication-inputs.json")
-    accepted = {}
-    directory = store.root / "bundles"
-    for path in sorted(directory.iterdir()) if directory.is_dir() else ():
-        if path.name.startswith("."):
-            continue
-        try:
-            manifest = store.bundle(path.name)
-            if manifest["recipe"] is not None:
-                accepted.setdefault(manifest["unit"], []).append((path.name, manifest))
-        except (ValueError, OSError):
-            continue
-    replacements = {}
-    pending = []
-    count = readers(store.bundle(key)["recipe"] for unit, key in selected["bundles"].items() if unit.startswith("target:"))
-    kept_loose = 0
-    def usable(unit, manifest):
-        state, reasons = recipe_state(manifest["recipe"], sources, chain, hashes, unit=unit, count=count)
-        return state == "current" or (loose and stale_scope(reasons) == "shared")
-    for name in names:
-        unit = "target:" + name
-        if missing_only and (unit in selected["bundles"] or any(
-                path in selected["files"] for path in definition(report.targets[name])["required"])):
-            continue
-        if possibly_stale_only:
-            key = selected["bundles"].get(unit)
-            if not key:
-                continue
-            state, reasons = recipe_state(store.bundle(key)["recipe"], sources, chain, hashes, unit=unit, count=count)
-            if not mode.includes(state, stale_scope(reasons)) or store.integrity(key, hashes=hashes):
-                continue
-        candidates = accepted.get(unit, [])
-        candidates.sort(key=lambda row: row[0] != selected["bundles"].get(unit))
-        reusable = next((key for key, manifest in candidates if not force
-            and manifest["recipe"].get("quality") is True
-            and usable(unit, manifest)
-            and not store.integrity(key, hashes=hashes)), None)
-        if reusable and loose and recipe_state(store.bundle(reusable)["recipe"], sources, chain, hashes)[0] != "current":
-            kept_loose += 1
-        if reusable:
-            replacements[unit] = reusable
-        else:
-            pending.append(name)
+    performance.event("coordinator.inputs", started, source_files=len(sources), digest_cache_entries=len(hashes.cache))
+    started = time.monotonic()
+    replacements, pending, kept_loose, lookup_stats = select_reusable(
+        store, selected, names, report, sources, chain, hashes, mode)
+    performance.event("coordinator.reuse", started, **lookup_stats, pending=len(pending),
+                      reused=len(replacements), manifest_cache_bytes=store._cache_bytes)
     hashes.save()
-    sizes = {unit: sum(member["bytes"] for member in store.bundle(key)["files"].values())
-             for unit, key in selected["bundles"].items()}
-    pending.sort(key=lambda name: -sizes.get("target:" + name, 0))
+    # Only units scheduled for rendering need a size estimate.
+    sizes = {name: sum(member["bytes"] for member in store.bundle(selected["bundles"]["target:" + name])["files"].values())
+             for name in pending if "target:" + name in selected["bundles"]}
+    pending.sort(key=lambda name: -sizes.get(name, 0))
     print(f"art: {len(names)} targets, {len(pending)} builds, {len(replacements)} current"
           + (f" ({kept_loose} kept possibly stale: only shared code changed; a build without --loose renders them)" if kept_loose else ""),
           file=sys.stderr, flush=True)
     failures: list[str] = []
     if pending:
+        started = time.monotonic()
         with source_snapshot(sources) as (snapshot, original):
+            performance.event("coordinator.snapshot", started, source_files=len(original))
             snapshot_renderer = snapshot / RENDERER.relative_to(repo_root())
             def render(name):
                 started = time.monotonic()
                 target = report.targets[name]
                 with tempfile.TemporaryDirectory(prefix="ambition-art-build-") as temporary:
                     work = Path(temporary)
-                    spec = {"target": _spec(target, snapshot), "root": str(snapshot), "work": str(work),
-                            "static_prop": policy()["static_props"].get(name), "tiers": getattr(target, "publication_tiers", list(TIERS)),
-                            "output_root": getattr(target, "publication_root", "sprites")}
-                    command = [sys.executable, "-m", "ambition_sprite2d_renderer.publication", "--worker", json.dumps(spec)]
+                    spec = worker_spec(target, snapshot, work, repo_root())
+                    command = [sys.executable, "-m", "ambition_sprite2d_renderer.publication_worker", json.dumps(spec)]
                     profile = os.environ.get("AMBITION_ART_PROFILE_DIR")
                     if profile:
                         Path(profile).mkdir(parents=True, exist_ok=True)
                         command = [sys.executable, "-m", "kernprof", "-l", "-o", str(Path(profile) / (name + ".lprof")),
-                                   "-m", "ambition_sprite2d_renderer.publication", "--worker", json.dumps(spec)]
+                                   "-m", "ambition_sprite2d_renderer.publication_worker", json.dumps(spec)]
+                    performance.event("coordinator.worker_launch", build_started, target=name)
                     done = subprocess.run(command,
                         cwd=snapshot_renderer, env=dict(os.environ, PYTHONPATH=str(snapshot_renderer), AMBITION_REPO_ROOT=str(snapshot),
                                                        AMBITION_CONTENT_LIBRARY=library_path().relative_to(repo_root()).as_posix()),
                         capture_output=True, text=True)
+                    performance.relay(done.stderr)
                     if done.returncode:
                         raise ValueError(f"{name}: {done.stderr[-4000:]}\n{done.stdout[-1000:]}")
                     result = json.loads((work / "result.json").read_text())
-                    validate_metadata(result["files"])
-                    inputs = {path: original[path] for path in result["reads"] if path in original}
-                    # The recipe owner affects every build. Of the sprite
-                    # policy, a build reads only its own row (`target_policy`).
-                    for path, sha in original.items():
-                        if path.endswith(("/publication.py", "/artifacts.py", "/publication_store.py", "/library.json", "/quality.py")):
-                            inputs[path] = sha
-                    listings = {row["path"]: identity(row["members"]) for row in result["directories"]}
-                    recipe = {"inputs": inputs, "listings": listings, "absent": result.get("absent", []),
-                              "policy": target_policy(name), "toolchain": chain,
-                              "quality": True, "tiers": getattr(target, "publication_tiers", list(TIERS))}
+                    validation_started = time.monotonic()
+                    validate_metadata(result["files"], repo_root())
+                    performance.event("coordinator.validate_metadata", validation_started, target=name)
+                    recipe = worker_recipe(result, original, chain, name, spec)
+                    accept_started = time.monotonic()
                     key = store.accept("target:" + name, {k: (Path(v[0]), v[1], v[2]) for k,v in result["files"].items()}, recipe)
+                    performance.event("coordinator.accept", accept_started, target=name, files=len(result["files"]))
+                    performance.event("coordinator.target", started, target=name)
                     return name, key, time.monotonic() - started
             with ThreadPoolExecutor(max_workers=min(6, max(1, jobs))) as pool:
                 futures = {pool.submit(render, name): name for name in pending}
@@ -677,12 +590,17 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
                 print("art: the rendering toolchain changed during generation; the new bundles are stale", file=sys.stderr)
     candidate = selected["bundles"] | replacements
     if maintain_atlases:
+        started = time.monotonic()
         replacements.update(build_packs(store, candidate, report, sources, chain, mode=mode, hashes=hashes))
+        performance.event("coordinator.atlases", started)
     if not publish:
         return {"exact": True, "bundles": replacements,
                 "files": sorted({logical for key in replacements.values() for logical in store.bundle(key)["files"]})}
+    started = time.monotonic()
     published = publish_sprites(store, replacements, selected, replace=maintain_atlases, only_missing=missing_only,
                                 hashes=hashes)
+    performance.event("coordinator.publish", started, bundles=len(published["bundles"]))
+    performance.event("coordinator.total", build_started, targets=len(names), pending=len(pending), failures=len(failures))
     # The targets that built are published; the ones that failed keep their
     # previous bundle, and the run reports them.
     if failures:

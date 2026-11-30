@@ -1,6 +1,7 @@
 """Immutable art bundles and one atomic publication selection."""
 from __future__ import annotations
 
+from collections import OrderedDict
 import fcntl
 import sys
 import errno
@@ -10,6 +11,7 @@ import os
 from pathlib import Path, PurePosixPath
 import shutil
 import tempfile
+from threading import Lock
 
 SCHEMA = "ambition.art_publication.v1"
 BUNDLE_SCHEMA = "ambition.art_bundle.v1"
@@ -64,11 +66,19 @@ def write_json(path: Path, value) -> None:
             os.unlink(temporary)
 
 
+# Keep only a small working set of verified manifest text. A history scan must
+# not fill this cache. A manifest larger than the limit is not cached.
+MANIFEST_CACHE_BYTES = 16 * 1024 * 1024
+MANIFEST_CACHE_ENTRIES = 128
+
+
 class Store:
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, *, manifest_cache_bytes: int = MANIFEST_CACHE_BYTES):
         self.root = Path(root)
-        #: Verified manifests by key. A bundle is immutable: its key is its manifest's digest.
-        self._bundles: dict[str, str] = {}
+        self._cache_limit = max(0, manifest_cache_bytes)
+        self._cache_bytes = 0
+        self._bundles: OrderedDict[str, str] = OrderedDict()
+        self._cache_lock = Lock()
 
     def selected(self, *, verify_identity: bool = True) -> dict:
         """The selection. A reader that only resolves files passes
@@ -87,17 +97,46 @@ class Store:
             relative(item["path"])
         return value
 
-    def bundle(self, key: str) -> dict:
-        if key in self._bundles:
-            return json.loads(self._bundles[key])
+    def bundle(self, key: str, *, cache: bool = True) -> dict:
+        """Read and verify a manifest. Return a fresh dictionary to each caller."""
+        if cache:
+            with self._cache_lock:
+                text = self._bundles.get(key)
+                if text is not None:
+                    self._bundles.move_to_end(key)
+            if text is not None:
+                return json.loads(text)
         if len(key) != 64 or any(c not in "0123456789abcdef" for c in key):
             raise ValueError("Invalid bundle identity")
         text = (self.root / "bundles" / key / "manifest.json").read_text()
         value = json.loads(text)
         if value.get("schema") != BUNDLE_SCHEMA or identity(value) != key:
             raise ValueError(f"Invalid bundle manifest: {key}")
-        self._bundles[key] = text
+        size = sys.getsizeof(text)
+        if cache and size <= self._cache_limit:
+            with self._cache_lock:
+                # Another worker can have read this bundle during the file read.
+                previous = self._bundles.pop(key, None)
+                if previous is not None:
+                    self._cache_bytes -= sys.getsizeof(previous)
+                while self._bundles and (self._cache_bytes + size > self._cache_limit
+                                         or len(self._bundles) >= MANIFEST_CACHE_ENTRIES):
+                    _, old = self._bundles.popitem(last=False)
+                    self._cache_bytes -= sys.getsizeof(old)
+                self._bundles[key] = text
+                self._cache_bytes += size
         return value
+
+    def historical_keys(self):
+        """List immutable bundle IDs in the historical selection order.
+
+        Keep only names, not manifests. Temporary accept directories are not
+        bundles. An incomplete or invalid manifest is rejected at read time.
+        """
+        directory = self.root / "bundles"
+        if directory.is_dir():
+            yield from sorted(path.name for path in directory.iterdir()
+                              if len(path.name) == 64 and all(c in "0123456789abcdef" for c in path.name))
 
     def accept(self, unit: str, files: dict[str, tuple[Path, str, str]], recipe: dict | None,
                *, parents: dict[str, str] | None = None, roots: list[str] | None = None) -> str:
@@ -143,7 +182,10 @@ class Store:
         return key
 
     def integrity(self, key: str, *, deep: bool = True, hashes=None) -> list[dict]:
-        manifest = self.bundle(key)
+        return self._integrity(key, self.bundle(key), deep=deep, hashes=hashes)
+
+    def _integrity(self, key: str, manifest: dict, *, deep: bool = True, hashes=None) -> list[dict]:
+        """Check members of a manifest that the caller has already verified."""
         defects = []
         for logical, item in manifest["files"].items():
             path = self.root / "bundles" / key / relative(item["path"])

@@ -51,6 +51,7 @@ from ..core.manifest_ron import record_to_ron, records_to_ron, ron_tuning
 from ..registry.pack_groups import policy_for
 import os
 import time
+from dataclasses import dataclass
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 RGBA = Tuple[int, int, int, int]
@@ -1258,13 +1259,9 @@ def render_sheet(source: FrameSource, out_dir: Path, frame_transform_out: Option
     progress(f"phase crop: begin | enabled={auto_crop}")
     if auto_crop:
         union_bbox: Optional[List[int]] = None
-        all_frames_iter = []
-        for _, _, _, frames_data in rendered_rows:
-            all_frames_iter.extend(f for (f, _) in frames_data)
-        all_frames_iter.append(canonical_raw)
-        for frame in all_frames_iter:
-            alpha = frame.getchannel("A")
-            bbox = alpha.getbbox()
+        from itertools import chain
+        for frame in chain((f for _, _, _, data in rendered_rows for f, _ in data), (canonical_raw,)):
+            bbox = frame.alpha if isinstance(frame, _FrameBounds) else frame.getchannel("A").getbbox()
             if bbox is None:
                 continue
             if union_bbox is None:
@@ -1289,7 +1286,10 @@ def render_sheet(source: FrameSource, out_dir: Path, frame_transform_out: Option
             for anim, nframes, duration_ms, frames_data in rendered_rows:
                 new_data: List[Tuple[Image.Image, dict]] = []
                 for frame, meta in frames_data:
-                    cropped = frame.crop((crop_x, crop_y, crop_x1, crop_y1))
+                    # The union alpha box contains every measured frame, so
+                    # uniform cropping only translates its bounds.
+                    cropped = (frame.translated(-crop_x, -crop_y) if isinstance(frame, _FrameBounds)
+                               else frame.crop((crop_x, crop_y, crop_x1, crop_y1)))
                     # Translate any positional anchors in `meta.anchors`
                     # by the crop offset so the metadata coordinates
                     # match the cropped frame. Non-anchor fields
@@ -1363,6 +1363,9 @@ def render_sheet(source: FrameSource, out_dir: Path, frame_transform_out: Option
             # Its parts cost more than a sheet: painted, as before.
             print(f"[sheet:{target}] parts-first refused ({reason}): painting the sheet", flush=True)
             source.parts = False
+            # Do not keep the part build's rasters alive during the fallback.
+            del flipbook
+            rendered_rows.clear()
             return render_sheet(source, out_dir, frame_transform_out=frame_transform_out)
         page_sheets, rows_meta, num_pages = [], _frame_grid_rows(rendered_rows, fw, fh, label_width), 1
     else:
@@ -1482,7 +1485,7 @@ def render_sheet(source: FrameSource, out_dir: Path, frame_transform_out: Option
                 continue
             union = None
             for frame, _meta in frames_data:
-                bbox = visible_bbox(frame)
+                bbox = frame.visible if isinstance(frame, _FrameBounds) else visible_bbox(frame)
                 if bbox is None:
                     continue
                 union = (
@@ -1605,11 +1608,28 @@ def render_sheet(source: FrameSource, out_dir: Path, frame_transform_out: Option
     return outputs
 
 
+@dataclass(frozen=True)
+class _FrameBounds:
+    """Pixel measurements of a frame on a sheet without baked pages."""
+    alpha: Optional[Tuple[int, int, int, int]]
+    visible: Optional[Tuple[int, int, int, int]]
+
+    @classmethod
+    def measure(cls, frame):
+        return cls(frame.getchannel("A").getbbox(), visible_bbox(frame))
+
+    def translated(self, dx, dy):
+        def shift(box):
+            return None if box is None else (box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy)
+        return _FrameBounds(shift(self.alpha), shift(self.visible))
+
+
 def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame_meta_fn) -> "object":
     """Pass 1 of a part-first sheet: the part flipbook of every frame,
     recorded and not painted (``build_rig_flipbook(paint=False)``), in the
     padded drawing frame with its origin at the frame's corner, and
-    ``rendered_rows`` filled with each frame redrawn from it. The first row's
+    ``rendered_rows`` filled with the measurements of each accepted frame.
+    Keep pixels only for the canonical frames or the explicit capture hook. The first row's
     first and canonical frames are painted: the body box is measured off
     them, and the canonical picture is published, as a painted sheet's are.
     Every other frame is the one the final replay check redrew and accepted
@@ -1648,12 +1668,18 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
     # The frames the final replay check redraws, at the logical size: the
     # sheet measures them (the first row's first and canonical frames are
     # painted instead, below).
-    replayed: Dict[Tuple[str, int], Image.Image] = {}
+    replayed = {}
+    clipped_by_frame = {}
+    # A negative crop margin can cut visible art; retain the pixels for that case.
+    retain_pixels = FRAME_CAPTURE_HOOK is not None or (source.auto_crop and source.crop_margin < 0)
 
     def accepted(row, index, image):
         if row == first_row and index in painted_indices:
             return
-        replayed[(row, index)] = image if density == 1 else image.resize(logical_size, Image.Resampling.LANCZOS)
+        frame = image if density == 1 else image.resize(logical_size, Image.Resampling.LANCZOS)
+        key = (row, index)
+        clipped_by_frame[key] = clipped_frame_edges(frame.crop((pad_left, pad_top, pad_left + fw, pad_top + fh)))
+        replayed[key] = frame if retain_pixels else _FrameBounds.measure(frame)
 
     try:
         flipbook = build_rig_flipbook(source.target, source.rows, padded, None, (0.0, 0.0), size, tweened,
@@ -1666,6 +1692,7 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
         # flipbook, once; still no page.
         print(f"[sheet:{source.target}] recorded only, refused ({type(refused).__name__}: {str(refused)[:160]}): painting its frames", flush=True)
         replayed.clear()
+        clipped_by_frame.clear()
         flipbook = build_rig_flipbook(source.target, source.rows, padded, None, (0.0, 0.0), size, tweened,
                                       render_clip=padded_clip, paint=True, track_parents=getattr(source, "track_parents", None),
                                       accepted=accepted)
@@ -1680,7 +1707,9 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
             frame = painted.get(frame_idx) if anim == first_row else None
             if frame is None:
                 frame = replayed.pop((anim, frame_idx))
-            clipped = clipped_frame_edges(frame.crop((pad_left, pad_top, pad_left + fw, pad_top + fh)))
+                clipped = clipped_by_frame.pop((anim, frame_idx))
+            else:
+                clipped = clipped_frame_edges(frame.crop((pad_left, pad_top, pad_left + fw, pad_top + fh)))
             if clipped:
                 clipped_frames.append((anim, frame_idx, ",".join(clipped)))
             meta = {}
@@ -1704,10 +1733,10 @@ def baked_pages_reason(sheet: str) -> Optional[str]:
     """Why the game still reads the baked pages of ``sheet`` (the publication
     policy's ``baked_pages``), or None. A renderer checked out alone has no
     policy, and every part-first sheet is page-less."""
-    from .. import publication
+    from ..publication_policy import policy
 
     try:
-        return publication.policy().get("baked_pages", {}).get(sheet)
+        return policy().get("baked_pages", {}).get(sheet)
     except (OSError, KeyError):
         return None
 
@@ -1717,10 +1746,10 @@ def declared_tween_rows(target: str) -> Optional[List[str]]:
     ``tween_rows``, each a clip an in-between oracle of the target's rig
     holds: `devtools/tween_oracle.py`), or None for the default. A renderer
     checked out alone has no policy."""
-    from .. import publication
+    from ..publication_policy import policy
 
     try:
-        rows = publication.policy().get("tween_rows", {}).get(target)
+        rows = policy().get("tween_rows", {}).get(target)
     except (OSError, KeyError):
         return None
     return None if rows is None else list(rows)

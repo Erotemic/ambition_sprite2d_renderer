@@ -108,3 +108,39 @@ def test_sheet_publishes_sampled_hit_shapes_with_their_clock(tmp_path):
     ron = outputs['ron'].read_text()
     assert 'frame_duration_secs: Some(0.04)' in ron
     assert 'frames: [(), (poly:' in ron
+
+
+def test_part_first_bounds_match_pixel_capture_path(tmp_path, monkeypatch):
+    import hashlib
+    import yaml
+    from ambition_sprite2d_renderer.authoring import rigdoc, sheet_build
+
+    rows = [("idle", 5, 100), ("walk", 6, 80)]
+    piece = Image.new("RGBA", (16, 32), (30, 90, 110, 255))
+    piece.putpixel((2, 5), (40, 60, 90, 3))
+
+    def render(row, index, count):
+        canvas = Image.new("RGBA", (256, 192))
+        rigdoc.blit_rotated(canvas, piece, (8, 16), (60 + 10 * index, 80 + (row == "walk") * 40),
+                            0, part_name="body")
+        return rigdoc.downsampled_canvas(canvas, (128, 96))
+
+    def build(name, hook, crop):
+        monkeypatch.setattr(sheet_build, "FRAME_CAPTURE_HOOK", hook)
+        (tmp_path / name).mkdir()
+        out = build_sheet("bounds_test", rows, render, tmp_path / name, frame_size=(128, 96),
+                          frame_padding=(2, 4, 6, 8), parts=True, auto_crop=crop, crop_margin=3,
+                          frame_meta_fn=lambda r, i, n: {"anchors": {"hand": {"x": 12 + i, "y": 24}}},
+                          animation_key_map={"idle": "idle", "walk": "walk"})
+        assert yaml.safe_load(out["yaml"].read_text())["drawn_from_parts"] is True
+        book = out["flipbook"]
+        return ([out[k].read_bytes() for k in ("yaml", "ron", "actor", "canonical", "canonical_transparent")],
+                book.to_ron(), [hashlib.sha256(p.tobytes()).digest() for p in book.pages])
+
+    for crop in (True, False):
+        captured = []
+        def hook(target, row, index, image):
+            assert isinstance(image, Image.Image)
+            captured.append((row, index))
+        assert build(f"summary-{crop}", None, crop) == build(f"capture-{crop}", hook, crop)
+        assert captured == [(row, i) for row, count, _ in rows for i in range(count)]

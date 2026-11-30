@@ -1,0 +1,181 @@
+"""Produce and validate one complete target from an immutable source snapshot."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+
+from . import artifacts, performance
+from .publication_policy import policy, target_policy
+from .publication_store import TIERS, identity, write_json
+
+
+def _spec(target, root: Path, repo: Path) -> dict:
+    return {"name": target.name, "kind": target.kind, "category": target.category,
+            "module_path": target.module_path, "lineup_row": getattr(target, "_lineup_row", False),
+            "config_path": str(root / target._config_path.relative_to(repo)) if target._config_path else None}
+
+
+
+def worker_spec(target, snapshot: Path, work: Path, repo: Path) -> dict:
+    """The exact parameters that can affect a target's published products."""
+    return {"target": _spec(target, snapshot, repo), "root": str(snapshot), "work": str(work),
+            "static_prop": policy()["static_props"].get(target.name),
+            "tiers": getattr(target, "publication_tiers", list(TIERS)),
+            "output_root": getattr(target, "publication_root", "sprites")}
+
+
+def worker_recipe(result, original, chain, name, spec):
+    """Keep the observed output dependencies and separate coordinator evidence.
+
+    A module the worker actually reads stays an input. The coordinator is
+    evidence only when it is not one of those reads. Older recipes retain
+    their original strict input sets; there is no inferred legacy equivalence.
+    """
+    inputs = {path: original[path] for path in result["reads"] if path in original}
+    for path, sha in original.items():
+        if path.endswith(("/publication_worker.py", "/publication_policy.py", "/artifacts.py",
+                          "/publication_store.py", "/library.json", "/quality.py")):
+            inputs[path] = sha
+    orchestration = {path: sha for path, sha in original.items() if path.endswith("/publication.py") and path not in inputs}
+    listings = {row["path"]: identity(row["members"]) for row in result["directories"]}
+    return {"inputs": inputs, "listings": listings, "absent": result.get("absent", []),
+            "policy": target_policy(name), "toolchain": chain, "quality": True,
+            "tiers": spec["tiers"], "orchestration": orchestration}
+
+
+def _worker(spec: dict) -> int:
+    started = time.monotonic()
+    from . import read_record
+    root, work = Path(spec["root"]), Path(spec["work"])
+    read_record.start(root, [work, root / "tools/ambition_sprite2d_renderer/generated"])
+    target = read_record._one_target(spec["target"])
+    performance.event("worker.load", started, target=target.name)
+    rendered = work / "render"
+    stage_started = time.monotonic()
+    target.render_sheet(rendered)
+    performance.event("worker.sheet", stage_started, target=target.name)
+    if target.supports_portraits:
+        stage_started = time.monotonic()
+        target.render_portraits(rendered)
+        performance.event("worker.portraits", stage_started, target=target.name)
+    stage_started = time.monotonic()
+    members = artifacts.collect(target, rendered)
+    from PIL import Image
+    from .image_io import configure_generated_image_reads
+    configure_generated_image_reads()
+    for path in set(members.values()):
+        if path.suffix == ".png":
+            with Image.open(path) as image:
+                image.verify()
+    output_root = spec.get("output_root", "sprites")
+    files = {output_root + "/" + name: [str(path), "runtime", "full"] for name, path in members.items()}
+    if spec.get("static_prop"):
+        canonical = rendered / f"{target.name}_canonical_transparent.png"
+        if not canonical.is_file():
+            raise ValueError(f"Missing static prop product: {canonical}")
+        files[f"sprites/props/{spec['static_prop']}.png"] = [str(canonical), "runtime", "full"]
+    runtime_sources = {Path(row[0]).resolve() for row in files.values()}
+    for path in rendered.rglob("*"):
+        if path.is_file() and path.resolve() not in runtime_sources:
+            files[f"review/{path.relative_to(rendered).as_posix()}"] = [str(path), "review", "full"]
+    performance.event("worker.collect", stage_started, target=target.name, files=len(files))
+    if output_root == "sprites" and any(tier != "full" for tier in spec["tiers"]):
+        from .quality import (VARIANTS, SheetSource, build_sheet_variant,
+            build_parts_variant, build_portrait_variant, resize_png, portrait_claims, sheet_page_claims,
+            part_flipbook_claims, publish_source_quality_target)
+        full = work / "assets/sprites"
+        for logical, row in files.items():
+            if row[1] != "runtime":
+                continue
+            dest = work / "assets" / logical
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(row[0], dest)
+        sheets = sheet_page_claims(full)
+        parts = part_flipbook_claims(full)
+        portraits = portrait_claims(full)
+        claimed = {page.resolve() for pages in sheets.values() for page in pages}
+        claimed |= {page.resolve() for pages in parts.values() for page in pages}
+        claimed |= {page.resolve() for page in portraits.values()}
+        for variant in VARIANTS:
+            tier = {"0_5x": "half", "0_25x": "quarter", "potato": "potato"}[variant.suffix]
+            if tier not in spec["tiers"]:
+                continue
+            stage_started = time.monotonic()
+            dest = work / "assets" / TIERS[tier]
+            if target.kind == "config" and (not sheets or any(sheets.values())):
+                # A painted generator sheet is drawn again at the tier's scale;
+                # one drawn from parts has no page to draw, and its tiers are
+                # its record scaled and its parts downsampled, as below.
+                publish_source_quality_target(target, variant, dest)
+            else:
+                for ron in sheets:
+                    sheet = SheetSource.load(ron)
+                    try:
+                        build_sheet_variant(sheet, dest / ron.relative_to(full), variant)
+                    finally:
+                        sheet.close()
+            for ron in parts:
+                build_parts_variant(ron, dest / ron.relative_to(full), variant)
+            for ron, png in portraits.items():
+                build_portrait_variant(ron, png, dest / ron.relative_to(full), variant)
+            for png in full.rglob("*.png"):
+                if png.resolve() not in claimed:
+                    resize_png(png, dest / png.relative_to(full), variant.nominal_scale, min_px=variant.min_frame_px)
+            for metadata in set(sheets) | set(parts) | set(portraits):
+                if not (dest / metadata.relative_to(full)).is_file():
+                    raise ValueError(f"Missing quality metadata: {tier}: {metadata.name}")
+            for path in dest.rglob("*"):
+                if path.is_file():
+                    for page in artifacts.references(path):
+                        if not (path.parent / page).is_file():
+                            raise ValueError(f"Missing quality page: {path}: {page}")
+                    logical = f"{TIERS[tier]}/{path.relative_to(dest).as_posix()}"
+                    files[logical] = [str(path), "runtime", tier]
+            performance.event("worker.quality", stage_started, target=target.name, tier=tier)
+    reads = read_record.recorded() or []
+    write_json(work / "result.json", {"files": files, "reads": [Path(p).relative_to(root).as_posix() for p in reads],
+                                      "directories": read_record.directories(), "absent": read_record.absent()})
+    performance.event("worker.total", started, target=target.name, files=len(files), inputs=len(reads))
+    return 0
+
+
+def validate_metadata(files: dict, repo: Path) -> None:
+    roots = sorted({str(Path(row[0]).parent) for logical, row in files.items()
+                    if row[1] == "runtime" and logical.endswith("_spritesheet.ron")})
+    if not roots:
+        return
+    # The game's own parser is an extra check, run only when a built validator
+    # is already there. Art never waits on cargo: without it the check is not
+    # run, and the game's loader still reports metadata it cannot read.
+    binary = Path(os.environ.get("AMBITION_ART_CONTENT_BIN", repo / "target/debug/ambition_content"))
+    if not binary.is_file():
+        print(f"art: Rust metadata check not run (no {binary})", file=sys.stderr)
+        return
+    command = [str(binary), "--inspect-art"]
+    for root in roots:
+        command += ["--sheet-root", root]
+    done = subprocess.run(command, capture_output=True, text=True)
+    if done.returncode:
+        raise ValueError(f"Metadata validation failed: {done.stderr[-2000:]}")
+    report = json.loads(done.stdout)
+    if report.get("failures"):
+        raise ValueError(f"Invalid sheet metadata: {report['failures']}")
+    for path, records in report.get("sheets", {}).items():
+        for record in records:
+            rows = [row for row in record["rows"] if not row["valid"]]
+            pages = [page for page in record["pages"] if not page["exists"]]
+            if rows or pages:
+                # Name what failed: a bare path sends the reader to rebuild the
+                # whole target with no idea which row or page to look at.
+                raise ValueError(f"Invalid sheet rows or pages: {path}: invalid rows {rows[:8]}; "
+                                 f"missing pages {pages[:8]}")
+
+
+
+if __name__ == "__main__":
+    sys.exit(_worker(json.loads(sys.argv[1])))

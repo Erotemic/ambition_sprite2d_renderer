@@ -28,13 +28,21 @@ a clip or a baked clip; the runtime refuses a flipbook that leaves a row out.
 
 from __future__ import annotations
 
+import hashlib
 import math
+import os
+import tempfile
+import time
+import zlib
+from collections import OrderedDict
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from PIL import Image
+
+from .. import performance
 
 #: Version of the published ``<target>_parts.ron`` schema. 2 added the track
 #: table (each draw's identity across frames) and the per-clip tween policy. 3
@@ -150,6 +158,7 @@ class PartFlipbook:
     def pack(self) -> None:
         from .packer import FrameInput, pack_frames
 
+        started = time.monotonic()
         result = pack_frames(
             [
                 FrameInput(key=index, image=part.image, logical_size=part.image.size)
@@ -158,6 +167,7 @@ class PartFlipbook:
             trim=False,
         )
         self.pages = result.pages
+        performance.event("parts.pack", started, target=self.target, parts=len(self.parts), pages=len(self.pages))
         self.rects = [
             (p.page, p.x, p.y, p.w, p.h)
             for p in (result.placements[index] for index in range(len(self.parts)))
@@ -552,16 +562,38 @@ def wrong_pixels(
         out[..., 3] = array[..., 3]
         return out
 
-    def unmatched(a, b):
-        """Pixels of ``a`` with no close match in ``b`` within the radius."""
+    def unmatched(a, b, center_wrong):
+        """Pixels of ``a`` with no close match in ``b`` within the radius.
+
+        The center comparison already matches most pixels of a valid replay.
+        Look at neighbours only for the remaining pixels. A dense mismatch
+        uses windows instead of large coordinate arrays.
+        """
         h, w = a.shape[:2]
+        count = int(center_wrong.sum())
+        if not count:
+            return center_wrong
         pad = np.pad(b, ((radius, radius), (radius, radius), (0, 0)))
-        matched = np.zeros((h, w), dtype=bool)
-        for oy in range(2 * radius + 1):
-            for ox in range(2 * radius + 1):
-                window = pad[oy : oy + h, ox : ox + w]
-                matched |= np.abs(a - window).max(axis=-1) <= threshold
-        return ~matched
+        offsets = [(oy, ox) for oy in range(2 * radius + 1) for ox in range(2 * radius + 1)
+                   if (oy, ox) != (radius, radius)]
+        if count * 4 <= h * w:
+            ys, xs = center_wrong.nonzero()
+            values = a[ys, xs]
+            for oy, ox in offsets:
+                if not len(ys):
+                    break
+                keep = np.abs(values - pad[ys + oy, xs + ox]).max(axis=-1) > threshold
+                ys, xs, values = ys[keep], xs[keep], values[keep]
+            wrong = np.zeros((h, w), dtype=bool)
+            wrong[ys, xs] = True
+            return wrong
+        wrong = center_wrong.copy()
+        for oy, ox in offsets:
+            window = pad[oy : oy + h, ox : ox + w]
+            wrong &= np.abs(a - window).max(axis=-1) > threshold
+            if not wrong.any():
+                break
+        return wrong
 
     # Measured over the box of what either image draws, grown by the radius:
     # outside it both are transparent (premultiplied to nothing), exactly as
@@ -579,11 +611,11 @@ def wrong_pixels(
         y1 = min(h, max(b[3] for b in boxes) + radius)
         ref, cand = premultiplied(reference.crop((x0, y0, x1, y1))), premultiplied(candidate.crop((x0, y0, x1, y1)))
         drawn[y0:y1, x0:x1] = (ref[..., 3] > 0) | (cand[..., 3] > 0)
-        if radius == 0:
-            # Each pixel is matched only against itself: one mask, both ways.
-            wrong[y0:y1, x0:x1] = np.abs(ref - cand).max(axis=-1) > threshold
+        center_wrong = np.abs(ref - cand).max(axis=-1) > threshold
+        if radius == 0 or not center_wrong.any():
+            wrong[y0:y1, x0:x1] = center_wrong
         else:
-            wrong[y0:y1, x0:x1] = unmatched(ref, cand) | unmatched(cand, ref)
+            wrong[y0:y1, x0:x1] = unmatched(ref, cand, center_wrong) | unmatched(cand, ref, center_wrong)
     if edge:
         # A band at the frame's border is not measured (`EDGE_BAND`).
         inner = np.zeros(drawn.shape, dtype=bool)
@@ -1785,26 +1817,40 @@ def build_rig_flipbook(
     paint, so the sharing steps are still measured on every frame, and the
     sample measures the record against the paint.
     """
+    with _FrameReferences() as references:
+        return _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
+                                   tween_rows, render_clip, paint, track_parents, accepted, references)
+
+
+def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
+                        tween_rows, render_clip, paint, track_parents, accepted, rendered):
+    started = time.monotonic()
     known = {row for row, _count, _ms in rows}
     selected = known if part_rows is None else set(part_rows)
     unknown = sorted(selected - known)
     assert not unknown, f"part rows {unknown} are not rows of {target}"
     parts: List[PartRaster] = []
-    part_index: Dict[tuple, int] = {}
+    part_index: Dict[tuple, List[int]] = {}
     clips: Dict[str, Tuple[float, List[List[PartDraw]]]] = {}
     frame_opacity: Dict[str, List[float]] = {}
     placements = set()
     filters = set()
 
     def intern(name: str, image: Image.Image, pivot: Tuple[float, float]) -> int:
-        key = (image.size, pivot, image.tobytes())
-        if key not in part_index:
-            part_index[key] = len(parts)
-            parts.append(PartRaster(f"{name}{len(parts)}", image.copy(), pivot))
-        return part_index[key]
+        # Store a small digest, not a second copy of every raster. Equality
+        # still checks bytes: a digest collision must never merge two parts.
+        raw = image.tobytes()
+        key = (image.mode, image.size, pivot, hashlib.sha256(raw).digest())
+        bucket = part_index.setdefault(key, [])
+        for index in bucket:
+            if parts[index].image.tobytes() == raw:
+                return index
+        index = len(parts)
+        bucket.append(index)
+        parts.append(PartRaster(f"{name}{index}", image.copy(), pivot))
+        return index
 
-    rendered: Dict[Tuple[str, int], Image.Image] = {}
-    painted_sample: Dict[Tuple[str, int], Image.Image] = {}
+    painted_sample = set()
     for row, count, duration_ms in rows:
         if row not in selected:
             continue
@@ -1844,7 +1890,7 @@ def build_rig_flipbook(
             recorded = recorded_row(True)
         for index, (frame, ops) in enumerate(recorded):
             if paint:
-                rendered[(row, index)] = frame
+                rendered.put((row, index), frame)
             # A frame fades as ONE picture or not at all: a frame opacity
             # cannot fade some draws and leave others.
             groups = {round(op.group, 6) for op in ops}
@@ -1920,7 +1966,16 @@ def build_rig_flipbook(
             sample = replay_sample(int(count))
             painted = list(render_clip(row, int(count))) if render_clip is not None else None
             for index in sample:
-                painted_sample[(row, index)] = painted[index] if painted is not None else render(row, index, int(count))
+                key = (row, index)
+                rendered.put(key, painted[index] if painted is not None else render(row, index, int(count)))
+                painted_sample.add(key)
+            del painted
+        # Do not keep the preceding clip's images during the next recording.
+        del recorded
+        if count:
+            del frame, ops
+    # The index is only needed during recording, not sharing or replay.
+    part_index.clear()
     assert len(placements) <= 1, f"{target} draws some parts at whole pixels and some between them"
     assert len(filters) <= 1, f"{target} turns some parts bilinear and some bicubic"
     baked = [row for row, _count, _ms in rows if row not in selected]
@@ -1949,17 +2004,21 @@ def build_rig_flipbook(
     recorded_geometry = track_geometry(flipbook)
     recorded_drawn = track_geometry(flipbook, drawn=True)
     if not paint:
-        rendered = {
-            (row, index): painted_sample.get((row, index)) or flipbook.recompose(row, index)
-            for row, (_duration, frames) in clips.items()
-            for index in range(len(frames))
-        }
+        # Keep the original flipbook as the reference for frames without paint.
+        # Generate these references only as validation asks for them.
+        original = flipbook
+        rendered.set_factory(((row, index) for row, (_duration, frames) in clips.items()
+                              for index in range(len(frames))),
+                             lambda key: original.recompose(*key))
+    performance.event("parts.record", started, target=target, frames=flipbook.frame_count(),
+                      parts=len(parts), raster_bytes=flipbook.tight_texels() * 4)
     # Lossless sharing FIRST, then the rigid merge, then sharing again (a
     # composite can be another's mirror). Merged first, two mirrored quarters
     # of a slash ring fused into a new half-ring raster and the robot's pages
     # GREW (166k -> 176k texels, 2026-10-04).
     for step, name in ((_share_transformed_parts, "transform sharing"), (_merge_rigid_neighbours, "rigid merge"),
                        (_share_transformed_parts, "transform sharing")):
+        started = time.monotonic()
         changed = step(flipbook)
         if changed is not flipbook:
             failing = _replay_failures(changed, rendered)
@@ -1967,6 +2026,8 @@ def build_rig_flipbook(
                 print(f"[part flipbook] {target}: {name} refused, {len(failing)} frame(s) would change ({failing[0]})", flush=True)
             else:
                 flipbook = changed
+        performance.event("parts.lossless", started, target=target, step=name,
+                          parts=len(flipbook.parts), reference_bytes=rendered.memory_bytes)
     # Near twins (a texel over, a shade darker), each kept only where every
     # frame still replays (`_share_near_parts`).
     distinct = frozenset(DISTINCT_TRACKS.get(target, ())) | flipbook.hierarchy_tracks()
@@ -1976,11 +2037,18 @@ def build_rig_flipbook(
     # bounds a second time and 246 part-first sheets failed a full paint
     # audit (2026-11-18).
     lossy = rendered if paint else _PaintOnDemand(rendered, counts_of(rows, selected), render, render_clip, painted_sample)
+    started = time.monotonic()
     flipbook = _share_near_parts(flipbook, lossy, distinct)
+    performance.event("parts.near_sharing", started, target=target, parts=len(flipbook.parts),
+                      reference_bytes=rendered.memory_bytes, retained_paint_bytes=rendered.retained_paint_bytes,
+                      spilled_frames=len(rendered._disk))
     # Then each part that is its own mirror, stored as half (`_split_symmetric_parts`).
+    started = time.monotonic()
     flipbook = _split_symmetric_parts(flipbook, lossy, distinct)
-    if not paint:
-        rendered = {key: lossy.painted.get(key, frame) for key, frame in rendered.items()}
+    performance.event("parts.symmetric_sharing", started, target=target, parts=len(flipbook.parts),
+                      reference_bytes=rendered.memory_bytes, retained_paint_bytes=rendered.retained_paint_bytes,
+                      spilled_frames=len(rendered._disk))
+    started = time.monotonic()
     for (row, index), frame in rendered.items():
         replayed = flipbook.recompose(row, index)
         if accepted is not None:
@@ -1999,6 +2067,9 @@ def build_rig_flipbook(
                 f"{target} {row}:{index}: the draws do not reproduce the render ({wrong:.2%} of its "
                 f"pixels wrong, a blob of {blob}) — something painted the frame outside rigdoc's seams"
             )
+    performance.event("parts.final_replay", started, target=target, frames=len(rendered),
+                      reference_bytes=rendered.memory_bytes, retained_paint_bytes=rendered.retained_paint_bytes,
+                      spilled_frames=len(rendered._disk))
     changed = changed_tracks(recorded_drawn, track_geometry(flipbook, drawn=True))
     if changed:
         flipbook.track_geometry = {row: {track: recorded_geometry[row][track] for track in sorted(tracks)}
@@ -2088,33 +2159,168 @@ def counts_of(rows, selected) -> Dict[str, int]:
     return {row: int(count) for row, count, _ms in rows if row in selected}
 
 
-class _PaintOnDemand(Mapping):
-    """The reference frames of a part-first flipbook, each PAINTED the first
-    time it is read (a clip rendered at once is painted whole); the painted
-    sample is already here. Iterating gives the keys and paints nothing."""
+# Keep only a bounded cache of full frames. Recompose an evicted derived
+# reference on demand. Only actual paint must survive eviction unchanged.
+class _FrameReferences(Mapping):
+    def __init__(self, max_bytes=None, spill=None):
+        self.max_bytes = max(0, int(float(os.environ.get("AMBITION_ART_REFERENCE_CACHE_MB", "128")) * (1 << 20))
+                             if max_bytes is None else max_bytes)
+        self.spill = os.environ.get("AMBITION_ART_REFERENCE_SPILL") == "1" if spill is None else spill
+        self.memory_bytes = 0
+        self.retained_paint_bytes = 0
+        self._keys = {}
+        self._memory = OrderedDict()
+        self._painted = set()
+        self._encoded = {}
+        self._disk = {}
+        self._temporary = None
+        self._factory = None
+        self._next_file = 0
 
-    def __init__(self, keys, counts, render, render_clip, painted):
-        self._keys = list(keys)
-        self._counts = counts
-        self._render = render
-        self._render_clip = render_clip
-        self.painted = dict(painted)
+    @staticmethod
+    def _bytes(image):
+        # Pillow stores RGB and RGBA in four bytes per pixel.
+        return image.width * image.height * 4
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self._memory.clear()
+        self._encoded.clear()
+        self._painted.clear()
+        self.memory_bytes = self.retained_paint_bytes = 0
+        if self._temporary is not None:
+            self._temporary.cleanup()
+        self._disk.clear()
+        self._factory = None
+
+    def set_factory(self, keys, factory):
+        self._keys = dict.fromkeys(keys)
+        self._factory = factory
+
+    def _preserve(self, key, image):
+        # Derived references are reproducible. Never encode or spill them.
+        if key not in self._painted or key in self._disk or key in self._encoded:
+            return
+        raw = image.tobytes()
+        data = zlib.compress(raw, level=1)
+        if self.spill:
+            if self._temporary is None:
+                self._temporary = tempfile.TemporaryDirectory(prefix="ambition-replay-")
+            path = Path(self._temporary.name) / f"{self._next_file}.rgba-zlib"
+            self._next_file += 1
+            path.write_bytes(data)
+            self._disk[key] = (image.mode, image.size, path)
+        else:
+            self._encoded[key] = (image.mode, image.size, data)
+            self.retained_paint_bytes += len(data)
+
+    def _remember(self, key, image):
+        size = self._bytes(image)
+        if size > self.max_bytes:
+            self._preserve(key, image)
+            return
+        while self._memory and self.memory_bytes + size > self.max_bytes:
+            old_key, old_image = self._memory.popitem(last=False)
+            self.memory_bytes -= self._bytes(old_image)
+            self._preserve(old_key, old_image)
+        self._memory[key] = image
+        self.memory_bytes += size
+
+    def put(self, key, image):
+        """Keep actual paint, replacing a derived reference if present."""
+        self._keys[key] = None
+        self._painted.add(key)
+        old = self._memory.pop(key, None)
+        if old is not None:
+            self.memory_bytes -= self._bytes(old)
+        encoded = self._encoded.pop(key, None)
+        if encoded is not None:
+            self.retained_paint_bytes -= len(encoded[2])
+        disk = self._disk.pop(key, None)
+        if disk is not None:
+            disk[2].unlink()
+        self._remember(key, image)
 
     def __getitem__(self, key):
-        if key not in self.painted:
-            row, index = key
-            if self._render_clip is not None:
-                for i, frame in enumerate(self._render_clip(row, self._counts[row])):
-                    self.painted.setdefault((row, i), frame)
-            else:
-                self.painted[key] = self._render(row, index, self._counts[row])
-        return self.painted[key]
+        if key not in self._keys:
+            raise KeyError(key)
+        if key in self._memory:
+            self._memory.move_to_end(key)
+            return self._memory[key]
+        if key in self._disk:
+            mode, size, path = self._disk[key]
+            frame = Image.frombytes(mode, size, zlib.decompress(path.read_bytes()))
+        elif key in self._encoded:
+            mode, size, data = self._encoded[key]
+            frame = Image.frombytes(mode, size, zlib.decompress(data))
+        elif self._factory is not None:
+            frame = self._factory(key)
+        else:
+            raise KeyError(key)
+        self._remember(key, frame)
+        return frame
 
     def __iter__(self):
         return iter(self._keys)
 
     def __len__(self):
         return len(self._keys)
+
+
+class _FrameSubset(Mapping):
+    """A view that obtains reference images one at a time."""
+    def __init__(self, source, keys):
+        self.source = source
+        self.keys_in_order = tuple(keys)
+        self.key_set = set(self.keys_in_order)
+
+    def __getitem__(self, key):
+        if key not in self.key_set:
+            raise KeyError(key)
+        return self.source[key]
+
+    def __iter__(self):
+        return iter(self.keys_in_order)
+
+    def __len__(self):
+        return len(self.keys_in_order)
+
+
+class _PaintOnDemand(Mapping):
+    """Replace a reference with actual paint when a lossy check asks for it.
+
+    A clip rendered in one call supplies all its frames. Keep painted frames
+    in the shared, bounded reference store for the final replay check.
+    """
+
+    def __init__(self, references, counts, render, render_clip, painted):
+        self.references = references
+        self._counts = counts
+        self._render = render
+        self._render_clip = render_clip
+        self.painted = set(painted)
+
+    def __getitem__(self, key):
+        if key not in self.painted:
+            row, index = key
+            if self._render_clip is not None:
+                for i, frame in enumerate(self._render_clip(row, self._counts[row])):
+                    member = (row, i)
+                    if member not in self.painted:
+                        self.references.put(member, frame)
+                        self.painted.add(member)
+            else:
+                self.references.put(key, self._render(row, index, self._counts[row]))
+                self.painted.add(key)
+        return self.references[key]
+
+    def __iter__(self):
+        return iter(self.references)
+
+    def __len__(self):
+        return len(self.references)
 
 
 def replay_sample(count: int) -> List[int]:
@@ -2564,13 +2770,12 @@ def _near_sources(flipbook: "PartFlipbook", distinct=frozenset()) -> Dict[int, t
             for d in draws:
                 tracks_of.setdefault(d.part, set()).add(d.track)
     crops = [_trimmed(p.image)[0] for p in parts]
-    arrays = [np.asarray(c, dtype=np.float32) for c in crops]
 
     def tracked(i):
         return any(t is not None for t in tracks_of.get(i, ()))
 
     def brightness(i):
-        a = arrays[i]
+        a = np.asarray(crops[i], dtype=np.float32)
         w = a[..., 3]
         return float((a[..., :3].mean(-1) * w).sum() / max(1.0, w.sum()))
 
@@ -2579,17 +2784,18 @@ def _near_sources(flipbook: "PartFlipbook", distinct=frozenset()) -> Dict[int, t
     by_size: Dict[Tuple[int, int], List[int]] = {}
     found: Dict[int, tuple] = {}
 
-    def compare(src: int, op, target: int):
+    def compare(src: int, op, ra):
         """(dx, dy, tint, score) of the best alignment, or None."""
         p = crops[src] if op is None else crops[src].transpose(op)
-        pa, ra = np.asarray(p, dtype=np.float32), arrays[target]
+        pa = np.asarray(p, dtype=np.float32)
         h, w = max(pa.shape[0], ra.shape[0]) + 2, max(pa.shape[1], ra.shape[1]) + 2
         r_canvas = np.zeros((h, w, 4), np.float32)
         r_canvas[1:1 + ra.shape[0], 1:1 + ra.shape[1]] = ra
         best = None
+        p_canvas = np.zeros((h, w, 4), np.float32)
         for dy in (-1, 0, 1):
             for dx in (-1, 0, 1):
-                p_canvas = np.zeros((h, w, 4), np.float32)
+                p_canvas.fill(0)
                 y0, x0 = 1 - dy, 1 - dx
                 if y0 + pa.shape[0] > h or x0 + pa.shape[1] > w:
                     continue
@@ -2633,9 +2839,10 @@ def _near_sources(flipbook: "PartFlipbook", distinct=frozenset()) -> Dict[int, t
         candidates = [i for dw in (-1, 0, 1) for dh in (-1, 0, 1)
                       for i in by_size.get((size[0] + dw, size[1] + dh), ())]
         best = None
+        ra = np.asarray(crops[j], dtype=np.float32) if candidates else None
         for i in candidates:
             for op in [None, *_LOSSLESS]:
-                hit = compare(i, op, j)
+                hit = compare(i, op, ra)
                 if hit and tracked(j) and not _pivot_kept(parts[j], parts[i], op, hit[:2]):
                     continue
                 if hit and (best is None or hit[3] < best[1][3]):
@@ -2819,15 +3026,11 @@ def _withdrawn_until_replayed(flipbook, rendered, chosen: dict, build, label: st
     nominated = len(chosen)
     withdrawn = []
 
-    def drawing(parts) -> Dict[Tuple[str, int], Image.Image]:
-        # Only a frame that draws a changed part can change, and the whole
-        # flipbook is replayed again at the end (`build_rig_flipbook`).
-        # Keys first: a reference painted on demand paints only these.
-        return {
-            (row, index): rendered[(row, index)]
-            for (row, index) in rendered
-            if any(d.part in parts for d in flipbook.clips[row][1][index])
-        }
+    def drawing(parts):
+        # Only a frame that draws a changed part can change. Do not retain
+        # the images of all these frames in a dictionary.
+        return _FrameSubset(rendered, ((row, index) for row, index in rendered
+                            if any(d.part in parts for d in flipbook.clips[row][1][index])))
 
     for _attempt in range(8):
         if not chosen:
@@ -2840,10 +3043,8 @@ def _withdrawn_until_replayed(flipbook, rendered, chosen: dict, build, label: st
                       + (f"; replay withdrew {[flipbook.parts[p].name for p in withdrawn][:8]}" if withdrawn else ""), flush=True)
             return result
         sample = failing[:6]
-        subset = {}
-        for name in sample:
-            row, index = name.rsplit(":", 1)
-            subset[(row, int(index))] = rendered[(row, int(index))]
+        subset = _FrameSubset(rendered, ((row, int(index)) for row, index in
+                                        (name.rsplit(":", 1) for name in sample)))
         suspects = {d.part for name in sample for d in flipbook.clips[name.rsplit(":", 1)[0]][1][int(name.rsplit(":", 1)[1])]}
         suspects &= set(chosen)
         culprits = {part for part in suspects if _replay_failures(build({part: chosen[part]}), subset)}
