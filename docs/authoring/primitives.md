@@ -166,6 +166,12 @@ documents. Include each visible form and view. Give the two textures
 of a part the same track name when a form change selects which one
 to show. Use distinct SVG element IDs for the two drawings.
 
+Use `authoring.secondary_motion.lagged_rotation_track` to derive a
+bounded local angle from existing pose channels. Fia uses it for coat
+panels and hems. Paul's rig builder adds the correction only to the
+authored cape keys during slash recovery. The part table gets both
+cape links from the rig's bone ownership.
+
 Before adding an operation, check these shared modules and the character's
 family. To review duplicate helper definitions, run
 `python -m ambition_sprite2d_renderer.devtools.authoring_duplicates`.

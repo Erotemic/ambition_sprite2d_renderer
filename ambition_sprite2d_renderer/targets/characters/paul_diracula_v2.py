@@ -26,6 +26,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from ambition_sprite2d_renderer.authoring.part_flipbook import publish_rig_flipbook
+from ambition_sprite2d_renderer.authoring.part_hierarchy import rig_track_parents
 from ambition_sprite2d_renderer.authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
 from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
 from ambition_sprite2d_renderer.authoring.sheet_build import build_sheet
@@ -127,6 +128,8 @@ def render_portraits(out_dir: str | Path, **opts):
 def render(out_dir: str | Path, **opts):
     del opts
     doc = _doc()
+    cape_tracks = {part["name"] for part in doc.data["parts"] if part["bone"] == "cape"}
+    parents = {track: parent for track, parent in rig_track_parents((doc.data,)).items() if track in cape_tracks}
     frame_transform: dict = {}
     outputs = build_sheet(parts=True, 
         frame_transform_out=frame_transform,
@@ -139,9 +142,11 @@ def render(out_dir: str | Path, **opts):
         crop_margin=4,
         actor_metadata=ACTOR_METADATA,
         sheet_tuning=doc.sprite_tuning,
+        track_parents=parents,
     )
     keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
-    parts = publish_rig_flipbook(TARGET_NAME, doc.rows(), _render_frame, outputs, frame_transform, Path(out_dir))
+    parts = publish_rig_flipbook(TARGET_NAME, doc.rows(), _render_frame, outputs, frame_transform, Path(out_dir),
+                                 track_parents=parents)
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
 
 

@@ -19,7 +19,7 @@ interfaces below are descriptive, not new APIs to create on sight.
 |---|---|---|
 | Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Hedge Fund and Naga share cubic path sampling for strokes. Both Gallus looks and the Supreme Leader share an outlined pen and a Catmull–Rom spline. Card Shark and Loan Shark share shark anatomy. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. | Review remaining drawing helpers by stroke geometry and alpha composition. |
 | Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark, Lampy Rider, and the Train Robber train and robot record their graphs from paint. Roo and Cactus Cat publish their attachment graphs. Fia uses the same hierarchy for the tracks from her rig views and forms. | Review the remaining pirate limb and weapon bindings when those tracks change. |
-| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Roo's authored coat sway and Fia's lagged coat angles use the same parent-relative placement. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. The author sets floor pitch. The surface gait uses the contact normal. | Use a second lagged rotation customer to check reuse of Fia's time response. |
+| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Fia and Paul Diracula use the same lagged rotation response. Roo uses parent-relative placement for his authored coat sway. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. | Check other authored actions when equipment attachment and body motion need separate sampling. |
 | Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. Fia and the 285 current townsfolk recipes need one rig view for a cold idle still. Alice v2 prepares only the clip views named by the portrait poses. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check other named products when a profile finds unused views or another full preparation step. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
 | Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks share a target and motion. Fia's three forms share a body and keep their catalog identities. Both Gallus looks share the limb model and common choreography. These looks have renderable references. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
@@ -132,6 +132,19 @@ stills render from `957d29d`. They are 1–2 pixels wider than the current
 stills at the same height. The bespoke artwork first appears at `5750934`.
 That revision requests a torso loft option that the geometry supplies in
 `957d29d`.
+
+Paul Diracula v2 uses the same lagged rotation response on the cape
+during slash recovery. It adds a bounded correction to the authored
+cape keys. Two slash frames change, by 5.084 and 0.410 degrees at
+their keys. The other 83 frames match. Across 65 phases sampled in
+both orders, the shoulder socket, body pose, and paint order match.
+The two cape links keep their local position to rounding precision
+across 80 published walk and run tweens. The bundle passes deep
+verification and reuse. Sixteen of 24 files match. The eight changed
+files are the part tables and atlases. The full atlas grows from
+318×215 to 318×239 and the clip tables add 17 draws across the 85
+frames. Both maintained stills match the visible crops from
+`039a376` and `b0e13f2`.
 
 The first draft of Marshal Gallus and Rocq use one limb model and one
 common motion sampler. Each look supplies its shoulder and neck
@@ -787,10 +800,11 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
 2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
    Shark and Lampy Rider now use the same rigid attachment frame.
    Roo and Cactus Cat use it for their tail sections. Fia's waist panels
-   and hems use it through her part tracks. Check the lagged response
-   on a second garment with its own authored timing. Exit when the
-   two garments share the response and out-of-order samples retain
-   socket contact and paint order.
+   and hems use it through her part tracks. Paul Diracula's cape shares
+   Fia's lag response and passes the out-of-order and socket checks.
+   Check the remaining pirate limb and weapon bindings when a source
+   changes their poses. Exit when one evaluated pose supplies the
+   intended sockets and paint order across both facings.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

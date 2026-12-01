@@ -42,7 +42,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument  # noqa: E402
+from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument, sample_channel_spec  # noqa: E402
+from ambition_sprite2d_renderer.authoring.secondary_motion import lagged_rotation_track  # noqa: E402
 from ambition_sprite2d_renderer.devtools.svg_rig_tool import install_catalog  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("paul_diracula_art", ROOT / "scripts" / "svg_art" / "paul_diracula_art.py")
@@ -62,6 +63,7 @@ SOLE_DY, HEEL_DX, TOE_DX = 14.0, -10.0, 32.0
 KNEE_R = 10.0
 
 TAU = math.tau
+SLASH_RECOVERY_START = 0.75
 Pose = Dict[str, float]
 
 
@@ -152,7 +154,7 @@ def slash(i: int, n: int) -> Pose:
     t = i / (n - 1)
     wind = ramp(t, 0.0, 0.3)
     strike = ramp(t, 0.3, 0.55)
-    back = ramp(t, 0.75, 1.0)
+    back = ramp(t, SLASH_RECOVERY_START, 1.0)
     # up behind (+150), on round to forward and down (+310 = -50), and on
     # down to his side (+360 = 0): the arm never turns back through the swing
     arm = 150 * wind + 160 * strike + 50 * back
@@ -258,6 +260,17 @@ def clip(make: Callable[[int, int], Pose], n: int, ms: int, loop: bool) -> dict:
     return {"loop": loop, "frames": n, "duration_ms": ms, "channels": channels}
 
 
+def _settle_slash_cape(clip: dict) -> None:
+    """Add a torso-driven correction after the cape reaches its flare."""
+    response = lagged_rotation_track(
+        clip, {"torso": 0.75}, response_seconds=0.14, limit=8.0, settle_end=True,
+    )
+    for key in clip["channels"]["cape"]["keys"]:
+        time, angle, _ease = key
+        weight = ramp(time, 0.60, SLASH_RECOVERY_START)
+        key[1] = round(angle + weight * sample_channel_spec(response, time, loop=False), 3)
+
+
 # ---- the document ------------------------------------------------------------------------
 
 def skeleton() -> List[dict]:
@@ -324,6 +337,7 @@ def build() -> dict:
         "clips": {row: clip(make, n, ms, loop) for row, (make, n, ms, loop, _g) in ROWS.items()},
     }
     _ground(doc)
+    _settle_slash_cape(doc["clips"]["slash"])
     return doc
 
 
