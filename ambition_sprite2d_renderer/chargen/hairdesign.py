@@ -9,6 +9,8 @@ hair/hair_back tracks, so wardrobe swaps and SVG overlays still work.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
+from functools import lru_cache
 from typing import Callable
 
 from .body import Figure
@@ -39,6 +41,7 @@ CUTS = {
 # These styles really have a handed part. Do not mirror an ordinary right
 # row to create a left row with the part on the wrong side.
 ASYMMETRIC = frozenset(('side_part', 'pixie'))
+GATHERED = frozenset(('ponytail', 'bun', 'braid'))
 
 
 def supported(fig: Figure, cut: str) -> bool:
@@ -56,8 +59,8 @@ def hairline(fig: Figure, cut: str, alpha: float) -> float:
     aa = abs(a)
     f = interp_knots(aa, CUTS[cut])
     if cut == 'short':
-        f += (.059*gauss(a, -19, 12) + .046*gauss(a, 19, 10)
-              - .044*gauss(a, 1, 6) - .031*gauss(aa, 36, 5))
+        f += (.054*gauss(a, -19, 11) + .054*gauss(a, 19, 11)
+              - .044*gauss(a, 0, 6) - .031*gauss(aa, 36, 5))
     elif cut == 'side_part':
         # A high part on the left; the longer front lock sweeps right.
         f += (.097*gauss(a, -20, 31) - .10*gauss(a, 34, 12)
@@ -159,15 +162,12 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float) -> HairLoft
             crown = 1.-smoothstep(.03,.34,f)
             lower = smoothstep(.34,.92,f)
             temple = smoothstep(.16,.40,f) * (1.-smoothstep(.52,.86,f))
-            nape = smoothstep(.58,.94,f)
-            rx += .02*hh*crown
+            rx *= 1. + .035*crown
             # Keep the crown buoyant, but fit the lower shell closer to the
             # skull so the short cuts stop reading like rigid caps.
-            rx *= 1. - (.07 if cut=='short' else .05 if cut=='center_part' else .04) * temple
-            rear *= 1. - (.15 if cut=='short' else .11 if cut=='center_part' else .08) * lower
-            front *= 1. - (.05 if cut!='pixie' else .03) * smoothstep(.22,.58,f)
-            if cut in ('short', 'center_part'):
-                cl += (.05 if cut=='short' else .03) * hh * nape
+            rx = lerp(rx, k.rx, (.62 if cut=='short' else .46 if cut=='center_part' else .36)*temple)
+            rear = lerp(rear, k.rzb, (.74 if cut=='short' else .62 if cut=='center_part' else .45)*lower)
+            front = lerp(front, k.rzf, (.50 if cut!='pixie' else .30)*smoothstep(.22,.58,f))
         keys.append(RingKey(y,rx,front,rear,cl,cz,k.sq))
     if cut=='afro':
         # Hair volume here has its own rounded envelope, not a scaled skull.
@@ -217,7 +217,7 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float) -> HairLoft
             wave=gauss(abs(a),27,19)*gauss(f,.10,.24)
             return t*pole*(.22*wave-.12*gauss(a,0,7)*gauss(f,.10,.24))
         if cut=='short':
-            wave=(gauss(a,-25,15)+gauss(a,25,17))*.5
+            wave=(gauss(a,-25,16)+gauss(a,25,16))*.5
             return t*pole*(.32*wave*gauss(f,.14,.19)-.15*(1.-gate))
         return 0.
     bumps=[clumps] if cut in ('afro','curly','side_part','pixie','center_part','short') else []
@@ -338,11 +338,22 @@ def paint(ctx: Ctx, pt: Paint, cut: str, thickness: float, color: str, *, far: P
         lock(.12,.70,lambda u: -126+20*u,17,shadow)
         lock(.10,.67,lambda u: 125-15*u,15,shadow)
     else:
-        # Gathered styles: hair pulled toward the tie at the back.
-        for sign in (-1.,1.):
-            lock(.025,.60,lambda u,s=sign:s*(12+150*u),19,shine)
-            lock(.09,.66,lambda u,s=sign:s*(58+112*u),7,glint)
-            lock(.17,.72,lambda u,s=sign:s*(99+73*u),12,shadow)
+        # Continuous combed paths from forehead, temple and nape toward
+        # the actual gather. The near-side paths also describe the direction
+        # of the hair in profile instead of painting independent leaf shapes.
+        target = .24 if cut == 'bun' else .37
+        for start, height, width, tint in ((0., .06, .044, shine),
+                                           (25., .18, .037, glint),
+                                           (64., .30, .054, shadow),
+                                           (115., .59, .043, shine)):
+            def swept(a,y,start=start,height=height,width=width):
+                aa=abs(wrap180(a))
+                u=(aa-start)/(180.-start)
+                if not 0.<u<1.: return -1.
+                center=lerp(height,target,smoothstep(0.,1.,u)) - .065*math.sin(math.pi*u)
+                w=width*math.sin(math.pi*u)**.65
+                return min(m(a,y)-.008,w-abs(f_of(y)-center))
+            pt.flat(_polys(ctx,lf,swept),tint)
 
 
 def paint_long_back(ctx: Ctx, pt: Paint, thickness: float, color: str) -> None:
@@ -385,3 +396,166 @@ def paint_long_back(ctx: Ctx, pt: Paint, thickness: float, color: str) -> None:
             center=s*(50.+16.*math.sin(math.pi*u))
             return (14.*math.sin(math.pi*u)**.6-abs(wrap180(a-center)))/90.
         pt.flat(_polys(ctx,lf,locks),light(color,.085))
+
+
+@dataclass
+class GatheredMass:
+    """A single head-space volume, plus optional weave and band locations.
+
+    The attachment is sampled from the *hair* surface, not the bare skull.
+    All heights and widths remain in cm; length and bulk are independent.
+    """
+    loft: HairLoft
+    bands: tuple[tuple[float, float], ...] = ()
+    weave: Callable[[float, float], tuple[float, float, float]] | None = None
+
+
+def gathered_mass(fig: Figure, cut: str, thickness: float) -> GatheredMass:
+    if cut not in GATHERED:
+        raise ValueError(cut)
+    hh = fig.hh
+    volume, length = fig.spec.hair.volume, fig.spec.hair.length
+    cap = surface(fig, cut, thickness, 1.)
+    attach_y = fig.fy(.24 if cut == 'bun' else .37)
+    x, _, z = cap.point(180., attach_y)
+    if cut == 'bun':
+        # A rounded coil, not a disc lying in a single plane. Its anterior
+        # third overlaps the cap, so the root is always connected.
+        r = (.148 + .071*volume)*hh
+        cy = attach_y-.28*r
+        cz = z-.42*r
+        keys = []
+        for i in range(25):
+            u = -1.+2.*i/24
+            radius = math.sqrt(max(0.,1.-u*u))
+            keys.append(RingKey(cy+.88*r*u, .96*r*radius,
+                                .91*r*radius, .92*r*radius, x, cz, 2.))
+        def coils(a,y):
+            u=(y-cy)/(.88*r)
+            return .045*r*max(0.,1.-u*u)*math.cos(math.radians(3*a)+4*u)
+        return GatheredMass(HairLoft(keys,[coils],shape_preserving=True))
+
+    # The root is buried in the cap. A narrow gathered neck leads into a
+    # flared shoulder of loose hair before it falls and tapers under gravity.
+    # Keep the hanging mass behind the torso even at maximum authored length.
+    top = attach_y-.14*hh
+    tie_top, tie_bottom = attach_y+.012*hh, attach_y+.078*hh
+    tail_span = (.64+1.0*length)*hh
+    end = tie_bottom+tail_span
+    bulk = (.095+.055*volume)*hh
+    if cut == 'braid':
+        bulk *= .84
+    # Fixed-size root and band irrespective of tail length. The top tapers
+    # smoothly into the scalp (the old flat tab was exposed in the rear).
+    root_rows=((top,0.,cap.point(180.,top)[2]+.028*hh),
+               (attach_y-.065*hh,.48,cap.point(180.,attach_y-.065*hh)[2]-.013*hh),
+               (tie_top,.53,z-.038*hh),(tie_bottom,.50,z-.10*hh))
+    keys=[RingKey(y,bulk*r,bulk*r*.88,bulk*r*.88,x,zz,2.)
+          for y,r,zz in root_rows]
+    rows=((.10,.75,-.16),(.24,1.00,-.20),(.42,.91,-.19),
+          (.64,.70,-.14),(.82,.47,-.07),(.92,.30,-.015),
+          (.975,.17,.005),(1.,0.,-.015))
+    for u, radius, rear in rows:
+        y=tie_bottom+u*tail_span
+        zz=z+rear*hh
+        if cut=='braid' and u<=.82:
+            radius=lerp(.94,.48,u/.82)*smoothstep(0.,.12,u)+.50*(1.-smoothstep(0.,.12,u))
+        if y>fig.y_sh-.12*hh:
+            sec=fig.torso.section(y)
+            clearance=sec.cz-sec.rzb-.065*hh-bulk*radius*(1.6 if cut=='braid' else 1.08)
+            zz=lerp(zz,min(zz,clearance),smoothstep(fig.y_sh-.12*hh,fig.y_sh+.17*hh,y))
+        keys.append(RingKey(y,bulk*radius,bulk*radius*.88,bulk*radius*.88,x,zz,2.))
+    # A tie at the narrow neck (and one near the tip of a braid). They are
+    # coverage bands on this same volume, not side-view discs.
+    bands=((tie_top,tie_bottom),)
+    base=HairLoft(keys,shape_preserving=True)
+    if cut=='ponytail':
+        def locks(a,y):
+            u=(y-top)/(end-top)
+            return .085*base.section(y).rx*math.cos(math.radians(3*a)+2.8*u)*smoothstep(.10,.26,u)
+        return GatheredMass(HairLoft(keys,[locks],shape_preserving=True),bands)
+
+    # Three continuous strand centerlines weave left/right and alternately
+    # over/under one another in depth. Their overlapping round sections
+    # form a connected outer envelope. Compute the exposed strand on each
+    # radial ray; the same data drives both the silhouette and crease colors.
+    cycles=1.35+1.15*length
+    @lru_cache(maxsize=256)
+    def section(y):
+        return base.section(y)
+
+    @lru_cache(maxsize=16384)
+    def radii(a,y):
+        u=(y-tie_bottom)/tail_span
+        r=section(y).rx
+        if r<=1e-9: return (0.,0.,0.)
+        weave=smoothstep(0.,.16,u)*(1.-smoothstep(.85,.94,u))
+        theta=math.radians(a)
+        sa,ca=math.sin(theta),math.cos(theta)
+        rr=[]
+        for i in range(3):
+            phase=2*math.pi*(cycles*u+i/3.)
+            dx=.72*r*weave*math.sin(phase)
+            dz=.54*r*weave*math.sin(2*phase)
+            # Round strand cross section. The root/end share one envelope.
+            sr=r*(1.-.28*weave)
+            along=dx*sa+dz*ca
+            across=dx*ca-dz*sa
+            # A ray that misses this strand has no radial intersection.
+            rr.append(max(0.,along+math.sqrt(max(0.,sr*sr-across*across)))
+                      if abs(across)<=sr else 0.)
+        return tuple(rr)
+    def relief(a,y):
+        return max(radii(a,y))-section(y).rx
+    # Use circular nominal rings; radii() supplies the true outer envelope.
+    keys=[RingKey(k.y,k.rx,k.rx,k.rx,k.cl,k.cz,2.) for k in keys]
+    bands+=((end-.135*hh,end-.075*hh),)
+    return GatheredMass(HairLoft(keys,[relief],shape_preserving=True),bands,radii)
+
+
+def paint_gathered(ctx: Ctx, pt: Paint, cut: str, thickness: float, color: str) -> None:
+    mass=gathered_mass(ctx.fig,cut,thickness)
+    lf=mass.loft
+    span=lf.bottom-lf.top
+    def u(y): return (y-lf.top)/span
+    # Use the ordinary projected-loft pipeline and flat color shapes. No
+    # view-specific pictures, raster masks, or extra rig bones are required.
+    pt.region(_polys(ctx,lf,None),color,outline=.39)
+    def shadow(a,y):
+        return (-28.-18.*math.sin(math.pi*u(y))-wrap180(a+ctx.view.yaw))/95.
+    pt.flat(_polys(ctx,lf,shadow),shade(color,.24))
+    if cut=='braid':
+        assert mass.weave is not None
+        r=mass.weave
+        # Paint separate exposed strand masses; no stacked capsule outlines.
+        # The darker contact boundary narrows to nothing at the gathered ends.
+        for i,tint in enumerate((light(color,.13),shade(color,.12),light(color,.035))):
+            def exposed(a,y,i=i):
+                rr=r(a,y)
+                gap=rr[i]-max(rr[j] for j in range(3) if j!=i)
+                return min(gap/ctx.fig.hh-.004,u(y)-.145,.91-u(y))
+            pt.flat(_polys(ctx,lf,exposed),tint)
+        def creases(a,y):
+            rr=sorted(r(a,y))
+            return min(.007-(rr[-1]-rr[-2])/ctx.fig.hh,u(y)-.23,.88-u(y))
+        pt.flat(_polys(ctx,lf,creases),shade(color,.35))
+    else:
+        # Broad highlights and narrow folds follow the tied hair's direction.
+        # On the bun the tracks wind around the three-dimensional coil.
+        for a0 in (-120.,-35.,45.,130.):
+            def fold(a,y,a0=a0):
+                f=u(y)
+                center=a0+(150.*(f-.5) if cut=='bun' else 28.*math.sin(math.pi*f))
+                w=(17. if cut=='bun' else 12.)*math.sin(math.pi*f)**.8
+                return (w-abs(wrap180(a-center)))/90.
+            pt.flat(_polys(ctx,lf,fold),light(color,.12))
+        if cut=='bun':
+            for a0 in (-85.,5.,95.,185.):
+                def groove(a,y,a0=a0):
+                    f=u(y)
+                    return min((4.-abs(wrap180(a-a0-150.*(f-.5))))/90.,f-.12,.88-f)
+                pt.flat(_polys(ctx,lf,groove),shade(color,.20))
+    for y0,y1 in mass.bands:
+        def band(a,y,y0=y0,y1=y1):
+            return min(y-y0,y1-y)/ctx.fig.hh
+        pt.region(_polys(ctx,lf,band),ctx.fig.spec.outfit.accent_color,outline=.16)

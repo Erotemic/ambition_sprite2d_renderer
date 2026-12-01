@@ -78,3 +78,76 @@ def test_legacy_families_and_nonhuman_heads_do_not_use_new_cuts():
     assert not hairdesign.supported(animal,'pixie')
     fig=build(spec('bald'))
     assert not hair_parts(make_ctx(fig,VIEW_BY_KEY['front'],Canvas(2.5,(160,580))), 'bald','hair:bald')
+
+
+@pytest.mark.parametrize('cut', sorted(hairdesign.GATHERED))
+@pytest.mark.parametrize('volume,length', ((0.,0.),(0.,1.),(1.,0.),(1.,1.)))
+def test_gathered_mass_is_connected_to_scalp_and_finite(cut,volume,length):
+    fig=build(spec(cut,volume=volume,length=length))
+    t=hair_thickness(fig,cut)
+    mass=hairdesign.gathered_mass(fig,cut,t)
+    loft=mass.loft
+    cap=hairdesign.surface(fig,cut,t,1.)
+    assert all(a.y<b.y for a,b in zip(loft.keys,loft.keys[1:]))
+    assert loft.keys[0].rx==pytest.approx(0.)
+    assert loft.keys[-1].rx==pytest.approx(0.)
+    for i in range(40):
+        y=loft.top+(loft.bottom-loft.top)*i/39
+        assert all(math.isfinite(v) for _,p in loft.ring(y) for v in p)
+    y=fig.fy(.24 if cut=='bun' else .37)
+    root=loft.section(y)
+    rear=cap.point(180.,y)[2]
+    # A point of the hair volume is inside the cap, with the other side
+    # extending behind it. This avoids an accessory floating off the skull.
+    assert loft.point(0.,y)[2]>rear
+    assert loft.point(180.,y)[2]<rear
+    for a,b in mass.bands:
+        assert loft.top<a<b<loft.bottom
+        assert loft.section((a+b)/2).rx>0.
+
+
+@pytest.mark.parametrize('cut', sorted(hairdesign.GATHERED))
+def test_gathered_hair_turns_to_the_correct_depth(cut):
+    fig=build(spec(cut))
+    for v in VIEWS:
+        ctx=make_ctx(fig,v,Canvas(2.5,(160,580)))
+        parts={p.name:p for p in hair_parts(ctx,cut,'hair:'+cut)}
+        assert parts['hair_back'].bone=='head'
+        assert parts['hair_back'].feature==parts['hair'].feature
+        assert (parts['hair_back'].z>parts['hair'].z)==(v.c<-.2)
+        assert parts['hair_back'].z<58.  # hats retain their layer
+
+
+@pytest.mark.parametrize('cut', ('ponytail','braid'))
+def test_tail_length_does_not_move_its_band(cut):
+    a,b=(build(spec(cut,length=length)) for length in (0.,1.))
+    ma,mb=(hairdesign.gathered_mass(f,cut,hair_thickness(f,cut)) for f in (a,b))
+    assert ma.bands[0]==mb.bands[0]
+    assert mb.loft.bottom-ma.loft.bottom==pytest.approx(a.hh)
+
+
+def test_braid_envelope_uses_all_three_interweaving_strands():
+    fig=build(spec('braid',length=.8,volume=.8))
+    mass=hairdesign.gathered_mass(fig,'braid',hair_thickness(fig,'braid'))
+    assert mass.weave is not None
+    exposed=set()
+    for i in range(12,85):
+        y=mass.loft.top+(mass.loft.bottom-mass.loft.top)*i/100
+        sec=mass.loft.section(y)
+        for a,p in mass.loft.ring(y):
+            radii=mass.weave(a,y)
+            exposed.add(max(range(3),key=lambda j:radii[j]))
+            assert math.hypot(p[0]-sec.cl,p[2]-sec.cz)==pytest.approx(max(radii),abs=1e-7)
+    assert exposed=={0,1,2}
+
+
+@pytest.mark.parametrize('cut', ('short','center_part'))
+def test_symmetric_cuts_have_no_off_center_nape(cut):
+    fig=build(spec(cut))
+    lf=hairdesign.surface(fig,cut,hair_thickness(fig,cut),1.)
+    assert lf.keys[0].rx==pytest.approx(0.)
+    for i in range(10,90,10):
+        y=fig.fy(i/100)
+        for angle in (10.,45.,90.,135.):
+            a,b=lf.point(angle,y),lf.point(-angle,y)
+            assert a==pytest.approx((-b[0],b[1],b[2]))
