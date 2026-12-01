@@ -490,8 +490,9 @@ def _clip_names(manifest: Any) -> set:
     return names
 
 
-def _compare_frame(name: str, index: int, before, after, *, edge_tol: int,
-                   area_tol: float, size_tol: int) -> PixelStat:
+def compare_frame(name: str, index: int, before, after, *, edge_tol: int,
+                  area_tol: float, size_tol: int) -> PixelStat:
+    """Compare two RGBA frames in their canvas coordinates."""
     if before.size != after.size:
         return PixelStat(name, index, "size-mismatch", 255, 1.0,
                          f"logical size {before.size} -> {after.size}")
@@ -539,7 +540,7 @@ def _compare_pixels(
                 except FrameReadError as exc:
                     errors.append(f"{label} {stem}/{name}[{idx}]: {exc}")
             if len(frames) == 2:
-                stats.append(_compare_frame(name, idx, *frames, edge_tol=edge_tol,
+                stats.append(compare_frame(name, idx, *frames, edge_tol=edge_tol,
                                             area_tol=area_tol, size_tol=size_tol))
 
     if not stats:

@@ -28,6 +28,9 @@ whatever the target itself needs to render — SVG targets need the venv):
     # render of a character being ported). This is the mode used while porting.
     PYTHONPATH=. python3 equivalence_harness.py compare --ref pil_out/ --cand svg_out/
 
+    # Compare two stills in their existing canvas coordinates.
+    PYTHONPATH=. python3 equivalence_harness.py compare --ref reference.png --cand current.png
+
     # Compare a live target render against an arbitrary reference directory.
     PYTHONPATH=. python3 equivalence_harness.py compare --target sentinel --against pil_out/
 
@@ -49,6 +52,12 @@ from pathlib import Path
 from typing import List, Optional
 
 from ambition_sprite2d_renderer.core.equivalence import (
+    DIFFERS,
+    EXACT,
+    RASTER,
+    DimensionResult,
+    EquivalenceReport,
+    compare_frame,
     compare_renders,
     format_report,
     write_report,
@@ -83,6 +92,8 @@ def _canonical_side_by_side(ref: Path, cand: Path, dest: Path) -> None:
         return
 
     def pick(root: Path) -> Optional[Path]:
+        if root.is_file():
+            return root
         for pat in ("*_canonical_transparent.png", "*_canonical.png",
                     "*_preview_labeled.png", "*_spritesheet.png"):
             hits = sorted(root.rglob(pat))
@@ -97,8 +108,9 @@ def _canonical_side_by_side(ref: Path, cand: Path, dest: Path) -> None:
     imgs.append(("reference", a))
     imgs.append(("candidate", b))
     if a is not None and b is not None and a.size == b.size:
-        diff = ImageChops.difference(a.convert("RGB"), b.convert("RGB")).convert("RGBA")
-        imgs.append(("diff", diff))
+        diff = ImageChops.difference(a, b)
+        visible = ImageChops.lighter(diff.convert("RGB"), diff.getchannel("A").convert("RGB"))
+        imgs.append(("diff", visible.convert("RGBA")))
     pad, label_h, bg = 8, 16, (32, 34, 40, 255)
     h = max([im.height for _, im in imgs if im is not None] + [1])
     w = sum((im.width if im is not None else 48) + pad for _, im in imgs) + pad
@@ -149,14 +161,35 @@ def _resolve_pair(args, tmpdirs: List[Path]):
     return ref_dir, ref_label, cand, f"live/{args.target}", args.label or args.target
 
 
+def _compare_stills(ref: Path, cand: Path, args) -> EquivalenceReport:
+    from PIL import Image
+
+    with Image.open(ref) as reference, Image.open(cand) as candidate:
+        a, b = reference.convert("RGBA"), candidate.convert("RGBA")
+    result = compare_frame("still", 0, a, b, edge_tol=args.edge_tol,
+                           area_tol=args.area_tol, size_tol=args.size_tol)
+    verdict = {"exact": EXACT, "raster-equivalent": RASTER}.get(result.status, DIFFERS)
+    layout = DimensionResult("canvas", a.size == b.size, f"{a.width} × {a.height} → {b.width} × {b.height}")
+    detail = (f"{result.status}, {result.frac_changed:.2%} of the visible bounds above tolerance"
+              if layout.ok else result.status)
+    pixels = DimensionResult("pixels", verdict != DIFFERS, detail)
+    return EquivalenceReport(verdict, [layout, pixels], [result],
+                             ["Still comparison checks canvas dimensions and RGBA pixels."])
+
+
 def cmd_compare(args) -> int:
     tmpdirs: List[Path] = []
     try:
         ref_dir, ref_label, cand_dir, cand_label, out_label = _resolve_pair(args, tmpdirs)
-        ref = load_render(ref_dir)
-        cand = load_render(cand_dir)
-        report = compare_renders(ref, cand, edge_tol=args.edge_tol, area_tol=args.area_tol,
-                                 geom_tol=args.geom_tol, size_tol=args.size_tol)
+        if ref_dir.is_file() != cand_dir.is_file():
+            raise SystemExit("compare needs two images or two publication directories")
+        if ref_dir.is_file():
+            report = _compare_stills(ref_dir, cand_dir, args)
+        else:
+            ref = load_render(ref_dir)
+            cand = load_render(cand_dir)
+            report = compare_renders(ref, cand, edge_tol=args.edge_tol, area_tol=args.area_tol,
+                                     geom_tol=args.geom_tol, size_tol=args.size_tol)
         out = DRIFT_DIR / out_label
         write_report(report, out, ref_label=ref_label, cand_label=cand_label)
         _canonical_side_by_side(ref_dir, cand_dir, out / "canonical.compare.png")
@@ -572,11 +605,11 @@ def main() -> int:
     pb.add_argument("--target", required=True)
     pb.set_defaults(func=cmd_bless)
 
-    pc = sub.add_parser("compare", help="compare two renders across the published contract")
+    pc = sub.add_parser("compare", help="compare two published renders or still images")
     pc.add_argument("--target", help="render this target as the candidate")
     pc.add_argument("--against", help="reference directory (default: the blessed baseline)")
-    pc.add_argument("--ref", help="reference render dir (pairs with --cand)")
-    pc.add_argument("--cand", help="candidate render dir (pairs with --ref)")
+    pc.add_argument("--ref", help="reference publication directory or image (pairs with --cand)")
+    pc.add_argument("--cand", help="candidate publication directory or image (pairs with --ref)")
     pc.add_argument("--label", help="report subdirectory name under tmp/sprite-drift/")
     pc.add_argument("--edge-tol", type=int, default=6,
                     help="max per-channel delta still counted as an AA edge (default 6)")

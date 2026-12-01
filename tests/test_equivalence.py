@@ -6,10 +6,13 @@ stdlib and stay fast — the comparator, not any target, is under test.
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
+from types import SimpleNamespace
 
 from PIL import Image
 
+import equivalence_harness
 from ambition_sprite2d_renderer.authoring.part_flipbook import PartDraw, PartFlipbook, PartRaster
 from ambition_sprite2d_renderer.core.equivalence import (
     CONTRACT,
@@ -20,6 +23,24 @@ from ambition_sprite2d_renderer.core.equivalence import (
     parse_ron,
 )
 from ambition_sprite2d_renderer.published_frames import load_render
+
+def test_still_compare_keeps_canvas_coordinates(tmp_path, monkeypatch):
+    reference, candidate = (tmp_path / name for name in ("before.png", "after.png"))
+    for path, x in ((reference, 2), (candidate, 3)):
+        frame = Image.new("RGBA", (9, 7))
+        frame.paste((0, 0, 0, 255), (x, 2, x + 2, 4))
+        frame.save(path)
+
+    monkeypatch.setattr(equivalence_harness, "DRIFT_DIR", tmp_path)
+    args = SimpleNamespace(ref=str(reference), cand=str(candidate), label="review", strict=True,
+                           edge_tol=6, area_tol=0.02, size_tol=1)
+    assert equivalence_harness.cmd_compare(args) == 0
+    report = json.loads((tmp_path / "review" / "equivalence.json").read_text())
+    assert report["verdict"] == DIFFERS
+    assert report["pixels"][0]["frac_changed"] == 0.666667
+    with Image.open(tmp_path / "review" / "canonical.compare.png") as preview:
+        assert any(color == (255, 255, 255, 255) for _, color in preview.getcolors(preview.width * preview.height))
+
 
 # --- RON reader ------------------------------------------------------------
 

@@ -2,7 +2,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ._pirate_common import Look, Palette, render_pirate_portraits, render_target, render_target_canonical
+from PIL import Image
+
+from ._pirate_common import (
+    BASE_FRAME, Look, Palette, draw_rig_frame, render_pirate_portraits, render_target,
+    render_target_canonical, rows_of,
+)
 
 ACTOR_METADATA = {
     "actor": {"character_id": "npc_pirate_admiral", "art_label": None},
@@ -166,10 +171,26 @@ def render_portraits(out_dir: str | Path, **opts):
     return render_pirate_portraits("pirate_admiral", out_dir, quality_scale=opts.get("quality_scale"), kind="pirate_admiral")
 
 
-def render_canonical(out_dir: str | Path, **opts) -> Path:
-    look = opts.get("look")
+def _appearance(look: str | None) -> tuple[Palette, Look] | None:
     if look is not None and look not in _REVIEW_LOOKS:
         raise ValueError(f"{TARGET_NAME}: unknown canonical look {look!r}")
-    return render_target_canonical(TARGET_NAME, Path(out_dir), opts.get("frame_size") or (128, 128),
-                                   appearance=_REVIEW_LOOKS.get(look),
+    return _REVIEW_LOOKS.get(look)
+
+
+def render_frame(animation: str, index: int, *, look: str | None = None,
+                 frame_size: tuple[int, int] = BASE_FRAME) -> Image.Image:
+    """Draw one pose of the selected look at the published frame size."""
+    counts = {row: count for row, count, _ in rows_of(TARGET_NAME)}
+    if animation not in counts:
+        raise ValueError(f"{TARGET_NAME}: unknown row {animation!r}")
+    count = counts[animation]
+    if not 0 <= index < count:
+        raise ValueError(f"{animation}: frame index must be from 0 through {count - 1}")
+    return draw_rig_frame(TARGET_NAME, animation, index, count, frame_size, appearance=_appearance(look))
+
+
+def render_canonical(out_dir: str | Path, **opts) -> Path:
+    look = opts.get("look")
+    return render_target_canonical(TARGET_NAME, Path(out_dir), opts.get("frame_size") or BASE_FRAME,
+                                   appearance=_appearance(look),
                                    output_name=f"{TARGET_NAME}.{look}" if look is not None else TARGET_NAME)

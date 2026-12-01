@@ -244,6 +244,17 @@ has five frames at 44 ms each. The current turn has eleven at 20 ms
 each. The historical sampling remains part of the reference. Both
 current-source stills reuse their PNGs and report on a warm request.
 
+**Single-pose lineage review, 2026-12-01.** Both admiral looks use
+`pirate_admiral.render_frame` for named rows at the published frame
+size. Each request paints one frame with Pillow and the standard
+library. The PNG comparison uses the same pixel check as the
+publication comparison. Idle, walk, the middle of the turn, and
+air-forward match all four wallaroo reference frames exactly. For
+the human reference, at most 0.87% of the visible bounds differ by
+more than six channel levels. The human review turn uses frame index
+5 of 11 samples. Its reference uses index 2 of 5. Both current idle
+poses match their maintained stills before the review crop.
+
 Roo's paint scopes now supply all 35 links in his published hierarchy.
 Four pirates and the Kernel Guide use the same arm scopes. Their
 cutlass, glint, pistol, and tablet attach to the evaluated hand or item.
@@ -1116,9 +1127,9 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
 4. **Preview.** Investigate a named target when a still invokes a full
    clip, another family, or an unused backend. Exit when a cold request
    renders the selected frame, produces the same pose and anchors, and
-   runs with its documented dependencies. The pirate SVG comparison
-   reads part and baked products. Compare old human and current
-   wallaroo references with the same tool during lineage work.
+   runs with its documented dependencies. The comparison tool reads
+   part and baked products and compares single PNGs in their canvas
+   coordinates. The two admiral looks pass the single-pose review.
 5. **Performance.** Name the affected target and cost from a profile.
    Set the target time, memory budget, or work count before changing
    code. Exit when an equivalent production build meets it, or a repeat
