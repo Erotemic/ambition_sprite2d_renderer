@@ -958,6 +958,14 @@ one frame and uses the visible bounds of that frame for the crop.
 The visible pixels match the full-publication stills. All 64
 maintained stills and their reference records match.
 
+The three SVG mite targets and the two SVG Genghis targets use the
+shared rig-document sheet publisher. The mite body-metrics callback
+measures the standing floor for a full sheet. A still now paints one
+frame per mite. The previous request painted nine. Still requests
+for these families run without loading the part publisher. All five
+stills and 120 bundle files match. The bundles pass deep verification
+and reuse.
+
 ## 4. Character lineage is a first-class design constraint
 
 Follow the parent repository's
@@ -1014,6 +1022,14 @@ look has the same canvas as `8f5f2f3dce`. Its current still differs above
 the comparison tolerance in 22.67% of the visible bounds. The same
 difference is present before the shared motion changes. All 64 maintained
 stills match their previous images, identities, and references.
+
+The Dividing Mite and Exploding Mite each have two distinct maintained
+looks. The early looks have two-legged drone bodies. The SVG looks
+have eight legs, with a twin-core cell and a bomb shell. The Genghis
+pair's procedural stills face forward. Their SVG stills use profile
+poses with pointing and thinking gestures. The review compared both
+looks of each character. Each still keeps its own source and
+reference revision. All 64 maintained records match.
 
 Old variants need the animation vocabulary appropriate to their use, not forced
 modern Smash pose parity. Retarget modern posing only where useful and compatible;
@@ -1421,7 +1437,8 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    factories pass the side and round checks. Portraits and round views
    now select their frame size per call. Their rendered frames match.
    The Heavy Pirate default and three named stills pass the
-   single-frame comparison.
+   single-frame comparison. The SVG mites skip gameplay floor
+   measurement for their stills.
 5. **Performance.** Name the affected target and cost from a profile.
    Set the target time, memory budget, or work count before changing
    code. Exit when an equivalent production build meets it, or a repeat

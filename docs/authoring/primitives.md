@@ -162,6 +162,10 @@ cactus_cat.render_frame(row, 1, count).save("/tmp/cactus-cat-pose.png")
 Use `Target.render_canonical` for the default review still. A module that
 uses `authoring.sheet_build` can use its normal render function. The
 sheet builder paints only the canonical sample for this request.
+Use `rigdoc.render_sheet_for_doc` for a single rig document. Pass
+`parts=True` to publish its part products. Put gameplay body
+measurements in a `body_metrics_fn` callback so still requests
+can skip them.
 For a chargen target with idle as its first row, use
 `chargen.sheets.write_idle_canonical`. It prepares one idle rig and
 saves the same transparent still as the sheet builder's still request.

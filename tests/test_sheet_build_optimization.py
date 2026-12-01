@@ -92,6 +92,24 @@ def test_heavy_pirate_canonical_paints_one_variant(tmp_path, monkeypatch):
     assert set(tmp_path.iterdir()) == {default, named}
 
 
+def test_mite_still_skips_the_gameplay_floor_measurement(tmp_path, monkeypatch):
+    from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
+    from ambition_sprite2d_renderer.registry.discovery import load_module_targets
+
+    calls = []
+
+    def paint(doc, row, index, count):
+        calls.append((doc.name, row, index, count))
+        return Image.new("RGBA", (doc.frame["width"], doc.frame["height"]), "white")
+
+    monkeypatch.setattr(RigDocument, "render_frame", paint)
+    target, = load_module_targets("characters", "dividing_mite_v2")
+    still = target.render_canonical(tmp_path)
+
+    assert still.is_file()
+    assert calls == [("dividing_mite_v2", "idle", 1, 8)]
+
+
 
 def test_trimmed_preview_uses_local_opaque_label_drawing():
     from ambition_sprite2d_renderer.authoring.sheet_build import _trimmed_labeled_preview

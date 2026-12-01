@@ -1827,10 +1827,13 @@ def paint_part(
 # ---- Sheet / GIF export ----------------------------------------------------
 
 
-def render_sheet_for_doc(doc: RigDocument, out_dir: Path) -> List[Path]:
-    """Render the document's full spritesheet bundle (PNG + YAML + RON +
-    canonical + preview) via the standard tack-on sheet builder."""
-    from .sheet_build import build_sheet
+def render_sheet_for_doc(doc: RigDocument, out_dir: Path, **sheet_options) -> List[Path]:
+    """Render a rig document with the shared sheet builder.
+
+    Pass sheet options to override the document's defaults. Set `parts=True`
+    to publish part products with the same rows and placements as the sheet.
+    """
+    from .sheet_build import build_sheet, rendering_canonical_only
 
     fr = doc.frame
     rs = max(1, int(fr.get("render_scale", 1)))
@@ -1838,19 +1841,31 @@ def render_sheet_for_doc(doc: RigDocument, out_dir: Path) -> List[Path]:
     # trim-aware CharacterAnimator path, so they pack by the target's default
     # pack-group policy (registry/pack_groups.py). A doc may still opt out per
     # frame via `frame.trim: false`; absent that, `None` defers to the policy.
-    outputs = build_sheet(
-        target=doc.name,
-        rows=doc.rows(),
-        render_fn=doc.render_frame,
-        out_dir=Path(out_dir),
+    options = dict(
         frame_size=(int(fr["width"]) * rs, int(fr["height"]) * rs),
         sheet_tuning=doc.sprite_tuning or None,
         authored_faces_left=doc.authored_faces_left,
         actor_metadata=doc.data.get("actor_metadata"),
         trim=fr.get("trim"),
     )
+    options.update(sheet_options)
+    parts = options.get("parts", False)
+    if parts:
+        options.setdefault("frame_transform_out", {})
+    rows = doc.rows()
+    draw = doc.render_frame
+    out_dir = Path(out_dir)
+    outputs = build_sheet(target=doc.name, rows=rows, render_fn=draw, out_dir=out_dir, **options)
     keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
-    return [Path(outputs[k]) for k in keys if outputs.get(k)]
+    paths = [Path(outputs[k]) for k in keys if outputs.get(k)]
+    if parts and not rendering_canonical_only():
+        from .part_flipbook import publish_rig_flipbook
+
+        part_options = {key: options[key] for key in ("tween_rows", "render_clip", "track_parents") if key in options}
+        paths.extend(publish_rig_flipbook(
+            doc.name, rows, draw, outputs, options["frame_transform_out"], out_dir, **part_options,
+        ).values())
+    return paths
 
 
 def render_gifs_for_doc(doc: RigDocument, out_dir: Path, scale: int = 2) -> List[Path]:

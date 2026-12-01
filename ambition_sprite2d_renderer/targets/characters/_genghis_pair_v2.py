@@ -19,10 +19,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Dict, Tuple
 
-from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
-from ...authoring.rigdoc import RigDocument
-from ...authoring.sheet_build import build_sheet
+from ...authoring.rigdoc import RigDocument, render_sheet_for_doc
 
 RIGGED = Path(__file__).resolve().parent / "rigged"
 
@@ -73,27 +71,9 @@ def doc(target: str) -> RigDocument:
 
 
 def render(target: str, actor: dict, out_dir: str | Path):
-    rig = doc(target)
-
-    def render_frame(animation: str, frame_idx: int, frame_count: int):
-        return rig.render_frame(animation, frame_idx, frame_count)
-
-    frame_transform: dict = {}
-    outputs = build_sheet(parts=True, 
-        frame_transform_out=frame_transform,
-        target=target,
-        rows=rig.rows(),
-        render_fn=render_frame,
-        out_dir=Path(out_dir),
-        frame_size=(int(rig.data["frame"]["width"]), int(rig.data["frame"]["height"])),
-        auto_crop=True,
-        crop_margin=4,
-        actor_metadata=actor,
-        sheet_tuning=rig.sprite_tuning,
+    return render_sheet_for_doc(
+        doc(target), Path(out_dir), parts=True, trim=None, crop_margin=4, actor_metadata=actor,
     )
-    keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
-    parts = publish_rig_flipbook(target, rig.rows(), render_frame, outputs, frame_transform, Path(out_dir))
-    return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
 
 
 def render_portraits(target: str, head: Point, out_dir: str | Path):

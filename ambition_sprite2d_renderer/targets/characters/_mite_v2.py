@@ -16,9 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Dict
 
-from ambition_sprite2d_renderer.authoring.part_flipbook import publish_rig_flipbook
-from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
-from ambition_sprite2d_renderer.authoring.sheet_build import build_sheet
+from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument, render_sheet_for_doc
 from ambition_sprite2d_renderer.core.measure import union_visible_bbox
 
 RIGGED = Path(__file__).resolve().parent / "rigged"
@@ -83,12 +81,16 @@ def render(name: str, actor: dict, box: tuple, out_dir: str | Path):
     where the standing legs are drawn (the idle frames), not the box's
     authored bottom, which stood the mite 2 px in the floor."""
     d = doc(name)
-    idle = int(d.clips["idle"]["frames"])
-    box = box[:3] + (union_visible_bbox(d.render_frame("idle", k, idle) for k in range(idle))[3],)
+    x0, y0, x1, _ = box
+
+    @lru_cache(maxsize=1)
+    def standing_floor() -> int:
+        idle = int(d.clips["idle"]["frames"])
+        return union_visible_bbox(d.render_frame("idle", k, idle) for k in range(idle))[3]
 
     def body_metrics(fw: int, fh: int) -> dict:
-        x0, y0, x1, y1 = box
-        x, y, w, h = int(round(x0)), int(round(y0)), int(round(x1 - x0)), int(round(y1 - y0))
+        x, y = round(x0), round(y0)
+        w, h = round(x1 - x0), round(standing_floor() - y0)
         feet = (x + w / 2.0, float(y + h))
         return {
             "body_pixel_bbox": {"x": x, "y": y, "w": w, "h": h},
@@ -96,24 +98,9 @@ def render(name: str, actor: dict, box: tuple, out_dir: str | Path):
             "feet_anchor_norm": {"x": round((feet[0] - fw / 2.0) / fw, 6), "y": round((fh / 2.0 - feet[1]) / fh, 6)},
         }
 
-    def frame(animation: str, frame_idx: int, frame_count: int):
-        return d.render_frame(animation, frame_idx, frame_count)
-
-    rows = d.rows()
-    frame_transform: dict = {}
-    outputs = build_sheet(parts=True, 
-        frame_transform_out=frame_transform,
-        target=name,
-        rows=rows,
-        render_fn=frame,
-        out_dir=Path(out_dir),
-        frame_size=(int(d.data["frame"]["width"]), int(d.data["frame"]["height"])),
-        # The frame is authored, so the body box is in its pixels.
+    return render_sheet_for_doc(
+        d, Path(out_dir), parts=True, trim=None,
         auto_crop=False,
         actor_metadata=actor,
         body_metrics_fn=body_metrics,
-        sheet_tuning=d.sprite_tuning,
     )
-    keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
-    parts = publish_rig_flipbook(name, rows, frame, outputs, frame_transform, Path(out_dir))
-    return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
