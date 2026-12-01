@@ -38,7 +38,7 @@ from PIL import Image
 
 from . import arenas, art_dimension, authority, automaton, boss_stage, business, neural, unfinished, art_quarters, eureka, evil, foregrounds, frontier, frontier_slice, hobford, history_americas_pacific, history_atlantic, history_bengal, history_brazil, history_central_africa, history_east_asia_coast, history_eras, history_japan, history_oceania, history_origins, history_south_america, history_southeast_asia, interiors, math_town, military_tower, ninja_village, noodly, orbital, outdoors, pirate_port, room_look_sky
 from . import history_budj_bim
-from . import barrow_vault, elemental_mine, history_micronesia, mountain_pass
+from . import barrow_vault, elemental_mine, history_micronesia, mountain_pass, void_regions
 from .artkit import Art
 from .parts import LAYER_BLUR, LAYER_SIZE
 
@@ -64,6 +64,14 @@ SCENES: dict[str, Scene] = {
     "starless": outdoors.starless,
     "void_castle": outdoors.void_castle,
     "void": outdoors.void,
+    "void_rift": void_regions.void_rift,
+    "void_gallery": void_regions.void_gallery,
+    "void_falls": void_regions.void_falls,
+    "void_heart": void_regions.void_heart,
+    "void_nursery": void_regions.void_nursery,
+    "void_ledges": void_regions.void_ledges,
+    "void_coliseum": void_regions.void_coliseum,
+    "void_wastes": void_regions.void_wastes,
     "skybridge": outdoors.skybridge,
     "open_sky": outdoors.open_sky,
     "boss": arenas.boss,
