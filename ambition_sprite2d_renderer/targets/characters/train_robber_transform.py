@@ -605,13 +605,8 @@ def frame_at(t,face=1,*,inspect=False):
         joint(name+'_elbow',elbow,15,far)
         mounted(name+'_shoulder',root,lambda d:robot._shoulder(d,far),a-90,far)
         mounted(name+'_palm',wrist,lambda d:robot._palm(d,far),e,far)
-        for i,y in enumerate((-13,0,13)):
-            base=add(wrist,rot((29,y),e)); angle=e+y/13*(1-grip)*26
-            mounted(name+'_finger'+str(i),base,lambda d:robot._finger(d,19,far),angle,(i,far))
-            tip=add(base,polar(17,angle)); close=angle+106*grip
-            mounted(name+'_tip'+str(i),tip,lambda d:robot._finger(d,13,far),close,(i,far))
-        thumb=add(wrist,rot((9,-21),e));angle=e-43+35*grip
-        mounted(name+'_thumb',thumb,lambda d:robot._finger(d,19,far),angle,far)
+        for digit,length in robot._gripper_digits(name,wrist,e,grip):
+            mounted(digit.name,digit.at,lambda d,L=length:robot._finger(d,L,far),digit.degrees,far)
         mounted(name+'_upper_shell',root,lambda d:arm_shell(d,'upper',far),a,far)
         mounted(name+'_fore_shell',elbow,lambda d:arm_shell(d,'fore',far),e,far)
         mounted(name+'_door',wrist,lambda d:arm_shell(d,'door',far),door_angle(t,side,e),far)

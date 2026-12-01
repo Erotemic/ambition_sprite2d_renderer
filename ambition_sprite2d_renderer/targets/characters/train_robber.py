@@ -411,8 +411,8 @@ def claw_finger(c,upper,far):
     c.line([(8,s*4),(18,s*10),(26,s*8),(29,s*4)],IRON,1.4)
 
 
-def part(c,name,at,key,paint,face,angle=0.,anchor=(0.,0.)):
-    with c.part(name,anchor=anchor,key=key,at=at,degrees=angle):
+def part(c,name,at,key,paint,face,angle=0.,anchor=(0.,0.),*,parent=None):
+    with c.part(name,anchor=anchor,key=key,at=at,degrees=angle,parent=parent):
         if not c.cached:paint(Profile(c,face))
 
 
@@ -432,59 +432,62 @@ def view_frame(q,face):
               mouth=round(q.mouth,3),pressure=round(q.pressure,2))
     c=PartScene(sys.modules[__name__],subpixel=True)
     def world(p,body=True):return (CX+face*p[0],AXLE_Y+p[1]+(q.bounce if body else 0.))
-    def mounted(name,p,paint,key=None,angle=0.,body=True,art_anchor=(0.,0.)):
+    def mounted(name,p,paint,key=None,angle=0.,body=True,art_anchor=(0.,0.),*,parent=None):
         part(c,name,world(add(p,art_anchor),body),(name,face,key),paint,face,angle*face,
-             anchor=(face*art_anchor[0],art_anchor[1]))
+             anchor=(face*art_anchor[0],art_anchor[1]),parent=parent)
     def arm(name,root,goal,far):
         # The links are in local profile space, then reflected together.
         elbow,tip=two_bone_ik_points(root,goal,54.,59.,bend=-1.,fold_margin=10.,extension_margin=.8)
         for label,a,b,length in [('upper',root,elbow,54.),('lower',elbow,tip,59.)]:
             angle=math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))
-            mounted(name+'_'+label,a,lambda d,L=length:link(d,L,far),far,angle)
-        for label,p in [('mount',root),('elbow',elbow)]:
-            mounted(name+'_'+label,p,lambda d:d.disk((0,0),8.5 if label=='mount' else 6.5,IRON,INK,1.5),far)
-            mounted(name+'_'+label+'_pin',p,lambda d:d.disk((0,0),3.3,BRASS,INK,1.),far)
+            bearing=name+('_mount' if label=='upper' else '_elbow')
+            mounted(name+'_'+label,a,lambda d,L=length:link(d,L,far),far,angle,parent=bearing)
+        for label,p,bearing in [('mount',root,'tender'),('elbow',elbow,name+'_upper')]:
+            track=name+'_'+label
+            mounted(track,p,lambda d:d.disk((0,0),8.5 if label=='mount' else 6.5,IRON,INK,1.5),far,parent=bearing)
+            mounted(track+'_pin',p,lambda d:d.disk((0,0),3.3,BRASS,INK,1.),far,parent=track)
         angle=math.degrees(math.atan2(tip[1]-elbow[1],tip[0]-elbow[0]))
-        mounted(name+'_claw',tip,lambda d:claw_base(d,far),far,angle)
+        mounted(name+'_claw',tip,lambda d:claw_base(d,far),far,angle,parent=name+'_lower')
         pivot=add(tip,rot((6,0),angle))
         for upper in (True,False):
             spread=(1-q.grip)*27
             finger_angle=angle+(-spread if upper else spread)
             mounted(name+('_finger_upper' if upper else '_finger_lower'),pivot,
-                    lambda d,u=upper:claw_finger(d,u,far),(far,upper),finger_angle)
+                    lambda d,u=upper:claw_finger(d,u,far),(far,upper),finger_angle,parent=name+'_claw')
     # Near and far grapples share anatomy but are deliberately offset; the
     # far arm is drawn behind the tender and the near arm in front of it.
     arm('grapple_far',(-170,-85),(-204-49*q.reach,-139+68*q.reach),True)
-    mounted('bogie',(0,0),bogie,body=False)
+    mounted('bogie',(0,0),bogie,body=False,parent='underframe')
     mounted('underframe',(0,0),chassis)
-    mounted('tender',(0,0),tender)
-    mounted('cab',(0,0),cab,art_anchor=(-102,-100))
-    mounted('boiler',(0,0),boiler)
-    mounted('fittings',(0,0),fittings,art_anchor=(40,-130))
-    mounted('pilot',(0,0),pilot)
-    mounted('pressure_gauge',(65,-96),lambda d:gauge(d,q),round(q.pressure,2))
-    mounted('eye',(119,-96),lambda d:eye(d,q),(round(q.squint,3),round(q.blink,3),round(q.gaze,3)))
-    mounted('scarf_tails',(83,-67),scarf,angle=q.scarf)
-    mounted('bandana',(0,0),lambda d:bandana(d,q),round(q.mouth,3))
+    mounted('tender',(0,0),tender,parent='underframe')
+    mounted('cab',(0,0),cab,art_anchor=(-102,-100),parent='underframe')
+    mounted('boiler',(0,0),boiler,parent='underframe')
+    mounted('fittings',(0,0),fittings,art_anchor=(40,-130),parent='boiler')
+    mounted('pilot',(0,0),pilot,parent='underframe')
+    mounted('pressure_gauge',(65,-96),lambda d:gauge(d,q),round(q.pressure,2),parent='boiler')
+    mounted('eye',(119,-96),lambda d:eye(d,q),(round(q.squint,3),round(q.blink,3),round(q.gaze,3)),parent='boiler')
+    mounted('scarf_tails',(83,-67),scarf,angle=q.scarf,parent='bandana')
+    mounted('bandana',(0,0),lambda d:bandana(d,q),round(q.mouth,3),parent='boiler')
     arm('grapple_near',(-192,-82),(-222-54*q.reach,-128+62*q.reach),False)
     # Every wheel remains rail-locked. Small wheels rotate in proportion to
     # radius, rather than sharing the driver's angular velocity.
     for i,(x,r) in enumerate(TRUCKS):
-        mounted('truck_'+str(i),(x,RADIUS-r),lambda d,r=r:wheel(d,r,False),r,q.crank*RADIUS/r,False)
+        mounted('truck_'+str(i),(x,RADIUS-r),lambda d,r=r:wheel(d,r,False),r,q.crank*RADIUS/r,False,
+                parent='underframe')
     pins,crosshead=drive_geometry(q.crank)
     for i,x in enumerate(DRIVERS):
-        mounted('driver_'+str(i),(x,0),lambda d:wheel(d,RADIUS,True),RADIUS,q.crank,False)
-    mounted('coupling_rod',pins[0],lambda d:beam(d,DRIVERS[-1]-DRIVERS[0],4.1,STEEL),body=False)
+        mounted('driver_'+str(i),(x,0),lambda d:wheel(d,RADIUS,True),RADIUS,q.crank,False,parent='underframe')
+    mounted('coupling_rod',pins[0],lambda d:beam(d,DRIVERS[-1]-DRIVERS[0],4.1,STEEL),body=False,parent='driver_0')
     for i,p in enumerate(pins):
-        mounted('crank_pin_'+str(i),p,lambda d:d.disk((0,0),4.4,BRASS,INK,1.15),body=False)
+        mounted('crank_pin_'+str(i),p,lambda d:d.disk((0,0),4.4,BRASS,INK,1.15),body=False,parent='driver_'+str(i))
     # Exact slider-crank: crosshead slides on a fixed horizontal guide. The
     # connecting rod retains its authored length at every crank angle.
     pin=pins[-1]; rod_len=PISTON_ROD_LENGTH
-    mounted('slider_guide',(0,0),lambda d:box(d,108,-17,155,-4,IRON,INK,1.5),body=False)
+    mounted('slider_guide',(0,0),lambda d:box(d,108,-17,155,-4,IRON,INK,1.5),body=False,parent='underframe')
     ang=math.degrees(math.atan2(crosshead[1]-pin[1],crosshead[0]-pin[0]))
-    mounted('piston_rod',pin,lambda d:beam(d,rod_len,3.7,STEEL_L),angle=ang,body=False)
-    mounted('crosshead',crosshead,lambda d:box(d,-7,-5,7,5,BRASS,INK,1.2,2),body=False)
-    mounted('piston_cylinder',(151,-10),lambda d:box(d,-7,-10,12,10,BLACK,INK,1.6,2),body=False)
+    mounted('piston_rod',pin,lambda d:beam(d,rod_len,3.7,STEEL_L),angle=ang,body=False,parent='driver_2')
+    mounted('crosshead',crosshead,lambda d:box(d,-7,-5,7,5,BRASS,INK,1.2,2),body=False,parent='slider_guide')
+    mounted('piston_cylinder',(151,-10),lambda d:box(d,-7,-10,12,10,BLACK,INK,1.6,2),body=False,parent='underframe')
     # Effects are independent of body bounds and never determine hit geometry.
     if q.damage>.02:
         def damage(d):
@@ -492,7 +495,7 @@ def view_frame(q,face):
             d.line([(-54,-106),(-44,-94),(-49,-87)],STEEL_L,1.1)
             d.line([(91,-49),(100,-54),(108,-47),(117,-52)],BLACK,2.4)
             d.line([(-125,-82),(-114,-76),(-120,-64)],BLACK,2.2)
-        mounted('damage',(0,0),damage)
+        mounted('damage',(0,0),damage,parent='underframe')
     # Small coherent smoke puffs, not a large unbounded sprite-sized cloud.
     for j in range(5):
         u=(q.time*(2 if q.steam>.75 else 1)+j/5)%1
@@ -504,7 +507,7 @@ def view_frame(q,face):
         def puff(d,size=size,alpha=alpha):
             d.oval((0,0),size,size*.62,(102,99,105,alpha),None)
             d.oval((-size*.30,-size*.24),size*.58,size*.45,(167,159,151,alpha),None)
-        mounted('smoke_'+str(j),p,puff,(size,alpha))
+        mounted('smoke_'+str(j),p,puff,(size,alpha),parent='fittings')
     if q.steam>.75 and q.pressure>.65:
         for j in range(3):
             u=(q.time*3+j/3)%1
@@ -514,33 +517,17 @@ def view_frame(q,face):
             def vapor(d,size=size,alpha=alpha):
                 d.oval((0,0),size,size*.57,(189,208,207,alpha),None)
                 d.oval((-size*.26,-size*.17),size*.62,size*.39,(231,232,220,alpha),None)
-            mounted('cylinder_steam_'+str(j),p,vapor,(size,alpha))
+            mounted('cylinder_steam_'+str(j),p,vapor,(size,alpha),parent='piston_cylinder')
     if q.sparks>.1:
         for j in range(4):
             p=(DRIVERS[0]-8-j*9*q.sparks,29-j*3*q.sparks)
-            mounted('brake_spark_'+str(j),p,lambda d:star(d,(0,0),4.5,GOLD_L,RED_D,points=4),body=False)
+            mounted('brake_spark_'+str(j),p,lambda d:star(d,(0,0),4.5,GOLD_L,RED_D,points=4),body=False,
+                    parent='driver_0')
     return c.finish()
 
 
 def render_frame(row,i,n):
     return view_frame(pose(MIRROR_OF.get(row,row),i,n),-1 if row in MIRROR_OF else 1)
-
-
-TRACK_PARENTS={n:'underframe' for n in ('bogie','tender','cab','boiler','pilot','damage','slider_guide','piston_cylinder')}
-TRACK_PARENTS.update({'fittings':'boiler','pressure_gauge':'boiler','eye':'boiler','bandana':'boiler','scarf_tails':'bandana'})
-for i in range(3):
-    TRACK_PARENTS['driver_'+str(i)]='underframe'
-    TRACK_PARENTS['truck_'+str(i)]='underframe'
-    TRACK_PARENTS['crank_pin_'+str(i)]='driver_'+str(i)
-TRACK_PARENTS.update({'coupling_rod':'driver_0','piston_rod':'driver_2','crosshead':'slider_guide'})
-for name in ('grapple_near','grapple_far'):
-    TRACK_PARENTS.update({name+'_mount':'tender',name+'_mount_pin':name+'_mount',
-        name+'_upper':name+'_mount',name+'_elbow':name+'_upper',name+'_elbow_pin':name+'_elbow',
-        name+'_lower':name+'_elbow',name+'_claw':name+'_lower',
-        name+'_finger_upper':name+'_claw',name+'_finger_lower':name+'_claw'})
-for i in range(5): TRACK_PARENTS['smoke_'+str(i)]='fittings'
-for i in range(3): TRACK_PARENTS['cylinder_steam_'+str(i)]='piston_cylinder'
-for i in range(4): TRACK_PARENTS['brake_spark_'+str(i)]='driver_0'
 
 
 def render(out_dir,**opts):
@@ -549,9 +536,8 @@ def render(out_dir,**opts):
         frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
         body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),
         animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,
-        parts=True,frame_transform_out=transform,track_parents=TRACK_PARENTS,tween_rows=TWEEN_ROWS)
-    parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,outputs,transform,out_dir,
-        track_parents=TRACK_PARENTS,tween_rows=TWEEN_ROWS)
+        parts=True,frame_transform_out=transform,tween_rows=TWEEN_ROWS)
+    parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,outputs,transform,out_dir,tween_rows=TWEEN_ROWS)
     return [Path(outputs[k]) for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]+list(parts.values())
 
 TARGETS={TARGET_NAME:{'render':render,'actor_metadata':ACTOR_METADATA}}

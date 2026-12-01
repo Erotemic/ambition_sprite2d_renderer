@@ -141,6 +141,11 @@ Cactus Cat binds its tail to the torso. Each section supplies the socket
 for the next section. `render_pose` accepts a `tail_phase` in cycles to
 sample the tail swing at a separate time from the body.
 
+The Train Robber's robot uses a local scarf angle from its pose. The
+head supplies the scarf socket in both facings. Its gripper supplies
+digit placements to the robot painter and to the transformation. Each
+consumer sets the bend of the first tip.
+
 Use `rig_track_parents` to read the stable sprite hierarchy from rig
 documents. Include each visible form and view. Give the two textures
 of a part the same track name when a form change selects which one
