@@ -73,10 +73,12 @@ FITS = ("regular", "baggy")
 TOP_FITS = ("auto", "fitted", "regular", "relaxed", "baggy")
 #: Gloves: ``fingerless`` leaves the last joints of the fingers bare.
 GLOVES = ("none", "full", "fingerless")
-#: ``helmet``, ``beret``, ``garrison_cap``, ``peaked_cap`` and ``campaign`` (a
-#: drill instructor's brimmed hat with a pinched crown) are military.
+#: Rigid helmets for authored occupational and faction outfits, not random
+#: civilian hats. The great helm intentionally covers the face.
+HELMET_VARIANTS = ("sallet", "hard_hat", "kettle_helm", "great_helm", "authority_helmet")
+#: ``helmet`` retains the generic military steel shell.
 HATS = ("none", "cap", "flat_cap", "brimmed", "beanie", "headscarf", "top_hat", "bowler", "helmet", "beret", "garrison_cap", "peaked_cap",
-        "campaign")
+        "campaign") + HELMET_VARIANTS
 #: ``obi``: the wide sash of a kimono, knotted at the back (``outfit.obi_knot``).
 ACCESSORIES = ("glasses", "scarf", "belt", "necklace", "suspenders", "webbing", "dog_tags", "obi", "bow_tie")
 SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl", "nautilus")

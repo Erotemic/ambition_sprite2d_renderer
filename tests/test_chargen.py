@@ -717,6 +717,9 @@ def test_no_hat_or_wig_covers_the_eyes():
             # The eye shows in this view at all (not edge-on, not smeared).
             assert eye.sum() >= 10, (species, view, int(eye.sum()))
             for name, over in looks:
+                # A closed great helm intentionally replaces the visible face.
+                if species == "human" and name == "great_helm":
+                    continue
                 worn = S.generate("slim_female", seed=3, overrides={k: {**v, **over.get(k, {})} for k, v in bare_over.items()})
                 covered = (eye & changed(with_eyes, px(worn, view))).sum() / eye.sum()
                 if covered > 0.05:

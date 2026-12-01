@@ -26,6 +26,7 @@ from .drawkit import SIDES, Ctx, Part, all_of, dark_of, insignia, shaded_region,
 from .face import EMOTIONS, TALKING, VISEMES, Expression, brows_part, eyes_part, expression_palette, mouth_part, with_viseme
 from .geometry import Loft, Point, RingKey, Vec3, add3, capsule, capsule_band, clip_convex, column_bands, cross3, ellipse3, gauss, hull, interp_knots, lerp, loft_region, norm3, scale3, smoothstep, sub3, View, wrap180
 from .family import face_construction, family_of
+from .spec import HELMET_VARIANTS
 from .svgout import FINE, INK, Paint, light, luminance, mix, shade, style, simplify
 
 def _anatomical(fig: Figure) -> bool:
@@ -2979,6 +2980,7 @@ def glasses_parts(ctx: Ctx) -> List[Part]:
 _BANDS = {"cap": (0.25, 0.36), "flat_cap": (0.26, 0.33), "beanie": (0.27, 0.34), "headscarf": (0.24, 0.5), "top_hat": (0.24, 0.3),
           "bowler": (0.24, 0.3), "brimmed": (0.23, 0.29), "campaign": (0.23, 0.29), "helmet": (0.22, 0.46), "beret": (0.2, 0.3),
           "garrison_cap": (0.17, 0.24), "peaked_cap": (0.24, 0.28)}
+_BANDS.update({kind: _BANDS["helmet"] for kind in HELMET_VARIANTS})
 #: The military hats: drawn by ``_military_hat``.
 _MILITARY = ("helmet", "beret", "garrison_cap", "peaked_cap")
 
@@ -3018,8 +3020,15 @@ def hat_parts(ctx: Ctx, hat: str, color: str, feature: str) -> List[Part]:
     def under_band(a: float, y: float) -> float:
         return band(a) - (y - fig.crown) / hh
 
-    from . import headwear
-    if hat in ("beanie", "helmet") and headwear.supports(fig, hair_choices):
+    from . import headwear, helmetdesign
+    if hat in helmetdesign.VARIANTS:
+        if headwear.supports(fig, hair_choices):
+            helmetdesign.paint(ctx, pt, hat, col, hair_choices)
+        else:
+            # Keep the existing nonhuman/nihongami fit; only the feature
+            # name changes so wardrobe swaps still select the authored hat.
+            _military_hat(ctx, pt, "helmet", col, t, band, lift)
+    elif hat in ("beanie", "helmet") and headwear.supports(fig, hair_choices):
         headwear.paint(ctx, pt, hat, col, hair_choices)
     elif hat in ("cap", "flat_cap", "beanie"):
         shell = sk.shell(t + (0.04 * hh if hat == "beanie" else 0.0))

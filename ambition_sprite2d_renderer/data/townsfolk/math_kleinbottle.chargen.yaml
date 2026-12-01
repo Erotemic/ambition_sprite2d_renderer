@@ -26,7 +26,7 @@ outfit:
   bottom: trousers
   bottom_color: '#3a3a40'
   shoes: boots
-  hat: helmet
+  hat: hard_hat
   hat_color: '#d0a030'
   accessories: [suspenders]
   accent_color: '#a04030'
