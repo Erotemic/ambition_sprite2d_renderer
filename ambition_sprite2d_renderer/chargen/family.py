@@ -8,8 +8,8 @@ read by ``species.py`` and ``headdraw.py``) and a drawing style
 and the family changes how those numbers become a drawing. Every family draws
 the same parts, in 3D, in all five views, with the same rig and motion.
 
-``standard`` is the house look; its values are the constants the generator
-had before families, so a standard spec draws byte-identical SVG. ``crew`` is
+``standard`` is the house look. Its default human face uses the smooth
+construction. Other families retain their own face defaults. ``crew`` is
 the look of the cryptography crew (``targets/characters/crypto_crew.py`` on
 ``_person_rig``), measured from their published sheets (2026-10-24): a
 shorter leg, a longer neck, a wide round head with a large nose, a narrow
@@ -220,3 +220,11 @@ def family_named(key: Optional[str]) -> Family:
 
 
 __all__ = ["CREW_INK", "DEFAULT", "FAMILIES", "FaceStyle", "Family", "Proportions", "family_named", "family_of"]
+
+
+def face_construction(spec) -> str:
+    """Resolve the default face construction for a family and species."""
+    mode = spec.face.construction
+    if mode != "auto":
+        return mode
+    return "smooth" if spec.family == "standard" and spec.head.species == "human" else "classic"

@@ -1,16 +1,16 @@
 # A resident made by the character generator; see targets/characters/townsfolk.py.
-# Coulomba Tesseract, Nikobolt Tesseract's wife: a white pigeon in the
+# Coulomba Tezla, Nicholas Tezla's wife: a white pigeon in the
 # Science dimension. The generator places her; the art in
-# data/overlays/coulomba_tesseract.overlay.svg draws her head, beak, lashes,
+# data/overlays/coulomba_tezla.overlay.svg draws her head, beak, lashes,
 # hat, gloves and clothes. Her clothes take the colours of a pigeon's neck: a
 # teal bolero over a lilac blouse, a plum sash and a trumpet skirt. The colours
 # below are the ones the generator uses for the parts the overlay keeps
 # (the forearms of the sleeves, the cloth between the legs).
 schema: ambition-chargen-v1
-name: Coulomba Tesseract
+name: Coulomba Tezla
 base: slim_female
 seed: 2
-overlay: coulomba_tesseract
+overlay: coulomba_tezla
 body:
   height_cm: 165
   age: 0.4
@@ -42,7 +42,7 @@ outfit:
   accent_color: '#c9a24a'
 game:
   character_id: npc_science_coulomba
-  description: Coulomba Tesseract is Nikobolt Tesseract's wife, a pigeon-headed resident of the Science dimension. She
+  description: Coulomba Tezla is Nicholas Tezla's wife, a pigeon-headed resident of the Science dimension. She
     is an invented character, not a person. Her name joins Columba (the genus of pigeons) and the coulomb (the unit of
     electric charge). Her white pigeon nods to Nikola Tesla's well-known fondness for a white pigeon. The overlay art
     draws her head and her beak in each mouth shape. She is also a gentle parody of Charles-Augustin de Coulomb, who

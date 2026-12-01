@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Sequence
 
 from .geometry import Bump, Loft, LoftSpan, RingKey, lerp
+from .family import face_construction
 
 if TYPE_CHECKING:
     from .body import Figure
@@ -49,8 +50,17 @@ def neck_and_girdle(fig: Figure, top: RingKey, old_base: RingKey,
         center = lerp(back, front, .47)
         return RingKey(y, width, front-center, center-back, 0., center, square)
 
-    neck = [top,
-            ring(yf, neck_radius*.91, throat_front, throat_back),
+    neck = [top]
+    if face_construction(fig.spec) == "smooth":
+        # Ease the nape in under the back of the jaw, rather than forming
+        # a sharp step as the occiput meets a straight cervical tube.
+        y = fig.fy(.82)
+        r = fig.head.section(y)
+        back = max(r.cz-r.rzb-.020*fig.hh, throat_back-.050*fig.hh)
+        # Stay buried at the front of the neck until the chin recedes.
+        front = lerp(top_front, throat_front, .58)
+        neck.append(ring(y, neck_radius*.92, front, back))
+    neck += [ring(yf, neck_radius*.91, throat_front, throat_back),
             ring(join_y, base_width, base_front, base_back)]
     # Width rises as the trapezius joins the clavicle and deltoid. Front
     # depth stays shallow at shoulder height; the back is already broad.

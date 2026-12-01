@@ -52,7 +52,7 @@ def test_face_planes_are_fixed_art_and_not_visible_from_behind():
         _human_nose(ctx, nose)
         assert bool(planes.els) == (not key.startswith('back'))
         assert bool(nose.els) == (not key.startswith('back'))
-    classic = build(generate('average_female', 13))
+    classic = build(generate('average_female', 13, {"face": {"construction": "classic"}}))
     ctx = make_ctx(classic, VIEW_BY_KEY['front_3q'], Canvas(2.5, (160, 580)))
     pt = ctx.new()
     _human_face_planes(ctx, pt)
@@ -60,7 +60,7 @@ def test_face_planes_are_fixed_art_and_not_visible_from_behind():
 
 
 def test_jaw_roundness_is_opt_in_and_preserves_upper_head():
-    spec = generate('average_female', 13)
+    spec = generate('average_female', 13, {'face': {'construction': 'classic'}})
     assert spec.face.jaw_roundness == 0
     assert 'jaw_roundness' not in spec.to_dict()['face']
     base = build(spec)
@@ -80,9 +80,9 @@ def test_jaw_roundness_is_opt_in_and_preserves_upper_head():
 
 
 def test_anatomical_construction_is_opt_in():
-    spec = generate('average_female', 13)
+    spec = generate('average_female', 13, {'face': {'construction': 'classic'}})
     assert spec.face.construction == 'classic'
-    assert 'construction' not in spec.to_dict()['face']
+    assert spec.to_dict()['face']['construction'] == 'classic'
     classic = build(spec)
     spec.face.construction = 'anatomical'
     assert CharacterSpec.from_json(spec.to_json()) == spec
@@ -132,3 +132,84 @@ def test_anatomical_orbit_does_not_expand_the_temple_silhouette():
             # not permit the old 8.2%-of-head-height localized orbital bump.
             assert max(face_x) - max(skull_x) < .04 * fig.hh
             assert min(skull_x) - min(face_x) < .04 * fig.hh
+
+
+def test_smooth_is_the_standard_human_default_only():
+    from ambition_sprite2d_renderer.chargen.family import face_construction
+    spec = generate("average_female", 13)
+    assert spec.face.construction == "auto"
+    assert "construction" not in spec.to_dict()["face"]
+    assert face_construction(spec) == "smooth"
+    smooth = build(spec)
+    assert smooth.head.shape_preserving and smooth.skull.shape_preserving
+    for family in ("crew", "cast", "void", "gnome"):
+        other = generate("average_female", 13, {"family": family})
+        assert face_construction(other) == "classic"
+    for mode in ("classic", "anatomical", "smooth"):
+        other = replace(spec, face=replace(spec.face, construction=mode))
+        assert CharacterSpec.from_json(other.to_json()) == other
+        assert build(other).joints == smooth.joints
+    assert face_construction(load_spec("fia")) == "anatomical"
+
+
+@pytest.mark.parametrize("base", ["average_female", "average_male"])
+def test_smooth_jaw_variants_affect_the_whole_lower_head(base):
+    spec = generate(base, 13, {"face": {"jaw_width": 1.0, "jaw_roundness": 0.0}})
+    shapes = {jaw: build(replace(spec, face=replace(spec.face, jaw=jaw)))
+              for jaw in ("square", "pointed")}
+    for f in (.74, .84, .91, .96):
+        assert shapes["square"].skull.section(shapes["square"].fy(f)).rx > shapes["pointed"].skull.section(shapes["pointed"].fy(f)).rx
+    assert shapes["square"].joints == shapes["pointed"].joints
+
+
+def test_smooth_nose_styles_use_distinct_continuous_relief():
+    from ambition_sprite2d_renderer.chargen.spec import NOSES
+
+    spec = generate('average_female', 13, {'face': {'nose_size': 1., 'relief': 0.}})
+    profiles = {}
+    for nose in NOSES:
+        fig = build(replace(spec, face=replace(spec.face, nose=nose)))
+        bump = fig.head.bumps[0]
+        profiles[nose] = tuple(bump(0., fig.fy(f / 1000)) / fig.hh
+                               for f in range(400, 751, 5))
+        assert max(profiles[nose]) > .04
+        for f in (.47, .53, .60, .66, .71):
+            for angle in (0., 7., 15., 30., 45.):
+                assert bump(angle, fig.fy(f)) == pytest.approx(bump(-angle, fig.fy(f)))
+        assert max(abs(a-b) for a,b in zip(profiles[nose], profiles[nose][1:])) < .02
+        assert bump(180., fig.fy(.60)) == 0.
+    assert len(set(profiles.values())) == len(NOSES)
+    assert max(profiles['long']) > max(profiles['button'])
+    assert profiles['hooked'] != profiles['straight']
+
+
+@pytest.mark.parametrize('base', ['slim_female', 'average_female', 'heavy_female',
+                                 'slim_male', 'average_male', 'heavy_male'])
+def test_smooth_neck_socket_is_buried_without_moving_joints(base):
+    import math
+    spec = generate(base, 13)
+    fig = build(spec)
+    classic = build(replace(spec, face=replace(spec.face, construction='classic')))
+    assert fig.joints == classic.joints
+    y = fig.neck.top
+    assert y == pytest.approx(fig.fy(.60))
+    head = [p for _, p in fig.head.ring(y, 144)]
+    neck = [p for _, p in fig.neck.ring(y, 144)]
+    # Compare support functions in every horizontal direction, not just
+    # the front and side projections: the top rim must be wholly buried.
+    for angle in range(0, 360, 5):
+        a = math.radians(angle)
+        def support(points):
+            return max(p[0]*math.sin(a)+p[2]*math.cos(a) for p in points)
+        assert support(neck) < support(head)
+
+
+def test_smooth_face_planes_and_nostrils_follow_visible_views():
+    fig = build(generate('average_female', 13, {'face': {'nose': 'hooked'}}))
+    for key, view in VIEW_BY_KEY.items():
+        ctx = make_ctx(fig, view, Canvas(2.5, (160, 580)))
+        planes, nose = ctx.new(), ctx.new()
+        _human_face_planes(ctx, planes)
+        _human_nose(ctx, nose)
+        assert bool(planes.els) == (not key.startswith('back'))
+        assert bool(nose.els) == (not key.startswith('back'))

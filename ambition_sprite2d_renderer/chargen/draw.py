@@ -30,7 +30,7 @@ from typing import Dict, List, Tuple
 from .body import Figure
 from .drawkit import SIDES, Ctx, Part, hip_opening, make_ctx, shaded_open_loft, shaded_region, thigh_radius, tube3
 from .geometry import Point, Vec3, View, add3, capsule_band, hull, loft_region, norm3, scale3, sub3, wrap180
-from .family import family_of
+from .family import face_construction, family_of
 from .limbs import arm_profile, calf_profile
 from .svgout import FINE, Canvas, using
 
@@ -255,7 +255,12 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     # opens no gap and leaves no step. It is inked down its sides only (its
     # fill runs past its inked end), so the two read as one neck.
     pt = ctx.new()
-    y_s = nk.top + (nk.bottom - nk.top) * NECK_SLEEVE
+    sleeve_top = nk.top
+    if fig.species == "human" and face_construction(fig.spec) == "smooth":
+        # A deeper buried socket must not shorten the visible rotating
+        # neck overlap relative to the existing animation rig.
+        sleeve_top = fig.fy(.70)
+    y_s = sleeve_top + (nk.bottom - sleeve_top) * NECK_SLEEVE
     if fig.anatomical_neck:
         # Match the lower neck paint, and let the uninked fill overlap the
         # split. At rest there is no dark horizontal band across the neck.

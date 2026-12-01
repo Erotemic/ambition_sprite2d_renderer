@@ -1,13 +1,13 @@
 # A resident made by the character generator; see targets/characters/townsfolk.py.
-# Nikobolt Tesseract, an inventor who lives in peace in the Science
+# Nicholas Tezla, an inventor who lives in peace in the Science
 # dimension. The generator places him and hand-drawn art draws him
-# (data/overlays/nikobolt_tesseract.overlay.svg): the head, hair and
+# (data/overlays/nikobolt_tezla.overlay.svg): the head, hair and
 # moustache, the frock coat over a waistcoat, and the hands.
 schema: ambition-chargen-v1
-name: Nikobolt Tesseract
+name: Nicholas Tezla
 base: slim_male
 seed: 1
-overlay: nikobolt_tesseract
+overlay: nikobolt_tezla
 body:
   height_cm: 188
   age: 0.45
@@ -48,7 +48,7 @@ outfit:
   accent_color: '#1a1a22'
 game:
   character_id: npc_science_nikobolt
-  description: Nikobolt Tesseract parodies Nikola Tesla (1856-1943), a Serbian-American inventor of alternating-current
+  description: Nicholas Tezla parodies Nikola Tesla (1856-1943), a Serbian-American inventor of alternating-current
     systems. He is a sympathetic parody, a peaceful inventor in the Science dimension; in the lore his inventions were
     taken and used by others (the lightning of the evil dimension), and he is not a villain. Visual sources are the
     well-known portraits of Tesla - tall and thin, hair parted in the middle and combed back, a neat moustache, a high

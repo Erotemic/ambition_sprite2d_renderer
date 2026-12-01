@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1600mm" height="600mm" viewBox="0 0 1600 600" data-overlay-ref="height:188 head:30.5970 trunk:55.1103 leg:88.8300">
-<!-- Hand-drawn overlay art for Nikobolt Tesseract (chargen/overlay.py). A silver pin with a minus sign (a negative
+<!-- Hand-drawn overlay art for Nicholas Tezla (chargen/overlay.py). A silver pin with a minus sign (a negative
      charge) is on the knot of his bow tie; Coulomba carries the plus. Each group draws one rig part of one
      view, in SVG units with its anchor joint at (0, 0); its transform only places it over the chargen SVG
      for an editor. -->

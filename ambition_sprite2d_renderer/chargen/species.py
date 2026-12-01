@@ -23,8 +23,8 @@ import math
 from dataclasses import dataclass, field
 from typing import Dict, List, Tuple
 
-from .family import family_of
-from .geometry import Loft, RingKey, gauss, smoothstep, wrap180
+from .family import face_construction, family_of
+from .geometry import Loft, RingKey, gauss, lerp, interp_knots, monotone_segment, smoothstep, wrap180
 
 SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl", "nautilus")
 #: A species' head height against a human's of the same build.
@@ -94,6 +94,8 @@ class HeadModel:
     #: The skull that hair and hats sit on and the neck goes under, when it
     #: is not the whole head (a long snout runs forward of it).
     skull_keys: List[RingKey] | None = None
+    #: Whether the loft should use shape-preserving interpolation between keys.
+    shape_preserving: bool = False
 
 
 def _rows(fy, hh: float, rows) -> List[RingKey]:
@@ -108,43 +110,71 @@ def _human(fig) -> HeadModel:
     hh = fig.hh
     jaw = s.face.jaw
     jw = s.face.jaw_width
+    construction = face_construction(s)
+    anatomical = construction in ("anatomical", "smooth")
     rows = [
-        (0.00, 0.0, 0.0, 0.0, -0.04),
-        (0.13, 0.355, 0.38, 0.44, -0.04),
-        (0.24, 0.395, 0.425, 0.48, -0.035),
-        (0.38, 0.405, 0.44, 0.47, -0.02),
-        (0.50, 0.395, 0.43, 0.42, 0.0),
-        (0.62, 0.375, 0.415, 0.33, 0.0),
-        (0.74, 0.35, 0.39, 0.3, 0.01),
-        (0.86, 0.3, 0.36, 0.27, 0.02),
-        (0.95, 0.22, 0.32, 0.25, 0.03),
-        (1.00, 0.1, 0.28, 0.22, 0.04),
+        (0.00, 0.0, 0.0, 0.0, -0.04, 2.0),
+        (0.13, 0.355, 0.38, 0.44, -0.04, 2.0),
+        (0.24, 0.395, 0.425, 0.48, -0.035, 2.0),
+        (0.38, 0.405, 0.44, 0.47, -0.02, 2.0),
+        (0.50, 0.395, 0.43, 0.42, 0.0, 2.0),
+        (0.62, 0.375, 0.415, 0.33, 0.0, 2.0),
+        (0.74, 0.35, 0.39, 0.3, 0.01, 2.0),
+        (0.86, 0.3, 0.36, 0.27, 0.02, 2.0),
+        (0.95, 0.22, 0.32, 0.25, 0.03, 2.0),
+        (1.00, 0.1, 0.28, 0.22, 0.04, 2.0),
     ]
+    smooth = construction == "smooth"
+    if smooth:
+        # A denser, smoother skull profile so bald heads read as a continuous
+        # volume rather than a stack of planes. The cranium is fuller through
+        # the temple and crown, and the jaw tapers with more intermediate keys.
+        rows = [
+            (0.00, 0.0, 0.0, 0.0, -0.055, 2.0),
+            (0.008, 0.055, 0.062, 0.070, -0.055, 2.0),
+            (0.030, 0.130, 0.146, 0.162, -0.055, 2.0),
+            (0.07, 0.209, 0.232, 0.257, -0.055, 2.0),
+            (0.15, 0.310, 0.347, 0.382, -0.050, 2.0),
+            (0.24, 0.374, 0.405, 0.455, -0.044, 2.0),
+            (0.34, 0.403, 0.433, 0.482, -0.034, 2.0),
+            (0.44, 0.406, 0.435, 0.466, -0.019, 2.0),
+            (0.54, 0.394, 0.426, 0.418, -0.006, 2.0),
+            (0.64, 0.371, 0.405, 0.346, 0.007, 2.0),
+            (0.74, 0.334, 0.365, 0.277, 0.031, 2.04),
+            (0.84, 0.284, 0.292, 0.205, 0.087, 2.10),
+            (0.91, 0.230, 0.228, 0.145, 0.134, 2.10),
+            (0.96, 0.164, 0.148, 0.080, 0.171, 2.0),
+            (0.985, 0.108, 0.085, 0.042, 0.202, 2.0),
+            (1.00, 0.049, 0.036, 0.017, 0.224, 2.0),
+        ]
     out = []
-    for f, rx, rzf, rzb, cz in rows:
+    for f, rx, rzf, rzb, cz, sq in rows:
         if f >= 0.6:
             t = smoothstep(0.6, 0.86, f)
             if jaw == "square":
-                rx += {0.62: 0.0, 0.74: 0.01, 0.86: 0.03, 0.95: 0.05, 1.0: 0.06}.get(f, 0.0)
+                if smooth:
+                    rx += interp_knots(f, ((.60, 0.), (.74, .014), (.84, .030), (.96, .035), (1., .018)))
+                else:
+                    rx += {0.62: 0.0, 0.74: 0.01, 0.86: 0.03, 0.95: 0.05, 1.0: 0.06}.get(f, 0.0)
             elif jaw == "pointed":
-                rx -= {0.74: 0.02, 0.86: 0.05, 0.95: 0.06, 1.0: 0.05}.get(f, 0.0)
+                if smooth:
+                    rx -= interp_knots(f, ((.60, 0.), (.74, .018), (.84, .040), (.96, .040), (1., .014)))
+                else:
+                    rx -= {0.74: 0.02, 0.86: 0.05, 0.95: 0.06, 1.0: 0.05}.get(f, 0.0)
             elif jaw == "wide":
-                rx += 0.03 * t
+                rx += 0.034 * t if smooth else 0.03 * t
             rx *= 1.0 + (jw - 1.0) * (0.4 + 0.6 * t)
-        # Round the lower jaw in depth as well as in width. The final
-        # ring approaches the chin, rather than leaving a flat slice all
-        # the way back toward the neck. Keep the upper skull and ears fixed.
         rounding = s.face.jaw_roundness * smoothstep(0.74, 1.0, f)
         if rounding:
-            rx *= 1.0 - 0.20 * rounding
-            cz += 0.17 * rounding
-            rzf *= 1.0 - 0.68 * rounding
-            rzb *= 1.0 - 0.82 * rounding
+            rx *= 1.0 - (0.17 if smooth else 0.20) * rounding
+            cz += (0.045 if smooth else 0.17) * rounding
+            rzf *= 1.0 - (0.30 if smooth else 0.68) * rounding
+            rzb *= 1.0 - (0.40 if smooth else 0.82) * rounding
         if jaw == "long":
-            rx *= 0.95
+            rx *= 0.965 if smooth else 0.95
         if not fig.female and 0.3 < f < 0.95:
-            rx *= 1.02
-        out.append((f, rx, rzf, rzb, cz, 2.0))
+            rx *= 1.018 if smooth else 1.02
+        out.append((f, rx, rzf, rzb, cz, sq))
     nose = s.face.nose
     F = family_of(s).face
     layout = {
@@ -153,9 +183,8 @@ def _human(fig) -> HeadModel:
         "nose_tip_f": {"long": 0.655, "button": 0.6, "upturned": 0.605}.get(nose, 0.63), "mouth_f": 0.77,
         "mouth_alpha": 16.5 * s.face.mouth_width * (0.95 if fig.female else 1.0) * F.mouth, "nose": "human", "pupil": "round",
     }
-    if s.face.construction == "anatomical":
-        # The orbital openings lie on the front of the face rather than
-        # wrapping far around its sides. Keep the skull, hair fit and joints.
+    if anatomical:
+        # Eyes and brows sit more on the facial plane and less around the side.
         layout["eye_alpha"] = 20.0 * s.face.eye_spacing
         layout["eye_w"] *= .88
         layout["iris"] *= .84
@@ -163,17 +192,24 @@ def _human(fig) -> HeadModel:
         layout["mouth_f"] += .006
         layout["mouth_alpha"] *= 1.12
     skull = _rows(fig.fy, hh, out)
-    if s.face.construction == "anatomical":
-        # A slightly flatter front cross-section through the orbital and
-        # cheek region. Vary the whole ring, not a local eye socket bump.
+    if anatomical:
         face_rows = []
         for f, rx, rzf, rzb, cz, sq in out:
-            w = gauss(f, .48, .17) * smoothstep(.23, .38, f)
-            face_rows.append((f, rx * (1-.085*w), rzf * (1-.095*w),
-                              rzb * (1-.085*w), cz, 2.0 + 1.35*w))
-        model = HeadModel("human", _rows(fig.fy, hh, face_rows), [], layout, skull_keys=skull)
+            if smooth:
+                w = gauss(f, .49, .18) * smoothstep(.20, .38, f)
+                face_rows.append((f, rx * (1-.055*w), rzf * (1-.066*w),
+                                  rzb * (1-.042*w), cz, sq + .48*w))
+            else:
+                w = gauss(f, .48, .17) * smoothstep(.23, .38, f)
+                face_rows.append((f, rx * (1-.085*w), rzf * (1-.095*w),
+                                  rzb * (1-.085*w), cz, 2.0 + 1.35*w))
+        model = HeadModel("human", _rows(fig.fy, hh, face_rows), [], layout,
+                          skull_keys=skull, shape_preserving=smooth)
     else:
         model = HeadModel("human", skull, [], layout)
+    if smooth:
+        layout["nose_tip_f"] = {"button": .612, "upturned": .61, "long": .66,
+                                "hooked": .65, "broad": .635}.get(nose, .637)
     model.bumps = _human_bumps(fig, layout)
     return model
 
@@ -195,9 +231,31 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
     brow = (0.010 + (0.012 if male else 0.0)) * (0.8 + 0.4 * s.face.brow_weight)
     a["nose_width"] = width
     sculpt = s.face.relief
-    anatomical = s.face.construction == "anatomical"
+    smooth = face_construction(s) == "smooth"
+    anatomical = face_construction(s) in ("anatomical", "smooth")
     # Strengthen forward projection without expanding the hair-bearing skull.
     length *= 1.0 + 0.42 * sculpt
+
+    ridge = {
+        "straight": (.12, .40, .68, .89, 1.),
+        "long": (.12, .36, .66, .91, 1.),
+        "hooked": (.22, .62, .98, 1.06, .93),
+        "button": (.04, .13, .30, .74, 1.),
+        "upturned": (.06, .20, .43, .83, 1.),
+        "broad": (.09, .31, .59, .87, 1.),
+    }[nose]
+    extent = length * {"straight": .87, "long": .91, "hooked": .98,
+                       "button": .78, "upturned": .80, "broad": .84}[nose]
+    knots = tuple(zip((0., .24, .49, .73, .90, 1.), (0., *ridge)))
+
+    def bridge_profile(t: float) -> float:
+        for i, (x1, y1) in enumerate(knots[:-1]):
+            x2, y2 = knots[i+1]
+            if t <= x2:
+                x0,y0 = knots[max(0,i-1)]
+                x3,y3 = knots[i+2] if i+2<len(knots) else (1.1,y2)
+                return monotone_segment(x0,x1,x2,x3,y0,y1,y2,y3,(t-x1)/(x2-x1))
+        return ridge[-1]
 
     def f_of(y: float) -> float:
         return (y - fig.crown) / hh
@@ -213,6 +271,29 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
             # triangular profile or squeeze the eye apertures.
             gate = 1.0 - smoothstep(28., 45., abs(al))
             return hh * gate * .047 * gauss(f, tip_f-.072, .075) * gauss(al, 0., 7.5)
+        if smooth:
+            # Shape-specific ridge and rounded tip, with a continuous root
+            # and underside. These are sagittal profiles, not six painted
+            # nose symbols. Angles are in the head's own coordinates.
+            start = bridge_f - .055
+            stop = tip_f + .076
+            if not start < f < stop or abs(al) >= 44:
+                return 0.
+            if f <= tip_f:
+                t = (f-start)/(tip_f-start)
+                prof = extent * bridge_profile(t)
+                sigma = lerp(5.0, 9.5*width, smoothstep(.25, 1., t))
+            else:
+                t = (f-tip_f)/(stop-tip_f)
+                # Round the lower bulb into the columella; turned-up noses
+                # return earlier, hooked noses retain a lower tip.
+                end = {"upturned": .68, "button": .78, "hooked": 1.0}.get(nose, .90)
+                prof = extent * ridge[-1] * (1-smoothstep(0., end, t))
+                sigma = lerp(9.5*width, 7.0*width, t)
+            gate = smoothstep(start, tip_f-.025, f) * (1-smoothstep(tip_f+.022, stop, f))
+            wings = .023*width * gate * gauss(f, tip_f+.023, .026) * (
+                gauss(al, 10.5*width, 5.5) + gauss(al, -10.5*width, 5.5))
+            return hh*(prof*gauss(al, 0., sigma)+wings)*(1-smoothstep(32.,44.,abs(al)))
         if anatomical:
             start = bridge_f - .045
             if abs(al) > 40 or not start < f < base_f + .018:
@@ -260,8 +341,8 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
         lips = 0.6 + 0.6 * s.face.lips
         v += 0.016 * lips * gauss(f, mf - 0.022, 0.018) * gauss(al, 0.0, 17.0)
         v += 0.019 * lips * gauss(f, mf + 0.028, 0.02) * gauss(al, 0.0, 15.0)
-        v += 0.026 * s.face.chin * gauss(f, 0.925, 0.045) * gauss(al, 0.0, 22.0)
-        v += 0.010 * gauss(f, 0.55, 0.06) * (gauss(al, 48.0, 18.0) + gauss(al, -48.0, 18.0))
+        v += (0.018 if smooth else 0.026) * s.face.chin * gauss(f, 0.925, 0.045) * gauss(al, 0.0, 22.0)
+        v += (0.006 if smooth else 0.010) * gauss(f, 0.55, 0.06) * (gauss(al, 48.0, 18.0) + gauss(al, -48.0, 18.0))
         if sculpt:
             # A shallow orbit and cheekbone are relief on the same head
             # surface used for eyes, freckles and the profile silhouette.
@@ -857,11 +938,11 @@ def head_model(fig) -> HeadModel:
 
 
 def skull_loft(model: HeadModel) -> Loft:
-    return Loft(list(model.skull_keys or model.keys))
+    return Loft(list(model.skull_keys or model.keys), shape_preserving=model.shape_preserving)
 
 
 def head_loft(model: HeadModel) -> Loft:
-    return Loft(list(model.keys), list(model.bumps))
+    return Loft(list(model.keys), list(model.bumps), shape_preserving=model.shape_preserving)
 
 
 __all__ = ["ALBINO", "COATS", "COATS_BY_SEX", "HEAD_SCALE", "HeadModel", "SPECIES", "head_loft", "head_model", "skull_loft"]

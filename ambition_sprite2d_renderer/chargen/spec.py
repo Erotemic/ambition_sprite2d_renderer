@@ -198,9 +198,9 @@ class Face:
     #: Round the underside of the jaw toward the chin in three dimensions.
     #: Zero retains the original loft; one gives a fully tapered chin.
     jaw_roundness: float = 0.0
-    #: Alternative human facial construction: deeper, more frontal orbital
-    #: surfaces, projected eyelids, and integrated lip planes.
-    construction: str = "classic"
+    #: Auto selects the family default. Smooth uses the rounded skull and
+    #: integrated ears. Anatomical and classic retain their earlier geometry.
+    construction: str = "auto"
 
 
 @dataclass
@@ -483,7 +483,7 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("face", "expression_profile"): "",
     ("face", "relief"): 0.0,
     ("face", "jaw_roundness"): 0.0,
-    ("face", "construction"): "classic",
+    ("face", "construction"): "auto",
     ("hair", "ornaments"): 0,
     ("hair", "ornament_color"): "",
     ("outfit", "trim_color"): "",
@@ -612,7 +612,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "head.scute_rows": SCUTE_ROWS,
     "head.horn_style": HORN_STYLES,
     "face.makeup": MAKEUPS,
-    "face.construction": ("classic", "anatomical"),
+    "face.construction": ("auto", "smooth", "classic", "anatomical"),
     "outfit.motif": MOTIFS,
     "outfit.obi_knot": OBI_KNOTS,
     "outfit.shoe_style": SHOE_STYLES,

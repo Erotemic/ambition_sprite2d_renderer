@@ -22,7 +22,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Dict, Optional, Tuple
 
-from .family import family_of
+from .family import face_construction, family_of
 from .bust import BustVolume
 from .neck import neck_and_girdle
 from .geometry import Loft, RingKey, Vec3, add3, gauss, norm3, scale3, wrap180
@@ -196,6 +196,18 @@ def build(spec: CharacterSpec) -> Figure:
     base = RingKey(y_nb + 1.5 * k, neck_r * 1.04, neck_r, neck_r * 1.2, 0.0, -0.05 * hh, 2.0)
     if fig.model.neck_f is None:
         top = RingKey(chin - 0.3 * hh, neck_r * 0.92, neck_r * 0.85, neck_r * 1.2, 0.0, -0.05 * hh, 2.0)
+        if species == "human" and face_construction(spec) == "smooth":
+            # The neck is an embedded socket, not a tube starting on the
+            # narrowing jaw. In particular a heavy neck's rear rim must
+            # not stick out of the occiput in profile. Keep the original
+            # head pivot (below), independent of this art-only overlap.
+            y = fig.fy(.60)
+            r = fig.head.section(y)
+            back = max(top.cz-top.rzb, r.cz-r.rzb+.035*hh)
+            front = min(top.cz+top.rzf, r.cz+r.rzf-.045*hh)
+            center = (front+back)/2
+            top = RingKey(y, min(top.rx, .74*r.rx), front-center, center-back,
+                          0., center, 2.)
     else:
         # The neck goes INTO the head: its top ring sits inside the head's
         # ring where it enters, so from every side the head covers its end.

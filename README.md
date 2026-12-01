@@ -869,7 +869,7 @@ measures of the figure it was drawn on), so it grows with a taller character
 or a longer trunk. A group's own `transform` only places it over the
 generated SVG in an editor. A left view is the mirror of its right twin. A
 spec without an overlay does not write the field; the studio switches it
-(`overlay`). Nikobolt Tesseract (`data/townsfolk/science_nikobolt.chargen.yaml`)
+(`overlay`). Nicholas Tezla (`data/townsfolk/science_nikobolt.chargen.yaml`)
 is drawn this way.
 
 **How a character is drawn.** `body.py` turns a spec into 3D joints and

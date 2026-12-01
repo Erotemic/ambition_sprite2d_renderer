@@ -25,11 +25,11 @@ from .body import Figure
 from .drawkit import SIDES, Ctx, Part, all_of, dark_of, insignia, shaded_region, surface_line, visible
 from .face import EMOTIONS, TALKING, VISEMES, Expression, brows_part, eyes_part, expression_palette, mouth_part, with_viseme
 from .geometry import Loft, Point, RingKey, Vec3, add3, capsule, capsule_band, clip_convex, column_bands, cross3, ellipse3, gauss, hull, interp_knots, lerp, loft_region, norm3, scale3, smoothstep, sub3, View, wrap180
-from .family import family_of
-from .svgout import FINE, INK, Paint, light, luminance, mix, shade, style
+from .family import face_construction, family_of
+from .svgout import FINE, INK, Paint, light, luminance, mix, shade, style, simplify
 
 def _anatomical(fig: Figure) -> bool:
-    return fig.species == "human" and fig.spec.face.construction == "anatomical"
+    return fig.species == "human" and face_construction(fig.spec) in ("anatomical", "smooth")
 
 
 # ---- skull and ears ---------------------------------------------------------------------------
@@ -38,18 +38,34 @@ def _anatomical(fig: Figure) -> bool:
 def _human_ear(fig: Figure, sgn: float) -> Tuple[List[Vec3], List[Vec3]]:
     s = fig.spec.face
     hh = fig.hh
-    y = fig.fy(0.535)
-    p = math.radians(6.0 + 26.0 * s.ear_angle)
-    base = fig.skull.point(sgn * 98.0, y, -0.02 * hh)
+    smooth = face_construction(fig.spec) == "smooth"
+    y = fig.fy(0.535 if not smooth else 0.525)
+    p = math.radians((6.0 + 26.0 * s.ear_angle) if not smooth else (2.0 + 20.0 * s.ear_angle))
+    base_angle = sgn * (98.0 if not smooth else 103.0)
+    base = fig.skull.point(base_angle, y, -0.02 * hh if not smooth else -0.006 * hh)
     u = (sgn * math.sin(p), 0.0, -math.cos(p))
-    h = 0.29 * hh * s.ears
-    w = 0.15 * hh * s.ears
-    c = add3(base, scale3(u, w * 0.45))
+    h = (0.29 if not smooth else 0.255) * hh * s.ears
+    w = (0.15 if not smooth else 0.132) * hh * s.ears
+    c = add3(base, scale3(u, w * (0.45 if not smooth else 0.30)))
     outer = ellipse3(c, (0.0, 1.0, 0.0), u, h / 2.0, w / 2.0, 16)
     root = [add3(base, (0.0, d, 0.0)) for d in (-h * 0.35, 0.0, h * 0.35)]
     inner = [add3(c, add3(scale3((0.0, 1.0, 0.0), h / 2 * 0.55 * math.cos(t)), scale3(u, w / 2 * 0.5 * math.sin(t))))
              for t in (math.radians(a) for a in range(-110, 120, 25))]
-    if _anatomical(fig):
+    if smooth:
+        # Tuck the ear closer into the cranial mass, narrow the helix, and make
+        # the lobule / inner ridge read more like an ear seated in the head than
+        # a separate leaf stuck to the side plane.
+        c = add3(base, add3(scale3(u, w * 0.22), (0.0, -0.01 * hh, 0.0)))
+        contour = ((-.26,-.41),(.01,-.50),(.24,-.39),(.33,-.16),
+                   (.30,.06),(.20,.29),(.01,.44),(-.19,.39),(-.29,.15),(-.31,-.13))
+        def ear_point(a, b):
+            return add3(c, add3(scale3(u, a*w), (0.0,b*h,0.0)))
+        outer = [ear_point(a,b) for a,b in contour]
+        inner = [ear_point(a,b) for a,b in ((-.13,-.24),(.05,-.29),(.18,-.20),(.16,-.03),(.07,.11),(-.02,.20),(.03,.30))]
+        # Broaden the root so the ear blends into the skull rather than reading
+        # as a narrow stalk.
+        root = [ear_point(-.18,-.26), ear_point(-.24, .02), ear_point(-.17,.27)]
+    elif _anatomical(fig):
         # A narrower helix, tapered lobule, and C-shaped inner ridge. The
         # ear sits on the same skull attachment instead of a separate oval.
         contour = ((-.34,-.44),(.12,-.53),(.43,-.35),(.46,-.05),
@@ -447,12 +463,76 @@ def face_skin(ctx: Ctx) -> str:
     return PAINT if painted(ctx) else ctx.skin
 
 
+def _smooth_head_surface(ctx: Ctx, pt: Paint, skin: str) -> None:
+    """High-resolution silhouette and restrained cel shading of the head.
+
+    Only the smooth human mode uses this. The sampled 3D surface still
+    determines every landmark; SVG curves remove tiny ring-sampling facets.
+    """
+    hd, view, hh = ctx.fig.head, ctx.view, ctx.fig.hh
+    step = hh / 110
+    polys = loft_region(view, hd, hd.top, hd.bottom, step=step)
+    pt.region([simplify(poly, tol=.018) for poly in polys], skin, smooth=True)
+    bands = column_bands(view, hd, hd.top, hd.bottom, None, side="left",
+                         frac=.17, cap=.14*hh, step=step)
+    pt.flat(bands, shade(skin, .15))
+    if luminance(skin) < .24:
+        # A broad warm light plane makes deep skin readable without a white
+        # rim or a disconnected highlight spot.
+        bands = column_bands(view, hd, hd.top, hd.bottom, None, side="right",
+                             frac=.12, cap=.075*hh, step=step)
+        pt.flat(bands, light(skin,.085))
+
+
+def _smooth_face_planes(ctx: Ctx, pt: Paint) -> None:
+    """Connected cheek/jaw and nasal planes, projected on the actual head."""
+    fig, view, hd = ctx.fig, ctx.view, ctx.fig.head
+    if view.c < -.05:
+        return
+    skin = face_skin(ctx)
+    tip = fig.face["nose_tip_f"]
+    w = fig.face["nose_width"]
+    # Under the jaw, shade only the receding plane, not the entire cheek.
+    def jaw(a, y):
+        f = (y-fig.crown)/fig.hh
+        boundary = interp_knots(f, ((.68, 165),(.80,105),(.91,63),(1.,24)))
+        return abs(wrap180(a))-boundary
+    pt.flat(loft_region(view,hd,fig.fy(.68),hd.bottom,jaw,step=fig.hh/95), shade(skin,.09))
+    # A narrow bridge-side plane meets the underside. It follows the
+    # shape-specific tip and wing width; never add a second nose outline.
+    side = -1 if view.s >= 0 else 1
+    start = fig.face["brow_f"]+.065
+    def nose_side(a,y):
+        f=(y-fig.crown)/fig.hh
+        a=side*wrap180(a)/w
+        t=max(0.,min(1.,(f-start)/(tip-start)))
+        left=lerp(4.0,4.4,t)
+        right=lerp(4.1,12.0,t)
+        return min(a-left,right-a,(f-start)*180,(tip+.031-f)*180)
+    # In front/three-quarter view this gives the bridge a defined side. In
+    # profile the silhouette and underside already carry the information.
+    if abs(view.s)<.9:
+        pt.flat(loft_region(view,hd,fig.fy(start),fig.fy(tip+.032),nose_side,
+                            step=fig.hh/150), shade(skin,.075))
+    def under(a,y):
+        f=(y-fig.crown)/fig.hh
+        a=abs(wrap180(a))/w
+        lo=tip+.008+.010*(a/12)**2
+        hi=tip+.047-.012*(a/12)**2
+        return min(12.5-a,(f-lo)*210,(hi-f)*210)
+    pt.flat(loft_region(view,hd,fig.fy(tip),fig.fy(tip+.05),under,
+                        step=fig.hh/170), shade(skin,.17))
+
+
 def _human_face_planes(ctx: Ctx, pt: Paint) -> None:
     """Small cel planes projected from the sculpted human head, below the
     animated eyes/mouth and face marks. No second silhouette or view-specific
     artwork: each landmark lives on the shared facial surface.
     """
     fig, view = ctx.fig, ctx.view
+    if fig.species == "human" and face_construction(fig.spec) == "smooth":
+        _smooth_face_planes(ctx, pt)
+        return
     strength = fig.spec.face.relief
     if fig.species != "human" or not strength or view.c < -0.05:
         return
@@ -545,8 +625,11 @@ def head_parts(ctx: Ctx) -> List[Part]:
         if not front and not upright:
             pt.region([hull(ctx.p(q) for q in outer)], ear_col, smooth=True)
     hd = fig.head
-    shaded_region(ctx, pt, hd, hd.top, hd.bottom, skin,
-                  shade_frac=0.13 if _anatomical(fig) else 0.17, shade_cap=0.12 * hh)
+    if fig.species == "human" and face_construction(fig.spec) == "smooth":
+        _smooth_head_surface(ctx, pt, skin)
+    else:
+        shaded_region(ctx, pt, hd, hd.top, hd.bottom, skin,
+                      shade_frac=0.13 if _anatomical(fig) else 0.17, shade_cap=0.12 * hh)
     _human_face_planes(ctx, pt)
     if model.muzzle_f:
         mf = model.muzzle_f
@@ -582,6 +665,8 @@ def head_parts(ctx: Ctx) -> List[Part]:
                 if _anatomical(fig):
                     pt.flat([[ctx.p(q) for q in inner]], mix(skin, inner_col, .62), smooth=True)
                     pt.line([ctx.p(q) for q in inner[:-1]], ctx.skin_dk, FINE * .66)
+                    if face_construction(fig.spec) == "smooth" and len(inner) >= 4:
+                        pt.line([ctx.p(inner[1]), ctx.p(inner[3])], shade(ctx.skin_dk, 0.08), FINE * .46)
                 else:
                     pt.flat([hull(ctx.p(q) for q in inner)], inner_col, smooth=True)
             if model.ears == "human" and not _anatomical(fig):
@@ -1567,7 +1652,7 @@ def facial_hair_parts(ctx: Ctx) -> List[Part]:
         return min((al - 52.0) * 0.01, (98.0 - al) * 0.01, f - 0.46, 0.86 - f)
 
     col = ctx.hair
-    beard_loft = Loft(list(hd.keys) + [RingKey(fig.fy(1.07), 0.08 * hh, 0.26 * hh, 0.0, 0.0, 0.05 * hh, 2.0)], list(hd.bumps))
+    beard_loft = Loft(list(hd.keys) + [RingKey(fig.fy(1.07), 0.08 * hh, 0.26 * hh, 0.0, 0.0, 0.05 * hh, 2.0)], list(hd.bumps), shape_preserving=hd.shape_preserving)
     if kind == "full_beard" and fig.spec.hair.beard_length > 0:
         length = fig.spec.hair.beard_length
         # Keep the cheek and mouth surface. Extend the chin as one beard,
@@ -2119,6 +2204,19 @@ def _human_nose(ctx: Ctx, pt: Paint) -> None:
         # second full outline. Their ellipsoids are inset into the tip.
         pt.flat([ell(0,y+.027*hh,z+.003*hh,rx*.88,ry*.50,rz*.83)],shade(skin,.17),smooth=True)
         pt.flat([ell(-.026*hh,y-.024*hh,z+.028*hh,rx*.42,ry*.30,rz*.46)],light(skin,.23),smooth=True)
+        return
+    if face_construction(fig.spec) == "smooth":
+        # The surface carries the bridge and tip. Draw short curved nostrils
+        # and only a small wing crease, not a triangular full outline.
+        if ctx.view.c < -.05:
+            return
+        tip, w = fig.face["nose_tip_f"], fig.face["nose_width"]
+        col = mix(face_skin(ctx), shade(face_skin(ctx),.66),.78)
+        for side in (-1.,1.):
+            points=[(side*a*w,fig.fy(tip+f)) for a,f in
+                    ((4.0,.032),(6.0,.027),(8.3,.027),(10.0,.033))]
+            for run in surface_line(ctx,hd,points,out=.035,thresh=.06):
+                pt.line(run,col,.20,smooth=True,fixed=True)
         return
     if fig.spec.face.relief:
         _sculpted_nose(ctx, pt)
