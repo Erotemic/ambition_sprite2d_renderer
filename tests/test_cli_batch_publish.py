@@ -87,6 +87,8 @@ def test_default_adapter_configs_reference_registered_generators():
 
 
 def test_draw_review_rejects_module_target_before_render(monkeypatch, tmp_path):
+    from ambition_sprite2d_renderer.authoring import sheet
+
     config_dir = tmp_path / "review"
     config_dir.mkdir()
     config = config_dir / "pointed_polygon.yaml"
@@ -95,7 +97,7 @@ def test_draw_review_rejects_module_target_before_render(monkeypatch, tmp_path):
     def should_not_render(*args, **kwargs):
         raise AssertionError("rendering started before config validation")
 
-    monkeypatch.setattr(commands, "write_spritesheet", should_not_render)
+    monkeypatch.setattr(sheet, "write_spritesheet", should_not_render)
 
     with pytest.raises(ValueError, match="module-authored") as exc_info:
         commands.draw_review(config_dir, tmp_path / "out")

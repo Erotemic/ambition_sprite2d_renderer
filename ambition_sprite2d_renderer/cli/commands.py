@@ -8,6 +8,7 @@ this module imports nothing from there (one-way: parser -> commands).
 from __future__ import annotations
 
 import argparse
+from functools import cache
 import json
 import os
 import sys
@@ -16,8 +17,6 @@ from typing import List
 
 from ..registry.character_generators import generator_names, get_generator
 from ..profiling import profile
-from .. import read_record
-from ..yaml_io import safe_load
 from ..authoring.canonical import (
     draw_canonical_of,
     render_canonical,
@@ -27,10 +26,6 @@ from ..authoring.canonical import (
 from .console import print_canonical_outputs, print_path, print_paths
 from rich import print as rich_print
 from ..registry import CharacterJob, load_jobs
-from ..authoring.faction_lineup import write_faction_lineup
-from ..devtools.debug_hitboxes import render_debug_overlay
-from ..authoring.sheet import write_spritesheet
-from ..authoring.portrait import write_portrait_gallery
 from ..registry import (
     CATEGORIES,
     DiscoveryReport,
@@ -91,8 +86,10 @@ def _render_progress(message: str) -> None:
 # `configs/` or `configs/review/`. Either way, no edit to this file
 # is required.
 
-_REPORT: DiscoveryReport = discover_all_targets()
-_ALL_TARGETS: dict[str, Target] = _REPORT.targets
+@cache
+def _registry() -> DiscoveryReport:
+    """Discover the full catalog when a command needs it."""
+    return discover_all_targets()
 
 
 def _validate_adapter_jobs(jobs: list[tuple[Path, CharacterJob]]) -> None:
@@ -109,7 +106,7 @@ def _validate_adapter_jobs(jobs: list[tuple[Path, CharacterJob]]) -> None:
 
     problems: list[str] = []
     module_targets = {
-        name for name, target in _ALL_TARGETS.items() if target.kind == "module"
+        name for name, target in _registry().targets.items() if target.kind == "module"
     }
     names = generator_names()
     available = ", ".join(names)
@@ -186,12 +183,13 @@ def _get_target(name: str) -> Target:
     it (typically "no `render()` function") so the user knows *why*
     their file isn't registered, instead of just "unknown target."
     """
-    if name in _ALL_TARGETS:
-        return _ALL_TARGETS[name]
+    report = _registry()
+    if name in report.targets:
+        return report.targets[name]
     # Look for a discovery warning matching this name. Warnings are
     # formatted as "<category>/<stem>: <reason>" so an `endswith` /
     # `:` split is enough to find the relevant one.
-    for line in _REPORT.warnings:
+    for line in report.warnings:
         head, _, reason = line.partition(":")
         if head.endswith(f"/{name}"):
             raise SystemExit(
@@ -203,6 +201,36 @@ def _get_target(name: str) -> Target:
     raise SystemExit(
         f"error: unknown target: {name!r}\n  run `list` to see the registered targets."
     )
+
+
+def _canonical_target(name: str, module: str | None) -> Target:
+    """Load a dedicated target or a named module before full discovery."""
+    from ..registry.discovery import load_module_targets
+
+    if module is None:
+        owners = [(category, name) for category in reversed(CATEGORIES)]
+    else:
+        category, _, stem = module.partition("/")
+        if category not in CATEGORIES or not stem.isidentifier():
+            raise SystemExit("error: --module requires CATEGORY/MODULE")
+        owners = [(category, stem)]
+
+    for category, stem in owners:
+        try:
+            targets = load_module_targets(category, stem)
+        except Exception as error:
+            if module is None:
+                break
+            raise SystemExit(
+                f"error: could not load {module!r} ({type(error).__name__}: {error})"
+            ) from error
+        for target in targets:
+            if target.name == name:
+                return target
+
+    if module is not None:
+        raise SystemExit(f"error: target {name!r} is not registered in {module!r}")
+    return _get_target(name)
 
 
 def sandbox_sprites_dir() -> Path:
@@ -294,6 +322,8 @@ def _render_one_job(
 ) -> List[Path]:
     """One job's sheet and portraits. A module-level function, so a process
     pool can run it."""
+    from ..authoring.sheet import write_spritesheet
+
     _render_progress(f"    [sheet {index}/{total}] {stem}")
     image_out = out_dir / f"{stem}_spritesheet.png"
     manifest_out = out_dir / f"{stem}_spritesheet.yaml"
@@ -345,7 +375,7 @@ def draw_canonicals(
     """
     if adapters_only:
         return write_canonicals(config_dir, out_dir)
-    outputs, warnings = write_gallery(out_dir, _ALL_TARGETS.values())
+    outputs, warnings = write_gallery(out_dir, _registry().targets.values())
     for line in warnings:
         print(f"warning: {line}", file=sys.stderr)
     return outputs
@@ -401,6 +431,8 @@ def draw_character(
     top of ``<out_dir>`` because that's where the runtime asset loader
     looks for them.
     """
+    from ..authoring.sheet import write_spritesheet
+
     config_path = Path(config)
     out_dir = Path(out_dir)
     job = CharacterJob.load(config_path)
@@ -431,6 +463,8 @@ def draw_factions(
     config: str | Path = DEFAULT_FACTION_CONFIG,
     out_dir: str | Path = DEFAULT_ASSET_DIR / "factions",
 ) -> List[Path]:
+    from ..authoring.faction_lineup import write_faction_lineup
+
     return write_faction_lineup(config, out_dir)
 
 
@@ -459,10 +493,17 @@ def _cmd_validate_configs(args: argparse.Namespace) -> int:
 def _cmd_canonical(args: argparse.Namespace) -> int:
     """`canonical [<name>]` — draw one canonical, or the full gallery."""
     if args.target:
-        target = _get_target(args.target)
-        out = draw_canonical_of(target, args.out_dir)
+        target = _canonical_target(args.target, args.module)
+        options = {} if args.look is None else {"look": args.look}
+        try:
+            target.canonical_stem(args.look)
+        except ValueError as error:
+            raise SystemExit(f"error: {error}") from error
+        out = draw_canonical_of(target, args.out_dir, **options)
         print_paths([out])
         return 0
+    if args.module is not None or args.look is not None:
+        raise SystemExit("error: --module and --look require TARGET")
     print_canonical_outputs(
         draw_canonicals(
             args.config_dir,
@@ -482,6 +523,8 @@ def _cmd_draw_character(args: argparse.Namespace) -> int:
     outputs = draw_character(config_path, args.out_dir)
     print_paths(outputs)
     if getattr(args, "debug_hitboxes", False):
+        from ..devtools.debug_hitboxes import render_debug_overlay
+
         # Find the YAML sidecar in the outputs to feed to the
         # overlay. `draw_character` returns it as the third path
         # (canonical, sheet PNG, sheet YAML, optional actor RON).
@@ -508,6 +551,7 @@ def _cmd_draw_factions(args: argparse.Namespace) -> int:
 
 def _cmd_portrait_gallery(args: argparse.Namespace) -> int:
     """Build a visual contact sheet from installed portrait products."""
+    from ..authoring.portrait import write_portrait_gallery
 
     out, warnings = write_portrait_gallery(
         args.source_dir, args.out, columns=args.columns
@@ -557,8 +601,9 @@ def _targets_json() -> dict:
     generators and the discovery warnings."""
     from .. import provenance
 
+    report = _registry()
     targets = {}
-    for name, tgt in sorted(_ALL_TARGETS.items()):
+    for name, tgt in sorted(report.targets.items()):
         row = provenance.target_generator(tgt)
         row["outputs"] = tgt.claimed_install_names()
         from ..publication import definition
@@ -569,7 +614,7 @@ def _targets_json() -> dict:
         "schema": "ambition.sprite_targets.v1",
         "targets": targets,
         "generators": {name: get_generator(name).default_animations() for name in generator_names()},
-        "warnings": list(_REPORT.warnings),
+        "warnings": list(report.warnings),
     }
 
 
@@ -584,8 +629,9 @@ def _cmd_list_targets(args: argparse.Namespace) -> int:
         generator = get_generator(target)
         print(f"  {target}: {', '.join(generator.default_animations())}")
     print("# registered targets (unified — works with render/publish/canonical):")
+    report = _registry()
     by_category: dict[str, list[str]] = {cat: [] for cat in CATEGORIES}
-    for name, tgt in _ALL_TARGETS.items():
+    for name, tgt in report.targets.items():
         by_category.setdefault(tgt.category, []).append(name)
     for category in CATEGORIES:
         names = sorted(by_category.get(category, []))
@@ -593,23 +639,26 @@ def _cmd_list_targets(args: argparse.Namespace) -> int:
             continue
         print(f"  [{category}]")
         for name in names:
+            path = report.targets[name]._config_path
             marker = (
                 "  (runtime)"
-                if category == "characters" and _ALL_TARGETS[name]._config_path is not None and "review" in _ALL_TARGETS[name]._config_path.parts
+                if category == "characters" and path is not None and "review" in path.parts
                 else ""
             )
             print(f"    {name}{marker}")
-    if _REPORT.warnings:
+    if report.warnings:
         print(
             "# warnings (files in targets/ that don't conform to the Target API):",
             file=sys.stderr,
         )
-        for line in _REPORT.warnings:
+        for line in report.warnings:
             print(f"  {line}", file=sys.stderr)
     return 0
 
 
 def _cmd_spritesheet(args: argparse.Namespace) -> int:
+    from ..authoring.sheet import write_spritesheet
+
     job = CharacterJob.load(args.config)
     print_paths(
         write_spritesheet(
@@ -752,6 +801,7 @@ def write_animation_gifs_for_target(
     default so quick-review GIFs never clutter the runtime sprite directory.
     """
     from PIL import Image
+    from ..yaml_io import safe_load
 
     target = _get_target(target_name)
     generated = generated_dir(target.name)
@@ -899,7 +949,7 @@ _TACKON_CATEGORIES = frozenset({"characters", "props", "tiles", "icons"})
 def _module_target_names() -> list[str]:
     """Names of every module-authored (non-config) target, sorted."""
     return sorted(
-        name for name, t in _ALL_TARGETS.items() if getattr(t, "kind", None) == "module"
+        name for name, t in _registry().targets.items() if t.kind == "module"
     )
 
 
@@ -907,7 +957,7 @@ def _portrait_target_names() -> list[str]:
     """Every character target that publishes the portrait product."""
     return sorted(
         name
-        for name, target in _ALL_TARGETS.items()
+        for name, target in _registry().targets.items()
         if target.category == "characters" and target.supports_portraits
     )
 
@@ -974,7 +1024,7 @@ def _bulk_over(
     op: "callable",
 ) -> int:
     """Run an operation over targets with durable elapsed/ETA reporting."""
-    for line in _REPORT.warnings:
+    for line in _registry().warnings:
         print(f"discovery warning: {line}", file=sys.stderr)
 
     names = list(target_names)
@@ -1118,6 +1168,8 @@ def _cmd_debug_hitboxes(args: argparse.Namespace) -> int:
     after a render to verify the boxes line up with the visible
     body / strike pose.
     """
+    from ..devtools.debug_hitboxes import render_debug_overlay
+
     yaml_path = _resolve_sheet_yaml(args.yaml_or_target)
     if yaml_path is None:
         print(
@@ -1192,7 +1244,7 @@ def _cmd_ultrapack(args: argparse.Namespace) -> int:
         )
     else:
         pack = ultrapack(
-            list(_ALL_TARGETS.values()),
+            list(_registry().targets.values()),
             scale=args.scale,
             min_frame_px=args.min_frame_px,
             page_size=args.page_size,

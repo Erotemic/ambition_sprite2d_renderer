@@ -210,6 +210,16 @@ uv run ambition-sprite2d-renderer audit-poses <target>     # geometry-only rig p
 `python -m ambition_sprite2d_renderer ...` is also supported by a complete
 checkout, but the console entry point above is the recommended authoring loop.
 
+A canonical request uses a dedicated target module when its name matches
+the target. For a target in a shared module, give the module with
+`--module`. Use `--look` to draw a declared review look.
+
+```bash
+uv run ambition-sprite2d-renderer canonical cactus_cat
+uv run ambition-sprite2d-renderer canonical ninja_heavy_eye_band --module characters/ninja_heavy
+uv run ambition-sprite2d-renderer canonical ninja_heavy --look iron_lotus
+```
+
 **Generator-pipeline commands** (take config paths or have unique semantics):
 
 ```bash

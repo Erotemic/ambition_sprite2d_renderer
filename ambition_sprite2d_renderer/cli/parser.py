@@ -159,6 +159,8 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     _add_optional_target_arg(p)
+    p.add_argument("--module", metavar="CATEGORY/MODULE", help="Load the module that defines TARGET.")
+    p.add_argument("--look", metavar="LOOK", help="Draw a named canonical look of TARGET.")
     _add_config_dir_args(
         p,
         config_default=DEFAULT_CONFIG_DIR,

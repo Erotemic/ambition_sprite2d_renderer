@@ -1004,6 +1004,22 @@ not implicitly render every clip or publish the runtime bundle. Keep previews,
 canonical stills, portrait renders (native resolution), full gameplay products,
 and installed/published products distinct. Fast review is not publication evidence.
 
+The CLI loads the full catalog when a command needs it. A canonical
+request can load the dedicated target module or an explicit shared
+module. `single` loads the generator in its config. `--look` uses the
+target's named canonical hook. Cactus Cat and Ninja Bruiser render when
+NumPy, resvg, Qt, the packer, and the history modules are unavailable.
+
+In five cold processes per case, the median time for Cactus Cat falls
+from 1.03 to 0.13 s. Peak RSS falls from 119 to 33 MiB. The number of
+target modules falls from 839 to two. Ninja Bruiser with its module
+selected falls from 1.00 to 0.14 s and loads five target modules.
+Sandbag's config frame falls from 1.02 to 0.18 s and loads four.
+The three images match. All 1,936 checked catalog entries and the
+unqualified grouped and config stills match. The 48 Gargoyle and
+Ninja Bruiser publication files and all 66 maintained lineage
+images and provenance records match.
+
 **Sanic and Super Sanic, 2026-12-01.** A cold canonical request paints
 one frame. The previous path also painted 168 frames for the gameplay
 body bounds. The still uses the same frame and crop settings as the
