@@ -1,5 +1,6 @@
 """Publication history is not part of the active manifest working set."""
 from types import SimpleNamespace
+import json
 
 import pytest
 
@@ -53,6 +54,20 @@ def test_history_reuse_is_deterministic_and_checks_payloads(tmp_path):
     assert stats["history_reused"] == 1 and stats["history_invalid"] == 1
     assert set(reopened._bundles) == {stale}
     assert reopened.selected() == selected
+
+
+def test_history_reads_other_layouts_and_skips_unrelated_units(tmp_path):
+    store = Store(tmp_path / "store")
+    match = accept(store, tmp_path, "one", b"current", recipe())
+    unrelated = accept(store, tmp_path, "two", b"other", recipe())
+    manifest = store.root / "bundles" / match / "manifest.json"
+    manifest.write_text(json.dumps(json.loads(manifest.read_text())))
+    assert store.history_unit_hint(match) is None
+    assert store.history_unit_hint(unrelated) == "target:two"
+
+    reused, pending, _, stats = select(Store(store.root), store.selected(), names=("one", "missing"))
+    assert reused == {"target:one": match} and pending == ["missing"]
+    assert stats["history_reused"] == 1 and stats["history_unrelated"] == 1
 
 
 def test_loose_and_possibly_stale_modes(tmp_path):

@@ -138,6 +138,26 @@ class Store:
             yield from sorted(path.name for path in directory.iterdir()
                               if len(path.name) == 64 and all(c in "0123456789abcdef" for c in path.name))
 
+    def history_unit_hint(self, key: str) -> str | None:
+        """Read the unit at the end of a manifest written by `write_json`.
+
+        Use keys from `historical_keys`. Return no hint for a different
+        layout. Call `bundle` to verify a candidate before use.
+        """
+        with (self.root / "bundles" / key / "manifest.json").open("rb") as stream:
+            end = stream.seek(0, os.SEEK_END)
+            stream.seek(max(0, end - 1024))
+            tail = stream.read()
+        prefix = b' "unit": '
+        lines = tail.split(b"\n")
+        if len(lines) < 4 or lines[-2:] != [b"}", b""] or not lines[-3].startswith(prefix):
+            return None
+        try:
+            unit = json.loads(lines[-3][len(prefix):])
+        except (ValueError, UnicodeError):
+            return None
+        return unit if isinstance(unit, str) else None
+
     def accept(self, unit: str, files: dict[str, tuple[Path, str, str]], recipe: dict | None,
                *, parents: dict[str, str] | None = None, roots: list[str] | None = None) -> str:
         """Accept only the exact members supplied by a completed producer."""

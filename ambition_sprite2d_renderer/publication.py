@@ -420,7 +420,7 @@ def select_reusable(store, selected, names, report, sources, chain, hashes, mode
     Scan history at most once, only if a unit still needs a bundle. Keep one
     historical manifest at a time, even when no matching recipe exists.
     """
-    stats = {"selected_checked": 0, "history_checked": 0, "history_invalid": 0,
+    stats = {"selected_checked": 0, "history_checked": 0, "history_unrelated": 0, "history_invalid": 0,
              "history_reused": 0, "history_seconds": 0.0}
     count = None
     if mode in {BuildMode.LOOSE, BuildMode.POSSIBLY_STALE}:
@@ -479,6 +479,10 @@ def select_reusable(store, selected, names, report, sources, chain, hashes, mode
                 continue
             stats["history_checked"] += 1
             try:
+                hint = store.history_unit_hint(key)
+                if hint is not None and hint not in unresolved:
+                    stats["history_unrelated"] += 1
+                    continue
                 manifest = store.bundle(key, cache=False)
             except (ValueError, OSError):
                 stats["history_invalid"] += 1

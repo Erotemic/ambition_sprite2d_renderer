@@ -101,6 +101,7 @@ def test_a_new_history_store_can_fetch_sources_and_prepare_a_recorded_look(recor
     source, sha, cache = recorded_source
     for segment in store.SEGMENTS[:3]:
         store.git(source, 'update-ref', segment.ref, sha)
+    store.git(source, 'update-ref', 'refs/epochs/ambition_music_renderer/000/heads/main', sha)
     monkeypatch.setattr(store, 'HISTORY_URL', str(source))
     destination = cache.parent / 'fresh-store'
     store.fetch(destination, active_ambition=source, active_renderer=source)
