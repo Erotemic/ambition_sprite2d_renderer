@@ -1,15 +1,15 @@
 {
   "schema": "llm-resource-tally/v3",
-  "through": "2026-12-01T08:48:37.028430+00:00",
-  "ledger_rows": 1066,
-  "commits_accounted": 824,
-  "turns": 192770,
+  "through": "2026-12-01T09:03:17.225105+00:00",
+  "ledger_rows": 1068,
+  "commits_accounted": 826,
+  "turns": 192839,
   "tokens": {
-    "input": 75657192,
+    "input": 75793000,
     "cache_write": 508656475,
-    "cache_read": 69130111541,
-    "output": 130933001,
-    "billable_input": 69714425208
+    "cache_read": 69152397749,
+    "output": 130966448,
+    "billable_input": 69736847224
   },
   "by_model": {
     "claude-opus-5": {
@@ -73,18 +73,18 @@
       "output": 1874780
     },
     "gpt-6.2-sol": {
-      "input": 45151165,
+      "input": 45286973,
       "cache_write": 0,
-      "cache_read": 4643971584,
-      "output": 8116367
+      "cache_read": 4666257792,
+      "output": 8149814
     }
   },
   "by_activity": {
     "unlabeled": {
-      "input": 75657192,
+      "input": 75793000,
       "cache_write": 508656475,
-      "cache_read": 69130111541,
-      "output": 130933001
+      "cache_read": 69152397749,
+      "output": 130966448
     }
   },
   "by_agent": {
@@ -95,10 +95,10 @@
       "output": 111477830
     },
     "codex": {
-      "input": 75291629,
+      "input": 75427437,
       "cache_write": 0,
-      "cache_read": 8198593024,
-      "output": 19455171
+      "cache_read": 8220879232,
+      "output": 19488618
     }
   },
   "server_tool_calls": {
@@ -106,7 +106,7 @@
     "web_fetch": 0
   },
   "time": {
-    "wall_clock_s": 7114449.7
+    "wall_clock_s": 7115306.1
   },
   "compaction_signals": {
     "events": 202,
