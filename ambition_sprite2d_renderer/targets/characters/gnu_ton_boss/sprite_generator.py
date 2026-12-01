@@ -699,30 +699,29 @@ def _publish_gnu2(outdir: Path, manifest: dict, parts_doc: dict, policy) -> List
         )
         return outputs
 
-    rendered: dict = {"full": {}}
+    rendered: dict = {}
     origins: dict = {}
     for row in manifest["rows"]:
         for f in range(row["frames"]):
             whole = _gnu2.render_gnu2(row["name"], f, row["frames"])
             box = whole.getchannel("A").getbbox() or (0, 0, 1, 1)
             origins[(row["row"], f)] = box[:2]
-            rendered["full"][(row["row"], f)] = whole.crop(box)
-    pages, rows_meta, num_pages = _pack_layers(rendered, manifest["rows"], policy, layers=("full",), origins=origins)
-    rendered.clear()
+            rendered[(row["row"], f)] = whole.crop(box)
+    page, _, rows_meta = _pack_full_layer(rendered, manifest["rows"], policy, origins)
+    del rendered
     outputs: List[Path] = []
     page_path = outdir / f"{GNU2_TARGET_NAME}_spritesheet.png"
-    pages["full"][0].save(str(page_path), "PNG")
+    sheet_texels = page.width * page.height
+    page.save(page_path, "PNG")
+    page.close()
     outputs.append(page_path)
-    page_names = [f"{GNU2_TARGET_NAME}_spritesheet.png"] + [
-        f"{GNU2_TARGET_NAME}_spritesheet.{k}.png" for k in range(1, num_pages)
-    ]
-    outputs.extend(_publish_giant_flipbook(outdir, pages["full"][0], GNU2_TARGET_NAME, _gnu2.render_gnu2))
+    outputs.extend(_publish_giant_flipbook(outdir, sheet_texels, GNU2_TARGET_NAME, _gnu2.render_gnu2))
     ron_path = outdir / f"{GNU2_TARGET_NAME}_spritesheet.ron"
     ron_path.write_text(
         _runtime_spritesheet_ron(
             _with_seam_anchors(rows_meta, _giant_seams, FRAME_SIZE, _giant_surfaces),
             parts_doc,
-            page_names,
+            [page_path.name],
             target=GNU2_TARGET_NAME,
             metrics_ron=_authored_body_metrics_ron(_giant.BODY_BBOX),
         ),
@@ -741,7 +740,7 @@ def _publish_gnu2(outdir: Path, manifest: dict, parts_doc: dict, policy) -> List
     return outputs
 
 
-def _publish_giant_flipbook(outdir: Path, sheet_page: Image.Image, target: str = GIANT_TARGET_NAME,
+def _publish_giant_flipbook(outdir: Path, sheet_texels: int, target: str = GIANT_TARGET_NAME,
                             render=None) -> List[Path]:
     """The giant's part flipbook (`giant_gnu_parts.ron` and its pages), beside
     its sheet. The giant is drawn from pieces (`giant_art.scene_for`), so the
@@ -759,7 +758,6 @@ def _publish_giant_flipbook(outdir: Path, sheet_page: Image.Image, target: str =
     flipbook = build_rig_flipbook(target, ANIMATIONS, render or _giant.render_giant, None, GIANT_FEET, FRAME_SIZE, tweened)
     flipbook.pack()
     most = max(len(draws) for _d, frames in flipbook.clips.values() for draws in frames)
-    sheet_texels = sheet_page.width * sheet_page.height
     cheaper = flipbook.packed_texels() <= sheet_texels and draws_affordable(most, flipbook.packed_texels(), sheet_texels)
     flipbook.realize = REALIZE_PARTS if cheaper else REALIZE_BAKED
     print(f"  [part flipbook] {target}: realize {flipbook.realize} (part pages {flipbook.packed_texels()} "
@@ -1339,39 +1337,16 @@ _SCHOLAR_LAYER = "scholar"
 _LOCKSTEP_LAYERS = ("full", "body", "hands", _GIANT_BODY_LAYER)
 
 
-def _pack_layers(rendered: dict, manifest_rows: list[dict], policy, layers=_LAYERS, origins=None):
-    """Lockstep-pack the full/body/hands layers onto ONE page each.
-
-    GNU-ton's three layers must share an IDENTICAL per-frame layout: the runtime
-    z-layers the body behind platforms and the hands in front, mirroring the
-    body's flat index + trim onto the hands child. So we pack the FULL layer
-    (whose alpha is the union of body+hands) once and reuse that placement for
-    all three, cropping each layer to the FULL frame's trim bbox. The single
-    published record then drives all three textures.
-
-    Returns ``(layer_pages, rows_meta, num_pages)`` where ``layer_pages`` maps
-    each layer name to its list of page images (single page). ``origins``
-    gives, per frame, where a frame cut to its content sits in the frame
-    (none: every frame is whole)."""
-    origins = origins or {}
+def _pack_full_layer(frames, manifest_rows, policy, origins):
+    """Pack the full frames. Their trim and placement apply to each layer."""
     from ambition_sprite2d_renderer.authoring.packer import FrameInput, pack_frames
 
-    frames = [
-        FrameInput(
-            key=(r["row"], f),
-            image=rendered["full"][(r["row"], f)],
-            logical_size=(FRAME_W, FRAME_H),
-            offset=origins.get((r["row"], f), (0, 0)),
-        )
-        for r in manifest_rows
-        for f in range(r["frames"])
-    ]
     # `policy.page_size` is set large for gnu_ton (registry/pack_groups.py) so
     # the binary-search single-bin packer keeps all frames on ONE page — the
     # split-layer record carries one image per layer, so multi-page siblings
     # (which would resolve the wrong layer's page filename) are not supported.
     result = pack_frames(
-        frames,
+        [FrameInput(key, image, FRAME_SIZE, origins[key]) for key, image in frames.items()],
         max_dim=policy.max_dim,
         page_size=policy.page_size,
         padding=1,
@@ -1382,22 +1357,6 @@ def _pack_layers(rendered: dict, manifest_rows: list[dict], policy, layers=_LAYE
             f"{TARGET_NAME}: lockstep split-layer pack must fit ONE page, got "
             f"{len(result.pages)} — raise the gnu_ton page_size policy"
         )
-
-    page_size = result.pages[0].size
-    from ambition_sprite2d_renderer.core.memory_budget import reserve_images
-
-    extra_layers = [layer for layer in layers if layer != "full"]
-    with reserve_images([page_size] * len(extra_layers), f"{TARGET_NAME} layer pages"):
-        layer_pages = {layer: [Image.new("RGBA", page_size, (0, 0, 0, 0))] for layer in extra_layers}
-    for layer, (page,) in layer_pages.items():
-        for (row, f), pl in result.placements.items():
-            ox, oy = origins.get((row, f), (0, 0))
-            crop = rendered[layer][(row, f)].crop(
-                (pl.off_x - ox, pl.off_y - oy, pl.off_x - ox + pl.w, pl.off_y - oy + pl.h)
-            )
-            page.alpha_composite(crop, (pl.x, pl.y))
-    if "full" in layers:
-        layer_pages["full"] = list(result.pages)
 
     rows_meta = []
     for r in manifest_rows:
@@ -1420,14 +1379,29 @@ def _pack_layers(rendered: dict, manifest_rows: list[dict], policy, layers=_LAYE
                 "rects": rects,
             }
         )
-    return layer_pages, rows_meta, len(result.pages)
+    return result.pages[0], result.placements, rows_meta
+
+
+def _write_layer_page(path, size, frames, placements, origins):
+    """Write one page at the full layer's placements. Release each source frame."""
+    from ambition_sprite2d_renderer.core.memory_budget import reserve_images
+
+    with reserve_images([size], path.name):
+        page = Image.new("RGBA", size)
+    for key, place in placements.items():
+        origin_x, origin_y = origins[key]
+        x = place.off_x - origin_x
+        y = place.off_y - origin_y
+        crop = frames.pop(key).crop((x, y, x + place.w, y + place.h))
+        page.alpha_composite(crop, (place.x, place.y))
+    page.save(path, "PNG")
 
 
 def _pack_scholar(rendered_scholar: dict, manifest_rows: list[dict], policy):
     """Pack the standalone scholar (RIDER) frames on their OWN tight trim.
 
-    Unlike [`_pack_layers`], the rider is NOT lockstep with the giant: it packs
-    its own frames directly, so each frame trims to the small scholar silhouette
+    The rider packs its own frames directly. Each frame trims to the scholar
+    silhouette
     (its own atlas + `off`). Returns ``(page, rows_meta, num_pages)``."""
     from ambition_sprite2d_renderer.authoring.packer import FrameInput, pack_frames
 
@@ -1543,28 +1517,27 @@ def build_spritesheet(outdir: Path) -> List[Path]:
             )
         rider_rows.append({"name": name, "row": row_idx, "frames": frame_count, "duration_ms": duration_ms})
 
-    # Pass 2: lockstep alpha-trim + MaxRects-pack the fused + giant_body layers
-    # onto one tight page each (shared placement → the runtime addresses body +
-    # hands with one flat index + trim). `policy_for` is the single data-driven
-    # pack source.
+    # The runtime uses the same placement for each layer.
     policy = policy_for(TARGET_NAME)
-    layer_pages, rows_meta, num_pages = _pack_layers(
-        rendered, manifest["rows"], policy, layers=lockstep, origins=origins
-    )
-    full_frames = rendered["full"]
-    del rendered, whole
+    full_frames = rendered.pop("full")
+    del whole
+    full_page, placements, rows_meta = _pack_full_layer(full_frames, manifest["rows"], policy, origins)
+    page_size = full_page.size
+    full_path = outdir / f"{TARGET_NAME}_full_spritesheet.png"
+    full_page.save(full_path, "PNG")
+    full_page.close()
 
-    outputs: List[Path] = []
-    for layer in _LAYERS:
+    outputs = [full_path]
+    for layer in ("body", "hands"):
         path = outdir / f"{TARGET_NAME}_{layer}_spritesheet.png"
-        layer_pages[layer][0].save(str(path), "PNG")
+        _write_layer_page(path, page_size, rendered.pop(layer), placements, origins)
         outputs.append(path)
 
     # Back-compat alias: keep `<target>_spritesheet.png` pointing at the full
     # sheet (catalog id `gnu_ton`); it shares the body/hands packed layout so the
     # one published record drives all three textures.
     alias_path = outdir / f"{TARGET_NAME}_spritesheet.png"
-    shutil.copyfile(outdir / f"{TARGET_NAME}_full_spritesheet.png", alias_path)
+    shutil.copyfile(full_path, alias_path)
     outputs.append(alias_path)
 
     parts_doc = {
@@ -1578,12 +1551,9 @@ def build_spritesheet(outdir: Path) -> List[Path]:
         "anchors": parts,
     }
 
-    page_names = [f"{TARGET_NAME}_spritesheet.png"] + [
-        f"{TARGET_NAME}_spritesheet.{k}.png" for k in range(1, num_pages)
-    ]
     ron_path = outdir / f"{TARGET_NAME}_spritesheet.ron"
     ron_path.write_text(
-        _runtime_spritesheet_ron(rows_meta, parts_doc, page_names), encoding="utf8"
+        _runtime_spritesheet_ron(rows_meta, parts_doc, [alias_path.name]), encoding="utf8"
     )
     outputs.append(ron_path)
 
@@ -1598,23 +1568,18 @@ def build_spritesheet(outdir: Path) -> List[Path]:
     giant_hands_path = outdir / f"{GIANT_TARGET_NAME}_hands_spritesheet.png"
     shutil.copyfile(outdir / f"{TARGET_NAME}_hands_spritesheet.png", giant_hands_path)
     outputs.append(giant_hands_path)
-    giant_page_names = [f"{GIANT_TARGET_NAME}_spritesheet.png"] + [
-        f"{GIANT_TARGET_NAME}_spritesheet.{k}.png" for k in range(1, num_pages)
-    ]
+    giant_page_path = outdir / f"{GIANT_TARGET_NAME}_spritesheet.png"
     if giant_flipbook is not None:
         # Drawn from its parts: no page, and its frames on a grid.
-        giant_body_page = None
         outputs.extend(giant_flipbook.write(outdir).values())
-        giant_rows_meta, giant_page_names = _frame_grid(manifest["rows"]), giant_page_names[:1]
+        giant_rows_meta = _frame_grid(manifest["rows"])
     else:
         # The giant's own sheet is its BODY: its two fists are separate bodies the
         # scholar conducts (`giant_gnu_fist`), so drawing them here as well put four
         # fists on screen, two of which never moved.
-        giant_body_page = layer_pages[_GIANT_BODY_LAYER][0]
-        giant_page_path = outdir / f"{GIANT_TARGET_NAME}_spritesheet.png"
-        giant_body_page.save(str(giant_page_path), "PNG")
+        _write_layer_page(giant_page_path, page_size, rendered.pop(_GIANT_BODY_LAYER), placements, origins)
         outputs.append(giant_page_path)
-        outputs.extend(_publish_giant_flipbook(outdir, giant_body_page))
+        outputs.extend(_publish_giant_flipbook(outdir, page_size[0] * page_size[1]))
         giant_rows_meta = rows_meta
     giant_ron_path = outdir / f"{GIANT_TARGET_NAME}_spritesheet.ron"
     # The giant's body IS its art: the authored box of the beast and its chest
@@ -1626,7 +1591,7 @@ def build_spritesheet(outdir: Path) -> List[Path]:
         _runtime_spritesheet_ron(
             _with_seam_anchors(giant_rows_meta, _giant_seams, FRAME_SIZE, _giant_surfaces),
             parts_doc,
-            giant_page_names,
+            [giant_page_path.name],
             target=GIANT_TARGET_NAME,
             metrics_ron=_authored_body_metrics_ron(_giant.BODY_BBOX),
             drawn_from_parts=giant_flipbook is not None,
@@ -1660,14 +1625,13 @@ def build_spritesheet(outdir: Path) -> List[Path]:
         _runtime_spritesheet_ron(
             rows_meta,
             parts_doc,
-            [f"{hands_target}_spritesheet.png"]
-            + [f"{hands_target}_spritesheet.{k}.png" for k in range(1, num_pages)],
+            [giant_hands_path.name],
             target=hands_target,
         ),
         encoding="utf8",
     )
     outputs.append(hands_ron_path)
-    del layer_pages, giant_body_page, giant_flipbook
+    del giant_flipbook
 
     # ── ADR 0020 RIDER: gnu_ton_rider (scholar alone, own tight-trim sheet) ───
     # Packed SEPARATELY from the giant (its own atlas/off), so it is NOT lockstep
