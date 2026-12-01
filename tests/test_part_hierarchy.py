@@ -367,6 +367,21 @@ def test_heavy_pirate_records_the_grip_through_cleaver_release():
     assert released["cleaver"].world != released["right_hand"].world
 
 
+def test_plant_measurement_reads_pixels_during_part_recording():
+    from ambition_sprite2d_renderer.targets.characters import _mite_v2
+
+    path = _mite_v2.doc("exploding_mite_v2").source_path
+    direct = rigdoc.RigDocument.load(path)
+    recorded = rigdoc.RigDocument.load(path)
+    count = int(direct.clips["run"]["frames"])
+    times = [direct.frame_time("run", i, count) for i in range(count)]
+
+    expected = direct.plant_offsets("run", times)
+    assert all(lift < 0 for lift in expected)
+    with recorded_paint(paint=False):
+        assert recorded.plant_offsets("run", times) == expected
+
+
 def test_cactus_tail_phase_changes_tail_without_moving_body():
     from ambition_sprite2d_renderer.targets.characters import cactus_cat
 

@@ -1172,6 +1172,8 @@ class RigDocument:
         scale: Optional[int] = None,
         solved=None,
         padding: Optional[RenderPadding] = None,
+        *,
+        raster_input: bool = False,
     ) -> Image.Image:
         """Render one frame at normalized time ``t`` (continuous — the GUI
         scrubs with this). Output size is ``(width*scale, height*scale)``;
@@ -1183,6 +1185,8 @@ class RigDocument:
         transparent render overscan around the logical frame *before* parts are
         painted; unlike padding a finished frame, this preserves pixels from
         rotations that would otherwise be clipped at the logical-frame edge.
+        Set ``raster_input`` when the caller reads these pixels during part
+        recording.
         """
         fr = self.frame
         w, h = int(fr["width"]), int(fr["height"])
@@ -1193,7 +1197,8 @@ class RigDocument:
         rs = max(1, rs)
         ss = max(1, int(supersample if supersample is not None else fr.get("supersample", 4)))
         S = float(rs * ss)
-        img = Image.new("RGBA", (int(out_w * S), int(out_h * S)), (0, 0, 0, 0))
+        canvas_size = int(out_w * S), int(out_h * S)
+        img = raster_input_canvas(canvas_size) if raster_input else Image.new("RGBA", canvas_size)
         draw = blending_draw(img)
         world, params = solved if solved is not None else self.solve(clip_name, t)
         world = translate_bone_worlds(world, float(pad_left), float(pad_top))
@@ -1221,9 +1226,8 @@ class RigDocument:
                 rotation_requests.append((sprite, delta))
 
         prepared_rotations: Dict[int, Image.Image] = {}
-        # A record-only pass (`part_flipbook.recorded_paint(paint=False)`)
-        # turns no part onto a canvas, so it needs no turned raster.
-        if rotation_requests and PAINTING:
+        # Prepare rotated rasters when the caller needs painted pixels.
+        if rotation_requests and (PAINTING or raster_input):
             prepared_rotations = dict(
                 zip(
                     rotation_slots,
@@ -1398,7 +1402,7 @@ class RigDocument:
             scale = max(1, int(self.frame.get("render_scale", 1)))
 
             def bottom(clip: str, t: float) -> float:
-                box = visible_bbox(self.render_at(clip, t, padding=padding))
+                box = visible_bbox(self.render_at(clip, t, padding=padding, raster_input=True))
                 return 0.0 if box is None else box[3] / scale
 
             idle = int((self.clips.get("idle") or {}).get("frames", 8))

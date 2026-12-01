@@ -16,6 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Dict
 
+from ambition_sprite2d_renderer.authoring.part_hierarchy import rig_track_parents
 from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument, render_sheet_for_doc
 from ambition_sprite2d_renderer.core.measure import union_visible_bbox
 
@@ -82,6 +83,9 @@ def render(name: str, actor: dict, box: tuple, out_dir: str | Path):
     authored bottom, which stood the mite 2 px in the floor."""
     d = doc(name)
     x0, y0, x1, _ = box
+    lower_bones = {chain["lower"] for chain in d.ik_chains}
+    lower_tracks = {part["name"] for part in d.parts if part["bone"] in lower_bones}
+    shin_parents = {track: parent for track, parent in rig_track_parents((d.data,)).items() if track in lower_tracks}
 
     @lru_cache(maxsize=1)
     def standing_floor() -> int:
@@ -103,4 +107,5 @@ def render(name: str, actor: dict, box: tuple, out_dir: str | Path):
         auto_crop=False,
         actor_metadata=actor,
         body_metrics_fn=body_metrics,
+        track_parents=shin_parents,
     )

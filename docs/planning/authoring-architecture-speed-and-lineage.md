@@ -692,6 +692,16 @@ respectively. All 135 source frames and 64 maintained lineage
 records match. The bundle passes the deep and quality checks and
 publication reuses it.
 
+**SVG mite legs, 2026-12-01.** The three mite rigs use their
+authored shin parents during part interpolation. The largest knee
+gap in 144 sampled walk and run poses falls from 3.83 to 0.33 px.
+The floor probe reads the painted rig during part recording. It
+keeps the two-pixel lift of Exploding Mite's run. Its replay floor
+is within one pixel of the source at the checked keys and quarter
+frames. The three rigs keep the same draw counts and atlas sizes.
+Only their twelve part tables change. The build passes deep
+verification and reuse. All 64 maintained lineage records match.
+
 ### 2.3 Pose evaluation and motion composition
 
 Treat a pose as values and motion as a function of time. Preserve hand-authored
@@ -1421,7 +1431,8 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    pose. Voyager keeps its track through the release and the wake
    follows the record's flight. Heavy Pirate arms use their recorded
    parents during the walk. Cleavers keep their mount until release.
-   The floor, grip, and draw-count checks pass.
+   The floor, grip, and draw-count checks pass. The SVG mites use
+   their authored shin parents and measure the floor during capture.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.
@@ -1438,7 +1449,10 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    now select their frame size per call. Their rendered frames match.
    The Heavy Pirate default and three named stills pass the
    single-frame comparison. The SVG mites skip gameplay floor
-   measurement for their stills.
+   measurement for their stills. Eight distinct subframe walk previews
+   paint 64 idle frames and 16 walk frames. Check if they can share the
+   eight standing frames. Exit when a fresh preview uses the correct
+   floor after an edit and the checked frames match.
 5. **Performance.** Name the affected target and cost from a profile.
    Set the target time, memory budget, or work count before changing
    code. Exit when an equivalent production build meets it, or a repeat
