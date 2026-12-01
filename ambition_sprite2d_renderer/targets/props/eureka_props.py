@@ -863,98 +863,299 @@ def hazard_band(c, x0, y0, x1, y1):
     c.put(m * stripes, (30, 30, 30))
 
 
+# Test-range materials. Keep the artwork orthographic and reserve bright
+# colours for hardware that moves, hazard markings, and access platforms.
+RANGE_INK = (38, 44, 49)
+RANGE_STEEL = (82, 98, 108)
+RANGE_ALLOY = (164, 180, 187)
+RANGE_ENAMEL = (182, 61, 47)
+RANGE_RUST = (115, 55, 47)
+RANGE_TEAL = (49, 104, 111)
+RANGE_CREAM = (237, 233, 215)
+RANGE_GLASS = (72, 118, 145)
+
+
+def range_rect(c, x0, y0, x1, y1, col):
+    c.put(c.mask(box(x0, y0, x1, y1)), col)
+
+
+def range_shape(c, pts, col):
+    c.put(c.mask(lambda p: p.poly(pts)), col)
+
+
+def range_stroke(c, pts, width, col):
+    c.put(c.mask(lambda p: p.line(pts, width)), col)
+
+
+def range_rivets(c, pts, radius=1.7):
+    c.put(c.mask(lambda p: [p.ellipse(x,y,radius) for x,y in pts]), RANGE_INK)
+    c.put(c.mask(lambda p: [p.ellipse(x-.35,y-.35,radius*.53) for x,y in pts]), RANGE_ALLOY)
+
+
+def range_deck(c, left, right, y, depth=8, *, rail=True):
+    """Back rail and structural slab; the tread starts at the LDtk walk y."""
+    if rail:
+        c.put(c.mask(lambda p: (p.line([(left+4,y-28),(right-4,y-28)],2.6),
+                                p.line([(left+4,y-15),(right-4,y-15)],1.5),
+                                [p.line([(x,y-28),(x,y)],2.6) for x in np.linspace(left+4,right-4,max(3,int((right-left)/32)+1))])), RANGE_STEEL)
+        range_stroke(c, [(left+4,y-29),(right-4,y-29)], 1, RANGE_ALLOY)
+    range_rect(c,left,y,right,y+depth,RANGE_INK)
+    range_rect(c,left,y,right,y+2,RANGE_ALLOY)
+    range_rect(c,left+1,y+3,right-1,y+depth-1,RANGE_STEEL)
+    range_rivets(c,[(x,y+depth*.64) for x in range(left+7,right-3,16)],1.0)
+    for x in (left,right-13):
+        hazard_band(c,x,y+3,x+13,y+depth-1)
+
+
 def range_rocket(c, k):
-    """The rocket on its pad, and the gantry beside it (its walk lines are the
-    room's ledges)."""
-    g = RANGE_FLOOR
-    # The pad.
-    c.put(c.mask(box(860, g - 20, 1080, g)), CONCRETE)
-    hazard_band(c, 860, g - 24, 1080, g - 20)
-    # The rocket: a tall white body, a red nose, fins, a scorched base.
-    rx = ROCKET_X
-    body = c.mask(box(rx - 26, 230, rx + 26, g - 40))
-    c.put(body, WHITE)
-    c.tone(body * np.clip((c.x - rx) / 26, -1, 1), -0.25)
-    c.put(c.mask(lambda p: p.poly([(rx - 26, 230), (rx + 26, 230), (rx, 150)])), RED)
-    c.put(c.mask(lambda p: [p.rect(rx - 26, y, rx + 26, y + 6) for y in (300, 420, 560)]), (40, 40, 48))
-    c.put(c.mask(lambda p: (p.poly([(rx - 26, g - 120), (rx - 56, g - 40), (rx - 26, g - 60)]), p.poly([(rx + 26, g - 120), (rx + 56, g - 40), (rx + 26, g - 60)]))), RED)
-    c.put(c.mask(lambda p: p.poly([(rx - 18, g - 40), (rx + 18, g - 40), (rx + 24, g - 22), (rx - 24, g - 22)])), (60, 60, 66))
-    # A porthole and a hand-painted name (a star; the label says the name).
-    c.put(c.mask(lambda p: p.ellipse(rx, 270, 9)), (40, 60, 90))
-    c.light(c.mask(lambda p: p.ellipse(rx - 3, 266, 3), blur=1), (255, 255, 255), 0.5)
-    # The gantry: a lattice tower with its walk lines and an arm to the rocket.
-    gx0, gx1 = 680, 900
-    lattice = c.mask(lambda p: (p.rect(gx0 + 4, 300, gx0 + 10, g), p.rect(gx1 - 10, 300, gx1 - 4, g),
-                                [p.line([(gx0 + 7, y), (gx1 - 7, y + 40)], 1.6) for y in range(300, g - 40, 40)],
-                                [p.line([(gx1 - 7, y), (gx0 + 7, y + 40)], 1.6) for y in range(300, g - 40, 40)]))
-    c.put(lattice, RED)
-    for x0, x1, y in GANTRY:
-        c.put(c.mask(box(x0, y, x1, y + 8)), (90, 90, 96))
-        edge_line(c, x0, x1, y, (160, 160, 168), 4)
-    c.put(c.mask(box(900, 380, rx - 26, 386)), (90, 90, 96))
-    c.put(c.mask(lambda p: p.line([(900, 300), (rx - 26, 300)], 2)), (90, 90, 96))
+    """Probably Fine III, its service umbilical and the original four ledges."""
+    from ...core.curves import bezier
+    from .math_town_interiors import letters
+
+    g, rx = RANGE_FLOOR, ROCKET_X
+    # Reinforced concrete foundation and a recessed flame trench.
+    range_rect(c,860,g-24,1080,g,CONCRETE)
+    range_rect(c,860,g-24,1080,g-20,RANGE_ALLOY)
+    hazard_band(c,860,g-24,1080,g-20)
+    range_rect(c,860,g-3,1080,g,(121,119,109))
+    range_rect(c,925,g-19,995,g-3,RANGE_INK)
+    c.put(c.mask(lambda p: [p.rect(x,g-19,x+4,g-3) for x in range(930,994,9)]),(112,111,101))
+    c.put(c.mask(lambda p: [p.line([(x,g-18),(x,g-4)],1.0) for x in (876,906,1014,1044,1064)]),(123,122,115))
+    # Open lattice. The railings are behind the walked-on steel deck, not
+    # solid geometry. Gussets are located at each truss intersection.
+    gx0,gx1=687,893
+    ys=[300,352,404,456,508,560,612,664,g-4]
+    c.put(c.mask(lambda p: [p.line([(gx0,y),(gx1,yy)],5.5) for y,yy in zip(ys,ys[1:])]+[p.line([(gx1,y),(gx0,yy)],5.5) for y,yy in zip(ys,ys[1:])]),RANGE_RUST)
+    c.put(c.mask(lambda p: [p.line([(gx0,y-1),(gx1,yy-1)],2.1) for y,yy in zip(ys,ys[1:])]+[p.line([(gx1,y-1),(gx0,yy-1)],2.1) for y,yy in zip(ys,ys[1:])]),RANGE_ENAMEL)
+    for x in (gx0,gx1):
+        range_rect(c,x-4,300,x+4,g,RANGE_INK)
+        range_rect(c,x-3,300,x+3,g,RANGE_ENAMEL)
+        range_rect(c,x-3,300,x-1,g,(220,115,86))
+    c.put(c.mask(lambda p: [p.rect(gx0-2,y-3,gx1+2,y+3) for y in ys]),RANGE_RUST)
+    c.put(c.mask(lambda p: [p.rect(gx0,y-3,gx1,y-1) for y in ys]),(214,105,83))
+    range_rivets(c,[(x,y) for x in (gx0,gx1) for y in ys],2.2)
+    # Ladder with a safety cage indicated by narrow hoop sides; keep it in
+    # the background and the alternating platforms exactly as authored.
+    for x in (788,805):
+        range_rect(c,x,305,x+2,g,RANGE_STEEL)
+    c.put(c.mask(lambda p:[p.rect(788,y,807,y+2) for y in range(312,g-4,13)]),RANGE_ALLOY)
+    for x0,x1,y in GANTRY:
+        range_stroke(c,[(x0+10,y+7),(x0+30,y+29),(x0+30,y+7)],3,RANGE_STEEL)
+        range_stroke(c,[(x1-10,y+7),(x1-30,y+29),(x1-30,y+7)],3,RANGE_STEEL)
+        range_deck(c,x0,x1,y)
+    # Retractable service arm, hinge and a corrugated hose to the fuselage.
+    range_rect(c,900,380,934,386,RANGE_STEEL)
+    range_rect(c,900,380,934,382,RANGE_ALLOY)
+    range_stroke(c,[(890,399),(916,386)],4,RANGE_STEEL)
+    range_stroke(c,bezier((896,300),(910,300),(908,314),(932,314),n=22),4,RANGE_INK)
+    range_stroke(c,bezier((896,300),(910,300),(908,314),(932,314),n=22),1.2,RANGE_ALLOY)
+    # Smooth ogive, tapered tail, and curved fin silhouettes. Each is a
+    # planar side-view shape rather than an extra pseudo-3D side plane.
+    nose_l=bezier((rx,150),(rx-6,177),(rx-32,202),(rx-34,242),n=30)
+    nose_r=[(2*rx-x,y) for x,y in reversed(nose_l)]
+    left=rx-34; right=rx+34
+    shell=nose_l+[(left,580)]+bezier((left,580),(left,615),(rx-24,642),(rx-21,655),n=18)[1:]+[(rx+21,655)]+bezier((rx+21,655),(rx+24,642),(right,615),(right,580),n=18)[1:]+[(right,242)]+nose_r[1:]
+    for sign in (-1,1):
+        fin=[(rx+sign*29,531)]+bezier((rx+sign*29,531),(rx+sign*36,568),(rx+sign*47,622),(rx+sign*56,664),n=24)[1:]+[(rx+sign*34,650),(rx+sign*19,621)]
+        range_shape(c,fin,RANGE_INK)
+        c.put(c.mask(lambda p: p.poly(fin))* (np.abs(c.x-rx)<54) * (c.y<662),RANGE_ENAMEL)
+        range_stroke(c,[(rx+sign*32,568),(rx+sign*47,638)],2,(218,111,80))
+    # Engine bell: a narrowed throat, a flared skirt and a heat-stained rim.
+    range_shape(c,[(rx-18,651),(rx+18,651),(rx+23,666),(rx+26,682),(rx-26,682),(rx-23,666)],RANGE_INK)
+    range_shape(c,[(rx-16,653),(rx+16,653),(rx+21,675),(rx-21,675)],RANGE_STEEL)
+    for dx in (-12,-4,4,12):
+        range_stroke(c,[(rx+dx,656),(rx+dx*1.43,676)],2,RANGE_ALLOY)
+    range_rect(c,rx-25,676,rx+25,682,(76,63,60))
+    # Red nose cone and ivory body. Light falloff is on the curved material.
+    m=c.mask(lambda p:p.poly(shell))
+    c.put(m,RANGE_INK)
+    inset=m*c.mask(lambda p:p.poly([(x*.975+rx*.025,y*.995+2.5) for x,y in shell]))
+    c.put(inset,RANGE_CREAM)
+    c.tone(inset*np.clip((c.x-rx)/34,-1,1),-.19)
+    c.put(inset*(c.y<242),RANGE_ENAMEL)
+    c.light(inset*(c.y<240)*np.exp(-((c.x-(rx-13))/13)**2),(255,186,148),.24)
+    # Painted trim and circumferential seams with small fasteners.
+    c.put(inset*c.mask(lambda p: [p.rect(left,y,right,y+4) for y in (242,331,465,565,644)]),RANGE_STEEL)
+    c.put(inset*c.mask(lambda p: [p.rect(left,y,right,y+1) for y in (246,335,469,569)]),RANGE_ALLOY)
+    c.put(inset*c.mask(box(left,475,right,493)),RANGE_TEAL)
+    c.put(inset*c.mask(box(left,490,right,492)),(215,193,135))
+    # Recessed observation port and its bolted flange.
+    c.put(c.mask(lambda p:p.ellipse(rx,274,15)),RANGE_INK)
+    c.put(c.mask(lambda p:p.ellipse(rx,274,12.5)),RANGE_ALLOY)
+    c.put(c.mask(lambda p:p.ellipse(rx,274,10)),(35,63,82))
+    c.put(c.mask(lambda p:p.ellipse(rx-3,271,5,3)),(116,175,196))
+    range_rivets(c,[(rx+13.2*math.cos(a),274+13.2*math.sin(a)) for a in np.linspace(0,math.tau,8,endpoint=False)],1.0)
+    # Small vertical identity plate, no duplicate of the level's full sign.
+    letters(c,"PF",rx,365,17,RANGE_TEAL,width=1.25,centre=True)
+    letters(c,"III",rx,390,15,RANGE_TEAL,width=1.1,centre=True)
+    range_rect(c,rx-23,425,rx+23,452,RANGE_INK)
+    range_rect(c,rx-21,427,rx+21,450,(205,213,204))
+    letters(c,"ACCESS",rx,433,6,RANGE_INK,width=.9,centre=True)
+    range_rivets(c,[(rx+dx,y) for dx in (-21,21) for y in (427,450)],1.25)
+    # Fuel coupling at the end of the service arm.
+    range_rect(c,left-3,307,left+4,321,RANGE_STEEL)
+    range_rect(c,left-4,310,left+2,318,RANGE_ALLOY)
+    # Side seams and recessed inspection plugs, attached to the shell.
+    range_stroke(c,[(left+7,345),(left+7,415)],.8,(166,165,151))
+    range_stroke(c,[(right-8,500),(right-8,553)],.8,(139,149,149))
+    range_rivets(c,[(rx+dx,y) for dx in (-25,25) for y in (245,333,467,567,642)],1.0)
 
 
-def range_bunker(c, k):
-    """The blast shelter has a clear passage below its concrete roof."""
-    g = RANGE_FLOOR
-    x0, x1, top = BUNKER
-    soffit = top + 32
-    c.put(c.mask(box(x0, soffit, x1, g)), (63, 65, 63))
-    c.put(c.mask(box(x0, soffit, x1, soffit + 12)), (39, 43, 43))
-    c.put(c.mask(box(x0, g - 8, x1, g)), (105, 103, 91))
-    for x in (x0 + 20, x1 - 20):
-        c.put(c.mask(box(x - 5, soffit, x + 5, g)), (89, 89, 82))
-        c.put(c.mask(box(x - 3, soffit + 15, x + 3, soffit + 20)), (249, 219, 151))
-        c.light(c.mask(lambda p: p.ellipse(x, soffit + 22, 25, 26), blur=8), (242, 205, 126), 0.35)
-    arrow_x = (x0 + x1) // 2
-    c.put(c.mask(lambda p: (
-        p.line([(arrow_x - 36, g - 40), (arrow_x + 36, g - 40)], 3),
-        p.line([(arrow_x - 26, g - 48), (arrow_x - 36, g - 40), (arrow_x - 26, g - 32)], 3),
-        p.line([(arrow_x + 26, g - 48), (arrow_x + 36, g - 40), (arrow_x + 26, g - 32)], 3),
-    )), (179, 171, 136))
-    m = c.mask(box(x0, top, x1, soffit))
-    c.put(m, CONCRETE)
-    c.tone(m * (c.noise("bunker", 10, 4, 3) - 0.5), 0.25)
-    c.put(c.mask(box(x0 + 6, top + 5, x1 - 6, soffit - 8)), (53, 55, 54))
-    hazard_band(c, x0, soffit - 8, x1, soffit)
-    edge_line(c, x0, x1, top, (200, 196, 184), 5)
-    for left, right in BUNKER_STEPS:
-        for x in (left + 12, right - 22):
-            c.put(c.mask(box(x, g - 54, x + 10, g)), (83, 84, 86))
-        edge_line(c, left, right, g - 64, (142, 145, 146), 12)
-        hazard_band(c, left, g - 57, right, g - 52)
+def range_bunker(c,k):
+    """Walk-through shelter; its roof and both step surfaces are unchanged."""
+    from .math_town_interiors import letters
+    g=RANGE_FLOOR; x0,x1,top=BUNKER; soffit=top+32
+    # Dark recessed back wall (not a physical obstruction) and cast-in piers.
+    range_rect(c,x0,soffit,x1,g,(65,73,73))
+    range_rect(c,x0,soffit,x1,soffit+10,(43,49,51))
+    range_rect(c,x0,g-9,x1,g,(108,109,99))
+    c.put(c.mask(lambda p:[p.rect(x,soffit+12,x+1,g-9) for x in range(x0+30,x1,43)]),(78,85,82))
+    for x in (x0+20,x1-20):
+        range_rect(c,x-8,soffit,x+8,g,(104,109,106))
+        range_rect(c,x-8,soffit,x-5,g,(155,157,147))
+        range_rect(c,x+5,soffit,x+8,g,(51,57,59))
+        range_rect(c,x-9,soffit+12,x+9,soffit+24,RANGE_INK)
+        range_rect(c,x-6,soffit+14,x+6,soffit+21,(247,221,165))
+        c.light(c.mask(lambda p:p.ellipse(x,soffit+22,28,25),blur=9)*c.mask(box(x0,soffit,x1,g)),(242,205,126),.22)
+    # Rear-wall vent grilles and conduit, kept clear of the passage.
+    range_stroke(c,[(x0+34,soffit+13),(x1-34,soffit+13)],3,RANGE_STEEL)
+    for cx in (x0+65,x1-65):
+        range_rect(c,cx-20,soffit+26,cx+20,soffit+45,RANGE_INK)
+        range_rect(c,cx-18,soffit+28,cx+18,soffit+43,RANGE_STEEL)
+        c.put(c.mask(lambda p:[p.rect(cx-16,y,cx+16,y+1.5) for y in range(soffit+30,soffit+43,4)]),RANGE_INK)
+        range_rivets(c,[(cx-17,soffit+29),(cx+17,soffit+42)],.8)
+    cx=(x0+x1)//2
+    range_rect(c,cx-32,g-46,cx+32,g-22,(47,55,55))
+    range_rect(c,cx-30,g-44,cx+30,g-24,(178,181,156))
+    letters(c,"SHELTER",cx,g-42,7,RANGE_INK,centre=True)
+    range_stroke(c,[(cx-22,g-29),(cx+22,g-29)],1.6,RANGE_INK)
+    for s in (-1,1):
+        range_stroke(c,[(cx+s*15,g-34),(cx+s*22,g-29),(cx+s*15,g-25)],1.6,RANGE_INK)
+    # Reinforced slab, with the upper horizontal face at the solid walk line.
+    m=c.mask(box(x0,top,x1,soffit)); c.put(m,CONCRETE)
+    c.tone(m*(c.noise('shelter_cast_concrete',12,3,2)-.5),.15)
+    range_rect(c,x0,top,x1,top+4,(224,219,200))
+    range_rect(c,x0+2,top+7,x1-2,top+9,(126,125,115))
+    range_rect(c,x0+5,top+11,x1-5,soffit-9,(107,111,105))
+    range_rivets(c,[(x,top+17) for x in range(x0+15,x1-10,24)],1.8)
+    hazard_band(c,x0,soffit-8,x1,soffit)
+    for left,right in BUNKER_STEPS:
+        for x in (left+12,right-22):
+            range_rect(c,x,g-54,x+10,g,RANGE_INK)
+            range_rect(c,x+1,g-53,x+4,g,RANGE_ALLOY)
+            range_rect(c,x-3,g-3,x+13,g,RANGE_STEEL)
+        range_stroke(c,[(left+17,g-53),(right-17,g-7)],3,RANGE_STEEL)
+        range_stroke(c,[(right-17,g-53),(left+17,g-7)],3,RANGE_STEEL)
+        range_deck(c,left,right,g-64,12,rail=False)
+        hazard_band(c,left,g-57,right,g-52)
 
 
-def range_tower(c, k):
-    """The observation tower and the range's furniture: craters, scorch,
-    warning posts, a windsock."""
-    g = RANGE_FLOOR
-    (a0, a1, ay), (b0, b1, by) = TOWER
-    for x in (2290, 2430):
-        c.put(c.mask(box(x - 4, by, x + 4, g)), (80, 80, 88))
-    c.put(c.mask(lambda p: [p.line([(2290, y), (2430, y + 60)], 1.4) for y in range(by + 20, g - 60, 60)]), (80, 80, 88))
-    for x0, x1, y in TOWER:
-        c.put(c.mask(box(x0, y, x1, y + 8)), (100, 100, 108))
-        edge_line(c, x0, x1, y, (170, 170, 176), 4)
-    cab = c.mask(box(b0 + 6, by - 70, b1 - 6, by))
-    c.put(cab, (90, 96, 104))
-    glass = c.mask(box(b0 + 14, by - 60, b1 - 14, by - 30))
-    k.glass(glass, 0.15, by - 60, by - 30, "tower_glass")
-    c.put(c.mask(lambda p: p.poly([(b0, by - 70), (b1, by - 70), (b1 - 20, by - 84), (b0 + 20, by - 84)])), (60, 66, 74))
-    # A windsock on the cab's roof.
-    c.put(c.mask(lambda p: p.line([(b1 - 20, by - 84), (b1 - 20, by - 130)], 1.4)), (60, 60, 64))
-    c.put(c.mask(lambda p: p.poly([(b1 - 20, by - 130), (b1 + 20, by - 124), (b1 + 18, by - 116), (b1 - 20, by - 120)])), (240, 120, 40))
-    c.put(c.mask(lambda p: [p.rect(b1 - 8 + i * 9, by - 130, b1 - 4 + i * 9, by - 117) for i in range(3)]), WHITE, 0.8)
-    # Warning posts and craters along the range (this piece spans it).
-    for x in (300, 1300, 2000, 2600):
-        c.put(c.mask(box(x - 2, g - 50, x + 2, g)), (60, 60, 64))
-        c.put(c.mask(lambda p: p.poly([(x - 14, g - 64), (x + 14, g - 64), (x, g - 40)])), HAZARD)
-        c.put(c.mask(lambda p: (p.rect(x - 1, g - 60, x + 1, g - 50), p.ellipse(x, g - 46, 1.2))), (30, 30, 30))
-    for x, r in ((520, 60), (1460, 80), (2150, 50)):
-        c.put(c.mask(lambda p: p.ellipse(x, g, r, 10)) * (c.y < g), (70, 60, 52))
-        c.tone(c.mask(lambda p: p.ellipse(x, g, r * 1.6, 16), blur=8) * (c.y < g), -0.3)
+def range_warning_post(c,x):
+    g=RANGE_FLOOR
+    range_rect(c,x-2,g-50,x+2,g,RANGE_INK)
+    range_rect(c,x-1.5,g-49,x-.4,g-1,RANGE_ALLOY)
+    # Keep the original triangular sign outline, with a proper inset face.
+    pts=[(x-14,g-64),(x+14,g-64),(x,g-40)]
+    range_shape(c,pts,RANGE_INK)
+    range_shape(c,[(x-11.5,g-62),(x+11.5,g-62),(x,g-43)],HAZARD)
+    range_rect(c,x-1.1,g-59,x+1.1,g-51,RANGE_INK)
+    c.put(c.mask(lambda p:p.ellipse(x,g-47,1.3)),RANGE_INK)
+    range_rivets(c,[(x,g-62.4)],.65)
 
+
+def range_crater(c,x,r):
+    """Shattered raised rim, with its hollow at the existing ground line.
+
+    Only the exposed earth above the floor is drawn, not a shadow or a
+    subterranean hole that would imply collision geometry we do not have.
+    """
+    g=RANGE_FLOOR
+    # Retain the old physical footprint; the outline now has broken lips
+    # and a low centre instead of a uniformly convex mound.
+    envelope=c.mask(lambda p:p.ellipse(x,g,r,10))*(c.y<g)
+    outline=[(x-r,g),(x-r*.92,g-2),(x-r*.8,g-4),
+             (x-r*.67,g-7),(x-r*.51,g-9),(x-r*.42,g-10),
+             (x-r*.33,g-5),(x-r*.17,g-2),(x+r*.07,g-2),
+             (x+r*.22,g-4),(x+r*.39,g-8),(x+r*.51,g-9),
+             (x+r*.60,g-6),(x+r*.72,g-5),(x+r*.90,g-2),(x+r,g)]
+    rim=envelope*np.maximum(c.mask(lambda p:p.poly(outline)), (c.y>=g-1.0))
+    c.put(rim,(100,80,63))
+    hollow=[(x-r*.48,g-4),(x-r*.30,g-2),(x+r*.20,g-2),(x+r*.43,g-4),
+            (x+r*.52,g),(x-r*.57,g)]
+    c.put(rim*c.mask(lambda p:p.poly(hollow)),(58,51,46))
+    rng=c.rand('impact_lip',x)
+    c.put(rim*c.mask(lambda p:[p.poly([(px,g-2),(px+3,g-rng.uniform(4,10)),(px+7,g-2)])
+                                for px in np.linspace(x-r+4,x+r-10,13)]),(149,120,89))
+    c.put(rim*c.mask(lambda p:[p.line([(px,g-2),(px+2,g-5),(px+6,g-1)],.8)
+                                for px in np.linspace(x-r*.72,x+r*.72,8)]),(48,45,42))
+
+def range_field(c,k):
+    for x in (300,1300): range_warning_post(c,x)
+    for x,r in ((520,60),(1460,80)): range_crater(c,x,r)
+
+
+def range_tower(c,k):
+    """Steel observation tower: rear wall and windows, cab and wind sock."""
+    from ...core.curves import bezier
+    g=RANGE_FLOOR; (a0,a1,ay),(b0,b1,by)=TOWER
+    # Ladder and steel bracing: both cross-braces meet the upright joints.
+    ys=[by,by+57,by+114,by+171,by+228,g-4]
+    for x in (2290,2430):
+        range_rect(c,x-4,by,x+4,g,RANGE_INK)
+        range_rect(c,x-3,by,x+3,g,RANGE_STEEL)
+        range_rect(c,x-3,by,x-1,g,RANGE_ALLOY)
+    c.put(c.mask(lambda p:[p.line([(2290,y),(2430,z)],3.4) for y,z in zip(ys,ys[1:])]+[p.line([(2430,y),(2290,z)],3.4) for y,z in zip(ys,ys[1:])]),RANGE_STEEL)
+    c.put(c.mask(lambda p:[p.line([(2290,y-1),(2430,z-1)],.9) for y,z in zip(ys,ys[1:])]+[p.line([(2430,y-1),(2290,z-1)],.9) for y,z in zip(ys,ys[1:])]),RANGE_ALLOY)
+    range_rivets(c,[(x,y) for x in (2290,2430) for y in ys],2.0)
+    for x in (2356,2375): range_rect(c,x,by+6,x+2,g,RANGE_STEEL)
+    c.put(c.mask(lambda p:[p.rect(2356,y,2377,y+2) for y in range(by+12,g,14)]),RANGE_ALLOY)
+    # The cab's load is carried by a cap beam and triangular seat braces.
+    # Its deck is still the same one-way platform.
+    range_rect(c,2286,by,2440,by+7,RANGE_INK)
+    range_rect(c,2286,by,2440,by+2,RANGE_ALLOY)
+    range_stroke(c,[(2290,by+37),(2322,by+7),(2350,by+7)],4,RANGE_STEEL)
+    range_stroke(c,[(2430,by+36),(2404,by+7)],4,RANGE_STEEL)
+    for x in (2290,2430):
+        range_rect(c,x-9,g-7,x+9,g,RANGE_INK)
+        range_rect(c,x-8,g-6,x+8,g-4,RANGE_ALLOY)
+    for l,r,y in TOWER: range_deck(c,l,r,y,8,rail=(y==ay))
+    # Enclosed cab, seen in elevation. The broad windows remain readable
+    # behind a character; no invented second perspective plane.
+    range_rect(c,b0+6,by-70,b1-6,by,RANGE_INK)
+    range_rect(c,b0+8,by-68,b1-8,by-2,(126,144,151))
+    range_rect(c,b0+8,by-25,b1-8,by-2,RANGE_TEAL)
+    range_rect(c,b0+8,by-25,b1-8,by-23,RANGE_ALLOY)
+    for x in (b0+13,b0+60):
+        range_rect(c,x,by-61,x+42,by-30,RANGE_INK)
+        range_rect(c,x+2,by-59,x+40,by-32,RANGE_GLASS)
+        # Console and instrument faces behind the window, reflections subtle.
+        range_rect(c,x+2,by-42,x+40,by-32,(56,80,91))
+        c.put(c.mask(lambda p:[p.rect(xx,by-40,xx+8,by-36) for xx in (x+5,x+17,x+29)]),(117,171,160))
+        c.put(c.mask(lambda p:p.poly([(x+3,by-58),(x+10,by-58),(x+28,by-33),(x+22,by-33)])),(183,213,223),.29)
+        range_rect(c,x+2,by-59,x+40,by-57,(135,177,195))
+    range_rivets(c,[(x,by-9) for x in range(b0+15,b1-10,15)],1.1)
+    # Junction box and routed power cable, physically anchored to the post.
+    range_stroke(c,[(2425,by+8),(2425,by+105),(2417,by+105),(2417,by+132)],2,RANGE_INK)
+    range_rect(c,2406,by+130,2430,by+158,RANGE_INK)
+    range_rect(c,2408,by+132,2428,by+156,(128,139,139))
+    range_rect(c,2409,by+133,2427,by+136,RANGE_ALLOY)
+    c.put(c.mask(lambda p:p.ellipse(2423,by+150,2)),(243,185,65))
+    range_rivets(c,[(2410,by+135),(2426,by+154)],1)
+    roof=[(b0,by-70),(b1,by-70),(b1-20,by-84),(b0+20,by-84)]
+    range_shape(c,roof,RANGE_INK)
+    range_shape(c,[(b0+4,by-72),(b1-4,by-72),(b1-21,by-82),(b0+21,by-82)],RANGE_STEEL)
+    range_rect(c,b0,by-72,b1,by-69,RANGE_ALLOY)
+    # A real tapered windsock, attached to its rotating mast at the inlet.
+    mx=b1-20; yy=by-130
+    range_stroke(c,[(mx,by-84),(mx,yy)],1.6,RANGE_INK)
+    range_stroke(c,[(mx+.5,by-85),(mx+.5,yy)],.6,RANGE_ALLOY)
+    top=bezier((mx,yy),(mx+11,yy),(mx+24,yy+4),(mx+40,yy+6),n=20)
+    bottom=bezier((mx+38,yy+14),(mx+26,yy+10),(mx+12,yy+15),(mx,yy+10),n=20)
+    m=c.mask(lambda p:p.poly(top+bottom)); c.put(m,(218,110,46))
+    c.put(m*c.mask(lambda p:[p.rect(x,yy,x+5,yy+15) for x in (mx+12,mx+25)]),RANGE_CREAM)
+    range_stroke(c,[(mx,yy),(mx,yy+10)],1.5,RANGE_STEEL)
+    for x in (2000,2600):range_warning_post(c,x)
+    range_crater(c,2150,50)
 
 PIECES: Dict[str, Piece] = {
     # The quad.
@@ -967,10 +1168,9 @@ PIECES: Dict[str, Piece] = {
     # Out of town: the Test Range.
     "eureka_range_rocket": Piece((660, 140, 1100, RANGE_FLOOR), range_rocket),
     "eureka_range_bunker": Piece((1552, 560, 2112, RANGE_FLOOR), range_bunker),
-    # One drawing of the range's furniture, in two frames (a frame is at most
-    # a sheet's page wide): the tower's end, and the field west of the bunker.
+    # Two separate windows of the range, keeping their established frames.
     "eureka_range_tower": Piece((1960, 270, 2700, RANGE_FLOOR), range_tower),
-    "eureka_range_field": Piece((200, 560, 1660, RANGE_FLOOR), range_tower),
+    "eureka_range_field": Piece((200, 560, 1660, RANGE_FLOOR), range_field),
 }
 
 TARGETS = targets(PIECES, PAL)
