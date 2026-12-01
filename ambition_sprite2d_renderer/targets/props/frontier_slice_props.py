@@ -1730,158 +1730,356 @@ def yard_tracks(c, k):
         cargo_crate(c, x, y - 40, x + 40, y, PLANK)
 
 
+# The smelter is older than Sprocket Row: soot-stained masonry, blackened
+# iron, red oxide primer and cast-brass fittings. Platforms stay at map y.
+WORK_INK = (39, 34, 33)
+WORK_IRON = (81, 79, 77)
+WORK_EDGE = (161, 151, 133)
+WORK_OXIDE = (143, 73, 49)
+WORK_BRICK = (151, 91, 66)
+WORK_MORTAR = (83, 62, 54)
+
+
+def _works_brick(c, x0, y0, x1, y1, tag, colour=WORK_BRICK, course=12):
+    """Masonry courses with individually coloured bricks and restrained soot."""
+    m = c.mask(box(x0,y0,x1,y1))
+    c.put(m,WORK_MORTAR)
+    rng = c.rand(tag, 'masonry')
+    buckets = [[] for _ in range(5)]
+    for i,y in enumerate(np.arange(y0,y1,course)):
+        for x in np.arange(x0-(course if i%2 else 0),x1,2*course):
+            xa,xb=max(x0,x+0.8),min(x1,x+2*course-0.8)
+            if xa<xb:
+                buckets[rng.randrange(5)].append((xa,y+0.7,xb,min(y1,y+course-0.7)))
+    for shade,cells in enumerate(buckets):
+        if cells:
+            c.put(c.mask(lambda p: [p.rect(*r) for r in cells]),scale(colour,.85+shade*.075))
+    c.tone(m*np.clip((c.y-y0)/max(1,y1-y0),0,1),-.10)
+    c.put(m*np.clip((c.noise((tag,'soot'),6,5,2)-.57)*2,0,.65),WORK_INK,.4)
+
+
+def _works_truss(c, xa, xb, top, bottom, n, colour=WORK_IRON):
+    """Riveted triangulation between two actual structural chords."""
+    xs=list(np.linspace(xa,xb,n+1))
+    members=[[(a,top if i%2==0 else bottom),(b,bottom if i%2==0 else top)]
+             for i,(a,b) in enumerate(zip(xs,xs[1:]))]
+    c.put(c.mask(lambda p: [p.line(line,8) for line in members]),WORK_INK)
+    c.put(c.mask(lambda p: [p.line(line,4) for line in members]),colour)
+    rail_bolts(c,[(x,top if i%2==0 else bottom) for i,x in enumerate(xs)],1.6,WORK_EDGE)
+
+
 def tipple_shed(c, k):
-    """The tipple: a tall shed on legs at the top of the tipple road, its
-    chute down to the track. The road is its SurfaceChains, and the posts
-    under it are Structure cells."""
-    k.ground = LOW
-    siding(c, 2200, 360, 2400, HIGH, (110, 90, 74), "tipple")
-    tin_roof(c, 2190, 340, 2400, 364, "tipple_roof")
-    k.window(2280, 420, 40, 50, "rect", lit=0.3, tag="tipple_w")
-    for x in (2210, 2390):
-        post(c, x, HIGH, LOW, 10, TIMBER)
-    x_brace(c, 2210, 2390, HIGH + 20, LOW - 20, scale(TIMBER, 0.8), 3.0)
-    c.put(c.mask(lambda p: p.poly([(2220, HIGH + 10), (2260, HIGH + 10), (2160, LOW - 200), (2130, LOW - 200)])), (90, 80, 72))
+    """Tall ore-screening and loading shed, supported by braced timber bents."""
+    k.ground=LOW
+    # Build the support bents first so the ore chute and floor sit over them.
+    for x in (2210,2390):
+        c.put(c.mask(box(x-11,HIGH,x+11,LOW)),WORK_INK)
+        c.put(c.mask(box(x-8,HIGH,x+8,LOW)),TIMBER)
+        c.put(c.mask(box(x-7,HIGH,x-4,LOW)),PLANK_LIGHT)
+        c.put(c.mask(box(x-13,LOW-15,x+13,LOW)),WORK_IRON)
+        for y in (650,850,1050,1250):
+            c.put(c.mask(box(x-12,y,x+12,y+14)),WORK_IRON)
+            rail_bolts(c,[(x-6,y+7),(x+6,y+7)],1.6,WORK_EDGE)
+    for top,bottom in ((668,850),(868,1050),(1068,1250),(1268,1390)):
+        x_brace(c,2210,2390,top,bottom,WORK_INK,11)
+        x_brace(c,2210,2390,top,bottom,TIMBER,6)
+        _row_beam(c,2198,2402,bottom,12,WORK_IRON)
+    # Enclosed square-on hopper and weatherboard housing.
+    siding(c,2200,360,2400,HIGH,(114,94,75),'tipple')
+    for x in (2200,2388):
+        c.put(c.mask(box(x,360,x+12,HIGH)),WORK_INK)
+        c.put(c.mask(box(x+2,363,x+5,HIGH-4)),PLANK_LIGHT)
+    for y in (365,482,625):
+        c.put(c.mask(box(2200,y,2400,y+10)),WORK_INK)
+        c.put(c.mask(box(2203,y+1,2397,y+4)),PLANK_LIGHT)
+        rail_bolts(c,[(x,y+6) for x in range(2210,2400,28)],1.2)
+    tin_roof(c,2190,340,2400,364,'tipple_roof',(102,102,96))
+    c.put(c.mask(box(2190,340,2400,344)),WORK_EDGE)
+    c.put(c.mask(box(2190,361,2400,365)),WORK_INK)
+    shop_window(c,k,2280,411,46,50,'tipple_w',trim=(168,150,123),lit=.3)
+    # Ore sorting grille and a fixed motor/countershaft over the hopper.
+    machine_panel(c,2315,395,2382,461,WORK_IRON)
+    c.put(c.mask(lambda p: [p.rect(2324,y,2373,y+3) for y in range(404,451,8)]),WORK_INK)
+    c.put(c.mask(lambda p: [p.rect(2324,y,2373,y+1) for y in range(403,451,8)]),WORK_EDGE)
+    machine_panel(c,2220,502,2380,616,WORK_OXIDE)
+    hopper=[(2228,513),(2372,513),(2345,576),(2304,607),(2260,576)]
+    c.put(c.mask(lambda p: p.poly(hopper)),WORK_INK)
+    c.put(c.mask(lambda p: p.poly([(2235,518),(2365,518),(2339,573),(2304,601),(2265,573)])),WORK_IRON)
+    c.put(c.mask(lambda p: p.line([(2240,521),(2268,572),(2304,595)],2)),WORK_EDGE)
+    rail_bolts(c,[(x,525) for x in range(2240,2370,22)],1.4,WORK_EDGE)
+    _row_sprocket(c,2348,580,16,10,(181,140,73),spokes=4)
+    # The hopper outlet bends into the existing off-centre chute.
+    pipe(c,[(2304,604),(2304,621),(2240,637),(2240,652)],11,WORK_IRON)
+    _row_beam(c,2196,2400,HIGH,16,WORK_IRON,walk=True)
+    # Closed sheet-steel chute. Bolted sections along the existing angle.
+    chute=[(2220,HIGH+10),(2260,HIGH+10),(2160,LOW-200),(2130,LOW-200)]
+    m=c.mask(lambda p:p.poly(chute))
+    c.put(m,WORK_INK)
+    c.put(c.mask(lambda p:p.poly([(2223,HIGH+12),(2256,HIGH+12),(2157,LOW-203),(2134,LOW-203)])),(100,94,84))
+    c.put(c.mask(lambda p:p.line([(2224,HIGH+14),(2135,LOW-204)],2.6)),WORK_EDGE)
+    for t in np.linspace(.04,.96,10):
+        xa=2220+(2130-2220)*t; xb=2260+(2160-2260)*t; y=HIGH+10+(LOW-200-HIGH-10)*t
+        c.put(m*c.mask(lambda p:p.line([(xa,y),(xb,y)],5)),WORK_OXIDE)
+        rail_bolts(c,[(xa+4,y),(xb-4,y)],1.25,WORK_EDGE)
+    c.put(c.mask(box(2128,LOW-208,2162,LOW-199)),WORK_INK)
+    c.put(c.mask(box(2130,LOW-208,2160,LOW-205)),WORK_EDGE)
 
 
 def furnace_house(c, k):
-    """The furnace house of the works: brick, a tall stack, the fire door
-    glowing (floor y 640, x 100..700)."""
-    g = HIGH
-    k.ground = g
-    brick=(138,78,58); mortar=(91,62,52)
-    c.put(c.mask(box(120,340,660,g)),brick)
-    c.put(c.mask(lambda p: [p.rect(120,y,660,y+1.4) for y in range(344,g,9)]),mortar)
-    c.put(c.mask(lambda p: [p.rect(x,y,x+1.1,min(y+9,g)) for i,y in enumerate(range(344,g,9)) for x in range(120+((i%2)*11),660,22)]),mortar)
-    c.put(c.mask(box(120,610,660,g)),(84,65,55))
-    for x in (168, 280, 500, 612):
-        c.put(c.mask(box(x, 344, x + 10, g)), (98, 54, 40), 0.9)
-    tin_roof(c, 100, 320, 680, 344, "furnace_roof", (90, 86, 80))
-    # Sign is authored at y=320; frame it on the existing roof fascia.
-    signboard(c,210,305,590,338,(53,50,47),(181,155,110),"works_sign",accent=None)
-    c.put(c.mask(box(520,120,580,305)),(110,58,44))
-    c.put(c.mask(lambda p: [p.rect(520,y,580,y+1) for y in range(128,305,9)]),mortar)
-    c.put(c.mask(lambda p: [p.rect(x,y,x+1,y+9) for i,y in enumerate(range(128,296,9)) for x in range(520+(i%2)*10,580,20)]),mortar)
-    c.put(c.mask(lambda p: [p.rect(516,y,584,y+6) for y in (120,200,280)]),(70,40,32))
-    c.put(c.mask(box(512,113,588,123)),(61,44,39))
-    smoke = c.mask(lambda p: [p.ellipse(560 + i * 34, 108 - i * 9, 24 + i * 7, 16 + i * 4) for i in range(7)], blur=6)
-    c.put(smoke * np.clip((835 - c.x) / 225, 0, 1) * np.clip(c.y / 35, 0, 1), (80, 76, 76), 0.6)
-    door = c.mask(box(300, 520, 420, g))
-    c.put(door, (60, 30, 20))
-    c.put(c.mask(box(292, 512, 428, 520)), (74, 52, 40))
-    c.put(c.mask(box(292, 520, 300, g)), (74, 52, 40))
-    c.put(c.mask(box(420, 520, 428, g)), (74, 52, 40))
-    c.light(c.mask(box(300, 520, 420, g), blur=30), SLAG_GLOW, 0.6)
-    hot=c.mask(lambda p: p.arch(312,530,408,g))
-    c.paint(hot,c.ramp([(530,(255,211,121)),(g,(219,81,37))]))
-    c.put(c.mask(lambda p: (p.line([(312,590),(408,590)],4),p.rect(312,606,408,612))),STEEL_DARK)
-    c.put(c.mask(lambda p: [p.rect(x,590,x+4,g) for x in range(320,408,15)]),STEEL_DARK)
-    # Firebrick arch blocks and bolted iron surround.
-    c.put(c.mask(lambda p: p.line([(292,575),(292,549),(304,524),(330,509),(390,509),(416,524),(428,549),(428,575)],8)),(75,53,43))
-    rail_bolts(c,[(x,y) for x in (296,424) for y in (550,583,620)],1.6)
-    for cx in (200,600):
-        shop_window(c,k,cx,410,52,76,("furnace_w",cx),trim=(119,112,99),lit=.68,arch=True)
-    pipe(c,[(462,340),(462,455),(490,455),(490,594)],5,STEEL_DARK)
+    """A brick smelter, with a refractory firebox and a serviced stack."""
+    g=HIGH; k.ground=g
+    # Individual smoke wisps, varying their density as they disperse.
+    for i,(x,y,rx,ry,alpha) in enumerate([(560,101,25,15,.70),(585,92,30,18,.52),
+            (619,79,34,20,.44),(654,64,43,24,.35),(700,48,48,26,.25),
+            (746,37,52,28,.19),(798,31,46,23,.11)]):
+        m=c.mask(lambda p:p.ellipse(x,y,rx,ry),blur=5+i*.7)
+        c.put(m*np.clip((849-c.x)/45,0,1)*np.clip(c.y/13,0,1),(76,72,70),alpha)
+    # Banded brick stack with a cap, cleanout and roof flashing.
+    _works_brick(c,520,120,580,305,'works_stack',(116,69,53),course=9)
+    c.put(c.mask(box(520,120,525,305)),WORK_INK,.65)
+    c.put(c.mask(box(575,120,579,305)),(177,114,78),.65)
+    for y in (120,200,280):
+        c.put(c.mask(box(516,y,584,y+7)),WORK_INK)
+        c.put(c.mask(box(517,y+1,583,y+3)),WORK_EDGE)
+        rail_bolts(c,[(x,y+4) for x in (524,546,568,578)],1.1)
+    c.put(c.mask(box(512,113,588,124)),WORK_INK)
+    c.put(c.mask(box(512,113,588,116)),WORK_EDGE)
+    c.put(c.mask(lambda p:p.poly([(509,304),(591,304),(581,284),(520,284)])),WORK_INK)
+    _works_brick(c,120,340,660,g,'works_house')
+    # Load-bearing pilasters with a dressed-stone foundation and cornice.
+    c.put(c.mask(box(120,612,660,g)),(91,79,68))
+    c.put(c.mask(box(120,610,660,616)),(164,145,120))
+    for x in (120,250,470,642):
+        _works_brick(c,x,340,x+18,g,'pilaster'+str(x),(123,72,52),course=12)
+        c.put(c.mask(box(x,340,x+3,g)),(174,111,76),.8)
+        c.put(c.mask(box(x+15,340,x+18,g)),WORK_INK,.7)
+        c.put(c.mask(box(x-4,604,x+22,614)),(95,84,73))
+    tin_roof(c,100,320,680,344,'furnace_roof',(92,91,86))
+    c.put(c.mask(box(100,320,680,324)),WORK_EDGE)
+    c.put(c.mask(box(100,340,680,346)),WORK_INK)
+    rail_bolts(c,[(x,338) for x in range(112,680,30)],1.25)
+    signboard(c,210,305,590,348,(53,50,47),(181,155,110),'works_sign',accent=None)
+    # Factory windows fitted in recessed masonry arches; industrial glazing.
+    for cx in (190,600):
+        shop_window(c,k,cx,408,56,86,('furnace_w',cx),trim=(145,137,121),lit=.5,arch=True)
+        c.put(c.mask(lambda p:[p.rect(cx-27,y,cx+27,y+2) for y in (448,469)]),WORK_INK)
+        c.put(c.mask(box(cx-38,496,cx+38,502)),WORK_INK)
+        c.put(c.mask(box(cx-37,496,cx+37,498)),WORK_EDGE)
+    # Furnace surround: wedge-shaped refractory bricks, iron frame, glowing chamber.
+    hot=c.mask(lambda p:p.arch(308,530,412,g))
+    outer=c.mask(lambda p:p.arch(286,508,434,g))
+    c.put(outer,WORK_INK)
+    stone=c.mask(lambda p:p.arch(291,513,429,g))
+    c.put(stone,(185,149,103))
+    for angle in np.linspace(math.pi,2*math.pi,10):
+        xa=360+69*math.cos(angle); ya=577+64*math.sin(angle)
+        xb=360+48*math.cos(angle); yb=577+48*math.sin(angle)
+        c.put(stone*c.mask(lambda p:p.line([(xa,ya),(xb,yb)],1.6)),(97,72,54))
+    for y in (580,600,620):
+        c.put(stone*c.mask(lambda p:p.line([(291,y),(429,y)],1.8)),(97,72,54))
+    c.put(c.mask(lambda p:p.arch(301,523,419,g)),WORK_INK)
+    c.paint(hot,c.ramp([(530,(148,65,37)),(565,(248,143,62)),(610,(255,213,123)),(640,(245,101,36))]))
+    # Distinct coal bed and tongues of flame inside the firebox, not a flat gradient.
+    rng=c.rand('furnace','coal')
+    coal=[(x,628-rng.uniform(0,5),rng.uniform(5,10)) for x in range(310,415,9)]
+    c.put(hot*c.mask(lambda p:[p.ellipse(x,y,r,r*.48) for x,y,r in coal]),(105,45,29))
+    c.put(hot*c.mask(lambda p:[p.line([(x-2,y-1),(x+2,y-2)],1.5) for x,y,r in coal]),(255,165,57))
+    for x,h in ((322,23),(340,40),(360,31),(378,45),(396,28)):
+        c.put(hot*c.mask(lambda p:p.poly([(x-8,626),(x-5,626-h*.58),(x+1,626-h),(x+2,626-h*.62),(x+8,626-h*.3),(x+7,626)])),(255,222,139),.8)
+    c.light(hot,SLAG_GLOW,.35)
+    c.put(hot*c.mask(lambda p:([p.rect(x,570,x+4,g) for x in range(320,412,16)],p.rect(308,586,412,591),p.rect(308,610,412,615))),WORK_INK)
+    c.put(hot*c.mask(lambda p:[p.rect(x,570,x+1,g) for x in range(320,412,16)]),WORK_EDGE,.65)
+    rail_bolts(c,[(x,y) for x in (297,423) for y in (569,589,621)],1.8,WORK_EDGE)
+    # Manifold, safety valve and damper control with copper tubing.
+    pipe(c,[(492,345),(492,514),(510,514),(510,609)],7,WORK_IRON)
+    for y in (371,457,502,570):
+        x=492 if y<514 else 510
+        c.put(c.mask(box(x-9,y,x+9,y+7)),WORK_INK)
+        c.put(c.mask(box(x-8,y+1,x+8,y+3)),WORK_EDGE)
+    pipe(c,[(510,555),(546,555),(546,535)],3,(169,106,61))
+    machine_gauge(c,546,529,10)
+    machine_valve(c,510,578,10)
+    machine_panel(c,178,536,224,590,WORK_IRON)
+    for y in (546,556,566):
+        c.put(c.mask(box(186,y,216,y+3)),WORK_INK)
+    c.put(c.mask(box(187,578,215,582)),(188,109,57))
+    # Warm light at the mouth only, clipped to the building masonry.
+    c.light(c.mask(box(288,547,432,g),blur=24)*c.mask(box(120,340,660,g)),SLAG_GLOW,.26)
 
 
 def slag_pots(c, k):
-    """Slag carriages on the rear track behind the walking lane."""
-    g = HIGH - 28
-    top = g - 64
-    k.ground = g
-    c.put(c.mask(lambda p: [p.rect(x, g - 11, x + 11, g + 4) for x in np.arange(674, 1536, 24)]), (78, 64, 55))
-    for y in (g - 9, g - 2):
-        c.put(c.mask(box(674, y, 1536, y + 2)), (97, 83, 75))
-    c.put(c.mask(lambda p: [p.rect(x, HIGH - 7, x + 18, HIGH - 5) for x in np.arange(680, 1530, 32)]),
-          HAZARD, 0.75)
-    for x0 in (700, 1400):
-        x1 = x0 + 112
-        m = c.mask(lambda p: p.poly([(x0, top), (x1, top), (x1 - 14, g - 14), (x0 + 14, g - 14)]))
-        c.put(m, CINDER)
-        c.tone(m * (c.noise(("pot", x0), 4, 3, 2) - 0.5), 0.35)
-        c.put(c.mask(box(x0 - 4, top, x1 + 4, top + 8)), (50, 46, 48))
-        c.light(c.mask(box(x0 + 6, top - 6, x1 - 6, top + 4), blur=8), SLAG_GLOW, 0.45)
-        deck_edge(c, x0, x1, top, (220, 142, 80))
-        for dx in (24, 88):
-            c.put(c.mask(lambda p: p.ellipse(x0 + dx, g - 7, 7)), (40, 38, 40))
+    """Refractory-lined slag ladles on compact rail transfer carriages."""
+    g=HIGH-28; top=g-64; k.ground=g
+    c.put(c.mask(lambda p:[p.rect(x,g-11,x+11,g+4) for x in np.arange(674,1536,24)]),(78,64,55))
+    for y in (g-9,g-2):
+        c.put(c.mask(box(674,y,1536,y+3)),WORK_INK)
+        c.put(c.mask(box(674,y,1536,y+1)),WORK_EDGE)
+    c.put(c.mask(lambda p:[p.rect(x,HIGH-7,x+18,HIGH-5) for x in np.arange(680,1530,32)]),HAZARD,.75)
+    for x0 in (700,1400):
+        x1=x0+112; cx=x0+56
+        for dx in (24,88): rail_wheel(c,x0+dx,g-2,r=9,colour=WORK_IRON,spokes=0)
+        _row_beam(c,x0-3,x1+3,g-21,9,WORK_IRON)
+        # Flared cast-iron ladle, bottom cradle and thick heat-resistant rim.
+        outline=[(x0,top),(x1,top),(x1-4,top+18),(x1-19,g-20),(x0+19,g-20),(x0+4,top+18)]
+        m=c.mask(lambda p:p.poly(outline)); c.put(m,WORK_INK)
+        interior=c.mask(lambda p:p.poly([(x0+3,top+4),(x1-3,top+4),(x1-8,top+18),(x1-21,g-23),(x0+21,g-23),(x0+8,top+18)]))
+        c.put(interior,WORK_IRON)
+        c.tone(interior*np.clip((c.x-cx)/56,-1,1),-.23)
+        for offset in (-38,0,38):
+            x=cx+offset; bx=cx+offset*.72
+            c.put(interior*c.mask(lambda p:p.line([(x,top+7),(bx,g-23)],5)),WORK_INK)
+            c.put(interior*c.mask(lambda p:p.line([(x-1.2,top+9),(bx-1.2,g-24)],1.3)),WORK_EDGE)
+        c.put(c.mask(box(x0-4,top,x1+4,top+8)),WORK_INK)
+        c.put(c.mask(box(x0-3,top+2,x1+3,top+5)),WORK_EDGE)
+        c.put(c.mask(box(x0+6,top,x1-6,top+2)),(246,160,72))
+        rail_bolts(c,[(x,top+6) for x in range(x0+9,x1,17)],1.1)
+        for x in (x0+9,x1-9):
+            c.put(c.mask(lambda p:p.ellipse(x,top+20,8)),WORK_INK)
+            c.put(c.mask(lambda p:p.ellipse(x,top+20,5)),WORK_OXIDE)
+            c.put(c.mask(lambda p:p.ellipse(x,top+20,2.1)),WORK_EDGE)
+        c.put(c.mask(box(cx-19,g-33,cx+19,g-25)),WORK_OXIDE)
+        rail_bolts(c,[(cx-13,g-29),(cx+13,g-29)],1.2)
+        c.light(c.mask(box(x0+8,top-3,x1-8,top+3),blur=5),SLAG_GLOW,.4)
+        deck_edge(c,x0,x1,top,(220,142,80))
 
 
 def works_crane(c, k):
-    """The crane gantries, loading step, and ladder support."""
-    g = HIGH
-    k.ground = g
-    for x in (616, 696):
-        girder(c, x, 582, g, 5)
-    grating(c, 608, 704, 576, rail=False)
-    for x in (730, 1174):
-        girder(c, x, 512, g, 10)
-    for x in (1210, 1550):
-        girder(c, x, 448, g, 10)
-    x_brace(c, 1210, 1550, 460, g - 10)
-    grating(c, 720, 1184, 512)
-    grating(c, 1200, 1568, 448)
-    for y in (477, 578):
-        c.put(c.mask(box(1548, y, 1597, y + 5)), STEEL_DARK)
-    cab = c.mask(box(1600, 360, 1700, 448))
-    c.put(cab, (180, 140, 50))
-    k.window(1650, 380, 60, 36, "rect", lit=0.4, tag="crane_cab")
-    girder(c, 1650, 448, g, 12)
-    c.put(c.mask(box(1300, 300, 1720, 316)), STEEL_DARK)
-    c.put(c.mask(lambda p: [p.ellipse(1496, 320 + i * 7, 2.4, 3.4) for i in range(10)]), STEEL_DARK)
-    ladle = c.mask(lambda p: p.poly([(1466, 392), (1526, 392), (1516, 432), (1476, 432)]))
-    c.put(ladle, CINDER)
-    c.light(c.mask(box(1470, 388, 1522, 396), blur=6), SLAG_GLOW, 0.6)
-    c.tone(cab * 0, 0)
+    """Connected steel gantries and a bridge crane with a suspended ladle."""
+    g=HIGH; k.ground=g
+    # Supports and cross-braces beneath the three existing walk surfaces.
+    for x in (616,696): _row_column(c,x,582,g,11,WORK_IRON)
+    for x in (730,1174): _row_column(c,x,512,g,17,WORK_IRON)
+    for x in (1210,1550): _row_column(c,x,448,g,18,WORK_IRON)
+    for xa,xb,ya,yb in ((730,1174,532,626),(1210,1550,469,626)):
+        x_brace(c,xa,xb,ya,yb,WORK_INK,10)
+        x_brace(c,xa,xb,ya,yb,WORK_IRON,5)
+        rail_bolts(c,[(x,y) for x in (xa,xb) for y in (ya+3,yb-3)],1.8,WORK_EDGE)
+    # A separate upright pair carries the cab and overhead crane beam.
+    _row_column(c,1312,317,448,17,WORK_IRON)
+    _row_column(c,1650,317,g,22,WORK_IRON)
+    for x,side in ((1312,1),(1650,-1)):
+        c.put(c.mask(lambda p:p.poly([(x,319),(x+side*36,319),(x,352)])),WORK_INK)
+        c.put(c.mask(lambda p:p.poly([(x+side*4,323),(x+side*25,323),(x+side*4,343)])),WORK_OXIDE)
+    for xa,xb,y in ((608,704,576),(720,1184,512),(1200,1568,448)):
+        _row_beam(c,xa,xb,y,12,WORK_IRON,walk=True)
+        grating(c,xa,xb,y,rail=xa!=608,colour=WORK_EDGE)
+    # Existing ladder-support landings; the ladder is located on their span.
+    for y in (477,578): _row_beam(c,1548,1597,y,7,WORK_IRON)
+    for x in (1570,1598):
+        c.put(c.mask(box(x-2,416,x+2,g)),WORK_INK)
+        c.put(c.mask(box(x-1,416,x+.6,g)),WORK_EDGE)
+    c.put(c.mask(lambda p:[p.rect(1568,y,1600,y+2.6) for y in range(424,636,12)]),WORK_EDGE)
+    # Room-authored warning text belongs on a sign bolted to the rear catwalk.
+    for x in (958,1160):
+        girder(c,x,365,512,8,WORK_IRON)
+    signboard(c,932,332,1268,370,(71,62,50),(191,158,89),
+              "works_slag_warning",accent=None)
+    # Overhead beam and trolley assembly, with support extending into the cab.
+    _works_truss(c,1312,1707,303,325,10,WORK_OXIDE)
+    _row_beam(c,1300,1720,296,10,WORK_IRON)
+    _row_beam(c,1300,1720,326,11,WORK_IRON)
+    machine_panel(c,1455,312,1537,342,WORK_OXIDE)
+    for x in (1465,1527):
+        c.put(c.mask(lambda p:p.ellipse(x,321,8)),WORK_INK)
+        c.put(c.mask(lambda p:p.ellipse(x,321,4)),WORK_EDGE)
+    machine_panel(c,1475,338,1517,359,WORK_IRON)
+    _row_sprocket(c,1496,348,8,9,(175,137,71))
+    # Real suspension links and a two-arm lifting yoke rather than a floating pot.
+    for y in np.arange(360,384,6):
+        c.put(c.mask(lambda p:p.ellipse(1496,y,2.8,4.2)),WORK_INK)
+        c.put(c.mask(lambda p:p.ellipse(1496,y,1.25,2.5)),WORK_EDGE)
+    c.put(c.mask(lambda p:p.line([(1496,382),(1471,394),(1521,394),(1496,382)],3)),WORK_INK)
+    c.put(c.mask(lambda p:p.line([(1496,383),(1473,394),(1519,394)],1.1)),WORK_EDGE)
+    ladle=c.mask(lambda p:p.poly([(1466,392),(1526,392),(1524,410),(1516,432),(1476,432),(1468,410)]))
+    c.put(ladle,WORK_INK)
+    c.put(c.mask(lambda p:p.poly([(1470,396),(1522,396),(1520,410),(1513,429),(1479,429),(1472,410)])),WORK_IRON)
+    c.put(ladle*c.mask(lambda p:[p.line([(x,399),(1496+(x-1496)*.7,429)],3) for x in (1477,1496,1515)]),WORK_INK)
+    c.put(c.mask(box(1464,392,1528,397)),WORK_INK)
+    c.put(c.mask(box(1470,392,1522,393.7)),(242,154,64))
+    rail_bolts(c,[(x,395) for x in range(1470,1525,12)],1.0)
+    c.light(c.mask(box(1470,390,1522,395),blur=5),SLAG_GLOW,.43)
+    # Operator cab: steel casing, proper glazing, access door and control panel.
+    machine_panel(c,1600,360,1700,448,(162,120,55))
+    _row_beam(c,1596,1704,356,9,WORK_IRON)
+    shop_window(c,k,1640,376,55,34,'crane_cab',trim=(201,176,123),lit=.35,display=True)
+    machine_panel(c,1675,376,1693,438,WORK_OXIDE)
+    c.put(c.mask(box(1680,383,1689,408)),(68,92,99))
+    c.put(c.mask(box(1677,417,1683,420)),WORK_EDGE)
+    _row_beam(c,1595,1705,441,8,WORK_IRON)
+    machine_panel(c,1610,420,1655,437,WORK_IRON)
+    for x,col in ((1619,(185,69,48)),(1630,(210,165,63)),(1641,(98,157,100))):
+        c.put(c.mask(lambda p:p.ellipse(x,428,2.8)),col)
 
 
 def row_shacks(x_spans, stand, notice, tag):
-    """Draw the roofs, notice board, and wash stand at the street entrance."""
-    def draw(c, k):
-        g = RIM
-        k.ground = g
-        for i, (x0, x1, roof) in enumerate(x_spans):
-            colour = (120, 112, 104) if i % 2 else (138, 96, 72)
-            tin_roof(c, x0 + 8, roof + 10, x1 - 8, g, (tag, i, "wall"), colour)
-            tin_roof(c, x0 - 6, roof, x1 + 6, roof + 12, (tag, i, "roof"), (100, 96, 90))
-            deck_edge(c, x0, x1, roof, (170, 160, 150))
-            cx = (x0 + x1) / 2
-            c.put(c.mask(box(cx - 20, g - 70, cx + 20, g)), (50, 42, 38))
-            door_surround(c, cx - 22, cx + 22, g, h=max(82, g - roof - 8))
-            wx = cx + 60 if x1 - x0 > 260 else cx - 70
-            k.window(wx, roof + 40, 34, 30, "rect", lit=0.5, tag=(tag, i, "w"))
-            c.put(c.mask(box(x0+30,roof-40,x0+38,roof)),STEEL_DARK)
-            c.put(c.mask(box(x0+27,roof-42,x0+41,roof-38)),STEEL_DARK)
-            c.put(c.mask(box(x0+27,roof-5,x0+41,roof)),RUST)
-            c.put(c.mask(lambda p: (p.rect(wx-24,roof+41,wx-19,roof+71),p.rect(wx+19,roof+41,wx+24,roof+71))),TIMBER)
-            # Mismatched reclaimed sheet patches with rivets and corner studs.
-            for x in (x0+9,x1-14):
-                c.put(c.mask(box(x,roof+12,x+5,g)),TIMBER)
-            c.put(c.mask(box(x0+18,g-12,x1-18,g)),PLANK_DARK)
-            patch_x=x0+18 if i==0 else x1-56
-            c.put(c.mask(box(patch_x,roof+18,patch_x+34,roof+43)),scale(colour,.72))
-            rail_bolts(c,[(patch_x+dx,roof+dy) for dx in (3,31) for dy in (21,40)],1.0)
-            c.put(c.mask(box(cx-29,g-84,cx+29,g-79)),PLANK_LIGHT)
-            if i == 0:
-                c.put(c.mask(lambda p: p.poly([(x0 + 52, g), (x0 + 70, g - 18), (x0 + 84, g)])), (74, 62, 58), 0.85)
+    """Reclaimed-material workers' homes; roofs retain their walk edges."""
+    def draw(c,k):
+        g=RIM; k.ground=g
+        for i,(x0,x1,roof) in enumerate(x_spans):
+            colour=((136,106,82),(105,116,111)) if tag=='row_w' else ((128,116,97),(136,91,69))
+            colour=colour[i]
+            xa,xb=x0+8,x1-8
+            c.put(c.mask(box(xa,roof+10,xb,g)),WORK_INK)
+            # Separate vertical reclaimed boards from corrugated metal repairs.
+            planks(c,None,xa+2,roof+13,xb-2,g-5,colour,step=12,vertical=True,tag=(tag,i,'wall'))
+            rng=c.rand(tag,i,'wall_patches')
+            for x in (xa+14,xb-53):
+                patch_y=roof+17+rng.uniform(0,10)
+                tin_roof(c,x,patch_y,x+34,patch_y+26,(tag,i,x),(119,120,113))
+                c.put(c.mask(box(x,patch_y,x+34,patch_y+1)),WORK_INK)
+                rail_bolts(c,[(x+dx,patch_y+dy) for dx in (3,31) for dy in (3,23)],.9)
+            for x in (xa,xb-7):
+                c.put(c.mask(box(x,roof+11,x+7,g)),PLANK_DARK)
+                c.put(c.mask(box(x+1,roof+12,x+3,g-4)),PLANK_LIGHT)
+            c.put(c.mask(box(xa,g-10,xb,g)),PLANK_DARK)
+            # Reclaimed tin fascia: not a projected roof plane. Exact walk line.
+            tin_roof(c,x0-6,roof,x1+6,roof+12,(tag,i,'roof'),(109,105,96))
+            c.put(c.mask(box(x0-6,roof+10,x1+6,roof+14)),WORK_INK)
+            rail_bolts(c,[(x,roof+6) for x in np.arange(x0+8,x1,24)],.9)
+            deck_edge(c,x0,x1,roof,(184,171,149))
+            cx=(x0+x1)/2
+            dh=min(80,g-roof-17)
+            _siding_door(c,cx-21,cx+21,g,dh,scale(colour,.73),(151,128,100),glass=False)
+            wx=cx+62 if x1-x0>260 else cx-67
+            shop_window(c,k,wx,roof+27,33,30,(tag,i,'w'),trim=(176,153,123),lit=.26)
+            # Curtain or shutter distinguishes residences without implying shops.
+            if tag=='row_e' and i==0:
+                c.put(c.mask(lambda p:p.poly([(wx-14,roof+30),(wx-5,roof+30),(wx-10,roof+53),(wx-14,roof+53)])),(197,183,153),.9)
+                c.put(c.mask(lambda p:p.poly([(wx+14,roof+30),(wx+5,roof+30),(wx+10,roof+53),(wx+14,roof+53)])),(197,183,153),.9)
             else:
-                cargo_crate(c, x1 - 70, g - 34, x1 - 26, g, PLANK_LIGHT, stencil=False)
-        x0, x1 = stand
-        for x in (x0 + 8, x1 - 8):
-            post(c, x, 580, g, 7)
-        planks(c, k, x0, 576, x1, 587, PLANK, tag=(tag, "wash_stand"))
-        deck_edge(c, x0, x1, 576, PLANK_LIGHT)
-        c.put(c.mask(lambda p: p.ellipse((x0 + x1) / 2, 570, 16, 7)), STEEL_LIGHT, 0.9)
-        first_left, first_right, roof = x_spans[0]
-        notice_width, notice_top = notice
-        center = (first_left + first_right) / 2
-        left, right = center - notice_width / 2, center + notice_width / 2
-        for x in (left + 8, right - 8):
-            post(c, x, 485, roof, 6)
-        planks(c, k, left, notice_top, right, 517, PLANK_DARK, tag=(tag, "notice"))
-        deck_edge(c, left, right, notice_top, PLANK)
-        c.put(c.mask(box(left+3,notice_top+4,right-3,notice_top+6)),PLANK_LIGHT)
-        for px in (left+8,right-8):
-            c.put(c.mask(lambda p: p.ellipse(px,notice_top+8,1.7)),STEEL_LIGHT)
+                for sx in (wx-27,wx+19):
+                    c.put(c.mask(box(sx,roof+26,sx+8,roof+59)),PLANK_DARK)
+                    c.put(c.mask(lambda p:[p.rect(sx+1,y,sx+7,y+1.3) for y in range(roof+29,roof+58,5)]),PLANK_LIGHT)
+            # Small stove stack, rain cap and flashing.
+            x=x0+30
+            c.put(c.mask(box(x,roof-38,x+9,roof)),WORK_INK)
+            c.put(c.mask(box(x+2,roof-37,x+4,roof-2)),WORK_EDGE)
+            c.put(c.mask(box(x-4,roof-41,x+13,roof-37)),WORK_INK)
+            c.put(c.mask(box(x-3,roof-6,x+12,roof)),WORK_OXIDE)
+            # Modest lived-in objects at ground level, clear of the doorway.
+            if i==0:
+                bx=x0+66
+                barrel(c,bx,g,13,24)
+            else:
+                cargo_crate(c,x1-70,g-30,x1-28,g,PLANK_LIGHT,stencil=False)
+        x0,x1=stand
+        for x in (x0+8,x1-8): post(c,x,580,g,7)
+        planks(c,k,x0,576,x1,587,PLANK,tag=(tag,'wash_stand'))
+        deck_edge(c,x0,x1,576,PLANK_LIGHT)
+        cx=(x0+x1)/2
+        c.put(c.mask(lambda p:p.poly([(cx-20,561),(cx+20,561),(cx+15,574),(cx-15,574)])),WORK_INK)
+        c.put(c.mask(lambda p:p.poly([(cx-18,563),(cx+18,563),(cx+13,572),(cx-13,572)])),(147,157,153))
+        c.put(c.mask(box(cx-21,560,cx+21,563)),WORK_EDGE)
+        c.put(c.mask(box(cx+22,566,cx+32,576)),(189,171,132))
+        # Existing game labels are placed over these boards; do not bake text.
+        first_left,first_right,roof=x_spans[0]
+        notice_width,notice_top=notice
+        center=(first_left+first_right)/2
+        width=max(notice_width,156 if tag=='row_w' else 274)
+        left,right=center-width/2,center+width/2
+        for x in (left+8,right-8): post(c,x,notice_top+8,roof,6)
+        bottom=min(roof-2,525 if tag=='row_e' else 523)
+        signboard(c,left,notice_top,right,bottom,(68,57,47),(168,145,112),(tag,'notice'),accent=None)
     return draw
 
 
