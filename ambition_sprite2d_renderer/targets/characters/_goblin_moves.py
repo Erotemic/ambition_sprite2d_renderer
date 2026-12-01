@@ -668,6 +668,59 @@ def turnaround(t, home=None):
 
 
 MOVES["turnaround"] = turnaround
+
+
+def _turn_contacts(t: float, right: Leg, left: Leg, axis: float) -> Tuple[Leg, Leg]:
+    """Place the two feet in the camera frame of the turn.
+
+    The foot closer to the turn axis supports the body through the first
+    step. The other foot takes the weight before the support foot moves.
+    """
+    direction = -1. if t < .5 else 1.
+
+    def step(home: Leg, start: float, end: float, height: float) -> Leg:
+        phase = max(0., min(1., (t - start) / (end - start)))
+        offset = (home[1] - axis) * (2. * EASES["io"](phase) - 1.)
+        lift = 4. * height * phase * (1. - phase)
+        return g(axis + direction * offset, home[2] + lift)
+
+    if abs(right[1] - axis) <= abs(left[1] - axis):
+        right, left = step(right, .79, 1., 3.), step(left, .33, .79, 8.)
+    else:
+        right, left = step(right, .33, .79, 8.), step(left, .79, 1., 3.)
+    return (left, right) if direction < 0. else (right, left)
+
+
+def _reflect_turn_pose(p: Pose) -> Pose:
+    """Reflect the angles and exchange the two camera planes."""
+    p = dict(p)
+    p["nu"], p["fu"] = 180. - p["fu"], 180. - p["nu"]
+    p["nl"], p["fl"] = 180. - p["fl"], 180. - p["nl"]
+    p["wa"] = 180. - p["wa"]
+    for k in ("x", "bx", "hx", "spin", "spine", "tilt", "twist", "hips", "head"):
+        p[k] = -p[k]
+    return p
+
+
+def paired_turnaround(t: float, home: Pose, axis: float) -> Pose:
+    """Sample the five turn keys with one physical arm and foot order."""
+    segment = min(3, int(t * 4.))
+    start, end = (turnaround(i * .25, home) for i in (segment, segment + 1))
+    if start["turn_mirror"]:
+        start = _reflect_turn_pose(start)
+    if end["turn_mirror"]:
+        end = _reflect_turn_pose(end)
+    p = lerp_pose(start, end, t * 4. - segment)
+    reflected = t < .5
+    if reflected:
+        p = _reflect_turn_pose(p)
+    yaw = 1. - abs(2. * t - 1.)
+    p.update(turn_mirror=reflected, paired_turn=True, yaw=yaw, head_yaw=yaw,
+             x=p["x"] + axis * yaw)
+    p["nleg"], p["fleg"] = _turn_contacts(t, home["nleg"], home["fleg"], axis)
+    return p
+
+
 _move('dash_startup',locomotion_keys('dash_startup'))
 _move("stumble", [
     (0.0, {}),

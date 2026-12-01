@@ -151,6 +151,7 @@ class GoblinPose:
     head_yaw: float = 0.0
     turn_mirror: bool = False
     turn_pose: bool = False
+    paired_turn: bool = False
     nheel: float = 0.0
     fheel: float = 0.0
     grip: float = 0.0
@@ -195,6 +196,13 @@ class SideGoblinGenerator(CharacterGenerator):
     ANIMATIONS: Dict[str, Dict[str, int]] = {
         name: {"frames": frames, "duration_ms": ms} for name, frames, ms in GOBLIN_ROWS
     }
+
+    def animations(self) -> Dict[str, Dict[str, int]]:
+        rows = super().animations()
+        if self.publishes_alternate_facing:
+            turn = rows["turnaround"]
+            rows["turnaround"] = {"frames": 3 * turn["frames"], "duration_ms": turn["duration_ms"] // 3}
+        return rows
 
     def build_spec(self, job: CharacterJob) -> GoblinSpec:
         seed, archetype, held_item = job.seed, job.archetype, job.held_item
@@ -265,6 +273,9 @@ class SideGoblinGenerator(CharacterGenerator):
     def pose_at(self, animation: str, t: float) -> GoblinPose:
         """The goblin's pose at clip time ``t`` (``_goblin_moves``)."""
         return GoblinPose.from_moves(MOVES.pose(animation, t))
+
+    def _turn_home(self) -> MOVES.Pose:
+        return MOVES.idle(0.)
 
     def _limb_chain(self, root: Point, upper: float, lower: float, a1: float, a2: float) -> Tuple[Point, Point]:
         mid = add(root, vec(upper, a1))
@@ -401,6 +412,18 @@ class SideGoblinGenerator(CharacterGenerator):
         c = look["canvas"]
         return S * look["k"], ((self.BASE_X + (c - 1.0) * 64.0) * S, (self.GROUND + (c - 1.0) * 128.0) * S)
 
+    def _hip_offset(self, spec: GoblinSpec, p: GoblinPose, side: str) -> Point:
+        hx, hy = self.HIPS[side]
+        sign = 1. if side == "near" else -1.
+        if p.paired_turn and p.turn_mirror:
+            hx, hy = self.HIPS["far" if side == "near" else "near"]
+            sign = -sign
+        if p.turn_pose and p.yaw:
+            width = 9.5 if LOOK.LOOKS[spec.look]["torso"] == "barrel" else 7.5
+            front_x = -width if side == "near" else width
+            hx = hx + (front_x - hx) * p.yaw if p.paired_turn else front_x
+        return hx + sign * 2.8 * p.hips, hy - 9.
+
     def _layout(self, spec: GoblinSpec, p: GoblinPose, S: float, *, other_side: bool = False) -> Dict[str, object]:
         """Every joint of the goblin for pose ``p``, in canvas pixels; ``Sk``
         is the figure's own scale."""
@@ -408,11 +431,25 @@ class SideGoblinGenerator(CharacterGenerator):
         place = LOOK.LOOKS[spec.look]["layout"]
         head_at = place.get("head_at", self.HEAD_AT)
         yaw = DIR.chest_yaw(p.twist, p.yaw)
+        if p.paired_turn:
+            yaw += DIR.chest_yaw(p.twist) * (1. - yaw)
         head_yaw = DIR.head_yaw(p.head_yaw)
         chest = DIR.chest_geometry(LOOK.LOOKS[spec.look], yaw)
         root = (fx0 + p.x * Sk, ground + p.y * Sk)
         rest_body = (root[0] + p.bx * Sk, root[1] + (-self.BODY_UP + p.by) * Sk)
         pelvis = add(rest_body, _rot((0., 9.*Sk), p.spin))
+        legs = (("far", p.fleg, p.fheel), ("near", p.nleg, p.nheel))
+        if p.paired_turn:
+            # Lower the pelvis until both ankles are in reach of their hips.
+            reach = (spec.leg_upper + spec.leg_lower - .01) * Sk
+            drop = 0.
+            for side, leg, _ in legs:
+                hx, hy = self._hip_offset(spec, p, side)
+                hip = add(pelvis, _rot((hx * Sk, hy * Sk), p.spin))
+                ankle, _ = self._ankle_for(spec, hip, leg, Sk, fx0, ground)
+                height = math.sqrt(max(0., reach * reach - (ankle[0] - hip[0]) ** 2))
+                drop = max(drop, ankle[1] - hip[1] - height)
+            pelvis = (pelvis[0], pelvis[1] + drop)
         upper_turn = p.spin + p.spine
         torso_angle = p.tilt*.5+upper_turn
         rig = _upper_body_skeleton(spec.arm_upper, spec.arm_lower)
@@ -443,24 +480,17 @@ class SideGoblinGenerator(CharacterGenerator):
         # Head looks down the attack lane independently of chest yaw.
         # The neck follows the chest's collar, and the yawing skull moves
         # its own center back over the neck in front/quarter views.
-        head_x = head_at[0]*(1.-head_yaw) + chest["neck_shift"]*(1.-head_yaw) + p.hx
+        head_place = p.head_yaw if p.paired_turn else head_yaw
+        head_x = head_at[0]*(1.-head_place) + chest["neck_shift"]*(1.-head_place) + p.hx
         out["head"] = at((head_x, head_at[1] + p.hy))
-        for side in ("far", "near"):
-            sign = 1. if side == "near" else -1.
+        for side, leg, heel in legs:
             upper = bones[side + "_upper"]
             lower = bones[side + "_lower"]
             out[f"{side}_arm"] = (canvas(upper.origin), canvas(lower.origin), canvas(lower.tip))
-            # Pelvis turns less than the chest. Legs keep their own IK targets.
-            hx, hy = self.HIPS[side]
-            if p.turn_pose and p.yaw:
-                # Front/quarter turnaround stance has paired hip and foot
-                # positions rather than two profile legs crossing each other.
-                hx = (-1. if side == "near" else 1.) * (9.5 if LOOK.LOOKS[spec.look]["torso"] == "barrel" else 7.5)
-            hip = at((hx + sign*2.8*p.hips, hy-9.), p.spin, pelvis)
-            leg = p.nleg if side == "near" else p.fleg
-            heel = p.nheel if side == "near" else p.fheel
+            hip = at(self._hip_offset(spec, p, side), p.spin, pelvis)
+            front = head_yaw == 1. if p.paired_turn else p.yaw == 1.
             knee, ankle, planted = self._leg(spec, hip, leg, Sk, fx0, ground, heel,
-                                               bend_sign=-1. if p.turn_pose and p.yaw==1. and side=="near" else 1.)
+                                               bend_sign=-1. if p.turn_pose and front and side=="near" else 1.)
             out[f"{side}_leg"] = (hip, knee, ankle, planted)
             out[f"{side}_heel"] = heel if leg[0] == "g" else 0.
         if spec.held_item.lower() == "hammer" and p.wpn > .5 and p.grip > 0.:
@@ -1067,9 +1097,18 @@ class SideGoblinGenerator(CharacterGenerator):
         paired_turn = turning and turn_anchor_x is not None
         if turning and other_side:
             frame_index = frame_count - 1 - frame_index
-        if paired_turn and frame_index == 0:
-            pose = self.pose_for_animation("idle", 0, self.animations()["idle"]["frames"])
-            opposite_profile = True
+        if paired_turn:
+            offset = round(2 * turn_anchor_x - size[0])
+            home = self._turn_home()
+            opposite_profile = frame_index == 0
+            if frame_index in (0, frame_count - 1):
+                pose = GoblinPose.from_moves(home)
+            else:
+                phase = MOVES.clip_time(animation, frame_index, frame_count)
+                scale = size[0] / (128.0 * LOOK.LOOKS[spec.look]["canvas"])
+                figure_scale, (figure_x, _) = self._figure(spec, scale)
+                axis = ((size[0] + offset) * .5 - figure_x) / figure_scale
+                pose = GoblinPose.from_moves(MOVES.paired_turnaround(phase, home, axis))
         else:
             pose = self.pose_for_animation(animation, frame_index, frame_count)
             opposite_profile = other_side and not turning
@@ -1085,11 +1124,10 @@ class SideGoblinGenerator(CharacterGenerator):
             return frame
 
         # Put all views of the turn at the feet of the destination idle.
-        feet_x = turn_anchor_x
-        if feet_x is None:
+        if not paired_turn:
             scale = size[0] / (128.0 * LOOK.LOOKS[spec.look]["canvas"])
             feet_x = self._figure(spec, scale)[1][0]
-        offset = round(2 * feet_x - size[0])
+            offset = round(2 * feet_x - size[0])
         canvas = Image.new("RGBA", size, (0, 0, 0, 0) if background is None else background)
         rigdoc.composite_canvas(canvas, frame, ((-offset if other_side else offset), 0))
         return canvas
@@ -1108,6 +1146,8 @@ class SideGoblinGenerator(CharacterGenerator):
         anatomical_tracks: bool = False,
     ) -> Image.Image:
         anim = self.animations()[animation]
+        if animation == "turnaround" and self.publishes_alternate_facing and turn_anchor_x is None:
+            _, turn_anchor_x = self._turn_reference(spec, job, size)
         return self.render_animation_frame(
             spec,
             animation,
@@ -1198,7 +1238,7 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
     def pose_at(self, animation, t):
         from . import _goblin_enemy_motion as enemy
         if animation == "turnaround":
-            return GoblinPose.from_moves(MOVES.turnaround(t, enemy.idle(0., self.heavy, self.spear)))
+            return GoblinPose.from_moves(MOVES.turnaround(t, self._turn_home()))
         if animation == "attack_side":
             return GoblinPose.from_moves(self._attack(t))
         if animation in self._movement_attacks:
@@ -1218,6 +1258,10 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
         if animation == "notice":
             return GoblinPose.from_moves(enemy.notice(t, self.heavy, self.spear))
         return super().pose_at(animation, t)
+
+    def _turn_home(self) -> MOVES.Pose:
+        from . import _goblin_enemy_motion as enemy
+        return enemy.idle(0., self.heavy, self.spear)
 
     def _strike_rows(self):
         rows = tuple(row for row in GOBLIN_ROWS if row[0] in self.ANIMATIONS)

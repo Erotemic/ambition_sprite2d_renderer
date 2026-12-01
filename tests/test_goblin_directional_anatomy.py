@@ -69,7 +69,11 @@ def test_turn_row_publishes_parts(target,cfg):
     assert [p.yaw for p in poses]==[0.,.5,1.,.5,0.]
     assert [p.head_yaw for p in poses]==[0.,.5,1.,.5,0.]
     assert [p.turn_mirror for p in poses]==[True,True,False,False,False]
-    publication = FacingRows.from_animations(gen.animations(), ['idle', 'turnaround'], alternate=True)
+    gen.publishes_alternate_facing = True
+    publication = gen.publication_rows(['idle', 'turnaround'])
+    paired = publication.animations['turnaround']
+    assert paired['frames'] * paired['duration_ms'] == n * anim['duration_ms']
+    n = paired['frames']
     draw, reference = gen.sheet_frames(spec, job, size, publication)
 
     def render(a,i,count):
@@ -78,7 +82,7 @@ def test_turn_row_publishes_parts(target,cfg):
         assert min(x,y,size[0]-r,size[1]-b)>0,(target,a,i)
         return im
     frames=[render('turnaround',i,n) for i in range(n)]
-    assert len({im.tobytes() for im in frames})==5
+    assert len({im.tobytes() for im in frames}) == n
     alternate = [render('turnaround~mirrored', i, n) for i in range(n)]
     right_idle = draw('idle', 0)
     left_idle = draw('idle~mirrored', 0)
@@ -97,15 +101,15 @@ def test_turn_row_publishes_parts(target,cfg):
     assert [rebase(frame, 0) for frame in alternate] == [
         rebase(frame, -left_to_right) for frame in reversed(frames)
     ]
-    rows = [(name, n, anim['duration_ms']) for name in ('turnaround', 'turnaround~mirrored')]
+    rows = [(name, n, paired['duration_ms']) for name in ('turnaround', 'turnaround~mirrored')]
     book=build_rig_flipbook(gen.name,rows,render,None,gen._figure(spec,1.)[1],size,(),paint=True)
     book.pack();assert not book.baked_clips
-    assert book.frame_count()==10
+    assert book.frame_count() == 2 * n
     _,draws=book.clips['turnaround']
     assert len({d.part for frame in draws[1:4] for d in frame if d.track=='head'})>=2
     assert all(any(d.track=='torso' for d in frame) for frame in draws)
     assert all(any(d.track=='weapon' for d in frame) for frame in draws)
-    assert any(d.track=='near_ear' for d in draws[2])
+    assert any(d.track == 'near_ear' for d in draws[n // 2])
     for row, _, _ in rows:
         for frame in book.clips[row][1]:
             by_track = {draw.track: draw for draw in frame}
@@ -119,6 +123,28 @@ def test_turn_row_publishes_parts(target,cfg):
         for draw in b:
             if draw.track in feet:
                 assert feet[draw.track] == pytest.approx((draw.at[0] + left_to_right, draw.at[1]))
+
+
+def test_turn_keeps_one_foot_in_place_through_each_step():
+    home = moves.idle(0.)
+    axis = 8.5
+    rest = {side: home[key] for side, key in (('right', 'nleg'), ('left', 'fleg'))}
+    previous = None
+    for i in range(101):
+        t = i / 100
+        pose = moves.paired_turnaround(t, home, axis)
+        near, far = pose['nleg'], pose['fleg']
+        if pose['turn_mirror']:
+            feet = {'right': (2 * axis - far[1], far[2]), 'left': (2 * axis - near[1], near[2])}
+        else:
+            feet = {'right': (near[1], near[2]), 'left': (far[1], far[2])}
+        assert any(feet[side][1] == rest[side][2] for side in feet)
+        if previous:
+            for side, (x, lift) in feet.items():
+                px, previous_lift = previous[side]
+                if lift == previous_lift == rest[side][2]:
+                    assert x == pytest.approx(px)
+        previous = feet
 
 
 def test_front_limb_depth_is_not_skin_identity():
