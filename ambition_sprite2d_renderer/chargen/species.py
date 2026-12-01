@@ -24,7 +24,8 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Tuple
 
 from .family import face_construction, family_of
-from .geometry import Loft, RingKey, gauss, lerp, interp_knots, monotone_segment, smoothstep, wrap180
+from .nasal import NasalForm
+from .geometry import Loft, RingKey, gauss, lerp, interp_knots, smoothstep, wrap180
 
 SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl", "nautilus")
 #: A species' head height against a human's of the same build.
@@ -279,26 +280,11 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
     # Strengthen forward projection without expanding the hair-bearing skull.
     length *= 1.0 + 0.42 * sculpt
 
-    ridge = {
-        "straight": (.12, .40, .68, .89, 1.),
-        "long": (.12, .36, .66, .91, 1.),
-        "hooked": (.22, .62, .98, 1.06, .93),
-        "button": (.04, .13, .30, .74, 1.),
-        "upturned": (.06, .20, .43, .83, 1.),
-        "broad": (.09, .31, .59, .87, 1.),
-    }[nose]
     extent = length * {"straight": .87, "long": .91, "hooked": .98,
                        "button": .78, "upturned": .80, "broad": .84}[nose]
-    knots = tuple(zip((0., .24, .49, .73, .90, 1.), (0., *ridge)))
-
-    def bridge_profile(t: float) -> float:
-        for i, (x1, y1) in enumerate(knots[:-1]):
-            x2, y2 = knots[i+1]
-            if t <= x2:
-                x0,y0 = knots[max(0,i-1)]
-                x3,y3 = knots[i+2] if i+2<len(knots) else (1.1,y2)
-                return monotone_segment(x0,x1,x2,x3,y0,y1,y2,y3,(t-x1)/(x2-x1))
-        return ridge[-1]
+    nasal = NasalForm(nose, a['brow_f'], tip_f, width, extent)
+    if smooth:
+        a['nose_projection'] = extent
 
     def f_of(y: float) -> float:
         return (y - fig.crown) / hh
@@ -315,28 +301,7 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
             gate = 1.0 - smoothstep(28., 45., abs(al))
             return hh * gate * .047 * gauss(f, tip_f-.072, .075) * gauss(al, 0., 7.5)
         if smooth:
-            # Shape-specific ridge and rounded tip, with a continuous root
-            # and underside. These are sagittal profiles, not six painted
-            # nose symbols. Angles are in the head's own coordinates.
-            start = bridge_f - .055
-            stop = tip_f + .076
-            if not start < f < stop or abs(al) >= 44:
-                return 0.
-            if f <= tip_f:
-                t = (f-start)/(tip_f-start)
-                prof = extent * bridge_profile(t)
-                sigma = lerp(5.0, 9.5*width, smoothstep(.25, 1., t))
-            else:
-                t = (f-tip_f)/(stop-tip_f)
-                # Round the lower bulb into the columella; turned-up noses
-                # return earlier, hooked noses retain a lower tip.
-                end = {"upturned": .68, "button": .78, "hooked": 1.0}.get(nose, .90)
-                prof = extent * ridge[-1] * (1-smoothstep(0., end, t))
-                sigma = lerp(9.5*width, 7.0*width, t)
-            gate = smoothstep(start, tip_f-.025, f) * (1-smoothstep(tip_f+.022, stop, f))
-            wings = .023*width * gate * gauss(f, tip_f+.023, .026) * (
-                gauss(al, 10.5*width, 5.5) + gauss(al, -10.5*width, 5.5))
-            return hh*(prof*gauss(al, 0., sigma)+wings)*(1-smoothstep(32.,44.,abs(al)))
+            return hh * nasal.relief(al, f)
         if anatomical:
             start = bridge_f - .045
             if abs(al) > 40 or not start < f < base_f + .018:

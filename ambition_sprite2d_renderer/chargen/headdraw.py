@@ -24,8 +24,9 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 from .body import Figure
 from .drawkit import SIDES, Ctx, Part, all_of, dark_of, insignia, shaded_region, surface_line, visible
 from .face import EMOTIONS, TALKING, VISEMES, Expression, brows_part, eyes_part, expression_palette, mouth_part, with_viseme
-from .geometry import Loft, Point, RingKey, Vec3, add3, capsule, capsule_band, clip_convex, column_bands, cross3, ellipse3, gauss, hull, interp_knots, lerp, loft_region, norm3, scale3, smoothstep, sub3, View, wrap180
+from .geometry import Loft, Point, RingKey, Run, Vec3, add3, capsule, capsule_band, clip_convex, column_bands, cross3, ellipse3, gauss, hull, interp_knots, lerp, loft_region, norm3, scale3, smoothstep, sub3, runs_to_polygons, View, wrap180
 from .family import face_construction, family_of
+from .nasal import NasalForm
 from .spec import HELMET_VARIANTS
 from .svgout import FINE, INK, Paint, light, luminance, mix, shade, style, simplify
 
@@ -629,44 +630,136 @@ def _smooth_head_surface(ctx: Ctx, pt: Paint, skin: str) -> None:
         pt.flat([simplify(poly,tol=.035) for poly in region], shade(skin,amount))
 
 
-def _smooth_face_planes(ctx: Ctx, pt: Paint) -> None:
-    """Small contact shadows that diffuse surface lighting cannot describe.
+def _nasal_form(fig: Figure) -> NasalForm:
+    return NasalForm(fig.spec.face.nose, fig.face['brow_f'],
+                     fig.face['nose_tip_f'], fig.face['nose_width'],
+                     fig.face['nose_projection'])
 
-    The cheek and jaw now belong to the same cel-lighting field as the
-    forehead. Reserve explicit local masks for the nasal sidewall and
-    underside, not another full cheek/side-face shade band.
+
+def _nasal_region(ctx: Ctx, margin, f0: float, f1: float) -> List[List[Point]]:
+    """Project a small nasal patch on the visible head, with depth clipping.
+
+    The default five-degree head ring is too coarse for a nostril. Sample
+    the actual loft at one-degree intervals around the nose, and compare
+    depth against the whole ring. In oblique views the bridge/tip can
+    hide the far alar rim even when its azimuth nominally faces the camera.
     """
     fig, view, hd = ctx.fig, ctx.view, ctx.fig.head
     if view.c < -.05:
+        return []
+    count = max(3, math.ceil((f1-f0)*400)+1)
+    rings = []
+    cache = ctx.extra.setdefault('nasal_rings', {})
+    for i in range(count):
+        f = lerp(f0,f1,i/(count-1)); y = fig.fy(f)
+        if y not in cache:
+            cache[y] = [(view.project(p)[0],view.depth(p)) for _,p in hd.ring(y,360)]
+        ring = cache[y]
+        # Only this small front arc can belong to a nasal patch.
+        current = []
+        runs = []
+        for j in range(-72,73):
+            a = j*.5
+            if margin(a,f) < 0.:
+                if current:
+                    runs.append(Run(current)); current=[]
+                continue
+            p = hd.point(a,y); x = view.project(p)[0]
+            depth = view.depth(p)
+            front = -math.inf
+            for (x0,d0),(x1,d1) in zip(ring,ring[1:]+ring[:1]):
+                if min(x0,x1)<=x<=max(x0,x1) and abs(x1-x0)>1e-8:
+                    front=max(front,lerp(d0,d1,(x-x0)/(x1-x0)))
+            # Reject points hidden by the opposite wall or nose tip.
+            if depth < front-.018:
+                if current:
+                    runs.append(Run(current)); current=[]
+                continue
+            current.append(view.project(p))
+        if current:
+            runs.append(Run(current))
+        for run in runs:
+            run.pts.sort(key=lambda p:p[0])
+        rings.append(runs)
+    return runs_to_polygons(rings)
+
+
+def _smooth_face_planes(ctx: Ctx, pt: Paint) -> None:
+    """A rounded underside and restrained alar contact shading.
+
+    The shared normal field describes the dorsum and cheek. Shade the
+    underside following the actual nasal form, not an angular bridge strip.
+    """
+    fig = ctx.fig
+    if family_of(fig.spec).face.nose_style == 'bulb':
         return
-    tip = fig.face['nose_tip_f']
-    w = fig.face['nose_width']
-    # The nasal sidewall starts narrow at the root and meets the underside
-    # at the wing. Avoid a detached oval highlight or shadow on the nose.
-    side = -1. if view.s >= 0. else 1.
-    start = fig.face['eye_f']+.016
-    if abs(view.s)<.90 and tip>start:
-        def nose_side(a,y):
-            f = (y-fig.crown)/fig.hh
-            q = smoothstep(start,tip,f)
-            aa = side*wrap180(a)/w
-            left = lerp(4.,4.5,q)
-            right = lerp(4.15,10.5,q)
-            return min(aa-left,right-aa,(f-start)*200.,(tip+.031-f)*200.)
-        nasal = loft_region(view,hd,fig.fy(start),fig.fy(tip+.031),nose_side,step=fig.hh/120)
-        col = shade(_smooth_skin_tone(ctx,side*7.*w,fig.fy(tip-.034)),.042)
-        pt.flat([simplify(poly,tol=.024) for poly in nasal],col)
-    def under(a,y):
-        f = (y-fig.crown)/fig.hh
-        a = abs(wrap180(a))/w
-        lo = tip+.010+.008*(a/12)**2
-        hi = tip+.037-.010*(a/12)**2
-        return min(12.5-a,(f-lo)*210,(hi-f)*210)
-    underside = loft_region(view,hd,fig.fy(tip),fig.fy(tip+.042),under,step=fig.hh/170)
-    col = shade(_smooth_skin_tone(ctx,0.,fig.fy(tip+.023)),.14)
-    pt.flat([simplify(poly,tol=.018) for poly in underside], col)
-    # The lip's own expression artwork already paints its lip contours.
-    # Leave that region free of fixed mouth shadows (including speech).
+    nasal = _nasal_form(fig)
+    a0,f0,rx,ry = nasal.opening
+    # A soft sidewall follows the narrowing nasal root and sweeps outward
+    # toward the ala. The normal field sets its local base tone. Restrict
+    # contrast to the shadow side, taper the upper end into the glabella,
+    # and leave the tip rounded rather than outlining the entire dorsum.
+    view = ctx.view
+    if abs(view.s) < .90:
+        side = -1. if view.s >= 0. else 1.
+        start = max(nasal.root+.085,fig.face['eye_f']-.022)
+        end = nasal.tip+.012
+        def sidewall(a,f):
+            t = max(0.,min(1.,(f-start)/(end-start)))
+            centre = lerp(5.1,8.9*nasal.width,smoothstep(.12,1.,t))
+            spread = (1.4+1.2*t)*math.sin(math.pi*t)**.62
+            return min(spread-abs(side*a-centre),(f-start)*150.,(end-f)*150.)
+        skin = face_skin(ctx)
+        pt.flat(_nasal_region(ctx,sidewall,start,end),shade(skin,.10))
+    # Each underside lobe has its own soft contact shadow. Preserve the
+    # central columella as skin instead of painting one continuous dark
+    # stripe across the entire base of the nose.
+    for sign in (-1.,1.):
+        def under(a,f):
+            u = (sign*a-a0*.77)/(a0*.74+rx*.25)
+            centre = f0+.006-.005*u
+            return 1.-u*u-((f-centre)/(.013+ry*.23))**2
+        col = shade(_smooth_skin_tone(ctx,sign*a0*.75,fig.fy(f0)),.095)
+        pt.flat(_nasal_region(ctx,under,f0-.019,f0+.026),col)
+
+
+def _smooth_nose(ctx: Ctx, pt: Paint) -> None:
+    """Paired recessed entrances, skin rims and tapered alar grooves.
+
+    Each is drawn on the real nose in head space; no front-facing ellipse
+    is pasted onto profile artwork. The larger skin-toned rim separates
+    the opening from the underside shade, while the shallow relief and
+    normal-based shading supply the volume.
+    """
+    fig=ctx.fig
+    nasal=_nasal_form(fig)
+    a0,f0,rx,ry=nasal.opening
+    for sign in (-1.,1.):
+        if sign*ctx.view.s>.97:
+            continue
+        skin=_smooth_skin_tone(ctx,sign*a0,fig.fy(f0))
+        fmin,fmax=f0-ry*1.8-.006,f0+ry*1.8+.006
+        def region(radius):
+            return _nasal_region(ctx,lambda a,f: radius**2-nasal.aperture_distance(a,f,sign),fmin,fmax)
+        rim=region(1.24)
+        cavity=region(.86)
+        pt.flat(rim,shade(skin,.17))
+        pt.flat(cavity,shade(face_skin(ctx),.64))
+        # A narrow lower rim belongs to the alar skin rather than the hole.
+        def edge(a,f):
+            d=nasal.aperture_distance(a,f,sign)
+            u=(sign*a-a0)/rx
+            return min(1.24**2-d,d-.91**2,(f-f0+.008*u)*90.)
+        if cavity:
+            pt.flat(_nasal_region(ctx,edge,fmin,fmax),shade(skin,.045))
+        # The ala is an independent rounded wing. Its shallow outside fold
+        # follows the surface and stops before the nasolabial region.
+        def crease(a,f):
+            t=(f-f0)/(.025+ry)
+            aa=sign*a/nasal.width
+            centre=(a0+rx)/nasal.width+2.7-1.35*t*t
+            return min(1.-abs(t),.88*(1.-abs(t))-abs(aa-centre))
+        pt.flat(_nasal_region(ctx,crease,f0-.034,f0+.027),shade(skin,.21))
 
 
 def _human_face_planes(ctx: Ctx, pt: Paint) -> None:
@@ -2779,17 +2872,7 @@ def _human_nose(ctx: Ctx, pt: Paint) -> None:
         pt.flat([ell(-.026*hh,y-.024*hh,z+.028*hh,rx*.42,ry*.30,rz*.46)],light(skin,.23),smooth=True)
         return
     if face_construction(fig.spec) == "smooth":
-        # The surface carries the bridge and tip. Draw short curved nostrils
-        # and only a small wing crease, not a triangular full outline.
-        if ctx.view.c < -.05:
-            return
-        tip, w = fig.face["nose_tip_f"], fig.face["nose_width"]
-        col = mix(face_skin(ctx), shade(face_skin(ctx),.66),.78)
-        for side in (-1.,1.):
-            points=[(side*a*w,fig.fy(tip+f)) for a,f in
-                    ((4.0,.032),(6.0,.027),(8.3,.027),(10.0,.033))]
-            for run in surface_line(ctx,hd,points,out=.035,thresh=.06):
-                pt.line(run,col,.20,smooth=True,fixed=True)
+        _smooth_nose(ctx,pt)
         return
     if fig.spec.face.relief:
         _sculpted_nose(ctx, pt)
