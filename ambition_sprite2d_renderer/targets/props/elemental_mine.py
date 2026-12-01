@@ -1,9 +1,11 @@
 """Draw the mine equipment and exposed mineral deposits."""
 from math import cos, pi, sin
+from pathlib import Path
 
 from ...core.curves import bezier_path
 
-from ._district_props import Piece, targets
+from ...authoring.sheet_build import build_sheet
+from ._district_props import Piece, draw, frame_size, targets
 from .barrow_masonry import rect, ring, wheel
 from .fantasy_country_props import line, oval, polygon
 
@@ -282,7 +284,13 @@ def brace(c, _):
     rect(c,71,58,89,61,STEEL)
 
 
-def fan(c, _):
+FAN_BLADES = 5
+# One blade pitch per loop; eight distinct angles give a visible 50 RPM
+# screen-space rotation without spending atlas space on identical frames.
+FAN_ROWS = [("idle", 8, 30)]
+
+
+def fan(c, _, phase=0.0):
     # A bolted motor stand replaces the plain triangular support.
     beam(c, (91,80), (91,151), 28)
     for x in (28,153):
@@ -297,8 +305,8 @@ def fan(c, _):
     oval(c,90,68,62,62,INK)
     oval(c,90,68,59,59,STEEL)
     oval(c,90,68,51,51,INK)
-    for i in range(5):
-        a = i*2*pi/5
+    for i in range(FAN_BLADES):
+        a = (i + phase % 1.0) * 2*pi/FAN_BLADES
         def point(angle, r):
             return (90+cos(a+angle)*r,68+sin(a+angle)*r)
         blade = [point(t,r) for t,r in ((-.22,8),(-.18,25),(.02,41),(.28,49),
@@ -816,3 +824,38 @@ PIECES = {
 }
 
 TARGETS = targets(PIECES, {})
+
+
+def _publish_fan(out_dir, **opts):
+    """Publish a small baked idle cycle for the ordinary PropVisual loader.
+
+    The rotor is the only moving geometry. Ordinary scenery currently loads
+    baked pages rather than part-only sheets; the existing idle animator
+    already advances these frames without additional engine or map code.
+    """
+    del opts
+    name = "mine_fan"
+    piece = PIECES[name]
+    fw, fh = frame_size(piece)
+
+    def render_frame(anim, i, n):
+        if anim != "idle":
+            raise ValueError(f"unknown animation: {anim}")
+        return draw(name, Piece(piece.frame, lambda c, k: fan(c, k, i/n),
+                                px=piece.px, traits=piece.traits), {})
+
+    def frame_meta(anim, i, n):
+        return {"anchors": {"foot": {"x": fw / 2, "y": float(fh)}},
+                "forward": {"x": 0.0, "y": -1.0}, "angle_deg": 0.0}
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    outputs = build_sheet(target=name, rows=FAN_ROWS, render_fn=render_frame,
+                          out_dir=out_dir, frame_size=(fw, fh),
+                          frame_meta_fn=frame_meta, auto_crop=False,
+                          actor_metadata=TARGETS[name]["actor_metadata"])
+    return [outputs[key] for key in ("canonical", "canonical_transparent", "spritesheet",
+                                     "yaml", "ron", "actor", "preview")]
+
+
+TARGETS["mine_fan"].update(render=_publish_fan, rows=FAN_ROWS)

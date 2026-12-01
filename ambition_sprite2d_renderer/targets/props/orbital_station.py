@@ -187,81 +187,243 @@ def _dial(c, x, y, r, reading):
 # ---- Ships ----------------------------------------------------------------------------
 
 
+def _ship_shell(c, contour, colour, top, bottom, stroke=1.2):
+    """Flat orthographic hull: form shade inside a closed silhouette."""
+    mask = c.mask(lambda p: p.poly(contour))
+    c.put(mask, colour)
+    c.tone(mask * np.clip((c.y - top) / (bottom - top), 0, 1), -0.18)
+    outline(c, contour, stroke)
+    return mask
+
+
+def _ship_glazing(c, contour, frame_width, top, bottom):
+    """Recessed blue glazing with a restrained, clipped reflection."""
+    mask = c.mask(lambda p: p.poly(contour))
+    c.put(mask, (35, 57, 80))
+    c.put(mask * np.clip((bottom - c.y) / (bottom - top), 0, 1), (91, 135, 165), 0.7)
+    x0 = min(x for x, _ in contour)
+    x1 = max(x for x, _ in contour)
+    x = x0 + (x1 - x0) * 0.47
+    c.put(mask * c.mask(lambda p: p.poly([(x, top), (x+9, top),
+                                          (x-15, bottom), (x-24, bottom)])),
+          (172, 206, 219), 0.23)
+    outline(c, contour, frame_width + 2, HULL_DARK)
+    outline(c, contour, frame_width, INK)
+    c.put(mask * c.mask(lambda p: p.line(contour[:2], 0.8)), STEEL_LIGHT, 0.8)
+
+
 def hauler(c: Canvas, w, h):
-    """The freighter *Remainder* in its berth: the drive at the left, a long
-    spine of freight bays, the crew section and its windows at the right,
-    held by two berth arms from the deck above. Nose to the right."""
-    spine_top, spine_bot = h * 0.34, h * 0.78
-    # Berth arms from the ceiling to the hull: the bay holds it, it does not float.
+    """The freighter *Remainder*: twin drive bells, four freight bays,
+    a pressure cabin, and two overhead berth arms at their original sockets."""
+    top, bot = h * 0.34, h * 0.78
+    nx = w * 0.80
+    # The two docking arms really connect to the upper deck. Their upper
+    # edges and the original attachment coordinates are placement anchors.
     for ax in (w * 0.30, w * 0.66):
-        plate(c, ax - 12, 0, ax + 12, spine_top + 6, STEEL, ("arm", ax), seams=0)
-        hazard(c, ax - 12, spine_top - 8, ax + 12, spine_top - 2)
-        c.put(c.mask(box(ax - 20, spine_top - 2, ax + 20, spine_top + 8)), STEEL_DARK)
-    # The drive: bells and the housing.
-    for i, (by, r) in enumerate(((h * 0.46, 26), (h * 0.66, 26))):
-        bell = [(54, by - r * 0.6), (4, by - r), (4, by + r), (54, by + r * 0.6)]
-        c.put(c.mask(lambda p: p.poly(bell)), STEEL_DARK)
-        c.put(c.mask(lambda p: p.poly([(10, by - r * 0.8), (6, by - r * 0.9), (6, by + r * 0.9), (10, by + r * 0.8)])), (60, 70, 90))
-        outline(c, bell, 1.0)
-    plate(c, 50, spine_top - 18, 150, spine_bot + 18, HULL_DARK, "drive", seams=20)
-    c.put(c.mask(box(60, spine_top - 6, 140, spine_top)), AMBER, 0.8)
-    # The radiators sit along the spine, above the gangway.
-    plate(c, 150, spine_top, w * 0.80, spine_bot, HULL, "spine", seams=0)
-    bay_w = (w * 0.80 - 160) / 4
+        _rect(c, ax-12, 0, ax+12, top+6, STEEL_DARK)
+        _rect(c, ax-9, 0, ax+9, top-8, STEEL)
+        _rect(c, ax-7, 0, ax-4, top-10, STEEL_LIGHT)
+        _rect(c, ax+3, 0, ax+6, top-10, STEEL_DARK)
+        for y in (17, 45, 73):
+            _panel(c, ax-8, y, ax+8, y+12, HULL_DARK)
+            _rect(c, ax-4, y+4, ax+4, y+7, INK)
+        hazard(c, ax-12, top-21, ax+12, top-15)
+        _poly(c, [(ax-20, top-2), (ax+20, top-2), (ax+20, top+9),
+                  (ax+12, top+15), (ax-12, top+15), (ax-20, top+9)], INK)
+        _rect(c, ax-16, top, ax+16, top+8, STEEL_LIGHT)
+        _screws(c, ax-13, top+3, ax+13, top+6)
+    # Retain the nozzle mouths and their horizontal envelope. The collars
+    # and flared bells are pressure/drive hardware, not exhaust effects.
+    for by in (h * 0.46, h * 0.66):
+        bell = [(54, by-15.6), (4, by-26), (4, by+26), (54, by+15.6)]
+        _ship_shell(c, bell, STEEL_DARK, by-26, by+26, 1.0)
+        _poly(c, [(8, by-22), (46, by-12), (46, by-3), (8, by-8)], STEEL)
+        _line(c, [(8, by-22), (8, by+22)], 3, STEEL_LIGHT)
+        _line(c, [(13, by-21), (13, by+21)], 2, INK)
+        _line(c, [(16, by), (45, by)], 1.5, INK)
+        _panel(c, 42, by-17, 69, by+17, HULL_DARK)
+        _rect(c, 46, by-11, 50, by+11, AMBER)
+    # A substantial drive module with separate heat exchangers and covers.
+    drive = [(50, top-7), (65, top-18), (136, top-18), (151, top-7),
+             (157, top+9), (157, bot+10), (143, bot+18), (65, bot+18),
+             (50, bot+5)]
+    _ship_shell(c, drive, HULL_DARK, top-18, bot+18)
+    _poly(c, [(57, top-3), (69, top-12), (128, top-12), (144, top+2),
+              (144, bot+3), (132, bot+12), (68, bot+12), (57, bot+2)], STEEL)
+    _line(c, [(69, top-12), (128, top-12), (144, top+2)], 2, STEEL_LIGHT)
+    for y0 in (top+8, top+78):
+        _panel(c, 66, y0, 135, y0+49, HULL_DARK)
+        _panel(c, 74, y0+6, 126, y0+28, STEEL_DARK)
+        _vent(c, 78, y0+10, 44, n=6)
+        _screws(c, 70, y0+4, 131, y0+45)
+        _rect(c, 76, y0+36, 93, y0+40, AMBER)
+        _line(c, [(111,y0+38), (125,y0+38)], 2, STEEL_LIGHT)
+    _line(c, [(63, top+66), (139, top+66)], 4, INK)
+    # Continuous longitudinal chassis with raised bearing shoulders and
+    # a stepped lower sill. The central gangway stays at its old elevation.
+    spine = [(150,top+4), (168,top-5), (nx-19,top-5), (nx,top+3),
+             (nx,bot+16), (nx-18,bot+26), (168,bot+26), (150,bot+16)]
+    _ship_shell(c, spine, STEEL_DARK, top-5, bot+26, 1.2)
+    _rect(c, 171, top-3, nx-22, top+4, HULL_LIGHT)
+    _rect(c, 153, top+5, nx-1, top+19, HULL_DARK)
+    _line(c, [(156,top+6), (nx-3,top+6)], 2, STEEL_LIGHT)
+    _rect(c, 153, bot-9, nx-1, bot+1, STEEL)
+    _rect(c, 153, bot-8, nx-1, bot-3, NAVY)
+    _poly(c, [(153,bot+2),(nx-2,bot+2),(nx-2,bot+14),
+              (nx-19,bot+25),(169,bot+25),(153,bot+14)], HULL)
+    _line(c, [(169,bot+24),(nx-19,bot+24)], 1.2, HULL_DARK)
+    # Upper docking jaws have an exposed clevis over the spine; these
+    # are painted in front of the beam they capture.
+    for ax in (w*.30,w*.66):
+        _poly(c, [(ax-22,top-5),(ax-14,top-14),(ax+14,top-14),
+                  (ax+22,top-5),(ax+22,top+10),(ax-22,top+10)], INK)
+        _poly(c, [(ax-19,top-4),(ax-12,top-11),(ax+12,top-11),
+                  (ax+19,top-4),(ax+19,top+7),(ax-19,top+7)], STEEL)
+        _rect(c,ax-10,top-8,ax+10,top+5,STEEL_DARK)
+        _ellipse(c,ax,top-1,5.2,5.2,INK)
+        _ellipse(c,ax,top-1,3.5,3.5,STEEL_LIGHT)
+        _ellipse(c,ax,top-1,1.6,1.6,STEEL_DARK)
+        _screws(c,ax-16,top-2,ax+16,top+4)
+    # Independent pressure-rated cargo doors, latches and heat exchangers.
+    bay_w = (nx - 160) / 4
     for i in range(4):
-        x0 = 160 + i * bay_w
-        top = spine_top + 18
-        left, right = x0 + 7, x0 + bay_w - 7
-        c.put(c.mask(box(left, top, right, top + 29)), HULL_DARK)
-        c.put(c.mask(lambda p: [
-            p.rect(left + 3, y, right - 3, y + 1.8)
-            for y in range(int(top) + 4, int(top) + 26, 4)
-        ]), HULL_LIGHT)
-    # A stripe and the ship's name.
-    c.put(c.mask(box(150, spine_bot - 8, w * 0.80, spine_bot - 3)), NAVY)
-    c.put(c.mask(box(150, spine_bot + 2, w * 0.80, spine_bot + 26)), HULL)
-    c.put(c.mask(box(150, spine_bot + 24, w * 0.80, spine_bot + 26)), HULL_DARK)
-    letters(c, "REMAINDER", w * 0.47, spine_bot + 7, 14, NAVY, width=1.1, centre=True)
-    # The crew section: a rounded nose with its windows.
-    nx0 = w * 0.80
-    nose = [(nx0, spine_top - 24), (w - 60, spine_top - 24), (w - 4, h * 0.56), (w - 60, spine_bot + 26), (nx0, spine_bot + 26)]
-    c.put(c.mask(lambda p: p.poly(nose)), HULL_LIGHT)
-    c.tone(c.mask(lambda p: p.poly(nose)) * np.clip((c.y - spine_top) / (spine_bot - spine_top + 50), 0, 1), -0.18)
+        x = 160 + i * bay_w
+        left, right = x+4, x+bay_w-8
+        _panel(c, left, top+22, right, bot-14, HULL)
+        _panel(c, left+5, top+28, right-5, top+52, HULL_DARK)
+        _rect(c, left+9, top+32, right-9, top+48, STEEL_DARK)
+        c.put(c.mask(lambda p: [p.rect(left+12,y,right-12,y+1.6)
+                                for y in np.arange(top+34,top+47,3.5)]), STEEL_LIGHT)
+        # Larger flush loading panel below the cooling louvres.
+        # Cut corners and compression hinges make each bay a distinct
+        # cargo-door assembly instead of a stack of rectangular lockers.
+        x0,x1,y0,y1 = left+5,right-5,top+57,bot-21
+        panel = [(x0+6,y0),(x1-6,y0),(x1,y0+6),(x1,y1-6),
+                 (x1-6,y1),(x0+6,y1),(x0,y1-6),(x0,y0+6)]
+        _ship_shell(c,panel,HULL_LIGHT,y0,y1,.9)
+        _line(c,[(x0+7,y0+2),(x1-7,y0+2)],1.0,HULL_LIGHT)
+        for yy in (y0+13,y1-15):
+            _panel(c,x0-2,yy-4,x0+7,yy+4,STEEL)
+            _panel(c,x1-7,yy-4,x1+2,yy+4,STEEL)
+        _screws(c, left+14, top+61, right-14, bot-25)
+        _handle(c, (left+right)/2-10, top+65, 20)
+        letters(c, f"{i+1:02d}", left+21, bot-39, 10, NAVY, width=0.9)
+        _line(c, [(right-17,bot-36),(right-17,bot-26)], 2, HULL_DARK)
+        _line(c, [(right-12,bot-36),(right-12,bot-26)], 2, HULL_DARK)
+        # Real clamp blocks spanning the chassis rails at each end.
+        for yy in (top+10, bot-6):
+            _panel(c, x-1, yy-5, x+11, yy+5, STEEL_LIGHT)
+            _ellipse(c, x+5, yy, 2, 2, INK)
+        _rect(c, x+bay_w/2-9, bot+7, x+bay_w/2+9, bot+11, STEEL_DARK)
+        _rect(c, x+bay_w/2-7, bot+8, x+bay_w/2+7, bot+10, AMBER)
+    # Keep the name on the gangway, not a made-up ship identity. A quiet
+    # rectangular nameplate prevents the repeated rail fittings obscuring it.
+    _panel(c, w*.47-68, bot+4, w*.47+68, bot+23, HULL_LIGHT)
+    letters(c, "REMAINDER", w*.47, bot+7, 12, NAVY, width=1.15, centre=True)
+    # Crew cab: smooth-ish chamfered shell, two distinct canopy panes, dark
+    # lower machinery band. Nose tip and lowest edge are the old envelope.
+    nose = [(nx, top-12), (nx+12, top-24), (w-60, top-24),
+            (w-35, top+9), (w-4, h*.56), (w-14, h*.65),
+            (w-60, bot+26), (nx, bot+26)]
+    m = _ship_shell(c, nose, HULL_LIGHT, top-24, bot+26, 1.2)
+    c.put(m*c.mask(lambda p: p.poly([(nx,bot-23),(w-17,h*.65),
+                                     (w-60,bot+26),(nx,bot+26)])), HULL_DARK)
+    c.put(m*c.mask(box(nx, bot-9, w-30, bot-3)), NAVY)
+    _line(c, [(nx+12,top-22),(w-61,top-22)], 1.6, HULL_LIGHT)
+    _line(c, [(nx+5,top-10),(nx+5,bot+19)], 3, STEEL_DARK)
+    # Long side window and sloped forward windscreen.
+    win_y = top-10
+    _ship_glazing(c, [(nx+23,win_y),(w-107,win_y),(w-98,h*.50),(nx+23,h*.50)],
+                   1.8, win_y, h*.50)
+    _ship_glazing(c, [(w-99,win_y),(w-63,win_y),(w-31,h*.50),(w-90,h*.50)],
+                   1.8, win_y, h*.50)
+    _panel(c, nx+20, h*.57, nx+54, bot-17, HULL)
+    _handle(c, nx+25, h*.57+7, 13)
+    _screws(c, nx+24, h*.57+4, nx+50, bot-21)
+    for x in (nx+76, nx+99, nx+122):
+        _ellipse(c, x, h*.62, 6.5, 6.5, HULL_DARK)
+        _ellipse(c, x, h*.62, 4.7, 4.7, (40,70,100))
+        _ellipse(c, x-1.1, h*.62-1.1, 1.6, 1.6, WARM)
+    _panel(c, nx+66, bot+1, w-73, bot+17, STEEL)
+    _vent(c, nx+73, bot+5, w-81-(nx+73), n=3)
     outline(c, nose, 1.2)
-    win = [(w - 120, spine_top - 8), (w - 62, spine_top - 8), (w - 30, h * 0.50), (w - 120, h * 0.50)]
-    c.put(c.mask(lambda p: p.poly(win)), (40, 70, 100))
-    c.light(c.mask(lambda p: p.poly(win)) * np.clip((h * 0.50 - c.y) / 40, 0, 1), WARM, 0.35)
-    outline(c, win, 1.0)
-    for k in range(4):
-        c.put(c.mask(lambda p: p.ellipse(nx0 + 20 + k * 22, h * 0.62, 5)), (40, 70, 100))
-        lamp(c, nx0 + 20 + k * 22, h * 0.62, WARM, r=2.0, glow=5, k=0.3)
-    outline(c, [(150, spine_top), (nx0, spine_top), (nx0, spine_bot), (150, spine_bot)], 1.2)
-    # Running lights: red to port, green at the nose.
-    lamp(c, 70, spine_top - 18, RED, k=0.8)
-    lamp(c, w - 8, h * 0.56, GREEN, k=0.8)
-    lamp(c, nx0 + 10, spine_top - 24, AMBER, k=0.6)
+    lamp(c, 70, top-18, RED, k=0.8)
+    lamp(c, w-8, h*.56, GREEN, k=0.8)
+    lamp(c, nx+10, top-24, AMBER, k=0.6)
 
 
 def shuttle(c: Canvas, w, h):
-    """A small crew shuttle on a cradle: a wedge with a canopy and a ramp."""
-    body = [(10, h * 0.45), (w * 0.25, h * 0.20), (w * 0.80, h * 0.18), (w - 4, h * 0.42), (w - 10, h * 0.62), (14, h * 0.66)]
-    m = c.mask(lambda p: p.poly(body))
-    c.put(m, HULL_LIGHT)
-    c.tone(m * np.clip((c.y - h * 0.2) / (h * 0.5), 0, 1), -0.25)
-    c.put(m * c.mask(box(0, h * 0.50, w, h * 0.54)), NAVY)
-    canopy = [(w * 0.62, h * 0.22), (w * 0.80, h * 0.20), (w * 0.94, h * 0.40), (w * 0.66, h * 0.40)]
-    c.put(c.mask(lambda p: p.poly(canopy)), (40, 70, 100))
-    c.light(c.mask(lambda p: p.poly(canopy)) * (c.y < h * 0.3), (200, 230, 255), 0.25)
-    outline(c, canopy, 0.9)
+    """SC-3, a compact crew shuttle on its existing service cradle."""
+    # Keep the old extents and the docking deck elevation. Cut the silhouette
+    # into an aft drive, swept tail, cabin shoulder and rounded-looking nose.
+    body = [(10,h*.45),(20,51),(48,39),(62,27),(78,27),(105,39),
+            (150,37),(181,27),(w*.80,h*.18),(w-33,42),
+            (w-4,h*.42),(w-6,68),(w-10,h*.62),(247,90),(14,h*.66)]
+    m = _ship_shell(c, body, HULL_LIGHT, h*.18, h*.66, 1.1)
+    # A separate drive fairing, curved-looking shoulder and a continuous
+    # belly band, all contained in the actual hull rather than a side plane.
+    c.put(m*c.mask(lambda p:p.poly([(10,53),(51,40),(68,39),(76,53),
+                                     (72,82),(54,92.4),(14,92.4)])), STEEL)
+    c.put(m*c.mask(lambda p:p.poly([(10,81),(72,80),(93,83),(w-28,78),
+                                     (w-10,h*.62),(247,90),(14,h*.66)])), HULL_DARK)
+    c.put(m*c.mask(box(0,h*.50,w,h*.54)), NAVY)
+    _line(c, [(48,39),(62,27),(78,27),(105,39)], 0.9, HULL_DARK)
+    c.put(m*c.mask(lambda p:p.poly([(62,28),(69,28),(85,39),(78,39)])), NAVY)
+    _line(c, [(77,40),(84,53),(80,79),(72,83)], 1.15, INK)
+    # Two separate, flush aft thruster ports and service panel.
+    for yy in (58,77):
+        _poly(c,[(14,yy-5),(29,yy-5),(36,yy-2),(36,yy+2),
+                 (29,yy+5),(14,yy+5)], INK)
+        _poly(c,[(16,yy-3.5),(29,yy-3.5),(34,yy-1.5),(34,yy+1.5),
+                 (29,yy+3.5),(16,yy+3.5)], STEEL_DARK)
+        _rect(c,16,yy-3,19,yy+3,CYAN)
+        _rect(c,22,yy-3,25,yy+3,HULL_DARK)
+        _line(c,[(25,yy-2.8),(30,yy-2.8),(33,yy-1.5)],.7,STEEL_LIGHT)
+    _panel(c, 39, 48, 66, 79, HULL_DARK)
+    _vent(c, 44, 53, 17, n=6)
+    _screws(c, 42, 51, 63, 76)
+    # Panoramic cockpit glazing, with a real sloping forward pane rather
+    # than a solid wedge. The black divider is part of the pressure frame.
+    _ship_glazing(c, [(188,32),(227,31),(239,55),(199,55),(185,45)], 1.35,31,55)
+    _ship_glazing(c, [(233,31),(243,31),(282,54),(244,55)],1.35,31,55)
+    _line(c, [(184,29),(175,39),(177,61),(187,66)],1.0,HULL_DARK)
+    # Crew hatch, identification and flush equipment doors.
+    letters(c,"SC-3",w*.38, h*.30,11,NAVY,width=1.1,centre=True)
+    _line(c, [(89,52),(92,57),(158,57),(165,52)],0.8,HULL_DARK)
+    _line(c, [(91,56),(92,65)],0.8,HULL_DARK)
+    _line(c, [(165,52),(170,64)],0.8,HULL_DARK)
+    _rect(c, 156,61,165,63,AMBER)
+    _panel(c, 91, 77, 129, 88, HULL)
+    _panel(c, 133, 77, 169, 88, HULL)
+    for x in (98,140):
+        _rect(c, x, 79, x+10,81, INK)
+    _panel(c, 181, 77, 203, 86, STEEL)
+    _vent(c,184,79,16,n=2)
+    _ellipse(c, 217, 76, 6, 6, INK)
+    _ellipse(c, 217, 76, 4.5, 4.5, STEEL_LIGHT)
+    _ellipse(c, 217, 76, 2.5, 2.5, STEEL_DARK)
+    _line(c, [(238,59),(245,66),(273,68),(292,66)],0.9,HULL_DARK)
+    _panel(c, 253, 78, 280, 85, STEEL)
+    _vent(c, 257,80,19,n=2)
     outline(c, body, 1.1)
-    letters(c, "SC-3", w * 0.38, h * 0.30, 9, NAVY, centre=True)
-    # The cradle under it, and the ramp down.
-    plate(c, w * 0.15, h * 0.66, w * 0.85, h * 0.80, STEEL, "cradle", seams=16)
-    for x in (w * 0.2, w * 0.78):
-        c.put(c.mask(box(x - 4, h * 0.80, x + 4, h)), STEEL_DARK)
-    hazard(c, w * 0.15, h * 0.80, w * 0.85, h * 0.84)
-    lamp(c, w - 6, h * 0.42, GREEN, k=0.7)
-    lamp(c, 12, h * 0.46, RED, k=0.7)
+    # Keep the service cradle top, hazard band, support feet and their
+    # positions. Separate the shuttle hull from its berthed ground fixture.
+    plate(c, w*.15, h*.66, w*.85, h*.80, STEEL, "cradle", seams=0)
+    _rect(c, w*.15+2,h*.66+1,w*.85-2,h*.66+4,STEEL_LIGHT)
+    for x in (w*.2,w*.78):
+        _rect(c,x-4,h*.80,x+4,h,STEEL_DARK)
+        _rect(c,x-2,h*.84,x+2,h-2,STEEL)
+        _poly(c,[(x-4,h*.84),(x+4,h*.84),(x+16,h*.75),(x+8,h*.75)],STEEL_DARK)
+        _rect(c,x-8,h*.78,x+8,h*.80,STEEL_LIGHT)
+        _ellipse(c,x,h*.77,2.2,2.2,INK)
+        _rect(c,x-4,h-2,x+4,h,INK)
+    for x in np.linspace(w*.22,w*.78,5):
+        _panel(c,x-12,h*.70,x+12,h*.77,HULL_DARK)
+        _ellipse(c,x-8,h*.735,1,1,INK)
+        _ellipse(c,x+8,h*.735,1,1,INK)
+    hazard(c,w*.15,h*.80,w*.85,h*.84)
+    lamp(c,w-6,h*.42,GREEN,k=0.7)
+    lamp(c,12,h*.46,RED,k=0.7)
 
 
 # ---- Freight -------------------------------------------------------------------------
