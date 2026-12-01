@@ -16,6 +16,7 @@ Animations: ``idle``, 1 frame. No drop shadows.
 
 from __future__ import annotations
 
+import math
 from typing import Dict
 
 from ._district_props import Piece, targets
@@ -72,56 +73,99 @@ def trail_map(c):
 def room(c, k):
     wall = c.mask(box(16, CEIL, W - 16, FLOOR))
     c.put(wall, WOOD)
+    c.tone(wall * (c.noise("station_planks", 35, 10, 3) - .5), .20)
     c.put(wall * c.mask(lambda p: [p.rect(16, y, W - 16, y + 1.2) for y in range(CEIL + 20, FLOOR, 22)]), WOOD_DARK)
-    c.tone(wall * (c.noise("station_planks", 30, 6, 2) - 0.5), 0.12)
-    c.put(c.mask(lambda p: [p.rect(x, CEIL, x + 10, FLOOR) for x in (16, 340, 680, W - 26)]), WOOD_DARK)
+    c.put(wall * c.mask(lambda p: [p.rect(16, y + 1.2, W - 16, y + 2.3) for y in range(CEIL + 20, FLOOR, 22)]), WOOD_LIGHT, .7)
+    joints = [(x, y) for j, y in enumerate(range(CEIL + 20, FLOOR - 22, 22)) for x in range(110 + (j % 3) * 70, W - 25, 244)]
+    c.put(wall * c.mask(lambda p: [p.rect(x, y, x + 1.2, y + 22) for x, y in joints]), WOOD_DARK, .85)
+    c.put(wall * c.mask(lambda p: [p.ellipse(x + dx, y + dy, .9) for x, y in joints for dx in (-3, 4) for dy in (5, 18)]), (77, 58, 41), .8)
+    c.put(c.mask(lambda p: [p.rect(x, CEIL, x + 13, FLOOR) for x in (16, 340, 680, W - 29)]), WOOD_DARK)
+    c.put(c.mask(lambda p: [p.rect(x + 1, CEIL, x + 4, FLOOR) for x in (16, 340, 680, W - 29)]), WOOD_LIGHT, .65)
     thatch = c.mask(box(16, CEIL, W - 16, CEIL + 26))
     c.put(thatch, THATCH)
-    c.put(thatch * c.mask(lambda p: [p.line([(x, CEIL), (x + 6, CEIL + 26)], 1) for x in range(16, W, 7)]), scale(THATCH, 0.75))
+    c.put(thatch * c.mask(lambda p: [p.line([(x, CEIL), (x + 6, CEIL + 26)], 1.4) for x in range(16, W, 4)]), scale(THATCH, .72))
+    c.put(c.mask(box(16, CEIL + 23, W - 16, CEIL + 29)), WOOD_DARK)
     # The door out (the room's door zone, x 40..88).
     c.put(c.mask(box(34, FLOOR - 104, 94, FLOOR)), WOOD_DARK)
-    c.put(c.mask(box(40, FLOOR - 96, 88, FLOOR)), (60, 44, 30))
-    c.put(c.mask(lambda p: [p.rect(40, y, 88, y + 2) for y in (FLOOR - 70, FLOOR - 30)]), WOOD_DARK)
-    c.put(c.mask(lambda p: p.ellipse(80, FLOOR - 50, 2.4)), (200, 170, 90))
+    c.put(c.mask(box(40, FLOOR - 96, 88, FLOOR)), (71, 49, 32))
+    c.put(c.mask(lambda p: [p.rect(x, FLOOR - 95, x + 1, FLOOR) for x in (49, 59, 69, 79)]), WOOD_DARK)
+    c.put(c.mask(lambda p: [p.rect(40, y, 88, y + 3) for y in (FLOOR - 70, FLOOR - 30)]), WOOD_DARK)
+    c.put(c.mask(lambda p: [p.rect(39, y, 46, y + 5) for y in (FLOOR - 84, FLOOR - 16)]), (58, 61, 56))
+    c.put(c.mask(lambda p: (p.ellipse(80, FLOOR - 50, 3), p.ellipse(79, FLOOR - 51, 1.2))), (204, 168, 78))
     trail_map(c)
-    # The radio desk: the set, its dials, the microphone, a lamp.
-    c.put(c.mask(lambda p: (p.rect(700, FLOOR - 44, 880, FLOOR - 38), p.rect(706, FLOOR - 38, 712, FLOOR), p.rect(868, FLOOR - 38, 874, FLOOR))), WOOD_DARK)
-    c.put(c.mask(box(720, FLOOR - 96, 810, FLOOR - 44)), (70, 76, 70))
-    c.put(c.mask(lambda p: [p.ring(x, FLOOR - 76, 7, 2) for x in (740, 766, 792)]), (200, 196, 180))
-    c.put(c.mask(lambda p: p.rect(730, FLOOR - 58, 800, FLOOR - 52)), (150, 200, 120))
-    c.put(c.mask(lambda p: (p.line([(814, FLOOR - 96), (814, FLOOR - 150)], 1.4), p.ellipse(814, FLOOR - 152, 2.4))), (180, 180, 186))
-    c.put(c.mask(lambda p: (p.line([(830, FLOOR - 44), (838, FLOOR - 64)], 2), p.ellipse(840, FLOOR - 68, 4, 5))), (40, 40, 44))
-    c.put(c.mask(lambda p: (p.line([(860, FLOOR - 44), (852, FLOOR - 76)], 2), p.poly([(842, FLOOR - 76), (866, FLOOR - 76), (858, FLOOR - 88), (850, FLOOR - 88)]))), (60, 90, 60))
-    c.light(c.mask(lambda p: p.ellipse(854, FLOOR - 60, 40, 24), blur=10), (255, 230, 160), 0.3)
-    # Specimen shelves: jars of ferns, of eggs, of small annoyed things.
+    c.put(c.mask(lambda p: (p.rect(326, 75, 670, 77), p.rect(326, 75, 328, 242))), WOOD_LIGHT)
+    # Radio desk: a heavy cabinet with a tuning dial, speaker grille and corded mic.
+    g = FLOOR
+    c.put(c.mask(lambda p: (p.rect(700, g - 44, 880, g - 36), p.rect(705, g - 36, 714, g), p.rect(866, g - 36, 875, g), p.rect(714, g - 36, 866, g - 25), p.rect(713, g - 12, 867, g - 7))), WOOD_DARK)
+    c.put(c.mask(box(715, g - 35, 864, g - 26)), WOOD)
+    c.put(c.mask(lambda p: p.ring(790, g - 30, 2.2, 1.2)), (206, 161, 74))
+    c.put(c.mask(box(700, g - 44, 880, g - 42)), WOOD_LIGHT)
+    c.put(c.mask(box(720, g - 96, 810, g - 44)), (43, 49, 45))
+    c.put(c.mask(box(723, g - 93, 807, g - 47)), (87, 98, 84))
+    c.put(c.mask(box(727, g - 90, 803, g - 77)), (36, 46, 39))
+    c.put(c.mask(box(731, g - 87, 799, g - 80)), (161, 194, 132))
+    c.put(c.mask(lambda p: [p.rect(x, g - 86, x + .8, g - 81) for x in range(734, 799, 5)]), (42, 68, 40))
+    c.put(c.mask(lambda p: p.rect(769, g - 88, 771, g - 79)), (191, 74, 46))
+    c.put(c.mask(box(728, g - 72, 758, g - 52)), (44, 52, 44))
+    c.put(c.mask(lambda p: [p.rect(731, y, 755, y + 1.5) for y in range(g - 69, g - 53, 3)]), (113, 123, 104))
+    for x, rad in ((771, 6), (790, 7)):
+        c.put(c.mask(lambda p: p.ellipse(x, g - 62, rad + 1)), (41, 45, 41))
+        c.put(c.mask(lambda p: p.ellipse(x, g - 62, rad)), (143, 147, 129))
+        c.put(c.mask(lambda p: p.line([(x, g - 62), (x - rad * .6, g - 62 - rad * .6)], 1.4)), INK)
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 1.2) for x in (725, 805) for y in (g - 94, g - 49)]), (205, 191, 150))
+    c.put(c.mask(lambda p: (p.rect(800, g - 106, 805, g - 96), p.line([(802, g - 104), (802, g - 150)], 1.8), p.ellipse(802, g - 152, 2.4))), (145, 151, 146))
+    cord = [(809 + t * 26, g - 45 - 2 * math.sin(t * math.tau * 5)) for t in [i / 40 for i in range(41)]]
+    c.put(c.mask(lambda p: p.line(cord, 1.2)), INK)
+    c.put(c.mask(lambda p: (p.ellipse(835, g - 45, 8, 1.5), p.line([(835, g - 45), (838, g - 64)], 2.5), p.ellipse(840, g - 68, 5, 7))), (45, 47, 42))
+    c.put(c.mask(lambda p: [p.rect(837, y, 843, y + .9) for y in range(g - 72, g - 63, 3)]), (128, 134, 120))
+    c.put(c.mask(lambda p: (p.ellipse(862, g - 45, 10, 2.4), p.line([(862, g - 45), (852, g - 76)], 3), p.poly([(841, g - 76), (867, g - 76), (858, g - 89), (850, g - 89)]))), (55, 91, 62))
+    c.put(c.mask(box(842, g - 77, 866, g - 75)), (145, 171, 115))
+    c.light(c.mask(lambda p: p.ellipse(854, g - 60, 40, 24), blur=10), (255, 230, 160), .3)
+    # Shelves with individually supported brackets and capped specimen jars.
     for y in (150, 210):
-        c.put(c.mask(lambda p: p.rect(120, y, 300, y + 6)), WOOD_DARK)
+        c.put(c.mask(lambda p: (p.rect(116, y, 302, y + 7), [p.poly([(x, y + 7), (x + 16, y + 7), (x, y + 21)]) for x in (122, 280)])), WOOD_DARK)
+        c.put(c.mask(box(116, y, 302, y + 1.6)), WOOD_LIGHT)
     for i, x in enumerate(range(130, 296, 30)):
         for y in (150, 210):
-            jar = c.mask(lambda p: p.rect(x, y - 30, x + 20, y))
-            c.put(jar, GLASS, 0.5)
-            c.put(c.mask(lambda p: p.rect(x - 1, y - 33, x + 21, y - 29)), (120, 110, 90))
+            jar = c.mask(lambda p: p.poly([(x + 2, y - 2), (x, y - 7), (x, y - 24), (x + 3, y - 30), (x + 17, y - 30), (x + 20, y - 24), (x + 20, y - 7), (x + 18, y - 2)]))
+            c.put(jar, (103, 124, 102))
+            c.put(jar * c.mask(box(x, y - 23, x + 20, y)), (163, 193, 162), .82)
             what = (i + (y == 210)) % 3
             if what == 0:
-                c.put(c.mask(lambda p: [p.line([(x + 10, y - 2), (x + 10 + dx, y - 22)], 1.6) for dx in (-6, 0, 6)]), LEAF_LIGHT)
+                c.put(jar * c.mask(lambda p: p.line([(x + 10, y - 3), (x + 10, y - 25)], 1.1)), (61, 107, 42))
+                c.put(jar * c.mask(lambda p: [p.poly([(x + 10, yy), (x + 10 + dx * 7, yy - 4), (x + 10 + dx * 4, yy - 5)]) for yy in range(y - 7, y - 23, -5) for dx in (-1, 1)]), LEAF_LIGHT)
             elif what == 1:
-                c.put(c.mask(lambda p: p.ellipse(x + 10, y - 10, 6, 8)), (236, 226, 200))
+                c.put(jar * c.mask(lambda p: p.ellipse(x + 10, y - 11, 6.7, 9)), (226, 214, 182))
+                c.put(jar * c.mask(lambda p: [p.ellipse(x + dx, y - dy, 1.1) for dx, dy in ((8, 8), (12, 13), (6, 15), (11, 5))]), (142, 125, 88))
             else:
-                c.put(c.mask(lambda p: (p.ellipse(x + 10, y - 8, 6, 4), p.line([(x + 14, y - 10), (x + 18, y - 18)], 2), p.line([(x + 4, y - 8), (x + 1, y - 4)], 1.6))), (110, 150, 70))
-                c.put(c.mask(lambda p: p.ellipse(x + 17, y - 19, 1)), (20, 20, 20))
-    # The cot, and the lost-property box (a boot, a monocle, an umbrella).
-    c.put(c.mask(lambda p: (p.rect(120, FLOOR - 30, 300, FLOOR - 22), [p.line([(x, FLOOR - 22), (x + 10, FLOOR)], 2) for x in (126, 284)])), WOOD_DARK)
-    c.put(c.mask(lambda p: p.rect(124, FLOOR - 36, 296, FLOOR - 30)), (100, 120, 90))
-    c.put(c.mask(lambda p: p.ellipse(140, FLOOR - 38, 14, 6)), (220, 214, 200))
-    c.put(c.mask(box(920, FLOOR - 40, 990, FLOOR)), WOOD_LIGHT)
-    c.put(c.mask(lambda p: p.rect(926, FLOOR - 32, 984, FLOOR - 28)), INK)
-    c.put(c.mask(lambda p: (p.poly([(930, FLOOR - 40), (944, FLOOR - 40), (946, FLOOR - 60), (936, FLOOR - 60)]), p.rect(930, FLOOR - 44, 952, FLOOR - 40))), (60, 40, 30))
-    c.put(c.mask(lambda p: (p.ring(962, FLOOR - 50, 5, 1.2), p.line([(967, FLOOR - 50), (972, FLOOR - 40)], 0.6))), (200, 180, 100))
-    c.put(c.mask(lambda p: (p.line([(978, FLOOR - 40), (996, FLOOR - 90)], 1.6), p.poly([(984, FLOOR - 92), (1008, FLOOR - 92), (996, FLOOR - 104)]))), (60, 60, 120))
-    # A coat peg by the door: a ranger's hat and a lantern.
-    c.put(c.mask(lambda p: p.rect(110, 260, 160, 264)), WOOD_DARK)
+                c.put(jar * c.mask(lambda p: (p.ellipse(x + 10, y - 9, 6, 4), p.line([(x + 14, y - 10), (x + 16, y - 18)], 3), p.ellipse(x + 16, y - 20, 3, 2), p.line([(x + 4, y - 8), (x + 1, y - 4)], 1.6))), (89, 129, 63))
+                c.put(jar * c.mask(lambda p: p.ellipse(x + 17, y - 20, 1)), (20, 25, 18))
+            c.put(jar * c.mask(box(x + 2, y - 26, x + 3.5, y - 6)), GLASS, .75)
+            c.put(c.mask(box(x - 1, y - 33, x + 21, y - 29)), (114, 108, 87))
+            c.put(c.mask(lambda p: [p.rect(xx, y - 32, xx + .7, y - 29) for xx in range(x, x + 21, 3)]), (166, 157, 119))
+    # Cot, mattress and folded field blanket.
+    c.put(c.mask(lambda p: (p.rect(120, g - 30, 300, g - 22), [p.line([(x, g - 22), (x + 8, g)], 4) for x in (126, 284)], p.rect(136, g - 11, 285, g - 7))), WOOD_DARK)
+    c.put(c.mask(lambda p: p.poly([(124, g - 31), (126, g - 38), (293, g - 38), (296, g - 31)])), (156, 161, 132))
+    c.put(c.mask(lambda p: p.ellipse(140, g - 38, 14, 6)), (220, 214, 200))
+    c.put(c.mask(lambda p: p.poly([(212, g - 39), (292, g - 39), (296, g - 28), (290, g - 15), (219, g - 15), (212, g - 28)])), (95, 122, 81))
+    c.put(c.mask(lambda p: [p.line([(x, g - 37), (x + 5, g - 17)], 1) for x in range(220, 292, 12)]), (133, 151, 105))
+    # Lost property: separate objects shown emerging from the existing box.
+    c.put(c.mask(box(920, g - 40, 990, g)), WOOD_LIGHT)
+    c.put(c.mask(lambda p: [p.rect(x, g - 40, x + 1, g) for x in (935, 953, 970)]), WOOD_DARK)
+    c.put(c.mask(lambda p: (p.rect(920, g - 40, 990, g - 34), p.rect(920, g - 6, 990, g), p.rect(920, g - 40, 925, g), p.rect(985, g - 40, 990, g))), WOOD)
+    c.put(c.mask(box(926, g - 32, 984, g - 28)), INK)
+    c.put(c.mask(lambda p: p.poly([(930, g - 40), (928, g - 46), (935, g - 50), (936, g - 60), (948, g - 60), (946, g - 48), (956, g - 46), (958, g - 41)])), (61, 41, 31))
+    c.put(c.mask(lambda p: p.line([(937, g - 58), (946, g - 58)], 1.7)), WOOD_LIGHT)
+    c.put(c.mask(lambda p: (p.ring(962, g - 50, 5, 1.2), p.line([(967, g - 50), (972, g - 40)], .8))), (200, 180, 100))
+    c.put(c.mask(lambda p: (p.line([(978, g - 40), (996, g - 90)], 1.6), p.poly([(984, g - 92), (992, g - 101), (996, g - 104), (1002, g - 101), (1008, g - 92)]))), (60, 60, 120))
+    c.put(c.mask(lambda p: p.line([(996, g - 103), (996, g - 93)], 1)), (120, 128, 169))
+    # The coat peg, hat band and glass lantern.
+    c.put(c.mask(box(110, 260, 160, 266)), WOOD_DARK)
     c.put(c.mask(lambda p: (p.ellipse(124, 268, 16, 4), p.ellipse(124, 262, 9, 7))), (140, 120, 80))
-    c.put(c.mask(lambda p: (p.line([(150, 264), (150, 276)], 1), p.rect(144, 276, 156, 292))), (180, 140, 60))
+    c.put(c.mask(box(115, 264, 133, 267)), WOOD_DARK)
+    c.put(c.mask(lambda p: (p.line([(150, 264), (150, 276)], 1.4), p.rect(144, 276, 156, 292))), (125, 86, 43))
+    c.put(c.mask(box(146, 279, 154, 289)), (230, 195, 113))
+    c.put(c.mask(lambda p: (p.rect(144, 276, 156, 279), p.rect(144, 289, 156, 292), p.rect(149, 279, 151, 289))), (153, 118, 59))
 
 
 PIECES: Dict[str, Piece] = {

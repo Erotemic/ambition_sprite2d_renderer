@@ -74,14 +74,38 @@ def vine(c, x, top, length, tag, sway=6.0):
 
 
 def fern(c, x, ground, size, tag):
+    """Pinnate fronds: curved rachises, tapered leaflets and attached tips."""
     rng = c.rand("fern", tag)
+    stems, dark, light, veins = [], [], [], []
     for i in range(7):
-        a = math.radians(-160 + i * 23 + rng.uniform(-6, 6))
-        L = size * rng.uniform(0.7, 1.0)
-        tip = (x + L * math.cos(a), ground + L * math.sin(a) * 0.8)
-        stem = [(x + (tip[0] - x) * t, ground + (tip[1] - ground) * t - 18 * math.sin(math.pi * t) * (size / 80)) for t in np.linspace(0, 1, 16)]
-        c.put(c.mask(lambda p: p.line(stem, 1.4)), LEAF)
-        c.put(c.mask(lambda p: [p.ellipse(px, py, 4 * (1 - j / 16) + 1, 2) for j, (px, py) in enumerate(stem[2:], start=2)]), LEAF_LIGHT if i % 2 else LEAF)
+        a = math.radians(-157 + i * 22 + rng.uniform(-4, 4))
+        length = size * rng.uniform(.76, .98)
+        dx, dy = length * math.cos(a), length * math.sin(a) * .78
+        pts = [(x + dx * t**1.16, ground + dy * t - size * .19 * math.sin(math.pi * t))
+               for t in np.linspace(0, 1, 25)]
+        stems.append(pts)
+        for j in range(4, 24, 2):
+            t = j / 24
+            px, py = pts[j]
+            vx, vy = pts[j + 1][0] - pts[j - 1][0], pts[j + 1][1] - pts[j - 1][1]
+            norm = math.hypot(vx, vy) or 1
+            tx, ty = vx / norm, vy / norm
+            nx, ny = -ty, tx
+            reach = size * .115 * math.sin(math.pi * t)**.65 + size * .012
+            for side in (-1, 1):
+                tip = (px + nx * side * reach + tx * reach * .5, py + ny * side * reach + ty * reach * .5)
+                leaf = [(px - tx * reach * .12, py - ty * reach * .12),
+                        (px + nx * side * reach * .6 - tx * reach * .2, py + ny * side * reach * .6 - ty * reach * .2),
+                        tip,
+                        (px + nx * side * reach * .5 + tx * reach * .5, py + ny * side * reach * .5 + ty * reach * .5),
+                        (px + tx * reach * .35, py + ty * reach * .35)]
+                (light if (side < 0) == (i % 2 == 0) else dark).append(leaf)
+                veins.append([(px, py), tip])
+    c.put(c.mask(lambda p: [p.line(st, max(.9, size * .022)) for st in stems]), (54, 79, 37))
+    c.put(c.mask(lambda p: [p.poly(leaf) for leaf in dark]), (53, 112, 52))
+    c.put(c.mask(lambda p: [p.poly(leaf) for leaf in light]), (100, 153, 62))
+    c.put(c.mask(lambda p: [p.line(st, max(.5, size * .010)) for st in stems]), (147, 177, 85))
+    c.put(c.mask(lambda p: [p.line(v, max(.32, size * .005)) for v in veins]), (164, 185, 96), .32)
 
 
 def tyrant_head(c, cx, cy, s, facing, tag):

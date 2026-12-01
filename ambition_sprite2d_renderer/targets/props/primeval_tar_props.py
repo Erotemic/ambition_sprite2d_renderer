@@ -151,15 +151,29 @@ def dig_camp(c, k):
 
 def scattered_bones(c, k):
     g = FLOOR
-    # A sabre-tooth's skull, its fangs down.
+    # A sabre-tooth skull, partially buried, with a rounded cranium,
+    # the zygomatic arch and the distinctive long upper canines.
     sx = 260
-    skull = c.mask(lambda p: p.poly([(sx, g), (sx + 6, g - 26), (sx + 30, g - 38), (sx + 64, g - 30), (sx + 76, g - 12), (sx + 70, g)]))
-    c.put(skull, BONE)
-    c.put(c.mask(lambda p: p.ellipse(sx + 46, g - 24, 6, 5)), (60, 52, 40))
-    c.put(c.mask(lambda p: [p.poly([(sx + x, g - 8), (sx + x + 6, g - 8), (sx + x + 2, g + 16)]) for x in (56, 64)]) * (c.y < g + 2), BONE)
-    c.tone(skull * np.clip((c.y - (g - 38)) / 38, 0, 1), -0.2)
+    outline = [(sx, g - 7), (sx + 5, g - 25), (sx + 16, g - 34),
+               (sx + 30, g - 38), (sx + 49, g - 34), (sx + 56, g - 25),
+               (sx + 70, g - 23), (sx + 77, g - 16), (sx + 73, g - 9),
+               (sx + 57, g - 8), (sx + 48, g - 3), (sx + 18, g - 3)]
+    skull = c.mask(lambda p: p.poly(outline))
+    c.put(skull, BONE_DARK)
+    c.put(skull * c.mask(lambda p: p.poly([(sx + 3, g - 16), (sx + 10, g - 29), (sx + 30, g - 37), (sx + 48, g - 31), (sx + 54, g - 23), (sx + 73, g - 20), (sx + 70, g - 13), (sx + 50, g - 12), (sx + 40, g - 9), (sx + 18, g - 8)])), BONE)
+    c.put(c.mask(lambda p: p.poly([(sx + 34, g - 25), (sx + 45, g - 27), (sx + 52, g - 20), (sx + 48, g - 13), (sx + 39, g - 14)])), (63, 53, 39))
+    c.put(c.mask(lambda p: p.poly([(sx + 17, g - 21), (sx + 29, g - 24), (sx + 34, g - 16), (sx + 25, g - 11), (sx + 17, g - 14)])), (97, 82, 60))
+    c.put(c.mask(lambda p: p.ellipse(sx + 70, g - 18, 3.2, 2.5)), (76, 64, 46))
+    c.put(c.mask(lambda p: p.line([(sx + 16, g - 10), (sx + 34, g - 11), (sx + 48, g - 9), (sx + 59, g - 11)], 3.3)), BONE)
+    c.put(c.mask(lambda p: [p.poly([(sx + x, g - 11), (sx + x + 5, g - 11), (sx + x + 2, g - 6)]) for x in (45, 50, 55)]), BONE)
+    for x, offset, shade in ((64, 2, BONE_DARK), (59, 0, BONE)):
+        points = [(sx + x, g - 14), (sx + x + 1, g - 5), (sx + x + offset, g + 1.6)]
+        tapered(c, points, 7, 2.6, shade, under=g + 2)
+    c.put(skull * c.mask(lambda p: p.line([(sx + 22, g - 35), (sx + 26, g - 28), (sx + 23, g - 25)], 1.1)), BONE_DARK)
     rng = c.rand("scatter")
-    c.put(c.mask(lambda p: [p.line([(x, g - 3), (x + rng.uniform(16, 30), g - rng.uniform(2, 8))], 4) for x in (180, 360, 420)]), BONE_DARK)
+    shafts = [[(x, g - 3), (x + rng.uniform(16, 30), g - rng.uniform(2, 8))] for x in (180, 360, 420)]
+    c.put(c.mask(lambda p: [p.line(q, 4.2) for q in shafts] + [p.ellipse(px, py, 3.7, 3.1) for q in shafts for px, py in q]), BONE_DARK)
+    c.put(c.mask(lambda p: [p.line([(px, py - 1) for px, py in q], 1.5) for q in shafts]), BONE)
     fern(c, 470, g, 50, "tar_fern")
     fern(c, 160, g, 40, "tar_fern2")
 
