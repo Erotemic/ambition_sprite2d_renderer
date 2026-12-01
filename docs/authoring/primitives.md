@@ -63,8 +63,13 @@ cactus_cat.render_frame(row, 1, count).save("/tmp/cactus-cat-pose.png")
 Use `Target.render_canonical` for the default review still. A module that
 uses `authoring.sheet_build` can use its normal render function. The
 sheet builder paints only the canonical sample for this request.
-For a chargen still, use `chargen.rig.write_idle_rig` to prepare its
-idle view. Fia uses this rig with `write_canonical`.
+For a chargen target with idle as its first row, use
+`chargen.sheets.write_idle_canonical`. It prepares one idle rig and
+saves the same transparent still as the sheet builder's still request.
+Fia supplies her clip authoring function. Townsfolk use their gear,
+grip, and frame padding from the resident recipe. These targets use
+NumPy for hand geometry and resvg for SVG rasterization. Townsfolk
+recipes also use PyYAML.
 
 ## Keep an alternate look
 

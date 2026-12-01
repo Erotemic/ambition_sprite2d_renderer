@@ -29,12 +29,20 @@ Ninja Village (``village_*``) of the gate network.
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Dict, Tuple
 
 import yaml
 
-from ambition_sprite2d_renderer.chargen.sheets import PUBLISH_ROWS, TOWNSFOLK_ROWS, actor_metadata, publish_sheet
+from ambition_sprite2d_renderer.chargen.sheets import (
+    PUBLISH_ROWS,
+    TOWNSFOLK_ROWS,
+    RiggedCharacter,
+    actor_metadata,
+    publish_sheet,
+    write_idle_canonical,
+)
 from ambition_sprite2d_renderer.chargen.spec import CharacterSpec, complete
 
 SPECS = Path(__file__).resolve().parents[2] / "data" / "townsfolk"
@@ -140,11 +148,18 @@ def inspection(path: Path) -> dict:
             "concept": game.get("concept"), "identity_kind": game.get("identity_kind", "unknown")}
 
 
-#: The character files (the drawn views and their rigs) that the sheet of a
-#: resident wrote in this process, by the resident's spec file, its text and
-#: its grip. The portrait (the canonical frame) is drawn again from them: it
-#: is the same spec, and writing them is half the cost of a resident.
-_WRITTEN: Dict[Tuple[Path, str, str], Tuple[dict, dict]] = {}
+#: The complete rigs from sheet builds, by resident source file and recipe text.
+_WRITTEN: Dict[Tuple[Path, str], Tuple[dict, dict]] = {}
+
+
+@contextmanager
+def _resident_rig_options(game: dict):
+    from ambition_sprite2d_renderer.chargen import extras
+
+    from ._townsfolk_gear import gear_parts
+
+    with extras.using(*gear_parts(game.get("gear", []))):
+        yield {"grip": game.get("grip", "blade"), "frame_bottom_padding": game.get("frame_bottom_padding", 0)}
 
 
 def write_resident(spec: CharacterSpec, game: dict, out_dir: Path):
@@ -152,16 +167,10 @@ def write_resident(spec: CharacterSpec, game: dict, out_dir: Path):
     with its gear, its item clips posed for its grip, its frame padding, and
     only the clips its published rows draw. Publication and a named-target
     preview (`chargen.studio`) both make them here."""
-    from ambition_sprite2d_renderer.chargen import extras
     from ambition_sprite2d_renderer.chargen.rig import write_character
 
-    from ._townsfolk_gear import gear_parts
-
-    with extras.using(*gear_parts(game.get("gear", []))):
-        # Only the clips its published rows draw, each in the views it is
-        # drawn from (`sheets.row_demand`), not the library in every view.
-        return write_character(spec, out_dir, grip=game.get("grip", "blade"),
-                               frame_bottom_padding=game.get("frame_bottom_padding", 0), rows=publication_rows(game))
+    with _resident_rig_options(game) as options:
+        return write_character(spec, out_dir, rows=publication_rows(game), **options)
 
 
 #: The files that turn a resident's recipe into character files, besides
@@ -169,15 +178,21 @@ def write_resident(spec: CharacterSpec, game: dict, out_dir: Path):
 RECIPE_CODE = (Path(__file__), Path(__file__).with_name("_townsfolk_gear.py"))
 
 
-def _rigs(path: Path, spec: CharacterSpec, grip: str, out_dir: Path) -> Tuple[dict, dict]:
-    """The rigs of the resident at ``path``, and its mirrored figure's (none
-    for a symmetric resident): the ones this process wrote for the same spec
-    text and grip, when their files are still there; otherwise new ones,
-    written to ``out_dir``."""
-    key = (path.resolve(), path.read_text(encoding="utf8"), grip)
+def _rig_cache_key(path: Path) -> Tuple[Path, str]:
+    return path.resolve(), path.read_text(encoding="utf8")
+
+
+def _cached_rigs(key: Tuple[Path, str]) -> Tuple[dict, dict] | None:
     rigs = _WRITTEN.get(key)
-    if rigs is None or not all(Path(rig).is_file() for some in rigs for rig in some.values()):
-        _, game = load(path)
+    if rigs is not None and all(rig.is_file() for facing in rigs for rig in facing.values()):
+        return rigs
+    return None
+
+
+def _rigs(path: Path, spec: CharacterSpec, game: dict, out_dir: Path) -> Tuple[dict, dict]:
+    key = _rig_cache_key(path)
+    rigs = _cached_rigs(key)
+    if rigs is None:
         files = write_resident(spec, game, out_dir)
         rigs = (files.rigs, files.mirrored_rigs)
         _WRITTEN[key] = rigs
@@ -193,21 +208,23 @@ def _make(path: Path):
         meta = _game_metadata(spec, game)
         rows = publication_rows(game)
         grip = game.get("grip", "blade")
-        rigs, mirrored = _rigs(path, spec, grip, Path(out_dir))
+        rigs, mirrored = _rigs(path, spec, game, Path(out_dir))
         return publish_sheet(spec, Path(out_dir), rigs, target=target, metadata=meta, rows=list(rows), grip=grip, mirrored=mirrored)
 
     def render_canonical(out_dir: str | Path, **opts) -> Path:
-        """The canonical frame alone (the portrait's source), drawn afresh
-        from the resident's character files (see `_WRITTEN`)."""
-        from ambition_sprite2d_renderer.authoring.sheet_build import canonical_render_only
+        del opts
+        from ambition_sprite2d_renderer.authoring.sheet_build import write_canonical
 
+        spec, game = load(path)
         out_dir = Path(out_dir)
-        with canonical_render_only():
-            render(out_dir, **opts)
-        for name in (f"{target}_canonical_transparent.png", f"{target}_canonical.png"):
-            if (out_dir / name).is_file():
-                return out_dir / name
-        raise FileNotFoundError(f"{target}: the canonical render wrote no canonical image in {out_dir}")
+        rows = publication_rows(game)
+        prepared = _cached_rigs(_rig_cache_key(path))
+        if prepared is None and rows[0] == "idle":
+            with _resident_rig_options(game) as options:
+                return write_idle_canonical(target, spec, out_dir, **options)
+        rigs, mirrored = prepared if prepared is not None else _rigs(path, spec, game, out_dir)
+        sheet = RiggedCharacter(rigs, rows[:1], mirrored)
+        return write_canonical(target, sheet.rows(), sheet.render_frame, out_dir)
 
     return target, render, render_canonical
 

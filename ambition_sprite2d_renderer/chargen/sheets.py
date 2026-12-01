@@ -386,6 +386,20 @@ class RiggedCharacter:
         return docs[key].render_frame(animation, frame_idx, frame_count)
 
 
+def write_idle_canonical(target: str, spec: CharacterSpec, out_dir: Path, *, clips=None,
+                         grip: str = "blade", frame_bottom_padding: int = 0) -> Path:
+    """Prepare the view for the published idle row and save its canonical still."""
+    from tempfile import TemporaryDirectory
+
+    from ..authoring.sheet_build import write_canonical
+    from .rig import write_idle_rig
+
+    with TemporaryDirectory(prefix=f"{target}-idle-") as scratch:
+        rigs = write_idle_rig(spec, Path(scratch), clips=clips, grip=grip, frame_bottom_padding=frame_bottom_padding)
+        sheet = RiggedCharacter(rigs, ("idle",))
+        return write_canonical(target, sheet.rows(), sheet.render_frame, out_dir)
+
+
 def posed_sheet(rigs: Dict[str, Path], out: Path, *, rows: Optional[Sequence[str]] = None, scale: float = 1.0) -> Path:
     """The posed rows of a rigged character, one strip each, labelled."""
     rc = RiggedCharacter(rigs, rows)
@@ -635,3 +649,4 @@ def publish_sheet(spec: CharacterSpec, out_dir: Path, rigs: Optional[Dict[str, P
 
 
 __all__ = ["TOWNSFOLK_ROWS", "COMPOSED", "HELD_SHOTS", "MIRRORED_ROW", "HeldItemArt", "grips_sheet", "held_items_sheet", "load_held_item_art", "render_holding", "clip_union_sheet", "PUBLISH_ROWS", "SPECIES_FACES", "expression_sheet", "species_sheet", "wardrobe_sheet", "RiggedCharacter", "actor_metadata", "contact_sheet", "posed_sheet", "publish_sheet", "render_view", "turnaround"]
+__all__ += ["write_idle_canonical"]

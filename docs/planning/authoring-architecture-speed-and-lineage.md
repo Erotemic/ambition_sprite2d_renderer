@@ -20,7 +20,7 @@ interfaces below are descriptive, not new APIs to create on sight.
 | Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Hedge Fund and Naga share cubic path sampling for strokes. Card Shark and Loan Shark share shark anatomy. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. | Review remaining drawing helpers by stroke geometry and alpha composition. |
 | Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark and Lampy Rider record the full graph from their paint. Roo and Cactus Cat publish their attachment graphs. Fia applies the same hierarchy to sprite tracks derived from her rig views and forms. | Review the remaining pirate limb and weapon bindings when those tracks change. |
 | Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Roo's authored coat sway and Fia's lagged coat angles use the same parent-relative placement. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. The author sets floor pitch. The surface gait uses the contact normal. | Use a second lagged rotation customer to check reuse of Fia's time response. |
-| Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. Fia prepares only the rig view for her idle still. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check that other chargen stills prepare only their required views. |
+| Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. Fia and the 285 current townsfolk recipes need one rig view for a cold idle still. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check the preparation used by a multi-clip portrait, such as Alice v2, if it still solves views that its selected poses cannot use. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
 | Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks select the same registered target and share its current rig and motion. Fia's three forms share a body and keep their catalog identities and a renderable reference. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
 
@@ -92,6 +92,16 @@ Fia's three cold stills now prepare one rig each. The previous path
 prepared 22. The images match. In one local production build, the
 portrait step takes 3.0 s, down from 33.5 s. The bundle passes deep
 verification and reuse. This meets the single-rig still requirement.
+
+Townsfolk use the same idle still writer as Fia. In four cold calls
+(Port Wren, Village Nagisa, Peyote Lean, and Quison), preparation draws
+one view and solves one clip. The earlier route drew 5–10 views and
+solved 31–57 clips. The full frames, idle poses, and cropped PNGs match,
+including Nagisa's asymmetric art, Peyote's gear, and Quison's frame
+padding. In one local run per target, cold calls took 1.3–1.7 s, down
+from 3.7–7.6 s. Port Wren and Quison pass the deep check and reuse
+their bundles. All 62 files match. The portrait step reuses the
+prepared rigs and takes about 0.05–0.06 s in both builds.
 
 Fia's three maintained recipes use current targets. All three historical
 stills render from `957d29d`. They are 1–2 pixels wider than the current

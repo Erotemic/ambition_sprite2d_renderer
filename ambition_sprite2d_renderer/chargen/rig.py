@@ -395,12 +395,13 @@ class CharacterFiles:
     mirrored_rigs: Dict[str, Path] = field(default_factory=dict)
 
 
-def write_idle_rig(spec: CharacterSpec, out_dir: Path, *, clips=None) -> Dict[str, Path]:
+def write_idle_rig(spec: CharacterSpec, out_dir: Path, *, clips=None, grip: str = "blade",
+                   frame_bottom_padding: int = 0) -> Dict[str, Path]:
     """Write the default idle rig. Return its path by view key."""
     from .motion import build_library
 
     fig = build(check(spec))
-    library = build_library(fig)
+    library = build_library(fig, grip)
     views = (VIEW_BY_KEY[library["idle"].view],)
     # Keep the raster's pixel grid when the SVG holds a single view.
     drawn = (fig, _draw_figure_views(fig, views, first_cell=VIEWS.index(views[0])))
@@ -408,7 +409,8 @@ def write_idle_rig(spec: CharacterSpec, out_dir: Path, *, clips=None) -> Dict[st
     out_dir.mkdir(parents=True, exist_ok=True)
     svg_path = out_dir / f"{slug(spec.name)}.svg"
     svg_path.write_text(character_svg(spec, drawn=drawn), encoding="utf8")
-    return build_rigs(spec, svg_path, out_dir, views, clips=clips, rows=("idle",), drawn=drawn, library=library)
+    return build_rigs(spec, svg_path, out_dir, views, clips=clips, grip=grip,
+                      frame_bottom_padding=frame_bottom_padding, rows=("idle",), drawn=drawn, library=library)
 
 
 def write_character(spec: CharacterSpec, out_dir: Path, *, rigs: bool = True, grip: str = "blade",

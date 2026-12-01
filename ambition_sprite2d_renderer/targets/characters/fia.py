@@ -68,8 +68,8 @@ from ...authoring.secondary_motion import lagged_rotation_track
 from ...chargen.motion import library_clips
 from ...chargen.overlay import path_of as overlay_path
 from ...chargen.face import expression_profile_path
-from ...chargen.rig import CharacterFiles, write_character, write_idle_rig
-from ...chargen.sheets import MIRRORED_ROW, PUBLISH_ROWS, RiggedCharacter, actor_metadata
+from ...chargen.rig import CharacterFiles, write_character
+from ...chargen.sheets import MIRRORED_ROW, PUBLISH_ROWS, RiggedCharacter, actor_metadata, write_idle_canonical
 from ...chargen.spec import CharacterSpec, complete
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "characters" / "fia"
@@ -548,14 +548,7 @@ def _make(target: str):
 
     def render_canonical(out_dir: str | Path, **opts) -> Path:
         del opts
-        from tempfile import TemporaryDirectory
-
-        from ...authoring.sheet_build import write_canonical
-
-        with TemporaryDirectory(prefix=f"{target}-idle-") as scratch:
-            rigs = write_idle_rig(load_spec(target), Path(scratch), clips=fia_clips)
-            sheet = RiggedCharacter(rigs, ("idle",))
-            return write_canonical(target, sheet.rows(), sheet.render_frame, Path(out_dir))
+        return write_idle_canonical(target, load_spec(target), Path(out_dir), clips=fia_clips)
 
     return {"render": render, "render_canonical": render_canonical, "actor_metadata": lambda: _metadata(target),
             "data": [DATA / LOOKS[t][0] for t in LOOKS] + [overlay_path(t) for t in LOOKS] + [expression_profile_path("fia"), Path(__file__).resolve().parents[2] / "authoring/fia_head_art.py", Path(__file__).resolve().parents[2] / "chargen/custom_head.py"]}
