@@ -6,13 +6,14 @@ import re
 
 import pytest
 
+from ambition_sprite2d_renderer.authoring.rigdoc import visible_parts
 from ambition_sprite2d_renderer.chargen.custom_head import head_art_for
 from ambition_sprite2d_renderer.chargen.face import all_face_channel_names, face_channels
 from ambition_sprite2d_renderer.chargen.geometry import VIEW_BY_KEY
 from ambition_sprite2d_renderer.chargen.rig import draw_views, character_svg, view_document
 from ambition_sprite2d_renderer.chargen.spec import generate
 from ambition_sprite2d_renderer.chargen.svgout import SvgFragment
-from ambition_sprite2d_renderer.targets.characters.fia import load_spec, hybrid_rig, fia_clips
+from ambition_sprite2d_renderer.targets.characters.fia import REGIONS, fia_clips, hybrid_rig, load_spec, stage_features
 
 
 def assert_refs(root):
@@ -69,3 +70,12 @@ def test_custom_head_hybrid_scopes_clip_refs(tmp_path, view_key):
     root = ET.parse(hybrid.parent/data['svg_source']['path']).getroot()
     assert_refs(root)
     assert any(el.get('clip-path','').startswith('url(#src-') for el in root.iter())
+
+    def coat_parts(changed):
+        return [part for part in visible_parts(data['parts'], stage_features(changed, REGIONS))
+                if part['bone'] == 'near_coat_hem']
+
+    before, after = coat_parts(0), coat_parts(len(REGIONS))
+    assert len(before) == len(after) == 1
+    assert before[0]['name'] == after[0]['name']
+    assert before[0]['include'] != after[0]['include']

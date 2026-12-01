@@ -32,7 +32,7 @@ from ..authoring.humanoid_svg_rig import AuxiliaryBoneSpec, HumanoidViewSpec, Pa
 from .body import Figure, build
 from .draw import draw_view, view_joints
 from .drawkit import Part
-from .geometry import VIEWS, View
+from .geometry import VIEW_BY_KEY, VIEWS, View
 from .spec import CharacterSpec, check
 from .svgout import Canvas, element_xml
 
@@ -84,8 +84,12 @@ class DrawnView:
 
 def draw_views(spec: CharacterSpec, views: Sequence[View] = VIEWS) -> Tuple[Figure, List[DrawnView]]:
     fig = build(check(spec))
+    return fig, _draw_figure_views(fig, views)
+
+
+def _draw_figure_views(fig: Figure, views: Sequence[View], *, first_cell: int = 0) -> List[DrawnView]:
     out = []
-    for i, view in enumerate(views):
+    for i, view in enumerate(views, start=first_cell):
         cv = Canvas(UNIT, (i * CELL_W + CELL_W / 2.0, GROUND))
         parts = draw_view(fig, view, cv)
         joints = view_joints(fig, view)
@@ -97,7 +101,7 @@ def draw_views(spec: CharacterSpec, views: Sequence[View] = VIEWS) -> Tuple[Figu
                 raise ValueError(f"conflicting auxiliary joint {part.bone!r}")
             joints[part.bone] = pivot
         out.append(DrawnView(view, parts, joints, i * CELL_W))
-    return fig, out
+    return out
 
 
 def _esc(text: str) -> str:
@@ -110,7 +114,7 @@ def character_svg(spec: CharacterSpec, views: Sequence[View] = VIEWS, *, joints:
     """The multiview SVG of ``spec``: one cell per view, left to right.
     ``drawn`` is ``draw_views(spec, views)`` when the caller has it already."""
     _fig, drawn = drawn if drawn is not None else draw_views(spec, views)
-    w = CELL_W * len(drawn)
+    w = max((dv.cell_x + CELL_W for dv in drawn), default=0.0)
     out = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"',
@@ -391,6 +395,22 @@ class CharacterFiles:
     mirrored_rigs: Dict[str, Path] = field(default_factory=dict)
 
 
+def write_idle_rig(spec: CharacterSpec, out_dir: Path, *, clips=None) -> Dict[str, Path]:
+    """Write the default idle rig. Return its path by view key."""
+    from .motion import build_library
+
+    fig = build(check(spec))
+    library = build_library(fig)
+    views = (VIEW_BY_KEY[library["idle"].view],)
+    # Keep the raster's pixel grid when the SVG holds a single view.
+    drawn = (fig, _draw_figure_views(fig, views, first_cell=VIEWS.index(views[0])))
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    svg_path = out_dir / f"{slug(spec.name)}.svg"
+    svg_path.write_text(character_svg(spec, drawn=drawn), encoding="utf8")
+    return build_rigs(spec, svg_path, out_dir, views, clips=clips, rows=("idle",), drawn=drawn, library=library)
+
+
 def write_character(spec: CharacterSpec, out_dir: Path, *, rigs: bool = True, grip: str = "blade",
                     frame_bottom_padding: int = 0, clips=None, rows: Optional[Sequence[str]] = None) -> CharacterFiles:
     """``<out>/<slug>.chargen.json``, ``<slug>.svg`` and, when ``rigs``, one
@@ -425,5 +445,5 @@ def write_character(spec: CharacterSpec, out_dir: Path, *, rigs: bool = True, gr
 
 __all__ = [
     "CELL_H", "CELL_W", "CharacterFiles", "DESIGN_ID", "PX_PER_CM", "UNIT", "build_rigs", "character_svg", "draw_views", "find_rigs",
-    "mirrored_views", "one_sided", "slug", "view_label", "view_svg", "write_character",
+    "mirrored_views", "one_sided", "slug", "view_label", "view_svg", "write_character", "write_idle_rig",
 ]

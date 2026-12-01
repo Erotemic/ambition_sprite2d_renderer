@@ -63,11 +63,12 @@ import yaml
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from ...authoring import rigdoc
+from ...authoring.part_hierarchy import rig_track_parents
 from ...authoring.secondary_motion import lagged_rotation_track
 from ...chargen.motion import library_clips
 from ...chargen.overlay import path_of as overlay_path
 from ...chargen.face import expression_profile_path
-from ...chargen.rig import CharacterFiles, write_character
+from ...chargen.rig import CharacterFiles, write_character, write_idle_rig
 from ...chargen.sheets import MIRRORED_ROW, PUBLISH_ROWS, RiggedCharacter, actor_metadata
 from ...chargen.spec import CharacterSpec, complete
 
@@ -155,10 +156,9 @@ def _merged_svg(dst_svg: Path, src_svg: Path, view: str, out: Path) -> Path:
 
 def hybrid_rig(src_rig: Path, dst_rig: Path, view_key: str, out_dir: Path) -> Path:
     """One rig of a view with both looks' parts: the arriving look's parts
-    tagged ``to:<region>``, the leaving look's tagged ``from:<region>`` (and
-    named ``src__<part>``). A frame chooses, region by region, which shows
-    (the rig's ``features``). Both rigs come from specs with the same body,
-    so their bones, pivots and clips are one."""
+    tagged ``to:<region>`` and the leaving look's tagged ``from:<region>``.
+    A frame selects one look per region. Each part keeps its track name.
+    The two looks share the bones, pivots and clips."""
     src, dst = json.loads(src_rig.read_text()), json.loads(dst_rig.read_text())
     if src["bones"] != dst["bones"]:
         raise ValueError(f"{src_rig.name} and {dst_rig.name} have different bones: the looks must share a body")
@@ -171,7 +171,7 @@ def hybrid_rig(src_rig: Path, dst_rig: Path, view_key: str, out_dir: Path) -> Pa
     for part in dst["parts"]:
         parts.append(dict(part, feature=f"to:{region_of(part['name'])}"))
     for part in src["parts"]:
-        parts.append(dict(part, name=f"src__{part['name']}", include=[SOURCE_PREFIX + i for i in part.get("include", [])],
+        parts.append(dict(part, include=[SOURCE_PREFIX + i for i in part.get("include", [])],
                           feature=f"from:{region_of(part['name'])}"))
     doc["parts"] = parts
     doc["features"] = {}
@@ -363,6 +363,13 @@ class FiaSheet(RiggedCharacter):
         if bool(self.mirrored_docs) != bool(self.mirrored_transform):
             raise ValueError("Fia needs both the mirrored body and transformation rigs")
         self.order = tuple(order)
+        body_views = [doc.data for doc in (*self.docs.values(), *self.mirrored_docs.values())]
+        transform_stages = [
+            dict(doc.data, features=stage_features(changed, self.order))
+            for doc in (self.transform, self.mirrored_transform) if doc is not None
+            for changed in range(len(REGIONS) + 1)
+        ]
+        self.track_parents = rig_track_parents(body_views + transform_stages)
         self.strength = SWIRL_STRENGTH.get(target, 1.0)
         self.leaving = target in LEAVING
         self._sil: Dict[Tuple[bool, int], Silhouette] = {}
@@ -532,21 +539,23 @@ def _make(target: str):
             actor_metadata=_metadata(target),
             sheet_tuning={"collision_scale": 1.7},
             mirror_of=sheet.mirror_of() or None,
+            track_parents=sheet.track_parents,
         )
         keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
-        parts = publish_rig_flipbook(target, sheet.rows(), sheet.render_frame, outputs, frame_transform, out_dir)
+        parts = publish_rig_flipbook(target, sheet.rows(), sheet.render_frame, outputs, frame_transform, out_dir,
+                                     track_parents=sheet.track_parents)
         return [Path(outputs[k]) for k in keys if outputs.get(k)] + list(parts.values())
 
     def render_canonical(out_dir: str | Path, **opts) -> Path:
-        from ...authoring.sheet_build import canonical_render_only
+        del opts
+        from tempfile import TemporaryDirectory
 
-        out_dir = Path(out_dir)
-        with canonical_render_only():
-            render(out_dir, **opts)
-        for name in (f"{target}_canonical_transparent.png", f"{target}_canonical.png"):
-            if (out_dir / name).is_file():
-                return out_dir / name
-        raise FileNotFoundError(f"{target}: the canonical render wrote no canonical image in {out_dir}")
+        from ...authoring.sheet_build import write_canonical
+
+        with TemporaryDirectory(prefix=f"{target}-idle-") as scratch:
+            rigs = write_idle_rig(load_spec(target), Path(scratch), clips=fia_clips)
+            sheet = RiggedCharacter(rigs, ("idle",))
+            return write_canonical(target, sheet.rows(), sheet.render_frame, Path(out_dir))
 
     return {"render": render, "render_canonical": render_canonical, "actor_metadata": lambda: _metadata(target),
             "data": [DATA / LOOKS[t][0] for t in LOOKS] + [overlay_path(t) for t in LOOKS] + [expression_profile_path("fia"), Path(__file__).resolve().parents[2] / "authoring/fia_head_art.py", Path(__file__).resolve().parents[2] / "chargen/custom_head.py"]}

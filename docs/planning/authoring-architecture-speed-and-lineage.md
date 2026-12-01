@@ -18,9 +18,9 @@ interfaces below are descriptive, not new APIs to create on sight.
 | Area | Current evidence | Remaining work |
 |---|---|---|
 | Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic, Clockwork, Replicator and Free Radical use the same vector, key sampling, and canvas implementations. Card Shark and Loan Shark share shark anatomy and use the common screen-space math. The wildlife families share a scaled frame painter. The stage and historical cast use the shared two-bone solver. | Compare the Hedge Fund and Moving Goalposts drawing paths on their current effects. |
-| Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark and Lampy Rider record the full graph from their paint. Roo uses the same placement for the watch, chain, tail, torso, and coat. Cactus Cat publishes its tail graph from the same placement the painter uses. The pirate family shares each evaluated skeleton between paint and its semantic body rig. | Compare a second garment with Roo's coat before sharing its motion rule. Review the remaining pirate limb and weapon bindings when those tracks change. |
-| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Roo's paint and floor support use the same coat and tail placements. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife gait samples use the same `Gait` API as the crawler. Aurochs, Hyena and Steppe Wolf use the stride, lift and pitch sampler in `creature_rig.step`. | Compare the planar gait and foot pitch contracts in the crawler and quadrupeds. Compare Roo's coat, tail, or watch motion with a second attached part before sharing its solver. |
-| Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Audit targets that use a different sheet builder when a cold still draws a full clip or imports an unused backend. |
+| Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark and Lampy Rider record the full graph from their paint. Roo and Cactus Cat publish their attachment graphs. Fia applies the same hierarchy to sprite tracks derived from her rig views and forms. | Review the remaining pirate limb and weapon bindings when those tracks change. |
+| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Roo's authored coat sway and Fia's lagged coat angles use the same parent-relative placement. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife gait samples use the same `Gait` API as the crawler. Aurochs, Hyena and Steppe Wolf use the stride, lift and pitch sampler in `creature_rig.step`. | Compare the planar gait and foot pitch contracts in the crawler and quadrupeds. Use a second lagged rotation customer to check reuse of Fia's time response. |
+| Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. Fia prepares only the rig view for her idle still. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check that other chargen stills prepare only their required views. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
 | Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks select the same registered target and share its current rig and motion. Their recipes retain distinct reference commits. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
 
@@ -62,6 +62,20 @@ attachments retain their order in 192 interpolated walk and run poses
 in both facings. The largest link length difference is 0.208 pixels
 at the published placement precision. All 212 frames and all 24
 publication files match.
+
+Fia keeps each sprite track when her transformation selects a new
+texture. Her three forms keep all 108 checked transformation frames.
+Her published bundle records 80 parent links, including torso to waist
+panel and panel to hem. Across 72 sampled poses, the largest coat socket
+error in parent coordinates decreases from 0.354 pixels to rounding
+noise. The full-resolution atlas area increases by 2.3%. The bundle
+retains 44 of its 54 files byte for byte. The two transformation rigs
+and the part atlases and tables change.
+
+Fia's three cold stills now prepare one rig each. The previous path
+prepared 22. The images match. In one local production build, the
+portrait step takes 3.0 s, down from 33.5 s. The bundle passes deep
+verification and reuse. This meets the single-rig still requirement.
 
 A cold registered still draws one frame for Stagehand, Critic, Mime,
 Asian Black Bear, Japanese Macaque, and Tanuki. The six images match
@@ -693,11 +707,11 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    published effects. Compare their stroke and layer semantics.
 2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
    Shark and Lampy Rider now use the same rigid attachment frame.
-   Roo and Cactus Cat use it for their tail sections. Review a second
-   garment for the root and hem motion in Roo's coat.
-   Exit when both characters can use the same motion rule with their
-   authored values and when out-of-order samples retain contact and
-   part order.
+   Roo and Cactus Cat use it for their tail sections. Fia's waist panels
+   and hems use it through her part tracks. Check the lagged response
+   on a second garment with its own authored timing. Exit when the
+   two garments share the response and out-of-order samples retain
+   socket contact and paint order.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

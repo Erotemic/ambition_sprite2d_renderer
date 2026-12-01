@@ -56,6 +56,8 @@ cactus_cat.render_frame(row, 1, count).save("/tmp/cactus-cat-pose.png")
 Use `Target.render_canonical` for the default review still. A module that
 uses `authoring.sheet_build` can use its normal render function. The
 sheet builder paints only the canonical sample for this request.
+For a chargen still, use `chargen.rig.write_idle_rig` to prepare its
+idle view. Fia uses this rig with `write_canonical`.
 
 ## Keep an alternate look
 
@@ -121,6 +123,11 @@ calculation.
 Cactus Cat binds its tail to the torso. Each section supplies the socket
 for the next section. `render_pose` accepts a `tail_phase` in cycles to
 sample the tail swing at a separate time from the body.
+
+Use `rig_track_parents` to read the stable sprite hierarchy from rig
+documents. Include each visible form and view. Give the two textures
+of a part the same track name when a form change selects which one
+to show. Use distinct SVG element IDs for the two drawings.
 
 Before adding an operation, check these shared modules and the character's
 family. To review duplicate helper definitions, run
