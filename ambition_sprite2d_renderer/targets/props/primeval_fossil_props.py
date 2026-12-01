@@ -55,11 +55,14 @@ def seep_lookout(c, _kit):
     """Support the lookout from the east bank of the seep."""
     post(c, 2904, 340, RIDGE_ROAD, 8, WOOD)
     brace = [(2864, 360), (2904, 406)]
-    c.put(c.mask(lambda p: p.line(brace, 7)), scale(WOOD, 0.72))
-    c.put(c.mask(lambda p: p.line([(2864, 358), (2904, 404)], 2)), WOOD)
-    for y in (359, 404):
-        c.put(c.mask(box(2899, y, 2909, y + 4)), (192, 157, 101))
-    c.put(c.mask(lambda p: p.poly([(2904, 341), (2922, 345), (2904, 350)])), STRING)
+    c.put(c.mask(lambda p: p.line(brace, 7)), scale(WOOD, 0.68))
+    c.put(c.mask(lambda p: p.line([(2865, 358), (2905, 404)], 5)), WOOD)
+    c.put(c.mask(lambda p: p.line([(2866, 359), (2905, 403)], 1.2)), scale(WOOD,1.32))
+    c.put(c.mask(lambda p: [p.rect(2899,y,2909,y+5) for y in (359,401,460)]), (96,88,74))
+    c.put(c.mask(lambda p: [p.ellipse(2904,y,1.5) for y in (361,403,462)]), (205,187,146))
+    c.put(c.mask(lambda p: p.line([(2902, 372), (2902, 395), (2903, 430), (2902, 477)], .8)), scale(WOOD,0.67))
+    c.put(c.mask(lambda p: p.poly([(2904,341),(2922,345),(2914,348),(2904,350)])), STRING)
+    c.put(c.mask(lambda p: p.line([(2905,342),(2916,345),(2910,346)],.8)), scale(STRING,1.3))
 
 
 def sinkhole(c, k):
@@ -68,44 +71,62 @@ def sinkhole(c, k):
     hole = c.mask(box(x0, g, x1, g + 32))
     c.put(hole, ROCK_DARK)
     c.tone(hole * np.clip((c.y - g) / 32, 0, 1), -0.5)
-    # Roots over its lip, hanging in.
+    # Fractured stone at the lip, with roots tapering into the opening.
+    c.put(c.mask(lambda p: [p.poly([(x0 + dx, g), (x0 + dx + w, g), (x0 + dx + w - 3, g + h), (x0 + dx + 3, g + h - 2)]) for dx,w,h in ((0,12,9),(13,9,6),(44,8,7),(53,11,13))]), STRATA[2])
+    c.put(c.mask(lambda p: [p.line([(x0 + dx, g + 1), (x0 + dx + w - 2, g + 1)], 1.2) for dx,w in ((0,12),(13,9),(44,8),(53,11))]), STRATA[1])
     for i, (rx, ln) in enumerate(((x0 + 6, 26), (x0 + 22, 14), (x1 - 18, 22), (x1 - 6, 30))):
-        c.put(c.mask(lambda p: p.line([(rx, g - 2), (rx + (3 if i % 2 else -3), g + ln * 0.5), (rx, g + ln)], 2)), ROOT)
-    c.put(c.mask(lambda p: [p.ellipse(x, g - 3, 10, 5) for x in (x0 - 4, x1 + 4)]), MOSS)
+        bend = 3 if i % 2 else -3
+        tapered(c, [(rx, g - 2), (rx + bend, g + ln * .4), (rx + bend * .5, g + ln * .75), (rx, g + ln)], 3.4, .65, ROOT)
+        c.put(c.mask(lambda p: p.line([(rx + bend, g + ln * .4), (rx + bend * 2, g + ln * .62), (rx + bend * 2.5, g + ln * .72)], .8)), ROOT)
+    c.put(c.mask(lambda p: [p.ellipse(x,g-3,10,5) for x in (x0-4,x1+4)]), MOSS)
+    c.put(c.mask(lambda p: [p.ellipse(x+dx,g-2+dy,rx,ry) for x in (x0-4,x1+4) for dx,dy,rx,ry in ((-4,0,6,3),(2,-1,6,4),(5,0,4,2.5))]), MOSS)
+    c.put(c.mask(lambda p: [p.line([(x-7,g-3),(x-3,g-6),(x+1,g-4)],1.2) for x in (x0-4,x1+4)]), scale(MOSS,1.3))
 
 
 def ammonite(c, x, y, r):
-    """A coiled shell in section."""
-    c.put(c.mask(lambda p: p.ellipse(x, y, r)), SHELL)
-    pts = [(x + r * 0.95 * math.exp(-0.22 * t) * math.cos(t), y + r * 0.95 * math.exp(-0.22 * t) * math.sin(t)) for t in np.linspace(0, 14, 90)]
-    c.put(c.mask(lambda p: p.line(pts, 1.6)), scale(SHELL, 0.62))
-    c.put(c.mask(lambda p: [p.line([(x + r * 0.5 * math.cos(a), y + r * 0.5 * math.sin(a)), (x + r * 0.95 * math.cos(a), y + r * 0.95 * math.sin(a))], 0.8)
-                            for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)]), scale(SHELL, 0.75))
+    """A ribbed, planispiral ammonite preserved in its matrix."""
+    c.put(c.mask(lambda p: p.ellipse(x,y,r)), BONE_DARK)
+    c.put(c.mask(lambda p: p.ellipse(x-r*.035,y-r*.045,r*.91)), SHELL)
+    # Successive curved ribs on the outer whorl, not straight radial spokes.
+    ribs = [[(x+r*q*math.cos(a+.27*(1-q)), y+r*q*math.sin(a+.27*(1-q))) for q in np.linspace(.48,.94,8)] for a in np.linspace(0,2*math.pi,31,endpoint=False)]
+    c.put(c.mask(lambda p: [p.line(pts,max(.6,r*.045)) for pts in ribs]), scale(SHELL,.62))
+    c.put(c.mask(lambda p: [p.line([(xx+.65,yy-.65) for xx,yy in pts],max(.45,r*.02)) for pts in ribs]), scale(SHELL,1.15))
+    spiral=[(x+r*.93*math.exp(-.22*t)*math.cos(t),y+r*.93*math.exp(-.22*t)*math.sin(t)) for t in np.linspace(0,16,125)]
+    c.put(c.mask(lambda p: p.line(spiral,max(1,r*.067))), scale(SHELL,.49))
+    c.put(c.mask(lambda p: p.line([(xx,yy-.6) for xx,yy in spiral],max(.5,r*.022))), scale(SHELL,1.2))
+    c.put(c.mask(lambda p: p.ellipse(x,y,r*.09)), BONE_DARK)
 
 
-def trilobite(c, x, y, s):
-    c.put(c.mask(lambda p: p.ellipse(x, y, s * 0.55, s)), SHELL)
-    c.put(c.mask(lambda p: p.ellipse(x, y - s * 0.75, s * 0.6, s * 0.32)), scale(SHELL, 0.85))
-    c.put(c.mask(lambda p: [p.rect(x - s * 0.55, yy, x + s * 0.55, yy + 0.8) for yy in np.arange(y - s * 0.5, y + s, s * 0.22)]), scale(SHELL, 0.6))
-    c.put(c.mask(lambda p: p.rect(x - s * 0.12, y - s * 0.6, x + s * 0.12, y + s)), scale(SHELL, 0.72))
+def trilobite(c,x,y,s):
+    c.put(c.mask(lambda p: p.poly([(x-s*.63,y-s*.71),(x-s*.42,y-s*.99),(x+s*.42,y-s*.99),(x+s*.63,y-s*.71),(x+s*.48,y+s*.48),(x+s*.25,y+s*.85),(x,y+s),(x-s*.25,y+s*.85),(x-s*.48,y+s*.48)])), BONE_DARK)
+    c.put(c.mask(lambda p: p.ellipse(x,y-s*.71,s*.52,s*.27)), SHELL)
+    segments=[(y-s*.36+i*s*.19,s*(.51-.035*i)) for i in range(7)]
+    c.put(c.mask(lambda p: [p.poly([(x-w,yy),(x-w*.84,yy+s*.15),(x,yy+s*.2),(x+w*.84,yy+s*.15),(x+w,yy),(x,yy-s*.04)]) for yy,w in segments]), SHELL)
+    c.put(c.mask(lambda p: p.ellipse(x,y+s*.06,s*.15,s*.76)), scale(SHELL,.82))
+    c.put(c.mask(lambda p: [p.line([(x-w*.8,yy+s*.105),(x-w*.2,yy+s*.16),(x+w*.2,yy+s*.16),(x+w*.8,yy+s*.105)],.65) for yy,w in segments]),scale(SHELL,.68))
+    c.put(c.mask(lambda p: [p.ellipse(x+sign*s*.29,y-s*.68,s*.085,s*.11) for sign in (-1,1)]), ROCK_DARK)
+    c.put(c.mask(lambda p: p.line([(x-s*.15,y-s*.88),(x,y-s*.95),(x+s*.15,y-s*.88)],.8)), scale(SHELL,1.2))
 
 
 def scaffold(c):
-    """Draw the decks, the uprights, and the braces."""
+    """Draw the original walk surfaces and their joined timber supports."""
     lower_left, lower_right, lower_y = LOWER_DECK
     upper_left, upper_right, upper_y = UPPER_DECK
-    for x0, x1, y, base, posts in (
-        (lower_left, lower_right, lower_y, FLOOR, (900, 984, 1140, 1328, 1524)),
-        (upper_left, upper_right, upper_y, lower_y, (984, 1140)),
-    ):
-        c.put(c.mask(lambda p: [p.rect(x, y, x + 8, base) for x in posts]), WOOD)
-        c.put(c.mask(lambda p: [
-            p.line([(left + 8, y + 12), (right + 4, base - 8)], 5)
-            for left, right in zip(posts, posts[1:])
-        ]), scale(WOOD, 0.8))
-        c.put(c.mask(box(x0, y, x1, y + 10)), WOOD)
-        c.put(c.mask(box(x0, y, x1, y + 2)), mix(WOOD, CANVAS, 0.55))
-        c.put(c.mask(lambda p: [p.ellipse(x + 4, y + 6, 1.5) for x in posts]), ROCK_DARK)
+    levels=((lower_left, lower_right, lower_y, FLOOR, (900,984,1140,1328,1524)),(upper_left,upper_right,upper_y,lower_y,(984,1140)))
+    for x0,x1,y,base,posts in levels:
+        c.put(c.mask(lambda p: [p.rect(x,y,x+8,base) for x in posts]), scale(WOOD,.84))
+        c.put(c.mask(lambda p: [p.rect(x+1,y+10,x+3,base) for x in posts]), scale(WOOD,1.25))
+        braces=[[(left+7,y+12),(right+4,base-8)] for left,right in zip(posts,posts[1:])]
+        c.put(c.mask(lambda p: [p.line(pts,7) for pts in braces]), scale(WOOD,.64))
+        c.put(c.mask(lambda p: [p.line(pts,4) for pts in braces]), WOOD)
+        c.put(c.mask(lambda p: [p.rect(x-1,base-5,x+9,base) for x in posts]), (94,86,73))
+        c.put(c.mask(box(x0,y,x1,y+10)), scale(WOOD,.72))
+        c.put(c.mask(box(x0,y,x1,y+7)), WOOD)
+        c.put(c.mask(box(x0,y,x1,y+2)), mix(WOOD,CANVAS,.55))
+        c.put(c.mask(lambda p: [p.line([(xx,y+2),(xx,y+7)],.8) for xx in range(x0+20,x1,38)]), scale(WOOD,.6))
+        joints=[(x+4,yy) for x in posts for yy in (y+6,y+16,base-9)]
+        c.put(c.mask(lambda p: [p.ellipse(x,yy,2.1) for x,yy in joints]), ROCK_DARK)
+        c.put(c.mask(lambda p: [p.ellipse(x-.4,yy-.5,.75) for x,yy in joints]), CANVAS)
 
 
 def exposed_skull(c):
@@ -177,6 +198,16 @@ def beds(c, k):
     c.tone(rock * (c.noise("fossil_grain", 50, 14, 3) - 0.5), 0.18)
     for b in bounds[1:-1]:
         c.put(rock * c.mask(lambda p: p.line([(16, b - 40), (W - 16, b - 40 + (W - 32) * 0.06)], 1.4)), ROCK_DARK, 0.5)
+    # Fine discontinuous sediment laminations follow the dipping strata.
+    laminae=[]
+    for band_y in (90,168,249,318,407,482):
+        for x0 in range(25,1530,110):
+            if rng.random()<.2:
+                continue
+            length=rng.uniform(45,104)
+            laminae.append([(x0+t*length,band_y+(x0+t*length-16)*.06+1.3*math.sin(5*t)+rng.uniform(-.7,.7)) for t in np.linspace(0,1,8)])
+    c.put(rock*c.mask(lambda p: [p.line(pts,1.05) for pts in laminae]), ROCK_DARK,.19)
+    c.put(rock*c.mask(lambda p: [p.line([(x,y-1.4) for x,y in pts],.8) for pts in laminae]), CANVAS,.20)
     # The roof, darker; the shaft's daylight.
     c.tone(rock * np.clip((ROOF + 60 - c.y) / 60, 0, 1), -0.35)
     s0, s1 = SHAFT
@@ -187,35 +218,51 @@ def beds(c, k):
     ammonite(c, 1480, 150, 22)
     for i in range(5):
         trilobite(c, 600 + i * 40, 150 + i * 4, 10)
-    # A fern's print, pressed in the rock.
-    stem = [(1300 + t * 90, 330 - t * 60 + 12 * math.sin(t * 3)) for t in np.linspace(0, 1, 14)]
-    c.put(c.mask(lambda p: p.line(stem, 1.6)), ROCK_DARK, 0.7)
-    c.put(c.mask(lambda p: [p.ellipse(x + s * 8, y + 7, 7 * (1 - j / 14) + 2, 2.4) for j, (x, y) in enumerate(stem[1:], 1) for s in (-1, 1)]), ROCK_DARK, 0.55)
-    # A long neck laid out along a seam: vertebrae from the skull to the tail.
-    spine = [(560 + i * 34, 262 + 10 * math.sin(i / 2.4)) for i in range(16)]
-    c.put(c.mask(lambda p: [p.ellipse(x, y, 11, 8) for x, y in spine]), BONE)
-    c.put(c.mask(lambda p: [p.line([(x, y + 4), (x + 4, y + 22)], 3) for x, y in spine[4:11]]), BONE_DARK)
-    c.put(c.mask(lambda p: p.ellipse(536, 258, 18, 11)), BONE)
-    c.put(c.mask(lambda p: p.ellipse(530, 255, 4)), ROCK_DARK)
+    # A pressed fern: opposed tapering pinnae attached to its rachis.
+    stem = [(1300+t*90,330-t*60+12*math.sin(t*3)) for t in np.linspace(0,1,19)]
+    c.put(c.mask(lambda p: p.line(stem,2)), ROCK_DARK,.85)
+    fronds=[]
+    for j,(x,y) in enumerate(stem[1:-1],1):
+        length=15*(1-j/19)+3
+        for sign in (-1,1):
+            tip=(x+sign*length*.65+6,y+sign*length*.82-6)
+            fronds.append([(x,y),(x+sign*length*.36+1,y+sign*length*.42),(tip[0],tip[1]),(x+sign*length*.49+5,y+sign*length*.25-5)])
+    c.put(c.mask(lambda p: [p.poly(pts) for pts in fronds]), ROCK_DARK,.72)
+    # Articulated fossil vertebrae and ribs along the existing seam.
+    spine=[(560+i*34,262+10*math.sin(i/2.4)) for i in range(16)]
+    c.put(c.mask(lambda p: p.line(spine,5)), BONE_DARK)
+    ribs=[[(x,y+3),(x+8,y+11),(x+7,y+20),(x+2,y+27)] for x,y in spine[4:11]]
+    c.put(c.mask(lambda p: [p.line(pts,4) for pts in ribs]), BONE_DARK)
+    c.put(c.mask(lambda p: [p.line(pts,2) for pts in ribs]), BONE)
+    c.put(c.mask(lambda p: [p.poly([(x-12,y-5),(x-10,y-8),(x-6,y-7),(x-4,y-4),(x+4,y-4),(x+7,y-8),(x+11,y-7),(x+12,y-4),(x+12,y+5),(x+8,y+8),(x+4,y+5),(x-4,y+5),(x-7,y+8),(x-11,y+6)]) for x,y in spine]), BONE_DARK)
+    c.put(c.mask(lambda p: [p.poly([(x-10,y-4),(x-8,y-6),(x-4,y-3),(x+4,y-3),(x+8,y-6),(x+10,y-4),(x+10,y+3),(x+7,y+5),(x+4,y+3),(x-4,y+3),(x-8,y+5),(x-10,y+3)]) for x,y in spine]), BONE)
+    c.put(c.mask(lambda p: [p.poly([(x-3,y-3),(x-1,y-8),(x+2,y-11),(x+4,y-9),(x+3,y-4)]) for x,y in spine[2:]]), BONE)
+    c.put(c.mask(lambda p: p.poly([(518,253),(527,247),(543,248),(553,255),(552,264),(541,269),(524,267),(516,261)])), BONE_DARK)
+    c.put(c.mask(lambda p: p.poly([(519,254),(527,249),(542,250),(550,256),(544,262),(520,261)])), BONE)
+    c.put(c.mask(lambda p: (p.ellipse(540,254,3.7,3),p.ellipse(522,256,1.8,1.3),p.line([(520,264),(542,265),(549,260)],2))), ROCK_DARK)
     # The great skull half out of the wall over the scaffold.
     exposed_skull(c)
     # The survey scaffold (walked on), its string grid over the skull, lamps.
     scaffold(c)
-    c.put(c.mask(lambda p: ([p.line([(x, 150), (x, 300)], 0.8) for x in range(940, 1200, 40)], [p.line([(920, y), (1200, y)], 0.8) for y in range(160, 300, 40)])), STRING)
-    for lx in (930, 1190):
-        c.put(c.mask(lambda p: p.ellipse(lx, 140, 6, 8)), LAMP)
-        c.light(c.mask(lambda p: p.ellipse(lx, 160, 80, 60), blur=14), LAMP, 0.22)
+    c.put(c.mask(lambda p: [p.line(pts,3) for pts in ([(920,150),(1200,150)],[(920,300),(1200,300)],[(920,150),(920,300)],[(1200,150),(1200,300)])]), scale(WOOD,.72))
+    c.put(c.mask(lambda p: ([p.line([(x,150),(x,300)],.8) for x in range(940,1200,40)],[p.line([(920,y),(1200,y)],.8) for y in range(160,300,40)])), STRING)
+    for lx in (930,1190):
+        c.put(c.mask(lambda p: (p.rect(lx-4,121,lx+4,125),p.line([(lx,124),(lx,133)],3),p.poly([(lx-10,134),(lx+10,134),(lx+6,141),(lx-6,141)]))), ROCK_DARK)
+        c.put(c.mask(lambda p: p.ellipse(lx,140,6,5)), LAMP)
+        c.light(c.mask(lambda p: p.ellipse(lx,160,80,60),blur=14), LAMP,.22)
     # The geologist's table: core samples in their tray, a hammer, a lens.
     tx0, tx1 = 560, 760
     c.put(c.mask(lambda p: (p.rect(tx0, FLOOR - 50, tx1, FLOOR - 42), p.rect(tx0 + 8, FLOOR - 42, tx0 + 14, FLOOR), p.rect(tx1 - 14, FLOOR - 42, tx1 - 8, FLOOR))), WOOD)
-    for i in range(5):
-        cy = FLOOR - 56
-        x = tx0 + 16 + i * 22
-        for j, col in enumerate(STRATA[i:i + 3]):
-            c.put(c.mask(lambda p: p.rect(x, cy - 4 + j * 0 - 2, x + 18, cy + 2)), col)
-        c.put(c.mask(lambda p: p.rect(x + j * 6, cy - 6, x + j * 6 + 6, cy)), STRATA[(i + 2) % len(STRATA)])
-    c.put(c.mask(lambda p: (p.rect(tx1 - 60, FLOOR - 58, tx1 - 52, FLOOR - 50), p.rect(tx1 - 70, FLOOR - 62, tx1 - 44, FLOOR - 56))), (70, 70, 76))
-    c.put(c.mask(lambda p: (p.ring(tx1 - 26, FLOOR - 58, 6, 1.6), p.line([(tx1 - 22, FLOOR - 54), (tx1 - 14, FLOOR - 50)], 2))), (150, 120, 70))
+    c.put(c.mask(box(tx0+6,FLOOR-43,tx1-6,FLOOR-38)), scale(WOOD,.68))
+    c.put(c.mask(box(tx0+10,FLOOR-13,tx1-10,FLOOR-9)), scale(WOOD,.72))
+    # Five separated, stratified drill cores in a divided wooden sample tray.
+    cy=FLOOR-56
+    c.put(c.mask(box(tx0+10,cy-9,tx0+128,cy+6)), scale(WOOD,.66))
+    for j,col in enumerate(STRATA):
+        c.put(c.mask(lambda p: [p.rect(tx0+14+i*22+seg*6,cy-5,tx0+20+i*22+seg*6,cy+1) for i in range(5) for seg in range(3) if (i+seg)%len(STRATA)==j]),col)
+    c.put(c.mask(lambda p: [p.line([(tx0+14+i*22,cy-5),(tx0+31+i*22,cy-5)],1) for i in range(5)]), CANVAS)
+    c.put(c.mask(lambda p: (p.line([(tx1-56,FLOOR-50),(tx1-55,FLOOR-62)],3),p.poly([(tx1-70,FLOOR-63),(tx1-50,FLOOR-63),(tx1-44,FLOOR-60),(tx1-51,FLOOR-56),(tx1-70,FLOOR-56)]))), (70,70,76))
+    c.put(c.mask(lambda p: (p.ring(tx1-26,FLOOR-58,6,1.6),p.line([(tx1-22,FLOOR-54),(tx1-14,FLOOR-50)],2))), (150,120,70))
     # Her board of the layers: the top layer's dinosaurs crossed out and
     # written back in, crossed out, written back in.
     bx0, by0, bx1, by1 = 470, 330, 640, 450
@@ -229,12 +276,20 @@ def beds(c, k):
         c.put(c.mask(lambda p: p.line([(bx0 + 20 + i * 8, y), (bx0 + 60 + i * 8, y - 2)], 1.4)), CHALK)
         c.put(c.mask(lambda p: p.line([(bx0 + 16 + i * 8, y + 2), (bx0 + 64 + i * 8, y - 4)], 1.2)), (230, 120, 110))
     c.put(c.mask(lambda p: p.line([(bx1 - 50, by0 + 20), (bx1 - 30, by0 + 34), (bx1 - 14, by0 + 12)], 1.6)), CHALK)
-    # Her wheelbarrow and sieve.
-    c.put(c.mask(lambda p: p.poly([(1260, FLOOR - 40), (1340, FLOOR - 40), (1326, FLOOR - 14), (1270, FLOOR - 14)])), (90, 110, 90))
-    c.put(c.mask(lambda p: (p.ring(1330, FLOOR - 10, 9, 3), p.line([(1260, FLOOR - 40), (1236, FLOOR - 24)], 3))), (50, 50, 54))
-    c.put(c.mask(lambda p: p.ellipse(1290, FLOOR - 42, 30, 6)), STRATA[3])
-    c.put(c.mask(lambda p: p.ring(1400, FLOOR - 30, 22, 3)), WOOD)
-    c.put(c.mask(lambda p: [p.line([(1380 + i * 6, FLOOR - 44), (1380 + i * 6, FLOOR - 16)], 0.6) for i in range(7)]), (70, 70, 76))
+    # The wheelbarrow and sieve sit on the original floor.
+    c.put(c.mask(lambda p: (p.line([(1236,FLOOR-24),(1266,FLOOR-36),(1330,FLOOR-10)],4),p.line([(1280,FLOOR-17),(1275,FLOOR-2),(1292,FLOOR-2)],3))), ROCK_DARK)
+    c.put(c.mask(lambda p: p.poly([(1260,FLOOR-40),(1340,FLOOR-40),(1326,FLOOR-14),(1270,FLOOR-14)])), (52,74,64))
+    c.put(c.mask(lambda p: p.poly([(1264,FLOOR-37),(1336,FLOOR-37),(1324,FLOOR-18),(1272,FLOOR-18)])), (100,126,104))
+    c.put(c.mask(lambda p: p.ellipse(1290,FLOOR-42,30,6)), STRATA[3])
+    c.put(c.mask(lambda p: p.line([(1260,FLOOR-40),(1340,FLOOR-40)],2.5)), (142,153,126))
+    c.put(c.mask(lambda p: p.ellipse(1330,FLOOR-10,9,9)), ROCK_DARK)
+    c.put(c.mask(lambda p: (p.ring(1330,FLOOR-10,6,2),p.ellipse(1330,FLOOR-10,2))), (158,146,118))
+    c.put(c.mask(lambda p: [p.line([(1330+6*math.cos(a),FLOOR-10+6*math.sin(a)),(1330,FLOOR-10)],1) for a in np.linspace(0,2*math.pi,6,endpoint=False)]), (158,146,118))
+    mesh=c.mask(lambda p: p.ellipse(1400,FLOOR-30,19))
+    c.put(mesh,(65,62,55),.65)
+    c.put(mesh*c.mask(lambda p: ([p.line([(xx,FLOOR-50),(xx,FLOOR-10)],.65) for xx in range(1380,1421,4)],[p.line([(1380,yy),(1420,yy)],.65) for yy in range(FLOOR-50,FLOOR-9,4)])), (181,170,143))
+    c.put(c.mask(lambda p: p.ring(1400,FLOOR-30,22,4)), scale(WOOD,.72))
+    c.put(c.mask(lambda p: p.ring(1400,FLOOR-30,21,1)), CANVAS)
     # The way west, left open in the art: the cracked wall over it is a
     # breakable's look (`primeval_amber_props.py`), drawn under the scenery.
     c.alpha *= 1.0 - c.mask(box(16, FLOOR - 112, 48, FLOOR))
