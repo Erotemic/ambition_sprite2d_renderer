@@ -8,17 +8,17 @@ use:
 - the colours of the stage: red velvet, gold, black and spotlight white;
 - :class:`Pen`, which draws on a :class:`~._art_cast_kit.Frame` through a
   turn about a point, so that a figure can fall over as one piece;
-- :func:`joint`, which finds the elbow or the knee between two ends of a
-  limb (two-bone inverse kinematics).
+- :func:`joint`, which applies the cast's reach margin and bend to a limb.
 
 Each figure faces right and stands with its feet on its ground row.
 """
 
 from __future__ import annotations
 
-import math
+from functools import partial
 from typing import List, Sequence, Tuple
 
+from ...authoring.rig import lerp, two_bone_ik_points
 from . import _art_cast_kit as K
 
 Point = Tuple[float, float]
@@ -39,24 +39,22 @@ TOMATO = (226, 46, 34, 255)
 TOMATO_DARK = (150, 22, 18, 255)
 LEAF = (70, 150, 60, 255)
 
+_solve_limb = partial(two_bone_ik_points, fold_margin=0.05, extension_margin=0.05)
+
 
 def joint(root: Point, end: Point, l1: float, l2: float, bend: float) -> Tuple[Point, Point]:
-    """The middle joint of a limb from `root` to `end`, with bones `l1` and
-    `l2`. `bend` is +1 or -1: the side the joint goes to. For a limb that
-    hangs down, -1 puts the joint in front (a knee) and +1 behind (an
-    elbow). If the end is too far, the limb is straight and the end moves
-    in. Returns the joint and the end."""
-    dx, dy = end[0] - root[0], end[1] - root[1]
-    d = math.hypot(dx, dy) or 0.01
-    reach = l1 + l2 - 0.05
-    if d > reach:
-        end = (root[0] + dx / d * reach, root[1] + dy / d * reach)
-        dx, dy, d = end[0] - root[0], end[1] - root[1], reach
-    d = max(d, abs(l1 - l2) + 0.05)
-    ux, uy = dx / d, dy / d
-    a = (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
-    h = math.sqrt(max(0.0, l1 * l1 - a * a))
-    return (root[0] + ux * a - uy * h * bend, root[1] + uy * a + ux * h * bend), end
+    """Get the middle joint and reachable tip for the cast's painter.
+
+    On a downward limb, -1 bends to the right and +1 to the left.
+    A value between them blends the painted middle joint across the limb.
+    """
+    direction = 1.0 if bend <= 0.0 else -1.0
+    middle, tip = _solve_limb(root, end, l1, l2, direction)
+    if abs(bend) == 1.0:
+        return middle, tip
+    other, _ = _solve_limb(root, end, l1, l2, -direction)
+    weight = (1.0 - abs(bend)) / 2.0
+    return (lerp(middle[0], other[0], weight), lerp(middle[1], other[1], weight)), tip
 
 
 class Pen:

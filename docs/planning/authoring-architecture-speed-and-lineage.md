@@ -17,7 +17,7 @@ interfaces below are descriptive, not new APIs to create on sight.
 
 | Area | Current evidence | Remaining work |
 |---|---|---|
-| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic and Clockwork use the same vector, key sampling, and canvas implementations. Card Shark and Loan Shark share shark anatomy and use the common screen-space math. Three regional wildlife kits use the same scaled frame painter. | Check the stage kit limb solver at reach limits and compare the Replicator canvas with the shared canvas on a real effect. |
+| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic and Clockwork use the same vector, key sampling, and canvas implementations. Card Shark and Loan Shark share shark anatomy and use the common screen-space math. The wildlife families share a scaled frame painter. The stage and historical cast use the shared two-bone solver. | Compare the Replicator canvas with the shared canvas on a real effect. |
 | Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark and Lampy Rider record the full graph from their paint. Roo uses the same placement for the watch, chain, tail, torso, and coat. The pirate family shares each evaluated skeleton between paint and its semantic body rig. | Compare how a second family authors secondary motion before sharing its pose model. Review the remaining pirate limb and weapon bindings when those tracks change. |
 | Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Roo's paint and floor support use the same coat and tail placements. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife gait samples use the same `Gait` API as the crawler. Aurochs, Hyena and Steppe Wolf use the stride, lift and pitch sampler in `creature_rig.step`. | Compare the planar gait and foot pitch contracts in the crawler and quadrupeds. Compare Roo's coat, tail, or watch motion with a second attached part before sharing its solver. |
 | Direct preview | Cactus Cat, Snake Eyes, Card Shark, Lampy Rider, Roo, and Pirate Raider have a single-frame canonical hook. Their direct frame render works with Pillow and the standard library. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Audit dependency and frame-count problems as actual authors encounter them. |
@@ -43,6 +43,13 @@ frames across 32 targets and all 63 publication files for the Asian
 Black Bear, Japanese Macaque, and Tanuki match. Each bundle passes the
 deep check and is reused. Naga loads the shared geometry, curve, and
 part APIs and passes its part-first publication check.
+
+The stage cast uses the common two-bone limb solve. The paint adapter
+applies the cast's 0.05-pixel reach margins and bend direction. Mummy
+and Cave Bear use intermediate bends. The adapter blends the middle
+joint and keeps the same tip. The point solver returns the authored
+goal exactly when it is within reach. All 1,258 checked frames across
+34 targets match. The six deep-checked bundles match all 132 files.
 
 The shared bindings preserve all 376 checked Card Shark and Lampy Rider
 frames and their recorded placements. All 48 publication members match,
@@ -664,8 +671,8 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    a recent authoring change. Check the contract and migrate real callers
    in two families when it agrees. Compare the emitted frames or products.
    Exit when the duplicate is gone or the reason for each behavior is
-   recorded. Start with the stage kit limb solver. Check bend direction,
-   distal attachment positions, and pixel changes at reach limits.
+   recorded. Check the Replicator canvas on a published effect. Compare
+   stroke endpoints, transparency, and the pixels at the frame edges.
 2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
    Shark and Lampy Rider now use the same rigid attachment frame.
    Review a second consumer for Roo's coat, tail, or watch motion.

@@ -3,7 +3,8 @@
 Use `authoring.rig` for screen geometry, easing, scalar keys and limb
 solves. Angles are clockwise degrees in an x-right, y-down frame.
 `two_bone_ik_points` returns the elbow or knee and the reachable tip.
-Attach artwork to the returned tip. Use `two_bone_knee` for a side-view
+The tip equals the target when it is within reach. Attach artwork to
+the returned tip. Use `two_bone_knee` for a side-view
 pose that keeps a separately authored ankle.
 Use `frame_phase` to get the sample time for a loop or one-shot row.
 

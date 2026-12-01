@@ -108,6 +108,26 @@ def two_bone_knee(hip: Point, ankle: Point, thigh: float, shin: float, bend: flo
     return add(hip, vec(thigh, aim - bend * offset))
 
 
+def _two_bone_solution(
+    root: Point,
+    target: Point,
+    len1: float,
+    len2: float,
+    bend: float,
+    fold_margin: float,
+    extension_margin: float,
+) -> Tuple[float, Point, Point]:
+    dx, dy = sub(target, root)
+    span = math.hypot(dx, dy)
+    reach = clamp(span, abs(len1 - len2) + fold_margin, len1 + len2 - extension_margin)
+    base = math.atan2(dy, dx)
+    offset = _bend_offset(len1, len2, reach)
+    upper = base - (offset if bend >= 0 else -offset)
+    joint = add(root, (math.cos(upper) * len1, math.sin(upper) * len1))
+    tip = target if reach == span else add(root, (math.cos(base) * reach, math.sin(base) * reach))
+    return upper, joint, tip
+
+
 def two_bone_ik(
     root: Point,
     target: Point,
@@ -131,20 +151,9 @@ def two_bone_ik(
     the fully folded and fully extended singularities. Authors can request
     larger margins for a limb that should never become perfectly straight.
     The defaults preserve the original solver's behavior."""
-    dx, dy = target[0] - root[0], target[1] - root[1]
-    d = math.hypot(dx, dy)
-    lo = abs(len1 - len2) + fold_margin
-    hi = len1 + len2 - extension_margin
-    d = clamp(d, lo, hi)
-    base = math.atan2(dy, dx)
-    a = _bend_offset(len1, len2, d)
-    a1 = base - (1.0 if bend >= 0 else -1.0) * a
-    joint = add(root, (math.cos(a1) * len1, math.sin(a1) * len1))
-    # Aim the lower segment at the *clamped* target so the chain stays
-    # consistent even when the requested target was out of reach.
-    clamped_target = add(root, (math.cos(base) * d, math.sin(base) * d))
-    a2 = math.atan2(clamped_target[1] - joint[1], clamped_target[0] - joint[0])
-    return math.degrees(a1), math.degrees(a2)
+    upper, joint, tip = _two_bone_solution(root, target, len1, len2, bend, fold_margin, extension_margin)
+    lower = math.atan2(tip[1] - joint[1], tip[0] - joint[0])
+    return math.degrees(upper), math.degrees(lower)
 
 
 def two_bone_ik_points(
@@ -161,14 +170,9 @@ def two_bone_ik_points(
 
     This is the point-oriented interface to :func:`two_bone_ik`, for direct
     procedural part painters rather than angle-driven skeletons. It uses
-    exactly the same solver, bend convention and reach margins. Attach
-    hands, feet and held objects to the returned tip, not the requested
-    target, so an unreachable goal cannot stretch or detach the chain.
+    exactly the same solver, bend convention and reach margins. The tip
+    is the exact target when it is within reach. Attach hands, feet and
+    held objects to the returned tip so they follow the chain at its limits.
     """
-    upper, lower = two_bone_ik(
-        root, target, len1, len2, bend=bend,
-        fold_margin=fold_margin, extension_margin=extension_margin,
-    )
-    joint = add(root, vec(len1, upper))
-    tip = add(joint, vec(len2, lower))
+    _, joint, tip = _two_bone_solution(root, target, len1, len2, bend, fold_margin, extension_margin)
     return joint, tip
