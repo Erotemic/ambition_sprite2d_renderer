@@ -1047,6 +1047,16 @@ the back).
 Review sheets: `chargen faces SPEC`, `chargen wardrobe SPEC`, `chargen
 species`, and `posed_sheet` for clip strips.
 
+**Smooth human hairstyles** (`chargen/hairdesign.py`): the existing style,
+volume and length controls now select shaped crown masses and cut boundaries,
+with lock and curl regions painted on the same surface. Short, swept, pixie,
+center-parted, curly, afro, bob, long, gathered, buzz and balding cuts retain
+the existing hair features and head bone. The bob and long styles put the far
+curtain behind the head in three-quarter views; a replacement of the hair
+part removes its procedural far curtain too. Handed swept and pixie cuts
+request true mirrored-figure rows through `rig.one_sided`. Classic and
+anatomical faces, nonhuman heads and the nihongami retain their former art.
+
 **To add a part** (a hairstyle, a hat, a garment): add its name to the choice
 list in `spec.py` (and to the odds in `_draw` if generation should pick it),
 then draw it in `draw.py` from the figure's lofts — a hairstyle is a hairline

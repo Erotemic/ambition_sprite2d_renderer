@@ -1240,6 +1240,14 @@ def hair_thickness(fig: Figure, style: Optional[str] = None) -> float:
     if fig.species != "human":
         return {"horse": 0.04, "dog": 0.0, "cat": 0.04, "bird": 0.05, "pigeon": 0.0, "sea_lion": 0.0, "alligator": 0.0,
                 "finch": 0.0, "rabbit": 0.03, "bear": 0.035, "ram": 0.06, "owl": 0.0, "nautilus": 0.0}[fig.species] * hh
+    if face_construction(fig.spec) == "smooth":
+        redesigned = {
+            "short": .039 + .048*v, "side_part": .046 + .060*v,
+            "pixie": .045 + .055*v, "curly": .066 + .085*v,
+            "afro": .18 + .14*v,
+        }
+        if st in redesigned:
+            return redesigned[st] * hh
     return {
         "buzz": 0.012, "short": 0.03 + 0.03 * v, "side_part": 0.035 + 0.035 * v, "curly": 0.05 + 0.06 * v, "afro": 0.16 + 0.12 * v,
         "pixie": 0.035 + 0.025 * v, "bob": 0.045 + 0.04 * v, "long": 0.035 + 0.04 * v, "ponytail": 0.025, "bun": 0.025, "braid": 0.025,
@@ -1335,7 +1343,13 @@ def hair_parts(ctx: Ctx, style: str, feature: str) -> List[Part]:
         return out
     pt = ctx.new()
     col = ctx.hair
-    if fig.species == "bird":
+    from . import hairdesign
+    far = ctx.new()
+    if hairdesign.supported(fig, style):
+        if style == "buzz":
+            col = mix(ctx.hair, ctx.skin, 0.4)
+        hairdesign.paint(ctx, pt, style, hair_thickness(fig, style), col, far=far)
+    elif fig.species == "bird":
         _crest(ctx, pt, col)
     else:
         loft = _hair_loft(fig, style)
@@ -1376,7 +1390,14 @@ def hair_parts(ctx: Ctx, style: str, feature: str) -> List[Part]:
                     pt.line(run, shade(col, 0.4), FINE)
     if pt.els:
         out.append(Part("hair", "head", 52.0, pt.els, "Hair", feature=feature))
-    back = hair_back(ctx, style)
+    if far.els:
+        out.append(Part("hair_far", "head", 36.0, far.els, "Hair - Far Curtain",
+                        feature=feature, backing_for="hair"))
+    if style == "long" and hairdesign.supported(fig, style):
+        back = ctx.new()
+        hairdesign.paint_long_back(ctx, back, hair_thickness(fig, style), col)
+    else:
+        back = hair_back(ctx, style)
     if back.els:
         out.append(Part("hair_back", "head", 1.0 if ctx.view.c > 0.3 else 36.0, back.els, "Hair - Back", feature=feature))
     return out

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import io
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
@@ -27,7 +27,7 @@ from ..authoring.svg_parts import _svg_to_png_bytes
 from ..core.draw import blending_draw, font
 from .geometry import VIEW_BY_KEY, VIEWS, View
 from .combat_turn import view_at
-from .rig import UNIT, slug, view_svg, write_character
+from .rig import UNIT, one_sided, slug, view_svg, write_character
 from .spec import CharacterSpec
 
 if TYPE_CHECKING:
@@ -41,6 +41,8 @@ def render_view(spec: CharacterSpec, view: View, px_per_cm: float = 1.6, *, mirr
     """One view of ``spec``, its whole cell, ``px_per_cm`` pixels a centimetre
     (``state``: face channels, ``features``: components shown or hidden)."""
     dpi = 25.4 * px_per_cm / UNIT
+    if mirror and one_sided(spec):
+        view = replace(view, mirrored=not view.mirrored)
     img = Image.open(io.BytesIO(_svg_to_png_bytes(view_svg(spec, view, state=state, features=features), dpi))).convert("RGBA")
     return img.transpose(Image.FLIP_LEFT_RIGHT) if mirror else img
 
