@@ -50,7 +50,25 @@ from typing import List, Optional, Sequence, Tuple
 
 from PIL import Image, ImageDraw, ImageFilter
 
+from ...authoring.rig import (
+    add as _add,
+    lerp_tuple as _lerp,
+    rotate_point as _rot,
+    smoothstep as _ease,
+)
 from ...authoring.sheet_build import build_sheet
+from ._marshal_gallus_pose import (
+    FLOOR,
+    Pose as CommonPose,
+    Skeleton,
+    along as _along,
+    body_point as _body_point,
+    common_pose,
+    forearm_deg as _forearm_deg,
+    grounded as _grounded,
+    initial_pose,
+    leg as _leg,
+)
 
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -58,11 +76,6 @@ Point = Tuple[float, float]
 TARGET_NAME = "marshal_gallus"
 FRAME_SIZE = (400, 400)
 SUPER = 4
-#: Where the feet stand. The game sizes his body from the drawn body box
-#: and draws the frame's centre at the body's centre, so the drawn body
-#: (from the hat's crown to the feet, about 290 px) is centred on the frame:
-#: its bottom, the feet, at 200 + 145.
-FLOOR = 340.0
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 8, 130),
     ("walk", 8, 105),
@@ -142,13 +155,8 @@ EYE: RGBA = (24, 16, 12, 255)
 CART: RGBA = (96, 92, 88, 255)
 ORE: RGBA = (88, 84, 92, 255)
 
-#: The body's lengths (frame pixels): thigh, shank; upper arm, forearm.
-THIGH = 40.0
-SHANK = 44.0
-UPPER_ARM = 32.0
-#: The head is drawn this much larger than its sketch, so it reads over the body.
+#: Scale the head for this look.
 HEAD = 1.3
-FOREARM = 32.0
 
 
 def _a(c: RGBA, a: float) -> RGBA:
@@ -162,36 +170,6 @@ def _mix(c0: RGBA, c1: RGBA, t: float) -> RGBA:
 
 def _s(p: Point) -> Tuple[float, float]:
     return (p[0] * SUPER, p[1] * SUPER)
-
-
-def _rot(p: Point, deg: float) -> Point:
-    """Turn ``p`` about the origin, clockwise on the screen (y is down)."""
-    r = math.radians(deg)
-    c, s = math.cos(r), math.sin(r)
-    return (p[0] * c - p[1] * s, p[0] * s + p[1] * c)
-
-
-def _add(a: Point, b: Point) -> Point:
-    return (a[0] + b[0], a[1] + b[1])
-
-
-def _sub(a: Point, b: Point) -> Point:
-    return (a[0] - b[0], a[1] - b[1])
-
-
-def _lerp(a: Point, b: Point, t: float) -> Point:
-    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
-
-
-def _down(deg: float) -> Point:
-    """The unit vector at ``deg`` from straight down, toward the facing (+x)."""
-    r = math.radians(deg)
-    return (math.sin(r), math.cos(r))
-
-
-def _along(p: Point, deg: float, length: float) -> Point:
-    d = _down(deg)
-    return (p[0] + d[0] * length, p[1] + d[1] * length)
 
 
 def _smooth(points: Sequence[Point], closed: bool = True, steps: int = 8) -> List[Point]:
@@ -329,54 +307,7 @@ def _glow(img: Image.Image, fn, blur: float) -> None:
 
 
 @dataclass(frozen=True)
-class Pose:
-    #: The hip joint (frame pixels); ``y`` is set by ``_grounded`` for a pose
-    #: that stands.
-    x: float = 192.0
-    y: float = 206.0
-    #: The body's lean: positive tips the chest forward (toward +x).
-    lean: float = -4.0
-    #: The head's tilt about the neck (positive: the beak down) and its reach.
-    head: float = 0.0
-    neck_reach: float = 0.0
-    beak: float = 0.0
-    puff: float = 0.0
-    #: Arms: (shoulder angle from straight down, toward the facing; elbow
-    #: bend, positive folds the forearm forward/up).
-    near_arm: Tuple[float, float] = (10.0, 40.0)
-    far_arm: Tuple[float, float] = (-6.0, 30.0)
-    #: Legs: (hip angle from straight down, toward the facing; hock bend, the
-    #: shank turned back by it).
-    near_leg: Tuple[float, float] = (16.0, 34.0)
-    far_leg: Tuple[float, float] = (-10.0, 30.0)
-    #: Where the revolver is: "holster", "hand" or "none".
-    revolver: str = "holster"
-    #: Muzzle flashes (0..1; below zero: none): the revolver's and the cannon's.
-    flash_far: float = -1.0
-    flash_near: float = -1.0
-    #: The cannon's cylinder swung out (reload), 0..1, and shells falling.
-    cylinder_out: float = 0.0
-    shells: float = -1.0
-    #: The lasso: "none", "twirl" (``lasso_phase`` turns the loop), "throw"
-    #: (``lasso_reach`` 0..1 out), "yank".
-    lasso: str = "none"
-    lasso_phase: float = 0.0
-    lasso_reach: float = 0.0
-    #: Dynamite sticks in the claw (0..3) and the fuse's spark.
-    dynamite: int = 0
-    fuse: float = 0.0
-    #: Steam: the crow's jet from the whistle and its ring (0..1).
-    steam: float = 0.0
-    call: float = 0.0
-    smoke: float = 0.3
-    phase: float = 0.0
-    tail_spread: float = 0.0
-    #: "menace", "fury", "pain", "smug", "calm", "hoarse".
-    expression: str = "smug"
-    lens: float = 0.6
-    #: The hat: pushed back (degrees), lifted off (0..1 of its fall).
-    hat_back: float = 0.0
-    hat_off: float = 0.0
+class Pose(CommonPose):
     #: Where the hat lands when it falls, along the floor from where he
     #: stands at rest (``x``'s default; behind him: negative): it stays put
     #: there while he moves. It turns over once toward that side.
@@ -395,63 +326,9 @@ class Pose:
     #: The machine hand holds his second revolver (high noon, the reload).
     near_gun: bool = False
     cigar: bool = True
-    chest_glow: float = 0.0
-    cracked: bool = False
-    kneel: float = 0.0
-    seated: bool = False
 
 
-# ---- the skeleton -----------------------------------------------------------------------------------------------
-
-def _body_point(pose: Pose, p: Point) -> Point:
-    """A point of the body (local: the hip at the origin, facing right, the
-    body upright) where the posed body puts it."""
-    return _add((pose.x, pose.y), _rot(p, pose.lean))
-
-
-def _shoulder(pose: Pose, near: bool) -> Point:
-    return _body_point(pose, (14.0, -84.0) if near else (-20.0, -88.0))
-
-
-def _neck_top(pose: Pose) -> Point:
-    return _body_point(pose, (14.0 + pose.neck_reach, -116.0))
-
-
-def _head_centre(pose: Pose) -> Point:
-    return _add(_neck_top(pose), _rot((4.0, -12.0), pose.head * 0.5))
-
-
-def _hip(pose: Pose, near: bool) -> Point:
-    return _body_point(pose, (6.0, -6.0) if near else (-6.0, -8.0))
-
-
-def _leg(pose: Pose, near: bool) -> Tuple[Point, Point, Point]:
-    """Hip, hock and ankle."""
-    hip_deg, hock = pose.near_leg if near else pose.far_leg
-    hip = _hip(pose, near)
-    knee = _along(hip, hip_deg, THIGH)
-    ankle = _along(knee, hip_deg - hock, SHANK)
-    return hip, knee, ankle
-
-
-def _arm(pose: Pose, near: bool) -> Tuple[Point, Point, Point]:
-    """Shoulder, elbow and hand."""
-    sh_deg, bend = pose.near_arm if near else pose.far_arm
-    shoulder = _shoulder(pose, near)
-    elbow = _along(shoulder, sh_deg + pose.lean, UPPER_ARM)
-    hand = _along(elbow, sh_deg + pose.lean + bend, FOREARM)
-    return shoulder, elbow, hand
-
-
-def _forearm_deg(pose: Pose, near: bool) -> float:
-    sh_deg, bend = pose.near_arm if near else pose.far_arm
-    return sh_deg + pose.lean + bend
-
-
-def _grounded(pose: Pose) -> Pose:
-    """Set the hip's height so that the lower foot stands on ``FLOOR``."""
-    lowest = max(_leg(replace(pose, y=0.0), near)[2][1] for near in (True, False))
-    return replace(pose, y=FLOOR - 5.0 - lowest)
+_SKELETON = Skeleton(near_shoulder=(14.0, -84.0), far_shoulder=(-20.0, -88.0), neck=(14.0, -116.0))
 
 
 # ---- the parts --------------------------------------------------------------------------------------------------
@@ -579,7 +456,7 @@ def draw_revolver(pen: Pen, grip: Point, deg: float, scale: float = 1.0) -> Poin
 def draw_far_arm(pen: Pen, pose: Pose) -> Optional[Point]:
     """The gun arm: a coat sleeve with a brass cuff and a leather glove.
     Returns the revolver's muzzle when it is drawn."""
-    sh, el, hand = _arm(pose, near=False)
+    sh, el, hand = _SKELETON.arm(pose, near=False)
     fdeg = _forearm_deg(pose, near=False)
     pen.tube(sh, el, 20.0, 16.0, COAT_DARK, 1.3)
     pen.tube(el, hand, 16.0, 13.0, COAT_DARK, 1.3)
@@ -654,7 +531,7 @@ def draw_body(pen: Pen, pose: Pose) -> None:
         p = bp(-30.0 + 9.0 * k, -8.0 + 0.75 * k)
         pen.poly([_add(p, (-1.5, -3.2)), _add(p, (1.5, -3.2)), _add(p, (1.5, 2.2)), _add(p, (-1.5, 2.2))], BRASS, 0.6)
     if hot > 0.05:
-        c = _shoulder(pose, near=True)
+        c = _SKELETON.shoulder(pose, near=True)
         _glow(pen.img, lambda d: d.ellipse((*_s((c[0] - 26, c[1] - 26)), *_s((c[0] + 26, c[1] + 26))), fill=_a((255, 110, 50, 255), 0.35 * hot)), 6.0)
 
 
@@ -739,7 +616,7 @@ def draw_head(pen: Pen, pose: Pose) -> Tuple[Point, float]:
     """The head: a white face, red wattles, a yellow beak; the near half a
     riveted plate with a brass lens for an eye; a cigar. Returns the beak's
     tip and the head's angle."""
-    c = _head_centre(pose)
+    c = _SKELETON.head_centre(pose)
     ang = pose.lean * 0.4 + pose.head
 
     def at(x: float, y: float) -> Point:
@@ -820,7 +697,7 @@ def draw_head(pen: Pen, pose: Pose) -> Tuple[Point, float]:
 
 
 def draw_hat(pen: Pen, pose: Pose) -> None:
-    c = _head_centre(pose)
+    c = _SKELETON.head_centre(pose)
     ang = pose.lean * 0.4 + pose.head - pose.hat_back
     lift = pose.hat_off
     if lift > 0.0:
@@ -837,7 +714,7 @@ def draw_hat(pen: Pen, pose: Pose) -> None:
         # The comb bursts up out of the back of the hat, behind the crown: he
         # wears the hat forward over his eye and the comb will not be kept
         # under it.
-        _comb(pen, lambda x, y: _add(_head_centre(pose), _rot((x * HEAD, y * HEAD), pose.lean * 0.4 + pose.head)),
+        _comb(pen, lambda x, y: _add(_SKELETON.head_centre(pose), _rot((x * HEAD, y * HEAD), pose.lean * 0.4 + pose.head)),
               2.0 * math.sin(pose.phase * math.tau + 0.6))
         # The brim's shadow across the brow.
         pen.shape([at(-15, -11), at(16, -10), at(15, -5), at(-14, -6)], (40, 20, 10, 60), 0, steps=4)
@@ -874,7 +751,7 @@ def _arm_heat(pose: Pose, c: RGBA) -> RGBA:
 
 def draw_near_upper(pen: Pen, pose: Pose) -> None:
     """The machine arm's shoulder and upper arm, under the poncho."""
-    sh, el, _hand = _arm(pose, near=True)
+    sh, el, _hand = _SKELETON.arm(pose, near=True)
     pen.tube(sh, el, 16.0, 13.0, _arm_heat(pose, STEEL_DARK), 1.3)
     for t in (0.35, 0.7):
         p0, p1 = _lerp(sh, el, t - 0.12), _lerp(sh, el, t + 0.12)
@@ -889,7 +766,7 @@ def draw_near_upper(pen: Pen, pose: Pose) -> None:
 def draw_near_lower(pen: Pen, pose: Pose) -> Point:
     """The machine arm's elbow, plated forearm and steel hand, over the
     poncho. Returns the muzzle of the gun it holds, or the hand."""
-    _sh, el, hand = _arm(pose, near=True)
+    _sh, el, hand = _SKELETON.arm(pose, near=True)
     fdeg = _forearm_deg(pose, near=True)
     pen.circle(el, 8.0, _arm_heat(pose, STEEL_DARK), 1.2)
     pen.circle(el, 3.0, BRASS, 0.6)
@@ -933,7 +810,7 @@ def draw_lasso(pen: Pen, pose: Pose, hand: Point) -> None:
     if pose.lasso == "none":
         return
     if pose.lasso == "twirl":
-        c = (pose.x + 10.0, _head_centre(pose)[1] - 74.0)
+        c = (pose.x + 10.0, _SKELETON.head_centre(pose)[1] - 74.0)
         rx, ry = 40.0, 10.0
         # The loop, seen from the side, and the rope's run down to the hand.
         lead = (c[0] + rx * math.cos(pose.lasso_phase * math.tau), c[1] + ry * math.sin(pose.lasso_phase * math.tau))
@@ -954,7 +831,7 @@ def draw_lasso(pen: Pen, pose: Pose, hand: Point) -> None:
             pen.ellipse(end, 12.0 + 6.0 * reach, 6.0, None, 2.4, ROPE_DARK)
             pen.ellipse(end, 12.0 + 6.0 * reach, 6.0, None, 1.2, ROPE)
         # The rope's coil, held in the wing.
-        coil = _arm(pose, near=False)[2]
+        coil = _SKELETON.arm(pose, near=False)[2]
         for k in range(3):
             pen.ellipse(_add(coil, (2.0 * k, 2.0 * k)), 7.0, 10.0, None, 1.6, ROPE_DARK)
 
@@ -1005,7 +882,7 @@ def draw_crow(pen: Pen, pose: Pose, beak: Point, head_ang: float) -> None:
 def draw_shells(pen: Pen, pose: Pose) -> None:
     if pose.shells < 0.0:
         return
-    hand = _arm(pose, near=True)[2]
+    hand = _SKELETON.arm(pose, near=True)[2]
     for k in range(6):
         t = min(1.0, max(0.0, pose.shells * 1.4 - k * 0.08))
         x = hand[0] + 4.0 + 4.0 * k + 10.0 * t * math.sin(k * 2.1)
@@ -1035,7 +912,7 @@ def draw_sparks(pen: Pen, pose: Pose) -> None:
     """Sparks thrown out of the machine shoulder by the blow that breaks him:
     they fly out and fall, and fade as they go. Black smoke after."""
     if pose.soot > 0.0:
-        sh = _shoulder(pose, near=True)
+        sh = _SKELETON.shoulder(pose, near=True)
         for k in range(4):
             t = (pose.phase * 2.0 + k / 4.0) % 1.0
             q = _add(sh, (-6.0 * t + 3.0 * math.sin(k * 2.0), -8.0 - 34.0 * t))
@@ -1043,7 +920,7 @@ def draw_sparks(pen: Pen, pose: Pose) -> None:
     if pose.sparks < 0.0:
         return
     k = pose.sparks
-    c = _shoulder(pose, near=True)
+    c = _SKELETON.shoulder(pose, near=True)
     for i in range(11):
         a = -150.0 + i * 27.0 + 9.0 * math.sin(i * 2.3)
         speed = 46.0 + 18.0 * math.sin(i * 1.7)
@@ -1065,7 +942,7 @@ def _grounded_lying(pose: Pose) -> Pose:
     outline = [(-30.0, 6.0), (-38.0, -20.0), (-40.0, -50.0), (-34.0, -80.0), (-20.0, -96.0), (2.0, -102.0), (22.0, -98.0),
                (36.0, -82.0), (44.0, -56.0), (46.0, -30.0), (40.0, -6.0), (26.0, 8.0), (0.0, 10.0)]
     points = [_body_point(flat, q) for q in outline] + [_leg(flat, near)[2] for near in (True, False)]
-    points.append(_add(_head_centre(flat), (0.0, 16.0 * HEAD)))
+    points.append(_add(_SKELETON.head_centre(flat), (0.0, 16.0 * HEAD)))
     # The coat's skirt, at its hem.
     points += [_hang(flat, (40.0, -6.0), 10.0, 46.0), _hang(flat, (8.0, -8.0), -2.0, 50.0), _hang(flat, (-38.0, -14.0), -16.0, 56.0)]
     lowest = max(q[1] for q in points)
@@ -1105,7 +982,7 @@ def draw_marshal(pose: Pose) -> Image.Image:
     if pose.hat_off <= 0.0:
         draw_hat(pen, pose)
     cannon = draw_near_lower(pen, pose)
-    hand = _arm(pose, near=True)[2]
+    hand = _SKELETON.arm(pose, near=True)[2]
     draw_dynamite(pen, pose, hand)
     draw_lasso(pen, pose, hand)
     draw_shells(pen, pose)
@@ -1119,133 +996,13 @@ def draw_marshal(pose: Pose) -> Image.Image:
     return img
 
 
-def _ease(t: float) -> float:
-    t = max(0.0, min(1.0, t))
-    return t * t * (3 - 2 * t)
-
-
 def _pose_for(animation: str, i: int, n: int) -> Pose:
-    t = i / max(1, n)
-    u = i / max(1, n - 1)
-    w = math.sin(t * math.tau)
-    base = Pose(phase=t, puff=0.15 + 0.1 * w, smoke=0.35, lens=0.6 + 0.15 * w)
+    base, u, w = initial_pose(Pose, i, n)
+    if animation == "dynamite" and i <= 4:  # he lights three sticks off his cigar
+        k = i / 4.0
+        return _grounded(replace(base, lean=6.0, near_arm=(70.0, 96.0 - 6.0 * k), far_arm=(10.0, 60.0), dynamite=3,
+                         fuse=0.3 + 0.7 * k, expression="smug", head=8.0, smoke=0.6))
 
-    def g(p: Pose) -> Pose:
-        return _grounded(p)
-
-    if animation == "idle":
-        # He stands wide, chest out, thumbs at his belt; his breath lifts the
-        # chest and the pipes puff.
-        return g(replace(base, lean=-4.0 + 1.5 * w, head=-2.0 * w, near_arm=(-6.0, 92.0 + 4 * w), far_arm=(-62.0, 96.0),
-                         near_leg=(24.0, 38.0), far_leg=(-20.0, 26.0), puff=0.35 + 0.1 * w))
-    if animation == "walk":
-        # A strut: the head goes forward with each step, the legs wide.
-        s = math.sin(t * math.tau)
-        c = math.cos(t * math.tau)
-        return g(replace(base, lean=4.0, neck_reach=4.0 + 4.0 * c, head=4.0 * c, x=192.0 + 2 * s,
-                         near_leg=(10.0 + 26.0 * s, 34.0 + 14.0 * max(0.0, c)), far_leg=(10.0 - 26.0 * s, 34.0 + 14.0 * max(0.0, -c)),
-                         near_arm=(4.0 - 20.0 * s, 50.0), far_arm=(-4.0 + 20.0 * s, 36.0), smoke=0.5))
-    if animation == "quickdraw":
-        if i <= 4:  # the tell: the wing drops to the holster; the lens lights
-            k = _ease(i / 4.0)
-            return g(replace(base, lean=-4.0 + 4.0 * k, far_arm=(-4.0 - 16.0 * k, 30.0 - 20.0 * k), near_arm=(8.0, 60.0),
-                             expression="menace", lens=0.6 + 0.4 * k))
-        if i <= 6:  # the draw: the gun comes up level
-            k = (i - 4) / 2.0
-            return g(replace(base, lean=4.0, far_arm=(-20.0 + 100.0 * k, 10.0 - 6.0 * k), revolver="hand", expression="fury", lens=1.0))
-        if i <= 9:  # three shots
-            k = i - 7
-            return g(replace(base, lean=4.0 - 2.0 * k, far_arm=(80.0 - 6.0 * k, 6.0 + 4 * k), revolver="hand", expression="fury",
-                             lens=1.0, flash_far=0.4, smoke=0.6))
-        k = (i - 10) / 1.0  # recovery: he blows on the barrel, open
-        return g(replace(base, lean=0.0, far_arm=(60.0 - 30.0 * k, 50.0), revolver="hand", head=8.0, expression="smug"))
-    if animation == "spur_kick":
-        if i <= 4:  # the tell: he rears back on the far leg, the near leg up
-            k = _ease(i / 4.0)
-            return g(replace(base, lean=-14.0 * k, near_leg=(18.0 - 50.0 * k, 34.0 + 50.0 * k), far_leg=(-6.0, 30.0),
-                             near_arm=(8.0 - 30.0 * k, 50.0), far_arm=(-4.0 + 30.0 * k, 40.0), expression="menace", tail_spread=k))
-        if i <= 7:  # the kick: the near leg straight out, the spur first
-            k = (i - 5) / 2.0
-            return g(replace(base, lean=-18.0 + 6.0 * k, near_leg=(80.0 + 14.0 * k, 4.0), far_leg=(-14.0, 26.0),
-                             near_arm=(-30.0, 40.0), far_arm=(40.0, 30.0), expression="fury", tail_spread=1.0, lens=1.0))
-        k = _ease((i - 8) / 3.0)  # recovery: the leg comes down slowly
-        return g(replace(base, lean=-12.0 + 8.0 * k, near_leg=(90.0 - 72.0 * k, 4.0 + 30.0 * k), far_leg=(-14.0, 30.0),
-                         near_arm=(-30.0 + 38.0 * k, 50.0), expression="calm", tail_spread=1.0 - k))
-    if animation == "lasso":
-        if i <= 7:  # the twirl: the near arm up, the loop turning over his hat
-            return g(replace(base, lean=-6.0, near_arm=(168.0, 6.0 + 8 * math.sin(u * 20)), far_arm=(20.0, 70.0),
-                             lasso="twirl", lasso_phase=i / 4.0, expression="smug", head=-6.0))
-        if i <= 10:  # the throw: the arm comes over and the loop goes out
-            k = (i - 7) / 3.0
-            return g(replace(base, lean=-6.0 + 14.0 * k, near_arm=(150.0 - 70.0 * k, 20.0 - 10 * k), far_arm=(20.0, 70.0),
-                             lasso="throw", lasso_reach=k, expression="menace", lens=1.0))
-        k = (i - 11) / 2.0  # the yank: he leans back and hauls
-        return g(replace(base, lean=-16.0 - 4.0 * k, near_arm=(60.0 - 30.0 * k, 50.0 + 20 * k), far_arm=(30.0, 80.0),
-                         near_leg=(30.0, 30.0), far_leg=(-24.0, 40.0), lasso="yank", expression="fury", lens=1.0))
-    if animation == "dynamite":
-        if i <= 4:  # he lights three sticks off his cigar
-            k = i / 4.0
-            return g(replace(base, lean=6.0, near_arm=(70.0, 96.0 - 6.0 * k), far_arm=(10.0, 60.0), dynamite=3,
-                             fuse=0.3 + 0.7 * k, expression="smug", head=8.0, smoke=0.6))
-        if i <= 8:  # the throw: overhand
-            k = (i - 5) / 3.0
-            return g(replace(base, lean=6.0 - 22.0 * (1 - k) + 18.0 * k, near_arm=(170.0 - 110.0 * k, 10.0), far_arm=(-20.0, 40.0),
-                             dynamite=3 if k < 0.6 else 0, fuse=1.0, expression="fury", lens=1.0))
-        k = (i - 9) / 2.0
-        return g(replace(base, lean=12.0 - 12.0 * k, near_arm=(60.0 - 40.0 * k, 30.0 + 30 * k), expression="smug"))
-    if animation == "whistle":
-        if i <= 5:  # he puffs the chest; the plates shake
-            k = _ease(i / 5.0)
-            shake = 1.5 * math.sin(i * 2.9) * k
-            return g(replace(base, x=192.0 + shake, lean=-4.0 - 10.0 * k, puff=0.2 + 0.8 * k, head=-10.0 * k, near_arm=(-20.0 * k, 40.0),
-                             far_arm=(-20.0 * k, 40.0), expression="menace", tail_spread=k, cape=0.5 * k))
-        if i <= 9:  # the crow: the head thrown back, the beak wide, steam
-            k = (i - 6) / 3.0
-            return g(replace(base, lean=-16.0, puff=1.0, head=-30.0, beak=1.0, steam=0.3 + 0.7 * k, near_arm=(-40.0, 30.0),
-                             far_arm=(-40.0, 30.0), expression="fury", tail_spread=1.0, lens=1.0, cape=1.0))
-        k = (i - 10) / 1.0
-        return g(replace(base, lean=-6.0, puff=0.5, head=-6.0 + 6 * k, beak=0.2, steam=0.0, expression="smug", tail_spread=0.4))
-    if animation == "call":
-        # A short whistle, two feathers to the beak: the tumbleweeds come.
-        k = math.sin(u * math.pi)
-        return g(replace(base, lean=-2.0, head=-6.0 * k, far_arm=(110.0 * k, 90.0 * k), near_arm=(8.0, 60.0), call=u, beak=0.3 * k,
-                         expression="smug"))
-    if animation == "high_noon":
-        if i <= 5:  # he squares up: wide stance, both hands hovering
-            k = _ease(i / 5.0)
-            return g(replace(base, lean=2.0 * k, near_leg=(18.0 + 10 * k, 34.0), far_leg=(-14.0 - 10 * k, 30.0),
-                             near_arm=(8.0 + 8.0 * k, 60.0 - 40 * k), far_arm=(-4.0 - 14.0 * k, 30.0 - 20.0 * k),
-                             expression="menace", lens=0.7 + 0.3 * k, head=6.0 * k, tail_spread=k))
-        if i <= 13:  # six shots, high and low by turns, both guns
-            k = i - 6
-            high = k % 2 == 0
-            return g(replace(base, lean=4.0, near_leg=(28.0, 34.0), far_leg=(-24.0, 30.0), revolver="hand", near_gun=True, cape=0.6,
-                             near_arm=(84.0 if high else 120.0, 4.0), far_arm=(96.0 if not high else 70.0, 4.0),
-                             flash_near=0.4 if k % 2 == 1 else -1.0, flash_far=0.4 if k % 2 == 0 else -1.0,
-                             expression="fury", lens=1.0, smoke=0.9, tail_spread=1.0))
-        return g(replace(base, lean=2.0, near_leg=(28.0, 34.0), far_leg=(-24.0, 30.0), revolver="hand", near_gun=True,
-                         near_arm=(100.0, 10.0), far_arm=(90.0, 10.0), expression="smug", lens=0.8, smoke=1.0, tail_spread=0.6))
-    if animation == "reload":
-        # The cylinder swings out of the revolver in the machine hand; the
-        # shells fall; he fills it.
-        k = math.sin(u * math.pi)
-        return g(replace(base, lean=6.0, head=14.0, near_arm=(40.0, 90.0), far_arm=(20.0, 100.0), cylinder_out=k, near_gun=True,
-                         shells=u if u < 0.7 else -1.0, expression="calm", lens=0.4, smoke=0.2))
-    if animation == "enrage":
-        # High noon comes: he pushes his hat back, his chest goes hot, the
-        # pipes pour smoke and his lens burns.
-        k = _ease(u * 1.4)
-        shake = 2.0 * math.sin(i * 2.7) * k
-        return g(replace(base, x=192.0 + shake, lean=-10.0 * k, puff=0.4 + 0.6 * k, head=-12.0 * k, hat_back=16.0 * k,
-                         near_arm=(8.0 + 30.0 * k, 60.0 - 40 * k), far_arm=(-4.0 - 40.0 * k, 30.0), chest_glow=k, lens=1.0,
-                         smoke=0.4 + 0.6 * k, tail_spread=k, beak=0.5 * k, expression="fury"))
-    if animation == "turn":
-        k = math.sin(u * math.pi)
-        return g(replace(base, lean=-4.0 * (1 - k), head=0.0, near_arm=(8.0 - 8.0 * k, 50.0), far_arm=(-4.0 + 4.0 * k, 40.0)))
-    if animation == "hurt":
-        k = 1.0 - u
-        return g(replace(base, lean=-14.0 * k, head=-16.0 * k, near_arm=(-30.0 * k, 50.0), far_arm=(-30.0 * k, 50.0), expression="pain",
-                         lens=1.0, x=188.0 - 4 * k, tail_spread=0.6 * k))
     if animation == "death":
         # A death worthy of him, in four beats. The blow: it throws him back,
         # knocks his hat off behind him and the whistle shrieks; sparks fly
@@ -1258,7 +1015,7 @@ def _pose_for(animation: str, i: int, n: int) -> Pose:
         hat = dict(hat_off=min(1.0, i / 7.0) if i >= 1 else 0.0, hat_land=-112.0, hat_arc=110.0)
         if i <= 3:
             k = _ease(i / 3.0)
-            return g(replace(base, x=192.0 - 8.0 * k, lean=-4.0 - 16.0 * k, head=-6.0 - 26.0 * k, beak=1.0, puff=0.6 + 0.4 * k,
+            return _grounded(replace(base, x=192.0 - 8.0 * k, lean=-4.0 - 16.0 * k, head=-6.0 - 26.0 * k, beak=1.0, puff=0.6 + 0.4 * k,
                              steam=0.5 + 0.5 * k, steam_ring=False, near_arm=(8.0 - 60.0 * k, 50.0 - 30.0 * k),
                              far_arm=(-4.0 - 56.0 * k, 40.0 - 20.0 * k), near_leg=(16.0 + 6.0 * k, 34.0), far_leg=(-10.0 - 8.0 * k, 30.0),
                              tail_spread=k, expression="pain", lens=1.0, sparks=i / 3.0 * 0.6, cape=k, cigar=i == 0,
@@ -1266,7 +1023,7 @@ def _pose_for(animation: str, i: int, n: int) -> Pose:
         if i <= 8:
             k = _ease((i - 3) / 5.0)
             flicker = 1.0 if i % 2 == 0 else 0.15
-            return g(replace(base, x=184.0 + 10.0 * k, lean=-20.0 + 34.0 * k, head=-32.0 + 54.0 * k, beak=0.5 * (1.0 - k),
+            return _grounded(replace(base, x=184.0 + 10.0 * k, lean=-20.0 + 34.0 * k, head=-32.0 + 54.0 * k, beak=0.5 * (1.0 - k),
                              puff=1.0 - 0.8 * k, cracked=True, cigar=False, cape=1.0 - 0.6 * k,
                              sparks=0.6 + 0.12 * (i - 3) if i <= 5 else -1.0,
                              near_arm=(-52.0 + 62.0 * k, 20.0 - 10.0 * k), far_arm=(-60.0 + 66.0 * k, 20.0 - 6.0 * k),
@@ -1274,7 +1031,7 @@ def _pose_for(animation: str, i: int, n: int) -> Pose:
                              tail_spread=1.0 - 0.6 * k, expression="pain", lens=flicker, smoke=0.0, soot=1.0, **hat))
         if i <= 12:
             k = _ease((i - 8) / 4.0)
-            return g(replace(base, x=194.0, lean=14.0 + 8.0 * k, head=22.0 + 6.0 * k, cracked=True,
+            return _grounded(replace(base, x=194.0, lean=14.0 + 8.0 * k, head=22.0 + 6.0 * k, cracked=True,
                              near_arm=(10.0 + 18.0 * k, 10.0 - 26.0 * k), far_arm=(6.0 + 10.0 * k, 14.0),
                              near_leg=(28.0 + 52.0 * k, 64.0 + 62.0 * k), far_leg=(-10.0 + 30.0 * k, 44.0 + 10.0 * k),
                              tail_spread=0.4 * (1.0 - k), expression="hoarse", lens=0.5 if i % 2 else 0.25, cigar=False,
@@ -1294,13 +1051,20 @@ def _pose_for(animation: str, i: int, n: int) -> Pose:
                          near_arm=(-168.0, 8.0), far_arm=(-170.0, 10.0), near_leg=(-110.0 + twitch, 16.0), far_leg=(-116.0, 20.0),
                          tail_spread=0.5, tail_lean=0.3, beak=0.4, expression="out", lens=0.0, smoke=0.0, steam=0.0, cigar=False,
                          soot=0.35 if i < 19 else 0.0, **hat))
-    if animation == "seated":
-        # Beaten: on an ore cart, hoarse, the lens cracked. The hat
-        # on his knee... his hat back on, low.
-        p = replace(base, lean=6.0, head=10.0 + 3 * w, near_leg=(84.0, 80.0), far_leg=(74.0, 70.0), near_arm=(40.0, 70.0),
-                    far_arm=(30.0, 60.0), cracked=True, expression="hoarse", lens=0.35, smoke=0.15, puff=0.0)
-        return replace(p, y=FLOOR - 64.0 - 4.0, seated=True)
-    raise ValueError(f"{TARGET_NAME}: no row {animation!r}")
+
+    pose = common_pose(base, animation, i, u, w)
+    if pose is None:
+        raise ValueError(f"{TARGET_NAME}: no row {animation!r}")
+    if animation == "whistle":
+        if i <= 5:
+            return replace(pose, cape=0.5 * _ease(i / 5.0))
+        if i <= 9:
+            return replace(pose, cape=1.0)
+    if animation == "high_noon" and i > 5:
+        return replace(pose, near_gun=True, cape=0.6 if i <= 13 else pose.cape)
+    if animation == "reload":
+        return replace(pose, near_gun=True)
+    return pose
 
 
 def _render_frame(animation: str, frame_index: int, nframes: int) -> Image.Image:

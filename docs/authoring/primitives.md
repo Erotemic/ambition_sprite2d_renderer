@@ -85,6 +85,11 @@ The hook uses the same rig and frame coordinates as the default look.
 Use a distinct filename for each still. Keep the reference commit in
 the recipe as provenance.
 
+Both Marshal Gallus looks use `targets.characters._marshal_gallus_pose`.
+Keep common motion and limb dimensions there. Set the shoulder and
+neck positions in each look. Keep costume, lighting poses, appearance
+channels, and death poses with the looks that use them.
+
 ## Place reusable parts
 
 Use `authoring.part_scene.PartScene` for a procedural part scene.
