@@ -15,11 +15,13 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from typing import List, Tuple
+from typing import List
 
 from . import _art_cast_kit as K
 from . import _history_asia_kit as A
-from . import _stage_kit as S
+
+from . import _wild_cat_scene as V
+from ._wild_cat_scene import at, segment, INK
 
 TARGET_NAME = "tiger"
 FRAME_SIZE = (192, 128)
@@ -33,261 +35,147 @@ ACTOR_METADATA = A.enemy_metadata(
     "south_asia",
 )
 
-FUR = (236, 132, 44, 255)
-FUR_SHADE = (190, 96, 30, 255)
-FUR_LIGHT = (250, 176, 92, 255)
-WHITE = (250, 244, 232, 255)
-WHITE_SHADE = (214, 204, 186, 255)
-STRIPE = (40, 26, 24, 255)
-EYE = (240, 196, 60, 255)
-NOSE = (206, 120, 112, 255)
-MOUTH = (150, 44, 52, 255)
-CLAW = (246, 240, 226, 255)
-DUST = (220, 196, 150, 255)
 
-Point = Tuple[float, float]
+ORANGE='#df8339'; RUST='#b56330'; LIGHT='#f5af60'; WHITE='#fff0da'; BLACK='#332a29'; FAR='#a56132'
+REST = V.Rest(
+    centre=95., scale=.96, hind=(-29,-43),
+    front=(29,-46), neck=(43,-52), feet=((-35,-2),(38,-2),(-27,0),(27,0)),
+    fore_bones=(21,24), hind_bones=(21,18), hock=11,
+    stride=13, lift=8, crouch=16,
+    stretch=.09, fold=24, reach=25,
+    air=1.45,
+    phases=(0.48, 0.77, 0, 0.25),
+)
 
 
-def _gait(ph: float, stride: float, lift: float) -> Point:
-    """The place of a paw in a walk at phase `ph`: on the ground it moves
-    back under the body; in the air it comes forward and up."""
-    ph %= 1.0
-    if ph < 0.6:
-        u = ph / 0.6
-        return (stride * (0.5 - u), 0.0)
-    u = (ph - 0.6) / 0.4
-    return (stride * (-0.5 + (1.0 - math.cos(math.pi * u)) / 2.0), -lift * math.sin(math.pi * u))
+def _body(c,p):
+    # Long, flexible back and heavy rib cage. Scapula peaks higher during the
+    # stance, while the belly rises distinctly towards the hindquarters.
+    roll=1.7*math.sin(2*math.pi*(p.walk or 0))
+    d=f'M -47 -43 C -48 -54 -37 -63 -24 -60 C -12 -58 2 -55 14 -58 C 22 {-62-roll} 33 {-66-roll} 43 -59 C 52 -55 53 -43 47 -34 C 40 -24 27 -20 14 -23 C -1 -26 -11 -31 -22 -30 C -36 -26 -47 -32 -47 -43Z'
+    c.path(d,ORANGE,INK,1.5)
+    with c.clip(d):
+        c.path('M -50 -34 C -28 -30 -22 -37 -4 -30 C 17 -25 35 -29 49 -40 L 55 -17 H -50Z',WHITE)
+        c.path('M -48 -49 Q -32 -62 -16 -56 Q 3 -52 17 -57 Q 33 -65 45 -56 L 34 -50 Q 18 -53 6 -47 Q -15 -50 -32 -49Z',LIGHT)
+        c.path('M 22 -55 Q 43 -58 47 -44 Q 44 -29 30 -23 L 18 -24 Q 35 -36 22 -55Z',RUST)
+        # Each stripe is an authored tapered fork or hook, not a repeated bar.
+        for d0 in [
+            'M -48 -60 L -40 -60 Q -35 -46 -41 -39 L -35 -34 Q -46 -36 -48 -46Z',
+            'M -35 -64 L -29 -63 Q -25 -54 -29 -48 L -23 -38 L -28 -41 Q -34 -49 -35 -64Z',
+            'M -21 -62 L -14 -61 Q -12 -48 -18 -43 L -15 -35 Q -23 -40 -24 -47 L -29 -44 Q -24 -51 -21 -62Z',
+            'M -8 -59 L -1 -60 Q 3 -48 -3 -43 L -1 -32 Q -9 -37 -9 -47 L -15 -42 Q -11 -49 -8 -59Z',
+            'M 7 -61 L 14 -63 Q 20 -51 12 -44 Q 8 -38 12 -29 Q 4 -34 5 -45 L 0 -40 Q 1 -48 7 -61Z',
+            'M 22 -65 L 29 -67 Q 33 -54 25 -49 Q 22 -42 28 -34 Q 18 -38 18 -46 L 13 -44 Q 18 -52 22 -65Z',
+            'M 36 -66 L 42 -63 Q 48 -52 39 -44 L 43 -36 Q 34 -37 33 -44 Q 37 -52 36 -66Z',
+            'M 52 -53 Q 43 -47 45 -42 L 52 -39Z',
+            'M -38 -28 Q -33 -38 -27 -33 L -22 -27Z',
+            'M 6 -23 Q 9 -31 15 -33 Q 20 -32 21 -23Z',
+        ]:c.path(d0,BLACK)
+    c.line('M 21 -51 Q 31 -45 29 -36',RUST,1.2)
 
 
-def _render_frame(anim: str, i: int, n: int):
-    t = K.phase(i, n, anim in K.LOOPS)
-    cyc = math.tau * t
-    f = K.Frame(FRAME_SIZE)
-    dx, dy, tilt, crouch, rear = 0.0, 0.0, 0.0, 0.0, 0.0
-    walk, head_up, jaw, ears, eyes = None, 0.0, 0.0, 0.0, "open"
-    tail_lash, tail_up, alarm, lie, fade = 0.0, 0.0, False, 0.0, 1.0
-    leap, reach, land = 0.0, 0.0, 0.0
-    if anim == "idle":
-        dy = 0.6 * math.sin(cyc)
-        tail_lash = 0.5 * math.sin(cyc)
-        head_up = 1.2 * math.sin(cyc + 1.0)
-        eyes = "shut" if i == 4 else "open"
-    elif anim == "walk":
-        walk = t
-        dy = -1.2 * abs(math.sin(cyc))
-        tilt = 1.5 * math.sin(cyc)
-        head_up = -4.0
-        tail_lash = 0.3 * math.sin(cyc)
-    elif anim == "notice":
-        k = math.sin(math.pi * min(1.0, t * 1.3))
-        head_up, ears, alarm, eyes, tail_up = 7.0 * k, 1.0, True, "wide", 0.4 * k
-        jaw = 0.2 * k
-    elif anim == "windup":
-        # The crouch: belly down, the rear up and swaying, the tail lashing.
-        crouch, rear, head_up = 14.0, 6.0 + 2.0 * math.sin(cyc * 2.0), -3.0
-        dx = -8.0 + 1.5 * math.sin(cyc * 2.0)
-        eyes, ears, jaw = "narrow", -0.7, 0.2
-        tail_lash, tail_up = 1.2 * math.sin(cyc * 2.0), 0.5
-    elif anim == "attack_side":
-        # The pounce: off the ground (0), in the air with the paws out (1..2),
-        # down on its forepaws (3), and back up (4..5).
-        arc = [(0.0, 0.3, -10.0), (0.8, 1.0, -2.0), (1.0, 1.0, 2.0), (0.2, 0.7, 4.0), (0.0, 0.2, 2.0), (0.0, 0.0, -2.0)][i]
-        leap, reach, dx = arc
-        land = 1.0 if i == 3 else (0.5 if i == 4 else 0.0)
-        dy = -22.0 * leap
-        tilt = -10.0 * leap + 8.0 * land
-        jaw = 1.0 if i in (1, 2, 3) else 0.3
-        eyes, ears, tail_up = "narrow", -0.8, 0.8 * leap
-        crouch = 8.0 if i == 0 else 0.0
-    elif anim == "hit":
-        k = math.sin(math.pi * (i + 1) / (n + 1))
-        dx, tilt, head_up, jaw, eyes, ears = -7.0 * k, -5.0 * k, 5.0 * k, 0.7, "shut", -1.0
-        tail_up = -0.4
-    elif anim == "death":
-        lie = min(1.0, t * 1.5)
-        crouch, head_up = 17.0 * lie, -8.0 * lie
-        eyes, ears, jaw, tail_up = "shut", -1.0, 0.2, -0.3
-        fade = 1.0 - max(0.0, t - 0.7) / 0.3
+def _leg(c,fore,near,root,joint,end,foot,claw,paw_angle=0.):
+    # The tiger has a long upper arm, thick flexed shoulder, pronounced
+    # wrist and broad white-toed paw. The hind thigh is deep and muscular.
+    q=V.LimbAxes(root,joint,end,foot,fore,paw_angle)
+    u,l,k,a,f,h=q.u,q.l,q.k,q.a,q.f,q.h
+    col=ORANGE if near else FAR; dark=BLACK if near else '#674531'
+    if fore:
+        d=(f'M {u(-.50,-5)} C {u(-.25,-13)} {u(.16,-15)} {u(.54,-10)} '
+           f'Q {u(.86,-6.9)} {k(-6.4)} C {l(.30,-6.0)} {l(.73,-4.5)} {a(-5.2)} '
+           f'Q {f(-7,-5)} {f(-7,-2)} Q {f(-6,0)} {f(-2,0)} L {f(10,0)} '
+           f'Q {f(15,-.5)} {f(13,-4)} Q {f(10,-8)} {a(5.7)} '
+           f'C {l(.65,5.3)} {l(.21,6.3)} {k(7.1)} Q {u(.50,12)} {u(.15,14)} '
+           f'C {u(-.12,15)} {u(-.52,8)} {u(-.50,-5)}Z')
+    else:
+        d=(f'M {u(-.33,-8)} C {u(-.5,-17)} {u(.11,-19)} {u(.48,-14)} '
+           f'Q {u(.83,-8.1)} {k(-7.3)} C {l(.28,-7.5)} {l(.72,-6)} {a(-5.2)} '
+           f'Q {h(.5,-4.8)} {f(-7,-4)} Q {f(-8,0)} {f(-2,0)} L {f(9,0)} '
+           f'Q {f(14,-1)} {f(12,-4)} Q {f(9,-7)} {h(.7,5.2)} Q {h(.3,4.5)} {a(5.4)} '
+           f'C {l(.7,6)} {l(.28,7)} {k(8.5)} Q {u(.55,14.5)} {u(.18,18)} '
+           f'Q {u(-.5,16)} {u(-.33,-8)}Z')
+    c.path(d,col,INK,1.45)
+    with c.clip(d):
+        c.path(f'M {u(-.5,-8)} Q {u(.2,-18)} {u(.77,-9)} Q {k(-4)} {l(.6,-4)} Q {a(-4)} {f(-5,-4)} L {f(-10,-1)} L {l(.4,-12)} L {u(-.4,-22)}Z',RUST if near else '#80522e')
+        if near:
+            c.path(f'M {u(-.22,5)} Q {u(.1,12)} {u(.47,9)} Q {k(4)} {l(.67,3)} L {a(1)} Q {l(.27,0)} {k(0)} Q {u(.38,2)} {u(-.22,5)}Z',LIGHT)
+        with segment(c,root,joint):
+            for stripe in (['M -16 12 Q -4 33 15 12 L 11 24 Q 0 42 -12 30Z','M -13 42 Q -3 57 13 40 L 10 55 Q -1 69 -9 57Z','M -8 72 Q -2 81 8 68 L 7 82 Q -2 90 -6 83Z'] if fore else ['M -19 0 Q -8 22 14 11 L 16 20 Q -6 31 -16 17Z','M -16 31 Q -3 49 12 30 L 12 44 Q -3 60 -12 47Z','M -9 61 Q -1 77 9 57 L 9 72 Q 0 86 -7 75Z']):c.path(stripe,dark)
+        with segment(c,joint,end):
+            for stripe in ['M -8 10 Q -1 21 8 8 L 8 22 Q -1 33 -7 24Z','M -7 44 Q 0 56 7 43 L 7 58 Q 0 66 -6 58Z','M -6 79 Q 0 86 6 77 L 6 90 Q 0 97 -6 91Z']:c.path(stripe,dark)
+        if not fore:
+            with segment(c,end,(foot[0],foot[1]-4)):
+                c.path('M -6 32 Q 0 49 6 29 L 6 55 Q 0 66 -6 57Z',dark)
+        c.path(f'M {f(-7,-4)} Q {f(2,-6)} {f(14,-5)} L {f(16,2)} L {f(-9,2)}Z',WHITE if near else '#b89369')
+    if near:c.line(f'M {u(-.26,-8)} Q {u(.17,-12)} {u(.56,-8)}',RUST,1.05)
+    c.line(f'M {f(3,-4)} L {f(4,-.6)} M {f(8,-4)} L {f(9,-.6)}',dark,.85)
+    if claw:c.path(f'M {f(10,-3)} L {f(16,-2)} L {f(13,0)}Z',WHITE,INK,.55)
 
-    hip = (72.0 + dx, GROUND - 50.0 + dy + crouch * (0.5 + 0.5 * lie) - rear)
-    shoulder = (126.0 + dx + 6.0 * leap, GROUND - 52.0 + dy + crouch)
-    pivot = ((hip[0] + shoulder[0]) / 2.0, GROUND - 40.0 + dy)
-    rot = tilt + 3.0 * lie
-    shift = (0.0, 0.0)
-    pen = S.Pen(f, pivot, rot, shift)
-    flat = S.Pen(f)
 
-    def paw(foot: Point, colour, claws: bool) -> None:
-        x, y = foot
-        flat.poly([(x - 5.0, y - 4.0), (x + 7.0, y - 3.6), (x + 8.6, y + 1.0), (x + 6.0, y + 2.6), (x - 5.6, y + 2.6)], colour)
-        for k in range(3):
-            flat.ink([(x + 2.0 + k * 2.2, y - 0.6), (x + 2.6 + k * 2.2, y + 2.4)], 0.7, STRIPE)
-        if claws:
-            for k in range(3):
-                cx0 = x + 6.0 + k * 0.6
-                cy0 = y - 3.0 + k * 2.4
-                flat.poly([(cx0, cy0 - 0.8), (cx0 + 4.6, cy0 + 0.4), (cx0, cy0 + 1.0)], CLAW, body=False)
-
-    def leg(top: Point, phase_offset: float, hind: bool, colour, near: bool) -> None:
-        top_w = pen.at(*top)
-        fx, fy = (0.0, 0.0)
-        if walk is not None:
-            fx, fy = _gait(walk + phase_offset, 30.0, 9.0)
-        claws = False
-        if leap or reach:
-            if hind:
-                # The hind legs push off behind, long and straight.
-                fx, fy = -26.0 * leap - 6.0 * reach, -6.0 * leap
-            else:
-                # The forepaws reach out in front, claws open.
-                fx, fy = 30.0 * reach + (4.0 if near else -4.0), -26.0 * reach + 10.0 * (1.0 - leap)
-                claws = reach > 0.5
-        if land and not hind:
-            fx, fy, claws = 12.0 + (6.0 if near else 0.0), 0.0, True
-        if crouch and not leap:
-            fx += -6.0 if hind else 8.0
-        if lie:
-            # Lying down: the forelegs go out in front, the hind legs fold under.
-            foot = (top_w[0] + (22.0 if not hind else 14.0) * lie + fx * (1.0 - lie), GROUND - 3.0)
-        elif leap > 0.5 and not hind:
-            foot = (top_w[0] + fx, top_w[1] + 34.0 + fy)
-        elif leap > 0.5:
-            foot = (top_w[0] + fx, top_w[1] + 30.0 + fy)
+def _head(c,p):
+    # Tiger: rounded tall brow, white supraorbital patches, cheek ruff,
+    # broad whisker pads and strong tapered face stripes.
+    with c.group('scale(.93 .94)'):
+        ear=-20*max(0.,-p.ears)+5*max(0.,p.ears)
+        with c.group(f"translate(0 -14) rotate({ear}) scale(0.680 0.640)"):
+            c.path('M -6 4 C -11 -4 -8 -13 -2 -13 Q 7 -14 8 -5 L 5 4Z',RUST,INK,1.2)
+            c.path('M -5 0 Q -7 -9 -1 -10 Q 3 -10 4 -6 L 2 0Z',BLACK)
+            c.ellipse(0,-5,2.2,2.0,WHITE)
+        with at(c,(-5,6),p.jaw*48):
+            c.path('M -9 -2 Q 1 1 11 0 L 28 0 Q 29 5 20 9 Q 8 12 -5 9Z',WHITE,INK,1.2)
+            c.path('M -2 5 Q 11 10 23 5 L 18 9 Q 6 12 -2 8Z','#dcc6a8')
+            if p.jaw>.18:c.path('M 19 0 L 22 -5 L 24 0Z',WHITE,INK,.55)
+        d='M -21 -4 Q -21 -16 -10 -20 Q 1 -23 10 -17 Q 16 -14 18 -7 Q 25 -7 29 -3 L 29 1 Q 26 7 20 8 L 11 8 Q 6 13 0 13 L -4 17 L -8 13 L -15 16 L -13 11 L -22 12 L -18 6 L -24 4Z'
+        c.path(d,ORANGE,INK,1.6)
+        with c.clip(d):
+            c.path('M -23 0 L -14 -3 L -8 0 L -1 -2 Q 8 6 18 0 L 31 5 L 30 20 H -25Z',WHITE)
+            c.path('M -19 -9 Q -13 -20 -3 -19 Q 10 -19 15 -11 L 7 -12 Q 1 -16 -7 -10 L -13 -5Z',LIGHT)
+            for stripe in [
+                'M -23 -14 L -15 -17 Q -13 -11 -7 -7 L -12 -7 Q -19 -8 -23 -14Z',
+                'M -10 -22 L -3 -22 Q -5 -14 1 -9 L -5 -11Z',
+                'M 5 -22 L 12 -18 L 10 -11 Q 6 -13 5 -22Z',
+                'M -23 -4 Q -15 -4 -9 2 L -15 2 L -21 -1Z',
+                'M -25 5 Q -15 4 -6 9 L -10 10 Q -19 10 -25 5Z',
+                'M -19 13 Q -10 11 -4 13 L -7 17Z',
+            ]:c.path(stripe,BLACK)
+        with c.group(f"translate(-13 -13) rotate({ear}) scale(0.790 0.750)"):
+            c.path('M -7 5 C -12 -1 -11 -9 -5 -12 C 0 -15 7 -11 8 -6 Q 10 0 5 4Z',ORANGE,INK,1.25)
+            c.path('M -6 0 C -9 -5 -6 -9 -2 -10 Q 4 -11 5 -5 L 3 0Z',BLACK)
+            c.path('M -5 -3 Q -1 -9 3 -6 L 1 -1Z',WHITE)
+        c.path('M 7 -1 Q 12 -7 20 -6 Q 27 -6 28 0 Q 27 7 20 7 L 14 8 Q 6 7 4 3Z',WHITE)
+        c.path('M 21 -6 Q 26 -7 30 -4 L 28 0 L 24 2 L 20 0 L 18 -3Z','#77514a',BLACK,.75)
+        c.path('M 21 -5 L 27 -5 L 24 -3Z','#b98678')
+        c.line('M 24 2 L 24 5 Q 17 7 12 5',BLACK,.95)
+        if p.jaw>.1:
+            c.path('M 21 5 L 25 5 Q 24 11 20 14 Q 21 9 21 5Z','#fff9e8',BLACK,.55)
+        c.path('M -1 -9 Q 6 -15 15 -9 L 13 -4 Q 7 -2 0 -5Z',WHITE)
+        if p.eyes=='shut':c.line('M 0 -7 Q 7 -4 13 -7',BLACK,1.4)
         else:
-            foot = (top_w[0] + fx + (3.0 if not hind else -2.0), GROUND - 3.0 + fy)
-        foot = (foot[0], min(foot[1], GROUND - 3.0))
-        d = math.hypot(foot[0] - top_w[0], foot[1] - top_w[1])
-        l1, l2 = max(12.0, d * 0.56), max(12.0, d * 0.56)
-        knee, foot = S.joint(top_w, foot, l1, l2, 1.0 if hind else -1.0)
-        flat.limb([top_w, knee], 15.0 if hind else 12.5, colour)
-        flat.limb([knee, foot], 9.0, colour)
-        # Stripes round the leg.
-        for u in (0.35, 0.65):
-            lx, ly = knee[0] + (foot[0] - knee[0]) * u, knee[1] + (foot[1] - knee[1]) * u
-            flat.ink([(lx - 3.0, ly - 1.0), (lx + 3.0, ly + 1.0)], 1.4, STRIPE)
-        paw(foot, colour, claws)
+            brow=-14 if p.eyes=='wide' else -10 if p.eyes=='narrow' else -12
+            c.path(f'M 0 -8 Q 7 {brow} 15 -7 Q 10 -3 5 -4Z','#ecc36a',BLACK,1.1)
+            c.ellipse(9.8,-7.2,1.75,2.3,BLACK);c.ellipse(10.4,-8.1,.6,.6,WHITE)
+            c.path('M -2 -9 Q 6 -14 16 -8 L 15 -7 Q 7 -10 0 -6Z',BLACK)
+        for x,y in [(11,1),(15,0),(13,4),(19,3)]:c.ellipse(x,y,.6,.6,BLACK)
+        c.line('M 15 2 Q 4 1 -5 -2 M 15 4 Q 4 6 -5 5', '#fff9e9',.75)
 
-    # The far legs, in shade.
-    leg((hip[0] + 6.0, hip[1] + 12.0), 0.45, True, FUR_SHADE, False)
-    leg((shoulder[0] - 6.0, shoulder[1] + 12.0), 0.95, False, FUR_SHADE, False)
 
-    # The tail: long, low, curving up at its tip; ringed and black at the end.
-    root = (hip[0] - 10.0, hip[1] - 4.0)
-    lash, up = tail_lash, tail_up
-    pts = [root]
-    for k in range(1, 6):
-        u = k / 5.0
-        x = root[0] - 36.0 * u + 3.0 * lash * u * u
-        y = root[1] + 34.0 * u - 30.0 * u ** 3 * (1.0 + up) + 10.0 * lash * u * u
-        pts.append((x, min(GROUND - 6.0, y)))
-    for k in range(5):
-        pen.limb([pts[k], pts[k + 1]], 7.0 - 0.3 * k, FUR)
-    for k in (1, 2, 3, 4):
-        x, y = pts[k]
-        pen.ink([(x - 1.0, y - 3.4), (x + 1.4, y + 3.4)], 2.0, STRIPE)
-    pen.ellipse(pts[5][0], pts[5][1], 3.6, 3.6, STRIPE)
+def _tail(c,p):
+    t=9*p.swish-13*p.tail_up
+    d=f'M -42 -53 C -58 -56 -64 -45 -73 {-37+t*.3} Q -81 {-31+t*.75} -85 {-39+t} Q -88 {-44+t} -91 {-41+t} Q -92 {-33+t} -85 {-28+t} Q -78 {-24+t} -69 {-31+t*.3} C -60 -38 -55 -47 -41 -44Z'
+    c.path(d,ORANGE,INK,1.4)
+    with c.clip(d):
+        center=f'M -42 -49 C -55 -52 -63 -42 -72 {-34+t*.3} Q -84 {-23+t*.75} -88 {-40+t}'
+        c.dash(center,BLACK,12.,'4.0 6.2 3.0 6.9')
+        c.path(f'M -94 {-46+t} L -86 {-46+t} L -80 {-35+t} L -84 {-29+t} L -95 {-31+t}Z',BLACK)
+        c.line(f'M -49 -51 Q -60 -48 -66 {-40+t*.2}',LIGHT,1.)
 
-    # The body: a long, deep barrel with a heavy chest and a low belly.
-    body = [(hip[0] - 14.0, hip[1] + 2.0), (hip[0] - 8.0, hip[1] - 10.0), (hip[0] + 14.0, hip[1] - 12.0), (shoulder[0] - 12.0, shoulder[1] - 11.0),
-            (shoulder[0] + 4.0, shoulder[1] - 14.0), (shoulder[0] + 15.0, shoulder[1] - 4.0), (shoulder[0] + 15.0, shoulder[1] + 12.0),
-            (shoulder[0] + 4.0, shoulder[1] + 24.0), (shoulder[0] - 14.0, shoulder[1] + 24.0), (hip[0] + 18.0, hip[1] + 22.0),
-            (hip[0] + 2.0, hip[1] + 22.0), (hip[0] - 12.0, hip[1] + 16.0)]
-    pen.poly(body, FUR)
-    # The white belly, the shade under it, and the light along the back.
-    pen.poly([(shoulder[0] + 8.0, shoulder[1] + 18.0), (shoulder[0] + 4.0, shoulder[1] + 24.0), (shoulder[0] - 14.0, shoulder[1] + 24.0),
-              (hip[0] + 18.0, hip[1] + 22.0), (hip[0] + 6.0, hip[1] + 21.0), (hip[0] + 16.0, hip[1] + 17.0), (shoulder[0] - 12.0, shoulder[1] + 19.0)],
-             WHITE, body=False)
-    pen.poly([(hip[0] - 6.0, hip[1] - 8.0), (hip[0] + 14.0, hip[1] - 10.0), (shoulder[0] - 12.0, shoulder[1] - 9.0), (shoulder[0] + 2.0, shoulder[1] - 12.0),
-              (shoulder[0] + 2.0, shoulder[1] - 8.0), (hip[0] + 12.0, hip[1] - 5.0)], FUR_LIGHT, body=False)
-    # The haunch, in shade.
-    pen.poly([(hip[0] - 12.0, hip[1] + 4.0), (hip[0] - 6.0, hip[1] - 6.0), (hip[0] + 8.0, hip[1] - 4.0), (hip[0] + 12.0, hip[1] + 10.0),
-              (hip[0] + 4.0, hip[1] + 18.0), (hip[0] - 8.0, hip[1] + 15.0)], FUR_SHADE, body=False)
-    # The stripes: dark wedges from the back down the side.
-    xs = [hip[0] - 6.0, hip[0] + 4.0, hip[0] + 14.0, hip[0] + 24.0, hip[0] + 33.0, hip[0] + 42.0, shoulder[0] - 4.0, shoulder[0] + 6.0]
-    for k, x in enumerate(xs):
-        u = (x - hip[0]) / max(1.0, shoulder[0] - hip[0])
-        top_y = hip[1] - 10.0 + (shoulder[1] - hip[1]) * u - (2.0 if 0.3 < u < 0.9 else 0.0) + 2.4
-        length = 14.0 + 4.0 * math.sin(k * 1.7)
-        lean = -3.0 if k % 2 else 2.0
-        pen.poly([(x - 2.4, top_y), (x + 2.4, top_y), (x + lean + 0.8, top_y + length), (x + lean, top_y + length + 2.0)], STRIPE, body=False)
-        if k % 2 == 0 and k < 7:
-            pen.poly([(x + 3.0, top_y + length * 0.55), (x + 7.0, top_y + length * 0.5), (x + 4.0, top_y + length * 0.75)], STRIPE, body=False)
+def _tune(p,anim,i,n):
+    if anim=='walk':p.head=2.+p.head*.3
+    if anim=='attack_side':p.reach=min(1.,p.reach*1.1)
 
-    # The near legs.
-    leg((hip[0], hip[1] + 13.0), 0.95, True, FUR, True)
-    leg((shoulder[0] + 2.0, shoulder[1] + 13.0), 0.45, False, FUR, True)
-    # The stripes on the near thigh.
-    for k in range(3):
-        pen.ink([(hip[0] - 8.0 + k * 5.0, hip[1] + 2.0 + k), (hip[0] - 4.0 + k * 5.0, hip[1] + 10.0 + k)], 1.6, STRIPE)
 
-    # The head: big and round, with a white ruff of cheeks and a short muzzle.
-    hx, hy = shoulder[0] + 24.0 + 4.0 * reach, shoulder[1] - 4.0 - head_up
-    pen.poly([(shoulder[0] - 2.0, shoulder[1] - 12.0), (hx - 6.0, hy - 10.0), (hx + 4.0, hy + 10.0), (shoulder[0] + 12.0, shoulder[1] + 16.0)], FUR)
-    ear_back = 4.0 * max(0.0, -ears)
-    for ex0, colour in ((-8.0, FUR_SHADE), (2.0, FUR)):
-        ex, ey = hx + ex0 - ear_back, hy - 14.5 + ear_back * 0.8 - 2.0 * max(0.0, ears)
-        pen.ellipse(ex, ey, 5.0, 4.4 - ear_back * 0.3, colour)
-        pen.ellipse(ex + 0.6, ey + 0.6, 2.6, 2.0, STRIPE, body=False)
-    pen.ellipse(hx, hy, 16.0, 14.5, FUR)
-    # The white cheek ruff, and the stripes of the face.
-    pen.poly([(hx - 12.0, hy + 2.0), (hx - 9.0, hy + 12.0), (hx - 2.0, hy + 14.0), (hx + 4.0, hy + 10.0), (hx - 2.0, hy + 6.0)], WHITE)
-    for k in range(3):
-        pen.ink([(hx - 12.0 + k * 1.4, hy + 2.0 + k * 3.4), (hx - 6.0 + k * 1.0, hy + 3.4 + k * 3.0)], 1.3, STRIPE)
-    for k in range(3):
-        pen.ink([(hx - 6.0 + k * 4.0, hy - 12.0), (hx - 5.0 + k * 3.6, hy - 7.0)], 1.4, STRIPE)
-    # The muzzle and the jaw: a round white muzzle under a broad nose.
-    gape = 9.0 * jaw
-    mx, my = hx + 11.0, hy + 5.0
-    if jaw > 0.05:
-        pen.poly([(mx - 3.0, my + 1.0), (mx + 9.0, my + 0.0), (mx + 7.0, my + 2.0 + gape), (mx - 2.0, my + 3.0 + gape * 0.6)], MOUTH)
-        pen.ellipse(mx + 2.0, my + 3.0 + gape, 6.0, 3.2, WHITE)
-    else:
-        pen.ellipse(mx + 1.0, my + 5.0, 5.0, 3.0, WHITE)
-    pen.ellipse(mx + 1.0, my, 8.0, 5.6, WHITE)
-    pen.poly([(hx + 2.0, hy - 9.0), (mx + 4.0, my - 7.0), (mx + 8.0, my - 3.6), (mx + 7.0, my - 1.0), (mx - 2.0, my - 2.0)], FUR)
-    pen.poly([(mx + 4.0, my - 4.4), (mx + 9.0, my - 3.4), (mx + 6.6, my - 0.4)], NOSE, body=False)
-    pen.ink([(mx + 6.6, my - 0.4), (mx + 6.0, my + 2.0), (mx + 2.0, my + 3.0)], 0.9, STRIPE)
-    for k in range(3):
-        pen.dot(mx - 1.0 + k * 2.0, my + 0.4 + (k % 2) * 1.2, 0.55, STRIPE)
-    if jaw > 0.3:
-        for fx0 in (mx + 2.0, mx + 6.0):
-            pen.poly([(fx0 - 1.2, my + 1.4), (fx0 + 1.2, my + 1.4), (fx0, my + 5.4)], CLAW, body=False)
-        pen.poly([(mx + 3.6 - 1.2, my + 1.2 + gape), (mx + 3.6 + 1.2, my + 1.2 + gape), (mx + 3.6, my - 2.4 + gape)], CLAW, body=False)
-        pen.ink([(mx - 2.0, my - 5.0), (mx, my - 6.4), (mx + 3.0, my - 5.4)], 0.8, FUR_SHADE)
-    # Whiskers.
-    for k in (-1.0, 0.0, 1.0):
-        pen.ink([(mx + 3.0, my + 1.0 + k), (mx + 13.0, my + 0.4 + 3.0 * k)], 0.5, WHITE_SHADE)
-    # The eye: amber, with the white mark over it.
-    ex, ey = hx + 4.0, hy - 3.0
-    pen.ellipse(ex - 1.0, ey - 4.0, 3.0, 1.6, WHITE, body=False)
-    if eyes == "shut":
-        pen.ink([(ex - 3.0, ey), (ex + 3.0, ey + 0.8)], 1.2, STRIPE)
-    else:
-        h = 2.6 if eyes == "wide" else (1.2 if eyes == "narrow" else 2.0)
-        pen.poly([(ex - 3.4, ey + 0.6), (ex, ey - h - 0.6), (ex + 3.6, ey - 0.2), (ex + 0.2, ey + h)], STRIPE, body=False)
-        pen.poly([(ex - 2.2, ey + 0.4), (ex, ey - h + 0.2), (ex + 2.4, ey - 0.1), (ex + 0.1, ey + h * 0.7)], EYE, body=False)
-        pen.ellipse(ex + 0.4, ey, 0.7, max(0.6, h * 0.6), STRIPE, body=False)
-    if eyes == "narrow":
-        pen.ink([(ex - 4.0, ey - 3.4), (ex + 3.6, ey - 1.4)], 1.2, STRIPE)
-
-    if leap > 0.5:
-        # Speed lines behind the leap.
-        for k in range(3):
-            y = hip[1] - 4.0 + k * 10.0
-            x0 = max(6.0, hip[0] - 34.0)
-            f.ink([(x0, y), (x0 + 16.0, y)], 1.4, K.alpha(K.WHITE, 0.6))
-    if land:
-        for k in range(5):
-            x = shoulder[0] + 6.0 + k * 6.0
-            f.ellipse(min(184.0, x), GROUND - 3.0 - (k % 2) * 3.0, 3.0 * land + 1.0, 2.0 * land + 0.6, K.alpha(DUST, 0.6 * land), body=False)
-    if anim == "hit":
-        sx, sy = pen.at(hx, hy - 24.0)
-        for k in (-1.0, 0.0, 1.0):
-            f.ink([(sx + k * 5.0, sy + 2.0), (sx + k * 7.0, sy - 3.0)], 1.2, K.alpha(K.WHITE, 0.9))
-    if alarm:
-        ax, ay = pen.at(hx + 14.0, hy - 26.0)
-        A.alarm_mark(f, min(184.0, ax), max(14.0, ay))
-    return f.finish(outline=A.SEPIA_INK, width=1.5, fade=fade)
+def _render_frame(anim,i,n):
+    return V.render(FRAME_SIZE,GROUND,REST,_body,_head,_leg,_tail,anim,i,n,_tune)
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
