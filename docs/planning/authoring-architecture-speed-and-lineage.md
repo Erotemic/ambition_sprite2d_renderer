@@ -666,6 +666,21 @@ verification and reuse. The two full part tables change only their
 geometry records. The other 107 files and all 64 lineage records
 match.
 
+**Train Robber's assembly, 2026-12-01.** The transformation records
+76 parent links from its paint scopes. The gripper uses the digit
+placements from the robot form. Publication gets all 95 part names
+from the first scene for geometry recovery. All 1,394 saved geometry
+samples match. The hat phase can change the crown and brim while the
+body stays at the selected pose. A canonical request evaluates one
+scene. Across 624 offline blends, the largest checked link error
+decreases from 0.78 to 0.29 pixels. All 216 Train Robber keyframes keep
+their visible bounds and pass the part replay check. The 19,836 draws
+and 2,002,944 full-resolution atlas texels match. Only the Train
+Robber part atlas and table change at each tier. All 24 Mechanical
+Bull bundle files match. Both bundles pass deep verification and reuse.
+All 556 checked source frames and all 64 maintained lineage records
+match.
+
 **Pose tracks through raster changes, 2026-12-01.** The Chargen sheet
 names both feet as pose tracks. Recording keeps a foot's track when it
 joins the footwear at the same pivot and angle. A tween moves the
@@ -1455,7 +1470,9 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    parts with independent motion keep their joint frames when
    neighboring rasters merge or change orientation. Train Robber's
    sampled transformation keeps its assembly points and bounds after
-   recording joins the artwork. The Chargen foot tracks now follow
+   recording joins the artwork. The published graph keeps its measured
+   link lengths in blends. The hat track has its own preview phase.
+   The Chargen foot tracks now follow
    the authored walk through raster changes. The paired rows use the
    same clock and cubic transform phase. Vera Ruin, both tengu, and
    Tilda keep their named mounts without an extra draw. Check the
@@ -1505,7 +1522,13 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    Set the target time, memory budget, or work count before changing
    code. Exit when an equivalent production build meets it, or a repeat
    measurement shows the remaining benefit is within variation.
-   Record the result and return to authoring work. The quality
+   Record the result and return to authoring work. A shortened
+   Train Robber recipe with 32 frames selects baked output. It
+   calls the renderer 193 times and its part table lacks the
+   recovered front boot. Check the handoff when part-first
+   recording selects baked output. Exit when the baked choice and
+   pixels match, the configured geometry survives, and the
+   publisher uses the first part recording. The quality
    builder and checker now use one package inventory when an
    import path lists the same package twice. Both checks accept the
    published Data Lovelace tiers. A version change still makes the

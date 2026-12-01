@@ -38,6 +38,13 @@ class Profile:
         self.oval(p, r, r, fill, edge, w)
 
 
+def paint_part(scene, name, at, key, paint, face, angle=0., anchor=(0., 0.), *, parent=None):
+    """Paint this facing about a named part frame."""
+    with scene.part(name, anchor=anchor, key=key, at=at, degrees=angle, parent=parent):
+        if not scene.cached:
+            paint(Profile(scene, face))
+
+
 def box(c, x0, y0, x1, y1, fill, edge=INK, w=1.6, bevel=2):
     b = min(bevel, (x1 - x0) / 2, (y1 - y0) / 2)
     c.poly([(x0 + b, y0), (x1 - b, y0), (x1, y0 + b), (x1, y1 - b),

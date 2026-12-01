@@ -1,6 +1,10 @@
 """Endpoint and linkage checks for the shared Train Robber transformation."""
 import math
 
+import pytest
+
+from ambition_sprite2d_renderer.authoring.part_flipbook import PartFlipbook
+from ambition_sprite2d_renderer.authoring.part_hierarchy import blend_draws
 from ambition_sprite2d_renderer.targets.characters import train_robber_transform as T
 from ambition_sprite2d_renderer.authoring.rig import add, rotate_point as rot, vec as polar
 
@@ -168,6 +172,11 @@ def test_hat_deploys_only_after_body_lock():
     assert crown==rest[1]  # brim locks first; the crown has not moved
     assert T.hat_geometry(.82)[1][1]<T.hat_geometry(1.)[1][1]  # spring overshoot
     assert T.hat_geometry(1.)[1]==(0.,-47.)
+    for facing in (1, -1):
+        _, stowed = T.frame_at(T.BODY_END, facing, inspect=True)
+        _, deployed = T.frame_at(T.BODY_END, facing, inspect=True, hat_phase=1.)
+        changed = {name for name in stowed if stowed[name] != deployed[name]}
+        assert changed == {"hat_crown", "hat_brim_-1", "hat_brim_1"}
 
 
 def test_stowed_hat_and_sole_occlusion(monkeypatch):
@@ -196,3 +205,31 @@ def test_stowed_hat_and_sole_occlusion(monkeypatch):
             robot_visible=np.count_nonzero(np.any(np.asarray(robot)!=np.asarray(T.frame_at(1.,face)),axis=2))
             assert rail_visible < 300
             assert robot_visible > 4000
+
+
+def test_published_blend_keeps_assembly_mounts_and_joined_geometry(tmp_path, monkeypatch):
+    # Keep enough frames for the part atlas to meet the draw budget.
+    rows = [(row, min(n, 25), ms) for row, n, ms in T.BASE_ROWS]
+    mirrored = [(row + "~mirrored", n, ms) for row, n, ms in rows]
+    monkeypatch.setattr(T, "BASE_ROWS", rows)
+    monkeypatch.setattr(T, "ROWS", rows + mirrored)
+    T.render(tmp_path)
+    book = PartFlipbook.from_published(tmp_path / "train_robber_transform_parts.ron")
+
+    assert book.realize == "parts" and not book.baked_clips
+    assert book.track_parents["near_arm_tip0"] == "near_arm_finger0"
+    assert book.track_parents["hat_brim_-1"] == "head"
+    assert all(sample is not None for sample in book.track_geometry["transform"]["front_boot"])
+    links = [
+        ("neck_link", "head", 43.),
+        ("pilot_upper", "pilot_lower", T.PILOT_LINK),
+        ("near_arm_fore", "near_arm_palm", T.FORE),
+        ("far_arm_upper", "far_arm_fore", T.ARM),
+        ("front_shin", "front_driver", T.DRIVER_OFFSET),
+    ]
+    for row in ("transform", "transform~mirrored"):
+        frames = book.clips[row][1]
+        for previous, following in zip(frames, frames[1:]):
+            draws = {draw.track: draw for draw in blend_draws(previous, following, .5, book.track_parents)}
+            for parent, child, length in links:
+                assert math.dist(draws[parent].at, draws[child].at) == pytest.approx(length, abs=.5)

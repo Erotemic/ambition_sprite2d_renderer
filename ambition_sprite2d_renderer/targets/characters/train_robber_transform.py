@@ -16,12 +16,12 @@ import math
 import sys
 
 from ...authoring.part_flipbook import publish_rig_flipbook, keep_distinct
-from ...authoring.sheet_build import build_sheet
+from ...authoring.sheet_build import build_sheet, rendering_canonical_only
 from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.part_scene import PartScene
 from ...authoring.rig import add, rotate_point as rot, smooth_track as track, smoothstep as smooth, vec as polar
-from ...authoring.rig import direction_degrees
+from ...authoring.rig import clamp, direction_degrees, frame_phase
 from ...authoring.rig import lerp as mix
 from . import train_robber as rail
 from . import train_robber_robot as robot
@@ -545,66 +545,76 @@ def hat_crown(c):
     c.line([(-34,3),(-20,5),(20,5),(34,3)],STEEL_L,1.8)
 
 
-def frame_at(t,face=1,*,inspect=False):
-    t,hat_t=split_time(t)
+def _scene_at(t, hat_t, face):
     origin,body_a,_,rise,legs=geometry(t)
     c=PartScene(sys.modules[__name__],subpixel=True)
     records={}
     def world(p):return (origin[0]+face*p[0],origin[1]+p[1])
     def b(p):return rot(p,body_a)
-    def mounted(name,p,paint,angle=0.,key=None):
+    def mounted(name,p,paint,angle=0.,key=None,*,parent=None):
         assert name not in records,name
-        records[name]=(world(p),angle)
-        rail.part(c,name,world(p),(name,face,key),paint,face,angle*face)
-    def joint(name,p,r,far):mounted(name,p,lambda d:robot._joint(d,r,far),key=(r,far))
-    def segment(name,p,L,a,paint,far):mounted(name,p,lambda d:paint(d,L,far),a,(L,far))
+        at = world(p)
+        records[name] = at, angle
+        rail.part(c,name,at,(name,face,key),paint,face,angle*face,parent=parent)
+    def joint(name,p,r,far,*,parent=None):
+        mounted(name,p,lambda d:robot._joint(d,r,far),key=(r,far),parent=parent)
+    def segment(name,p,L,a,paint,far,*,parent=None):
+        mounted(name,p,lambda d:paint(d,L,far),a,(L,far),parent=parent)
     def leg(side):
         l=legs[side];far=side>0;name='front' if far else 'rear'
-        segment(name+'_thigh',l.root,THIGH,l.upper,robot._thigh,far)
-        segment(name+'_shin',l.knee,SHIN,l.lower,robot._shin,far)
-        joint(name+'_hip',l.root,17,far);joint(name+'_knee',l.knee,18,far)
+        segment(name+'_thigh',l.root,THIGH,l.upper,robot._thigh,far,parent='hip_crossmember')
+        segment(name+'_shin',l.knee,SHIN,l.lower,robot._shin,far,parent=name+'_thigh')
+        joint(name+'_hip',l.root,17,far,parent='hip_crossmember')
+        joint(name+'_knee',l.knee,18,far,parent=name+'_thigh')
         joint(name+'_ankle',l.ankle,13,far)
         mounted(name+'_boot',l.ankle,lambda d:boot(d,far),key=far)
         h=shoe_hinge(l)
-        mounted(name+'_heel_carrier',l.ankle,lambda d:rail.beam(d,math.hypot(*SHOE_HINGE),7,IRON),direction_degrees(l.ankle,h),far)
-        mounted(name+'_shoe',h,lambda d:shoe(d,far),l.foot_angle,far)
+        mounted(name+'_heel_carrier',l.ankle,lambda d:rail.beam(d,math.hypot(*SHOE_HINGE),7,IRON),
+                direction_degrees(l.ankle,h),far,parent=name+'_shin')
+        mounted(name+'_shoe',h,lambda d:shoe(d,far),l.foot_angle,far,parent=name+'_heel_carrier')
     def wheels(side):
         l=legs[side];far=side>0;name='front' if far else 'rear'
         # Each driver has its own eccentric drive pin and power link to the
         # chassis/knee bearing. In the transformation study the wheel is
         # parked at its inward crank angle; the same link becomes a lower-leg
         # actuator. Running-wheel cycling will need a separate slider pose.
-        mounted(name+'_driver',l.driver,lambda d:wheel(d,DRIVER_RADIUS,True),l.lower+180.,far)
-        mounted(name+'_link',l.knee,lambda d:rail.beam(d,DRIVER_OFFSET-15.,4.2,STEEL_L),l.lower,far)
+        mounted(name+'_driver',l.driver,lambda d:wheel(d,DRIVER_RADIUS,True),l.lower+180.,far,parent=name+'_shin')
+        mounted(name+'_link',l.knee,lambda d:rail.beam(d,DRIVER_OFFSET-15.,4.2,STEEL_L),l.lower,far,parent=name+'_shin')
         crank_pin=add(l.driver,polar(15.,l.lower+180.))
-        mounted(name+'_crank_pin',crank_pin,lambda d:d.disk((0,0),5.1,BRASS,INK,1.25),key=far)
-        mounted(name+'_truck',add(l.ankle,(side*10,1)),lambda d:wheel(d,BOOT_RADIUS,False),l.lower-90,far)
+        mounted(name+'_crank_pin',crank_pin,lambda d:d.disk((0,0),5.1,BRASS,INK,1.25),key=far,parent=name+'_driver')
+        mounted(name+'_truck',add(l.ankle,(side*10,1)),lambda d:wheel(d,BOOT_RADIUS,False),l.lower-90,far,
+                parent=name+'_shin')
         g=inner_drive(l,side,rise)
-        mounted(name+'_inner_hanger',l.root,lambda d:rail.beam(d,INNER_HANGER,7,IRON),g.hanger_angle,far)
-        mounted(name+'_inner_driver',g.center,lambda d:wheel(d,INNER_DRIVER_RADIUS,True),l.lower+180.,far)
+        mounted(name+'_inner_hanger',l.root,lambda d:rail.beam(d,INNER_HANGER,7,IRON),g.hanger_angle,far,
+                parent=name+'_hip')
+        mounted(name+'_inner_driver',g.center,lambda d:wheel(d,INNER_DRIVER_RADIUS,True),l.lower+180.,far,
+                parent=name+'_inner_hanger')
         # The two rod links share the actual pin and hinge centers. A single
         # parked crank phase is used for this transformation clip.
-        mounted(name+'_coupling_a',g.pin,lambda d:rail.beam(d,COUPLING_LINK,4.5,STEEL_L),direction_degrees(g.pin,g.elbow),far)
-        mounted(name+'_coupling_b',g.elbow,lambda d:rail.beam(d,COUPLING_LINK,4.5,STEEL_L),direction_degrees(g.elbow,g.outer_pin),far)
-        for suffix,pos in (('inner_pin',g.pin),('coupling_hinge',g.elbow)):
-            mounted(name+'_'+suffix,pos,lambda d:d.disk((0,0),4.8,BRASS,INK,1.2),key=far)
+        mounted(name+'_coupling_a',g.pin,lambda d:rail.beam(d,COUPLING_LINK,4.5,STEEL_L),
+                direction_degrees(g.pin,g.elbow),far,parent=name+'_inner_driver')
+        mounted(name+'_coupling_b',g.elbow,lambda d:rail.beam(d,COUPLING_LINK,4.5,STEEL_L),
+                direction_degrees(g.elbow,g.outer_pin),far,parent=name+'_coupling_a')
+        for suffix,pos,parent in (('inner_pin',g.pin,'inner_driver'),('coupling_hinge',g.elbow,'coupling_a')):
+            mounted(name+'_'+suffix,pos,lambda d:d.disk((0,0),4.8,BRASS,INK,1.2),key=far,parent=name+'_'+parent)
     shoulder_base=b((0,-92))
     shoulder_hinge=-90.
     def arm(side):
         far=side>0;name='far_arm' if far else 'near_arm'
         g=arm_geometry(t,body_a,side)
         root,elbow,wrist,a,e,grip=(g.root,g.elbow,g.wrist,g.upper,g.lower,g.grip)
-        mounted(name+'_crossmember',g.mount,lambda d:rail.beam(d,58,9,IRON),g.shoulder_angle,far)
-        segment(name+'_upper',root,ARM,a,robot._upper_arm,far)
-        segment(name+'_fore',elbow,FORE,e,robot._forearm,far)
-        joint(name+'_elbow',elbow,15,far)
-        mounted(name+'_shoulder',root,lambda d:robot._shoulder(d,far),a-90,far)
-        mounted(name+'_palm',wrist,lambda d:robot._palm(d,far),e,far)
+        mounted(name+'_crossmember',g.mount,lambda d:rail.beam(d,58,9,IRON),g.shoulder_angle,far,
+                parent='shoulder_carrier')
+        segment(name+'_upper',root,ARM,a,robot._upper_arm,far,parent=name+'_crossmember')
+        segment(name+'_fore',elbow,FORE,e,robot._forearm,far,parent=name+'_upper')
+        joint(name+'_elbow',elbow,15,far,parent=name+'_upper')
+        mounted(name+'_shoulder',root,lambda d:robot._shoulder(d,far),a-90,far,parent=name+'_upper')
+        mounted(name+'_palm',wrist,lambda d:robot._palm(d,far),e,far,parent=name+'_fore')
         for digit,length in robot._gripper_digits(name,wrist,e,grip):
-            mounted(digit.name,digit.at,lambda d,L=length:robot._finger(d,L,far),digit.degrees,far)
-        mounted(name+'_upper_shell',root,lambda d:arm_shell(d,'upper',far),a,far)
-        mounted(name+'_fore_shell',elbow,lambda d:arm_shell(d,'fore',far),e,far)
-        mounted(name+'_door',wrist,lambda d:arm_shell(d,'door',far),door_angle(t,side,e),far)
+            mounted(digit.name,digit.at,lambda d,L=length:robot._finger(d,L,far),digit.degrees,far,parent=digit.parent)
+        mounted(name+'_upper_shell',root,lambda d:arm_shell(d,'upper',far),a,far,parent=name+'_upper')
+        mounted(name+'_fore_shell',elbow,lambda d:arm_shell(d,'fore',far),e,far,parent=name+'_fore')
+        mounted(name+'_door',wrist,lambda d:arm_shell(d,'door',far),door_angle(t,side,e),far,parent=name+'_palm')
     leg(1); leg(-1)
     # Rigid crossmember ties the two chassis halves together in both modes.
     # It is also the robot's actual pelvic bearing, not a new costume piece.
@@ -616,8 +626,8 @@ def frame_at(t,face=1,*,inspect=False):
     mounted('hip_crossmember',(0,0),crossmember)
     pilot=pilot_geometry(rise)
     mounted('pilot_upper',pilot.root,lambda d:rail.beam(d,PILOT_LINK,7,IRON),pilot.upper)
-    mounted('pilot_lower',pilot.elbow,lambda d:rail.beam(d,PILOT_LINK,7,STEEL),pilot.lower)
-    joint('pilot_elbow',pilot.elbow,10,False)
+    mounted('pilot_lower',pilot.elbow,lambda d:rail.beam(d,PILOT_LINK,7,STEEL),pilot.lower,parent='pilot_upper')
+    joint('pilot_elbow',pilot.elbow,10,False,parent='pilot_upper')
     # The fixed-length carrier swings the enclosed tender from the rear of
     # the locomotive to the robot's back. Both end bearings remain visible.
     # The far arm is behind the boiler and tender throughout; the near
@@ -648,78 +658,57 @@ def frame_at(t,face=1,*,inspect=False):
     joint('neck_bearing',neck_root,15,False)
     p=robot.Pose(squint=.26,gaze=.35,mouth=0)
     leaves,crown=hat_geometry(hat_t)
-    mounted('hat_crown',add(head,crown),hat_crown)
+    mounted('hat_crown',add(head,crown),hat_crown,parent='head')
     for side,(hinge,angle) in leaves.items():
-        mounted('hat_brim_'+str(side),add(head,hinge),lambda d:hat_brim(d,side),angle,side)
-    mounted('head',head,helmet)
-    mounted('eye',add(head,(7,-9)),lambda d:rail.eye(d,p))
-    mounted('faceplate',add(head,add(MASK_CENTER,(0,mask_offset(t)))),faceplate)
+        mounted('hat_brim_'+str(side),add(head,hinge),lambda d:hat_brim(d,side),angle,side,parent='head')
+    mounted('head',head,helmet,parent='neck_link')
+    mounted('eye',add(head,(7,-9)),lambda d:rail.eye(d,p),parent='head')
+    mounted('faceplate',add(head,add(MASK_CENTER,(0,mask_offset(t)))),faceplate,parent='head')
     for side in (-1,1):
         mounted('mask_guide_'+str(side),add(head,(MASK_CENTER[0]+side*MASK_PIN_X,MASK_PIN_Y)),
-                lambda d:d.disk((0,0),3.4,BRASS,INK,1.2),key=side)
+                lambda d:d.disk((0,0),3.4,BRASS,INK,1.2),key=side,parent='head')
     for side in (-1,1):
         l=legs[side];name='front' if side>0 else 'rear'
-        mounted(name+'_running_board',l.root,lambda d:running_board(d,side),running_board_angle(t,side,l.upper),side)
+        mounted(name+'_running_board',l.root,lambda d:running_board(d,side),
+                running_board_angle(t,side,l.upper),side,parent=name+'_thigh')
     wheels(1);wheels(-1)
     # The pilot is the same plate in both forms, and is drawn on the near
     # face of the carrier and nose in rail form / hips in robot form.
     joint('pilot_mount',pilot.mount,13,False)
     mounted('waist',pilot.mount,waist,pilot.angle)
-    im=c.finish()
+    return c, records
+
+
+def frame_at(t,face=1,*,inspect=False,hat_phase=None):
+    """Draw the clip pose. Supply a hat phase to preview the hat track alone."""
+    body_phase, hat_t = split_time(t)
+    c, records = _scene_at(body_phase, hat_t if hat_phase is None else clamp(hat_phase), face)
+    im = c.finish()
     return (im,records) if inspect else im
 
 
 def render_frame(row,i,n):
     base=MIRROR_OF.get(row,row)
-    t=i/max(1,n-1)
+    t=frame_phase(i,n,loop=False)
     if base=='idle':t=0.
     elif base=='robot_idle':t=1.
     elif base=='revert':t=1.-t
     return frame_at(t,-1 if row in MIRROR_OF else 1)
 
 
-TRACK_PARENTS={
-    'body_pivot':'boiler','hip_crossmember':'body_pivot','pilot_upper':'body_pivot','pilot_elbow':'pilot_upper',
-    'pilot_lower':'pilot_elbow','pilot_mount':'pilot_lower','waist':'pilot_mount',
-    'tender_strut':'body_pivot',
-    'tender':'tender_strut','tender_bearing':'tender','shoulder_carrier':'boiler',
-    'stack_carriage':'boiler','stack':'stack_carriage','gauge':'boiler',
-    'neck_link':'boiler','neck_bearing':'neck_link','head':'neck_link',
-    'eye':'head','faceplate':'head','mask_guide_-1':'head','mask_guide_1':'head',
-    'hat_crown':'head','hat_brim_-1':'head','hat_brim_1':'head',
-}
-for name in ('front','rear'):
-    TRACK_PARENTS.update({name+'_hip':'hip_crossmember',name+'_thigh':name+'_hip',
-        name+'_knee':name+'_thigh',name+'_shin':name+'_knee',
-        name+'_ankle':name+'_shin',name+'_boot':name+'_ankle',name+'_heel_carrier':name+'_ankle',name+'_shoe':name+'_heel_carrier',
-        name+'_running_board':name+'_hip',name+'_inner_hanger':name+'_hip',
-        name+'_inner_driver':name+'_inner_hanger',name+'_inner_pin':name+'_inner_driver',
-        name+'_coupling_a':name+'_inner_pin',name+'_coupling_hinge':name+'_coupling_a',
-        name+'_coupling_b':name+'_coupling_hinge',name+'_truck':name+'_ankle',name+'_driver':name+'_shin',name+'_link':name+'_shin',name+'_crank_pin':name+'_driver'})
-for name in ('far_arm','near_arm'):
-    TRACK_PARENTS.update({name+'_crossmember':'shoulder_carrier',
-        name+'_shoulder':name+'_crossmember',name+'_upper':name+'_shoulder',
-        name+'_elbow':name+'_upper',name+'_fore':name+'_elbow',
-        name+'_palm':name+'_fore',name+'_thumb':name+'_palm',
-        name+'_upper_shell':name+'_upper',name+'_fore_shell':name+'_fore',name+'_door':name+'_palm'})
-    for i in range(3):
-        TRACK_PARENTS[name+'_finger'+str(i)]=name+'_palm'
-        TRACK_PARENTS[name+'_tip'+str(i)]=name+'_finger'+str(i)
-
-
-# The kinematic evaluator samples the clip. Recording can join bearing art
-# at a shared pivot. Keep the geometry of the assembly tracks.
-ASSEMBLY_TRACKS = tuple(sorted(set(TRACK_PARENTS) | set(TRACK_PARENTS.values())))
-keep_distinct(TARGET_NAME, *ASSEMBLY_TRACKS)
-
-
 def render(out_dir,**opts):
     out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True);transform={}
+    assembly_tracks = ()
+    if not rendering_canonical_only():
+        # Every pose uses the same parts. Get their names from the first pose.
+        _, records = _scene_at(0., 0., 1)
+        assembly_tracks = tuple(sorted(records))
+        keep_distinct(TARGET_NAME, *assembly_tracks)
     outputs=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=render_frame,out_dir=out_dir,
         frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
         body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),
         animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,
-        parts=True,frame_transform_out=transform,tween_rows=[],geometry_tracks=ASSEMBLY_TRACKS)
+        parts=True,frame_transform_out=transform,tween_rows=[],geometry_tracks=assembly_tracks)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,outputs,transform,out_dir,tween_rows=[])
     return [Path(outputs[k]) for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]+list(parts.values())
 

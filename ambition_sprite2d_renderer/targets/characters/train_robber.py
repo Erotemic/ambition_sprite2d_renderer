@@ -28,6 +28,7 @@ from ._western_mechanics import (
     BLACK, BRASS, BRASS_D, GOLD, GOLD_L, INK, IRON, RED, RED_D, RED_L,
     STEEL, STEEL_L, Profile, beam, box, rivet,
 )
+from ._western_mechanics import paint_part as part
 
 TARGET_NAME = 'train_robber'
 FRAME_SIZE = (700, 324)
@@ -384,11 +385,6 @@ def claw_finger(c,upper,far):
     c.poly([(0,0),(9,s*4),(18,s*13),(26,s*11),(31,s*5),(29,0),
             (24,s*3),(22,s*6),(16,s*6),(8,s*2),(0,s*5)],STEEL if far else STEEL_L,INK,1.5)
     c.line([(8,s*4),(18,s*10),(26,s*8),(29,s*4)],IRON,1.4)
-
-
-def part(c,name,at,key,paint,face,angle=0.,anchor=(0.,0.),*,parent=None):
-    with c.part(name,anchor=anchor,key=key,at=at,degrees=angle,parent=parent):
-        if not c.cached:paint(Profile(c,face))
 
 
 PISTON_ROD_LENGTH = 59.

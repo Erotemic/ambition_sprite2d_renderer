@@ -28,7 +28,7 @@ from ...core.measure import body_metrics_for_box
 from . import _mechanical_bull_parts as bull
 from ._western_mechanics import (
     BLACK, BRASS, BRASS_D, GOLD, GOLD_L, INK, IRON, RED, RED_D, RED_L,
-    STEEL, STEEL_L, Profile, beam, box, rivet,
+    STEEL, STEEL_L, beam, box, paint_part, rivet,
 )
 
 TARGET_NAME = 'mechanical_bull_transform'
@@ -307,8 +307,7 @@ def frame_at(t,face=1,*,inspect=False):
     def mount(name,at,paint,key=None,deg=0.,parent=None):
         assert name not in records,name
         p=(CX+face*(at[0]-CX),at[1]);records[name]=(p,deg*face)
-        with c.part(name,at=p,degrees=deg*face,key=(name,face,key),parent=parent):
-            if not c.cached:paint(Profile(c,face))
+        paint_part(c, name, p, (name, face, key), paint, face, deg * face, parent=parent)
     def bearing(name,at,radius,far=False):mount(name,at,lambda d:bull.joint(d,radius,far),(radius,far))
     def link(name,at,L,deg,thick=6,fill=IRON):mount(name,at,lambda d:beam(d,L,thick,fill),key=(L,thick,fill),deg=deg)
     def carry(name,l,L,far=False):

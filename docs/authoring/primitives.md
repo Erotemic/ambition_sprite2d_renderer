@@ -273,6 +273,7 @@ inputs. The order of the part scopes sets the paint order.
 
 The Train Robber and Mechanical Bull share the profile reflection,
 bevel, rivet, and beam painters in `targets.characters._western_mechanics`.
+Use `paint_part` there to paint a named part for one facing.
 The Mechanical Bull keeps its chassis, leg, and head artwork in
 `targets.characters._mechanical_bull_parts`. Pass `parent` to
 `PartScene.part` when the evaluated placement has a mount. The
