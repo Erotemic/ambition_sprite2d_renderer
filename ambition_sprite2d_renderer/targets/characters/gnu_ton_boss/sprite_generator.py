@@ -582,11 +582,12 @@ _RIDER_REST_BBOX = (65, 31, 69, 126)
 _FUSED_SCHOLAR_BODY_PX = 85.0
 
 
-@functools.lru_cache(maxsize=None)
+@functools.lru_cache(maxsize=1)
 def _giant_frame(anim: str, frame_idx: int, frame_count: int) -> Image.Image:
-    """The giant's frame for the layers of the sheets (each layer draws it):
-    composed once. The part flipbook records its own render of each frame
-    (`_publish_giant_flipbook`): a cached frame carries no record."""
+    """Paint the giant once for the layers of the current frame.
+
+    The part recorder calls the painter directly to get the part draws.
+    """
     return _giant.render_giant(anim, frame_idx, frame_count)
 
 
