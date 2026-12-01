@@ -1707,27 +1707,105 @@ def rustler(c, k):
 LOW, HIGH = 1408, 640
 
 
+def _yard_rail(c, x0, x1, y, *, distant=False):
+    """Side-on rail, fishplates and sleepers at the existing rail height."""
+    sleeper = (84, 67, 54) if distant else (103, 78, 55)
+    edge = (124, 116, 104) if distant else (182, 176, 158)
+    xs = list(np.arange(x0 + 2, x1 - 10, 24))
+    c.put(c.mask(lambda p: [p.rect(x, y + 2, min(x+17,x1), y+10) for x in xs]), RAIL_INK)
+    c.put(c.mask(lambda p: [p.rect(x+1, y+3, min(x+15,x1), y+8) for x in xs]), sleeper)
+    c.put(c.mask(lambda p: [p.rect(x+1, y+3, min(x+15,x1), y+4) for x in xs]), scale(sleeper,1.3))
+    c.put(c.mask(box(x0,y,x1,y+4)), RAIL_INK)
+    c.put(c.mask(box(x0,y,x1,y+1.5)), edge)
+    c.put(c.mask(box(x0,y+3,x1,y+4)), RAIL_IRON)
+    joints = list(np.arange(x0+118,x1-10,144))
+    c.put(c.mask(lambda p: [p.rect(x-7,y+1,x+7,y+4) for x in joints]), RAIL_IRON)
+    rail_bolts(c, [(x+d,y+2.5) for x in joints for d in (-4,4)], .65, edge)
+
+
+def _yard_ore_wagon(c, x0, rail, number):
+    """A small mine-rail hopper: same rail fittings as the ore freight."""
+    x1 = x0+240
+    top, bottom = LOW-130, LOW-60
+    # Couplers and underframe, with wheels resting on the distant rail.
+    for x in (x0+50,x1-50):
+        rail_wheel(c,x,rail,r=14,colour=(63,59,56),spokes=5)
+    rail_sill(c,x0+12,x1-12,bottom-4,bottom+10)
+    for x,side in ((x0,-1),(x1,1)):
+        # Extend the draft gear into the sill rather than floating off its end.
+        c.put(c.mask(box(x-side*17,bottom+1,x+side*20,bottom+9)),RAIL_INK)
+        c.put(c.mask(box(x-side*12,bottom+2,x+side*16,bottom+4)),RAIL_EDGE)
+        c.put(c.mask(box(x+side*14,bottom-1,x+side*20,bottom+12)),RAIL_INK)
+        c.put(c.mask(box(x+side*15,bottom,x+side*19,bottom+11)),RAIL_IRON)
+    # Ore heaped just inside the open rim; the rim is still below the road.
+    rng=c.rand('yard_ore',number)
+    points=[(x0+8,top+1)]+[(x,top-rng.uniform(3,13)) for x in np.arange(x0+16,x1-10,13)]+[(x1-8,top+1)]
+    ore=c.mask(lambda p:p.poly(points+[(x1-8,top+6),(x0+8,top+6)]))
+    c.put(ore,(108,81,66))
+    c.tone(ore*(c.noise(('yard_ore',number),28,3,2)-.5),.48)
+    stones=[(x,top-rng.uniform(1,10),rng.uniform(2,5)) for x in np.arange(x0+10,x1-7,8)]
+    c.put(ore*c.mask(lambda p:[p.poly([(x-r,y),(x-r*.3,y-r),(x+r*.7,y-r*.6),(x+r,y+1),(x,y+r*.6)]) for x,y,r in stones]),(153,116,87),.75)
+    c.put(ore*c.mask(lambda p:[p.line([(x-r*.5,y-r*.1),(x-r*.3,y-r),(x+r*.5,y-r*.5)],.8) for x,y,r in stones]),(191,152,115),.7)
+    shape=[(x0,top),(x1,top),(x1-20,bottom),(x0+20,bottom)]
+    m=c.mask(lambda p:p.poly(shape))
+    colour=[(91,79,72),(101,83,71),(89,85,80)][number-1]
+    c.put(m,RAIL_INK)
+    inner=c.mask(lambda p:p.poly([(x0+4,top+3),(x1-4,top+3),(x1-23,bottom-3),(x0+23,bottom-3)]))
+    c.put(inner,colour)
+    c.tone(inner*(c.noise(('yard_wagon',number),12,4,3)-.5),.27)
+    for frac in (.2,.4,.6,.8):
+        x=x0+240*frac; end=x0+20+200*frac
+        c.put(c.mask(lambda p:p.line([(x,top+6),(end,bottom-5)],5))*inner,scale(colour,.63))
+        c.put(c.mask(lambda p:p.line([(x-1.7,top+7),(end-1.7,bottom-6)],1.1))*inner,WORK_EDGE,.85)
+    c.put(c.mask(box(x0-2,top,x1+2,top+7)),RAIL_INK)
+    c.put(c.mask(box(x0-1,top+1,x1+1,top+3)),WORK_EDGE)
+    c.put(c.mask(box(x0+20,bottom-7,x1-20,bottom)),RAIL_INK)
+    rail_bolts(c,[(x0+20+i*25,top+5) for i in range(9)],.8)
+    c.put(c.mask(box(x0+91,top+24,x0+149,top+42)),scale(colour,.58))
+    rail_stencil(c,x0+102,top+27,f'9-0{number}',h=11,colour=RAIL_CREAM)
+    for x in (x0+30,x1-30):
+        c.put(c.mask(box(x-4,bottom+5,x+4,bottom+11)),WORK_OXIDE)
+        rail_bolts(c,[(x,bottom+8)],1)
+
+
 def yard_tracks(c, k):
-    """The yard's ground: two tracks with a switch stand, a string of ore cars
-    parked on the far one (under the tipple road), a buffer stop; the dock
-    (top y 1376, x 0..448) of planks."""
+    """The yard's dock, two track lines, parked ore cars and switch stand."""
     k.ground = LOW
-    for y in (LOW - 4, LOW - 30):
-        c.put(c.mask(lambda p: [p.rect(x, y - 2, x + 16, y + 4) for x in np.arange(448, 2400, 24)]), (70, 56, 46))
-        c.put(c.mask(box(448, y - 4, 2400, y - 1)), (130, 126, 122))
-    for x0 in (900, 1180, 1460):
-        m = c.mask(lambda p: p.poly([(x0, LOW - 130), (x0 + 240, LOW - 130), (x0 + 220, LOW - 60), (x0 + 20, LOW - 60)]))
-        c.put(m, scale(ORE_GREY, 0.75))
-        c.tone(m * (c.noise(("parked", x0), 6, 2, 2) - 0.5), 0.3)
-        for dx in (50, 190):
-            c.put(c.mask(lambda p: p.ellipse(x0 + dx, LOW - 46, 14)), (40, 38, 40))
-    c.put(c.mask(box(2300, LOW - 70, 2330, LOW - 30)), (170, 40, 36))
-    post(c, 720, LOW - 90, LOW, 4, STEEL_DARK)
-    c.put(c.mask(lambda p: p.ellipse(720, LOW - 92, 10, 6)), (220, 180, 60))
-    planks(c, None, 0, 1376, 448, LOW, PLANK_DARK, step=7.0, vertical=True, tag="dock")
-    deck_edge(c, 0, 448, 1376, PLANK_LIGHT)
-    for x, y in ((200, 1376), (260, 1376)):
-        cargo_crate(c, x, y - 40, x + 40, y, PLANK)
+    far, near = LOW-34, LOW-8
+    _yard_rail(c,448,2400,far,distant=True)
+    for i,x0 in enumerate((900,1180,1460),1):
+        _yard_ore_wagon(c,x0,far,i)
+    # A real buffer stop, with diagonal struts carrying impact into its feet.
+    for x in (2303,2333):
+        c.put(c.mask(lambda p:p.line([(x,far),(2318,far-34)],7)),RAIL_INK)
+        c.put(c.mask(lambda p:p.line([(x,far-1),(2318,far-33)],3)),WORK_IRON)
+    c.put(c.mask(box(2300,far-39,2336,far-27)),RAIL_INK)
+    c.put(c.mask(box(2302,far-38,2334,far-29)),WORK_OXIDE)
+    c.put(c.mask(lambda p:[p.line([(x,far-29),(x+7,far-38)],2.5) for x in (2305,2315,2325)]),RAIL_CREAM)
+    # Manual switch stand: target, crank, weighted lever, ground throw rod.
+    x=720
+    c.put(c.mask(box(x-18,LOW-7,x+18,LOW)),RAIL_INK)
+    c.put(c.mask(box(x-4,LOW-90,x+4,LOW-6)),RAIL_INK)
+    c.put(c.mask(box(x-2,LOW-87,x,LOW-7)),WORK_EDGE)
+    c.put(c.mask(lambda p:p.ellipse(x,LOW-92,14,10)),RAIL_INK)
+    c.put(c.mask(lambda p:p.ellipse(x,LOW-92,11,7)),(208,164,66))
+    c.put(c.mask(box(x-2,LOW-99,x+2,LOW-85)),WORK_INK)
+    c.put(c.mask(lambda p:p.line([(x,LOW-31),(x+25,LOW-49),(x+30,LOW-49)],4)),RAIL_INK)
+    c.put(c.mask(lambda p:p.ellipse(x+31,LOW-49,5)),WORK_OXIDE)
+    c.put(c.mask(lambda p:p.ellipse(x,LOW-31,5)),WORK_EDGE)
+    c.put(c.mask(lambda p:p.line([(x,LOW-8),(x+80,LOW-16)],2.5)),RAIL_IRON)
+    _yard_rail(c,448,2400,near)
+    # The walkable dock's top remains at exactly y=1376.
+    planks(c,None,0,1376,448,LOW,PLANK_DARK,step=7,vertical=True,tag='dock')
+    c.put(c.mask(box(0,1377,448,1383)),TIMBER)
+    c.put(c.mask(box(0,1400,448,1408)),scale(TIMBER,.68))
+    c.put(c.mask(lambda p:[p.rect(x,1383,x+7,LOW) for x in range(16,448,64)]),scale(TIMBER,.69))
+    rail_bolts(c,[(x+3,1387) for x in range(16,448,64)],1.25)
+    deck_edge(c,0,448,1376,PLANK_LIGHT)
+    for x in (200,260):
+        cargo_crate(c,x,1336,x+40,1376,PLANK)
+        c.put(c.mask(box(x+5,1342,x+15,1350)),(189,175,143))
+        c.put(c.mask(lambda p:p.line([(x+7,1346),(x+13,1346)],.8)),WORK_INK)
 
 
 # The smelter is older than Sprocket Row: soot-stained masonry, blackened
@@ -2084,74 +2162,214 @@ def row_shacks(x_spans, stand, notice, tag):
 
 
 def row_pump(c, k):
-    """Draw the pump below the drying deck. The shirts hang at the rear."""
-    g = RIM
-    k.ground = g
-    for x0, x1, top, left_ground, right_ground in (
-        (864, 1008, 544, 640, 611),
-        (1040, 1360, 512, 592, 592),
-        (1392, 1576, 544, 603, 640),
-    ):
-        post(c, x0 + 8, top + 6, left_ground, 7)
-        post(c, x1 - 8, top + 6, right_ground, 7)
-        planks(c, k, x0, top, x1, top + 12, PLANK, tag=("row_drying", x0))
-        deck_edge(c, x0, x1, top, PLANK_LIGHT)
-    for x in (1052, 1348):
-        post(c, x, 427, 509, 4)
-    rope_line(c, [(1052, 437), (1200, 450), (1348, 437)])
-    colours = [(183, 181, 168), (123, 143, 161), (164, 105, 84), (199, 181, 144), (108, 123, 102)]
-    for x, colour in zip(range(1078, 1339, 57), colours, strict=True):
-        y = 450 - 13 * abs(x - 1200) / 148
-        c.put(c.mask(lambda p: p.poly([
-            (x - 20, y + 9), (x - 10, y), (x + 10, y), (x + 20, y + 9),
-            (x + 16, y + 17), (x + 10, y + 14), (x + 11, y + 35),
-            (x - 11, y + 35), (x - 10, y + 14), (x - 16, y + 17),
-        ])), colour)
-        for clip_x in (x - 9, x + 9):
-            c.put(c.mask(box(clip_x, y - 3, clip_x + 2, y + 5)), PLANK_LIGHT)
-    c.put(c.mask(box(1246, 534, 1257, 576)), STEEL_DARK)
-    c.put(c.mask(lambda p: p.line([(1252, 537), (1280, 531)], 4)), STEEL_DARK)
-    c.put(c.mask(lambda p: p.line([(1249, 545), (1231, 552)], 4)), STEEL_DARK)
-    c.put(c.mask(box(1236, 570, 1267, 576)), (90, 90, 96))
-    c.put(c.mask(lambda p: p.poly([(1217, 562), (1235, 562), (1232, 576), (1220, 576)])), STEEL_LIGHT)
+    """Cast-iron hand pump, fitted wash equipment and the three drying walks."""
+    g=RIM
+    k.ground=g
+    # The supports end at the actual cinder slope, not at a flat floor.
+    def ground_at(x):
+        if x<896 or x>1504: return g
+        if x<1104: return g-(x-896)*64/208
+        if x<=1296: return 576
+        return 576+(x-1296)*64/208
+    for x0,x1,top in ((864,1008,544),(1040,1360,512),(1392,1576,544)):
+        for x in (x0+8,x1-8):
+            bottom=ground_at(x)
+            post(c,x,top+6,bottom,8,TIMBER)
+            c.put(c.mask(box(x-4,top+10,x-2,bottom)),PLANK_LIGHT)
+            c.put(c.mask(box(x-5,bottom-7,x+5,bottom)),WORK_INK)
+            dx=23 if x==x0+8 else -23
+            c.put(c.mask(lambda p:p.line([(x,top+36),(x+dx,top+10)],5)),TIMBER)
+            rail_bolts(c,[(x,top+15),(x,top+34)],1.1)
+        planks(c,k,x0,top,x1,top+12,PLANK,tag=('row_drying',x0))
+        c.put(c.mask(box(x0,top+7,x1,top+12)),PLANK_DARK)
+        c.put(c.mask(lambda p:[p.rect(x,top+7,x+2,top+11) for x in np.arange(x0+6,x1,18)]),TIMBER)
+        deck_edge(c,x0,x1,top,PLANK_LIGHT)
+    # Two braced clothesline uprights, with tensioners and a small cleat.
+    for x,side in ((1052,1),(1348,-1)):
+        post(c,x,427,512,6,TIMBER)
+        c.put(c.mask(box(x-2,429,x,509)),PLANK_LIGHT)
+        c.put(c.mask(lambda p:p.line([(x,491),(x+side*16,511)],4)),TIMBER)
+        c.put(c.mask(lambda p:p.ellipse(x,437,3.5)),WORK_INK)
+        rail_bolts(c,[(x,437)],1.3)
+    rope_line(c,[(1052,437),(1200,450),(1348,437)])
+    # Distinct garments rather than five copies of one tee shirt.
+    # Local coordinates relative to each pegged cloth's top center.
+    garments=[
+        ((195,188,167),[(-22,0),(22,0),(22,39),(-22,39)],[[(-17,4),(-17,35)],[(17,4),(17,35)], [(-20,34),(20,34)]]),
+        ((110,143,160),[(-21,8),(-10,0),(10,0),(21,8),(16,18),(10,14),(11,38),(-11,38),(-10,14),(-16,18)],[[(-8,1),(0,6),(8,1)],[(0,6),(0,37)],[(5,14),(9,14),(9,21),(5,21)]]),
+        ((155,105,73),[(-15,0),(15,0),(17,18),(13,43),(3,43),(0,21),(-3,43),(-13,43),(-17,18)],[[(-14,5),(14,5)],[(0,7),(0,21)],[(-11,7),(-6,14)],[(11,7),(6,14)]]),
+        ((208,184,134),[(-18,0),(18,0),(20,32),(-20,32)],[[(-17,26),(17,26)], [(-17,29),(17,29)], [(-12,3),(-12,25)]]),
+        ((105,125,99),[(-21,8),(-8,0),(8,0),(21,8),(19,22),(13,21),(12,15),(12,40),(-12,40),(-12,15),(-13,21),(-19,22)],[[(-6,1),(0,6),(6,1)],[(0,6),(0,39)],[(7,13),(11,13),(11,21),(7,21)]]),
+    ]
+    for x,(colour,outline,seams) in zip(range(1080,1337,57),garments,strict=True):
+        y=450-13*abs(x-1200)/148
+        pts=[(x+dx,y+dy+2) for dx,dy in outline]
+        m=c.mask(lambda p:p.poly(pts))
+        c.put(m,scale(colour,.58))
+        c.put(m*c.mask(lambda p:p.poly([(x+dx*.92,y+dy*.94+3) for dx,dy in outline])),colour)
+        c.tone(m*np.sin((c.x-x)*.31)*.5,.19)
+        c.put(c.mask(lambda p:[p.line([(x+dx,y+dy+2) for dx,dy in seam],.9) for seam in seams])*m,scale(colour,.63))
+        for clip_x in (x-9,x+9):
+            c.put(c.mask(box(clip_x-1,y-3,clip_x+2,y+6)),TIMBER)
+            c.put(c.mask(box(clip_x-1,y-3,clip_x,y+5)),PLANK_LIGHT)
+    # Cast pump body with a flange, plunger and lever pivot. The footing
+    # remains on the cinder hump at y=576. Spout ends over the bucket.
+    x=1252
+    c.put(c.mask(box(x-18,570,x+18,576)),WORK_INK)
+    c.put(c.mask(box(x-17,570,x+17,572)),WORK_EDGE)
+    c.put(c.mask(box(x-10,540,x+10,570)),WORK_INK)
+    c.put(c.mask(box(x-7,542,x+7,569)),(73,111,102))
+    c.put(c.mask(box(x-6,542,x-3,567)),(137,165,148))
+    for y in (541,566):
+        c.put(c.mask(box(x-12,y,x+12,y+5)),WORK_INK)
+        c.put(c.mask(box(x-11,y,x+11,y+1.6)),WORK_EDGE)
+        rail_bolts(c,[(x-8,y+2.5),(x+8,y+2.5)],.8)
+    c.put(c.mask(box(x-4,532,x+4,543)),WORK_INK)
+    c.put(c.mask(box(x-2,532,x,541)),STEEL_LIGHT)
+    pipe(c,[(x-7,548),(1237,548),(1225,555),(1225,559)],3.5,(84,125,112))
+    c.put(c.mask(box(1222,557,1229,561)),WORK_INK)
+    c.put(c.mask(lambda p:p.line([(1244,540),(1252,533),(1283,527)],5)),WORK_INK)
+    c.put(c.mask(lambda p:p.line([(1253,532),(1282,526)],1.7)),WORK_EDGE)
+    c.put(c.mask(lambda p:p.line([(1273,529),(1285,526)],5.2)),TIMBER)
+    rail_bolts(c,[(1252,533)],2.3)
+    rail_bolts(c,[(1239,573),(1265,573)],1.3)
+    # A galvanized bucket with a visible rim and wire bail.
+    c.put(c.mask(lambda p:p.poly([(1214,561),(1236,561),(1233,575),(1217,575)])),WORK_INK)
+    c.put(c.mask(lambda p:p.poly([(1216,563),(1234,563),(1231,574),(1219,574)])),(160,169,166))
+    c.put(c.mask(lambda p:p.ellipse(1225,562,11,2.5)),WORK_INK)
+    c.put(c.mask(lambda p:p.ellipse(1225,562,9,1.3)),(113,170,177))
+    c.put(c.mask(lambda p:p.line([(1216,566),(1215,559),(1219,554),(1228,553),(1235,558),(1234,566)],.9)),WORK_EDGE)
+    c.put(c.mask(lambda p:p.line([(1219,565),(1220,572)],1.1)),(221,223,209))
+    # Wash tub, washboard and a folded sheet, below the drying deck.
+    c.put(c.mask(lambda p:p.poly([(1115,552),(1173,552),(1167,575),(1121,575)])),WORK_INK)
+    c.put(c.mask(lambda p:p.poly([(1118,555),(1170,555),(1165,573),(1123,573)])),(118,87,60))
+    c.put(c.mask(lambda p:[p.line([(x,555),(1144+(x-1144)*.81,573)],1.1) for x in range(1124,1170,7)]),TIMBER)
+    c.put(c.mask(lambda p:p.ellipse(1144,553,29,4)),WORK_INK)
+    c.put(c.mask(lambda p:p.ellipse(1144,553,25,2.2)),(116,153,155))
+    for y in (558,570):
+        c.put(c.mask(box(1121,y,1167,y+2)),WORK_IRON)
+    c.put(c.mask(lambda p:p.poly([(1146,551),(1143,532),(1157,530),(1160,552)])),TIMBER)
+    c.put(c.mask(lambda p:[p.line([(1145,y),(1158,y-1)],1.3) for y in range(536,550,3)]),WORK_EDGE)
+    c.put(c.mask(box(1109,548,1125,555)),(215,198,163))
+    c.put(c.mask(box(1109,554,1125,555)),(147,131,104))
 
 
 def railhead_notice(c, k):
-    """The notice board by the head of the tramway grade."""
-    k.ground = LOW
-    for x in (298, 502):
-        post(c, x, 637, HIGH + (x - 160) * 0.4, 7)
-    planks(c, k, 285, 618, 515, 652, PLANK_DARK, tag="railhead_grade_notice")
+    """Framed grade notice, still using the map's label rather than baked text."""
+    k.ground=LOW
+    for x in (298,502):
+        bottom=HIGH+(x-160)*.4
+        post(c,x,637,bottom,8,TIMBER)
+        c.put(c.mask(box(x-3,652,x-1,bottom)),PLANK_LIGHT)
+        c.put(c.mask(box(x-5,bottom-6,x+5,bottom)),WORK_INK)
+        rail_bolts(c,[(x,657)],1.3)
+    signboard(c,282,615,518,654,(69,58,48),(161,138,106),'railhead_grade',accent=None)
+    c.put(c.mask(box(282,615,518,617)),PLANK_LIGHT)
+
+
+def _railhead_semaphore(c, x, top, ground, *, clear=False, side=1):
+    """Mechanical semaphore with fitted lamp and a counterweighted linkage.
+
+    Art-only state: no changes to the railway's simulation or signal logic.
+    """
+    y=top+29
+    c.put(c.mask(box(x-4,top+6,x+4,ground)),RAIL_INK)
+    c.put(c.mask(box(x-2,top+7,x,ground)),WORK_EDGE)
+    c.put(c.mask(box(x-5,top+3,x+5,top+9)),WORK_IRON)
+    c.put(c.mask(box(x-8,ground-8,x+8,ground)),RAIL_INK)
+    c.put(c.mask(box(x-7,ground-8,x+7,ground-6)),WORK_EDGE)
+    for yy in range(top+48,ground-10,24):
+        c.put(c.mask(box(x-5,yy,x+5,yy+3)),WORK_IRON)
+        rail_bolts(c,[(x,yy+1.5)],.8)
+    # Aspect blade and white stripe, fixed to a cast pivot housing.
+    def arm(dx,dy): return x+side*dx,y+dy
+    blade=[arm(0,-5),arm(37,-22),arm(44,-10),arm(4,7)]
+    m=c.mask(lambda p:p.poly(blade))
+    c.put(m,RAIL_INK)
+    colour=(61,132,83) if clear else (179,61,42)
+    c.put(c.mask(lambda p:p.poly([arm(3,-4),arm(36,-19),arm(41,-11),arm(4,4)])),colour)
+    c.put(c.mask(lambda p:p.poly([arm(25,-16),arm(30,-18),arm(35,-8),arm(30,-6)]))*m,RAIL_CREAM)
+    c.put(c.mask(lambda p:p.line([arm(5,-4),arm(36,-18)],1.2)),scale(colour,1.4))
+    # Behind the pivot: a spectacle lens and operating rod down the mast.
+    c.put(c.mask(lambda p:p.ellipse(x,y,8)),RAIL_INK)
+    c.put(c.mask(lambda p:p.ellipse(x,y,5.8)),WORK_IRON)
+    c.put(c.mask(lambda p:p.ellipse(x,y,3.8)),(107,229,142) if clear else (236,99,52))
+    c.put(c.mask(lambda p:p.ellipse(x-.9,y-1.1,1.35)),(255,239,193))
+    c.put(c.mask(lambda p:p.line([(x+side*6,y+6),(x+side*8,y+19),(x+side*8,ground-22)],1.8)),RAIL_INK)
+    c.put(c.mask(lambda p:p.ellipse(x+side*8,ground-20,3.6)),WORK_IRON)
+    rail_bolts(c,[(x,ground-4)],1.3)
 
 
 def railhead_signal(c, _kit):
-    """The signal on the tramway's landing."""
-    post(c, 1414, 1000, 1120, 7, STEEL_DARK)
-    c.put(c.mask(lambda p: p.poly([(1415, 1016), (1451, 1000), (1460, 1011), (1420, 1030)])), RUST)
-    c.put(c.mask(lambda p: p.ellipse(1414, 1029, 6, 6)), (165, 111, 56))
+    """Stop semaphore on the tramway landing."""
+    _railhead_semaphore(c,1414,1000,1120)
 
 
 def railhead_water_tower(c, k):
-    """The water tower by the line, and the dry dock's notice."""
-    k.ground = LOW
-    tx0, tx1, ttop = 2180, 2340, 1060
-    planks(c, None, tx0, ttop, tx1, ttop + 120, (110, 80, 56), step=8.0, vertical=True, tag="rh_tank")
-    c.put(c.mask(lambda p: [p.rect(tx0, y, tx1, y + 3) for y in (ttop + 20, ttop + 60, ttop + 100)]), (52, 48, 46))
-    tin_roof(c, tx0 - 6, ttop - 20, tx1 + 6, ttop, "rh_lid", (140, 134, 126))
-    for x in (2190, 2330):
-        post(c, x, ttop + 120, LOW, 8, TIMBER)
-    x_brace(c, 2190, 2330, ttop + 130, LOW - 10, scale(TIMBER, 0.8), 3.0)
-    c.put(c.mask(lambda p: p.line([(tx0, ttop + 100), (2140, ttop + 140), (2140, ttop + 180)], 4)), STEEL_DARK)
-    post(c, 2070, 1211, LOW, 7)
-    planks(c, k, 2056, 1195, 2344, 1226, PLANK_DARK, tag="railhead_dry_dock_notice")
+    """Band-hooped timber reservoir with structural trestle and filling spout."""
+    k.ground=LOW
+    tx0,tx1,ttop=2180,2340,1060
+    bottom=ttop+120
+    # Braced timber trestle and saddle beams, behind the reservoir.
+    for x in (2190,2330):
+        c.put(c.mask(box(x-7,bottom,x+7,LOW)),WORK_INK)
+        c.put(c.mask(box(x-5,bottom,x+4,LOW)),(114,82,56))
+        c.put(c.mask(box(x-5,bottom,x-2,LOW-7)),PLANK_LIGHT)
+        c.put(c.mask(box(x-11,LOW-13,x+11,LOW)),WORK_IRON)
+        rail_bolts(c,[(x-7,LOW-6),(x+7,LOW-6)],1.2)
+    for y0,y1 in ((1194,1293),(1293,1395)):
+        x_brace(c,2190,2330,y0,y1,WORK_INK,7)
+        x_brace(c,2190,2330,y0,y1,(133,101,69),3.5)
+        c.put(c.mask(box(2184,y1-4,2336,y1+4)),WORK_INK)
+        c.put(c.mask(box(2184,y1-4,2336,y1-2)),PLANK_LIGHT)
+        rail_bolts(c,[(2190,y1),(2330,y1)],1.5)
+    c.put(c.mask(box(2175,bottom-1,2345,bottom+13)),WORK_INK)
+    c.put(c.mask(box(2177,bottom+1,2343,bottom+8)),TIMBER)
+    rail_bolts(c,[(x,bottom+5) for x in range(2185,2340,25)],1.2)
+    # Individually visible staves and iron tension hoops, orthographic.
+    m=planks(c,None,tx0,ttop,tx1,bottom,(122,90,60),step=8,vertical=True,tag='rh_tank')
+    c.tone(m*np.clip(abs(c.x-2260)/80,0,1),-.24)
+    for y in (ttop+13,ttop+48,ttop+85,bottom-9):
+        c.put(c.mask(box(tx0-1,y,tx1+1,y+5)),WORK_INK)
+        c.put(c.mask(box(tx0,y+1,tx1,y+3)),WORK_IRON)
+        c.put(c.mask(box(tx0,y,tx1,y+1)),WORK_EDGE)
+        c.put(c.mask(box(2313,y-1,2322,y+6)),RAIL_INK)
+        rail_bolts(c,[(2315,y+2.5),(2320,y+2.5)],1.15)
+    # Low pitched metal lid, standing seams and ridge cap stay in frame.
+    roof=[(tx0-6,ttop),(tx0-6,ttop-4),(2260,ttop-22),(tx1+6,ttop-4),(tx1+6,ttop)]
+    rm=c.mask(lambda p:p.poly(roof))
+    c.put(rm,WORK_INK)
+    c.put(rm*c.mask(lambda p:p.poly([(tx0-3,ttop-2),(tx0-3,ttop-4),(2260,ttop-20),(tx1+3,ttop-4),(tx1+3,ttop-2)])),(137,142,137))
+    c.put(rm*c.mask(lambda p:[p.line([(x,ttop-23),(x,ttop)],1.1) for x in range(tx0-1,tx1+4,8)]),WORK_EDGE,.75)
+    c.put(c.mask(lambda p:p.line(roof[1:4],1.3)),WORK_EDGE)
+    c.put(c.mask(box(tx0-6,ttop-2,tx1+6,ttop+2)),RAIL_INK)
+    # Water level indicator, outlet elbow and hinged filling spout. The
+    # bottom of the spout hangs above the ground like the original outlet.
+    c.put(c.mask(box(2190,1087,2202,1155)),WORK_INK)
+    c.put(c.mask(box(2194,1091,2198,1151)),(146,177,174))
+    c.put(c.mask(box(2194,1124,2198,1151)),(67,128,143))
+    c.put(c.mask(lambda p:[p.rect(2200,y,2205,y+1) for y in range(1094,1152,8)]),WORK_EDGE)
+    pipe(c,[(2200,bottom-18),(2178,bottom-18),(2178,bottom+12),(2140,bottom+37),(2140,bottom+60)],5.5,WORK_IRON)
+    for x,y in ((2178,bottom-5),(2140,bottom+49)):
+        c.put(c.mask(box(x-7,y-3,x+7,y+3)),WORK_INK)
+        c.put(c.mask(box(x-5,y-2,x+5,y)),WORK_EDGE)
+    c.put(c.mask(lambda p:p.ellipse(2178,bottom+12,9)),WORK_INK)
+    c.put(c.mask(lambda p:p.ellipse(2178,bottom+12,6)),WORK_IRON)
+    rail_bolts(c,[(2178,bottom+12)],2)
+    machine_valve(c,2200,bottom-18,7)
+    c.put(c.mask(box(2133,bottom+58,2147,bottom+63)),RAIL_INK)
+    # The game's Dry Dock label remains centered at (2200,1208).
+    post(c,2070,1211,LOW,8,TIMBER)
+    c.put(c.mask(box(2067,1228,2069,LOW)),PLANK_LIGHT)
+    c.put(c.mask(box(2065,LOW-8,2075,LOW)),WORK_INK)
+    signboard(c,2052,1194,2348,1228,(65,57,47),(164,143,111),'railhead_dry_dock',accent=None)
 
 
 def railhead_street_rails(c, _kit):
-    """The rails of the line east, on the street, and their signal."""
-    c.put(c.mask(lambda p: [p.rect(x, LOW - 6, x + 16, LOW) for x in np.arange(1200, 2400, 24)]), (70, 56, 46))
-    c.put(c.mask(box(1200, LOW - 8, 2400, LOW - 5)), (130, 126, 122))
-    c.put(c.mask(box(2380, LOW - 220, 2388, LOW)), STEEL_DARK)
-    c.put(c.mask(lambda p: p.poly([(2388, LOW - 210), (2398, LOW - 206), (2398, LOW - 196), (2388, LOW - 200)])), (60, 170, 80))
+    """Eastbound street track and its clear semaphore."""
+    _yard_rail(c,1200,2400,LOW-8)
+    # The mast was at 2384; the larger blade points into the existing frame.
+    _railhead_semaphore(c,2384,LOW-220,LOW,clear=True,side=-1)
 
 
 #: Every piece: its frame in its room, and how it is drawn.
