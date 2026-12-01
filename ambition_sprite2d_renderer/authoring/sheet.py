@@ -10,7 +10,7 @@ from ..registry.character_generators import get_generator
 from ..profiling import profile
 from .actor_contract import write_actor_contract_for_adapter
 from .facing_rows import symmetric_horizontal_crop
-from .sheet_build import hurtbox_with_union, publish_character_notes
+from .sheet_build import _FrameBounds, hurtbox_with_union, publish_character_notes
 from ..registry import CharacterJob
 from ..registry.pack_groups import policy_for
 from ..core.measure import measure_body_metrics, visible_bbox
@@ -90,7 +90,6 @@ def build_spritesheet(
     spec = generator.sample_spec(job)
     publication = generator.publication_rows(job.animations)
     animations = publication.animations
-    selected = list(animations)
     # Render at `render_scale` x the authored canvas so the published texture
     # has more native pixels (the toon generator scales its 128-base design to
     # the frame width, so a bigger canvas = a bigger-drawn, higher-res
@@ -103,9 +102,10 @@ def build_spritesheet(
     border = max(0, job.render.border)
     render, body_reference = generator.sheet_frames(spec, job, (src_fw, src_fh), publication)
 
-    # Pass 1: render every frame at full canvas size and accumulate the
-    # union of opaque-pixel bboxes.
-    rendered: List[List[Image.Image]] = []
+    # Keep the measurements of every frame. Only the painted sheet needs
+    # its frame images for page layout.
+    painted_rows: Dict[str, List[Image.Image]] = {}
+    anim_union_bbox_src: Dict[str, Tuple[int, int, int, int] | None] = {}
     union_min_x, union_min_y = src_fw, src_fh
     union_max_x, union_max_y = 0, 0
     any_visible = False
@@ -117,13 +117,19 @@ def build_spritesheet(
         flipbook, frame_of = _record_part_first(render, parts_as, publication, (src_fw, src_fh))
     else:
         frame_of = render
-    for animation in selected:
-        info = animations[animation]
-        row_frames: List[Image.Image] = []
+    for animation, info in animations.items():
+        row_frames = painted_rows.setdefault(animation, []) if flipbook is None else None
+        anim_bbox = None
         for frame_index in range(info["frames"]):
             frame = frame_of(animation, frame_index)
-            row_frames.append(frame)
-            bbox = frame.getbbox()
+            if isinstance(frame, _FrameBounds):
+                bbox, src_bbox = frame.alpha, frame.visible
+            else:
+                if row_frames is not None:
+                    row_frames.append(frame)
+                if body_reference is None:
+                    body_reference = frame
+                bbox, src_bbox = frame.getbbox(), visible_bbox(frame)
             if bbox is not None:
                 any_visible = True
                 x_min, y_min, x_max, y_max = bbox
@@ -131,7 +137,18 @@ def build_spritesheet(
                 union_min_y = min(union_min_y, y_min)
                 union_max_x = max(union_max_x, x_max)
                 union_max_y = max(union_max_y, y_max)
-        rendered.append(row_frames)
+            if src_bbox is not None:
+                anim_bbox = (
+                    src_bbox
+                    if anim_bbox is None
+                    else (
+                        min(anim_bbox[0], src_bbox[0]),
+                        min(anim_bbox[1], src_bbox[1]),
+                        max(anim_bbox[2], src_bbox[2]),
+                        max(anim_bbox[3], src_bbox[3]),
+                    )
+                )
+        anim_union_bbox_src[animation] = anim_bbox
 
     crop_padding = max(
         0, int(getattr(job.render, "crop_padding", _DEFAULT_CROP_PADDING))
@@ -154,8 +171,7 @@ def build_spritesheet(
     fw = crop_max_x - crop_min_x
     fh = crop_max_y - crop_min_y
 
-    # Pass 2: crop every frame to the logical box, gather per-animation source
-    # alpha bboxes (hurtboxes) + the reference pose, then lay the frames out.
+    # Pass 2: lay out the frames in the cropped box.
     #   render.trim → alpha-trim + shelf-pack every frame onto tight square
     #     pages (the professional packer; frames carry a `page` + trim `off`).
     #   otherwise → the legacy one-animation-per-labeled-row grid, split into
@@ -206,50 +222,13 @@ def build_spritesheet(
     )
     crop_box = (crop_min_x, crop_min_y, crop_max_x, crop_max_y)
     body_metric_frame = body_reference.crop(crop_box) if body_reference is not None else None
-    # Per-animation union VISIBLE boxes (`visible_bbox`) in source canvas
-    # coords (before the sheet-wide crop) → per-animation hurtboxes.
-    # Layout-independent.
-    anim_union_bbox_src: Dict[str, Tuple[int, int, int, int] | None] = {}
-    cropped_rows: List[List[Image.Image]] = []
-    for row_idx, animation in enumerate(selected):
-        anim_bbox: Tuple[int, int, int, int] | None = None
-        row_imgs: List[Image.Image] = []
-        for src_frame in rendered[row_idx]:
-            cropped = src_frame.crop(crop_box)
-            row_imgs.append(cropped)
-            src_bbox = visible_bbox(src_frame)
-            if src_bbox is not None:
-                anim_bbox = (
-                    src_bbox
-                    if anim_bbox is None
-                    else (
-                        min(anim_bbox[0], src_bbox[0]),
-                        min(anim_bbox[1], src_bbox[1]),
-                        max(anim_bbox[2], src_bbox[2]),
-                        max(anim_bbox[3], src_bbox[3]),
-                    )
-                )
-            if body_metric_frame is None:
-                body_metric_frame = cropped
-        cropped_rows.append(row_imgs)
-        anim_union_bbox_src[animation] = anim_bbox
-
-    # One layout seam for both spines (see sheet_build.layout_sheet_rows): trim
-    # → alpha-trim + shelf-pack; untrimmed → the legacy labeled grid. Every
-    # adapter generator is trim=True, so this packs exactly as the former inline
-    # pack_frames did — the RON and page PNGs are byte-identical (the shared
-    # emitter ignores the per-rect index/duration the old inline path carried).
-    from .sheet_build import layout_sheet_rows
-
-    rendered_rows = [
-        (
-            animation,
-            len(cropped_rows[row_idx]),
-            animations[animation]["duration_ms"],
-            [(img, {}) for img in cropped_rows[row_idx]],
-        )
-        for row_idx, animation in enumerate(selected)
-    ]
+    rendered_rows = []
+    for animation, info in animations.items():
+        if flipbook is None:
+            frames = [(image.crop(crop_box), {}) for image in painted_rows.pop(animation)]
+        else:
+            frames = [(None, {}) for _ in range(info["frames"])]
+        rendered_rows.append((animation, info["frames"], info["duration_ms"], frames))
     if flipbook is not None:
         from .sheet_build import _frame_grid_rows
 
@@ -258,6 +237,8 @@ def build_spritesheet(
         # (`SheetRecord::drawn_from_parts`).
         manifest["drawn_from_parts"] = True
     else:
+        from .sheet_build import layout_sheet_rows
+
         pages, rows_meta, num_pages = layout_sheet_rows(
             job.target,
             rendered_rows,
@@ -497,36 +478,41 @@ def generator_tween_rows(name: str, publication) -> List[str]:
 
 
 def _record_part_first(paint_frame, name: str, publication, size):
-    """Pass 1 of a part-first generator sheet: its part flipbook, recorded and
-    not painted, at the source canvas with the origin at its corner, and the
-    frame the sheet measures for each (row, index): redrawn from the
-    flipbook, except the first row's first frame, which is painted (the body
-    box is measured off it, as the painted sheet's is)."""
+    """Return the flipbook and measurements from its final replay.
+
+    Paint the first frame for the body measurements.
+    """
     import os
 
     from .part_flipbook import build_rig_flipbook
 
     rows = [(a, info["frames"], info["duration_ms"]) for a, info in publication.animations.items()]
     tweened = generator_tween_rows(name, publication)
+    first = (rows[0][0], 0)
+    bounds = {}
 
     def render(animation: str, index: int, count: int) -> Image.Image:
         del count
         return paint_frame(animation, index)
 
+    def accepted(animation, index, image):
+        if (animation, index) != first:
+            bounds[(animation, index)] = _FrameBounds.measure(image)
+
     try:
-        flipbook = build_rig_flipbook(name, rows, render, None, (0.0, 0.0), size, tweened, paint=False)
+        flipbook = build_rig_flipbook(name, rows, render, None, (0.0, 0.0), size, tweened, paint=False, accepted=accepted)
     except Exception as refused:  # noqa: BLE001 - the painted build re-raises a real defect
         print(f"[sheet:{name}] recorded only, refused ({type(refused).__name__}: {str(refused)[:160]}): painting its frames", flush=True)
-        flipbook = build_rig_flipbook(name, rows, render, None, (0.0, 0.0), size, tweened, paint=True)
+        bounds.clear()
+        flipbook = build_rig_flipbook(name, rows, render, None, (0.0, 0.0), size, tweened, paint=True, accepted=accepted)
     if os.environ.get("AMBITION_PART_FIRST_AUDIT"):
         from .sheet_build import _audit_part_first
 
         _audit_part_first(name, rows, flipbook, render, None)
-    first = (rows[0][0], 0)
     painted = paint_frame(*first).convert("RGBA")
 
-    def frame_of(animation: str, index: int) -> Image.Image:
-        return painted if (animation, index) == first else flipbook.recompose(animation, index)
+    def frame_of(animation: str, index: int) -> Image.Image | _FrameBounds:
+        return painted if (animation, index) == first else bounds.pop((animation, index))
 
     return flipbook, frame_of
 
