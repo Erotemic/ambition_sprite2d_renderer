@@ -845,11 +845,12 @@ BODY = LeaningBody(X, _back_paw,
 #: His stance in the round: crouched, his long arms hanging in front of him,
 #: as he rests.
 STANCE = C.Stance(hands={"r": C.Hand(l=-4.0, pole=(-0.4, 0.4, -1.0), mode="soft"), "l": C.Hand(l=4.6, pole=(0.4, 0.4, -1.0), mode="soft")}, stagger=2.0)
-_J = BODY.joints(STANCE.stagger)
-_ELBOW, _ = O.two_bone(_J.shoulders["r"], _J.wrist(True, -4.0), BUILD.upper, BUILD.fore, (-0.4, 0.4, -1.0))
-_SHOULDER = np.asarray(_J.shoulders["r"])
-_BAND = tuple(_SHOULDER + 0.3 * (np.asarray(_ELBOW) - _SHOULDER))
 _LEAN = float(X.full(X.rest)["lean"])
+
+
+def _band_at(pose):
+    return pose.arms["r"].upper_point(0.3)
+
 
 #: His gown, from the numbers of his own ``_torso``: level rings from his
 #: neck to the torn hem, leaned as he is hunched.
@@ -887,8 +888,8 @@ ROUND = C.Round(
         HEAD_3D, GOWN_3D,
         back_pieces=[
             # The regime's band on his near arm.
-            W.Prop("armband", _BAND, tuple(_ELBOW), lambda n: F.band(K, 8.6, 4.8), lead=5.0),
-            W.Pinned("armband_emblem", _BAND, lambda: F.emblem(K, 2.2), lead=6.0),
+            W.Prop("armband", _band_at, lambda pose: pose.arms["r"].joint, lambda n: F.band(K, 8.6, 4.8), lead=5.0),
+            W.Pinned("armband_emblem", _band_at, lambda: F.emblem(K, 2.2), lead=6.0),
         ]),
     STANCE)
 

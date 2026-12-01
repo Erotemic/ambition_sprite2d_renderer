@@ -469,12 +469,18 @@ HELMET_3D = O.Head3D(
 STANCE = C.Stance(hands={"r": C.Hand(l=-4.0, pole=(-0.6, 0.2, -1.0), mode="fist"), "l": C.Hand(l=4.0, pole=(0.6, 0.2, -1.0), mode="fist")}, stagger=2.4)
 BODY = C.PersonBody(X, heads={"side": lambda pose: [(_side_helmet(), "helmet")], "front": lambda pose: [(_front_helmet(), "helmet")]})
 
-# Where his near arm and knee are in that stance, for the plates on them.
-_J = BODY.joints(STANCE.stagger)
-_ELBOW, _ = O.two_bone(_J.shoulders["r"], _J.wrist(True, -4.0), BUILD.upper, BUILD.fore, (-0.6, 0.2, -1.0))
-_KNEE, _ = O.two_bone(_J.hips["r"], _J.ankles["r"], BUILD.thigh, BUILD.shin, (0.0, 0.0, 1.0))
-_SHOULDER = np.asarray(_J.shoulders["r"])
-_BAND = tuple(_SHOULDER + 0.5 * (np.asarray(_ELBOW) - _SHOULDER))
+def _band_at(pose):
+    return pose.arms["r"].upper_point(0.5)
+
+
+def _plate_top(pose):
+    x, y, z = pose.arms["r"].root
+    return x, y - 1.6, z
+
+
+def _knee_plate_at(pose):
+    x, y, z = pose.legs["r"].joint
+    return x, y, z + 1.0
 
 ROUND = C.Round(
     DISPLAY_NAME, BODY,
@@ -492,10 +498,10 @@ ROUND = C.Round(
                    W.Garment(IRON, IRON_DEEP, [W.Across(-180.0, 180.0, TOP + 0.6, IRON_DEEP, width=0.5), W.Shade()]), lead=2.0),
             # The plate over his near shoulder and the regime's band on that
             # arm, along the arm; his knee plate.
-            W.Prop("pauldron", tuple(_SHOULDER + (0.0, -1.6, 0.0)), _BAND, lambda n: _pauldron(), lead=6.0),
-            W.Prop("armband", _BAND, tuple(_ELBOW), lambda n: F.band(K, 11.0, 6.4), lead=5.0),
-            W.Pinned("armband_emblem", tuple(np.asarray(_BAND) + (0.0, 0.0, 0.0)), lambda: F.emblem(K, 2.8), lead=6.0),
-            W.Pinned("knee_plate", tuple(np.asarray(_KNEE) + (0.0, 0.0, 1.0)), _knee, lead=4.0),
+            W.Prop("pauldron", _plate_top, _band_at, lambda n: _pauldron(), lead=6.0),
+            W.Prop("armband", _band_at, lambda pose: pose.arms["r"].joint, lambda n: F.band(K, 11.0, 6.4), lead=5.0),
+            W.Pinned("armband_emblem", _band_at, lambda: F.emblem(K, 2.8), lead=6.0),
+            W.Pinned("knee_plate", _knee_plate_at, _knee, lead=4.0),
         ]),
     STANCE)
 

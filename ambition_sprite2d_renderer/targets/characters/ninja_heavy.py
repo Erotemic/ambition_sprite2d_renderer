@@ -761,7 +761,8 @@ def _make(look: Look) -> SimpleNamespace:
     #: the far end of the club (up and well back, behind him, not behind his
     #: head), in body space.
     grip = (-12.0, -18.0, 12.0)
-    tip = tuple(np.asarray(grip) + CLUB * np.array([-0.18, -0.6, -0.78]) / np.linalg.norm([-0.18, -0.6, -0.78]))
+    club_axis = np.array([-0.18, -0.6, -0.78])
+    club_offset = CLUB * club_axis / np.linalg.norm(club_axis)
 
     class _Own:
         """A piece in 3D in the views his three-quarter art does not draw
@@ -777,29 +778,31 @@ def _make(look: Look) -> SimpleNamespace:
         return abs(O.facing(view) - 45.0) > 10.0
 
     def _club_3d(J):
-        elbow, _ = O.two_bone(J.shoulders["r"], grip, BUILD.upper, BUILD.fore, (-1.0, 0.3, -0.6))
+        arm = J.arms["r"]
+        wrist = arm.tip
+        tip = tuple(np.asarray(wrist) + club_offset)
 
         def draw(view, far, at):
             if not _not_own(view):
                 return None
-            a, b, e = at(grip), at(tip), at(elbow)
+            a, b, e = at(wrist), at(tip), at(arm.joint)
             img = K.new_frame()
             O.place_along(K, img, _kanabo(max(24.0, math.dist(a, b))), a, "kanabo", math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), view)
             # His hand round the grip, over the club.
             O.place_along(K, img, X.hand("fist", True), a, "near_hand_on_club", math.degrees(math.atan2(a[1] - e[1], a[0] - e[0])), view)
             return img
 
-        return O.Drawn("club", grip, draw, lead=5.0, joints=[grip, tip])
+        return O.Drawn("club", wrist, draw, lead=5.0, joints=[wrist, tip])
 
     def _pauldron_3d(J):
-        shoulder = J.shoulders["r"]
-        elbow, _ = O.two_bone(shoulder, grip, BUILD.upper, BUILD.fore, (-1.0, 0.3, -0.6))
+        arm = J.arms["r"]
+        shoulder = arm.root
         top = (shoulder[0] - 2.0, shoulder[1], shoulder[2])
 
         def draw(view, far, at):
             if not _not_own(view):
                 return None
-            s, e = at(top), at(elbow)
+            s, e = at(top), at(arm.joint)
             img = K.new_frame()
             stamps = _pauldron(SimpleNamespace(shoulder=s, elbow=e))
             for piece, where, name, turn in stamps:

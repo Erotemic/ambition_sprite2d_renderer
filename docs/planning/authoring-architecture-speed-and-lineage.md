@@ -17,9 +17,9 @@ interfaces below are descriptive, not new APIs to create on sight.
 
 | Area | Current evidence | Remaining work |
 |---|---|---|
-| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Hedge Fund and Naga share cubic path sampling for strokes. Both Gallus looks and the Supreme Leader share an outlined pen. Anchoring Bias, Motor Neuron, and Brainstorm share a contour pen, a spline sampler, and scalar math. Card Shark and Loan Shark share shark anatomy. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. Hermit Crab, Mantis Shrimp, and Kappa share its spatial form. | Compare the round human family's spatial solve and its reach limits. Review drawing helpers by stroke geometry and alpha composition. |
+| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Hedge Fund and Naga share cubic path sampling for strokes. Both Gallus looks and the Supreme Leader share an outlined pen. Anchoring Bias, Motor Neuron, and Brainstorm share a contour pen, a spline sampler, and scalar math. Card Shark and Loan Shark share shark anatomy. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. Hermit Crab, Mantis Shrimp, Kappa, and the round cast share its spatial form. | Review drawing helpers by stroke geometry and alpha composition. |
 | Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark, Lampy Rider, Cactus Cat, Snake Eyes, Sea Serpent, Siren, Hermit Crab, and the Train Robber train and robot record their graphs from paint. Roo records his full graph from paint. The other pirate crew and the Kernel Guide record their arm and held-part links. Fia also publishes an attachment graph. Named scene draws keep bindings through ground alignment and collapse. Equine flames get their parents from the painted anatomy. | Preserve Naga's rigid torso merge if its paint links become publication links. Check floor contact where leg interpolation changes. |
-| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. The editor and sprite rigs share scalar key evaluation. Robot v3, Roo, and the Polygon authoring tools share pose-key sampling. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Sea Serpent and Siren share a limb painter and can sample flame and tail motion separately from the body. Fia and Paul Diracula use the same lagged rotation response. Roo uses parent-relative placement for his authored coat sway. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. | Check other authored actions when equipment attachment and body motion need separate sampling. |
+| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. The editor and sprite rigs share scalar key evaluation. Robot v3, Roo, and the Polygon authoring tools share pose-key sampling. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Sea Serpent and Siren share a limb painter and can sample flame and tail motion separately from the body. Fia and Paul Diracula use the same lagged rotation response. Roo uses parent-relative placement for his authored coat sway. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. The round cast shares the evaluated limb poses with its equipment. | Check other authored actions when equipment attachment and body motion need separate sampling. |
 | Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. Fia and the 285 current townsfolk recipes need one rig view for a cold idle still. Alice v2 prepares only the clip views named by the portrait poses. Studio uses the family sheet recipe for exact Fia and Alice poses. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check other named products when a profile finds unused views or another full preparation step. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
 | Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks share a target and motion. Fia's three forms share a body and keep their catalog identities. Both Gallus looks share the limb model and common choreography. These looks have renderable references. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
@@ -457,6 +457,18 @@ follow the current evaluator. Compute the pose once per requested sample and
 consume it for artwork, body-rig products, socket transforms, and previews.
 Keep logical (unscaled) coordinates separate from output raster size, and do not
 make procedural targets manufacture irrelevant joints or geometry.
+
+**Round cast pose evaluation, 2026-12-01.** The round cast uses the
+shared spatial solver with its own reach margins. The pose supplies
+limb joints to the figure, its equipment, and its alternate views.
+All three Ninja Heavy looks grip the club at the solved wrist.
+Evil Heavy, Evil Zombie, and the Failed Prototype put their fittings
+on the solved limbs. Evil Zombie's torn sleeve points toward the
+authored wrist goal. Georg Canter's front and side art use the same
+front legs. Admiral Grass Hopper's body sets its rear knee pole once.
+All 352 turn views across 44 looks and 144 publication files match.
+All six bundles pass deep verification and reuse. All 64 maintained
+stills match and keep their lineage references.
 
 Compose locomotion, action, expression and secondary motion with explicit channel
 ownership and deterministic precedence. Keep motion time, playback rate, phase,
@@ -933,7 +945,10 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    in two families when it agrees. Compare the emitted frames or products.
    Exit when the duplicate is gone or the reason for each behavior is
    recorded. Use published effects to check the stroke and layer
-   semantics of each local painter.
+   semantics of each local painter. Compare the Robot and Runge-Kutta
+   Duo bend hints and tip placement. Both point the lower bone toward
+   the goal from the solved joint. `two_bone_ik_points` gives the
+   clamped tip on the line from the root to the goal.
 2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
    Shark and Lampy Rider now use the same rigid attachment frame.
    Roo and Cactus Cat use it for their tail sections. Fia's waist panels

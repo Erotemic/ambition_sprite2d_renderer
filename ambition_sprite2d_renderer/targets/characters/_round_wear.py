@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from types import SimpleNamespace
 from typing import Callable, Optional, Sequence, Tuple
 
 import numpy as np
@@ -26,6 +27,7 @@ from . import _person_round as O
 from ._ai_era_kit import RGBA, Kit, WHITE
 
 Vec = Tuple[float, float, float]
+PointSource = Vec | Callable[[SimpleNamespace], Vec]
 
 
 # ---- Features ----------------------------------------------------------------
@@ -580,34 +582,43 @@ class Mane:
         return mane(K, [tuple(np.asarray(head) + p) for p in self.points], self.width, self.colour, self.dark, back_width=self.back_width, lead=self.lead)
 
 
+def _body_point(source: PointSource, joints: SimpleNamespace) -> Vec:
+    return source(joints) if callable(source) else source
+
+
 @dataclass(frozen=True)
 class Prop:
-    """A thing carried on the body (a staff across the back): ``make(length)``
-    drawn from ``foot`` to ``head``, body-space points (``prop``)."""
+    """Draw ``make(length)`` from ``foot`` to ``head`` in body space.
+
+    Each endpoint can be a fixed point or a function of the evaluated pose.
+    """
 
     name: str
-    foot: Vec
-    head: Vec
+    foot: PointSource
+    head: PointSource
     make: Callable[[int], object]
     lead: float = 0.0
 
     def piece(self, K: Kit, J, head: Vec) -> O.Drawn:
-        return prop(K, self.name, self.foot, self.head, self.make, lead=self.lead)
+        return prop(K, self.name, _body_point(self.foot, J), _body_point(self.head, J),
+                    self.make, lead=self.lead)
 
 
 @dataclass(frozen=True)
 class Pinned:
-    """A piece of the character's own art pinned at a 3D point (body space):
-    ``make()`` (a hand that holds a blanket shut). It is mirrored in the
-    views from the left."""
+    """Draw ``make()`` at a fixed or posed body-space point.
+
+    Mirror the artwork in views from the left.
+    """
 
     name: str
-    at: Vec
+    at: PointSource
     make: Callable[[], object]
     lead: float = 0.0
 
     def piece(self, K: Kit, J, head: Vec) -> O.Sprite:
-        return O.Sprite(self.name, tuple(self.at), lambda view, far: (self.make(), 0.0, O.facing(view) < 0.0), lead=self.lead)
+        return O.Sprite(self.name, tuple(_body_point(self.at, J)),
+                        lambda view, far: (self.make(), 0.0, O.facing(view) < 0.0), lead=self.lead)
 
 
 @dataclass(frozen=True)

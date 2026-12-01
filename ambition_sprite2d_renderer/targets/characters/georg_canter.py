@@ -782,25 +782,21 @@ def _hind(near: bool):
     tag = "near" if near else "far"
     floor = X.b.hip_up - X.b.ankle_up
 
-    def joints():
-        root = (side * _HIND_SIDE, -2.0, _HIND_ROOT)
-        ankle = (side * _HIND_SIDE, floor, _HIND_ROOT + 3.0)
-        hock, ankle = O.two_bone(root, ankle, HIND_UPPER, HIND_LOWER, (0.0, 0.0, -1.0))
-        return root, hock, ankle
+    root = (side * _HIND_SIDE, -2.0, _HIND_ROOT)
+    ankle = (side * _HIND_SIDE, floor, _HIND_ROOT + 3.0)
+    pose = C.solve_limb(root, ankle, HIND_UPPER, HIND_LOWER, (0.0, 0.0, -1.0))
 
     def leg(K_, J, head):
-        root, hock, ankle = joints()
-
         def bones(pts, near_):
             upper = HORSE if near_ else HORSE_DARK
             lower = SOCK if near_ else SOCK_DARK
             return [(pts[0], pts[1], lambda edge, n: R.bone(K, f"hind_{tag}_0", n, 9.6, 6.0, upper, edge)),
                     (pts[1], pts[2], lambda edge, n: R.bone(K, f"hind_{tag}_1", n, 4.8, 3.8, lower, edge))]
 
-        return C.limb_piece(K, f"hind_{tag}", [root, hock, ankle], bones, anchor=hock, lead=_LEG_LEAD)
+        return C.limb_piece(K, f"hind_{tag}", pose, bones, anchor=pose.joint, lead=_LEG_LEAD)
 
     def hoof(K_, J, head):
-        return C.shoes(f"hind_{tag}_hoof", joints()[2], _hoof, _front_hoof, _front_hoof)
+        return C.shoes(f"hind_{tag}_hoof", pose.tip, _hoof, _front_hoof, _front_hoof)
 
     return [("horse", _Made(leg)), ("horse", _Made(hoof))]
 
@@ -880,8 +876,7 @@ class _CentaurBody(C.PersonBody):
         # From the front his front legs are under the chest of his horse, as
         # his front art paints them.
         for side in ("r", "l"):
-            knee, ankle = O.two_bone(J.hips[side], J.ankles[side], self.thigh, self.shin, (0.0, 0.0, 1.0))
-            leg = self.leg(f"front_{side}_leg", J.hips[side], knee, ankle, lead=-12.0)
+            leg = self.leg(f"front_{side}_leg", *J.legs[side], lead=-12.0)
             leg.when = _FRONT
             out[f"front_{side}_leg"] = leg
         return out

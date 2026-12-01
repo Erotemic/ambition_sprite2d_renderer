@@ -6,6 +6,8 @@ things)."""
 from __future__ import annotations
 
 import importlib
+from dataclasses import replace
+import math
 
 import numpy as np
 import pytest
@@ -61,3 +63,33 @@ def test_a_true_left_view_is_not_the_mirror_of_the_right(who):
     body = np.asarray(right.getchannel("A")) > 16
     # Measured 2026-10-25 (Hylbert): 417 of his 2658 pixels.
     assert differs.sum() > 0.05 * body.sum()
+
+
+def test_held_club_uses_the_reachable_wrist_in_each_look():
+    for look in ("ninja_heavy", "ninja_heavy_eye_band", "ninja_heavy_bare_arms"):
+        original = _round(f"ninja_heavy:{look}")
+        goal = (0., -25., 1000.)
+        hand = replace(original.stance.hands["r"], at=goal)
+        stance = replace(original.stance, hands={**original.stance.hands, "r": hand})
+        posed = replace(original, stance=stance)
+
+        parts = {part.name: part for part in posed.figure().parts}
+        wrist = parts["r_arm"].joints[-1]
+        assert math.dist(wrist, goal) > posed.body.upper + posed.body.fore
+        assert parts["club"].joints[0] == wrist
+        assert parts["club"].anchor == wrist
+
+
+def test_upper_arm_art_follows_the_edited_stance():
+    original = _round("evil_heavy")
+    hand = replace(original.stance.hands["r"], at=(0., -38., 30.))
+    stance = replace(original.stance, hands={**original.stance.hands, "r": hand})
+    pose = replace(original, stance=stance)
+
+    original_parts = {part.name: part for part in original.figure().parts}
+    parts = {part.name: part for part in pose.figure().parts}
+    emblem = parts["armband_emblem"].anchor
+    shoulder, elbow, _ = parts["r_arm"].joints
+    assert emblem != original_parts["armband_emblem"].anchor
+    assert math.dist(shoulder, emblem) + math.dist(emblem, elbow) == pytest.approx(math.dist(shoulder, elbow))
+    assert parts["armband"].anchor == pytest.approx(tuple((a + b) / 2. for a, b in zip(emblem, elbow)))

@@ -9,8 +9,8 @@ pose that keeps a separately authored ankle.
 Use `two_bone_ik_spatial` to solve a limb in three dimensions before
 projection. Supply the socket, goal, segment lengths, and pole vector.
 The pole vector points toward the bend. Project the returned joint and
-tip for the paint scopes. Hermit Crab, Mantis Shrimp, and Kappa use this
-solver for their arms and legs.
+tip for the paint scopes. Hermit Crab, Mantis Shrimp, Kappa, and the
+round cast use this solver for their arms and legs.
 Use `frame_phase` to get the sample time for a loop or one-shot row.
 Use `clamp(value)` for a value in the range zero to one. Use
 `smoothstep` for a clamped cubic ease. Pass `min_length` to `unit`
@@ -245,6 +245,12 @@ the body phase fixed.
 Hermit Crab solves each arm once per view. Depth order and paint use
 the same joints. The staff takes its offset from the claw's local frame.
 Its art sets the separate tilt of the staff.
+
+The round cast's `Round.pose()` supplies body-space sockets and the
+solved `arms` and `legs`. Use each limb's `root`, `joint`, and `tip` for
+its artwork and equipment. A `Prop` or `Pinned` point can be a function
+of this pose. The club uses the reachable wrist. A tool that needs the
+authored wrist goal can read `hand_goals`.
 
 The Train Robber's robot uses a local scarf angle from its pose. The
 head supplies the scarf socket in both facings. Its gripper supplies

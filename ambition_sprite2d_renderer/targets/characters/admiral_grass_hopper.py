@@ -558,9 +558,7 @@ class _HopperBody(C.PersonBody):
     """Her body in the round: as any person's, but each knee is behind her,
     as a grasshopper's is."""
 
-    def leg(self, name, hip, knee, ankle):
-        knee, _ = O.two_bone(hip, ankle, self.thigh, self.shin, (0.0, 0.0, -1.0))
-        return super().leg(name, hip, knee, ankle)
+    knee_pole = (0.0, 0.0, -1.0)
 
 
 # Her head from the side, drawn as the cast draws a head in the numbers of a

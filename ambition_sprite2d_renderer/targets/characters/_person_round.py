@@ -332,22 +332,6 @@ def cone(base: Vec, tip: Vec, radius: float, paint: Paint, rows: int = 4, cols: 
     return _grid(pts, uv, paint, b)
 
 
-def two_bone(root: Vec, target: Vec, first: float, second: float, pole: Vec) -> Tuple[np.ndarray, np.ndarray]:
-    """The middle joint and the end of a limb of two bones from ``root``
-    toward ``target``, bent toward ``pole``."""
-    r, t = np.asarray(root, float), np.asarray(target, float)
-    d = t - r
-    dist = float(np.linalg.norm(d))
-    w = d / max(dist, 1e-9)
-    span = max(abs(first - second) + 0.05, min(first + second - 0.05, dist))
-    along = (first * first - second * second + span * span) / (2.0 * span)
-    off = math.sqrt(max(0.0, first * first - along * along))
-    p = np.asarray(pole, float)
-    p = p - (p @ w) * w
-    p /= max(float(np.linalg.norm(p)), 1e-9)
-    return r + w * along + p * off, r + w * span
-
-
 # ---- Parts -------------------------------------------------------------------
 
 

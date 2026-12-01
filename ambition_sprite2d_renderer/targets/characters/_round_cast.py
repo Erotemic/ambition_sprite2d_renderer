@@ -33,11 +33,12 @@ import math
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Callable, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple, Union
 
 import numpy as np
 from PIL import Image
 
+from ...authoring.rig import lerp_tuple, two_bone_ik_spatial
 from . import _person_round as O
 from ._ai_era_kit import Kit
 
@@ -182,6 +183,7 @@ class Body:
     fore: float
     thigh: float
     shin: float
+    knee_pole: Vec = (0.0, 0.0, 1.0)
 
     def joints(self, stagger: float = 0.0) -> SimpleNamespace:
         raise NotImplementedError
@@ -713,6 +715,23 @@ class Stance:
     stagger: float = 0.0
 
 
+class LimbPose(NamedTuple):
+    root: Vec
+    joint: Vec
+    tip: Vec
+
+    def upper_point(self, t: float) -> Vec:
+        """Get the point at fraction t along the first segment."""
+        return lerp_tuple(self.root, self.joint, t)
+
+
+def solve_limb(root: Vec, goal: Vec, first: float, second: float, pole: Vec) -> LimbPose:
+    """Solve a round limb with the cast's reach margins."""
+    joint, tip = two_bone_ik_spatial(root, goal, first, second, pole,
+                                     fold_margin=0.05, extension_margin=0.05)
+    return LimbPose(root, joint, tip)
+
+
 @dataclass
 class Round:
     """A person in the round."""
@@ -722,9 +741,23 @@ class Round:
     look: Look
     stance: Stance = field(default_factory=Stance)
 
+    def pose(self) -> SimpleNamespace:
+        """Evaluate body sockets and limb poses for the figure and its fittings."""
+        body, stance = self.body, self.stance
+        joints = body.joints(stance.stagger)
+        arms, legs, hands, hand_goals = {}, {}, {}, {}
+        for side, near in (("r", True), ("l", False)):
+            hand = stance.hands.get(side, Hand(l=-6.0 if near else 6.0))
+            goal = hand.at if hand.at is not None else joints.wrist(near, hand.l)
+            arms[side] = solve_limb(joints.shoulders[side], goal, body.upper, body.fore, hand.pole)
+            legs[side] = solve_limb(joints.hips[side], joints.ankles[side], body.thigh, body.shin, body.knee_pole)
+            hands[side] = hand
+            hand_goals[side] = goal
+        return SimpleNamespace(**vars(joints), arms=arms, legs=legs, hands=hands, hand_goals=hand_goals)
+
     def figure(self) -> O.Figure:
-        body, look, stance = self.body, self.look, self.stance
-        J = body.joints(stance.stagger)
+        body, look = self.body, self.look
+        J = self.pose()
         own = body.own(J)
         def unless(name: str):
             return not_in(getattr(own.get(name), "when", None))
@@ -750,15 +783,13 @@ class Round:
         parts += list(own.values())
         parts.append(body.neck(J.neck, J.throat))
         for side, near in (("r", True), ("l", False)):
-            hand = stance.hands.get(side, Hand(l=-6.0 if near else 6.0))
-            target = hand.at if hand.at is not None else J.wrist(near, hand.l)
-            elbow, wrist = O.two_bone(J.shoulders[side], target, body.upper, body.fore, hand.pole)
-            knee, ankle = O.two_bone(J.hips[side], J.ankles[side], body.thigh, body.shin, (0.0, 0.0, 1.0))
+            hand = J.hands[side]
+            arm_pose, leg_pose = J.arms[side], J.legs[side]
             if hand.inside is not True:
-                arm = body.arm(f"{side}_arm", J.shoulders[side], elbow, wrist, hand.mode or body.hand_mode(near))
+                arm = body.arm(f"{side}_arm", *arm_pose, hand.mode or body.hand_mode(near))
                 arm.when = not_in(hand.inside or None)
                 parts.append(arm)
-            parts += [body.leg(f"{side}_leg", J.hips[side], knee, ankle), body.shoes(f"{side}_shoe", ankle)]
+            parts += [body.leg(f"{side}_leg", *leg_pose), body.shoes(f"{side}_shoe", leg_pose.tip)]
         return O.Figure(parts, body.frame, body.cx, body.ground, body.hip_up, trunk=(0.0, -20.0, 0.4))
 
     def draw(self, view: Union[str, O.View]) -> Image.Image:
