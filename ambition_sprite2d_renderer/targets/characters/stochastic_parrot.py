@@ -27,7 +27,7 @@ from PIL import Image, ImageColor, ImageDraw
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.common_draw import draw_capsule
-from ...authoring.rig import add, clamp, ease_in_out_sine, vec
+from ...authoring.rig import add, clamp, ease_in_out_sine, frame_phase, vec
 from ...authoring.scalar_tracks import Channel, Clip
 from ...authoring.skeleton import (
     BoneWorld,
@@ -41,6 +41,7 @@ from ...authoring.skeleton import (
 )
 from ambition_sprite2d_renderer.core.draw import blending_draw
 from ...authoring.sheet_build import build_sheet, write_canonical
+from ._stochastic_parrot_family import CORE_ROWS, LOOPS, TURN_ANIMATIONS
 
 Color = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -55,21 +56,8 @@ LEG_U, LEG_L = 12.0, 9.0
 WING_U, WING_L = 14.0, 11.0
 OUTLINE_W = 1.2
 
-ROWS: List[Tuple[str, int, int]] = [
-    ("idle", 8, 120),
-    ("walk", 8, 95),
-    ("fly", 10, 82),
-    ("turnaround", 9, 82),
-    ("turnaround_flight", 9, 74),
-    ("dive_bomb", 9, 72),
-    ("hover_peck", 10, 68),
-    ("banked_strafe", 10, 74),
-    ("slash", 8, 76),
-    ("taunt", 10, 90),
-    ("hurt", 4, 92),
-    ("death", 8, 108),
-]
-LOOPS = {"idle", "walk", "fly", "taunt"}
+ROWS = [(name, frames, ms) for name, frames, ms, _ in CORE_ROWS]
+
 
 ACTOR_METADATA = {
     "actor": {"character_id": TARGET_NAME, "display_name": "Stochastic Parrot"},
@@ -1542,13 +1530,10 @@ def _render_turnaround_actor(frame_idx: int, nframes: int, world, params: Dict[s
 
 
 def render_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
-    if animation in LOOPS:
-        t = frame_idx / max(1, nframes)
-    else:
-        t = frame_idx / max(1, nframes - 1)
+    t = frame_phase(frame_idx, nframes, animation in LOOPS)
     img = Image.new("RGBA", (FRAME_W * SS, FRAME_H * SS), (0, 0, 0, 0))
     world, params = _solve(animation, t)
-    if animation in {"turnaround", "turnaround_flight"}:
+    if animation in TURN_ANIMATIONS:
         actor, mirrored = _render_turnaround_actor(frame_idx, nframes, world, params)
     else:
         actor, mirrored = _render_side_actor(world, params), params.get("turn_flip", 0.0) > 0.5

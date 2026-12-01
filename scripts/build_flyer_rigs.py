@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import math
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Dict, List, Tuple
 
@@ -41,7 +41,7 @@ if str(ROOT) not in sys.path:
 
 from ambition_sprite2d_renderer.authoring.surface_gait import sample_step  # noqa: E402
 from ambition_sprite2d_renderer.rigbuild import bird as B  # noqa: E402
-from ambition_sprite2d_renderer.rigbuild.bird import Pose, eyes, flap, track, wings  # noqa: E402
+from ambition_sprite2d_renderer.rigbuild.bird import Pose, eyes, track, wings  # noqa: E402
 
 PKG = ROOT / "ambition_sprite2d_renderer"
 CENTER_X, GROUND_Y = 256.0, 416.0
@@ -90,14 +90,10 @@ class Flyer:
     death_shift: float = 0.0
 
 
-#: The game holds ``notice`` while a bird first sees its foe, and ``windup``
-#: over the tell before its dive (and over a swing's startup). Both loop on
-#: the game's clock, so every frame is the whole pose with a shiver.
-TELL_ROWS = (("notice", 3, 120, False), ("windup", 3, 90, False))
 SMALL_ROWS = (("idle", 8, 110, True), ("walk", 6, 80, True), ("fly", 8, 56, True), ("slash", 7, 64, False),
-              ("taunt", 8, 90, True), ("hurt", 4, 92, False), ("death", 8, 108, False)) + TELL_ROWS
+              ("taunt", 8, 90, True), ("hurt", 4, 92, False), ("death", 8, 108, False)) + B.TELL_ROWS
 LARGE_ROWS = (("idle", 8, 140, True), ("walk", 8, 120, True), ("fly", 10, 100, True), ("slash", 8, 78, False),
-              ("taunt", 8, 130, True), ("hurt", 4, 92, False), ("death", 8, 108, False)) + TELL_ROWS
+              ("taunt", 8, 130, True), ("hurt", 4, 92, False), ("death", 8, 108, False)) + B.TELL_ROWS
 
 FLYERS = [
     Flyer("european_swallow", "European Swallow", (252.0, 346.0), 404.0, 14.0, -2.0, 0.25, (128, 128), (22.0, 36.0),
@@ -110,55 +106,31 @@ FLYERS = [
 ]
 
 
-def eye_at(t: float, states: List[str]) -> Pose:
-    """One eye state per drawn frame."""
-    return eyes(states[min(len(states) - 1, int(round(t * (len(states) - 1))))])
-
-
 def clips(f: Flyer) -> Dict[str, Callable[[int, int, float], Pose]]:
-    def foot(p: Pose, side: str, local) -> None:
-        B.foot_at(p, side, local, body_origin=f.body, center_x=CENTER_X, ankle_y=f.ankle_y, pitch=30.0)
-
-    def tuck(p: Pose) -> Pose:
-        foot(p, "near", f.tuck_near)
-        foot(p, "far", f.tuck_far)
-        return p
-
-    def perched(**extra: float) -> Pose:
-        p: Pose = {"near_foot_x": f.near_x, "far_foot_x": f.far_x, "near_foot_lift": 0.0, "far_foot_lift": 0.0}
-        p.update(wings("folded"))
-        p.update(eyes("open"))
-        p.update(extra)
-        return p
-
-    def flight(t: float, *, pitch: float | None = None, beats: float | None = None) -> Pose:
-        """Level flight: the body laid forward, the head held level, the
-        tail trailing, the wings beating, the body rising on each downstroke."""
-        pitch = f.pitch if pitch is None else pitch
-        beats = f.beats if beats is None else beats
-        p: Pose = {"body": pitch, "head": -0.85 * pitch, "tail1": -0.4 * pitch, "tail2": -4.0, "jaw": 0.0}
-        p.update(flap(t, beats=beats, depth=f.depth, lift=f.lift, lag=0.08))
-        w = math.tau * t * beats
-        p["root_y"] = f.height - f.bob * math.sin(w - 0.6)
-        p["tail2"] += 3.0 * math.sin(w - 1.4)
-        p.update(wings("open"))
-        p.update(eyes("open"))
-        return tuck(p)
+    feet = B.FlightFeet(
+        body_origin=f.body, center_x=CENTER_X, ankle_y=f.ankle_y,
+        near_tuck=f.tuck_near, far_tuck=f.tuck_far,
+    )
+    flight = B.Flight(
+        pitch=f.pitch, beats=f.beats, depth=f.depth, lift=f.lift, height=f.height, bob=f.bob,
+        head_ratio=0.85, tail_ratio=0.4, tail_rest=-4.0, tail_sway=3.0, lag=0.08,
+    )
+    dart_flight = replace(flight, beats=1.0)
 
     def idle(i: int, n: int, t: float) -> Pose:
         """Perched: a breath, the head carried round and held, a blink, the tail ticking."""
         w = math.tau * t
-        p = perched()
+        p = B.perched(f.near_x, f.far_x)
         p["root_y"] = 1.5 * math.sin(w)
         p["head"] = K([0, 0, -12, -12, 8, 8, 0, 0, 0], t)
         p["tail1"] = 3.0 * math.sin(w + 0.6)
         p["tail2"] = 4.0 * math.sin(w - 0.4)
-        p.update(eye_at(t, ["open", "open", "open", "open", "open", "shut", "open", "open", "open"]))
+        p.update(B.eye_at(t, ["open", "open", "open", "open", "open", "shut", "open", "open", "open"]))
         return p
 
     def hop(i: int, n: int, t: float) -> Pose:
         """A small bird on the ground hops: both feet leave it together."""
-        p = perched()
+        p = B.perched(f.near_x, f.far_x)
         up = math.sin(math.pi * t)
         p["root_y"] = -16.0 * up
         p["near_foot_lift"] = p["far_foot_lift"] = 16.0 * up
@@ -169,7 +141,7 @@ def clips(f: Flyer) -> Dict[str, Callable[[int, int, float], Pose]]:
 
     def step(i: int, n: int, t: float) -> Pose:
         """A big bird on foot: a rocking waddle, its head low."""
-        p = perched()
+        p = B.perched(f.near_x, f.far_x)
         nx, nl, npitch = sample_step(t, f.near_x + 2.0, 12.0, 12.0)
         fx, fl, fpitch = sample_step(t + 0.5, f.far_x + 2.0, 12.0, 12.0)
         p.update(near_foot_x=nx, near_foot_lift=nl, near_foot_pitch=npitch,
@@ -183,12 +155,12 @@ def clips(f: Flyer) -> Dict[str, Callable[[int, int, float], Pose]]:
         return p
 
     def fly(i: int, n: int, t: float) -> Pose:
-        return flight(t)
+        return feet.tuck(flight.sample(t))
 
     def dart(i: int, n: int, t: float) -> Pose:
         """The swallow's strike: it tips up, folds its wings back and goes
         in beak first, then throws them open to stop."""
-        p = flight(t, beats=1.0)
+        p = dart_flight.sample(t)
         p["root_x"] = K([0, -14, 6, 30, 34, 16, 0], t)
         p["root_y"] = f.height + K([0, -10, -2, 6, 6, 0, 0], t)
         p["body"] = f.pitch + K([0, -18, 8, 14, 10, 4, 0], t)
@@ -198,8 +170,8 @@ def clips(f: Flyer) -> Dict[str, Callable[[int, int, float], Pose]]:
         p["far_wing"] = K([-34, -8, -100, -118, -54, -26, -34], t)
         p["far_hand"] = K([0, -14, 20, 26, 0, -8, 0], t)
         p["jaw"] = K([0, 8, 14, 4, 8, 2, 0], t)
-        tuck(p)
-        p.update(eye_at(t, ["open", "angry", "angry", "angry", "angry", "open", "open"]))
+        feet.tuck(p)
+        p.update(B.eye_at(t, ["open", "angry", "angry", "angry", "angry", "open", "open"]))
         p["fx.speed"] = K([0, 0, 0.8, 1, 0.4, 0, 0], t)
         p["fx.peck"] = K([0, 0, 0, 1, 0.6, 0, 0], t)
         return p
@@ -207,7 +179,7 @@ def clips(f: Flyer) -> Dict[str, Callable[[int, int, float], Pose]]:
     def tear(i: int, n: int, t: float) -> Pose:
         """The vulture's strike, on the wing: its wings thrown up to stop, its
         bare neck reached down and its beak snapped shut on its prey."""
-        p = flight(t)
+        p = flight.sample(t)
         p["root_x"] = K([0, -10, -4, 12, 16, 12, 4, 0], t)
         p["root_y"] = f.height + K([0, -8, -4, 6, 8, 4, 0, 0], t)
         p["body"] = f.pitch + K([0, -20, -6, 12, 14, 8, 2, 0], t)
@@ -217,14 +189,14 @@ def clips(f: Flyer) -> Dict[str, Callable[[int, int, float], Pose]]:
         p["near_hand"] = K([0, -22, -26, -10, 12, 16, 8, 0], t)
         p["far_wing"] = K([-42, 2, 8, -16, -60, -84, -60, -42], t)
         p["far_hand"] = K([0, -18, -22, -10, 10, 14, 8, 0], t)
-        tuck(p)
-        p.update(eye_at(t, ["open", "angry", "angry", "angry", "angry", "angry", "open", "open"]))
+        feet.tuck(p)
+        p.update(B.eye_at(t, ["open", "angry", "angry", "angry", "angry", "angry", "open", "open"]))
         p["fx.peck"] = K([0, 0, 0, 1, 0.6, 0, 0, 0], t)
         return p
 
     def chirp(i: int, n: int, t: float) -> Pose:
         """Perched, it sings: its beak wide, its throat going, its wings flicked."""
-        p = perched()
+        p = B.perched(f.near_x, f.far_x)
         sing = K([0, 1, 0.3, 1, 0.3, 1, 0.2, 0, 0], t)
         p["root_y"] = -3.0 * sing
         p["body"] = -8.0 * sing
@@ -238,7 +210,7 @@ def clips(f: Flyer) -> Dict[str, Callable[[int, int, float], Pose]]:
     def spread(i: int, n: int, t: float) -> Pose:
         """The vulture in the sun: its wings opened wide and held, its neck
         out, a hiss."""
-        p = perched()
+        p = B.perched(f.near_x, f.far_x)
         out = K([0, 0.5, 1, 1, 1, 1, 0.6, 0.2, 0], t)
         p.update(wings("open") if 0.08 < t < 0.92 else wings("folded"))
         p["body"] = -6.0 * out
@@ -253,7 +225,7 @@ def clips(f: Flyer) -> Dict[str, Callable[[int, int, float], Pose]]:
 
     def hurt(i: int, n: int, t: float) -> Pose:
         """Knocked back with a burst of feathers, wings flung, then gathering."""
-        p = perched()
+        p = B.perched(f.near_x, f.far_x)
         p["root_x"] = K([-14, -20, -12, -4], t)
         p["root_y"] = K([-8, -4, 0, 0], t)
         p["body"] = K([-20, -26, -12, -4], t)
@@ -268,7 +240,7 @@ def clips(f: Flyer) -> Dict[str, Callable[[int, int, float], Pose]]:
         p["far_hand"] = K([-30, -24, -20, -20], t)
         for side, x in (("near", f.near_x), ("far", f.far_x)):
             p[f"{side}_foot_x"] = x + 0.6 * p["root_x"]
-        p.update(eye_at(t, ["shut", "shut", "angry", "angry"]))
+        p.update(B.eye_at(t, ["shut", "shut", "angry", "angry"]))
         p["fx.hit"] = K([1, 0.4, 0, 0], t)
         p["fx.feathers"] = K([0.6, 1, 0.7, 0.3], t)
         return p
@@ -276,7 +248,7 @@ def clips(f: Flyer) -> Dict[str, Callable[[int, int, float], Pose]]:
     def death(i: int, n: int, t: float) -> Pose:
         """Struck, flung up and over in a spray of feathers, down on its back
         with its feet in the air."""
-        p = perched()
+        p = B.perched(f.near_x, f.far_x)
         p.update(wings("open"))
         p["root_x"] = K([-6, -10, -12, -8, 0, 0, 0, 0], t) + f.death_shift * K([0.3, 1, 1, 0.6, 0.2, 0.2, 0.2, 0.2], t)
         p["root_y"] = K([-8, -40, -46, f.lie * 0.2, f.lie, f.lie - 8, f.lie, f.lie], t)
@@ -293,41 +265,33 @@ def clips(f: Flyer) -> Dict[str, Callable[[int, int, float], Pose]]:
         legs = f.ankle_y - f.body[1]
         for side, x, local in (("near", f.near_x, (f.tuck_near[0] + 4.0, 0.95 * legs)),
                                ("far", f.far_x, (f.tuck_far[0] + 2.0, 0.92 * legs))):
-            foot(p, side, local)
+            feet.place(p, side, local)
             if up < 1.0:
                 p[f"{side}_foot_x"] = x * (1 - up) + p[f"{side}_foot_x"] * up
                 p[f"{side}_foot_lift"] = p[f"{side}_foot_lift"] * up
         if t > 0.36:
             p.update(wings("folded"))
-        p.update(eye_at(t, ["shut", "shut", "shut", "dead", "dead", "dead", "dead", "dead"]))
+        p.update(B.eye_at(t, ["shut", "shut", "shut", "dead", "dead", "dead", "dead", "dead"]))
         p["fx.hit"] = K([1, 0.3, 0, 0, 0, 0, 0, 0], t)
         p["fx.feathers"] = K([0.6, 1, 1, 0.6, 0.3, 0.1, 0, 0], t)
         p["fx.dust"] = K([0, 0, 0, 0, 1, 0.6, 0.2, 0], t)
         p["fx.drift"] = K([0, 0, 0, 0.3, 0.6, 0.8, 1, 1], t)
         return p
 
-    def hold(t: float) -> Pose:
-        """Held in the air on raised wings (no beat), feet tucked."""
-        p = flight(0.0)
-        p["root_y"] = f.height
-        return p
-
     def notice(i: int, n: int, t: float) -> Pose:
         """It has seen its foe: pulled up short in the air, the wings flung
         up high, the head snapped round and down onto the foe, the tail
         fanned."""
-        shiver = K([0, 1, -1], t)
-        p = hold(t)
+        shiver = B.tell_shiver(t)
+        p = flight.hold()
         p["root_x"] = -6.0
         p["body"] = f.pitch - 22.0
         p["head"] = -0.85 * p["body"] + 14.0 + shiver
         p["jaw"] = 8.0
         p["tail1"] = 14.0
         p["tail2"] = 6.0
-        for side, k in (("near", 1.0), ("far", 0.9)):
-            p[f"{side}_wing"] = k * (8.0 + 3.0 * shiver)
-            p[f"{side}_hand"] = -10.0 - 2.0 * shiver
-        tuck(p)
+        p.update(B.tell_wings(shiver, wing=8.0, hand=-10.0))
+        feet.tuck(p)
         p.update(eyes("open"))
         return p
 
@@ -336,8 +300,8 @@ def clips(f: Flyer) -> Dict[str, Callable[[int, int, float], Pose]]:
         nose-down at the foe below, the wings flared up and back (a swallow
         sweeps them back; the vulture mantles them high with its bare neck
         drawn in), the beak readied."""
-        shiver = K([0, 1, -1], t)
-        p = hold(t)
+        shiver = B.tell_shiver(t)
+        p = flight.hold()
         if f.attack == "dart":
             p["root_x"] = -8.0
             p["body"] = f.pitch + 28.0
@@ -355,10 +319,8 @@ def clips(f: Flyer) -> Dict[str, Callable[[int, int, float], Pose]]:
             p["tail1"] = -16.0
             p["tail2"] = -6.0
             wing, hand = 10.0, -26.0
-        for side, k in (("near", 1.0), ("far", 0.9)):
-            p[f"{side}_wing"] = k * (wing + 3.0 * shiver)
-            p[f"{side}_hand"] = hand - 2.0 * shiver
-        tuck(p)
+        p.update(B.tell_wings(shiver, wing=wing, hand=hand))
+        feet.tuck(p)
         p.update(eyes("angry"))
         return p
 

@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import math
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Callable, Dict, List
 
@@ -38,7 +39,8 @@ if str(ROOT) not in sys.path:
 
 from ambition_sprite2d_renderer.authoring.surface_gait import sample_step  # noqa: E402
 from ambition_sprite2d_renderer.rigbuild import bird as B  # noqa: E402
-from ambition_sprite2d_renderer.rigbuild.bird import Pose, eyes, flap, track, wings  # noqa: E402
+from ambition_sprite2d_renderer.rigbuild.bird import Pose, eyes, track, wings  # noqa: E402
+from ambition_sprite2d_renderer.targets.characters._stochastic_parrot_family import CORE_ROWS, TURN_ROWS  # noqa: E402
 
 PKG = ROOT / "ambition_sprite2d_renderer"
 DATA = PKG / "data" / "characters" / "stochastic_parrot_v2"
@@ -55,66 +57,19 @@ TUCK_NEAR, TUCK_FAR = (40.0, 52.0), (26.0, 50.0)
 HOP = [0, 8, -20, -34, -38, -34, -20, 6, 0]
 
 #: (row, frames, ms, loops): the contract the game already reads.
-ROWS = [
-    ("idle", 8, 120, True),
-    ("walk", 8, 95, True),
-    ("fly", 10, 82, True),
-    ("turnaround", 9, 82, False),
-    ("turnaround_flight", 9, 74, False),
-    ("dive_bomb", 9, 72, False),
-    ("hover_peck", 10, 68, False),
-    ("banked_strafe", 10, 74, False),
-    ("slash", 8, 76, False),
-    ("taunt", 10, 90, True),
-    ("hurt", 4, 92, False),
-    ("death", 8, 108, False),
-    # The game holds ``notice`` while it first sees its foe, and ``windup``
-    # over the tell before its dive (and over a swing's startup). Both loop
-    # on the game's clock, so every frame is the whole pose with a shiver.
-    ("notice", 3, 120, False),
-    ("windup", 3, 90, False),
-]
+ROWS = [*CORE_ROWS, *B.TELL_ROWS]
 
 K = track
 
 
-def foot(p: Pose, side: str, local) -> None:
-    B.foot_at(p, side, local, body_origin=BODY, center_x=CENTER_X, ankle_y=ANKLE_Y, pitch=30.0)
-
-
-def tuck(p: Pose) -> Pose:
-    foot(p, "near", TUCK_NEAR)
-    foot(p, "far", TUCK_FAR)
-    return p
-
-
-def perched(**extra: float) -> Pose:
-    p: Pose = {"near_foot_x": NEAR_X, "far_foot_x": FAR_X, "near_foot_lift": 0.0, "far_foot_lift": 0.0}
-    p.update(wings("folded"))
-    p.update(eyes("open"))
-    p.update(extra)
-    return p
-
-
-def eye_at(t: float, frames: int, states: List[str]) -> Pose:
-    """One eye state per drawn frame."""
-    i = min(len(states) - 1, int(round(t * (len(states) - 1))))
-    del frames
-    return eyes(states[i])
-
-
-def flight(t: float, *, beats: float = 1.0, pitch: float = 36.0, depth: float = 140.0, lift: float = -18.0,
-           height: float = -44.0, bob: float = 8.0) -> Pose:
-    """Level flight: the body pitched forward, the head held level, the tail
-    trailing, the wings beating, the body rising on each downstroke."""
-    p: Pose = {"body": pitch, "head": -0.8 * pitch, "tail1": -0.5 * pitch, "tail2": -6.0, "jaw": 4.0}
-    p.update(flap(t, beats=beats, depth=depth, lift=lift))
-    w = math.tau * t * beats
-    p["root_y"] = height - bob * math.sin(w - 0.6)
-    p["tail2"] += 4.0 * math.sin(w - 1.4)
-    p.update(wings("open"))
-    p.update(eyes("open"))
-    return tuck(p)
+FEET = B.FlightFeet(
+    body_origin=BODY, center_x=CENTER_X, ankle_y=ANKLE_Y,
+    near_tuck=TUCK_NEAR, far_tuck=TUCK_FAR,
+)
+FLIGHT = B.Flight(
+    pitch=36.0, depth=140.0, lift=-18.0, height=-44.0, bob=8.0,
+    head_ratio=0.8, tail_ratio=0.5, tail_rest=-6.0, tail_sway=4.0, jaw=4.0,
+)
 
 
 # --- rows ---------------------------------------------------------------------------
@@ -124,21 +79,21 @@ def idle(i: int, n: int, t: float) -> Pose:
     """Perched and restless: breathing, a curious head cock, a mutter, a
     blink, the tail ticking."""
     w = math.tau * t
-    p = perched()
+    p = B.perched(NEAR_X, FAR_X)
     p["root_y"] = 3.0 * math.sin(w)
     p["body"] = -1.5 * math.sin(w)
     p["head"] = K([0, -4, -14, -14, 0, 10, 10, 2, 0], t)
     p["jaw"] = K([2, 2, 2, 12, 2, 2, 9, 2, 2], t)
     p["tail1"] = 3.0 * math.sin(w + 0.6)
     p["tail2"] = 5.0 * math.sin(w - 0.4)
-    p.update(eye_at(t, n, ["open", "open", "open", "open", "shut", "open", "open", "open", "open"]))
+    p.update(B.eye_at(t, ["open", "open", "open", "open", "shut", "open", "open", "open", "open"]))
     return p
 
 
 def walk(i: int, n: int, t: float) -> Pose:
     """A parrot's waddle: short steps, the body rocking onto each foot, the
     head bobbing with the stride, the tail swinging against it."""
-    p = perched()
+    p = B.perched(NEAR_X, FAR_X)
     nx, nl, npitch = sample_step(t, NEAR_X + 4.0, 14.0, 14.0)
     fx, fl, fpitch = sample_step(t + 0.5, FAR_X + 4.0, 14.0, 14.0)
     p.update(near_foot_x=nx, near_foot_lift=nl, near_foot_pitch=npitch,
@@ -153,14 +108,18 @@ def walk(i: int, n: int, t: float) -> Pose:
     return p
 
 
+TURN_FLIGHT = replace(FLIGHT, beats=2.0, pitch=24.0, height=-40.0)
+HOVER_FLIGHT = replace(FLIGHT, beats=3.0, pitch=16.0, depth=110.0, lift=-10.0, height=-36.0, bob=5.0)
+
+
 def fly(i: int, n: int, t: float) -> Pose:
-    return flight(t)
+    return FEET.tuck(FLIGHT.sample(t))
 
 
 def turnaround(i: int, n: int, t: float) -> Pose:
     """The side frames of a hop-turn: crouch, (the three-quarter and front
     rigs turn), land facing the other way (drawn mirrored) and settle."""
-    p = perched()
+    p = B.perched(NEAR_X, FAR_X)
     p["root_y"] = K(HOP, t)
     p["body"] = K([0, 8, 0, 0, 0, 0, 0, -6, 0], t)
     p["head"] = K([0, 10, 0, 0, 0, 0, 0, -8, 0], t)
@@ -173,14 +132,13 @@ def turnaround(i: int, n: int, t: float) -> Pose:
 
 
 def turnaround_flight(i: int, n: int, t: float) -> Pose:
-    p = flight(t, beats=2.0, pitch=24.0, height=-40.0)
-    return p
+    return FEET.tuck(TURN_FLIGHT.sample(t))
 
 
 def dive_bomb(i: int, n: int, t: float) -> Pose:
     """Climb and flare with a shriek, fold the wings and stoop nose-first,
     then throw the wings open and rake with the talons at the bottom."""
-    p = flight(t, beats=1.0)
+    p = FLIGHT.sample(t)
     p["root_x"] = K([0, -18, -10, 10, 30, 44, 46, 30, 14], t)
     p["root_y"] = K([-50, -76, -64, -36, -14, -10, -18, -36, -46], t)
     p["body"] = K([24, -12, 58, 78, 70, 4, -4, 18, 28], t)
@@ -194,12 +152,11 @@ def dive_bomb(i: int, n: int, t: float) -> Pose:
     p["far_wing"] = K([-30, 10, -50, -58, -54, -120, -30, -100, -20], t)
     p["far_hand"] = K([0, -20, -36, -40, -36, 14, -10, 12, 0], t)
     p["jaw"] = K([4, 26, 6, 4, 10, 22, 14, 6, 4], t)
-    tuck(p)
     # The talons come forward for the strike.
     reach = K([0, 0, 0, 0, 0.4, 1, 0.8, 0.2, 0], t)
-    foot(p, "near", (TUCK_NEAR[0] + 46 * reach, TUCK_NEAR[1] + 4 * reach))
-    foot(p, "far", (TUCK_FAR[0] + 38 * reach, TUCK_FAR[1] + 8 * reach))
-    p.update(eye_at(t, n, ["open", "angry", "angry", "angry", "angry", "angry", "angry", "open", "open"]))
+    FEET.place(p, "near", (TUCK_NEAR[0] + 46 * reach, TUCK_NEAR[1] + 4 * reach))
+    FEET.place(p, "far", (TUCK_FAR[0] + 38 * reach, TUCK_FAR[1] + 8 * reach))
+    p.update(B.eye_at(t, ["open", "angry", "angry", "angry", "angry", "angry", "angry", "open", "open"]))
     p["fx.speed"] = K([0, 0, 0.5, 1, 1, 0.3, 0, 0, 0], t)
     p["fx.squawk"] = K([0, 1, 0.4, 0, 0, 0, 0, 0, 0], t)
     p["fx.strike"] = K([0, 0, 0, 0, 0, 1, 0.5, 0, 0], t)
@@ -209,14 +166,14 @@ def dive_bomb(i: int, n: int, t: float) -> Pose:
 
 def hover_peck(i: int, n: int, t: float) -> Pose:
     """Hovering on fast beats, two pecks: a short one, then a big one."""
-    p = flight(t, beats=3.0, pitch=16.0, depth=110.0, lift=-10.0, height=-36.0, bob=5.0)
+    p = HOVER_FLIGHT.sample(t)
     p["root_x"] = K([0, -10, 18, 10, -14, 30, 32, 16, 4, 0], t)
     p["body"] = K([14, 4, 30, 22, 0, 36, 34, 22, 16, 14], t)
     p["head"] = K([-12, -34, 26, 8, -40, 34, 30, 6, -10, -12], t)
     p["jaw"] = K([4, 30, 0, 6, 34, 0, 2, 6, 4, 4], t)
     p["tail1"] = K([-6, 4, -16, -10, 6, -20, -20, -12, -8, -6], t)
-    tuck(p)
-    p.update(eye_at(t, n, ["open", "angry", "angry", "angry", "angry", "angry", "angry", "open", "open", "open"]))
+    FEET.tuck(p)
+    p.update(B.eye_at(t, ["open", "angry", "angry", "angry", "angry", "angry", "angry", "open", "open", "open"]))
     p["fx.peck"] = K([0, 0, 1, 0.2, 0, 1, 0.6, 0, 0, 0], t)
     p["fx.peck_big"] = K([0, 0, 0, 0, 0, 1, 0.6, 0, 0, 0], t)
     return p
@@ -225,7 +182,7 @@ def hover_peck(i: int, n: int, t: float) -> Pose:
 def banked_strafe(i: int, n: int, t: float) -> Pose:
     """Bank in (the near wing dropped, the far one high: the bird rolled
     toward the viewer), rake low across with the talons, bank out."""
-    p = flight(t, beats=1.0, pitch=36.0)
+    p = FLIGHT.sample(t)
     bank = K([0, 0.6, 1, 1, 1, 1, 1, 0.7, 0.2, 0], t)
     p["root_x"] = K([0, -30, -24, -10, 6, 22, 34, 30, 16, 0], t)
     p["root_y"] = K([-44, -40, -26, -14, -10, -12, -18, -30, -40, -44], t)
@@ -236,11 +193,10 @@ def banked_strafe(i: int, n: int, t: float) -> Pose:
     p["far_wing"] = p["far_wing"] * (1 - bank) + bank * 12.0
     p["far_hand"] = p["far_hand"] * (1 - bank) + bank * -18.0
     p["jaw"] = K([4, 8, 18, 22, 24, 22, 18, 10, 6, 4], t)
-    tuck(p)
     rake = K([0, 0, 0.3, 1, 1, 1, 0.6, 0.1, 0, 0], t)
-    foot(p, "near", (TUCK_NEAR[0] + 30 * rake, TUCK_NEAR[1] + 30 * rake))
-    foot(p, "far", (TUCK_FAR[0] + 20 * rake, TUCK_FAR[1] + 34 * rake))
-    p.update(eye_at(t, n, ["open", "angry", "angry", "angry", "angry", "angry", "angry", "angry", "open", "open"]))
+    FEET.place(p, "near", (TUCK_NEAR[0] + 30 * rake, TUCK_NEAR[1] + 30 * rake))
+    FEET.place(p, "far", (TUCK_FAR[0] + 20 * rake, TUCK_FAR[1] + 34 * rake))
+    p.update(B.eye_at(t, ["open", "angry", "angry", "angry", "angry", "angry", "angry", "angry", "open", "open"]))
     p["fx.speed"] = K([0, 0.5, 1, 1, 1, 1, 0.8, 0.4, 0, 0], t)
     p["fx.rake"] = K([0, 0, 0, 0.7, 1, 1, 0.5, 0, 0, 0], t)
     return p
@@ -249,7 +205,7 @@ def banked_strafe(i: int, n: int, t: float) -> Pose:
 def slash(i: int, n: int, t: float) -> Pose:
     """A wing chop: rear back with the wing cocked behind, hop in, bring the
     spread wing over the head and down in front like a blade, land."""
-    p = perched()
+    p = B.perched(NEAR_X, FAR_X)
     p.update(wings("open"))
     p["root_x"] = K([0, -8, 6, 22, 26, 20, 8, 0], t)
     p["root_y"] = K([0, 8, -30, -22, -8, 4, 2, 0], t)
@@ -267,7 +223,7 @@ def slash(i: int, n: int, t: float) -> Pose:
     for side, x in (("near", NEAR_X), ("far", FAR_X)):
         p[f"{side}_foot_x"] = x + p["root_x"] * 0.9
         p[f"{side}_foot_lift"] = max(0.0, -p["root_y"]) * air + 10.0 * air
-    p.update(eye_at(t, n, ["open", "angry", "angry", "angry", "angry", "angry", "open", "open"]))
+    p.update(B.eye_at(t, ["open", "angry", "angry", "angry", "angry", "angry", "open", "open"]))
     # Fold the wing away once it is back at the body.
     fold = K([1, 0, 0, 0, 0, 0, 0.0, 1], t)
     p.update({"wing.open": 1.0 - fold, "wing.folded": fold})
@@ -280,7 +236,7 @@ def taunt(i: int, n: int, t: float) -> Pose:
     """The parrot's party piece: a bobbing squawk-dance, wings half open,
     the beak gabbling, a word balloon of noise."""
     w = math.tau * t
-    p = perched()
+    p = B.perched(NEAR_X, FAR_X)
     p.update(wings("open"))
     beat = 0.5 + 0.5 * math.cos(2.0 * w)
     p["root_y"] = -14.0 * (1.0 - beat)
@@ -295,7 +251,7 @@ def taunt(i: int, n: int, t: float) -> Pose:
     p["far_hand"] = -16.0 + 12.0 * math.sin(2.0 * w - 0.9)
     p["tail1"] = 10.0 * math.sin(w + 0.5)
     p["tail2"] = 12.0 * math.sin(w - 0.2)
-    p.update(eye_at(t, n, ["angry", "open", "angry", "open", "angry", "open", "angry", "open", "angry", "open", "angry"]))
+    p.update(B.eye_at(t, ["angry", "open", "angry", "open", "angry", "open", "angry", "open", "angry", "open", "angry"]))
     p["fx.squawk"] = 1.0
     p["fx.notes"] = 1.0
     return p
@@ -303,7 +259,7 @@ def taunt(i: int, n: int, t: float) -> Pose:
 
 def hurt(i: int, n: int, t: float) -> Pose:
     """Knocked back with a burst of feathers, wings flung, then gathering."""
-    p = perched()
+    p = B.perched(NEAR_X, FAR_X)
     p["root_x"] = K([-14, -20, -12, -4], t)
     p["root_y"] = K([-8, -4, 0, 0], t)
     p["body"] = K([-22, -28, -12, -4], t)
@@ -318,7 +274,7 @@ def hurt(i: int, n: int, t: float) -> Pose:
     p["far_hand"] = K([-30, -24, -20, -20], t)
     for side, x in (("near", NEAR_X), ("far", FAR_X)):
         p[f"{side}_foot_x"] = x + 0.6 * p["root_x"]
-    p.update(eye_at(t, n, ["shut", "shut", "angry", "angry"]))
+    p.update(B.eye_at(t, ["shut", "shut", "angry", "angry"]))
     p["fx.hit"] = K([1, 0.4, 0, 0], t)
     p["fx.feathers"] = K([0.6, 1, 0.7, 0.3], t)
     return p
@@ -327,7 +283,7 @@ def hurt(i: int, n: int, t: float) -> Pose:
 def death(i: int, n: int, t: float) -> Pose:
     """Struck, flung up and over in a spray of feathers, down on its back
     with its feet in the air."""
-    p = perched()
+    p = B.perched(NEAR_X, FAR_X)
     p.update(wings("open"))
     p["root_x"] = K([-14, -26, -30, -20, -6, -4, -4, -4], t)
     p["root_y"] = K([-8, -60, -66, -20, 46, 34, 46, 46], t)
@@ -343,14 +299,14 @@ def death(i: int, n: int, t: float) -> Pose:
     # The feet go limp with the body, then stick up once it lands.
     up = K([0, 0.3, 0.7, 1, 1, 1, 1, 1], t)
     for side, x, local in (("near", NEAR_X, (36.0, 74.0)), ("far", FAR_X, (20.0, 70.0))):
-        foot(p, side, local)
+        FEET.place(p, side, local)
         if up < 1.0:
             p[f"{side}_foot_x"] = x * (1 - up) + p[f"{side}_foot_x"] * up
             p[f"{side}_foot_lift"] = p[f"{side}_foot_lift"] * up
     # Down on its back the wings fall shut against the body.
     if t > 0.5:
         p.update(wings("folded"))
-    p.update(eye_at(t, n, ["shut", "shut", "shut", "dead", "dead", "dead", "dead", "dead"]))
+    p.update(B.eye_at(t, ["shut", "shut", "shut", "dead", "dead", "dead", "dead", "dead"]))
     p["fx.hit"] = K([1, 0.3, 0, 0, 0, 0, 0, 0], t)
     p["fx.feathers"] = K([0.6, 1, 1, 0.6, 0.3, 0.1, 0, 0], t)
     p["fx.dust"] = K([0, 0, 0, 0, 1, 0.6, 0.2, 0], t)
@@ -358,29 +314,20 @@ def death(i: int, n: int, t: float) -> Pose:
     return p
 
 
-def hold() -> Pose:
-    """Held in the air on raised wings (no beat), feet tucked."""
-    p = flight(0.0)
-    p["root_y"] = -44.0
-    return p
-
-
 def notice(i: int, n: int, t: float) -> Pose:
     """It has seen its foe: pulled up short in the air, the wings flung up
     high, the head snapped round and down onto the foe, the beak parted,
     the tail fanned."""
-    shiver = K([0, 1, -1], t)
-    p = hold()
+    shiver = B.tell_shiver(t)
+    p = FLIGHT.hold()
     p["root_x"] = -6.0
     p["body"] = 14.0
     p["head"] = -0.8 * p["body"] + 14.0 + shiver
     p["jaw"] = 12.0
     p["tail1"] = 16.0
     p["tail2"] = 8.0
-    for side, k in (("near", 1.0), ("far", 0.9)):
-        p[f"{side}_wing"] = k * (14.0 + 3.0 * shiver)
-        p[f"{side}_hand"] = -12.0 - 2.0 * shiver
-    tuck(p)
+    p.update(B.tell_wings(shiver, wing=14.0, hand=-12.0))
+    FEET.tuck(p)
     p.update(eyes("open"))
     return p
 
@@ -389,18 +336,16 @@ def windup(i: int, n: int, t: float) -> Pose:
     """The tell before the dive, held over its foe: the body pitched
     nose-down at the foe below, the wings flared up and back, the beak
     wide open mid-squawk."""
-    shiver = K([0, 1, -1], t)
-    p = hold()
+    shiver = B.tell_shiver(t)
+    p = FLIGHT.hold()
     p["root_x"] = -10.0
     p["body"] = 58.0
     p["head"] = -0.8 * 58.0 + 4.0 + shiver
     p["jaw"] = 30.0 + 2.0 * shiver
     p["tail1"] = -20.0
     p["tail2"] = -8.0
-    for side, k in (("near", 1.0), ("far", 0.9)):
-        p[f"{side}_wing"] = k * (12.0 + 3.0 * shiver)
-        p[f"{side}_hand"] = -30.0 - 2.0 * shiver
-    tuck(p)
+    p.update(B.tell_wings(shiver, wing=12.0, hand=-30.0))
+    FEET.tuck(p)
     p.update(eyes("angry"))
     # The squawk comes off the open beak, aimed down at the foe.
     p["fx.notes"] = 1.0
@@ -474,9 +419,9 @@ def turn_flight_clip(near_sign: float) -> Callable[[int, int, float], Pose]:
     quarters)."""
 
     def clip(i: int, n: int, t: float) -> Pose:
-        w = math.tau * 2.0 * t
+        w = math.tau * TURN_FLIGHT.beats * t
         down = 0.5 - 0.5 * math.cos(w)
-        p: Pose = {"root_y": -40.0 - 8.0 * math.sin(w - 0.6)}
+        p: Pose = {"root_y": TURN_FLIGHT.height_at(t)}
         p["near_wing"] = near_sign * 96.0 * down
         p["far_wing"] = -near_sign * 96.0 * down
         p["head"] = K([0, 0, -6, -10, 4, 12, 4, 0, 0], t)
@@ -487,7 +432,6 @@ def turn_flight_clip(near_sign: float) -> Callable[[int, int, float], Pose]:
     return clip
 
 
-TURN_ROWS = [("turnaround", 9, 82, False), ("turnaround_flight", 9, 74, False)]
 FRONT_SPEC = B.bird_front_spec(
     name="stochastic_parrot_v2_front",
     svg_path=DATA / "stochastic_parrot_v2_front.svg",
@@ -497,7 +441,7 @@ FRONT_SPEC = B.bird_front_spec(
     svg_center_x=CENTER_X,
     svg_ground_y=GROUND_Y,
     frame_size=(128, 128),
-    rows=TURN_ROWS,
+    rows=list(TURN_ROWS),
     clips={"turnaround": turn_clip([0, 0, 0, -16, 4, 20, 0, 0, 0]), "turnaround_flight": turn_flight_clip(1.0)},
     defaults={"wing.folded": 1.0, "wing.open": 0.0},
 )
@@ -510,7 +454,7 @@ THREE_QUARTER_SPEC = B.bird_front_spec(
     svg_center_x=CENTER_X,
     svg_ground_y=GROUND_Y,
     frame_size=(128, 128),
-    rows=TURN_ROWS,
+    rows=list(TURN_ROWS),
     clips={"turnaround": turn_clip([0, 0, -8, 0, 0, 0, -6, 0, 0]), "turnaround_flight": turn_flight_clip(-1.0)},
     defaults={"wing.folded": 1.0, "wing.open": 0.0},
 )

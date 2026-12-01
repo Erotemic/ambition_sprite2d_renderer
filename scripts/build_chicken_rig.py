@@ -61,11 +61,7 @@ ROWS = [
     ("taunt", 8, 100, True),
     ("hurt", 4, 92, False),
     ("death", 8, 108, False),
-    # The game holds ``notice`` while it first sees its foe, and ``windup``
-    # over its peck's startup (the telegraph). Both loop on the game's clock,
-    # so every frame is the whole pose with a shiver.
-    ("notice", 3, 120, False),
-    ("windup", 3, 90, False),
+    *B.TELL_ROWS,
 ]
 
 K = track
@@ -73,19 +69,6 @@ K = track
 
 def foot(p: Pose, side: str, local) -> None:
     B.foot_at(p, side, local, body_origin=BODY, center_x=CENTER_X, ankle_y=ANKLE_Y, pitch=30.0)
-
-
-def standing(**extra: float) -> Pose:
-    p: Pose = {"near_foot_x": NEAR_X, "far_foot_x": FAR_X, "near_foot_lift": 0.0, "far_foot_lift": 0.0}
-    p.update(wings("folded"))
-    p.update(eyes("open"))
-    p.update(extra)
-    return p
-
-
-def eye_at(t: float, states: List[str]) -> Pose:
-    """One eye state per drawn frame."""
-    return eyes(states[min(len(states) - 1, int(round(t * (len(states) - 1))))])
 
 
 def flutter(t: float, near, far, *, pitch: float, height: float) -> Pose:
@@ -110,21 +93,21 @@ def idle(i: int, n: int, t: float) -> Pose:
     """Standing: the head moves in jerks and holds (a chicken does not turn
     its head smoothly), a cluck, a blink, the tail ticking."""
     w = math.tau * t
-    p = standing()
+    p = B.perched(NEAR_X, FAR_X)
     p["root_y"] = 2.0 * math.sin(w)
     p["body"] = -1.0 * math.sin(w)
     p["head"] = K([0, 0, -12, -12, 8, 8, 8, 0, 0], t)
     p["jaw"] = K([0, 0, 0, 10, 0, 0, 8, 0, 0], t)
     p["tail1"] = 3.0 * math.sin(w + 0.6)
     p["tail2"] = 4.0 * math.sin(w - 0.4)
-    p.update(eye_at(t, ["open", "open", "open", "open", "open", "shut", "open", "open", "open"]))
+    p.update(B.eye_at(t, ["open", "open", "open", "open", "open", "shut", "open", "open", "open"]))
     return p
 
 
 def walk(i: int, n: int, t: float) -> Pose:
     """A strut: at each step the head is thrust forward, then held while the
     body walks up to it."""
-    p = standing()
+    p = B.perched(NEAR_X, FAR_X)
     nx, nl, npitch = sample_step(t, NEAR_X + 2.0, 16.0, 18.0)
     fx, fl, fpitch = sample_step(t + 0.5, FAR_X + 2.0, 16.0, 18.0)
     p.update(near_foot_x=nx, near_foot_lift=nl, near_foot_pitch=npitch,
@@ -142,7 +125,7 @@ def walk(i: int, n: int, t: float) -> Pose:
 def run(i: int, n: int, t: float) -> Pose:
     """A panic run: the body thrown forward, the neck out, the wings held
     out and beating, long strides."""
-    p = standing()
+    p = B.perched(NEAR_X, FAR_X)
     nx, nl, npitch = sample_step(t, NEAR_X + 8.0, 26.0, 26.0)
     fx, fl, fpitch = sample_step(t + 0.5, FAR_X + 8.0, 26.0, 26.0)
     p.update(near_foot_x=nx, near_foot_lift=nl, near_foot_pitch=npitch,
@@ -156,7 +139,7 @@ def run(i: int, n: int, t: float) -> Pose:
     p["tail2"] = -8.0 * math.sin(2.0 * w - 0.4)
     p.update(flap(t, beats=2.0, depth=50.0, lift=-56.0, lag=0.2))
     p.update(wings("open"))
-    p.update(eye_at(t, ["angry"]))
+    p.update(B.eye_at(t, ["angry"]))
     return p
 
 
@@ -171,7 +154,7 @@ def fall(i: int, n: int, t: float) -> Pose:
 def slash(i: int, n: int, t: float) -> Pose:
     """A peck: the head drawn back, stabbed forward and down with the whole
     body behind it, and brought back."""
-    p = standing()
+    p = B.perched(NEAR_X, FAR_X)
     p["root_x"] = K([0, -8, 10, 22, 20, 8, 0], t)
     p["root_y"] = K([0, -4, 2, 6, 6, 2, 0], t)
     p["body"] = K([0, -14, 10, 28, 24, 8, 0], t)
@@ -179,7 +162,7 @@ def slash(i: int, n: int, t: float) -> Pose:
     p["jaw"] = K([0, 12, 20, 4, 8, 2, 0], t)
     p["tail1"] = K([0, -8, 12, 22, 18, 6, 0], t)
     p["tail2"] = K([0, -6, 8, 14, 12, 4, 0], t)
-    p.update(eye_at(t, ["open", "angry", "angry", "angry", "angry", "open", "open"]))
+    p.update(B.eye_at(t, ["open", "angry", "angry", "angry", "angry", "open", "open"]))
     p["fx.peck"] = K([0, 0, 0, 1, 0.6, 0, 0], t)
     p["fx.dust"] = K([0, 0, 0, 0.7, 1, 0.4, 0], t)
     return p
@@ -189,7 +172,7 @@ def taunt(i: int, n: int, t: float) -> Pose:
     """It crows: the chest up, the head thrown back, the beak wide, the
     wings beating twice."""
     w = math.tau * t
-    p = standing()
+    p = B.perched(NEAR_X, FAR_X)
     up = K([0, 0.6, 1, 1, 1, 1, 0.6, 0.2, 0], t)
     p["root_y"] = -8.0 * up
     p["body"] = -16.0 * up
@@ -205,7 +188,7 @@ def taunt(i: int, n: int, t: float) -> Pose:
 
 def hurt(i: int, n: int, t: float) -> Pose:
     """Knocked back with a burst of feathers, wings flung, then gathering."""
-    p = standing()
+    p = B.perched(NEAR_X, FAR_X)
     p["root_x"] = K([-14, -20, -12, -4], t)
     p["root_y"] = K([-8, -4, 0, 0], t)
     p["body"] = K([-22, -28, -12, -4], t)
@@ -220,7 +203,7 @@ def hurt(i: int, n: int, t: float) -> Pose:
     p["far_hand"] = K([-30, -24, -20, -20], t)
     for side, x in (("near", NEAR_X), ("far", FAR_X)):
         p[f"{side}_foot_x"] = x + 0.6 * p["root_x"]
-    p.update(eye_at(t, ["shut", "shut", "angry", "angry"]))
+    p.update(B.eye_at(t, ["shut", "shut", "angry", "angry"]))
     p["fx.hit"] = K([1, 0.4, 0, 0], t)
     p["fx.feathers"] = K([0.6, 1, 0.7, 0.3], t)
     return p
@@ -229,7 +212,7 @@ def hurt(i: int, n: int, t: float) -> Pose:
 def death(i: int, n: int, t: float) -> Pose:
     """Struck, flung up and over in a spray of feathers, down on its back
     with its feet in the air."""
-    p = standing()
+    p = B.perched(NEAR_X, FAR_X)
     p.update(wings("open"))
     p["root_x"] = K([-14, -26, -30, -20, -6, -4, -4, -4], t)
     p["root_y"] = K([-8, -60, -66, -20, 30, 22, 30, 30], t)
@@ -252,7 +235,7 @@ def death(i: int, n: int, t: float) -> Pose:
     # Down on its back the wings fall shut against the body.
     if t > 0.5:
         p.update(wings("folded"))
-    p.update(eye_at(t, ["shut", "shut", "shut", "dead", "dead", "dead", "dead", "dead"]))
+    p.update(B.eye_at(t, ["shut", "shut", "shut", "dead", "dead", "dead", "dead", "dead"]))
     p["fx.hit"] = K([1, 0.3, 0, 0, 0, 0, 0, 0], t)
     p["fx.feathers"] = K([0.6, 1, 1, 0.6, 0.3, 0.1, 0, 0], t)
     p["fx.dust"] = K([0, 0, 0, 0, 1, 0.6, 0.2, 0], t)
@@ -263,7 +246,7 @@ def death(i: int, n: int, t: float) -> Pose:
 def notice(i: int, n: int, t: float) -> Pose:
     """It has seen you: drawn up tall, the chest out, the head high and
     dead still, one eye on you, the tail up."""
-    p = standing()
+    p = B.perched(NEAR_X, FAR_X)
     p["root_y"] = -1.0
     p["body"] = -14.0
     p["head"] = -6.0
@@ -277,7 +260,7 @@ def windup(i: int, n: int, t: float) -> Pose:
     """The peck made ready: the weight back, the head drawn far back over
     the body, the beak open, the hackle up."""
     shiver = K([0, 1, -1], t)
-    p = standing()
+    p = B.perched(NEAR_X, FAR_X)
     p["root_x"] = -10.0 + shiver
     p["root_y"] = 0.0
     p["body"] = -16.0

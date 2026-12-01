@@ -62,11 +62,7 @@ ROWS = [
     ("taunt", 8, 110, True),
     ("hurt", 4, 92, False),
     ("death", 8, 108, False),
-    # The game holds ``notice`` while it first sees its foe, and ``windup``
-    # over its slap's startup (the telegraph). Both loop on the game's clock,
-    # so every frame is the whole pose with a shiver.
-    ("notice", 3, 120, False),
-    ("windup", 3, 90, False),
+    *B.TELL_ROWS,
 ]
 
 K = track
@@ -88,11 +84,6 @@ def flippers(p: Pose, near: float, far: float | None = None) -> None:
     p["far_wing"] = near * 0.8 if far is None else far
 
 
-def eye_at(t: float, states: List[str]) -> Pose:
-    """One eye state per drawn frame."""
-    return eyes(states[min(len(states) - 1, int(round(t * (len(states) - 1))))])
-
-
 def idle(i: int, n: int, t: float) -> Pose:
     """Standing: a slow sway, the head carried round to look, a blink."""
     w = math.tau * t
@@ -101,7 +92,7 @@ def idle(i: int, n: int, t: float) -> Pose:
     p["body"] = 2.0 * math.sin(w)
     p["head"] = K([0, 0, -10, -10, 8, 8, 0, 0, 0], t)
     flippers(p, -4.0 + 3.0 * math.sin(w))
-    p.update(eye_at(t, ["open", "open", "open", "open", "open", "shut", "open", "open", "open"]))
+    p.update(B.eye_at(t, ["open", "open", "open", "open", "open", "shut", "open", "open", "open"]))
     return p
 
 
@@ -168,7 +159,7 @@ def slash(i: int, n: int, t: float) -> Pose:
     p["head"] = K([0, -8, 4, 10, 8, 2, 0], t)
     p["jaw"] = K([0, 8, 14, 6, 4, 0, 0], t)
     flippers(p, K([0, 36, -40, -118, -100, -40, 0], t), K([0, 20, -10, -30, -24, -10, 0], t))
-    p.update(eye_at(t, ["open", "angry", "angry", "angry", "angry", "open", "open"]))
+    p.update(B.eye_at(t, ["open", "angry", "angry", "angry", "angry", "open", "open"]))
     p["fx.peck"] = K([0, 0, 0, 1, 0.6, 0, 0], t)
     return p
 
@@ -200,7 +191,7 @@ def hurt(i: int, n: int, t: float) -> Pose:
     flippers(p, K([-100, -80, -40, -6], t), K([-80, -64, -30, -4], t))
     for side, x in (("near", NEAR_X), ("far", FAR_X)):
         p[f"{side}_foot_x"] = x + 0.6 * p["root_x"]
-    p.update(eye_at(t, ["shut", "shut", "angry", "angry"]))
+    p.update(B.eye_at(t, ["shut", "shut", "angry", "angry"]))
     p["fx.hit"] = K([1, 0.4, 0, 0], t)
     p["fx.feathers"] = K([0.6, 1, 0.7, 0.3], t)
     return p
@@ -221,7 +212,7 @@ def death(i: int, n: int, t: float) -> Pose:
         if up < 1.0:
             p[f"{side}_foot_x"] = x * (1 - up) + p[f"{side}_foot_x"] * up
             p[f"{side}_foot_lift"] = p[f"{side}_foot_lift"] * up
-    p.update(eye_at(t, ["shut", "shut", "shut", "dead", "dead", "dead", "dead", "dead"]))
+    p.update(B.eye_at(t, ["shut", "shut", "shut", "dead", "dead", "dead", "dead", "dead"]))
     p["fx.hit"] = K([1, 0.3, 0, 0, 0, 0, 0, 0], t)
     p["fx.feathers"] = K([0.6, 1, 1, 0.6, 0.3, 0.1, 0, 0], t)
     p["fx.dust"] = K([0, 0, 0, 0, 1, 0.6, 0.2, 0], t)

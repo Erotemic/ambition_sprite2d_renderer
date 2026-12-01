@@ -42,7 +42,9 @@ from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.rigdoc import RigDocument
 from ...authoring.sheet_build import build_sheet, write_canonical
+from ...rigbuild.bird import TELL_ROWS
 from . import _creature_fx as FX
+from ._stochastic_parrot_family import CORE_ROWS, LOOPS, TURN_ANIMATIONS
 from ._svg_fighter_effects import FxCanvas, compose_rig_frame
 
 Point = Tuple[float, float]
@@ -67,8 +69,7 @@ FRAME_W, FRAME_H = 128, 128
 #: Sprite pixels per SVG unit (the rigs' ``svg_source.scale``): drawn 512
 #: units square, published in a 128 px frame.
 ART_SCALE = 0.25
-LOOPS = {"idle", "walk", "fly", "taunt"}
-TURN_ROWS = {"turnaround", "turnaround_flight"}
+ROWS = [(name, frames, ms) for name, frames, ms, _ in (*CORE_ROWS, *TELL_ROWS)]
 #: Which view draws each turnaround frame.
 TURN_VIEWS = ("side", "side", "three_quarter", "front", "front", "front", "three_quarter_mirror", "side_mirror", "side_mirror")
 
@@ -203,10 +204,6 @@ def _doc() -> RigDocument:
 def _turn_doc(view: str) -> RigDocument:
     return FX.rig_document(FRONT_RIG_PATH if view == "front" else THREE_QUARTER_RIG_PATH)
 
-
-#: The sheet's rows are the side rig's clips, in its order (the game reads
-#: them by name).
-ROWS: List[Tuple[str, int, int]] = _doc().rows()
 
 # --- Effect glyphs (`_creature_fx`), in glyph units (``FX_UNIT`` art units) ----
 
@@ -379,7 +376,7 @@ def _side_frame(animation: str, frame_idx: int, frame_count: int) -> Image.Image
 
 
 def render_frame(animation: str, frame_idx: int, frame_count: int) -> Image.Image:
-    if animation in TURN_ROWS:
+    if animation in TURN_ANIMATIONS:
         view = TURN_VIEWS[min(frame_idx, len(TURN_VIEWS) - 1)]
         base = view.removesuffix("_mirror")
         if base == "side":

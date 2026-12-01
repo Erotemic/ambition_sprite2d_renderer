@@ -1,4 +1,4 @@
-"""The bird family's anatomy, for ``creature_rig``: a perching bird that flies.
+"""Anatomy and motion for SVG birds that perch and fly.
 
 The Stochastic Parrot's body. Seen from the side: a ``body`` bone at its
 centre of mass (the root; a clip pitches the whole bird with it, upright on a
@@ -24,7 +24,8 @@ flap channels turn the spread wing; ``flap`` authors a beat.
 from __future__ import annotations
 
 import math
-from typing import Dict, List, Tuple
+from dataclasses import dataclass
+from typing import Dict, List, Sequence, Tuple
 
 from .creature_rig import (  # noqa: F401  (re-exported for builder scripts)
     BoneSpec,
@@ -45,6 +46,9 @@ LEGS = (
     Leg("far_leg_u", "far_leg_l", "far_foot", "far_foot", "far_ankle", bend=1.0),
     Leg("near_leg_u", "near_leg_l", "near_foot", "near_foot", "near_ankle", bend=1.0),
 )
+
+# The game repeats the tell. Sample both ends of its short motion.
+TELL_ROWS = (("notice", 3, 120, False), ("windup", 3, 90, False))
 
 
 def skeleton(J: Dict[str, Point]) -> List[BoneSpec]:
@@ -120,17 +124,111 @@ def wings(state: str) -> Pose:
     return {"wing.folded": 1.0 if state == "folded" else 0.0, "wing.open": 1.0 if state == "open" else 0.0}
 
 
+def perched(near_x: float, far_x: float) -> Pose:
+    """Set the ground stance with folded wings and open eyes."""
+    p: Pose = {"near_foot_x": near_x, "far_foot_x": far_x, "near_foot_lift": 0.0, "far_foot_lift": 0.0}
+    p.update(wings("folded"))
+    p.update(eyes("open"))
+    return p
+
+
+def eye_at(t: float, states: Sequence[str]) -> Pose:
+    """Select the eye state of the nearest key."""
+    return eyes(states[min(len(states) - 1, int(round(t * (len(states) - 1))))])
+
+
+@dataclass(frozen=True, kw_only=True)
+class Flight:
+    """Set the body pitch, wing strokes, and the response of the head and tail."""
+
+    pitch: float
+    depth: float
+    lift: float
+    height: float
+    bob: float
+    head_ratio: float
+    tail_ratio: float
+    tail_rest: float
+    tail_sway: float
+    jaw: float = 0.0
+    beats: float = 1.0
+    lag: float = 0.12
+
+    def height_at(self, t: float) -> float:
+        return self.height - self.bob * math.sin(math.tau * t * self.beats - 0.6)
+
+    def sample(self, t: float) -> Pose:
+        p: Pose = {
+            "body": self.pitch,
+            "head": -self.head_ratio * self.pitch,
+            "tail1": -self.tail_ratio * self.pitch,
+            "tail2": self.tail_rest,
+            "jaw": self.jaw,
+        }
+        p.update(flap(t, beats=self.beats, depth=self.depth, lift=self.lift, lag=self.lag))
+        w = math.tau * t * self.beats
+        p["root_y"] = self.height_at(t)
+        p["tail2"] += self.tail_sway * math.sin(w - 1.4)
+        p.update(wings("open"))
+        p.update(eyes("open"))
+        return p
+
+    def hold(self) -> Pose:
+        """Hold the first wing pose at the flight height."""
+        p = self.sample(0.0)
+        p["root_y"] = self.height
+        return p
+
+
+@dataclass(frozen=True, kw_only=True)
+class FlightFeet:
+    """Place the feet from the current body pose and the rest geometry."""
+
+    body_origin: Point
+    center_x: float
+    ankle_y: float
+    near_tuck: Point
+    far_tuck: Point
+
+    def place(self, p: Pose, side: str, local: Point) -> None:
+        foot_at(p, side, local, body_origin=self.body_origin, center_x=self.center_x, ankle_y=self.ankle_y, pitch=30.0)
+
+    def tuck(self, p: Pose) -> Pose:
+        self.place(p, "near", self.near_tuck)
+        self.place(p, "far", self.far_tuck)
+        return p
+
+
+def tell_shiver(t: float) -> float:
+    return track([0, 1, -1], t)
+
+
+def tell_wings(shiver: float, wing: float, hand: float) -> Pose:
+    p: Pose = {}
+    for side, scale in (("near", 1.0), ("far", 0.9)):
+        p[f"{side}_wing"] = scale * (wing + 3.0 * shiver)
+        p[f"{side}_hand"] = hand - 2.0 * shiver
+    return p
+
+
 __all__: Tuple[str, ...] = (
+    "Flight",
+    "FlightFeet",
     "LEGS",
+    "TELL_ROWS",
     "bird_front_spec",
     "bird_spec",
+    "eye_at",
     "eyes",
     "flap",
     "foot_at",
     "front_skeleton",
+    "perched",
     "pulse",
     "skeleton",
     "smooth01",
+    "tell_shiver",
+    "tell_wings",
     "track",
     "wings",
     "write",

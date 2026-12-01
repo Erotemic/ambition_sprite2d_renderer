@@ -19,10 +19,10 @@ interfaces below are descriptive, not new APIs to create on sight.
 |---|---|---|
 | Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Heavy Robot, the Runge-Kutta Duo, the Vikings, and both Sanic looks share the planar joint solve. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Loan Shark, Halo and Horns, and Sunk Cost use the shared canvas and scalar keys. Both shark looks share anatomy and cubic paths. Hedge Fund and Naga share cubic stroke sampling. Both Gallus looks, the Supreme Leader and Command Uplink share an outlined pen. Anchoring Bias, Motor Neuron, and Brainstorm share the contour pen, spline sampler, and scalar math. Stereotyping uses the contour pen and shared gait. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. Hermit Crab, Mantis Shrimp, Kappa, and the round cast share its spatial form. | Review drawing helpers by stroke geometry and alpha composition. |
 | Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark, Lampy Rider, Cactus Cat, Snake Eyes, Sea Serpent, Siren, Hermit Crab, Naga, and the Train Robber train and robot record their graphs from paint. Roo records his full graph from paint. The other pirate crew and the Kernel Guide record their arm and held-part links. Fia also publishes an attachment graph. Named scene draws keep bindings through ground alignment and collapse. Equine flames get their parents from the painted anatomy. Loan Shark's ledger and Sunk Cost's chest use evaluated part frames in their baked painters. | Check floor contact where leg interpolation changes. Check joint frames when a texture changes orientation between samples. |
-| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. The editor and sprite rigs share scalar key evaluation. Robot v3, Roo, and the Polygon authoring tools share pose-key sampling. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Sea Serpent and Siren share a limb painter and can sample flame and tail motion separately from the body. Fia and Paul Diracula use the same lagged rotation response. Roo uses parent-relative placement for his authored coat sway. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. The round cast shares the evaluated limb poses with its equipment. | Check other authored actions when equipment attachment and body motion need separate sampling. |
-| Direct preview | Registered still requests use the same path as the default portrait and maintained review. Fia and the 285 current townsfolk recipes need one rig view for a cold idle still. Alice v2 prepares only the clip views named by the portrait poses. Studio uses the family sheet recipe for exact Fia and Alice poses. Both Sanic looks skip the gameplay body and attack measurements for a still. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check other named products when a profile finds unused views or another full preparation step. |
+| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. The editor and sprite rigs share scalar key evaluation. Robot v3, Roo, and the Polygon authoring tools share pose-key sampling. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Sea Serpent and Siren share a limb painter and can sample flame and tail motion separately from the body. Fia and Paul Diracula use the same lagged rotation response. Roo uses parent-relative placement for his authored coat sway. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. The round cast shares the evaluated limb poses with its equipment. The SVG Parrot, Owl, Swallows, and Vulture share flight and wing motion for attack tells. | Check other authored actions when equipment attachment and body motion need separate sampling. |
+| Direct preview | Registered still requests use the same path as the default portrait and maintained review. Fia and the 285 current townsfolk recipes need one rig view for a cold idle still. Alice v2 prepares only the clip views named by the portrait poses. Studio uses the family sheet recipe for exact Fia and Alice poses. Both Sanic looks skip the gameplay body and attack measurements for a still. The SVG Parrot front-turn still loads only its selected rig. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check other named products when a profile finds unused views or another full preparation step. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
-| Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks share a target and motion. Fia's three forms share a body and keep their catalog identities. Both Gallus looks share the limb model and common choreography. These looks have renderable references. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
+| Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks share a target and motion. Fia's three forms share a body and keep their catalog identities. Both Gallus looks share the limb model and common choreography. The two Parrot looks share the base row timing. These looks have renderable references. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
 
 The first consolidation checked Cactus Cat, Snake Eyes, Card Shark,
 Lampy Rider, Cuckoo Clock, and Wanda. The six before/after publications
@@ -637,6 +637,17 @@ possible, not a second hand-maintained graph of texture names. Existing targets
 without hierarchy must retain their old behavior. Engine changes require both
 Python/Rust parity and runtime verification, not just attractive offline GIFs.
 
+The SVG Parrot, Owl, Swallows and Vulture use one flight sampler and one
+wing motion for attack tells. Each builder sets its pitch, stroke,
+foot targets, and expression. It places the feet after it applies body
+and root changes. Chicken, Hen and Penguin share the tell row timing
+and eye-state selection. The two Parrot looks share their core row
+timing. The SVG turn views also share the flight height. A cold SVG
+front-turn preview loads one rig document, down from two. Its pixels
+match. All 1,426 sampled poses, 212 direct Parrot frames, 20 regenerated
+rig and SVG files, and 198 published files across nine bundles match.
+The nine bundles pass the deep check and are reused.
+
 ### 2.4 Multiview and secondary motion
 
 A part can have independently drawn views with corresponding local anchors;
@@ -805,6 +816,13 @@ Both use the current sword rig. The human art uses the shared human pirate
 shapes with its own materials and costume. Keep small coat articulation
 changes in the same wallaroo era. Shipping a skin requires a separate
 selection and the ordinary publication steps.
+
+The two Stochastic Parrot looks keep their own poses and turn views.
+The SVG look matches the still from `f0ada62` exactly. The procedural
+look has the same canvas as `8f5f2f3dce`. Its current still differs above
+the comparison tolerance in 22.67% of the visible bounds. The same
+difference is present before the shared motion changes. All 64 maintained
+stills match their previous images, identities, and references.
 
 Old variants need the animation vocabulary appropriate to their use, not forced
 modern Smash pose parity. Retarget modern posing only where useful and compatible;

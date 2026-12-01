@@ -54,6 +54,14 @@ cubic sweep and sine lift. Pass the centre and half stride. Set the
 stance fraction and pitch per unit of lift in the character or family.
 For a surface gait, use the contact normal to set the foot angle.
 
+Use `rigbuild.bird.Flight` for level flight with the shared SVG bird rig.
+Set the pitch, stroke and tail values in the character builder. Use
+`sample` for a wingbeat and `hold` for a pose at the flight height.
+Apply the clip's body and root changes before `FlightFeet.tuck` or
+`FlightFeet.place`. This keeps the foot targets in the changed body
+frame. Use `tell_shiver` and `tell_wings` for the short wing motion in
+the `notice` and `windup` rows. Use `eye_at` for discrete eye states.
+
 Use `authoring.rig.lerp` for scalar interpolation. It accepts weights
 outside zero to one. Use `lerp_point` for two screen coordinates and
 `lerp_tuple` for other tuples.
