@@ -6,7 +6,7 @@ owns the projectile spawn, attack timing and damage.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 from pathlib import Path
 from types import SimpleNamespace
@@ -32,6 +32,8 @@ ROWS = BASE_ROWS + [(row+'~mirrored',n,ms) for row,n,ms in BASE_ROWS]
 LOOPS = {'idle','walk','talk','windup','death_idle'}
 TWEEN_ROWS = [r for r,_,_ in ROWS if MIRROR_OF.get(r,r) in LOOPS-{'death_idle'}]
 YAW = (-90,-45,0,45,90)
+RELEASE_PHASE = .43
+FLICK_KEYS = ((0., -1.), (.23, -1.), (RELEASE_PHASE, 1.), (.58, 1.), (.84, 0.), (1., 0.))
 TRAITS = ['enemy','western','shark','gambler']
 ACTOR_METADATA = {
     'actor': {'character_id':TARGET_NAME,'display_name':'Card Shark'},
@@ -47,7 +49,7 @@ ACTOR_METADATA = {
         'interaction.talk': {'animation':'talk','events':[]},
         'locomotion.turnaround': {'animation':'turnaround','events':[]},
         'action.ranged.primary': {'animation':'attack_side','events':[
-            {'t': 0.43, 'event': 'projectile_release', 'source': 'card_shark.playing_card'}]},
+            {'t': RELEASE_PHASE, 'event': 'projectile_release', 'source': 'card_shark.playing_card'}]},
         'action.melee.primary': {'animation':'attack_bite','events':[
             {'t': 0.36, 'event': 'hitbox_active_start', 'source': 'card_shark.chomp'},
             {'t': 0.57, 'event': 'hitbox_active_end', 'source': 'card_shark.chomp'}]},
@@ -66,6 +68,17 @@ RED = '#aa3744'; CARD = '#fff3d8'; CARD_BACK = '#345962'
 
 
 @dataclass(frozen=True)
+class Throw:
+    flick: float = 0.
+    card_visible: bool = True
+
+
+def sample_throw(t):
+    """Sample the card and wrist channels at a normalized throw phase."""
+    return Throw(track(t, FLICK_KEYS), t < .41 or t > .88)
+
+
+@dataclass(frozen=True)
 class Pose:
     bob: float = 0.
     lean: float = 0.
@@ -75,11 +88,11 @@ class Pose:
     blink: float = 0.
     gait: float = 0.
     stride: float = 0.
-    flick: float = 0.
+    throw: Throw = Throw()
+    attack_step: float = 0.
     flourish: float = 0.
     slump: float = 0.
     lunge: float = 0.
-    card_visible: bool = True
 
 
 def pose(row,i,n):
@@ -100,13 +113,15 @@ def pose(row,i,n):
         k=math.sin(math.pi*t/2)
         return Pose(bob=-3*k,lean=-7*k,neck=-5*k,mood=.65*k,flourish=.4*k)
     if row=='windup':
-        return Pose(bob=3+.6*math.sin(p),lean=-12,neck=-3,mood=.75,flick=-1,flourish=-.3)
+        return Pose(bob=3+.6*math.sin(p),lean=-12,neck=-3,mood=.75,throw=sample_throw(0.),flourish=-.3)
     if row=='attack_side':
-        f=track(t,[(0,-1),(.23,-1),(.43,1.0),(.58,1),(.84,0),(1,0)])
-        return Pose(bob=track(t,[(0,3),(.23,3),(.43,-3),(1,0)]),
-                    lean=track(t,[(0,-12),(.23,-12),(.43,15),(.59,12),(1,2)]),
-                    neck=-3+5*max(0,f),mood=.8-.7*t,jaw=2+4*max(0,f),
-                    flick=f,flourish=-.3*(1-t),card_visible=t<.41 or t>.88)
+        throw = sample_throw(t)
+        step = max(0., throw.flick)
+        body = Pose(bob=track(t,[(0,3),(.23,3),(RELEASE_PHASE,-3),(1,0)]),
+                    lean=track(t,[(0,-12),(.23,-12),(RELEASE_PHASE,15),(.59,12),(1,2)]),
+                    neck=-3+5*step,mood=.8-.7*t,jaw=2+4*step,
+                    attack_step=step,flourish=-.3*(1-t))
+        return replace(body, throw=throw)
     if row=='attack_bite':
         bite=track(t,[(0,0),(.18,.35),(.34,1.0),(.52,.85),(.76,.2),(1,0)])
         return Pose(bob=track(t,[(0,3),(.18,4),(.34,-4),(.58,-1),(1,0)]),
@@ -114,8 +129,7 @@ def pose(row,i,n):
                     neck=track(t,[(0,-5),(.22,-8),(.34,9),(.52,4),(.82,0),(1,0)]),
                     jaw=track(t,[(0,16),(.18,28),(.34,36),(.52,7),(.76,3),(1,2)]),
                     mood=.8-.55*t,flourish=track(t,[(0,-.22),(.34,-.5),(.76,-.12),(1,0)]),
-                    lunge=track(t,[(0,0),(.2,0),(.34,1.0),(.58,.75),(.84,.15),(1,0)]),
-                    card_visible=True)
+                    lunge=track(t,[(0,0),(.2,0),(.34,1.0),(.58,.75),(.84,.15),(1,0)]))
     if row=='hit':
         k=math.sin(math.pi*t)
         return Pose(bob=4*k,lean=-19*k,neck=-9*k,jaw=2+15*k,mood=.6*k,
@@ -123,7 +137,7 @@ def pose(row,i,n):
     if row in ('death','death_idle'):
         k=smooth(t) if row=='death' else 1.
         return Pose(bob=42*k,lean=-81*k,neck=5*k,jaw=2+10*k,blink=k,
-                    slump=k,flourish=-k,card_visible=k<.55)
+                    slump=k,flourish=-k,throw=Throw(card_visible=k<.55))
     return Pose(lean=2)
 
 
@@ -218,10 +232,10 @@ def _frontal_head(c,p,yaw):
     c.line([(-19,-31),(dx*.25,-36),(19,-31)],S.SKIN_L,2.2)
 
 
-def _segment(c,name,a,b,kind,far):
+def _segment(c,name,a,b,kind,far,*,parent):
     length=math.dist(a,b); angle=math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))-90
     l=round(length,3)
-    with c.part(name,key=('segment',kind,far,l),at=a,degrees=angle):
+    with c.part(name,key=('segment',kind,far,l),at=a,degrees=angle,parent=parent):
         if kind in ('thigh','shin'):
             r=10 if kind=='thigh' else 8.1
             color=PANTS_D if far else PANTS; light=PANTS_L
@@ -267,13 +281,14 @@ def _card(c,center,angle,red=True,back=False):
 
 
 def _arm(c,q,side,yaw,body,far):
-    face=1 if yaw>=0 else -1; f=math.sin(math.radians(yaw)); co=math.cos(math.radians(yaw))
+    face=1 if yaw>=0 else -1
+    flick = q.throw.flick
     # Anatomical right hand holds the deck. Left hand presents or throws.
     deck=side==1; root=body(side*24,-49,14 if far else -13)
     if deck: target=body(side*39,-15,20+4*q.flourish)
     else:
-        target=body(side*(44+9*max(0,q.flourish)),-25-14*q.flourish-10*max(0,q.flick),
-                    53+26*q.flick+8*q.flourish)
+        target=body(side*(44+9*max(0,q.flourish)),-25-14*q.flourish-10*max(0,flick),
+                    53+26*flick+8*q.flourish)
     if q.lunge:
         if deck:
             target=body(side*(30-8*q.lunge),-16-5*q.lunge,14-4*q.lunge)
@@ -281,25 +296,29 @@ def _arm(c,q,side,yaw,body,far):
             target=body(side*(28-6*q.lunge),-14-10*q.lunge,34-8*q.lunge)
     if q.slump: target=(root[0]+face*14, min(GROUND-11,root[1]+49))
     if abs(yaw)==90:
-        bend = -face if deck else (face if q.flick > -0.2 else -face)
+        bend = -face if deck else (face if flick > -0.2 else -face)
     elif abs(yaw)==45:
         bend = -1 if far else 1
     else:
         bend = side
     e,h=two_bone_ik_points(root,target,31,32,bend,fold_margin=.5,extension_margin=.5)
     name=f'arm_{side:+d}'
-    _segment(c,name+'_upper',root,e,'upper',far)
-    _segment(c,name+'_fore',e,h,'fore',far)
+    fore, hand = name+'_fore', name+'_hand'
+    _segment(c,name+'_upper',root,e,'upper',far,parent='torso')
+    _segment(c,fore,e,h,'fore',far,parent=name+'_upper')
+    c.bind(hand, h, parent=fore)
     # Hand tracks use a stable wrist pivot; the fingers cover the card edge.
     if deck:
-        with c.part('deck',key=('deck',face),at=h,degrees=-10*face):
+        c.attach('deck', hand, degrees=-10*face)
+        with c.part('deck',key=('deck',face)):
             for j in range(3):_card(c,(face*(8+j*2),-9-j),-8*face,back=True)
-    elif q.card_visible:
-        with c.part('throw_cards',key=('fan',face,abs(q.flick)>.08),at=h,degrees=face*(12+28*q.flick)):
-            if abs(q.flick)>.08:_card(c,(face*9,-10),-18*face,red=False)
+    elif q.throw.card_visible:
+        c.attach('throw_cards', hand, degrees=face*(12+28*flick))
+        with c.part('throw_cards',key=('fan',face,abs(flick)>.08)):
+            if abs(flick)>.08:_card(c,(face*9,-10),-18*face,red=False)
             else:
                 for j in range(3):_card(c,(face*(5+j*7),-14+j*2),face*(-25+20*j),red=j!=1)
-    with c.part(name+'_hand',key=('hand',face,far),at=h,degrees=0):
+    with c.part(hand,key=('hand',face,far)):
         S.draw_hand(SharkPaint(c,face),(0,0),0,not far)
 
 
@@ -308,18 +327,18 @@ def _leg(c,q,side,yaw,body,far):
     p=math.tau*q.gait+(math.pi if side>0 else 0)
     swing=-math.cos(p)*q.stride; lift=max(0,math.sin(p))*q.stride*12
     root=body(side*12,-1,0)
-    x=CX+side*17*co+f*(side*(15-7*q.stride)+21*swing+9*max(0,q.flick)+13*q.lunge)
+    x=CX+side*17*co+f*(side*(15-7*q.stride)+21*swing+9*q.attack_step+13*q.lunge)
     if q.slump:x+=face*(27+side*8)*q.slump
     foot=(x,GROUND-10-lift)
     boot_top=(x,foot[1]-27)
     knee,ankle=two_bone_ik_points(root,boot_top,32,33,face,fold_margin=.5,extension_margin=.5)
     name=f'leg_{side:+d}'
-    _segment(c,name+'_upper',root,knee,'thigh',far)
-    _segment(c,name+'_lower',knee,ankle,'shin',far)
+    _segment(c,name+'_upper',root,knee,'thigh',far,parent='torso')
+    _segment(c,name+'_lower',knee,ankle,'shin',far,parent=name+'_upper')
     toe_face=side if yaw==0 else face
     width=.54 if yaw==0 else .80 if abs(yaw)==45 else 1.
     boot_pitch = (-7*swing if q.stride else 0) + 4*q.lunge
-    with c.part(name+'_boot',key=('boot',toe_face,far,width,round(boot_pitch,1)),at=ankle,degrees=boot_pitch):
+    with c.part(name+'_boot',key=('boot',toe_face,far,width,round(boot_pitch,1)),at=ankle,degrees=boot_pitch,parent=name+'_lower'):
         _boot(c,toe_face,far,width)
 
 
@@ -327,28 +346,31 @@ def view_frame(q,yaw):
     c=PartScene(sys.modules[__name__],subpixel=True)
     face=1 if yaw>=0 else -1; f=math.sin(math.radians(yaw));co=math.cos(math.radians(yaw))
     hip=(CX+18*f*q.slump + face*18*q.lunge*abs(f),GROUND-70+q.bob); tilt=q.lean*f
+    c.bind('torso', hip, degrees=tilt)
     def body(u,y,z=0):return add(hip,rot((u*co+z*f,y),tilt))
     tail_at=body(0,-7,-17)
     # Shared tail geometry. Quarter and front views foreshorten the tail.
-    with c.part('tail',key=('tail',yaw),at=tail_at,degrees=tilt*.25+5*math.sin(math.tau*q.gait)+40*face*q.slump):
+    with c.part('tail',key=('tail',yaw),at=tail_at,degrees=tilt*.25+5*math.sin(math.tau*q.gait)+40*face*q.slump,parent='torso'):
         S.draw_tail(SharkPaint(c,face,max(.22,abs(f))),SimpleNamespace(hip=(17,9),lean=0,tail=0))
     far_side=-1 if yaw>=0 else 1; near_side=-far_side
     _leg(c,q,far_side,yaw,body,True)
     if abs(yaw)==90:_arm(c,q,far_side,yaw,body,True)
     _leg(c,q,near_side,yaw,body,False)
-    with c.part('dorsal_fin',key=('dorsal',yaw),at=body(0,-51,-20),degrees=tilt):
+    with c.part('dorsal_fin',key=('dorsal',yaw),at=body(0,-51,-20),degrees=tilt,parent='torso'):
         p=SharkPaint(c,face,max(.3,abs(f)))
         p.shape([(0,0),(-23,-15),(-27,-38),(-20,-60),(-14,-53),(-6,-35),(7,-22),(12,-12),(10,-3),(0,0)],S.SKIN_D)
         p.curve([(-19,-52),(-19,-39),(-9,-26),(-1,-19)],S.SKIN_L,1.6)
-    with c.part('torso',key=('torso',yaw),at=hip,degrees=tilt):_torso(c,yaw)
+    with c.part('torso',key=('torso',yaw)):_torso(c,yaw)
     head_at=body(0,-84,6); head_angle=tilt+q.neck*f
+    c.bind('head', head_at, degrees=head_angle, parent='torso')
+    c.attach('hat', 'head')
     # Quantize expression art, not the rigid head transform, for part reuse.
     jp=round(q.jaw/2)*2; mp=round(q.mood*5)/5; bp=round(q.blink*5)/5
-    with c.part('head',key=('head',yaw,jp,mp,bp),at=head_at,degrees=head_angle):
+    with c.part('head',key=('head',yaw,jp,mp,bp)):
         p=SimpleNamespace(hip=(-6,84),lean=0,neck=0,jaw=jp,mood=mp,blink=bp)
         if abs(yaw)==90:S.draw_head(SharkPaint(c,face),p)
         else:_frontal_head(c,p,yaw)
-    with c.part('hat',key=('hat',yaw),at=head_at,degrees=head_angle):_hat(c,yaw)
+    with c.part('hat',key=('hat',yaw)):_hat(c,yaw)
     if abs(yaw)<90:_arm(c,q,far_side,yaw,body,True)
     _arm(c,q,near_side,yaw,body,False)
     return c.finish(ground_lock=True)
@@ -358,15 +380,6 @@ def render_frame(row,i,n):
     left=row in MIRROR_OF; base=MIRROR_OF.get(row,row)
     yaw=YAW[n-1-i if left else i] if base=='turnaround' else -90 if left else 90
     return view_frame(pose(base,i,n),yaw)
-
-
-TRACK_PARENTS={'tail':'torso','dorsal_fin':'torso','head':'torso','hat':'head',
-               'deck':'arm_+1_hand','throw_cards':'arm_-1_hand'}
-for side in (-1,1):
-    for kind,distal in [('arm','hand'),('leg','boot')]:
-        name=f'{kind}_{side:+d}'
-        a,b=(name+'_upper',name+'_fore') if kind=='arm' else (name+'_upper',name+'_lower')
-        TRACK_PARENTS.update({a:'torso',b:a,name+'_'+distal:b})
 
 
 def render(out_dir,**opts):
@@ -379,9 +392,9 @@ def render(out_dir,**opts):
         actor_metadata=ACTOR_METADATA,body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),
         animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,
         parts=True,pose_bodies='authored',frame_transform_out=transform,
-        track_parents=TRACK_PARENTS,tween_rows=TWEEN_ROWS)
+        tween_rows=TWEEN_ROWS)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,outputs,transform,out_dir,
-        track_parents=TRACK_PARENTS,tween_rows=TWEEN_ROWS)
+        tween_rows=TWEEN_ROWS)
     return [outputs[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent')
             if outputs.get(k)]+list(parts.values())
 

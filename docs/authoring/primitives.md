@@ -61,9 +61,26 @@ scene.finish().save("/tmp/authoring-arm.png")
 ```
 
 For independently keyed channels that bind to an SVG rig, use the
-[motion IR workflow](motion_ir_v1.md). Use the existing rig and part
-hierarchy APIs for attachment transforms. The scene records final
-placements. It has no joint solver of its own.
+[motion IR workflow](motion_ir_v1.md). For procedural motion, sample
+the body pose and the action or expression values. Use `bind` to give
+a parent track its evaluated position and angle. Use `attach` for a
+child that moves in that frame. Paint scale applies to the raster only.
+
+```python
+scene.bind("wrist", hand, degrees=20.)
+scene.attach("card", "wrist", offset=(4., -2.), degrees=-12.)
+with scene.part("card"):
+    scene.poly([(-3., -5.), (3., -5.), (3., 5.), (-3., 5.)], "#fff3d8")
+with scene.part("wrist"):
+    scene.disk((0., 0.), 4., "#ca924b")
+```
+
+The card paints behind the wrist because its part scope comes first.
+When IK gives a child its world position, pass `at`, `degrees`, and
+`parent` to `part`. Use `bind` before you attach more parts to that
+child. Publication reads the parent names from the paint record.
+Keep each track name and parent the same in all poses where the track
+is visible. Paint the parent in every frame that shows the child.
 
 Before adding an operation, check these shared modules and the character's
 family. To review duplicate helper definitions, run

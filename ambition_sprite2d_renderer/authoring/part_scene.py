@@ -9,6 +9,7 @@ from PIL import Image
 from ..core.measure import transformed_visible_bottom
 from . import rigdoc
 from .common_draw import Canvas
+from .rig import add, rotate_point
 
 
 class PartScene:
@@ -28,13 +29,40 @@ class PartScene:
         self.module = module
         self.subpixel = subpixel
         self.ops = []
+        self._placements = {}
         self.local = None
         self.anchor = None
         self.cached = False
 
+    def bind(self, name, at, *, degrees=0., parent=None):
+        """Set a track's evaluated frame before it is painted. Use world pixels."""
+        if name in self._placements:
+            raise ValueError(f"part {name!r} is already bound")
+        self._placements[name] = (at, degrees, parent)
+
+    def attach(self, name, parent, *, offset=(0., 0.), degrees=None):
+        """Bind a child in its parent's frame. Angles use screen degrees.
+
+        The parent's paint scale does not change the attachment frame.
+        """
+        at, parent_degrees, _ = self._placements[parent]
+        if offset != (0., 0.):
+            at = add(at, rotate_point(offset, parent_degrees))
+        world_degrees = parent_degrees if degrees is None else parent_degrees + degrees
+        self.bind(name, at, degrees=world_degrees, parent=parent)
+
     @contextmanager
     def part(self, name, anchor=(0.,0.), *, key=None, at=None,
-             degrees=0., scale_y=1.):
+             degrees=None, scale_y=1., parent=None):
+        """Paint a bound track, or supply an evaluated world placement here."""
+        bound = name in self._placements
+        if bound:
+            if at is not None or degrees is not None or parent is not None:
+                raise ValueError(f"paint also places bound part {name!r}")
+            at, degrees, parent = self._placements[name]
+        else:
+            at = anchor if at is None else at
+            degrees = 0. if degrees is None else degrees
         assert self.anchor is None, name
         self.anchor = anchor
         key = (self.module.TARGET_NAME, key) if key is not None else None
@@ -58,9 +86,9 @@ class PartScene:
                 cache = (im.crop((x0,y0,x1,y1)),pivot)
                 if key is not None:
                     self._cache[key] = cache
-            dest = tuple(round(v*self.s) if self.subpixel else round(v)*self.s
-                         for v in (anchor if at is None else at))
-            self.ops.append((name,*cache,dest,degrees,scale_y))
+            dest = tuple(round(v*self.s) if self.subpixel else round(v)*self.s for v in at)
+            binding = {"part_parent": parent} if bound or parent is not None else {}
+            self.ops.append((name,*cache,dest,degrees,scale_y,binding))
         finally:
             self.local = self.anchor = None
             self.cached = False
@@ -94,15 +122,15 @@ class PartScene:
         dy = 0
         if ground_lock:
             bottom = -math.inf
-            for _,im,pivot,at,deg,sy in self.ops:
+            for _,im,pivot,at,deg,sy,_ in self.ops:
                 support = transformed_visible_bottom(im, pivot, deg, sy)
                 if support is not None:
                     bottom = max(bottom, at[1] + support + 1)
             if math.isfinite(bottom):
                 dy = round((self.module.GROUND + 1) * self.s - bottom)
-        for name,im,pivot,at,deg,sy in self.ops:
+        for name,im,pivot,at,deg,sy,binding in self.ops:
             rigdoc.blit_rotated(frame,im,pivot,(at[0],at[1]+dy),deg,
-                                part_name=name,scale_y=sy)
+                                part_name=name,scale_y=sy,**binding)
         return rigdoc.downsampled_canvas(frame,self.module.FRAME_SIZE,Image.Resampling.LANCZOS)
 
 

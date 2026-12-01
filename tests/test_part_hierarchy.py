@@ -1,15 +1,17 @@
 """The offline hierarchy follows the runtime's rigid-transform contract."""
 import math
 from dataclasses import replace
+from types import SimpleNamespace
 
 from PIL import Image
 import pytest
 
 from ambition_sprite2d_renderer.authoring.part_flipbook import (
-    PartDraw, PartFlipbook, PartRaster, TWEEN_LINEAR, tween_draws,
+    PartDraw, PartFlipbook, PartRaster, TWEEN_LINEAR, build_rig_flipbook, tween_draws,
     _merge_rigid_neighbours, _share_transformed_parts,
 )
 from ambition_sprite2d_renderer.authoring.part_hierarchy import blend_draws, validate_hierarchy
+from ambition_sprite2d_renderer.authoring.part_scene import PartScene
 
 
 def _fixture():
@@ -55,6 +57,34 @@ def test_invalid_hierarchy_is_refused():
     for parents in ({'elbow': 'hand', 'hand': 'elbow'}, {'hand': 'absent'}, {'hand': 'watch'}):
         with pytest.raises(ValueError):
             validate_hierarchy(parents, f.clips)
+
+
+def test_scene_attachments_supply_the_published_hierarchy(tmp_path):
+    settings = SimpleNamespace(TARGET_NAME="scene_attachment", FRAME_SIZE=(64, 64))
+
+    def render(row, index, count):
+        scene = PartScene(settings, subpixel=True)
+        scene.bind("wrist", (32, 32), degrees=90 * index)
+        scene.attach("card", "wrist", offset=(12, 0), degrees=20 * index)
+        with scene.part("card"):
+            scene.poly([(-2, -3), (2, -3), (2, 3), (-2, 3)], "red", None)
+        with scene.part("wrist", scale_y=1.5):
+            scene.disk((0, 0), 6, "blue", None)
+        return scene.finish()
+
+    flipbook = build_rig_flipbook(settings.TARGET_NAME, [("idle", 2, 100)], render,
+                                  None, (0, 0), settings.FRAME_SIZE, ["idle"], paint=False)
+    paths = flipbook.write(tmp_path)
+    restored = PartFlipbook.from_published(paths["ron"])
+    assert restored.track_parents == {"card": "wrist"}
+    before, after = restored.clips["idle"][1]
+    assert before[0].at == (44, 32)
+    assert after[0].at == (32, 44)
+    card, wrist = tween_draws(restored, "idle", 0, .5)
+    assert [card.track, wrist.track] == ["card", "wrist"]
+    assert math.dist(card.at, wrist.at) == pytest.approx(12)
+    assert card.at == pytest.approx((32 + 12 / math.sqrt(2),) * 2, abs=.001)
+    assert card.rotation - wrist.rotation == pytest.approx(math.radians(10), abs=.001)
 
 
 def test_atlas_optimization_preserves_joint_identity_and_basis():

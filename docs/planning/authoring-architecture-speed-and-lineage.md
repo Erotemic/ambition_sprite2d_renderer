@@ -18,8 +18,8 @@ interfaces below are descriptive, not new APIs to create on sight.
 | Area | Current evidence | Remaining work |
 |---|---|---|
 | Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic and Clockwork use the same vector, key sampling, and canvas implementations. Card Shark and Loan Shark share shark anatomy and use the common screen-space math. The report found 25 exact matching groups before this cut and 16 after it. | Review the remaining groups by units, sampling and paint semantics. Compare the Replicator canvas with the shared canvas on a real Replicator effect before sharing its strokes. |
-| Parts and attachments | `authoring.part_scene` owns the scene used by western, aquatic, elemental and appliance characters. Published part hierarchies have a native reader. Card Shark and Lampy Rider publish parent relationships. | Draw a visible attachment and publish its parent relation from the same authored binding. Use the existing rig, scene, and hierarchy format. |
-| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark and Loan Shark share head, hand and tail drawing. Recent quadrupeds use common gait phases and the shared limb solver. | Separate independently keyed action, locomotion and expression channels in a current articulated customer. Share family anatomy and motion where the pose and art can use the same definition. |
+| Parts and attachments | `authoring.part_scene` binds a child in its parent's frame and records that relationship with the paint. Card Shark's hands carry the cards, and Lampy Rider's thorax carries the lantern abdomen. Both publish their full graphs from the paint record. | Apply the same binding to a Roo accessory through the existing pirate drawing path. Verify how pose, paint, and body landmarks share the evaluated anchors. |
+| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Card Shark and Loan Shark share head, hand and tail drawing. Recent quadrupeds use common gait phases and the shared limb solver. | Use a shared definition where two families can use the same motion or anatomy. Compare Roo's coat, tail, or watch motion with a second attached part before sharing its solver. |
 | Direct preview | Cactus Cat, Snake Eyes, Card Shark and Lampy Rider have a single-frame canonical hook. Their direct frame functions work with Pillow and the standard library. Card Shark measures the visible bottom of rotated parts on this path. | Audit dependency and frame-count problems as actual authors encounter them. Keep registered canonical, exact frame, and full publication as separate products. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
 | Lineage | Maintained stills select current authored sources and reuse them with checked input evidence. This migration preserves the actor and review products along with the runtime tiers. | Check each selected historical look against a representative source or reference. Record identity, compatible rig and motion, and the reference gap when there is one. |
@@ -36,6 +36,17 @@ review both completed for the two Alice looks and the original Robot look.
 The Train Robber's two forms and transformation publish through these
 same APIs. Its linkage tests check the independently keyed doors, arms,
 mask, and wheels.
+
+The shared bindings preserve all 376 checked Card Shark and Lampy Rider
+frames and their recorded placements. All 48 publication members match,
+including the hierarchy, actor, review and quality products. The two
+characters pass the deep publication check. A check of 30 independent
+motion combinations confirmed card release visibility, unchanged foot
+placements, unchanged flight geometry during a glow change, and paint
+order in both facings. A check of 534 interpolated poses from the
+full-resolution tables confirmed the attachment positions. A reduced
+quality table contains the atlas. The runtime reads motion from the full
+table when it draws that atlas.
 
 ## 1. Objective and design rules
 
@@ -617,12 +628,11 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    in two families when it agrees. Compare the emitted frames or products.
    Exit when the duplicate is gone or the reason for each behavior is
    recorded.
-2. **Pose, hierarchy and keyed channels.** Start with Card Shark's hand,
-   deck, and throw. Use Lampy Rider's lantern or a Roo attachment as a
-   second customer. Bind each child in its parent's frame and sample the
-   separate channels at the same time. Exit when both cases draw and
-   publish from the same binding, with stable contact, layer order, and
-   event times at keys and intermediate samples.
+2. **Pose, hierarchy and keyed channels.** Card Shark and Lampy Rider
+   draw and publish from the same bindings. Extend this path to Roo's
+   belt, watch, and chain through the pirate painter. Exit when one
+   evaluated attachment frame drives paint and publication through the
+   same binding, and checks cover walk, turn and airborne samples.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

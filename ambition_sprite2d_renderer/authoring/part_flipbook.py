@@ -733,6 +733,8 @@ class PaintedPart:
     #: shape, an effect layer): never turned, its top left at a whole canvas
     #: pixel. A supersampled canvas reduces it on the frame's own grid.
     grid: bool = False
+    bound: bool = False
+    parent: Optional[str] = None
 
 
 @dataclass
@@ -790,6 +792,16 @@ class PaintRecord:
         return entry[2], entry[3]
 
 
+def _bound_tracks(ops):
+    tracks = set()
+    for op in ops:
+        if isinstance(op, PaintedPart) and op.bound:
+            tracks.add(op.name)
+            if op.parent is not None:
+                tracks.add(op.parent)
+    return tracks
+
+
 def _rigid_runs(ops: list, record: "PaintRecord") -> list:
     """``ops`` of a supersampled canvas with each run of consecutive parts
     placed alike (the same whole-pixel point, turn, squash and frame opacity,
@@ -802,8 +814,11 @@ def _rigid_runs(ops: list, record: "PaintRecord") -> list:
     sit at half texels of each other and cannot be pasted exactly
     (Fukuzawa, 2026-11-18)."""
 
+    bound = _bound_tracks(ops)
+
     def key(op):
-        if not isinstance(op, PaintedPart) or op.grid or not op.exact or op.scale_x != 1.0 or op.opacity != 1.0:
+        if (not isinstance(op, PaintedPart) or op.name in bound or op.grid
+                or not op.exact or op.scale_x != 1.0 or op.opacity != 1.0):
             return None
         return (round(op.world[0]), round(op.world[1]), op.degrees, op.scale_y, op.group, op.bilinear)
 
@@ -1211,18 +1226,22 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False, *, reductions: 
                 # As the published table writes it (4 places), so the table
                 # reads back as recorded.
                 scale_y=round(float(kwargs.get("scale_y", 1.0)), 4),
+                bound="part_parent" in kwargs,
+                parent=kwargs.get("part_parent"),
             )
         )
         if paint:
             return originals["blit_rotated"](canvas, sprite, pivot, world_px, delta_deg, opacity, **kwargs)
         return None
 
-    def unique(target, op):
+    def unique(target, op, bound=()):
         """``op`` named apart from every draw already on ``target``: a track
         is named once a frame, so a second "composited" is "composited2"."""
         names = {draw.name for draw in target}
         if op.name not in names:
             return op
+        if op.name in bound or op.name in _bound_tracks(target):
+            raise ValueError(f"compositing repeats hierarchy track {op.name!r}")
         count = 2
         while f"{op.name}{count}" in names:
             count += 1
@@ -1255,9 +1274,10 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False, *, reductions: 
             if frame.getchannel("A").getbbox() is not None:
                 target.append(unique(target, PaintedOverlay(frame, (dx, dy), "composited")))
         else:
+            bound = _bound_tracks(ops)
             for op in ops:
                 if isinstance(op, PaintedPart):
-                    target.append(unique(target, replace(op, world=(op.world[0] + dx, op.world[1] + dy))))
+                    target.append(unique(target, replace(op, world=(op.world[0] + dx, op.world[1] + dy)), bound))
                 else:
                     target.append(unique(target, replace(op, dest=(op.dest[0] + dx, op.dest[1] + dy))))
         return originals["composite_canvas"](canvas, frame, dest) if paint else None
@@ -1823,6 +1843,9 @@ def build_rig_flipbook(
     ``tween_rows`` are published as tweened clips (``tween_draws``); the rest
     step.
 
+    A recorded part can give its parent with ``blit_rotated``. Use
+    ``track_parents`` for sources that give the graph separately.
+
     ``render(row, index, count)`` renders one sheet frame through the
     character's ``RigDocument`` and ``rigdoc``'s seams. The canvas it returns
     must BE the published frame, so a draw's place is a frame pixel; a frame of
@@ -1875,6 +1898,8 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
     part_index: Dict[tuple, List[int]] = {}
     clips: Dict[str, Tuple[float, List[List[PartDraw]]]] = {}
     frame_opacity: Dict[str, List[float]] = {}
+    observed_parents: Dict[str, Optional[str]] = {}
+    supplied_parents = track_parents or {}
     placements = set()
     filters = set()
     reductions = _PartReductions()
@@ -1942,6 +1967,11 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
             draws: List[PartDraw] = []
             for op in ops:
                 if isinstance(op, PaintedPart):
+                    parent = observed_parents.setdefault(op.name, op.parent)
+                    if op.parent != parent:
+                        raise ValueError(f"{target} {row}:{index} changes the parent of {op.name!r}")
+                    if op.bound and supplied_parents.get(op.name, parent) != parent:
+                        raise ValueError(f"{target} {row}:{index} has conflicting parents for {op.name!r}")
                     sprite = op.sprite
                     if op.exact and op.scale_y != 1.0:
                         # A snapped draw is never scaled: its squash is baked
@@ -2041,7 +2071,9 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
     # Do not remove optional tracks from the author's graph when they draw in
     # these clips. A partial build can omit a child that it never draws.
     present = {d.track for _, frames in clips.values() for frame in frames for d in frame}
-    flipbook.track_parents = {child: parent for child, parent in (track_parents or {}).items() if child in present}
+    parents = {child: parent for child, parent in supplied_parents.items() if child in present}
+    parents.update((child, parent) for child, parent in observed_parents.items() if parent is not None)
+    flipbook.track_parents = parents
     from .part_hierarchy import validate_hierarchy
     validate_hierarchy(flipbook.track_parents, flipbook.clips)
     # What a reader of track geometry would read of the recording, before
