@@ -814,34 +814,78 @@ TRAM_FLOOR_SPAN = (16, 208)
 
 
 def tram(c: Canvas, w, h):
-    """The spoke's tram car, seen from the side: its floor is the platform a
-    body stands on, the back wall and roof of the car behind the body, the
-    guides that hold it to the spoke's rail under it."""
+    """Orthographic pressure cabin on the existing 192-unit moving deck.
+
+    All furnishings belong to the back wall. The rider's floor and platform
+    contract stay at TRAM_FLOOR_Y, including the full span of the step.
+    """
     x0, x1 = TRAM_FLOOR_SPAN
     floor = TRAM_FLOOR_Y
-    # The back wall, with its windows onto space.
-    plate(c, x0 + 4, 20, x1 - 4, floor, (96, 110, 130), "tram wall", seams=0)
-    for k in range(3):
-        wx = x0 + 18 + k * 60
-        win = c.mask(box(wx, 30, wx + 46, 62))
-        c.put(win, (16, 24, 44))
-        c.light(win * np.clip((c.y - 44) / 18, 0, 1), (120, 186, 255), 0.35)
-        outline(c, [(wx, 30), (wx + 46, 30), (wx + 46, 62), (wx, 62)], 0.9, STEEL_DARK)
-    c.put(c.mask(box(x0 + 4, 66, x1 - 4, 70)), AMBER, 0.9)
-    # The roof, its ends rounded, and the end posts.
+    teal = (53, 98, 114)
+    seal = (30, 43, 56)
+    # A shaped cabin with a continuous lower sill, curved roof and integral
+    # end pillars. The inset windows are glazing on the back wall, not new
+    # collision surfaces.
+    _rounded(c, x0 + 4, 13, x1 - 4, floor, 11, seal)
+    _rounded(c, x0 + 6, 15, x1 - 6, floor, 9, (111, 129, 144))
+    _rect(c, x0 + 8, 66, x1 - 8, floor, teal)
+    _line(c, [(x0+10, 67), (x1-10, 67)], 1.2, (128, 168, 175))
+    for i in range(3):
+        wx = x0 + 16 + i * 56
+        _rounded(c, wx, 28, wx + 48, 64, 6, seal)
+        _rounded(c, wx+1.5, 29.5, wx+46.5, 62.5, 4.5, HULL_LIGHT)
+        _rounded(c, wx+3, 31, wx+45, 61, 3.5, STEEL_DARK)
+        glass = c.mask(lambda p: p.rect(wx+5, 34, wx+43, 58))
+        c.put(glass, (24, 39, 65))
+        c.light(glass * np.clip((c.y-44)/14, 0, 1), (112, 170, 210), .28)
+        # Flat glazing highlights, clipped to the window; no fake extruded
+        # side faces or cast shadows.
+        c.put(glass*c.mask(lambda p:p.poly([(wx+8,34),(wx+14,34),(wx+28,58),(wx+23,58)])), (145,191,218), .13)
+        _line(c, [(wx+7, 61.7),(wx+41, 61.7)], .75, STEEL_LIGHT)
+        # Inset seat-back / service panel on the lower cabin wall.
+        _rounded(c, wx+2, 73, wx+46, 84, 3, seal)
+        _rounded(c, wx+3.3, 74.2, wx+44.7, 82.6, 2.3, (122,145,157))
+        _line(c, [(wx+7,75),(wx+41,75)], .8, HULL_LIGHT)
+    # Narrow ceiling handrail, attached at the mullions rather than hanging
+    # a series of unsupported objects in the passenger opening.
+    for x in (x0+12,x0+70,x0+126,x1-12):
+        _rect(c,x-2,21,x+2,26,seal)
+        _ellipse(c,x,25,1.5,1.5,HULL_LIGHT)
+    _line(c, [(x0+12,25.5),(x1-12,25.5)], 2.2, seal)
+    _line(c, [(x0+12,25),(x1-12,25)], .9, HULL_LIGHT)
+    # Original roof envelope, with a curved central painted shell and
+    # recessed destination plaque. Retains its exact top/side envelope.
     roof = c.mask(lambda p: [p.rect(x0 + 8, 8, x1 - 8, 22), p.ellipse(x0 + 8, 15, 8, 7), p.ellipse(x1 - 8, 15, 8, 7)])
-    c.put(roof, HULL_LIGHT)
-    c.tone(roof * np.clip((c.y - 8) / 14, 0, 1), -0.2)
-    for px in (x0, x1 - 8):
-        c.put(c.mask(box(px, 14, px + 8, floor)), STEEL)
-    lamp(c, x1 - 4, 30, GREEN, k=0.7)
-    lamp(c, x0 + 4, 30, RED, k=0.7)
-    # The floor and the guides under it.
-    plate(c, x0, floor, x1, floor + 10, STEEL_DARK, "tram floor", seams=0)
-    hazard(c, x0, floor, x1, floor + 3)
-    for gx in (x0 + 30, x1 - 54):
-        c.put(c.mask(box(gx, floor + 10, gx + 24, h - 2)), STEEL)
-        c.put(c.mask(lambda p: p.ellipse(gx + 12, h - 6, 5)), STEEL_LIGHT)
+    c.put(roof, seal)
+    c.put(roof*c.mask(lambda p:[p.rect(x0+8,9,x1-8,20.8),p.ellipse(x0+8,15,6.5,6),p.ellipse(x1-8,15,6.5,6)]), HULL_LIGHT)
+    c.tone(roof*np.clip((c.y-8)/14,0,1),-.16)
+    _rounded(c,76,10,148,20.5,2,seal)
+    letters(c,"SPOKE 01",112,12,6.2,(226,231,219),.85,centre=True)
+    # Curved integral pillars: lights, metal retainers and door guides.
+    for px, colour in ((x0,RED),(x1-8,GREEN)):
+        _poly(c,[(px,15),(px+8,18),(px+8,83),(px+5,88),(px,88)],seal)
+        _rect(c,px+1.3,20,px+4.8,83,STEEL_LIGHT)
+        _rect(c,px+5,24,px+7,85,STEEL)
+        _rounded(c,px+1,27,px+7,34,2,seal)
+        _ellipse(c,px+4,30,2,2,colour)
+        _ellipse(c,px+3.6,29.4,.7,.7,HULL_LIGHT)
+    # Unchanged platform top and span; continuous metal sill below it.
+    plate(c,x0,floor,x1,floor+10,STEEL_DARK,"tram floor",seams=0)
+    hazard(c,x0,floor,x1,floor+3)
+    _line(c,[(x0+2,floor+5),(x1-2,floor+5)],1.3,STEEL_LIGHT)
+    for x in (x0+6,x1-6):
+        _ellipse(c,x,floor+7,1.3,1.3,HULL_LIGHT)
+    # Guide trucks and bearing caps, with the original track contact
+    # envelope. All of this travels with the car, beneath the walking deck.
+    for gx in (x0+30,x1-54):
+        _poly(c,[(gx,floor+10),(gx+24,floor+10),(gx+24,h-2),(gx,h-2)],seal)
+        _poly(c,[(gx+2,floor+10),(gx+22,floor+10),(gx+19,h-3),(gx+5,h-3)],STEEL)
+        _line(c,[(gx+3,floor+11),(gx+21,floor+11)],1.1,STEEL_LIGHT)
+        _ellipse(c,gx+12,h-6,5,5,STEEL_LIGHT)
+        _ellipse(c,gx+12,h-6,3.7,3.7,seal)
+        _ellipse(c,gx+12,h-6,2.0,2.0,HULL_LIGHT)
+        _ellipse(c,gx+5,floor+13,1.1,1.1,HULL_LIGHT)
+        _ellipse(c,gx+19,floor+13,1.1,1.1,HULL_LIGHT)
 
 
 def bench(c: Canvas, w, h):
