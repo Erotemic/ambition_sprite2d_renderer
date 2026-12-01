@@ -51,7 +51,7 @@ from PIL import Image
 
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.rig import two_bone_ik_points
+from ...authoring.rig import add, two_bone_ik_points
 from ...authoring.sheet_build import build_sheet, rendering_canonical_only, write_canonical
 from ...core.measure import body_metrics_for_box, union_visible_bbox
 
@@ -197,10 +197,6 @@ def _rot(p: Point, degrees: float, c: Point = (0.0, 0.0)) -> Point:
     return (c[0] + x * math.cos(r) - y * math.sin(r), c[1] + x * math.sin(r) + y * math.cos(r))
 
 
-def _add(a: Point, b: Point) -> Point:
-    return (a[0] + b[0], a[1] + b[1])
-
-
 def _frame(p: Point) -> Point:
     """A reference point in frame pixels."""
     return (CX + (p[0] - REF_CX) * K, GROUND_Y + (p[1] - REF_GROUND) * K)
@@ -238,26 +234,26 @@ class Solved:
 
 def _solve(pose: Pose) -> Solved:
     def body(p: Point) -> Point:
-        return _add(_rot(p, pose.lean, LEAN_PIVOT), pose.root)
+        return add(_rot(p, pose.lean, LEAN_PIVOT), pose.root)
 
     sb, sf, hb, hf = body(SHOULDER_BACK), body(SHOULDER_FRONT), body(HIP_BACK), body(HIP_FRONT)
     if pose.planted:
-        fb_target = _add(_add(HIP_BACK, pose.foot_back), (pose.root[0], 0.0))
-        ff_target = _add(_add(HIP_FRONT, pose.foot_front), (pose.root[0], 0.0))
+        fb_target = add(add(HIP_BACK, pose.foot_back), (pose.root[0], 0.0))
+        ff_target = add(add(HIP_FRONT, pose.foot_front), (pose.root[0], 0.0))
     else:
-        fb_target, ff_target = _add(hb, pose.foot_back), _add(hf, pose.foot_front)
+        fb_target, ff_target = add(hb, pose.foot_back), add(hf, pose.foot_front)
     knee_hint = (0.3 + 0.7 * pose.knee_forward, 1.0 - 1.2 * pose.knee_forward)
     kb, fb = _ik(hb, fb_target, LEG, knee_hint)
     kf, ff = _ik(hf, ff_target, LEG, knee_hint)
-    eb, wb = _ik(sb, _add(sb, pose.hand_back), ARM, (0.2, 1.0))
-    ef, wf = _ik(sf, _add(sf, pose.hand_front), ARM, (0.2, -1.0))
+    eb, wb = _ik(sb, add(sb, pose.hand_back), ARM, (0.2, 1.0))
+    ef, wf = _ik(sf, add(sf, pose.hand_front), ARM, (0.2, -1.0))
     return Solved(
         torso=body(TORSO_C), pivot=body(LEAN_PIVOT), neck=body(NECK),
         shoulder_back=sb, elbow_back=eb, hand_back=wb,
         shoulder_front=sf, elbow_front=ef, hand_front=wf,
         hip_back=hb, knee_back=kb, foot_back=fb,
         hip_front=hf, knee_front=kf, foot_front=ff,
-        ball=_add(_add(BALL_C, pose.ball_at), pose.root),
+        ball=add(add(BALL_C, pose.ball_at), pose.root),
     )
 
 
@@ -468,7 +464,7 @@ def _eight_point(u: float) -> Point:
     t = 2 * math.pi * u
     d = 1 + math.sin(t) ** 2
     p = (EIGHT_A * math.cos(t) / d, EIGHT_A * 0.9 * math.sin(t) * math.cos(t) / d)
-    return _add(_rot(p, EIGHT_TILT), EIGHT_C)
+    return add(_rot(p, EIGHT_TILT), EIGHT_C)
 
 
 def _sprint_foot(u: float, foot: str) -> Tuple[Point, float]:
@@ -554,7 +550,7 @@ def _draw_placed(skin: Skin, pose: Pose, body_only: bool) -> Image.Image:
     sk = skin.name
     fx = not body_only
     if fx and "speed" in pose.fx:
-        _put(img, ("speed", sk), lambda: _speed_svg(skin), (0.0, 240.0), _add((0.0, 240.0), pose.root), 0.0, "speed_lines")
+        _put(img, ("speed", sk), lambda: _speed_svg(skin), (0.0, 240.0), add((0.0, 240.0), pose.root), 0.0, "speed_lines")
     if fx and "dust" in pose.fx:
         _put(img, ("dust",), _dust_svg, (90.0, 380.0), (90.0 + pose.root[0], 380.0), 0.0, "dust")
 
@@ -574,18 +570,18 @@ def _draw_placed(skin: Skin, pose: Pose, body_only: bool) -> Image.Image:
         base, tip_back, tip_up, width = QUILLS[k]
         tip = tip_up if skin.quills_up else tip_back
         on_head = k < HEAD_QUILLS
-        at = _add(_rot(_add(_rot(base, pose.lean, LEAN_PIVOT), pose.root), pose.head, s.neck), (0, 0)) if on_head \
-            else _add(_rot(base, pose.lean, LEAN_PIVOT), pose.root)
+        at = add(_rot(add(_rot(base, pose.lean, LEAN_PIVOT), pose.root), pose.head, s.neck), (0, 0)) if on_head \
+            else add(_rot(base, pose.lean, LEAN_PIVOT), pose.root)
         degrees = (head_turn if on_head else pose.lean) + pose.quill_sway * (1 + 0.3 * k)
         _put(img, ("quill", sk, k), lambda b=base, t=tip, w=width, k=k: _quill_svg(b, t, w, 100 + k, skin),
              base, at, degrees, f"quill_{k}")
 
     # the back leg and arm, behind the body
     if fx and pose.eight:
-        _put(img, ("eight", sk), lambda: _eight_svg(skin), EIGHT_C, _add(EIGHT_C, (pose.root[0], 0.0)), 0.0, "eight")
+        _put(img, ("eight", sk), lambda: _eight_svg(skin), EIGHT_C, add(EIGHT_C, (pose.root[0], 0.0)), 0.0, "eight")
         for foot, (back, alpha) in [(f, g) for f in ("back", "front") for g in SHOE_GHOSTS]:
             u = pose.eight_u + (SPRINT_FEET_APART if foot == "front" else 0.0) + back
-            at = _add(_sprint_foot(-u, foot)[0], (pose.root[0], 0.0))
+            at = add(_sprint_foot(-u, foot)[0], (pose.root[0], 0.0))
             _put(img, ("ghost_shoe", skin.shoe, alpha),
                  lambda a=alpha: f'<g opacity="{a}">' + _fill(_wobble_blob(14, 6, 32, 12, 301, amp=0.08), skin.shoe) + "</g>",
                  (0.0, 0.0), at, 0.0, f"ghost_{foot}_{back}")

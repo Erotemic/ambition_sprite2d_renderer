@@ -11,6 +11,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from ...authoring.rig import add
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...core.draw import blending_draw, resize_transparent_sprite
 
@@ -73,10 +74,6 @@ def _ink(color, alpha):
 
 def _polar(a, r):
     return math.cos(a)*r, math.sin(a)*r
-
-
-def _add(a,b):
-    return a[0]+b[0], a[1]+b[1]
 
 
 def _transform(points, center, angle, sx=1.):
@@ -177,7 +174,7 @@ def _clockwork(c,t):
     for i in range(12):
         a=i*math.tau/12+rng.uniform(-.24,.24)
         p=_polar(a,5.+rng.uniform(13,27)*_out(t+.09))
-        p=_add(p,(0.,-4.*t))
+        p=add(p,(0.,-4.*t))
         r=rng.uniform(8,13)*(.84+.45*t)
         alpha=.88*_fade(t,.32,.95)*_smooth((t+.09)/.18)
         puffs.append((p,r,alpha))
@@ -186,7 +183,7 @@ def _clockwork(c,t):
         c.disk(p,r+1.5,INK,alpha*.85)
     for p,r,alpha in puffs:
         c.disk(p,r,SMOKE,alpha)
-        c.disk(_add(p,(-2,-3)),r*.62,STEEL,alpha*.24)
+        c.disk(add(p,(-2,-3)),r*.62,STEEL,alpha*.24)
     c.disk((0,-3*t),12+10*t,SMOKE,.86*_fade(t,.32,.92)*_smooth((t+.09)/.18))
     _pressure(c,t,GOLD,.27)
     _flash(c,t,ORANGE,.21,9)
@@ -197,7 +194,7 @@ def _clockwork(c,t):
         spin=rng.uniform(-7.,7.)
         r=rng.uniform(3.1,6.2)
         p=_polar(a,5.+reach*_out(t+.10))
-        p=_add(p,(0.,6.*t*t))
+        p=add(p,(0.,6.*t*t))
         alpha=_fade(t,.64,.98)*_smooth((t+.035)/.14)
         angle=a+spin*t
         if i in (1,5,9,12):
@@ -235,12 +232,12 @@ def _electrical(c,t):
         pts=[]
         for j,offset in enumerate(offsets):
             u=j/5; p=_polar(a,root+(r-root)*u)
-            pts.append(_add(p,_polar(a+math.pi/2,offset*_smooth(t/.18))))
+            pts.append(add(p,_polar(a+math.pi/2,offset*_smooth(t/.18))))
         c.line(pts,VIOLET,6.0,alpha*.64)
         c.line(pts,BLUE,3.7,alpha)
         c.line(pts,CYAN,2.5,alpha)
         c.line(pts,WHITE,1.1,alpha)
-        branch=[pts[3],_add(pts[3],_polar(a+(-1)**i*.83,9.)),_add(pts[3],_polar(a+(-1)**i*.49,15.))]
+        branch=[pts[3],add(pts[3],_polar(a+(-1)**i*.83,9.)),add(pts[3],_polar(a+(-1)**i*.49,15.))]
         c.line(branch,BLUE,2.6,alpha*.85); c.line(branch,CYAN,1.1,alpha)
     for i in range(22):
         a=rng.uniform(0,math.tau); reach=rng.uniform(33,60)

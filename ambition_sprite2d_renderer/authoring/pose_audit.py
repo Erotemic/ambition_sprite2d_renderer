@@ -29,6 +29,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from PIL import Image, ImageDraw, ImageFont
 
+from .rig import sub
 from .rigdoc import RigDocument
 from .skeleton import BoneWorld
 
@@ -270,10 +271,6 @@ def _cross(a: Point, b: Point) -> float:
     return a[0] * b[1] - a[1] * b[0]
 
 
-def _sub(a: Point, b: Point) -> Point:
-    return (a[0] - b[0], a[1] - b[1])
-
-
 def _distance(a: Point, b: Point) -> float:
     return math.hypot(a[0] - b[0], a[1] - b[1])
 
@@ -453,9 +450,9 @@ def _audit_chain(
     if upper is None or lower is None:
         return
 
-    root_to_target = _sub(wrist, shoulder)
-    root_to_joint = _sub(elbow, shoulder)
-    lower_vector = _sub(wrist, elbow)
+    root_to_target = sub(wrist, shoulder)
+    root_to_joint = sub(elbow, shoulder)
+    lower_vector = sub(wrist, elbow)
     branch_cross = _cross(root_to_target, root_to_joint)
     sampled_bend = _sampled_bend(chain, params)
     # two_bone_ik defines positive bend on the clockwise side of the
@@ -463,7 +460,7 @@ def _audit_chain(
     expected_sign = -1.0 if sampled_bend >= 0.0 else 1.0
     actual_sign = 0.0 if abs(branch_cross) <= 1e-5 else (1.0 if branch_cross > 0 else -1.0)
 
-    joint_angle = _angle_between(_sub(shoulder, elbow), _sub(wrist, elbow))
+    joint_angle = _angle_between(sub(shoulder, elbow), sub(wrist, elbow))
     requested = _requested_arm_target(doc, chain, params)
     requested_reach = _distance(shoulder, requested)
     chain_reach = max(1e-6, float(upper.length + lower.length))
@@ -652,14 +649,14 @@ def _audit_leg(
         return
     hip, knee, ankle = points
     side = _chain_side(chain).replace("foot", "").strip("_") or str(chain.get("upper", "leg"))
-    root_to_target = _sub(ankle, hip)
-    root_to_joint = _sub(knee, hip)
+    root_to_target = sub(ankle, hip)
+    root_to_joint = sub(knee, hip)
     branch_cross = _cross(root_to_target, root_to_joint)
     prefix = str(chain.get("channel_prefix", "foot"))
     bend = float(params.get(f"{prefix}_bend", float(chain.get("bend", 1.0))))
     expected_sign = -1.0 if bend >= 0 else 1.0
     actual_sign = 0.0 if abs(branch_cross) <= 1e-5 else (1.0 if branch_cross > 0 else -1.0)
-    knee_angle = _angle_between(_sub(hip, knee), _sub(ankle, knee))
+    knee_angle = _angle_between(sub(hip, knee), sub(ankle, knee))
     frame.legs[side] = _round_metrics(
         {
             "joint_angle_deg": knee_angle,
@@ -820,7 +817,7 @@ def _outside_polygon(p: Point, poly: Sequence[Point]) -> float:
     best = math.inf
     for i in range(n):
         a, b = poly[i], poly[(i + 1) % n]
-        ab = _sub(b, a)
+        ab = sub(b, a)
         t = max(0.0, min(1.0, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1]) / max(1e-9, ab[0] ** 2 + ab[1] ** 2)))
         best = min(best, _distance(p, (a[0] + ab[0] * t, a[1] + ab[1] * t)))
     return best

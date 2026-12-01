@@ -400,6 +400,16 @@ lineage records match. The bundles pass deep verification and reuse.
 Viking Warrior, Snakes on a Paper Plane, and Train Robber each render
 one frame with Pillow and the standard library.
 
+**Shared screen vectors, 2026-12-01.** The motion IR, pose audit,
+sprite sampler, seven character targets and Automaton Explosions use
+the shared vector and rotation operations in `authoring.rig`. This
+removes 18 local implementations. The sampler uses a separate
+component scale for unequal x and y factors. Sanic's pivot rotation
+keeps its order of operations at raster boundaries. The duplicate
+check covers the three shared vector operations. All 175 files from
+eight production bundles and all 64 maintained lineage records match.
+The bundles pass deep verification and reuse.
+
 ### 2.2 Local artwork and stable attachment frames
 
 Use `draw.part()` and the existing local-paint/recording infrastructure rather
@@ -641,6 +651,21 @@ All 1,824 foot samples match the native reader. Across 13 bundles,
 5,674 keyframes match. Draw counts, atlas bytes, and all 64 lineage
 records match. Only the 11 full part tables change. The 13 bundles
 pass deep verification and reuse.
+
+**Quarter-frame probe, 2026-12-01.** In 936 samples across 39
+Chargen locomotion rows, 20 linear samples exceed the held-frame
+margin. At least one track changes its raster in 18 of those samples.
+With the authored cubic phase for all eligible transforms, all 936
+pass. The maximum foot-position error decreases from 3.76 to
+0.56 pixels. Applying it to foot transforms only leaves 14 failures,
+even with the exact foot transforms. The probe uses the same rasters
+and draw order for the comparisons. Use `devtools.tween_oracle --phase`
+to include quarter samples in the replay check.
+
+Vera Ruin's painted mouth uses the head pivot and angle. The published
+tracks separate in six of 24 idle samples and six of 24 talk samples.
+The largest error is 0.375 pixels in idle and 1.29 degrees in talk.
+Use those two rows to check facial attachments through raster changes.
 
 ## 3. Make direct rendering easy and dependency-light
 
@@ -987,7 +1012,8 @@ particular enemy's private art. Preserve output first, then improve art separate
   Include deletion/adapter counts and changed import paths in the handoff.
 - Use the AST report to review math, interpolation, and drawing helpers.
   It matches the arguments of simple arithmetic by position. Its
-  `--check` mode rejects copies of the canonical scalar `lerp`. Review
+  `--check` mode rejects arithmetic copies of `lerp`, `add`, `sub`,
+  and `mul`. Review
   other report groups and record why intentional variants differ before
   adding checks for those groups. Check import boundaries with the
   existing dependency tests.
@@ -1071,11 +1097,13 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    sampled transformation keeps its assembly points and bounds after
    recording joins the artwork. The Chargen foot tracks now follow
    the authored walk through raster changes. The paired rows use the
-   same clock. Check equipment and facial poses when they change
-   artwork during a continuous action. Use the quarter-frame results
-   to check which differences come from the authored motion curves.
-   Exit when the named attachment follows its authored path across
-   the change without an extra draw.
+   same clock. Compare a clip-level transform curve in the publisher
+   and native reader with the quarter-frame probe. Keep clip timing,
+   keyframes, track selection, and draw count. Exit when both readers
+   agree and the same 936 samples pass, or the native route exposes a
+   specific limit. Check equipment and facial poses when they change
+   artwork during a continuous action. For this check, exit when the
+   named attachment follows its authored path without an extra draw.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

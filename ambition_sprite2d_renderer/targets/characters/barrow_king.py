@@ -14,6 +14,7 @@ import math
 from PIL import Image, ImageDraw, ImageFilter
 
 from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
+from ...authoring.rig import add, rotate_radians
 from ...authoring.sheet_build import build_sheet
 from ...core.draw import blending_draw, resize_transparent_sprite
 from ...core.measure import body_metrics_for_box
@@ -90,15 +91,6 @@ def _point(a, b, t):
     return (_lerp(a[0], b[0], t), _lerp(a[1], b[1], t))
 
 
-def _add(a, b):
-    return (a[0] + b[0], a[1] + b[1])
-
-
-def _rotate(p, angle):
-    c, s = math.cos(angle), math.sin(angle)
-    return (p[0] * c - p[1] * s, p[0] * s + p[1] * c)
-
-
 def _rgba(c, alpha):
     return (*c[:3], round(c[3] * max(0, min(1, alpha))))
 
@@ -118,7 +110,7 @@ class Pen:
         self.transform = transform
 
     def local(self, origin, angle=0):
-        return Pen(self.image, lambda p: self.transform(_add(origin, _rotate(p, angle))), scratch=self.scratch)
+        return Pen(self.image, lambda p: self.transform(add(origin, rotate_radians(p, angle))), scratch=self.scratch)
 
     def xy(self, p):
         x, y = self.transform(p)
@@ -387,7 +379,7 @@ def arm_joints(shoulder, elbow, wrist):
         return _point(a, b, length / max(.001, math.dist(a, b)))
     fore = (wrist[0]-elbow[0], wrist[1]-elbow[1])
     elbow = extend(shoulder, elbow, 43)
-    return elbow, extend(elbow, _add(elbow, fore), 38)
+    return elbow, extend(elbow, add(elbow, fore), 38)
 
 
 def draw_arm(p, shoulder, elbow, wrist, near):
@@ -511,8 +503,8 @@ def draw_fur(p):
         p.ellipse((x,y),(9.5,9.5),GOLD,GOLD_HI,1.2)
         p.ellipse((x,y),(6.8,6.8),ARMOR_DARK,GOLD_DARK,.7)
         for a in [0,math.pi/2,math.pi,math.pi*1.5]:
-            p.poly([_add((x,y),_rotate((0,-2),a)),_add((x,y),_rotate((3,-6),a)),
-                    _add((x,y),_rotate((0,-8),a)),_add((x,y),_rotate((-3,-6),a))],GOLD_HI,None)
+            p.poly([add((x,y),rotate_radians((0,-2),a)),add((x,y),rotate_radians((3,-6),a)),
+                    add((x,y),rotate_radians((0,-8),a)),add((x,y),rotate_radians((-3,-6),a))],GOLD_HI,None)
         p.ellipse((x,y),(2.2,2.2),GOLD_HI,None)
 
 

@@ -12,7 +12,7 @@ NAMES = {
     "mix", "interpolate", "interp", "lerp_tuple", "track", "smooth_track", "phase", "frame_phase",
     "bezier", "draw_curve", "two_bone_ik", "two_bone_ik_points",
 }
-CHECKED = {(Path("authoring/rig.py"), "lerp")}
+CHECKED = {(Path("authoring/rig.py"), name) for name in ("add", "sub", "mul", "lerp")}
 
 
 def _signature(node: ast.FunctionDef | ast.ClassDef):

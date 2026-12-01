@@ -2,9 +2,8 @@
 
 A tweened clip draws, between two frames, each part lerped toward its place in
 the next frame (`part_flipbook.tween_draws`, the runtime's `tween_into`).
-Whether that is right is a question for the target's own rig: drawn at the
-fractional frame ``i + 0.5`` (``render(row, i + 0.5, n)``), the rig poses the
-true in-between. A clip may tween when, at every frame, the tween is as close
+The target's rig renders the reference at each requested fraction of a
+frame. A clip may tween when, at every sample, the tween is as close
 to that in-between as the stepping clip is (it shows frame ``i`` there),
 within the replay guard's margin, or replays it within the guard of a
 published frame. The last frame is measured
@@ -15,7 +14,8 @@ A rig that cannot pose a fractional frame (an index into a list of poses)
 has no oracle, and its clips keep their defaults.
 
     python -m ambition_sprite2d_renderer.devtools.tween_oracle <target> <scratch dir>
-        prints one JSON line: each clip's verdict
+        prints one JSON line with each clip's verdict at the midpoint
+        Repeat --phase for other samples, for example --phase .25 --phase .75
     python -m ambition_sprite2d_renderer.devtools.tween_oracle --summary <dir of those lines>
         prints the `tween_rows` entries of `sprites.yaml`
 
@@ -25,6 +25,8 @@ Measured over every part-first target on 2026-11-19
 
 from __future__ import annotations
 
+import argparse
+from itertools import product
 import json
 import shutil
 import sys
@@ -33,11 +35,8 @@ from pathlib import Path
 
 from PIL import Image
 
-#: The in-between measured, as a fraction of the step.
-T = 0.5
 
-
-def oracle(name: str, scratch: Path) -> dict:
+def oracle(name: str, scratch: Path, phases: tuple[float, ...] = (0.5,)) -> dict:
     from ambition_sprite2d_renderer.authoring import part_flipbook as pf
     from ambition_sprite2d_renderer.authoring import rigdoc
     from ambition_sprite2d_renderer.registry import discover_all_targets
@@ -91,30 +90,32 @@ def oracle(name: str, scratch: Path) -> dict:
         saved = flipbook.tweens.get(row)
         flipbook.tweens[row] = pf.TWEEN_LINEAR
         verdict = {"tweened": saved == pf.TWEEN_LINEAR, "holds": True, "fails_at": None}
-        for i in range(n):
+        for i, phase in product(range(n), phases):
+            sample = f"{i}+{phase:g}"
             try:
-                truth = place(render(row, i + T, n))
+                truth = place(render(row, i + phase, n))
             except Exception as refused:  # noqa: BLE001 - a rig that cannot pose it has no oracle
-                verdict.update(holds=False, fails_at=f"{i}: no in-between pose ({type(refused).__name__})")
+                verdict.update(holds=False, fails_at=f"{sample}: no in-between pose ({type(refused).__name__})")
                 break
             try:
-                wrong, blob, replays = measure(truth, pf.tween_draws(flipbook, row, i, T), row, i)
+                wrong, blob, replays = measure(truth, pf.tween_draws(flipbook, row, i, phase), row, i)
             except ZeroDivisionError:
-                verdict.update(holds=False, fails_at=f"{i}: a part tweens through zero scale (a mirror)")
+                verdict.update(holds=False, fails_at=f"{sample}: a part tweens through zero scale (a mirror)")
                 break
             held, held_blob, _ = measure(truth, frames[i], row, i)
             # No worse than holding, within the guard's own margin of one
             # picture (`CONTINUOUS_REPLAY_PARITY`, `CONTINUOUS_REPLAY_BLOB`).
             no_worse = wrong <= held + pf.CONTINUOUS_REPLAY_PARITY and blob <= held_blob + pf.CONTINUOUS_REPLAY_BLOB
             if not (replays or no_worse):
-                verdict.update(holds=False, fails_at=f"{i}: {wrong:.2%} wrong, blob {blob} (held: {held:.2%}, blob {held_blob})")
+                verdict.update(holds=False, fails_at=f"{sample}: {wrong:.2%} wrong, blob {blob} (held: {held:.2%}, blob {held_blob})")
                 break
         if saved is None:
             flipbook.tweens.pop(row, None)
         else:
             flipbook.tweens[row] = saved
         clips[row] = verdict
-    return {"target": name, "status": "ok", "seconds": round(time.perf_counter() - started, 1), "clips": clips}
+    return {"target": name, "status": "ok", "seconds": round(time.perf_counter() - started, 1),
+            "phases": phases, "clips": clips}
 
 
 def summary(directory: Path) -> str:
@@ -145,7 +146,15 @@ def main(argv) -> int:
     if argv[:1] == ["--summary"]:
         print(summary(Path(argv[1])))
         return 0
-    print(json.dumps(oracle(argv[0], Path(argv[1]))), flush=True)
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("target")
+    parser.add_argument("scratch", type=Path)
+    parser.add_argument("--phase", action="append", type=float, help="Fraction of a frame (default: 0.5)")
+    args = parser.parse_args(argv)
+    phases = tuple(args.phase or [0.5])
+    if any(not 0 < phase < 1 for phase in phases):
+        parser.error("--phase must be between zero and one")
+    print(json.dumps(oracle(args.target, args.scratch, phases)), flush=True)
     return 0
 
 

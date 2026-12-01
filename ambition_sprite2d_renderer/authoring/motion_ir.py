@@ -34,6 +34,7 @@ import re
 from typing import Any, Iterable, Mapping, Sequence
 import xml.etree.ElementTree as ET
 
+from .rig import add, mul, rotate_point, sub
 from .scalar_tracks import INTERPOLATIONS
 
 Point = tuple[float, float]
@@ -66,24 +67,6 @@ def _round(value: float, digits: int = 6) -> float:
 
 def _vec_round(value: Sequence[float], digits: int = 6) -> Point:
     return (_round(value[0], digits), _round(value[1], digits))
-
-
-def _rotate(point: Point, degrees: float) -> Point:
-    angle = math.radians(degrees)
-    c, s = math.cos(angle), math.sin(angle)
-    return (point[0] * c - point[1] * s, point[0] * s + point[1] * c)
-
-
-def _sub(a: Point, b: Point) -> Point:
-    return (a[0] - b[0], a[1] - b[1])
-
-
-def _add(a: Point, b: Point) -> Point:
-    return (a[0] + b[0], a[1] + b[1])
-
-
-def _mul(point: Point, scale: float) -> Point:
-    return (point[0] * scale, point[1] * scale)
 
 
 def _ancestors(root: ET.Element, target: ET.Element) -> list[ET.Element]:
@@ -352,7 +335,7 @@ def load_svg_rig_definition(svg_path: str | Path, *, view_id: str | None = None)
         else:
             parent_origin = root_anchor
             parent_angle = 0.0
-        local_position = _rotate(_sub(origins[name], parent_origin), -parent_angle)
+        local_position = rotate_point(sub(origins[name], parent_origin), -parent_angle)
         local_rotation = world_angles[name] - parent_angle
         tip = tips[name]
         length = math.dist(origins[name], tip) if tip is not None else 0.0
@@ -873,7 +856,7 @@ class _MotionSpaceMap:
         return _MotionSpaceMap(1.0 / self.linear_scale, self.reflect_x)
 
     def position(self, point: Point) -> Point:
-        x, y = _mul(point, self.linear_scale)
+        x, y = mul(point, self.linear_scale)
         return (-x if self.reflect_x else x, y)
 
     def rotation(self, degrees: float) -> float:
@@ -1031,7 +1014,7 @@ def project_rig_geometry(rig: RigDefinition, render: RenderBinding) -> dict[str,
             {
                 "name": bone.id,
                 "parent": bone.parent,
-                "offset": list(_vec_round(_mul(bone.rest.position, scale))),
+                "offset": list(_vec_round(mul(bone.rest.position, scale))),
                 "length": _round(bone.length * scale),
                 "rest_angle": _round(bone.rest.rotation_deg),
             }
@@ -1302,7 +1285,7 @@ def fit_legacy_render_binding(doc, rig: RigDefinition) -> RenderBinding:
         for bone in rig.bones:
             if bone.id not in legacy_world:
                 continue
-            predicted = _add(frame_root, _mul(_sub(bone.origin, rig.root_anchor), scale))
+            predicted = add(frame_root, mul(sub(bone.origin, rig.root_anchor), scale))
             residual = max(residual, math.dist(predicted, legacy_world[bone.id].origin))
         return residual
 
@@ -1323,14 +1306,14 @@ def fit_legacy_render_binding(doc, rig: RigDefinition) -> RenderBinding:
         for bone in rig.bones:
             if bone.id not in legacy_world:
                 continue
-            rig_vec = _sub(bone.origin, rig.root_anchor)
-            frame_vec = _sub(legacy_world[bone.id].origin, frame_root)
+            rig_vec = sub(bone.origin, rig.root_anchor)
+            frame_vec = sub(legacy_world[bone.id].origin, frame_root)
             numerator += rig_vec[0] * frame_vec[0] + rig_vec[1] * frame_vec[1]
             denominator += rig_vec[0] ** 2 + rig_vec[1] ** 2
             if bone.tip is not None:
-                rig_tip_vec = _sub(bone.tip, rig.root_anchor)
+                rig_tip_vec = sub(bone.tip, rig.root_anchor)
                 frame_tip = legacy_world[bone.id].tip
-                frame_tip_vec = _sub(frame_tip, frame_root)
+                frame_tip_vec = sub(frame_tip, frame_root)
                 numerator += rig_tip_vec[0] * frame_tip_vec[0] + rig_tip_vec[1] * frame_tip_vec[1]
                 denominator += rig_tip_vec[0] ** 2 + rig_tip_vec[1] ** 2
         if denominator <= _EPS:
@@ -1358,9 +1341,9 @@ def fit_legacy_render_binding(doc, rig: RigDefinition) -> RenderBinding:
 
 
 def _frame_point_to_rig(point: Point, *, rig: RigDefinition, render: RenderBinding) -> Point:
-    return _add(
+    return add(
         rig.root_anchor,
-        _mul(_sub(point, render.root_anchor_px), 1.0 / render.frame_px_per_rig_unit),
+        mul(sub(point, render.root_anchor_px), 1.0 / render.frame_px_per_rig_unit),
     )
 
 
@@ -1401,11 +1384,11 @@ def bake_legacy_pose_state(doc, rig: RigDefinition, render: RenderBinding, clip_
             parent_origin = _frame_point_to_rig(parent_world.origin, rig=rig, render=render)
             parent_angle = parent_world.angle
         else:
-            parent_origin = _add(rig.root_anchor, root_position)
+            parent_origin = add(rig.root_anchor, root_position)
             parent_angle = 0.0
-        local_position = _rotate(_sub(actual_origin, parent_origin), -parent_angle)
+        local_position = rotate_point(sub(actual_origin, parent_origin), -parent_angle)
         local_angle = actual.angle - parent_angle
-        position_delta = _sub(local_position, bone.rest.position)
+        position_delta = sub(local_position, bone.rest.position)
         # Solving an IK chain and decomposing it back into FK creates tiny
         # floating-point attachment residuals.  They are many orders below a
         # source pixel and should not become authored pose translations.

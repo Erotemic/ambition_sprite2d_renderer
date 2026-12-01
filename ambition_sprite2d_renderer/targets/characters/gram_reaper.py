@@ -47,6 +47,7 @@ from typing import List, Tuple
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+from ...authoring.rig import add, rotate_point
 from ...authoring.sheet_build import build_sheet
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
@@ -101,15 +102,6 @@ def _a(c: RGBA, a: float) -> RGBA:
 
 def _s(p: Point) -> Tuple[float, float]:
     return (p[0] * SUPER, p[1] * SUPER)
-
-
-def _rot(p: Point, deg: float) -> Point:
-    a = math.radians(deg)
-    return (p[0] * math.cos(a) - p[1] * math.sin(a), p[0] * math.sin(a) + p[1] * math.cos(a))
-
-
-def _add(a: Point, b: Point) -> Point:
-    return (a[0] + b[0], a[1] + b[1])
 
 
 def _along(p: Point, deg: float, length: float) -> Point:
@@ -167,11 +159,11 @@ def _light_pass(img: Image.Image, lights: List[Tuple[Point, float, RGBA, float]]
     blade and the cowl, the eyes the hood's dark). Alpha is kept."""
     px = np.asarray(img, np.float32)
     xs, ys = _grid(img.size)
-    add = np.zeros(px.shape[:2] + (3,), np.float32)
+    glow_rgb = np.zeros(px.shape[:2] + (3,), np.float32)
     for (lx, ly), r, colour, k in lights:
         f = np.exp(-((xs - lx) ** 2 + (ys - ly) ** 2) / (r * r)) * k
-        add += f[..., None] * np.asarray(colour[:3], np.float32)
-    px[..., :3] = np.clip(px[..., :3] + add * (px[..., 3:] / 255.0), 0, 255)
+        glow_rgb += f[..., None] * np.asarray(colour[:3], np.float32)
+    px[..., :3] = np.clip(px[..., :3] + glow_rgb * (px[..., 3:] / 255.0), 0, 255)
     img.paste(Image.fromarray(px.astype(np.uint8), "RGBA"))
 
 
@@ -207,7 +199,7 @@ class Pose:
 
 
 def _shoulder(pose: Pose) -> Point:
-    return _add(pose.centre, _rot((0.0, -40.0), pose.lean))
+    return add(pose.centre, rotate_point((0.0, -40.0), pose.lean))
 
 
 # --- parts ------------------------------------------------------------------------
@@ -218,7 +210,7 @@ def draw_constellation(layer: Image.Image, pose: Pose, edges_only: bool) -> None
     turning slowly about the reaper. A graph cut severs the edges it crosses:
     each splits at its middle, its halves pulled apart."""
     c = pose.centre
-    pts = [_add(c, _rot((x * pose.graph_spread, y * pose.graph_spread), pose.graph_rot)) for x, y in NODES]
+    pts = [add(c, rotate_point((x * pose.graph_spread, y * pose.graph_spread), pose.graph_rot)) for x, y in NODES]
     if edges_only:
         def edges(g):
             for k, (i, j) in enumerate(EDGES):
@@ -249,7 +241,7 @@ def draw_cloak_ribbons(layer: Image.Image, pose: Pose) -> None:
     shoulders and hem, rippling (the asymmetry of its silhouette)."""
     sh = _shoulder(pose)
     d = blending_draw(layer)
-    for k, (start, length, width) in enumerate(((sh, 96.0, 26.0), (_add(pose.centre, (-14, 6)), 84.0, 24.0), (_add(pose.centre, (-8, 36)), 70.0, 16.0))):
+    for k, (start, length, width) in enumerate(((sh, 96.0, 26.0), (add(pose.centre, (-14, 6)), 84.0, 24.0), (add(pose.centre, (-8, 36)), 70.0, 16.0))):
         top, bottom = [], []
         for j in range(12):
             t = j / 11.0
@@ -278,7 +270,7 @@ def draw_robe(layer: Image.Image, pose: Pose) -> None:
     dissolve into violet mist (it has no feet: it floats)."""
     c, sh = pose.centre, _shoulder(pose)
     hem_y = c[1] + 74.0
-    back_sh, front_sh = _add(sh, _rot((-17, 0), pose.lean)), _add(sh, _rot((15, 0), pose.lean))
+    back_sh, front_sh = add(sh, rotate_point((-17, 0), pose.lean)), add(sh, rotate_point((15, 0), pose.lean))
     lengths = (26, 8, 34, 14, 40, 10, 30, 18, 44, 12, 28)
     hem = []
     for k, extra in enumerate(lengths):
@@ -297,14 +289,14 @@ def draw_robe(layer: Image.Image, pose: Pose) -> None:
     d = blending_draw(robe)
     # Folds: dark creases falling from the shoulders, a lit ridge by each.
     for k, (x0, x1) in enumerate(((-8, -16), (2, -2), (10, 12), (18, 26))):
-        top = _add(sh, _rot((x0 * 0.6, 14), pose.lean))
+        top = add(sh, rotate_point((x0 * 0.6, 14), pose.lean))
         mid = (c[0] + x0 + 2 * math.sin(pose.cloak_phase + k), c[1] + 30)
         bot = (c[0] + x1, hem_y + 6)
         d.line([_s(top), _s(mid), _s(bot)], fill=(14, 6, 30, 170), width=int(1.8 * SUPER), joint="curve")
-        d.line([_s(_add(top, (2, 0))), _s(_add(mid, (2.2, 0))), _s(_add(bot, (2.4, 0)))], fill=(176, 140, 240, 70), width=int(1.0 * SUPER), joint="curve")
+        d.line([_s(add(top, (2, 0))), _s(add(mid, (2.2, 0))), _s(add(bot, (2.4, 0)))], fill=(176, 140, 240, 70), width=int(1.0 * SUPER), joint="curve")
     d.line([_s(p) for p in body + [body[0]]], fill=OUTLINE, width=int(1.4 * SUPER), joint="curve")
     # The trim down its front: a lit band with dashes and small triangles.
-    trim = [_add(sh, _rot((7, 6), pose.lean)), (c[0] + 12, c[1] + 10), (c[0] + 10, hem_y)]
+    trim = [add(sh, rotate_point((7, 6), pose.lean)), (c[0] + 12, c[1] + 10), (c[0] + 10, hem_y)]
     d.line([_s(p) for p in trim], fill=(40, 20, 76, 255), width=int(4.0 * SUPER), joint="curve")
     d.line([_s(p) for p in trim], fill=_a(TRIM, 0.9), width=int(1.0 * SUPER), joint="curve")
     for k in range(1, 6):
@@ -315,9 +307,9 @@ def draw_robe(layer: Image.Image, pose: Pose) -> None:
     # bordered by the cloak's lit inner edges, a spectral RIBCAGE glowing
     # faintly through it, a SASH at the waist with a node BUCKLE, and the
     # Gram-matrix BREASTPLATE over its heart.
-    neck = _add(sh, _rot((0, 2), pose.lean))
+    neck = add(sh, rotate_point((0, 2), pose.lean))
     waist = (c[0] + 4, c[1] + 12)
-    tunic = [_add(neck, _rot((-9, 0), pose.lean)), _add(neck, _rot((9, 0), pose.lean)), (waist[0] + 9, waist[1]),
+    tunic = [add(neck, rotate_point((-9, 0), pose.lean)), add(neck, rotate_point((9, 0), pose.lean)), (waist[0] + 9, waist[1]),
              (c[0] + 12, hem_y - 6), (c[0] - 6, hem_y - 6), (waist[0] - 9, waist[1])]
     _fill_gradient(robe, tunic, (36, 18, 70, 255), (10, 4, 24, 255), neck, (c[0], hem_y))
     d = blending_draw(robe)
@@ -327,13 +319,13 @@ def draw_robe(layer: Image.Image, pose: Pose) -> None:
     ribs = []
     for k in range(4):
         y = 20 + k * 6
-        left, mid, right = _add(neck, _rot((-7 + k * 0.6, y + 3), pose.lean)), _add(neck, _rot((0, y), pose.lean)), _add(neck, _rot((7 - k * 0.6, y + 3), pose.lean))
+        left, mid, right = add(neck, rotate_point((-7 + k * 0.6, y + 3), pose.lean)), add(neck, rotate_point((0, y), pose.lean)), add(neck, rotate_point((7 - k * 0.6, y + 3), pose.lean))
         ribs.append((left, mid, right))
     _glow(robe, lambda g: [g.line([_s(a), _s(m), _s(b)], fill=_a(GLOW, 0.55), width=int(1.6 * SUPER), joint="curve") for a, m, b in ribs], 0.8)
     d = blending_draw(robe)
     for a, m, b in ribs:
         d.line([_s(a), _s(m), _s(b)], fill=(214, 196, 250, 200), width=int(0.7 * SUPER), joint="curve")
-    d.line([_s(_add(neck, _rot((0, 16), pose.lean))), _s(_add(neck, _rot((0, 42), pose.lean)))], fill=(214, 196, 250, 160), width=int(0.8 * SUPER))
+    d.line([_s(add(neck, rotate_point((0, 16), pose.lean))), _s(add(neck, rotate_point((0, 42), pose.lean)))], fill=(214, 196, 250, 160), width=int(0.8 * SUPER))
     # The sash and its buckle.
     sash = [(waist[0] - 11, waist[1] - 3), (waist[0] + 11, waist[1] - 4), (waist[0] + 11, waist[1] + 3), (waist[0] - 11, waist[1] + 4)]
     _fill_gradient(robe, sash, (150, 112, 220, 255), (70, 40, 130, 255), (waist[0], waist[1] - 4), (waist[0], waist[1] + 4))
@@ -345,7 +337,7 @@ def draw_robe(layer: Image.Image, pose: Pose) -> None:
     d = blending_draw(robe)
     d.ellipse((*_s((waist[0] - 2.6, waist[1] - 2.6)), *_s((waist[0] + 2.6, waist[1] + 2.6))), fill=NODE, outline=OUTLINE)
     # The breastplate: a pointed shield bearing the bracketed Gram matrix.
-    e = _add(neck, _rot((0, 10), pose.lean))
+    e = add(neck, rotate_point((0, 10), pose.lean))
     plate = [(e[0] - 8, e[1] - 6), (e[0] + 8, e[1] - 6), (e[0] + 8, e[1] + 4), (e[0], e[1] + 11), (e[0] - 8, e[1] + 4)]
     _fill_gradient(robe, plate, (96, 80, 140, 255), (34, 24, 60, 255), (e[0], e[1] - 6), (e[0], e[1] + 11))
     d = blending_draw(robe)
@@ -361,8 +353,8 @@ def draw_robe(layer: Image.Image, pose: Pose) -> None:
         d.ellipse((*_s((p[0] - 0.7, p[1] - 0.7)), *_s((p[0] + 0.7, p[1] + 0.7))), fill=NODE)
     # The high collar: two pointed wings of cloth framing the hood.
     for side in (-1, 1):
-        base = _add(neck, _rot((side * 10, 2), pose.lean))
-        collar = [base, _add(neck, _rot((side * 4, -2), pose.lean)), _add(neck, _rot((side * 16, -14), pose.lean))]
+        base = add(neck, rotate_point((side * 10, 2), pose.lean))
+        collar = [base, add(neck, rotate_point((side * 4, -2), pose.lean)), add(neck, rotate_point((side * 16, -14), pose.lean))]
         _fill_gradient(robe, collar, (150, 116, 222, 255), (60, 34, 112, 255), collar[2], base)
         blending_draw(robe).polygon([_s(p) for p in collar], outline=OUTLINE)
     # The hem dissolves: its alpha fades, and mist curls off it.
@@ -386,7 +378,7 @@ def draw_shoulder_flaps(layer: Image.Image, pose: Pose) -> None:
     sh = _shoulder(pose)
     d = blending_draw(layer)
     for side in (-1, 1):
-        o = _add(sh, _rot((side * 12, 2), pose.lean))
+        o = add(sh, rotate_point((side * 12, 2), pose.lean))
         flap = [(o[0] - 10, o[1] - 6), (o[0] + 10, o[1] - 8), (o[0] + 12 * side + 2, o[1] + 10), (o[0] - 4, o[1] + 8)]
         d.polygon([_s(p) for p in flap], fill=_a(CLOAK_LIGHT if side > 0 else CLOAK, pose.fade), outline=_a(OUTLINE, pose.fade))
         tri = [(o[0] - 3, o[1] + 3), (o[0] + 3, o[1] + 3), (o[0], o[1] - 3)]
@@ -401,17 +393,17 @@ def draw_hood(layer: Image.Image, pose: Pose) -> None:
     sh = _shoulder(pose)
     tilt = pose.lean + pose.hood_tilt
     v = pose.view
-    h = _add(sh, _rot((6 * v, -15), tilt))
+    h = add(sh, rotate_point((6 * v, -15), tilt))
     side_cowl = ((-20, 12), (-19, -6), (-10, -22), (-17, -34), (2, -24), (16, -12), (20, 2), (17, 14))
     front_cowl = ((-19, 12), (-19, -6), (-12, -20), (0, -36), (12, -20), (19, -6), (20, 4), (19, 12))
-    cowl = [_add(h, _rot(_mix(f, sd, v), tilt)) for sd, f in zip(side_cowl, front_cowl)]
+    cowl = [add(h, rotate_point(_mix(f, sd, v), tilt)) for sd, f in zip(side_cowl, front_cowl)]
     hood = Image.new("RGBA", layer.size, (0, 0, 0, 0))
-    _fill_gradient(hood, cowl, (140, 104, 214, 255), (40, 20, 80, 255), _add(h, (-6, -30)), _add(h, (4, 16)))
+    _fill_gradient(hood, cowl, (140, 104, 214, 255), (40, 20, 80, 255), add(h, (-6, -30)), add(h, (4, 16)))
     d = blending_draw(hood)
     d.line([_s(p) for p in cowl + [cowl[0]]], fill=OUTLINE, width=int(1.4 * SUPER), joint="curve")
     d.line([_s(p) for p in cowl[:4]], fill=(206, 182, 255, 200), width=int(1.0 * SUPER), joint="curve")
     # The stitched glyph on its side.
-    g0 = _add(h, _rot((-12 - 2 * (1 - v), -6), tilt))
+    g0 = add(h, rotate_point((-12 - 2 * (1 - v), -6), tilt))
     tri = [(g0[0] - 3, g0[1] + 3), (g0[0] + 3, g0[1] + 3), (g0[0], g0[1] - 3)]
     d.line([_s(p) for p in tri + [tri[0]]], fill=_a(TRIM, 0.85), width=int(0.8 * SUPER))
     for p in tri:
@@ -419,8 +411,8 @@ def draw_hood(layer: Image.Image, pose: Pose) -> None:
     # The face: a void, darkest at its middle.
     side_face = ((-6, 12), (-9, -4), (1, -14), (15, -6), (15, 12))
     front_face = ((-11, 12), (-12, -4), (0, -15), (12, -4), (11, 12))
-    face = [_add(h, _rot(_mix(f, sd, v), tilt)) for sd, f in zip(side_face, front_face)]
-    _fill_gradient(hood, face, (40, 18, 74, 255), (2, 0, 6, 255), _add(h, (2, -14)), _add(h, (4, 4)))
+    face = [add(h, rotate_point(_mix(f, sd, v), tilt)) for sd, f in zip(side_face, front_face)]
+    _fill_gradient(hood, face, (40, 18, 74, 255), (2, 0, 6, 255), add(h, (2, -14)), add(h, (4, 4)))
     layer.alpha_composite(hood)
     draw_face(layer, pose, h, tilt)
 
@@ -447,29 +439,29 @@ def draw_face(layer: Image.Image, pose: Pose, h: Point, tilt: float) -> None:
     glow = pose.eye_glow * pose.fade
     shift = -5.0 * (1.0 - pose.view)  # the face centres as it turns to us
     for side, ex in ((-1.0, 1.0 + shift + 1.5 * (1 - pose.view)), (1.0, 9.0 + shift - 1.5 * (1 - pose.view))):
-        e = _add(h, _rot((ex, -2), tilt))
+        e = add(h, rotate_point((ex, -2), tilt))
         flicker = 0.35 if (pose.expression == "pain" and side < 0) else 1.0
         inner, outer = -side, side
         eye = [
-            _add(e, _rot((inner * 3.2, 1.0 * anger), tilt)),
-            _add(e, _rot((0.4 * outer, -1.2 - 1.4 * openness), tilt)),
-            _add(e, _rot((outer * 3.4, -1.6 * anger - 0.4), tilt)),
-            _add(e, _rot((0.6 * outer, 0.6 + 1.2 * openness), tilt)),
+            add(e, rotate_point((inner * 3.2, 1.0 * anger), tilt)),
+            add(e, rotate_point((0.4 * outer, -1.2 - 1.4 * openness), tilt)),
+            add(e, rotate_point((outer * 3.4, -1.6 * anger - 0.4), tilt)),
+            add(e, rotate_point((0.6 * outer, 0.6 + 1.2 * openness), tilt)),
         ]
         # Big enough to read as a glare at gameplay scale.
         eye = [(e[0] + (p[0] - e[0]) * EYE_SCALE, e[1] + (p[1] - e[1]) * EYE_SCALE) for p in eye]
         _glow(layer, lambda g, eye=eye: g.polygon([_s(p) for p in eye], fill=_a(GLOW, glow * flicker)), 1.6 + 2.6 * pose.eye_glow)
         d = blending_draw(layer)
         d.polygon([_s(p) for p in eye], fill=_a(EYE, pose.fade * flicker))
-        d.polygon([_s(p) for p in eye[1:4]] + [_s(_add(e, _rot((0, 0.2), tilt)))], fill=_a(WHITE_HOT, 0.8 * pose.fade * flicker))
+        d.polygon([_s(p) for p in eye[1:4]] + [_s(add(e, rotate_point((0, 0.2), tilt)))], fill=_a(WHITE_HOT, 0.8 * pose.fade * flicker))
         if pupils:
-            d.line([_s(_add(e, _rot((0.2 * outer, -1.6), tilt))), _s(_add(e, _rot((0.2 * outer, 1.4), tilt)))], fill=_a(VOID, pose.fade), width=int(0.8 * SUPER))
+            d.line([_s(add(e, rotate_point((0.2 * outer, -1.6), tilt))), _s(add(e, rotate_point((0.2 * outer, 1.4), tilt)))], fill=_a(VOID, pose.fade), width=int(0.8 * SUPER))
         # A flare streaking off the outer corner.
-        _glow(layer, lambda g, o=eye[2]: g.line([_s(o), _s(_add(o, _rot((outer * 6 * pose.eye_glow, -1.5 * pose.eye_glow), tilt)))],
+        _glow(layer, lambda g, o=eye[2]: g.line([_s(o), _s(add(o, rotate_point((outer * 6 * pose.eye_glow, -1.5 * pose.eye_glow), tilt)))],
                                                fill=_a(EYE, 0.8 * glow * flicker), width=int(0.9 * SUPER)), 0.5)
     # The brow: the hood's dark carved down in a V over both eyes.
     if anger > 0:
-        brow = [_add(h, _rot((x + shift, y), tilt)) for x, y in ((-4, -6.5), (14, -6.5), (14, -4.4 - 0.6 * anger), (5, -1.6 + 0.4 * anger), (-4, -4.4 - 0.6 * anger))]
+        brow = [add(h, rotate_point((x + shift, y), tilt)) for x, y in ((-4, -6.5), (14, -6.5), (14, -4.4 - 0.6 * anger), (5, -1.6 + 0.4 * anger), (-4, -4.4 - 0.6 * anger))]
         blending_draw(layer).polygon([_s(p) for p in brow], fill=_a(VOID, pose.fade))
 
 
@@ -481,7 +473,7 @@ def _mix(a: Point, b: Point, t: float) -> Point:
 
 def _hand(pose: Pose, near: bool) -> Point:
     sh = _shoulder(pose)
-    root = _add(sh, _rot(((12 if near else -10) + (2 if near else -4) * (1 - pose.view), 6), pose.lean))
+    root = add(sh, rotate_point(((12 if near else -10) + (2 if near else -4) * (1 - pose.view), 6), pose.lean))
     angles = pose.near_arm if near else pose.far_arm
     elbow = _along(root, angles[0], 24.0)
     return _along(elbow, angles[0] + angles[1], 22.0)
@@ -491,7 +483,7 @@ def draw_arm(layer: Image.Image, pose: Pose, near: bool) -> None:
     """An ARM: a wide tattered sleeve over the upper arm, a bony forearm and a
     long-fingered skeletal HAND."""
     sh = _shoulder(pose)
-    root = _add(sh, _rot(((12 if near else -10) + (2 if near else -4) * (1 - pose.view), 6), pose.lean))
+    root = add(sh, rotate_point(((12 if near else -10) + (2 if near else -4) * (1 - pose.view), 6), pose.lean))
     angles = pose.near_arm if near else pose.far_arm
     elbow = _along(root, angles[0], 24.0)
     wrist = _hand(pose, near)
@@ -532,13 +524,13 @@ def draw_scythe(layer: Image.Image, pose: Pose) -> None:
     d = blending_draw(layer)
     for colour, w in ((OUTLINE, 5.0), ((44, 34, 70, 255), 3.2)):
         d.line([_s(butt), _s(top)], fill=_a(colour, pose.fade), width=int(w * SUPER))
-    d.line([_s(_add(butt, (-fwd[0], -fwd[1]))), _s(_add(top, (-fwd[0], -fwd[1])))], fill=_a((110, 96, 150, 255), pose.fade), width=int(0.7 * SUPER))
+    d.line([_s(add(butt, (-fwd[0], -fwd[1]))), _s(add(top, (-fwd[0], -fwd[1])))], fill=_a((110, 96, 150, 255), pose.fade), width=int(0.7 * SUPER))
     for k in range(6):
         t = 0.06 + 0.17 * k
         p = (butt[0] + (top[0] - butt[0]) * t, butt[1] + (top[1] - butt[1]) * t)
-        q0, q1 = _add(p, (fwd[0] * 2.6, fwd[1] * 2.6)), _add(p, (-fwd[0] * 2.6, -fwd[1] * 2.6))
+        q0, q1 = add(p, (fwd[0] * 2.6, fwd[1] * 2.6)), add(p, (-fwd[0] * 2.6, -fwd[1] * 2.6))
         d.line([_s(q0), _s(q1)], fill=_a(METAL if k % 2 else TRIM, pose.fade), width=int(1.4 * SUPER))
-    butt_cap = [_add(butt, (up[0] * -8, up[1] * -8)), _add(butt, (fwd[0] * 2.5, fwd[1] * 2.5)), _add(butt, (-fwd[0] * 2.5, -fwd[1] * 2.5))]
+    butt_cap = [add(butt, (up[0] * -8, up[1] * -8)), add(butt, (fwd[0] * 2.5, fwd[1] * 2.5)), add(butt, (-fwd[0] * 2.5, -fwd[1] * 2.5))]
     d.polygon([_s(p) for p in butt_cap], fill=_a(TRIM, pose.fade), outline=_a(OUTLINE, pose.fade))
     # The blade.
     R = 64.0
@@ -566,9 +558,9 @@ def draw_scythe(layer: Image.Image, pose: Pose) -> None:
     o0 = mid[7]
     ax = (mid[10][0] - o0[0], mid[10][1] - o0[1])
     ay = (-ax[1] * 0.8, ax[0] * 0.8)
-    d.line([_s(_add(o0, ax)), _s(o0), _s(_add(o0, ay))], fill=_a((70, 40, 120, 255), pose.fade), width=int(0.9 * SUPER))
+    d.line([_s(add(o0, ax)), _s(o0), _s(add(o0, ay))], fill=_a((70, 40, 120, 255), pose.fade), width=int(0.9 * SUPER))
     m = 0.3
-    d.line([_s(_add(o0, (ax[0] * m, ax[1] * m))), _s(_add(o0, (ax[0] * m + ay[0] * m, ax[1] * m + ay[1] * m))), _s(_add(o0, (ay[0] * m, ay[1] * m)))],
+    d.line([_s(add(o0, (ax[0] * m, ax[1] * m))), _s(add(o0, (ax[0] * m + ay[0] * m, ax[1] * m + ay[1] * m))), _s(add(o0, (ay[0] * m, ay[1] * m)))],
            fill=_a((70, 40, 120, 255), pose.fade), width=int(0.7 * SUPER))
     # The collar where blade meets shaft, and the orb.
     d.ellipse((*_s((top[0] - 6.5, top[1] - 6.5)), *_s((top[0] + 6.5, top[1] + 6.5))), fill=_a((44, 34, 70, 255), pose.fade), outline=_a(TRIM, pose.fade), width=int(1.2 * SUPER))
@@ -598,7 +590,7 @@ def draw_graph_cut_slash(layer: Image.Image, pose: Pose) -> None:
     u = pose.cut_slash
     if u < 0:
         return
-    c = _add(pose.centre, (10, -20))
+    c = add(pose.centre, (10, -20))
     end = -80 + 200 * u
     fade = 1.0 - max(0.0, (u - 0.75) / 0.25)
     band = _arc(c, 92.0, end - 130, end, 22.0)
@@ -617,7 +609,7 @@ def draw_orthogonal_slash(layer: Image.Image, pose: Pose) -> None:
     """The ORTHOGONAL DOUBLE-SLASH: a level sweep, then a cut square to it
     (Gram-Schmidt: project, then the orthogonal part), and a right-angle
     mark where they cross."""
-    cross = _add(pose.centre, (72, -10))
+    cross = add(pose.centre, (72, -10))
     for u, horizontal in ((pose.ortho_sweep, True), (pose.ortho_cut, False)):
         if u < 0:
             continue
@@ -642,7 +634,7 @@ def draw_edge_volley(layer: Image.Image, pose: Pose) -> None:
         return
     c = pose.centre
     for k, (x, y) in enumerate(_WING):
-        start = _add(c, _rot((x * pose.graph_spread, y * pose.graph_spread), pose.graph_rot))
+        start = add(c, rotate_point((x * pose.graph_spread, y * pose.graph_spread), pose.graph_rot))
         reach = 84.0 * min(1.0, pose.volley * 1.4 - k * 0.06)
         if reach <= 0:
             continue
@@ -659,9 +651,9 @@ def draw_projection(layer: Image.Image, pose: Pose) -> None:
     and the dashed drop square to it (it picks the axis it will cut along)."""
     if pose.projection <= 0:
         return
-    a = _add(pose.centre, (20, -10))
-    b = _add(pose.centre, (20 + 76 * pose.projection, -10))
-    v = _add(pose.centre, (20 + 76 * pose.projection, -10 - 44 * pose.projection))
+    a = add(pose.centre, (20, -10))
+    b = add(pose.centre, (20 + 76 * pose.projection, -10))
+    v = add(pose.centre, (20 + 76 * pose.projection, -10 - 44 * pose.projection))
     d = blending_draw(layer)
     for p, q in ((a, b), (a, v), (v, b)):
         for k in range(10):
@@ -689,7 +681,7 @@ def draw_reaper(pose: Pose) -> Image.Image:
         draw_scythe(img, pose)
         draw_arm(img, pose, near=True)
         # The orb lights the blade and the cowl near it; the eyes, the hood.
-        h = _add(_shoulder(pose), _rot((10, -17), pose.lean + pose.hood_tilt))
+        h = add(_shoulder(pose), rotate_point((10, -17), pose.lean + pose.hood_tilt))
         _light_pass(img, [(_scythe_top(pose), 34.0, GLOW, 0.35 * pose.fade), (h, 12.0, EYE, 0.25 * pose.eye_glow * pose.fade)])
     # Motes drifting up round it.
     rng = np.random.default_rng(5)

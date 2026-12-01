@@ -16,6 +16,7 @@ from typing import List
 
 from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.rig import add, rotate_point
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 from . import _art_cast_kit as K
@@ -90,16 +91,6 @@ def _track(t: float, keys) -> float:
         if t <= tb:
             return _lerp(a, b, _smooth((t - ta) / (tb - ta)))
     return keys[-1][1]
-
-
-def _rot(point, degrees):
-    a = math.radians(degrees)
-    c, s = math.cos(a), math.sin(a)
-    return point[0] * c - point[1] * s, point[0] * s + point[1] * c
-
-
-def _add(a, b):
-    return a[0] + b[0], a[1] + b[1]
 
 
 def _rgba(color: str, alpha: float = 1.0):
@@ -200,7 +191,7 @@ def _wreck(p: Pose, i: int, n: int):
     bounce = 3.0*math.sin(math.pi*u)
     center = (48.0+2*(1-u), 53.0-bounce)
     angle = _lerp(24.,-8.,_smooth(u))
-    def world(local): return _add(center,_rot(local,angle))
+    def world(local): return add(center,rotate_point(local,angle))
     # Bent lift arms, one snapped loose, and their inert rotor hardware.
     for side,label in ((-1,"far"),(1,"near")):
         a = world((side*14,-8))
@@ -252,7 +243,7 @@ def _draw_frame(animation: str, i: int, n: int):
     body_angle = p.tilt
 
     def world(local):
-        return _add((cx, cy), _rot(local, body_angle))
+        return add((cx, cy), rotate_point(local, body_angle))
 
     # Rotor arms and the far rotor sit behind the sensor housing.
     for side, label in ((-1.0, "far"), (1.0, "near")):
@@ -287,9 +278,9 @@ def _draw_frame(animation: str, i: int, n: int):
             edge = _rgba(INK, a)
             hi = _rgba("#ece9f3", a * (1.0 - .2*blur))
             for angle in (0, 180):
-                pts = [_rot(q, angle) for q in [(-1.3,-1.8),(-2.1,-4.6),(-1.8,-7.6),(0,-8.7),(1.8,-7.6),(2.1,-4.6),(1.3,-1.8)]]
+                pts = [rotate_point(q, angle) for q in [(-1.3,-1.8),(-2.1,-4.6),(-1.8,-7.6),(0,-8.7),(1.8,-7.6),(2.1,-4.6),(1.3,-1.8)]]
                 c.poly(pts, blade, edge, .85)
-                c.line([_rot((-.4,-3.2),angle),_rot((.2,-9.3),angle)],hi,.75)
+                c.line([rotate_point((-.4,-3.2),angle),rotate_point((.2,-9.3),angle)],hi,.75)
         _part(scene, f"rotor_blade_{label}", (label, round(arm_fade,2), round(p.rotor_blur,2)), rotor, blade_angle, blade_art)
         def hub_art(c, a=arm_fade):
             c.disk((0,0),2.3,_rgba(SHELL_LIGHT,a),_rgba(INK,a),.75)
@@ -300,7 +291,7 @@ def _draw_frame(animation: str, i: int, n: int):
     antenna_root = world((-9.5,-14.0))
     antenna_tip = world((-12.5,-25.0))
     if p.death:
-        antenna_tip = _add(antenna_tip, (-3.0*p.death, 5.0*p.death))
+        antenna_tip = add(antenna_tip, (-3.0*p.death, 5.0*p.death))
     def antenna_art(c):
         c.disk((0,0),2.0,_rgba(METAL_DARK,fade),_rgba(INK,fade),.75)
         c.line([(0,0),(-3.0,-10.8)],_rgba(INK,fade),2.1)
@@ -332,7 +323,7 @@ def _draw_frame(animation: str, i: int, n: int):
         c.disk((0,0),4.85,_rgba(IRIS_LIGHT,optic_fade*.38),None)
         for a in range(0,360,45):
             r0,r1=4.7,6.0
-            q0=_rot((0,-r0),a); q1=_rot((0,-r1),a)
+            q0=rotate_point((0,-r0),a); q1=rotate_point((0,-r1),a)
             c.line([q0,q1],_rgba(IRIS_DARK,optic_fade*.75),.7)
     _part(scene,"eye_iris",round(optic_fade,2),eye_center,body_angle,iris_art)
     pupil_rx = 2.7 - .65*p.focus
@@ -413,7 +404,7 @@ def _draw_frame(animation: str, i: int, n: int):
     # On shutdown, three small metal/electrical fragments leave the housing.
     if p.death > .16:
         for k,(local,vec) in enumerate([((-16,-5),(-1,-.7)),((10,-13),(1,-.5)),((4,15),(.3,1.0))]):
-            pos = _add(world(local), (vec[0]*9*p.death, vec[1]*10*p.death))
+            pos = add(world(local), (vec[0]*9*p.death, vec[1]*10*p.death))
             a = fade * _clamp((p.death-.12)*2.2)
             def fragment_art(c,a=a,k=k):
                 c.poly([(-2,-1),(1,-2),(3,0),(0,2)],_rgba(METAL_HI if k==1 else SHELL_LIGHT,a),_rgba(INK,a),.65)

@@ -15,6 +15,7 @@ from typing import Sequence
 
 from .motion_evaluation import lerp_pose_state, sample_clip_state
 from .motion_ir import ClipDefinition, PreparedCharacterMotion, PoseState, Transform2D
+from .rig import add, rotate_point
 
 _EPS = 1e-8
 
@@ -95,19 +96,8 @@ class _WorldBone:
     scale: tuple[float, float]
 
 
-def _rotate(point: tuple[float, float], degrees: float) -> tuple[float, float]:
-    radians = math.radians(degrees)
-    c = math.cos(radians)
-    s = math.sin(radians)
-    return (point[0] * c - point[1] * s, point[0] * s + point[1] * c)
-
-
-def _mul(a: tuple[float, float], b: tuple[float, float]) -> tuple[float, float]:
+def _scale_components(a: tuple[float, float], b: tuple[float, float]) -> tuple[float, float]:
     return (a[0] * b[0], a[1] * b[1])
-
-
-def _add(a: tuple[float, float], b: tuple[float, float]) -> tuple[float, float]:
-    return (a[0] + b[0], a[1] + b[1])
 
 
 def _world_bones(prepared: PreparedCharacterMotion, state: PoseState) -> dict[str, _WorldBone]:
@@ -127,15 +117,15 @@ def _world_bones(prepared: PreparedCharacterMotion, state: PoseState) -> dict[st
             bone.rest.scale[1] * delta.scale[1],
         )
         if bone.parent is None:
-            origin = _add(root_position, _rotate(_mul(local_position, root_scale), root_rotation))
+            origin = add(root_position, rotate_point(_scale_components(local_position, root_scale), root_rotation))
             rotation = root_rotation + local_rotation
-            scale = _mul(root_scale, local_scale)
+            scale = _scale_components(root_scale, local_scale)
         else:
             parent = world[bone.parent]
-            origin = _add(parent.origin, _rotate(_mul(local_position, parent.scale), parent.rotation_deg))
+            origin = add(parent.origin, rotate_point(_scale_components(local_position, parent.scale), parent.rotation_deg))
             rotation = parent.rotation_deg + local_rotation
-            scale = _mul(parent.scale, local_scale)
-        tip = _add(origin, _rotate((bone.length * scale[0], 0.0), rotation))
+            scale = _scale_components(parent.scale, local_scale)
+        tip = add(origin, rotate_point((bone.length * scale[0], 0.0), rotation))
         world[bone.id] = _WorldBone(origin=origin, tip=tip, rotation_deg=rotation, scale=scale)
     return world
 

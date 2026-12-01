@@ -2,6 +2,9 @@
 
 Use `authoring.rig` for screen geometry, easing, scalar keys and limb
 solves. Angles are clockwise degrees in an x-right, y-down frame.
+Use `add` and `sub` for two points or vectors. Use `mul` to scale both
+coordinates by one factor. Use `rotate_point` for degrees and
+`rotate_radians` for radians. Both turn a point about the origin.
 `two_bone_ik_points` returns the elbow or knee and the reachable tip.
 The tip equals the target when it is within reach. Attach artwork to
 the returned tip. Use `two_bone_knee` for a side-view

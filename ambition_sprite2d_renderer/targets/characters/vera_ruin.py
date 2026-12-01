@@ -31,6 +31,7 @@ from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.portrait import PortraitClip, write_portrait_sheet
+from ...authoring.rig import add
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
@@ -278,10 +279,6 @@ def _lp(a: Point, b: Point, amount: float) -> Point:
     return (_lerp(a[0], b[0], amount), _lerp(a[1], b[1], amount))
 
 
-def _add(point: Point, dx: float, dy: float) -> Point:
-    return (point[0] + dx, point[1] + dy)
-
-
 def _s(value: float) -> int:
     return max(1, int(round(value * SUPER)))
 
@@ -448,8 +445,8 @@ def _pose(animation: str, frame_idx: int, frame_count: int) -> Pose:
         breath = math.sin(t * math.tau * 2.0)
         p.root_y = -0.8 * abs(breath)
         p.head_tilt = wave * 1.2
-        p.near_hand = _add(p.near_hand, -1.0, breath * 1.2)
-        p.far_hand = _add(p.far_hand, 1.0, -breath * 0.8)
+        p.near_hand = add(p.near_hand, (-1.0, breath * 1.2))
+        p.far_hand = add(p.far_hand, (1.0, -breath * 0.8))
         p.blink = 1.0 if frame_idx == frame_count // 2 else 0.0
         p.glint = max(0.0, math.sin((t - 0.15) * math.pi * 2.0)) * 0.4
         p.starfield = 0.18
@@ -459,15 +456,15 @@ def _pose(animation: str, frame_idx: int, frame_count: int) -> Pose:
         bounce = (1.0 - math.cos(t * math.tau * 2.0)) * (0.9 if animation == "walk" else 1.5)
         p.root_y = bounce
         p.body_angle = -2.0 - wave * (2.0 if animation == "walk" else 4.0)
-        p.near_ankle = _add(p.near_ankle, wave * amp, -abs(wave) * 3.0)
-        p.far_ankle = _add(p.far_ankle, -wave * amp, -abs(wave) * 3.0)
-        p.near_knee = _add(p.near_knee, wave * amp * 0.45, -max(0.0, wave) * 4.0)
-        p.far_knee = _add(p.far_knee, -wave * amp * 0.45, -max(0.0, -wave) * 4.0)
+        p.near_ankle = add(p.near_ankle, (wave * amp, -abs(wave) * 3.0))
+        p.far_ankle = add(p.far_ankle, (-wave * amp, -abs(wave) * 3.0))
+        p.near_knee = add(p.near_knee, (wave * amp * 0.45, -max(0.0, wave) * 4.0))
+        p.far_knee = add(p.far_knee, (-wave * amp * 0.45, -max(0.0, -wave) * 4.0))
         arm = 11.0 if animation == "walk" else 17.0
-        p.near_elbow = _add(p.near_elbow, -wave * arm * 0.55, wave * 2.0)
-        p.near_hand = _add(p.near_hand, -wave * arm, wave * 2.0)
-        p.far_elbow = _add(p.far_elbow, wave * arm * 0.55, -wave * 2.0)
-        p.far_hand = _add(p.far_hand, wave * arm, -wave * 2.0)
+        p.near_elbow = add(p.near_elbow, (-wave * arm * 0.55, wave * 2.0))
+        p.near_hand = add(p.near_hand, (-wave * arm, wave * 2.0))
+        p.far_elbow = add(p.far_elbow, (wave * arm * 0.55, -wave * 2.0))
+        p.far_hand = add(p.far_hand, (wave * arm, -wave * 2.0))
         p.coat_flare = abs(wave) * (0.55 if animation == "walk" else 1.0)
         p.ring_phase = t * (1.2 if animation == "walk" else 2.0)
 
@@ -656,8 +653,8 @@ def _pose(animation: str, frame_idx: int, frame_count: int) -> Pose:
         p.root_x = -7.0 * flinch
         p.body_angle = 13.0 * flinch
         p.head_tilt = 11.0 * flinch
-        p.near_hand = _add(p.near_hand, -8.0 * flinch, -3.0 * flinch)
-        p.far_hand = _add(p.far_hand, -5.0 * flinch, 5.0 * flinch)
+        p.near_hand = add(p.near_hand, (-8.0 * flinch, -3.0 * flinch))
+        p.far_hand = add(p.far_hand, (-5.0 * flinch, 5.0 * flinch))
         p.hurt = flinch
         p.ring_phase = 0.5 + t * 0.2
 
@@ -674,9 +671,9 @@ def _pose(animation: str, frame_idx: int, frame_count: int) -> Pose:
 
     elif animation == "talk":
         gesture = max(0.0, wave)
-        p.near_elbow = _add(p.near_elbow, -7.0 * gesture, -7.0 * gesture)
-        p.near_hand = _add(p.near_hand, 7.0 * gesture, -17.0 * gesture)
-        p.far_hand = _add(p.far_hand, -3.0 * max(0.0, -wave), -7.0 * max(0.0, -wave))
+        p.near_elbow = add(p.near_elbow, (-7.0 * gesture, -7.0 * gesture))
+        p.near_hand = add(p.near_hand, (7.0 * gesture, -17.0 * gesture))
+        p.far_hand = add(p.far_hand, (-3.0 * max(0.0, -wave), -7.0 * max(0.0, -wave)))
         p.head_tilt = -wave * 2.2
         p.mouth = 0.35 + abs(wave) * 0.65
         p.brow = gesture * 0.3

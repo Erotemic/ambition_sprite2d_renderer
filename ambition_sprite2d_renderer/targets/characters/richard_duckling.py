@@ -28,6 +28,7 @@ from PIL import Image, ImageDraw
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.portrait import PortraitClip, write_portrait_sheet
 from ...authoring import rigdoc, shape_rig
+from ...authoring.rig import add, rotate_point
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...core.measure import union_visible_bbox
 from ambition_sprite2d_renderer.core.draw import blending_draw
@@ -352,16 +353,6 @@ def _arc(
     )
 
 
-def _rot(point: Point, angle_deg: float) -> Point:
-    r = math.radians(angle_deg)
-    c, s = math.cos(r), math.sin(r)
-    return point[0] * c - point[1] * s, point[0] * s + point[1] * c
-
-
-def _add(a: Point, b: Point) -> Point:
-    return a[0] + b[0], a[1] + b[1]
-
-
 def _capsule(draw: ImageDraw.ImageDraw, a: Point, b: Point, radius: float, fill: RGBA, outline: RGBA = OUTLINE) -> None:
     _line(draw, [a, b], outline, radius * 2.0 + 1.4)
     _line(draw, [a, b], fill, radius * 2.0)
@@ -565,7 +556,7 @@ def _draw_effects_behind(img: Image.Image, pose: Pose) -> None:
     elif pose.effect == "roll_memes":
         for i in range(7):
             a = t * 360.0 + i * (360.0 / 7.0)
-            _card(img, _add((64.0, 72.0), _rot((25.0, 0.0), a)), "small", (CYAN, BLUE, MAGENTA)[i % 3], i % 3, a, f"roll_card_{i}")
+            _card(img, add((64.0, 72.0), rotate_point((25.0, 0.0), a)), "small", (CYAN, BLUE, MAGENTA)[i % 3], i % 3, a, f"roll_card_{i}")
     elif pose.effect == "water":
         for i in range(7):
             _arc_piece(img, "water", 8.0, 2.4, 190, 350, CYAN, 1.0, (24 + i * 13, 98 + 2 * math.sin(t * math.tau + i)), f"water_{i}", 0.62)
@@ -621,7 +612,7 @@ def _draw_effects_front(img: Image.Image, pose: Pose) -> None:
         burst = math.sin(t * math.pi)
         for i in range(8):
             a = 205 + i * 18
-            q = _add((64.0, 111.0), _rot((7.0 + 19.0 * burst, 0.0), a))
+            q = add((64.0, 111.0), rotate_point((7.0 + 19.0 * burst, 0.0), a))
             _fx(img, ("impact_feather",), (6, 4), (3, 2), lambda d: _ellipse(d, (3, 2), 1.2, 0.7, FEATHER_LIGHT, None), q, f"impact_{i}", opacity=0.75)
     elif pose.effect == "book_block":
         # The shield arc keeps its full size and fades in with the block.
@@ -631,7 +622,7 @@ def _draw_effects_front(img: Image.Image, pose: Pose) -> None:
         burst = math.sin(t * math.pi)
         for i in range(6):
             a = i * 60.0
-            q = _add((49.0, 48.0), _rot((5.0 + 12.0 * burst, 0.0), a))
+            q = add((49.0, 48.0), rotate_point((5.0 + 12.0 * burst, 0.0), a))
             _stroke(img, "hit", (0.0, 0.0), (3.0, 0.0), RED, 1.1, q, f"hit_{i}", a)
     elif pose.effect == "honk":
         # Each ring keeps one size and travels outward with the honk's reach.
@@ -661,7 +652,7 @@ def _draw_effects_front(img: Image.Image, pose: Pose) -> None:
         colors = (CYAN, BLUE, MAGENTA, LIME, RED)
         for i, color in enumerate(colors):
             a = t * 140.0 + i * 72.0
-            q = _add((64.0, 58.0), _rot((12.0 + 25.0 * bloom, 0.0), a))
+            q = add((64.0, 58.0), rotate_point((12.0 + 25.0 * bloom, 0.0), a))
             _card(img, q, "medium", color, i % 3, a + 10, f"variant_card_{i}")
         _stroke(img, "mutation_beam", (0.0, 0.0), (0.0, -43.0), YELLOW, 1.1, (64.0, 81.0), "mutation_beam", opacity=0.5 * bloom)
     elif pose.effect == "missing_meme":
@@ -676,7 +667,7 @@ def _draw_effects_front(img: Image.Image, pose: Pose) -> None:
     elif pose.effect == "viable_meme":
         for i in range(8):
             a = t * 360.0 + i * 45.0
-            _card(img, _add((64.0, 50.0), _rot((24.0, 0.0), a)), "small", (CYAN, BLUE, MAGENTA, LIME)[i % 4], i % 3, a, f"viable_card_{i}")
+            _card(img, add((64.0, 50.0), rotate_point((24.0, 0.0), a)), "small", (CYAN, BLUE, MAGENTA, LIME)[i % 4], i % 3, a, f"viable_card_{i}")
     elif pose.effect == "goose_correction":
         _fx(img, ("goose",), (32, 44), (0, 0), _paint_goose, (88.0, 28.0), "goose")
 
@@ -718,7 +709,7 @@ class _Figure:
         self.img, self.lean = img, lean
 
     def put(self, part: tuple, at: Point, name: str, degrees: float = 0.0) -> None:
-        world = _add(LEAN_CENTER, _rot((at[0] - LEAN_CENTER[0], at[1] - LEAN_CENTER[1]), self.lean))
+        world = add(LEAN_CENTER, rotate_point((at[0] - LEAN_CENTER[0], at[1] - LEAN_CENTER[1]), self.lean))
         shape_rig.place(self.img, part, (world[0] * SUPER, world[1] * SUPER), degrees + self.lean, name)
 
     def bone(self, a: Point, b: Point, length: float, radius: float, fill: RGBA, name: str) -> None:
@@ -897,7 +888,7 @@ def _draw_character(img: Image.Image, pose: Pose) -> None:
 
     # Near wing.
     near_root = q((14.0, -2.0))
-    near_tip = _add(near_root, _rot((25.0, 0.0), pose.wing_r))
+    near_tip = add(near_root, rotate_point((25.0, 0.0), pose.wing_r))
     near_wing = _rig_piece(("near_wing",), (48, 18), (7, 9), lambda d: _paint_wing(d, 7, 9, 25.0, 5.0, FEATHER, FEATHER_LIGHT, (8.5, 3.0), 0.75))
     fig.put(near_wing, near_root, "near_wing", pose.wing_r)
 
@@ -925,7 +916,7 @@ def _draw_character(img: Image.Image, pose: Pose) -> None:
         fig.put(book, (near_tip[0] + 2.0, near_tip[1] - 1.0), "book", pose.book_angle)
     if pose.pointer:
         def paint_pointer(d: ImageDraw.ImageDraw) -> None:
-            end = _add((4.0, 20.0), _rot((23.0, 0.0), -42.0))
+            end = add((4.0, 20.0), rotate_point((23.0, 0.0), -42.0))
             _line(d, [(4.0, 20.0), end], TWEED, 1.3)
             _ellipse(d, end, 1.0, 1.0, BURGUNDY_LIGHT, None)
 
