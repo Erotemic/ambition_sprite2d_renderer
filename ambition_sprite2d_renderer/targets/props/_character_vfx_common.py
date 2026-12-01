@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw
 
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
+from ...authoring.common_draw import mix_color
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...yaml_io import safe_dump
 
@@ -48,8 +49,7 @@ def fade(color: RGBA, alpha: float) -> RGBA:
 
 
 def mix(a: RGBA, b: RGBA, amount: float) -> RGBA:
-    t = clamp01(amount)
-    return tuple(round(a[i] * (1.0 - t) + b[i] * t) for i in range(4))  # type: ignore[return-value]
+    return mix_color(a, b, clamp01(amount))
 
 
 _PIXEL_FONT_3X5: dict[str, tuple[str, ...]] = {

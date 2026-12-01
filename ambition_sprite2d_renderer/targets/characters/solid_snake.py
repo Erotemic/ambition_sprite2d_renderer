@@ -25,6 +25,7 @@ from typing import Dict, Iterable, List, Sequence, Tuple
 
 from PIL import Image, ImageChops, ImageDraw
 
+from ...authoring.common_draw import mix_color as _mix
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
@@ -206,10 +207,6 @@ def _ellipse(draw: ImageDraw.ImageDraw, p: Point, rx: float, ry: float, fill: RG
 
 def _downsample(img: Image.Image) -> Image.Image:
     return rigdoc.downsampled_canvas(img, FRAME_SIZE, Image.Resampling.LANCZOS)
-
-
-def _mix(a: RGBA, b: RGBA, t: float) -> RGBA:
-    return tuple(int(round(a[i] * (1.0 - t) + b[i] * t)) for i in range(4))  # type: ignore[return-value]
 
 
 def _phase(frame_idx: int, nframes: int) -> float:

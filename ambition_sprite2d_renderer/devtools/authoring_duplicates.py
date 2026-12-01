@@ -10,9 +10,11 @@ NAMES = {
     "Canvas", "add", "sub", "mul", "norm", "unit", "perp", "rot", "rotate",
     "rotate_point", "vec", "polar", "clamp", "smooth", "smoothstep", "lerp",
     "mix", "interpolate", "interp", "lerp_tuple", "track", "smooth_track", "phase", "frame_phase",
+    "lerp_point", "lerp_color", "lerp_color_clamped", "mix_color", "rgbmix",
     "bezier", "draw_curve", "two_bone_ik", "two_bone_ik_points",
 }
-CHECKED = {(Path("authoring/rig.py"), name) for name in ("add", "sub", "mul", "lerp")}
+CHECKED = {(Path("authoring/rig.py"), name) for name in ("add", "sub", "mul", "lerp", "lerp_point")}
+CHECKED |= {(Path("authoring/common_draw.py"), name) for name in ("lerp_color", "lerp_color_clamped", "mix_color")}
 
 
 def _signature(node: ast.FunctionDef | ast.ClassDef):
@@ -23,7 +25,9 @@ def _signature(node: ast.FunctionDef | ast.ClassDef):
         if not (args.defaults or args.kwonlyargs or args.vararg or args.kwarg):
             if len(node.body) == 1 and isinstance(node.body[0], ast.Return):
                 expr = node.body[0].value
-                if isinstance(expr, (ast.BinOp, ast.Tuple)):
+                tuple_call = (isinstance(expr, ast.Call) and isinstance(expr.func, ast.Name)
+                              and expr.func.id in {"tuple", "lerp_color"})
+                if isinstance(expr, (ast.BinOp, ast.Tuple)) or tuple_call:
                     names = {arg.arg: f"#{i}" for i, arg in enumerate(args.posonlyargs + args.args)}
                     for child in ast.walk(expr):
                         if isinstance(child, ast.Name) and child.id in names:

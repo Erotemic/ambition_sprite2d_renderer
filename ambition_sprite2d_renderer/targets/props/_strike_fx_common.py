@@ -52,6 +52,7 @@ from typing import Callable, Dict, List, Sequence, Tuple
 
 from PIL import Image
 
+from ...authoring.common_draw import mix_color
 from ...authoring.sheet_build import build_sheet
 from ...core.draw import blending_draw
 
@@ -124,8 +125,7 @@ def _smooth(edge0: float, edge1: float, value: float) -> float:
 
 
 def _mix(a: RGB, b: RGB, k: float) -> RGB:
-    k = _clamp(k)
-    return tuple(round(a[i] * (1.0 - k) + b[i] * k) for i in range(3))  # type: ignore[return-value]
+    return mix_color(a, b, _clamp(k))
 
 
 def _rgba(c: RGB, alpha: float = 1.0) -> Tuple[int, int, int, int]:

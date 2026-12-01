@@ -23,6 +23,7 @@ import math
 import random
 from typing import Sequence, Tuple
 
+from ...authoring.rig import lerp_point as lerp
 from . import _art_cast_kit as K
 from . import _stage_kit as S
 
@@ -106,7 +107,3 @@ def dust(f: K.Frame, x: float, y: float, spread: float, amount: float, seed: str
         r = spread * (0.4 + 0.6 * amount) * rng.uniform(0.5, 1.0)
         f.ellipse(x + math.cos(a) * r, y + math.sin(a) * r * 0.5, rng.uniform(1.6, 3.2) * (0.6 + amount), rng.uniform(1.4, 2.6) * (0.6 + amount),
                   K.alpha(colour, 0.75 * (1.0 - 0.6 * amount)), body=False)
-
-
-def lerp(a: Point, b: Point, u: float) -> Point:
-    return (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)

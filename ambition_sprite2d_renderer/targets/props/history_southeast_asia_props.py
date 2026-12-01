@@ -79,6 +79,7 @@ from typing import Callable, Dict, List, Sequence, Tuple
 from ..characters import _art_cast_kit as K
 from ..characters import _history_americas_kit as A
 from .art_props import _publisher
+from ...authoring.rig import lerp_point as _mix
 
 Point = Tuple[float, float]
 RGBA = Tuple[int, int, int, int]
@@ -715,10 +716,6 @@ def _box(cx: float, cy: float, w: float, h: float, deg: float) -> List[Point]:
     top left, top right, bottom right, bottom left."""
     pts = [(cx - w / 2.0, cy - h / 2.0), (cx + w / 2.0, cy - h / 2.0), (cx + w / 2.0, cy + h / 2.0), (cx - w / 2.0, cy + h / 2.0)]
     return K.turn(pts, cx, cy, deg)
-
-
-def _mix(p: Point, q: Point, u: float) -> Point:
-    return (p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u)
 
 
 def _tanja_sail(f: K.Frame, cx: float, cy: float, w: float, h: float, deg: float, boom: float) -> Tuple[Point, Point]:

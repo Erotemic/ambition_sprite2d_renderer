@@ -21,6 +21,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+from ...authoring.common_draw import lerp_color as mix
+
 #: A canvas's default size in world units, its pixels to the unit, and its
 #: supersample.
 VIEW_W, VIEW_H = 640, 360
@@ -32,10 +34,6 @@ GROUND = 0.0
 
 def _seed(*parts) -> int:
     return int.from_bytes(hashlib.blake2b(":".join(map(str, parts)).encode(), digest_size=8).digest(), "little")
-
-
-def mix(a, b, t):
-    return tuple(int(round(x + (y - x) * t)) for x, y in zip(a, b))
 
 
 def scale(c, k):

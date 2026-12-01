@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import List, Tuple
 
 from PIL import Image, ImageDraw, ImageFilter
+from ...authoring.common_draw import lerp_color_clamped as _mix
 from ambition_sprite2d_renderer.core.draw import with_alpha
 
 from ...authoring.sheet_build import build_sheet
@@ -64,16 +65,6 @@ def _box(x1: float, y1: float, x2: float, y2: float) -> Tuple[float, float, floa
 
 def _rgba(color: Tuple[int, int, int] | Tuple[int, int, int, int], alpha: int = 255) -> RGBA:
     return (color[0], color[1], color[2], alpha)
-
-
-def _mix(a: RGBA, b: RGBA, t: float) -> RGBA:
-    t = max(0.0, min(1.0, t))
-    return (
-        int(round(a[0] + (b[0] - a[0]) * t)),
-        int(round(a[1] + (b[1] - a[1]) * t)),
-        int(round(a[2] + (b[2] - a[2]) * t)),
-        int(round(a[3] + (b[3] - a[3]) * t)),
-    )
 
 
 def _ease(t: float) -> float:

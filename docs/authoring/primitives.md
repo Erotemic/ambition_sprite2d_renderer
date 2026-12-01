@@ -55,7 +55,16 @@ stance fraction and pitch per unit of lift in the character or family.
 For a surface gait, use the contact normal to set the foot angle.
 
 Use `authoring.rig.lerp` for scalar interpolation. It accepts weights
-outside zero to one. Use `lerp_tuple` for component-wise interpolation.
+outside zero to one. Use `lerp_point` for two screen coordinates and
+`lerp_tuple` for other tuples.
+
+Use `authoring.common_draw.lerp_color` for RGB or RGBA interpolation.
+It rounds each channel to the nearest integer. Use
+`lerp_color_clamped` to keep the weight between zero and one.
+`mix_color` uses the weighted sum of the endpoints before it rounds.
+Use it for palettes that use this order of operations. The choice
+can change the rounded result at a half value. Pass matching channel
+counts. Each function also interpolates the alpha when supplied.
 
 Use `core.curves.bezier` for cubic samples. Use `authoring.common_draw`
 for `Canvas`, `draw_curve`, `stroke_curve`, and `draw_star`. Use

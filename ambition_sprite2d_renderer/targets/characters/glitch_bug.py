@@ -26,6 +26,7 @@ from typing import List, Tuple
 from PIL import Image
 
 from . import _art_cast_kit as K
+from ...authoring.common_draw import lerp_color_clamped as _mix
 from ...authoring.skeleton import two_bone_ik_points
 
 TARGET_NAME = "glitch_bug"
@@ -80,11 +81,6 @@ def _track(t, keys):
         if t <= b:
             return x+(y-x)*_smooth((t-a)/(b-a))
     return keys[-1][1]
-
-
-def _mix(a, b, t):
-    t = max(0., min(1., t))
-    return tuple(round(x+(y-x)*t) for x,y in zip(a,b))
 
 
 @dataclass(frozen=True)

@@ -23,6 +23,7 @@ from typing import List, Optional, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
+from ...authoring.common_draw import lerp_color_clamped as _mix
 from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -314,11 +315,6 @@ def _rot(x: float, y: float, deg: float) -> Point:
     c = math.cos(r)
     s = math.sin(r)
     return (x * c - y * s, x * s + y * c)
-
-
-def _mix(a: RGBA, b: RGBA, t: float) -> RGBA:
-    t = max(0.0, min(1.0, t))
-    return tuple(int(round(_lerp(a[i], b[i], t))) for i in range(4))  # type: ignore[return-value]
 
 
 def _poly(

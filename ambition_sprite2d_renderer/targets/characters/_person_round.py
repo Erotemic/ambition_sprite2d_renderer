@@ -41,6 +41,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 
 from ._ai_era_kit import Kit, RGBA
+from ...authoring.common_draw import mix_color as _mix
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 Vec = Tuple[float, float, float]
@@ -683,10 +684,6 @@ def _lens(centre: np.ndarray, face: np.ndarray, g: Glasses, colour: Optional[RGB
     rx, ry = g.size
     corners = [centre + a * x + b * y for x, y in ((-rx, -ry), (rx, -ry), (rx, ry), (-rx, ry), (-rx, -ry))]
     return Line(np.array(corners), colour, g.weight + g.top, fill_colour)
-
-
-def _mix(a: RGBA, b: RGBA, t: float) -> RGBA:
-    return tuple(int(round(a[i] * (1.0 - t) + b[i] * t)) for i in range(4))  # type: ignore[return-value]
 
 
 # ---- Drawing -----------------------------------------------------------------

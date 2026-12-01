@@ -36,6 +36,7 @@ from typing import List, Tuple
 
 from PIL import Image
 
+from ...authoring.common_draw import lerp_color as _mix
 from ...authoring.sheet_build import build_sheet
 from ...core.draw import blending_draw
 
@@ -102,10 +103,6 @@ STRAW_DARK = (176, 140, 62, 255)
 SACK = (176, 158, 124, 255)
 SACK_DARK = (128, 110, 84, 255)
 ROPE = (196, 170, 120, 255)
-
-
-def _mix(a: RGBA, b: RGBA, t: float) -> RGBA:
-    return tuple(int(round(x + (y - x) * t)) for x, y in zip(a, b))  # type: ignore[return-value]
 
 
 def _xy(x: float, y: float) -> Tuple[float, float]:

@@ -62,7 +62,7 @@ from ...authoring.rig import (
     rotate_point as _rot,
     smoothstep as _ease,
 )
-from ...authoring.common_draw import OutlinedPen
+from ...authoring.common_draw import OutlinedPen, lerp_color_clamped as _mix
 from ...authoring.sheet_build import build_sheet
 from ...core.curves import catmull_rom_path
 from ._marshal_gallus_pose import (
@@ -156,11 +156,6 @@ HEAD = 1.3
 
 def _a(c: RGBA, a: float) -> RGBA:
     return (c[0], c[1], c[2], int(max(0.0, min(1.0, a)) * c[3]))
-
-
-def _mix(c0: RGBA, c1: RGBA, t: float) -> RGBA:
-    t = max(0.0, min(1.0, t))
-    return tuple(int(round(c0[i] + (c1[i] - c0[i]) * t)) for i in range(4))  # type: ignore[return-value]
 
 
 _SKELETON = Skeleton(near_shoulder=(16.0, -70.0), far_shoulder=(-24.0, -80.0), neck=(18.0, -120.0))

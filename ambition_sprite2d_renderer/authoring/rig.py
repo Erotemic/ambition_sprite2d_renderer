@@ -84,6 +84,11 @@ def lerp_tuple(a: Sequence[float], b: Sequence[float], t: float) -> tuple[float,
     return tuple(lerp(x, y, t) for x, y in zip(a, b))
 
 
+def lerp_point(a: Point, b: Point, t: float) -> Point:
+    """Interpolate two screen coordinates. Weights can extrapolate."""
+    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+
+
 def frame_phase(index: int, count: int, loop: bool) -> float:
     """Get the normalized sample time. Only a one-shot samples its endpoint."""
     return index / max(1, count if loop else count - 1)

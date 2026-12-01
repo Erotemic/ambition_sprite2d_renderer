@@ -31,6 +31,7 @@ from typing import Dict, List, Sequence, Tuple
 import numpy as np
 from PIL import Image, ImageChops, ImageFilter
 
+from ...authoring.common_draw import mix_color as _mix
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
@@ -149,10 +150,6 @@ def _pt(p: Point) -> Tuple[int, int]:
 
 def _box(cx: float, cy: float, rx: float, ry: float) -> Tuple[int, int, int, int]:
     return (_s(cx - rx), _s(cy - ry), _s(cx + rx), _s(cy + ry))
-
-
-def _mix(a: RGBA, b: RGBA, t: float) -> RGBA:
-    return tuple(int(round(a[i] * (1.0 - t) + b[i] * t)) for i in range(4))  # type: ignore[return-value]
 
 
 def _line(d, pts: Sequence[Point], fill: RGBA, width: float) -> None:

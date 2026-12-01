@@ -3,11 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ...authoring.rig import clamp, lerp_tuple
-
-
-def rgbmix(a, b, t):
-    return tuple(round(value) for value in lerp_tuple(a, b, clamp(t, 0.0, 1.0)))
+from ...authoring.common_draw import lerp_color_clamped as rgbmix
 
 
 def floating_actor(target,name,dimension,traits,description,gameplay):

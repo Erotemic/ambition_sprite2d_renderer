@@ -35,6 +35,7 @@ from typing import Dict, List, Tuple
 
 from ..characters import _art_cast_kit as K
 from .art_props import STILL, _publisher
+from ...authoring.rig import lerp_point as _lerp
 
 Point = Tuple[float, float]
 LOOP: List[Tuple[str, int, int]] = [("idle", 8, 120)]
@@ -297,10 +298,6 @@ WALL_FOOT = 378.0
 TILE = (78, 102, 96, 255)
 TILE_DARK = (50, 66, 64, 255)
 PILLAR_RED = (172, 50, 38, 255)
-
-
-def _lerp(a: Point, b: Point, u: float) -> Point:
-    return (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)
 
 
 def _wall_run(f: K.Frame, a: Point, b: Point, foot: float, rng: random.Random) -> None:

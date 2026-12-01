@@ -23,6 +23,7 @@ from PIL import Image, ImageFilter
 
 from ..core.draw import blending_draw
 from . import rigdoc
+from .common_draw import lerp_color as _lerp
 
 #: Summed RGB; nothing on the body reaches this, so it separates blade from
 #: anatomy without a mask.
@@ -71,10 +72,6 @@ def _unchanged(base: Image.Image) -> Image.Image:
     comp = Image.new("RGBA", base.size, (0, 0, 0, 0))
     rigdoc.composite_canvas(comp, base)
     return comp
-
-
-def _lerp(a, b, t):
-    return tuple(int(round(x + (y - x) * t)) for x, y in zip(a, b))
 
 
 def _axis_at(a, b, t: float):

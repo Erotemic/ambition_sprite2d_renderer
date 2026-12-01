@@ -9,6 +9,7 @@ from typing import Dict, Iterable, List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
+from ...authoring.rig import lerp_point as _lerp
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
@@ -267,10 +268,6 @@ def _ellipse(
 
 def _outline(draw: ImageDraw.ImageDraw, points: Sequence[Point], width: float) -> None:
     _line(draw, list(points) + [points[0]], OUTLINE, width)
-
-
-def _lerp(a: Point, b: Point, t: float) -> Point:
-    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
 
 
 def _quad_at(quad: Sequence[Point], u: float, v: float) -> Point:

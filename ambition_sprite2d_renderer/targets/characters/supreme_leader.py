@@ -47,7 +47,7 @@ from typing import List, Optional, Sequence, Tuple
 
 from PIL import Image
 
-from ...authoring.common_draw import OutlinedPen
+from ...authoring.common_draw import OutlinedPen, lerp_color_clamped as _mix
 from ...authoring.rig import add as _add, lerp_tuple as _lerp, rotate_point as _rot, smoothstep as _ease
 from ...authoring.sheet_build import build_sheet
 from ...core.curves import catmull_rom_path
@@ -121,11 +121,6 @@ HEAD = 1.3
 
 def _a(c: RGBA, a: float) -> RGBA:
     return (c[0], c[1], c[2], int(max(0.0, min(1.0, a)) * c[3]))
-
-
-def _mix(c0: RGBA, c1: RGBA, t: float) -> RGBA:
-    t = max(0.0, min(1.0, t))
-    return tuple(int(round(c0[i] + (c1[i] - c0[i]) * t)) for i in range(4))  # type: ignore[return-value]
 
 
 def _down(deg: float) -> Point:

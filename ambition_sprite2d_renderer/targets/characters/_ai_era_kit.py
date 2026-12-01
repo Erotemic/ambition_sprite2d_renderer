@@ -18,6 +18,7 @@ from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple, Un
 
 from PIL import Image, ImageChops, ImageFilter
 
+from ...authoring.common_draw import mix_color as mix
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.rig import lerp as lerp
@@ -32,10 +33,6 @@ Part = Tuple[Image.Image, Point]
 TRANSPARENT: RGBA = (0, 0, 0, 0)
 OUTLINE: RGBA = (34, 22, 48, 255)
 WHITE: RGBA = (255, 255, 255, 255)
-
-
-def mix(a: RGBA, b: RGBA, t: float) -> RGBA:
-    return tuple(int(round(a[i] * (1.0 - t) + b[i] * t)) for i in range(4))  # type: ignore[return-value]
 
 
 def ease(t: float) -> float:

@@ -7,6 +7,7 @@ from typing import Dict, Iterable, List, Tuple
 
 from PIL import Image, ImageColor, ImageDraw
 
+from ...authoring.common_draw import mix_color as _mix
 from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -220,10 +221,6 @@ ACTOR_METADATA["genghis_cant"].update(
 def _rgba(color: str, alpha: int = 255) -> RGBA:
     r, g, b = ImageColor.getrgb(color)
     return (r, g, b, alpha)
-
-
-def _mix(a: RGBA, b: RGBA, t: float) -> RGBA:
-    return tuple(int(round(a[i] * (1.0 - t) + b[i] * t)) for i in range(4))  # type: ignore[return-value]
 
 
 def _s(value: float) -> int:

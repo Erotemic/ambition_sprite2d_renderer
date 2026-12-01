@@ -122,6 +122,21 @@ def shade_rgb(color: Color | str, factor: float) -> Color:
     return tuple(round(clamp(channel * factor, 0, 255)) for channel in channels[:3]) + (255,)
 
 
+def lerp_color(a: Sequence[float], b: Sequence[float], t: float) -> tuple[int, ...]:
+    """Interpolate and round each channel. Weights can extrapolate."""
+    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+def lerp_color_clamped(a: Sequence[float], b: Sequence[float], t: float) -> tuple[int, ...]:
+    """Keep the weight between zero and one before interpolation."""
+    return lerp_color(a, b, clamp(t))
+
+
+def mix_color(a: Sequence[float], b: Sequence[float], t: float) -> tuple[int, ...]:
+    """Use the weighted sum of each channel. Round after the sum."""
+    return tuple(round(x * (1.0 - t) + y * t) for x, y in zip(a, b))
+
+
 class ContourPen:
     """Paint transformed contours with integer sample positions.
 

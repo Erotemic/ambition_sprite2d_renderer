@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from PIL import Image, ImageDraw
 
-from ambition_sprite2d_renderer.authoring.common_draw import OutlinedPen
+from ambition_sprite2d_renderer.authoring.common_draw import OutlinedPen, lerp_color, lerp_color_clamped, mix_color
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 
@@ -20,6 +20,15 @@ def _red_base() -> Image.Image:
     img = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
     ImageDraw.Draw(img).rectangle((0, 0, 7, 7), fill=(200, 0, 0, 255))
     return img
+
+
+def test_ink_interpolation_preserves_rounding_and_alpha():
+    start = (107, 20, 90, 20)
+    end = (217, 20, 90, 220)
+    assert lerp_color(start, end, 0.95) == (212, 20, 90, 210)
+    assert mix_color(start, end, 0.95) == (211, 20, 90, 210)
+    assert lerp_color(start, end, 1.1) == (228, 20, 90, 240)
+    assert lerp_color_clamped(start, end, 1.1) == end
 
 
 def test_rgba_translucent_composites() -> None:

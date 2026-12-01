@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from ...authoring.common_draw import Canvas
+from ...authoring.common_draw import Canvas, lerp_color as _mix
 from ...authoring.rig import frame_phase as phase, smooth_track as track
 from ._elemental_enemy_family import shape
 from ...authoring.sheet_build import build_sheet
@@ -116,10 +116,6 @@ def _clamp(x, lo=0., hi=1.):
 
 def _rgba(color, alpha):
     return (*color, round(_clamp(alpha)*255))
-
-
-def _mix(a, b, t):
-    return tuple(round(x+(y-x)*t) for x, y in zip(a,b))
 
 
 def _project(q, x, y, z):

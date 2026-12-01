@@ -421,6 +421,18 @@ check covers the three shared vector operations. All 175 files from
 eight production bundles and all 64 maintained lineage records match.
 The bundles pass deep verification and reuse.
 
+**Point and color interpolation, 2026-12-01.** The historical props,
+the stage cast, the snake family, and the Gram Reaper use
+`authoring.rig.lerp_point`. The palette helpers in
+`authoring.common_draw` replace local interpolation in both Gallus
+looks, the town kit, the AI-era family, and the effects. They keep
+the weight bounds and alpha of each caller. The two arithmetic
+orders can round a channel differently at a half value. The
+duplicate check covers the shared formulas. All 258 files from
+14 production bundles match. The bundles pass deep verification
+and reuse. The 153 sampled frames from five other characters match.
+All 64 maintained lineage images and reference records match.
+
 ### 2.2 Local artwork and stable attachment frames
 
 Use `draw.part()` and the existing local-paint/recording infrastructure rather
@@ -1031,7 +1043,7 @@ particular enemy's private art. Preserve output first, then improve art separate
 - Use the AST report to review math, interpolation, and drawing helpers.
   It matches the arguments of simple arithmetic by position. Its
   `--check` mode rejects arithmetic copies of `lerp`, `add`, `sub`,
-  and `mul`. Review
+  `mul`, `lerp_point`, and the shared color helpers. Review
   other report groups and record why intentional variants differ before
   adding checks for those groups. Check import boundaries with the
   existing dependency tests.
@@ -1098,9 +1110,10 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    in two families when it agrees. Compare the emitted frames or products.
    Exit when the duplicate is gone or the reason for each behavior is
    recorded. Use published effects to check the stroke and layer
-   semantics of each local painter. Check the point and color
-   interpolation groups in the report. Check the vector groups for
-   their coordinate and length conventions.
+   semantics of each local painter. The point and rounded color
+   groups use the shared helpers. Check any remaining color blends
+   that set the alpha or truncate each channel. Check the vector
+   groups for their coordinate and length conventions.
 2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
    Shark and Lampy Rider now use the same rigid attachment frame.
    Roo and Cactus Cat use it for their tail sections. Fia's waist panels

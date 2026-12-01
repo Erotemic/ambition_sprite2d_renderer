@@ -47,7 +47,7 @@ from typing import List, Tuple
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from ...authoring.rig import add, rotate_point
+from ...authoring.rig import add, rotate_point, lerp_point as _mix
 from ...authoring.sheet_build import build_sheet
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
@@ -464,11 +464,6 @@ def draw_face(layer: Image.Image, pose: Pose, h: Point, tilt: float) -> None:
         brow = [add(h, rotate_point((x + shift, y), tilt)) for x, y in ((-4, -6.5), (14, -6.5), (14, -4.4 - 0.6 * anger), (5, -1.6 + 0.4 * anger), (-4, -4.4 - 0.6 * anger))]
         blending_draw(layer).polygon([_s(p) for p in brow], fill=_a(VOID, pose.fade))
 
-
-
-def _mix(a: Point, b: Point, t: float) -> Point:
-    """``a`` at ``t`` 0, ``b`` at ``t`` 1 (a part between two viewpoints)."""
-    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
 
 
 def _hand(pose: Pose, near: bool) -> Point:
