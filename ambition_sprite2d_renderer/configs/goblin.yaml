@@ -136,6 +136,10 @@ animations:
 - backstep
 - feint
 - riposte
+- idle_look_up
+- wall_land
+- wall_grab
+- wall_climb
 render:
   frame_width: 128
   frame_height: 128

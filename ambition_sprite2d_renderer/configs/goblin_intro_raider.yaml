@@ -5,6 +5,7 @@ archetype: raider
 held_item: sword
 animations:
 - idle
+- idle_look_up
 - walk
 - run
 - dash

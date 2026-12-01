@@ -188,18 +188,25 @@ GOBLIN_ROWS: Final[tuple[tuple[str, int, int], ...]] = LEGACY_ROWS + (
     ("headlong_charge", 30, 20),
     ("dirt_kick", 11, 50),
 ) + tuple((name, n, ms) for name, (n, ms, _, _) in MOVEMENT_ATTACKS.items()) + DEFENSE_ROWS + tuple(
-    (name, n, ms) for name, (n, ms, _, _) in COUNTER_ATTACKS.items())
+    (name, n, ms) for name, (n, ms, _, _) in COUNTER_ATTACKS.items()
+) + (
+    ("idle_look_up", 5, 24),
+    ("wall_land", 5, 44),
+    ("wall_grab", 1, 220),
+    ("wall_climb", 6, 75),
+)
 
 #: Rows that loop.
 GOBLIN_LOOPS: Final[frozenset[str]] = frozenset({
     "idle", "walk", "run", "dash", "talk", "interact", "block", "crouch", "crouch_walk", "fall", "fall_special",
     "tumble", "teeter", "prone", "prone_face_up", "prone_face_down", "dizzy", "sleep", "buried", "smash_charge",
-    "grab_hold", "grabbed", "ledge_grab", "item_hold", "item_heavy_carry", "victory_hold", "loss",
+    "grab_hold", "grabbed", "ledge_grab", "wall_grab", "item_hold", "item_heavy_carry", "victory_hold", "loss",
+    "wall_climb",
 })
 
 FIGHTER_MOTION_COVERAGE: Final[dict[str, str]] = {
     "idle": "idle",
-    "idle_look_up": "talk",
+    "idle_look_up": "idle_look_up",
     "walk": "walk",
     "locomotion_stop": "walk_stop",
     "turnaround": "turnaround",
