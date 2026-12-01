@@ -38,11 +38,12 @@ from collections import OrderedDict
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, Callable, Collection, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Collection, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from PIL import Image
 
 from .. import performance
+from .facing_rows import FacingRows
 
 #: Version of the published ``<target>_parts.ron`` schema. 2 added the track
 #: table (each draw's identity across frames) and the per-clip tween policy. 3
@@ -1691,10 +1692,14 @@ def _snapped_blit(
 LOCOMOTION_LOOPS = ("walk", "run", "crouch_walk", "climb", "swim")
 
 
-def resolve_tween_rows(target: str, names, tween_rows: Optional[Sequence[str]] = None) -> List[str]:
+def resolve_tween_rows(target: str, names: Iterable[str] | FacingRows,
+                       tween_rows: Optional[Sequence[str]] = None) -> List[str]:
     """The rows of ``names`` that the flipbook of ``target`` tweens:
     ``tween_rows`` when given, else the rows the publication policy declares
     (``declared_tween_rows``), else ``LOCOMOTION_LOOPS``.
+
+    With a ``FacingRows`` plan, apply the selected source policy to both
+    sides. A supplied ``tween_rows`` list selects exact row names.
 
     ⛔ Resolve it BEFORE the flipbook is built. Sharing reads it: two frames
     of a tweened track that drew different rasters stay two sources
@@ -1703,10 +1708,13 @@ def resolve_tween_rows(target: str, names, tween_rows: Optional[Sequence[str]] =
     that were shared on the assumption that they step."""
     from .sheet_build import declared_tween_rows
 
-    names = set(names)
     if tween_rows is None:
-        tween_rows = declared_tween_rows(target)
-    return [row for row in (LOCOMOTION_LOOPS if tween_rows is None else tween_rows) if row in names]
+        declared = declared_tween_rows(target)
+        tween_rows = LOCOMOTION_LOOPS if declared is None else declared
+        if isinstance(names, FacingRows):
+            return names.tween_rows(tween_rows)
+    available = names.animations if isinstance(names, FacingRows) else set(names)
+    return [row for row in tween_rows if row in available]
 
 
 def _check_recorded_tweens(flipbook: "PartFlipbook", tweened: Sequence[str]) -> None:

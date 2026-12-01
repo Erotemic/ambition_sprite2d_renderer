@@ -50,6 +50,10 @@ class FacingRows:
         """Add the existing runtime row relation after frame layout."""
         annotate_mirror_rows(rows, self.mirror_of)
 
+    def rows(self) -> list[tuple[str, int, int]]:
+        """Get row names, frame counts, and frame durations in sheet order."""
+        return [(name, clip["frames"], clip["duration_ms"]) for name, clip in self.animations.items()]
+
     def tween_rows(self, names):
         """Use the same interpolation policy on the two sides."""
         wanted = set(names)

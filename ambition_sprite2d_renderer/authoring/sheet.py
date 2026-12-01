@@ -464,19 +464,6 @@ def build_spritesheet(
     return pages, manifest
 
 
-def generator_tween_rows(name: str, publication) -> List[str]:
-    """The rows the part flipbook of generator sheet ``name`` tweens: the
-    publication policy's (``declared_tween_rows``), else the locomotion
-    loops, each with its other-facing twin (``FacingRows.tween_rows``). One
-    answer for the recorded and the painted route, resolved before either
-    builds its flipbook (``part_flipbook.resolve_tween_rows``)."""
-    from .part_flipbook import LOCOMOTION_LOOPS
-    from .sheet_build import declared_tween_rows
-
-    declared = declared_tween_rows(name)
-    return publication.tween_rows(LOCOMOTION_LOOPS if declared is None else declared)
-
-
 def _record_part_first(paint_frame, name: str, publication, size):
     """Return the flipbook and measurements from its final replay.
 
@@ -484,10 +471,10 @@ def _record_part_first(paint_frame, name: str, publication, size):
     """
     import os
 
-    from .part_flipbook import build_rig_flipbook
+    from .part_flipbook import build_rig_flipbook, resolve_tween_rows
 
-    rows = [(a, info["frames"], info["duration_ms"]) for a, info in publication.animations.items()]
-    tweened = generator_tween_rows(name, publication)
+    rows = publication.rows()
+    tweened = resolve_tween_rows(name, publication)
     first = (rows[0][0], 0)
     bounds = {}
 
@@ -616,7 +603,7 @@ def publish_generator_flipbook(
 
     The rows and the crop come from the written manifest: a published frame is
     the rendered frame cut at ``crop.offset``."""
-    from .part_flipbook import publish_rig_flipbook
+    from .part_flipbook import publish_rig_flipbook, resolve_tween_rows
 
     generator = get_generator(job.target)
     spec = generator.sample_spec(job)
@@ -624,12 +611,12 @@ def publish_generator_flipbook(
     crop = sheet["crop"]
     size = (int(crop["source_frame_width"]), int(crop["source_frame_height"]))
     publication = generator.publication_rows(job.animations)
-    rows = [(a, info["frames"], info["duration_ms"]) for a, info in publication.animations.items()]
+    rows = publication.rows()
     # The part table must cover the same row pairs as the sheet.
     pairs = {row["animation"]: row["mirror_of"] for row in sheet["rows"] if row.get("mirror_of")}
     if pairs != publication.mirror_of:
         raise ValueError("Alternate-facing rows differ from the sheet manifest")
-    tween_rows = generator_tween_rows(name, publication)
+    tween_rows = resolve_tween_rows(name, publication)
     paint_frame, _ = generator.sheet_frames(spec, job, size, publication)
 
     def render(animation: str, index: int, count: int) -> Image.Image:

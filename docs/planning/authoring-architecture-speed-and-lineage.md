@@ -629,6 +629,19 @@ The engine can later simulate secondary motion from real acceleration and gravit
 keep those runtime effects visual, bounded, and separate from gameplay geometry.
 A general deformable cloth/mesh solver is not a prerequisite for the first pass.
 
+**Paired motion rows, 2026-12-01.** Chargen and the generator sheets
+use the same `FacingRows` plan for timing, row pairs, and the default
+tween selection. The 11 one-sided residents now tween 19 opposite-facing
+rows. The maximum foot-position error in their opposite-facing walks
+drops from 8.54 to 1.31 pixels. All 152 new midpoints pass the existing
+comparison with a held frame. Ten quarter-frame samples have a
+larger image difference than a held frame under that same check.
+The worst image difference decreases in each of those clips.
+All 1,824 foot samples match the native reader. Across 13 bundles,
+5,674 keyframes match. Draw counts, atlas bytes, and all 64 lineage
+records match. Only the 11 full part tables change. The 13 bundles
+pass deep verification and reuse.
+
 ## 3. Make direct rendering easy and dependency-light
 
 The existing dependency direction is `core <- authoring <- targets`; registration,
@@ -1057,9 +1070,10 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    neighboring rasters merge or change orientation. Train Robber's
    sampled transformation keeps its assembly points and bounds after
    recording joins the artwork. The Chargen foot tracks now follow
-   the authored walk through raster changes. Check the tween policy
-   for each opposite-facing row before enabling it. Check equipment and
-   facial poses when they change artwork during a continuous action.
+   the authored walk through raster changes. The paired rows use the
+   same clock. Check equipment and facial poses when they change
+   artwork during a continuous action. Use the quarter-frame results
+   to check which differences come from the authored motion curves.
    Exit when the named attachment follows its authored path across
    the change without an extra draw.
 3. **Family reuse and lineage.** Compare a maintained older look with a

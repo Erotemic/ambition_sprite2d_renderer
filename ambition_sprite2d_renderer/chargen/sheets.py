@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Dict, Iterable, List, Mapping, Optional, Seque
 from PIL import Image
 
 from ..authoring import rigdoc
+from ..authoring.facing_rows import FacingRows
 from ..authoring.svg_parts import _svg_to_png_bytes
 from ..core.draw import blending_draw, font
 from .geometry import VIEW_BY_KEY, VIEWS, View
@@ -281,11 +282,6 @@ COMPOSED: Dict[str, Tuple[Tuple[str, bool], ...]] = {
 }
 
 
-#: The left-facing twin of a row (``SheetRow::mirror_of``): the game draws it
-#: instead of flipping the row when the body faces left.
-MIRRORED_ROW = "{}~mirrored"
-
-
 def row_demand(rows: Sequence[str], library: Mapping[str, Clip], view_keys: Sequence[str], *,
                keep_idle: bool = True) -> Dict[str, set[str]]:
     """The library clips each view's rig must hold for ``RiggedCharacter`` to
@@ -323,7 +319,7 @@ class RiggedCharacter:
 
     With ``mirrored`` (the mirrored figure's rigs of a one-sided character,
     ``rig.one_sided``), each row has a left-facing twin
-    (:data:`MIRRORED_ROW`): the row drawn from the mirror image and flipped,
+    (``~mirrored``): the row drawn from the mirror image and flipped,
     so a detail on one side of the body stays on it."""
 
     def __init__(self, rigs: Dict[str, Path], rows: Optional[Sequence[str]] = None,
@@ -339,7 +335,15 @@ class RiggedCharacter:
             views.update(doc.data.get("chargen", {}).get("publish_views") or {})
         names = dict.fromkeys(name for doc in self.docs.values() for name in doc.clips)
         self.views: Dict[str, str] = {name: views.get(name, "side") for name in names}
-        self.names = list(rows) if rows is not None else [r for r in TOWNSFOLK_ROWS if r in self.views or r in COMPOSED]
+        selected = list(rows) if rows is not None else [r for r in TOWNSFOLK_ROWS if r in self.views or r in COMPOSED]
+        timings = {}
+        for name in selected:
+            if name in COMPOSED:
+                timings[name] = {"frames": len(COMPOSED[name]), "duration_ms": 90}
+            else:
+                clip = self.docs[self.views[name]].clips[name]
+                timings[name] = {"frames": int(clip["frames"]), "duration_ms": int(clip["duration_ms"])}
+        self.publication = FacingRows.from_animations(timings, selected, alternate=bool(self.mirrored_docs))
 
     def frame_size(self) -> Tuple[int, int]:
         """The size of a rendered frame (the rig frame at its render scale)."""
@@ -348,25 +352,14 @@ class RiggedCharacter:
         return int(fr["width"]) * k, int(fr["height"]) * k
 
     def rows(self) -> List[Tuple[str, int, int]]:
-        out = []
-        for name in self.names:
-            if name in COMPOSED:
-                out.append((name, len(COMPOSED[name]), 90))
-                continue
-            c = self.docs[self.views[name]].clips[name]
-            out.append((name, int(c["frames"]), int(c["duration_ms"])))
-        if self.mirrored_docs:
-            out += [(MIRRORED_ROW.format(name), frames, ms) for name, frames, ms in out]
-        return out
+        return self.publication.rows()
 
     def mirror_of(self) -> Dict[str, str]:
         """Each left-facing twin row's row (empty for a symmetric character)."""
-        if not self.mirrored_docs:
-            return {}
-        return {MIRRORED_ROW.format(name): name for name in self.names}
+        return dict(self.publication.mirror_of)
 
     def render_frame(self, animation: str, frame_idx: int | float, frame_count: int) -> Image.Image:
-        twin = self.mirror_of().get(animation)
+        twin = self.publication.mirror_of.get(animation)
         if twin is not None:
             # Through the seam, so a part flipbook records the mirror as
             # mirrored parts, not the view as one picture.
@@ -625,7 +618,7 @@ def publish_sheet(spec: CharacterSpec, out_dir: Path, rigs: Optional[Dict[str, P
     the actor sidecar (default :func:`actor_metadata`). ``mirrored``: the
     mirrored figure's rigs of a one-sided character, whose rows get
     left-facing twins (:class:`RiggedCharacter`)."""
-    from ..authoring.part_flipbook import publish_rig_flipbook
+    from ..authoring.part_flipbook import publish_rig_flipbook, resolve_tween_rows
     from ..authoring.sheet_build import build_sheet
 
     out_dir = Path(out_dir)
@@ -634,11 +627,13 @@ def publish_sheet(spec: CharacterSpec, out_dir: Path, rigs: Optional[Dict[str, P
         rigs, mirrored = files.rigs, files.mirrored_rigs
     rc = RiggedCharacter(rigs, rows, mirrored)
     target = target or f"chargen_{slug(spec.name)}"
+    resolved_rows = rc.rows()
+    tweened = resolve_tween_rows(target, rc.publication)
     frame_transform: dict = {}
     outputs = build_sheet(parts=True, 
         frame_transform_out=frame_transform,
         target=target,
-        rows=rc.rows(),
+        rows=resolved_rows,
         render_fn=rc.render_frame,
         out_dir=out_dir,
         frame_size=rc.frame_size(),
@@ -649,11 +644,13 @@ def publish_sheet(spec: CharacterSpec, out_dir: Path, rigs: Optional[Dict[str, P
         mirror_of=rc.mirror_of() or None,
         geometry_tracks=("head", "near_hand", "far_hand", "near_foot", "far_foot"),
         pose_tracks=("near_foot", "far_foot"),
+        tween_rows=tweened,
     )
     keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
-    parts = publish_rig_flipbook(target, rc.rows(), rc.render_frame, outputs, frame_transform, out_dir)
+    parts = publish_rig_flipbook(target, resolved_rows, rc.render_frame, outputs, frame_transform, out_dir,
+                                 tween_rows=tweened)
     return [Path(outputs[k]) for k in keys if outputs.get(k)] + list(parts.values())
 
 
-__all__ = ["TOWNSFOLK_ROWS", "COMPOSED", "HELD_SHOTS", "MIRRORED_ROW", "HeldItemArt", "grips_sheet", "held_items_sheet", "load_held_item_art", "render_holding", "clip_union_sheet", "PUBLISH_ROWS", "SPECIES_FACES", "expression_sheet", "species_sheet", "wardrobe_sheet", "RiggedCharacter", "actor_metadata", "contact_sheet", "posed_sheet", "publish_sheet", "render_view", "turnaround"]
+__all__ = ["TOWNSFOLK_ROWS", "COMPOSED", "HELD_SHOTS", "HeldItemArt", "grips_sheet", "held_items_sheet", "load_held_item_art", "render_holding", "clip_union_sheet", "PUBLISH_ROWS", "SPECIES_FACES", "expression_sheet", "species_sheet", "wardrobe_sheet", "RiggedCharacter", "actor_metadata", "contact_sheet", "posed_sheet", "publish_sheet", "render_view", "turnaround"]
 __all__ += ["write_idle_canonical"]

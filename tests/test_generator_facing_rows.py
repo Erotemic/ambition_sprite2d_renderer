@@ -6,7 +6,7 @@ import yaml
 from ambition_sprite2d_renderer.authoring import sheet, shape_rig
 from ambition_sprite2d_renderer.authoring.facing_rows import FacingRows, symmetric_horizontal_crop
 from ambition_sprite2d_renderer.authoring.generator import CharacterGenerator
-from ambition_sprite2d_renderer.authoring.part_flipbook import PartFlipbook
+from ambition_sprite2d_renderer.authoring.part_flipbook import PartFlipbook, resolve_tween_rows
 from ambition_sprite2d_renderer.registry import CharacterJob, RenderConfig
 from ambition_sprite2d_renderer.registry.pack_groups import PackPolicy
 
@@ -68,6 +68,7 @@ def test_selected_rows_and_timing(configured):
     assert plan.mirror_of == {"idle~mirrored": "idle", "walk~mirrored": "walk"}
     assert plan.animations["walk"] == plan.animations["walk~mirrored"]
     assert plan.tween_rows(["walk"]) == ["walk", "walk~mirrored"]
+    assert resolve_tween_rows(gen.target, plan, ["walk~mirrored"]) == ["walk~mirrored"]
     with pytest.raises(KeyError):
         gen.publication_rows(["idle~mirrored"])
     with pytest.raises(ValueError):

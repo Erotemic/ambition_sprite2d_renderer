@@ -296,6 +296,11 @@ raster until the next key. The pose track keeps its name when
 recording joins its artwork at the same pivot and angle. Use
 `track_parents` when the motion is relative to another track.
 
+Use `FacingRows` for two views that share a clip clock. Pass the plan
+to `resolve_tween_rows` to apply the source row policy to both views.
+A supplied `tween_rows` list selects exact row names. The alternate
+rig supplies its own artwork.
+
 Use `authoring.secondary_motion.lagged_rotation_track` to derive a
 bounded local angle from existing pose channels. Fia uses it for coat
 panels and hems. Paul's rig builder adds the correction only to the

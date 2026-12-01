@@ -171,6 +171,25 @@ def test_a_generated_character_binds_to_the_humanoid_rig_and_poses(tmp_path):
         assert _differs(a, b), row
 
 
+def test_chargen_walk_tweens_both_published_facings(tmp_path):
+    from ambition_sprite2d_renderer.authoring.part_flipbook import PartFlipbook, tween_draws
+    from ambition_sprite2d_renderer.chargen.sheets import publish_sheet
+
+    spec = S.generate("average_female", 21, {"outfit": {"outer": "kimono"}})
+    rows = ("idle", "walk")
+    files = write_character(spec, tmp_path, rows=rows)
+    publish_sheet(spec, tmp_path, files.rigs, target="paired_resident",
+                  rows=rows, mirrored=files.mirrored_rigs)
+    flipbook = PartFlipbook.from_published(tmp_path / "paired_resident_parts.ron")
+    assert set(flipbook.tweens) == {"walk", "walk~mirrored"}
+    assert flipbook.clips["walk"][0] == flipbook.clips["walk~mirrored"][0]
+    for row in flipbook.tweens:
+        frame = flipbook.clips[row][1][0]
+        midpoint = tween_draws(flipbook, row, 0, .5)
+        assert len(midpoint) == len(frame)
+        assert any(a.track in flipbook.pose_tracks and a.at != b.at for a, b in zip(frame, midpoint))
+
+
 # ---- the parameterized rig, the motion library, faces, wardrobe, held items ----------------------
 
 _REST = {"rest": {"loop": False, "frames": 1, "duration_ms": 100, "channels": {}}}

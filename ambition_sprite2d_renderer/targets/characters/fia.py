@@ -75,7 +75,8 @@ from ...chargen.overlay import path_of as overlay_path
 from ...chargen.face import expression_profile_path
 from ...chargen.preview import PosePreview
 from ...chargen.rig import CharacterFiles, DrawnView, character_svg, draw_views, mirrored_views, one_sided, view_document, write_character
-from ...chargen.sheets import COMPOSED, MIRRORED_ROW, PUBLISH_ROWS, RiggedCharacter, actor_metadata, row_demand, write_idle_canonical
+from ...authoring.facing_rows import MIRRORED_ROW
+from ...chargen.sheets import COMPOSED, PUBLISH_ROWS, RiggedCharacter, actor_metadata, row_demand, write_idle_canonical
 from ...chargen.spec import CharacterSpec, check, complete
 from ._fia_head import fia_head_parts
 
