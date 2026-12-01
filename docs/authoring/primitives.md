@@ -25,6 +25,12 @@ projection. Supply the socket, goal, segment lengths, and pole vector.
 The pole vector points toward the bend. Project the returned joint and
 tip for the paint scopes. Hermit Crab, Mantis Shrimp, Kappa, and the
 round cast use this solver for their arms and legs.
+Use `authoring.rig.yaw_camera` to get the screen projection and depth
+from the same view. Supply points in lateral, down, forward order.
+Sort far to near by increasing depth. Set `depth_to_y` when the art
+uses a view from above, as in Octopus and Sea Anemone. Use one set
+of evaluated joints or paths for depth order and paint. Give each
+limb track its anatomical name, independent of its paint order.
 Use `frame_phase` to get the sample time for a loop or one-shot row.
 Use `clamp(value)` for a value in the range zero to one. Use
 `smoothstep` for a clamped cubic ease. Pass `min_length` to `unit`

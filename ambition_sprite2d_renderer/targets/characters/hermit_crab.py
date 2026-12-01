@@ -18,7 +18,7 @@ from ...authoring.skeleton import two_bone_ik_spatial
 from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.rig import frame_phase as phase, rotate_point as rot, smoothstep as smooth
-from ...authoring.rig import direction_degrees
+from ...authoring.rig import direction_degrees, yaw_camera
 from ...core.curves import bezier
 from ...authoring.part_scene import PartScene
 from . import _art_cast_kit as K
@@ -105,11 +105,6 @@ def pose(row,i,n):
         k=smooth(t) if row=='death' else 1.
         return Pose(bob=31*k,lean=20*k,slump=k,blink=True,eye=-1)
     raise ValueError(row)
-
-
-def camera(yaw):
-    a=math.radians(yaw); f,co=math.sin(a),math.cos(a)
-    return (lambda p:(CX+p[0]*co+p[2]*f,p[1]),lambda p:p[2]*co-p[0]*f)
 
 
 def body_point(p,u,y,z):
@@ -451,7 +446,7 @@ def _arm(c,p,side,yaw,joints,proj,far):
 
 
 def view_frame(p,yaw):
-    c=PartScene(sys.modules[__name__]); proj,depth=camera(yaw)
+    c=PartScene(sys.modules[__name__]); proj,depth=yaw_camera(yaw,CX)
     tilt=math.sin(math.radians(yaw))*p.lean
     # Shell stays behind the chest. The torso grows out of the aperture.
     shell_root=proj(body_point(p,5,-19,-36))

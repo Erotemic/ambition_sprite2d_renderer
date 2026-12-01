@@ -8,6 +8,7 @@ from ambition_sprite2d_renderer.authoring.part_flipbook import (
     replay_measure, CONTINUOUS_REPLAY_TOLERANCE, CONTINUOUS_REPLAY_PARITY,
     CONTINUOUS_REPLAY_BLOB,
 )
+from ambition_sprite2d_renderer.authoring.rig import yaw_camera
 from ambition_sprite2d_renderer.core.measure import visible_bbox
 from ambition_sprite2d_renderer.targets.characters import mantis_shrimp as m
 
@@ -38,13 +39,23 @@ def test_frame_bounds_and_recorded_replay():
                 frame=m._render_frame(row,i,n)
             ops=record.ops_for(frame)
             assert ops and all(isinstance(op,PaintedPart) for op in ops),(row,i)
-            assert {op.name for op in ops}==set(m.TRACK_PARENTS)|{'thorax'},(row,i)
+            parents = {op.name: op.parent for op in ops if op.bound}
+            assert len(ops) == len(parents) + 1 == 36, (row, i)
+            assert {op.name for op in ops if not op.bound} == {'thorax'}
+            assert parents['tail_fan'] == 'abdomen_4'
+            for side in (-1, 1):
+                arm = f'arm_{side:+d}'
+                assert parents[arm + '_glove'] == arm + '_fore'
+                for j in range(3):
+                    leg = f'leg_{side:+d}_{j}'
+                    assert parents[leg + '_upper'] == ('thorax' if j == 0 else f'abdomen_{j - 1}')
+                    assert parents[leg + '_foot'] == leg + '_lower'
             rasters=[PartRaster(op.name,op.sprite,op.pivot) for op in ops]
             draws=[PartDraw(j,op.world,math.radians(op.degrees),
                             (op.scale_x,op.scale_y),track=op.name,opacity=op.opacity)
                    for j,op in enumerate(ops)]
             book=PartFlipbook(m.TARGET_NAME,m.FRAME_SIZE,(0.,0.),rasters,
-                             {row:(.06,[draws])},track_parents=m.TRACK_PARENTS)
+                             {row:(.06,[draws])},track_parents=parents)
             actual=m._render_frame(row,i,n)
             box=visible_bbox(actual)
             assert box and min(box[0],box[1],actual.width-box[2],actual.height-box[3])>=3,(row,i,box)
@@ -60,7 +71,7 @@ def test_camera_depth_in_three_quarter_views():
         with recorded_paint(paint=False) as record:
             frame=m.view_frame(p,yaw)
         names=[op.name for op in record.ops_for(frame)]
-        _,depth=m.camera(yaw)
+        _,depth=yaw_camera(yaw,m.CX)
         far,near=sorted((-1,1),key=lambda s:depth(m.arm_chain(p,s)[0]))
         assert names.index(f'arm_{far:+d}_glove')<names.index('thorax')<names.index(f'arm_{near:+d}_glove')
         for j in range(3):

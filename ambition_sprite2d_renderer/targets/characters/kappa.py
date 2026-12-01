@@ -18,7 +18,7 @@ from ...authoring.surface_gait import Gait
 from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.rig import (
-    direction_degrees,
+    direction_degrees, yaw_camera,
     frame_phase as phase, smooth_track as track, smoothstep as smooth, rotate_point as rot, add,
 )
 from ...core.curves import bezier
@@ -475,8 +475,8 @@ def _body_point(p,u,y,z):
 
 
 def _project_chain(chain,yaw):
-    f,co=proj(yaw)
-    return tuple((CX+u*co+z*f,y) for u,y,z in chain)
+    project, _ = yaw_camera(yaw, CX)
+    return tuple(map(project, chain))
 
 
 def leg_chain(p,side):

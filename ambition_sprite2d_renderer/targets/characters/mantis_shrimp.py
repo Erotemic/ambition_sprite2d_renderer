@@ -18,7 +18,7 @@ from ...authoring.skeleton import two_bone_ik_spatial
 from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.rig import (
-    direction_degrees,
+    direction_degrees, yaw_camera,
     frame_phase as phase, rotate_point as rot, smoothstep as smooth, smooth_track as track,
 )
 from ...core.curves import bezier
@@ -119,17 +119,6 @@ def pose(row,i,n):
     raise ValueError(row)
 
 
-def camera(yaw):
-    a=math.radians(yaw); f,co=math.sin(a),math.cos(a)
-    def project(point):
-        u,y,z=point
-        return (CX+u*co+z*f,y)
-    def depth(point):
-        u,_,z=point
-        return z*co-u*f
-    return project,depth
-
-
 def body_point(p,u,y,z):
     z,y=rot((z,y),p.lean)
     return (u,GROUND-102+p.bob+y,z+p.shift)
@@ -154,13 +143,15 @@ def arm_chain(p,side):
                                      fold_margin=.5,extension_margin=.5)
 
 
-def leg_chain(p,side,j):
+def leg_chain(p,side,j,*,abdomen=None):
     # The two rear pairs attach to the abdomen as it bends. The leading
     # pair attaches to the thorax. Keep each root on its local shell.
     if j == 0:
         root=body_point(p,side*16,19,-9)
     else:
-        u,y,z=abdomen_chain(p)[j-1]
+        if abdomen is None:
+            abdomen = abdomen_chain(p)
+        _,y,z=abdomen[j-1]
         root=(side*(16-2*j),y+4,z-6)
     q=math.tau*(p.gait+.5*(side>0)+j/3)
     foot=(side*(29+5*j),GROUND-5-9*p.stride*max(0.,math.sin(q)),
@@ -390,63 +381,70 @@ def foot(c,yaw,side,far):
 def _angle(a,b):return direction_degrees(a, b)-90
 
 
-def _segment(c,name,a,b,kind,far):
+def _segment(c,name,a,b,kind,far,*,parent):
     length=max(2,round(math.dist(a,b)))
-    with c.part(name,key=(kind,length,far),at=a,degrees=_angle(a,b)):
+    with c.part(name,key=(kind,length,far),at=a,degrees=_angle(a,b),parent=parent):
         armor(c,length,kind,far)
 
 
-def _draw_arm(c,p,side,yaw,far):
-    proj,_=camera(yaw); a,b,d=map(proj,arm_chain(p,side))
+def _draw_arm(c,side,yaw,points,far):
+    a,b,d=points
     name=f'arm_{side:+d}'
-    _segment(c,name+'_upper',a,b,'upper',far)
-    _segment(c,name+'_fore',b,d,'fore',far)
+    _segment(c,name+'_upper',a,b,'upper',far,parent='thorax')
+    _segment(c,name+'_fore',b,d,'fore',far,parent=name+'_upper')
     # The palm follows the actual wrist position. The guard fists point up;
     # the striking glove rotates toward the target with the forearm.
     ang=_angle(b,d)
-    with c.part(name+'_glove',key=('glove',yaw,side,far),at=d,degrees=ang):
+    with c.part(name+'_glove',key=('glove',yaw,side,far),at=d,degrees=ang,parent=name+'_fore'):
         glove(c,yaw,side,far)
 
 
-def _draw_leg(c,p,side,j,yaw,far):
-    proj,_=camera(yaw); a,b,d=map(proj,leg_chain(p,side,j))
+def _draw_leg(c,side,j,yaw,points,far):
+    a,b,d=points
     name=f'leg_{side:+d}_{j}'
-    _segment(c,name+'_upper',a,b,'thigh',far)
-    _segment(c,name+'_lower',b,d,'shin',far)
-    with c.part(name+'_foot',key=('foot',yaw,side,far),at=d):foot(c,yaw,side,far)
+    parent='thorax' if j==0 else f'abdomen_{j-1}'
+    _segment(c,name+'_upper',a,b,'thigh',far,parent=parent)
+    _segment(c,name+'_lower',b,d,'shin',far,parent=name+'_upper')
+    with c.part(name+'_foot',key=('foot',yaw,side,far),at=d,parent=name+'_lower'):
+        foot(c,yaw,side,far)
 
 
 def view_frame(p,yaw):
-    c=PartScene(sys.modules[__name__]); proj,depth=camera(yaw)
+    c=PartScene(sys.modules[__name__]); proj,depth=yaw_camera(yaw,CX)
     # Draw the abdominal chain behind the chest. Each plate has a separate
     # pivot at the start of its link.
-    points=abdomen_chain(p); projected=list(map(proj,points))
+    abdomen=abdomen_chain(p); projected=list(map(proj,abdomen))
     a,b=projected[-2:]
-    with c.part('tail_fan',key=('fan',yaw),at=b,degrees=_angle(a,b)):tail_fan(c,yaw)
+    with c.part('tail_fan',key=('fan',yaw),at=b,degrees=_angle(a,b),parent='abdomen_4'):
+        tail_fan(c,yaw)
     for j in reversed(range(5)):
         a,b=projected[j:j+2]; length=max(3,round(math.dist(a,b)))
-        with c.part(f'abdomen_{j}',key=('abdomen',j,length,yaw),at=a,degrees=_angle(a,b)):
+        parent='thorax' if j==0 else f'abdomen_{j-1}'
+        with c.part(f'abdomen_{j}',key=('abdomen',j,length,yaw),at=a,degrees=_angle(a,b),parent=parent):
             abdominal_plate(c,j,length,yaw)
     # Sort the two sides by their shoulder sockets in camera depth. The
     # visible shoulders and hips must be in front of the carapace.
-    sides=sorted((-1,1),key=lambda s:depth(arm_chain(p,s)[0]))
+    arms={side:arm_chain(p,side) for side in (-1,1)}
+    sides=sorted(arms,key=lambda s:depth(arms[s][0]))
     far,near=sides
-    for j in reversed(range(3)):_draw_leg(c,p,far,j,yaw,True)
-    _draw_arm(c,p,far,yaw,True)
+    for j in reversed(range(3)):
+        _draw_leg(c,far,j,yaw,map(proj,leg_chain(p,far,j,abdomen=abdomen)),True)
+    _draw_arm(c,far,yaw,map(proj,arms[far]),True)
     center=proj(body_point(p,0,0,0)); tilt=math.sin(math.radians(yaw))*p.lean
     with c.part('thorax',key=('thorax',yaw),at=center,degrees=tilt):torso(c,yaw)
-    for j in reversed(range(3)):_draw_leg(c,p,near,j,yaw,False)
+    for j in reversed(range(3)):
+        _draw_leg(c,near,j,yaw,map(proj,leg_chain(p,near,j,abdomen=abdomen)),False)
     h=proj(body_point(p,0,-51,7))
     # Separate, rooted antennae and stalks follow the head pitch.
     for s in sides:
         a=proj(body_point(p,s*15,-66,9)); b=proj(body_point(p,s*(23+2*p.eye),-93-5*p.eye-(5 if s!=p.lead_side else 0),12+3*p.eye+(10 if s!=p.lead_side else 0)))
         length=max(3,round(math.dist(a,b)))
-        with c.part(f'antenna_{s:+d}',key=('antenna',s,yaw),at=proj(body_point(p,s*13,-65,15)),degrees=tilt+math.sin(math.radians(yaw))*26):
+        with c.part(f'antenna_{s:+d}',key=('antenna',s,yaw),at=proj(body_point(p,s*13,-65,15)),degrees=tilt+math.sin(math.radians(yaw))*26,parent='head'):
             antenna(c,s,61+5*(s>0),int(12*math.sin(math.radians(yaw))))
-        with c.part(f'eye_{s:+d}',key=('eye',length,round(p.eye,1),s==far),at=a,degrees=_angle(a,b)):
+        with c.part(f'eye_{s:+d}',key=('eye',length,round(p.eye,1),s==far),at=a,degrees=_angle(a,b),parent='head'):
             eye(c,length,round(p.eye,1),s==far)
-    with c.part('head',key=('head',yaw),at=h,degrees=tilt):head(c,yaw)
-    _draw_arm(c,p,near,yaw,False)
+    with c.part('head',key=('head',yaw),at=h,degrees=tilt,parent='thorax'):head(c,yaw)
+    _draw_arm(c,near,yaw,map(proj,arms[near]),False)
     return c.finish(ground_lock=not p.swim)
 
 
@@ -463,15 +461,6 @@ ACTOR_METADATA=K.enemy_metadata(TARGET_NAME,'Mantis Shrimp','Multileg','Standard
     ['aquatic','crustacean','boxer'], 'A peacock mantis shrimp boxer with padded gloves, stalked compound eyes, and a segmented shell. It guards, lunges and punches.')
 ACTOR_METADATA['tags']=['enemy','aquatic']
 ACTOR_METADATA['animation_bindings']['action.melee.primary']={'animation':'attack_side','events':[]}
-TRACK_PARENTS={'head':'thorax','tail_fan':'abdomen_4',
-               **{f'abdomen_{j}':'thorax' if j==0 else f'abdomen_{j-1}' for j in range(5)}}
-for s in (-1,1):
-    a=f'arm_{s:+d}'
-    TRACK_PARENTS.update({a+'_upper':'thorax',a+'_fore':a+'_upper',a+'_glove':a+'_fore',
-                          f'eye_{s:+d}':'head',f'antenna_{s:+d}':'head'})
-    for j in range(3):
-        l=f'leg_{s:+d}_{j}'
-        TRACK_PARENTS.update({l+'_upper':'thorax' if j==0 else f'abdomen_{j-1}',l+'_lower':l+'_upper',l+'_foot':l+'_lower'})
 
 
 def render(out_dir: str | Path, **opts):
@@ -481,9 +470,9 @@ def render(out_dir: str | Path, **opts):
         frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
         body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),pose_bodies='authored',
         animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,parts=True,
-        frame_transform_out=transform,track_parents=TRACK_PARENTS,tween_rows=tweens)
+        frame_transform_out=transform,tween_rows=tweens)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,_render_frame,out,transform,out_dir,
-        tween_rows=tweens,track_parents=TRACK_PARENTS)
+        tween_rows=tweens)
     return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())
 
 

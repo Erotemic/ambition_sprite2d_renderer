@@ -18,7 +18,8 @@ from ...core.measure import body_metrics_for_box
 from ._history_modern_kit import tapered
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.rig import (
-    lerp_tuple as mix, frame_phase as phase, rotate_point as rot, smoothstep as smooth, smooth_track as track,
+    direction_degrees, lerp_tuple as mix, frame_phase as phase, rotate_point as rot,
+    smoothstep as smooth, smooth_track as track, yaw_camera,
 )
 from ...authoring.part_scene import PartScene
 from . import _art_cast_kit as K
@@ -115,10 +116,7 @@ def pose(row,i,n):
 
 
 def camera(yaw):
-    a=math.radians(yaw);s,c=math.sin(a),math.cos(a)
-    def depth(p): return p[2]*c-p[0]*s
-    def project(p): return CX+p[0]*c+p[2]*s,p[1]+.30*depth(p)
-    return project,depth
+    return yaw_camera(yaw, CX, depth_to_y=.30)
 
 
 def crown(p):
@@ -209,9 +207,9 @@ def tentacle_art(c,pts,j,far,charged,retracted):
         c.line([mix(L[k],R[k],.14),mix(L[k+1],R[k+1],.45)],shade,.85)
 
 
-def draw_tentacle(c,p,j,yaw,far):
-    pts=tentacle_geometry(p,j,yaw);root=pts[0]
-    ang=math.degrees(math.atan2(pts[7][1]-root[1],pts[7][0]-root[0]))
+def draw_tentacle(c,p,j,project,far):
+    pts=list(map(project,tentacle_path(p,j)));root=pts[0]
+    ang=direction_degrees(root,pts[7])
     local=[rot((x-root[0],y-root[1]),-ang) for x,y in pts]
     with c.part(f'tentacle_{j}',at=root,degrees=ang):
         tentacle_art(c,local,j,far,p.charge>.58,p.retract)
@@ -327,7 +325,7 @@ def view_frame(p,yaw):
     order=sorted(range(TENTACLE_COUNT),key=lambda j:depth(tentacle_root(p,j)))
     far=[j for j in order if depth(tentacle_root(p,j))-depth(crown(p))<0]
     near=[j for j in order if j not in far]
-    for j in far: draw_tentacle(c,p,j,yaw,True)
+    for j in far: draw_tentacle(c,p,j,project,True)
     with c.part('oral_disc',at=project(crown(p))): oral_disc(c,p)
     # Sensory organs sit on the front of the column and are occluded by the
     # column in profile. Draw them before the foreground tentacles.
@@ -340,7 +338,7 @@ def view_frame(p,yaw):
             foreshorten=round(max(.45,math.cos(angle+a)),2)
             with c.part(f'eye_{side:+d}',at=project(pt),key=('eye',p.blink,side,foreshorten)):
                 eye_art(c,p.blink,side,foreshorten)
-    for j in near: draw_tentacle(c,p,j,yaw,False)
+    for j in near: draw_tentacle(c,p,j,project,False)
     if p.retract>.68:
         with c.part('closing_hood',at=project(crown(p))): closing_hood(c,p)
     return c.finish(ground_lock=True)

@@ -17,7 +17,8 @@ from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.rig import (
-    frame_phase as phase, rotate_point as rot, smoothstep as smooth, smooth_track as track,
+    direction_degrees, frame_phase as phase, rotate_point as rot,
+    smoothstep as smooth, smooth_track as track, yaw_camera,
 )
 from ...core.curves import bezier
 from ._history_modern_kit import tapered
@@ -112,15 +113,7 @@ def pose(row, i, n):
 
 
 def camera(yaw):
-    a=math.radians(yaw)
-    f,c=math.sin(a),math.cos(a)
-    def depth(point):
-        u,_,z=point
-        return z*c-u*f
-    def project(point):
-        u,y,z=point
-        return (CX+u*c+z*f,y+.22*depth(point))
-    return project,depth
+    return yaw_camera(yaw, CX, depth_to_y=.22)
 
 
 def arm_angle(j):
@@ -214,11 +207,10 @@ def _local_arm(c,points,widths,far,under):
         c.disk(pos,max(.6,widths[k]*.060),shadow,None)
 
 
-def draw_arm(c,p,j,yaw,far):
-    pts=arm_geometry(p,j,yaw)
+def draw_arm(c,j,pts,far):
     root=pts[0]
     # Keep the root pivot and the arm direction separate from its local bend.
-    a=math.degrees(math.atan2(pts[9][1]-root[1],pts[9][0]-root[0]))
+    a=direction_degrees(root,pts[9])
     local=[rot((x-root[0],y-root[1]),-a) for x,y in pts]
     widths=[(25*(1-k/36)**1.17+1.8) for k in range(37)]
     # The visible sucker edge is on the lower side of the proximal arm.
@@ -310,11 +302,12 @@ def view_frame(p,yaw):
     base=hub(p)
     # Sort by the depth of the root and middle of the arm. The eight
     # anatomical identities remain fixed when the camera turns.
+    paths = [arm_path(p,j) for j in range(ARM_COUNT)]
     def arm_depth(j):
-        path=arm_path(p,j)
+        path=paths[j]
         return .7*depth(path[0])+.3*depth(path[18])
     order=sorted(range(ARM_COUNT),key=arm_depth)
-    for j in order[:4]:draw_arm(c,p,j,yaw,True)
+    for j in order[:4]:draw_arm(c,j,list(map(project,paths[j])),True)
     # Shift the mantle backwards as a single volume; draw the head in front.
     tilt=math.sin(math.radians(yaw))*(4-49*p.swim-28*p.slump)
     m=project((0.,base[1]-47+9*p.swim+12*p.slump,-18-25*p.swim))
@@ -324,7 +317,7 @@ def view_frame(p,yaw):
         mantle_art(c,yaw,form)
     with c.part('head',key=('head',yaw,p.blink),at=h,degrees=tilt*.35):
         head_art(c,yaw,p.blink)
-    for j in order[4:]:draw_arm(c,p,j,yaw,False)
+    for j in order[4:]:draw_arm(c,j,list(map(project,paths[j])),False)
     # The funnel is below the eye and stays on the head, above the arm web.
     sp=project((0.,base[1]+3,14.))
     pulse=round(p.ink*4)/4

@@ -41,6 +41,29 @@ def direction_degrees(start: Sequence[float], end: Sequence[float]) -> float:
     return math.degrees(math.atan2(end[1] - start[1], end[0] - start[0]))
 
 
+def yaw_camera(yaw: float, center_x: float, *, depth_to_y: float = 0.) -> tuple[
+    Callable[[Point3], Point], Callable[[Point3], float]
+]:
+    """Project lateral, down, forward coordinates with yaw in degrees.
+
+    Greater depth is closer to the camera. Set depth_to_y to shift the
+    screen height by a fraction of the camera depth.
+    """
+    radians = math.radians(yaw)
+    sine, cosine = math.sin(radians), math.cos(radians)
+
+    def depth(point: Point3) -> float:
+        lateral, _, forward = point
+        return forward * cosine - lateral * sine
+
+    def project(point: Point3) -> Point:
+        lateral, y, forward = point
+        x = center_x + lateral * cosine + forward * sine
+        return x, y + depth_to_y * depth(point) if depth_to_y else y
+
+    return project, depth
+
+
 def add(a: Point, b: Point) -> Point:
     return (a[0] + b[0], a[1] + b[1])
 

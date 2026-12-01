@@ -50,6 +50,15 @@ transformation can draw a pose with neither playable target loaded.
 All 72 publication files for the three forms match. The 64 maintained
 variants keep their images and provenance.
 
+Hermit Crab, Mantis Shrimp, Kappa, Octopus, and Sea Anemone use the
+same yaw projection. Octopus and Mantis Shrimp use the same limb pose
+for depth sorting and paint. Octopus evaluates eight arm paths per
+frame, down from 16. In four sampled Mantis Shrimp poses, the arm solves
+decrease from four to two, the abdomen evaluations from five to one,
+and the camera setups from nine to one. The paint scopes record the 35
+parent links. All 120 publication files and all 64 maintained variant
+images and records match.
+
 The 27 standalone cast members and 17 looks in the Crypto Crew and
 two ninja families load their round recipes on request. Their
 side-view renderers use the same authored art and poses.
@@ -1497,7 +1506,12 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    their authored shin parents and measure the floor during capture.
    Mechanical Bull's neck, wrists, and fingers keep their attachment
    lengths within half a pixel in the offline blend check. Its draw
-   count stays the same.
+   count stays the same. Kappa's `far` foot track changes physical
+   sides three times in a five-view turn. Between front and 45 degrees,
+   the track moves 36.8 pixels while the same foot moves 1.4 pixels.
+   Use anatomical track names. Keep the authored front, profile, and
+   three-quarter paint order. Check both turn rows and the limb track
+   positions at each key.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.
