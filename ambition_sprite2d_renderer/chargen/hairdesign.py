@@ -17,17 +17,17 @@ from .body import Figure
 from .drawkit import Ctx
 from .family import face_construction
 from .geometry import Loft, RingKey, gauss, interp_knots, lerp, loft_region, polygon_area, smoothstep, wrap180
-from .svgout import Paint, light, shade, simplify
+from .svgout import Paint, light, mix, shade, simplify
 
 # Crown-to-chin fractions. The front is 0 degrees, back is 180.
 # Each cut has its own fringe, temple, sideburn and nape. Short hair is
 # cut around the ear instead of following a continuous helmet-like rim.
 CUTS = {
     'buzz': ((0,.22),(30,.23),(52,.28),(67,.42),(76,.47),(85,.39),(104,.41),(120,.63),(180,.75)),
-    'short': ((0,.24),(22,.23),(43,.24),(58,.28),(69,.41),(79,.44),(90,.36),(105,.40),(123,.61),(180,.73)),
-    'side_part': ((0,.24),(24,.24),(45,.27),(60,.32),(72,.49),(85,.40),(105,.42),(125,.67),(180,.78)),
-    'pixie': ((0,.32),(24,.31),(44,.29),(59,.28),(72,.38),(85,.33),(105,.38),(126,.60),(180,.70)),
-    'center_part': ((0,.14),(14,.22),(32,.28),(51,.34),(65,.43),(77,.49),(88,.42),(105,.44),(125,.64),(180,.76)),
+    'short': ((0,.20),(22,.20),(43,.22),(58,.28),(72,.46),(84,.39),(96,.36),(112,.46),(145,.68),(180,.73)),
+    'side_part': ((0,.24),(24,.22),(45,.25),(60,.29),(74,.46),(86,.38),(98,.36),(112,.45),(145,.69),(180,.76)),
+    'pixie': ((0,.26),(24,.25),(44,.25),(59,.27),(73,.43),(86,.34),(100,.33),(114,.41),(146,.61),(180,.67)),
+    'center_part': ((0,.13),(14,.22),(32,.29),(51,.33),(66,.37),(76,.48),(88,.39),(100,.37),(116,.50),(145,.69),(180,.76)),
     'curly': ((0,.26),(25,.26),(44,.30),(59,.35),(73,.49),(88,.44),(105,.48),(125,.68),(180,.80)),
     'afro': ((0,.23),(30,.24),(48,.28),(64,.37),(82,.46),(112,.55),(140,.63),(180,.70)),
     'bob': ((0,.30),(22,.31),(42,.34),(54,.51),(65,.88),(82,.94),(110,.92),(140,.88),(180,.86)),
@@ -42,6 +42,7 @@ CUTS = {
 # row to create a left row with the part on the wrong side.
 ASYMMETRIC = frozenset(('side_part', 'pixie'))
 GATHERED = frozenset(('ponytail', 'bun', 'braid'))
+SCULPTED = frozenset(('short', 'side_part', 'pixie', 'center_part'))
 
 
 def supported(fig: Figure, cut: str) -> bool:
@@ -59,15 +60,21 @@ def hairline(fig: Figure, cut: str, alpha: float) -> float:
     aa = abs(a)
     f = interp_knots(aa, CUTS[cut])
     if cut == 'short':
-        f += (.054*gauss(a, -19, 11) + .054*gauss(a, 19, 11)
-              - .044*gauss(a, 0, 6) - .031*gauss(aa, 36, 5))
+        # A central forelock, smaller shoulders of hair and clean temples.
+        # This cut is deliberately symmetric: no extra left-facing row.
+        f += (.105*gauss(a, 0, 12) + .036*gauss(aa, 29, 10)
+              - .029*gauss(aa, 18, 5) - .035*gauss(aa, 48, 7))
     elif cut == 'side_part':
-        # A high part on the left; the longer front lock sweeps right.
-        f += (.097*gauss(a, -20, 31) - .10*gauss(a, 34, 12)
-              -.033*gauss(a, -48, 6))
+        # A long sweep toward the left brow and a real notch at the part.
+        f += (.102*gauss(a, -25, 26) + .038*gauss(a,-48,10)
+              - .108*gauss(a, 33, 10) - .025*gauss(a,-10,5))
     elif cut == 'pixie':
-        f += (.078*gauss(a, -29, 17) - .067*gauss(a, 25, 12)
-              -.055*gauss(a, -6, 6) + .033*gauss(a, 8, 8))
+        # Unequal short locks terminate at separate points along the fringe.
+        f += (.106*gauss(a,-38,11)+.085*gauss(a,-10,8)
+              +.041*gauss(a,16,10)-.049*gauss(a,-24,5)
+              -.042*gauss(a,3,5)-.059*gauss(a,36,8))
+    elif cut == 'center_part':
+        f += .048*gauss(aa,38,15)-.045*gauss(a,0,8)
     elif cut in ('curly','afro'):
         f += (.042 if cut == 'curly' else .027)*math.cos(math.radians(a*8))*gauss(aa, 20, 65)
     elif cut == 'bob':
@@ -98,6 +105,107 @@ def coverage(fig: Figure, cut: str, lateral: float) -> Callable[[float,float],fl
     return edge
 
 
+@dataclass(frozen=True)
+class ScalpLock:
+    """A curved lock on the scalp, measured in crown fractions and angles.
+
+    The centerline is a quadratic curve in (angle, height) coordinates.
+    The same tapered cross-section determines both physical relief and ink.
+    """
+    root: float
+    tip: float
+    angles: tuple[float,float,float]
+    width: float
+    lift: float = 1.
+
+    def sample(self, a: float, f: float) -> tuple[float,float,float]:
+        u = (f-self.root)/(self.tip-self.root)
+        if not 0. < u < 1.:
+            return 0., 0., 0.
+        v = 1.-u
+        a0,a1,a2 = self.angles
+        center = a0*v*v + 2.*a1*u*v + a2*u*u
+        envelope = math.sin(math.pi*u)**.65
+        width = self.width*(.23+.77*envelope)
+        x = wrap180(a-center)/width
+        # Rounded ridge with a pointed root and tip. The signed
+        # cross-section also locates the lit and shaded flanks.
+        h = self.lift*envelope*max(0.,1.-x*x)**1.65
+        return h, x, u
+
+
+def scalp_locks(cut: str) -> tuple[ScalpLock,...]:
+    """Coherent growth directions for each short hairstyle.
+
+    These are broad locks, not individual strands. Mirror pairs are
+    explicit for cuts that share the engine's mirrored facing rows.
+    """
+    L = ScalpLock
+    def pair(root,tip,angles,width,lift=1.):
+        return (L(root,tip,angles,width,lift),
+                L(root,tip,tuple(-a for a in angles),width,lift))
+    rear = (L(-.015,.74,(180.,180.,180.),29.,.56),
+            *pair(-.025,.68,(126.,150.,151.),26.,.52),
+            *pair(-.03,.48,(88.,108.,116.),24.,.42))
+    if cut == 'short':
+        return (L(-.075,.345,(0.,0.,0.),22.,1.13),
+                *pair(-.05,.31,(18.,24.,28.),19.,.90),
+                *pair(-.035,.43,(37.,54.,71.),23.,.61),*rear)
+    if cut == 'side_part':
+        # A fan of overlapping swept locks originates at the high part.
+        return (L(-.065,.345,(30.,-7.,-55.),30.,1.08),
+                L(-.045,.345,(42.,12.,-26.),23.,1.02),
+                L(-.025,.30,(49.,36.,-3.),20.,.82),
+                L(-.015,.46,(61.,64.,79.),26.,.66),
+                L(-.035,.51,(-57.,-89.,-105.),29.,.68),*rear)
+    if cut == 'pixie':
+        return (L(-.095,.355,(-6.,-16.,-39.),24.,1.18),
+                L(-.070,.345,(22.,-2.,-10.),20.,1.06),
+                L(-.045,.31,(49.,32.,17.),17.,.84),
+                L(-.060,.47,(-58.,-52.,-76.),24.,.78),
+                L(-.035,.43,(85.,83.,72.),19.,.56),*rear)
+    if cut == 'center_part':
+        return (*pair(-.045,.37,(5.,29.,47.),25.,1.13),
+                *pair(-.015,.47,(28.,51.,75.),25.,.80),
+                *pair(-.025,.56,(64.,92.,112.),23.,.63),*rear)
+    return ()
+
+
+def scalp_part(cut: str, f: float) -> tuple[float,float] | None:
+    """Center and half-width of a root crease, in scalp angles.
+
+    Width fades into the crown and forehead. A crease is not a detached
+    gap in the hair mask; the narrow root plane is painted on its surface.
+    """
+    if cut not in ('side_part','center_part'):
+        return None
+    stop = .23 if cut=='side_part' else .125
+    u = (f+.025)/(stop+.025)
+    if not 0. < u < 1.:
+        return None
+    center = 27.+8.*u if cut=='side_part' else 0.
+    return center, (2.8 if cut=='side_part' else 3.6)*math.sin(math.pi*u)**.45
+
+
+def scalp_field(cut: str):
+    """Shared lock envelope. The highest overlapping lock owns the surface.
+
+    Caching is local to a single haircut: the same ring samples are used
+    repeatedly for silhouette, shadow, crest and part. No global state.
+    """
+    locks = scalp_locks(cut)
+    if not locks:
+        raise ValueError(f"No sculpted locks for {cut!r}")
+
+    @lru_cache(maxsize=24576)
+    def sample(a: float, f: float) -> tuple[float,float,float,float]:
+        ranked = sorted((lock.sample(a,f) for lock in locks),
+                        key=lambda q:q[0],reverse=True)
+        h,x,u=ranked[0]
+        return h,x,u,h-ranked[1][0]
+    return sample
+
+
 class HairLoft(Loft):
     """Cache the rings for several color planes on a single, immutable cut."""
     def __post_init__(self):
@@ -111,7 +219,13 @@ class HairLoft(Loft):
         return self._rings[key]
 
 
-def surface(fig: Figure, cut: str, thickness: float, lateral: float) -> HairLoft:
+class ScalpLoft(HairLoft):
+    """A few more samples resolve fine parting grooves and tapered tips."""
+    def ring(self, y, n=72):
+        return super().ring(y,max(n,120))
+
+
+def surface(fig: Figure, cut: str, thickness: float, lateral: float, *, field=None) -> HairLoft:
     """Reshape the skull into the volume of the haircut.
 
     Scale ring radii from the crown instead of adding a constant radius to
@@ -122,8 +236,8 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float) -> HairLoft
     t = thickness
     # Lift vs. lateral bulk. Volume remains the existing authoring knob.
     lift, bulk = {
-        'buzz':(.50,.45),'short':(.90,.66),'side_part':(1.,.75),
-        'pixie':(1.,.50),'center_part':(.70,.68),'curly':(1.,.84),
+        'buzz':(.50,.45),'short':(1.10,.42),'side_part':(1.06,.49),
+        'pixie':(.86,.34),'center_part':(.85,.43),'curly':(1.,.84),
         'afro':(1.,.74),'bob':(.75,.86),'long':(.75,.83),
         'ponytail':(.64,.64),'bun':(.64,.64),'braid':(.64,.64),
         'balding':(.32,.68),
@@ -158,11 +272,20 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float) -> HairLoft
             front = lerp(front,.14*hh,hang)
             if cut=='bob':
                 rx -= .045*hh*smoothstep(.80,1.,f)
-        if cut in ('short','side_part','pixie','center_part'):
+        if cut in SCULPTED:
             crown = 1.-smoothstep(.03,.34,f)
             lower = smoothstep(.34,.92,f)
             temple = smoothstep(.16,.40,f) * (1.-smoothstep(.52,.86,f))
-            rx *= 1. + .035*crown
+            # Lift the frontal crown without inflating the nape. The quiff
+            # and pixie also lean forward, independently of the head's shape.
+            rx *= 1. + .025*crown
+            cz += t*crown*{'short':.48,'side_part':.25,'pixie':.38,'center_part':.02}[cut]
+            # The swept and center-part cuts have a broad crown, while
+            # pixie keeps the sides and rear tight with raised front locks.
+            if cut == 'pixie':
+                rear = lerp(rear,k.rzb,.65*smoothstep(.08,.35,f))
+            if cut == 'center_part':
+                rx += .13*t*gauss(f,.14,.10)*smoothstep(0.,.06,f)
             # Keep the crown buoyant, but fit the lower shell closer to the
             # skull so the short cuts stop reading like rigid caps.
             rx = lerp(rx, k.rx, (.62 if cut=='short' else .46 if cut=='center_part' else .36)*temple)
@@ -191,6 +314,8 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float) -> HairLoft
         keys.append(RingKey(fig.fy(1.24),last.rx*.86,last.rzf*.8,last.rzb*.93,last.cl,last.cz-.045*hh,last.sq))
 
 
+    if cut in SCULPTED and field is None:
+        field = scalp_field(cut)
     edge_cache = {}
     def clumps(alpha,y):
         a=wrap180(alpha*lateral)
@@ -210,18 +335,22 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float) -> HairLoft
         if cut=='curly':
             shape=.28*math.cos(math.radians(a*7)+f*24)+.12*math.cos(math.radians(a*11)-f*20)
             return t*pole*(.18+shape)*(.55+.45*gate)
-        if cut in ASYMMETRIC:
-            wave=gauss(a,-22 if cut=='side_part' else -32,33)*gauss(f,.15,.22)
-            return t*pole*(.39*wave-.14*(1.-gate))
-        if cut=='center_part':
-            wave=gauss(abs(a),27,19)*gauss(f,.10,.24)
-            return t*pole*(.22*wave-.12*gauss(a,0,7)*gauss(f,.10,.24))
-        if cut=='short':
-            wave=(gauss(a,-25,16)+gauss(a,25,16))*.5
-            return t*pole*(.32*wave*gauss(f,.14,.19)-.15*(1.-gate))
+        if cut in SCULPTED:
+            height, _, _, _ = field(a,f)
+            part=scalp_part(cut,f)
+            if part is not None:
+                center,width=part
+                # Depress the ridge at the roots of the two combed masses.
+                # Never subtract from the fitted skull shell itself.
+                height *= .14+.86*smoothstep(0.,width*2.4,abs(wrap180(a-center)))
+            # A positive raised lock cannot dig into the bare skull. Fade
+            # into the rim and the closed crown; the locks remain rooted.
+            return .84*t*pole*height*(.40+.60*gate)
+
         return 0.
     bumps=[clumps] if cut in ('afro','curly','side_part','pixie','center_part','short') else []
-    return HairLoft(keys, bumps, shape_preserving=True)
+    cls = ScalpLoft if cut in SCULPTED else HairLoft
+    return cls(keys, bumps, shape_preserving=True)
 
 
 def _polys(ctx, loft, margin):
@@ -243,7 +372,8 @@ def paint(ctx: Ctx, pt: Paint, cut: str, thickness: float, color: str, *, far: P
     """
     fig, view = ctx.fig, ctx.view
     lateral = view.lateral if cut in ASYMMETRIC else 1.
-    lf = surface(fig,cut,thickness,lateral)
+    field = scalp_field(cut) if cut in SCULPTED else None
+    lf = surface(fig,cut,thickness,lateral,field=field)
     base = coverage(fig,cut,lateral)
     m = base
     if far is not None and cut in ('bob','long') and view.c > .15 and abs(view.s) > .15:
@@ -268,7 +398,10 @@ def paint(ctx: Ctx, pt: Paint, cut: str, thickness: float, color: str, *, far: P
         # Curved shadow over the rear/underside, following the hair mass.
         return min(m(a,y),(-34.-23.*gauss(f,.14,.25)-wrap180(a+view.yaw))/95.
                    + .10*smoothstep(.48,.94,f))
-    pt.flat(_polys(ctx,lf,plane),shade(color,.24))
+    pt.flat(_polys(ctx,lf,plane),shade(color,.17 if cut in SCULPTED else .24))
+    if field is not None:
+        paint_sculpted(ctx,pt,lf,m,cut,lateral,field,color)
+        return
 
     if cut in ('buzz','balding'):
         return
@@ -311,32 +444,12 @@ def paint(ctx: Ctx, pt: Paint, cut: str, thickness: float, color: str, *, far: P
                 return min(m(a,y)-.014, .06*outer, .06*inner)
             pt.flat(_polys(ctx,lf,folds),light(color,.11 if row%2==0 else .075))
         return
-    if cut=='pixie':
-        # Short, overlapping forward-directed locks. They converge toward
-        # the fringe, rather than flowing in one continuous combed sweep.
-        lock(-.065,.33,lambda u: -56.+25.*u,14,shine)
-        lock(-.025,.35,lambda u: -14.-15.*u,13,glint)
-        lock(.02,.33,lambda u: 24.-18.*u,12,shine)
-        lock(.05,.48,lambda u: 65.-18.*u,15,shadow)
-        lock(.05,.56,lambda u: -110.+22.*u,16,shadow)
-    elif cut=='side_part':
-        lock(-.045,.33,lambda u: 28.-85.*u+15.*u*u,27,shine)
-        lock(.005,.33,lambda u: 40.-70.*u+8.*u*u,7,glint)
-        lock(.055,.48,lambda u: 49.+36.*u,13,shadow)
-        lock(.06,.69,lambda u: -78.-74.*u,16,shadow)
-        lock(.015,.29,lambda u: 32.+8.*u,3,shade(color,.30))
-    elif cut in ('center_part','bob','long'):
-        end=.32 if cut=='center_part' else (.89 if cut=='bob' else 1.21)
+    if cut in ('bob','long'):
+        end=.89 if cut=='bob' else 1.21
         for sign in (-1.,1.):
             lock(-.025,end,lambda u,s=sign:s*(12+62*u-18*u*u),19,shine)
             lock(.035,end,lambda u,s=sign:s*(42+36*u+7*math.sin(math.pi*u)),6,glint)
             lock(.07,end,lambda u,s=sign:s*(94+20*u-8*math.sin(math.pi*u)),15,shadow)
-    elif cut=='short':
-        for sign in (-1.,1.):
-            lock(-.025,.29,lambda u,s=sign:s*(8+43*u),17,shine)
-            lock(.055,.31,lambda u,s=sign:s*(26+38*u),6,glint)
-        lock(.12,.70,lambda u: -126+20*u,17,shadow)
-        lock(.10,.67,lambda u: 125-15*u,15,shadow)
     else:
         # Continuous combed paths from forehead, temple and nape toward
         # the actual gather. The near-side paths also describe the direction
@@ -354,6 +467,61 @@ def paint(ctx: Ctx, pt: Paint, cut: str, thickness: float, color: str, *, far: P
                 w=width*math.sin(math.pi*u)**.65
                 return min(m(a,y)-.008,w-abs(f_of(y)-center))
             pt.flat(_polys(ctx,lf,swept),tint)
+
+
+def paint_sculpted(ctx: Ctx, pt: Paint, loft: HairLoft, margin, cut: str,
+                   lateral: float, field, color: str) -> None:
+    """Ink the flanks of the raised locks, using their own surface field.
+
+    Rounded crests taper into adjacent locks. Highlight and separation
+    bands cannot extend beyond the physical cut, and the dark part follows
+    its root rather than appearing as an isolated mark on the forehead.
+    """
+    fig = ctx.fig
+    def params(a,y):
+        f=(y-fig.crown)/fig.hh
+        h,x,u,ownership=field(wrap180(a*lateral),f)
+        # On symmetric cuts light each half from its center outwards.
+        if cut in ('short','center_part'):
+            x *= -1. if wrap180(a*lateral)<0. else 1.
+        return f,h,x,u,ownership
+
+    def flank(a,y):
+        _,h,x,u,ownership=params(a,y)
+        # One shaded flank per lock, rather than outlining every lock on
+        # both sides. At crossovers the underlying locks share a root tone.
+        return min(margin(a,y)-.006,h-.09, .95-x,x-.48,
+                   u-.08,.94-u,ownership-.025)
+    pt.flat(_polys(ctx,loft,flank),shade(color,.20))
+
+    def crest(a,y):
+        _,h,x,u,ownership=params(a,y)
+        # Smaller raised highlights than the old leaf-shaped painted strips.
+        # Fall off near the nape and toward the existing shadow side.
+        strength = .27+.15*max(0.,-wrap180(a+ctx.view.yaw)/90.)
+        return min(margin(a,y)-.012,h-strength, x+.48,.18-x,
+                   u-.11,.80-u,ownership-.035)
+    pt.flat(_polys(ctx,loft,crest),light(color,.105))
+
+    def shine(a,y):
+        _,h,x,u,ownership=params(a,y)
+        return min(margin(a,y)-.018,h-.62,x+.27,-.02-x,
+                   u-.23,.56-u,ownership-.11)
+    pt.flat(_polys(ctx,loft,shine),light(color,.155))
+
+    if cut in ('side_part','center_part'):
+        def crease(a,y,scale=1.):
+            f=(y-fig.crown)/fig.hh
+            part=scalp_part(cut,f)
+            if part is None:
+                return -1.
+            center,width=part
+            d=abs(wrap180(a*lateral-center))
+            return min(margin(a,y)-.002,(scale*width-d)/90.)
+        pt.flat(_polys(ctx,loft,crease),shade(color,.36))
+        # A restrained glimpse of the root color, rather than a white line.
+        pt.flat(_polys(ctx,loft,lambda a,y: crease(a,y,.47)),
+                mix(shade(color,.24),ctx.skin,.40))
 
 
 def paint_long_back(ctx: Ctx, pt: Paint, thickness: float, color: str) -> None:
@@ -559,3 +727,49 @@ def paint_gathered(ctx: Ctx, pt: Paint, cut: str, thickness: float, color: str) 
         def band(a,y,y0=y0,y1=y1):
             return min(y-y0,y1-y)/ctx.fig.hh
         pt.region(_polys(ctx,lf,band),ctx.fig.spec.outfit.accent_color,outline=.16)
+
+
+def fitted_cap_crown(fig: Figure, shell: Loft, cuts: tuple[str, ...]) -> Loft:
+    """Fit a soft cap to the actual raised scalp locks, not a nominal offset.
+
+    Hats and hair are separate wardrobe tracks, so the crown encloses every
+    eligible cut in the wardrobe and remains symmetric in all facing rows.
+    Keep the original crown profile wherever it already clears the hair.
+    The new keys are a smooth enclosing section, not individual lock bumps.
+    """
+    from .headdraw import hair_thickness
+
+    if not any(cut in SCULPTED and supported(fig, cut) for cut in cuts):
+        return shell
+    hairs = [surface(fig, cut, hair_thickness(fig, cut), 1.)
+             for cut in sorted(set(cuts)) if supported(fig, cut)]
+    pad = .018*fig.hh
+    bottom = fig.fy(.46)
+    top = min(shell.top, *(hair.top-pad for hair in hairs))
+    levels = {lerp(top, bottom, i/48.) for i in range(49)}
+    levels.update(hair.top for hair in hairs if top < hair.top < bottom)
+    levels.update(k.y for k in shell.keys if top < k.y < bottom)
+    keys = []
+    for y in sorted(levels):
+        # Map the original cap to the new top, retaining its band position.
+        base = shell.section(lerp(shell.top,bottom,(y-top)/(bottom-top)))
+        cz = base.cz
+        if y == top:
+            keys.append(RingKey(y,0.,0.,0.,0.,cz,2.))
+            continue
+        cloud = [p for hair in hairs if hair.top <= y <= hair.bottom
+                 for _,p in hair.ring(y)]
+        # The outline above a tall lock is already provided by the extra
+        # crown height. A small horizontal allowance covers sampling and ink.
+        rx, front, rear = base.rx, base.rzf, base.rzb
+        if cloud:
+            rx = max(rx, max(abs(p[0]) for p in cloud)+pad)
+            front = max(front,max(p[2]-cz for p in cloud)+pad)
+            rear = max(rear,max(cz-p[2] for p in cloud)+pad)
+            sq = max(2.,base.sq)
+            scale = max(1., max(((abs(p[0])/rx)**sq +
+                                 (abs(p[2]-cz)/(front if p[2]>=cz else rear))**sq)**(1./sq)
+                                for p in cloud))
+            rx,front,rear = rx*scale,front*scale,rear*scale
+        keys.append(RingKey(y,rx,front,rear,0.,cz,max(2.,base.sq)))
+    return Loft(keys,shape_preserving=True)

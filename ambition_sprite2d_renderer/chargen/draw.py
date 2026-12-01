@@ -449,7 +449,9 @@ def _with_slot(spec, slot: str, kind: str):
     elif slot == "acc":
         # An accessory alternate is drawn alone: it is added, not swapped.
         o.accessories = [kind]
-    o.wardrobe = []
+    # A hidden hat must fit the same set of swappable hair parts as the
+    # primary hat. _component_parts draws only the requested slot.
+    o.wardrobe = [item for item in o.wardrobe if item.startswith("hair:")] if slot == "hat" else []
     return alt
 
 

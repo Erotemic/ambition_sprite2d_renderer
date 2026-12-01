@@ -151,3 +151,51 @@ def test_symmetric_cuts_have_no_off_center_nape(cut):
         for angle in (10.,45.,90.,135.):
             a,b=lf.point(angle,y),lf.point(-angle,y)
             assert a==pytest.approx((-b[0],b[1],b[2]))
+
+
+@pytest.mark.parametrize('cut', sorted(hairdesign.SCULPTED))
+@pytest.mark.parametrize('volume', (0., 1.))
+def test_sculpted_locks_raise_the_surface_without_exposing_scalp(cut, volume):
+    fig = build(spec(cut, volume=volume))
+    t = hair_thickness(fig, cut)
+    loft = hairdesign.surface(fig, cut, t, 1.)
+    margin = hairdesign.coverage(fig, cut, 1.)
+    assert loft.keys[0].rx == pytest.approx(0.)
+    assert len(loft.ring(fig.fy(.15))) >= 120
+    heights = []
+    for i in range(2, 73, 3):
+        y = fig.fy(i / 100.)
+        for a in range(-180, 180, 6):
+            if margin(a, y) < .02:
+                continue
+            p, q = loft.point(a, y), fig.skull.point(a, y)
+            angle = math.radians(a)
+            radial = (p[0] - q[0])*math.sin(angle) + (p[2] - q[2])*math.cos(angle)
+            assert radial >= -.02
+            heights.append(sum(b(a, y) for b in loft.bumps))
+    assert max(heights) > .25*t
+    assert min(heights) >= 0.
+
+
+@pytest.mark.parametrize('volume', (0., 1.))
+def test_cap_fits_raised_hair_including_wardrobe_alternates(volume):
+    from ambition_sprite2d_renderer.chargen.draw import _with_slot
+
+    s = spec('short', volume=volume)
+    s = replace(s, outfit=replace(s.outfit, wardrobe=['hair:side_part', 'hair:pixie', 'hat:beanie']))
+    alt = _with_slot(s, 'hat', 'beanie')
+    assert alt.outfit.wardrobe == ['hair:side_part', 'hair:pixie']
+    fig = build(alt)
+    cuts = ('short', 'side_part', 'pixie')
+    t = max(hair_thickness(fig, cut) for cut in cuts) + .45
+    hat = hairdesign.fitted_cap_crown(fig, fig.skull.shell(t), cuts)
+    for cut in cuts:
+        for lateral in (1., -1.):
+            hair = hairdesign.surface(fig, cut, hair_thickness(fig, cut), lateral)
+            assert hat.top < hair.top
+            for i in range(1, 36):
+                y = hair.top + (fig.fy(.36) - hair.top)*i/35.
+                sec = hat.section(y)
+                for _, p in hair.ring(y):
+                    rz = sec.rzf if p[2] >= sec.cz else sec.rzb
+                    assert (abs(p[0])/sec.rx)**sec.sq + (abs(p[2]-sec.cz)/rz)**sec.sq <= 1.015

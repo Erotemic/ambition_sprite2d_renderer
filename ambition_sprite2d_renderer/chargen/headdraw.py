@@ -3006,11 +3006,12 @@ def hat_parts(ctx: Ctx, hat: str, color: str, feature: str) -> List[Part]:
     def band(a: float) -> float:
         return lerp(back, front, 0.5 + 0.5 * math.cos(math.radians(a)))
 
-    # A hat sits over the fullest hair the head can wear, so a swap never
-    # shows hair through it.
-    t_hair = max(hair_thickness(fig, "short"), hair_thickness(fig) if fig.spec.hair.style != "bald" else 0.0)
-    if fig.spec.hair.style in ("afro",) and fig.species == "human":
-        t_hair = hair_thickness(fig)
+    # A hat sits over the fullest authored hair choice, including wardrobe
+    # alternates that may be enabled after the hat part has been generated.
+    hair_choices = (fig.spec.hair.style, *(item.partition(":")[2]
+                    for item in fig.spec.outfit.wardrobe if item.startswith("hair:")))
+    t_hair = max(hair_thickness(fig, "short"), *(hair_thickness(fig, cut)
+                 for cut in hair_choices))
     sk = fig.skull
     t = t_hair + 0.45
 
@@ -3024,6 +3025,8 @@ def hat_parts(ctx: Ctx, hat: str, color: str, feature: str) -> List[Part]:
             flat = fig.face.get("hat_flat", 0.1) * hh
             shell = Loft([RingKey(kk.y + flat * max(0.0, 1 - (kk.y - fig.crown) / (0.3 * hh)), kk.rx * 1.05, kk.rzf * 1.18, kk.rzb * 0.98,
                                   kk.cl, kk.cz + 0.05 * hh, kk.sq) for kk in shell.keys])
+        from .hairdesign import fitted_cap_crown
+        shell = fitted_cap_crown(fig, shell, hair_choices)
         brim_poly = None
         brim_front = True
         if hat in ("cap", "flat_cap"):
