@@ -851,6 +851,7 @@ def build_sheet(
     sits_on_ground: bool = False,
     track_parents: Optional[Dict[str, str]] = None,
     tween_rows: Optional[Sequence[str]] = None,
+    geometry_tracks: Sequence[str] = (),
 ):
     """Build one module target's sheet from a frame callable + rows.
 
@@ -868,6 +869,8 @@ def build_sheet(
     ``tween_rows`` are the clips a part-first flipbook tweens
     (``part_flipbook.resolve_tween_rows``: the publication policy's, else
     the locomotion loops). The recording optimizes its parts for them.
+    ``geometry_tracks`` keeps the points and bounds of named parts when
+    recording joins their artwork to meet the draw budget.
     ``sits_on_ground``: the sheet's sit rows rest the body on the ground (a dog
     on its haunches), so the game lets it sit wherever it stands; a sheet that
     does not say so has a seated pose, which the game does not take on a bare
@@ -933,6 +936,7 @@ def build_sheet(
     source.parts = bool(parts)
     source.part_texel_scale = part_texel_scale
     source.track_parents = dict(track_parents or {})
+    source.geometry_tracks = tuple(geometry_tracks)
     source.render_clip = render_clip
     source.tween_rows = None if tween_rows is None else list(tween_rows)
     source.sits_on_ground = bool(sits_on_ground)
@@ -1653,7 +1657,7 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
     try:
         flipbook = build_rig_flipbook(source.target, source.rows, padded, None, (0.0, 0.0), size, tweened,
                                       render_clip=padded_clip, paint=False, track_parents=getattr(source, "track_parents", None),
-                                      accepted=accepted)
+                                      accepted=accepted, geometry_tracks=getattr(source, "geometry_tracks", ()))
     except Exception as refused:  # noqa: BLE001 - the painted build re-raises a real defect
         # Its paint reads pixels it painted (a swing trail drawn from the
         # frames before it, a piece raster cropped to what it drew): recorded
@@ -1664,7 +1668,7 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
         clipped_by_frame.clear()
         flipbook = build_rig_flipbook(source.target, source.rows, padded, None, (0.0, 0.0), size, tweened,
                                       render_clip=padded_clip, paint=True, track_parents=getattr(source, "track_parents", None),
-                                      accepted=accepted)
+                                      accepted=accepted, geometry_tracks=getattr(source, "geometry_tracks", ()))
     flipbook.texel_scale = density
     if os.environ.get("AMBITION_PART_FIRST_AUDIT"):
         _audit_part_first(source.target, source.rows, flipbook, padded, padded_clip)

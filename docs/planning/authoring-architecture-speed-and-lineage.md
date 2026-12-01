@@ -497,6 +497,24 @@ changes in two Naga turn frames and 106 Hermit Crab frames pass the
 existing tolerance. All four checked bundles pass deep verification
 and reuse.
 
+**Geometry before recording merges, 2026-12-01.** The first recording
+of Train Robber's transformation has all 95 tracks. The second
+recording joins parts that share a pivot and angle. It can remove the
+original name of a bearing from the draw list. The sheet recipe names
+the tracks whose geometry must survive. Publication saves the original
+points and bounds for those tracks in the full part table. Train
+Robber selects its assembly tracks. Chargen selects the head, hands,
+and feet for its shared resident and character rig. These samples
+give the source pivot and box. Train Robber's 1,288 recovered samples
+match the first recording. Fukuzawa recovers 667 samples for its head,
+near hand, and both feet. Its far hand keeps its own draw. The named
+selection adds 41 KB to Fukuzawa's full part table. Saving all joined
+canonical tracks in the trial added 660 KB. Both targets keep the
+same draw counts and atlas area. The four checked bundles pass deep
+verification and reuse. The two full part tables change only their
+geometry records. The other 107 files and all 64 lineage records
+match.
+
 ### 2.3 Pose evaluation and motion composition
 
 Treat a pose as values and motion as a function of time. Preserve hand-authored
@@ -1022,10 +1040,12 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    intended ground contact, sockets, and paint order. Check that
    parts with independent motion keep their joint frames when
    neighboring rasters merge or change orientation. Train Robber's
-   transformation has 94 source links. In the 216 published frames,
-   ten links have a visible child and an occluded parent. Check how
-   to preserve these joint frames through publication. Exit when the
-   intended child placements and replay match without extra draws.
+   sampled transformation keeps its assembly points and bounds after
+   recording joins the artwork. Fukuzawa's tweened walk joins the
+   lower legs and feet with their clothing. Check the foot contact
+   through the tween and whether it needs the original joint frames.
+   Exit when the foot follows the authored contact and arc without
+   an extra draw, or the samples show the current transform is enough.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

@@ -38,7 +38,7 @@ from collections import OrderedDict
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Collection, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from PIL import Image
 
@@ -132,8 +132,7 @@ class PartFlipbook:
     track_parents: Dict[str, str] = field(default_factory=dict)
     #: row -> track -> per frame ``((x, y), (min_x, min_y, max_x, max_y))``
     #: or None: the place and bounds, as recorded before the visual
-    #: optimization, of each track that optimization changed (a rigid merge
-    #: renames a track, a symmetric split stores half of it). The game reads
+    #: optimization, of each track that optimization changed. The game reads
     #: these tracks' geometry from here and every other track's from the draws
     #: (`Published::track_geometry`). Flipbook pixels from the feet.
     track_geometry: Dict[str, Dict[str, List[Optional[tuple]]]] = field(default_factory=dict)
@@ -1832,6 +1831,7 @@ def build_rig_flipbook(
     paint: bool = True,
     track_parents: Optional[Mapping[str, str]] = None,
     accepted: Optional[Callable[[str, int, Image.Image], None]] = None,
+    geometry_tracks: Collection[str] = (),
 ) -> PartFlipbook:
     """The flipbook of a rig-document character: ``part_rows`` from parts (every
     row when ``None``), and any other row of ``rows`` left to the baked sheet.
@@ -1840,6 +1840,8 @@ def build_rig_flipbook(
 
     A recorded part can give its parent with ``blit_rotated``. Use
     ``track_parents`` for sources that give the graph separately.
+    Use ``geometry_tracks`` to keep named points and bounds when recording
+    joins their artwork to meet the draw budget.
 
     ``render(row, index, count)`` renders one sheet frame through the
     character's ``RigDocument`` and ``rigdoc``'s seams. The canvas it returns
@@ -1879,11 +1881,12 @@ def build_rig_flipbook(
     """
     with _FrameReferences() as references:
         return _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
-                                   tween_rows, render_clip, paint, track_parents, accepted, references)
+                                   tween_rows, render_clip, paint, track_parents, accepted, references,
+                                   frozenset(geometry_tracks))
 
 
 def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
-                        tween_rows, render_clip, paint, track_parents, accepted, rendered):
+                        tween_rows, render_clip, paint, track_parents, accepted, rendered, geometry_tracks):
     started = time.monotonic()
     known = {row for row, _count, _ms in rows}
     selected = known if part_rows is None else set(part_rows)
@@ -1894,6 +1897,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
     clips: Dict[str, Tuple[float, List[List[PartDraw]]]] = {}
     frame_opacity: Dict[str, List[float]] = {}
     observed_parents: Dict[str, Optional[str]] = {}
+    joined_geometry = {}
     supplied_parents = track_parents or {}
     placements = set()
     filters = set()
@@ -1947,10 +1951,22 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
 
         recorded = recorded_row(False)
         if any(len(ops) > REALIZE_MAX_DRAWS for _frame, ops in recorded):
+            original_geometry = []
+            if geometry_tracks and "~" not in row:
+                original_geometry = [_recorded_part_geometry(ops, feet, geometry_tracks) for _, ops in recorded]
+            del recorded
             # Over the draw budget: the clip is recorded again with each
             # bone's pieces joined (`_rigid_runs`). Only such a clip spends the
             # texels its composites add.
             recorded = recorded_row(True)
+            joined_tracks = set()
+            for original, (_, ops) in zip(original_geometry, recorded):
+                joined_tracks.update(original.keys() - {op.name for op in ops if isinstance(op, PaintedPart)})
+            if joined_tracks:
+                joined_geometry[row] = {
+                    track: [sample.get(track) for sample in original_geometry] for track in sorted(joined_tracks)
+                }
+            del original_geometry
         for index, (frame, ops) in enumerate(recorded):
             if paint:
                 rendered.put((row, index), frame)
@@ -2152,20 +2168,34 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
     if changed:
         flipbook.track_geometry = {row: {track: recorded_geometry[row][track] for track in sorted(tracks)}
                                    for row, tracks in changed.items()}
+    for row, tracks in joined_geometry.items():
+        flipbook.track_geometry.setdefault(row, {}).update(tracks)
     return flipbook
 
 
-def _quad_bounds(d: "PartDraw", box, pivot) -> Tuple[float, float, float, float]:
-    """The bounds of rectangle ``box`` of a part's raster (pivot ``pivot``)
-    as draw ``d`` places it: turned and scaled about the pivot, from the feet."""
+def _quad_bounds(box, pivot, at, rotation, scale) -> Tuple[float, float, float, float]:
+    """Get the bounds of a scaled and rotated raster from the feet."""
     x0, y0, x1, y1 = box
-    c, s = math.cos(d.rotation), math.sin(d.rotation)
+    c, s = math.cos(rotation), math.sin(rotation)
     xs, ys = [], []
     for x, y in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
-        lx, ly = (x - pivot[0]) * d.scale[0], (y - pivot[1]) * d.scale[1]
-        xs.append(d.at[0] + c * lx - s * ly)
-        ys.append(d.at[1] + s * lx + c * ly)
+        lx, ly = (x - pivot[0]) * scale[0], (y - pivot[1]) * scale[1]
+        xs.append(at[0] + c * lx - s * ly)
+        ys.append(at[1] + s * lx + c * ly)
     return min(xs), min(ys), max(xs), max(ys)
+
+
+def _recorded_part_geometry(ops, feet, tracks):
+    """Get the named geometry of parts that can join during reduction."""
+    geometry = {}
+    for op in ops:
+        if not isinstance(op, PaintedPart) or op.exact or op.grid or op.name not in tracks:
+            continue
+        at = (op.world[0] - feet[0], op.world[1] - feet[1])
+        bounds = _quad_bounds((0, 0, op.sprite.width, op.sprite.height), op.pivot, at,
+                              math.radians(op.degrees), (op.scale_x, op.scale_y))
+        geometry[op.name] = (at, bounds)
+    return geometry
 
 
 def track_geometry(flipbook: "PartFlipbook", *, drawn: bool = False) -> Dict[str, Dict[str, List[Optional[tuple]]]]:
@@ -2195,7 +2225,8 @@ def track_geometry(flipbook: "PartFlipbook", *, drawn: bool = False) -> Dict[str
                     continue
                 per = tracks.setdefault(d.track, [None] * len(frames))
                 box = box_of(d.part)
-                bounds = None if box is None else _quad_bounds(d, box, flipbook.parts[d.part].pivot)
+                bounds = None if box is None else _quad_bounds(box, flipbook.parts[d.part].pivot,
+                                                                  d.at, d.rotation, d.scale)
                 if per[index] is None:
                     per[index] = (tuple(d.at), bounds)
                 elif bounds is not None:

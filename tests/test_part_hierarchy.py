@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from PIL import Image
 import pytest
 
+from ambition_sprite2d_renderer.authoring import part_flipbook, rigdoc
 from ambition_sprite2d_renderer.authoring.part_flipbook import (
     PartDraw, PartFlipbook, PartRaster, TWEEN_LINEAR, build_rig_flipbook, recorded_paint, tween_draws,
     _merge_rigid_neighbours, _share_transformed_parts,
@@ -57,6 +58,41 @@ def test_invalid_hierarchy_is_refused():
     for parents in ({'elbow': 'hand', 'hand': 'elbow'}, {'hand': 'absent'}, {'hand': 'watch'}):
         with pytest.raises(ValueError):
             validate_hierarchy(parents, f.clips)
+
+
+def test_named_geometry_survives_recording_budget_merge(monkeypatch, tmp_path):
+    size = (40, 32)
+    rows = [("idle", 3, 100)]
+    feet = (16.0, 27.0)
+    pivot = (46., 45.)
+    socket = Image.new("RGBA", (13, 13), "red")
+    socket.paste("gold", (0, 2, 5, 11))
+    cover = Image.new("RGBA", (37, 37), "blue")
+    cover.paste("purple", (0, 5, 10, 31))
+
+    def render(row, index, count):
+        canvas = Image.new("RGBA", (120, 96))
+        if index < 2:
+            rigdoc.blit_rotated(canvas, socket, (6, 6), pivot, 0., part_name="hand")
+        rigdoc.blit_rotated(canvas, cover, (18, 18), (pivot[0] + min(index, 1) * 45, pivot[1]), 0.,
+                            part_name="cover")
+        return rigdoc.downsampled_canvas(canvas, size, Image.Resampling.LANCZOS)
+
+    initial = build_rig_flipbook("joined", rows, render, None, feet, size)
+    monkeypatch.setattr(part_flipbook, "REALIZE_MAX_DRAWS", 1)
+    joined = build_rig_flipbook("joined", rows, render, None, feet, size, geometry_tracks=("hand",))
+    assert joined.draw_count() == initial.draw_count() - 1
+    assert "hand" not in {draw.track for draw in joined.clips["idle"][1][0]}
+    assert "hand" in {draw.track for draw in joined.clips["idle"][1][1]}
+    assert joined.track_geometry == {"idle": {"hand": part_flipbook.track_geometry(initial)["idle"]["hand"]}}
+    for index in range(3):
+        assert joined.recompose("idle", index).tobytes() == initial.recompose("idle", index).tobytes()
+    restored = PartFlipbook.from_published(joined.write(tmp_path)["ron"])
+    samples = restored.track_geometry["idle"]["hand"]
+    assert samples[2] is None
+    for before, after in zip(joined.track_geometry["idle"]["hand"][:2], samples[:2]):
+        assert after[0] == pytest.approx(before[0], abs=0.0001)
+        assert after[1] == pytest.approx(before[1], abs=0.0001)
 
 
 def test_scene_attachments_supply_the_published_hierarchy(tmp_path):

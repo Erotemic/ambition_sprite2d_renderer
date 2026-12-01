@@ -710,11 +710,10 @@ for name in ('far_arm','near_arm'):
         TRACK_PARENTS[name+'_tip'+str(i)]=name+'_finger'+str(i)
 
 
-# This clip is fully sampled by the kinematic evaluator. In rail mode
-# several parent bearings are entirely occluded, so draw publication must
-# not require that the bearing has a surviving sprite track. The source
-# graph above documents the physical assembly; no runtime tweening is used.
-keep_distinct(TARGET_NAME, *sorted(set(TRACK_PARENTS) | set(TRACK_PARENTS.values())))
+# The kinematic evaluator samples the clip. Recording can join bearing art
+# at a shared pivot. Keep the geometry of the assembly tracks.
+ASSEMBLY_TRACKS = tuple(sorted(set(TRACK_PARENTS) | set(TRACK_PARENTS.values())))
+keep_distinct(TARGET_NAME, *ASSEMBLY_TRACKS)
 
 
 def render(out_dir,**opts):
@@ -723,7 +722,7 @@ def render(out_dir,**opts):
         frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
         body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),
         animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,
-        parts=True,frame_transform_out=transform,tween_rows=[])
+        parts=True,frame_transform_out=transform,tween_rows=[],geometry_tracks=ASSEMBLY_TRACKS)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,outputs,transform,out_dir,tween_rows=[])
     return [Path(outputs[k]) for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]+list(parts.values())
 

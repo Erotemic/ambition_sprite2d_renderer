@@ -647,6 +647,7 @@ def publish_sheet(spec: CharacterSpec, out_dir: Path, rigs: Optional[Dict[str, P
         actor_metadata=metadata or actor_metadata(spec),
         sheet_tuning={"collision_scale": 1.7},
         mirror_of=rc.mirror_of() or None,
+        geometry_tracks=("head", "near_hand", "far_hand", "near_foot", "far_foot"),
     )
     keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
     parts = publish_rig_flipbook(target, rc.rows(), rc.render_frame, outputs, frame_transform, out_dir)
