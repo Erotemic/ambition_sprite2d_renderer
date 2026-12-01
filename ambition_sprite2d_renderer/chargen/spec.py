@@ -201,6 +201,19 @@ class Face:
     #: Auto selects the family default. Smooth uses the rounded skull and
     #: integrated ears. Anatomical and classic retain their earlier geometry.
     construction: str = "auto"
+    #: Transverse width of the head, independently of its height and body.
+    head_width: float = 1.0
+    #: Length of the midface, redistributing the vertical facial landmarks
+    #: within a fixed crown-to-chin height (smooth human construction).
+    facial_length: float = 1.0
+    #: Negative = upright/full forehead; positive = swept-back forehead.
+    forehead_slope: float = 0.0
+    #: Negative = smooth/full cheek; positive = defined cheekbone and hollow.
+    cheekbones: float = 0.0
+    #: Orbital depth relative to the surrounding brow and cheekbone.
+    orbit_depth: float = 1.0
+    #: Negative = receding chin; positive = prominent chin, in profile.
+    chin_projection: float = 0.0
 
 
 @dataclass
@@ -549,6 +562,12 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "face.chin": (0.5, 1.5),
     "face.ears": (0.8, 1.2),
     "face.ear_angle": (0.0, 1.0),
+    "face.head_width": (0.86, 1.14),
+    "face.facial_length": (0.88, 1.12),
+    "face.forehead_slope": (-1.0, 1.0),
+    "face.cheekbones": (-1.0, 1.0),
+    "face.orbit_depth": (0.5, 1.5),
+    "face.chin_projection": (-1.0, 1.0),
     "hair.volume": (0.0, 1.0),
     "hair.length": (0.0, 1.0),
     "hair.beard_length": (0.0, 1.0),
@@ -907,6 +926,15 @@ def _draw(base: Base, seed: int) -> CharacterSpec:
         outfit.outer_open = False
     if outfit.outer == "apron":
         outfit.outer_length = "knee" if outfit.outer_length == "hip" else outfit.outer_length
+    # Added after every legacy draw. These shape controls are independent of
+    # clothes, palette, family and species. Serialize even the neutral values:
+    # loading an authored neutral face must not redraw its identity from seed.
+    face.head_width = _uniform(rng, .92, 1.08)
+    face.facial_length = _uniform(rng, .92, 1.08)
+    face.forehead_slope = _uniform(rng, -.65, .65)
+    face.cheekbones = _uniform(rng, -.65, .65)
+    face.orbit_depth = _uniform(rng, .72, 1.28)
+    face.chin_projection = _uniform(rng, -.65, .65)
     spec = CharacterSpec(name=f"{base.display_name} #{seed}", base=base.key, seed=int(seed), body=body, face=face, hair=hair,
                          palette=palette, outfit=outfit, head=head)
     spec._coat_pick = coat_pick  # type: ignore[attr-defined]

@@ -828,6 +828,17 @@ length, ear kind). `BOUNDS` and the choice lists are the hard limits;
 from its `base` and `seed`, and a field it gives changes only that field.
 The same spec always gives byte-identical SVG.
 
+The smooth human face construction adds six independent identity controls:
+`face.head_width`, `face.facial_length` (eye-to-mouth proportions),
+`face.forehead_slope`, `face.cheekbones`, `face.orbit_depth`, and
+`face.chin_projection`. Width, length and depth use 1 as neutral; the signed
+forehead, cheekbone and chin values use 0. All six are drawn from the seed
+without changing earlier draws. A partial spec may override any of them, and
+all six values are serialized so explicit neutral values survive save/load.
+They change the same projected head surface in all five views; the crown,
+chin height and skeletal joints do not move. Classic and anatomical face
+constructions and nonhuman species ignore the six controls.
+
 Set `head.species` to `kangaroo` to use this head on a humanoid body. For a
 wallaroo, set `head.muzzle` to `0.76`, `head.skull` to `1.20`, and
 `head.ear_length` to `0.76`. Set `head.cheek_stripe` to `0` and use a dark
