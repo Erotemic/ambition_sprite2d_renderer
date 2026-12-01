@@ -1,6 +1,8 @@
 """Draw the mine equipment and exposed mineral deposits."""
 from math import cos, pi, sin
 
+from ...core.curves import bezier_path
+
 from ._district_props import Piece, targets
 from .barrow_masonry import rect, ring, wheel
 from .fantasy_country_props import line, oval, polygon
@@ -122,16 +124,108 @@ def rail(c, _):
 
 
 def rack(c, _):
+    """Open steel assay shelving. Distinct samples, not interchangeable jars."""
+    # Keep the original shelf heights and leg ends. The braces are only in
+    # the corner joints; the shelves are scenery, not new traversal surfaces.
     for x in (17, 153):
         beam(c, (x, 4), (x, 119), 6)
-    rng = c.rand("assay samples")
+        rect(c, x-2, 6, x+2, 117, (79, 105, 107))
+        line(c, [(x-2, 7), (x-2, 117)], .8, LIGHT)
     for y in (37, 74, 112):
-        rect(c, 8, y - 3, 162, y + 3, RUST)
-        for x in range(27, 148, 24):
-            w, h = rng.randint(12, 21), rng.randint(11, 22)
-            polygon(c, [(x, y - 4), (x + 2, y - h), (x + w - 4, y - h - 2),
-                        (x + w, y - 4)], (60 + x % 36, 78 + x % 39, 88))
-            rect(c, x + 3, y - 11, x + w - 2, y - 7, (166, 146, 112))
+        rect(c, 8, y-3, 162, y+3, INK)
+        rect(c, 8, y-3, 162, y-1, LIGHT)
+        rect(c, 9, y-1, 161, y+2, RUST)
+        for x in (17, 153):
+            polygon(c, [(x-3,y+3),(x+3,y+3),(x,min(117,y+9))], STEEL)
+            rivets(c, [(x,y)])
+    # Each object stands on the upper surface of its own shelf. Small brass
+    # accession plates are on the shelf, not painted onto the minerals.
+    def tray(x, y, w=18):
+        rect(c, x-w/2, y-2.5, x+w/2, y, INK)
+        rect(c, x-w/2+.8, y-2.5, x+w/2-.8, y-1.5, LIGHT)
+
+    def specimen(x, y, w, h, color, light, dark, tilt=0):
+        pts = [(x-w*.48,y-2),(x-w*.52,y-h*.42),
+               (x-w*.30+tilt,y-h*.89),(x+w*.14+tilt,y-h),
+               (x+w*.43,y-h*.66),(x+w*.52,y-h*.28),(x+w*.32,y-2)]
+        polygon(c, pts, INK)
+        cx, cy = x+tilt*.3, y-h*.46
+        polygon(c, [pts[1],pts[2],pts[3],(cx,cy)], light)
+        polygon(c, [pts[3],pts[4],pts[5],(cx,cy)], color)
+        polygon(c, [pts[5],pts[6],pts[0],(cx,cy)], dark)
+        line(c, [pts[2],pts[3],pts[4]], .6, light)
+        line(c, [(cx,cy),(x-w*.28,y-3)], .65, INK)
+        tray(x,y,w+2)
+
+    def jar(x,y,w,h,fill):
+        # Flat front elevation with rounded glass shoulders and a screw cap.
+        left,right=x-w/2,x+w/2
+        pts=bezier_path([(left,y-2),(left-.2,y-5),(left,y-h+5),(left+1,y-h+4),
+                         (left+1,y-h+2),(x-w*.26,y-h+2),(x-w*.26,y-h),
+                         (x-w*.26,y-h),(x+w*.26,y-h),(x+w*.26,y-h),
+                         (x+w*.26,y-h+2),(right-1,y-h+2),(right-1,y-h+4),
+                         (right,y-h+5),(right+.2,y-5),(right,y-2)], samples=5)
+        polygon(c,pts,INK)
+        oval(c,x,y-2,w*.48,1.5,STEEL)
+        rect(c,left+1.6,y-h+6,right-1.6,y-3,(127,159,158))
+        rect(c,left+1.6,y-h*.47,right-1.6,y-3,fill)
+        line(c,[(left+2.4,y-h+7),(left+2.4,y-5)],.85,(207,229,222))
+        rect(c,x-w*.29,y-h-1,x+w*.29,y-h+2,INK)
+        rect(c,x-w*.29+.4,y-h-1,x+w*.29-.4,y-h, LIGHT)
+        rect(c,x-w*.30,y-h*.48,x+w*.30,y-h*.25,(221,204,162))
+        line(c,[(x-w*.22,y-h*.39),(x+w*.18,y-h*.39)],.65,(91,80,66))
+
+    # Upper shelf: native metals and quartz, followed by a rock with a silver seam.
+    y=34
+    specimen(32,y,17,19,(143,151,154),(223,230,218),(80,103,112),-1)
+    specimen(56,y,17,14,(163,123,48),(229,198,93),(108,80,43),2)
+    colors=((105,148,160),(64,96,124),(204,233,224),(159,199,211),(215,235,224))
+    tray(80,y,17)
+    for root,tip,w in (((75,y-2),(72,y-15),4),((79,y-2),(81,y-24),6),((85,y-2),(90,y-13),3.5)):
+        _lode_prism(c,root,tip,w,colors)
+    jar(104,y,13,21,(102,132,116))
+    specimen(127,y,18,17,(84,116,100),(145,174,134),(48,72,63),-2)
+    # A small extended top-shelf end cap supports the rightmost ore sample.
+    # The original overhang established this prop's visible width.
+    rect(c,155,33,166.4,39,INK)
+    rect(c,155,33,166.4,35,LIGHT)
+    rect(c,156,35,165,38,RUST)
+    polygon(c,[(145,32),(147,22),(153,14),(158,17),(161,25),(164,32)],INK)
+    polygon(c,[(147,31),(149,22),(153,15),(158,18),(159,25)],(102,117,125))
+    line(c,[(149,29),(152,25),(156,26),(159,22)],1.5,(214,224,225))
+    # Middle shelf: sealed reagent samples and a fractured oxide specimen.
+    y=71
+    jar(32,y,15,26,(143,77,46)); jar(56,y,13,22,(186,149,61))
+    specimen(80,y,19,18,(94,112,120),(163,180,175),(55,74,86),2)
+    jar(104,y,14,24,(137,164,190))
+    specimen(127,y,18,24,(108,88,138),(172,161,202),(58,49,86),-1)
+    jar(147,y,12,20,(93,130,118))
+    # Bottom shelf: core samples in individual holders, with a rough ore tray.
+    from ._town_kit import scale
+    y=109
+    for x,h,angle,color in ((31,22,-2,(105,118,120)),(53,18,2,(139,100,72)),
+                             (75,25,-1,(116,128,105)),(99,17,3,(99,102,133))):
+        # Drilled cylinders have a cut end, curved sides and bedding bands.
+        polygon(c,[(x-5,y-3),(x-5+angle,y-h),(x+5+angle,y-h),(x+5,y-3)],INK)
+        polygon(c,[(x-4,y-3),(x-4+angle,y-h+1),(x+4+angle,y-h+1),(x+4,y-3)],color)
+        polygon(c,[(x+1,y-3),(x+1+angle,y-h+1),(x+4+angle,y-h+1),(x+4,y-3)],scale(color,.67))
+        oval(c,x+angle,y-h+.4,5,2.3,INK)
+        oval(c,x+angle,y-h+.2,4.1,1.65,scale(color,1.35))
+        line(c,[(x+angle-2.5,y-h),(x+angle+.6,y-h+.8),(x+angle+2,y-h-.2)],.55,scale(color,.76))
+        for dy in (5,10,15):
+            if dy<h-3:
+                u=angle*dy/h
+                line(c,[(x-3.8+u,y-dy),(x+u,y-dy+.9),(x+3.8+u,y-dy-.5)],.8,scale(color,1.4))
+        tray(x,y,15)
+    rect(c,113,y-11,160,y,INK)
+    rect(c,114,y-9,159,y-2,STEEL)
+    for x,h in ((120,11),(132,15),(145,12),(154,8)):
+        specimen(x,y-5,10,h,(111,97,89),(170,150,117),(62,68,68))
+    rect(c,114,y-5,159,y-1,RUST)
+    for y in (37,74,112):
+        for x in (32,56,80,104,127,147):
+            rect(c,x-4,y-.4,x+4,y+2,(198,175,122))
+            line(c,[(x-2.7,y+.8),(x+2.7,y+.8)],.55,INK)
 
 
 def brace(c, _):
@@ -440,25 +534,114 @@ def screen(c, _):
 
 
 def cage(c, _):
+    """Open shaft cage with a roof sling and an unobstructed riding deck."""
+    # These original members establish the measured footprint. Their inner
+    # flanges and gussets carry the load to the roof sling and the deck.
     for x in (18, 238):
         beam(c, (x, 140), (x, 27), 6)
-    for a, b in (((17, 27), (237, 27)), ((17, 27), (128, 8)), ((238, 27), (128, 8))):
-        beam(c, a, b, 5)
-    rect(c, 16, 140, 240, 155, INK)
-    rect(c, 16, 140, 240, 143, LIGHT)
-    for x in range(25, 235, 20):
-        polygon(c, [(x, 153), (x + 10, 144), (x + 17, 144), (x + 7, 153)], OCHRE)
+        rect(c,x-2,29,x+2,139,(87,112,112))
+        line(c,[(x-1.8,30),(x-1.8,138)],1,LIGHT)
+    for a,b in (((17,27),(237,27)),((17,27),(128,8)),((238,27),(128,8))):
+        beam(c,a,b,5)
+    # A triangulated lifting yoke replaces the empty triangle, with an eye
+    # inside the old roof outline rather than an attachment above the frame.
+    polygon(c,[(35,26),(128,11),(220,26)],(53,72,76))
+    polygon(c,[(47,23),(128,12),(208,23),(128,19)],(91,116,118))
+    oval(c,128,17.5,6.1,5.1,INK)
+    oval(c,128,17.5,3.2,2.6,LIGHT)
+    oval(c,128,17.5,1.6,1.5,INK)
+    rect(c,24,28,232,33,INK)
+    rect(c,25,28,231,29.5,LIGHT)
+    for x,side in ((18,1),(238,-1)):
+        polygon(c,[(x-3*side,29),(x+20*side,29),(x+4*side,49),(x-3*side,49)],INK)
+        polygon(c,[(x,31),(x+16*side,31),(x+3*side,44),(x,45)],STEEL)
+        rivets(c,[(x+side*2,33),(x+side*8,33),(x+side*1,42)])
+        # Guide shoes live inside the original uprights. No rungs or gate
+        # artwork crosses the passenger opening.
+        for y in (63,112):
+            rect(c,x-3.5,y-6,x+3.5,y+6,INK)
+            rect(c,x-2,y-4,x+2,y+4,RUST)
+            rect(c,x-2,y-4,x+2,y-2,OCHRE)
+            oval(c,x,y+2,1.2,1.2,LIGHT)
+        polygon(c,[(x-3*side,139),(x-3*side,126),(x+3*side,126),(x+19*side,140)],INK)
+        polygon(c,[(x,137),(x,129),(x+3*side,129),(x+14*side,138)],STEEL)
+        rivets(c,[(x+side*1,134),(x+side*9,137)])
+    # The original deck contact line is y=140. All added hardware is below
+    # it or at the corner joints; the player can stand on the entire deck.
+    rect(c,16,140,240,155,INK)
+    rect(c,16,140,240,143,LIGHT)
+    rect(c,18,143,238,145,(81,106,110))
+    rect(c,18,145,238,152,(53,65,70))
+    for x in range(25,235,20):
+        polygon(c,[(x,152),(x+8,145),(x+15,145),(x+7,152)],OCHRE)
+    rect(c,17,152,239,154,(73,88,90))
+    for x in (21,235):
+        rivets(c,[(x,149)])
+    # Inset ID badge on the deck, rather than a sign in the walk space.
+    rect(c,110,144,146,153,INK)
+    rect(c,112,145,144,152,(152,133,91))
+    # Simple punched chevron emblem on the hoist plate.
+    line(c,[(124,149.8),(128,146.8),(132,149.8)],1.25,INK)
+    rivets(c,[(115,148.5),(141,148.5)])
 
 
 def cart(c, _):
-    for x in (52, 172):
-        wheel(c, x, 72, 13, STEEL)
-    polygon(c, [(16, 30), (208, 30), (191, 69), (33, 69)], INK)
-    polygon(c, [(19, 37), (205, 37), (187, 65), (36, 65)], RUST)
-    for x in (48, 109, 166):
-        beam(c, (x, 40), (x + 7, 63), 3)
-    rect(c, 15, 28, 209, 35, LIGHT)
-    rivets(c, [(26, 41), (111, 42), (197, 42)])
+    """Ore shuttle with a rolled rim, curved hopper and visible running gear."""
+    # Axle and bearing castings sit behind the wheels and under the bin.
+    rect(c,36,62,188,75,INK)
+    rect(c,40,65,184,72,STEEL)
+    rect(c,42,65,182,67,LIGHT)
+    for x in (52,172):
+        # Reuse the old wheel diameter and spoke extent so contact height is
+        # unchanged, but give the wheel a cast rim and proper bearing hub.
+        wheel(c,x,72,13,STEEL)
+        ring(c,x,72,12.3,2.0,INK)
+        ring(c,x,72,10.7,1.1,LIGHT)
+        oval(c,x,72,6.5,6.5,INK)
+        oval(c,x,72,4.8,4.8,(109,132,132))
+        oval(c,x-1.2,70.8,2.1,2.1,LIGHT)
+        oval(c,x,72,1.3,1.3,INK)
+        rect(c,x-6,61,x+6,67,INK)
+        rect(c,x-4,62,x+4,65,RUST)
+    # Coupler heads are tucked below the existing side lip.
+    for x,side in ((25,-1),(199,1)):
+        rect(c,x-5,52,x+5,58,INK)
+        rect(c,x-4,53,x+4,56,STEEL)
+        oval(c,x+side*3,55,1.3,1.3,LIGHT)
+    # Formed sheet metal curves inward at the bottom instead of ending in
+    # a sharp polygonal corner. The top lip remains the walking surface.
+    shell=bezier_path([(16,30),(21,42),(28,60),(34,65),
+                       (37,68),(43,69),(49,69),
+                       (87,69),(137,69),(175,69),
+                       (182,69),(188,68),(191,64),
+                       (199,49),(205,37),(208,30)],samples=9)
+    polygon(c,shell,INK)
+    face=bezier_path([(20,36),(24,46),(31,60),(37,64),
+                      (40,66),(45,66),(51,66),
+                      (90,66),(134,66),(174,66),
+                      (181,66),(185,64),(187,61),
+                      (196,45),(202,38),(204,36)],samples=9)
+    polygon(c,face,RUST)
+    # Wide enamel faces and a darker folded lower edge, not projected side walls.
+    polygon(c,[(23,37),(201,37),(196,45),(29,45)],(164,106,63))
+    polygon(c,[(37,61),(187,61),(184,65),(41,65)],(103,66,46))
+    for x in (49,111,173):
+        polygon(c,[(x-4,38),(x+4,38),(x+7,65),(x-1,65)],INK)
+        polygon(c,[(x-2,39),(x+2,39),(x+5,64),(x+1,64)],STEEL)
+        line(c,[(x-2,40),(x+1,63)],1,LIGHT)
+        rivets(c,[(x,41),(x+3,62)])
+    rect(c,15,28,209,35,INK)
+    rect(c,15,28,209,30,LIGHT)
+    rect(c,17,30,207,33,(93,121,121))
+    for x in (24,70,111,152,200):
+        oval(c,x,31.8,1.0,1.0,INK)
+    # Small mine inventory plate and restrained scuffs on the bin itself.
+    rect(c,78,47,98,57,INK)
+    rect(c,80,49,96,55,(180,157,110))
+    line(c,[(83,52),(92,52)],1,INK)
+    for a,b in (((36,49),(38,54)),((60,58),(68,57)),((145,47),(142,50)),
+                ((186,46),(182,51)),((116,58),(123,59))):
+        line(c,[a,b],.85,(194,134,85))
 
 
 def falling_crystal(c, _):
