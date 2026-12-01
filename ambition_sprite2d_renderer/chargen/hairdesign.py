@@ -155,6 +155,19 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float) -> HairLoft
             front = lerp(front,.14*hh,hang)
             if cut=='bob':
                 rx -= .045*hh*smoothstep(.80,1.,f)
+        if cut in ('short','side_part','pixie','center_part'):
+            crown = 1.-smoothstep(.03,.34,f)
+            lower = smoothstep(.34,.92,f)
+            temple = smoothstep(.16,.40,f) * (1.-smoothstep(.52,.86,f))
+            nape = smoothstep(.58,.94,f)
+            rx += .02*hh*crown
+            # Keep the crown buoyant, but fit the lower shell closer to the
+            # skull so the short cuts stop reading like rigid caps.
+            rx *= 1. - (.07 if cut=='short' else .05 if cut=='center_part' else .04) * temple
+            rear *= 1. - (.15 if cut=='short' else .11 if cut=='center_part' else .08) * lower
+            front *= 1. - (.05 if cut!='pixie' else .03) * smoothstep(.22,.58,f)
+            if cut in ('short', 'center_part'):
+                cl += (.05 if cut=='short' else .03) * hh * nape
         keys.append(RingKey(y,rx,front,rear,cl,cz,k.sq))
     if cut=='afro':
         # Hair volume here has its own rounded envelope, not a scaled skull.

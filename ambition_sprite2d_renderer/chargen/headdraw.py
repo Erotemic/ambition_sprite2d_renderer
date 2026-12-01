@@ -1650,6 +1650,49 @@ def hair_back(ctx: Ctx, style: str) -> Paint:
     sk = fig.skull
     if fig.species != "human":
         return pt
+
+    def _lerp2(a: Point, b: Point, u: float) -> Point:
+        return (lerp(a[0], b[0], u), lerp(a[1], b[1], u))
+
+    def _sweep(points3: Sequence[Vec3], radii: Sequence[float], *, color: str,
+               shadow_amt: float = 0.18, highlight_amt: float = 0.08) -> None:
+        pts2 = [ctx.p(q) for q in points3]
+        if len(pts2) < 2:
+            return
+        left: List[Point] = []
+        right: List[Point] = []
+        for i, ((x, y), r) in enumerate(zip(pts2, radii)):
+            if i == 0:
+                dx, dy = pts2[1][0] - x, pts2[1][1] - y
+            elif i == len(pts2) - 1:
+                dx, dy = x - pts2[i - 1][0], y - pts2[i - 1][1]
+            else:
+                dx, dy = pts2[i + 1][0] - pts2[i - 1][0], pts2[i + 1][1] - pts2[i - 1][1]
+            d = math.hypot(dx, dy) or 1.0
+            nx, ny = -dy / d, dx / d
+            left.append((x + nx * r, y + ny * r))
+            right.append((x - nx * r, y - ny * r))
+        pt.region([left + right[::-1]], color, smooth=True)
+        if shadow_amt > 0.0:
+            side = right if ctx.view.c >= 0.0 else left
+            inner = [_lerp2(a, b, 0.46) for a, b in zip(side, pts2)]
+            pt.flat([side + inner[::-1]], shade(color, shadow_amt), smooth=True)
+        if highlight_amt > 0.0:
+            side = left if ctx.view.c >= 0.0 else right
+            inner = [_lerp2(a, b, 0.24) for a, b in zip(side, pts2)]
+            pt.flat([side + inner[::-1]], light(color, highlight_amt), smooth=True)
+
+    def _bezier4(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, n: int) -> List[Vec3]:
+        out: List[Vec3] = []
+        for i in range(n):
+            u = i / max(1, n - 1)
+            a = scale3(p0, (1 - u) ** 3)
+            b = scale3(p1, 3 * (1 - u) ** 2 * u)
+            c = scale3(p2, 3 * (1 - u) * u * u)
+            d = scale3(p3, u ** 3)
+            out.append(add3(add3(a, b), add3(c, d)))
+        return out
+
     if st == "long":
         mx = max(kk.rx for kk in sk.keys)
         back = fig.torso.section(fig.y_sh).rzb
@@ -1671,28 +1714,45 @@ def hair_back(ctx: Ctx, style: str) -> Paint:
                 pt.line(run, sh, FINE * 0.9)
         return pt
     if st in ("ponytail", "braid"):
-        tie = sk.point(180.0, fig.fy(0.36), t + 0.2)
-        mid = add3(tie, (0.0, 0.25 * hh, -0.09 * hh))
-        end = add3(mid, (0.0, (0.3 + 0.7 * fig.spec.hair.length) * hh, 0.03 * hh))
+        gather = sk.point(180.0, fig.fy(0.29), t + 0.05 * hh)
+        tie = sk.point(180.0, fig.fy(0.36), t + 0.12 * hh)
+        root = add3(tie, (0.0, 0.06 * hh, -0.03 * hh))
+        _sweep([gather, tie, root], [0.085 * hh, 0.075 * hh, 0.068 * hh], color=col,
+               shadow_amt=0.12, highlight_amt=0.05)
         if st == "ponytail":
-            pt.region([capsule(ctx.p(tie), ctx.p(mid), 0.075 * hh, 0.095 * hh), capsule(ctx.p(mid), ctx.p(end), 0.095 * hh, 0.035 * hh)], col)
-            pt.flat([capsule_band(ctx.p(mid), ctx.p(end), 0.095 * hh, 0.035 * hh, 0.035 * hh)], shade(col, 0.24))
+            end = add3(root, (0.0, (0.34 + 0.82 * fig.spec.hair.length) * hh, -0.03 * hh))
+            mid = add3(root, (0.0, 0.20 * hh, -0.08 * hh))
+            _sweep([tie, root, mid, end], [0.09 * hh, 0.088 * hh, 0.074 * hh, 0.038 * hh],
+                   color=col, shadow_amt=0.22, highlight_amt=0.08)
         else:
-            n = 6
-            for i in range(n):
-                c = add3(mid, scale3(sub3(end, mid), i / (n - 1)))
-                r = 0.1 * hh * (1.0 - 0.45 * i / n)
-                pt.region([capsule(ctx.p(add3(c, (0, -r * 0.8, 0))), ctx.p(add3(c, (0, r * 0.8, 0))), r, r * 0.9)], col if i % 2 == 0 else shade(col, 0.12))
-            pt.region([capsule(ctx.p(tie), ctx.p(mid), 0.1 * hh, 0.1 * hh)], col)
-        pt.region([capsule(ctx.p(add3(tie, (0, -0.02 * hh, 0))), ctx.p(add3(tie, (0, 0.03 * hh, -0.015 * hh))), 0.06 * hh, 0.06 * hh)],
+            c1 = add3(root, (0.0, 0.10 * hh, -0.06 * hh))
+            c2 = add3(root, (0.0, (0.24 + 0.48 * fig.spec.hair.length) * hh, -0.02 * hh))
+            end = add3(root, (0.0, (0.36 + 0.80 * fig.spec.hair.length) * hh, 0.01 * hh))
+            braid = _bezier4(root, c1, c2, end, 7)
+            count = len(braid) - 1
+            for i, (a, b) in enumerate(zip(braid[:-1], braid[1:])):
+                r0 = 0.09 * hh * (1.0 - 0.38 * i / max(1, count))
+                r1 = 0.09 * hh * (1.0 - 0.38 * (i + 1) / max(1, count))
+                seg_col = col if i % 2 == 0 else shade(col, 0.10)
+                pt.region([capsule(ctx.p(a), ctx.p(b), r0, r1)], seg_col)
+                pt.flat([capsule_band(ctx.p(a), ctx.p(b), r0, r1, 0.028 * hh,
+                                      side="left" if i % 2 == 0 else "right")],
+                        light(seg_col, 0.06), smooth=True)
+        pt.region([capsule(ctx.p(add3(tie, (0, -0.02 * hh, 0))), ctx.p(add3(tie, (0, 0.03 * hh, -0.015 * hh))), 0.058 * hh, 0.058 * hh)],
                   fig.spec.outfit.accent_color, outline=FINE)
         return pt
     if st == "bun":
-        c = add3(sk.point(180.0, fig.fy(0.2), t + 0.12 * hh), (0.0, -0.04 * hh, 0.0))
+        gather = sk.point(180.0, fig.fy(0.29), t + 0.05 * hh)
+        c = add3(sk.point(180.0, fig.fy(0.2), t + 0.09 * hh), (0.0, -0.02 * hh, -0.01 * hh))
+        _sweep([gather, add3(c, (0.0, 0.03 * hh, 0.0)), c], [0.08 * hh, 0.07 * hh, 0.05 * hh],
+               color=col, shadow_amt=0.12, highlight_amt=0.05)
         r = (0.15 + 0.04 * fig.spec.hair.volume) * hh
-        sphere = [add3(c, (r * math.cos(a) * math.cos(b), r * math.sin(b), r * math.sin(a) * math.cos(b)))
-                  for a in (2 * math.pi * i / 12 for i in range(12)) for b in (math.radians(d) for d in (-80, -40, 0, 40, 80))]
-        pt.region([hull(ctx.p(q) for q in sphere)], col, smooth=True)
+        rim = [add3(c, (0.88 * r * math.cos(a), r * math.sin(a), 0.32 * r * math.cos(a)))
+               for a in (2 * math.pi * i / 20 for i in range(20))]
+        pt.region([hull(ctx.p(q) for q in rim)], col, smooth=True)
+        lower = [q for q in rim if q[1] >= c[1]]
+        if lower:
+            pt.flat([hull(ctx.p(q) for q in lower + [add3(c, (0.0, 0.16 * hh, -0.03 * hh))])], shade(col, 0.16), smooth=True)
         cx, cy = ctx.p(c)
         pt.line([(cx + r * 0.6 * math.cos(a), cy + r * 0.6 * math.sin(a)) for a in (math.radians(d) for d in range(150, 300, 30))],
                 shade(col, 0.32), FINE)
