@@ -162,14 +162,27 @@ def _guard_post(c: Canvas) -> None:
     c.put(board * c.mask(box(2, 10, 58, 13)), RED)
     words(c, "PAPERS", 30, 17, 10, ink=(30, 20, 20))
     rivets(c, [(5, 31), (55, 31)], 0.9)
+    c.put(board * c.mask(lambda p: (p.line([(3.5, 14), (3.5, 32), (56.5, 32), (56.5, 14)], 0.7))), PAPER_DARK)
+    solid(c, box(9, g - 4, 23, g), IRON_DARK, w=0.6)
+    solid(c, box(12, g - 10, 20, g - 4), IRON, w=0.5)
     # The desk: a top, a front panel with the mark, legs.
     for x in (36, 144):
         solid(c, box(x, top + 4, x + 6, g), WOOD_DARK)
     front = solid(c, box(46, top + 4, 140, g - 6), WOOD, WOOD_DARK, top, g)
     edge(c, front, "top", WOOD_LIGHT, 1.2, 0.5)
-    c.put(c.mask(box(80, top + 9, 106, g - 12)), INK)
-    c.put(c.mask(box(81, top + 10, 105, g - 13)), RED)
-    mark(c, 93, top + 19, 7)
+    for a, b in ((50, 77), (109, 136)):
+        panel = solid(c, box(a, top + 9, b, g - 10), WOOD_DARK, w=0.45)
+        edge(c, panel, "bottom", WOOD_LIGHT, 0.9, 0.8)
+        solid(c, box(a + 2, top + 11, b - 2, g - 12), WOOD, WOOD_DARK, top + 11, g - 12, w=0.35)
+    for x in (36, 144):
+        c.put(c.mask(box(x + 0.8, top + 6, x + 2.1, g - 1)), WOOD_LIGHT, 0.65)
+        solid(c, box(x - 1, g - 4, x + 7, g), IRON_DARK, w=0.5)
+    # The square and circular emblem share their center on the desk face.
+    cx, cy = 93, (top + 4 + g - 6) / 2
+    half = 9
+    c.put(c.mask(box(cx - half, cy - half, cx + half, cy + half)), INK)
+    c.put(c.mask(box(cx - half + 1, cy - half + 1, cx + half - 1, cy + half - 1)), RED)
+    mark(c, cx, cy, 6.5)
     deck = solid(c, box(30, top, 152, top + 5), WOOD_LIGHT, WOOD, top, top + 5)
     edge(c, deck, "top", (190, 150, 110), 1.0, 0.7)
     # A stack of papers, a stamp on its pad.
@@ -187,6 +200,13 @@ def _guard_post(c: Canvas) -> None:
     bulb = c.mask(lambda p: p.poly([(116, top - 29), (122, top - 26), (124, top - 28), (118, top - 32)]))
     c.put(bulb, LAMP)
     c.light(c.mask(lambda p: p.ellipse(110, top - 6, 30, 10), blur=6.0) * (c.alpha > 0.5), GLOW, 0.35)
+    # The wire runs from the lamp base down the back of the desk.
+    c.put(c.mask(lambda p: p.line([(140, top - 1), (148, top - 1), (150, top + 6), (150, g - 5), (154, g - 2)], 1.3)), IRON_DARK)
+    rivets(c, [(33, top + 2.5), (149, top + 2.5)], 0.7)
+    # A ledger and pencil occupy the empty left-hand end of the desk.
+    solid(c, box(38, top - 4.8, 54, top - 0.6), UNIFORM_DARK, w=0.4)
+    c.put(c.mask(box(39, top - 4, 53, top - 1.6)), PAPER_DARK)
+    c.put(c.mask(lambda p: p.line([(40, top - 6.4), (53, top - 7.1)], 1.0)), BRASS)
 
 
 # ---------------------------------------------------------------------------
@@ -313,7 +333,11 @@ def _searchlight(c: Canvas) -> None:
     # The tripod.
     for foot in (8, 56, 34):
         solid(c, lambda p: p.line([(32, 44), (foot, g - 1.5)], 2.6), IRON, w=0.7)
-    solid(c, box(29, 38, 35, 48), IRON_DARK, w=0.7)
+    for foot in (8, 56, 34):
+        solid(c, box(foot - 3.7, g - 3.8, foot + 3.7, g - 0.8), IRON_DARK, w=0.55)
+    solid(c, lambda p: p.line([(19, 61), (32, 54), (44, 61)], 1.5), IRON, w=0.5)
+    solid(c, box(27, 41, 37, 49), IRON_DARK, w=0.7)
+    rivets(c, [(30, 44), (34, 44)], 0.65)
     # The yoke, and the drum tilted up toward the right.
     solid(c, lambda p: p.line([(22, 40), (22, 28), (42, 28), (42, 40)], 2.6), IRON, w=0.7)
     a = math.radians(-24)
@@ -327,6 +351,13 @@ def _searchlight(c: Canvas) -> None:
     for x in (-10, -4):
         c.put(c.mask(lambda p: p.line([t(x, -11), t(x, 11)], 0.8)) * drum, IRON_DARK)
     solid(c, lambda p: p.poly([t(-20, -7), t(-16, -9), t(-16, 9), t(-20, 7)]), IRON_DARK, w=0.7)
+    # Rear vents and a cast pivot, attached to the yoke rather than floating.
+    for yy in (-6, -2, 2, 6):
+        c.put(drum * c.mask(lambda p: p.line([t(-14, yy), t(-8, yy)], 0.85)), INK)
+    solid(c, lambda p: p.ellipse(*t(0, 1.5), 5.1), IRON_DARK, w=0.6)
+    solid(c, lambda p: p.ellipse(*t(0, 1.5), 3.3), IRON_LIGHT, IRON, 23, 33, w=0.45)
+    rivets(c, [t(0, 1.5)], 1.1)
+    solid(c, lambda p: p.line([t(-18, 6), (19, 49), (24, 55)], 1.4), IRON_DARK, w=0.4)
     # The lens: lit, a rim of brass.
     lens = solid(c, lambda p: p.poly([t(12, -13.4), t(16, -13), t(16, 13), t(12, 13.4)]), BRASS, BRASS_DARK, 10, 40, w=0.8)
     del lens
@@ -356,8 +387,9 @@ def _mattress(c: Canvas, x0: float, x1: float, top: float, tag) -> None:
     c.put(c.mask(lambda p: [p.line([(x, top + 12), (x + 4, top + 16)], 0.8) for x in np.arange(x0 + 2, x1 - 4, 6)]), IRON_LIGHT, 0.5)
     solid(c, box(x0, top, x1, top + 12), MATTRESS, scale(MATTRESS, 0.8), top, top + 12, w=0.8)
     c.put(c.mask(lambda p: [p.line([(x, top + 3), (x, top + 9)], 0.5) for x in np.arange(x0 + 8, x1 - 4, 12)]), scale(MATTRESS, 0.7), 0.7)
-    pillow = solid(c, lambda p: p.ellipse(x0 + 18, top - 1.2, 14, 4.6), WHITE, scale(WHITE, 0.82), top - 6, top + 3, w=0.7)
-    del pillow
+    pillow = solid(c, lambda p: p.poly([(x0 + 3, top - 1), (x0 + 6, top - 5), (x0 + 12, top - 6), (x0 + 29, top - 6), (x0 + 33, top - 3), (x0 + 31, top + 3), (x0 + 8, top + 4)]), WHITE, scale(WHITE, 0.74), top - 6, top + 4, w=0.7)
+    c.put(pillow * c.mask(lambda p: p.line([(x0 + 6, top - 1), (x0 + 10, top + 1), (x0 + 29, top + 1)], 0.7)), scale(WHITE, 0.70))
+    c.put(c.mask(lambda p: p.line([(x0 + 2, top + 10), (x1 - 2, top + 10)], 1.2)), scale(MATTRESS, 0.70))
     rng = c.rand(tag)
     blanket = [(x0 + 34, top - 0.6), (x1 - 2, top - 0.6), (x1 + 1, top + 14), (x1 - 8, top + 24), (x1 - 20, top + 18), (x1 - 34, top + 22)]
     x = x1 - 46
@@ -370,6 +402,12 @@ def _mattress(c: Canvas, x0: float, x1: float, top: float, tag) -> None:
         fx = x0 + 60 + k * 32
         c.put(m * c.mask(lambda p: p.line([(fx, top + 1), (fx + 4, top + 12)], 0.8)), BLANKET_DARK, 0.7)
     c.put(m * c.mask(box(x0 + 34, top - 0.6, x1, top + 1.4)), mix(BLANKET, WHITE, 0.3), 0.7)
+    # A folded-back edge and a stitched institutional stripe, following the fabric.
+    c.put(m * c.mask(box(x0 + 34, top, x0 + 45, top + 14)), mix(BLANKET, WHITE, 0.22))
+    c.put(m * c.mask(box(x0 + 45, top + 1, x0 + 47, top + 15)), BLANKET_DARK)
+    c.put(m * c.mask(lambda p: p.line([(x0 + 48, top + 7), (x1 - 42, top + 7), (x1 - 20, top + 12), (x1 - 7, top + 17)], 1.5)), (147, 150, 145), 0.8)
+    c.put(m * c.mask(lambda p: p.line([(x0 + 48, top + 10), (x1 - 42, top + 10), (x1 - 20, top + 15), (x1 - 7, top + 20)], 0.7)), (48, 50, 56), 0.7)
+
 
 
 def _bunk_bed(c: Canvas) -> None:
@@ -379,6 +417,12 @@ def _bunk_bed(c: Canvas) -> None:
     # The far posts first, then the bunks, then the near posts and rails.
     for x in (6, w - 14):
         solid(c, box(x, upper - 10, x + 8, g), IRON, IRON_DARK, upper, g)
+    # End braces under each mattress support the long rail without obstructing the bed.
+    for y in (upper, lower):
+        for a, b in ((14, 42), (w - 14, w - 42)):
+            solid(c, lambda p: p.line([(a, y + 39), (b, y + 19)], 3.8), IRON_DARK, w=0.7)
+            c.put(c.mask(lambda p: p.line([(a, y + 38), (b, y + 18)], 1.0)), IRON_LIGHT, 0.6)
+        solid(c, box(10, y + 19, w - 10, y + 23), IRON_DARK, w=0.6)
     _mattress(c, 14, w - 14, lower, "lower")
     _mattress(c, 14, w - 14, upper, "upper")
     for y in (lower + 16, upper + 16):
@@ -403,6 +447,10 @@ def _bunk_bed(c: Canvas) -> None:
     solid(c, box(106, g - 24, 114, g - 15), BRASS, BRASS_DARK, g - 24, g - 15, w=0.6)
     c.put(c.mask(box(84, g - 14, 136, g - 6)), PAPER, 0.85)
     words(c, "1207", 110, g - 13.2, 6.0, ink=INK)
+    for x in (77, 143):
+        solid(c, box(x - 3, g - 9, x + 3, g - 1), IRON, IRON_DARK, g - 9, g, w=0.45)
+        rivets(c, [(x, g - 6)], 0.8)
+    rivets(c, [(74, g - 26), (146, g - 26)], 0.75)
     del w
 
 
@@ -423,15 +471,24 @@ def _locker_row(c: Canvas) -> None:
             # Open: the dark inside, a uniform on a hook, a cap on the shelf.
             c.put(c.mask(box(x + 3, 7, x + 37, g - 6)), (24, 26, 30))
             c.put(c.mask(box(x + 3, 22, x + 37, 24)), IRON_DARK)
-            solid(c, lambda p: p.ellipse(x + 20, 18, 9, 3.4), UNIFORM, UNIFORM_DARK, 14, 22, w=0.6)
-            solid(c, box(x + 13, 18, x + 27, 20.4), BLACK, w=0.4)
-            solid(c, lambda p: p.line([(x + 20, 26), (x + 20, 30)], 1.0), IRON_LIGHT, w=0.4)
-            coat = solid(c, lambda p: p.poly([(x + 9, 32), (x + 31, 32), (x + 34, 52), (x + 32, 76), (x + 8, 76), (x + 6, 52)]), UNIFORM, UNIFORM_DARK, 30, 76, w=0.7)
+            solid(c, lambda p: p.poly([(x + 11, 18), (x + 13, 13), (x + 25, 13), (x + 30, 18), (x + 26, 20), (x + 12, 20)]), UNIFORM, UNIFORM_DARK, 13, 20, w=0.6)
+            solid(c, box(x + 12, 18, x + 28, 20.2), BLACK, w=0.4)
+            solid(c, lambda p: p.ellipse(x + 20, 20.4, 8.5, 1.5), BLACK, w=0.35)
+            solid(c, lambda p: p.line([(x + 20, 25), (x + 20, 30), (x + 10, 34), (x + 30, 34), (x + 20, 30)], 1.0), WOOD_LIGHT, w=0.4)
+            for a, b in ((7, 13), (27, 33)):
+                solid(c, lambda p: p.poly([(x + a, 34), (x + b, 34), (x + b, 59), (x + a - 1, 58)]), UNIFORM_DARK, w=0.6)
+            coat = solid(c, lambda p: p.poly([(x + 13, 32), (x + 27, 32), (x + 30, 40), (x + 27, 60), (x + 29, 72), (x + 11, 72), (x + 13, 60), (x + 10, 40)]), UNIFORM, UNIFORM_DARK, 30, 72, w=0.7)
+            solid(c, lambda p: p.poly([(x + 13, 32), (x + 20, 40), (x + 27, 32), (x + 25, 43), (x + 20, 45), (x + 15, 43)]), UNIFORM_DARK, w=0.4)
+            c.put(coat * c.mask(lambda p: (p.rect(x + 13, 46, x + 18, 48), p.rect(x + 22, 46, x + 27, 48), p.rect(x + 13, 62, x + 18, 64), p.rect(x + 22, 62, x + 27, 64))), IRON_DARK)
             c.put(coat * c.mask(lambda p: p.line([(x + 20, 32), (x + 20, 76)], 0.8)), UNIFORM_DARK)
             for by in (40, 50, 60, 70):
                 c.put(c.mask(lambda p: p.ellipse(x + 21.6, by, 0.9)), RIVET)
             solid(c, box(x + 6, 40, x + 11, 47), RED, w=0.5)
             c.put(c.mask(box(x + 6, 76, x + 34, 78)), UNIFORM_DARK)
+            for dx in (11, 23):
+                solid(c, lambda p: p.poly([(x + dx, 80), (x + dx + 6, 80), (x + dx + 6, 86), (x + dx + 9, 87), (x + dx + 9, 90), (x + dx, 90)]), IRON_DARK, w=0.45)
+                c.put(c.mask(box(x + dx + 1, 81, x + dx + 5, 82)), LEATHER)
+            solid(c, box(x + 3, 91, x + 37, 93), IRON, w=0.45)
             # The door, swung out, seen almost edge on.
             door = solid(c, lambda p: p.poly([(x + 37, 5), (x + 46, 3), (x + 46, g - 1), (x + 37, g - 6)]), (104, 116, 108), (64, 72, 68), 4, g, w=0.8)
             edge(c, door, "right", (150, 160, 152), 1.0, 0.5)
@@ -439,7 +496,14 @@ def _locker_row(c: Canvas) -> None:
         c.put(body * c.mask(lambda p: p.line([(x + 3, 7), (x + 37, 7), (x + 37, g - 6), (x + 3, g - 6), (x + 3, 7)], 0.6)), INK, 0.8)
         c.put(c.mask(lambda p: [p.rect(x + 10, y, x + 30, y + 1.4) for y in (12, 16, 20)]), (36, 40, 40))
         c.put(c.mask(lambda p: [p.rect(x + 10, y, x + 30, y + 1.4) for y in (g - 20, g - 16)]), (36, 40, 40))
+        for yy in (12, 16, 20, g - 20, g - 16):
+            c.put(c.mask(box(x + 10, yy + 1.5, x + 30, yy + 2.2)), (128, 139, 129), 0.65)
+        for yy in (24, g - 27):
+            solid(c, box(x + 1, yy, x + 5, yy + 5), IRON_DARK, w=0.45)
+            rivets(c, [(x + 3, yy + 2.5)], 0.6)
+        solid(c, box(x + 30, 42, x + 35, 58), IRON_DARK, w=0.45)
         solid(c, box(x + 31, 44, x + 34, 56), IRON_LIGHT, w=0.5)
+        c.put(c.mask(lambda p: p.ellipse(x + 32.5, 61, 1)), INK)
         solid(c, box(x + 13, 28, x + 27, 36), PAPER, w=0.5)
         words(c, str(k + 1), x + 20, 29.4, 5.0)
     del w
@@ -456,21 +520,33 @@ def _mess_table(c: Canvas) -> None:
     top = g - 30
     for x in (14, 140):
         solid(c, box(x, top + 4, x + 6, g), WOOD_DARK, w=0.8)
+    solid(c, box(16, g - 7, 144, g - 3), WOOD_DARK, w=0.6)
+    for x in (14, 140):
+        c.put(c.mask(box(x + 0.7, top + 5, x + 2, g - 1)), WOOD_LIGHT, 0.5)
+    apron = solid(c, box(12, top + 4, 148, top + 11), WOOD, WOOD_DARK, top + 4, top + 11, w=0.6)
+    edge(c, apron, "bottom", WOOD_LIGHT, 0.65, 0.55)
+    rivets(c, [(17, top + 8), (143, top + 8)], 0.8)
     deck = solid(c, box(6, top, 154, top + 5), WOOD_LIGHT, WOOD, top, top + 5, w=0.8)
     edge(c, deck, "top", (180, 140, 104), 1.0, 0.7)
     # Tin plates and mugs, a loaf.
     for x in (26, 62, 98, 134):
         solid(c, lambda p: p.ellipse(x, top - 0.8, 9, 2.2), STEEL, scale(STEEL, 0.75), top - 3, top + 1, w=0.6)
         c.put(c.mask(lambda p: p.ellipse(x, top - 1.2, 5.4, 1.1)), scale(STEEL, 0.82))
+        c.put(c.mask(lambda p: p.line([(x - 7, top - 2.6), (x + 2, top - 2.6)], 0.6)), WHITE, 0.75)
+        solid(c, lambda p: p.line([(x - 12, top - 0.5), (x - 9, top - 4)], 0.85), STEEL, w=0.3)
         mx = x + 13
         solid(c, box(mx - 3, top - 8, mx + 3, top), STEEL, scale(STEEL, 0.7), top - 8, top, w=0.6)
         solid(c, lambda p: p.ring(mx + 4.2, top - 4, 2.4, 1.1), STEEL, w=0.5)
+        c.put(c.mask(lambda p: p.ellipse(mx, top - 8, 3, 1.0)), IRON_DARK)
+        c.put(c.mask(lambda p: p.line([(mx - 2, top - 6.5), (mx - 2, top - 2)], 0.55)), WHITE, 0.65)
     solid(c, lambda p: p.ellipse(80, top - 3.6, 8, 4), (196, 140, 80), (150, 96, 50), top - 8, top, w=0.6)
+    c.put(c.mask(lambda p: [p.line([(x, top - 6.4), (x + 2, top - 4.5)], 0.75) for x in (76, 80, 84)]), WOOD_DARK)
     # The bench in front.
     for x in (22, 132):
         solid(c, box(x, g - 14, x + 5, g), WOOD_DARK, w=0.7)
     bench = solid(c, box(12, g - 18, 148, g - 13), WOOD, WOOD_DARK, g - 18, g - 13, w=0.8)
     edge(c, bench, "top", WOOD_LIGHT, 1.0, 0.7)
+    rivets(c, [(25, g - 15.5), (135, g - 15.5)], 0.65)
     del w
 
 
