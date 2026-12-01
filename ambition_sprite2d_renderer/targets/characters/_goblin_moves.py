@@ -51,6 +51,7 @@ import math
 from functools import lru_cache
 from typing import Callable, Dict, List, Sequence, Tuple, Union
 
+from ...authoring.surface_gait import sample_step
 from ._goblin_motion import GOBLIN_LOOPS, GOBLIN_ROWS
 from . import _goblin_reactions as REACTIONS
 from . import _goblin_defense as DEFENSE
@@ -188,13 +189,9 @@ def loop(fn: Callable[[float], Pose]) -> Callable[[float], Pose]:
     return fn
 
 
-def step(phase: float, centre: float, stride: float, lift: float) -> Leg:
-    """A planted-then-swinging foot at gait ``phase``."""
-    p = phase % 1.0
-    if p < 0.5:
-        return g(centre + stride * (1.0 - 4.0 * p), 0.0)
-    s = (p - 0.5) / 0.5
-    return g(centre - stride + 2.0 * stride * (s * s * (3 - 2 * s)), lift * math.sin(math.pi * s))
+def step_leg(phase: float, centre: float, half_stride: float, lift: float) -> Leg:
+    x, height, _ = sample_step(phase, centre, half_stride, lift)
+    return g(x, height)
 
 
 def body_arms(t: float, p: Pose) -> None:
@@ -313,8 +310,8 @@ def crouch(t: float) -> Pose:
 def crouch_walk(t: float) -> Pose:
     w = W * t
     p = {**CROUCH, "tilt": 22.0, "by": 11.0 + 1.0 * (1 - math.cos(2 * w)), "x": 0.5 * math.sin(w)}
-    p["nleg"] = step(t, 6.0, 7.0, 3.0)
-    p["fleg"] = step(t + 0.5, -2.0, 7.0, 3.0)
+    p["nleg"] = step_leg(t, 6.0, 7.0, 3.0)
+    p["fleg"] = step_leg(t + 0.5, -2.0, 7.0, 3.0)
     return p
 
 
@@ -439,8 +436,8 @@ def item_heavy_carry(t: float) -> Pose:
     w = W * t
     p = S(by=6.0 + 1.5 * (1 - math.cos(2 * w)), tilt=-6.0, head=-6.0, nu=-80.0, nl=-60.0, wa=-90.0, wpn=0.0,
           fu=-90.0, fl=-70.0, mouth=0.5, squint=0.6)
-    p["nleg"] = step(t, 6.0, 6.0, 3.0)
-    p["fleg"] = step(t + 0.5, -2.0, 6.0, 3.0)
+    p["nleg"] = step_leg(t, 6.0, 6.0, 3.0)
+    p["fleg"] = step_leg(t + 0.5, -2.0, 6.0, 3.0)
     return p
 
 

@@ -49,6 +49,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from ambition_sprite2d_renderer.authoring.surface_gait import sample_step  # noqa: E402
 from ambition_sprite2d_renderer.rigbuild import ratite as R  # noqa: E402
 from ambition_sprite2d_renderer.rigbuild.creature_rig import read_svg  # noqa: E402
 from ambition_sprite2d_renderer.rigbuild.ratite import Pose, eyes, track  # noqa: E402
@@ -205,8 +206,8 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
 
     def gait(t: float, stride: float, lift: float) -> Pose:
         p = standing()
-        nx, nl, npitch = R.step(t, r.near_x + 0.2 * stride, stride, lift)
-        fx, fl, fpitch = R.step(t + 0.5, r.far_x + 0.2 * stride, stride, lift)
+        nx, nl, npitch = sample_step(t, r.near_x + 0.2 * stride, stride, lift)
+        fx, fl, fpitch = sample_step(t + 0.5, r.far_x + 0.2 * stride, stride, lift)
         p.update(near_foot_x=nx, near_foot_lift=nl, near_foot_pitch=npitch,
                  far_foot_x=fx, far_foot_lift=fl, far_foot_pitch=fpitch)
         return p

@@ -35,6 +35,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from ambition_sprite2d_renderer.authoring.surface_gait import sample_step  # noqa: E402
 from ambition_sprite2d_renderer.rigbuild import humanoid as H  # noqa: E402
 from ambition_sprite2d_renderer.rigbuild.humanoid import Pose, Semantic  # noqa: E402
 from ambition_sprite2d_renderer.targets.characters._bob_motion import (  # noqa: E402
@@ -135,19 +136,9 @@ def shake(amount: float, seed: float = 0.0):
     return fn
 
 
-def step(phase: float, centre: float, stride: float, lift: float):
-    """A planted-then-swinging foot: ``(x, lift, pitch)``."""
-    p = phase % 1.0
-    if p < 0.5:
-        return centre + stride * (1.0 - 4.0 * p), 0.0, 0.0
-    s = (p - 0.5) / 0.5
-    h = lift * H.pulse(s)
-    return centre - stride + 2.0 * stride * H.smooth01(s), h, -0.5 * h
-
-
 def gait(p: Semantic, t: float, centres=(6.0, -14.0), stride=32.0, lift=22.0) -> Semantic:
     for side, ph, cx in (("n", 0.0, centres[0]), ("f", 0.5, centres[1])):
-        x, lf, pitch = step(t + ph, cx, stride, lift)
+        x, lf, pitch = sample_step(t + ph, cx, stride, lift, pitch_per_lift=-0.5)
         p[f"{side}f"] = g(x, lf, pitch)
     return p
 

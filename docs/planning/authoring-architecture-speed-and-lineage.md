@@ -19,7 +19,7 @@ interfaces below are descriptive, not new APIs to create on sight.
 |---|---|---|
 | Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic, Clockwork, Replicator and Free Radical use the same vector, key sampling, and canvas implementations. Card Shark and Loan Shark share shark anatomy and use the common screen-space math. The wildlife families share a scaled frame painter. The stage and historical cast use the shared two-bone solver. | Compare the Hedge Fund and Moving Goalposts drawing paths on their current effects. |
 | Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark and Lampy Rider record the full graph from their paint. Roo and Cactus Cat publish their attachment graphs. Fia applies the same hierarchy to sprite tracks derived from her rig views and forms. | Review the remaining pirate limb and weapon bindings when those tracks change. |
-| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Roo's authored coat sway and Fia's lagged coat angles use the same parent-relative placement. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife gait samples use the same `Gait` API as the crawler. Aurochs, Hyena and Steppe Wolf use the stride, lift and pitch sampler in `creature_rig.step`. | Compare the planar gait and foot pitch contracts in the crawler and quadrupeds. Use a second lagged rotation customer to check reuse of Fia's time response. |
+| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Roo's authored coat sway and Fia's lagged coat angles use the same parent-relative placement. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. The author sets floor pitch. The surface gait uses the contact normal. | Use a second lagged rotation customer to check reuse of Fia's time response. |
 | Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. Fia prepares only the rig view for her idle still. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check that other chargen stills prepare only their required views. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
 | Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks select the same registered target and share its current rig and motion. Fia's three forms share a body and keep their catalog identities and a renderable reference. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
@@ -43,6 +43,12 @@ frames across 32 targets and all 63 publication files for the Asian
 Black Bear, Japanese Macaque, and Tanuki match. Each bundle passes the
 deep check and is reused. Naga loads the shared geometry, curve, and
 part APIs and passes its part-first publication check.
+
+The floor step and surface gait share their stance and swing equations.
+The bandits retain a 58% stance. Bob and the creature builders retain
+their own pitch gains. All 1,483 frames across 30 checked targets, all
+111 files across five deep-checked bundles, and all 50 files from 11 rig
+builders match.
 
 The stage cast uses the common two-bone limb solve. The paint adapter
 applies the cast's 0.05-pixel reach margins and bend direction. Mummy

@@ -15,7 +15,7 @@ from PIL import Image
 
 from ...authoring.svg_parts import _svg_to_png_bytes
 from ...authoring.skeleton import two_bone_ik_points
-from ...rigbuild.creature_rig import step
+from ...authoring.surface_gait import sample_step
 from . import _art_cast_kit as K
 from . import _history_felid as F
 
@@ -247,7 +247,7 @@ def render(size, ground, rest, body, head, leg, tail, anim, i, n, tune=None):
             foot = (foot0[0]-p.dx, foot0[1])
             # Preserve fore/hind phase offset, but set stride and lift by species.
             if p.walk is not None:
-                fx, fy, _ = step((p.walk+rest.phases[index])%1, foot0[0], rest.stride, rest.lift)
+                fx, fy, _ = sample_step((p.walk+rest.phases[index])%1, foot0[0], rest.stride, rest.lift)
                 # step returns absolute x and nonnegative lift in its own convention.
                 foot = (fx, foot0[1]-abs(fy))
             paw_angle = 0.0

@@ -13,6 +13,7 @@ from dataclasses import dataclass, replace
 
 from PIL import Image, ImageDraw
 
+from ...authoring.surface_gait import sample_step
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import (
     BoneWorld, PartCtx, Channel, draw_polygon, rotate_point, two_bone_ik_points,
@@ -33,6 +34,7 @@ ROWS = [
     ('hit', 7, 70), ('death', 16, 85),
 ]
 LOOPS = {'idle', 'walk', 'dash'}
+BANDIT_STANCE = 0.58
 ACTOR_METADATA = {
     'actor': {'character_id': TARGET_NAME, 'display_name': 'One-Armed Bandit'},
     'body': {'body_plan': 'Biped', 'body_kind': 'Standard', 'mass_class': 'Medium',
@@ -181,15 +183,6 @@ TRACKS={
 }
 
 
-def step(phase, stride, lift):
-    # A stance sweep then a raised return. Continuous position at loop seams.
-    u=phase%1
-    if u<.58:
-        return lerp(stride,-stride,u/.58),0.
-    s=(u-.58)/.42
-    return lerp(-stride,stride,smoothstep(s)),lift*math.sin(math.pi*s)
-
-
 def pose_for(anim,i,n):
     t=i/(n if anim in LOOPS else max(1,n-1)); p=Pose(); a=t*math.tau
     if anim=='idle':
@@ -197,7 +190,8 @@ def pose_for(anim,i,n):
                        arm_x=108+2*math.sin(a),arm_y=-126+3*math.sin(a),scarf=1.8*math.sin(a-.9),power=.65+.12*math.sin(a))
     if anim in ('walk','dash'):
         dash=anim=='dash'; stride=24 if dash else 17; lift=15 if dash else 10
-        x1,l1=step(t,stride,lift);x2,l2=step(t+.5,stride,lift)
+        x1, l1, _ = sample_step(t, 0.0, stride, lift, stance=BANDIT_STANCE)
+        x2, l2, _ = sample_step(t + 0.5, 0.0, stride, lift, stance=BANDIT_STANCE)
         return replace(p, y=-2.5*abs(math.sin(a)), tilt=(11 if dash else 4)+1.7*math.sin(a),
                        front=17+x1,rear=-19+x2,front_lift=l1,rear_lift=l2,
                        arm_x=112+7*math.sin(a),arm_y=-114+10*math.sin(a),

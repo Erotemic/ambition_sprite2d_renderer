@@ -36,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from ambition_sprite2d_renderer.authoring.surface_gait import sample_step  # noqa: E402
 from ambition_sprite2d_renderer.rigbuild import bird as B  # noqa: E402
 from ambition_sprite2d_renderer.rigbuild.bird import Pose, eyes, flap, track, wings  # noqa: E402
 
@@ -138,8 +139,8 @@ def walk(i: int, n: int, t: float) -> Pose:
     """A parrot's waddle: short steps, the body rocking onto each foot, the
     head bobbing with the stride, the tail swinging against it."""
     p = perched()
-    nx, nl, npitch = B.step(t, NEAR_X + 4.0, 14.0, 14.0)
-    fx, fl, fpitch = B.step(t + 0.5, FAR_X + 4.0, 14.0, 14.0)
+    nx, nl, npitch = sample_step(t, NEAR_X + 4.0, 14.0, 14.0)
+    fx, fl, fpitch = sample_step(t + 0.5, FAR_X + 4.0, 14.0, 14.0)
     p.update(near_foot_x=nx, near_foot_lift=nl, near_foot_pitch=npitch,
              far_foot_x=fx, far_foot_lift=fl, far_foot_pitch=fpitch)
     w = math.tau * t

@@ -19,6 +19,7 @@ from __future__ import annotations
 import math
 from typing import Dict, List
 
+from ..authoring.surface_gait import sample_step
 from .creature_rig import (  # noqa: F401  (re-exported for builder scripts)
     BoneSpec,
     CreatureSpec,
@@ -30,7 +31,6 @@ from .creature_rig import (  # noqa: F401  (re-exported for builder scripts)
     pulse,
     segment,
     smooth01,
-    step,
     track,
     write,
 )
@@ -85,11 +85,11 @@ def gait(
     sway: float,
     phases: Dict[str, float] = WALK_PHASES,
 ) -> Pose:
-    """A four-legged loop: each paw planted then swung (``step``) at its own
+    """A four-legged loop: each paw planted then swung (``sample_step``) at its own
     phase, the body bobbing twice a cycle, the head nodding with the fores."""
     p: Pose = {}
     for prefix, phase in phases.items():
-        x, h, pitch = step(t + phase, rest_x[prefix], stride, lift)
+        x, h, pitch = sample_step(t + phase, rest_x[prefix], stride, lift)
         p[f"{prefix}_x"] = x
         p[f"{prefix}_lift"] = h
         p[f"{prefix}_pitch"] = pitch

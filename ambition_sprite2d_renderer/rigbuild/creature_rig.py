@@ -221,18 +221,6 @@ def track(keys: List[float], t: float) -> float:
     return keys[i] + (keys[i + 1] - keys[i]) * smooth01(x - i)
 
 
-def step(phase: float, centre: float, stride: float, lift: float) -> Tuple[float, float, float]:
-    """A planted-then-swinging foot: ``(x, lift, pitch)`` at gait ``phase``.
-    The first half is stance (the foot slides back under the moving body);
-    the second half is the swing forward."""
-    p = phase % 1.0
-    if p < 0.5:
-        return centre + stride * (1.0 - 4.0 * p), 0.0, 0.0
-    s = (p - 0.5) / 0.5
-    h = lift * pulse(s)
-    return centre - stride + 2.0 * stride * smooth01(s), h, 0.45 * h
-
-
 EYE_STATES = ("open", "angry", "shut", "dead")
 
 

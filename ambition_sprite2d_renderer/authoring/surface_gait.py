@@ -14,7 +14,10 @@ from dataclasses import dataclass, field
 import math
 from typing import Callable, Literal, Mapping
 
+from .rig import smoothstep
+
 Point = tuple[float, float]
+SwingCurve = Literal["smoothstep", "cosine", "smoothstep_sine"]
 
 
 def _dot(a: Point, b: Point) -> float:
@@ -99,44 +102,64 @@ class ContactCache:
         self.landings.clear()
 
 
+def _swing_at(phase: float, lift: float, swing: SwingCurve) -> Point:
+    height = math.sin(math.pi * phase)
+    if swing == "cosine":
+        return (1.0 - math.cos(math.pi * phase)) / 2.0, lift * height
+    return smoothstep(phase), lift * (height ** 2 if swing == "smoothstep" else height)
+
+
+def _planar_foot(phase: float, stride: float, stance: float, lift: float, swing: SwingCurve, *,
+                 centre: float = 0.0, pitch_per_lift: float = 0.0) -> tuple[float, float, float]:
+    if phase < stance:
+        return centre + stride * (0.5 - phase / stance), 0.0, 0.0
+    sweep, height = _swing_at((phase - stance) / (1.0 - stance), lift, swing)
+    return centre - stride / 2.0 + stride * sweep, height, pitch_per_lift * height
+
+
+def sample_step(phase: float, centre: float, half_stride: float, lift: float, *,
+                stance: float = 0.5, pitch_per_lift: float = 0.45) -> tuple[float, float, float]:
+    """Return foot x, positive lift and pitch in degrees for a flat-floor step.
+
+    Half stride gives the travel from the centre to either end. The stance
+    fraction must be between zero and one. Pitch is zero in stance and
+    follows lift in swing.
+    """
+    if not 0.0 < stance < 1.0:
+        raise ValueError("stance must be between zero and one")
+    return _planar_foot(phase % 1.0, 2.0 * half_stride, stance, lift, "smoothstep_sine",
+                        centre=centre, pitch_per_lift=pitch_per_lift)
+
+
 @dataclass(frozen=True)
 class Gait:
     """Sample stance and swing in one cycle.
 
     Use a cubic sweep and squared sine lift with ``smoothstep``.
     Use a cosine sweep and sine lift with ``cosine``.
+    Use a cubic sweep and sine lift with ``smoothstep_sine``.
     """
     stride: float = 26.0
     stance: float = 0.68
     lift: float = 18.0
-    swing: Literal["smoothstep", "cosine"] = "smoothstep"
+    swing: SwingCurve = "smoothstep"
 
     def __post_init__(self) -> None:
         if not (0.0 < self.stance < 1.0):
             raise ValueError("stance must be between zero and one")
         if self.stride <= 0.0 or self.lift < 0.0:
             raise ValueError("stride must be positive and lift must not be negative")
-        if self.swing not in ("smoothstep", "cosine"):
+        if self.swing not in ("smoothstep", "cosine", "smoothstep_sine"):
             raise ValueError("unknown gait swing curve")
 
     def phase_at(self, time: float, offset: float) -> float:
         return (time + offset) % 1.0
 
-    def _swing_at(self, phase: float) -> Point:
-        """Return the swing fraction and lift. Input phase is within the swing."""
-        height = math.sin(math.pi * phase)
-        if self.swing == "cosine":
-            return (1.0 - math.cos(math.pi * phase)) / 2.0, self.lift * height
-        return phase * phase * (3.0 - 2.0 * phase), self.lift * height ** 2
-
     def foot_offset(self, time: float, offset: float = 0.0) -> Point:
         """Return a local stride offset and the foot's positive lift."""
         phase = self.phase_at(time, offset)
-        if phase < self.stance:
-            return (self.stride * (0.5 - phase / self.stance), 0.0)
-        u = (phase - self.stance) / (1.0 - self.stance)
-        sweep, lift = self._swing_at(u)
-        return (self.stride * (sweep - 0.5), lift)
+        x, lift, _ = _planar_foot(phase, self.stride, self.stance, self.lift, self.swing)
+        return x, lift
 
     def expressions(self, offset: float) -> tuple[str, str]:
         """Emit the same trajectory for a RigDocument math channel."""
@@ -144,10 +167,11 @@ class Gait:
         u = f"(({p}-{self.stance:.6f})/{1.0-self.stance:.6f})"
         if self.swing == "cosine":
             s = f"((1-cos(pi*{u}))/2)"
-            height = f"sin(pi*{u})"
         else:
             s = f"({u}*{u}*(3-2*{u}))"
-            height = f"sin(pi*{u})**2"
+        height = f"sin(pi*{u})"
+        if self.swing == "smoothstep":
+            height += "**2"
         x = (f"({self.stride / 2:.6f}-{self.stride / self.stance:.6f}*{p} "
              f"if {p} < {self.stance:.6f} else "
              f"{-self.stride/2:.6f}+{self.stride:.6f}*{s})")
@@ -208,7 +232,7 @@ class Gait:
             else:
                 next_contact = landing(start + 1.0)
                 u = (phase - self.stance) / (1.0 - self.stance)
-                sweep, height = self._swing_at(u)
+                sweep, height = _swing_at(u, self.lift, self.swing)
                 n = _unit((old.normal[0] * (1 - sweep) + next_contact.normal[0] * sweep,
                            old.normal[1] * (1 - sweep) + next_contact.normal[1] * sweep))
                 contact = (

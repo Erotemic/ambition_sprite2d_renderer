@@ -8,7 +8,7 @@ import pytest
 
 from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument, eval_expr
 from ambition_sprite2d_renderer.authoring.surface_gait import (
-    ContactCache, Gait, Leg, SurfaceContact, SurfacePose,
+    ContactCache, Gait, Leg, SurfaceContact, SurfacePose, sample_step,
 )
 
 RIG_PATH = (
@@ -165,6 +165,23 @@ def test_wildlife_swing_matches_planar_expression(stance):
     expected = (-11.0 / math.sqrt(2.0), 8.0 / math.sqrt(2.0))
     assert gait.foot_offset(phase, offset) == pytest.approx(expected)
     assert (eval_expr(x_expr, phase), eval_expr(lift_expr, phase)) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("stance", [0.5, 0.58])
+@pytest.mark.parametrize("pitch_per_lift", [0.45, -0.5])
+def test_step_shares_planar_swing_and_keeps_authored_pitch(stance, pitch_per_lift):
+    centre, half_stride, lift = 4.0, 10.0, 8.0
+    gait = Gait(2.0 * half_stride, stance, lift, swing="smoothstep_sine")
+    x_expr, lift_expr = gait.expressions(0.0)
+
+    phase = stance + (1.0 - stance) / 4.0
+    dx, height = gait.foot_offset(phase)
+    assert (dx, height) == pytest.approx((-6.875, lift / math.sqrt(2.0)))
+    assert (eval_expr(x_expr, phase), eval_expr(lift_expr, phase)) == pytest.approx((dx, height))
+    assert sample_step(phase + 1.0, centre, half_stride, lift, stance=stance,
+                       pitch_per_lift=pitch_per_lift) == pytest.approx((centre + dx, height, pitch_per_lift * height))
+    assert sample_step(stance / 4.0, centre, half_stride, lift,
+                       stance=stance, pitch_per_lift=pitch_per_lift) == (centre + 5.0, 0.0, 0.0)
 
 
 def test_cached_landings_need_probes_only_when_legs_step():

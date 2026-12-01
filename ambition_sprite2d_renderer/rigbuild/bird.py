@@ -37,7 +37,6 @@ from .creature_rig import (  # noqa: F401  (re-exported for builder scripts)
     pulse,
     segment,
     smooth01,
-    step,
     track,
     write,
 )
@@ -132,7 +131,6 @@ __all__: Tuple[str, ...] = (
     "pulse",
     "skeleton",
     "smooth01",
-    "step",
     "track",
     "wings",
     "write",

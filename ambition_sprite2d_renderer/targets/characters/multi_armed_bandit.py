@@ -15,6 +15,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from ...authoring.surface_gait import sample_step
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import Channel, rotate_point, two_bone_ik_points
 from ...authoring.rig import add, clamp, lerp, smoothstep, vec
@@ -24,7 +25,7 @@ from .one_armed_bandit import (
     SUPER, INK, BLACK, DARK, BRASS, GOLD, LIT, SHADE, WOOD, WOOD_D, WOOD_L,
     IRON, STEEL, STEEL_L, LEATHER, LEATHER_D, TAN, TAN_L, RED, RED_D, RED_L,
     CREAM, part, child, poly, line, box, oval, arc, screw, star, text,
-    reel_symbol, coin, step, mechanical_link,
+    BANDIT_STANCE, reel_symbol, coin, mechanical_link,
 )
 
 TARGET_NAME = 'multi_armed_bandit'
@@ -196,7 +197,8 @@ def pose_for(anim, i, n):
                     power=.65+.08*s)
     elif anim in ('walk','dash'):
         dash = anim=='dash'; stride=25 if dash else 20; lift=14 if dash else 10
-        x1,l1=step(t,stride,lift); x2,l2=step(t+.5,stride,lift)
+        x1, l1, _ = sample_step(t, 0.0, stride, lift, stance=BANDIT_STANCE)
+        x2, l2, _ = sample_step(t + 0.5, 0.0, stride, lift, stance=BANDIT_STANCE)
         s=math.sin(a); v=math.cos(a)
         p=replace(BASE, y=-3*abs(s), tilt=(8 if dash else 3)+2*s,
                   front=29+x1,rear=-39+x2,front_lift=l1,rear_lift=l2,

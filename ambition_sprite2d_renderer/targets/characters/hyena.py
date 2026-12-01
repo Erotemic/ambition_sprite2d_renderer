@@ -22,7 +22,7 @@ from . import _history_africa_kit as H
 from . import _stage_kit as S
 from . import _quadruped_contours as Q
 from ...authoring.rig import add, rotate_point
-from ...rigbuild.creature_rig import step
+from ...authoring.surface_gait import sample_step
 
 TARGET_NAME = "hyena"
 FRAME_SIZE = (128, 96)
@@ -61,7 +61,7 @@ def _render_frame(anim: str, i: int, n: int):
         hip=add(hip,(0,1.4*math.sin(c*2+.8)));sh=add(sh,(0,2.4*math.cos(c*2)))
         pitch=5*math.cos(c*2+1.1);tail=9*math.sin(c);jaw=.2
         for j,(offset,base) in enumerate(zip((.58,.10,.08,.60),feet)):
-            x,lift,a=step(t+offset,base[0],7.5 if not j%2 else 10.,6 if not j%2 else 8.)
+            x,lift,a=sample_step(t+offset,base[0],7.5 if not j%2 else 10.,6 if not j%2 else 8.)
             feet[j]=(x,88-lift);angles[j]=-2*a
     elif anim=='notice':
         pitch=[1,-11,-19,-10][i];sh=add(sh,(0,-[0,2,4,2][i]));jaw=[.18,.5,.65,.35][i];ear=-7;eye='wide';tail=-15

@@ -24,7 +24,7 @@ from . import _history_ancient_kit as H
 from . import _stage_kit as S
 from . import _quadruped_contours as Q
 from ...authoring.rig import add, rotate_point
-from ...rigbuild.creature_rig import step
+from ...authoring.surface_gait import sample_step
 
 TARGET_NAME = "aurochs"
 FRAME_SIZE = (192, 160)
@@ -68,7 +68,7 @@ def _render_frame(anim: str, i: int, n: int):
         # Four staggered hoof contacts; the bull does not move as two pairs
         # with identical trajectories.
         for j,(offset,base) in enumerate(zip((.5,.23,0,.73),feet)):
-            x,lift,a=step(t+offset,base[0],11. if j%2 else 9.,5.8 if j%2 else 6.8)
+            x,lift,a=sample_step(t+offset,base[0],11. if j%2 else 9.,5.8 if j%2 else 6.8)
             feet[j]=(x,149-lift);angles[j]=-3*a
     elif anim=='notice':
         pitch=[5,-10,-20,-12][i];sh=add(sh,(0,-[0,1,3,2][i]));tail=-15;snort=[0,.4,.8,.3][i];eye='wide'

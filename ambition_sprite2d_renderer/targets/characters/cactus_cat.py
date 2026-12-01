@@ -14,7 +14,7 @@ from ...authoring import rigdoc
 from ...authoring.skeleton import two_bone_ik_points
 from ...core.measure import body_metrics_for_box
 from ...rigbuild.quadruped import WALK_PHASES, GALLOP_PHASES
-from ...rigbuild.creature_rig import step
+from ...authoring.surface_gait import sample_step
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.rig import (
     add, sub, rotate_point as rot, frame_phase as phase, smooth_track as track, lerp_tuple as mix,
@@ -282,7 +282,7 @@ def render_pose(anim,i,n,view='side', *, tail_phase=None):
     def draw_leg(name):
         fore=name.endswith('fore');near=name.startswith('near'); root=B(roots[name])
         p=GALLOP_PHASES if anim=='run' else WALK_PHASES
-        fx,lift,pitch=step(t+p[name],foot_x[name],13*speed,9*speed) if walk else (foot_x[name],0.,0.)
+        fx,lift,pitch=sample_step(t+p[name],foot_x[name],13*speed,9*speed) if walk else (foot_x[name],0.,0.)
         fx+=(-5 if fore else -9)*wind
         fx+=reach*(39 if fore else -23)
         lift+=leap*(53 if fore else 18)

@@ -22,7 +22,7 @@ from . import _history_steppe_kit as H
 from . import _stage_kit as S
 from . import _quadruped_contours as Q
 from ...authoring.rig import add, rotate_point
-from ...rigbuild.creature_rig import step
+from ...authoring.surface_gait import sample_step
 
 TARGET_NAME = "steppe_wolf"
 FRAME_SIZE = (128, 96)
@@ -69,7 +69,7 @@ def _render_frame(anim: str, i: int, n: int):
         pitch = -2+5*math.sin(2*c-.8)
         tail = -9+9*math.sin(c-.8)
         for j,(offset,base) in enumerate(zip((.5,.06,0,.56),feet)):
-            x,lift,angle=step(t+offset,base[0],10.5 if j%2 else 9.,7.5 if j%2 else 8.5)
+            x,lift,angle=sample_step(t+offset,base[0],10.5 if j%2 else 9.,7.5 if j%2 else 8.5)
             feet[j]=(x,89-lift);angles[j]=-angle*2
         jaw=.13
     elif anim == 'notice':

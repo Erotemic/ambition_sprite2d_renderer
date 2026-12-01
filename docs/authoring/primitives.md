@@ -15,6 +15,11 @@ lift from the ground y-coordinate for an upright character. Use
 `swing="cosine"` for the wildlife swing with sine lift. The default uses
 a cubic sweep and squared sine lift.
 
+Use `authoring.surface_gait.sample_step` for a flat-floor step with
+cubic sweep and sine lift. Pass the centre and half stride. Set the
+stance fraction and pitch per unit of lift in the character or family.
+For a surface gait, use the contact normal to set the foot angle.
+
 Use `core.curves.bezier` for cubic samples. Use `authoring.common_draw`
 for `Canvas`, `draw_curve`, and `draw_star`. Keep materials, local
 shapes, and the values of keyed channels in the character or family.

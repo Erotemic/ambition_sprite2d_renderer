@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 from typing import Dict, List
 
+from ..authoring.surface_gait import sample_step
 from .creature_rig import (  # noqa: F401  (re-exported for builder scripts)
     BoneSpec,
     CreatureSpec,
@@ -24,7 +25,6 @@ from .creature_rig import (  # noqa: F401  (re-exported for builder scripts)
     pulse,
     segment,
     smooth01,
-    step,
     track,
     write,
 )
@@ -78,8 +78,8 @@ def gait(
     """A two-legged loop: the feet half a cycle apart, the body highest at
     mid-stance, the neck and tail following the sway a little late."""
     p: Pose = {}
-    nx, nl, npitch = step(t, near_x, stride, lift)
-    fx, fl, fpitch = step(t + 0.5, far_x, stride, lift)
+    nx, nl, npitch = sample_step(t, near_x, stride, lift)
+    fx, fl, fpitch = sample_step(t + 0.5, far_x, stride, lift)
     p.update(near_foot_x=nx, near_foot_lift=nl, near_foot_pitch=npitch,
              far_foot_x=fx, far_foot_lift=fl, far_foot_pitch=fpitch)
     w = math.tau * t
