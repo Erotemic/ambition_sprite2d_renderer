@@ -330,32 +330,81 @@ def station_house(c, k):
 
 
 def inn_front(c, k):
-    """The Lie-Down Inn: two storeys, x 180..660, a sleeping-porch balcony
-    with cots on it, its door at x 396..444 on the boardwalk (y 608), the
-    porch roof (y 496, x 200..640)."""
+    """The recovery inn: a blue-painted timber hotel with a linen balcony.
+
+    Keep the game door, sign field, boardwalk and walkable porch roof at
+    their original coordinates. The facade is square-on, not isometric.
+    """
     x0, x1, top, g = 180, 660, 220, WALK
     k.ground = g
-    false_front(c, k, x0, x1, top, g, SIDING_BLUE, "inn", step=50)
-    trim=(220,211,183); dark=(57,77,88)
-    # Tall pale corner boards and a second-floor gallery of guest rooms.
-    facade_band(c,x0+12,x1-12,256,trim,dark)
-    signboard(c,290,446,550,482,dark,trim,"inn_sign",accent=None)
-    for cx in (250, 350, 490, 590):
-        shop_window(c,k,cx,300,46,70,("inn_up",cx),trim=trim,lit=.45,shutters=(81,99,106))
-        # Curtains tie back at the sides, keeping the center sash visible.
-        c.put(c.mask(lambda p: [p.poly(pts) for pts in ([(cx-21,303),(cx-5,303),(cx-13,337),(cx-20,365)],[(cx+21,303),(cx+5,303),(cx+13,337),(cx+20,365)])]),(204,174,145),.9)
-    upper_balcony(c,204,636,404,trim,dark)
+    blue = (89, 117, 125)
+    trim = (224, 208, 172)
+    dark = (47, 64, 67)
+    cream = (244, 229, 192)
+    false_front(c, k, x0, x1, top, g, blue, "inn", step=50)
+
+    # A stepped hotel crown with a brass-framed pillow emblem.
+    # The textual hotel sign below is still supplied by the room.
+    c.put(c.mask(lambda p: p.poly([(354, 220), (354, 210), (372, 210),
+                                  (372, 190), (390, 190), (400, 179),
+                                  (440, 179), (450, 190), (468, 190),
+                                  (468, 210), (486, 210), (486, 220)])), dark)
+    c.put(c.mask(lambda p: p.poly([(359, 218), (359, 215), (377, 215),
+                                  (377, 195), (392, 195), (403, 184),
+                                  (437, 184), (448, 195), (463, 195),
+                                  (463, 215), (481, 215), (481, 218)])), trim)
+    c.put(c.mask(lambda p: p.poly([(383, 218), (383, 199), (405, 190),
+                                  (435, 190), (457, 199), (457, 218)])), blue)
+    c.put(c.mask(lambda p: p.ellipse(420, 204, 23, 11)), dark)
+    c.put(c.mask(lambda p: p.ellipse(420, 204, 21, 9)), (182, 145, 83))
+    c.put(c.mask(lambda p: p.poly([(406, 200), (434, 200), (437, 204),
+                                  (434, 208), (406, 208), (403, 204)])), cream)
+    c.put(c.mask(lambda p: p.line([(408, 202), (432, 202)], 1)), (175, 151, 119))
+    facade_band(c, x0 + 12, x1 - 12, 251, trim, dark)
+    # Wide corner pilasters and the inset panels above each pair of windows.
+    c.put(c.mask(lambda p: [p.rect(x-5, 268, x+5, 440) for x in (195, 420, 645)]), dark)
+    c.put(c.mask(lambda p: [p.rect(x-3, 271, x+2, 435) for x in (195, 420, 645)]), trim)
+    c.put(c.mask(lambda p: [p.rect(x-7, y, x+7, y+5) for x in (195, 420, 645) for y in (268, 435)]), cream)
+    for i, cx in enumerate((250, 350, 490, 590)):
+        shop_window(c, k, cx, 300, 46, 70, ("inn_up", cx), trim=trim,
+                    lit=(.20, .52, .34, .66)[i], shutters=(60, 88, 91))
+        # Drapes sit inside the window casings, not on top of the jambs.
+        curtains = ([(cx-20, 303), (cx-6, 303), (cx-11, 326), (cx-17, 343), (cx-20, 365)],
+                    [(cx+20, 303), (cx+6, 303), (cx+11, 326), (cx+17, 343), (cx+20, 365)])
+        c.put(c.mask(lambda p: [p.poly(pts) for pts in curtains]), (200, 170, 136))
+        c.put(c.mask(lambda p: [p.line([(cx+d*16, 305), (cx+d*12, 331), (cx+d*19, 361)], 1.2)
+                                for d in (-1, 1)]), (143, 111, 86))
+        c.put(c.mask(lambda p: [p.rect(cx+d*15-2, 334, cx+d*15+2, 337) for d in (-1, 1)]), (231, 207, 148))
+    upper_balcony(c, 204, 636, 404, trim, dark)
+    # Linen drying on the rail; separate hanging pieces with hems and folds.
+    for xa, xb, bottom, cloth in ((285, 337, 399, (201, 185, 150)),
+                                  (515, 548, 393, (151, 177, 177))):
+        c.put(c.mask(lambda p: p.poly([(xa, 365), (xb, 365), (xb-2, bottom-2),
+                                      (xb-14, bottom), (xa+2, bottom-1)])), scale(cloth, .70))
+        c.put(c.mask(box(xa+2, 365, xb-2, bottom-4)), cloth)
+        c.put(c.mask(lambda p: [p.line([(x, 367), (x+1, bottom-6)], 1.3) for x in range(xa+7, xb-4, 9)]), scale(cloth, .79))
+        c.put(c.mask(box(xa+3, bottom-8, xb-3, bottom-6)), cream, .7)
+    # Name plate: leave its center clear for the existing level sign.
+    c.put(c.mask(lambda p: p.poly([(282, 440), (558, 440), (565, 448), (565, 480),
+                                  (558, 488), (282, 488), (275, 480), (275, 448)])), dark)
+    signboard(c, 290, 446, 550, 482, (38, 65, 70), trim, "inn_sign", accent=None)
+    c.put(c.mask(lambda p: [p.ellipse(x, 464, 4) for x in (282, 558)]), (189, 152, 86))
     for cx in (270, 560):
-        shop_window(c,k,cx,526,86,58,("inn_low",cx),trim=trim,lit=.65)
+        shop_window(c, k, cx, 526, 86, 58, ("inn_low", cx), trim=trim, lit=.65)
+        c.put(c.mask(lambda p: p.line([(cx-40, 547), (cx+40, 547)], 2)), dark)
+        c.put(c.mask(lambda p: p.line([(cx-40, 548), (cx+40, 548)], 1)), trim)
     door_surround(c, 396, 444, g)
-    # A bucket by the door, and a cot airing on the rail.
-    c.put(c.mask(lambda p: p.poly([(460, g - 18), (476, g - 18), (474, g), (462, g)])), (150, 150, 146))
-    c.put(c.mask(lambda p: p.ring(468, g - 20, 7, 1.0)) * c.mask(box(458, g - 30, 478, g - 18)), (90, 90, 90))
+    # Fitted pilasters and lintel around the real doorway, never across it.
+    c.put(c.mask(lambda p: [p.rect(x, 506, x+5, g) for x in (387, 448)]), trim)
+    c.put(c.mask(box(384, 503, 456, 510)), dark)
+    c.put(c.mask(box(383, 501, 457, 504)), cream)
+    # Enamel bucket beside the door, not an extra obstacle on the roof.
+    _inn_basin(c, 479, g, 9)
     porch(c, k, 200, 640, PORCH, g, [206, 330, 510, 634], "inn")
-    # Recovery inn: a folded blanket on the balcony rail and lamps by the door.
-    c.put(c.mask(box(286,365,340,395)),(200,177,148))
-    c.put(c.mask(lambda p: [p.rect(x,367,x+2,393) for x in range(292,338,9)]),(133,116,103),.75)
-    wall_lantern(c,378,541); wall_lantern(c,466,541)
+    # Fascia panels below the exact walkable edge.
+    c.put(c.mask(lambda p: [p.rect(x, PORCH+4, x+14, PORCH+8) for x in range(216, 620, 22)]), (111, 135, 133))
+    wall_lantern(c, 378, 541)
+    wall_lantern(c, 466, 541)
     boardwalk(c, 160, 680, g, RIM)
     boardwalk_ramp(c, 80, RIM, 160, g, RIM)
 
@@ -472,57 +521,178 @@ def telegraph_front(c, k):
 # ---------------------------------------------------------------------------
 
 
+def _inn_basin(c, x, floor, r=8):
+    """Enamel recovery bucket, seen from the side with a small open rim."""
+    ink = (62, 75, 77)
+    c.put(c.mask(lambda p: p.ring(x, floor-19, r-1, 1.2)), ink)  # handle
+    c.put(c.mask(lambda p: p.poly([(x-r, floor-18), (x+r, floor-18),
+                                  (x+r-2, floor-2), (x+r-4, floor),
+                                  (x-r+4, floor), (x-r+2, floor-2)])), ink)
+    c.put(c.mask(lambda p: p.poly([(x-r+2, floor-17), (x+r-2, floor-17),
+                                  (x+r-3, floor-3), (x-r+3, floor-3)])), (173, 198, 194))
+    c.put(c.mask(lambda p: p.ellipse(x, floor-18, r, 2.5)), ink)
+    c.put(c.mask(lambda p: p.ellipse(x, floor-18, r-2, 1.1)), (105, 131, 132))
+    c.put(c.mask(lambda p: p.line([(x-r+4, floor-14), (x-r+5, floor-5)], 1.1)), (226, 232, 211))
+
+
+def _inn_cots(c, centers, floor):
+    """Side-on iron recovery beds, with a folded blanket and real pillow."""
+    ink = (52, 57, 60)
+    metal = (130, 152, 153)
+    linen = (237, 222, 188)
+    # The original cot footprints and floor level are unchanged.
+    c.put(c.mask(lambda p: [p.line([(x-48, floor), (x-48, floor-48),
+                                   (x-45, floor-51), (x-39, floor-51),
+                                   (x-39, floor-24), (x+45, floor-24),
+                                   (x+45, floor-40), (x+49, floor-40),
+                                   (x+49, floor)], 4) for x in centers]), ink)
+    c.put(c.mask(lambda p: [p.rect(x-46, floor-30, x+47, floor-19) for x in centers]), ink)
+    c.put(c.mask(lambda p: [p.rect(x-45, floor-27, x+46, floor-24) for x in centers]), metal)
+    c.put(c.mask(lambda p: [p.line([(x-41, floor-15), (x+43, floor-15)], 2.4) for x in centers]), ink)
+    c.put(c.mask(lambda p: [p.poly([(x-45, floor-36), (x+43, floor-36),
+                                   (x+47, floor-32), (x+46, floor-26),
+                                   (x-46, floor-26), (x-47, floor-32)]) for x in centers]), linen)
+    for x, cloth in zip(centers, ((94, 127, 135), (129, 151, 145), (161, 112, 91), (103, 134, 145))):
+        c.put(c.mask(lambda p: p.poly([(x-16, floor-37), (x+42, floor-37),
+                                      (x+45, floor-33), (x+42, floor-21),
+                                      (x+22, floor-20), (x+6, floor-23),
+                                      (x-16, floor-24)])), scale(cloth, .69))
+        c.put(c.mask(box(x-15, floor-37, x+42, floor-28)), cloth)
+        c.put(c.mask(lambda p: p.line([(x-12, floor-35), (x+39, floor-35)], 1.4)), mix(cloth, linen, .4))
+        c.put(c.mask(lambda p: [p.line([(x+d, floor-30), (x+d-1, floor-24)], 1) for d in (4, 18, 33)]), cloth)
+        c.put(c.mask(box(x-16, floor-37, x-12, floor-25)), mix(cloth, linen, .62))
+    # Rounded pillows, stitched edges, and the iron headboard finials.
+    c.put(c.mask(lambda p: [p.ellipse(x-32, floor-38, 16, 7) for x in centers]), (160, 148, 129))
+    c.put(c.mask(lambda p: [p.ellipse(x-33, floor-40, 15, 6) for x in centers]), linen)
+    c.put(c.mask(lambda p: [p.line([(x-42, floor-38), (x-22, floor-37)], 1) for x in centers]), (209, 192, 161))
+    c.put(c.mask(lambda p: [p.ellipse(x-47, floor-51, 3.5) for x in centers] +
+                            [p.ellipse(x+49, floor-40, 3.0) for x in centers]), metal)
+
+
 def inn_room(c, k):
-    """The recovery ward and its gallery with guest rooms."""
+    """The Lie-Down Inn's recovery ward, desk and accessible gallery.
+
+    All navigable surfaces, sign fields and the door clearances match the
+    existing level. Furniture is rendered as flat front/side elevations.
+    """
     g = 512
     k.ground = g
     wall = c.mask(box(16, 32, 1264, g))
-    stripes = (np.sin((c.x - 16) * math.tau / 18.0) > 0.3).astype(np.float32)
-    c.put(wall, (176, 150, 130))
-    c.put(wall * stripes, (156, 126, 110), 0.8)
-    c.tone(wall * np.clip((c.y - 32) / (g - 32), 0, 1), -0.2)
-    c.put(c.mask(box(16, 360, 1264, 368)), PLANK_DARK)
-    planks(c, None, 16, 368, 1264, g, (120, 84, 60), step=6.0, vertical=True, tag="wainscot")
-    # Windows with the blinds half down.
+    c.put(wall, (190, 167, 137))
+    # Quiet wallpaper, with a narrow repeating stripe and a modest frieze.
+    stripe = (((c.x - 16) % 28) < 2).astype(np.float32)
+    c.put(wall * stripe, (154, 131, 109), .40)
+    c.tone(wall * np.clip((c.y-32)/(g-32), 0, 1), -.10)
+    c.put(c.mask(box(16, 32, 1264, 46)), (94, 71, 53))
+    c.put(c.mask(box(16, 40, 1264, 44)), (224, 199, 159))
+    c.put(c.mask(box(16, 61, 1264, 80)), (133, 113, 88))
+    c.put(c.mask(box(16, 64, 1264, 77)), (170, 158, 122))
+    c.put(c.mask(lambda p: [p.poly([(x-7, 70), (x, 65), (x+7, 70), (x, 75)]) for x in range(30, 1264, 28)]), (211, 187, 144))
+    # Paneled wainscot and baseboards; fewer high-frequency lines than before.
+    c.put(c.mask(box(16, 360, 1264, g)), (106, 79, 58))
+    panels = [(x, min(x+54, 1256)) for x in range(24, 1254, 66)]
+    c.put(c.mask(lambda p: [p.rect(a, 373, b, 499) for a, b in panels]), (72, 53, 43))
+    c.put(c.mask(lambda p: [p.rect(a+3, 377, b-3, 495) for a, b in panels if b-a>8]), (139, 105, 76))
+    c.put(c.mask(lambda p: [p.rect(a+6, 381, b-6, 491) for a, b in panels if b-a>14]), (122, 90, 65))
+    c.put(c.mask(box(16, 360, 1264, 368)), (76, 53, 41))
+    c.put(c.mask(box(16, 360, 1264, 362)), (201, 161, 114))
+    c.put(c.mask(box(16, 501, 1264, 512)), (74, 53, 42))
+    c.put(c.mask(box(16, 501, 1264, 504)), (162, 119, 84))
+    # Keep the left-hand game doorway clear; pilasters organize the ward.
+    for x in (190, 448, 1058):
+        c.put(c.mask(box(x-5, 81, x+5, 360)), (135, 112, 87))
+        c.put(c.mask(box(x-3, 84, x+2, 357)), (207, 185, 150))
+    # Daylight filtered through cloth blinds and sash windows. Keep the
+    # window crown below the rates sign, rather than hiding it behind the sign.
     for cx in (520, 940):
-        k.window(cx, 150, 90, 110, "rect", lit=0.6, frame=(220, 200, 170), tag=("inn_w", cx))
-        c.put(c.mask(box(cx - 45, 150, cx + 45, 200)), (230, 210, 170), 0.9)
-    # The desk, a bell on it, the key board behind it.
-    c.put(c.mask(box(236, g - 64, 364, g)), (96, 62, 40))
-    deck_edge(c, 236, 364, g - 64, (170, 120, 80))
-    c.put(c.mask(lambda p: p.ellipse(340, g - 70, 6, 5)), BRASS)
-    c.put(c.mask(box(250, 220, 350, 300)), (70, 48, 34))
-    c.put(c.mask(lambda p: [p.ellipse(266 + (i % 4) * 22, 240 + (i // 4) * 26, 3) for i in range(12)]), BRASS)
-    c.put(c.mask(box(300, 114, 820, 146)), TIMBER)
-    c.put(c.mask(box(576, 304, 896, 335)), (76, 58, 50))
-    crate(c, 368, 448, 448, g)
+        y = 166
+        shop_window(c, k, cx, y, 90, 110, ("inn_w", cx), trim=(226, 207, 169), lit=.28)
+        c.put(c.mask(box(cx-43, y+2, cx+43, y+51)), (220, 204, 166))
+        c.put(c.mask(lambda p: [p.rect(cx-42, yy, cx+42, yy+1.4) for yy in range(y+9, y+51, 8)]), (182, 162, 130))
+        c.put(c.mask(box(cx-44, y+49, cx+44, y+53)), (140, 118, 89))
+        c.put(c.mask(lambda p: p.line([(cx+37, y+51), (cx+37, y+77)], 1.3)), (116, 89, 66))
+        c.put(c.mask(lambda p: p.ellipse(cx+37, y+79, 2, 3)), (116, 89, 66))
+    # The engine draws the rates and quiet messages: frame, do not duplicate text.
+    signboard(c, 300, 114, 820, 146, (65, 88, 83), (226, 201, 158), "inn_rates", bolts=False)
+    signboard(c, 576, 304, 896, 335, (79, 88, 79), (220, 195, 153), "inn_quiet", bolts=False)
+    # A real key cabinet with numbered pegs (no baked lettering).
+    c.put(c.mask(box(247, 215, 353, 302)), (66, 47, 36))
+    c.put(c.mask(box(251, 219, 349, 298)), (145, 109, 73))
+    c.put(c.mask(box(255, 223, 345, 294)), (88, 67, 48))
+    keys = [(266 + (i%4)*22, 235 + (i//4)*23) for i in range(12)]
+    c.put(c.mask(lambda p: [p.rect(x-6, y-9, x+6, y-5) for x,y in keys]), (212, 188, 146))
+    c.put(c.mask(lambda p: [p.ring(x, y, 3.0, 1.2) for x,y in keys] +
+                            [p.line([(x,y+3),(x,y+13),(x+3,y+13),(x+3,y+10)], 1.5) for x,y in keys]), BRASS)
+    # Reception counter: recessed timber panels, bell, register and lantern.
+    c.put(c.mask(box(236, g-64, 364, g)), (69, 47, 34))
+    c.put(c.mask(box(241, g-57, 359, g-6)), (142, 97, 61))
+    c.put(c.mask(lambda p: [p.rect(x, g-51, x+33, g-13) for x in (247, 283, 319)]), (92, 60, 42))
+    c.put(c.mask(lambda p: [p.rect(x+3, g-48, x+30, g-16) for x in (247, 283, 319)]), (133, 88, 55))
+    c.put(c.mask(box(232, g-65, 368, g-58)), (83, 55, 39))
+    deck_edge(c, 232, 368, g-64, (204, 153, 93))
+    c.put(c.mask(box(316, g-70, 331, g-65)), (178, 154, 116))
+    c.put(c.mask(lambda p: p.line([(318,g-69),(329,g-69)], 1)), (237, 218, 179))
+    c.put(c.mask(lambda p: p.ellipse(340, g-68, 8, 3)), (87, 66, 38))
+    c.put(c.mask(lambda p: p.ellipse(340, g-71, 6, 5)), BRASS)
+    c.put(c.mask(lambda p: p.ellipse(338, g-73, 2, 1.5)), (247, 217, 150))
+    # Lantern shade and base; light is confined to the wall surface.
+    c.light(c.mask(lambda p: p.ellipse(266, g-88, 41, 55), blur=15), GLOW, .24)
+    c.put(c.mask(lambda p: (p.rect(260,g-69,272,g-65), p.rect(264,g-90,268,g-69))), (94, 71, 44))
+    c.put(c.mask(lambda p: p.poly([(260,g-96),(272,g-96),(278,g-82),(254,g-82)])), (104, 81, 52))
+    c.put(c.mask(lambda p: p.poly([(261,g-94),(271,g-94),(275,g-84),(257,g-84)])), (236, 197, 120))
+    # Linen chest: its lid is the exact 448-unit platform.
+    c.put(c.mask(box(368, 448, 448, g)), (71, 51, 38))
+    planks(c, None, 372, 456, 444, g-4, (154, 115, 77), step=9, vertical=True, tag="inn_linen_chest")
+    c.put(c.mask(lambda p: [p.rect(x, 452, x+4, g-2) for x in (372, 440)]), (102, 74, 48))
+    c.put(c.mask(box(368, 448, 448, 455)), (110, 79, 49))
+    deck_edge(c, 368, 448, 448, (219, 174, 110))
+    c.put(c.mask(box(403, 453, 413, 466)), (80, 66, 49))
+    c.put(c.mask(box(405, 455, 411, 461)), BRASS)
+    # Gallery posts behind the cots, with joinery at the ceiling beam.
     for x in (476, 970, 1120):
-        post(c, x, 394, g, 6, TIMBER)
+        c.put(c.mask(box(x-5, 394, x+5, g)), (76, 53, 40))
+        c.put(c.mask(box(x-3, 397, x+1, g-4)), (151, 113, 75))
+        c.put(c.mask(box(x-7, 394, x+7, 400)), (97, 69, 46))
+    # Guest privacy curtains hung on fixed rails. Their folds hang vertically.
     for x in (616, 856):
-        c.put(c.mask(lambda p: p.poly([(x - 13, 397), (x + 9, 397), (x + 20, 472), (x - 8, 472)])), (102, 112, 124))
-        c.put(c.mask(lambda p: p.line([(x - 6, 397), (x + 3, 471)], 1.4)), (154, 163, 172))
-    # The cots: iron frames, grey blankets, a bucket by each.
-    for x in (560, 680, 800, 920):
-        c.put(c.mask(box(x - 50, g - 34, x + 50, g - 24)), (190, 196, 204))
-        c.put(c.mask(lambda p: (p.rect(x - 50, g - 50, x - 46, g), p.rect(x + 46, g - 40, x + 50, g), p.rect(x - 50, g - 24, x + 50, g - 21))), (60, 60, 64))
-        c.put(c.mask(lambda p: p.ellipse(x - 34, g - 38, 12, 6)), (236, 232, 222))
-        c.put(c.mask(lambda p: p.poly([(x + 54, g - 16), (x + 68, g - 16), (x + 66, g), (x + 56, g)])), (150, 150, 146))
-    # The stair, the gallery rail, and the numbered doors upstairs.
+        c.put(c.mask(box(x-20, 396, x+20, 399)), (94, 92, 79))
+        c.put(c.mask(lambda p: p.poly([(x-13,399),(x+9,399),(x+17,471),(x+6,474),(x-10,471)])), (82, 110, 115))
+        c.put(c.mask(lambda p: [p.line([(x+d,400),(x+d+3,470)], 2.5) for d in (-8,0,8)]), (137, 162, 161))
+        c.put(c.mask(lambda p: p.line([(x-10,467),(x+16,469)], 1.3)), (164, 182, 172))
+    _inn_cots(c, (560, 680, 800, 920), g)
+    for x in (622, 742, 862, 947):
+        _inn_basin(c, x, g, 7)
+    # Gallery stairs and landing: maintain all three original walk heights.
     boardwalk(c, 976, 1088, 448, g)
+    # A fitted timber landing, with a solid top at the actual platform.
+    c.put(c.mask(lambda p: [p.rect(x, 454, x+5, g-2) for x in (980, 1030, 1080)]), (86, 61, 43))
+    c.put(c.mask(lambda p: [p.rect(x+1, 456, x+2, g-4) for x in (980, 1030, 1080)]), (188, 145, 93))
+    c.put(c.mask(lambda p: [p.rect(986, yy, 1080, yy+3) for yy in (468, 488)]), (91, 66, 47))
     boardwalk(c, 464, 1264, 384, 397)
-    for x0, x1 in ((484, 946), (1090, 1250)):
-        c.put(c.mask(lambda p: [p.rect(x, 360, x + 2, 384) for x in np.arange(x0, x1 - 1, 14)]), TIMBER)
-        c.put(c.mask(box(x0, 358, x1, 362)), TIMBER)
-    c.put(c.mask(box(686, 352, 790, 357)), PLANK_LIGHT)
+    c.put(c.mask(box(464, 388, 1264, 394)), (109, 78, 50))
+    # Two upstairs guest-room doors. The door frames sit on the gallery.
+    for x in (1130, 1200):
+        c.put(c.mask(box(x-5, 283, x+45, 384)), (80, 57, 41))
+        c.put(c.mask(box(x-2, 286, x+42, 384)), (211, 177, 124))
+        c.put(c.mask(box(x+2, 290, x+38, 384)), (117, 78, 50))
+        c.put(c.mask(lambda p: (p.rect(x+7, 297, x+33, 329), p.rect(x+7, 335, x+33, 376))), (79, 56, 41))
+        c.put(c.mask(lambda p: (p.rect(x+9, 299, x+31, 327), p.rect(x+9, 337, x+31, 374))), (151, 103, 64))
+        c.put(c.mask(lambda p: p.ellipse(x+32, 337, 2.4)), BRASS)
+    # Open approaches at the linen chest and far stair remain visibly open.
+    for xa, xb in ((484, 946), (1090, 1250)):
+        xs = list(np.arange(xa+5, xb-3, 14))
+        c.put(c.mask(lambda p: [p.rect(x, 350, x+3, 384) for x in xs]), (87, 61, 43))
+        c.put(c.mask(lambda p: [p.rect(x, 354, x+1, 379) for x in xs]), (168, 126, 82))
+        c.put(c.mask(box(xa, 348, xb, 353)), (83, 59, 43))
+        c.put(c.mask(box(xa, 348, xb, 350)), (205, 164, 111))
+    # Folded towels on a small linen shelf upstairs.
+    c.put(c.mask(box(686, 352, 790, 357)), (170, 127, 80))
     for x in (694, 782):
         post(c, x, 356, 384, 5, TIMBER)
-    for x, colour in ((694, (100, 124, 144)), (727, (168, 142, 112)), (760, (128, 88, 72))):
-        planks(c, None, x, 340, x + 24, 352, colour, step=4.0, tag=("linen", x))
-    for x in (1130, 1200):
-        c.put(c.mask(box(x, 290, x + 40, 384)), (90, 62, 44))
-        c.put(c.mask(lambda p: p.ellipse(x + 20, 304, 6, 5)), BRASS)
-    # An oil lamp on the desk.
-    lamp_glow(c, 300, g - 84, 50, 0.35)
+    for x, cloth in ((694, (111, 145, 153)), (727, (218, 199, 156)), (760, (157, 106, 87))):
+        c.put(c.mask(box(x, 339, x+24, 352)), scale(cloth, .74))
+        c.put(c.mask(box(x+1, 339, x+23, 343)), cloth)
+        c.put(c.mask(box(x+1, 345, x+23, 348)), cloth)
 
 
 # ---------------------------------------------------------------------------
