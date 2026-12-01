@@ -932,6 +932,14 @@ class SideGoblinGenerator(CharacterGenerator):
         def tones(near: bool):
             return DIR.limb_tones(pal,near,turn_yaw)
 
+        weapon_side = lay['weapon_side']
+        support_side = lay['support_side']
+
+        def limb_side(side: str) -> str:
+            if not anatomical_tracks:
+                return side
+            return "right" if side == weapon_side else "left"
+
         def limb_items(a, b, c, l1, l2, radii, fill, shade, name, wraps=False, sleeve=None, root_join_radius=0.):
             r0, r1, r2 = (r * limb for r in radii)
             arm = name.endswith('_arm')
@@ -945,17 +953,16 @@ class SideGoblinGenerator(CharacterGenerator):
         def leg(side: str) -> None:
             hip, knee, ankle, planted = lay[f"{side}_leg"]
             near = side == "near"
-            items = limb_items(hip, knee, ankle, spec.leg_upper, spec.leg_lower, (2.7, 1.9, 1.6), *tones(near), f"{side}_leg")
+            anatomical_side = limb_side(side)
+            items = limb_items(hip, knee, ankle, spec.leg_upper, spec.leg_lower, (2.7, 1.9, 1.6), *tones(near), f"{anatomical_side}_leg")
             # A planted foot lies flat on the ground; one in the air follows its shin.
             tilt = lay[f"{side}_heel"] if planted else (math.degrees(math.atan2(ankle[1] - knee[1], ankle[0] - knee[0])) - 90.0) * 0.6
             at = (ankle[0], min(ankle[1], ground_y - 3.6 * Sk)) if planted else ankle
             foot = DIR.foot(painter,Sk,near,turn_yaw) if turn_yaw else painter.foot(Sk,near)
-            items.append((foot, at, tilt, f"{side}_foot"))
+            items.append((foot, at, tilt, f"{anatomical_side}_foot"))
             group(items)
 
         supporting = spec.held_item.lower() == "hammer" and p.wpn > .5 and p.grip > .01
-        weapon_side = lay['weapon_side']
-        support_side = lay['support_side']
         other_side = lay["other_side"]
         cross = (p.fz >= .5 and (not other_side or support_side == "far")) or supporting
 
@@ -975,16 +982,14 @@ class SideGoblinGenerator(CharacterGenerator):
             if near and look['outfit'] not in ('tunic','host','bard'):
                 safe = max(0.,DIR.shoulder_clearance(chest,side)-.4)
                 join = math.floor(4*min(safe,2.3*limb+LOOK.OW+1.))/4
+            anatomical_side = limb_side(side)
             segments = limb_items(shoulder, elbow, hand, spec.arm_upper, spec.arm_lower,
-                                  (2.3, 1.7, 1.5), *tones(near), f"{side}_arm",
+                                  (2.3, 1.7, 1.5), *tones(near), f"{anatomical_side}_arm",
                                   wraps="wraps" in look["gear"], sleeve=sleeve,
                                   root_join_radius=join)
             turn = p.wa if ((side==weapon_side and p.wpn > .5) or (side==support_side and supporting)) else segments[-1][2]
             piece = DIR.hand(painter,Sk,near,turn_yaw) if turn_yaw or other_side else painter.hand(Sk,near)
-            hand_name = side
-            if anatomical_tracks:
-                hand_name = "right" if side == weapon_side else "left"
-            fist = (piece, hand, turn, f"{hand_name}_hand")
+            fist = (piece, hand, turn, f"{anatomical_side}_hand")
             return segments, fist
 
         far, far_hand = arm_items("far")

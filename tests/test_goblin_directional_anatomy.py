@@ -111,6 +111,14 @@ def test_turn_row_publishes_parts(target,cfg):
             by_track = {draw.track: draw for draw in frame}
             assert by_track['right_hand'].at == pytest.approx(by_track['weapon'].at)
             assert 'left_hand' in by_track
+            for side in ('right', 'left'):
+                assert {f'{side}_foot', f'{side}_leg_upper', f'{side}_arm_upper'} <= by_track.keys()
+    opposite_draws = book.clips['turnaround~mirrored'][1]
+    for a, b in zip(draws, reversed(opposite_draws)):
+        feet = {draw.track: draw.at for draw in a if draw.track in ('right_foot', 'left_foot')}
+        for draw in b:
+            if draw.track in feet:
+                assert feet[draw.track] == pytest.approx((draw.at[0] + left_to_right, draw.at[1]))
 
 
 def test_front_limb_depth_is_not_skin_identity():
