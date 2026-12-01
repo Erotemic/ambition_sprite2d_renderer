@@ -30,6 +30,10 @@ class PartPlacement:
         angle = self.degrees if degrees is None else self.degrees + degrees
         return PartPlacement(name, self.point(offset), angle, self.name)
 
+    def release(self, displacement: Point = (0., 0.), *, turn: float = 0.) -> PartPlacement:
+        """Place this track in world space from its launch position."""
+        return PartPlacement(self.name, add(self.at, displacement), self.degrees + turn)
+
     def scope(self, draw):
         """Open a local paint scope with this position, angle and parent."""
         return draw.part(self.name, self.at, self.degrees, parent=self.parent)

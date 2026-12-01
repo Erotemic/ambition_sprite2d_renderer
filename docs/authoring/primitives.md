@@ -308,6 +308,14 @@ the floor. In-betweens use the mount when both poses use the same
 parent. Between different mounts, the track moves in world space
 in one draw. The staff's local paint pivot stays at its foot.
 
+Use `Person.side_grip_at` to get the hand frame at a release pose.
+Call `PartPlacement.release` on the held placement with the sampled
+world displacement from launch. Use the returned placement for the
+part and attach its effects to it. Anne's Voyager record and Marie's
+toss use the same launch method. Anne's
+`render_pose("voyager_cast", index, count, record_phase=phase)`
+can advance the record and its wake with the body pose held fixed.
+
 Pass `resample_local=True` to `shape_rig.place` for rigid local art
 that must use one atlas raster at all positions and angles. This
 includes the straight pose with zero rotation.

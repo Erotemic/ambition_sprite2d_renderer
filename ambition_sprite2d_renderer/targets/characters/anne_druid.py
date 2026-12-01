@@ -37,6 +37,8 @@ import math
 from typing import List
 
 from ...authoring.part_hierarchy import PartPlacement
+from ...authoring.rig import clamp
+from ...authoring.scalar_tracks import Channel, Clip
 from ._ai_era_kit import OUTLINE, WHITE, RGBA, angle, lerp, mix, pin, turned
 from . import _person_rig as R
 from ._person_rig import Build, MountedStamp, Person, Stamp, loop, shot
@@ -337,7 +339,7 @@ def _staff(length: int = 62):
 PLANTED_STAFF_ROWS = ("cosmic_garden", "taunt", "block")
 STAFF_ROWS = ("pulsar_beacon", *PLANTED_STAFF_ROWS)
 X.articulated_arms = True
-X.additional_tween_rows = ("pulsar_beacon", "cosmic_garden")
+X.additional_tween_rows = ("pulsar_beacon", "cosmic_garden", "voyager_cast")
 
 
 def _cloak(ctx) -> List[Stamp]:
@@ -691,6 +693,35 @@ def _spark(size: float):
     return K.piece(("anne_spark", size), paint)
 
 
+VOYAGER_RELEASE_PHASE = 4 / 9
+# Measure the flight path from the grip at release.
+VOYAGER_FLIGHT = Clip(loop=False, channels={
+    "x": Channel((VOYAGER_RELEASE_PHASE, 0.), (5 / 9, 28.254), (6 / 9, 36.335), (7 / 9, 44.416),
+                 (8 / 9, 46.891), (1., 24.857), default_ease="linear"),
+    "y": Channel((VOYAGER_RELEASE_PHASE, 0.), (5 / 9, -15.041), (6 / 9, -20.294), (7 / 9, -25.547),
+                 (8 / 9, -27.059), (1., -11.633), default_ease="linear"),
+})
+
+
+def _held_record(grip: PartPlacement) -> PartPlacement:
+    return grip.attach("record", offset=(3., 1.), degrees=-grip.degrees)
+
+
+def _voyager_stamps(ctx, phase: float) -> List[Stamp]:
+    phase = clamp(phase, 0., 1.)
+    steps = max(1, ctx.n - 1)
+    art = _record(7.0, round(60 * phase * steps))
+    if phase <= VOYAGER_RELEASE_PHASE:
+        return [MountedStamp(art, _held_record(ctx.near_grip))]
+
+    launch = _held_record(X.side_grip_at("voyager_cast", VOYAGER_RELEASE_PHASE * steps, ctx.n))
+    motion = VOYAGER_FLIGHT.sample(phase)
+    record = launch.release((motion["x"], motion["y"]))
+    t = (phase - VOYAGER_RELEASE_PHASE) / (1. - VOYAGER_RELEASE_PHASE)
+    wake = record.attach("record_wake", offset=(-6. - 10. * t, 6. + 8. * t))
+    return [MountedStamp(art, record), MountedStamp(_spark(3.0), wake)]
+
+
 def _effects(ctx) -> List[Stamp]:
     out: List[Stamp] = []
     anim, i, u = ctx.anim, ctx.i, ctx.u
@@ -713,7 +744,7 @@ def _effects(ctx) -> List[Stamp]:
             out.append(MountedStamp(_spark(3.0 + (i % 2)), spark))
     if anim == "golden_record_guard":
         mid = ((ctx.hand[0] + ctx.far_hand[0]) / 2.0 + 6.0, (ctx.hand[1] + ctx.far_hand[1]) / 2.0)
-        out.append((_record(12.0, 45 * i), mid, "record", 0.0))
+        out.append(MountedStamp(_record(12.0, 45 * i), PartPlacement("record", mid)))
     elif anim == "whale_song" and 0.2 <= u <= 0.9:
         out.append((_waves(1 + i % 3), (ctx.head[0] + 16.0, ctx.head[1] + 4.0), "song", 0.0))
         if u >= 0.45:
@@ -725,12 +756,7 @@ def _effects(ctx) -> List[Stamp]:
             if h >= 4:
                 out.append((_sprout(h, grow > 0.8), pin((ctx.far_hand[0] + dx - 4.0, ctx.ground - 1.0)), f"sprout_{k}", 0.0))
     elif anim == "voyager_cast":
-        if u < 0.45:
-            out.append((_record(7.0, 60 * i), (ctx.hand[0] + 3.0, ctx.hand[1] + 1.0), "record", 0.0))
-        else:
-            t = (u - 0.45) / 0.55
-            out.append((_record(7.0, 60 * i), (ctx.hand[0] + 10.0 + 40.0 * t, ctx.hand[1] - 8.0 - 26.0 * t), "record", 0.0))
-            out.append((_spark(3.0), (ctx.hand[0] + 4.0 + 30.0 * t, ctx.hand[1] - 2.0 - 18.0 * t), "spark", 0.0))
+        out.extend(_voyager_stamps(ctx, getattr(ctx, "record_phase", u)))
     elif anim == "celebrate":
         out.append((_spark(4.0), (ctx.head[0] - 24.0, ctx.head[1] - 22.0), "spark_0", 0.0))
         out.append((_spark(3.0), (ctx.head[0] + 28.0, ctx.head[1] - 20.0), "spark_1", 0.0))
@@ -740,6 +766,16 @@ def _effects(ctx) -> List[Stamp]:
 
 
 X.effects = _effects
+
+
+def render_pose(animation: str, index: int, count: int, *, record_phase: float | None = None):
+    """Paint one pose. Use a separate phase for the Voyager record."""
+    if record_phase is None or animation != "voyager_cast":
+        return X.render_frame(animation, index, count)
+    ctx = X.frame_context(animation, index, count)
+    ctx.record_phase = record_phase
+    return X.paint_pose(ctx)
+
 
 # Her dialogue portraits: the painted ones of the sheet before this.
 PORTRAIT_SIZE = (192, 192)

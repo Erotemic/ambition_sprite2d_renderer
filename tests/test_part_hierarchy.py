@@ -79,6 +79,27 @@ def test_local_sampling_keeps_a_raster_as_it_passes_through_zero_turn():
     assert [draw.at[0] for draw in draws] == [-8.5, -8, -7.5]
 
 
+def test_voyager_preview_releases_the_record_without_moving_its_launch():
+    from ambition_sprite2d_renderer.targets.characters import anne_druid as anne
+
+    def sample(body, phase):
+        with recorded_paint(paint=False) as record:
+            frame = anne.render_pose("voyager_cast", body, 10, record_phase=phase)
+        return {draw.name: draw for draw in record.ops_for(frame)}
+
+    launch = sample(4, anne.VOYAGER_RELEASE_PHASE)
+    released = sample(4, anne.VOYAGER_RELEASE_PHASE + 1e-7)
+    assert launch["record"].parent == "near_hand"
+    assert released["record"].parent is None
+    assert math.dist(launch["record"].world, released["record"].world) < 1e-4
+
+    throw, recovery = sample(4, 0.8), sample(9, 0.8)
+    assert throw["near_hand"].world != recovery["near_hand"].world
+    assert throw["record"].world == recovery["record"].world
+    assert throw["record_wake"].world == recovery["record_wake"].world
+    assert recovery["record_wake"].parent == "record"
+
+
 def _fixture():
     parts = [PartRaster('a', Image.new('RGBA', (2, 2), 'red'), (1, 1)),
              PartRaster('b', Image.new('RGBA', (3, 3), 'blue'), (1, 1))]

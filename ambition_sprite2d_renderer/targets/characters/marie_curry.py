@@ -458,6 +458,7 @@ def _blob(radius: float):
 
 
 LADLE_LIFT = Channel((1 / 6, 0.0), (1 / 3, 1.0))
+BLOB_RELEASE_PHASE = 0.55
 
 
 def _ladle_stamp(ctx, pot, phase: float) -> MountedStamp:
@@ -487,9 +488,12 @@ def _effects(ctx) -> List[Stamp]:
         out.append((_pot(level), pot, "pot", 0.0))
         motes((pot[0], pot[1] - 4.0), 3)
         out.append(_ladle_stamp(ctx, pot, getattr(ctx, "ladle_phase", u)))
-        if anim == "toss" and u >= 0.55:
-            t = (u - 0.55) / 0.45
-            out.append((_blob(4.0), (ctx.hand[0] + 16.0 + 34.0 * t, ctx.hand[1] - 6.0 - 26.0 * math.sin(t * math.pi) + 14.0 * t), "blob", 40.0 * t))
+        if anim == "toss" and u >= BLOB_RELEASE_PHASE:
+            t = (u - BLOB_RELEASE_PHASE) / (1.0 - BLOB_RELEASE_PHASE)
+            grip = X.side_grip_at("toss", BLOB_RELEASE_PHASE * max(1, ctx.n - 1), ctx.n)
+            launch = grip.attach("blob", offset=R.turned((16., -6.), -grip.degrees), degrees=-grip.degrees)
+            blob = launch.release((34.0 * t, -26.0 * math.sin(t * math.pi) + 14.0 * t), turn=40.0 * t)
+            out.append(MountedStamp(_blob(4.0), blob))
     elif anim in ("interact", "taunt") and 0.25 <= u:
         out.append((_haze(8.0 + (i % 2)), (ctx.hand[0] + 1.0, ctx.hand[1] - 6.0), "haze", 0.0))
         # Set the vial upright in the hand's frame.

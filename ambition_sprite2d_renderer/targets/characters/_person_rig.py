@@ -1743,6 +1743,17 @@ class Person:
         was, a socket on a hand)."""
         return self._side_joints(self.full(pose))[0 if near else 1]
 
+    @staticmethod
+    def _hand_frame(pose: Pose, elbow: Point, wrist: Point, near: bool) -> PartPlacement:
+        name, turn = ("near_hand", "nht") if near else ("far_hand", "fht")
+        return PartPlacement(name, wrist, angle(elbow, wrist) + float(pose[turn]))  # type: ignore[arg-type]
+
+    def side_grip_at(self, anim: str, index: float, count: int, *, near: bool = True) -> PartPlacement:
+        """Get the hand frame at another sample of a side-view row."""
+        pose = self.full(self.poses[anim](index, count))
+        _, elbow, wrist = self._side_joints(pose)[0 if near else 1]
+        return self._hand_frame(pose, elbow, wrist, near)
+
     def _side_joints(self, pose: Pose):
         b, U = self.b, self.U
         rot = float(pose["rot"])  # type: ignore[arg-type]
@@ -1825,8 +1836,8 @@ class Person:
         turn = lean * 0.35 + tilt + rot
         head = W(head_local)
         throat = turned(b.throat, lean * 0.35 + tilt)
-        near_grip = PartPlacement("near_hand", n_wr, angle(n_el, n_wr) + float(pose["nht"]))  # type: ignore[arg-type]
-        far_grip = PartPlacement("far_hand", f_wr, angle(f_el, f_wr) + float(pose["fht"]))  # type: ignore[arg-type]
+        near_grip = self._hand_frame(pose, n_el, n_wr, near=True)
+        far_grip = self._hand_frame(pose, f_el, f_wr, near=False)
         return SimpleNamespace(
             anim=anim, i=i, n=n, u=shot(i, n), phase=math.tau * i / max(1, n), pose=pose, hip=W(hip), neck=W(neck_local), head=head, hand=n_wr,
             far_hand=f_wr, elbow=n_el, far_elbow=f_el, shoulder=n_sh, far_shoulder=f_sh, foot=n_an, far_foot=f_an, knee=n_kn, far_knee=f_kn,
