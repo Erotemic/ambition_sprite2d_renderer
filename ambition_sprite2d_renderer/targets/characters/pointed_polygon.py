@@ -329,7 +329,7 @@ def _sample_times(prepared: PreparedCharacterMotion, animation: str, frame_count
         raise ValueError(
             f"{animation}: requested {frame_count} publication frames, source declares {clip.frame_count}"
         )
-    return [round(i * clip.frame_duration_ms / 1000.0 / max(clip.duration_s, 1e-9), 9) for i in range(frame_count)]
+    return [clip.frame_phase(i) for i in range(frame_count)]
 
 
 def _raw_clip(prepared, doc, animation, frame_count, padding) -> list:

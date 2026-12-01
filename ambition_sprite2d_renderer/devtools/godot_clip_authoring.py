@@ -956,7 +956,7 @@ def render_clip_preview(
         durations = tuple(sample.duration_s for sample in plan.samples)
 
     normalized_times = tuple(
-        round(at_s / max(clip.duration_s, 1e-9), 9) for at_s in sample_times
+        clip.phase_at(at_s) for at_s in sample_times
     )
     padding = doc.measure_render_padding(
         ((clip_id, normalized) for normalized in normalized_times),

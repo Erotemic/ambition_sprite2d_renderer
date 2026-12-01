@@ -99,7 +99,7 @@ class AuthoredSwingFighter:
     def _sample_times(self, animation: str, frame_count: int) -> list[float]:
         clip = self.prepared().library.clips[animation]
         return [
-            round(i * clip.frame_duration_ms / 1000.0 / max(clip.duration_s, 1e-9), 9)
+            clip.frame_phase(i)
             for i in range(frame_count)
         ]
 
@@ -154,8 +154,7 @@ class AuthoredSwingFighter:
         for animation, frame_count, _ms in self.doc().rows():
             clip = prepared.library.clips[animation]
             for i in range(frame_count):
-                at_s = i * clip.frame_duration_ms / 1000.0
-                samples.append((animation, round(at_s / max(clip.duration_s, 1e-9), 9)))
+                samples.append((animation, clip.frame_phase(i)))
         pose = self.doc().measure_render_padding(samples, margin=4)
         # ⛔ AND THE EFFECT REACHES FURTHER THAN THE POSE. A smash's plume opens
         # well past the fist that throws it; measure the poses alone and the

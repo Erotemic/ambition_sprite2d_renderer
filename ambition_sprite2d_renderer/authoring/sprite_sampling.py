@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import math
 from typing import Sequence
 
-from .motion_evaluation import sample_clip_state
+from .motion_evaluation import lerp_pose_state, sample_clip_state
 from .motion_ir import ClipDefinition, PreparedCharacterMotion, PoseState, Transform2D
 
 _EPS = 1e-8
@@ -211,44 +211,6 @@ def _probe_times(
     return tuple(sorted(probes))
 
 
-def _lerp_transform(a: Transform2D, b: Transform2D, u: float) -> Transform2D:
-    return Transform2D(
-        position=(
-            a.position[0] + (b.position[0] - a.position[0]) * u,
-            a.position[1] + (b.position[1] - a.position[1]) * u,
-        ),
-        # Keep authored winding literal here.  The comparison below reduces the
-        # final visual orientation modulo 360, but the approximating motion
-        # itself follows the same unwrapped scalar convention as the IR.
-        rotation_deg=a.rotation_deg + (b.rotation_deg - a.rotation_deg) * u,
-        scale=(
-            a.scale[0] + (b.scale[0] - a.scale[0]) * u,
-            a.scale[1] + (b.scale[1] - a.scale[1]) * u,
-        ),
-    )
-
-
-def _lerp_state(a: PoseState, b: PoseState, u: float) -> PoseState:
-    bone_ids = set(a.bones) | set(b.bones)
-    parameter_ids = set(a.parameters) | set(b.parameters)
-    return PoseState(
-        root=_lerp_transform(a.root, b.root, u),
-        bones={
-            bone_id: _lerp_transform(
-                a.bones.get(bone_id, Transform2D()),
-                b.bones.get(bone_id, Transform2D()),
-                u,
-            )
-            for bone_id in bone_ids
-        },
-        parameters={
-            name: a.parameters.get(name, 0.0)
-            + (b.parameters.get(name, 0.0) - a.parameters.get(name, 0.0)) * u
-            for name in parameter_ids
-        },
-    )
-
-
 def _interval_error(
     prepared: PreparedCharacterMotion,
     clip: ClipDefinition,
@@ -265,7 +227,7 @@ def _interval_error(
     span = max(end - start, _EPS)
     for at_s in _probe_times(clip, start, end, profile):
         u = (at_s - start) / span
-        approximation = _lerp_state(start_state, end_state, u)
+        approximation = lerp_pose_state(start_state, end_state, u)
         ratio, joint, rotation = pose_visual_error(
             prepared, approximation, _state(prepared, clip, at_s), profile
         )

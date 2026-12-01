@@ -17,7 +17,8 @@ from PIL import Image, ImageDraw
 
 from ...authoring.surface_gait import sample_step
 from ...authoring.sheet_build import build_sheet
-from ...authoring.skeleton import Channel, rotate_point, two_bone_ik_points
+from ...authoring.scalar_tracks import Channel
+from ...authoring.skeleton import rotate_point, two_bone_ik_points
 from ...authoring.rig import add, clamp, lerp, smoothstep, vec
 from ...core.draw import resize_transparent_sprite, rgba
 from ...core.measure import body_metrics_for_box

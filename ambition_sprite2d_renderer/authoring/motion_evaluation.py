@@ -8,9 +8,8 @@ the meaning of a clip.
 from __future__ import annotations
 
 from dataclasses import replace
-import math
 import re
-from typing import Iterable, Sequence
+from typing import Iterable
 
 from .motion_ir import (
     ClipDefinition,
@@ -20,72 +19,8 @@ from .motion_ir import (
     ScalarTrack,
     Transform2D,
 )
-
-_EPS = 1e-9
-
-
-def _ease(name: str, u: float) -> float:
-    u = max(0.0, min(1.0, float(u)))
-    if name == "linear":
-        return u
-    if name == "smooth":
-        return u * u * (3.0 - 2.0 * u)
-    if name == "in":
-        return u * u * u
-    if name == "out":
-        return 1.0 - (1.0 - u) ** 3
-    if name == "sine":
-        return 0.5 - 0.5 * math.cos(math.pi * u)
-    if name == "hold":
-        return 1.0 if u >= 1.0 - _EPS else 0.0
-    raise ValueError(f"unsupported motion interpolation {name!r}")
-
-
-def _lerp(a: float, b: float, u: float) -> float:
-    return float(a) + (float(b) - float(a)) * float(u)
-
-
-def _segment_sample(
-    keys: Sequence[tuple[float, float, str]],
-    at_s: float,
-    *,
-    duration_s: float,
-    loop: bool,
-) -> float:
-    """Sample scalar keys whose interpolation labels the segment into each key."""
-
-    if not keys:
-        raise ValueError("cannot sample an empty key sequence")
-    if len(keys) == 1:
-        return float(keys[0][1])
-
-    if loop:
-        t = float(at_s) % duration_s
-        first_t, first_v, first_interp = keys[0]
-        last_t, last_v, _last_interp = keys[-1]
-        if t < first_t or t >= last_t:
-            span = (duration_s - last_t) + first_t
-            if span <= _EPS:
-                return float(first_v)
-            u = ((t - last_t) % duration_s) / span
-            return _lerp(last_v, first_v, _ease(first_interp, u))
-    else:
-        t = max(0.0, min(float(at_s), duration_s))
-        if t <= keys[0][0] + _EPS:
-            return float(keys[0][1])
-        if t >= keys[-1][0] - _EPS:
-            return float(keys[-1][1])
-
-    for index in range(len(keys) - 1):
-        ta, va, _ia = keys[index]
-        tb, vb, ib = keys[index + 1]
-        if ta - _EPS <= t <= tb + _EPS:
-            span = tb - ta
-            if span <= _EPS:
-                return float(vb)
-            u = (t - ta) / span
-            return _lerp(va, vb, _ease(ib, u))
-    return float(keys[-1][1])
+from .rig import lerp, lerp_tuple
+from .scalar_tracks import Channel, Key, sample_key_span
 
 
 def _transform_component(transform: Transform2D, component: str) -> float:
@@ -151,23 +86,41 @@ def state_with_target_value(state: PoseState, target: str, value: float) -> Pose
 
 
 def sample_scalar_track(track: ScalarTrack, at_s: float, *, duration_s: float, loop: bool) -> float:
-    keys = [(key.at_s, key.value, key.interpolation) for key in track.keys]
-    return _segment_sample(keys, at_s, duration_s=duration_s, loop=loop)
+    keys = [(key.at_s / duration_s, key.value, key.interpolation) for key in track.keys]
+    return Channel(*keys).sample(at_s / duration_s, loop)
 
 
-def _pose_value_keys(
-    library: MotionLibrary,
-    clip: ClipDefinition,
-    target: str,
-) -> list[tuple[float, float, str]]:
-    return [
-        (
-            key.at_s,
-            state_target_value(library.resolve_pose_key(key), target),
-            key.interpolation,
-        )
-        for key in clip.pose_keys
-    ]
+def _lerp_transform(a: Transform2D, b: Transform2D, weight: float) -> Transform2D:
+    return Transform2D(
+        position=lerp_tuple(a.position, b.position, weight),
+        rotation_deg=lerp(a.rotation_deg, b.rotation_deg, weight),
+        scale=lerp_tuple(a.scale, b.scale, weight),
+    )
+
+
+def lerp_pose_state(
+    a: PoseState,
+    b: PoseState,
+    weight: float,
+    *,
+    bone_ids: Iterable[str] = (),
+    parameter_names: Iterable[str] = (),
+) -> PoseState:
+    """Blend local deltas. Keep rotation winding and fill missing deltas from rest."""
+    bones = a.bones.keys() | b.bones.keys() | set(bone_ids)
+    parameters = a.parameters.keys() | b.parameters.keys() | set(parameter_names)
+    rest = Transform2D()
+    return PoseState(
+        root=_lerp_transform(a.root, b.root, weight),
+        bones={
+            name: _lerp_transform(a.bones.get(name, rest), b.bones.get(name, rest), weight)
+            for name in sorted(bones)
+        },
+        parameters={
+            name: lerp(a.parameters.get(name, 0.0), b.parameters.get(name, 0.0), weight)
+            for name in sorted(parameters)
+        },
+    )
 
 
 def sample_pose_backbone(
@@ -177,49 +130,26 @@ def sample_pose_backbone(
     *,
     bone_ids: Iterable[str] | None = None,
 ) -> PoseState:
-    """Evaluate just the whole-body pose-key backbone of a clip."""
-
+    """Evaluate a whole-body pose from one pair of keys and one blend weight."""
     if not clip.pose_keys:
         return PoseState()
-    states = [library.resolve_pose_key(key) for key in clip.pose_keys]
+    keys = [
+        Key.with_ease(
+            clip.phase_at(key.at_s), library.resolve_pose_key(key), key.interpolation
+        )
+        for key in clip.pose_keys
+    ]
+    keys.sort(key=lambda key: key.t)
     bones = set(bone_ids or ())
-    for state in states:
-        bones.update(state.bones)
     parameters: set[str] = set()
-    for state in states:
-        parameters.update(state.parameters)
+    for key in keys:
+        bones.update(key.value.bones)
+        parameters.update(key.value.parameters)
 
-    def sample(target: str) -> float:
-        return _segment_sample(
-            _pose_value_keys(library, clip, target),
-            at_s,
-            duration_s=clip.duration_s,
-            loop=clip.loop,
-        )
-
-    root = Transform2D(
-        position=(sample("root.position.x"), sample("root.position.y")),
-        rotation_deg=sample("root.rotation_deg"),
-        scale=(sample("root.scale.x"), sample("root.scale.y")),
+    before, after, weight = sample_key_span(keys, clip.phase_at(at_s), clip.loop)
+    return lerp_pose_state(
+        before.value, after.value, weight, bone_ids=bones, parameter_names=parameters
     )
-    bone_states = {
-        bone_id: Transform2D(
-            position=(
-                sample(f"bone.{bone_id}.position.x"),
-                sample(f"bone.{bone_id}.position.y"),
-            ),
-            rotation_deg=sample(f"bone.{bone_id}.rotation_deg"),
-            scale=(
-                sample(f"bone.{bone_id}.scale.x"),
-                sample(f"bone.{bone_id}.scale.y"),
-            ),
-        )
-        for bone_id in sorted(bones)
-    }
-    parameter_values = {
-        name: sample(f"parameter.{name}") for name in sorted(parameters)
-    }
-    return PoseState(root=root, bones=bone_states, parameters=parameter_values)
 
 
 def sample_clip_state(
@@ -288,6 +218,7 @@ def effective_scalar_track(
 
 __all__ = [
     "effective_scalar_track",
+    "lerp_pose_state",
     "pose_backbone_track",
     "sample_clip_state",
     "sample_pose_backbone",

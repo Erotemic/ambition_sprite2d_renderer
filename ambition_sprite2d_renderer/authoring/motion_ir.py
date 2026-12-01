@@ -34,6 +34,8 @@ import re
 from typing import Any, Iterable, Mapping, Sequence
 import xml.etree.ElementTree as ET
 
+from .scalar_tracks import INTERPOLATIONS
+
 Point = tuple[float, float]
 
 SVG_RIG_SCHEMA = "ambition-svg-rig-v1"
@@ -666,6 +668,14 @@ class ClipDefinition:
             out["markers"] = [marker.to_dict() for marker in self.markers]
         return out
 
+    def phase_at(self, at_s: float) -> float:
+        """Convert motion time in seconds to the rig's phase."""
+        return at_s / self.duration_s
+
+    def frame_phase(self, index: int) -> float:
+        """Get the phase for a frame at the publication cadence."""
+        return self.phase_at(index * self.frame_duration_ms / 1000.0)
+
     @property
     def animation_span_s(self) -> float:
         if self.loop:
@@ -729,7 +739,6 @@ class MotionLibrary:
 
     def validate(self, rig: RigDefinition | None = None) -> list[str]:
         errors: list[str] = []
-        allowed_interpolation = {"linear", "smooth", "in", "out", "sine", "hold"}
         rig_bones = set(rig.bone_by_id) if rig is not None else None
 
         def validate_state(label: str, state: PoseState) -> None:
@@ -766,7 +775,7 @@ class MotionLibrary:
                 last = key.at_s
                 if key.at_s < -_EPS or key.at_s > clip.duration_s + _EPS:
                     errors.append(f"clip {clip.id!r} key at {key.at_s} lies outside duration")
-                if key.interpolation not in allowed_interpolation:
+                if key.interpolation not in INTERPOLATIONS:
                     errors.append(
                         f"clip {clip.id!r} uses unsupported interpolation {key.interpolation!r}"
                     )
@@ -800,7 +809,7 @@ class MotionLibrary:
                         errors.append(
                             f"clip {clip.id!r} track {track.target!r} key at {key.at_s} lies outside duration"
                         )
-                    if key.interpolation not in allowed_interpolation:
+                    if key.interpolation not in INTERPOLATIONS:
                         errors.append(
                             f"clip {clip.id!r} track {track.target!r} uses unsupported interpolation {key.interpolation!r}"
                         )
@@ -1109,7 +1118,7 @@ def _target_to_legacy_channel(target: str) -> str:
 
 
 def _legacy_ease(name: str) -> str:
-    if name not in {"linear", "smooth", "in", "out", "sine", "hold"}:
+    if name not in INTERPOLATIONS:
         raise ValueError(f"legacy RigDocument projection cannot represent interpolation {name!r}")
     return name
 
@@ -1196,8 +1205,7 @@ class PreparedCharacterMotion:
                 # separate publication concern, so the compatibility projection
                 # normalizes every key against duration_s rather than against the
                 # old frame-count/frame-duration sampling table.
-                t = pose_key.at_s / max(clip.duration_s, 1e-9)
-                t = max(0.0, min(1.0, t))
+                t = clip.phase_at(pose_key.at_s)
                 ease = _legacy_ease(pose_key.interpolation)
                 resolved_keys.append((t, ease, state))
                 parameter_channels.update(state.parameters)
@@ -1231,7 +1239,7 @@ class PreparedCharacterMotion:
                 values.update(state.parameters)
                 for channel in channel_keys:
                     channel_keys[channel].append(
-                        [_round(t, 9), _round(values.get(channel, 0.0)), ease]
+                        [t, _round(values.get(channel, 0.0)), ease]
                     )
 
             for track in clip.tracks:
@@ -1239,9 +1247,9 @@ class PreparedCharacterMotion:
                 track_scale = scale if _position_axis(track.target) is not None else 1.0
                 keys: list[list[Any]] = []
                 for key in track.keys:
-                    t = key.at_s / max(clip.duration_s, 1e-9)
+                    t = clip.phase_at(key.at_s)
                     value = key.value * track_scale
-                    keys.append([_round(t, 9), _round(value), _legacy_ease(key.interpolation)])
+                    keys.append([t, _round(value), _legacy_ease(key.interpolation)])
                 channel_keys[channel] = keys
 
             data["clips"][clip_name] = {

@@ -226,6 +226,12 @@ it also does not reduce every animation to unrelated property channels. A pose
 backbone and independent scalar tracks are evaluated together at arbitrary
 `at_s`; sprite frames are selected later by a publication backend.
 
+A key's interpolation sets how its preceding segment arrives at the key.
+A `hold` keeps the preceding value until the key time. The first key's
+interpolation applies across a loop boundary. The editor evaluation and rig
+projection use the same phase conversion and key sampler. The projection
+keeps the precision of the key times.
+
 `markers` are optional named animation synchronization hints. They are not
 fighter gameplay timing authority.
 

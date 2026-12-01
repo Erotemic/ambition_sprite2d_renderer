@@ -9,10 +9,6 @@ The pieces, smallest to largest:
 - [`two_bone_ik`] — analytic two-segment IK (knees / elbows). Authoring leg
   motion as *foot trajectories* and letting IK place the knees is what keeps
   feet from sliding, which hand-tuned joint angles cannot guarantee.
-- [`Channel`] / [`Clip`] — scalar keyframe tracks with per-key easing and
-  loop wrapping. A clip samples every channel at normalized time ``t`` into a
-  flat ``{name: value}`` dict; by convention names matching bones become pose
-  angles and everything else is a free parameter for the part painters.
 - [`Rig`] / [`PartCtx`] — z-ordered part painters bound to bones. A part is
   a function drawing in bone-local coordinates via the ctx helpers, so it
   inherits its bone's motion for free.
@@ -30,16 +26,15 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union
+from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
-from .rig import add, clamp, ease_in_out_sine, ease_out_cubic, lerp, rotate_point, smoothstep, two_bone_ik, two_bone_ik_points, vec
+from .rig import add, clamp, rotate_point, two_bone_ik, two_bone_ik_points, vec
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 Point = Tuple[float, float]
 Color = Tuple[int, int, int, int]
-EaseFn = Callable[[float], float]
 
 
 # ---- Bones -------------------------------------------------------------------
@@ -137,117 +132,6 @@ class Skeleton:
         b = self.bones[name]
         parent_angle = world[b.parent].angle if b.parent else root_angle
         return world_deg - parent_angle - b.rest_angle
-
-
-# ---- Keyframe channels -------------------------------------------------------
-
-
-def _linear(t: float) -> float:
-    return t
-
-
-def _hold(t: float) -> float:
-    return 1.0 if t >= 1.0 - 1e-12 else 0.0
-
-
-def _ease_in_cubic(t: float) -> float:
-    t = clamp(t, 0.0, 1.0)
-    return t * t * t
-
-
-_EASES: Dict[str, EaseFn] = {
-    "linear": _linear,
-    "smooth": smoothstep,
-    "out": ease_out_cubic,
-    "in": _ease_in_cubic,
-    "sine": ease_in_out_sine,
-    "hold": _hold,
-}
-
-
-@dataclass(frozen=True)
-class Key:
-    t: float
-    value: float
-    ease: EaseFn
-    """Easing applied over the segment arriving at this key."""
-
-
-KeySpec = Union[Tuple[float, float], Tuple[float, float, Union[str, EaseFn]]]
-
-
-class Channel:
-    """A keyframed scalar. Keys are ``(t, value)`` or ``(t, value, ease)``
-    with ``t`` in [0, 1]; ``ease`` names an entry in the ease table or is a
-    callable, and shapes the segment *into* that key (default ``smooth``).
-    Looping clips wrap the segment from the last key back to the first."""
-
-    def __init__(self, *keys: KeySpec, default_ease: Union[str, EaseFn] = "smooth"):
-        if not keys:
-            raise ValueError("Channel needs at least one key")
-        default_fn = _EASES[default_ease] if isinstance(default_ease, str) else default_ease
-        parsed: List[Key] = []
-        for k in keys:
-            if len(k) == 2:
-                t, v = k  # type: ignore[misc]
-                ease: EaseFn = default_fn
-            else:
-                t, v, e = k  # type: ignore[misc]
-                ease = _EASES[e] if isinstance(e, str) else e
-            parsed.append(Key(float(t), float(v), ease))
-        parsed.sort(key=lambda key: key.t)
-        self.keys: Tuple[Key, ...] = tuple(parsed)
-
-    def sample(self, t: float, loop: bool = True) -> float:
-        keys = self.keys
-        if len(keys) == 1:
-            return keys[0].value
-        if loop:
-            t = t % 1.0
-            if t < keys[0].t or t >= keys[-1].t:
-                a, b = keys[-1], keys[0]
-                span = (1.0 - a.t) + b.t
-                if span <= 1e-9:
-                    return b.value
-                u = ((t - a.t) % 1.0) / span
-                return lerp(a.value, b.value, b.ease(u))
-        else:
-            if t <= keys[0].t:
-                return keys[0].value
-            if t >= keys[-1].t:
-                return keys[-1].value
-        for i in range(len(keys) - 1):
-            a, b = keys[i], keys[i + 1]
-            if a.t <= t <= b.t:
-                span = b.t - a.t
-                u = 0.0 if span <= 1e-9 else (t - a.t) / span
-                return lerp(a.value, b.value, b.ease(u))
-        return keys[-1].value  # pragma: no cover - unreachable with sorted keys
-
-
-ChannelLike = Union[Channel, Callable[[float], float], float, int]
-
-
-class Clip:
-    """A named bundle of channels sampled together at normalized time ``t``.
-
-    Channel values may be [`Channel`] instances, plain callables ``t ->
-    value`` (procedural tracks like IK foot trajectories), or constants."""
-
-    def __init__(self, loop: bool = True, channels: Optional[Mapping[str, ChannelLike]] = None):
-        self.loop = loop
-        self.channels: Dict[str, ChannelLike] = dict(channels or {})
-
-    def sample(self, t: float) -> Dict[str, float]:
-        out: Dict[str, float] = {}
-        for name, ch in self.channels.items():
-            if isinstance(ch, Channel):
-                out[name] = ch.sample(t, self.loop)
-            elif callable(ch):
-                out[name] = float(ch(t % 1.0 if self.loop else clamp(t, 0.0, 1.0)))
-            else:
-                out[name] = float(ch)
-        return out
 
 
 # ---- Rig: z-ordered part painters bound to bones ------------------------------

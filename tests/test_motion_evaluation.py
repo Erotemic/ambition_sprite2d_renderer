@@ -1,3 +1,7 @@
+from dataclasses import replace
+
+import pytest
+
 from ambition_sprite2d_renderer.authoring.motion_evaluation import sample_clip_state
 from ambition_sprite2d_renderer.authoring.motion_ir import (
     ClipDefinition,
@@ -79,3 +83,26 @@ def test_hold_track_is_stepwise_in_continuous_clip_time():
 
     assert sample_clip_state(_library(), clip, 0.59).root.position[0] == 2.0
     assert sample_clip_state(_library(), clip, 0.6).root.position[0] == 9.0
+
+
+@pytest.mark.parametrize("row", ["jab", "walk"])
+def test_wrist_hold_changes_at_the_same_time_in_the_motion_and_rig(row):
+    binding = CharacterMotionBinding.load(repo_root() / DEFAULT_BINDINGS[0])
+    prepared = binding.load_prepared()
+    clip = prepared.library.clips[row]
+    at = 0.073
+    key = ScalarKey(at, 48.0, "hold")
+    keys = (key, ScalarKey(0.13, 1.0, "hold")) if clip.loop else (
+        ScalarKey(0.0, 1.0, "hold"), key, ScalarKey(0.13, 1.0, "hold")
+    )
+    track = ScalarTrack("bone.near_arm_hand.rotation_deg", keys)
+    clip = replace(clip, tracks=(track,))
+    library = replace(prepared.library, clips={row: clip})
+    doc = replace(prepared, library=library).to_rig_document()
+
+    for time, expected in ((0.0, 1.0), (at - 1e-11, 1.0), (at, 48.0), (at + 1e-11, 48.0)):
+        state = sample_clip_state(library, clip, time)
+        assert state.bones["near_arm_hand"].rotation_deg == expected
+        assert doc.sample(row, clip.phase_at(time))["near_arm_hand"] == expected
+    if clip.loop:
+        assert doc.sample(row, clip.phase_at(clip.duration_s))["near_arm_hand"] == 1.0

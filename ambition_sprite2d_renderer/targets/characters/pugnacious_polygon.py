@@ -246,7 +246,7 @@ def _spec_for(animation: str) -> dict | None:
 def _sample_times(animation: str, frame_count: int) -> list[float]:
     clip = _prepared().library.clips[animation]
     return [
-        round(idx * clip.frame_duration_ms / 1000.0 / max(clip.duration_s, 1e-9), 9)
+        clip.frame_phase(idx)
         for idx in range(frame_count)
     ]
 
@@ -320,10 +320,7 @@ def _publication_padding() -> tuple[int, int, int, int]:
     for animation, frame_count, _duration_ms in _doc().rows():
         clip = prepared.library.clips[animation]
         for frame_idx in range(frame_count):
-            at_s = frame_idx * clip.frame_duration_ms / 1000.0
-            samples.append(
-                (animation, round(at_s / max(clip.duration_s, 1e-9), 9))
-            )
+            samples.append((animation, clip.frame_phase(frame_idx)))
     pose = _doc().measure_render_padding(samples, margin=4)
     # ⛔ AND THE EFFECT REACHES FURTHER THAN THE POSE. A smash cone opens well
     # past the fist that throws it; measure the poses alone and the publish
@@ -381,7 +378,7 @@ def _raw_frame(animation: str, frame_idx: int, frame_count: int):
         raise ValueError(
             f"{animation}: requested {frame_count} publication frames, source declares {clip.frame_count}"
         )
-    times = [round(i * clip.frame_duration_ms / 1000.0 / max(clip.duration_s, 1e-9), 9) for i in range(frame_count)]
+    times = [clip.frame_phase(i) for i in range(frame_count)]
     lift = _doc().plant_offsets(animation, times, padding=_publication_padding())[frame_idx]
     return _doc().render_planted(animation, times[frame_idx], lift, padding=_publication_padding())
 

@@ -14,8 +14,8 @@ import math
 import pytest
 import yaml
 
+from ambition_sprite2d_renderer.authoring.scalar_tracks import Channel
 from ambition_sprite2d_renderer.authoring.skeleton import (
-    Channel,
     Skeleton,
     two_bone_ik,
 )
@@ -188,8 +188,8 @@ class TestSheetBuild:
             (tmp_path / "player_robot_fable_spritesheet.yaml").read_text()
         )
         rows = {r["animation"]: r for r in manifest["rows"]}
-        assert list(rows) == ["idle", "walk", "slash"]
-        for name, (anim, frames, duration) in zip(rows, prf.ROWS):
+        assert list(rows) == [name for name, _, _ in prf.ROWS]
+        for name, frames, duration in prf.ROWS:
             assert rows[name]["frame_count"] == frames
             assert rows[name]["duration_ms"] == duration
             assert len(rows[name]["rects"]) == frames

@@ -72,7 +72,7 @@ def _fresh():
 
 
 def _frame_norm(clip, idx: int) -> float:
-    return round((idx * clip.frame_duration_ms / 1000.0) / max(clip.duration_s, 1e-9), 9)
+    return clip.frame_phase(idx)
 
 
 def sword_angle(clip_name: str, idx: int) -> float:

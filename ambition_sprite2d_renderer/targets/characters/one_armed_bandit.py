@@ -15,8 +15,9 @@ from PIL import Image, ImageDraw
 
 from ...authoring.surface_gait import sample_step
 from ...authoring.sheet_build import build_sheet
+from ...authoring.scalar_tracks import Channel
 from ...authoring.skeleton import (
-    BoneWorld, PartCtx, Channel, draw_polygon, rotate_point, two_bone_ik_points,
+    BoneWorld, PartCtx, draw_polygon, rotate_point, two_bone_ik_points,
 )
 from ...authoring.rig import add, vec, clamp, smoothstep, lerp
 from ...core.draw import font, resize_transparent_sprite, rgba

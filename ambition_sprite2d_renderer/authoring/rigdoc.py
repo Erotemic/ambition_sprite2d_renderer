@@ -98,9 +98,9 @@ from .animation_constraints import (
 )
 from .common_draw import draw_capsule
 from .rig import clamp, lerp, smoothstep
+from .scalar_tracks import Channel
 from .skeleton import (
     BoneWorld,
-    Channel,
     Skeleton,
     draw_polygon,
     rounded_polygon,

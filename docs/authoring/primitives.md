@@ -20,6 +20,14 @@ weapon visibility. At a key after the first, that function still uses
 the segment that ends at the key. Use a separate channel or track when a
 part needs its own key times.
 
+Use `authoring.scalar_tracks.Channel` for a scalar track in normalized
+time and `Clip` to group channels, constants, and procedural functions.
+A `hold` changes value at the destination key. A loop uses the first
+key's interpolation to join the last key to the first. For motion IR
+data, use `ClipDefinition.phase_at` for an editor time in seconds and
+`frame_phase` for a published frame index. The rig projection and
+preview tools use these conversions.
+
 Use `authoring.surface_gait.Gait` for a foot cycle. Set the stride,
 stance fraction, and lift in the character or family. `foot_offset`
 returns the horizontal displacement and the positive lift. Subtract the

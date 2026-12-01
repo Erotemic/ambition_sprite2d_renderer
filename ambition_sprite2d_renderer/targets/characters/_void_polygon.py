@@ -363,7 +363,7 @@ class VoidPolygon:
                 f"{animation}: requested {frame_count} publication frames, source declares {clip.frame_count}"
             )
         times = [
-            round(i * clip.frame_duration_ms / 1000.0 / max(clip.duration_s, 1e-9), 9)
+            clip.frame_phase(i)
             for i in range(frame_count)
         ]
         padding = source._publication_padding()

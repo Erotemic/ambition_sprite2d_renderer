@@ -27,10 +27,9 @@ from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.common_draw import draw_capsule
 from ...authoring.rig import add, clamp, lerp, smoothstep, vec
+from ...authoring.scalar_tracks import Channel, Clip
 from ...authoring.skeleton import (
     BoneWorld,
-    Channel,
-    Clip,
     PartCtx,
     Rig,
     Skeleton,
