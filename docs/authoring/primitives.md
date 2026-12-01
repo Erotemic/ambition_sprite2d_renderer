@@ -93,6 +93,26 @@ an existing sheet cell. Use `view_document` to bind the parts to the
 rest skeleton. Fia uses these two steps to add art from the previous
 form to a rig that supplies the pose.
 
+## Preview a target pose
+
+Open a Fia form or Alice v2 in Chargen Studio. In **Pose**, load the
+target clips and select a row. Studio uses the target's sheet renderer
+with the current editable spec. **Spec only** uses the chargen library.
+The Spec views, Expressions, and Sweep tabs use the spec.
+
+For one frame, post `spec`, `source`, `clip`, and a zero-based `index`
+to `/api/pose`. Use the example's path under `data/` as `source`. The
+image keeps the native sheet frame coordinates. Omit `index` to get a
+strip of cropped frames. Edit an art source and request the frame again.
+Reopen the example to load edits to its spec on disk.
+
+Use a `PosePreview` on a registered target to expose another editable
+source. Put the example in `data/characters/<module>/`. Supply its
+sheet rows and prepare the clips and views that the
+selected row uses. Add other source files that the row uses to
+`extra_inputs`. Fia adds the previous form's spec and overlay for a
+transformation. Use the same body and attachment geometry in both forms.
+
 ## Keep an alternate look
 
 Use `CANONICAL_LOOKS` in a target module to name its review looks. Pass

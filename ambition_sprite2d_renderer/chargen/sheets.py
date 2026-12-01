@@ -286,18 +286,23 @@ COMPOSED: Dict[str, Tuple[Tuple[str, bool], ...]] = {
 MIRRORED_ROW = "{}~mirrored"
 
 
-def row_demand(rows: Sequence[str], library: Mapping[str, Clip], view_keys: Sequence[str]) -> Dict[str, set[str]]:
+def row_demand(rows: Sequence[str], library: Mapping[str, Clip], view_keys: Sequence[str], *,
+               keep_idle: bool = True) -> Dict[str, set[str]]:
     """The library clips each view's rig must hold for ``RiggedCharacter`` to
     draw ``rows``: a clip in the view the library names for it; a clip with
     a turn (``Clip.turn``) in every view ``combat_turn.view_at`` can choose;
     each view's ``idle`` (a :data:`COMPOSED` turn draws it, and a rig is
     never empty). A mirrored row is its row drawn from the mirrored figure,
-    whose rigs copy these clips view by view."""
+    whose rigs copy these clips view by view. Set ``keep_idle=False`` for a
+    preview that needs only the views and clips that its rows use."""
     from .combat_turn import TURN_VIEWS
 
-    demand = {key: {"idle"} for key in view_keys}
+    demand = {key: {"idle"} if keep_idle else set() for key in view_keys}
     for name in rows:
         if name in COMPOSED:
+            for view, _ in COMPOSED[name]:
+                if view in demand:
+                    demand[view].add("idle")
             continue
         clip = library.get(name)
         if clip is None:
@@ -308,7 +313,7 @@ def row_demand(rows: Sequence[str], library: Mapping[str, Clip], view_keys: Sequ
                 demand[key].add(name)
         if clip.view not in demand:
             raise ValueError(f"{name!r} is drawn from the {clip.view!r} view, which these rigs do not draw")
-    return demand
+    return {key: names for key, names in demand.items() if names}
 
 
 class RiggedCharacter:

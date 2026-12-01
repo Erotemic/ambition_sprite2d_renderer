@@ -26,7 +26,7 @@
   <aside id="editor" class="editor" aria-label="Spec fields"></aside>
   <main>
     <nav class="tabs" id="tabs">
-      <button data-tab="views" class="on" type="button">Eight views</button>
+      <button data-tab="views" class="on" type="button">Spec views</button>
       <button data-tab="faces" type="button">Expressions</button>
       <button data-tab="sweep" type="button">Sweep a field</button>
       <button data-tab="crowd" type="button">Crowd</button>
@@ -63,10 +63,13 @@
       <div id="crowd" class="grid"></div>
     </section>
     <section id="tab-pose" class="tab">
-      <div class="bar"><button id="poseGo" type="button">build the rig</button>
+      <div class="bar"><label id="poseScopeLabel" hidden>source <select id="poseScope">
+          <option value="target" id="targetScope">Target pose</option><option value="spec">Spec only</option>
+        </select></label>
+        <button id="poseGo" type="button">Build the rig</button>
         <label>clip <select id="clip" disabled></select></label>
         <label>speed <select id="poseSpeed"><option>0.5</option><option selected>1</option><option>2</option></select></label>
-        <span class="note">The first rig of a character takes about 40 s; its clips are then quick.</span></div>
+      </div>
       <div class="posebox"><img id="poseImg" alt=""><div id="poseStrip" class="strip"></div></div>
     </section>
     <section id="tab-yaml" class="tab">

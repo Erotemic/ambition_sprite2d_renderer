@@ -26,10 +26,12 @@ import io
 import json
 import mimetypes
 import threading
+from functools import lru_cache
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional
+from tempfile import TemporaryDirectory
+from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 WEB = Path(__file__).resolve().parent / "studio_web"
 RENDERER = Path(__file__).resolve().parents[2]
@@ -95,13 +97,33 @@ def examples() -> List[Dict[str, str]]:
     return out
 
 
-def load_example(rel: str) -> Dict[str, Any]:
-    """``{"spec", "game"}`` of a spec under the renderer's data. A resident's
-    file carries a ``game`` section (its catalog id, its clips) that is not
-    part of the drawing: it is set aside, and the page writes it back."""
+def _example_path(rel: str) -> Path:
     path = (DATA / rel).resolve()
     if DATA.resolve() not in path.parents or not path.name.endswith((".chargen.yaml", ".chargen.json")):
         raise ValueError(f"not a spec under the renderer's data: {rel}")
+    return path
+
+
+@lru_cache(maxsize=32)
+def _example_target(path: Path):
+    if path.parent.parent != (DATA / "characters").resolve():
+        return None
+    from ..registry.discovery import load_module_targets
+
+    return next((target for target in load_module_targets("characters", path.parent.name)
+                 if target.pose_preview is not None and target.pose_preview.source.resolve() == path), None)
+
+
+def _target_for_pose(rel: str):
+    target = _example_target(_example_path(rel))
+    if target is None:
+        raise ValueError(f"{rel}: this spec has no target pose")
+    return target
+
+
+def load_example(rel: str) -> Dict[str, Any]:
+    """Load an editable spec and its pose scope."""
+    path = _example_path(rel)
     text = path.read_text(encoding="utf8")
     if path.name.endswith(".yaml"):
         import yaml
@@ -110,7 +132,8 @@ def load_example(rel: str) -> Dict[str, Any]:
     else:
         data = json.loads(text)
     game = data.pop("game", None)
-    return {"spec": complete(data).to_dict(), "game": game}
+    target = _example_target(path)
+    return {"spec": complete(data).to_dict(), "game": game, "target": target.name if target else None}
 
 
 # ---- drawing (in worker processes) ---------------------------------------------------
@@ -164,6 +187,7 @@ def sweep_values(dotted: str, steps: int = 7) -> List[Any]:
 # ---- posing (one worker that keeps the rigs it built) --------------------------------
 
 _POSED: Dict[str, Any] = {}
+_POSE_WORK: Optional[TemporaryDirectory] = None
 
 
 def _posing_code() -> str:
@@ -196,18 +220,20 @@ def _resident_owner():
     return importlib.import_module(RESIDENT_OWNER)
 
 
-def spec_key(spec_dict: Mapping[str, Any], game: Optional[Mapping[str, Any]] = None) -> str:
+def spec_key(spec_dict: Mapping[str, Any], game: Optional[Mapping[str, Any]] = None, *,
+             inputs: Sequence[Path] = ()) -> str:
     """The posed rigs' key: everything they are made from. The completed
     spec; the art files it draws (its overlay, the expression profiles),
     read each time, so an edit to an overlay alone poses afresh; the posing
     code; and for a named target, its recipe (``game``) and the code that
-    applies it (its gear)."""
+    applies it (its gear). A pose recipe can add other art inputs."""
     from .face import EXPRESSION_PROFILES
     from .overlay import path_of
 
     spec = complete(spec_dict)
     digest = hashlib.sha1(json.dumps(spec.to_dict(), sort_keys=True).encode())
     art = sorted(EXPRESSION_PROFILES.glob("*.json")) + ([path_of(spec.overlay)] if getattr(spec, "overlay", "") else [])
+    art += list(inputs)
     if game is not None:
         digest.update(b"\0game\0" + json.dumps(game, sort_keys=True).encode())
         art += list(_resident_owner().RECIPE_CODE)
@@ -215,6 +241,16 @@ def spec_key(spec_dict: Mapping[str, Any], game: Optional[Mapping[str, Any]] = N
         digest.update(b"\0" + path.name.encode() + b"\0" + (path.read_bytes() if path.is_file() else b"<absent>"))
     digest.update(_posing_code().encode())
     return digest.hexdigest()[:16]
+
+
+def _remember_pose(key, sheet, work=None):
+    global _POSE_WORK
+    _POSED.clear()
+    if _POSE_WORK is not None:
+        _POSE_WORK.cleanup()
+    _POSED[key] = sheet
+    _POSE_WORK = work
+    return sheet
 
 
 def _rigged(spec_dict: Mapping[str, Any], game: Optional[Mapping[str, Any]] = None):
@@ -242,8 +278,8 @@ def _rigged(spec_dict: Mapping[str, Any], game: Optional[Mapping[str, Any]] = No
         rigs = find_rigs(out)
         if rows is None:
             rows = list(json.loads(next(iter(rigs.values())).read_text())["chargen"]["publish_views"])
-        _POSED.clear()  # one posed character at a time: rigs are large
-        _POSED[key] = RiggedCharacter(rigs, rows, find_rigs(out, mirrored=True) if game is not None else None)
+        sheet = RiggedCharacter(rigs, rows, find_rigs(out, mirrored=True) if game is not None else None)
+        _remember_pose(key, sheet)
     return _POSED[key]
 
 
@@ -252,11 +288,43 @@ def _clips(spec_dict: Mapping[str, Any], game: Optional[Mapping[str, Any]] = Non
     return [{"name": n, "frames": f, "ms": ms, "view": rc.views.get(n, "side")} for n, f, ms in rc.rows()]
 
 
-def _pose_frames(spec_dict: Mapping[str, Any], clip: str, game: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
-    rc = _rigged(spec_dict, game)
+def _target_pose(spec_dict: Mapping[str, Any], clip: str, source: str):
+    target = _target_for_pose(source)
+    recipe = target.pose_preview
+    spec = complete(spec_dict)
+    if clip not in recipe.rows(spec):
+        raise ValueError(f"{target.name}: unknown pose row {clip!r}")
+    def pose_key() -> str:
+        return f"{target.name}:{clip}:{spec_key(spec_dict, inputs=recipe.extra_inputs(clip))}"
+
+    key = pose_key()
+    if key in _POSED:
+        return _POSED[key]
+    work = TemporaryDirectory(prefix=f"{target.name}-pose-")
+    try:
+        sheet = recipe.prepare(spec, clip, Path(work.name))
+        if pose_key() != key:
+            raise ValueError(f"{target.name}: source art changed during pose preparation")
+    except BaseException:
+        work.cleanup()
+        raise
+    return _remember_pose(key, sheet, work)
+
+
+def _target_clips(spec_dict: Mapping[str, Any], source: str) -> Dict[str, Any]:
+    target = _target_for_pose(source)
+    return {"target": target.name, "clips": [{"name": row} for row in target.pose_preview.rows(complete(spec_dict))]}
+
+
+def _pose_frames(spec_dict: Mapping[str, Any], clip: str, game: Optional[Mapping[str, Any]] = None,
+                 source: Optional[str] = None, index: Optional[int] = None) -> Dict[str, Any]:
+    rc = _target_pose(spec_dict, clip, source) if source is not None else _rigged(spec_dict, game)
     counts = {n: (f, ms) for n, f, ms in rc.rows()}
     frames, ms = counts[clip]
-    images = [rc.render_frame(clip, i, frames) for i in range(frames)]
+    if index is not None and (type(index) is not int or not 0 <= index < frames):
+        raise ValueError(f"{clip}: frame index must be from 0 through {frames - 1}")
+    indices = range(frames) if index is None else (index,)
+    images = [rc.render_frame(clip, i, frames) for i in indices]
     box = None
     for im in images:
         b = im.getbbox()
@@ -264,7 +332,7 @@ def _pose_frames(spec_dict: Mapping[str, Any], clip: str, game: Optional[Mapping
             box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
     out = []
     for im in images:
-        if box:
+        if box and index is None:
             im = im.crop((box[0] - 4, box[1] - 4, box[2] + 4, box[3] + 4))
         buf = io.BytesIO()
         im.save(buf, "PNG")
@@ -358,11 +426,14 @@ class Studio:
                                                               for n in names]]}
 
     def clips(self, body: Mapping[str, Any]) -> Dict[str, Any]:
+        if body.get("source") is not None:
+            return self.pose.submit(_target_clips, body["spec"], body["source"]).result()
         game = body.get("game")
         return {"key": spec_key(body["spec"], game), "clips": self.pose.submit(_clips, body["spec"], game).result()}
 
     def posed(self, body: Mapping[str, Any]) -> Dict[str, Any]:
-        return self.pose.submit(_pose_frames, body["spec"], body["clip"], body.get("game")).result()
+        return self.pose.submit(_pose_frames, body["spec"], body["clip"], body.get("game"),
+                                body.get("source"), body.get("index")).result()
 
 
 def _handler(studio: Studio):

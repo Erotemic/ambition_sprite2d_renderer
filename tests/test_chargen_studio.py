@@ -44,6 +44,18 @@ def test_an_example_must_be_a_spec_under_the_renderers_data():
         assert "game" not in got["spec"] and got["game"] is not None
 
 
+@pytest.mark.parametrize(("source", "target", "row"), [
+    ("characters/fia/fia_void.chargen.yaml", "fia_void", "transform~mirrored"),
+    ("characters/alice_v2/alice_v2.chargen.yaml", "alice_v2", "one_time_pad"),
+])
+def test_named_pose_catalog_comes_from_the_target(source, target, row):
+    example = studio.load_example(source)
+    assert example["target"] == target
+    catalog = studio._target_clips(example["spec"], source)
+    assert catalog["target"] == target
+    assert {"name": row} in catalog["clips"]
+
+
 def test_the_server_draws_a_spec_in_its_five_views():
     st = studio.Studio(jobs=2, measure=False)
     server = studio.ThreadingHTTPServer(("127.0.0.1", 0), studio._handler(st))

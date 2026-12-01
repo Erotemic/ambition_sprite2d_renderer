@@ -68,14 +68,15 @@ from ...authoring import rigdoc
 from ...authoring.part_hierarchy import rig_track_parents
 from ...authoring.secondary_motion import lagged_rotation_track
 from ...chargen import extras
-from ...chargen.body import Figure
+from ...chargen.body import Figure, build
 from ...chargen.geometry import VIEW_BY_KEY
-from ...chargen.motion import library_clips
+from ...chargen.motion import build_library, library_clips
 from ...chargen.overlay import path_of as overlay_path
 from ...chargen.face import expression_profile_path
-from ...chargen.rig import CharacterFiles, DrawnView, character_svg, draw_views, mirrored_views, view_document, write_character
-from ...chargen.sheets import MIRRORED_ROW, PUBLISH_ROWS, RiggedCharacter, actor_metadata, write_idle_canonical
-from ...chargen.spec import CharacterSpec, complete
+from ...chargen.preview import PosePreview
+from ...chargen.rig import CharacterFiles, DrawnView, character_svg, draw_views, mirrored_views, one_sided, view_document, write_character
+from ...chargen.sheets import COMPOSED, MIRRORED_ROW, PUBLISH_ROWS, RiggedCharacter, actor_metadata, row_demand, write_idle_canonical
+from ...chargen.spec import CharacterSpec, check, complete
 from ._fia_head import fia_head_parts
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "characters" / "fia"
@@ -473,13 +474,13 @@ DESCRIPTIONS = {
 _RIGS: Dict[Tuple[str, str], CharacterFiles] = {}
 
 
-def fia_clips(fig, view, doc, names=None):
+def fia_clips(fig, view, doc, names=None, *, library=None):
     """Shared humanoid motion with independent hair and coat articulation.
 
     The three forms use the same track and pivot so a transformation doesn't
     displace the root. Foreshortened views use a quieter projected swing.
     """
-    clips = library_clips(fig, view, doc, names=names)
+    clips = library_clips(fig, view, doc, names=names, library=library)
     if not any(b["name"] == "ponytail" for b in doc["bones"]):
         raise ValueError("Fia needs her authored ponytail attachment")
     strength = 0.30 + 0.70 * abs(view.s)
@@ -524,7 +525,10 @@ def _rigs(target: str, out_dir: Path) -> CharacterFiles:
 
 
 def _make_sheet(target: str, out_dir: Path) -> FiaSheet:
-    files = _rigs(target, out_dir)
+    return _with_transforms(target, _rigs(target, out_dir), PUBLISH_ROWS, out_dir)
+
+
+def _with_transforms(target: str, files: CharacterFiles, rows: Sequence[str], out_dir: Path) -> FiaSheet:
     other = LOOKS[target].transform_from
     spec = load_spec(other)
     view = VIEW_BY_KEY[TRANSFORM_VIEW]
@@ -538,8 +542,41 @@ def _make_sheet(target: str, out_dir: Path) -> FiaSheet:
     mirrored_transform = (hybrid_rig(spec, fig, mirrored[0], files.mirrored_rigs[TRANSFORM_VIEW],
                                      out_dir / "_transform_mirrored") if mirrored else None)
     order = tuple(reversed(REGIONS)) if target in LEAVING else REGIONS
-    return FiaSheet(files.rigs, PUBLISH_ROWS, transform_rig, order, target,
+    return FiaSheet(files.rigs, rows, transform_rig, order, target,
                     mirrored=files.mirrored_rigs, mirrored_transform=mirrored_transform)
+
+
+def pose_rows(spec: CharacterSpec) -> List[str]:
+    rows = list(PUBLISH_ROWS)
+    mirrored = one_sided(spec)
+    if mirrored:
+        rows += [MIRRORED_ROW.format(name) for name in rows]
+    return rows + ["transform"] + ([MIRRORED_ROW.format("transform")] if mirrored else [])
+
+
+def prepare_pose(target: str, spec: CharacterSpec, row: str, out_dir: Path) -> RiggedCharacter:
+    """Prepare the rigs used by one sheet row."""
+    if row not in pose_rows(spec):
+        raise ValueError(f"{target}: unknown pose row {row!r}")
+    base = row.removesuffix(MIRRORED_ROW.format(""))
+    library = build_library(build(check(spec)))
+    demand = ({TRANSFORM_VIEW: {TRANSFORM_POSE}} if base == "transform"
+              else row_demand((base,), library, tuple(VIEW_BY_KEY), keep_idle=False))
+    with using_art(target):
+        files = write_character(spec, out_dir, clips=partial(fia_clips, library=library),
+                                library=library, clips_by_view=demand, include_mirror=row != base or base in COMPOSED)
+    if base == "transform":
+        return _with_transforms(target, files, (), out_dir)
+    return RiggedCharacter(files.rigs, (base,), files.mirrored_rigs)
+
+
+def _pose_inputs(target: str, row: str) -> Sequence[Path]:
+    if row.removesuffix(MIRRORED_ROW.format("")) != "transform":
+        return ()
+    previous = LOOKS[target].transform_from
+    spec = load_spec(previous)
+    paths = (DATA / LOOKS[previous].spec_file,)
+    return paths + ((overlay_path(spec.overlay),) if spec.overlay else ())
 
 
 def _make(target: str):
@@ -577,6 +614,8 @@ def _make(target: str):
             return write_idle_canonical(target, load_spec(target), Path(out_dir), clips=fia_clips)
 
     return {"render": render, "render_canonical": render_canonical, "actor_metadata": lambda: _metadata(target),
+            "pose_preview": PosePreview(DATA / LOOKS[target].spec_file, pose_rows, partial(prepare_pose, target),
+                                        partial(_pose_inputs, target)),
             "data": [DATA / look.spec_file for look in LOOKS.values()] + [overlay_path(t) for t in LOOKS]
             + [expression_profile_path("fia"), Path(__file__).with_name("_fia_head_art.py"),
                Path(__file__).with_name("_fia_head.py")]}

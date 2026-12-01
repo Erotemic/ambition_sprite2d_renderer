@@ -158,9 +158,9 @@ def expression_profile_path(name: str) -> Path:
 
 
 @functools.lru_cache(maxsize=64)
-def _load_expression_profile(path: Path, mtime_ns: int):
+def _load_expression_profile(text: str):
     """Load sparse overrides without mutating the shared emotion palette."""
-    data = json.loads(path.read_text(encoding="utf8"))
+    data = json.loads(text)
     if not isinstance(data, dict):
         raise ValueError("expression profile must map expression names to parameters")
     out = dict(FACES)
@@ -192,7 +192,7 @@ def expression_palette(profile: str = ""):
     if not profile:
         return FACES
     path = expression_profile_path(profile)
-    return _load_expression_profile(path, path.stat().st_mtime_ns)
+    return _load_expression_profile(path.read_text(encoding="utf8"))
 
 
 def with_viseme(e: Expression, viseme: str) -> Expression:

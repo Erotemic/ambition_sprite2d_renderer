@@ -243,6 +243,7 @@ class Target:
         # lineup): the file alone does not name the job.
         self._lineup_row = False
         self._inspection: dict | None = None
+        self.pose_preview = None
         self._publish_parameters: dict = {}
 
     # -- constructors -----------------------------------------------------
@@ -662,6 +663,7 @@ def _build_module_target(
         canonical_looks=getattr(mod, "CANONICAL_LOOKS", ()),
     )
     target._inspection = getattr(mod, "INSPECTION", None)
+    target.pose_preview = getattr(mod, "POSE_PREVIEW", None)
     target.publication_root = getattr(mod, "PUBLICATION_ROOT", "sprites")
     target.publication_tiers = getattr(mod, "PUBLICATION_TIERS", ["full", "half", "quarter", "potato"])
     target.publication_dependencies = list(getattr(mod, "PUBLICATION_DEPENDENCIES", ()))
@@ -741,8 +743,21 @@ def _build_module_targets(
         if callable(spec.get("actor_metadata")):
             built._actor_metadata = spec["actor_metadata"]
         built._inspection = spec.get("inspection")
+        built.pose_preview = spec.get("pose_preview")
         results.append(built)
     return results
+
+
+def load_module_targets(category: str, stem: str) -> List[Target]:
+    """Load the targets in one module from the normal discovery paths."""
+    dotted = next((path for name, path in _walk_category(category) if name == stem), None)
+    if dotted is None:
+        return []
+    mod = importlib.import_module(dotted)
+    if isinstance(getattr(mod, "TARGETS", None), dict):
+        return _build_module_targets(mod, stem, category, dotted, [])
+    render = getattr(mod, "render", None)
+    return [_build_module_target(mod, stem, category, dotted, render)] if callable(render) else []
 
 
 @profile

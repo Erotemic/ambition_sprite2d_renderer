@@ -87,10 +87,11 @@ def draw_views(spec: CharacterSpec, views: Sequence[View] = VIEWS, *,
                keep_cells: bool = False) -> Tuple[Figure, List[DrawnView]]:
     """Draw selected views. Use ``keep_cells`` to keep their full-sheet coordinates."""
     fig = build(check(spec))
-    return fig, _draw_figure_views(fig, views, keep_cells=keep_cells)
+    return fig, draw_figure_views(fig, views, keep_cells=keep_cells)
 
 
-def _draw_figure_views(fig: Figure, views: Sequence[View], *, keep_cells: bool = False) -> List[DrawnView]:
+def draw_figure_views(fig: Figure, views: Sequence[View], *, keep_cells: bool = False) -> List[DrawnView]:
+    """Draw views of a resolved figure."""
     out = []
     for i, view in enumerate(views):
         cell_x = _VIEW_CELLS[view.key] if keep_cells else i * CELL_W
@@ -114,11 +115,12 @@ def _esc(text: str) -> str:
 
 def character_svg(spec: CharacterSpec, views: Sequence[View] = VIEWS, *, joints: bool = True,
                   state: Optional[Mapping[str, float]] = None, features: Optional[Mapping[str, bool]] = None,
-                  drawn: Optional[Tuple[Figure, List[DrawnView]]] = None) -> str:
+                  drawn: Optional[Tuple[Figure, List[DrawnView]]] = None, min_width: float = 0.0) -> str:
     """The multiview SVG of ``spec``: one cell per view, left to right.
-    ``drawn`` is ``draw_views(spec, views)`` when the caller has it already."""
+    ``drawn`` is ``draw_views(spec, views)`` when the caller has it already.
+    Use ``min_width`` to retain the art space beyond the last drawn cell."""
     _fig, drawn = drawn if drawn is not None else draw_views(spec, views)
-    w = max((dv.cell_x + CELL_W for dv in drawn), default=0.0)
+    w = max(min_width, max((dv.cell_x + CELL_W for dv in drawn), default=0.0))
     out = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"',
@@ -426,7 +428,7 @@ def write_idle_rig(spec: CharacterSpec, out_dir: Path, *, clips=None, grip: str 
     library = build_library(fig, grip)
     view = VIEW_BY_KEY[library["idle"].view]
     # Keep the raster's pixel grid when the SVG holds a single view.
-    drawn = (fig, _draw_figure_views(fig, (view,), keep_cells=True))
+    drawn = (fig, draw_figure_views(fig, (view,), keep_cells=True))
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     svg_path = out_dir / f"{slug(spec.name)}.svg"
@@ -437,13 +439,16 @@ def write_idle_rig(spec: CharacterSpec, out_dir: Path, *, clips=None, grip: str 
 
 
 def write_character(spec: CharacterSpec, out_dir: Path, *, rigs: bool = True, grip: str = "blade",
-                    frame_bottom_padding: int = 0, clips=None, rows: Optional[Sequence[str]] = None) -> CharacterFiles:
+                    frame_bottom_padding: int = 0, clips=None, rows: Optional[Sequence[str]] = None,
+                    clips_by_view: Optional[Mapping[str, Collection[str]]] = None,
+                    library: Optional[Mapping[str, Clip]] = None, include_mirror: bool = True) -> CharacterFiles:
     """``<out>/<slug>.chargen.json``, ``<slug>.svg`` and, when ``rigs``, one
     ``<slug>_<view>.rig.json`` per view (item clips posed for ``grip``); for
     a one-sided character, the mirrored figure's SVG and rigs too.
     ``clips`` is the optional clip authoring callback accepted by ``build_rigs``;
     ``rows`` limits the rigs to the clips those sheet rows draw (``build_rigs``).
-    The SVG keeps every view. Each figure is drawn once, for its SVG and its rigs.
+    Pass ``clips_by_view`` on its own to draw and bind only selected views.
+    Pass ``library`` if the caller already built the motion library.
     """
     if frame_bottom_padding < 0:
         raise ValueError("frame_bottom_padding cannot be negative")
@@ -452,16 +457,19 @@ def write_character(spec: CharacterSpec, out_dir: Path, *, rigs: bool = True, gr
     name = slug(spec.name)
     spec_path = spec.save(out_dir / f"{name}.chargen.json")
     svg_path = out_dir / f"{name}.svg"
-    drawn = draw_views(spec)
-    svg_path.write_text(character_svg(spec, drawn=drawn), encoding="utf8")
+    selected = clips_by_view is not None
+    views = [view for view in VIEWS if clips_by_view is None or view.key in clips_by_view]
+    width = CELL_W * len(VIEWS) if selected else 0.0
+    drawn = draw_views(spec, views, keep_cells=selected)
+    svg_path.write_text(character_svg(spec, drawn=drawn, min_width=width), encoding="utf8")
     rig_paths = build_rigs(spec, svg_path, out_dir, grip=grip, clips=clips, frame_bottom_padding=frame_bottom_padding,
-                           rows=rows, drawn=drawn) if rigs else {}
+                           rows=rows, drawn=drawn, clips_by_view=clips_by_view, library=library) if rigs else {}
     mirrored: Dict[str, Path] = {}
-    if one_sided(spec):
-        views = mirrored_views()
-        drawn = draw_views(spec, views)
+    if include_mirror and one_sided(spec):
+        views = mirrored_views(views)
+        drawn = draw_views(spec, views, keep_cells=selected)
         mirrored_svg = out_dir / f"{name}.mirrored.svg"
-        mirrored_svg.write_text(character_svg(spec, views, drawn=drawn), encoding="utf8")
+        mirrored_svg.write_text(character_svg(spec, views, drawn=drawn, min_width=width), encoding="utf8")
         if rigs:
             mirrored = build_rigs(spec, mirrored_svg, out_dir, views, grip=grip, clips_of=rig_paths,
                                   frame_bottom_padding=frame_bottom_padding, drawn=drawn)
@@ -469,6 +477,6 @@ def write_character(spec: CharacterSpec, out_dir: Path, *, rigs: bool = True, gr
 
 
 __all__ = [
-    "CELL_H", "CELL_W", "CharacterFiles", "DESIGN_ID", "PX_PER_CM", "UNIT", "build_rigs", "character_svg", "draw_views", "find_rigs",
+    "CELL_H", "CELL_W", "CharacterFiles", "DESIGN_ID", "PX_PER_CM", "UNIT", "build_rigs", "character_svg", "draw_figure_views", "draw_views", "find_rigs",
     "mirrored_views", "one_sided", "slug", "view_label", "view_svg", "write_character", "write_idle_rig",
 ]

@@ -53,6 +53,7 @@ main { padding: 10px 14px 40px; min-width: 0; }
 .tab { display: none; } .tab.on { display: block; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 10px; color: var(--muted); }
 .bar label { display: inline-flex; gap: 4px; align-items: center; }
+.bar label[hidden] { display: none; }
 .note { color: var(--muted); font-size: 12.5px; }
 .views { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tile, 160px), 1fr)); gap: 10px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }

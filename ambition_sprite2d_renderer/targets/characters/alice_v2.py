@@ -52,9 +52,10 @@ from ...chargen import extras
 from ...chargen.body import build as build_figure
 from ...chargen.geometry import VIEWS
 from ...chargen.combat_turn import view_at
-from ...chargen.rig import CELL_H, CELL_W, PX_PER_CM, build_rigs, character_svg, draw_views, slug
-from ...chargen.sheets import COMPOSED
-from ...chargen.spec import CharacterSpec, complete
+from ...chargen.preview import PosePreview
+from ...chargen.rig import CELL_H, CELL_W, PX_PER_CM, build_rigs, character_svg, draw_figure_views, slug
+from ...chargen.sheets import COMPOSED, row_demand
+from ...chargen.spec import CharacterSpec, check, complete
 from . import _creature_fx as FX
 from ._alice_v2_gear import POLE_BUTT, POLE_LENGTH, alice_parts
 from ._alice_v2_contacts import MOVESET_GEOMETRY
@@ -95,18 +96,27 @@ def _with_room_for_the_pole(svg: str) -> str:
 
 
 def build(out_dir: Path, *, rows: Optional[Sequence[str]] = None,
-          clips_by_view: Optional[Mapping[str, Collection[str]]] = None) -> Dict[str, Path]:
+          clips_by_view: Optional[Mapping[str, Collection[str]]] = None,
+          preview_rows: Optional[Sequence[str]] = None, spec: Optional[CharacterSpec] = None) -> Dict[str, Path]:
     """Write the multiview SVG and solve the requested clips for the rigs."""
+    if preview_rows is not None and (rows is not None or clips_by_view is not None):
+        raise ValueError("preview_rows requires its own clip selection")
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    spec = load_spec()
+    spec = load_spec() if spec is None else spec
     name = slug(spec.name) + "_v2"
     svg_path = out_dir / f"{name}.svg"
     with extras.using(alice_parts):
-        drawn = draw_views(spec)
-        svg_path.write_text(_with_room_for_the_pole(character_svg(spec, drawn=drawn)), encoding="utf8")
-        authored = alice_library(drawn[0])
+        fig = build_figure(check(spec))
+        authored = alice_library(fig)
         library = {name: authored[name] for name in SOLVED_ROWS}
+        views = VIEWS
+        if preview_rows is not None:
+            clips_by_view = row_demand(preview_rows, library, tuple(view.key for view in VIEWS), keep_idle=False)
+            views = [view for view in VIEWS if view.key in clips_by_view]
+        drawn = (fig, draw_figure_views(fig, views, keep_cells=preview_rows is not None))
+        svg = character_svg(spec, drawn=drawn, min_width=CELL_W * len(VIEWS))
+        svg_path.write_text(_with_room_for_the_pole(svg), encoding="utf8")
         rigs = build_rigs(spec, svg_path, out_dir, grip="staff", rows=rows, drawn=drawn, library=library,
                           clips_by_view=clips_by_view)
     for path in rigs.values():
@@ -114,6 +124,16 @@ def build(out_dir: Path, *, rows: Optional[Sequence[str]] = None,
         reframe_document(doc, width=FRAME_W, height=FRAME_H, center_x=FRAME_CX, ground_y=FRAME_GROUND)
         path.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf8")
     return rigs
+
+
+def prepare_pose(spec: CharacterSpec, row: str, out_dir: Path) -> AliceSheet:
+    """Prepare the rigs used by one sheet row."""
+    if row not in ROWS:
+        raise ValueError(f"{TARGET_NAME}: unknown pose row {row!r}")
+    return AliceSheet(build(out_dir, preview_rows=(row,), spec=spec), rows=(row,))
+
+
+POSE_PREVIEW = PosePreview(SPEC_PATH, lambda _spec: ROWS, prepare_pose)
 
 
 # ---- effect glyphs (centimetres) ----------------------------------------------------------------------

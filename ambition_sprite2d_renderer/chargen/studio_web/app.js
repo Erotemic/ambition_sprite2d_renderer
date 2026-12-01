@@ -13,6 +13,7 @@
   let A = null;                 // which knobs draw (`/api/applies`): by head species, and the REQUIRES rules
   let showAll = false;
   let game = null;              // a resident's `game` section: not drawn, written back to its YAML
+  let targetSource = null;
   let spec = null;              // the current spec, as the server completed it
   let face = "neutral";
   let seq = 0, timer = 0;
@@ -51,6 +52,7 @@
   // A new base or seed draws every field anew; the family and species stay.
   async function regenerate(over) {
     game = null;
+    targetSource = null;
     const body = { base: spec ? spec.base : "average_female", seed: spec ? spec.seed : 0,
       family: spec ? spec.family || "standard" : "standard", head: { species: spec ? spec.head.species : "human" }, ...over };
     const name = spec && spec.name;
@@ -175,7 +177,7 @@
     clearTimeout(timer);
     const mine = ++seq;
     $("views").classList.add("busy");
-    syncTop(); remember();
+    syncTop(); remember(); markPose();
     try {
       const res = await busy("drawing eight views", () => api("/api/views", { spec, face }));
       if (mine !== seq) return;
@@ -231,25 +233,38 @@
   });
 
   // ---- posing ------------------------------------------------------------------------
-  // A resident is posed as its target (its gear, grip and rows); a bare
-  // spec as the generator's playground (every clip, no gear).
-  let posedFor = null, anim = 0;
-  const posing = () => JSON.stringify(game ? { spec, game } : { spec });
+  let posedFor = null, anim = 0, poseRequest = 0;
+  const namedPose = () => targetSource !== null && $("poseScope").value === "target";
+  const posing = () => JSON.stringify(namedPose() ? { spec, source: targetSource } : game ? { spec, game } : { spec });
   function markPose() {
     const stale = posedFor !== null && posedFor !== posing();
-    $("poseGo").textContent = posedFor === null ? "build the rig" : stale ? "rebuild the rig (the spec changed)" : "rig built";
+    $("poseScopeLabel").hidden = targetSource === null;
+    $("poseGo").textContent = namedPose() ? "Load target clips" : stale ? "Rebuild the rig" : "Build the rig";
     $("clip").disabled = posedFor === null || stale;
+    if (stale) {
+      clearInterval(anim);
+      $("poseStrip").replaceChildren();
+      $("poseImg").removeAttribute("src");
+    }
   }
-  async function buildRig() {
-    const res = await busy(game ? "building the target's rig" : "building the rig (about 40 s the first time)",
-                           () => api("/api/clips", JSON.parse(posing())));
-    posedFor = posing();
-    $("clip").innerHTML = res.clips.map((c) => `<option value="${esc(c.name)}">${esc(c.name)} · ${c.frames} fr · ${esc(c.view)}</option>`).join("");
-    markPose(); playClip();
+  async function buildRig(preferred) {
+    const request = posing();
+    const res = await busy(namedPose() ? "loading target clips" : "building the rig",
+                           () => api("/api/clips", JSON.parse(request)));
+    if (request !== posing()) return;
+    posedFor = request;
+    $("clip").innerHTML = res.clips.map((c) => {
+      const info = c.frames === undefined ? "" : ` · ${c.frames} fr · ${esc(c.view)}`;
+      return `<option value="${esc(c.name)}">${esc(c.name)}${info}</option>`;
+    }).join("");
+    if (res.clips.some((c) => c.name === preferred)) $("clip").value = preferred;
+    markPose(); await playClip();
   }
   async function playClip() {
-    const clip = $("clip").value; if (!clip) return;
+    const clip = $("clip").value; if (!clip || posedFor !== posing()) return;
+    const request = ++poseRequest;
     const res = await busy(`posing ${clip}`, () => api("/api/pose", { ...JSON.parse(posedFor), clip }));
+    if (request !== poseRequest || posedFor !== posing()) return;
     clearInterval(anim);
     let i = 0;
     $("poseStrip").innerHTML = res.frames.map((src, n) => `<img src="${src}" alt="frame ${n + 1}" data-n="${n}">`).join("");
@@ -257,7 +272,8 @@
     show();
     anim = setInterval(show, Math.max(30, (res.ms || 100) / +$("poseSpeed").value));
   }
-  $("poseGo").addEventListener("click", buildRig);
+  $("poseGo").addEventListener("click", () => buildRig());
+  $("poseScope").addEventListener("change", markPose);
   $("clip").addEventListener("change", playClip);
   $("poseSpeed").addEventListener("change", playClip);
   $("poseStrip").addEventListener("click", (e) => { const im = e.target.closest("img"); if (im) { clearInterval(anim); $("poseImg").src = im.src; } });
@@ -349,9 +365,18 @@
   $("species").addEventListener("change", () => changed("head.species", $("species").value));
   $("face").addEventListener("change", () => { face = $("face").value; draw(); });
   $("zoom").addEventListener("input", (e) => $("views").style.setProperty("--tile", e.target.value + "px"));
+  async function openExample(path) {
+    const example = await api("/api/example", { path });
+    ({ spec, game } = example);
+    targetSource = example.target ? path : null;
+    if (targetSource) {
+      $("targetScope").textContent = example.target;
+      $("poseScope").value = "target";
+    }
+  }
   $("open").addEventListener("change", async () => {
     const path = $("open").value; if (!path) return;
-    ({ spec, game } = await busy("opening " + path, () => api("/api/example", { path })));
+    await busy("opening " + path, () => openExample(path));
     $("open").value = ""; buildEditor(); draw(); tab("views");
   });
   $("sweepGo").addEventListener("click", runSweep);
@@ -391,12 +416,12 @@
     // #crowd, #faces, #pose=<clip>, #yaml.
     const want = new URLSearchParams(location.hash.slice(1));
     const saved = recalled();
-    if (want.get("open")) { ({ spec, game } = await api("/api/example", { path: want.get("open") })); buildEditor(); await draw(); }
+    if (want.get("open")) { await openExample(want.get("open")); buildEditor(); await draw(); }
     else if (saved) { spec = saved; buildEditor(); await draw(); } else { spec = null; await regenerate({}); }
     if (want.has("sweep")) { if (want.get("sweep")) $("sweepField").value = want.get("sweep"); tab("sweep"); await runSweep(); }
     else if (want.has("crowd")) { tab("crowd"); await runCrowd(); }
     else if (want.has("faces")) { tab("faces"); await runFaces(); }
     else if (want.has("yaml")) tab("yaml");
-    else if (want.has("pose")) { tab("pose"); await buildRig(); if (want.get("pose")) { $("clip").value = want.get("pose"); await playClip(); } }
+    else if (want.has("pose")) { tab("pose"); await buildRig(want.get("pose")); }
   })().catch((e) => status(e.message, true));
 })();

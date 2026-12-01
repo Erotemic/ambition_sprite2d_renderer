@@ -123,16 +123,16 @@ class Overlay:
         self.name, self.ref, self.cells = name, ref, cells
 
 
-@functools.lru_cache(maxsize=None)
-def _load_cached(path: str, mtime: float) -> Overlay:
-    return parse(Path(path).read_text(encoding="utf8"), Path(path).name[: -len(SUFFIX)])
+@functools.lru_cache(maxsize=64)
+def _load_cached(name: str, text: str) -> Overlay:
+    return parse(text, name)
 
 
 def load(name: str) -> Overlay:
     p = path_of(name)
     if not p.exists():
         raise ValueError(f"no overlay {name!r}: {p} does not exist (overlays: {available()})")
-    return _load_cached(str(p), p.stat().st_mtime)
+    return _load_cached(name, p.read_text(encoding="utf8"))
 
 
 def parse(text: str, name: str = "overlay") -> Overlay:
