@@ -11,7 +11,7 @@ from ...authoring.part_scene import PartScene
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, unit, perp, rotate_point as rot, frame_phase as phase, smooth_track as track,
 )
-from ...core.curves import bezier
+from ...core.curves import bezier, bezier_segments
 from ...authoring.sheet_build import build_sheet
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -72,10 +72,7 @@ EYE = '#ddd9c2'
 
 
 def path(start, *segs):
-    out = [start]
-    for a, b, end in segs:
-        out.extend(bezier(out[-1], a, b, end, 14)[1:])
-    return out
+    return bezier_segments(start, segs)
 
 
 class GargoyleScene(PartScene):

@@ -17,7 +17,7 @@ from ...authoring.part_scene import PartScene
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, unit, perp, rotate_point as rot, frame_phase as phase, smooth_track as track,
 )
-from ...core.curves import bezier
+from ...core.curves import bezier_path
 from ...authoring.sheet_build import build_sheet
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -75,10 +75,7 @@ EYE = '#e7a24e'
 
 
 def _curve(points):
-    out = [points[0]]
-    for k in range(1, len(points), 3):
-        out.extend(bezier(out[-1], *points[k:k + 3], n=14)[1:])
-    return out
+    return bezier_path(points)
 
 
 def _shape(c, points, color, edge=INK, width=1.9):

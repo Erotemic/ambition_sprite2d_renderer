@@ -22,6 +22,7 @@ from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
+from ...core.curves import bezier, bezier_path
 from ...core.measure import body_metrics_for_box
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
@@ -119,26 +120,6 @@ def _circle(
     width: float = 1.0,
 ) -> None:
     _ellipse(draw, p[0], p[1], r, r, fill, outline, width)
-
-
-def _bezier(a: Point, b: Point, c: Point, d: Point, steps: int = 18) -> List[Point]:
-    pts: List[Point] = []
-    for i in range(steps + 1):
-        t = i / steps
-        u = 1.0 - t
-        pts.append(
-            (
-                u * u * u * a[0]
-                + 3 * u * u * t * b[0]
-                + 3 * u * t * t * c[0]
-                + t * t * t * d[0],
-                u * u * u * a[1]
-                + 3 * u * u * t * b[1]
-                + 3 * u * t * t * c[1]
-                + t * t * t * d[1],
-            )
-        )
-    return pts
 
 
 def _ribbon(
@@ -426,7 +407,8 @@ def _skin_band(p,v0,v1,start=0.,end=1.,n=84):
 def _eye_mark(d, at, rx, ry, iris, closed=0., look=0.):
     x,y=at
     if closed>=.88:
-        _line(d, _bezier((x-rx,y),(x-rx*.4,y+ry*.55),(x+rx*.5,y+ry*.5),(x+rx,y),9), OUTLINE,.66)
+        crease = bezier((x-rx,y),(x-rx*.4,y+ry*.55),(x+rx*.5,y+ry*.5),(x+rx,y),9,bernstein=True)
+        _line(d,crease,OUTLINE,.66)
         return
     ry=max(.38,ry*(1.-max(0.,closed)*.92))
     _ellipse(d,x,y,rx,ry,CREAM,OUTLINE,.64)
@@ -476,9 +458,7 @@ def _embedded_face(d,p,u,index):
     def oval(a,b,rx,ry,col,edge=None,width=0.):
         X,Y=pt(a,b); _ellipse(d,X,Y,rx*scale,ry*sy*scale,_mix_color(GOLD,col,life),edge,width)
     def path(pts,col,edge=None,width=0.):
-        q=[pts[0]]
-        for k in range(1,len(pts),3):
-            q.extend(_bezier(q[-1],*pts[k:k+3],steps=9)[1:])
+        q=bezier_path(pts,samples=9,bernstein=True)
         _poly(d,[pt(*a) for a in q],_mix_color(GOLD,col,life),edge,width)
     fur=(OLIVE_LIGHT,GOLD_LIGHT,ROSE,TEAL)[index%4]
     # Cheeks feather out into the patterned flank. Small drooping ears have
@@ -556,10 +536,7 @@ def _paint_mantle(d,p):
 
 
 def _path(segments, origin=HOME):
-    pts=[segments[0]]
-    for i in range(1,len(segments),3):
-        pts.extend(_bezier(pts[-1],*segments[i:i+3],steps=14)[1:])
-    return _local(pts,origin)
+    return _local(bezier_path(segments,bernstein=True),origin)
 
 
 def _paint_ear(d, near):
@@ -663,16 +640,16 @@ def _render_puppy_slug_v2(anim: str, frame_idx: int, nframes: int) -> Image.Imag
             x,y=HOME
             for j in range(3):
                 a=3.+j*3.
-                _line(d,_bezier((x+a,y-a*.9),(x+a+3.,y-a*.45),(x+a+4.,y+a*.45),(x+a,y+a*.9),12),
-                      (203,151,196,round((180-j*32)*power)),.85)
+                arc = bezier((x+a,y-a*.9),(x+a+3.,y-a*.45),(x+a+4.,y+a*.45),(x+a,y+a*.9),12,bernstein=True)
+                _line(d,arc,(203,151,196,round((180-j*32)*power)),.85)
         f.put(img,('ps2_howl',round(power,3)),howl,at((17.,4.)),'howl')
     if anim=='lunge' and p['impact']>.25:
         power=p['impact']
         def slash(d):
             x,y=HOME
             for j in range(2):
-                _line(d,_bezier((x,y-3.+j*3.),(x+4.,y-4.+j*4.),(x+6.,y-2.+j*5.),(x+9.,y+j*4.),9),
-                      (254,224,158,round(150*power)),.75)
+                trail = bezier((x,y-3.+j*3.),(x+4.,y-4.+j*4.),(x+6.,y-2.+j*5.),(x+9.,y+j*4.),9,bernstein=True)
+                _line(d,trail,(254,224,158,round(150*power)),.75)
         f.put(img,('ps2_lunge',round(power,3)),slash,at((17.,1.)),'lunge')
     return _downsample(img)
 

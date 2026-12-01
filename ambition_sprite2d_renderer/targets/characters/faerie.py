@@ -15,7 +15,7 @@ from ...authoring.common_draw import draw_star as star
 from ...authoring.rig import (
     add, sub, lerp_tuple as mix, rotate_point as rot, frame_phase as phase, smooth_track as track, vec as polar,
 )
-from ...core.curves import bezier
+from ...core.curves import bezier_segments
 from ._imp_parts import ImpScene, chain, quant, turn_frame
 from ._faerie_style import (
     FaerieStyle, NEUTRAL, PETAL, TRAIL, PRESETS, DEFAULT_STYLE,
@@ -127,10 +127,7 @@ def _pose(anim, i, n):
 
 
 def _path(start, *segments):
-    points = [start]
-    for segment in segments:
-        points.extend(bezier(points[-1], *segment, n=14)[1:])
-    return points
+    return bezier_segments(start, segments)
 
 
 def _shape(c, start, *segments, fill, edge=INK, width=1.7):

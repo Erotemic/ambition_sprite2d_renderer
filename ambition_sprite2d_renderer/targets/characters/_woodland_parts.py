@@ -9,7 +9,7 @@ from pathlib import Path
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, rotate_point as rot, smooth_track as track, frame_phase as phase,
 )
-from ...core.curves import bezier
+from ...core.curves import bezier_segments
 from ._imp_parts import ImpScene, bone, turn_frame
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.sheet_build import build_sheet
@@ -27,10 +27,7 @@ HOOF_L = '#6c5d57'
 
 
 def curve(c, a, segments, fill, edge=INK, w=1.8):
-    pts=[a]
-    for x,y,z in segments:
-        pts.extend(bezier(pts[-1],x,y,z,n=12)[1:])
-    c.poly(pts,fill,edge,w)
+    c.poly(bezier_segments(a, segments, samples=12), fill, edge, w)
 
 
 def local(c, pivot):

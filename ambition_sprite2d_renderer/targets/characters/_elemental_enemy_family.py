@@ -14,7 +14,7 @@ from ...authoring.common_draw import Canvas
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, rotate_point as rot, vec as polar, frame_phase as phase, smooth_track as track,
 )
-from ...core.curves import bezier
+from ...core.curves import bezier_segments
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
 from ...authoring.sheet_build import build_sheet
@@ -129,10 +129,7 @@ def pose(spec, anim, i, n):
 
 def path(start, *segments):
     """Sample an authored cubic contour using the existing Bezier utility."""
-    points=[start]
-    for a,b,end in segments:
-        points.extend(bezier(points[-1],a,b,end,n=12)[1:])
-    return points
+    return bezier_segments(start, segments, samples=12)
 
 
 def shape(c, P, start, segments, fill, edge=None, width=1.8):

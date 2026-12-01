@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 from ...authoring import rigdoc
-from ...core.curves import bezier
+from ...core.curves import bezier_segments
 from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.rig import (
@@ -61,11 +61,8 @@ MOUTH='#4d282b'; TONGUE='#bd4c55'; EYE='#f4c45a'; PUPIL='#292225'
 
 
 def path(start, *sections):
-    """Sample the authored cubic control points using the shared curve kernel."""
-    pts=[start]
-    for a,b,z in zip(sections[::3],sections[1::3],sections[2::3]):
-        pts.extend(bezier(pts[-1],a,b,z,n=14)[1:])
-    return pts
+    """Sample the complete triples of controls after the start point."""
+    return bezier_segments(start, zip(sections[::3], sections[1::3], sections[2::3]))
 
 
 def skin(c, points, radii, *, diamonds=True, belly=True, caps=(True,True)):

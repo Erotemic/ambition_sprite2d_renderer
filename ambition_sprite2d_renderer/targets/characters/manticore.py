@@ -8,7 +8,7 @@ from pathlib import Path
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, rotate_point as rot, frame_phase as phase, smooth_track as track,
 )
-from ...core.curves import bezier
+from ...core.curves import bezier, bezier_segments
 from ._imp_parts import ImpScene, bone, turn_frame, quant
 from ...authoring.sheet_build import build_sheet
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -115,10 +115,7 @@ def _pose(anim, i, n):
 
 
 def shape(c, start, *segments, fill, edge=INK, w=2.):
-    pts = [start]
-    for a,b,d in segments:
-        pts.extend(bezier(pts[-1],a,b,d,n=15)[1:])
-    c.poly(pts,fill,edge,w)
+    c.poly(bezier_segments(start, segments, samples=15), fill, edge, w)
 
 
 def oval(c, p, rx, ry, fill, edge=INK, w=1.4, angle=0.):

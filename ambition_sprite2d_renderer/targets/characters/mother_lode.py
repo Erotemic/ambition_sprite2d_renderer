@@ -262,7 +262,7 @@ def pose(row,i,n):
 # A monumental seam spirit. Her mineral mantle is scenery-like; the face,
 # articulated arms and hands deliberately have stronger foreground contrast.
 # These are *art* groups only, not world render layers or collision shapes.
-from ...core.curves import bezier
+from ...core.curves import bezier, bezier_path
 
 CX = FRAME_SIZE[0] / 2
 MANTLE = (70, 63, 82)
@@ -306,10 +306,7 @@ def sculpt(c,o,pts,tone,*,edge=INK,light=.55,rim=.12,rounds=2,weight=2.3):
 
 
 def curved_line(c,o,points,hue,width):
-    path=[points[0]]
-    for i in range(1,len(points),3):
-        path.extend(bezier(path[-1],*points[i:i+3],n=16)[1:])
-    c.line([add(o,p) for p in path],hue,width)
+    c.line([add(o, p) for p in bezier_path(points, samples=16)], hue, width)
 
 
 def paint_mantle(c,o):

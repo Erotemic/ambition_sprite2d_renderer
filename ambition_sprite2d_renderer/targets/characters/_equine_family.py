@@ -14,7 +14,7 @@ from pathlib import Path
 from ...authoring.rig import (
     add, sub, rotate_point as rot, smooth_track as track, frame_phase as phase, lerp_tuple as mix,
 )
-from ...core.curves import bezier
+from ...core.curves import bezier, bezier_segments
 from ...authoring.part_scene import PartScene
 from ._rat_parts import limb_segment
 from ...authoring import rigdoc
@@ -127,16 +127,13 @@ class EquineArt:
         }
 
     def shape(self,c,start,*segs,fill,edge=_DEFAULT_EDGE,w=1.6):
-        if edge is _DEFAULT_EDGE: edge=self.p.INK
-        pts=[start]
-        for a,b,d in segs: pts.extend(bezier(pts[-1],a,b,d,n=12)[1:])
-        c.poly(pts,fill,edge,w)
+        if edge is _DEFAULT_EDGE:
+            edge = self.p.INK
+        c.poly(bezier_segments(start, segs, samples=12), fill, edge, w)
 
 
     def stroke(self,c,start,*segs,color,width=1.2):
-        pts=[start]
-        for a,b,d in segs: pts.extend(bezier(pts[-1],a,b,d,n=12)[1:])
-        c.line(pts,color,width)
+        c.line(bezier_segments(start, segs, samples=12), color, width)
 
 
     def torso(self,c,at,pitch,view):

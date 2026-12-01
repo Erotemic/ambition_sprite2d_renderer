@@ -4,17 +4,14 @@ The character owns the joint locations, cross sections, pose timing, colors,
 foot shapes and all torso/head artwork. These helpers use the existing curve
 and IK primitives and the existing Frame silhouette compositor.
 """
-from ...core.curves import bezier
+from ...core.curves import bezier, bezier_path
 from ...authoring.rig import add, sub, mul, unit, perp, two_bone_ik_points, rotate_point
 
 
 def path(points):
     """Consecutive cubic controls, starting with a single initial point."""
-    assert (len(points)-1) % 3 == 0
-    result = [points[0]]
-    for i in range(1, len(points), 3):
-        result.extend(bezier(result[-1], *points[i:i+3], n=12)[1:])
-    return result
+    assert (len(points) - 1) % 3 == 0
+    return bezier_path(points, samples=12)
 
 
 def paint(pen, points, color, body=True):

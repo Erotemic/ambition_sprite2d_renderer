@@ -15,7 +15,7 @@ from ...authoring.common_draw import Canvas
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, rotate_point as rot, frame_phase as phase, smooth_track as track, unit, perp,
 )
-from ...core.curves import bezier
+from ...core.curves import bezier, bezier_segments
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
 from ...authoring.sheet_build import build_sheet
@@ -164,10 +164,7 @@ def solve(p):
 
 def _curve(c, start, segments, fill, edge=INK, width=1.7):
     """Draw a closed art contour from the existing cubic Bezier sampler."""
-    pts=[start]
-    for a,b,end in segments:
-        pts.extend(bezier(pts[-1],a,b,end,n=10)[1:])
-    c.poly(pts,fill,edge,width)
+    c.poly(bezier_segments(start, segments, samples=10), fill, edge, width)
 
 
 def _fur_chain(c, joints, radii, far=False):

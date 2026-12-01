@@ -1217,6 +1217,11 @@ Chlorine frames from 3.36 s to 2.82 s (~1.19x), with all 37 pixel-identical and
 ~99% cache hits. These are local microbenchmarks, not whole-roster speedups or
 current baseline guarantees. Reproduce with recorded inputs before landing.
 
+In the current Chlorine source, the first 12 direct idle frames spend
+14% of the profile in cubic evaluation. This idle sample does not
+justify a cache. Reopen the cache investigation when a production
+profile shows a large cost from repeated controls.
+
 **Glow layer profile, 2026-12-01.** A `cProfile` run drew the first and
 middle frame of each row from current source. The 20 Gram Reaper frames
 called `paint_blurred_overlay` 528 times. These calls took 46% of the
@@ -1479,9 +1484,13 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    The contours keep their sample count, deformation, fill, and stroke.
    All 198 publication files match. All 64 maintained variants keep
    their images and provenance.
-   The inventory still shows local samplers in the shared elemental,
-   woodland, equine, and quadruped painters. Check their path contracts
-   before they use the shared sampler.
+   The elemental, woodland, equine, and quadruped family painters and
+   the other contiguous cubic paths use the same sampler. These changes
+   remove 18 more local loops. The Puppy Slug Variant 2 keeps the
+   Bernstein basis and matches all 44 authored frames. All 831 files
+   for the 36 publications and all 64 maintained variant records match.
+   Wing membranes still choose the start and controls of each edge.
+   Contours with different sample counts still use separate segments.
 2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
    Shark and Lampy Rider now use the same rigid attachment frame.
    Roo and Cactus Cat use it for their tail sections. Fia's waist panels

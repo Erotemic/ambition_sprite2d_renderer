@@ -22,7 +22,7 @@ from PIL import Image, ImageDraw
 
 from . import solid_snake as box_art
 from ...authoring.rig import add, frame_phase as phase, rotate_point as rot, smooth_track as track
-from ...core.curves import bezier
+from ...core.curves import bezier_segments
 from ...authoring.part_scene import PartScene
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
@@ -93,10 +93,7 @@ def _link_count(oral):
 
 
 def _path(c, p, *segments, fill, edge=INK, w=1.0):
-    points = [p]
-    for a, b, d in segments:
-        points.extend(bezier(points[-1], a, b, d, n=12)[1:])
-    c.poly(points, fill, edge, w)
+    c.poly(bezier_segments(p, segments, samples=12), fill, edge, w)
 
 
 @lru_cache(maxsize=12)
@@ -210,14 +207,14 @@ def _mantle(c, at, degrees, contraction, view):
               (p(16,5),p(13,6),p(10,9)),
               (p(6,7),p(6,2),p(5,-2)),fill='#b7d9e4',edge=None)
         # A continuous bright, wavy edge emphasizes the pulsing lower rim.
-        edge = [p(-30,10)]
-        for a,b,d in ((p(-28,13),p(-26,14),p(-24,11)),
-                      (p(-20,10),p(-19,17),p(-14,14)),
-                      (p(-10,9),p(-7,8),p(-2,13)),
-                      (p(2,18),p(7,18),p(11,13)),
-                      (p(15,8),p(18,8),p(21,11)),
-                      (p(25,16),p(29,14),p(30,10))):
-            edge.extend(bezier(edge[-1],a,b,d,n=8)[1:])
+        edge = bezier_segments(p(-30,10), (
+            (p(-28,13),p(-26,14),p(-24,11)),
+            (p(-20,10),p(-19,17),p(-14,14)),
+            (p(-10,9),p(-7,8),p(-2,13)),
+            (p(2,18),p(7,18),p(11,13)),
+            (p(15,8),p(18,8),p(21,11)),
+            (p(25,16),p(29,14),p(30,10)),
+        ), samples=8)
         c.line(edge,'#ddedf0',1.65)
         for x,y,rx,ry in ((-21,3,1.5,2),(-6,3,1.3,1.6),(8,4,1.5,1.8),
                           (22,4,1.2,1.5),(-14,5,.65,.9),(15,2,.65,.9)):

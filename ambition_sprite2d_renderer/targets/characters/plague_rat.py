@@ -11,7 +11,7 @@ from ...authoring.common_draw import Canvas, align_opaque_bottom as anchored_dea
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, unit, perp, rotate_point as rot, frame_phase as phase, smooth_track as track,
 )
-from ...core.curves import bezier
+from ...core.curves import bezier_path
 from ...authoring.sheet_build import build_sheet
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ._rat_parts import PartScene, limb_segment, reflect, quarter_frame
@@ -72,10 +72,7 @@ SICK_LIGHT = '#c4be83'
 
 
 def _curve(points):
-    out = [points[0]]
-    for k in range(1, len(points), 3):
-        out.extend(bezier(out[-1], *points[k:k+3], n=16)[1:])
-    return out
+    return bezier_path(points, samples=16)
 
 
 def _shape(c, points, fill, edge=INK, width=2.0):
