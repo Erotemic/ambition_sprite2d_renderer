@@ -2,6 +2,7 @@
 
 from ._district_props import Piece, targets
 from ._town_kit import box
+from ._fizzuvius_detail import candy_rock, soda_bubbles, sign_trim
 
 SHADE = (62, 43, 55)
 ROCK = (119, 70, 81)
@@ -13,22 +14,12 @@ TUBE = (115, 189, 183)
 
 
 def outcrop(c, left, right, top, depth):
-    """Draw each outcrop below its walk line."""
+    """Draw rock candy below the original walk line."""
     span = right - left
-    c.put(c.mask(lambda p: p.poly([
-        (left, top), (right, top), (right - 7, top + 14),
-        (left + span * 0.72, top + depth * 0.73),
-        (left + span * 0.31, top + depth), (left + 15, top + 19),
-    ])), SHADE)
-    c.put(c.mask(lambda p: p.poly([
-        (left, top), (right, top), (right - 9, top + 13),
-        (left + span * 0.57, top + 18), (left + 15, top + 16),
-    ])), ROCK)
-    c.put(c.mask(lambda p: p.poly([
-        (left + 25, top + 13), (left + span * 0.53, top + 10),
-        (left + span * 0.35, top + depth - 5),
-    ])), FACET)
-    c.put(c.mask(box(left, top, right, top + 3)), CREST)
+    outline = [(left, top), (right, top), (right - 7, top + 14),
+               (left + span * 0.72, top + depth * 0.73),
+               (left + span * 0.31, top + depth), (left + 15, top + 19)]
+    candy_rock(c, outline, left, right, top, depth, CREST)
 
 
 def ladder(c):
@@ -42,34 +33,40 @@ def ladder(c):
 
 
 def channel(c, left, right, west, east):
-    """Mark the near bank and the high lip on the far bank."""
-    c.put(c.mask(box(left - 14, west, left, west + 19)), ROCK)
-    c.put(c.mask(box(right, east, right + 14, east + 28)), ROCK)
-    c.put(c.mask(box(left - 14, west, left, west + 3)), CREST)
-    c.put(c.mask(box(right, east, right + 14, east + 3)), CREST)
-    c.put(c.mask(box(left, west + 15, right, west + 18)), TUBE)
-    for x, y, r in ((left + 18, west + 8, 3), (left + 45, west - 2, 4), (right - 23, west + 6, 3)):
-        c.put(c.mask(lambda p: p.ring(x, y, r, 1.25)), TUBE)
+    """Crystallized banks and fizz at the original soda surface."""
+    for x0, x1, y, h in ((left-14,left,west,19),(right,right+14,east,28)):
+        c.put(c.mask(box(x0,y,x1,y+h)), SHADE)
+        c.put(c.mask(lambda p:p.poly([(x0+2,y+4),(x1-2,y+4),(x1-2,y+h-4),(x0+3,y+h-2)])), ROCK)
+        c.put(c.mask(lambda p:p.line([(x0+3,y+7),(x1-4,y+11),(x0+4,y+h-4)],2)), FACET)
+        c.put(c.mask(box(x0,y,x1,y+3)), CREST)
+    c.put(c.mask(box(left,west+15,right,west+18)), TUBE)
+    c.put(c.mask(lambda p:[p.line([(x,west+15),(min(x+9,right-1),west+15)],1.2) for x in range(left+4,right-4,15)]),(205,234,198),.85)
+    bubbles=[(x,west+8-(i*7)%18,2.2+(i%3)*1.15) for i,x in enumerate(range(left+10,right-9,14))]
+    soda_bubbles(c,bubbles)
 
 
 def signboard(c, left, right, top, post_floor=None):
-    """Draw a dark face behind the sign text."""
+    """Frame the map-supplied sign text; retain the existing anchor."""
     if post_floor is not None:
         for x in (left + 16, right - 20):
             c.put(c.mask(box(x, top, x + 4, post_floor)), SHADE)
+            c.put(c.mask(box(x+1,top+30,x+2,post_floor)),WOOD)
     c.put(c.mask(box(left, top, right, top + 30)), SHADE)
     c.put(c.mask(box(left + 4, top, right - 4, top + 2)), BRASS)
+    sign_trim(c,left,right,top,top+30,BRASS)
 
 
 def exit_frame(c, floor, color):
     """Mark the wall opening on the Caldera side of the room."""
-    c.put(c.mask(lambda p: p.poly([
-        (1840, floor), (1848, floor - 54), (1877, floor - 94), (1904, floor - 96),
-        (1904, floor - 81), (1883, floor - 76), (1861, floor - 47), (1853, floor),
-    ])), SHADE)
-    c.put(c.mask(lambda p: p.line([
-        (1853, floor - 4), (1865, floor - 50), (1884, floor - 77), (1903, floor - 82),
-    ], 3)), color)
+    outline=[(1840,floor),(1848,floor-54),(1877,floor-94),(1904,floor-96),
+             (1904,floor-81),(1883,floor-76),(1861,floor-47),(1853,floor)]
+    c.put(c.mask(lambda p:p.poly(outline)),SHADE)
+    c.put(c.mask(lambda p:p.poly([(1843,floor-2),(1851,floor-54),(1878,floor-91),
+        (1904,floor-93),(1904,floor-85),(1881,floor-81),(1858,floor-49),(1850,floor-2)])),ROCK)
+    c.put(c.mask(lambda p:[p.line(pts,1.8) for pts in (
+        [(1848,floor-28),(1855,floor-26)],[(1856,floor-63),(1863,floor-58)],
+        [(1876,floor-88),(1881,floor-81)])]),SHADE)
+    c.put(c.mask(lambda p:p.line([(1853,floor-4),(1865,floor-50),(1884,floor-77),(1903,floor-82)],3)),color)
 
 
 def slopes(c, kit):

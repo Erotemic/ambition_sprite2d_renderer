@@ -1889,6 +1889,118 @@ def _eye_point(fig: Figure, g: Dict[str, object], a: float, y: float, out: float
     return add3(c, scale3(d, 1.0 / math.sqrt(sum((d[i] / r[i]) ** 2 for i in range(3))) + out))
 
 
+def _ocular_frame(fig: Figure, g: Dict[str, object]):
+    """The eye's horizontal canthus chord and outward normal, in head space.
+
+    Cache on the temporary eye geometry. The frame does not move with gaze,
+    expression or viewing angle.
+    """
+    if 'ocular_frame' not in g:
+        p = _eye_point(fig, g, g['inner'][0], g['y'])
+        q = _eye_point(fig, g, g['outer'][0], g['y'])
+        tangent = norm3(sub3(q, p))
+        normal = (tangent[2], 0., -tangent[0])
+        if normal[2] < 0.:
+            normal = scale3(normal, -1.)
+        g['ocular_frame'] = (scale3(add3(p, q), .5), tangent, normal,
+                             .5 * math.dist(p, q))
+    return g['ocular_frame']
+
+
+def _ocular_point(fig: Figure, g: Dict[str, object], a: float, y: float,
+                  out: float = 0.0) -> Vec3:
+    """A shallow spherical cap blended into the existing facial surface.
+
+    Fit the cap to the canthus chord, and move the facial point toward it
+    along the chord normal. Both corners stay attached. The exposed dome
+    is bounded; no new protrusion is added to the skull loft. The aperture,
+    iris and lid edges share this patch, but brows and skin folds do not.
+    """
+    skin = _eye_point(fig, g, a, y, out)
+    start, end = g['inner'][0], g['outer'][0]
+    t = (a-start)/(end-start)
+    if not 0. < t < 1.:
+        return skin
+    c, tangent, normal, half = _ocular_frame(fig, g)
+    if half < 1e-6:
+        return skin
+    d = sub3(skin, c)
+    u = sum(x*z for x,z in zip(d, tangent))
+    depth = sum(x*z for x,z in zip(d, normal))
+    radius = 2.35 * half
+    radicand = radius**2-u*u-d[1]**2
+    if radicand <= 0.:
+        return skin
+    cap = math.sqrt(radicand)-math.sqrt(radius**2-half**2)
+    blend = smoothstep(0., .18, t) * (1.-smoothstep(.82, 1., t))
+    delta = max(0., min(.17*half, cap-depth)) * blend
+    return add3(skin, scale3(normal, delta))
+
+
+def _ocular_iris_frame(fig: Figure, g: Dict[str, object], e: Expression):
+    """Corneal direction is mostly forward, not the oblique facial plane.
+
+    Both eyes use the same head-space gaze vector. Retain a little of the
+    canthus normal to keep stylized eyes readable at small sprite sizes.
+    The resulting foreshortening is geometric, not a per-view scale knob.
+    """
+    _, _, normal, _ = _ocular_frame(fig, g)
+    gx, gy = e.gaze
+    n = norm3((.52*normal[0]+.45*gx, -.34*gy, .48+.52*normal[2]))
+    u = norm3((n[2],0.,-n[0]))
+    v = cross3(n,u)
+    c = _ocular_point(fig,g,*g['center'],.035)
+    return c,u,v,n
+
+
+def _ocular_iris_disk(ctx: Ctx, frame, radius: float, scale: float = 1.,
+                      offset: Point = (0.,0.), samples: int = 28) -> List[Point]:
+    """Project a gently curved iris disk, clipping its own grazing rim.
+
+    The iris is a small corneal cap centred on the embedded ocular patch.
+    It faces the gaze direction, not the surface normal of the skull.
+    Do not draw its backside when the character looks away from a view.
+    """
+    c,u,v,n = frame
+    curvature = 3.2*radius
+    camera = _toward_camera(ctx.view)
+
+    def sample(q):
+        x,y = q
+        z = math.sqrt(max(0.,curvature**2-x*x-y*y))
+        radial = add3(add3(scale3(u,x),scale3(v,y)),scale3(n,z))
+        p = add3(c,sub3(radial,scale3(n,curvature)))
+        facing = sum(a*b for a,b in zip(radial,camera))
+        return p,facing
+
+    points = [(radius*(offset[0]+scale*math.cos(math.tau*i/samples)),
+               radius*(offset[1]+scale*math.sin(math.tau*i/samples)))
+              for i in range(samples)]
+    out = []
+    for a,b in zip(points[-1:]+points[:-1],points):
+        pa,fa = sample(a)
+        pb,fb = sample(b)
+        if (fa >= 0.) != (fb >= 0.):
+            # Refine the facing boundary in the disk's own coordinates.
+            lo,hi = a,b
+            for _ in range(10):
+                mid = ((lo[0]+hi[0])*.5,(lo[1]+hi[1])*.5)
+                _,fm = sample(mid)
+                if (fm >= 0.) == (fa >= 0.):
+                    lo = mid
+                else:
+                    hi = mid
+            out.append(ctx.p(sample(((lo[0]+hi[0])*.5,(lo[1]+hi[1])*.5))[0]))
+        if fb >= 0.:
+            out.append(ctx.p(pb))
+    return hull(out)
+
+
+def _curved_eyes(ctx: Ctx) -> bool:
+    return (ctx.fig.species == 'human' and
+            face_construction(ctx.fig.spec) == 'smooth' and not painted(ctx))
+
+
 def _wrapped(ctx: Ctx, g: Dict[str, object], q: Vec3) -> Vec3:
     """``q`` on an alligator's eye bump, moved onto the bump's rim (as the
     camera sees it) when it is on the side turned away: the eye wraps round
@@ -1968,6 +2080,12 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression) -> Dict[str, object]:
         if shape not in ("downturned", "upturned"):
             tilt = eh * {"almond": -.075, "round": -.025, "hooded": -.04,
                          "narrow": -.055}.get(shape, -.04)
+        if shape == 'round':
+            # Keep rounded eyes distinct without a tall circular opening
+            # that reads as a vertical oval when seen from the side.
+            eh *= .91
+            top_lift *= .91
+            bot *= .91
         eh *= 1.11
         # Round eyes are more open than almonds, but should not become
         # oversized vertical ovals when the head turns into profile.
@@ -1980,8 +2098,11 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression) -> Dict[str, object]:
     # squint brings the lower lid up.
     top = top_lift * (1.0 - 0.95 * max(0.0, e.lid)) + eh * 0.3 * max(0.0, -e.lid)
     bot = bot * (1.0 - 0.55 * e.squint)
+    if fig.species == 'human' and face_construction(fig.spec) == 'smooth':
+        # A smiling cheek lifts the lower lid without moving the canthi.
+        bot *= 1.0 - .13 * max(0., e.smile)
     gx, gy = e.gaze
-    centre_bias = .035 if fig.species == "human" and face_construction(fig.spec) == "smooth" else .10
+    centre_bias = .085 if fig.species == "human" and face_construction(fig.spec) == "smooth" else .10
     return {
         "inner": (ac + inward * d, ye),
         "outer": (ac - inward * d, ye + tilt),
@@ -2040,7 +2161,7 @@ def _slice_curve(points: Sequence[Point], start: float, end: float) -> List[Poin
 
 
 def _visible_eye_span(ctx: Ctx, g: Dict[str, object]) -> Tuple[float,float]:
-    """Visible interval of the opening on its mid-height head ring.
+    """Visible interval of the opening on the head's socket envelope.
 
     Use projected ring intersections, not a fixed azimuth cutoff: nasal
     relief can actually hide a far eyelid. Cache by aperture geometry for
@@ -2052,22 +2173,34 @@ def _visible_eye_span(ctx: Ctx, g: Dict[str, object]) -> Tuple[float,float]:
         return cache[key]
     hd, view = ctx.fig.head, ctx.view
     y = g["y"]
-    ring = [(view.project(p)[0],view.depth(p)) for _,p in hd.ring(y,144)]
-    left_edge = min(x for x, _ in ring)
-    right_edge = max(x for x, _ in ring)
+    curved = _curved_eyes(ctx)
+    # On the far side, a visible mid-ring alone is not sufficient: the
+    # nose may hide the bottom of the opening while the centre is visible.
+    # Sample three heights of the socket envelope, shared by expressions.
+    heights = [y]
+    if curved and g['alpha']*view.s > 0.:
+        heights += [y-.28*g['eh'],y+.28*g['eh']]
+    rings = []
+    for height in heights:
+        ring = [(view.project(p)[0],view.depth(p)) for _,p in hd.ring(height,144)]
+        rings.append((height,ring,min(x for x,_ in ring),max(x for x,_ in ring)))
+
     def is_visible(t):
         a = lerp(g["inner"][0],g["outer"][0],t)
-        p = _eye_point(ctx.fig,g,a,y,.04)
-        x = view.project(p)[0]
-        # Leave room for the eyelid ink at the silhouette. An eye aperture
-        # ends on the face, not outside the temple or nasal contour.
-        if not left_edge + .22 <= x <= right_edge - .22:
-            return False
-        front = -math.inf
-        for (x0,d0),(x1,d1) in zip(ring,ring[1:]+ring[:1]):
-            if min(x0,x1) <= x <= max(x0,x1) and abs(x1-x0)>1e-8:
-                front = max(front,lerp(d0,d1,(x-x0)/(x1-x0)))
-        return view.depth(p) >= front-.06
+        for height,ring,left_edge,right_edge in rings:
+            p = _eye_point(ctx.fig,g,a,height,.04)
+            x = view.project(p)[0]
+            # Leave room for the lid ink at the silhouette. Test the
+            # socket, not the raised cornea, to hide the far eye correctly.
+            if not left_edge + .22 <= x <= right_edge - .22:
+                return False
+            front = -math.inf
+            for (x0,d0),(x1,d1) in zip(ring,ring[1:]+ring[:1]):
+                if min(x0,x1) <= x <= max(x0,x1) and abs(x1-x0)>1e-8:
+                    front = max(front,lerp(d0,d1,(x-x0)/(x1-x0)))
+            if view.depth(p) < front-(.035 if curved else .06):
+                return False
+        return True
     # Choose the largest connected visible interval; refine the boundary
     # rather than quantizing it to the initial angular sampling.
     samples = [i/32 for i in range(33)]
@@ -2123,8 +2256,9 @@ def _eye_shapes(ctx: Ctx, g: Dict[str, object]) -> Optional[Dict[str, List[Point
             return None
         top3 = _slice_curve(top3, lo, hi)
         bot3 = _slice_curve(bot3, 1-hi, 1-lo)
-        top = [ctx.p(_eye_point(ctx.fig,g,a,y,.025)) for a,y in top3]
-        bot = [ctx.p(_eye_point(ctx.fig,g,a,y,.025)) for a,y in bot3]
+        point = _ocular_point if _curved_eyes(ctx) else _eye_point
+        top = [ctx.p(point(ctx.fig,g,a,y,.025)) for a,y in top3]
+        bot = [ctx.p(point(ctx.fig,g,a,y,.025)) for a,y in bot3]
         return {"top": top, "bottom": bot,
                 "shape": top + bot[1 if hi == 1 else 0 : -1 if lo == 0 else None]}
     if ctx.fig.species == "human" and family_of(ctx.fig.spec).face.eye_style == "outlined":
@@ -2158,7 +2292,12 @@ def _tapered_contour(pt: Paint, points: Sequence[Point], color: str, width: floa
 
 
 def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, sh) -> None:
-    """Layer sclera, iris, pupil and lids inside the projected aperture."""
+    """Paint the exposed globe, lid margins and the surrounding skin.
+
+    Lids follow the embedded globe. The iris is a gaze-oriented corneal
+    cap on it, clipped to the actual projected aperture. The lid shadow
+    and medial canthus are authored and clipped in the local eye domain.
+    """
     fig = ctx.fig
     skin = face_skin(ctx)
     dark = mix(shade(skin,.66),'#251914',.38)
@@ -2170,62 +2309,94 @@ def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, 
     clip = hull(eye)
     if len(clip) < 3:
         return
-    sclera = mix('#fff7ed', skin, .085)
-    pt.flat([eye], sclera)
-    def clipped(poly, color):
-        cut = clip_convex(poly, clip)
-        if len(cut) >= 3:
-            pt.flat([cut], color)
+    lo, hi = _visible_eye_span(ctx,g)
+    upper = _slice_curve(_human_lid_curve(g, True), lo, hi)
+    lower = _slice_curve(_human_lid_curve(g, False), 1.-hi, 1.-lo)
+    local_clip = hull(upper + lower)
     eh = g['eh']
-    # A soft upper-lid shadow within the aperture gives the eye depth while
-    # retaining a clean, readable sclera. The iris is painted over it.
-    upper_shadow = top + [(x, y+eh*.14*math.sin(math.pi*i/(len(top)-1)))
-                          for i,(x,y) in reversed(list(enumerate(top)))]
-    clipped(upper_shadow, mix(sclera, skin, .23))
-    a,y = g['center']
-    # Author the iris on the same angular/height domain as the aperture.
-    # Keep a readable iris but leave sclera beside it, especially in
-    # rounded eyes. The pupil and iris share the same projected surface.
+
+    def ocular(a, y):
+        return ctx.p(_ocular_point(fig, g, a, y, .025))
+
+    def skin_point(a, y):
+        return ctx.p(_eye_point(fig, g, a, y, .025))
+
+    def clipped(poly, color):
+        cut = clip_convex(poly, local_clip)
+        if len(cut) >= 3:
+            cut = clip_convex([ocular(a,y) for a,y in cut], clip)
+            if len(cut) >= 3:
+                pt.flat([cut], color)
+
+    # Thin lid volumes join the globe to the surrounding skin, tapering
+    # at both canthi and at any view-clipped edge of the far eye.
+    def lid_rim(domain, edge, upper_lid, extent, color):
+        n = len(domain)-1
+        if n < 2:
+            return
+        margin = []
+        for i,(a,y) in enumerate(domain):
+            t = lerp(lo,hi,i/n) if upper_lid else lerp(1.-hi,1.-lo,i/n)
+            full = max(0., math.sin(math.pi*t))**.8
+            full *= smoothstep(0., .18, i/n)*(1.-smoothstep(.82,1.,i/n))
+            width = extent*eh*full
+            margin.append(skin_point(a,y-width if upper_lid else y+width))
+        pt.flat([edge+margin[::-1]],color)
+
+    lid_rim(upper,top,True,.32,shade(skin,.055))
+    lid_rim(upper,top,True,.16,shade(skin,.12))
+    lid_rim(lower,bottom,False,.21,light(skin,.035))
+    lid_rim(lower,bottom,False,.085,mix(skin,'#f0c5ae',.14))
+    sclera = mix('#fff7ed', skin, .10)
+    pt.flat([eye], sclera)
+    # Shadow follows the upper lid in the local domain, not a translated
+    # screen-space curve. The iris remains over the shadow.
+    shade_edge = [(a,y+eh*.19*math.sin(math.pi*i/(len(upper)-1)))
+                  for i,(a,y) in enumerate(upper)]
+    clipped(upper+shade_edge[::-1],mix(sclera, skin, .29))
     scale = {'round': .90, 'narrow': 1.05}.get(g['shape'], 1.07)
     ry = min(.33*g['ew'], eh * fig.face['iris'] * scale)
-    da = abs(g['outer'][0]-g['inner'][0])*ry/g['ew']
-    def disk(scale=1., offset=(0.,0.), n=24):
-        return [ctx.p(_eye_point(fig,g,a+da*(offset[0]+scale*math.cos(t)),
-                                      y+ry*(offset[1]+scale*math.sin(t)),.04))
-                for t in (math.tau*i/n for i in range(n))]
+    frame = _ocular_iris_frame(fig,g,e)
+
+    def disk(scale=1., offset=(0.,0.), samples=28, color='#fff8ee'):
+        projected = _ocular_iris_disk(ctx,frame,ry,scale,offset,samples)
+        # Clip the actual aperture to the convex projected disk, rather
+        # than expanding the aperture to its convex hull. A far eye can
+        # be concave after projection: do not paint over its eyelids.
+        cut = clip_convex(eye,projected)
+        if len(cut) >= 3:
+            pt.flat([cut],color)
+
     iris = fig.spec.palette.eyes
-    clipped(disk(), shade(iris,.48))
-    clipped(disk(.83), iris)
-    clipped(disk(.58,(.04,.15)), light(iris,.18))
-    clipped(disk(.46*e.pupil), '#211b19')
-    # A small clipped reflection, not an unbounded dot outside the lids.
-    clipped(disk(.17,(-.24,-.27),16), '#fff8ee')
-    lo, hi = _visible_eye_span(ctx,g)
-    if lo < .035 and len(top) >= 4 and len(bottom) >= 4:
-        # The inner canthus is a small soft wedge, not a separate eye dot.
-        clipped([top[0], top[1], bottom[-2]], mix(skin,'#c27f70',.34))
+    disk(color=shade(iris,.40))
+    disk(.86,color=iris)
+    disk(.64,(.04,.16),color=light(iris,.17))
+    disk(.47*e.pupil,color='#211b19')
+    disk(.16,(-.24,-.28),16)
+    # Rounded medial canthus: use the actual inner segments of both lids
+    # rather than an independent painted triangle.
+    if lo < .025 and hi > .16:
+        t = min(.105, .28*(hi-lo))
+        u = _slice_curve(_human_lid_curve(g, True), lo, t)
+        l = _slice_curve(_human_lid_curve(g, False), 1.-t, 1.-lo)
+        clipped(u+l, mix(skin,'#bc7768',.43))
     lash = family_of(fig.spec).face.lash if fig.female else 1.
-    _tapered_contour(pt, top, dark, .43*lash, root=.20, tip=.20)
-    _tapered_contour(pt, bottom, mix(shade(skin,.32),dark,.12), .15, root=.08, tip=.08)
+    _tapered_contour(pt, top, dark, .42*lash, root=.18, tip=.16)
+    _tapered_contour(pt, bottom, mix(shade(skin,.31),dark,.09), .13, root=.06, tip=.06)
     if len(top) >= 5:
-        path = _human_lid_curve(g, True)
-        path = _slice_curve(path,lo+.08*(hi-lo),hi-.08*(hi-lo))
-        # Follow the actual orbital surface, not a translated screen curve.
-        fold_gap = (.11 if g['shape']=='hooded' else .22) * (.85+.15*fig.spec.face.orbit_depth)
-        fold = [(a,y-eh*fold_gap*math.sin(math.pi*i/(len(path)-1))**.8)
+        path = _slice_curve(_human_lid_curve(g, True),lo+.10*(hi-lo),hi-.10*(hi-lo))
+        fold_gap = (.12 if g['shape']=='hooded' else .27) * (.88+.12*fig.spec.face.orbit_depth)
+        fold = [(a,y-eh*fold_gap*max(0.,math.sin(math.pi*i/(len(path)-1)))**.8)
                 for i,(a,y) in enumerate(path)]
-        for run in _eye_runs(ctx,g,fold,.025,.16):
-            _tapered_contour(pt,run,shade(skin,.22),.17,root=.05,tip=.02)
-    # Raised cheek and lower eyelid share the expression channel. A smile
-    # changes more than the mouth and a squint is not a painted eye outline.
+        for run in _eye_runs(ctx,g,fold,.025,.18):
+            _tapered_contour(pt,run,shade(skin,.20),.15,root=.02,tip=.01)
+    # A raised cheek lifts the lid; do not add a detached heavy wrinkle.
     if e.squint > .25 and len(bottom) >= 5:
-        path = _human_lid_curve(g, False)
-        lo,hi = _visible_eye_span(ctx,g)
-        path = _slice_curve(path,1-hi+.10*(hi-lo),1-lo-.20*(hi-lo))
-        cheek = [(a,y+eh*(.24+.15*e.squint)*math.sin(math.pi*i/(len(path)-1)))
+        path = _slice_curve(_human_lid_curve(g, False),1-hi+.12*(hi-lo),1-lo-.20*(hi-lo))
+        cheek = [(a,y+eh*(.19+.12*e.squint)*math.sin(math.pi*i/(len(path)-1)))
                  for i,(a,y) in enumerate(path)]
-        for run in _eye_runs(ctx,g,cheek,.04,.16):
-            _tapered_contour(pt,run,shade(skin,.18),.22,root=.04,tip=.04)
+        for run in _eye_runs(ctx,g,cheek,.025,.18):
+            _tapered_contour(pt,run,shade(skin,.15),.15,root=.02,tip=.02)
 
 
 def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
