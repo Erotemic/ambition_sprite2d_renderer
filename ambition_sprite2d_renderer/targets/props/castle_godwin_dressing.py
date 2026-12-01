@@ -592,21 +592,48 @@ def _tesla_coil(c: Canvas, frame: int = 0) -> None:
     w, h = 64, 176
     g = h
     # The base, and the stack of insulators.
-    base = solid(c, box(10, g - 14, 54, g), IRON, IRON_DARK, g - 14, g, w=0.9)
-    edge(c, base, "top", IRON_LIGHT, 1.2, 0.7)
-    rivets(c, [(14, g - 6), (50, g - 6)], 1.0)
-    for k in range(4):
-        y = g - 16 - k * 7
-        solid(c, lambda p: (p.ellipse(32, y - 3, 12 - k * 0.6, 3.6), p.rect(26, y - 3, 38, y + 1)), (226, 220, 206), (168, 160, 146), y - 7, y + 1, w=0.6)
+    base = solid(c, box(6, g - 23, 58, g - 2), IRON, IRON_DARK, g - 23, g - 2, w=0.85)
+    edge(c, base, "top", IRON_LIGHT, 1.2, 0.8)
+    solid(c, box(3, g - 4, 61, g), IRON_DARK, w=0.5)
+    solid(c, box(12, g - 19, 37, g - 6), IRON_DARK, w=0.5)
+    for x in range(15, 35, 4):
+        c.put(c.mask(box(x, g - 17, x + 1.4, g - 8)), INK)
+        c.put(c.mask(box(x + 1.4, g - 17, x + 2.2, g - 8)), IRON_LIGHT, 0.6)
+    solid(c, box(41, g - 18, 53, g - 7), IRON_DARK, w=0.45)
+    c.put(c.mask(lambda p: p.ellipse(47, g - 14.7, 2.1)), (110, 225, 170))
+    c.put(c.mask(box(44, g - 11, 50, g - 9.5)), BRASS)
+    rivets(c, [(9, g - 20), (55, g - 20), (9, g - 6), (55, g - 6)], 0.85)
+    # The glazed porcelain sheds sit on a dark steel stem. The thick upper
+    # and lower flanges join the transformer and winding mechanically.
+    solid(c, box(27, g - 49, 37, g - 20), IRON_DARK, w=0.6)
+    for k in range(3):
+        y = g - 25 - k * 7.3
+        ins = solid(c, lambda p: p.poly([(21, y - 2), (25, y - 5.3), (39, y - 5.3), (43, y - 2), (41, y + 1), (23, y + 1)]), (238, 232, 216), (153, 157, 156), y - 5.3, y + 1, w=0.6)
+        edge(c, ins, "top", WHITE, 0.85, 0.9)
+    for y in (g - 47, g - 24):
+        flange = solid(c, box(20, y, 44, y + 3.6), BRASS, BRASS_DARK, y, y + 3.6, w=0.5)
+        edge(c, flange, "top", BRASS_LIGHT, 0.6, 0.8)
+
     # The coil: copper wound round a tube.
-    tube = solid(c, box(24, 52, 40, g - 42), (60, 44, 34), w=0.8)
-    c.put(tube * c.mask(lambda p: [p.rect(24, y, 40, y + 1.6) for y in np.arange(54, g - 44, 2.6)]), COPPER)
-    c.put(tube * c.mask(box(24, 52, 28, g - 42)), COPPER_DARK, 0.5)
-    c.put(tube * c.mask(box(33, 52, 35, g - 42)), (240, 170, 120), 0.5)
+    tube = solid(c, box(21, 53, 43, g - 46), (60, 44, 34), w=0.8)
+    c.put(tube * c.mask(lambda p: [p.line([(21, y + 0.7), (26, y), (38, y), (43, y + 0.7)], 1.8) for y in np.arange(55, g - 47, 3.0)]), COPPER)
+    c.put(tube * c.mask(box(21, 53, 26, g - 46)), COPPER_DARK, 0.65)
+    c.put(tube * c.mask(box(29, 53, 33, g - 46)), (247, 179, 124), 0.5)
+    c.put(tube * c.mask(box(40, 53, 43, g - 46)), COPPER_DARK, 0.5)
+    for y in (51, 90, g - 49):
+        collar = solid(c, box(18, y, 46, y + 4), IRON_LIGHT, IRON_DARK, y, y + 4, w=0.6)
+        edge(c, collar, "top", STEEL, 0.7, 0.8)
+        rivets(c, [(21, y + 2), (43, y + 2)], 0.65)
+
     # The sphere at the top.
     sphere = solid(c, lambda p: p.ellipse(32, 36, 17, 16), STEEL, IRON, 20, 52, w=0.9)
     c.put(sphere * c.mask(lambda p: p.ellipse(26, 30, 6, 4.6), blur=1.2), WHITE, 0.8)
-    solid(c, box(29, 50, 35, 54), IRON_DARK, w=0.5)
+    # Two spun metal halves with a narrow equatorial seam.
+    c.put(sphere * c.mask(lambda p: p.line([(15, 36), (22, 37.5), (32, 38), (42, 37.5), (49, 36)], 0.65)), IRON_DARK, 0.65)
+    c.put(sphere * c.mask(lambda p: p.line([(17, 35.2), (25, 36.6), (39, 36.6), (47, 35.2)], 0.65)), STEEL, 0.65)
+    solid(c, box(26, 49, 38, 54), IRON_DARK, w=0.5)
+    solid(c, box(28, 50, 36, 52), BRASS, w=0.4)
+
     # The arc: a crackle off the sphere, a new one each frame.
     rng = c.rand("arc", frame)
     arcs = []
@@ -639,14 +666,32 @@ def _vat_back(c: Canvas, frame: int) -> None:
     w, h = 80, 144
     g = h
     x0, y0, x1, y1 = VAT_GLASS
-    base = solid(c, box(6, y1, 74, g), BRASS, BRASS_DARK, y1, g, w=0.9)
-    edge(c, base, "top", BRASS_LIGHT, 1.4, 0.7)
-    rivets(c, [(12, g - 8), (40, g - 8), (68, g - 8)], 1.1)
-    solid(c, box(30, y1 + 8, 50, y1 + 18), IRON_DARK, w=0.6)
+    base = solid(c, box(6, y1, 74, g - 2), BRASS, BRASS_DARK, y1, g - 2, w=0.9)
+    edge(c, base, "top", BRASS_LIGHT, 1.4, 0.8)
+    solid(c, box(3, g - 4, 77, g), IRON_DARK, w=0.6)
+    for x in (10, 70):
+        solid(c, box(x - 2, y1 + 4, x + 2, g - 4), IRON, IRON_DARK, y1 + 4, g - 4, w=0.5)
+    solid(c, box(15, y1 + 6, 65, g - 6), IRON, IRON_DARK, y1 + 6, g - 6, w=0.6)
+    rivets(c, [(18, y1 + 9), (62, y1 + 9), (18, g - 9), (62, g - 9)], 0.65)
+    # Pressure dial, status lamps and a numbered identification plate.
+    solid(c, lambda p: p.ellipse(27, y1 + 14, 6.8), BRASS, w=0.5)
+    solid(c, lambda p: p.ellipse(27, y1 + 14, 5.2), PAPER, w=0.35)
+    c.put(c.mask(lambda p: [p.line([(27 + 3.5 * math.cos(a), y1 + 14 + 3.5 * math.sin(a)), (27 + 4.7 * math.cos(a), y1 + 14 + 4.7 * math.sin(a))], 0.55) for a in np.linspace(-2.65, 0.1, 6)]), INK)
+    c.put(c.mask(lambda p: p.line([(27, y1 + 14), (30.5, y1 + 11)], 0.7)), RED_DARK)
+    solid(c, box(38, y1 + 9, 58, y1 + 18), IRON_DARK, w=0.45)
     for k, colour in enumerate(((240, 70, 60), (90, 230, 110), (240, 200, 70))):
-        c.put(c.mask(lambda p: p.ellipse(34 + k * 6, y1 + 13, 1.6)), colour)
+        x = 42 + k * 6
+        solid(c, lambda p: p.ellipse(x, y1 + 13.5, 2.1), BRASS_DARK, w=0.35)
+        c.put(c.mask(lambda p: p.ellipse(x, y1 + 13.5, 1.4)), colour)
+    solid(c, box(35, y1 + 1.2, 45, y1 + 4.5), IRON_DARK, w=0.3)
+
     glass = solid(c, box(x0 - 2, y0, x1 + 2, y1), FLUID, FLUID_DARK, y0, y1, w=0.9)
     c.light(glass * c.mask(lambda p: p.ellipse(40, (y0 + y1) / 2, 22, 40), blur=8.0), (180, 255, 170), 0.5)
+    # A thin meniscus and glass thickness behind the suspended prototype.
+    c.put(glass * c.mask(box(x0, y0 + 5, x1, y0 + 7)), (130, 241, 153), 0.75)
+    c.put(glass * c.mask(box(x0, y0 + 7, x1, y0 + 8)), FLUID_DARK, 0.5)
+    c.put(glass * c.mask(box(x0, y0 + 9, x0 + 5, y1 - 4)), FLUID_DARK, 0.4)
+    c.put(glass * c.mask(box(x1 - 5, y0 + 9, x1, y1 - 4)), FLUID_DARK, 0.4)
     del w
 
 
@@ -665,13 +710,31 @@ def _vat_front(c: Canvas, frame: int) -> None:
     # The light on the glass, and its line.
     c.put(c.mask(box(x0 + 3, y0 + 4, x0 + 6, y1 - 6), blur=0.6), WHITE, 0.45)
     c.put(c.mask(box(x1 - 6, y0 + 4, x1 - 4.6, y1 - 6), blur=0.4), WHITE, 0.3)
-    # The cap, its pipes.
+    # Narrow side stanchions hold the cap and lower seal together. They
+    # flank the original glass bounds and leave the specimen visible.
+    for x in (x0 - 3, x1 + 3):
+        post = solid(c, box(x - 1.6, y0 + 1, x + 1.6, y1 - 1), IRON, IRON_DARK, y0, y1, w=0.6)
+        edge(c, post, "left", IRON_LIGHT, 0.8, 0.85)
+        for y in (y0 + 4, y1 - 6):
+            solid(c, box(x - 3, y, x + 3, y + 3.5), BRASS, BRASS_DARK, y, y + 3.5, w=0.45)
+    for y in (y0 + 1.5, y1 - 3):
+        seal = solid(c, box(x0 - 3, y, x1 + 3, y + 3.0), IRON_DARK, w=0.55)
+        edge(c, seal, "top", IRON_LIGHT, 0.65, 0.85)
+    # The cap, its pipes and compression fittings.
     cap = solid(c, box(8, y0 - 14, 72, y0 + 2), BRASS, BRASS_DARK, y0 - 14, y0 + 2, w=0.9)
-    edge(c, cap, "top", BRASS_LIGHT, 1.2, 0.7)
-    rivets(c, [(14, y0 - 6), (40, y0 - 6), (66, y0 - 6)], 1.0)
+    edge(c, cap, "top", BRASS_LIGHT, 1.2, 0.8)
+    solid(c, box(12, y0 - 11, 68, y0 - 2), IRON_DARK, w=0.45)
+    solid(c, box(30, y0 - 10, 50, y0 - 3), BRASS, BRASS_DARK, y0 - 10, y0 - 3, w=0.45)
+    words(c, "07", 40, y0 - 9, 5.0, ink=INK)
+    rivets(c, [(15, y0 - 6), (22, y0 - 6), (58, y0 - 6), (65, y0 - 6)], 0.8)
     solid(c, lambda p: p.line([(26, y0 - 14), (26, y0 - 18), (8, y0 - 18)], 3.0), COPPER, w=0.6)
     solid(c, lambda p: p.line([(56, y0 - 14), (56, 5), (72, 5)], 3.0), COPPER, w=0.6)
     solid(c, box(3, y0 - 20, 9, y0 - 16), COPPER_DARK, w=0.5)
+    for x in (26, 56):
+        solid(c, box(x - 3.5, y0 - 16.5, x + 3.5, y0 - 13), BRASS, BRASS_DARK, y0 - 16.5, y0 - 13, w=0.45)
+    solid(c, box(71, 2.5, 77, 7.5), COPPER_DARK, w=0.45)
+    c.put(c.mask(lambda p: p.line([(12, y0 - 18.8), (23, y0 - 18.8)], 0.75)), BRASS_LIGHT, 0.8)
+    c.put(c.mask(lambda p: p.line([(59, 4.2), (71, 4.2)], 0.75)), BRASS_LIGHT, 0.8)
     del w, h
 
 
@@ -719,30 +782,56 @@ def _operating_table(c: Canvas) -> None:
     w, h = 176, 72
     g = h
     # The lamp: a stand at the left, an arm over the table, a dome.
-    solid(c, box(4, g - 4, 20, g), IRON_DARK, w=0.7)
-    solid(c, box(10, 8, 14, g - 4), IRON, IRON_DARK, 8, g, w=0.7)
-    solid(c, lambda p: p.line([(12, 9), (84, 9)], 2.6), IRON, w=0.7)
-    solid(c, lambda p: p.line([(84, 9), (88, 14)], 2.0), IRON, w=0.6)
-    dome = solid(c, lambda p: p.poly([(76, 22), (100, 22), (96, 13), (80, 13)]), IRON_LIGHT, IRON_DARK, 12, 22, w=0.8)
-    del dome
-    c.put(c.mask(lambda p: p.ellipse(88, 22.4, 10, 1.6)), LAMP)
+    solid(c, box(3, g - 4, 24, g), IRON_DARK, w=0.7)
+    solid(c, box(8, g - 12, 17, g - 4), IRON, IRON_DARK, g - 12, g, w=0.6)
+    mast = solid(c, box(10, 8, 14, g - 9), IRON, IRON_DARK, 8, g, w=0.7)
+    edge(c, mast, "left", STEEL, 0.85, 0.7)
+    # Two connected segments and a counterbalanced articulated lamp head.
+    solid(c, lambda p: p.line([(12, 9), (46, 4.5), (84, 9)], 3.8), IRON, w=0.7)
+    c.put(c.mask(lambda p: p.line([(15, 7.9), (46, 3.6), (80, 7.9)], 0.85)), STEEL)
+    for x, y in ((12, 9), (46, 4.5), (84, 9)):
+        solid(c, lambda p: p.ellipse(x, y, 2.8), IRON_LIGHT, w=0.55)
+        rivets(c, [(x, y)], 0.85)
+    solid(c, lambda p: p.line([(84, 9), (88, 14)], 2.4), IRON, w=0.6)
+    solid(c, box(83, 11, 93, 14), BRASS, w=0.45)
+    dome = solid(c, lambda p: p.poly([(70, 22), (74, 17), (80, 13), (96, 13), (102, 17), (106, 22)]), IRON_LIGHT, IRON_DARK, 12, 22, w=0.8)
+    edge(c, dome, "top", STEEL, 1, 0.8)
+    solid(c, box(69, 21, 107, 23), IRON_DARK, w=0.45)
+    for x in (77, 88, 99):
+        c.put(c.mask(lambda p: p.ellipse(x, 23, 4.2, 1.1)), LAMP)
+
     c.light(c.mask(lambda p: p.ellipse(88, 30, 30, 12), blur=6.0) * (c.alpha > 0.5), GLOW, 0.3)
     # The cables: off the right end, down to the floor.
     solid(c, lambda p: p.line([(150, 40), (160, 50), (164, 62), (170, 70)], 1.8), (30, 30, 34), w=0.5)
     solid(c, lambda p: p.line([(146, 42), (150, 60), (158, 68), (166, 70)], 1.6), RED_DARK, w=0.5)
     # The table: an iron pedestal, a top, a sheet, straps.
-    solid(c, lambda p: p.poly([(76, 46), (100, 46), (104, g - 4), (72, g - 4)]), IRON, IRON_DARK, 46, g, w=0.8)
-    solid(c, box(60, g - 5, 116, g), IRON_DARK, w=0.7)
+    # Hydraulic column and foot-operated lift; no change to the deck height.
+    solid(c, box(76, 46, 100, 54), IRON, IRON_DARK, 46, 54, w=0.65)
+    solid(c, box(82, 49, 94, 63), STEEL, IRON_LIGHT, 49, 63, w=0.6)
+    solid(c, box(77, 58, 99, g - 5), IRON, IRON_DARK, 58, g, w=0.75)
+    solid(c, box(75, 58, 101, 61), IRON_LIGHT, w=0.45)
+    solid(c, box(57, g - 5, 119, g), IRON_DARK, w=0.7)
+    solid(c, lambda p: p.line([(98, 64), (112, 64), (118, 60)], 1.8), IRON_LIGHT, w=0.5)
+    solid(c, box(115, 59, 124, 61.4), IRON_DARK, w=0.4)
+    rivets(c, [(62, g - 2.5), (114, g - 2.5)], 0.75)
     deck = solid(c, box(22, 38, 154, 46), IRON_LIGHT, IRON_DARK, 38, 46, w=0.9)
+    edge(c, deck, "bottom", IRON_DARK, 1.2, 0.8)
     rivets(c, [(28, 42), (148, 42), (88, 42)], 1.0)
+    for x in (28, 146):
+        solid(c, box(x - 3, 44, x + 3, 49), IRON_DARK, w=0.45)
     sheet = solid(c, lambda p: p.poly([(26, 35), (150, 35), (152, 44), (146, 54), (134, 48), (120, 56), (104, 47), (60, 50), (44, 46), (28, 54), (24, 44)]),
                   WHITE, (180, 180, 176), 35, 56, w=0.7)
     c.put(sheet * c.mask(lambda p: [p.line([(x, 37), (x + 3, 50)], 0.7) for x in (48, 84, 116, 140)]), (170, 170, 168), 0.7)
+    # Folded hem and deeper fabric folds where the sheet droops.
+    c.put(sheet * c.mask(lambda p: p.line([(28, 52), (44, 44), (60, 48), (104, 45), (120, 54), (134, 46), (146, 52)], 1.1)), (142, 145, 148), 0.75)
     c.put(sheet * c.mask(box(60, 40, 76, 50), blur=1.0), (160, 40, 40), 0.25)
     for x in (44, 92, 132):
         strap = solid(c, box(x, 33, x + 7, 47), LEATHER, LEATHER_DARK, 33, 47, w=0.6)
         del strap
-        solid(c, box(x + 1, 38, x + 6, 41), BRASS, w=0.4)
+        solid(c, box(x + 0.8, 38, x + 6.2, 42), BRASS, BRASS_DARK, 38, 42, w=0.4)
+        c.put(c.mask(box(x + 2, 39, x + 5, 41)), LEATHER_DARK)
+        c.put(c.mask(box(x + 3, 38.7, x + 3.8, 41.3)), BRASS_LIGHT)
+
     del deck, w
 
 
@@ -773,6 +862,13 @@ def _wolfenstein_bench(c: Canvas) -> None:
             solid(c, lambda p, x=x, dx=dx: p.poly([(x + dx * 0.4 - 2.4, top + 8), (x + dx * 0.4 + 2.4, top + 8), (x + dx + 2.4, g - 1.5),
                                                    (x + dx - 2.4, g - 1.5)]), IRON, IRON_DARK, top + 8, g, w=0.8)
             solid(c, box(x + dx - 4, g - 2.5, x + dx + 4, g), IRON_DARK, w=0.6)
+    for x in (22, w - 22):
+        mount = solid(c, box(x - 10, top + 7.5, x + 10, top + 12.5), IRON_LIGHT, IRON_DARK, top + 7.5, top + 12.5, w=0.55)
+        edge(c, mount, "bottom", IRON_DARK, 0.7, 0.8)
+        solid(c, lambda p: p.poly([(x - 5, top + 12), (x + 5, top + 12), (x + 9, g - 15), (x - 9, g - 15)]), IRON, IRON_DARK, top + 12, g - 15, w=0.55)
+        rivets(c, [(x - 6, top + 10), (x + 6, top + 10)], 0.8)
+        for dx in (-7, 7):
+            c.put(c.mask(lambda p: p.line([(x + dx * 0.65, top + 14), (x + dx, g - 4)], 0.7)), IRON_LIGHT, 0.7)
     bar = solid(c, box(22, g - 15, w - 22, g - 11), IRON, IRON_DARK, g - 15, g - 11, w=0.8)
     edge(c, bar, "top", IRON_LIGHT, 1.0, 0.5)
     rivets(c, [(x, g - 13) for x in (30, 60, 88, 116, w - 30)], 0.9)
@@ -783,6 +879,7 @@ def _wolfenstein_bench(c: Canvas) -> None:
     edge(c, slab, "top", IRON_LIGHT, 1.2, 0.6)
     # The gutter along its front, and its drain spout at the foot end.
     c.put(slab * c.mask(lambda p: p.line([(6, top + 4.2), (w - 6, top + 4.2)], 1.0)), IRON_DARK, 0.9)
+    c.put(slab * c.mask(lambda p: p.line([(6, top + 4.9), (w - 6, top + 4.9)], 0.6)), IRON_LIGHT, 0.7)
     solid(c, lambda p: p.poly([(w - 10, top + 8), (w - 4, top + 8), (w - 6, top + 13), (w - 9, top + 13)]), IRON_DARK, w=0.6)
     rivets(c, [(x, top + 6.6) for x in range(10, w - 6, 18)], 0.9)
     # Old stains on it, and the marks of claws.
@@ -793,7 +890,12 @@ def _wolfenstein_bench(c: Canvas) -> None:
     for x, drop in ((40, 14), (84, 11), (128, 15)):
         solid(c, lambda p, x=x, drop=drop: p.poly([(x, top + 8), (x + 5, top + 8), (x + 5.5, top + 8 + drop), (x + 0.5, top + 8 + drop)]),
               LEATHER, LEATHER_DARK, top + 8, top + 8 + drop, w=0.6)
-        solid(c, box(x - 0.5, top + 11, x + 6, top + 14), BRASS, BRASS_DARK, top + 11, top + 14, w=0.4)
+        solid(c, box(x - 0.5, top + 11, x + 6, top + 15), BRASS, BRASS_DARK, top + 11, top + 15, w=0.4)
+        c.put(c.mask(box(x + 1.0, top + 12, x + 4.5, top + 14)), LEATHER_DARK)
+        c.put(c.mask(box(x + 2.3, top + 11.6, x + 3, top + 14.6)), BRASS_LIGHT)
+        for y in np.arange(top + 17, top + 8 + drop - 1, 2.7):
+            c.put(c.mask(lambda p: p.ellipse(x + 2.7, y, 0.55)), LEATHER_DARK)
+
     del w
 
 
