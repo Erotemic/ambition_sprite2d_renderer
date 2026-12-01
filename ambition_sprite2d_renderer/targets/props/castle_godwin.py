@@ -214,6 +214,12 @@ def _entrance(c: Canvas) -> None:
     blocks(c, dx - 14, top - 18, dx + dw + 14, top - 1, "lintel", row_h=17)
     dark = c.mask(box(dx, top, dx + dw, g))
     c.put(dark, BLACK)
+    # Chamfered inner jambs and a bolted iron portcullis guide stay inside
+    # the existing masonry; the opening itself is unchanged.
+    for x in (dx - 13, dx + dw + 9):
+        c.put(c.mask(box(x, top - 1, x + 4, g)), (41, 42, 48))
+        c.put(c.mask(box(x + 1, top - 1, x + 2, g)), (117, 116, 121))
+        c.put(c.mask(lambda p: [p.ellipse(x + 2, y, 1.2) for y in range(top + 8, g, 18)]), (165, 161, 150))
     # Far inside, the red of fire.
     c.light(dark * np.clip((c.y - (g - 40)) / 40.0, 0, 1) * np.exp(-((c.x - (dx + dw / 2)) / (dw * 0.4)) ** 2), FIRE, 0.35)
     # The portcullis, raised: its teeth under the lintel.
@@ -222,6 +228,8 @@ def _entrance(c: Canvas) -> None:
     c.put(c.mask(box(dx, top, dx + dw, top + 4)), IRON)
     c.put(np.maximum(bars, teeth), IRON)
     c.put(np.maximum(bars, teeth) * c.mask(box(dx, top, dx + dw, top + 20)) * (np.mod(c.x, 10) < 1.2), (80, 80, 92), 0.7)
+    c.put(c.mask(box(dx + 1, top + 1, dx + dw - 1, top + 3)), (128, 125, 130))
+    c.put(c.mask(lambda p: [p.ellipse(dx + 5.5 + k * 10, top + 2, .8) for k in range(int(dw // 10))]), (194, 183, 163))
     # The name, cut in a stone over the door.
     py0, py1 = top - 70, top - 30
     px0, px1 = dx + dw / 2 - 92, dx + dw / 2 + 92
@@ -230,6 +238,9 @@ def _entrance(c: Canvas) -> None:
     c.put(plaque, PLAQUE)
     c.put(plaque * c.mask(box(px0, py0, px1, py0 + 3)), (214, 210, 198), 0.8)
     c.put(plaque * c.mask(box(px0, py1 - 3, px1, py1)), scale(PLAQUE, 0.6), 0.8)
+    c.put(c.mask(lambda p: [p.rect(x, py0 + 4, x + 2, py1 - 4) for x in (px0 + 5, px1 - 7)]), scale(PLAQUE, .72))
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 2) for x in (px0 + 11, px1 - 11) for y in (py0 + 7, py1 - 7)]), (68, 65, 61))
+    c.put(c.mask(lambda p: [p.ellipse(x - .5, y - .5, .7) for x in (px0 + 11, px1 - 11) for y in (py0 + 7, py1 - 7)]), (214, 210, 198))
     lettering(c, "CASTLE", dx + dw / 2, py0 + 5, 13, (30, 26, 28), light=(230, 226, 214))
     lettering(c, "GODWIN", dx + dw / 2, py0 + 22, 13, (30, 26, 28), light=(230, 226, 214))
     # The banners of the regime, at each side of the door.
@@ -238,6 +249,9 @@ def _entrance(c: Canvas) -> None:
     # Torches in iron cages at the door.
     for cx in (dx - 22, dx + dw + 22):
         c.put(c.mask(lambda p: (p.rect(cx - 2, top + 12, cx + 2, top + 34), p.poly([(cx - 7, top + 4), (cx + 7, top + 4), (cx + 4, top + 14), (cx - 4, top + 14)]))), IRON)
+        c.put(c.mask(box(cx - 5, top + 21, cx + 5, top + 29)), (44, 43, 50))
+        c.put(c.mask(lambda p: p.line([(cx, top + 27), (cx + 6, top + 15), (cx + 6, top + 6)], 2)), (78, 77, 85))
+        c.put(c.mask(lambda p: p.ellipse(cx, top + 25, 1.3)), (152, 142, 122))
         flame = c.mask(lambda p: p.poly([(cx - 5, top + 5), (cx + 5, top + 5), (cx + 1, top - 10), (cx - 1, top - 4)]), blur=0.6)
         c.put(flame, FIRE)
         c.put(c.mask(lambda p: p.ellipse(cx, top + 1, 2.5, 3.5), blur=0.6), (255, 220, 150))
@@ -257,9 +271,15 @@ def _sign(c: Canvas) -> None:
     c.paint(board, c.ramp([(8, WOOD_LIGHT), (46, WOOD)]))
     grain = c.noise("sign grain", 3, 30, 3)
     c.tone(board * (grain - 0.5), 0.3)
+    # Inset wooden border and a distinct seam between boards, behind lettering.
+    c.put(c.mask(box(3, 8, w - 3, 10)), WOOD_LIGHT)
+    c.put(c.mask(box(3, 44, w - 3, 46)), (42, 29, 25))
+    c.put(c.mask(box(21, 26, w - 4, 27)), (51, 34, 28), .8)
+    c.put(c.mask(lambda p: [p.rect(x, 48, x + 5, 54) for x in (10, w - 14)]), IRON)
+    c.put(c.mask(lambda p: [p.ellipse(x + 2.5, 51, 1.1) for x in (10, w - 14)]), (152, 142, 122))
     lettering(c, "CASTLE", w / 2 + 6, 13, 10, (236, 226, 200))
     lettering(c, "GODWIN", w / 2 + 6, 29, 10, (236, 226, 200))
-    c.put(c.mask(box(4, 10, 20, 44)), RED)
+    c.put(c.mask(box(4, 19, 20, 35)), RED)
     emblem(c, 12, 27, 6.5)
     # Nails, and a dark smear of paint that ran.
     c.put(c.mask(lambda p: [p.ellipse(x, y, 1.0) for x, y in ((5, 11), (w - 5, 11), (5, 43), (w - 5, 43))]), (20, 20, 22))

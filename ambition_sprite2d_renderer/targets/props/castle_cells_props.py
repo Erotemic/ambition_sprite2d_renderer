@@ -49,40 +49,84 @@ def room(c, k):
                                    for y in range(CEILING, g, 22) for x in range(16, W, 44)]), STONE_DARK, 0.7)
     c.tone(wall * (c.noise("cells_damp", 14, 8, 3) - 0.5), 0.18)
     c.tone(wall * np.clip((200 - c.y) / 150, 0, 1), -0.4)
-    # The cells: dark inside, a cot, a bucket, a tally on the wall; bars.
+    # Dark recessed stone bays with squared lintels, cot frames and iron doors.
     for i, (x0, x1) in enumerate(CELLS):
         inside = c.mask(box(x0, 150, x1, g))
-        c.put(inside, STONE_DARK)
-        c.tone(inside, -0.35)
-        c.put(c.mask(box(x0 + 14, g - 34, x0 + 90, g - 26)), WOOD)
+        c.put(inside, (30, 31, 40))
+        c.put(inside * c.mask(lambda p: [p.rect(x0, y, x1, y + 1) for y in range(154, g, 22)]), (49, 49, 58), .7)
+        c.put(inside * c.mask(lambda p: [p.rect(x, y, x + 1, y + 22) for y in range(154, g, 22) for x in range(x0 + 8 + ((y // 22) % 2) * 22, x1, 44)]), (48, 48, 57), .65)
+        c.put(c.mask(box(x0, 150, x0 + 7, g)), (58, 61, 73))
+        c.put(c.mask(box(x1 - 6, 150, x1, g)), (20, 22, 29))
+        # Cot: keep the original height and extent.
+        c.put(c.mask(lambda p: (p.rect(x0 + 14, g - 34, x0 + 90, g - 26), p.rect(x0 + 17, g - 26, x0 + 22, g), p.rect(x0 + 81, g - 26, x0 + 86, g), p.rect(x0 + 20, g - 13, x0 + 83, g - 9))), WOOD_DARK)
+        c.put(c.mask(box(x0 + 15, g - 33, x0 + 89, g - 29)), WOOD)
         c.put(c.mask(box(x0 + 14, g - 40, x0 + 90, g - 34)), STRAW)
-        c.put(c.mask(lambda p: p.poly([(x1 - 50, g), (x1 - 46, g - 26), (x1 - 22, g - 26), (x1 - 18, g)])), WOOD_DARK)
-        c.put(c.mask(lambda p: [p.rect(x0 + 30 + j * 6 + (j // 5) * 6, 220, x0 + 32 + j * 6 + (j // 5) * 6, 250) for j in range(5 + i * 7)]), STONE_LIGHT, 0.8)
-        c.put(c.mask(lambda p: [p.line([(x0 + 28 + q * 36, 248), (x0 + 58 + q * 36, 222)], 1.4) for q in range((5 + i * 7) // 5)]), STONE_LIGHT, 0.8)
+        c.put(c.mask(lambda p: [p.line([(x, g - 39), (x + 4, g - 35)], .9) for x in range(x0 + 16, x0 + 85, 6)]), (204, 177, 113))
+        c.put(c.mask(lambda p: p.ellipse(x0 + 25, g - 40, 10, 3.8)), (150, 144, 130))
+        # A dented metal bucket instead of a flat trapezoid.
+        bx = x1 - 34
+        c.put(c.mask(lambda p: p.poly([(bx - 16, g - 26), (bx + 16, g - 26), (bx + 12, g - 2), (bx - 12, g - 2)])), (98, 101, 109))
+        c.put(c.mask(lambda p: p.ellipse(bx, g - 26, 16, 3.8)), (34, 34, 42))
+        c.put(c.mask(lambda p: p.line([(bx - 15, g - 24), (bx - 9, g - 37), (bx + 9, g - 37), (bx + 15, g - 24)], 1.4)), (146, 148, 152))
+        c.put(c.mask(lambda p: p.line([(bx - 11, g - 23), (bx - 8, g - 5)], 2)), (163, 166, 172), .7)
+        c.put(c.mask(lambda p: [p.rect(x0 + 30 + j * 6 + (j // 5) * 6, 220, x0 + 32 + j * 6 + (j // 5) * 6, 250) for j in range(5 + i * 7)]), STONE_LIGHT, .8)
+        c.put(c.mask(lambda p: [p.line([(x0 + 28 + q * 36, 248), (x0 + 58 + q * 36, 222)], 1.4) for q in range((5 + i * 7) // 5)]), STONE_LIGHT, .8)
+        # Upper and lower rails, recessed fasteners and a visible hinged leaf.
         c.put(c.mask(lambda p: (p.rect(x0 - 6, 140, x1 + 6, 150), p.rect(x0 - 6, g - 6, x1 + 6, g))), IRON)
+        c.put(c.mask(lambda p: (p.rect(x0 - 5, 141, x1 + 5, 143), p.rect(x0 - 5, g - 5, x1 + 5, g - 3))), IRON_LIGHT)
         bars = [x for x in range(x0 + 8, x1, 18)]
         if i == 1:
-            # The middle cell's door open: its bars swung out flat.
+            # The middle leaf is folded against the jamb; keep the passage open.
             bars = [x for x in bars if x < x0 + 60 or x > x1 - 60]
-            c.put(c.mask(lambda p: [p.rect(x1 + 10, 150 + j * 4, x1 + 70, 152 + j * 4) for j in range(0, 90, 18)]), IRON)
+            c.put(c.mask(box(x1 - 49, 150, x1 - 43, g - 6)), IRON)
+            for yy in (174, 324, 480):
+                c.put(c.mask(box(x1 - 54, yy, x1 - 39, yy + 8)), (86, 85, 90))
+        else:
+            for xx in (x0 + 58, x1 - 58):
+                c.put(c.mask(box(xx - 2, 150, xx + 4, g - 6)), IRON)
+                c.put(c.mask(box(xx - 1, 150, xx + .6, g - 6)), IRON_LIGHT)
+            c.put(c.mask(box(x1 - 77, 320, x1 - 55, 337)), (52, 51, 56))
+            c.put(c.mask(box(x1 - 75, 322, x1 - 57, 335)), (120, 106, 77))
+            c.put(c.mask(lambda p: (p.ellipse(x1 - 66, 327, 2), p.rect(x1 - 67, 328, x1 - 65, 332))), (26, 24, 26))
         c.put(c.mask(lambda p: [p.rect(x, 150, x + 4, g - 6) for x in bars]), IRON)
         c.put(c.mask(lambda p: [p.rect(x, 150, x + 1.4, g - 6) for x in bars]), IRON_LIGHT)
+        c.put(c.mask(lambda p: [p.ellipse(x + 2, y, 1.2) for x in bars for y in (145, g - 3)]), (144, 139, 136))
     # The chute from the suggestions box, and the heap under it.
     c.put(c.mask(lambda p: p.poly([(16, 80), (60, 80), (110, 120), (80, 132)])), IRON)
     c.put(c.mask(lambda p: p.poly([(70, 120), (120, 120), (130, 140), (64, 140)])), IRON_LIGHT)
+    c.put(c.mask(lambda p: p.line([(17, 83), (59, 83), (106, 121)], 2)), (161, 157, 156))
+    c.put(c.mask(lambda p: p.line([(68, 139), (129, 139)], 3)), (37, 35, 40))
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 1.5) for x, y in ((24, 87), (59, 92), (89, 118), (118, 132))]), (174, 168, 156))
     rng = c.rand("suggestions")
+    # Individually placed forms, offset stacks and visible curled corners.
     heap = c.mask(lambda p: p.poly([(40, g), (80, g - 56), (130, g - 60), (180, g - 47), (210, g)]))
-    c.put(heap * c.mask(box(16, 140, 230, g)), PAPER)
-    c.put(c.mask(lambda p: [p.rect(x, y, x + 18, y + 12) for x, y in ((rng.uniform(50, 190), rng.uniform(g - 64, g - 14)) for _ in range(22))]),
-          mix(PAPER, (120, 110, 90), 0.3))
-    c.put(c.mask(lambda p: [p.rect(x + 3, y + 3, x + 15, y + 4) for x, y in ((rng.uniform(50, 190), rng.uniform(g - 60, g - 12)) for _ in range(14))]), (90, 80, 70))
+    c.put(heap * c.mask(box(16, 140, 230, g)), mix(PAPER, (110, 93, 74), .52))
+    for i in range(55):
+        x = rng.uniform(46, 192)
+        y = g - rng.uniform(3, 58) * max(.12, 1 - abs(x - 123) / 90)
+        w = rng.uniform(11, 24)
+        h = rng.uniform(5, 13)
+        slant = rng.uniform(-3, 3)
+        shape = [(x, y), (x + w, y + slant), (x + w - 2, min(g, y + h + slant)), (x - 2, min(g, y + h))]
+        c.put(c.mask(lambda p: p.poly(shape)), mix(PAPER, (124, 109, 91), rng.uniform(.05, .45)))
+        if y < g - 5:
+            c.put(c.mask(lambda p: p.line([(x + 3, y + 3), (x + w - 4, y + 3 + slant)], .8)), (98, 90, 81), .75)
     # The jailer's desk: its ring of keys, its stamp, a lamp.
     d0, d1 = 544, 688
     c.put(c.mask(lambda p: (p.rect(d0, g - 48, d1, g - 40), p.rect(d0 + 8, g - 40, d0 + 14, g), p.rect(d1 - 14, g - 40, d1 - 8, g))), WOOD)
+    c.put(c.mask(box(d0 + 1, g - 47, d1 - 1, g - 44)), (145, 102, 70))
+    c.put(c.mask(box(d0 + 5, g - 40, d1 - 5, g - 31)), WOOD_DARK)
+    c.put(c.mask(box(d0 + 11, g - 31, d0 + 51, g - 7)), WOOD_DARK)
+    c.put(c.mask(box(d0 + 13, g - 29, d0 + 49, g - 18)), WOOD)
+    c.put(c.mask(box(d0 + 13, g - 16, d0 + 49, g - 9)), WOOD)
+    c.put(c.mask(lambda p: [p.ring(d0 + 31, y, 2, 1) for y in (g - 24, g - 13)]), (181, 146, 82))
     c.put(c.mask(lambda p: p.ring(d0 + 40, g - 56, 9, 2)), IRON_LIGHT)
     c.put(c.mask(lambda p: [p.line([(d0 + 40 + dx, g - 50), (d0 + 42 + dx, g - 38)], 1.6) for dx in (-6, -2, 3, 7)]), IRON_LIGHT)
     c.put(c.mask(lambda p: (p.rect(d0 + 80, g - 58, d0 + 90, g - 48), p.ellipse(d0 + 85, g - 60, 6, 3))), RED)
     c.put(c.mask(lambda p: (p.rect(d1 - 40, g - 70, d1 - 26, g - 48), p.poly([(d1 - 46, g - 70), (d1 - 20, g - 70), (d1 - 33, g - 82)]))), IRON)
+    c.put(c.mask(box(d1 - 39, g - 69, d1 - 27, g - 51)), (134, 105, 70))
+    c.put(c.mask(box(d1 - 36, g - 68, d1 - 30, g - 54)), LAMP)
+    c.put(c.mask(lambda p: p.line([(d1 - 46, g - 70), (d1 - 33, g - 82), (d1 - 20, g - 70)], 1.4)), (150, 146, 139))
     c.light(c.mask(lambda p: p.ellipse(d1 - 33, g - 60, 60, 40), blur=12), LAMP, 0.3)
     filing_walk(c)
 
@@ -106,6 +150,7 @@ def filing_walk(c):
     ]), IRON)
     c.put(c.mask(box(224, 400, 560, 412)), WOOD_DARK)
     c.put(c.mask(box(224, 400, 560, 402)), (166, 129, 91))
+    c.put(c.mask(lambda p: [p.rect(x, 403, x + 2, 410) for x in range(236, 560, 29)]), (110, 76, 50))
     c.put(c.mask(lambda p: [
         p.rect(x, 399 - 4 * (i + 1), x + width, 401 - 4 * (i + 1))
         for x, width, count in ((272, 28, 5), (379, 44, 8), (508, 30, 4))
