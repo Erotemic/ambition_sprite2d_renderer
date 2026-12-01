@@ -271,6 +271,13 @@ scope. Pass the visible placement separately from the paint pivot.
 Give a part a cache key only when that key identifies all its paint
 inputs. The order of the part scopes sets the paint order.
 
+The Train Robber and Mechanical Bull share the profile reflection,
+bevel, rivet, and beam painters in `targets.characters._western_mechanics`.
+The Mechanical Bull keeps its chassis, leg, and head artwork in
+`targets.characters._mechanical_bull_parts`. Pass `parent` to
+`PartScene.part` when the evaluated placement has a mount. The
+parent track can paint after its child.
+
 ```python
 from types import SimpleNamespace
 from ambition_sprite2d_renderer.authoring.part_scene import PartScene

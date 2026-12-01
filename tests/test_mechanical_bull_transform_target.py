@@ -4,6 +4,7 @@ import math
 import pytest
 from ambition_sprite2d_renderer.targets.characters import mechanical_bull_transform as t
 from ambition_sprite2d_renderer.authoring.part_flipbook import PartFlipbook
+from ambition_sprite2d_renderer.authoring.part_hierarchy import blend_draws
 from ambition_sprite2d_renderer.core.measure import visible_bbox
 
 
@@ -94,3 +95,18 @@ def test_transform_publication(tmp_path, monkeypatch):
     assert end_box[1]<start_box[1]-50
     names={name for d in fb.clips['robot_idle'][1][0] for name in d.track.split('+')}
     assert {'head','muzzle','horn_near','saddle','near_upper_arm','near_thigh','near_digit_0'}<=names
+
+    assert fb.track_parents["head"] == "neck"
+    assert fb.track_parents["jaw"] == "muzzle"
+    for side in ("near", "far"):
+        assert fb.track_parents[f"{side}_palm"] == f"{side}_forearm"
+        assert fb.track_parents[f"{side}_digit_tip_0"] == f"{side}_digit_0"
+    for row in ("transform", "transform~mirrored"):
+        frames = fb.clips[row][1]
+        for previous, following in zip(frames, frames[1:]):
+            draws = {draw.track: draw for draw in blend_draws(previous, following, .5, fb.track_parents)}
+            assert math.dist(draws["head"].at, draws["neck"].at) == pytest.approx(t.NECK_LENGTH, abs=.5)
+            for side in ("near", "far"):
+                point = lambda part: draws[f"{side}_{part}"].at
+                assert math.dist(point("palm"), point("forearm")) == pytest.approx(t.LOWER, abs=.5)
+                assert math.dist(point("digit_tip_0"), point("digit_0")) == pytest.approx(11., abs=.5)

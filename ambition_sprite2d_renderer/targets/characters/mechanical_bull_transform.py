@@ -16,15 +16,20 @@ from pathlib import Path
 import math
 import sys
 
-from ...authoring.common_draw import draw_curve as curve
+from ...authoring.common_draw import draw_curve as curve, draw_star as star
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.part_scene import PartScene
-from ...authoring.rig import (add, sub, rotate_point as rot, vec, smooth_track as track,
-                            lerp_point, two_bone_ik_points)
+from ...authoring.rig import (
+    add, clamp, direction_degrees as angle, frame_phase, lerp_point,
+    rotate_point as rot, smooth_track as track, sub, two_bone_ik_points, vec,
+)
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
-from . import mechanical_bull as bull
-from .train_robber import box, rivet, beam, INK, BLACK, IRON, STEEL, STEEL_L, BRASS, BRASS_D, GOLD, GOLD_L, RED, RED_D, RED_L
+from . import _mechanical_bull_parts as bull
+from ._western_mechanics import (
+    BLACK, BRASS, BRASS_D, GOLD, GOLD_L, INK, IRON, RED, RED_D, RED_L,
+    STEEL, STEEL_L, Profile, beam, box, rivet,
+)
 
 TARGET_NAME = 'mechanical_bull_transform'
 FRAME_SIZE = (660, 450)
@@ -48,13 +53,6 @@ ACTOR_METADATA = {
     'gameplay_description':'Visual transformation study. Gameplay collision, combat and mode changes are not implemented.',
     'animation_bindings':{'default':{'animation':'idle','events':[]}},
 }
-
-
-def angle(a,b):
-    d=sub(b,a);return math.degrees(math.atan2(d[1],d[0]))
-
-
-def sample(t,*keys):return track(t,keys)
 
 
 @dataclass(frozen=True)
@@ -88,8 +86,10 @@ def carrier(root,span,axis,sign,L):
 
 
 def geometry(t):
-    t=max(0.,min(1.,t))
-    k=lambda *keys:sample(t,*keys)
+    t=clamp(t)
+
+    def k(*keys):
+        return track(t, keys)
     # Braced pause, initial lift, a moment to unlock the rear frame, then
     # a faster torso snap and a small overshoot before the final lock.
     a=k((0,0),(.12,4),(.22,-12),(.32,-12),(.53,-62),(.68,-91),(.76,-86),(1,-88))
@@ -257,7 +257,7 @@ def belt_skirt(c):
     c.line([(-37,-9),(-36,10),(-27,15),(27,15),(35,10),(36,-9)],GOLD,1.8)
     for x in range(-27,28,7):c.line([(x,21),(x+3,21)],bull.HORN_D,1.1)
     c.oval((0,2),22,14,BRASS_D,INK,1.7);c.oval((0,2),18,10.5,GOLD,INK,1.3)
-    bull.star(c,(0,2),8,bull.LEATHER_D,INK,points=5)
+    star(c,(0,2),8,bull.LEATHER_D,INK,points=5)
     for x in (-28,28):rivet(c,x,2,2.5,GOLD)
 
 
@@ -269,7 +269,7 @@ def skull(c):
     c.poly([(-19,-24),(-5,-32),(12,-34),(29,-27),(35,-13),(27,-9),(6,-16),(-16,-12)],bull.GUN_L,INK,1.5)
     c.line([(-11,-27),(5,-31),(18,-30),(28,-24)],bull.GREY_L,2.2)
     c.poly([(19,-29),(31,-23),(37,-12),(31,-5),(20,-13),(13,-23)],BRASS_D,INK,1.5)
-    bull.star(c,(26,-20),4.5,GOLD,None,points=4)
+    star(c,(26,-20),4.5,GOLD,None,points=4)
     c.poly([(-27,-4),(-12,-13),(9,-10),(20,5),(14,20),(-5,23),(-24,13)],IRON,INK,1.8)
     c.disk((-5,10),12,BLACK,INK,1.2);c.disk((-5,10),8.8,BRASS_D,INK,1.3);c.disk((-5,10),4,STEEL,INK,1.)
     # Fixed diagonal guide, visible below the eye when the muzzle extends.
@@ -307,10 +307,8 @@ def frame_at(t,face=1,*,inspect=False):
     def mount(name,at,paint,key=None,deg=0.,parent=None):
         assert name not in records,name
         p=(CX+face*(at[0]-CX),at[1]);records[name]=(p,deg*face)
-        # The source geometry owns parentage; fully hidden components may
-        # be absent from the visible published draw graph in either pose.
-        with c.part(name,at=p,degrees=deg*face,key=(name,face,key)):
-            if not c.cached:paint(bull.Profile(c,face))
+        with c.part(name,at=p,degrees=deg*face,key=(name,face,key),parent=parent):
+            if not c.cached:paint(Profile(c,face))
     def bearing(name,at,radius,far=False):mount(name,at,lambda d:bull.joint(d,radius,far),(radius,far))
     def link(name,at,L,deg,thick=6,fill=IRON):mount(name,at,lambda d:beam(d,L,thick,fill),key=(L,thick,fill),deg=deg)
     def carry(name,l,L,far=False):
@@ -332,7 +330,8 @@ def frame_at(t,face=1,*,inspect=False):
         link(side+'_yoke_outer',g['shoulder'],30,aa,9,IRON)
         link(side+'_yoke_inner',add(l.root,vec(30,aa+180)),30,aa,6,STEEL)
         mount(side+'_upper_arm',l.root,lambda d:bull.upper(d,UPPER,True,far),far,l.upper)
-        mount(side+'_forearm',l.joint,lambda d:bull.lower(d,LOWER,True,far),far,l.lower)
+        arm, forearm, palm_track = side+'_upper_arm', side+'_forearm', side+'_palm'
+        mount(forearm,l.joint,lambda d:bull.lower(d,LOWER,True,far),far,l.lower,parent=arm)
         bearing(side+'_elbow',l.joint,10,far);bearing(side+'_wrist',l.tip,8,far)
         armor_angle=k((0,0),(.28,0),(.46,-12 if far else 17),(.65,29 if far else -24),(.84,13 if far else -14),(1,12 if far else -16))
         mount(side+'_pauldron',l.root,lambda d:yoke_shell(d,far),far,armor_angle)
@@ -341,16 +340,17 @@ def frame_at(t,face=1,*,inspect=False):
         # links and thumb are covered by the palm/hoof in beast mode.
         v=g['fingers']
         th=hp((-15,-5));ta=wa+k((0,180),(.37,180),(.54,92),(.69,50),(.85,-28),(1,-22))
-        mount(side+'_thumb',th,lambda d:thumb(d,far),far,ta)
-        mount(side+'_palm',l.tip,lambda d:palm(d,far),far,wa)
+        mount(side+'_thumb',th,lambda d:thumb(d,far),far,ta,parent=palm_track)
+        mount(palm_track,l.tip,lambda d:palm(d,far),far,wa,parent=forearm)
         for digit,xx in enumerate((-9,9)):
             s=-1 if digit==0 else 1
             pivot=hp((xx,0));pa=wa+s*14*v
             end=add(pivot,rot((0,11),pa))
             # Distal finger unfolds through a full extension, then curls.
             da=pa+k((0,180),(.36,180),(.47,105),(.57,0),(.70,0),(.86,86),(1,86))
-            mount(side+'_digit_tip_'+str(digit),end,lambda d:phalanx(d,far),far,da)
-            mount(side+'_digit_'+str(digit),pivot,lambda d:toe(d,far),far,pa)
+            digit_track = side+'_digit_'+str(digit)
+            mount(side+'_digit_tip_'+str(digit),end,lambda d:phalanx(d,far),far,da,parent=digit_track)
+            mount(digit_track,pivot,lambda d:toe(d,far),far,pa,parent=palm_track)
     # Far arms and legs stay behind both torso shells. They emerge as the
     # yoke opens. No orientation-dependent swapping of part identities.
     hind('far');fore('far')
@@ -396,22 +396,22 @@ def frame_at(t,face=1,*,inspect=False):
     bearing('neck_carriage',nr,13)
     mount('neck',nr,bull.neck,deg=g['neck_angle'])
     def hp(p):return add(head,rot(p,ha))
-    mount('ear_far',hp((-15,-18)),lambda d:bull.ear(d,True),True,ha-8)
+    mount('ear_far',hp((-15,-18)),lambda d:bull.ear(d,True),True,ha-8,parent='head')
     far_horn=k((0,14),(.61,14),(.72,29),(.83,-28),(1,-24))
     near_horn=k((0,-7),(.61,-7),(.72,-40),(.83,-112),(.92,-105),(1,-105))
-    mount('horn_far',hp((17,-29)),lambda d:bull.horn(d,True),True,ha+far_horn)
+    mount('horn_far',hp((17,-29)),lambda d:bull.horn(d,True),True,ha+far_horn,parent='head')
     mu=lerp_point((25,8),(13,14),g['muzzle']);mp=hp(mu)
     jaw_a=k((0,0),(.55,0),(.67,12),(.74,12),(.86,0),(1,0))
-    mount('jaw',add(mp,rot((-5,9),ha)),jaw,deg=ha+jaw_a)
-    mount('head',head,skull,deg=ha)
-    mount('muzzle',mp,muzzle,deg=ha)
+    mount('jaw',add(mp,rot((-5,9),ha)),jaw,deg=ha+jaw_a,parent='muzzle')
+    mount('head',head,skull,deg=ha,parent='neck')
+    mount('muzzle',mp,muzzle,deg=ha,parent='head')
     bearing('muzzle_pin',add(mp,rot((-4,2),ha)),5)
-    mount('ear_near',hp((-19,-16)),lambda d:bull.ear(d,False),False,ha+4)
-    mount('horn_near',hp((-3,-32)),lambda d:bull.horn(d,False),False,ha+near_horn)
+    mount('ear_near',hp((-19,-16)),lambda d:bull.ear(d,False),False,ha+4,parent='head')
+    mount('horn_near',hp((-3,-32)),lambda d:bull.horn(d,False),False,ha+near_horn,parent='head')
     # Keep the same eye pixels throughout, so the face transformation is
     # attributable to moving hardware rather than a last-frame art swap.
-    mount('eye',hp((17,-5)),lambda d:bull.eye(d,0.,.42),deg=ha)
-    mount('nose_ring',add(mp,rot((34,24),ha)),bull.nose_ring,deg=ha*.3)
+    mount('eye',hp((17,-5)),lambda d:bull.eye(d,0.,.42),deg=ha,parent='head')
+    mount('nose_ring',add(mp,rot((34,24),ha)),bull.nose_ring,deg=ha*.3,parent='muzzle')
     hind('near');fore('near')
     # The skirt starts directly beneath the seat and finishes around the
     # pelvis. Its links remain physically attached, including during holds.
@@ -424,7 +424,7 @@ def frame_at(t,face=1,*,inspect=False):
 
 
 def render_frame(row,i,n):
-    base=MIRROR_OF.get(row,row);t=i/max(1,n-1)
+    base=MIRROR_OF.get(row,row);t=frame_phase(i,n,loop=False)
     if base=='idle':t=0.
     elif base=='robot_idle':t=1.
     elif base=='revert':t=1.-t

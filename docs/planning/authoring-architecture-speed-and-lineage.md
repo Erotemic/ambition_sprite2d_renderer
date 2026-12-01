@@ -707,6 +707,18 @@ frames. The three rigs keep the same draw counts and atlas sizes.
 Only their twelve part tables change. The build passes deep
 verification and reuse. All 64 maintained lineage records match.
 
+**Mechanical Bull, 2026-12-01.** The transformation renders from its
+tracked family artwork. It shares profile reflection and metal
+fittings with Train Robber. The paint scopes supply 23 parent links
+for the neck, face, forearms, and fingers. Across 576 offline blends
+between adjacent keys, the largest checked link-length error decreases
+from 0.62 to 0.32 pixels. Both facings keep the authored sample timing.
+The draw count stays at 16,280. The full part atlas grows from 811,008
+to 864,256 texels. All 340 checked source frames match. All 200
+Mechanical Bull keyframes keep their visible bounds and pass the
+part replay check. Only the part atlas and table change at each tier.
+The Train Robber transformation bundle matches.
+
 ### 2.3 Pose evaluation and motion composition
 
 Treat a pose as values and motion as a function of time. Preserve hand-authored
@@ -1459,6 +1471,9 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    parents during the walk. Cleavers keep their mount until release.
    The floor, grip, and draw-count checks pass. The SVG mites use
    their authored shin parents and measure the floor during capture.
+   Mechanical Bull's neck, wrists, and fingers keep their attachment
+   lengths within half a pixel in the offline blend check. Its draw
+   count stays the same.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

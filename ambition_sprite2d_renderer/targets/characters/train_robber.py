@@ -24,6 +24,11 @@ from ...authoring.part_scene import PartScene
 from ...authoring.rig import add, frame_phase as phase, rotate_point as rot
 from ...authoring.rig import smooth_track as track, smoothstep as smooth, vec as polar
 
+from ._western_mechanics import (
+    BLACK, BRASS, BRASS_D, GOLD, GOLD_L, INK, IRON, RED, RED_D, RED_L,
+    STEEL, STEEL_L, Profile, beam, box, rivet,
+)
+
 TARGET_NAME = 'train_robber'
 FRAME_SIZE = (700, 324)
 CX, GROUND = 350., 298.
@@ -42,10 +47,7 @@ ROWS = BASE_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in BASE_ROWS]
 # Do not tween the connecting rod independently of its wheel pins. The
 # authored mechanical samples are synchronized, including the crank wrap.
 TWEEN_ROWS = []
-INK='#211d24'; BLACK='#302e35'; IRON='#48454d'; STEEL='#727079'; STEEL_L='#b7b0aa'
 BOILER='#373840'; BOILER_L='#51535c'; BOILER_D='#25262e'
-RED='#962f36'; RED_D='#57252e'; RED_L='#d25d52'
-BRASS='#b68a4d'; BRASS_D='#775538'; GOLD='#e0bb73'; GOLD_L='#ffe2a0'
 GLASS='#6b969b'; GLASS_D='#344b54'; TEAL='#82d5c8'; TEAL_D='#477c7c'
 CREAM='#fff1c6'; COAL='#29252a'; SMOKE='#66616a'; ASH='#a29b98'
 TRAITS=['western','mechanical','vehicle','locomotive','outlaw']
@@ -133,33 +135,6 @@ def pose(row,i,n):
                     steam=.45,reach=.22*d,grip=.2*d,scarf=-8*d,
                     damage=d,time=t)
     return Pose()
-
-
-class Profile:
-    """Reflect local art in the rail plane without reflecting text or track IDs."""
-    def __init__(self,c,face): self.c=c; self.face=face
-    def pt(self,p): return (p[0]*self.face,p[1])
-    def poly(self,pts,fill,edge=INK,w=1.8): self.c.poly([self.pt(p) for p in pts],fill,edge,w)
-    def line(self,pts,fill,w=1.5): self.c.line([self.pt(p) for p in pts],fill,w)
-    def oval(self,p,rx,ry,fill,edge=INK,w=1.5,angle=0):
-        self.c.oval(self.pt(p),rx,ry,fill,edge,w,angle*self.face)
-    def disk(self,p,r,fill,edge=INK,w=1.5): self.oval(p,r,r,fill,edge,w)
-
-
-def box(c,x0,y0,x1,y1,fill,edge=INK,w=1.6,bevel=2):
-    b=min(bevel,(x1-x0)/2,(y1-y0)/2)
-    c.poly([(x0+b,y0),(x1-b,y0),(x1,y0+b),(x1,y1-b),(x1-b,y1),
-            (x0+b,y1),(x0,y1-b),(x0,y0+b)],fill,edge,w)
-
-
-def rivet(c,x,y,r=1.7,fill=STEEL_L):
-    c.disk((x,y),r,fill,INK,.7)
-    c.line([(x-r*.40,y-r*.40),(x+r*.30,y+r*.05)],IRON,.65)
-
-
-def beam(c,length,r,fill=IRON):
-    box(c,0,-r,length,r,fill,INK,1.6,bevel=min(3.,r))
-    c.line([(3,-r+2),(length-3,-r+2)],STEEL_L,1.5)
 
 
 def chassis(c):
