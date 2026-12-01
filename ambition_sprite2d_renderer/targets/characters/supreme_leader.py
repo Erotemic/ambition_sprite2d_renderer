@@ -45,9 +45,12 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import List, Optional, Sequence, Tuple
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image
 
+from ...authoring.common_draw import OutlinedPen
+from ...authoring.rig import add as _add, lerp_tuple as _lerp, rotate_point as _rot, smoothstep as _ease
 from ...authoring.sheet_build import build_sheet
+from ...core.curves import catmull_rom_path
 
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -125,29 +128,6 @@ def _mix(c0: RGBA, c1: RGBA, t: float) -> RGBA:
     return tuple(int(round(c0[i] + (c1[i] - c0[i]) * t)) for i in range(4))  # type: ignore[return-value]
 
 
-def _s(p: Point) -> Tuple[float, float]:
-    return (p[0] * SUPER, p[1] * SUPER)
-
-
-def _rot(p: Point, deg: float) -> Point:
-    """Turn ``p`` about the origin, clockwise on the screen (y is down)."""
-    r = math.radians(deg)
-    c, s = math.cos(r), math.sin(r)
-    return (p[0] * c - p[1] * s, p[0] * s + p[1] * c)
-
-
-def _add(a: Point, b: Point) -> Point:
-    return (a[0] + b[0], a[1] + b[1])
-
-
-def _sub(a: Point, b: Point) -> Point:
-    return (a[0] - b[0], a[1] - b[1])
-
-
-def _lerp(a: Point, b: Point, t: float) -> Point:
-    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
-
-
 def _down(deg: float) -> Point:
     """The unit vector at ``deg`` from straight down, toward the facing (+x)."""
     r = math.radians(deg)
@@ -157,127 +137,6 @@ def _down(deg: float) -> Point:
 def _along(p: Point, deg: float, length: float) -> Point:
     d = _down(deg)
     return (p[0] + d[0] * length, p[1] + d[1] * length)
-
-
-def _smooth(points: Sequence[Point], closed: bool = True, steps: int = 8) -> List[Point]:
-    """A Catmull-Rom curve through ``points``."""
-    pts = list(points)
-    n = len(pts)
-    out: List[Point] = []
-    count = n if closed else n - 1
-    for i in range(count):
-        p0 = pts[(i - 1) % n] if closed else pts[max(0, i - 1)]
-        p1 = pts[i]
-        p2 = pts[(i + 1) % n] if closed else pts[min(n - 1, i + 1)]
-        p3 = pts[(i + 2) % n] if closed else pts[min(n - 1, i + 2)]
-        for k in range(steps):
-            t = k / steps
-            t2, t3 = t * t, t * t * t
-            out.append((
-                0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2
-                       + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
-                0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2
-                       + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3),
-            ))
-    if not closed:
-        out.append(pts[-1])
-    return out
-
-
-class Pen:
-    """Draws in frame pixels on the supersampled canvas, every shape with a
-    dark outline (``line`` is the outline's width in frame pixels).
-
-    A translucent colour is laid OVER what is drawn: Pillow's own drawing
-    writes a translucent fill's alpha into the canvas, which would cut a
-    see-through hole in the shape under a shade."""
-
-    def __init__(self, img: Image.Image):
-        self.img = img
-        self.d = ImageDraw.Draw(img, "RGBA")  # raw-draw-ok: opaque strokes only; translucent ones go through _over
-
-    def _over(self, box: Sequence[float], paint) -> None:
-        x0, y0 = max(0, int(box[0]) - 4), max(0, int(box[1]) - 4)
-        x1, y1 = min(self.img.width, int(box[2]) + 5), min(self.img.height, int(box[3]) + 5)
-        if x1 <= x0 or y1 <= y0:
-            return
-        layer = Image.new("RGBA", (x1 - x0, y1 - y0), (0, 0, 0, 0))
-        paint(ImageDraw.Draw(layer, "RGBA"), -x0, -y0)  # raw-draw-ok: a clear layer, alpha-composited over the art
-        self.img.alpha_composite(layer, (x0, y0))
-
-    @staticmethod
-    def _box(sp: Sequence[Tuple[float, float]], pad: float) -> Tuple[float, float, float, float]:
-        xs, ys = [q[0] for q in sp], [q[1] for q in sp]
-        return (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
-
-    def poly(self, pts: Sequence[Point], fill: RGBA, line: float = 1.4, outline: RGBA = OUTLINE) -> None:
-        sp = [_s(p) for p in pts]
-        if len(sp) < 3:
-            return
-        w = max(1, int(line * SUPER))
-
-        def paint(d, dx: float, dy: float) -> None:
-            q = [(x + dx, y + dy) for x, y in sp]
-            d.polygon(q, fill=fill)
-            if line > 0:
-                d.line(q + [q[0]], fill=outline, width=w, joint="curve")
-        if fill[3] < 255 or (line > 0 and outline[3] < 255):
-            self._over(self._box(sp, w), paint)
-        else:
-            paint(self.d, 0.0, 0.0)
-
-    def shape(self, pts: Sequence[Point], fill: RGBA, line: float = 1.4, outline: RGBA = OUTLINE, steps: int = 8) -> None:
-        self.poly(_smooth(pts, True, steps), fill, line, outline)
-
-    def ellipse(self, c: Point, rx: float, ry: float, fill: Optional[RGBA], line: float = 1.2, outline: RGBA = OUTLINE) -> None:
-        box = (*_s((c[0] - rx, c[1] - ry)), *_s((c[0] + rx, c[1] + ry)))
-        w = max(1, int(line * SUPER)) if line > 0 else 0
-
-        def paint(d, dx: float, dy: float) -> None:
-            d.ellipse((box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy), fill=fill, outline=outline if line > 0 else None, width=w)
-        if (fill is not None and fill[3] < 255) or (line > 0 and outline[3] < 255):
-            self._over(box, paint)
-        else:
-            paint(self.d, 0.0, 0.0)
-
-    def circle(self, c: Point, r: float, fill: RGBA, line: float = 1.2, outline: RGBA = OUTLINE) -> None:
-        self.ellipse(c, r, r, fill, line, outline)
-
-    def line(self, pts: Sequence[Point], fill: RGBA, width: float) -> None:
-        sp = [_s(p) for p in pts]
-        w = max(1, int(width * SUPER))
-
-        def paint(d, dx: float, dy: float) -> None:
-            d.line([(x + dx, y + dy) for x, y in sp], fill=fill, width=w, joint="curve")
-        if fill[3] < 255:
-            self._over(self._box(sp, w), paint)
-        else:
-            paint(self.d, 0.0, 0.0)
-
-    def ring(self, c: Point, rx: float, ry: float, fill: RGBA, width: float) -> None:
-        box = (*_s((c[0] - rx, c[1] - ry)), *_s((c[0] + rx, c[1] + ry)))
-        w = max(1, int(width * SUPER))
-        self._over(box, lambda d, dx, dy: d.ellipse((box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy), outline=fill, width=w))
-
-    def tube(self, a: Point, b: Point, w0: float, w1: float, fill: RGBA, line: float = 1.3) -> None:
-        """A tapered limb from ``a`` (width ``w0``) to ``b`` (width ``w1``)."""
-        dx, dy = b[0] - a[0], b[1] - a[1]
-        n = math.hypot(dx, dy) or 1.0
-        nx, ny = -dy / n, dx / n
-        pts = [(a[0] + nx * w0 / 2, a[1] + ny * w0 / 2), (b[0] + nx * w1 / 2, b[1] + ny * w1 / 2),
-               (b[0] - nx * w1 / 2, b[1] - ny * w1 / 2), (a[0] - nx * w0 / 2, a[1] - ny * w0 / 2)]
-        self.circle(a, w0 / 2, fill, line)
-        self.circle(b, w1 / 2, fill, line)
-        self.poly(pts, fill, line)
-        self.circle(a, max(0.0, w0 / 2 - line * 0.6), fill, 0)
-        self.circle(b, max(0.0, w1 / 2 - line * 0.6), fill, 0)
-
-
-def _glow(img: Image.Image, fn, blur: float) -> None:
-    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    fn(ImageDraw.Draw(layer, "RGBA"))  # raw-draw-ok: a clear glow layer, blurred and alpha-composited
-    layer = layer.filter(ImageFilter.GaussianBlur(blur * SUPER))
-    img.alpha_composite(layer)
 
 
 @dataclass(frozen=True)
@@ -389,7 +248,7 @@ def _staff_ends(pose: Pose) -> Tuple[Point, Point]:
 
 # ---- the parts --------------------------------------------------------------------------------------------------
 
-def draw_cape(pen: Pen, pose: Pose) -> None:
+def draw_cape(pen: OutlinedPen, pose: Pose) -> None:
     """The cape from both shoulders, hanging behind him to his ankles; it
     flies out behind (``cape``) and ripples."""
     sh_far = _shoulder(pose, False)
@@ -407,7 +266,7 @@ def draw_cape(pen: Pen, pose: Pose) -> None:
              (sh_near[0] - 4.0, sh_near[1] + 30.0), _add(sh_near, (0.0, -4.0))]
     pen.shape(outer, CRIMSON, 1.6)
     # The cream lining along its trailing edge and the gold edge outside it.
-    edge = _smooth([top_back, outer[1], outer[2], hem_back], False, 6)
+    edge = catmull_rom_path([top_back, outer[1], outer[2], hem_back], False, 6)
     lining = edge + [(x + 9.0, y - 2.0) for x, y in reversed(edge)]
     pen.poly(lining, CREAM, 1.0)
     pen.line(edge, GOLD, 2.2)
@@ -415,10 +274,10 @@ def draw_cape(pen: Pen, pose: Pose) -> None:
     for k in (0.3, 0.55, 0.8):
         a = _lerp(top_back, sh_near, 0.4)
         b = _lerp(hem_back, hem_front, k)
-        pen.line(_smooth([a, _lerp(a, b, 0.5), b], False, 4), CRIMSON_DARK, 2.0)
+        pen.line(catmull_rom_path([a, _lerp(a, b, 0.5), b], False, 4), CRIMSON_DARK, 2.0)
 
 
-def draw_leg(pen: Pen, pose: Pose, near: bool) -> None:
+def draw_leg(pen: OutlinedPen, pose: Pose, near: bool) -> None:
     """The trouser leg into a tall boot."""
     hip, knee, ankle = _leg(pose, near)
     trouser = COAT if near else COAT_DARK
@@ -438,7 +297,7 @@ def draw_leg(pen: Pen, pose: Pose, near: bool) -> None:
     pen.line([(heel[0] + 4.0, heel[1] - 1.0), (toe[0] - 4.0, toe[1] - 1.0)], COAT_DARK, 2.0)
 
 
-def _hand(pen: Pen, at: Point, deg: float, kind: str, scale: float = 1.0) -> None:
+def _hand(pen: OutlinedPen, at: Point, deg: float, kind: str, scale: float = 1.0) -> None:
     """A gloved hand at ``at``, its fingers toward ``deg`` (from straight
     down, toward the facing)."""
     d = _down(deg)
@@ -461,7 +320,7 @@ def _hand(pen: Pen, at: Point, deg: float, kind: str, scale: float = 1.0) -> Non
         pen.line([_add(at, (side[0] * 5.0, side[1] * 5.0)), _add(at, (-side[0] * 5.0, -side[1] * 5.0))], COAT_LIGHT, 1.2)
 
 
-def _cuff(pen: Pen, elbow: Point, hand: Point) -> None:
+def _cuff(pen: OutlinedPen, elbow: Point, hand: Point) -> None:
     """The coat sleeve's crimson cuff with its gold stripe, just above the
     glove."""
     a = _lerp(elbow, hand, 0.72)
@@ -474,7 +333,7 @@ def _cuff(pen: Pen, elbow: Point, hand: Point) -> None:
     pen.line([(m[0] + nx, m[1] + ny), (m[0] - nx, m[1] - ny)], GOLD, 1.8)
 
 
-def draw_far_arm(pen: Pen, pose: Pose) -> None:
+def draw_far_arm(pen: OutlinedPen, pose: Pose) -> None:
     shoulder, elbow, hand = _arm(pose, False)
     if pose.two_hands:
         return
@@ -495,7 +354,7 @@ def _far_hand_on_staff(pose: Pose) -> Optional[Point]:
     return _lerp(butt, top, pose.grip2)
 
 
-def draw_far_arm_on_staff(pen: Pen, pose: Pose) -> None:
+def draw_far_arm_on_staff(pen: OutlinedPen, pose: Pose) -> None:
     """With both hands on the sceptre the far arm comes across his chest to
     it, drawn after the coat."""
     grip = _far_hand_on_staff(pose)
@@ -524,7 +383,7 @@ def _coat_outline(pose: Pose) -> List[Point]:
             bp(-33, -12), bp(-36, -62)]
 
 
-def draw_coat(pen: Pen, pose: Pose) -> None:
+def draw_coat(pen: OutlinedPen, pose: Pose) -> None:
     """The long coat: black, its front edge a broad crimson band with a cream
     stripe and a gold edge; the belt; the medallion and the aiguillette."""
     pen.shape(_coat_outline(pose), COAT, 1.6, steps=5)
@@ -538,11 +397,11 @@ def draw_coat(pen: Pen, pose: Pose) -> None:
             bp(16, hem - 2), bp(14, 40), bp(12, -10), bp(12, -60)]
     pen.shape(band, CRIMSON, 1.2, steps=4)
     stripe = [bp(18, -62), bp(22, -62), bp(20, -10), bp(21, 40), bp(22, hem - 4), bp(19, hem - 4), bp(18, 40), bp(16, -10)]
-    pen.poly(_smooth(stripe, True, 3), CREAM, 0.8)
-    pen.line(_smooth([bp(12, -60), bp(12, -10), bp(14, 40), bp(16, hem - 2)], False, 4), GOLD, 1.8)
+    pen.poly(catmull_rom_path(stripe, True, 3), CREAM, 0.8)
+    pen.line(catmull_rom_path([bp(12, -60), bp(12, -10), bp(14, 40), bp(16, hem - 2)], False, 4), GOLD, 1.8)
     # The coat's lit back edge and a fold.
-    pen.line(_smooth([bp(-31, -100), bp(-34, -60), bp(-31, -10), bp(-34, 40)], False, 4), COAT_LIGHT, 2.0)
-    pen.line(_smooth([bp(-6, 0), bp(-10, 50), bp(-12, hem - 8)], False, 4), COAT_DARK, 2.2)
+    pen.line(catmull_rom_path([bp(-31, -100), bp(-34, -60), bp(-31, -10), bp(-34, 40)], False, 4), COAT_LIGHT, 2.0)
+    pen.line(catmull_rom_path([bp(-6, 0), bp(-10, 50), bp(-12, hem - 8)], False, 4), COAT_DARK, 2.2)
     # The belt and its buckle.
     belt = [bp(-34, -22), bp(30, -24), bp(30, -12), bp(-34, -10)]
     pen.poly(belt, COAT_DARK, 1.2)
@@ -559,7 +418,7 @@ def draw_coat(pen: Pen, pose: Pose) -> None:
         a = _add(sh, (-14.0 + 4 * k2, 2.0))
         b = _add(med, (0.0, 6.0))
         mid = (_lerp(a, b, 0.5)[0] - 4.0, _lerp(a, b, 0.5)[1] + sag)
-        pts = _smooth([a, mid, b], False, 8)
+        pts = catmull_rom_path([a, mid, b], False, 8)
         pen.line(pts, GOLD_DARK, 4.2)
         pen.line(pts, GOLD, 2.8)
         for i in range(2, len(pts) - 1, 3):
@@ -576,7 +435,7 @@ def draw_coat(pen: Pen, pose: Pose) -> None:
         pen.line([_add(ep, (fx, 6.0)), _add(ep, (fx * 1.1, 13.0))], GOLD_DARK, 1.6)
 
 
-def _sigil(pen: Pen, c: Point, r: float) -> None:
+def _sigil(pen: OutlinedPen, c: Point, r: float) -> None:
     """The regime's sigil on a gold disc: an arrow rising between two wings."""
     pen.circle(c, r, GOLD, 1.2)
     pen.circle(c, r * 0.78, CRIMSON, 0.8)
@@ -590,7 +449,7 @@ def _sigil(pen: Pen, c: Point, r: float) -> None:
         pen.poly(wing, GOLD_LIGHT, 0.5)
 
 
-def draw_collar(pen: Pen, pose: Pose, front: bool) -> None:
+def draw_collar(pen: OutlinedPen, pose: Pose, front: bool) -> None:
     """The stiff high collar: its back flares up behind his head (drawn
     before it), its front with the medallion (after it)."""
     nt = _neck_top(pose)
@@ -602,7 +461,7 @@ def draw_collar(pen: Pen, pose: Pose, front: bool) -> None:
         pen.shape(back, COAT_DARK, 1.4, steps=4)
         inner = [bp(-27, -108), bp(-33, -150), bp(-18, -154), bp(-5, -118)]
         pen.shape(inner, CRIMSON, 0.9, steps=4)
-        pen.line(_smooth([bp(-38, -156), bp(-18, -162), bp(-2, -118)], False, 4), GOLD, 1.8)
+        pen.line(catmull_rom_path([bp(-38, -156), bp(-18, -162), bp(-2, -118)], False, 4), GOLD, 1.8)
         return
     # The front: a stiff band round the neck and the medallion at the throat.
     pen.poly([bp(-8, -112), bp(20, -114), bp(22, -102), bp(-6, -100)], COAT_DARK, 1.2)
@@ -610,7 +469,7 @@ def draw_collar(pen: Pen, pose: Pose, front: bool) -> None:
     _sigil(pen, bp(17, -98), 9.0)
 
 
-def draw_head(pen: Pen, pose: Pose) -> Point:
+def draw_head(pen: OutlinedPen, pose: Pose) -> Point:
     """His head: a long sharp face, a straight nose with a hook, a hard mouth,
     narrow eyes under heavy brows; dark hair swept back with a grey streak.
     Returns the mouth."""
@@ -639,7 +498,7 @@ def draw_head(pen: Pen, pose: Pose) -> Point:
     # The grey streak: a lock from the temple, swept back through the dark.
     streak = [at(11, -19), at(4, -23), at(-8, -22), at(-17, -14), at(-15, -11), at(-7, -17), at(3, -18)]
     pen.shape(streak, HAIR_GREY, 0, steps=4)
-    pen.line(_smooth([at(8, -24), at(-6, -27), at(-18, -20)], False, 4), HAIR_LIGHT, 1.3)
+    pen.line(catmull_rom_path([at(8, -24), at(-6, -27), at(-18, -20)], False, 4), HAIR_LIGHT, 1.3)
     # The brow and the eye.
     expr = pose.expression
     brow_drop = {"rage": 3.0, "shout": 2.0, "contempt": 1.0, "pain": -2.0, "calm": 0.0, "defiant": 2.0}.get(expr, 1.5)
@@ -669,7 +528,7 @@ def draw_head(pen: Pen, pose: Pose) -> Point:
     return mouth
 
 
-def draw_near_arm(pen: Pen, pose: Pose) -> None:
+def draw_near_arm(pen: OutlinedPen, pose: Pose) -> None:
     """The near arm, its sleeve, cuff and glove; the hand holds the
     sceptre."""
     shoulder, elbow, hand = _arm(pose, True)
@@ -679,7 +538,7 @@ def draw_near_arm(pen: Pen, pose: Pose) -> None:
     _cuff(pen, elbow, hand)
 
 
-def draw_staff(pen: Pen, pose: Pose) -> Point:
+def draw_staff(pen: OutlinedPen, pose: Pose) -> Point:
     """The sceptre: a gold staff, a gold ring at its top round a crimson orb.
     Returns the orb's centre."""
     butt, top = _staff_ends(pose)
@@ -699,8 +558,7 @@ def draw_staff(pen: Pen, pose: Pose) -> Point:
     pen.ring(orb_c, 6.0, 18.0, GOLD_DARK, 2.4)
     glow = max(0.0, min(1.0, pose.orb))
     if glow > 0.05:
-        _glow(pen.img, lambda d: d.ellipse([*_s((orb_c[0] - 22, orb_c[1] - 22)), *_s((orb_c[0] + 22, orb_c[1] + 22))],
-                                           fill=_a(ORB, 0.55 * glow)), 6.0)
+        pen.glow_ellipse(orb_c, 22, 22, _a(ORB, 0.55 * glow), 6.0)
     pen.circle(orb_c, 10.0, _mix(CRIMSON_DARK, ORB, 0.4 + 0.6 * glow), 1.2)
     pen.circle(_add(orb_c, (-3.0, -3.0)), 3.5, _mix(ORB, ORB_LIGHT, glow), 0)
     # The finial over the ring.
@@ -713,17 +571,16 @@ def draw_staff(pen: Pen, pose: Pose) -> Point:
     return orb_c
 
 
-def draw_flare(pen: Pen, orb_c: Point, pose: Pose) -> None:
+def draw_flare(pen: OutlinedPen, orb_c: Point, pose: Pose) -> None:
     """The orb's beam flare: a blaze at the orb when the Mandate burns."""
     k = pose.flare
     if k <= 0.0:
         return
-    _glow(pen.img, lambda d: d.ellipse([*_s((orb_c[0] - 40 * k, orb_c[1] - 40 * k)), *_s((orb_c[0] + 40 * k, orb_c[1] + 40 * k))],
-                                       fill=_a(ORB_LIGHT, 0.8)), 8.0)
+    pen.glow_ellipse(orb_c, 40 * k, 40 * k, _a(ORB_LIGHT, 0.8), 8.0)
     pen.circle(orb_c, 12.0 + 6.0 * k, _a((255, 240, 250, 255), 0.9), 0)
 
 
-def draw_gate(pen: Pen, pose: Pose, front: bool) -> None:
+def draw_gate(pen: OutlinedPen, pose: Pose, front: bool) -> None:
     """The gate ring round him: an upright violet ring, its back half behind
     him and its front half over him."""
     g = pose.gate
@@ -732,7 +589,7 @@ def draw_gate(pen: Pen, pose: Pose, front: bool) -> None:
     c = _body_point(pose, (0.0, -60.0))
     rx, ry = 26.0 + 44.0 * g, 60.0 + 110.0 * g
     if not front:
-        _glow(pen.img, lambda d: d.ellipse([*_s((c[0] - rx, c[1] - ry)), *_s((c[0] + rx, c[1] + ry))], fill=_a(GATE, 0.35 * g)), 10.0)
+        pen.glow_ellipse(c, rx, ry, _a(GATE, 0.35 * g), 10.0)
         pen.arc(c, rx, ry, 90, 270, GATE, 5.0)
         pen.arc(c, rx - 4, ry - 4, 90, 270, GATE_LIGHT, 2.0)
         return
@@ -740,16 +597,7 @@ def draw_gate(pen: Pen, pose: Pose, front: bool) -> None:
     pen.arc(c, rx - 4, ry - 4, 270, 450, GATE_LIGHT, 2.0)
 
 
-def _arc(self: Pen, c: Point, rx: float, ry: float, a0: float, a1: float, fill: RGBA, width: float) -> None:
-    box = (*_s((c[0] - rx, c[1] - ry)), *_s((c[0] + rx, c[1] + ry)))
-    w = max(1, int(width * SUPER))
-    self._over(box, lambda d, dx, dy: d.arc((box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy), a0, a1, fill=fill, width=w))
-
-
-Pen.arc = _arc  # type: ignore[attr-defined]
-
-
-def draw_steam(pen: Pen, orb_c: Point, pose: Pose) -> None:
+def draw_steam(pen: OutlinedPen, orb_c: Point, pose: Pose) -> None:
     k = pose.steam
     if k <= 0.0:
         return
@@ -759,7 +607,7 @@ def draw_steam(pen: Pen, orb_c: Point, pose: Pose) -> None:
         pen.circle(p, 5.0 + 9.0 * u, _a(STEAM, 0.55 * (1.0 - u) * min(1.0, k * 2.0)), 0)
 
 
-def draw_ear_hand(pen: Pen, pose: Pose) -> None:
+def draw_ear_hand(pen: OutlinedPen, pose: Pose) -> None:
     """``report``: the far hand at his ear, a finger on the earpiece."""
     if pose.far_hand != "ear":
         return
@@ -776,7 +624,7 @@ def draw_ear_hand(pen: Pen, pose: Pose) -> None:
 
 def draw_leader(pose: Pose) -> Image.Image:
     work = Image.new("RGBA", (FRAME_SIZE[0] * SUPER, FRAME_SIZE[1] * SUPER), (0, 0, 0, 0))
-    pen = Pen(work)
+    pen = OutlinedPen(work, SUPER, OUTLINE)
     draw_gate(pen, pose, front=False)
     if pose.shown > 0.0:
         draw_cape(pen, pose)
@@ -801,17 +649,17 @@ def draw_leader(pose: Pose) -> Image.Image:
         # him over the gate's back half.
         body = Image.new("RGBA", work.size, (0, 0, 0, 0))
         back = Image.new("RGBA", work.size, (0, 0, 0, 0))
-        draw_gate(Pen(back), pose, front=False)
+        draw_gate(OutlinedPen(back, SUPER, OUTLINE), pose, front=False)
         body.alpha_composite(work)
         body.putalpha(body.getchannel("A").point(lambda v: int(v * pose.shown)))
         work = back
         work.alpha_composite(body)
-        pen = Pen(work)
+        pen = OutlinedPen(work, SUPER, OUTLINE)
     draw_gate(pen, pose, front=True)
     return work.resize(FRAME_SIZE, Image.LANCZOS)
 
 
-def draw_coat_hem_over_near_leg(pen: Pen, pose: Pose) -> None:
+def draw_coat_hem_over_near_leg(pen: OutlinedPen, pose: Pose) -> None:
     """The coat's skirt falls over the near thigh: its front panel drawn
     again over the leg, to the knee."""
     def bp(x: float, y: float) -> Point:
@@ -827,17 +675,12 @@ def draw_coat_hem_over_near_leg(pen: Pen, pose: Pose) -> None:
             bp(13, 40)]
     pen.shape(band, CRIMSON, 1.1, steps=4)
     stripe = [bp(16, -10), bp(19, -10), bp(20, 40), bp(21 + 0.3 * reach, hem - 4), bp(18 + 0.3 * reach, hem - 4), bp(17, 40)]
-    pen.poly(_smooth(stripe, True, 3), CREAM, 0.7)
-    pen.line(_smooth([bp(13, -10), bp(13, 40), bp(15 + 0.3 * reach, hem - 2)], False, 4), GOLD, 1.6)
-    pen.line(_smooth([bp(-2, 0), bp(-4, 50), bp(0, hem - 4)], False, 4), COAT_DARK, 2.0)
+    pen.poly(catmull_rom_path(stripe, True, 3), CREAM, 0.7)
+    pen.line(catmull_rom_path([bp(13, -10), bp(13, 40), bp(15 + 0.3 * reach, hem - 2)], False, 4), GOLD, 1.6)
+    pen.line(catmull_rom_path([bp(-2, 0), bp(-4, 50), bp(0, hem - 4)], False, 4), COAT_DARK, 2.0)
 
 
 # ---- the rows ---------------------------------------------------------------------------------------------------
-
-def _ease(t: float) -> float:
-    t = max(0.0, min(1.0, t))
-    return t * t * (3.0 - 2.0 * t)
-
 
 def _pose_for(animation: str, i: int, n: int) -> Pose:
     loop = animation in ("idle", "walk", "report", "mandate", "overheat", "address")

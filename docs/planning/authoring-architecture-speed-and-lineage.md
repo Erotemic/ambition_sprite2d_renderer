@@ -17,7 +17,7 @@ interfaces below are descriptive, not new APIs to create on sight.
 
 | Area | Current evidence | Remaining work |
 |---|---|---|
-| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Hedge Fund and Naga share cubic path sampling for strokes. Card Shark and Loan Shark share shark anatomy. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. | Review remaining drawing helpers by stroke geometry and alpha composition. |
+| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Hedge Fund and Naga share cubic path sampling for strokes. Both Gallus looks and the Supreme Leader share an outlined pen and a Catmull–Rom spline. Card Shark and Loan Shark share shark anatomy. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. | Review remaining drawing helpers by stroke geometry and alpha composition. |
 | Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark, Lampy Rider, and the Train Robber train and robot record their graphs from paint. Roo and Cactus Cat publish their attachment graphs. Fia uses the same hierarchy for the tracks from her rig views and forms. | Review the remaining pirate limb and weapon bindings when those tracks change. |
 | Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Roo's authored coat sway and Fia's lagged coat angles use the same parent-relative placement. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. The author sets floor pitch. The surface gait uses the contact normal. | Use a second lagged rotation customer to check reuse of Fia's time response. |
 | Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. Fia and the 285 current townsfolk recipes need one rig view for a cold idle still. Alice v2 prepares only the clip views named by the portrait poses. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check other named products when a profile finds unused views or another full preparation step. |
@@ -146,6 +146,15 @@ All 316 frames and pose records match the current sources before the
 change. All 42 files across the two bundles match. Both bundles pass
 deep verification and reuse. The first draft's pen keeps its alpha
 replacement, and Rocq's pen keeps its layer composition.
+
+The two Gallus looks and the Supreme Leader now use one outlined pen.
+It keeps the integer stroke widths and groups each translucent fill
+with its outline. The first draft selects alpha replacement. Glow
+supports filled ellipses and the steam rings. The spline sampler also
+supplies the Catmull–Rom segment used by chargen. All 479 frames and
+63 publication files match. The three bundles pass deep verification
+and reuse. The four checked chargen SVGs and both Gallus reference
+stills match.
 
 A cold registered still draws one frame for Stagehand, Critic, Mime,
 Asian Black Bear, Japanese Macaque, and Tanuki. The six images match

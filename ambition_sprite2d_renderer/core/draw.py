@@ -126,7 +126,7 @@ def font(size: int):
     return ImageFont.load_default()
 
 
-def overlay_draw(img: Image.Image):
+def overlay_draw(img: Image.Image, *, size: tuple[int, int] | None = None):
     """Return ``(scratch_layer, ImageDraw)`` for safe translucent compositing.
 
     THE alpha-clobber guard. Drawing a translucent fill straight onto an RGBA
@@ -145,11 +145,10 @@ def overlay_draw(img: Image.Image):
     have subtly different scratch modes (plain vs ``"RGBA"``), so unifying them
     onto this is a deliberate, parity-checked change — not a blind swap.
 
-    The scratch uses ``"RGBA"`` blend mode so overlapping translucent shapes
-    drawn *within* one overlay also composite correctly (not just the final
-    blend onto ``img``).
+    Pass ``size`` for an overlay that covers only a region. Paint all
+    strokes that belong to one shape on its overlay before compositing.
     """
-    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    layer = Image.new("RGBA", img.size if size is None else size)
     return layer, ImageDraw.Draw(layer, "RGBA")
 
 

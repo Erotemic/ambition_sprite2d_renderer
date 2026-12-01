@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import math
-from typing import Iterable, Tuple
+from typing import Iterable, Sequence, Tuple
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
-from ..core.curves import bezier_path
-from ..core.draw import downsample, poly_scaled
+from ..core.curves import bezier_path, catmull_rom_path
+from ..core.draw import downsample, overlay_draw, poly_scaled
 from .rig import add, mul, norm, perp, rotate_point, sub, unit, vec
 
 Point = Tuple[float, float]
@@ -98,6 +98,149 @@ class Canvas:
 
     def finish(self):
         return downsample(self.image, self.size)
+
+
+class OutlinedPen:
+    """Paint outlined shapes in logical pixels on an existing RGBA image.
+
+    Use integer stroke widths at the supplied scale. Composite a translucent
+    shape with its outline as one layer. Set `replace_alpha` for artwork
+    whose strokes replace the destination alpha.
+    """
+
+    def __init__(self, image: Image.Image, scale: int, outline: Color, *, replace_alpha: bool = False):
+        self.image = image
+        self.scale = scale
+        self.outline = outline
+        self.replace_alpha = replace_alpha
+        self._draw = ImageDraw.Draw(image, "RGBA")  # raw-draw-ok: Paint opaque strokes or explicit alpha replacements.
+
+    def _width(self, width: float) -> int:
+        return max(1, int(width * self.scale))
+
+    def _ellipse_box(self, center: Point, rx: float, ry: float) -> tuple[float, float, float, float]:
+        x, y = center
+        return ((x - rx) * self.scale, (y - ry) * self.scale,
+                (x + rx) * self.scale, (y + ry) * self.scale)
+
+    @staticmethod
+    def _bounds(points: Sequence[Point], pad: float) -> tuple[float, float, float, float]:
+        xs, ys = zip(*points)
+        return (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
+
+    def _over(self, box: Sequence[float], paint) -> None:
+        x0, y0 = max(0, int(box[0]) - 4), max(0, int(box[1]) - 4)
+        x1 = min(self.image.width, int(box[2]) + 5)
+        y1 = min(self.image.height, int(box[3]) + 5)
+        if x1 <= x0 or y1 <= y0:
+            return
+        layer, draw = overlay_draw(self.image, size=(x1 - x0, y1 - y0))
+        paint(draw, -x0, -y0)
+        self.image.alpha_composite(layer, (x0, y0))
+
+    def _compose(self, *colors: Color | None) -> bool:
+        return not self.replace_alpha and any(color is not None and color[3] < 255 for color in colors)
+
+    def poly(self, pts: Sequence[Point], fill: Color, line: float = 1.4, outline: Color | None = None) -> None:
+        if len(pts) < 3:
+            return
+        points = poly_scaled(pts, self.scale)
+        width = self._width(line)
+        outline = self.outline if outline is None else outline
+
+        def paint(draw, dx, dy):
+            shifted = [(x + dx, y + dy) for x, y in points]
+            draw.polygon(shifted, fill=fill)
+            if line > 0:
+                draw.line(shifted + [shifted[0]], fill=outline, width=width, joint="curve")
+
+        if self._compose(fill, outline if line > 0 else None):
+            self._over(self._bounds(points, width), paint)
+        else:
+            paint(self._draw, 0, 0)
+
+    def shape(self, pts: Sequence[Point], fill: Color, line: float = 1.4, outline: Color | None = None,
+              steps: int = 8) -> None:
+        self.poly(catmull_rom_path(pts, steps=steps), fill, line, outline)
+
+    def ellipse(self, center: Point, rx: float, ry: float, fill: Color | None,
+                line: float = 1.2, outline: Color | None = None) -> None:
+        box = self._ellipse_box(center, rx, ry)
+        width = self._width(line) if line > 0 else 0
+        ink = (self.outline if outline is None else outline) if line > 0 else None
+
+        def paint(draw, dx, dy):
+            draw.ellipse((box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy),
+                         fill=fill, outline=ink, width=width)
+
+        if self._compose(fill, ink):
+            self._over(box, paint)
+        else:
+            paint(self._draw, 0, 0)
+
+    def circle(self, center: Point, radius: float, fill: Color, line: float = 1.2, outline: Color | None = None):
+        self.ellipse(center, radius, radius, fill, line, outline)
+
+    def line(self, pts: Sequence[Point], fill: Color, width: float) -> None:
+        points = poly_scaled(pts, self.scale)
+        pixels = self._width(width)
+
+        def paint(draw, dx, dy):
+            draw.line([(x + dx, y + dy) for x, y in points], fill=fill, width=pixels, joint="curve")
+
+        if self._compose(fill):
+            self._over(self._bounds(points, pixels), paint)
+        else:
+            paint(self._draw, 0, 0)
+
+    def arc(self, center: Point, rx: float, ry: float, start: float, end: float, fill: Color, width: float) -> None:
+        box = self._ellipse_box(center, rx, ry)
+        pixels = self._width(width)
+        self._over(box, lambda draw, dx, dy: draw.arc(
+            (box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy), start, end, fill=fill, width=pixels))
+
+    def ring(self, center: Point, rx: float, ry: float, fill: Color, width: float) -> None:
+        box = self._ellipse_box(center, rx, ry)
+        pixels = self._width(width)
+        self._over(box, lambda draw, dx, dy: draw.ellipse(
+            (box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy), outline=fill, width=pixels))
+
+    def stroke(self, pts: Sequence[Point], fill: Color, width: float, line: float = 1.2, outline: Color | None = None):
+        """Paint a stroke with round caps and an optional outline."""
+        if line > 0:
+            ink = self.outline if outline is None else outline
+            self.line(pts, ink, width + 2 * line)
+            for point in (pts[0], pts[-1]):
+                self.circle(point, width / 2 + line, ink, 0)
+        self.line(pts, fill, width)
+        for point in (pts[0], pts[-1]):
+            self.circle(point, width / 2, fill, 0)
+
+    def tube(self, a: Point, b: Point, w0: float, w1: float, fill: Color, line: float = 1.3) -> None:
+        """Paint a limb with a width at each end and round joint caps."""
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        length = math.hypot(dx, dy) or 1.0
+        nx, ny = -dy / length, dx / length
+        points = [(a[0] + nx * w0 / 2, a[1] + ny * w0 / 2),
+                  (b[0] + nx * w1 / 2, b[1] + ny * w1 / 2),
+                  (b[0] - nx * w1 / 2, b[1] - ny * w1 / 2),
+                  (a[0] - nx * w0 / 2, a[1] - ny * w0 / 2)]
+        self.circle(a, w0 / 2, fill, line)
+        self.circle(b, w1 / 2, fill, line)
+        self.poly(points, fill, line)
+        self.circle(a, max(0.0, w0 / 2 - line * 0.6), fill, 0)
+        self.circle(b, max(0.0, w1 / 2 - line * 0.6), fill, 0)
+
+    def glow_ellipse(self, center: Point, rx: float, ry: float, color: Color,
+                     blur: float, *, line: float = 0.0) -> None:
+        """Blur a filled ellipse or outline on a transparent layer."""
+        layer, draw = overlay_draw(self.image)
+        box = self._ellipse_box(center, rx, ry)
+        if line > 0:
+            draw.ellipse(box, outline=color, width=self._width(line))
+        else:
+            draw.ellipse(box, fill=color)
+        self.image.alpha_composite(layer.filter(ImageFilter.GaussianBlur(blur * self.scale)))
 
 
 def align_opaque_bottom(image, ground):

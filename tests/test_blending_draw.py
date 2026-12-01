@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from PIL import Image, ImageDraw
 
+from ambition_sprite2d_renderer.authoring.common_draw import OutlinedPen
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 
@@ -36,6 +37,27 @@ def test_rgba_opaque_is_byte_identical_to_raw() -> None:
     blending_draw(a).polygon([(1, 1), (6, 1), (3, 6)], fill=(0, 255, 0, 255))
     ImageDraw.Draw(b, "RGBA").polygon([(1, 1), (6, 1), (3, 6)], fill=(0, 255, 0, 255))
     assert a.tobytes() == b.tobytes()
+
+
+def test_outlined_pen_composites_the_fill_and_outline_as_one_shape() -> None:
+    outline = (0, 200, 0, 128)
+    fill = (0, 0, 240, 128)
+    points = [(2, 2), (6, 2), (6, 6), (2, 6)]
+    composed, replaced = _red_base(), _red_base()
+    OutlinedPen(composed, 1, outline).poly(points, fill, 1)
+    OutlinedPen(replaced, 1, outline, replace_alpha=True).poly(points, fill, 1)
+    assert composed.getpixel((2, 3)) == (100, 100, 0, 255)
+    assert composed.getpixel((4, 4)) == (100, 0, 120, 255)
+    assert replaced.getpixel((2, 3)) == outline
+    assert replaced.getpixel((4, 4)) == fill
+
+
+def test_outlined_pen_blurs_an_outlined_glow_without_filling_it() -> None:
+    image = Image.new("RGBA", (32, 32))
+    OutlinedPen(image, 1, (0, 0, 0, 255)).glow_ellipse(
+        (16, 16), 9, 6, (255, 255, 255, 200), 1.0, line=2.0)
+    assert image.getpixel((16, 16))[3] == 0
+    assert 0 < image.getpixel((16, 10))[3] < 200
 
 
 def test_rgba_alpha_zero_keeps_eraser_semantics() -> None:

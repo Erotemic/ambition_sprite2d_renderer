@@ -32,6 +32,8 @@ import math
 from dataclasses import dataclass, field
 from typing import Callable, Iterable, List, Optional, Sequence, Tuple
 
+from ..core.curves import catmull_rom
+
 Vec3 = Tuple[float, float, float]
 Point = Tuple[float, float]
 #: alpha (degrees, 0 = forward, 90 = the character's left), y -> centimetres.
@@ -160,11 +162,6 @@ def interp_knots(x: float, knots: Sequence[Tuple[float, float]]) -> float:
     return knots[-1][1]
 
 
-def catmull(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
-    t2, t3 = t * t, t * t * t
-    return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
-
-
 def monotone_segment(x0: float, x1: float, x2: float, x3: float,
                      y0: float, y1: float, y2: float, y3: float, t: float) -> float:
     """A cubic Hermite segment with slopes in physical height units.
@@ -269,7 +266,7 @@ class Loft:
             if self.shape_preserving:
                 v = monotone_segment(k0.y, k1.y, k2.y, k3.y, a, b, c, d, t)
             else:
-                v = catmull(a, b, c, d, t)
+                v = catmull_rom(a, b, c, d, t)
             return min(max(b, c), max(min(b, c), v))
 
         return RingKey(

@@ -28,6 +28,16 @@ shapes, and the values of keyed channels in the character or family.
 Pass `oval_samples` to `Canvas` when the art needs a specific oval resolution.
 For a tube with side strokes, pass each stroke's offset and width to
 `Canvas.tube`.
+
+Use `core.curves.catmull_rom_path` for a spline through its knots. Set
+`steps` for each segment. Set `closed=False` to keep the ends open.
+Use `authoring.common_draw.OutlinedPen` for Pillow ellipses, outlined
+polygons, or tapered limbs with round joints on an existing RGBA image.
+Give the pen the raster scale and ink color. The pen composites a
+translucent fill and outline together. Gallus's first draft selects
+`replace_alpha=True` to keep its original pixels. Use `glow_ellipse`
+with a positive `line` to blur a ring.
+
 Cheaper still rendering uses the same art and poses as publication.
 Use `targets.characters._art_cast_kit.ScaledFrame` to scale geometry
 and stroke widths for a silhouette-based frame. Put its pivot on the

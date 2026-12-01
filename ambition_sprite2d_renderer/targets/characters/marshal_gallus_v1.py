@@ -54,7 +54,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import List, Optional, Sequence, Tuple
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image
 
 from ...authoring.rig import (
     add as _add,
@@ -62,7 +62,9 @@ from ...authoring.rig import (
     rotate_point as _rot,
     smoothstep as _ease,
 )
+from ...authoring.common_draw import OutlinedPen
 from ...authoring.sheet_build import build_sheet
+from ...core.curves import catmull_rom_path
 from ._marshal_gallus_pose import (
     FLOOR,
     FOREARM,
@@ -161,103 +163,12 @@ def _mix(c0: RGBA, c1: RGBA, t: float) -> RGBA:
     return tuple(int(round(c0[i] + (c1[i] - c0[i]) * t)) for i in range(4))  # type: ignore[return-value]
 
 
-def _s(p: Point) -> Tuple[float, float]:
-    return (p[0] * SUPER, p[1] * SUPER)
-
-
-def _smooth(points: Sequence[Point], closed: bool = True, steps: int = 8) -> List[Point]:
-    """A Catmull-Rom curve through ``points``."""
-    pts = list(points)
-    n = len(pts)
-    out: List[Point] = []
-    count = n if closed else n - 1
-    for i in range(count):
-        p0 = pts[(i - 1) % n] if closed else pts[max(0, i - 1)]
-        p1 = pts[i]
-        p2 = pts[(i + 1) % n] if closed else pts[min(n - 1, i + 1)]
-        p3 = pts[(i + 2) % n] if closed else pts[min(n - 1, i + 2)]
-        for k in range(steps):
-            t = k / steps
-            t2, t3 = t * t, t * t * t
-            out.append((
-                0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2
-                       + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
-                0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2
-                       + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3),
-            ))
-    if not closed:
-        out.append(pts[-1])
-    return out
-
-
-class Pen:
-    """Draws in frame pixels on the supersampled canvas, every shape with a
-    dark outline (``line`` is the outline's width in frame pixels)."""
-
-    def __init__(self, img: Image.Image):
-        self.img = img
-        self.d = ImageDraw.Draw(img, "RGBA")  # raw-draw-ok: the first draft's pen, kept as it was drawn (a lineage keepsake)
-
-    def poly(self, pts: Sequence[Point], fill: RGBA, line: float = 1.4, outline: RGBA = OUTLINE) -> None:
-        sp = [_s(p) for p in pts]
-        if len(sp) < 3:
-            return
-        self.d.polygon(sp, fill=fill)
-        if line > 0:
-            self.d.line(sp + [sp[0]], fill=outline, width=max(1, int(line * SUPER)), joint="curve")
-
-    def shape(self, pts: Sequence[Point], fill: RGBA, line: float = 1.4, outline: RGBA = OUTLINE, steps: int = 8) -> None:
-        self.poly(_smooth(pts, True, steps), fill, line, outline)
-
-    def circle(self, c: Point, r: float, fill: RGBA, line: float = 1.2, outline: RGBA = OUTLINE) -> None:
-        box = (*_s((c[0] - r, c[1] - r)), *_s((c[0] + r, c[1] + r)))
-        self.d.ellipse(box, fill=fill, outline=outline if line > 0 else None, width=max(1, int(line * SUPER)) if line > 0 else 0)
-
-    def ellipse(self, c: Point, rx: float, ry: float, fill: Optional[RGBA], line: float = 1.2, outline: RGBA = OUTLINE) -> None:
-        box = (*_s((c[0] - rx, c[1] - ry)), *_s((c[0] + rx, c[1] + ry)))
-        self.d.ellipse(box, fill=fill, outline=outline if line > 0 else None, width=max(1, int(line * SUPER)) if line > 0 else 0)
-
-    def line(self, pts: Sequence[Point], fill: RGBA, width: float) -> None:
-        self.d.line([_s(p) for p in pts], fill=fill, width=max(1, int(width * SUPER)), joint="curve")
-
-    def stroke(self, pts: Sequence[Point], fill: RGBA, width: float, line: float = 1.2, outline: RGBA = OUTLINE) -> None:
-        """A thick stroke with a dark edge: a rope, a tube."""
-        if line > 0:
-            self.line(pts, outline, width + 2 * line)
-            for p in (pts[0], pts[-1]):
-                self.circle(p, width / 2 + line, outline, 0)
-        self.line(pts, fill, width)
-        for p in (pts[0], pts[-1]):
-            self.circle(p, width / 2, fill, 0)
-
-    def tube(self, a: Point, b: Point, w0: float, w1: float, fill: RGBA, line: float = 1.3) -> None:
-        """A tapered limb from ``a`` (width ``w0``) to ``b`` (width ``w1``)."""
-        dx, dy = b[0] - a[0], b[1] - a[1]
-        n = math.hypot(dx, dy) or 1.0
-        nx, ny = -dy / n, dx / n
-        pts = [(a[0] + nx * w0 / 2, a[1] + ny * w0 / 2), (b[0] + nx * w1 / 2, b[1] + ny * w1 / 2),
-               (b[0] - nx * w1 / 2, b[1] - ny * w1 / 2), (a[0] - nx * w0 / 2, a[1] - ny * w0 / 2)]
-        self.circle(a, w0 / 2, fill, line)
-        self.circle(b, w1 / 2, fill, line)
-        self.poly(pts, fill, line)
-        # The joint caps were outlined under the body of the tube: fill them again.
-        self.circle(a, max(0.0, w0 / 2 - line * 0.6), fill, 0)
-        self.circle(b, max(0.0, w1 / 2 - line * 0.6), fill, 0)
-
-
-def _glow(img: Image.Image, fn, blur: float) -> None:
-    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    fn(ImageDraw.Draw(layer, "RGBA"))  # raw-draw-ok: a clear glow layer, blurred and alpha-composited
-    layer = layer.filter(ImageFilter.GaussianBlur(blur * SUPER))
-    img.alpha_composite(layer)
-
-
 _SKELETON = Skeleton(near_shoulder=(16.0, -70.0), far_shoulder=(-24.0, -80.0), neck=(18.0, -120.0))
 
 
 # ---- the parts --------------------------------------------------------------------------------------------------
 
-def draw_tail(pen: Pen, pose: Pose) -> None:
+def draw_tail(pen: OutlinedPen, pose: Pose) -> None:
     base = _body_point(pose, (-36.0, -46.0))
     spread = pose.tail_spread
     # Sickle feathers: long dark arcs up and back, drooping at their tips.
@@ -267,7 +178,7 @@ def draw_tail(pen: Pen, pose: Pose) -> None:
         p1 = _add(base, _rot((0.0, -length * 0.55), a))
         p2 = _add(base, _rot((-length * 0.25, -length * 0.95), a))
         tip = _add(p2, (-12.0 + sway, 22.0 + i * 2))
-        spine = _smooth([base, p1, p2, tip], closed=False, steps=6)
+        spine = catmull_rom_path([base, p1, p2, tip], closed=False, steps=6)
         width = 12.0 - i * 0.6
         left = []
         right = []
@@ -286,7 +197,7 @@ def draw_tail(pen: Pen, pose: Pose) -> None:
         root = _add(base, (dx * 0.3 + 6.0, 6.0))
         bend = _add(root, _rot((dx, -h * 0.6), pose.lean * 0.5))
         mouth = _add(bend, _rot((dx * 0.6 - 10.0, -h * 0.38), pose.lean * 0.5))
-        pts = _smooth([root, bend, mouth], closed=False, steps=6)
+        pts = catmull_rom_path([root, bend, mouth], closed=False, steps=6)
         pen.stroke(pts, STEEL, 6.0, 1.2)
         pen.line(pts, _a(STEEL_LIGHT, 0.8), 1.4)
         pen.ellipse(mouth, 4.0, 2.4, STEEL_DARK, 1.0)
@@ -300,7 +211,7 @@ def draw_tail(pen: Pen, pose: Pose) -> None:
                 pen.circle(c, r, _a(SMOKE, pose.smoke * (1.0 - t) * 0.75), 0)
 
 
-def draw_leg(pen: Pen, pose: Pose, near: bool) -> None:
+def draw_leg(pen: OutlinedPen, pose: Pose, near: bool) -> None:
     hip, knee, ankle = _leg(pose, near)
     # The thigh: a feathered drumstick, its trousers of feathers down to the hock.
     thigh_fill = FEATHER_SHADE if not near else FEATHER
@@ -338,7 +249,7 @@ def draw_leg(pen: Pen, pose: Pose, near: bool) -> None:
     pen.circle(rowel, 1.6, BRASS, 0.6)
 
 
-def draw_revolver(pen: Pen, grip: Point, deg: float, scale: float = 1.0) -> Point:
+def draw_revolver(pen: OutlinedPen, grip: Point, deg: float, scale: float = 1.0) -> Point:
     """A long-barrelled revolver held at ``grip``, pointing ``deg`` from straight
     down (90 is level, toward the facing). Returns the muzzle."""
     def at(x: float, y: float) -> Point:
@@ -351,7 +262,7 @@ def draw_revolver(pen: Pen, grip: Point, deg: float, scale: float = 1.0) -> Poin
     return at(38, -5)
 
 
-def draw_far_arm(pen: Pen, pose: Pose) -> Optional[Point]:
+def draw_far_arm(pen: OutlinedPen, pose: Pose) -> Optional[Point]:
     """The wing arm. Returns the revolver's muzzle when it is drawn."""
     sh, el, hand = _SKELETON.arm(pose, near=False)
     fdeg = _forearm_deg(pose, near=False)
@@ -377,7 +288,7 @@ def draw_far_arm(pen: Pen, pose: Pose) -> Optional[Point]:
     return muzzle
 
 
-def draw_holster(pen: Pen, pose: Pose) -> None:
+def draw_holster(pen: OutlinedPen, pose: Pose) -> None:
     top = _body_point(pose, (-14.0, -4.0))
     pen.poly([_add(top, (-6.0, 0.0)), _add(top, (8.0, 0.0)), _add(top, (6.0, 26.0)), _add(top, (-2.0, 30.0))], LEATHER, 1.2)
     if pose.revolver == "holster":
@@ -385,7 +296,7 @@ def draw_holster(pen: Pen, pose: Pose) -> None:
     pen.line([_add(top, (-4.0, 6.0)), _add(top, (6.0, 6.0))], LEATHER_DARK, 1.2)
 
 
-def draw_body(pen: Pen, pose: Pose) -> None:
+def draw_body(pen: OutlinedPen, pose: Pose) -> None:
     puff = pose.puff
     outline = [(-40.0, -2.0), (-8.0, 10.0), (24.0, 4.0), (44.0, -18.0), (54.0 + 8 * puff, -48.0 - 2 * puff),
                (46.0 + 4 * puff, -80.0), (24.0, -96.0), (-6.0, -98.0), (-30.0, -78.0), (-44.0, -40.0)]
@@ -407,7 +318,7 @@ def draw_body(pen: Pen, pose: Pose) -> None:
         pen.circle(_body_point(pose, (rx + (6 * puff if rx > 30 else 0), ry)), 1.5, BRASS_LIGHT, 0.7)
     if glow > 0.05:
         c = _body_point(pose, (32.0, -52.0))
-        _glow(pen.img, lambda d: d.ellipse((*_s((c[0] - 24, c[1] - 30)), *_s((c[0] + 24, c[1] + 30))), fill=_a((255, 110, 50, 255), 0.45 * glow)), 6.0)
+        pen.glow_ellipse(c, 24, 30, _a((255, 110, 50, 255), 0.45 * glow), 6.0)
     # The star: a five-point brass star in a ring.
     sc = _body_point(pose, (33.0 + 4 * puff, -56.0))
     pen.circle(sc, 8.0, BRASS, 1.1)
@@ -433,7 +344,7 @@ def draw_body(pen: Pen, pose: Pose) -> None:
                   _add(p, _rot((1.8, 3.0), pose.lean + 28)), _add(p, _rot((-1.8, 3.0), pose.lean + 28))], BRASS, 0.6)
 
 
-def draw_whistle(pen: Pen, pose: Pose) -> Point:
+def draw_whistle(pen: OutlinedPen, pose: Pose) -> Point:
     """The steam whistle between his shoulders. Returns its mouth."""
     base = _body_point(pose, (-16.0, -92.0))
     bell_top = _body_point(pose, (-20.0, -124.0))
@@ -450,7 +361,7 @@ def draw_whistle(pen: Pen, pose: Pose) -> Point:
     return bell_top
 
 
-def draw_hackle(pen: Pen, pose: Pose) -> None:
+def draw_hackle(pen: OutlinedPen, pose: Pose) -> None:
     """The hackle: pointed gold feathers from the head down over the shoulders,
     and the bandana knotted at the neck's base."""
     top = _SKELETON.neck_top(pose)
@@ -475,7 +386,7 @@ def draw_hackle(pen: Pen, pose: Pose) -> None:
     pen.circle(knot, 3.4, BANDANA, 1.0)
 
 
-def draw_head(pen: Pen, pose: Pose) -> Tuple[Point, float]:
+def draw_head(pen: OutlinedPen, pose: Pose) -> Tuple[Point, float]:
     """The head and the hat. Returns the beak's tip and the head's angle."""
     c = _SKELETON.head_centre(pose)
     ang = pose.lean * 0.4 + pose.head
@@ -529,13 +440,13 @@ def draw_head(pen: Pen, pose: Pose) -> Tuple[Point, float]:
     pen.circle(lens, 6.4, BRASS, 1.3)
     pen.circle(lens, 4.2, (40, 10, 10, 255), 0.8)
     glow = pose.lens
-    _glow(pen.img, lambda d: d.ellipse((*_s((lens[0] - 6, lens[1] - 6)), *_s((lens[0] + 6, lens[1] + 6))), fill=_a(LENS_RED, 0.55 * glow)), 2.4)
+    pen.glow_ellipse(lens, 6, 6, _a(LENS_RED, 0.55 * glow), 2.4)
     pen.circle(lens, 2.8, _mix((120, 20, 16, 255), LENS_RED, glow), 0)
     pen.circle(_add(lens, (-1.2, -1.2)), 0.9, (255, 220, 200, 255), 0)
     return at(34, 2), ang
 
 
-def draw_hat(pen: Pen, pose: Pose) -> None:
+def draw_hat(pen: OutlinedPen, pose: Pose) -> None:
     c = _SKELETON.head_centre(pose)
     ang = pose.lean * 0.4 + pose.head - pose.hat_back
     lift = pose.hat_off
@@ -569,7 +480,7 @@ def draw_hat(pen: Pen, pose: Pose) -> None:
     pen.line([at(-28, -11), at(28, -10)], HAT_DARK, 1.0)
 
 
-def draw_near_arm(pen: Pen, pose: Pose) -> Point:
+def draw_near_arm(pen: OutlinedPen, pose: Pose) -> Point:
     """The machine arm: pistons, a cylinder on the forearm, a claw. Returns the
     cannon's muzzle."""
     sh, el, hand = _SKELETON.arm(pose, near=True)
@@ -600,11 +511,11 @@ def draw_near_arm(pen: Pen, pose: Pose) -> Point:
     return muzzle
 
 
-def draw_flash(pen: Pen, at: Point, deg: float, k: float) -> None:
+def draw_flash(pen: OutlinedPen, at: Point, deg: float, k: float) -> None:
     if k < 0.0:
         return
     size = 10.0 + 12.0 * (1.0 - abs(k - 0.4))
-    _glow(pen.img, lambda d: d.ellipse((*_s((at[0] - size, at[1] - size)), *_s((at[0] + size, at[1] + size))), fill=_a(FLASH, 0.6)), 3.0)
+    pen.glow_ellipse(at, size, size, _a(FLASH, 0.6), 3.0)
     pts = []
     for i in range(10):
         r = size if i % 2 == 0 else size * 0.35
@@ -615,7 +526,7 @@ def draw_flash(pen: Pen, at: Point, deg: float, k: float) -> None:
     pen.line([at, _along(at, deg, size * 2.2)], _a(WHITE_HOT, 0.8), 1.6)
 
 
-def draw_lasso(pen: Pen, pose: Pose, hand: Point) -> None:
+def draw_lasso(pen: OutlinedPen, pose: Pose, hand: Point) -> None:
     if pose.lasso == "none":
         return
     if pose.lasso == "twirl":
@@ -635,7 +546,7 @@ def draw_lasso(pen: Pen, pose: Pose, hand: Point) -> None:
         mid = _lerp(hand, end, 0.5)
         if pose.lasso == "throw":
             mid = _add(mid, (0.0, -16.0 * (1.0 - reach)))
-        pen.stroke(_smooth([hand, mid, end], closed=False, steps=6), ROPE, 2.0, 0.8)
+        pen.stroke(catmull_rom_path([hand, mid, end], closed=False, steps=6), ROPE, 2.0, 0.8)
         if pose.lasso == "throw":
             pen.ellipse(end, 12.0 + 6.0 * reach, 6.0, None, 2.4, ROPE_DARK)
             pen.ellipse(end, 12.0 + 6.0 * reach, 6.0, None, 1.2, ROPE)
@@ -645,7 +556,7 @@ def draw_lasso(pen: Pen, pose: Pose, hand: Point) -> None:
             pen.ellipse(_add(coil, (2.0 * k, 2.0 * k)), 7.0, 10.0, None, 1.6, ROPE_DARK)
 
 
-def draw_dynamite(pen: Pen, pose: Pose, hand: Point) -> None:
+def draw_dynamite(pen: OutlinedPen, pose: Pose, hand: Point) -> None:
     if pose.dynamite <= 0:
         return
     fdeg = _forearm_deg(pose, near=True)
@@ -660,13 +571,13 @@ def draw_dynamite(pen: Pen, pose: Pose, hand: Point) -> None:
         f = _add(tip, (3.0, -6.0))
         pen.line([tip, f], (60, 50, 40, 255), 1.0)
         r = 3.0 + 3.0 * pose.fuse
-        _glow(pen.img, lambda d: d.ellipse((*_s((f[0] - r * 2, f[1] - r * 2)), *_s((f[0] + r * 2, f[1] + r * 2))), fill=_a(FLASH, 0.7)), 2.0)
+        pen.glow_ellipse(f, r * 2, r * 2, _a(FLASH, 0.7), 2.0)
         for i in range(6):
             pen.line([f, _add(f, _rot((0.0, -r * 1.4), i * 60 + pose.phase * 200))], FLASH, 0.8)
         pen.circle(f, 1.4, WHITE_HOT, 0)
 
 
-def draw_steam(pen: Pen, pose: Pose, mouth: Point) -> None:
+def draw_steam(pen: OutlinedPen, pose: Pose, mouth: Point) -> None:
     if pose.cracked:
         # A thin wisp leaks out of the crack.
         for k in range(3):
@@ -683,15 +594,14 @@ def draw_steam(pen: Pen, pose: Pose, mouth: Point) -> None:
         # ...and the ring of steam round him at the height of his chest.
         ring_c = _body_point(pose, (4.0, -60.0))
         rr = 50.0 + 70.0 * k
-        _glow(pen.img, lambda d: d.ellipse((*_s((ring_c[0] - rr, ring_c[1] - rr * 0.55)), *_s((ring_c[0] + rr, ring_c[1] + rr * 0.55))),
-                                            outline=_a(STEAM, 0.75 * (1.0 - 0.5 * k)), width=int(10 * SUPER)), 3.0)
+        pen.glow_ellipse(ring_c, rr, rr * 0.55, _a(STEAM, 0.75 * (1.0 - 0.5 * k)), 3.0, line=10.0)
     if pose.call > 0.0:
         for i in range(3):
             t = (pose.call + i * 0.3) % 1.0
             pen.circle(_add(mouth, (-2.0 * t, -10.0 - 30.0 * t)), 3.0 + 6.0 * t, _a(STEAM, 0.7 * (1.0 - t)), 0)
 
 
-def draw_shells(pen: Pen, pose: Pose) -> None:
+def draw_shells(pen: OutlinedPen, pose: Pose) -> None:
     if pose.shells < 0.0:
         return
     sh, el, hand = _SKELETON.arm(pose, near=True)
@@ -705,7 +615,7 @@ def draw_shells(pen: Pen, pose: Pose) -> None:
         pen.stroke([p0, p1], BRASS_LIGHT, 2.2, 0.5)
 
 
-def draw_cart(pen: Pen) -> None:
+def draw_cart(pen: OutlinedPen) -> None:
     """The ore cart he sits on when beaten (``seated``)."""
     x0, x1, top = 76.0, 236.0, FLOOR - 64.0
     pen.poly([(x0, top), (x1, top), (x1 - 12, FLOOR - 16), (x0 + 12, FLOOR - 16)], CART, 1.6)
@@ -724,7 +634,7 @@ def draw_cart(pen: Pen) -> None:
 
 def draw_marshal(pose: Pose) -> Image.Image:
     img = Image.new("RGBA", (FRAME_SIZE[0] * SUPER, FRAME_SIZE[1] * SUPER), (0, 0, 0, 0))
-    pen = Pen(img)
+    pen = OutlinedPen(img, SUPER, OUTLINE, replace_alpha=True)
     if pose.seated:
         draw_cart(pen)
     draw_tail(pen, pose)

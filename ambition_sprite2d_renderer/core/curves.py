@@ -32,3 +32,36 @@ def bezier_path(points: Sequence[Sequence[float]], samples: int = 14) -> list[Se
     for index in range(1, len(points), 3):
         path.extend(bezier(path[-1], *points[index:index + 3], n=samples)[1:])
     return path
+
+
+def catmull_rom(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
+    """Evaluate a uniform Catmull–Rom segment from p1 to p2."""
+    t2, t3 = t * t, t * t * t
+    return 0.5 * (2 * p1 + (-p0 + p2) * t
+                  + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2
+                  + (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
+
+
+def catmull_rom_path(
+    points: Sequence[tuple[float, float]], closed: bool = True, steps: int = 8,
+) -> list[tuple[float, float]]:
+    """Sample a uniform spline through its knots.
+
+    Repeat the end knots for an open spline. Include each knot once.
+    """
+    count = len(points)
+    if count < 2:
+        return list(points)
+    path = []
+    for i in range(count if closed else count - 1):
+        p0 = points[(i - 1) % count] if closed else points[max(0, i - 1)]
+        p1 = points[i]
+        p2 = points[(i + 1) % count]
+        p3 = points[(i + 2) % count] if closed else points[min(count - 1, i + 2)]
+        for k in range(steps):
+            t = k / steps
+            path.append((catmull_rom(p0[0], p1[0], p2[0], p3[0], t),
+                         catmull_rom(p0[1], p1[1], p2[1], p3[1], t)))
+    if not closed:
+        path.append(points[-1])
+    return path
