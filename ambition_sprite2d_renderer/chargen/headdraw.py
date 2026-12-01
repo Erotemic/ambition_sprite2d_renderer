@@ -51,21 +51,7 @@ def _human_ear(fig: Figure, sgn: float) -> Tuple[List[Vec3], List[Vec3]]:
     root = [add3(base, (0.0, d, 0.0)) for d in (-h * 0.35, 0.0, h * 0.35)]
     inner = [add3(c, add3(scale3((0.0, 1.0, 0.0), h / 2 * 0.55 * math.cos(t)), scale3(u, w / 2 * 0.5 * math.sin(t))))
              for t in (math.radians(a) for a in range(-110, 120, 25))]
-    if smooth:
-        # Tuck the ear closer into the cranial mass, narrow the helix, and make
-        # the lobule / inner ridge read more like an ear seated in the head than
-        # a separate leaf stuck to the side plane.
-        c = add3(base, add3(scale3(u, w * 0.22), (0.0, -0.01 * hh, 0.0)))
-        contour = ((-.26,-.41),(.01,-.50),(.24,-.39),(.33,-.16),
-                   (.30,.06),(.20,.29),(.01,.44),(-.19,.39),(-.29,.15),(-.31,-.13))
-        def ear_point(a, b):
-            return add3(c, add3(scale3(u, a*w), (0.0,b*h,0.0)))
-        outer = [ear_point(a,b) for a,b in contour]
-        inner = [ear_point(a,b) for a,b in ((-.13,-.24),(.05,-.29),(.18,-.20),(.16,-.03),(.07,.11),(-.02,.20),(.03,.30))]
-        # Broaden the root so the ear blends into the skull rather than reading
-        # as a narrow stalk.
-        root = [ear_point(-.18,-.26), ear_point(-.24, .02), ear_point(-.17,.27)]
-    elif _anatomical(fig):
+    if _anatomical(fig):
         # A narrower helix, tapered lobule, and C-shaped inner ridge. The
         # ear sits on the same skull attachment instead of a separate oval.
         contour = ((-.34,-.44),(.12,-.53),(.43,-.35),(.46,-.05),
@@ -88,6 +74,59 @@ def _human_ear(fig: Figure, sgn: float) -> Tuple[List[Vec3], List[Vec3]]:
                  ep(.82,.11),ep(.46,.50),ep(.12,.40)]
         inner = [ep(.16,-.19),ep(.48,-.25),ep(.77,-.22),ep(.44,.12),ep(.22,.19)]
     return outer + root, inner
+
+
+
+def _smooth_human_ear(fig: Figure, sgn: float) -> Dict[str, List[Vec3]]:
+    """Pinna fitted to the skull, with a raised posterior rim and attached lobe.
+
+    The coordinates are posterior and down in the ear's own frame. Size and
+    flare remain independent authoring controls. Preserve the tragus notch
+    rather than convex-hulling the outline.
+    """
+    hh, face = fig.hh, fig.spec.face
+    height = .265 * hh * face.ears
+    center = fig.fy(.525)
+    def point(u, v, raised=0.):
+        y = center + height * v
+        a = sgn * (96. + 26. * u * face.ears)
+        offset = hh * (-.012 + (.031 + .042 * face.ear_angle) * smoothstep(-.46, .42, u)
+                       + raised * .015)
+        return fig.head.point(a, y, offset)
+    def path(coords, raised=0.):
+        return [point(u, v, raised) for u, v in coords]
+    return {
+        'outer': path([(-.44,-.28),(-.31,-.43),(-.07,-.50),(.22,-.45),(.42,-.30),
+                       (.48,-.09),(.41,.13),(.23,.31),(.05,.46),(-.16,.45),
+                       (-.32,.31),(-.32,.18),(-.44,.08),(-.36,-.04),(-.47,-.17)]),
+        'concha': path([(-.26,-.15),(-.10,-.33),(.15,-.34),(.30,-.20),(.27,.02),
+                        (.10,.19),(-.04,.27),(-.20,.18),(-.13,.04),(-.28,-.01)], -.35),
+        'helix': path([(-.30,-.27),(-.13,-.41),(.12,-.40),(.32,-.26),(.36,-.07),
+                       (.25,.11),(.13,.22)], .3),
+        'antihelix': path([(-.04,.23),(.04,.04),(.14,-.09),(.10,-.21),(-.02,-.29)], .1),
+        'fork': path([(.14,-.09),(.23,-.19)], .1),
+        'tragus': path([(-.37,-.09),(-.21,-.03),(-.28,.11)], .3),
+        'canal': path([(-.18,-.035),(-.05,-.025),(-.06,.065),(-.18,.095)], -.2),
+    }
+
+
+def _paint_smooth_ear(ctx: Ctx, pt: Paint, ear: Dict[str, List[Vec3]], skin: str, near: bool) -> None:
+    def p(key):
+        return [ctx.p(q) for q in ear[key]]
+    outer = p('outer')
+    if not near:
+        pt.region([outer], shade(skin,.10), outline=.24, smooth=True)
+        return
+    # Leave the anterior attachment uninked; the rim and lobe, not the
+    # buried root, receive a contour.
+    pt.flat([outer], skin, smooth=True)
+    pt.line(outer[:12], shade(skin,.58), .31, fixed=True)
+    pt.flat([p('concha')], mix(shade(skin,.22), '#a86655', .12), smooth=True)
+    pt.line(p('helix'), light(skin,.18), .23, fixed=True)
+    pt.line(p('antihelix'), mix(skin,shade(skin,.42),.62), .25, fixed=True)
+    pt.line(p('fork'), shade(skin,.24), .16, fixed=True)
+    pt.flat([p('canal')], shade(skin,.48), smooth=True)
+    pt.line(p('tragus'), light(skin,.15), .25, fixed=True)
 
 
 def _leaf(base: Vec3, axis: Vec3, across: Vec3, length: float, width: float, n: int = 9, droop: Vec3 = (0.0, 0.0, 0.0)) -> List[Vec3]:
@@ -473,15 +512,23 @@ def _smooth_head_surface(ctx: Ctx, pt: Paint, skin: str) -> None:
     step = hh / 110
     polys = loft_region(view, hd, hd.top, hd.bottom, step=step)
     pt.region([simplify(poly, tol=.018) for poly in polys], skin, smooth=True)
-    bands = column_bands(view, hd, hd.top, hd.bottom, None, side="left",
-                         frac=.17, cap=.14*hh, step=step)
-    pt.flat(bands, shade(skin, .15))
+    # The shadow follows the volume, not a constant screen-space strip.
+    # The temple recedes, the cheekbone catches light, and the lower jaw
+    # returns into shadow. The light stays on the same side of the view.
+    def shadow_margin(a, y):
+        f = (y-hd.top)/hh
+        side = abs(view.s)
+        edge = interp_knots(f, ((0., -47.), (.28, -52.), (.43, -43.),
+                               (.55, -48.), (.70, -40.+12.*side),
+                               (.86, -39.+8.*side), (1., -48.)))
+        return edge - wrap180(a+view.yaw)
+    shadow = loft_region(view, hd, hd.top, hd.bottom, shadow_margin, step=step)
+    pt.flat([simplify(poly,tol=.018) for poly in shadow], shade(skin,.13), smooth=True)
+    # A small second tone makes the far contour readable on dark skin.
     if luminance(skin) < .24:
-        # A broad warm light plane makes deep skin readable without a white
-        # rim or a disconnected highlight spot.
         bands = column_bands(view, hd, hd.top, hd.bottom, None, side="right",
-                             frac=.12, cap=.075*hh, step=step)
-        pt.flat(bands, light(skin,.085))
+                             frac=.13, cap=.08*hh, step=step)
+        pt.flat(bands, light(skin,.115))
 
 
 def _smooth_face_planes(ctx: Ctx, pt: Paint) -> None:
@@ -497,7 +544,8 @@ def _smooth_face_planes(ctx: Ctx, pt: Paint) -> None:
         f = (y-fig.crown)/fig.hh
         boundary = interp_knots(f, ((.68, 165),(.80,105),(.91,63),(1.,24)))
         return abs(wrap180(a))-boundary
-    pt.flat(loft_region(view,hd,fig.fy(.68),hd.bottom,jaw,step=fig.hh/95), shade(skin,.09))
+    jaw_shadow = loft_region(view,hd,fig.fy(.68),hd.bottom,jaw,step=fig.hh/95)
+    pt.flat([simplify(poly,tol=.018) for poly in jaw_shadow], shade(skin,.075), smooth=True)
     # A narrow bridge-side plane meets the underside. It follows the
     # shape-specific tip and wing width; never add a second nose outline.
     side = -1 if view.s >= 0 else 1
@@ -512,16 +560,16 @@ def _smooth_face_planes(ctx: Ctx, pt: Paint) -> None:
     # In front/three-quarter view this gives the bridge a defined side. In
     # profile the silhouette and underside already carry the information.
     if abs(view.s)<.9:
-        pt.flat(loft_region(view,hd,fig.fy(start),fig.fy(tip+.032),nose_side,
-                            step=fig.hh/150), shade(skin,.075))
+        nasal = loft_region(view,hd,fig.fy(start),fig.fy(tip+.032),nose_side,step=fig.hh/150)
+        pt.flat([simplify(poly,tol=.016) for poly in nasal], shade(skin,.065), smooth=True)
     def under(a,y):
         f=(y-fig.crown)/fig.hh
         a=abs(wrap180(a))/w
         lo=tip+.008+.010*(a/12)**2
         hi=tip+.047-.012*(a/12)**2
         return min(12.5-a,(f-lo)*210,(hi-f)*210)
-    pt.flat(loft_region(view,hd,fig.fy(tip),fig.fy(tip+.05),under,
-                        step=fig.hh/170), shade(skin,.17))
+    underside = loft_region(view,hd,fig.fy(tip),fig.fy(tip+.05),under,step=fig.hh/170)
+    pt.flat([simplify(poly,tol=.016) for poly in underside], shade(skin,.14), smooth=True)
 
 
 def _human_face_planes(ctx: Ctx, pt: Paint) -> None:
@@ -600,7 +648,11 @@ def head_parts(ctx: Ctx) -> List[Part]:
     hh = fig.hh
     skin, muzzle = coat_colors(ctx)
     ears = []
-    if model.ears == "human":
+    smooth_ears = []
+    if model.ears == "human" and face_construction(fig.spec) == "smooth":
+        for _n, _side, sgn in SIDES:
+            smooth_ears.append((ctx.view.facing(sgn * 90.) > .18, _smooth_human_ear(fig, sgn)))
+    elif model.ears == "human":
         for _n, _side, sgn in SIDES:
             outer, inner = _human_ear(fig, sgn)
             ears.append((ctx.view.facing(sgn * 90.0) > 0.22, outer, inner, False))
@@ -624,6 +676,9 @@ def head_parts(ctx: Ctx) -> List[Part]:
     for front, outer, inner, upright in ears:
         if not front and not upright:
             pt.region([hull(ctx.p(q) for q in outer)], ear_col, smooth=True)
+    for near, ear in smooth_ears:
+        if not near:
+            _paint_smooth_ear(ctx, pt, ear, skin, False)
     hd = fig.head
     if fig.species == "human" and face_construction(fig.spec) == "smooth":
         _smooth_head_surface(ctx, pt, skin)
@@ -658,6 +713,9 @@ def head_parts(ctx: Ctx) -> List[Part]:
     _eye_rings(ctx, pt)
     if painted(ctx):
         _face_paint(ctx, pt)
+    for near, ear in smooth_ears:
+        if near:
+            _paint_smooth_ear(ctx, pt, ear, skin, True)
     for front, outer, inner, upright in ears:
         if front and not upright:
             pt.region([hull(ctx.p(q) for q in outer)], ear_col, smooth=True)
@@ -1857,6 +1915,13 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression) -> Dict[str, object]:
         tilt = -.17 * eh if shape not in ("downturned", "upturned") else tilt
         top_lift *= 1.08
         bot *= .79
+    if fig.species == 'human' and face_construction(fig.spec) == 'smooth':
+        # Limit the inner corner by the spacing knob. A large-eye/narrow-set
+        # combination must not cross the nasal bridge.
+        d = min(d, abs(ac)*.78)
+        eh *= 1.15
+        top_lift *= 1.28
+        bot *= 1.39
     # The lids: a lowered upper lid comes down, a wide eye opens up, a
     # squint brings the lower lid up.
     top = top_lift * (1.0 - 0.95 * max(0.0, e.lid)) + eh * 0.3 * max(0.0, -e.lid)
@@ -1986,11 +2051,92 @@ def _eye_shapes(ctx: Ctx, g: Dict[str, object]) -> Optional[Dict[str, List[Point
     return {"top": top, "bottom": bot, "shape": top + bot[1:-1]}
 
 
+
+def _tapered_contour(pt: Paint, points: Sequence[Point], color: str, width: float,
+                     *, root: float = .20, tip: float = .10) -> None:
+    """A filled, variable-width contour with tapered ends."""
+    if len(points) < 3:
+        pt.line(points, color, width * .55, fixed=True)
+        return
+    left, right = [], []
+    for i, (x, y) in enumerate(points):
+        a, b = points[max(0,i-1)], points[min(len(points)-1,i+1)]
+        dx, dy = b[0]-a[0], b[1]-a[1]
+        n = math.hypot(dx,dy) or 1.
+        t = i/(len(points)-1)
+        envelope = lerp(root, tip, t) + (1.-lerp(root,tip,t))*math.sin(math.pi*t)**.65
+        r = width * .5 * envelope
+        left.append((x-dy/n*r,y+dx/n*r))
+        right.append((x+dy/n*r,y-dx/n*r))
+    pt.flat([left+right[::-1]], color, smooth=True)
+
+
+def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, sh) -> None:
+    """Layer sclera, iris, pupil and lids inside the projected aperture."""
+    fig = ctx.fig
+    skin = face_skin(ctx)
+    dark = mix(shade(skin,.66),'#251914',.38)
+    top, bottom = sh['top'], sh['bottom']
+    if g['lid'] > .85:
+        _tapered_contour(pt, top, dark, .39)
+        return
+    eye = sh['shape']
+    clip = hull(eye)
+    if len(clip) < 3:
+        return
+    pt.flat([eye], '#eee6dc')
+    def clipped(poly, color):
+        cut = clip_convex(poly, clip)
+        if len(cut) >= 3:
+            pt.flat([cut], color)
+    eh = g['eh']
+    a,y = g['center']
+    # Author the iris on the same angular/height domain as the aperture.
+    ry = eh * fig.face['iris'] * (1.14 if g['shape'] == 'narrow' else 1.22)
+    da = abs(g['outer'][0]-g['inner'][0])*ry/g['ew']
+    def disk(scale=1., offset=(0.,0.), n=24):
+        return [ctx.p(_eye_point(fig,g,a+da*(offset[0]+scale*math.cos(t)),
+                                      y+ry*(offset[1]+scale*math.sin(t)),.04))
+                for t in (math.tau*i/n for i in range(n))]
+    iris = fig.spec.palette.eyes
+    clipped(disk(), shade(iris,.48))
+    clipped(disk(.83), iris)
+    clipped(disk(.56,(.08,.22)), light(iris,.25))
+    clipped(disk(.48*e.pupil), '#211b19')
+    # A small clipped reflection, not an unbounded dot outside the lids.
+    clipped(disk(.16,(-.22,-.25),16), '#fff8ee')
+    lash = family_of(fig.spec).face.lash if fig.female else 1.
+    _tapered_contour(pt, top, dark, .54*lash, root=.23, tip=.14)
+    _tapered_contour(pt, bottom, shade(skin,.38), .18, root=.12, tip=.12)
+    if len(top) >= 5:
+        lo, hi = _visible_eye_span(ctx, g)
+        path = _quad_curve(g['inner'],g['top'],g['outer'],n=12)
+        path = _slice_curve(path,lo+.08*(hi-lo),hi-.08*(hi-lo))
+        # Follow the actual orbital surface, not a translated screen curve.
+        fold = [(a,y-eh*(.14 if g['shape']=='hooded' else .22)*math.sin(math.pi*i/(len(path)-1)))
+                for i,(a,y) in enumerate(path)]
+        for run in _eye_runs(ctx,g,fold,.035,.12):
+            _tapered_contour(pt,run,shade(skin,.27),.21,root=.05,tip=.02)
+    # Raised cheek and lower eyelid share the expression channel. A smile
+    # changes more than the mouth and a squint is not a painted eye outline.
+    if e.squint > .25 and len(bottom) >= 5:
+        path = _quad_curve(g['outer'],g['bottom'],g['inner'],n=12)
+        lo,hi = _visible_eye_span(ctx,g)
+        path = _slice_curve(path,1-hi+.10*(hi-lo),1-lo-.20*(hi-lo))
+        cheek = [(a,y+eh*(.24+.15*e.squint)*math.sin(math.pi*i/(len(path)-1)))
+                 for i,(a,y) in enumerate(path)]
+        for run in _eye_runs(ctx,g,cheek,.04,.16):
+            _tapered_contour(pt,run,shade(skin,.18),.22,root=.04,tip=.04)
+
+
 def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
     fig = ctx.fig
     outlined = fig.species == "human" and family_of(fig.spec).face.eye_style == "outlined"
     sh = _eye_shapes(ctx, g)
     if sh is None:
+        return
+    if fig.species == "human" and face_construction(fig.spec) == "smooth" and not painted(ctx):
+        _smooth_eye_paint(ctx, pt, g, e, sh)
         return
     eye = sh["shape"]
     shut = g["lid"] > 0.85
@@ -2098,11 +2244,20 @@ def _brow(ctx: Ctx, pt: Paint, g: Dict[str, object], sgn: float, e: Expression) 
     col = dark_of(fig.spec.palette.hair) if fig.species == "human" else _brow_of_coat(ctx.skin)
     if fig.species == "human" and family_of(fig.spec).face.brow_color == "hair":
         col = ctx.hair if luminance(ctx.hair) > .48 else dark_of(ctx.hair)
+    smooth = fig.species == 'human' and face_construction(fig.spec) == 'smooth'
+    if smooth:
+        col = mix(fig.spec.palette.hair, shade(fig.spec.palette.hair,.34), .60)
+        w *= .82
     if painted(ctx):
         # Painted brows: a soft charcoal on the white.
         col = "#3a2a2a"
     dark_skin = fig.species == "human" and luminance(ctx.skin) < 0.3
     for run in _eye_runs(ctx, g, pts, 0.08, 0.12):
+        if smooth:
+            if dark_skin:
+                _tapered_contour(pt, [(x,y+.26*w) for x,y in run], light(ctx.skin,.12), w*.72,root=.25,tip=.05)
+            _tapered_contour(pt, run, col, w, root=.52, tip=.06)
+            continue
         left, right = [], []
         for i, q in enumerate(run):
             a = run[max(0, i - 1)]
@@ -2248,6 +2403,25 @@ def _age_lines(ctx: Ctx, pt: Paint, eyes: Dict[float, Dict[str, object]]) -> Non
     age = fig.spec.body.age
     hd = fig.head
     col = ctx.skin_dk
+    if face_construction(fig.spec) == 'smooth':
+        # Short tapered nasolabial folds. Avoid the old long straight lines
+        # meeting the nose and mouth, which read as a rectangular muzzle.
+        if age > .50:
+            strength = smoothstep(.50, .95, age)
+            tip = fig.face['nose_tip_f']
+            mf = fig.face['mouth_f']
+            for sign in (-1.,1.):
+                pts = [(sign*a,fig.fy(f)) for a,f in ((15.,tip+.045),(19.,tip+.060),
+                           (23.,lerp(tip+.060,mf,.55)),(24.,mf-.024))]
+                for run in surface_line(ctx,hd,pts,out=.04,thresh=.24):
+                    _tapered_contour(pt,run,shade(ctx.skin,.16+.12*strength),.16+.12*strength,root=.05,tip=.02)
+        if age > .76:
+            for sign,g in eyes.items():
+                a,y = g['outer']
+                pts=[(a+sign*d,y+fig.hh*f) for d,f in ((1.,.012),(3.5,.025),(5.,.035))]
+                for run in _eye_runs(ctx,g,pts,.04,.18):
+                    _tapered_contour(pt,run,shade(ctx.skin,.27),.19,root=.22,tip=.02)
+        return
     if age > 0.55:
         for sgn in (-1.0, 1.0):
             pts = [(sgn * lerp(14.0, 20.0, t), fig.fy(lerp(fig.face["nose_tip_f"] + 0.035, fig.face["mouth_f"] - 0.01, t))) for t in (0, 0.5, 1.0)]
@@ -2283,6 +2457,97 @@ def _mouth_points(fig: Figure, e: Expression, lower: bool, *, lateral: float = 1
     return out
 
 
+
+def _smooth_mouth_landmarks(fig: Figure, e: Expression, lateral: float = 1.) -> Tuple[list, list]:
+    """Upper and lower seams with closed corners and an authored rest shape."""
+    hh = fig.hh
+    mw = fig.face['mouth_alpha'] * max(.34,1.+e.wide-.45*e.round)
+    ym = fig.fy(fig.face['mouth_f'])
+    rest = {'smile': .32, 'frown': -.30, 'smirk': .10}.get(fig.spec.face.mouth,0.)
+    skew = e.skew + (.38 if fig.spec.face.mouth=='smirk' else 0.)
+    up, lo = [], []
+    for i in range(25):
+        t = -1.+2.*i/24
+        u = abs(t)
+        taper = max(0.,1.-u*u)**(.65 if e.round>.4 else 1.05)
+        center = ym - hh*(.050*(e.smile+rest)*u*u + .024*skew*max(0.,t*lateral)**2)
+        center += hh*.006*gauss(u,0.,.19)*taper*(1.-e.round)
+        up.append((mw*t,center-.021*hh*e.open*taper))
+        lo.append((mw*t,center+.090*hh*e.open*taper))
+    return up,lo
+
+
+def _smooth_mouth(ctx: Ctx, pt: Paint, e: Expression) -> None:
+    fig, view = ctx.fig, ctx.view
+    if view.c < -.05:
+        return
+    hh = fig.hh
+    skin = face_skin(ctx)
+    up,lo = _smooth_mouth_landmarks(fig,e,view.lateral)
+    # The far half disappears behind the head. Both seams use the same
+    # visible interval so the lips and cavity have matching corners.
+    inds = [i for i,(a,y) in enumerate(up)
+            if view.facing(_facial_surface_angle(fig,a,y)) > .055
+            and view.facing(_facial_surface_angle(fig,*lo[i])) > .055]
+    if len(inds)<3:
+        return
+    mw = max(abs(up[0][0]),abs(up[-1][0]))
+    def project(a,y,out=.035):
+        return ctx.p(fig.head.point(_facial_surface_angle(fig,a,y),y,out))
+    def points(src):
+        return [project(*src[i]) for i in inds]
+    top,bot = points(up),points(lo)
+    lips = fig.spec.face.lips
+    def edge(src,lower):
+        out=[]
+        for a,y in src:
+            u = min(1.,abs(a)/mw)
+            taper=max(0.,1.-u*u)**.82
+            bow=(.76+.24*gauss(u,.27,.20)) if not lower else 1.
+            thick = (.022 if lower else -.017)*hh*lips*taper*bow*(1.-.18*e.wide)
+            out.append((a,y+thick))
+        return points(out)
+    upper = edge(up,False)
+    lower = edge(lo,True)
+    lip = mix(shade(skin,.21),'#9b5149',.16)
+    lowlip = mix(skin,'#ce8b78',.19)
+    pt.flat([upper+top[::-1]],lip)
+    pt.flat([bot+lower[::-1]],lowlip)
+    if e.open > .065:
+        pt.flat([top+bot[::-1]], '#462827')
+        if e.teeth > .05:
+            # Teeth form an interior ribbon rather than a protruding stroke.
+            tooth_top,tooth_bottom=[],[]
+            for i in inds:
+                u=abs(up[i][0])/mw
+                if u>.87: continue
+                a,y=up[i]; _,z=lo[i]
+                frac=min(.65,.14+.42*e.teeth)
+                tooth_top.append(project(a,lerp(y,z,.035)))
+                tooth_bottom.append(project(a,lerp(y,z,frac*(1.-.30*u*u))))
+            if len(tooth_top)>=3:
+                pt.flat([tooth_top+tooth_bottom[::-1]],'#efe8dd')
+        if e.open>.42:
+            tongue_top,tongue_bottom=[],[]
+            for i in inds:
+                a,y=up[i]; _,z=lo[i]
+                u=abs(a)/mw
+                if u>.67:continue
+                tongue_top.append(project(a,lerp(y,z,.70+.15*u*u)))
+                tongue_bottom.append(project(a,lerp(y,z,.96)))
+            if len(tongue_top)>=3:
+                pt.flat([tongue_top+tongue_bottom[::-1]],'#a65a54')
+    else:
+        _tapered_contour(pt,top,mix(shade(skin,.51),'#673c34',.28),.34,root=.10,tip=.10)
+    highlight=[]
+    for i in inds:
+        a,y=lo[i]; u=abs(a)/mw
+        if u<.48:
+            highlight.append(project(a,y+.012*hh*lips*(1-u*u)))
+    if len(highlight)>=3:
+        _tapered_contour(pt,highlight,light(lowlip,.16),.15,root=.03,tip=.03)
+
+
 def _mouth(ctx: Ctx, pt: Paint, e: Expression) -> None:
     fig = ctx.fig
     hd = fig.head
@@ -2301,6 +2566,9 @@ def _mouth(ctx: Ctx, pt: Paint, e: Expression) -> None:
         _alligator_mouth(ctx, pt, e)
         return
     lips = fig.spec.face.makeup == "geisha" and fig.species == "human"
+    if fig.species == 'human' and face_construction(fig.spec) == 'smooth' and not lips:
+        _smooth_mouth(ctx,pt,e)
+        return
     if lips:
         _painted_lips(ctx, pt, e)
     lip = mix(ctx.skin, "#9c3c3c", 0.32) if fig.species == "human" else shade(ctx.skin, 0.5)
@@ -2552,12 +2820,15 @@ def face_parts(ctx: Ctx) -> List[Part]:
             continue
         b = blink_far if gator_far(ctx, sgn) else blink
         lid = [(x, y - 0.06 * g["eh"]) for x, y in sh["top"]] + [(x, y + 0.06 * g["eh"]) for x, y in sh["bottom"][1:-1]]
-        if fig.spec.face.expression_profile:
+        if fig.spec.face.expression_profile or (fig.species == "human" and face_construction(fig.spec) == "smooth"):
             # The authored blink is an eyelid, not another outlined eye.
             # Cover the open-eye ink before drawing a single closed line.
             cx = sum(x for x, _ in lid) / len(lid)
             cy = sum(y for _, y in lid) / len(lid)
-            mask = [(cx + 1.12 * (x - cx), cy + 1.34 * (y - cy)) for x, y in lid]
+            smooth = fig.species == 'human' and face_construction(fig.spec) == 'smooth'
+            # Cover the aperture and lash, but retain the orbital crease
+            # and the brow above it. Large eyes need a close-fitting mask.
+            mask = [(cx + (1.20 if smooth else 1.12) * (x - cx), cy + (1.30 if smooth else 1.34) * (y - cy)) for x, y in lid]
             b.flat([mask], face_skin(ctx))
             a, z = sh["top"][0], sh["top"][-1]
             middle = ((a[0] + z[0]) / 2, (a[1] + z[1]) / 2 + 0.13 * g["eh"])

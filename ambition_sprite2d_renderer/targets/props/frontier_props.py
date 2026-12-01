@@ -415,6 +415,24 @@ def pad_booth(c, k):
     c.put(c.mask(box(640, roof, 848, roof + 12)), MACHINE_INK)
     c.put(c.mask(box(640, roof+2, 848, roof+7)), (165,158,141))
     deck_edge(c, 640, 848, roof, STEEL_LIGHT)
+    # A short rolled shutter, speaker grille, and document tray at the hatch.
+    c.put(c.mask(box(665,548,741,556)),MACHINE_INK)
+    c.put(c.mask(lambda p:[p.rect(668,y,738,y+1) for y in (549,552,555)]),STEEL)
+    c.put(c.mask(box(667,576,738,580)),(115,126,119))
+    c.put(c.mask(box(670,582,689,590)),(206,192,160))
+    c.put(c.mask(lambda p:[p.rect(672,y,685,y+.6) for y in (584,586,588)]),STEEL_DARK)
+    machine_panel(c,729,604,752,623,(94,110,106),bolts=False)
+    c.put(c.mask(lambda p:[p.rect(733,y,748,y+1) for y in range(608,620,3)]),MACHINE_INK)
+    pipe(c,[(825,596),(825,619),(834,627),(834,636)],1.7,STEEL_DARK)
+    c.put(c.mask(box(774,563,814,566)),STEEL_LIGHT)
+    c.put(c.mask(box(783,630,805,636)),STEEL_DARK)
+    machine_bolts(c,[(x,y) for x in (777,811) for y in (572,632)],1.0)
+    c.put(c.mask(box(783,554,805,559)),MACHINE_INK)
+    c.put(c.mask(box(785,555,803,557)),(246,221,159))
+    c.put(c.mask(box(679,613,715,616)),MACHINE_INK)
+    c.put(c.mask(box(680,612,714,613)),STEEL_LIGHT)
+    # Visible roof fascia joints and fasteners, while y528 stays walkable.
+    machine_bolts(c,[(x,535) for x in range(650,844,20)],1.4)
     dish(c, 839, 516, 8, "booth")
 
 
@@ -429,26 +447,37 @@ def pad_cargo(c, k):
     x_brace(c,1141,1193,583,g-7,STEEL_DARK,4)
     c.put(c.mask(box(1136,576,1200,583)),STEEL_DARK)
     def freight_case(x0,y0,x1,y1,colour,serial):
-        ink=scale(colour,.43); light=mix(colour,(231,213,175),.42)
+        ink=scale(colour,.38); light=mix(colour,(231,213,175),.48)
         c.put(c.mask(box(x0,y0,x1,y1)),ink)
-        c.put(c.mask(box(x0+4,y0+5,x1-4,y1-5)),colour)
-        # Corrugated face with recessed vertical channels and corner castings.
-        ribs=list(np.arange(x0+9,x1-8,12))
-        c.put(c.mask(lambda p:[p.rect(x,y0+8,x+5,y1-8) for x in ribs]),scale(colour,.78))
+        face=c.mask(box(x0+4,y0+5,x1-4,y1-5))
+        c.put(face,colour)
+        c.tone(face*(c.noise(('freight_case',serial),6,3,2)-.5),.17)
+        # Pressed corrugations terminate against a reinforced door frame.
+        ribs=list(np.arange(x0+9,x1-30,11))
+        c.put(c.mask(lambda p:[p.rect(x,y0+8,x+5,y1-8) for x in ribs]),scale(colour,.72))
         c.put(c.mask(lambda p:[p.rect(x+5,y0+8,x+6.3,y1-8) for x in ribs]),light,.85)
         c.put(c.mask(lambda p:(p.rect(x0,y0,x1,y0+5),p.rect(x0,y1-5,x1,y1))),ink)
-        for x in (x0+2,x1-9):
-            c.put(c.mask(lambda p:(p.rect(x,y0+2,x+7,y0+10),p.rect(x,y1-10,x+7,y1-2))),light)
-        machine_bolts(c,[(x,y) for x in (x0+5.5,x1-5.5) for y in (y0+6,y1-6)],1.2)
-        # A narrow shipping plate and a locking bar, not a fictitious game label.
+        for x in (x0+2,x1-10):
+            c.put(c.mask(lambda p:(p.rect(x,y0+2,x+8,y0+12),p.rect(x,y1-12,x+8,y1-2))),light)
+            c.put(c.mask(lambda p:(p.rect(x+2,y0+5,x+6,y0+8),p.rect(x+2,y1-8,x+6,y1-5))),MACHINE_INK)
+        machine_bolts(c,[(x,y) for x in (x0+5.5,x1-5.5) for y in (y0+10,y1-10)],1.0)
+        # Small manifest plate and a mechanically connected locking rod.
         px=x0+12; py=y0+15
-        c.put(c.mask(box(px,py,px+36,py+14)),(221,211,183))
-        for i,v in enumerate(serial):
-            c.put(c.mask(box(px+4+i*5,py+3,px+5+i*5+v,py+11)),MACHINE_INK)
+        c.put(c.mask(box(px,py,px+38,py+16)),ink)
+        c.put(c.mask(box(px+1,py+1,px+37,py+15)),(221,211,183))
+        c.put(c.mask(lambda p:[p.rect(px+4+i*5,py+3,px+5+i*5+v,py+10) for i,v in enumerate(serial)]),MACHINE_INK)
+        c.put(c.mask(box(px+4,py+12,px+32,py+13)),(122,112,94))
         x=x1-16
+        c.put(c.mask(box(x1-30,y0+6,x1-7,y1-6)),scale(colour,.83))
+        c.put(c.mask(box(x1-30,y0+6,x1-29,y1-6)),ink)
         c.put(c.mask(box(x-2,y0+8,x+2,y1-8)),MACHINE_INK)
         c.put(c.mask(box(x-1,y0+8,x+1,y1-8)),STEEL_LIGHT)
-        c.put(c.mask(box(x-10,(y0+y1)/2,x+2,(y0+y1)/2+3)),STEEL_DARK)
+        for y in (y0+12,y1-12):
+            c.put(c.mask(box(x-4,y-2,x+4,y+2)),STEEL_DARK)
+        y=(y0+y1)/2
+        c.put(c.mask(box(x-11,y-2,x+3,y+3)),MACHINE_INK)
+        c.put(c.mask(box(x-10,y-1,x-3,y+1)),STEEL_LIGHT)
+        c.put(c.mask(lambda p:p.ellipse(x-11,y,2)),PAL['brass'])
         deck_edge(c,x0,x1,y0,light)
     freight_case(1008,576,1136,g,(65,111,131),(1,2,0,2,1))
     freight_case(1200,576,1312,g,(143,69,49),(2,0,1,1,2))
@@ -463,93 +492,161 @@ CARGO_DECK = 448
 
 
 def pad_freighter(c, k):
-    """A workhorse space freighter, shown square-on with its hold open."""
+    """Desert-rated orbital freighter with an open, load-bearing cargo bay.
+
+    All its route surfaces and the room's HOLD 2 label remain at their
+    authored coordinates. Engines and landing gear are shown in side view.
+    """
     g = STREET
-    # Landing gear: hydraulic cylinders, diagonal load paths and wide shoes.
-    for x in (1380,1620,1880):
-        c.put(c.mask(lambda p:p.line([(x+16,531),(x-18,624)],13)),MACHINE_INK)
-        c.put(c.mask(lambda p:p.line([(x+13,538),(x-7,590)],8)),STEEL_DARK)
-        c.put(c.mask(lambda p:p.line([(x-7,590),(x-18,625)],5)),STEEL_LIGHT)
-        c.put(c.mask(lambda p:p.line([(x+42,540),(x-18,624)],5)),STEEL_DARK)
-        c.put(c.mask(lambda p:p.poly([(x-41,632),(x-31,624),(x-3,624),(x+4,632),(x+4,g),(x-41,g)])),MACHINE_INK)
-        c.put(c.mask(box(x-35,633,x-1,636)),MACHINE_EDGE)
-        machine_bolts(c,[(x+13,542),(x-18,624)],3)
-    # Main hull: a load-bearing cream shell, sloping pilot cabin, and flat keel.
-    outline=[(1340,294),(1430,294),(1450,286),(1690,286),(1710,294),
-             (1828,294),(1906,320),(1954,358),(1980,422),(1962,518),
-             (1934,548),(1320,548),(1300,524),(1300,334)]
-    hull=c.mask(lambda p:p.poly(outline))
-    c.put(hull,MACHINE_INK)
-    inner=[(1342,300),(1432,300),(1452,292),(1688,292),(1708,300),(1826,300),
-           (1903,326),(1949,362),(1974,422),(1956,515),(1931,542),(1323,542),(1306,521),(1306,336)]
+    cream, enamel = (211, 198, 169), (224, 213, 188)
+    keel, inset = (79, 91, 94), (44, 53, 56)
+    orange = (182, 87, 42)
+    # Main gear: a telescoping oleo strut and a triangulated drag link.
+    # Upper joints sit inside the belly, not on the outside of the shell.
+    for x in (1380, 1620, 1880):
+        joint, knee, foot = (x+17, 535), (x+1, 577), (x-17, 625)
+        c.put(c.mask(lambda p:p.line([joint, foot],19)), MACHINE_INK)
+        c.put(c.mask(lambda p:p.line([joint, knee],13)), keel)
+        c.put(c.mask(lambda p:p.line([(joint[0]-3,joint[1]+3),(knee[0]-3,knee[1]-3)],3)), STEEL_LIGHT)
+        c.put(c.mask(lambda p:p.line([knee, foot],9)), (179,188,183))
+        c.put(c.mask(lambda p:p.line([(knee[0]+2,knee[1]),(foot[0]+2,foot[1]-2)],2)), STEEL_DARK)
+        c.put(c.mask(lambda p:p.line([(x+30,530),(x+28,585),foot],9)), MACHINE_INK)
+        c.put(c.mask(lambda p:p.line([(x+30,530),(x+28,585),foot],5)), STEEL)
+        # Hydraulic return line attached to the cylinder and hull.
+        pipe(c,[(x+24,548),(x+28,560),(x+14,582),(x+7,586)],2.1,(145,96,60))
+        for px,py,r in [(joint[0],joint[1],8),(x+28,585,5),(foot[0],foot[1],7)]:
+            c.put(c.mask(lambda p:p.ellipse(px,py,r+1)),MACHINE_INK)
+            c.put(c.mask(lambda p:p.ellipse(px,py,r-1)),STEEL)
+            machine_bolts(c,[(px,py)],r*.35)
+        shoe=[(x-44,633),(x-34,625),(x+2,625),(x+13,633),(x+13,g),(x-44,g)]
+        c.put(c.mask(lambda p:p.poly(shoe)),MACHINE_INK)
+        c.put(c.mask(box(x-39,633,x+8,636)),MACHINE_EDGE)
+        c.put(c.mask(lambda p:[p.rect(xx,637,xx+3,g) for xx in range(x-40,x+8,9)]),keel)
+    # Taper the fore and aft ends independently; a raised cargo spine
+    # and a sloped, armored chin distinguish the vessel from a road bus.
+    outline=[(1322,310),(1394,304),(1440,286),(1712,286),(1740,300),
+             (1826,300),(1882,314),(1929,341),(1954,374),(1980,422),
+             (1965,474),(1941,519),(1910,548),(1342,548),(1300,522),(1300,334)]
+    inner=[(1325,315),(1396,310),(1441,292),(1710,292),(1739,306),
+           (1824,306),(1879,320),(1925,346),(1949,377),(1974,422),
+           (1959,472),(1936,516),(1908,542),(1344,542),(1306,519),(1306,337)]
+    c.put(c.mask(lambda p:p.poly(outline)),MACHINE_INK)
     body=c.mask(lambda p:p.poly(inner))
-    c.put(body,(205,192,166))
-    # Broad structural bands and mechanically meaningful joints.
-    c.put(body*c.mask(box(1300,312,1980,328)),(165,83,48))
-    c.put(body*c.mask(box(1300,328,1980,333)),(229,164,97))
-    c.put(body*c.mask(box(1300,474,1980,548)),(93,99,98))
-    c.put(body*c.mask(box(1300,475,1980,479)),(172,177,164))
-    c.put(body*c.mask(lambda p:[p.line([(x,480),(x,542)],1.5) for x in (1410,1530,1650,1770,1886)]),MACHINE_INK,.65)
-    c.put(body*c.mask(lambda p:[p.line([(x,300),(x,332)],1.2) for x in (1420,1580,1720,1810)]),MACHINE_INK,.65)
-    # Hold opening is exactly the old traversable rectangle. Trim around it.
-    c.put(c.mask(box(HOLD_X0-7,331,HOLD_X1+7,CARGO_DECK+17)),MACHINE_INK)
-    c.put(c.mask(box(HOLD_X0,338,HOLD_X1,CARGO_DECK)),(53,55,54))
-    c.put(c.mask(box(HOLD_X0,338,HOLD_X1,350)),(30,34,35))
-    c.put(c.mask(box(HOLD_X0,426,HOLD_X1,CARGO_DECK)),(61,64,62))
-    c.put(c.mask(lambda p:[p.rect(x-4,350,x+4,426) for x in (1360,1448,1536,1624,1708)]),(79,84,81))
-    c.put(c.mask(lambda p:[p.rect(x-4,350,x-2,426) for x in (1360,1448,1536,1624,1708)]),(118,124,116))
-    # Overhead strip lighting and tie-down netting on the back wall.
+    c.put(body,cream)
+    c.tone(body*np.clip((c.y-292)/250,0,1),-.13)
+    # The spine is an actual separate enclosure, not a perspective face.
+    spine=body*c.mask(lambda p:p.poly([(1390,309),(1442,290),(1711,290),(1740,308),(1740,318),(1390,318)]))
+    c.put(spine,enamel)
+    c.put(spine*c.mask(lambda p:p.line([(1402,308),(1445,295),(1708,295),(1732,308)],2)),STEEL_LIGHT)
+    # Paired structural bands wrap only within the silhouette.
+    c.put(body*c.mask(box(1300,316,1980,330)),orange)
+    c.put(body*c.mask(box(1300,330,1980,333)),(238,174,97))
+    c.put(body*c.mask(lambda p:p.poly([(1300,474),(1840,474),(1941,451),(1980,423),(1980,550),(1300,550)])),keel)
+    c.put(body*c.mask(lambda p:p.line([(1303,474),(1840,474),(1941,451),(1974,426)],2)),(166,174,167))
+    # Wide belly plates and seam joints on the visible structural skin.
+    c.put(body*c.mask(lambda p:[p.line([(x,480),(x,542)],1.3) for x in (1410,1530,1650,1770,1886)]),MACHINE_INK,.65)
+    c.put(body*c.mask(lambda p:[p.line([(x,299),(x,332)],1.4) for x in (1448,1580,1710,1810)]),MACHINE_INK,.7)
+    # Cargo aperture, exactly at the original walking height and span.
+    c.put(c.mask(box(HOLD_X0-10,333,HOLD_X1+10,CARGO_DECK+18)),MACHINE_INK)
+    bay=c.mask(box(HOLD_X0,338,HOLD_X1,CARGO_DECK))
+    c.put(bay,(47,57,57))
+    c.put(bay*c.mask(box(HOLD_X0,366,HOLD_X1,423)),(63,74,72))
+    c.put(bay*c.mask(lambda p:[p.rect(x-5,366,x+5,426) for x in (1360,1448,1536,1624,1708)]),(90,101,97))
+    c.put(bay*c.mask(lambda p:[p.rect(x-5,366,x-3,426) for x in (1360,1448,1536,1624,1708)]),(126,137,126))
+    # Retracted overhead shutter and clear game-supplied HOLD 2 placard.
+    c.put(bay*c.mask(box(HOLD_X0,338,HOLD_X1,365)),inset)
+    c.put(bay*c.mask(lambda p:[p.rect(HOLD_X0,y,HOLD_X1,y+1) for y in (340,344,361,364)]),keel)
+    signboard(c,1373,339,1683,360,(42,56,57),(132,148,141),'hold_2',bolts=False)
+    # Roller tracks on both jambs and strip lights under the header.
+    for x in (HOLD_X0-4,HOLD_X1+4):
+        c.put(c.mask(box(x-3,339,x+3,447)),STEEL_DARK)
+        c.put(c.mask(box(x-1,340,x+1,447)),STEEL_LIGHT)
+        machine_bolts(c,[(x,y) for y in (349,389,433)],1.5)
     for x in (1392,1518,1644):
-        c.put(c.mask(box(x-15,343,x+15,350)),MACHINE_INK)
-        c.put(c.mask(box(x-12,346,x+12,349)),(247,221,160))
-        c.light(c.mask(lambda p:p.ellipse(x,356,37,20),blur=9),GLOW,.22)
-    net=c.mask(lambda p:([p.line([(x,377),(x+28,426)],1) for x in np.arange(1630,1702,10)],
-                         [p.line([(x,426),(x+28,377)],1) for x in np.arange(1630,1702,10)]))
-    c.put(net*c.mask(box(1630,377,1720,426)),(161,145,109),.8)
-    for xa,xb,y in ((1342,1386,410),(1388,1424,418),(1667,1715,411)):
-        crate(c,xa,y,xb,CARGO_DECK,PLANK)
-    # Cargo sill, including its standing surface and alternating hazard marks.
-    c.put(c.mask(box(HOLD_X0,CARGO_DECK,HOLD_X1,CARGO_DECK+16)),(77,80,77))
+        c.put(c.mask(box(x-21,365,x+21,371)),MACHINE_INK)
+        c.put(c.mask(box(x-18,367,x+18,369)),(246,225,174))
+        c.light(bay*c.mask(lambda p:p.ellipse(x,380,43,23),blur=8),GLOW,.18)
+    # Wall-mounted cargo restraint rail and lashing eyes; no fake floor.
+    c.put(bay*c.mask(box(HOLD_X0,410,HOLD_X1,415)),inset)
+    c.put(bay*c.mask(box(HOLD_X0,410,HOLD_X1,411.5)),STEEL)
+    machine_bolts(c,[(x,413) for x in range(1340,1720,22)],1.2)
+    net=c.mask(lambda p:([p.line([(x,382),(x+28,426)],1.1) for x in np.arange(1630,1702,11)],
+                         [p.line([(x,426),(x+28,382)],1.1) for x in np.arange(1630,1702,11)]))
+    c.put(net*c.mask(box(1630,382,1720,426)),(161,145,109),.85)
+    # Cargo cases with actual binding straps. Keep the middle open for play.
+    for xa,xb,y,col in ((1342,1386,410,(131,94,59)),(1388,1424,418,(149,108,65)),(1667,1715,411,(106,122,115))):
+        crate(c,xa,y,xb,CARGO_DECK,col)
+        for x in (xa+7,xb-8):
+            c.put(c.mask(box(x,y,x+3,CARGO_DECK)),(65,67,62))
+            c.put(c.mask(box(x,y,x+1,CARGO_DECK)),(173,167,145))
+        c.put(c.mask(box(xa+12,y+7,xb-12,y+13)),(209,197,157))
+    # Existing cargo deck and threshold, kept at y448.
+    c.put(c.mask(box(HOLD_X0,CARGO_DECK,HOLD_X1,CARGO_DECK+16)),keel)
     deck_edge(c,HOLD_X0,HOLD_X1,CARGO_DECK,STEEL_LIGHT)
     c.put(c.mask(lambda p:[p.poly([(x,CARGO_DECK+5),(x+8,CARGO_DECK+5),(x+2,CARGO_DECK+12),(x-6,CARGO_DECK+12)]) for x in np.arange(HOLD_X0+8,HOLD_X1-4,18)]),HAZARD)
     machine_bolts(c,[(x,460) for x in np.arange(HOLD_X0+12,HOLD_X1-8,34)],1.3)
-    # Forward cabin with a wrap-free angular glazing silhouette.
-    pane=[(1821,346),(1898,347),(1933,366),(1960,409),(1947,420),(1821,420)]
+    # Cockpit: angular windshield follows the descending nose. Individual
+    # pressure-glass panels, deep surround and a row of instrument lights.
+    pane=[(1778,339),(1877,339),(1918,361),(1958,407),(1947,425),(1802,425),(1778,403)]
     c.put(c.mask(lambda p:p.poly(pane)),MACHINE_INK)
-    canopy=c.mask(lambda p:p.poly([(1827,352),(1896,353),(1929,371),(1953,409),(1944,414),(1827,414)]))
-    k.glass(canopy,.18,352,414,"cockpit")
-    c.put(c.mask(lambda p:(p.line([(1880,353),(1880,414)],4),p.line([(1924,368),(1917,414)],4))),MACHINE_INK)
-    c.put(canopy*c.mask(lambda p:p.line([(1831,356),(1860,356),(1843,378)],2)),(195,220,217),.7)
-    # Cockpit service door and external handles; no new standing surfaces.
-    machine_panel(c,1758,388,1812,512,(183,173,150))
-    machine_panel(c,1765,398,1805,430,(67,91,99),bolts=False)
-    c.put(c.mask(box(1799,457,1805,475)),MACHINE_INK)
-    c.put(c.mask(box(1800,459,1802,473)),STEEL_LIGHT)
-    machine_panel(c,1830,438,1917,463,(140,151,146))
-    c.put(c.mask(lambda p:[p.rect(x,444,x+3,457) for x in np.arange(1838,1910,7)]),MACHINE_INK)
-    # Belly inspection plates and an orange safety panel.
-    machine_panel(c,1361,490,1486,533,(119,125,119))
-    machine_panel(c,1510,490,1650,533,(119,125,119))
-    machine_panel(c,1819,488,1865,533,(145,151,144))
-    c.put(c.mask(box(1371,498,1476,504)),(193,114,59))
+    canopy=c.mask(lambda p:p.poly([(1784,345),(1876,345),(1914,366),(1950,408),(1943,419),(1805,419),(1784,400)]))
+    k.glass(canopy,.24,345,419,'pilot_canopy')
+    c.put(canopy*(c.y>406),(41,70,75),.55)
+    c.put(canopy*c.mask(lambda p:p.line([(1792,406),(1945,406)],2)),(137,185,181),.6)
+    c.put(c.mask(lambda p:(p.line([(1835,345),(1844,419)],4),p.line([(1897,356),(1890,419)],4),p.line([(1934,385),(1918,419)],4))),MACHINE_INK)
+    c.put(canopy*c.mask(lambda p:p.line([(1791,349),(1828,349),(1810,374)],2)),(214,236,223),.65)
+    # Two painted identification stripes on the nose, safely outside the glazing.
+    c.put(body*c.mask(lambda p:p.poly([(1959,422),(1968,418),(1960,440),(1951,445)])),orange)
+    c.put(body*c.mask(lambda p:p.poly([(1946,443),(1954,440),(1947,456),(1939,460)])),(238,174,97))
+    # Chin maneuvering ports and cockpit access door on service landing.
+    machine_panel(c,1756,430,1817,512,(148,156,146))
+    machine_panel(c,1764,437,1809,458,(62,89,95),bolts=False)
+    c.put(c.mask(box(1806,472,1811,492)),MACHINE_INK)
+    c.put(c.mask(box(1807,474,1809,490)),STEEL_LIGHT)
+    c.put(c.mask(box(1759,507,1815,512)),STEEL_LIGHT)
+    c.put(c.mask(lambda p:[p.rect(x,441,x+3,444) for x in (1770,1776,1782)]),NEON_TEAL)
+    machine_panel(c,1832,433,1918,456,(131,145,139))
+    c.put(c.mask(lambda p:[p.rect(x,440,x+3,450) for x in np.arange(1840,1910,7)]),MACHINE_INK)
+    machine_panel(c,1832,481,1905,525,(110,126,126))
+    for x in (1852,1884):
+        c.put(c.mask(lambda p:p.ellipse(x,503,13)),MACHINE_INK)
+        c.put(c.mask(lambda p:p.ellipse(x,503,10)),STEEL)
+        c.put(c.mask(lambda p:p.ellipse(x,503,7)),inset)
+        c.put(c.mask(lambda p:p.ring(x,503,5,1.5)),(92,144,147))
+    # Main exhaust bell sits below the open cargo deck. The upper
+    # maneuvering thruster fits entirely aft of the cargo opening.
+    for y, far, r in ((503,1370,31),(386,1324,25)):
+        x0=1282
+        neck=x0+(far-x0)*.23
+        shoulder=x0+(far-x0)*.76
+        pod=[(x0,y-r),(neck,y-r),(shoulder,y-r+4),
+             (far,y-r+12),(far,y+r-12),(shoulder,y+r-4),
+             (neck,y+r),(x0,y+r)]
+        c.put(c.mask(lambda p:p.poly(pod)),MACHINE_INK)
+        innerpod=c.mask(lambda p:p.poly([(x0+4,y-r+4),(neck,y-r+4),
+             (shoulder-1,y-r+8),(far-4,y-r+14),(far-4,y+r-14),
+             (shoulder-1,y+r-8),(neck,y+r-4),(x0+4,y+r-4)]))
+        c.put(innerpod,(104,117,117))
+        c.put(innerpod*c.mask(box(x0,y-r,x0+13,y+r)),inset)
+        c.put(innerpod*c.mask(box(x0+5,y-r+8,x0+8,y+r-8)),(86,142,152))
+        c.put(innerpod*c.mask(box(x0+14,y-r,x0+19,y+r)),STEEL_LIGHT)
+        c.put(innerpod*c.mask(box(shoulder-5,y-r,far-7,y+r)),orange)
+        c.put(innerpod*c.mask(lambda p:[p.rect(x,y-r,x+2,y+r) for x in np.arange(x0+23,shoulder-6,8)]),MACHINE_INK)
+        machine_bolts(c,[(shoulder,y-r+12),(shoulder,y+r-12)],1.4)
+    # Inspection panels under the bay; visible turbine grille and conduit.
+    machine_panel(c,1378,490,1486,533,(120,134,130))
+    machine_panel(c,1510,490,1650,533,(120,134,130))
+    c.put(c.mask(box(1387,498,1477,504)),orange)
     c.put(c.mask(lambda p:[p.rect(x,502,x+3,523) for x in np.arange(1520,1640,9)]),MACHINE_INK)
-    c.put(c.mask(lambda p:p.ellipse(1842,510,14)),MACHINE_INK)
-    c.put(c.mask(lambda p:p.ring(1842,510,11,2)),MACHINE_EDGE)
-    machine_bolts(c,[(x,538) for x in np.arange(1340,1930,40)],1.4)
-    # The two aft exhaust bells have dark throats and reinforcing collars.
-    for y in (363,457):
-        pts=[(1309,y-25),(1293,y-32),(1283,y-32),(1283,y+32),(1293,y+32),(1309,y+25)]
-        c.put(c.mask(lambda p:p.poly(pts)),MACHINE_INK)
-        c.put(c.mask(box(1285,y-28,1291,y+28)),STEEL_DARK)
-        c.put(c.mask(box(1287,y-22,1290,y+22)),(56,99,116))
-        c.put(c.mask(box(1295,y-26,1300,y+26)),(143,147,140))
-        c.put(c.mask(lambda p:[p.rect(1296,yy,1306,yy+2) for yy in (y-16,y,y+16)]),MACHINE_INK)
-    # Navigation lights and lifting points.
-    for x,y,colour in ((1945,430,(222,104,56)),(1312,340,NEON_TEAL)):
-        c.put(c.mask(box(x-5,y-4,x+5,y+4)),MACHINE_INK)
+    pipe(c,[(1662,511),(1678,511),(1678,525),(1736,525)],4,(148,100,67))
+    machine_bolts(c,[(x,538) for x in np.arange(1360,1910,40)],1.4)
+    # Navigation light housings and attachment eyes stay on the hull.
+    for x,y,colour in ((1945,435,(228,106,52)),(1312,335,NEON_TEAL)):
+        c.put(c.mask(box(x-6,y-5,x+6,y+5)),MACHINE_INK)
         c.put(c.mask(box(x-3,y-2,x+3,y+2)),colour)
-    for x in (1438,1702):
-        c.put(c.mask(lambda p:p.ring(x,305,6,2)),STEEL_DARK)
+    for x in (1455,1695):
+        c.put(c.mask(lambda p:p.ring(x,304,6,2.5)),STEEL_DARK)
+        c.put(c.mask(lambda p:p.line([(x-8,310),(x+8,310)],2)),STEEL_DARK)
 
 
 # ---------------------------------------------------------------------------

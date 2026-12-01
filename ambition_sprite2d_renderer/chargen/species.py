@@ -130,18 +130,18 @@ def _human(fig) -> HeadModel:
         # volume rather than a stack of planes. The cranium is fuller through
         # the temple and crown, and the jaw tapers with more intermediate keys.
         rows = [
-            (0.00, 0.0, 0.0, 0.0, -0.055, 2.0),
-            (0.008, 0.055, 0.062, 0.070, -0.055, 2.0),
-            (0.030, 0.130, 0.146, 0.162, -0.055, 2.0),
-            (0.07, 0.209, 0.232, 0.257, -0.055, 2.0),
-            (0.15, 0.310, 0.347, 0.382, -0.050, 2.0),
-            (0.24, 0.374, 0.405, 0.455, -0.044, 2.0),
-            (0.34, 0.403, 0.433, 0.482, -0.034, 2.0),
-            (0.44, 0.406, 0.435, 0.466, -0.019, 2.0),
-            (0.54, 0.394, 0.426, 0.418, -0.006, 2.0),
-            (0.64, 0.371, 0.405, 0.346, 0.007, 2.0),
-            (0.74, 0.334, 0.365, 0.277, 0.031, 2.04),
-            (0.84, 0.284, 0.292, 0.205, 0.087, 2.10),
+            (0.00, 0.0, 0.0, 0.0, -0.043, 2.0),
+            (0.008, 0.078, 0.084, 0.090, -0.043, 2.0),
+            (0.030, 0.149, 0.165, 0.177, -0.043, 2.0),
+            (0.07, 0.222, 0.245, 0.257, -0.043, 2.0),
+            (0.15, 0.312, 0.345, 0.356, -0.040, 2.0),
+            (0.24, 0.368, 0.402, 0.420, -0.035, 2.0),
+            (0.34, 0.395, 0.427, 0.442, -0.024, 2.0),
+            (0.44, 0.400, 0.428, 0.437, -0.014, 2.0),
+            (0.54, 0.394, 0.420, 0.406, -0.006, 2.0),
+            (0.64, 0.368, 0.398, 0.348, 0.007, 2.0),
+            (0.74, 0.326, 0.355, 0.277, 0.031, 2.04),
+            (0.84, 0.278, 0.288, 0.205, 0.087, 2.06),
             (0.91, 0.230, 0.228, 0.145, 0.134, 2.10),
             (0.96, 0.164, 0.148, 0.080, 0.171, 2.0),
             (0.985, 0.108, 0.085, 0.042, 0.202, 2.0),
@@ -191,6 +191,15 @@ def _human(fig) -> HeadModel:
         layout["brow_f"] += .008
         layout["mouth_f"] += .006
         layout["mouth_alpha"] *= 1.12
+    if smooth:
+        # Faces must read when the entire actor is about a hundred pixels.
+        # Expand the openings, not the skull or bone geometry.
+        layout['eye_f'] = .455
+        layout['brow_f'] = .378
+        layout['eye_w'] *= 1.49
+        layout['eye_alpha'] *= 1.18
+        layout['iris'] *= 1.15
+        layout['mouth_alpha'] *= 1.26
     skull = _rows(fig.fy, hh, out)
     if anatomical:
         face_rows = []
@@ -339,11 +348,26 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
         v = brow * gauss(f, a["brow_f"] + 0.005, 0.045) * gauss(al, 0.0, 42.0)
         mf = a["mouth_f"]
         lips = 0.6 + 0.6 * s.face.lips
-        v += 0.016 * lips * gauss(f, mf - 0.022, 0.018) * gauss(al, 0.0, 17.0)
-        v += 0.019 * lips * gauss(f, mf + 0.028, 0.02) * gauss(al, 0.0, 15.0)
+        v += (0.010 if smooth else 0.016) * lips * gauss(f, mf - 0.022, 0.018) * gauss(al, 0.0, 17.0)
+        v += (0.012 if smooth else 0.019) * lips * gauss(f, mf + 0.028, 0.02) * gauss(al, 0.0, 15.0)
         v += (0.018 if smooth else 0.026) * s.face.chin * gauss(f, 0.925, 0.045) * gauss(al, 0.0, 22.0)
         v += (0.006 if smooth else 0.010) * gauss(f, 0.55, 0.06) * (gauss(al, 48.0, 18.0) + gauss(al, -48.0, 18.0))
-        if sculpt:
+        if smooth:
+            # Model the brow ridge, orbit and cheekbone on the same surface.
+            # Keep the relief inside the facial region, away from the nape.
+            eye_a = a['eye_alpha']
+            orbit = gauss(al, eye_a, 15.) + gauss(al, -eye_a, 15.)
+            cheek = gauss(al, 43., 19.) + gauss(al, -43., 19.)
+            temple = gauss(al, 64., 15.) + gauss(al, -64., 15.)
+            strength = .65 + .35 * sculpt
+            v += strength * (
+                .014 * gauss(f, a['brow_f']-.014, .048) * orbit
+                - .022 * gauss(f, a['eye_f'], .043) * orbit
+                + .017 * gauss(f, a['eye_f']+.107, .057) * cheek
+                - .013 * gauss(f, .40, .105) * temple
+                - .010 * gauss(f, .72, .065) * cheek
+            )
+        elif sculpt:
             # A shallow orbit and cheekbone are relief on the same head
             # surface used for eyes, freckles and the profile silhouette.
             eye_a = a["eye_alpha"]
