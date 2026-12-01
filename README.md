@@ -229,7 +229,7 @@ uv run ambition-sprite2d-renderer draw-character <cfg>     # one config: canonic
 uv run ambition-sprite2d-renderer draw-factions            # music-faction lineup review render
 uv run ambition-sprite2d-renderer draw-runtime-npcs        # render+install the curated runtime-NPC subset
 uv run ambition-sprite2d-renderer spritesheet <cfg> <out>  # one config's sheet to a specific path
-uv run ambition-sprite2d-renderer single <cfg> <out>       # one frame from a config
+uv run ambition-sprite2d-renderer single <source> <out>    # one frame from a config or rig document
 uv run ambition-sprite2d-renderer regenerate-all           # draw-all + publish + draw-runtime-npcs
 ```
 

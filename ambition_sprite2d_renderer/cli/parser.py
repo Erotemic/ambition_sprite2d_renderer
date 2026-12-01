@@ -33,7 +33,7 @@ Two command families:
       draw-factions               Music-faction lineup review render.
       regenerate-all              Publish the runtime collection.
       spritesheet <config> <out>  One config's sheet to a specific path.
-      single <config> <out>       One frame from a config.
+      single <source> <out>       One frame from a config or rig document.
 
 Plus two pipeline surfaces with their own semantics:
 
@@ -373,11 +373,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--manifest-out", default=None)
     p.set_defaults(func=_cmd_spritesheet)
 
-    p = sub.add_parser("single", help="Render one frame from a config.")
-    p.add_argument("config")
+    p = sub.add_parser("single", help="Render one frame from a config or rig document.")
+    p.add_argument("config", metavar="SOURCE")
     p.add_argument("output")
     p.add_argument("--animation", default="idle")
     p.add_argument("--frame-index", type=int, default=0)
+    p.add_argument(
+        "--action", action="append", default=[], metavar="SLOT=CLIP@PHASE",
+        help="Sample a rig slot at an independent phase. Use SLOT=PHASE to sample the base clip.",
+    )
     p.set_defaults(func=_cmd_single)
 
     p = sub.add_parser(

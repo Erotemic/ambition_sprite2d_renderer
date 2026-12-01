@@ -668,11 +668,44 @@ def _cmd_spritesheet(args: argparse.Namespace) -> int:
     return 0
 
 
+def _single_rig(source: Path, animation: str, index: int, actions: list[str]):
+    from ..authoring.articulation_layers import Articulation, PoseComposer
+    from ..authoring.rigdoc import RigDocument
+
+    doc = RigDocument.load(source)
+    counts = {name: count for name, count, _ in doc.rows()}
+    if animation not in counts:
+        raise ValueError(f"unknown clip: {animation}")
+    if not actions:
+        return doc.render_frame(animation, index, counts[animation])
+
+    slots = []
+    for value in actions:
+        slot, separator, motion = value.partition("=")
+        clip, at, phase = motion.rpartition("@")
+        if not separator or not slot or (at and not clip):
+            raise ValueError("use SLOT=CLIP@PHASE or SLOT=PHASE for --action")
+        time = float(phase)
+        if not 0.0 <= time <= 1.0:
+            raise ValueError(f"action phase must be from zero to one: {value!r}")
+        slots.append(Articulation(slot, clip or None, time, retime_base=not at))
+    return PoseComposer(doc).render_frame(animation, index, counts[animation], slots)
+
+
 def _cmd_single(args: argparse.Namespace) -> int:
-    job = CharacterJob.load(args.config)
-    generator = get_generator(job.target)
-    spec = generator.sample_spec(job)
-    img = generator.render_single(spec, args.animation, args.frame_index, job)
+    source = Path(args.config)
+    if source.name.endswith(".rig.json"):
+        try:
+            img = _single_rig(source, args.animation, args.frame_index, args.action)
+        except (ValueError, IndexError) as error:
+            raise SystemExit(f"error: {source}: {error}") from error
+    else:
+        if args.action:
+            raise SystemExit("error: --action requires a .rig.json source")
+        job = CharacterJob.load(source)
+        generator = get_generator(job.target)
+        spec = generator.sample_spec(job)
+        img = generator.render_single(spec, args.animation, args.frame_index, job)
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     img.save(output)

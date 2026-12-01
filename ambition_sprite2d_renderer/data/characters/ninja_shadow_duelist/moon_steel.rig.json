@@ -48,6 +48,10 @@
     {"name": "neck", "bone": "neck", "kind": "sprite", "include": ["neck"], "pivot": [64.5, 33.2929], "z": 19},
     {"name": "head", "bone": "head", "kind": "sprite", "include": ["head"], "pivot": [65.5, 20.2929], "z": 20}
   ],
+  "articulation_slots": {
+    "scarf": ["scarf", "scarf2"],
+    "sash": ["sash_tail"]
+  },
   "clips": {
     "idle": {
       "loop": true,

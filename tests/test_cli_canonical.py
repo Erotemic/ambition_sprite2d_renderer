@@ -69,3 +69,26 @@ def test_single_config_does_not_need_the_catalog(tmp_path, monkeypatch):
     output = tmp_path / "sample.png"
     assert main(["single", str(source), str(output), "--frame-index", "1"]) == 0
     assert output.is_file()
+
+
+def test_single_rig_can_retime_one_slot_without_changing_the_body(tmp_path):
+    pytest.importorskip("resvg_py")
+    from PIL import Image
+    from ambition_sprite2d_renderer.authoring.articulation_layers import Articulation, PoseComposer
+    from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
+    from ambition_sprite2d_renderer.cli import main
+    from ambition_sprite2d_renderer.lineage_variants import ROOT
+
+    path = ROOT / "data/characters/ninja_shadow_duelist/moon_steel.rig.json"
+    doc = RigDocument.load(path)
+    composer = PoseComposer(doc)
+    base = doc.sample("idle", 0.125)
+    retimed = composer.sample("idle", 0.125, [Articulation("scarf", time=0.75, retime_base=True)])
+    assert retimed == dict(base, **doc.sample("idle", 0.75, channels={"scarf", "scarf2"}))
+    assert base != retimed
+    output = tmp_path / "moon-steel.png"
+    assert main(["single", str(path), str(output), "--frame-index", "1", "--action", "scarf=0.75"]) == 0
+    expected = doc.render_at("idle", 0.125, solved=doc.solve("idle", 0.125, sampled_channels=retimed))
+    with Image.open(output) as image:
+        assert image.tobytes() == expected.tobytes()
+        assert image.tobytes() != doc.render_frame("idle", 1, 8).tobytes()

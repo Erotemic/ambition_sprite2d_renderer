@@ -64,6 +64,28 @@ get the shared idle measurement in base-frame units. Pass
 for a Motion IR publication clip. Use the same clock for the selected
 pose and the row probes.
 
+Use `single` with a `.rig.json` file to preview one native rig frame.
+Give the base clip and frame with `--animation` and `--frame-index`.
+Repeat `--action SLOT=CLIP@PHASE` to sample each slot from its action
+clip. Use `SLOT=PHASE` to sample the slot's channels from the base
+clip at a different phase. Use phases from zero to one.
+
+```bash
+crawler_rig=ambition_sprite2d_renderer/targets/characters/rigged/searchlight_crawler/searchlight_crawler.rig.json
+uv run ambition-sprite2d-renderer single "$crawler_rig" /tmp/crawler.png \
+  --animation walk --frame-index 1 \
+  --action aim=aim_scan@0.33 --action beam=beam_focus@0.8 --action iris=iris_close@0.65
+```
+
+Declare each slot and the channels it owns in `articulation_slots`.
+A separate action clip must fit in its slot. Moon Steel uses
+`--action scarf=0.75 --action sash=0.25` to sample its idle keys at
+two times. Iron Lotus uses the `scarf` and `weapon` slots. In Python,
+use `PoseComposer.render_frame` with `Articulation` values. Set
+`retime_base=True` to use the selected slot's keys from the base clip.
+Supply foot targets with `contacts` when an authoring tool solves
+surface contact. The composer applies those targets after its slots.
+
 Use `authoring.surface_gait.Gait` for a foot cycle. Set the stride,
 stance fraction, and lift in the character or family. `foot_offset`
 returns the horizontal displacement and the positive lift. Subtract the

@@ -88,7 +88,7 @@ import json
 import math
 import os
 from pathlib import Path
-from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union
+from typing import Callable, Collection, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 from PIL import Image, ImageDraw
 
@@ -846,12 +846,16 @@ class RigDocument:
         return sk
 
     @profile
-    def sample(self, clip_name: str, t: float) -> Dict[str, float]:
+    def sample(self, clip_name: str, t: float, *, channels: Collection[str] | None = None) -> Dict[str, float]:
+        """Sample the clip. When specified, select only these channels."""
         clip = self.clips.get(clip_name) or {"channels": {}}
         loop = bool(clip.get("loop", True))
+        specs = clip.get("channels", {})
+        if channels is not None:
+            specs = {name: spec for name, spec in specs.items() if name in channels}
         return {
             name: sample_channel_spec(spec, t, loop)
-            for name, spec in clip.get("channels", {}).items()
+            for name, spec in specs.items()
         }
 
     @profile
@@ -1379,17 +1383,25 @@ class RigDocument:
         padding: Optional[RenderPadding] = None,
         scale: Optional[int] = None,
         supersample: Optional[int] = None,
+        sampled_channels: Mapping[str, float] | None = None,
     ) -> Image.Image:
         """``render_at`` with the whole figure ``lift`` base-frame units lower
         (``plant_offsets``): the root, and each IK target with it, so a foot
-        that rides an IK target moves with the body instead of bending it."""
-        solved = self.solve(clip_name, t, channel_overrides=self.lowered(clip_name, t, lift)) if lift else None
+        that rides an IK target moves with the body instead of bending it.
+        Supply sampled channels to use the composed pose for this shift."""
+        solved = None
+        if lift or sampled_channels is not None:
+            sample = self.sample(clip_name, t) if sampled_channels is None else sampled_channels
+            overrides = self.lowered(clip_name, t, lift, sampled_channels=sample) if lift else None
+            solved = self.solve(clip_name, t, channel_overrides=overrides, sampled_channels=sample)
         return self.render_at(clip_name, t, solved=solved, padding=padding, scale=scale, supersample=supersample)
 
-    def lowered(self, clip_name: str, t: float, lift: float) -> Dict[str, float]:
+    def lowered(
+        self, clip_name: str, t: float, lift: float, *, sampled_channels: Mapping[str, float] | None = None,
+    ) -> Dict[str, float]:
         """The channel overrides that move the whole figure of ``clip_name``
         at ``t`` ``lift`` base-frame units lower, for ``solve``."""
-        s = self.sample(clip_name, t)
+        s = self.sample(clip_name, t) if sampled_channels is None else sampled_channels
         moved = {"root_y": s.get("root_y", 0.0) + lift}
         for leg in self.ik_legs:
             key = f"{leg.get('channel_prefix', 'foot')}_lift"

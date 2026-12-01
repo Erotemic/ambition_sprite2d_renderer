@@ -141,6 +141,21 @@ def test_independent_parts_actually_move_on_separate_bones():
     assert params["exhaust_visible"] > 0
 
 
+def test_paint_composed_pose_with_floor_offset():
+    doc, composer = rig()
+    time, lift = 0.25, 3.0
+    contacts = {"near_front_outer_contact_y": -12.0}
+    sample = composer.sample("walk", time, actions(time), contacts=contacts)
+    shifted = dict(sample, root_y=sample.get("root_y", 0.0) + lift)
+    for chain in doc.ik_chains:
+        channel = f"{chain['channel_prefix']}_y"
+        shifted[channel] = sample.get(channel, chain["rest_y"]) + lift
+    solved = doc.solve("walk", time, sampled_channels=shifted)
+    expected = doc.render_at("walk", time, solved=solved)
+    actual = doc.render_planted("walk", time, lift, sampled_channels=sample)
+    assert actual.tobytes() == expected.tobytes()
+
+
 @pytest.mark.parametrize("angle", [0.0, 0.19, -0.23, -math.pi/2, math.pi])
 def test_support_feet_stay_planted_with_all_actions(angle):
     doc, composer = rig()

@@ -813,6 +813,16 @@ All 593 checked images and 64 maintained stills match. The stills keep
 their lineage references. Pointed Polygon and Player Robot Fable retain
 all 48 bundle files. Both bundles pass deep verification and reuse.
 
+`single` can paint a selected rig frame through `PoseComposer`.
+Searchlight Crawler samples separate aim, beam, iris, and alarm clips
+over one walk pose. Moon Steel and Iron Lotus retime slots from
+their idle clips. Each slot samples its existing keys. The composer
+keeps the base frame's floor offset and shifts the composed contact
+goals with the root. The three previews use one solve each and omit
+NumPy, Qt, and the part publisher. The 48 checked Searchlight Crawler
+and Dividing Mite publication files match. All 66 maintained lineage
+images and provenance records match.
+
 Recent Roo hierarchy work is an experimental concrete starting point. Generalize
 its graph only after reviewing the existing rig structures and runtime contract.
 A child's position/rotation should interpolate in its parent's frame. Specify

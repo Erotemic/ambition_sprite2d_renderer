@@ -54,6 +54,10 @@
     {"name": "wrist", "bone": "wrist", "kind": "sprite", "include": ["wrist"], "pivot": [203.2315, 103.3245], "z": 22},
     {"name": "grip", "bone": "grip", "kind": "sprite", "include": ["grip"], "pivot": [208.0414, 102.0973], "z": 23}
   ],
+  "articulation_slots": {
+    "scarf": ["scarf_lower"],
+    "weapon": ["kanabo"]
+  },
   "clips": {
     "idle": {
       "loop": true,
