@@ -9,7 +9,9 @@ from __future__ import annotations
 from PIL import Image, ImageDraw
 
 from ambition_sprite2d_renderer.core.draw import (
+    blending_draw,
     blur_transparent_sprite,
+    paint_blurred_overlay,
     resize_transparent_sprite,
     rotate_transparent_sprite,
 )
@@ -53,6 +55,22 @@ def test_blur_ignores_rgb_hidden_beneath_transparency() -> None:
     blurred = blur_transparent_sprite(clean, 2.0)
     assert blurred.tobytes() == blur_transparent_sprite(dirty, 2.0).tobytes()
     assert 0 < blurred.getpixel((6, 12))[3] < 255
+
+
+def test_blurred_overlay_keeps_canvas_edges_and_straight_color() -> None:
+    def paint(draw):
+        draw.rectangle((20, -3, 23, 8), fill=(20, 160, 230, 240))
+        # This transparent mark changes the straight blur in the visible tail.
+        draw.rectangle((36, 0, 41, 8), fill=(255, 4, 10, 0))
+
+    for premultiplied in (True, False):
+        layer = Image.new("RGBA", (49, 47))
+        paint(blending_draw(layer))
+        expected = Image.new("RGBA", layer.size)
+        expected.alpha_composite(blur_transparent_sprite(layer, 2.6, premultiplied=premultiplied))
+        actual = Image.new("RGBA", layer.size)
+        paint_blurred_overlay(actual, paint, 2.6, premultiplied=premultiplied)
+        assert actual.tobytes() == expected.tobytes()
 
 
 def test_unrotated_parts_reduce_on_the_frame_grid() -> None:

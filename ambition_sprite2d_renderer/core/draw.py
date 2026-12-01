@@ -13,6 +13,7 @@ multiplied by the working scale ``s`` at paint time.
 """
 from __future__ import annotations
 
+from math import ceil
 from typing import Callable, Iterable, List, Tuple
 
 from PIL import Image, ImageColor, ImageDraw, ImageFilter, ImageFont
@@ -295,7 +296,27 @@ def paint_blurred_overlay(
     """
     layer = Image.new("RGBA", img.size)
     paint(blending_draw(layer))
-    img.alpha_composite(blur_transparent_sprite(layer, radius * scale, premultiplied=premultiplied))
+    radius *= scale
+    width, height = layer.size
+    region = (0, 0, width, height)
+    if img.mode == "RGBA" and 0.0 <= radius < max(width, height):
+        try:
+            bounds = layer.getbbox() if premultiplied else layer.getbbox(alpha_only=False)
+        except TypeError:
+            # Older Pillow cannot include all RGBA channels in these bounds.
+            bounds = region
+        if bounds is None:
+            return
+
+        # Pillow's Gaussian blur uses three box passes. Keep the support
+        # of all three passes and clip only at the original canvas edges.
+        pad = 3 * (ceil(radius) + 1)
+        left, top, right, bottom = bounds
+        cropped = (max(0, left - pad), max(0, top - pad), min(width, right + pad), min(height, bottom + pad))
+        if cropped != region:
+            layer = layer.crop(cropped)
+            region = cropped
+    img.alpha_composite(blur_transparent_sprite(layer, radius, premultiplied=premultiplied), region[:2])
 
 
 def composite_polygon(img, pts, fill, outline=None, width=0):
