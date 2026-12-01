@@ -48,8 +48,10 @@ JAWS = ("round", "square", "pointed", "long", "wide")
 #: ``nihongami`` is the geisha's wig-like up-do (a shimada): it is a worn
 #: thing, so it sits on any head, an animal's too. ``center_part`` is flat
 #: hair parted in the middle and combed back; generation does not pick it.
+# Explicit authored choices; keep the seeded random distributions unchanged.
+HAIR_STYLE_VARIANTS = ("pompadour", "undercut", "slicked_back", "bangs", "twin_braids")
 HAIR_STYLES = ("bald", "balding", "buzz", "short", "side_part", "curly", "afro", "bob", "pixie", "long", "ponytail", "bun", "braid",
-               "nihongami", "center_part")
+               "nihongami", "center_part") + HAIR_STYLE_VARIANTS
 # Explicit authored choices; the seeded facial-hair distribution is unchanged.
 FACIAL_HAIR_VARIANTS = ("chevron", "pencil", "handlebar", "horseshoe", "boxed_beard", "van_dyke")
 FACIAL_HAIR = ("none", "stubble", "mustache", "goatee", "full_beard", "chops") + FACIAL_HAIR_VARIANTS
@@ -230,7 +232,7 @@ class Hair:
     facial: str = "none"
     #: Hair volume: 0 flat .. 1 full.
     volume: float = 0.5
-    #: How long ``long`` / ``braid`` / ``ponytail`` hang: 0 shoulder .. 1 mid-back.
+    #: How long ``long`` / ``braid`` / ``ponytail`` / ``twin_braids`` hang: 0 shoulder .. 1 mid-back.
     length: float = 0.5
     #: Hair ornaments (kanzashi) in a ``nihongami``: how many (0 .. 6), and
     #: their colour ("": the outfit's accent colour).

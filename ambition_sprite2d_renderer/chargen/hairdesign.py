@@ -9,6 +9,7 @@ hair/hair_back tracks, so wardrobe swaps and SVG overlays still work.
 from __future__ import annotations
 
 import math
+import random
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Callable
@@ -28,21 +29,34 @@ CUTS = {
     'side_part': ((0,.24),(24,.22),(45,.25),(60,.29),(74,.46),(86,.38),(98,.36),(112,.45),(145,.69),(180,.76)),
     'pixie': ((0,.26),(24,.25),(44,.25),(59,.27),(73,.43),(86,.34),(100,.33),(114,.41),(146,.61),(180,.67)),
     'center_part': ((0,.13),(14,.22),(32,.29),(51,.33),(66,.37),(76,.48),(88,.39),(100,.37),(116,.50),(145,.69),(180,.76)),
-    'curly': ((0,.26),(25,.26),(44,.30),(59,.35),(73,.49),(88,.44),(105,.48),(125,.68),(180,.80)),
-    'afro': ((0,.23),(30,.24),(48,.28),(64,.37),(82,.46),(112,.55),(140,.63),(180,.70)),
+    'curly': ((0,.245),(25,.25),(44,.285),(59,.34),(73,.42),(88,.37),(105,.45),(125,.66),(180,.77)),
+    'afro': ((0,.23),(30,.24),(48,.27),(64,.31),(82,.36),(112,.46),(140,.59),(180,.68)),
     'bob': ((0,.30),(22,.31),(42,.34),(54,.51),(65,.88),(82,.94),(110,.92),(140,.88),(180,.86)),
     'long': ((0,.15),(18,.20),(35,.29),(49,.39),(60,.90),(76,1.23),(100,1.14),(126,1.02),(180,.96)),
     'ponytail': ((0,.20),(24,.21),(44,.25),(62,.35),(73,.46),(86,.39),(106,.42),(126,.65),(180,.74)),
     'bun': ((0,.19),(24,.20),(44,.24),(62,.34),(73,.45),(86,.39),(106,.42),(126,.64),(180,.72)),
     'braid': ((0,.20),(24,.21),(44,.25),(62,.35),(73,.46),(86,.39),(106,.42),(126,.65),(180,.74)),
+    # Swept crown, shaved temples, slicked-back sides, and a blunt fringe.
+    'pompadour': ((0,.205),(25,.195),(47,.20),(60,.30),(76,.43),(92,.35),(110,.39),(146,.63),(180,.71)),
+    'undercut': ((0,.21),(25,.21),(44,.20),(58,.16),(78,.14),(100,.19),(130,.30),(180,.39)),
+    'slicked_back': ((0,.175),(24,.14),(46,.19),(62,.32),(73,.46),(88,.36),(106,.40),(143,.67),(180,.75)),
+    'bangs': ((0,.39),(20,.39),(42,.40),(54,.48),(65,.86),(83,.92),(112,.88),(140,.85),(180,.86)),
+    'twin_braids': ((0,.15),(20,.20),(42,.26),(62,.36),(77,.49),(91,.43),(113,.53),(144,.70),(180,.75)),
     'balding': ((0,.14),(45,.17),(66,.38),(80,.47),(90,.41),(110,.47),(130,.67),(180,.77)),
 }
 
 # These styles really have a handed part. Do not mirror an ordinary right
 # row to create a left row with the part on the wrong side.
-ASYMMETRIC = frozenset(('side_part', 'pixie'))
+ASYMMETRIC = frozenset(('side_part', 'pixie', 'undercut'))
 GATHERED = frozenset(('ponytail', 'bun', 'braid'))
-SCULPTED = frozenset(('short', 'side_part', 'pixie', 'center_part'))
+SCULPTED = frozenset(('short', 'side_part', 'pixie', 'center_part',
+                       'pompadour', 'undercut', 'slicked_back'))
+CURTAINS = frozenset(('bob', 'long', 'bangs'))
+CURLY = frozenset(('curly', 'afro'))
+# New authored human styles use the familiar legacy construction on other
+# families, rather than changing their established head renderer.
+LEGACY_CUT = {'pompadour':'short', 'undercut':'buzz', 'slicked_back':'center_part',
+              'bangs':'bob', 'twin_braids':'braid'}
 
 
 def supported(fig: Figure, cut: str) -> bool:
@@ -75,9 +89,21 @@ def hairline(fig: Figure, cut: str, alpha: float) -> float:
               -.042*gauss(a,3,5)-.059*gauss(a,36,8))
     elif cut == 'center_part':
         f += .048*gauss(aa,38,15)-.045*gauss(a,0,8)
-    elif cut in ('curly','afro'):
-        f += (.042 if cut == 'curly' else .027)*math.cos(math.radians(a*8))*gauss(aa, 20, 65)
-    elif cut in ('bob','long'):
+    elif cut == 'pompadour':
+        f += .025*gauss(a,0.,18.)-.014*gauss(aa,48.,10.)
+    elif cut == 'undercut':
+        f += .095*gauss(a,-24.,22.)-.043*gauss(a,33.,12.)+.028*gauss(a,-50.,13.)
+    elif cut == 'slicked_back':
+        f += .060*gauss(a,0.,10.)-.024*gauss(aa,29.,13.)
+    elif cut == 'bangs':
+        # Three broad locks in the fringe, not a straight helmet rim.
+        f += .013*gauss(a,0.,10.)-.030*gauss(aa,13.,3.4)-.022*gauss(aa,34.,4.5)
+    elif cut == 'twin_braids':
+        f += .025*gauss(aa,28.,15.)-.035*gauss(a,0.,8.)
+    elif cut in CURLY:
+        # A set of unequal rounded locks at the forehead and temples.
+        f += sum(d*gauss(aa,c,w) for c,w,d in _curl_fringe(fig.spec.seed,cut))
+    elif cut in CURTAINS:
         if cut == 'bob':
             f += .045*gauss(aa, 26, 16) - .035*gauss(a, 0, 8)
         else:
@@ -85,7 +111,7 @@ def hairline(fig: Figure, cut: str, alpha: float) -> float:
             f += .038*gauss(aa, 32., 12.)-.018*gauss(a,0.,9.)
         # Ends of the side curtains fall to different heights.
         f -= smoothstep(58.,76.,aa)*(.045+.035*math.cos(math.radians(aa*8+22.)))
-    if fig.spec.body.age > .6 and cut not in ('bob','long','pixie'):
+    if fig.spec.body.age > .6 and cut not in ('bob','long','pixie','bangs'):
         f -= .08 * (fig.spec.body.age-.6)/.4 * max(0.,1.-aa/70.)
     # Do not turn the fringe into an opaque patch over very high eyes.
     # The temple and sideburns are outside the orbital region.
@@ -109,6 +135,87 @@ def coverage(fig: Figure, cut: str, lateral: float) -> Callable[[float,float],fl
                     f-interp_knots(abs(a),((66,.40),(100,.28),(180,.23))))
         return v
     return edge
+
+
+@lru_cache(maxsize=256)
+def _curl_fringe(seed: int, cut: str):
+    rng = random.Random(f'{seed}:{cut}:fringe')
+    count = 4 if cut == 'curly' else 7
+    step = 78./count
+    return tuple((i*step+rng.uniform(-.18,.18)*step,
+                  rng.uniform(.30,.48)*step,
+                  rng.uniform(.018,.047)*(1. if cut=='curly' else .76))
+                 for i in range(count+1))
+
+
+@dataclass(frozen=True)
+class CurlClump:
+    angle: float
+    height: float
+    width: float
+    radius: float
+    lift: float
+    lean: float
+
+
+@lru_cache(maxsize=128)
+def curl_sites(seed: int, cut: str, top: float) -> tuple[CurlClump,...]:
+    """Unequal overlapping lobes, reflected across the median plane."""
+    rng = random.Random(f'{seed}:{cut}:clusters')
+    coarse = cut == 'curly'
+    rows = 7 if coarse else 10
+    spacing = (.85-top)/rows
+    clumps = []
+    # Jittered, staggered sites at nearly equal physical spacing. A narrow
+    # arc at the crown represents the same distance as a wider arc lower
+    # down. Heights vary *within* each group, not just from row to row.
+    for row in range(rows+1):
+        f = top+(row+.34)*spacing
+        radial = smoothstep(top,top+.28,f)
+        n = max(3,round((8 if coarse else 13)*(.48+.52*radial)))
+        step = 180./n
+        offset=(.48 if row%2 else .04)*step
+        for i in range(-1,n+1):
+            a = i*step+offset+rng.uniform(-.30,.30)*step
+            # Reflect across the median plane; avoid repeated boundary sites.
+            if a<0. or a>180.: continue
+            clumps.append(CurlClump(a,f+spacing*rng.uniform(-.50,.50),
+                step*rng.uniform(.68,1.04),spacing*rng.uniform(.78,1.08),
+                rng.uniform(.70,1.20),rng.uniform(-.40,.40)))
+        # A centered clump closes the seam where the two halves meet.
+        for a in (0.,180.):
+            if row%2==0:
+                clumps.append(CurlClump(a,f+spacing*rng.uniform(-.35,.35),
+                    step*.69,spacing*.92,rng.uniform(.80,1.1),0.))
+
+    return tuple(clumps)
+
+
+def curl_field(fig: Figure, cut: str, top: float):
+    """Shared dominant-clump envelope rather than a sum of ripple waves."""
+    clumps = curl_sites(fig.spec.seed,cut,top)
+
+    @lru_cache(maxsize=256)
+    def active(f):
+        return tuple(c for c in clumps if abs(f-c.height)<c.radius)
+
+    @lru_cache(maxsize=32768)
+    def sample(a,f):
+        a=abs(wrap180(a))
+        best=0.; second=0.; ux=uy=0.
+        for c in active(f):
+            v=(f-c.height)/c.radius
+            u=(a-c.angle)/c.width-c.lean*v
+            r2=u*u+v*v
+            if r2>=1.: continue
+            h=c.lift*(1.-r2)**1.10
+            if h>best:
+                best,second=h,best
+                ux,uy=u,v
+            elif h>second:
+                second=h
+        return best,ux,uy,best-second
+    return sample
 
 
 @dataclass(frozen=True)
@@ -170,6 +277,24 @@ def scalp_locks(cut: str) -> tuple[ScalpLock,...]:
                 L(-.045,.31,(49.,32.,17.),17.,.84),
                 L(-.060,.47,(-58.,-52.,-76.),24.,.78),
                 L(-.035,.43,(85.,83.,72.),19.,.56),*rear)
+    if cut == 'pompadour':
+        # The front rolls upward/back in a tall, continuous quiff.
+        return (L(-.25,.27,(0.,0.,0.),27.,1.20),
+                *pair(-.23,.30,(14.,24.,40.),25.,1.04),
+                *pair(-.19,.46,(40.,61.,83.),29.,.65),
+                *pair(-.13,.59,(86.,115.,140.),27.,.46),*rear)
+    if cut == 'undercut':
+        return (L(-.16,.29,(31.,4.,-46.),30.,1.16),
+                L(-.13,.25,(42.,21.,-14.),24.,1.02),
+                L(-.10,.24,(58.,53.,29.),23.,.81),
+                L(-.10,.28,(-44.,-63.,-80.),24.,.72),
+                *pair(-.07,.36,(88.,112.,128.),27.,.62),
+                L(-.04,.42,(180.,180.,180.),38.,.6))
+    if cut == 'slicked_back':
+        return (L(-.06,.23,(0.,0.,0.),13.,.80),
+                *pair(-.045,.34,(13.,38.,58.),19.,.74),
+                *pair(-.025,.46,(36.,70.,100.),22.,.69),
+                *pair(-.012,.65,(70.,118.,151.),24.,.60),*rear)
     if cut == 'center_part':
         return (*pair(-.045,.37,(5.,29.,47.),25.,1.13),
                 *pair(-.015,.47,(28.,51.,75.),25.,.80),
@@ -223,7 +348,7 @@ def curtain_lock(a: float, f: float, cut: str) -> tuple[float,float]:
     phase=(a-10.*math.sin(math.pi*u)-7.*u)/32.
     x=2.*(phase-math.floor(phase+.5))
     envelope=smoothstep(-.02,.19,f)*(1.-.40*smoothstep(.85,1.26,f))
-    if cut=='bob': envelope*=1.-.22*smoothstep(.73,.98,f)
+    if cut in ('bob','bangs'): envelope*=1.-.22*smoothstep(.73,.98,f)
     return envelope*max(0.,1.-x*x)**1.55,x
 
 
@@ -261,7 +386,8 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float, *, field=No
         'pixie':(.86,.34),'center_part':(.85,.43),'curly':(1.,.84),
         'afro':(1.,.74),'bob':(.75,.86),'long':(.75,.83),
         'ponytail':(.64,.64),'bun':(.64,.64),'braid':(.64,.64),
-        'balding':(.32,.68),
+        'balding':(.32,.68), 'pompadour':(1.60,.39), 'undercut':(1.21,.32),
+        'slicked_back':(.70,.32), 'bangs':(.73,.86), 'twin_braids':(.64,.64),
     }[cut]
     keys = []
     mx = max(k.rx for k in sk.keys)
@@ -277,11 +403,11 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float, *, field=No
             # The crown mass leans into the swept lock. Keep its roots
             # centered at the temple and nape, and mirror the actual mass.
             crown = 1.-smoothstep(.06,.49,f)
-            cl -= lateral*t*(.27 if cut=='side_part' else .38)*crown
-            cz += (.16 if cut=='side_part' else .08)*t*crown
+            cl -= lateral*t*{'side_part':.27,'pixie':.38,'undercut':.30}[cut]*crown
+            cz += {'side_part':.16,'pixie':.08,'undercut':.10}[cut]*t*crown
             if cut=='pixie':
                 rear *= 1.-.035*smoothstep(.10,.36,f)
-        if cut in ('bob','long'):
+        if cut in CURTAINS:
             # Keep a hanging curtain rather than pinching the haircut into
             # the jaw. The front half of the face is cut away by coverage.
             hang = smoothstep(.46,.78,f)
@@ -291,7 +417,7 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float, *, field=No
             # chin's very anterior center as its lower rings narrow.
             cz = lerp(cz,-.10*hh,hang)
             front = lerp(front,.14*hh,hang)
-            if cut=='bob':
+            if cut in ('bob','bangs'):
                 rx -= .045*hh*smoothstep(.80,1.,f)
         if cut in SCULPTED:
             crown = 1.-smoothstep(.03,.34,f)
@@ -300,7 +426,8 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float, *, field=No
             # Lift the frontal crown without inflating the nape. The quiff
             # and pixie also lean forward, independently of the head's shape.
             rx *= 1. + .025*crown
-            cz += t*crown*{'short':.48,'side_part':.25,'pixie':.38,'center_part':.02}[cut]
+            cz += t*crown*{'short':.48,'side_part':.25,'pixie':.38,'center_part':.02,
+                           'pompadour':.48,'undercut':.28,'slicked_back':.05}[cut]
             # The swept and center-part cuts have a broad crown, while
             # pixie keeps the sides and rear tight with raised front locks.
             if cut == 'pixie':
@@ -312,6 +439,17 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float, *, field=No
             rx = lerp(rx, k.rx, (.62 if cut=='short' else .46 if cut=='center_part' else .36)*temple)
             rear = lerp(rear, k.rzb, (.74 if cut=='short' else .62 if cut=='center_part' else .45)*lower)
             front = lerp(front, k.rzf, (.50 if cut!='pixie' else .30)*smoothstep(.22,.58,f))
+            if cut == 'pompadour':
+                # A raised frontal crest with a tight nape. The upper
+                # sections sweep forward before returning to the forehead.
+                rise=smoothstep(0.,.08,f)*(1.-smoothstep(.16,.44,f))
+                front += .39*t*rise
+                rear = lerp(rear,k.rzb,.80*smoothstep(.08,.40,f))
+            elif cut in ('undercut','slicked_back'):
+                if cut=='undercut':
+                    rx=lerp(rx,k.rx,.72*smoothstep(.10,.34,f))
+                rear = lerp(rear,k.rzb,.60*smoothstep(.16,.50,f))
+                rx = lerp(rx,k.rx,.48*smoothstep(.16,.48,f))
         keys.append(RingKey(y,rx,front,rear,cl,cz,k.sq))
     if cut=='afro':
         # Hair volume here has its own rounded envelope, not a scaled skull.
@@ -337,6 +475,8 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float, *, field=No
 
     if cut in SCULPTED and field is None:
         field = scalp_field(cut)
+    if cut in CURLY and field is None:
+        field = curl_field(fig,cut,(keys[0].y-fig.crown)/hh)
     edge_cache = {}
     def clumps(alpha,y):
         a=wrap180(alpha*lateral)
@@ -349,14 +489,12 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float, *, field=No
         # Near a fitted hairline return toward the scalp. The strand tips
         # still have thickness, but do not form a hard ledge over the ears.
         gate=smoothstep(-.04,.15,edge)
-        if cut=='afro':
-            # Interlocking clusters; two harmonics prevent a regular wavy cap.
-            shape=.12*math.cos(math.radians(a*9)+f*28)+.07*math.sin(math.radians(a*13)-f*22)
-            return t*pole*(.09+shape)*(.55+.45*gate)
-        if cut=='curly':
-            shape=.28*math.cos(math.radians(a*7)+f*24)+.12*math.cos(math.radians(a*11)-f*20)
-            return t*pole*(.18+shape)*(.55+.45*gate)
-        if cut in ('bob','long'):
+        if cut in CURLY:
+            h,_,_,_=field(a,f)
+            # Rounded clumps own both the contour and their colored flanks.
+            # Do not cut a negative groove into the skin at the hairline.
+            return t*pole*(.46 if cut=='curly' else .25)*h*(.72+.28*gate)
+        if cut in CURTAINS:
             height,_=curtain_lock(a,f,cut)
             return (.40*t+.010*hh)*pole*height*(.40+.60*gate)
         if cut in SCULPTED:
@@ -369,11 +507,14 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float, *, field=No
                 height *= .14+.86*smoothstep(0.,width*2.4,abs(wrap180(a-center)))
             # A positive raised lock cannot dig into the bare skull. Fade
             # into the rim and the closed crown; the locks remain rooted.
-            return .84*t*pole*height*(.40+.60*gate)
+            relief=.84*t*pole*height*(.40+.60*gate)
+            if cut=='undercut':
+                relief*=.18+.82*smoothstep(-.005,.10,edge)
+            return relief
 
         return 0.
-    bumps=[clumps] if cut in ('afro','curly','side_part','pixie','center_part','short','bob','long') else []
-    cls = ScalpLoft if cut in SCULPTED or cut in ('bob','long') else HairLoft
+    bumps=[clumps] if cut in SCULPTED | CURLY | CURTAINS else []
+    cls = ScalpLoft if cut in SCULPTED | CURLY | CURTAINS else HairLoft
     return cls(keys, bumps, shape_preserving=True)
 
 
@@ -397,10 +538,11 @@ def paint(ctx: Ctx, pt: Paint, cut: str, thickness: float, color: str, *, far: P
     fig, view = ctx.fig, ctx.view
     lateral = view.lateral if cut in ASYMMETRIC else 1.
     field = scalp_field(cut) if cut in SCULPTED else None
-    lf = surface(fig,cut,thickness,lateral,field=field)
+    curls = curl_field(fig,cut,-thickness/fig.hh) if cut in CURLY else None
+    lf = surface(fig,cut,thickness,lateral,field=field or curls)
     base = coverage(fig,cut,lateral)
     m = base
-    if far is not None and cut in ('bob','long') and view.c > .15 and abs(view.s) > .15:
+    if far is not None and cut in CURTAINS and view.c > .15 and abs(view.s) > .15:
         # The opposite curtain runs behind the cheek and jaw. It cannot
         # be painted on top of the face just because it lies on a visible
         # arc of the *hair* loft. Split the same mass into depth layers,
@@ -414,6 +556,17 @@ def paint(ctx: Ctx, pt: Paint, cut: str, thickness: float, color: str, *, far: P
         def rear(a,y):
             return min(base(a,y),far_margin(a,y)+.018)
         far.region(_polys(ctx,lf,rear),shade(color,.13),outline=.39)
+    if cut == 'undercut':
+        # Close-cropped sides run below the shaped long top. Use a fitted
+        # skull shell, not the raised crown, for this separate material plane.
+        shorn=fig.skull.shell(.010*fig.hh)
+        cropped=coverage(fig,'buzz',1.)
+        stubble=mix(color,ctx.skin,.26)
+        pt.region(_polys(ctx,shorn,cropped),stubble,outline=.24,smooth=True)
+        def fade(a,y):
+            f=(y-fig.crown)/fig.hh
+            return min(cropped(a,y),hairline(fig,cut,a*lateral)+.13-f)
+        pt.flat(_polys(ctx,shorn,fade),mix(color,ctx.skin,.10),smooth=True)
     pt.region(_polys(ctx,lf,m),color,outline=.39)
 
     def f_of(y): return (y-fig.crown)/fig.hh
@@ -422,7 +575,7 @@ def paint(ctx: Ctx, pt: Paint, cut: str, thickness: float, color: str, *, far: P
         # Curved shadow over the rear/underside, following the hair mass.
         return min(m(a,y),(-34.-23.*gauss(f,.14,.25)-wrap180(a+view.yaw))/95.
                    + .10*smoothstep(.48,.94,f))
-    pt.flat(_polys(ctx,lf,plane),shade(color,.17 if cut in SCULPTED else .24))
+    pt.flat(_polys(ctx,lf,plane),shade(color,.17 if cut in SCULPTED | CURLY else .24))
     if field is not None:
         paint_sculpted(ctx,pt,lf,m,cut,lateral,field,color)
         return
@@ -445,30 +598,30 @@ def paint(ctx: Ctx, pt: Paint, cut: str, thickness: float, color: str, *, far: P
     shine=light(color,.085)
     glint=light(color,.16)
     shadow=shade(color,.145)
-    if cut in ('curly','afro'):
-        # Staggered crescent folds. An outer ellipse minus an offset inner
-        # ellipse gives the curved upper rim of a curl, not a polka dot.
-        # These are bounded by the actual hair surface in every view.
-        count = 8 if cut=='afro' else 6
-        y0 = (lf.top-fig.crown)/fig.hh
-        end = .67 if cut=='afro' else .60
-        nrows = 5 if cut=='afro' else 4
-        span = (end-y0)/nrows
-        for row in range(nrows):
-            center = y0+(row+.67)*span
-            def folds(a,y,center=center,row=row):
-                f=f_of(y)
-                phase=a*count+row*152.+32.*math.sin(row*2.7)
-                cell=round(phase/360.) % count
-                jitter=math.sin(3.71*cell+4.13*row+fig.spec.seed*.37)
-                u=wrap180(phase)/180.
-                v=(f-center-.10*span*jitter)/(.64*span)
-                outer = 1.-(u/(.76+.09*jitter))**2-v*v
-                inner = (u/.65)**2+((v-.39)/.88)**2-1.
-                return min(m(a,y)-.014, .06*outer, .06*inner)
-            pt.flat(_polys(ctx,lf,folds),light(color,.11 if row%2==0 else .075))
+    if cut in CURLY:
+        # The same irregular clumps used to deform the loft supply a small
+        # number of coherent colored regions. The lit side of each lobe
+        # rolls over a darker underside, with no independently stamped dot.
+        curl=curls
+        def params(a,y):
+            h,x,v,gap=curl(wrap180(a),f_of(y))
+            return h,x,v,gap
+        def underside(a,y):
+            h,x,v,gap=params(a,y)
+            outer=1.-(x/.84)**2-((v-.08)/.92)**2
+            inner=((x+.17)/.76)**2+((v+.24)/.76)**2-1.
+            return min(m(a,y)-.008,h-.07,outer,inner,v+.40*x-.06,gap-.015)
+        def crest(a,y):
+            h,x,v,gap=params(a,y)
+            outer=1.-((x+.04)/.76)**2-((v+.12)/.78)**2
+            inner=((x-.15)/.67)**2+((v-.15)/.68)**2-1.
+            # A curled crest, broad at the shoulder, tapered into the root.
+            return min(m(a,y)-.010,h-.14,outer,inner,-v-.25*x+.11,gap-.025)
+        pt.flat(_polys(ctx,lf,underside),shade(color,.105),smooth=True)
+        pt.flat(_polys(ctx,lf,crest),light(color,.065 if cut=='curly' else .035),smooth=True)
+        paint_curl_hooks(ctx,pt,lf,m,cut,curl,color)
         return
-    if cut in ('bob','long'):
+    if cut in CURTAINS:
         # Shade the flanks of the same raised locks that form the silhouette.
         def flank(a,y):
             f=f_of(y); h,x=curtain_lock(a*lateral,f,cut)
@@ -484,19 +637,63 @@ def paint(ctx: Ctx, pt: Paint, cut: str, thickness: float, color: str, *, far: P
         # Continuous combed paths from forehead, temple and nape toward
         # the actual gather. The near-side paths also describe the direction
         # of the hair in profile instead of painting independent leaf shapes.
-        target = .24 if cut == 'bun' else .37
+        target = .24 if cut == 'bun' else .54 if cut=='twin_braids' else .37
         for start, height, width, tint in ((0., .06, .044, shine),
                                            (25., .18, .037, glint),
                                            (64., .30, .054, shadow),
                                            (115., .59, .043, shine)):
             def swept(a,y,start=start,height=height,width=width):
                 aa=abs(wrap180(a))
-                u=(aa-start)/(180.-start)
+                destination=124. if cut=='twin_braids' else 180.
+                u=(aa-start)/(destination-start)
                 if not 0.<u<1.: return -1.
                 center=lerp(height,target,smoothstep(0.,1.,u)) - .065*math.sin(math.pi*u)
                 w=width*math.sin(math.pi*u)**.65
                 return min(m(a,y)-.008,w-abs(f_of(y)-center))
             pt.flat(_polys(ctx,lf,swept),tint)
+
+
+def paint_curl_hooks(ctx: Ctx, pt: Paint, loft: HairLoft, margin, cut: str,
+                     field, color: str) -> None:
+    """Curving folds on the exposed lobes, with no detached texture stamps.
+
+    Each hook follows a winding path in the lobe's own coordinates. Clip
+    it by both the cut and the owning lobe so it cannot cross the fringe,
+    overlap an adjacent curl or hang over the side of the head.
+    """
+    fig=ctx.fig
+    top=(loft.top-fig.crown)/fig.hh
+    coarse=cut=='curly'
+    for c in curl_sites(fig.spec.seed,cut,top):
+        if c.lift<(.78 if coarse else .93):
+            continue
+        for sign in ((1.,) if c.angle in (0.,180.) else (-1.,1.)):
+            run=[]
+            def flush():
+                # Keep a meaningful sweep, not lots of tiny isolated marks.
+                if len(run)>=7:
+                    pt.line(run,light(color,.14 if coarse else .075),
+                            fig.hh*(.018 if coarse else .011),fixed=True)
+                run.clear()
+            for i in range(25):
+                u=i/24.
+                # Open hooked curl, broad at the start and turning inward.
+                theta=math.radians(-166.+252.*u)
+                r=lerp(.62,.27,u)
+                x=r*math.cos(theta)
+                v=r*math.sin(theta)
+                f=c.height+c.radius*v
+                a=sign*(c.angle+c.width*(x+c.lean*v))
+                y=fig.fy(f)
+                h,_,_,_=field(a,f)
+                own=c.lift*(1.-x*x-v*v)**1.10
+                if (abs(a)<=180. and sign*a>=0. and loft.top+.015*fig.hh<y<loft.bottom
+                        and margin(a,y)>.027 and ctx.view.facing(a)>.36
+                        and h-own<.055):
+                    run.append(ctx.view.project(loft.point(a,y)))
+                else:
+                    flush()
+            flush()
 
 
 def paint_sculpted(ctx: Ctx, pt: Paint, loft: HairLoft, margin, cut: str,
@@ -512,7 +709,7 @@ def paint_sculpted(ctx: Ctx, pt: Paint, loft: HairLoft, margin, cut: str,
         f=(y-fig.crown)/fig.hh
         h,x,u,ownership=field(wrap180(a*lateral),f)
         # On symmetric cuts light each half from its center outwards.
-        if cut in ('short','center_part'):
+        if cut not in ASYMMETRIC:
             x *= -1. if wrap180(a*lateral)<0. else 1.
         return f,h,x,u,ownership
 
@@ -684,11 +881,18 @@ def gathered_mass(fig: Figure, cut: str, thickness: float) -> GatheredMass:
             return .085*base.section(y).rx*math.cos(math.radians(3*a)+2.8*u)*smoothstep(.10,.26,u)
         return GatheredMass(HairLoft(keys,[locks],shape_preserving=True),bands)
 
+    return _braided_mass(keys,bands,tie_bottom,tail_span,length,hh)
+
+
+def _braided_mass(keys, bands, tie_bottom, tail_span, length, hh, *, lateral=1., cycles=None):
+    """Shared interweaving envelope; also used by each of the twin braids."""
+    base=HairLoft(keys,shape_preserving=True)
+    end=tie_bottom+tail_span
     # Three continuous strand centerlines weave left/right and alternately
     # over/under one another in depth. Their overlapping round sections
     # form a connected outer envelope. Compute the exposed strand on each
     # radial ray; the same data drives both the silhouette and crease colors.
-    cycles=1.35+1.15*length
+    cycles=1.35+1.15*length if cycles is None else cycles
     @lru_cache(maxsize=256)
     def section(y):
         return base.section(y)
@@ -699,7 +903,7 @@ def gathered_mass(fig: Figure, cut: str, thickness: float) -> GatheredMass:
         r=section(y).rx
         if r<=1e-9: return (0.,0.,0.)
         weave=smoothstep(0.,.16,u)*(1.-smoothstep(.85,.94,u))
-        theta=math.radians(a)
+        theta=math.radians(a*lateral)
         sa,ca=math.sin(theta),math.cos(theta)
         rr=[]
         for i in range(3):
@@ -722,8 +926,59 @@ def gathered_mass(fig: Figure, cut: str, thickness: float) -> GatheredMass:
     return GatheredMass(HairLoft(keys,[relief],shape_preserving=True),bands,radii)
 
 
+def twin_braids(fig: Figure, thickness: float) -> tuple[GatheredMass,GatheredMass]:
+    """Two independently attached, mirror-symmetric braids.
+
+    Each tie starts just behind the ear. The braid falls beside the neck
+    before draping over the front of the shoulder. Length changes only
+    the hanging sections, not the roots.
+    """
+    hh=fig.hh
+    cap=surface(fig,'twin_braids',thickness,1.)
+    length=fig.spec.hair.length
+    bulk=(.067+.033*fig.spec.hair.volume)*hh
+    attach=fig.fy(.53)
+    tie_top,tie_bottom=attach+.040*hh,attach+.095*hh
+    span=(.76+1.16*length)*hh
+    masses=[]
+    for sign in (-1.,1.):
+        a=sign*116.
+        x,_,z=cap.point(a,attach)
+        top=attach-.12*hh
+        root=cap.point(a,top,-.026*hh)
+        mid=cap.point(a,attach-.050*hh)
+        tie_x=sign*(abs(x)+.025*hh)
+        tie_z=z-.028*hh
+        keys=[RingKey(top,0.,0.,0.,root[0],root[2],2.),
+              RingKey(attach-.050*hh,bulk*.63,bulk*.63,bulk*.63,mid[0],mid[2],2.),
+              RingKey(tie_top,bulk*.54,bulk*.54,bulk*.54,tie_x,tie_z,2.),
+              RingKey(tie_bottom,bulk*.53,bulk*.53,bulk*.53,tie_x,tie_z,2.)]
+        for u,r in ((.08,.90),(.20,.95),(.42,.82),(.64,.68),(.82,.53),(.91,.44),(.97,.25),(1.,0.)):
+            y=tie_bottom+u*span
+            # Splay slightly around the nape, then fall vertically with a
+            # small return at the tip. Preserve the same roots in all views.
+            cx=sign*(abs(tie_x)+hh*(.13*smoothstep(0.,.36,u)-.045*smoothstep(.72,1.,u)))
+            # Route the braid in physical head-height units so changing its
+            # length does not change the root or its shoulder transition.
+            q=(y-tie_bottom)/hh
+            zz=lerp(tie_z,.20*hh,smoothstep(.06,.78,q))
+            if y>fig.y_sh-.22*hh:
+                sec=fig.torso.section(y)
+                # Front clearance over clothing. At the shoulder the tail
+                # is outside the neck; below it the braid rests on the chest.
+                clear=sec.cz+sec.rzf+.025*hh+1.45*bulk*r
+                zz=lerp(zz,max(zz,clear),smoothstep(fig.y_sh-.22*hh,fig.y_sh+.12*hh,y))
+            keys.append(RingKey(y,bulk*r,bulk*r,bulk*r,cx,zz,2.))
+        masses.append(_braided_mass(keys,((tie_top,tie_bottom),),tie_bottom,
+                                     span,length,hh,lateral=sign,cycles=2.1+1.8*length))
+    return tuple(masses)
+
+
 def paint_gathered(ctx: Ctx, pt: Paint, cut: str, thickness: float, color: str) -> None:
-    mass=gathered_mass(ctx.fig,cut,thickness)
+    paint_gathered_mass(ctx,pt,cut,gathered_mass(ctx.fig,cut,thickness),color)
+
+
+def paint_gathered_mass(ctx: Ctx, pt: Paint, cut: str, mass: GatheredMass, color: str) -> None:
     lf=mass.loft
     span=lf.bottom-lf.top
     def u(y): return (y-lf.top)/span
@@ -780,7 +1035,7 @@ def fitted_cap_crown(fig: Figure, shell: Loft, cuts: tuple[str, ...]) -> Loft:
     """
     from .headdraw import hair_thickness
 
-    if not any(cut in SCULPTED and supported(fig, cut) for cut in cuts):
+    if not any(cut in SCULPTED | CURLY and supported(fig, cut) for cut in cuts):
         return shell
     hairs = [surface(fig, cut, hair_thickness(fig, cut), 1.)
              for cut in sorted(set(cuts)) if supported(fig, cut)]

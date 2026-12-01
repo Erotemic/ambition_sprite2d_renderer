@@ -29,8 +29,8 @@ from . import spec as S
 #: ``field -> (other field, the values of the other that let it draw)``. For
 #: ``outfit.accessories`` the value is an item the list must hold.
 REQUIRES: Dict[str, Tuple[str, Tuple[Any, ...]]] = {
-    "hair.length": ("hair.style", ("long", "ponytail", "braid")),
-    "hair.volume": ("hair.style", ("short", "side_part", "curly", "afro", "bob", "pixie", "long", "bun", "center_part")),
+    "hair.length": ("hair.style", ("long", "ponytail", "braid", "twin_braids")),
+    "hair.volume": ("hair.style", ("short", "side_part", "curly", "afro", "bob", "pixie", "long", "bun", "center_part", *S.HAIR_STYLE_VARIANTS)),
     "hair.ornaments": ("hair.style", ("nihongami",)),
     "hair.ornament_color": ("hair.style", ("nihongami",)),
     "outfit.outer_color": ("outfit.outer", tuple(o for o in S.OUTERS if o != "none")),
