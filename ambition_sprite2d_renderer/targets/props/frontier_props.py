@@ -659,13 +659,52 @@ def saloon_front(c, k):
     x0,x1,top,g=160,640,200,BOARDWALK
     k.ground=g
     trim=(228,206,162); dark=(82,43,34)
-    false_front(c,k,x0,x1,top,g,(143,62,48),"saloon",step=66)
+    false_front(c,k,x0,x1,top,g,(143,62,48),"saloon")
+    # A cut, curved false-front crown with an inset painted field. This is
+    # joinery on the front elevation, not a perspective roof.
+    crown=[(264,195),(264,182),(299,182),(314,168),(351,168),(365,156),
+           (435,156),(449,168),(486,168),(501,182),(536,182),(536,195)]
+    c.put(c.mask(lambda p:p.poly(crown)),dark)
+    c.put(c.mask(lambda p:p.line(crown,5)),trim)
+    c.put(c.mask(lambda p:p.poly([(281,190),(318,176),(356,176),(370,163),(430,163),
+                                 (444,176),(482,176),(519,190)])),(116,43,39))
+    brass=(199,152,75)
+    # Small brass whistle motif at the crown; tube, aperture and mouthpiece.
+    c.put(c.mask(lambda p:p.poly([(378,180),(391,174),(410,174),(420,181),(424,181),(424,187),(399,187),(393,182),(378,182)])),brass)
+    c.put(c.mask(lambda p:p.rect(404,177,415,181)),dark)
+    c.put(c.mask(lambda p:p.line([(393,176),(409,176)],1.2)),trim)
+    # Painted pilasters and a frieze of inset panels at the corners.
+    for x in (181,619):
+        c.put(c.mask(box(x-7,221,x+7,441)),dark)
+        c.put(c.mask(box(x-3,225,x+3,437)),(167,83,59))
+        for y in (221,265,433):
+            c.put(c.mask(box(x-10,y,x+10,y+5)),trim)
+    for x in (230,330,470,570):
+        c.put(c.mask(box(x-28,247,x+28,258)),dark)
+        c.put(c.mask(box(x-24,249,x+24,251)),brass)
+        c.put(c.mask(lambda p:p.ellipse(x,253,3,2)),trim)
     # Fan-shaped pediment detail and an upper neon cocktail emblem.
     c.put(c.mask(lambda p: p.poly([(350,top+20),(450,top+20),(435,top+42),(365,top+42)])),dark)
     c.put(c.mask(lambda p: p.line([(369,top+30),(400,top+23),(431,top+30)],2)),trim)
     for cx in (230,330,470,570):
         shop_window(c,k,cx,286,40,67,("saloon_up",cx),trim=trim,lit=.5,arch=True,shutters=(104,52,41))
+    # Curtains are visibly inside the arched glass, with tied lower hems.
+    for cx in (230,330,470,570):
+        for side in (-1,1):
+            pts=[(cx+side*5,299),(cx+side*17,299),(cx+side*17,345),(cx+side*11,336),(cx+side*14,323)]
+            c.put(c.mask(lambda p:p.poly(pts)),(157,62,55))
+            c.put(c.mask(lambda p:p.line([(cx+side*13,302),(cx+side*15,322),(cx+side*11,335)],1.3)),(211,122,87))
+            c.put(c.mask(lambda p:p.line([(cx+side*10,335),(cx+side*17,338)],1.6)),brass)
+        c.put(c.mask(box(cx-18,327,cx+18,329)),trim)
     upper_balcony(c,180,620,390,trim,dark)
+    # Pier caps and brackets give the balcony a structural rhythm.
+    for x in (182,282,400,518,618):
+        c.put(c.mask(box(x-3,351,x+3,392)),dark)
+        c.put(c.mask(box(x-5,348,x+5,354)),brass)
+        c.put(c.mask(box(x-5,385,x+5,391)),trim)
+    for x in (208,304,496,592):
+        c.put(c.mask(lambda p:p.poly([(x-9,398),(x+9,398),(x+6,408),(x,419),(x-6,408)])),dark)
+        c.put(c.mask(lambda p:p.line([(x-4,400),(x-2,410),(x,415)],1.5)),brass)
     # House name is a live room label at y=464; its board is behind that label.
     signboard(c,286,446,546,482,dark,trim,"saloon_sign",accent=None)
     gx,gy=416,415
@@ -674,6 +713,11 @@ def saloon_front(c, k):
     neon(c,[(gx+28,gy-13),(gx+34,gy-3),(gx+28,gy+3),(gx+23,gy-3),(gx+28,gy-13)],NEON_TEAL,1.5)
     for cx in (274,552):
         shop_window(c,k,cx,526,86,58,("saloon_low",cx),trim=trim,lit=.75)
+    # Frosted lower glass and curtains, with the bottom rail left intact.
+    for cx in (274,552):
+        c.put(c.mask(box(cx-40,557,cx+40,580)),(121,72,49),.32)
+        c.put(c.mask(lambda p:[p.line([(cx-38+q,559),(cx-38+q,580)],1.2) for q in range(0,78,7)]),(230,168,104),.65)
+        c.put(c.mask(box(cx-40,556,cx+40,558)),trim)
     door_surround(c,392,440,g)
     # Curved, paneled batwings, rather than two square boards.
     for xa,xb,side in ((392,416,1),(416,440,-1)):
@@ -681,6 +725,12 @@ def saloon_front(c, k):
         c.put(c.mask(lambda p: p.poly(upper+[(xb-1,g-33),(xa+1,g-33)])),dark)
         c.put(c.mask(box(xa+3,g-66,xb-3,g-38)),PLANK_LIGHT)
         c.put(c.mask(lambda p: [p.rect(x,g-64,x+.8,g-40) for x in np.arange(xa+5,xb-3,4)]),PLANK_DARK)
+    # Brass hinge straps and round pulls on the two swinging doors.
+    for x,dx in ((394,1),(438,-1)):
+        for y in (g-63,g-43):
+            c.put(c.mask(box(min(x,x+dx*7),y,max(x,x+dx*7),y+3)),dark)
+            c.put(c.mask(lambda p:p.ellipse(x+dx*2,y+1.5,1)),brass)
+    c.put(c.mask(lambda p:[p.ellipse(x,g-52,1.8) for x in (412,420)]),brass)
     porch(c,k,208,608,PORCH,g,[214,340,470,602],"saloon")
     for x in (354,478): wall_lantern(c,x,540)
     barrel(c,186,g,16,22)
@@ -692,6 +742,16 @@ def store_front(c, k):
     k.ground=g
     trim=(216,205,174); dark=(54,74,78)
     false_front(c,k,x0,x1,top,g,(91,126,131),"store")
+    # Raised cast-metal cornice and stockroom identity above the facade.
+    c.put(c.mask(lambda p:p.poly([(782,234),(782,225),(810,225),(823,216),(945,216),(958,225),(986,225),(986,234)])),dark)
+    c.put(c.mask(lambda p:p.line([(782,233),(782,225),(810,225),(823,216),(945,216),(958,225),(986,225),(986,233)],3)),trim)
+    # Winged gear badge (the live sign still supplies the shop name).
+    gx,gy=884,236
+    c.put(c.mask(lambda p:p.poly([(835,228),(867,228),(874,235),(894,235),(901,228),(933,228),(923,237),(899,242),(869,242),(845,237)])),(145,170,166))
+    c.put(c.mask(lambda p:p.ellipse(gx,gy,14)),dark)
+    c.put(c.mask(lambda p:p.ring(gx,gy,11,4)),PAL['brass'])
+    c.put(c.mask(lambda p:p.ellipse(gx,gy,3)),trim)
+    c.put(c.mask(lambda p:[p.line([(gx+9*math.cos(a),gy+9*math.sin(a)),(gx+13*math.cos(a),gy+13*math.sin(a))],3) for a in np.linspace(0,math.tau,8,endpoint=False)]),PAL['brass'])
     # Tall pilasters and a wide transom define the upper stockroom.
     # Ventilated upper stockroom frieze with a row of framed louver panels.
     for x in (730,880,1040):
@@ -706,77 +766,151 @@ def store_front(c, k):
     signboard(c,730,446,1014,482,dark,trim,"store_sign",accent=None)
     for cx in (753,1002):
         shop_window(c,k,cx,519,130,65,("store_low",cx),trim=trim,display=True)
-    # Goods sit inside the window on its shelf, not pasted onto reflective glass.
-    for i,x in enumerate((702,724,747,770,789)):
-        col=(180,115,68) if i%2 else (167,158,131)
-        c.put(c.mask(box(x,551-(i%3)*5,x+12,578)),col)
-        c.put(c.mask(box(x+2,561,x+10,566)),(230,212,168))
-    for x,r in ((952,11),(982,15)):
-        c.put(c.mask(lambda p: p.ring(x,572-r,r,3)),STEEL_LIGHT)
-        c.put(c.mask(lambda p: p.ring(x,572-r,r-5,1)),STEEL,.9)
-    c.put(c.mask(box(1011,548,1039,578)),HULL_ORANGE)
-    c.put(c.mask(lambda p: (p.rect(1015,543,1035,548),p.rect(1022,551,1028,569))),STEEL_DARK)
+    # Display shelves stocked by product class: stacked dry-goods tins,
+    # a sack with stitched top and actual ship-service components.
+    c.put(c.mask(lambda p:[p.rect(x,546,x+124,548) for x in (691,940)]),(129,102,74))
+    for i,x in enumerate((696,712,729)):
+        y=552+(i%2)*5; col=((177,102,57),(183,166,117),(103,140,132))[i]
+        c.put(c.mask(box(x,y,x+13,578)),scale(col,.65))
+        c.put(c.mask(box(x+1,y+1,x+12,576)),col)
+        c.put(c.mask(lambda p:(p.ellipse(x+6.5,y+1,6,2),p.rect(x+2,y+9,x+11,y+16))),(226,208,167))
+        c.put(c.mask(lambda p:p.rect(x+4,y+11,x+9,y+12)),dark)
+    for x,w,h in ((748,23,24),(772,27,31)):
+        pts=[(x,578),(x+2,578-h+5),(x+6,578-h),(x+w-5,578-h),(x+w-2,578-h+7),(x+w,578)]
+        c.put(c.mask(lambda p:p.poly(pts)),(92,73,49))
+        c.put(c.mask(lambda p:p.poly([(x+2,577),(x+4,578-h+6),(x+7,579-h),(x+w-6,579-h),(x+w-3,578-h+7),(x+w-2,577)])),(184,158,111))
+        c.put(c.mask(box(x+6,578-h+4,x+w-6,578-h+6)),PLANK_DARK)
+        c.put(c.mask(lambda p:p.line([(x+4,573),(x+6,560)],1.2)),(218,193,143))
+    # Two fittings with flanged ends, a fan bearing and a power pack.
+    for x,r in ((952,10),(980,13)):
+        yy=578-r-1
+        c.put(c.mask(lambda p:p.ellipse(x,yy,r)),MACHINE_INK)
+        c.put(c.mask(lambda p:p.ring(x,yy,r-1,3)),STEEL_LIGHT)
+        c.put(c.mask(lambda p:p.ellipse(x,yy,3)),STEEL)
+        c.put(c.mask(lambda p:[p.line([(x,yy),(x+(r-3)*math.cos(a),yy+(r-3)*math.sin(a))],1.8) for a in np.linspace(0,math.tau,5,endpoint=False)]),STEEL)
+    machine_panel(c,1002,552,1035,578,HULL_ORANGE)
+    c.put(c.mask(box(1010,547,1027,552)),STEEL_DARK)
+    c.put(c.mask(box(1013,547,1024,549)),STEEL_LIGHT)
+    c.put(c.mask(box(1008,560,1029,566)),STEEL_DARK)
+    c.put(c.mask(box(1010,562,1020,564)),NEON_TEAL)
+    c.put(c.mask(lambda p:[p.rect(x,570,x+1,575) for x in range(1011,1029,4)]),MACHINE_INK)
+    # Upper shelf: packaged spares and sample fasteners.
+    for x in (696,716,736,756,776,796):
+        c.put(c.mask(box(x,532,x+12,545)),(135,109,75))
+        c.put(c.mask(box(x+2,536,x+10,540)),(215,204,172))
+    for x in (946,965,984,1003,1022,1041):
+        c.put(c.mask(lambda p:p.ring(x+4,538,5,2)),STEEL_LIGHT)
+    # A subtle glass highlight, then the window's mullions in front of stock.
+    for cx in (753,1002):
+        xa=cx-65
+        c.put(c.mask(lambda p:p.line([(xa+4,522),(xa+22,542)],1.3)),(194,219,212),.42)
+        c.put(c.mask(lambda p:[p.rect(x,519,x+1.5,584) for x in (xa+130/3,xa+260/3)]),scale(trim,.78))
     door_surround(c,860,900,g,92)
     k.door(880,32,86,dark,arch=False,step=False,glass_lit=.18,tag="store_door")
     porch(c,k,672,1072,PORCH,g,[678,820,944,1066],"store")
     crate(c,1080,g-26,1110,g,PLANK); crate(c,1084,g-46,1106,g-26,PLANK_LIGHT)
+    c.put(c.mask(box(1087,g-39,1103,g-32)),(222,210,180))
+    c.put(c.mask(lambda p:[p.rect(1090,y,1100,y+1) for y in (g-37,g-35)]),dark)
 
 
 def water_tower(c, k):
-    """The water tower: its tank on the walk (y 400, x 1200..1440), the
-    trestle down to the street, the ordinance board between its legs."""
-    g = STREET
-    k.ground = g
-    for x in (1214, 1426):
-        post(c, x, TOWER, g, 8, TIMBER)
-    for x in (1290, 1350):
-        post(c, x, TOWER, g, 6, scale(TIMBER, 0.8))
-    for ya, yb in ((TOWER + 10, TOWER + 110), (TOWER + 110, TOWER + 210)):
-        c.put(c.mask(lambda p: (p.line([(1214, ya), (1426, yb)], 3), p.line([(1426, ya), (1214, yb)], 3))), scale(TIMBER, 0.9))
-    # The tank: staves, iron hoops, a conical lid, the spout.
-    tx0, tx1, ttop = 1226, 1414, 268
-    staves = c.mask(box(tx0, ttop, tx1, TOWER))
-    planks(c, None, tx0, ttop, tx1, TOWER, (120, 84, 56), step=8.0, vertical=True, tag="tank")
-    c.tone(staves * np.clip((c.x - 1320) / 94, -1, 1), -0.3)
-    hoops=(ttop+14,ttop+52,ttop+92,TOWER-14)
-    c.put(c.mask(lambda p: [p.rect(tx0,y,tx1,y+5) for y in hoops]),(52,48,46))
-    c.put(c.mask(lambda p: [p.rect(tx0+1,y+1,tx1-1,y+2) for y in hoops]),STEEL_LIGHT,.6)
-    c.put(c.mask(lambda p: [p.rect(1364,y-1,1374,y+6) for y in hoops]),STEEL_DARK)
-    c.put(c.mask(lambda p: [p.ellipse(1369,y+2,1.4) for y in hoops]),STEEL_LIGHT)
-    # A level gauge connected to the tank at both ends.
-    c.put(c.mask(box(1390,286,1404,380)),STEEL_DARK)
-    c.put(c.mask(box(1394,292,1400,374)),(96,166,178))
-    c.put(c.mask(box(1394,292,1400,318)),(42,55,57))
-    c.put(c.mask(lambda p: [p.rect(1390,y,1394,y+1) for y in range(300,375,12)]),STEEL_LIGHT)
-    lid = c.mask(lambda p: p.poly([(tx0 - 8, ttop), (tx1 + 8, ttop), (1320, ttop - 54)]))
-    tin_roof(c, tx0 - 8, ttop - 54, tx1 + 8, ttop, "tank_lid", (150, 144, 134))
-    # The lid is a cone: cut the corrugated sheet to it.
-    c.alpha[:] = np.where((c.y < ttop) & (c.y > ttop - 56) & (lid < 0.5), 0, c.alpha)
-    c.put(lid * c.mask(box(tx0 - 8, ttop - 2, tx1 + 8, ttop + 2)), (70, 66, 62))
-    pipe(c,[(tx1,360),(tx1+25,372),(tx1+25,416),(tx1+17,416)],2.8,STEEL_DARK)
-    c.put(c.mask(lambda p: [p.line([(x,398),(x,290),(1228,290)],2.5) for x in (1200,1216)]),STEEL_DARK)
-    c.put(c.mask(lambda p: [p.rect(1200,y,1216,y+3) for y in np.arange(300,390,14)]),STEEL_LIGHT)
-    c.put(c.mask(lambda p: p.ring(1439,372,8,2.5)),RUST)
-    c.put(c.mask(lambda p: (p.line([(1431,372),(1447,372)],2),p.line([(1439,364),(1439,380)],2))),RUST)
-    # The walk round its foot.
-    deck_edge(c, 1200, 1440, TOWER, PLANK_LIGHT)
-    c.put(c.mask(lambda p: ([p.rect(x, TOWER - 18, x + 1.4, TOWER) for x in np.arange(1202, 1440, 16)], p.rect(1200, TOWER - 19, 1440, TOWER - 17))), TIMBER)
-    # The ordinance board (the room's labels are its lines).
-    post(c, 1080, 432, g, 6)
-    post(c, 1560, 432, g, 6)
-    board = c.mask(box(1056, 432, 1584, 548))
-    c.put(c.mask(box(1200, 400, 1440, 414)), TIMBER)
-    c.put(c.mask(lambda p: [p.line([(x,414),(x+dx,438)],5) for x,dx in ((1214,24),(1426,-24))]), TIMBER)
-    c.put(board, (91, 68, 50))
-    c.tone(board * (c.noise("ordinance", 20, 4, 3) - 0.5), 0.2)
-    c.put(c.mask(lambda p: (p.rect(1056, 432, 1584, 435), p.rect(1056, 545, 1584, 548), p.rect(1056, 432, 1059, 548), p.rect(1581, 432, 1584, 548))), PLANK)
-    # A wanted bill nailed on the board's corner, curling.
-    # Fasten the wanted bill to its own timber post, outside the live text area.
-    post(c,1610,456,g,8,TIMBER)
-    c.put(c.mask(box(1588,462,1632,518)),TIMBER)
-    c.put(c.mask(lambda p: p.poly([(1592,470),(1626,468),(1628,512),(1594,514)])),(232,220,186))
-    c.put(c.mask(lambda p: (p.ellipse(1610,488,9,11),p.rect(1598,504,1622,506))), (90,70,56),.8)
-    c.put(c.mask(lambda p: p.ellipse(1610,471,1.4)),STEEL_DARK)
+    """Water tank, structural trestle and the Marshal's live ordinance board.
+
+    Walk stays x1200..1440 at y400; service pipe joins the separate prop
+    at (1440,419). The wanted notice is separate from the live text field.
+    """
+    g=STREET
+    k.ground=g
+    wood=(124,87,56); beam_dark=(65,48,35); beam_light=(180,133,82)
+    # Paired heavy uprights, footings, cross braces and bolted gussets.
+    for x in (1290,1350):
+        c.put(c.mask(box(x-4,TOWER+11,x+4,g)),beam_dark)
+    for x in (1214,1426):
+        c.put(c.mask(box(x-9,TOWER,x+9,g-7)),beam_dark)
+        c.put(c.mask(box(x-6,TOWER+3,x+5,g-9)),wood)
+        c.put(c.mask(box(x-6,TOWER+3,x-4,g-9)),beam_light)
+        c.put(c.mask(box(x-12,g-10,x+12,g)),STEEL_DARK)
+        c.put(c.mask(box(x-10,g-10,x+10,g-8)),STEEL_LIGHT)
+    for ya,yb in ((414,506),(516,626)):
+        for xa,xb in ((1214,1426),(1426,1214)):
+            c.put(c.mask(lambda p:p.line([(xa,ya),(xb,yb)],10)),beam_dark)
+            c.put(c.mask(lambda p:p.line([(xa,ya),(xb,yb)],6)),wood)
+            c.put(c.mask(lambda p:p.line([(xa,ya-1.8),(xb,yb-1.8)],1.5)),beam_light)
+        c.put(c.mask(box(1205,yb-3,1435,yb+5)),beam_dark)
+        c.put(c.mask(box(1207,yb-3,1433,yb-1)),beam_light)
+    for x in (1214,1426):
+        for y in (419,510,621):
+            machine_panel(c,x-12,y-10,x+12,y+10,STEEL_DARK)
+    # Timber platform with joists; top edge is the actual gameplay walk.
+    c.put(c.mask(box(1200,TOWER,1440,TOWER+14)),beam_dark)
+    c.put(c.mask(box(1200,TOWER+4,1440,TOWER+10)),wood)
+    c.put(c.mask(lambda p:[p.rect(x,TOWER+9,x+6,TOWER+14) for x in range(1204,1439,24)]),beam_light)
+    # Tank stave cladding, dark outline and metal tension hoops.
+    tx0,tx1,ttop=1226,1414,268
+    c.put(c.mask(box(tx0-3,ttop-1,tx1+3,TOWER)),beam_dark)
+    planks(c,None,tx0,ttop,tx1,TOWER,(146,105,68),step=8,vertical=True,tag='tank')
+    staves=c.mask(box(tx0,ttop,tx1,TOWER))
+    c.tone(staves*np.clip((c.x-1320)/94,-1,1),-.18)
+    c.put(staves*c.mask(lambda p:[p.rect(x,ttop,x+1.2,TOWER) for x in range(tx0+3,tx1-2,8)]),beam_light,.8)
+    for y in (280,315,352,385):
+        c.put(c.mask(box(tx0-3,y,tx1+3,y+7)),MACHINE_INK)
+        c.put(c.mask(box(tx0-1,y+1,tx1+1,y+5)),STEEL_DARK)
+        c.put(c.mask(box(tx0-1,y+1,tx1+1,y+2)),STEEL_LIGHT,.65)
+        machine_panel(c,1355,y-2,1377,y+9,STEEL)
+    # Conical sheet-metal roof with standing seams clipped to the profile.
+    roof=[(1216,269),(1320,212),(1424,269)]
+    c.put(c.mask(lambda p:p.poly(roof)),MACHINE_INK)
+    lid=c.mask(lambda p:p.poly([(1223,266),(1320,216),(1417,266)]))
+    c.put(lid,(128,128,119))
+    c.put(lid*c.mask(lambda p:[p.line([(1320,216),(x,266)],2.3) for x in range(1224,1420,22)]),STEEL_DARK)
+    c.put(lid*c.mask(lambda p:[p.line([(1320,217),(x+2,266)],1.1) for x in range(1224,1418,22)]),STEEL_LIGHT)
+    c.put(c.mask(box(1216,265,1424,271)),MACHINE_INK)
+    c.put(c.mask(box(1217,265,1423,267)),STEEL_LIGHT)
+    c.put(c.mask(lambda p:p.poly([(1311,215),(1315,207),(1325,207),(1329,215)])),STEEL_DARK)
+    # A sight glass with calibrated ticks and attached feed/return fittings.
+    for y in (294,370):
+        pipe(c,[(1381,y),(1396,y),(1396,y+3)],2.6,STEEL_DARK)
+    c.put(c.mask(box(1388,290,1404,374)),MACHINE_INK)
+    c.put(c.mask(box(1391,293,1401,371)),(79,125,133))
+    c.put(c.mask(box(1393,322,1399,369)),(111,202,209))
+    c.put(c.mask(box(1393,295,1395,369)),(198,223,211),.75)
+    c.put(c.mask(lambda p:[p.rect(1389,y,1393,y+1) for y in range(299,369,11)]),STEEL_LIGHT)
+    # Ladder to tank inspection hatch, supported at the tank wall.
+    for y in (299,367):
+        c.put(c.mask(box(1201,y,1231,y+4)),STEEL_DARK)
+    machine_ladder(c,1198,1217,286,400)
+    # Outlet and valve connect directly to the separate service pipe.
+    pipe(c,[(1414,359),(1439,359),(1439,419),(1440,419)],5.0,STEEL_DARK)
+    pipe(c,[(1414,359),(1439,359),(1439,419),(1440,419)],2.8,HULL_ORANGE)
+    machine_panel(c,1427,353,1451,365,STEEL_DARK)
+    machine_valve(c,1439,375,9)
+    c.put(c.mask(box(1433,412,1445,419)),STEEL_DARK)
+    # Low handrail behind the walking surface, not an additional ledge.
+    c.put(c.mask(lambda p:[p.rect(x,TOWER-19,x+2,TOWER) for x in range(1201,1441,19)]),beam_dark)
+    c.put(c.mask(box(1200,TOWER-20,1440,TOWER-17)),wood)
+    deck_edge(c,1200,1440,TOWER,PLANK_LIGHT)
+    # Preserve the original ordinance board extent and the four live text
+    # lines. The board intentionally stands in front of the adjoining shop.
+    for x in (1080,1560):
+        c.put(c.mask(box(x-6,432,x+6,g)),beam_dark)
+        c.put(c.mask(box(x-3,432,x+3,g)),wood)
+        c.put(c.mask(box(x-3,551,x-1,g)),beam_light)
+    c.put(c.mask(box(1056,432,1584,548)),beam_dark)
+    board=c.mask(box(1060,435,1580,545))
+    c.put(board,(82,65,49))
+    c.tone(board*(c.noise('ordinance',18,4,2)-.5),.10)
+    c.put(c.mask(box(1058,432,1582,434)),beam_light)
+    c.put(c.mask(box(1058,546,1582,548)),wood)
+    # Only framing at the edge; no decoration behind the four text lines.
+    machine_bolts(c,[(1062,438),(1578,438),(1062,542),(1578,542)],1.1)
+    # Wanted poster on a short adjacent post below the ordinance board,
+    # outside the path of the service pipe and the neighboring livery art.
+    post(c,1516,555,g,7,TIMBER)
+    c.put(c.mask(box(1495,556,1537,616)),beam_dark)
+    c.put(c.mask(lambda p:p.poly([(1499,560),(1533,559),(1534,610),(1500,612)])),(232,220,186))
+    c.put(c.mask(lambda p:(p.ellipse(1516,577,7,9),p.poly([(1505,593),(1508,585),(1524,585),(1527,593)]))), (101,80,61))
+    c.put(c.mask(lambda p:[p.rect(1505,y,1527-(y%3)*2,y+1) for y in (598,603,607)]),beam_dark)
+    machine_bolts(c,[(1516,562)],1.0)
 
 
 def livery_front(c, k):
@@ -799,27 +933,56 @@ def livery_front(c, k):
     for x in (1750,2006):
         c.put(c.mask(box(x-5,349,x+5,442)),dark)
         c.put(c.mask(box(x-2,349,x+2,442)),cream)
-    # The hayloft door, its hoist beam and rope, hay in the opening.
-    hl = c.mask(box(1846, 236, 1910, 300))
-    c.put(hl, (40, 30, 24))
-    c.put(c.mask(lambda p: [p.ellipse(1878 + dx, 298, 14, 6) for dx in (-14, 0, 14)]) * hl, HAY)
-    c.put(c.mask(lambda p: (p.rect(1846, 236, 1910, 240), p.line([(1846, 236), (1910, 300)], 2.2), p.line([(1910, 236), (1846, 300)], 2.2))), (232, 222, 200), 0.5)
-    c.put(c.mask(box(1870, 214, 1886, 226)), TIMBER)
-    c.put(c.mask(lambda p: p.rect(1866, 214, 1950, 222)), TIMBER)
-    rope_line(c, [(1944, 222), (1944, 330)], 1.4)
+    # Actual hayloft aperture: hinged side doors, framed hay stack,
+    # steel hoist trolley and a cable hanging from its sheave.
+    c.put(c.mask(box(1837,225,1919,308)),dark)
+    c.put(c.mask(box(1844,232,1912,301)),(37,30,26))
+    c.put(c.mask(lambda p:p.poly([(1845,291),(1853,279),(1878,276),(1900,282),(1911,291),(1911,301),(1845,301)])),(165,126,65))
+    c.put(c.mask(lambda p:[p.line([(x,290),(x+5,300)],1.2) for x in range(1845,1907,5)]),HAY)
+    for xa,xb in ((1811,1840),(1916,1945)):
+        c.put(c.mask(box(xa,233,xb,306)),dark)
+        c.put(c.mask(box(xa+3,236,xb-3,303)),(161,76,51))
+        c.put(c.mask(lambda p:(p.rect(xa+3,238,xb-3,242),p.rect(xa+3,298,xb-3,302),p.line([(xa+4,242),(xb-4,298)],3))),cream)
+        machine_bolts(c,[(xa+6,241),(xa+6,299)],1.3)
+    c.put(c.mask(box(1838,225,1918,229)),cream)
+    c.put(c.mask(box(1838,303,1918,307)),cream)
+    # Overhead beam is carried on a bracket; cable does not float.
+    c.put(c.mask(lambda p:p.poly([(1864,221),(1864,210),(1890,210),(1890,214),(1958,214),(1958,222)])),TIMBER)
+    c.put(c.mask(box(1866,214,1957,217)),PLANK_LIGHT)
+    c.put(c.mask(lambda p:p.line([(1888,222),(1906,222),(1888,244)],4)),TIMBER)
+    machine_panel(c,1940,217,1956,229,STEEL_DARK)
+    c.put(c.mask(lambda p:p.ellipse(1948,233,7)),MACHINE_INK)
+    c.put(c.mask(lambda p:p.ring(1948,233,5,2)),STEEL_LIGHT)
+    rope_line(c,[(1948,238),(1948,330)],1.6)
+    c.put(c.mask(lambda p:p.line([(1948,330),(1948,337),(1953,340),(1957,337),(1957,334)],2.5)),STEEL_DARK)
     # White trim: the barn's X-braced doors either side of the real door.
     for xa in (1770, 1960):
         c.put(c.mask(lambda p: (p.rect(xa, 520, xa + 80, 524), p.rect(xa, g - 4, xa + 80, g), p.rect(xa, 520, xa + 4, g), p.rect(xa + 76, 520, xa + 80, g),
                                 p.line([(xa, 520), (xa + 80, g)], 3), p.line([(xa + 80, 520), (xa, g)], 3))), (232, 222, 200))
+    # Give the closed stable doors proper hinges and latch plates.
+    for xa in (1770,1960):
+        for y in (534,g-14):
+            c.put(c.mask(box(xa+3,y,xa+19,y+4)),STEEL_DARK)
+            machine_bolts(c,[(xa+6,y+2),(xa+16,y+2)],1.1)
+        c.put(c.mask(box(xa+59,g-51,xa+70,g-45)),STEEL_DARK)
+        c.put(c.mask(lambda p:p.ring(xa+65,g-47,3,1.3)),STEEL_LIGHT)
     door_surround(c, 1880, 1928, g)
     for cx in (1700,2056):
         shop_window(c,k,cx,376,40,46,("barn_w",cx),trim=cream,lit=.18)
     signboard(c,1728,446,2080,482,dark,cream,"livery_sign",accent=None)
     porch(c, k, 1664, 2096, PORCH, g, [1670, 1760, 2000, 2090], "livery")
     hitching_rail(c, 1738, 1850, g - 26, g)
-    # A saddle on the rail by the door; a horseshoe over it.
-    c.put(c.mask(lambda p: p.rect(1700, g - 40, 1760, g - 36)), TIMBER)
-    c.put(c.mask(lambda p: p.poly([(1708, g - 40), (1752, g - 40), (1744, g - 56), (1716, g - 56)])), (120, 66, 38))
+    # Tack rack with a recognizable saddle (horn, cantle, skirts, stirrup).
+    c.put(c.mask(box(1699,g-35,1756,g-30)),TIMBER)
+    for x in (1705,1750):
+        c.put(c.mask(box(x-2,g-30,x+2,g)),TIMBER)
+    saddle=[(1708,g-38),(1709,g-56),(1717,g-59),(1726,g-51),(1738,g-50),
+            (1742,g-58),(1747,g-58),(1748,g-50),(1752,g-39),(1748,g-31),(1729,g-36),(1715,g-31)]
+    c.put(c.mask(lambda p:p.poly(saddle)),(66,39,27))
+    c.put(c.mask(lambda p:p.poly([(1711,g-39),(1712,g-54),(1717,g-55),(1727,g-47),(1740,g-47),(1744,g-55),(1746,g-49),(1748,g-40),(1745,g-34),(1728,g-39),(1716,g-34)])),(150,83,44))
+    c.put(c.mask(lambda p:p.line([(1727,g-42),(1731,g-20)],3)),(91,55,35))
+    c.put(c.mask(lambda p:p.ring(1731,g-16,4.5,1.8)),STEEL_LIGHT)
+    c.put(c.mask(lambda p:p.line([(1712,g-43),(1728,g-40),(1745,g-43)],1.2)),(208,143,80))
     # Horseshoe emblem with visible open ends and nail holes.
     shoe=c.mask(lambda p: p.ring(1904,398,22,6))*c.mask(box(1876,392,1932,426))
     c.put(shoe,STEEL_DARK)
@@ -842,6 +1005,17 @@ def assay_front(c, k):
     c.put(c.mask(lambda p: p.line([(x0,top),(x0+80,top),(x0+80,top-20),(cx-60,top-20),(cx-60,top-40),(cx+60,top-40),(cx+60,top-20),(x1-80,top-20),(x1-80,top),(x1,top)],6)),rim)
     c.put(c.mask(box(x0+4,584,x1-4,g)),dark)
     c.put(c.mask(lambda p: [p.rect(x,586,x+28,g-2) for x in np.arange(x0+5,x1-25,30)]),mix(ADOBE,(151,125,92),.6))
+    # Stone piers, adobe courses and a recessed decorative frieze.
+    for x in (2163,2633):
+        c.put(c.mask(box(x-8,top+42,x+8,g-23)),dark)
+        c.put(c.mask(box(x-5,top+44,x+5,g-25)),(202,158,110))
+        for y in range(top+48,g-25,28):
+            c.put(c.mask(box(x-6,y,x+6,y+1.6)),dark,.75)
+    c.put(c.mask(box(2176,top+52,2620,top+56)),dark)
+    c.put(c.mask(box(2176,top+52,2620,top+53.5)),rim)
+    for x in range(2182,2616,26):
+        if abs(x-cx)>45:
+            c.put(c.mask(lambda p:p.poly([(x,top+68),(x+5,top+62),(x+10,top+68),(x+5,top+74)])),(163,115,74))
     # A copper sunburst medallion under the stepped parapet.
     c.put(c.mask(lambda p: p.ellipse(cx,335,32)),dark)
     c.put(c.mask(lambda p: p.ring(cx,335,29,3)),rim)
@@ -851,14 +1025,38 @@ def assay_front(c, k):
     for cx_ in (2240, 2560):
         shop_window(c,k,cx_,348,54,74,("assay_w",cx_),trim=rim,lit=.22,arch=True)
     shop_window(c,k,2430,520,130,64,"assay_low",trim=rim,display=True)
-    # The balance in the window.
-    brass=(224,180,86)
-    c.put(c.mask(lambda p: (p.rect(2428,538,2432,578),p.rect(2418,576,2442,580),p.line([(2397,543),(2463,538)],2.8))),brass)
-    c.put(c.mask(lambda p: [p.line([(x,y),(x-9,565),(x+9,565),(x,y)],1.2) for x,y in ((2398,543),(2462,538))]),brass)
-    c.put(c.mask(lambda p: [p.ellipse(x,566,10,3) for x in (2398,2462)]),brass)
+    # The brass assay balance has a fixed pivot, two hanging pans and
+    # sample ore/weights. It sits on the shop window's display shelf.
+    brass=(224,180,86); shadow=(104,74,38)
+    c.put(c.mask(box(2371,577,2490,581)),PLANK_DARK)
+    c.put(c.mask(lambda p:p.poly([(2414,575),(2419,570),(2425,570),(2425,541),(2419,538),(2430,532),(2441,538),(2435,541),(2435,570),(2441,570),(2446,575)])),shadow)
+    c.put(c.mask(box(2428,541,2432,572)),brass)
+    c.put(c.mask(box(2418,574,2442,577)),brass)
+    c.put(c.mask(lambda p:p.line([(2389,543),(2430,539),(2470,535)],3.2)),brass)
+    c.put(c.mask(lambda p:p.ellipse(2430,539,3)),shadow)
+    c.put(c.mask(lambda p:p.ellipse(2430,539,1.5)),rim)
+    for x,y in ((2389,543),(2470,535)):
+        pan=y+24
+        c.put(c.mask(lambda p:p.line([(x-10,pan),(x,y),(x+10,pan)],1.1)),brass)
+        c.put(c.mask(lambda p:p.ellipse(x,pan,11,4)),shadow)
+        c.put(c.mask(lambda p:p.ellipse(x,pan-1,10,2)),brass)
+    c.put(c.mask(lambda p:p.poly([(2382,566),(2384,560),(2388,557),(2393,559),(2396,565)])),(143,157,148))
+    c.put(c.mask(box(2466,553,2474,558)),STEEL_DARK)
+    c.put(c.mask(box(2468,551,2472,553)),STEEL_LIGHT)
+    # Small specimen vials and a lockable ingot box beneath the scale.
+    for x in (2370,2378,2480):
+        c.put(c.mask(box(x,569,x+5,577)),(138,177,170))
+        c.put(c.mask(box(x,568,x+5,570)),shadow)
+    # Frame mullions are in front of the display.
+    c.put(c.mask(lambda p:[p.rect(x,520,x+1.5,584) for x in (2365+130/3,2365+260/3)]),scale(rim,.78))
     door_surround(c, 2296, 2336, g, 92)
-    c.put(c.mask(box(2300, g - 86, 2332, g)), (96, 62, 42))
+    k.door(2316,32,86,(96,62,42),arch=False,step=False,glass_lit=.18,tag='assay_door')
+    machine_panel(c,2310,530,2322,539,STEEL_DARK)
+    c.put(c.mask(box(2312,532,2320,534)),(119,197,182))
     dish(c, 2580, top - 40, 16, "assay")
+    # Antenna's mast and cable connect to the building rather than floating.
+    pipe(c,[(2580,252),(2580,281),(2607,281),(2607,314)],1.9,STEEL_DARK)
+    machine_panel(c,2597,314,2617,333,(106,119,115))
     porch(c, k, 2160, 2592, PORCH, g, [2166, 2290, 2460, 2586], "assay")
     crate(c, 2180, g - 24, 2210, g, PLANK_LIGHT)
     c.put(c.mask(lambda p: [p.ellipse(2190 + i * 8, g - 30 - (i % 2) * 5, 5, 4) for i in range(3)]), (110, 120, 128), 0.85)
