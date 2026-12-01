@@ -524,9 +524,9 @@ def _smooth_head_surface(ctx: Ctx, pt: Paint, skin: str) -> None:
         f = (y-hd.top)/hh
         side = abs(view.s)
         ef = ctx.fig.face['eye_f']
-        edge = interp_knots(f, ((0., -55.), (.24, -57.), (ef, -52.+2.*(face.orbit_depth-1.)),
-                               (ef+.11, -53.-5.*face.cheekbones),
-                               (.72, -42.+10.*side+5.*face.cheekbones),
+        edge = interp_knots(f, ((0., -55.), (.24, -57.), (ef-.01, -53.+1.6*(face.orbit_depth-1.)),
+                               (ef+.07, -51.-3.2*face.cheekbones-.9*(face.orbit_depth-1.)),
+                               (.72, -42.+10.*side+4.2*face.cheekbones),
                                (.86, -42.+7.*side), (1., -54.)))
         return edge - rim - wrap180(a+view.yaw)
     # Two connected tones describe the rounded head; the outer tone is
@@ -1968,11 +1968,11 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression) -> Dict[str, object]:
         if shape not in ("downturned", "upturned"):
             tilt = eh * {"almond": -.075, "round": -.025, "hooded": -.04,
                          "narrow": -.055}.get(shape, -.04)
-        eh *= 1.15
+        eh *= 1.11
         # Round eyes are more open than almonds, but should not become
         # oversized vertical ovals when the head turns into profile.
-        top_lift *= {"hooded": 1.10, "narrow": 1.15, "round": 1.18}.get(shape, 1.28)
-        bot *= {"hooded": 1.32, "narrow": 1.23, "round": 1.23}.get(shape, 1.39)
+        top_lift *= {"hooded": 1.08, "narrow": 1.13, "round": 1.12}.get(shape, 1.24)
+        bot *= {"hooded": 1.26, "narrow": 1.20, "round": 1.14}.get(shape, 1.31)
         # Actual width after the inner-corner limit; the iris must use this
         # rather than the requested (possibly clamped) aperture width.
         ew = 2.*r*math.radians(d)
@@ -2186,7 +2186,7 @@ def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, 
     # Author the iris on the same angular/height domain as the aperture.
     # Keep a readable iris but leave sclera beside it, especially in
     # rounded eyes. The pupil and iris share the same projected surface.
-    scale = {'round': .96, 'narrow': 1.08}.get(g['shape'], 1.10)
+    scale = {'round': .90, 'narrow': 1.05}.get(g['shape'], 1.07)
     ry = min(.33*g['ew'], eh * fig.face['iris'] * scale)
     da = abs(g['outer'][0]-g['inner'][0])*ry/g['ew']
     def disk(scale=1., offset=(0.,0.), n=24):
@@ -2196,8 +2196,8 @@ def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, 
     iris = fig.spec.palette.eyes
     clipped(disk(), shade(iris,.48))
     clipped(disk(.83), iris)
-    clipped(disk(.61,(.05,.17)), light(iris,.19))
-    clipped(disk(.49*e.pupil), '#211b19')
+    clipped(disk(.58,(.04,.15)), light(iris,.18))
+    clipped(disk(.46*e.pupil), '#211b19')
     # A small clipped reflection, not an unbounded dot outside the lids.
     clipped(disk(.17,(-.24,-.27),16), '#fff8ee')
     lo, hi = _visible_eye_span(ctx,g)
@@ -2322,10 +2322,10 @@ def _smooth_brow_landmarks(fig: Figure, g: Dict[str, object], sgn: float,
     hh = fig.hh
     inward = -sgn
     span = abs(g['inner'][0]-g['outer'][0])
-    start = g['inner'][0] + inward*.035*span
-    end = g['outer'][0] - inward*.10*span
+    start = g['inner'][0] + inward*.055*span
+    end = g['outer'][0] - inward*.13*span
     neutral = _eye_geometry(fig,sgn,Expression())
-    base = min(fig.fy(fig.face['brow_f']), neutral['top'][1]-.030*hh)
+    base = min(fig.fy(fig.face['brow_f']), neutral['top'][1]-.036*hh)
     kind = fig.spec.face.brow
     result = []
     for i in range(17):
@@ -2341,8 +2341,8 @@ def _smooth_brow_landmarks(fig: Figure, g: Dict[str, object], sgn: float,
             dy = -.015*math.sin(math.pi*u) + .010*smoothstep(.70,1.,u)
         else:
             dy = -.009*math.sin(math.pi*u) + .008*smoothstep(.72,1.,u)
-        dy -= .050*(e.brow_raise + e.brow_inner*(1.-u) + e.brow_outer*u)
-        a += inward * max(0.,-e.brow_inner) * 1.7 * (1.-u)**2
+        dy -= .047*(e.brow_raise + e.brow_inner*(1.-u) + e.brow_outer*u)
+        a += inward * max(0.,-e.brow_inner) * 1.45 * (1.-u)**2
         result.append((a,base+hh*dy))
     return result
 
@@ -2368,7 +2368,7 @@ def _smooth_brow_ribbons(ctx: Ctx, g: Dict[str, object], landmarks: Sequence[Poi
                 polys.append(top+bottom[::-1])
             top,bottom=[],[]
             continue
-        envelope = (lerp(.42,.04,u) + (1.-lerp(.42,.04,u))*math.sin(math.pi*u)**.8)
+        envelope = (lerp(.34,.02,u) + (1.-lerp(.34,.02,u))*math.sin(math.pi*u)**.86)
         h = width*.5*envelope*smoothstep(.12,.38,facing)
         top.append(ctx.p(_eye_point(fig,g,a,y-h,.025)))
         bottom.append(ctx.p(_eye_point(fig,g,a,y+h,.025)))

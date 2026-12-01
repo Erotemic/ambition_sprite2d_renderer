@@ -387,26 +387,27 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
         v += (0.018 if smooth else 0.026) * s.face.chin * gauss(f, 0.925, 0.045) * gauss(al, 0.0, 22.0)
         v += (0.006 if smooth else 0.010) * gauss(f, 0.55, 0.06) * (gauss(al, 48.0, 18.0) + gauss(al, -48.0, 18.0))
         if smooth:
-            # Model the brow ridge, orbit and cheekbone on the same surface.
-            # Keep the relief inside the facial region, away from the nape.
+            # Model the brow ridge, orbit and cheekbone as one continuous
+            # facial mass. Avoid an isolated brow lump followed by a divot
+            # at the eye; the brow should read as a gentle shelf and the
+            # orbit as a broad hollow supported by lid and cheek fullness.
             eye_a = a['eye_alpha']
-            # Recess the orbits laterally, not across the glabella. The
-            # old overlapping positive brow and negative socket terms made
-            # a sharp bump/notch in the sagittal forehead contour. A broad
-            # shallow depression gives depth without cutting a hole in it.
             lateral = smoothstep(5., 17., abs(al)) * (1.-smoothstep(51., 77., abs(al)))
             orbit = (gauss(al, eye_a, 18.) + gauss(al, -eye_a, 18.)) * lateral
             cheek = gauss(al, 43., 22.) + gauss(al, -43., 22.)
             temple = gauss(al, 64., 18.) + gauss(al, -64., 18.)
-            strength = .75 + .25 * sculpt
+            midline = gauss(al, 0., 20.)
+            strength = .68 + .22 * sculpt
             cheek_f = _midface_height(.575, s.face.facial_length)
             hollow_f = _midface_height(.72, s.face.facial_length)
             v += strength * (
-                .004 * gauss(f, a['brow_f']-.027, .090) * orbit
-                - .011 * s.face.orbit_depth * gauss(f, a['eye_f']+.006, .082) * orbit
-                + (.014 + .006*s.face.cheekbones) * gauss(f, cheek_f, .083) * cheek
-                - .008 * gauss(f, a['brow_f']+.02, .140) * temple
-                - (.009 + .008*s.face.cheekbones) * gauss(f, hollow_f, .090) * cheek
+                .005 * gauss(f, a['brow_f']-.025, .100) * orbit
+                + .004 * gauss(f, a['brow_f']+.004, .055) * midline
+                - (.010 + .004*s.face.orbit_depth) * gauss(f, a['eye_f']+.006, .086) * orbit
+                + .0045 * gauss(f, a['eye_f']+.034, .034) * orbit
+                + (.015 + .007*s.face.cheekbones) * gauss(f, cheek_f, .087) * cheek
+                - .006 * gauss(f, a['brow_f']+.032, .150) * temple
+                - (.008 + .007*s.face.cheekbones) * gauss(f, hollow_f, .095) * cheek
             )
         elif sculpt:
             # A shallow orbit and cheekbone are relief on the same head
