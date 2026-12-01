@@ -35,7 +35,7 @@ import numpy as np
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 from .eureka_props import (BRICK, COPPER, IRON, IRON_LIGHT, OAK, OAK_DARK, PAL, SANDSTONE, SANDSTONE_DARK, Batch, arc, ashlar, bolt_points,
-                           edge_line, tesla_coil)
+                           edge_line, tesla_coil, obs_paint, obs_rect, obs_text)
 
 STREET, WALK = 768, 576
 WALK_X1 = 576
@@ -214,6 +214,41 @@ def lab_front(c, k):
     for _ in range(3):
         arc(c, bolt_points(rng, (x0 + 330, top - 176), (x0 + 330 + rng.uniform(-90, 90), top - 260), n=8, jag=10), width=1.6)
     east_hall_steps(c)
+    # Local facade detailing leaves the roof silhouette, staircase and doors intact.
+    def finish(p):
+        dark=(76,54,47); iron=(53,63,72); silver=(167,181,188); cream=(225,205,159)
+        for xx in (x0+30,x0+210,x0+300,x0+380):
+            cx=xx+20; y=top+50
+            # Brick voussoirs aligned with the existing arched openings.
+            for t in np.linspace(0,math.pi,11):
+                a=(cx+21*math.cos(t),y+20-21*math.sin(t))
+                b=(cx+25*math.cos(t),y+20-25*math.sin(t))
+                p.line([a,b],dark,1)
+            p.line([(xx-4,y+69),(xx+44,y+69)],cream,1.3)
+        # Enamel nameplate and the building's high-voltage insignia.
+        mid=(d0+d1)/2
+        p.box((mid,top+28),57,15,(43,58,66),dark,1.25,r=2)
+        p.line([(mid-52,top+16),(mid+52,top+16)],(185,150,94),1)
+        obs_text(p,'TEZLA',mid,top+19,8,cream,center=True)
+        obs_text(p,'LABORATORIES',mid,top+31,5.2,cream,center=True)
+        for xx in (mid-53,mid+53): p.disk((xx,top+28),1.4,silver,dark,.65)
+        # Hinged door hardware and recessed mail / notice slot.
+        for xx in (d0+2,d1-2):
+            for yy in (STREET-91,STREET-16):
+                obs_rect(p,xx-1.2,yy,xx+1.2,yy+5,(177,143,86),dark,.55)
+        for xx in (mid-8,mid+8):
+            p.line([(xx,STREET-49),(xx,STREET-39)],(199,165,104),1.6)
+        # A wall-mounted utility box adjacent to the doorway, not a platform.
+        xx=d1+16; yy=STREET-75
+        p.box((xx,yy),8,11,iron,dark,1,r=1)
+        p.disk((xx,yy-3),2,(209,166,79),None)
+        p.line([(xx,yy+11),(xx,STREET-8)],iron,2)
+        # Standing seam fasteners and a complete pair of rooftop mount shoes.
+        for xx in range(x0+12,x1-10,22): p.disk((xx,top+1),1.1,dark,None)
+        for dx in (-25,18):
+            p.line([(x0+330+dx,top-40),(x0+330+dx,top-25)],iron,4)
+            p.line([(x0+330+dx-2,top-39),(x0+330+dx-2,top-28)],silver,.9)
+    obs_paint(c,(x0-6,top-55,x1+6,STREET),finish,preserve_alpha=True)
 
 
 #: The gate court's numbers (`make_specs.py` `court`): its floor, the

@@ -204,7 +204,11 @@ def patent_front(c, k):
     # The mansard and its dormers, behind the gable.
     roof = c.mask(lambda p: p.poly([(x0 - 6, PO_CORNICE), (x1 + 6, PO_CORNICE), (x1 - 14, PO_CORNICE - 52), (x0 + 14, PO_CORNICE - 52)]))
     c.put(roof, COPPER)
-    k._tiles(roof, x0 - 6, x1 + 6, PO_CORNICE - 52, PO_CORNICE, COPPER, "slate", "po_roof")
+    # Standing-seam copper panels follow the roof's original outline.
+    seam = (c.x - x0 + 4) % 12.0
+    c.tone(roof * np.clip((seam - 6) / 6, -1, 1), -.09)
+    c.put(roof * (seam < .9), COPPER_DARK, .85)
+    c.put(roof * ((seam >= .9) & (seam < 1.7)), (166, 196, 160), .85)
     c.tone(roof * np.clip((PO_CORNICE - c.y) / 52, 0, 1), 0.12)
     c.put(c.mask(box(x0 + 14, PO_CORNICE - 55, x1 - 14, PO_CORNICE - 51)), COPPER_DARK)
     for dx in (712, 856, 928):
@@ -269,6 +273,9 @@ def patent_front(c, k):
     # Bollards and a bicycle stand on the street, by the arcade.
     for bx in (692, 968):
         c.put(c.mask(lambda p: (p.rect(bx - 3, STREET - 20, bx + 3, STREET), p.ellipse(bx, STREET - 20, 3))), PAL["iron"])
+
+    obs_paint(c, (PO_X0 - 14, PO_CORNICE - 100, PO_X1 + 14, STREET),
+              patent_facade_detail, preserve_alpha=True)
 
 
 # ---------------------------------------------------------------------------
@@ -677,156 +684,452 @@ GALLERY_X0, GALLERY = 768, 400
 WAINSCOT = 446
 
 
-def patent_room(c, k):
-    """The Patent Office (Third Class) inside: oak panelling under sage
-    plaster, a tall window, the wall clock, the clerk's chalkboard, the
-    pigeonholes over the counter, the card cabinet and the archive gallery
-    with its shelf of patent models."""
-    x0, x1 = 16, 1008
-    g = PO_FLOOR
-    k.ground = g
-    k.wall(x0, PO_CEILING, x1, WAINSCOT, SAGE, "plaster", tag="po_in_wall")
-    panels(c, x0, WAINSCOT, x1, g, OAK, 12, "po_wainscot")
-    c.put(c.mask(box(x0, WAINSCOT - 3, x1, WAINSCOT + 3)), OAK_DARK)
-    c.put(c.mask(box(x0, PO_CEILING + 40, x1, PO_CEILING + 44)), OAK)
-    # A coffered ceiling: beams across.
-    c.put(c.mask(box(x0, PO_CEILING, x1, PO_CEILING + 14)), OAK_DARK)
-    c.put(c.mask(lambda p: [p.rect(x, PO_CEILING, x + 12, PO_CEILING + 22) for x in np.arange(x0 + 60, x1, 160)]), OAK_DARK)
-    # The door out (its zone x 40..88, 96 tall): a frame and a transom.
-    c.put(c.mask(box(32, g - 112, 96, g)), OAK_DARK)
-    c.put(c.mask(box(36, g - 110, 92, g - 98)), PAPER_OLD)
-    k.glass(c.mask(box(38, g - 108, 90, g - 100)), 0.0, g - 108, g - 100, "po_transom")
-    # The hat stand, a bowler on it.
-    hx = 128
-    c.put(c.mask(lambda p: (p.rect(hx - 1.4, g - 120, hx + 1.4, g), p.line([(hx - 14, g), (hx, g - 12), (hx + 14, g)], 2))), OAK_DARK)
-    c.put(c.mask(lambda p: [p.line([(hx, g - 116), (hx + s * 9, g - 124)], 1.6) for s in (-1, 1)]), OAK_DARK)
-    c.put(c.mask(lambda p: (p.ellipse(hx + 8, g - 126, 8, 7), p.ellipse(hx + 8, g - 121, 12, 2.4))), (36, 34, 36))
-    c.put(c.mask(box(hx - 2, g - 98, hx + 10, g - 60)), (70, 64, 60))  # a coat
-    # The tall window on the town.
-    k.window(220, 120, 64, 190, "arch", lit=0.0, frame=PAL["trim"], tag="po_in_window")
-    # The wall clock with its pendulum.
-    cx, cy = 316, 118
-    c.put(c.mask(box(cx - 14, cy, cx + 14, cy + 86)), OAK)
-    c.put(c.mask(lambda p: p.ellipse(cx, cy, 18)), OAK_DARK)
-    c.put(c.mask(lambda p: p.ellipse(cx, cy, 15)), (246, 242, 230))
-    c.put(c.mask(lambda p: [p.ellipse(cx + 12 * math.cos(a), cy + 12 * math.sin(a), 0.9) for a in np.linspace(0, math.tau, 13)[:-1]]), NAVY)
-    c.put(c.mask(lambda p: (p.line([(cx, cy), (cx + 7, cy - 4)], 1.4), p.line([(cx, cy), (cx - 2, cy - 11)], 1.0))), NAVY)
-    k.glass(c.mask(box(cx - 10, cy + 22, cx + 10, cy + 80)), 0.0, cy + 22, cy + 80, "po_clock_case")
-    c.put(c.mask(lambda p: (p.line([(cx, cy + 22), (cx + 4, cy + 66)], 0.8), p.ellipse(cx + 4.4, cy + 69, 4.4))), BRASS)
-    # The clerk's chalkboard: a train struck by lightning at both ends, a
-    # light cone, and a clock running slow.
-    bx0, by0, bx1, by1 = 340, 210, 470, 320
-    c.put(c.mask(box(bx0 - 4, by0 - 4, bx1 + 4, by1 + 6)), OAK)
-    board = c.mask(box(bx0, by0, bx1, by1))
-    c.put(board, BOARD)
-    c.tone(board * (c.noise("po_chalk_smudge", 8, 6, 3) - 0.5), 0.35)
-    ty = by0 + 42
-    c.put(c.mask(lambda p: (p.line([(bx0 + 10, ty), (bx0 + 70, ty), (bx0 + 70, ty - 12), (bx0 + 10, ty - 12), (bx0 + 10, ty)], 0.8),
-                            [p.ring(x, ty + 3, 3, 0.7) for x in (bx0 + 20, bx0 + 34, bx0 + 46, bx0 + 60)],
-                            p.line([(bx0 + 4, ty + 6), (bx0 + 78, ty + 6)], 0.6),
-                            p.line([(bx0 + 6, by0 + 6), (bx0 + 12, by0 + 18), (bx0 + 8, by0 + 18), (bx0 + 13, ty - 13)], 0.8),
-                            p.line([(bx0 + 74, by0 + 6), (bx0 + 68, by0 + 18), (bx0 + 72, by0 + 18), (bx0 + 67, ty - 13)], 0.8))), CHALK, 0.85)
-    lx, ly = bx0 + 104, by0 + 50
-    c.put(c.mask(lambda p: (p.line([(lx - 18, ly - 26), (lx + 18, ly + 26)], 0.7), p.line([(lx + 18, ly - 26), (lx - 18, ly + 26)], 0.7),
-                            p.line([(lx, ly - 34), (lx, ly + 34)], 0.5))), CHALK, 0.85)
-    for yy in (ly - 26, ly + 26):
-        c.put(c.mask(lambda p: p.ellipse(lx, yy, 18, 3.6)) * (1 - c.mask(lambda p: p.ellipse(lx, yy, 17.2, 2.8))), CHALK, 0.85)
-    c.put(c.mask(lambda p: (p.ring(bx0 + 30, by1 - 22, 12, 0.7), p.line([(bx0 + 30, by1 - 22), (bx0 + 30, by1 - 31)], 0.7), p.line([(bx0 + 30, by1 - 22), (bx0 + 37, by1 - 20)], 0.7),
-                            p.line([(bx0 + 48, by1 - 22), (bx0 + 62, by1 - 22)], 0.7), p.line([(bx0 + 58, by1 - 25), (bx0 + 62, by1 - 22), (bx0 + 58, by1 - 19)], 0.7),
-                            p.ring(bx0 + 82, by1 - 22, 14, 0.7), p.line([(bx0 + 82, by1 - 22), (bx0 + 82, by1 - 32)], 0.7))), CHALK, 0.85)
-    c.put(c.mask(box(bx0, by1, bx1, by1 + 4)), OAK_LIGHT)
-    c.put(c.mask(box(bx0 + 20, by1 - 1.5, bx0 + 28, by1 + 0.5)), CHALK)
-    # The pigeonholes over the counter, stuffed with applications.
-    px0, py0, px1, py1 = COUNTER_X0, 96, COUNTER_X1 + 20, 404
-    c.put(c.mask(box(px0 - 6, py0 - 8, px1 + 6, py1 + 4)), OAK_DARK)
-    rng = c.rand("pigeonholes")
-    cw, ch = 26.0, 28.0
-    b = Batch(c)
-    for yy in np.arange(py0, py1 - ch + 1, ch):
-        for xx in np.arange(px0, px1 - cw + 1, cw):
-            b.add(scale(OAK_DARK, 0.45), 1.0, box(xx + 1.6, yy + 1.6, xx + cw - 1.6, yy + ch - 1.6))
-            kind = rng.random()
-            floor_y = yy + ch - 1.6
-            if kind < 0.45:  # rolled applications, ends out, tied with ribbon
-                for i in range(rng.choice((1, 2, 3, 3))):
-                    ry = floor_y - 4.4 - i * 4.6
-                    x_end = xx + rng.uniform(4, 7)
-                    b.add(rng.choice((PAPER, PAPER_OLD)), 1.0, lambda p, ry=ry, x_end=x_end, xx=xx: p.rect(x_end, ry, xx + cw - 2.4, ry + 4.2))
-                    b.add(scale(PAPER_OLD, 0.78), 1.0, lambda p, ry=ry, x_end=x_end: p.ellipse(x_end, ry + 2.1, 1.6, 2.1))
-                    b.add(RIBBON, 1.0, lambda p, ry=ry, xx=xx: p.rect(xx + cw * 0.6, ry, xx + cw * 0.6 + 1.6, ry + 4.2))
-            elif kind < 0.85:  # a stack of folded papers
-                n = rng.choice((2, 3, 4, 5))
-                for i in range(n):
-                    sy = floor_y - (i + 1) * 2.6
-                    dx = rng.uniform(-1.5, 1.5)
-                    b.add(rng.choice((PAPER, PAPER_OLD, (222, 214, 236))), 1.0, lambda p, sy=sy, dx=dx, xx=xx: p.rect(xx + 3.5 + dx, sy, xx + cw - 3.5 + dx, sy + 2.2))
-                if rng.random() < 0.5:
-                    b.add(RIBBON, 1.0, lambda p, xx=xx, top=floor_y - n * 2.6, bot=floor_y: p.rect(xx + cw / 2 - 0.8, top, xx + cw / 2 + 0.8, bot))
-    b.draw()
-    c.put(c.mask(lambda p: ([p.rect(px0, y, px1, y + 1.6) for y in np.arange(py0, py1 + 1, ch)], [p.rect(x, py0, x + 1.6, py1) for x in np.arange(px0, px1 + 1, cw)])), OAK)
-    # The counter: panelled oak, its top the walk line, the
-    # clerk's things on it.
-    panels(c, COUNTER_X0, COUNTER_TOP, COUNTER_X1, g, OAK, 4, "po_counter")
-    edge_line(c, COUNTER_X0, COUNTER_X1, COUNTER_TOP, OAK_LIGHT, 6)
-    # A green-shaded lamp, the in and out trays, the stamp rack and the bell.
-    lx = 520
-    c.put(c.mask(lambda p: (p.rect(lx - 6, COUNTER_TOP - 3, lx + 6, COUNTER_TOP), p.rect(lx - 0.8, COUNTER_TOP - 22, lx + 0.8, COUNTER_TOP - 3))), BRASS)
-    c.put(c.mask(lambda p: p.poly([(lx - 13, COUNTER_TOP - 22), (lx + 13, COUNTER_TOP - 22), (lx + 9, COUNTER_TOP - 30), (lx - 9, COUNTER_TOP - 30)])), (40, 112, 70))
-    c.light(c.mask(lambda p: p.ellipse(lx, COUNTER_TOP - 14, 22, 10), blur=6), PAL["lamp"], 0.45)
-    for tx, stack in ((580, 4), (606, 9)):
-        c.put(c.mask(lambda p: (p.rect(tx - 10, COUNTER_TOP - 6, tx + 10, COUNTER_TOP), p.rect(tx - 10, COUNTER_TOP - 6 - stack, tx + 10, COUNTER_TOP - 6))), BRASS)
-        c.put(c.mask(box(tx - 9, COUNTER_TOP - 6 - stack + 0.8, tx + 9, COUNTER_TOP - 6)), PAPER)
-        c.put(c.mask(lambda p: [p.rect(tx - 9, y, tx + 9, y + 0.4) for y in np.arange(COUNTER_TOP - 6 - stack + 2, COUNTER_TOP - 6, 1.6)]), PAPER_OLD)
-    rx = 664
-    c.put(c.mask(lambda p: (p.rect(rx - 12, COUNTER_TOP - 3, rx + 12, COUNTER_TOP), p.rect(rx - 0.8, COUNTER_TOP - 18, rx + 0.8, COUNTER_TOP - 3), p.rect(rx - 12, COUNTER_TOP - 18, rx + 12, COUNTER_TOP - 16))), OAK_DARK)
-    for i, sx in enumerate(np.arange(rx - 10, rx + 11, 5)):
-        c.put(c.mask(lambda p: (p.ellipse(sx, COUNTER_TOP - 13, 1.6), p.rect(sx - 0.6, COUNTER_TOP - 12, sx + 0.6, COUNTER_TOP - 8), p.rect(sx - 2, COUNTER_TOP - 8, sx + 2, COUNTER_TOP - 6))), (RIBBON, (60, 70, 140), (40, 40, 44))[i % 3])
-    bx = 702
-    c.put(c.mask(lambda p: (p.rect(bx - 7, COUNTER_TOP - 2, bx + 7, COUNTER_TOP), p.ellipse(bx, COUNTER_TOP - 3, 5.5, 5), p.rect(bx - 0.6, COUNTER_TOP - 11, bx + 0.6, COUNTER_TOP - 7))), BRASS)
-    c.put(c.mask(lambda p: p.ellipse(bx - 2, COUNTER_TOP - 5, 1.6, 1.2)), (255, 240, 200), 0.7)
-    # The card cabinet: drawers with brass pulls, its top the walk line (y 480).
-    c.put(c.mask(box(CABINET_X0, CABINET_TOP, CABINET_X1, g)), OAK)
-    c.tone(c.mask(box(CABINET_X0, CABINET_TOP, CABINET_X1, g)) * (c.noise("po_cab", 6, 20, 2) - 0.5), 0.2)
-    b = Batch(c)
-    for yy in np.arange(CABINET_TOP + 8, g - 10, 15):
-        for xx in np.arange(CABINET_X0 + 4, CABINET_X1 - 18, 19):
-            b.add(mix(OAK, (255, 236, 200), 0.08), 1.0, box(xx, yy, xx + 17, yy + 13))
-            b.add(scale(OAK, 0.6), 1.0, box(xx, yy + 12, xx + 17, yy + 13))
-            b.add(PAPER, 1.0, box(xx + 5, yy + 3, xx + 12, yy + 6))
-            b.add(BRASS, 1.0, lambda p, xx=xx, yy=yy: p.ellipse(xx + 8.5, yy + 9, 2.2, 1.2))
-    b.draw()
-    c.put(c.mask(box(CABINET_X0, g - 10, CABINET_X1, g)), OAK_DARK)
-    edge_line(c, CABINET_X0, CABINET_X1, CABINET_TOP, OAK_LIGHT, 6)
-    # The archive gallery (y 400) on brackets, its rail behind the play,
-    # and over it the shelves of the archive to the ceiling.
-    b = Batch(c)
-    for sy in np.arange(PO_CEILING + 60, GALLERY - 10, 56):
-        b.add(OAK_DARK, 1.0, box(GALLERY_X0 + 10, sy, x1, sy + 5))
-        books(b, c.rand("archive", sy), GALLERY_X0 + 14, x1 - 14, sy, 30, 46, 7, 14)
-    b.draw()
-    # The display case gives each model a dark background.
-    my = GALLERY - 46
-    c.put(c.mask(box(GALLERY_X0 + 10, my - 64, x1 - 10, my + 6)), OAK_DARK)
-    c.put(c.mask(box(GALLERY_X0 + 14, my - 60, x1 - 14, my)), BOARD)
-    c.put(c.mask(box(GALLERY_X0 + 20, my, GALLERY_X0 + 210, my + 5)), OAK_LIGHT)
-    wx, wy = GALLERY_X0 + 50, my - 22  # the wheel that would turn for ever
-    c.put(c.mask(lambda p: (p.ring(wx, wy, 18, 1.4), [p.line([(wx, wy), (wx + 18 * math.cos(a), wy + 18 * math.sin(a))], 0.8) for a in np.linspace(0, math.tau, 9)[:-1]], p.poly([(wx - 2, wy), (wx + 2, wy), (wx + 6, my), (wx - 6, my)]))), BRASS)
-    c.put(c.mask(lambda p: [p.ellipse(wx + 18 * math.cos(a), wy + 18 * math.sin(a), 2.6) for a in np.linspace(0, math.tau, 9)[:-1]]), (80, 82, 90))
-    fx, fy = GALLERY_X0 + 120, my - 26  # a flying machine
-    c.put(c.mask(lambda p: (p.rect(fx - 22, fy - 1, fx + 22, fy + 1), p.rect(fx - 22, fy + 9, fx + 22, fy + 11), [p.rect(x - 0.4, fy, x + 0.4, fy + 10) for x in (fx - 18, fx - 6, fx + 6, fx + 18)], p.line([(fx + 22, fy + 5), (fx + 34, fy + 5)], 0.8), p.rect(fx + 32, fy + 1, fx + 35, fy + 9))), PAPER_OLD)
-    c.put(c.mask(lambda p: p.line([(fx, fy + 11), (fx, my)], 0.6)), OAK_DARK)
-    bulb(c, GALLERY_X0 + 180, my - 20, 8.0, (255, 236, 170), 1.2)
-    c.light(c.mask(lambda p: p.ellipse(GALLERY_X0 + 180, my - 20, 14), blur=6), PAL["lamp"], 0.35)
-    c.put(c.mask(box(GALLERY_X0 + 172, my - 6, GALLERY_X0 + 188, my)), OAK_DARK)
-    # The rail starts clear of the ladder at the west end.
-    edge_line(c, GALLERY_X0, x1, GALLERY, OAK_LIGHT, 8)
-    rail_start = GALLERY_X0 + 40
-    c.put(c.mask(lambda p: [p.poly([(x, GALLERY + 8), (x + 4, GALLERY + 8), (x + 2, GALLERY + 28)]) for x in np.arange(rail_start + 10, x1, 60)]), OAK_DARK)
-    rail = c.mask(lambda p: (p.rect(rail_start, GALLERY - 30, x1, GALLERY - 28), [p.rect(x, GALLERY - 30, x + 1.2, GALLERY) for x in np.arange(rail_start, x1, 10)]))
-    c.put(rail, BRASS, 0.8)
-    # The lamps.
-    for lx in (430, 620, 900):
-        pendant(c, lx, PO_CEILING + 14, 50 if lx != 900 else 30)
+# Patent office finish: an orthographic, timber-and-brass visual vocabulary.
+# All model and cabinet coordinates live in the room rather than the atlas.
+PO_INK = (55, 43, 35)
+PO_WALNUT = (93, 62, 43)
+PO_OAK = (143, 99, 63)
+PO_HONEY = (198, 153, 101)
+PO_GILT = (222, 185, 109)
+PO_BRONZE = (145, 104, 52)
+PO_IVORY = (244, 232, 199)
+PO_RECESS = (57, 47, 39)
+PO_GREEN = (46, 76, 65)
+
+
+def patent_facade_detail(p):
+    """Moulded masonry, leaded windows, and the clerk's official seal."""
+    x0,x1=PO_X0,PO_X1
+    stone_hi=(248,232,196); stone_mid=(219,195,153); stone_sh=(151,128,98)
+    dark=(79,75,62)
+    # A real entablature: separate fascia, dentils and shadowed bed moulding.
+    for y,h,clr in ((PO_CORNICE-1,2,stone_hi),(PO_CORNICE+2,3,stone_mid),
+                    (PO_CORNICE+6,2,stone_sh),(PO_ARCADE-6,2,stone_hi),
+                    (PO_ARCADE-3,2,stone_sh),(PO_FIRST-4,1.5,stone_hi),
+                    (PO_FIRST-1.4,1.2,stone_sh)):
+        obs_rect(p,x0-3,y,x1+3,y+h,clr)
+    for x in (x0+5,x1-5):
+        obs_rect(p,x-3,PO_CORNICE+15,x+3,PO_ARCADE-12,stone_mid)
+        p.line([(x-2,PO_CORNICE+16),(x-2,PO_ARCADE-14)],stone_hi,1.3)
+        for y in (PO_CORNICE+15,PO_FIRST+2,PO_ARCADE-12):
+            obs_rect(p,x-5,y,x+5,y+4,stone_hi,stone_sh,.6)
+    for x in (712,856,928):
+        yy=PO_CORNICE-46
+        p.line([(x-14,yy+14),(x,yy),(x+14,yy+14)],stone_sh,2.2)
+        p.line([(x-14,yy+12),(x,yy-1),(x+14,yy+12)],stone_hi,1.5)
+        obs_rect(p,x-12,PO_CORNICE-9,x+12,PO_CORNICE-6,stone_hi,stone_sh,.7)
+    # Inset shutters, hinge plates, additional lower sash divisions and lintels.
+    for cx in (712,PATENT_DOOR,856,928):
+        for yy,h in ((PO_FIRST+22,58),(PO_SECOND+26,54)):
+            obs_rect(p,cx-17,yy-6,cx+17,yy-3,stone_mid,stone_sh,.65)
+            p.line([(cx-16,yy-6),(cx+16,yy-6)],stone_hi,1.4)
+            p.line([(cx-12,yy+h*.70),(cx+12,yy+h*.70)],(216,218,200),.9)
+            for sx in (cx-21,cx+21):
+                p.line([(sx-5,yy+2),(sx-5,yy+h-2)],(153,169,129),.85)
+                p.line([(sx+5,yy+2),(sx+5,yy+h-2)],(52,91,80),.9)
+                for y in (yy+7,yy+h-8):
+                    obs_rect(p,sx-3,y,sx+3,y+1.7,(72,77,62))
+                    p.disk((sx,y+.8),.55,PO_GILT,None)
+        # Stone arch voussoirs, piers and impost blocks. Retain the open door.
+        cy=PO_ARCADE+40
+        for a in np.linspace(math.pi,math.tau,13):
+            p.line([(cx+26*math.cos(a),cy+26*math.sin(a)),
+                    (cx+30*math.cos(a),cy+30*math.sin(a))],stone_sh,.8)
+        for side in (-1,1):
+            xx=cx+side*28
+            p.line([(xx,cy),(xx,STREET-3)],stone_sh,1)
+            obs_rect(p,xx-3,cy-1,xx+3,cy+4,stone_hi,stone_sh,.6)
+            for y in range(cy+10,STREET-5,16):
+                p.line([(xx-1.8,y),(xx+1.8,y)],stone_sh,.7)
+        if cx!=PATENT_DOOR:
+            # Glazing is divided into smaller leaded panes, not flat blue slabs.
+            for y in (PO_ARCADE+85,PO_ARCADE+105):
+                p.line([(cx-16,y),(cx+16,y)],(205,211,194),1)
+            p.line([(cx-8,PO_ARCADE+50),(cx-8,PO_ARCADE+117)],(199,207,190),.65)
+            p.line([(cx+8,PO_ARCADE+50),(cx+8,PO_ARCADE+117)],(199,207,190),.65)
+    # Gable clock: a cast brass bezel, minute ticks and a clear pair of hands.
+    cx,cy=PATENT_DOOR,PO_CORNICE-36
+    p.disk((cx,cy),20,(163,129,76),stone_sh,1)
+    p.disk((cx,cy),17.6,PO_IVORY,(92,77,56),.8)
+    for i in range(60):
+        a=math.tau*i/60
+        r=13 if i%5==0 else 15.4
+        p.line([(cx+r*math.cos(a),cy+r*math.sin(a)),(cx+16.3*math.cos(a),cy+16.3*math.sin(a))],dark,.85 if i%5==0 else .42)
+    p.line([(cx,cy),(cx-8,cy-5)],dark,1.7)
+    p.line([(cx,cy),(cx+9,cy-9)],dark,1.1)
+    p.line([(cx,cy),(cx+2,cy+13)],GERANIUM,.6)
+    p.disk((cx,cy),1.5,PO_BRONZE,None)
+    # Carved official plaque in the blank band over the first-storey windows.
+    sy=PO_FIRST-14
+    p.disk((cx,sy),13,PO_BRONZE,stone_sh,1)
+    obs_ring(p,(cx,sy),11.3,1.1,PO_GILT)
+    p.disk((cx,sy-2),4.6,(104,75,43),PO_IVORY,.9)
+    p.line([(cx-2.1,sy+1),(cx-1,sy-3),(cx+1,sy-3),(cx+2.1,sy+1)],PO_IVORY,.7)
+    for y in (sy+3,sy+5,sy+6.5):
+        p.line([(cx-2,y),(cx+2,y)],PO_GILT,1)
+    for side in (-1,1):
+        p.line([(cx+side*14,sy+5),(cx+side*34,sy-10)],(75,104,75),.8)
+        for i in range(5):
+            x=cx+side*(16+4*i); y=sy+3-3.2*i
+            p.oval((x,y),3.3,1.4,(86,117,73),None,angle=-side*30)
+    # Two restrained enamel signs; the entrance remains an unobstructed arch.
+    p.box((cx,PO_ARCADE-18),33,8,(60,83,72),stone_sh,.75,r=1.5)
+    obs_text(p,"PATENT OFFICE",cx,PO_ARCADE-24,4.8,PO_IVORY,center=True)
+    obs_text(p,"THIRD CLASS",cx,PO_ARCADE-18,3.5,PO_IVORY,center=True)
+    for x in (692,968):
+        p.line([(x-1,STREET-19),(x-1,STREET-3)],(120,125,122),1.2)
+        p.line([(x-2,STREET-7),(x+2,STREET-7)],PO_GILT,1)
+    # Lantern's frame around the original warm globe.
+    yy=PO_ARCADE+27
+    p.line([(cx-4,yy-5),(cx-3,yy+4),(cx+3,yy+4),(cx+4,yy-5)],dark,.85)
+    p.line([(cx,yy-5),(cx,yy+4)],dark,.55)
+
+
+def patent_wood_frame(p,x0,y0,x1,y1,*,fill=PO_OAK, border=3):
+    """Flat joinery with a recessed centre and moulded, lit edges."""
+    obs_rect(p,x0,y0,x1,y1,PO_WALNUT,PO_INK,.8)
+    obs_rect(p,x0+border,y0+border,x1-border,y1-border,fill,PO_INK,.7)
+    p.line([(x0+1,y1-1),(x0+1,y0+1),(x1-1,y0+1)],PO_HONEY,.9)
+    p.line([(x0+border,y1-border),(x1-border,y1-border),(x1-border,y0+border)],PO_HONEY,.65)
+
+
+def patent_folder(p,x,y,w,h,col,tab=0):
+    # Folded file jacket with a visible lip and a little index tab.
+    p.poly([(x,y+h),(x,y+1.5),(x+w*.28,y+1.5),(x+w*.38,y),
+            (x+w*.7,y),(x+w*.7,y+1.5),(x+w,y+1.5),(x+w,y+h)],col,PO_INK,.48)
+    p.line([(x+1,y+h-1),(x+w-1,y+h-1)],PO_IVORY,.5)
+    if tab:
+        obs_rect(p,x+w*.40,y+2,x+w*.65,y+3.4,PO_IVORY)
+
+
+def patent_paper_stack(p,x,y,w,heights,colour=PO_IVORY,ribbon=False):
+    # y is the shelf/contact line; irregular sheets retain straight paper edges.
+    for i,hh in enumerate(heights):
+        x1=x+(.7 if i%2 else 0)
+        y-=hh
+        obs_rect(p,x1,y,x1+w-(i%3)*.7,y+hh,colour,(141,124,96),.42)
+        p.line([(x1+1,y+1),(x1+w-2,y+1)],(250,241,218),.45)
+    if ribbon:
+        obs_rect(p,x+w*.54,y,x+w*.64,y+sum(heights),RIBBON)
+
+
+def patent_drawer(p,x,y,w,h,label=True):
+    patent_wood_frame(p,x,y,x+w,y+h,fill=(153,108,72),border=1.25)
+    # Recessed card holder above an open bail pull.
+    if label:
+        p.box((x+w/2,y+h*.32),w*.27,1.75,PO_BRONZE,PO_INK,.5,r=.5)
+        obs_rect(p,x+w*.30,y+h*.32-1,x+w*.70,y+h*.32+1,PO_IVORY)
+        p.line([(x+w*.40,y+h*.32),(x+w*.60,y+h*.32)],(124,108,81),.4)
+    xx=x+w/2; yy=y+h*.70
+    p.line([(xx-3.3,yy-1),(xx-3,yy+1.3),(xx,yy+2.3),(xx+3,yy+1.3),(xx+3.3,yy-1)],PO_INK,1.5)
+    p.line([(xx-3.3,yy-1),(xx-3,yy+.8),(xx,yy+1.8),(xx+3,yy+.8),(xx+3.3,yy-1)],PO_GILT,.85)
+    for dx in (-3.3,3.3): p.disk((xx+dx,yy-1),.85,PO_BRONZE,None)
+
+
+def patent_pigeonholes(p,rng):
+    # The complete rack is framed and rests on visible wall brackets.
+    x0,y0,x1,y1=474,88,746,408
+    patent_wood_frame(p,x0,y0,x1,y1,fill=PO_RECESS,border=5)
+    obs_rect(p,x0-3,y0,x1+3,y0+6,PO_HONEY,PO_INK,.75)
+    obs_rect(p,x0-2,y1-7,x1+2,y1,PO_WALNUT,PO_INK,.7)
+    cols,rows=9,10
+    l,t=x0+8,y0+12; cw=(x1-x0-16)/cols; ch=(y1-y0-24)/rows
+    for j in range(rows):
+        yy=t+j*ch
+        for i in range(cols):
+            xx=l+i*cw
+            obs_rect(p,xx,yy,xx+cw-1.7,yy+ch-2.1,PO_RECESS)
+            obs_rect(p,xx+1,yy+1,xx+cw-2.5,yy+ch-2.8,(68,51,39))
+            p.line([(xx+1,yy+1),(xx+cw-2,yy+1)],(40,34,30),.85)
+            bottom=yy+ch-3
+            kind=rng.random()
+            if kind<.38:
+                n=rng.choice((2,3,4,5)); hs=[rng.uniform(1.6,2.6) for _ in range(n)]
+                patent_paper_stack(p,xx+3,bottom,cw-6,hs,rng.choice((PO_IVORY,PAPER_OLD,(214,222,206))),rng.random()<.45)
+            elif kind<.68:
+                # Rolled applications facing the clerk, with a curled paper end.
+                for q in range(rng.choice((1,2,3))):
+                    y=bottom-3.2-q*5.1; x=xx+5+(q%2)*2
+                    p.box((x+6,y),8,2.3,PO_IVORY,PO_INK,.5,r=1.8)
+                    p.oval((x-1,y),2.1,2.25,PAPER_OLD,(129,107,75),.5)
+                    p.oval((x-1,y),.65,1.05,(103,90,67),None)
+                    obs_rect(p,x+7,y-2.2,x+9,y+2.2,RIBBON)
+            elif kind<.86:
+                for q in range(rng.choice((2,3,4))):
+                    h=rng.uniform(12,20); x=xx+3+q*5
+                    patent_folder(p,x,bottom-h,4.5,h,rng.choice((PAPER_OLD,(187,176,130),(159,182,166))),1)
+            # Each cubby has a wooden shelf with a thin brass index label.
+            obs_rect(p,xx,yy+ch-2.2,xx+cw,yy+ch,PO_OAK)
+            p.line([(xx,yy+ch-2.2),(xx+cw,yy+ch-2.2)],PO_HONEY,.65)
+            obs_rect(p,xx+cw*.39,yy+ch-2.2,xx+cw*.61,yy+ch-.4,PO_GILT)
+            obs_rect(p,xx+cw-1.7,yy,xx+cw,yy+ch,PO_OAK)
+    for x in (492,724):
+        p.poly([(x-8,y1),(x+10,y1),(x-8,y1+17)],PO_WALNUT,PO_INK,.8)
+        p.line([(x-6,y1+2),(x+5,y1+2),(x-6,y1+12)],PO_HONEY,.8)
+
+
+def patent_archive(p,rng):
+    """Built-in shelves, model cabinet, and gallery with a real ladder."""
+    x0,x1=808,1008
+    # Built-in archive case, ending behind the gallery, clear of ladder.
+    patent_wood_frame(p,x0,80,x1-2,393,fill=PO_RECESS,border=5)
+    for y in (135,193,251,291):
+        x=x0+9
+        while x<x1-12:
+            w=min(rng.uniform(6,13),x1-10-x)
+            if w<2: break
+            h=min(y-84,rng.uniform(24,41))
+            col=rng.choice(BINDINGS)
+            obs_rect(p,x,y-h,x+w-.65,y,col,PO_INK,.5)
+            p.line([(x+1,y-h+1),(x+1,y-1)],mix(col,(255,245,215),.35),.7)
+            for dy in (4,h-5):
+                p.line([(x+1,y-h+dy),(x+w-1,y-h+dy)],PO_GILT,.75)
+            if w>9:
+                obs_rect(p,x+2,y-h+9,x+w-2,y-h+14,PAPER_OLD)
+                p.line([(x+3,y-h+11),(x+w-3,y-h+11)],PO_BRONZE,.45)
+            x+=w+rng.uniform(.4,1.4)
+        obs_rect(p,x0+4,y,x1-6,y+4,PO_OAK,PO_INK,.6)
+        p.line([(x0+5,y+.5),(x1-7,y+.5)],PO_HONEY,.8)
+    for x in (x0+4,x1-7):
+        obs_rect(p,x,85,x+4,391,PO_WALNUT)
+        p.line([(x+1,85),(x+1,391)],PO_HONEY,.9)
+    # The invention models in three recessed display bays; no glass glare.
+    my=GALLERY-46
+    patent_wood_frame(p,778,284,998,372,fill=(48,73,64),border=4)
+    for x in (849,925):
+        obs_rect(p,x,288,x+3,368,PO_WALNUT,PO_INK,.6)
+    # Perpetual motion: an overbalanced wheel with pivoted, hanging weights.
+    wx,wy=817,325
+    p.poly([(wx-3,wy),(wx+3,wy),(wx+9,my),(wx-9,my)],PO_BRONZE,PO_INK,.8)
+    obs_rect(p,wx-17,my-2,wx+17,my+2,PO_WALNUT,PO_INK,.7)
+    obs_ring(p,(wx,wy),18.5,3.0,PO_INK)
+    obs_ring(p,(wx,wy),18.5,1.9,PO_GILT)
+    for a in np.linspace(0,math.tau,8,endpoint=False):
+        q=(wx+17.4*math.cos(a),wy+17.4*math.sin(a)); b=(q[0]+5*math.cos(a+.7),q[1]+5*math.sin(a+.7))
+        p.line([(wx,wy),q],PO_BRONZE,1.35)
+        p.line([q,b],PO_GILT,1.2)
+        p.disk(q,1.6,PO_GILT,PO_INK,.55)
+        p.disk(b,2.35,(103,119,117),PO_INK,.75)
+    p.disk((wx,wy),4.6,PO_BRONZE,PO_INK,.8)
+    p.disk((wx,wy),1.7,PO_GILT,None)
+    # A little early biplane model: wing ribs, braced struts, tailplane, engine.
+    fx,fy=887,320
+    p.poly([(fx-26,fy-7),(fx+24,fy-7),(fx+25,fy-4),(fx-23,fy-3)],PO_IVORY,PO_INK,.75)
+    p.poly([(fx-22,fy+7),(fx+21,fy+7),(fx+22,fy+10),(fx-21,fy+10)],PAPER_OLD,PO_INK,.75)
+    for x in (fx-18,fx-6,fx+9,fx+19):
+        p.line([(x,fy-3),(x,fy+7)],PO_BRONZE,1.2)
+        p.line([(x,fy-3),(x+6,fy+7)],(193,179,144),.55)
+    p.poly([(fx-31,fy+4),(fx-21,fy),(fx+12,fy),(fx+23,fy+4),(fx+12,fy+8),(fx-19,fy+7)],(169,117,67),PO_INK,.9)
+    p.oval((fx+8,fy+2),6,2.5,PO_RECESS,None)
+    p.poly([(fx-26,fy+4),(fx-29,fy-5),(fx-24,fy-5),(fx-20,fy+4)],PAPER_OLD,PO_INK,.65)
+    p.line([(fx+23,fy+4),(fx+28,fy+4)],PO_BRONZE,1.6)
+    p.oval((fx+28,fy+4),1.4,9,PO_GILT,PO_INK,.65,angle=15)
+    p.line([(fx-7,fy+8),(fx-13,fy+17),(fx+6,fy+17),(fx+2,fy+8)],PO_BRONZE,.9)
+    for x in (fx-12,fx+5): p.disk((x,fy+17),3.3,PO_RECESS,PO_INK,.8)
+    p.line([(fx,my-2),(fx,fy+19)],PO_BRONZE,1.1)
+    obs_rect(p,fx-16,my-2,fx+16,my+2,PO_WALNUT,PO_INK,.7)
+    # Incandescent lamp in a brass socket, a pear-shaped glass envelope and
+    # actual filament/support wires rather than a simple outline circle.
+    bx=960
+    glass=[(bx-5,342),(bx-5,338),(bx-10,329),(bx-12,319),(bx-9,312),(bx,308),(bx+9,312),(bx+12,319),(bx+10,329),(bx+5,338),(bx+5,342)]
+    from ...core.curves import catmull_rom_path
+    p.poly(catmull_rom_path(glass,steps=6), (133,152,126), PO_GILT,1.1)
+    p.line([(bx-7,325),(bx-9,319),(bx-6,314)],(253,244,199),1.1)
+    p.line([(bx-3,341),(bx-3,324),(bx-1,320),(bx+1,324),(bx+3,320),(bx+3,341)],(252,226,148),1.0)
+    p.box((bx,345),6,4,PO_BRONZE,PO_INK,.7,r=1)
+    for y in (343,345,347):p.line([(bx-5,y),(bx+5,y)],PO_GILT,.8)
+    obs_rect(p,bx-13,my-4,bx+13,my+2,PO_WALNUT,PO_INK,.7)
+    for x,text in ((817,"PERPETUAL MOTION"),(887,"FLYING MACHINE"),(960,"LIGHT BULB")):
+        p.box((x,363),31,5,(108,86,53),PO_INK,.7,r=.8)
+        obs_text(p,text,x,360.5,3.6,PO_IVORY,center=True)
+    # Joinery at the exact walk surface; decorative rail behind the player.
+    for x in (828,907,987):
+        p.poly([(x-7,GALLERY+7),(x+12,GALLERY+7),(x-7,GALLERY+30)],PO_WALNUT,PO_INK,.9)
+        p.line([(x-5,GALLERY+9),(x+6,GALLERY+9),(x-5,GALLERY+24)],PO_HONEY,.8)
+    obs_rect(p,GALLERY_X0,GALLERY,x1,GALLERY+8,PO_WALNUT,PO_INK,.7)
+    obs_rect(p,GALLERY_X0,GALLERY,x1,GALLERY+2,PO_HONEY)
+    for x in range(812,1004,15):
+        p.line([(x,GALLERY-28),(x,GALLERY)],PO_BRONZE,1.4)
+        p.disk((x,GALLERY-14),1.7,PO_GILT,None)
+    p.line([(808,GALLERY-29),(1005,GALLERY-29)],PO_INK,3.8)
+    p.line([(808,GALLERY-30),(1005,GALLERY-30)],PO_GILT,2)
+    # Ladder coincides with the authored x=768..800 climbable region.
+    for x in (772,795):
+        obs_rect(p,x-1.6,GALLERY-16,x+1.6,PO_FLOOR,PO_WALNUT,PO_INK,.65)
+        p.line([(x-1,GALLERY-15),(x-1,PO_FLOOR-2)],PO_HONEY,.75)
+    for y in range(GALLERY-9,PO_FLOOR-3,14):
+        obs_rect(p,774,y,793,y+2.7,PO_OAK,PO_INK,.65)
+        p.line([(775,y+.5),(792,y+.5)],PO_HONEY,.8)
+
+
+def patent_counter(p):
+    # Solid oak desk and file cabinet at their existing one-way ledge heights.
+    x0,x1,top,g=COUNTER_X0,COUNTER_X1,COUNTER_TOP,PO_FLOOR
+    obs_rect(p,x0,top,x1,g,PO_WALNUT,PO_INK,.9)
+    for x in range(x0+8,x1-8,57):
+        patent_wood_frame(p,x,top+8,min(x+52,x1-7),g-7,fill=PO_OAK,border=3)
+    obs_rect(p,x0,top,x1,top+6,PO_OAK,PO_INK,.6)
+    obs_rect(p,x0,top,x1,top+1.5,PO_HONEY)
+    obs_rect(p,x0+2,g-5,x1-2,g,PO_INK)
+    # Brass and green glass banker's lamp, stem and pull chain.
+    lx=520
+    p.box((lx,top-2.5),12,2.5,PO_BRONZE,PO_INK,.7,r=1.3)
+    p.line([(lx,top-4),(lx,top-28)],PO_GILT,2.4)
+    p.line([(lx-1,top-5),(lx-1,top-27)],PO_IVORY,.65)
+    p.poly([(lx-17,top-24),(lx-15,top-33),(lx-10,top-36),(lx+11,top-36),(lx+16,top-33),(lx+18,top-24)],(38,102,73),PO_INK,1)
+    p.line([(lx-13,top-32),(lx-10,top-34),(lx+10,top-34)],(129,182,134),1)
+    p.line([(lx-16,top-24),(lx+17,top-24)],PO_IVORY,1.2)
+    p.line([(lx+14,top-24),(lx+14,top-12)],PO_GILT,.65)
+    p.disk((lx+14,top-11),1.2,PO_GILT,None)
+    # IN/OUT trays, a visible stamped approval, a blotter, rack and call bell.
+    for tx,n,label in ((570,5,"IN"),(602,3,"OUT")):
+        p.box((tx,top-3),14,3,PO_WALNUT,PO_INK,.8,r=1)
+        patent_paper_stack(p,tx-11,top-5,22,[2.0]*n,PO_IVORY)
+        p.line([(tx-12,top-5),(tx+12,top-5)],PO_GILT,.7)
+        obs_text(p,label,tx,top-4.7,3.2,PO_GILT,center=True)
+    obs_rect(p,621,top-3,645,top,PO_GREEN,PO_INK,.5)
+    p.poly([(625,top-4),(625,top-10),(642,top-11),(642,top-4)],PO_IVORY,PO_INK,.5)
+    p.disk((637,top-8),1.6,RIBBON,None)
+    p.box((665,top-2),14,2,PO_WALNUT,PO_INK,.65,r=.6)
+    for sx,col in ((656,RIBBON),(665,(48,73,122)),(674,(63,91,62))):
+        p.box((sx,top-6),3.3,1.8,PO_WALNUT,PO_INK,.6,r=.7)
+        p.line([(sx,top-8),(sx,top-15)],PO_BRONZE,2)
+        p.oval((sx,top-16),3,2.3,col,PO_INK,.6)
+    p.box((702,top-1.5),8,1.5,PO_BRONZE,PO_INK,.65,r=.7)
+    p.poly([(695,top-3),(696,top-7),(698,top-10),(706,top-10),(708,top-7),(709,top-3)],PO_GILT,PO_INK,.65)
+    p.line([(702,top-10),(702,top-13)],PO_BRONZE,1.1)
+    p.disk((702,top-13),1.5,PO_GILT,PO_INK,.5)
+    # Filing cabinet has real drawer fronts, brass pulls and label cards.
+    x0,x1,top=CABINET_X0,CABINET_X1,CABINET_TOP
+    obs_rect(p,x0,top,x1,g,PO_WALNUT,PO_INK,.9)
+    for j in range(4):
+        for i in range(8):
+            patent_drawer(p,x0+5+i*21,top+8+j*19,19.4,17.5)
+    obs_rect(p,x0,top,x1,top+5,PO_OAK,PO_INK,.6)
+    obs_rect(p,x0,top,x1,top+1.5,PO_HONEY)
+    obs_rect(p,x0+2,g-6,x1-2,g,PO_INK)
+
+
+def patent_clerk_details(p):
+    # Decorate the existing wall clock and chalkboard without obscuring their
+    # relativity diagrams; redraw the frame, clock trim, case and pendulum.
+    cx,cy=316,118
+    p.box((cx,cy+42),14,44,PO_WALNUT,PO_INK,.8,r=2.0)
+    p.box((cx,cy+53),10,31,(65,77,71),PO_HONEY,.9,r=1.2)
+    p.line([(cx-7,cy+26),(cx-7,cy+78)],(134,159,148),.8)
+    p.line([(cx,cy+25),(cx+4,cy+69)],PO_GILT,1.4)
+    p.disk((cx+4,cy+69),5,PO_BRONZE,PO_INK,.8)
+    p.disk((cx+3,cy+68),3.3,PO_GILT,None)
+    p.disk((cx,cy),18.4,PO_WALNUT,PO_INK,.8)
+    p.disk((cx,cy),15.3,PO_IVORY,PO_BRONZE,.9)
+    for a in np.linspace(0,math.tau,12,endpoint=False):
+        p.line([(cx+11.5*math.cos(a),cy+11.5*math.sin(a)),(cx+13.5*math.cos(a),cy+13.5*math.sin(a))],PO_INK,.8)
+    p.line([(cx,cy),(cx+7,cy-4)],PO_INK,1.4)
+    p.line([(cx,cy),(cx-2,cy-11)],PO_INK,1)
+    p.disk((cx,cy),1.2,PO_BRONZE,None)
+    bx0,by0,bx1,by1=340,210,470,320
+    p.line([(bx0-4,by1+5),(bx0-4,by0-4),(bx1+4,by0-4)],PO_HONEY,1.8)
+    p.line([(bx1+4,by0-4),(bx1+4,by1+5),(bx0-4,by1+5)],PO_WALNUT,1.8)
+    obs_rect(p,bx0-3,by1,bx1+3,by1+4,PO_HONEY,PO_INK,.65)
+    p.box((bx0+34,by1-1),7,1.4,(146,111,79),PO_INK,.55,r=.3)
+    # Patent diagram print in the formerly empty west wall, subdued colour.
+    for x,y,title in ((83,186,"FIGURE 1"),(83,274,"REVISED")):
+        patent_wood_frame(p,x-43,y-32,x+43,y+32,fill=(212,216,189),border=3)
+        obs_text(p,title,x,y-24,4.8,(65,87,75),center=True)
+        p.line([(x-29,y-16),(x+29,y-16)],(130,145,123),.55)
+        if y==186:
+            # An absurdly overengineered lever linkage on graph paper.
+            p.line([(x-26,y+20),(x+26,y+20)],(89,115,98),.9)
+            for i in range(4):
+                xx=x-23+15*i
+                obs_ring(p,(xx,y+5),6,.7,(89,115,98))
+                p.line([(xx,y+5),(xx+4,y-6),(xx+11,y+4)],(89,115,98),.8)
+            p.line([(x-22,y+5),(x+22,y+5)],(89,115,98),.7)
+        else:
+            # Figure 2: a deliberately more complicated version of figure 1.
+            for i in range(3):
+                xx=x-19+i*19
+                obs_ring(p,(xx,y+6),7,.8,(89,115,98))
+                obs_ring(p,(xx,y+6),3,.65,(89,115,98))
+            p.line([(x-26,y+6),(x-15,y-8),(x+12,y-8),(x+26,y+6)],(89,115,98),.8)
+        for yy in (y+24,y+27):
+            p.line([(x-29,yy),(x+16,yy)],(146,152,128),.55)
+
+
+def patent_room(c,k):
+    """Clerk's office, filing system and gallery in their original placement."""
+    x0,x1,g=16,1008,PO_FLOOR
+    k.ground=g
+    wall=c.mask(box(x0,PO_CEILING,x1,WAINSCOT)); c.put(wall,SAGE)
+    # A subdued plaster finish instead of repeated conspicuous brown blotches.
+    c.tone(wall*(c.noise('po_in_plaster',10,7,3)-.5),.075)
+    c.tone(wall*np.clip((c.y-PO_CEILING)/(WAINSCOT-PO_CEILING),0,1),-.055)
+    panels(c,x0,WAINSCOT,x1,g,OAK,12,'po_wainscot')
+    # Retain the opening and arched window geometry and the existing chalk
+    # diagrams, but paint their joinery and the rest of the furniture locally.
+    k.window(220,120,64,190,'arch',lit=0.0,frame=PAL['trim'],tag='po_in_window')
+    bx0,by0,bx1,by1=340,210,470,320
+    c.put(c.mask(box(bx0-4,by0-4,bx1+4,by1+6)),OAK)
+    board=c.mask(box(bx0,by0,bx1,by1)); c.put(board,BOARD)
+    c.tone(board*(c.noise('po_chalk_smudge',8,6,3)-.5),.20)
+    ty=by0+42
+    c.put(c.mask(lambda p:(p.line([(bx0+10,ty),(bx0+70,ty),(bx0+70,ty-12),(bx0+10,ty-12),(bx0+10,ty)],.8),
+                [p.ring(x,ty+3,3,.7) for x in (bx0+20,bx0+34,bx0+46,bx0+60)],
+                p.line([(bx0+4,ty+6),(bx0+78,ty+6)],.6),
+                p.line([(bx0+6,by0+6),(bx0+12,by0+18),(bx0+8,by0+18),(bx0+13,ty-13)],.8),
+                p.line([(bx0+74,by0+6),(bx0+68,by0+18),(bx0+72,by0+18),(bx0+67,ty-13)],.8))),CHALK,.85)
+    lx,ly=bx0+104,by0+50
+    c.put(c.mask(lambda p:(p.line([(lx-18,ly-26),(lx+18,ly+26)],.7),p.line([(lx+18,ly-26),(lx-18,ly+26)],.7),p.line([(lx,ly-34),(lx,ly+34)],.5))),CHALK,.85)
+    for yy in (ly-26,ly+26):
+        c.put(c.mask(lambda p:p.ellipse(lx,yy,18,3.6))*(1-c.mask(lambda p:p.ellipse(lx,yy,17.2,2.8))),CHALK,.85)
+    c.put(c.mask(lambda p:(p.ring(bx0+30,by1-22,12,.7),p.line([(bx0+30,by1-22),(bx0+30,by1-31)],.7),p.line([(bx0+30,by1-22),(bx0+37,by1-20)],.7),p.line([(bx0+48,by1-22),(bx0+62,by1-22)],.7),p.line([(bx0+58,by1-25),(bx0+62,by1-22),(bx0+58,by1-19)],.7),p.ring(bx0+82,by1-22,14,.7),p.line([(bx0+82,by1-22),(bx0+82,by1-32)],.7))),CHALK,.85)
+    def furniture(p):
+        # Architectural mouldings and individually inset wainscot panels.
+        obs_rect(p,x0,PO_CEILING,x1,PO_CEILING+14,PO_WALNUT)
+        for x in range(x0+60,x1,160):
+            obs_rect(p,x,PO_CEILING,x+12,PO_CEILING+22,PO_WALNUT,PO_INK,.6)
+            p.line([(x+1,PO_CEILING+3),(x+1,PO_CEILING+21)],PO_HONEY,.9)
+        for y,h,col in ((PO_CEILING+40,4,PO_OAK),(WAINSCOT-5,6,PO_WALNUT),(WAINSCOT+1,2,PO_HONEY),(g-7,7,PO_WALNUT)):
+            obs_rect(p,x0,y,x1,y+h,col)
+            p.line([(x0,y+.5),(x1,y+.5)],PO_HONEY,.65)
+        for x in range(x0+7,x1-7,82):
+            if x+69>x1: break
+            patent_wood_frame(p,x,WAINSCOT+8,x+69,g-12,fill=(151,106,73),border=3)
+        # Door opening remains dark and unobstructed, including its transom.
+        obs_rect(p,32,g-112,96,g,PO_WALNUT,PO_INK,.9)
+        obs_rect(p,38,g-98,90,g,(63,49,39),PO_INK,.7)
+        for x in (34,92):p.line([(x,g-110),(x,g)],PO_HONEY,1.2)
+        obs_rect(p,36,g-110,92,g-98,PO_HONEY,PO_INK,.6)
+        obs_rect(p,39,g-108,89,g-100,(107,155,172),PO_INK,.7)
+        p.line([(64,g-108),(64,g-100)],PO_IVORY,.8)
+        p.line([(40,g-107),(88,g-107)],(195,221,217),.7)
+        # Coat stand and a draped coat, with proper support legs and bowler brim.
+        hx=128
+        p.line([(hx,g-121),(hx,g-11)],PO_INK,4.1)
+        p.line([(hx-1,g-121),(hx-1,g-11)],PO_OAK,1.5)
+        for dx in (-14,14):
+            p.line([(hx,g-12),(hx+dx,g-1)],PO_WALNUT,2.8)
+            p.line([(hx,g-116),(hx+dx*.65,g-124)],PO_WALNUT,2.2)
+            p.disk((hx+dx*.65,g-124),1.7,PO_GILT,None)
+        p.oval((hx+8,g-124),10,8,(56,54,56),PO_INK,.8)
+        p.oval((hx+8,g-119),14,2.8,(46,44,48),PO_INK,.8)
+        p.line([(hx+1,g-122),(hx+15,g-122)],(97,86,74),1.4)
+        p.poly([(hx-5,g-104),(hx+5,g-110),(hx+11,g-101),(hx+17,g-89),(hx+11,g-85),(hx+9,g-58),(hx-6,g-57),(hx-5,g-84),(hx-13,g-87)],(79,75,68),PO_INK,.9)
+        p.line([(hx+3,g-105),(hx+1,g-63)],(114,107,92),.8)
+        # Window moulding and wooden mullions stay on the existing window.
+        cy=152
+        p.line([(186,310),(186,cy)]+[(220+34*math.cos(a),cy+34*math.sin(a)) for a in np.linspace(math.pi,math.tau,35)]+[(254,310)],PO_HONEY,2.2)
+        for y in (200,255):p.line([(189,y),(251,y)],(212,213,189),1.2)
+        obs_rect(p,182,311,258,315,PO_HONEY,PO_INK,.7)
+        patent_clerk_details(p)
+        patent_pigeonholes(p,c.rand('po_rack_v2'))
+        patent_counter(p)
+        patent_archive(p,c.rand('po_archive_v2'))
+    obs_paint(c,(x0,PO_CEILING,x1,g),furniture,preserve_alpha=True)
+    # The original pendant locations stay fixed; add warm pools above the desk.
+    for lx in (430,620,900):
+        pendant(c,lx,PO_CEILING+14,50 if lx!=900 else 30)
+    c.light(c.mask(lambda p:p.ellipse(520,COUNTER_TOP-13,22,9),blur=5),PAL['lamp'],.19)
 
 
 # ---------------------------------------------------------------------------
@@ -1090,7 +1393,7 @@ def tesla_coil(c, x, base_y, top_y, r_toroid=46.0, tag="coil"):
     short = base_y-top_y < 180
     hbase = 24 if short else 44
     half = 35 if short else 40
-    width = 10.5 if short else 17.0
+    width = 10.5 if short else 19.5
     ink = (34,39,47)
     metal = (142,155,165)
     bright = (221,229,232)
@@ -1139,6 +1442,63 @@ def tesla_coil(c, x, base_y, top_y, r_toroid=46.0, tag="coil"):
     # Small connecting post inside the terminal; no unsupported floating ring.
     ell(x,top_y-2.7,5.5,2.1,(180,191,203))
     c.light(outer*c.mask(lambda p:p.ellipse(x-r*.40,top_y-ry*.58,r*.19,ry*.13),blur=1.0),bright,.8)
+
+    # The existing winding and polished terminal establish the outer bounds.
+    # Draw the primary circuit in a local raster: no full-room masks per turn.
+    def finish(p):
+        lo = col1 - (16 if short else 44)
+        hi = col1 - 4
+        rr = min(half-4, width + (6 if short else 12))
+        copper_dark = (99, 54, 33)
+        copper_mid = (179, 94, 47)
+        copper_light = (243, 170, 95)
+        porcelain = (226, 218, 190)
+        # Ceramic supports hold a separate primary winding around the foot
+        # of the long secondary. Front-facing views, not a projected block.
+        for side in (-1, 1):
+            sx = x + side * (rr-4)
+            obs_rect(p,sx-3.2,lo+2,sx+3.2,col1+7,porcelain,ink,.8)
+            for yy in np.arange(lo+5,col1+4,5):
+                p.oval((sx,yy),4.2,1.9,(199,193,176),ink,.65)
+                p.line([(sx-2.5,yy-.8),(sx+1.5,yy-.8)],(245,239,216),.7)
+        # Draw the wire with a visible pitch and elliptical front turn.
+        # Small gaps expose the insulated coil form rather than a solid band.
+        n = 3 if short else 7
+        for j in range(n):
+            y = lo + (hi-lo)*j/max(1,n-1)
+            rad = rr*(.93+.07*j/max(1,n-1))
+            pts = [(x+rad*math.cos(a),y+2.6*math.sin(a)) for a in np.linspace(0,math.pi,32)]
+            p.line(pts,copper_dark,4.2 if not short else 3.0)
+            p.line([(u,v-.75) for u,v in pts],copper_mid,2.7 if not short else 1.8)
+            p.line([(u,v-1.25) for u,v in pts],copper_light,.8)
+        # Bus bar to a ceramic feed-through on the transformer cabinet.
+        p.line([(x+rr-1,hi+1),(x+rr-1,base_y-hbase+12),
+                (x+half-9,base_y-hbase+15)],copper_dark,3.6)
+        p.line([(x+rr-1,hi+1),(x+rr-1,base_y-hbase+12),
+                (x+half-9,base_y-hbase+15)],copper_light,1.35)
+        if not short:
+            # Recessed analog instrument, with separate ON and fault lamps.
+            p.box((x-21,base_y-23),8,10,(48,62,75),ink,1,r=1.7)
+            p.oval((x-21,base_y-25),5.8,5.3,(233,225,193),ink,.8)
+            for a in np.linspace(math.pi*1.08,math.pi*1.92,5):
+                p.line([(x-21+3.5*math.cos(a),base_y-25+3.5*math.sin(a)),
+                        (x-21+4.4*math.cos(a),base_y-25+4.4*math.sin(a))],ink,.6)
+            p.line([(x-21,base_y-24),(x-18,base_y-28)],(166,57,43),.85)
+            p.disk((x-21,base_y-24),.8,ink,None)
+            p.disk((x+27,base_y-27),2.0,(220,89,62),ink,.65)
+            p.disk((x+27,base_y-19),2.0,(122,206,143),ink,.65)
+            obs_text(p,'HV',x,base_y-39,5,(220,225,215),center=True)
+        # Rolled seams and small specular strips follow the terminal's own form.
+        p.line([(x+r*.87*math.cos(a),top_y+ry*.72*math.sin(a))
+                for a in np.linspace(.15,math.pi-.15,48)],(70,86,102),1.05)
+        p.line([(x+r*.90*math.cos(a),top_y+ry*.77*math.sin(a))
+                for a in np.linspace(math.pi*1.12,math.pi*1.88,48)],(240,246,247),.85)
+        # A smooth metallic stem at the top, anchored on the porcelain collar.
+        p.line([(x-2,top_y+ry*.70),(x-2,col0+1)],(215,220,224),1.3)
+    obs_paint(c, (max(int(c.o[0]),int(x-max(half,r)-2)),
+                  max(int(c.o[1]),int(top_y-ry-1)),
+                  min(int(c.o[0]+c.W/c.k),int(x+max(half,r)+3)),
+                  min(int(c.o[1]+c.H/c.k),int(base_y))), finish)
 
 
 def lab_room(c, k):
@@ -1198,6 +1558,77 @@ def lab_room(c, k):
             p.poly([(1194, base + direction * 54), (1214, base + direction * 54),
                     (1204, base + direction * 65)]),
         )), GOLD)
+
+    obs_paint(c,(x0,LAB_CEILING,x1,g),lab_architecture_finish,preserve_alpha=True)
+
+
+def lab_architecture_finish(p):
+    """Fixed wall fixtures only; all thirteen equipment props remain separate."""
+    ink=(39,45,53); iron=(65,77,87); alloy=(145,157,165)
+    # Each existing truss joint has a gusset plate and fasteners. The roof
+    # beam stays at its original height; no new collision implied.
+    for x in range(58,LAB_W-20,85):
+        y=LAB_CEILING+37
+        p.poly([(x-8,y-6),(x+8,y-6),(x+5,y+4),(x-5,y+4)],iron,ink,.8)
+        for xx in (x-4,x+4): p.disk((xx,y-1),1.2,alloy,ink,.55)
+    # Pendant cage lights between the window bays. Dark cords and conical
+    # shades are kept high on the background, clear of the gantries.
+    for x in (220,558,947):
+        y=LAB_CEILING+71
+        p.line([(x,LAB_CEILING+40),(x,y-14)],ink,2.8)
+        p.box((x,y-14),5,3,iron,ink,.7,r=1)
+        p.poly([(x-6,y-12),(x+6,y-12),(x+15,y),(x-15,y)],iron,ink,1)
+        p.line([(x-12,y-1),(x+12,y-1)],alloy,1.4)
+        p.oval((x,y+2),10,4.5,(220,207,153),ink,.8)
+        for dx in (-7,0,7): p.line([(x+dx,y),(x+dx*.7,y+6)],iron,.8)
+    # Recessed arch surrounds and narrow metal mullions, with a sill that
+    # reads as trim rather than a walkable ledge.
+    for x in (381,721):
+        cx=x; top=70; w=70; h=190
+        a=[(cx-35*math.cos(t),top+35-35*math.sin(t)) for t in np.linspace(0,math.pi,50)]
+        p.line([(cx-37,top+h),*[(cx+(u-cx)*1.06,v-1) for u,v in a],(cx+37,top+h)],(74,56,53),3)
+        p.line([(cx-35,top+h),*a,(cx+35,top+h)],(156,164,166),1.3)
+        for yy in (top+75,top+128):
+            p.line([(cx-33,yy),(cx+33,yy)],(64,85,101),1.7)
+            p.line([(cx-33,yy-1),(cx+33,yy-1)],(158,187,196),.6)
+        p.line([(cx,top+2),(cx,top+h-2)],(71,91,105),1.9)
+        p.line([(cx-38,top+h),(cx+38,top+h)],alloy,2.4)
+    # Fixed three-phase service feed and breaker face, behind the transfer
+    # gantry. It belongs to the building, unlike the test-bench instruments.
+    # Conduit is drawn against the brick, with no cast shadows.
+    for dx in (-9,0,9):
+        x=614+dx
+        p.line([(x,LAB_CEILING+42),(x,230)],(77,72,65),2.4)
+        p.line([(x-.6,LAB_CEILING+42),(x-.6,230)],(155,139,107),.65)
+        for y in (92,190,212):
+            p.box((x,y),2.8,1.4,iron,ink,.5,r=.35)
+    p.box((614,268),28,37,(63,74,77),ink,1.5,r=2)
+    p.box((614,267),24,32,(81,94,96),ink,.8,r=1)
+    obs_text(p,'AC MAINS',614,239,5.5,(211,211,188),center=True)
+    for x in (600,614,628):
+        p.box((x,256),4.8,8,(44,53,57),ink,.7,r=.6)
+        p.box((x,254),2.8,3.2,(172,161,125),ink,.6,r=.7)
+        p.disk((x,270),1.7,(107,165,126),ink,.5)
+    for y in (282,285,288):
+        p.line([(598,y),(630,y)],(46,56,59),1.15)
+    for x in (590,638):
+        for y in (235,301): p.disk((x,y),1.25,alloy,ink,.5)
+    # Slender wall-mounted supports behind existing engine-rendered ledges.
+    # Their upper ends match the exact map surfaces; the treads are not baked.
+    for a,b,y in (LAB_GANTRY_WEST,LAB_GANTRY_EAST,*LAB_SERVICE_DECKS):
+        for x in (a+12,b-15):
+            obs_rect(p,x-3,y+1,x+3,y+34,iron,ink,.8)
+            p.poly([(x,y+2),(x+17,y+2),(x,y+24)],iron,ink,.85)
+            p.line([(x+3,y+4),(x+12,y+4)],alloy,1)
+            p.disk((x,y+30),1.2,alloy,ink,.5)
+    # Narrow floor flashing, bolted to the brick, and instrument conduit.
+    obs_rect(p,18,LAB_FLOOR-12,LAB_W-18,LAB_FLOOR-6,(60,65,69),ink,.6)
+    for x in range(27,LAB_W-18,32): p.disk((x,LAB_FLOOR-9),1.1,alloy,None)
+    # Frame the anti-gravity switch boxes without changing the arrows.
+    for yy in (LAB_CEILING+4,LAB_FLOOR-70):
+        for xx in (1187,1243):
+            p.disk((xx,yy+3),2,alloy,ink,.7)
+            p.disk((xx,yy+61),2,alloy,ink,.7)
 
 
 # ---------------------------------------------------------------------------
