@@ -210,38 +210,223 @@ def fan(c, _):
     line(c,[(111,127),(111,120),(104,117)],2.1,INK)
 
 
+class _MineralPainter:
+    """Adapt the district canvas to the existing hopper-crystal painter."""
+
+    def __init__(self, canvas):
+        self.canvas = canvas
+
+    def poly(self, points, color, edge=None, w=1.0):
+        if isinstance(color, str):
+            color = tuple(int(color[i:i+2], 16) for i in (1, 3, 5))
+        polygon(self.canvas, points, color)
+        if edge:
+            self.line(points, edge, w, closed=True)
+
+    def line(self, points, color, w=1.0, closed=False):
+        if isinstance(color, str):
+            color = tuple(int(color[i:i+2], 16) for i in (1, 3, 5))
+        if closed:
+            points = [*points, points[0]]
+        line(self.canvas, points, w, color)
+
+
 def crystals(c, _):
-    tiles = ((62, 84, 103), (83, 112, 115), (104, 125, 112),
-             (137, 109, 112), (111, 92, 128), (116, 130, 151))
-    for k, (x, y, levels) in enumerate(((53, 129, 5), (105, 101, 7), (171, 145, 4), (207, 152, 3))):
-        for j in range(levels):
-            w = (levels - j) * 6 + 5
-            top = [(x - w, y), (x - w * 0.2, y - w * 0.38), (x + w, y - w * 0.30),
-                   (x + w * 0.25, y + w * 0.35)]
-            polygon(c, [top[0], top[3], (top[3][0], top[3][1] + 7), (x - w, y + 7)], ROCK)
-            polygon(c, [top[3], top[2], (top[2][0], top[2][1] + 7), (top[3][0], top[3][1] + 7)], INK)
-            polygon(c, top, tiles[(k + j) % len(tiles)])
-            line(c, [top[0], top[1], top[2]], 1.5, LIGHT)
-            x, y = x + 3, y - 6
+    # The elemental and the deposit should look like the same mineral. Use
+    # its actual square hopper ledges, not a stack of solid pyramid blocks.
+    from ..characters.bismuth_elemental import crystal
+
+    # Discrete intergrown specimens embedded in a rough dark matrix. The
+    # original four growth sites and their floor line remain the reference.
+    matrix = [(17.5, 145), (22, 134), (40, 126), (57, 128), (67, 118),
+              (82, 122), (102, 108), (129, 115), (146, 133),
+              (166, 127), (185, 138), (201, 135), (217, 143),
+              (230, 153), (223, 159.8), (28, 159.8)]
+    polygon(c, matrix, (43, 51, 59))
+    polygon(c, [(17.5,145),(40,126),(57,128),(68,140),(45,148)], (70,76,82))
+    polygon(c, [(57,128),(67,118),(82,122),(91,137),(68,140)], (56,67,75))
+    polygon(c, [(129,115),(146,133),(166,127),(169,142),(148,149)], (67,73,80))
+    polygon(c, [(185,138),(201,135),(217,143),(230,153),(211,153)], (85,88,95))
+    polygon(c, [(28,151),(53,150),(68,140),(89,151),(107,145),
+                (140,151),(161,144),(181,153),(211,153),(223,159.8),(28,159.8)], (33,41,50))
+    p = _MineralPainter(c)
+    # Large tilted parent crystals first, then the smaller overlapping
+    # growths. Individual terrace counts and orientations vary.
+    for center, rx, ry, angle, seed, levels, shade in (
+        ((105, 94.7), 24, 27, -9, 2, 3, .92),
+        ((137, 119), 19, 19, 18, 4, 2, .79),
+        ((79, 119), 15, 15, -18, 5, 2, .78),
+        ((46, 133), 19, 16, -12, 0, 3, .93),
+        ((164, 137), 18, 17, 11, 3, 2, .87),
+        ((205, 146), 18, 11, -15, 6, 2, .92),
+        ((114, 143), 14, 11, 12, 1, 2, .81),
+        ((63, 151), 8, 6, 24, 7, 0, .84),
+        ((187, 154), 7, 4, -8, 2, 0, .92),
+    ):
+        crystal(p, center, rx, ry, angle=angle, seed=seed, levels=levels, shade=shade)
 
 
 def silver(c, _):
-    rng = c.rand("nickel silver seam")
-    for _ in range(51):
-        x = rng.uniform(12, 227)
-        y = 119 - 0.29 * x + sin(x * 0.049) * 12 + rng.uniform(-10, 10)
-        w = rng.uniform(1, 10)
-        polygon(c, [(x - w, y + 2), (x, y - 4), (x + w, y - 1), (x + w * 0.4, y + 3)],
-                [(61, 82, 90), (95, 115, 116), (134, 150, 146)][rng.randrange(3)])
+    # Native silver is the metal filling a fracture, not a string of
+    # floating pebbles. The dark mineral matrix follows the same seam.
+    rock = [(11, 129), (19, 115), (39, 109), (53, 101), (76, 103),
+            (96, 96), (114, 100), (130, 91), (150, 86), (165, 73),
+            (183, 64), (198, 51), (215, 36), (224, 32), (217, 50),
+            (206, 65), (201, 80), (181, 88), (164, 102), (144, 105),
+            (130, 115), (110, 114), (92, 121), (76, 118), (61, 123),
+            (39, 123), (25, 134), (16, 132)]
+    m = c.mask(lambda pen: pen.poly(rock))
+    c.put(m, (55, 64, 73))
+    strata = (
+        ([(11,129),(19,115),(39,109),(53,101),(62,111),(37,116)],(76,85,93)),
+        ([(53,101),(76,103),(96,96),(113,103),(92,112),(62,111)],(87,95,101)),
+        ([(114,100),(130,91),(150,86),(157,93),(139,105),(118,110)],(74,85,92)),
+        ([(165,73),(183,64),(198,51),(201,60),(189,78),(170,86)],(93,103,108)),
+        ([(198,51),(215,36),(224,32),(217,50),(201,60)],(111,117,119)),
+        ([(25,134),(39,123),(61,123),(76,118),(92,121),(110,114),(103,108),(76,109),(40,117)],(41,49,58)),
+        ([(130,115),(144,105),(164,102),(181,88),(201,80),(190,76),(164,90),(143,98)],(39,49,59)),
+    )
+    for pts, color in strata:
+        c.put(c.mask(lambda pen: pen.poly(pts))*m, color)
+    # A connected, angular fracture fill, with smaller splays entering the
+    # surrounding rock. The narrow strokes represent veins on exposed faces.
+    seam = [(13,129),(30,119),(46,117),(55,109),(74,112),(93,105),
+            (110,108),(126,100),(141,98),(157,88),(174,81),(187,69),
+            (201,61),(214,43),(223,34)]
+    # A variable-width seam, pinching out between thicker mineral pockets.
+    # Use the normal of the local tangent to keep both edges connected.
+    from math import hypot
+    widths = (1.4,3.1,1.8,4.5,2.4,3.6,1.5,4.1,1.8,3.6,1.6,4.1,2.4,3.4,.8)
+    left, right = [], []
+    for i, ((x,y),w) in enumerate(zip(seam,widths)):
+        ax,ay=seam[max(0,i-1)]; bx,by=seam[min(len(seam)-1,i+1)]
+        d=hypot(bx-ax,by-ay)
+        nx,ny=-(by-ay)/d,(bx-ax)/d
+        left.append((x+nx*w,y+ny*w))
+        right.append((x-nx*w*.78,y-ny*w*.78))
+    c.put(c.mask(lambda p: p.line(seam,8.0))*m, (35,44,54))
+    c.put(c.mask(lambda p: p.poly(left+right[::-1]))*m, (141,158,168))
+    for i,(a,b) in enumerate(zip(seam,seam[1:])):
+        c.put(c.mask(lambda p:p.poly([a,b,right[i+1],right[i]]))*m,
+              (188,203,203) if i%3 else (100,123,139))
+        if i%3!=2:
+            c.put(c.mask(lambda p:p.line([right[i],right[i+1]],.9))*m, (230,238,233))
+    splays = [([(47,117),(43,112),(32,110)],3.4),
+              ([(74,112),(67,106),(60,103)],2.6),
+              ([(94,105),(99,112),(96,119)],2.4),
+              ([(125,101),(120,95),(114,100)],2.8),
+              ([(141,98),(148,104),(164,100)],3.6),
+              ([(174,81),(168,76),(165,73)],2.5),
+              ([(187,69),(193,79),(201,80)],2.2),
+              ([(201,61),(197,54),(198,51)],2.5)]
+    for pts,w in splays:
+        c.put(c.mask(lambda p:p.line(pts,w))*m,(173,186,187))
+        c.put(c.mask(lambda p:p.line(pts,max(.65,w*.28)))*m,(226,235,231))
+    # Irregular metallic grains with planar specular faces. Unlike the old
+    # disconnected scatter, each grain touches a vein or a mineral pocket.
+    for x,y,w,h in ((29,119,5,3),(52,111,6,4),(81,109,4,3),
+                    (109,108,5,4),(131,101,6,4),(153,91,5,5),
+                    (174,81,5,4),(193,66,5,3),(213,44,4,5)):
+        pts=[(x-w,y),(x-w*.25,y-h),(x+w*.7,y-h*.55),
+             (x+w,y+h*.3),(x+.15*w,y+h)]
+        c.put(c.mask(lambda p:p.poly(pts))*m,(109,126,139))
+        c.put(c.mask(lambda p:p.poly([pts[0],pts[1],pts[2],(x,y)]))*m,(219,230,227))
+        c.put(c.mask(lambda p:p.poly([pts[2],pts[3],pts[4],(x,y)]))*m,(133,153,167))
+        c.put(c.mask(lambda p:p.line([pts[1],pts[2]],.8))*m,(246,249,238))
+
+
+def _lode_prism(c, root, tip, width, colors):
+    """Terminated crystal with a broad front face and two narrow facets."""
+    from math import hypot
+    bx,by=root;tx,ty=tip
+    dx,dy=tx-bx,ty-by
+    length=hypot(dx,dy)
+    ux,uy=dx/length,dy/length
+    nx,ny=-uy,ux
+    # The termination is cut into different plane widths, not an identical
+    # thin highlight stripe on a repeated pentagon.
+    def pt(t,w):
+        return (bx+ux*length*t+nx*width*w, by+uy*length*t+ny*width*w)
+    a,b,d=pt(0,-.66),pt(0,.04),pt(.025,.56)
+    e,f,g=pt(.80,-.66),pt(.87,.04),pt(.79,.56)
+    outline=[a,e,tip,g,d,b]
+    polygon(c,outline,(29,40,57))
+    polygon(c,[a,e,f,b],colors[0])
+    polygon(c,[b,f,g,d],colors[1])
+    polygon(c,[e,tip,f],colors[2])
+    polygon(c,[f,tip,g],colors[3])
+    # Irregular growth zones and partially translucent streaks are confined
+    # to their own facets. Broad subtle zones replace repeated bright bands.
+    from ._town_kit import mix
+    shift=((int(tx)*17+int(ty)*11)%13)*.009
+    for t,h in ((.15+shift,.045),(.46-shift,.11)):
+        tone=mix(colors[0],colors[4],.34)
+        polygon(c,[pt(t,-.65),pt(t+h,-.65),pt(t+h+.04,.04),pt(t+.04,.04)],tone)
+        polygon(c,[pt(t+.04,.04),pt(t+h+.04,.04),pt(t+h,.55),pt(t,.55)],mix(colors[1],colors[3],.15))
+    # A fracture or glint terminates at a facet boundary, not a full-width
+    # decorative stripe across the crystal.
+    q=.29+shift
+    line(c,[pt(q,-.62),pt(q+.025,-.30),pt(q+.08,-.13)],.7,mix(colors[0],colors[4],.7))
+    line(c,[e,tip,g],.85,colors[4])
+    line(c,[pt(.50,.04),f],.9,colors[3])
+    line(c,[pt(.11,.04),pt(.29,.04)],.65,colors[3])
+    line(c,[a,e],.75,(33,48,61))
+    # A small break near the root links the crystal to its rocky matrix.
+    polygon(c,[pt(0,-.64),pt(.08,-.64),pt(.04,.04),pt(.10,.55),d,b],(51,63,78))
 
 
 def listening_seam(c, _):
-    polygon(c, [(7, 187), (23, 149), (61, 101), (74, 115), (129, 31),
-                (158, 10), (183, 117), (203, 132), (231, 187)], ROCK)
-    for x, y, h in ((56, 169, 68), (111, 140, 86), (157, 89, 67), (190, 164, 49)):
-        polygon(c, [(x - 10, y + 17), (x - 11, y + 7 - h), (x + 2, y - h - 10),
-                    (x + 13, y - h + 4), (x + 13, y + 10)], (53, 88, 105))
-        line(c, [(x - 2, y + 9), (x + 1, y - h + 1)], 2, (113, 170, 169))
+    # Same cavern mound footprint, with broken rock planes and overlapping
+    # crystals growing from fractures rather than four copies on a triangle.
+    rock = [(7,187),(17,163),(23,149),(40,137),(48,118),(61,101),
+            (74,115),(93,87),(107,77),(129,31),(142,22),(158,10),
+            (165,35),(171,68),(183,117),(203,132),(218,160),(231,187)]
+    polygon(c,rock,(49,61,66))
+    for pts,color in (
+        ([(7,187),(23,149),(40,137),(58,158),(39,181)],(77,91,97)),
+        ([(40,137),(48,118),(61,101),(74,115),(88,146),(58,158)],(61,80,91)),
+        ([(74,115),(93,87),(107,77),(111,112),(88,146)],(81,98,109)),
+        ([(107,77),(129,31),(142,22),(158,10),(146,75),(125,104),(111,112)],(75,91,103)),
+        ([(158,10),(165,35),(171,68),(183,117),(160,127),(146,75)],(36,49,64)),
+        ([(111,112),(125,104),(146,75),(160,127),(140,156),(109,147)],(63,77,91)),
+        ([(183,117),(203,132),(218,160),(231,187),(197,178),(182,150)],(62,77,89)),
+        ([(7,187),(39,181),(58,158),(88,146),(109,147),(140,156),(160,127),(182,150),(197,178),(231,187)],(41,52,62)),
+    ):
+        polygon(c,pts,color)
+    for path in ([(48,118),(58,132),(58,158),(75,176)],
+                 [(129,31),(133,53),(125,104),(140,156)],
+                 [(171,68),(163,89),(160,127),(182,150)],
+                 [(23,149),(36,159),(39,181)],
+                 [(93,87),(99,100),(88,146)]):
+        line(c,path,1.1,(27,40,51))
+    # A coherent family of prisms, with different mineral colors, growth
+    # angles and widths. Longer crowns are partly occluded by smaller fans.
+    teal=((68,133,147),(43,83,119),(159,211,209),(112,183,202),(142,202,208))
+    blue=((71,109,158),(46,65,116),(155,200,234),(113,154,210),(160,196,224))
+    violet=((106,103,156),(65,61,115),(195,183,227),(140,139,191),(186,173,221))
+    for root,tip,w,colors in (
+        ((144,130),(155,20),27,blue),
+        ((121,158),(105,67),21,teal),
+        ((161,148),(191,82),17,violet),
+        ((63,177),(43,122),17,blue),
+        ((70,181),(76,110),24,teal),
+        ((86,181),(113,140),14,violet),
+        ((139,177),(148,108),22,blue),
+        ((181,181),(197,124),20,teal),
+        ((195,182),(216,152),13,violet),
+        ((116,183),(101,149),13,teal),
+    ):
+        _lode_prism(c,root,tip,w,colors)
+    # Rock chips wrap the foot of the mineral clusters, keeping the original
+    # ground line and suggesting real attachment to the host rock.
+    for pts,color in (
+        ([(17,187),(29,173),(46,171),(56,181),(65,187)],(66,83,94)),
+        ([(53,187),(64,180),(84,176),(98,187)],(45,62,75)),
+        ([(96,187),(110,176),(124,181),(132,187)],(76,89,104)),
+        ([(154,187),(166,178),(181,180),(193,187)],(57,76,87)),
+        ([(193,187),(204,177),(219,178),(231,187)],(80,94,102)),
+    ):
+        polygon(c,pts,color)
 
 
 def screen(c, _):
