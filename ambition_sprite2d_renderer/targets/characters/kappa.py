@@ -514,17 +514,20 @@ def arm_geometry(p,yaw,side):return _project_chain(arm_chain(p,side),yaw)
 def angle(a,b):return direction_degrees(a, b)-90
 
 
-def limb(c,p,yaw,side,far,leg):
+def limb(c,p,yaw,side,far,leg,*,project):
     shaded=far and abs(yaw)>1.
-    prefix=('far' if far else 'near')+('_leg' if leg else '_arm')
-    a,b,d=(leg_geometry if leg else arm_geometry)(p,yaw,side)
+    kind='leg' if leg else 'arm'
+    prefix=f'{kind}_{side:+d}'
+    a,b,d=map(project,(leg_chain if leg else arm_chain)(p,side))
     lengths=LEG_LENGTHS if leg else ARM_LENGTHS
-    for j,(origin,end) in enumerate(((a,b),(b,d))):
-        with c.part(prefix+('_upper' if j==0 else '_lower'),key=('segment',leg,j,shaded),at=origin,degrees=angle(origin,end),
-                    scale_y=max(.15,math.dist(origin,end)/lengths[j])):
+    upper, lower = prefix+'_upper', prefix+'_lower'
+    for j,(name,parent,origin,end) in enumerate(((upper,'torso',a,b),(lower,upper,b,d))):
+        with c.part(name,key=('segment',leg,j,shaded),at=origin,degrees=angle(origin,end),
+                    scale_y=max(.15,math.dist(origin,end)/lengths[j]),parent=parent):
             segment(c,lengths[j],j==0,leg,shaded)
     if leg:
-        with c.part(prefix+'_foot',key=('foot',yaw,side,shaded),at=d,degrees=direction(yaw)*(-30 if p.swim else 0)):
+        with c.part(prefix+'_foot',key=('foot',yaw,side,shaded),at=d,
+                    degrees=direction(yaw)*(-30 if p.swim else 0),parent=lower):
             web_foot(c,yaw,side,shaded)
     else:
         k=round(p.grasp*4)/4
@@ -534,7 +537,7 @@ def limb(c,p,yaw,side,far,leg):
             rest=-direction(yaw)*15 if abs(yaw)>0 else side*8
             blend=min(1.,.35+.65*max(abs(p.reach),p.bow))
             hand_angle=rest+(hand_angle-rest)*blend
-        with c.part(prefix+'_hand',key=('hand',side,k,shaded),at=d,degrees=hand_angle):
+        with c.part(prefix+'_hand',key=('hand',side,k,shaded),at=d,degrees=hand_angle,parent=lower):
             web_hand(c,side,k,shaded)
 
 
@@ -553,29 +556,30 @@ def limb_layer_sides(yaw):
 
 def view_frame(p,yaw):
     c=PartScene(sys.modules[__name__],subpixel=True)
-    f,co=proj(yaw); sign=direction(yaw)
+    f,_=proj(yaw); sign=direction(yaw)
+    project,_=yaw_camera(yaw,CX)
     center,tilt,at=geometry(p,yaw)
     front=abs(yaw)<1.
     far,near=limb_layer_sides(yaw)
     if not front:
-        limb(c,p,yaw,far,True,True)
-        limb(c,p,yaw,far,True,False)
-    with c.part('shell',key=('shell',yaw),at=at(-20*f,-10),degrees=tilt):shell(c,yaw)
+        limb(c,p,yaw,far,True,True,project=project)
+        limb(c,p,yaw,far,True,False,project=project)
+    with c.part('shell',key=('shell',yaw),at=at(-20*f,-10),degrees=tilt,parent='torso'):shell(c,yaw)
     with c.part('torso',key=('torso',yaw),at=center,degrees=tilt):torso(c,yaw)
     neck=at(7*f,-30)
-    with c.part('neck',key=('neck',yaw),at=neck,degrees=tilt):
+    with c.part('neck',key=('neck',yaw),at=neck,degrees=tilt,parent='torso'):
         c.oval((0,-3),12,15,SKIN,INK,1.4)
         c.line([(-7,0),(-3,7),(4,8)],SHADE,1.5)
     h=at(11*f,-49)
     # A bow tilts the actual crown; water state and drops are separate draws.
     ha=tilt+f*p.head+(p.bow*18 if abs(f)<.1 else 0)
-    with c.part('head',key=('head',yaw,p.blink),at=h,degrees=ha):head(c,yaw,p.blink)
-    with c.part('crown',key=('crown',yaw,p.water),at=h,degrees=ha):crown(c,yaw,p.water)
+    with c.part('head',key=('head',yaw,p.blink),at=h,degrees=ha,parent='neck'):head(c,yaw,p.blink)
+    with c.part('crown',key=('crown',yaw,p.water),at=h,degrees=ha,parent='head'):crown(c,yaw,p.water)
     if front:
-        limb(c,p,yaw,far,True,True)
-        limb(c,p,yaw,far,True,False)
-    limb(c,p,yaw,near,False,True)
-    limb(c,p,yaw,near,False,False)
+        limb(c,p,yaw,far,True,True,project=project)
+        limb(c,p,yaw,far,True,False,project=project)
+    limb(c,p,yaw,near,False,True,project=project)
+    limb(c,p,yaw,near,False,False,project=project)
     if p.spill:
         # Drops fall in world Y. They do not rotate with the head.
         start=add(h,rot((16*sign,-28),ha))
@@ -597,11 +601,6 @@ ACTOR_METADATA=K.enemy_metadata(TARGET_NAME,'Kappa','Humanoid','Small','Light','
     ['amphibious','yokai','shell'], 'A river yokai with a turtle shell, webbed hands and feet, and a water-filled basin in its crown. It grapples and swims. Bowing spills its water.')
 ACTOR_METADATA['tags']=['enemy','yokai','amphibious']
 ACTOR_METADATA['animation_bindings']['action.melee.primary']={'animation':'attack_side','events':[]}
-TRACK_PARENTS={'shell':'torso','neck':'torso','head':'neck','crown':'head'}
-for side in ('far','near'):
-    for kind,end in (('arm','hand'),('leg','foot')):
-        prefix=side+'_'+kind
-        TRACK_PARENTS.update({prefix+'_upper':'torso',prefix+'_lower':prefix+'_upper',prefix+'_'+end:prefix+'_lower'})
 
 
 def render(out_dir: str | Path, **opts):
@@ -611,9 +610,9 @@ def render(out_dir: str | Path, **opts):
         frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
         body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),pose_bodies='authored',
         animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,parts=True,
-        frame_transform_out=transform,track_parents=TRACK_PARENTS,tween_rows=tweens)
+        frame_transform_out=transform,tween_rows=tweens)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,_render_frame,out,transform,out_dir,
-        tween_rows=tweens,track_parents=TRACK_PARENTS)
+        tween_rows=tweens)
     return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())
 
 

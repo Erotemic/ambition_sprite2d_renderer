@@ -344,13 +344,15 @@ def angle(a,b):return direction_degrees(a, b)-90
 
 
 def draw_arm(c,p,yaw,side,far):
-    prefix='far' if far else 'near'
+    prefix=f'arm_{side:+d}'
     a,b,w,h,L1,L2=arm_geometry(p,yaw,side)
-    for suffix,origin,end,length,upper in (('upper',a,b,L1,True),('lower',b,w,L2,False)):
-        with c.part(prefix+'_'+suffix,key=('arm',length,upper,far),at=origin,degrees=angle(origin,end)):
-            arm_segment(c,length,upper,far)
+    upper,lower=prefix+'_upper',prefix+'_lower'
+    with c.part(upper,key=('arm',L1,True,far),at=a,degrees=angle(a,b),parent='torso'):
+        arm_segment(c,L1,True,far)
+    with c.part(lower,key=('arm',L2,False,far),at=b,degrees=angle(b,w),parent=upper):
+        arm_segment(c,L2,False,far)
     k=round(p.grasp*5)/5
-    with c.part(prefix+'_hand',key=('hand',k,side<0,far),at=w,degrees=h):
+    with c.part(prefix+'_hand',key=('hand',k,side<0,far),at=w,degrees=h,parent=lower):
         hand(c,k,side<0,far)
 
 
@@ -374,10 +376,10 @@ def view_frame(p,yaw):
     gape=round(p.opening*10)/10
     h_at=(neck_at[0]+direction*8*abs(yaw),neck_at[1]-33)
     tilt=-direction*p.lean*.33
-    with c.part('neck',key=('neck',yaw),at=neck_at,degrees=tilt):neck(c,yaw)
-    with c.part('head',key=('head',yaw,gape),at=h_at,degrees=tilt):head(c,yaw,gape)
-    with c.part('eyes',key=('eyes',yaw,p.blink),at=h_at,degrees=tilt):face(c,yaw,p.blink)
-    with c.part('aperture',key=('aperture',yaw,gape,p.pulse if gape>=.2 else 0),at=h_at,degrees=tilt):
+    with c.part('neck',key=('neck',yaw),at=neck_at,degrees=tilt,parent='torso'):neck(c,yaw)
+    with c.part('head',key=('head',yaw,gape),at=h_at,degrees=tilt,parent='torso'):head(c,yaw,gape)
+    with c.part('eyes',key=('eyes',yaw,p.blink),at=h_at,degrees=tilt,parent='head'):face(c,yaw,p.blink)
+    with c.part('aperture',key=('aperture',yaw,gape,p.pulse if gape>=.2 else 0),at=h_at,degrees=tilt,parent='head'):
         aperture(c,yaw,gape,p.pulse)
     draw_arm(c,p,yaw,-far,False)
     if p.collapse:
@@ -409,11 +411,6 @@ ACTOR_METADATA=K.enemy_metadata(TARGET_NAME,'Oriotoko','Blob','Large','Heavy','W
     ['void','manifold','surface_dweller'], 'A large Void creature that lives on surfaces. Its mouth opens into folded space. It reaches with long arms and can hold the passage open.')
 ACTOR_METADATA['tags']=['enemy','void','manifold']
 ACTOR_METADATA['animation_bindings']['action.melee.primary']={'animation':'attack_side','events':[]}
-TRACK_PARENTS={'head':'torso','eyes':'head','aperture':'head','neck':'torso'}
-for side in ('far','near'):
-    TRACK_PARENTS[side+'_upper']='torso'
-    TRACK_PARENTS[side+'_lower']=side+'_upper'
-    TRACK_PARENTS[side+'_hand']=side+'_lower'
 
 
 def render(out_dir: str | Path, **opts):
@@ -423,9 +420,9 @@ def render(out_dir: str | Path, **opts):
         frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
         body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),pose_bodies='authored',
         animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,parts=True,
-        frame_transform_out=transform,track_parents=TRACK_PARENTS,tween_rows=tweens)
+        frame_transform_out=transform,tween_rows=tweens)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,_render_frame,out,transform,out_dir,
-        tween_rows=tweens,track_parents=TRACK_PARENTS)
+        tween_rows=tweens)
     return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())
 
 

@@ -69,12 +69,14 @@ def test_runtime_parts_are_reusable():
     # Exercise the same draw recorder used by the publisher. Do not run the
     # global atlas optimizer in this target-specific test.
     rasters, indices, frames = [], {}, []
+    parents = {}
     for i in range(4):
         with recorded_paint(paint=False) as record:
             im = o._render_frame('walk', i, 4)
         ops = record.ops_for(im)
         assert ops and all(isinstance(op, PaintedPart) for op in ops)
-        assert set(o.TRACK_PARENTS).issubset({op.name for op in ops})
+        parents.update((op.name, op.parent) for op in ops if op.bound)
+        assert len(parents) == 10 and parents['aperture'] == 'head'
         draws = []
         for op in ops:
             key = (op.sprite.size, op.sprite.tobytes(), op.pivot)
@@ -86,8 +88,8 @@ def test_runtime_parts_are_reusable():
                                   track=op.name, opacity=op.opacity))
         frames.append(draws)
     book = PartFlipbook(o.TARGET_NAME, o.FRAME_SIZE, (o.CX, o.GROUND), rasters,
-                        {'walk': (.09, frames)}, track_parents=o.TRACK_PARENTS)
-    for track in ('near_upper', 'near_lower'):
+                        {'walk': (.09, frames)}, track_parents=parents)
+    for track in ('arm_+1_upper', 'arm_+1_lower'):
         draws = [d for frame in frames for d in frame if d.track == track]
         assert len(draws) == 4
         assert len({d.part for d in draws}) == 1
@@ -108,17 +110,37 @@ def test_collapsed_parts_replay(row):
     for i in range(n):
         with recorded_paint(paint=False) as record:
             frame = o._render_frame(row, i, n)
-        rasters, draws = [], []
+        rasters, draws, parents = [], [], {}
         for op in record.ops_for(frame):
             assert isinstance(op, PaintedPart)
+            if op.bound:
+                parents[op.name] = op.parent
             draws.append(PartDraw(len(rasters), op.world,
                                   math.radians(op.degrees), (op.scale_x, op.scale_y),
                                   track=op.name, opacity=op.opacity))
             rasters.append(PartRaster(op.name, op.sprite, op.pivot))
         book = PartFlipbook(o.TARGET_NAME, o.FRAME_SIZE, (0., 0.), rasters,
-                            {row: (.095, [draws])}, track_parents=o.TRACK_PARENTS)
+                            {row: (.095, [draws])}, track_parents=parents)
         painted = o._render_frame(row, i, n)
         wrong, blob = replay_measure(painted, book.recompose(row, 0),
                                      **CONTINUOUS_REPLAY_TOLERANCE)
         assert wrong <= CONTINUOUS_REPLAY_PARITY, (row, i, wrong)
         assert blob <= CONTINUOUS_REPLAY_BLOB, (row, i, blob)
+
+
+@pytest.mark.parametrize('row', ['turnaround', 'turnaround~mirrored'])
+def test_turn_tracks_follow_anatomical_arms(row):
+    yaws = o.TURN_YAWS[::-1] if row in o.MIRROR_OF else o.TURN_YAWS
+    for index, yaw in enumerate(yaws):
+        with recorded_paint(paint=False) as record:
+            frame = o._render_frame(row, index, len(yaws))
+        ops = {op.name: op for op in record.ops_for(frame)}
+        for side in (-1, 1):
+            prefix = f'arm_{side:+d}'
+            joints = o.arm_geometry(o.Pose(), yaw, side)[:3]
+            parent = 'torso'
+            for endpoint, joint in zip(('upper', 'lower', 'hand'), joints):
+                op = ops[f'{prefix}_{endpoint}']
+                assert op.bound and op.parent == parent
+                assert op.world == pytest.approx(joint, abs=.2)
+                parent = op.name

@@ -1506,12 +1506,13 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    their authored shin parents and measure the floor during capture.
    Mechanical Bull's neck, wrists, and fingers keep their attachment
    lengths within half a pixel in the offline blend check. Its draw
-   count stays the same. Kappa's `far` foot track changes physical
-   sides three times in a five-view turn. Between front and 45 degrees,
-   the track moves 36.8 pixels while the same foot moves 1.4 pixels.
-   Use anatomical track names. Keep the authored front, profile, and
-   three-quarter paint order. Check both turn rows and the limb track
-   positions at each key.
+   count stays the same. Kappa and Oriotoko use the anatomical side in
+   each limb name. Their paint scopes record the parent links. Both turn
+   rows keep their limb identities, shading, and paint order. In Kappa's
+   published table, the front-to-quarter foot movement decreases from
+   36.67 to 1.33 pixels. Across the two targets, 370 published keys keep
+   the same 5,082 draws, rasters, and transforms. Only the two part tables
+   change. All 64 maintained variants keep their images and provenance.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

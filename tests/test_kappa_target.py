@@ -69,13 +69,14 @@ def test_recorded_replay():
                 frame=k._render_frame(row,i,n)
             ops=record.ops_for(frame)
             assert ops and all(isinstance(op,PaintedPart) for op in ops),(row,i)
-            assert set(k.TRACK_PARENTS).issubset({op.name for op in ops}),(row,i)
+            parents = {op.name: op.parent for op in ops if op.bound}
+            assert len(parents) == 16 and parents['crown'] == 'head', (row,i)
             rasters=[]; draws=[]
             for op in ops:
                 draws.append(PartDraw(len(rasters),op.world,math.radians(op.degrees),
                     (op.scale_x,op.scale_y),track=op.name,opacity=op.opacity))
                 rasters.append(PartRaster(op.name,op.sprite,op.pivot))
-            book=PartFlipbook(k.TARGET_NAME,k.FRAME_SIZE,(0.,0.),rasters,{row:(.08,[draws])},track_parents=k.TRACK_PARENTS)
+            book=PartFlipbook(k.TARGET_NAME,k.FRAME_SIZE,(0.,0.),rasters,{row:(.08,[draws])},track_parents=parents)
             actual=k._render_frame(row,i,n); replay=book.recompose(row,0)
             wrong,blob=replay_measure(actual,replay,**CONTINUOUS_REPLAY_TOLERANCE)
             assert wrong<=CONTINUOUS_REPLAY_PARITY and blob<=CONTINUOUS_REPLAY_BLOB,(row,i,wrong,blob)
@@ -157,11 +158,31 @@ def test_quarter_limb_layer_depth():
         names=[op.name for op in ops]
         by_name={op.name:op for op in ops}
         for kind,project in (('arm',k.arm_geometry),('leg',k.leg_geometry)):
-            far_name='far_'+kind+'_upper'
-            near_name='near_'+kind+'_upper'
+            far_name=f'{kind}_{far:+d}_upper'
+            near_name=f'{kind}_{near:+d}_upper'
             assert names.index(far_name)<names.index('torso')<names.index(near_name)
             for side,name in ((far,far_name),(near,near_name)):
                 # Ground lock translates all parts in Y, never in X.
                 assert by_name[name].world[0]==pytest.approx(project(p,yaw,side)[0][0],abs=0.4)
     for yaw in (-90,0,90):
         assert k.limb_layer_sides(yaw)==(-k.direction(yaw),k.direction(yaw))
+
+
+@pytest.mark.parametrize('row', ['turnaround', 'turnaround~mirrored'])
+def test_turn_tracks_follow_anatomical_limbs(row):
+    yaws = k.TURN_YAWS[::-1] if row in k.MIRROR_OF else k.TURN_YAWS
+    for index, yaw in enumerate(yaws):
+        with recorded_paint(paint=False) as record:
+            frame = k._render_frame(row, index, len(yaws))
+        pose = k.Pose()
+        ops = {op.name: op for op in record.ops_for(frame)}
+        ground_delta = ops['torso'].world[1] - k.geometry(pose, yaw)[0][1]
+        for side in (-1, 1):
+            for kind, tip, project in (('arm', 'hand', k.arm_geometry), ('leg', 'foot', k.leg_geometry)):
+                prefix = f'{kind}_{side:+d}'
+                parent = 'torso'
+                for endpoint, (x, y) in zip(('upper', 'lower', tip), project(pose, yaw, side)):
+                    op = ops[f'{prefix}_{endpoint}']
+                    assert op.bound and op.parent == parent
+                    assert op.world == pytest.approx((x, y + ground_delta), abs=.4)
+                    parent = op.name
