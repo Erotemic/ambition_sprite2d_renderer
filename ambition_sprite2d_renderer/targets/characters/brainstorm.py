@@ -11,13 +11,17 @@ consumer must bind the actual damage/projectile to its action definition.
 from __future__ import annotations
 
 from dataclasses import dataclass, fields, replace
+from functools import partial
 import math
 from pathlib import Path
 import random
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageFilter
 
+from ...authoring.common_draw import ContourPen, scale_alpha as alpha
+from ...authoring.rig import clamp, smoothstep as smooth
 from ...authoring.sheet_build import build_sheet
+from ...core.curves import catmull_rom_path
 from ...core.draw import resize_transparent_sprite
 from ...core.measure import body_metrics_for_box
 
@@ -75,72 +79,6 @@ CLOUD_DARK = '#202536'
 CLOUD = '#384259'
 CLOUD_MID = '#4f5971'
 CLOUD_HI = '#728095'
-
-
-def clamp(t):
-    return max(0.0, min(1.0, t))
-
-
-def smooth(t):
-    t = clamp(t)
-    return t*t*(3-2*t)
-
-
-def alpha(c, a):
-    return (*c[:3], round(c[3]*clamp(a)))
-
-
-def spline(points, closed=False, steps=9):
-    """Interpolating Catmull-Rom path; stable anatomy from authored knots."""
-    points = list(points)
-    if closed:
-        padded = [points[-1], *points, points[0], points[1]]
-    else:
-        padded = [points[0], *points, points[-1]]
-    result = []
-    for a,b,c,d in zip(padded,padded[1:],padded[2:],padded[3:]):
-        for j in range(steps):
-            t = j/steps
-            result.append(tuple(0.5*((2*b[k])+(-a[k]+c[k])*t +
-                (2*a[k]-5*b[k]+4*c[k]-d[k])*t*t +
-                (-a[k]+3*b[k]-3*c[k]+d[k])*t*t*t) for k in (0,1)))
-    result.append(points[0] if closed else points[-1])
-    return result
-
-
-class Pen:
-    def __init__(self, image, transform=lambda p:p):
-        self.image = image
-        self.transform = transform
-        self.draw = ImageDraw.Draw(image)
-
-    def xy(self, p):
-        return tuple(round(v*SUPER) for v in self.transform(p))
-
-    def poly(self, pts, fill, outline=None, width=1):
-        pts = [self.xy(p) for p in pts]
-        self.draw.polygon(pts, fill=fill)
-        if outline:
-            self.draw.line(pts+pts[:1], fill=outline, width=max(1,round(width*SUPER)), joint='curve')
-
-    def shape(self, pts, fill, outline=None, width=1):
-        self.poly(spline(pts, True), fill, outline, width)
-
-    def line(self, pts, fill, width=1):
-        self.draw.line([self.xy(p) for p in pts], fill=fill,
-                       width=max(1,round(width*SUPER)), joint='curve')
-
-    def curve(self, pts, fill, width=1):
-        self.line(spline(pts), fill, width)
-
-    def ellipse(self, center, radii, fill, outline=None, width=1):
-        x,y = center
-        rx,ry = radii
-        self.poly([(x+rx*math.cos(i*math.tau/40), y+ry*math.sin(i*math.tau/40))
-                   for i in range(40)],fill,outline,width)
-
-    def offset(self,x,y):
-        return Pen(self.image,lambda p:self.transform((p[0]+x,p[1]+y)))
 
 
 @dataclass(frozen=True)
@@ -346,7 +284,7 @@ def draw_cortex(p,pose):
     p.curve([(-54,13),(-44,22),(-31,27),(-18,27)],'#a989a3',2)
     p.curve([(-5,33),(7,31),(17,35),(30,29)],'#b38ba6',1.7)
     for j,fold in enumerate(FOLDS):
-        pts=spline(fold)
+        pts=catmull_rom_path(fold, closed=False, steps=9)
         width=3.2 if j in (0,1,3,5,8,9,12,13) else 2.4
         p.line([(x,y+.65) for x,y in pts], '#9a566e',width+2)
         p.line(pts,GROOVE,width)
@@ -385,7 +323,7 @@ def draw_eye(p,pose):
              (47,18),(34,20),(23,14)],'#91536d',GROOVE_DEEP,1.5)
     # Preserve the fleshy socket, but close the actual aperture and iris
     # together. This avoids a glowing pupil shining through a closed lid.
-    ep=Pen(p.image,lambda pt:p.transform((pt[0],6+(pt[1]-6)*aperture)))
+    ep=p.transformed(lambda pt:(pt[0],6+(pt[1]-6)*aperture))
     ep.shape([(23,1+3*k),(36,-4+2*k),(47,-2-2*k),(53,2-2*k),
               (50,11),(41,16),(30,13)],'#271b36',INK,1.5)
     ep.ellipse((42,6),(8.8,7.3),eye_color('#238aab'))
@@ -403,7 +341,7 @@ def draw_eye(p,pose):
 
 
 def tapered(p,pts,width,color,light):
-    pts=spline(pts,steps=8)
+    pts=catmull_rom_path(pts, closed=False, steps=8)
     left=[]; right=[]
     for i,(x,y) in enumerate(pts):
         a=pts[max(i-1,0)]; b=pts[min(i+1,len(pts)-1)]
@@ -538,17 +476,19 @@ def render_frame(anim,i,n):
         x,y=pt[0]*pose.sx,pt[1]*pose.sy
         c,s=math.cos(pose.tilt),math.sin(pose.tilt)
         return CENTER[0]+pose.x+x*c-y*s,CENTER[1]+pose.y+x*s+y*c
-    p=Pen(img,transform)
+    pen = partial(ContourPen, scale=SUPER, oval_samples=40)
+    p = pen(img, transform=transform)
     # Lagged cloud follows the cortex without being rigidly glued to it.
     cloud=Image.new('RGBA',size)
-    cp=Pen(cloud,lambda pt:transform((pt[0]+pose.cloud_lag,pt[1]-4*pose.collapse)))
+    cp = pen(cloud, transform=lambda pt: transform((pt[0] + pose.cloud_lag, pt[1] - 4 * pose.collapse)))
     draw_clouds(cp,pose)
     if pose.collapse:
         cloud.putalpha(cloud.getchannel('A').point(lambda v:round(v*(1-.7*pose.collapse))))
     img.alpha_composite(cloud)
     # Rear lightning is behind solid anatomy.
     rear=Image.new('RGBA',size); rg=Image.new('RGBA',size)
-    rp,gp=Pen(rear,transform),Pen(rg,transform)
+    rp = pen(rear, transform=transform, replace_alpha=True)
+    gp = pen(rg, transform=transform, replace_alpha=True)
     arcs=[((-83,-8),(-38,-46)),((-55,-56),(5,-60)),((-63,32),(-25,60)),((8,52),(37,54)),((-85,22),(-93,57))]
     for j,(a,b) in enumerate(arcs):
         strength=pose.charge*(.7+.3*math.sin(pose.phase+j)**2)
@@ -561,7 +501,8 @@ def render_frame(anim,i,n):
     draw_eye(p,pose)
     # Front sparks are selective and leave the brain's local color intact.
     front=Image.new('RGBA',size); fg=Image.new('RGBA',size)
-    fp,gp=Pen(front,transform),Pen(fg,transform)
+    fp = pen(front, transform=transform, replace_alpha=True)
+    gp = pen(fg, transform=transform, replace_alpha=True)
     strength=pose.charge
     if strength>.15:
         for j,(a,b) in enumerate([((-35,-47),(-54,-58)),((3,-53),(26,-62)),((40,-41),(60,-27))]):

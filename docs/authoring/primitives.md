@@ -7,6 +7,9 @@ The tip equals the target when it is within reach. Attach artwork to
 the returned tip. Use `two_bone_knee` for a side-view
 pose that keeps a separately authored ankle.
 Use `frame_phase` to get the sample time for a loop or one-shot row.
+Use `clamp(value)` for a value in the range zero to one. Use
+`smoothstep` for a clamped cubic ease. Pass `min_length` to `unit`
+when a short vector needs a specific divisor.
 
 Use `authoring.surface_gait.Gait` for a foot cycle. Set the stride,
 stance fraction, and lift in the character or family. `foot_offset`
@@ -37,6 +40,15 @@ Give the pen the raster scale and ink color. The pen composites a
 translucent fill and outline together. Gallus's first draft selects
 `replace_alpha=True` to keep its original pixels. Use `glow_ellipse`
 with a positive `line` to blur a ring.
+
+Use `authoring.common_draw.ContourPen` for sampled contours in a local
+frame. It rounds the transformed points to raster pixels and uses
+Pillow's native line endpoints. Use `local` for an origin and axis,
+`transformed` for another point transform, or `tube` for a tapered
+contour. Set `oval_samples` for the art's ellipse resolution. The pen
+composites translucent strokes by default. Set `replace_alpha=True`
+when the stroke sets the alpha of a source layer. Use `scale_alpha`
+to scale ink opacity and `shade_rgb` to scale opaque RGB.
 
 Cheaper still rendering uses the same art and poses as publication.
 Use `targets.characters._art_cast_kit.ScaledFrame` to scale geometry

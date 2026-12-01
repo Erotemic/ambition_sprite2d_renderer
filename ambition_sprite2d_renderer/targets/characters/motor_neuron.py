@@ -12,14 +12,18 @@ actual locomotion, damage and knockback remain the game's responsibility.
 from __future__ import annotations
 
 from dataclasses import dataclass, fields, replace
+from functools import partial
 import math
 from pathlib import Path
 import random
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageFilter
 
+from ...authoring.common_draw import ContourPen, scale_alpha as opacity, shade_rgb as shade
+from ...authoring.rig import add, clamp, lerp as mix, lerp_tuple as lerp_point, mul, perp, smoothstep as smooth, sub, unit
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
+from ...core.curves import catmull_rom_path
 from ...core.draw import resize_transparent_sprite
 from ...core.measure import body_metrics_for_box
 
@@ -82,116 +86,7 @@ CORE = (216, 255, 250, 255)
 ORANGE = (255, 153, 72, 255)
 
 
-def clamp(x):
-    return max(0.0, min(1.0, x))
-
-
-def smooth(x):
-    x = clamp(x)
-    return x*x*(3-2*x)
-
-
-def mix(a, b, t):
-    return a + (b-a)*t
-
-
-def opacity(c, a):
-    return (*c[:3], round(c[3]*clamp(a)))
-
-
-def shade(c, f):
-    if isinstance(c, str):
-        c = tuple(int(c[j:j+2], 16) for j in (1, 3, 5))
-    return tuple(round(max(0, min(255, k*f))) for k in c[:3]) + (255,)
-
-
-def add(a, b):
-    return (a[0]+b[0], a[1]+b[1])
-
-
-def sub(a, b):
-    return (a[0]-b[0], a[1]-b[1])
-
-
-def mul(a, f):
-    return (a[0]*f, a[1]*f)
-
-
-def unit(v):
-    return mul(v, 1/max(math.hypot(*v), .0001))
-
-
-def cross(v):
-    return (-v[1], v[0])
-
-
-def lerp_point(a, b, t):
-    return (mix(a[0], b[0], t), mix(a[1], b[1], t))
-
-
-def spline(points, closed=False, steps=9):
-    """Catmull-Rom interpolated authored contours."""
-    points = list(points)
-    p = [points[-1], *points, points[0], points[1]] if closed else [points[0], *points, points[-1]]
-    out = []
-    for a,b,c,d in zip(p,p[1:],p[2:],p[3:]):
-        for i in range(steps):
-            t = i/steps
-            out.append(tuple(.5*(2*b[k]+(-a[k]+c[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+
-                                   (-a[k]+3*b[k]-3*c[k]+d[k])*t*t*t) for k in (0,1)))
-    return out+[points[0] if closed else points[-1]]
-
-
-class Pen:
-    def __init__(self, image, transform=lambda p:p):
-        self.image = image
-        self.transform = transform
-        self.d = ImageDraw.Draw(image)
-
-    def xy(self, p):
-        return tuple(round(v*SUPER) for v in self.transform(p))
-
-    def poly(self, points, fill, outline=None, width=1):
-        pts = [self.xy(p) for p in points]
-        self.d.polygon(pts, fill=fill)
-        if outline:
-            self.d.line(pts+pts[:1], fill=outline, width=max(1,round(width*SUPER)), joint='curve')
-
-    def shape(self, points, fill, outline=None, width=1):
-        self.poly(spline(points, True), fill, outline, width)
-
-    def line(self, points, fill, width=1):
-        self.d.line([self.xy(p) for p in points], fill=fill,
-                    width=max(1,round(width*SUPER)), joint='curve')
-
-    def curve(self, points, fill, width=1):
-        self.line(spline(points), fill, width)
-
-    def ellipse(self, p, r, fill, outline=None, width=1):
-        x,y=p; rx,ry=r
-        self.poly([(x+rx*math.cos(i*math.tau/48),y+ry*math.sin(i*math.tau/48)) for i in range(48)], fill, outline, width)
-
-    def disk(self, p, r, fill, outline=None, width=1):
-        self.ellipse(p, (r,r), fill, outline, width)
-
-    def local(self, origin, axis=(1,0)):
-        norm=cross(axis)
-        return Pen(self.image, lambda p:self.transform(add(origin,add(mul(axis,p[0]),mul(norm,p[1])))))
-
-    def tube(self, knots, radii, fill, outline=INK, width=1.5, highlight=None):
-        """A tapered curved organ, from a centreline and local radii."""
-        path=spline(knots,False,8)
-        left=[]; right=[]
-        for i,p in enumerate(path):
-            t=i/max(1,len(path)-1)*(len(radii)-1)
-            j=min(int(t),len(radii)-2)
-            r=mix(radii[j],radii[j+1],t-j)
-            n=cross(unit(sub(path[min(i+1,len(path)-1)],path[max(0,i-1)])))
-            left.append(add(p,mul(n,r)))
-            right.append(sub(p,mul(n,r)))
-        self.poly(left+right[::-1],fill,outline,width)
-        if highlight:
-            self.curve([lerp_point(p,q,.57) for p,q in zip(path,left)][::4]+[path[-1]],highlight,max(.7,width*.8))
+unit_vector = partial(unit, min_length=1e-4)
 
 
 @dataclass(frozen=True)
@@ -419,12 +314,12 @@ def draw_axon(p,g,pose):
     # The soma's output process runs around the *outside* of the gearbox,
     # visibly feeding a terminal on the stator. Nodes between myelin sleeves
     # glow in succession during the windup.
-    path=spline([(-24,-51),(-39,-48),(-55,-39),(-63,-24),(-57,-9),(-44,-5)],False,9)
+    path=catmull_rom_path([(-24,-51),(-39,-48),(-55,-39),(-63,-24),(-57,-9),(-44,-5)], closed=False, steps=9)
     p.tube([(-24,-51),(-39,-48),(-55,-39),(-63,-24),(-57,-9),(-44,-5)],
            [6.4,6,5.5,5,4.5,3.5],FLESH_DARK,INK,1.7,FLESH_HI)
     for j,t in enumerate((.22,.40,.59,.77)):
         k=round(t*(len(path)-1)); v=path[k]
-        axis=unit(sub(path[k+1],path[k-1])); q=p.local(v,axis)
+        axis=unit_vector(sub(path[k+1],path[k-1])); q=p.local(v,axis)
         q.shape([(-5,-5),(-4,-7),(3,-7),(5,-4),(5,4),(3,7),(-4,7),(-5,4)],IVORY_DARK,INK,1.3)
         q.shape([(-4,-4),(-3,-6),(3,-6),(4,-3),(3,3),(-3,4),(-4,1)],IVORY)
         q.line([(-3,-5),(3,-5)],FLESH_HI,1.1)
@@ -517,7 +412,7 @@ def draw_leg(p,hip,knee,ankle,toe,near,flex):
     factor=1 if near else .72
     col=lambda c:shade(c,factor)
     # Thigh, bulging muscle on a longitudinal armature.
-    q=p.local(hip,unit(sub(knee,hip)))
+    q=p.local(hip,unit_vector(sub(knee,hip)))
     L=math.hypot(*sub(knee,hip))
     q.shape([(-7,-7),(1,-15),(14,-19),(29,-14),(L-6,-7),(L+4,1),
              (L-5,11),(25,15),(9,13),(-5,7)],col(MUSCLE_DARK),INK,2)
@@ -532,7 +427,7 @@ def draw_leg(p,hip,knee,ankle,toe,near,flex):
     p.disk(hip,7.6,col(STEEL),INK,1.3)
     p.disk(hip,3.5,col(COPPER_HI),INK,1)
     # Lower leg: tendon, split piston, and a ribbed muscle belly behind shin.
-    v=unit(sub(ankle,knee)); r=p.local(knee,v); L2=math.hypot(*sub(ankle,knee))
+    v=unit_vector(sub(ankle,knee)); r=p.local(knee,v); L2=math.hypot(*sub(ankle,knee))
     r.shape([(0,-8),(10,-12),(22,-10),(33,-5),(L2-2,-3),(L2+3,4),
              (L2-5,9),(30,11),(13,13),(1,7)],col(MUSCLE_DARK),INK,1.9)
     r.shape([(2,2),(12,5),(21,7),(31,5),(L2-5,3),(L2-5,7),(27,10),(12,10),(3,7)],col(MUSCLE))
@@ -542,8 +437,8 @@ def draw_leg(p,hip,knee,ankle,toe,near,flex):
     r.shape([(L2-21,-8),(L2-9,-8),(L2-4,-4),(L2-4,4),(L2-9,7),(L2-21,6)],col(STEEL_DARK),INK,1.5)
     for k in range(3):r.line([(L2-19+k*4,-6),(L2-19+k*4,4)],col(STEEL),1.2)
     # External cable joins both pivots and flexes at the joint.
-    c1=add(knee,mul(cross(v),10)); c2=add(ankle,mul(cross(v),7))
-    p.tube([c1,add(lerp_point(c1,c2,.4),mul(cross(v),5+flex*3)),c2],[2.8,2.5,2],col(DEEP),INK,1.0,col(FLESH_LIGHT))
+    c1=add(knee,mul(perp(v),10)); c2=add(ankle,mul(perp(v),7))
+    p.tube([c1,add(lerp_point(c1,c2,.4),mul(perp(v),5+flex*3)),c2],[2.8,2.5,2],col(DEEP),INK,1.0,col(FLESH_LIGHT))
     # Armored knee cap and shaft pin.
     p.disk(knee,12,col(STEEL_DEEP),INK,2)
     p.disk(knee,9.3,col(STEEL),INK,1.2)
@@ -577,12 +472,12 @@ def draw_linkage(p,pose,hip,tr):
 def bolt(p,g,a,b,seed,phase,strength,width=1.5):
     if strength<.025:return
     rng=random.Random(seed)
-    axis=unit(sub(b,a)); perp=cross(axis)
+    normal = perp(unit_vector(sub(b, a)))
     pts=[a]
     for j in range(1,7):
         t=j/7
         v=lerp_point(a,b,t)
-        v=add(v,mul(perp,rng.uniform(-1,1)*4.5*math.sin(math.pi*t)+1.7*math.sin(phase+j)))
+        v=add(v,mul(normal,rng.uniform(-1,1)*4.5*math.sin(math.pi*t)+1.7*math.sin(phase+j)))
         pts.append(v)
     pts.append(b)
     g.line(pts,opacity(CYAN,.6*strength),width*3.4)
@@ -596,10 +491,11 @@ def render_frame(anim,i,n):
     img=Image.new('RGBA',size)
     g_back=Image.new('RGBA',size)
     tr=local_transform(pose)
-    p=Pen(img,tr); gb=Pen(g_back,tr)
+    p = ContourPen(img, SUPER, tr, replace_alpha=True)
+    gb = ContourPen(g_back, SUPER, tr, replace_alpha=True)
     # The branches and the far leg go behind the central body.
     draw_dendrites(p,gb,pose)
-    world=Pen(img)
+    world = ContourPen(img, SUPER, replace_alpha=True)
     near_hip=tr((14,10)); far_hip=tr((-18,10))
     # At rest and during walking the soles plant on GROUND. The motor/chassis
     # may shift visually, but root movement is never baked into the sheet.
@@ -621,7 +517,8 @@ def render_frame(anim,i,n):
     # Selective electrical activity: stable seeded topology, slowly changing
     # amplitude, and a brighter short release around the bumper during a ram.
     front=Image.new('RGBA',size); glow=Image.new('RGBA',size)
-    fp,gp=Pen(front,tr),Pen(glow,tr)
+    fp = ContourPen(front, SUPER, tr, replace_alpha=True)
+    gp = ContourPen(glow, SUPER, tr, replace_alpha=True)
     phase=pose.branch
     for j,(a,b) in enumerate([((-43,-119),(-55,-132)),((30,-120),(43,-137)),((-51,-63),(-76,-72)),
                              ((-15,-39),(-30,-28)),((29,-15),(45,-4))]):

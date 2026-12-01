@@ -7,7 +7,7 @@ Point = Tuple[float, float]
 Color = Tuple[int, int, int, int]
 
 
-def clamp(v: float, lo: float, hi: float) -> float:
+def clamp(v: float, lo: float = 0.0, hi: float = 1.0) -> float:
     return max(lo, min(hi, v))
 
 
@@ -51,9 +51,9 @@ def norm(point: Point) -> float:
     return math.hypot(*point)
 
 
-def unit(point: Point) -> Point:
-    """Normalize a vector. Limit the divisor to at least 1e-8."""
-    return mul(point, 1 / max(1e-8, norm(point)))
+def unit(point: Point, *, min_length: float = 1e-8) -> Point:
+    """Normalize a vector. Use the minimum length for a shorter vector."""
+    return mul(point, 1 / max(min_length, norm(point)))
 
 
 def perp(point: Point) -> Point:

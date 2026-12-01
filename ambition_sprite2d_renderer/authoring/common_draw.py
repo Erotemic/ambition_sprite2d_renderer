@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import math
-from typing import Iterable, Sequence, Tuple
+from typing import Callable, Iterable, Sequence, Tuple
 
 from PIL import Image, ImageDraw, ImageFilter
 
 from ..core.curves import bezier_path, catmull_rom_path
-from ..core.draw import downsample, overlay_draw, poly_scaled
-from .rig import add, mul, norm, perp, rotate_point, sub, unit, vec
+from ..core.draw import blending_draw, downsample, overlay_draw, poly_scaled, rgba
+from .rig import add, clamp, lerp, lerp_tuple, mul, norm, perp, rotate_point, sub, unit, vec
 
 Point = Tuple[float, float]
 Color = Tuple[int, int, int, int]
@@ -98,6 +98,96 @@ class Canvas:
 
     def finish(self):
         return downsample(self.image, self.size)
+
+
+def scale_alpha(color: Color, amount: float) -> Color:
+    """Multiply the alpha by a fraction from zero to one."""
+    return (*color[:3], round(color[3] * clamp(amount)))
+
+
+def shade_rgb(color: Color | str, factor: float) -> Color:
+    """Scale each RGB channel and return opaque ink."""
+    channels = rgba(color) if isinstance(color, str) else color
+    return tuple(round(clamp(channel * factor, 0, 255)) for channel in channels[:3]) + (255,)
+
+
+class ContourPen:
+    """Paint transformed contours with integer sample positions.
+
+    Lines use Pillow's curved joins and its native endpoints. Composite
+    translucent strokes by default. Use ``replace_alpha`` for a source
+    layer whose strokes set its alpha.
+    """
+
+    def __init__(self, image: Image.Image, scale: int, transform: Callable[[Point], Point] | None = None, *,
+                 oval_samples: int = 48, replace_alpha: bool = False):
+        self.image = image
+        self.scale = scale
+        self.transform = transform if transform is not None else lambda point: point
+        self.oval_samples = oval_samples
+        self.replace_alpha = replace_alpha
+        if replace_alpha:
+            self._draw = ImageDraw.Draw(image)  # raw-draw-ok: Source-layer strokes set alpha.
+        else:
+            self._draw = blending_draw(image)
+
+    def _pixels(self, points: Iterable[Point]) -> list[tuple[int, int]]:
+        return [(round(x * self.scale), round(y * self.scale)) for x, y in map(self.transform, points)]
+
+    def _line(self, pixels, fill, width: float) -> None:
+        self._draw.line(pixels, fill=fill, width=max(1, round(width * self.scale)), joint="curve")
+
+    def poly(self, points: Iterable[Point], fill, outline=None, width: float = 1) -> None:
+        pixels = self._pixels(points)
+        self._draw.polygon(pixels, fill=fill)
+        if outline:
+            self._line(pixels + pixels[:1], outline, width)
+
+    def shape(self, points: Sequence[Point], fill, outline=None, width: float = 1) -> None:
+        path = catmull_rom_path(points, steps=9)
+        self.poly(path + path[:1], fill, outline, width)
+
+    def line(self, points: Iterable[Point], fill, width: float = 1) -> None:
+        self._line(self._pixels(points), fill, width)
+
+    def curve(self, points: Sequence[Point], fill, width: float = 1) -> None:
+        self.line(catmull_rom_path(points, closed=False, steps=9), fill, width)
+
+    def ellipse(self, center: Point, radii: Point, fill, outline=None, width: float = 1) -> None:
+        x, y = center
+        rx, ry = radii
+        angles = (i * math.tau / self.oval_samples for i in range(self.oval_samples))
+        self.poly(((x + rx * math.cos(t), y + ry * math.sin(t)) for t in angles), fill, outline, width)
+
+    def disk(self, center: Point, radius: float, fill, outline=None, width: float = 1) -> None:
+        self.ellipse(center, (radius, radius), fill, outline, width)
+
+    def transformed(self, transform: Callable[[Point], Point]) -> ContourPen:
+        """Apply a local transform before the current transform."""
+        return ContourPen(self.image, self.scale, lambda point: self.transform(transform(point)),
+                          oval_samples=self.oval_samples, replace_alpha=self.replace_alpha)
+
+    def local(self, origin: Point, axis: Point = (1, 0)) -> ContourPen:
+        normal = perp(axis)
+        return self.transformed(lambda point: add(origin, add(mul(axis, point[0]), mul(normal, point[1]))))
+
+    def tube(self, knots: Sequence[Point], radii: Sequence[float], fill, outline=None, width: float = 1.5,
+             highlight=None) -> None:
+        """Paint a curved tube with radii at equal intervals along the samples."""
+        path = catmull_rom_path(knots, closed=False, steps=8)
+        left, right = [], []
+        for i, point in enumerate(path):
+            t = i / max(1, len(path) - 1) * (len(radii) - 1)
+            j = min(int(t), len(radii) - 2)
+            radius = lerp(radii[j], radii[j + 1], t - j)
+            tangent = sub(path[min(i + 1, len(path) - 1)], path[max(0, i - 1)])
+            offset = mul(perp(unit(tangent, min_length=1e-4)), radius)
+            left.append(add(point, offset))
+            right.append(sub(point, offset))
+        self.poly(left + right[::-1], fill, outline, width)
+        if highlight:
+            stripe = [lerp_tuple(point, edge, .57) for point, edge in zip(path, left)]
+            self.curve(stripe[::4] + [path[-1]], highlight, max(.7, width * .8))
 
 
 class OutlinedPen:

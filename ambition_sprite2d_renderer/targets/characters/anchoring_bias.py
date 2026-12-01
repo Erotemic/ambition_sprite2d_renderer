@@ -10,12 +10,15 @@ Actual target fixation, damage, and physical item custody are game logic.
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
+from functools import partial
 import math
 from pathlib import Path
 import random
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageFilter
 
+from ...authoring.common_draw import ContourPen, scale_alpha as opacity, shade_rgb as shade
+from ...authoring.rig import add, clamp, lerp as mix, lerp_tuple as lerp_point, mul, perp, smoothstep as smooth, sub, unit
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...core.draw import resize_transparent_sprite
@@ -78,117 +81,7 @@ CYAN = (80, 220, 225, 255)
 CORE = (219, 255, 237, 255)
 ORANGE = (247, 175, 91, 255)
 
-def clamp(x):
-    return max(0.0, min(1.0, x))
-
-
-def smooth(x):
-    x = clamp(x)
-    return x*x*(3-2*x)
-
-
-def mix(a, b, t):
-    return a + (b-a)*t
-
-
-def opacity(c, a):
-    return (*c[:3], round(c[3]*clamp(a)))
-
-
-def shade(c, f):
-    if isinstance(c, str):
-        c = tuple(int(c[j:j+2], 16) for j in (1, 3, 5))
-    return tuple(round(max(0, min(255, k*f))) for k in c[:3]) + (255,)
-
-
-def add(a, b):
-    return (a[0]+b[0], a[1]+b[1])
-
-
-def sub(a, b):
-    return (a[0]-b[0], a[1]-b[1])
-
-
-def mul(a, f):
-    return (a[0]*f, a[1]*f)
-
-
-def unit(v):
-    return mul(v, 1/max(math.hypot(*v), .0001))
-
-
-def cross(v):
-    return (-v[1], v[0])
-
-
-def lerp_point(a, b, t):
-    return (mix(a[0], b[0], t), mix(a[1], b[1], t))
-
-
-def spline(points, closed=False, steps=9):
-    """Catmull-Rom interpolated authored contours."""
-    points = list(points)
-    p = [points[-1], *points, points[0], points[1]] if closed else [points[0], *points, points[-1]]
-    out = []
-    for a,b,c,d in zip(p,p[1:],p[2:],p[3:]):
-        for i in range(steps):
-            t = i/steps
-            out.append(tuple(.5*(2*b[k]+(-a[k]+c[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+
-                                   (-a[k]+3*b[k]-3*c[k]+d[k])*t*t*t) for k in (0,1)))
-    return out+[points[0] if closed else points[-1]]
-
-
-class Pen:
-    def __init__(self, image, transform=lambda p:p):
-        self.image = image
-        self.transform = transform
-        self.d = ImageDraw.Draw(image)
-
-    def xy(self, p):
-        return tuple(round(v*SUPER) for v in self.transform(p))
-
-    def poly(self, points, fill, outline=None, width=1):
-        pts = [self.xy(p) for p in points]
-        self.d.polygon(pts, fill=fill)
-        if outline:
-            self.d.line(pts+pts[:1], fill=outline, width=max(1,round(width*SUPER)), joint='curve')
-
-    def shape(self, points, fill, outline=None, width=1):
-        self.poly(spline(points, True), fill, outline, width)
-
-    def line(self, points, fill, width=1):
-        self.d.line([self.xy(p) for p in points], fill=fill,
-                    width=max(1,round(width*SUPER)), joint='curve')
-
-    def curve(self, points, fill, width=1):
-        self.line(spline(points), fill, width)
-
-    def ellipse(self, p, r, fill, outline=None, width=1):
-        x,y=p; rx,ry=r
-        self.poly([(x+rx*math.cos(i*math.tau/48),y+ry*math.sin(i*math.tau/48)) for i in range(48)], fill, outline, width)
-
-    def disk(self, p, r, fill, outline=None, width=1):
-        self.ellipse(p, (r,r), fill, outline, width)
-
-    def local(self, origin, axis=(1,0)):
-        norm=cross(axis)
-        return Pen(self.image, lambda p:self.transform(add(origin,add(mul(axis,p[0]),mul(norm,p[1])))))
-
-    def tube(self, knots, radii, fill, outline=INK, width=1.5, highlight=None):
-        """A tapered curved organ, from a centreline and local radii."""
-        path=spline(knots,False,8)
-        left=[]; right=[]
-        for i,p in enumerate(path):
-            t=i/max(1,len(path)-1)*(len(radii)-1)
-            j=min(int(t),len(radii)-2)
-            r=mix(radii[j],radii[j+1],t-j)
-            n=cross(unit(sub(path[min(i+1,len(path)-1)],path[max(0,i-1)])))
-            left.append(add(p,mul(n,r)))
-            right.append(sub(p,mul(n,r)))
-        self.poly(left+right[::-1],fill,outline,width)
-        if highlight:
-            self.curve([lerp_point(p,q,.57) for p,q in zip(path,left)][::4]+[path[-1]],highlight,max(.7,width*.8))
-
+unit_vector = partial(unit, min_length=1e-4)
 
 
 @dataclass(frozen=True)
@@ -356,12 +249,12 @@ def draw_dendrites(p,pose):
 def draw_leg(p,hip,knee,ankle,near,collapse):
     dark=FLESH_DEEP if not near else FLESH_DARK
     # Thick sinewy thigh and a braced shin. Highlights follow the joint axis.
-    a=p.local(hip,unit(sub(knee,hip)))
+    a=p.local(hip,unit_vector(sub(knee,hip)))
     L=math.hypot(*sub(knee,hip))
     a.shape([(-7,-12),(L*.24,-20),(L*.7,-17),(L+4,-11),(L+5,11),(L*.55,17),(0,15)],dark,INK,2.4)
     for off in (-9,-3,4,10):
         a.curve([(2,off*.7),(L*.42,off*1.2),(L-4,off*.6)],FLESH_LIGHT if near else FLESH,1.6)
-    a=p.local(knee,unit(sub(ankle,knee))); L=math.hypot(*sub(ankle,knee))
+    a=p.local(knee,unit_vector(sub(ankle,knee))); L=math.hypot(*sub(ankle,knee))
     a.shape([(-4,-13),(L*.35,-17),(L+5,-10),(L+4,10),(L*.45,16),(-4,11)],STEEL_DARK,INK,2.4)
     a.shape([(5,-9),(L*.5,-12),(L-5,-6),(L-4,6),(L*.43,9)],STEEL if near else STEEL_DARK,INK,1.3)
     a.line([(7,-7),(L-6,-5)],STEEL_LIGHT,1.8)
@@ -380,11 +273,11 @@ def draw_leg(p,hip,knee,ankle,near,collapse):
 
 def draw_arm(p,shoulder,elbow,hand,near,charge):
     color=FLESH if near else FLESH_DARK
-    a=p.local(shoulder,unit(sub(elbow,shoulder))); L=math.hypot(*sub(elbow,shoulder))
+    a=p.local(shoulder,unit_vector(sub(elbow,shoulder))); L=math.hypot(*sub(elbow,shoulder))
     a.shape([(-8,-15),(L*.35,-19),(L+5,-12),(L+5,11),(L*.45,18),(-7,13)],color,INK,2.3)
     for j in (-8,0,8):a.curve([(1,j*.7),(L*.45,j*1.15),(L-4,j*.65)],FLESH_LIGHT if near else FLESH,1.5)
     p.disk(elbow,11,STEEL_DARK,INK,2)
-    a=p.local(elbow,unit(sub(hand,elbow))); L=math.hypot(*sub(hand,elbow))
+    a=p.local(elbow,unit_vector(sub(hand,elbow))); L=math.hypot(*sub(hand,elbow))
     a.shape([(-4,-13),(L*.35,-16),(L-1,-12),(L+3,11),(L*.2,14)],STEEL_DARK,INK,2.1)
     a.shape([(4,-10),(L*.43,-12),(L-4,-9),(L-2,6),(L*.32,9)],STEEL if near else STEEL_DARK,INK,1.1)
     a.line([(5,-8),(L-6,-7)],STEEL_LIGHT,1.9)
@@ -395,7 +288,7 @@ def draw_arm(p,shoulder,elbow,hand,near,charge):
 
 
 def draw_fist(p,hand,direction,grip=True):
-    a=p.local(hand,unit(direction))
+    a=p.local(hand,unit_vector(direction))
     a.shape([(-10,-10),(0,-14),(13,-11),(16,-4),(13,9),(3,13),(-11,8)],FLESH_DARK,INK,2.2)
     for j in range(3):
         y=-8+j*7
@@ -503,7 +396,7 @@ RING=(97,0)
 
 
 def anchor_transform(pose, grip=None):
-    a=pose.anchor_angle; axis=(math.cos(a),math.sin(a)); normal=cross(axis)
+    a=pose.anchor_angle; axis=(math.cos(a),math.sin(a)); normal=perp(axis)
     def delta(q):return add(mul(axis,q[0]-RING[0]),mul(normal,q[1]))
     bottom=max(delta(q)[1] for q in ANCHOR_OUTLINE)+1.4
     y=min(mix(pose.ring_y,GROUND-bottom,pose.grounded),GROUND-bottom)
@@ -515,7 +408,7 @@ def anchor_transform(pose, grip=None):
             reach=math.sqrt(CHAIN_LENGTH**2-(y-grip[1])**2)
             ring=(max(grip[0]-reach,min(grip[0]+reach,ring[0])),y)
         else:
-            ring=add(grip,mul(unit(sub(ring,grip)),CHAIN_LENGTH))
+            ring=add(grip,mul(unit_vector(sub(ring,grip)),CHAIN_LENGTH))
             if ring[1]>GROUND-bottom:
                 y=GROUND-bottom
                 reach=math.sqrt(max(0,CHAIN_LENGTH**2-(y-grip[1])**2))
@@ -524,7 +417,7 @@ def anchor_transform(pose, grip=None):
 
 
 def draw_anchor(p,transform):
-    a=Pen(p.image,transform)
+    a=p.transformed(transform)
     a.poly(ANCHOR_OUTLINE,STEEL_DEEP,INK,3)
     # Faceted forged iron, raised bevels and rusty bronze wear on edges.
     for side in (-1,1):
@@ -585,7 +478,7 @@ def draw_chain(p,a,b):
     points=chain_points(a,b)
     # The links alternate edge-on and face-on and overlap at their ends.
     for i,(a,b) in enumerate(zip(points,points[1:])):
-        m=lerp_point(a,b,.5); u=unit(sub(b,a)); q=p.local(m,u)
+        m=lerp_point(a,b,.5); u=unit_vector(sub(b,a)); q=p.local(m,u)
         r=math.hypot(*sub(b,a))*.69; h=3.8 if i%2==0 else 2.3
         ring=[(r*math.cos(j*math.tau/24),h*math.sin(j*math.tau/24)) for j in range(25)]
         q.line(ring,INK,4.2)
@@ -596,15 +489,16 @@ def draw_chain(p,a,b):
 
 def draw_fx(img,pose,atr):
     size=img.size; sparks=Image.new('RGBA',size); glow=Image.new('RGBA',size)
-    p=Pen(sparks); g=Pen(glow)
+    p = ContourPen(sparks, SUPER, replace_alpha=True)
+    g = ContourPen(glow, SUPER, replace_alpha=True)
     # A locked sight has a restrained glow; the iron does not become magic.
     eye=body_transform(pose)((35,-109)); strength=pose.charge*pose.eye
     g.ellipse(eye,(11,8),opacity(CYAN,.24*strength))
     if pose.charge>.6:
         t=body_transform(pose); rng=random.Random(86)
         for j,(a,b) in enumerate([((-43,-151),(-30,-165)),((-11,-155),(8,-169)),((28,-147),(47,-153))]):
-            a,b=t(a),t(b); u=unit(sub(b,a)); points=[a]
-            for k in range(1,6):points.append(add(lerp_point(a,b,k/6),mul(cross(u),rng.uniform(-3,3)+2*math.sin(pose.phase+j+k))))
+            a,b=t(a),t(b); u=unit_vector(sub(b,a)); points=[a]
+            for k in range(1,6):points.append(add(lerp_point(a,b,k/6),mul(perp(u),rng.uniform(-3,3)+2*math.sin(pose.phase+j+k))))
             points.append(b); alpha=(pose.charge-.6)/.4
             g.line(points,opacity(CYAN,.4*alpha),5); p.line(points,opacity(CORE,.85*alpha),1.4)
     if pose.dust>.02:
@@ -625,7 +519,9 @@ def draw_fx(img,pose,atr):
 def render_frame(anim,i,n):
     pose=pose_for(anim,i,n)
     size=tuple(v*SUPER for v in FRAME_SIZE); img=Image.new('RGBA',size)
-    tr=body_transform(pose); world=Pen(img); body=Pen(img,tr)
+    tr = body_transform(pose)
+    world = ContourPen(img, SUPER, replace_alpha=True)
+    body = ContourPen(img, SUPER, tr, replace_alpha=True)
     draw_dendrites(body,pose)
     # Far leg, far arm and bracing hand are under the torso.
     far_hip=tr((-25,4)); near_hip=tr((24,6))
@@ -651,7 +547,9 @@ def render_frame(anim,i,n):
     ne, grip = two_bone_ik_points(
         near_sh, grip, 42, 45, bend=-1, fold_margin=.1, extension_margin=.1,
     )
-    anchor=Image.new('RGBA',size); ring,atr=anchor_transform(pose,grip); draw_anchor(Pen(anchor),atr)
+    anchor = Image.new('RGBA', size)
+    ring, atr = anchor_transform(pose, grip)
+    draw_anchor(ContourPen(anchor, SUPER), atr)
     # The chain passes behind the foreground gauntlet, but in front of the torso.
     img.alpha_composite(anchor)
     draw_chain(world,grip,ring)
