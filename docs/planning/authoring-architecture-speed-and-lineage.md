@@ -1,28 +1,158 @@
 # Character authoring: architecture, speed, and lineage
 
-**Status:** active implementation, updated 2026-12-01. Give priority to
-shared authoring, pose and motion, and maintained looks. Use profiling
-to select additional performance work.
+**Status:** handoff updated 2026-12-01. Use the open work below for sprite
+authoring, preview, publication and related runtime checks. The
+[Ambition queue](../../../../docs/planning/queue.md) selects work across
+engine and game programs.
 
-**Scope:** the character-authoring submodule (historically named the sprite
-renderer), its shared Python infrastructure, and the seams with the existing
-publication and runtime systems. Keep the submodule name and ownership boundary.
+The sprite submodule owns authored material and the Python tools that prepare
+it. Ambition owns the native schema, runtime behavior and game selections.
+Keep the current submodule and the shared publication contract. The linked
+documents keep design decisions, operating instructions and completed evidence.
 
-**Basis:** Ambition snapshot `a5c5030a7f45`, sprite submodule `d460b623659a`,
-plus the recent experimental Roo wallaroo/parts/hierarchy/cloth and elemental
-overlays. Recheck the current checkout before implementation. Names of proposed
-interfaces below are descriptive, not new APIs to create on sight.
+## Remaining work
+
+### Authoring and iteration
+
+1. **Primitives.** Inventory real duplicate geometry, timing and drawing
+   operations in new and existing targets. Review stroke geometry, caps,
+   opacity, and color rounding first. Use the
+   [shared authoring guide](../authoring/primitives.md) and
+   `python -m ambition_sprite2d_renderer.devtools.authoring_duplicates`.
+   Finish a group when two real families use the common implementation, or
+   the remaining differences have a documented purpose. Compare actual
+   frames and products. Add coverage to the existing duplicate check only
+   when it can identify a confirmed duplicate without rejecting a distinct
+   contract.
+2. **Parts, pose and reusable motion.** Select a current family with a mount
+   or motion problem. Use the evaluated pose for paint, attachments, body
+   measurements and sockets. Keep anatomical track identity when raster,
+   parent or view changes. Use named slots for independently sampled action
+   channels, and the existing family geometry for reusable anatomy. Roo and
+   an unrelated articulated family are reference customers. Finish when
+   keyframes, intermediate poses, transitions and both facings preserve
+   the intended joint frames, floor contact, paint order and draw cost.
+3. **Single-frame preview and source edits.** Use the selected target or rig
+   and keep its actual view, anchors and dependencies. Compare raw rig
+   previews and target-composed previews within their declared scope.
+   Keep the earlier poses that a target's trail or other effect needs.
+   Investigate named previews that prepare unused clips or import unrelated
+   backends. A cold request must render the selected pose and match its
+   expected anchors and pixels. For a new source-edit route, demonstrate a
+   save to its real source, a rebuild that preserves the edit, a repeat
+   rebuild with no source writes, and rejection of a stale draft. Keep
+   disposable projections read-only. Pointed Polygon, PCA, Robot v3 and
+   Scientist already have source routes. See
+   [SA1](../../../../docs/planning/engine/asset-authoring-and-prepared-media.md#sa1--editable-sources-and-disposable-sprite-projections)
+   for their contracts.
+4. **SVG conversion only for a selected customer.** For a redesign, authoring
+   problem or measured cost, compare the existing source with the proposed
+   editable scene. A reviewer must be able to edit it in Inkscape and check
+   frames, layers and metadata. Fix capture gaps or unnamed groups only if
+   they block that customer. Keep Jon's visual acceptance before replacing
+   its PIL source. Remove the displaced drawing or merge-back path after
+   the new source is accepted. See the
+   [SVG migration contract](../../../../docs/planning/engine/svg-component-character-migration.md).
+
+### Lineage and shipping
+
+1. **Continue the visual-era audit.** Eight reviewed lineages have 25 visual
+   eras from 41 milestones. The maintained catalog has 66 current-source
+   looks. Compare whole-character stills for the next lineage. Coalesce
+   adjacent revisions of one appearance and keep their commits, references
+   and authorship. Record the reason for each distinct era and reproduce
+   the census against the selected publication. Port important missing
+   looks into current sources and verify the maintained set with the
+   archive unavailable. See the
+   [design history workflow](../../design_history/README.md#use).
+2. **Select a shipping set before adding skins.** Q170 leaves the choice of
+   looks to the game. Link each selected generation to an audited era,
+   publish it through the normal pipeline, and distinguish review looks
+   from shipped skins in the Inspector. Use actual package bytes per tier.
+   Selection UI, unlock rules and the Android tier set still need product
+   choices. Judge missing-row fallbacks for each selected look. Keep a
+   variant with its own kit a separate character when the design calls for
+   it. The player robot versions already have this distinction. See
+   [the generation design](../../../../docs/planning/game/character-generations.md).
+3. **Prove presentation-only skins.** The engine already carries `WornSkin`
+   and requests its art. For the first selected skin, verify phase mapping,
+   body-box scaling and deliberate row fallbacks. Add a headless proof that
+   the same actions produce the same body, combat geometry and simulation
+   state with and without the skin. Inspect the selected tiers and package
+   output before expanding the set.
+
+### Publication and runtime
+
+- **Profile before changing costs.** G1–G6, the worker memory budget and
+  regional atlas passes are implemented. Measure a populated no-op build,
+  one motion or raster edit, or an actual memory-limit case when that
+  workload matters. Name the affected stage, current cost and exit target
+  first. Preserve source and absence evidence, replay checks, stable layout
+  and fresh-build equivalence. Stop when the target is met or repeat
+  measurements put the remaining saving within run variation. Do not
+  schedule Goblin-specific tuning or a persistent cache without evidence
+  of a meaningful cost. See the
+  [generation receipts](../../../../docs/planning/engine/sprite-generation-and-iteration.md)
+  and [publication workflow](../../../../docs/tools/sprite-publication.md).
+- **Hardware acceptance.** Run `scripts/measure/rig_packet8_gpu_bench.py`
+  on a hardware GPU against the current direct and composed paths. Record
+  load and readiness time, source draws, finishing pixels, GPU time and
+  retained bytes. Measure per-pane pixels with `capture_scene` when a view
+  is costly. Count part, required baked and composed textures
+  separately. Exercise rotated and tweened parts, quality changes, effect
+  parity, room transitions and portal views at game scale. Include the
+  first frame of a new atlas page and thin outlines. Use the result before
+  selecting batching, instance buffers, palette work or wider raster
+  changes. See the
+  [runtime protocol](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md)
+  and [Mary-O parity contract](../../../../docs/planning/engine/mary-o-part-realization.md).
+- **Runtime pose and attachment gaps.** Reproduce the authored-row loop
+  mismatch before publishing a single loop rule for animation and landmarks.
+  Check the shark saddle against its required published pose attachment.
+  For a selected body-rig customer, publish explicit track-to-joint
+  bindings and verify pirate equipment, pivots and both facings with
+  `scripts/measure/measure_track_joints.py`. Body-rig admission stays off
+  until Jon approves the changed hurt geometry and the app suite passes
+  with it on. Convert more pirate limb or neck rasters only if a current
+  measurement improves on the historical 38% saving. A bounds consumer
+  needs its own landmark witness. See the
+  [semantic part contract](../../../../docs/planning/engine/semantic-part-rendering-and-ragdolls.md#pose-authority-attachments-and-future-physics).
+- **Effects and held items.** Verify posed hands through the held-item
+  up, down and back rows, including mirrored aim and the authored strike
+  volume. Settle the melee agreement workflow with Jon before changing its
+  geometry authority. For the cosmic barrier, prove complete part-group
+  coverage or an intentional fallback for five parts over two pages,
+  rotation, scale and reflection. Check independently owned reader leases,
+  tier and form changes, rewind, portal transit, another live room and
+  owner despawn. Exercise the material and mesh. Keep headless builds valid.
+  Keep
+  [rig-impostor containment](../../../../docs/planning/tracks.md#rig-impostor-containment--a-part-drawn-body-is-drawn-whole-or-refused)
+  in its selected engine work. Consider a general mask or contour cache when
+  a second group effect needs it or current art exceeds the barrier limits.
+  Compare hit-flash changes and other composition work against the measured
+  material path. An optional physical pose provider needs a real mechanic.
+  See the [effect and lifecycle contract](../../../../docs/planning/engine/semantic-part-rendering-and-ragdolls.md#part-group-geometry-and-barrier-lifecycle).
+- **Conditional compatibility and density.** The old parity run recorded
+  8–26 pixel differences between feet metadata on Director, Officer and
+  Medic. It also found half-pixel blur or 2–8 pixels of clipping on some
+  baked Mary-O frames. Recheck current readers and a shipped baked fallback
+  before choosing a repair. The
+  cast-wide texel-density rollout remains on hold. Resolve manifest-derived
+  collision scale and world heights, then measure tier, mipmap, page and
+  composed-cell limits before choosing a rollout. Ultra vector-source
+  realization also requires a real quality target and measured cost.
+  See the
+  [density constraints](../../../../docs/planning/engine/character-texel-density.md).
 
 ## Current implementation status
 
-| Area | Current evidence | Remaining work |
-|---|---|---|
-| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Heavy Robot, the Runge-Kutta Duo, the Vikings, and both Sanic looks share the planar joint solve. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Loan Shark, Halo and Horns, and Sunk Cost use the shared canvas and scalar keys. Both shark looks share anatomy and cubic paths. Hedge Fund and Naga share cubic stroke sampling. Both Gallus looks, the Supreme Leader and Command Uplink share an outlined pen. Anchoring Bias, Motor Neuron, and Brainstorm share the contour pen, spline sampler, and scalar math. Stereotyping uses the contour pen and shared gait. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. Hermit Crab, Mantis Shrimp, Kappa, and the round cast share its spatial form. The effect painters use a shared color blur and glow layer. | Review drawing helpers by stroke geometry and alpha composition. |
-| Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark, Lampy Rider, Cactus Cat, Snake Eyes, Sea Serpent, Siren, Hermit Crab, Naga, and the Train Robber train and robot record their graphs from paint. Roo records his full graph from paint. The other pirate crew and the Kernel Guide record their arm and held-part links. Fia also publishes an attachment graph. Named scene draws keep bindings through ground alignment and collapse. Equine flames get their parents from the painted anatomy. Loan Shark's ledger and Sunk Cost's chest use evaluated part frames in their baked painters. | Check floor contact where leg interpolation changes. Check joint frames when a texture changes orientation between samples. |
-| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. The editor and sprite rigs share scalar key evaluation. Robot v3, Roo, and the Polygon authoring tools share pose-key sampling. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Sea Serpent and Siren share a limb painter and can sample flame and tail motion separately from the body. Fia and Paul Diracula use the same lagged rotation response. Roo uses parent-relative placement for his authored coat sway. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. The round cast shares the evaluated limb poses with its equipment. The SVG Parrot, Owl, Swallows, and Vulture share flight and wing motion for attack tells. Hand paint, landmarks and attachments use the same joint solve in the hand generator. Chargen shares its palm-side sort. | Check other authored actions when equipment attachment and body motion need separate sampling. |
-| Direct preview | Registered still requests use the same path as the default portrait and maintained review. Fia and the 285 current townsfolk recipes need one rig view for a cold idle still. Alice v2 prepares only the clip views named by the portrait poses. Studio uses the family sheet recipe for exact Fia and Alice poses. Both Sanic looks skip the gameplay body and attack measurements for a still. The SVG Parrot front-turn still loads only its selected rig. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check other named products when a profile finds unused views or another full preparation step. |
-| Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
-| Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks share a target and motion. Fia's three forms share a body and keep their catalog identities. Both Gallus looks share the limb model and common choreography. The two Parrot looks share the base row timing. These looks have renderable references. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
+| Area | Verified checkpoint |
+| --- | --- |
+| Shared math and paint | Multiple families share IK, geometry, scalar keys, Bézier and ellipse sampling, contour and outline pens, and glow compositing. The latest contour pass removes 16 local samplers and preserves 228 publication files. |
+| Parts and motion | Paint records attachment graphs for Roo, the Train Robber, the equines, Gargoyle, Giant Spider and other families. Keyframes and pose actions share the existing evaluators. Native single-frame previews sample the Searchlight Crawler, Moon Steel and Iron Lotus slots independently. |
+| Direct iteration | Dedicated canonical requests and explicit shared owners skip catalog discovery. In five cold Cactus Cat runs the median falls from 1.03 to 0.13 s and peak RSS from 119 to 33 MiB. The checked PNGs and 1,936 catalog entries match. |
+| Publication | G1–G6 are implemented. Memory limits cover concurrent workers. Part recording preserves needed geometry. Runtime atlas passes retain unchanged regions. Native hardware validation is listed above. |
+| Lineage | All 66 maintained looks rendered without the archive in the latest check. Iron Lotus and Moon Steel have editable parts and keep their archived references and review crops. |
 
 Native SVG rig previews, effect composition and Perfect Cellular
 Automaton use the same phase and floor offset for a selected frame.
@@ -1371,18 +1501,11 @@ baseline, not current measured results):
 
 ### 5.3 Optimization order
 
-Prefer eliminating work over making redundant work faster.
-
-| Priority | Work | Correctness / cost gate |
-|---|---|---|
-| A | Isolate discovery/imports, canonical-only render, once-per-worker registry; use existing incremental publisher | Same selected products; unrelated backends absent do not block direct preview; no unnecessary rebuild |
-| A | Consolidate pure curves/vectors/IK; cache immutable sampled local contours (bounded) | Exact results for unchanged semantics; explicit migration adapters; pixel parity |
-| A | Evaluate shared pose once for art and metadata; precompile tracks/constant transforms; reuse canonical from compatible render | Keyframes, contact, sockets and body metrics agree; native portraits retain resolution |
-| B | Cache local part rasters by complete art/view/material/quality inputs; keep stable pivots; avoid painting/rotating only to discard pixels in recording | Recording and replay use same semantics, including alpha, ordering, pivots, grouping and erasers |
-| B | Use tight effect regions (blur halos included), precompute constant masks, limit supersampling intermediates and allocations without changing output | Correct transparent edges, filter support and bounds; no cropped effects; representative parity |
-| B | Avoid duplicate whole-sheet composition/validation/packing when already-proven artifacts or reusable intermediates suffice | Same validation coverage; current-input evidence; final product bytes and metadata verified |
-| C | Tune parallelism and clip/frame memory retention; shared intermediate disk cache if profiles justify it | Determinism, memory reserve, bounded queues, failure isolation, no nested oversubscription |
-| C | More adaptive sampling or runtime blending work where supported | Mandatory events, interpolation/pose error budget, runtime parity, measured draw cost |
+Use the [cost investigation under Remaining work](#publication-and-runtime)
+to select a change. Remove repeated work first. Changes to an effect region
+must preserve its filter support and transparent bounds. Changes to sampling
+must preserve contact, event, and hold boundaries. Keep worker limits and
+failure isolation when changing how many products run together.
 
 Recording-only optimizations deserve care. Current part builders sometimes paint,
 reduce, capture, and replay to establish equivalence. Do not assume an apparently
@@ -1424,27 +1547,22 @@ canonical import for each contract as consolidation lands.
 | Author need | Start with |
 |---|---|
 | IK, rotations, FK | `authoring/skeleton.py`, `rig.py`, current transform helpers; consolidate duplicated math |
-| Curves and paint primitives | `core/draw.py`, `authoring/common_draw.py`, `sheet_build.py`; promote the common subset of `_clockwork_enemy_art.py` and `_magic_character_art.py` |
+| Curves and paint primitives | `core/curves.py`, `core/draw.py`, `authoring/common_draw.py`, `sheet_build.py` |
 | Pose composition and clips | `motion_ir.py`, `motion_evaluation.py`, `motion_authoring.py`, `articulation_layers.py`, `animation_constraints.py`, `animation_keys.py` |
 | Gaits and foot contact | `surface_gait.py`, existing rig constraints and [walk cycle baseline](../walk_cycle_baseline.md) |
 | Local art/pivots and draw order | `draw_recorder.py`, `shape_rig.py`, `svg_parts.py`, `svg_scene.py`, `rigdoc.py` |
-| Part publication and interpolation | `part_flipbook.py`, recent `part_hierarchy.py` overlay, `sprite_sampling.py`; runtime is the contract owner |
+| Part publication and interpolation | `part_flipbook.py`, `part_hierarchy.py`, `sprite_sampling.py`; the runtime owns interpolation semantics |
 | Body geometry and sockets | `body_rig.py`, `rig_gameplay_body.py`, `gameplay_geometry.py`, `core/measure.py`, actor contract |
 | Multiview anatomy | `chargen/geometry.py`, `pose3d.py`, `rig.py`, `motion_retarget.py`; reuse only appropriate portions |
 | Single-frame and published output | `FrameSource`, `Target`, `canonical.py`, `portrait.py`, `sheet_build.py`, existing publisher |
 | Maintained visual looks | `data/lineage_variants.yaml`, `lineage_variants.py`, normal target/config authoring |
 | Historical evidence | `design_history/` (isolated) and parent lineage plan |
 
-Start the IK migration with concrete duplicates previously identified in Alice,
-Oiler, Goblin, Toon, Robot, Sanic, Vikings, Runge-Kutta, heavy pirate and Math Show
-prizes. Verify the actual current implementations, classify by semantics and
-migrate in small groups. Use thin adapters for legitimate convention differences;
-do not maintain several copies of triangle solving. Test unreachable targets and
-singular poses, including the returned end point, not just the intermediate joint.
-Retire wrappers when all callers use the same contract. Likewise consolidate
-identical Canvas and Bezier helpers now shared across clockwork, magic, and
-unrelated elemental targets. Generic drawing infrastructure must not depend on a
-particular enemy's private art. Preserve output first, then improve art separately.
+IK callers share the planar and spatial solvers. Adapters keep conventions such
+as the reach margin, joint pole, and aim beyond the reachable point. Check
+unreachable targets and singular poses, including the returned end point.
+Clockwork, Magic, and Elemental art use the common Canvas and Bézier path.
+Keep generic drawing independent of private target art.
 
 ### Prevent duplication from returning
 
@@ -1456,10 +1574,9 @@ references. All 22 files in the Train Robber transformation bundle
 match. The deep check passes and publication reuses the bundle.
 The 64 maintained stills and their reference records match.
 
-- Add a short task-oriented canonical API guide, linked from `AGENTS.md`, with
-  runnable minimal examples for direct paint, procedural animation, and reusable
-  articulated parts. Update it alongside migrations; it should tell an agent where
-  to start, not enumerate every historical helper.
+- Use the [authoring guide](../authoring/primitives.md) linked from `AGENTS.md`.
+  It gives runnable examples for direct paint, motion, and articulated parts.
+  Update the example when a migration changes the authoring entry point.
 - Before adding generic math, search existing core/authoring and family helpers.
   If a shared operation is missing a case, improve it with the relevant contract
   and migrate consumers rather than writing a private solver. New specialized
@@ -1473,34 +1590,15 @@ The 64 maintained stills and their reference records match.
   other report groups and record why intentional variants differ before
   adding checks for those groups. Check import boundaries with the
   existing dependency tests.
-- Add lightweight import-smoke checks for geometry-only and single-target rendering
-  without unrelated optional capabilities; use subprocesses to avoid import-cache
-  false positives. Do not make full art renders a prerequisite for every new target.
+- Use the existing clean-process checks for lightweight imports and selected CLI
+  renders. Test imports in a fresh process so a cached dependency cannot hide
+  an unwanted import.
 
 ## 7. Implementation sequence and exit criteria
 
-The plan is incremental. Keep every step usable and independently reviewable;
-separate behavior-preserving migrations from deliberate artistic changes. Avoid
-rewriting rig formats, changing game schemas or implementing a universal scene
-language as prerequisites to basic consolidation.
-
-| Phase | Work | Exit criteria |
-|---|---|---|
-| 0. Evidence | Inventory existing APIs/imports and exact duplicate groups; baseline profiles, published output/pose contracts and maintained look references | Reproducible benchmark commands and evidence; selected migration candidates; no speculative new abstractions |
-| 1. Math | Canonical vector/transform/IK/curve/easing contracts, adapters and bounded Bezier cache; migrate duplicates | Same semantics/pixels where required, generic invariants, actual caller migration, measured speed/memory |
-| 2. Paint and preview | Consolidate Canvas/paint helpers; lazy discovery/backends; canonical-only and lineage worker improvements | Direct low-dependency render works, at least two families consume common helpers, repeat lineage review measured, no archive dependency |
-| 3. Adoption | Canonical API guide, AGENTS update, duplicate inventory/ratchet; document family boundaries | New characters have a clear path, confirmed duplicates cannot silently accumulate, legacy exceptions explicit |
-| 4. Pose and parts | Reconcile existing motion/rig layers and evaluated-pose result, reuse for paint/body/sockets; stabilize track IDs and hierarchy | Roo and a distinct articulated family use shared machinery; keyframe and intermediate/runtime contracts hold; no duplicate joint evaluation where avoidable |
-| 5. Reusable motion construction | Shared limb construction, multiview attachments, contact constraints, secondary-motion chain | Roo coat/tail/watch and another consumer genuinely share the model; predictable rendering out of order, correct near/far order and joint pivots |
-| 6. Performance | Profile full pipeline; remove redundant recording/rasterization/composition/replay, region filtering, memory and parallelism improvements | Representative benchmark before/after and evidence gates; no loss of validation or art fidelity |
-| 7. Lineage and family migration | Normalize selected historical looks into current sources, compare with references, incremental review cache and curated publication | Offline maintained rendering, visual review and provenance preserved, explicit package/quality and skin coverage report |
-
-Lineage preservation is required in *every* phase; phase 7 is the wider migration,
-not the first time to think about old art. Likewise speed is measured from phase 0
-onward. Tackle the lineage still/cache work earlier when profiles justify it.
-Suggested reference consumers are Roo (articulated procedural), Chlorine (material
-procedural), Alice/Bob (chargen), and one native SVG rig. Keep other character
-families usable throughout; avoid a flag-day conversion of the entire roster.
+Use [Remaining work](#remaining-work) to choose a bounded change.
+Finish its authoring and publication proof before expanding to more targets.
+Preserve lineage during every migration.
 
 ### Verification and handoff for each change
 
@@ -1531,138 +1629,5 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
 
 ## 8. Next investigations and exit criteria
 
-1. **Primitive ownership.** Take one report group or a duplicate found in
-   a recent authoring change. Check the contract and migrate real callers
-   in two families when it agrees. Compare the emitted frames or products.
-   Exit when the duplicate is gone or the reason for each behavior is
-   recorded. Use published effects to check the stroke and layer
-   semantics of each local painter. The point and rounded color
-   groups use the shared helpers. Check any remaining color blends
-   that set the alpha or truncate each channel. The point direction
-   group uses one function, with the rest axis at the caller.
-   Its samples include both facings. The cast uses the shared solver
-   and keeps its weighted joint path. The Heavy Pirates use the
-   shared point solver with their reach margins and bend signs.
-   Flat and grouped cubic controls use one sampler. Six elementals,
-   both Imps, and Treant use it in place of 11 local sampling loops.
-   The contours keep their sample count, deformation, fill, and stroke.
-   All 198 publication files match. All 64 maintained variants keep
-   their images and provenance.
-   The elemental, woodland, equine, and quadruped family painters and
-   the other contiguous cubic paths use the same sampler. These changes
-   remove 18 more local loops. The Puppy Slug Variant 2 keeps the
-   Bernstein basis and matches all 44 authored frames. All 831 files
-   for the 36 publications and all 64 maintained variant records match.
-   Wing membranes still choose the start and controls of each edge.
-   Contours with different sample counts still use separate segments.
-   The contour pen, Gargoyle, the Barrow lamps, the pirates, and the
-   other sampled ellipses use `authoring.rig.ellipse_points`. This
-   removes 14 perimeter loops. One-Armed Bandit and Stereotyping use
-   one arc sampler. Each keeps its direction, endpoints, and stroke.
-   All 228 files for the ten checked publications match. All 66
-   maintained variants keep their images and provenance.
-2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
-   Shark and Lampy Rider now use the same rigid attachment frame.
-   Roo and Cactus Cat use it for their tail sections. Fia's waist panels
-   and hems use it through her part tracks. Paul Diracula's cape shares
-   Fia's lag response and passes the out-of-order and socket checks.
-   The pirate arm and weapon links come from the evaluated paint
-   scopes in both facings. Check planted feet if a human pirate's
-   leg interpolation changes. Exit when the evaluated pose gives the
-   intended ground contact, sockets, and paint order. Check that
-   parts with independent motion keep their joint frames when
-   neighboring rasters merge or change orientation. Train Robber's
-   sampled transformation keeps its assembly points and bounds after
-   recording joins the artwork. The published graph keeps its measured
-   link lengths in blends. The hat track has its own preview phase.
-   The Chargen foot tracks now follow
-   the authored walk through raster changes. The paired rows use the
-   same clock and cubic transform phase. Vera Ruin, both tengu, and
-   Tilda keep their named mounts without an extra draw. Check the
-   next named attachment when its artwork or parent changes during
-   a continuous action. Marie Curry's ladle keeps its grip through the
-   raster change. Leib-Knives' blades and slash mark keep their mounts.
-   Neither adds draws. Anne Druid's staff keeps its track when it
-   changes mount. Its grip and floor checks pass. Both Marshal
-   Gallus looks keep their own timing and the revolver's track.
-   Anne's Voyager record and Marie's toss start from the release
-   pose. Voyager keeps its track through the release and the wake
-   follows the record's flight. Heavy Pirate arms use their recorded
-   parents during the walk. Cleavers keep their mount until release.
-   The floor, grip, and draw-count checks pass. The SVG mites use
-   their authored shin parents and measure the floor during capture.
-   Mechanical Bull's neck, wrists, and fingers keep their attachment
-   lengths within half a pixel in the offline blend check. Its draw
-   count stays the same. Kappa and Oriotoko use the anatomical side in
-   each limb name. Their paint scopes record the parent links. Both turn
-   rows keep their limb identities, shading, and paint order. In Kappa's
-   published table, the front-to-quarter foot movement decreases from
-   36.67 to 1.33 pixels. Across the two targets, 370 published keys keep
-   the same 5,082 draws, rasters, and transforms. Only the two part tables
-   change. All 64 maintained variants keep their images and provenance.
-   Horse, Unicorn, and Kelpie record the tail, limb, mane, and flame
-   parents during paint. Kelpie keeps its middle tail joint and fluke.
-   Their fire phase can change the ignition or flicker at a held body
-   pose. In 2,244 samples between published keys, the checked flames
-   stay within 0.21 pixels of their mounts. All 72 publication files
-   and all 64 maintained variant images and records match.
-   Gargoyle records 19 parent links from side paint. Giant Spider
-   records 108 across side, front, and quarter views. The 3,072 checked
-   joints follow the interpolated parent frames. The previous tables
-   deviate by up to 9.10 pixels for Gargoyle and 4.58 for Giant Spider.
-   Planted Gargoyle paws deviate from the ground path by at most 0.10
-   pixels. Giant Spider tips deviate by at most 0.40 pixels. All 251
-   native keys and all 66 maintained images and provenance records
-   match. The two part atlases use 0.50 MiB more at full quality in
-   RGBA. Giant Spider has three more draws in the front turn key.
-3. **Family reuse and lineage.** Compare a maintained older look with a
-   current look before changing their construction. Where a family
-   definition can serve both, keep each look's own proportions and paint.
-   Exit when current-source renders, a reference comparison, identities,
-   and provenance are recorded for both. Eight reviewed lineages have
-   25 visual eras from 41 archived milestones. The Inspector, contact
-   sheets, and census use those decisions. Each revision keeps its
-   reference and attribution. Use a full-figure sheet to check each
-   era boundary.
-4. **Preview.** Investigate a named target when a still invokes a full
-   clip, another family, or an unused backend. Exit when a cold request
-   renders the selected frame, produces the same pose and anchors, and
-   runs with its documented dependencies. The comparison tool reads
-   part and baked products and compares single PNGs in their canvas
-   coordinates. The two admiral looks pass the single-pose review.
-   The 27 standalone cast members and all 17 looks in the grouped
-   factories pass the side and round checks. Portraits and round views
-   now select their frame size per call. Their rendered frames match.
-   The Heavy Pirate default and three named stills pass the
-   single-frame comparison. The SVG mites skip gameplay floor
-   measurement for their stills. Eight distinct subframe walk previews
-   share the eight standing frames. The edited floor and frame
-   comparisons pass. The Polygon publishers share phase selection.
-   `dash_startup` keeps its published final phase of 0.75. The draft
-   preview and full-row comparisons pass. Do a complete-row check
-   when a new effect uses previous poses.
-5. **Performance.** Name the affected target and cost from a profile.
-   Set the target time, memory budget, or work count before changing
-   code. Exit when an equivalent production build meets it, or a repeat
-   measurement shows the remaining benefit is within variation.
-   Record the result and return to authoring work. When the cost
-   check selects baked output, publication uses the first part
-   recording. It keeps the packed pages on temporary storage
-   during paint and uses the baked sheet's crop and feet for the
-   part table. In the 32-frame Train Robber recipe, render calls
-   decrease from 193 to 129. The baked files and part atlas match.
-   The recovered front boot is present at all seven transform
-   keys, within 0.12 pixels of the painted placement. In one local
-   run, build time decreases from 36.5 to 20.0 seconds and peak
-   RSS from 361 to 287 MiB. All 48 publication files for the full
-   Train Robber and Mechanical Bull recipes match. The 64 maintained
-   variants keep the same images and provenance. The quality builder
-   and checker now use one package inventory when an
-   import path lists the same package twice. Both checks accept the
-   published Data Lovelace tiers. A version change still makes the
-   receipt stale.
-
-Success is a renderer that is fast enough to iterate on, simple enough to read,
-and cheap enough to retain important older looks: **one implementation of the
-mathematics, several legitimate ways to express the artwork, one publication
-pipeline, and maintained lineages that share current infrastructure.**
+See [Remaining work](#remaining-work). The earlier implementation sections
+keep the design and measured results.

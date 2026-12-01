@@ -14,6 +14,8 @@ those two concerns separate when adding tests.
 
 Start with the [shared authoring primitives](docs/authoring/primitives.md)
 for geometry, scalar keys, direct paint, and procedural part scenes.
+Use [remaining sprite work](docs/planning/authoring-architecture-speed-and-lineage.md#remaining-work)
+for the current plan and acceptance checks.
 
 The universal contract is a registered target that reproducibly publishes
 visual assets, animation/frame metadata, actor metadata, and review artifacts.
