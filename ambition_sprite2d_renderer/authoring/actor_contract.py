@@ -20,6 +20,7 @@ from pathlib import Path
 import re
 from typing import Any, Dict, Iterable, Mapping, MutableMapping, Sequence
 
+from ..provenance import repo_relative_path
 
 
 # ---- Tiny RON emitter -------------------------------------------------------
@@ -884,7 +885,7 @@ def write_actor_contract_for_adapter(
     stem = _spritesheet_stem(image_out)
     job_data = {
         "surface": "adapter",
-        "source_config": str(source_config) if source_config is not None else None,
+        "source_config": repo_relative_path(source_config) if source_config is not None else None,
         "name": getattr(job, "name", None),
         "seed": getattr(job, "seed", None),
         "archetype": getattr(job, "archetype", None),

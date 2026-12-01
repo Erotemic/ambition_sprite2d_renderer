@@ -38,11 +38,8 @@ def test_write_spritesheet_emits_optional_actor_contract(tmp_path: Path):
     assert '"weapon_tip"' in text
 
 
-def test_character_job_preserves_art_lineage_in_actor_provenance():
-    from ambition_sprite2d_renderer.authoring.actor_contract import (
-        build_actor_contract,
-        to_ron,
-    )
+def test_character_job_preserves_art_lineage_in_actor_provenance(tmp_path, monkeypatch):
+    from ambition_sprite2d_renderer.authoring.actor_contract import write_actor_contract_for_adapter
 
     job = CharacterJob.from_dict(
         {
@@ -59,12 +56,16 @@ def test_character_job_preserves_art_lineage_in_actor_provenance():
     )
     assert job.to_dict()["lineage"]["variant"] == "opus_branch"
 
-    ron = to_ron(
-        build_actor_contract(
-            stem="lineage_example",
-            target="toon",
-            image="lineage_example_spritesheet.png",
-            sheet_manifest="lineage_example_spritesheet.ron",
+    results = []
+    for name in ("first", "second"):
+        snapshot = tmp_path / name
+        source = snapshot / "configs/lineage_example.yaml"
+        source.parent.mkdir(parents=True)
+        source.touch()
+        monkeypatch.setenv("AMBITION_REPO_ROOT", str(snapshot))
+        output = write_actor_contract_for_adapter(
+            image_out=snapshot / "lineage_example_spritesheet.png",
+            sheet_ron_out=snapshot / "lineage_example_spritesheet.ron",
             manifest={
                 "rows": [
                     {
@@ -76,10 +77,13 @@ def test_character_job_preserves_art_lineage_in_actor_provenance():
                     }
                 ]
             },
-            job_data={"surface": "adapter", "tags": []},
-            authoring={"lineage": job.lineage},
+            job=job,
+            source_config=source,
         )
-    )
+        results.append(output.read_text())
+    ron, other = results
+    assert ron == other
+    assert 'source_config: "configs/lineage_example.yaml"' in ron
     assert 'variant: "opus_branch"' in ron
     assert 'model: "Opus 4.8"' in ron
     assert 'parents: [' in ron

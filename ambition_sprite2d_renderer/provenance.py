@@ -101,7 +101,8 @@ def record_dir(dest: Path) -> Path | None:
     return None
 
 
-def _repo_relative(path: Path | str) -> str:
+def repo_relative_path(path: Path | str) -> str:
+    """Use the repository path for files in this checkout or its snapshot."""
     real = Path(os.path.realpath(path))
     try:
         return real.relative_to(Path(os.path.realpath(repo_root()))).as_posix()
@@ -142,7 +143,7 @@ def made_by(fn: Callable | None) -> dict[str, Any] | None:
     fn = inspect.unwrap(fn)
     out: dict[str, Any] = {"callable": f"{getattr(fn, '__module__', '?')}:{getattr(fn, '__qualname__', repr(fn))}"}
     try:
-        out["source"] = _repo_relative(inspect.getsourcefile(fn) or "")
+        out["source"] = repo_relative_path(inspect.getsourcefile(fn) or "")
         out["line"] = inspect.getsourcelines(fn)[1]
     except (OSError, TypeError):
         pass
@@ -168,7 +169,7 @@ def _inputs(paths: Iterable[str | Path] | None, *, hashed: bool = True) -> list[
     for path in sorted({os.path.realpath(p) for p in paths or ()}):
         if not os.path.isfile(path):
             continue
-        out.append({"path": _repo_relative(path), "sha256": digest(path) if hashed else None})
+        out.append({"path": repo_relative_path(path), "sha256": digest(path) if hashed else None})
     return out
 
 
@@ -266,12 +267,12 @@ def target_generator(target: Any) -> dict[str, Any]:
     module = getattr(target, "module_path", None)
     source = None
     if config:
-        source = _repo_relative(config)
+        source = repo_relative_path(config)
     elif module:
         spec = importlib.util.find_spec(module)
         if spec is not None and spec.origin:
-            source = _repo_relative(spec.origin)
-    data = [_repo_relative(path) for path in getattr(target, "data_sources", ())]
+            source = repo_relative_path(spec.origin)
+    data = [repo_relative_path(path) for path in getattr(target, "data_sources", ())]
     return {
         "family": "sprite_target",
         "id": target.name,
