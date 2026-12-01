@@ -18,6 +18,30 @@ variants:
     reference:
       commit: ffb6038e7615
     review: Use the current pirate rig and motion with the human costume and palette.
+  fia.fia:
+    lineage: fia
+    label: Fia Knoss
+    source:
+      kind: target
+      name: fia
+    reference:
+      commit: 957d29d8b6a9d8dd646e3b65e9390fd61faf7448
+  fia.fia_touched:
+    lineage: fia
+    label: Fia (touched)
+    source:
+      kind: target
+      name: fia_touched
+    reference:
+      commit: 957d29d8b6a9d8dd646e3b65e9390fd61faf7448
+  fia.fia_void:
+    lineage: fia
+    label: Fia (void)
+    source:
+      kind: target
+      name: fia_void
+    reference:
+      commit: 957d29d8b6a9d8dd646e3b65e9390fd61faf7448
   alice.alice:
     lineage: alice
     label: 'A rig: props, effects, faces are pieces'

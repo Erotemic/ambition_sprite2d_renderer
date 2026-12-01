@@ -22,7 +22,7 @@ interfaces below are descriptive, not new APIs to create on sight.
 | Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Roo's authored coat sway and Fia's lagged coat angles use the same parent-relative placement. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife gait samples use the same `Gait` API as the crawler. Aurochs, Hyena and Steppe Wolf use the stride, lift and pitch sampler in `creature_rig.step`. | Compare the planar gait and foot pitch contracts in the crawler and quadrupeds. Use a second lagged rotation customer to check reuse of Fia's time response. |
 | Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. Fia prepares only the rig view for her idle still. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check that other chargen stills prepare only their required views. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
-| Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks select the same registered target and share its current rig and motion. Their recipes retain distinct reference commits. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
+| Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks select the same registered target and share its current rig and motion. Fia's three forms share a body and keep their catalog identities and a renderable reference. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
 
 The first consolidation checked Cactus Cat, Snake Eyes, Card Shark,
 Lampy Rider, Cuckoo Clock, and Wanda. The six before/after publications
@@ -76,6 +76,12 @@ Fia's three cold stills now prepare one rig each. The previous path
 prepared 22. The images match. In one local production build, the
 portrait step takes 3.0 s, down from 33.5 s. The bundle passes deep
 verification and reuse. This meets the single-rig still requirement.
+
+Fia's three maintained recipes use current targets. All three historical
+stills render from `957d29d`. They are 1–2 pixels wider than the current
+stills at the same height. The bespoke artwork first appears at `5750934`.
+That revision requests a torso loft option that the geometry supplies in
+`957d29d`.
 
 A cold registered still draws one frame for Stagehand, Critic, Mime,
 Asian Black Bear, Japanese Macaque, and Tanuki. The six images match
