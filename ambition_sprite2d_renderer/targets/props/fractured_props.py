@@ -70,31 +70,71 @@ def crate():
 
 
 def seam():
+    """Fractured slate with a mineralized fault; all six cuts stay fixed."""
     image = Image.new("RGBA", SEAM_SIZE, "#3d4b52")
     draw = ImageDraw.Draw(image)
     rng = Random(624)
-    for y in range(-24, 236, 17):
-        points = [(x, y - x // 3 + rng.randrange(-4, 6)) for x in range(-12, 111, 12)]
-        width = rng.randrange(5, 15)
-        band = points + [(x, by + width) for x, by in reversed(points)]
-        draw.polygon(band, fill=rng.choice(("#526469", "#495c65", "#55666a", "#534b59")))
-        draw.line(points, fill=rng.choice(("#748687", "#7e717d", "#687c86")), width=2)
-    for _ in range(290):
-        x, y = rng.randrange(96), rng.randrange(224)
-        draw.line((x, y, x + rng.randrange(1, 6), y - 1),
-                  fill=rng.choice(("#3b494f", "#6d7c7d", "#617278")))
-    groove = [(68, -1), (51, 22), (47, 47), (33, 64), (43, 90),
-              (58, 106), (67, 132), (54, 149), (63, 172), (51, 186), (66, 223)]
-    draw.line([(x + 3, y) for x, y in groove], fill="#71888a", width=5)
-    draw.line(groove, fill="#202d36", width=4)
-    for branch in ([(47, 47), (27, 54), (14, 73), (0, 75)],
-                   [(58, 106), (74, 108), (96, 92)],
-                   [(54, 149), (27, 153), (13, 172), (0, 166)]):
-        draw.line(branch, fill="#26353b", width=2)
-    for x, y in ((50, 42), (34, 66), (62, 121), (56, 152), (57, 199)):
-        draw.polygon([(x - 3, y + 4), (x, y - 4), (x + 4, y - 5), (x + 3, y + 1)],
-                     fill="#84bfc0")
-        draw.point((x + 2, y - 3), fill="#d0e2cf")
+    # Broad, irregular beds of slate with smaller overlapping cleavage faces.
+    # Paint in the intact frame so the fragment recipe cuts these same faces.
+    beds = []
+    for y in range(-36, 260, 28):
+        pts = [(x, y-x//4+rng.randrange(-7,8)) for x in range(-12,109,15)]
+        beds.append(pts)
+    palette = ("#52646b", "#43575f", "#59666d", "#484e5c", "#53636a")
+    for j,(top,bottom) in enumerate(zip(beds,beds[1:])):
+        draw.polygon(top+list(reversed(bottom)), fill=palette[j%len(palette)])
+        for k in range(len(top)-1):
+            a,b=top[k:k+2]; d,e=bottom[k:k+2]
+            if rng.random()<.82:
+                t=rng.uniform(.28,.76)
+                v=(int(a[0]+(d[0]-a[0])*t)+rng.randrange(-4,5),
+                   int(a[1]+(d[1]-a[1])*t))
+                w=(b[0]+rng.randrange(-4,5),int(b[1]+(e[1]-b[1])*rng.uniform(.48,.95)))
+                draw.polygon([a,b,w,v],fill=rng.choice(("#63737a","#52646b","#596b71","#48595f")))
+                draw.line([v,w],fill="#415158",width=1)
+                if rng.random()<.55:
+                    draw.line([a,v],fill="#78898a",width=1)
+        draw.line(top,fill="#34444b",width=2)
+        draw.line([(x,y-2) for x,y in top],fill="#718188",width=1)
+    # Primary fault follows the same rough path as the existing break lines.
+    # Its wall thickness varies at the stress points, not a uniform stroke.
+    groove=[(68,-1),(58,11),(51,22),(53,34),(47,47),(41,58),
+            (33,64),(36,76),(43,90),(50,97),(58,106),(63,118),
+            (67,132),(59,142),(54,149),(56,161),(63,172),
+            (58,181),(51,186),(55,200),(66,223)]
+    widths=[4,3,5,2,6,3,5,2,4,3,6,2,5,3,6,2,4,3,5,3,5]
+    left=[(x-w,y) for (x,y),w in zip(groove,widths)]
+    right=[(x+w+2,y) for (x,y),w in zip(groove,widths)]
+    draw.polygon(left+right[::-1],fill="#28363f")
+    draw.line(right,fill="#879496",width=2)
+    draw.line([(x+2,y) for x,y in left],fill="#465a63",width=2)
+    branches=(
+        [(47,47),(32,51),(27,54),(22,66),(14,73),(0,75)],
+        [(58,106),(67,109),(74,108),(85,99),(96,92)],
+        [(54,149),(42,151),(27,153),(20,164),(13,172),(0,166)],
+        [(63,172),(78,177),(87,187),(96,186)],
+        [(36,76),(27,85),(23,99),(14,104)],
+    )
+    for branch in branches:
+        draw.line([(x,y+1) for x,y in branch],fill="#74878a",width=2)
+        draw.line(branch,fill="#293940",width=2)
+    # Silvery deposits follow the fault; small angular crystals emerge from
+    # the darker matrix rather than floating on top of the intact wall.
+    for indices in ((1,2,3),(5,6,7),(9,10,11),(12,13,14),(16,17,18),(19,20)):
+        pts=[groove[i] for i in indices]
+        draw.line(pts,fill="#75999d",width=2)
+        draw.line([(x-1,y) for x,y in pts],fill="#b1c2c0",width=1)
+    for x,y,dx,dy,w in ((50,42,7,-11,4),(34,66,-7,-8,4),
+                         (62,121,8,-8,4),(56,152,-8,-9,4),
+                         (57,199,6,-12,5),(44,89,-6,-7,3),
+                         (59,106,8,-5,3),(63,171,-7,-9,3)):
+        tip=(x+dx,y+dy)
+        p=(x-w,y+2); q=(x+w,y+2)
+        mid=(tip[0]+w*.45,tip[1]+3)
+        draw.polygon([p,(tip[0]-w*.5,tip[1]+2),tip,mid,q],fill="#314e5b")
+        draw.polygon([p,(tip[0]-w*.5,tip[1]+2),tip,(x,y+2)],fill="#86bfc1")
+        draw.polygon([tip,mid,q,(x,y+2)],fill="#4d7e8d")
+        draw.line([tip,(x,y+1)],fill="#cae3dc",width=1)
     return image
 
 

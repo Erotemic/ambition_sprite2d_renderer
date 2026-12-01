@@ -116,11 +116,34 @@ def hopper(c, _):
 
 
 def rail(c, _):
+    """Rail heads, steel tie plates and weathered timber sleepers."""
+    # The track remains aligned to the original rail and sleeper positions.
+    rng = c.rand("sleeper grain")
     for x in range(4, 316, 23):
-        polygon(c, [(x, 29), (x + 7, 3), (x + 15, 3), (x + 11, 29)], RUST)
-    for y in (10, 22):
-        line(c, [(0, y), (320, y)], 5, INK)
-        line(c, [(0, y - 2), (320, y - 2)], 1.7, LIGHT)
+        polygon(c, [(x,29),(x+7,3),(x+15,3),(x+11,29)], INK)
+        polygon(c, [(x+1,28),(x+7.8,4),(x+14,4),(x+10,28)],
+                rng.choice(((124,79,48),(137,89,52),(108,77,55))))
+        line(c, [(x+8.4,4),(x+2,28)], .85, (184,129,79))
+        line(c, [(x+11,4.5),(x+6,25),(x+5.5,28)], .65, (75,49,35))
+        # Each rail is fastened through a steel chair onto the sleeper.
+        for y in (10,22):
+            cx=x+12-(y-3)*.23
+            rect(c,cx-5,y-4.7,cx+5,y+4.7,(42,52,54))
+            rect(c,cx-4,y-4,cx+4,y+4,STEEL)
+            for yy in (y-3.5,y+3.5):
+                oval(c,cx,yy,1.2,1.2,INK)
+                oval(c,cx-.25,yy-.3,.55,.55,LIGHT)
+    # Continuous running surfaces are independent of the bolted rail chairs.
+    # Retain the exact original top and bottom of the rail heads.
+    for y in (10,22):
+        line(c, [(0,y),(320,y)],5,INK)
+        line(c, [(0,y+.4),(320,y+.4)],2.5,STEEL)
+        line(c, [(0,y-2),(320,y-2)],1.7,LIGHT)
+        line(c, [(0,y-1.5),(320,y-1.5)],.65,(192,207,197))
+        for x in range(42,300,93):
+            rect(c,x-4,y+.15,x+4,y+2,ROCK)
+            for dx in (-2.5,2.5):
+                oval(c,x+dx,y+1,.6,.6,LIGHT)
 
 
 def rack(c, _):
@@ -524,13 +547,39 @@ def listening_seam(c, _):
 
 
 def screen(c, _):
-    for x in (4, 16, 28, 40):
-        rect(c, x, 0, x + 5, 112, STEEL)
-        line(c, [(x + 1, 2), (x + 1, 110)], 1, LIGHT)
-    for y in (9, 52, 95):
-        rect(c, 2, y, 46, y + 9, INK)
-        for x in (4, 18, 32):
-            polygon(c, [(x, y + 7), (x + 7, y + 1), (x + 12, y + 1), (x + 5, y + 7)], OCHRE)
+    """The original four-bar service shutter, with captive locking dogs."""
+    # Keep the through-openings and the existing door envelope. The
+    # end shoes are integral to each bar rather than separate level geometry.
+    for x in (4,16,28,40):
+        rect(c,x,0,x+5,112,INK)
+        rect(c,x+.7,0,x+4.3,112,STEEL)
+        line(c,[(x+1,2),(x+1,110)],.9,LIGHT)
+        for y in (0,105):
+            rect(c,x,y,x+5,y+7,INK)
+            rect(c,x+.65,y,x+4.35,y+6.5,(84,107,108))
+            line(c,[(x+.8,y+2),(x+4.1,y+2)],.75,LIGHT)
+    # Cross-members are narrow boxed locking beams, not solid infill panels.
+    for y in (9,52,95):
+        rect(c,2,y,46,y+9,INK)
+        rect(c,3,y+1,45,y+8,(53,70,72))
+        rect(c,3,y+1,45,y+2,LIGHT)
+        rect(c,3,y+7,45,y+8,(36,48,50))
+        for x in (4,18,32):
+            polygon(c,[(x,y+7),(x+7,y+2),(x+12,y+2),(x+5,y+7)],OCHRE)
+            line(c,[(x+7,y+2.25),(x+11,y+2.25)],.6,LAMP)
+        for x in (5,43):
+            oval(c,x,y+4.5,1.65,1.65,INK)
+            oval(c,x-.3,y+4.2,.65,.65,LIGHT)
+    # Locking mechanism at the middle cross-member: a compact case, a
+    # horizontal sliding bolt and its keeper. No added collision surfaces.
+    rect(c,16,52,35,61,INK)
+    rect(c,17,53,28,60,STEEL)
+    rect(c,18,54,27,55,LIGHT)
+    oval(c,22,56.5,2.1,2.1,OCHRE)
+    oval(c,22,56,0.85,0.85,INK)
+    rect(c,28,54.5,34,58.5,(153,169,164))
+    rect(c,33,53,36,60,INK)
+    rect(c,33.5,54,35.5,59,LIGHT)
 
 
 def cage(c, _):
@@ -682,16 +731,68 @@ def lamp(c, _):
 
 
 def air_line(c, _):
-    line(c, [(10, 68), (10, 34), (25, 16), (295, 16), (312, 34), (312, 68)], 17, INK)
-    line(c, [(10, 69), (10, 34), (25, 16), (295, 16), (312, 34), (312, 69)], 11, STEEL)
-    line(c, [(8, 66), (8, 35), (23, 13), (298, 13), (309, 33)], 2.3, LIGHT)
-    for x in (45, 104, 166, 224, 280):
-        rect(c, x, 6, x + 7, 26, RUST)
-    for x in (73, 195):
-        line(c, [(x, 40), (x, 17)], 4, INK)
-        oval(c, x, 53, 10, 10, STEEL)
-        oval(c, x, 53, 7, 7, INK)
-        line(c, [(x, 54), (x + 3, 49)], 1.0, LAMP)
+    """Compressed-air header with flanges, shutoffs and connected gauges."""
+    # Preserve the two downturned legs and the original outer envelope.
+    center = [(10,68),(10,34),(25,16),(295,16),(312,34),(312,68)]
+    line(c,center,17,INK)
+    line(c,[(10,69),(10,34),(25,16),(295,16),(312,34),(312,69)],11,STEEL)
+    line(c,[(8,66),(8,35),(23,13),(298,13),(309,33)],2.3,LIGHT)
+    line(c,[(13,68),(13,36),(27,19.5),(292,19.5),(315,35),(315,68)],2.1,(48,67,71))
+    line(c,[(11,34),(25,16),(295,16),(312,34)],1.0,(109,139,137))
+    # The ends have machined collars within the original vertical extent.
+    for x in (10,312):
+        rect(c,x-7,59,x+7,68,INK)
+        rect(c,x-6,60,x+6,67,STEEL)
+        rect(c,x-6,60,x+6,61.3,LIGHT)
+        line(c,[(x-5,65.6),(x+5,65.6)],1.0,(35,49,52))
+    # Bolted unions break up the long pipe without changing its position.
+    for x in (45,104,166,224,280):
+        rect(c,x,6,x+7,26,INK)
+        rect(c,x+.9,7,x+6.1,25,RUST)
+        rect(c,x+.9,7,x+2.5,25,(185,124,78))
+        rect(c,x+5.4,8,x+6.5,24,(91,60,42))
+        for y in (9,23):
+            oval(c,x+3.6,y,1.35,1.35,INK)
+            oval(c,x+3.35,y-.3,.5,.5,LIGHT)
+    # T-fittings and closed gauge stems. Ivory dial faces are readable at
+    # map scale, with a red limit sector and a separately drawn needle.
+    for x,angle in ((73,-pi/3),(195,-.68)):
+        rect(c,x-5,13,x+5,23,INK)
+        rect(c,x-4,14,x+4,22,LIGHT)
+        line(c,[(x,21),(x,45)],4.8,INK)
+        line(c,[(x,23),(x,45)],2.4,(159,175,169))
+        rect(c,x-3.6,40,x+3.6,45,INK)
+        rect(c,x-2.8,41,x+2.8,44,RUST)
+        oval(c,x,53,10,10,INK)
+        oval(c,x,53,8.8,8.8,STEEL)
+        ring(c,x,53,8.4,1.1,LIGHT)
+        oval(c,x,53,6.8,6.8,(222,219,191))
+        for j in range(7):
+            a=pi*.78+j*pi*1.44/6
+            color=(157,60,45) if j>=5 else INK
+            line(c,[(x+5.2*cos(a),53+5.2*sin(a)),
+                    (x+6.15*cos(a),53+6.15*sin(a))],.7,color)
+        line(c,[(x-1.4*cos(angle),53-1.4*sin(angle)),
+                (x+4.5*cos(angle),53+4.5*sin(angle))],.85,INK)
+        oval(c,x,53,1.1,1.1,INK)
+    # Compact handwheel-operated isolators are attached to the header's
+    # valve bodies, not floating underneath the pipe.
+    for x in (134,251):
+        polygon(c,[(x-9,10),(x+9,10),(x+7,22),(x+4,27),
+                   (x-4,27),(x-7,22)],INK)
+        polygon(c,[(x-7,11),(x+7,11),(x+5,21),(x+3,25),
+                   (x-3,25),(x-5,21)],RUST)
+        line(c,[(x-5,12),(x+5,12)],1.4,OCHRE)
+        rect(c,x-3,25,x+3,34,INK)
+        rect(c,x-1.4,26,x+1.4,34,LIGHT)
+        ring(c,x,42,9,3,INK)
+        ring(c,x,42,8,1.7,OCHRE)
+        for a in (0,pi/2,pi,3*pi/2):
+            line(c,[(x,42),(x+7*cos(a),42+7*sin(a))],1.6,RUST)
+        oval(c,x,42,2.6,2.6,INK)
+        oval(c,x,42,1.4,1.4,LIGHT)
+        # A short square drive connects the wheel hub to the stem.
+        rect(c,x-1.6,33,x+1.6,42,STEEL)
 
 
 PIECES = {
