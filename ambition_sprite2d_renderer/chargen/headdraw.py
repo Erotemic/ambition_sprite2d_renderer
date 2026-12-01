@@ -1888,6 +1888,9 @@ def facial_hair_parts(ctx: Ctx) -> List[Part]:
     kind = fig.spec.hair.facial
     if kind == "none" or fig.species != "human":
         return []
+    if face_construction(fig.spec) == "smooth":
+        from .facial_details import paint_beard
+        return paint_beard(ctx)
     pt = ctx.new()
     hd = fig.head
     hh = fig.hh
@@ -3376,6 +3379,9 @@ def glasses_parts(ctx: Ctx) -> List[Part]:
     hd = fig.head
     frame = "#2b2420"
     eyes = {sgn: _eye_geometry(fig, sgn, EMOTIONS["neutral"]) for _n, _s, sgn in SIDES}
+    if fig.species == "human" and face_construction(fig.spec) == "smooth":
+        from .facial_details import paint_spectacles
+        return paint_spectacles(ctx, eyes, _eye_point)
     for sgn, g in eyes.items():
         c = add3(_eye_point(fig, g, *g["center"], 0.0), scale3(_eye_normal(fig, g), 0.9))
         r = g["ew"] * 0.62

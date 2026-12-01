@@ -77,8 +77,14 @@ def hairline(fig: Figure, cut: str, alpha: float) -> float:
         f += .048*gauss(aa,38,15)-.045*gauss(a,0,8)
     elif cut in ('curly','afro'):
         f += (.042 if cut == 'curly' else .027)*math.cos(math.radians(a*8))*gauss(aa, 20, 65)
-    elif cut == 'bob':
-        f += .045*gauss(aa, 26, 16) - .035*gauss(a, 0, 8)
+    elif cut in ('bob','long'):
+        if cut == 'bob':
+            f += .045*gauss(aa, 26, 16) - .035*gauss(a, 0, 8)
+        else:
+            # Rounded forelocks sweep away from the center part.
+            f += .038*gauss(aa, 32., 12.)-.018*gauss(a,0.,9.)
+        # Ends of the side curtains fall to different heights.
+        f -= smoothstep(58.,76.,aa)*(.045+.035*math.cos(math.radians(aa*8+22.)))
     if fig.spec.body.age > .6 and cut not in ('bob','long','pixie'):
         f -= .08 * (fig.spec.body.age-.6)/.4 * max(0.,1.-aa/70.)
     # Do not turn the fringe into an opaque patch over very high eyes.
@@ -204,6 +210,21 @@ def scalp_field(cut: str):
         h,x,u=ranked[0]
         return h,x,u,h-ranked[1][0]
     return sample
+
+
+def curtain_lock(a: float, f: float, cut: str) -> tuple[float,float]:
+    """Broad flowing lock relief and its signed cross-section.
+
+    The symmetric profile follows the descending curtain instead of a
+    vertical grid. Both the silhouette and paint sample this field.
+    """
+    a=abs(wrap180(a))
+    u=smoothstep(.07,1.15,f)
+    phase=(a-10.*math.sin(math.pi*u)-7.*u)/32.
+    x=2.*(phase-math.floor(phase+.5))
+    envelope=smoothstep(-.02,.19,f)*(1.-.40*smoothstep(.85,1.26,f))
+    if cut=='bob': envelope*=1.-.22*smoothstep(.73,.98,f)
+    return envelope*max(0.,1.-x*x)**1.55,x
 
 
 class HairLoft(Loft):
@@ -335,6 +356,9 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float, *, field=No
         if cut=='curly':
             shape=.28*math.cos(math.radians(a*7)+f*24)+.12*math.cos(math.radians(a*11)-f*20)
             return t*pole*(.18+shape)*(.55+.45*gate)
+        if cut in ('bob','long'):
+            height,_=curtain_lock(a,f,cut)
+            return (.40*t+.010*hh)*pole*height*(.40+.60*gate)
         if cut in SCULPTED:
             height, _, _, _ = field(a,f)
             part=scalp_part(cut,f)
@@ -348,8 +372,8 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float, *, field=No
             return .84*t*pole*height*(.40+.60*gate)
 
         return 0.
-    bumps=[clumps] if cut in ('afro','curly','side_part','pixie','center_part','short') else []
-    cls = ScalpLoft if cut in SCULPTED else HairLoft
+    bumps=[clumps] if cut in ('afro','curly','side_part','pixie','center_part','short','bob','long') else []
+    cls = ScalpLoft if cut in SCULPTED or cut in ('bob','long') else HairLoft
     return cls(keys, bumps, shape_preserving=True)
 
 
@@ -445,11 +469,17 @@ def paint(ctx: Ctx, pt: Paint, cut: str, thickness: float, color: str, *, far: P
             pt.flat(_polys(ctx,lf,folds),light(color,.11 if row%2==0 else .075))
         return
     if cut in ('bob','long'):
-        end=.89 if cut=='bob' else 1.21
-        for sign in (-1.,1.):
-            lock(-.025,end,lambda u,s=sign:s*(12+62*u-18*u*u),19,shine)
-            lock(.035,end,lambda u,s=sign:s*(42+36*u+7*math.sin(math.pi*u)),6,glint)
-            lock(.07,end,lambda u,s=sign:s*(94+20*u-8*math.sin(math.pi*u)),15,shadow)
+        # Shade the flanks of the same raised locks that form the silhouette.
+        def flank(a,y):
+            f=f_of(y); h,x=curtain_lock(a*lateral,f,cut)
+            w=.25*smoothstep(.10,.38,f)*(1.-.45*smoothstep(.78,1.23,f))
+            return min(m(a,y)-.008,h-.12,w-abs(x-.65))
+        def ridge(a,y):
+            f=f_of(y); h,x=curtain_lock(a*lateral,f,cut)
+            w=.37*smoothstep(.07,.33,f)*(1.-.65*smoothstep(.68,1.20,f))
+            return min(m(a,y)-.012,h-.32,w-abs(x+.17))
+        pt.flat(_polys(ctx,lf,flank),shade(color,.14),smooth=True)
+        pt.flat(_polys(ctx,lf,ridge),light(color,.10),smooth=True)
     else:
         # Continuous combed paths from forehead, temple and nape toward
         # the actual gather. The near-side paths also describe the direction
@@ -547,23 +577,34 @@ def paint_long_back(ctx: Ctx, pt: Paint, thickness: float, color: str) -> None:
     keys = [RingKey(start.y,start.rx*.69,.05*hh,start.rzb*.53,0.,start.cz-.40*start.rzb,2.),
             RingKey(nape.y,nape.rx*.91,.08*hh,nape.rzb*.70,0.,nape.cz-.29*nape.rzb,2.),
             RingKey(shoulder,mx+.10*hh,.09*hh,.115*hh,0.,z,2.),
-            RingKey(lerp(shoulder,end,.68),mx+.07*hh,.08*hh,.09*hh,0.,z-.03*hh,2.),
-            RingKey(end,mx*.65,.05*hh,.07*hh,0.,z,2.)]
+            RingKey(lerp(shoulder,end,.55),mx+.06*hh,.085*hh,.10*hh,0.,z-.025*hh,2.),
+            RingKey(lerp(shoulder,end,.86),mx*.86,.07*hh,.08*hh,0.,z-.04*hh,2.),
+            RingKey(end,mx*.43,.038*hh,.052*hh,0.,z-.06*hh,2.)]
+    def back_lock(a,y):
+        u=(y-start.y)/(end-start.y)
+        # Shared flowing relief on the back curtain; broad curved locks
+        # follow the shoulders and fall to rounded ends.
+        phase=(abs(wrap180(a))-15.*math.sin(math.pi*u))/43.
+        x=2.*(phase-math.floor(phase+.5))
+        h=max(0.,1.-x*x)**1.5*math.sin(math.pi*max(0.,min(1.,u)))**.55
+        return h,x
     def ripple(a,y):
-        f=(y-fig.crown)/hh
-        return .025*hh*math.cos(math.radians(a*4)+f*5)*smoothstep(.7,1.3,f)
+        h,_=back_lock(a,y)
+        return .028*hh*h
     lf=HairLoft(keys,[ripple],shape_preserving=True)
-    pt.region(_polys(ctx,lf,None),color,outline=.39)
+    def hem(a,y):
+        # Stagger the visible ends instead of a straight chopped block.
+        depth=.040*hh*(1.+math.cos(math.radians(abs(wrap180(a))*5.)))
+        return (end-depth-y)/hh
+    pt.region(_polys(ctx,lf,hem),color,outline=.39,smooth=True)
     def plane(a,y):
         f=(y-fig.crown)/hh
-        return (-32.-14.*math.cos(f*2)-wrap180(a+ctx.view.yaw))/90.
-    pt.flat(_polys(ctx,lf,plane),shade(color,.24))
-    for sign in (-1,1):
-        def locks(a,y,s=sign):
-            u=(y-lf.top)/(lf.bottom-lf.top)
-            center=s*(50.+16.*math.sin(math.pi*u))
-            return (14.*math.sin(math.pi*u)**.6-abs(wrap180(a-center)))/90.
-        pt.flat(_polys(ctx,lf,locks),light(color,.085))
+        return min(hem(a,y),(-32.-14.*math.cos(f*2)-wrap180(a+ctx.view.yaw))/90.)
+    pt.flat(_polys(ctx,lf,plane),shade(color,.18),smooth=True)
+    def ridge(a,y):
+        h,x=back_lock(a,y)
+        return min(hem(a,y)-.015,h-.36,.32-abs(x+.18))
+    pt.flat(_polys(ctx,lf,ridge),light(color,.10),smooth=True)
 
 
 @dataclass
