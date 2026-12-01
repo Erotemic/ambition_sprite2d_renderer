@@ -36,6 +36,7 @@ import math
 from dataclasses import dataclass
 from typing import Dict, List, Tuple
 
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring.rigdoc import RigDocument
 from .player_robot_v3_body import SIDES, Arm, RigBody, WorldPose, about
 
@@ -165,10 +166,6 @@ GAITS: Dict[str, Gait] = {"walk": WALK, "run": RUN}
 def _smoother(x: float) -> float:
     x = max(0.0, min(1.0, x))
     return x * x * x * (x * (x * 6.0 - 15.0) + 10.0)
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def _foot(body: RigBody, gait: Gait, side: str, phase: float) -> Tuple[Point, float]:

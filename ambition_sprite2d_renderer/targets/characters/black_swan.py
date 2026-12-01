@@ -26,6 +26,7 @@ import random
 from pathlib import Path
 from typing import List, Tuple
 
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring.surface_gait import Gait
 
 from . import _art_cast_kit as K
@@ -129,10 +130,6 @@ def _wing(f: K.Frame, shoulder: Point, spread: float, raise_: float, near: bool,
         for u in (0.2, 0.4, 0.6):
             x, y = P(u, 4.0)
             f.ink(_curve((x, y), (x - 3.0, y + 3.0), (x + 1.0, y + 3.0), 5), 0.8, CURL)
-
-
-def _lerp(a: float, b: float, u: float) -> float:
-    return a + (b - a) * u
 
 
 def _render_frame(anim: str, i: int, n: int):

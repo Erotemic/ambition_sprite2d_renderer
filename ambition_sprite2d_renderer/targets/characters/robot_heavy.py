@@ -16,6 +16,7 @@ from typing import Dict, Iterable, List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
+from ...authoring.rig import lerp as _lerp
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.rig import two_bone_aim
@@ -396,10 +397,6 @@ def _pt(p: Point) -> Tuple[int, int]:
 
 def _box(cx: float, cy: float, rx: float, ry: float) -> Tuple[int, int, int, int]:
     return (_s(cx - rx), _s(cy - ry), _s(cx + rx), _s(cy + ry))
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def _ease(t: float) -> float:

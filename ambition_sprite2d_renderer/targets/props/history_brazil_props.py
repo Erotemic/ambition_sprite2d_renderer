@@ -67,6 +67,7 @@ from typing import Callable, Dict, List, Sequence, Tuple
 from ..characters import _art_cast_kit as K
 from ..characters import _history_americas_kit as A
 from .art_props import _publisher
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 
 Point = Tuple[float, float]
 RGBA = Tuple[int, int, int, int]
@@ -237,10 +238,6 @@ def _ring(cx: float, cy: float, rx: float, ry: float, a0: float = 0.0, a1: float
 
 def _mix(p: Point, q: Point, u: float) -> Point:
     return (p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u)
-
-
-def _lerp(a: float, b: float, u: float) -> float:
-    return a + (b - a) * u
 
 
 def _rect(x0: float, y0: float, x1: float, y1: float) -> List[Point]:

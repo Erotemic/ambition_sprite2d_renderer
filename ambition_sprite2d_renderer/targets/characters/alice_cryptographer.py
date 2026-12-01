@@ -14,6 +14,7 @@ from typing import Any, Dict, Iterable, Optional, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring import rigdoc
 from ...profiling import profile
 from . import _fx_piece, _toon_rig
@@ -52,10 +53,6 @@ def _clamp01(value: float) -> float:
 def _smoothstep(value: float) -> float:
     t = _clamp01(value)
     return t * t * (3.0 - 2.0 * t)
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 ALICE_PALETTE: Dict[str, Color] = {

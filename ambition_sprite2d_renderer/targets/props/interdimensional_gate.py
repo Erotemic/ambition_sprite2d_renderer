@@ -41,6 +41,7 @@ from typing import List, Sequence, Tuple
 import numpy as np
 from PIL import Image, ImageColor, ImageDraw, ImageFilter
 
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring.sheet_build import alpha_bbox_metrics, build_sheet
 from ambition_sprite2d_renderer.core.draw import blending_draw
 from ambition_sprite2d_renderer.glyphs.legally_distinct import ARCH_GAP_DEG, GLYPHS, Placement, arch_angle, glyphs_mask
@@ -143,10 +144,6 @@ GLYPH_GLOW = (57, 212, 255)
 def _rgba(color: str, alpha: int = 255) -> RGBA:
     r, g, b = ImageColor.getrgb(color)
     return (r, g, b, alpha)
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def _ease(t: float) -> float:

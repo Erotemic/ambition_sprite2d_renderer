@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
+from ...core.curves import catmull_rom_path
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 RGBA = Tuple[int, int, int, int]
@@ -336,21 +337,8 @@ class Rider:
 
 
 def _catmull(points: Sequence[Point], samples: int) -> List[Point]:
-    """``samples`` points evenly spaced along a Catmull-Rom curve through
-    ``points``."""
-    dense: List[Point] = []
-    pts = [points[0]] + list(points) + [points[-1]]
-    for i in range(1, len(pts) - 2):
-        p0, p1, p2, p3 = pts[i - 1], pts[i], pts[i + 1], pts[i + 2]
-        for k in range(16):
-            t = k / 16.0
-            t2, t3 = t * t, t * t * t
-            dense.append(tuple(
-                0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2
-                       + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3)
-                for j in range(2)
-            ))
-    dense.append(points[-1])
+    """Sample the curve at equal distances along its length."""
+    dense = catmull_rom_path(points, closed=False, steps=16)
     lengths = [0.0]
     for a, b in zip(dense, dense[1:]):
         lengths.append(lengths[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))

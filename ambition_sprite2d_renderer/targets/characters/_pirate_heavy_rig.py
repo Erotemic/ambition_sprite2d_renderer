@@ -20,6 +20,8 @@ import math
 from dataclasses import dataclass
 from typing import Tuple
 
+from ...authoring.rig import add as add
+
 Point = Tuple[float, float]
 
 #: The lengths of the bones, for a variant whose ``tall`` is 1.
@@ -43,10 +45,6 @@ def rot(p: Point, deg: float) -> Point:
     rad = math.radians(deg)
     c, s = math.cos(rad), math.sin(rad)
     return (p[0] * c - p[1] * s, p[0] * s + p[1] * c)
-
-
-def add(a: Point, b: Point) -> Point:
-    return (a[0] + b[0], a[1] + b[1])
 
 
 def angle(a: Point, b: Point) -> float:

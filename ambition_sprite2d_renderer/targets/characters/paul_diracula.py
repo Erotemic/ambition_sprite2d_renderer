@@ -27,6 +27,7 @@ from typing import List, Sequence, Tuple
 
 from PIL import Image, ImageDraw, ImageFont
 
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.portrait import (
@@ -279,10 +280,6 @@ def _smooth(value: float) -> float:
 
 def _pulse(value: float) -> float:
     return math.sin(_clamp01(value) * math.pi)
-
-
-def _lerp(a: float, b: float, amount: float) -> float:
-    return a + (b - a) * amount
 
 
 def _lerp_point(a: Point, b: Point, amount: float) -> Point:

@@ -38,6 +38,7 @@ from typing import Dict, List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...core.draw import overlay_draw
 from ...yaml_io import safe_dump
@@ -437,10 +438,6 @@ def _smooth(t: float) -> float:
 def _ease_out(t: float) -> float:
     t = _clamp(t)
     return 1.0 - (1.0 - t) ** 3
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def _ellipse(img: Image.Image, box: Sequence[float], *, fill: RGBA | None = None, outline: RGBA | None = None, width: float = 1.0) -> None:

@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from typing import Optional, Tuple
 
 from PIL import Image, ImageColor, ImageDraw, ImageFilter
+from ...authoring.rig import lerp
 from ambition_sprite2d_renderer.core.draw import rgba
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
@@ -38,10 +39,6 @@ Point = Tuple[float, float]
 
 def with_alpha(color: RGBA, alpha: int) -> RGBA:
     return (color[0], color[1], color[2], max(0, min(255, alpha)))
-
-
-def lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def ease_in_out(t: float) -> float:

@@ -50,6 +50,7 @@ from typing import List
 
 from PIL import Image
 
+from ambition_sprite2d_renderer.authoring.rig import lerp as lerp_
 from ...authoring import rigdoc
 
 from ._ai_era_kit import OUTLINE, WHITE, RGBA, pin
@@ -436,10 +437,6 @@ def _sword(long: float = BLADE):
 
     return K.solid(("oni_leader_sword",) + (() if long == globals()["BLADE"] else (round(long, 1),)), shape, STEEL, detail, outline=1.1, rim=0.0, shade=0.0,
                    shade_colour=STEEL_DARK)
-
-
-def lerp_(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def _held(ctx) -> List[Stamp]:

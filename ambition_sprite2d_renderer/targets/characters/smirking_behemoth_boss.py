@@ -23,6 +23,7 @@ from typing import Dict, List, Tuple
 
 from PIL import Image, ImageColor, ImageDraw
 
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet, write_canonical
@@ -398,10 +399,6 @@ def _place_feature(
         # Moved by whole frame pixels, for the same reason.
         shift = (round(shift[0] / SUPER) * SUPER, round(shift[1] / SUPER) * SUPER)
     rigdoc.blit_rotated(img, raster, local, (at[0] + shift[0], at[1] + shift[1]), degrees, round(opacity, 3), part_name=name)
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def _ease(t: float) -> float:

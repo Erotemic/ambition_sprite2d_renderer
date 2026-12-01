@@ -13,6 +13,7 @@ import math
 
 from PIL import Image, ImageDraw, ImageFilter
 
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring.sheet_build import build_sheet
 from ...core.draw import blending_draw, resize_transparent_sprite
 from ...core.measure import body_metrics_for_box
@@ -79,10 +80,6 @@ HAIR_HI = "#dddcd0"
 TEAL = (75, 202, 187, 255)
 TEAL_HI = (194, 255, 236, 255)
 TEAL_DARK = (29, 105, 110, 255)
-
-
-def _lerp(a, b, t):
-    return a + (b - a) * t
 
 
 def _smooth(t):

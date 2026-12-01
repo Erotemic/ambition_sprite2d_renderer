@@ -36,6 +36,7 @@ from __future__ import annotations
 import math
 from typing import List
 
+from ...authoring.rig import lerp as lerp_
 from ._ai_era_kit import OUTLINE, WHITE, RGBA, Point, pin
 from . import _person_rig as R
 from ._person_rig import Build, Person, Stamp, loop, shot
@@ -252,10 +253,6 @@ X.collar = _scarf_wrap
 #: how much they wave: 90 hangs, 180 is out behind her, 270 is up.
 FLOW = {"cast": (150.0, 7.0), "dash": (188.0, 6.0), "jump": (128.0, 6.0), "fall": (236.0, 8.0), "slash": (166.0, 8.0), "slash_up": (120.0, 9.0), "cleave": (210.0, 9.0),
         "hang": (112.0, 10.0), "hit": (30.0, 6.0), "blink_in": (204.0, 8.0), "blink_out": (136.0, 6.0)}
-
-
-def lerp_(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def _flow(ctx):

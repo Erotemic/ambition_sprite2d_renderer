@@ -25,6 +25,7 @@ from PIL import Image, ImageDraw
 
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...yaml_io import safe_dump
 
@@ -359,10 +360,6 @@ def _smooth(v: float) -> float:
 def _ease(v: float) -> float:
     v = _clamp(v)
     return 1.0 - (1.0 - v) ** 3
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def _alpha(c: RGBA, a: float) -> RGBA:

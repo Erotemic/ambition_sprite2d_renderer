@@ -388,6 +388,18 @@ frames, 108 publication files, and 228 tween samples match. The five
 bundles pass deep verification and reuse. All 64 maintained stills
 and their references match.
 
+**Shared spline and scalar samples, 2026-12-01.** The Vikings and both
+Snakes on Planes looks use `core.curves.catmull_rom_path`. The Viking
+pen sets the stroke resolution. Each snake samples the curve again at
+equal distances to place its body sections. Train Robber, the pirate
+crew, Chargen, and prop and effect authors use `authoring.rig.lerp`.
+The migration removes 48 copies of the scalar formula. The duplicate
+check finds those copies in the previous source and passes on the
+current source. All 321 files from 14 bundles and all 64 maintained
+lineage records match. The bundles pass deep verification and reuse.
+Viking Warrior, Snakes on a Paper Plane, and Train Robber each render
+one frame with Pillow and the standard library.
+
 ### 2.2 Local artwork and stable attachment frames
 
 Use `draw.part()` and the existing local-paint/recording infrastructure rather
@@ -927,12 +939,12 @@ particular enemy's private art. Preserve output first, then improve art separate
   code is permitted with a concrete reason and ownership in the appropriate layer.
 - An extracted helper is not a completed consolidation until real callers migrate.
   Include deletion/adapter counts and changed import paths in the handoff.
-- Build an AST-based duplicate inventory/ratchet using normalized syntax and
-  candidate names for math, interpolation, and drawing helpers. Start report-only;
-  classify actual duplicates versus same-name different contracts. Track the
-  reviewed legacy exceptions (file/symbol and reason), then fail on new confirmed
-  duplication or forbidden cross-layer imports. Avoid false-positive-driven busywork
-  and arbitrary "no function named lerp" rules. Do not freeze artistic code style.
+- Use the AST report to review math, interpolation, and drawing helpers.
+  It matches the arguments of simple arithmetic by position. Its
+  `--check` mode rejects copies of the canonical scalar `lerp`. Review
+  other report groups and record why intentional variants differ before
+  adding checks for those groups. Check import boundaries with the
+  existing dependency tests.
 - Add lightweight import-smoke checks for geometry-only and single-target rendering
   without unrelated optional capabilities; use subprocesses to avoid import-cache
   false positives. Do not make full art renders a prerequisite for every new target.
@@ -996,8 +1008,9 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    in two families when it agrees. Compare the emitted frames or products.
    Exit when the duplicate is gone or the reason for each behavior is
    recorded. Use published effects to check the stroke and layer
-   semantics of each local painter. Check the remaining linear
-   interpolation and point addition groups in the report.
+   semantics of each local painter. Check the point and color
+   interpolation groups in the report. Check the vector groups for
+   their coordinate and length conventions.
 2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
    Shark and Lampy Rider now use the same rigid attachment frame.
    Roo and Cactus Cat use it for their tail sections. Fia's waist panels
@@ -1008,7 +1021,11 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    leg interpolation changes. Exit when the evaluated pose gives the
    intended ground contact, sockets, and paint order. Check that
    parts with independent motion keep their joint frames when
-   neighboring rasters merge or change orientation.
+   neighboring rasters merge or change orientation. Train Robber's
+   transformation has 94 source links. In the 216 published frames,
+   ten links have a visible child and an occluded parent. Check how
+   to preserve these joint frames through publication. Exit when the
+   intended child placements and replay match without extra draws.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

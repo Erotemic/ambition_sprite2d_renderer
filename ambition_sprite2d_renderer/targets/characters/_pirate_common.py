@@ -33,6 +33,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 from PIL import Image, ImageDraw
 
 from ...authoring.part_hierarchy import PartPlacement
+from ...authoring.rig import lerp
 from ...authoring.sheet_build import (
     ANIMATIONS,
     BASE_FRAME,
@@ -43,7 +44,6 @@ from ...authoring.sheet_build import (
     downsample,
     ease_in_out,
     ellipse,
-    lerp,
     line,
     oscillate,
     poly,

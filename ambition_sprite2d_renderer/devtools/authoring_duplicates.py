@@ -9,35 +9,60 @@ from pathlib import Path
 NAMES = {
     "Canvas", "add", "sub", "mul", "norm", "unit", "perp", "rot", "rotate",
     "rotate_point", "vec", "polar", "clamp", "smooth", "smoothstep", "lerp",
-    "mix", "lerp_tuple", "track", "smooth_track", "phase", "frame_phase",
+    "mix", "interpolate", "interp", "lerp_tuple", "track", "smooth_track", "phase", "frame_phase",
     "bezier", "draw_curve", "two_bone_ik", "two_bone_ik_points",
 }
+CHECKED = {(Path("authoring/rig.py"), "lerp")}
+
+
+def _signature(node: ast.FunctionDef | ast.ClassDef):
+    if ast.get_docstring(node) is not None:
+        del node.body[0]
+    if isinstance(node, ast.FunctionDef) and not node.decorator_list:
+        args = node.args
+        if not (args.defaults or args.kwonlyargs or args.vararg or args.kwarg):
+            if len(node.body) == 1 and isinstance(node.body[0], ast.Return):
+                expr = node.body[0].value
+                if isinstance(expr, (ast.BinOp, ast.Tuple)):
+                    names = {arg.arg: f"#{i}" for i, arg in enumerate(args.posonlyargs + args.args)}
+                    for child in ast.walk(expr):
+                        if isinstance(child, ast.Name) and child.id in names:
+                            child.id = names[child.id]
+                    return len(names), ast.dump(expr)
+    node.name = "_"
+    return ast.dump(node)
 
 
 def groups(root: Path):
     definitions = defaultdict(list)
-    for owner in ("core", "authoring", "targets"):
+    for owner in ("core", "authoring", "chargen", "targets"):
         for path in sorted((root / owner).rglob("*.py")):
             tree = ast.parse(path.read_text(), filename=str(path))
             for node in tree.body:
-                if not isinstance(node, (ast.FunctionDef, ast.ClassDef)) or node.name not in NAMES:
+                if not isinstance(node, (ast.FunctionDef, ast.ClassDef)) or node.name.strip("_") not in NAMES:
                     continue
-                location = f"{path.relative_to(root)}:{node.lineno} {node.name}"
-                node.name = "_"
-                if ast.get_docstring(node) is not None:
-                    del node.body[0]
-                definitions[ast.dump(node)].append(location)
+                location = (path.relative_to(root), node.lineno, node.name)
+                definitions[_signature(node)].append(location)
     return sorted(locations for locations in definitions.values() if len(locations) > 1)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parents[1])
-    groups_found = groups(parser.parse_args().source)
+    parser.add_argument("--check", action="store_true", help="Fail if a checked helper has a copy")
+    args = parser.parse_args()
+    groups_found = groups(args.source)
+    checked = 0
     for locations in groups_found:
-        print("\n".join(locations), end="\n\n")
-    print(f"{len(groups_found)} groups of matching definitions")
+        if any((path, name) in CHECKED for path, _, name in locations):
+            checked += 1
+            print("Use the canonical helper:")
+        for path, line, name in locations:
+            print(f"{path}:{line} {name}")
+        print()
+    print(f"{len(groups_found)} groups of matching definitions, {checked} checked duplicates")
+    return int(args.check and checked > 0)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

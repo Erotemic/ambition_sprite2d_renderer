@@ -20,6 +20,7 @@ from PIL import Image, ImageChops, ImageFilter
 
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.rig import lerp as lerp
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import union_visible_bbox
 from ambition_sprite2d_renderer.core.draw import blending_draw
@@ -40,10 +41,6 @@ def mix(a: RGBA, b: RGBA, t: float) -> RGBA:
 def ease(t: float) -> float:
     t = max(0.0, min(1.0, t))
     return 0.5 - 0.5 * math.cos(math.pi * t)
-
-
-def lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def turned(p: Point, degrees: float) -> Point:

@@ -51,6 +51,9 @@ cubic sweep and sine lift. Pass the centre and half stride. Set the
 stance fraction and pitch per unit of lift in the character or family.
 For a surface gait, use the contact normal to set the foot angle.
 
+Use `authoring.rig.lerp` for scalar interpolation. It accepts weights
+outside zero to one. Use `lerp_tuple` for component-wise interpolation.
+
 Use `core.curves.bezier` for cubic samples. Use `authoring.common_draw`
 for `Canvas`, `draw_curve`, `stroke_curve`, and `draw_star`. Use
 `draw_curve` for a fill and `stroke_curve` for an open line. Pass
@@ -292,4 +295,5 @@ Before adding an operation, check these shared modules and the character's
 family. To review duplicate helper definitions, run
 `python -m ambition_sprite2d_renderer.devtools.authoring_duplicates`.
 The report groups syntax matches. Compare coordinate conventions, key
-timing, alpha behavior, and sampling before migrating a group.
+timing, alpha behavior, and sampling before migrating a group. Run it
+with `--check` to reject copies of the scalar `lerp` implementation.

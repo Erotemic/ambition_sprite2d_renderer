@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Iterable, List, Optional, Sequence, Tuple
 
 from ..core.curves import catmull_rom
+from ..authoring.rig import lerp
 
 Vec3 = Tuple[float, float, float]
 Point = Tuple[float, float]
@@ -101,10 +102,6 @@ VIEW_BY_KEY = {v.key: v for v in VIEWS}
 
 
 # ---- small vector helpers -----------------------------------------------------
-
-
-def lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def lerp2(a: Point, b: Point, t: float) -> Point:

@@ -14,6 +14,7 @@ from pathlib import Path
 import sys
 from typing import List
 
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
@@ -80,10 +81,6 @@ def _clamp(t: float) -> float:
 def _smooth(t: float) -> float:
     t = _clamp(t)
     return t * t * (3.0 - 2.0 * t)
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def _track(t: float, keys) -> float:

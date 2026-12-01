@@ -21,6 +21,7 @@ from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.part_scene import PartScene
 from ...authoring.rig import add, rotate_point as rot, smooth_track as track, smoothstep as smooth, vec as polar
+from ...authoring.rig import lerp as mix
 from . import train_robber as rail
 from . import train_robber_robot as robot
 from .train_robber import (INK, BLACK, IRON, STEEL, STEEL_L, BOILER, BOILER_L,
@@ -347,9 +348,6 @@ class Leg:
     lower: float
     foot_angle: float
     heel_angle: float
-
-
-def mix(a,b,u):return a+(b-a)*u
 
 
 def shoe_hinge(leg):

@@ -23,6 +23,7 @@ from typing import List, Optional, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
@@ -306,10 +307,6 @@ def _piece(key: tuple, centre: Point, half: Point, paint):
             _SHIFT = prev
 
     return SR.rest_piece(("fsm",) + key, (2 * hw, 2 * hh), (exact[0] - shift[0], exact[1] - shift[1]), local)
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def _rot(x: float, y: float, deg: float) -> Point:

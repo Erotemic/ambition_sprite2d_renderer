@@ -18,7 +18,8 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from ...authoring.sheet_build import ease_in_out, lerp, oscillate
+from ...authoring.rig import lerp
+from ...authoring.sheet_build import ease_in_out, oscillate
 from . import _pirate_common as crew
 
 TARGET_NAME = "kernel_guide"

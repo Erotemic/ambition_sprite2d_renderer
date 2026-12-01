@@ -27,6 +27,7 @@ from PIL import Image
 
 from ...authoring import rigdoc, shape_rig
 from ...authoring.rig import sub, two_bone_ik_points
+from ...core.curves import catmull_rom_path
 from . import _fx_piece
 from . import _solo_shape_rig as _rig
 from . import _toon_rig
@@ -61,10 +62,6 @@ def angle(a: Point, b: Point) -> float:
     return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
 
 
-def lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
-
-
 def frame_point(root: Point, deg: float) -> Callable[[float, float], Point]:
     """The map of a point of a frame (body or head) turned ``deg`` about
     ``root`` onto the canvas (design units)."""
@@ -77,29 +74,10 @@ def frame_point(root: Point, deg: float) -> Callable[[float, float], Point]:
 
 
 def catmull(pts: Sequence[Point], closed: bool = True, steps: int = 6) -> list:
-    """A smooth curve through ``pts`` (Catmull-Rom)."""
-    n = len(pts)
-    if n < 3:
+    """Sample the curve. Use a straight stroke for two points."""
+    if len(pts) < 3:
         return list(pts)
-    out = []
-    count = n if closed else n - 1
-    for i in range(count):
-        p0 = pts[(i - 1) % n] if closed else pts[max(0, i - 1)]
-        p1 = pts[i]
-        p2 = pts[(i + 1) % n] if closed else pts[min(n - 1, i + 1)]
-        p3 = pts[(i + 2) % n] if closed else pts[min(n - 1, i + 2)]
-        for k in range(steps):
-            t = k / steps
-            t2, t3 = t * t, t * t * t
-            out.append(
-                tuple(
-                    0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3)
-                    for j in range(2)
-                )
-            )
-    if not closed:
-        out.append(tuple(pts[-1]))
-    return out
+    return catmull_rom_path(pts, closed=closed, steps=steps)
 
 
 def horn_frame(a: Point, c: Point, b: Point, t: float) -> Tuple[Point, Point]:
@@ -643,7 +621,6 @@ __all__ = [
     "horn_outline",
     "hand_on_haft",
     "leg",
-    "lerp",
     "lying_lift",
     "mouth_state",
     "new_canvas",

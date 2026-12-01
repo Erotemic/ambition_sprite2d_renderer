@@ -21,6 +21,7 @@ from typing import List, Tuple
 
 from PIL import Image
 
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from . import _viking_common as V
@@ -122,10 +123,6 @@ ACTOR_METADATA = {
 
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def _ease(t: float) -> float:

@@ -33,6 +33,7 @@ from typing import Dict, Mapping, Optional, Tuple
 from .body import Figure
 from .draw import hand_channels
 from .geometry import VIEW_BY_KEY, Vec3, View, add3, norm3, scale3, sub3
+from ..authoring.rig import lerp as _lerp
 
 #: An unturned hand part holds an item this many degrees above forward
 #: (the game's ``posed_hand.rs`` ITEM_REST_ANGLE).
@@ -95,10 +96,6 @@ class Pose:
     #: Face channels (``face.face_channels``) and hand shapes, held as data.
     face: Mapping[str, float] = field(default_factory=dict)
     extra: Mapping[str, float] = field(default_factory=dict)
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def _lerp3(a: Vec3, b: Vec3, t: float) -> Vec3:

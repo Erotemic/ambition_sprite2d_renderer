@@ -490,10 +490,6 @@ def font(size: int = 14):
         return ImageFont.load_default()
 
 
-def lerp(a, b, t):
-    return a + (b - a) * t
-
-
 def ease_in_out(t):
     return 0.5 - 0.5 * math.cos(math.pi * max(0.0, min(1.0, t)))
 

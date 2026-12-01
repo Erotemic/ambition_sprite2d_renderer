@@ -73,6 +73,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 from ..characters import _art_cast_kit as K
 from ..characters import _history_americas_kit as A
 from .art_props import _publisher
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 
 Point = Tuple[float, float]
 RGBA = Tuple[int, int, int, int]
@@ -238,10 +239,6 @@ def _ring(cx: float, cy: float, rx: float, ry: float, a0: float = 0.0, a1: float
         a = math.radians(a0 + (a1 - a0) * k / float(count))
         out.append((cx + math.cos(a) * rx, cy + math.sin(a) * ry))
     return out
-
-
-def _lerp(a: float, b: float, u: float) -> float:
-    return a + (b - a) * u
 
 
 def _rect(x0: float, y0: float, x1: float, y1: float) -> List[Point]:

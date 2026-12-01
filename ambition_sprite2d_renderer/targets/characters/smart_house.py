@@ -19,6 +19,7 @@ from typing import Dict, List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
@@ -191,10 +192,6 @@ def _rot(x: float, y: float, deg: float) -> Point:
     c = math.cos(rad)
     s = math.sin(rad)
     return (x * c - y * s, x * s + y * c)
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def _ease(t: float) -> float:

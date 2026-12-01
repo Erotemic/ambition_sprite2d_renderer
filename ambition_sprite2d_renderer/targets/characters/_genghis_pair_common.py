@@ -7,6 +7,7 @@ from typing import Dict, Iterable, List, Tuple
 
 from PIL import Image, ImageColor, ImageDraw
 
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.portrait import (
@@ -239,10 +240,6 @@ def _bbox(cx: float, cy: float, rx: float, ry: float) -> Tuple[int, int, int, in
 
 def _downsample(img: Image.Image) -> Image.Image:
     return rigdoc.downsampled_canvas(img, FRAME_SIZE, Image.Resampling.LANCZOS)
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def _ease01(t: float) -> float:

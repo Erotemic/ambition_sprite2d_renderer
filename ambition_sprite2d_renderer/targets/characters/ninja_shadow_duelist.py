@@ -59,6 +59,7 @@ from . import _person_round as O
 from . import _round_cast as C
 from . import _round_wear as W
 from ._person_rig import Build, Person, Stamp, loop, shot
+from ambition_sprite2d_renderer.authoring.rig import lerp as lerp_
 
 TARGET_NAME = "ninja_shadow_duelist"
 TARGET_BASENAME = TARGET_NAME
@@ -213,10 +214,6 @@ BUILD = Build(hip_up=48.6, thigh=23.7, shin=22.7, neck=(1.0, -36.4), near_should
 BLADE = 47.0
 GUARD_AT = 3.4
 BUTT = 9.0
-
-
-def lerp_(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 @dataclass(frozen=True)

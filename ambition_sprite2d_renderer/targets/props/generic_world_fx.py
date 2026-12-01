@@ -31,6 +31,7 @@ from typing import Dict, List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...core.draw import overlay_draw
 from ...yaml_io import safe_dump
@@ -416,10 +417,6 @@ def _s(v: float) -> int:
 def _mul_alpha(color: RGBA, factor: float) -> RGBA:
     factor = max(0.0, min(1.0, factor))
     return color[0], color[1], color[2], int(round(color[3] * factor))
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def _clamp(t: float) -> float:

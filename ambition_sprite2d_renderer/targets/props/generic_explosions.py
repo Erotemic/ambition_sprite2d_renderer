@@ -21,6 +21,7 @@ from typing import Dict, List, Tuple
 from PIL import Image, ImageDraw
 
 from ...core.draw import overlay_draw as _overlay_draw
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring.sheet_build import build_sheet, write_canonical
 
 RGBA = Tuple[int, int, int, int]
@@ -100,10 +101,6 @@ def _pt(x: float, y: float) -> Tuple[int, int]:
 
 def _box(x1: float, y1: float, x2: float, y2: float) -> Tuple[int, int, int, int]:
     return (_s(x1), _s(y1), _s(x2), _s(y2))
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def _mul_alpha(color: RGBA, factor: float) -> RGBA:

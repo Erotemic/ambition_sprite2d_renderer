@@ -106,6 +106,7 @@ from typing import Callable, Dict, List, Sequence, Tuple
 from ..characters import _art_cast_kit as K
 from ..characters import _history_americas_kit as A
 from .art_props import _publisher
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 
 Point = Tuple[float, float]
 RGBA = Tuple[int, int, int, int]
@@ -1008,10 +1009,6 @@ ROBE_BLUE = (66, 96, 152, 255)
 ROBE_GREEN = (70, 132, 96, 255)
 HAT = (36, 30, 30, 255)
 OUTLINE_SHADE = (40, 26, 30, 255)
-
-
-def _lerp(a: float, b: float, u: float) -> float:
-    return a + (b - a) * u
 
 
 # ---------------------------------------------------------------------------

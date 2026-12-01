@@ -30,6 +30,7 @@ from PIL import Image, ImageDraw
 
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...yaml_io import safe_dump
 
@@ -460,10 +461,6 @@ def _ease_out(x: float) -> float:
 def _ease_in_out(x: float) -> float:
     x = _clamp(x)
     return 0.5 - 0.5 * math.cos(math.pi * x)
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def _mul_alpha(c: RGBA, factor: float) -> RGBA:

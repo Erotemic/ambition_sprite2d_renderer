@@ -28,6 +28,7 @@ from typing import Dict, Iterable, List, Tuple
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 from ambition_sprite2d_renderer.cli.console import print_paths
+from ambition_sprite2d_renderer.authoring.rig import lerp
 from ambition_sprite2d_renderer.core.manifest_ron import records_to_ron
 from ambition_sprite2d_renderer.authoring.sheet_build import layout_sheet_rows
 from ambition_sprite2d_renderer.registry.pack_groups import policy_for
@@ -133,10 +134,6 @@ def wave(phase, cycles=1.0, offset=0.0):
 
 def blink01(phase, cycles=1.0, offset=0.0):
     return 0.5 + 0.5 * wave(phase, cycles, offset)
-
-
-def lerp(a, b, t):
-    return a + (b - a) * t
 
 
 def rect_points(box):

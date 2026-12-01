@@ -30,6 +30,7 @@ from typing import List, Optional, Tuple
 
 from PIL import Image, ImageDraw, ImageFilter
 
+from ambition_sprite2d_renderer.authoring.rig import lerp
 from ambition_sprite2d_renderer.core.manifest_ron import ron_row
 from ambition_sprite2d_renderer.registry.pack_groups import policy_for
 from ambition_sprite2d_renderer.core.draw import blending_draw
@@ -350,10 +351,6 @@ C_BG = (0, 0, 0, 0)  # transparent background
 
 def wave(phase: float, freq: float = 1.0, offset: float = 0.0) -> float:
     return math.sin(math.tau * (phase * freq + offset))
-
-
-def lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
 
 
 def clamp(v: float, lo: float, hi: float) -> float:
