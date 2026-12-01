@@ -254,74 +254,133 @@ def lamp_glow(c, x, y, r=40, strength=0.3):
 # ---------------------------------------------------------------------------
 
 
+def _siding_panel(c, x0, y0, x1, y1, fill, trim, ink):
+    """Inset timber panel with a square-on, fitted moulding."""
+    c.put(c.mask(box(x0, y0, x1, y1)), ink)
+    c.put(c.mask(box(x0+2, y0+2, x1-2, y1-2)), trim)
+    c.put(c.mask(box(x0+4, y0+4, x1-4, y1-4)), fill)
+    c.put(c.mask(box(x0+4, y0+4, x1-4, y0+5.5)), mix(fill, trim, .55))
+    c.put(c.mask(box(x0+4, y1-6, x1-4, y1-4)), scale(fill, .75))
+
+
+def _siding_door(c, x0, x1, floor, h, colour, trim, *, glass=False):
+    """Non-interactive shop door, with panels and a brass latch."""
+    ink = (53, 41, 34)
+    door_surround(c, x0, x1, floor, h)
+    c.put(c.mask(box(x0-5, floor-h+2, x1+5, floor-h+5)), trim)
+    c.put(c.mask(box(x0+1, floor-h+6, x1-1, floor)), colour)
+    _siding_panel(c, x0+5, floor-h+12, x1-5, floor-h+48,
+                  (67, 88, 94) if glass else colour, mix(colour, trim, .5), ink)
+    if glass:
+        c.put(c.mask(lambda p: (p.rect((x0+x1)/2-1, floor-h+16, (x0+x1)/2+1, floor-h+44),
+                                p.line([(x0+10, floor-h+38), (x1-10, floor-h+19)], 1.5))), trim, .7)
+    _siding_panel(c, x0+5, floor-h+59, x1-5, floor-5, colour, mix(colour, trim, .5), ink)
+    c.put(c.mask(box(x1-9, floor-h+48, x1-4, floor-h+60)), (104, 81, 52))
+    c.put(c.mask(lambda p: p.ellipse(x1-6.5, floor-h+53, 2.5)), BRASS)
+
+
+def _siding_case(c, x0, y0, x1, y1, colour):
+    """A railway steamer trunk with metal corners, straps and latches."""
+    ink = scale(colour, .40)
+    c.put(c.mask(box(x0, y0, x1, y1)), ink)
+    c.put(c.mask(box(x0+2, y0+2, x1-2, y1-2)), colour)
+    c.put(c.mask(box(x0+2, y0+2, x1-2, y0+10)), scale(colour, 1.18))
+    c.put(c.mask(box(x0+2, y0+11, x1-2, y0+13)), ink)
+    for x in (x0+11, x1-15):
+        c.put(c.mask(box(x, y0+2, x+5, y1-2)), (110, 87, 57))
+        c.put(c.mask(box(x+1, y0+2, x+2, y1-2)), (196, 163, 100))
+        c.put(c.mask(box(x-1, y0+8, x+6, y0+17)), BRASS)
+        c.put(c.mask(box(x+1, y0+11, x+4, y0+15)), ink)
+    for x in (x0+2, x1-8):
+        for y in (y0+2, y1-8):
+            c.put(c.mask(box(x,y,x+6,y+6)), (153, 134, 92))
+    cx=(x0+x1)/2
+    c.put(c.mask(box(cx-10,y0+17,cx+10,y0+21)), ink)
+    c.put(c.mask(lambda p: p.line([(cx-8,y0+19),(cx-8,y0+25),(cx+8,y0+25),(cx+8,y0+19)],2.3)), (70, 47, 35))
+
+
 def station_house(c, k):
-    """A rail halt with ramps and two approaches to the roof."""
+    """Rail halt, with a ticket hatch, roof and luggage walk surfaces."""
     g, plat, roof = RIM, WALK, 448
     k.ground = plat
-    # The track behind the platform, its ties along it.
-    c.put(c.mask(box(640, plat - 24, 1488, plat - 20)), (90, 86, 84))
-    c.put(c.mask(lambda p: [p.rect(x, plat - 20, x + 14, plat - 14) for x in np.arange(640, 1488 - 14, 24)]), (86, 62, 44))
-    # The baggage table and awning.
-    for x, bottom in ((588, 625), (628, 612)):
-        post(c, x, 565, bottom, 5, TIMBER)
-    c.put(c.mask(box(576, 562, 640, 571)), PLANK_DARK)
-    deck_edge(c, 576, 640, 560, PLANK_LIGHT)
-    for x in (654, 707):
-        post(c, x, 503, plat, 6, TIMBER)
-    tin_roof(c, 640, 496, 736, 506, "baggage_awning")
-    deck_edge(c, 640, 736, 496, PLANK_LIGHT)
-    # The house: boards, a deep cornice, the agent's window and a door.
-    siding(c, 728, roof + 8, 1192, plat, SIDING_OCHRE, "station")
-    trim=(229,211,174); dark=(88,65,42)
-    c.put(c.mask(lambda p: [p.rect(x,roof+10,x+8,plat) for x in (730,832,956,1024,1182)]),dark)
-    c.put(c.mask(lambda p: [p.rect(x+2,roof+10,x+5,plat-6) for x in (730,832,956,1024,1182)]),trim)
-    facade_band(c,728,1192,roof+13,trim,dark)
-    c.put(c.mask(box(716, roof, 1204, roof + 10)), scale(SIDING_OCHRE, 0.6))
-    deck_edge(c, 720, 1200, roof, (230, 210, 170))
-    k.eave_shade(728, 1192, roof + 10, 10, 0.3)
+    trim, ink = (229, 211, 174), (67, 49, 38)
+    green, ochre = (67, 88, 84), (166, 123, 72)
+    # Rails, ties and baggage service canopy, behind the platform.
+    c.put(c.mask(box(640, plat-24, 1488, plat-20)), (90,86,84))
+    c.put(c.mask(lambda p: [p.rect(x,plat-20,x+14,plat-14) for x in np.arange(640,1474,24)]),(86,62,44))
+    for x, bottom in ((588,625),(628,612)):
+        post(c,x,565,bottom,5,TIMBER)
+        c.put(c.mask(box(x-4, bottom-8, x+4, bottom)), STEEL_DARK)
+    c.put(c.mask(box(576,560,640,572)),ink)
+    c.put(c.mask(box(579,563,637,568)),PLANK)
+    c.put(c.mask(lambda p: [p.line([(x,572),(x+dx,586)],3) for x,dx in ((588,14),(628,-14))]),TIMBER)
+    deck_edge(c,576,640,560,PLANK_LIGHT)
+    for x in (654,707):
+        post(c,x,503,plat,6,TIMBER)
+        c.put(c.mask(box(x-5,plat-10,x+5,plat)),STEEL_DARK)
+        c.put(c.mask(lambda p: p.line([(x,529),(x+(14 if x==654 else -14),506)],4)),TIMBER)
+    tin_roof(c,640,496,736,506,"baggage_awning",colour=(107,113,109))
+    deck_edge(c,640,736,496,PLANK_LIGHT)
+    # Ochre station, with green-painted wainscot and substantial pilasters.
+    siding(c,728,roof+8,1192,plat,ochre,"station")
+    siding(c,728,plat-44,1192,plat,green,"station_base")
+    c.put(c.mask(box(728,plat-47,1192,plat-41)),ink)
+    c.put(c.mask(box(728,plat-47,1192,plat-45)),trim)
+    for x in (730,832,956,1024,1182):
+        c.put(c.mask(box(x,roof+10,x+8,plat)),ink)
+        c.put(c.mask(box(x+2,roof+12,x+5,plat-5)),trim)
+        c.put(c.mask(lambda p: (p.rect(x-2,roof+9,x+10,roof+15),p.rect(x-2,plat-8,x+10,plat))),ink)
+    c.put(c.mask(box(716,roof,1204,roof+14)),ink)
+    c.put(c.mask(box(720,roof+3,1200,roof+7)),trim)
+    c.put(c.mask(lambda p: [p.rect(x,roof+8,x+5,roof+14) for x in np.arange(734,1190,17)]),ochre)
+    deck_edge(c,720,1200,roof,trim)
+    # Ticket aperture, brass counter grille and two service notices.
     shop_window(c,k,900,roof+40,90,60,"ticket",trim=trim,display=True)
-    c.put(c.mask(box(860, roof + 92, 940, roof + 98)), PLANK_DARK)
-    c.put(c.mask(box(880, roof + 80, 920, roof + 92)), (40, 34, 30))
-    for cx in (780, 1040, 1140):
+    c.put(c.mask(box(858,roof+43,942,roof+67)),(52,61,60))
+    c.put(c.mask(lambda p: [p.rect(x,roof+44,x+1.6,roof+68) for x in range(864,941,8)]),(171,144,90))
+    c.put(c.mask(box(855,roof+68,945,roof+72)),BRASS)
+    c.put(c.mask(box(858,roof+73,942,roof+95)),(39,37,33))
+    c.put(c.mask(box(850,roof+98,950,roof+104)),ink)
+    c.put(c.mask(box(852,roof+98,948,roof+100)),trim)
+    for x in (848,934):
+        _siding_panel(c,x,roof+24,x+18,roof+34,(224,210,173),green,ink)
+    for cx in (780,1047,1140):
         shop_window(c,k,cx,roof+48,34,52,("station_w",cx),trim=trim,lit=.25)
-    c.put(c.mask(box(980, roof + 50, 1016, plat)), (78, 60, 46))
-    c.put(c.mask(box(976, roof + 46, 1020, roof + 50)), PLANK_DARK)
-    # The clock on a bracket over the platform.
-    c.put(c.mask(box(1206, roof + 20, 1240, roof + 24)), STEEL_DARK)
-    c.put(c.mask(lambda p: p.ellipse(1238, roof + 40, 16)), (236, 230, 214))
-    c.put(c.mask(lambda p: p.ring(1238, roof + 40, 16, 2.0)), STEEL_DARK)
-    c.put(c.mask(lambda p: [p.line([(1238+11*math.cos(a),roof+40+11*math.sin(a)),(1238+14*math.cos(a),roof+40+14*math.sin(a))],1.1) for a in np.linspace(0,math.tau,12,endpoint=False)]),(44,40,36))
-    c.put(c.mask(lambda p: (p.line([(1238,roof+40),(1238,roof+29)],1.6),p.line([(1238,roof+40),(1246,roof+44)],1.6))), (30,30,30))
-    # A bench and a milk churn.
-    c.put(c.mask(box(1060, plat - 26, 1130, plat - 22)), PLANK_LIGHT)
-    for x in (1064, 1122):
-        c.put(c.mask(box(x, plat - 22, x + 4, plat)), TIMBER)
-    c.put(c.mask(lambda p: (p.rect(670, plat - 30, 690, plat), p.ellipse(680, plat - 30, 10, 4))), STEEL_LIGHT)
-    # The luggage: a steamer trunk, then a stack, their lids the steps.
-    for x0, x1, top, bottom, colour in (
-        (1288, 1368, 544, plat, (140, 110, 70)),
-        (1280, 1376, 496, 544, (60, 80, 110)),
-        (1232, 1328, 560, plat, (110, 60, 40)),
-    ):
-        m = c.mask(box(x0, top, x1, bottom))
-        c.put(m, colour)
-        c.put(c.mask(lambda p: (p.rect(x0, top + 6, x1, top + 9), p.rect(x0 + 10, top, x0 + 14, top + 48), p.rect(x1 - 14, top, x1 - 10, top + 48))) * m, BRASS, 0.8)
-        if top != 544:
-            deck_edge(c, x0, x1, top, mix(colour, (255, 236, 200), 0.4))
-    # The platform's edge: boards over the room's block.
-    boardwalk(c, 640, 1488, plat, g)
-    boardwalk_ramp(c, 544, g, 640, plat, g)
-    boardwalk_ramp(c, 1488, plat, 1584, g, g)
-    for x in (848, 1072):
-        post(c, x, 407, roof, 5, TIMBER)
-    c.put(c.mask(box(824, 379, 1096, 416)), (44, 50, 58))
+    _siding_door(c,980,1016,plat,114,green,trim,glass=True)
+    wall_lantern(c,964,roof+32)
+    # Bracketed railway clock with a steel case and a winding knob.
+    c.put(c.mask(lambda p: (p.line([(1192,roof+22),(1238,roof+22)],4),p.line([(1198,roof+36),(1223,roof+22)],3))),ink)
+    c.put(c.mask(box(1235,roof+22,1241,roof+26)),BRASS)
+    c.put(c.mask(lambda p:p.ellipse(1238,roof+42,18)),ink)
+    c.put(c.mask(lambda p:p.ellipse(1238,roof+42,15.5)),(234,226,196))
+    c.put(c.mask(lambda p:[p.line([(1238+10*math.cos(a),roof+42+10*math.sin(a)),(1238+13*math.cos(a),roof+42+13*math.sin(a))],1.3) for a in np.linspace(0,math.tau,12,endpoint=False)]),ink)
+    c.put(c.mask(lambda p:(p.line([(1238,roof+42),(1238,roof+31)],1.6),p.line([(1238,roof+42),(1246,roof+46)],1.6),p.ellipse(1238,roof+42,1.8))),ink)
+    # Slatted waiting bench and a fitted milk churn under the baggage canopy.
+    for x in (1064,1124):
+        c.put(c.mask(lambda p:p.line([(x,plat-43),(x,plat-6),(x-4,plat)],4)),STEEL_DARK)
+    for y in (plat-43,plat-35,plat-26):
+        c.put(c.mask(box(1059,y,1131,y+5)),ink)
+        c.put(c.mask(box(1060,y,1130,y+2)),PLANK_LIGHT)
+    c.put(c.mask(lambda p:p.poly([(670,plat),(670,plat-23),(675,plat-30),(685,plat-30),(690,plat-23),(690,plat)])),STEEL_DARK)
+    c.put(c.mask(lambda p:p.poly([(672,plat-2),(672,plat-22),(676,plat-27),(684,plat-27),(688,plat-22),(688,plat-2)])),STEEL_LIGHT)
+    c.put(c.mask(lambda p:(p.rect(675,plat-33,685,plat-28),p.rect(668,plat-21,672,plat-13),p.rect(688,plat-21,692,plat-13))),STEEL)
+    c.put(c.mask(box(671,plat-6,689,plat-3)),STEEL)
+    # Stack order and lids retain the exact two jumping steps.
+    for x0,x1,top,bottom,col in ((1288,1368,544,plat,(140,110,70)),(1232,1328,560,plat,(110,60,40)),(1280,1376,496,544,(60,80,110))):
+        _siding_case(c,x0,top,x1,bottom,col)
+        if top!=544: deck_edge(c,x0,x1,top,mix(col,trim,.5))
+    boardwalk(c,640,1488,plat,g)
+    boardwalk_ramp(c,544,g,640,plat,g)
+    boardwalk_ramp(c,1488,plat,1584,g,g)
+    # Both sign fields are reserved for the existing map text.
+    for x in (848,1072):
+        post(c,x,407,roof,5,TIMBER)
+        c.put(c.mask(box(x-6,roof-10,x+6,roof)),ink)
     signboard(c,824,376,1096,418,(52,64,66),trim,"station_sign",accent=None)
-    # A board for the timetable (the room's label is the writing).
-    post(c, 1170, 430, plat, 5)
-    post(c, 1550, 430, 629, 5)
-    board = c.mask(box(1150, 398, 1570, 436))
-    c.put(board, (44, 50, 58))
-    c.put(c.mask(lambda p: (p.rect(1150, 398, 1570, 401), p.rect(1150, 433, 1570, 436))), PLANK_DARK)
+    for x,bottom in ((1170,plat),(1550,629)):
+        post(c,x,430,bottom,6,TIMBER)
+        c.put(c.mask(box(x-5,bottom-8,x+5,bottom)),STEEL_DARK)
+    signboard(c,1150,398,1570,436,(52,64,66),trim,"station_times",accent=None)
 
 
 # ---------------------------------------------------------------------------
@@ -410,110 +469,231 @@ def inn_front(c, k):
 
 
 def mercantile_front(c, k):
-    """Halfway Mercantile: a false front, x 690..1080, a display window of
-    tins and rope; the porch roof (y 496, x 700..1060)."""
-    x0, x1, top, g = 696, 1076, 260, WALK
-    k.ground = g
-    false_front(c, k, x0, x1, top, g, SIDING_GREY, "merc")
-    trim=(214,196,153); dark=(89,70,51)
-    facade_band(c,x0+12,x1-12,290,trim,dark)
-    signboard(c,750,446,1010,482,dark,trim,"merc_sign",accent=None)
-    for cx in (760, 1000):
-        shop_window(c,k,cx,326,52,68,("merc_up",cx),trim=trim,lit=.1,shutters=(116,100,77))
+    """Halfway Mercantile: stocked shelves and a fitted false-front shop."""
+    x0,x1,top,g=696,1076,260,WALK
+    k.ground=g
+    trim,ink,green=(224,207,164),(67,57,44),(83,100,82)
+    false_front(c,k,x0,x1,top,g,(138,129,108),"merc",step=56)
+    # Trade crest: a balance scale, centered between the upper shutters.
+    facade_band(c,x0+12,x1-12,290,trim,ink)
+    c.put(c.mask(lambda p:p.ellipse(886,369,40,42)),ink)
+    c.put(c.mask(lambda p:p.ellipse(886,369,36,38)),green)
+    c.put(c.mask(lambda p:p.ring(886,369,34,1.6)),trim)
+    c.put(c.mask(lambda p:(p.line([(886,342),(886,389)],3),p.line([(864,356),(908,356)],3),p.ellipse(886,348,3),p.rect(874,389,898,393))),BRASS)
+    for x in (866,906):
+        c.put(c.mask(lambda p:p.line([(x,356),(x-9,376),(x+9,376),(x,356)],1.3)),trim)
+        c.put(c.mask(lambda p:p.poly([(x-10,376),(x+10,376),(x+6,381),(x-6,381)])),BRASS)
+    for cx in (760,1000):
+        shop_window(c,k,cx,326,52,68,("merc_up",cx),trim=trim,lit=.16,shutters=green)
+    for x in (708,1064):
+        _siding_panel(c,x-5,308,x+5,431,green,trim,ink)
+    # Paneled belt beneath upstairs windows and sign with clear text field.
+    facade_band(c,708,1064,418,trim,ink)
+    signboard(c,750,446,1010,482,green,trim,"merc_sign",accent=None)
+    # Broad display window: canned food, bottles, a sack and a hanging coil.
     shop_window(c,k,794,516,146,72,"merc_low",trim=trim,display=True)
-    c.put(c.mask(box(725,547,863,550)),PLANK_LIGHT)
-    for yy in (543,578):
-        for i in range(6):
-            x=730+i*19
-            h=10+(i%3)*3
-            c.put(c.mask(box(x,yy-h,x+13,yy)),(166,74,49) if i%2 else (122,134,103))
-            c.put(c.mask(box(x+1,yy-h+2,x+12,yy-h+5)),trim)
-    coil(c, 820, g - 24, 9)
-    door_surround(c, 940, 980, g, 92)
-    c.put(c.mask(box(944, g - 86, 976, g)), (90, 70, 56))
-    porch(c, k, 700, 1060, PORCH, g, [706, 880, 1054], "merc")
-    boardwalk(c, 680, 1088, g, RIM)
-    boardwalk_ramp(c, 1088, g, 1168, RIM, RIM)
-    crate(c, 992, 560, 1072, g)
-    barrel(c, 980, g, 16, 22)
+    c.put(c.mask(box(725,531,863,584)),(45,45,39))
+    for yy in (550,580):
+        c.put(c.mask(box(725,yy,863,yy+3)),ink)
+        c.put(c.mask(box(725,yy,863,yy+1)),PLANK_LIGHT)
+    # Upper row of distinct tin cans and little labelled jars.
+    for x,w,h,col in ((730,11,13,(148,65,43)),(745,13,17,(154,160,107)),(762,10,11,(183,134,68)),(776,12,15,(115,136,123)),(793,9,19,(77,102,85)),(805,11,16,(164,101,57)),(820,13,12,(170,70,47)),(837,15,16,(99,130,119))):
+        c.put(c.mask(box(x,550-h,x+w,550)),scale(col,.55))
+        c.put(c.mask(box(x+1,551-h,x+w-1,549)),col)
+        c.put(c.mask(box(x,550-h,x+w,552-h)),(180,168,140))
+        c.put(c.mask(box(x+2,545-h/2,x+w-2,548-h/2)),trim)
+    for x,col in ((732,(105,132,105)),(746,(147,85,54)),(761,(100,132,137))):
+        c.put(c.mask(lambda p:p.poly([(x,579),(x,564),(x+3,561),(x+3,555),(x+8,555),(x+8,561),(x+11,564),(x+11,579)])),col)
+        c.put(c.mask(box(x+2,568,x+9,573)),trim)
+        c.put(c.mask(box(x+2,554,x+9,557)),ink)
+    c.put(c.mask(lambda p:p.poly([(780,579),(779,566),(785,556),(799,556),(805,568),(804,579)])),(181,156,108))
+    c.put(c.mask(box(785,558,799,561)),ink)
+    coil(c,834,570,9)
+    # Glazing mullions remain in front of the merchandise.
+    c.put(c.mask(lambda p:[p.rect(x,516,x+2,588) for x in (770,818)]),trim)
+    c.put(c.mask(lambda p:p.line([(727,520),(746,520),(750,529)],1.6)),(162,183,181),.7)
+    _siding_door(c,940,980,g,92,green,trim,glass=True)
+    wall_lantern(c,917,543)
+    porch(c,k,700,1060,PORCH,g,[706,880,1054],"merc")
+    boardwalk(c,680,1088,g,RIM)
+    boardwalk_ramp(c,1088,g,1168,RIM,RIM)
+    # This shipping crate is a real step: top and width must not change.
+    cargo_crate(c,992,560,1072,g,colour=(152,112,68),stencil=False)
+    c.put(c.mask(box(1001,568,1019,582)),(218,201,155))
+    c.put(c.mask(lambda p:[p.line([(1004,y),(1016,y)],.9) for y in (571,575,579)]),ink)
+    deck_edge(c,992,1072,560,PLANK_LIGHT)
+    barrel(c,980,g,16,22)
 
 
 def siding_windmill(c, k):
-    """A windmill with a trough, a pump rod, and a ladder at the east edge."""
-    g, deck = RIM, 432
-    k.ground = g
-    for xa, xb in ((1170, 1200), (1320, 1290)):
-        c.put(c.mask(lambda p: p.line([(xa, g), (xb, deck)], 6)), TIMBER)
-    for y in np.arange(deck + 40, g, 52):
-        f = (y - deck) / (g - deck)
-        xa, xb = 1200 - 30 * f, 1290 + 30 * f
-        c.put(c.mask(lambda p: p.rect(xa, y, xb, y + 3)), scale(TIMBER, 0.9))
-    x_brace(c, 1190, 1300, deck + 20, g - 10, scale(TIMBER, 0.85), 2.4)
-    # The pump rod down the middle and the trough.
-    c.put(c.mask(box(1243, deck, 1247, g - 30)), STEEL_DARK)
-    planks(c, None, 1174, g - 34, 1278, g, PLANK_DARK, step=8.0, tag="trough")
-    c.put(c.mask(box(1178, g - 32, 1274, g - 26)), (90, 130, 140), 0.9)
-    # The platform and its rail.
-    deck_edge(c, 1136, 1344, deck, PLANK_LIGHT)
-    c.put(c.mask(box(1136, deck + 3, 1344, deck + 10)), PLANK)
-    c.put(c.mask(lambda p: [p.rect(x, deck - 20, x + 2, deck) for x in np.arange(1136, 1321, 20)]), TIMBER)
-    c.put(c.mask(box(1136, deck - 22, 1320, deck - 20)), TIMBER)
-    for x, y in ((1294, 456), (1311, 576)):
-        c.put(c.mask(box(x, y, 1374, y + 5)), PLANK_DARK)
-    # The wheel: twelve vanes in a ring on its hub, and the tail vane.
-    cx, cy, r = 1245, 300, 78
-    c.put(c.mask(lambda p: p.rect(1241, cy, 1249, deck)), STEEL_DARK)
+    """Side-on water-pumping windmill and accessible maintenance ladder."""
+    g,deck=RIM,432
+    k.ground=g
+    ink,wood,edge=(55,44,34),(129,96,65),(181,144,94)
+    # Load-bearing A frame and real cross bracing, with gusset plates.
+    for xa,xb in ((1170,1200),(1320,1290)):
+        c.put(c.mask(lambda p:p.line([(xa,g),(xb,deck)],11)),ink)
+        c.put(c.mask(lambda p:p.line([(xa-1,g),(xb-1,deck)],6)),wood)
+        c.put(c.mask(lambda p:p.line([(xa-3,g-2),(xb-3,deck+3)],1.5)),edge)
+        c.put(c.mask(box(xa-8,g-12,xa+8,g)),STEEL_DARK)
+    ys=(deck+14,deck+82,deck+150,g-12)
+    def span(y):
+        f=(y-deck)/(g-deck)
+        return 1200-30*f,1290+30*f
+    for y0,y1 in zip(ys,ys[1:]):
+        a,b=span(y0); d,e=span(y1)
+        c.put(c.mask(lambda p:(p.line([(a,y0),(e,y1)],4.5),p.line([(b,y0),(d,y1)],4.5))),ink)
+        c.put(c.mask(lambda p:(p.line([(a,y0),(e,y1)],2),p.line([(b,y0),(d,y1)],2))),wood)
+    for y in ys:
+        a,b=span(y)
+        c.put(c.mask(box(a,y-2,b,y+3)),ink)
+        c.put(c.mask(box(a,y-2,b,y)),edge)
+        for x in (a,b):
+            c.put(c.mask(box(x-4,y-5,x+4,y+5)),STEEL_DARK)
+            rail_bolts(c,[(x,y)],1.3)
+    # Pump rod, drive collar and working trough with a pipe outlet.
+    c.put(c.mask(box(1242,deck,1248,g-30)),STEEL_DARK)
+    c.put(c.mask(box(1243,deck,1245,g-30)),STEEL_LIGHT)
+    for y in (478,554,594):
+        c.put(c.mask(box(1239,y,1251,y+6)),STEEL)
+        rail_bolts(c,[(1245,y+3)],1)
+    planks(c,None,1174,g-34,1278,g,PLANK_DARK,step=8,tag="trough")
+    c.put(c.mask(box(1174,g-35,1278,g-28)),ink)
+    c.put(c.mask(box(1178,g-32,1274,g-27)),(92,142,149))
+    c.put(c.mask(lambda p:p.line([(1184,g-30),(1201,g-30),(1214,g-31),(1240,g-30)],1)),(172,208,197))
+    for x in (1182,1223,1270):
+        c.put(c.mask(box(x-3,g-28,x+3,g)),STEEL_DARK)
+        rail_bolts(c,[(x,g-24),(x,g-6)],1)
+    c.put(c.mask(lambda p:p.line([(1245,g-48),(1263,g-48),(1263,g-38)],5)),STEEL_DARK)
+    c.put(c.mask(lambda p:p.line([(1245,g-49),(1262,g-49),(1262,g-40)],1.5)),STEEL_LIGHT)
+    # The actual gameplay platform is at y=432; keep its lip exposed.
+    c.put(c.mask(box(1136,deck,1344,deck+12)),ink)
+    c.put(c.mask(box(1136,deck+4,1344,deck+8)),wood)
+    c.put(c.mask(lambda p:[p.rect(x,deck+8,x+4,deck+12) for x in range(1144,1342,18)]),edge)
+    for x in range(1140,1321,20):
+        c.put(c.mask(box(x,deck-24,x+3,deck)),ink)
+        c.put(c.mask(box(x,deck-22,x+1,deck-2)),edge)
+    c.put(c.mask(box(1136,deck-25,1324,deck-21)),wood)
+    c.put(c.mask(box(1136,deck-25,1324,deck-24)),edge)
+    deck_edge(c,1136,1344,deck,PLANK_LIGHT)
+    for x,y in ((1294,456),(1311,576)):
+        c.put(c.mask(box(x,y,1374,y+5)),STEEL_DARK)
+    # Match the room's climbable rectangle x=1344..1376, y=400..640.
+    for x in (1347,1373):
+        c.put(c.mask(box(x-2,400,x+2,g)),ink)
+        c.put(c.mask(box(x-1,401,x+1,g)),edge)
+    for y in range(408,g,16):
+        c.put(c.mask(box(1347,y,1373,y+3)),wood)
+        c.put(c.mask(box(1347,y,1373,y+1)),edge)
+    # Steel head and tail, behind the rotor. The rotor has broad folded
+    # sheet-metal vanes, not a set of disconnected triangular spokes.
+    cx,cy,r=1245,300,78
+    c.put(c.mask(box(cx-7,cy,cx+7,deck)),STEEL_DARK)
+    c.put(c.mask(box(cx-5,cy+8,cx-2,deck)),STEEL)
+    c.put(c.mask(lambda p:p.line([(cx,cy),(cx+150,cy-3)],6)),STEEL_DARK)
+    tail=[(cx+80,cy-34),(cx+150,cy-24),(cx+150,cy+24),(cx+80,cy+10)]
+    c.put(c.mask(lambda p:p.poly(tail)),STEEL_DARK)
+    c.put(c.mask(lambda p:p.poly([(cx+83,cy-30),(cx+147,cy-21),(cx+147,cy+20),(cx+83,cy+7)])),(174,170,150))
+    c.put(c.mask(lambda p:p.line([(cx+85,cy-28),(cx+145,cy-19)],1.7)),STEEL_LIGHT)
+    c.put(c.mask(lambda p:p.line([(cx+87,cy+5),(cx+145,cy-17)],2)),(121,121,111))
+    rail_bolts(c,[(cx+87,cy-25),(cx+143,cy-18),(cx+143,cy+14),(cx+87,cy+3)],1.1)
+    c.put(c.mask(lambda p:p.ring(cx,cy,r,4)),STEEL_DARK)
+    def polar(a,rr): return cx+math.cos(a)*rr,cy+math.sin(a)*rr
     for i in range(16):
-        a = i * math.tau / 16
-        pts = [(cx + math.cos(a) * 20, cy + math.sin(a) * 20), (cx + math.cos(a + 0.16) * r, cy + math.sin(a + 0.16) * r),
-               (cx + math.cos(a - 0.04) * r, cy + math.sin(a - 0.04) * r)]
-        c.put(c.mask(lambda p: p.poly(pts)), (196, 192, 184))
-    c.put(c.mask(lambda p: (p.ring(cx, cy, r, 3), p.ring(cx, cy, 30, 2))), STEEL_DARK)
-    c.put(c.mask(lambda p: p.ellipse(cx, cy, 8)), RUST)
-    c.put(c.mask(lambda p: (p.rect(cx, cy - 3, cx + 110, cy + 3), p.poly([(cx + 80, cy - 34), (cx + 150, cy - 24), (cx + 150, cy + 24), (cx + 80, cy + 10)]))), (176, 170, 160))
+        a=i*math.tau/16
+        pts=[polar(a-.08,27),polar(a-.18,72),polar(a+.13,75),polar(a+.10,30)]
+        c.put(c.mask(lambda p:p.poly(pts)),STEEL_DARK)
+        c.put(c.mask(lambda p:p.poly([polar(a-.045,29),polar(a-.145,70),polar(a+.10,72),polar(a+.075,32)])),(183,182,169))
+        c.put(c.mask(lambda p:p.line([polar(a-.045,30),polar(a-.145,70)],1.5)),(226,218,194))
+        c.put(c.mask(lambda p:p.line([polar(a+.06,32),polar(a+.08,72)],2)),(132,133,125))
+    c.put(c.mask(lambda p:(p.ring(cx,cy,r-1,2),p.ring(cx,cy,30,3))),STEEL)
+    c.put(c.mask(lambda p:p.ellipse(cx,cy,12)),STEEL_DARK)
+    c.put(c.mask(lambda p:p.ellipse(cx,cy,9)),RUST)
+    c.put(c.mask(lambda p:p.ellipse(cx,cy,5)),STEEL_LIGHT)
+    rail_bolts(c,[polar(i*math.tau/6,8) for i in range(6)],1)
 
 
 def telegraph_front(c, k):
-    """The telegraph office: a small false front, x 1440..1800, its wires
-    up to a pole; the porch roof (y 496, x 1460..1780); the east boardwalk
-    on to x 2160, the signpost at its end."""
-    x0, x1, top, g = 1444, 1796, 300, WALK
-    k.ground = g
-    false_front(c, k, x0, x1, top, g, SIDING_RED, "telegraph")
-    trim=(210,203,174); dark=(81,52,42)
-    facade_band(c,x0+12,x1-12,326,trim,dark)
-    signboard(c,1530,446,1710,482,dark,trim,"telegraph_sign",accent=None)
-    # Porcelain lightning emblem: the electrical service identifies this shop.
-    c.put(c.mask(lambda p: p.ellipse(1700,389,28)),dark)
-    c.put(c.mask(lambda p: p.ring(1700,389,25,2)),trim)
-    c.put(c.mask(lambda p: p.poly([(1706,367),(1687,390),(1699,390),(1694,411),(1714,384),(1702,384)])),(233,190,100))
+    """Telegraph office, with cable spools, working-looking wire and equipment."""
+    x0,x1,top,g=1444,1796,300,WALK
+    k.ground=g
+    trim,ink,red=(225,211,176),(66,43,37),(144,71,55)
+    false_front(c,k,x0,x1,top,g,red,"telegraph",step=40)
+    facade_band(c,x0+12,x1-12,326,trim,ink)
+    for x in (1459,1781):
+        _siding_panel(c,x-5,344,x+5,431,red,trim,ink)
+    # Electrical company medallion, framed with brass and enamel.
+    c.put(c.mask(lambda p:p.ellipse(1700,389,37)),ink)
+    c.put(c.mask(lambda p:p.ellipse(1700,389,34)),(192,150,79))
+    c.put(c.mask(lambda p:p.ellipse(1700,389,30)),(56,79,80))
+    c.put(c.mask(lambda p:p.ring(1700,389,27,1.4)),trim)
+    c.put(c.mask(lambda p:p.poly([(1706,367),(1687,390),(1699,390),(1694,411),(1714,384),(1702,384)])),(238,207,132))
     shop_window(c,k,1520,360,50,60,"tel_up",trim=trim,lit=.2)
+    # Ceramic service insulators and wires terminate at the wall, not thin air.
+    c.put(c.mask(box(1762,350,1784,367)),ink)
+    for y in (354,362):
+        c.put(c.mask(lambda p:p.ellipse(1784,y,4,2.5)),(128,183,165))
+    facade_band(c,1456,1784,432,trim,ink)
+    signboard(c,1530,446,1710,482,(64,78,77),trim,"telegraph_sign",accent=None)
+    _siding_door(c,1580,1620,g,92,(68,92,92),trim,glass=True)
     shop_window(c,k,1700,524,100,60,"tel_low",trim=trim,display=True)
-    door_surround(c, 1580, 1620, g, 92)
-    c.put(c.mask(box(1584, g - 86, 1616, g)), (70, 80, 90))
-    porch(c, k, 1460, 1780, PORCH, g, [1466, 1620, 1774], "telegraph")
-    c.put(c.mask(lambda p: (p.rect(1672, g - 56, 1710, g - 52), p.rect(1678, g - 64, 1682, g - 42), p.ellipse(1662, g - 48, 8, 5))), (74, 82, 88), 0.95)
-    # The pole and its insulators, the wires off to the west.
-    c.put(c.mask(box(1830, 180, 1838, g)), TIMBER)
-    c.put(c.mask(box(1806, 196, 1862, 202)), TIMBER)
-    for x in (1810, 1826, 1842, 1858):
-        c.put(c.mask(lambda p: p.ellipse(x, 192, 2.4, 3)), (120, 170, 160))
-    c.put(c.mask(lambda p: [p.line([(x, 192), (1796, 310 + i * 6)], 0.8) for i, x in enumerate((1810, 1826))]), (40, 36, 34))
-    post(c, 1402, 502, 623, 6, TIMBER)
-    post(c, 1450, 502, g, 6, TIMBER)
-    grating(c, 1392, 1456, PORCH)
-    for x in (1424, 1456):
-        c.put(c.mask(lambda p: p.ellipse(x, 589, 15, 25)), PLANK_DARK)
-        c.put(c.mask(lambda p: p.ring(x, 589, 9, 2)), STEEL)
-        c.put(c.mask(lambda p: p.ellipse(x, 589, 3, 4)), STEEL_DARK)
-    deck_edge(c, 1408, 1472, 560, PLANK_LIGHT)
-    boardwalk(c, 1440, 2160, g, RIM)
-    boardwalk_ramp(c, 1360, RIM, 1440, g, RIM)
-    boardwalk_ramp(c, 2160, g, 2240, RIM, RIM)
-    # The signpost: arrows east.
-    post(c, 2020, 400, RIM, 6, TIMBER)
-    for y in (420, 450):
-        c.put(c.mask(lambda p: p.poly([(1960, y), (2066, y), (2080, y + 10), (2066, y + 20), (1960, y + 20)])), PLANK_LIGHT)
+    c.put(c.mask(box(1653,538,1747,580)),(44,43,39))
+    # Telegraph key, sounder, paper spool and battery cells on a counter.
+    c.put(c.mask(box(1653,575,1747,581)),PLANK_DARK)
+    c.put(c.mask(box(1653,575,1747,577)),PLANK_LIGHT)
+    c.put(c.mask(box(1659,570,1688,575)),(115,78,49))
+    c.put(c.mask(lambda p:(p.rect(1662,565,1667,571),p.rect(1681,562,1685,571),p.line([(1664,565),(1684,560)],2.5))),BRASS)
+    c.put(c.mask(lambda p:p.ellipse(1684,560,4,2.5)),ink)
+    for x in (1695,1708):
+        c.put(c.mask(box(x,553,x+10,574)),STEEL_DARK)
+        c.put(c.mask(box(x+1,556,x+9,572)),(151,126,78))
+        c.put(c.mask(lambda p:[p.rect(x,y,x+10,y+1.3) for y in (558,562,566)]),ink)
+    c.put(c.mask(lambda p:(p.line([(1687,571),(1698,571),(1698,550),(1713,550)],1.2),p.line([(1716,571),(1727,571),(1727,562)],1.2))), (180,113,66))
+    c.put(c.mask(lambda p:(p.ellipse(1733,560,8,7),p.rect(1731,558,1744,562),p.ellipse(1744,560,3,7))), (208,193,156))
+    c.put(c.mask(box(1737,563,1745,572)),(224,207,168))
+    c.put(c.mask(lambda p:[p.rect(x,524,x+2,584) for x in (1683,1716)]),trim)
+    wall_lantern(c,1559,541)
+    porch(c,k,1460,1780,PORCH,g,[1466,1620,1774],"telegraph")
+    # Distribution pole: tapered upright, reinforced foot and glass insulators.
+    c.put(c.mask(lambda p:p.poly([(1828,g),(1831,180),(1837,180),(1841,g)])),ink)
+    c.put(c.mask(lambda p:p.poly([(1830,g-2),(1832,182),(1835,182),(1838,g-2)])),(133,94,62))
+    c.put(c.mask(box(1802,196,1866,204)),ink)
+    c.put(c.mask(box(1804,197,1864,201)),PLANK_LIGHT)
+    c.put(c.mask(lambda p:(p.line([(1834,222),(1810,204)],3),p.line([(1834,222),(1858,204)],3))),STEEL_DARK)
+    for x in (1810,1826,1842,1858):
+        c.put(c.mask(box(x-1,188,x+1,198)),STEEL_DARK)
+        c.put(c.mask(lambda p:(p.ellipse(x,189,3.8,2.5),p.ellipse(x,193,4.5,2.2))), (99,154,142))
+        c.put(c.mask(lambda p:p.ellipse(x-1,188.5,1.4)),(174,212,182))
+    for i,x in enumerate((1810,1826)):
+        # Slight sag, with the final end landing on its service terminal.
+        xx=np.linspace(x,1784,20); yy=np.linspace(190,354+8*i,20)+5*np.sin(np.linspace(0,math.pi,20))
+        c.put(c.mask(lambda p:p.line(list(zip(xx,yy)),1.2)),(45,40,36))
+    c.put(c.mask(box(1827,g-31,1842,g)),STEEL_DARK)
+    rail_bolts(c,[(1834,g-26),(1834,g-6)],1.3)
+    # Existing service walk and wire-reel jumping step.
+    post(c,1402,502,623,6,TIMBER)
+    post(c,1450,502,g,6,TIMBER)
+    grating(c,1392,1456,PORCH)
+    for x in (1424,1456):
+        c.put(c.mask(lambda p:p.ellipse(x,589,15,25)),ink)
+        c.put(c.mask(lambda p:p.ellipse(x,589,12.5,23)),(148,111,69))
+        c.put(c.mask(lambda p:(p.ring(x,589,9,2),p.ellipse(x,589,3,4))),STEEL_DARK)
+        c.put(c.mask(lambda p:p.line([(x-7,570),(x-7,608)],2)),(185,125,78))
+        rail_bolts(c,[(x,570),(x,608)],1)
+    c.put(c.mask(box(1408,560,1472,565)),PLANK_DARK)
+    deck_edge(c,1408,1472,560,PLANK_LIGHT)
+    boardwalk(c,1440,2160,g,RIM)
+    boardwalk_ramp(c,1360,RIM,1440,g,RIM)
+    boardwalk_ramp(c,2160,g,2240,RIM,RIM)
+    # Road signs are widened to match the text extents in the room. Keep
+    # their centers and y positions; text remains authored in make_specs.
+    for x,bottom in ((1900,g),(2136,g)):
+        post(c,x,430,bottom,6,TIMBER)
+    for x0,x1,y in ((1800,2240,440),(1830,2210,468)):
+        pts=[(x0,y-14),(x1-16,y-14),(x1,y),(x1-16,y+14),(x0,y+14)]
+        c.put(c.mask(lambda p:p.poly(pts)),ink)
+        c.put(c.mask(lambda p:p.poly([(x0+3,y-11),(x1-17,y-11),(x1-4,y),(x1-17,y+11),(x0+3,y+11)])),(129,101,65))
+        c.put(c.mask(lambda p:p.line([(x0+3,y-11),(x1-17,y-11),(x1-4,y)],1.5)),trim)
 
 
 # ---------------------------------------------------------------------------
