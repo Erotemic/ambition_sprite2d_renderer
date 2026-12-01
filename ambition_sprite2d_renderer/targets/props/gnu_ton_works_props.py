@@ -28,6 +28,8 @@ from typing import Dict
 from ...authoring.sheet_build import build_sheet
 from ._district_props import Piece, draw, frame_size, targets
 from ._town_kit import Canvas, box, mix, scale
+from ...core.curves import bezier, catmull_rom_path
+from .math_town_interiors import LETTERS
 from .orbital_station import AMBER, HULL, HULL_LIGHT, INK, STEEL, STEEL_DARK, STEEL_LIGHT
 
 HALL_VAULT, HALL_FLOOR = 48, 896
@@ -182,23 +184,79 @@ def _publish_cradle(out_dir, **opts):
 
 
 def lectern(c, k):
-    x, f = LECTERN_X, HALL_FLOOR
-    c.put(c.mask(lambda p: p.poly([(x - 30, f), (x + 30, f), (x + 18, f - 8), (x - 18, f - 8)])), WOOD_DARK)
-    c.put(c.mask(box(x - 7, f - 96, x + 7, f - 8)), WOOD)
-    c.put(c.mask(box(x + 3, f - 96, x + 7, f - 8)), WOOD_DARK)
-    top = [(x - 44, f - 112), (x + 44, f - 126), (x + 44, f - 114), (x - 44, f - 100)]
-    c.put(c.mask(lambda p: p.poly(top)), WOOD)
-    # The book, open: two pages, lines of writing, a diagram of an orbit.
-    left = [(x - 40, f - 114), (x - 2, f - 122), (x - 2, f - 140), (x - 40, f - 130)]
-    right = [(x + 2, f - 122), (x + 40, f - 130), (x + 40, f - 146), (x + 2, f - 140)]
-    c.put(c.mask(lambda p: (p.poly(left), p.poly(right))), PAPER)
-    c.put(c.mask(lambda p: [p.line([(x - 36, f - 128 + d * 0.2 - d), (x - 6, f - 135 + d * 0.2 - d)], 0.8) for d in (0, -4, -8)]), INK, 0.6)
-    c.put(c.mask(lambda p: p.ring(x + 21, f - 134, 6, 0.9)), INK, 0.7)
-    c.put(c.mask(lambda p: p.ellipse(x + 21, f - 134, 1.6)), AMBER)
-    # The quill, in its pot.
-    c.put(c.mask(box(x + 26, f - 126, x + 34, f - 118)), INK)
-    c.put(c.mask(lambda p: p.poly([(x + 30, f - 124), (x + 46, f - 168), (x + 40, f - 166), (x + 29, f - 126)])), PAPER)
-
+    x,f=LECTERN_X,HALL_FLOOR
+    edge=(60,38,26);warm=(172,117,72);wood_light=(202,147,91)
+    cover=(72,49,42);page_edge=(183,161,125)
+    def at(u,v):return x+u,f-v
+    def poly(points,colour):
+        c.put(c.mask(lambda p:p.poly([at(*q) for q in points])),colour)
+    def path(points,width,colour):
+        c.put(c.mask(lambda p:p.line([at(*q) for q in points],width)),colour)
+    def smooth(points,colour):poly(catmull_rom_path(points,steps=6),colour)
+    def oval(u,v,rx,ry,colour):
+        c.put(c.mask(lambda p:p.ellipse(*at(u,v),rx,ry)),colour)
+    # The broad moulded base, carved tapered pedestal and capital are one
+    # continuous assembly. The capital reaches into the sloping desk.
+    poly([(-30,0),(30,0),(30,4),(24,8),(17,9),(13,14),(-13,14),(-17,9),(-24,8),(-30,4)],edge)
+    poly([(-28,2),(28,2),(28,4),(22,7),(-22,7),(-28,4)],WOOD)
+    path([(-24,7),(24,7)],1.5,wood_light)
+    smooth([(-15,11),(-14,18),(-10,25),(-8,44),(-9,79),(-12,88),(-16,95),(-15,111),
+            (15,116),(16,97),(12,90),(9,81),(8,44),(10,25),(14,18),(15,11)],edge)
+    smooth([(-11,13),(-10,20),(-6,32),(-6,76),(-9,90),(-12,108),(10,112),
+            (9,93),(5,77),(5,34),(10,20),(11,13)],WOOD)
+    path([(-11,17),(-7,25),(-4,40),(-4,76),(-7,89),(-10,96)],1.6,warm)
+    path([(2,21),(1,36),(2,67),(4,86)],.9,WOOD_DARK)
+    # Brass inlay on the pedestal, echoing the hall's cradle fixture.
+    poly([(0,57),(4,48),(0,39),(-4,48)],BRASS_DARK)
+    poly([(0,54),(2.2,48),(0,42),(-2.2,48)],BRASS_LIGHT)
+    path([(-12,17),(12,17)],1.7,BRASS_DARK)
+    path([(-13,95),(13,99)],1.6,BRASS_DARK)
+    # Sloped desk with a continuous lower moulding and a book rest.
+    poly([(-44,100),(44,114),(44,126),(-44,112)],edge)
+    poly([(-42,102),(42,115.5),(42,123.5),(-42,110)],WOOD)
+    path([(-43,110),(43,124)],1.6,wood_light)
+    path([(-43,102),(43,116)],1.0,WOOD_DARK)
+    # A sewn volume opens around a single central gutter. Page edges and
+    # cover follow the same sloping geometry rather than floating above it.
+    left=[(-40,113),(-30,115),(-12,118),(-1,120),(-1,143),(-13,140),(-27,136),(-40,131)]
+    right=[(-1,120),(13,122),(27,126),(40,128),(40,146),(26,145),(11,143),(-1,143)]
+    poly([(-42,111),(-1,118),(42,126),(42,148),(-1,145),(-42,133)],cover)
+    smooth(left,page_edge);smooth(right,page_edge)
+    smooth([(-39,116),(-28,118),(-13,121),(-2,123),(-2,142),(-14,139),(-29,135),(-39,130)],PAPER)
+    smooth([(0,123),(12,124),(28,129),(39,130),(39,145),(26,144),(12,142),(0,142)],(249,239,215))
+    path([(-40,115),(-23,118),(-1,121),(20,124),(39,129)],.8,(124,101,75))
+    path([(-1,121),(-.4,131),(-1,143)],1.2,page_edge)
+    # Use the shared stroke alphabet, in the plane of the tilted page.
+    word='PRINCIPIA';unit=.68
+    for i,ch in enumerate(word):
+        for stroke in LETTERS.get(ch,[]):
+            path([(-37+i*5.4*unit+u*unit,130+(i*5.4*unit+u*unit)*.18-v*unit) for u,v in stroke],.5,INK)
+    for v,length in [(124,31),(121,26),(118,21)]:
+        path([(-37,v),(-37+length*.48,v+length*.085),(-37+length,v+length*.17)],.65,(112,99,81))
+    # Elliptic orbit with the sun at a focus and a small planet on its path.
+    tilt=.15
+    def orbit_point(a):
+        u,v=12*math.cos(a),6*math.sin(a)
+        return 20+u*math.cos(tilt)-v*math.sin(tilt),135+u*math.sin(tilt)+v*math.cos(tilt)
+    orbit=[orbit_point(t*math.tau/40) for t in range(41)]
+    focus=math.sqrt(12**2-6**2)
+    path(orbit,.7,INK)
+    oval(20-focus*math.cos(tilt),135-focus*math.sin(tilt),1.7,1.7,AMBER)
+    oval(*orbit_point(.63),1.5,1.5,STEEL)
+    path([(9,128),(14,129),(20,130)],.5,INK)
+    # Ink bottle, lip and a single curved feather, with the shaft actually
+    # seated in the bottle. Keep its original maximum height and reach.
+    smooth([(25,122),(25,128),(28,130),(28,133),(34,133),(34,130),(37,128),(37,122)],INK)
+    poly([(27,123),(29,123),(29,128),(27,127)],(78,109,126))
+    oval(31,133,3.6,1.4,STEEL_LIGHT);oval(31,133.2,2.2,.75,INK)
+    shaft=bezier((31,132),(33,143),(41,158),(46,167.5),n=18)
+    feather=[(34,140),(35,150),(37,160),(41,166),(46,167.5),(44,160),(43,154),(40,146),(37,141)]
+    smooth(feather,(201,179,139))
+    smooth([(35,143),(38,152),(40,161),(44,166),(42,157),(39,149)],PAPER)
+    path(shaft,.85,(115,87,55))
+    for u,v in [(36,145),(38,150),(40,155),(42,160)]:
+        path([(u,v),(u-.6,v+4)],.5,(148,119,85))
+        path([(u,v),(u+2.1,v+1.1)],.5,(148,119,85))
 
 def chandelier(c, x, anchor, hanging):
     """Five-candle brass fixture, mirrored about the gallery's two mounts.

@@ -122,27 +122,33 @@ _HANGING_EDGE = [(0,55),(4,48),(3,40),(9,33),(15,32),(16,22),(24,19),
  (28,92),(24,86),(16,88),(9,82),(10,73),(3,70)]
 
 
-def _crown(c, inverted, envelope, seed):
+def paint_apple_tree(c, inverted, envelope, seed, *, root_x, fruit=None,
+                     alternate_profile=None, mirror=False):
     """Curved branch hierarchy, coherent leaf masses, and small leaf sprays.
 
     Bounds of the foliage are deliberate: the original body-box extents are
     part of the LDtk prop placement. The soil/root coordinate is independent
-    of the crown envelope and stays fixed at the planter's open face.
+    of the crown envelope and stays fixed at the planting surface.
+    Fruit positions are normalized crown coordinates: arena trees can
+    keep decorative fruit high, away from the collectible world apples.
     """
     x0, x1, tip, lower, root = envelope
     w, h = x1-x0, lower-tip
     root_v = (root-tip)/h*100
-    root_x = (BRIDGE[0]+BRIDGE[1])/2 if inverted else (FIRST[0]+FIRST[1])/2
     root_u = (root_x-x0)/w*100
+    if mirror:
+        root_u = 100-root_u
+    if alternate_profile is None:
+        alternate_profile = inverted
     rng = c.rand(seed)
     def at(u,v):
-        return (x0+w*u/100,tip+h*v/100)
+        return (x0+w*(100-u if mirror else u)/100,tip+h*v/100)
     def smooth(points, limit=False):
         pts=catmull_rom_path(points,steps=5)
         if limit:
             pts=[(max(0,min(100,u)),max(0,min(100,v))) for u,v in pts]
         return [at(u,v) for u,v in pts]
-    edge=_HANGING_EDGE if inverted else _RISING_EDGE
+    edge=_HANGING_EDGE if alternate_profile else _RISING_EDGE
     outline=smooth(edge,True)
     crown_mask=c.mask(lambda p:p.poly(outline))
     c.put(crown_mask,LEAF_DEEP)
@@ -263,7 +269,8 @@ def _crown(c, inverted, envelope, seed):
     c.put(crown_mask*c.mask(lambda p:[p.line(s,.34) for s in veins]),LEAF_DARK,.45)
     # Ripening decorative fruit, within the actual apple GroundItem region.
     # Orient the stems with the ceiling tree's growth axis as in the original.
-    fruit=((22,52),(39,30),(58,37),(76,54),(37,77),(66,79)) if not inverted else ((18,46),(34,29),(55,21),(81,42),(47,63),(75,78))
+    if fruit is None:
+        fruit=((22,52),(39,30),(58,37),(76,54),(37,77),(66,79)) if not inverted else ((18,46),(34,29),(55,21),(81,42),(47,63),(75,78))
     for i,(u,v) in enumerate(fruit):
         x,y=at(u,v)
         apple(c,x,y,5.2+(i%3)*.45,(math.pi if inverted else 0)+rng.uniform(-.38,.38),i)
@@ -293,13 +300,13 @@ HANGING_CROWN = ((BRIDGE[0] + BRIDGE[1]) / 2, VAULT + 236, 118, 74)
 
 def rising_tree(c,k):
     cx,_,_,_=RISING_CROWN
-    _crown(c,False,(359.5,573.75,360.5,535,FLOOR-14),'rising')
+    paint_apple_tree(c,False,(359.5,573.75,360.5,535,FLOOR-14),'rising',root_x=cx)
     planter(c,cx-56,cx+56,FLOOR-14,14)
 
 
 def hanging_tree(c,k):
     cx,_,_,_=HANGING_CROWN
-    _crown(c,True,(1107,1361.75,398.75,238,VAULT+12),'hanging')
+    paint_apple_tree(c,True,(1107,1361.75,398.75,238,VAULT+12),'hanging',root_x=cx)
     planter(c,cx-64,cx+64,VAULT+12,-12)
 
 
