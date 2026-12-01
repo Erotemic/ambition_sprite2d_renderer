@@ -801,6 +801,65 @@ class Round:
         return O.turnaround(self.body.K, self.figure(), path, title=f"{self.title} in the round", own=self.body.own_frames())
 
 
+def _also_not(when, own):
+    return lambda view: (when is None or when(view)) and not own(view)
+
+
+@dataclass
+class OwnFrames(Round):
+    """A person in the round whose own frames are some of its views:
+    ``frames`` maps a turn (45: its three-quarter view, 0: its front) to a
+    function that draws the frame of its own row there, all of it (the sword
+    in its hand, its scarf, its sash). The parts of the round are drawn in
+    the other views. ``big``: the turns whose frame is drawn at the scale of
+    the canvas (not reduced)."""
+
+    frames: Dict[float, Callable[[], Image.Image]] = field(default_factory=dict)
+    big: Tuple[float, ...] = ()
+
+    def figure(self) -> O.Figure:
+        fig = super().figure()
+        # A look may give pieces that go together as one (``parts``: both
+        # horns): each is drawn by itself.
+        fig.parts = [p for part in fig.parts for p in (part.parts if isinstance(getattr(part, "parts", None), list) else [part])]
+        own = O.near_turn(*self.frames)
+        for part in fig.parts:
+            part.when = _also_not(part.when, own)
+        body = self.body
+        K = body.K
+
+        def draw(view: O.View, far: bool):
+            turn = min(self.frames, key=lambda t: abs((O.facing(view) - t + 180.0) % 360.0 - 180.0))
+            img = self.frames[turn]()
+            if turn not in self.big:
+                img = img.resize((int(round(img.width * K.scale)), int(round(img.height * K.scale))), Image.Resampling.NEAREST)
+            return (img, (body.cx * K.scale, body.ground * K.scale)), 0.0, False
+
+        fig.parts.append(O.Sprite("own_frame", (0.0, body.hip_up, 0.0), draw, when=own))
+        return fig
+
+
+def big_frame(person, anim: str):
+    """A function that draws the first frame of ``anim`` at the scale of the
+    canvas (as a portrait does)."""
+    count = {name: n for name, n, _ms in person.rows}[anim]
+
+    def frame() -> Image.Image:
+        person._big = True
+        try:
+            return person.render_frame(anim, 0, count)
+        finally:
+            person._big = False
+
+    return frame
+
+
+def first_frame(person, anim: str):
+    """A function that draws the first frame of ``anim``."""
+    count = {name: n for name, n, _ms in person.rows}[anim]
+    return lambda: person.render_frame(anim, 0, count)
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Draw the turnaround of a person of the cast in the round.")
     parser.add_argument("module", help="a module of targets/characters that has ROUND (davy_hylbert, erdish, ...)")

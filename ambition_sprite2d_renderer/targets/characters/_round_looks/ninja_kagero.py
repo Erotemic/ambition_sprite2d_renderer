@@ -7,7 +7,6 @@ import numpy as np
 from .. import _person_round as O
 from .. import _round_cast as C
 from .. import _round_wear as W
-from ..ninja_shadow_duelist import OwnFrames, big_frame
 from ..ninja_kagero import (
     BLADE, CORD, DISPLAY_NAME, EYE, EYE_HOT, GI_DARK, GI_LIGHT, GUARD_AT, HAIR, HAIR_LIGHT, HOOD,
     HOOD_DARK, K, POINT, R, SCARF, SCARF_DARK, SLIT, TOP, WHITE, X, _blade, _coil_part, _head,
@@ -115,7 +114,7 @@ def _held_round(n: int):
 
 
 _HOOD3 = ((0.0, -2.6, -0.6), (8.4, 9.2, 8.4))
-ROUND = OwnFrames(
+ROUND = C.OwnFrames(
     DISPLAY_NAME, _BODY,
     C.Look(
         # The hood over all of her head but the slit.
@@ -137,4 +136,4 @@ ROUND = OwnFrames(
     # Her guard: the blade low in front of her, her far hand open in front of
     # her chest.
     C.Stance(hands={"r": C.Hand(at=tuple(_NEAR), pole=(-0.6, 0.6, -0.4), mode="fist"), "l": C.Hand(at=(3.0, -23.0, 12.0), pole=(1.0, 0.6, -0.4), mode="flat")}, stagger=2.0),
-    frames={45.0: big_frame(X, "idle")}, big=(45.0,))
+    frames={45.0: C.big_frame(X, "idle")}, big=(45.0,))

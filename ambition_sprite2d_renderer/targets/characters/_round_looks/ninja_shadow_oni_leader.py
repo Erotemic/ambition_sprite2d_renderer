@@ -7,7 +7,6 @@ import numpy as np
 from .. import _person_round as O
 from .. import _round_cast as C
 from .. import _round_wear as W
-from ..ninja_shadow_duelist import OwnFrames, big_frame, first_frame
 from ..ninja_shadow_oni_leader import (
     BLADE, BONE, BONE_DEEP, BONE_SHADE, BRASS, BUTT, DISPLAY_NAME, EYE, EYE_HOT, GUARD_AT, HELM,
     HELM_DARK, HELM_LIGHT, HORN, HORN_DARK, K, LACE, OUTLINE, PLANTED, PLATE_DARK, PLATE_LIGHT, R,
@@ -166,7 +165,7 @@ def _held_round(n: int):
 
 _ROWS_OF_PLATES = [W.Across(-180.0, 180.0, v, LACE, width=0.4) for v in np.arange(-31.0, -13.0, 3.6)] + \
     [W.Across(-180.0, 180.0, v, LACE, width=0.4) for v in np.arange(-3.0, SKIRT - 1.0, 3.8)]
-ROUND = OwnFrames(
+ROUND = C.OwnFrames(
     DISPLAY_NAME, _BODY,
     C.Look(
         # The helmet over all of his head but the mask, and the guard of his
@@ -188,4 +187,4 @@ ROUND = OwnFrames(
         pieces=[("horns", _Horns()), ("sode", _Sodes()), ("sword", W.Prop("sword", tuple(_NEAR), tuple(_NEAR + _WAY * (GUARD_AT + BLADE)), _held_round, lead=4.0))]),
     C.Stance(hands={"r": C.Hand(at=tuple(_NEAR), pole=(-0.8, 0.6, -0.2), mode="fist"), "l": C.Hand(at=tuple(_FAR), pole=(1.0, 0.6, -0.2), mode="fist")},
              stagger=2.0),
-    frames={45.0: big_frame(X, "idle"), 0.0: first_frame(X, "front")}, big=(45.0,))
+    frames={45.0: C.big_frame(X, "idle"), 0.0: C.first_frame(X, "front")}, big=(45.0,))

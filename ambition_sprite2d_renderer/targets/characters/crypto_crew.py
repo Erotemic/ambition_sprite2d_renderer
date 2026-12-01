@@ -25,14 +25,10 @@ import math
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-import numpy as np
-
 from ._ai_era_kit import OUTLINE, WHITE, RGBA, mix, pin
 from . import _person_rig as R
-from . import _person_round as O
-from . import _round_cast as C
-from . import _round_wear as W
 from ._person_rig import Build, Person, Stamp, loop, shot
+from ._round_looks import RoundLooks
 
 INK: RGBA = (26, 22, 30, 255)
 PAPER: RGBA = (248, 242, 226, 255)
@@ -51,10 +47,6 @@ ROWS: List[Tuple[str, int, int]] = [("idle", 8, 150), ("walk", 8, 104), ("talk",
 
 PEOPLE: Dict[str, Person] = {}
 META: Dict[str, dict] = {}
-#: Each of the crew in the round (``_round_cast.Round``), by target: own art
-#: where it exists, side heads drawn by the cast's makers, 3D for the rest.
-#: The rows do not use this.
-ROUNDS: Dict[str, "C.Round"] = {}
 
 
 def _build(cm: float, *, girth: float = 0.0, stoop: float = 0.0, woman: bool = False, legs: float = 0.0) -> Build:
@@ -255,7 +247,7 @@ def _mask(K, fill: RGBA, dark: RGBA, smile: bool, size: float = 1.0):
 # =============================================================================
 
 
-def _craig() -> None:
+def _craig():
     p = _person("craig", 180.0, girth=0.6)
     K, P = p.K, p.P
     skin = TAN
@@ -381,53 +373,60 @@ def _craig() -> None:
 
     p.effects = effects
 
-    # ---- In the round: his cap (crown and peak), his jacket open on his
-    # shirt and belt, the ring of keys at his belt, his head from the side
-    # drawn by the cast's makers. The pocket and the keys are on one side,
-    # so his trunk is not mirrored.
-    def side_cap_shape(d) -> None:
-        K.oval(d, K.at(-1.2, -8.4), 10.2, 4.8, WHITE)
-        K.poly(d, [K.at(5.0, -7.6), K.at(13.6, -5.4), K.at(13.2, -3.8), K.at(5.0, -5.0)], WHITE)
+    def build_round():
+        import numpy as np
 
-    def side_hair(d) -> None:
-        K.poly(d, [K.at(20.0, -6.0), K.at(0.6, -6.0), K.at(0.8, -2.4), K.at(1.2, 1.0), K.at(-1.2, 1.4), K.at(-3.8, 3.6), K.at(-4.4, 6.6),
-                   K.at(-20.0, 6.6), K.at(-20.0, -26.0), K.at(20.0, -26.0)], HAIR)
-        K.poly(d, [K.at(-20.0, -26.0), K.at(20.0, -26.0), K.at(20.0, -5.4), K.at(5.0, -5.4), K.at(-11.0, -6.0), K.at(-20.0, -4.0)], CAP)
-        K.poly(d, [K.at(5.0, -6.0), K.at(15.0, -4.0), K.at(15.0, -2.0), K.at(5.0, -4.6)], CAP_DARK)
-        K.line(d, [K.at(-10.0, -6.4), K.at(5.0, -6.2)], CAP_DARK, 0.7)
+        from . import _person_round as O
+        from . import _round_cast as C
+        from . import _round_wear as W
 
-    def side_face(d) -> None:
-        K.poly(d, [K.at(0.6, 5.0), K.at(9.4, 6.0), K.at(8.6, 10.6), K.at(4.0, 11.8), K.at(0.8, 9.0)], mix(skin[0], HAIR, 0.22))
+        # ---- In the round: his cap (crown and peak), his jacket open on his
+        # shirt and belt, the ring of keys at his belt, his head from the side
+        # drawn by the cast's makers. The pocket and the keys are on one side,
+        # so his trunk is not mirrored.
+        def side_cap_shape(d) -> None:
+            K.oval(d, K.at(-1.2, -8.4), 10.2, 4.8, WHITE)
+            K.poly(d, [K.at(5.0, -7.6), K.at(13.6, -5.4), K.at(13.2, -3.8), K.at(5.0, -5.0)], WHITE)
 
-    side_head = R.make_head(K, ("craig_side",), *skin, skull=(0.0, -2.4, 9.2, 9.0), jaw=(3.4, 4.2, 6.8, 7.6),
-                            nose=((8.0, -0.8), (11.2, 3.0), (10.6, 4.6), (8.0, 5.0)), ear=(-1.6, 1.0, 2.2, 3.3), shape=side_cap_shape, under=side_hair,
-                            over=side_face, far_shade=False)
-    side_eyes = R.make_eyes(K, (6.2, -0.4), None, ink=INK, white=None, lid=skin[2])
-    side_brows = R.make_brows(K, [(4.2, -3.6), (6.2, -4.2), (8.4, -3.6)], None, HAIR, 1.3)
-    side_mouth = R.make_mouth(K, (8.0, 8.2), (104, 52, 50, 255), wide=0.6)
-    crop = ((0.0, -4.0, -1.2), (8.6, 7.6, 8.8))
-    cap = W.Hat(
-        crown=[O.Ring(-5.4, 0.0, -0.4, 8.8, 9.0), O.Ring(-8.8, 0.0, -0.8, 9.6, 9.8), O.Ring(-11.4, 0.0, -1.0, 8.6, 8.8), O.Ring(-12.4, 0.0, -1.0, 0.0, 0.0)],
-        # The peak: a brim whose ring is forward of the crown, so only its
-        # front is out of it.
-        brim=[O.Ring(-5.6, 0.0, 1.0, 6.0, 7.4, v=0.0), O.Ring(-5.2, 0.0, 4.6, 6.6, 8.6, droop=1.4, v=1.0), O.Ring(-4.6, 0.0, 4.6, 6.6, 8.6, droop=1.4, v=2.0),
-              O.Ring(-5.0, 0.0, 1.0, 6.0, 7.4, v=3.0)],
-        garment=W.Garment(CAP, CAP_DARK, features=[W.Shade(-0.4)]), under=CAP_DARK,
-        lines=[O.curve([(-9.0, -7.0, 2.0), (0.0, -6.6, 8.6), (9.0, -7.0, 2.0)], CAP_DARK, 0.7)])
-    ROUNDS["craig"] = C.Round(
-        "Craig", C.PersonBody(p, mirror=("head",), heads={"side": lambda pose: [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"),
-                                                                                 (side_brows(R.brow_mood(pose)), "brows"), (side_mouth(str(pose["mouth"])), "mouth")]}),
-        C.Look(
-            C.auto_head(p, head, eyes, hair=lambda u, v: ((np.abs(u) > 60.0) & (v < 4.0)) | ((np.abs(u) > 100.0) & (v < 6.6)), hair_colour=HAIR,
-                        hair_shade=mix(HAIR, INK, 0.3), volumes=[crop]),
-            C.auto_trunk(p, [W.Opening(24.0, SHIRT, top=top - 1.0, bottom=2.0), W.Opening(24.0, TROUSER, top=2.0), W.Patch(-24.0, 24.0, 2.0, 4.8, TROUSER_DARK),
-                             W.Lapels(24.0, top, -20.0, 12.0, JACKET_LIGHT, line=JACKET_DARK), W.Down(24.0, -20.0, 11.0, JACKET_DARK),
-                             W.Down(-24.0, -20.0, 11.0, JACKET_DARK), W.Patch(33.0, 55.0, -24.0, -19.6, mix(JACKET, JACKET_DARK, 0.4)),
-                             W.Across(33.0, 55.0, -22.6, JACKET_DARK), W.Dot(-18.0, 7.2, 2.0, TROUSER, GOLD), W.Down(180.0, top + 4.0, 11.0, JACKET_DARK)]),
-            head_pieces=[cap]),
-        # His thumbs in his belt.
-        C.Stance(hands={"r": C.Hand(at=(-8.4, -2.0, 6.4), pole=(-1.0, -0.2, -0.3), mode="fist"), "l": C.Hand(at=(8.4, -2.0, 6.4), pole=(1.0, -0.2, -0.3), mode="fist")},
-                 stagger=2.0))
+        def side_hair(d) -> None:
+            K.poly(d, [K.at(20.0, -6.0), K.at(0.6, -6.0), K.at(0.8, -2.4), K.at(1.2, 1.0), K.at(-1.2, 1.4), K.at(-3.8, 3.6), K.at(-4.4, 6.6),
+                       K.at(-20.0, 6.6), K.at(-20.0, -26.0), K.at(20.0, -26.0)], HAIR)
+            K.poly(d, [K.at(-20.0, -26.0), K.at(20.0, -26.0), K.at(20.0, -5.4), K.at(5.0, -5.4), K.at(-11.0, -6.0), K.at(-20.0, -4.0)], CAP)
+            K.poly(d, [K.at(5.0, -6.0), K.at(15.0, -4.0), K.at(15.0, -2.0), K.at(5.0, -4.6)], CAP_DARK)
+            K.line(d, [K.at(-10.0, -6.4), K.at(5.0, -6.2)], CAP_DARK, 0.7)
+
+        def side_face(d) -> None:
+            K.poly(d, [K.at(0.6, 5.0), K.at(9.4, 6.0), K.at(8.6, 10.6), K.at(4.0, 11.8), K.at(0.8, 9.0)], mix(skin[0], HAIR, 0.22))
+
+        side_head = R.make_head(K, ("craig_side",), *skin, skull=(0.0, -2.4, 9.2, 9.0), jaw=(3.4, 4.2, 6.8, 7.6),
+                                nose=((8.0, -0.8), (11.2, 3.0), (10.6, 4.6), (8.0, 5.0)), ear=(-1.6, 1.0, 2.2, 3.3), shape=side_cap_shape, under=side_hair,
+                                over=side_face, far_shade=False)
+        side_eyes = R.make_eyes(K, (6.2, -0.4), None, ink=INK, white=None, lid=skin[2])
+        side_brows = R.make_brows(K, [(4.2, -3.6), (6.2, -4.2), (8.4, -3.6)], None, HAIR, 1.3)
+        side_mouth = R.make_mouth(K, (8.0, 8.2), (104, 52, 50, 255), wide=0.6)
+        crop = ((0.0, -4.0, -1.2), (8.6, 7.6, 8.8))
+        cap = W.Hat(
+            crown=[O.Ring(-5.4, 0.0, -0.4, 8.8, 9.0), O.Ring(-8.8, 0.0, -0.8, 9.6, 9.8), O.Ring(-11.4, 0.0, -1.0, 8.6, 8.8), O.Ring(-12.4, 0.0, -1.0, 0.0, 0.0)],
+            # The peak: a brim whose ring is forward of the crown, so only its
+            # front is out of it.
+            brim=[O.Ring(-5.6, 0.0, 1.0, 6.0, 7.4, v=0.0), O.Ring(-5.2, 0.0, 4.6, 6.6, 8.6, droop=1.4, v=1.0), O.Ring(-4.6, 0.0, 4.6, 6.6, 8.6, droop=1.4, v=2.0),
+                  O.Ring(-5.0, 0.0, 1.0, 6.0, 7.4, v=3.0)],
+            garment=W.Garment(CAP, CAP_DARK, features=[W.Shade(-0.4)]), under=CAP_DARK,
+            lines=[O.curve([(-9.0, -7.0, 2.0), (0.0, -6.6, 8.6), (9.0, -7.0, 2.0)], CAP_DARK, 0.7)])
+        return C.Round(
+            "Craig", C.PersonBody(p, mirror=("head",), heads={"side": lambda pose: [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"),
+                                                                                     (side_brows(R.brow_mood(pose)), "brows"), (side_mouth(str(pose["mouth"])), "mouth")]}),
+            C.Look(
+                C.auto_head(p, head, eyes, hair=lambda u, v: ((np.abs(u) > 60.0) & (v < 4.0)) | ((np.abs(u) > 100.0) & (v < 6.6)), hair_colour=HAIR,
+                            hair_shade=mix(HAIR, INK, 0.3), volumes=[crop]),
+                C.auto_trunk(p, [W.Opening(24.0, SHIRT, top=top - 1.0, bottom=2.0), W.Opening(24.0, TROUSER, top=2.0), W.Patch(-24.0, 24.0, 2.0, 4.8, TROUSER_DARK),
+                                 W.Lapels(24.0, top, -20.0, 12.0, JACKET_LIGHT, line=JACKET_DARK), W.Down(24.0, -20.0, 11.0, JACKET_DARK),
+                                 W.Down(-24.0, -20.0, 11.0, JACKET_DARK), W.Patch(33.0, 55.0, -24.0, -19.6, mix(JACKET, JACKET_DARK, 0.4)),
+                                 W.Across(33.0, 55.0, -22.6, JACKET_DARK), W.Dot(-18.0, 7.2, 2.0, TROUSER, GOLD), W.Down(180.0, top + 4.0, 11.0, JACKET_DARK)]),
+                head_pieces=[cap]),
+            # His thumbs in his belt.
+            C.Stance(hands={"r": C.Hand(at=(-8.4, -2.0, 6.4), pole=(-1.0, -0.2, -0.3), mode="fist"), "l": C.Hand(at=(8.4, -2.0, 6.4), pole=(1.0, -0.2, -0.3), mode="fist")},
+                     stagger=2.0))
     _meta("craig", "Craig", ["hub", "peaceful", "cryptography_crew", "cracker"],
           "Craig is the password-cracker role sometimes added to cryptographic casts. He is not a specific person: his ordinary name hides a "
           "specialist who attacks weak secrets by guessing, searching, and exploiting what users thought nobody would try.",
@@ -435,13 +434,15 @@ def _craig() -> None:
           "around reused patterns than around genuinely random secrets.",
           ["I'm Craig.", "Most secrets are shorter than their owners think.", "I only need the guess you reused."])
 
+    return build_round
+
 
 # =============================================================================
 # Eve: the eavesdropper. She changes nothing. She listens.
 # =============================================================================
 
 
-def _eve() -> None:
+def _eve():
     # A slight young woman: narrow, soft in the face, her hood up and her
     # long dark hair out of the front of it.
     p = _person("eve", 168.0, woman=True)
@@ -589,73 +590,80 @@ def _eve() -> None:
 
     p.effects = effects
 
-    # ---- In the round: her hood up round her face, her cloak behind her,
-    # the lock of hair in front of her near shoulder, the belt and strap of
-    # her dress; her head in the hood from the side drawn by the cast's
-    # makers.
-    def side_hood_shape(d) -> None:
-        K.oval(d, K.at(-2.0, -3.6), 10.8, 10.6, WHITE)
-        K.poly(d, [K.at(-9.6, -8.0), K.at(-14.4, -2.0), K.at(-10.4, 6.6), K.at(-4.0, 9.4), K.at(2.4, 8.4)], WHITE)
+    def build_round():
+        import numpy as np
 
-    def side_hood(d) -> None:
-        K.poly(d, [K.at(20.0, -8.8), K.at(9.4, -8.8), K.at(5.4, -9.6), K.at(2.0, -8.2), K.at(0.0, -5.0), K.at(-0.6, 0.0), K.at(0.0, 5.0), K.at(1.6, 9.6),
-                   K.at(3.6, 20.0), K.at(-20.0, 20.0), K.at(-20.0, -26.0), K.at(20.0, -26.0)], CLOAK)
-        K.line(d, [K.at(9.4, -9.0), K.at(5.2, -9.8), K.at(1.8, -8.2), K.at(-0.2, -5.0), K.at(-0.8, 0.0), K.at(-0.2, 5.0), K.at(1.4, 9.6)], DRESS_LIGHT, 1.0)
-        K.line(d, [K.at(-9.6, -6.0), K.at(-11.6, -2.0), K.at(-9.2, 4.6)], CLOAK_DARK, 0.7)
-        K.poly(d, [K.at(2.0, -8.0), K.at(9.4, -8.6), K.at(10.4, -4.0), K.at(7.8, -6.6), K.at(4.4, -6.0), K.at(1.6, -2.0), K.at(0.8, 4.6), K.at(0.0, 0.0),
-                   K.at(0.4, -5.0)], HAIR)
-        K.line(d, [K.at(5.4, -8.2), K.at(2.4, -5.0), K.at(1.0, 1.0)], HAIR_LIGHT, 0.5)
+        from . import _person_round as O
+        from . import _round_cast as C
+        from . import _round_wear as W
 
-    side_head = R.make_head(K, ("eve_side",), *skin, skull=(0.0, -2.2, 8.6, 8.6), jaw=(3.2, 3.4, 5.6, 6.4), nose=((8.0, 1.0), (9.4, 3.0), (9.0, 3.8), (8.0, 4.0)),
-                            ear=None, shape=side_hood_shape, under=side_hood, far_shade=False)
-    side_eyes = R.make_eyes(K, (6.6, -0.2), None, ink=INK, white=None, lid=INK, size=0.9)
-    side_brows = R.make_brows(K, [(4.6, -3.8), (6.6, -4.4), (8.4, -4.0)], None, HAIR, 0.7)
-    side_mouth = R.make_mouth(K, (7.8, 6.8), (140, 60, 76, 255), wide=0.5, lips=(206, 112, 124, 255))
-    hood_3d = ((0.0, -3.4, -2.2), (10.2, 10.8, 9.4))
-    edge = O.curve([O.on_ellipsoid(*hood_3d, sx * 52.0, v, 0.3)[0] for sx, v in [(-1.0, 9.0), (-1.0, 4.0), (-1.0, -2.0), (-1.0, -7.0), (-0.5, -10.4), (0.0, -11.2),
-                                                                                (0.5, -10.4), (1.0, -7.0), (1.0, -2.0), (1.0, 4.0), (1.0, 9.0)]], DRESS_LIGHT, 1.0)
-    cloak_3d = W.Cloak(rings=[O.Ring(top + 1.0, 0.0, -0.6, 5.0, 4.4), O.Ring(top + 6.0, 0.0, -1.0, 9.6, 7.6), O.Ring(-10.0, 0.0, -1.4, 10.0, 8.0),
-                              O.Ring(30.0, 0.0, -2.0, 12.4, 9.6)],
-                       garment=W.Garment(CLOAK, CLOAK_DARK, radius=10.0, features=[W.Down(160.0, top + 8.0, 28.0, CLOAK_DARK), W.Down(-160.0, top + 8.0, 28.0, CLOAK_DARK)]),
-                       turns=(115.0, 245.0))
-    lock_3d = W.Mane([(-6.4, 7.0, -0.6), (-7.0, 12.0, 1.2), (-7.4, 17.0, 2.4), (-7.4, 22.0, 2.8)], 3.6, HAIR, HAIR_LIGHT, lead=0.5)
-    # Her head from the front in the round: the hood as far back on her head
-    # as her side views have it (Jon, 2026-10-25, of Furrier's hood and then
-    # of hers: from the front it hid too much of the face). Her front rows
-    # keep their own hood.
-    def round_front_hood(d) -> None:
-        K.poly(d, [K.at(-20.0, -26.0), K.at(20.0, -26.0), K.at(20.0, 20.0), K.at(-20.0, 20.0)], CLOAK)
-        for sx in (-1.0, 1.0):
-            K.poly(d, [K.at(8.6 * sx, -11.0), K.at(11.0 * sx, -3.0), K.at(9.6 * sx, 9.6), K.at(8.6 * sx, 9.6)], CLOAK_DARK)
-        K.oval(d, K.at(0.0, 0.4), 7.6, 9.8, skin[0])
-        ring = [K.at(7.8 * math.cos(math.radians(a)), 0.4 + 10.0 * math.sin(math.radians(a))) for a in range(-190, 11, 10)]
-        K.line(d, ring, DRESS_LIGHT, 1.0)
-        for sx in (-1.0, 1.0):
-            K.poly(d, [K.at(x * 1.15 * sx, y - 1.4) for x, y in ((0.0, -7.6), (4.6, -6.4), (6.2, -1.0), (5.8, 7.0), (4.4, 2.0), (3.4, -3.6), (0.6, -5.0))], HAIR)
-            K.line(d, [K.at(3.4 * sx, -7.4), K.at(5.8 * sx, -2.4), K.at(6.0 * sx, 5.0)], HAIR_LIGHT, 0.5)
+        # ---- In the round: her hood up round her face, her cloak behind her,
+        # the lock of hair in front of her near shoulder, the belt and strap of
+        # her dress; her head in the hood from the side drawn by the cast's
+        # makers.
+        def side_hood_shape(d) -> None:
+            K.oval(d, K.at(-2.0, -3.6), 10.8, 10.6, WHITE)
+            K.poly(d, [K.at(-9.6, -8.0), K.at(-14.4, -2.0), K.at(-10.4, 6.6), K.at(-4.0, 9.4), K.at(2.4, 8.4)], WHITE)
 
-    round_front = R.front_face(
-        R.make_front_head(K, ("eve_round",), skin[0], skin[2], wide=7.4, jaw=5.8, chin=3.4, shape=front_hood_shape, hair=round_front_hood, face=front_nose),
-        R.make_front_eyes(K, ("eve",), white=None, ink=INK, spread=3.0, y=-0.2, size=0.9, lash=0.5), R.make_front_brows(K, ("eve",), HAIR, spread=3.0, y=-3.4, width=0.7),
-        R.make_front_mouth(K, ("eve",), y=7.4, colour=(140, 60, 76, 255), lips=(206, 112, 124, 255), wide=0.7))
+        def side_hood(d) -> None:
+            K.poly(d, [K.at(20.0, -8.8), K.at(9.4, -8.8), K.at(5.4, -9.6), K.at(2.0, -8.2), K.at(0.0, -5.0), K.at(-0.6, 0.0), K.at(0.0, 5.0), K.at(1.6, 9.6),
+                       K.at(3.6, 20.0), K.at(-20.0, 20.0), K.at(-20.0, -26.0), K.at(20.0, -26.0)], CLOAK)
+            K.line(d, [K.at(9.4, -9.0), K.at(5.2, -9.8), K.at(1.8, -8.2), K.at(-0.2, -5.0), K.at(-0.8, 0.0), K.at(-0.2, 5.0), K.at(1.4, 9.6)], DRESS_LIGHT, 1.0)
+            K.line(d, [K.at(-9.6, -6.0), K.at(-11.6, -2.0), K.at(-9.2, 4.6)], CLOAK_DARK, 0.7)
+            K.poly(d, [K.at(2.0, -8.0), K.at(9.4, -8.6), K.at(10.4, -4.0), K.at(7.8, -6.6), K.at(4.4, -6.0), K.at(1.6, -2.0), K.at(0.8, 4.6), K.at(0.0, 0.0),
+                       K.at(0.4, -5.0)], HAIR)
+            K.line(d, [K.at(5.4, -8.2), K.at(2.4, -5.0), K.at(1.0, 1.0)], HAIR_LIGHT, 0.5)
 
-    ROUNDS["eve"] = C.Round(
-        "Eve", C.PersonBody(p, back_layers=("back",), mirror=("head",),
-                            heads={"front": round_front, "side": lambda pose: [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"), (side_brows(R.brow_mood(pose)), "brows"),
-                                                         (side_mouth(str(pose["mouth"])), "mouth")]}),
-        C.Look(
-            # The hood: all of her head but her face, and a soft point behind.
-            C.auto_head(p, head, eyes, hair=lambda u, v: ~((np.abs(u) < 50.0) & (v > -8.6)), hair_colour=CLOAK, hair_shade=CLOAK_DARK,
-                        volumes=[hood_3d, ((0.0, -4.0, -9.6), (4.4, 5.0, 4.4))], lines=[edge]),
-            C.auto_trunk(p, [W.Band(-14.6, -11.6, DRESS_DARK), W.Dot(0.0, -13.0, 1.4, GOLD), W.Dot(0.0, top + 3.0, 1.4, GOLD),
-                             W.Path([(-40.0, top + 5.0), (0.0, -14.0), (40.0, -6.0)], STRAP, 0.75), W.Down(-25.0, -4.0, 30.0, DRESS_DARK, spread=8.0),
-                             W.Down(0.0, -4.0, 30.0, DRESS_DARK), W.Down(25.0, -4.0, 30.0, DRESS_DARK, spread=8.0), W.Band(31.0, 36.0, DRESS_LIGHT)]),
-            back_pieces=[cloak_3d], pieces=[("lock", lock_3d)]),
-        # She listens: her near hand at her ear, as she stands in her idle
-        # row (what she is); the other holds her elbow.
-        C.Stance(hands={"r": C.Hand(at=(-10.2, -46.4, -0.6), pole=(-1.0, 0.3, 0.3), mode="flat"),
-                        "l": C.Hand(at=(-2.0, -12.0, 7.0), pole=(1.0, 0.4, -0.4), mode="soft")},
-                 stagger=1.6))
+        side_head = R.make_head(K, ("eve_side",), *skin, skull=(0.0, -2.2, 8.6, 8.6), jaw=(3.2, 3.4, 5.6, 6.4), nose=((8.0, 1.0), (9.4, 3.0), (9.0, 3.8), (8.0, 4.0)),
+                                ear=None, shape=side_hood_shape, under=side_hood, far_shade=False)
+        side_eyes = R.make_eyes(K, (6.6, -0.2), None, ink=INK, white=None, lid=INK, size=0.9)
+        side_brows = R.make_brows(K, [(4.6, -3.8), (6.6, -4.4), (8.4, -4.0)], None, HAIR, 0.7)
+        side_mouth = R.make_mouth(K, (7.8, 6.8), (140, 60, 76, 255), wide=0.5, lips=(206, 112, 124, 255))
+        hood_3d = ((0.0, -3.4, -2.2), (10.2, 10.8, 9.4))
+        edge = O.curve([O.on_ellipsoid(*hood_3d, sx * 52.0, v, 0.3)[0] for sx, v in [(-1.0, 9.0), (-1.0, 4.0), (-1.0, -2.0), (-1.0, -7.0), (-0.5, -10.4), (0.0, -11.2),
+                                                                                    (0.5, -10.4), (1.0, -7.0), (1.0, -2.0), (1.0, 4.0), (1.0, 9.0)]], DRESS_LIGHT, 1.0)
+        cloak_3d = W.Cloak(rings=[O.Ring(top + 1.0, 0.0, -0.6, 5.0, 4.4), O.Ring(top + 6.0, 0.0, -1.0, 9.6, 7.6), O.Ring(-10.0, 0.0, -1.4, 10.0, 8.0),
+                                  O.Ring(30.0, 0.0, -2.0, 12.4, 9.6)],
+                           garment=W.Garment(CLOAK, CLOAK_DARK, radius=10.0, features=[W.Down(160.0, top + 8.0, 28.0, CLOAK_DARK), W.Down(-160.0, top + 8.0, 28.0, CLOAK_DARK)]),
+                           turns=(115.0, 245.0))
+        lock_3d = W.Mane([(-6.4, 7.0, -0.6), (-7.0, 12.0, 1.2), (-7.4, 17.0, 2.4), (-7.4, 22.0, 2.8)], 3.6, HAIR, HAIR_LIGHT, lead=0.5)
+        # Her head from the front in the round: the hood as far back on her head
+        # as her side views have it (Jon, 2026-10-25, of Furrier's hood and then
+        # of hers: from the front it hid too much of the face). Her front rows
+        # keep their own hood.
+        def round_front_hood(d) -> None:
+            K.poly(d, [K.at(-20.0, -26.0), K.at(20.0, -26.0), K.at(20.0, 20.0), K.at(-20.0, 20.0)], CLOAK)
+            for sx in (-1.0, 1.0):
+                K.poly(d, [K.at(8.6 * sx, -11.0), K.at(11.0 * sx, -3.0), K.at(9.6 * sx, 9.6), K.at(8.6 * sx, 9.6)], CLOAK_DARK)
+            K.oval(d, K.at(0.0, 0.4), 7.6, 9.8, skin[0])
+            ring = [K.at(7.8 * math.cos(math.radians(a)), 0.4 + 10.0 * math.sin(math.radians(a))) for a in range(-190, 11, 10)]
+            K.line(d, ring, DRESS_LIGHT, 1.0)
+            for sx in (-1.0, 1.0):
+                K.poly(d, [K.at(x * 1.15 * sx, y - 1.4) for x, y in ((0.0, -7.6), (4.6, -6.4), (6.2, -1.0), (5.8, 7.0), (4.4, 2.0), (3.4, -3.6), (0.6, -5.0))], HAIR)
+                K.line(d, [K.at(3.4 * sx, -7.4), K.at(5.8 * sx, -2.4), K.at(6.0 * sx, 5.0)], HAIR_LIGHT, 0.5)
+
+        round_front = R.front_face(
+            R.make_front_head(K, ("eve_round",), skin[0], skin[2], wide=7.4, jaw=5.8, chin=3.4, shape=front_hood_shape, hair=round_front_hood, face=front_nose),
+            R.make_front_eyes(K, ("eve",), white=None, ink=INK, spread=3.0, y=-0.2, size=0.9, lash=0.5), R.make_front_brows(K, ("eve",), HAIR, spread=3.0, y=-3.4, width=0.7),
+            R.make_front_mouth(K, ("eve",), y=7.4, colour=(140, 60, 76, 255), lips=(206, 112, 124, 255), wide=0.7))
+
+        return C.Round(
+            "Eve", C.PersonBody(p, back_layers=("back",), mirror=("head",),
+                                heads={"front": round_front, "side": lambda pose: [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"), (side_brows(R.brow_mood(pose)), "brows"),
+                                                             (side_mouth(str(pose["mouth"])), "mouth")]}),
+            C.Look(
+                # The hood: all of her head but her face, and a soft point behind.
+                C.auto_head(p, head, eyes, hair=lambda u, v: ~((np.abs(u) < 50.0) & (v > -8.6)), hair_colour=CLOAK, hair_shade=CLOAK_DARK,
+                            volumes=[hood_3d, ((0.0, -4.0, -9.6), (4.4, 5.0, 4.4))], lines=[edge]),
+                C.auto_trunk(p, [W.Band(-14.6, -11.6, DRESS_DARK), W.Dot(0.0, -13.0, 1.4, GOLD), W.Dot(0.0, top + 3.0, 1.4, GOLD),
+                                 W.Path([(-40.0, top + 5.0), (0.0, -14.0), (40.0, -6.0)], STRAP, 0.75), W.Down(-25.0, -4.0, 30.0, DRESS_DARK, spread=8.0),
+                                 W.Down(0.0, -4.0, 30.0, DRESS_DARK), W.Down(25.0, -4.0, 30.0, DRESS_DARK, spread=8.0), W.Band(31.0, 36.0, DRESS_LIGHT)]),
+                back_pieces=[cloak_3d], pieces=[("lock", lock_3d)]),
+            # She listens: her near hand at her ear, as she stands in her idle
+            # row (what she is); the other holds her elbow.
+            C.Stance(hands={"r": C.Hand(at=(-10.2, -46.4, -0.6), pole=(-1.0, 0.3, 0.3), mode="flat"),
+                            "l": C.Hand(at=(-2.0, -12.0, 7.0), pole=(1.0, 0.4, -0.4), mode="soft")},
+                     stagger=1.6))
     _meta("eve", "Eve", ["hub", "peaceful", "cryptography_crew", "eavesdropper"],
           "Eve is the conventional passive eavesdropper in cryptography examples, turned into a quiet character who listens without changing the "
           "channel. Her name comes from eavesdropping, not from a specific historical woman; the characterization should make observation itself "
@@ -665,13 +673,15 @@ def _eve() -> None:
           ["I don't change anything — I only listen.", "A perfect eavesdropper leaves the conversation exactly as loud as she found it.",
            "The whole art of secrecy exists because of people like me."])
 
+    return build_round
+
 
 # =============================================================================
 # Judy: the judge. Stories crack along their seams, and she finds the seam.
 # =============================================================================
 
 
-def _judy() -> None:
+def _judy():
     # A stout woman, not young, short, with a round face: the weight of the
     # court is in how she stands.
     p = _person("judy", 163.0, girth=1.6, woman=True, legs=-2.0)
@@ -821,85 +831,92 @@ def _judy() -> None:
 
     p.effects = effects
 
-    # ---- In the round: her head from the side drawn as the cast draws a
-    # head in the numbers of a profile (the wig and its curls down behind,
-    # one lens and its arm, the second line under her chin); the wig in 3D
-    # as a mass and rolls of curl each side and behind; her robe from the
-    # numbers of her makers, with the red of her office and the lace.
-    def side_wig_shape(d) -> None:
-        K.oval(d, K.at(-2.0, -4.6), 11.0, 9.8, WHITE)
-        for x, y, r in ((-10.0, 2.0, 3.6), (-9.6, 7.2, 3.4), (-8.0, 12.0, 3.2), (-3.6, 11.4, 2.8)):
-            K.oval(d, K.at(x, y), r, r * 0.9, WHITE)
+    def build_round():
+        import numpy as np
 
-    def side_wig(d) -> None:
-        K.poly(d, [K.at(20.0, -8.0), K.at(9.6, -8.0), K.at(5.8, -8.8), K.at(2.2, -7.6), K.at(0.4, -5.0), K.at(-0.4, -1.0), K.at(0.0, 4.0), K.at(0.8, 8.0),
-                   K.at(1.2, 20.0), K.at(-20.0, 20.0), K.at(-20.0, -26.0), K.at(20.0, -26.0)], WIG)
-        for x, y, r in ((-10.0, 2.0, 2.6), (-9.6, 7.2, 2.4), (-8.0, 12.0, 2.2), (-3.8, 11.4, 1.9), (-7.4, -4.0, 2.6), (-3.0, -9.4, 2.4), (2.8, -10.8, 2.2),
-                        (-3.2, 3.0, 2.2)):
-            K.oval(d, K.at(x, y), r, r * 0.85, None, WIG_DARK, 0.6)  # type: ignore[arg-type]
+        from . import _person_round as O
+        from . import _round_cast as C
+        from . import _round_wear as W
 
-    def side_over(d) -> None:
-        K.line(d, [K.at(2.6, 10.6), K.at(5.6, 11.6), K.at(8.4, 10.4)], mix(skin[0], skin[2], 0.5), 0.5)
-        K.line(d, [K.at(3.6, 3.0), K.at(4.8, 6.0)], mix(skin[0], skin[2], 0.45), 0.5)
-        K.oval(d, K.at(1.4, 6.0), 0.9, 1.1, GOLD)
+        # ---- In the round: her head from the side drawn as the cast draws a
+        # head in the numbers of a profile (the wig and its curls down behind,
+        # one lens and its arm, the second line under her chin); the wig in 3D
+        # as a mass and rolls of curl each side and behind; her robe from the
+        # numbers of her makers, with the red of her office and the lace.
+        def side_wig_shape(d) -> None:
+            K.oval(d, K.at(-2.0, -4.6), 11.0, 9.8, WHITE)
+            for x, y, r in ((-10.0, 2.0, 3.6), (-9.6, 7.2, 3.4), (-8.0, 12.0, 3.2), (-3.6, 11.4, 2.8)):
+                K.oval(d, K.at(x, y), r, r * 0.9, WHITE)
 
-    def side_glasses():
-        # One lens and the arm of her glasses back into her wig.
-        def paint(d) -> None:
-            K.rrect(d, K.home[0] + 5.0, K.home[1] - 2.2, K.home[0] + 8.4, K.home[1] + 1.2, 0.8, (236, 244, 250, 120), GOLD_DARK, 0.6)
-            K.line(d, [K.at(5.0, -0.8), K.at(0.2, -1.2)], GOLD_DARK, 0.6)
+        def side_wig(d) -> None:
+            K.poly(d, [K.at(20.0, -8.0), K.at(9.6, -8.0), K.at(5.8, -8.8), K.at(2.2, -7.6), K.at(0.4, -5.0), K.at(-0.4, -1.0), K.at(0.0, 4.0), K.at(0.8, 8.0),
+                       K.at(1.2, 20.0), K.at(-20.0, 20.0), K.at(-20.0, -26.0), K.at(20.0, -26.0)], WIG)
+            for x, y, r in ((-10.0, 2.0, 2.6), (-9.6, 7.2, 2.4), (-8.0, 12.0, 2.2), (-3.8, 11.4, 1.9), (-7.4, -4.0, 2.6), (-3.0, -9.4, 2.4), (2.8, -10.8, 2.2),
+                            (-3.2, 3.0, 2.2)):
+                K.oval(d, K.at(x, y), r, r * 0.85, None, WIG_DARK, 0.6)  # type: ignore[arg-type]
 
-        return K.piece(("judy_side_glasses",), paint)
+        def side_over(d) -> None:
+            K.line(d, [K.at(2.6, 10.6), K.at(5.6, 11.6), K.at(8.4, 10.4)], mix(skin[0], skin[2], 0.5), 0.5)
+            K.line(d, [K.at(3.6, 3.0), K.at(4.8, 6.0)], mix(skin[0], skin[2], 0.45), 0.5)
+            K.oval(d, K.at(1.4, 6.0), 0.9, 1.1, GOLD)
 
-    side_head = R.make_head(K, ("judy_side",), *skin, skull=(0.0, -2.0, 9.2, 8.6), jaw=(3.0, 3.8, 7.0, 6.8), nose=((8.2, 0.6), (10.4, 3.0), (10.2, 4.2), (8.2, 4.4)),
-                            ear=None, shape=side_wig_shape, under=side_wig, over=side_over, far_shade=False)
-    side_eyes = R.make_eyes(K, (6.6, -0.6), None, ink=INK, iris=(64, 38, 30, 255), size=0.9, lash=0.4)
-    side_brows = R.make_brows(K, [(4.6, -4.2), (6.6, -4.8), (8.8, -4.2)], None, (60, 50, 54, 255), 1.0)
-    side_mouth = R.make_mouth(K, (8.0, 7.0), (110, 34, 44, 255), wide=0.6, lips=(168, 54, 62, 255))
+        def side_glasses():
+            # One lens and the arm of her glasses back into her wig.
+            def paint(d) -> None:
+                K.rrect(d, K.home[0] + 5.0, K.home[1] - 2.2, K.home[0] + 8.4, K.home[1] + 1.2, 0.8, (236, 244, 250, 120), GOLD_DARK, 0.6)
+                K.line(d, [K.at(5.0, -0.8), K.at(0.2, -1.2)], GOLD_DARK, 0.6)
 
-    wig_3d = ((0.0, -4.6, -1.4), (10.4, 9.6, 9.8))
-    curls = ([((sx * x, y, -1.0), (r, r * 0.9, r)) for sx in (-1.0, 1.0) for x, y, r in ((9.4, 2.0, 3.6), (9.2, 7.2, 3.4), (8.2, 12.0, 3.2))]
-             + [((x, y, -7.6), (3.6, 3.4, 3.2)) for x, y in ((-5.2, 3.0), (0.4, 2.2), (5.6, 3.4), (-2.6, 9.0), (3.0, 8.4))])
+            return K.piece(("judy_side_glasses",), paint)
 
-    def curl(centre, radii):
-        # The dark ring of a curl, on its outside.
-        out = np.array([centre[0], 0.0, centre[2] + 4.0])
-        out /= np.linalg.norm(out)
-        return O.circle(tuple(np.asarray(centre) + out * 0.8 * radii[0]), tuple(out), radii[0] * 0.55, WIG_DARK, 0.6, slack=1.0)
+        side_head = R.make_head(K, ("judy_side",), *skin, skull=(0.0, -2.0, 9.2, 8.6), jaw=(3.0, 3.8, 7.0, 6.8), nose=((8.2, 0.6), (10.4, 3.0), (10.2, 4.2), (8.2, 4.4)),
+                                ear=None, shape=side_wig_shape, under=side_wig, over=side_over, far_shade=False)
+        side_eyes = R.make_eyes(K, (6.6, -0.6), None, ink=INK, iris=(64, 38, 30, 255), size=0.9, lash=0.4)
+        side_brows = R.make_brows(K, [(4.6, -4.2), (6.6, -4.8), (8.8, -4.2)], None, (60, 50, 54, 255), 1.0)
+        side_mouth = R.make_mouth(K, (8.0, 7.0), (110, 34, 44, 255), wide=0.6, lips=(168, 54, 62, 255))
 
-    # Her head from the front in the round: her glasses over her eyes, as
-    # they are in her three-quarter view (her front rows paint the lenses
-    # under her eyes, so her eyes look dark and wide there).
-    def round_front_face(d) -> None:
-        K.line(d, [K.at(-0.3, 1.0), K.at(-1.4, 3.6), K.at(0.0, 4.4), K.at(1.4, 3.6)], skin[2], 0.6)
-        K.line(d, [K.at(-3.6, 11.0), K.at(0.0, 11.8), K.at(3.6, 11.0)], mix(skin[0], skin[2], 0.5), 0.5)
+        wig_3d = ((0.0, -4.6, -1.4), (10.4, 9.6, 9.8))
+        curls = ([((sx * x, y, -1.0), (r, r * 0.9, r)) for sx in (-1.0, 1.0) for x, y, r in ((9.4, 2.0, 3.6), (9.2, 7.2, 3.4), (8.2, 12.0, 3.2))]
+                 + [((x, y, -7.6), (3.6, 3.4, 3.2)) for x, y in ((-5.2, 3.0), (0.4, 2.2), (5.6, 3.4), (-2.6, 9.0), (3.0, 8.4))])
 
-    def front_glasses():
-        def paint(d) -> None:
-            for sx in (-1.0, 1.0):
-                K.rrect(d, K.home[0] + 3.4 * sx - 2.5, K.home[1] - 2.4, K.home[0] + 3.4 * sx + 2.5, K.home[1] + 1.0, 0.8, (236, 244, 250, 120), GOLD_DARK, 0.6)
-            K.line(d, [K.at(-0.9, -1.0), K.at(0.9, -1.0)], GOLD_DARK, 0.6)
+        def curl(centre, radii):
+            # The dark ring of a curl, on its outside.
+            out = np.array([centre[0], 0.0, centre[2] + 4.0])
+            out /= np.linalg.norm(out)
+            return O.circle(tuple(np.asarray(centre) + out * 0.8 * radii[0]), tuple(out), radii[0] * 0.55, WIG_DARK, 0.6, slack=1.0)
 
-        return K.piece(("judy_front_glasses",), paint)
+        # Her head from the front in the round: her glasses over her eyes, as
+        # they are in her three-quarter view (her front rows paint the lenses
+        # under her eyes, so her eyes look dark and wide there).
+        def round_front_face(d) -> None:
+            K.line(d, [K.at(-0.3, 1.0), K.at(-1.4, 3.6), K.at(0.0, 4.4), K.at(1.4, 3.6)], skin[2], 0.6)
+            K.line(d, [K.at(-3.6, 11.0), K.at(0.0, 11.8), K.at(3.6, 11.0)], mix(skin[0], skin[2], 0.5), 0.5)
 
-    round_front = R.front_face(
-        R.make_front_head(K, ("judy_round",), skin[0], skin[2], wide=8.0, jaw=7.2, chin=3.4, shape=front_wig_shape, hair=front_wig, face=round_front_face),
-        R.make_front_eyes(K, ("judy",), ink=INK, iris=(64, 38, 30, 255), spread=3.4, y=-0.8, size=0.85, lash=0.4),
-        R.make_front_brows(K, ("judy",), (60, 50, 54, 255), spread=3.4, y=-4.2, width=1.0),
-        R.make_front_mouth(K, ("judy",), y=7.6, colour=(110, 34, 44, 255), lips=(168, 54, 62, 255), wide=0.85), extra=[(front_glasses, "glasses")])
+        def front_glasses():
+            def paint(d) -> None:
+                for sx in (-1.0, 1.0):
+                    K.rrect(d, K.home[0] + 3.4 * sx - 2.5, K.home[1] - 2.4, K.home[0] + 3.4 * sx + 2.5, K.home[1] + 1.0, 0.8, (236, 244, 250, 120), GOLD_DARK, 0.6)
+                K.line(d, [K.at(-0.9, -1.0), K.at(0.9, -1.0)], GOLD_DARK, 0.6)
 
-    ROUNDS["judy"] = C.Round(
-        "Judy", C.PersonBody(p, heads={"front": round_front, "side": lambda pose: [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"),
-                                                             (side_brows(R.brow_mood(pose)), "brows"), (side_mouth(str(pose["mouth"])), "mouth"),
-                                                             (side_glasses(), "glasses")]}),
-        C.Look(
-            C.auto_head(p, head, eyes, hair=lambda u, v: (v < -7.6 + 1.6 * np.clip(np.abs(u) / 60.0, 0.0, 1.0)) | (np.abs(u) > 58.0),
-                        hair_colour=WIG, hair_shade=WIG_DARK, volumes=[wig_3d] + curls, lines=[curl(c, r) for c, r in curls]),
-            C.auto_trunk(p, [W.Strip(27.0, top + 1.0, hem + 4.0, 1.6, STOLE, flare=0.9), W.Strip(-27.0, top + 1.0, hem + 4.0, 1.6, STOLE, flare=0.9),
-                             W.Strip(0.0, top - 1.0, top + 13.0, 3.6, LACE, flare=-3.6), W.Down(60.0, 2.0, hem - 4.0, ROBE_LIGHT),
-                             W.Down(-60.0, 2.0, hem - 4.0, ROBE_LIGHT), W.Down(180.0, top + 4.0, hem, ROBE_DARK)])),
-        # Her hands one on the other, in front of her.
-        C.Stance(hands={"r": C.Hand(l=-1.0, pole=(-0.8, 0.2, -0.6)), "l": C.Hand(l=2.0, pole=(0.8, 0.2, -0.6))}, stagger=1.4))
+            return K.piece(("judy_front_glasses",), paint)
+
+        round_front = R.front_face(
+            R.make_front_head(K, ("judy_round",), skin[0], skin[2], wide=8.0, jaw=7.2, chin=3.4, shape=front_wig_shape, hair=front_wig, face=round_front_face),
+            R.make_front_eyes(K, ("judy",), ink=INK, iris=(64, 38, 30, 255), spread=3.4, y=-0.8, size=0.85, lash=0.4),
+            R.make_front_brows(K, ("judy",), (60, 50, 54, 255), spread=3.4, y=-4.2, width=1.0),
+            R.make_front_mouth(K, ("judy",), y=7.6, colour=(110, 34, 44, 255), lips=(168, 54, 62, 255), wide=0.85), extra=[(front_glasses, "glasses")])
+
+        return C.Round(
+            "Judy", C.PersonBody(p, heads={"front": round_front, "side": lambda pose: [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"),
+                                                                 (side_brows(R.brow_mood(pose)), "brows"), (side_mouth(str(pose["mouth"])), "mouth"),
+                                                                 (side_glasses(), "glasses")]}),
+            C.Look(
+                C.auto_head(p, head, eyes, hair=lambda u, v: (v < -7.6 + 1.6 * np.clip(np.abs(u) / 60.0, 0.0, 1.0)) | (np.abs(u) > 58.0),
+                            hair_colour=WIG, hair_shade=WIG_DARK, volumes=[wig_3d] + curls, lines=[curl(c, r) for c, r in curls]),
+                C.auto_trunk(p, [W.Strip(27.0, top + 1.0, hem + 4.0, 1.6, STOLE, flare=0.9), W.Strip(-27.0, top + 1.0, hem + 4.0, 1.6, STOLE, flare=0.9),
+                                 W.Strip(0.0, top - 1.0, top + 13.0, 3.6, LACE, flare=-3.6), W.Down(60.0, 2.0, hem - 4.0, ROBE_LIGHT),
+                                 W.Down(-60.0, 2.0, hem - 4.0, ROBE_LIGHT), W.Down(180.0, top + 4.0, hem, ROBE_DARK)])),
+            # Her hands one on the other, in front of her.
+            C.Stance(hands={"r": C.Hand(l=-1.0, pole=(-0.8, 0.2, -0.6)), "l": C.Hand(l=2.0, pole=(0.8, 0.2, -0.6))}, stagger=1.4))
 
     _meta("judy", "Judy", ["hub", "peaceful", "cryptography_crew", "judge"],
           "Judy is the judge or adjudicator role used in cryptographic protocol stories. She personifies the neutral party asked to decide which "
@@ -908,13 +925,15 @@ def _judy() -> None:
           "and force stories to expose the seams where they fail to agree.",
           ["Someone has to decide who's telling the truth.", "Stories crack along their seams.", "That's the difference between a judge and a critic."])
 
+    return build_round
+
 
 # =============================================================================
 # Mallory: the one in the middle. Eve listens. Mallory edits.
 # =============================================================================
 
 
-def _mallory() -> None:
+def _mallory():
     # A tall, lean woman, and she is the villain of the crew: hard in the
     # face, plain in her dress. Jon, 2026-10-13: "very light lashes and no
     # lips. Just modest curves. She's a baddy." and "Not a Femme Fatale."
@@ -1138,107 +1157,114 @@ def _mallory() -> None:
 
     p.effects = effects
 
-    # ---- In the round. The listening piece is at her right ear only, so her
-    # head is not the same on both sides: her left three-quarter view and her
-    # left side are her head without it, and her coat (straps, pouch, the
-    # lining at the far side) is not mirrored. Her head from the side is
-    # drawn as the cast draws a head in the numbers of a profile; her braid
-    # hangs through 3D points, drawn as her own braid is.
-    def no_piece(d) -> None:
-        K.line(d, [K.at(0.4, 2.6), K.at(2.4, 6.4)], mix(skin[0], skin[2], 0.5), 0.5)
+    def build_round():
+        import numpy as np
 
-    left_head = R.make_head(K, ("mallory_left",), *skin, skull=(0.0, -2.4, 7.6, 8.8), jaw=(2.6, 4.0, 5.0, 7.2),
-                            nose=((7.2, 0.8), (8.6, 3.0), (8.2, 3.8), (7.2, 4.0)), ear=None, shape=hair_shape, under=hair, over=no_piece)
-    brows = R.make_brows(K, [(-0.8, -4.2), (1.8, -4.4), (4.6, -3.2)], [(5.8, -3.4), (7.2, -4.4), (8.6, -4.2)], (92, 40, 38, 255), 0.9)
-    mouth = R.make_mouth(K, (5.6, 7.6), (120, 52, 56, 255), wide=0.8)
+        from . import _person_round as O
+        from . import _round_cast as C
+        from . import _round_wear as W
 
-    def side_hair_shape(d) -> None:
-        K.oval(d, K.at(-1.6, -4.4), 9.6, 8.6, WHITE)
-        K.poly(d, [K.at(-6.4, -9.0), K.at(-2.4, -14.6), K.at(7.6, -14.0), K.at(9.8, -10.0), K.at(6.4, -8.0)], WHITE)
+        # ---- In the round. The listening piece is at her right ear only, so her
+        # head is not the same on both sides: her left three-quarter view and her
+        # left side are her head without it, and her coat (straps, pouch, the
+        # lining at the far side) is not mirrored. Her head from the side is
+        # drawn as the cast draws a head in the numbers of a profile; her braid
+        # hangs through 3D points, drawn as her own braid is.
+        def no_piece(d) -> None:
+            K.line(d, [K.at(0.4, 2.6), K.at(2.4, 6.4)], mix(skin[0], skin[2], 0.5), 0.5)
 
-    def side_hair(d) -> None:
-        K.poly(d, [K.at(20.0, -9.6), K.at(8.2, -9.6), K.at(4.4, -8.0), K.at(1.6, -5.6), K.at(0.6, -3.4), K.at(-0.6, -1.6), K.at(-3.0, -1.4), K.at(-3.6, 3.4),
-                   K.at(-2.4, 4.6), K.at(-2.0, 6.6), K.at(-20.0, 6.6), K.at(-20.0, -26.0), K.at(20.0, -26.0)], HAIR)
-        for strand in ([(7.0, -10.4), (0.4, -8.6), (-6.4, -3.6)], [(3.4, -11.8), (-3.6, -9.6), (-8.0, -4.0)], [(-5.0, -1.0), (-7.4, 1.6)]):
-            K.line(d, [K.at(x, y) for x, y in strand], HAIR_DARK, 0.6)
+        left_head = R.make_head(K, ("mallory_left",), *skin, skull=(0.0, -2.4, 7.6, 8.8), jaw=(2.6, 4.0, 5.0, 7.2),
+                                nose=((7.2, 0.8), (8.6, 3.0), (8.2, 3.8), (7.2, 4.0)), ear=None, shape=hair_shape, under=hair, over=no_piece)
+        brows = R.make_brows(K, [(-0.8, -4.2), (1.8, -4.4), (4.6, -3.2)], [(5.8, -3.4), (7.2, -4.4), (8.6, -4.2)], (92, 40, 38, 255), 0.9)
+        mouth = R.make_mouth(K, (5.6, 7.6), (120, 52, 56, 255), wide=0.8)
 
-    def side_piece(d) -> None:
-        K.line(d, [K.at(3.0, 2.6), K.at(4.6, 6.4)], mix(skin[0], skin[2], 0.5), 0.5)
-        K.line(d, [K.at(-1.4, 1.8), K.at(3.0, 5.8), K.at(5.8, 6.6)], STEEL, 0.8)
-        K.oval(d, K.at(-1.6, 1.0), 2.5, 2.9, BRASS, OUTLINE, 0.6)
-        K.oval(d, K.at(-1.6, 1.0), 1.1, 1.3, BRASS_DARK)
-        K.line(d, [K.at(-2.4, -1.8), K.at(-1.2, -6.4)], STEEL, 0.8)
+        def side_hair_shape(d) -> None:
+            K.oval(d, K.at(-1.6, -4.4), 9.6, 8.6, WHITE)
+            K.poly(d, [K.at(-6.4, -9.0), K.at(-2.4, -14.6), K.at(7.6, -14.0), K.at(9.8, -10.0), K.at(6.4, -8.0)], WHITE)
 
-    def side_bare(d) -> None:
-        K.line(d, [K.at(3.0, 2.6), K.at(4.6, 6.4)], mix(skin[0], skin[2], 0.5), 0.5)
+        def side_hair(d) -> None:
+            K.poly(d, [K.at(20.0, -9.6), K.at(8.2, -9.6), K.at(4.4, -8.0), K.at(1.6, -5.6), K.at(0.6, -3.4), K.at(-0.6, -1.6), K.at(-3.0, -1.4), K.at(-3.6, 3.4),
+                       K.at(-2.4, 4.6), K.at(-2.0, 6.6), K.at(-20.0, 6.6), K.at(-20.0, -26.0), K.at(20.0, -26.0)], HAIR)
+            for strand in ([(7.0, -10.4), (0.4, -8.6), (-6.4, -3.6)], [(3.4, -11.8), (-3.6, -9.6), (-8.0, -4.0)], [(-5.0, -1.0), (-7.4, 1.6)]):
+                K.line(d, [K.at(x, y) for x, y in strand], HAIR_DARK, 0.6)
 
-    def side_head(piece: bool):
-        made = R.make_head(K, ("mallory_side", piece), *skin, skull=(0.0, -2.4, 8.6, 8.8), jaw=(3.4, 4.0, 5.6, 7.2),
-                           nose=((8.0, 0.8), (9.4, 3.0), (9.0, 3.8), (8.0, 4.0)), ear=None, shape=side_hair_shape, under=side_hair,
-                           over=side_piece if piece else side_bare, far_shade=False)
-        side_eyes = R.make_eyes(K, (6.2, -0.4), None, ink=INK, iris=(70, 140, 130, 255), size=0.85, lash=0.25)
-        side_brows = R.make_brows(K, [(4.2, -4.0), (6.2, -4.4), (8.4, -3.6)], None, (92, 40, 38, 255), 0.9)
-        side_mouth = R.make_mouth(K, (7.8, 7.6), (120, 52, 56, 255), wide=0.5)
-        return lambda pose: [(made(), "head"), (side_eyes(str(pose["eyes"])), "eyes"), (side_brows(R.brow_mood(pose)), "brows"),
-                             (side_mouth(str(pose["mouth"])), "mouth")]
+        def side_piece(d) -> None:
+            K.line(d, [K.at(3.0, 2.6), K.at(4.6, 6.4)], mix(skin[0], skin[2], 0.5), 0.5)
+            K.line(d, [K.at(-1.4, 1.8), K.at(3.0, 5.8), K.at(5.8, 6.6)], STEEL, 0.8)
+            K.oval(d, K.at(-1.6, 1.0), 2.5, 2.9, BRASS, OUTLINE, 0.6)
+            K.oval(d, K.at(-1.6, 1.0), 1.1, 1.3, BRASS_DARK)
+            K.line(d, [K.at(-2.4, -1.8), K.at(-1.2, -6.4)], STEEL, 0.8)
 
-    def braid_3d(chains):
-        pts_rel = chains[0]
+        def side_bare(d) -> None:
+            K.line(d, [K.at(3.0, 2.6), K.at(4.6, 6.4)], mix(skin[0], skin[2], 0.5), 0.5)
 
-        def paint(d) -> None:
-            pts = [K.at(x, y) for x, y in pts_rel]
-            K.stroke(d, pts, OUTLINE, 5.0 + 2.4)
-            K.stroke(d, pts, HAIR, 5.0)
-            for k in range(1, len(pts), 2):
-                K.oval(d, pts[k], 2.9, 2.9, BRASS_DARK)
-                K.oval(d, pts[k], 2.0, 2.0, BRASS)
-            K.oval(d, pts[-1], 3.2, 3.2, OUTLINE)
-            K.oval(d, pts[-1], 2.2, 2.2, STEEL)
+        def side_head(piece: bool):
+            made = R.make_head(K, ("mallory_side", piece), *skin, skull=(0.0, -2.4, 8.6, 8.8), jaw=(3.4, 4.0, 5.6, 7.2),
+                               nose=((8.0, 0.8), (9.4, 3.0), (9.0, 3.8), (8.0, 4.0)), ear=None, shape=side_hair_shape, under=side_hair,
+                               over=side_piece if piece else side_bare, far_shade=False)
+            side_eyes = R.make_eyes(K, (6.2, -0.4), None, ink=INK, iris=(70, 140, 130, 255), size=0.85, lash=0.25)
+            side_brows = R.make_brows(K, [(4.2, -4.0), (6.2, -4.4), (8.4, -3.6)], None, (92, 40, 38, 255), 0.9)
+            side_mouth = R.make_mouth(K, (7.8, 7.6), (120, 52, 56, 255), wide=0.5)
+            return lambda pose: [(made(), "head"), (side_eyes(str(pose["eyes"])), "eyes"), (side_brows(R.brow_mood(pose)), "brows"),
+                                 (side_mouth(str(pose["mouth"])), "mouth")]
 
-        return K.aligned(("mallory_braid_3d", tuple(tuple(round(c, 1) for c in q) for q in pts_rel)), paint)
+        def braid_3d(chains):
+            pts_rel = chains[0]
 
-    hy = p.b.neck[1] + p.b.head_up[1]
-    # It hangs from the back of her head down her back, on her coat.
-    braid_points = [(0.0, hy - 1.0, -7.4), (0.0, hy + 4.0, -8.6), (0.0, hy + 10.0, -9.2), (0.0, hy + 16.0, -9.4), (0.0, hy + 22.0, -9.4),
-                    (0.0, hy + 28.0, -9.4), (0.0, hy + 33.0, -9.2), (0.0, hy + 38.0, -9.0)]
+            def paint(d) -> None:
+                pts = [K.at(x, y) for x, y in pts_rel]
+                K.stroke(d, pts, OUTLINE, 5.0 + 2.4)
+                K.stroke(d, pts, HAIR, 5.0)
+                for k in range(1, len(pts), 2):
+                    K.oval(d, pts[k], 2.9, 2.9, BRASS_DARK)
+                    K.oval(d, pts[k], 2.0, 2.0, BRASS)
+                K.oval(d, pts[-1], 3.2, 3.2, OUTLINE)
+                K.oval(d, pts[-1], 2.2, 2.2, STEEL)
 
-    class FrontBraid:
-        """Her braid from the front, as her front rows draw it
-        (``front_braid``): out to one side past her shoulder, behind it."""
+            return K.aligned(("mallory_braid_3d", tuple(tuple(round(c, 1) for c in q) for q in pts_rel)), paint)
 
-        def piece(self, K_, J, head_at):
-            def draw(view, far):
-                if abs(O.facing(view)) > 10.0:
-                    return None
-                return front_braid((0.0, 0.0))[0][0], 0.0, False
+        hy = p.b.neck[1] + p.b.head_up[1]
+        # It hangs from the back of her head down her back, on her coat.
+        braid_points = [(0.0, hy - 1.0, -7.4), (0.0, hy + 4.0, -8.6), (0.0, hy + 10.0, -9.2), (0.0, hy + 16.0, -9.4), (0.0, hy + 22.0, -9.4),
+                        (0.0, hy + 28.0, -9.4), (0.0, hy + 33.0, -9.2), (0.0, hy + 38.0, -9.0)]
 
-            return O.Sprite("front_braid", (0.0, 0.0, 0.0), draw, lead=-12.0)
+        class FrontBraid:
+            """Her braid from the front, as her front rows draw it
+            (``front_braid``): out to one side past her shoulder, behind it."""
 
-    radius = 8.0
-    at = lambda x: math.degrees(x / radius)  # noqa: E731
-    ROUNDS["mallory"] = C.Round(
-        "Mallory", C.PersonBody(p, back_layers=("back",), mirror=(),
-                                heads={"left": lambda pose: [(left_head(), "head"), (eyes(str(pose["eyes"])), "eyes"), (brows(R.brow_mood(pose)), "brows"),
-                                                             (mouth(str(pose["mouth"])), "mouth")],
-                                       "side": side_head(True), "side_left": side_head(False)}),
-        C.Look(
-            C.auto_head(p, head, eyes, hair=lambda u, v: (v < -5.6 - 2.0 * np.clip(np.abs(u) / 50.0, 0.0, 1.0)) | ((np.abs(u) > 72.0) & (v < 3.4))
-                        | ((np.abs(u) > 100.0) & (v < 6.6)),
-                        hair_colour=HAIR, hair_shade=HAIR_DARK, volumes=[((0.0, -4.8, -1.0), (8.2, 7.6, 8.4)), ((0.0, -10.4, 2.2), (5.6, 3.8, 6.4))],
-                        lines=[O.curve([O.on_ellipsoid((0.0, -4.8, -1.0), (8.2, 7.6, 8.4), u, v, 0.2)[0] for v in (-11.6, -6.0, -1.0)], HAIR_DARK, 0.6)
-                               for u in (-150.0, -110.0, 110.0, 150.0, 180.0)]
-                        + [O.circle((-8.2, 1.0, -0.4), (-1.0, 0.0, 0.0), 2.4, OUTLINE, 0.6, fill=BRASS, slack=1.4)]),
-            C.auto_trunk(p, [W.Band(top - 1.0, top + 3.4, COAT_DARK), W.Path([(at(-7.0), top + 5.0), (at(7.0), -15.0)], TEAL, 0.85),
-                             W.Path([(at(7.0), top + 5.0), (at(-7.0), -15.0)], BRASS, 0.75), W.Dot(0.0, top + 14.6, 2.0, LINING, ring=OUTLINE),
-                             W.Dot(0.0, top + 14.6, 0.8, BRASS), W.Dot(at(-6.0), top + 9.0, 0.7, STEEL), W.Dot(at(6.0), top + 9.0, 0.7, STEEL),
-                             W.Dot(at(-5.6), -18.0, 0.7, STEEL), W.Dot(at(5.6), -18.0, 0.7, STEEL), W.Band(-14.6, -11.6, (60, 54, 62, 255)),
-                             W.Patch(at(-2.0), at(2.0), -15.4, -10.8, BRASS), W.Patch(at(-7.4), at(-3.6), -11.0, -5.6, (70, 60, 66, 255)),
-                             W.Strip(0.0, -10.6, 26.0, 0.8, LINING, flare=1.8), W.Down(0.0, -10.6, 26.0, LINING_DARK),
-                             W.Down(180.0, top + 4.0, 26.0, COAT_DARK)], radius=radius),
-            back_pieces=[W.Chains("braid", [braid_points], braid_3d, lead=1.0), FrontBraid()]),
-        # Her arms folded.
-        C.Stance(hands={"r": C.Hand(at=(4.0, -20.0, 7.6), pole=(-1.0, 0.2, -0.4), mode="fist"),
-                        "l": C.Hand(at=(-4.0, -19.0, 7.0), pole=(1.0, 0.2, -0.4), mode="fist")}, stagger=1.8))
+            def piece(self, K_, J, head_at):
+                def draw(view, far):
+                    if abs(O.facing(view)) > 10.0:
+                        return None
+                    return front_braid((0.0, 0.0))[0][0], 0.0, False
+
+                return O.Sprite("front_braid", (0.0, 0.0, 0.0), draw, lead=-12.0)
+
+        radius = 8.0
+        at = lambda x: math.degrees(x / radius)  # noqa: E731
+        return C.Round(
+            "Mallory", C.PersonBody(p, back_layers=("back",), mirror=(),
+                                    heads={"left": lambda pose: [(left_head(), "head"), (eyes(str(pose["eyes"])), "eyes"), (brows(R.brow_mood(pose)), "brows"),
+                                                                 (mouth(str(pose["mouth"])), "mouth")],
+                                           "side": side_head(True), "side_left": side_head(False)}),
+            C.Look(
+                C.auto_head(p, head, eyes, hair=lambda u, v: (v < -5.6 - 2.0 * np.clip(np.abs(u) / 50.0, 0.0, 1.0)) | ((np.abs(u) > 72.0) & (v < 3.4))
+                            | ((np.abs(u) > 100.0) & (v < 6.6)),
+                            hair_colour=HAIR, hair_shade=HAIR_DARK, volumes=[((0.0, -4.8, -1.0), (8.2, 7.6, 8.4)), ((0.0, -10.4, 2.2), (5.6, 3.8, 6.4))],
+                            lines=[O.curve([O.on_ellipsoid((0.0, -4.8, -1.0), (8.2, 7.6, 8.4), u, v, 0.2)[0] for v in (-11.6, -6.0, -1.0)], HAIR_DARK, 0.6)
+                                   for u in (-150.0, -110.0, 110.0, 150.0, 180.0)]
+                            + [O.circle((-8.2, 1.0, -0.4), (-1.0, 0.0, 0.0), 2.4, OUTLINE, 0.6, fill=BRASS, slack=1.4)]),
+                C.auto_trunk(p, [W.Band(top - 1.0, top + 3.4, COAT_DARK), W.Path([(at(-7.0), top + 5.0), (at(7.0), -15.0)], TEAL, 0.85),
+                                 W.Path([(at(7.0), top + 5.0), (at(-7.0), -15.0)], BRASS, 0.75), W.Dot(0.0, top + 14.6, 2.0, LINING, ring=OUTLINE),
+                                 W.Dot(0.0, top + 14.6, 0.8, BRASS), W.Dot(at(-6.0), top + 9.0, 0.7, STEEL), W.Dot(at(6.0), top + 9.0, 0.7, STEEL),
+                                 W.Dot(at(-5.6), -18.0, 0.7, STEEL), W.Dot(at(5.6), -18.0, 0.7, STEEL), W.Band(-14.6, -11.6, (60, 54, 62, 255)),
+                                 W.Patch(at(-2.0), at(2.0), -15.4, -10.8, BRASS), W.Patch(at(-7.4), at(-3.6), -11.0, -5.6, (70, 60, 66, 255)),
+                                 W.Strip(0.0, -10.6, 26.0, 0.8, LINING, flare=1.8), W.Down(0.0, -10.6, 26.0, LINING_DARK),
+                                 W.Down(180.0, top + 4.0, 26.0, COAT_DARK)], radius=radius),
+                back_pieces=[W.Chains("braid", [braid_points], braid_3d, lead=1.0), FrontBraid()]),
+            # Her arms folded.
+            C.Stance(hands={"r": C.Hand(at=(4.0, -20.0, 7.6), pole=(-1.0, 0.2, -0.4), mode="fist"),
+                            "l": C.Hand(at=(-4.0, -19.0, 7.0), pole=(1.0, 0.2, -0.4), mode="fist")}, stagger=1.8))
 
     _meta("mallory", "Mallory", ["hub", "peaceful", "cryptography_crew", "attacker"],
           "Mallory is the conventional malicious active attacker in security examples. Unlike Eve, she intercepts, edits, impersonates, and relays; "
@@ -1248,13 +1274,15 @@ def _mallory() -> None:
           ["Eve just listens. I edit.", "I sit between two people who trust each other and quietly become both of them.",
            "People built whole cathedrals of math just to ruin my afternoon."])
 
+    return build_round
+
 
 # =============================================================================
 # Olivia: the oracle. She answers at once and she is right; ask the right thing.
 # =============================================================================
 
 
-def _olivia() -> None:
+def _olivia():
     # A willowy woman, long and narrow, and very still.
     p = _person("olivia", 165.0, woman=True, legs=2.0)
     K, P = p.K, p.P
@@ -1384,40 +1412,47 @@ def _olivia() -> None:
 
     p.effects = effects
 
-    # ---- In the round: her veil over her head and down behind her
-    # shoulders, its gold edge round her face; her long robe with its band,
-    # its three marks and its sash; her hands one in the other in front.
-    def side_veil_shape(d) -> None:
-        K.oval(d, K.at(-2.0, -4.0), 10.2, 9.8, WHITE)
-        K.poly(d, [K.at(-10.4, -6.0), K.at(-13.4, 6.0), K.at(-11.8, 16.0), K.at(-3.8, 14.0), K.at(-0.8, 6.0)], WHITE)
+    def build_round():
+        import numpy as np
 
-    def side_veil(d) -> None:
-        edge = [(9.4, -9.0), (5.4, -9.8), (2.0, -8.0), (0.4, -4.6), (-0.2, 1.0), (0.4, 6.0), (1.4, 9.0)]
-        K.poly(d, [K.at(20.0, -9.0)] + [K.at(x, y) for x, y in edge] + [K.at(1.4, 30.0), K.at(-20.0, 30.0), K.at(-20.0, -26.0), K.at(20.0, -26.0)], VEIL)
-        K.line(d, [K.at(x, y - 0.2) for x, y in edge[:-1]], GOLD, 0.9)
-        for x0, y0, x1, y1 in ((-4.0, -8.0, -8.6, 8.0), (-7.0, 2.0, -9.8, 14.0)):
-            K.line(d, [K.at(x0, y0), K.at(x1, y1)], VEIL_DARK, 0.6)
-        K.poly(d, [K.at(2.6, -8.0), K.at(8.8, -8.6), K.at(5.2, -6.4), K.at(1.4, -5.0)], HAIR)
+        from . import _person_round as O
+        from . import _round_cast as C
+        from . import _round_wear as W
 
-    side_head = R.make_head(K, ("olivia_side",), *skin, skull=(0.0, -2.4, 8.4, 8.8), jaw=(3.4, 3.8, 5.4, 7.2),
-                            nose=((8.0, 0.6), (9.6, 3.2), (9.2, 4.0), (8.0, 4.2)), ear=None, shape=side_veil_shape, under=side_veil, far_shade=False)
-    side_eyes = R.make_eyes(K, (6.4, -0.2), None, ink=INK, iris=(110, 96, 170, 255), size=0.9, lash=0.8)
-    side_brows = R.make_brows(K, [(4.4, -3.8), (6.4, -4.6), (8.4, -4.2)], None, HAIR, 0.7)
-    side_mouth = R.make_mouth(K, (7.8, 7.4), (140, 76, 96, 255), wide=0.5, lips=(190, 124, 150, 255))
-    veil_3d = ((0.0, -3.4, -1.8), (9.6, 10.4, 9.0))
-    ROUNDS["olivia"] = C.Round(
-        "Olivia", C.PersonBody(p, heads={"side": lambda pose: [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"),
-                                                               (side_brows(R.brow_mood(pose)), "brows"), (side_mouth(str(pose["mouth"])), "mouth")]}),
-        C.Look(
-            C.auto_head(p, head, eyes, hair=lambda u, v: ~((np.abs(u) < 50.0) & (v > -8.6)), hair_colour=VEIL, hair_shade=VEIL_DARK, volumes=[veil_3d],
-                        lines=[O.curve([O.on_ellipsoid(*veil_3d, u, -8.0 + 16.0 * max(0.0, (abs(u) - 40.0) / 20.0) if abs(u) > 40.0 else -9.2, 0.3)[0]
-                                        for u in np.linspace(-58.0, 58.0, 13)], GOLD, 0.9)]),
-            C.auto_trunk(p, [W.Strip(0.0, top, hem + 2.0, 2.2, ROBE_LIGHT, flare=1.2)] + [W.Dot(0.0, y, 1.2, SASH) for y in (-24.0, -10.0, -2.0)]
-                         + [W.Band(-17.4, -15.0, SASH), W.Down(35.0, 0.0, hem - 2.0, ROBE_DARK, spread=10.0), W.Down(-35.0, 0.0, hem - 2.0, ROBE_DARK, spread=10.0),
-                            W.Down(180.0, -14.0, hem - 2.0, ROBE_DARK)]),
-            back_pieces=[W.Mane([(0.0, 3.0, -8.6), (0.0, 8.0, -9.4), (0.0, 12.0, -9.8), (0.0, 16.0, -9.6)], 5.0, VEIL, VEIL_DARK, back_width=15.0)]),
-        C.Stance(hands={"r": C.Hand(at=(-1.0, 0.0, 8.0), pole=(-0.6, 0.3, -0.6), mode="flat"), "l": C.Hand(at=(1.6, 1.4, 7.6), pole=(0.6, 0.3, -0.6))},
-                 stagger=1.2))
+        # ---- In the round: her veil over her head and down behind her
+        # shoulders, its gold edge round her face; her long robe with its band,
+        # its three marks and its sash; her hands one in the other in front.
+        def side_veil_shape(d) -> None:
+            K.oval(d, K.at(-2.0, -4.0), 10.2, 9.8, WHITE)
+            K.poly(d, [K.at(-10.4, -6.0), K.at(-13.4, 6.0), K.at(-11.8, 16.0), K.at(-3.8, 14.0), K.at(-0.8, 6.0)], WHITE)
+
+        def side_veil(d) -> None:
+            edge = [(9.4, -9.0), (5.4, -9.8), (2.0, -8.0), (0.4, -4.6), (-0.2, 1.0), (0.4, 6.0), (1.4, 9.0)]
+            K.poly(d, [K.at(20.0, -9.0)] + [K.at(x, y) for x, y in edge] + [K.at(1.4, 30.0), K.at(-20.0, 30.0), K.at(-20.0, -26.0), K.at(20.0, -26.0)], VEIL)
+            K.line(d, [K.at(x, y - 0.2) for x, y in edge[:-1]], GOLD, 0.9)
+            for x0, y0, x1, y1 in ((-4.0, -8.0, -8.6, 8.0), (-7.0, 2.0, -9.8, 14.0)):
+                K.line(d, [K.at(x0, y0), K.at(x1, y1)], VEIL_DARK, 0.6)
+            K.poly(d, [K.at(2.6, -8.0), K.at(8.8, -8.6), K.at(5.2, -6.4), K.at(1.4, -5.0)], HAIR)
+
+        side_head = R.make_head(K, ("olivia_side",), *skin, skull=(0.0, -2.4, 8.4, 8.8), jaw=(3.4, 3.8, 5.4, 7.2),
+                                nose=((8.0, 0.6), (9.6, 3.2), (9.2, 4.0), (8.0, 4.2)), ear=None, shape=side_veil_shape, under=side_veil, far_shade=False)
+        side_eyes = R.make_eyes(K, (6.4, -0.2), None, ink=INK, iris=(110, 96, 170, 255), size=0.9, lash=0.8)
+        side_brows = R.make_brows(K, [(4.4, -3.8), (6.4, -4.6), (8.4, -4.2)], None, HAIR, 0.7)
+        side_mouth = R.make_mouth(K, (7.8, 7.4), (140, 76, 96, 255), wide=0.5, lips=(190, 124, 150, 255))
+        veil_3d = ((0.0, -3.4, -1.8), (9.6, 10.4, 9.0))
+        return C.Round(
+            "Olivia", C.PersonBody(p, heads={"side": lambda pose: [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"),
+                                                                   (side_brows(R.brow_mood(pose)), "brows"), (side_mouth(str(pose["mouth"])), "mouth")]}),
+            C.Look(
+                C.auto_head(p, head, eyes, hair=lambda u, v: ~((np.abs(u) < 50.0) & (v > -8.6)), hair_colour=VEIL, hair_shade=VEIL_DARK, volumes=[veil_3d],
+                            lines=[O.curve([O.on_ellipsoid(*veil_3d, u, -8.0 + 16.0 * max(0.0, (abs(u) - 40.0) / 20.0) if abs(u) > 40.0 else -9.2, 0.3)[0]
+                                            for u in np.linspace(-58.0, 58.0, 13)], GOLD, 0.9)]),
+                C.auto_trunk(p, [W.Strip(0.0, top, hem + 2.0, 2.2, ROBE_LIGHT, flare=1.2)] + [W.Dot(0.0, y, 1.2, SASH) for y in (-24.0, -10.0, -2.0)]
+                             + [W.Band(-17.4, -15.0, SASH), W.Down(35.0, 0.0, hem - 2.0, ROBE_DARK, spread=10.0), W.Down(-35.0, 0.0, hem - 2.0, ROBE_DARK, spread=10.0),
+                                W.Down(180.0, -14.0, hem - 2.0, ROBE_DARK)]),
+                back_pieces=[W.Mane([(0.0, 3.0, -8.6), (0.0, 8.0, -9.4), (0.0, 12.0, -9.8), (0.0, 16.0, -9.6)], 5.0, VEIL, VEIL_DARK, back_width=15.0)]),
+            C.Stance(hands={"r": C.Hand(at=(-1.0, 0.0, 8.0), pole=(-0.6, 0.3, -0.6), mode="flat"), "l": C.Hand(at=(1.6, 1.4, 7.6), pole=(0.6, 0.3, -0.6))},
+                     stagger=1.2))
     _meta("olivia", "Olivia", ["hub", "peaceful", "cryptography_crew", "oracle"],
           "Olivia is the oracle role in cryptographic examples, personified as a character who answers a narrowly defined class of questions "
           "perfectly. The joke is that 'always correct' sounds omniscient until the player notices the exact interface and restrictions around "
@@ -1426,13 +1461,15 @@ def _olivia() -> None:
           "and only within her contract, making question design more important than raw knowledge.",
           ["Ask me anything and I answer instantly, correctly, every time.", "People stop listening right before the important part.", "Define your query."])
 
+    return build_round
+
 
 # =============================================================================
 # Peggy: the prover. She shows that she knows, and not what she knows.
 # =============================================================================
 
 
-def _peggy() -> None:
+def _peggy():
     # A short woman with a round figure, and never still.
     p = _person("peggy", 160.0, girth=0.6, woman=True, legs=-1.0)
     K, P = p.K, p.P
@@ -1579,52 +1616,59 @@ def _peggy() -> None:
 
     p.effects = effects
 
-    # ---- In the round: her bob and her small top hat; her coat cut away at
-    # her waist in front, open on her waistcoat, her shirt and her bow, and
-    # its two tails behind; one hand at her side, one behind her back. Her
-    # coat is her own ``torso``, which keeps no numbers, so its rings are the
-    # numbers of her front coat.
-    def side_hair_shape(d) -> None:
-        K.oval(d, K.at(-1.8, -4.0), 10.0, 9.2, WHITE)
-        K.poly(d, [K.at(-10.4, -4.0), K.at(-11.0, 7.0), K.at(-2.0, 7.6), K.at(0.4, 0.0)], WHITE)
+    def build_round():
+        import numpy as np
 
-    def side_hair(d) -> None:
-        K.poly(d, [K.at(20.0, -8.4), K.at(9.4, -8.4), K.at(7.2, -5.6), K.at(3.2, -5.0), K.at(1.4, -3.0), K.at(0.8, 1.0), K.at(1.0, 7.8), K.at(-20.0, 8.0),
-                   K.at(-20.0, -26.0), K.at(20.0, -26.0)], HAIR)
-        K.line(d, [K.at(4.0, -10.0), K.at(-3.6, -8.6), K.at(-8.2, -2.0), K.at(-8.8, 5.0)], HAIR_LIGHT, 0.7)
+        from . import _person_round as O
+        from . import _round_cast as C
+        from . import _round_wear as W
 
-    side_head = R.make_head(K, ("peggy_side",), *skin, skull=(0.0, -2.0, 9.0, 8.6), jaw=(3.0, 3.6, 6.8, 6.6),
-                            nose=((8.2, 1.0), (9.8, 3.0), (9.4, 3.8), (8.2, 4.0)), ear=None, shape=side_hair_shape, under=side_hair, far_shade=False)
-    side_eyes = R.make_eyes(K, (6.6, -0.2), None, ink=INK, iris=(80, 48, 30, 255), size=0.9, lash=0.6)
-    side_brows = R.make_brows(K, [(4.2, -4.0), (6.4, -4.8), (8.6, -4.2)], None, HAIR, 0.9)
-    side_mouth = R.make_mouth(K, (8.0, 7.0), (130, 40, 56, 255), wide=0.6, lips=(214, 84, 96, 255))
-    crop, bob = ((0.0, -4.0, -1.0), (8.6, 8.2, 8.6)), ((0.0, -0.4, -2.4), (9.4, 7.8, 7.6))
-    coat = W.Trunk(
-        rings=[O.Ring(top - 0.5, 0.0, 0.3, 3.6, 3.0), O.Ring(top + 3.6, 0.0, 0.4, 7.8, 5.8), O.Ring(top + 12.5, 0.0, 1.2, 9.2, 8.4),
-               O.Ring(-12.0, 0.0, 0.4, 7.8, 6.4), O.Ring(0.0, 0.0, 0.0, 9.4, 8.2), O.Ring(8.0, 0.0, 0.0, 9.6, 8.4)],
-        garment=W.Garment(COAT, COAT_DARK, radius=9.2, features=[
-            W.Opening(36.0, VEST, top=top + 1.0), W.Lapels(36.0, top, -16.0, 12.0, COAT_LIGHT, line=COAT_DARK), W.Neckline(top, top + 12.0, 16.0, SHIRT),
-            W.Glow(10.0, top + 3.4, 1.6, 1.4, COAT, both=True), W.Buttons(0.0, -12.0, 0.0, 3, 0.9, GOLD), W.Down(180.0, top + 4.0, 8.0, COAT_DARK),
-            W.Shade()]),
-        shoulder=((-6.0, sy, 0.2), (4.4, 4.8, 4.4)))
-    tails = W.Cloak([O.Ring(0.0, 0.0, 0.0, 8.8, 7.6), O.Ring(8.0, 0.0, -0.4, 9.2, 8.0), O.Ring(25.0, 0.0, -2.0, 9.8, 8.6)],
-                    W.Garment(COAT, COAT_DARK, [W.Down(180.0, 2.0, 25.0, COAT_DARK, width=0.6), W.Shade()], radius=9.0), turns=(118.0, 242.0))
-    hat_3d = W.Hat(
-        crown=[O.Ring(-9.4, 0.0, -1.0, 5.6, 5.0), O.Ring(-18.0, 0.0, -1.2, 5.0, 4.6), O.Ring(-19.8, 0.0, -1.2, 4.8, 4.4), O.Ring(-19.8, 0.0, -1.2, 0.0, 0.0)],
-        brim=[O.Ring(-9.6, 0.0, -1.0, 5.6, 5.0, v=0.0), O.Ring(-9.6, 0.0, -1.0, 8.8, 7.6, droop=-1.6, v=1.0),
-              O.Ring(-8.8, 0.0, -1.0, 8.8, 7.6, droop=-1.6, v=2.0), O.Ring(-9.0, 0.0, -1.0, 5.6, 5.0, v=3.0)],
-        garment=W.Garment(HAT, HAT_DARK, features=[W.Band(-13.4, -10.6, COAT), W.Shade(-0.4)]), under=HAT_DARK)
-    ROUNDS["peggy"] = C.Round(
-        "Peggy", C.PersonBody(p, heads={"side": lambda pose: [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"),
-                                                              (side_brows(R.brow_mood(pose)), "brows"), (side_mouth(str(pose["mouth"])), "mouth"),
-                                                              (hat(), "hat")]}),
-        C.Look(
-            C.auto_head(p, head, eyes, hair=lambda u, v: (v < -5.0) | ((np.abs(u) > 55.0) & (v < 7.6)), hair_colour=HAIR, hair_shade=HAIR_LIGHT,
-                        volumes=[crop, bob],
-                        lines=[O.curve([O.on_ellipsoid(*crop, u + 20.0 * t, -10.0 + 6.0 * t, 0.2)[0] for t in (0.0, 0.5, 1.0)], HAIR_LIGHT, 0.7)
-                               for u in (-150.0, -90.0, 100.0)]),
-            coat, head_pieces=[hat_3d], pieces=[("trunk", tails)]),
-        C.Stance(hands={"r": C.Hand(l=-8.6, pole=(-0.4, 0.0, -1.0)), "l": C.Hand(at=(1.0, -2.0, -9.6), pole=(1.0, 0.2, 0.0))}, stagger=1.8))
+        # ---- In the round: her bob and her small top hat; her coat cut away at
+        # her waist in front, open on her waistcoat, her shirt and her bow, and
+        # its two tails behind; one hand at her side, one behind her back. Her
+        # coat is her own ``torso``, which keeps no numbers, so its rings are the
+        # numbers of her front coat.
+        def side_hair_shape(d) -> None:
+            K.oval(d, K.at(-1.8, -4.0), 10.0, 9.2, WHITE)
+            K.poly(d, [K.at(-10.4, -4.0), K.at(-11.0, 7.0), K.at(-2.0, 7.6), K.at(0.4, 0.0)], WHITE)
+
+        def side_hair(d) -> None:
+            K.poly(d, [K.at(20.0, -8.4), K.at(9.4, -8.4), K.at(7.2, -5.6), K.at(3.2, -5.0), K.at(1.4, -3.0), K.at(0.8, 1.0), K.at(1.0, 7.8), K.at(-20.0, 8.0),
+                       K.at(-20.0, -26.0), K.at(20.0, -26.0)], HAIR)
+            K.line(d, [K.at(4.0, -10.0), K.at(-3.6, -8.6), K.at(-8.2, -2.0), K.at(-8.8, 5.0)], HAIR_LIGHT, 0.7)
+
+        side_head = R.make_head(K, ("peggy_side",), *skin, skull=(0.0, -2.0, 9.0, 8.6), jaw=(3.0, 3.6, 6.8, 6.6),
+                                nose=((8.2, 1.0), (9.8, 3.0), (9.4, 3.8), (8.2, 4.0)), ear=None, shape=side_hair_shape, under=side_hair, far_shade=False)
+        side_eyes = R.make_eyes(K, (6.6, -0.2), None, ink=INK, iris=(80, 48, 30, 255), size=0.9, lash=0.6)
+        side_brows = R.make_brows(K, [(4.2, -4.0), (6.4, -4.8), (8.6, -4.2)], None, HAIR, 0.9)
+        side_mouth = R.make_mouth(K, (8.0, 7.0), (130, 40, 56, 255), wide=0.6, lips=(214, 84, 96, 255))
+        crop, bob = ((0.0, -4.0, -1.0), (8.6, 8.2, 8.6)), ((0.0, -0.4, -2.4), (9.4, 7.8, 7.6))
+        coat = W.Trunk(
+            rings=[O.Ring(top - 0.5, 0.0, 0.3, 3.6, 3.0), O.Ring(top + 3.6, 0.0, 0.4, 7.8, 5.8), O.Ring(top + 12.5, 0.0, 1.2, 9.2, 8.4),
+                   O.Ring(-12.0, 0.0, 0.4, 7.8, 6.4), O.Ring(0.0, 0.0, 0.0, 9.4, 8.2), O.Ring(8.0, 0.0, 0.0, 9.6, 8.4)],
+            garment=W.Garment(COAT, COAT_DARK, radius=9.2, features=[
+                W.Opening(36.0, VEST, top=top + 1.0), W.Lapels(36.0, top, -16.0, 12.0, COAT_LIGHT, line=COAT_DARK), W.Neckline(top, top + 12.0, 16.0, SHIRT),
+                W.Glow(10.0, top + 3.4, 1.6, 1.4, COAT, both=True), W.Buttons(0.0, -12.0, 0.0, 3, 0.9, GOLD), W.Down(180.0, top + 4.0, 8.0, COAT_DARK),
+                W.Shade()]),
+            shoulder=((-6.0, sy, 0.2), (4.4, 4.8, 4.4)))
+        tails = W.Cloak([O.Ring(0.0, 0.0, 0.0, 8.8, 7.6), O.Ring(8.0, 0.0, -0.4, 9.2, 8.0), O.Ring(25.0, 0.0, -2.0, 9.8, 8.6)],
+                        W.Garment(COAT, COAT_DARK, [W.Down(180.0, 2.0, 25.0, COAT_DARK, width=0.6), W.Shade()], radius=9.0), turns=(118.0, 242.0))
+        hat_3d = W.Hat(
+            crown=[O.Ring(-9.4, 0.0, -1.0, 5.6, 5.0), O.Ring(-18.0, 0.0, -1.2, 5.0, 4.6), O.Ring(-19.8, 0.0, -1.2, 4.8, 4.4), O.Ring(-19.8, 0.0, -1.2, 0.0, 0.0)],
+            brim=[O.Ring(-9.6, 0.0, -1.0, 5.6, 5.0, v=0.0), O.Ring(-9.6, 0.0, -1.0, 8.8, 7.6, droop=-1.6, v=1.0),
+                  O.Ring(-8.8, 0.0, -1.0, 8.8, 7.6, droop=-1.6, v=2.0), O.Ring(-9.0, 0.0, -1.0, 5.6, 5.0, v=3.0)],
+            garment=W.Garment(HAT, HAT_DARK, features=[W.Band(-13.4, -10.6, COAT), W.Shade(-0.4)]), under=HAT_DARK)
+        return C.Round(
+            "Peggy", C.PersonBody(p, heads={"side": lambda pose: [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"),
+                                                                  (side_brows(R.brow_mood(pose)), "brows"), (side_mouth(str(pose["mouth"])), "mouth"),
+                                                                  (hat(), "hat")]}),
+            C.Look(
+                C.auto_head(p, head, eyes, hair=lambda u, v: (v < -5.0) | ((np.abs(u) > 55.0) & (v < 7.6)), hair_colour=HAIR, hair_shade=HAIR_LIGHT,
+                            volumes=[crop, bob],
+                            lines=[O.curve([O.on_ellipsoid(*crop, u + 20.0 * t, -10.0 + 6.0 * t, 0.2)[0] for t in (0.0, 0.5, 1.0)], HAIR_LIGHT, 0.7)
+                                   for u in (-150.0, -90.0, 100.0)]),
+                coat, head_pieces=[hat_3d], pieces=[("trunk", tails)]),
+            C.Stance(hands={"r": C.Hand(l=-8.6, pole=(-0.4, 0.0, -1.0)), "l": C.Hand(at=(1.0, -2.0, -9.6), pole=(1.0, 0.2, 0.0))}, stagger=1.8))
     _meta("peggy", "Peggy", ["hub", "peaceful", "cryptography_crew", "prover"],
           "Peggy is the prover in zero-knowledge proof stories. She can convince Victor that she knows a secret without revealing the secret "
           "itself, turning an abstract protocol role into a confident performer whose best demonstrations teach the observer nothing except that "
@@ -1633,13 +1677,15 @@ def _peggy() -> None:
           "withholding the witness, route, password, or mechanism that makes the feat possible.",
           ["I can prove that I know the way without showing you the way.", "You'll learn nothing. That's the guarantee.", "Ask again; the secret stays mine."])
 
+    return build_round
+
 
 # =============================================================================
 # Sybil: one who is many. How many of her did you count?
 # =============================================================================
 
 
-def _sybil() -> None:
+def _sybil():
     # A long-legged woman who stands square, in a short jacket and high trousers.
     p = _person("sybil", 170.0, woman=True, legs=3.0)
     K, P = p.K, p.P
@@ -1776,49 +1822,56 @@ def _sybil() -> None:
 
     p.effects = effects
 
-    # ---- In the round: her head from the side, drawn by the cast's makers in
-    # the numbers of a profile (the full round of her hair, a hoop under her
-    # ear); 3D for the views her art does not draw.
+    def build_round():
+        import numpy as np
 
-    def side_hair_shape(d) -> None:
-        K.oval(d, K.at(-2.6, -6.0), 12.4, 11.6, WHITE)
+        from . import _person_round as O
+        from . import _round_cast as C
+        from . import _round_wear as W
 
-    def side_hair(d) -> None:
-        K.poly(d, [K.at(20.0, -7.6), K.at(9.4, -7.6), K.at(5.8, -8.4), K.at(2.4, -7.0), K.at(0.8, -4.6), K.at(0.6, -1.0), K.at(-1.6, 2.0), K.at(-2.8, 6.0),
-                   K.at(-30.0, 6.0), K.at(-30.0, -30.0), K.at(20.0, -30.0)], HAIR)
-        for k in range(14):
-            a = math.radians(150.0 + k * 17.0)
-            K.oval(d, K.at(-2.6 + 8.6 * math.cos(a) * (0.7 + 0.3 * (k % 2)), -7.0 + 8.0 * math.sin(a) * (0.7 + 0.3 * (k % 2))), 0.9, 0.7, HAIR_LIGHT)
+        # ---- In the round: her head from the side, drawn by the cast's makers in
+        # the numbers of a profile (the full round of her hair, a hoop under her
+        # ear); 3D for the views her art does not draw.
 
-    def side_hoop(d) -> None:
-        K.oval(d, K.at(-1.4, 5.6), 1.9, 2.3, None, GOLD, 0.7)  # type: ignore[arg-type]
+        def side_hair_shape(d) -> None:
+            K.oval(d, K.at(-2.6, -6.0), 12.4, 11.6, WHITE)
 
-    side_head = R.make_head(K, ("sybil_side",), *skin, skull=(0.0, -2.2, 8.8, 8.8), jaw=(3.4, 3.8, 6.0, 7.0),
-                            nose=((8.2, 0.6), (10.2, 3.0), (10.0, 4.0), (8.2, 4.2)), ear=(-1.6, 1.2, 1.9, 2.6), shape=side_hair_shape, under=side_hair,
-                            over=side_hoop, far_shade=False)
-    side_eyes = R.make_eyes(K, (6.6, -0.4), None, ink=INK, iris=(170, 110, 44, 255), size=0.95, lash=0.8)
-    side_brows = R.make_brows(K, [(4.4, -4.0), (6.6, -4.8), (8.8, -4.2)], None, HAIR, 1.0)
-    side_mouth = R.make_mouth(K, (8.2, 7.4), (96, 30, 60, 255), wide=0.6, lips=(150, 60, 110, 255))
-    afro = ((0.0, -6.0, -3.6), (12.0, 11.6, 10.4))
-    ROUNDS["sybil"] = C.Round(
-        "Sybil", C.PersonBody(p, heads={"side": lambda pose: [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"),
-                                                              (side_brows(R.brow_mood(pose)), "brows"), (side_mouth(str(pose["mouth"])), "mouth")]}),
-        C.Look(
-            # The full round of her hair, larger than her head, with its light;
-            # a gold hoop at each ear.
-            C.auto_head(p, head, eyes, hair=lambda u, v: (v < -7.0 + 1.4 * np.clip(np.abs(u) / 60.0, 0.0, 1.0)) | (np.abs(u) > 60.0),
-                        hair_colour=HAIR, hair_shade=mix(HAIR, INK, 0.4), volumes=[afro],
-                        lines=[O.circle(*O.on_ellipsoid(*afro, u, v, 0.2), 0.8, None, fill=HAIR_LIGHT, slack=1.0)
-                               for u in range(-165, 180, 30) for v in (-14.0, -8.0, -2.0)]
-                        + [O.circle((7.2 * sx, 5.6, 0.2), (sx, 0.0, 0.2), 2.0, GOLD, 0.7, slack=1.2) for sx in (-1.0, 1.0)]),
-            # Her short jacket open on her shirt; under it her trousers come
-            # up high; two more of her faces at her belt.
-            C.auto_trunk(p, [W.Opening(24.0, SHIRT, top=top, bottom=-12.0), W.Lapels(24.0, top, -16.0, 12.0, JACKET_LIGHT),
-                             W.Band(-12.0, 6.0, TROUSER), W.Band(-12.0, -9.6, SHIRT), W.Down(0.0, -9.6, 6.0, TROUSER_DARK),
-                             W.Dot(-34.0, 4.0, 2.8, MASK_A), W.Dot(-12.0, 5.0, 2.6, MASK_B),
-                             W.Dot(-38.0, 3.4, 0.5, INK), W.Dot(-30.0, 3.4, 0.5, INK), W.Dot(-16.0, 4.4, 0.5, INK), W.Dot(-8.0, 4.4, 0.5, INK)])),
-        # She stands square, her arms down at her sides.
-        C.Stance(hands={"r": C.Hand(l=-7.4, pole=(-0.4, 0.0, -1.0)), "l": C.Hand(l=7.4, pole=(0.4, 0.0, -1.0))}, stagger=1.8))
+        def side_hair(d) -> None:
+            K.poly(d, [K.at(20.0, -7.6), K.at(9.4, -7.6), K.at(5.8, -8.4), K.at(2.4, -7.0), K.at(0.8, -4.6), K.at(0.6, -1.0), K.at(-1.6, 2.0), K.at(-2.8, 6.0),
+                       K.at(-30.0, 6.0), K.at(-30.0, -30.0), K.at(20.0, -30.0)], HAIR)
+            for k in range(14):
+                a = math.radians(150.0 + k * 17.0)
+                K.oval(d, K.at(-2.6 + 8.6 * math.cos(a) * (0.7 + 0.3 * (k % 2)), -7.0 + 8.0 * math.sin(a) * (0.7 + 0.3 * (k % 2))), 0.9, 0.7, HAIR_LIGHT)
+
+        def side_hoop(d) -> None:
+            K.oval(d, K.at(-1.4, 5.6), 1.9, 2.3, None, GOLD, 0.7)  # type: ignore[arg-type]
+
+        side_head = R.make_head(K, ("sybil_side",), *skin, skull=(0.0, -2.2, 8.8, 8.8), jaw=(3.4, 3.8, 6.0, 7.0),
+                                nose=((8.2, 0.6), (10.2, 3.0), (10.0, 4.0), (8.2, 4.2)), ear=(-1.6, 1.2, 1.9, 2.6), shape=side_hair_shape, under=side_hair,
+                                over=side_hoop, far_shade=False)
+        side_eyes = R.make_eyes(K, (6.6, -0.4), None, ink=INK, iris=(170, 110, 44, 255), size=0.95, lash=0.8)
+        side_brows = R.make_brows(K, [(4.4, -4.0), (6.6, -4.8), (8.8, -4.2)], None, HAIR, 1.0)
+        side_mouth = R.make_mouth(K, (8.2, 7.4), (96, 30, 60, 255), wide=0.6, lips=(150, 60, 110, 255))
+        afro = ((0.0, -6.0, -3.6), (12.0, 11.6, 10.4))
+        return C.Round(
+            "Sybil", C.PersonBody(p, heads={"side": lambda pose: [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"),
+                                                                  (side_brows(R.brow_mood(pose)), "brows"), (side_mouth(str(pose["mouth"])), "mouth")]}),
+            C.Look(
+                # The full round of her hair, larger than her head, with its light;
+                # a gold hoop at each ear.
+                C.auto_head(p, head, eyes, hair=lambda u, v: (v < -7.0 + 1.4 * np.clip(np.abs(u) / 60.0, 0.0, 1.0)) | (np.abs(u) > 60.0),
+                            hair_colour=HAIR, hair_shade=mix(HAIR, INK, 0.4), volumes=[afro],
+                            lines=[O.circle(*O.on_ellipsoid(*afro, u, v, 0.2), 0.8, None, fill=HAIR_LIGHT, slack=1.0)
+                                   for u in range(-165, 180, 30) for v in (-14.0, -8.0, -2.0)]
+                            + [O.circle((7.2 * sx, 5.6, 0.2), (sx, 0.0, 0.2), 2.0, GOLD, 0.7, slack=1.2) for sx in (-1.0, 1.0)]),
+                # Her short jacket open on her shirt; under it her trousers come
+                # up high; two more of her faces at her belt.
+                C.auto_trunk(p, [W.Opening(24.0, SHIRT, top=top, bottom=-12.0), W.Lapels(24.0, top, -16.0, 12.0, JACKET_LIGHT),
+                                 W.Band(-12.0, 6.0, TROUSER), W.Band(-12.0, -9.6, SHIRT), W.Down(0.0, -9.6, 6.0, TROUSER_DARK),
+                                 W.Dot(-34.0, 4.0, 2.8, MASK_A), W.Dot(-12.0, 5.0, 2.6, MASK_B),
+                                 W.Dot(-38.0, 3.4, 0.5, INK), W.Dot(-30.0, 3.4, 0.5, INK), W.Dot(-16.0, 4.4, 0.5, INK), W.Dot(-8.0, 4.4, 0.5, INK)])),
+            # She stands square, her arms down at her sides.
+            C.Stance(hands={"r": C.Hand(l=-7.4, pole=(-0.4, 0.0, -1.0)), "l": C.Hand(l=7.4, pole=(0.4, 0.0, -1.0))}, stagger=1.8))
     _meta("sybil", "Sybil", ["hub", "peaceful", "cryptography_crew", "many_identities"],
           "Sybil personifies a Sybil attack: one actor presenting many apparently independent identities to overwhelm systems that count "
           "participants rather than establishing who they are. The name comes from the established security term, itself derived from the famous "
@@ -1827,13 +1880,15 @@ def _sybil() -> None:
           "one-entity-one-vote assumptions, and become weaker when identities require costly proof or persistent history.",
           ["How many of me did you count?", "One vote each. I brought a great many votes.", "Wrong is the entire trick."])
 
+    return build_round
+
 
 # =============================================================================
 # Trent: the trusted third party. Everyone trusts him. That is the wound.
 # =============================================================================
 
 
-def _trent() -> None:
+def _trent():
     p = _person("trent", 183.0, girth=0.8, stoop=1.6)
     K, P = p.K, p.P
     skin = PALE
@@ -1966,58 +2021,65 @@ def _trent() -> None:
 
     p.effects = effects
 
-    # ---- In the round: his head from the side, drawn by the cast's makers in
-    # the numbers of a profile (his cap, the white hair under it behind his
-    # ear, his beard down to his chest); 3D for the views his art does not
-    # draw: the cap as a hat, the beard, his robe with its gold and the chain
-    # of his office.
+    def build_round():
+        import numpy as np
 
-    def side_shape(d) -> None:
-        K.poly(d, [K.at(-10.4, -8.0), K.at(-9.0, -13.6), K.at(1.0, -15.0), K.at(9.6, -11.6), K.at(9.8, -8.0)], WHITE)
-        K.poly(d, [K.at(-0.4, 4.0), K.at(10.2, 5.0), K.at(9.8, 12.0), K.at(7.2, 20.0), K.at(4.4, 25.0), K.at(1.0, 19.0), K.at(-1.2, 11.0)], WHITE)
+        from . import _person_round as O
+        from . import _round_cast as C
+        from . import _round_wear as W
 
-    def side_under(d) -> None:
-        K.poly(d, [K.at(0.6, -7.2), K.at(-20.0, -7.2), K.at(-20.0, 5.0), K.at(-3.0, 5.0), K.at(-0.6, 1.4)], BEARD)
-        K.poly(d, [K.at(-20.0, -26.0), K.at(20.0, -26.0), K.at(20.0, -7.6), K.at(-20.0, -7.0)], CAP)
-        K.line(d, [K.at(-10.4, -7.2), K.at(10.0, -8.0)], GOLD, 1.0)
+        # ---- In the round: his head from the side, drawn by the cast's makers in
+        # the numbers of a profile (his cap, the white hair under it behind his
+        # ear, his beard down to his chest); 3D for the views his art does not
+        # draw: the cap as a hat, the beard, his robe with its gold and the chain
+        # of his office.
 
-    def side_over(d) -> None:
-        K.poly(d, [K.at(0.2, 3.6), K.at(4.4, 5.0), K.at(8.0, 4.6), K.at(11.0, 5.4), K.at(10.8, 12.0), K.at(7.2, 20.0), K.at(4.4, 26.0), K.at(1.0, 19.0),
-                   K.at(-1.2, 11.0)], BEARD)
-        for x0, y0, x1, y1 in ((2.0, 8.0, 3.4, 19.0), (5.0, 9.0, 5.4, 21.0), (8.0, 8.0, 7.0, 17.0)):
-            K.line(d, [K.at(x0, y0), K.at(x1, y1)], BEARD_DARK, 0.6)
-        K.line(d, [K.at(7.4, 7.4), K.at(9.0, 7.9), K.at(10.4, 7.4)], (130, 80, 84, 255), 0.8)
+        def side_shape(d) -> None:
+            K.poly(d, [K.at(-10.4, -8.0), K.at(-9.0, -13.6), K.at(1.0, -15.0), K.at(9.6, -11.6), K.at(9.8, -8.0)], WHITE)
+            K.poly(d, [K.at(-0.4, 4.0), K.at(10.2, 5.0), K.at(9.8, 12.0), K.at(7.2, 20.0), K.at(4.4, 25.0), K.at(1.0, 19.0), K.at(-1.2, 11.0)], WHITE)
 
-    side_head = R.make_head(K, ("trent_side",), *skin, skull=(0.0, -2.4, 9.2, 9.0), jaw=(3.4, 4.2, 6.6, 7.4),
-                            nose=((8.0, -0.8), (11.4, 3.2), (10.8, 4.8), (8.0, 5.0)), ear=(-1.6, 0.4, 2.2, 3.2), shape=side_shape, under=side_under,
-                            over=side_over, far_shade=False)
-    side_eyes = R.make_eyes(K, (6.4, -0.6), None, ink=INK, white=None, lid=skin[2])
-    side_brows = R.make_brows(K, [(4.0, -3.8), (6.4, -4.8), (8.8, -4.0)], None, BEARD, 1.5, under=BEARD_DARK)
-    cap_3d = W.Hat(crown=[O.Ring(-7.0, 0.0, 0.0, 8.8, 8.8), O.Ring(-11.0, 0.0, -0.4, 9.4, 9.0), O.Ring(-14.0, 0.0, -0.4, 7.8, 7.4),
-                          O.Ring(-15.2, 0.0, -0.4, 4.2, 4.0), O.Ring(-15.4, 0.0, -0.4, 0.0, 0.0)],
-                   brim=None, garment=W.Garment(CAP, mix(CAP, INK, 0.4), [W.Band(-8.0, -6.6, GOLD), W.Shade()]), under=CAP)
-    beard_3d = [O.Ring(4.0, 0.0, 3.0, 6.8, 4.8), O.Ring(9.0, 0.0, 4.4, 6.6, 4.2), O.Ring(14.0, 0.0, 5.2, 5.2, 3.6), O.Ring(20.0, 0.0, 5.6, 3.0, 2.4),
-                O.Ring(25.0, 0.0, 5.4, 0.4, 0.4)]
-    ROUNDS["trent"] = C.Round(
-        "Trent", C.PersonBody(p, heads={"side": lambda pose: [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"),
-                                                              (side_brows(R.brow_mood(pose)), "brows")]}),
-        C.Look(
-            # White hair under his cap round the back of his head, and his
-            # white beard to his chest.
-            C.auto_head(p, head, eyes, hair=lambda u, v: (np.abs(u) > 62.0) & (v < 5.0), hair_colour=BEARD, hair_shade=BEARD_DARK,
-                        volumes=[((0.0, -1.0, -2.6), (8.6, 6.4, 7.0))], beard=beard_3d,
-                        lines=[O.curve([(x, 9.0, 6.4), (x * 0.9, 16.0, 6.0), (x * 0.6, 21.0, 5.6)], BEARD_DARK, 0.6) for x in (-2.4, 0.0, 2.4)]),
-            # His long robe: gold down its front and round its hem, the chain
-            # of his office and its seal on his chest, the folds of it.
-            C.auto_trunk(p, [W.Strip(0.0, top, hem + 6.0, 1.8, TRIM, flare=0.8), W.Band(hem - 4.0, hem + 6.0, TRIM),
-                             W.Swag(-42.0, 42.0, -15.0, (-15.0 - top - 6.0, -15.0 - top - 6.0), GOLD_DARK, width=0.5),
-                             W.Dot(0.0, -13.0, 2.6, GOLD), W.Dot(0.0, -13.0, 1.0, ROBE_DARK),
-                             W.Down(28.0, 2.0, hem - 6.0, ROBE_LIGHT, spread=6.0), W.Down(-28.0, 2.0, hem - 6.0, ROBE_LIGHT, spread=6.0),
-                             W.Down(180.0, top + 4.0, hem - 4.0, ROBE_DARK)]),
-            head_pieces=[cap_3d]),
-        # His hands in his sleeves, across him.
-        C.Stance(hands={"r": C.Hand(at=(2.4, -14.0, 11.0), pole=(-0.4, 1.0, -0.2), mode="flat"),
-                        "l": C.Hand(at=(-1.6, -15.0, 11.0), pole=(0.4, 1.0, -0.2), mode="flat")}, stagger=1.6))
+        def side_under(d) -> None:
+            K.poly(d, [K.at(0.6, -7.2), K.at(-20.0, -7.2), K.at(-20.0, 5.0), K.at(-3.0, 5.0), K.at(-0.6, 1.4)], BEARD)
+            K.poly(d, [K.at(-20.0, -26.0), K.at(20.0, -26.0), K.at(20.0, -7.6), K.at(-20.0, -7.0)], CAP)
+            K.line(d, [K.at(-10.4, -7.2), K.at(10.0, -8.0)], GOLD, 1.0)
+
+        def side_over(d) -> None:
+            K.poly(d, [K.at(0.2, 3.6), K.at(4.4, 5.0), K.at(8.0, 4.6), K.at(11.0, 5.4), K.at(10.8, 12.0), K.at(7.2, 20.0), K.at(4.4, 26.0), K.at(1.0, 19.0),
+                       K.at(-1.2, 11.0)], BEARD)
+            for x0, y0, x1, y1 in ((2.0, 8.0, 3.4, 19.0), (5.0, 9.0, 5.4, 21.0), (8.0, 8.0, 7.0, 17.0)):
+                K.line(d, [K.at(x0, y0), K.at(x1, y1)], BEARD_DARK, 0.6)
+            K.line(d, [K.at(7.4, 7.4), K.at(9.0, 7.9), K.at(10.4, 7.4)], (130, 80, 84, 255), 0.8)
+
+        side_head = R.make_head(K, ("trent_side",), *skin, skull=(0.0, -2.4, 9.2, 9.0), jaw=(3.4, 4.2, 6.6, 7.4),
+                                nose=((8.0, -0.8), (11.4, 3.2), (10.8, 4.8), (8.0, 5.0)), ear=(-1.6, 0.4, 2.2, 3.2), shape=side_shape, under=side_under,
+                                over=side_over, far_shade=False)
+        side_eyes = R.make_eyes(K, (6.4, -0.6), None, ink=INK, white=None, lid=skin[2])
+        side_brows = R.make_brows(K, [(4.0, -3.8), (6.4, -4.8), (8.8, -4.0)], None, BEARD, 1.5, under=BEARD_DARK)
+        cap_3d = W.Hat(crown=[O.Ring(-7.0, 0.0, 0.0, 8.8, 8.8), O.Ring(-11.0, 0.0, -0.4, 9.4, 9.0), O.Ring(-14.0, 0.0, -0.4, 7.8, 7.4),
+                              O.Ring(-15.2, 0.0, -0.4, 4.2, 4.0), O.Ring(-15.4, 0.0, -0.4, 0.0, 0.0)],
+                       brim=None, garment=W.Garment(CAP, mix(CAP, INK, 0.4), [W.Band(-8.0, -6.6, GOLD), W.Shade()]), under=CAP)
+        beard_3d = [O.Ring(4.0, 0.0, 3.0, 6.8, 4.8), O.Ring(9.0, 0.0, 4.4, 6.6, 4.2), O.Ring(14.0, 0.0, 5.2, 5.2, 3.6), O.Ring(20.0, 0.0, 5.6, 3.0, 2.4),
+                    O.Ring(25.0, 0.0, 5.4, 0.4, 0.4)]
+        return C.Round(
+            "Trent", C.PersonBody(p, heads={"side": lambda pose: [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"),
+                                                                  (side_brows(R.brow_mood(pose)), "brows")]}),
+            C.Look(
+                # White hair under his cap round the back of his head, and his
+                # white beard to his chest.
+                C.auto_head(p, head, eyes, hair=lambda u, v: (np.abs(u) > 62.0) & (v < 5.0), hair_colour=BEARD, hair_shade=BEARD_DARK,
+                            volumes=[((0.0, -1.0, -2.6), (8.6, 6.4, 7.0))], beard=beard_3d,
+                            lines=[O.curve([(x, 9.0, 6.4), (x * 0.9, 16.0, 6.0), (x * 0.6, 21.0, 5.6)], BEARD_DARK, 0.6) for x in (-2.4, 0.0, 2.4)]),
+                # His long robe: gold down its front and round its hem, the chain
+                # of his office and its seal on his chest, the folds of it.
+                C.auto_trunk(p, [W.Strip(0.0, top, hem + 6.0, 1.8, TRIM, flare=0.8), W.Band(hem - 4.0, hem + 6.0, TRIM),
+                                 W.Swag(-42.0, 42.0, -15.0, (-15.0 - top - 6.0, -15.0 - top - 6.0), GOLD_DARK, width=0.5),
+                                 W.Dot(0.0, -13.0, 2.6, GOLD), W.Dot(0.0, -13.0, 1.0, ROBE_DARK),
+                                 W.Down(28.0, 2.0, hem - 6.0, ROBE_LIGHT, spread=6.0), W.Down(-28.0, 2.0, hem - 6.0, ROBE_LIGHT, spread=6.0),
+                                 W.Down(180.0, top + 4.0, hem - 4.0, ROBE_DARK)]),
+                head_pieces=[cap_3d]),
+            # His hands in his sleeves, across him.
+            C.Stance(hands={"r": C.Hand(at=(2.4, -14.0, 11.0), pole=(-0.4, 1.0, -0.2), mode="flat"),
+                            "l": C.Hand(at=(-1.6, -15.0, 11.0), pole=(0.4, 1.0, -0.2), mode="flat")}, stagger=1.6))
     _meta("trent", "Trent", ["hub", "peaceful", "cryptography_crew", "trusted_third_party"],
           "Trent is the trusted third party in security examples, personified as an elder whose authority is both useful and dangerously central. "
           "The character should embody the convenience and fragility of a system that works because everyone assumes one person will remain "
@@ -2027,13 +2089,15 @@ def _trent() -> None:
           ["Everyone trusts me. That's the job, and that's the wound.", "The whole web of trust is just people guessing about each other.",
            "Spread the trust around."])
 
+    return build_round
+
 
 # =============================================================================
 # Trudy: the intruder. Every wall is a question about its door.
 # =============================================================================
 
 
-def _trudy() -> None:
+def _trudy():
     # A small wiry woman: all of her is close to the ground.
     p = _person("trudy", 157.0, woman=True)
     K, P = p.K, p.P
@@ -2166,52 +2230,59 @@ def _trudy() -> None:
 
     p.effects = effects
 
-    # ---- In the round. Her head from the side, drawn as the cast draws a
-    # head in the numbers of a profile: her black hair cut at her jaw, the
-    # fringe straight across, the strip of cloth over her eye.
-    def side_hair_shape(d) -> None:
-        K.oval(d, K.at(-1.8, -4.0), 9.8, 9.0, WHITE)
-        K.poly(d, [K.at(-10.2, -4.0), K.at(-10.6, 5.6), K.at(-3.6, 6.6), K.at(-1.6, 0.0)], WHITE)
+    def build_round():
+        import numpy as np
 
-    def side_hair(d) -> None:
-        K.poly(d, [K.at(20.0, -5.6), K.at(2.0, -5.2), K.at(0.8, -3.0), K.at(0.4, 1.0), K.at(0.2, 7.0), K.at(-20.0, 7.0), K.at(-20.0, -26.0),
-                   K.at(20.0, -26.0)], HAIR)
-        K.line(d, [K.at(5.4, -10.4), K.at(-3.6, -8.8), K.at(-8.2, -2.0), K.at(-8.6, 4.0)], HAIR_LIGHT, 0.7)
+        from . import _person_round as O
+        from . import _round_cast as C
+        from . import _round_wear as W
 
-    def side_mask(d) -> None:
-        K.poly(d, [K.at(-0.4, -2.8), K.at(10.2, -3.0), K.at(10.2, 1.6), K.at(-0.2, 2.0)], GLOVE)
-        K.oval(d, K.at(6.6, -0.4), 1.5, 1.2, (240, 240, 236, 255))
-        K.oval(d, K.at(6.9, -0.3), 0.8, 0.9, INK)
+        # ---- In the round. Her head from the side, drawn as the cast draws a
+        # head in the numbers of a profile: her black hair cut at her jaw, the
+        # fringe straight across, the strip of cloth over her eye.
+        def side_hair_shape(d) -> None:
+            K.oval(d, K.at(-1.8, -4.0), 9.8, 9.0, WHITE)
+            K.poly(d, [K.at(-10.2, -4.0), K.at(-10.6, 5.6), K.at(-3.6, 6.6), K.at(-1.6, 0.0)], WHITE)
 
-    side_head = R.make_head(K, ("trudy_side",), *skin, skull=(0.0, -2.2, 8.6, 8.6), jaw=(3.2, 3.8, 5.8, 6.8),
-                            nose=((8.0, 0.6), (9.8, 3.2), (9.4, 4.2), (8.0, 4.6)), ear=None, shape=side_hair_shape, under=side_hair, over=side_mask,
-                            far_shade=False)
-    side_brows = R.make_brows(K, [(4.0, -4.6), (6.2, -5.2), (8.4, -4.8)], None, HAIR, 0.9)
-    side_mouth = R.make_mouth(K, (7.8, 7.2), (140, 60, 76, 255), wide=0.55, lips=(204, 104, 116, 255))
+        def side_hair(d) -> None:
+            K.poly(d, [K.at(20.0, -5.6), K.at(2.0, -5.2), K.at(0.8, -3.0), K.at(0.4, 1.0), K.at(0.2, 7.0), K.at(-20.0, 7.0), K.at(-20.0, -26.0),
+                       K.at(20.0, -26.0)], HAIR)
+            K.line(d, [K.at(5.4, -10.4), K.at(-3.6, -8.8), K.at(-8.2, -2.0), K.at(-8.6, 4.0)], HAIR_LIGHT, 0.7)
 
-    def side_layers(pose):
-        return [(side_head(), "head"), (side_brows(R.brow_mood(pose)), "brows"), (side_mouth(str(pose["mouth"])), "mouth")]
+        def side_mask(d) -> None:
+            K.poly(d, [K.at(-0.4, -2.8), K.at(10.2, -3.0), K.at(10.2, 1.6), K.at(-0.2, 2.0)], GLOVE)
+            K.oval(d, K.at(6.6, -0.4), 1.5, 1.2, (240, 240, 236, 255))
+            K.oval(d, K.at(6.9, -0.3), 0.8, 0.9, INK)
 
-    # Her hair: close on top, to her jaw at the sides and behind, the fringe
-    # straight across; the strip of cloth round her head at her eyes.
-    cap, bob = ((0.0, -4.2, -0.8), (8.4, 7.8, 8.4)), ((0.0, -0.6, -2.0), (9.0, 7.6, 7.6))
-    head3 = C.auto_head(p, head, None, hair=lambda u, v: (v < -5.6) | ((np.abs(u) > 55.0) & (v < 7.0)), hair_colour=HAIR, hair_shade=HAIR_LIGHT,
-                        volumes=[cap, bob],
-                        lines=[O.curve([O.on_ellipsoid(*cap, u + 18.0 * t, -10.4 + 4.0 * t, 0.2)[0] for t in (0.0, 0.5, 1.0)], HAIR_LIGHT, 0.6)
-                               for u in (-140.0, -70.0, 0.0, 70.0, 140.0)])
-    from dataclasses import replace
+        side_head = R.make_head(K, ("trudy_side",), *skin, skull=(0.0, -2.2, 8.6, 8.6), jaw=(3.2, 3.8, 5.8, 6.8),
+                                nose=((8.0, 0.6), (9.8, 3.2), (9.4, 4.2), (8.0, 4.6)), ear=None, shape=side_hair_shape, under=side_hair, over=side_mask,
+                                far_shade=False)
+        side_brows = R.make_brows(K, [(4.0, -4.6), (6.2, -5.2), (8.4, -4.8)], None, HAIR, 0.9)
+        side_mouth = R.make_mouth(K, (7.8, 7.2), (140, 60, 76, 255), wide=0.55, lips=(204, 104, 116, 255))
 
-    head3 = replace(head3, lines=list(head3.lines) + [O.curve([O.on_ellipsoid(*bob, u, -0.4, 0.3)[0] for u in range(-180, 181, 15)], GLOVE, 2.2)])
-    # Her suit from neck to ankle: the zip, its dark collar, her belt with its
-    # pouches.
-    pouch = mix(BELT, INK, 0.3)
-    trunk3 = C.auto_trunk(p, [W.Strip(0.0, top - 1.0, top + 3.0, 3.4, SUIT_DARK), W.Down(0.0, top + 3.0, 6.0, SUIT_LIGHT, width=0.45),
-                              W.Band(-1.0, 2.6, BELT), W.Patch(-47.0, -28.0, 1.0, 6.0, pouch), W.Patch(-22.0, -3.0, 1.0, 6.0, pouch),
-                              W.Patch(25.0, 44.0, 1.0, 6.0, pouch), W.Down(180.0, top + 3.0, 5.0, SUIT_DARK)])
-    # Low and ready: her open hands in front of her, where a wall will be.
-    ROUNDS["trudy"] = C.Round("Trudy", C.PersonBody(p, heads={"side": side_layers}), C.Look(head3, trunk3),
-                              C.Stance(hands={"r": C.Hand(at=(-5.0, -17.0, 15.0), pole=(-1.0, 0.3, -0.3), mode="open"),
-                                              "l": C.Hand(at=(5.0, -20.0, 15.0), pole=(1.0, 0.3, -0.3), mode="open")}, stagger=2.6))
+        def side_layers(pose):
+            return [(side_head(), "head"), (side_brows(R.brow_mood(pose)), "brows"), (side_mouth(str(pose["mouth"])), "mouth")]
+
+        # Her hair: close on top, to her jaw at the sides and behind, the fringe
+        # straight across; the strip of cloth round her head at her eyes.
+        cap, bob = ((0.0, -4.2, -0.8), (8.4, 7.8, 8.4)), ((0.0, -0.6, -2.0), (9.0, 7.6, 7.6))
+        head3 = C.auto_head(p, head, None, hair=lambda u, v: (v < -5.6) | ((np.abs(u) > 55.0) & (v < 7.0)), hair_colour=HAIR, hair_shade=HAIR_LIGHT,
+                            volumes=[cap, bob],
+                            lines=[O.curve([O.on_ellipsoid(*cap, u + 18.0 * t, -10.4 + 4.0 * t, 0.2)[0] for t in (0.0, 0.5, 1.0)], HAIR_LIGHT, 0.6)
+                                   for u in (-140.0, -70.0, 0.0, 70.0, 140.0)])
+        from dataclasses import replace
+
+        head3 = replace(head3, lines=list(head3.lines) + [O.curve([O.on_ellipsoid(*bob, u, -0.4, 0.3)[0] for u in range(-180, 181, 15)], GLOVE, 2.2)])
+        # Her suit from neck to ankle: the zip, its dark collar, her belt with its
+        # pouches.
+        pouch = mix(BELT, INK, 0.3)
+        trunk3 = C.auto_trunk(p, [W.Strip(0.0, top - 1.0, top + 3.0, 3.4, SUIT_DARK), W.Down(0.0, top + 3.0, 6.0, SUIT_LIGHT, width=0.45),
+                                  W.Band(-1.0, 2.6, BELT), W.Patch(-47.0, -28.0, 1.0, 6.0, pouch), W.Patch(-22.0, -3.0, 1.0, 6.0, pouch),
+                                  W.Patch(25.0, 44.0, 1.0, 6.0, pouch), W.Down(180.0, top + 3.0, 5.0, SUIT_DARK)])
+        # Low and ready: her open hands in front of her, where a wall will be.
+        return C.Round("Trudy", C.PersonBody(p, heads={"side": side_layers}), C.Look(head3, trunk3),
+                                  C.Stance(hands={"r": C.Hand(at=(-5.0, -17.0, 15.0), pole=(-1.0, 0.3, -0.3), mode="open"),
+                                                  "l": C.Hand(at=(5.0, -20.0, 15.0), pole=(1.0, 0.3, -0.3), mode="open")}, stagger=2.6))
     _meta("trudy", "Trudy", ["hub", "peaceful", "cryptography_crew", "intruder"],
           "Trudy is the intruder role in security examples; the pun is embedded in 'inTRUDer.' She represents unauthorized entry more generally "
           "than Mallory's active channel manipulation and approaches every boundary as a system waiting to be tested.",
@@ -2219,13 +2290,15 @@ def _trudy() -> None:
           "and narrate defenses in terms of how she would get through them.",
           ["Trudy intrudes.", "I've stopped apologizing for it.", "I'm thinking about how I'd get into the exhibit."])
 
+    return build_round
+
 
 # =============================================================================
 # Victor: the verifier. He walks away sure, and he still does not know.
 # =============================================================================
 
 
-def _victor() -> None:
+def _victor():
     p = _person("victor", 185.0, girth=0.4)
     K, P = p.K, p.P
     skin = BROWN
@@ -2369,63 +2442,70 @@ def _victor() -> None:
 
     p.effects = effects
 
-    # ---- In the round. His head from the side, drawn as the cast draws a
-    # head in the numbers of a profile: his short hair going back from his
-    # brow, the line of his forehead, his ear at the middle of his head.
-    def side_hair_shape(d) -> None:
-        K.oval(d, K.at(-1.4, -5.0), 9.6, 7.6, WHITE)
+    def build_round():
+        import numpy as np
 
-    def side_hair(d) -> None:
-        K.poly(d, [K.at(20.0, -10.0), K.at(7.2, -10.0), K.at(2.8, -8.6), K.at(1.0, -6.4), K.at(0.8, -3.0), K.at(1.0, 0.4), K.at(-1.0, 0.6), K.at(-3.6, 2.6),
-                   K.at(-3.6, 6.0), K.at(-20.0, 6.0), K.at(-20.0, -26.0), K.at(20.0, -26.0)], HAIR)
+        from . import _person_round as O
+        from . import _round_cast as C
+        from . import _round_wear as W
 
-    def side_over(d) -> None:
-        K.line(d, [K.at(3.6, -6.6), K.at(6.2, -7.0), K.at(8.4, -6.6)], mix(skin[0], skin[2], 0.5), 0.5)
+        # ---- In the round. His head from the side, drawn as the cast draws a
+        # head in the numbers of a profile: his short hair going back from his
+        # brow, the line of his forehead, his ear at the middle of his head.
+        def side_hair_shape(d) -> None:
+            K.oval(d, K.at(-1.4, -5.0), 9.6, 7.6, WHITE)
 
-    side_head = R.make_head(K, ("victor_side",), *skin, skull=(0.0, -2.4, 9.2, 9.0), jaw=(3.4, 4.2, 6.6, 7.6),
-                            nose=((8.0, -0.6), (11.2, 3.0), (10.6, 4.8), (8.0, 5.0)), ear=(-1.6, 1.0, 2.2, 3.3), shape=side_hair_shape, under=side_hair,
-                            over=side_over, far_shade=False)
-    side_eyes = R.make_eyes(K, (6.4, -0.4), None, ink=INK, iris=(50, 30, 24, 255))
-    side_brows = R.make_brows(K, [(4.2, -4.4), (6.2, -4.8), (8.4, -4.2)], None, HAIR, 1.3)
-    side_mouth = R.make_mouth(K, (8.0, 8.4), (96, 42, 46, 255), wide=0.55)
+        def side_hair(d) -> None:
+            K.poly(d, [K.at(20.0, -10.0), K.at(7.2, -10.0), K.at(2.8, -8.6), K.at(1.0, -6.4), K.at(0.8, -3.0), K.at(1.0, 0.4), K.at(-1.0, 0.6), K.at(-3.6, 2.6),
+                       K.at(-3.6, 6.0), K.at(-20.0, 6.0), K.at(-20.0, -26.0), K.at(20.0, -26.0)], HAIR)
 
-    def side_layers(pose):
-        return [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"), (side_brows(R.brow_mood(pose)), "brows"),
-                (side_mouth(str(pose["mouth"])), "mouth")]
+        def side_over(d) -> None:
+            K.line(d, [K.at(3.6, -6.6), K.at(6.2, -7.0), K.at(8.4, -6.6)], mix(skin[0], skin[2], 0.5), 0.5)
 
-    # His short hair, going back from his brow.
-    crop = ((0.0, -5.0, -0.8), (8.4, 7.4, 8.4))
-    head3 = C.auto_head(p, head, eyes, hair=lambda u, v: (v < -8.6 + 2.0 * np.clip(np.abs(u) / 60.0, 0.0, 1.0)) | ((np.abs(u) > 70.0) & (v < 0.0))
-                        | ((np.abs(u) > 100.0) & (v < 6.0)), hair_colour=HAIR, hair_shade=mix(HAIR, WHITE, 0.15), volumes=[crop])
-    # His long coat, buttoned, a line down its front, a scarf end down it,
-    # a pocket, the seam at his back.
-    trunk3 = C.auto_trunk(p, [W.Down(0.0, top + 4.0, 30.0, COAT_DARK, width=0.4), W.Buttons(-11.0, -20.0, 10.0, 4, 1.0, COAT_DARK),
-                              W.Strip(20.0, top + 1.0, -11.6, 2.4, SCARF), W.Across(8.0, 32.0, -22.0, SCARF_DARK, width=0.35),
-                              W.Across(8.0, 32.0, -17.0, SCARF_DARK, width=0.35), W.Across(-50.0, -15.0, 6.0, COAT_DARK),
-                              W.Down(180.0, top + 4.0, 30.0, COAT_DARK)])
-    # His scarf round his neck: his own scarf in his three-quarter views (the
-    # front art has it in its coat), a loft of it in the others.
-    n = p.b.neck[1]
-    neck3 = (0.0, n, O.lift(p.b.neck[0], 0.0))
-    own_scarf = O.Sprite("own_scarf", neck3, lambda view, far: (scarf(), 0.0, O.facing(view) < 0.0) if 30.0 <= abs(O.facing(view)) <= 60.0 else None,
-                         lead=9.5)
-    scarf3 = W.Worn("scarf", [O.Ring(n - 1.6, 0.0, 0.6, 4.8, 4.4), O.Ring(n + 0.2, 0.0, 0.6, 7.6, 7.0), O.Ring(n + 2.0, 0.0, 0.6, 8.0, 7.4),
-                              O.Ring(n + 3.6, 0.0, 0.4, 6.6, 6.0)],
-                    W.Garment(SCARF, SCARF_DARK, features=[W.Across(-180.0, 180.0, n + 1.2, SCARF_DARK, width=0.3), W.Shade(-0.45)]), lead=6.0)
+        side_head = R.make_head(K, ("victor_side",), *skin, skull=(0.0, -2.4, 9.2, 9.0), jaw=(3.4, 4.2, 6.6, 7.6),
+                                nose=((8.0, -0.6), (11.2, 3.0), (10.6, 4.8), (8.0, 5.0)), ear=(-1.6, 1.0, 2.2, 3.3), shape=side_hair_shape, under=side_hair,
+                                over=side_over, far_shade=False)
+        side_eyes = R.make_eyes(K, (6.4, -0.4), None, ink=INK, iris=(50, 30, 24, 255))
+        side_brows = R.make_brows(K, [(4.2, -4.4), (6.2, -4.8), (8.4, -4.2)], None, HAIR, 1.3)
+        side_mouth = R.make_mouth(K, (8.0, 8.4), (96, 42, 46, 255), wide=0.55)
 
-    class _Own:
-        """His own scarf as a piece of the look: it says itself in which
-        views it draws."""
+        def side_layers(pose):
+            return [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"), (side_brows(R.brow_mood(pose)), "brows"),
+                    (side_mouth(str(pose["mouth"])), "mouth")]
 
-        def piece(self, K_, J, head_):
-            return own_scarf
+        # His short hair, going back from his brow.
+        crop = ((0.0, -5.0, -0.8), (8.4, 7.4, 8.4))
+        head3 = C.auto_head(p, head, eyes, hair=lambda u, v: (v < -8.6 + 2.0 * np.clip(np.abs(u) / 60.0, 0.0, 1.0)) | ((np.abs(u) > 70.0) & (v < 0.0))
+                            | ((np.abs(u) > 100.0) & (v < 6.0)), hair_colour=HAIR, hair_shade=mix(HAIR, WHITE, 0.15), volumes=[crop])
+        # His long coat, buttoned, a line down its front, a scarf end down it,
+        # a pocket, the seam at his back.
+        trunk3 = C.auto_trunk(p, [W.Down(0.0, top + 4.0, 30.0, COAT_DARK, width=0.4), W.Buttons(-11.0, -20.0, 10.0, 4, 1.0, COAT_DARK),
+                                  W.Strip(20.0, top + 1.0, -11.6, 2.4, SCARF), W.Across(8.0, 32.0, -22.0, SCARF_DARK, width=0.35),
+                                  W.Across(8.0, 32.0, -17.0, SCARF_DARK, width=0.35), W.Across(-50.0, -15.0, 6.0, COAT_DARK),
+                                  W.Down(180.0, top + 4.0, 30.0, COAT_DARK)])
+        # His scarf round his neck: his own scarf in his three-quarter views (the
+        # front art has it in its coat), a loft of it in the others.
+        n = p.b.neck[1]
+        neck3 = (0.0, n, O.lift(p.b.neck[0], 0.0))
+        own_scarf = O.Sprite("own_scarf", neck3, lambda view, far: (scarf(), 0.0, O.facing(view) < 0.0) if 30.0 <= abs(O.facing(view)) <= 60.0 else None,
+                             lead=9.5)
+        scarf3 = W.Worn("scarf", [O.Ring(n - 1.6, 0.0, 0.6, 4.8, 4.4), O.Ring(n + 0.2, 0.0, 0.6, 7.6, 7.0), O.Ring(n + 2.0, 0.0, 0.6, 8.0, 7.4),
+                                  O.Ring(n + 3.6, 0.0, 0.4, 6.6, 6.0)],
+                        W.Garment(SCARF, SCARF_DARK, features=[W.Across(-180.0, 180.0, n + 1.2, SCARF_DARK, width=0.3), W.Shade(-0.45)]), lead=6.0)
 
-    # His arms folded, as his front art has them. He will be convinced, but
-    # not yet.
-    ROUNDS["victor"] = C.Round("Victor", C.PersonBody(p, heads={"side": side_layers}),
-                               C.Look(head3, trunk3, back_pieces=[_Own()], pieces=[("trunk", scarf3)]),
-                               C.Stance(hands={"r": C.Hand(at=(5.0, -16.0, 8.5), pole=(-1.0, 0.6, 0.2), mode="fist"),
-                                               "l": C.Hand(at=(-5.0, -14.5, 9.5), pole=(1.0, 0.6, 0.2), mode="fist")}, stagger=2.0))
+        class _Own:
+            """His own scarf as a piece of the look: it says itself in which
+            views it draws."""
+
+            def piece(self, K_, J, head_):
+                return own_scarf
+
+        # His arms folded, as his front art has them. He will be convinced, but
+        # not yet.
+        return C.Round("Victor", C.PersonBody(p, heads={"side": side_layers}),
+                                   C.Look(head3, trunk3, back_pieces=[_Own()], pieces=[("trunk", scarf3)]),
+                                   C.Stance(hands={"r": C.Hand(at=(5.0, -16.0, 8.5), pole=(-1.0, 0.6, 0.2), mode="fist"),
+                                                   "l": C.Hand(at=(-5.0, -14.5, 9.5), pole=(1.0, 0.6, 0.2), mode="fist")}, stagger=2.0))
     _meta("victor", "Victor", ["hub", "peaceful", "cryptography_crew", "verifier"],
           "Victor is the verifier paired with Peggy in zero-knowledge proof examples. He repeatedly becomes convinced that Peggy knows a secret "
           "while learning nothing about the secret itself, making skepticism and disciplined challenge-response his defining traits.",
@@ -2433,13 +2513,15 @@ def _victor() -> None:
           "accept proof without demanding that private knowledge be surrendered.",
           ["Peggy proves. I verify.", "I walk away convinced and still do not know the secret.", "That's not failure. It's the whole point."])
 
+    return build_round
+
 
 # =============================================================================
 # Walter: the warden. Every note crosses his desk, and they still get past him.
 # =============================================================================
 
 
-def _walter() -> None:
+def _walter():
     p = _person("walter", 173.0, girth=1.4)
     K, P = p.K, p.P
     skin = TAN
@@ -2566,54 +2648,61 @@ def _walter() -> None:
 
     p.effects = effects
 
-    # ---- In the round: his head from the side drawn by the cast's makers in
-    # the numbers of a profile (the peaked cap, its badge and its peak, his
-    # wide moustache); his cap, his head and his coat in 3D from the numbers
-    # of his makers. His keys are on his right, so his coat is not mirrored.
+    def build_round():
+        import numpy as np
 
-    def side_cap_shape(d) -> None:
-        K.poly(d, [K.at(-11.0, -8.6), K.at(-10.4, -15.0), K.at(5.0, -16.6), K.at(10.4, -12.6), K.at(9.6, -8.4)], WHITE)
-        K.poly(d, [K.at(4.0, -7.0), K.at(13.2, -5.0), K.at(13.0, -3.4), K.at(4.0, -4.6)], WHITE)
+        from . import _person_round as O
+        from . import _round_cast as C
+        from . import _round_wear as W
 
-    def side_under(d) -> None:
-        K.poly(d, [K.at(20.0, -6.6), K.at(1.0, -6.6), K.at(1.2, -2.4), K.at(-1.0, -2.0), K.at(-3.6, 3.4), K.at(-3.4, 6.6), K.at(-20.0, 6.6),
-                   K.at(-20.0, -26.0), K.at(20.0, -26.0)], HAIR)
-        K.poly(d, [K.at(-20.0, -26.0), K.at(20.0, -26.0), K.at(20.0, -6.4), K.at(4.0, -6.4), K.at(-20.0, -7.4)], CAP)
-        K.poly(d, [K.at(-20.0, -10.6), K.at(20.0, -9.4), K.at(20.0, -6.4), K.at(4.0, -6.4), K.at(-20.0, -7.4)], CAP_DARK)
-        K.poly(d, [K.at(4.0, -6.6), K.at(14.0, -4.4), K.at(14.0, -2.6), K.at(4.0, -4.4)], BELT)
-        K.oval(d, K.at(7.0, -11.4), 1.6, 1.8, GOLD)
+        # ---- In the round: his head from the side drawn by the cast's makers in
+        # the numbers of a profile (the peaked cap, its badge and its peak, his
+        # wide moustache); his cap, his head and his coat in 3D from the numbers
+        # of his makers. His keys are on his right, so his coat is not mirrored.
 
-    def side_over(d) -> None:
-        K.poly(d, [K.at(4.6, 5.6), K.at(8.0, 4.6), K.at(11.2, 5.4), K.at(11.8, 7.2), K.at(8.4, 6.8), K.at(4.4, 7.6)], HAIR)
+        def side_cap_shape(d) -> None:
+            K.poly(d, [K.at(-11.0, -8.6), K.at(-10.4, -15.0), K.at(5.0, -16.6), K.at(10.4, -12.6), K.at(9.6, -8.4)], WHITE)
+            K.poly(d, [K.at(4.0, -7.0), K.at(13.2, -5.0), K.at(13.0, -3.4), K.at(4.0, -4.6)], WHITE)
 
-    side_head = R.make_head(K, ("walter_side",), *skin, skull=(0.0, -2.2, 9.6, 9.0), jaw=(3.2, 4.4, 7.4, 7.4),
-                            nose=((8.2, -0.6), (11.4, 3.0), (11.0, 4.6), (8.0, 5.0)), ear=(-1.6, 1.0, 2.2, 3.2), shape=side_cap_shape, under=side_under,
-                            over=side_over, far_shade=False)
-    side_eyes = R.make_eyes(K, (6.6, -0.4), None, ink=INK, white=None, lid=skin[2])
-    side_brows = R.make_brows(K, [(4.4, -3.4), (6.6, -4.0), (8.8, -3.4)], None, HAIR, 1.4)
-    side_mouth = R.make_mouth(K, (8.2, 8.8), (104, 52, 50, 255), wide=0.55)
-    #: His cap: a crown wide at the top, its dark band and its badge; its
-    #: peak in front only (its back is inside the crown).
-    cap = W.Hat(crown=[O.Ring(-6.4, 0.0, 0.6, 8.8, 8.8), O.Ring(-10.6, 0.0, 0.6, 9.2, 9.2), O.Ring(-14.6, 0.0, 1.2, 10.4, 10.8), O.Ring(-16.2, 0.0, 1.2, 9.6, 10.0),
-                       O.Ring(-16.6, 0.0, 1.2, 0.0, 0.0)],
-                brim=None, garment=W.Garment(CAP, CAP_DARK, [W.Band(-10.6, -6.4, CAP_DARK), W.Dot(0.0, -12.0, 1.8, GOLD), W.Shade(-0.4)]), under=CAP_DARK)
-    peak = W.Worn("peak", [O.Ring(-6.6, 0.0, 3.6, 7.6, 8.8, v=0.0), O.Ring(-5.0, 0.0, 4.4, 7.8, 9.4, droop=1.4, v=1.0), O.Ring(-6.0, 0.0, 3.6, 7.6, 8.8, v=3.0)],
-                  W.Garment(BELT, mix(BELT, INK, 0.5)), on="head")
-    ROUNDS["walter"] = C.Round(
-        "Walter", C.PersonBody(p, mirror=("head",), heads={"side": lambda pose: [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"),
-                                                                                 (side_brows(R.brow_mood(pose)), "brows"), (side_mouth(str(pose["mouth"])), "mouth")]}),
-        C.Look(
-            # Grey hair under his cap, at his temples and his nape; his wide grey moustache.
-            C.auto_head(p, head, eyes, hair=lambda u, v: (v < -6.4) | ((np.abs(u) > 70.0) & (v < 3.4)) | ((np.abs(u) > 100.0) & (v < 6.6)),
-                        hair_colour=HAIR, hair_shade=mix(HAIR, INK, 0.3), moustache=((0.0, 5.8, 7.8), (5.4, 1.1, 1.7))),
-            # His coat: two rows of brass buttons, its dark collar, the gold at
-            # his near shoulder, his belt and its buckle, his keys on his right.
-            C.auto_trunk(p, [W.Band(top - 1.0, top + 3.6, COAT_DARK), W.Patch(-62.0, -32.0, top + 3.0, top + 6.0, GOLD),
-                             W.Buttons(16.0, -26.0, -12.0, 3, 1.1, GOLD), W.Buttons(-16.0, -26.0, -12.0, 3, 1.1, GOLD), W.Band(-5.4, -2.0, BELT),
-                             W.Patch(-10.0, 10.0, -6.0, -1.4, GOLD), W.Dot(-34.0, 1.4, 2.3, COAT, ring=GOLD), W.Down(180.0, 0.0, 12.0, COAT_DARK)]),
-            head_pieces=[cap, peak]),
-        # His near hand at his belt, his thumb in it; his far hand at his side.
-        C.Stance(hands={"r": C.Hand(at=(-8.4, -3.6, 7.0), pole=(-1.0, 0.0, -0.6), mode="fist"), "l": C.Hand(l=9.8, pole=(0.4, 0.0, -1.0))}, stagger=1.8))
+        def side_under(d) -> None:
+            K.poly(d, [K.at(20.0, -6.6), K.at(1.0, -6.6), K.at(1.2, -2.4), K.at(-1.0, -2.0), K.at(-3.6, 3.4), K.at(-3.4, 6.6), K.at(-20.0, 6.6),
+                       K.at(-20.0, -26.0), K.at(20.0, -26.0)], HAIR)
+            K.poly(d, [K.at(-20.0, -26.0), K.at(20.0, -26.0), K.at(20.0, -6.4), K.at(4.0, -6.4), K.at(-20.0, -7.4)], CAP)
+            K.poly(d, [K.at(-20.0, -10.6), K.at(20.0, -9.4), K.at(20.0, -6.4), K.at(4.0, -6.4), K.at(-20.0, -7.4)], CAP_DARK)
+            K.poly(d, [K.at(4.0, -6.6), K.at(14.0, -4.4), K.at(14.0, -2.6), K.at(4.0, -4.4)], BELT)
+            K.oval(d, K.at(7.0, -11.4), 1.6, 1.8, GOLD)
+
+        def side_over(d) -> None:
+            K.poly(d, [K.at(4.6, 5.6), K.at(8.0, 4.6), K.at(11.2, 5.4), K.at(11.8, 7.2), K.at(8.4, 6.8), K.at(4.4, 7.6)], HAIR)
+
+        side_head = R.make_head(K, ("walter_side",), *skin, skull=(0.0, -2.2, 9.6, 9.0), jaw=(3.2, 4.4, 7.4, 7.4),
+                                nose=((8.2, -0.6), (11.4, 3.0), (11.0, 4.6), (8.0, 5.0)), ear=(-1.6, 1.0, 2.2, 3.2), shape=side_cap_shape, under=side_under,
+                                over=side_over, far_shade=False)
+        side_eyes = R.make_eyes(K, (6.6, -0.4), None, ink=INK, white=None, lid=skin[2])
+        side_brows = R.make_brows(K, [(4.4, -3.4), (6.6, -4.0), (8.8, -3.4)], None, HAIR, 1.4)
+        side_mouth = R.make_mouth(K, (8.2, 8.8), (104, 52, 50, 255), wide=0.55)
+        #: His cap: a crown wide at the top, its dark band and its badge; its
+        #: peak in front only (its back is inside the crown).
+        cap = W.Hat(crown=[O.Ring(-6.4, 0.0, 0.6, 8.8, 8.8), O.Ring(-10.6, 0.0, 0.6, 9.2, 9.2), O.Ring(-14.6, 0.0, 1.2, 10.4, 10.8), O.Ring(-16.2, 0.0, 1.2, 9.6, 10.0),
+                           O.Ring(-16.6, 0.0, 1.2, 0.0, 0.0)],
+                    brim=None, garment=W.Garment(CAP, CAP_DARK, [W.Band(-10.6, -6.4, CAP_DARK), W.Dot(0.0, -12.0, 1.8, GOLD), W.Shade(-0.4)]), under=CAP_DARK)
+        peak = W.Worn("peak", [O.Ring(-6.6, 0.0, 3.6, 7.6, 8.8, v=0.0), O.Ring(-5.0, 0.0, 4.4, 7.8, 9.4, droop=1.4, v=1.0), O.Ring(-6.0, 0.0, 3.6, 7.6, 8.8, v=3.0)],
+                      W.Garment(BELT, mix(BELT, INK, 0.5)), on="head")
+        return C.Round(
+            "Walter", C.PersonBody(p, mirror=("head",), heads={"side": lambda pose: [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"),
+                                                                                     (side_brows(R.brow_mood(pose)), "brows"), (side_mouth(str(pose["mouth"])), "mouth")]}),
+            C.Look(
+                # Grey hair under his cap, at his temples and his nape; his wide grey moustache.
+                C.auto_head(p, head, eyes, hair=lambda u, v: (v < -6.4) | ((np.abs(u) > 70.0) & (v < 3.4)) | ((np.abs(u) > 100.0) & (v < 6.6)),
+                            hair_colour=HAIR, hair_shade=mix(HAIR, INK, 0.3), moustache=((0.0, 5.8, 7.8), (5.4, 1.1, 1.7))),
+                # His coat: two rows of brass buttons, its dark collar, the gold at
+                # his near shoulder, his belt and its buckle, his keys on his right.
+                C.auto_trunk(p, [W.Band(top - 1.0, top + 3.6, COAT_DARK), W.Patch(-62.0, -32.0, top + 3.0, top + 6.0, GOLD),
+                                 W.Buttons(16.0, -26.0, -12.0, 3, 1.1, GOLD), W.Buttons(-16.0, -26.0, -12.0, 3, 1.1, GOLD), W.Band(-5.4, -2.0, BELT),
+                                 W.Patch(-10.0, 10.0, -6.0, -1.4, GOLD), W.Dot(-34.0, 1.4, 2.3, COAT, ring=GOLD), W.Down(180.0, 0.0, 12.0, COAT_DARK)]),
+                head_pieces=[cap, peak]),
+            # His near hand at his belt, his thumb in it; his far hand at his side.
+            C.Stance(hands={"r": C.Hand(at=(-8.4, -3.6, 7.0), pole=(-1.0, 0.0, -0.6), mode="fist"), "l": C.Hand(l=9.8, pole=(0.4, 0.0, -1.0))}, stagger=1.8))
     _meta("walter", "Walter", ["hub", "peaceful", "cryptography_crew", "warden"],
           "Walter is the warden in cryptographic stories about prisoners communicating under surveillance. He reads every message crossing his "
           "desk yet still faces protocols that allow Alice and Bob to coordinate or exchange secrets without exposing their content.",
@@ -2621,18 +2710,23 @@ def _walter() -> None:
           "channel while remaining vulnerable to encodings, shared context, and protocols whose meaning is hidden in plain sight.",
           ["Every note crosses my desk first.", "They still get secrets past me.", "It keeps me humble. It keeps me up."])
 
+    return build_round
 
-_craig()
-_eve()
-_judy()
-_mallory()
-_olivia()
-_peggy()
-_sybil()
-_trent()
-_trudy()
-_victor()
-_walter()
+
+#: Round previews by target.
+ROUNDS = RoundLooks({
+    "craig": _craig(),
+    "eve": _eve(),
+    "judy": _judy(),
+    "mallory": _mallory(),
+    "olivia": _olivia(),
+    "peggy": _peggy(),
+    "sybil": _sybil(),
+    "trent": _trent(),
+    "trudy": _trudy(),
+    "victor": _victor(),
+    "walter": _walter(),
+})
 
 
 # ---- Publishing ----------------------------------------------------------------

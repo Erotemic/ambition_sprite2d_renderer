@@ -38,8 +38,9 @@ Anne Druid's record and Marie Curry's toss take their launch point
 from the release pose. The equipment path uses its own phase after
 launch.
 
-The 27 standalone cast members load their round recipes on request.
-Their side-view renderers use the same authored art and poses.
+The 27 standalone cast members and 17 looks in the Crypto Crew and
+two ninja families load their round recipes on request. Their
+side-view renderers use the same authored art and poses.
 
 The first consolidation checked Cactus Cat, Snake Eyes, Card Shark,
 Lampy Rider, Cuckoo Clock, and Wanda. The six before/after publications
@@ -856,6 +857,22 @@ the target and draw the first side frame falls from 0.445 to 0.328 s.
 Median peak memory falls from 71.4 to 59.5 MiB. Leib-Knives and Marie
 Curry also use less memory in the same check.
 
+The Crypto Crew, Ninja Heavy, and Ninja Shadow Duelist share the
+`RoundLooks` lookup. Selecting one key builds that look. Reading the
+keys or drawing side frames loads neither NumPy nor the round renderer.
+Kagero and the Oni Leader use the round renderer's shared authored-frame
+helpers.
+
+The 51 sampled side frames and 152 round views match the reference
+pixels. The 66 files in the Eve, Ninja Wrestler, and Blue Scarf Duelist
+publication bundles match. The three bundles pass the deep check and
+reuse. The 64 maintained stills and their reference records match.
+
+In five fresh processes per revision, the median import and first
+side-frame time falls from 0.382 to 0.255 s for Eve, 0.517 to 0.417 s
+for Ninja Wrestler, and 0.443 to 0.307 s for Blue Scarf Duelist.
+Median peak memory drops by about 12 MiB in each case.
+
 The existing dependency direction is `core <- authoring <- targets`; registration,
 publication, editor bridges, and history tooling should consume it, not be imported
 by mathematical helpers. Preserve the two existing target-registration surfaces.
@@ -1340,11 +1357,11 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    runs with its documented dependencies. The comparison tool reads
    part and baked products and compares single PNGs in their canvas
    coordinates. The two admiral looks pass the single-pose review.
-   The 27 standalone cast members pass the side and round checks.
-   Check the shared factories in the Crypto Crew, Ninja Heavy,
-   and Ninja Shadow Duelist. Exit when a side preview can render
-   without the round generator and each round look still matches
-   its reference.
+   The 27 standalone cast members and all 17 looks in the grouped
+   factories pass the side and round checks. Check native-resolution
+   frame requests for portraits and round views. Both change the same
+   `Person` flag to select frame size. Exit when both can request
+   the size directly and their rendered frames match the references.
 5. **Performance.** Name the affected target and cost from a profile.
    Set the target time, memory budget, or work count before changing
    code. Exit when an equivalent production build meets it, or a repeat

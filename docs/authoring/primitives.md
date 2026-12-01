@@ -203,6 +203,14 @@ art from the target module. Use `round_preview` for the target's
 `__getattr__`. A request for `ROUND` loads the recipe. A side-view
 render can use the target without loading the round renderer.
 
+In a family factory, use a `build_round` function to share the
+palette and the side art. Import the round renderer in that function.
+Pass the functions to `RoundLooks`, keyed by target. Use
+`ROUNDS[target]` to build and cache one recipe. If the family has a
+default `ROUND`, pass its target name and `looks=ROUNDS` to
+`round_preview`. Use `_round_cast.OwnFrames` when a view uses a
+complete frame from an authored row.
+
 Run the round preview with the character module name and a PNG path.
 
 ```sh

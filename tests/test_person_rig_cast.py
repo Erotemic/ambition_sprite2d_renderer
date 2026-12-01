@@ -52,11 +52,26 @@ class WithoutRoundRenderer:
             raise ModuleNotFoundError(fullname, name=fullname)
 
 sys.meta_path.insert(0, WithoutRoundRenderer())
+package = "ambition_sprite2d_renderer.targets.characters."
+
+def draw_idle(rows, render):
+    count = next(n for row, n, _ in rows if row == "idle")
+    assert render("idle", 0, count).getbbox() and "numpy" not in sys.modules
+
 for name in ("anne_druid", "leib_knives", "marie_curry"):
-    character = importlib.import_module("ambition_sprite2d_renderer.targets.characters." + name)
-    count = dict((row, n) for row, n, _ in character.ROWS)["idle"]
-    frame = character._render_frame("idle", 0, count)
-    assert frame.getbbox() and "numpy" not in sys.modules
+    character = importlib.import_module(package + name)
+    draw_idle(character.ROWS, character._render_frame)
+
+crew = importlib.import_module(package + "crypto_crew")
+for target, person in crew.PEOPLE.items():
+    assert target in crew.ROUNDS
+    draw_idle(person.rows, crew.frame_of(target))
+
+for name in ("ninja_heavy", "ninja_shadow_duelist"):
+    family = importlib.import_module(package + name)
+    assert set(family.ROUNDS) == set(family.TARGETS)
+    for made in family.MADE.values():
+        draw_idle(made.X.rows, made.X.render_frame)
 """], cwd=Path(__file__).resolve().parents[1], check=True)
 
 
