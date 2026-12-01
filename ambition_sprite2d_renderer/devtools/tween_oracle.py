@@ -88,8 +88,8 @@ def oracle(name: str, scratch: Path, phases: tuple[float, ...] = (0.5,)) -> dict
         if n < 2:
             continue
         saved = flipbook.tweens.get(row)
-        flipbook.tweens[row] = pf.TWEEN_LINEAR
-        verdict = {"tweened": saved == pf.TWEEN_LINEAR, "holds": True, "fails_at": None}
+        flipbook.tweens[row] = saved or pf.TWEEN_LINEAR
+        verdict = {"tweened": saved is not None, "holds": True, "fails_at": None}
         for i, phase in product(range(n), phases):
             sample = f"{i}+{phase:g}"
             try:

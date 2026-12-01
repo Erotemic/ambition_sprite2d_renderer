@@ -618,7 +618,10 @@ def publish_sheet(spec: CharacterSpec, out_dir: Path, rigs: Optional[Dict[str, P
     the actor sidecar (default :func:`actor_metadata`). ``mirrored``: the
     mirrored figure's rigs of a one-sided character, whose rows get
     left-facing twins (:class:`RiggedCharacter`)."""
-    from ..authoring.part_flipbook import publish_rig_flipbook, resolve_tween_rows
+    from ..authoring.part_flipbook import (
+        LOCOMOTION_LOOPS, TWEEN_LINEAR, TWEEN_SMOOTH_POSE, publish_rig_flipbook,
+        resolve_tween_rows,
+    )
     from ..authoring.sheet_build import build_sheet
 
     out_dir = Path(out_dir)
@@ -628,7 +631,11 @@ def publish_sheet(spec: CharacterSpec, out_dir: Path, rigs: Optional[Dict[str, P
     rc = RiggedCharacter(rigs, rows, mirrored)
     target = target or f"chargen_{slug(spec.name)}"
     resolved_rows = rc.rows()
-    tweened = resolve_tween_rows(target, rc.publication)
+    # Chargen locomotion uses smooth transform keys.
+    tweened = {
+        row: TWEEN_SMOOTH_POSE if rc.publication.mirror_of.get(row, row) in LOCOMOTION_LOOPS else TWEEN_LINEAR
+        for row in resolve_tween_rows(target, rc.publication)
+    }
     frame_transform: dict = {}
     outputs = build_sheet(parts=True, 
         frame_transform_out=frame_transform,

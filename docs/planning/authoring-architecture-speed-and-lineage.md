@@ -652,20 +652,27 @@ All 1,824 foot samples match the native reader. Across 13 bundles,
 records match. Only the 11 full part tables change. The 13 bundles
 pass deep verification and reuse.
 
-**Quarter-frame probe, 2026-12-01.** In 936 samples across 39
-Chargen locomotion rows, 20 linear samples exceed the held-frame
-margin. At least one track changes its raster in 18 of those samples.
-With the authored cubic phase for all eligible transforms, all 936
-pass. The maximum foot-position error decreases from 3.76 to
-0.56 pixels. Applying it to foot transforms only leaves 14 failures,
-even with the exact foot transforms. The probe uses the same rasters
-and draw order for the comparisons. Use `devtools.tween_oracle --phase`
-to include quarter samples in the replay check.
+**Transform phase, 2026-12-01.** Chargen publishes `SmoothPose` for
+tweened locomotion rows. The publisher and native reader use the
+authored cubic phase for position, angle, and scale. Raster selection
+steps at the key. Opacity and tint use linear time. Across 39 rows,
+all 936 samples pass the held-frame check. Linear playback exceeds
+the margin in 20 samples. Applying the cubic phase to the feet alone
+still exceeds it in 14 samples. The maximum foot-position error drops
+from 3.76 to 0.56 pixels. Use `devtools.tween_oracle --phase` to include
+quarter samples in the replay check. All 12 Chargen bundles keep the
+same keyframes, atlas rasters, and draw counts. Only their part tables
+change at the four quality levels.
 
-Vera Ruin's painted mouth uses the head pivot and angle. The published
-tracks separate in six of 24 idle samples and six of 24 talk samples.
-The largest error is 0.375 pixels in idle and 1.29 degrees in talk.
-Use those two rows to check facial attachments through raster changes.
+**Vera Ruin's face, 2026-12-01.** The paint scopes attach the eyes,
+mouth, and lens glint to the head. Publication combines the eyes with
+the head. The mouth and glint keep their own rasters. All 48 idle and
+talk samples keep their common pivot and angle. The earlier part table
+has 12 separations of up to 0.375 pixels or 1.29 degrees. The draw
+count remains 6,229. Two of the 243 published keyframes have pixel
+differences within the replay margin. The full atlas uses 0.55% more
+texels. The native reader and Python agree on all 984 samples for
+Chargen and Vera Ruin. All 14 bundles pass deep verification and reuse.
 
 ## 3. Make direct rendering easy and dependency-light
 
@@ -1097,13 +1104,10 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    sampled transformation keeps its assembly points and bounds after
    recording joins the artwork. The Chargen foot tracks now follow
    the authored walk through raster changes. The paired rows use the
-   same clock. Compare a clip-level transform curve in the publisher
-   and native reader with the quarter-frame probe. Keep clip timing,
-   keyframes, track selection, and draw count. Exit when both readers
-   agree and the same 936 samples pass, or the native route exposes a
-   specific limit. Check equipment and facial poses when they change
-   artwork during a continuous action. For this check, exit when the
-   named attachment follows its authored path without an extra draw.
+   same clock and cubic transform phase. Check equipment and facial
+   poses when they change artwork during a continuous action. Exit
+   when the named attachment follows its authored path without an
+   extra draw.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

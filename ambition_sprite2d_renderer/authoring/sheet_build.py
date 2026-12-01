@@ -38,7 +38,7 @@ from functools import lru_cache
 from contextvars import ContextVar
 from copy import deepcopy
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Mapping, MutableMapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Mapping, MutableMapping, Optional, Sequence, Tuple, TYPE_CHECKING
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -52,6 +52,9 @@ import os
 import time
 from dataclasses import dataclass
 from ambition_sprite2d_renderer.core.draw import blending_draw
+
+if TYPE_CHECKING:
+    from .part_flipbook import TweenRows
 
 RGBA = Tuple[int, int, int, int]
 
@@ -850,7 +853,7 @@ def build_sheet(
     render_clip: Optional[Callable[[str, int], Sequence[Image.Image]]] = None,
     sits_on_ground: bool = False,
     track_parents: Optional[Dict[str, str]] = None,
-    tween_rows: Optional[Sequence[str]] = None,
+    tween_rows: TweenRows | None = None,
     geometry_tracks: Sequence[str] = (),
     pose_tracks: Sequence[str] = (),
 ):
@@ -941,7 +944,7 @@ def build_sheet(
     source.geometry_tracks = tuple(geometry_tracks)
     source.pose_tracks = tuple(pose_tracks)
     source.render_clip = render_clip
-    source.tween_rows = None if tween_rows is None else list(tween_rows)
+    source.tween_rows = tween_rows
     source.sits_on_ground = bool(sits_on_ground)
     return render_sheet(source, out_dir, frame_transform_out=frame_transform_out)
 
@@ -1612,9 +1615,9 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
     (``build_rig_flipbook(accepted=...)``), not drawn a second time.
     Returns the flipbook."""
     from . import rigdoc
-    from .part_flipbook import build_rig_flipbook, resolve_tween_rows
+    from .part_flipbook import build_rig_flipbook, resolve_tween_modes
 
-    tweened = resolve_tween_rows(source.target, [row for row, _count, _ms in source.rows], getattr(source, "tween_rows", None))
+    tweened = resolve_tween_modes(source.target, [row for row, _count, _ms in source.rows], getattr(source, "tween_rows", None))
     pose_tracks = getattr(source, "pose_tracks", ())
     pad_left, pad_top, pad_right, pad_bottom = frame_padding
     fw, fh = source.frame_size

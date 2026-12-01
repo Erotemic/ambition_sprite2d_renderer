@@ -301,8 +301,12 @@ recording joins its artwork at the same pivot and angle. Use
 
 Use `FacingRows` for two views that share a clip clock. Pass the plan
 to `resolve_tween_rows` to apply the source row policy to both views.
-A supplied `tween_rows` list selects exact row names. The alternate
-rig supplies its own artwork.
+A supplied `tween_rows` list selects exact row names and uses linear
+interpolation. Pass a map from the row names to tween modes when the
+pose uses a different curve. `TWEEN_SMOOTH_POSE` applies cubic easing
+to position, angle, and scale. Opacity and tint use linear time. Pass
+the same map to `build_sheet` and `publish_rig_flipbook`. The
+alternate rig supplies its own artwork.
 
 Use `authoring.secondary_motion.lagged_rotation_track` to derive a
 bounded local angle from existing pose channels. Fia uses it for coat

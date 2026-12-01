@@ -854,8 +854,9 @@ def _transposed(part: Part, op) -> Part:
     return cached[1]
 
 
-def _place(canvas: Image.Image, part: Part, at: Point, degrees: float, name: str, opacity: float = 1.0) -> None:
-    SR.place(canvas, part, _sp(at), degrees, name, opacity)
+def _place(canvas: Image.Image, part: Part, at: Point, degrees: float, name: str,
+           opacity: float = 1.0, *, parent: str | None = None) -> None:
+    SR.place(canvas, part, _sp(at), degrees, name, opacity, parent=parent)
 
 
 def _place_mirrored(canvas: Image.Image, part: Part, at: Point, degrees: float, name: str, ops, opacity: float = 1.0) -> None:
@@ -1240,16 +1241,18 @@ def _draw_head(canvas: Image.Image, center: Point, pose: Pose) -> None:
     _place(canvas, _piece(("vera_head",), box, _paint_head_base), center, tilt, "head")
     blink = pose.blink > 0.5
     brow = _nearest(pose.brow, (0.0, 0.3, 0.6))
-    _place(canvas, _piece(("vera_eyes", blink, brow), box, lambda d, o: _paint_eyes(d, o, blink, brow)), center, tilt, "eyes")
+    _place(canvas, _piece(("vera_eyes", blink, brow), box, lambda d, o: _paint_eyes(d, o, blink, brow)),
+           center, tilt, "eyes", parent="head")
     if pose.mouth > 0.12:
         shape, opening = "open", _nearest(pose.mouth, (0.15, 0.4, 0.7, 1.0))
     elif pose.smile > 0.15:
         shape, opening = "smile", 0.0
     else:
         shape, opening = "line", 0.0
-    _place(canvas, _piece(("vera_mouth", shape, opening), box, lambda d, o: _paint_mouth(d, o, shape, opening)), center, tilt, "mouth")
+    _place(canvas, _piece(("vera_mouth", shape, opening), box, lambda d, o: _paint_mouth(d, o, shape, opening)),
+           center, tilt, "mouth", parent="head")
     if pose.glint > 0.05:
-        _place(canvas, _piece(("vera_glint",), box, _paint_glint), center, tilt, "glint", min(1.0, pose.glint))
+        _place(canvas, _piece(("vera_glint",), box, _paint_glint), center, tilt, "glint", min(1.0, pose.glint), parent="head")
 
 
 # -- effects: pieces placed with their strength as opacity ----------------------
@@ -1601,6 +1604,7 @@ def render(out_dir: Path, **opts) -> List[Path]:
         frame_size=(FRAME_W, FRAME_H),
         label_width=116,
         auto_crop=False,
+        pose_tracks=("mouth",),
         body_metrics_fn=_body_metrics_override,
         actor_metadata=ACTOR_METADATA,
         sheet_tuning={"collision_scale": 1.0, "frame_sample_inset": 1},

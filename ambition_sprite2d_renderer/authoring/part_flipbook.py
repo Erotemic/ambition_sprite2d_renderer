@@ -44,11 +44,12 @@ from PIL import Image
 
 from .. import performance
 from .facing_rows import FacingRows
+from .rig import smoothstep
 
 #: Version of the published ``<target>_parts.ron`` schema. 2 added the track
 #: table (each draw's identity across frames) and the per-clip tween policy. 3
 #: added the placement rule, a draw's opacity and a frame's opacity.
-PART_FLIPBOOK_SCHEMA_VERSION = 6
+PART_FLIPBOOK_SCHEMA_VERSION = 7
 
 #: How a flipbook's draws land (``PartFlipbook.placement``).
 PLACEMENT_SNAPPED = "snapped"
@@ -58,11 +59,11 @@ PLACEMENT_CONTINUOUS = "continuous"
 REALIZE_PARTS = "parts"
 REALIZE_BAKED = "baked"
 
-#: A clip's in-between policy. ``step`` shows each frame whole until the next;
-#: ``linear`` moves each track from its place in one frame to its place in the
-#: next (see ``tween_draws``). Published per clip, never chosen at runtime.
 TWEEN_STEP = "step"
 TWEEN_LINEAR = "linear"
+TWEEN_SMOOTH_POSE = "smooth_pose"
+TWEEN_RON = {TWEEN_LINEAR: "Linear", TWEEN_SMOOTH_POSE: "SmoothPose"}
+TweenRows = Sequence[str] | Mapping[str, str]
 
 
 @dataclass
@@ -105,7 +106,7 @@ class PartFlipbook:
     #: Filled by ``pack``: per part (page, x, y, w, h).
     rects: List[Tuple[int, int, int, int, int]] = field(default_factory=list)
     pages: List[Image.Image] = field(default_factory=list)
-    #: row -> ``TWEEN_LINEAR`` for a clip whose frames are tweened; every other
+    #: Row to tween mode for a clip whose draws interpolate. Every other
     #: clip steps.
     tweens: Dict[str, str] = field(default_factory=dict)
     #: ``"snapped"``: every pivot and point is a whole pixel and a part turns the
@@ -212,7 +213,9 @@ class PartFlipbook:
         from .part_hierarchy import validate_hierarchy
         validate_hierarchy(self.track_parents, self.clips)
         validate_pose_tracks(self.pose_tracks, self.clips, tracks)
-        schema = PART_FLIPBOOK_SCHEMA_VERSION if self.pose_tracks else (5 if self.track_parents else 4)
+        schema = 6 if self.pose_tracks else (5 if self.track_parents else 4)
+        if TWEEN_SMOOTH_POSE in self.tweens.values():
+            schema = PART_FLIPBOOK_SCHEMA_VERSION
         lines = [
             "(",
             f"    schema_version: {schema},",
@@ -257,7 +260,8 @@ class PartFlipbook:
             lines.append("    landmarks: {" + ", ".join(rows) + "},")
         lines.append("    clips: {")
         for row, (duration, frames) in self.clips.items():
-            tween = ", tween: Linear" if self.tweens.get(row) == TWEEN_LINEAR else ""
+            mode = self.tweens.get(row, TWEEN_STEP)
+            tween = "" if mode == TWEEN_STEP else f", tween: {TWEEN_RON[mode]}"
             faded = self.frame_opacity.get(row)
             fade = (
                 ", frame_opacity: [" + ", ".join(num(v) for v in faded) + "]"
@@ -357,11 +361,17 @@ class PartFlipbook:
 
         tracks = table.get("tracks", [])
         tweens: Dict[str, str] = {}
+        tween_modes = {name: mode for mode, name in TWEEN_RON.items()}
         frame_opacity: Dict[str, List[float]] = {}
         clips: Dict[str, Tuple[float, List[List[PartDraw]]]] = {}
         for row, clip in table.get("clips", {}).items():
-            if clip.get("tween") == "Linear":
-                tweens[row] = TWEEN_LINEAR
+            mode = clip.get("tween", "Step")
+            if mode != "Step":
+                if mode not in tween_modes:
+                    raise ValueError(f"{row} has unknown tween mode {mode}")
+                if mode == "SmoothPose" and table.get("schema_version", 0) < 7:
+                    raise ValueError(f"{row} uses SmoothPose, which requires part schema 7")
+                tweens[row] = tween_modes[mode]
             if "frame_opacity" in clip:
                 frame_opacity[row] = clip["frame_opacity"]
             frames = []
@@ -1618,28 +1628,22 @@ def validate_pose_tracks(names, clips, tracks):
 
 
 def tween_draws(flipbook: "PartFlipbook", row: str, index: int, t: float) -> List[PartDraw]:
-    """The draws ``t`` (0..1) of the way from frame ``index`` of ``row`` to the
-    next frame (the first after the last: a tweened clip loops).
+    """Interpolate draws from this frame to the next. Loop at the last frame.
 
-    THE RULE, which the game's runtime implements the same way
-    (`ambition_sprite_sheet::character::rigged::RiggedSpriteAsset::tweened`):
-    the current frame's draws, in its order; a draw whose track is in the next
-    frame WITH THE SAME PART, or with the same picture redrawn (a part within
-    a pixel of its size, at its angle and scale: ``_same_picture_redrawn``),
-    moves linearly to it (its turn by the shorter way, its opacity linearly
-    too), keeping its own part until the frame changes; any other draw holds
-    still, and so does a draw whose next draw is mirrored where it is not
-    (a part shared with its own mirror: lerped, its scale passed through zero
-    and the limb folded flat half way). A clip that steps, or ``t == 0``, is
-    the frame itself. For an authored parent graph, interpolate pivot and
-    angle in parent coordinates even on raster changes; raster selection and
-    opacity remain independent. The frame's opacity is the current frame's.
+    Keep this frame's rasters and paint order. A track with the same part
+    or an equivalent redraw can move if its scale signs agree. A pose track
+    can move through a raster change. A hierarchy interpolates rigid
+    transforms in parent coordinates. SmoothPose applies cubic easing to
+    the transform phase. Draw opacity and tint use linear time. Frame
+    opacity holds.
     """
     _duration, frames = flipbook.clips[row]
     current = frames[index]
-    if flipbook.tweens.get(row) != TWEEN_LINEAR or t <= 0.0:
+    mode = flipbook.tweens.get(row, TWEEN_STEP)
+    if mode == TWEEN_STEP or t <= 0.0:
         return list(current)
     t = min(t, 1.0)
+    pose_t = smoothstep(t) if mode == TWEEN_SMOOTH_POSE else t
     following = {d.track: d for d in frames[(index + 1) % len(frames)] if d.track is not None}
     out: List[PartDraw] = []
     for d in current:
@@ -1655,9 +1659,9 @@ def tween_draws(flipbook: "PartFlipbook", row: str, index: int, t: float) -> Lis
         out.append(
             PartDraw(
                 d.part,
-                (d.at[0] + (target.at[0] - d.at[0]) * t, d.at[1] + (target.at[1] - d.at[1]) * t),
-                d.rotation + turn * t,
-                (d.scale[0] + (target.scale[0] - d.scale[0]) * t, d.scale[1] + (target.scale[1] - d.scale[1]) * t),
+                (d.at[0] + (target.at[0] - d.at[0]) * pose_t, d.at[1] + (target.at[1] - d.at[1]) * pose_t),
+                d.rotation + turn * pose_t,
+                (d.scale[0] + (target.scale[0] - d.scale[0]) * pose_t, d.scale[1] + (target.scale[1] - d.scale[1]) * pose_t),
                 d.track,
                 d.opacity + (target.opacity - d.opacity) * t,
                 tuple(a + (b - a) * t for a, b in zip(d.tint, target.tint)),
@@ -1665,7 +1669,7 @@ def tween_draws(flipbook: "PartFlipbook", row: str, index: int, t: float) -> Lis
         )
     if flipbook.track_parents:
         from .part_hierarchy import articulate
-        articulate(flipbook.track_parents, current, frames[(index + 1) % len(frames)], t, out)
+        articulate(flipbook.track_parents, current, frames[(index + 1) % len(frames)], pose_t, out)
     return out
 
 
@@ -1717,14 +1721,30 @@ def resolve_tween_rows(target: str, names: Iterable[str] | FacingRows,
     return [row for row in tween_rows if row in available]
 
 
-def _check_recorded_tweens(flipbook: "PartFlipbook", tweened: Sequence[str]) -> None:
+def _tween_modes(rows: TweenRows) -> dict[str, str]:
+    modes = dict(rows) if isinstance(rows, Mapping) else dict.fromkeys(rows, TWEEN_LINEAR)
+    for row, mode in modes.items():
+        if mode not in TWEEN_RON:
+            raise ValueError(f"{row} has unknown tween mode {mode}")
+    return modes
+
+
+def resolve_tween_modes(target: str, names: Iterable[str] | FacingRows,
+                        tween_rows: TweenRows | None = None) -> dict[str, str]:
+    """Get the modes for selected rows. A sequence selects linear modes."""
+    if tween_rows is None:
+        return _tween_modes(resolve_tween_rows(target, names))
+    modes = _tween_modes(tween_rows)
+    return {row: modes[row] for row in resolve_tween_rows(target, names, tuple(modes))}
+
+
+def _check_recorded_tweens(flipbook: "PartFlipbook", tweened: Mapping[str, str]) -> None:
     """Refuse to publish a recorded flipbook under a tween policy other than
     the one its parts were optimized for (``resolve_tween_rows``)."""
-    recorded = {row for row, policy in flipbook.tweens.items() if policy == TWEEN_LINEAR}
-    if recorded != set(tweened):
+    if flipbook.tweens != tweened:
         raise AssertionError(
-            f"{flipbook.target}: its parts were shared for tween rows {sorted(recorded)}, but it is published "
-            f"with {sorted(tweened)}: pass the rows to the recording (`build_sheet(tween_rows=...)`)"
+            f"{flipbook.target}: recorded tween modes {flipbook.tweens} differ from publication {tweened}. "
+            "Pass the same modes to build_sheet and publish_rig_flipbook."
         )
 
 
@@ -1735,7 +1755,7 @@ def publish_rig_flipbook(
     outputs: Mapping[str, Any],
     frame_transform: Mapping[str, int],
     out_dir: Path,
-    tween_rows: Optional[Sequence[str]] = None,
+    tween_rows: TweenRows | None = None,
     render_clip: Optional[Callable[[str, int], Sequence[Image.Image]]] = None,
     track_parents: Optional[Mapping[str, str]] = None,
 ) -> Dict[str, Path]:
@@ -1761,7 +1781,7 @@ def publish_rig_flipbook(
     # derived from this one (`generate_visual_quality_variants.py`).
     if rendering_canonical_only() or rendering_quality_tier() or "yaml" not in outputs:
         return {}
-    tweened = resolve_tween_rows(target, [row for row, _count, _ms in rows], tween_rows)
+    tweened = resolve_tween_modes(target, [row for row, _count, _ms in rows], tween_rows)
     if outputs.get("flipbook") is not None:
         # A part-first sheet (`build_sheet(parts=True)`) recorded its flipbook
         # while it measured its frames, and chose its road and its tweens then.
@@ -1882,7 +1902,7 @@ def build_rig_flipbook(
     part_rows: Optional[Sequence[str]],
     feet: Tuple[float, float],
     frame_size: Tuple[int, int],
-    tween_rows: Sequence[str] = (),
+    tween_rows: TweenRows = (),
     render_clip: Optional[Callable[[str, int], Sequence[Image.Image]]] = None,
     paint: bool = True,
     track_parents: Optional[Mapping[str, str]] = None,
@@ -1892,8 +1912,8 @@ def build_rig_flipbook(
 ) -> PartFlipbook:
     """The flipbook of a rig-document character: ``part_rows`` from parts (every
     row when ``None``), and any other row of ``rows`` left to the baked sheet.
-    ``tween_rows`` are published as tweened clips (``tween_draws``); the rest
-    step.
+    Pass row names for linear tweens or a map from row names to tween modes.
+    Omitted rows step.
 
     A recorded part can give its parent with ``blit_rotated``. Use
     ``track_parents`` for sources that give the graph separately.
@@ -1940,7 +1960,7 @@ def build_rig_flipbook(
     """
     with _FrameReferences() as references:
         return _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
-                                   tween_rows, render_clip, paint, track_parents, accepted, references,
+                                   _tween_modes(tween_rows), render_clip, paint, track_parents, accepted, references,
                                    frozenset(geometry_tracks), frozenset(pose_tracks))
 
 
@@ -2134,7 +2154,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
         parts,
         clips,
         baked,
-        tweens={row: TWEEN_LINEAR for row in tween_rows},
+        tweens=tween_rows,
         placement=placements.pop() if placements else PLACEMENT_SNAPPED,
         bilinear=filters.pop() if filters else False,
         frame_opacity=frame_opacity,
@@ -2877,7 +2897,7 @@ def _drawn_from_sources(flipbook: "PartFlipbook", source_of: Dict[int, tuple]) -
         clips = shared_clips(source_of)
         refused = set()
         for row, (_duration, frames) in flipbook.clips.items():
-            if flipbook.tweens.get(row) != TWEEN_LINEAR:
+            if row not in flipbook.tweens:
                 continue
             new_frames = clips[row][1]
             for index, draws in enumerate(frames):

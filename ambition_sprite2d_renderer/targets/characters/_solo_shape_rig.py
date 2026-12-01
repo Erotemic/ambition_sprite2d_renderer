@@ -24,7 +24,7 @@ from typing import Callable, Dict, Hashable, Optional, Tuple
 
 from PIL import Image
 
-from ...authoring import rigdoc, shape_rig
+from ...authoring import shape_rig
 from ...core.draw import blending_draw
 
 Point = Tuple[float, float]
@@ -47,13 +47,12 @@ def rest_piece(key: Hashable, size: Tuple[int, int], pivot: Point, paint: Callab
     return cached
 
 
-def place(canvas: Image.Image, part: Tuple[Image.Image, Point], at: Point, degrees: float, name: str, opacity: float = 1.0) -> None:
-    """``shape_rig.place`` with an opacity (the part's alpha scaled)."""
-    image, pivot = part
-    if opacity >= 0.999:
-        shape_rig.place(canvas, part, at, degrees, name)
-    elif opacity > 0.004:
-        rigdoc.blit_rotated(canvas, image, pivot, at, degrees, float(opacity), part_name=name)
+def place(canvas: Image.Image, part: Tuple[Image.Image, Point], at: Point, degrees: float, name: str,
+          opacity: float = 1.0, *, parent: Optional[str] = None) -> None:
+    """Place visible artwork and record its parent."""
+    if opacity > 0.004:
+        shape_rig.place(canvas, part, at, degrees, name,
+                        opacity=1.0 if opacity >= 0.999 else float(opacity), parent=parent)
 
 
 def capsule(
