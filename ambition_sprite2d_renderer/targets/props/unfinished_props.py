@@ -96,9 +96,15 @@ def wire_box(c, x0, y0, x1, y1, w=1.5, colour=INK):
 
 
 def crate(c, x0, y1, w, h):
-    c.put(c.mask(box(x0, y1 - h, x0 + w, y1)), (150, 116, 76))
-    c.tone(c.mask(box(x0 + w * 0.6, y1 - h, x0 + w, y1)), -0.15)
-    c.put(c.mask(lambda p: (p.rect(x0, y1 - h, x0 + w, y1 - h + 3), p.rect(x0, y1 - 3, x0 + w, y1), p.line([(x0 + 3, y1 - 3), (x0 + w - 3, y1 - h + 3)], 2.5))), (100, 76, 50))
+    """An unpacked shipping crate, built from separate boards."""
+    y0, x1 = y1 - h, x0 + w
+    m = c.mask(box(x0, y0, x1, y1))
+    c.put(m, WOOD_DARK)
+    c.put(c.mask(box(x0 + 1, y0 + 1, x1 - 1, y1 - 1)), (151, 118, 85))
+    c.put(c.mask(lambda p: [p.rect(x, y0 + 3, x + 1, y1 - 3) for x in np.arange(x0 + 7, x1 - 3, 8)]), WOOD_DARK, .65)
+    c.put(c.mask(lambda p: (p.rect(x0 + 1, y0 + 1, x1 - 1, y0 + 4), p.rect(x0 + 1, y1 - 4, x1 - 1, y1 - 1), p.line([(x0 + 3, y1 - 3), (x1 - 3, y0 + 3)], 4))), (108, 80, 56))
+    c.put(c.mask(lambda p: (p.line([(x0 + 3, y1 - 5), (x1 - 5, y0 + 3)], .8), p.rect(x0 + 2, y0 + 1, x1 - 2, y0 + 1.8))), (178, 146, 108))
+    c.put(c.mask(lambda p: [p.ellipse(x, y, .8) for x in (x0 + 3, x1 - 3) for y in (y0 + 2.5, y1 - 2.5)]), STEEL_DARK)
 
 
 def stripes(c, x0, y0, x1, y1):
@@ -114,73 +120,106 @@ def stripes(c, x0, y0, x1, y1):
 
 
 def site_cabin(c, k):
-    """The site cabin: a plank hut with a pitched roof, a lit window, a lamp
-    over the door (the door is the room's), crates by its wall."""
+    """A temporary site office, with an unpainted metal roof and boarded walls."""
     x0, x1, g = 600, 880, FLOOR
     wall = c.mask(box(x0, 500, x1, g))
     c.put(wall, CABIN)
-    c.put(c.mask(lambda p: [p.rect(x0, y, x1, y + 2) for y in np.arange(506, g, 14)]), CABIN_DARK, 0.6)
-    c.tone(c.mask(box(x1 - 30, 500, x1, g)), -0.15)
+    c.tone(wall * (c.noise("cabin planks", 12, 48, 2) - .5), .18)
+    c.put(c.mask(lambda p: [p.rect(x0, y, x1, y + 1.8) for y in np.arange(506, g, 14)]) * wall, CABIN_DARK)
+    c.put(c.mask(lambda p: [p.rect(x0, y + 2, x1, y + 2.8) for y in np.arange(506, g, 14)]) * wall, (174, 119, 103), .7)
+    c.put(c.mask(lambda p: [p.rect(x, y + 2, x + .9, min(y + 14, g)) for i, y in enumerate(np.arange(506, g, 14)) for x in np.arange(x0 + 27 + (i % 2) * 28, x1 - 10, 62)]), CABIN_DARK, .75)
+    c.tone(c.mask(box(x1 - 30, 500, x1, g)), -.15)
+    c.put(c.mask(lambda p: (p.rect(x0, 505, x0 + 8, g), p.rect(x1 - 8, 505, x1, g), p.rect(x0, g - 8, x1, g))), WOOD_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 1) for x in (x0 + 4, x1 - 4) for y in range(518, 637, 14)]), STEEL_LIGHT)
     roof = c.mask(lambda p: p.poly([(x0 - 16, 504), (x1 + 16, 504), ((x0 + x1) / 2, 450)]))
-    c.put(roof, (70, 74, 84))
-    c.tone(roof * (c.x > (x0 + x1) / 2), -0.15)
+    c.put(roof, (76, 81, 90))
+    c.tone(roof * (c.noise("roof sheet", 18, 8, 2) - .5), .15)
+    c.put(c.mask(lambda p: [p.line([(x, 450), (x, 504)], 1.7) for x in range(592, 896, 23)]) * roof, STEEL_DARK, .75)
+    c.put(c.mask(lambda p: [p.line([(x + 2, 450), (x + 2, 504)], .8) for x in range(592, 896, 23)]) * roof, STEEL_LIGHT, .8)
+    c.put(c.mask(lambda p: p.line([(585, 503), (740, 451), (895, 503)], 2)) * roof, STEEL_LIGHT)
     c.put(c.mask(box(x0 - 16, 500, x1 + 16, 508)), (90, 94, 104))
-    # The window, lit; gears on its sill.
-    c.put(c.mask(box(790, 540, 850, 590)), WOOD_DARK)
+    c.put(c.mask(box(x0 - 16, 505, x1 + 16, 508)), STEEL_DARK)
+    # Door artwork remains a separate room entity. Frame only the window.
+    c.put(c.mask(box(786, 536, 854, 594)), WOOD_DARK)
+    c.put(c.mask(box(790, 540, 850, 590)), (173, 143, 106))
     glass = c.mask(box(795, 545, 845, 585))
-    c.paint(glass, c.ramp([(545, LAMP), (585, mix(LAMP, CABIN, 0.4))]))
+    c.paint(glass, c.ramp([(545, LAMP), (585, mix(LAMP, CABIN, .4))]))
+    c.put(c.mask(lambda p: (p.poly([(796, 546), (805, 546), (813, 584), (797, 584)]), p.poly([(844, 546), (835, 546), (829, 584), (844, 584)]))) * glass, (163, 145, 114), .9)
     c.put(c.mask(lambda p: (p.rect(818, 545, 822, 585), p.rect(795, 563, 845, 567))), WOOD_DARK)
-    c.light(c.mask(lambda p: p.ellipse(820, 565, 60, 40), blur=16), LAMP, 0.25)
-    # The lamp over the door.
+    c.put(c.mask(box(784, 589, 856, 594)), (161, 124, 86))
+    c.light(c.mask(lambda p: p.ellipse(820, 565, 60, 40), blur=16), LAMP, .25)
     c.put(c.mask(lambda p: (p.rect(736, 518, 744, 524), p.poly([(728, 524), (752, 524), (746, 532), (734, 532)]))), STEEL_DARK)
-    c.light(c.mask(lambda p: p.ellipse(740, 534, 30, 18), blur=10), LAMP, 0.5)
+    c.put(c.mask(lambda p: p.ellipse(740, 532, 5, 2)), LAMP)
+    c.light(c.mask(lambda p: p.ellipse(740, 534, 30, 18), blur=10), LAMP, .5)
     crate(c, 620, g, 44, 36)
     crate(c, 630, g - 36, 30, 24)
 
 
 def survey_post(c, k):
-    """The survey post: an easel with a blueprint of a tree on it, rolls of
-    plans in a crate, and a theodolite on its tripod looking east."""
+    """A dimension surveyor's working drawing and transit on a timber tripod."""
     g = FLOOR
-    # The easel.
-    c.put(c.mask(lambda p: (p.line([(950, g), (972, 540)], 4), p.line([(1010, g), (988, 540)], 4), p.line([(980, 540), (996, g)], 3))), WOOD)
+    # Sturdy easel, with a clamped drawing board.
+    legs = [(950, g), (972, 540), (1010, g), (988, 540), (980, 540), (996, g)]
+    c.put(c.mask(lambda p: [p.line(legs[i:i + 2], 4) for i in range(0, 6, 2)]), WOOD_DARK)
+    c.put(c.mask(lambda p: (p.line([(952, g - 1), (973, 543)], 1), p.line([(1009, g - 1), (988, 543)], 1), p.line([(957, 619), (1003, 619)], 3))), (147, 113, 78))
     board = c.mask(box(940, 540, 1020, 600))
-    c.put(board, BLUEPRINT)
-    c.put(c.mask(lambda p: ([p.rect(940, y, 1020, y + 0.8) for y in np.arange(546, 600, 8)], [p.rect(x, 540, x + 0.8, 600) for x in np.arange(946, 1020, 8)])) * board, INK_LIGHT, 0.4)
-    c.put(c.mask(lambda p: (p.line([(980, 592), (980, 572)], 2), p.ring(980, 564, 12, 1.6), p.ring(970, 572, 7, 1.4), p.ring(990, 572, 7, 1.4))), PAPER, 0.9)
-    c.put(c.mask(box(936, 600, 1024, 606)), WOOD_DARK)
-    # Rolls of plans in a crate.
+    c.put(board, WOOD_DARK)
+    c.put(c.mask(box(943, 543, 1017, 598)), BLUEPRINT)
+    c.put(c.mask(lambda p: ([p.rect(943, y, 1017, y + .65) for y in np.arange(546, 598, 8)], [p.rect(x, 543, x + .65, 598) for x in np.arange(946, 1017, 8)])), INK_LIGHT, .36)
+    # Elevation, dimension lines and registration crosses; no baked labels.
+    c.put(c.mask(lambda p: (p.line([(967, 591), (993, 591)], .9), p.line([(980, 591), (980, 567)], 1.5), p.line([(980, 583), (970, 573)], 1), p.line([(980, 580), (990, 571)], 1), p.ring(980, 564, 12, 1.2), p.ring(970, 572, 7, 1.1), p.ring(990, 572, 7, 1.1), p.line([(956, 550), (956, 591)], .9), p.line([(953, 550), (959, 550)], .9), p.line([(953, 591), (959, 591)], .9), p.line([(963, 595), (998, 595)], .9), p.line([(963, 592), (963, 597)], .9), p.line([(998, 592), (998, 597)], .9))), PAPER, .9)
+    c.put(c.mask(lambda p: (p.rect(936, 600, 1024, 606), p.rect(976, 540, 984, 544))), WOOD_DARK)
+    c.put(c.mask(box(938, 600, 1022, 602)), (174, 138, 95))
     crate(c, 1028, g, 32, 26)
+    # Rolled plans have paper curls and bindings instead of solid sticks.
     for dx in (0, 8, 16):
         c.put(c.mask(lambda p: p.line([(1034 + dx, g - 26), (1030 + dx, g - 48)], 5)), PAPER)
-    # The theodolite on its tripod.
+        c.put(c.mask(lambda p: (p.ellipse(1030 + dx, g - 48, 2.4, 1.6), p.line([(1030 + dx, g - 37), (1035 + dx, g - 38)], 1.5))), INK)
     tx = 1110
-    c.put(c.mask(lambda p: (p.line([(tx, 586), (tx - 18, g)], 2.5), p.line([(tx, 586), (tx + 18, g)], 2.5), p.line([(tx, 586), (tx + 2, g)], 2.5))), WOOD)
-    c.put(c.mask(lambda p: (p.rect(tx - 10, 572, tx + 10, 588), p.rect(tx - 4, 566, tx + 16, 576))), HAT)
-    c.put(c.mask(lambda p: p.ellipse(tx + 16, 571, 3, 4)), STEEL_DARK)
-    c.light(c.mask(lambda p: p.poly([(tx + 18, 570), (tx + 26, 556), (tx + 26, 586)]), blur=4), INK_LIGHT, 0.4)
+    c.put(c.mask(lambda p: (p.line([(tx, 586), (tx - 18, g)], 2.5), p.line([(tx, 586), (tx + 18, g)], 2.5), p.line([(tx, 586), (tx + 2, g)], 2.5))), WOOD_DARK)
+    c.put(c.mask(lambda p: (p.line([(tx - 2, 592), (tx - 16, g - 5)], 1), p.line([(tx + 2, 592), (tx + 16, g - 5)], 1), p.line([(tx + 1, 593), (tx + 2, g - 5)], 1))), (171, 133, 89))
+    c.put(c.mask(lambda p: (p.rect(tx - 10, 580, tx + 10, 588), p.ellipse(tx, 579, 9, 3), p.rect(tx - 6, 572, tx + 6, 580))), STEEL_DARK)
+    c.put(c.mask(lambda p: (p.rect(tx - 4, 566, tx + 16, 576), p.rect(tx - 8, 568, tx - 4, 574))), HAT)
+    c.put(c.mask(lambda p: (p.rect(tx + 5, 566, tx + 9, 576), p.rect(tx - 4, 566, tx - 2, 576), p.ellipse(tx + 16, 571, 3, 4))), STEEL_DARK)
+    c.put(c.mask(lambda p: (p.ellipse(tx + 16, 571, 1.5, 2.6), p.ellipse(tx, 579, 2), p.rect(tx - 8, 583, tx + 8, 584))), GLASS)
 
 
 def half_trees(c, k):
-    """Three trees, each painted on its west side and still a drawing on its
-    east: the bark and leaves stop at a line, and the outline goes on."""
+    """Painted crowns and their matching east-side construction drawings."""
     g = FLOOR
     for tx, h, r in ((1260, 250, 70), (1440, 300, 86), (1620, 230, 64)):
         cy = g - h + r
-        trunk = c.mask(lambda p: p.poly([(tx - 10, g), (tx + 10, g), (tx + 6, cy + r * 0.5), (tx - 6, cy + r * 0.5)]))
-        crown = c.mask(lambda p: (p.ellipse(tx, cy, r, r * 0.9), p.ellipse(tx - r * 0.55, cy + r * 0.35, r * 0.6, r * 0.5), p.ellipse(tx + r * 0.55, cy + r * 0.3, r * 0.6, r * 0.5)))
+        trunk = c.mask(lambda p: p.poly([(tx - 10, g), (tx + 10, g), (tx + 6, cy + r * .5), (tx - 6, cy + r * .5)]))
+        crown = c.mask(lambda p: (p.ellipse(tx, cy, r, r * .9), p.ellipse(tx - r * .55, cy + r * .35, r * .6, r * .5), p.ellipse(tx + r * .55, cy + r * .3, r * .6, r * .5)))
         west = (c.x < tx + 2).astype(np.float32)
-        c.put(trunk * west, BARK)
-        c.paint(crown * west, c.ramp([(cy - r, mix(LEAF, PAPER, 0.15)), (cy + r, LEAF_DARK)]))
-        c.tone(crown * west * (c.noise(("leaves", tx), 20, 18, 2) - 0.5), 0.2)
         east = 1.0 - west
+        c.put(trunk * west, BARK)
+        c.put(c.mask(lambda p: (p.line([(tx - 6, g - 1), (tx - 3, cy + r * .65)], 2), p.line([(tx - 1, g - 2), (tx - 4, cy + r * .9)], 1))) * trunk * west, WOOD_DARK, .8)
+        c.paint(crown * west, c.ramp([(cy - r, mix(LEAF, PAPER, .15)), (cy + r, LEAF_DARK)]))
+        # Dense clumps defined by overlapping lobes, clipped to the same crown.
+        rng = c.rand("crown clusters", tx)
+        lobes = [(tx + rng.uniform(-r * .98, r * .95), cy + rng.uniform(-r * .75, r * .72), rng.uniform(r * .14, r * .28), rng.uniform(r * .13, r * .24)) for _ in range(37)]
+        # Each foliage mass combines several overlapping lobes; a darker rim
+        # below the lighter mass suggests its layered, rather than spherical, form.
+        for subset, col in ((lobes[::3], LEAF_DARK), (lobes[1::3], LEAF), (lobes[2::3], mix(LEAF, PAPER, .10))):
+            def clusters(p):
+                for x, y, a, b in subset:
+                    p.ellipse(x, y, a, b)
+                    p.ellipse(x - a * .58, y + b * .08, a * .66, b * .75)
+                    p.ellipse(x + a * .49, y - b * .31, a * .68, b * .73)
+            c.put(c.mask(clusters) * crown * west, col, .72)
+        c.tone(crown * west * (c.noise(("leaves", tx), 30, 26, 2) - .5), .15)
+        # The construction skeleton uses the same branch junctions as the paint.
+        branches = [[(tx, cy + r * .80), (tx - r * .28, cy + r * .35), (tx - r * .74, cy - r * .05)], [(tx, cy + r * .80), (tx + r * .34, cy + r * .27), (tx + r * .8, cy - r * .12)], [(tx, cy + r * .63), (tx, cy - r * .25), (tx + r * .12, cy - r * .66)], [(tx + r * .32, cy + r * .30), (tx + r * .77, cy + r * .42)]]
+        c.put(c.mask(lambda p: [p.line(b, 2.5) for b in branches]) * crown * west, LEAF_DARK, .8)
         edge = np.clip(crown - c.soften(crown, 2.0), 0, 1) * 3.0
         tedge = np.clip(trunk - c.soften(trunk, 2.0), 0, 1) * 3.0
         c.put(np.clip(edge + tedge, 0, 1) * east, INK)
-        grid = ((np.abs(((c.x - tx) % 14) - 7) < 0.6) | (np.abs(((c.y - cy) % 14) - 7) < 0.6)).astype(np.float32)
-        c.put(crown * east * grid, INK, 0.35)
-        # The line where the painting stops.
-        c.put(c.mask(box(tx, cy - r - 4, tx + 2, g)) * np.clip(crown + trunk, 0, 1), HAT, 0.8)
+        grid = ((np.abs(((c.x - tx) % 14) - 7) < .6) | (np.abs(((c.y - cy) % 14) - 7) < .6)).astype(np.float32)
+        c.put(crown * east * grid, INK, .26)
+        c.put(c.mask(lambda p: ([p.line(b, 1.3) for b in branches], [p.ring(x, y, min(a, b), .8) for x, y, a, b in lobes[::3]])) * crown * east, INK, .70)
+        c.put(c.mask(lambda p: [p.ellipse(x, y, 1.7) for b in branches for x, y in b]) * crown * east, INK_LIGHT, .9)
+        c.put(c.mask(box(tx, cy - r - 4, tx + 2, g)) * np.clip(crown + trunk, 0, 1), HAT, .8)
 
 
 # ---------------------------------------------------------------------------
@@ -189,46 +228,60 @@ def half_trees(c, k):
 
 
 def spill(c, k):
-    """Where the built ground ends: its edge breaks into loose cubes, and the
-    stream on it runs off and falls into the void."""
+    """A stream at the world's unfinished edge, surrounded by loose voxels."""
     g = FLOOR
     rng = c.rand("edge cubes")
+    solid = []
+    outlines = []
     for _ in range(18):
         x = rng.uniform(560, 660)
         y = rng.uniform(g + 20, g + 260)
         s = rng.uniform(8, 20)
-        if x > 600 or rng.random() < 0.5:
-            wire_box(c, x, y, x + s, y + s, 1.2)
+        if x > 600 or rng.random() < .5:
+            outlines.append((x, y, s))
         else:
-            c.put(c.mask(box(x, y, x + s, y + s)), (92, 80, 72))
+            solid.append((x, y, s))
+    for x, y, s in outlines:
+        wire_box(c, x, y, x + s, y + s, 1.2)
+    c.put(c.mask(lambda p: [p.rect(x, y, x + s, y + s) for x, y, s in solid]), (92, 80, 72))
+    c.put(c.mask(lambda p: [(p.rect(x, y, x + s, y + 2), p.rect(x, y + 2, x + 1.4, y + s)) for x, y, s in solid]), (141, 124, 108))
+    c.put(c.mask(lambda p: [p.rect(x + s - 2, y + 2, x + s, y + s) for x, y, s in solid]), WOOD_DARK)
     fall = c.mask(box(604, g - 6, 636, VOID_TOP))
-    c.paint(fall, c.ramp([(g, WATER_LIGHT), (VOID_TOP, mix(WATER, (40, 42, 64), 0.6))]))
-    c.put(fall * (np.sin(c.y * 0.3 + c.x * 0.5) > 0.6), WATER_LIGHT, 0.5)
-    c.put(c.mask(box(570, g - 6, 640, g)), WATER, 0.9)
+    c.paint(fall, c.ramp([(g, WATER_LIGHT), (g + 130, WATER), (VOID_TOP, mix(WATER, (40, 42, 64), .6))]))
+    c.put(fall * ((np.sin(c.x * .74 + np.sin(c.y * .031) * .8) > .72).astype(np.float32)), WATER_LIGHT, .43)
+    rng = c.rand("flow streaks")
+    streaks = [(rng.uniform(606, 632), rng.uniform(g + 6, VOID_TOP - 34), rng.uniform(12, 44)) for _ in range(48)]
+    c.put(c.mask(lambda p: [p.line([(x, y), (x + .8, y + n * .4), (x - .4, y + n)], rng.uniform(.6, 1.6)) for x, y, n in streaks]) * fall, WATER_LIGHT, .55)
+    c.put(c.mask(box(570, g - 6, 640, g)), WATER, .9)
+    c.put(c.mask(lambda p: [p.line([(x, g - 5), (x + 7, g - 3)], .9) for x in range(573, 630, 9)]), WATER_LIGHT, .7)
     rng = c.rand("spray")
-    c.put(c.mask(lambda p: [p.ellipse(620 + rng.uniform(-30, 30), VOID_TOP - rng.uniform(0, 40), 2) for _ in range(20)]), WATER_LIGHT, 0.7)
+    c.put(c.mask(lambda p: [p.ellipse(620 + rng.uniform(-30, 30), VOID_TOP - rng.uniform(0, 40), 2) for _ in range(20)]), WATER_LIGHT, .7)
 
 
 def cranes(c, k):
-    """The cranes' cables, down from out of sight to each slab; the painter's
-    platform on its four cables with its hazard rail; and, in the gaps, the
-    outlines of the platforms that are not built yet."""
-    for x0, x1, top in SLABS:
-        for x in (x0 + 16, x1 - 16):
-            c.put(c.mask(lambda p: p.line([(x, 32), (x, top)], 1.6)), STEEL_LIGHT)
-        c.put(c.mask(lambda p: p.line([(x0 + 16, top - 40), ((x0 + x1) / 2, top - 70), (x1 - 16, top - 40)], 1.6)), STEEL_LIGHT)
-        c.put(c.mask(box((x0 + x1) / 2 - 6, top - 80, (x0 + x1) / 2 + 6, top - 64)), HAT)
+    """Suspension cables and rigging on already authored structure cells."""
     p0, p1, ptop = PAINTER
-    for x in (p0 + 10, p1 - 10):
-        c.put(c.mask(lambda p: p.line([(x, 32), (x, ptop - 34)], 1.6)), STEEL_LIGHT)
-    c.put(c.mask(lambda p: ([p.rect(x, ptop - 34, x + 3, ptop) for x in (p0 + 8, (p0 + p1) / 2, p1 - 11)], p.rect(p0 + 8, ptop - 36, p1 - 8, ptop - 32))), STEEL_LIGHT)
+    # The five slab cables retain their attachment coordinates and top endpoints.
+    c.put(c.mask(lambda p: ([p.line([(x, 32), (x, top)], 1.6) for x0, x1, top in SLABS for x in (x0 + 16, x1 - 16)], [p.line([(x, 32), (x, ptop - 34)], 1.6) for x in (p0 + 10, p1 - 10)])), STEEL_LIGHT)
+    c.put(c.mask(lambda p: [p.line([(x0 + 16, top - 40), ((x0 + x1) / 2, top - 70), (x1 - 16, top - 40)], 1.6) for x0, x1, top in SLABS]), STEEL_LIGHT)
+    c.put(c.mask(lambda p: [p.rect((x0 + x1) / 2 - 6, top - 80, (x0 + x1) / 2 + 6, top - 64) for x0, x1, top in SLABS]), HAT)
+    # Rigging connections, cable ferrules, spreader beams and fastening shoes.
+    c.put(c.mask(lambda p: [(p.rect(x0 + 16, top - 43, x1 - 16, top - 37), p.rect(x0 + 16, top - 9, x0 + 23, top), p.rect(x1 - 23, top - 9, x1 - 16, top), p.rect((x0+x1)/2 - 5, top - 79, (x0+x1)/2 + 5, top - 76)) for x0, x1, top in SLABS]), STEEL_DARK)
+    c.put(c.mask(lambda p: [(p.rect(x0 + 17, top - 43, x1 - 17, top - 41), p.ellipse(x0 + 20, top - 40, 2), p.ellipse(x1 - 20, top - 40, 2), p.ellipse((x0+x1)/2, top - 70, 2.5)) for x0, x1, top in SLABS]), STEEL_LIGHT)
+    c.put(c.mask(lambda p: [(p.rect(x0 + 17, top - 11, x0 + 22, top - 8), p.rect(x1 - 22, top - 11, x1 - 17, top - 8)) for x0, x1, top in SLABS]), HAT)
+    # The walk deck itself belongs to the solid platform, not this dressing.
+    c.put(c.mask(lambda p: ([p.rect(x, ptop - 34, x + 3, ptop) for x in (p0 + 8, (p0+p1)/2, p1 - 11)], p.rect(p0 + 8, ptop - 36, p1 - 8, ptop - 32))), STEEL_LIGHT)
+    c.put(c.mask(lambda p: ([p.rect(x, ptop - 31, x + 1, ptop) for x in (p0 + 10, (p0+p1)/2 + 2, p1 - 9)], p.rect(p0 + 8, ptop - 33, p1 - 8, ptop - 32))), STEEL_DARK)
     stripes(c, p0, ptop + 18, p1, ptop + 26)
-    # Paint cans on the platform, one tipped.
+    c.put(c.mask(lambda p: (p.rect(p0, ptop + 18, p1, ptop + 19), p.rect(p0, ptop + 25, p1, ptop + 26))), STEEL_LIGHT)
     for x, colour in ((p0 + 30, (150, 176, 210)), (p0 + 52, (230, 232, 236))):
-        c.put(c.mask(box(x, ptop - 18, x + 16, ptop)), colour)
-        c.put(c.mask(box(x, ptop - 18, x + 16, ptop - 15)), STEEL_LIGHT)
+        c.put(c.mask(box(x, ptop - 18, x + 16, ptop)), STEEL_DARK)
+        c.put(c.mask(box(x + 1, ptop - 17, x + 15, ptop - 2)), colour)
+        c.put(c.mask(lambda p: (p.rect(x, ptop - 18, x + 16, ptop - 15), p.rect(x, ptop - 2, x + 16, ptop))), STEEL_LIGHT)
+        c.put(c.mask(lambda p: p.line([(x + 2, ptop - 15), (x + 3, ptop - 6), (x + 8, ptop - 4), (x + 13, ptop - 6), (x + 14, ptop - 15)], 1)), STEEL_DARK)
     for x0, x1, y in UNBUILT:
         wire_box(c, x0, y, x1, y + 24)
+        c.put(c.mask(lambda p: (p.line([(x0 + 2, y + 22), (x1 - 2, y + 2)], .7), p.line([(x0 + 2, y + 2), (x1 - 2, y + 22)], .7))), INK, .5)
 
 
 # ---------------------------------------------------------------------------
@@ -257,6 +310,15 @@ def office_wall(c, k):
             p.rect(left - 10, bottom - 3, right + 10, bottom + 8),
         )), WOOD_DARK)
         walk_top(c, left - 10, right + 10, bottom - 3, WOOD)
+
+    # Plank end joints and nail heads, drawn in batches and clipped to the wall.
+    joints = [(x, y) for i, y in enumerate(range(44, OFFICE_FLOOR - 34, 34)) for x in range(65 + (i % 2) * 92, 1228, 184)]
+    c.put(c.mask(lambda p: [p.rect(x, y, x + 1.4, y + 24) for x, y in joints]) * wall, WOOD_DARK, .7)
+    c.put(c.mask(lambda p: [p.ellipse(x + dx, y + 5, 1.1) for x, y in joints for dx in (-4, 5)]) * wall, STEEL_DARK, .7)
+    c.tone(wall * (c.noise("office timber", 14, 60, 2) - .5), .16)
+    # Casing trim is applied to existing jambs, leaving both windows transparent.
+    c.put(c.mask(lambda p: [(p.rect(l - 6, t - 6, r + 6, t - 3), p.rect(l - 6, t, l - 3, b), p.rect(r + 3, t, r + 6, b), p.rect(l - 10, b + 5, r + 10, b + 8)) for l, t, r, b in windows]), (154, 129, 104))
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 1.3) for l, t, r, b in windows for x in (l - 3, r + 3) for y in (t, b - 7)]), STEEL_DARK)
 
 
 def gauges(c, k):
@@ -294,6 +356,27 @@ def gauges(c, k):
         c.put(c.mask(box(tx - 6, 260 - 20 * n, tx + 6, 376)), colour, 0.85)
         c.put(c.mask(box(tx - 6, 204, tx + 6, 376)), GLASS, 0.2)
 
+    # Bench panel seams, recessed instrument faces and bolts. Keep signs above
+    # the bench clear; the labels belong to the room rather than this prop.
+    c.put(c.mask(lambda p: [(p.rect(x - 96, 450, x + 96, 452), p.rect(x - 96, 501, x + 96, 503), p.rect(x - 96, 452, x - 94, 501), p.rect(x + 94, 452, x + 96, 501)) for x in (300, 540, 780)]), STEEL_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x + dx, y, 2.4) for x in (300, 540, 780) for dx in (-86, 86) for y in (460, 494)]), STEEL_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x + dx - .6, y - .6, .9) for x in (300, 540, 780) for dx in (-86, 86) for y in (460, 494)]), STEEL_LIGHT)
+    c.put(c.mask(lambda p: [p.rect(x - 67 + j * 5, 475, x - 65 + j * 5, 488) for x in (300, 540, 780) for j in range(8)]), STEEL_DARK)
+    c.put(c.mask(lambda p: [p.rect(x + 18 + j * 10, 478, x + 25 + j * 10, 486) for x in (300, 540, 780) for j in range(4)]), DIAL)
+    c.put(c.mask(lambda p: [p.ellipse(x + 21.5, 482, 2.4) for x in (300, 540, 780)]), HAT, .9)
+    for n, (x, colour) in enumerate(zip((300, 540, 780), LIQUIDS)):
+        # A bevel drawn inside the original circular housing. Never paint over
+        # the existing arrows, cloud, layer stack or their needles.
+        c.put(c.mask(lambda p: (p.ring(x, 270, 95, 3), p.ring(x, 270, 86, 2))), STEEL_DARK)
+        c.put(c.mask(lambda p: p.ring(x, 270, 91, 1.6)), mix(STEEL_LIGHT, PAPER, .25))
+        c.put(c.mask(lambda p: [p.ellipse(x + 90 * math.cos(a), 270 + 90 * math.sin(a), 2.3) for a in np.linspace(0, 2 * math.pi, 8, endpoint=False)]), STEEL_DARK)
+        c.put(c.mask(lambda p: (p.ring(x, 270, 7, 1.2), p.ellipse(x - 1.5, 268.5, 1.5))), STEEL_DARK)
+        c.put(c.mask(lambda p: (p.rect(x - 7, 34, x - 4, 123), p.rect(x - 7, 137, x - 4, 174), p.rect(x - 12, 126, x + 12, 129), p.rect(x - 12, 132, x + 12, 134))), STEEL_LIGHT)
+        tx = x + 104
+        c.put(c.mask(lambda p: (p.rect(tx - 9, 200, tx + 9, 207), p.rect(tx - 9, 373, tx + 9, 380))), STEEL_LIGHT)
+        c.put(c.mask(lambda p: (p.rect(tx - 4, 208, tx - 2.8, 372), [p.rect(tx + 3, y, tx + 7, y + 1) for y in range(218, 372, 12)])), PAPER, .72)
+        c.put(c.mask(lambda p: p.rect(tx - 6, 260 - 20 * n, tx + 6, 261 - 20 * n)), mix(colour, PAPER, .5))
+
 
 def backlog(c, k):
     """The backlog: a board of notes (the room's signs are its words), and a
@@ -302,9 +385,11 @@ def backlog(c, k):
     c.put(c.mask(box(940, 170, 1220, 340)), WOOD_DARK)
     c.put(c.mask(box(946, 176, 1214, 334)), (119, 94, 73))
     rng = c.rand("notes")
+    notes = []
     for col in range(6):
         x, y = 958 + col * 42 + rng.uniform(-3, 3), 292 + rng.uniform(-4, 4)
         tilt = rng.uniform(-2, 2)
+        notes.append((x, y))
         c.put(c.mask(lambda p: p.poly([(x, y), (x + 30, y + tilt), (x + 30, y + 28), (x, y + 28)])), NOTE, 0.95)
         c.put(c.mask(lambda p: p.ellipse(x + 15, y + 4, 3)), WOOD_DARK)
     c.put(c.mask(lambda p: [p.rect(x, OFFICE_WORKTOP, x + 10, g) for x in (954, 1212)]), WOOD_DARK)
@@ -321,6 +406,20 @@ def backlog(c, k):
         p.rect(1182, OFFICE_WORKTOP - 2, 1226, OFFICE_WORKTOP),
     )), HAT)
 
+    # Joinery and individual pinned cards. The upper board is
+    # reserved for the three map-supplied TODO signs.
+    c.put(c.mask(lambda p: (p.rect(940, 170, 1220, 173), p.rect(940, 337, 1220, 340), p.rect(940, 173, 943, 337), p.rect(1217, 173, 1220, 337))), (158, 126, 91))
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 2) for x in (944, 1216) for y in (174, 336)]), STEEL_DARK)
+    # Reuse the actual card coordinates for their ink strokes.
+    c.put(c.mask(lambda p: [(p.line([(x+5,y+12),(x+24,y+12)], .8), p.line([(x+5,y+16),(x+21,y+16)], .8), p.line([(x+5,y+20),(x+17,y+20)], .8)) for x,y in notes]), WOOD_DARK, .75)
+    c.put(c.mask(lambda p: (p.rect(964, OFFICE_WORKTOP + 12, 1212, OFFICE_WORKTOP + 20), p.rect(964, g - 17, 1212, g - 11), p.rect(970, OFFICE_WORKTOP + 20, 1058, OFFICE_WORKTOP + 46))), WOOD_DARK)
+    c.put(c.mask(box(976, OFFICE_WORKTOP + 25, 1052, OFFICE_WORKTOP + 41)), (149, 115, 78))
+    c.put(c.mask(lambda p: (p.rect(1005, OFFICE_WORKTOP + 31, 1023, OFFICE_WORKTOP + 34), p.ellipse(1005, OFFICE_WORKTOP + 32.5, 1.3), p.ellipse(1023, OFFICE_WORKTOP + 32.5, 1.3))), STEEL_DARK)
+    c.put(c.mask(lambda p: (p.rect(946, OFFICE_WORKTOP + 7, 1230, OFFICE_WORKTOP + 9), p.rect(956, OFFICE_WORKTOP + 14, 958, g - 1), p.rect(1214, OFFICE_WORKTOP + 14, 1216, g - 1))), (157, 120, 83))
+    # Spine, ruled page edges and a proper molded hard-hat ridge.
+    c.put(c.mask(lambda p: [p.rect(1103 + (j % 2)*3, OFFICE_WORKTOP - 4*j - 2, 1167 + (j % 2)*3, OFFICE_WORKTOP - 4*j - 1) for j in range(9)]), INK, .55)
+    c.put(c.mask(lambda p: (p.poly([(1187, OFFICE_WORKTOP - 3), (1193, OFFICE_WORKTOP - 12), (1206, OFFICE_WORKTOP - 18), (1203, OFFICE_WORKTOP - 10), (1200, OFFICE_WORKTOP - 3)]), p.rect(1182, OFFICE_WORKTOP - 2, 1226, OFFICE_WORKTOP))), mix(HAT, WOOD, .22))
+
 
 #: Every piece: its frame in its room, and how it is drawn.
 def scaffold_dressing(c, k):
@@ -332,6 +431,12 @@ def scaffold_dressing(c, k):
     c.put(c.mask(lambda p: p.poly([(x1 - 50, DECKS[1]), (x1 - 20, DECKS[1]), (x1 - 24, DECKS[1] - 10), (x1 - 35, DECKS[1] - 16), (x1 - 46, DECKS[1] - 10)])), HAT)
     c.put(c.mask(lambda p: p.ellipse(x1 - 2, DECKS[0] + 24, 5)), STEEL_DARK)
     c.light(c.mask(lambda p: p.ellipse(x1 - 2, DECKS[0] + 34, 40, 30), blur=12), LAMP, 0.4)
+
+    # Add fasteners inside the hazard board and a molded ridge on the hard hat.
+    c.put(c.mask(lambda p: (p.rect(x0 + 20, DECKS[1] + 30, x1 - 20, DECKS[1] + 31), p.rect(x0 + 20, DECKS[1] + 37, x1 - 20, DECKS[1] + 38))), STEEL_LIGHT)
+    c.put(c.mask(lambda p: [p.ellipse(x, DECKS[1] + 34, 1.7) for x in (x0 + 24, x1 - 24)]), STEEL_DARK)
+    c.put(c.mask(lambda p: (p.poly([(x1 - 50, DECKS[1]), (x1 - 46, DECKS[1] - 10), (x1 - 35, DECKS[1] - 16), (x1 - 39, DECKS[1] - 8), (x1 - 40, DECKS[1])]), p.rect(x1 - 50, DECKS[1] - 2, x1 - 20, DECKS[1]))), mix(HAT, WOOD, .24))
+    c.put(c.mask(lambda p: p.ellipse(x1 - 2, DECKS[0] + 25, 3.5, 2.5)), LAMP)
 
 
 PIECES: Dict[str, Piece] = {
