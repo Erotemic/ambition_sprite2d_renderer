@@ -27,7 +27,7 @@ from .face import EMOTIONS, TALKING, VISEMES, Expression, brows_part, eyes_part,
 from .geometry import Loft, Point, RingKey, Run, Vec3, add3, capsule, capsule_band, clip_convex, column_bands, cross3, ellipse3, gauss, hull, interp_knots, lerp, loft_region, norm3, scale3, smoothstep, sub3, runs_to_polygons, View, wrap180
 from .family import face_construction, family_of
 from .nasal import NasalForm
-from .spec import HELMET_VARIANTS
+from .spec import EYEWEAR, FACIAL_HAIR_VARIANTS, HELMET_VARIANTS
 from .svgout import FINE, INK, Paint, light, luminance, mix, shade, style, simplify
 
 def _anatomical(fig: Figure) -> bool:
@@ -1888,7 +1888,7 @@ def facial_hair_parts(ctx: Ctx) -> List[Part]:
     kind = fig.spec.hair.facial
     if kind == "none" or fig.species != "human":
         return []
-    if face_construction(fig.spec) == "smooth":
+    if face_construction(fig.spec) == "smooth" or kind in FACIAL_HAIR_VARIANTS:
         from .facial_details import paint_beard
         return paint_beard(ctx)
     pt = ctx.new()
@@ -3373,15 +3373,20 @@ def face_parts(ctx: Ctx) -> List[Part]:
 
 def glasses_parts(ctx: Ctx) -> List[Part]:
     fig = ctx.fig
-    if "glasses" not in fig.spec.outfit.accessories:
+    kind = next((item for item in EYEWEAR if item in fig.spec.outfit.accessories), None)
+    if kind is None:
+        return []
+    # New styles explicitly support human heads; retain the established
+    # generic spectacles on animals rather than force a human fit onto them.
+    if kind != "glasses" and fig.species != "human":
         return []
     pt = ctx.new()
     hd = fig.head
     frame = "#2b2420"
     eyes = {sgn: _eye_geometry(fig, sgn, EMOTIONS["neutral"]) for _n, _s, sgn in SIDES}
-    if fig.species == "human" and face_construction(fig.spec) == "smooth":
+    if fig.species == "human" and (face_construction(fig.spec) == "smooth" or kind != "glasses"):
         from .facial_details import paint_spectacles
-        return paint_spectacles(ctx, eyes, _eye_point)
+        return paint_spectacles(ctx, eyes, _eye_point, kind)
     for sgn, g in eyes.items():
         c = add3(_eye_point(fig, g, *g["center"], 0.0), scale3(_eye_normal(fig, g), 0.9))
         r = g["ew"] * 0.62

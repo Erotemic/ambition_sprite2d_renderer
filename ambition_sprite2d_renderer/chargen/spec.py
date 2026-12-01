@@ -50,7 +50,9 @@ JAWS = ("round", "square", "pointed", "long", "wide")
 #: hair parted in the middle and combed back; generation does not pick it.
 HAIR_STYLES = ("bald", "balding", "buzz", "short", "side_part", "curly", "afro", "bob", "pixie", "long", "ponytail", "bun", "braid",
                "nihongami", "center_part")
-FACIAL_HAIR = ("none", "stubble", "mustache", "goatee", "full_beard", "chops")
+# Explicit authored choices; the seeded facial-hair distribution is unchanged.
+FACIAL_HAIR_VARIANTS = ("chevron", "pencil", "handlebar", "horseshoe", "boxed_beard", "van_dyke")
+FACIAL_HAIR = ("none", "stubble", "mustache", "goatee", "full_beard", "chops") + FACIAL_HAIR_VARIANTS
 
 TOPS = ("tshirt", "shirt", "tunic", "blouse", "sweater")
 SLEEVES = ("short", "long", "rolled")
@@ -80,7 +82,11 @@ HELMET_VARIANTS = ("sallet", "hard_hat", "kettle_helm", "great_helm", "authority
 HATS = ("none", "cap", "flat_cap", "brimmed", "beanie", "headscarf", "top_hat", "bowler", "helmet", "beret", "garrison_cap", "peaked_cap",
         "campaign") + HELMET_VARIANTS
 #: ``obi``: the wide sash of a kimono, knotted at the back (``outfit.obi_knot``).
-ACCESSORIES = ("glasses", "scarf", "belt", "necklace", "suspenders", "webbing", "dog_tags", "obi", "bow_tie")
+# The eyewear styles have their own wardrobe feature keys. Only one may be
+# worn in the default outfit; additional pairs can be hidden alternates.
+EYEWEAR_VARIANTS = ("round_glasses", "rectangular_glasses", "aviators", "sunglasses")
+EYEWEAR = ("glasses",) + EYEWEAR_VARIANTS
+ACCESSORIES = ("glasses", "scarf", "belt", "necklace", "suspenders", "webbing", "dog_tags", "obi", "bow_tie") + EYEWEAR_VARIANTS
 SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl", "nautilus")
 EAR_STYLES = ("default", "floppy", "pointed")
 #: A dog's coat marking, in its second colour (the hair colour): a dark
@@ -692,6 +698,8 @@ def validate(spec: CharacterSpec) -> List[str]:
             errors.append(f"outfit.accessories: {acc!r} is not one of {list(ACCESSORIES)}")
     if len(set(spec.outfit.accessories)) != len(spec.outfit.accessories):
         errors.append("outfit.accessories repeats an item")
+    if len(set(spec.outfit.accessories) & set(EYEWEAR)) > 1:
+        errors.append("outfit.accessories: choose only one eyewear style (use wardrobe for alternates)")
     for item in spec.outfit.wardrobe:
         slot, _, kind = item.partition(":")
         if slot not in SLOTS or kind not in SLOTS[slot]:
