@@ -187,23 +187,73 @@ def stack_of_paper(c, x, foot, n, w=26, tag="stack"):
 # ---------------------------------------------------------------------------
 
 
+def _plaza_ashlar(c, k, x0, y0, x1, y1, tag):
+    """Large dressed limestone courses, with batched joints and subtle block variation.
+
+    Use the existing wall surface painter; group the masonry marks by tone
+    instead of allocating a canvas-sized mask per small block.
+    """
+    k.wall(x0, y0, x1, y1, STONE, "plaster", tag)
+    rng = c.rand(tag, "ashlar")
+    blocks = [[], [], []]
+    joints = []
+    for row, y in enumerate(range(y0, y1, 20)):
+        for x in range(x0 - (24 if row % 2 else 0), x1, 48):
+            left, right = max(x0, x), min(x1, x + 48)
+            if right <= left:
+                continue
+            blocks[rng.randrange(3)].append((left + 1, y + 1, right - 1, min(y1, y + 20) - 1))
+            if x0 < x < x1:
+                joints.append((x, y, x + 0.9, min(y1, y + 20)))
+    for cells, tone in zip(blocks, (-0.045, 0.015, 0.055)):
+        c.tone(c.mask(lambda p: [p.rect(*r) for r in cells]), tone)
+    c.put(c.mask(lambda p: [p.rect(*r) for r in joints] +
+                           [p.rect(x0, y, x1, y + 0.9) for y in range(y0 + 20, y1, 20)]), STONE_DARK, 0.4)
+    c.put(c.mask(lambda p: [p.rect(x0, y + 1, x1, y + 2) for y in range(y0 + 20, y1, 20)]), STONE_LIGHT, 0.48)
+
+
 def cafe_front(c, k):
     """Draw the café and the approaches to its balcony."""
     g = PLAZA_FLOOR
     x0, x1 = 620, 1184
-    k.wall(x0, 300, x1, g, STONE, "limestone", "cafe")
+    _plaza_ashlar(c, k, x0, 300, x1, g, "cafe")
+    # Painted pilasters and base molding frame the old shop without moving it.
+    c.put(c.mask(lambda p: [p.rect(x, 307, x + 13, g) for x in (624, 1167)]), (116, 102, 98))
+    c.put(c.mask(lambda p: [p.rect(x + 2, 307, x + 8, g - 5) for x in (624, 1167)]), STONE_LIGHT)
+    c.put(c.mask(box(640, 312, 1167, 318)), STONE_DARK, 0.55)
     cornice(c, x0, x1, 300)
     for x in (650, 740, 830):
+        # Recessed arched stone surround and dark-painted sash.
+        c.put(c.mask(lambda p: p.arch(x - 7, 323, x + 53, 423)), STONE_DARK)
+        c.put(c.mask(lambda p: p.arch(x - 4, 326, x + 50, 422)), STONE_LIGHT)
+        c.put(c.mask(lambda p: p.arch(x - 1, 329, x + 47, 420)), WOOD_DARK)
         window(c, x, 330, x + 46, 420, lit=True, arch=True)
+        c.put(c.mask(lambda p: (p.poly([(x + 2, 356), (x + 14, 348), (x + 17, 396), (x + 2, 415)]),
+                                p.poly([(x + 44, 356), (x + 32, 348), (x + 29, 396), (x + 44, 415)]))), WINE, 0.82)
+        c.put(c.mask(box(x - 8, 420, x + 54, 424)), STONE_LIGHT)
+    c.put(c.mask(box(1005, 320, 1067, 366)), STONE_DARK)
+    c.put(c.mask(box(1008, 323, 1064, 364)), STONE_LIGHT)
     window(c, 1010, 326, 1062, 362, lit=True)
     c.put(c.mask(box(960, BALCONY, x1, BALCONY + 10)), STONE_LIGHT)
     c.put(c.mask(box(960, BALCONY + 10, x1, BALCONY + 14)), STONE_DARK)
     railing(c, 962, x1 - 2, BALCONY)
+    c.put(c.mask(lambda p: [p.rect(x - 2, BALCONY - 24, x + 3, BALCONY) for x in (964, 1036, 1108, 1180)]), GOLD_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x, BALCONY - 24, 3.5, 3.5) for x in (964, 1036, 1108, 1180)]), GOLD_LIGHT)
+    c.put(c.mask(lambda p: [p.line([(x, BALCONY + 14), (x - 15, BALCONY + 30), (x - 15, BALCONY + 14)], 3) for x in (982, 1082, 1160)]), STONE_DARK)
     c.put(c.mask(box(864, 448, 1008, 456)), STONE_LIGHT)
     c.put(c.mask(box(868, 456, 1004, 466)), STONE_DARK)
     for x in (882, 972):
         c.put(c.mask(box(x, 436, x + 22, 448)), WOOD)
-        c.put(c.mask(lambda p: p.ellipse(x + 11, 434, 10, 6)), (81, 110, 66))
+        c.put(c.mask(lambda p: p.poly([(x - 1, 436), (x + 23, 436), (x + 19, 448), (x + 3, 448)])), (156, 82, 52))
+        c.put(c.mask(box(x - 1, 436, x + 23, 439)), (207, 121, 77))
+        c.put(c.mask(lambda p: [p.ellipse(x + dx, 432 - dy, 4, 6) for dx, dy in ((3, 1), (9, 7), (15, 2), (20, 4))]), LEAF_DARK)
+        c.put(c.mask(lambda p: [p.ellipse(x + dx, 429 - dy, 2.7, 4.5) for dx, dy in ((3, 1), (9, 7), (15, 2), (20, 4))]), LEAF)
+    # A small relief coffee-cup emblem, on the east bay, clear of the room-supplied cafe sign.
+    c.put(c.mask(lambda p: p.ellipse(1090, 453, 25, 19)), WOOD_DARK)
+    c.put(c.mask(lambda p: p.ring(1090, 453, 17, 1.5)), GOLD)
+    c.put(c.mask(lambda p: (p.poly([(1081, 449), (1099, 449), (1096, 459), (1084, 459)]),
+                            p.ring(1100, 453, 4, 1.5), p.line([(1080, 461), (1101, 461)], 1.5))), CREAM)
+    c.put(c.mask(lambda p: p.line([(1088, 447), (1086, 443), (1090, 439)], 1.4)), CREAM)
     # A string course over the shop.
     c.put(c.mask(box(x0, AWNING - 30, x1, AWNING - 24)), STONE_LIGHT)
     # The shop front: glass, the door, lamps.
@@ -216,10 +266,29 @@ def cafe_front(c, k):
     # Shelves of cups and a counter seen through the glass.
     c.put(c.mask(lambda p: [p.rect(670, y, 970, y + 2) for y in (AWNING + 54, AWNING + 76)]), WOOD_DARK, 0.6)
     c.put(c.mask(lambda p: [p.ellipse(x, AWNING + 50, 3, 3.5) for x in np.arange(680, 960, 14)]), CREAM, 0.7)
+    # Distinct merchandise and espresso equipment behind the glazing.
+    c.put(c.mask(box(650, AWNING + 26, 990, AWNING + 30)), WOOD_DARK)
+    c.put(c.mask(lambda p: [p.rect(x, AWNING + 31, x + 2, g - 18) for x in (652, 734, 819, 904, 988)]), WOOD_LIGHT)
+    c.put(c.mask(lambda p: [p.rect(x, g - 18, x + 74, g - 4) for x in (656, 740, 825, 910)]), (86, 52, 38))
+    c.put(c.mask(lambda p: [p.rect(x + 4, g - 15, x + 70, g - 7) for x in (656, 740, 825, 910)]), WOOD_LIGHT)
+    c.put(c.mask(box(750, 609, 810, 622)), WOOD_DARK)
+    c.put(c.mask(box(748, 609, 812, 613)), WOOD_LIGHT)
+    c.put(c.mask(box(755, 584, 801, 609)), STEEL_DARK)
+    c.put(c.mask(box(759, 587, 797, 604)), STEEL_LIGHT)
+    c.put(c.mask(lambda p: (p.rect(764, 604, 791, 609), p.ellipse(779, 588, 6, 6))), GOLD_DARK)
+    c.put(c.mask(lambda p: [p.rect(x, 581, x + 8, 588) for x in (918, 932, 946, 960)]), (111, 68, 47))
+    c.put(c.mask(lambda p: [p.rect(x, 581, x + 8, 583) for x in (918, 932, 946, 960)]), CREAM)
     awning(c, 640, 1008, AWNING)
+    c.put(c.mask(lambda p: [p.line([(x, AWNING + 2), (x, AWNING + 22)], 0.75) for x in np.arange(662, 1005, 22)]), WINE_DARK, 0.3)
     # The east bay: a pier of stone with a lamp.
     c.put(c.mask(box(1010, AWNING - 20, 1170, g)), scale(STONE, 0.92))
+    c.put(c.mask(box(1034, AWNING + 4, 1146, g - 24)), WOOD_DARK)
     window(c, 1040, AWNING + 10, 1140, g - 30, lit=False)
+    c.put(c.mask(lambda p: [p.rect(1041, y, 1139, y + 2) for y in range(AWNING + 16, g - 36, 9)]), (111, 126, 153), 0.65)
+    c.put(c.mask(box(1030, g - 29, 1150, g - 24)), STONE_LIGHT)
+    c.put(c.mask(lambda p: (p.line([(1000, 553), (1000, 562), (1008, 562)], 3), p.rect(994, 562, 1006, 581))), GOLD_DARK)
+    c.put(c.mask(lambda p: p.poly([(996, 564), (1004, 564), (1002, 578), (998, 578)])), LAMP)
+    c.put(c.mask(box(992, 560, 1008, 565)), WOOD_DARK)
     c.light(c.mask(lambda p: p.ellipse(1000, AWNING + 50, 30, 30), blur=8), LAMP, 0.4)
     for x, top in ((1152, 464), (1168, 528)):
         c.put(c.mask(lambda p: p.poly([(1180, top + 9), (x + 72, top + 9),
@@ -231,6 +300,8 @@ def cafe_front(c, k):
     c.put(c.mask(box(606, 583, 614, g)), STEEL_DARK)
     c.put(c.mask(box(544, 576, 624, 580)), WOOD_LIGHT)
     c.put(c.mask(box(544, 580, 624, 587)), WOOD)
+    c.put(c.mask(lambda p: (p.line([(558, 609), (606, 609)], 4), p.line([(558, 609), (574, 586)], 3), p.line([(606, 609), (590, 586)], 3))), WOOD_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x, 584, 1.4) for x in (558, 608)]), GOLD)
     # Tables and chairs out front, a coffee on one.
     for tx in (700, 860):
         c.put(c.mask(lambda p: (p.ellipse(tx, g - 26, 18, 3), p.rect(tx - 1.5, g - 26, tx + 1.5, g - 2), p.rect(tx - 9, g - 3, tx + 9, g))), STEEL_DARK)
@@ -238,7 +309,9 @@ def cafe_front(c, k):
             cx = tx + side * 28
             c.put(c.mask(lambda p: (p.rect(cx - 8, g - 18, cx + 8, g - 15), p.rect(cx + side * 6, g - 34, cx + side * 8, g - 15),
                                     p.rect(cx - 7, g - 15, cx - 5, g), p.rect(cx + 5, g - 15, cx + 7, g))), STEEL_DARK)
-        c.put(c.mask(lambda p: p.rect(tx - 4, g - 34, tx + 3, g - 27)), CREAM)
+        c.put(c.mask(lambda p: (p.ellipse(tx, g - 27, 17, 2), p.ellipse(tx, g - 3, 9, 1.5))), GOLD_DARK)
+        c.put(c.mask(lambda p: (p.ellipse(tx, g - 27, 6, 1.5), p.poly([(tx - 4, g - 35), (tx + 4, g - 35), (tx + 3, g - 28), (tx - 3, g - 28)]), p.ring(tx + 5, g - 32, 2.5, 1))), CREAM)
+        c.put(c.mask(lambda p: p.ellipse(tx, g - 35, 3.5, 1.2)), WOOD_DARK)
     c.put(c.mask(box(x0, g - 4, x1, g)), STONE_DARK, 0.5)
 
 
@@ -518,22 +591,37 @@ def picket_line(c, k):
     # The sawhorse.
     for x in (1730, 1990):
         c.put(c.mask(lambda p: (p.line([(x - 14, g), (x, g - 40)], 4), p.line([(x + 14, g), (x, g - 40)], 4))), WOOD_DARK)
+    c.put(c.mask(lambda p: [p.line([(x - 10, g - 9), (x + 10, g - 9)], 3) for x in (1730, 1990)]), WOOD_LIGHT)
+    c.put(c.mask(lambda p: [p.line([(x - 12, g - 2), (x, g - 40)], 1.2) for x in (1730, 1990)]), WOOD_LIGHT)
     bar = c.mask(box(1716, g - 46, 2004, g - 34))
     c.put(bar, CREAM)
     c.put(bar * c.mask(lambda p: [p.poly([(x, g - 34), (x + 14, g - 34), (x + 26, g - 46), (x + 12, g - 46)]) for x in np.arange(1700, 2010, 28)]), RED)
+    c.put(c.mask(box(1716, g - 35, 2004, g - 34)), WOOD_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x, g - 40, 1.7) for x in (1730, 1990)]), STEEL_DARK)
     # The placards on their sticks, leaned and planted.
     rng = c.rand("placards")
     for x, lean, colour in ((1760, -4, CREAM), (1830, 3, (240, 214, 120)), (1900, -2, CREAM), (1960, 5, (214, 226, 236))):
         c.put(c.mask(lambda p: p.line([(x, g), (x + lean, g - 96)], 3)), WOOD)
         face = c.mask(lambda p: p.poly([(x + lean - 26, g - 140), (x + lean + 26, g - 138), (x + lean + 24, g - 92), (x + lean - 28, g - 94)]))
-        c.put(face, colour)
+        c.put(face, WOOD_DARK)
+        inset = c.mask(lambda p: p.poly([(x + lean - 24, g - 138), (x + lean + 24, g - 136), (x + lean + 22, g - 94), (x + lean - 26, g - 96)]))
+        c.put(inset, colour)
+        c.put(c.mask(lambda p: p.line([(x, g - 92), (x, g - 4)], 0.9)), WOOD_LIGHT)
         c.tone(face * (c.noise(("placard", x), 3, 3, 2) - 0.5), 0.12)
         c.put(face * c.mask(lambda p: [p.rect(x + lean - 18, y, x + lean + rng.uniform(4, 18), y + 3) for y in (g - 128, g - 118, g - 108)]), RED, 0.85)
     # The crate with the leaflets and the thermos.
     c.put(c.mask(box(2010, g - 30, 2050, g)), WOOD)
     c.put(c.mask(lambda p: [p.rect(2010, y, 2050, y + 1.5) for y in (g - 20, g - 10)]), WOOD_DARK)
     stack_of_paper(c, 2024, g - 30, 4, w=16, tag="leaflets")
-    c.put(c.mask(box(2040, g - 48, 2047, g - 30)), RED)
+    c.put(c.mask(lambda p: [p.rect(x, g - 30, x + 4, g) for x in (2010, 2046)]), WOOD_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 1) for x in (2012, 2048) for y in (g - 25, g - 5)]), STEEL_LIGHT)
+    c.put(c.mask(box(2038, g - 51, 2049, g - 30)), WINE_DARK)
+    c.put(c.mask(box(2040, g - 49, 2047, g - 32)), RED)
+    c.put(c.mask(box(2038, g - 52, 2049, g - 48)), STEEL_LIGHT)
+    c.put(c.mask(box(2040, g - 36, 2047, g - 34)), GOLD_LIGHT)
+    # An enamel mug sits on the crate beside the handbills.
+    c.put(c.mask(lambda p: (p.rect(2030, g - 36, 2036, g - 30), p.ring(2037, g - 33, 2, 0.9))), CREAM)
+    c.put(c.mask(lambda p: p.ellipse(2033, g - 36, 3, 1)), WOOD_DARK)
 
 
 def college_front(c, k):
@@ -542,26 +630,66 @@ def college_front(c, k):
     doors (x 2276 to 2332) at the top of no steps: the plaza is level."""
     g = PLAZA_FLOOR
     x0, x1 = 2080, 2528
-    k.wall(x0, 240, x1, g, STONE, "limestone", "college")
+    _plaza_ashlar(c, k, x0, 240, x1, g, "college")
+    cornice(c, x0 + 6, x1 - 6, 248, depth=8)
+    c.put(c.mask(box(x0, 478, x1, 484)), STONE_LIGHT)
+    c.put(c.mask(box(x0, g - 12, x1, g)), STONE_DARK)
     for x in (2100, 2440):
+        c.put(c.mask(lambda p: p.arch(x - 6, 292, x + 66, 474)), STONE_DARK)
+        c.put(c.mask(lambda p: p.arch(x - 3, 296, x + 63, 473)), STONE_LIGHT)
         window(c, x, 300, x + 60, 470, lit=True, arch=True)
+        c.put(c.mask(lambda p: [p.rect(x, y, x + 60, y + 1.6) for y in (350, 390, 430)]), GOLD_DARK)
+        c.put(c.mask(box(x - 7, 494, x + 67, 605)), STONE_DARK)
         window(c, x, 500, x + 60, 600, lit=True)
+        c.put(c.mask(box(x - 9, 601, x + 69, 606)), STONE_LIGHT)
     # The pediment.
     ped = c.mask(lambda p: p.poly([(2150, 230), (2458, 230), (2304, 150)]))
     c.put(ped, STONE)
     c.put(c.mask(lambda p: p.poly([(2168, 224), (2440, 224), (2304, 160)])), scale(STONE, 0.86))
     c.put(c.mask(lambda p: p.poly([(2297, 178), (2311, 178), (2309, 186), (2316, 214), (2304, 222), (2292, 214), (2299, 186)])), GOLD)
+    # A carved border and paired laurel sprays surround the existing tie relief.
+    c.put(c.mask(lambda p: p.line([(2152, 229), (2304, 151), (2456, 229)], 4)), STONE_LIGHT)
+    c.put(c.mask(lambda p: p.line([(2172, 225), (2304, 161), (2436, 225)], 2)), STONE_DARK)
+    for side in (-1, 1):
+        c.put(c.mask(lambda p: p.line([(2304 + side * 18, 214), (2304 + side * 33, 213), (2304 + side * 52, 201)], 1.8)), GOLD_DARK)
+        c.put(c.mask(lambda p: [p.ellipse(2304 + side * (24 + i * 6), 210 - i * 2, 2.6, 4.5) for i in range(5)]), GOLD)
     cornice(c, 2150, 2458, 240)
     # The porch: its ceiling in shade, the columns, the doorway.
     c.put(c.mask(box(2160, 250, 2448, g)), scale(STONE, 0.66))
+    # The upper central bay holds a tall, framed office window above the entrance.
+    c.put(c.mask(lambda p: p.arch(2273, 285, 2335, 424)), STONE_DARK)
+    c.put(c.mask(lambda p: p.arch(2277, 289, 2331, 422)), STONE_LIGHT)
+    window(c, 2281, 293, 2327, 418, lit=False, arch=True)
+    c.put(c.mask(lambda p: [p.rect(2281, y, 2327, y + 1.5) for y in (338, 378)]), GOLD_DARK)
+    c.put(c.mask(box(2269, 418, 2339, 424)), STONE_LIGHT)
+    # Tall recessed wall panels distinguish the porch from the columns.
+    for x in (2193, 2245, 2343, 2395):
+        c.put(c.mask(box(x, 265, x + 42, g - 12)), STONE_DARK)
+        c.put(c.mask(box(x + 3, 269, x + 39, g - 16)), (145, 132, 132))
+        c.put(c.mask(box(x + 5, 271, x + 37, g - 18)), (152, 140, 137))
     for x in (2172, 2228, 2380, 2436):
-        column(c, x, 250, g)
+        column(c, x, 250, g, w=18)
+        c.put(c.mask(box(x - 14, 251, x + 14, 255)), STONE_DARK)
+        c.put(c.mask(box(x - 13, g - 10, x + 13, g - 7)), STONE_LIGHT)
     # The doorway: a frame of stone round the bronze doors that the game
     # draws in it, and a fanlight over it.
     c.put(c.mask(box(DOORWAY[0] - 12, g - 128, DOORWAY[1] + 12, g)), STONE_LIGHT)
     c.put(c.mask(box(DOORWAY[0] - 4, g - 112, DOORWAY[1] + 4, g)), (30, 24, 30))
     fan = c.mask(lambda p: p.ellipse((DOORWAY[0] + DOORWAY[1]) / 2, g - 112, 30, 14))
     c.put(fan * c.mask(box(DOORWAY[0] - 6, g - 130, DOORWAY[1] + 6, g - 112)), LAMP)
+    # Nested half-ellipses make the fanlight without painting the doorway.
+    fan_top = g - 112
+    for rx, ry, colour in ((44, 37, STONE_DARK), (40, 33, STONE_LIGHT),
+                           (35, 28, GOLD_DARK), (31, 25, LAMP)):
+        upper = c.mask(lambda p: p.ellipse(2304, fan_top, rx, ry))
+        c.put(upper * c.mask(box(2304 - rx - 1, fan_top - ry - 1, 2304 + rx + 1, fan_top)), colour)
+    c.put(c.mask(lambda p: [p.line([(2304, fan_top - 1), (2304 + 29 * math.cos(a), fan_top - 1 + 23 * math.sin(a))], 1.5) for a in np.linspace(math.pi, 2 * math.pi, 7)]), GOLD_DARK)
+    # Wall-mounted brass lanterns flank the unobstructed doorway.
+    for x in (2250, 2358):
+        c.put(c.mask(lambda p: (p.rect(x - 4, g - 96, x + 4, g - 68), p.line([(x, g - 94), (x, g - 101)], 2))), GOLD_DARK)
+        c.put(c.mask(lambda p: p.poly([(x - 7, g - 93), (x + 7, g - 93), (x + 4, g - 73), (x - 4, g - 73)])), GOLD_DARK)
+        c.put(c.mask(lambda p: p.poly([(x - 4, g - 90), (x + 4, g - 90), (x + 2, g - 76), (x - 2, g - 76)])), LAMP)
+        c.put(c.mask(box(x - 8, g - 95, x + 8, g - 92)), GOLD_LIGHT)
     banner(c, 2200, 270, 420)
     banner(c, 2408, 270, 420)
     c.light(c.mask(lambda p: p.ellipse(2304, g - 60, 70, 60), blur=14), LAMP, 0.2)
@@ -854,26 +982,49 @@ def lecture_room(c, k):
     # Panelling to the dado, in the warm wood of an old college.
     pan = c.mask(box(16, 360, 1584, g))
     c.put(pan, WOOD)
-    c.put(c.mask(lambda p: [p.rect(x, 380, x + 70, g - 20) for x in np.arange(30, 1580, 90)]), WOOD_LIGHT, 0.25)
+    c.put(c.mask(lambda p: [p.rect(x, 376, x + 72, g - 15) for x in np.arange(30, 1510, 90)]), WOOD_DARK)
+    c.put(c.mask(lambda p: [p.rect(x + 3, 379, x + 69, g - 18) for x in np.arange(30, 1510, 90)]), WOOD_LIGHT)
+    c.put(c.mask(lambda p: [p.rect(x + 7, 383, x + 65, g - 22) for x in np.arange(30, 1510, 90)]), WOOD)
+    c.put(c.mask(box(16, g - 12, 1584, g)), WOOD_DARK)
+    c.put(c.mask(box(16, 363, 1584, 367)), WOOD_LIGHT)
+    c.put(c.mask(box(16, 36, 1584, 44)), STONE_LIGHT, 0.6)
+    c.put(c.mask(box(16, 44, 1584, 47)), STONE_DARK, 0.55)
     c.put(c.mask(box(16, 356, 1584, 362)), WOOD_DARK)
     for x in (840, 1040, 1240, 1440):
+        c.put(c.mask(lambda p: p.arch(x - 9, 80, x + 79, 306)), WOOD_DARK)
+        c.put(c.mask(lambda p: p.arch(x - 5, 85, x + 75, 304)), STONE_LIGHT)
         window(c, x, 90, x + 70, 300, lit=False, arch=True)
+        c.put(c.mask(lambda p: [p.rect(x, y, x + 70, y + 1.6) for y in (150, 205, 255)]), GOLD_DARK)
+        c.put(c.mask(box(x - 12, 302, x + 82, 307)), WOOD_LIGHT)
     # The whiteboard and its chart: an arrow that only goes up.
     c.put(c.mask(box(196, 110, 724, 330)), STEEL)
+    c.put(c.mask(box(200, 114, 720, 326)), STEEL_LIGHT)
     c.put(c.mask(box(204, 118, 716, 322)), BOARD)
+    # A clean graph grid, axis and baseline make the upward trend readable.
+    c.put(c.mask(lambda p: [p.line([(222, y), (695, y)], 0.8) for y in (150, 180, 210, 240, 270, 300)]), (176, 187, 190), 0.65)
+    c.put(c.mask(lambda p: p.line([(224, 132), (224, 303), (698, 303)], 1.8)), STEEL_DARK)
     c.put(c.mask(lambda p: [p.rect(240 + i * 60, 300 - h, 280 + i * 60, 300) for i, h in enumerate((30, 50, 74, 100, 130, 168))]), (90, 130, 200), 0.85)
     c.put(c.mask(lambda p: p.line([(240, 280), (330, 250), (420, 220), (510, 170), (600, 140), (660, 128)], 3)), RED)
     c.put(c.mask(lambda p: p.poly([(660, 120), (676, 128), (660, 138)])), RED)
     c.put(c.mask(box(196, 330, 724, 336)), STEEL_DARK)
+    c.put(c.mask(box(211, 326, 265, 330)), WOOD_LIGHT)
+    c.put(c.mask(box(678, 327, 699, 329)), RED)
+    c.put(c.mask(box(651, 327, 671, 329)), STEEL_DARK)
     # The clock.
     c.put(c.mask(lambda p: p.ellipse(780, 120, 22, 22)), CREAM)
     c.put(c.mask(lambda p: p.ring(780, 120, 22, 3)), WOOD_DARK)
     c.put(c.mask(lambda p: (p.line([(780, 120), (780, 104)], 2), p.line([(780, 120), (792, 124)], 2))), (30, 30, 30))
+    c.put(c.mask(lambda p: [p.line([(780 + 17 * math.cos(a), 120 + 17 * math.sin(a)), (780 + 20 * math.cos(a), 120 + 20 * math.sin(a))], 1) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)]), WOOD_DARK)
     # The stage and the lectern.
     c.put(c.mask(box(176, STAGE, 576, STAGE + 4)), WOOD_LIGHT)
     lect = c.mask(lambda p: p.poly([(420, STAGE), (470, STAGE), (476, STAGE - 60), (414, STAGE - 60)]))
     c.put(lect, WOOD_DARK)
+    c.put(c.mask(lambda p: p.poly([(426, STAGE - 5), (464, STAGE - 5), (469, STAGE - 55), (421, STAGE - 55)])), WOOD)
+    c.put(c.mask(lambda p: p.poly([(430, STAGE - 10), (460, STAGE - 10), (464, STAGE - 50), (426, STAGE - 50)])), WOOD_LIGHT, 0.68)
+    c.put(c.mask(box(414, STAGE - 6, 476, STAGE)), WOOD_DARK)
     c.put(c.mask(box(408, STAGE - 66, 482, STAGE - 58)), WOOD_LIGHT)
+    c.put(c.mask(lambda p: (p.rect(416, STAGE - 70, 436, STAGE - 66), p.line([(472, STAGE - 66), (472, STAGE - 83), (463, STAGE - 90)], 2.2), p.ellipse(462, STAGE - 90, 4, 2.3))), STEEL_DARK)
+    c.put(c.mask(box(418, STAGE - 71, 434, STAGE - 68)), PAPER)
     c.put(c.mask(lambda p: p.poly([(438, STAGE - 44), (452, STAGE - 44), (450, STAGE - 30), (445, STAGE - 26), (440, STAGE - 30)])), GOLD)
     # The aisle runs between the supports. The lamps mark its floor.
     for left, right, top in TIERS:
@@ -890,6 +1041,16 @@ def lecture_room(c, k):
         c.put(c.mask(box(left + 36, top - 26, desk_end, top - 22)), WOOD_LIGHT)
         c.put(c.mask(box(left + 42, top - 22, desk_end, top - 8)), scale(WOOD, 0.9))
         c.put(c.mask(lambda p: [p.rect(x, top - 8, x + 3, top) for x in range(left + 46, desk_end, 72)]), WOOD_DARK)
+        # Individual desk fronts, books and inkwells. The right-side ladder
+        # lane remains free; no ladder art belongs in this backdrop.
+        xs = list(range(left + 42, desk_end - 30, 62))
+        c.put(c.mask(lambda p: [p.rect(x + 3, top - 20, min(x + 52, desk_end - 2), top - 10) for x in xs]), WOOD_LIGHT, 0.65)
+        c.put(c.mask(lambda p: [p.rect(x + 7, top - 17, min(x + 48, desk_end - 3), top - 13) for x in xs]), WOOD_DARK, 0.65)
+        c.put(c.mask(lambda p: [p.rect(x + 6, top - 30, x + 25, top - 26) for x in xs]), WINE_DARK)
+        c.put(c.mask(lambda p: [p.rect(x + 7, top - 29, x + 24, top - 27) for x in xs]), PAPER)
+        c.put(c.mask(lambda p: [p.rect(x + 29, top - 33, x + 34, top - 26) for x in xs]), STEEL_DARK)
+        c.put(c.mask(lambda p: [p.rect(x + 29, top - 33, x + 34, top - 31) for x in xs]), GOLD_LIGHT)
+        c.put(c.mask(lambda p: [p.rect(x, top + 3, x + 1.5, top + 9) for x in range(left + 12, right - 8, 22)]), GOLD_DARK)
     banner(c, 120, 60, 260, w=30)
     banner(c, 1540, 60, 260, w=30)
 
