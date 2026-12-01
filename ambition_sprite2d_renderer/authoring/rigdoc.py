@@ -1421,6 +1421,11 @@ class RigDocument:
 # recorder can see the call.
 
 
+def raster_input_canvas(size: Tuple[int, int]) -> Image.Image:
+    """Make a transparent canvas for an effect that reads its pixels."""
+    return Image.new("RGBA", size, (0, 0, 0, 0))
+
+
 def composite_layer(
     canvas: Image.Image, layer: Image.Image, dest: Tuple[int, int] = (0, 0), *, name: str = "overlay"
 ) -> None:

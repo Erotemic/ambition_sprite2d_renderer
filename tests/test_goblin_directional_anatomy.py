@@ -106,6 +106,11 @@ def test_turn_row_publishes_parts(target,cfg):
     assert all(any(d.track=='torso' for d in frame) for frame in draws)
     assert all(any(d.track=='weapon' for d in frame) for frame in draws)
     assert any(d.track=='near_ear' for d in draws[2])
+    for row, _, _ in rows:
+        for frame in book.clips[row][1]:
+            by_track = {draw.track: draw for draw in frame}
+            assert by_track['right_hand'].at == pytest.approx(by_track['weapon'].at)
+            assert 'left_hand' in by_track
 
 
 def test_front_limb_depth_is_not_skin_identity():
@@ -116,6 +121,21 @@ def test_front_limb_depth_is_not_skin_identity():
     near=direction.limb_tones(pal,True,.5)[0]
     far=direction.limb_tones(pal,False,.5)[0]
     assert 0 < dist(near,far) < dist(pal['skin'],pal['skin_far'])
+
+
+def test_the_bards_earring_moves_to_the_far_ear_from_the_other_side():
+    painter = look.Painter('bard')
+    gold = painter.pal['gold']
+
+    def has_ring(piece):
+        image, _ = piece
+        return any(color == gold for _, color in image.getcolors(image.width * image.height))
+
+    assert not has_ring(painter.far_ear(4))
+    assert has_ring(painter.far_ear(4, opposite=True))
+    for far in (False, True):
+        assert has_ring(direction.ear(painter, 4, .5, far)) == (not far)
+        assert has_ring(direction.ear(painter, 4, .5, far, opposite=True)) == far
 
 
 @pytest.mark.parametrize('heavy', [False, True])
@@ -140,6 +160,23 @@ def test_opposite_profile_places_the_same_weapon_hand_on_the_far_plane(heavy):
         back = gen.render_alternate_frame(spec, row, count // 2, size, job)
         assert back.getchannel('A').getbbox()
         assert back.tobytes() != front.transpose(Image.Transpose.FLIP_LEFT_RIGHT).tobytes()
+
+
+def test_blink_strips_keep_their_painted_source_in_a_parts_only_build():
+    gen = SideGoblinGenerator()
+    job = CharacterJob.load(CONFIG / 'goblin.yaml')
+    spec = gen.sample_spec(job)
+    size = (job.render.frame_width, job.render.frame_height)
+    publication = FacingRows.from_animations(gen.animations(), ['blink_out', 'blink_in'], alternate=True)
+    draw, _ = gen.sheet_frames(spec, job, size, publication)
+    rows = [(name, info['frames'], info['duration_ms']) for name, info in publication.animations.items()]
+    book = build_rig_flipbook('goblin', rows, lambda row, i, _count: draw(row, i),
+                              None, (0, 0), size, (), paint=False)
+    assert not book.baked_clips
+    for name, count, _ in rows:
+        frames = book.clips[name][1]
+        assert all(any(draw.track == 'strip' for draw in frame) for frame in frames)
+        assert len({book.recompose(name, i).tobytes() for i in range(count)}) == count
 
 
 @pytest.mark.parametrize('heavy',[False,True])

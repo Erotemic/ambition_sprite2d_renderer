@@ -461,12 +461,13 @@ class Painter:
         return piece(self.key("seg", round(length, 2), round(r0, 3), round(r1, 3), fill, shade, wraps, kind, root_join_radius), length + r0 + 3, S, paint, split=True)
 
     # -- head -----------------------------------------------------------------------------
-    def head(self, S, blink: bool, squint: float, dead: bool, mouth: float):
+    def head(self, S, blink: bool, squint: float, dead: bool, mouth: float, *, opposite=False):
         # Only head pieces depend on the eye parameters. Other parts share
         # their cache entries across variations of the same look.
+        opposite = opposite and any(hat in self.L["hats"] for hat in ("earring", "iron_cap", "plumed_hat"))
         return piece(self.key("head", self.eye_inset, self.eye_socket_darkness,
-                              blink, squint, dead, mouth), 44, S,
-                     lambda p: self._paint_head(p, blink, squint, dead, mouth))
+                              blink, squint, dead, mouth, opposite), 44, S,
+                     lambda p: self._paint_head(p, blink, squint, dead, mouth, opposite=opposite))
 
     def _eye_geometry(self, g):
         """Eye center and aperture scale in the side head's design units."""
@@ -506,19 +507,35 @@ class Painter:
                      (ex-(2.9+.9*recess)*hs, ey+(2.7+.5*recess)*hs)],
                     lower, clip=g["cran"])
 
-    def far_ear(self, S):
-        g = self._head_geometry()
-        return piece(self.key("far_ear"), 44, S, lambda p: p.shape(g["far_ear"], self.pal["skin_far"], self.pal["ink"], OW, shade=self.pal["skin_far_sh"]))
+    def far_ear(self, S, *, opposite=False):
+        ring = opposite and "earring" in self.L["hats"]
+
+        def paint(p):
+            ear = self._head_geometry()["far_ear"]
+            p.shape(ear, self.pal["skin_far"], self.pal["ink"], OW, shade=self.pal["skin_far_sh"])
+            if ring:
+                self._paint_earring(p, ear)
+
+        return piece(self.key("far_ear", ring), 44, S, paint)
+
+    def _paint_earring(self, p, ear):
+        tip, back = ear[2], ear[3]
+        c = (tip[0] * 0.55 + back[0] * 0.45, tip[1] * 0.55 + back[1] * 0.45 + 2.0)
+        p.ellipse(c, (1.9, 1.9), self.pal["gold"], self.pal["ink"], 0.5)
+        p.ellipse(c, (1.0, 1.0), (0, 0, 0, 0))
 
     def _head_geometry(self):
         hs = self.L["head_scale"]
         return {k: (scaled(v, hs) if isinstance(v, list) else v) for k, v in HEADS[self.L["head"]].items()}
 
-    def _paint_head(self, p: Part, blink, squint, dead, mouth) -> None:
+    def _paint_head(self, p: Part, blink, squint, dead, mouth, *, opposite=False) -> None:
         pal, ink, L = self.pal, self.pal["ink"], self.L
         g, hs, kind = self._head_geometry(), L["head_scale"], L["head"]
         if "hood" in L["hats"]:
             self._paint_hat(p, "hood_back", g)
+        if opposite:
+            for hat in L["hats"]:
+                self._paint_hat_marker(p, hat)
         p.shape(g["ear"], pal["skin"], ink, OW, shade=pal["skin_sh"], light=pal["skin_lt"])
         p.inner(g["ear_in"], pal["ear_in"])
         ear=g['ear']; inner=g['ear_in']
@@ -529,11 +546,8 @@ class Painter:
                pal['skin_sh'],.65*hs)
         p.line([(ear[1][0]+1*hs,ear[1][1]+1.1*hs),(ear[2][0]+3*hs,ear[2][1]+1.8*hs)],
                pal['skin_lt'],.55*hs)
-        if "earring" in L["hats"]:
-            tip, back = g["ear"][2], g["ear"][3]
-            c = (tip[0] * 0.55 + back[0] * 0.45, tip[1] * 0.55 + back[1] * 0.45 + 2.0)
-            p.ellipse(c, (1.9, 1.9), pal["gold"], ink, 0.5)
-            p.ellipse(c, (1.0, 1.0), (0, 0, 0, 0))
+        if "earring" in L["hats"] and not opposite:
+            self._paint_earring(p, ear)
         p.shape(g["cran"], pal["skin"], ink, OW, shade=pal["skin_sh"], light=pal["skin_lt"], d=(2.6, 3.0))
         p.shape(g["nose"], pal["skin"], ink, OW, shade=pal["skin_sh"], light=pal["skin_lt"] if kind in ("bulb", "host", "brute") else None, d=(1.2, 1.5))
         ex, ey, eye_w, eye_h = self._eye_geometry(g)
@@ -592,7 +606,7 @@ class Painter:
                 pts = [(nx, ny - 0.8), (nx + side * 4.5, ny - 0.2), (nx + side * 7.5, ny - 2.6, True), (nx + side * 6.5, ny + 1.2), (nx + side * 2.0, ny + 1.4)]
                 p.shape(pts, H("#3A2A1C"), ink, OW * 0.6, corner_n=4)
         for hat in L["hats"]:
-            self._paint_hat(p, hat, g)
+            self._paint_hat(p, hat, g, markers=not opposite)
 
     def _paint_mouth(self, p: Part, g, hs, kind, mouth) -> None:
         pal, ink = self.pal, self.pal["ink"]
@@ -634,7 +648,14 @@ class Painter:
         if "nose_ring" in self.L["hats"]:
             p.arc((16.0 * hs, 2.8 * hs), 2.0, 300, 200, pal["gold"], 0.9)
 
-    def _paint_hat(self, p: Part, hat: str, g) -> None:
+    def _paint_hat_marker(self, p: Part, hat: str) -> None:
+        pal, ink = self.pal, self.pal["ink"]
+        if hat == "iron_cap":
+            p.shape([(-3, -12), (-6, -17), (-10, -19.5, True), (-7.5, -14.5), (-6.5, -11.5)], pal["bone"], ink, OW, shade=pal["bone_sh"], d=(0.8, 0.8))
+        elif hat == "plumed_hat":
+            p.shape([(-4, -16), (-12, -22), (-22, -24, True), (-15, -19), (-6, -13.5)], H("#F2E7C9"), ink, OW * 0.8, shade=H("#CDBF9A"), d=(0.8, 0.8))
+
+    def _paint_hat(self, p: Part, hat: str, g, *, markers=True) -> None:
         pal, ink = self.pal, self.pal["ink"]
         if hat == "iron_cap":
             cap = [(-11.5, -4), (-10, -10), (-2, -12.8), (7, -11), (11.5, -6), (12, -3.5), (0, -5.5)]
@@ -645,7 +666,6 @@ class Painter:
             p.line([(-9.5,-5.3),(0,-6.6),(9.5,-5.5)],pal['iron_lt'],.5)
             for x in (-7.5, -1.5, 5):
                 p.ellipse((x, -6.4 + (0.3 if x > 0 else 0)), (0.7, 0.7), pal["iron_lt"])
-            p.shape([(-3, -12), (-6, -17), (-10, -19.5, True), (-7.5, -14.5), (-6.5, -11.5)], pal["bone"], ink, OW, shade=pal["bone_sh"], d=(0.8, 0.8))
         elif hat == "caps_crown":
             # Hammered bottle caps on a brass band.
             band = [(-10.5, -9.5), (-3, -12.5), (6, -12), (9.5, -9.5), (9.0, -7.0), (-2.5, -9.6), (-10.2, -6.8)]
@@ -657,7 +677,6 @@ class Painter:
             p.shape([(-8, -9), (-6, -16), (2, -18.5), (8, -15), (9, -9)], pal["cloth"], ink, OW, shade=pal["cloth_sh"], light=pal["cloth_lt"], d=(1.4, 1.4))
             p.inner([(-7.8, -11.5), (8.8, -11.2), (8.9, -9.3), (-7.9, -9.4)], pal["gold"], corner=True)
             p.shape([(-15, -6.5), (-4, -10.5), (11, -9.5), (17, -6.0, True), (8, -7.0), (-5, -7.0), (-14, -4.5)], pal["cloth"], ink, OW, shade=pal["cloth_sh"], d=(0.6, 1.0))
-            p.shape([(-4, -16), (-12, -22), (-22, -24, True), (-15, -19), (-6, -13.5)], H("#F2E7C9"), ink, OW * 0.8, shade=H("#CDBF9A"), d=(0.8, 0.8))
         elif hat == "hood_back":
             p.shape([(-15, 4), (-16, -6), (-10, -13), (-1, -15), (8, -13), (12, -8), (4, -6), (-6, -2), (-8, 8)], pal["cloth"], ink, OW, shade=pal["cloth_sh"], d=(1.6, 1.8))
         elif hat == "hood":
@@ -686,6 +705,8 @@ class Painter:
                 p.shape([base, (mx + nx, my + ny), (tip[0], tip[1], True), (mx - nx, my - ny)], col, ink, OW * 0.6, corner_n=4)
             for c in ((-6.5, -8.0), (-2.5, -10.2), (2.0, -10.0), (5.8, -9.0)):
                 p.ellipse(c, (0.9, 0.9), pal["eye"], ink, 0.3)
+        if markers:
+            self._paint_hat_marker(p, hat)
 
     # -- torso ----------------------------------------------------------------------------
     def torso(self, S, twist=0., *, yaw=None, opposite=False):

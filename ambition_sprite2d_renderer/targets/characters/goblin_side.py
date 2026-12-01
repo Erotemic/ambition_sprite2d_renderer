@@ -846,7 +846,7 @@ class SideGoblinGenerator(CharacterGenerator):
 
     # --- the frame --------------------------------------------------------------------------
 
-    def _render_highres(self, spec: GoblinSpec, animation: str, frame_index: int, frame_count: int, size: Tuple[int, int], background: Optional[Color], scale: int, p: GoblinPose, *, other_side: bool = False) -> Image.Image:
+    def _render_highres(self, spec: GoblinSpec, animation: str, frame_index: int, frame_count: int, size: Tuple[int, int], background: Optional[Color], scale: int, p: GoblinPose, *, other_side: bool = False, anatomical_tracks: bool = False) -> Image.Image:
         W, H = size[0] * scale, size[1] * scale
         bg = (0, 0, 0, 0) if background is None else background
         img = Image.new("RGBA", (W, H), bg)
@@ -898,10 +898,10 @@ class SideGoblinGenerator(CharacterGenerator):
                     rigdoc.blit_rotated(img, line[0], line[1], (body[0] - (46 - i * 2) * S, y), 0.0, min(1.0, speed),
                                         part_name=f"speed_line{i}")
 
-        character_img = img if animation not in {"blink_out", "blink_in"} else Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        character_img = img if animation not in {"blink_out", "blink_in"} else rigdoc.raster_input_canvas((W, H))
         self._fx_behind(character_img, spec, animation, frame_index, frame_count, p, lay, S, pal)
 
-        self._draw_goblin(character_img, spec, painter, p, lay)
+        self._draw_goblin(character_img, spec, painter, p, lay, anatomical_tracks=anatomical_tracks)
         self._fx_front(character_img, spec, animation, frame_index, frame_count, p, lay, S, pal)
 
         if animation in {"blink_out", "blink_in"}:
@@ -914,7 +914,7 @@ class SideGoblinGenerator(CharacterGenerator):
         return {"outline": look_pal["ink"], "eye": look_pal["eye"], "eye_glow": look_pal["eye_glow"],
                 "skin": look_pal["skin"], "skin_shadow": look_pal["skin_sh"], "cloth": look_pal["cloth"]}
 
-    def _draw_goblin(self, img: Image.Image, spec: GoblinSpec, painter: "LOOK.Painter", p: GoblinPose, lay: Dict[str, object]) -> None:
+    def _draw_goblin(self, img: Image.Image, spec: GoblinSpec, painter: "LOOK.Painter", p: GoblinPose, lay: Dict[str, object], *, anatomical_tracks: bool = False) -> None:
         """Place the anatomical layers of the laid-out skeleton in depth order."""
         Sk, ground_y = lay["Sk"], lay["ground"]
         look, pal, limb = painter.L, painter.pal, painter.L["limb"]
@@ -981,7 +981,10 @@ class SideGoblinGenerator(CharacterGenerator):
                                   root_join_radius=join)
             turn = p.wa if ((side==weapon_side and p.wpn > .5) or (side==support_side and supporting)) else segments[-1][2]
             piece = DIR.hand(painter,Sk,near,turn_yaw) if turn_yaw or other_side else painter.hand(Sk,near)
-            fist = (piece, hand, turn, f"{side}_hand")
+            hand_name = side
+            if anatomical_tracks:
+                hand_name = "right" if side == weapon_side else "left"
+            fist = (piece, hand, turn, f"{hand_name}_hand")
             return segments, fist
 
         far, far_hand = arm_items("far")
@@ -1005,10 +1008,12 @@ class SideGoblinGenerator(CharacterGenerator):
                 group([far_hand])
         body, head = lay["body"], lay["head"]
         head_turn = p.head + p.spin
-        far_ear = DIR.ear(painter,Sk,head_yaw,True) if head_yaw else painter.far_ear(Sk)
+        opposite_head = other_side or (anatomical_tracks and p.turn_mirror)
+        far_ear = (DIR.ear(painter, Sk, head_yaw, True, opposite=opposite_head) if head_yaw
+                   else painter.far_ear(Sk, opposite=opposite_head))
         group([(far_ear, head, head_turn, "far_ear")])
         if head_yaw:
-            group([(DIR.ear(painter,Sk,head_yaw,False),head,head_turn,"near_ear")])
+            group([(DIR.ear(painter, Sk, head_yaw, False, opposite=opposite_head), head, head_turn, "near_ear")])
         base = lay["neck_base"]
         top = add(head, _rot((-4.0 * (1.-head_yaw) * Sk, 7.0 * Sk), head_turn))
         thick = min(limb, 1.3)
@@ -1024,8 +1029,8 @@ class SideGoblinGenerator(CharacterGenerator):
                 group([far_hand])
         squint = round(p.squint * 10.0) / 10.0
         mouth = round(min(1.0, max(0.0, p.mouth)) * 2.0) / 2.0
-        face = (DIR.head(painter,Sk,head_yaw,p.blink,squint,p.dead,mouth) if head_yaw
-                else painter.head(Sk,p.blink,squint,p.dead,mouth))
+        face = (DIR.head(painter, Sk, head_yaw, p.blink, squint, p.dead, mouth, opposite=opposite_head) if head_yaw
+                else painter.head(Sk, p.blink, squint, p.dead, mouth, opposite=opposite_head))
         group([(face, head, head_turn, "head")])
         # Keep the near arm's ink and fill layers together at its elbow.
         group(near)
@@ -1051,6 +1056,7 @@ class SideGoblinGenerator(CharacterGenerator):
         *,
         other_side: bool = False,
         turn_anchor_x: Optional[float] = None,
+        anatomical_tracks: bool = False,
     ) -> Image.Image:
         turning = animation == "turnaround"
         paired_turn = turning and turn_anchor_x is not None
@@ -1063,7 +1069,8 @@ class SideGoblinGenerator(CharacterGenerator):
             pose = self.pose_for_animation(animation, frame_index, frame_count)
             opposite_profile = other_side and not turning
         high = self._render_highres(spec, animation, frame_index, frame_count, size, background,
-                                    max(1, int(supersample)), pose, other_side=opposite_profile)
+                                    max(1, int(supersample)), pose, other_side=opposite_profile,
+                                    anatomical_tracks=anatomical_tracks)
         resample = RESAMPLING.NEAREST if downsample == "nearest" else RESAMPLING.LANCZOS
         frame = rigdoc.downsampled_canvas(high, size, resample)
         reflected = opposite_profile or (turning and pose.turn_mirror)
@@ -1093,6 +1100,7 @@ class SideGoblinGenerator(CharacterGenerator):
         *,
         other_side: bool = False,
         turn_anchor_x: Optional[float] = None,
+        anatomical_tracks: bool = False,
     ) -> Image.Image:
         anim = self.animations()[animation]
         return self.render_animation_frame(
@@ -1106,33 +1114,36 @@ class SideGoblinGenerator(CharacterGenerator):
             downsample=job.render.downsample,
             other_side=other_side,
             turn_anchor_x=turn_anchor_x,
+            anatomical_tracks=anatomical_tracks,
         )
 
     def render_alternate_frame(self, spec, animation, frame_index, size, job) -> Image.Image:
         anchor = None
         if animation == "turnaround":
             _, anchor = self._turn_reference(spec, job, size)
-        return self.render_frame(spec, animation, frame_index, size, job, other_side=True, turn_anchor_x=anchor)
+        return self.render_frame(spec, animation, frame_index, size, job, other_side=True,
+                                 turn_anchor_x=anchor, anatomical_tracks=True)
 
     def _turn_reference(self, spec, job, size):
         idle = self.render_frame(spec, "idle", 0, size, job)
         return idle, measure_body_metrics(idle)["feet_pixel"]["x"]
 
     def sheet_frames(self, spec, job, size, publication):
-        render, _ = super().sheet_frames(spec, job, size, publication)
-        if not publication.mirror_of or "turnaround" not in publication.animations:
-            return render, None
+        if not publication.mirror_of:
+            return super().sheet_frames(spec, job, size, publication)
 
-        reference, anchor = self._turn_reference(spec, job, size)
+        reference, anchor = None, None
+        if "turnaround" in publication.animations:
+            reference, anchor = self._turn_reference(spec, job, size)
 
-        def render_with_turn(animation, index):
+        def render_paired(animation, index):
+            if animation not in publication.animations:
+                raise KeyError(animation)
             original = publication.mirror_of.get(animation, animation)
-            if original == "turnaround":
-                return self.render_frame(spec, original, index, size, job,
-                                         other_side=animation != original, turn_anchor_x=anchor)
-            return render(animation, index)
+            return self.render_frame(spec, original, index, size, job,
+                                     other_side=animation != original, turn_anchor_x=anchor, anatomical_tracks=True)
 
-        return render_with_turn, reference
+        return render_paired, reference
 
     def render_portraits(self, spec: GoblinSpec, job: CharacterJob, *, target: str, out_dir: str):
         visual = dict(job.visual or {})

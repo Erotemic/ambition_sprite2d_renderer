@@ -1156,6 +1156,7 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False):
 
     record = PaintRecord()
     names = (
+        "raster_input_canvas",
         "blit_rotated",
         "composite_layer",
         "composite_scaled_layer",
@@ -1165,8 +1166,16 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False):
         "faded_canvas",
     )
     originals = {name: getattr(rigdoc, name) for name in names}
+    raster_inputs: Dict[int, Image.Image] = {}
+
+    def raster_input_canvas(size):
+        canvas = originals["raster_input_canvas"](size)
+        raster_inputs[id(canvas)] = canvas
+        return canvas
 
     def recording_blit(canvas, sprite, pivot, world_px, delta_deg, opacity=1.0, **kwargs):
+        if id(canvas) in raster_inputs:
+            return originals["blit_rotated"](canvas, sprite, pivot, world_px, delta_deg, opacity, **kwargs)
         prepared = kwargs.get("prepared")
         record._list(canvas).append(
             PaintedPart(
@@ -1198,16 +1207,22 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False):
         return replace(op, name=f"{op.name}{count}")
 
     def recording_layer(canvas, layer, dest=(0, 0), *, name="overlay"):
+        if id(canvas) in raster_inputs:
+            return originals["composite_layer"](canvas, layer, dest, name=name)
         target = record._list(canvas)
         target.append(unique(target, PaintedOverlay(layer, (int(dest[0]), int(dest[1])), str(name))))
         return originals["composite_layer"](canvas, layer, dest, name=name) if paint else None
 
     def recording_scaled_layer(canvas, layer, factor, dest=(0, 0), *, name="overlay"):
+        if id(canvas) in raster_inputs:
+            return originals["composite_scaled_layer"](canvas, layer, factor, dest, name=name)
         target = record._list(canvas)
         target.append(unique(target, PaintedOverlay(layer, (int(dest[0]), int(dest[1])), str(name), scale=int(factor))))
         return originals["composite_scaled_layer"](canvas, layer, factor, dest, name=name) if paint else None
 
     def recording_canvas(canvas, frame, dest=(0, 0)):
+        if id(canvas) in raster_inputs:
+            return originals["composite_canvas"](canvas, frame, dest)
         dx, dy = int(dest[0]), int(dest[1])
         ops = record.ops_for(frame)
         target = record._list(canvas)
@@ -1384,6 +1399,8 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False):
         any alpha: its stroke may be clear, its fill translucent. Given the
         canvas ``before`` it, the pixels it changed are cut out of every shape
         and are the new shape, as they now are."""
+        if id(image) in raster_inputs:
+            return
         ops = record._list(image)
         core_draw.SHAPE_RECORDER = None
         try:
@@ -1424,6 +1441,7 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False):
             )
 
     recorders = {
+        "raster_input_canvas": raster_input_canvas,
         "blit_rotated": recording_blit,
         "composite_layer": recording_layer,
         "composite_scaled_layer": recording_scaled_layer,

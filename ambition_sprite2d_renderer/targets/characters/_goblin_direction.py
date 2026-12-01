@@ -346,14 +346,15 @@ def _head_data(painter, yaw):
                 center=center, jaw_width=jaw_width,chin=chin,hs=hs)
 
 
-def ear(painter,S,yaw,far):
+def ear(painter,S,yaw,far,*,opposite=False):
     yaw=head_yaw(yaw)
     g=_head_data(painter,yaw)
-    return L.piece(painter.key('directional_ear',yaw,far),44,S,
-                   lambda p:_paint_ear(p,painter,g,g['ears'][1 if far else 0],far and yaw<1))
+    ring = 'earring' in painter.L['hats'] and far == opposite
+    return L.piece(painter.key('directional_ear',yaw,far,ring),44,S,
+                   lambda p:_paint_ear(p,painter,g,g['ears'][1 if far else 0],far and yaw<1,ring))
 
 
-def _paint_ear(p,painter,g,data,far):
+def _paint_ear(p,painter,g,data,far,ring):
     side,root,ry,tip,ty=data; hs=g['hs'];pal=painter.pal;ink=pal['ink']
     fill=pal['skin_far'] if far else pal['skin'];sh=pal['skin_far_sh'] if far else pal['skin_sh']
     mid=(root+tip)*.5
@@ -363,18 +364,19 @@ def _paint_ear(p,painter,g,data,far):
     col=L.blend(pal['ear_in'],sh,.32 if far else .13)
     p.inner(L.scaled(inside,hs),col,clip=L.scaled(shape,hs))
     p.line(L.scaled([(root+side*2,ry-.8),(mid,ry+.9),(root+side*1.4,ry+3)],hs),sh,.65*hs)
-    if 'earring' in painter.L['hats'] and side<0:
+    if ring:
         p.ellipse(((mid+tip)*.5*hs,(ry+ty)*.5*hs+2), (1.65,1.9),pal['gold'],ink,.45)
 
 
-def head(painter,S,yaw,blink,squint,dead,mouth):
+def head(painter,S,yaw,blink,squint,dead,mouth,*,opposite=False):
     yaw=head_yaw(yaw)
+    opposite = opposite and any(hat in painter.L["hats"] for hat in ("iron_cap", "plumed_hat"))
     return L.piece(painter.key('directional_head',yaw,painter.eye_inset,painter.eye_socket_darkness,
-                               blink,squint,dead,mouth),44,S,
-                   lambda p:_paint_head(p,painter,_head_data(painter,yaw),yaw,blink,squint,dead,mouth))
+                               blink,squint,dead,mouth,opposite),44,S,
+                   lambda p:_paint_head(p,painter,_head_data(painter,yaw),yaw,blink,squint,dead,mouth,opposite))
 
 
-def _paint_head(p,painter,g,yaw,blink,squint,dead,mouth):
+def _paint_head(p,painter,g,yaw,blink,squint,dead,mouth,opposite):
     pal,ink,kind=painter.pal,painter.pal['ink'],painter.L['head'];hs=g['hs'];front=yaw==1
     cran=g['cran'];nose=g['nose'];cx=g['center'];jw=g['jaw_width'];chin=g['chin']
     def P(points):return L.scaled(points,hs)
@@ -433,21 +435,23 @@ def _paint_head(p,painter,g,yaw,blink,squint,dead,mouth):
             tooth=P([(tx-.9,ty),(tx+.9,ty),(tx+.15,ty-fang,True)])
             p.inner(tooth,pal['tooth'],corner=True);p.line(tooth+[tooth[0]],ink,.42)
     if kind=='host':p.ellipse(pos(cx+1.5,y),(.85,.65),pal['gold'])
-    _paint_hats(p,painter,g,front)
+    _paint_hats(p,painter,g,front,opposite)
 
 
-def _paint_hats(p,painter,g,front):
+def _paint_hats(p,painter,g,front,opposite):
     """Front and oblique equipment contours; never rotate a profile hat."""
     pal,ink=painter.pal,painter.pal['ink'];hats=painter.L['hats']; hs=g['hs'];cx=0 if front else 1.5
     def pts(a):return L.scaled(a,hs)
     def shape(a,col,sh,lt=None,w=.85):p.shape(pts(a),col,ink,w,shade=sh,light=lt,d=(.9,1.2))
+    def side_marker(points):
+        return [(-x,y,*flags) for x,y,*flags in points] if opposite else points
     if 'iron_cap' in hats:
         shape([(-12,-4),(-11,-9),(-6,-13),(cx,-14),(8,-12),(12,-7),(13,-4),
                (cx,-6),(-8,-4.4)],pal['iron'],pal['iron_sh'],pal['iron_lt'])
         p.line(pts([(-11,-5),(cx,-6.8),(12,-5)]),pal['iron_lt'],.65)
         for x in (-8,cx,8):p.ellipse((x*hs,-7*hs),(.65,.65),pal['iron_lt'])
         # Single horn on the same anatomical near side as the profile cap.
-        shape([(-5,-13),(-7,-18),(-11,-21,True),(-9,-15),(-8,-12)],pal['bone'],pal['bone_sh'])
+        shape(side_marker([(-5,-13),(-7,-18),(-11,-21,True),(-9,-15),(-8,-12)]),pal['bone'],pal['bone_sh'])
     if any(x in hats for x in ('hood','bandana','headwrap','feathers')):
         shape([(-13,-4),(-11,-10),(-6,-14),(cx,-15),(9,-13),(13,-8),(12,-5),
                (cx,-9),(-8,-6)],pal['cloth'],pal['cloth_sh'],pal['cloth_lt'])
@@ -466,7 +470,7 @@ def _paint_hats(p,painter,g,front):
         shape([(-9,-8),(-8,-16),(cx,-19),(9,-15),(10,-8)],pal['cloth'],pal['cloth_sh'],pal['cloth_lt'])
         p.inner(pts([(-8,-11),(9,-11),(9,-9),(-8,-9)]),pal['gold'],corner=True)
         shape([(-16,-7),(cx,-10),(16,-7),(12,-5),(cx,-6),(-14,-5)],pal['cloth'],pal['cloth_sh'])
-        shape([(-4,-16),(-12,-22),(-22,-24,True),(-15,-18),(-6,-13)],pal['bone'],pal['bone_sh'])
+        shape(side_marker([(-4,-16),(-12,-22),(-22,-24,True),(-15,-18),(-6,-13)]),pal['bone'],pal['bone_sh'])
     if 'scarf' in hats:
         shape([(-9,9),(cx,11),(10,9),(10,13),(cx,15),(-9,12)],pal['cloth'],pal['cloth_sh'],pal['cloth_lt'])
         shape([(-6,12),(-12,18),(-9,20,True),(-3,13)],pal['cloth'],pal['cloth_sh'])
