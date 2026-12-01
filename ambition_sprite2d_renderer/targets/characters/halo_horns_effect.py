@@ -14,12 +14,10 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from PIL import ImageFilter
-
 from ...authoring.common_draw import Canvas
 from ...authoring.rig import frame_phase, lerp as mix, smooth_track as track, smoothstep as smooth
 from ...core.curves import bezier_path
-from ...core.draw import downsample
+from ...core.draw import blur_transparent_sprite, downsample
 
 TARGET_NAME = "halo_horns_effect"
 FRAME_SIZE = (224, 208)
@@ -105,7 +103,7 @@ class Painter:
         self.line(pts, color, w)
 
     def finish(self, fade):
-        out = self.glow.image.filter(ImageFilter.GaussianBlur(2.1*SUPER))
+        out = blur_transparent_sprite(self.glow.image, 2.1*SUPER, premultiplied=False)
         out.alpha_composite(self.art.image)
         if fade < 1:
             out.putalpha(out.getchannel("A").point(lambda v: round(v*fade)))

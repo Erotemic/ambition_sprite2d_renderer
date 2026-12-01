@@ -26,11 +26,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Tuple
 
-from PIL import Image, ImageFilter
+from PIL import Image
 
 from ...authoring.common_draw import OutlinedPen
 from ...authoring.sheet_build import build_sheet
-from ...core.draw import overlay_draw
+from ...core.draw import blur_transparent_sprite, overlay_draw
 from .supreme_leader import (CRIMSON, CRIMSON_DARK, GOLD, GOLD_DARK, GOLD_LIGHT, ORB, ORB_LIGHT, OUTLINE, SUPER,
                              _a, _mix, _sigil)
 
@@ -136,7 +136,7 @@ def draw_uplink(st: State) -> Image.Image:
         layer, draw = overlay_draw(work)
         draw.rectangle(tuple(coord * SUPER for coord in (cx - 30, floor - 300, cx + 30, floor)),
                        fill=_a((255, 255, 255, 255), 0.35 * st.hurt))
-        work.alpha_composite(layer.filter(ImageFilter.GaussianBlur(3.0 * SUPER)))
+        work.alpha_composite(blur_transparent_sprite(layer, 3.0 * SUPER, premultiplied=False))
     if st.sparks >= 0.0:
         u = st.sparks
         for i in range(12):

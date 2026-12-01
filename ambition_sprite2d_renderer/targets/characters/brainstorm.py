@@ -16,13 +16,13 @@ import math
 from pathlib import Path
 import random
 
-from PIL import Image, ImageFilter
+from PIL import Image
 
 from ...authoring.common_draw import ContourPen, scale_alpha as alpha
 from ...authoring.rig import clamp, smoothstep as smooth
 from ...authoring.sheet_build import build_sheet
 from ...core.curves import catmull_rom_path
-from ...core.draw import resize_transparent_sprite
+from ...core.draw import blur_transparent_sprite, resize_transparent_sprite
 from ...core.measure import body_metrics_for_box
 
 TARGET_NAME = "brainstorm"
@@ -493,7 +493,7 @@ def render_frame(anim,i,n):
     for j,(a,b) in enumerate(arcs):
         strength=pose.charge*(.7+.3*math.sin(pose.phase+j)**2)
         electric(rp,gp,lightning_points(a,b,51+j*7,4,9,pose.phase),strength,1.2,True,j+19)
-    img.alpha_composite(rg.filter(ImageFilter.GaussianBlur(2.4*SUPER)))
+    img.alpha_composite(blur_transparent_sprite(rg, 2.4*SUPER, premultiplied=False))
     img.alpha_composite(rear)
     draw_nerves(p,pose)
     draw_cortex(p,pose)
@@ -528,7 +528,7 @@ def render_frame(anim,i,n):
         # The last uncontrolled discharges leave through the nerve endings.
         for j,(a,b) in enumerate([((-12,48),(-35,89)),((15,42),(47,79)),((-51,-28),(-90,-45))]):
             electric(fp,gp,lightning_points(a,b,910+j,6,10,pose.phase),pose.charge*.75,1.5,True,19+j)
-    img.alpha_composite(fg.filter(ImageFilter.GaussianBlur(2.2*SUPER)))
+    img.alpha_composite(blur_transparent_sprite(fg, 2.2*SUPER, premultiplied=False))
     img.alpha_composite(front)
     if pose.fade<1:
         img.putalpha(img.getchannel('A').point(lambda v:round(v*pose.fade)))

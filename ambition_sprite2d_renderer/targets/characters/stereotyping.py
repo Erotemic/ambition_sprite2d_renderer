@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 import math
 from pathlib import Path
 
-from PIL import Image, ImageFilter
+from PIL import Image
 
 from ...authoring.common_draw import ContourPen
 from ...authoring.rig import (
@@ -23,7 +23,7 @@ from ...authoring.rig import (
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
-from ...core.draw import resize_transparent_sprite
+from ...core.draw import blur_transparent_sprite, resize_transparent_sprite
 from ...core.measure import body_metrics_for_box
 
 TARGET_NAME = 'stereotyping'
@@ -500,7 +500,7 @@ def render_frame(anim,i,n):
         glow=Image.new('RGBA',size);g=Pen(glow,tr)
         for x in (-65,55):g.oval((x,-20),13,4,alpha((120,226,169),.18*pose.meter*pose.power))
         g.oval((24,-20),3,3,alpha((255,116,75),.25*pose.power))
-        img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(2*SUPER)))
+        img.alpha_composite(blur_transparent_sprite(glow, 2*SUPER, premultiplied=False))
     if anim=='hit':
         k=math.sin(math.pi*i/max(1,n-1))
         for j in range(5):

@@ -31,14 +31,15 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import List, Tuple
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 
 from ...authoring.sheet_build import build_sheet
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.core.draw import blending_draw, paint_blurred_overlay
 
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -46,6 +47,7 @@ Point = Tuple[float, float]
 TARGET_NAME = "quantum_die"
 FRAME_SIZE = (208, 144)
 SUPER = 4
+_glow = partial(paint_blurred_overlay, scale=SUPER, premultiplied=False)
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 8, 120),
     ("walk", 8, 100),
@@ -99,12 +101,6 @@ def _a(c: RGBA, a: float) -> RGBA:
 
 def _s(p: Point) -> Tuple[float, float]:
     return (p[0] * SUPER, p[1] * SUPER)
-
-
-def _glow(layer: Image.Image, fn, blur: float) -> None:
-    g = Image.new("RGBA", layer.size, (0, 0, 0, 0))
-    fn(blending_draw(g))
-    layer.alpha_composite(g.filter(ImageFilter.GaussianBlur(blur * SUPER)))
 
 
 def _rotation(yaw: float, pitch: float, roll: float) -> np.ndarray:

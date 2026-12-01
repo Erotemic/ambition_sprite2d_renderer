@@ -107,6 +107,15 @@ composites translucent strokes by default. Set `replace_alpha=True`
 when the stroke sets the alpha of a source layer. Use `scale_alpha`
 to scale ink opacity and `shade_rgb` to scale opaque RGB.
 
+Use `core.draw.paint_blurred_overlay` to paint glow strokes over one
+another, then blur the layer and composite it. The callback takes a
+draw object in raster coordinates. Pass the supersample scale if the
+radius is in logical pixels. Use `blur_transparent_sprite` when you
+already have the painted layer. The two functions premultiply color
+by default. Set `premultiplied=False` only for a look that uses its
+existing straight RGBA falloff. Use a mask blur when the effect changes
+only coverage.
+
 Cheaper still rendering uses the same art and poses as publication.
 Use `targets.characters._art_cast_kit.ScaledFrame` to scale geometry
 and stroke widths for a silhouette-based frame. Put its pivot on the

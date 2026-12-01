@@ -35,14 +35,15 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import List, Tuple
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 
 from ...authoring.sheet_build import build_sheet
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.core.draw import blending_draw, paint_blurred_overlay
 
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -50,6 +51,7 @@ Point = Tuple[float, float]
 TARGET_NAME = "spectral_perturbation"
 FRAME_SIZE = (176, 176)
 SUPER = 4
+_glow = partial(paint_blurred_overlay, scale=SUPER, premultiplied=False)
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 8, 120),
     ("walk", 8, 110),
@@ -114,12 +116,6 @@ def _xf(pose: Pose, p: Point) -> Point:
     """Stretch a point about the centre along its facing (the dart)."""
     c = pose.centre
     return (c[0] + (p[0] - c[0]) * pose.stretch, c[1] + (p[1] - c[1]) / math.sqrt(pose.stretch))
-
-
-def _glow(layer: Image.Image, fn, blur: float) -> None:
-    g = Image.new("RGBA", layer.size, (0, 0, 0, 0))
-    fn(blending_draw(g))
-    layer.alpha_composite(g.filter(ImageFilter.GaussianBlur(blur * SUPER)))
 
 
 # --- parts ------------------------------------------------------------------------

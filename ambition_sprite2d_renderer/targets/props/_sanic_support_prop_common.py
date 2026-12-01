@@ -10,8 +10,8 @@ from __future__ import annotations
 import math
 from typing import Iterable, Tuple
 
-from PIL import Image, ImageColor, ImageDraw, ImageFilter
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from PIL import Image, ImageColor, ImageDraw
+from ambition_sprite2d_renderer.core.draw import paint_blurred_overlay
 
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -134,11 +134,12 @@ def glow_ellipse(
     width: float,
     blur: float,
 ) -> None:
-    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    d = blending_draw(layer)
-    ellipse_outline(d, cx, cy, w, h, color=color, width=width)
-    layer = layer.filter(ImageFilter.GaussianBlur(radius=max(0.0, blur * SUPER)))
-    img.alpha_composite(layer)
+    paint_blurred_overlay(
+        img,
+        lambda draw: ellipse_outline(draw, cx, cy, w, h, color=color, width=width),
+        max(0.0, blur * SUPER),
+        premultiplied=False,
+    )
 
 
 def star(draw: ImageDraw.ImageDraw, cx: float, cy: float, r: float, *, color: RGBA, width: float = 1.4) -> None:

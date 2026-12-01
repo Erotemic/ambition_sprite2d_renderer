@@ -15,13 +15,13 @@ import math
 from pathlib import Path
 import random
 
-from PIL import Image, ImageFilter
+from PIL import Image
 
 from ...authoring.common_draw import ContourPen, scale_alpha as opacity, shade_rgb as shade
 from ...authoring.rig import add, clamp, lerp as mix, lerp_tuple as lerp_point, mul, perp, smoothstep as smooth, sub, unit
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
-from ...core.draw import resize_transparent_sprite
+from ...core.draw import blur_transparent_sprite, resize_transparent_sprite
 from ...core.measure import body_metrics_for_box
 
 TARGET_NAME = 'anchoring_bias'
@@ -512,7 +512,7 @@ def draw_fx(img,pose,atr):
             a=-math.pi*(.08+.84*j/8); d=(8+17*k)*(1 if j%2 else .75)
             start=add(contact,(5*math.cos(a),5*math.sin(a)-1)); end=add(start,(d*math.cos(a),d*math.sin(a)))
             p.line([start,end],opacity(ORANGE,.86*k),1.7); g.disk(end,2.6,opacity(ORANGE,.48*k))
-    img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(2.3*SUPER)))
+    img.alpha_composite(blur_transparent_sprite(glow, 2.3*SUPER, premultiplied=False))
     img.alpha_composite(sparks)
 
 

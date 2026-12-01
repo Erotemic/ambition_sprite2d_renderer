@@ -17,7 +17,7 @@ interfaces below are descriptive, not new APIs to create on sight.
 
 | Area | Current evidence | Remaining work |
 |---|---|---|
-| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Heavy Robot, the Runge-Kutta Duo, the Vikings, and both Sanic looks share the planar joint solve. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Loan Shark, Halo and Horns, and Sunk Cost use the shared canvas and scalar keys. Both shark looks share anatomy and cubic paths. Hedge Fund and Naga share cubic stroke sampling. Both Gallus looks, the Supreme Leader and Command Uplink share an outlined pen. Anchoring Bias, Motor Neuron, and Brainstorm share the contour pen, spline sampler, and scalar math. Stereotyping uses the contour pen and shared gait. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. Hermit Crab, Mantis Shrimp, Kappa, and the round cast share its spatial form. | Review drawing helpers by stroke geometry and alpha composition. |
+| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Heavy Robot, the Runge-Kutta Duo, the Vikings, and both Sanic looks share the planar joint solve. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Loan Shark, Halo and Horns, and Sunk Cost use the shared canvas and scalar keys. Both shark looks share anatomy and cubic paths. Hedge Fund and Naga share cubic stroke sampling. Both Gallus looks, the Supreme Leader and Command Uplink share an outlined pen. Anchoring Bias, Motor Neuron, and Brainstorm share the contour pen, spline sampler, and scalar math. Stereotyping uses the contour pen and shared gait. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. Hermit Crab, Mantis Shrimp, Kappa, and the round cast share its spatial form. The effect painters use a shared color blur and glow layer. | Review drawing helpers by stroke geometry and alpha composition. |
 | Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark, Lampy Rider, Cactus Cat, Snake Eyes, Sea Serpent, Siren, Hermit Crab, Naga, and the Train Robber train and robot record their graphs from paint. Roo records his full graph from paint. The other pirate crew and the Kernel Guide record their arm and held-part links. Fia also publishes an attachment graph. Named scene draws keep bindings through ground alignment and collapse. Equine flames get their parents from the painted anatomy. Loan Shark's ledger and Sunk Cost's chest use evaluated part frames in their baked painters. | Check floor contact where leg interpolation changes. Check joint frames when a texture changes orientation between samples. |
 | Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. The editor and sprite rigs share scalar key evaluation. Robot v3, Roo, and the Polygon authoring tools share pose-key sampling. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Sea Serpent and Siren share a limb painter and can sample flame and tail motion separately from the body. Fia and Paul Diracula use the same lagged rotation response. Roo uses parent-relative placement for his authored coat sway. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. The round cast shares the evaluated limb poses with its equipment. The SVG Parrot, Owl, Swallows, and Vulture share flight and wing motion for attack tells. | Check other authored actions when equipment attachment and body motion need separate sampling. |
 | Direct preview | Registered still requests use the same path as the default portrait and maintained review. Fia and the 285 current townsfolk recipes need one rig view for a cold idle still. Alice v2 prepares only the clip views named by the portrait poses. Studio uses the family sheet recipe for exact Fia and Alice poses. Both Sanic looks skip the gameplay body and attack measurements for a still. The SVG Parrot front-turn still loads only its selected rig. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check other named products when a profile finds unused views or another full preparation step. |
@@ -432,6 +432,16 @@ duplicate check covers the shared formulas. All 258 files from
 14 production bundles match. The bundles pass deep verification
 and reuse. The 153 sampled frames from five other characters match.
 All 64 maintained lineage images and reference records match.
+
+**Blurred effects, 2026-12-01.** Six character painters and the Sanic
+Ring use `core.draw.paint_blurred_overlay`. This replaces their local
+paint, blur, and composite steps. The ContourPen characters, Barrow
+King, Command Uplink, Halo and Horns, and Decomposing Specter use
+`blur_transparent_sprite` on the layers they already paint. The two
+functions use premultiplied color by default. Existing straight RGBA
+effects pass their mode explicitly. Coverage masks keep their own blur.
+All 262 files from 15 bundles match. The bundles pass deep verification
+and reuse. All 64 maintained stills and reference records match.
 
 ### 2.2 Local artwork and stable attachment frames
 
@@ -930,6 +940,18 @@ Bezier-sampling cache prototype reduced the median time for 37 representative
 Chlorine frames from 3.36 s to 2.82 s (~1.19x), with all 37 pixel-identical and
 ~99% cache hits. These are local microbenchmarks, not whole-roster speedups or
 current baseline guarantees. Reproduce with recorded inputs before landing.
+
+**Glow layer profile, 2026-12-01.** A `cProfile` run drew the first and
+middle frame of each row from current source. The 20 Gram Reaper frames
+called `paint_blurred_overlay` 528 times. These calls took 46% of the
+profile. The color blur accounted for 32% of the total. The 10 Dealer's
+Hand frames spent 10% in the same function. This measures direct frames.
+Use three isolated timing runs without the profiler to decide if a
+bounded blur helps. End the trial if it saves less than 20% for these
+Gram Reaper frames or adds more than 5% for Dealer's Hand. Require exact
+pixels for both. If the trial passes, check forced Gram Reaper
+publication. Require at least a 10% median time reduction and exact tier
+and bundle output before keeping the change.
 
 Extend `scripts/profile_benchmarks.py` (already has quick/representative suites,
 explicit targets, repeat count, isolated reports) rather than starting a second

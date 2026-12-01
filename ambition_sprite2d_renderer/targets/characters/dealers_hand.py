@@ -36,14 +36,15 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import List, Tuple
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 
 from ...authoring.sheet_build import build_sheet
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.core.draw import blending_draw, paint_blurred_overlay
 
 from ... import handgen as HG
 
@@ -53,6 +54,7 @@ Point = Tuple[float, float]
 TARGET_NAME = "dealers_hand"
 FRAME_SIZE = (192, 168)
 SUPER = 4
+_glow = partial(paint_blurred_overlay, scale=SUPER)
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 8, 120),
     ("walk", 8, 110),
@@ -86,12 +88,6 @@ def _s(p: Point) -> Tuple[float, float]:
 def _dir(deg: float) -> Point:
     a = math.radians(deg)
     return (math.cos(a), math.sin(a))
-
-
-def _glow(layer: Image.Image, fn, blur: float) -> None:
-    g = Image.new("RGBA", layer.size, (0, 0, 0, 0))
-    fn(blending_draw(g))
-    layer.alpha_composite(g.convert("RGBa").filter(ImageFilter.GaussianBlur(blur * SUPER)).convert("RGBA"))
 
 
 @dataclass(frozen=True)

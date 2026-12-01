@@ -11,12 +11,12 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import math
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring.rig import add, rotate_radians
 from ...authoring.sheet_build import build_sheet
-from ...core.draw import blending_draw, resize_transparent_sprite
+from ...core.draw import blur_transparent_sprite, blending_draw, resize_transparent_sprite
 from ...core.measure import body_metrics_for_box
 from ._lamp_art import draw_pleated_shade
 
@@ -152,7 +152,7 @@ def _glow(image, centers, radius, color, opacity):
     p = Pen(layer, scratch=True)
     for center in centers:
         p.ellipse(center, (radius, radius), _rgba(color, opacity), None)
-    image.alpha_composite(layer.filter(ImageFilter.GaussianBlur(radius * SUPER * .48)))
+    image.alpha_composite(blur_transparent_sprite(layer, radius * SUPER * .48, premultiplied=False))
 
 
 @dataclass(frozen=True)
@@ -306,7 +306,7 @@ def draw_aura(p, pose, phase):
             q.line(pts[j:j+2], _rgba(TEAL,.38*(1-t)*pose.light), 7*(1-t)+.8)
             if j < 17:
                 q.line(pts[j:j+2], _rgba(TEAL_HI,.22*(1-t)), 1.1)
-    p.image.alpha_composite(layer.filter(ImageFilter.GaussianBlur(1.5*SUPER)))
+    p.image.alpha_composite(blur_transparent_sprite(layer, 1.5*SUPER, premultiplied=False))
 
 
 def draw_cape(p, pose):
@@ -589,7 +589,7 @@ def draw_sweep(image, pose, *, low=False):
     layer=Image.new("RGBA", image.size)
     g=Pen(layer, scratch=True)
     g.line(pts,_rgba(TEAL,.48),16)
-    image.alpha_composite(layer.filter(ImageFilter.GaussianBlur(5*SUPER)))
+    image.alpha_composite(blur_transparent_sprite(layer, 5*SUPER, premultiplied=False))
     crisp=Image.new("RGBA", image.size)
     p=Pen(crisp, scratch=True)
     for i in range(len(pts)-1):

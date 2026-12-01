@@ -3,10 +3,10 @@ from __future__ import annotations
 import math
 from typing import Callable, Iterable, Sequence, Tuple
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 from ..core.curves import bezier_path, catmull_rom_path
-from ..core.draw import blending_draw, downsample, overlay_draw, poly_scaled, rgba
+from ..core.draw import blending_draw, blur_transparent_sprite, downsample, overlay_draw, poly_scaled, rgba
 from .rig import add, clamp, ellipse_points, lerp, lerp_tuple, mul, norm, perp, rotate_point, sub, unit, vec
 
 Point = Tuple[float, float]
@@ -356,7 +356,7 @@ class OutlinedPen:
             draw.ellipse(box, outline=color, width=self._width(line))
         else:
             draw.ellipse(box, fill=color)
-        self.image.alpha_composite(layer.filter(ImageFilter.GaussianBlur(blur * self.scale)))
+        self.image.alpha_composite(blur_transparent_sprite(layer, blur * self.scale, premultiplied=False))
 
 
 def align_opaque_bottom(image, ground):

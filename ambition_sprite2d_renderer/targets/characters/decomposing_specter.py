@@ -33,7 +33,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 from ...authoring.sheet_build import build_sheet
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.core.draw import blur_transparent_sprite, blending_draw
 
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -139,7 +139,7 @@ def draw_spectral_wisps(layer: Image.Image, shoulder: Point, hip: Point, phase: 
             pts.append((base[0] - t * length, base[1] - 4.0 + math.sin(t * 5.0 + phase) * amp * t))
         hd.line([_s(p) for p in pts], fill=_alpha(TEAL, 0.75 * glow), width=int(4.5 * SUPER), joint="curve")
         hd.line([_s(p) for p in pts[:9]], fill=_alpha(TEAL_CORE, 0.6 * glow), width=int(1.6 * SUPER), joint="curve")
-    layer.alpha_composite(halo.filter(ImageFilter.GaussianBlur(1.2 * SUPER)))
+    layer.alpha_composite(blur_transparent_sprite(halo, 1.2 * SUPER, premultiplied=False))
 
 
 def draw_leg(d, hip: Point, angles: Tuple[float, float], near: bool) -> None:
@@ -234,7 +234,7 @@ def draw_head(layer: Image.Image, d, neck: Point, tilt: float, jaw: float, glow:
         d.polygon([_s((ex - 3.2, ey - 3.2)), _s((ex + 3.2, ey - 3.2)), _s((ex + side * 3.2, ey - 1.6)), _s((inner, ey - 0.2))], fill=BONE)
         d.ellipse((*_s((ex - 1.4, ey - 0.6)), *_s((ex + 1.4, ey + 1.6))), fill=TEAL_CORE)
         hd.ellipse((*_s((ex - 3.0, ey - 2.0)), *_s((ex + 3.0, ey + 3.0))), fill=_alpha(TEAL, 0.75 * glow))
-    layer.alpha_composite(halo.filter(ImageFilter.GaussianBlur(1.0 * SUPER)))
+    layer.alpha_composite(blur_transparent_sprite(halo, 1.0 * SUPER, premultiplied=False))
     # The cap, tipped with the head.
     cap = [(c[0] - 7.0, c[1] - 6.0), (c[0] + 6.0, c[1] - 7.5), (c[0] + 6.5, c[1] - 15.0), (c[0] - 6.0, c[1] - 14.0)]
     cap = [(x + tilt * 0.08 * (c[1] - y), y) for x, y in cap]
@@ -262,7 +262,7 @@ def draw_spectral_slash(layer: Image.Image, shoulder: Point, u: float) -> None:
         pts_in.append((centre[0] + math.cos(a) * (r_out - (r_out - r_in) * thick), centre[1] + math.sin(a) * (r_out - (r_out - r_in) * thick)))
     poly = [_s(p) for p in pts_out + pts_in[::-1]]
     hd.polygon(poly, fill=_alpha(TEAL, 0.85 * fade))
-    layer.alpha_composite(halo.filter(ImageFilter.GaussianBlur(1.6 * SUPER)))
+    layer.alpha_composite(blur_transparent_sprite(halo, 1.6 * SUPER, premultiplied=False))
     blending_draw(layer).polygon(poly, fill=_alpha(TEAL_CORE, 0.75 * fade))
 
 
@@ -287,7 +287,7 @@ def draw_eigenmode_ghost(layer: Image.Image, at: Point, size: float, stretch: fl
     w, h = size * stretch, size / max(0.6, stretch ** 0.5)
     gd.ellipse((*_s((at[0] - w, at[1] - h)), *_s((at[0] + w, at[1] + h))), fill=_alpha(TEAL, 0.85 * alpha))
     gd.polygon([_s((at[0] - w, at[1])), _s((at[0] - w * 2.4, at[1] + h * 0.3)), _s((at[0] - w * 0.2, at[1] + h))], fill=_alpha(TEAL, 0.6 * alpha))
-    layer.alpha_composite(g.filter(ImageFilter.GaussianBlur(0.8 * SUPER)))
+    layer.alpha_composite(blur_transparent_sprite(g, 0.8 * SUPER, premultiplied=False))
     d = blending_draw(layer)
     for ex in (at[0] + w * 0.15, at[0] + w * 0.55):
         d.ellipse((*_s((ex - 1.1, at[1] - 1.6)), *_s((ex + 1.1, at[1] + 1.0))), fill=_alpha(SOCKET, alpha))

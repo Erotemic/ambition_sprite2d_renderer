@@ -41,15 +41,16 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import List, Tuple
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 from ...authoring.rig import add, rotate_point, lerp_point as _mix
 from ...authoring.sheet_build import build_sheet
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.core.draw import blending_draw, paint_blurred_overlay
 
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -57,6 +58,7 @@ Point = Tuple[float, float]
 TARGET_NAME = "gram_reaper"
 FRAME_SIZE = (352, 352)
 SUPER = 4
+_glow = partial(paint_blurred_overlay, scale=SUPER, premultiplied=False)
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 8, 120),
     ("walk", 8, 110),
@@ -109,12 +111,6 @@ def _along(p: Point, deg: float, length: float) -> Point:
     toward its facing."""
     a = math.radians(deg)
     return (p[0] + math.sin(a) * length, p[1] + math.cos(a) * length)
-
-
-def _glow(layer: Image.Image, fn, blur: float) -> None:
-    g = Image.new("RGBA", layer.size, (0, 0, 0, 0))
-    fn(blending_draw(g))
-    layer.alpha_composite(g.filter(ImageFilter.GaussianBlur(blur * SUPER)))
 
 
 _GRID = {}

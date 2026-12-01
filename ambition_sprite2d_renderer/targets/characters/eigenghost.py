@@ -23,14 +23,15 @@ canvas foot. No drop shadow.
 from __future__ import annotations
 
 import math
+from functools import partial
 from pathlib import Path
 from typing import List, Tuple
 
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw
 
 from ...authoring.sheet_build import build_sheet
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.core.draw import blending_draw, paint_blurred_overlay
 
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -38,6 +39,7 @@ Point = Tuple[float, float]
 TARGET_NAME = "eigenghost"
 FRAME_SIZE = (184, 288)
 SUPER = 4
+_glow = partial(paint_blurred_overlay, scale=SUPER, premultiplied=False)
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 8, 120),
     ("walk", 8, 100),
@@ -122,12 +124,6 @@ def _grid_xy(size):
         ys, xs = np.mgrid[0 : size[1], 0 : size[0]].astype(np.float32)
         _GRID_XY[size] = (xs / SUPER, ys / SUPER)
     return _GRID_XY[size]
-
-
-def _glow(layer: Image.Image, fn, blur: float) -> None:
-    g = Image.new("RGBA", layer.size, (0, 0, 0, 0))
-    fn(blending_draw(g))
-    layer.alpha_composite(g.filter(ImageFilter.GaussianBlur(blur * SUPER)))
 
 
 def _draw_eigen_grid(layer: Image.Image, cx: float, cy: float, lam1: float, lam2: float, alpha: float) -> None:

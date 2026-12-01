@@ -13,9 +13,9 @@ multiplied by the working scale ``s`` at paint time.
 """
 from __future__ import annotations
 
-from typing import Iterable, List, Tuple
+from typing import Callable, Iterable, List, Tuple
 
-from PIL import Image, ImageColor, ImageDraw, ImageFont
+from PIL import Image, ImageColor, ImageDraw, ImageFilter, ImageFont
 
 from ..profiling import profile
 
@@ -114,6 +114,19 @@ def rotate_transparent_sprite(
         rotated = premultiplied.rotate(angle, **kwargs)
         return rotated.convert("RGBA")
     return img.rotate(angle, **kwargs)
+
+
+def blur_transparent_sprite(img: Image.Image, radius: float, *, premultiplied: bool = True) -> Image.Image:
+    """Blur an image with a radius in raster pixels.
+
+    For RGBA, premultiply before the blur to keep transparent RGB from
+    changing the edge color. Set `premultiplied=False` for artwork that
+    applies the blur to each RGBA channel separately.
+    """
+    blur = ImageFilter.GaussianBlur(radius)
+    if premultiplied and img.mode == "RGBA":
+        return img.convert("RGBa").filter(blur).convert("RGBA")
+    return img.filter(blur)
 
 
 def font(size: int):
@@ -266,6 +279,23 @@ class _BlendingDraw:
 def blending_draw(img: Image.Image) -> _BlendingDraw:
     """The canonical way to get a draw object for RGBA *content* images."""
     return _BlendingDraw(img)
+
+
+def paint_blurred_overlay(
+    img: Image.Image,
+    paint: Callable[[_BlendingDraw], object],
+    radius: float,
+    *,
+    scale: float = 1.0,
+    premultiplied: bool = True,
+) -> None:
+    """Blend painted strokes on a new layer, then blur and composite it.
+
+    Paint in raster coordinates. Multiply the logical blur radius by `scale`.
+    """
+    layer = Image.new("RGBA", img.size)
+    paint(blending_draw(layer))
+    img.alpha_composite(blur_transparent_sprite(layer, radius * scale, premultiplied=premultiplied))
 
 
 def composite_polygon(img, pts, fill, outline=None, width=0):

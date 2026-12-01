@@ -1,4 +1,4 @@
-"""Regression tests for transparent SVG-rig resampling.
+"""Regression tests for filtering and transforming transparent sprites.
 
 The player robot's white shell exposed Lanczos negative-lobe ringing as
 isolated pale pixels outside the real silhouette.  These tests pin the shared
@@ -9,6 +9,7 @@ from __future__ import annotations
 from PIL import Image, ImageDraw
 
 from ambition_sprite2d_renderer.core.draw import (
+    blur_transparent_sprite,
     resize_transparent_sprite,
     rotate_transparent_sprite,
 )
@@ -41,6 +42,17 @@ def test_rotation_ignores_rgb_hidden_beneath_transparency() -> None:
     dirty_rotated = rotate_transparent_sprite(dirty, 23.5, center=(12, 12))
 
     assert dirty_rotated.tobytes() == clean_rotated.tobytes()
+
+
+def test_blur_ignores_rgb_hidden_beneath_transparency() -> None:
+    clean = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+    dirty = Image.new("RGBA", (24, 24), (255, 255, 255, 0))
+    for image in (clean, dirty):
+        ImageDraw.Draw(image).rectangle((7, 4, 16, 19), fill=(18, 120, 220, 255))
+
+    blurred = blur_transparent_sprite(clean, 2.0)
+    assert blurred.tobytes() == blur_transparent_sprite(dirty, 2.0).tobytes()
+    assert 0 < blurred.getpixel((6, 12))[3] < 255
 
 
 def test_unrotated_parts_reduce_on_the_frame_grid() -> None:

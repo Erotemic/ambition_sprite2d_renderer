@@ -17,14 +17,14 @@ import math
 from pathlib import Path
 import random
 
-from PIL import Image, ImageFilter
+from PIL import Image
 
 from ...authoring.common_draw import ContourPen, scale_alpha as opacity, shade_rgb as shade
 from ...authoring.rig import add, clamp, lerp as mix, lerp_tuple as lerp_point, mul, perp, smoothstep as smooth, sub, unit
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...core.curves import catmull_rom_path
-from ...core.draw import resize_transparent_sprite
+from ...core.draw import blur_transparent_sprite, resize_transparent_sprite
 from ...core.measure import body_metrics_for_box
 
 TARGET_NAME = 'motor_neuron'
@@ -513,7 +513,7 @@ def render_frame(anim,i,n):
     draw_axon(p,gb,pose)
     draw_leg(world,near_hip,nk,na,pose.front_toe,True,pose.flex)
     draw_linkage(world,pose,near_hip,tr)
-    img.alpha_composite(g_back.filter(ImageFilter.GaussianBlur(2.3*SUPER)))
+    img.alpha_composite(blur_transparent_sprite(g_back, 2.3*SUPER, premultiplied=False))
     # Selective electrical activity: stable seeded topology, slowly changing
     # amplitude, and a brighter short release around the bumper during a ram.
     front=Image.new('RGBA',size); glow=Image.new('RGBA',size)
@@ -557,7 +557,7 @@ def render_frame(anim,i,n):
             q=(26+9*j,2+5*j)
             fp.line([q,add(q,(5,6))],opacity(ORANGE,k),1.4)
             gp.disk(q,3,opacity(ORANGE,k*.4))
-    img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(2.1*SUPER)))
+    img.alpha_composite(blur_transparent_sprite(glow, 2.1*SUPER, premultiplied=False))
     img.alpha_composite(front)
     if pose.fade<1:
         img.putalpha(img.getchannel('A').point(lambda v:round(v*pose.fade)))
