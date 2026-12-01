@@ -233,7 +233,7 @@ def _padding_for(prepared: PreparedCharacterMotion, doc: RigDocument, rows) -> t
     real sheet with enough transparent room to preserve every transformed part.
     """
     samples = [(animation, time) for animation, count, _ms in rows
-               for time in _sample_times(prepared, animation, count)]
+               for time in prepared.library.clips[animation].frame_phases(count)]
     pose = doc.measure_render_padding(samples, margin=4)
     # ⛔ AND THE EFFECT REACHES FURTHER THAN THE POSE. The ribbon is drawn from
     # where the blade WAS, so it extends past the sword's own envelope — measure
@@ -256,8 +256,9 @@ def _effect_padding(prepared: PreparedCharacterMotion, doc: RigDocument, rows) -
         spec = _read_spec(prepared, animation)
         if not spec:
             continue
+        clip = prepared.library.clips[animation]
         frames = [doc.render_at(animation, time, supersample=1, scale=1, padding=probe)
-                  for time in _sample_times(prepared, animation, frame_count)]
+                  for time in clip.frame_phases(frame_count)]
         for image in swing_effects.composite_authored_effect(frames, spec):
             bbox = image.getchannel("A").getbbox()
             if bbox is None:
@@ -304,12 +305,12 @@ def _clip_frames(animation: str, frame_count: int) -> tuple:
     only ever sees one frame — which is exactly why the published sheet carried
     no ribbons at all while every review artifact showed them.
     """
-    return _compose_clip(_prepared(), _doc(), animation, frame_count, _publication_padding())
+    spec = _spec_for(animation)
+    return _compose_clip(_prepared(), _doc(), animation, frame_count, _publication_padding(), spec)
 
 
-def _compose_clip(prepared, doc, animation, frame_count, padding) -> tuple:
+def _compose_clip(prepared, doc, animation, frame_count, padding, spec) -> tuple:
     raw = _raw_clip(prepared, doc, animation, frame_count, padding)
-    spec = _read_spec(prepared, animation)
     if not spec:
         return tuple(raw)
     return tuple(swing_effects.composite_authored_effect(raw, spec))
@@ -319,23 +320,15 @@ def _render_frame(animation: str, frame_idx: int, frame_count: int):
     return _clip_frames(animation, frame_count)[frame_idx]
 
 
-def _sample_times(prepared: PreparedCharacterMotion, animation: str, frame_count: int) -> list[float]:
-    # The shipped sheet still honors each clip's legacy publication cadence.
-    # Authored motion itself is normalized against duration_s, so publication
-    # samples are converted from absolute seconds explicitly rather than using
-    # RigDocument's generic i/(n-1) one-shot convention.
-    clip = prepared.library.clips[animation]
-    if frame_count != clip.frame_count:
-        raise ValueError(
-            f"{animation}: requested {frame_count} publication frames, source declares {clip.frame_count}"
-        )
-    return [clip.frame_phase(i) for i in range(frame_count)]
-
-
 def _raw_clip(prepared, doc, animation, frame_count, padding) -> list:
-    times = _sample_times(prepared, animation, frame_count)
+    times = prepared.library.clips[animation].frame_phases(frame_count)
     lifts = doc.plant_offsets(animation, times, padding=padding)
     return [doc.render_planted(animation, time, lift, padding=padding) for time, lift in zip(times, lifts)]
+
+
+def _strike_axes(animation: str, frame_count: int, padding):
+    frames = _raw_clip(_prepared(), _doc(), animation, frame_count, padding)
+    return [swing_effects.blade_axis(frame) for frame in frames]
 
 
 def preview_motion(prepared: PreparedCharacterMotion, animation: str, frame_index: int):
@@ -343,7 +336,13 @@ def preview_motion(prepared: PreparedCharacterMotion, animation: str, frame_inde
     doc = _prepare_doc(prepared)
     rows = [(animation, clip.frame_count, clip.frame_duration_ms)]
     padding = _padding_for(prepared, doc, rows)
-    return _compose_clip(prepared, doc, animation, clip.frame_count, padding)[frame_index]
+    spec = _read_spec(prepared, animation)
+    if spec:
+        frames = _compose_clip(prepared, doc, animation, clip.frame_count, padding, spec)
+        return frames[frame_index]
+    return doc.render_frame(
+        animation, frame_index, clip.frame_count, padding=padding, phase_at_frame=clip.frame_phase
+    )
 
 
 @lru_cache(maxsize=1)

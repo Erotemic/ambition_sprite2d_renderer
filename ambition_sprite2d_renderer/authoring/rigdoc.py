@@ -88,7 +88,7 @@ import json
 import math
 import os
 from pathlib import Path
-from typing import Dict, List, Mapping, Optional, Sequence, Tuple, Union
+from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 from PIL import Image, ImageDraw
 
@@ -1342,13 +1342,18 @@ class RigDocument:
         nframes: int,
         *,
         padding: Optional[RenderPadding] = None,
+        phase_at_frame: Callable[[int | float], float] | None = None,
     ) -> Tuple[float, float]:
-        """Return the clip phase and the floor offset in base-frame units."""
+        """Get the phase and the floor offset in base-frame units.
+
+        Use the supplied frame clock for the pose and for row planting.
+        """
+        clock = phase_at_frame or (lambda index: self.frame_time(clip_name, index, nframes))
         index = frame_idx if isinstance(frame_idx, float) else range(nframes)[frame_idx]
-        time = self.frame_time(clip_name, index, nframes)
+        time = clock(index)
         mode = (self.frame.get("plant") or {}).get(clip_name)
         times = (
-            [self.frame_time(clip_name, k, nframes) for k in range(nframes)]
+            [clock(k) for k in range(nframes)]
             if mode == "row" and nframes > 0
             else [time]
         )
@@ -1361,9 +1366,12 @@ class RigDocument:
         nframes: int,
         *,
         padding: Optional[RenderPadding] = None,
+        phase_at_frame: Callable[[int | float], float] | None = None,
     ) -> Image.Image:
         """Render a keyframe or evaluate a pose between keyframes."""
-        time, lift = self.frame_sample(clip_name, frame_idx, nframes, padding=padding)
+        time, lift = self.frame_sample(
+            clip_name, frame_idx, nframes, padding=padding, phase_at_frame=phase_at_frame
+        )
         return self.render_planted(clip_name, time, lift, padding=padding)
 
     def render_planted(

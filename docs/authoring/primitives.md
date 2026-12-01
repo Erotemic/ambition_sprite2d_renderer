@@ -44,15 +44,19 @@ time and `Clip` to group channels, constants, and procedural functions.
 A `hold` changes value at the destination key. A loop uses the first
 key's interpolation to join the last key to the first. For motion IR
 data, use `ClipDefinition.phase_at` for an editor time in seconds and
-`frame_phase` for a published frame index. The rig projection and
-preview tools use these conversions.
+`ClipDefinition.frame_phase` for a published frame index. Use
+`ClipDefinition.frame_phases` for a complete row, for example for a
+strike axis or a bounds probe. Both use the clip's publication cadence.
 
 Use `RigDocument.render_frame` to paint a native rig pose. Use
 `RigDocument.frame_sample` to get the same phase and floor offset
 before solving the pose for effects or sockets. For `frame.plant`
 set to `each`, the rig measures the selected pose. For `row`, it
 measures the full row and uses one offset. Use `standing_floor` to
-get the shared idle measurement in base-frame units.
+get the shared idle measurement in base-frame units. Pass
+`phase_at_frame=clip.frame_phase` to `frame_sample` or `render_frame`
+for a Motion IR publication clip. Use the same clock for the selected
+pose and the row probes.
 
 Use `authoring.surface_gait.Gait` for a foot cycle. Set the stride,
 stance fraction, and lift in the character or family. `foot_offset`

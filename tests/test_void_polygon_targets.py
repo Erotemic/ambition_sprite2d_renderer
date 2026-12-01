@@ -63,6 +63,18 @@ def test_void_target_publishes_the_source_rows(name):
     assert "void" in module.ACTOR_METADATA["tags"]
 
 
+def test_void_pointed_polygon_keeps_its_source_sword_trail(monkeypatch):
+    void = _void("pointed_polygon").VOID
+    monkeypatch.setattr(void.source, "_publication_padding", lambda: (24, 24, 24, 24))
+    clip = void.source._prepared().library.clips["jab"]
+    assert void.source._spec_for(clip.id)
+    frames = void._build_clip(clip.id, clip.frame_count)
+    assert any(
+        frame.tobytes() != void.raw_frame(clip.id, i, clip.frame_count).tobytes()
+        for i, frame in enumerate(frames)
+    )
+
+
 def test_facet_grey_keeps_the_shading_order_and_stays_dark():
     dark, lit = facet_grey("#34236F"), facet_grey("#C08AF5")
     assert int(dark[1:3], 16) < int(lit[1:3], 16) <= 64

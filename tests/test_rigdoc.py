@@ -295,6 +295,15 @@ def test_frame_planting_reuses_floor_and_updates_after_edits(monkeypatch):
     assert visible_bbox(doc.render_frame("walk", 3, 4))[3] == bottom + 10
     assert visible_bbox(doc.render_frame("walk", 0, 4))[3] < bottom + 10
 
+    def short_clock(index):
+        return index / 8
+
+    phase, custom_lift = doc.frame_sample("walk", 1.5, 4, phase_at_frame=short_clock)
+    assert phase == short_clock(1.5)
+    assert custom_lift == key_lift + 3
+    custom_end = doc.render_frame("walk", 3, 4, phase_at_frame=short_clock)
+    assert visible_bbox(custom_end)[3] == bottom + 10
+
 
 def test_render_padding_preserves_art_outside_logical_frame():
     doc = RigDocument.new_empty("overscan")

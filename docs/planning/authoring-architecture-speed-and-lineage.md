@@ -989,6 +989,19 @@ or rig geometry updates the floor. All 288 sampled native frames of
 the three SVG mites match. All 64 maintained stills and their
 provenance records match.
 
+The Polygon and swing-fighter targets use the Motion IR clip clock
+for frame selection, overscan, and strike axes. Void Pointed Polygon
+uses the source sword axes and can publish the trail for its attacks.
+Pointed Polygon's draft preview paints one final-resolution frame for
+a clip without a trail. It keeps the row bounds and its planting.
+The `walk` preview uses 20 paints. The previous path used 34.
+All four checked draft images and 336 complete-row frames match.
+The 24 checked Void Pointed Polygon attack frames render with their
+source-based effects. Its quality products pass the evidence check.
+All 48 Pointed Polygon and Officer publication files match. Both
+bundles pass deep verification and reuse. All 64 maintained
+stills and provenance records match.
+
 ## 4. Character lineage is a first-class design constraint
 
 Follow the parent repository's
@@ -1464,14 +1477,10 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    single-frame comparison. The SVG mites skip gameplay floor
    measurement for their stills. Eight distinct subframe walk previews
    share the eight standing frames. The edited floor and frame
-   comparisons pass. Check the repeated phase selection in the Polygon
-   publishers before changing their frame preparation. In Officer,
-   Pointed Polygon, and Projectile Polygon, 112 of 146 rows end at
-   a different phase from the native rig clock. For example,
-   `dash_startup` ends at 0.75 in the published row and at 1.0
-   in the native rig. Exit when the shared selection keeps each
-   clip's publication cadence and the checked stills and full rows
-   match.
+   comparisons pass. The Polygon publishers share phase selection.
+   `dash_startup` keeps its published final phase of 0.75. The draft
+   preview and full-row comparisons pass. Do a complete-row check
+   when a new effect uses previous poses.
 5. **Performance.** Name the affected target and cost from a profile.
    Set the target time, memory budget, or work count before changing
    code. Exit when an equivalent production build meets it, or a repeat

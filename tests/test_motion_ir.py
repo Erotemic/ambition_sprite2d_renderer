@@ -155,12 +155,22 @@ def test_pose_centric_clips_reference_reusable_named_whole_body_poses():
 
 def test_clip_sampling_is_separate_from_animation_time():
     sword, _ = _bindings()
-    jab = sword.load_prepared().library.clips["jab"]
+    prepared = sword.load_prepared()
+    jab = prepared.library.clips["jab"]
     # Twelve frames of 19 ms (`devtools/polygon_keys.ATTACK_FRAMES`, `ROW_MS`).
     assert jab.frame_count == 12
     assert jab.frame_duration_ms == 19
     assert jab.duration_s == pytest.approx(12 * 0.019)
     assert [key.at_s for key in jab.pose_keys] == pytest.approx([i * 0.019 for i in range(12)])
+    phases = jab.frame_phases(jab.frame_count)
+    assert phases == pytest.approx([i / 12 for i in range(12)])
+    with pytest.raises(ValueError, match="source declares 12"):
+        jab.frame_phases(11)
+
+    doc = prepared.to_rig_document()
+    phase, _ = doc.frame_sample("jab", 11, 12, phase_at_frame=jab.frame_phase)
+    assert phase == phases[-1]
+    assert doc.frame_time("jab", 11, 12) == 1.0
 
 
 def test_pose_draft_saves_shared_source_and_refuses_a_stale_draft(tmp_path):

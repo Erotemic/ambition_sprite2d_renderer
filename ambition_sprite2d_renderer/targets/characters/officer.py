@@ -259,14 +259,6 @@ def _spec_for(animation: str) -> dict | None:
     return json.loads(path.read_text())
 
 
-def _sample_times(animation: str, frame_count: int) -> list[float]:
-    clip = _prepared().library.clips[animation]
-    return [
-        clip.frame_phase(idx)
-        for idx in range(frame_count)
-    ]
-
-
 def _strike_axes(animation: str, frame_count: int, padding):
     """Where the danger is on each frame, read off the solved skeleton.
 
@@ -276,8 +268,9 @@ def _strike_axes(animation: str, frame_count: int, padding):
     spec = _spec_for(animation)
     if not spec:
         return None
+    clip = _prepared().library.clips[animation]
     return strike_axis.for_spec(
-        _doc(), animation, _sample_times(animation, frame_count), spec, padding=padding
+        _doc(), animation, clip.frame_phases(frame_count), spec, padding=padding
     )
 
 
@@ -335,8 +328,7 @@ def _publication_padding() -> tuple[int, int, int, int]:
     samples = []
     for animation, frame_count, _duration_ms in _doc().rows():
         clip = prepared.library.clips[animation]
-        for frame_idx in range(frame_count):
-            samples.append((animation, clip.frame_phase(frame_idx)))
+        samples.extend((animation, phase) for phase in clip.frame_phases(frame_count))
     pose = _doc().measure_render_padding(samples, margin=4)
     # ⛔ AND THE EFFECT REACHES FURTHER THAN THE POSE. A smash cone opens well
     # past the fist that throws it; measure the poses alone and the publish
@@ -354,9 +346,10 @@ def _effect_padding() -> tuple[int, int, int, int]:
         spec = _spec_for(animation)
         if not spec:
             continue
+        clip = _prepared().library.clips[animation]
         frames = [
             doc.render_at(animation, t, supersample=1, scale=1, padding=probe)
-            for t in _sample_times(animation, frame_count)
+            for t in clip.frame_phases(frame_count)
         ]
         axes = _strike_axes(animation, frame_count, probe)
         for image in swing_effects.composite_authored_effect(frames, spec, axes=axes):
@@ -395,21 +388,12 @@ def _render_frame(animation: str, frame_idx: int, frame_count: int):
 
 
 def _raw_frame(animation: str, frame_idx: int, frame_count: int):
-    # The shipped sheet still honors each clip's legacy publication cadence.
-    # Authored motion itself is normalized against duration_s, so publication
-    # samples are converted from absolute seconds explicitly rather than using
-    # RigDocument's generic i/(n-1) one-shot convention.
     clip = _prepared().library.clips[animation]
-    if frame_count != clip.frame_count:
-        raise ValueError(
-            f"{animation}: requested {frame_count} publication frames, source declares {clip.frame_count}"
-        )
-    normalized = clip.frame_phase(frame_idx)
-    if animation in _doc().frame["plant"]:
-        times = [clip.frame_phase(i) for i in range(frame_count)]
-        lift = _doc().plant_offsets(animation, times, padding=_publication_padding())[frame_idx]
-        return _doc().render_planted(animation, normalized, lift, padding=_publication_padding())
-    return _doc().render_at(animation, normalized, padding=_publication_padding())
+    clip.validate_frame_count(frame_count)
+    return _doc().render_frame(
+        animation, frame_idx, frame_count,
+        padding=_publication_padding(), phase_at_frame=clip.frame_phase,
+    )
 
 
 def _body_metrics(fw: int, fh: int):

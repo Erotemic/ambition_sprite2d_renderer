@@ -655,9 +655,21 @@ class ClipDefinition:
         """Convert motion time in seconds to the rig's phase."""
         return at_s / self.duration_s
 
-    def frame_phase(self, index: int) -> float:
+    def frame_phase(self, index: int | float) -> float:
         """Get the phase for a frame at the publication cadence."""
         return self.phase_at(index * self.frame_duration_ms / 1000.0)
+
+    def validate_frame_count(self, count: int) -> None:
+        """Check that a publication request matches the clip's frame count."""
+        if count != self.frame_count:
+            raise ValueError(
+                f"{self.id}: requested {count} publication frames, source declares {self.frame_count}"
+            )
+
+    def frame_phases(self, count: int) -> tuple[float, ...]:
+        """Get the phases for a complete published row."""
+        self.validate_frame_count(count)
+        return tuple(self.frame_phase(index) for index in range(count))
 
     @property
     def animation_span_s(self) -> float:

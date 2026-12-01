@@ -358,27 +358,16 @@ class VoidPolygon:
         """One void frame at the source frame's padding and plant offset."""
         source = self.source
         clip = source._prepared().library.clips[animation]
-        if frame_count != clip.frame_count:
-            raise ValueError(
-                f"{animation}: requested {frame_count} publication frames, source declares {clip.frame_count}"
-            )
-        times = [
-            clip.frame_phase(i)
-            for i in range(frame_count)
-        ]
+        clip.validate_frame_count(frame_count)
         padding = source._publication_padding()
-        lift = source._doc().plant_offsets(animation, times, padding=padding)[frame_idx]
-        return self.doc.render_planted(animation, times[frame_idx], lift, padding=padding)
+        phase, lift = source._doc().frame_sample(
+            animation, frame_idx, frame_count, padding=padding, phase_at_frame=clip.frame_phase
+        )
+        return self.doc.render_planted(animation, phase, lift, padding=padding)
 
     def _axes(self, animation: str, frame_count: int):
         """The axis of the swing on each frame, read from the SOURCE fighter."""
-        strike_axes = getattr(self.source, "_strike_axes", None)
-        if strike_axes is not None:
-            return strike_axes(animation, frame_count, self.source._publication_padding())
-        return [
-            swing_effects.blade_axis(self.source._raw_frame(animation, i, frame_count))
-            for i in range(frame_count)
-        ]
+        return self.source._strike_axes(animation, frame_count, self.source._publication_padding())
 
     def _build_clip(self, animation: str, frame_count: int) -> tuple:
         """Every frame of one clip, with the source's effect in grey under it.

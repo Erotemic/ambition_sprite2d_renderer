@@ -96,13 +96,6 @@ class AuthoredSwingFighter:
         return json.loads(path.read_text()) if path.exists() else None
 
     # ── sampling ──────────────────────────────────────────────────────────────
-    def _sample_times(self, animation: str, frame_count: int) -> list[float]:
-        clip = self.prepared().library.clips[animation]
-        return [
-            clip.frame_phase(i)
-            for i in range(frame_count)
-        ]
-
     def _strike_axes(self, animation: str, frame_count: int, padding):
         """Where the danger is on each frame, read off the solved skeleton.
 
@@ -112,20 +105,17 @@ class AuthoredSwingFighter:
         spec = self.spec_for(animation)
         if not spec:
             return None
+        clip = self.prepared().library.clips[animation]
         return strike_axis.for_spec(
-            self.doc(), animation, self._sample_times(animation, frame_count),
-            spec, padding=padding,
+            self.doc(), animation, clip.frame_phases(frame_count), spec, padding=padding
         )
 
     def _raw_frame(self, animation: str, frame_idx: int, frame_count: int):
         clip = self.prepared().library.clips[animation]
-        if frame_count != clip.frame_count:
-            raise ValueError(
-                f"{animation}: requested {frame_count} publication frames, "
-                f"source declares {clip.frame_count}")
-        times = self._sample_times(animation, frame_count)
-        lift = self.doc().plant_offsets(animation, times, padding=self.padding())[frame_idx]
-        return self.doc().render_planted(animation, times[frame_idx], lift, padding=self.padding())
+        clip.validate_frame_count(frame_count)
+        return self.doc().render_frame(
+            animation, frame_idx, frame_count, padding=self.padding(), phase_at_frame=clip.frame_phase
+        )
 
     @lru_cache(maxsize=None)
     def _clip_frames(self, animation: str, frame_count: int) -> tuple:
@@ -153,8 +143,7 @@ class AuthoredSwingFighter:
         samples = []
         for animation, frame_count, _ms in self.doc().rows():
             clip = prepared.library.clips[animation]
-            for i in range(frame_count):
-                samples.append((animation, clip.frame_phase(i)))
+            samples.extend((animation, phase) for phase in clip.frame_phases(frame_count))
         pose = self.doc().measure_render_padding(samples, margin=4)
         # ⛔ AND THE EFFECT REACHES FURTHER THAN THE POSE. A smash's plume opens
         # well past the fist that throws it; measure the poses alone and the
@@ -170,8 +159,9 @@ class AuthoredSwingFighter:
             spec = self.spec_for(animation)
             if not spec:
                 continue
+            clip = self.prepared().library.clips[animation]
             frames = [doc.render_at(animation, t, supersample=1, scale=1, padding=probe)
-                      for t in self._sample_times(animation, frame_count)]
+                      for t in clip.frame_phases(frame_count)]
             axes = self._strike_axes(animation, frame_count, probe)
             for image in swing_effects.composite_authored_effect(frames, spec, axes=axes):
                 bbox = image.getchannel("A").getbbox()
