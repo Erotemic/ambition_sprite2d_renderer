@@ -10,15 +10,16 @@ from pathlib import Path
 
 from PIL import Image
 
+from ambition_sprite2d_renderer.authoring.part_flipbook import PartDraw, PartFlipbook, PartRaster
 from ambition_sprite2d_renderer.core.equivalence import (
     CONTRACT,
     DIFFERS,
     EXACT,
     RASTER,
     compare_renders,
-    load_render,
     parse_ron,
 )
+from ambition_sprite2d_renderer.published_frames import load_render
 
 # --- RON reader ------------------------------------------------------------
 
@@ -171,3 +172,54 @@ def test_small_pixel_delta_is_raster_equivalent(tmp_path: Path) -> None:
     rep = compare_renders(load_render(a), load_render(b), edge_tol=6, area_tol=1.0)
     assert rep.verdict == RASTER
     assert rep.structural_ok
+
+
+def test_hybrid_frames_match_baked_frames_at_the_published_anchors(tmp_path: Path) -> None:
+    baked = _write_render(tmp_path / "baked")
+    hybrid = _write_render(tmp_path / "hybrid")
+    hit = '''(animation: "hit", row_index: 1, frame_count: 1, duration_ms: 100,
+        rects: [(x: 0, y: 0, w: 12, h: 12, page: 1, off: (2, 2))]),'''
+    for root in (baked, hybrid):
+        path = root / "demo_spritesheet.ron"
+        text = path.read_text().replace("    ],\n)", f"        {hit}\n    ],\n)")
+        text = text.replace('    label_width:', '    images: ["demo_spritesheet.png", "hit.png"],\n    label_width:')
+        path.write_text(text)
+        Image.new("RGBA", (12, 12), (40, 120, 230, 255)).save(root / "hit.png")
+
+    # Only the declared baked clip uses a baked page.
+    (hybrid / "demo_spritesheet.png").unlink()
+    red = PartRaster("red", Image.new("RGBA", (12, 12), (200, 60, 60, 255)), (6., 6.))
+    book = PartFlipbook("demo", (16, 16), (8., 14.), [red],
+                        {"idle": (.12, [[PartDraw(0, (0., -6.))]] * 2)}, baked_clips=["hit"])
+    table = book.write(hybrid)["ron"]
+    table.write_text(" ".join(table.read_text().splitlines()))
+
+    report = compare_renders(load_render(baked), load_render(hybrid))
+    assert report.verdict == EXACT
+    assert [(s.animation, s.frame) for s in report.pixels] == [("hit", 0), ("idle", 0), ("idle", 1)]
+
+    path = hybrid / "demo_spritesheet.ron"
+    path.write_text(path.read_text().replace("off: (2, 2)", "off: (3, 2)"))
+    report = compare_renders(load_render(baked), load_render(hybrid))
+    assert report.verdict == CONTRACT
+    assert report.pixels[0].animation == "hit" and report.pixels[0].status == "differs"
+
+    (hybrid / "hit.png").unlink()
+    report = compare_renders(load_render(baked), load_render(hybrid))
+    assert report.verdict == DIFFERS
+    products = next(d for d in report.dimensions if d.name == "products")
+    assert any("candidate demo/hit[0]" in diff and "hit.png" in diff for diff in products.diffs)
+
+
+def test_shared_grid_sheet_uses_each_members_offset(tmp_path: Path) -> None:
+    path = tmp_path / "demo_spritesheet.ron"
+    record = '''(target: "{name}", image: "demo.png", frame_width: 2, frame_height: 2,
+        y_offset: {offset}, label_width: 1,
+        rows: [(animation: "idle", row_index: 0, frame_count: 1, duration_ms: 100)]),'''
+    path.write_text("[" + record.format(name="top", offset=0) + record.format(name="bottom", offset=2) + "]")
+    page = Image.new("RGBA", (3, 4), "red")
+    page.paste("blue", (1, 2, 3, 4))
+    page.save(tmp_path / "demo.png")
+    output = load_render(tmp_path)
+    assert output.sheets["demo/top"].frame_at("idle", 0).getpixel((0, 0)) == (255, 0, 0, 255)
+    assert output.sheets["demo/bottom"].frame_at("idle", 0).getpixel((0, 0)) == (0, 0, 255, 255)

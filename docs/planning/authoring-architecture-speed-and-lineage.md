@@ -20,7 +20,7 @@ interfaces below are descriptive, not new APIs to create on sight.
 | Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic and Clockwork use the same vector, key sampling, and canvas implementations. Card Shark and Loan Shark share shark anatomy and use the common screen-space math. The report found 25 exact matching groups before this cut and 16 after it. | Review the remaining groups by units, sampling and paint semantics. Compare the Replicator canvas with the shared canvas on a real Replicator effect before sharing its strokes. |
 | Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark and Lampy Rider record the full graph from their paint. Roo uses the same placement for the watch, chain, tail, torso, and coat. The pirate family shares each evaluated skeleton between paint and its semantic body rig. | Compare how a second family authors secondary motion before sharing its pose model. Review the remaining pirate limb and weapon bindings when those tracks change. |
 | Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Roo's paint and floor support use the same coat and tail placements. Card Shark and Loan Shark share head, hand and tail drawing. Recent quadrupeds use common gait phases and the shared limb solver. | Use a shared definition where two families can use the same motion or anatomy. Compare Roo's coat, tail, or watch motion with a second attached part before sharing its solver. |
-| Direct preview | Cactus Cat, Snake Eyes, Card Shark, Lampy Rider, Roo, and Pirate Raider have a single-frame canonical hook. Their direct frame render works with Pillow and the standard library. | Let the comparison tools read existing part-first products. Audit dependency and frame-count problems as actual authors encounter them. |
+| Direct preview | Cactus Cat, Snake Eyes, Card Shark, Lampy Rider, Roo, and Pirate Raider have a single-frame canonical hook. Their direct frame render works with Pillow and the standard library. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Audit dependency and frame-count problems as actual authors encounter them. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
 | Lineage | Maintained stills select current authored sources and reuse them with checked input evidence. This migration preserves the actor and review products along with the runtime tiers. | Check each selected historical look against a representative source or reference. Record identity, compatible rig and motion, and the reference gap when there is one. |
 
@@ -60,6 +60,20 @@ the canonical publication and authored reference `0b1f9227826b`.
 The previous human look renders from archive reference `ffb6038e7615`
 and uses the same `npc_pirate_admiral` identity. Use that reference to
 check the human art when it moves to an explicit current family look.
+Its turn has five frames at 44 ms each. The current wallaroo turn has
+eleven at 20 ms each. Keep the original sample times with the reference
+when you compare the human art on the current motion.
+
+The comparison harness reads the 664 published frames of Roo, Pirate
+Raider, and Pirate Lookout from parts and from the SVG export's baked
+pages. It reports a matching contract and shows the raster changes at
+the published anchors. The three SVG contract checks pass. This tool
+change retains all 74 published members of Roo, Raider, and Card Shark.
+With only Pillow and the standard library, it compares 824 frames of
+these before and after publications and finds exact pixels. The part
+reader now uses the same RON parser as the comparison harness. Reading
+Roo's 1.98 MB table took a median 0.66 s over three reads, up from
+0.12 s. That increase was below 10% of a full Roo build.
 
 ## 1. Objective and design rules
 
@@ -656,9 +670,8 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    clip, another family, or an unused backend. Exit when a cold request
    renders the selected frame, produces the same pose and anchors, and
    runs with its documented dependencies. The pirate SVG comparison
-   expects baked pages from the part-first target. Check the authored
-   part and SVG products through their respective drawing paths and
-   compare the resulting poses at the same anchors.
+   reads part and baked products. Compare old human and current
+   wallaroo references with the same tool during lineage work.
 5. **Performance.** Name the affected target and cost from a profile.
    Set the target time, memory budget, or work count before changing
    code. Exit when an equivalent production build meets it, or a repeat

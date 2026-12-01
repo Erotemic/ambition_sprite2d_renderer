@@ -1,0 +1,140 @@
+"""Read published sprite frames in their logical sheet coordinates."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from PIL import Image
+
+from .core.equivalence import FrameReadError, RenderOutput, SheetView, parse_ron
+
+
+class _PublishedFrames:
+    def __init__(self, path: Path, stem: str, sheet: dict, pages: dict[Path, Image.Image]):
+        self.directory = path.parent
+        self.size = (sheet["frame_width"], sheet["frame_height"])
+        rows = sheet["rows"]
+        self.rows = {row["animation"]: row for row in rows}
+        if len(self.rows) != len(rows) or not self.rows:
+            raise FrameReadError("sheet needs unique animation rows")
+        if any(type(row["frame_count"]) is not int or row["frame_count"] <= 0 for row in rows):
+            raise FrameReadError("sheet rows need positive frame counts")
+        self.label_width = sheet.get("label_width", 0)
+        self.y_offset = sheet.get("y_offset", 0)
+        self.images = sheet.get("images")
+        self.primary = sheet.get("image") or f"{stem}_spritesheet.png"
+        self.pages = pages
+        self.parts = None
+
+        part_path = path.with_name(f"{stem}_parts.ron")
+        if part_path.exists():
+            from .authoring.part_flipbook import PartFlipbook, REALIZE_PARTS
+
+            book = PartFlipbook.from_published(part_path)
+            if book.realize == REALIZE_PARTS:
+                self._check_parts(book, sheet)
+                self.parts = book
+        if sheet.get("drawn_from_parts") and self.parts is None:
+            raise FrameReadError(f"part-first sheet needs {part_path.name} with draw data")
+
+    def _check_parts(self, book, sheet):
+        if book.frame_size != tuple(round(side * book.texel_scale) for side in self.size):
+            raise FrameReadError(f"part table frame size {book.frame_size} differs from the sheet {self.size}")
+        feet = (sheet.get("body_metrics") or {}).get("feet_pixel")
+        if feet is not None and any(abs(value / book.texel_scale - feet[axis]) > .001
+                                    for axis, value in zip(("x", "y"), book.feet)):
+            raise FrameReadError("part table feet differ from the sheet anchor")
+        baked = set(book.baked_clips)
+        if baked.intersection(book.clips) or (sheet.get("drawn_from_parts") and baked):
+            raise FrameReadError("part table has conflicting baked clip declarations")
+        missing = self.rows.keys() - book.clips.keys() - baked
+        extra = (book.clips.keys() | baked) - self.rows.keys()
+        if missing or extra:
+            raise FrameReadError(f"part table rows differ: missing {sorted(missing)}, extra {sorted(extra)}")
+        for name, (duration, frames) in book.clips.items():
+            row = self.rows[name]
+            if len(frames) != row["frame_count"]:
+                raise FrameReadError(f"{name} part frame count differs from the sheet")
+            if abs(duration - row["duration_ms"] / 1000.) > .00005:
+                raise FrameReadError(f"{name} part frame duration differs from the sheet")
+
+    def frame_at(self, name: str, index: int) -> Image.Image:
+        if self.parts is not None and name in self.parts.clips:
+            frame = self.parts.recompose(name, index)
+            return frame if frame.size == self.size else frame.resize(self.size, Image.Resampling.LANCZOS)
+
+        row = self.rows[name]
+        rects = row.get("rects", [])
+        if rects and all(r["x"] >= 0 and r["y"] >= 0 and r["w"] > 0 and r["h"] > 0 for r in rects):
+            if len(rects) != row["frame_count"]:
+                raise FrameReadError("baked rect count differs from the sheet")
+            rect = rects[index]
+            page = self._page(rect.get("page", 0))
+            x, y, w, h = (rect[key] for key in ("x", "y", "w", "h"))
+            ox, oy = rect.get("off", (0, 0))
+        else:
+            page = self._page(row.get("page", 0))
+            w, h = self.size
+            x = self.label_width + index * w
+            y = self.y_offset + row["row_index"] * h
+            ox, oy = (0, 0)
+        if x < 0 or y < 0 or w <= 0 or h <= 0 or x + w > page.width or y + h > page.height:
+            raise FrameReadError(f"baked rect {(x, y, w, h)} is outside page size {page.size}")
+        if ox < 0 or oy < 0 or ox + w > self.size[0] or oy + h > self.size[1]:
+            raise FrameReadError(f"baked frame {(ox, oy, w, h)} is outside logical size {self.size}")
+        crop = page.crop((x, y, x + w, y + h))
+        if crop.size == self.size:
+            return crop
+        frame = Image.new("RGBA", self.size)
+        frame.paste(crop, (ox, oy))
+        return frame
+
+    def _page(self, index: int) -> Image.Image:
+        if index < 0 or (self.images and index >= len(self.images)):
+            raise FrameReadError(f"invalid page index {index}")
+        name = self.primary
+        if self.images:
+            name = self.images[index]
+        elif index:
+            primary = Path(self.primary)
+            name = primary.with_suffix(f".{index}{primary.suffix}")
+        path = self.directory / name
+        page = self.pages.get(path)
+        if page is None:
+            try:
+                with Image.open(path) as image:
+                    page = self.pages[path] = image.convert("RGBA")
+            except OSError as exc:
+                raise FrameReadError(f"cannot read baked page {name}: {exc}") from exc
+        return page
+
+
+def load_render(root: Path) -> RenderOutput:
+    """Load one publication per target. Decode baked pages as frames need them."""
+    root = Path(root)
+    out = RenderOutput(root=root)
+    pages: dict[Path, Image.Image] = {}
+    for path in sorted(root.rglob("*")):
+        if path.is_file():
+            out.files[str(path.relative_to(root))] = path.stat().st_size
+
+    for suffix, products in (("_spritesheet.ron", out.sheets), ("_actor.ron", out.actors),
+                             ("_portraits.ron", out.portrait_manifests)):
+        for path in sorted(root.rglob(f"*{suffix}")):
+            stem = path.name.removesuffix(suffix)
+            try:
+                manifest = parse_ron(path.read_text())
+                if products is out.sheets:
+                    sheets = manifest if isinstance(manifest, list) else [manifest]
+                    for sheet in sheets:
+                        key = stem if len(sheets) == 1 else f"{stem}/{sheet['target']}"
+                        if key in out.sheets:
+                            raise FrameReadError(f"multiple sheet records for {key}")
+                        frames = _PublishedFrames(path, stem, sheet, pages)
+                        out.sheets[key] = SheetView(sheet, frames.frame_at)
+                else:
+                    if stem in products:
+                        raise FrameReadError(f"multiple {stem}{suffix} products in {root}")
+                    products[stem] = manifest
+            except (OSError, ValueError, KeyError, IndexError, TypeError, AssertionError) as exc:
+                out.parse_errors[str(path.relative_to(root))] = str(exc)
+    return out

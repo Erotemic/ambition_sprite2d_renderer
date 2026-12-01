@@ -127,7 +127,7 @@ class PartFlipbook:
     #: Named points per row and frame, in full-resolution pixels from the feet.
     landmarks: Dict[str, List[Dict[str, Tuple[float, float]]]] = field(default_factory=dict)
     #: Convert frame positions to logical pixels on export. Keep atlas rectangles in texels.
-    texel_scale: int = 1
+    texel_scale: float = 1
     #: Child track to parent track. Empty for independent draws.
     track_parents: Dict[str, str] = field(default_factory=dict)
     #: row -> track -> per frame ``((x, y), (min_x, min_y, max_x, max_y))``
@@ -209,7 +209,7 @@ class PartFlipbook:
             f'    target: "{self.target}",',
             "    pages: [" + ", ".join(f'"{name}"' for name in self.page_names()) + "],",
             *([f"    texel_scale: {num(texel_scale)},"] if texel_scale != 1 else []),
-            f"    frame_size: ({self.frame_size[0] // texel_scale}, {self.frame_size[1] // texel_scale}),",
+            f"    frame_size: ({int(self.frame_size[0] // texel_scale)}, {int(self.frame_size[1] // texel_scale)}),",
             f"    feet_pixel: {logical(self.feet)},",
             f"    placement: {self.placement.capitalize()},",
             *(["    rotation_filter: Bilinear,"] if self.bilinear else []),
@@ -294,115 +294,108 @@ class PartFlipbook:
 
     @classmethod
     def from_published(cls, ron_path: Path, placement: Optional[str] = None) -> "PartFlipbook":
-        """Read a published ``<target>_parts.ron`` (as ``to_ron`` writes it, one
-        part or draw per line) with its atlas pages, so a frame can be
-        recomposed from what shipped. The placement is the file's (schema 3);
-        ``placement`` names it for an older file, and is refused when the file
-        says otherwise."""
-        import re
+        """Read the published table and its atlas pages.
+
+        Older tables use snapped placement unless the caller specifies one.
+        """
+        from ..core.equivalence import parse_ron
+        from .part_hierarchy import validate_hierarchy
 
         ron_path = Path(ron_path)
-        text = ron_path.read_text()
-        number = r"(-?[\d.]+)"
-        target = re.search(r'target: "([^"]+)"', text).group(1)
-        pages = [Image.open(ron_path.parent / name).convert("RGBA") for name in re.findall(r'"([^"]+\.png)"', re.search(r"pages: \[([^\]]*)\]", text).group(1))]
-        frame_size = tuple(int(v) for v in re.search(r"frame_size: \((\d+), (\d+)\)", text).groups())
-        feet = tuple(float(v) for v in re.search(rf"feet_pixel: \({number}, {number}\)", text).groups())
-        density = re.search(rf"texel_scale: {number}", text)
-        texel_scale = int(float(density[1])) if density else 1
+        table = parse_ron(ron_path.read_text())
+        if not isinstance(table, dict):
+            raise ValueError(f"{ron_path} needs a part table struct")
+        published = table.get("placement")
+        if published is not None:
+            published = published.lower()
+            if placement is not None and placement != published:
+                raise ValueError(f"{ron_path} uses {published}, not {placement}")
+            placement = published
+        elif placement is None:
+            placement = PLACEMENT_SNAPPED
+        if placement not in (PLACEMENT_SNAPPED, PLACEMENT_CONTINUOUS):
+            raise ValueError(f"{ron_path} needs a valid placement")
+
+        texel_scale = table.get("texel_scale", 1)
+        if not math.isfinite(texel_scale) or texel_scale <= 0:
+            raise ValueError(f"{ron_path} has invalid texel scale {texel_scale}")
+
+        def in_texels(point):
+            return tuple(value * texel_scale for value in point)
+
+        realize = table.get("realize", REALIZE_PARTS)
+        if realize not in (REALIZE_PARTS, REALIZE_BAKED):
+            raise ValueError(f"{ron_path} has invalid realization {realize}")
+        pages: List[Image.Image] = []
+        for name in table["pages"]:
+            with Image.open(ron_path.parent / name) as image:
+                pages.append(image.convert("RGBA"))
         parts: List[PartRaster] = []
         rects: List[Tuple[int, int, int, int, int]] = []
-        part_line = re.compile(
-            rf'\(name: "([^"]*)", page: (\d+), rect: \((\d+), (\d+), (\d+), (\d+)\), pivot: \({number}, {number}\)\)'
-        )
-        draw_line = re.compile(
-            rf"\(part: (\d+), at: \({number}, {number}\), rotation: {number}, scale: \({number}, {number}\)"
-            rf"(?:, track: (\d+))?(?:, opacity: {number})?(?:, tint: \({number}, {number}, {number}\))?\)"
-        )
-        published = re.search(r"placement: (Snapped|Continuous),", text)
-        if published:
-            assert placement in (None, published.group(1).lower()), (
-                f"{ron_path} is {published.group(1)}, not {placement}"
-            )
-            placement = published.group(1).lower()
-        assert placement is not None, f"{ron_path} names no placement: pass it"
-        bilinear = "rotation_filter: Bilinear," in text
-        frame_opacity: Dict[str, List[float]] = {}
-        listed = re.search(r"tracks: \[([^\]]*)\]", text)
-        tracks = re.findall(r'"([^"]+)"', listed.group(1)) if listed else []
+        for part in table["parts"]:
+            page = part["page"]
+            x, y, w, h = part["rect"]
+            if not 0 <= page < len(pages):
+                raise ValueError(f"{part['name']} has invalid atlas page {page}")
+            image = pages[page]
+            if x < 0 or y < 0 or w <= 0 or h <= 0 or x + w > image.width or y + h > image.height:
+                raise ValueError(f"{part['name']} is outside atlas page {page}")
+            rects.append((page, x, y, w, h))
+            parts.append(PartRaster(part["name"], image.crop((x, y, x + w, y + h)), tuple(part["pivot"])))
+
+        tracks = table.get("tracks", [])
         tweens: Dict[str, str] = {}
+        frame_opacity: Dict[str, List[float]] = {}
         clips: Dict[str, Tuple[float, List[List[PartDraw]]]] = {}
-        row = None
-        for line in text.splitlines():
-            stripped = line.strip()
-            match = part_line.search(stripped)
-            if match and row is None:
-                name, page, x, y, w, h, px, py = match.groups()
-                rect = (int(page), int(x), int(y), int(w), int(h))
-                rects.append(rect)
-                parts.append(PartRaster(name, pages[rect[0]].crop((rect[1], rect[2], rect[1] + rect[3], rect[2] + rect[4])), (float(px), float(py))))
-                continue
-            head = re.match(
-                rf'"([^"]+)": \(frame_duration_s: {number}(, tween: Linear)?(?:, frame_opacity: \[([^\]]*)\])?, frames: \[',
-                stripped,
-            )
-            if head:
-                row = head.group(1)
-                clips[row] = (float(head.group(2)), [])
-                if head.group(3):
-                    tweens[row] = TWEEN_LINEAR
-                if head.group(4):
-                    frame_opacity[row] = [float(v) for v in head.group(4).split(",")]
-                continue
-            if row is None:
-                continue
-            if stripped == "[":
-                clips[row][1].append([])
-            match = draw_line.search(stripped)
-            if match:
-                part, ax, ay, rotation, sx, sy, track, opacity, tr, tg, tb = match.groups()
-                clips[row][1][-1].append(
-                    PartDraw(
-                        int(part),
-                        (float(ax) * texel_scale, float(ay) * texel_scale),
-                        float(rotation),
-                        (float(sx), float(sy)),
-                        tracks[int(track)] if track is not None else None,
-                        float(opacity) if opacity is not None else 1.0,
-                        (float(tr), float(tg), float(tb)) if tr is not None else (1.0, 1.0, 1.0),
-                    )
-                )
-        import ast
-        landmark_line = next((line.strip() for line in text.splitlines() if line.strip().startswith("landmarks:")), None)
-        landmarks = ast.literal_eval(landmark_line[len("landmarks:"):].strip().removesuffix(",")) if landmark_line else {}
-        # `Some(x)` reads as the parenthesised `(x)`, which is `x`.
-        geometry_line = next((line.strip() for line in text.splitlines() if line.strip().startswith("track_geometry:")), None)
-        geometry = ast.literal_eval(geometry_line[len("track_geometry:"):].strip().removesuffix(",").replace("Some(", "(")) if geometry_line else {}
-        parents = re.search(r"track_parents:\s*(\{[^}]*\})", text)
-        track_parents = ast.literal_eval(parents.group(1)) if parents else {}
-        from .part_hierarchy import validate_hierarchy
+        for row, clip in table.get("clips", {}).items():
+            if clip.get("tween") == "Linear":
+                tweens[row] = TWEEN_LINEAR
+            if "frame_opacity" in clip:
+                frame_opacity[row] = clip["frame_opacity"]
+            frames = []
+            for frame in clip["frames"]:
+                draws = []
+                for draw in frame:
+                    part, track = draw["part"], draw.get("track")
+                    if not 0 <= part < len(parts):
+                        raise ValueError(f"{row} has invalid part index {part}")
+                    if track is not None and not 0 <= track < len(tracks):
+                        raise ValueError(f"{row} has invalid track index {track}")
+                    scale = tuple(draw["scale"])
+                    if len(scale) != 2 or any(not math.isfinite(x) or x == 0 for x in scale):
+                        raise ValueError(f"{row} has an invalid draw scale {scale}")
+                    if placement == PLACEMENT_SNAPPED and scale != (1., 1.):
+                        raise ValueError(f"{row} has a scaled snapped draw")
+                    draws.append(PartDraw(part, in_texels(draw["at"]), draw["rotation"], scale,
+                                          tracks[track] if track is not None else None, draw.get("opacity", 1.),
+                                          tuple(draw.get("tint") or (1., 1., 1.))))
+                frames.append(draws)
+            clips[row] = (clip["frame_duration_s"], frames)
+        track_parents = table.get("track_parents", {})
         validate_hierarchy(track_parents, clips)
-        baked = re.search(r"baked_clips: \[([^\]]*)\]", text)
         return cls(
-            target,
-            tuple(round(side * texel_scale) for side in frame_size),
-            tuple(value * texel_scale for value in feet),
-            parts,
-            clips,
-            re.findall(r'"([^"]+)"', baked.group(1)) if baked else [],
-            rects,
-            pages,
-            tweens,
-            placement,
-            bilinear,
-            frame_opacity,
-            (re.search(r"realize: (\w+)", text) or [None, REALIZE_PARTS])[1],
-            {row: [{name: tuple(value * texel_scale for value in at) for name, at in frame.items()}
-                   for frame in frames] for row, frames in landmarks.items()},
-            texel_scale,
-            track_parents,
-            {row: {track: [None if g is None else (tuple(v * texel_scale for v in g[0]), tuple(v * texel_scale for v in g[1]))
-                           for g in frames] for track, frames in tracks.items()} for row, tracks in geometry.items()},
+            target=table["target"],
+            frame_size=tuple(round(side) for side in in_texels(table["frame_size"])),
+            feet=in_texels(table["feet_pixel"]),
+            parts=parts,
+            clips=clips,
+            baked_clips=table.get("baked_clips", []),
+            rects=rects,
+            pages=pages,
+            tweens=tweens,
+            placement=placement,
+            bilinear=table.get("rotation_filter") == "Bilinear",
+            frame_opacity=frame_opacity,
+            realize=realize,
+            landmarks={row: [{name: in_texels(at) for name, at in frame.items()} for frame in frames]
+                       for row, frames in table.get("landmarks", {}).items()},
+            texel_scale=texel_scale,
+            track_parents=track_parents,
+            track_geometry={
+                row: {track: [None if g is None else (in_texels(g[0]), in_texels(g[1])) for g in frames]
+                      for track, frames in row_tracks.items()}
+                for row, row_tracks in table.get("track_geometry", {}).items()
+            },
         )
 
     def draw_frame(

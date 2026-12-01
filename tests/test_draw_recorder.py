@@ -98,14 +98,16 @@ def test_pirate_svg_authority_matches_contract(tmp_path: Path, target: str) -> N
 
     import ambition_sprite2d_renderer.targets.characters._pirate_common as pc
     from ambition_sprite2d_renderer.core.equivalence import (
-        CONTRACT, EXACT, RASTER, compare_renders, load_render,
+        CONTRACT, EXACT, RASTER, compare_renders,
     )
+    from ambition_sprite2d_renderer.published_frames import load_render
 
     pil_dir, svg_dir = tmp_path / "pil", tmp_path / "svg"
     pc.render_target(target, pil_dir)
     pc.render_target_svg(target, svg_dir)
     rep = compare_renders(load_render(pil_dir), load_render(svg_dir))
     assert rep.structural_ok, [d.diffs for d in rep.dimensions if not d.ok]
+    assert len(rep.pixels) == sum(count for _, count, _ in pc.rows_of(target))
     assert rep.verdict in (EXACT, RASTER, CONTRACT)
 
 
