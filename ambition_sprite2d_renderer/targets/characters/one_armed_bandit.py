@@ -222,6 +222,18 @@ def mechanical_link(ctx,a,b,width,bright=True):
     screw(ctx,a,width*.24)
 
 
+# The boot's anchor is its ankle/sole-relative pivot, not its cuff. The
+# mechanical leg has telescoping links, so solve the exposed linkage to the
+# shaft opening without changing the ankle trajectory or lowering the cabinet.
+def boot_linkage(root,target,ankle_lengths,cuff_lengths,cuff_depth,pitch,bend,*,fold_margin):
+    _,ankle=two_bone_ik_points(root,target,*ankle_lengths,bend=bend,
+                              fold_margin=fold_margin,extension_margin=.5)
+    cuff=add(ankle,rotate_point((0,-cuff_depth),pitch))
+    knee,_=two_bone_ik_points(root,cuff,*cuff_lengths,bend=bend,
+                            fold_margin=fold_margin,extension_margin=.5)
+    return knee,cuff,ankle
+
+
 def boot(ctx,ankle,near,lift):
     q=child(ctx,ankle,-8 if lift>2 else 0)
     # Western boot: tall stitched leather shaft, angled heel, pointed toe, spur.
@@ -240,9 +252,10 @@ def draw_leg(world,body,p,near):
     root=body.bw.to_world((27 if near else -29,-1))
     x=p.front if near else p.rear; lift=p.front_lift if near else p.rear_lift
     target=(ORIGIN[0]+x,GROUND-11-lift)
-    knee,ankle=two_bone_ik_points(root,target,39,38,bend=-1,fold_margin=.4,extension_margin=.5)
+    knee,cuff,ankle=boot_linkage(root,target,(39,38),(23,24),20,
+                                 -8 if lift>2 else 0,-1,fold_margin=.4)
     mechanical_link(world,root,knee,13 if near else 11,near)
-    mechanical_link(world,knee,ankle,10 if near else 8,near)
+    mechanical_link(world,knee,cuff,10 if near else 8,near)
     boot(world,ankle,near,lift)
 
 

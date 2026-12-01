@@ -26,7 +26,7 @@ from .one_armed_bandit import (
     SUPER, INK, BLACK, DARK, BRASS, GOLD, LIT, SHADE, WOOD, WOOD_D, WOOD_L,
     IRON, STEEL, STEEL_L, LEATHER, LEATHER_D, TAN, TAN_L, RED, RED_D, RED_L,
     CREAM, part, child, poly, line, box, oval, arc, screw, star, text,
-    BANDIT_STANCE, reel_symbol, coin, mechanical_link,
+    BANDIT_STANCE, reel_symbol, coin, mechanical_link, boot_linkage,
 )
 
 TARGET_NAME = 'multi_armed_bandit'
@@ -234,9 +234,10 @@ def draw_leg(world,q,p,near):
     root=q.bw.to_world((43 if near else -46,-3))
     x=p.front if near else p.rear; lift=p.front_lift if near else p.rear_lift
     target=(ORIGIN[0]+x,GROUND-12-lift)
-    knee,ankle=two_bone_ik_points(root,target,46,45,bend=1 if near else -1,fold_margin=2,extension_margin=.5)
+    knee,cuff,ankle=boot_linkage(root,target,(46,45),(27,28),22,
+                                 -7 if lift>2 else 0,1 if near else -1,fold_margin=2)
     mechanical_link(world,root,knee,19 if near else 16,near)
-    mechanical_link(world,knee,ankle,15 if near else 13,near)
+    mechanical_link(world,knee,cuff,15 if near else 13,near)
     oval(world,knee,10,10,BRASS if near else SHADE,INK,1.5); screw(world,knee,4)
     heavy_boot(world,ankle,near,lift)
 

@@ -249,11 +249,38 @@ def _segment(c,name,a,b,kind,far,*,parent):
             c.line([(-r*.6,l-7),(r*.6,l-7)],LINEN_L,1.5)
 
 
+# The shaft opening is local to the ankle-centered boot raster. Keep the
+# attachment inside the rim so the trousers and boot overlap at every pitch.
+BOOT_CUFF_INSERT = (0., -20.)
+
+
 def _boot(c,face,far,width=1.):
+    color = BOOT_D if far else BOOT
+    if width == .54:
+        # Front view: the shaft retains its actual width; only the long toe
+        # foreshortens. A scaled profile would make the cuff narrower than
+        # the trouser leg and expose the sides of the shin.
+        _shape(c,[(-11,-24),(-12,-19),(-10,-11),(-9,-5),(-13,0),
+                  (-13,5),(-10,9),(-4,10),(5,10),(11,9),(13,5),
+                  (13,0),(9,-5),(10,-11),(12,-19),(11,-24),
+                  (5,-25),(-5,-25),(-11,-24)],color)
+        c.poly([(-11,-24),(-7,-22),(7,-22),(11,-24),
+                (11,-20),(7,-18),(-7,-18),(-11,-20)],BOOT_L,INK,1.)
+        c.line([(-6,-16),(0,-10),(6,-16)],GOLD,1.2)
+        c.line([(-10,5),(0,6),(10,5)],BOOT_L,1.5)
+        c.line([(-11,8),(-4,9),(5,9),(11,8)],INK,1.3)
+        return
     p=SharkPaint(c,face,width)
-    p.shape([(-9,-24),(-13,-14),(-9,-5),(-10,0),(-12,4),(-10,8),(-6,9),(3,9),(13,9),(21,7),(26,5),(26,0),(20,-3),(15,-4),(11,-4),(7,-7),(7,-15),(12,-21),(8,-24),(3,-25),(-4,-25),(-9,-24)],BOOT_D if far else BOOT,INK,1.7)
+    # Do not squeeze the shaft as much as the toe in three-quarter views.
+    # The cuff has to enclose the full trouser leg in that view too.
+    shaft=SharkPaint(c,face,max(.94,width))
+    p.shape([(-9,-24),(-13,-14),(-9,-5),(-10,0),(-12,4),(-10,8),(-6,9),(3,9),(13,9),(21,7),(26,5),(26,0),(20,-3),(15,-4),(11,-4),(7,-7),(7,-15),(12,-21),(8,-24),(3,-25),(-4,-25),(-9,-24)],color,INK,1.7)
+    shaft.shape([(-10,-24),(-13,-21),(-12,-16),(-10,-10),(-8,-7),
+                 (8,-7),(9,-13),(11,-19),(12,-23),(7,-25),(0,-26),(-7,-25),(-10,-24)],color,INK,1.4)
+    shaft.poly([(-10,-24),(-5,-22),(6,-22),(11,-24),(11,-20),
+                (6,-18),(-5,-18),(-11,-20)],BOOT_L,INK,1.)
     p.line([(-8,6),(5,6),(22,4)],BOOT_L,1.5)
-    p.line([(-7,-18),(2,-16),(7,-19)],GOLD,1.2)
+    shaft.line([(-6,-16),(1,-12),(6,-16)],GOLD,1.2)
     p.line([(2,-14),(5,-7),(13,-4)],BOOT_L,1.3)
     p.poly([(-11,6),(-5,6),(-5,10),(-12,10)],BOOT_D,INK,1.)
     # Small spur, attached to the heel.
@@ -330,15 +357,23 @@ def _leg(c,q,side,yaw,body,far):
     x=CX+side*17*co+f*(side*(15-7*q.stride)+21*swing+9*q.attack_step+13*q.lunge)
     if q.slump:x+=face*(27+side*8)*q.slump
     foot=(x,GROUND-10-lift)
-    boot_top=(x,foot[1]-27)
-    knee,ankle=two_bone_ik_points(root,boot_top,32,33,face,fold_margin=.5,extension_margin=.5)
-    name=f'leg_{side:+d}'
-    _segment(c,name+'_upper',root,knee,'thigh',far,parent='torso')
-    _segment(c,name+'_lower',knee,ankle,'shin',far,parent=name+'_upper')
     toe_face=side if yaw==0 else face
     width=.54 if yaw==0 else .80 if abs(yaw)==45 else 1.
     boot_pitch = (-7*swing if q.stride else 0) + 4*q.lunge
-    with c.part(name+'_boot',key=('boot',toe_face,far,width,round(boot_pitch,1)),at=ankle,degrees=boot_pitch,parent=name+'_lower'):
+    # Solve the leg to the ankle, not the top of the boot shaft. The boot's
+    # painted origin is at ankle height; its cuff is above that origin.
+    # End the visible trouser shin inside the cuff, leaving the boot at the
+    # solved ankle. This preserves the authored standing height and foot gait.
+    knee,ankle=two_bone_ik_points(root,foot,32,33,face,fold_margin=.5,extension_margin=.5)
+    # The forward knee bend is foreshortened as the camera approaches a
+    # front view; do not bend both legs sideways in the frontal artwork.
+    mid=((root[0]+ankle[0])*.5,(root[1]+ankle[1])*.5)
+    knee=add(mid,((knee[0]-mid[0])*abs(f),(knee[1]-mid[1])*abs(f)))
+    cuff=add(ankle,rot(BOOT_CUFF_INSERT,boot_pitch))
+    name=f'leg_{side:+d}'
+    _segment(c,name+'_upper',root,knee,'thigh',far,parent='torso')
+    _segment(c,name+'_lower',knee,cuff,'shin',far,parent=name+'_upper')
+    with c.part(name+'_boot',key=('boot',toe_face,far,width),at=ankle,degrees=boot_pitch,parent=name+'_lower'):
         _boot(c,toe_face,far,width)
 
 
