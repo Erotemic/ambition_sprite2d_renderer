@@ -282,6 +282,22 @@ The pirate painter records the arm, hand, and held item at their paint
 scopes. A cutlass can turn in the grip while its glint follows its tip.
 Roo's floor check uses the same grip and boot angle as the painter.
 
+In a side-view `Person` painter, use `ctx.near_grip` or `ctx.far_grip`
+to mount a part. Return a `MountedStamp` with the art and the evaluated
+placement. Use the shared arm hierarchy if the clip needs in-between
+arm motion. Pass `scale_x` to `Kit.place` to change the length of art
+along its local x-axis. The scale changes the raster. Evaluate the
+child position from the same length.
+
+Use `Kit.composite_piece` for raster layers that always move together.
+Give each layer an offset from the common pivot. Use one cache key
+that identifies the art and offsets. The dressed arm uses it for
+its sleeve segments. Leib-Knives uses it for his slash and its letters.
+
+Marie Curry's `render_pose("toss", index, count, ladle_phase=phase)`
+paints one frame. Change `ladle_phase` to adjust the ladle with the
+arm held in the selected body pose. Omit it to use the clip phase.
+
 Cactus Cat binds its tail to the torso. Each section supplies the socket
 for the next section. `render_pose` accepts a `tail_phase` in cycles to
 sample the tail swing at a separate time from the body.

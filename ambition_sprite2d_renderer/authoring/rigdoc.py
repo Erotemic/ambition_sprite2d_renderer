@@ -1520,6 +1520,16 @@ def squashed_sprite(sprite: Image.Image, pivot: Point, scale_y: float) -> Tuple[
     return squashed, (pivot[0], py - top)
 
 
+def scaled_sprite(sprite: Image.Image, pivot: Point, scale_x: float, scale_y: float) -> Tuple[Image.Image, Point]:
+    """Scale each axis about the same pivot."""
+    if scale_x != 1.0 and scale_x > 0.0:
+        transposed, anchor = squashed_sprite(sprite.transpose(Image.Transpose.TRANSPOSE), pivot[::-1], scale_x)
+        sprite, pivot = transposed.transpose(Image.Transpose.TRANSPOSE), anchor[::-1]
+    if scale_y != 1.0 and scale_y > 0.0:
+        sprite, pivot = squashed_sprite(sprite, pivot, scale_y)
+    return sprite, pivot
+
+
 @profile
 def _rotate_bounded(sprite: Image.Image, pivot: Point, angle: float,
                     resample) -> Tuple[Image.Image, Point]:
@@ -1577,13 +1587,14 @@ def blit_rotated(
     rotated_sprite: Optional[Image.Image] = None,
     part_name: Optional[str] = None,
     resample=None,
+    scale_x: float = 1.0,
     scale_y: float = 1.0,
     part_parent: Optional[str] = None,
 ) -> None:
     """Rotate ``sprite`` about its ``pivot`` by ``delta_deg`` and composite it so
     the pivot lands at ``world_px``.
 
-    ``scale_y`` squashes the sprite about its pivot first (``squashed_sprite``),
+    The scales stretch the sprite about its pivot first (``scaled_sprite``),
     in its own frame: a part flipbook records the unsquashed raster with the
     squash on its draw.
 
@@ -1598,8 +1609,8 @@ def blit_rotated(
     cache. Standalone callers retain the original behavior through the public
     ``sprite`` / ``pivot`` arguments.
     """
-    if scale_y != 1.0 and scale_y > 0.0:
-        sprite, pivot = squashed_sprite(sprite, pivot, scale_y)
+    if (scale_x != 1.0 and scale_x > 0.0) or (scale_y != 1.0 and scale_y > 0.0):
+        sprite, pivot = scaled_sprite(sprite, pivot, scale_x, scale_y)
         prepared = None
         rotated_sprite = None
     angle = normalize_degrees(delta_deg)

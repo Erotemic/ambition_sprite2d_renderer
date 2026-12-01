@@ -24,6 +24,12 @@ interfaces below are descriptive, not new APIs to create on sight.
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
 | Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks share a target and motion. Fia's three forms share a body and keep their catalog identities. Both Gallus looks share the limb model and common choreography. The two Parrot looks share the base row timing. These looks have renderable references. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
 
+Marie Curry and Leib-Knives use the same side-view arm, hand, and
+equipment hierarchy. Their arm rasters change length along the bone
+as the wrist moves. Marie can preview the ladle at its own phase with
+the body held at one pose. Leib's slash mark uses the same local raster
+composition as the dressed arm. See [local artwork](#22-local-artwork-and-stable-attachment-frames).
+
 The first consolidation checked Cactus Cat, Snake Eyes, Card Shark,
 Lampy Rider, Cuckoo Clock, and Wanda. The six before/after publications
 match all 139 members, including actor metadata, review art, parts, and
@@ -463,6 +469,23 @@ identity when the same part changes texture, face expression, or view. Keep
 layer order independent of parent order: e.g., a hand can belong to a forearm
 and still draw over the head. Specify visibility and near/far depth explicitly.
 A physical left/right limb is not necessarily always the near/far limb.
+
+Marie Curry and Leib-Knives record equipment, hand, forearm, and
+upper arm links to the torso. Scale along the arm keeps the sleeve
+at the wrist when the pose changes its length. The ladle changes
+raster at a fixed grip. Its angle changes by 0.0023 degrees across
+two samples 0.000002 phase units apart. In 182 in-between samples
+across four rows, the grip error is zero and the largest forearm
+error is 0.271 frame pixels. The Rust player and offline sampler
+agree on the draw order and transforms at 90 sampled poses.
+
+Of 325 direct frames, 316 match and nine have resized arm art.
+The part atlases and placement tables change in each quality tier.
+The new placement and atlas packing change some edges in replayed
+keyframes. The draw count stays at 3,154 across Marie's frames and
+3,144 across Leib's frames. Data Lovelace's bundle matches. All
+three bundles pass the deep check and are reused. The 64 maintained
+lineage images and their references match.
 
 Use the existing `DrawRecorder`, `PillowPartDraw`, `shape_rig`, SVG parts and
 scene machinery. Support native SVG and direct raster output, but do not require
@@ -1216,9 +1239,11 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    same clock and cubic transform phase. Vera Ruin, both tengu, and
    Tilda keep their named mounts without an extra draw. Check the
    next named attachment when its artwork or parent changes during
-   a continuous action. Marie Curry's ladle changes length during
-   her toss. Check the grip through this change. Exit when it follows
-   its authored path without an extra draw.
+   a continuous action. Marie Curry's ladle keeps its grip through the
+   raster change. Leib-Knives' blades and slash mark keep their mounts.
+   Neither adds draws. Check Anne Druid's staff in its carried and
+   planted rows. Exit when the carried staff follows the grip and
+   the planted staff keeps its foot on the floor at sampled phases.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

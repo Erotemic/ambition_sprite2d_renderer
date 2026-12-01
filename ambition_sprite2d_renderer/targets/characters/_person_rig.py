@@ -31,11 +31,13 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from PIL import Image
 
-from ._ai_era_kit import OUTLINE, WHITE, Kit, Point, Pose, RGBA, angle, blend, ease, keys, lerp, mix, pin, solve, turned
+from ...authoring.part_flipbook import TWEEN_LINEAR, resolve_tween_modes
+from ...authoring.part_hierarchy import PartPlacement
+from ._ai_era_kit import OUTLINE, WHITE, Kit, Part, Point, Pose, RGBA, angle, blend, ease, keys, lerp, mix, pin, solve, turned
 
 __all__ = [
     "AIR", "APEX", "Build", "CROUCH", "DASH", "FALL", "FIGHT_ROWS", "FP", "FRONT_REST", "GUARD", "HALF_UP", "HANG", "LANDED", "LIBRARY", "MAIN_ROWS", "P", "PERCH", "Person", "REST",
-    "RISE", "SAT", "STRUCK", "SUPINE", "TUCK", "UP", "Seg", "Stamp", "bone", "burst", "chain", "chalk", "cycle", "dust", "glyph", "loop", "make_brows",
+    "RISE", "SAT", "STRUCK", "SUPINE", "TUCK", "UP", "MountedStamp", "Seg", "Stamp", "bone", "burst", "chain", "chalk", "cycle", "dust", "glyph", "loop", "make_brows",
     "brow_mood", "entry_points", "front_arms", "make_back_shoe", "make_eyes", "make_figure", "make_front_shoe", "make_hand", "make_head", "make_mouth", "make_neck", "make_shoe", "make_torso", "ribbon", "shot", "stride", "swoosh", "tick",
 ]
 
@@ -43,8 +45,25 @@ __all__ = [
 #: each, and its colour. A sleeve that stops at the elbow is one ``Seg`` of
 #: cloth and one of skin.
 Seg = Tuple[float, float, float, float, RGBA]
-#: A piece, where it goes in the frame, its name, and its turn.
-Stamp = Tuple[object, Point, str, float]
+@dataclass(frozen=True)
+class MountedStamp:
+    """Paint a piece at a named attachment frame."""
+
+    part: Part | None
+    placement: PartPlacement
+
+
+Stamp = Tuple[object, Point, str, float] | MountedStamp
+
+
+def _paint_stamps(kit: Kit, image: Image.Image, stamps: Sequence[Stamp]) -> None:
+    for stamp in stamps:
+        if isinstance(stamp, MountedStamp):
+            frame = stamp.placement
+            kit.place(image, stamp.part, frame.at, frame.name, frame.degrees, parent=frame.parent)
+        else:
+            part, at, name, degrees = stamp
+            kit.place(image, part, at, name, degrees)  # type: ignore[arg-type]
 
 
 @dataclass(frozen=True)
@@ -913,24 +932,10 @@ def dressed_bone(K: Kit, tag: str, length: float, segs: Sequence[Seg], edge: boo
     key = ("dressed", tag, round(length, 2), tuple(segs), edge)
     if key in K._pieces:
         return K._pieces[key]
-    placed = []
-    for t0, t1, w0, w1, colour in segs:
-        part = bone(K, tag, length * (t1 - t0), w0, w1, colour, edge)
-        if part is not None:
-            image, pivot = part
-            placed.append((image, round(length * t0 * K.scale - pivot[0]), round(-pivot[1])))
-    if not placed:
-        K._pieces[key] = None
-        return None
-    x0 = min(x for _image, x, _y in placed)
-    y0 = min(y for _image, _x, y in placed)
-    x1 = max(x + image.width for image, x, _y in placed)
-    y1 = max(y + image.height for image, _x, y in placed)
-    out = Image.new("RGBA", (x1 - x0, y1 - y0), (0, 0, 0, 0))
-    for image, x, y in placed:
-        out.alpha_composite(image.convert("RGBA"), (x - x0, y - y0))
-    K._pieces[key] = (out, (float(-x0), float(-y0)))
-    return K._pieces[key]
+    return K.composite_piece(key, [
+        (bone(K, tag, length * (t1 - t0), w0, w1, colour, edge), (length * t0, 0.0))
+        for t0, t1, w0, w1, colour in segs
+    ])
 
 
 def make_hand(K: Kit, skin: RGBA, shade: RGBA, deep: RGBA, cuff: Optional[RGBA] = None, cuff_far: Optional[RGBA] = None, size: float = 1.0):
@@ -1516,6 +1521,7 @@ class Person:
     ``hand``, ``far_hand``, ``elbow``, ``far_elbow``, ``shoulder``,
     ``far_shoulder``, ``foot``, ``far_foot``, ``knee``, ``far_knee``; the turns
     ``lean`` (the trunk), ``turn`` (the head) and ``rot`` (all of the person);
+    ``near_grip`` and ``far_grip`` give the side view's hand frames;
     ``trunk(x, y)`` (a point of the trunk in the frame) and ``ground``.
     """
 
@@ -1563,6 +1569,8 @@ class Person:
         self.collar: Optional[Callable[[], object]] = None
         self.layers: Dict[str, List[Callable[[SimpleNamespace], List[Stamp]]]] = {"back": [], "under_torso": [], "over_torso": [], "front": []}
         self.effects: Callable[[SimpleNamespace], List[Stamp]] = lambda ctx: []
+        self.articulated_arms = False
+        self.additional_tween_rows: Tuple[str, ...] = ()
         #: The rows that face the viewer: name -> pose function (``FP``).
         #: A character that has any sets ``front_torso()``,
         #: ``front_head_layers(pose)`` and ``front_shoe()`` too.
@@ -1628,7 +1636,8 @@ class Person:
 
     # -- the frame -------------------------------------------------------------
 
-    def limb(self, img: Image.Image, name: str, bones: List[Tuple[Point, Point, List[Seg]]]) -> None:
+    def limb(self, img: Image.Image, name: str, bones: List[Tuple[Point, Point, List[Seg]]], *, parent: str | None = None,
+             reference_lengths: Sequence[float] | None = None) -> str | None:
         """Every part's outline, and then every part. ``bones``: frame points
         from and to, and what the bone is dressed in.
 
@@ -1636,19 +1645,32 @@ class Person:
         ONE part: its pieces ride it rigidly, so they are composed along it
         (``dressed_bone``) and placed once. Placed piece by piece, Jeff
         Hinter's armour took 83 draws a frame, and over the budget his sheet
-        was a baked page of whole poses (2026-11-18)."""
+        was a baked page of whole poses (2026-11-18).
+
+        Give the rest lengths to tween length changes with one raster per bone.
+        """
         K = self.K
+        previous = parent
         for edge in (True, False):
             suffix = "_edge" if edge else ""
             for k, (a, b, segs) in enumerate(bones):
                 length = math.dist(a, b)
                 turn = angle(a, b)
+                reference = length if reference_lengths is None else reference_lengths[k]
                 if len(segs) == 1:
                     t0, t1, w0, w1, colour = segs[0]
                     at = (lerp(a[0], b[0], t0), lerp(a[1], b[1], t0))
-                    K.place(img, bone(K, name, length * (t1 - t0), w0, w1, colour, edge), at, f"{name}_{k}_0{suffix}", turn)
-                    continue
-                K.place(img, dressed_bone(K, name, length, segs, edge), a, f"{name}_{k}{suffix}", turn)
+                    track = f"{name}_{k}_0"
+                    part = bone(K, name, reference * (t1 - t0), w0, w1, colour, edge)
+                else:
+                    at, track = a, f"{name}_{k}"
+                    part = dressed_bone(K, name, reference, segs, edge)
+                scale_x = 1.0 if reference_lengths is None else round(length / reference, 4)
+                attachment = (track if edge else previous) if parent is not None else None
+                K.place(img, part, at, track + suffix, turn, parent=attachment, scale_x=scale_x)
+                if not edge and part is not None:
+                    previous = track
+        return previous
 
     def front_row(self, fn: Callable[[int, int], Pose]) -> Callable[[int, int], Pose]:
         """Decorator: this function is the pose of the row of its name, and
@@ -1675,8 +1697,7 @@ class Person:
             return (hip[0] + r[0], hip[1] + r[1])
 
         neck = T(0.0, -trunk)
-        for part, at, name, degrees in self.front_behind(hip):
-            K.place(img, part, at, name, degrees)  # type: ignore[arg-type]
+        _paint_stamps(K, img, self.front_behind(hip))
         points = {}
         for side, sign in (("l", -1.0), ("r", 1.0)):
             root = (hip[0] + sign * hw, hip[1])
@@ -1712,8 +1733,7 @@ class Person:
             K.place(img, part, head, "front_" + name, lean * 0.4 + tilt)  # type: ignore[arg-type]
         ctx = SimpleNamespace(anim=anim, i=i, n=n, u=shot(i, n), phase=math.tau * i / max(1, n), pose=pose, hip=hip, neck=neck, head=head,
                               left_hand=points["l_hand"], right_hand=points["r_hand"], ground=self.ground, person=self)
-        for part, at, name, degrees in self.front_effects(ctx):
-            K.place(img, part, at, name, degrees)  # type: ignore[arg-type]
+        _paint_stamps(K, img, self.front_effects(ctx))
         return K.downsample(img)
 
     def arm_joints(self, pose: Pose, near: bool) -> Tuple[Point, Point, Point]:
@@ -1805,9 +1825,12 @@ class Person:
         turn = lean * 0.35 + tilt + rot
         head = W(head_local)
         throat = turned(b.throat, lean * 0.35 + tilt)
+        near_grip = PartPlacement("near_hand", n_wr, angle(n_el, n_wr) + float(pose["nht"]))  # type: ignore[arg-type]
+        far_grip = PartPlacement("far_hand", f_wr, angle(f_el, f_wr) + float(pose["fht"]))  # type: ignore[arg-type]
         return SimpleNamespace(
             anim=anim, i=i, n=n, u=shot(i, n), phase=math.tau * i / max(1, n), pose=pose, hip=W(hip), neck=W(neck_local), head=head, hand=n_wr,
             far_hand=f_wr, elbow=n_el, far_elbow=f_el, shoulder=n_sh, far_shoulder=f_sh, foot=n_an, far_foot=f_an, knee=n_kn, far_knee=f_kn,
+            near_grip=near_grip, far_grip=far_grip,
             lean=lean + rot, turn=turn, rot=rot, trunk=lambda x, y: W(trunk_local(x, y)), ground=self.ground, person=self,
             frame=SimpleNamespace(lean=lean, sq=sq, arms=((n_sh, n_el, n_wr), (f_sh, f_el, f_wr)), legs=((n_hp, n_kn, n_an, n_toe), (f_hp, f_kn, f_an, f_toe)),
                                   throat=throat),
@@ -1816,8 +1839,11 @@ class Person:
     def render_frame(self, anim: str, i: int, n: int) -> Image.Image:
         if anim in self.front_poses:
             return self.render_front(anim, i, n)
+        return self.paint_pose(self.frame_context(anim, i, n))
+
+    def paint_pose(self, ctx: SimpleNamespace) -> Image.Image:
+        """Paint one evaluated side-view pose."""
         K, U = self.K, self.U
-        ctx = self.frame_context(anim, i, n)
         pose, rot, head, turn = ctx.pose, ctx.rot, ctx.head, ctx.turn
         lean, sq, throat = ctx.frame.lean, ctx.frame.sq, ctx.frame.throat
         (n_sh, n_el, n_wr), (f_sh, f_el, f_wr) = ctx.frame.arms
@@ -1826,15 +1852,17 @@ class Person:
 
         def stamps(layer: str) -> None:
             for fn in self.layers[layer]:
-                for part, at, name, degrees in fn(ctx):
-                    K.place(img, part, at, name, degrees)  # type: ignore[arg-type]
+                _paint_stamps(K, img, fn(ctx))
 
         def arm(near: bool) -> None:
             name = "near" if near else "far"
             sh, el, wr = (n_sh, n_el, n_wr) if near else (f_sh, f_el, f_wr)
-            self.limb(img, f"{name}_arm", [(sh, el, self.upper_arm(near)), (el, wr, self.forearm(near))])
-            turn = float(pose["nht" if near else "fht"])  # type: ignore[arg-type]
-            K.place(img, self.hand(str(pose["nh" if near else "fh"]), near), wr, f"{name}_hand", angle(el, wr) + turn)  # type: ignore[arg-type]
+            forearm = self.limb(img, f"{name}_arm", [(sh, el, self.upper_arm(near)), (el, wr, self.forearm(near))],
+                                parent="torso" if self.articulated_arms else None,
+                                reference_lengths=(self.b.upper, self.b.fore) if self.articulated_arms else None)
+            grip = ctx.near_grip if near else ctx.far_grip
+            K.place(img, self.hand(str(pose["nh" if near else "fh"]), near), grip.at, grip.name, grip.degrees,
+                    parent=forearm if self.articulated_arms else None)  # type: ignore[arg-type]
 
         def leg(near: bool) -> None:
             name = "near" if near else "far"
@@ -1879,8 +1907,7 @@ class Person:
         if not under:
             arm(True)
         stamps("front")
-        for part, at, name, degrees in self.effects(ctx):
-            K.place(img, part, at, name, degrees)  # type: ignore[arg-type]
+        _paint_stamps(K, img, self.effects(ctx))
         return img if self._big else K.downsample(img)
 
     # -- publishing ------------------------------------------------------------
@@ -1931,7 +1958,11 @@ class Person:
             # The metadata of a character that was drawn before on another
             # frame has that frame's points. These are this frame's.
             actor_metadata = dict(actor_metadata, sockets=self.sockets())
-        return self.K.render(self.target, self.rows, self.render_frame, out_dir, actor_metadata, self.standing_box())
+        tween_rows = None
+        if self.additional_tween_rows:
+            tween_rows = resolve_tween_modes(self.target, [row for row, _, _ in self.rows])
+            tween_rows.update(dict.fromkeys(self.additional_tween_rows, TWEEN_LINEAR))
+        return self.K.render(self.target, self.rows, self.render_frame, out_dir, actor_metadata, self.standing_box(), tween_rows=tween_rows)
 
     def standing_box(self) -> Tuple[float, float, float, float]:
         """``body_box`` with its floor where the standing soles are drawn: the

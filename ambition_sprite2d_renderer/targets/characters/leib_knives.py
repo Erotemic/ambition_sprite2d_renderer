@@ -30,9 +30,10 @@ from __future__ import annotations
 import math
 from typing import List
 
+from ...authoring.part_hierarchy import PartPlacement
 from ._ai_era_kit import OUTLINE, WHITE, RGBA, lerp, mix, pin
 from . import _person_rig as R
-from ._person_rig import Build, Person, Stamp, loop, shot
+from ._person_rig import Build, MountedStamp, Person, Stamp, loop, shot
 
 TARGET_NAME = "leib_knives"
 DISPLAY_NAME = "Gottfried Leib-Knives"
@@ -432,6 +433,8 @@ def taunt(i: int, n: int):
 
 X.rows = [("idle", 8, 132), ("walk", 8, 96), ("talk", 8, 106), ("slash", 7, 70), ("crosscut", 8, 66), ("integral_sweep", 9, 72), ("notation", 8, 92),
           ("block", 6, 82), ("hit", 5, 86), ("death", 8, 110), ("taunt", 8, 96)]
+X.articulated_arms = True
+X.additional_tween_rows = ("slash", "crosscut")
 
 # ---- From the front ------------------------------------------------------------
 
@@ -502,29 +505,27 @@ def _blade(length: int):
     return K.solid(("blade", length), shape, STEEL, detail, outline=0.9, rim=0.4, shade=0.3, shade_colour=STEEL_DARK)
 
 
-def _blades(ctx) -> List[Stamp]:
-    if float(ctx.pose["armed"]) < 0.5:
-        return []
-    out: List[Stamp] = []
-    for name, hand, elbow, key, length in (("far_blade", ctx.far_hand, ctx.far_elbow, "fb", 26), ("near_blade", ctx.hand, ctx.elbow, "nb", 34)):
-        turn = math.degrees(math.atan2(hand[1] - elbow[1], hand[0] - elbow[0])) + float(ctx.pose[key])
-        out.append((_blade(length), hand, name, turn))
-    return out
-
-
-def _tip(ctx, key: str = "nb", length: float = 34.0):
-    hand, elbow = (ctx.hand, ctx.elbow) if key == "nb" else (ctx.far_hand, ctx.far_elbow)
-    a = math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]) + math.radians(float(ctx.pose[key]))
-    return (hand[0] + length * math.cos(a), hand[1] + length * math.sin(a))
+def _blade_placement(ctx, near: bool) -> PartPlacement:
+    grip = ctx.near_grip if near else ctx.far_grip
+    name, turn, wrist = ("near_blade", "nb", "nht") if near else ("far_blade", "fb", "fht")
+    return grip.attach(name, degrees=float(ctx.pose[turn]) - float(ctx.pose[wrist]))
 
 
 def _effects(ctx) -> List[Stamp]:
-    out = _blades(ctx)
+    near = _blade_placement(ctx, near=True)
+    out: List[Stamp] = []
+    if float(ctx.pose["armed"]) >= 0.5:
+        out.append(MountedStamp(_blade(26), _blade_placement(ctx, near=False)))
+        out.append(MountedStamp(_blade(34), near))
     anim, u = ctx.anim, ctx.u
     if anim == "slash" and 0.4 <= u <= 0.8:
-        tip = _tip(ctx)
-        out.append((R.swoosh(K, 16.0, -80, 40, 5.0, NOTE, NOTE_DARK), (tip[0] - 10.0, tip[1] - 4.0), "swoosh", 0.0))
-        out.append((R.glyph(K, ["d", "x"], 8.0, NOTE, NOTE_DARK), (tip[0] + 12.0, tip[1] - 6.0), "dx", 0.0))
+        tip = near.point((34.0, 0.0))
+        swoosh = PartPlacement("swoosh", (tip[0] - 10.0, tip[1] - 4.0), parent=near.name)
+        mark = K.composite_piece(("leib_slash_mark",), [
+            (R.swoosh(K, 16.0, -80, 40, 5.0, NOTE, NOTE_DARK), (0.0, 0.0)),
+            (R.glyph(K, ["d", "x"], 8.0, NOTE, NOTE_DARK), (22.0, -2.0)),
+        ])
+        out.append(MountedStamp(mark, swoosh))
     elif anim == "crosscut" and 0.4 <= u <= 0.85:
         mid = ((ctx.hand[0] + ctx.far_hand[0]) / 2.0 + 24.0, (ctx.hand[1] + ctx.far_hand[1]) / 2.0 - 2.0)
         out.append((R.glyph(K, "x", 16.0, NOTE, NOTE_DARK, width=2.4), mid, "cross", 0.0))
@@ -532,12 +533,13 @@ def _effects(ctx) -> List[Stamp]:
         size = 30.0 + round(14.0 * min(1.0, (u - 0.4) / 0.35))
         out.append((R.glyph(K, ["integral"], size, NOTE, NOTE_DARK, width=3.0), (ctx.hip[0] + 34.0, ctx.hip[1] - 18.0), "integral", 0.0))
     elif anim == "notation":
-        tip = _tip(ctx)
         shown = ["integral", "d", "x"][: 1 + min(2, ctx.i // 2)]
         out.append((R.glyph(K, shown, 11.0, NOTE, NOTE_DARK), (ctx.head[0] + 34.0, ctx.head[1] - 14.0), "written", 0.0))
-        out.append((R.dust(K, 1.2, NOTE, NOTE_DARK), tip, "spark", 0.0))
+        spark = near.attach("spark", offset=(34.0, 0.0), degrees=-near.degrees)
+        out.append(MountedStamp(R.dust(K, 1.2, NOTE, NOTE_DARK), spark))
     elif anim == "block" and ctx.i % 3 == 1:
-        out.append((R.burst(K, 6.0, STEEL, STEEL_DARK, 6), _tip(ctx, "nb", 20.0), "ring", 0.0))
+        ring = near.attach("ring", offset=(20.0, 0.0), degrees=-near.degrees)
+        out.append(MountedStamp(R.burst(K, 6.0, STEEL, STEEL_DARK, 6), ring))
     return out
 
 

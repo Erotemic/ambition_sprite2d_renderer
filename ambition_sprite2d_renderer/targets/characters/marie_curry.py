@@ -29,9 +29,10 @@ from __future__ import annotations
 import math
 from typing import List
 
-from ._ai_era_kit import OUTLINE, WHITE, RGBA, lerp, mix, pin
+from ...authoring.scalar_tracks import Channel
+from ._ai_era_kit import OUTLINE, WHITE, RGBA, angle, lerp, mix, pin
 from . import _person_rig as R
-from ._person_rig import Build, Person, Stamp, loop, shot
+from ._person_rig import Build, MountedStamp, Person, Stamp, loop, shot
 
 TARGET_NAME = "marie_curry"
 DISPLAY_NAME = "Marie Curry"
@@ -343,6 +344,8 @@ def death(i: int, n: int):
 
 
 X.rows = list(ROWS)
+X.articulated_arms = True
+X.additional_tween_rows = ("toss",)
 
 # ---- From the front ------------------------------------------------------------
 
@@ -454,6 +457,20 @@ def _blob(radius: float):
                    rim=0.3, shade=0.4, shade_colour=GLOW_DARK)
 
 
+LADLE_LIFT = Channel((1 / 6, 0.0), (1 / 3, 1.0))
+
+
+def _ladle_stamp(ctx, pot, phase: float) -> MountedStamp:
+    grip = ctx.near_grip
+    turn = angle(grip.at, pot)
+    if ctx.anim == "toss":
+        lift = LADLE_LIFT.sample(phase, loop=False)
+        raised = angle(ctx.elbow, grip.at)
+        turn = raised if lift == 1.0 else turn + math.remainder(raised - turn, 360.0) * lift
+    length = round(math.dist(grip.at, pot)) - 3.0 if ctx.anim == "stir" or phase < 0.25 else 12.0
+    return MountedStamp(_ladle(length), grip.attach("ladle", degrees=turn - grip.degrees))
+
+
 def _effects(ctx) -> List[Stamp]:
     out: List[Stamp] = []
     anim, i, u = ctx.anim, ctx.i, ctx.u
@@ -469,24 +486,32 @@ def _effects(ctx) -> List[Stamp]:
         out.append((_haze(13.0 + level), (pot[0], pot[1] - 2.0), "haze", 0.0))
         out.append((_pot(level), pot, "pot", 0.0))
         motes((pot[0], pot[1] - 4.0), 3)
-        if anim == "stir" or u < 0.25:
-            turn = math.degrees(math.atan2(pot[1] - ctx.hand[1], pot[0] - ctx.hand[0]))
-            out.append((_ladle(round(math.dist(ctx.hand, pot)) - 3.0), ctx.hand, "ladle", turn))
-        else:
-            turn = math.degrees(math.atan2(ctx.hand[1] - ctx.elbow[1], ctx.hand[0] - ctx.elbow[0]))
-            out.append((_ladle(12.0), ctx.hand, "ladle", turn))
-            if u >= 0.55:
-                t = (u - 0.55) / 0.45
-                out.append((_blob(4.0), (ctx.hand[0] + 16.0 + 34.0 * t, ctx.hand[1] - 6.0 - 26.0 * math.sin(t * math.pi) + 14.0 * t), "blob", 40.0 * t))
+        out.append(_ladle_stamp(ctx, pot, getattr(ctx, "ladle_phase", u)))
+        if anim == "toss" and u >= 0.55:
+            t = (u - 0.55) / 0.45
+            out.append((_blob(4.0), (ctx.hand[0] + 16.0 + 34.0 * t, ctx.hand[1] - 6.0 - 26.0 * math.sin(t * math.pi) + 14.0 * t), "blob", 40.0 * t))
     elif anim in ("interact", "taunt") and 0.25 <= u:
         out.append((_haze(8.0 + (i % 2)), (ctx.hand[0] + 1.0, ctx.hand[1] - 6.0), "haze", 0.0))
-        out.append((_vial(), (ctx.hand[0] + 1.0, ctx.hand[1] - 1.0), "vial", 0.0))
+        # Set the vial upright in the hand's frame.
+        grip = ctx.near_grip
+        offset = R.turned((1.0, -1.0), -grip.degrees)
+        out.append(MountedStamp(_vial(), grip.attach("vial", offset=offset, degrees=-grip.degrees)))
         if anim == "taunt":
             motes((ctx.hand[0] + 1.0, ctx.hand[1] - 10.0), 3)
     return out
 
 
 X.effects = _effects
+
+
+def render_pose(animation: str, index: int, count: int, *, ladle_phase: float | None = None):
+    """Paint one pose. Sample the ladle separately when a phase is given."""
+    if ladle_phase is None or animation in X.front_poses:
+        return X.render_frame(animation, index, count)
+    ctx = X.frame_context(animation, index, count)
+    ctx.ladle_phase = ladle_phase
+    return X.paint_pose(ctx)
+
 
 _render_frame = X.render_frame
 render, main, render_canonical = R.entry_points(X, ACTOR_METADATA, DISPLAY_NAME)

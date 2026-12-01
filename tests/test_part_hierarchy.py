@@ -13,6 +13,27 @@ from ambition_sprite2d_renderer.authoring.part_flipbook import (
 )
 from ambition_sprite2d_renderer.authoring.part_hierarchy import PartPlacement, blend_draws, validate_hierarchy
 from ambition_sprite2d_renderer.authoring.part_scene import PartScene
+from ambition_sprite2d_renderer.authoring.shape_rig import place
+
+
+def test_a_length_change_keeps_the_drawn_arm_on_its_hand(tmp_path):
+    arm = (Image.new("RGBA", (40, 12), "red"), (0, 6))
+    hand = (Image.new("RGBA", (8, 8), "gold"), (4, 4))
+
+    def render(_row, index, _count):
+        canvas = Image.new("RGBA", (96, 72))
+        scale = 0.5 + 0.5 * index
+        place(canvas, arm, (20, 36), 0.0, "arm", scale_x=scale)
+        place(canvas, hand, (20 + 40 * scale, 36), 0.0, "hand", parent="arm")
+        return rigdoc.downsampled_canvas(canvas, (48, 36))
+
+    book = build_rig_flipbook("stretch", [("reach", 2, 90)], render, None, (24, 32), (48, 36),
+                             tween_rows=["reach"])
+    published = PartFlipbook.from_published(book.write(tmp_path)["ron"])
+    draws = {d.track: d for d in tween_draws(published, "reach", 0, 0.5)}
+    assert draws["arm"].scale == pytest.approx((0.75, 1.0))
+    assert draws["arm"].part == published.clips["reach"][1][1][0].part
+    assert draws["hand"].at == pytest.approx((draws["arm"].at[0] + 15, draws["arm"].at[1]))
 
 
 def _fixture():

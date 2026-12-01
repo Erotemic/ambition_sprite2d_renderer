@@ -1086,7 +1086,7 @@ def _sampled_as_the_frame(ops: list, frame_size: Tuple[int, int], size: Tuple[in
         # As an unmirrored raster at its top left: a part reduced or mirrored
         # before (a frame fitted after its reduction) carries a pivot, and a
         # mirrored one is flipped about it.
-        assert op.scale_y == 1.0, "a squashed part is never sampled as the frame (it is drawn scaled)"
+        assert abs(op.scale_x) == op.scale_y == 1.0, "a scaled part is drawn at its own scale"
         sprite = op.sprite if op.scale_x > 0 else op.sprite.transpose(Image.FLIP_LEFT_RIGHT)
         x = op.world[0] - (op.pivot[0] if op.scale_x > 0 else op.sprite.width - op.pivot[0])
         y = op.world[1] - op.pivot[1]
@@ -1253,6 +1253,7 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False, *, reductions: 
                 bilinear=prepared is not None and rigdoc.rotation_resample(prepared) == Image.Resampling.BILINEAR,
                 # As the published table writes it (4 places), so the table
                 # reads back as recorded.
+                scale_x=round(float(kwargs.get("scale_x", 1.0)), 4),
                 scale_y=round(float(kwargs.get("scale_y", 1.0)), 4),
                 bound="part_parent" in kwargs,
                 parent=kwargs.get("part_parent"),
@@ -1346,14 +1347,14 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False, *, reductions: 
                 op = PaintedPart(
                     op.image, (0.0, 0.0), (float(op.dest[0]), float(op.dest[1])), 0.0, 1.0, op.name, group=op.group, grid=True
                 )
-            assert op.scale_x == 1.0 and op.exact, "a supersampled canvas is reduced once, unmirrored"
+            assert op.scale_x > 0.0 and op.exact, "a supersampled canvas is reduced once, unmirrored"
             # Where `blit_rotated` put it on the supersampled canvas: the
             # whole-pixel pivot on the whole-pixel point. Unrounded, an edge
             # lands up to a quarter of a frame pixel off at 4x (a blob of 7 on
             # robot v3's `dash_attack~mirrored`[1], 2026-10-03).
             snapped = (float(round(op.pivot[0])), float(round(op.pivot[1])))
             phase = (0, 0)
-            if not op.grid and op.degrees == 0.0 and op.scale_y == 1.0:
+            if not op.grid and op.degrees == 0.0 and op.scale_x == op.scale_y == 1.0:
                 # Keep the rig pivot and sample the raster on the frame grid.
                 phase = (
                     int(round(op.world[0]) - snapped[0]) % factor,
@@ -2064,13 +2065,13 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
                     if op.bound and supplied_parents.get(op.name, parent) != parent:
                         raise ValueError(f"{target} {row}:{index} has conflicting parents for {op.name!r}")
                     sprite = op.sprite
-                    if op.exact and op.scale_y != 1.0:
+                    if op.exact and ((op.scale_x != 1.0 and op.scale_x > 0.0) or op.scale_y != 1.0):
                         # A snapped draw is never scaled: its squash is baked
                         # into the raster as `blit_rotated` painted it.
-                        from .rigdoc import squashed_sprite
+                        from .rigdoc import scaled_sprite
 
-                        sprite, pivot = squashed_sprite(sprite, op.pivot, op.scale_y)
-                        op = replace(op, sprite=sprite, pivot=pivot, scale_y=1.0)
+                        sprite, pivot = scaled_sprite(sprite, op.pivot, op.scale_x, op.scale_y)
+                        op = replace(op, sprite=sprite, pivot=pivot, scale_x=1.0 if op.scale_x > 0.0 else op.scale_x, scale_y=1.0)
                     if op.exact:
                         placements.add(PLACEMENT_SNAPPED)
                         if op.degrees % 360.0 != 0.0:

@@ -20,7 +20,7 @@ from PIL import Image, ImageChops, ImageFilter
 
 from ...authoring.common_draw import mix_color as mix
 from ...authoring import rigdoc, shape_rig
-from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.part_flipbook import TweenRows, publish_rig_flipbook
 from ...authoring.rig import lerp as lerp
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import union_visible_bbox
@@ -292,6 +292,28 @@ class Kit:
             self._pieces[key] = self._cut(canvas)
         return self._pieces[key]
 
+    def composite_piece(self, key: tuple, pieces: Sequence[Tuple[Optional[Part], Point]]) -> Optional[Part]:
+        """Cache one part from layers at offsets from a shared pivot."""
+        if key in self._pieces:
+            return self._pieces[key]
+        layers = []
+        for part, at in pieces:
+            if part is not None:
+                image, pivot = part
+                layers.append((image, round(at[0] * self.scale - pivot[0]), round(at[1] * self.scale - pivot[1])))
+        if not layers:
+            self._pieces[key] = None
+            return None
+        x0 = min(x for _, x, _ in layers)
+        y0 = min(y for _, _, y in layers)
+        x1 = max(x + image.width for image, x, _ in layers)
+        y1 = max(y + image.height for image, _, y in layers)
+        result = Image.new("RGBA", (x1 - x0, y1 - y0), TRANSPARENT)
+        for image, x, y in layers:
+            result.alpha_composite(image.convert("RGBA"), (x - x0, y - y0))
+        self._pieces[key] = (result, (float(-x0), float(-y0)))
+        return self._pieces[key]
+
     def aligned(self, key: tuple, paint: Callable) -> Optional[Part]:
         """``piece``, cut on whole frame pixels. Placed unturned at a ``pin``,
         it lands on the frame's own pixels, and a part flipbook reproduces it
@@ -393,13 +415,14 @@ class Kit:
     tint_skip: Tuple[str, ...] = ()
 
     def place(self, img: Image.Image, part: Optional[Part], at: Point, name: str, degrees: float = 0.0, scale_y: float = 1.0,
-              opacity: float = 1.0) -> None:
+              opacity: float = 1.0, *, parent: Optional[str] = None, scale_x: float = 1.0) -> None:
         if part is not None:
             if self.tint is not None and name not in self.tint_skip:
                 from ._toon_rig import tinted
 
                 part = tinted(part, *self.tint)
-            shape_rig.place(img, part, (at[0] * self.scale, at[1] * self.scale), degrees, name, scale_y, opacity)
+            shape_rig.place(img, part, (at[0] * self.scale, at[1] * self.scale), degrees, name, scale_y, opacity,
+                            parent=parent, scale_x=scale_x)
 
     def put(self, img: Image.Image, key: tuple, paint: Callable, at: Point, name: str, degrees: float = 0.0) -> None:
         self.place(img, self.piece(key, paint), at, name, degrees)
@@ -438,7 +461,7 @@ class Kit:
         return metrics
 
     def render(self, target: str, rows: List[Tuple[str, int, int]], frame_fn: Callable[[str, int, int], Image.Image], out_dir: Union[str, Path],
-               actor_metadata: dict, body_box: Tuple[float, float, float, float]) -> List[Path]:
+               actor_metadata: dict, body_box: Tuple[float, float, float, float], *, tween_rows: TweenRows | None = None) -> List[Path]:
         """Publish the sheet and its part flipbook."""
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -451,10 +474,11 @@ class Kit:
             out_dir=out_dir,
             frame_size=self.out,
             auto_crop=False,
+            tween_rows=tween_rows,
             actor_metadata=actor_metadata,
             body_metrics_fn=self.body_metrics(tuple(v * self.out[0] / self.frame[0] for v in body_box)),  # type: ignore[arg-type]
         )
-        parts = publish_rig_flipbook(target, rows, frame_fn, outputs, frame_transform, out_dir)
+        parts = publish_rig_flipbook(target, rows, frame_fn, outputs, frame_transform, out_dir, tween_rows=tween_rows)
         return [outputs[k] for k in ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")] + list(parts.values())
 
 
