@@ -6,6 +6,7 @@ import math
 
 import numpy as np
 
+from ..core.curves import bezier
 from .artkit import Art, Pen, mix, polar, scale, smoothstep
 from .parts import HORIZON, cloud_mask, crystal_cluster, cumulus, fog, haze, lamps, moon, motes, palm, pine, shafts, solid, stars, vignette
 
@@ -1115,200 +1116,19 @@ def starless(layer_key: str, art: Art) -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 VOID_CASTLE = {
-    "black": (12, 4, 8),
-    "wall": (58, 20, 44),
-    "wall_light": (142, 62, 76),
-    "air": (118, 36, 44),
-    "fire": (255, 96, 40),
-    "fire_hot": (255, 212, 120),
-    "pink": (255, 120, 190),
-    "gold": (255, 210, 116),
-    "teal": (110, 226, 220),
-    "banner": (200, 30, 62),
-    "banner_dark": (112, 14, 40),
-    # The void has no colour: a body with no light in it, and a white edge.
-    "void": (3, 3, 5),
-    "void_edge": (246, 246, 252),
-}
-
-
-def _shard(pen: Pen, rng, u: float, v: float, size: float, up: float) -> None:
-    """A splinter of the void: a long thin kite that grows from `(u, v)`."""
-    angle = up + rng.uniform(-24.0, 24.0)
-    length = size * rng.uniform(0.5, 1.0)
-    width = length * rng.uniform(0.07, 0.12)
-    tip = polar(u, v, length, angle)
-    waist = polar(u, v, length * 0.34, angle)
-    nx, ny = polar(0.0, 0.0, width, angle + 90.0)
-    pen.poly([(u, v), (waist[0] - nx, waist[1] - ny), tip, (waist[0] + nx, waist[1] + ny)])
-
-
-def _void(art: Art, layer: np.ndarray, image, p: dict, edge: float = 0.0022) -> np.ndarray:
-    """Paint a drawing as the void: black, with a white edge all round it.
-    The mask of the drawing comes back, so a scene can keep it."""
-    body = art.mask_of(image)
-    grown = np.clip(art.blur(body, edge * 1000.0) * 3.0, 0.0, 1.0)
-    art.put(layer, grown, p["void_edge"])
-    art.put(layer, body, p["void"])
-    return body
-
-
-def _banner(pen: Pen, u: float, v0: float, v1: float, half: float) -> None:
-    """A long banner that ends in two tails."""
-    pen.poly([(u - half, v0), (u + half, v0), (u + half, v1), (u, v1 - half * 0.9), (u - half, v1)])
-
-
-def _star(pen: Pen, u: float, v: float, r: float, value: int = 255) -> None:
-    pen.poly([polar(u, v, r if k % 2 == 0 else r * 0.44, -90.0 + k * 36.0) for k in range(10)], value)
-
-
-def void_castle(layer_key: str, art: Art) -> np.ndarray:
-    p = VOID_CASTLE
-    rose_at = (0.36, 0.43)
-    if layer_key == "sky":
-        # The far wall of a great hall: dark at its vault, and red at its
-        # foot from the fire that is under the floor.
-        layer = art.opaque(art.ramp([(0.0, p["black"]), (0.28, p["wall"]), (0.62, mix(p["wall"], p["air"], 0.55)), (0.80, p["air"]), (0.92, p["fire"]), (1.0, p["fire_hot"])]))
-        courses = art.noise("courses", cells=6.0, octaves=5, stretch=5.0)
-        art.shade(layer, smoothstep(0.42, 0.78, courses) * (art.v < 0.74), 0.30)
-        # The rose window of a magical girl: petals of three colours about a star.
-        petals = {key: art.drawing() for key in ("pink", "gold", "teal")}
-        order = ("pink", "gold", "teal", "gold")
-        r = 0.115
-        for k in range(12):
-            _, pen = petals[order[k % 4]]
-            a0, a1 = k * 30.0 + 3.0, k * 30.0 + 27.0
-            pen.poly([polar(*rose_at, r * 0.30, a0), polar(*rose_at, r * 0.96, a0), polar(*rose_at, r * 1.04, (a0 + a1) * 0.5), polar(*rose_at, r * 0.96, a1), polar(*rose_at, r * 0.30, a1)])
-        hub, hub_pen = art.drawing()
-        _star(hub_pen, *rose_at, r * 0.25)
-        frame, frame_pen = art.drawing()
-        frame_pen.ring(*rose_at, r * 1.13, r * 0.07)
-        frame_pen.ring(*rose_at, r * 0.28, r * 0.035)
-        # Two tall windows at each side of it.
-        for u, key in ((0.12, "teal"), (0.60, "pink"), (0.74, "gold"), (0.90, "teal")):
-            _, pen = petals[key]
-            pen.rect(u - 0.018, 0.36, u + 0.018, 0.56)
-            pen.poly([(u - 0.018, 0.36), (u, 0.31), (u + 0.018, 0.36)])
-        # The void comes down the wall from the vault and has the top edge of
-        # the rose. It stops over the band where the play is: this wall goes
-        # with the camera, so a thing in that band is on each screen of the
-        # level, and a black thing with a white edge there is an enemy.
-        void, void_pen = art.drawing()
-        void_pen.poly([(0.33, 0.0), (0.45, 0.0), (0.44, 0.13), (0.455, 0.22), (0.425, 0.30), (0.41, 0.345), (0.395, 0.29), (0.37, 0.25), (0.385, 0.17), (0.35, 0.10)])
-        rng = art.rand("void breaks")
-        for u, v, size, up in ((0.43, 0.24, 0.07, 70.0), (0.38, 0.22, 0.06, 120.0), (0.40, 0.30, 0.05, 95.0)):
-            _shard(void_pen, rng, u, v, size, up)
-        eaten = 1.0 - art.mask_of(void, blur=1.2)
-        for key, (image, _) in petals.items():
-            art.light(layer, art.mask_of(image, blur=16.0) * eaten, p[key], 0.34)
-            art.put(layer, art.mask_of(image, blur=0.5) * eaten, mix(p[key], (255, 255, 255), 0.18), 0.92)
-        art.put(layer, art.mask_of(hub, blur=0.4) * eaten, mix(p["gold"], (255, 255, 255), 0.5))
-        art.put(layer, art.mask_of(frame, blur=0.4), mix(p["wall"], p["black"], 0.45))
-        # Far: its edge is grey, not white.
-        _void(art, layer, void, {**p, "void_edge": mix(p["void_edge"], p["wall"], 0.55)}, 0.0016)
-        art.grain(layer, "grain")
-        return layer
-    if layer_key == "far_backplate":
-        rng = art.rand("far hall")
-        image, pen = art.drawing()
-        # A gallery of pointed arches, and the wall over it.
-        _arch_row(pen, 0.36, 0.70, 6, 0.016)
-        pen.rect(0.0, 0.0, 1.0, 0.30)
-        for k in range(13):
-            pen.rect(k / 12.0 - 0.018, 0.30, k / 12.0 + 0.018, 0.325)
-        pen.rect(0.0, 0.70, 1.0, 1.0)
-        # Chains from the vault, each with a bowl of fire on it.
-        bowls = []
-        for k in range(6):
-            u = (k + 0.5 + rng.uniform(-0.2, 0.2)) / 6.0
-            end = rng.uniform(0.44, 0.54)
-            pen.line([(u, 0.30), (u, end)], 0.0018)
-            pen.poly([(u - 0.016, end), (u + 0.016, end), (u + 0.009, end + 0.016), (u - 0.009, end + 0.016)])
-            bowls.append((u, end - 0.006, 0.0050))
-        mask = art.mask_of(image)
-        layer = solid(art, mask, mix(p["wall"], p["black"], 0.35), mix(p["wall_light"], p["fire"], 0.30), 0.30, 0.78, "far stone", 0.10)
-        # Light from the fire below, on each edge that faces down.
-        art.light(layer, art.rim(mask, 0.0, -0.004, 0.5) * mask, p["fire"], 0.55)
-        art.shade(layer, art.rim(mask, 0.0, 0.006, 1.4) * mask, 0.30)
-        lamps(art, layer, bowls, p["fire_hot"], halo=5.0, strength=0.9)
-        # Splinters of the void that grow down from the vault.
-        void, void_pen = art.drawing()
-        for u in (0.07, 0.31, 0.52, 0.80, 0.93):
-            for _ in range(3):
-                _shard(void_pen, rng, u + rng.uniform(-0.02, 0.02), 0.30, rng.uniform(0.07, 0.15), 90.0)
-        _void(art, layer, void, p, 0.0016)
-        haze(art, layer, p["air"], 0.22, 0.74)
-        return layer
-    if layer_key == "near_background":
-        rng = art.rand("near hall")
-        image, pen = art.drawing()
-        # Columns from the floor to the vault, each with a head and a foot.
-        columns = (0.06, 0.34, 0.63, 0.90)
-        for u in columns:
-            pen.rect(u - 0.026, 0.20, u + 0.026, 0.72)
-            for v, wide in ((0.20, 0.044), (0.225, 0.036), (0.70, 0.038), (0.72, 0.046)):
-                pen.rect(u - wide, v, u + wide, v + 0.022)
-        pen.rect(0.0, 0.0, 1.0, 0.215)
-        # The floor of the hall, with the teeth of a wall along it.
-        pen.rect(0.0, 0.735, 1.0, 1.0)
-        for k in range(26):
-            pen.rect(k / 25.0 - 0.011, 0.715, k / 25.0 + 0.011, 0.74)
-        mask = art.mask_of(image)
-        layer = solid(art, mask, mix(p["wall"], p["black"], 0.55), mix(p["wall"], p["wall_light"], 0.5), 0.22, 0.78, "near stone", 0.10)
-        flutes, flute_pen = art.drawing()
-        for u in columns:
-            for du in (-0.013, 0.0, 0.013):
-                flute_pen.rect(u + du - 0.0022, 0.25, u + du + 0.0022, 0.70)
-        art.shade(layer, art.mask_of(flutes, blur=0.6), 0.34)
-        art.light(layer, art.rim(mask, 0.0, -0.004, 0.5) * mask, p["fire"], 0.62)
-        art.light(layer, art.rim(mask, -0.004, 0.0, 0.4) * mask, p["wall_light"], 0.30)
-        # Banners between the columns, with the star of the land on each.
-        cloth, cloth_pen = art.drawing()
-        marks, mark_pen = art.drawing()
-        for u, v1 in ((0.20, 0.50), (0.485, 0.46), (0.765, 0.52)):
-            _banner(cloth_pen, u, 0.215, v1, 0.030)
-            _star(mark_pen, u, 0.215 + (v1 - 0.215) * 0.42, 0.016)
-        cloth_mask = art.mask_of(cloth, blur=0.4)
-        folds = art.noise("folds", cells=26.0, octaves=2, stretch=0.12)
-        art.put(layer, cloth_mask, p["banner"])
-        art.shade(layer, cloth_mask * smoothstep(0.45, 0.75, folds), 0.36)
-        art.put(layer, art.rim(cloth_mask, 0.0025, 0.0) * cloth_mask, p["gold"], 0.85)
-        art.put(layer, art.rim(cloth_mask, -0.0025, 0.0) * cloth_mask, p["gold"], 0.85)
-        art.put(layer, art.mask_of(marks, blur=0.4), p["gold"])
-        # The void in the hall grows down from the vault, and it has taken the
-        # end of one banner. It is not in the air where the play is: a black
-        # thing with a white edge there is an enemy.
-        void, void_pen = art.drawing()
-        for u, v, size, up, count in ((0.34, 0.215, 0.13, 90.0, 5), (0.80, 0.215, 0.11, 90.0, 4), (0.485, 0.44, 0.05, 90.0, 3)):
-            for _ in range(count):
-                _shard(void_pen, rng, u + rng.uniform(-0.03, 0.03), v, size, up)
-        _void(art, layer, void, p)
-        haze(art, layer, p["wall"], 0.10, 0.74)
-        return layer
-    layer = art.blank()
-    # The heat of the fire, low in the air, and the dark of the vault.
-    art.put(layer, fog(art, "heat", 0.74, 0.14), p["fire"], 0.26)
-    art.put(layer, fog(art, "vault dark", 0.24, 0.13), p["black"], 0.34)
-    vignette(art, layer, p["black"], 0.40)
-    return layer
-
-
-# ---------------------------------------------------------------------------
-# The void: the dungeon of Mary-O's land that the void ate
-# ---------------------------------------------------------------------------
-
-#: The void has no colour: black, white, and two greys. A far thing has a
-#: grey edge and a near thing a lighter one. Only the play has a pure white
-#: edge (the void enemies and the ground they stand on), so the scene does
-#: not hide them.
-VOID = {
-    "black": (2, 2, 2),
-    "space": (9, 9, 10),
-    "body": (4, 4, 5),
-    "far_edge": (92, 92, 94),
-    "near_edge": (168, 168, 170),
-    "speck": (236, 236, 236),
-    "mist": (40, 40, 42),
+    "black": (13, 5, 9),
+    "wall": (55, 22, 37),
+    "wall_light": (128, 61, 64),
+    "air": (111, 38, 39),
+    "fire": (244, 91, 39),
+    "fire_hot": (241, 179, 100),
+    "pink": (197, 101, 145),
+    "gold": (214, 165, 93),
+    "teal": (94, 163, 166),
+    "banner": (132, 27, 50),
+    "banner_dark": (77, 14, 34),
+    "void": (4, 4, 4),
+    "void_edge": (168, 168, 168),
 }
 
 
@@ -1320,121 +1140,511 @@ def _turned(pts: list, cu: float, cv: float, degrees: float, s: float = 1.0) -> 
     return [(cu + (x * c - y * d) * s, cv + (x * d + y * c) * s) for x, y in pts]
 
 
-def _broken_foot(rng, x0: float, x1: float, y: float, depth: float, teeth: int = 4) -> list:
-    """A line of breaks from `x1` back to `x0` at `y`: the end of a part
-    that broke off the rest."""
-    return [(x1 - (x1 - x0) * k / teeth, y + (rng.uniform(0.2, 1.0) if 0 < k < teeth else 0.0) * depth) for k in range(teeth + 1)]
+def _lancet(u: float, top: float, bottom: float, half: float) -> list:
+    """Profile of a pointed masonry arch, with curved sides, in panel units."""
+    spring = top + min((bottom - top) * 0.48, half * 1.55)
+    left = bezier((u - half, spring), (u - half, top + half * 0.42),
+                  (u - half * 0.45, top + half * 0.30), (u, top), n=12)
+    right = [(2 * u - x, y) for x, y in reversed(left)]
+    return [(u - half, bottom), *left, *right[1:], (u + half, bottom)]
 
 
-def _broken_castle(art: Art, rng, u: float, v: float, s: float, pieces: int, spread: float):
-    """The castle of the land (`_castle`), broken into `pieces` wedges about
-    its middle, each one moved out from it by up to `spread`: a drawing of
-    the pieces, as a mask."""
-    whole, pen = art.drawing()
-    _castle(pen, u, v, s)
-    castle = art.mask_of(whole)
-    out = np.zeros_like(castle)
-    cu, cv = u, v - s * 0.55
-    start = rng.uniform(0.0, 360.0)
-    cuts = sorted(start + k * 360.0 / pieces + rng.uniform(-14.0, 14.0) for k in range(pieces))
-    for k, a0 in enumerate(cuts):
-        a1 = cuts[(k + 1) % pieces] + (360.0 if k == pieces - 1 else 0.0)
-        wedge_image, wedge_pen = art.drawing()
-        # A wedge with a broken edge: its sides go out from near the middle
-        # in steps, not in a straight line.
-        jag0 = [polar(cu, cv, s * t, a0 + rng.uniform(-6.0, 6.0)) for t in (0.0, 0.4, 0.9, 1.6, 3.0)]
-        jag1 = [polar(cu, cv, s * t, a1 + rng.uniform(-6.0, 6.0)) for t in (3.0, 1.6, 0.9, 0.4)]
-        wedge_pen.poly(jag0 + jag1)
-        mid = math.radians((a0 + a1) * 0.5)
-        far = rng.uniform(0.3, 1.0) * spread
-        out = np.maximum(out, art.shift(castle * art.mask_of(wedge_image), math.cos(mid) * far, math.sin(mid) * far))
-    return out
+def _arch_frame(pen: Pen, u: float, top: float, bottom: float, half: float,
+                thickness: float) -> None:
+    pen.poly(_lancet(u, top, bottom, half))
+    pen.poly(_lancet(u, top + thickness * 1.6, bottom, half - thickness), 0)
+
+
+def _fracture_growth(pen: Pen, rng, u: float, v: float, length: float,
+                     width: float, angle: float = 90.0) -> None:
+    """A connected, branching area of missing material, not independent kites.
+
+    Draw the trunk and the two subsidiary tongues as one silhouette. The
+    lateral displacement of each joint is shared by its adjoining segments.
+    """
+    knots = [(0.0, 0.0), (-0.13, 0.18), (0.09, 0.36), (-0.10, 0.58),
+             (0.15, 0.76), (rng.uniform(-0.16, 0.16), 1.0)]
+    half = (1.0, 0.82, 0.57, 0.43, 0.22, 0.0)
+    sides = [[(width * (x + sign * w), length * y) for (x, y), w in zip(knots, half)]
+             for sign in (-1.0, 1.0)]
+    # Local +y points down; rotate to the requested direction.
+    pen.poly(_turned(sides[0] + sides[1][::-1], u, v, angle - 90.0))
+    for j, side in ((1, -1.0), (2, 1.0), (3, -1.0)):
+        x, y = knots[j]
+        start = (width * x, length * y)
+        elbow = (width * (x + side * rng.uniform(0.9, 1.5)), length * (y + 0.08))
+        tip = (width * (x + side * rng.uniform(1.35, 2.25)), length * (y + 0.25))
+        branch = [start, (elbow[0], elbow[1] - length * 0.035), tip,
+                  (elbow[0] - side * width * 0.26, elbow[1] + length * 0.065),
+                  (start[0], start[1] + length * 0.065)]
+        pen.poly(_turned(branch, u, v, angle - 90.0))
+
+
+def _shard(pen: Pen, rng, u: float, v: float, size: float, up: float) -> None:
+    """A detached fragment of a fracture, with an irregular broken profile."""
+    w = size * rng.uniform(0.10, 0.25)
+    pts = [(0, 0), (-w, size * 0.30), (-w * 0.65, size * 0.68),
+           (w * 0.10, size), (w * 0.42, size * 0.60), (w, size * 0.23)]
+    pen.poly(_turned(pts, u, v, up - 90 + rng.uniform(-15, 15)))
+
+
+def _void(art: Art, layer: np.ndarray, image, p: dict, edge: float = 0.0015) -> np.ndarray:
+    """Paint an absence of material: black, edged by a dim neutral fracture.
+    The mask comes back so the underlying architecture can be cut away."""
+    body = art.mask_of(image)
+    grown = np.clip(art.blur(body, edge * 1000.0) * 2.6, 0.0, 1.0)
+    art.put(layer, grown, p["void_edge"])
+    art.put(layer, body, p["void"])
+    return body
+
+
+def _banner(pen: Pen, u: float, v0: float, v1: float, half: float) -> None:
+    """Hanging cloth with bowed sides and two tapered tails."""
+    left = bezier((u - half, v0), (u - half * 0.78, v0 + (v1 - v0) * 0.3),
+                  (u - half * 1.05, v1 - half), (u - half * 0.84, v1), n=16)
+    right = [(2 * u - x, y) for x, y in reversed(left)]
+    pen.poly([*left, (u, v1 - half * 1.08), *right])
+
+
+def _star(pen: Pen, u: float, v: float, r: float, value: int = 255) -> None:
+    pen.poly([polar(u, v, r if k % 2 == 0 else r * 0.44, -90.0 + k * 36.0) for k in range(10)], value)
+
+
+def _masonry(art: Art, layer: np.ndarray, body: np.ndarray, tag: str,
+             top: float, bottom: float, course: float, brick: float,
+             colour, strength: float = 0.32) -> None:
+    """Staggered joints clipped to the stone, so they never cross an opening."""
+    rng = art.rand(tag)
+    joints, pen = art.drawing()
+    for row in range(math.ceil((bottom - top) / course)):
+        y = top + row * course
+        pen.line([(0, y), (1, y)], 0.0009)
+        for col in range(-1, math.ceil(1.0 / brick) + 1):
+            u = (col + 0.5 * (row % 2)) * brick + rng.uniform(-0.003, 0.003)
+            pen.line([(u, y), (u, min(y + course, bottom))], 0.0009)
+    art.put(layer, art.mask_of(joints) * body, colour, strength)
+
+
+def void_castle(layer_key: str, art: Art) -> np.ndarray:
+    p = VOID_CASTLE
+    rose_at = (0.382, 0.435)
+    if layer_key == "sky":
+        # The fire still warms the distant masonry, but its glass and lamps
+        # are no longer the brightest things on the screen.
+        layer = art.opaque(art.ramp([(0.0, p["black"]), (0.28, p["wall"]),
+            (0.62, mix(p["wall"], p["air"], 0.50)), (0.79, p["air"]),
+            (0.96, mix(p["air"], p["fire"], 0.55)), (1.0, p["fire"])]))
+        art.shade(layer, smoothstep(0.35, 0.8, art.noise("stone", cells=5, octaves=4)), 0.17)
+        _masonry(art, layer, np.ones_like(art.u), "far joints", 0.05, 0.88, 0.037, 0.075, p["black"], 0.32)
+        # Recessed rose window, with curved petal tracery and the castle's
+        # original star emblem. The separate lancet windows share its glass.
+        dark, dark_pen = art.drawing()
+        frame, frame_pen = art.drawing()
+        r = 0.124
+        dark_pen.ellipse(*rose_at, r * 1.14)
+        frame_pen.ring(*rose_at, r * 1.13, r * 0.07)
+        frame_pen.ring(*rose_at, r * 0.98, r * 0.028)
+        frame_pen.ring(*rose_at, r * 0.30, r * 0.043)
+        glass = {key: art.drawing() for key in ("pink", "gold", "teal")}
+        order = ("pink", "gold", "teal", "gold")
+        for k in range(12):
+            angle = k * 30.0 - 90.0
+            a, b = angle - 13.0, angle + 13.0
+            base = polar(*rose_at, r * 0.32, angle)
+            tip = polar(*rose_at, r * 0.94, angle)
+            left = bezier(base, polar(*rose_at, r * 0.57, a),
+                          polar(*rose_at, r * 0.91, a), tip, n=14)
+            right = bezier(tip, polar(*rose_at, r * 0.91, b),
+                           polar(*rose_at, r * 0.57, b), base, n=14)
+            _, pen = glass[order[k % len(order)]]
+            pen.poly(left + right)
+            frame_pen.line([base, tip], 0.0016)
+        hub, hub_pen = art.drawing()
+        _star(hub_pen, *rose_at, r * 0.25)
+        for u, key in ((0.125, "teal"), (0.625, "pink"), (0.875, "gold")):
+            dark_pen.poly(_lancet(u, 0.29, 0.637, 0.034))
+            _, pen = glass[key]
+            pen.poly(_lancet(u, 0.31, 0.621, 0.027))
+            _arch_frame(frame_pen, u, 0.29, 0.637, 0.034, 0.004)
+            frame_pen.line([(u, 0.325), (u, 0.622)], 0.0030)
+            for v in (0.405, 0.49, 0.565):
+                frame_pen.line([(u - 0.027, v), (u, v + 0.014), (u + 0.027, v)], 0.0020)
+            frame_pen.rect(u - 0.039, 0.625, u + 0.039, 0.637)
+        art.put(layer, art.mask_of(dark), p["black"])
+        for key, (image, _) in glass.items():
+            mask = art.mask_of(image)
+            art.light(layer, art.blur(mask, 12.0), p[key], 0.14)
+            # Glass is darker towards the floor, with thin leadwork above it.
+            art.put(layer, mask, art.ramp([(0.26, p[key]), (0.70, scale(p[key], 0.62))]), 0.86)
+        art.put(layer, art.mask_of(hub), mix(p["gold"], (235, 219, 185), 0.28))
+        art.put(layer, art.mask_of(frame), mix(p["black"], p["wall_light"], 0.27))
+        absent, pen = art.drawing()
+        rng = art.rand("sky fracture")
+        _fracture_growth(pen, rng, 0.47, 0.05, 0.42, 0.070, 101)
+        _fracture_growth(pen, rng, 0.41, 0.12, 0.27, 0.026, 129)
+        for u, v, s, turn in ((0.448, 0.48, 0.035, 115), (0.306, 0.36, 0.028, 127)):
+            _shard(pen, rng, u, v, s, turn)
+        _void(art, layer, absent, {**p, "void_edge": (90, 90, 90)}, 0.0016)
+        art.grain(layer, "grain")
+        return layer
+    if layer_key == "far_backplate":
+        # Arcade aligned to the window bays. Curved vaults have a nested
+        # stone moulding, rather than flat triangular heads.
+        body, pen = art.drawing()
+        mould, mould_pen = art.drawing()
+        pen.rect(0, 0, 1, 0.23)
+        for k in range(4):
+            u = (k + 0.5) / 4
+            pen.rect(u - 0.125, 0.23, u + 0.125, 0.735)
+            pen.poly(_lancet(u, 0.258, 0.735, 0.107), 0)
+            _arch_frame(mould_pen, u, 0.249, 0.735, 0.116, 0.005)
+        pen.rect(0, 0.735, 1, 1)
+        mask = art.mask_of(body)
+        layer = solid(art, mask, mix(p["wall"], p["black"], 0.43), p["wall_light"], 0.23, 0.88, "vault stone", 0.07)
+        _masonry(art, layer, mask, "arcade joints", 0.20, 0.9, 0.035, 0.055, p["black"], 0.32)
+        art.put(layer, art.mask_of(mould), mix(p["wall_light"], p["black"], 0.38))
+        art.light(layer, art.rim(mask, 0, -0.003, 0.5) * mask, p["fire"], 0.26)
+        # Small hanging censers, with linked chains and curved bowls.
+        fixtures, fix_pen = art.drawing()
+        flame, flame_pen = art.drawing()
+        for u, end in ((0.245, 0.52), (0.505, 0.49), (0.747, 0.56)):
+            for k in range(int((end - 0.236) / 0.012)):
+                fix_pen.ellipse(u, 0.236 + k * 0.012, 0.0021, 0.0040)
+                fix_pen.ellipse(u, 0.236 + k * 0.012, 0.0009, 0.0027, value=0)
+            bowl = bezier((u - 0.014, end), (u - 0.01, end + 0.020),
+                          (u + 0.01, end + 0.020), (u + 0.014, end), n=16)
+            fix_pen.poly(bowl + [(u + 0.014, end - 0.003), (u - 0.014, end - 0.003)])
+            flame_pen.poly([(u - 0.006, end - 0.004), (u - 0.003, end - 0.016),
+                            (u + 0.002, end - 0.025), (u + 0.006, end - 0.012), (u + 0.005, end - 0.004)])
+        art.put(layer, art.mask_of(fixtures), mix(p["wall_light"], p["gold"], 0.28))
+        flames = art.mask_of(flame)
+        art.glow(layer, art.blur(flames, 12), p["fire"], 0.35)
+        art.put(layer, flames, p["fire_hot"], 0.87)
+        absent, pen = art.drawing()
+        rng = art.rand("far fracture")
+        for u, v, ln, w, angle in ((0.08, 0.10, 0.26, 0.042, 84),
+                                   (0.53, 0.10, 0.25, 0.033, 111),
+                                   (0.93, 0.16, 0.21, 0.031, 72)):
+            _fracture_growth(pen, rng, u, v, ln, w, angle)
+        _void(art, layer, absent, {**p, "void_edge": (115, 115, 115)})
+        haze(art, layer, p["air"], 0.12, 0.76)
+        return layer
+    if layer_key == "near_background":
+        body, pen = art.drawing()
+        ribs, rib_pen = art.drawing()
+        # Wide bays leave the rose visible. Ribbed columns have real capitals
+        # and stepped plinths, with a pointed arch spanning the central bay.
+        columns = (0.09, 0.72, 0.96)
+        for u in columns:
+            pen.poly([(u - 0.039, 0.18), (u + 0.039, 0.18), (u + 0.028, 0.25),
+                      (u + 0.028, 0.70), (u + 0.047, 0.733), (u + 0.047, 0.78),
+                      (u - 0.047, 0.78), (u - 0.047, 0.733), (u - 0.028, 0.70), (u - 0.028, 0.25)])
+            for y, wide in ((0.19, 0.043), (0.222, 0.035), (0.703, 0.036), (0.743, 0.048)):
+                rib_pen.rect(u - wide, y, u + wide, y + 0.009)
+            for dx in (-0.017, 0, 0.017):
+                rib_pen.line([(u + dx, 0.258), (u + dx, 0.697)], 0.0030)
+        for a, b in zip(columns, columns[1:]):
+            _arch_frame(pen, (a + b) / 2, 0.045, 0.24, (b - a) * 0.50, 0.020)
+        pen.rect(0, 0, 1, 0.095)
+        # Broken parapet below the play band, including stepped merlons.
+        pen.rect(0, 0.778, 1, 1)
+        for k in range(19):
+            u = k / 18.0
+            if k in (5, 6, 12):
+                pen.poly([(u - 0.019, 0.78), (u - 0.014, 0.755), (u + 0.003, 0.766), (u + 0.018, 0.78)])
+            else:
+                pen.rect(u - 0.017, 0.745, u + 0.017, 0.78)
+        mask = art.mask_of(body)
+        layer = solid(art, mask, mix(p["wall"], p["black"], 0.65), mix(p["wall"], p["wall_light"], 0.45), 0.20, 0.85, "near stone", 0.055)
+        _masonry(art, layer, mask, "near joints", 0.08, 0.98, 0.052, 0.092, p["black"], 0.31)
+        art.put(layer, art.mask_of(ribs) * mask, mix(p["black"], p["wall_light"], 0.37), 0.85)
+        art.light(layer, art.rim(mask, 0, -0.004, 0.4) * mask, p["fire"], 0.35)
+        # Keep the heraldry, but shade its cloth and reserve the middle of
+        # the frame for the game. The shorter middle pennant is torn away.
+        cloth, cloth_pen = art.drawing()
+        border, border_pen = art.drawing()
+        marks, mark_pen = art.drawing()
+        folds, folds_pen = art.drawing()
+        for u, v1, half in ((0.205, 0.455, 0.038), (0.58, 0.39, 0.031), (0.86, 0.49, 0.030)):
+            _banner(cloth_pen, u, 0.18, v1, half)
+            _banner(border_pen, u, 0.185, v1 - 0.009, half * 0.87)
+            _star(mark_pen, u, 0.18 + (v1 - 0.18) * 0.36, half * 0.52)
+            for dx in (-0.4, 0.35):
+                folds_pen.line(bezier((u + dx * half, 0.18), (u + (dx + 0.13) * half, 0.26),
+                                      (u + (dx - 0.1) * half, v1 - 0.04), (u + dx * half, v1), n=16), 0.004)
+        cm = art.mask_of(cloth)
+        art.put(layer, cm, p["banner_dark"])
+        art.put(layer, art.mask_of(border) * cm, p["banner"])
+        art.put(layer, cm * art.rim(cm, 0.0025, 0), scale(p["gold"], 0.76), 0.8)
+        art.put(layer, cm * art.rim(cm, -0.0025, 0), scale(p["gold"], 0.76), 0.8)
+        art.shade(layer, art.mask_of(folds, blur=1.4) * cm, 0.38)
+        art.put(layer, art.mask_of(marks) * cm, scale(p["gold"], 0.84))
+        absent, pen = art.drawing()
+        rng = art.rand("near fracture")
+        _fracture_growth(pen, rng, 0.71, 0.10, 0.38, 0.058, 93)
+        _fracture_growth(pen, rng, 0.594, 0.315, 0.10, 0.021, 75)
+        _fracture_growth(pen, rng, 0.11, 0.20, 0.22, 0.032, 105)
+        for u, v, s, turn in ((0.736, 0.51, 0.026, 98), (0.671, 0.46, 0.022, 127), (0.58, 0.428, 0.018, 85)):
+            _shard(pen, rng, u, v, s, turn)
+        _void(art, layer, absent, p, 0.00125)
+        haze(art, layer, p["wall"], 0.10, 0.78)
+        return layer
+    layer = art.blank()
+    art.put(layer, fog(art, "heat", 0.80, 0.15), p["fire"], 0.17)
+    art.put(layer, fog(art, "vault dark", 0.21, 0.14), p["black"], 0.28)
+    vignette(art, layer, p["black"], 0.32)
+    return layer
+
+
+# ---------------------------------------------------------------------------
+# The void: the dungeon of Mary-O's land that the void ate
+# ---------------------------------------------------------------------------
+
+# A distant contour is grey, not the white edge of a playable creature.
+# The palette is achromatic, including the air and interior surface tones.
+VOID = {
+    "black": (3, 3, 3),
+    "space": (17, 17, 17),
+    "body": (6, 6, 6),
+    "far_edge": (105, 105, 105),
+    "near_edge": (144, 144, 144),
+    "speck": (143, 143, 143),
+    "mist": (38, 38, 38),
+}
 
 
 def _dead_star(pen: Pen, crack_pen: Pen, u: float, v: float, r: float, turn: float, crack: float) -> None:
-    """A star that went out: its body, and a crack across it (`crack_pen`)
-    that the edge of the void goes along."""
-    pen.poly([polar(u, v, r if k % 2 == 0 else r * 0.44, -90.0 + turn + k * 36.0) for k in range(10)])
-    a = polar(u, v, r * 1.1, crack)
-    b = polar(u, v, r * 1.1, crack + 180.0)
-    mid = polar(u, v, r * 0.18, crack + 90.0)
-    crack_pen.line([a, mid, b], r * 0.06)
+    """An extinguished star, fractured all the way across its body."""
+    pen.poly([polar(u, v, r if k % 2 == 0 else r * 0.44, -90 + turn + k * 36) for k in range(10)])
+    # A fault with a small offset, rather than a line through the centre.
+    a = polar(u, v, r * 1.15, crack)
+    b = polar(u, v, r * 1.15, crack + 180)
+    mid = polar(u, v, r * 0.24, crack + 90)
+    kink = polar(u, v, r * 0.20, crack - 90)
+    crack_pen.line([a, mid, kink, b], r * 0.047)
 
 
-def _outlined(art: Art, layer: np.ndarray, body: np.ndarray, edge_colour, width: float, crack: np.ndarray | None = None) -> None:
-    """Paint the mask `body` as a thing of the void: black, with an edge of
-    `edge_colour` all round it, and along `crack` (a mask cut out of it)."""
-    grown = np.clip(art.blur(body, width * 1000.0) * 3.0, 0.0, 1.0)
+def _ruin_fragment(body: Pen, holes: Pen, seams: Pen, kind: str,
+                   u: float, v: float, size: float, turn: float) -> None:
+    """A detached orthographic piece of the castle.
+
+    Local coordinates are scaled and turned together. Windows are actual
+    holes in the silhouette; stone joints and the cornice stay on the body.
+    The pieces have broken edges, not a single radial fracture pattern.
+    """
+    def poly(pen, pts):
+        pen.poly(_turned(pts, u, v, turn, size))
+
+    def line(pen, pts, width=0.008):
+        pen.line(_turned(pts, u, v, turn, size), width * size)
+
+    if kind == "tower":
+        # Octagonal-looking roof in side elevation, narrow lancet openings,
+        # then a break through the lowest masonry course.
+        poly(body, [(-0.19, -0.43), (-0.27, -0.43), (-0.22, -0.50), (-0.035, -0.97),
+                    (0.04, -0.85), (0.18, -0.51), (0.28, -0.43), (0.19, -0.43),
+                    (0.19, 0.36), (0.08, 0.31), (0.035, 0.48), (-0.05, 0.39),
+                    (-0.19, 0.49)])
+        for top in (-0.32, 0.04):
+            poly(holes, _lancet(0, top, top + 0.23, 0.073))
+        for y in (-0.44, -0.38, -0.02, 0.31):
+            line(seams, [(-0.19, y), (0.19, y)])
+        for j, y in enumerate((-0.29, -0.19, -0.09, 0.10, 0.20)):
+            line(seams, [(-0.19, y), (0.19, y)], 0.004)
+            x = (-0.12, 0.12)[j % 2]
+            line(seams, [(x, y), (x, y + 0.10)], 0.005)
+        for x in (-0.10, 0.09):
+            line(seams, [(-0.03, -0.90), (x, -0.47)], 0.004)
+        line(seams, [(0.19, 0.09), (0.12, 0.16), (0.16, 0.25), (0.08, 0.31)], 0.013)
+    elif kind == "arcade":
+        # A suspended piece of a bridge, with two broken arches, a parapet
+        # and an irregular underside where its adjoining pier broke away.
+        poly(body, [(-0.60, -0.27), (-0.44, -0.30), (-0.41, -0.44), (-0.27, -0.44),
+                    (-0.27, -0.32), (-0.10, -0.32), (-0.10, -0.45), (0.04, -0.45),
+                    (0.04, -0.32), (0.21, -0.32), (0.21, -0.44), (0.33, -0.44),
+                    (0.33, -0.32), (0.48, -0.32), (0.61, -0.16), (0.53, -0.04),
+                    (0.59, 0.10), (0.46, 0.16), (0.36, 0.37), (0.19, 0.27),
+                    (0.12, 0.43), (-0.05, 0.32), (-0.19, 0.40), (-0.36, 0.28),
+                    (-0.44, 0.39), (-0.58, 0.24)])
+        for cx in (-0.29, 0.21):
+            poly(holes, _lancet(cx, -0.15, 0.55, 0.17))
+            line(seams, _lancet(cx, -0.20, 0.38, 0.205), 0.008)
+        for j, y in enumerate((-0.31, -0.24, -0.08, 0.09, 0.26)):
+            line(seams, [(-0.63, y), (0.61, y)], 0.007 if j < 2 else 0.004)
+            for x in np.arange(-0.6 + 0.10 * (j % 2), 0.61, 0.20):
+                line(seams, [(x, y), (x, y + 0.12)], 0.005)
+        line(seams, [(0.49, -0.27), (0.42, -0.14), (0.53, -0.04), (0.45, 0.10)], 0.014)
+    elif kind == "keep":
+        # The recognisable central keep with a torn roof and a rose window.
+        poly(body, [(-0.46, 0.39), (-0.47, -0.10), (-0.55, -0.10), (-0.40, -0.40),
+                    (-0.32, -0.25), (-0.26, -0.26), (-0.26, -0.57),
+                    (-0.34, -0.57), (-0.03, -0.99), (0.05, -0.81),
+                    (0.01, -0.72), (0.12, -0.66), (0.18, -0.57), (0.25, -0.57),
+                    (0.25, -0.23), (0.39, -0.23), (0.39, -0.39), (0.49, -0.20),
+                    (0.47, 0.12), (0.34, 0.19), (0.27, 0.39), (0.12, 0.31),
+                    (0.02, 0.51), (-0.17, 0.34), (-0.27, 0.44)])
+        # The former rose window is hollow, with three surviving tracery ribs.
+        ring = [polar(0, -0.13, 0.147, i * 360 / 48) for i in range(48)]
+        poly(holes, ring)
+        for angle in (14, 86, 230):
+            rib = [polar(0, -0.13, 0.145, angle),
+                   polar(0, -0.13, 0.088, angle - 10),
+                   polar(0, -0.13, 0.037, angle - 20)]
+            holes.line(_turned(rib, u, v, turn, size), 0.015 * size, 0)
+        line(seams, [polar(0, -0.13, 0.184, i * 360 / 48) for i in range(49)], 0.007)
+        for cx in (-0.35, 0.35):
+            poly(holes, _lancet(cx, -0.16, 0.12, 0.063))
+        poly(holes, _lancet(0, 0.10, 0.58, 0.12))
+        for y in (-0.57, -0.51, -0.26, 0.035, 0.17, 0.29):
+            line(seams, [(-0.5, y), (0.48, y)], 0.006)
+        for x in (-0.25, 0.25):
+            line(seams, [(x, -0.50), (x, 0.35)], 0.009)
+        line(seams, [(-0.19, -0.71), (-0.08, -0.62), (-0.15, -0.46), (-0.05, -0.33), (0.01, -0.28)], 0.013)
+        line(seams, [(0.47, 0.11), (0.29, 0.12), (0.25, 0.22), (0.12, 0.31)], 0.012)
+    elif kind == "column":
+        poly(body, [(-0.23, 0.60), (-0.23, 0.47), (-0.16, 0.40), (-0.13, -0.38),
+                    (-0.17, -0.49), (-0.08, -0.57), (-0.02, -0.48), (0.07, -0.64),
+                    (0.16, -0.56), (0.16, 0.40), (0.24, 0.47), (0.24, 0.60)])
+        for x in (-0.09, 0.0, 0.09):
+            line(seams, [(x, -0.43), (x, 0.39)], 0.014)
+        for y in (0.43, 0.51, 0.57):
+            line(seams, [(-0.24, y), (0.24, y)], 0.012)
+        line(seams, [(-0.14, -0.12), (0.01, -0.05), (-0.04, 0.07), (0.16, 0.18)], 0.013)
+
+
+def _outlined(art: Art, layer: np.ndarray, body: np.ndarray, edge_colour,
+              width: float, crack: np.ndarray | None = None,
+              seams: np.ndarray | None = None) -> None:
+    """Black material with a continuous grey edge around its true silhouette.
+
+    Voids within ruins show the layer behind them. Internal masonry lines
+    have much less contrast than the outside edge or a foreground creature.
+    """
+    if crack is not None:
+        body = body * (1.0 - crack)
+    grown = np.clip(art.blur(body, width * 1000.0) * 2.8, 0.0, 1.0)
     art.put(layer, grown, edge_colour)
-    art.put(layer, body if crack is None else body * (1.0 - crack), VOID["body"])
+    art.put(layer, body, VOID["body"])
+    if seams is not None:
+        art.put(layer, seams * body, scale(edge_colour, 0.48), 0.86)
+
+
+def _fold_trace(pen: Pen, u: float, v: float, ru: float, rv: float,
+                phase: float, start: float, end: float, width: float, value: int) -> None:
+    """An open, warped arc, not a complete ring. Nested traces describe the
+    negative-space basin around the heart without a luminous portal rim."""
+    n = max(12, int((end - start) * 0.65))
+    pts = []
+    for i in range(n + 1):
+        a = math.radians(start + (end - start) * i / n)
+        ripple = 1.0 + 0.07 * math.sin(3 * a + phase) + 0.035 * math.cos(5 * a - phase)
+        x = ru * math.cos(a) * ripple
+        y = rv * math.sin(a) * ripple
+        pts.append((u + x + 0.21 * y, v + y - 0.13 * x))
+    pen.line(pts, width, value)
 
 
 def void(layer_key: str, art: Art) -> np.ndarray:
     p = VOID
     if layer_key == "sky":
-        # Black space, a little less dark at the height of the play, with
-        # far white specks that are not out yet.
-        layer = art.opaque(art.ramp([(0.0, p["black"]), (0.45, p["space"]), (0.62, p["space"]), (1.0, p["black"])]))
-        art.shade(layer, smoothstep(0.45, 0.85, art.noise("deep", cells=3.0, octaves=4, stretch=2.0)), 0.45)
-        stars(art, layer, 220, scale(p["speck"], 0.7), v_max=1.0, tag="specks")
-        # Broken rings about the heart of the void, far back: what is left
-        # of a thing goes round it before it goes in.
-        rng = art.rand("rings")
-        rings, ring_pen = art.drawing()
-        for r in (0.10, 0.17, 0.25, 0.34, 0.44, 0.56):
-            a = rng.uniform(0.0, 360.0)
-            end = a + 340.0
-            while a < end:
-                length = min(rng.uniform(20.0, 70.0), end - a)
-                ring_pen.arc(0.5, 0.47, r, a, a + length, 0.0012)
-                a += length + rng.uniform(8.0, 40.0)
-        art.light(layer, art.mask_of(rings, blur=0.6), p["far_edge"], 0.38)
-        # Stars that went out: far, so their edge is a dim grey. The large one
-        # is high, over the band of the play.
-        body, pen = art.drawing()
+        # A field of nearly black air, with the traces of a distorted space
+        # wrapping around an off-centre region of absence. No coloured glow.
+        layer = art.opaque(art.ramp([(0, p["black"]), (0.28, p["space"]),
+            (0.60, p["space"]), (0.82, (8, 8, 8)), (1, p["black"])]))
+        density = art.noise("far folds", cells=4.0, octaves=4, stretch=1.7)
+        art.light(layer, smoothstep(0.27, 0.82, density) * art.band(0.49, 0.49, 1.4), (31, 31, 31), 0.60)
+        heart = (0.65, 0.45)
+        # Broader folds fade into the field on the outside of the basin.
+        # The thin traces below articulate their borders, not a portal rim.
+        folds, fold_pen = art.drawing()
+        for ru, rv, phase, a, b, width in (
+            (0.46, 0.275, 0.9, 124, 246, 0.028),
+            (0.56, 0.38, 1.3, 255, 366, 0.020),
+            (0.64, 0.46, 2.0, 30, 155, 0.035),
+        ):
+            _fold_trace(fold_pen, *heart, ru, rv, phase, a, b, width, 180)
+        art.light(layer, art.mask_of(folds, blur=12.0) * (0.5 + 0.5 * density), (34, 34, 34), 0.50)
+        art.shade(layer, art.spot(*heart, 0.36, 1.45, squash=1.45), 0.86)
+        traces, pen = art.drawing()
+        for i, r in enumerate((0.18, 0.24, 0.315, 0.405, 0.52, 0.67)):
+            phase = 0.35 + 0.40 * i
+            for a, b in ((14 + i * 8, 106 + i * 5), (137 + i * 7, 223 - i * 3), (251 - i * 4, 338 + i * 2)):
+                _fold_trace(pen, *heart, r * 1.16, r * 0.69, phase, a, b, 0.0010 + i * 0.00022, 160 - 12 * i)
+        mask = art.mask_of(traces)
+        art.light(layer, art.blur(mask, 5.0), (46, 46, 46), 0.62)
+        art.light(layer, mask, (54, 54, 54), 0.55)
+        # A few extinguished stars recall the land that was here. Keep the
+        # little points of light rare, and the stars themselves dim and hollow.
+        stars(art, layer, 135, (103, 103, 103), v_max=1.0, tag="remaining specks")
+        body, body_pen = art.drawing()
         crack, crack_pen = art.drawing()
-        for u, v, r, turn, cut in ((0.66, 0.30, 0.070, 10.0, 30.0), (0.17, 0.36, 0.040, -14.0, 110.0), (0.90, 0.62, 0.028, 22.0, 70.0)):
-            _dead_star(pen, crack_pen, u, v, r, turn, cut)
-        _outlined(art, layer, art.mask_of(body), mix(p["far_edge"], p["space"], 0.25), 0.0014, art.mask_of(crack))
-        art.grain(layer, "grain")
+        for u, v, r, turn, cut in ((0.26, 0.255, 0.055, 18, 70),
+                                    (0.82, 0.275, 0.043, -19, 113),
+                                    (0.38, 0.775, 0.034, 22, 40)):
+            _dead_star(body_pen, crack_pen, u, v, r, turn, cut)
+        _outlined(art, layer, art.mask_of(body), (58, 58, 58), 0.0011, art.mask_of(crack))
+        art.grain(layer, "grain", amount=0.9)
         return layer
     if layer_key == "far_backplate":
-        # The castle of the land in pieces, drawn in a grey line, that drift
-        # out from where it stood; small splinters of it go further.
-        rng = art.rand("far pieces")
-        castle = _broken_castle(art, rng, 0.52, 0.60, 0.12, 7, 0.032)
+        # Distinct pieces of the same castle, separated by broad gaps. The
+        # keep is off-centre; the left tower and broken bridge frame the play.
         body, pen = art.drawing()
-        for _ in range(18):
-            u, v = rng.random(), rng.uniform(0.24, 0.76)
-            _shard(pen, rng, u, v, rng.uniform(0.03, 0.06), rng.uniform(0.0, 360.0))
+        holes, hole_pen = art.drawing()
+        seams, seam_pen = art.drawing()
+        for kind, u, v, size, turn in (
+            ("tower", 0.19, 0.55, 0.14, -17),
+            ("arcade", 0.34, 0.73, 0.195, 8),
+            ("keep", 0.615, 0.555, 0.19, 12),
+            ("tower", 0.790, 0.51, 0.106, 30),
+            ("arcade", 0.88, 0.705, 0.115, -24),
+            ("column", 0.46, 0.28, 0.115, -58),
+        ):
+            _ruin_fragment(pen, hole_pen, seam_pen, kind, u, v, size, turn)
+        rng = art.rand("far debris")
+        for u, v, size, turn in ((0.17, 0.43, 0.040, 124), (0.30, 0.49, 0.027, 55),
+                                  (0.50, 0.61, 0.030, -10), (0.72, 0.31, 0.042, 148),
+                                  (0.85, 0.58, 0.025, 70), (0.67, 0.75, 0.032, 10),
+                                  (0.40, 0.39, 0.020, 140)):
+            _shard(pen, rng, u, v, size, turn)
         layer = art.blank()
-        _outlined(art, layer, np.maximum(art.mask_of(body), castle), p["far_edge"], 0.0018)
+        _outlined(art, layer, art.mask_of(body), p["far_edge"], 0.0016,
+                  art.mask_of(holes), art.mask_of(seams))
         return layer
     if layer_key == "near_background":
-        # Near, lighter edges. Nothing is in the band of the play: the
-        # splinters of the void hang from above the view and pieces of the
-        # castle come up from below it, and a black thing with a white edge in
-        # the play is an enemy.
-        rng = art.rand("near pieces")
+        # Frame the upper and lower margins with much larger ruins. All the
+        # brighter contours are outside the normal central gameplay band.
         body, pen = art.drawing()
-        crack, crack_pen = art.drawing()
-        for u in (0.05, 0.27, 0.49, 0.74, 0.93):
-            for _ in range(4):
-                _shard(pen, rng, u + rng.uniform(-0.035, 0.035), rng.uniform(-0.01, 0.04), rng.uniform(0.10, 0.26), 90.0)
-        # Columns that broke: a head on a shaft with no top, from below.
-        for u, top, turn in ((0.14, 0.78, -4.0), (0.40, 0.84, 6.0), (0.62, 0.76, -8.0), (0.86, 0.82, 3.0)):
-            shaft = [(-0.028, 0.40), (-0.028, 0.0)] + _broken_foot(rng, -0.028, 0.028, 0.0, -0.03, 3)[::-1] + [(0.028, 0.40)]
-            pen.poly(_turned(shaft, u, top, turn))
-            pen.poly(_turned([(-0.044, 0.40), (-0.044, 0.425), (0.044, 0.425), (0.044, 0.40)], u, top, turn))
-            crack_pen.line(_turned([(-0.02, 0.10), (0.004, 0.16), (-0.008, 0.22), (0.016, 0.30)], u, top, turn), 0.0016)
-        # A dead star that fell, low in the view, cut by the bottom.
-        _dead_star(pen, crack_pen, 0.53, 0.93, 0.09, 16.0, 60.0)
+        holes, hole_pen = art.drawing()
+        seams, seam_pen = art.drawing()
+        for kind, u, v, size, turn in (
+            ("arcade", 0.17, 0.20, 0.34, 172),
+            ("column", 0.12, 0.78, 0.36, -17),
+            ("column", 0.87, 0.77, 0.31, 22),
+            ("arcade", 0.68, 0.93, 0.38, -9),
+            ("column", 0.83, 0.12, 0.34, 160),
+        ):
+            _ruin_fragment(pen, hole_pen, seam_pen, kind, u, v, size, turn)
+        rng = art.rand("near fractures")
+        # Connected growth along the top of the frame, tapering down into
+        # empty space. The middle is deliberately free of bright splinters.
+        for u, v, ln, w, turn in ((0.27, -0.04, 0.28, 0.071, 68),
+                                   (0.61, -0.045, 0.25, 0.060, 109),
+                                   (0.96, 0.0, 0.24, 0.05, 103)):
+            _fracture_growth(pen, rng, u, v, ln, w, turn)
+        for u, v, s, turn in ((0.31, 0.235, 0.045, 55), (0.77, 0.26, 0.042, 123),
+                               (0.28, 0.79, 0.036, -45), (0.90, 0.64, 0.049, 22)):
+            _shard(pen, rng, u, v, s, turn)
+        _dead_star(pen, hole_pen, 0.44, 0.89, 0.082, 16, 63)
         layer = art.blank()
-        _outlined(art, layer, art.mask_of(body), p["near_edge"], 0.0016, art.mask_of(crack))
+        _outlined(art, layer, art.mask_of(body), p["near_edge"], 0.00135,
+                  art.mask_of(holes), art.mask_of(seams))
+        # Near edge highlights diminish before they reach the middle of
+        # the screen, even if a tall camera sees more of the panel.
+        art.shade(layer, art.band(0.5, 0.30, 1.6), 0.30)
         return layer
     layer = art.blank()
-    # A low grey mist, the dark at each side, and a few slow specks.
-    art.put(layer, fog(art, "low mist", 0.78, 0.14), p["mist"], 0.30)
-    vignette(art, layer, p["black"], 0.50)
-    art.put(layer, motes(art, "specks", 40, 0.20, 0.80, 0.0008, 0.0018), p["speck"], 0.55)
+    art.put(layer, fog(art, "low mist", 0.80, 0.19, cells=3.5), p["mist"], 0.24)
+    art.put(layer, fog(art, "upper mist", 0.18, 0.13, cells=4.0), p["mist"], 0.15)
+    vignette(art, layer, p["black"], 0.32)
+    art.put(layer, motes(art, "specks", 23, 0.16, 0.84, 0.0006, 0.0013), p["speck"], 0.32)
     return layer
