@@ -6,6 +6,7 @@ held_item: hammer
 variant: bruiser_heavy
 animations:
 - idle
+- idle_look_up
 - walk
 - run
 - slash

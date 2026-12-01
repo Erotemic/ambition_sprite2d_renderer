@@ -273,9 +273,11 @@ class SideGoblinGenerator(CharacterGenerator):
 
     def pose_at(self, animation: str, t: float) -> GoblinPose:
         """The goblin's pose at clip time ``t`` (``_goblin_moves``)."""
+        if animation == "idle_look_up":
+            return GoblinPose.from_moves(MOVES.look_up(t, self._idle_reference()))
         return GoblinPose.from_moves(MOVES.pose(animation, t))
 
-    def _turn_home(self) -> MOVES.Pose:
+    def _idle_reference(self) -> MOVES.Pose:
         return MOVES.idle(0.)
 
     def _limb_chain(self, root: Point, upper: float, lower: float, a1: float, a2: float) -> Tuple[Point, Point]:
@@ -1100,7 +1102,7 @@ class SideGoblinGenerator(CharacterGenerator):
             frame_index = frame_count - 1 - frame_index
         if paired_turn:
             offset = round(2 * turn_anchor_x - size[0])
-            home = self._turn_home()
+            home = self._idle_reference()
             opposite_profile = frame_index == 0
             if frame_index in (0, frame_count - 1):
                 pose = GoblinPose.from_moves(home)
@@ -1239,7 +1241,7 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
     def pose_at(self, animation, t):
         from . import _goblin_enemy_motion as enemy
         if animation == "turnaround":
-            return GoblinPose.from_moves(MOVES.turnaround(t, self._turn_home()))
+            return GoblinPose.from_moves(MOVES.turnaround(t, self._idle_reference()))
         if animation == "attack_side":
             return GoblinPose.from_moves(self._attack(t))
         if animation in self._movement_attacks:
@@ -1260,7 +1262,7 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
             return GoblinPose.from_moves(enemy.notice(t, self.heavy, self.spear))
         return super().pose_at(animation, t)
 
-    def _turn_home(self) -> MOVES.Pose:
+    def _idle_reference(self) -> MOVES.Pose:
         from . import _goblin_enemy_motion as enemy
         return enemy.idle(0., self.heavy, self.spear)
 

@@ -6,6 +6,7 @@ held_item: spear
 variant: forest_spear_scout
 animations:
 - idle
+- idle_look_up
 - walk
 - run
 - slash

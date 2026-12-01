@@ -465,6 +465,15 @@ MOVES: Dict[str, Callable[[float], Pose]] = {}
 _FRAMES: Dict[str, int] = {name: n for name, n, _ms in GOBLIN_ROWS}
 
 
+def look_up(t: float, home: Pose | None = None) -> Pose:
+    pose = idle(0.) if home is None else dict(home)
+    pose["head"] -= 22. * EASES["io"](t)
+    return pose
+
+
+MOVES["idle_look_up"] = look_up
+
+
 def _snap(name: str, keys: Sequence[Key]) -> List[Key]:
     """Each key moved onto the nearest drawn frame (frame ``i`` of ``n`` is at
     ``i / (n - 1)``), keeping them in order, so a contact pose is drawn, not
@@ -868,6 +877,28 @@ _move("wall_tech", [
     (0.6, {"fx__flash": 0.2}),
     (1.0, {**AIR, "fx__flash": 0.0}),
 ], base=AIR)
+
+# The body faces away from the wall. The free hand reaches back to the wall.
+WALL_BRACE = S(x=-2., by=4., tilt=-6., spine=-2., nu=42., nl=4., wa=-30.,
+               fu=152., fl=213., nleg=g(-7., 13.), fleg=g(-16., 7.), head=-8.)
+_move("wall_land", [
+    (0., {"by": 1., "head": -12.}),
+    (.25, {"by": 9., "head": 4., "squint": .5}),
+    (1., WALL_BRACE),
+], base=WALL_BRACE)
+_move("wall_grab", [(0., WALL_BRACE)], base=WALL_BRACE)
+
+# The body faces the wall during a climb. The free hand pulls as the feet step.
+WALL_REACH = S(x=13., by=6., hx=-4., tilt=4., nu=100., nl=75., wa=145.,
+               fu=-27., fl=-34., nleg=g(14., 18.), fleg=g(23., 29.),
+               nheel=-24., fheel=-68., head=-15.)
+MOVES["wall_climb"] = keyed([
+    (0., WALL_REACH),
+    (.5, {"by": 3., "fu": -39., "fl": 1., "nleg": g(22., 29.), "fleg": g(13., 18.),
+          "nheel": -68., "fheel": -24.}),
+    (1., WALL_REACH),
+], WALL_REACH)
+
 _move("wall_jump", [
     (0.0, {**AIR, "x": 8.0, "spin": -10.0, "nleg": a(-30.0, 30.0), "fleg": a(-10.0, 20.0)}),
     (0.25, {"x": 10.0, "spin": -20.0, "nleg": a(-10.0, -20.0), "fleg": a(0.0, -10.0), "fx__dust": 1.0, "ease": "out"}),

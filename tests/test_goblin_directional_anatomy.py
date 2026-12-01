@@ -1,6 +1,6 @@
 """The shared local parts, attachment landmarks, and runtime turn rows agree."""
 from pathlib import Path
-from math import dist
+from math import dist, radians
 import pytest
 from PIL import Image, ImageChops
 from ambition_sprite2d_renderer.authoring import rigdoc, shape_rig
@@ -130,6 +130,69 @@ def test_turn_row_publishes_parts(target,cfg):
     # Both feet settle before the body finishes turning into its profile.
     assert foot_pivots(draws[-2]) == foot_pivots(draws[-1])
     assert foot_pivots(opposite_draws[0]) == foot_pivots(opposite_draws[1])
+
+
+@pytest.mark.parametrize('cfg,gen', [
+    ('goblin.yaml', SideGoblinGenerator()),
+    ('goblin_forest_spear.yaml', GoblinEnemyGenerator(spear=True)),
+])
+def test_look_rows_pitch_the_head_in_both_facings(cfg, gen):
+    job = CharacterJob.load(CONFIG/cfg)
+    spec = gen.sample_spec(job)
+    size = (job.render.frame_width, job.render.frame_height)
+    gen.publishes_alternate_facing = True
+    publication = gen.publication_rows(['idle', 'idle_look_up'])
+    draw, _ = gen.sheet_frames(spec, job, size, publication)
+    rows = [(name, clip['frames'], clip['duration_ms'])
+            for name, clip in publication.animations.items()]
+    book = build_rig_flipbook(gen.name, rows, lambda name, i, count: draw(name, i),
+                              None, gen._figure(spec, 1.)[1], size, (), paint=False)
+
+    for suffix, direction in [('', -1.), ('~mirrored', 1.)]:
+        rest = book.clips['idle'+suffix][1][0]
+        first, *_, last = book.clips['idle_look_up'+suffix][1]
+        assert rest == first
+        start_head = next(part for part in first if part.track == 'head')
+        end_head = next(part for part in last if part.track == 'head')
+        assert start_head.at == end_head.at
+        assert end_head.rotation - start_head.rotation == pytest.approx(radians(direction * 22.))
+        head_and_neck = {'head', 'near_ear', 'far_ear', 'neck', 'neck_ink'}
+        assert [part for part in first if part.track not in head_and_neck] == [
+            part for part in last if part.track not in head_and_neck]
+
+
+def test_wall_land_keeps_its_brace_into_wall_grab():
+    gen = SideGoblinGenerator()
+    job = CharacterJob.load(CONFIG/'goblin.yaml')
+    spec = gen.sample_spec(job)
+    size = (job.render.frame_width, job.render.frame_height)
+    gen.publishes_alternate_facing = True
+    publication = gen.publication_rows(['idle', 'wall_land', 'wall_grab'])
+    draw, _ = gen.sheet_frames(spec, job, size, publication)
+    rows = [(name, clip['frames'], clip['duration_ms'])
+            for name, clip in publication.animations.items()]
+    book = build_rig_flipbook(gen.name, rows, lambda name, i, count: draw(name, i),
+                              None, gen._figure(spec, 1.)[1], size, (), paint=False)
+
+    for suffix in ('', '~mirrored'):
+        landing = book.clips['wall_land'+suffix][1]
+        brace = book.clips['wall_grab'+suffix][1][0]
+        assert landing[-1] == brace
+        brace_by_track = {part.track: part for part in brace}
+        for frame in landing:
+            by_track = {part.track: part for part in frame}
+            assert by_track['left_hand'].at[0] == brace_by_track['left_hand'].at[0]
+            assert by_track['left_foot'].at == brace_by_track['left_foot'].at
+            assert by_track['right_hand'].at == by_track['weapon'].at
+
+    for i in range(25):
+        pose = gen.pose_at('wall_climb', i / 24)
+        layout = gen._layout(spec, pose, 1.)
+        assert layout['far_arm'][2][0] > layout['body'][0]
+        for side in ('near', 'far'):
+            hip, knee, ankle, _ = layout[side+'_leg']
+            assert dist(hip, knee) == pytest.approx(spec.leg_upper * layout['Sk'], abs=.002)
+            assert dist(knee, ankle) == pytest.approx(spec.leg_lower * layout['Sk'], abs=.002)
 
 
 def test_turn_keeps_one_foot_in_place_through_each_step():
