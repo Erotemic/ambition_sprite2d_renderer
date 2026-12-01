@@ -18,6 +18,18 @@ and 872, each 48 wide); a closet's floor (y 256).
   (x 1000, 96 wide, 88 tall): the look of a `LockWall` that opens for a
   winner. The prize chest (the game's) stands in it.
 
+- `math_show_stage`: the ballroom as one game-show stage, 1600 by 912
+  (`hotel_ballroom`): three alcoves in the back wall, each lit from above,
+  side curtains, footlights and the odds board. The fight with A NEW CAR is
+  on this stage.
+- `math_show_panel_1` .. `_3`: the numbered door panel of an alcove (300 by
+  210). It is drawn in front of the cast, and it rolls up behind the header
+  (`set_piece.slide`) to show what is behind it.
+- `math_show_header_1` .. `_3`: the alcove's header, drawn in front of the
+  panel, with the number. The raised panel is behind it.
+- `math_show_lights`: the lit bulbs round an alcove, which flash for a win
+  (`set_piece.blink`).
+
 Animations: ``idle``, 1 frame each. No drop shadows.
 """
 
@@ -333,6 +345,190 @@ def prize_case(c, k):
     _paint_opaque(c,draw)
 
 
+# ---- The stage (`make_specs.py` `hotel_ballroom`) --------------------------
+#: The stage room: its width, floor and ceiling; the alcoves' centres, their
+#: half width, and their top. A panel fills an opening; a header hangs over
+#: it from HEADER_TOP and hides the raised panel.
+STAGE_W, STAGE_FLOOR = 1600, 848
+ALCOVES = (560, 900, 1240)
+ALCOVE_HALF, ALCOVE_TOP = 150, 638
+HEADER_TOP, HEADER_HALF = 400, 160
+HEADER_BOTTOM = 652
+LIGHTS_HALF = 166
+STAGE_CASE = (1450, STAGE_FLOOR - 88, 1546, STAGE_FLOOR)
+ACCENTS = ((58, 102, 119), (113, 48, 65), (94, 103, 70))
+
+
+def stage(c, k):
+    """The ballroom as one game-show stage: a back wall with three alcoves."""
+    del k
+    g = STAGE_FLOOR
+    wall = c.mask(box(16, CEILING, STAGE_W - 16, g))
+    c.paint(wall, c.ramp([(CEILING, (32, 27, 42)), (360, (62, 43, 53)), (g, (48, 31, 40))]))
+
+    def draw(p):
+        # Wall pilasters either side of the alcoves.
+        for x in (300, STAGE_W - 300):
+            p.rect(x - 7, 130, x + 7, g - 10, (52, 31, 41))
+            p.rect(x - 5, 134, x - 3, g - 12, (119, 80, 54))
+        # The side curtains, drawn back and tied.
+        left = [(CEILING, 16, 300), (120, 16, 258), (220, 16, 200), (330, 16, 150),
+                (380, 16, 140), (430, 16, 152), (560, 16, 176), (g - 1, 16, 226)]
+        right = [(y, STAGE_W - b, STAGE_W - a) for y, a, b in left]
+        _velvet(p, left, SHOW_RED, tie=(380, 16, 140, 1), folds=13)
+        _velvet(p, right, SHOW_RED, tie=(380, STAGE_W - 140, STAGE_W - 16, -1), folds=13)
+        for x in (26, STAGE_W - 46):
+            p.rect(x, 80, x + 20, g, (88, 42, 40))
+            _metal_strip(p, x + 3, 83, x + 9, g - 15, True)
+            _metal_strip(p, x + 12, 83, x + 17, g - 15, True)
+        # The proscenium's valance and its bulbs.
+        p.rect(16, CEILING, STAGE_W - 16, CEILING + 70, SHOW_INK)
+        _metal_strip(p, 16, CEILING + 2, STAGE_W - 16, CEILING + 11)
+        p.rect(16, CEILING + 12, STAGE_W - 16, CEILING + 58, (112, 23, 39))
+        for x in range(44, STAGE_W - 20, 64):
+            p.ellipse(x, CEILING + 57, 34, 17, (97, 20, 37))
+            p.ellipse(x, CEILING + 52, 31, 15, (159, 39, 57))
+            p.line([(x - 28, CEILING + 60), (x, CEILING + 66), (x + 28, CEILING + 60)], 1.3, SHOW_GOLD)
+        _metal_strip(p, 16, CEILING + 11, STAGE_W - 16, CEILING + 16)
+        for x in range(47, STAGE_W - 30, 34):
+            _bulb(p, x, CEILING + 7, 2.2)
+        # The infinity crest.
+        cx0, cy0 = STAGE_W / 2, CEILING + 120
+        p.ellipse(cx0, cy0, 78, 36, SHOW_DARK)
+        p.ellipse(cx0, cy0, 73, 32, SHOW_HI)
+        p.ellipse(cx0, cy0, 67, 27, (47, 64, 73))
+        pts = [(cx0 + 36 * math.sin(t), cy0 + 15 * math.sin(t) * math.cos(t) * 2) for t in np.linspace(0, math.tau, 81)]
+        p.line(pts, 3.4, SHOW_HI)
+        # Each alcove: a deep recess, a showroom floor, and a spotlight from
+        # above. What stands in it stands on the stage floor.
+        for n, cx in enumerate(ALCOVES, 1):
+            x0, x1 = cx - ALCOVE_HALF, cx + ALCOVE_HALF
+            p.rect(x0 - 12, ALCOVE_TOP - 4, x1 + 12, g, SHOW_INK)
+            p.rect(x0, ALCOVE_TOP, x1, g, (21, 18, 27))
+            p.poly([(x0, ALCOVE_TOP), (x0 + 22, ALCOVE_TOP + 18), (x0 + 22, g - 20), (x0, g)], (40, 31, 38))
+            p.poly([(x1, ALCOVE_TOP), (x1 - 22, ALCOVE_TOP + 18), (x1 - 22, g - 20), (x1, g)], (34, 27, 34))
+            p.rect(x0 + 22, ALCOVE_TOP + 18, x1 - 22, g - 20, (28, 24, 34))
+            p.poly([(x0, g), (x0 + 22, g - 20), (x1 - 22, g - 20), (x1, g)], (58, 44, 42))
+            for xx in np.linspace(x0 + 30, x1 - 30, 9):
+                p.line([(xx, g - 19), (cx + (xx - cx) * 1.12, g - 1)], .7, (76, 58, 52))
+            p.poly([(cx - 30, ALCOVE_TOP + 18), (cx + 30, ALCOVE_TOP + 18), (cx + 120, g - 20), (cx - 120, g - 20)],
+                   mix((28, 24, 34), (255, 236, 190), .10))
+            p.ellipse(cx, g - 22, 112, 8, mix((58, 44, 42), (255, 236, 190), .14))
+            p.ellipse(cx, ALCOVE_TOP + 22, 14, 5, (255, 226, 150))
+            # The jambs, wood with a brass bead.
+            for xx in (x0 - 12, x1):
+                p.rect(xx, ALCOVE_TOP - 4, xx + 12, g, (88, 42, 40))
+                _metal_strip(p, xx + 4, ALCOVE_TOP, xx + 8, g - 4, True)
+        # The odds board, over the prize case.
+        sx, sy = 1148, 190
+        p.rect(sx - 5, sy - 5, sx + 185, sy + 115, SHOW_INK)
+        _metal_strip(p, sx - 3, sy - 3, sx + 183, sy + 5)
+        _metal_strip(p, sx - 3, sy + 105, sx + 183, sy + 113)
+        p.rect(sx + 6, sy + 6, sx + 174, sy + 104, (27, 40, 48))
+        for row, (fraction, col, num) in enumerate(((1 / 3, (96, 179, 205), 1), (2 / 3, (231, 181, 82), 2))):
+            yy = sy + 30 + 42 * row
+            p.rect(sx + 14, yy - 8, sx + 146, yy + 8, (47, 58, 65))
+            p.rect(sx + 14, yy - 8, sx + 14 + 132 * fraction, yy + 8, col)
+            _number(p, num, sx + 157, yy - 6, 9, SHOW_HI)
+            p.line([(sx + 152, yy), (sx + 162, yy)], .8, SHOW_HI)
+            _number(p, 3, sx + 157, yy + 6, 9, SHOW_HI)
+        # The stage's lip and its footlights.
+        p.rect(16, g - 10, STAGE_W - 16, g, (84, 41, 33))
+        p.rect(16, g - 10, STAGE_W - 16, g - 8, (154, 97, 62))
+        for x in range(330, 1400, 44):
+            p.ellipse(x, g - 5, 7, 4, (63, 37, 33))
+            p.ellipse(x, g - 7, 5.2, 2.7, SHOW_GOLD)
+            p.ellipse(x, g - 7.8, 3.2, 1.6, LAMP)
+    _paint_opaque(c, draw)
+
+
+def panel(n):
+    """Door panel n: a lacquered roller door with the number in a lit disc."""
+    def make(c, k):
+        del k
+        cx = ALCOVES[n - 1]
+        x0, x1, y0, y1 = cx - ALCOVE_HALF, cx + ALCOVE_HALF, ALCOVE_TOP, STAGE_FLOOR
+        accent = ACCENTS[n - 1]
+        c.put(c.mask(box(x0, y0, x1, y1)), accent)
+
+        def draw(p):
+            p.rect(x0, y0, x1, y1, SHOW_INK)
+            p.rect(x0 + 3, y0 + 3, x1 - 3, y1 - 3, accent)
+            # Roller slats: each a lit top edge and a dark seam.
+            for y in np.arange(y0 + 14, y1 - 6, 14):
+                p.rect(x0 + 3, y - 1, x1 - 3, y + 1, scale(accent, .62))
+                p.rect(x0 + 3, y + 1, x1 - 3, y + 2, scale(accent, 1.25))
+            # A gold inset frame and the number disc.
+            p.line([(x0 + 18, y0 + 18), (x1 - 18, y0 + 18), (x1 - 18, y1 - 18), (x0 + 18, y1 - 18), (x0 + 18, y0 + 18)], 2.0, SHOW_GOLD)
+            cy = (y0 + y1) / 2 - 6
+            p.ellipse(cx, cy, 58, 58, SHOW_DARK)
+            p.ellipse(cx, cy, 54, 54, SHOW_HI)
+            p.ellipse(cx, cy, 48, 48, SHOW_INK)
+            p.ring(cx, cy, 46, 1.4, SHOW_GOLD)
+            _number(p, n, cx, cy, 62, (255, 237, 178))
+            for xx in (cx - 84, cx + 84):
+                _bulb(p, xx, cy, 4.0)
+            # The handle bar at the foot.
+            _metal_strip(p, x0 + 30, y1 - 16, x1 - 30, y1 - 9)
+        _paint_opaque(c, draw)
+    return make
+
+
+def header(n):
+    """The header over alcove n: a gold-trimmed lintel, its badge, and the
+    box the raised panel rolls into."""
+    def make(c, k):
+        del k
+        cx = ALCOVES[n - 1]
+        x0, x1, y0, y1 = cx - HEADER_HALF, cx + HEADER_HALF, HEADER_TOP, HEADER_BOTTOM
+        accent = ACCENTS[n - 1]
+        c.put(c.mask(box(x0, y0, x1, y1)), (64, 36, 44))
+
+        def draw(p):
+            p.rect(x0, y0, x1, y1, SHOW_INK)
+            p.rect(x0 + 4, y0 + 4, x1 - 4, y1 - 4, (88, 42, 40))
+            for y in np.arange(y0 + 30, y1 - 40, 24):
+                p.rect(x0 + 10, y, x1 - 10, y + 2, (70, 33, 36))
+            _metal_strip(p, x0, y1 - 18, x1, y1 - 6)
+            _metal_strip(p, x0, y0, x1, y0 + 8)
+            # The badge.
+            by = y0 + 108
+            p.poly([(cx - 70, by + 60), (cx - 70, by - 40), (cx - 46, by - 70), (cx + 46, by - 70), (cx + 70, by - 40), (cx + 70, by + 60)], SHOW_DARK)
+            p.poly([(cx - 64, by + 55), (cx - 64, by - 37), (cx - 43, by - 64), (cx + 43, by - 64), (cx + 64, by - 37), (cx + 64, by + 55)], SHOW_HI)
+            p.poly([(cx - 58, by + 50), (cx - 58, by - 34), (cx - 40, by - 58), (cx + 40, by - 58), (cx + 58, by - 34), (cx + 58, by + 50)], accent)
+            p.ellipse(cx, by, 38, 38, SHOW_INK)
+            p.ring(cx, by, 36, 1.6, SHOW_GOLD)
+            _number(p, n, cx, by, 44, (255, 237, 178))
+            for xx in np.linspace(x0 + 16, x1 - 16, 11):
+                _bulb(p, xx, y1 - 12, 3.0)
+        _paint_opaque(c, draw)
+    return make
+
+
+def lights(c, k):
+    """The lit bulbs of an alcove's frame: a row under its header and a
+    column down each jamb, with their glow. Drawn over the dark bulbs; a win
+    flashes them."""
+    del k
+    cx = ALCOVES[0]
+    x0, x1 = cx - LIGHTS_HALF, cx + LIGHTS_HALF
+    glow = c.mask(lambda p: [p.ellipse(x, y, 9, 9) for x, y in _light_points(cx)])
+    c.put(glow, (255, 214, 120), .35)
+
+    def draw(p):
+        for x, y in _light_points(cx):
+            p.ellipse(x, y, 4.4, 4.4, (255, 205, 96))
+            p.ellipse(x - .6, y - .8, 3.0, 3.0, (255, 246, 200))
+    _paint_opaque(c, draw)
+
+
+def _light_points(cx):
+    pts = [(x, HEADER_BOTTOM - 12) for x in np.linspace(cx - HEADER_HALF + 16, cx + HEADER_HALF - 16, 11)]
+    for y in np.arange(ALCOVE_TOP + 14, STAGE_FLOOR - 6, 22):
+        pts += [(cx - ALCOVE_HALF - 6, y), (cx + ALCOVE_HALF + 6, y)]
+    return pts
+
+
 PIECES: Dict[str, Piece] = {
     "math_ballroom_room": Piece((16, CEILING, W - 16, FLOOR), ballroom),
     "math_goat": Piece((0, 0, 100, 80), goat),
@@ -340,6 +536,11 @@ PIECES: Dict[str, Piece] = {
     "math_car_plain": Piece((0, 0, 210, 90), car_plain),
     "math_closet_curtain": Piece(CLOSET_CURTAIN, closet_curtain),
     "math_prize_case": Piece(PRIZE_CASE, prize_case),
+    # The stage at one unit a pixel: it is large, and seen from far.
+    "math_show_stage": Piece((16, CEILING, STAGE_W - 16, STAGE_FLOOR), stage, px=1.0),
+    **{f"math_show_panel_{n}": Piece((ALCOVES[n - 1] - ALCOVE_HALF, ALCOVE_TOP, ALCOVES[n - 1] + ALCOVE_HALF, STAGE_FLOOR), panel(n)) for n in (1, 2, 3)},
+    **{f"math_show_header_{n}": Piece((ALCOVES[n - 1] - HEADER_HALF, HEADER_TOP, ALCOVES[n - 1] + HEADER_HALF, HEADER_BOTTOM), header(n)) for n in (1, 2, 3)},
+    "math_show_lights": Piece((ALCOVES[0] - LIGHTS_HALF - 10, HEADER_BOTTOM - 24, ALCOVES[0] + LIGHTS_HALF + 10, STAGE_FLOOR), lights),
 }
 
 TARGETS = targets(PIECES, PAL)
