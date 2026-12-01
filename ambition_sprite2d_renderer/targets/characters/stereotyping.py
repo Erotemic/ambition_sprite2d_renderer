@@ -17,8 +17,8 @@ from PIL import Image
 
 from ...authoring.common_draw import ContourPen
 from ...authoring.rig import (
-    add, clamp, frame_phase, lerp as mix, lerp_tuple as lerp, mul, perp,
-    rotate_radians as rotate, smoothstep as smooth, sub, unit,
+    add, clamp, ellipse_arc_points, ellipse_points, frame_phase, lerp as mix,
+    lerp_tuple as lerp, mul, perp, rotate_radians as rotate, smoothstep as smooth, sub, unit,
 )
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
@@ -98,10 +98,10 @@ class Pen(ContourPen):
         self.poly(octagon(*box,bevel) if bevel else [(x0,y0),(x1,y0),(x1,y1),(x0,y1)], fill,outline,width)
 
     def oval(self, c, rx, ry, fill, outline=None, width=1.3, n=48):
-        self.poly([(c[0]+rx*math.cos(k*math.tau/n),c[1]+ry*math.sin(k*math.tau/n)) for k in range(n)],fill,outline,width)
+        self.poly(ellipse_points(c, (rx, ry), samples=n), fill, outline, width)
 
     def arc(self,c,rx,ry,a0,a1,color,width=1.2):
-        self.line([(c[0]+rx*math.cos(mix(a0,a1,k/30)),c[1]+ry*math.sin(mix(a0,a1,k/30))) for k in range(31)],color,width)
+        self.line(ellipse_arc_points(c, (rx, ry), a0, a1, steps=30), color, width)
 
     def local(self, origin, angle=0):
         return Pen(self.image,lambda p:self.transform(add(origin,rotate(p,angle))))

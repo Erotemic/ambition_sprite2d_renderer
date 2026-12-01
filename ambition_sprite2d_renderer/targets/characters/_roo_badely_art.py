@@ -10,6 +10,7 @@ import math
 from dataclasses import replace
 
 from ...authoring.part_hierarchy import PartPlacement
+from ...authoring.rig import ellipse_points
 from ...authoring.sheet_build import circle, line, poly, transform
 from ...core.measure import body_metrics_for_box
 
@@ -52,10 +53,6 @@ def curve(start, *segments, steps=10):
             out.append((u**3*x + 3*u*u*t*a[0] + 3*u*t*t*b[0] + t**3*end[0],
                         u**3*y + 3*u*u*t*a[1] + 3*u*t*t*b[1] + t**3*end[1]))
     return out
-
-
-def oval(x, y, rx, ry, n=24):
-    return [(x + rx * math.cos(math.tau * i / n), y + ry * math.sin(math.tau * i / n)) for i in range(n)]
 
 
 def _shape(draw, start, segments, fill, edge=None, width=2):
@@ -164,7 +161,7 @@ def draw_head(draw, face: PartPlacement, pose, anim, index, count):
         line(draw, flip(points), color, width=width)
 
     def O(x, y, rx, ry, color, edge=None, width=2):
-        P(oval(x, y, rx, ry), color, edge, width)
+        P(ellipse_points((x, y), (rx, ry), samples=24), color, edge, width)
 
     for name, root, angle, outline in _bandana_parts(pose,view):
         with face.attach(name, offset=root, degrees=angle).scope(draw):

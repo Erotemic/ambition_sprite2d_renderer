@@ -33,7 +33,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 from PIL import Image, ImageDraw
 
 from ...authoring.part_hierarchy import PartPlacement
-from ...authoring.rig import lerp
+from ...authoring.rig import ellipse_points, lerp
 from ...authoring.sheet_build import (
     ANIMATIONS,
     BASE_FRAME,
@@ -615,15 +615,6 @@ _HEAD = [(-25, -8), (-23, -23), (-11, -32), (7, -33), (21, -25), (27, -9),
          (26, 8), (20, 23), (8, 32), (-7, 30), (-20, 18)]
 
 
-def _oval(cx: float, cy: float, rx: float, ry: float, steps: int = 16):
-    """The points of an oval. A turned part can not hold an ellipse, only a
-    circle: an oval in it is a polygon."""
-    return [
-        (cx + rx * math.cos(math.tau * i / steps), cy + ry * math.sin(math.tau * i / steps))
-        for i in range(steps)
-    ]
-
-
 def draw_hair(draw, head_center, tilt, pal, look: Look):
     """The hair behind the head: it is painted before the face."""
     with draw.part("hair", head_center, tilt):
@@ -655,7 +646,7 @@ def draw_face(draw, head_center, tilt, pal, look: Look, x_eyes=False, blink=Fals
     white = (250, 248, 240, 255)
     with draw.part("face", head_center, tilt):
         # The ear, behind the head.
-        poly(draw, _oval(-26, 0.5, 6, 8.5), pal.skin, pal.outline, width=3)
+        poly(draw, ellipse_points((-26, 0.5), (6, 8.5), samples=16), pal.skin, pal.outline, width=3)
         if look.earring:
             circle(draw, (-27, 13), 4.5, pal.gold, pal.outline, width=2)
         poly(draw, list(_HEAD), pal.skin, pal.outline, width=4)
@@ -680,7 +671,7 @@ def draw_face(draw, head_center, tilt, pal, look: Look, x_eyes=False, blink=Fals
                 if blink:
                     line(draw, [(ex - 6, eye_y), (ex + 6, eye_y + 1)], pal.outline, width=3)
                 else:
-                    poly(draw, _oval(ex, eye_y + 1, 5.5, 5.5), white, pal.outline, width=2)
+                    poly(draw, ellipse_points((ex, eye_y + 1), (5.5, 5.5), samples=16), white, pal.outline, width=2)
                     if wide:
                         # The pupil small, in the middle of the white.
                         circle(draw, (ex + 1.5, eye_y + 1.0), 2.2, pal.outline)
@@ -711,7 +702,7 @@ def draw_face(draw, head_center, tilt, pal, look: Look, x_eyes=False, blink=Fals
                 line(draw, [(near - 7, eye_y - 5.5), (near + 8, eye_y - 9)], pal.outline, width=4)
             if look.eyepatch:
                 line(draw, [(-25, -17), (27, -12)], pal.outline, width=3)
-                poly(draw, _oval(near, eye_y + 0.5, 8, 7.5), pal.hat, pal.outline, width=2)
+                poly(draw, ellipse_points((near, eye_y + 0.5), (8, 7.5), samples=16), pal.hat, pal.outline, width=2)
         if look.glasses:
             # Two round lenses of light, and the bar between them. A blink
             # and a body that is down put the light out.

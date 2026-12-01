@@ -17,7 +17,8 @@ from PIL import ImageEnhance
 from . import _art_cast_kit as K
 from ...authoring.common_draw import Canvas
 from ...authoring.rig import (
-    lerp_tuple as mix, vec as polar, rotate_point as rot, smooth_track as track, frame_phase as phase, add, sub, mul, unit, perp,
+    add, ellipse_points, frame_phase as phase, lerp_tuple as mix, mul, perp,
+    rotate_point as rot, smooth_track as track, sub, unit, vec as polar,
 )
 from ...core.curves import bezier_segments
 from ...authoring.sheet_build import build_sheet
@@ -222,13 +223,13 @@ def _face(f,P,q):
     # irises, so the surprise is readable even before the large silhouette.
     for ex,ey,rx in [(-9,-9,9.1),(19,-9,10.2)]:
         ry=(3.7+10.7*wide)*max(.12,blink)*(1-.22*c)
-        pts=[(ex+rx*math.cos(t),ey+ry*math.sin(t)) for t in (math.tau*j/36 for j in range(36))]
+        pts = ellipse_points((ex, ey), (rx, ry), samples=36)
         _fill(f,H,pts,WHITE,INK,1.9)
         if ry>1.3:
             pupil=rx*(.58-.18*wide)
             pr=ry*(.84-.12*wide)
-            _fill(f,H,[(ex+2.1+pupil*math.cos(t),ey+pr*math.sin(t)) for t in (math.tau*j/28 for j in range(28))],INK,None)
-            _fill(f,H,[(ex+2.1+1.3*math.cos(t),ey-pr*.38+1.35*math.sin(t)) for t in (math.tau*j/16 for j in range(16))],WHITE,None)
+            _fill(f, H, ellipse_points((ex + 2.1, ey), (pupil, pr), samples=28), INK, None)
+            _fill(f, H, ellipse_points((ex + 2.1, ey - pr * .38), (1.3, 1.35), samples=16), WHITE, None)
         brow=_path((ex-rx-1,ey-ry-3-6*wide),[((ex-5,ey-ry-6-9*wide),(ex+3,ey-ry-5-7*wide),(ex+rx,ey-ry-3-2*wide))])
         _line(f,H,brow,INK,3.1)
     # Tiny folded nose and two print-colored cheek accents.

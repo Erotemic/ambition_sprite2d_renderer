@@ -14,7 +14,7 @@ import math
 from PIL import Image, ImageDraw
 
 from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
-from ...authoring.rig import add, rotate_radians
+from ...authoring.rig import add, ellipse_points, rotate_radians
 from ...authoring.sheet_build import build_sheet
 from ...core.draw import blur_transparent_sprite, blending_draw, resize_transparent_sprite
 from ...core.measure import body_metrics_for_box
@@ -127,11 +127,7 @@ class Pen:
                        width=max(1, round(width * SUPER)), joint="curve")
 
     def ellipse(self, center, radii, fill, outline=INK, width=1):
-        # A polygon also supports rotated local coordinates.
-        x, y = center
-        rx, ry = radii
-        self.poly([(x + rx*math.cos(i*math.tau/40), y + ry*math.sin(i*math.tau/40))
-                   for i in range(40)], fill, outline, width)
+        self.poly(ellipse_points(center, radii, samples=40), fill, outline, width)
 
     def curve(self, a, b, c, d, fill, width=1):
         self.line(_curve(a, b, c, d), fill, width)

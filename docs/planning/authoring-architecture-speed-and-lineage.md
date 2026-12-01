@@ -1529,6 +1529,12 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    for the 36 publications and all 64 maintained variant records match.
    Wing membranes still choose the start and controls of each edge.
    Contours with different sample counts still use separate segments.
+   The contour pen, Gargoyle, the Barrow lamps, the pirates, and the
+   other sampled ellipses use `authoring.rig.ellipse_points`. This
+   removes 14 perimeter loops. One-Armed Bandit and Stereotyping use
+   one arc sampler. Each keeps its direction, endpoints, and stroke.
+   All 228 files for the ten checked publications match. All 66
+   maintained variants keep their images and provenance.
 2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
    Shark and Lampy Rider now use the same rigid attachment frame.
    Roo and Cactus Cat use it for their tail sections. Fia's waist panels

@@ -28,7 +28,7 @@ from typing import Dict, Iterable, List, Tuple
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 from ambition_sprite2d_renderer.cli.console import print_paths
-from ambition_sprite2d_renderer.authoring.rig import lerp
+from ambition_sprite2d_renderer.authoring.rig import ellipse_points, lerp
 from ambition_sprite2d_renderer.core.manifest_ron import records_to_ron
 from ambition_sprite2d_renderer.authoring.sheet_build import layout_sheet_rows
 from ambition_sprite2d_renderer.registry.pack_groups import policy_for
@@ -141,14 +141,11 @@ def rect_points(box):
     return [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
 
 
-def ellipse_points(box, n=32):
+def _ellipse_box_points(box, n=32):
     x1, y1, x2, y2 = box
     cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
     rx, ry = (x2 - x1) / 2, (y2 - y1) / 2
-    return [
-        (cx + math.cos(i * math.tau / n) * rx, cy + math.sin(i * math.tau / n) * ry)
-        for i in range(n)
-    ]
+    return ellipse_points((cx, cy), (rx, ry), samples=n)
 
 
 def rotated_rect(cx, cy, w, h, deg):
@@ -306,7 +303,7 @@ class Renderer:
         if typ in {"rect", "rounded_rect"}:
             return rect_points(prim.get("box", [0, 0, 10, 10]))
         if typ == "ellipse":
-            return ellipse_points(prim.get("box", [0, 0, 10, 10]))
+            return _ellipse_box_points(prim.get("box", [0, 0, 10, 10]))
         if typ == "line":
             return [tuple(p) for p in prim.get("points", [])]
         return []
@@ -667,7 +664,7 @@ class Renderer:
                     ((-94, 8, -82, 16), "steel"),
                 ]:
                     pts = (
-                        ellipse_points(box, 20)
+                        _ellipse_box_points(box, 20)
                         if (box[2] - box[0]) <= 16
                         else rect_points(box)
                     )
@@ -771,7 +768,7 @@ class Renderer:
                 (radius * 0.58, radius * tilt * 0.33, int(blur_alpha * 0.45)),
             ]
             for rx, ry, alpha in disc_layers:
-                pts = ellipse_points([c[0] - rx, c[1] - ry, c[0] + rx, c[1] + ry], 44)
+                pts = _ellipse_box_points([c[0] - rx, c[1] - ry, c[0] + rx, c[1] + ry], 44)
                 # keep the spinning rotor readable without bright white halos
                 self.draw_polygon(draw, pts, (116, 132, 150, max(8, alpha)), None)
                 pts_for_bounds += pts

@@ -9,7 +9,8 @@ from pathlib import Path
 
 from ...authoring.part_scene import PartScene
 from ...authoring.rig import (
-    add, sub, mul, lerp_tuple as mix, unit, perp, rotate_point as rot, frame_phase as phase, smooth_track as track,
+    add, ellipse_points, frame_phase as phase, lerp_tuple as mix, mul, perp,
+    rotate_point as rot, smooth_track as track, sub, unit,
 )
 from ...core.curves import bezier, bezier_segments
 from ...authoring.sheet_build import build_sheet
@@ -104,8 +105,7 @@ class Pen:
         self.poly(path(start, *segs), fill, edge, w)
 
     def oval(self, x, y, rx, ry, fill, edge=INK, w=1.5):
-        self.poly([(x+rx*math.cos(math.tau*k/40), y+ry*math.sin(math.tau*k/40))
-                   for k in range(40)], fill, edge, w)
+        self.poly(ellipse_points((x, y), (rx, ry), samples=40), fill, edge, w)
 
     def crack(self, pts, w=1.3):
         self.line([(x+.8, y+.9) for x,y in pts], '#b5b5a4', w*.85)

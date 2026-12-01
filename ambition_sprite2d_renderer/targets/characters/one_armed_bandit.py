@@ -19,7 +19,7 @@ from ...authoring.scalar_tracks import Channel
 from ...authoring.skeleton import (
     BoneWorld, PartCtx, draw_polygon, rotate_point, two_bone_ik_points,
 )
-from ...authoring.rig import add, vec, clamp, smoothstep, lerp
+from ...authoring.rig import add, clamp, ellipse_arc_points, ellipse_points, lerp, smoothstep, vec
 from ...core.draw import font, resize_transparent_sprite, rgba
 from ...core.measure import body_metrics_for_box
 
@@ -87,11 +87,11 @@ def box(ctx, x0,y0,x1,y1, fill, outline=INK,w=1.3,b=0):
 
 
 def oval(ctx, c, rx,ry,fill,outline=INK,w=1.2):
-    poly(ctx,[(c[0]+rx*math.cos(k*math.tau/48),c[1]+ry*math.sin(k*math.tau/48)) for k in range(48)],fill,outline,w)
+    poly(ctx, ellipse_points(c, (rx, ry), samples=48), fill, outline, w)
 
 
 def arc(ctx,c,rx,ry,a,b,color,w=1):
-    line(ctx,[(c[0]+rx*math.cos(lerp(a,b,k/32)),c[1]+ry*math.sin(lerp(a,b,k/32))) for k in range(33)],color,w)
+    line(ctx, ellipse_arc_points(c, (rx, ry), a, b, steps=32), color, w)
 
 
 def screw(ctx,c,r=2):

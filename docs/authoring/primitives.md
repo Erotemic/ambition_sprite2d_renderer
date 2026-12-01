@@ -114,7 +114,12 @@ Use `bezier_path(..., bernstein=True)` for artwork with the Bernstein
 basis rounding. The shark family uses this option at its pixel edges.
 Keep materials, shapes, and keyed values in the character or family.
 Pass `oval_samples` to `Canvas` when the art needs a specific oval resolution.
-Use `authoring.rig.ellipse_points` when you need the perimeter coordinates.
+Use `authoring.rig.ellipse_points` to get a perimeter in clockwise
+order from the local right edge. The returned points do not repeat the
+first point. Use `ellipse_arc_points` for an open stroke. Give the
+start and end angles in radians and the number of intervals. It returns
+both endpoints and follows the specified direction. Transform these
+points in the part's frame before you paint them.
 A `Canvas` transform changes the points before supersampling. The
 stroke width stays in canvas units. Set `opacity` on `finish` to apply
 a frame fade before downsampling.

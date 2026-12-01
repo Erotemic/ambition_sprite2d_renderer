@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from typing import Callable, Protocol, Sequence, Tuple, TypeVar
+from typing import Callable, Iterable, Protocol, Sequence, Tuple, TypeVar
 
 Point = Tuple[float, float]
 Point3 = Tuple[float, float, float]
@@ -102,10 +102,25 @@ def rotate_radians(p: Point, angle: float) -> Point:
 
 
 def ellipse_points(center: Point, radii: Point, angle: float = 0., *, samples: int = 44) -> list[Point]:
-    """Sample the perimeter in clockwise order from the local right edge."""
-    rx, ry = radii
+    """Sample clockwise from the local right edge. Do not repeat the first point."""
     angles = (math.tau * i / samples for i in range(samples))
-    return [add(center, rotate_point((rx * math.cos(t), ry * math.sin(t)), angle)) for t in angles]
+    return _ellipse_path(center, radii, angles, angle)
+
+
+def ellipse_arc_points(
+    center: Point, radii: Point, start: float, end: float, *, steps: int,
+) -> list[Point]:
+    """Sample an arc in screen radians. Use positive steps and include both endpoints."""
+    angles = (lerp(start, end, i / steps) for i in range(steps + 1))
+    return _ellipse_path(center, radii, angles, 0.)
+
+
+def _ellipse_path(center: Point, radii: Point, angles: Iterable[float], rotation: float) -> list[Point]:
+    rx, ry = radii
+    offsets = ((rx * math.cos(t), ry * math.sin(t)) for t in angles)
+    if rotation:
+        return [add(center, rotate_point(point, rotation)) for point in offsets]
+    return [add(center, point) for point in offsets]
 
 
 def lerp_tuple(a: Sequence[float], b: Sequence[float], t: float) -> tuple[float, ...]:

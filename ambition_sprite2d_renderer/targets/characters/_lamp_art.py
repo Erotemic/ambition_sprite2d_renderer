@@ -6,6 +6,8 @@ King uses the default geometry and colors verbatim, preserving existing poses.
 """
 from PIL import ImageColor
 
+from ...authoring.rig import ellipse_points
+
 GOLD='#b98b47'
 GOLD_DARK='#6e4d2d'
 GOLD_HI='#edc77e'
@@ -65,6 +67,4 @@ class TableShadePen:
         self.scene.line([self.point(p) for p in pts],fill,width*.85)
 
     def ellipse(self,center,radii,fill,outline=KING_INK,width=1.):
-        import math
-        x,y=center;rx,ry=radii
-        self.poly([(x+rx*math.cos(i*math.tau/40),y+ry*math.sin(i*math.tau/40)) for i in range(40)],fill,outline,width)
+        self.poly(ellipse_points(center, radii, samples=40), fill, outline, width)

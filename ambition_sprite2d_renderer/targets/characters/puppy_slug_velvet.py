@@ -26,6 +26,7 @@ from PIL import Image, ImageColor, ImageDraw
 
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.rig import ellipse_points
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
@@ -253,20 +254,6 @@ def _bezier(a: Point, b: Point, c: Point, d: Point, count: int = 18) -> list[Poi
             )
         )
     return points
-
-
-def _ellipse_points(
-    center: Point, rx: float, ry: float, angle_deg: float, count: int = 30
-) -> list[Point]:
-    a = math.radians(angle_deg)
-    ca, sa = math.cos(a), math.sin(a)
-    out: list[Point] = []
-    for i in range(count):
-        t = math.tau * i / count
-        x = math.cos(t) * rx
-        y = math.sin(t) * ry
-        out.append((center[0] + x * ca - y * sa, center[1] + x * sa + y * ca))
-    return out
 
 
 @dataclass(frozen=True)
@@ -616,7 +603,7 @@ def _draw_ellipse(
     outline: str | RGBA | None = None,
     width: float = 1.0,
 ) -> None:
-    _draw_poly(layer, _ellipse_points(center, rx, ry, angle), fill, outline, width)
+    _draw_poly(layer, ellipse_points(center, (rx, ry), angle, samples=30), fill, outline, width)
 
 
 def _ear_shape(pose: Pose, near: bool) -> tuple[list[Point], list[Point], Point, Point]:
@@ -987,7 +974,7 @@ def _paint_body(c, pose: Pose) -> None:
     # space. Unlike the dorsal buds they cannot detach from the soft mantle.
     for u,v,du,dv,direction in ((.46,.23,.093,.21,1),(.72,.12,.069,.19,-1)):
         def patch(cx,cy,rx,ry,col):
-            _draw_poly(c,[sp(cx+rx*math.cos(k*math.tau/24),cy+ry*math.sin(k*math.tau/24)) for k in range(24)],col)
+            _draw_poly(c, [sp(*point) for point in ellipse_points((cx, cy), (rx, ry), samples=24)], col)
         # Muzzle emerges from the contour rings; a tiny lip crease follows it.
         patch(u,v,du,dv,"#c6a5bc")
         patch(u+direction*.011,v-.014,du*.75,dv*.72,"#ddc2ae")

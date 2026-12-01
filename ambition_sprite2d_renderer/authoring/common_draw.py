@@ -180,10 +180,7 @@ class ContourPen:
         self.line(catmull_rom_path(points, closed=False, steps=9), fill, width)
 
     def ellipse(self, center: Point, radii: Point, fill, outline=None, width: float = 1) -> None:
-        x, y = center
-        rx, ry = radii
-        angles = (i * math.tau / self.oval_samples for i in range(self.oval_samples))
-        self.poly(((x + rx * math.cos(t), y + ry * math.sin(t)) for t in angles), fill, outline, width)
+        self.poly(ellipse_points(center, radii, samples=self.oval_samples), fill, outline, width)
 
     def disk(self, center: Point, radius: float, fill, outline=None, width: float = 1) -> None:
         self.ellipse(center, (radius, radius), fill, outline, width)
