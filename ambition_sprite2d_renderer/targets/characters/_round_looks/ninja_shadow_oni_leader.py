@@ -187,4 +187,4 @@ ROUND = C.OwnFrames(
         pieces=[("horns", _Horns()), ("sode", _Sodes()), ("sword", W.Prop("sword", tuple(_NEAR), tuple(_NEAR + _WAY * (GUARD_AT + BLADE)), _held_round, lead=4.0))]),
     C.Stance(hands={"r": C.Hand(at=tuple(_NEAR), pole=(-0.8, 0.6, -0.2), mode="fist"), "l": C.Hand(at=tuple(_FAR), pole=(1.0, 0.6, -0.2), mode="fist")},
              stagger=2.0),
-    frames={45.0: C.big_frame(X, "idle"), 0.0: C.first_frame(X, "front")}, big=(45.0,))
+    frames={45.0: C.authored_frame(X, "idle"), 0.0: C.authored_frame(X, "front", sample_sheet=True)})

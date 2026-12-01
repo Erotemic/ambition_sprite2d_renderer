@@ -136,4 +136,4 @@ ROUND = C.OwnFrames(
     # Her guard: the blade low in front of her, her far hand open in front of
     # her chest.
     C.Stance(hands={"r": C.Hand(at=tuple(_NEAR), pole=(-0.6, 0.6, -0.4), mode="fist"), "l": C.Hand(at=(3.0, -23.0, 12.0), pole=(1.0, 0.6, -0.4), mode="flat")}, stagger=2.0),
-    frames={45.0: C.big_frame(X, "idle")}, big=(45.0,))
+    frames={45.0: C.authored_frame(X, "idle")})

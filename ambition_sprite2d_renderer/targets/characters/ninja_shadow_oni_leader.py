@@ -1197,12 +1197,12 @@ X.rows = list(X.rows) + [
 ]
 
 
-def _render_frame(anim: str, i: int, n: int):
+def _render_frame(anim: str, i: int, n: int, *, native: bool = False):
     """A frame of his sheet: ``turnaround`` draws its first frames mirrored
     (the way he was facing) and its middle ones from the front."""
     if anim == "turnaround" and i in TURN_FRONT:
-        return X.render_front("turnaround_front", TURN_FRONT.index(i), len(TURN_FRONT))
-    img = R.Person.render_frame(X, anim, i, n)
+        return X.render_front("turnaround_front", TURN_FRONT.index(i), len(TURN_FRONT), native=native)
+    img = R.Person.render_frame(X, anim, i, n, native=native)
     if anim == "turnaround" and i in TURN_BACK:
         # Through rigdoc's seams, so a part flipbook records mirrored parts.
         back = Image.new("RGBA", img.size, (0, 0, 0, 0))

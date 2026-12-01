@@ -1683,7 +1683,7 @@ class Person:
         self.front_poses[fn.__name__] = fn
         return fn
 
-    def render_front(self, anim: str, i: int, n: int) -> Image.Image:
+    def render_front(self, anim: str, i: int, n: int, *, native: bool = False) -> Image.Image:
         """A frame that faces the viewer. The limbs are dressed as the side
         view dresses the NEAR ones; the torso, the head and the shoes are the
         character's front pieces."""
@@ -1739,7 +1739,7 @@ class Person:
         ctx = SimpleNamespace(anim=anim, i=i, n=n, u=shot(i, n), phase=math.tau * i / max(1, n), pose=pose, hip=hip, neck=neck, head=head,
                               left_hand=points["l_hand"], right_hand=points["r_hand"], ground=self.ground, person=self)
         paint_stamps(K, img, self.front_effects(ctx))
-        return K.downsample(img)
+        return img if native else K.downsample(img)
 
     def arm_joints(self, pose: Pose, near: bool) -> Tuple[Point, Point, Point]:
         """The shoulder, the elbow and the wrist of an arm in ``pose``, in
@@ -1852,12 +1852,13 @@ class Person:
                                   throat=throat),
         )
 
-    def render_frame(self, anim: str, i: int, n: int) -> Image.Image:
+    def render_frame(self, anim: str, i: int, n: int, *, native: bool = False) -> Image.Image:
+        """Paint one frame. Use `native=True` for the full paint canvas."""
         if anim in self.front_poses:
-            return self.render_front(anim, i, n)
-        return self.paint_pose(self.frame_context(anim, i, n))
+            return self.render_front(anim, i, n, native=native)
+        return self.paint_pose(self.frame_context(anim, i, n), native=native)
 
-    def paint_pose(self, ctx: SimpleNamespace) -> Image.Image:
+    def paint_pose(self, ctx: SimpleNamespace, *, native: bool = False) -> Image.Image:
         """Paint one evaluated side-view pose."""
         K, U = self.K, self.U
         pose, rot, head, turn = ctx.pose, ctx.rot, ctx.head, ctx.turn
@@ -1924,7 +1925,7 @@ class Person:
             arm(True)
         stamps("front")
         paint_stamps(K, img, self.effects(ctx))
-        return img if self._big else K.downsample(img)
+        return img if native else K.downsample(img)
 
     # -- publishing ------------------------------------------------------------
 
@@ -1991,9 +1992,6 @@ class Person:
         x0, y0, x1, ground = self.body_box
         return (x0, y0, x1, ground if floor is None else floor)
 
-    #: Set while a frame is drawn for a portrait: it is not reduced.
-    _big = False
-
     def portraits(self, out_dir, clips: Dict[str, Tuple[str, Sequence[int], int, bool]], *, still: str = "default", view_width: float = 34.0,
                   size: Tuple[int, int] = (256, 320)) -> List[Path]:
         """Publish the portrait sheet of this person: the head and shoulders
@@ -2013,11 +2011,7 @@ class Person:
         counts = {name: frames for name, frames, _ms in self.rows}
 
         def one(row: str, i: int) -> Image.Image:
-            self._big = True
-            try:
-                source = self.render_frame(row, i, counts[row])
-            finally:
-                self._big = False
+            source = self.render_frame(row, i, counts[row], native=True)
             return render_framed_portrait(source, face, output_size=size, view_width=view_width, center_y=face_y + view_width * 0.2)
 
         built = {}

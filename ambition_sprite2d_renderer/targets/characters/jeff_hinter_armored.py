@@ -379,11 +379,11 @@ base.X.effects = lambda ctx, _own=base.X.effects: _effects(ctx) if ctx.anim == "
 _armored_frame = X.render_frame
 
 
-def _render_frame(anim: str, i: int, n: int):
+def _render_frame(anim: str, i: int, n: int, *, native: bool = False):
     """Before the lock of ``transform`` he is the man of the other
     sheet."""
     if anim != "transform":
-        return _armored_frame(anim, i, n)
+        return _armored_frame(anim, i, n, native=native)
     u = shot(i, n)
     person, frame = (base.X, base.X.render_frame) if u < LOCK else (X, _armored_frame)
     strength = shade(u)
@@ -391,7 +391,7 @@ def _render_frame(anim: str, i: int, n: int):
     kit.tint = (GLOW, strength) if strength > 0.0 else None
     kit.tint_skip = ("manifold", "lock")
     try:
-        return frame(anim, i, n)
+        return frame(anim, i, n, native=native)
     finally:
         kit.tint = None
 

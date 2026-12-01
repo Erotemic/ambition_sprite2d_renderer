@@ -211,6 +211,13 @@ default `ROUND`, pass its target name and `looks=ROUNDS` to
 `round_preview`. Use `_round_cast.OwnFrames` when a view uses a
 complete frame from an authored row.
 
+Use `Person.render_frame(..., native=True)` for the full paint canvas.
+The default gives the sheet resolution. Use the same option with
+`Person.paint_pose` when you already have an evaluated side pose.
+For `OwnFrames`, use `_round_cast.authored_frame` to paint the first
+frame of a row at the round canvas scale. Set `sample_sheet=True` for
+a view that uses the sheet sampling.
+
 Run the round preview with the character module name and a PNG path.
 
 ```sh

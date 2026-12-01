@@ -33,7 +33,7 @@ import math
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple, Union
+from typing import TYPE_CHECKING, Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple, Union
 
 import numpy as np
 from PIL import Image
@@ -41,6 +41,9 @@ from PIL import Image
 from ...authoring.rig import lerp_tuple, two_bone_ik_spatial
 from . import _person_round as O
 from ._ai_era_kit import Kit
+
+if TYPE_CHECKING:
+    from ._person_rig import Person
 
 Vec = Tuple[float, float, float]
 Point = Tuple[float, float]
@@ -807,15 +810,13 @@ def _also_not(when, own):
 
 @dataclass
 class OwnFrames(Round):
-    """A person in the round whose own frames are some of its views:
-    ``frames`` maps a turn (45: its three-quarter view, 0: its front) to a
-    function that draws the frame of its own row there, all of it (the sword
-    in its hand, its scarf, its sash). The parts of the round are drawn in
-    the other views. ``big``: the turns whose frame is drawn at the scale of
-    the canvas (not reduced)."""
+    """Use complete authored frames for selected views.
+
+    ``frames`` maps a turn angle to a painter at the scale of the round canvas.
+    Use 45 degrees for the three-quarter view and 0 degrees for the front.
+    """
 
     frames: Dict[float, Callable[[], Image.Image]] = field(default_factory=dict)
-    big: Tuple[float, ...] = ()
 
     def figure(self) -> O.Figure:
         fig = super().figure()
@@ -830,34 +831,28 @@ class OwnFrames(Round):
 
         def draw(view: O.View, far: bool):
             turn = min(self.frames, key=lambda t: abs((O.facing(view) - t + 180.0) % 360.0 - 180.0))
-            img = self.frames[turn]()
-            if turn not in self.big:
-                img = img.resize((int(round(img.width * K.scale)), int(round(img.height * K.scale))), Image.Resampling.NEAREST)
-            return (img, (body.cx * K.scale, body.ground * K.scale)), 0.0, False
+            return (self.frames[turn](), (body.cx * K.scale, body.ground * K.scale)), 0.0, False
 
         fig.parts.append(O.Sprite("own_frame", (0.0, body.hip_up, 0.0), draw, when=own))
         return fig
 
 
-def big_frame(person, anim: str):
-    """A function that draws the first frame of ``anim`` at the scale of the
-    canvas (as a portrait does)."""
+def authored_frame(person: Person, anim: str, *, sample_sheet: bool = False) -> Callable[[], Image.Image]:
+    """Draw the first frame of ``anim`` at the scale of the round canvas.
+
+    Use ``sample_sheet`` to keep the sampling of an authored sheet view.
+    """
     count = {name: n for name, n, _ms in person.rows}[anim]
 
     def frame() -> Image.Image:
-        person._big = True
-        try:
-            return person.render_frame(anim, 0, count)
-        finally:
-            person._big = False
+        image = person.render_frame(anim, 0, count, native=not sample_sheet)
+        if sample_sheet:
+            scale = person.K.scale
+            size = (round(image.width * scale), round(image.height * scale))
+            return image.resize(size, Image.Resampling.NEAREST)
+        return image
 
     return frame
-
-
-def first_frame(person, anim: str):
-    """A function that draws the first frame of ``anim``."""
-    count = {name: n for name, n, _ms in person.rows}[anim]
-    return lambda: person.render_frame(anim, 0, count)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

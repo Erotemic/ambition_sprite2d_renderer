@@ -846,7 +846,7 @@ def _make(look: Look) -> SimpleNamespace:
                         ("sword", W.Prop("sword", tuple(near), tuple(near + way * (GUARD_AT + BLADE)), held, lead=4.0))]),
             C.Stance(hands={"r": C.Hand(at=tuple(near), pole=(-0.6, 0.6, -0.4), mode="fist"), "l": C.Hand(at=tuple(far), pole=(1.0, 0.6, -0.2), mode="fist")},
                      stagger=2.0),
-            frames={45.0: C.big_frame(X, "idle"), 0.0: C.first_frame(X, "front")}, big=(45.0,))
+            frames={45.0: C.authored_frame(X, "idle"), 0.0: C.authored_frame(X, "front", sample_sheet=True)})
 
     metadata = _metadata(look)
     render, main, render_canonical = R.entry_points(X, metadata, look.display_name)

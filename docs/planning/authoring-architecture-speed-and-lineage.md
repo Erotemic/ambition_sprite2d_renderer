@@ -873,6 +873,16 @@ side-frame time falls from 0.382 to 0.255 s for Eve, 0.517 to 0.417 s
 for Ninja Wrestler, and 0.443 to 0.307 s for Blue Scarf Duelist.
 Median peak memory drops by about 12 MiB in each case.
 
+`Person.render_frame` takes the output size choice on each call.
+Portraits request the paint canvas for side and front poses. Round views
+select the canvas or sheet sampling with one authored-frame function.
+The Oni Leader's mixed-view turnaround and Jeff Hinter's armor
+transition pass the choice through. A nested sheet render keeps its
+own size. The 52 portrait files, 40 round views, and 80 sampled gameplay
+frames match the references. The three publication bundles match all
+66 files, pass the deep check, and reuse. The 64 maintained stills
+and their reference records match.
+
 The existing dependency direction is `core <- authoring <- targets`; registration,
 publication, editor bridges, and history tooling should consume it, not be imported
 by mathematical helpers. Preserve the two existing target-registration surfaces.
@@ -1319,8 +1329,16 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    recorded. Use published effects to check the stroke and layer
    semantics of each local painter. The point and rounded color
    groups use the shared helpers. Check any remaining color blends
-   that set the alpha or truncate each channel. Check the vector
-   groups for their coordinate and length conventions.
+   that set the alpha or truncate each channel. The point direction
+   audit found the same screen-space formula in cast, pirate, and
+   Train Robber art. Some targets turn art from its downward axis.
+   Use one direction function. Keep each authored axis offset and
+   compare both facings. Check the cast's two-bone solver separately.
+   In 12,042 sampled side-view arm poses across 43 cast looks, 397
+   bend inputs lie strictly between -1 and 1. The cast also aims
+   down when the root and target coincide. The shared solver aims
+   right for that case. Compare the joint and endpoint for both cases
+   before migrating cast poses.
 2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
    Shark and Lampy Rider now use the same rigid attachment frame.
    Roo and Cactus Cat use it for their tail sections. Fia's waist panels
@@ -1358,10 +1376,8 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    part and baked products and compares single PNGs in their canvas
    coordinates. The two admiral looks pass the single-pose review.
    The 27 standalone cast members and all 17 looks in the grouped
-   factories pass the side and round checks. Check native-resolution
-   frame requests for portraits and round views. Both change the same
-   `Person` flag to select frame size. Exit when both can request
-   the size directly and their rendered frames match the references.
+   factories pass the side and round checks. Portraits and round views
+   now select their frame size per call. Their rendered frames match.
 5. **Performance.** Name the affected target and cost from a profile.
    Set the target time, memory budget, or work count before changing
    code. Exit when an equivalent production build meets it, or a repeat

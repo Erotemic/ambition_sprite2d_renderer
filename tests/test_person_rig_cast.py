@@ -75,6 +75,36 @@ for name in ("ninja_heavy", "ninja_shadow_duelist"):
 """], cwd=Path(__file__).resolve().parents[1], check=True)
 
 
+def test_native_frame_size_is_local_to_the_request(monkeypatch):
+    from ambition_sprite2d_renderer.targets.characters import ninja_shadow_oni_leader as oni
+
+    person = oni.X
+    counts = {row: count for row, count, _ in person.rows}
+    idle_count = counts["idle"]
+    sheet_frame = person.render_frame("idle", 0, idle_count)
+    effects = person.effects
+    nested_frames = []
+
+    def preview_effects(ctx):
+        if ctx.i == 1:
+            nested_frames.append(person.render_frame("idle", 0, idle_count))
+        return effects(ctx)
+
+    monkeypatch.setattr(person, "effects", preview_effects)
+    native = person.render_frame("idle", 1, idle_count, native=True)
+    assert native.size == person.K.canvas
+    assert len(nested_frames) == 1
+    assert nested_frames[0].size == person.K.out
+    assert nested_frames[0].tobytes() == sheet_frame.tobytes()
+
+    index = oni.TURN_FRONT[0]
+    turn_count = counts["turnaround"]
+    native_front = person.render_frame("turnaround", index, turn_count, native=True)
+    sheet_front = person.render_frame("turnaround", index, turn_count)
+    assert native_front.size == person.K.canvas
+    assert person.K.downsample(native_front).tobytes() == sheet_front.tobytes()
+
+
 def _person(module: str, sheet: str):
     importlib.import_module(f"ambition_sprite2d_renderer.targets.characters.{module}")
     return _person_rig.CAST[sheet]
