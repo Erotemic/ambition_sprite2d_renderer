@@ -82,6 +82,13 @@ child. Publication reads the parent names from the paint record.
 Keep each track name and parent the same in all poses where the track
 is visible. Paint the parent in every frame that shows the child.
 
+Use `part_hierarchy.PartPlacement` when the painter uses the local
+`draw.part` scopes, as the pirate family does. Build a placement from
+an evaluated joint. Use its `attach` method for each child. Open a
+local paint scope with `with placement.scope(draw)`. Read the same
+position and angle for placement checks such as the floor support
+calculation.
+
 Before adding an operation, check these shared modules and the character's
 family. To review duplicate helper definitions, run
 `python -m ambition_sprite2d_renderer.devtools.authoring_duplicates`.

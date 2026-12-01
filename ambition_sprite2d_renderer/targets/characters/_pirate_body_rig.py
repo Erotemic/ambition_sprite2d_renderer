@@ -1,8 +1,7 @@
 """The pirate family's semantic body rig, read from the declared skeleton.
 
-The joints are ``_pirate_rig.PIRATE_BONES`` with their parents, and each clip
-frame is evaluated by the same ``_pirate_rig.evaluate`` the paint pass places
-its parts at. So the weapon hand of the rig is the hand the frame draws.
+The joints are ``_pirate_rig.PIRATE_BONES`` with their parents. Each clip
+frame uses the same evaluated joints as the paint pass.
 
 A joint's frame is ``translation(point) * rotation(angle)`` of its evaluated
 bone, expressed local to its parent. The pirate convention rotates a child's
@@ -19,13 +18,14 @@ separate decision.
 from __future__ import annotations
 
 import math
-from pathlib import Path
-from typing import Dict, List, Mapping, Tuple
+from typing import TYPE_CHECKING, Dict, List, Mapping, Tuple
 
 from ...authoring.body_rig import BodyRigProduct, JointPose
-from ...authoring.sheet_build import BASE_FRAME, SCALE
 from . import _pirate_admiral_fighter as _admiral_fighter
 from . import _pirate_rig as pirate_rig
+
+if TYPE_CHECKING:
+    from ._pirate_common import PiratePose
 
 #: Rows that repeat while their state holds; the rest play once. The
 #: admiral's fighter rows name their own loops.
@@ -67,34 +67,27 @@ def _compose(m: Affine, n: Affine) -> Affine:
 
 def body_rig_for_pirate(
     kind: str,
-    frame_fits: Mapping[Tuple[str, int], Mapping[str, float]],
+    samples: Mapping[Tuple[str, int], PiratePose],
+    fit: Mapping[str, float],
     frame_transform: Mapping[str, float],
     feet: Tuple[float, float],
-    frame_size=BASE_FRAME,
 ) -> BodyRigProduct:
     """Place the evaluated skeleton in the rig's space (published pixels from
     the feet).
 
-    A paint point goes through three maps, the same three its pixels go
-    through: the frame's own fit (``frame_fits[(row, index)]``, from
-    ``downsample``, which crops each frame to its drawn extent and scales it),
-    then ``build_sheet``'s drawn-to-published translation ``frame_transform``,
-    then the published ``feet`` pixel as origin. The fit scale does not turn,
-    so a joint keeps its evaluated angle.
+    Apply the sheet's paint-to-frame fit, then the drawn-to-published
+    translation. Use the published feet pixel as the origin. A joint keeps
+    its evaluated angle through all three maps.
     """
-    from ._pirate_common import pose_of, rows_of
+    from ._pirate_common import rows_of
 
-    w, h = frame_size[0] * SCALE, frame_size[1] * SCALE
     dx, dy = float(frame_transform["dx"]), float(frame_transform["dy"])
     bones = pirate_rig.PIRATE_BONES
     clips: Dict[str, tuple] = {}
     for anim, frame_count, duration_ms in rows_of(kind):
         frames: List[List[JointPose]] = []
         for index in range(int(frame_count)):
-            fit = frame_fits[(anim, index)]
-            pose = pose_of(kind, anim, index, frame_count)
-            tilt = pose["body_tilt"]
-            joints = pirate_rig.evaluate(pose, kind, w, h, tilt)
+            joints = samples[(anim, index)].joints
             world: Dict[str, Affine] = {}
             poses: List[JointPose] = []
             for bone in bones:

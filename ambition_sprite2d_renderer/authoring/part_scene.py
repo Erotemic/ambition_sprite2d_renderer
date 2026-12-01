@@ -9,7 +9,7 @@ from PIL import Image
 from ..core.measure import transformed_visible_bottom
 from . import rigdoc
 from .common_draw import Canvas
-from .rig import add, rotate_point
+from .part_hierarchy import PartPlacement
 
 
 class PartScene:
@@ -36,30 +36,29 @@ class PartScene:
 
     def bind(self, name, at, *, degrees=0., parent=None):
         """Set a track's evaluated frame before it is painted. Use world pixels."""
-        if name in self._placements:
-            raise ValueError(f"part {name!r} is already bound")
-        self._placements[name] = (at, degrees, parent)
+        self._bind(PartPlacement(name, at, degrees, parent))
+
+    def _bind(self, placement: PartPlacement):
+        if placement.name in self._placements:
+            raise ValueError(f"part {placement.name!r} is already bound")
+        self._placements[placement.name] = placement
 
     def attach(self, name, parent, *, offset=(0., 0.), degrees=None):
         """Bind a child in its parent's frame. Angles use screen degrees.
 
         The parent's paint scale does not change the attachment frame.
         """
-        at, parent_degrees, _ = self._placements[parent]
-        if offset != (0., 0.):
-            at = add(at, rotate_point(offset, parent_degrees))
-        world_degrees = parent_degrees if degrees is None else parent_degrees + degrees
-        self.bind(name, at, degrees=world_degrees, parent=parent)
+        self._bind(self._placements[parent].attach(name, offset=offset, degrees=degrees))
 
     @contextmanager
     def part(self, name, anchor=(0.,0.), *, key=None, at=None,
              degrees=None, scale_y=1., parent=None):
         """Paint a bound track, or supply an evaluated world placement here."""
-        bound = name in self._placements
-        if bound:
+        placement = self._placements.get(name)
+        if placement is not None:
             if at is not None or degrees is not None or parent is not None:
                 raise ValueError(f"paint also places bound part {name!r}")
-            at, degrees, parent = self._placements[name]
+            at, degrees, parent = placement.at, placement.degrees, placement.parent
         else:
             at = anchor if at is None else at
             degrees = 0. if degrees is None else degrees
@@ -87,7 +86,7 @@ class PartScene:
                 if key is not None:
                     self._cache[key] = cache
             dest = tuple(round(v*self.s) if self.subpixel else round(v)*self.s for v in at)
-            binding = {"part_parent": parent} if bound or parent is not None else {}
+            binding = {"part_parent": parent} if placement is not None or parent is not None else {}
             self.ops.append((name,*cache,dest,degrees,scale_y,binding))
         finally:
             self.local = self.anchor = None

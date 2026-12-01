@@ -7,7 +7,9 @@ not have attack sockets. The head, coat and tail have their own contours.
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
+from ...authoring.part_hierarchy import PartPlacement
 from ...authoring.sheet_build import circle, line, poly, transform
 from ...core.measure import body_metrics_for_box
 
@@ -33,10 +35,8 @@ IVORY = (238, 220, 184, 255)
 LEATHER = (83, 54, 43, 255)
 PANTS = (70, 54, 49, 255)
 
-# These tracks have fixed local pivots. The graph specifies animation
-# attachment, not paint order or gameplay hit geometry.
+# Parent tracks for the shared pirate paint calls.
 TRACK_PARENTS = {
-    'torso': 'pelvis',
     'left_leg_upper': 'pelvis', 'left_leg_lower': 'left_leg_upper', 'left_boot': 'left_leg_lower',
     'right_leg_upper': 'pelvis', 'right_leg_lower': 'right_leg_upper', 'right_boot': 'right_leg_lower',
     'back_arm_upper': 'torso', 'back_arm_lower': 'back_arm_upper', 'back_hand': 'back_arm_lower',
@@ -46,12 +46,13 @@ TRACK_PARENTS = {
     'roo_eye_near': 'face', 'roo_eye_far': 'face', 'roo_mouth': 'face',
     'roo_head_bandana_long': 'face', 'roo_head_bandana_short': 'face',
     'roo_ear_left': 'face', 'roo_ear_right': 'face',
-    'roo_tail_root': 'pelvis', 'roo_tail_tip': 'roo_tail_root',
-    'coat_tail_left': 'torso', 'coat_tail_right': 'torso',
-    'coat_hem_left': 'coat_tail_left', 'coat_hem_right': 'coat_tail_right',
-    'roo_sash_tail': 'torso',
-    'roo_watch': 'pelvis', 'roo_string': 'pelvis',
 }
+
+
+def waist_frames(joints):
+    hip, chest = joints['hip'], joints['chest']
+    pelvis = PartPlacement('pelvis', hip.point, hip.angle)
+    return pelvis, PartPlacement('torso', chest.point, chest.angle, pelvis.name)
 
 
 def curve(start, *segments, steps=10):
@@ -320,7 +321,7 @@ def tail_angle(pose):
     return tilt + pose['coat_sway']*.45 - fold
 
 
-def tail_parts(pose, hip=(0.,0.), view=1.):
+def tail_parts(pose, pelvis, view=1.):
     # Tail lags the body's turn, with a curved distal follow-through. Normal
     # facing remains the original guard silhouette. No signed-scale tween.
     angle = tail_angle(pose)
@@ -350,21 +351,21 @@ def tail_parts(pose, hip=(0.,0.), view=1.):
     # is never an interpolated signed scale or affine warp of a sprite.
     root=[(side*x,y) for x,y in root]
     tip=[(side*x,y) for x,y in tip]
-    joint=transform((side*joint0[0],joint0[1]),hip,angle)
-    return [('roo_tail_tip',joint,angle+side*bend,tip),
-            ('roo_tail_root',hip,angle,root)]
+    base = PartPlacement('roo_tail_root', pelvis.at, angle, pelvis.name)
+    end = base.attach('roo_tail_tip', offset=(side*joint0[0], joint0[1]), degrees=side*bend)
+    return [(end, tip), (base, root)]
 
 
-def draw_tail(draw, hip, pose, view=1.):
-    for name, root, deg, outline in tail_parts(pose,hip,view):
-        with draw.part(name,root,deg):
+def draw_tail(draw, pelvis, pose, view=1.):
+    for part, outline in tail_parts(pose,pelvis,view):
+        with part.scope(draw):
             poly(draw,outline,FUR,INK,width=3)
             # Long highlight follows each curved segment, staying inside the
             # contour. A joint is overlapped by the thicker root section.
             if abs(view) < .75:
                 continue
             side = -1 if view < 0 else 1
-            if name == 'roo_tail_root':
+            if part.name == 'roo_tail_root':
                 pts=curve((-12,-5),((-34,7),(-49,30),(-63,35)),steps=8)
             else:
                 pts=curve((-9,0),((-24,4),(-42,-3),(-53,-9)),steps=8)
@@ -397,7 +398,7 @@ _SASH = curve((-6, -5), ((-9, 9), (-7, 22), (-10, 35)),
               ((2, -6), (-2, -6), (-6, -5)))
 
 
-def coat_parts(pose, chest, b):
+def coat_parts(pose, torso, b):
     """Waist-sewn panels and sash, independent of the leg skeleton.
 
     The existing authored coat_sway channel describes secondary motion, not
@@ -406,7 +407,7 @@ def coat_parts(pose, chest, b):
     the same signed impulse; small differences represent separate folds.
     The model is stateless and works with arbitrary animation sampling.
     """
-    tilt = pose['body_tilt']
+    tilt = torso.degrees
     sway = max(-40., min(40., pose['coat_sway']))
     lean = math.sin(math.radians(tilt))
     hang = max(-22., min(22., .28 * sway - 12. * lean))
@@ -415,14 +416,13 @@ def coat_parts(pose, chest, b):
     for side, suffix in ((-1, 'left'), (1, 'right')):
         # The seam is at the belt, not the center of the pelvis. Small fixed
         # outward bias; both sides trail together instead of scissoring.
-        root = transform((side * 24. * b, 47.), chest, tilt)
-        angle = tilt + hang + (-side * 4.)
-        joint = transform((side * 1.5, 26.), root, angle)
-        hem_angle = angle + bend * (.90 if side < 0 else 1.0)
-        parts.append(('coat_tail_' + suffix, root, angle, _COAT_UPPER))
-        parts.append(('coat_hem_' + suffix, joint, hem_angle, _COAT_HEM))
-    anchor = transform((13., 46.), chest, tilt)
-    parts.append(('roo_sash_tail', anchor, tilt + hang + .7 * bend, _SASH))
+        root = torso.attach('coat_tail_' + suffix, offset=(side * 24. * b, 47.), degrees=hang)
+        root = replace(root, degrees=root.degrees - side * 4.)
+        hem = root.attach('coat_hem_' + suffix, offset=(side * 1.5, 26.),
+                          degrees=bend * (.90 if side < 0 else 1.0))
+        parts.extend(((root, _COAT_UPPER), (hem, _COAT_HEM)))
+    sash = torso.attach('roo_sash_tail', offset=(13., 46.), degrees=hang)
+    parts.append((replace(sash, degrees=sash.degrees + .7 * bend), _SASH))
     return parts
 
 
@@ -431,12 +431,12 @@ def draw_coat_panel(draw, parts, side):
     suffix = 'left' if side < 0 else 'right'
     base = NAVY_DARK if side < 0 else NAVY
     highlight = NAVY if side < 0 else NAVY_LIGHT
-    for name, origin, angle, outline in reversed(parts):
-        if name not in ('coat_tail_' + suffix, 'coat_hem_' + suffix):
+    for part, outline in reversed(parts):
+        if part.name not in ('coat_tail_' + suffix, 'coat_hem_' + suffix):
             continue
-        with draw.part(name, origin, angle):
+        with part.scope(draw):
             poly(draw, outline, base)
-            if name.startswith('coat_hem'):
+            if part.name.startswith('coat_hem'):
                 poly(draw, _COAT_HEM_TRIM, GOLD_DARK if side < 0 else GOLD)
                 # The edges continue down the folds and around the hem.
                 line(draw, curve((-15,-8),((-17,6),(-18,20),(-20,29)),
@@ -456,15 +456,15 @@ def draw_coat_panel(draw, parts, side):
 
 
 def draw_sash_tail(draw, parts):
-    name, origin, angle, outline = parts[-1]
-    with draw.part(name, origin, angle):
+    part, outline = parts[-1]
+    with part.scope(draw):
         poly(draw, outline, RED, INK, width=2)
         line(draw, curve((1,-1),((-2,10),(3,23),(1,31))), RED_DARK, width=2)
 
 
-def draw_torso(draw, chest, tilt, pal, look):
+def draw_torso(draw, torso, look):
     b = look.build
-    with draw.part('torso', chest, tilt):
+    with torso.scope(draw):
         poly(draw, [(-42 * b, -14), (-30 * b, -29), (28 * b, -29), (40 * b, -14), (37 * b, 34),
                    (40 * b, 53), (0, 57), (-42 * b, 53), (-39 * b, 34)], NAVY, INK, width=5)
         poly(draw, [(24 * b, -25), (37 * b, -12), (35 * b, 32), (38 * b, 50), (26 * b, 54)], NAVY_DARK)
@@ -494,13 +494,13 @@ def draw_torso(draw, chest, tilt, pal, look):
                 line(draw, [(x, -15 - k), (x + side * 1.5, -6 - k)], GOLD, width=3)
 
 
-def draw_gear(draw, hip, tilt, pose):
+def draw_gear(draw, pelvis, coat_sway):
     # Chain and watch share a pendulum frame at the actual belt attachment.
     # The coil has its own attachment and angle. No re-rasterized chain/coil
     # geometry is needed for any pose, even when the torso is rolling.
-    sway = max(-36., min(36., pose['coat_sway']*.85))
-    anchor = transform((8,-23), hip, tilt)
-    with draw.part('roo_watch', anchor, tilt+sway):
+    sway = max(-36., min(36., coat_sway*.85))
+    watch = pelvis.attach('roo_watch', offset=(8, -23), degrees=sway)
+    with watch.scope(draw):
         line(draw,[(0,0),(-5,10),(4,19),(9,23)],GOLD_DARK,width=4)
         line(draw,[(0,0),(-5,10),(4,19),(9,23)],GOLD_LIGHT,width=2)
         circle(draw,(9,25),12,GOLD,INK,width=2)
@@ -508,8 +508,8 @@ def draw_gear(draw, hip, tilt, pose):
         line(draw,[(9,19),(9,25),(13,27)],INK,width=2)
         for dx,dy in ((0,-7),(7,0),(0,7),(-7,0)):
             circle(draw,(9+dx,25+dy),.9,GOLD_DARK)
-    anchor = transform((-27,-17),hip,tilt)
-    with draw.part('roo_string',anchor,tilt+sway*.65):
+    chain = pelvis.attach('roo_string', offset=(-27, -17), degrees=sway*.65)
+    with chain.scope(draw):
         for shift in (-2,2):
             pts=curve((shift,0),((-11+shift,6),(-12+shift,25),(-3+shift,29)),
                       ((6+shift,30),(9+shift,9),(shift,0)))

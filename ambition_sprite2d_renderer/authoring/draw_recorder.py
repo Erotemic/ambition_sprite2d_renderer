@@ -91,7 +91,7 @@ class DrawRecorder:
 
     # -- part scoping (local-coordinate, registered geometry) ----------------
     @contextmanager
-    def part(self, name: str, origin: Point, deg: float = 0.0):
+    def part(self, name: str, origin: Point, deg: float = 0.0, *, parent: Optional[str] = None):
         """Record subsequent primitives in the part's LOCAL coordinates.
 
         On exit the local geometry is registered once (content-deduplicated)
@@ -324,7 +324,7 @@ class PillowPartDraw:
 
     # -- scopes --------------------------------------------------------------
     @contextmanager
-    def part(self, name: str, origin: Point, deg: float = 0.0):
+    def part(self, name: str, origin: Point, deg: float = 0.0, *, parent: Optional[str] = None):
         del name
         assert self._origin == (0.0, 0.0) and self._deg == 0.0, "nested part()"
         self._origin, self._deg = (float(origin[0]), float(origin[1])), float(deg)

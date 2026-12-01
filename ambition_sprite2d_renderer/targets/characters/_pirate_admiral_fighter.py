@@ -928,6 +928,7 @@ def _lowest(pose: Channels) -> float:
     the parts the paint pass draws."""
     tilt = pose["body_tilt"]
     j = rig.evaluate(pose, KIND, _W, _H, tilt)
+    pelvis, torso = roo.waist_frames(j)
     ground = rig.ground_y(_H)
     low = -1e9
 
@@ -937,10 +938,10 @@ def _lowest(pose: Channels) -> float:
             low = max(low, transform(p, origin, deg)[1] + ink)
 
     shape(_TORSO, j["chest"].point, tilt, 2.5)
-    for _, origin, angle, outline in roo.coat_parts(pose, j["chest"].point, _B):
-        shape(outline, origin, angle, 2.0)
-    for _, origin, angle, outline in roo.tail_parts(pose,j["hip"].point):
-        shape(outline, origin, angle, 1.5)
+    for part, outline in roo.coat_parts(pose, torso, _B):
+        shape(outline, part.at, part.degrees, 2.0)
+    for part, outline in roo.tail_parts(pose, pelvis):
+        shape(outline, part.at, part.degrees, 1.5)
     shape(_SEAT, j["hip"].point, tilt, 2.0)
     face = j["head"].angle
     head_parts, hat_parts = roo.head_bounds(pose)

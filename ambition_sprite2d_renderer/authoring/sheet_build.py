@@ -42,13 +42,12 @@ from typing import Any, Callable, Dict, List, Mapping, MutableMapping, Optional,
 
 from PIL import Image, ImageDraw, ImageFont
 
-from ..yaml_io import safe_dump
 from .actor_contract import write_actor_contract_for_tackon
 from ..profiling import profile, profile_checkpoint
 from .frame_source import CallableFrameSource, FrameSource
 from ..core.measure import measure_body_metrics, visible_bbox
 from ..core.manifest_ron import record_to_ron, records_to_ron, ron_tuning
-from ..registry.pack_groups import policy_for
+from .rig import rotate_point
 import os
 import time
 from dataclasses import dataclass
@@ -503,19 +502,11 @@ def oscillate(frame_idx: int, nframes: int, phase: float = 0.0) -> float:
     return math.sin((frame_idx / max(1, nframes)) * math.tau + phase)
 
 
-def rot(pt, deg):
-    rad = math.radians(deg)
-    c = math.cos(rad)
-    s = math.sin(rad)
-    x, y = pt
-    return (x * c - y * s, x * s + y * c)
-
-
 def transform(pt, origin, deg=0.0, scale=1.0):
     x, y = pt
     x *= scale
     y *= scale
-    x, y = rot((x, y), deg)
+    x, y = rotate_point((x, y), deg)
     return (origin[0] + x, origin[1] + y)
 
 
@@ -1096,6 +1087,8 @@ def render_sheet(source: FrameSource, out_dir: Path, frame_transform_out: Option
     # Packing / trim policy is data-driven (registry/pack_groups.py), keyed by
     # the target. A caller may still force `trim` explicitly (e.g. a rigged doc
     # honouring a per-frame opt-out); `None`  take the target's policy.
+    from ..registry.pack_groups import policy_for
+
     policy = policy_for(target)
     if trim is None:
         trim = policy.trim
@@ -1544,6 +1537,8 @@ def render_sheet(source: FrameSource, out_dir: Path, frame_transform_out: Option
         manifest["sheet_tuning"] = dict(sheet_tuning)
     sidecar_started = time.perf_counter()
     progress("phase sidecars: begin")
+    from ..yaml_io import safe_dump
+
     yaml_path.write_text(safe_dump(manifest, sort_keys=False, width=120))
     # Sidecar RON manifest consumed at runtime by the sandbox's
     # SheetRegistry. The YAML is the human-readable sidecar; RON is

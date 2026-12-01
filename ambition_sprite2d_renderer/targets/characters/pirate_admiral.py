@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ._pirate_common import render_pirate_portraits, render_target
+from ._pirate_common import render_pirate_portraits, render_target, render_target_canonical
 
 ACTOR_METADATA = {
     "actor": {"character_id": "npc_pirate_admiral", "art_label": None},
@@ -149,3 +149,7 @@ def render_portraits(out_dir: str | Path, **opts):
     is why every pirate published a soft face.
     """
     return render_pirate_portraits("pirate_admiral", out_dir, quality_scale=opts.get("quality_scale"), kind="pirate_admiral")
+
+
+def render_canonical(out_dir: str | Path, **opts) -> Path:
+    return render_target_canonical(TARGET_NAME, Path(out_dir), opts.get("frame_size") or (128, 128))

@@ -58,6 +58,7 @@ def test_procedural_frames_render_without_publication_dependencies() -> None:
     subprocess.run([sys.executable, "-c", """
 from importlib.abc import MetaPathFinder
 import sys
+from tempfile import TemporaryDirectory
 
 class Unavailable(MetaPathFinder):
     def find_spec(self, name, path, target=None):
@@ -65,9 +66,14 @@ class Unavailable(MetaPathFinder):
             raise ImportError(name)
 
 sys.meta_path.insert(0, Unavailable())
-from ambition_sprite2d_renderer.targets.characters import cactus_cat, card_shark
+from ambition_sprite2d_renderer.targets.characters import cactus_cat, card_shark, pirate_admiral
 for target in (cactus_cat, card_shark):
     row, count, _ = target.ROWS[0]
     frame = target.render_frame(row, 1, count)
     assert frame.size == target.FRAME_SIZE and frame.getbbox()
+
+with TemporaryDirectory() as out:
+    from PIL import Image
+    with Image.open(pirate_admiral.render_canonical(out)) as still:
+        assert still.getbbox()
 """], cwd=CORE_DIR.parents[1], check=True)

@@ -1,5 +1,13 @@
 # Maintained render sources. References identify comparison art only.
 variants:
+  pirate_admiral.roo_badely:
+    lineage: pirate_admiral
+    label: Roo Badely, the wallaroo admiral
+    source:
+      kind: target
+      name: pirate_admiral
+    reference:
+      commit: 0b1f9227826b
   alice.alice:
     lineage: alice
     label: 'A rig: props, effects, faces are pieces'

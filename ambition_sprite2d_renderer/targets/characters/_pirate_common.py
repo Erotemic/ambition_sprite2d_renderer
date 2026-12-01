@@ -48,6 +48,7 @@ from ...authoring.sheet_build import (
     poly,
     rotated_rect_points,
     transform,
+    write_canonical,
 )
 from ambition_sprite2d_renderer.core.draw import blending_draw
 from . import _pirate_rig as pirate_rig
@@ -245,6 +246,18 @@ def rows_of(kind: str) -> list:
 def pose_of(kind: str, anim: str, frame_idx: int, nframes: int) -> dict:
     """The pose of one frame of ``kind``."""
     return POSES.get(kind, animation_pose)(anim, frame_idx, nframes)
+
+
+@dataclass(frozen=True)
+class PiratePose:
+    channels: dict
+    joints: Dict[str, pirate_rig.BonePose]
+
+
+def evaluate_pose(kind: str, anim: str, frame_idx: int, nframes: int, frame_size=BASE_FRAME) -> PiratePose:
+    channels = pose_of(kind, anim, frame_idx, nframes)
+    w, h = frame_size[0] * SCALE, frame_size[1] * SCALE
+    return PiratePose(channels, pirate_rig.evaluate(channels, kind, w, h, channels["body_tilt"]))
 
 
 def home_pose() -> dict:
@@ -932,7 +945,8 @@ def _draw_torso(draw, chest, global_tilt, pal, look: Look) -> None:
 
 
 def paint_character(
-    draw, kind: str, anim: str, frame_idx: int, nframes: int, frame_size=BASE_FRAME
+    draw, kind: str, anim: str, frame_idx: int, nframes: int, frame_size=BASE_FRAME,
+    *, sampled: Optional[PiratePose] = None,
 ) -> None:
     """Paint one supersampled character frame into ``draw``.
 
@@ -948,14 +962,9 @@ def paint_character(
     look = LOOKS[kind]
     b = look.build
     w, h = frame_size[0] * SCALE, frame_size[1] * SCALE
-    pose = pose_of(kind, anim, frame_idx, nframes)
-
+    sampled = sampled if sampled is not None else evaluate_pose(kind, anim, frame_idx, nframes, frame_size)
+    pose, joints = sampled.channels, sampled.joints
     global_tilt = pose["body_tilt"]
-
-    # Joints come from the pirate's explicit skeleton (see _pirate_rig): the
-    # animation lives on declared bones, and this paint pass places its parts
-    # at the evaluated joints.
-    joints = pirate_rig.evaluate(pose, kind, w, h, global_tilt)
     hip = joints["hip"].point
     chest = joints["chest"].point
     head_center = joints["head"].point
@@ -964,8 +973,9 @@ def paint_character(
 
     is_roo = kind == "pirate_admiral"
     if is_roo:
-        roo.draw_tail(draw, hip, pose, roo._view(anim, frame_idx, nframes))
-        cloth = roo.coat_parts(pose, chest, b)
+        pelvis, torso = roo.waist_frames(joints)
+        roo.draw_tail(draw, pelvis, pose, roo._view(anim, frame_idx, nframes))
+        cloth = roo.coat_parts(pose, torso, b)
         # Far panel falls behind both legs; near panel crosses in front.
         roo.draw_coat_panel(draw, cloth, -1)
 
@@ -987,7 +997,8 @@ def paint_character(
         draw_boot(draw, foot_pt, pose[f"{side}_shin"] * max(lifted, death_t), pal,
                   name=f"{side}_boot" if is_roo else "boot")
     # The seat of the trousers, between the two legs and under the coat.
-    with draw.part("pelvis" if is_roo else "seat", hip, global_tilt):
+    seat = pelvis.scope(draw) if is_roo else draw.part("seat", hip, global_tilt)
+    with seat:
         poly(draw, [(-29 * b, -20), (29 * b, -20), (29 * b, 8), (0, 16), (-29 * b, 8)],
              pal.pants, pal.outline, width=4)
     _end(draw)
@@ -996,13 +1007,13 @@ def paint_character(
     if is_roo:
         roo.draw_coat_panel(draw, cloth, 1)
         roo.draw_sash_tail(draw, cloth)
-        roo.draw_torso(draw, chest, global_tilt, pal, look)
+        roo.draw_torso(draw, torso, look)
     else:
         _draw_torso(draw, chest, global_tilt, pal, look)
     # The tails of a coat stop over the knees. A jacket has a short skirt.
     coat_sway = pose["coat_sway"]
     if is_roo:
-        roo.draw_gear(draw, hip, global_tilt, pose)
+        roo.draw_gear(draw, pelvis, coat_sway)
         _end(draw)
     elif look.coat == "robe":
         # The skirt of a robe: two halves that meet in the middle and go down
@@ -1222,14 +1233,14 @@ class _PiecePartDraw:
 
     # -- scopes --------------------------------------------------------------
     @contextmanager
-    def part(self, name: str, origin, deg: float = 0.0):
+    def part(self, name: str, origin, deg: float = 0.0, *, parent: Optional[str] = None):
         assert self._calls is None, "nested part()"
         self._calls = []
         try:
             yield self
         finally:
             calls, self._calls = self._calls, None
-            self._place(name, calls, origin, deg)
+            self._place(name, calls, origin, deg, parent)
 
     def begin_component(self, name: str) -> None:
         del name
@@ -1237,7 +1248,7 @@ class _PiecePartDraw:
     def end_component(self) -> None:
         pass
 
-    def _place(self, name: str, calls: list, origin, deg: float) -> None:
+    def _place(self, name: str, calls: list, origin, deg: float, parent: Optional[str]) -> None:
         from ...authoring import shape_rig
 
         key = (name, round(self._scale, 6), repr(calls))
@@ -1257,7 +1268,7 @@ class _PiecePartDraw:
         count = self._names.get(name, 0) + 1
         self._names[name] = count
         at = (float(origin[0]) * self._scale + self._off[0], float(origin[1]) * self._scale + self._off[1])
-        shape_rig.place(self._img, part, at, float(deg), name if count == 1 else f"{name}_{count}")
+        shape_rig.place(self._img, part, at, float(deg), name if count == 1 else f"{name}_{count}", parent=parent)
 
     # -- primitives ----------------------------------------------------------
     def _op(self, op: str, xy, *args, **kwargs) -> None:
@@ -1369,6 +1380,7 @@ def draw_rig_frame(
     nframes: int,
     frame_size=BASE_FRAME,
     fit_out: Optional[dict] = None,
+    *, sampled: Optional[PiratePose] = None,
 ) -> Image.Image:
     """One SHEET frame of ``kind`` (``rig_frame_size(frame_size)``): painted as
     a rig at the kind's one scale on a canvas ``RIG_REDUCTION`` times the
@@ -1378,7 +1390,8 @@ def draw_rig_frame(
     out = rig_frame_size(frame_size)
     scale, offset = _rig_fit(kind, frame_size)
     img = Image.new("RGBA", (out[0] * k, out[1] * k), (0, 0, 0, 0))
-    paint_character(_PiecePartDraw(img, scale, offset), kind, anim, frame_idx, nframes, frame_size)
+    paint_character(_PiecePartDraw(img, scale, offset), kind, anim, frame_idx, nframes, frame_size,
+                    sampled=sampled)
     if fit_out is not None:
         fit_out.update(_rig_fit_map(kind, frame_size))
     return downsample_whole(img, out)
@@ -1466,6 +1479,13 @@ def render_target(
     return render_target_with_products(target, out_dir, frame_size)[0]
 
 
+def render_target_canonical(target: str, out_dir: Path, frame_size=BASE_FRAME) -> Path:
+    def render_frame(row, index, count):
+        return draw_rig_frame(target, row, index, count, frame_size)
+
+    return write_canonical(target, rows_of(target), render_frame, out_dir, auto_crop=False)
+
+
 def render_target_with_products(
     target: str, out_dir: Path, frame_size: Tuple[int, int] = BASE_FRAME
 ):
@@ -1476,13 +1496,14 @@ def render_target_with_products(
     Both are placed through the same frame maps as the sheet's pixels."""
     out_dir.mkdir(parents=True, exist_ok=True)
     frame_transform: dict = {}
-    frame_fits: Dict[Tuple[str, int], dict] = {}
+    samples: Dict[Tuple[str, int], PiratePose] = {}
 
     def render_fn(anim: str, frame_idx: int, nframes: int) -> Image.Image:
-        fit: dict = {}
-        frame = draw_rig_frame(target, anim, frame_idx, nframes, frame_size=frame_size, fit_out=fit)
-        frame_fits[(anim, frame_idx)] = fit
-        return frame
+        key = (anim, frame_idx)
+        sampled = samples.get(key)
+        if sampled is None:
+            sampled = samples[key] = evaluate_pose(target, anim, frame_idx, nframes, frame_size)
+        return draw_rig_frame(target, anim, frame_idx, nframes, frame_size, sampled=sampled)
 
     track_parents = roo.TRACK_PARENTS if target == "pirate_admiral" else None
     outputs = build_sheet(parts=True,
@@ -1498,9 +1519,7 @@ def render_target_with_products(
         body_metrics_fn=roo.body_metrics if target == "pirate_admiral" else None,
         frame_transform_out=frame_transform,
     )
-    # The semantic body rig, from the skeleton the frames above were painted
-    # on, placed through each frame's own fit into the published frame the
-    # sheet measured its feet in.
+    # Place the painted skeleton in the published frame, relative to the feet.
     if not frame_transform:
         return outputs, {}
     import yaml
@@ -1512,7 +1531,7 @@ def render_target_with_products(
     if not feet:
         return outputs, {}
     feet_xy = (float(feet["x"]), float(feet["y"]))
-    product = body_rig_for_pirate(target, frame_fits, frame_transform, feet_xy, frame_size)
+    product = body_rig_for_pirate(target, samples, _rig_fit_map(target, frame_size), frame_transform, feet_xy)
     outputs["body_rig"] = product.write(out_dir)
     # The part flipbook, recorded as each frame is painted: every shape cut
     # and resized by the frame's own fit (``downsample``), placed as the sheet

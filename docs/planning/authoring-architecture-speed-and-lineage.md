@@ -18,9 +18,9 @@ interfaces below are descriptive, not new APIs to create on sight.
 | Area | Current evidence | Remaining work |
 |---|---|---|
 | Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic and Clockwork use the same vector, key sampling, and canvas implementations. Card Shark and Loan Shark share shark anatomy and use the common screen-space math. The report found 25 exact matching groups before this cut and 16 after it. | Review the remaining groups by units, sampling and paint semantics. Compare the Replicator canvas with the shared canvas on a real Replicator effect before sharing its strokes. |
-| Parts and attachments | `authoring.part_scene` binds a child in its parent's frame and records that relationship with the paint. Card Shark's hands carry the cards, and Lampy Rider's thorax carries the lantern abdomen. Both publish their full graphs from the paint record. | Apply the same binding to a Roo accessory through the existing pirate drawing path. Verify how pose, paint, and body landmarks share the evaluated anchors. |
-| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Card Shark and Loan Shark share head, hand and tail drawing. Recent quadrupeds use common gait phases and the shared limb solver. | Use a shared definition where two families can use the same motion or anatomy. Compare Roo's coat, tail, or watch motion with a second attached part before sharing its solver. |
-| Direct preview | Cactus Cat, Snake Eyes, Card Shark and Lampy Rider have a single-frame canonical hook. Their direct frame functions work with Pillow and the standard library. Card Shark measures the visible bottom of rotated parts on this path. | Audit dependency and frame-count problems as actual authors encounter them. Keep registered canonical, exact frame, and full publication as separate products. |
+| Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark and Lampy Rider record the full graph from their paint. Roo uses the same placement for the watch, chain, tail, torso, and coat. The pirate family shares each evaluated skeleton between paint and its semantic body rig. | Compare how a second family authors secondary motion before sharing its pose model. Review the remaining pirate limb and weapon bindings when those tracks change. |
+| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Roo's paint and floor support use the same coat and tail placements. Card Shark and Loan Shark share head, hand and tail drawing. Recent quadrupeds use common gait phases and the shared limb solver. | Use a shared definition where two families can use the same motion or anatomy. Compare Roo's coat, tail, or watch motion with a second attached part before sharing its solver. |
+| Direct preview | Cactus Cat, Snake Eyes, Card Shark, Lampy Rider, Roo, and Pirate Raider have a single-frame canonical hook. Their direct frame render works with Pillow and the standard library. | Let the comparison tools read existing part-first products. Audit dependency and frame-count problems as actual authors encounter them. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
 | Lineage | Maintained stills select current authored sources and reuse them with checked input evidence. This migration preserves the actor and review products along with the runtime tiers. | Check each selected historical look against a representative source or reference. Record identity, compatible rig and motion, and the reference gap when there is one. |
 
@@ -47,6 +47,19 @@ order in both facings. A check of 534 interpolated poses from the
 full-resolution tables confirmed the attachment positions. A reduced
 quality table contains the atlas. The runtime reads motion from the full
 table when it draws that atlas.
+
+Roo and Pirate Raider match all 620 checked frames and all 50
+publication members after the binding and pose changes. The body-rig
+and quality outputs match. Roo's publisher samples each of his 576
+frames once for both paint and semantic joints. A check of 128
+published samples in walking, turning and airborne motion confirms
+attachment lengths and paint order. Four out-of-order accessory
+samples retain the hand and foot placements. Roo's maintained review
+renders one current-source still. With the review crop, it matches
+the canonical publication and authored reference `0b1f9227826b`.
+The previous human look renders from archive reference `ffb6038e7615`
+and uses the same `npc_pirate_admiral` identity. Use that reference to
+check the human art when it moves to an explicit current family look.
 
 ## 1. Objective and design rules
 
@@ -628,11 +641,12 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    in two families when it agrees. Compare the emitted frames or products.
    Exit when the duplicate is gone or the reason for each behavior is
    recorded.
-2. **Pose, hierarchy and keyed channels.** Card Shark and Lampy Rider
-   draw and publish from the same bindings. Extend this path to Roo's
-   belt, watch, and chain through the pirate painter. Exit when one
-   evaluated attachment frame drives paint and publication through the
-   same binding, and checks cover walk, turn and airborne samples.
+2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
+   Shark and Lampy Rider now use the same rigid attachment frame.
+   Review a second consumer for Roo's coat, tail, or watch motion.
+   Exit when both characters can use the same motion rule with their
+   authored values and when out-of-order samples retain contact and
+   part order.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.
@@ -641,7 +655,10 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
 4. **Preview.** Investigate a named target when a still invokes a full
    clip, another family, or an unused backend. Exit when a cold request
    renders the selected frame, produces the same pose and anchors, and
-   runs with its documented dependencies.
+   runs with its documented dependencies. The pirate SVG comparison
+   expects baked pages from the part-first target. Check the authored
+   part and SVG products through their respective drawing paths and
+   compare the resulting poses at the same anchors.
 5. **Performance.** Name the affected target and cost from a profile.
    Set the target time, memory budget, or work count before changing
    code. Exit when an equivalent production build meets it, or a repeat
