@@ -131,6 +131,16 @@ variants:
       kind: target
       name: gnu_ton_scholar_boss
       module: rigged
+  ninja_heavy.iron_lotus:
+    lineage: ninja_heavy
+    label: Iron Lotus
+    source:
+      kind: target
+      name: ninja_heavy
+      look: iron_lotus
+    reference:
+      commit: 73efbd5
+    review: The SVG and rig preserve the iron mask, layered armor, and studded club.
   ninja_heavy.ninja_heavy:
     lineage: ninja_heavy
     label: The mountain of the dojo

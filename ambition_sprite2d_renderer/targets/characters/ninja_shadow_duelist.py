@@ -47,7 +47,6 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from pathlib import Path
 from types import SimpleNamespace
 from typing import Dict, List, Tuple
 
@@ -55,6 +54,7 @@ from ._ai_era_kit import OUTLINE, WHITE, RGBA, pin
 from . import _person_rig as R
 from ._person_rig import Build, Person, Stamp, loop, shot
 from ._round_looks import RoundLooks, round_preview
+from ...authoring.canonical import rig_review_hooks
 from ambition_sprite2d_renderer.authoring.rig import lerp as lerp_
 
 TARGET_NAME = "ninja_shadow_duelist"
@@ -874,26 +874,7 @@ render, main, render_canonical, render_portraits = (MADE[TARGET_NAME].render, MA
                                                     MADE[TARGET_NAME].render_portraits)
 
 TARGETS = {name: {"render": made.render, "actor_metadata": made.metadata, "render_portraits": made.render_portraits} for name, made in MADE.items()}
-
-
-def _render_review(out_dir, *, look=None, **options):
-    if look is None:
-        render(out_dir, **options)
-        return Path(out_dir) / f"{TARGET_NAME}_canonical_transparent.png"
-
-    from ...authoring.rigdoc import RigDocument
-
-    source = Path(__file__).resolve().parents[2] / 'data' / 'characters' / TARGET_NAME / 'moon_steel.rig.json'
-    doc = RigDocument.load(source)
-    row, count, _ = doc.rows()[0]
-    frame = doc.render_frame(row, 1, count)
-    path = Path(out_dir) / f'{doc.name}_canonical.png'
-    # Use the archive's crop on the larger rig canvas.
-    frame.crop((9, 3, 114, 131)).save(path)
-    return path
-
-
-TARGETS[TARGET_NAME].update(render_canonical=_render_review, canonical_looks=('moon_steel',))
+TARGETS[TARGET_NAME].update(rig_review_hooks(TARGET_NAME, render, {'moon_steel': (9, 3, 114, 131)}))
 
 #: Each blade of the dojo in the round (``_round_cast``), by target; the
 #: duelist himself is ``ROUND``.

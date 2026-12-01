@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from typing import Iterable, List, Optional, Tuple
+from typing import Callable, Iterable, List, Mapping, Optional, Tuple
 
 from PIL import Image, ImageDraw
 
@@ -33,6 +33,31 @@ CanonicalTile = Tuple[str, str, Image.Image]
 _GALLERY_BG = (28, 28, 34, 255)
 _TILE_BG = (44, 44, 52, 255)
 _TILE_BORDER = (72, 72, 84, 255)
+
+
+def rig_review_hooks(
+    target: str,
+    render: Callable,
+    crops: Mapping[str, tuple[int, int, int, int]],
+) -> dict:
+    """Register named stills from current rig documents and keep the default still."""
+    source_dir = Path(__file__).resolve().parents[1] / 'data' / 'characters' / target
+
+    def render_review(out_dir: Path, *, look: str | None = None, **options) -> Path:
+        if look is None:
+            render(out_dir, **options)
+            return out_dir / f'{target}_canonical_transparent.png'
+
+        from .rigdoc import RigDocument
+
+        doc = RigDocument.load(source_dir / f'{look}.rig.json')
+        row, count, _ = doc.rows()[0]
+        frame = doc.render_frame(row, min(1, count - 1), count)
+        path = out_dir / f'{target}.{look}_canonical.png'
+        frame.crop(crops[look]).save(path)
+        return path
+
+    return {'render_canonical': render_review, 'canonical_looks': tuple(crops)}
 
 
 @profile

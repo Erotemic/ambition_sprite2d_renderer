@@ -59,6 +59,7 @@ from ._ai_era_kit import OUTLINE, WHITE, RGBA
 from . import _person_rig as R
 from ._person_rig import Build, Person, Stamp, loop, shot
 from ._round_looks import RoundLooks, round_preview
+from ...authoring.canonical import rig_review_hooks
 
 TARGET_NAME = "ninja_heavy"
 TARGET_BASENAME = TARGET_NAME
@@ -876,6 +877,7 @@ render, main, render_canonical, render_portraits = (MADE[TARGET_NAME].render, MA
                                                     MADE[TARGET_NAME].render_portraits)
 
 TARGETS = {name: {"render": made.render, "actor_metadata": made.metadata, "render_portraits": made.render_portraits} for name, made in MADE.items()}
+TARGETS[TARGET_NAME].update(rig_review_hooks(TARGET_NAME, render, {'iron_lotus': (89, 23, 264, 240)}))
 
 if __name__ == "__main__":
     raise SystemExit(main())

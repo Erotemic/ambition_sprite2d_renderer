@@ -1112,9 +1112,8 @@ reference revision. All 64 maintained records match.
 
 The Mockingbird and ninja review records seven visual eras across 13
 milestones. The Inspector keeps all the reference images and attribution.
-Iron Lotus still needs a current-source recipe. The eight previously
-maintained looks have cached reference stills. Seven match within the
-standard raster tolerance. Ninja Heavy's dark dojo look differs in 2.72%
+The eight previously maintained looks have cached reference stills. Seven
+match within the standard raster tolerance. Ninja Heavy's dark dojo look differs in 2.72%
 of its visible bounds against a 2% threshold. This difference is also
 present in the previous maintained render.
 
@@ -1134,6 +1133,20 @@ changes exceed the standard raster tolerance. The reference stays at
 `5b54832769cd`. The review uses a named canonical look of Shadow Duelist.
 All 65 maintained variants render with no archive. The previous 64
 variants and all 72 current Shadow Duelist publication files match.
+
+Iron Lotus uses 24 editable SVG parts and 23 parent links. Its six idle
+keys keep the wrist, kanabo, and grip in one chain. The two scarf ends
+attach to the head. Both named reviews use `rig_review_hooks` to draw
+one frame from the current rig. Iron Lotus keeps the 175 by 217 archive
+crop from `73efbd5`. The
+masks at alpha 32 agree on 99.3% of their union. The still differs above
+the standard raster tolerance in 7.4% of the visible bounds. The other
+idle keys keep at least 98% mask overlap with their source frames. The
+part export gives 144 draws across the six keys and preserves the parent
+links. All seven visual eras from the Mockingbird and ninja review have
+current sources. All 66 maintained variants render with no archive.
+The previous 65 keep their images and provenance. All 144 publication
+files for the six current ninja looks match.
 
 Old variants need the animation vocabulary appropriate to their use, not forced
 modern Smash pose parity. Retarget modern posing only where useful and compatible;

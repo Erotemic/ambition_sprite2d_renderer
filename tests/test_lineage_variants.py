@@ -10,9 +10,13 @@ from ambition_sprite2d_renderer.products import Digests
 from ambition_sprite2d_renderer.publication_store import digest, identity
 
 
-@pytest.mark.parametrize('key', ['alice.toon_placeholder', 'ninja_shadow_duelist.moon_steel'])
-def test_a_normalized_variant_renders_without_git_or_the_archive(tmp_path, monkeypatch, key):
-    if key == 'ninja_shadow_duelist.moon_steel':
+@pytest.mark.parametrize(('key', 'review_size'), [
+    ('alice.toon_placeholder', None),
+    ('ninja_shadow_duelist.moon_steel', (105, 128)),
+    ('ninja_heavy.iron_lotus', (175, 217)),
+])
+def test_a_normalized_variant_renders_without_git_or_the_archive(tmp_path, monkeypatch, key, review_size):
+    if review_size is not None:
         pytest.importorskip('resvg_py')
     original = subprocess.run
     def no_git(command, *args, **kwargs):
@@ -27,8 +31,8 @@ def test_a_normalized_variant_renders_without_git_or_the_archive(tmp_path, monke
     assert result['state'] == 'ready', result
     with Image.open(result['image']) as image:
         assert image.mode == 'RGBA' and image.getbbox()
-        if key == 'ninja_shadow_duelist.moon_steel':
-            assert image.size == (105, 128)
+        if review_size is not None:
+            assert image.size == review_size
     assert not (tmp_path / 'no-archive').exists() and not (tmp_path / 'no-history-cache').exists()
 
 
