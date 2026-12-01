@@ -3018,7 +3018,10 @@ def hat_parts(ctx: Ctx, hat: str, color: str, feature: str) -> List[Part]:
     def under_band(a: float, y: float) -> float:
         return band(a) - (y - fig.crown) / hh
 
-    if hat in ("cap", "flat_cap", "beanie"):
+    from . import headwear
+    if hat in ("beanie", "helmet") and headwear.supports(fig, hair_choices):
+        headwear.paint(ctx, pt, hat, col, hair_choices)
+    elif hat in ("cap", "flat_cap", "beanie"):
         shell = sk.shell(t + (0.04 * hh if hat == "beanie" else 0.0))
         if hat == "flat_cap":
             # The crown is flattened (less on a head that wears its band on the crown).
