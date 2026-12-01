@@ -460,6 +460,8 @@ def own_layers(person, layers: Sequence[str], *, anim: str = "idle", lead: float
     so a mirror would put them wrong. The look draws the other views.
     ``in_front``: its own front art has them too (a blanket in its front
     torso), so the look does not draw the front view either."""
+    from ._person_rig import paint_stamps
+
     K = person.K
     count = {name: n for name, n, _ms in person.rows}[anim]
 
@@ -468,11 +470,10 @@ def own_layers(person, layers: Sequence[str], *, anim: str = "idle", lead: float
             return None
         ctx = person.frame_context(anim, 0, count)
         canvas = K.scratch()
-        home = K.home
+        offset = (K.home[0] - person.cx, K.home[1] - person.ground + person.b.hip_up)
         for layer in layers:
             for fn in person.layers[layer]:
-                for piece, at, name, degrees in fn(ctx):
-                    K.place(canvas, piece, (home[0] + at[0] - person.cx, home[1] + at[1] - person.ground + person.b.hip_up), name, degrees)
+                paint_stamps(K, canvas, fn(ctx), offset=offset)
         return K._cut(canvas), 0.0, False
 
     return O.Sprite("own_" + "_".join(layers), (0.0, 0.0, 0.0), draw, when=O.near_turn(*((45.0, 0.0) if in_front else (45.0,))), lead=lead)

@@ -38,7 +38,7 @@ from ._ai_era_kit import OUTLINE, WHITE, Kit, Part, Point, Pose, RGBA, angle, bl
 __all__ = [
     "AIR", "APEX", "Build", "CROUCH", "DASH", "FALL", "FIGHT_ROWS", "FP", "FRONT_REST", "GUARD", "HALF_UP", "HANG", "LANDED", "LIBRARY", "MAIN_ROWS", "P", "PERCH", "Person", "REST",
     "RISE", "SAT", "STRUCK", "SUPINE", "TUCK", "UP", "MountedStamp", "Seg", "Stamp", "bone", "burst", "chain", "chalk", "cycle", "dust", "glyph", "loop", "make_brows",
-    "brow_mood", "entry_points", "front_arms", "make_back_shoe", "make_eyes", "make_figure", "make_front_shoe", "make_hand", "make_head", "make_mouth", "make_neck", "make_shoe", "make_torso", "ribbon", "shot", "stride", "swoosh", "tick",
+    "brow_mood", "entry_points", "front_arms", "make_back_shoe", "make_eyes", "make_figure", "make_front_shoe", "make_hand", "make_head", "make_mouth", "make_neck", "make_shoe", "make_torso", "paint_stamps", "ribbon", "shot", "stride", "swoosh", "tick",
 ]
 
 #: A part of a bone: from and to (as parts of its length), how wide it is at
@@ -56,14 +56,19 @@ class MountedStamp:
 Stamp = Tuple[object, Point, str, float] | MountedStamp
 
 
-def _paint_stamps(kit: Kit, image: Image.Image, stamps: Sequence[Stamp]) -> None:
+def paint_stamps(kit: Kit, image: Image.Image, stamps: Sequence[Stamp], *, offset: Point | None = None) -> None:
+    """Paint authored stamps. Apply a canvas offset to each placement."""
     for stamp in stamps:
-        if isinstance(stamp, MountedStamp):
+        bound = isinstance(stamp, MountedStamp)
+        if bound:
             frame = stamp.placement
-            kit.place(image, stamp.part, frame.at, frame.name, frame.degrees, parent=frame.parent, bound=True)
+            part, at, name, degrees, parent = stamp.part, frame.at, frame.name, frame.degrees, frame.parent
         else:
             part, at, name, degrees = stamp
-            kit.place(image, part, at, name, degrees)  # type: ignore[arg-type]
+            parent = None
+        if offset is not None:
+            at = (at[0] + offset[0], at[1] + offset[1])
+        kit.place(image, part, at, name, degrees, parent=parent, bound=bound)  # type: ignore[arg-type]
 
 
 @dataclass(frozen=True)
@@ -1697,7 +1702,7 @@ class Person:
             return (hip[0] + r[0], hip[1] + r[1])
 
         neck = T(0.0, -trunk)
-        _paint_stamps(K, img, self.front_behind(hip))
+        paint_stamps(K, img, self.front_behind(hip))
         points = {}
         for side, sign in (("l", -1.0), ("r", 1.0)):
             root = (hip[0] + sign * hw, hip[1])
@@ -1733,7 +1738,7 @@ class Person:
             K.place(img, part, head, "front_" + name, lean * 0.4 + tilt)  # type: ignore[arg-type]
         ctx = SimpleNamespace(anim=anim, i=i, n=n, u=shot(i, n), phase=math.tau * i / max(1, n), pose=pose, hip=hip, neck=neck, head=head,
                               left_hand=points["l_hand"], right_hand=points["r_hand"], ground=self.ground, person=self)
-        _paint_stamps(K, img, self.front_effects(ctx))
+        paint_stamps(K, img, self.front_effects(ctx))
         return K.downsample(img)
 
     def arm_joints(self, pose: Pose, near: bool) -> Tuple[Point, Point, Point]:
@@ -1863,7 +1868,7 @@ class Person:
 
         def stamps(layer: str) -> None:
             for fn in self.layers[layer]:
-                _paint_stamps(K, img, fn(ctx))
+                paint_stamps(K, img, fn(ctx))
 
         def arm(near: bool) -> None:
             name = "near" if near else "far"
@@ -1918,7 +1923,7 @@ class Person:
         if not under:
             arm(True)
         stamps("front")
-        _paint_stamps(K, img, self.effects(ctx))
+        paint_stamps(K, img, self.effects(ctx))
         return img if self._big else K.downsample(img)
 
     # -- publishing ------------------------------------------------------------
