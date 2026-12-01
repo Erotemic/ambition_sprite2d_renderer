@@ -45,17 +45,45 @@ RED = (150, 30, 30)
 def belltower(c, k):
     t0, t1 = TOWER
     g = HAMLET_G
-    posts = c.mask(lambda p: [p.rect(x, 60, x + 10, g) for x in (t0 + 4, t1 - 14)])
-    c.put(posts, TIMBER)
-    c.put(c.mask(lambda p: [p.line([(t0 + 9, y), (t1 - 9, y + 80)], 4) for y in range(140, g - 60, 160)]
-                 + [p.line([(t1 - 9, y), (t0 + 9, y + 80)], 4) for y in range(140, g - 60, 160)]), TIMBER)
-    c.put(c.mask(lambda p: [p.rect(t0, y, t1, y + 6) for y in range(140, g, 160)]), TIMBER)
-    rim(c, posts, 0.4)
-    # The belfry: its roof, the bell.
-    c.put(c.mask(lambda p: p.poly([(t0 - 16, 64), ((t0 + t1) / 2, 4), (t1 + 16, 64)])), TIMBER_LIGHT)
-    c.put(c.mask(lambda p: (p.poly([((t0 + t1) / 2 - 20, 104), ((t0 + t1) / 2 + 20, 104), ((t0 + t1) / 2 + 14, 74), ((t0 + t1) / 2 - 14, 74)]),
-                            p.ellipse((t0 + t1) / 2, 74, 14, 8))), BRONZE)
-    c.put(c.mask(lambda p: p.line([((t0 + t1) / 2 + 12, 100), (t1 - 6, 140), (t1 - 6, g - 40)], 1.4)), (120, 100, 70))
+    # Uprights and diagonal bracing remain in the same tower footprint.
+    oak, lit, dark = (81, 53, 40), (140, 93, 63), (31, 24, 26)
+    iron, bolt = (51, 47, 49), (133, 119, 110)
+    posts = c.mask(lambda p: [p.rect(x, 60, x + 14, g) for x in (t0 + 2, t1 - 16)])
+    c.put(posts, oak)
+    c.put(posts * c.mask(lambda p: [p.rect(x + 1, 60, x + 4, g) for x in (t0 + 2, t1 - 16)]), lit)
+    c.put(posts * c.mask(lambda p: [p.rect(x + 10, 60, x + 14, g) for x in (t0 + 2, t1 - 16)]), dark)
+    c.tone(posts * (c.noise('tower_oak', 9, 45, 2) - .5), .27)
+    for y in range(140, g - 60, 160):
+        c.put(c.mask(lambda p: (p.line([(t0 + 9, y), (t1 - 9, y + 80)], 8), p.line([(t1 - 9, y), (t0 + 9, y + 80)], 8))), dark)
+        c.put(c.mask(lambda p: (p.line([(t0 + 9, y - 1), (t1 - 9, y + 79)], 4), p.line([(t1 - 9, y - 1), (t0 + 9, y + 79)], 4))), oak)
+        c.put(c.mask(lambda p: (p.line([(t0 + 9, y - 2), (t1 - 9, y + 78)], 1.4), p.line([(t1 - 9, y - 2), (t0 + 9, y + 78)], 1.4))), lit)
+        c.put(c.mask(lambda p: [p.ellipse(x, yy, 2.4) for x in (t0 + 9, t1 - 9) for yy in (y, y + 80)]), iron)
+        c.put(c.mask(lambda p: [p.ellipse(x - .5, yy - .5, 1.2) for x in (t0 + 9, t1 - 9) for yy in (y, y + 80)]), bolt)
+    for y in range(140, g, 160):
+        c.put(c.mask(box(t0, y, t1, y + 8)), dark)
+        c.put(c.mask(box(t0 + 1, y + 1, t1 - 1, y + 5)), oak)
+        c.put(c.mask(box(t0 + 1, y + 1, t1 - 1, y + 2.3)), lit)
+    for x in (t0 + 2, t1 - 16):
+        c.put(c.mask(box(x - 3, g - 13, x + 17, g)), (83, 72, 71))
+        c.put(c.mask(box(x - 3, g - 13, x + 17, g - 10)), (138, 109, 97))
+    # Roofed belfry: timber gable, overlapping roof tiles and suspended cast bell.
+    cx = (t0 + t1) / 2
+    roof = c.mask(lambda p: p.poly([(t0 - 16, 64), (cx, 4), (t1 + 16, 64)]))
+    c.put(roof, (71, 48, 42))
+    c.put(roof * c.mask(lambda p: [p.rect(t0 - 16, y, t1 + 16, y + 1.8) for y in range(16, 64, 9)]), dark)
+    c.put(roof * c.mask(lambda p: [p.rect(x, y, x + 1, y + 9) for row, y in enumerate(range(7, 64, 9)) for x in range(t0 - 16 + (row % 2) * 7, t1 + 16, 14)]), (43, 31, 31))
+    c.put(roof * np.clip((cx - c.x) / 76, 0, 1), lit, .35)
+    c.put(c.mask(lambda p: p.line([(t0 - 16, 64), (cx, 4), (t1 + 16, 64)], 4)), dark)
+    c.put(c.mask(lambda p: p.line([(t0 - 14, 62), (cx, 6), (t1 + 14, 62)], 1.6)), lit)
+    c.put(c.mask(box(t0 - 12, 61, t1 + 12, 67)), oak)
+    c.put(c.mask(box(t0 + 8, 68, t1 - 8, 75)), dark)
+    c.put(c.mask(lambda p: p.ring(cx, 76, 4, 2)), iron)
+    bell = c.mask(lambda p: (p.poly([(cx - 12, 77), (cx + 12, 77), (cx + 13, 92), (cx + 20, 104), (cx - 20, 104), (cx - 13, 92)]), p.ellipse(cx, 77, 12, 5)))
+    c.put(bell, BRONZE)
+    c.tone(bell * np.clip((c.x - cx) / 20, -1, 1), -.34)
+    c.put(c.mask(lambda p: (p.ellipse(cx, 104, 20, 4), p.line([(cx, 105), (cx, 112)], 2))), (186, 135, 70))
+    c.put(c.mask(lambda p: (p.ellipse(cx, 104, 15, 2.3), p.ellipse(cx, 112, 3))), (67, 44, 34))
+    c.put(c.mask(lambda p: p.line([(cx + 12, 100), (t1 - 6, 140), (t1 - 6, g - 40)], 1.4)), (151, 120, 83))
 
 
 def turf(c, x0, x1):

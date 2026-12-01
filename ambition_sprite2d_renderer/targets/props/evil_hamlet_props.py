@@ -301,11 +301,26 @@ def _flour_bin(c, k):
     c.put(c.mask(lambda p: [p.rect(x, 622, x + 2, G) for x in (567, 583, 600)]), TIMBER)
     c.put(c.mask(lambda p: [p.rect(x, 623, x + 2, G) for x in (558, 570, 586, 603)]), WOOD_LIGHT, .7)
     _rect(c, 553, G - 6, 615, G - 2, IRON)
+    _rect(c, 553, 629, 615, 634, IRON)
+    _rect(c, 554, 629, 614, 630.4, IRON_LIGHT)
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 1.3) for x in (557, 610) for y in (631, G - 4)]), IRON_LIGHT)
+    _rect(c, 570, 637, 598, 648, PAPER)
+    c.put(c.mask(lambda p: [p.line([(x, 640), (x, 645)], 1) for x in (574, 581, 588, 595)]), TIMBER, .6)
     timber_walk(c, 544, 624, 608, ())
 
 
 def _flour_rack(c, k):
     timber_walk(c, 608, 704, 544, (624, 685))
+    # Low shelf inside the rack; the upper deck remains the original walk surface.
+    _rect(c, 632, 635, 685, 641, BEAM)
+    _rect(c, 632, 635, 685, 637, EDGE)
+    for x in (645, 669):
+        m = c.mask(lambda p: (p.ellipse(x, 622, 11, 13), p.rect(x - 11, 622, x + 11, 635)))
+        c.put(m, (175, 148, 113))
+        c.tone(m * np.clip((c.x - x) / 11, -1, 1), -.24)
+        _poly(c, [(x - 5, 608), (x + 5, 608), (x + 3, 612), (x - 3, 612)], (187, 164, 130))
+        _line(c, [(x - 5, 611), (x + 5, 611)], 1.5, TIMBER)
+        _line(c, [(x - 5, 616), (x - 8, 622), (x - 7, 630)], .9, (119, 96, 70))
 
 
 def _bakery_loft(c, k):
