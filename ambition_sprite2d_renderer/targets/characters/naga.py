@@ -13,12 +13,17 @@ import math
 from pathlib import Path
 import sys
 
+from ...authoring.common_draw import draw_curve as curve
 from ...authoring.part_flipbook import publish_rig_flipbook, keep_distinct
+from ...authoring.part_scene import PartScene
+from ...authoring.rig import (
+    add, sub, mul, unit, perp, lerp_tuple as mix, rotate_point as rot,
+    frame_phase as phase, smooth_track as track, smoothstep as smooth,
+)
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
+from ...core.curves import bezier
 from ...core.measure import body_metrics_for_box
-from ._magic_character_art import add, sub, mul, mix, rot, unit, perp, bezier, curve, phase, track, smooth
-from ._part_scene import PartScene
 from ._rat_parts import limb_segment
 
 TARGET_NAME = 'naga'
