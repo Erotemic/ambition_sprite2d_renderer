@@ -224,19 +224,27 @@ lineages:
       - commit: "cc3dfa527"
         label: "First Mockingbird"
         note: "Flat grey flier."
+        review: "The flat airframe has a long thin neck, an angular head, a red eye, and small rotors."
       - commit: "bafa83591"
         label: "Actor contract sidecars"
+        revision_of: "cc3dfa527"
+        review: "The backdrop changes. The long neck, angular head, narrow body, red fins, and small rotors stay."
       - commit: "5c0fb55a9"
         id: mockingbird_boss_v2
         label: "Candidate v2: SVG-rigged"
         note: "Oct 6 redraw begins."
+        review: "A broad toothed head, short neck, ribbed orange body, large rotors, and articulated claws replace the narrow airframe."
       - commit: "296272f77"
         id: mockingbird_boss_v2
         label: "Jet wings, slender beak"
+        revision_of: "5c0fb55a9"
+        review: "The beak becomes narrow and the wing assemblies change. The orange body, rocket tail, rotors, and claws stay."
       - commit: "ced13c003"
         id: mockingbird_boss_v2
         label: "Hooded skull head"
         note: "Current design."
+        revision_of: "5c0fb55a9"
+        review: "The hood encloses more of the jaw. The same orange chassis, rotor towers, rocket tail, and claws remain."
   raptor_stalker:
     character_id: npc_raptor_stalker
     ids: [raptor_stalker]
@@ -923,17 +931,22 @@ lineages:
       - commit: "73efbd5"
         label: "Iron Lotus"
         note: "The last commit with this design: an iron oni mask, layered armor, a studded kanabo, drawn by a renderer of its own."
+        review: "The iron mask, blue segmented armor, and upright figure define the first look."
       - commit: "19e7c0b"
         label: "The mountain of the dojo"
         note: "On the shared rig: a wrestler's build, the hood of the dojo, black from head to feet, a red rope with white papers, the kanabo over his arm. Jon: less skin, the dark clad in black look."
+        review: "A wide wrestler body, dark hood, padded sleeves, and red rope replace the iron mask and armor."
       - commit: "1b56d04"
         id: ninja_heavy_eye_band
         label: "Ninja Bruiser"
         note: "A Look of the heavy, beside him: the band of skin, own eyes, brows and scar he had when first published, a red headband, an oak kanabo. Jon asked for variants with normal eyes and skin showing. Claude Opus 5.5 declared."
+        revision_of: "19e7c0b"
+        review: "The red headband and oak club change. The dark padded body, red rope, and lower clothing stay."
       - commit: "1b56d04"
         id: ninja_heavy_bare_arms
         label: "Ninja Wrestler"
         note: "A Look of the heavy, beside him: his first draft's bare arms and chest and straw rope, with the eye band. Claude Opus 5.5 declared."
+        review: "The bare arms and chest replace the padded upper costume. A pale straw rope replaces the red rope across the waist."
   ninja_shadow_duelist:
     character_id: npc_ninja_shadow_duelist
     ids: [ninja_shadow_duelist]
@@ -943,17 +956,23 @@ lineages:
       - commit: "5b54832"
         label: "Moon steel"
         note: "The last commit with this design: slate cloth on capsule limbs, red eye slits, a katana held up, drawn by the renderer of `ninja_side` from `configs/ninja.yaml`."
+        review: "Gray capsule limbs, exposed circular joints, and red eye slits define the puppet."
       - commit: "22e5258"
         label: "The line of the dojo"
         note: "On the shared rig: lean, the hood of the dojo, black from head to feet, a long red scarf, a katana in a guard that keeps his face clear, its scabbard at his far hip. Claude Opus 5.5 declared."
+        review: "The fitted black uniform, dark hood, visible eyes, and long scarf replace the gray puppet."
       - commit: "1b56d04"
         id: ninja_shadow_duelist_eye_band
         label: "Ninja Swordsman"
         note: "A Look of the duelist, beside him: his first black draft's band of skin, own eyes and brows, the red scarf. Jon asked for variants with normal eyes and skin showing. Claude Opus 5.5 declared."
+        revision_of: "22e5258"
+        review: "The eye band changes. The hood, fitted uniform, red scarf, and sword silhouette stay."
       - commit: "1b56d04"
         id: ninja_shadow_duelist_blue_scarf
         label: "Blue Scarf Duelist"
         note: "A Look of the duelist, beside him: the eye band, blue where the dojo has red, a straight blade with a square guard. Claude Opus 5.5 declared."
+        revision_of: "22e5258"
+        review: "The blue trim, straight blade, and square guard change. The hood, slim body, and uniform keep the same silhouette."
   ninja_shadow_oni_leader:
     character_id: npc_ninja_shadow_oni_leader
     ids: [ninja_shadow_oni_leader]

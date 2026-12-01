@@ -3,10 +3,9 @@ the published sheets of each generation cost.
 
     python -m design_history census [--json] [--no-blame]
 
-Each number names its population. The coverage half needs only this checkout
-(the renderer registry, `lineages.yaml` and the game data). The authorship half
-needs the history store (`python -m design_history fetch`): an era whose
-commit is not in the store is counted as `missing`.
+Use the current registry, lineage index, and game data for coverage.
+Use the active publication for runtime file sizes. Use the history
+store for milestone attribution.
 """
 
 from __future__ import annotations
@@ -25,7 +24,6 @@ from .stills import default_cache
 from .store import commit_info, git, load_ledger
 
 RENDERER = Path(__file__).resolve().parents[1]
-TIERS = ("sprites", "sprites_0_5x", "sprites_0_25x", "sprites_potato")
 
 
 def registry(python: str | None = None) -> dict[str, dict]:
@@ -38,6 +36,24 @@ def registry(python: str | None = None) -> dict[str, dict]:
     if done.returncode != 0:
         raise SystemExit(f"`ambition_sprite2d_renderer list --json` failed: {done.stderr.strip()[-300:]}")
     return json.loads(done.stdout).get("targets", {})
+
+
+def published_runtime(python: str | None = None) -> dict:
+    """Read the selected runtime files with the renderer's store reader."""
+    code = """
+import json
+from ambition_sprite2d_renderer.publication import store_root
+from ambition_sprite2d_renderer.publication_store import Store, TIERS
+
+selection = Store(store_root()).selected()
+files = [[item['unit'], item['tier'], item['bytes']] for item in selection['files'].values()
+         if item['role'] == 'runtime']
+print(json.dumps({'generation': selection['generation'], 'tiers': TIERS, 'files': files}))
+"""
+    done = subprocess.run([python or sys.executable, "-c", code], cwd=RENDERER, capture_output=True, text=True)
+    if done.returncode != 0:
+        raise SystemExit(f"Cannot read the selected art publication: {done.stderr.strip()[-300:]}")
+    return json.loads(done.stdout)
 
 
 def untracked(paths: list[str]) -> set[str]:
@@ -137,46 +153,26 @@ def authorship_census(lineages: dict, current: set[str], store: Path, cache: Pat
     return out
 
 
-def sheet_bytes(repo: Path, target: str) -> dict[str, int] | None:
-    """Bytes of `target`'s published files in each quality tier, from its
-    provenance record (the full tier) and the same paths in the tier roots.
-    None when the target has no record."""
-    record_path = repo / "crates" / "ambition_platformer2d_actor_monolith" / "asset_provenance" / "sprites" / f"{target}.json"
-    if not record_path.is_file():
-        return None
-    record = json.loads(record_path.read_text(encoding="utf-8"))
-    assets = characters.asset_root(repo)
-    out = {}
-    for tier in TIERS:
-        total = 0
-        for row in record.get("outputs", []):
-            path = assets / tier / row["path"]
-            if path.is_file():
-                total += path.stat().st_size
-        out[tier] = total
-    return out
-
-
-def skin_cost(lineages: dict, current: set[str], repo: Path) -> dict:
-    """What a generation costs as a runtime skin: the published bytes of each
-    lineage's current targets, all tiers (Android packages every tier)."""
+def skin_cost(lineages: dict, current: set[str], publication: dict) -> dict:
+    """Sum the selected runtime files owned by each lineage target."""
+    eligible = {target for spec in lineages.values() for target in characters.lineage_targets(spec)} & current
+    tiers = publication['tiers']
     per: dict[str, dict[str, int]] = {}
-    for spec in lineages.values():
-        for target in characters.lineage_targets(spec):
-            if target in current and target not in per:
-                cost = sheet_bytes(repo, target)
-                if cost is not None:
-                    per[target] = cost
+    for unit, tier, size in publication['files']:
+        kind, _, target = unit.partition(':')
+        if kind == 'target' and target in eligible and tier in tiers:
+            per.setdefault(target, dict.fromkeys(tiers.values(), 0))[tiers[tier]] += size
     totals = sorted(sum(c.values()) for c in per.values())
     eras = sum(len(characters.visual_eras(s)) for s in lineages.values())
-    published = len(per)
     return {
-        "targets_measured": published,
+        "publication": publication['generation'],
+        "targets_eligible": len(eligible),
+        "targets_measured": len(per),
         "bytes_all_tiers": {"median": int(statistics.median(totals)) if totals else 0,
                             "mean": int(statistics.fmean(totals)) if totals else 0,
                             "max": max(totals) if totals else 0,
                             "sum": sum(totals)},
-        "bytes_by_tier_sum": {t: sum(c[t] for c in per.values()) for t in TIERS},
+        "bytes_by_tier_sum": {t: sum(c[t] for c in per.values()) for t in tiers.values()},
         "eras": eras,
         "eras_beyond_one_per_lineage": eras - sum(1 for s in lineages.values() if s.get("eras")),
         "per_target": per,

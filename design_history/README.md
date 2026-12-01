@@ -171,7 +171,10 @@ archive cache. Add `--include-revisions` to draw the complete milestone
 sheet. The sheets are in `generated/design_history/`.
 `character --json` gives the reviewed reasons, linked revisions, and
 available authorship. `census --json` counts the eras, the recorded
-milestones, and the reviewed lineages.
+milestones, and the reviewed lineages. It reports the target-owned
+runtime bytes for each quality tier in the selected publication. The
+totals exclude review files and shared atlases. Set `AMBITION_ART_STORE`
+to select a different publication for the cost report.
 
 Some commits do not render (an old command is missing, or the tree is broken at
 that point). Those are skipped and cached as failures, so they cost nothing the

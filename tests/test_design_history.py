@@ -49,6 +49,32 @@ def test_the_renderer_does_not_import_the_viewer_and_the_package_does_not_ship_i
     assert "design_history" not in (ROOT / "pyproject.toml").read_text()
 
 
+def test_skin_cost_uses_selected_runtime_tiers(tmp_path, monkeypatch):
+    from ambition_sprite2d_renderer.publication_store import Store
+    from design_history.census import published_runtime, skin_cost
+
+    store = Store(tmp_path / 'art')
+    monkeypatch.setenv('AMBITION_ART_STORE', str(store.root))
+    art = tmp_path / 'art.bin'
+    art.write_bytes(b'pixels')
+    target = store.accept('target:duelist', {
+        'sprites/duelist.png': (art, 'runtime', 'full'),
+        'sprites_0_5x/duelist.png': (art, 'runtime', 'half'),
+        'review/duelist.png': (art, 'review', 'full'),
+    }, {})
+    pack = store.accept('atlas:shared', {'sprite_packs/shared.png': (art, 'runtime', 'full')}, {})
+    selected = store.publish({'target:duelist': target, 'atlas:shared': pack}, None)
+    lineages = {'ninja': {'ids': ['duelist', 'missing']}}
+
+    report = skin_cost(lineages, {'duelist', 'missing'}, published_runtime())
+
+    assert report['publication'] == selected['generation']
+    assert report['targets_measured'] == 1
+    assert report['targets_eligible'] == 2
+    assert report['per_target'] == {'duelist': {'sprites': 6, 'sprites_0_5x': 6, 'sprites_0_25x': 0, 'sprites_potato': 0}}
+    assert report['bytes_all_tiers']['sum'] == 12
+
+
 def test_a_trailer_outranks_a_mention_and_a_human_author_names_no_model():
     import importlib
 

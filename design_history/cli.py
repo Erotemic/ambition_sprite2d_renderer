@@ -314,10 +314,11 @@ def cmd_character(args) -> int:
 
 def cmd_census(args) -> int:
     lineages = load_lineages()
-    targets = census_mod.registry(_python(args))
+    python = _python(args)
+    targets = census_mod.registry(python)
     repo = characters_mod.repo_root()
     out = {"coverage": census_mod.coverage(lineages, targets, repo),
-           "skin_cost": census_mod.skin_cost(lineages, set(targets), repo)}
+           "skin_cost": census_mod.skin_cost(lineages, set(targets), census_mod.published_runtime(python))}
     store = _store_or_none(args)
     if store is not None:
         out["authorship"] = census_mod.authorship_census(lineages, set(targets), store, default_cache(), blame=not args.no_blame)
@@ -333,7 +334,7 @@ def cmd_census(args) -> int:
     for gap in cov["versioned_gaps"]:
         print(f"  {gap['target']} (base {gap['base']}){' — in progress, untracked' if gap['in_progress'] else ''}")
     b = cost["bytes_all_tiers"]
-    print(f"published bytes per lineage target, all four tiers ({cost['targets_measured']} measured): "
+    print(f"selected runtime bytes per lineage target ({cost['targets_measured']} of {cost['targets_eligible']} measured): "
           f"median {b['median'] / 1e6:.1f} MB, mean {b['mean'] / 1e6:.1f} MB, max {b['max'] / 1e6:.1f} MB")
     print(f"eras beyond one per lineage: {cost['eras_beyond_one_per_lineage']}")
     auth = out.get("authorship")

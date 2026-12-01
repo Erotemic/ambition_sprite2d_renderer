@@ -1110,6 +1110,21 @@ poses with pointing and thinking gestures. The review compared both
 looks of each character. Each still keeps its own source and
 reference revision. All 64 maintained records match.
 
+The Mockingbird and ninja review records seven visual eras across 13
+milestones. The Inspector keeps all the reference images and attribution.
+Iron Lotus and Moon Steel still need current-source recipes. The eight
+maintained looks have cached reference stills. Seven match within the
+standard raster tolerance. Ninja Heavy's dark dojo look differs in 2.72%
+of its visible bounds against a 2% threshold. This difference is also
+present in the previous maintained render.
+
+The census reads the active publication index. The eight checked looks
+use 11.40 MB of target-owned runtime files. Full uses 7.26 MB, half uses
+2.15 MB, quarter uses 1.21 MB, and Potato uses 0.77 MB. The report excludes
+review files and shared atlases. The existing catalog uses the new
+Mockingbird and the six dojo looks. The first Mockingbird remains a
+published reference. This review adds no runtime skin rows.
+
 Old variants need the animation vocabulary appropriate to their use, not forced
 modern Smash pose parity. Retarget modern posing only where useful and compatible;
 record missing-row fallbacks. Skin appearance must not change the worn character's
@@ -1540,12 +1555,11 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.
    Exit when current-source renders, a reference comparison, identities,
-   and provenance are recorded for both. The visual review of Alice,
-   Noether, the player robot, Oiler, and Stochastic Parrot records
-   18 visual eras from 28 archived milestones. The Inspector, contact
+   and provenance are recorded for both. Eight reviewed lineages have
+   25 visual eras from 41 archived milestones. The Inspector, contact
    sheets, and census use those decisions. Each revision keeps its
-   reference and attribution. Use the next lineage's full-figure
-   sheet to review its boundaries.
+   reference and attribution. Use a full-figure sheet to check each
+   era boundary.
 4. **Preview.** Investigate a named target when a still invokes a full
    clip, another family, or an unused backend. Exit when a cold request
    renders the selected frame, produces the same pose and anchors, and
