@@ -20,7 +20,7 @@ import numpy as np
 
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
-from .eureka_tether_props import detail_window, instrument_panel, deck_face, fasteners, rect, line, ellipse, poly
+from .eureka_tether_props import detail_window, instrument_panel, deck_face, fasteners, rect, line, ellipse, poly, gallery_rail
 from .orbital_station import AMBER, CYAN, GREEN, HULL, HULL_DARK, HULL_LIGHT, INK, LEAF, LEAF_DARK, RED, STEEL, STEEL_DARK, STEEL_LIGHT, hazard, lamp, plate, screen
 
 W, FLOOR, VAULT = 1280, 944, 48
@@ -97,6 +97,49 @@ def planet_view(c, bounds):
     fasteners(c,[(x,y) for x in range(x0+48,x1-31,44) for y in (y0-6,y1+6)],2.6)
 
 
+def docking_collar(c, y, h):
+    """Visible bolted collar around the ribbon, open in the centre."""
+    left,right=SHAFT[0]-12,SHAFT[1]+12
+    mid=(left+right)/2
+    rect(c,left,y,right,y+h,STEEL_DARK)
+    for a,b in ((left,mid-10),(mid+10,right)):
+        rect(c,a+1,y+1,b-1,y+h-1,STEEL)
+        rect(c,a+1,y+1,b-1,y+4,HULL_LIGHT)
+        rect(c,a+4,y+7,b-4,y+h-4,INK)
+        for x in range(int(a)+9,int(b)-5,10):
+            rect(c,x,y+8,x+4,y+h-6,STEEL_LIGHT)
+        fasteners(c,[(a+6,y+4),(b-6,y+4)],1.8)
+    rect(c,mid-9,y,mid+9,y+h,(32,40,50))
+    rect(c,mid-6,y,mid+6,y+h,(69,85,101))
+    rect(c,mid-6,y,mid-4,y+h,STEEL_LIGHT)
+
+
+def gallery_support(c,x,top):
+    rect(c,x,top+16,x+12,FLOOR,STEEL_DARK)
+    rect(c,x+2,top+18,x+5,FLOOR-4,STEEL_LIGHT)
+    poly(c,[(x+12,top+16),(x+37,top+16),(x+12,top+46)],STEEL)
+    line(c,[(x+13,top+44),(x+35,top+18)],2,STEEL_LIGHT)
+    rect(c,x-5,FLOOR-8,x+17,FLOOR,STEEL_DARK)
+    rect(c,x-4,FLOOR-8,x+16,FLOOR-5,STEEL_LIGHT)
+    fasteners(c,[(x+6,top+26),(x+6,FLOOR-15)],1.6)
+
+
+def fern(c):
+    """Fronds branch into leaflets rather than a handful of straight rods."""
+    x,y=760,FLOOR-30
+    poly(c,[(x-20,y),(x+20,y),(x+16,FLOOR),(x-16,FLOOR)],INK)
+    poly(c,[(x-18,y+2),(x+18,y+2),(x+14,FLOOR-2),(x-14,FLOOR-2)],(111,128,135))
+    rect(c,x-20,y,x+20,y+4,STEEL_LIGHT)
+    for j,(dx,dy) in enumerate(((-31,35),(-21,49),(-4,57),(17,47),(30,32))):
+        pts=[(x+dx*t,y-dy*t-6*4*t*(1-t)) for t in np.linspace(0,1,13)]
+        line(c,pts,1.4,LEAF_DARK)
+        for i,t in enumerate(np.linspace(.19,.90,8)):
+            px=x+dx*t;py=y-dy*t-24*t*(1-t)
+            length=9*(1-.65*t)
+            for side in (-1,1):
+                poly(c,[(px,py),(px+side*length*.8,py-length*.45),(px+side*length,py-length),(px+side*length*.4,py-length*.8)],LEAF if (i+j+side)%2 else (115,171,100))
+
+
 def hall(c, k):
     rng = c.rand("terminus")
     plate(c, 16, VAULT, W - 16, FLOOR, HULL, "terminus_wall", seams=64.0)
@@ -119,7 +162,7 @@ def hall(c, k):
     c.put(c.mask(box(mx - 6, VAULT, mx - 3, FLOOR)), (145, 164, 178))
     c.put(c.mask(lambda p:[p.rect(mx-3,y,mx+5,y+2) for y in range(VAULT+20,FLOOR,64)]),(93,112,128))
     for y, h in ((VAULT, 26), (FLOOR - 30, 30)):
-        detail_window(c,(SHAFT[0]-12,y,SHAFT[1]+12,y+h),deck_face,SHAFT[0]-12,SHAFT[1]+12,y,h)
+        detail_window(c,(SHAFT[0]-12,y,SHAFT[1]+12,y+h),docking_collar,y,h)
         hazard(c, SHAFT[0] - 12, y + h - 8 if y == VAULT else y, SHAFT[1] + 12, y + h if y == VAULT else y + 8, tag=("collar_h", y))
     for x in (SHAFT[0] - 4, SHAFT[1] + 4):
         lamp(c, x, FLOOR - 40, GREEN, r=3, glow=10)
@@ -130,14 +173,11 @@ def hall(c, k):
     notice(c, 231, 473, 569, 520)
     notice(c, 252, 539, 548, 672)
     screen(c, 269, 605, 532, 658, tint=AMBER, rows=3, tag="arrivals")
-    for x in (212, 493, 738, 1115):
-        c.put(c.mask(box(x, 731, x + 10, FLOOR)), STEEL_DARK)
+    for x in (212,493,738,1115):
+        detail_window(c,(x-6,736,min(x+38,W-16),FLOOR),gallery_support,x,720)
     for left, right, top in GALLERIES:
         deck(c, left, right, top)
-        c.put(c.mask(lambda p: (
-            p.rect(left + 6, top - 33, right - 6, top - 29),
-            [p.rect(x, top - 32, x + 3, top) for x in range(left + 8, right - 4, 41)],
-        )), STEEL_LIGHT)
+        detail_window(c,(left+6,top-36,right-6,top),gallery_rail,left+6,right-6,top,41)
     for span in STEPS:
         deck(c, *span)
     hazard(c, 552, 720, 576, 726, tag="gallery_lip_w")
@@ -155,7 +195,15 @@ def hall(c, k):
     c.put(awning, HULL_LIGHT)
     c.tone(awning*np.clip((c.y-(FLOOR-118))/14,0,1),-.16)
     c.put(awning * c.mask(lambda p: [p.rect(x, FLOOR - 118, x + 12, FLOOR - 104) for x in range(k0 - 12, k1 + 12, 24)]), RED)
-    c.put(c.mask(lambda p: p.line([(k0 + 10, FLOOR - 96), (k1 - 10, FLOOR - 96)], 0.8)), INK)
+    def kiosk_trim(tile):
+        # Folded canvas valance over the hanging shirts.
+        for i,x in enumerate(range(k0-12,k1+12,12)):
+            col=RED if i%2==0 else HULL_LIGHT
+            poly(tile,[(x,FLOOR-104),(min(x+12,k1+12),FLOOR-104),(min(x+11,k1+12),FLOOR-101),(x+2,FLOOR-101)],col)
+        line(tile,[(k0+10,FLOOR-96),(k1-10,FLOOR-96)],1.2,INK)
+        for x in (k0+4,k1-7):
+            rect(tile,x,FLOOR-100,x+2,FLOOR-36,HULL_LIGHT)
+    detail_window(c,(k0-13,FLOOR-105,k1+13,FLOOR-35),kiosk_trim)
     for i, colour in enumerate((AMBER, CYAN, GREEN, RED)):
         sx = k0 + 30 + i * 30
         shirt = c.mask(lambda p: p.poly([(sx - 8, FLOOR - 95), (sx + 8, FLOOR - 95), (sx + 13, FLOOR - 89), (sx + 8, FLOOR - 87), (sx + 7, FLOOR - 72), (sx - 7, FLOOR - 72), (sx - 8, FLOOR - 87), (sx - 13, FLOOR - 89)]))
@@ -175,9 +223,7 @@ def hall(c, k):
         c.put(c.mask(lambda p: (p.rect(bx_ - 2.5, FLOOR - 52, bx_ + 2.5, FLOOR - 39), p.rect(bx_ - 1.2, FLOOR - 56, bx_ + 1.2, FLOOR - 52))), (200, 230, 240), 0.6)
         c.put(c.mask(lambda p: p.rect(bx_ - 2.5, FLOOR - 48, bx_ + 2.5, FLOOR - 44)), AMBER)
     # A potted fern by the window, the station's one plant.
-    c.put(c.mask(lambda p: p.poly([(744, FLOOR), (776, FLOOR), (780, FLOOR - 30), (740, FLOOR - 30)])), STEEL)
-    c.put(c.mask(lambda p: [p.line([(760, FLOOR - 30), (760 + dx, FLOOR - 30 - dy)], 3) for dx, dy in ((-26, 30), (-12, 44), (2, 50), (16, 42), (28, 26))]), LEAF)
-    c.put(c.mask(lambda p: [p.line([(760, FLOOR - 30), (760 + dx, FLOOR - 30 - dy)], 1.2) for dx, dy in ((-18, 36), (10, 46))]), LEAF_DARK)
+    detail_window(c,(718,FLOOR-94,801,FLOOR),fern)
 
 
 PIECES: Dict[str, Piece] = {

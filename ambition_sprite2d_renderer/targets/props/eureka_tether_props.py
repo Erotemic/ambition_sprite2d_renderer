@@ -26,6 +26,7 @@ import numpy as np
 
 from ._district_props import Piece, targets
 from ._town_kit import Canvas, S, box, mix, scale
+from .math_town_interiors import letters
 from .eureka_props import BRASS, GOLD, IRON, IRON_LIGHT, NAVY, PAL, RIBBON, SANDSTONE, SANDSTONE_DARK, Batch, edge_line, panels
 
 W, FLOOR, ROOF = 1600, 1344, 48
@@ -173,6 +174,81 @@ def bearing(c,s0,s1,top,bottom):
     rect(c,s0-4,bottom-5,s1+4,bottom,ALLOY_SHADE)
 
 
+def shaft_support(c, left, right, top, bottom, near_rail):
+    """A continuous load path from the roof to the foundation, outside the car passage."""
+    rect(c,left,top,right,bottom,INK)
+    rect(c,left+2,top,right-2,bottom,ALLOY_SHADE)
+    rect(c,left+2,top,left+6,bottom,ALLOY)
+    rect(c,right-5,top,right-2,bottom,(48,67,83))
+    # Mounting shoes and gussets actually join the outer column to the track.
+    for y in range(int(top)+100,int(bottom)-32,160):
+        a,b=sorted((near_rail,(left+right)/2))
+        rect(c,a,y-7,b,y+7,INK)
+        rect(c,a,y-5,b,y-1,ALLOY)
+        poly(c,[(a,y+7),(b,y+7),(b,y+26)],ALLOY_SHADE)
+        fasteners(c,[(left+8,y),(right-8,y)],2.0)
+    rect(c,left-4,bottom-18,right+4,bottom,INK)
+    rect(c,left-3,bottom-18,right+3,bottom-14,ALLOY)
+
+
+def anchor_assembly(c, g):
+    """Tensioner shoes and foundation tie plates, behind the rider."""
+    rect(c,980,g-22,1068,g,INK)
+    rect(c,982,g-20,1066,g-3,ALLOY_SHADE)
+    rect(c,982,g-20,1066,g-17,ALLOY)
+    for x in (988,1040):
+        poly(c,[(x,g-20),(x+24,g-20),(x+20,g-52),(x+4,g-52)],INK)
+        rect(c,x+5,g-49,x+19,g-21,ENAMEL)
+        rect(c,x+7,g-46,x+11,g-25,ALLOY)
+        ellipse(c,x+12,g-48,4,4,INK)
+        ellipse(c,x+12,g-48,2.8,2.8,ALLOY)
+    rect(c,1012,g-16,1036,g,INK)
+    rect(c,1016,g-16,1032,g-3,(64,70,83))
+    fasteners(c,[(989,g-9),(1006,g-9),(1042,g-9),(1059,g-9)],2.4)
+
+
+def truss_braces(c, left, right, top):
+    # Deep connected web, not floating decoration. The walk line is unchanged.
+    rect(c,left,top+10,right,top+26,INK)
+    rect(c,left,top+11,right,top+14,ALLOY_SHADE)
+    rect(c,left,top+23,right,top+26,ALLOY_SHADE)
+    c.put(c.mask(lambda p:[p.line([(x,top+13),(min(x+16,right-1),top+23)],2.6)
+                            for x in range(left,right-3,32)]),ALLOY)
+    c.put(c.mask(lambda p:[p.line([(x,top+23),(min(x+16,right-1),top+13)],2.6)
+                            for x in range(left+16,right-3,32)]),ALLOY_SHADE)
+    fasteners(c,[(x,top+19) for x in range(left+8,right-3,32)],1.2)
+
+
+def cabin_panel(c):
+    """A compact operator console with gauge, status indicators and protected stop."""
+    cx=CONSOLE_X-130; g=FLOOR
+    # Footprint and upper console slope of the original remain intact.
+    poly(c,[(cx,g),(cx,g-70),(cx+20,g-96),(cx+110,g-96),(cx+110,g)],INK)
+    poly(c,[(cx+2,g-2),(cx+2,g-69),(cx+21,g-94),(cx+108,g-94),(cx+108,g-2)],ENAMEL)
+    poly(c,[(cx+3,g-70),(cx+21,g-94),(cx+108,g-94),(cx+108,g-70)],ALLOY_SHADE)
+    rect(c,cx+3,g-70,cx+108,g-65,ALLOY)
+    rect(c,cx+8,g-58,cx+102,g-6,INK)
+    rect(c,cx+10,g-56,cx+100,g-8,STEEL)
+    for y in range(g-48,g-12,6):
+        rect(c,cx+18,y,cx+65,y+2,INK)
+    rect(c,cx+78,g-49,cx+94,g-15,ALLOY_SHADE)
+    fasteners(c,[(cx+x,g-y) for x in (14,96) for y in (12,52)],1.4)
+    instrument_panel(c,cx+10,g-160,cx+100,g-100)
+    # Clear altitude-versus-time trace and guide grid.
+    for x in range(cx+22,cx+91,12):rect(c,x,g-149,x+.45,g-109,(37,75,79))
+    for y in range(g-148,g-108,8):rect(c,cx+18,y,cx+92,y+.5,(37,75,79))
+    line(c,[(cx+20+i*3,g-111-36*(1-math.exp(-i/8))) for i in range(24)],1.6,GREEN)
+    for i in range(4):
+        x=cx+33+i*14
+        ellipse(c,x,g-82,4,4,INK)
+        ellipse(c,x,g-82,2.7,2.7,GREEN if i<3 else AMBER)
+    line(c,[(cx+96,g-90),(cx+116,g-128)],4,INK)
+    line(c,[(cx+96,g-90),(cx+116,g-128)],2,ALLOY)
+    ellipse(c,cx+117,g-130,7,7,INK)
+    ellipse(c,cx+117,g-130,5.7,5.7,RIBBON)
+    ellipse(c,cx+115,g-132,1.7,1.7,(255,151,107))
+
+
 def hall(c, k):
     g = FLOOR
     s0, s1 = SHAFT
@@ -215,18 +291,15 @@ def hall(c, k):
     # The shaft: guide rails, braced; the ribbon down the middle into its anchor.
     for rx in (s0 - 12, s1 + 2):
         detail_window(c,(rx,140,rx+10,g),guide_rail,rx,140,g)
-    c.put(c.mask(lambda p: [p.rect(s0 - 30, y, s0 - 12, y + 6) for y in range(240, g, 160)] + [p.rect(s1 + 12, y, s1 + 30, y + 6) for y in range(240, g, 160)]), IRON)
+    # External supports do not span the clear shaft (960..1088).
+    for left,right,rail in ((s0-42,s0-22,s0-10),(s1+22,s1+42,s1+9)):
+        detail_window(c,(min(left-5,rail),130,max(right+5,rail)+1,g),shaft_support,left,right,130,g,rail)
     ribbon(c, *TETHER, 0, g)
-    anchor = c.mask(lambda p: p.poly([(990, g), (996, g - 14), (1052, g - 14), (1058, g)]))
-    c.put(anchor, IRON)
-    c.put(c.mask(lambda p: [p.ellipse(x, g - 7, 2.4) for x in (1002, 1014, 1034, 1046)]), BRASS)
-    c.put(anchor * c.mask(box(990,g-14,1058,g-10)), ALLOY)
-    c.put(anchor * c.mask(box(990,g-4,1058,g)), INK)
+    detail_window(c,(978,g-54,1070,g),anchor_assembly,g)
     # The galleries: walks on girders, railed, on posts.
     for x0, x1, y in GALLERIES:
         detail_window(c,(x0,y,x1,y+10),deck_face,x0,x1,y,10)
-        c.put(c.mask(box(x0, y + 10, x1, y + 26)), IRON)
-        c.put(c.mask(lambda p: [p.line([(x, y + 10), (x + 16, y + 26)], 2) for x in range(x0, x1 - 16, 32)] + [p.line([(x + 16, y + 10), (x, y + 26)], 2) for x in range(x0, x1 - 16, 32)]), STEEL)
+        detail_window(c,(x0,y+10,x1,y+26),truss_braces,x0,x1,y)
         detail_window(c,(x0,y-36,x1,y),gallery_rail,x0,x1,y)
         for px_ in (x0 + 24, (x0 + x1) // 2, x1 - 34):
             detail_window(c,(px_,y+26,px_+10,g),guide_rail,px_,y+26,g)
@@ -271,31 +344,19 @@ def hall(c, k):
     c.put(c.mask(lambda p:p.line([(ax-53,ay-57),(ax-36,ay-69),(ax-15,ay-75)],2.4)),(255,255,247),.75)
     c.put(c.mask(lambda p: [p.line([(ax + (ar - 14) * math.cos(t), ay + (ar - 14) * math.sin(t)), (ax + (ar - 26 if i % 5 else ar - 34) * math.cos(t), ay + (ar - 26 if i % 5 else ar - 34) * math.sin(t))], 1.6)
                             for i, t in enumerate(np.linspace(math.radians(135), math.radians(405), 41))]), (40, 40, 44))
+    # Numbered scale, with an explicit altitude unit rather than a generic clock.
+    def dial_labels(tile):
+        for label, angle in zip(('0','10','20','30'),(135,210,285,360)):
+            q=math.radians(angle)
+            letters(tile,label,ax+42*math.cos(q),ay+42*math.sin(q)-4,8,INK,.8,centre=True)
+        letters(tile,'KM X 1000',ax,ay+13,6,INK,.7,centre=True)
+    detail_window(c,(ax-62,ay-62,ax+62,ay+62),dial_labels)
     t = math.radians(380)
     c.put(c.mask(lambda p: p.line([(ax, ay), (ax + (ar - 22) * math.cos(t), ay + (ar - 22) * math.sin(t))], 3)), RIBBON)
     c.put(c.mask(lambda p: p.ellipse(ax, ay, 6)), IRON)
     notice(c, 1186, 1550, 919, 983)
     notice(c, 703, 951, 1170, 1213)
-    # The operator's console, west of where she stands.
-    cx = CONSOLE_X - 130
-    desk = c.mask(lambda p: p.poly([(cx, g), (cx, g - 70), (cx + 20, g - 96), (cx + 110, g - 96), (cx + 110, g)]))
-    c.put(desk, INK)
-    c.put(desk*c.mask(box(cx+2,g-94,cx+108,g-2)),ENAMEL)
-    c.put(desk*c.mask(box(cx+2,g-94,cx+108,g-70)),ALLOY_SHADE)
-    c.put(desk*c.mask(box(cx+4,g-68,cx+106,g-64)),ALLOY)
-    c.put(desk*c.mask(box(cx+10,g-54,cx+100,g-10)),INK)
-    c.put(desk*c.mask(box(cx+12,g-52,cx+98,g-12)),STEEL)
-    fasteners(c,[(cx+x,g-y) for x in (15,95) for y in (15,49)],1.5)
-    notice(c,cx+10,cx+100,g-160,g-100)
-    scr = c.mask(box(cx + 16, g - 154, cx + 94, g - 106))
-    c.put(scr, SCREEN)
-    curve = [(cx + 20 + i * 3, g - 110 - 40 * (1 - math.exp(-i / 8))) for i in range(25)]
-    c.put(c.mask(lambda p: p.line(curve, 1.6)), GREEN)
-    c.light(scr, GREEN, 0.15)
-    c.put(c.mask(lambda p: [p.ellipse(cx + 34 + i * 14, g - 82, 3.5) for i in range(5)]), AMBER)
-    c.put(c.mask(lambda p: [p.ellipse(cx + 48 + i * 14, g - 82, 3.5) for i in range(0, 4, 2)]), GREEN)
-    c.put(c.mask(lambda p: p.line([(cx + 96, g - 90), (cx + 116, g - 128)], 4)), IRON_LIGHT)
-    c.put(c.mask(lambda p: p.ellipse(cx + 117, g - 130, 7)), RIBBON)
+    detail_window(c,(CONSOLE_X-132,g-163,CONSOLE_X-5,g),cabin_panel)
     # The way west: a steel frame round the opening.
     c.put(c.mask(lambda p: (p.rect(16, WEST_DOOR_TOP - 20, 70, WEST_DOOR_TOP), p.rect(54, WEST_DOOR_TOP, 70, g))), STEEL)
     c.put(c.mask(box(16, WEST_DOOR_TOP - 20, 70, WEST_DOOR_TOP - 18)), IRON_LIGHT)
@@ -304,58 +365,78 @@ def hall(c, k):
 def car(c, k):
     x0, x1 = CAR_SPAN
     mid = (x0+x1)/2
-    # The open front of the cabin is unobstructed: the windows and their
-    # mullions sit at the back, behind the rider. Pale sky through the glass.
-    back = c.mask(lambda p: (p.rect(x0-6,-124,x1+6,0),p.ellipse(mid,-124,70,14)))
-    c.put(back,(61,106,137),.55)
-    c.light(back*np.clip((-c.y-12)/126,0,1),(169,220,240),.35)
-    for a in (-1,1):
-        x=mid+a*55
-        c.put(back*c.mask(lambda p:p.poly([(x-11,-126),(x+1,-126),(x+23,-8),(x+15,-8)])),(190,225,242),.10)
-    for x in (x0+30,x1-33):
-        rect(c,x,-130,x+3,0,ALLOY_SHADE)
-        rect(c,x,-130,x+.8,0,ALLOY)
-    # Back wall equipment is low and does not compete with the rider.
-    rect(c,5,-14,123,0,(46,65,83),.85)
-    rect(c,5,-14,123,-12,ALLOY_SHADE)
-    rect(c,46,-33,82,-15,INK)
-    rect(c,48,-31,80,-17,ENAMEL)
-    rect(c,51,-28,77,-22,(39,117,131))
-    for x in (54,60,66,72):
-        ellipse(c,x,-25,1,1,CYAN)
-    # Pressed aluminium roof. Retain the original silhouette.
-    roof = c.mask(lambda p:(p.rect(x0-10,-136,x1+10,-124),p.ellipse(mid,-136,68,8)))
+    # Pressurized-looking but open-front cabin: glazing and wall fittings
+    # remain on the back layer, so actors riding the platform stay readable.
+    back = c.mask(lambda p:(p.rect(-6,-124,134,0),p.ellipse(mid,-124,70,14)))
+    c.put(back,(63,111,143),.48)
+    c.light(back*np.clip((-c.y-12)/126,0,1),(169,220,240),.28)
+    for x in (5,46,87):
+        # Glazing inset as three broad panes, with narrow mullions.
+        pane=c.mask(lambda p:p.rect(x,-117,x+36,-16))*back
+        c.tint(pane,(55,102,133),.22)
+        c.put(pane*c.mask(lambda p:p.poly([(x+3,-117),(x+10,-117),(x+34,-16),(x+27,-16)])),(205,235,249),.13)
+    # Lower pressure bulkhead and passenger grab rail, behind actor.
+    rect(c,0,-17,128,0,INK)
+    rect(c,2,-16,126,-2,ENAMEL)
+    rect(c,3,-16,125,-13,ALLOY)
+    for x in (8,39,89):
+        rect(c,x,-10,x+26,-4,ALLOY_SHADE)
+        rect(c,x+1,-9,x+25,-5,(40,67,91))
+    rect(c,47,-34,81,-16,INK)
+    rect(c,49,-32,79,-18,ALLOY_SHADE)
+    rect(c,51,-30,77,-20,SCREEN)
+    for i in range(4):
+        rect(c,53+i*6,-28,56+i*6,-23,CYAN if i<3 else AMBER)
+    line(c,[(13,-42),(32,-42)],2.5,ALLOY_SHADE)
+    line(c,[(96,-42),(115,-42)],2.5,ALLOY_SHADE)
+    for x in (13,32,96,115):ellipse(c,x,-42,1.6,1.6,ALLOY)
+    for x in (42,84):
+        rect(c,x,-124,x+2,-17,ALLOY_SHADE)
+        rect(c,x,-124,x+.65,-17,ALLOY)
+    # A shaped roof cap: broad stamped metal and a continuous enamel fascia.
+    roof=c.mask(lambda p:(p.rect(-10,-136,138,-124),p.ellipse(mid,-136,68,8)))
     c.put(roof,ALLOY)
-    c.tone(roof*np.clip((c.y+144)/20,0,1),-.28)
-    c.put(roof*c.mask(box(-10,-134,138,-127)),ENAMEL)
-    c.put(roof*c.mask(box(-10,-134,138,-132)),ALLOY)
-    c.put(roof*c.mask(box(-10,-126,138,-124)),INK)
-    for px_ in (x0-12,x1+2):
-        guide_rail(c,px_,-130,0)
-        rect(c,px_,-130,px_+10,-119,ALLOY_SHADE)
-        rect(c,px_,-130,px_+10,-128,ALLOY)
-        rect(c,px_,-8,px_+10,0,ALLOY_SHADE)
-        fasteners(c,[(px_+5,-124),(px_+5,-5)],1.4)
-    # Upper clamp: enclosed pinch rollers guide the car along the ribbon.
+    c.tone(roof*np.clip((c.y+144)/20,0,1),-.21)
+    c.put(roof*c.mask(box(-10,-134,138,-124)),INK)
+    c.put(roof*c.mask(box(-10,-132,138,-126)),ENAMEL)
+    c.put(roof*c.mask(box(-10,-132,138,-130)),(92,144,168))
+    letters(c,'EUREKA',mid,-130,3.7,ALLOY,.8,centre=True)
+    # Wide corner joints visually tie roof to deck. Exact outer x bounds
+    # remain -12..140; do not fill the opening in front of the rider.
+    for x in (-12,130):
+        rect(c,x,-130,x+10,0,INK)
+        rect(c,x+1,-130,x+9,0,ALLOY_SHADE)
+        rect(c,x+1,-118,x+3,-12,ALLOY)
+        rect(c,x+5,-118,x+8,-12,(39,58,76))
+        for y in (-130,-9):
+            rect(c,x,y,x+10,y+9,ALLOY_SHADE)
+            rect(c,x,y,x+10,y+2,ALLOY)
+            fasteners(c,[(x+5,y+5)],1.6)
+        for y in (-100,-66,-32):
+            rect(c,x+1,y,x+9,y+4,ENAMEL)
+    # Dual upper traction roller assembly. Preserve its top at -150.
     rect(c,mid-18,-150,mid+18,-136,INK)
     rect(c,mid-17,-149,mid+17,-137,ALLOY_SHADE)
-    rect(c,mid-3,-150,mid+3,-137,INK)
+    rect(c,mid-4,-150,mid+4,-137,INK)
     for dx in (-11,11):
-        ellipse(c,mid+dx,-143,5,5,INK)
-        ellipse(c,mid+dx,-143,4,4,ALLOY)
-        ellipse(c,mid+dx,-143,1.7,1.7,ALLOY_SHADE)
-    ellipse(c,x1-6,-142,4,4,(143,81,33))
-    ellipse(c,x1-6,-142,3.2,3.2,AMBER)
-    ellipse(c,x1-7,-143,1.4,1.4,(255,231,158))
-    c.light(c.mask(lambda p:p.ellipse(x1-6,-142,12),blur=4),AMBER,.30)
-    # Top surface and tread are the actual moving-platform edge, y=0.
-    deck_face(c,x0-12,x1+12,0,14)
-    hazard(c,x0,0,x1,4,step=8)
-    rect(c,x0+22,6,x1-22,11,INK)
-    rect(c,x0+24,7,x1-24,9,ALLOY_SHADE)
-    rect(c,x0+8,6,x0+17,11,INK)
-    ellipse(c,x0+12.5,8.5,2.4,2.4,GREEN)
-    # Deep underside motor/traction housing with visible bolt and roller heads.
+        ellipse(c,mid+dx,-143,6,6,INK)
+        ellipse(c,mid+dx,-143,4.8,4.8,ALLOY)
+        ellipse(c,mid+dx,-143,3.2,3.2,(78,99,118))
+        ellipse(c,mid+dx,-143,1.6,1.6,ALLOY)
+    ellipse(c,122,-142,4,4,(143,81,33))
+    ellipse(c,122,-142,3.2,3.2,AMBER)
+    ellipse(c,121,-143,1.4,1.4,(255,231,158))
+    c.light(c.mask(lambda p:p.ellipse(122,-142,12),blur=4),AMBER,.30)
+    # Walking deck retains y=0 and the original collision span 0..128.
+    deck_face(c,-12,140,0,14)
+    hazard(c,0,0,128,4,step=8)
+    rect(c,19,6,109,12,INK)
+    for x in range(21,106,6):rect(c,x,7,x+2,10,ALLOY_SHADE)
+    for x,col in ((-4,GREEN),(132,AMBER)):
+        ellipse(c,x,8,3.2,3.2,INK)
+        ellipse(c,x,8,2,2,col)
+    # Tapered motor housing with accessible bearing endcaps, gear slots and
+    # ribbon channel. Same lower extremity as the original car.
     housing=c.mask(lambda p:p.poly([(mid-30,14),(mid+30,14),(mid+16,34),(mid-16,34)]))
     c.put(housing,INK)
     c.put(housing*c.mask(box(mid-29,15,mid+29,31)),ALLOY_SHADE)
@@ -364,7 +445,9 @@ def car(c, k):
     for dx in (-13,13):
         ellipse(c,mid+dx,26,6,6,INK)
         ellipse(c,mid+dx,26,4.9,4.9,ALLOY)
-        ellipse(c,mid+dx,26,2.1,2.1,ALLOY_SHADE)
+        ellipse(c,mid+dx,26,3.2,3.2,ENAMEL)
+        ellipse(c,mid+dx,26,1.6,1.6,ALLOY)
+        for dy in (-3,3):rect(c,mid+dx-1,26+dy,mid+dx+1,27+dy,INK)
 
 
 PIECES: Dict[str, Piece] = {

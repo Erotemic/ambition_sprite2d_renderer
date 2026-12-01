@@ -29,6 +29,12 @@ def notice(c,left,right,top,bottom):
     _rect(c,left+7,top+6,right-7,top+7,(61,90,107))
     _rect(c,left+7,bottom-7,right-7,bottom-6,(18,33,44))
     _rect(c,left+8,bottom-3,right-8,bottom-2,STEEL_LIGHT)
+    # Sealed edges and recessed telemetry strip leave the runtime text clear.
+    _rect(c,left+7,top+8,left+10,bottom-9,STEEL_DARK)
+    _rect(c,right-10,top+8,right-7,bottom-9,STEEL_DARK)
+    for i in range(5):
+        _rect(c,left+16+i*7,bottom-10,left+20+i*7,bottom-8,CYAN if i<3 else STEEL_LIGHT)
+    _rect(c,right-30,bottom-10,right-14,bottom-8,AMBER)
     for x in (left+3,right-3):
         for y in (top+3,bottom-3):
             _ellipse(c,x,y,.9,.9,INK)
@@ -47,6 +53,11 @@ def shelf(c,left,right,lip):
     c.put(c.mask(lambda p:[p.rect(x,ROOF+9,x+2.1,FLOOR-2) for x in range(left+36,right-10,40)]),STEEL_DARK)
     c.put(c.mask(lambda p:[p.rect(x+2.1,ROOF+9,x+3.1,FLOOR-2) for x in range(left+36,right-10,40)]),STEEL_LIGHT)
     c.put(c.mask(lambda p:[p.ellipse(x,ROOF+11,1.1) for x in range(left+17,right-6,40)]),HULL_LIGHT)
+    # A heavier sill with actual attachment plates at the ends of each run.
+    for x in range(left+8,right-12,80):
+        _rect(c,x,ROOF+7,x+11,FLOOR-1,STEEL_DARK)
+        _ellipse(c,x+5,ROOF+11,2.4,2.4,HULL_LIGHT)
+        _ellipse(c,x+5,ROOF+11,1.1,1.1,STEEL_DARK)
     _rect(c,lip-24,ROOF,lip,ROOF+7,AMBER)
     c.put(c.mask(lambda p:[p.poly([(x,ROOF+7),(x+3,ROOF+7),(x+8,ROOF),(x+5,ROOF)])
                             for x in range(lip-24,lip-7,7)]),INK)
@@ -58,6 +69,12 @@ def _landing(c,left,right,lamp_x,lip,board):
         _rect(c,x,3128,x+7,ROOF,STEEL_DARK)
         _rect(c,x+1,3128,x+3,ROOF,STEEL_LIGHT)
         _rect(c,x-3,ROOF-5,x+10,ROOF,STEEL)
+    # Triangulated sign supports, entirely below the sign face and above
+    # the existing walk line. Keep the central shaft unobstructed.
+    for x in (x0+48,x1-47):
+        for side in (-1,1):
+            _line(c,[(x+3,3140),(x+3+side*15,ROOF-3)],2.6,STEEL_DARK)
+            _line(c,[(x+3,3140),(x+3+side*15,ROOF-3)],.8,STEEL_LIGHT)
     notice(c,x0,x1,3092,3133)
     _rect(c,lamp_x-3,ROOF-17,lamp_x+4,ROOF,STEEL_DARK)
     _rect(c,lamp_x-2,ROOF-14,lamp_x,ROOF,STEEL_LIGHT)
