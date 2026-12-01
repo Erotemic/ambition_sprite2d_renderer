@@ -94,7 +94,7 @@ def lerp_point(a: Point, b: Point, t: float) -> Point:
     return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
 
 
-def frame_phase(index: int, count: int, loop: bool) -> float:
+def frame_phase(index: int | float, count: int, loop: bool) -> float:
     """Get the normalized sample time. Only a one-shot samples its endpoint."""
     return index / max(1, count if loop else count - 1)
 

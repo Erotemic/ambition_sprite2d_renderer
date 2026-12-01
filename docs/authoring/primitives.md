@@ -47,6 +47,13 @@ data, use `ClipDefinition.phase_at` for an editor time in seconds and
 `frame_phase` for a published frame index. The rig projection and
 preview tools use these conversions.
 
+Use `RigDocument.render_frame` to paint a native rig pose. Use
+`RigDocument.frame_sample` to get the same phase and floor offset
+before solving the pose for effects or sockets. For `frame.plant`
+set to `each`, the rig measures the selected pose. For `row`, it
+measures the full row and uses one offset. Use `standing_floor` to
+get the shared idle measurement in base-frame units.
+
 Use `authoring.surface_gait.Gait` for a foot cycle. Set the stride,
 stance fraction, and lift in the character or family. `foot_offset`
 returns the horizontal displacement and the positive lift. Subtract the

@@ -18,7 +18,6 @@ from typing import Dict
 
 from ambition_sprite2d_renderer.authoring.part_hierarchy import rig_track_parents
 from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument, render_sheet_for_doc
-from ambition_sprite2d_renderer.core.measure import union_visible_bbox
 
 RIGGED = Path(__file__).resolve().parent / "rigged"
 
@@ -87,14 +86,9 @@ def render(name: str, actor: dict, box: tuple, out_dir: str | Path):
     lower_tracks = {part["name"] for part in d.parts if part["bone"] in lower_bones}
     shin_parents = {track: parent for track, parent in rig_track_parents((d.data,)).items() if track in lower_tracks}
 
-    @lru_cache(maxsize=1)
-    def standing_floor() -> int:
-        idle = int(d.clips["idle"]["frames"])
-        return union_visible_bbox(d.render_frame("idle", k, idle) for k in range(idle))[3]
-
     def body_metrics(fw: int, fh: int) -> dict:
         x, y = round(x0), round(y0)
-        w, h = round(x1 - x0), round(standing_floor() - y0)
+        w, h = round(x1 - x0), round(d.standing_floor() - y0)
         feet = (x + w / 2.0, float(y + h))
         return {
             "body_pixel_bbox": {"x": x, "y": y, "w": w, "h": h},

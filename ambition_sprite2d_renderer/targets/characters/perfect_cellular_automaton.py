@@ -92,8 +92,7 @@ def _frame_solution_cached(
 ):
     """Share the solve used by render_frame with the immediately-following metadata pass."""
     doc = _load_doc_cached(*doc_key)
-    times = [doc.frame_time(animation, k, frame_count) for k in range(frame_count)]
-    t, lift = times[frame_idx], doc.plant_offsets(animation, times, padding=PADDING)[frame_idx]
+    t, lift = doc.frame_sample(animation, frame_idx, frame_count, padding=PADDING)
     return t, doc.solve(animation, t, channel_overrides=doc.lowered(animation, t, lift) if lift else None)
 
 

@@ -24,6 +24,11 @@ interfaces below are descriptive, not new APIs to create on sight.
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
 | Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks share a target and motion. Fia's three forms share a body and keep their catalog identities. Both Gallus looks share the limb model and common choreography. The two Parrot looks share the base row timing. These looks have renderable references. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
 
+Native SVG rig previews, effect composition and Perfect Cellular
+Automaton use the same phase and floor offset for a selected frame.
+The SVG mites use the shared idle measurement for their gameplay
+body bounds.
+
 Marie Curry, Leib-Knives and Anne Druid use the same side-view arm,
 hand, and equipment hierarchy. Their arm rasters change length along the bone
 as the wrist moves. Marie can preview the ladle at its own phase with
@@ -976,6 +981,14 @@ for these families run without loading the part publisher. All five
 stills and 120 bundle files match. The bundles pass deep verification
 and reuse.
 
+Exploding Mite's eight subframe walk previews paint 8 idle and 16
+walk frames. The previous path painted 64 idle and 16 walk frames.
+The first walk keyframe paints 10 frames. The previous path painted
+17. Editing walk keys keeps the idle measurement. Editing idle keys
+or rig geometry updates the floor. All 288 sampled native frames of
+the three SVG mites match. All 64 maintained stills and their
+provenance records match.
+
 ## 4. Character lineage is a first-class design constraint
 
 Follow the parent repository's
@@ -1450,9 +1463,15 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    The Heavy Pirate default and three named stills pass the
    single-frame comparison. The SVG mites skip gameplay floor
    measurement for their stills. Eight distinct subframe walk previews
-   paint 64 idle frames and 16 walk frames. Check if they can share the
-   eight standing frames. Exit when a fresh preview uses the correct
-   floor after an edit and the checked frames match.
+   share the eight standing frames. The edited floor and frame
+   comparisons pass. Check the repeated phase selection in the Polygon
+   publishers before changing their frame preparation. In Officer,
+   Pointed Polygon, and Projectile Polygon, 112 of 146 rows end at
+   a different phase from the native rig clock. For example,
+   `dash_startup` ends at 0.75 in the published row and at 1.0
+   in the native rig. Exit when the shared selection keeps each
+   clip's publication cadence and the checked stills and full rows
+   match.
 5. **Performance.** Name the affected target and cost from a profile.
    Set the target time, memory budget, or work count before changing
    code. Exit when an equivalent production build meets it, or a repeat

@@ -247,6 +247,55 @@ def test_render_at_accepts_a_precomputed_solve(monkeypatch):
     assert image.size == (128, 128)
 
 
+def test_frame_planting_reuses_floor_and_updates_after_edits(monkeypatch):
+    from ambition_sprite2d_renderer.core.measure import visible_bbox
+
+    doc = RigDocument.new_empty()
+    doc.frame.update(render_scale=2, supersample=1, plant={"walk": "each"})
+    doc.clips["idle"]["frames"] = 2
+    doc.clips["idle"]["channels"]["root_y"] = {"const": 0}
+    doc.clips["walk"] = {
+        "frames": 4, "channels": {"root_y": {"const": 4}},
+    }
+    probes = []
+    paint = doc.render_at
+
+    def render_at(clip, time, **options):
+        if options.get("raster_input"):
+            probes.append((clip, time))
+        return paint(clip, time, **options)
+
+    monkeypatch.setattr(doc, "render_at", render_at)
+    bottom = visible_bbox(doc.render_frame("walk", 0, 4))[3]
+    assert probes == [("idle", 0.0), ("idle", 0.5), ("walk", 0.0)]
+    assert visible_bbox(doc.render_frame("walk", 0.5, 4, padding=0))[3] == bottom
+    assert probes[-1] == ("walk", 0.125)
+    assert len(probes) == 4
+
+    probes.clear()
+    doc.clips["walk"]["channels"]["root_y"]["const"] = 8
+    assert visible_bbox(doc.render_frame("walk", 0, 4))[3] == bottom
+    assert probes == [("walk", 0.0)]
+
+    probes.clear()
+    doc.clips["idle"]["channels"]["root_y"]["const"] = 3
+    assert visible_bbox(doc.render_frame("walk", 0, 4))[3] == bottom + 6
+    assert probes == [("idle", 0.0), ("idle", 0.5)]
+    assert doc.standing_floor() == (bottom + 6) / 2
+    assert doc.standing_floor(padding=(0, 4)) == (bottom + 6) / 2 + 4
+
+    doc.bones[0]["offset"][1] += 2
+    assert visible_bbox(doc.render_frame("walk", 0, 4))[3] == bottom + 10
+
+    doc.frame["plant"]["walk"] = "row"
+    doc.clips["walk"]["channels"]["root_y"] = {"expr": "8*t"}
+    _, key_lift = doc.frame_sample("walk", 1, 4)
+    _, subframe_lift = doc.frame_sample("walk", 1.5, 4)
+    assert key_lift == subframe_lift
+    assert visible_bbox(doc.render_frame("walk", 3, 4))[3] == bottom + 10
+    assert visible_bbox(doc.render_frame("walk", 0, 4))[3] < bottom + 10
+
+
 def test_render_padding_preserves_art_outside_logical_frame():
     doc = RigDocument.new_empty("overscan")
     doc.data["frame"] = {

@@ -82,6 +82,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
 from dataclasses import dataclass
 import json
 import math
@@ -97,7 +98,7 @@ from .animation_constraints import (
     transform_pins,
 )
 from .common_draw import draw_capsule
-from .rig import clamp, lerp, smoothstep
+from .rig import clamp, frame_phase, lerp, smoothstep
 from .scalar_tracks import Channel
 from .skeleton import (
     BoneWorld,
@@ -617,8 +618,8 @@ class RigDocument:
         self._svg_path_cache: Optional[Path] = None
         self._skeleton_cache_key: Optional[tuple] = None
         self._skeleton_cache: Optional[Skeleton] = None
-        # (clip, sample times, padding) -> each frame's ``plant_offsets``.
-        self._plant_offsets: Dict[tuple, List[float]] = {}
+        self._floor_geometry: Optional[tuple] = None
+        self._floor_by_clip: Dict[str, Tuple[tuple, OrderedDict[tuple, int]]] = {}
 
     # ---- I/O -------------------------------------------------------------
 
@@ -1103,6 +1104,7 @@ class RigDocument:
         # cache hits are the overwhelmingly common editor path.
         key = (
             str(src.get("path", "")),
+            self.source_path,
             str(src.get("view", "")),
             float(src.get("ref_dpi", 96.0)),
             float(src.get("scale", 1.0)),
@@ -1331,9 +1333,26 @@ class RigDocument:
         loops sample i/n (no duplicated end frame), one-shots i/(n-1)."""
         clip = self.clips.get(clip_name) or {}
         n = int(nframes or clip.get("frames", 8))
-        if bool(clip.get("loop", True)):
-            return frame_idx / max(1, n)
-        return frame_idx / max(1, n - 1)
+        return frame_phase(frame_idx, n, bool(clip.get("loop", True)))
+
+    def frame_sample(
+        self,
+        clip_name: str,
+        frame_idx: int | float,
+        nframes: int,
+        *,
+        padding: Optional[RenderPadding] = None,
+    ) -> Tuple[float, float]:
+        """Return the clip phase and the floor offset in base-frame units."""
+        index = frame_idx if isinstance(frame_idx, float) else range(nframes)[frame_idx]
+        time = self.frame_time(clip_name, index, nframes)
+        mode = (self.frame.get("plant") or {}).get(clip_name)
+        times = (
+            [self.frame_time(clip_name, k, nframes) for k in range(nframes)]
+            if mode == "row" and nframes > 0
+            else [time]
+        )
+        return time, self.plant_offsets(clip_name, times, padding=padding)[0]
 
     def render_frame(
         self,
@@ -1344,15 +1363,8 @@ class RigDocument:
         padding: Optional[RenderPadding] = None,
     ) -> Image.Image:
         """Render a keyframe or evaluate a pose between keyframes."""
-        times = [self.frame_time(clip_name, k, nframes) for k in range(nframes)]
-        if isinstance(frame_idx, float):
-            time = self.frame_time(clip_name, frame_idx, nframes)
-            mode = (self.frame.get("plant") or {}).get(clip_name)
-            plant_times = times if mode == "row" else [time]
-            lift = self.plant_offsets(clip_name, plant_times, padding=padding)[0]
-            return self.render_planted(clip_name, time, lift, padding=padding)
-        lift = self.plant_offsets(clip_name, times, padding=padding)[frame_idx]
-        return self.render_planted(clip_name, times[frame_idx], lift, padding=padding)
+        time, lift = self.frame_sample(clip_name, frame_idx, nframes, padding=padding)
+        return self.render_planted(clip_name, time, lift, padding=padding)
 
     def render_planted(
         self, clip_name: str, t: float, lift: float, *,
@@ -1379,6 +1391,57 @@ class RigDocument:
             moved[key] = s.get(key, float(chain.get("rest_y", 0.0))) + lift
         return moved
 
+    def _floor_cache_for(self, clip_name: str) -> OrderedDict[tuple, int]:
+        # Editor changes can modify nested rig data in place.
+        geometry = (
+            self.source_path, self.frame, self.bones, self.ik_legs, self.ik_chains,
+            self.parts, self.features, self.palette, self.svg_source,
+        )
+        if geometry != self._floor_geometry:
+            self._floor_geometry = deepcopy(geometry)
+            self._floor_by_clip.clear()
+        motion = self.clips.get(clip_name), transform_pins(self, clip_name, create=False)
+        cached = self._floor_by_clip.get(clip_name)
+        if cached is None or cached[0] != motion:
+            cached = deepcopy(motion), OrderedDict()
+            self._floor_by_clip[clip_name] = cached
+        return cached[1]
+
+    def _measure_floor(
+        self,
+        clip_name: str,
+        times: tuple[float, ...],
+        padding: Tuple[int, int, int, int],
+        cache: OrderedDict[tuple, int],
+    ) -> int:
+        from ..core.measure import visible_bbox
+
+        key = times, padding
+        if key not in cache:
+            bottom = 0
+            for time in times:
+                box = visible_bbox(self.render_at(clip_name, time, padding=padding, raster_input=True))
+                if box is not None:
+                    bottom = max(bottom, box[3])
+            cache[key] = bottom
+            # Subframe scrubbing can request an unlimited number of phases.
+            if len(cache) > 128:
+                cache.popitem(last=False)
+        cache.move_to_end(key)
+        return cache[key]
+
+    def standing_floor(self, *, padding: Optional[RenderPadding] = None) -> float:
+        """Get the lowest visible edge of the idle frames in base-frame units.
+
+        Measure from the top of the canvas, including any padding.
+        """
+        idle = int((self.clips.get("idle") or {}).get("frames", 8))
+        times = tuple(self.frame_time("idle", k, idle) for k in range(idle))
+        bottom = self._measure_floor(
+            "idle", times, normalize_render_padding(padding), self._floor_cache_for("idle")
+        )
+        return bottom / max(1, int(self.frame.get("render_scale", 1)))
+
     def plant_offsets(self, clip_name: str, times: Sequence[float], *, padding: Optional[RenderPadding] = None) -> List[float]:
         """How far down (base-frame units) ``frame.plant`` moves the root of
         each frame of ``clip_name`` (sampled at ``times``) so that its feet are
@@ -1393,26 +1456,19 @@ class RigDocument:
         stand drew its feet in the floor, and one whose hip rides higher drew
         them over it."""
         mode = (self.frame.get("plant") or {}).get(clip_name)
-        if mode not in ("each", "row") or clip_name == "idle":
+        if len(times) == 0 or mode not in ("each", "row") or clip_name == "idle":
             return [0.0] * len(times)
-        key = (clip_name, tuple(times), padding)
-        if key not in self._plant_offsets:
-            from ..core.measure import visible_bbox
-
-            scale = max(1, int(self.frame.get("render_scale", 1)))
-
-            def bottom(clip: str, t: float) -> float:
-                box = visible_bbox(self.render_at(clip, t, padding=padding, raster_input=True))
-                return 0.0 if box is None else box[3] / scale
-
-            idle = int((self.clips.get("idle") or {}).get("frames", 8))
-            floor = max(bottom("idle", self.frame_time("idle", k, idle)) for k in range(idle))
-            bottoms = [bottom(clip_name, t) for t in times]
-            if mode == "row":
-                self._plant_offsets[key] = [floor - max(bottoms)] * len(bottoms)
-            else:
-                self._plant_offsets[key] = [floor - b for b in bottoms]
-        return self._plant_offsets[key]
+        floor = self.standing_floor(padding=padding)
+        pad = normalize_render_padding(padding)
+        cache = self._floor_cache_for(clip_name)
+        scale = max(1, int(self.frame.get("render_scale", 1)))
+        if mode == "row":
+            bottom = self._measure_floor(clip_name, tuple(times), pad, cache)
+            return [floor - bottom / scale] * len(times)
+        return [
+            floor - self._measure_floor(clip_name, (time,), pad, cache) / scale
+            for time in times
+        ]
 
 
 # ---- Part painting -----------------------------------------------------------
