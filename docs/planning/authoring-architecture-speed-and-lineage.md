@@ -38,6 +38,9 @@ Anne Druid's record and Marie Curry's toss take their launch point
 from the release pose. The equipment path uses its own phase after
 launch.
 
+The 27 standalone cast members load their round recipes on request.
+Their side-view renderers use the same authored art and poses.
+
 The first consolidation checked Cactus Cat, Snake Eyes, Card Shark,
 Lampy Rider, Cuckoo Clock, and Wanda. The six before/after publications
 match all 139 members, including actor metadata, review art, parts, and
@@ -835,6 +838,24 @@ and reuse, and all 64 maintained lineage records match.
 
 ## 3. Make direct rendering easy and dependency-light
 
+The standalone cast puts its optional recipes in `_round_looks`.
+The target's `ROUND` attribute and the round CLI load those recipes.
+All 27 side previews render with the round modules blocked. Twenty-six
+also render with NumPy blocked. Wolfenstein uses NumPy in his side art.
+The round painter uses the shared stamp painter for mounted layers.
+This restores Anne Druid's staff in the three-quarter view.
+
+All 81 sampled side frames and 216 round views match the reference
+pixels. The Anne reference passes her staff placement to the previous
+painter in its tuple form. The 88 files in four publication bundles
+match. The bundles pass the deep check and reuse. The 64 maintained
+stills and their reference records match.
+
+In five fresh processes per revision, Anne's median time to import
+the target and draw the first side frame falls from 0.445 to 0.328 s.
+Median peak memory falls from 71.4 to 59.5 MiB. Leib-Knives and Marie
+Curry also use less memory in the same check.
+
 The existing dependency direction is `core <- authoring <- targets`; registration,
 publication, editor bridges, and history tooling should consume it, not be imported
 by mathematical helpers. Preserve the two existing target-registration surfaces.
@@ -1319,10 +1340,11 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    runs with its documented dependencies. The comparison tool reads
    part and baked products and compares single PNGs in their canvas
    coordinates. The two admiral looks pass the single-pose review.
-   Anne Druid's side-view preview imports NumPy and the round
-   generator. Check the historical cast's side and round entry
-   points. Exit when two side-view previews render without the
-   round modules and both sets of poses match their references.
+   The 27 standalone cast members pass the side and round checks.
+   Check the shared factories in the Crypto Crew, Ninja Heavy,
+   and Ninja Shadow Duelist. Exit when a side preview can render
+   without the round generator and each round look still matches
+   its reference.
 5. **Performance.** Name the affected target and cost from a profile.
    Set the target time, memory budget, or work count before changing
    code. Exit when an equivalent production build meets it, or a repeat

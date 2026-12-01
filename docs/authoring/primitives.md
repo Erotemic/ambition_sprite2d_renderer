@@ -197,6 +197,18 @@ selected row uses. Add other source files that the row uses to
 `extra_inputs`. Fia adds the previous form's spec and overlay for a
 transformation. Use the same body and attachment geometry in both forms.
 
+Keep a standalone cast member's round recipe in
+`targets/characters/_round_looks/<module>.py`. Import its palette and
+art from the target module. Use `round_preview` for the target's
+`__getattr__`. A request for `ROUND` loads the recipe. A side-view
+render can use the target without loading the round renderer.
+
+Run the round preview with the character module name and a PNG path.
+
+```sh
+python -m ambition_sprite2d_renderer.targets.characters._round_cast anne_druid /tmp/anne-druid-round.png
+```
+
 ## Keep an alternate look
 
 Use `CANONICAL_LOOKS` in a target module to name its review looks. Pass
@@ -293,6 +305,10 @@ placement. Use the shared arm hierarchy if the clip needs in-between
 arm motion. Pass `scale_x` to `Kit.place` to change the length of art
 along its local x-axis. The scale changes the raster. Evaluate the
 child position from the same length.
+
+Use `paint_stamps` to paint the same layers in a different canvas.
+Pass `offset` to move the placements to that canvas. The round
+preview uses this for layers such as Anne's cloak and staff.
 
 Use `Kit.composite_piece` for raster layers that always move together.
 Give each layer an offset from the common pivot. Use one cache key

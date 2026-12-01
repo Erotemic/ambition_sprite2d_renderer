@@ -3,6 +3,9 @@ names, and no frame of it is cut by the edge of its cell."""
 from __future__ import annotations
 
 import importlib
+from pathlib import Path
+import subprocess
+import sys
 
 import pytest
 
@@ -34,6 +37,27 @@ MODULES = {
     "evil_failed_prototype": ("evil_failed_prototype",),
 }
 SHEETS = [(module, sheet) for module, sheets in MODULES.items() for sheet in sheets]
+
+
+def test_side_frames_render_without_the_round_dependencies():
+    subprocess.run([sys.executable, "-c", """
+import importlib
+import sys
+
+class WithoutRoundRenderer:
+    def find_spec(self, fullname, path=None, target=None):
+        if (fullname == "numpy" or fullname.startswith("numpy.")
+                or fullname.endswith(("._round_cast", "._person_round", "._round_wear"))
+                or "._round_looks." in fullname):
+            raise ModuleNotFoundError(fullname, name=fullname)
+
+sys.meta_path.insert(0, WithoutRoundRenderer())
+for name in ("anne_druid", "leib_knives", "marie_curry"):
+    character = importlib.import_module("ambition_sprite2d_renderer.targets.characters." + name)
+    count = dict((row, n) for row, n, _ in character.ROWS)["idle"]
+    frame = character._render_frame("idle", 0, count)
+    assert frame.getbbox() and "numpy" not in sys.modules
+"""], cwd=Path(__file__).resolve().parents[1], check=True)
 
 
 def _person(module: str, sheet: str):
