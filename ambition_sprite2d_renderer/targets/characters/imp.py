@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ...authoring.rig import add, frame_phase as phase, rotate_point as rot, smooth_track as track
-from ...core.curves import bezier
+from ...core.curves import bezier, bezier_segments
 from ._imp_front import paint_front
 from ._imp_parts import ImpScene, chain, quant, turn_frame, TRACK_PARENTS
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -123,10 +123,7 @@ def _render_frame(anim: str, i: int, n: int):
         c.oval(P(x, y), rx, ry, color, edge, width, angle)
 
     def path(start, *segments):
-        pts = [start]
-        for a, b, end in segments:
-            pts.extend(bezier(pts[-1], a, b, end, 14)[1:])
-        return pts
+        return bezier_segments(start, segments)
 
     def shape(start, *segments, color, edge=INK, width=1.8):
         poly(path(start, *segments), color, edge, width)

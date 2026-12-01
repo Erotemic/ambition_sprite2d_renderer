@@ -1474,6 +1474,14 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    Its samples include both facings. The cast uses the shared solver
    and keeps its weighted joint path. The Heavy Pirates use the
    shared point solver with their reach margins and bend signs.
+   Flat and grouped cubic controls use one sampler. Six elementals,
+   both Imps, and Treant use it in place of 11 local sampling loops.
+   The contours keep their sample count, deformation, fill, and stroke.
+   All 198 publication files match. All 64 maintained variants keep
+   their images and provenance.
+   The inventory still shows local samplers in the shared elemental,
+   woodland, equine, and quadruped painters. Check their path contracts
+   before they use the shared sampler.
 2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
    Shark and Lampy Rider now use the same rigid attachment frame.
    Roo and Cactus Cat use it for their tail sections. Fia's waist panels

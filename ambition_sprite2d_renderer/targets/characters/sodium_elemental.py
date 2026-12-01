@@ -14,7 +14,7 @@ from ...authoring.common_draw import Canvas, align_opaque_bottom as anchored_dea
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, rotate_point as rot, unit, perp, vec as polar, frame_phase as phase, smooth_track as track,
 )
-from ...core.curves import bezier
+from ...core.curves import bezier, bezier_segments
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
 from ...authoring.sheet_build import build_sheet
@@ -133,10 +133,7 @@ def solve(q):
 
 
 def path(start,*segments):
-    """Join the existing cubic Bezier sampler into a closed contour."""
-    pts=[start]
-    for a,b,e in segments:pts.extend(bezier(pts[-1],a,b,e,n=12)[1:])
-    return pts
+    return bezier_segments(start, segments, samples=12)
 
 
 def shape(c,P,start,*segments,fill,edge=EDGE,width=1.8):

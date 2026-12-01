@@ -17,7 +17,7 @@ from ...authoring.common_draw import Canvas
 from ...authoring.rig import (
     frame_phase as phase, smooth_track as track, vec as polar, add, rotate_point as rot,
 )
-from ...core.curves import bezier
+from ...core.curves import bezier_segments
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 
@@ -102,15 +102,8 @@ def pose(anim, i, n):
     raise ValueError(anim)
 
 
-def contour(start, *segments):
-    pts = [start]
-    for a, b, end in segments:
-        pts.extend(bezier(pts[-1], a, b, end, n=14)[1:])
-    return pts
-
-
 def stroke(c, P, start, *segments, color=WHITE, width=2.):
-    c.line([P(*p) for p in contour(start, *segments)], color, width)
+    c.line([P(*p) for p in bezier_segments(start, segments)], color, width)
 
 
 # A reflected light/dark horizon with a narrow highlight and a second rim.
@@ -155,7 +148,7 @@ def _chrome(c, points, cycle, *, shade=1., shift=0., outline=True, glint=True):
 
 
 def _lobe(c, P, cycle, start, *segments, shade=1., shift=0., outline=True):
-    _chrome(c, [P(*p) for p in contour(start, *segments)], cycle,
+    _chrome(c, [P(*p) for p in bezier_segments(start, segments)], cycle,
             shade=shade, shift=shift, outline=outline)
 
 
@@ -225,8 +218,9 @@ def _paint(c, q):
     # More local reflection bands describe the cheek, shoulder, and waist.
     # These have no hard outlines: they are changes in surface curvature.
     if d < .95:
-        c.poly([P(*a) for a in contour((-25,-110),((-39,-99),(-39,-87),(-30,-76)),
-                  ((-36,-99),(-17,-104),(3,-103)),((3,-112),(-11,-117),(-25,-110)))], '#b9c6cc',None)
+        cheek = bezier_segments((-25,-110), [((-39,-99),(-39,-87),(-30,-76)),
+                  ((-36,-99),(-17,-104),(3,-103)),((3,-112),(-11,-117),(-25,-110))])
+        c.poly([P(*a) for a in cheek], '#b9c6cc',None)
         stroke(c,P,(-8,-145),((6,-153),(24,-149),(35,-138)),color=WHITE,width=2.2*(1-d)+.4)
         stroke(c,P,(-42,-98),((-47,-89),(-41,-78),(-37,-72)),color='#e7edef',width=2.2*(1-d)+.4)
         stroke(c,P,(-33,-59),((-27,-47),(-25,-31),(-35,-23)),color='#d7e0e2',width=2.5*(1-d)+.4)

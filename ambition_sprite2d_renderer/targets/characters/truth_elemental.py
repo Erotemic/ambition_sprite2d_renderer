@@ -16,7 +16,7 @@ from ...authoring.common_draw import Canvas
 from ...authoring.rig import (
     add, rotate_point as rot, smooth_track as track, frame_phase as phase, lerp_tuple as mix,
 )
-from ...core.curves import bezier
+from ...core.curves import bezier_segments
 from ._replicator_radical_art import floating_actor
 from ...core.measure import body_metrics_for_box
 
@@ -92,10 +92,7 @@ def pose(anim, i, n):
 
 
 def _path(start, curves, n=14):
-    points = [start]
-    for b,c,end in curves:
-        points.extend(bezier(points[-1], b, c, end, n=n)[1:])
-    return points
+    return bezier_segments(start, curves, samples=n)
 
 
 def _ink_shape(c, P, pts, *, far=False):

@@ -10,8 +10,12 @@ from __future__ import annotations
 import math
 
 from ...authoring.rig import unit, sub, perp, add, mul, lerp_tuple as mix
-from ...core.curves import bezier
+from ...core.curves import bezier, bezier_segments
 from ._imp_parts import ImpScene, chain
+
+
+def path(start, *segments):
+    return bezier_segments(start, segments, samples=16)
 
 
 def paint_front(target, size, origin, *, adult=False, quarter=False):
@@ -52,10 +56,6 @@ def paint_front(target, size, origin, *, adult=False, quarter=False):
     def poly(pts, color, edge=ink, w=lw): c.poly([P(p) for p in pts], color, edge, w)
     def line(pts, color=ink, w=lw): c.line([P(p) for p in pts], color, w)
     def oval(x,y,rx,ry,color,edge=ink,w=lw): c.oval(P((x,y)),rx,ry,color,edge,w)
-    def path(start, *segments):
-        pts=[start]
-        for a,b,d in segments: pts.extend(bezier(pts[-1],a,b,d,16)[1:])
-        return pts
     def shape(start, *segments, fill, edge=ink, w=lw):
         poly(path(start,*segments),fill,edge,w)
     def side(pts,s): return [(s*x,y) for x,y in pts]
@@ -238,10 +238,6 @@ def paint_quarter(target,size,origin,*,adult=False):
     def poly(pts,col,edge=ink,w=lw):c.poly(pts,col,edge,w)
     def line(pts,col=ink,w=lw):c.line(pts,col,w)
     def oval(x,y,rx,ry,col,edge=ink,w=lw,angle=0.):c.oval((x,y),rx,ry,col,edge,w,angle)
-    def path(start,*segments):
-        pts=[start]
-        for a,b,d in segments:pts.extend(bezier(pts[-1],a,b,d,16)[1:])
-        return pts
     def shape(start,*segments,fill,edge=ink,w=lw):poly(path(start,*segments),fill,edge,w)
     # Tail curls away behind the hip, with its barb following the curve.
     with c.part('quarter_tail',tail[0],key='quarter'):

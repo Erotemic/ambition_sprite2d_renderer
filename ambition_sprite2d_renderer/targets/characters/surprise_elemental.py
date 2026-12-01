@@ -19,7 +19,7 @@ from ...authoring.common_draw import Canvas
 from ...authoring.rig import (
     lerp_tuple as mix, vec as polar, rotate_point as rot, smooth_track as track, frame_phase as phase, add, sub, mul, unit, perp,
 )
-from ...core.curves import bezier
+from ...core.curves import bezier_segments
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 
@@ -96,11 +96,7 @@ def pose(anim, i, n):
 
 
 def _path(start, curves):
-    """Sample authored cubic contours with the shared Bezier primitive."""
-    points = [start]
-    for b, c, end in curves:
-        points.extend(bezier(points[-1], b, c, end, n=12)[1:])
-    return points
+    return bezier_segments(start, curves, samples=12)
 
 
 def _fill(f, P, points, fill, edge=INK, width=2.):

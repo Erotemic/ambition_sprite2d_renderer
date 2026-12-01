@@ -15,7 +15,7 @@ from pathlib import Path
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, rotate_point as rot, frame_phase as phase, smooth_track as track,
 )
-from ...core.curves import bezier
+from ...core.curves import bezier, bezier_segments
 from ._imp_parts import ImpScene, turn_frame
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
@@ -144,10 +144,7 @@ def resolve_style(species):
 
 
 def shape(c,start,*segments,fill,edge=None,w=2.):
-    pts=[start]
-    for a,b,d in segments:
-        pts.extend(bezier(pts[-1],a,b,d,n=10)[1:])
-    c.poly(pts,fill,edge,w)
+    c.poly(bezier_segments(start, segments, samples=10),fill,edge,w)
 
 
 def grain(c,pts,s,width=1.5):

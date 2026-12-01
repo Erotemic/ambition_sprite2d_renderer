@@ -14,7 +14,7 @@ from ...authoring.common_draw import Canvas, align_opaque_bottom as anchored_dea
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, rotate_point as rot, unit, perp, frame_phase as phase, smooth_track as track,
 )
-from ...core.curves import bezier
+from ...core.curves import bezier_segments
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
 from ...authoring.sheet_build import build_sheet
@@ -122,10 +122,7 @@ def color(a,b,t):
 
 
 def path(start,*segments):
-    points=[start]
-    for a,b,end in segments:
-        points.extend(bezier(points[-1],a,b,end,n=12)[1:])
-    return points
+    return bezier_segments(start, segments, samples=12)
 
 
 def shape(c,P,start,*segments,fill,edge=EDGE,width=1.8):

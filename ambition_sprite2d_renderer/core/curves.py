@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Sequence
+from typing import Iterable, Sequence
 
 
 def _cubic(a: float, b: float, c: float, d: float, t: float) -> float:
@@ -33,18 +33,28 @@ def bezier(
     return points
 
 
-def bezier_path(
-    points: Sequence[Sequence[float]], samples: int = 14, *, bernstein: bool = False,
+def bezier_segments(
+    start: Sequence[float], segments: Iterable[Sequence[Sequence[float]]], samples: int = 14,
+    *, bernstein: bool = False,
 ) -> list[Sequence[float]]:
-    """Sample consecutive cubic segments. Include their shared points once.
+    """Sample from the start through each control, control, end triple.
 
+    Include each shared endpoint once. The result starts with ``start``.
     Select the Bernstein basis when source rasters use its rounding at
     pixel edges. The default uses de Casteljau interpolation.
     """
-    path = [points[0]]
-    for index in range(1, len(points), 3):
-        path.extend(bezier(path[-1], *points[index:index + 3], n=samples, bernstein=bernstein)[1:])
+    path = [start]
+    for segment in segments:
+        path.extend(bezier(path[-1], *segment, n=samples, bernstein=bernstein)[1:])
     return path
+
+
+def bezier_path(
+    points: Sequence[Sequence[float]], samples: int = 14, *, bernstein: bool = False,
+) -> list[Sequence[float]]:
+    """Sample a start point and consecutive triples in one sequence."""
+    segments = (points[index:index + 3] for index in range(1, len(points), 3))
+    return bezier_segments(points[0], segments, samples, bernstein=bernstein)
 
 
 def catmull_rom(p0: float, p1: float, p2: float, p3: float, t: float) -> float:

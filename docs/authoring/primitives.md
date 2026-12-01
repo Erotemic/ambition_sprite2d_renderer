@@ -106,7 +106,11 @@ Use `core.curves.bezier` for cubic samples. Use `authoring.common_draw`
 for `Canvas`, `draw_curve`, `stroke_curve`, and `draw_star`. Use
 `draw_curve` for a fill and `stroke_curve` for an open line. Pass
 `samples` to set the number of intervals in each cubic segment. Use
-`bezier_path(..., bernstein=True)` for artwork with the Bernstein
+`core.curves.bezier_segments` when the art groups each pair of
+controls and its endpoint. Use `bezier_path` for a flat list. Both
+include each shared endpoint once. For a contour that bends with a
+material, apply its transform to the samples before fill or stroke.
+Use `bezier_path(..., bernstein=True)` for artwork with the Bernstein
 basis rounding. The shark family uses this option at its pixel edges.
 Keep materials, shapes, and keyed values in the character or family.
 Pass `oval_samples` to `Canvas` when the art needs a specific oval resolution.

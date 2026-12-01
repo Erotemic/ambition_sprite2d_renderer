@@ -19,7 +19,7 @@ from ...authoring.common_draw import Canvas
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, unit, perp, rotate_point as rot, frame_phase as phase, smooth_track as track,
 )
-from ...core.curves import bezier
+from ...core.curves import bezier_segments
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
@@ -109,19 +109,12 @@ def pose(anim, i, n):
     raise ValueError(anim)
 
 
-def curve(start, *segments):
-    pts = [start]
-    for a, b, end in segments:
-        pts.extend(bezier(pts[-1], a, b, end, n=14)[1:])
-    return pts
-
-
 def fill(c, P, start, segs, color, edge=None, w=1.6):
-    c.poly([P(*p) for p in curve(start, *segs)], color, edge, w)
+    c.poly([P(*p) for p in bezier_segments(start, segs)], color, edge, w)
 
 
 def stroke(c, P, start, segs, color, w=2.):
-    c.line([P(*p) for p in curve(start, *segs)], color, w)
+    c.line([P(*p) for p in bezier_segments(start, segs)], color, w)
 
 
 def _laurel(c, P, a, b, scale=1.):
@@ -241,7 +234,7 @@ def _arm(c,P,q,side):
     u=unit(sub(elbow,shoulder)); v=unit(sub(wrist,elbow)); n=perp(u); m=perp(v)
     a=add(shoulder,mul(n,12)); b=add(elbow,mul(n,15)); e=add(wrist,mul(m,10))
     a2=add(shoulder,mul(n,-12)); b2=add(elbow,mul(n,-15)); e2=add(wrist,mul(m,-10))
-    pts=curve(a,(b,b,e),(add(e,mul(v,1)),add(e2,mul(v,1)),e2),(b2,b2,a2),(a2,a,a))
+    pts=bezier_segments(a,[(b,b,e),(add(e,mul(v,1)),add(e2,mul(v,1)),e2),(b2,b2,a2),(a2,a,a)])
     c.poly([P(*a) for a in pts],CLOTH_DARK if s<0 else CLOTH,CLOTH_DARK,2.)
     stroke(c,P,add(shoulder,mul(n,6*s)),[(add(elbow,mul(n,8*s)),add(elbow,mul(m,7*s)),add(wrist,mul(m,6*s)))],CLOTH_LIGHT,3.)
     # Gold cuff, then a luminous open palm. Gas fingers are deliberately
