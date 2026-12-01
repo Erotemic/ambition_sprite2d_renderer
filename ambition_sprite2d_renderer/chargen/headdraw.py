@@ -550,14 +550,15 @@ def _head_illumination(fig: Figure, view: View, *, samples: int = 72):
                     return sum(u*v for u,v in zip(n,key))
                 sculpted = diffuse(above, below, here)
                 broad = diffuse(sa, sb, sc)
-                # Allow the sculpted malar plane to contribute more than
-                # the small periocular and lip folds. Clamping the detail
-                # term keeps skin from turning into hard-edged patches.
+                # Keep the broad head lighting dominant. A strongly weighted
+                # cheek normal creates a second, sharp shadow in the midface
+                # that makes even a modest ridge look over-sculpted. Retain
+                # local nasal definition and the shared skin-tone sampler.
                 angle = abs(wrap180(a))
                 malar = gauss(angle, 43., 26.) * gauss(f, fig.face['eye_f']+.14, .14)
                 nasal = gauss(angle, 0., 19.) * gauss(f, fig.face['nose_tip_f']-.045, .09)
-                weight = .34 + .52*malar + .20*nasal
-                detail = max(-.34, min(.34, sculpted-broad))
+                weight = .34 - .13*malar + .20*nasal
+                detail = max(-.30, min(.30, sculpted-broad))
                 values.append(broad + weight*detail)
             rows[index] = values
         return rows[index]
@@ -576,7 +577,7 @@ def _head_illumination(fig: Figure, view: View, *, samples: int = 72):
 
 # Nested diffuse cel bands, from light to dark. Use this palette for both
 # the static head and moving skin parts (lids, blink mask and lips).
-_HEAD_SHADES = ((.63, .038), (.37, .078), (.065, .135))
+_HEAD_SHADES = ((.63, .030), (.37, .063), (.065, .112))
 
 
 def _smooth_illumination(ctx: Ctx) -> Callable[[float, float], float]:

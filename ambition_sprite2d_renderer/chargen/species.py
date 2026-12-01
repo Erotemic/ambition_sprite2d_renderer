@@ -149,8 +149,8 @@ def _human(fig) -> HeadModel:
             (0.24, 0.361, 0.397, 0.405, -0.031, 2.0),
             (0.34, 0.386, 0.423, 0.423, -0.022, 2.0),
             (0.44, 0.391, 0.430, 0.419, -0.014, 2.0),
-            (0.54, 0.397, 0.426, 0.392, -0.006, 2.0),
-            (0.64, 0.371, 0.399, 0.340, 0.007, 2.0),
+            (0.54, 0.384, 0.426, 0.392, -0.006, 2.0),
+            (0.64, 0.360, 0.399, 0.340, 0.007, 2.0),
             (0.74, 0.326, 0.355, 0.277, 0.031, 2.04),
             (0.84, 0.278, 0.288, 0.205, 0.087, 2.06),
             (0.91, 0.230, 0.228, 0.145, 0.134, 2.10),
@@ -174,7 +174,13 @@ def _human(fig) -> HeadModel:
                     rx -= {0.74: 0.02, 0.86: 0.05, 0.95: 0.06, 1.0: 0.05}.get(f, 0.0)
             elif jaw == "wide":
                 rx += 0.034 * t if smooth else 0.03 * t
-            rx *= 1.0 + (jw - 1.0) * (0.4 + 0.6 * t)
+            if not smooth:
+                rx *= 1.0 + (jw - 1.0) * (0.4 + 0.6 * t)
+        if smooth:
+            # Blend into the jaw before the cheek ends. A step at the first
+            # jaw ring pinches the lower cheek on narrow-jawed characters.
+            jaw_blend = .4 * smoothstep(.44, .70, f) + .6 * smoothstep(.60, .86, f)
+            rx *= 1.0 + (jw - 1.0) * jaw_blend
         rounding = s.face.jaw_roundness * smoothstep(0.74, 1.0, f)
         if rounding:
             rx *= 1.0 - (0.17 if smooth else 0.20) * rounding
@@ -189,11 +195,11 @@ def _human(fig) -> HeadModel:
             # Keep the head width separate from the jaw-width knob. A broad
             # zygomatic arch and a hollow below it are not a fatter head.
             rx *= s.face.head_width
-            # Most cheek definition now belongs to anterior malar relief.
-            # Only a broad, modest zygomatic change belongs to the skull;
-            # do not make a point at ear height and a pinch above the jaw.
-            rx *= 1. + s.face.cheekbones * (.045 * gauss(f, .565, .135)
-                                            - .032 * gauss(f, .745, .125))
+            # Cartoon cheeks: preserve the identity knob, but keep the
+            # silhouette dominated by the cranial and jaw shapes. No hard
+            # zygomatic ledge or deep hollow above the mandible.
+            rx *= 1. + s.face.cheekbones * (.016 * gauss(f, .535, .135)
+                                            - .012 * gauss(f, .755, .135))
             # The frontal bone moves, rather than rotating the whole skull.
             # Spread the forehead slope over the frontal bone. A narrow
             # depression above the brow created a second, artificial bulge
@@ -373,22 +379,20 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
                 + .0045 * gauss(f, a['eye_f']+.034, .034) * orbit
                 - .006 * gauss(f, a['brow_f']+.032, .150) * temple
             )
-            # The zygoma is an oblique arch, not another enlarged head ring.
-            # Its medial end blends into the lower orbit, while the lateral
-            # end rises toward the temple. The hollow below follows that
-            # arch, not the jaw. Preserve the scalp, glabella and canthi.
+            # A soft malar plane is enough for a cartoon head. Broad, low
+            # relief supports the lower lid without a sculpted cheek ridge
+            # or a sunken lower cheek. Keep the nose and brow independent.
             angle = abs(al)
             lateral = smoothstep(12., 24., angle) * (1.-smoothstep(62., 86., angle))
             sweep = smoothstep(22., 65., angle)
-            ridge_f = _midface_height(lerp(.595, .535, sweep), s.face.facial_length)
-            hollow_f = _midface_height(lerp(.715, .637, sweep), s.face.facial_length)
-            # Negative cheekbones give a fuller malar pad; positive values
-            # strengthen the arch and submalar hollow independently of jaw.
+            ridge_f = _midface_height(lerp(.585, .545, sweep), s.face.facial_length)
+            hollow_f = _midface_height(lerp(.735, .675, sweep), s.face.facial_length)
+            # Higher cheekbone settings still distinguish the face, but the
+            # amplitude is intentionally small relative to the eye and nose.
             bone = s.face.cheekbones
-            pad = (.021 + .009*bone) * gauss(f, ridge_f, .074) * gauss(angle, 43., 23.)
-            hollow = (.011 + .009*bone) * gauss(f, hollow_f, .075) * gauss(angle, 45., 21.)
-            # Keep a supported lower eyelid, with no added supraorbital bump.
-            support = .006 * gauss(f, a['eye_f']+.074, .049) * gauss(angle, eye_a, 14.)
+            pad = (.009 + .0035*bone) * gauss(f, ridge_f, .095) * gauss(angle, 40., 25.)
+            hollow = (.0035 + .003*bone) * gauss(f, hollow_f, .090) * gauss(angle, 45., 24.)
+            support = .003 * gauss(f, a['eye_f']+.074, .058) * gauss(angle, eye_a, 14.)
             v += lateral * (pad - hollow + support)
         elif sculpt:
             # A shallow orbit and cheekbone are relief on the same head
