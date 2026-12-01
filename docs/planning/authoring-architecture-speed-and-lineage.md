@@ -18,7 +18,7 @@ interfaces below are descriptive, not new APIs to create on sight.
 | Area | Current evidence | Remaining work |
 |---|---|---|
 | Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Hedge Fund and Naga share cubic path sampling for strokes. Both Gallus looks and the Supreme Leader share an outlined pen. Anchoring Bias, Motor Neuron, and Brainstorm share a contour pen, a spline sampler, and scalar math. Card Shark and Loan Shark share shark anatomy. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. | Review remaining drawing helpers by stroke geometry and alpha composition. |
-| Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark, Lampy Rider, and the Train Robber train and robot record their graphs from paint. Roo and Cactus Cat publish their attachment graphs. Fia uses the same hierarchy for the tracks from her rig views and forms. | Review the remaining pirate limb and weapon bindings when those tracks change. |
+| Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark, Lampy Rider, and the Train Robber train and robot record their graphs from paint. Roo records his full graph from paint. The other pirate crew and the Kernel Guide record their arm and held-part links. Fia and Cactus Cat also publish attachment graphs. | Check floor contact if a human pirate's leg interpolation changes. |
 | Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Fia and Paul Diracula use the same lagged rotation response. Roo uses parent-relative placement for his authored coat sway. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. | Check other authored actions when equipment attachment and body motion need separate sampling. |
 | Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. Fia and the 285 current townsfolk recipes need one rig view for a cold idle still. Alice v2 prepares only the clip views named by the portrait poses. Studio uses the family sheet recipe for exact Fia and Alice poses. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check other named products when a profile finds unused views or another full preparation step. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
@@ -243,6 +243,22 @@ any frame. The human review samples current motion. The archived turn
 has five frames at 44 ms each. The current turn has eleven at 20 ms
 each. The historical sampling remains part of the reference. Both
 current-source stills reuse their PNGs and report on a warm request.
+
+Roo's paint scopes now supply all 35 links in his published hierarchy.
+Four pirates and the Kernel Guide use the same arm scopes. Their
+cutlass, glint, pistol, and tablet attach to the evaluated hand or item.
+Roo's floor check uses the same weapon frame and boot angle as paint.
+In 2,064 walk link samples across both facings, the largest error
+relative to the endpoint offsets drops from 8.55 pixels to rounding
+noise. A separate sword angle moves the glint and keeps the grip and
+other placements. The human walking leg and boot placements match.
+
+All 806 authored frames match. All 25 Roo publication files and 85 of
+the other 125 files match. The five other part tables and atlases change
+at each quality tier. The summed full-resolution atlas area grows 3.3%.
+The Kernel Guide's largest comparison between old and new published
+keyframes has a channel difference above 12 in 2.11% of the visible
+bounds. Each bundle passes the deep check and is reused.
 
 The comparison harness reads the 664 published frames of Roo, Pirate
 Raider, and Pirate Lookout from parts and from the SVG export's baked
@@ -841,9 +857,10 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    Roo and Cactus Cat use it for their tail sections. Fia's waist panels
    and hems use it through her part tracks. Paul Diracula's cape shares
    Fia's lag response and passes the out-of-order and socket checks.
-   Check the remaining pirate limb and weapon bindings when a source
-   changes their poses. Exit when one evaluated pose supplies the
-   intended sockets and paint order across both facings.
+   The pirate arm and weapon links come from the evaluated paint
+   scopes in both facings. Check planted feet if a human pirate's
+   leg interpolation changes. Exit when the evaluated pose gives the
+   intended ground contact, sockets, and paint order.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

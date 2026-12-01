@@ -191,6 +191,10 @@ local paint scope with `with placement.scope(draw)`. Read the same
 position and angle for placement checks such as the floor support
 calculation.
 
+The pirate painter records the arm, hand, and held item at their paint
+scopes. A cutlass can turn in the grip while its glint follows its tip.
+Roo's floor check uses the same grip and boot angle as the painter.
+
 Cactus Cat binds its tail to the torso. Each section supplies the socket
 for the next section. `render_pose` accepts a `tail_phase` in cycles to
 sample the tail swing at a separate time from the body.

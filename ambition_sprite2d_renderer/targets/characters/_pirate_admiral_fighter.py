@@ -954,12 +954,12 @@ def _lowest(pose: Channels) -> float:
                     ("front_elbow", 12.5), ("back_hand", 9.0), ("front_hand", 10.0)):
         low = max(low, j[name].point[1] + r)
     for side in ("left", "right"):
-        foot = j[f"{side}_foot"].point
-        lifted = max(0.0, min(1.0, (ground - foot[1] - 4.0) / 12.0))
-        deg = pose[f"{side}_shin"] * max(lifted, pose["death_t"])
-        shape(_BOOT, foot, deg, 1.5)
-        shape(_SOLE, foot, deg, 0.0)
-    shape(_BLADE, j["front_hand"].point, pose["weapon"], 1.5)
+        foot = j[f"{side}_foot"]
+        deg = rig.boot_angle(foot, ground, pose["death_t"])
+        shape(_BOOT, foot.point, deg, 1.5)
+        shape(_SOLE, foot.point, deg, 0.0)
+    sword = rig.front_grip(j).attach("sword", degrees=pose["weapon"])
+    shape(_BLADE, sword.at, sword.degrees, 1.5)
     return low
 
 

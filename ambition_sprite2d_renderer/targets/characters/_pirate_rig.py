@@ -25,6 +25,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Dict, Mapping, Optional, Tuple
 
+from ...authoring.part_hierarchy import PartPlacement
+from ...authoring.rig import clamp
 from ...authoring.sheet_build import SCALE, transform
 
 Point = Tuple[float, float]
@@ -104,10 +106,21 @@ def ground_y(h: float) -> float:
     return h * 0.83
 
 
+def boot_angle(foot: BonePose, ground: float, death: float) -> float:
+    """Keep the boot flat within four pixels of the ground in a live pose."""
+    lifted = clamp((ground - foot.point[1] - 4.0) / 12.0)
+    return foot.angle * max(lifted, death)
+
+
 def root_origin(pose: Mapping[str, float], kind: str, w: float, h: float) -> Point:
     """The whole-body root (``char_origin``): the middle of the stance on the
     ground, moved by the pose (``root_x`` and ``bob`` are in frame pixels)."""
     return (w * 0.50 + pose["root_x"] * SCALE, ground_y(h) + pose["bob"] * SCALE)
+
+
+def front_grip(joints: Mapping[str, BonePose], parent: Optional[str] = None) -> PartPlacement:
+    """Place the hand art at the evaluated wrist. The held part sets its own angle."""
+    return PartPlacement("front_hand", joints["front_hand"].point, parent=parent)
 
 
 def evaluate(
@@ -133,4 +146,4 @@ def evaluate(
     return out
 
 
-__all__ = ["PirateBone", "BonePose", "PIRATE_BONES", "ground_y", "root_origin", "evaluate"]
+__all__ = ["PirateBone", "BonePose", "PIRATE_BONES", "ground_y", "boot_angle", "root_origin", "front_grip", "evaluate"]

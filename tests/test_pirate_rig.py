@@ -9,8 +9,12 @@ silent geometry drift fails here instead of shifting every pirate sprite.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 import math
 
+import pytest
+
+from ambition_sprite2d_renderer.authoring.part_flipbook import PaintedPart, recorded_paint
 from ambition_sprite2d_renderer.targets.characters import _pirate_rig as R
 from ambition_sprite2d_renderer.targets.characters._pirate_common import (
     animation_pose,
@@ -121,6 +125,35 @@ def test_the_sword_arm_is_on_the_side_the_pirate_looks_to() -> None:
     joints = R.evaluate(pose, "pirate_raider", W, H, pose["body_tilt"])
     assert joints["front_shoulder"].point[0] > joints["back_shoulder"].point[0]
     assert joints["front_hand"].point[0] > joints["chest"].point[0] > joints["back_hand"].point[0]
+
+
+@pytest.mark.parametrize("kind", ["pirate_admiral", "pirate_lookout"])
+def test_an_independent_sword_angle_keeps_the_grip_and_moves_the_glint(kind):
+    from ambition_sprite2d_renderer.targets.characters import _pirate_common as crew
+
+    count = next(count for row, count, _ in crew.rows_of(kind) if row == "walk")
+    base = crew.evaluate_pose(kind, "walk", 0, count)
+    turned = replace(base, channels=dict(base.channels, weapon=base.channels["weapon"] + 30))
+
+    def placements(sample):
+        with recorded_paint(paint=False) as record:
+            frame = crew.draw_rig_frame(kind, "walk", 0, count, sampled=sample)
+        return {op.name: op for op in record.ops_for(frame) if isinstance(op, PaintedPart) and op.bound}
+
+    old, new = placements(base), placements(turned)
+    assert list(old) == list(new)
+    for name in new.keys() - {"sword", "glint"}:
+        assert (old[name].world, old[name].degrees) == (new[name].world, new[name].degrees)
+    for draws in (old, new):
+        assert draws["sword"].parent == "front_hand"
+        assert draws["sword"].world == draws["front_hand"].world
+        assert draws["glint"].parent == "sword"
+    assert new["sword"].degrees - old["sword"].degrees == pytest.approx(30)
+    assert new["glint"].world != old["glint"].world
+    # The recorder rounds positions on the supersampled raster.
+    assert math.dist(new["glint"].world, new["sword"].world) == pytest.approx(
+        math.dist(old["glint"].world, old["sword"].world), abs=.5
+    )
 
 
 def test_golden_walk_pose() -> None:

@@ -32,6 +32,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 from PIL import Image, ImageDraw
 
+from ...authoring.part_hierarchy import PartPlacement
 from ...authoring.sheet_build import (
     ANIMATIONS,
     BASE_FRAME,
@@ -504,11 +505,11 @@ LOOKS: Dict[str, Look] = {
 }
 
 
-def draw_boot(draw, center, angle, pal, name="boot"):
+def draw_boot(draw, boot: PartPlacement, pal):
     """A sea boot: a shaft over the end of the shin, a foot with its toe to
     the front, a turned cuff and a sole. Local geometry in the boot's own
     frame; placement via the part scope."""
-    with draw.part(name, center, angle):
+    with boot.scope(draw):
         poly(draw, [(-12, -24), (10, -24), (11, -3), (-12, -3)], pal.boots, pal.outline, width=3)
         poly(draw, [(-12, -8), (11, -10), (24, -4), (27, 6), (-12, 6)], pal.boots, pal.outline, width=3)
         poly(draw, [(4, -20), (9, -20), (10, -7), (5, -6)], _shade(pal.boots, 0.72))
@@ -520,7 +521,7 @@ def draw_boot(draw, center, angle, pal, name="boot"):
         poly(draw, [(-13, 3.5), (28, 3.5), (28, 7.5), (-13, 7.5)], _shade(pal.boots, 0.5))
 
 
-def draw_sword(draw, hand, angle, length, pal, curve=0.0):
+def draw_sword(draw, sword: PartPlacement, length, pal, curve=0.0):
     def rect_at(cx, cy, w, h):
         return [(cx - w / 2, cy - h / 2), (cx + w / 2, cy - h / 2),
                 (cx + w / 2, cy + h / 2), (cx - w / 2, cy + h / 2)]
@@ -542,7 +543,7 @@ def draw_sword(draw, hand, angle, length, pal, curve=0.0):
         half = 5.0 + 2.6 * t if t <= 0.8 else lerp(7.08, 0.7, (t - 0.8) / 0.2)
         back.append((x, y - half * 0.7))
         edge.append((x, y + half * 1.3))
-    with draw.part("sword", hand, angle):
+    with sword.scope(draw):
         # The grip, the guard across it and the bow over the knuckles.
         poly(draw, rect_at(-5, 0, 14, 7), (68, 43, 27, 255), pal.outline, width=3)
         poly(draw, [(-13, 2), (-11, 12), (4, 13), (7, 4)], pal.gold, pal.outline, width=3)
@@ -552,12 +553,12 @@ def draw_sword(draw, hand, angle, length, pal, curve=0.0):
         line(draw, [spine(0.06), spine(0.45), spine(0.82)], (255, 255, 255, 255), width=2)
 
 
-def draw_tablet(draw, hand, angle, pal, glow: float = 0.0):
+def draw_tablet(draw, tablet: PartPlacement, pal, glow: float = 0.0):
     """A slate with a screen of light, held by its lower end. ``glow`` is 0 to
     1: how bright the screen is when a finger is on it."""
     lit = (250, 248, 240, 255)
     screen = tuple(round(pal.metal[i] + (lit[i] - pal.metal[i]) * max(0.0, min(1.0, glow))) for i in range(3)) + (255,)
-    with draw.part("tablet", hand, angle):
+    with tablet.scope(draw):
         poly(draw, [(-8, -15), (38, -15), (42, -11), (42, 11), (38, 15), (-8, 15), (-12, 11), (-12, -11)],
              (34, 40, 58, 255), pal.outline, width=3)
         poly(draw, [(-5, -10.5), (36, -10.5), (36, 10.5), (-5, 10.5)], screen)
@@ -566,7 +567,8 @@ def draw_tablet(draw, hand, angle, pal, glow: float = 0.0):
             poly(draw, [(x, top), (x + 3, top), (x + 3, 7), (x, 7)], _shade(pal.metal, 0.5))
 
 
-def draw_neck(draw, chest, head_center, global_tilt, pal, look: Look, *, rigid=False):
+def draw_neck(draw, chest, head_center, global_tilt, pal, look: Look,
+              *, torso: Optional[PartPlacement] = None) -> Optional[PartPlacement]:
     """The neck, from the collar of the coat to under the jaw, and the
     collar of the shirt over it."""
     base = transform((0, -28), chest, deg=global_tilt)
@@ -582,16 +584,19 @@ def draw_neck(draw, chest, head_center, global_tilt, pal, look: Look, *, rigid=F
         (top[0] - nx * (half - 2), top[1] - ny * (half - 2)),
         (top[0] + nx * (half - 2), top[1] + ny * (half - 2)),
     ]
-    if rigid:
+    neck = None
+    if torso is not None:
         # The upper end overlaps the jaw even as the head nods.
         angle = math.degrees(math.atan2(top[1]-base[1],top[0]-base[0]))
-        with draw.part("roo_neck", base, angle):
+        neck = PartPlacement("roo_neck", base, angle, torso.name)
+        with neck.scope(draw):
             poly(draw, [(-5,-half),(39,-half+2),(39,half-2),(-5,half)],
                  pal.skin_shadow, pal.outline, width=3)
     else:
         poly(draw, pts, pal.skin_shadow, pal.outline, width=3)
 
-    with draw.part("collar", chest, global_tilt):
+    collar = PartPlacement("collar", chest, global_tilt, torso.name if torso is not None else None)
+    with collar.scope(draw):
         poly(draw, [(-21, -31), (-3, -23), (-11, -6), (-24, -14)], pal.shirt, pal.outline, width=3)
         poly(draw, [(3, -23), (21, -31), (24, -14), (11, -6)], pal.shirt, pal.outline, width=3)
         if look.coat == "long":
@@ -601,6 +606,7 @@ def draw_neck(draw, chest, head_center, global_tilt, pal, look: Look, *, rigid=F
             knot = pal.accent or pal.coat2
             poly(draw, [(-8, -18), (8, -18), (5, -7), (12, 8), (4, 10), (0, 1), (-4, 10), (-12, 8), (-5, -7)],
                  knot, pal.outline, width=2)
+    return neck
 
 
 #: The head, from the middle of it: a skull with a jaw, the chin a little to
@@ -804,7 +810,7 @@ def _end(draw) -> None:
 
 
 def draw_limb(draw, name: str, root, joint, end, fill, widths, ink, ink_width: int, cuff=None,
-              end_cap: bool = True) -> None:
+              end_cap: bool = True, *, parent: Optional[str] = None) -> PartPlacement:
     """A two-bone limb (thigh and shin, upper arm and forearm) as two turned
     parts. Each bone is a sleeve with an ``ink`` line on its two sides, a
     round end and a side in shade. ``widths`` is the width at the root, at the
@@ -815,6 +821,7 @@ def draw_limb(draw, name: str, root, joint, end, fill, widths, ink, ink_width: i
     A part flipbook stores each bone once per length."""
     w0, w1, w2 = widths
     shade = _shade(fill, 0.78)
+    owner = parent
     for bone, a, b, wa, wb, start_cap in (
         ("upper", root, joint, w0, w1, True),
         ("lower", joint, end, w1, w2, False),
@@ -822,7 +829,10 @@ def draw_limb(draw, name: str, root, joint, end, fill, widths, ink, ink_width: i
         length = round(math.hypot(b[0] - a[0], b[1] - a[1]), 2)
         deg = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
         ha, hb = wa / 2.0, wb / 2.0
-        with draw.part(f"{name}_{bone}", a, deg):
+        part = PartPlacement(f"{name}_{bone}", a, deg, owner)
+        if parent is not None:
+            owner = part.name
+        with part.scope(draw):
             if start_cap:
                 circle(draw, (0.0, 0.0), ha, fill, ink, width=ink_width)
             if end_cap or bone == "upper":
@@ -835,6 +845,7 @@ def draw_limb(draw, name: str, root, joint, end, fill, widths, ink, ink_width: i
                      cuff, ink, width=max(2, ink_width - 1))
             line(draw, [(0.0, -ha), (length, -hb)], ink, width=ink_width)
             line(draw, [(0.0, ha), (length, hb)], ink, width=ink_width)
+    return part
 
 
 def _hand(draw, r: float, pal) -> None:
@@ -987,16 +998,14 @@ def paint_character(
     for side, fill in (("left", _shade(pal.pants, 0.86)), ("right", pal.pants)):
         hip_pt = joints[f"{side}_hip"].point
         knee_pt = joints[f"{side}_knee"].point
-        foot_pt = joints[f"{side}_foot"].point
-        draw_limb(draw, f"{side}_leg" if is_roo else "leg", hip_pt, knee_pt, foot_pt, fill,
-                  (28 * b, 24 * b, 19 * b), pal.outline, 4, end_cap=False)
-        # A foot on the ground is flat on it. A foot in the air goes with its
-        # shin, and so do the feet of a body that is down.
-        # A foot within 4 px of the ground is on it: a boot turned by a part
-        # of a degree is a sole one row off in the part flipbook.
-        lifted = max(0.0, min(1.0, (ground - foot_pt[1] - 4.0) / 12.0))
-        draw_boot(draw, foot_pt, pose[f"{side}_shin"] * max(lifted, death_t), pal,
-                  name=f"{side}_boot" if is_roo else "boot")
+        foot = joints[f"{side}_foot"]
+        foot_pt = foot.point
+        shin = draw_limb(draw, f"{side}_leg" if is_roo else "leg", hip_pt, knee_pt, foot_pt, fill,
+                         (28 * b, 24 * b, 19 * b), pal.outline, 4, end_cap=False,
+                         parent=pelvis.name if is_roo else None)
+        boot = PartPlacement(f"{side}_boot" if is_roo else "boot", foot_pt,
+                             pirate_rig.boot_angle(foot, ground, death_t), shin.name if is_roo else None)
+        draw_boot(draw, boot, pal)
     # The seat of the trousers, between the two legs and under the coat.
     seat = pelvis.scope(draw) if is_roo else draw.part("seat", hip, global_tilt)
     with seat:
@@ -1047,46 +1056,50 @@ def paint_character(
     # sword is painted first: the sword arm is over it where they meet.
     _begin(draw, "arms")
     back_elbow = joints["back_elbow"].point
-    back_hand = joints["back_hand"].point
-    draw_limb(draw, "back_arm", back_shoulder, back_elbow, back_hand, pal.coat,
-              (22 * b, 19 * b, 16 * b), pal.outline, 4, cuff=pal.shirt if is_roo else pal.coat2)
-    back_aim = math.degrees(math.atan2(back_hand[1] - back_elbow[1], back_hand[0] - back_elbow[0]))
+    back_wrist = joints["back_hand"].point
+    back_forearm = draw_limb(draw, "back_arm", back_shoulder, back_elbow, back_wrist, pal.coat,
+                             (22 * b, 19 * b, 16 * b), pal.outline, 4,
+                             cuff=pal.shirt if is_roo else pal.coat2, parent="torso")
+    pointing = pose.get("point")
+    hand_name = "back_hand_point" if pointing and not is_roo else "back_hand"
+    back_hand = PartPlacement(hand_name, back_wrist, back_forearm.degrees if pointing else 0.0, back_forearm.name)
     if pose.get("pistol"):
         # A flintlock in the free hand, its barrel down the line of the arm.
-        with draw.part("pistol", back_hand, back_aim):
+        pistol = back_hand.attach("pistol", degrees=back_forearm.degrees - back_hand.degrees)
+        with pistol.scope(draw):
             _pistol(draw, pal)
-    if pose.get("point"):
-        # The finger pointed at the foe, down the line of the arm.
-        with draw.part("back_hand" if is_roo else "back_hand_point", back_hand, back_aim):
+    with back_hand.scope(draw):
+        if pointing:
             _pointing_hand(draw, 9.0, pal)
-    else:
-        with draw.part("back_hand", back_hand, 0.0):
+        else:
             _hand(draw, 9.0, pal)
     _end(draw)
 
     if is_roo:
         # The near arm and sword must be in front of the larger wallaroo head.
         _begin(draw, "head")
-        face_tilt = joints["head"].angle
-        draw_neck(draw, chest, head_center, global_tilt, pal, look, rigid=True)
-        roo.draw_head(draw, head_center, face_tilt, face_tilt + pose["hat_tilt"],
-                      pose, anim, frame_idx, nframes)
+        neck = draw_neck(draw, chest, head_center, global_tilt, pal, look, torso=torso)
+        face = PartPlacement("face", head_center, joints["head"].angle, neck.name)
+        roo.draw_head(draw, face, pose, anim, frame_idx, nframes)
         _end(draw)
 
     # The arm with the sword, in front of the body.
     _begin(draw, "sword_arm")
     front_elbow = joints["front_elbow"].point
-    front_hand = joints["front_hand"].point
-    draw_limb(draw, "front_arm", front_shoulder, front_elbow, front_hand, pal.coat,
-              (24 * b, 20 * b, 17 * b), pal.outline, 4, cuff=pal.shirt if is_roo else pal.coat2)
+    front_wrist = joints["front_hand"].point
+    front_forearm = draw_limb(draw, "front_arm", front_shoulder, front_elbow, front_wrist, pal.coat,
+                              (24 * b, 20 * b, 17 * b), pal.outline, 4,
+                              cuff=pal.shirt if is_roo else pal.coat2, parent="torso")
+    front_hand = pirate_rig.front_grip(joints, front_forearm.name)
     blade = 92 if kind == "pirate_admiral" else 86
     curve = 16 if kind in SCARFED_KINDS else 5
     if look.sword:
-        draw_sword(draw, front_hand, pose["weapon"], blade, pal, curve=curve)
+        sword = front_hand.attach("sword", degrees=pose["weapon"])
+        draw_sword(draw, sword, blade, pal, curve=curve)
     elif look.prop == "tablet":
-        draw_tablet(draw, front_hand, pose["weapon"], pal, pose["glow"])
+        draw_tablet(draw, front_hand.attach("tablet", degrees=pose["weapon"]), pal, pose["glow"])
     # The hand is over the grip of the sword.
-    with draw.part("front_hand", front_hand, 0.0):
+    with front_hand.scope(draw):
         _hand(draw, 10.0, pal)
     if look.sword and anim == "slash" and frame_idx in _SWOOSH:
         # The path of the blade in the air: a part of a circle about the
@@ -1098,8 +1111,8 @@ def paint_character(
         draw.arc(arc_box, start=start, end=end, fill=(255, 245, 200, 180), width=8)
         draw.arc(arc_box, start=start + 8, end=end - 6, fill=(255, 255, 255, 120), width=4)
     elif look.sword and anim in {"idle", "walk", "taunt"} and frame_idx % 2 == 0:
-        blade_tip = transform((blade, curve), front_hand, pose["weapon"])
-        with draw.part("glint", blade_tip, 0.0):
+        glint = sword.attach("glint", offset=(blade, curve), degrees=-sword.degrees)
+        with glint.scope(draw):
             line(draw, [(0, 0), (10, -8)], (255, 255, 255, 100), width=2)
     _end(draw)
 
@@ -1509,9 +1522,7 @@ def render_target_with_products(
             sampled = samples[key] = evaluate_pose(target, anim, frame_idx, nframes, frame_size)
         return draw_rig_frame(target, anim, frame_idx, nframes, frame_size, sampled=sampled)
 
-    track_parents = roo.TRACK_PARENTS if target == "pirate_admiral" else None
     outputs = build_sheet(parts=True,
-        track_parents=track_parents,
         target=target,
         rows=rows_of(target),
         render_fn=render_fn,
@@ -1542,7 +1553,7 @@ def render_target_with_products(
     # placed the frame.
     from ...authoring.part_flipbook import PartFlipbook, publish_rig_flipbook
 
-    for name, path in publish_rig_flipbook(target, rows_of(target), render_fn, outputs, frame_transform, out_dir, track_parents=track_parents).items():
+    for name, path in publish_rig_flipbook(target, rows_of(target), render_fn, outputs, frame_transform, out_dir).items():
         outputs["parts" if name == "ron" else name] = path
     if "parts" not in outputs:
         # A quality tier's render: its flipbook is derived, not recorded.

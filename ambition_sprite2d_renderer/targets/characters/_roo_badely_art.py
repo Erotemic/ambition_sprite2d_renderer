@@ -35,20 +35,6 @@ IVORY = (238, 220, 184, 255)
 LEATHER = (83, 54, 43, 255)
 PANTS = (70, 54, 49, 255)
 
-# Parent tracks for the shared pirate paint calls.
-TRACK_PARENTS = {
-    'left_leg_upper': 'pelvis', 'left_leg_lower': 'left_leg_upper', 'left_boot': 'left_leg_lower',
-    'right_leg_upper': 'pelvis', 'right_leg_lower': 'right_leg_upper', 'right_boot': 'right_leg_lower',
-    'back_arm_upper': 'torso', 'back_arm_lower': 'back_arm_upper', 'back_hand': 'back_arm_lower',
-    'front_arm_upper': 'torso', 'front_arm_lower': 'front_arm_upper', 'front_hand': 'front_arm_lower',
-    'sword': 'front_hand', 'glint': 'sword', 'pistol': 'back_hand',
-    'roo_neck': 'torso', 'collar': 'torso', 'face': 'roo_neck', 'hat': 'face',
-    'roo_eye_near': 'face', 'roo_eye_far': 'face', 'roo_mouth': 'face',
-    'roo_head_bandana_long': 'face', 'roo_head_bandana_short': 'face',
-    'roo_ear_left': 'face', 'roo_ear_right': 'face',
-}
-
-
 def waist_frames(joints):
     hip, chest = joints['hip'], joints['chest']
     pelvis = PartPlacement('pelvis', hip.point, hip.angle)
@@ -163,7 +149,7 @@ def head_bounds(pose):
     return [(_HEAD, 2), *ears, *ribbons], [(_HAT, 2)]
 
 
-def draw_head(draw, center, face_angle, hat_angle, pose, anim, index, count):
+def draw_head(draw, face: PartPlacement, pose, anim, index, count):
     view = _view(anim, index, count)
     side = -1 if view < 0 else 1
     abs_view = abs(view)
@@ -181,7 +167,7 @@ def draw_head(draw, center, face_angle, hat_angle, pose, anim, index, count):
         P(oval(x, y, rx, ry), color, edge, width)
 
     for name, root, angle, outline in _bandana_parts(pose,view):
-        with draw.part(name, transform(root, center, face_angle), face_angle+angle):
+        with face.attach(name, offset=root, degrees=angle).scope(draw):
             poly(draw, outline, RED, INK, width=3)
             line(draw, [outline[0],outline[len(outline)//3]], RED_DARK, width=2)
 
@@ -189,12 +175,12 @@ def draw_head(draw, center, face_angle, hat_angle, pose, anim, index, count):
     # do not swap when one ear passes in front of the other.
     ears = sorted(_ear_parts(pose,view), key=lambda part: part[-1])
     for name, root, angle, outer, inner, near in ears:
-        with draw.part(name, transform(root,center,face_angle), face_angle+angle):
+        with face.attach(name, offset=root, degrees=angle).scope(draw):
             poly(draw, outer, FUR, INK, width=3)
             poly(draw, inner, EAR)
             line(draw, [(-11,-39),(-7,-20)], FUR_LIGHT, width=2)
 
-    with draw.part('face', center, face_angle):
+    with face.scope(draw):
         if abs_view < 0.25:
             P(_FRONT_HEAD, FUR, INK, 3)
             P(curve((-25, -5), ((-20, -20), (-13, -20), (-5, -14)), ((4, -6), (17, -12), (24, -5)),
@@ -259,8 +245,7 @@ def draw_head(draw, center, face_angle, hat_angle, pose, anim, index, count):
     # contour. A blink must not interrupt the head's motion between poses.
     for i,(ex,ey,w) in enumerate(eyes):
         name = 'roo_eye_near' if i == len(eyes)-1 else 'roo_eye_far'
-        origin=transform((side*ex,ey),center,face_angle)
-        with draw.part(name,origin,face_angle):
+        with face.attach(name, offset=(side * ex, ey)).scope(draw):
             h = 6.5 if pose.get('wide') else 4.3
             if pose.get('x_eyes'):
                 L([(-w*.6,-4),(w*.6,4)],INK,3)
@@ -275,7 +260,7 @@ def draw_head(draw, center, face_angle, hat_angle, pose, anim, index, count):
             L([(-w+1,7),(w*.5,8)],FUR_SHADE,2)
     mx,my = mouth[0]
     local = [(x-mx,y-my) for x,y in mouth]
-    with draw.part('roo_mouth',transform((side*mx,my),center,face_angle),face_angle):
+    with face.attach('roo_mouth', offset=(side * mx, my)).scope(draw):
         L(local,INK,2)
         if pose.get('mouth_open',0) > .25:
             a,b=local[0],local[-1]
@@ -284,7 +269,7 @@ def draw_head(draw, center, face_angle, hat_angle, pose, anim, index, count):
             if pose['mouth_open'] > .55:
                 L([(a[0]+3,a[1]+1),(b[0]-3,b[1]+2)],IVORY,2)
 
-    with draw.part('hat', center, hat_angle):
+    with face.attach('hat', degrees=pose["hat_tilt"]).scope(draw):
         hat_shape = _FRONT_HAT if abs_view < 0.25 else _THREEQ_HAT if abs_view < 0.75 else _HAT
         P(hat_shape, NAVY, INK, 4)
         P(curve((-49, -20), ((-32, -23), (-19, -31), (0, -32)),
