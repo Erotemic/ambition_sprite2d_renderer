@@ -188,8 +188,11 @@ def _human(fig) -> HeadModel:
             # Keep the head width separate from the jaw-width knob. A broad
             # zygomatic arch and a hollow below it are not a fatter head.
             rx *= s.face.head_width
-            rx *= 1. + s.face.cheekbones * (.075 * gauss(f, .55, .105)
-                                            - .058 * gauss(f, .76, .095))
+            # Most cheek definition now belongs to anterior malar relief.
+            # Only a broad, modest zygomatic change belongs to the skull;
+            # do not make a point at ear height and a pinch above the jaw.
+            rx *= 1. + s.face.cheekbones * (.045 * gauss(f, .565, .135)
+                                            - .032 * gauss(f, .745, .125))
             # The frontal bone moves, rather than rotating the whole skull.
             # Spread the forehead slope over the frontal bone. A narrow
             # depression above the brow created a second, artificial bulge
@@ -385,7 +388,8 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
         v += (0.010 if smooth else 0.016) * lips * gauss(f, mf - 0.022, 0.018) * gauss(al, 0.0, 17.0)
         v += (0.012 if smooth else 0.019) * lips * gauss(f, mf + 0.028, 0.02) * gauss(al, 0.0, 15.0)
         v += (0.018 if smooth else 0.026) * s.face.chin * gauss(f, 0.925, 0.045) * gauss(al, 0.0, 22.0)
-        v += (0.006 if smooth else 0.010) * gauss(f, 0.55, 0.06) * (gauss(al, 48.0, 18.0) + gauss(al, -48.0, 18.0))
+        if not smooth:
+            v += .010 * gauss(f, .55, .06) * (gauss(al, 48., 18.) + gauss(al, -48., 18.))
         if smooth:
             # Model the brow ridge, orbit and cheekbone as one continuous
             # facial mass. Avoid an isolated brow lump followed by a divot
@@ -394,21 +398,33 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
             eye_a = a['eye_alpha']
             lateral = smoothstep(5., 17., abs(al)) * (1.-smoothstep(51., 77., abs(al)))
             orbit = (gauss(al, eye_a, 18.) + gauss(al, -eye_a, 18.)) * lateral
-            cheek = gauss(al, 43., 22.) + gauss(al, -43., 22.)
             temple = gauss(al, 64., 18.) + gauss(al, -64., 18.)
             midline = gauss(al, 0., 20.)
             strength = .68 + .22 * sculpt
-            cheek_f = _midface_height(.575, s.face.facial_length)
-            hollow_f = _midface_height(.72, s.face.facial_length)
             v += strength * (
                 .005 * gauss(f, a['brow_f']-.025, .100) * orbit
                 + .004 * gauss(f, a['brow_f']+.004, .055) * midline
                 - (.010 + .004*s.face.orbit_depth) * gauss(f, a['eye_f']+.006, .086) * orbit
                 + .0045 * gauss(f, a['eye_f']+.034, .034) * orbit
-                + (.015 + .007*s.face.cheekbones) * gauss(f, cheek_f, .087) * cheek
                 - .006 * gauss(f, a['brow_f']+.032, .150) * temple
-                - (.008 + .007*s.face.cheekbones) * gauss(f, hollow_f, .095) * cheek
             )
+            # The zygoma is an oblique arch, not another enlarged head ring.
+            # Its medial end blends into the lower orbit, while the lateral
+            # end rises toward the temple. The hollow below follows that
+            # arch, not the jaw. Preserve the scalp, glabella and canthi.
+            angle = abs(al)
+            lateral = smoothstep(12., 24., angle) * (1.-smoothstep(62., 86., angle))
+            sweep = smoothstep(22., 65., angle)
+            ridge_f = _midface_height(lerp(.595, .535, sweep), s.face.facial_length)
+            hollow_f = _midface_height(lerp(.715, .637, sweep), s.face.facial_length)
+            # Negative cheekbones give a fuller malar pad; positive values
+            # strengthen the arch and submalar hollow independently of jaw.
+            bone = s.face.cheekbones
+            pad = (.021 + .009*bone) * gauss(f, ridge_f, .074) * gauss(angle, 43., 23.)
+            hollow = (.011 + .009*bone) * gauss(f, hollow_f, .075) * gauss(angle, 45., 21.)
+            # Keep a supported lower eyelid, with no added supraorbital bump.
+            support = .006 * gauss(f, a['eye_f']+.074, .049) * gauss(angle, eye_a, 14.)
+            v += lateral * (pad - hollow + support)
         elif sculpt:
             # A shallow orbit and cheekbone are relief on the same head
             # surface used for eyes, freckles and the profile silhouette.

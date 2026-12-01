@@ -503,91 +503,170 @@ def face_skin(ctx: Ctx) -> str:
     return PAINT if painted(ctx) else ctx.skin
 
 
-def _smooth_head_surface(ctx: Ctx, pt: Paint, skin: str) -> None:
-    """High-resolution silhouette and restrained cel shading of the head.
+def _head_light_direction(view: View) -> Vec3:
+    """A soft, upper-right portrait key expressed in head coordinates.
 
-    Only the smooth human mode uses this. The sampled 3D surface still
-    determines every landmark; SVG curves remove tiny ring-sampling facets.
+    Keep lighting in the same screen hemisphere through a turnaround, as
+    the rest of the flat-graphic renderer does. Geometry stays head-local.
     """
-    hd, view, hh = ctx.fig.head, ctx.view, ctx.fig.hh
-    step = hh / 110
+    x, y, z = norm3((.49, -.38, .78))
+    return (x * view.c - z * view.s, y, x * view.s + z * view.c)
+
+
+def _head_illumination(fig: Figure, view: View, *, samples: int = 72):
+    """Sample the head's diffuse illumination at the loft's ring vertices.
+
+    Central differences over a broad vertical span smooth tiny skin folds;
+    the actual underlying surface (including the cheek and nose relief)
+    still determines the lighting. One cached row supplies every cel band.
+    Only the two degenerate endpoints need an explicit pole normal.
+    """
+    hd, hh = fig.head, fig.hh
+    key = _head_light_direction(view)
+    rows = {}
+    intervals = 100
+
+    def row(index):
+        y = lerp(hd.top, hd.bottom, index / intervals)
+        if index not in rows:
+            dy = .037 * hh
+            # A wide normal estimate avoids hard bands from tiny wrinkles
+            # or knots in the loft. Blend with the unsculpted cranial
+            # surface to keep the cel palette calm across the forehead.
+            lo, hi = max(hd.top, y-dy), min(hd.bottom, y+dy)
+            above, below, here = hd.ring(lo, samples), hd.ring(hi, samples), hd.ring(y, samples)
+            skull = fig.skull
+            sa, sb, sc = skull.ring(lo, samples), skull.ring(hi, samples), skull.ring(y, samples)
+            values = []
+            f = (y-fig.crown)/hh
+            for i, (a, _) in enumerate(here):
+                def diffuse(before, after, center):
+                    across = sub3(center[(i+2)%samples][1], center[(i-2)%samples][1])
+                    down = sub3(after[i][1], before[i][1])
+                    n = norm3(cross3(across, down))
+                    if math.hypot(*n) < 1e-9:
+                        n = (0., -1., 0.) if y <= hd.top else (0., 1., 0.)
+                    return sum(u*v for u,v in zip(n,key))
+                sculpted = diffuse(above, below, here)
+                broad = diffuse(sa, sb, sc)
+                # Allow the sculpted malar plane to contribute more than
+                # the small periocular and lip folds. Clamping the detail
+                # term keeps skin from turning into hard-edged patches.
+                angle = abs(wrap180(a))
+                malar = gauss(angle, 43., 26.) * gauss(f, fig.face['eye_f']+.14, .14)
+                nasal = gauss(angle, 0., 19.) * gauss(f, fig.face['nose_tip_f']-.045, .09)
+                weight = .34 + .52*malar + .20*nasal
+                detail = max(-.34, min(.34, sculpted-broad))
+                values.append(broad + weight*detail)
+            rows[index] = values
+        return rows[index]
+
+    def sample(alpha, y):
+        t = (alpha % 360.) * samples / 360.
+        i = int(t) % samples
+        h = max(0., min(intervals, (y-hd.top)/(hd.bottom-hd.top)*intervals))
+        j = min(intervals-1, int(h))
+        v0, v1 = row(j), row(j+1)
+        return lerp(lerp(v0[i], v0[(i+1)%samples], t-int(t)),
+                    lerp(v1[i], v1[(i+1)%samples], t-int(t)), h-j)
+
+    return sample
+
+
+# Nested diffuse cel bands, from light to dark. Use this palette for both
+# the static head and moving skin parts (lids, blink mask and lips).
+_HEAD_SHADES = ((.63, .038), (.37, .078), (.065, .135))
+
+
+def _smooth_illumination(ctx: Ctx) -> Callable[[float, float], float]:
+    if 'head_illumination' not in ctx.extra:
+        ctx.extra['head_illumination'] = _head_illumination(ctx.fig, ctx.view)
+    return ctx.extra['head_illumination']
+
+
+def _head_light_color(skin: str) -> str:
+    # Preserve a little reflectance contrast on darker skin without a
+    # separate, floating forehead highlight.
+    return light(skin, .023) if luminance(skin)<.35 else skin
+
+
+def _smooth_skin_tone(ctx: Ctx, a: float, y: float) -> str:
+    """The local cel tone beneath a face feature, independent of expression."""
+    skin = face_skin(ctx)
+    if painted(ctx):
+        return skin
+    value = _smooth_illumination(ctx)(a,y)
+    color = _head_light_color(skin)
+    for limit, amount in _HEAD_SHADES:
+        if value < limit:
+            color = shade(skin, amount)
+    return color
+
+
+def _smooth_head_surface(ctx: Ctx, pt: Paint, skin: str) -> None:
+    """Flat graphic cel tones derived from the actual head surface.
+
+    Previously each shadow was an angular strip wrapped around the skull,
+    independent of its relief. Project a few normal-based iso-contours on
+    the visible loft instead. The tones are intentionally low contrast;
+    do not outline or bevel every anatomical feature.
+    """
+    fig, view = ctx.fig, ctx.view
+    hd, hh = fig.head, fig.hh
+    step = hh / 100
     polys = loft_region(view, hd, hd.top, hd.bottom, step=step)
-    # Face contours are finer than garment hems, with enough line weight
-    # to preserve a clean silhouette against backgrounds at sprite scale.
-    pt.region([simplify(poly, tol=.018) for poly in polys], skin,
+    pt.region([simplify(poly, tol=.018) for poly in polys], _head_light_color(skin),
               outline=style().outline*.88/style().fine, smooth=True)
-    # The shadow follows the volume, not a constant screen-space strip.
-    # The temple recedes, the cheekbone catches light, and the lower jaw
-    # returns into shadow. The light stays on the same side of the view.
-    face = ctx.fig.spec.face
-    def shadow_margin(a, y, rim=0.):
-        f = (y-hd.top)/hh
-        side = abs(view.s)
-        ef = ctx.fig.face['eye_f']
-        edge = interp_knots(f, ((0., -55.), (.24, -57.), (ef-.01, -53.+1.6*(face.orbit_depth-1.)),
-                               (ef+.07, -51.-3.2*face.cheekbones-.9*(face.orbit_depth-1.)),
-                               (.72, -42.+10.*side+4.2*face.cheekbones),
-                               (.86, -42.+7.*side), (1., -54.)))
-        return edge - rim - wrap180(a+view.yaw)
-    # Two connected tones describe the rounded head; the outer tone is
-    # deliberately narrow. Do not draw independent cheek or forehead disks.
-    for rim, strength in ((0., .095), (17., .19)):
-        shadow = loft_region(view, hd, hd.top, hd.bottom,
-                             lambda a,y: shadow_margin(a,y,rim), step=step)
-        pt.flat([simplify(poly,tol=.018) for poly in shadow], shade(skin,strength), smooth=True)
-    if luminance(skin) < .24:
-        # A broad low-contrast lit plane keeps the dark face readable without
-        # whitening its skin or adding a harsh thin band along the edge.
-        def lit(a,y):
-            f = (y-hd.top)/hh
-            # The lit plane continues all the way to the silhouette, tapering
-            # over the crown and into the jaw. No floating vertical stripe.
-            edge = interp_knots(f, ((0.,85.),(.20,54.),(.38,57.),
-                                     (.54,42.),(.70,50.),(.88,70.),(1.,88.)))
-            return wrap180(a+view.yaw)-edge
-        bands = loft_region(view,hd,hd.top,hd.bottom,lit,step=step)
-        pt.flat([simplify(poly,tol=.018) for poly in bands], light(skin,.075), smooth=True)
+    illum = _smooth_illumination(ctx)
+    # The same light field is used for all nested regions. No new contour
+    # strokes, and no detached cheek circles or highlights on the outline.
+    # Use a broad soft fill on deep skin rather than whitening the skin.
+    for limit, amount in _HEAD_SHADES:
+        region = loft_region(view, hd, hd.top, hd.bottom,
+                             lambda a,y: limit-illum(a,y), step=step)
+        # Intersections of bands can make small connector polygons. Do not
+        # spline across those connectors: cubic overshoot can cross the ink.
+        pt.flat([simplify(poly,tol=.035) for poly in region], shade(skin,amount))
 
 
 def _smooth_face_planes(ctx: Ctx, pt: Paint) -> None:
-    """Connected cheek/jaw and nasal planes, projected on the actual head."""
+    """Small contact shadows that diffuse surface lighting cannot describe.
+
+    The cheek and jaw now belong to the same cel-lighting field as the
+    forehead. Reserve explicit local masks for the nasal sidewall and
+    underside, not another full cheek/side-face shade band.
+    """
     fig, view, hd = ctx.fig, ctx.view, ctx.fig.head
     if view.c < -.05:
         return
-    skin = face_skin(ctx)
-    tip = fig.face["nose_tip_f"]
-    w = fig.face["nose_width"]
-    # Under the jaw, shade only the receding plane, not the entire cheek.
-    def jaw(a, y):
-        f = (y-fig.crown)/fig.hh
-        boundary = interp_knots(f, ((.68, 165),(.80,105),(.91,63),(1.,24)))
-        return abs(wrap180(a))-boundary
-    jaw_shadow = loft_region(view,hd,fig.fy(.68),hd.bottom,jaw,step=fig.hh/95)
-    pt.flat([simplify(poly,tol=.018) for poly in jaw_shadow], shade(skin,.075), smooth=True)
-    # A narrow bridge-side plane meets the underside. It follows the
-    # shape-specific tip and wing width; never add a second nose outline.
-    side = -1 if view.s >= 0 else 1
-    start = fig.face["brow_f"]+.065
-    def nose_side(a,y):
-        f=(y-fig.crown)/fig.hh
-        a=side*wrap180(a)/w
-        t=max(0.,min(1.,(f-start)/(tip-start)))
-        left=lerp(4.0,4.4,t)
-        right=lerp(4.1,12.0,t)
-        return min(a-left,right-a,(f-start)*180,(tip+.031-f)*180)
-    # In front/three-quarter view this gives the bridge a defined side. In
-    # profile the silhouette and underside already carry the information.
-    if abs(view.s)<.9:
-        nasal = loft_region(view,hd,fig.fy(start),fig.fy(tip+.032),nose_side,step=fig.hh/150)
-        pt.flat([simplify(poly,tol=.016) for poly in nasal], shade(skin,.065), smooth=True)
+    tip = fig.face['nose_tip_f']
+    w = fig.face['nose_width']
+    # The nasal sidewall starts narrow at the root and meets the underside
+    # at the wing. Avoid a detached oval highlight or shadow on the nose.
+    side = -1. if view.s >= 0. else 1.
+    start = fig.face['eye_f']+.016
+    if abs(view.s)<.90 and tip>start:
+        def nose_side(a,y):
+            f = (y-fig.crown)/fig.hh
+            q = smoothstep(start,tip,f)
+            aa = side*wrap180(a)/w
+            left = lerp(4.,4.5,q)
+            right = lerp(4.15,10.5,q)
+            return min(aa-left,right-aa,(f-start)*200.,(tip+.031-f)*200.)
+        nasal = loft_region(view,hd,fig.fy(start),fig.fy(tip+.031),nose_side,step=fig.hh/120)
+        col = shade(_smooth_skin_tone(ctx,side*7.*w,fig.fy(tip-.034)),.042)
+        pt.flat([simplify(poly,tol=.024) for poly in nasal],col)
     def under(a,y):
-        f=(y-fig.crown)/fig.hh
-        a=abs(wrap180(a))/w
-        lo=tip+.008+.010*(a/12)**2
-        hi=tip+.047-.012*(a/12)**2
+        f = (y-fig.crown)/fig.hh
+        a = abs(wrap180(a))/w
+        lo = tip+.010+.008*(a/12)**2
+        hi = tip+.037-.010*(a/12)**2
         return min(12.5-a,(f-lo)*210,(hi-f)*210)
-    underside = loft_region(view,hd,fig.fy(tip),fig.fy(tip+.05),under,step=fig.hh/170)
-    pt.flat([simplify(poly,tol=.016) for poly in underside], shade(skin,.14), smooth=True)
+    underside = loft_region(view,hd,fig.fy(tip),fig.fy(tip+.042),under,step=fig.hh/170)
+    col = shade(_smooth_skin_tone(ctx,0.,fig.fy(tip+.023)),.14)
+    pt.flat([simplify(poly,tol=.018) for poly in underside], col)
+    # The lip's own expression artwork already paints its lip contours.
+    # Leave that region free of fixed mouth shadows (including speech).
 
 
 def _human_face_planes(ctx: Ctx, pt: Paint) -> None:
@@ -2300,6 +2379,7 @@ def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, 
     """
     fig = ctx.fig
     skin = face_skin(ctx)
+    lid_skin = _smooth_skin_tone(ctx,g["alpha"],g["y"])
     dark = mix(shade(skin,.66),'#251914',.38)
     top, bottom = sh['top'], sh['bottom']
     if g['lid'] > .85:
@@ -2343,10 +2423,10 @@ def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, 
             margin.append(skin_point(a,y-width if upper_lid else y+width))
         pt.flat([edge+margin[::-1]],color)
 
-    lid_rim(upper,top,True,.32,shade(skin,.055))
-    lid_rim(upper,top,True,.16,shade(skin,.12))
-    lid_rim(lower,bottom,False,.21,light(skin,.035))
-    lid_rim(lower,bottom,False,.085,mix(skin,'#f0c5ae',.14))
+    lid_rim(upper,top,True,.32,shade(lid_skin,.055))
+    lid_rim(upper,top,True,.16,shade(lid_skin,.12))
+    lid_rim(lower,bottom,False,.21,light(lid_skin,.035))
+    lid_rim(lower,bottom,False,.085,mix(lid_skin,'#f0c5ae',.10))
     sclera = mix('#fff7ed', skin, .10)
     pt.flat([eye], sclera)
     # Shadow follows the upper lid in the local domain, not a translated
@@ -2389,14 +2469,14 @@ def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, 
         fold = [(a,y-eh*fold_gap*max(0.,math.sin(math.pi*i/(len(path)-1)))**.8)
                 for i,(a,y) in enumerate(path)]
         for run in _eye_runs(ctx,g,fold,.025,.18):
-            _tapered_contour(pt,run,shade(skin,.20),.15,root=.02,tip=.01)
+            _tapered_contour(pt,run,shade(lid_skin,.20),.15,root=.02,tip=.01)
     # A raised cheek lifts the lid; do not add a detached heavy wrinkle.
     if e.squint > .25 and len(bottom) >= 5:
         path = _slice_curve(_human_lid_curve(g, False),1-hi+.12*(hi-lo),1-lo-.20*(hi-lo))
         cheek = [(a,y+eh*(.19+.12*e.squint)*math.sin(math.pi*i/(len(path)-1)))
                  for i,(a,y) in enumerate(path)]
         for run in _eye_runs(ctx,g,cheek,.025,.18):
-            _tapered_contour(pt,run,shade(skin,.15),.15,root=.02,tip=.02)
+            _tapered_contour(pt,run,shade(lid_skin,.15),.15,root=.02,tip=.02)
 
 
 def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
@@ -2822,7 +2902,7 @@ def _smooth_mouth(ctx: Ctx, pt: Paint, e: Expression) -> None:
     if view.c < -.05:
         return
     hh = fig.hh
-    skin = face_skin(ctx)
+    skin = _smooth_skin_tone(ctx,0.,fig.fy(fig.face["mouth_f"]))
     up,lo = _smooth_mouth_landmarks(fig,e,view.lateral)
     # The far half disappears behind the head. Both seams use the same
     # visible interval so the lips and cavity have matching corners.
@@ -3189,7 +3269,8 @@ def face_parts(ctx: Ctx) -> List[Part]:
             # Cover the aperture and lash, but retain the orbital crease
             # and the brow above it. Large eyes need a close-fitting mask.
             mask = [(cx + (1.20 if smooth else 1.12) * (x - cx), cy + (1.30 if smooth else 1.34) * (y - cy)) for x, y in lid]
-            b.flat([mask], face_skin(ctx))
+            color = _smooth_skin_tone(ctx,g['alpha'],g['y']) if smooth else face_skin(ctx)
+            b.flat([mask], color)
             a, z = sh["top"][0], sh["top"][-1]
             middle = ((a[0] + z[0]) / 2, (a[1] + z[1]) / 2 + 0.13 * g["eh"])
             b.line(_quad_curve(a, middle, z), "#e9e9e9" if fig.spec.family == "void" else INK, 0.40)
