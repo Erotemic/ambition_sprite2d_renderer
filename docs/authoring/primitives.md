@@ -88,6 +88,11 @@ sheet's clip views. For a product with its own views, pass
 `clips_by_view` with the clip names for each required view. Alice v2
 uses the same portrait pose list to select the rigs and draw the images.
 
+Use `draw_views(..., keep_cells=True)` when a selected view must fit in
+an existing sheet cell. Use `view_document` to bind the parts to the
+rest skeleton. Fia uses these two steps to add art from the previous
+form to a rig that supplies the pose.
+
 ## Keep an alternate look
 
 Use `CANONICAL_LOOKS` in a target module to name its review looks. Pass

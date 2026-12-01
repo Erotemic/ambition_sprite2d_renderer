@@ -43,6 +43,7 @@ if TYPE_CHECKING:
 UNIT = 2.5
 #: One view's cell on the canvas, in user units; the ground line in it.
 CELL_W, CELL_H, GROUND = 320.0, 600.0, 580.0
+_VIEW_CELLS = {view.key: i * CELL_W for i, view in enumerate(VIEWS)}
 #: Sprite frame pixels per centimetre: a 172 cm person is 107 px tall.
 PX_PER_CM = 0.62
 FRAME_W, FRAME_H, FRAME_CX, FRAME_GROUND = 192, 256, 96.0, 246.0
@@ -82,15 +83,18 @@ class DrawnView:
     cell_x: float
 
 
-def draw_views(spec: CharacterSpec, views: Sequence[View] = VIEWS) -> Tuple[Figure, List[DrawnView]]:
+def draw_views(spec: CharacterSpec, views: Sequence[View] = VIEWS, *,
+               keep_cells: bool = False) -> Tuple[Figure, List[DrawnView]]:
+    """Draw selected views. Use ``keep_cells`` to keep their full-sheet coordinates."""
     fig = build(check(spec))
-    return fig, _draw_figure_views(fig, views)
+    return fig, _draw_figure_views(fig, views, keep_cells=keep_cells)
 
 
-def _draw_figure_views(fig: Figure, views: Sequence[View], *, first_cell: int = 0) -> List[DrawnView]:
+def _draw_figure_views(fig: Figure, views: Sequence[View], *, keep_cells: bool = False) -> List[DrawnView]:
     out = []
-    for i, view in enumerate(views, start=first_cell):
-        cv = Canvas(UNIT, (i * CELL_W + CELL_W / 2.0, GROUND))
+    for i, view in enumerate(views):
+        cell_x = _VIEW_CELLS[view.key] if keep_cells else i * CELL_W
+        cv = Canvas(UNIT, (cell_x + CELL_W / 2.0, GROUND))
         parts = draw_view(fig, view, cv)
         joints = view_joints(fig, view)
         for part in parts:
@@ -100,7 +104,7 @@ def _draw_figure_views(fig: Figure, views: Sequence[View], *, first_cell: int = 
             if part.bone in joints and joints[part.bone] != pivot:
                 raise ValueError(f"conflicting auxiliary joint {part.bone!r}")
             joints[part.bone] = pivot
-        out.append(DrawnView(view, parts, joints, i * CELL_W))
+        out.append(DrawnView(view, parts, joints, cell_x))
     return out
 
 
@@ -422,7 +426,7 @@ def write_idle_rig(spec: CharacterSpec, out_dir: Path, *, clips=None, grip: str 
     library = build_library(fig, grip)
     view = VIEW_BY_KEY[library["idle"].view]
     # Keep the raster's pixel grid when the SVG holds a single view.
-    drawn = (fig, _draw_figure_views(fig, (view,), first_cell=VIEWS.index(view)))
+    drawn = (fig, _draw_figure_views(fig, (view,), keep_cells=True))
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     svg_path = out_dir / f"{slug(spec.name)}.svg"

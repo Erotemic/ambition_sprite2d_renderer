@@ -68,10 +68,12 @@ from ...authoring import rigdoc
 from ...authoring.part_hierarchy import rig_track_parents
 from ...authoring.secondary_motion import lagged_rotation_track
 from ...chargen import extras
+from ...chargen.body import Figure
+from ...chargen.geometry import VIEW_BY_KEY
 from ...chargen.motion import library_clips
 from ...chargen.overlay import path_of as overlay_path
 from ...chargen.face import expression_profile_path
-from ...chargen.rig import CharacterFiles, write_character
+from ...chargen.rig import CharacterFiles, DrawnView, character_svg, draw_views, mirrored_views, view_document, write_character
 from ...chargen.sheets import MIRRORED_ROW, PUBLISH_ROWS, RiggedCharacter, actor_metadata, write_idle_canonical
 from ...chargen.spec import CharacterSpec, complete
 from ._fia_head import fia_head_parts
@@ -141,17 +143,13 @@ def region_of(part: str) -> str:
     return "body"
 
 
-def _merged_svg(dst_svg: Path, src_svg: Path, view: str, out: Path) -> Path:
-    """``dst_svg`` with the source look's parts of ``view`` added to the same
-    view cell, their ids prefixed :data:`SOURCE_PREFIX`. Both looks lay their
-    cells out alike (the same views, the same cell width), so a source part
-    lands where it is drawn in its own file."""
+def _merged_svg(dst_svg: Path, src_cell: ET.Element, view: str, out: Path) -> None:
+    """Add source shapes to the matching destination cell and scope their IDs."""
     ET.register_namespace("", SVG_NS)
     ET.register_namespace("inkscape", INKSCAPE_NS)
-    dst, src = ET.parse(dst_svg), ET.parse(src_svg)
+    dst = ET.parse(dst_svg)
     cell_id = f"view-{view}"
     dst_cell = next(el for el in dst.iter(f"{{{SVG_NS}}}g") if el.get("id") == cell_id)
-    src_cell = next(el for el in src.iter(f"{{{SVG_NS}}}g") if el.get("id") == cell_id)
     ids = {el.get("id"): SOURCE_PREFIX + el.get("id")
            for el in src_cell.iter() if el.get("id")}
     for child in list(src_cell):
@@ -167,20 +165,26 @@ def _merged_svg(dst_svg: Path, src_svg: Path, view: str, out: Path) -> Path:
                                         lambda m: "url(#" + ids.get(m[1], m[1]) + ")", value))
         dst_cell.append(child)
     dst.write(out, encoding="utf-8", xml_declaration=True)
-    return out
 
 
-def hybrid_rig(src_rig: Path, dst_rig: Path, view_key: str, out_dir: Path) -> Path:
-    """One rig of a view with both looks' parts: the arriving look's parts
-    tagged ``to:<region>`` and the leaving look's tagged ``from:<region>``.
-    A frame selects one look per region. Each part keeps its track name.
-    The two looks share the bones, pivots and clips."""
-    src, dst = json.loads(src_rig.read_text()), json.loads(dst_rig.read_text())
+def hybrid_rig(src_spec: CharacterSpec, src_fig: Figure, src_view: DrawnView, dst_rig: Path, out_dir: Path) -> Path:
+    """Bind both looks to the destination skeleton and motion.
+
+    Tag each part with its look and region. Keep its track name.
+    """
+    dst = json.loads(dst_rig.read_text())
+    svg = out_dir / f"{dst_rig.stem}.transform.svg"
+    view = src_view.view
+    if (dst["chargen"]["view"] != view.key or bool(dst["chargen"].get("mirrored")) != view.mirrored
+            or dst["svg_source"]["origin"] != [src_view.cell_x, 0.0]):
+        raise ValueError(f"{dst_rig.name}: transformation art must use the same view and cell")
+    src = view_document(src_spec, src_fig, src_view, svg, out_dir)
     if src["bones"] != dst["bones"]:
-        raise ValueError(f"{src_rig.name} and {dst_rig.name} have different bones: the looks must share a body")
+        raise ValueError(f"{src_spec.name} and {dst_rig.name} have different bones: the looks must share a body")
     out_dir.mkdir(parents=True, exist_ok=True)
-    svg = _merged_svg(dst_rig.parent / dst["svg_source"]["path"], src_rig.parent / src["svg_source"]["path"], view_key,
-                      out_dir / f"{dst_rig.stem}.transform.svg")
+    source_svg = ET.fromstring(character_svg(src_spec, drawn=(src_fig, [src_view])))
+    src_cell = next(el for el in source_svg.iter(f"{{{SVG_NS}}}g") if el.get("id") == f"view-{view.key}")
+    _merged_svg(dst_rig.parent / dst["svg_source"]["path"], src_cell, view.key, svg)
     doc = copy.deepcopy(dst)
     doc["svg_source"] = dict(dst["svg_source"], path=svg.name)
     parts = []
@@ -520,15 +524,19 @@ def _rigs(target: str, out_dir: Path) -> CharacterFiles:
 
 
 def _make_sheet(target: str, out_dir: Path) -> FiaSheet:
-    other = LOOKS[target].transform_from
     files = _rigs(target, out_dir)
-    source = _rigs(other, out_dir / f"_{other}_rigs")
-    transform_rig = hybrid_rig(source.rigs[TRANSFORM_VIEW], files.rigs[TRANSFORM_VIEW],
-                               TRANSFORM_VIEW, out_dir / "_transform")
-    mirrored_transform = None
+    other = LOOKS[target].transform_from
+    spec = load_spec(other)
+    view = VIEW_BY_KEY[TRANSFORM_VIEW]
+    views = [view]
     if files.mirrored_rigs:
-        mirrored_transform = hybrid_rig(source.mirrored_rigs[TRANSFORM_VIEW], files.mirrored_rigs[TRANSFORM_VIEW],
-                                        TRANSFORM_VIEW, out_dir / "_transform_mirrored")
+        views.extend(mirrored_views(views))
+    with using_art(other):
+        fig, drawn = draw_views(spec, views, keep_cells=True)
+    main, *mirrored = drawn
+    transform_rig = hybrid_rig(spec, fig, main, files.rigs[TRANSFORM_VIEW], out_dir / "_transform")
+    mirrored_transform = (hybrid_rig(spec, fig, mirrored[0], files.mirrored_rigs[TRANSFORM_VIEW],
+                                     out_dir / "_transform_mirrored") if mirrored else None)
     order = tuple(reversed(REGIONS)) if target in LEAVING else REGIONS
     return FiaSheet(files.rigs, PUBLISH_ROWS, transform_rig, order, target,
                     mirrored=files.mirrored_rigs, mirrored_transform=mirrored_transform)

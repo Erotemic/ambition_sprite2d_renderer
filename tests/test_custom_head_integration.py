@@ -50,24 +50,25 @@ def test_custom_head_keeps_face_channel_and_pivot_contract(tmp_path, view_key):
 
 @pytest.mark.parametrize('view_key', ['front_3q', 'side'])
 def test_custom_head_hybrid_scopes_clip_refs(tmp_path, view_key):
-    view = VIEW_BY_KEY[view_key]
-    rigs = []
-    for look in ('fia_touched','fia_void'):
-        spec = load_spec(look)
-        v = replace(view, mirrored=True)
-        svg = tmp_path/f'{look}.svg'
-        with using_art(look):
-            fig, drawn = draw_views(spec, [v])
-            svg.write_text(character_svg(spec, state=face_channels('happy','a'), drawn=(fig, drawn)))
-        dv, = drawn
-        assert_refs(ET.parse(svg).getroot())
-        doc = view_document(spec, fig, dv, svg, tmp_path)
-        doc['clips'] = fia_clips(fig,v,doc,names=['idle'])
-        path = tmp_path/f'{look}.rig.json'
-        path.write_text(json.dumps(doc))
-        rigs.append(path)
-    hybrid = hybrid_rig(*rigs,view.key,tmp_path/'hybrid')
+    view = replace(VIEW_BY_KEY[view_key], mirrored=True)
+    src = load_spec('fia_touched')
+    dst = load_spec('fia_void')
+    with using_art('fia_touched'):
+        src_fig, (src_view,) = draw_views(src, [view], keep_cells=True)
+    with using_art('fia_void'):
+        dst_fig, drawn = draw_views(dst, [view], keep_cells=True)
+    dst_view, = drawn
+    svg = tmp_path/'destination.svg'
+    svg.write_text(character_svg(dst, state=face_channels('happy', 'a'), drawn=(dst_fig, drawn)))
+    assert_refs(ET.parse(svg).getroot())
+    doc = view_document(dst, dst_fig, dst_view, svg, tmp_path)
+    doc['clips'] = fia_clips(dst_fig, view, doc, names=['idle'])
+    rig_path = tmp_path/'destination.rig.json'
+    rig_path.write_text(json.dumps(doc))
+    hybrid = hybrid_rig(src, src_fig, src_view, rig_path, tmp_path/'hybrid')
     data = json.loads(hybrid.read_text())
+    assert data['clips'] == doc['clips']
+    assert data['svg_source']['origin'] == [dst_view.cell_x, 0]
     root = ET.parse(hybrid.parent/data['svg_source']['path']).getroot()
     assert_refs(root)
     assert any(el.get('clip-path','').startswith('url(#src-') for el in root.iter())
