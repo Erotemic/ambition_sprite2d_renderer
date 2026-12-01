@@ -18,13 +18,13 @@ and 872, each 48 wide); a closet's floor (y 256).
   (x 1000, 96 wide, 88 tall): the look of a `LockWall` that opens for a
   winner. The prize chest (the game's) stands in it.
 
-- `math_show_stage`: the ballroom as one game-show stage, 1600 by 912
+- `math_show_stage`: the ballroom as one game-show stage, 1440 by 800
   (`hotel_ballroom`): three alcoves in the back wall, each lit from above,
-  side curtains, footlights and the odds board. The fight with A NEW CAR is
-  on this stage.
+  side curtains, footlights and the odds board over the prize case at the
+  west. The fight with A NEW CAR is on this stage.
 - `math_show_panel_1` .. `_3`: the numbered door panel of an alcove (300 by
-  210). It is drawn in front of the cast, and it rolls up behind the header
-  (`set_piece.slide`) to show what is behind it.
+  210). It is drawn over what waits in the alcove and under the cast, and it
+  rolls up behind the header (`set_piece.slide`) to show what is behind it.
 - `math_show_header_1` .. `_3`: the alcove's header, drawn in front of the
   panel, with the number. The raised panel is behind it.
 - `math_show_lights`: the lit bulbs round an alcove, which flash for a win
@@ -349,13 +349,14 @@ def prize_case(c, k):
 #: The stage room: its width, floor and ceiling; the alcoves' centres, their
 #: half width, and their top. A panel fills an opening; a header hangs over
 #: it from HEADER_TOP and hides the raised panel.
-STAGE_W, STAGE_FLOOR = 1600, 848
-ALCOVES = (560, 900, 1240)
-ALCOVE_HALF, ALCOVE_TOP = 150, 638
-HEADER_TOP, HEADER_HALF = 400, 160
-HEADER_BOTTOM = 652
+STAGE_W, STAGE_FLOOR = 1440, 736
+ALCOVES = (540, 880, 1220)
+ALCOVE_HALF, ALCOVE_TOP = 150, 526
+HEADER_TOP, HEADER_HALF = 288, 160
+HEADER_BOTTOM = 540
 LIGHTS_HALF = 166
-STAGE_CASE = (1450, STAGE_FLOOR - 88, 1546, STAGE_FLOOR)
+#: The prize case's west edge and width: the odds board hangs over it.
+STAGE_CASE_X, STAGE_CASE_W = 150, 96
 ACCENTS = ((58, 102, 119), (113, 48, 65), (94, 103, 70))
 
 
@@ -367,16 +368,13 @@ def stage(c, k):
     c.paint(wall, c.ramp([(CEILING, (32, 27, 42)), (360, (62, 43, 53)), (g, (48, 31, 40))]))
 
     def draw(p):
-        # Wall pilasters either side of the alcoves.
-        for x in (300, STAGE_W - 300):
-            p.rect(x - 7, 130, x + 7, g - 10, (52, 31, 41))
-            p.rect(x - 5, 134, x - 3, g - 12, (119, 80, 54))
-        # The side curtains, drawn back and tied.
-        left = [(CEILING, 16, 300), (120, 16, 258), (220, 16, 200), (330, 16, 150),
-                (380, 16, 140), (430, 16, 152), (560, 16, 176), (g - 1, 16, 226)]
+        # The side curtains, drawn back and tied: narrow, so the stage is
+        # the doors.
+        left = [(CEILING, 16, 210), (100, 16, 180), (180, 16, 140), (270, 16, 104),
+                (310, 16, 98), (350, 16, 106), (460, 16, 124), (g - 1, 16, 158)]
         right = [(y, STAGE_W - b, STAGE_W - a) for y, a, b in left]
-        _velvet(p, left, SHOW_RED, tie=(380, 16, 140, 1), folds=13)
-        _velvet(p, right, SHOW_RED, tie=(380, STAGE_W - 140, STAGE_W - 16, -1), folds=13)
+        _velvet(p, left, SHOW_RED, tie=(310, 16, 98, 1), folds=9)
+        _velvet(p, right, SHOW_RED, tie=(310, STAGE_W - 98, STAGE_W - 16, -1), folds=9)
         for x in (26, STAGE_W - 46):
             p.rect(x, 80, x + 20, g, (88, 42, 40))
             _metal_strip(p, x + 3, 83, x + 9, g - 15, True)
@@ -420,7 +418,7 @@ def stage(c, k):
                 p.rect(xx, ALCOVE_TOP - 4, xx + 12, g, (88, 42, 40))
                 _metal_strip(p, xx + 4, ALCOVE_TOP, xx + 8, g - 4, True)
         # The odds board, over the prize case.
-        sx, sy = 1148, 190
+        sx, sy = STAGE_CASE_X + STAGE_CASE_W // 2 - 90, 372
         p.rect(sx - 5, sy - 5, sx + 185, sy + 115, SHOW_INK)
         _metal_strip(p, sx - 3, sy - 3, sx + 183, sy + 5)
         _metal_strip(p, sx - 3, sy + 105, sx + 183, sy + 113)
@@ -435,7 +433,7 @@ def stage(c, k):
         # The stage's lip and its footlights.
         p.rect(16, g - 10, STAGE_W - 16, g, (84, 41, 33))
         p.rect(16, g - 10, STAGE_W - 16, g - 8, (154, 97, 62))
-        for x in range(330, 1400, 44):
+        for x in range(ALCOVES[0] - 170, ALCOVES[-1] + 190, 44):
             p.ellipse(x, g - 5, 7, 4, (63, 37, 33))
             p.ellipse(x, g - 7, 5.2, 2.7, SHOW_GOLD)
             p.ellipse(x, g - 7.8, 3.2, 1.6, LAMP)
