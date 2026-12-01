@@ -22,21 +22,34 @@ def plaque(c, x, y, number):
 
 
 def bell(c, x, y, lever_x, floor, number):
-    """Draw the bell and the rope to its lever."""
-    c.put(c.mask(lambda p: p.line([(x + 21, y - 12), (lever_x, y - 12), (lever_x, floor - 24)], 3)),
-          TIMBER)
-    c.put(c.mask(box(x - 37, y - 22, x + 37, y - 12)), TIMBER)
-    c.put(c.mask(lambda p: [p.ellipse(px, y - 17, 2) for px in (x - 31, x + 31)]), STEEL)
-    c.put(c.mask(box(x - 9, y - 12, x + 9, y + 3)), IRON)
-    shell = c.mask(lambda p: p.poly([(x - 11, y), (x + 11, y), (x + 17, y + 9),
-                                     (x + 20, y + 28), (x + 31, y + 44),
-                                     (x - 31, y + 44), (x - 20, y + 28), (x - 17, y + 9)]))
-    c.put(shell, BRONZE)
-    c.put(shell * c.mask(lambda p: p.ellipse(x - 12, y + 19, 14, 26)), GOLD, 0.59)
-    c.put(c.mask(lambda p: p.ellipse(x, y + 45, 31, 6)), TIMBER)
-    c.put(c.mask(lambda p: p.ellipse(x, y + 48, 6)), GOLD)
-    c.put(c.mask(box(x - 31, y + 41, x + 31, y + 44)), GOLD)
-    plaque(c, x, y + 21, number)
+    """Cast bronze bell, supported yoke and pulley to the existing lever."""
+    c.put(c.mask(lambda p:p.line([(x+21,y-12),(lever_x,y-12),(lever_x,floor-24)],3)),TIMBER)
+    c.put(c.mask(lambda p:p.line([(x+21,y-13),(lever_x,y-13),(lever_x,floor-24)],1.4)),STEEL,.8)
+    c.put(c.mask(box(x-37,y-22,x+37,y-12)),TIMBER)
+    c.put(c.mask(box(x-37,y-22,x+37,y-19)),STEEL)
+    c.put(c.mask(lambda p:[p.rect(xx-3,y-22,xx+3,y-12) for xx in (x-31,x+31)]),IRON)
+    c.put(c.mask(lambda p:[p.ellipse(xx,y-17,2) for xx in (x-31,x+31)]),STEEL)
+    c.put(c.mask(lambda p:p.ellipse(lever_x+6.5,y-12,7)),IRON)
+    c.put(c.mask(lambda p:p.ring(lever_x+6.5,y-12,5,2)),STEEL)
+    c.put(c.mask(lambda p:p.ellipse(lever_x+6.5,y-12,1.6)),GOLD)
+    c.put(c.mask(box(x-13,y-12,x+13,y+2)),IRON)
+    c.put(c.mask(box(x-10,y-10,x+10,y-6)),STEEL)
+    c.put(c.mask(lambda p:p.ellipse(x,y+1,12,7)),TIMBER)
+    # Curved casting shoulders, waist and flared sound bow.
+    right=[(x+8,y),(x+14,y+2),(x+18,y+8),(x+20,y+18),(x+22,y+27),(x+26,y+35),(x+32,y+42),(x+32,y+46)]
+    outline=right+[(2*x-xx,yy) for xx,yy in reversed(right)]
+    shell=c.mask(lambda p:p.poly(outline))
+    c.put(shell,TIMBER)
+    inner=c.mask(lambda p:p.poly([(x+(xx-x)*.93,yy+1 if yy<y+20 else yy-1) for xx,yy in outline]))
+    c.put(inner,BRONZE)
+    c.put(inner*c.mask(lambda p:p.ellipse(x-13,y+18,11,27)),GOLD,.7)
+    c.put(inner*c.mask(lambda p:p.ellipse(x+18,y+23,9,24)),TIMBER,.25)
+    c.put(c.mask(box(x-25,y+34,x+25,y+37)),GOLD,.7)
+    c.put(c.mask(lambda p:p.ellipse(x,y+46,31,5)),TIMBER)
+    c.put(c.mask(lambda p:p.ellipse(x,y+48,6,7)),BRONZE)
+    c.put(c.mask(lambda p:p.ellipse(x-1.8,y+46,2,3)),GOLD)
+    c.put(c.mask(box(x-32,y+41,x+32,y+44)),GOLD)
+    plaque(c,x,y+21,number)
 
 
 def hazard_rails(c):
@@ -47,6 +60,10 @@ def hazard_rails(c):
         for y in (660, 790):
             c.put(c.mask(box(x - 15, y - 3, x + 15, y + 3)), IRON)
             c.put(c.mask(lambda p: [p.ellipse(px, y, 2) for px in (x - 11, x + 11)]), STEEL)
+    c.put(c.mask(lambda p:[p.rect(x-6,664,x-3,786) for x in (840,930,1010)]),STEEL,.85)
+    c.put(c.mask(lambda p:[p.rect(x+3,664,x+6,786) for x in (840,930,1010)]),STEEL,.55)
+    c.put(c.mask(lambda p:[p.rect(x-16,y-4,x+16,y+4) for x in (840,930,1010) for y in (660,790)]),IRON)
+    c.put(c.mask(lambda p:[p.ellipse(xx,y,2.5) for x in (840,930,1010) for xx in (x-11,x+11) for y in (660,790)]),STEEL)
 
 
 def belfry(c, k):
@@ -63,6 +80,11 @@ def belfry(c, k):
         c.put(c.mask(lambda p: [p.ellipse(px, high - 3, 2) for px in (x - 18, x + 18)]), STEEL)
     c.put(c.mask(box(432, 816, 656, 821)), mix(GOLD, TIMBER, 0.26))
     c.put(c.mask(box(432, 821, 656, 831)), TIMBER)
+    # Existing lift stop plates and gallery lip; no baked-in ladder or shaft.
+    c.put(c.mask(lambda p:[p.rect(x-21,yy,x+21,yy+2) for x,low,high in ((640,1376,688),(528,816,224)) for yy in (high-8,low-7)]),BRONZE)
+    c.put(c.mask(lambda p:[p.ellipse(xx,yy,1.8) for x,low,high in ((640,1376,688),(528,816,224)) for xx in (x-17,x+17) for yy in (high-2,low-3)]),STEEL)
+    c.put(c.mask(box(432,827,656,831)),IRON)
+    c.put(c.mask(lambda p:[p.ellipse(x,824,1.8) for x in range(442,650,19)]),GOLD)
 
 
 PIECES = {"noodly_belfry_fixtures": Piece((64, 208, 1120, 1376), belfry, px=1.5)}
