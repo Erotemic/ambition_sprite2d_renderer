@@ -524,8 +524,8 @@ def _smooth_head_surface(ctx: Ctx, pt: Paint, skin: str) -> None:
         f = (y-hd.top)/hh
         side = abs(view.s)
         ef = ctx.fig.face['eye_f']
-        edge = interp_knots(f, ((0., -55.), (.24, -57.), (ef, -45.+4.*(face.orbit_depth-1.)),
-                               (ef+.11, -55.-5.*face.cheekbones),
+        edge = interp_knots(f, ((0., -55.), (.24, -57.), (ef, -52.+2.*(face.orbit_depth-1.)),
+                               (ef+.11, -53.-5.*face.cheekbones),
                                (.72, -42.+10.*side+5.*face.cheekbones),
                                (.86, -42.+7.*side), (1., -54.)))
         return edge - rim - wrap180(a+view.yaw)
@@ -1965,9 +1965,14 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression) -> Dict[str, object]:
         # Limit the inner corner by the spacing knob. A large-eye/narrow-set
         # combination must not cross the nasal bridge.
         d = min(d, abs(ac)*.78)
+        if shape not in ("downturned", "upturned"):
+            tilt = eh * {"almond": -.075, "round": -.025, "hooded": -.04,
+                         "narrow": -.055}.get(shape, -.04)
         eh *= 1.15
-        top_lift *= {"hooded": 1.10, "narrow": 1.15, "round": 1.38}.get(shape, 1.28)
-        bot *= {"hooded": 1.32, "narrow": 1.23, "round": 1.46}.get(shape, 1.39)
+        # Round eyes are more open than almonds, but should not become
+        # oversized vertical ovals when the head turns into profile.
+        top_lift *= {"hooded": 1.10, "narrow": 1.15, "round": 1.18}.get(shape, 1.28)
+        bot *= {"hooded": 1.32, "narrow": 1.23, "round": 1.23}.get(shape, 1.39)
         # Actual width after the inner-corner limit; the iris must use this
         # rather than the requested (possibly clamped) aperture width.
         ew = 2.*r*math.radians(d)
@@ -1976,12 +1981,13 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression) -> Dict[str, object]:
     top = top_lift * (1.0 - 0.95 * max(0.0, e.lid)) + eh * 0.3 * max(0.0, -e.lid)
     bot = bot * (1.0 - 0.55 * e.squint)
     gx, gy = e.gaze
+    centre_bias = .035 if fig.species == "human" and face_construction(fig.spec) == "smooth" else .10
     return {
         "inner": (ac + inward * d, ye),
         "outer": (ac - inward * d, ye + tilt),
         "top": (ac + inward * 0.12 * d, ye - top),
         "bottom": (ac + inward * 0.05 * d, ye + bot),
-        "center": (ac + inward * 0.1 * d + gx * 0.45 * d, ye - gy * eh * 0.28),
+        "center": (ac + inward * centre_bias * d + gx * 0.45 * d, ye - gy * eh * 0.28),
         "alpha": ac, "eh": eh, "ew": ew, "y": ye, "shape": shape, "lid": e.lid, "squint": e.squint,
     }
 
@@ -2005,15 +2011,21 @@ def _human_lid_curve(g: Dict[str, object], upper: bool) -> List[Point]:
     """
     a, b = (g['inner'], g['outer']) if upper else (g['outer'], g['inner'])
     m = g['top'] if upper else g['bottom']
-    peak = (.40 if upper else .43)
-    exponent = {'round': .78, 'narrow': 1.17, 'hooded': 1.08}.get(g['shape'], .94)
-    dy = m[1] - lerp(a[1],b[1],.5)
+    # A single smooth warp (instead of two different half-sines) gives a
+    # softer upper arc and a rounded lower lid without a kink at its peak.
+    skew = .26 if upper else .18
+    exponent = {'round': .88, 'narrow': 1.18, 'hooded': 1.04}.get(g['shape'], 1.0)
+    peak = (2.*.5)/(1.+skew+math.sqrt((1.+skew)**2-2.*skew))
+    dy = m[1] - lerp(a[1],b[1],peak)
     result = []
     for i in range(17):
         t = i/16
-        q = .5*t/peak if t <= peak else .5+.5*(t-peak)/(1.-peak)
+        q = t + skew*t*(1.-t)
         envelope = 0. if i in (0,16) else math.sin(math.pi*q)**exponent
         result.append((lerp(a[0],b[0],t), lerp(a[1],b[1],t)+dy*envelope))
+    # The two lids share the very same canthi, including at floating-point
+    # precision. Avoid a subpixel gap from lerp(a, b, 1).
+    result[0], result[-1] = a, b
     return result
 
 
@@ -2158,7 +2170,8 @@ def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, 
     clip = hull(eye)
     if len(clip) < 3:
         return
-    pt.flat([eye], '#f4ebe2')
+    sclera = mix('#fff7ed', skin, .085)
+    pt.flat([eye], sclera)
     def clipped(poly, color):
         cut = clip_convex(poly, clip)
         if len(cut) >= 3:
@@ -2166,12 +2179,15 @@ def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, 
     eh = g['eh']
     # A soft upper-lid shadow within the aperture gives the eye depth while
     # retaining a clean, readable sclera. The iris is painted over it.
-    upper_shadow = top + [(lerp(x, bottom[-1][0],.10), y+eh*.15)
-                          for x,y in reversed(top)]
-    clipped(upper_shadow, mix('#f4ebe2', skin, .26))
+    upper_shadow = top + [(x, y+eh*.14*math.sin(math.pi*i/(len(top)-1)))
+                          for i,(x,y) in reversed(list(enumerate(top)))]
+    clipped(upper_shadow, mix(sclera, skin, .23))
     a,y = g['center']
     # Author the iris on the same angular/height domain as the aperture.
-    ry = eh * fig.face['iris'] * (1.14 if g['shape'] == 'narrow' else 1.22)
+    # Keep a readable iris but leave sclera beside it, especially in
+    # rounded eyes. The pupil and iris share the same projected surface.
+    scale = {'round': .96, 'narrow': 1.08}.get(g['shape'], 1.10)
+    ry = min(.33*g['ew'], eh * fig.face['iris'] * scale)
     da = abs(g['outer'][0]-g['inner'][0])*ry/g['ew']
     def disk(scale=1., offset=(0.,0.), n=24):
         return [ctx.p(_eye_point(fig,g,a+da*(offset[0]+scale*math.cos(t)),
@@ -2180,8 +2196,8 @@ def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, 
     iris = fig.spec.palette.eyes
     clipped(disk(), shade(iris,.48))
     clipped(disk(.83), iris)
-    clipped(disk(.56,(.08,.22)), light(iris,.25))
-    clipped(disk(.53*e.pupil), '#211b19')
+    clipped(disk(.61,(.05,.17)), light(iris,.19))
+    clipped(disk(.49*e.pupil), '#211b19')
     # A small clipped reflection, not an unbounded dot outside the lids.
     clipped(disk(.17,(-.24,-.27),16), '#fff8ee')
     lo, hi = _visible_eye_span(ctx,g)
@@ -2189,17 +2205,17 @@ def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, 
         # The inner canthus is a small soft wedge, not a separate eye dot.
         clipped([top[0], top[1], bottom[-2]], mix(skin,'#c27f70',.34))
     lash = family_of(fig.spec).face.lash if fig.female else 1.
-    _tapered_contour(pt, top, dark, .54*lash, root=.23, tip=.14)
-    _tapered_contour(pt, bottom, shade(skin,.38), .18, root=.12, tip=.12)
+    _tapered_contour(pt, top, dark, .43*lash, root=.20, tip=.20)
+    _tapered_contour(pt, bottom, mix(shade(skin,.32),dark,.12), .15, root=.08, tip=.08)
     if len(top) >= 5:
         path = _human_lid_curve(g, True)
         path = _slice_curve(path,lo+.08*(hi-lo),hi-.08*(hi-lo))
         # Follow the actual orbital surface, not a translated screen curve.
-        fold_gap = (.11 if g['shape']=='hooded' else .26) * (.85+.15*fig.spec.face.orbit_depth)
-        fold = [(a,y-eh*fold_gap*math.sin(math.pi*i/(len(path)-1)))
+        fold_gap = (.11 if g['shape']=='hooded' else .22) * (.85+.15*fig.spec.face.orbit_depth)
+        fold = [(a,y-eh*fold_gap*math.sin(math.pi*i/(len(path)-1))**.8)
                 for i,(a,y) in enumerate(path)]
-        for run in _eye_runs(ctx,g,fold,.035,.12):
-            _tapered_contour(pt,run,shade(skin,.27),.21,root=.05,tip=.02)
+        for run in _eye_runs(ctx,g,fold,.025,.16):
+            _tapered_contour(pt,run,shade(skin,.22),.17,root=.05,tip=.02)
     # Raised cheek and lower eyelid share the expression channel. A smile
     # changes more than the mouth and a squint is not a painted eye outline.
     if e.squint > .25 and len(bottom) >= 5:
@@ -2296,6 +2312,71 @@ def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
         pt.line(crease, ctx.skin_dk, FINE * 0.7)
 
 
+def _smooth_brow_landmarks(fig: Figure, g: Dict[str, object], sgn: float,
+                           e: Expression) -> List[Point]:
+    """Brows are hair following the forehead, not a protruding bone ridge.
+
+    Anchor the neutral brow above the upper lid (including large round
+    eyes), then apply the expression's independent inner/outer movement.
+    """
+    hh = fig.hh
+    inward = -sgn
+    span = abs(g['inner'][0]-g['outer'][0])
+    start = g['inner'][0] + inward*.035*span
+    end = g['outer'][0] - inward*.10*span
+    neutral = _eye_geometry(fig,sgn,Expression())
+    base = min(fig.fy(fig.face['brow_f']), neutral['top'][1]-.030*hh)
+    kind = fig.spec.face.brow
+    result = []
+    for i in range(17):
+        u = i/16.
+        a = lerp(start,end,u)
+        # The tail curves down after the arch. Even a straight brow has
+        # curvature, and a heavy brow differs in weight rather than length.
+        if kind == 'arched':
+            dy = -.029*gauss(u,.66,.33) + .012*smoothstep(.74,1.,u)
+        elif kind == 'angled':
+            dy = .008*(1.-u) - .020*gauss(u,.68,.27) + .010*smoothstep(.78,1.,u)
+        elif kind == 'soft':
+            dy = -.015*math.sin(math.pi*u) + .010*smoothstep(.70,1.,u)
+        else:
+            dy = -.009*math.sin(math.pi*u) + .008*smoothstep(.72,1.,u)
+        dy -= .050*(e.brow_raise + e.brow_inner*(1.-u) + e.brow_outer*u)
+        a += inward * max(0.,-e.brow_inner) * 1.7 * (1.-u)**2
+        result.append((a,base+hh*dy))
+    return result
+
+
+def _smooth_brow_ribbons(ctx: Ctx, g: Dict[str, object], landmarks: Sequence[Point],
+                         width: float) -> List[List[Point]]:
+    """A tapered hair ribbon on the head, with both edges projected in 3D.
+
+    Expanding a projected centerline perpendicular to the screen made a
+    thick eyebrow look like a solid lump in profile, and could extend it
+    outside the forehead. Taper at the grazing edge of the face as well as
+    at the natural inner and outer ends of the brow.
+    """
+    fig = ctx.fig
+    top: List[Point] = []
+    bottom: List[Point] = []
+    polys = []
+    for i,(a,y) in enumerate(landmarks):
+        u = i/(len(landmarks)-1)
+        facing = ctx.view.facing(_facial_surface_angle(fig,a,y))
+        if facing <= .12:
+            if len(top)>=2:
+                polys.append(top+bottom[::-1])
+            top,bottom=[],[]
+            continue
+        envelope = (lerp(.42,.04,u) + (1.-lerp(.42,.04,u))*math.sin(math.pi*u)**.8)
+        h = width*.5*envelope*smoothstep(.12,.38,facing)
+        top.append(ctx.p(_eye_point(fig,g,a,y-h,.025)))
+        bottom.append(ctx.p(_eye_point(fig,g,a,y+h,.025)))
+    if len(top)>=2:
+        polys.append(top+bottom[::-1])
+    return polys
+
+
 def _brow(ctx: Ctx, pt: Paint, g: Dict[str, object], sgn: float, e: Expression) -> None:
     fig = ctx.fig
     s = fig.spec.face
@@ -2329,18 +2410,21 @@ def _brow(ctx: Ctx, pt: Paint, g: Dict[str, object], sgn: float, e: Expression) 
         col = ctx.hair if luminance(ctx.hair) > .48 else dark_of(ctx.hair)
     smooth = fig.species == 'human' and face_construction(fig.spec) == 'smooth'
     if smooth:
-        col = mix(fig.spec.palette.hair, shade(fig.spec.palette.hair,.34), .60)
-        w *= .92
+        pts = _smooth_brow_landmarks(fig,g,sgn,e)
+        col = mix(fig.spec.palette.hair, shade(fig.spec.palette.hair,.34), .47)
+        w *= .79
     if painted(ctx):
         # Painted brows: a soft charcoal on the white.
         col = "#3a2a2a"
     dark_skin = fig.species == "human" and luminance(ctx.skin) < 0.3
+    if smooth:
+        if dark_skin:
+            col = mix(col, light(ctx.skin,.07), .10)
+        ribbons = _smooth_brow_ribbons(ctx,g,pts,w)
+        if ribbons:
+            pt.flat(ribbons,col,smooth=True)
+        return
     for run in _eye_runs(ctx, g, pts, 0.08, 0.12):
-        if smooth:
-            if dark_skin:
-                _tapered_contour(pt, [(x,y+.26*w) for x,y in run], light(ctx.skin,.12), w*.72,root=.25,tip=.05)
-            _tapered_contour(pt, run, col, w, root=.52, tip=.06)
-            continue
         left, right = [], []
         for i, q in enumerate(run):
             a = run[max(0, i - 1)]

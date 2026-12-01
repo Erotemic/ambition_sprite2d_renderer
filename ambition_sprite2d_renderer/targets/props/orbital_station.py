@@ -268,12 +268,60 @@ def shuttle(c: Canvas, w, h):
 
 
 def container(c: Canvas, x0, y0, x1, y1, colour, label, tag):
-    m = plate(c, x0, y0, x1, y1, colour, tag, seams=0)
-    ribs = c.mask(lambda p: [p.rect(x, y0 + 2, x + 1.2, y1 - 2) for x in np.arange(x0 + 4, x1 - 2, 5)])
-    c.put(ribs * m, scale(colour, 0.75), 0.8)
-    c.put(c.mask(box(x0 + 4, y0 + 4, x0 + 4 + min(40, (x1 - x0) * 0.5), y0 + 14)), HULL_LIGHT, 0.9)
-    letters(c, label, x0 + 6, y0 + 6, 6, INK)
-    outline(c, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], 1.0)
+    """Pressure-rated freight case, seen square-on from the door side.
+
+    Corner castings and the load-bearing frame surround two corrugated doors;
+    locking rods are carried by guide brackets on the doors, not the frame.
+    """
+    w, h = x1-x0, y1-y0
+    mid = (x0+x1)/2
+    plate(c, x0, y0, x1, y1, colour, tag, seams=0)
+    frame = scale(colour, .61)
+    dark = scale(colour, .54)
+    light = mix(colour, HULL_LIGHT, .36)
+    _rect(c, x0+3, y0+4, x1-3, y1-4, frame)
+    for left,right in ((x0+4,mid-.65),(mid+.65,x1-4)):
+        _rounded(c, left, y0+5, right, y1-5, 1.5, colour)
+        ribs = np.arange(left+3,right-1,5.5)
+        c.put(c.mask(lambda p: [p.rect(x,y0+8,x+2.0,y1-8) for x in ribs]),dark)
+        c.put(c.mask(lambda p: [p.rect(x+.4,y0+8,x+.95,y1-8) for x in ribs]),light)
+        _line(c,[(left+1,y0+6),(right-1,y0+6)],.8,light)
+    # Extruded rails have a simple frontal highlight, without a false side plane.
+    for y in (y0+2,y1-5):
+        _rect(c,x0+2,y,x1-2,y+3,frame)
+        _line(c,[(x0+4,y+.5),(x1-4,y+.5)],.7,light)
+    for x in (x0,x1-7):
+        for y in (y0,y1-7):
+            _rounded(c,x,y,x+7,y+7,1.0,INK)
+            _rounded(c,x+.7,y+.7,x+6.3,y+6.3,.7,STEEL_LIGHT)
+            _rounded(c,x+2.1,y+1.9,x+4.9,y+5.1,.7,STEEL_DARK)
+    # Hinges at the outside jambs and vertically mounted locking rods.
+    for x in (x0+3.7,x1-3.7):
+        for y in (y0+h*.29,y0+h*.72):
+            _rounded(c,x-2.1,y-3,x+2.1,y+3,1,STEEL_DARK)
+            _line(c,[(x-.7,y-2),(x-.7,y+2)],1,STEEL_LIGHT)
+    for x,sign in ((x0+w*.40,-1),(x0+w*.60,1)):
+        _line(c,[(x,y0+6),(x,y1-6)],2.7,INK)
+        _line(c,[(x-.45,y0+7),(x-.45,y1-7)],1.1,HULL_LIGHT)
+        for y in (y0+10,y1-10):
+            _rounded(c,x-2.5,y-1.6,x+2.5,y+1.6,.7,STEEL)
+            _line(c,[(x-1.7,y-1),(x+1.7,y-1)],.6,HULL_LIGHT)
+        y=y0+h*.68
+        _ellipse(c,x,y,2.6,2.6,INK)
+        _line(c,[(x,y),(x+sign*9,y-2)],3,INK)
+        _line(c,[(x,y-.4),(x+sign*9,y-2.4)],1.3,STEEL_LIGHT)
+        _rounded(c,x+sign*9-2,y-4,x+sign*9+2,y-.5,.8,STEEL_DARK)
+    # ID plate, deliberately clear of the locking rods and raised ribs.
+    label_h=min(6, (w*.40-11)/(.9*len(label)))
+    label_w=label_h*.9*len(label)+3
+    lx=x0+6
+    _rounded(c,lx,y0+10,lx+label_w,y0+21,1,INK)
+    _rect(c,lx+1,y0+11,lx+label_w-1,y0+20,HULL_LIGHT)
+    letters(c,label,lx+1.8,y0+15-label_h/2,label_h,INK,width=.9)
+    # Small serial marks on the right door.
+    for j in range(4):
+        _line(c,[(x1-19,y1-14+j*1.3),(x1-9,y1-14+j*1.3)],.55,HULL_LIGHT)
+    outline(c,[(x0,y0),(x1,y0),(x1,y1),(x0,y1)],1.0)
 
 
 def freight_stack(c: Canvas, w, h):
@@ -284,25 +332,71 @@ def freight_stack(c: Canvas, w, h):
 
 
 def consignment(c: Canvas, w, h):
-    """One sealed crate, its quarantine tag on its face."""
-    container(c, 0, 0, w, h, CREATE_B, "0447", "consignment")
-    c.put(c.mask(box(w * 0.55, h * 0.35, w * 0.9, h * 0.75)), (240, 236, 220))
-    c.put(c.mask(box(w * 0.55, h * 0.35, w * 0.9, h * 0.45)), RED)
-    c.put(c.mask(lambda p: [p.line([(w * 0.6, y), (w * 0.85, y)], 0.6) for y in (h * 0.55, h * 0.65)]), INK)
+    """A sealed case with a tamper-evident cable and quarantine docket."""
+    container(c,0,0,w,h,CREATE_B,"0447","consignment")
+    # A numbered security seal loops through the two inner door handles.
+    y=h*.68
+    _line(c,[(w*.40,y),(w*.44,y+5),(w*.56,y+5),(w*.60,y)],2.0,INK)
+    _line(c,[(w*.40,y),(w*.44,y+5),(w*.56,y+5),(w*.60,y)],.85,AMBER)
+    _rounded(c,w*.47,y+3,w*.55,y+9,1.2,INK)
+    _rect(c,w*.47+1,y+4,w*.55-1,y+8,RED)
+    # The docket is attached by an eyelet; the text is on a clean paper field.
+    x0,x1=w*.64,w*.93
+    y0,y1=15.,h*.65
+    _line(c,[(w*.60,12),(x0+2,y0+2)],.85,STEEL_DARK)
+    _poly(c,[(x0,y0+2),(x0+3,y0),(x1,y0),(x1,y1),(x0,y1)],INK)
+    _poly(c,[(x0+.6,y0+2.3),(x0+3,y0+.6),(x1-.7,y0+.6),(x1-.7,y1-.7),(x0+.6,y1-.7)],(241,231,204))
+    _rect(c,x0+1,y0+1,x1-1,y0+7,RED)
+    letters(c,"HOLD",(x0+x1)/2,y0+2,4.5,HULL_LIGHT,width=.85,centre=True)
+    _ellipse(c,x0+2.8,y0+1.8,.7,.7,INK)
+    letters(c,"0447",(x0+x1)/2,y0+9,4.6,INK,width=.85,centre=True)
+    for j in range(9):
+        _rect(c,x0+2+j*1.6,y0+15,x0+2+j*1.6+(.6 if j%3 else 1.1),y1-2,INK)
 
 
 def conveyor(c: Canvas, w, h):
-    """The freight track from the ring to the hauler's bay: a belt on legs,
-    rollers along it, an arrow to the bay."""
-    belt_top = h * 0.25
-    plate(c, 0, belt_top, w, belt_top + 14, STEEL, "track", seams=32)
-    c.put(c.mask(box(0, belt_top - 4, w, belt_top)), (40, 40, 44))
-    c.put(c.mask(lambda p: [p.rect(x, belt_top - 4, x + 1.2, belt_top) for x in np.arange(0, w, 6)]), (80, 80, 86))
-    for x in np.arange(10, w - 6, 48):
-        c.put(c.mask(box(x, belt_top + 14, x + 8, h)), STEEL_DARK)
-    hazard(c, 0, belt_top + 14, w, belt_top + 18)
-    for x in np.arange(30, w - 20, 96):
-        c.put(c.mask(lambda p: p.poly([(x, belt_top + 4), (x + 12, belt_top + 7), (x, belt_top + 10)])), AMBER)
+    """Side elevation of the roller conveyor; preserve the existing belt top."""
+    top=h*.25
+    # Legs and gussets terminate exactly at the existing ground line.
+    for x in np.arange(10,w-6,48):
+        _poly(c,[(x,top+12),(x+8,top+12),(x+7,h-2),(x+1,h-2)],STEEL_DARK)
+        _line(c,[(x+2,top+18),(x+2,h-3)],1.3,STEEL_LIGHT)
+        _poly(c,[(x+8,top+15),(x+21,top+15),(x+8,top+24)],STEEL)
+        _rect(c,x,h-2,x+8,h,STEEL_DARK)
+        _ellipse(c,x+4,top+21,1.1,1.1,INK)
+    # Box-section frame with removable covers and visible axle bearings.
+    plate(c,0,top,w,top+14,STEEL,"track",seams=0)
+    _rect(c,0,top+2,w,top+12,STEEL_DARK)
+    for x in np.arange(3,w-2,7.5):
+        _ellipse(c,x,top+6.8,2.5,2.5,STEEL_LIGHT)
+        _ellipse(c,x,top+6.8,1.45,1.45,STEEL)
+        _ellipse(c,x,top+6.8,.6,.6,INK)
+    # The short vertical face of each roller meets the same support surface.
+    _rect(c,0,top-4,w,top,INK)
+    for x in np.arange(0,w,7.5):
+        _rect(c,x+.5,top-3.7,min(w,x+6.5),top-.5,STEEL_LIGHT)
+        _rect(c,x+.5,top-1.9,min(w,x+6.5),top-.5,STEEL)
+    _rect(c,0,top,w,top+1,HULL_LIGHT)
+    _rect(c,0,top+11,w,top+14,STEEL)
+    hazard(c,0,top+14,w,top+18)
+    # Drive modules occupy the frame, not the cargo path above it.
+    for x in np.arange(30,w-40,96):
+        _panel(c,x,top+1,x+37,top+13,(55,71,89))
+        _poly(c,[(x+4,top+4),(x+9,top+4),(x+9,top+2.8),(x+15,top+7),(x+9,top+11),(x+9,top+9.7),(x+4,top+9.7)],AMBER)
+        for j in range(3):
+            _line(c,[(x+20,top+4+j*2.5),(x+29,top+4+j*2.5)],.9,INK)
+        _ellipse(c,x+33,top+7,1.4,1.4,GREEN)
+    # Motor/gearbox supported by a bracket, with a short cable to the frame.
+    for x in (72,w-90):
+        _rect(c,x,top+18,x+30,top+20,STEEL_DARK)
+        _rounded(c,x+3,top+20,x+20,h-1,3,INK)
+        _rounded(c,x+4,top+21,x+19,h-2,2.5,STEEL_LIGHT)
+        for j in range(5):
+            _rect(c,x+5+j*2.7,top+21,x+6+j*2.7,h-2,STEEL)
+        _rounded(c,x+19,top+21,x+29,h-1,1.5,STEEL_DARK)
+        _ellipse(c,x+24,top+26,3,3,STEEL_LIGHT)
+        _ellipse(c,x+24,top+26,1.2,1.2,INK)
+        _line(c,[(x+2,top+24),(x-3,top+24),(x-3,top+18)],1.5,INK)
 
 
 def customs_desk(c: Canvas, w, h):
@@ -356,55 +450,114 @@ def customs_desk(c: Canvas, w, h):
     _rounded(c, w*.417, top-19, w*.443, top-10, 1.8, INK)
 
 def manifest_board(c: Canvas, w, h):
-    """The manifest board over the gate deck: what came through the ring,
-    what goes on the hauler, and what customs holds."""
-    plate(c, 0, 0, w, h, STEEL_DARK, "board", seams=0, rivets=False)
-    letters(c, "MANIFEST", 10, 8, 10, AMBER, width=1.1)
-    letters(c, "RING TO BAY", w - 82, 10, 6, CYAN)
-    rows = [
-        ("TNG-41", "LENSES", "LOADED", GREEN),
-        ("GNS-07", "SEED STOCK", "LOADED", GREEN),
-        ("LGL-12", "MAIL", "ON DECK", CYAN),
-        ("0447", "SURVEY OPTICS", "AT CUSTOMS", RED),
-        ("CTD-02", "PARTS", "BACKLOG", AMBER),
+    """Framed freight display, retaining the original shipment ledger."""
+    plate(c,0,0,w,h,STEEL_DARK,"board",seams=0,rivets=False)
+    _rounded(c,3,3,w-3,h-3,4,STEEL_LIGHT)
+    _rounded(c,5,5,w-5,h-5,3,INK)
+    _rounded(c,8,7,w-8,h-8,2,SCREEN)
+    _screws(c,4,4,w-4,h-4)
+    letters(c,"MANIFEST",15,12,12,AMBER,width=1.0)
+    letters(c,"RING TO BAY",w-88,14,6,CYAN,width=.9)
+    _line(c,[(13,28),(w-13,28)],.7,STEEL)
+    for x,text in ((15,"REF"),(77,"CARGO"),(198,"STATUS")):
+        letters(c,text,x,32,5.8,STEEL_LIGHT,width=.85)
+    rows=[
+        ("TNG-41","LENSES","LOADED",GREEN),
+        ("GNS-07","SEED STOCK","LOADED",GREEN),
+        ("LGL-12","MAIL","ON DECK",CYAN),
+        ("0447","SURVEY OPTICS","AT CUSTOMS",RED),
+        ("CTD-02","PARTS","BACKLOG",AMBER),
     ]
-    rh = (h - 36) / len(rows)
-    for i, (code, what, status, colour) in enumerate(rows):
-        y = 30 + i * rh
-        c.put(c.mask(box(6, y, w - 6, y + rh - 3)), (22, 30, 44))
-        letters(c, code, 12, y + 4, 6, HULL_LIGHT)
-        letters(c, what, 60, y + 4, 6, HULL_LIGHT)
-        letters(c, status, w - 70, y + 4, 6, colour)
-        lamp(c, w - 12, y + rh / 2 - 1, colour, r=1.6, glow=4, k=0.5)
-    outline(c, [(0, 0), (w, 0), (w, h), (0, h)], 1.2)
+    rh=(h-57)/len(rows)
+    for i,(code,what,status,colour) in enumerate(rows):
+        y=42+i*rh
+        _rect(c,12,y,w-12,y+rh-1,(24,39,52) if i%2 else (30,45,58))
+        _rect(c,12,y,14,y+rh-1,colour)
+        for x in (70,190):
+            _line(c,[(x,y+1),(x,y+rh-2)],.6,STEEL)
+        letters(c,code,18,y+5,7,HULL_LIGHT,width=.85)
+        letters(c,what,77,y+5,7,HULL_LIGHT,width=.85)
+        letters(c,status,198,y+5,6.7,colour,width=.9)
+        _ellipse(c,w-17,y+rh/2-1,2.3,2.3,INK)
+        _ellipse(c,w-17,y+rh/2-1,1.35,1.35,colour)
+    letters(c,"5 RECORDS",15,h-13,5,STEEL_LIGHT,width=.85)
+    letters(c,"LINK OK",w-54,h-13,5,GREEN,width=.85)
+    outline(c,[(0,0),(w,0),(w,h),(0,h)],1.2)
 
 
 def quarantine_gate(c: Canvas, w, h):
-    """The gate of the quarantine pen: a mesh in a frame of hazard stripes,
-    with its sign. It fills its wall's box."""
-    plate(c, 0, 0, w, h, STEEL, "qframe", seams=0)
-    mesh_box = (6, 14, w - 6, h - 6)
-    c.put(c.mask(box(*mesh_box)), (30, 38, 52), 0.55)
-    mesh = (np.abs(((c.x + c.y) % 6.0) - 3.0) < 0.5) | (np.abs(((c.x - c.y) % 6.0) - 3.0) < 0.5)
-    c.put(c.mask(box(*mesh_box)) * mesh, STEEL_LIGHT, 0.9)
-    hazard(c, 0, 0, w, 12)
-    c.put(c.mask(box(w * 0.2, h * 0.42, w * 0.8, h * 0.56)), (240, 236, 220))
-    letters(c, "HOLD", w * 0.5, h * 0.44, min(10, w * 0.11), RED, centre=True)
-    lamp(c, w - 8, 6, RED, k=0.8)
+    """Welded mesh safety gate; the LockWall still owns collision."""
+    # The mesh is genuinely open rather than painted onto an opaque slab.
+    inner=(6,14,w-6,h-6)
+    m=c.mask(box(*inner))
+    wire=(np.abs(((c.x+c.y)%8)-4)<.55)|(np.abs(((c.x-c.y)%8)-4)<.55)
+    c.put(m*wire,STEEL_DARK)
+    highlight=(np.abs(((c.x+c.y+.4)%8)-4)<.18)|(np.abs(((c.x-c.y-.4)%8)-4)<.18)
+    c.put(m*wire*highlight,STEEL_LIGHT)
+    # Perimeter tubing plus a reinforced cross rail behind the notice.
+    for x0,y0,x1,y1 in ((0,0,w,14),(0,14,6,h),(w-6,14,w,h),(6,h-6,w-6,h),(6,h*.48,w-6,h*.48+5)):
+        _rect(c,x0,y0,x1,y1,STEEL_DARK)
+        _rect(c,x0+.8,y0+.8,x1-.8,y1-.8,STEEL)
+        _line(c,[(x0+1,y0+1),(x1-1,y0+1)],.7,STEEL_LIGHT)
+    hazard(c,1,1,w-1,11,step=10)
+    for y in (25,h-30):
+        _rounded(c,1,y-4,9,y+4,1.5,INK)
+        _rect(c,2,y-2.7,8,y+2.7,STEEL_LIGHT)
+        _line(c,[(4,y-2.7),(4,y+2.7)],1,STEEL_DARK)
+    # Inspection sign and numbered sliding-bolt interlock.
+    _panel(c,17,h*.37,w-17,h*.57,(231,226,206))
+    _rect(c,19,h*.37+2,w-19,h*.37+9,RED)
+    letters(c,"HOLD",w*.5,h*.37+12,10,RED,width=1,centre=True)
+    letters(c,"Q-01",w*.5,h*.37+3,5,HULL_LIGHT,width=.8,centre=True)
+    ly=h*.66
+    _panel(c,w-24,ly,w-2,ly+23,STEEL)
+    _rect(c,w-18,ly+8,w,ly+12,INK)
+    _rect(c,w-16,ly+9,w-1,ly+11,STEEL_LIGHT)
+    _ellipse(c,w-18,ly+10,2.5,2.5,INK)
+    _ellipse(c,w-18,ly+10,1.4,1.4,AMBER)
+    _ellipse(c,w-12,ly+17,2,2,INK)
+    _ellipse(c,w-12,ly+17,1.1,1.1,RED)
+    # Keep the original full frame footprint and red indicator at the top.
+    _rounded(c,w-14,2,w-2,10,1.5,INK)
+    lamp(c,w-8,6,RED,r=1.6,glow=5,k=.6)
 
 
 def spur_hatch(c: Canvas, w, h):
-    """The hatch to the damaged spur: a heavy door, its wheel, its stripes and
-    a red lamp. It fills its wall's box."""
-    plate(c, 0, 0, w, h, (90, 70, 64), "hatch", seams=0)
-    hazard(c, 0, 0, w, 10)
-    hazard(c, 0, h - 10, w, h)
-    cx, cy = w / 2, h * 0.45
-    c.put(c.mask(lambda p: p.ring(cx, cy, w * 0.28, 3.0)), STEEL_LIGHT)
-    c.put(c.mask(lambda p: [p.line([(cx - w * 0.28, cy), (cx + w * 0.28, cy)], 2.0), p.line([(cx, cy - w * 0.28), (cx, cy + w * 0.28)], 2.0)]), STEEL_LIGHT)
-    c.put(c.mask(box(w * 0.15, h * 0.68, w * 0.85, h * 0.80)), (240, 236, 220))
-    letters(c, "SPUR", w * 0.5, h * 0.70, min(8, w * 0.1), RED, centre=True)
-    lamp(c, w / 2, 16, RED, k=0.9)
+    """Pressure hatch with a recessed seal and geared manual handwheel."""
+    plate(c,0,0,w,h,(90,70,64),"hatch",seams=0)
+    _rounded(c,3,9,w-3,h-9,5,STEEL_DARK)
+    _rounded(c,5,12,w-5,h-12,4,(137,125,116))
+    _rounded(c,8,15,w-8,h-15,3,INK)
+    _rounded(c,10,17,w-10,h-17,2,(104,110,119))
+    for y in (27,h-31):
+        _rect(c,10,y,w-10,y+3,STEEL_DARK)
+        _line(c,[(11,y+.7),(w-11,y+.7)],.8,STEEL_LIGHT)
+    # Perimeter dogging points visibly bridge the hatch and frame.
+    for y in (34,h*.51,h-35):
+        for x in (7,w-13):
+            _rounded(c,x,y-3,x+6,y+3,1,STEEL_DARK)
+            _line(c,[(x+1,y-2),(x+5,y-2)],1,STEEL_LIGHT)
+    cx,cy=w/2,h*.45
+    r=w*.28
+    _ellipse(c,cx,cy,r+2,r+2,STEEL_DARK)
+    _ellipse(c,cx,cy,r-.8,r-.8,(81,92,102))
+    # Broad rim and independently readable spokes over the recessed plate.
+    c.put(c.mask(lambda p:p.ring(cx,cy,r,3.4)),INK)
+    c.put(c.mask(lambda p:p.ring(cx,cy,r,2.1)),STEEL_LIGHT)
+    for a in np.arange(0,np.pi*2,np.pi/3):
+        end=(cx+(r-2)*np.cos(a),cy+(r-2)*np.sin(a))
+        _line(c,[(cx,cy),end],3,INK)
+        _line(c,[(cx,cy),end],1.5,STEEL_LIGHT)
+    _ellipse(c,cx,cy,5,5,INK)
+    _ellipse(c,cx,cy,3.5,3.5,STEEL_LIGHT)
+    _ellipse(c,cx,cy,1.8,1.8,STEEL_DARK)
+    # Door signage and a separate small status indicator.
+    _panel(c,12,h*.69,w-12,h*.81,(229,220,200))
+    letters(c,"SPUR",cx,h*.71,8,RED,width=1,centre=True)
+    _rounded(c,cx-10,12,cx+10,21,2,INK)
+    lamp(c,cx,16,RED,r=2,glow=5,k=.8)
+    hazard(c,0,0,w,10)
+    hazard(c,0,h-10,w,h)
 
 
 # ---- Decks ----------------------------------------------------------------------------

@@ -191,7 +191,10 @@ def _human(fig) -> HeadModel:
             rx *= 1. + s.face.cheekbones * (.075 * gauss(f, .55, .105)
                                             - .058 * gauss(f, .76, .095))
             # The frontal bone moves, rather than rotating the whole skull.
-            rzf *= 1. - .13 * s.face.forehead_slope * gauss(f, .25, .145)
+            # Spread the forehead slope over the frontal bone. A narrow
+            # depression above the brow created a second, artificial bulge
+            # at the nasal root on receding foreheads.
+            rzf *= 1. - .085 * s.face.forehead_slope * gauss(f, .235, .21) * (1. - smoothstep(.36, .65, f))
             # Advance/recede the mandible, leaving the cervical socket and
             # occiput where they were. A continuous profile, not a chin bump.
             cz += .063 * s.face.chin_projection * smoothstep(.76, 1., f)
@@ -234,9 +237,11 @@ def _human(fig) -> HeadModel:
         face_rows = []
         for f, rx, rzf, rzb, cz, sq in out:
             if smooth:
-                w = gauss(f, .49, .18) * smoothstep(.20, .38, f)
-                face_rows.append((f, rx * (1-.055*w), rzf * (1-.066*w),
-                                  rzb * (1-.042*w), cz, sq + .48*w))
+                # Broad facial plane, not a second sunken ring at eye
+                # height. The skull's front contour remains continuous.
+                w = gauss(f, .52, .24) * smoothstep(.10, .34, f)
+                face_rows.append((f, rx * (1-.035*w), rzf * (1-.018*w),
+                                  rzb * (1-.032*w), cz, sq + .22*w))
             else:
                 w = gauss(f, .48, .17) * smoothstep(.23, .38, f)
                 face_rows.append((f, rx * (1-.085*w), rzf * (1-.095*w),
@@ -371,7 +376,10 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
     def relief(alpha: float, y: float) -> float:
         f = f_of(y)
         al = wrap180(alpha)
-        v = brow * gauss(f, a["brow_f"] + 0.005, 0.045) * gauss(al, 0.0, 42.0)
+        # In the legacy modes the raised radial ridge is part of their
+        # established look. Smooth faces use only the shallow, lateral
+        # orbital relief below, never a stacked forehead/brow protrusion.
+        v = 0.0 if smooth else brow * gauss(f, a["brow_f"] + 0.005, 0.045) * gauss(al, 0.0, 42.0)
         mf = a["mouth_f"]
         lips = 0.6 + 0.6 * s.face.lips
         v += (0.010 if smooth else 0.016) * lips * gauss(f, mf - 0.022, 0.018) * gauss(al, 0.0, 17.0)
@@ -382,18 +390,23 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
             # Model the brow ridge, orbit and cheekbone on the same surface.
             # Keep the relief inside the facial region, away from the nape.
             eye_a = a['eye_alpha']
-            orbit = gauss(al, eye_a, 15.) + gauss(al, -eye_a, 15.)
-            cheek = gauss(al, 43., 19.) + gauss(al, -43., 19.)
-            temple = gauss(al, 64., 15.) + gauss(al, -64., 15.)
+            # Recess the orbits laterally, not across the glabella. The
+            # old overlapping positive brow and negative socket terms made
+            # a sharp bump/notch in the sagittal forehead contour. A broad
+            # shallow depression gives depth without cutting a hole in it.
+            lateral = smoothstep(5., 17., abs(al)) * (1.-smoothstep(51., 77., abs(al)))
+            orbit = (gauss(al, eye_a, 18.) + gauss(al, -eye_a, 18.)) * lateral
+            cheek = gauss(al, 43., 22.) + gauss(al, -43., 22.)
+            temple = gauss(al, 64., 18.) + gauss(al, -64., 18.)
             strength = .75 + .25 * sculpt
-            cheek_f = _midface_height(.568, s.face.facial_length)
+            cheek_f = _midface_height(.575, s.face.facial_length)
             hollow_f = _midface_height(.72, s.face.facial_length)
             v += strength * (
-                .016 * gauss(f, a['brow_f']-.014, .048) * orbit
-                - .026 * s.face.orbit_depth * gauss(f, a['eye_f'], .047) * orbit
-                + (.018 + .009*s.face.cheekbones) * gauss(f, cheek_f, .064) * cheek
-                - .013 * gauss(f, a['brow_f']+.02, .105) * temple
-                - (.011 + .010*s.face.cheekbones) * gauss(f, hollow_f, .075) * cheek
+                .004 * gauss(f, a['brow_f']-.027, .090) * orbit
+                - .011 * s.face.orbit_depth * gauss(f, a['eye_f']+.006, .082) * orbit
+                + (.014 + .006*s.face.cheekbones) * gauss(f, cheek_f, .083) * cheek
+                - .008 * gauss(f, a['brow_f']+.02, .140) * temple
+                - (.009 + .008*s.face.cheekbones) * gauss(f, hollow_f, .090) * cheek
             )
         elif sculpt:
             # A shallow orbit and cheekbone are relief on the same head
