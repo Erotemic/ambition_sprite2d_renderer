@@ -141,3 +141,29 @@ def test_cactus_tail_phase_changes_tail_without_moving_body():
     assert first['tail_base'][0] == second['tail_base'][0]
     assert first['tail_branch'][0] != second['tail_branch'][0]
     assert all(first[name] == second[name] for name in first if not name.startswith('tail_'))
+
+
+@pytest.mark.parametrize("view", ["side", "quarter", "front"])
+def test_snake_eyes_scarf_and_dice_can_move_independently(view):
+    from ambition_sprite2d_renderer.targets.characters import snake_eyes
+
+    def recorded_pose(scarf_phase, rattle_phase):
+        with recorded_paint(paint=False) as record:
+            image = snake_eyes.render_pose(
+                'rattle', 2, 12, view, scarf_phase=scarf_phase, rattle_phase=rattle_phase
+            )
+        return {part.name: (part.world, part.degrees, part.parent) for part in record.ops_for(image)}
+
+    base = recorded_pose(0., 0.)
+    flutter = recorded_pose(.25, 0.)
+    rattle = recorded_pose(0., .0625)
+    assert recorded_pose(0., 0.) == base
+    assert list(base) == list(flutter) == list(rattle)
+    assert {name for name in base if flutter[name] != base[name]} == {'scarf_tails'}
+    assert {name for name in base if rattle[name] != base[name]} == {'die_lower', 'die_upper'}
+    scarf_at, _, scarf_parent = flutter['scarf_tails']
+    lower_at, _, lower_parent = rattle['die_lower']
+    assert (scarf_at, scarf_parent) == (base['scarf_tails'][0], 'scarf')
+    assert (lower_at, lower_parent) == (base['die_lower'][0], 'rattle_cuff')
+    assert rattle['die_upper'][2] == 'die_lower'
+    assert math.dist(rattle['die_upper'][0], lower_at) == pytest.approx(19., abs=.5)

@@ -222,6 +222,13 @@ Roo's floor check uses the same grip and boot angle as the painter.
 Cactus Cat binds its tail to the torso. Each section supplies the socket
 for the next section. `render_pose` accepts a `tail_phase` in cycles to
 sample the tail swing at a separate time from the body.
+The leg solver gives the painter world positions for the upper leg,
+lower leg, and paw. The ears use local sockets on the head.
+
+Snake Eyes uses `attach` for the hat, jaw, and scarf tails. The paint
+scopes record the chain from the tail to the cuff and both dice.
+`render_pose` accepts `scarf_phase` and `rattle_phase` in cycles.
+The scarf angle and dice movement can use separate times.
 
 The Train Robber's robot uses a local scarf angle from its pose. The
 head supplies the scarf socket in both facings. Its gripper supplies

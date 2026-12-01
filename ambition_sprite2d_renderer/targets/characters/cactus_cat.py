@@ -111,13 +111,13 @@ def body(c,view):
                 thorn(c,x*q,y,a,L)
 
 
-def leg_piece(c,name,at,angle,length,fore,near,upper):
+def leg_piece(c,name,length,fore,near,upper):
     # The raster extends a little past each joint so that pivot rotations do
     # not expose gaps. Length is a constant rest-bone length, not a pose scale.
     col=GREEN if near else FAR; sh=DARK if near else FAR_D
     w=12.2 if upper and not fore else 8.8 if upper else 5.9
     tip=w*.68 if upper else w*.78
-    with c.part(name,key=('leg',name,length),at=at,degrees=angle):
+    with c.part(name,key=('leg',name,length)):
         curve(c,[(0,-5),(-w,-5),(-w,3),(-w,9),(-w*.95,length*.55),(-tip,length-3),(-tip,length),
                  (-tip,length+4),(tip,length+4),(tip,length),
                  (tip,length-3),(w*.85,length*.55),(w,9),(w,2),(w,-5),(0,-5)],col,INK,1.6)
@@ -133,10 +133,13 @@ def leg(c,name,root,goal,fore,near,pitch=0.):
     l1,l2=(25.,26.) if fore else (26.,29.)
     mid,end=two_bone_ik_points(root,goal,l1,l2,bend=1 if fore else -1,extension_margin=.15)
     angle=lambda a,b:math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))-90.
-    leg_piece(c,name+'_upper',root,angle(root,mid),l1,fore,near,True)
-    leg_piece(c,name+'_lower',mid,angle(mid,end),l2,fore,near,False)
+    upper, lower = name + '_upper', name + '_lower'
+    c.bind(upper, root, degrees=angle(root, mid), parent='torso')
+    c.bind(lower, mid, degrees=angle(mid, end), parent=upper)
+    leg_piece(c, upper, l1, fore, near, True)
+    leg_piece(c, lower, l2, fore, near, False)
     col=GREEN if near else FAR
-    with c.part(name+'_paw',key=('paw',near),at=end,degrees=pitch):
+    with c.part(name+'_paw',key=('paw',near),at=end,degrees=pitch,parent=lower):
         curve(c,[(-6,-4),(-10,-2),(-10,5),(-6,6),(-1,7),(10,7),(13,4),
                  (15,1),(12,-3),(7,-3),(3,-4),(-2,-7),(-6,-4)],col,INK,1.7)
         c.line([(3,1),(4,5)],DARK,1.2);c.line([(8,0),(9,5)],DARK,1.2)
@@ -176,9 +179,9 @@ def tail(c, socket, angles):
     tail_piece(c, 'tail_base', base_length, 10.)
 
 
-def ears(c,name,at,angle,far=False):
+def ears(c,name,far=False):
     col=FAR if far else GREEN
-    with c.part(name,key=('ear',far),at=at,degrees=angle):
+    with c.part(name,key=('ear',far)):
         curve(c,[(-9,7),(-13,-4),(-11,-17),(-4,-23),(2,-21),(8,-11),(12,3),
                  (11,11),(-5,13),(-9,7)],col,INK,1.9)
         c.poly([(-5,4),(-7,-8),(-4,-15),(1,-12),(6,4),(1,7)],PINK_D if far else PINK,None)
@@ -188,14 +191,16 @@ def ears(c,name,at,angle,far=False):
 
 def head(c,at,angle,view,blink=False,snarl=False):
     front=view=='front'; quarter=view=='quarter'
+    c.bind('head', at, degrees=angle, parent='torso')
     # A short cat muzzle, large triangular ears and cheek tufts keep it
     # feline even at small scale; the spines are not a mane of random spikes.
     ear_points=((-17,-18),(17,-18)) if front else ((12,-20),(-16,-19))
     for name,p,tilt,far in [('far_ear',ear_points[0],18 if not front else -15,True),
                               ('near_ear',ear_points[1],-19 if not front else 15,False)]:
         if snarl:tilt+=-22 if p[0]<0 else 22
-        ears(c,name,add(at,rot(p,angle)),angle+tilt,far)
-    with c.part('head',key=('head',view,blink,snarl),at=at,degrees=angle):
+        c.attach(name, 'head', offset=p, degrees=tilt)
+        ears(c, name, far)
+    with c.part('head',key=('head',view,blink,snarl)):
         if front:
             curve(c,[(0,-23),(-20,-25),(-28,-14),(-28,0),(-29,10),(-22,20),(-13,24),
                      (-6,28),(6,28),(13,24),(22,20),(29,10),(28,0),(28,-14),(20,-25),(0,-23)],GREEN,INK,2.1)
@@ -311,13 +316,6 @@ def render_frame(row,i,n):
     return rigdoc.mirrored_canvas(im) if mirrored else im
 
 
-TRACK_PARENTS={'head':'torso','near_ear':'head','far_ear':'head'}
-for name in ('far_hind','far_fore','near_hind','near_fore'):
-    TRACK_PARENTS[name+'_upper']='torso'
-    TRACK_PARENTS[name+'_lower']=name+'_upper'
-    TRACK_PARENTS[name+'_paw']=name+'_lower'
-
-
 def render(out_dir,**opts):
     from ...authoring.sheet_build import build_sheet
     from ...authoring.part_flipbook import publish_rig_flipbook
@@ -328,9 +326,9 @@ def render(out_dir,**opts):
         frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
         body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),pose_bodies='authored',
         animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,
-        parts=True,frame_transform_out=transform,track_parents=TRACK_PARENTS,tween_rows=TWEENS)
+        parts=True,frame_transform_out=transform,tween_rows=TWEENS)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,out,transform,out_dir,
-        track_parents=TRACK_PARENTS,tween_rows=TWEENS)
+        tween_rows=TWEENS)
     return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())
 
 
