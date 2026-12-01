@@ -11,7 +11,13 @@ from __future__ import annotations
 from collections import Counter
 import math
 from pathlib import Path
-from ._replicator_radical_art import Canvas, INK, add, mul, rot, phase, track, clamp, smooth, lerp, rgbmix, floating_actor, publish
+
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import (
+    add, clamp, frame_phase as phase, lerp, mul, rotate_point as rot,
+    smooth_track as track, smoothstep as smooth,
+)
+from ._replicator_radical_art import floating_actor, publish, rgbmix
 
 TARGET_NAME='replicator'
 FRAME_SIZE=(256,208)
@@ -58,7 +64,7 @@ def _tile(d,c,size,heat=0.,alpha=1.,new=False,angle=0.):
     low=rgbmix((42,132,114),(162,74,42),heat)
     core=rgbmix((43,163,126),(236,126,59),heat)
     if new:rim=rgbmix(rim,(245,255,218),.53);light=(255,255,226)
-    def rgba(c):return (*c,round(255*clamp(alpha)))
+    def rgba(c):return (*c,round(255*clamp(alpha,0.,1.)))
     def square(r):return [add(c,rot(p,angle)) for p in [(0,-r),(r,0),(0,r),(-r,0)]]
     r=size*.65
     q=square(r);inside=square(r*.68)
@@ -98,7 +104,7 @@ def _render_common(anim,i,n,child=False):
         # silhouette. No cell births/deaths are invented for the lunge.
         angle=track(t,[(0,-12),(a,-12),(a+.075,90),(b,90),(.88,0),(1,0)])
         if a<t<b+.1:
-            strength=math.sin(math.pi*clamp((t-a)/(b+.1-a)))
+            strength=math.sin(math.pi*clamp((t-a)/(b+.1-a),0.,1.))
             for p0 in sorted(SEED):
                 c=_at(p0,origin,angle=angle)
                 d.line([add(c,(-18*strength,0)),c],(109,229,170,round(100*strength)),1.5)

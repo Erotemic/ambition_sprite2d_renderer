@@ -18,9 +18,10 @@ DEFAULT_VECTOR_INK = "#29303a"
 class Canvas:
     """Paint a local raster in logical pixels at a fixed supersample scale."""
 
-    def __init__(self, size, super_scale=3):
+    def __init__(self, size, super_scale=3, *, oval_samples=44):
         self.size = size
         self.s = super_scale
+        self.oval_samples = oval_samples
         self.image = Image.new("RGBA", tuple(v * self.s for v in size))
         self.d = ImageDraw.Draw(self.image)  # raw-draw-ok: paint the local source raster.
 
@@ -42,7 +43,7 @@ class Canvas:
             self.line(p, edge, w, True)
 
     def oval(self, c, rx, ry, fill, edge=DEFAULT_VECTOR_INK, w=1.5, angle=0):
-        angles = (math.tau * i / 44 for i in range(44))
+        angles = (math.tau * i / self.oval_samples for i in range(self.oval_samples))
         points = [add(c, rotate_point((rx * math.cos(t), ry * math.sin(t)), angle)) for t in angles]
         self.poly(points, fill, edge, w)
 
@@ -59,7 +60,14 @@ class Canvas:
                 points.append(add(c, rotate_point(add((x, y), vec(r, offset + i * 15)), angle)))
         self.poly(points, fill, edge, w)
 
-    def tube(self, a, b, r, c, light=None, dark=None, edge=DEFAULT_VECTOR_INK):
+    def tube(self, a, b, r, c, light=None, dark=None, edge=DEFAULT_VECTOR_INK, *,
+             light_stroke=None, dark_stroke=None):
+        """Paint a tube with optional strokes along its sides.
+
+        Each stroke override gives its signed offset as a fraction of the
+        radius and its width in logical pixels. Positive offsets lie on
+        the clockwise side of the line from a to b.
+        """
         span = sub(b, a)
         if norm(span) < .001:
             return
@@ -67,11 +75,13 @@ class Canvas:
         self.poly([add(a, mul(normal, r)), add(b, mul(normal, r)),
                    add(b, mul(normal, -r)), add(a, mul(normal, -r))], c, edge, 1.5)
         if light:
-            self.line([add(a, mul(normal, -r * .58)), add(b, mul(normal, -r * .58))],
-                      light, max(.6, r * .34))
+            offset, width = light_stroke if light_stroke is not None else (-.58, max(.6, r * .34))
+            shift = mul(normal, r * offset)
+            self.line([add(a, shift), add(b, shift)], light, width)
         if dark:
-            self.line([add(a, mul(normal, r * .61)), add(b, mul(normal, r * .61))],
-                      dark, max(.7, r * .45))
+            offset, width = dark_stroke if dark_stroke is not None else (.61, max(.7, r * .45))
+            shift = mul(normal, r * offset)
+            self.line([add(a, shift), add(b, shift)], dark, width)
 
     def bolt(self, c, r=3, fill="#b4b6ae"):
         self.disk(c, r, fill, DEFAULT_VECTOR_INK, .9)

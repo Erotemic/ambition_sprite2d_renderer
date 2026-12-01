@@ -17,7 +17,7 @@ interfaces below are descriptive, not new APIs to create on sight.
 
 | Area | Current evidence | Remaining work |
 |---|---|---|
-| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic and Clockwork use the same vector, key sampling, and canvas implementations. Card Shark and Loan Shark share shark anatomy and use the common screen-space math. The wildlife families share a scaled frame painter. The stage and historical cast use the shared two-bone solver. | Compare the Replicator canvas with the shared canvas on a real effect. |
+| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic, Clockwork, Replicator and Free Radical use the same vector, key sampling, and canvas implementations. Card Shark and Loan Shark share shark anatomy and use the common screen-space math. The wildlife families share a scaled frame painter. The stage and historical cast use the shared two-bone solver. | Compare the Hedge Fund and Moving Goalposts drawing paths on their current effects. |
 | Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark and Lampy Rider record the full graph from their paint. Roo uses the same placement for the watch, chain, tail, torso, and coat. The pirate family shares each evaluated skeleton between paint and its semantic body rig. | Compare how a second family authors secondary motion before sharing its pose model. Review the remaining pirate limb and weapon bindings when those tracks change. |
 | Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Roo's paint and floor support use the same coat and tail placements. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife gait samples use the same `Gait` API as the crawler. Aurochs, Hyena and Steppe Wolf use the stride, lift and pitch sampler in `creature_rig.step`. | Compare the planar gait and foot pitch contracts in the crawler and quadrupeds. Compare Roo's coat, tail, or watch motion with a second attached part before sharing its solver. |
 | Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Audit targets that use a different sheet builder when a cold still draws a full clip or imports an unused backend. |
@@ -50,6 +50,11 @@ and Cave Bear use intermediate bends. The adapter blends the middle
 joint and keeps the same tip. The point solver returns the authored
 goal exactly when it is within reach. All 1,258 checked frames across
 34 targets match. The six deep-checked bundles match all 132 files.
+
+Replicator, Replicator Copy, and Free Radical use the common canvas.
+Free Radical keeps its oval resolution and the offsets and widths of
+the bond strokes. All 1,419 checked frames across seven targets and
+all 105 files from five deep-checked publications match.
 
 A cold registered still draws one frame for Stagehand, Critic, Mime,
 Asian Black Bear, Japanese Macaque, and Tanuki. The six images match
@@ -677,8 +682,8 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    a recent authoring change. Check the contract and migrate real callers
    in two families when it agrees. Compare the emitted frames or products.
    Exit when the duplicate is gone or the reason for each behavior is
-   recorded. Check the Replicator canvas on a published effect. Compare
-   stroke endpoints, transparency, and the pixels at the frame edges.
+   recorded. Check the Hedge Fund and Moving Goalposts canvases on
+   published effects. Compare their stroke and layer semantics.
 2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
    Shark and Lampy Rider now use the same rigid attachment frame.
    Review a second consumer for Roo's coat, tail, or watch motion.

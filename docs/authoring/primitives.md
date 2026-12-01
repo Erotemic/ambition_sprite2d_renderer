@@ -18,6 +18,9 @@ a cubic sweep and squared sine lift.
 Use `core.curves.bezier` for cubic samples. Use `authoring.common_draw`
 for `Canvas`, `draw_curve`, and `draw_star`. Keep materials, local
 shapes, and the values of keyed channels in the character or family.
+Set `Canvas.oval_samples` when the art needs a specific oval resolution.
+For a tube with side strokes, pass each stroke's offset and width to
+`Canvas.tube`.
 Cheaper still rendering uses the same art and poses as publication.
 Use `targets.characters._art_cast_kit.ScaledFrame` to scale geometry
 and stroke widths for a silhouette-based frame. Put its pivot on the
