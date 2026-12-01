@@ -1,8 +1,7 @@
-"""Opt-in bespoke head art over the chargen body rig.
+"""Bind Fia's head art to the chargen rig.
 
-The custom artist owns the head silhouette and facial landmarks. Only the
-neck joint and uniform art scale come from the generated body. Fia is the
-first consumer; other specs use the existing procedural head unchanged.
+Use the generated neck joint and a uniform scale to place the authored
+silhouette and facial landmarks.
 """
 from __future__ import annotations
 
@@ -12,12 +11,11 @@ from functools import lru_cache
 from xml.etree import ElementTree as ET
 import re
 
-from ..authoring import fia_head_art as art
-from . import face
-from .drawkit import Part
-from .svgout import SvgFragment
+from ...chargen import face
+from ...chargen.drawkit import Part
+from ...chargen.svgout import SvgFragment
+from . import _fia_head_art as art
 
-LOOKS = {"fia": "normal", "fia_touched": "touched", "fia_void": "void"}
 NS = "{http://www.w3.org/2000/svg}"
 # The original study's lower neck anchor is at (185,284). In the body rig,
 # the head rotates at the upper neck, just inside the jaw instead. No
@@ -26,11 +24,6 @@ HEAD_ANCHOR = (185.0, 230.0)
 HEAD_ART_HEIGHT = 154.0  # art crown-to-chin; uniform scale, not a view warp
 TAIL_ROOT = {"front": (180, 77), "front_3q": (160, 89), "side": (160, 88),
              "back_3q": (190, 86), "back": (185, 86)}
-
-
-def head_art_for(spec):
-    """Resolve the authored head associated with the selected character art."""
-    return fia_head_parts if spec.overlay in LOOKS else None
 
 
 @lru_cache(maxsize=32)
@@ -167,8 +160,8 @@ def _mouth(layers, view, p, expr, neutral):
     return ET.fromstring(f'<g xmlns="http://www.w3.org/2000/svg">{d.fragment()}</g>')
 
 
-def fia_head_parts(fig, view, canvas, parts, joints):
-    look = LOOKS[fig.spec.overlay]
+def fia_head_parts(ctx, parts, joints, *, look):
+    fig, view, canvas = ctx.fig, ctx.view, ctx.cv
     p = art.LOOKS[look]
     defs, layers = _source(look, view.key, view.mirrored)
     neck = joints['neck']; ax, ay = canvas.xy(neck)

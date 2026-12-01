@@ -80,13 +80,14 @@ def test_secondary_rest_compensation_without_limb_driver():
 
 
 def test_fia_coat_attachments_are_shared_and_independent_of_legs(tmp_path):
-    from ambition_sprite2d_renderer.targets.characters.fia import load_spec, fia_clips
+    from ambition_sprite2d_renderer.targets.characters.fia import load_spec, fia_clips, using_art
 
     view = VIEW_BY_KEY['side']
     docs = []
     for look in ('fia', 'fia_touched', 'fia_void'):
         spec = load_spec(look)
-        fig, views = draw_views(spec, [view])
+        with using_art(look):
+            fig, views = draw_views(spec, [view])
         doc = view_document(spec, fig, views[0], tmp_path/'probe.svg', tmp_path)
         docs.append(doc)
         bones = {b['name']: b for b in doc['bones']}

@@ -15,9 +15,9 @@ conversation).
   generator's: fingerless gloves, baggy trousers into chunky boots, a duster
   whose skirt flares. The void's look is the chargen family ``void`` (white
   ink on black).
-* The independently authored head (``authoring/fia_head_art.py``) supplies
+* The independently authored head (``_fia_head_art.py``) supplies
   her face, hair, red cloth headwrap, freckles and expressions in all views.
-  ``chargen/custom_head.py`` places that art on the existing head and ponytail
+  ``_fia_head.py`` places that art on the existing head and ponytail
   bones. Her body overlays (``scripts/draw_fia_overlays.py``) supply the belt,
   pouch, wrench, rolled sleeves and articulated coat. The touched look adds
   black forearms and a white hair lock; the Void look keeps the same head
@@ -56,6 +56,8 @@ import json
 import math
 import re
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -65,23 +67,32 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from ...authoring import rigdoc
 from ...authoring.part_hierarchy import rig_track_parents
 from ...authoring.secondary_motion import lagged_rotation_track
+from ...chargen import extras
 from ...chargen.motion import library_clips
 from ...chargen.overlay import path_of as overlay_path
 from ...chargen.face import expression_profile_path
 from ...chargen.rig import CharacterFiles, write_character
 from ...chargen.sheets import MIRRORED_ROW, PUBLISH_ROWS, RiggedCharacter, actor_metadata, write_idle_canonical
 from ...chargen.spec import CharacterSpec, complete
+from ._fia_head import fia_head_parts
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "characters" / "fia"
 
-#: The looks: target -> (spec file, catalog id, the look its transform row
-#: changes from).
-LOOKS: Dict[str, Tuple[str, str, str]] = {
-    "fia": ("fia.chargen.yaml", "npc_fia", "fia_void"),
-    "fia_touched": ("fia_touched.chargen.yaml", "npc_fia_touched", "fia"),
-    "fia_void": ("fia_void.chargen.yaml", "npc_fia_void", "fia_touched"),
+
+@dataclass(frozen=True)
+class FiaLook:
+    spec_file: str
+    character_id: str
+    display_name: str
+    transform_from: str
+    head: str
+
+
+LOOKS = {
+    "fia": FiaLook("fia.chargen.yaml", "npc_fia", "Fia", "fia_void", "normal"),
+    "fia_touched": FiaLook("fia_touched.chargen.yaml", "npc_fia_touched", "Fia (touched)", "fia", "touched"),
+    "fia_void": FiaLook("fia_void.chargen.yaml", "npc_fia_void", "Fia (void)", "fia_touched", "void"),
 }
-NAMES = {"fia": "Fia", "fia_touched": "Fia (touched)", "fia_void": "Fia (void)"}
 
 #: The body regions in the order the void takes them; it gives them back in
 #: the reverse order.
@@ -109,7 +120,12 @@ SOURCE_PREFIX = "src-"
 
 
 def load_spec(target: str) -> CharacterSpec:
-    return complete(yaml.safe_load((DATA / LOOKS[target][0]).read_text(encoding="utf8")))
+    return complete(yaml.safe_load((DATA / LOOKS[target].spec_file).read_text(encoding="utf8")))
+
+
+def using_art(target: str):
+    """Use the head art for this Fia look when drawing its body."""
+    return extras.using(head=partial(fia_head_parts, look=LOOKS[target].head))
 
 
 def region_of(part: str) -> str:
@@ -425,12 +441,12 @@ class FiaSheet(RiggedCharacter):
 
 def _metadata(target: str) -> dict:
     spec = load_spec(target)
-    character_id = LOOKS[target][1]
-    meta = actor_metadata(spec, character_id=character_id, description=DESCRIPTIONS[target])
-    meta["actor"]["display_name"] = NAMES[target]
+    look = LOOKS[target]
+    meta = actor_metadata(spec, character_id=look.character_id, description=DESCRIPTIONS[target])
+    meta["actor"]["display_name"] = look.display_name
     meta["body"]["traits"] = ["humanoid", "story", "generated"] + (["void"] if target != "fia" else [])
     meta["tags"] = meta["body"]["traits"] + ["svg_rigged"]
-    meta["visual"]["canonical_source"] = f"ambition_sprite2d_renderer/data/characters/fia/{LOOKS[target][0]}"
+    meta["visual"]["canonical_source"] = f"ambition_sprite2d_renderer/data/characters/fia/{look.spec_file}"
     meta["animation_bindings"]["ability.transform"] = {"animation": "transform", "events": []}
     return meta
 
@@ -497,13 +513,14 @@ def _rigs(target: str, out_dir: Path) -> CharacterFiles:
     key = (target, str(out_dir))
     files = _RIGS.get(key)
     if files is None or not all(p.is_file() for p in (*files.rigs.values(), *files.mirrored_rigs.values())):
-        files = write_character(load_spec(target), out_dir, clips=fia_clips, rows=PUBLISH_ROWS)
+        with using_art(target):
+            files = write_character(load_spec(target), out_dir, clips=fia_clips, rows=PUBLISH_ROWS)
         _RIGS[key] = files
     return files
 
 
 def _make_sheet(target: str, out_dir: Path) -> FiaSheet:
-    other = LOOKS[target][2]
+    other = LOOKS[target].transform_from
     files = _rigs(target, out_dir)
     source = _rigs(other, out_dir / f"_{other}_rigs")
     transform_rig = hybrid_rig(source.rigs[TRANSFORM_VIEW], files.rigs[TRANSFORM_VIEW],
@@ -548,12 +565,16 @@ def _make(target: str):
 
     def render_canonical(out_dir: str | Path, **opts) -> Path:
         del opts
-        return write_idle_canonical(target, load_spec(target), Path(out_dir), clips=fia_clips)
+        with using_art(target):
+            return write_idle_canonical(target, load_spec(target), Path(out_dir), clips=fia_clips)
 
     return {"render": render, "render_canonical": render_canonical, "actor_metadata": lambda: _metadata(target),
-            "data": [DATA / LOOKS[t][0] for t in LOOKS] + [overlay_path(t) for t in LOOKS] + [expression_profile_path("fia"), Path(__file__).resolve().parents[2] / "authoring/fia_head_art.py", Path(__file__).resolve().parents[2] / "chargen/custom_head.py"]}
+            "data": [DATA / look.spec_file for look in LOOKS.values()] + [overlay_path(t) for t in LOOKS]
+            + [expression_profile_path("fia"), Path(__file__).with_name("_fia_head_art.py"),
+               Path(__file__).with_name("_fia_head.py")]}
 
 
 TARGETS = {target: _make(target) for target in LOOKS}
 
-__all__ = ["LOOKS", "REGIONS", "TARGETS", "TRANSFORM_FRAMES", "FiaSheet", "hybrid_rig", "load_spec", "region_of", "stage_features"]
+__all__ = ["LOOKS", "REGIONS", "TARGETS", "TRANSFORM_FRAMES", "FiaSheet", "hybrid_rig", "load_spec", "region_of", "stage_features",
+           "using_art"]

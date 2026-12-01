@@ -343,12 +343,10 @@ def draw_view(fig: Figure, view: View, canvas: Canvas) -> List[Part]:
 
 
 def _draw_view(fig: Figure, view: View, canvas: Canvas) -> List[Part]:
-    from . import headdraw, wear
+    from . import extras, headdraw, wear
     from .body import build
 
-    from .custom_head import head_art_for
-
-    authored_head = head_art_for(fig.spec)
+    authored_head = extras.head_parts()
     ctx = make_ctx(fig, view, canvas)
     zmap = zmap_for(view, ctx.plan["tucked"])
     parts: List[Part] = []
@@ -365,18 +363,16 @@ def _draw_view(fig: Figure, view: View, canvas: Canvas) -> List[Part]:
     if authored_head is None:
         slots = ("legwear", "top", "outer", "footwear", "hair", "hat")
     parts += _component_parts(ctx, zmap, slots)
-    # A target's own gear (``extras.using``): none unless a target asks.
-    from .extras import extra_parts
-
-    parts += extra_parts(ctx, zmap)
+    parts += extras.extra_parts(ctx, zmap)
     # Hand-drawn art over the parts (``spec.overlay``): none unless the spec
     # names one.
     from .overlay import apply as apply_overlay
 
-    parts = apply_overlay(fig, view, canvas, parts, view_joints(fig, view),
-                          skip_parts=frozenset({"head", "hair", "hair_back"}) if authored_head else frozenset())
+    joints = view_joints(fig, view)
+    parts = apply_overlay(fig, view, canvas, parts, joints,
+                          skip_parts=frozenset({"head", "hair", "hair_back"}) if authored_head is not None else frozenset())
     if authored_head is not None:
-        parts = authored_head(fig, view, canvas, parts, view_joints(fig, view))
+        parts = authored_head(ctx, parts, joints)
     for item in fig.spec.outfit.wardrobe:
         slot, _, kind = item.partition(":")
         alt_spec = _with_slot(fig.spec, slot, kind)

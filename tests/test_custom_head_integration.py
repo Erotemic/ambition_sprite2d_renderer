@@ -7,13 +7,11 @@ import re
 import pytest
 
 from ambition_sprite2d_renderer.authoring.rigdoc import visible_parts
-from ambition_sprite2d_renderer.chargen.custom_head import head_art_for
 from ambition_sprite2d_renderer.chargen.face import all_face_channel_names, face_channels
 from ambition_sprite2d_renderer.chargen.geometry import VIEW_BY_KEY
 from ambition_sprite2d_renderer.chargen.rig import draw_views, character_svg, view_document
-from ambition_sprite2d_renderer.chargen.spec import generate
 from ambition_sprite2d_renderer.chargen.svgout import SvgFragment
-from ambition_sprite2d_renderer.targets.characters.fia import REGIONS, fia_clips, hybrid_rig, load_spec, stage_features
+from ambition_sprite2d_renderer.targets.characters.fia import REGIONS, fia_clips, hybrid_rig, load_spec, stage_features, using_art
 
 
 def assert_refs(root):
@@ -30,8 +28,8 @@ def test_custom_head_keeps_face_channel_and_pivot_contract(tmp_path, view_key):
     bones = []
     for look in ('fia', 'fia_touched', 'fia_void'):
         spec = load_spec(look)
-        assert head_art_for(spec) is not None
-        fig, (dv,) = draw_views(spec, [view])
+        with using_art(look):
+            fig, (dv,) = draw_views(spec, [view])
         parts = {p.name: p for p in dv.parts}
         assert parts['hair_back'].attachment[0] == 'head'
         assert parts['hair_back'].bone == 'ponytail'
@@ -46,7 +44,8 @@ def test_custom_head_keeps_face_channel_and_pivot_contract(tmp_path, view_key):
         doc = view_document(spec, fig, dv, tmp_path/'probe.svg', tmp_path)
         bones.append(doc['bones'])
     assert bones[0] == bones[1] == bones[2]
-    assert head_art_for(generate('average_female', 1)) is None
+    _, (plain,) = draw_views(spec, [view])
+    assert not any(p.name == 'hair_tie' for p in plain.parts)
 
 
 @pytest.mark.parametrize('view_key', ['front_3q', 'side'])
@@ -56,9 +55,11 @@ def test_custom_head_hybrid_scopes_clip_refs(tmp_path, view_key):
     for look in ('fia_touched','fia_void'):
         spec = load_spec(look)
         v = replace(view, mirrored=True)
-        fig, (dv,) = draw_views(spec, [v])
         svg = tmp_path/f'{look}.svg'
-        svg.write_text(character_svg(spec, [v], state=face_channels('happy','a')))
+        with using_art(look):
+            fig, drawn = draw_views(spec, [v])
+            svg.write_text(character_svg(spec, state=face_channels('happy','a'), drawn=(fig, drawn)))
+        dv, = drawn
         assert_refs(ET.parse(svg).getroot())
         doc = view_document(spec, fig, dv, svg, tmp_path)
         doc['clips'] = fia_clips(fig,v,doc,names=['idle'])

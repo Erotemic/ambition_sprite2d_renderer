@@ -7,7 +7,7 @@ is changed.
 
 ## Art source and review
 
-`ambition_sprite2d_renderer/authoring/fia_head_art.py` contains the authored
+`ambition_sprite2d_renderer/targets/characters/_fia_head_art.py` contains the authored
 Bezier curves, palettes, and independent directional contours. It depends only
 on the Python standard library. The original script entry point remains:
 
@@ -26,10 +26,12 @@ diamonds or cheek bandage.
 
 ## Composition into the body rig
 
-`chargen/custom_head.py` selects the bespoke head for Fia's three overlay
-names. It replaces the generated skull, face, and hair before publication.
-The old head groups in the body overlay are ignored (retained for backwards
-compatibility); all body overlay groups continue to apply.
+The Fia target selects the head for each look. It uses the same selection
+for its still, its sheet, and its source and destination transformation rigs.
+`_fia_head.py` supplies the skull, face, and hair through `extras.using(head=...)`.
+The body overlay supplies the other groups. Use `fia.using_art(target)` to
+draw views of an edited spec with the target's head. A spec-only preview uses
+the generated head and the SVG overlay.
 
 The artist's 380 x 320 head space uses the upper neck attachment `(185, 230)`
 and a common crown-to-chin reference height of 154 art units. The authored

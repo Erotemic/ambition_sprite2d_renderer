@@ -76,8 +76,10 @@ sheet builder paints only the canonical sample for this request.
 For a chargen target with idle as its first row, use
 `chargen.sheets.write_idle_canonical`. It prepares one idle rig and
 saves the same transparent still as the sheet builder's still request.
-Fia supplies her clip authoring function. Townsfolk use their gear,
-grip, and frame padding from the resident recipe. These targets use
+Fia supplies her clip authoring function and uses
+`chargen.extras.using(head=...)` to supply the head from the target's
+look. Use the same art scope for SVG, rig, and still preparation.
+Townsfolk use their gear, grip, and frame padding from the resident recipe. These targets use
 NumPy for hand geometry and resvg for SVG rasterization. Townsfolk
 recipes also use PyYAML.
 

@@ -20,7 +20,7 @@ interfaces below are descriptive, not new APIs to create on sight.
 | Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Hedge Fund and Naga share cubic path sampling for strokes. Both Gallus looks and the Supreme Leader share an outlined pen and a Catmull–Rom spline. Card Shark and Loan Shark share shark anatomy. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. | Review remaining drawing helpers by stroke geometry and alpha composition. |
 | Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark, Lampy Rider, and the Train Robber train and robot record their graphs from paint. Roo and Cactus Cat publish their attachment graphs. Fia uses the same hierarchy for the tracks from her rig views and forms. | Review the remaining pirate limb and weapon bindings when those tracks change. |
 | Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Fia and Paul Diracula use the same lagged rotation response. Roo uses parent-relative placement for his authored coat sway. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. | Check other authored actions when equipment attachment and body motion need separate sampling. |
-| Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. Fia and the 285 current townsfolk recipes need one rig view for a cold idle still. Alice v2 prepares only the clip views named by the portrait poses. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check other named products when a profile finds unused views or another full preparation step. |
+| Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. Fia and the 285 current townsfolk recipes need one rig view for a cold idle still. Fia selects its head in the target recipe. Alice v2 prepares only the clip views named by the portrait poses. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Use the family sheet recipe for exact Fia and Alice poses in Studio. Check other named products when a profile finds unused views or another full preparation step. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
 | Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks share a target and motion. Fia's three forms share a body and keep their catalog identities. Both Gallus looks share the limb model and common choreography. These looks have renderable references. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
 
@@ -132,6 +132,13 @@ stills render from `957d29d`. They are 1–2 pixels wider than the current
 stills at the same height. The bespoke artwork first appears at `5750934`.
 That revision requests a torso loft option that the geometry supplies in
 `957d29d`.
+
+The Fia recipe selects the head for the idle still, the sheet, and both
+ends of each transformation. It uses the same art scope that Alice and
+townsfolk use for gear. A plain chargen draw loads no character target.
+All 162 publication files match. The three bundles pass the deep check
+and are reused. All three maintained stills match their former hashes
+and retain their reference commits.
 
 Paul Diracula v2 uses the same lagged rotation response on the cape
 during slash recovery. It adds a bounded correction to the authored
@@ -813,7 +820,15 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
 4. **Preview.** Investigate a named target when a still invokes a full
    clip, another family, or an unused backend. Exit when a cold request
    renders the selected frame, produces the same pose and anchors, and
-   runs with its documented dependencies. The pirate SVG comparison
+   runs with its documented dependencies. For the Studio route, check a
+   Fia transformation sample and an Alice equipment or effect sample
+   against their source sheets. Verify that an edit to a selected input
+   updates the result. Each Fia build writes ten rigs with 114 clip-view
+   entries for the previous look. The transformation uses its art from
+   two rigs and takes the motion from the destination look. Measure this
+   preparation before changing it. Exit when the transformation uses
+   the two selected art views and keeps its published frames and links.
+   The pirate SVG comparison
    reads part and baked products. Compare old human and current
    wallaroo references with the same tool during lineage work.
 5. **Performance.** Name the affected target and cost from a profile.
