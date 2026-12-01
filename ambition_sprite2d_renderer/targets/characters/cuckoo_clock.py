@@ -9,8 +9,13 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from ._clockwork_enemy_art import (Canvas, INK, add, sub, mul, rot, unit, perp,
-                                  polar, mix, track, phase, anchored_death, actor)
+from ...authoring.common_draw import (
+    Canvas, DEFAULT_VECTOR_INK as INK, align_opaque_bottom as anchored_death,
+)
+from ...authoring.rig import (
+    add, sub, mul, rotate_point as rot, unit, perp, vec as polar, lerp_tuple as mix, smooth_track as track, frame_phase as phase,
+)
+from ._clockwork_enemy_art import actor
 
 TARGET_NAME='cuckoo_clock'
 FRAME_SIZE=(368,288)

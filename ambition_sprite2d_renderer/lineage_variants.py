@@ -46,10 +46,14 @@ def source_target(source: dict, targets: dict | None = None, root: Path = ROOT):
     if source['kind'] == 'target':
         try:
             registry = _registered_targets() if targets is None else targets
-            return registry[source['name']]
+            target = registry[source['name']]
         except KeyError:
             raise ValueError('Current target is not registered: ' + source['name']) from None
+        target.canonical_stem(source.get('look'))
+        return target
     if source['kind'] == 'config':
+        if 'look' in source:
+            raise ValueError('A canonical look needs a registered target')
         path = root / source['path']
         if not path.is_file() or not path.resolve().is_relative_to(root.resolve()):
             raise ValueError('Maintained config is not in the authoring package: ' + source['path'])
@@ -64,7 +68,7 @@ def render(key: str, row: dict, out: Path) -> dict:
         destination = out / key
         destination.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix='lineage-', dir=out) as scratch:
-            source = _canonical_image(target, Path(scratch))
+            source = _canonical_image(target, Path(scratch), look=row['source'].get('look'))
             image, _ = _install_still(source, destination)
         result.update(state='ready', target=target.name, image=str(image.resolve()))
     except Exception as error:
@@ -72,12 +76,11 @@ def render(key: str, row: dict, out: Path) -> dict:
     return result
 
 
-def _canonical_image(target, out: Path) -> Path:
+def _canonical_image(target, out: Path, *, look: str | None = None) -> Path:
     from .authoring.canonical import draw_canonical_of
-    from .authoring.sheet_build import canonical_render_only
 
-    with canonical_render_only():
-        return draw_canonical_of(target, out)
+    options = {} if look is None else {'look': look}
+    return draw_canonical_of(target, out, **options)
 
 
 def _install_still(source: Path, destination: Path) -> tuple[Path, str]:
@@ -98,7 +101,7 @@ def _worker(spec: dict) -> int:
     root, work = Path(spec["root"]), Path(spec["work"])
     read_record.start(root, [work])
     target = read_record._one_target(spec["target"])
-    image = _canonical_image(target, work)
+    image = _canonical_image(target, work, look=spec["target"].get("look"))
     reads = [Path(path).relative_to(root).as_posix() for path in read_record.recorded()]
     value = {"image": image.name, "target": target.name, "reads": reads,
              "directories": read_record.directories(), "absent": read_record.absent()}
@@ -174,7 +177,11 @@ def _resolve_routes(book, keys, root):
     routes, failures = {}, {}
     for key in keys:
         try:
-            routes[key] = target_spec(source_target(book[key]["source"]), Path(), root)
+            source = book[key]["source"]
+            route = target_spec(source_target(source), Path(), root)
+            if source.get("look") is not None:
+                route["look"] = source["look"]
+            routes[key] = route
         except (ValueError, OSError) as error:
             failures[key] = dict(book[key], id=key, state="failed", failure=str(error))
     return routes, failures

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
+from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument, eval_expr
 from ambition_sprite2d_renderer.authoring.surface_gait import (
     ContactCache, Gait, Leg, SurfaceContact, SurfacePose,
 )
@@ -154,6 +154,17 @@ def test_baked_expression_matches_python_sampler():
             expected_y = leg.rest_tip[1] - leg.tarsus_length*math.sin(a) - lift
             assert values[f"{prefix}_x"] == pytest.approx(expected_x, abs=2e-6)
             assert values[f"{prefix}_y"] == pytest.approx(expected_y, abs=2e-6)
+
+
+@pytest.mark.parametrize("stance", [0.5, 0.55])
+def test_wildlife_swing_matches_planar_expression(stance):
+    gait = Gait(stride=22.0, stance=stance, lift=8.0, swing="cosine")
+    offset = 0.25
+    x_expr, lift_expr = gait.expressions(offset)
+    phase = stance + (1.0 - stance) / 4.0 - offset
+    expected = (-11.0 / math.sqrt(2.0), 8.0 / math.sqrt(2.0))
+    assert gait.foot_offset(phase, offset) == pytest.approx(expected)
+    assert (eval_expr(x_expr, phase), eval_expr(lift_expr, phase)) == pytest.approx(expected)
 
 
 def test_cached_landings_need_probes_only_when_legs_step():

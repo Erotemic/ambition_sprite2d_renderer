@@ -68,7 +68,7 @@ UPPER, LOWER = 28.0, 32.0
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
     cyc = math.tau * t
-    f = H.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
+    f = K.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
 
     # The pose. `dx`/`dy` move the body; `tilt` turns it (degrees, + is
     # nose down); `pitch` turns the head and neck (+ is nose down); `gait`

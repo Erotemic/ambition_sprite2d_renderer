@@ -40,6 +40,31 @@ def test_selection_names_a_lineage_or_a_specific_variant():
         variants.select(book, ['unknown'])
 
 
+def test_a_named_look_uses_a_distinct_canonical_still(tmp_path):
+    from ambition_sprite2d_renderer.authoring.canonical import draw_canonical_of
+    from ambition_sprite2d_renderer.registry.discovery import Target
+
+    def render(out, **opts):
+        raise AssertionError('A look request must use the single-frame hook')
+
+    def canonical(out, *, look=None):
+        name = 'dummy' if look is None else f'dummy.{look}'
+        path = out / f'{name}_canonical_transparent.png'
+        Image.new('RGBA', (2, 2), 'orange' if look is None else 'navy').save(path)
+        return path
+
+    target = Target.from_module(name='dummy', category='characters', module_path='fixture',
+                                render=render, sheet_files=(), render_canonical=canonical,
+                                canonical_looks=('early',))
+    regular = draw_canonical_of(target, tmp_path)
+    original = regular.read_bytes()
+    early = draw_canonical_of(target, tmp_path, look='early')
+    assert regular != early and early.read_bytes() != original
+    assert regular.read_bytes() == original
+    with pytest.raises(ValueError, match='unknown canonical look'):
+        draw_canonical_of(target, tmp_path, look='invalid')
+
+
 def test_retained_still_checks_inputs_and_preserves_current_reference(tmp_path):
     key = 'one.old'
     config = tmp_path / 'art' / 'look.yaml'

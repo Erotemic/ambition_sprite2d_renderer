@@ -12,7 +12,9 @@ from pathlib import Path
 from ...authoring.sheet_build import build_sheet
 from ...core.draw import rotate_transparent_sprite
 from ...core.measure import body_metrics_for_box
-from ._clockwork_enemy_art import Canvas, add, bezier, mix, mul, perp, rot, sub, unit
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import add, lerp_tuple as mix, mul, perp, rotate_point as rot, sub, unit
+from ...core.curves import bezier
 
 TARGET_NAME = "exercise_reader"
 FRAME_SIZE = (224, 208)

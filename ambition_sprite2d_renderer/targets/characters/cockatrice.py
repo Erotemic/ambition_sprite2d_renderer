@@ -8,10 +8,11 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from ._clockwork_enemy_art import (
-    Canvas, add, sub, mul, mix, rot, unit, perp, bezier, phase, track,
-    anchored_death,
+from ...authoring.common_draw import Canvas, align_opaque_bottom as anchored_death
+from ...authoring.rig import (
+    add, sub, mul, lerp_tuple as mix, rotate_point as rot, unit, perp, frame_phase as phase, smooth_track as track,
 )
+from ...core.curves import bezier
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 

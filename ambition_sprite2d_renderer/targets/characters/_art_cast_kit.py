@@ -28,6 +28,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
+from ...authoring.rig import frame_phase as phase
 from ...authoring.sheet_build import build_sheet
 
 RGBA = Tuple[int, int, int, int]
@@ -100,12 +101,6 @@ def grow(points: Sequence[Point], d: float) -> List[Point]:
         r = math.hypot(dx, dy) or 1.0
         out.append((x + dx / r * d, y + dy / r * d))
     return out
-
-
-def phase(anim_frame: int, frames: int, loop: bool) -> float:
-    """0..1 through a row: a loop does not reach 1 (its last frame leads to
-    the first); a row that plays once ends on 1."""
-    return anim_frame / float(frames) if loop else anim_frame / float(max(1, frames - 1))
 
 
 class Frame:
@@ -189,6 +184,43 @@ class Frame:
             a = out.getchannel("A").point(lambda v: int(v * max(0.0, fade)))
             out.putalpha(a)
         return out.resize(self.size, Image.Resampling.LANCZOS)
+
+
+class ScaledFrame(Frame):
+    """Draw the body, lines, and glow at one scale about a frame point."""
+
+    def __init__(self, size: Tuple[int, int], scale: float, pivot: Point) -> None:
+        super().__init__(size)
+        self.scale, self.pivot = scale, pivot
+
+    def at(self, x: float, y: float) -> Point:
+        """Convert a drawing point to the published frame."""
+        px, py = self.pivot
+        return px + (x - px) * self.scale, py + (y - py) * self.scale
+
+    def _w(self, points):
+        return super()._w(self.at(x, y) for x, y in points)
+
+    def ellipse(self, cx, cy, rx, ry, fill, body=True):
+        x, y = self.at(cx, cy)
+        super().ellipse(x, y, rx * self.scale, ry * self.scale, fill, body)
+
+    def dot(self, cx, cy, r, fill=INK):
+        x, y = self.at(cx, cy)
+        super().dot(x, y, r * self.scale, fill)
+
+    def glow(self, cx, cy, r, fill):
+        x, y = self.at(cx, cy)
+        super().glow(x, y, r * self.scale, fill)
+
+    def limb(self, points, width, fill, body=True):
+        super().limb(points, width * self.scale, fill, body)
+
+    def ink(self, points, width=1.2, fill=INK):
+        super().ink(points, width * self.scale, fill)
+
+    def glow_line(self, points, width, fill):
+        super().glow_line(points, width * self.scale, fill)
 
 
 def render_target(target: str, rows, render_frame, frame_size, actor_metadata, out_dir, **opts) -> List[Path]:

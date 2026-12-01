@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 import math
 from ._woodland_parts import (ImpScene, INK, GOLD, GOLD_L, LEATHER, LEATHER_L, LEATHER_D,
     add, sub, rot, mix, track, phase, local, limb, hoof, hand, turn_frame, metadata, publish, finish)
-from ._magic_character_art import bezier
+from ...core.curves import bezier
 from ...authoring.surface_gait import Gait
 
 FRAME_SIZE=(400,320)

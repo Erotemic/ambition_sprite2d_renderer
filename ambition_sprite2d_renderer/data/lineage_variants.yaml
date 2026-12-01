@@ -1,5 +1,23 @@
 # Maintained render sources. References identify comparison art only.
 variants:
+  pirate_admiral.roo_badely:
+    lineage: pirate_admiral
+    label: Roo Badely, the wallaroo admiral
+    source:
+      kind: target
+      name: pirate_admiral
+    reference:
+      commit: 0b1f9227826b
+  pirate_admiral.human:
+    lineage: pirate_admiral
+    label: Human pirate admiral
+    source:
+      kind: target
+      name: pirate_admiral
+      look: human
+    reference:
+      commit: ffb6038e7615
+    review: Use the current pirate rig and motion with the human costume and palette.
   alice.alice:
     lineage: alice
     label: 'A rig: props, effects, faces are pieces'

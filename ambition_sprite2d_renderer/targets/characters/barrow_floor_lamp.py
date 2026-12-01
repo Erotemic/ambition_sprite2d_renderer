@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 from types import SimpleNamespace
 
-from ._part_scene import PartScene
+from ...authoring.part_scene import PartScene
 from ._appliance_art import projection, draw_power_cord
 from ._lamp_art import draw_pleated_shade, TableShadePen, AMBER, KING_INK, GOLD, GOLD_DARK, GOLD_HI
 from .barrow_table_lamp import ring, chain_art

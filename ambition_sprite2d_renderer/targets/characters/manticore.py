@@ -5,7 +5,10 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
-from ._magic_character_art import add, sub, mul, mix, rot, bezier, phase, track
+from ...authoring.rig import (
+    add, sub, mul, lerp_tuple as mix, rotate_point as rot, frame_phase as phase, smooth_track as track,
+)
+from ...core.curves import bezier
 from ._imp_parts import ImpScene, bone, turn_frame, quant
 from ...authoring.sheet_build import build_sheet
 from ...authoring.part_flipbook import publish_rig_flipbook

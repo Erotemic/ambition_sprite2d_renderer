@@ -29,6 +29,8 @@ import random
 from pathlib import Path
 from typing import List, Tuple
 
+from ...authoring.surface_gait import Gait
+
 from . import _art_cast_kit as K
 from . import _history_americas_kit as A
 from . import _stage_kit as S
@@ -36,6 +38,7 @@ from . import _stage_kit as S
 TARGET_NAME = "moa"
 FRAME_SIZE = (352, 320)
 ROWS = K.ENEMY_ROWS
+WALK = Gait(30.0, 0.55, 12.0, swing="cosine")
 GROUND = 314.0
 #: The bird is drawn in small units and made this much larger about `PIVOT`.
 SIZE = 1.7
@@ -116,7 +119,7 @@ def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
     cyc = math.tau * t
     rng = random.Random(f"moa:{anim}:{i}")
-    f = A.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
+    f = K.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
 
     # The pose. `dx`/`dy` move the body; `lean` turns it (degrees, + is
     # nose down); `neck_lean` turns the neck forward (+) or back (-);
@@ -183,9 +186,9 @@ def _render_frame(anim: str, i: int, n: int):
         thigh = PLUME if near else PLUME_SHADE
         fx, fy = hip[0] + (4.0 if near else -3.0), GROUND - 6.0
         if walk is not None:
-            gx, gy = A.gait(ph, 30.0, 12.0)
+            gx, walk_lift = WALK.foot_offset(ph)
             fx += gx
-            fy += gy
+            fy -= walk_lift
         if near and chamber > kick:
             # The leg drawn up: the foot comes up under the chest.
             fx, fy = hip[0] + 12.0 * chamber, hip[1] + 26.0 - 12.0 * chamber

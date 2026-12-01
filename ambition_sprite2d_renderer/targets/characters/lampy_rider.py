@@ -11,18 +11,17 @@ local rasters are published through the existing part-first scene path.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 from pathlib import Path
 import sys
 
-from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
 from ...core.measure import body_metrics_for_box
-from ._magic_character_art import curve, phase, smooth
-from ._part_scene import PartScene
+from ...authoring.common_draw import draw_curve as curve
+from ...authoring.rig import frame_phase as phase, smoothstep as smooth
+from ...authoring.part_scene import PartScene
 
 TARGET_NAME = 'lampy_rider'
 FRAME_SIZE = (320, 264)
@@ -98,11 +97,22 @@ class Pose:
     slump: float = 0.
 
 
-def pose(row, i, n):
+def lantern_glow(row, i, n):
+    """Sample the lantern's color state. This channel uses held values."""
+    if row == 'idle':
+        return phase(i, n, loop=True) < (n - 1) / n
+    if row in ('hit', 'death_idle'):
+        return False
+    if row == 'death':
+        return smooth(phase(i, n, loop=False)) < .65
+    return True
+
+
+def body_pose(row, i, n):
     t = phase(i, n, row in LOOPS)
     q = math.tau*t
     if row == 'idle':
-        return Pose(bob=1.3*math.sin(q), blink=i == n-2, glow=i != n-1)
+        return Pose(bob=1.3*math.sin(q), blink=i == n-2)
     if row in ('walk', 'run'):
         return Pose(bob=-2.8*abs(math.sin(q)), stride=1., time=t, fast=row == 'run', wave=math.sin(q))
     if row == 'talk':
@@ -111,14 +121,14 @@ def pose(row, i, n):
         return Pose(gesture=math.sin(math.pi*t), mouth=i%2 == 1)
     if row in ('fly', 'jump', 'fall'):
         opening = 1. if row == 'fly' else .25+.75*math.sin(math.pi*t)
-        return Pose(bob=2*math.sin(q), air=1., wing=opening, wave=math.cos(q*2), glow=True)
+        return Pose(bob=2*math.sin(q), air=1., wing=opening, wave=math.cos(q*2))
     if row == 'notice':
         return Pose(bob=-4*math.sin(math.pi*t), gesture=.3, wave=.5)
     if row == 'hit':
-        return Pose(bob=5*math.sin(math.pi*t), blink=True, glow=False, wave=-.5)
+        return Pose(bob=5*math.sin(math.pi*t), blink=True, wave=-.5)
     if row in ('death', 'death_idle'):
         k = 1. if row == 'death_idle' else smooth(t)
-        return Pose(bob=45*k, slump=k, blink=k>.3, glow=k<.65)
+        return Pose(bob=45*k, slump=k, blink=k>.3)
     return Pose()
 
 
@@ -136,11 +146,11 @@ def angle(a, b):
     return math.degrees(math.atan2(b[1]-a[1], b[0]-a[0]))-90
 
 
-def part_link(c, name, a, b, width, far=False):
+def part_link(c, name, a, b, width, far, *, parent):
     """A rigid articulated link, with longitudinal scale for foreshortening."""
     palette = (DARK, SHELL) if far else (SHELL, LITE)
     length = max(.1, math.dist(a, b))
-    with c.part(name, key=('link', width, far), at=a, degrees=angle(a,b), scale_y=length/30.):
+    with c.part(name, key=('link', width, far), at=a, degrees=angle(a,b), scale_y=length/30., parent=parent):
         c.disk((0,0), width*.82, DARK, INK, 1.2)
         curve(c, [(-width,1), (-width,9),(-width*.8,19),(-width*.55,29),
                   (-width*.2,33),(width*.4,33),(width*.6,29),
@@ -164,9 +174,9 @@ def arm(c, p, yaw, side, secondary, far, dy):
     joint, tip = two_bone_ik_points(root,target,*lengths,bend=-1.,extension_margin=.4)
     points = [project(yaw,(side*lateral,z_y[1],z_y[0])) for z_y in (root,joint,tip)]
     a,b,d=points
-    part_link(c,name+'_proximal',a,b,width,far)
-    part_link(c,name+'_distal',b,d,width*.75,far)
-    with c.part(name+'_hand',key=('hand',secondary,far),at=d,degrees=angle(b,d)):
+    part_link(c,name+'_proximal',a,b,width,far,parent='thorax')
+    part_link(c,name+'_distal',b,d,width*.75,far,parent=name+'_proximal')
+    with c.part(name+'_hand',key=('hand',secondary,far),at=d,degrees=angle(b,d),parent=name+'_distal'):
         s=.72 if secondary else 1.
         c.oval((0,2*s),5*s,6*s,SHELL if not far else DARK,INK,1.2)
         for x in (-3,0,3):
@@ -184,10 +194,10 @@ def leg(c,p,yaw,side,far,dy):
     joint,tip=two_bone_ik_points(root,target,37.,42.,bend=1.,extension_margin=.4)
     lateral=14.
     a,b,d=[project(yaw,(side*lateral,v[1],v[0])) for v in (root,joint,tip)]
-    part_link(c,name+'_thigh',a,b,6.,far)
-    part_link(c,name+'_shin',b,d,4.5,far)
+    part_link(c,name+'_thigh',a,b,6.,far,parent='thorax')
+    part_link(c,name+'_shin',b,d,4.5,far,parent=name+'_thigh')
     direction=math.sin(math.radians(yaw))
-    with c.part(name+'_foot',key=('foot',yaw,far),at=d):
+    with c.part(name+'_foot',key=('foot',yaw,far),at=d,parent=name+'_shin'):
         # Tarsal pads and a pair of short hooked claws, not human footwear.
         c.oval((3*direction,1.5),8,4.2,DARK,INK,1.2)
         c.line([(-2,1),(4*direction,3),(11*direction,3)],SHELL,3.)
@@ -199,7 +209,8 @@ def abdomen(c, yaw, p, dy):
     root=project(yaw,(0,139+dy,-16))
     tip=project(yaw,(0,197+dy,-47))
     w=17.+3.*abs(math.cos(math.radians(yaw)))
-    with c.part('abdomen',key=('abdomen',yaw,p.glow),at=root,degrees=angle(root,tip)):
+    c.attach('abdomen', 'thorax', offset=(-16*math.sin(math.radians(yaw)), 15.), degrees=angle(root,tip))
+    with c.part('abdomen',key=('abdomen',yaw,p.glow)):
         # Soft taper; the last two actual abdominal segments are the lantern.
         curve(c,[(0,-7),(-w,-7),(-w*1.18,13),(-w,31),
                  (-w*.9,49),(-w*.62,67),(0,69),
@@ -235,7 +246,7 @@ def wing(c,p,yaw,side,far,dy,case):
     if not case:
         extent*=max(.12,p.wing)
     name=f'{"elytron" if case else "wing"}_{side:+d}'
-    with c.part(name,key=('wing',case,far),at=a,degrees=angle(a,end),scale_y=extent/length):
+    with c.part(name,key=('wing',case,far),at=a,degrees=angle(a,end),scale_y=extent/length,parent='thorax'):
         if case:
             curve(c,[(0,-4),(-width,-3),(-width,12),(-width,26),
                      (-width,43),(-6,60),(0,64),
@@ -256,10 +267,9 @@ def wing(c,p,yaw,side,far,dy,case):
                 c.line([(1,y),(9,y+10),(12,y+18)],vein,.9)
 
 
-def chest(c,yaw,dy):
-    root=project(yaw,(0,124+dy,0))
+def chest(c,yaw):
     w=19+6*abs(math.cos(math.radians(yaw)))
-    with c.part('thorax',key=('thorax',yaw),at=root):
+    with c.part('thorax',key=('thorax',yaw)):
         curve(c,[(0,-22),(-w,-23),(-w-2,-7),(-w,9),
                  (-w*.8,23),(-w*.45,31),(0,31),
                  (w*.45,31),(w*.8,23),(w,9),
@@ -270,16 +280,16 @@ def chest(c,yaw,dy):
         c.line([(-w*.7,10),(-w*.42,18),(0,21),(w*.42,18),(w*.7,10)],LITE,1.5)
 
 
-def neckerchief(c, yaw, dy):
+def neckerchief(c, yaw):
     """A tied scarf draped on the front of the thorax, independent of its shell."""
     f=math.sin(math.radians(yaw)); co=math.cos(math.radians(yaw))
-    root=project(yaw,(0,112+dy,0))
+    c.attach('neckerchief', 'thorax', offset=(0., -12.))
     w=17+5*abs(co)
     front=12*f
     # Its wrap follows the neck; the triangle hangs off the chest in the
     # direction of the face, narrowing naturally in the profile views.
     a=12+7*abs(co)
-    with c.part('neckerchief',key=('neckerchief',yaw),at=root):
+    with c.part('neckerchief',key=('neckerchief',yaw)):
         curve(c,[(-w,-6),(-w*.75,-10),(-w*.35,-7),(0,-5),
                  (w*.35,-7),(w*.75,-10),(w,-6),
                  (w+2,-1),(w,4),(w*.70,7),
@@ -298,17 +308,17 @@ def neckerchief(c, yaw, dy):
         c.line([(knot-2,-2),(knot+2,-2)],SCARF_L,1.)
 
 
-def cowboy_hat(c,yaw,dy):
+def cowboy_hat(c,yaw):
     """Cattleman hat above the brows; the antennae emerge above the crown."""
-    f=math.sin(math.radians(yaw)); co=math.cos(math.radians(yaw))
-    center=project(yaw,(0,88+dy,6))
+    f=math.sin(math.radians(yaw))
+    c.attach('cowboy_hat', 'head')
     # Longer front-to-back in profile, with the lateral brim curl visible
     # in frontal and three-quarter views. No perspective side extrusion.
     w=33+5*abs(f)
     cw=17+3*abs(f)
     shift=3*f
     l,r=-w,w
-    with c.part('cowboy_hat',key=('cowboy_hat',yaw),at=center):
+    with c.part('cowboy_hat',key=('cowboy_hat',yaw)):
         curve(c,[(l,-22),(l-3,-25),(l-4,-30),(l,-30),
                  (l+9,-26),(l+12,-23),(-cw,-22),
                  (-cw*.1,-19),(cw*.4,-19),(cw,-23),
@@ -340,9 +350,10 @@ def cowboy_hat(c,yaw,dy):
 
 def head(c,yaw,p,dy):
     center=project(yaw,(0,88+dy,6))
+    c.bind('head', center, parent='thorax')
     f=math.sin(math.radians(yaw)); co=math.cos(math.radians(yaw))
     w=20+4*abs(co)
-    with c.part('head',key=('head',yaw,p.blink,p.mouth),at=center):
+    with c.part('head',key=('head',yaw,p.blink,p.mouth)):
         c.oval((0,0),w,24,DARK,INK,1.8)
         c.oval((-2*f,-8),w*.81,14,SHELL,None)
         # Compound eyes occupy the sides of the head, with a small cheek and
@@ -369,15 +380,17 @@ def head(c,yaw,p,dy):
         root=project(yaw,(s*10,70+dy,5))
         mid=project(yaw,(s*17,39+dy,-1+3*p.wave))
         tip=project(yaw,(s*24,26+dy,8+5*p.wave))
-        part_link(c,f'antenna_{s:+d}_base',root,mid,1.9,s==1)
-        part_link(c,f'antenna_{s:+d}_tip',mid,tip,1.35,s==1)
-        with c.part(f'antenna_{s:+d}_knob',key='antenna_tip',at=tip):
+        name = f'antenna_{s:+d}'
+        part_link(c,name+'_base',root,mid,1.9,s==1,parent='head')
+        part_link(c,name+'_tip',mid,tip,1.35,s==1,parent=name+'_base')
+        with c.part(name+'_knob',key='antenna_tip',at=tip,parent=name+'_tip'):
             c.oval((0,0),2.4,3.1,DARK,INK,.9)
 
 
 def render_pose(p,yaw):
     c=PartScene(sys.modules[__name__],subpixel=True)
     dy=p.bob-17*p.air
+    c.bind('thorax', project(yaw, (0,124+dy,0)))
     far,near=sorted((-1,1),key=lambda s:depth(yaw,s))
     # Back limbs and wings first; the illuminated abdomen is not concealed
     # behind an opaque jacket or a continuous full-length wing case.
@@ -391,11 +404,11 @@ def render_pose(p,yaw):
     wing(c,p,yaw,far,True,dy,True)
     wing(c,p,yaw,near,False,dy,True)
     leg(c,p,yaw,near,False,dy)
-    chest(c,yaw,dy)
+    chest(c,yaw)
     arm(c,p,yaw,near,True,False,dy)
-    neckerchief(c,yaw,dy)
+    neckerchief(c,yaw)
     head(c,yaw,p,dy)
-    cowboy_hat(c,yaw,dy)
+    cowboy_hat(c,yaw)
     arm(c,p,yaw,near,False,False,dy)
     return c.finish()
 
@@ -407,24 +420,14 @@ def render_frame(row,i,n):
         yaw=TURN_YAWS[n-1-i if mirrored else i]
     else:
         yaw=-YAW if mirrored else YAW
-    return render_pose(pose(base,i,n),yaw)
-
-
-TRACK_PARENTS={'head':'thorax','abdomen':'thorax',
-               'cowboy_hat':'head','neckerchief':'thorax'}
-for s in (-1,1):
-    for name in ('elytron','wing'):
-        TRACK_PARENTS[f'{name}_{s:+d}']='thorax'
-    a=f'antenna_{s:+d}'
-    TRACK_PARENTS.update({a+'_base':'head',a+'_tip':a+'_base',a+'_knob':a+'_tip'})
-    l=f'leg_{s:+d}'
-    TRACK_PARENTS.update({l+'_thigh':'thorax',l+'_shin':l+'_thigh',l+'_foot':l+'_shin'})
-    for kind in ('upper','middle'):
-        a=f'arm_{s:+d}_{kind}'
-        TRACK_PARENTS.update({a+'_proximal':'thorax',a+'_distal':a+'_proximal',a+'_hand':a+'_distal'})
+    pose = replace(body_pose(base,i,n), glow=lantern_glow(base,i,n))
+    return render_pose(pose,yaw)
 
 
 def render(out_dir,**opts):
+    from ...authoring.sheet_build import build_sheet
+    from ...authoring.part_flipbook import publish_rig_flipbook
+
     out_dir=Path(out_dir)
     out_dir.mkdir(parents=True,exist_ok=True)
     transform={}
@@ -432,11 +435,23 @@ def render(out_dir,**opts):
         out_dir=out_dir,frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
         body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),pose_bodies='authored',
         animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,parts=True,
-        frame_transform_out=transform,track_parents=TRACK_PARENTS,tween_rows=TWEENS)
+        frame_transform_out=transform,tween_rows=TWEENS)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,outputs,transform,out_dir,
-        tween_rows=TWEENS,track_parents=TRACK_PARENTS)
+        tween_rows=TWEENS)
     return [outputs[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent')
             if outputs.get(k)]+list(parts.values())
 
 
-TARGETS={TARGET_NAME:{'render':render,'actor_metadata':ACTOR_METADATA}}
+def render_canonical(out_dir, **opts):
+    from ...authoring.sheet_build import write_canonical
+
+    return write_canonical(TARGET_NAME, ROWS, render_frame, out_dir, auto_crop=False)
+
+
+TARGETS = {
+    TARGET_NAME: {
+        "render": render,
+        "render_canonical": render_canonical,
+        "actor_metadata": ACTOR_METADATA,
+    },
+}

@@ -10,7 +10,10 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from PIL import Image
 
-from ._clockwork_enemy_art import Canvas, add, mix, mul, phase, rot, sub, track, unit, perp
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import (
+    add, lerp_tuple as mix, mul, frame_phase as phase, rotate_point as rot, sub, smooth_track as track, unit, perp,
+)
 from . import _humanoid_bone_art as bones
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait

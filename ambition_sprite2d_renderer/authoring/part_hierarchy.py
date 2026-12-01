@@ -1,4 +1,4 @@
-"""Parent-relative interpolation of the published rigid part transforms.
+"""Frames for procedural attachments and published part interpolation.
 
 Keep the keyframes and their draw order. A parent transforms the child's
 pivot and angle, not its texture scale. A texture change is discrete. This
@@ -6,8 +6,30 @@ module mirrors the runtime's ``rigged::hierarchy`` interpolation rule.
 """
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 import math
+
+from .rig import Point, add, rotate_point
+
+
+@dataclass(frozen=True)
+class PartPlacement:
+    """A named paint frame in world pixels and clockwise screen degrees."""
+
+    name: str
+    at: Point
+    degrees: float = 0.
+    parent: str | None = None
+
+    def attach(self, name: str, *, offset: Point = (0., 0.), degrees: float | None = None) -> PartPlacement:
+        """Place a child with an offset and angle in this frame."""
+        at = self.at if offset == (0., 0.) else add(self.at, rotate_point(offset, self.degrees))
+        angle = self.degrees if degrees is None else self.degrees + degrees
+        return PartPlacement(name, at, angle, self.name)
+
+    def scope(self, draw):
+        """Open a local paint scope with this position, angle and parent."""
+        return draw.part(self.name, self.at, self.degrees, parent=self.parent)
 
 
 def rig_track_parents(documents):

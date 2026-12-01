@@ -1,0 +1,129 @@
+# Shared authoring primitives
+
+Use `authoring.rig` for screen geometry, easing, scalar keys and limb
+solves. Angles are clockwise degrees in an x-right, y-down frame.
+`two_bone_ik_points` returns the elbow or knee and the reachable tip.
+The tip equals the target when it is within reach. Attach artwork to
+the returned tip. Use `two_bone_knee` for a side-view
+pose that keeps a separately authored ankle.
+Use `frame_phase` to get the sample time for a loop or one-shot row.
+
+Use `authoring.surface_gait.Gait` for a foot cycle. Set the stride,
+stance fraction, and lift in the character or family. `foot_offset`
+returns the horizontal displacement and the positive lift. Subtract the
+lift from the ground y-coordinate for an upright character. Use
+`swing="cosine"` for the wildlife swing with sine lift. The default uses
+a cubic sweep and squared sine lift.
+
+Use `core.curves.bezier` for cubic samples. Use `authoring.common_draw`
+for `Canvas`, `draw_curve`, and `draw_star`. Keep materials, local
+shapes, and the values of keyed channels in the character or family.
+Pass `oval_samples` to `Canvas` when the art needs a specific oval resolution.
+For a tube with side strokes, pass each stroke's offset and width to
+`Canvas.tube`.
+Cheaper still rendering uses the same art and poses as publication.
+Use `targets.characters._art_cast_kit.ScaledFrame` to scale geometry
+and stroke widths for a silhouette-based frame. Put its pivot on the
+ground row to keep the ground height. Use `at` to place effects that
+need published frame coordinates.
+
+## Paint one frame
+
+Run this from the renderer directory with Pillow available.
+
+```python
+from ambition_sprite2d_renderer.authoring.common_draw import Canvas
+from ambition_sprite2d_renderer.authoring.rig import frame_phase, smooth_track
+
+t = frame_phase(3, 8, loop=True)
+x = smooth_track(t, [(0., 18.), (.5, 42.), (1., 18.)])
+canvas = Canvas((64, 48))
+canvas.disk((x, 24), 8, "#ca924b")
+canvas.finish().save("/tmp/authoring-disk.png")
+```
+
+For a real character, call its frame function when you need an exact
+row and sample. This uses neither the target registry nor a publication
+store.
+
+```python
+from ambition_sprite2d_renderer.targets.characters import cactus_cat
+
+row, count, _ = cactus_cat.ROWS[0]
+cactus_cat.render_frame(row, 1, count).save("/tmp/cactus-cat-pose.png")
+```
+
+Use `Target.render_canonical` for the default review still. A module that
+uses `authoring.sheet_build` can use its normal render function. The
+sheet builder paints only the canonical sample for this request.
+
+## Keep an alternate look
+
+Use `CANONICAL_LOOKS` in a target module to name its review looks. Pass
+`look` to its `render_canonical` hook or set `source.look` in the
+maintained lineage recipe. Select the authored art inside the target.
+The hook uses the same rig and frame coordinates as the default look.
+Use a distinct filename for each still. Keep the reference commit in
+the recipe as provenance.
+
+## Place reusable parts
+
+Use `authoring.part_scene.PartScene` for a procedural part scene.
+Set a stable name for each track. Paint the local artwork in its part
+scope. Pass the visible placement separately from the paint pivot.
+Give a part a cache key only when that key identifies all its paint
+inputs. The order of the part scopes sets the paint order.
+
+```python
+from types import SimpleNamespace
+from ambition_sprite2d_renderer.authoring.part_scene import PartScene
+from ambition_sprite2d_renderer.authoring.rig import two_bone_ik_points
+
+settings = SimpleNamespace(TARGET_NAME="arm-demo", FRAME_SIZE=(64, 64), GROUND=60.)
+scene = PartScene(settings)
+elbow, hand = two_bone_ik_points((21., 16.), (40., 37.), 14., 12.)
+with scene.part("forearm", elbow):
+    scene.line([elbow, hand], "#746249", 6.)
+with scene.part("hand", hand, key=("hand", "#ca924b")):
+    scene.disk(hand, 4., "#ca924b")
+scene.finish().save("/tmp/authoring-arm.png")
+```
+
+For independently keyed channels that bind to an SVG rig, use the
+[motion IR workflow](motion_ir_v1.md). For procedural motion, sample
+the body pose and the action or expression values. Use `bind` to give
+a parent track its evaluated position and angle. Use `attach` for a
+child that moves in that frame. Paint scale applies to the raster only.
+
+```python
+scene.bind("wrist", hand, degrees=20.)
+scene.attach("card", "wrist", offset=(4., -2.), degrees=-12.)
+with scene.part("card"):
+    scene.poly([(-3., -5.), (3., -5.), (3., 5.), (-3., 5.)], "#fff3d8")
+with scene.part("wrist"):
+    scene.disk((0., 0.), 4., "#ca924b")
+```
+
+The card paints behind the wrist because its part scope comes first.
+When IK gives a child its world position, pass `at`, `degrees`, and
+`parent` to `part`. Use `bind` before you attach more parts to that
+child. Publication reads the parent names from the paint record.
+Keep each track name and parent the same in all poses where the track
+is visible. Paint the parent in every frame that shows the child.
+
+Use `part_hierarchy.PartPlacement` when the painter uses the local
+`draw.part` scopes, as the pirate family does. Build a placement from
+an evaluated joint. Use its `attach` method for each child. Open a
+local paint scope with `with placement.scope(draw)`. Read the same
+position and angle for placement checks such as the floor support
+calculation.
+
+Cactus Cat binds its tail to the torso. Each section supplies the socket
+for the next section. `render_pose` accepts a `tail_phase` in cycles to
+sample the tail swing at a separate time from the body.
+
+Before adding an operation, check these shared modules and the character's
+family. To review duplicate helper definitions, run
+`python -m ambition_sprite2d_renderer.devtools.authoring_duplicates`.
+The report groups syntax matches. Compare coordinate conventions, key
+timing, alpha behavior, and sampling before migrating a group.

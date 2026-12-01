@@ -10,9 +10,12 @@ from pathlib import Path
 from ...authoring.sheet_build import build_sheet
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.skeleton import two_bone_ik_points
-from ._part_scene import PartScene
+from ...authoring.part_scene import PartScene
 from ...core.measure import body_metrics_for_box
-from ._clockwork_enemy_art import add, bezier, mix, phase, rot, track
+from ...authoring.rig import (
+    add, lerp_tuple as mix, frame_phase as phase, rotate_point as rot, smooth_track as track,
+)
+from ...core.curves import bezier
 
 BASE_ROWS = [
     ("idle", 8, 140), ("walk", 12, 100), ("run", 12, 84),

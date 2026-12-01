@@ -26,12 +26,16 @@ import math
 from pathlib import Path
 from typing import List, Sequence, Tuple
 
+from ...authoring.surface_gait import Gait
+
 from . import _art_cast_kit as K
 from . import _history_africa_kit as H
 
 TARGET_NAME = "saltwater_crocodile"
 FRAME_SIZE = (288, 96)
 ROWS = K.ENEMY_ROWS
+WALK = Gait(18.0, 0.5, 5.0, swing="cosine")
+CHARGE = Gait(22.0, 0.5, 6.0, swing="cosine")
 #: Nothing is drawn nearer the edge of the frame than this.
 MARGIN = 6.0
 GROUND = 88.0
@@ -76,7 +80,7 @@ def _render_frame(anim: str, i: int, n: int):
     cyc = math.tau * t
     f = K.Frame(FRAME_SIZE)
     dx, dy, tilt, pitch, gape = 0.0, 0.0, 0.0, 0.0, 0.0
-    walk, stride, lift, sway, raise_ = None, 0.0, 0.0, 0.0, 0.0
+    walk, gait, sway, raise_ = None, None, 0.0, 0.0
     eyes, alarm, sink, fade, snap, speed = "open", False, 0.0, 1.0, False, 0.0
     if anim == "idle":
         # It lies still and breathes; its tail moves a little.
@@ -87,7 +91,7 @@ def _render_frame(anim: str, i: int, n: int):
     elif anim == "walk":
         # The high walk: the body up off the ground, the legs out at the
         # sides, and the tail swings behind.
-        walk, stride, lift = t, 18.0, 5.0
+        walk, gait = t, WALK
         raise_ = 3.0
         dy = -1.0 * abs(math.sin(cyc * 2.0))
         sway = math.sin(cyc)
@@ -110,7 +114,7 @@ def _render_frame(anim: str, i: int, n: int):
         gape = [44.0, 48.0, 44.0, 0.0, 0.0, 6.0][i]
         pitch = [-4.0, -2.0, 0.0, 4.0, 2.0, 0.0][i]
         raise_ = [4.0, 6.0, 5.0, 3.0, 2.0, 1.0][i]
-        walk, stride, lift, speed = t * 1.5, 22.0, 6.0, [0.3, 1.0, 0.8, 0.6, 0.2, 0.0][i]
+        walk, gait, speed = t * 1.5, CHARGE, [0.3, 1.0, 0.8, 0.6, 0.2, 0.0][i]
         snap, eyes = i == 3, "narrow"
     elif anim == "hit":
         k = math.sin(math.pi * (i + 1) / (n + 1))
@@ -146,10 +150,8 @@ def _render_frame(anim: str, i: int, n: int):
     def leg(x: float, phase: float, fore: bool, near: bool) -> None:
         colour = HIDE if near else HIDE_SHADE
         top = B([(x, 68.0)])[0]
-        gx, gy = (0.0, 0.0)
-        if walk is not None:
-            gx, gy = H.gait(walk + phase, stride, lift)
-        foot = (top[0] + gx + (4.0 if fore else -2.0), GROUND - 1.0 + gy)
+        gx, walk_lift = gait.foot_offset(walk, phase) if gait is not None else (0.0, 0.0)
+        foot = (top[0] + gx + (4.0 if fore else -2.0), GROUND - 1.0 - walk_lift)
         if sink:
             # The legs splay out to the sides as it sinks flat.
             foot = (top[0] + (10.0 if fore else -10.0) * sink, min(GROUND - 1.0, foot[1]))

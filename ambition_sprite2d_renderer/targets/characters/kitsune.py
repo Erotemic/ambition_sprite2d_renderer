@@ -10,8 +10,11 @@ import math
 import sys
 from pathlib import Path
 
-from ._magic_character_art import add, mix, rot, phase, track, curve
-from ._part_scene import PartScene
+from ...authoring.common_draw import draw_curve as curve
+from ...authoring.rig import (
+    add, lerp_tuple as mix, rotate_point as rot, frame_phase as phase, smooth_track as track,
+)
+from ...authoring.part_scene import PartScene
 from ...authoring import rigdoc
 from ._rat_parts import limb_segment
 from ...authoring.skeleton import two_bone_ik_points

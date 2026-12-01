@@ -1,7 +1,8 @@
 """A small luminous seed travelling point-first along local +x."""
 from pathlib import Path
 import math
-from ..characters._magic_character_art import Canvas, star, phase
+from ...authoring.common_draw import Canvas, draw_star as star
+from ...authoring.rig import frame_phase as phase
 from ...authoring.sheet_build import build_sheet
 
 TARGET_NAME='faerie_mote'

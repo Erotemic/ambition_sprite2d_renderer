@@ -13,7 +13,11 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-from ._clockwork_enemy_art import Canvas, bezier, phase, track, polar, add, rot
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import (
+    frame_phase as phase, smooth_track as track, vec as polar, add, rotate_point as rot,
+)
+from ...core.curves import bezier
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 

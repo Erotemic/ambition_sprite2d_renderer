@@ -14,9 +14,10 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from ...authoring.rig import add, mul, rotate_point as rot, sub
 from ._shark_anatomy import (
     INK, SKIN, SKIN_D, SKIN_L, BELLY, BELLY_D, SHIRT, MOUTH,
-    add, sub, mul, rot, bez, B, draw_tail, draw_head, draw_hand,
+    bez, B, draw_tail, draw_head, draw_hand,
 )
 
 TARGET_NAME = "loan_shark"

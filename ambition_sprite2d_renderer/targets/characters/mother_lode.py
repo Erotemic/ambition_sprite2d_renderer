@@ -5,7 +5,10 @@ from random import Random
 
 from PIL import Image, ImageDraw, ImageOps
 
-from ._clockwork_enemy_art import Canvas, add, mix, phase, rot, track
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import (
+    add, lerp_tuple as mix, frame_phase as phase, rotate_point as rot, smooth_track as track,
+)
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 
@@ -152,7 +155,7 @@ def core(c, at, scale, power):
 import math
 import sys
 from dataclasses import dataclass
-from ._part_scene import PartScene
+from ...authoring.part_scene import PartScene
 from .bismuth_elemental import crystal as bismuth_crystal
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
@@ -258,7 +261,7 @@ def pose(row,i,n):
 # A monumental seam spirit. Her mineral mantle is scenery-like; the face,
 # articulated arms and hands deliberately have stronger foreground contrast.
 # These are *art* groups only, not world render layers or collision shapes.
-from ._magic_character_art import bezier
+from ...core.curves import bezier
 
 CX = FRAME_SIZE[0] / 2
 MANTLE = (70, 63, 82)

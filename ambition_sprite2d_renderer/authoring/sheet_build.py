@@ -42,13 +42,12 @@ from typing import Any, Callable, Dict, List, Mapping, MutableMapping, Optional,
 
 from PIL import Image, ImageDraw, ImageFont
 
-from ..yaml_io import safe_dump
 from .actor_contract import write_actor_contract_for_tackon
 from ..profiling import profile, profile_checkpoint
 from .frame_source import CallableFrameSource, FrameSource
 from ..core.measure import measure_body_metrics, visible_bbox
 from ..core.manifest_ron import record_to_ron, records_to_ron, ron_tuning
-from ..registry.pack_groups import policy_for
+from .rig import rotate_point
 import os
 import time
 from dataclasses import dataclass
@@ -364,19 +363,10 @@ def _translate_attack_hitboxes(attack_hitboxes: Any, dx: float, dy: float) -> An
 @profile
 def _render_canonical_only(source: FrameSource, out_dir: Path) -> dict[str, Path]:
     target = source.target
-    rows = source.rows
-    anim, nframes, _duration = rows[0]
-    image = source.render_fn(anim, min(1, nframes - 1), nframes).convert("RGBA")
-    image = _pad_rgba_frame(image, _normalize_frame_padding(getattr(source, "frame_padding", None)))
-    if source.auto_crop:
-        bbox = image.getchannel("A").getbbox()
-        if bbox is not None:
-            margin = int(source.crop_margin)
-            x1 = max(0, bbox[0] - margin)
-            y1 = max(0, bbox[1] - margin)
-            x2 = min(image.width, bbox[2] + margin)
-            y2 = min(image.height, bbox[3] + margin)
-            image = image.crop((x1, y1, x2, y2))
+    image = _paint_canonical_frame(
+        target, source.rows, source.render_fn, getattr(source, "frame_padding", None),
+        int(source.crop_margin) if source.auto_crop else None,
+    )
     out_dir.mkdir(parents=True, exist_ok=True)
     canonical = out_dir / f"{target}_canonical.png"
     transparent = out_dir / f"{target}_canonical_transparent.png"
@@ -512,19 +502,11 @@ def oscillate(frame_idx: int, nframes: int, phase: float = 0.0) -> float:
     return math.sin((frame_idx / max(1, nframes)) * math.tau + phase)
 
 
-def rot(pt, deg):
-    rad = math.radians(deg)
-    c = math.cos(rad)
-    s = math.sin(rad)
-    x, y = pt
-    return (x * c - y * s, x * s + y * c)
-
-
 def transform(pt, origin, deg=0.0, scale=1.0):
     x, y = pt
     x *= scale
     y *= scale
-    x, y = rot((x, y), deg)
+    x, y = rotate_point((x, y), deg)
     return (origin[0] + x, origin[1] + y)
 
 
@@ -1105,6 +1087,8 @@ def render_sheet(source: FrameSource, out_dir: Path, frame_transform_out: Option
     # Packing / trim policy is data-driven (registry/pack_groups.py), keyed by
     # the target. A caller may still force `trim` explicitly (e.g. a rigged doc
     # honouring a per-frame opt-out); `None`  take the target's policy.
+    from ..registry.pack_groups import policy_for
+
     policy = policy_for(target)
     if trim is None:
         trim = policy.trim
@@ -1553,6 +1537,8 @@ def render_sheet(source: FrameSource, out_dir: Path, frame_transform_out: Option
         manifest["sheet_tuning"] = dict(sheet_tuning)
     sidecar_started = time.perf_counter()
     progress("phase sidecars: begin")
+    from ..yaml_io import safe_dump
+
     yaml_path.write_text(safe_dump(manifest, sort_keys=False, width=120))
     # Sidecar RON manifest consumed at runtime by the sandbox's
     # SheetRegistry. The YAML is the human-readable sidecar; RON is
@@ -1846,6 +1832,7 @@ def write_canonical(
     frame_size: Tuple[int, int] = BASE_FRAME,
     crop_margin: int = 4,
     frame_padding=None,
+    auto_crop: bool = True,
 ) -> Path:
     """Render ONLY the canonical frame for ``target`` and save it.
 
@@ -1853,7 +1840,7 @@ def write_canonical(
     canonical pose without paying for the full sheet build. Renders
     one frame (first row, frame index 1 — same pose `build_sheet` uses
     for its `*_canonical_transparent.png` side-output), auto-crops to
-    the alpha bbox + ``crop_margin``, and saves it as a transparent
+    the alpha bbox + ``crop_margin`` when ``auto_crop`` is true, and saves it as a transparent
     PNG to ``out_dir/{target}_canonical_transparent.png``.
 
     Returns the saved path. This is the function each tack-on target's
@@ -1861,6 +1848,13 @@ def write_canonical(
     """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    img = _paint_canonical_frame(target, rows, render_fn, frame_padding, crop_margin if auto_crop else None)
+    out = out_dir / f"{target}_canonical_transparent.png"
+    img.save(out)
+    return out
+
+
+def _paint_canonical_frame(target, rows, render_fn, frame_padding, crop_margin):
     if not rows:
         raise ValueError(f"{target}: cannot render canonical with no rows")
     anim, nframes, _duration_ms = rows[0]
@@ -1869,7 +1863,7 @@ def write_canonical(
     if img.mode != "RGBA":
         img = img.convert("RGBA")
     img = _pad_rgba_frame(img, _normalize_frame_padding(frame_padding))
-    bbox = img.getchannel("A").getbbox()
+    bbox = img.getchannel("A").getbbox() if crop_margin is not None else None
     if bbox is not None:
         x1, y1, x2, y2 = bbox
         x1 = max(0, x1 - crop_margin)
@@ -1877,10 +1871,4 @@ def write_canonical(
         x2 = min(img.width, x2 + crop_margin)
         y2 = min(img.height, y2 + crop_margin)
         img = img.crop((x1, y1, x2, y2))
-    # Silence unused-arg warning while keeping the signature future-
-    # proof for callers that want to pass through frame_size for a
-    # custom pre-crop pipeline.
-    del frame_size
-    out = out_dir / f"{target}_canonical_transparent.png"
-    img.save(out)
-    return out
+    return img

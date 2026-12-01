@@ -25,12 +25,15 @@ import math
 from pathlib import Path
 from typing import List, Tuple
 
+from ...authoring.surface_gait import Gait
+
 from . import _art_cast_kit as K
 from . import _history_africa_kit as H
 
 TARGET_NAME = "gharial"
 FRAME_SIZE = (320, 96)
 ROWS = K.ENEMY_ROWS
+WALK = Gait(12.0, 0.5, 3.5, swing="cosine")
 #: Nothing is drawn nearer the edge of the frame than this.
 MARGIN = 6.0
 GROUND = 88.0
@@ -86,7 +89,7 @@ def _profile(u: float) -> Tuple[float, float]:
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
     cyc = math.tau * t
-    f = H.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
+    f = K.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
 
     # The pose. `lift` turns the head up (degrees); `jaw` 1 is wide open;
     # `yaw` turns the snout to the side, so that it looks shorter; `sink`
@@ -178,8 +181,8 @@ def _render_frame(anim: str, i: int, n: int):
         fx, lift_ = root[0] + (5.0 if fore else -4.0), 0.0
         if walk_ph is not None:
             pair = 0.0 if fore == near else 0.5
-            sx, sy = H.gait(walk_ph * 2.0 + pair, 12.0, 3.5)
-            fx, lift_ = fx + sx, -sy
+            sx, walk_lift = WALK.foot_offset(walk_ph * 2.0, pair)
+            fx, lift_ = fx + sx, walk_lift
         fx += (10.0 if fore else -12.0) * sink
         foot = (fx, GROUND - 2.0 - lift_)
         knee = ((root[0] + foot[0]) / 2.0 + (-4.0 if fore else -5.0) * (1.0 - sink), max(root[1] + 2.0, foot[1] - 5.0 + 2.0 * sink))

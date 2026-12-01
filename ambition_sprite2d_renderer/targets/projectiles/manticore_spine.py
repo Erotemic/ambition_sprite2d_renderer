@@ -1,6 +1,6 @@
 """A bone-colored barbed spine. The point faces positive x."""
 from pathlib import Path
-from ..characters._magic_character_art import Canvas
+from ...authoring.common_draw import Canvas
 from ...authoring.sheet_build import build_sheet
 
 TARGET_NAME = 'manticore_spine'

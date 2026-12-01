@@ -2,7 +2,8 @@
 from __future__ import annotations
 import math
 from pathlib import Path
-from ..characters._magic_character_art import Canvas, star, add, polar
+from ...authoring.common_draw import Canvas, draw_star as star
+from ...authoring.rig import add, vec as polar
 TARGET_NAME='wanda_star'
 FRAME_SIZE=(96,64)
 ROWS=[('travel',12,55)]

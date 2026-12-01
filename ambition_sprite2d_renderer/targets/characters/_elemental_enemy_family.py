@@ -10,7 +10,11 @@ from dataclasses import dataclass, replace
 import math
 from pathlib import Path
 
-from ._clockwork_enemy_art import Canvas, add, sub, mul, mix, rot, polar, phase, track, bezier
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import (
+    add, sub, mul, lerp_tuple as mix, rotate_point as rot, vec as polar, frame_phase as phase, smooth_track as track,
+)
+from ...core.curves import bezier
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
 from ...authoring.sheet_build import build_sheet

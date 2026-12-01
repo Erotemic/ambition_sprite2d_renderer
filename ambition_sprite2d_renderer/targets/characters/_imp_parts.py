@@ -10,7 +10,9 @@ import math
 from contextlib import contextmanager
 from PIL import Image
 
-from ._magic_character_art import Canvas, add, sub, rot, bezier, mix
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import add, sub, rotate_point as rot, lerp_tuple as mix
+from ...core.curves import bezier
 from ...authoring import rigdoc
 
 

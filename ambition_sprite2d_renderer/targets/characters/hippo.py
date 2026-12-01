@@ -61,7 +61,7 @@ def _rot(points: Sequence[Point], cx: float, cy: float, deg: float) -> List[Poin
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
     cyc = math.tau * t
-    f = H.ScaledFrame(FRAME_SIZE, SIZE, (96.0, GROUND))
+    f = K.ScaledFrame(FRAME_SIZE, SIZE, (96.0, GROUND))
     dx, dy, tilt, pitch, gape = 0.0, 0.0, 0.0, 0.0, 10.0
     gait, gait_amp, paw, speed, ears, eyes = 0.0, 0.0, 0.0, 0.0, 0.0, "angry"
     alarm, fade, fold, snort = False, 1.0, 0.0, 0.0

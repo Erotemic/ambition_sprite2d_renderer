@@ -13,7 +13,11 @@ from PIL import Image
 
 from . import barrow_skeleton as skeleton
 from . import _humanoid_bone_art as bones
-from ._clockwork_enemy_art import Canvas, add, bezier, mix, mul, phase, rot, sub, track, unit
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import (
+    add, lerp_tuple as mix, mul, frame_phase as phase, rotate_point as rot, sub, smooth_track as track, unit,
+)
+from ...core.curves import bezier
 from ...authoring.sheet_build import build_sheet
 
 TARGET_NAME = 'barrow_skeleton_archer'

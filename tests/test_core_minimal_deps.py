@@ -16,6 +16,8 @@ from __future__ import annotations
 import ast
 import importlib
 from pathlib import Path
+import subprocess
+import sys
 
 import pytest
 
@@ -50,3 +52,38 @@ def test_core_imports_and_seam_usable() -> None:
     assert fs.animation_names == ["idle", "hit"]
     assert fs.animation("idle").frame_count == 1
     assert fs.crop == "tight"
+
+
+def test_procedural_frames_render_without_publication_dependencies() -> None:
+    subprocess.run([sys.executable, "-c", """
+from importlib.abc import MetaPathFinder
+import sys
+from tempfile import TemporaryDirectory
+from pathlib import Path
+
+class Unavailable(MetaPathFinder):
+    def find_spec(self, name, path, target=None):
+        if name.split(".")[0] in {"numpy", "yaml", "PySide6", "rich", "resvg_py"}:
+            raise ImportError(name)
+
+sys.meta_path.insert(0, Unavailable())
+from ambition_sprite2d_renderer.registry import Target
+from ambition_sprite2d_renderer.targets.characters import cactus_cat, card_shark, pirate_admiral, stagehand
+for target in (cactus_cat, card_shark):
+    row, count, _ = target.ROWS[0]
+    frame = target.render_frame(row, 1, count)
+    assert frame.size == target.FRAME_SIZE and frame.getbbox()
+
+with TemporaryDirectory() as out:
+    from PIL import Image
+    for look in (None, "human"):
+        with Image.open(pirate_admiral.render_canonical(out, look=look)) as still:
+            assert still.getbbox()
+
+    target = Target.from_module(
+        name=stagehand.TARGET_NAME, module_path=stagehand.__name__, category="characters",
+        render=stagehand.render, sheet_files=(),
+    )
+    with Image.open(target.render_canonical(Path(out) / "stagehand")) as still:
+        assert still.size == stagehand.FRAME_SIZE and still.getbbox()
+"""], cwd=CORE_DIR.parents[1], check=True)

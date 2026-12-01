@@ -18,7 +18,7 @@ from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 from . import _art_cast_kit as K
-from ._part_scene import PartScene
+from ...authoring.part_scene import PartScene
 
 TARGET_NAME = "attention_head"
 FRAME_SIZE = (96, 96)

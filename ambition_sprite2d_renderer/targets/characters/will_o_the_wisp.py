@@ -5,7 +5,11 @@ charge; cold turquoise returns during recovery. Not a creature of the Void.
 """
 from __future__ import annotations
 import math
-from ._magic_character_art import Canvas, add, mul, rot, polar, phase, track, star, curve, metadata, publish
+from ...authoring.common_draw import Canvas, draw_star as star, draw_curve as curve
+from ...authoring.rig import (
+    add, mul, rotate_point as rot, vec as polar, frame_phase as phase, smooth_track as track,
+)
+from ._magic_character_art import metadata, publish
 TARGET_NAME='will_o_the_wisp'
 FRAME_SIZE=(220,192)
 ROWS=[('idle',16,95),('walk',16,75),('notice',8,80),('windup',12,65),('attack_side',36,37),('hit',8,70),('death',18,75)]

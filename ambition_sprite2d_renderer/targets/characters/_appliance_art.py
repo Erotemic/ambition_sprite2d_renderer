@@ -1,7 +1,8 @@
 """Shared object-space projection and electrical lead art for appliances."""
 import math
 
-from ._clockwork_enemy_art import add, sub, bezier, mix, norm
+from ...authoring.rig import add, sub, lerp_tuple as mix, norm
+from ...core.curves import bezier
 
 INK = '#302b2a'
 RUBBER, RUBBER_L = '#3f3e3a','#777267'

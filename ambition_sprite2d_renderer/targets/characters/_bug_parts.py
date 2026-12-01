@@ -2,7 +2,7 @@
 from __future__ import annotations
 import zlib
 from PIL import Image
-from ._clockwork_enemy_art import smooth
+from ...authoring.rig import smoothstep as smooth
 
 
 def dissolve_parts(scene, t, delay_for, *, start=.12, end=.94, fall=12., tile_px=3):

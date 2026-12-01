@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import math
 
-from ._magic_character_art import bezier, unit, sub, perp, add, mul, mix
+from ...authoring.rig import unit, sub, perp, add, mul, lerp_tuple as mix
+from ...core.curves import bezier
 from ._imp_parts import ImpScene, chain
 
 

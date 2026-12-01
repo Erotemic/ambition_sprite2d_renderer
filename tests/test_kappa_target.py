@@ -103,7 +103,7 @@ def test_carapace_projection():
 
 
 def test_beak_projects_from_the_skull():
-    from ambition_sprite2d_renderer.targets.characters._part_scene import PartScene
+    from ambition_sprite2d_renderer.authoring.part_scene import PartScene
     def bounds(yaw):
         c=PartScene(k)
         with c.part('bill'):

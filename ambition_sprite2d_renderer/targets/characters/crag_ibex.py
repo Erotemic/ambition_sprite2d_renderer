@@ -8,7 +8,11 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from ._clockwork_enemy_art import Canvas, add, bezier, mix, mul, phase, rot, track, unit, perp
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import (
+    add, lerp_tuple as mix, mul, frame_phase as phase, rotate_point as rot, smooth_track as track, unit, perp,
+)
+from ...core.curves import bezier
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 

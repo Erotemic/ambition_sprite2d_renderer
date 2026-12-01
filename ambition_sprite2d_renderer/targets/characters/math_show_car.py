@@ -14,8 +14,8 @@ from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ...chargen.geometry import View, hull
 from ...core.measure import body_metrics_for_box
-from ._part_scene import PartScene
-from ._magic_character_art import smooth, track
+from ...authoring.part_scene import PartScene
+from ...authoring.rig import smoothstep as smooth, smooth_track as track
 
 TARGET_NAME = 'math_show_car'
 FRAME_SIZE = (420, 208)

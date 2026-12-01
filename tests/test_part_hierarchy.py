@@ -1,15 +1,17 @@
 """The offline hierarchy follows the runtime's rigid-transform contract."""
 import math
 from dataclasses import replace
+from types import SimpleNamespace
 
 from PIL import Image
 import pytest
 
 from ambition_sprite2d_renderer.authoring.part_flipbook import (
-    PartDraw, PartFlipbook, PartRaster, TWEEN_LINEAR, tween_draws,
+    PartDraw, PartFlipbook, PartRaster, TWEEN_LINEAR, build_rig_flipbook, recorded_paint, tween_draws,
     _merge_rigid_neighbours, _share_transformed_parts,
 )
 from ambition_sprite2d_renderer.authoring.part_hierarchy import blend_draws, validate_hierarchy
+from ambition_sprite2d_renderer.authoring.part_scene import PartScene
 
 
 def _fixture():
@@ -57,6 +59,34 @@ def test_invalid_hierarchy_is_refused():
             validate_hierarchy(parents, f.clips)
 
 
+def test_scene_attachments_supply_the_published_hierarchy(tmp_path):
+    settings = SimpleNamespace(TARGET_NAME="scene_attachment", FRAME_SIZE=(64, 64))
+
+    def render(row, index, count):
+        scene = PartScene(settings, subpixel=True)
+        scene.bind("wrist", (32, 32), degrees=90 * index)
+        scene.attach("card", "wrist", offset=(12, 0), degrees=20 * index)
+        with scene.part("card"):
+            scene.poly([(-2, -3), (2, -3), (2, 3), (-2, 3)], "red", None)
+        with scene.part("wrist", scale_y=1.5):
+            scene.disk((0, 0), 6, "blue", None)
+        return scene.finish()
+
+    flipbook = build_rig_flipbook(settings.TARGET_NAME, [("idle", 2, 100)], render,
+                                  None, (0, 0), settings.FRAME_SIZE, ["idle"], paint=False)
+    paths = flipbook.write(tmp_path)
+    restored = PartFlipbook.from_published(paths["ron"])
+    assert restored.track_parents == {"card": "wrist"}
+    before, after = restored.clips["idle"][1]
+    assert before[0].at == (44, 32)
+    assert after[0].at == (32, 44)
+    card, wrist = tween_draws(restored, "idle", 0, .5)
+    assert [card.track, wrist.track] == ["card", "wrist"]
+    assert math.dist(card.at, wrist.at) == pytest.approx(12)
+    assert card.at == pytest.approx((32 + 12 / math.sqrt(2),) * 2, abs=.001)
+    assert card.rotation - wrist.rotation == pytest.approx(math.radians(10), abs=.001)
+
+
 def test_atlas_optimization_preserves_joint_identity_and_basis():
     f = _fixture()
     # Exact symmetric art can otherwise become half a sprite, or be merged
@@ -70,3 +100,23 @@ def test_atlas_optimization_preserves_joint_identity_and_basis():
     changed = _share_transformed_parts(f)
     assert changed.clips['idle'][1][1][2].at == f.clips['idle'][1][1][2].at
     assert changed.clips['idle'][1][1][2].rotation == f.clips['idle'][1][1][2].rotation
+
+
+def test_cactus_tail_phase_changes_tail_without_moving_body():
+    from ambition_sprite2d_renderer.targets.characters import cactus_cat
+
+    def recorded_pose(tail_phase):
+        with recorded_paint(paint=False) as record:
+            image = cactus_cat.render_pose('walk', 2, 12, tail_phase=tail_phase)
+        return {part.name: (part.world, part.degrees, part.parent) for part in record.ops_for(image)}
+
+    first = recorded_pose(.75)
+    second = recorded_pose(.25)
+    assert recorded_pose(.75) == first
+    assert first.keys() == second.keys()
+    assert [name for name in first if name.startswith('tail_')] == [
+        'tail_branch', 'tail_tip', 'tail_middle', 'tail_base',
+    ]
+    assert first['tail_base'][0] == second['tail_base'][0]
+    assert first['tail_branch'][0] != second['tail_branch'][0]
+    assert all(first[name] == second[name] for name in first if not name.startswith('tail_'))

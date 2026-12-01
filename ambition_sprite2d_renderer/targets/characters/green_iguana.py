@@ -20,6 +20,8 @@ import math
 from pathlib import Path
 from typing import List, Sequence, Tuple
 
+from ...authoring.surface_gait import Gait
+
 from . import _art_cast_kit as K
 from . import _history_americas_kit as A
 from . import _stage_kit as S
@@ -27,6 +29,7 @@ from . import _stage_kit as S
 TARGET_NAME = "green_iguana"
 FRAME_SIZE = (192, 96)
 ROWS = K.ENEMY_ROWS
+WALK = Gait(16.0, 0.55, 5.0, swing="cosine")
 GROUND = 91.0
 
 ACTOR_METADATA = A.enemy_metadata(
@@ -212,9 +215,9 @@ def _render_frame(anim: str, i: int, n: int):
         fx = root[0] + (5.0 if front else -4.0)
         fy = GROUND - 2.5
         if walk is not None:
-            gx, gy = A.gait(ph, 16.0, 5.0)
+            gx, walk_lift = WALK.foot_offset(ph)
             fx += gx
-            fy += gy
+            fy -= walk_lift
         if flat:
             fx += (9.0 if front else -9.0) * flat
         # A sprawled leg: the elbow sticks out above the body line.

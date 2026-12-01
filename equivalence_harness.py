@@ -33,6 +33,9 @@ whatever the target itself needs to render — SVG targets need the venv):
 
 Reports land in ``<repo>/tmp/sprite-drift/<label>/`` — ``equivalence.txt`` (human
 summary), ``equivalence.json`` (per-frame stats), and a canonical side-by-side.
+Use the output directory with the part clips and atlas pages for part-first
+frames. Baked frames use the grid or trim offsets in their sheet manifest.
+The comparison keeps each frame in its published coordinates.
 ``--strict`` exits non-zero only when a structural dimension differs.
 """
 from __future__ import annotations
@@ -48,9 +51,9 @@ from typing import List, Optional
 from ambition_sprite2d_renderer.core.equivalence import (
     compare_renders,
     format_report,
-    load_render,
     write_report,
 )
+from ambition_sprite2d_renderer.published_frames import load_render
 
 PKG_DIR = Path(__file__).resolve().parent
 REPO_ROOT = PKG_DIR.parents[1]
@@ -578,9 +581,9 @@ def main() -> int:
     pc.add_argument("--edge-tol", type=int, default=6,
                     help="max per-channel delta still counted as an AA edge (default 6)")
     pc.add_argument("--area-tol", type=float, default=0.02,
-                    help="fraction of a frame allowed to change for raster-equivalence (default 0.02)")
+                    help="fraction of the combined visible bounds allowed to change (default 0.02)")
     pc.add_argument("--geom-tol", type=float, default=1.5,
-                    help="pixel slack on measured geometry (body bbox/feet/sockets) (default 1.0)")
+                    help="pixel slack on measured geometry (body bbox/feet/sockets) (default 1.5)")
     pc.add_argument("--size-tol", type=int, default=1,
                     help="per-frame silhouette size slack in px before size-mismatch (default 1)")
     pc.add_argument("--strict", action="store_true",

@@ -28,12 +28,15 @@ import random
 from pathlib import Path
 from typing import List, Tuple
 
+from ...authoring.surface_gait import Gait
+
 from . import _art_cast_kit as K
 from . import _history_africa_kit as H
 
 TARGET_NAME = "capybara"
 FRAME_SIZE = (160, 96)
 ROWS = K.ENEMY_ROWS
+WALK = Gait(12.0, 0.5, 4.0, swing="cosine")
 #: Nothing is drawn nearer the edge of the frame than this.
 MARGIN = 6.0
 GROUND = 88.0
@@ -72,7 +75,7 @@ RX, RY = 36.0, 20.0
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
     cyc = math.tau * t
-    f = H.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
+    f = K.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
 
     # The pose. `dx` moves the whole animal; `down` lowers the body; `tilt`
     # turns the body (degrees, + is nose down); `hang` turns the head
@@ -145,8 +148,8 @@ def _render_frame(anim: str, i: int, n: int):
         lift_ = 0.0
         if walk_ph is not None:
             pair = 0.0 if fore == near else 0.5
-            sx, sy = H.gait(walk_ph * 2.0 + pair, 12.0, 4.0)
-            fx, lift_ = fx + sx, -sy
+            sx, walk_lift = WALK.foot_offset(walk_ph * 2.0, pair)
+            fx, lift_ = fx + sx, walk_lift
         if stretch:
             # In the charge the legs reach out and gather in turn.
             fx += stretch * (9.0 if fore else -9.0) + (0.0 if near else -2.0)

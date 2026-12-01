@@ -26,12 +26,16 @@ import random
 from pathlib import Path
 from typing import List, Sequence, Tuple
 
+from ...authoring.surface_gait import Gait
+
 from . import _art_cast_kit as K
 from . import _history_africa_kit as H
 
 TARGET_NAME = "sulawesi_warty_pig"
 FRAME_SIZE = (160, 96)
 ROWS = K.ENEMY_ROWS
+WALK = Gait(16.0, 0.5, 5.0, swing="cosine")
+CHARGE = Gait(22.0, 0.5, 6.0, swing="cosine")
 #: Nothing is drawn nearer the edge of the frame than this.
 MARGIN = 6.0
 GROUND = 88.0
@@ -63,18 +67,12 @@ DUST = (196, 176, 140, 255)
 Point = Tuple[float, float]
 
 
-def _gait(ph: float, stride: float, lift: float) -> Point:
-    """The place of a hoof at phase `ph` of a stride: on the ground it moves
-    back under the body; in the air it comes forward and up."""
-    return H.gait(ph, stride, lift)
-
-
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
     cyc = math.tau * t
     f = K.Frame(FRAME_SIZE)
     dx, dy, tilt, pitch, gape = 0.0, 0.0, 0.0, 0.0, 0.0
-    walk, stride, lift, paw, speed = None, 0.0, 0.0, 0.0, 0.0
+    walk, gait, paw, speed = None, None, 0.0, 0.0
     bristle, ears, eyes, tail = 0.0, 0.0, "open", 0.0
     alarm, sink, fade = False, 0.0, 1.0
     if anim == "idle":
@@ -86,7 +84,7 @@ def _render_frame(anim: str, i: int, n: int):
         eyes = "shut" if i == 3 else "open"
     elif anim == "walk":
         # A quick trot with the head low.
-        walk, stride, lift = t, 16.0, 5.0
+        walk, gait = t, WALK
         dy = -1.2 * abs(math.sin(cyc * 2.0))
         tilt = 1.0 * math.sin(cyc * 2.0)
         pitch = 6.0 + 2.0 * math.sin(cyc * 2.0)
@@ -105,7 +103,7 @@ def _render_frame(anim: str, i: int, n: int):
         # A short charge with the head down: out (0..2), the hit (3), back (4..5).
         dx = [-4.0, 1.0, 6.0, 8.0, 5.0, 1.0][i]
         pitch = [22.0, 26.0, 28.0, 18.0, 12.0, 8.0][i]
-        walk, stride, lift, speed = t * 2.0, 22.0, 6.0, [0.4, 0.9, 1.0, 0.6, 0.3, 0.1][i]
+        walk, gait, speed = t * 2.0, CHARGE, [0.4, 0.9, 1.0, 0.6, 0.3, 0.1][i]
         bristle, ears, eyes = 1.0, -0.8, "angry"
         gape = 0.4 if i == 3 else 0.0
     elif anim == "hit":
@@ -136,10 +134,8 @@ def _render_frame(anim: str, i: int, n: int):
     def leg(x: float, phase: float, fore: bool, near: bool) -> None:
         colour = HIDE if near else HIDE_SHADE
         top = B([(x, 62.0)])[0]
-        gx, gy = (0.0, 0.0)
-        if walk is not None:
-            gx, gy = _gait(walk + phase, stride, lift)
-        foot = (top[0] + gx, GROUND - 1.0 + gy)
+        gx, walk_lift = gait.foot_offset(walk, phase) if gait is not None else (0.0, 0.0)
+        foot = (top[0] + gx, GROUND - 1.0 - walk_lift)
         if paw and fore and near:
             foot = (top[0] + 4.0 + 5.0 * paw, GROUND - 1.0 - 6.0 * max(0.0, math.sin(cyc * 2.0 + 0.6)))
         if sink:

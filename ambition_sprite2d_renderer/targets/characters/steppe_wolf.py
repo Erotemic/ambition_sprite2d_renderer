@@ -15,11 +15,14 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from typing import List, Tuple
+from typing import List
 
 from . import _art_cast_kit as K
 from . import _history_steppe_kit as H
 from . import _stage_kit as S
+from . import _quadruped_contours as Q
+from ...authoring.rig import add, rotate_point
+from ...rigbuild.creature_rig import step
 
 TARGET_NAME = "steppe_wolf"
 FRAME_SIZE = (128, 96)
@@ -38,192 +41,134 @@ FUR_DARK = (62, 68, 94, 255)
 FUR_LIGHT = (208, 214, 226, 255)
 EYE = (246, 184, 56, 255)
 NOSE = (34, 30, 38, 255)
-MOUTH = (150, 46, 56, 255)
-
-Point = Tuple[float, float]
-
-
-def _gait(ph: float, stride: float, lift: float) -> Point:
-    """The place of a paw in a lope at phase `ph`: on the ground it moves back
-    under the body; in the air it comes forward and up."""
-    ph %= 1.0
-    if ph < 0.5:
-        u = ph / 0.5
-        return (stride * (0.5 - u), 0.0)
-    u = (ph - 0.5) / 0.5
-    return (stride * (-0.5 + (1.0 - math.cos(math.pi * u)) / 2.0), -lift * math.sin(math.pi * u))
 
 
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
-    cyc = math.tau * t
+    c = math.tau*t
     f = K.Frame(FRAME_SIZE)
-    dx, dy, tilt, crouch, stretch = 0.0, 0.0, 0.0, 0.0, 0.0
-    lope, head_up, jaw, tail_up, ears, eyes, hackles = None, 0.0, 0.0, 0.0, 0.0, "open", 0.0
-    alarm, lie, fade, reach = False, 0.0, 1.0, 0.0
-    if anim == "idle":
-        dy = 0.5 * math.sin(cyc)
-        tail_up = 0.2 * math.sin(cyc)
-        head_up = 1.0 * math.sin(cyc + 1.0)
-        ears = 0.5 + 0.5 * max(0.0, math.sin(cyc * 2.0 + 0.5)) * (1.0 if i in (2, 3) else 0.0)
-    elif anim == "walk":
-        lope = t
-        dy = -2.4 * abs(math.sin(cyc))
-        tilt = 2.5 * math.sin(cyc)
-        tail_up = 0.4 + 0.2 * math.sin(cyc)
-        head_up = -2.0
-    elif anim == "notice":
-        k = math.sin(math.pi * min(1.0, t * 1.3))
-        head_up, ears, alarm, eyes, tail_up = 6.0 * k, 1.0, True, "wide", 0.6 * k
-        jaw = 0.25 * k
-    elif anim == "windup":
-        crouch, tilt, head_up, jaw, hackles = 9.0, 4.0, -5.0, 0.35 + 0.05 * math.sin(cyc * 2.0), 1.0
-        eyes, tail_up, ears = "narrow", 0.9, -0.6
-        dx = -7.0 + 1.0 * math.sin(cyc * 2.0)
-    elif anim == "attack_side":
-        # The lunge: the body stretches out (0..2), the jaws snap shut (3), and back.
-        u = min(1.0, t / 0.55)
-        back = max(0.0, (t - 0.55) / 0.45)
-        stretch = 9.0 * math.sin(math.pi * 0.5 * u) * (1.0 - back)
-        reach = math.sin(math.pi * 0.5 * u) * (1.0 - back)
-        dx = -8.0 + 4.0 * u - 4.0 * back * (1.0 - u * 0.0)
-        dy = -4.0 * math.sin(math.pi * u) * (1.0 - back)
-        tilt = -4.0 * reach
-        jaw = 1.0 if i in (1, 2) else (0.0 if i == 3 else 0.3)
-        eyes, ears, tail_up, hackles = "narrow", -0.8, 1.0, 0.6
-    elif anim == "hit":
-        k = math.sin(math.pi * (i + 1) / (n + 1))
-        dx, tilt, head_up, jaw, eyes, ears, tail_up = -6.0 * k, -6.0 * k, 4.0 * k, 0.5, "shut", -1.0, -0.6
-    elif anim == "death":
-        lie = min(1.0, t * 1.5)
-        eyes, ears, jaw, tail_up = "shut", -1.0, 0.3, -0.5
-        fade = 1.0 - max(0.0, t - 0.7) / 0.3
+    # Profile rest landmarks. Hip and shoulder move independently, so the
+    # back can round in anticipation and lengthen through the leap.
+    hip = (37., 54.)
+    sh = (76., 51.)
+    pitch, jaw, ear, tail, hackle, fade = 0., 0., 0., 0., 0., 1.
+    eye = 'open'
+    # hind far, front far, hind near, front near: feet are authored in frame
+    # space, not as a displacement of the moving shoulder.
+    feet = [(42.,89.),(72.,89.),(33.,89.),(82.,89.)]
+    angles = [0.]*4
+    if anim == 'idle':
+        sh = add(sh,(0,.8*math.sin(c)))
+        pitch = 3*math.sin(c+.4)
+        tail = 7*math.sin(c-1.)
+        ear = -5*math.sin(c*2)
+        eye = 'shut' if i==4 else 'open'
+    elif anim == 'walk':
+        hip = add(hip,(0,1.8*math.cos(2*c+.6)))
+        sh = add(sh,(1.5*math.sin(c),1.6*math.cos(2*c-.6)))
+        pitch = -2+5*math.sin(2*c-.8)
+        tail = -9+9*math.sin(c-.8)
+        for j,(offset,base) in enumerate(zip((.5,.06,0,.56),feet)):
+            x,lift,angle=step(t+offset,base[0],10.5 if j%2 else 9.,7.5 if j%2 else 8.5)
+            feet[j]=(x,89-lift);angles[j]=-angle*2
+        jaw=.13
+    elif anim == 'notice':
+        pitch = [0,-15,-23,-14][i];ear=-10;tail=-14
+        sh=add(sh,(0,-[0,2,3,1][i]));eye='wide'
+    elif anim == 'windup':
+        hip=(33,59+1.0*math.sin(c));sh=(67,62+1.5*math.sin(c))
+        feet=[(45,89),(77,89),(30,89),(88,89)]
+        pitch=8; jaw=.48+.08*math.sin(c);ear=24;tail=-12;hackle=1;eye='narrow'
+    elif anim == 'attack_side':
+        # compress -> push -> suspended extension -> bite -> catch -> settle
+        hip=[(33,59),(36,48),(41,44),(45,47),(42,57),(37,54)][i]
+        sh=[(67,62),(74,49),(83,46),(82,50),(80,60),(76,51)][i]
+        feet=[[(45,89),(77,89),(30,89),(88,89)],
+              [(35,83),(96,74),(20,88),(90,69)],
+              [(26,72),(100,65),(19,75),(108,70)],
+              [(35,73),(99,79),(26,77),(105,83)],
+              [(48,89),(84,89),(37,84),(94,89)],
+              [(42,89),(72,89),(33,89),(82,89)]][i]
+        angles=[[0,0,0,0],[-24,-20,-32,-25],[-20,-24,-30,-20],[-12,8,-12,4],[0,0,-12,0],[0,0,0,0]][i]
+        pitch=[8,-9,-5,9,14,0][i];jaw=[.5,.92,1.,.05,.12,0][i]
+        tail=[-12,-29,-24,-10,8,0][i];ear=24;hackle=.75;eye='narrow'
+    elif anim == 'hit':
+        k=math.sin(math.pi*(i+1)/(n+1));hip=add(hip,(-5*k,1*k));sh=add(sh,(-6*k,3*k))
+        pitch=-20*k;jaw=.32;ear=32;tail=-4;eye='shut'
+    elif anim == 'death':
+        u=min(1.,t*1.4);hip=add(hip,(-3*u,17*u));sh=add(sh,(-2*u,19*u))
+        feet=[(42+8*u,89),(72+13*u,89),(33-11*u,89),(82+12*u,89)]
+        angles=[-18*u,-20*u,-25*u,-20*u];pitch=22*u;jaw=.2;ear=28;tail=-7;eye='shut';fade=1-max(0,t-.72)/.28
 
-    hip = (40.0 + dx, GROUND - 40.0 + dy + crouch * 0.6)
-    shoulder = (80.0 + dx + stretch, GROUND - 42.0 + dy + crouch)
-    pivot = ((hip[0] + shoulder[0]) / 2.0, GROUND - 30.0)
-    # At its death it lies down: the body turns onto its side and sinks.
-    rot = tilt - 8.0 * lie
-    shift = (0.0, 16.0 * lie)
-    pen = H.ScaledPen(f, pivot, rot, shift)
-    flat = H.ScaledPen(f)
-
-    def leg(top: Point, phase_offset: float, hind: bool, colour) -> None:
-        top_w = pen.at(*top)
-        if lope is not None:
-            fx, fy = _gait(lope + phase_offset, 24.0, 10.0)
-        else:
-            fx, fy = 0.0, 0.0
-        if reach:
-            fx += (16.0 if not hind else -10.0) * reach
-            fy -= (10.0 if not hind else 0.0) * reach
-        if lie:
-            # The legs go out straight, to the side, as it lies.
-            ang = math.radians(90.0 - (40.0 if hind else -30.0) * lie)
-            ln = 30.0
-            foot = (top_w[0] + math.cos(ang) * ln * 0.6 + (8.0 * lie if not hind else -6.0 * lie), top_w[1] + math.sin(ang) * ln * (1.0 - 0.55 * lie))
-            foot = (foot[0], min(foot[1], GROUND - 2.0))
-        else:
-            foot = (top_w[0] + fx + (2.0 if not hind else -1.0), GROUND - 2.0 + fy)
-        reach_down = math.hypot(foot[0] - top_w[0], foot[1] - top_w[1])
-        l1, l2 = max(14.0, reach_down * 0.52), max(14.0, reach_down * 0.54)
-        knee, foot = S.joint(top_w, foot, l1, l2, 1.0 if hind else -1.0)
-        flat.limb([top_w, knee], 7.4 if hind else 6.2, colour)
-        flat.limb([knee, foot], 4.0, colour)
-        flat.poly([(foot[0] - 2.4, foot[1] - 2.2), (foot[0] + 4.4, foot[1] - 1.6), (foot[0] + 4.8, foot[1] + 1.6), (foot[0] - 2.6, foot[1] + 1.6)], colour)
-        for k in range(2):
-            flat.ink([(foot[0] + 1.4 + k * 1.6, foot[1] - 0.4), (foot[0] + 1.8 + k * 1.6, foot[1] + 1.4)], 0.5, FUR_DARK)
-
-    # The far legs, in shade.
-    leg((hip[0] + 4.0, hip[1] + 12.0), 0.1, True, FUR_SHADE)
-    leg((shoulder[0] - 4.0, shoulder[1] + 12.0), 0.5, False, FUR_SHADE)
-
-    # The tail: a low brush, with a dark tip.
-    lift = tail_up
-    root = (hip[0] - 6.0, hip[1] - 2.0)
-    tail = [root, (root[0] - 8.0, root[1] + 5.0 - 6.0 * lift), (root[0] - 14.0, root[1] + 13.0 - 12.0 * lift), (root[0] - 16.0, root[1] + 22.0 - 16.0 * lift)]
-    pen.limb(tail[:2], 7.0, FUR)
-    pen.limb(tail[1:3], 8.4, FUR)
-    pen.limb(tail[2:], 7.0, FUR_SHADE)
-    pen.ellipse(tail[3][0], tail[3][1], 3.4, 3.4, FUR_DARK)
-
-    # The body: a lean barrel, a deep chest, the belly tucked up.
-    body = [(hip[0] - 8.0, hip[1] + 2.0), (hip[0] - 4.0, hip[1] - 7.0), (hip[0] + 14.0, hip[1] - 6.0), (shoulder[0] - 4.0, shoulder[1] - 8.0),
-            (shoulder[0] + 8.0, shoulder[1] - 4.0), (shoulder[0] + 12.0, shoulder[1] + 6.0), (shoulder[0] + 6.0, shoulder[1] + 18.0),
-            (shoulder[0] - 8.0, shoulder[1] + 18.0), (hip[0] + 18.0, hip[1] + 13.0), (hip[0] + 4.0, hip[1] + 16.0), (hip[0] - 7.0, hip[1] + 12.0)]
-    pen.poly(body, FUR)
-    # The pale belly and throat, and the dark saddle along the back.
-    pen.poly([(shoulder[0] + 12.0, shoulder[1] + 6.0), (shoulder[0] + 6.0, shoulder[1] + 18.0), (shoulder[0] - 8.0, shoulder[1] + 18.0),
-              (hip[0] + 18.0, hip[1] + 13.0), (hip[0] + 6.0, hip[1] + 13.0), (hip[0] + 18.0, hip[1] + 9.0), (shoulder[0] - 6.0, shoulder[1] + 12.0)],
-             FUR_LIGHT, body=False)
-    saddle = [(hip[0] - 4.0, hip[1] - 7.0), (hip[0] + 14.0, hip[1] - 6.0), (shoulder[0] - 4.0, shoulder[1] - 8.0), (shoulder[0] + 2.0, shoulder[1] - 6.0),
-              (shoulder[0] - 6.0, shoulder[1] - 1.0), (hip[0] + 14.0, hip[1] - 1.0), (hip[0] - 2.0, hip[1] - 2.0)]
-    pen.poly(saddle, FUR_DARK, body=False)
-    if hackles:
-        # The hackles stand up along the neck and the back.
-        for k in range(6):
-            x = shoulder[0] - 12.0 + k * 3.6
-            y = shoulder[1] - 7.0 - 0.6 * k
-            pen.poly([(x - 2.0, y + 1.0), (x + 0.6, y - 4.0 * hackles), (x + 2.0, y + 1.0)], FUR_DARK)
-    pen.ink([(hip[0] + 2.0, hip[1] + 2.0), (hip[0] + 6.0, hip[1] + 10.0)], 0.8, FUR_SHADE)
-
-    # The near legs.
-    leg((hip[0] + 1.0, hip[1] + 12.0), 0.6, True, FUR)
-    leg((shoulder[0] + 1.0, shoulder[1] + 12.0), 0.0, False, FUR)
-
-    # The head: a broad skull, a long muzzle, tall ears.
-    hx, hy = shoulder[0] + 16.0 + 3.0 * reach, shoulder[1] - 6.0 - head_up
-    neck = [(shoulder[0] - 2.0, shoulder[1] - 6.0), (hx - 6.0, hy - 6.0), (hx + 2.0, hy + 6.0), (shoulder[0] + 8.0, shoulder[1] + 10.0)]
-    pen.poly(neck, FUR)
-    ear_lean = -6.0 * min(0.0, ears) * -1.0
-    for ex0, colour in ((-5.0, FUR_SHADE), (0.0, FUR)):
-        ear = [(hx + ex0 - 3.0, hy - 5.0), (hx + ex0 - 2.0 - ear_lean, hy - 15.0 - 2.0 * max(0.0, ears)), (hx + ex0 + 3.6, hy - 6.0)]
-        pen.poly(ear, colour)
-        pen.poly([(hx + ex0 - 1.4, hy - 6.0), (hx + ex0 - 1.4 - ear_lean * 0.8, hy - 12.0 - 1.6 * max(0.0, ears)), (hx + ex0 + 1.8, hy - 6.4)], FUR_DARK, body=False)
-    pen.ellipse(hx, hy, 8.0, 7.0, FUR)
-    gape = 7.0 * jaw
-    # The mouth inside, then the lower jaw that opens.
-    if jaw > 0.05:
-        pen.poly([(hx + 3.0, hy + 3.0), (hx + 19.0, hy + 2.0), (hx + 17.0, hy + 3.0 + gape * 0.7), (hx + 4.0, hy + 6.0 + gape * 0.4)], MOUTH)
-    lower = [(hx + 1.0, hy + 4.0), (hx + 17.0, hy + 3.4 + gape * 0.7), (hx + 15.0, hy + 6.0 + gape), (hx + 2.0, hy + 8.0 + gape * 0.4)]
-    pen.poly(lower, FUR_LIGHT)
-    muzzle = [(hx + 2.0, hy - 4.0), (hx + 10.0, hy - 2.6), (hx + 19.0, hy - 0.6), (hx + 20.0, hy + 2.6), (hx + 4.0, hy + 4.0)]
-    pen.poly(muzzle, FUR)
-    pen.poly([(hx + 6.0, hy + 0.6), (hx + 20.0, hy + 1.0), (hx + 20.0, hy + 2.6), (hx + 4.0, hy + 4.0)], FUR_LIGHT, body=False)
-    pen.ellipse(hx + 19.0, hy - 0.2, 2.2, 1.8, NOSE)
-    if jaw > 0.2:
-        # Fangs, up and down.
-        for fx0 in (hx + 13.0, hx + 16.0):
-            pen.poly([(fx0 - 1.0, hy + 2.6), (fx0 + 1.0, hy + 2.6), (fx0, hy + 5.0)], K.WHITE, body=False)
-        pen.poly([(hx + 14.0 - 1.0, hy + 3.6 + gape * 0.7), (hx + 14.0 + 1.0, hy + 3.6 + gape * 0.7), (hx + 14.0, hy + 1.6 + gape * 0.7)], K.WHITE, body=False)
-        # The lip drawn back in a snarl, and the wrinkles of the nose.
-        pen.ink([(hx + 9.0, hy - 2.4), (hx + 11.0, hy - 3.6), (hx + 13.0, hy - 2.0)], 0.6, FUR_DARK)
-    # The pale cheek ruff, and the eye.
-    pen.poly([(hx - 7.0, hy + 1.0), (hx - 2.0, hy + 7.0), (hx + 3.0, hy + 4.0), (hx - 1.0, hy + 1.0)], FUR_LIGHT, body=False)
-    ex, ey = hx + 4.0, hy - 2.6
-    if eyes == "shut":
-        pen.ink([(ex - 2.0, ey), (ex + 2.0, ey + 0.6)], 0.9)
+    # Body-local rest drawing coordinates map between the two spine landmarks.
+    def B(p):
+        x,y=p; a=(x-37)/39
+        return (x+(hip[0]-37)*(1-a)+(sh[0]-76)*a,
+                y+(hip[1]-54)*(1-a)+(sh[1]-51)*a)
+    def body(points,color,solid=True):
+        f.poly([B(p) for p in Q.path(points)],color,body=solid)
+    def leg(index, root, hind, near):
+        colour=FUR if near else FUR_SHADE
+        light=FUR_LIGHT if near else K.shade(FUR_SHADE,1.15)
+        pitch0=angles[index]
+        joint,ankle,foot=Q.articulated(root,feet[index],(13.8,15.8) if hind else (14.5,17.),(4.8,9.) if hind else (1.,5.),1 if hind else -1,pitch0)
+        # Hind thigh is broad and tapers to the distinct rear hock. Foreleg
+        # has a long, slim radius with a slight carpal bend, not a bent tube.
+        widths=(6.7,3.4,1.75,1.9) if hind else (4.9,2.65,1.8,1.9)
+        f.poly(Q.sweep([root,joint,ankle,foot],widths),colour)
+        if near:
+            f.ink(Q.path([root,add(root,(-2,4)),add(joint,(-1,-3)),joint]),1.15,FUR_SHADE)
+            f.ink([add(ankle,(.7,0)),add(foot,(.6,-1.5))],1.1,light)
+        def P(points):return [add(foot,rotate_point(p,pitch0)) for p in points]
+        paw=Q.path([(-3,-2),(-2.8,-4),(1.5,-4),(3,-2.7),(6,-2.5),(7,.1),(5.2,1.7),(2,2),(-1.2,2),(-3,1.5),(-4,.5),(-3.6,-.8),(-3,-2)])
+        f.poly(P(paw),colour)
+        for x in (2.8,4.8):f.ink(P([(x,-.4),(x+.4,1.5)]),.65,FUR_DARK)
+        if near:f.ink(P([(5.1,1.1),(6.4,1.2)]),.65,light)
+    leg(0,B((42,58)),True,False);leg(1,B((72,57)),False,False)
+    # Bushy tail droops below the rump. Its changing curve is attached to
+    # the hip and tapered rather than a string of blunt segments.
+    tr=B((30,49))
+    def T(pts):return [add(tr,rotate_point((p[0]*.85,p[1]*.88),tail)) for p in pts]
+    tail_path=[(1,-3),(-5,-5),(-10,0),(-14,7),(-19,12),(-21,19),(-24,27),(-19,24),(-12,21),(-10,15),(-7,9),(-2,5),(3,5),(4,2),(3,-1),(1,-3)]
+    f.poly(T(Q.path(tail_path)),FUR_SHADE)
+    f.poly(T(Q.path([(-2,1),(-8,2),(-12,8),(-16,14),(-19,19),(-21,22),(-24,27),(-17,22),(-12,19),(-9,12),(-6,6),(-4,4),(-2,1)])),FUR,body=False)
+    # Long loin, tucked abdomen and heavy furry neck with irregular tufts.
+    body([(27,48),(36,43),(49,46),(62,44),(68,41),(72,38),(80,40),(87,40),(90,49),(86,59),(84,65),(78,70),(71,68),(61,60),(54,61),(48,65),(39,68),(30,66),(26,58),(24,54),(25,50),(27,48)],FUR)
+    body([(29,50),(42,44),(56,49),(67,45),(71,43),(74,40),(79,40),(85,42),(87,44),(86,47),(76,45),(72,50),(66,51),(53,55),(47,50),(29,50)],FUR_DARK,False)
+    body([(28,61),(38,67),(43,62),(51,60),(61,56),(65,58),(73,63),(78,66),(82,63),(85,59),(82,68),(77,71),(71,68),(60,60),(55,62),(48,65),(38,68),(31,66),(28,61)],FUR_LIGHT,False)
+    body([(28,52),(30,47),(38,47),(41,50),(38,53),(33,57),(29,60),(27,58),(26,55),(28,52)],K.shade(FUR,1.15),False)
+    if hackle:
+        f.poly([B(p) for p in [(55,46),(61,40-4*hackle),(64,43),(68,37-3*hackle),(71,41),(76,35-4*hackle),(81,42),(74,47)]],FUR_DARK)
+    leg(2,B((35,56)),True,True);leg(3,B((78,55)),False,True)
+    # Neck and head articulate together about the shoulder; jaw rotates
+    # separately about the cheek. No polygon fills the open mouth.
+    anchor=B((83,47));hp=S.Pen(f,(0,0),pitch,anchor)
+    Q.paint(hp,[(-12,-6),(-5,-12),(3,-14),(9,-10),(12,-6),(9,1),(7,7),(4,13),(-3,18),(-10,17),(-6,12),(-12,13),(-10,7),(-15,9),(-15,-1),(-12,-6)],FUR)
+    Q.paint(hp,[(-6,-7),(-6,-11),(-4,-12),(0,-11),(4,-8),(7,-2),(6,5),(3,12),(-4,15),(-8,14),(-3,6),(-8,4),(-6,-7)],FUR_LIGHT,False)
+    # swept ear pair, with an inner triangular fur rim
+    for off,col in ((4,FUR_SHADE),(-3,FUR)):
+        pivot=hp.at(off,-9)
+        ep=S.Pen(f,(0,0),pitch+ear,pivot)
+        Q.paint(ep,[(-3,2),(-6,-4),(-5,-9),(-2,-12),(1,-9),(4,-5),(5,1),(3,4),(-1,4),(-3,2)],col)
+        Q.paint(ep,[(-2,0),(-4,-5),(-3,-7),(-2,-8),(0,-6),(2,-4),(2,0),(1,2),(-1,2),(-2,0)],FUR_DARK,False)
+    jaw_p=hp.at(7,-.5);jp=S.Pen(f,(0,0),pitch+36*jaw,jaw_p)
+    Q.paint(jp,[(-3,0),(1,-1),(10,-.3),(20,-.5),(21,.5),(20,2.5),(18,3),(11,5),(4,6),(-1,5),(-4,3),(-4,1),(-3,0)],FUR_LIGHT)
+    if jaw>.18:
+        for x in (8,14):jp.poly([(x,0),(x+1.7,0),(x+.8,-2.4)],(244,238,220,255))
+    Q.paint(hp,[(-1,-10),(4,-14),(12,-13),(16,-8),(19,-5),(23,-5),(28,-5),(32,-5),(33,-1),(31,1),(25,2),(18,2),(12,4),(4,6),(-1,3),(-4,0),(-4,-7),(-2,-10),(-1,-10)],FUR)
+    Q.paint(hp,[(9,-2),(15,-4),(20,-2),(27,-3),(30,-3),(32,-1),(31,1),(24,2),(17,2),(12,4),(8,5),(5,4),(6,1),(7,-.5),(8,-1),(9,-2)],FUR_LIGHT,False)
+    hp.ellipse(31,-3,2.8,2.3,NOSE)
+    hp.ink([(12,2),(22,1.5),(30,1.1)],.7,FUR_DARK)
+    if jaw>.18:hp.poly([(23,1),(25,1),(23.5,5)],(248,241,225,255))
+    if eye=='shut':hp.ink([(9,-6),(13,-5)],1.1,NOSE)
     else:
-        h = 2.0 if eyes == "wide" else (1.0 if eyes == "narrow" else 1.5)
-        pen.poly([(ex - 2.6, ey + 0.6), (ex, ey - h), (ex + 2.8, ey - 0.2), (ex + 0.2, ey + h * 0.7)], FUR_DARK, body=False)
-        pen.poly([(ex - 1.6, ey + 0.4), (ex, ey - h + 0.6), (ex + 1.8, ey - 0.1), (ex + 0.1, ey + h * 0.5)], EYE, body=False)
-        pen.dot(ex + 0.3, ey, 0.6, NOSE)
-    if eyes in ("narrow",):
-        pen.ink([(ex - 3.0, ey - 2.4), (ex + 3.0, ey - 1.0)], 0.9, FUR_DARK)
-
-    if anim == "attack_side" and i == 3:
-        # The snap of the jaws: lines out from the shut mouth.
-        mx, my = pen.at(hx + 22.0, hy + 3.0)
-        for k in (-1.0, 0.0, 1.0):
-            f.glow_line([(mx, my + k * 4.0), (min(124.0, mx + 4.0), my + k * 6.0)], 1.2, K.alpha(K.WHITE, 0.9))
-    if anim == "hit":
-        mx, my = pen.at(hx + 8.0, hy - 16.0)
-        for k in (-1.0, 0.0, 1.0):
-            f.ink([(mx + k * 4.0, my), (mx + k * 6.0, my - 4.0)], 1.0, K.alpha(K.WHITE, 0.9))
-    if alarm:
-        ax, ay = pen.at(hx + 10.0, hy - 20.0)
-        H.alarm_mark(f, min(120.0, ax), max(14.0, ay))
-    return f.finish(outline=H.SEPIA_INK, width=1.4, fade=fade)
+        hp.poly([(8,-7),(14,-6.4),(12.4,-4),(9,-4.6)],NOSE,body=False)
+        hp.ellipse(11.5,-5.5,1.65,1.25 if eye!='wide' else 1.5,EYE,body=False)
+        hp.dot(12,-5.5,.65,NOSE)
+        hp.ink([(7.5,-8),(11,-7.4),(14,-6.8)],1.0,FUR_DARK)
+    hp.ink([(4,1),(2,5),(-1,6)],.8,FUR_SHADE)
+    if anim=='notice' and i in (1,2):H.alarm_mark(f,100,15)
+    return f.finish(outline=(35,38,52,255),width=1.05,fade=fade)
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:

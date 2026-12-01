@@ -25,8 +25,10 @@ from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...core.measure import body_metrics_for_box
 from ._appliance_art import projection
-from ._clockwork_enemy_art import add, sub, mix, rot, norm, smooth, track, phase
-from ._part_scene import PartScene
+from ...authoring.rig import (
+    add, sub, lerp_tuple as mix, rotate_point as rot, norm, smoothstep as smooth, smooth_track as track, frame_phase as phase,
+)
+from ...authoring.part_scene import PartScene
 from . import _art_cast_kit as K
 
 TARGET_NAME = 'dangling_pointer'

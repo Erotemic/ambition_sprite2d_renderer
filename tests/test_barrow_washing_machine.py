@@ -3,7 +3,7 @@ import math
 
 import pytest
 from ambition_sprite2d_renderer.targets.characters import barrow_washing_machine as b
-from ambition_sprite2d_renderer.targets.characters._part_scene import PartScene
+from ambition_sprite2d_renderer.authoring.part_scene import PartScene
 from ambition_sprite2d_renderer.targets.props.household_appliances import TARGETS
 
 

@@ -21,6 +21,8 @@ import math
 from pathlib import Path
 from typing import List, Sequence, Tuple
 
+from ...authoring.surface_gait import Gait
+
 from . import _art_cast_kit as K
 from . import _history_americas_kit as A
 from . import _stage_kit as S
@@ -28,6 +30,7 @@ from . import _stage_kit as S
 TARGET_NAME = "llama"
 FRAME_SIZE = (128, 128)
 ROWS = K.ENEMY_ROWS
+WALK = Gait(18.0, 0.55, 6.0, swing="cosine")
 GROUND = 123.0
 
 ACTOR_METADATA = A.enemy_metadata(
@@ -123,9 +126,9 @@ def _render_frame(anim: str, i: int, n: int):
         colour = WOOL if near else WOOL_SHADE
         fx, fy = root[0] + (2.0 if front else -1.0), GROUND - 3.0
         if gait is not None:
-            gx, gy = A.gait(ph, 18.0, 6.0)
+            gx, walk_lift = WALK.foot_offset(ph)
             fx += gx
-            fy += gy
+            fy -= walk_lift
         if kneel:
             # The legs fold under the body.
             fx = root[0] + (6.0 if front else -4.0) * kneel

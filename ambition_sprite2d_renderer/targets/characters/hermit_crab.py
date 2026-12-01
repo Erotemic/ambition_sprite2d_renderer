@@ -18,8 +18,10 @@ from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...core.measure import body_metrics_for_box
-from ._magic_character_art import bezier, curve, phase, rot, smooth
-from ._part_scene import PartScene
+from ...authoring.common_draw import draw_curve as curve
+from ...authoring.rig import frame_phase as phase, rotate_point as rot, smoothstep as smooth
+from ...core.curves import bezier
+from ...authoring.part_scene import PartScene
 from . import _art_cast_kit as K
 
 TARGET_NAME = 'hermit_crab'

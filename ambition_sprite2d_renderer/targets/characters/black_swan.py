@@ -26,6 +26,8 @@ import random
 from pathlib import Path
 from typing import List, Tuple
 
+from ...authoring.surface_gait import Gait
+
 from . import _art_cast_kit as K
 from . import _history_americas_kit as A
 from . import _stage_kit as S
@@ -33,6 +35,7 @@ from . import _stage_kit as S
 TARGET_NAME = "black_swan"
 FRAME_SIZE = (160, 160)
 ROWS = K.ENEMY_ROWS
+WALK = Gait(12.0, 0.55, 5.0, swing="cosine")
 GROUND = 152.0
 
 ACTOR_METADATA = A.enemy_metadata(
@@ -208,9 +211,9 @@ def _render_frame(anim: str, i: int, n: int):
             return
         fx, fy = hip[0] + (3.0 if near else -4.0), GROUND - 3.0
         if walk is not None:
-            gx, gy = A.gait(ph, 12.0, 5.0)
+            gx, walk_lift = WALK.foot_offset(ph)
             fx += gx
-            fy += gy
+            fy -= walk_lift
         knee, foot = S.joint(hip, (fx, fy), 9.0, 12.0, 1.0)
         knee = (knee[0], min(knee[1], GROUND - 6.0))
         colour = LEG if near else PLUME_SHADE

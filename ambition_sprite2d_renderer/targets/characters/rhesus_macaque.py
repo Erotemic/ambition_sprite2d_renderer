@@ -25,6 +25,8 @@ import random
 from pathlib import Path
 from typing import List, Tuple
 
+from ...authoring.surface_gait import Gait
+
 from . import _art_cast_kit as K
 from . import _history_africa_kit as H
 from . import _stage_kit as S
@@ -32,6 +34,7 @@ from . import _stage_kit as S
 TARGET_NAME = "rhesus_macaque"
 FRAME_SIZE = (128, 96)
 ROWS = K.ENEMY_ROWS
+WALK = Gait(12.0, 0.5, 4.0, swing="cosine")
 #: Nothing is drawn nearer the edge of the frame than this.
 MARGIN = 6.0
 GROUND = 86.0
@@ -90,7 +93,7 @@ def _tufts(f: K.Frame, cx: float, cy: float, rx: float, ry: float, ang: float, a
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
     cyc = math.tau * t
-    f = H.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
+    f = K.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
 
     # The pose: `up` 0 is on all fours, 1 is sitting up; `crouch` lowers the
     # body; `air` lifts the whole monkey off the ground.
@@ -152,8 +155,8 @@ def _render_frame(anim: str, i: int, n: int):
         root = (hip[0] + (1.0 if near else -2.0), hip[1] + 3.0)
         fx, fy = root[0] + 4.0 + 6.0 * up, GROUND - 2.0
         if walk_ph is not None:
-            sx, sy = H.gait(walk_ph * 2.0 + (0.0 if near else 0.5), 12.0, 4.0)
-            fx, fy = root[0] + 3.0 + sx, GROUND - 2.0 - sy
+            sx, walk_lift = WALK.foot_offset(walk_ph * 2.0, 0.0 if near else 0.5)
+            fx, fy = root[0] + 3.0 + sx, GROUND - 2.0 + walk_lift
         if push or air > 0.0:
             # In a leap the hind legs push out behind.
             fx = fx + (root[0] - 22.0 + (0.0 if near else -2.0) - fx) * push
@@ -177,8 +180,8 @@ def _render_frame(anim: str, i: int, n: int):
             # Sitting, the hands rest in front of the body.
             hx, hy = hip[0] + 14.0 + (2.0 if near else -1.0), GROUND - 4.0
         if walk_ph is not None:
-            sx, sy = H.gait(walk_ph * 2.0 + (0.5 if near else 0.0), 12.0, 4.0)
-            hx, hy = root[0] + 3.0 + sx, GROUND - 2.0 - sy
+            sx, walk_lift = WALK.foot_offset(walk_ph * 2.0, 0.5 if near else 0.0)
+            hx, hy = root[0] + 3.0 + sx, GROUND - 2.0 + walk_lift
         if reach:
             # In a leap the hands reach out in front, to grab.
             rx, ry = root[0] + 20.0 + (0.0 if near else -3.0), root[1] + 9.0 + (0.0 if near else 1.5)

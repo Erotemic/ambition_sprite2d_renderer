@@ -45,15 +45,17 @@ def piece(key: Hashable, size: Tuple[float, float], pivot: Point, paint: Callabl
 
 
 def place(canvas: Image.Image, part: Tuple[Image.Image, Point], at: Point, degrees: float, name: str, scale_y: float = 1.0,
-          opacity: float = 1.0) -> None:
+          opacity: float = 1.0, *, parent: Optional[str] = None) -> None:
     """Composite ``part`` with its pivot at ``at``, turned ``degrees``, as the
     draw ``name`` (one name once a frame). ``scale_y`` squashes it about its
     pivot in its own frame first (``rigdoc.blit_rotated``); ``opacity`` fades
-    it (a draw at 0 paints nothing and is recorded all the same)."""
+    it (a draw at 0 paints nothing and is recorded all the same).
+    ``parent`` gives the recording its hierarchy edge."""
     from . import rigdoc  # rigdoc imports modules that import this one
 
     image, pivot = part
-    rigdoc.blit_rotated(canvas, image, pivot, at, degrees, opacity, part_name=name, scale_y=scale_y)
+    binding = {"part_parent": parent} if parent is not None else {}
+    rigdoc.blit_rotated(canvas, image, pivot, at, degrees, opacity, part_name=name, scale_y=scale_y, **binding)
 
 
 def capsule(

@@ -18,6 +18,8 @@ import math
 from pathlib import Path
 from typing import List, Sequence, Tuple
 
+from ...authoring.surface_gait import Gait
+
 from . import _art_cast_kit as K
 from . import _history_americas_kit as A
 from . import _stage_kit as S
@@ -25,6 +27,7 @@ from . import _stage_kit as S
 TARGET_NAME = "megalania"
 FRAME_SIZE = (256, 96)
 ROWS = K.ENEMY_ROWS
+WALK = Gait(20.0, 0.55, 6.0, swing="cosine")
 GROUND = 91.0
 
 ACTOR_METADATA = A.enemy_metadata(
@@ -136,9 +139,9 @@ def _render_frame(anim: str, i: int, n: int):
         fx = root[0] + (6.0 if front else -4.0)
         fy = GROUND - 3.0
         if walk is not None:
-            gx, gy = A.gait(ph, 20.0, 6.0)
+            gx, walk_lift = WALK.foot_offset(ph)
             fx += gx
-            fy += gy
+            fy -= walk_lift
         if flat:
             fx += (10.0 if front else -10.0) * flat
         # A sprawled leg: the elbow sticks up and out above the body line.

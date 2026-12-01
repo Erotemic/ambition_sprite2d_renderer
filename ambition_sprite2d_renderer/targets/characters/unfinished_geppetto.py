@@ -13,8 +13,8 @@ from types import SimpleNamespace
 
 from . import unfinished_subclause as S
 from . import _picture_palace_kit as M
-from ._magic_character_art import add, rot, phase, track
-from ._part_scene import PartScene
+from ...authoring.rig import add, rotate_point as rot, frame_phase as phase, smooth_track as track
+from ...authoring.part_scene import PartScene
 from ...authoring.sheet_build import build_sheet
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...chargen.geometry import Loft, RingKey, View, hull, wrap180, add3, sub3, scale3, norm3, cross3

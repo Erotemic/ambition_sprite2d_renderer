@@ -10,7 +10,8 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
-from ._magic_character_art import add, bezier, phase, rot, track
+from ...authoring.rig import add, frame_phase as phase, rotate_point as rot, smooth_track as track
+from ...core.curves import bezier
 from ._imp_front import paint_front
 from ._imp_parts import ImpScene, chain, quant, turn_frame, TRACK_PARENTS
 from ...authoring.part_flipbook import publish_rig_flipbook

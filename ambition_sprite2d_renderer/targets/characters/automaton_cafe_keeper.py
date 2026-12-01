@@ -14,7 +14,7 @@ from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import Skeleton, two_bone_ik_points
 from ...core.measure import body_metrics_for_box
 from ...chargen.geometry import Loft, RingKey, View, gauss, hull, loft_region, wrap180
-from ._part_scene import PartScene
+from ...authoring.part_scene import PartScene
 
 TARGET_NAME = "automaton_cafe_keeper"
 FRAME_SIZE = (144, 160)

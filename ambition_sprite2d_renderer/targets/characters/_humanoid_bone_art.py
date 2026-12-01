@@ -10,7 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 
-from ._clockwork_enemy_art import add, sub, mul, mix, norm, unit, perp, rot, bezier
+from ...authoring.rig import add, sub, mul, lerp_tuple as mix, norm, unit, perp, rotate_point as rot
+from ...core.curves import bezier
 
 Point = tuple[float, float]
 

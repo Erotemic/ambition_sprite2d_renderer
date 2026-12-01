@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ._pirate_common import render_pirate_portraits, render_target
+from ._pirate_common import Look, Palette, render_pirate_portraits, render_target, render_target_canonical
 
 ACTOR_METADATA = {
     "actor": {"character_id": "npc_pirate_admiral", "art_label": None},
@@ -133,6 +133,21 @@ ACTOR_METADATA = {
 
 TARGET_NAME = "pirate_admiral"
 SHEET_FILES = [f"{TARGET_NAME}_spritesheet.png", f"{TARGET_NAME}_spritesheet.yaml"]
+_REVIEW_LOOKS = {
+    "human": (
+        Palette(
+            outline=(26, 28, 35, 255), skin=(168, 124, 88, 255),
+            skin_shadow=(112, 76, 48, 255), hat=(28, 31, 41, 255),
+            coat=(88, 108, 138, 255), coat2=(146, 165, 191, 255),
+            sash=(113, 40, 40, 255), shirt=(214, 205, 182, 255),
+            pants=(212, 196, 160, 255), boots=(69, 50, 35, 255),
+            metal=(210, 216, 228, 255), gold=(206, 171, 74, 255), accent=(222, 72, 55, 255),
+        ),
+        Look(build=1.05, headwear="bicorne", band="gold", hair=(40, 32, 34, 255),
+             beard="mustache", eyepatch=True, epaulettes=True, skull=True, coat="long"),
+    ),
+}
+CANONICAL_LOOKS = tuple(_REVIEW_LOOKS)
 
 
 def render(out_dir: str | Path, **opts):
@@ -149,3 +164,12 @@ def render_portraits(out_dir: str | Path, **opts):
     is why every pirate published a soft face.
     """
     return render_pirate_portraits("pirate_admiral", out_dir, quality_scale=opts.get("quality_scale"), kind="pirate_admiral")
+
+
+def render_canonical(out_dir: str | Path, **opts) -> Path:
+    look = opts.get("look")
+    if look is not None and look not in _REVIEW_LOOKS:
+        raise ValueError(f"{TARGET_NAME}: unknown canonical look {look!r}")
+    return render_target_canonical(TARGET_NAME, Path(out_dir), opts.get("frame_size") or (128, 128),
+                                   appearance=_REVIEW_LOOKS.get(look),
+                                   output_name=f"{TARGET_NAME}.{look}" if look is not None else TARGET_NAME)

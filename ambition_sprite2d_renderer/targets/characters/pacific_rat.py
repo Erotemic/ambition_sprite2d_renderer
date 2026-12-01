@@ -18,6 +18,8 @@ import math
 from pathlib import Path
 from typing import List, Tuple
 
+from ...authoring.surface_gait import Gait
+
 from . import _art_cast_kit as K
 from . import _history_americas_kit as A
 from . import _history_steppe_kit as H
@@ -25,6 +27,7 @@ from . import _history_steppe_kit as H
 TARGET_NAME = "pacific_rat"
 FRAME_SIZE = (96, 64)
 ROWS = K.ENEMY_ROWS
+WALK = Gait(12.0, 0.55, 5.0, swing="cosine")
 GROUND = 58.0
 
 ACTOR_METADATA = A.enemy_metadata(
@@ -110,9 +113,9 @@ def _render_frame(anim: str, i: int, n: int):
         colour = FUR if near else FUR_SHADE
         fx, fy = hip[0] + (2.0 if front else -2.0), GROUND - 1.0
         if run is not None:
-            gx, gy = A.gait(ph, 12.0, 5.0)
+            gx, walk_lift = WALK.foot_offset(ph)
             fx += gx
-            fy += gy
+            fy -= walk_lift
         if rear and front:
             # Sitting up: the forepaws held up at the chest.
             fx, fy = hip[0] + 5.0, hip[1] + 4.0 - 4.0 * rear

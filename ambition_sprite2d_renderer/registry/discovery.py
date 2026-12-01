@@ -233,6 +233,7 @@ class Target:
         self.data_sources: Tuple[Path, ...] = ()
         self._render_fn: Optional[Callable] = None
         self._render_canonical_fn: Optional[Callable] = None
+        self.canonical_looks: Tuple[str, ...] = ()
         self._render_portraits_fn: Optional[Callable] = None
         self._actor_metadata: Dict[str, Any] = {}
         # Config-authored fields.
@@ -261,6 +262,7 @@ class Target:
         install_subdir: str | None = None,
         portrait_install_subdir: str | None = None,
         actor_metadata: Mapping[str, Any] | None = None,
+        canonical_looks: Sequence[str] = (),
     ) -> "Target":
         self = cls(
             name=name,
@@ -274,6 +276,9 @@ class Target:
         self.module_path = module_path
         self._render_fn = render
         self._render_canonical_fn = render_canonical
+        self.canonical_looks = tuple(canonical_looks)
+        if self.canonical_looks and render_canonical is None:
+            raise ValueError(f"{name}: a canonical look needs a render_canonical hook")
         self._render_portraits_fn = render_portraits
         self._actor_metadata = actor_metadata or {}
         return self
@@ -344,11 +349,26 @@ class Target:
 
     @profile
     def render_canonical(self, out_dir: Path, **opts) -> Path:
+        look = opts.get("look")
+        self.canonical_stem(look)
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
-        if self.kind == "module":
-            return self._render_canonical_module(out_dir, **opts)
+        if look is not None or self.kind == "module":
+            from ..authoring.sheet_build import canonical_render_only
+
+            with canonical_render_only():
+                if look is not None:
+                    return Path(self._render_canonical_fn(out_dir, **opts))
+                return self._render_canonical_module(out_dir, **opts)
         return self._render_canonical_config(out_dir, **opts)
+
+    def canonical_stem(self, look: str | None = None) -> str:
+        """Get the still name for the target or a declared review look."""
+        if look is None:
+            return self.name
+        if look not in self.canonical_looks:
+            raise ValueError(f"{self.name}: unknown canonical look {look!r}")
+        return f"{self.name}.{look}"
 
     @property
     def supports_portraits(self) -> bool:
@@ -386,10 +406,7 @@ class Target:
             # the authoring code again. It cannot accidentally reuse a
             # canonical or gameplay raster left by render_sheet().
             with TemporaryDirectory(prefix=f"{self.name}-portrait-") as temp_dir:
-                from ..authoring.sheet_build import canonical_render_only
-
-                with canonical_render_only():
-                    canonical = self._render_canonical_module(Path(temp_dir), **opts)
+                canonical = self.render_canonical(Path(temp_dir), **opts)
                 return write_default_portrait_from_canonical(
                     self.name,
                     canonical,
@@ -455,8 +472,7 @@ class Target:
             if candidate.exists():
                 return candidate
 
-        # Fast path: a target-provided canonical hook. Otherwise run the full
-        # target authoring path and locate its canonical output.
+        # The sheet builder draws one frame when a target uses its normal render function.
         if self._render_canonical_fn is not None:
             return Path(self._render_canonical_fn(out_dir, **opts))
         self._render_fn(out_dir, **opts)
@@ -465,7 +481,7 @@ class Target:
                 return candidate
         expected = " or ".join(candidate.name for candidate in candidates)
         raise FileNotFoundError(
-            f"{self.category}/{self.name}: full render completed but {expected} "
+            f"{self.category}/{self.name}: render completed but {expected} "
             "is missing — add a `render_canonical` or `render_portraits` hook "
             "for this authoring family."
         )
@@ -643,6 +659,7 @@ def _build_module_target(
         install_subdir=getattr(mod, "INSTALL_SUBDIR", None),
         portrait_install_subdir=portrait_install_subdir,
         actor_metadata=getattr(mod, "ACTOR_METADATA", None),
+        canonical_looks=getattr(mod, "CANONICAL_LOOKS", ()),
     )
     target._inspection = getattr(mod, "INSPECTION", None)
     target.publication_root = getattr(mod, "PUBLICATION_ROOT", "sprites")
@@ -715,6 +732,7 @@ def _build_module_targets(
             actor_metadata=merge_actor_metadata(
                 getattr(mod, "ACTOR_METADATA", None), None if callable(spec.get("actor_metadata")) else spec.get("actor_metadata")
             ),
+            canonical_looks=spec.get("canonical_looks", ()),
         )
         # The data files this one target is made of, when the module makes
         # many targets from data (a chargen spec each): the provenance names

@@ -2,7 +2,8 @@
 from math import sin, tau
 from pathlib import Path
 
-from ._clockwork_enemy_art import Canvas, phase
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import frame_phase as phase
 from .mother_lode import AMBER, BEDROCK, COPPER, IRON, OXIDES, SLATE, bevel, core, crystal, vein
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box

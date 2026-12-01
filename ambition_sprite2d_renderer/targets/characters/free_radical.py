@@ -10,13 +10,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 from pathlib import Path
-from PIL import Image
-from ._replicator_radical_art import Canvas, INK, add, mul, rot, polar, phase, track, rgbmix, clamp, floating_actor, publish
+
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import add, frame_phase as phase, rotate_point as rot, smooth_track as track, vec as polar
+from ._replicator_radical_art import floating_actor, publish, rgbmix
 
 TARGET_NAME='free_radical'
 FRAME_SIZE=(304,224)
 CENTER=(151.,116.)
 BOND_LENGTH=82.
+INK='#202735'
 WINDUP_S,ACTIVE_S,RECOVER_S=.50,.20,.58
 ROWS=[('idle',16,100),('walk',16,80),('notice',8,75),('windup',12,65),('attack_side',44,29),('hit',8,75),('death',22,65)]
 LOOPS={'idle','walk','windup'}
@@ -89,11 +92,13 @@ def _electron(d,pt,r,charge,radical=False):
 
 
 def _render_frame(anim,i,n):
-    q=pose(anim,i,n);d=Canvas(FRAME_SIZE);c=add(CENTER,(q.x,q.y))
+    q=pose(anim,i,n);d=Canvas(FRAME_SIZE, oval_samples=52);c=add(CENTER,(q.x,q.y))
     def F(x,y):return add(c,rot((x,y),q.tilt))
     h=add(c,polar(BOND_LENGTH,q.bond))
     # Fixed bond length and an exposed metal/pearl connecting segment.
-    d.tube(h,c,7.2,'#a8b0c0','#e4e8ee','#6d7689')
+    bond_radius = 7.2
+    d.tube(h, c, bond_radius, '#a8b0c0', '#e4e8ee', '#6d7689', INK,
+           light_stroke=(-.52, bond_radius * .4), dark_stroke=(.58, bond_radius * .42))
     _sphere(d,h,24,((106,121,149),(204,218,232),(250,250,247),(255,255,255)))
     _sphere(d,c,45,((114,31,55),(211,64,71),(255,137,111),(255,205,162)))
     # Two paired Lewis marks, at the upper and lower left edge of oxygen.

@@ -52,7 +52,7 @@ NAIL = (232, 220, 196, 255)
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
     cyc = math.tau * t
-    f = E.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
+    f = K.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
 
     dx, dy, tilt, pitch, breathe, swing = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
     gait, gait_amp, stamp, eyes, fade = 0.0, 0.0, 0.0, "open", 1.0

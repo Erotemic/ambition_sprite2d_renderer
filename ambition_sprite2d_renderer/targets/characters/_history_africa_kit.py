@@ -21,7 +21,6 @@ feet on its ground row.
 
 from __future__ import annotations
 
-import math
 import random
 from typing import Sequence
 
@@ -83,53 +82,3 @@ def dust(f: K.Frame, x: float, y: float, amount: float, seed: str, spread: float
         dx = rng.uniform(-10.0, 10.0) * spread
         r = (3.0 + rng.uniform(0.0, 3.0)) * amount
         f.ellipse(x + dx, y - r * 0.6 - rng.uniform(0.0, 3.0) * amount, r, r * 0.75, K.alpha(colour, 0.55 + 0.3 * amount), body=False)
-
-
-def gait(ph: float, stride: float, lift: float):
-    """The place of a paw at phase `ph` of a stride: on the ground it moves
-    back under the body; in the air it comes forward and up."""
-    ph %= 1.0
-    if ph < 0.5:
-        u = ph / 0.5
-        return (stride * (0.5 - u), 0.0)
-    u = (ph - 0.5) / 0.5
-    return (stride * (-0.5 + (1.0 - math.cos(math.pi * u)) / 2.0), -lift * math.sin(math.pi * u))
-
-
-class ScaledFrame(K.Frame):
-    """A frame that draws every shape `scale` times its size about `pivot`.
-
-    Use it to fit a big creature and its whole strike in its frame. Put the
-    pivot on the ground row, so that the feet stay on the ground."""
-
-    def __init__(self, size, scale: float, pivot) -> None:
-        super().__init__(size)
-        self.scale, self.pivot = scale, pivot
-
-    def _q(self, x: float, y: float):
-        px, py = self.pivot
-        return px + (x - px) * self.scale, py + (y - py) * self.scale
-
-    def _w(self, points):
-        return [(qx * K.SUPER, qy * K.SUPER) for qx, qy in (self._q(x, y) for x, y in points)]
-
-    def ellipse(self, cx, cy, rx, ry, fill, body=True):
-        x, y = self._q(cx, cy)
-        super().ellipse(x, y, rx * self.scale, ry * self.scale, fill, body)
-
-    def dot(self, cx, cy, r, fill=K.INK):
-        x, y = self._q(cx, cy)
-        super().dot(x, y, r * self.scale, fill)
-
-    def glow(self, cx, cy, r, fill):
-        x, y = self._q(cx, cy)
-        super().glow(x, y, r * self.scale, fill)
-
-    def limb(self, points, width, fill, body=True):
-        super().limb(points, width * self.scale, fill, body)
-
-    def ink(self, points, width=1.2, fill=K.INK):
-        super().ink(points, width * self.scale, fill)
-
-    def glow_line(self, points, width, fill):
-        super().glow_line(points, width * self.scale, fill)

@@ -10,8 +10,9 @@ import math
 import sys
 from pathlib import Path
 
-from ._magic_character_art import add, sub, rot, bezier, track, phase
-from ._part_scene import PartScene
+from ...authoring.rig import add, sub, rotate_point as rot, smooth_track as track, frame_phase as phase
+from ...core.curves import bezier
+from ...authoring.part_scene import PartScene
 from ._rat_parts import limb_segment
 from ...authoring import rigdoc
 from ...authoring.skeleton import two_bone_ik_points

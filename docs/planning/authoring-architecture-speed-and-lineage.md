@@ -1,7 +1,8 @@
 # Character authoring: architecture, speed, and lineage
 
-**Status:** proposed implementation plan, 2026-11-27. This is a design and
-migration document, not a claim that the proposed infrastructure has landed.
+**Status:** active implementation, updated 2026-12-01. Give priority to
+shared authoring, pose and motion, and maintained looks. Use profiling
+to select additional performance work.
 
 **Scope:** the character-authoring submodule (historically named the sprite
 renderer), its shared Python infrastructure, and the seams with the existing
@@ -11,6 +12,103 @@ publication and runtime systems. Keep the submodule name and ownership boundary.
 plus the recent experimental Roo wallaroo/parts/hierarchy/cloth and elemental
 overlays. Recheck the current checkout before implementation. Names of proposed
 interfaces below are descriptive, not new APIs to create on sight.
+
+## Current implementation status
+
+| Area | Current evidence | Remaining work |
+|---|---|---|
+| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic, Clockwork, Replicator and Free Radical use the same vector, key sampling, and canvas implementations. Card Shark and Loan Shark share shark anatomy and use the common screen-space math. The wildlife families share a scaled frame painter. The stage and historical cast use the shared two-bone solver. | Compare the Hedge Fund and Moving Goalposts drawing paths on their current effects. |
+| Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark and Lampy Rider record the full graph from their paint. Roo uses the same placement for the watch, chain, tail, torso, and coat. Cactus Cat publishes its tail graph from the same placement the painter uses. The pirate family shares each evaluated skeleton between paint and its semantic body rig. | Compare a second garment with Roo's coat before sharing its motion rule. Review the remaining pirate limb and weapon bindings when those tracks change. |
+| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Roo's paint and floor support use the same coat and tail placements. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife gait samples use the same `Gait` API as the crawler. Aurochs, Hyena and Steppe Wolf use the stride, lift and pitch sampler in `creature_rig.step`. | Compare the planar gait and foot pitch contracts in the crawler and quadrupeds. Compare Roo's coat, tail, or watch motion with a second attached part before sharing its solver. |
+| Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Audit targets that use a different sheet builder when a cold still draws a full clip or imports an unused backend. |
+| Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
+| Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks select the same registered target and share its current rig and motion. Their recipes retain distinct reference commits. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
+
+The first consolidation checked Cactus Cat, Snake Eyes, Card Shark,
+Lampy Rider, Cuckoo Clock, and Wanda. The six before/after publications
+match all 139 members, including actor metadata, review art, parts, and
+quality tiers. They pass deep checks and reuse their selected bundles.
+The [shared primitives guide](../authoring/primitives.md) names the entry
+points. The duplicate report groups syntax matches for review. The named
+canonical requests for the four western characters each paint one frame.
+Their pixels match the full-publication stills. A cold and a warm maintained
+review both completed for the two Alice looks and the original Robot look.
+The Train Robber's two forms and transformation publish through these
+same APIs. Its linkage tests check the independently keyed doors, arms,
+mask, and wheels.
+
+The wildlife kits use `ScaledFrame` for scaling about the ground pivot
+and `Gait` for the two regional stance fractions. All 1,184 checked
+frames across 32 targets and all 63 publication files for the Asian
+Black Bear, Japanese Macaque, and Tanuki match. Each bundle passes the
+deep check and is reused. Naga loads the shared geometry, curve, and
+part APIs and passes its part-first publication check.
+
+The stage cast uses the common two-bone limb solve. The paint adapter
+applies the cast's 0.05-pixel reach margins and bend direction. Mummy
+and Cave Bear use intermediate bends. The adapter blends the middle
+joint and keeps the same tip. The point solver returns the authored
+goal exactly when it is within reach. All 1,258 checked frames across
+34 targets match. The six deep-checked bundles match all 132 files.
+
+Replicator, Replicator Copy, and Free Radical use the common canvas.
+Free Radical keeps its oval resolution and the offsets and widths of
+the bond strokes. All 1,419 checked frames across seven targets and
+all 105 files from five deep-checked publications match.
+
+Cactus Cat and Roo place their tail sections in the parent's frame.
+Cactus Cat samples its tail phase independently of the body. The
+attachments retain their order in 192 interpolated walk and run poses
+in both facings. The largest link length difference is 0.208 pixels
+at the published placement precision. All 212 frames and all 24
+publication files match.
+
+A cold registered still draws one frame for Stagehand, Critic, Mime,
+Asian Black Bear, Japanese Macaque, and Tanuki. The six images match
+the stills from the previous 37-frame path. Stagehand renders with
+Pillow and the standard library. The default and human admiral stills
+match the previous maintained review output.
+
+The shared bindings preserve all 376 checked Card Shark and Lampy Rider
+frames and their recorded placements. All 48 publication members match,
+including the hierarchy, actor, review and quality products. The two
+characters pass the deep publication check. A check of 30 independent
+motion combinations confirmed card release visibility, unchanged foot
+placements, unchanged flight geometry during a glow change, and paint
+order in both facings. A check of 534 interpolated poses from the
+full-resolution tables confirmed the attachment positions. A reduced
+quality table contains the atlas. The runtime reads motion from the full
+table when it draws that atlas.
+
+Roo and Pirate Raider match all 620 checked frames and all 50
+publication members after the binding and pose changes. The body-rig
+and quality outputs match. Roo's publisher samples each of his 576
+frames once for both paint and semantic joints. A check of 128
+published samples in walking, turning and airborne motion confirms
+attachment lengths and paint order. Four out-of-order accessory
+samples retain the hand and foot placements. Roo's maintained review
+renders one current-source still. With the review crop, it matches
+the canonical publication and authored reference `0b1f9227826b`.
+The human look uses the original palette and costume through the
+current pirate painter under the same `npc_pirate_admiral` identity.
+All 570 archived poses from `ffb6038e7615` are raster-equivalent when
+the current painter uses the archived pose values. At most 0.89% of
+pixels in the combined visible bounds exceed the edge tolerance in
+any frame. The human review samples current motion. The archived turn
+has five frames at 44 ms each. The current turn has eleven at 20 ms
+each. The historical sampling remains part of the reference. Both
+current-source stills reuse their PNGs and report on a warm request.
+
+The comparison harness reads the 664 published frames of Roo, Pirate
+Raider, and Pirate Lookout from parts and from the SVG export's baked
+pages. It reports a matching contract and shows the raster changes at
+the published anchors. The three SVG contract checks pass. This tool
+change retains all 74 published members of Roo, Raider, and Card Shark.
+With only Pillow and the standard library, it compares 824 frames of
+these before and after publications and finds exact pixels. The part
+reader now uses the same RON parser as the comparison harness. Reading
+Roo's 1.98 MB table took a median 0.66 s over three reads, up from
+0.12 s. That increase was below 10% of a full Roo build.
 
 ## 1. Objective and design rules
 
@@ -217,8 +315,8 @@ character module to render one native frame with Python and Pillow without
 importing all other character generators, Qt, a history store, or a packer.
 Use lazy target/generator resolution and local imports at optional capability
 boundaries. Inspect `registry/discovery.py`, `registry/character_generators.py`,
-and `authoring/canonical.py`: the latter imports the generator roster even for
-single-target still rendering. The prior missing-`resvg_py` failures show how an
+and `authoring/canonical.py` when a selected preview loads another family's
+dependencies. The prior missing-`resvg_py` failures show how an
 unrelated SVG consumer can block direct procedural work. Audit actual transitive
 imports before changing package extras; NumPy, YAML, resvg, lxml, Rich, and rectpack
 are legitimate where used. Do not remove a declared dependency until consumers
@@ -276,11 +374,11 @@ historical commit or an inheritance chain of every redesign.
 For a major redesign, first check which old look is worth preserving. Save or
 identify its source recipe and representative reference, then author the new
 look. If migration has no intentional artistic change, do not register a new era.
-For Roo, the original shared human pirate and the wallaroo are candidate distinct
-looks; small coat articulation revisions are not automatically distinct eras.
-The maintained variant representation must be able to express both without
-freezing two obsolete implementations of the same sword rig. This is an example
-of the direction, not a decision to ship either as an extra skin today.
+For Roo, the human pirate and wallaroo are distinct maintained review looks.
+Both use the current sword rig. The human art uses the shared human pirate
+shapes with its own materials and costume. Keep small coat articulation
+changes in the same wallaroo era. Shipping a skin requires a separate
+selection and the ordinary publication steps.
 
 Old variants need the animation vocabulary appropriate to their use, not forced
 modern Smash pose parity. Retarget modern posing only where useful and compatible;
@@ -585,17 +683,37 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
   binary assets in commits, no new worktrees. If a benchmark or validation is not
   run, state that; do not use a passing preview as a substitute.
 
-## 8. First implementation increment
+## 8. Next investigations and exit criteria
 
-After this planning document, start with phases 0-1: reproduce the small Bezier
-cache result, inventory exact duplicate math and their semantic differences,
-consolidate the canonical IK solver and migrate a manageable first set of callers,
-and record the API inventory and equivalence evidence. In parallel identify the
-cheapest dependency-isolation and maintained-lineage review improvement; do not
-turn the first patch into a general rig rewrite. Subsequent overlays should
-advance the shared infrastructure, not just add new helper files. Keep unresolved
-API names, runtime dynamics, persistent intermediate cache design, and shipping
-skin curation as decisions to make with evidence during the appropriate phase.
+1. **Primitive ownership.** Take one report group or a duplicate found in
+   a recent authoring change. Check the contract and migrate real callers
+   in two families when it agrees. Compare the emitted frames or products.
+   Exit when the duplicate is gone or the reason for each behavior is
+   recorded. Check the Hedge Fund and Moving Goalposts canvases on
+   published effects. Compare their stroke and layer semantics.
+2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
+   Shark and Lampy Rider now use the same rigid attachment frame.
+   Roo and Cactus Cat use it for their tail sections. Review a second
+   garment for the root and hem motion in Roo's coat.
+   Exit when both characters can use the same motion rule with their
+   authored values and when out-of-order samples retain contact and
+   part order.
+3. **Family reuse and lineage.** Compare a maintained older look with a
+   current look before changing their construction. Where a family
+   definition can serve both, keep each look's own proportions and paint.
+   Exit when current-source renders, a reference comparison, identities,
+   and provenance are recorded for both.
+4. **Preview.** Investigate a named target when a still invokes a full
+   clip, another family, or an unused backend. Exit when a cold request
+   renders the selected frame, produces the same pose and anchors, and
+   runs with its documented dependencies. The pirate SVG comparison
+   reads part and baked products. Compare old human and current
+   wallaroo references with the same tool during lineage work.
+5. **Performance.** Name the affected target and cost from a profile.
+   Set the target time, memory budget, or work count before changing
+   code. Exit when an equivalent production build meets it, or a repeat
+   measurement shows the remaining benefit is within variation.
+   Record the result and return to authoring work.
 
 Success is a renderer that is fast enough to iterate on, simple enough to read,
 and cheap enough to retain important older looks: **one implementation of the

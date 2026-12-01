@@ -3,7 +3,7 @@
 import pytest
 
 from ambition_sprite2d_renderer.targets.characters import barrow_minions as toaster
-from ambition_sprite2d_renderer.targets.characters._part_scene import PartScene
+from ambition_sprite2d_renderer.authoring.part_scene import PartScene
 
 
 @pytest.fixture

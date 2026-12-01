@@ -15,7 +15,11 @@ from pathlib import Path
 from PIL import ImageEnhance
 
 from . import _art_cast_kit as K
-from ._clockwork_enemy_art import Canvas, mix, polar, rot, track, phase, bezier, add, sub, mul, unit, perp
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import (
+    lerp_tuple as mix, vec as polar, rotate_point as rot, smooth_track as track, frame_phase as phase, add, sub, mul, unit, perp,
+)
+from ...core.curves import bezier
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 

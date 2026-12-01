@@ -9,8 +9,9 @@ from dataclasses import dataclass
 import math
 from pathlib import Path
 
-from ._clockwork_enemy_art import (
-    Canvas, add, mix, phase, rot, track, anchored_death,
+from ...authoring.common_draw import Canvas, align_opaque_bottom as anchored_death
+from ...authoring.rig import (
+    add, lerp_tuple as mix, frame_phase as phase, rotate_point as rot, smooth_track as track,
 )
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
