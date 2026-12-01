@@ -8,8 +8,8 @@ from ...core.curves import bezier
 from ...authoring.part_scene import PartScene, reflect
 
 
-def limb_segment(c, name, a, b, ra, rb, col, light, edge):
-    """Soft fur contour in local bone coordinates; overlap at the elbow.
+def limb_segment(c, name, a, b, ra, rb, col, light, edge, *, parent=None) -> float:
+    """Paint a soft limb contour. Return its evaluated angle in degrees.
 
     Discrete lengths share rasters across gait samples, while independent
     rotations and longitudinal scales land the joints at their targets.
@@ -19,7 +19,7 @@ def limb_segment(c, name, a, b, ra, rb, col, light, edge):
     length=max(.5,math.hypot(dx,dy))
     L=max(4,4*round(length/4))
     angle=math.degrees(math.atan2(-dx,dy))
-    with c.part(name,key=('bone',ra,rb,col,L),at=a,degrees=angle,scale_y=length/L):
+    with c.part(name,key=('bone',ra,rb,col,L),at=a,degrees=angle,scale_y=length/L,parent=parent):
         # Both sides of the taper extend into the adjacent segment.
         top=-min(ra*.50,L*.20); bottom=L+min(rb*.48,L*.18)
         left=bezier((-ra*.70,top),(-ra*1.06,L*.22),(-rb*1.03,L*.72),(-rb*.77,bottom),n=12)
@@ -28,6 +28,7 @@ def limb_segment(c, name, a, b, ra, rb, col, light, edge):
         c.line(left[1:-1],edge,1.25)
         c.line(right[1:-1],edge,1.25)
         c.line([mix(x,y,.28) for x,y in zip(left,right)][3:-3],light,1.1)
+    return angle
 
 
 

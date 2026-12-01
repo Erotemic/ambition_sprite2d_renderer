@@ -230,6 +230,13 @@ scopes record the chain from the tail to the cuff and both dice.
 `render_pose` accepts `scarf_phase` and `rattle_phase` in cycles.
 The scarf angle and dice movement can use separate times.
 
+Sea Serpent and Siren give each limb segment its parent at the paint
+scope. Use the angle returned by the limb painter for parts on the same
+segment, such as Siren's forearm fin. Sea Serpent's `pose` accepts
+`flame_phase` in cycles to sample flame artwork. Siren's `pose` accepts
+`tail_phase` in cycles to sample its tail wave. These parameters leave
+the body phase fixed.
+
 The Train Robber's robot uses a local scarf angle from its pose. The
 head supplies the scarf socket in both facings. Its gripper supplies
 digit placements to the robot painter and to the transformation. Each

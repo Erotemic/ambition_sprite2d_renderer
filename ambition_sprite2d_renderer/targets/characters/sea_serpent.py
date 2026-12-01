@@ -6,12 +6,13 @@ ignition state changes, collision and damaging breath are game-owned.
 """
 from __future__ import annotations
 
+from itertools import chain
 import math
 import sys
 from pathlib import Path
 
 from ...authoring.rig import add, sub, rotate_point as rot, smooth_track as track, frame_phase as phase
-from ...core.curves import bezier
+from ...authoring.common_draw import draw_curve, stroke_curve
 from ...authoring.part_scene import PartScene
 from ._rat_parts import limb_segment
 from ...authoring import rigdoc
@@ -64,17 +65,11 @@ N = len(LENGTHS)
 
 
 def curve(c, start, *segments, fill, edge=INK, w=1.5):
-    pts = [start]
-    for a,b,d in segments:
-        pts.extend(bezier(pts[-1],a,b,d,n=12)[1:])
-    c.poly(pts,fill,edge,w)
+    draw_curve(c, (start, *chain.from_iterable(segments)), fill, edge, w, samples=12)
 
 
 def stroke(c,start,*segments,color,width=1.2):
-    pts=[start]
-    for a,b,d in segments:
-        pts.extend(bezier(pts[-1],a,b,d,n=12)[1:])
-    c.line(pts,color,width)
+    stroke_curve(c, (start, *chain.from_iterable(segments)), color, width, samples=12)
 
 
 def angle(a,b):
@@ -90,9 +85,8 @@ def segment(c,j,a,b,r0,r1,view):
     band is part of the segment so it follows the local body orientation.
     """
     L=round(math.dist(a,b),1)
-    d=angle(a,b)
     r0,r1=round(r0,1),round(r1,1)
-    with c.part(f'body_{j}',key=('segment',j,L,r0,r1,view),at=a,degrees=d):
+    with c.part(f'body_{j}',key=('segment',j,L,r0,r1,view)):
         # Overlap neighboring bones in their own frames. The caps are hidden
         # by the preceding segment, never painted with transverse outlines.
         e0=min(r0*.72,12);e1=min(r1*.78,12)
@@ -122,10 +116,10 @@ def segment(c,j,a,b,r0,r1,view):
             c.line([(x+2,r*.45),(x+4,r*.62)],BELLY_L,.85)
 
 
-def sail(c,name,at,d,j,r):
+def sail(c,name,j,r):
     """Swept fin with scalloped membrane, branching rays and a pale margin."""
     h=16+r*.72+(j%3)*3; w=25+r*.32
-    with c.part(name,key=('sail',j,round(r,1)),at=at,degrees=d):
+    with c.part(name,key=('sail',j,round(r,1))):
         curve(c,(8,4),((7,-h*.6),(-w*.12,-h*.91),(-w*.68,-h)),
               ((-w*.43,-h*.76),(-w*.24,-h*.39),(-w*.45,-h*.25)),
               ((-w*.66,-h*.51),(-w*.86,-h*.50),(-w,-h*.43)),
@@ -140,7 +134,7 @@ def sail(c,name,at,d,j,r):
 
 
 def fluke(c,at,d,view='side'):
-    with c.part('fluke',key=('fluke',view),at=at,degrees=d):
+    with c.part('fluke',key=('fluke',view),at=at,degrees=d,parent=f'body_{N-1}'):
         curve(c,(6,-4),((-8,-7),(-10,-27),(-40,-43)),
               ((-32,-27),(-46,-23),(-57,-17)),
               ((-43,-15),(-37,-9),(-48,-2)),
@@ -156,8 +150,8 @@ def fluke(c,at,d,view='side'):
         stroke(c,(-12,-7),((-24,-11),(-33,-16),(-26,-22)),((-17,-26),(-13,-15),(-22,-15)),color=FIN_PALE,width=2.2)
 
 
-def horn(c,name,at,d,far=False,sign=1):
-    with c.part(name,key=('horn',far,sign),at=at,degrees=d):
+def horn(c,name,far=False,sign=1):
+    with c.part(name,key=('horn',far,sign)):
         def P(x,y):return (sign*x,y)
         curve(c,P(-7,5),(P(-12,-4),P(-22,-16),P(-25,-35)),
               (P(-26,-43),P(-22,-47),P(-18,-42)),
@@ -168,11 +162,11 @@ def horn(c,name,at,d,far=False,sign=1):
         stroke(c,P(-8,0),(P(-15,-10),P(-22,-25),P(-23,-38)),color=BELLY_L,width=1.6)
 
 
-def cheek_fin(c,name,at,d,front_side=0,far=False):
+def cheek_fin(c,name,front_side=0,far=False):
     # Paired gill fans. Front and quarter use independently authored rays;
     # they are not a squeezed copy of the profile skull.
     s=front_side or -1
-    with c.part(name,key=('cheek',s,far,front_side),at=at,degrees=d):
+    with c.part(name,key=('cheek',s,far,front_side)):
         def P(x,y):return (s*x,y)
         curve(c,P(-4,-10),(P(17,-27),P(28,-21),P(47,-32)),
               (P(39,-14),P(36,-10),P(49,-5)),
@@ -186,8 +180,8 @@ def cheek_fin(c,name,at,d,front_side=0,far=False):
             stroke(c,P(0,0),(P(x*.35,y*.28),P(x*.72,y*.64),P(x,y)),color=FIN_D,width=1.2)
 
 
-def whisker(c,name,at,d,side=1):
-    with c.part(name,key=('whisker',side),at=at,degrees=d):
+def whisker(c,name,side=1):
+    with c.part(name,key=('whisker',side)):
         def P(x,y):return (x*side,y)
         stroke(c,P(0,0),(P(15,-3),P(31,5),P(27,21)),
                (P(25,35),P(10,40),P(7,31)),color=INK,width=2.8)
@@ -196,15 +190,19 @@ def whisker(c,name,at,d,side=1):
 
 
 def head(c,at,d,view,jaw,blink,wiggle):
-    def H(p):return add(at,rot(p,d))
+    c.bind('head', at, degrees=d, parent='body_0')
     if view=='front':
         for s in (-1,1):
-            cheek_fin(c,f'gill_{s}',H((s*18,-2)),d,front_side=s)
-            horn(c,f'horn_{s}',H((s*13,-21)),d+(-8 if s==-1 else 8),False,-s)
-        with c.part('jaw',key=('jaw','front',jaw>16),at=H((0,17)),degrees=d):
+            gill, horn_name = f'gill_{s}', f'horn_{s}'
+            c.attach(gill, 'head', offset=(s*18, -2))
+            c.attach(horn_name, 'head', offset=(s*13, -21), degrees=s*8)
+            cheek_fin(c, gill, front_side=s)
+            horn(c, horn_name, sign=-s)
+        c.attach('jaw', 'head', offset=(0, 17))
+        with c.part('jaw',key=('jaw','front',jaw>16)):
             curve(c,(-20,-4),((-20,10),(-9,18),(0,20)),((9,18),(20,10),(20,-4)),((9,-9),(-9,-9),(-20,-4)),fill=BELLY)
             if jaw>16:c.oval((0,3),13,7,MOUTH,INK,1.1)
-        with c.part('head',key=('head','front',blink),at=at,degrees=d):
+        with c.part('head',key=('head','front',blink)):
             curve(c,(-26,-11),((-28,-32),(-15,-38),(0,-36)),((15,-38),(28,-32),(26,-11)),((35,2),(25,16),(14,20)),((6,26),(-6,26),(-14,20)),((-25,16),(-35,2),(-26,-11)),fill=BLUE)
             c.poly([(-24,-12),(-16,-29),(0,-21),(16,-29),(24,-12),(12,-9),(0,-16),(-12,-9)],LIGHT,None)
             for s in (-1,1):
@@ -219,16 +217,22 @@ def head(c,at,d,view,jaw,blink,wiggle):
             c.line([(-14,18),(-5,16),(5,16),(14,18)],INK,1.35)
             for s in (-1,1):c.poly([(s*13,18),(s*18,15),(s*16,24)],BELLY_L,INK,.8)
             c.poly([(-5,-33),(0,-49),(5,-33),(0,-22)],FIN,INK,1.2)
-        for s in (-1,1):whisker(c,f'whisker_{s}',H((s*14,13)),d+s*wiggle,s)
+        for s in (-1,1):
+            name = f'whisker_{s}'
+            c.attach(name, 'head', offset=(s*14, 13), degrees=s*wiggle)
+            whisker(c, name, s)
         return
     q=view=='quarter'
     # A separately drawn quarter skull with both brow ridges, a broad nose,
     # and an offset far eye. The profile has one visible eye and long muzzle.
-    cheek_fin(c,'gill_far',H((-12,-6)),d-14,far=True)
-    horn(c,'horn_far',H((4,-24)),d+26,True)
-    horn(c,'horn_near',H((-17,-20)),d+9)
-    jp=H((5,9))
-    with c.part('jaw',key=('jaw',view),at=jp,degrees=d+jaw):
+    c.attach('gill_far', 'head', offset=(-12, -6), degrees=-14)
+    c.attach('horn_far', 'head', offset=(4, -24), degrees=26)
+    c.attach('horn_near', 'head', offset=(-17, -20), degrees=9)
+    c.attach('jaw', 'head', offset=(5, 9), degrees=jaw)
+    cheek_fin(c, 'gill_far', far=True)
+    horn(c, 'horn_far', far=True)
+    horn(c, 'horn_near')
+    with c.part('jaw',key=('jaw',view)):
         end=30 if q else 42
         curve(c,(-15,-3),((-8,-7),(end-7,-4),(end,0)),
               ((end+2,8),(end-9,15),(end-19,16)),
@@ -236,7 +240,7 @@ def head(c,at,d,view,jaw,blink,wiggle):
         c.poly([(-7,-2),(end-3,0),(end-10,5),(3,8)],MOUTH,None)
         for x in (10,23,end-5):c.poly([(x-2,3),(x+3,2),(x, -3)],BELLY_L,INK,.65)
         stroke(c,(-9,8),((0,13),(end-10,12),(end-4,6)),color=BELLY_L,width=1.5)
-    with c.part('head',key=('head',view,blink),at=at,degrees=d):
+    with c.part('head',key=('head',view,blink)):
         end=35 if q else 49
         curve(c,(-25,11),((-31,-7),(-25,-26),(-10,-31)),
               ((5,-33),(16,-22),(20,-16)),((end-12,-15),(end-3,-12),(end,-6)),
@@ -259,9 +263,13 @@ def head(c,at,d,view,jaw,blink,wiggle):
         c.poly([(-17,0),(-24,-8),(-28,0),(-19,11),(-7,10)],FIN_L,INK,1.)
         for x,y in ((-17,-12),(-13,-20),(-7,-25),(10,-22)):
             c.line([(x-3,y),(x,y+2),(x+3,y)],'#6da2b2',1.)
-    cheek_fin(c,'gill_near',H((-20,3)),d+wiggle)
-    whisker(c,'whisker_near',H(((30 if q else 42),7)),d+wiggle)
-    if q:whisker(c,'whisker_far',H((25,5)),d-18-wiggle)
+    c.attach('gill_near', 'head', offset=(-20, 3), degrees=wiggle)
+    c.attach('whisker_near', 'head', offset=(30 if q else 42, 7), degrees=wiggle)
+    cheek_fin(c, 'gill_near')
+    whisker(c, 'whisker_near')
+    if q:
+        c.attach('whisker_far', 'head', offset=(25, 5), degrees=-18-wiggle)
+        whisker(c, 'whisker_far')
 
 
 def foreleg(c,side,shoulder,goal,view,swim=False):
@@ -271,17 +279,18 @@ def foreleg(c,side,shoulder,goal,view,swim=False):
     bend=1 if view=='front' and not far else -1
     k,p=two_bone_ik_points(shoulder,goal,23.,27.,bend=bend,fold_margin=5.,extension_margin=1.)
     color,hi=(DARK,'#467693') if far else (BLUE,LIGHT)
-    limb_segment(c,side+'_upper',shoulder,k,10.5,7.8,color,hi,INK)
-    limb_segment(c,side+'_lower',k,p,7.9,5.2,color,hi,INK)
+    upper, lower = side + '_upper', side + '_lower'
+    limb_segment(c,upper,shoulder,k,10.5,7.8,color,hi,INK,parent='body_2')
+    limb_segment(c,lower,k,p,7.9,5.2,color,hi,INK,parent=upper)
     # The wrist fin follows the lower bone rather than covering the elbow.
     a=math.degrees(math.atan2(p[1]-k[1],p[0]-k[0]))-90
-    with c.part(side+'_wrist_fin',key=('wristfin',far),at=k,degrees=a):
+    with c.part(side+'_wrist_fin',key=('wristfin',far),at=k,degrees=a,parent=lower):
         curve(c,(-3,5),((-13,7),(-19,15),(-24,19)),((-13,18),(-9,21),(-4,23)),((2,19),(3,9),(-3,5)),fill=FIN_D if far else FIN)
         c.line([(-3,8),(-13,16),(-22,18)],FIN_L,1.1)
     if view=='front':a=-12 if far else 12
     elif swim:a=-28
     else:a=0
-    with c.part(side+'_paw',key=('paw',far,view),at=p,degrees=a):
+    with c.part(side+'_paw',key=('paw',far,view),at=p,degrees=a,parent=lower):
         if view=='front':
             curve(c,(-7,-7),((-13,0),(-14,10),(-10,11)),((-5,12),(8,12),(11,8)),((13,2),(8,-7),(-7,-7)),fill=color)
             toes=[(-8,8),(0,10),(8,8)]
@@ -293,7 +302,7 @@ def foreleg(c,side,shoulder,goal,view,swim=False):
         c.line([(-5,-5),(3,-4),(9,-2)],hi,1.2)
 
 
-def flame(c,name,at,d,kind,step,strength):
+def flame(c,name,at,d,kind,step,strength,*,parent):
     """Connected, multi-tongued flame patches. Distinct silhouettes per
     anatomical region and six animated rasters, not repeated little icons.
     """
@@ -301,7 +310,7 @@ def flame(c,name,at,d,kind,step,strength):
     level=max(1,min(3,round(strength*3)))
     t=step/6*math.tau
     size=(1.0 if kind==0 else .76 if kind==1 else 1.15)*(.48+.52*level/3)
-    with c.part(name,key=('flame',kind,step,level),at=at,degrees=d):
+    with c.part(name,key=('flame',kind,step,level),at=at,degrees=d,parent=parent):
         # Flame tongues lean toward the tail. The crest, body and tail have
         # different widths and beats, all with contiguous roots.
         def P(x,y):return (x*size,y*size)
@@ -320,9 +329,9 @@ def flame(c,name,at,d,kind,step,strength):
         shape(1.,'#d64a2c');shape(.78,'#ff9b35');shape(.53,'#ffdb70');shape(.27,'#fff1bb')
 
 
-def breath(c,at,d,step,fire):
+def breath(c,step,fire):
     """Short cast flash only; actual projectile is not baked into the actor."""
-    with c.part('breath',key=('breath',step,fire),at=at,degrees=d):
+    with c.part('breath',key=('breath',step,fire)):
         p=step/4;col='#ff9a38' if fire else '#76c7d8';hi='#ffeb9a' if fire else '#d8f7ef'
         curve(c,(0,-3),((12,-8),(23,-18-p*7),(28+p*8,-12)),
               ((27,-6),(36+p*7,-4),(40+p*9,0)),
@@ -382,7 +391,8 @@ def landmarks(anim,t,view):
     return pts,pitch,jaw
 
 
-def pose(anim,i,n,view='side',force_fire=False):
+def pose(anim,i,n,view='side',force_fire=False,*,flame_phase=None):
+    """Draw one pose. Set flame_phase in cycles to sample the flicker separately."""
     t=phase(i,n,anim in LOOPS);w=t*math.tau
     c=PartScene(sys.modules[__name__],subpixel=True)
     pts,pitch,jaw=landmarks(anim,t,view)
@@ -395,23 +405,29 @@ def pose(anim,i,n,view='side',force_fire=False):
         pts=[(x,y-35) for x,y in pts]
     rr=RADII if view!='front' else (20,23,26,26,23,20,18,16,13,10,8,6,4.4)
     ds=[angle(a,b) for a,b in zip(pts,pts[1:])]
+    for j, degrees in enumerate(ds):
+        c.bind(f'body_{j}', pts[j], degrees=degrees, parent=f'body_{j-1}' if j else None)
     # For the front coil, a separate frontal chest covers its receding
     # roots. The coil is still made of the same articulated named bones.
     if fire>.03:
+        flicker = int((t if flame_phase is None else flame_phase % 1.) * 6)
         for k,j in enumerate((0,3,6,9,11)):
             # Lift the burning crest above the skull and attach each
             # dorsal flame to the upper skin, so fins do not hide the fire.
             off=(-15,-42) if j==0 else (-10,-rr[j]-14) if j<11 else (-12,-19)
             at=add(pts[j],rot(off,ds[j] if view!='front' else 0))
-            flame(c,f'fire_{j}',at,ds[j]*.65 if view!='front' else 0,0 if j==0 else 2 if j==11 else 1,(int(t*6)+k*2)%6,fire)
+            flame(c,f'fire_{j}',at,ds[j]*.65 if view!='front' else 0,
+                  0 if j==0 else 2 if j==11 else 1,(flicker+k*2)%6,fire,parent=f'body_{j}')
     fluke(c,pts[-1],ds[-1]+5*math.sin(w-2),view)
     for j in reversed(range(N)):
         if j in (2,4,6,8,10):
-            sail(c,f'dorsal_{j}',add(pts[j],rot((-8,-rr[j]*.83),ds[j])),ds[j]+4*math.sin(w-j*.7),j,rr[j])
+            name = f'dorsal_{j}'
+            c.attach(name, f'body_{j}', offset=(-8, -rr[j]*.83), degrees=4*math.sin(w-j*.7))
+            sail(c, name, j, rr[j])
         segment(c,j,pts[j],pts[j+1],rr[j],rr[j+1],view)
     # Front-facing chest has a genuinely different ventral view.
     if view=='front':
-        with c.part('chest_front',key=('chest','front'),at=pts[1]):
+        with c.part('chest_front',key=('chest','front'),at=pts[1],parent='body_1'):
             curve(c,(-20,-20),((-26,-5),(-32,23),(-28,37)),((-24,57),(-11,66),(0,66)),((11,66),(24,57),(28,37)),((32,23),(26,-5),(20,-20)),((10,-25),(-10,-25),(-20,-20)),fill=BLUE)
             curve(c,(-12,-20),((-17,7),(-20,36),(-15,52)),((-10,65),(10,65),(15,52)),((20,36),(17,7),(12,-20)),((6,-24),(-6,-24),(-12,-20)),fill=BELLY)
             for y in (-5,8,21,34,47):stroke(c,(-16,y),((-7,y+5),(7,y+5),(16,y)),color=BELLY_D,width=1.25)
@@ -431,13 +447,14 @@ def pose(anim,i,n,view='side',force_fire=False):
                 if dead:goal=add(sh,(25,12))
         foreleg(c,side,sh,goal,view,moving or force_fire)
         if j:
-            with c.part('shoulder',key=('shoulder',view),at=sh):
+            with c.part('shoulder',key=('shoulder',view),at=sh,parent='body_2'):
                 c.oval((-3,-2),13,10,BLUE,INK,1.25,angle=25)
                 stroke(c,(-11,-3),((-7,-9),(3,-10),(8,-5)),color=LIGHT,width=1.5)
     blink=(anim=='idle' and i==8) or anim in ('hit','death','death_idle')
     head(c,pts[0],pitch,view,jaw,blink,3*math.sin(w))
     if anim in ('shoot','fire_breath') and .30<t<.78:
-        breath(c,add(pts[0],rot((45,12),pitch)),pitch,min(3,int((t-.30)*8)),anim=='fire_breath')
+        c.attach('breath', 'head', offset=(45, 12))
+        breath(c,min(3,int((t-.30)*8)),anim=='fire_breath')
     return c.finish(ground_lock=dead)
 
 
@@ -449,18 +466,6 @@ def render_frame(anim,i,n):
     return pose(anim,i,n)
 
 
-TRACK_PARENTS={'head':'body_0','jaw':'head','gill_far':'head','gill_near':'head',
-               'horn_far':'head','horn_near':'head','whisker_near':'head','whisker_far':'head',
-               'fluke':f'body_{N-1}','breath':'head','chest_front':'body_1','shoulder':'body_2'}
-for j in range(1,N):TRACK_PARENTS[f'body_{j}']=f'body_{j-1}'
-for j in (2,4,6,8,10):TRACK_PARENTS[f'dorsal_{j}']=f'body_{j}'
-for j in (0,3,6,9,11):TRACK_PARENTS[f'fire_{j}']=f'body_{j}'
-for s in (-1,1):
-    for part in ('gill','horn','whisker'):TRACK_PARENTS[f'{part}_{s}']='head'
-for side in ('far','near'):
-    TRACK_PARENTS.update({side+'_upper':'body_2',side+'_lower':side+'_upper',side+'_paw':side+'_lower',side+'_wrist_fin':side+'_lower'})
-
-
 def render(out_dir,**opts):
     del opts
     out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True)
@@ -469,7 +474,7 @@ def render(out_dir,**opts):
         frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
         body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),
         animation_key_map={name:name for name,_,_ in ROWS},pose_bodies='authored',
-        parts=True,frame_transform_out=transform,track_parents=TRACK_PARENTS,tween_rows=TWEENS)
+        parts=True,frame_transform_out=transform,tween_rows=TWEENS)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,out,transform,out_dir,
-        track_parents=TRACK_PARENTS,tween_rows=TWEENS)
+        tween_rows=TWEENS)
     return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())

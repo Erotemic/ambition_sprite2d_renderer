@@ -167,3 +167,49 @@ def test_snake_eyes_scarf_and_dice_can_move_independently(view):
     assert (lower_at, lower_parent) == (base['die_lower'][0], 'rattle_cuff')
     assert rattle['die_upper'][2] == 'die_lower'
     assert math.dist(rattle['die_upper'][0], lower_at) == pytest.approx(19., abs=.5)
+
+
+def test_sea_serpent_can_sample_flames_without_moving_parts():
+    from ambition_sprite2d_renderer.targets.characters import sea_serpent
+
+    def recorded_pose(flame_phase):
+        with recorded_paint(paint=False) as record:
+            image = sea_serpent.pose('fly', 2, 16, flame_phase=flame_phase)
+        return record.ops_for(image)
+
+    first = recorded_pose(0.)
+    second = recorded_pose(.25)
+    assert [part.name for part in first] == [part.name for part in second]
+    flames = {part.name for part in first if part.name.startswith('fire_')}
+    assert flames
+    changed = set()
+    for a, b in zip(first, second):
+        assert (a.world, a.degrees, a.scale_x, a.scale_y, a.parent) == (
+            b.world, b.degrees, b.scale_x, b.scale_y, b.parent,
+        )
+        if a.name in flames:
+            assert a.parent == 'body_' + a.name.removeprefix('fire_')
+        if a.sprite.size != b.sprite.size or a.sprite.tobytes() != b.sprite.tobytes():
+            changed.add(a.name)
+    assert changed == flames
+
+
+def test_siren_can_sample_tail_motion_without_moving_limbs():
+    from ambition_sprite2d_renderer.targets.characters import siren
+
+    def recorded_pose(tail_phase):
+        with recorded_paint(paint=False) as record:
+            image = siren.pose('swim', 2, 16, 'side', tail_phase=tail_phase)
+        return {part.name: (part.world, part.degrees, part.parent) for part in record.ops_for(image)}
+
+    first = recorded_pose(0.)
+    second = recorded_pose(.25)
+    assert recorded_pose(0.) == first
+    assert list(first) == list(second)
+    assert {name for name in first if first[name] != second[name]} == {
+        'tail_0', 'tail_1', 'tail_2', 'tail_fluke',
+    }
+    assert first['tail_0'][0] == second['tail_0'][0]
+    assert [second[name][2] for name in ('tail_0', 'tail_1', 'tail_2', 'tail_fluke')] == [
+        'torso', 'tail_0', 'tail_1', 'tail_2',
+    ]

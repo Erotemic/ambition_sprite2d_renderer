@@ -6,11 +6,13 @@ projectiles. The five turnaround landmarks are drawn as distinct views.
 """
 from __future__ import annotations
 
+from itertools import chain
 import math
 import sys
 from pathlib import Path
 
-from ...authoring.rig import add, sub, rotate_point as rot, frame_phase as phase, smooth_track as track
+from ...authoring.rig import add, rotate_point as rot, frame_phase as phase, smooth_track as track
+from ...authoring.common_draw import draw_curve
 from ...core.curves import bezier
 from ...authoring.part_scene import PartScene
 from ._rat_parts import limb_segment
@@ -63,17 +65,14 @@ PEARL = '#eee8c8'; GOLD = '#bf9a65'; EYE = '#e5bb68'
 
 def contour(c, start, *segments, fill, edge=INK, w=1.55):
     """Cubic paths in local anatomical coordinates."""
-    pts = [start]
-    for a,b,d in segments:
-        pts.extend(bezier(pts[-1], a,b,d,n=12)[1:])
-    c.poly(pts, fill, edge, w)
+    draw_curve(c, (start, *chain.from_iterable(segments)), fill, edge, w, samples=12)
 
 
-def fin(c, name, at, angle, sign=1, small=False):
+def fin(c, name, sign=1, small=False):
     """Rayed fin: local tip geometry, rotation about its root."""
     f = .72 if small else 1.
     def P(x,y): return (x*sign*f,y*f)
-    with c.part(name, key=('fin',sign,small),at=at,degrees=angle):
+    with c.part(name, key=('fin',sign,small)):
         c.poly([P(0,-5),P(9,-12),P(29,-18),P(22,-7),P(33,-2),
                 P(25,5),P(26,16),P(10,9),P(0,5)], FIN,INK,1.4)
         c.poly([P(1,-3),P(8,-8),P(23,-14),P(12,-2),P(23,10),P(7,5)], FIN_L,None)
@@ -87,7 +86,7 @@ def hair_lock(c, name, at, degrees, size, far):
     # scaling the whole head. Distal locks have their own pivot.
     f = size
     def P(x,y): return (x*f,y*f)
-    with c.part(name,key=('hair_lock',size,far),at=at,degrees=degrees):
+    with c.part(name,key=('hair_lock',size,far),at=at,degrees=degrees,parent='head'):
         contour(c,P(-9,-9),(P(-21,-4),P(-18,19),P(-13,32)),
                 (P(-8,43),P(-20,53),P(-28,58)),
                 (P(-5,59),P(8,43),P(9,32)),
@@ -106,15 +105,17 @@ def hair(c, at, head_angle, drift, view):
         hair_lock(c,f'hair_{j}',root,a,1.23 if j<2 else 1.03,j==0)
 
 
-def head(c, at, angle, view, mouth, blink):
+def head(c, view, mouth, blink):
     # Only expressions use alternate local rasters. Yaw changes the actual
     # face contour, far eye and nose rather than a scaled side sprite.
     if view=='side': fins=[((-19,2),-1)]
     elif view=='quarter': fins=[((15,-2),1),((-20,1),-1)]
     else:fins=[((-20,0),-1),((20,0),1)]
     for j,(p,s) in enumerate(fins):
-        fin(c,f'gill_fin_{j}',add(at,rot(p,angle)),angle,s,True)
-    with c.part('head',key=('head',view,mouth,blink),at=at,degrees=angle):
+        name = f'gill_fin_{j}'
+        c.attach(name, 'head', offset=p)
+        fin(c, name, s, True)
+    with c.part('head',key=('head',view,mouth,blink)):
         if view=='side':
             contour(c,(-19,-12),((-18,-27),(-7,-30),(7,-28)),
                 ((19,-25),(22,-18),(21,-7)),((20,-3),(29,0),(29,3)),
@@ -221,8 +222,8 @@ def torso(c, at, angle, view):
         c.line([(-20,15),(-13,21),(-4,17),(5,21),(11,16),(18,20)],CLOTH_D,1.2)
 
 
-def tail_segment(c,name,at,a,length,r0,r1,kind):
-    with c.part(name,key=('tail',kind,length,r0,r1),at=at,degrees=a):
+def tail_segment(c,name,length,r0,r1,kind):
+    with c.part(name,key=('tail',kind,length,r0,r1)):
         # Overlapping contours leave the joint seam open like the shared limb
         # art; side edges and scales continue through the articulated chain.
         left=bezier((-r0*.75,-6),(-r0,-1),(-r0*.8,length*.62),(-r1*.82,length+5),n=16)
@@ -244,13 +245,17 @@ def tail_segment(c,name,at,a,length,r0,r1,kind):
 
 def tail(c,at,angles,view):
     p=at
+    parent = 'torso'
     # A frontal animal's tail projects behind its trunk. Paint shorter
     # anatomical sections for this view rather than flipping a side pose.
     lengths={'side':(31.,28.,24.),'quarter':(26.,23.,19.),'front':(12.,10.,8.)}[view]
     for j,(a,L,r0,r1) in enumerate(zip(angles,lengths,(12.,9.2,6.2),(9.2,6.2,3.8))):
-        tail_segment(c,f'tail_{j}',p,a,L,r0,r1,j)
+        name = f'tail_{j}'
+        c.bind(name, p, degrees=a, parent=parent)
+        tail_segment(c, name, L, r0, r1, j)
+        parent = name
         p=add(p,rot((0,L),a))
-    with c.part('tail_fluke',key=('fluke',),at=p,degrees=angles[-1]):
+    with c.part('tail_fluke',key=('fluke',),at=p,degrees=angles[-1],parent=parent):
         contour(c,(0,-6),((-9,-3),(-16,3),(-25,11)),
             ((-28,16),(-31,24),(-28,29)),((-15,25),(-6,21),(0,14)),
             ((6,21),(15,25),(28,29)),((31,24),(28,16),(25,11)),
@@ -262,8 +267,8 @@ def tail(c,at,angles,view):
         c.line([(0,-5),(0,13)],SCALE_D,1.35)
 
 
-def foot(c,name,at,angle,view,near):
-    with c.part(name,key=('foot',view,near),at=at,degrees=angle):
+def foot(c,name,at,angle,view,near,*,parent):
+    with c.part(name,key=('foot',view,near),at=at,degrees=angle,parent=parent):
         col=SKIN if near else SKIN_F
         if view=='front':
             pts=[(-5,-5),(-7,0),(-11,7),(-6,10),(-2,8),(1,11),(4,8),(9,10),(11,6),(6,0),(5,-5)]
@@ -281,14 +286,15 @@ def foot(c,name,at,angle,view,near):
 def leg(c,name,hip,goal,view,near,angle,bend):
     knee,ankle=two_bone_ik_points(hip,goal,31.8,31.8,bend=bend,extension_margin=.4)
     col=SKIN if near else SKIN_F; light=SKIN_L if near else SKIN
-    limb_segment(c,name+'_thigh',hip,knee,9.5,6.4,col,light,INK)
-    limb_segment(c,name+'_shin',knee,ankle,6.4,3.7,col,light,INK)
-    foot(c,name+'_foot',ankle,angle,view,near)
+    thigh, shin = name + '_thigh', name + '_shin'
+    limb_segment(c,thigh,hip,knee,9.5,6.4,col,light,INK,parent='torso')
+    limb_segment(c,shin,knee,ankle,6.4,3.7,col,light,INK,parent=thigh)
+    foot(c,name+'_foot',ankle,angle,view,near,parent=shin)
 
 
-def hand(c,name,at,angle,near,spread):
+def hand(c,name,at,angle,near,spread,*,parent):
     col=SKIN if near else SKIN_F
-    with c.part(name,key=('hand',near,spread),at=at,degrees=angle):
+    with c.part(name,key=('hand',near,spread),at=at,degrees=angle,parent=parent):
         if spread:
             pts=[(-4,-5),(-5,0),(-10,5),(-9,8),(-5,6),(-7,15),(-4,16),
                  (-1,10),(0,18),(3,18),(4,10),(7,15),(10,13),(8,7),(12,9),
@@ -307,14 +313,15 @@ def hand(c,name,at,angle,near,spread):
 def arm(c,name,shoulder,goal,near,view,bend,spread):
     elbow,wrist=two_bone_ik_points(shoulder,goal,29.,29.,bend=bend,extension_margin=.4)
     col=SKIN if near else SKIN_F; light=SKIN_L if near else SKIN
-    limb_segment(c,name+'_upper',shoulder,elbow,6.6,4.7,col,light,INK)
-    limb_segment(c,name+'_lower',elbow,wrist,4.7,3.3,col,light,INK)
-    dx,dy=sub(wrist,elbow);a=math.degrees(math.atan2(-dx,dy))
+    upper, lower = name + '_upper', name + '_lower'
+    limb_segment(c,upper,shoulder,elbow,6.6,4.7,col,light,INK,parent='torso')
+    a = limb_segment(c,lower,elbow,wrist,4.7,3.3,col,light,INK,parent=upper)
     # The fin grows along the posterior/outboard forearm, not out of the
     # elbow hinge. Both sagittal arms have the same anatomical side.
-    fin_root=add(elbow,rot((0,6),a))
-    fin(c,name+'_fin',fin_root,a,1 if view=='front' and near else -1,True)
-    hand(c,name+'_hand',wrist,a,near,spread)
+    fin_name = name + '_fin'
+    c.bind(fin_name, add(elbow, rot((0,6),a)), degrees=a, parent=lower)
+    fin(c,fin_name,1 if view=='front' and near else -1,True)
+    hand(c,name+'_hand',wrist,a,near,spread,parent=lower)
 
 
 def sound_ring(c,name,at,size):
@@ -328,7 +335,8 @@ def sound_ring(c,name,at,size):
             c.line(pts,col,1.35 if offset==0 else .75)
 
 
-def pose(anim,i,n,view):
+def pose(anim,i,n,view,*,tail_phase=None):
+    """Draw one pose. Set tail_phase in cycles to sample the tail separately."""
     t=phase(i,n,anim in LOOPS); w=math.tau*t
     c=PartScene(sys.modules[__name__])
     gait=WALK if anim=='walk' else RUN if anim=='run' else None
@@ -359,13 +367,15 @@ def pose(anim,i,n,view):
     else:
         hips=[(9,13),(-8,16)];shoulders=[(13,-51),(-15,-49)];feet=[(12,75),(-8,78)]
         head_p=(4,-79);tail_p=(-15,13);ta=[76,97,111]
+    tail_angle = w if tail_phase is None else math.tau * tail_phase
     if swim:
-        if moving_swim:ta=[pitch+10*math.sin(w-j*.9) for j in range(3)]
-        else:ta=[34+14*math.sin(w-j*.9)+j*16 for j in range(3)]
-    else:ta=[a+5*math.sin(w-j*.7)-20*attack-22*dead for j,a in enumerate(ta)]
+        if moving_swim:ta=[pitch+10*math.sin(tail_angle-j*.9) for j in range(3)]
+        else:ta=[34+14*math.sin(tail_angle-j*.9)+j*16 for j in range(3)]
+    else:ta=[a+5*math.sin(tail_angle-j*.7)-20*attack-22*dead for j,a in enumerate(ta)]
     if view=='front':ta=[0,0,0]
     tail(c,B(tail_p),ta,view)
     hp=B(head_p)
+    c.bind('head', hp, degrees=head_pitch, parent='torso')
     hair(c,hp,head_pitch,(70 if moving_swim else -8+6*math.sin(w))+12*attack,view)
     def draw_leg(j):
         x,y=feet[j]; angle=0
@@ -427,7 +437,7 @@ def pose(anim,i,n,view):
     draw_arm(1)
     mouth=2 if singing>.35 else 1 if (anim=='talk' and i%4 in (1,2)) or singing>.12 else 0
     blink=(anim=='idle' and i==7) or hurt>.5 or dead>.6
-    head(c,hp,head_pitch,view,mouth,blink)
+    head(c,view,mouth,blink)
     if singing>.3:
         for j in range(3):
             p=(t*1.5+j/3)%1
@@ -444,14 +454,6 @@ def render_frame(anim,i,n):
     return pose(anim,i,n,'side')
 
 
-TRACK_PARENTS={'head':'torso','tail_0':'torso','tail_1':'tail_0','tail_2':'tail_1','tail_fluke':'tail_2'}
-for j in range(4):TRACK_PARENTS[f'hair_{j}']='head'
-for j in range(2):TRACK_PARENTS[f'gill_fin_{j}']='head'
-for side in ('far','near'):
-    p=side+'_leg_';TRACK_PARENTS.update({p+'thigh':'torso',p+'shin':p+'thigh',p+'foot':p+'shin'})
-    p=side+'_arm_';TRACK_PARENTS.update({p+'upper':'torso',p+'lower':p+'upper',p+'fin':p+'lower',p+'hand':p+'lower'})
-
-
 def render(out_dir,**opts):
     del opts
     out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True)
@@ -460,7 +462,7 @@ def render(out_dir,**opts):
         frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
         body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),
         animation_key_map={name:name for name,_,_ in ROWS},pose_bodies='authored',
-        parts=True,frame_transform_out=transform,track_parents=TRACK_PARENTS,tween_rows=TWEENS)
+        parts=True,frame_transform_out=transform,tween_rows=TWEENS)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,out,transform,out_dir,
-        track_parents=TRACK_PARENTS,tween_rows=TWEENS)
+        tween_rows=TWEENS)
     return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())
