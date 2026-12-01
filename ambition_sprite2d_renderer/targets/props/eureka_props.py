@@ -281,6 +281,315 @@ OB_DRUM = 380
 OB_DOME_R = 112
 
 
+# Observatory instrument and structural detailing. These small local paint
+# windows use the common vector canvas, rather than one room-sized mask for
+# every fastener. The existing district canvas still owns the frame.
+OBS_INK = (29, 33, 49)
+OBS_IRON = (65, 78, 100)
+OBS_STEEL = (126, 141, 164)
+OBS_STEEL_L = (186, 196, 207)
+OBS_BRASS = (185, 137, 65)
+OBS_GOLD = (237, 205, 128)
+OBS_BRASS_D = (111, 78, 46)
+OBS_GLASS = (94, 168, 194)
+OBS_PORCELAIN = (228, 229, 216)
+
+
+def obs_paint(c, bounds, draw, *, preserve_alpha=False):
+    """Composite a local orthographic drawing at the district sample scale."""
+    from ...authoring.common_draw import Canvas as Paint
+    x0,y0,x1,y1 = map(int,bounds)
+    assert x0 >= c.o[0] and y0 >= c.o[1]
+    assert x1 <= c.o[0]+c.W/c.k and y1 <= c.o[1]+c.H/c.k
+    p = Paint((x1-x0,y1-y0), super_scale=int(c.k),
+              transform=lambda q:(q[0]-x0,q[1]-y0))
+    draw(p)
+    ix,iy=round((x0-c.o[0])*c.k),round((y0-c.o[1])*c.k)
+    sl=(slice(iy,iy+p.image.height),slice(ix,ix+p.image.width))
+    pixels=np.asarray(p.image)
+    cover=pixels[:,:,3].astype(np.float32)/255
+    if preserve_alpha:
+        c.rgb[sl]=c.rgb[sl]*(1-cover[:,:,None])+pixels[:,:,:3]*cover[:,:,None]
+    else:
+        old=c.alpha[sl]
+        out=cover+old*(1-cover)
+        blend=cover/np.maximum(out,1e-6)
+        c.rgb[sl]=c.rgb[sl]*(1-blend[:,:,None])+pixels[:,:,:3]*blend[:,:,None]
+        c.alpha[sl]=out
+
+
+def obs_rect(p,x0,y0,x1,y1,col,edge=None,w=1):
+    p.poly([(x0,y0),(x1,y0),(x1,y1),(x0,y1)],col,edge,w)
+
+
+def obs_text(p,text,x,y,h,col,*,center=False):
+    from .math_town_interiors import LETTERS
+    s=h/6
+    if center:
+        x-=(5.4*len(text)-1.4)*s/2
+    for ch in text:
+        for path in LETTERS.get(ch,()):
+            p.line([(x+u*s,y+v*s) for u,v in path],col,max(.55,s*.8))
+        x+=5.4*s
+
+
+def obs_plate(p,x,y,text,width=76):
+    p.box((x,y),width/2,7,(46,53,70),OBS_INK,1,r=2)
+    p.line([(x-width/2+4,y-5),(x+width/2-4,y-5)],OBS_BRASS,1)
+    obs_text(p,text,x,y-3,6,OBS_GOLD,center=True)
+    for xx in (x-width/2+3,x+width/2-3):
+        p.disk((xx,y),1.1,OBS_BRASS,None)
+
+
+def obs_ring(p,center,r,width,metal=OBS_BRASS):
+    p.line([(center[0]+r*math.cos(a),center[1]+r*math.sin(a))
+            for a in np.linspace(0,math.tau,80,endpoint=False)],metal,width,closed=True)
+
+
+def observatory_dome_seams(p,cx):
+    # Standing seams and folded copper joints on the original dome, without
+    # modifying the silhouette or exaggerating its perspective.
+    for f in (-.8,-.55,-.28,.28,.55,.8):
+        pts=[(cx+f*(OB_DOME_R+4)*math.cos(t),OB_DRUM-OB_DOME_R*math.sin(t))
+             for t in np.linspace(0,math.pi/2,42)]
+        p.line(pts,(52,103,95),1.7)
+        p.line([(x-1.2,y) for x,y in pts],(158,195,166),.7)
+    for h in (.23,.51,.76):
+        yy=OB_DRUM-OB_DOME_R*h
+        rr=(OB_DOME_R+4)*math.sqrt(1-h*h)
+        for l,r in ((cx-rr+2,cx+7),(cx+43,cx+rr-2)):
+            if r>l:
+                p.line([(l,yy),(r,yy)],(75,132,116),.85)
+                p.line([(l,yy+1.3),(r,yy+1.3)],(151,186,154),.65)
+
+
+def observatory_shutter_tracks(p,cx):
+    # Raised shutter tracks and their visible latch blocks. Leave the opening
+    # itself dark and unfilled, including the actual optical line.
+    for a,b in (((cx+5,OB_DRUM-5),(cx+3,OB_DRUM-OB_DOME_R+4)),
+                ((cx+43,OB_DRUM-5),(cx+35,OB_DRUM-OB_DOME_R+5))):
+        p.line([a,b],(49,91,85),4.2)
+        p.line([(a[0]-1,a[1]),(b[0]-1,b[1])],(173,207,181),1.4)
+        for t in (.15,.40,.65,.87):
+            x=a[0]+(b[0]-a[0])*t; y=a[1]+(b[1]-a[1])*t
+            p.box((x,y),3.1,2,(92,137,122),(47,82,78),.7,r=.5)
+            p.disk((x,y),.75,(198,213,185),None)
+
+
+def observatory_front_detail(p,cx):
+    # Decorate the existing barrel in its original footprint.
+    a=(cx+24,OB_DRUM-40); b=(cx+66,OB_DRUM-OB_DOME_R-46)
+    dx,dy=b[0]-a[0],b[1]-a[1]; ll=math.hypot(dx,dy); n=(-dy/ll,dx/ll)
+    def q(t,v=0): return (a[0]+dx*t+n[0]*v,a[1]+dy*t+n[1]*v)
+    p.line([q(.02,-3.5),q(.96,-3.5)],(249,247,226),1.2)
+    p.line([q(.02,3),q(.96,3)],(128,145,146),1.7)
+    for t in (.08,.30,.55,.82,.96):
+        p.line([q(t,-5),q(t,5)],OBS_BRASS_D,3)
+        p.line([q(t-.004,-5),q(t-.004,5)],OBS_GOLD,1.1)
+    p.line([q(.99,-5),q(.99,5)],OBS_INK,1.5)
+    # Entablature, mouldings and inset pilasters; all remain inside existing
+    # facade/ground coverage.
+    for y,col,w in ((OB_DRUM+2,(250,242,219),1.3),(OB_DRUM+5,(151,153,142),1.1),
+                    (OB_DRUM+8,(72,84,103),1.2),(OB_DRUM+39,(134,133,112),1.4)):
+        p.line([(OB_X0+2,y),(OB_X1-2,y)],col,w)
+    for x in (OB_X0+12,OB_X1-12):
+        obs_rect(p,x-4,OB_DRUM+42,x+4,TERRACE-12,(209,207,190),(156,159,148),.8)
+        p.line([(x-3,OB_DRUM+44),(x-3,TERRACE-16)],(246,240,218),1.3)
+        obs_rect(p,x-7,OB_DRUM+42,x+7,OB_DRUM+47,(235,226,203),(151,151,136),.8)
+        obs_rect(p,x-7,TERRACE-19,x+7,TERRACE-12,(235,226,203),(151,151,136),.8)
+    # Stone voussoirs on the arch, not a second door or collision surface.
+    yy=TERRACE-124+32
+    for a in np.linspace(math.pi,math.tau,11):
+        p.line([(DOME_DOOR+27*math.cos(a),yy+27*math.sin(a)),
+                (DOME_DOOR+32*math.cos(a),yy+32*math.sin(a))],(159,156,139),.8)
+    for x in (DOME_DOOR-31,DOME_DOOR+31):
+        p.line([(x,yy),(x,TERRACE-11)],(183,177,154),.9)
+        for y in range(int(yy+12),TERRACE-10,14):
+            p.line([(x-1.7,y),(x+1.7,y)],(158,158,141),.8)
+    for x in (OB_X0+36,OB_X1-36):
+        for y in (OB_DRUM+50,):
+            obs_ring(p,(x,y+13),13.6,1.6,OBS_BRASS_D)
+    p.line([(OB_X0+3,TERRACE-10),(OB_X1-3,TERRACE-10)],(239,229,204),1.2)
+    p.line([(OB_X0+3,TERRACE-3),(OB_X1-3,TERRACE-3)],(161,145,118),1.2)
+    # Sundial's original post and plate.
+    x=OB_X0-22
+    p.line([(x-2,TERRACE-31),(x-2,TERRACE-2)],(241,229,195),1.2)
+    p.line([(x-8,TERRACE-36),(x+8,TERRACE-36)],OBS_GOLD,.85)
+
+
+def observatory_mount(p):
+    """Side elevation of a classical refractor on an equatorial mount."""
+    base=(583,PLATFORM); lo=(490,282); hi=(653,64)
+    dx,dy=hi[0]-lo[0],hi[1]-lo[1]; length=math.hypot(dx,dy)
+    u=(dx/length,dy/length); n=(-u[1],u[0])
+    def q(t,v=0): return (lo[0]+u[0]*t+n[0]*v,lo[1]+u[1]*t+n[1]*v)
+    def collar(t,w,r,col=OBS_BRASS):
+        p.poly([q(t-w/2,-r),q(t+w/2,-r),q(t+w/2,r),q(t-w/2,r)],col,OBS_INK,1.3)
+        p.line([q(t-w/2+1,-r+1),q(t+w/2-1,-r+1)],OBS_GOLD,1.5)
+        p.line([q(t+w/2-1,-r+1),q(t+w/2-1,r-1)],OBS_BRASS_D,1.5)
+    # A flared cast-iron pier and the angled polar axis, bolted to the deck.
+    p.box((base[0],315),37,5,OBS_IRON,OBS_INK,1.4,r=2)
+    p.poly([(552,311),(614,311),(603,259),(593,231),(568,231),(559,260)],
+           (114,126,144),OBS_INK,2)
+    p.poly([(558,307),(572,307),(578,247),(568,247)],OBS_STEEL_L,None)
+    p.poly([(603,261),(611,307),(597,307),(589,247)],OBS_IRON,None)
+    p.box((583,275),9,20,(77,91,112),OBS_INK,1.2,r=3)
+    for y in range(263,291,7): p.line([(578,y),(588,y)],OBS_STEEL,1)
+    for x in (553,613): p.bolt((x,314),2.4,OBS_STEEL_L)
+    pivot=q(length*.48)
+    # Right-ascension housing connects the pier to the telescope saddle;
+    # declination axis and counterweight are perpendicular to the tube.
+    p.tube((582,236),pivot,16,OBS_IRON,OBS_STEEL,OBS_INK,OBS_INK)
+    p.disk((582,236),17,OBS_STEEL,OBS_INK,2)
+    p.disk((582,236),12,OBS_BRASS,OBS_INK,1)
+    obs_ring(p,(582,236),9,1,OBS_GOLD)
+    for a in np.linspace(0,math.tau,16,endpoint=False):
+        p.line([(582+9*math.cos(a),236+9*math.sin(a)),(582+11*math.cos(a),236+11*math.sin(a))],OBS_INK,.8)
+    p.disk((582,236),3.2,OBS_BRASS_D,OBS_INK,.8)
+    counter=(pivot[0]+n[0]*90,pivot[1]+n[1]*90)
+    p.tube(pivot,counter,4,OBS_STEEL_L, (228,235,229),OBS_IRON,OBS_INK)
+    for d in (57,75):
+        x,y=pivot[0]+n[0]*d,pivot[1]+n[1]*d
+        # Weights are cylinders shown from the side, their shaft passes through.
+        p.box((x,y),9,15,OBS_IRON,OBS_INK,1.4,r=3,angle=math.degrees(math.atan2(n[1],n[0])))
+        p.line([(x-5,y-5),(x+5,y-5)],OBS_STEEL,1.5)
+    p.disk(counter,4.5,OBS_STEEL,OBS_INK,1)
+    p.disk(pivot,23,OBS_BRASS_D,OBS_INK,2)
+    p.disk(pivot,18,OBS_BRASS,OBS_INK,1.2)
+    obs_ring(p,pivot,15,1.2,OBS_GOLD)
+    # Worm drive/slow-motion controls visibly link to the saddle.
+    p.box((pivot[0]+23,pivot[1]+7),11,8,OBS_IRON,OBS_INK,1.5,r=3)
+    p.line([(pivot[0]+27,pivot[1]+11),(pivot[0]+42,pivot[1]+22)],OBS_STEEL_L,2.8)
+    p.disk((pivot[0]+45,pivot[1]+24),5,OBS_BRASS,OBS_INK,1.1)
+    # Main long barrel, dew shield and focusing drawtube: all share one
+    # optical axis; no displaced pseudo-perspective side faces.
+    p.tube(q(17),q(length-23),18,OBS_PORCELAIN,(249,246,225),(142,157,166),OBS_INK)
+    for t,w,r in ((25,8,19),(length*.48,15,21),(length*.48+32,8,19),(length-27,8,20)):
+        collar(t,w,r)
+    p.tube(q(length-34),q(length-2),22,(202,213,213),(246,241,219),(126,144,156),OBS_INK)
+    collar(length-31,5,23)
+    collar(length-3,7,24,OBS_BRASS_D)
+    p.line([q(length-1,-20),q(length-1,20)],OBS_INK,4)
+    p.line([q(length-1,-16),q(length-1,16)],OBS_GLASS,1.5)
+    p.tube(q(-1),q(26),11,OBS_IRON,OBS_STEEL,OBS_INK,OBS_INK)
+    collar(23,5,13)
+    p.tube(q(-17),q(4),6,OBS_STEEL,OBS_STEEL_L,OBS_IRON,OBS_INK)
+    collar(-5,5,9,OBS_BRASS_D)
+    # Focuser knobs and a diagonal eyepiece at reachable height.
+    p.disk(q(11,14),6,OBS_BRASS,OBS_INK,1.3)
+    obs_ring(p,q(11,14),4.1,.7,OBS_GOLD)
+    p.tube(q(-16),q(-20,-9),5,OBS_IRON,OBS_STEEL,OBS_INK,OBS_INK)
+    p.line([q(-24,-8),q(-16,-13)],OBS_INK,4.5)
+    # Finder telescope, parallel to the main optical tube, with its rings
+    # and rigid brackets rather than a detached rod.
+    for t in (101,164):
+        p.tube(q(t,-14),q(t,-32),2.4,OBS_BRASS,OBS_GOLD,OBS_BRASS_D,OBS_INK)
+        p.disk(q(t,-34),7,OBS_BRASS,OBS_INK,1)
+    p.tube(q(90,-34),q(177,-34),4.8,OBS_IRON,OBS_STEEL,OBS_INK,OBS_INK)
+    p.tube(q(169,-34),q(180,-34),6,OBS_BRASS,OBS_GOLD,OBS_BRASS_D,OBS_INK)
+    p.line([q(180,-39),q(180,-29)],OBS_INK,1.8)
+    p.tube(q(82,-34),q(93,-34),3.2,OBS_STEEL,OBS_STEEL_L,OBS_IRON,OBS_INK)
+    # Serial plate and a little micrometer scale.
+    p.line([q(59,9),q(90,9)],OBS_BRASS_D,4)
+    p.line([q(60,8),q(89,8)],OBS_GOLD,1)
+    for t in range(63,90,5): p.line([q(t,8),q(t,10)],OBS_INK,.7)
+
+
+def observatory_orrery(p,ox,oy,g):
+    # A geared tabletop model in side elevation. The planet arms are the
+    # existing flattened orbital presentation, with distinct articulated stems.
+    p.box((ox,oy+28),42,5,OBS_BRASS_D,OBS_INK,1.2,r=2)
+    obs_rect(p,ox-40,oy+24,ox+40,oy+29,OBS_GOLD,OBS_INK,1)
+    p.poly([(ox-28,g),(ox+28,g),(ox+21,oy+33),(ox-21,oy+33)],(103,76,58),OBS_INK,1.5)
+    p.box((ox,(oy+34+g)/2),14,(g-oy-37)/2,(139,102,72),OBS_INK,1,r=2)
+    p.line([(ox-11,oy+36),(ox-11,g-4)],(191,147,94),1.2)
+    p.box((ox,g-3),29,3,OBS_BRASS_D,OBS_INK,1,r=1)
+    p.box((ox,oy+15),22,9,OBS_BRASS,OBS_INK,1.3,r=4)
+    p.oval((ox,oy+8),20,5,OBS_GOLD,OBS_BRASS_D,1)
+    p.gear((ox+9,oy+17),7,12,10,OBS_BRASS_D,OBS_GOLD,OBS_INK)
+    p.gear((ox-9,oy+17),8,13,1,OBS_BRASS,OBS_GOLD,OBS_INK)
+    for r,a,pr,col in ((17,3.25,2.7,(164,161,153)),(27,5.8,4,(227,188,120)),
+                      (40,2.85,4.6,(77,151,206)),(50,5.25,3.8,(209,114,76)),
+                      (62,3.7,7,(217,171,122)),(69,.24,6.0,(226,196,140))):
+        px=ox+r*math.cos(a); py=oy+1+r*math.sin(a)*.17
+        p.line([(ox,oy+5),(px,py+4),(px,py-7)],OBS_INK,2)
+        p.line([(ox,oy+4),(px,py+3),(px,py-7)],OBS_GOLD,1)
+        p.disk((px,py-7-pr),pr,col,OBS_INK,.8)
+        p.disk((px-1.1,py-8-pr),max(.6,pr*.27),mix(col,(255,247,204),.5),None)
+        if r==40:
+            p.line([(px-3,py-8-pr),(px,py-10-pr),(px+2,py-8-pr)],(106,170,109),1.5)
+        if r==62:
+            p.line([(px-5,py-7-pr),(px+5,py-7-pr)],(164,109,79),1.4)
+        if r==69:
+            p.line([(px-10,py-5-pr),(px+10,py-10-pr)],OBS_GOLD,1.6)
+    p.tube((ox,oy+8),(ox,oy-13),2.1,OBS_BRASS,OBS_GOLD,OBS_BRASS_D,OBS_INK)
+    p.disk((ox,oy-18),10,(241,191,68),OBS_BRASS_D,1.2)
+    p.disk((ox-2.5,oy-20.5),5.2,(255,224,139),None)
+    obs_plate(p,ox,oy+47,'ORRERY',38)
+
+
+def observatory_platform_detail(p,left,right,top,depth,rail=False):
+    # Keep the original solid top exactly at `top`.
+    obs_rect(p,left,top,right,top+depth,OBS_IRON,OBS_INK,.8)
+    obs_rect(p,left,top,right,top+1.7,OBS_STEEL_L)
+    obs_rect(p,left,top+depth-2,right,top+depth,(39,48,68))
+    for x in range(int(left)+9,int(right)-4,24):
+        p.line([(x,top+3),(x,top+depth-2)],OBS_STEEL,.8)
+        p.disk((x+5,top+depth/2),1.2,OBS_BRASS,None)
+    if rail:
+        p.line([(left+5,top-34),(right-5,top-34)],OBS_BRASS_D,3)
+        p.line([(left+5,top-34.5),(right-5,top-34.5)],OBS_GOLD,1)
+        for x in range(int(left)+8,int(right)-5,24):
+            p.line([(x,top-33),(x,top-2)],OBS_BRASS,1.6)
+            p.disk((x,top-3),1.6,OBS_BRASS_D,None)
+
+
+def observatory_brackets(p,left,right,top,depth=9):
+    for x,s in ((left+17,1),(right-17,-1)):
+        yy=top+depth
+        # The triangulated bracket has an actual open centre.
+        p.line([(x,yy),(x+s*30,yy),(x+s*30,yy+32),(x,yy)],OBS_INK,5,closed=True)
+        p.line([(x,yy+1),(x+s*29,yy+30),(x+s*29,yy+1)],OBS_STEEL,2.4)
+        for a,b in ((x,yy+1),(x+s*30,yy+3),(x+s*30,yy+31)):
+            p.disk((a,b),1.5,OBS_BRASS,None)
+
+
+def observatory_exhibits(p):
+    # Preserve the iconic pale blue dot and golden record; improve their
+    # frames/engraving and the adjoining labels, not their subject matter.
+    gx,gy=1198,590
+    p.box((gx,gy),45,45,(100,74,54),OBS_INK,1.6,r=2)
+    p.box((gx,gy),40,40,(31,35,47),OBS_BRASS,1.1,r=1)
+    p.disk((gx,gy),34,(207,161,75),OBS_BRASS_D,1.2)
+    for r in np.arange(11,33.5,1.9): obs_ring(p,(gx,gy),r,.55,(167,123,55))
+    obs_ring(p,(gx,gy),32.7,.8,OBS_GOLD)
+    p.disk((gx,gy),9.2,OBS_GOLD,OBS_BRASS_D,.8)
+    p.disk((gx,gy),1.8,OBS_BRASS_D,None)
+    # Pulsar-map style radial engraving and a hydrogen transition diagram.
+    for a in (0.13,0.81,1.68,2.41,3.22,4.07,4.82,5.56):
+        r=7.5 if a<4 else 6.5
+        p.line([(gx,gy),(gx+r*math.cos(a),gy+r*math.sin(a))],OBS_BRASS_D,.55)
+    p.disk((gx-17,gy-19),2.8,OBS_GOLD,OBS_BRASS_D,.5)
+    p.disk((gx-9,gy-19),2.8,OBS_GOLD,OBS_BRASS_D,.5)
+    p.line([(gx-14,gy-19),(gx-12,gy-19)],OBS_BRASS_D,.8)
+    obs_plate(p,gx,gy-56,'GOLDEN RECORD',88)
+    # Dot photograph stays nearly empty, with faint sunbeam stripes and
+    # the small blue point. Give it an archival frame and exhibit plaque.
+    x,y=1158,420
+    p.line([(x-35,y-49),(x+35,y-49),(x+35,y+49),(x-35,y+49),(x-35,y-49)],OBS_BRASS_D,3)
+    p.line([(x-34,y+47),(x-34,y-47),(x+34,y-47)],OBS_GOLD,.9)
+    obs_plate(p,x,y+59,'PALE BLUE DOT',84)
+    # Planisphere: numbered brass bezel and axis marks, over existing stars.
+    x,y=120,620
+    obs_ring(p,(x,y),55,2.6,OBS_BRASS_D)
+    obs_ring(p,(x,y),53,1.1,OBS_GOLD)
+    for a in np.linspace(0,math.tau,24,endpoint=False):
+        r0=48 if abs((a/(math.tau/24))%6)<.001 else 50
+        p.line([(x+r0*math.cos(a),y+r0*math.sin(a)),(x+53*math.cos(a),y+53*math.sin(a))],OBS_GOLD,.9)
+    p.disk((x,y),2.2,OBS_BRASS,OBS_INK,.6)
+    obs_plate(p,x,y+66,'PLANISPHERE',82)
+
+
 def observatory_front(c, k):
     """Carl Stargan's observatory on the terrace (y 576): a white drum with a
     band of gold constellations on navy, round windows, and a copper dome
@@ -297,13 +606,17 @@ def observatory_front(c, k):
         pts = [(cx + f * (OB_DOME_R + 4) * math.cos(t), OB_DRUM - OB_DOME_R * math.sin(t)) for t in np.linspace(0, math.pi / 2, 30)]
         c.put(c.mask(lambda p: p.line(pts, 1.0)) * dome, COPPER_DARK, 0.8)
     # Verdigris streaks.
-    c.tone(dome * (c.noise("ob_verdigris", 30, 8, 2) - 0.5), 0.18)
+    c.tone(dome * (c.noise("ob_verdigris", 30, 8, 2) - 0.5), 0.09)
+    obs_paint(c, (OB_X0-36,OB_DRUM-OB_DOME_R-60,OB_X1+10,TERRACE),
+              lambda p: observatory_dome_seams(p,cx), preserve_alpha=True)
     # The slit, open: its shutters drawn back and the dark inside.
     sx0, sx1 = cx + 10, cx + 40
     slit = c.mask(lambda p: p.poly([(sx0, OB_DRUM - 4), (sx1, OB_DRUM - 4), (sx1 - 8, OB_DRUM - OB_DOME_R + 4), (sx0 - 4, OB_DRUM - OB_DOME_R + 2)])) * dome
     c.put(slit, NIGHT)
     for ex in (sx0 - 5, sx1 + 1):
         c.put(c.mask(lambda p: p.poly([(ex, OB_DRUM - 4), (ex + 4, OB_DRUM - 4), (ex + (0 if ex < cx + 20 else -6), OB_DRUM - OB_DOME_R + 4), (ex - 4 + (0 if ex < cx + 20 else -6), OB_DRUM - OB_DOME_R + 4)])) * dome, mix(COPPER, (255, 255, 240), 0.25))
+    obs_paint(c, (OB_X0-36,OB_DRUM-OB_DOME_R-60,OB_X1+10,TERRACE),
+              lambda p: observatory_shutter_tracks(p,cx), preserve_alpha=True)
     # The refractor's tube out of the slit, to the up-right.
     t0, t1 = (cx + 24, OB_DRUM - 40), (cx + 66, OB_DRUM - OB_DOME_R - 46)
     c.put(c.mask(lambda p: p.line([t0, t1], 9)), DOME_WHITE)
@@ -348,6 +661,9 @@ def observatory_front(c, k):
     c.put(c.mask(box(dx - 4, TERRACE - 34, dx + 4, TERRACE)), PAL["stone"])
     c.put(c.mask(lambda p: p.ellipse(dx, TERRACE - 36, 10, 2.6)), BRASS)
     c.put(c.mask(lambda p: p.poly([(dx - 1, TERRACE - 37), (dx + 1, TERRACE - 37), (dx + 6, TERRACE - 46)])), scale(BRASS, 0.8))
+
+    obs_paint(c, (OB_X0-36,OB_DRUM-OB_DOME_R-60,OB_X1+10,TERRACE),
+              lambda p: observatory_front_detail(p,cx), preserve_alpha=True)
 
 
 # ---------------------------------------------------------------------------
@@ -548,6 +864,13 @@ def observatory_room(c, k):
         ribs.append([(top_x + (bot_x - top_x) * math.sin(t), ring_y * (1 - math.cos(t)) ** 0.8) for t in np.linspace(0, math.pi / 2, 48)])
     c.put(c.mask(lambda p: [p.line(pts, 7) for pts in ribs]), NIGHT_RIB)
     c.put(c.mask(lambda p: [p.line([(x + 3, y) for x, y in pts], 1.2) for pts in ribs]), mix(NIGHT_RIB, (120, 140, 200), 0.25))
+    # Low-contrast celestial coordinate grid and secondary rib flanges.
+    # The star map remains the main decorative motif of the vault.
+    rings = []
+    for yy in (116,236,366,482):
+        rings.append([(x, yy + 18*((x-cx)/cx)**2) for x in np.linspace(0,OBS_W,80)])
+    c.put(c.mask(lambda p: [p.line(pts, .75) for pts in rings]),(55,65,99),.7)
+    c.put(c.mask(lambda p: [p.line([(x-3,y) for x,y in pts],1.2) for pts in ribs]),(22,29,53),.9)
     # The star map painted on the vault: gold figures, faint.
     rng = c.rand("vault_map")
     for i in range(16):
@@ -561,6 +884,24 @@ def observatory_room(c, k):
     c.put(c.mask(box(0, ring_y - 6, OBS_W, ring_y + 6)), scale(BRASS, 0.8))
     c.put(c.mask(lambda p: [p.ellipse(x, ring_y, 3.2) for x in np.arange(20, OBS_W, 40)]), BRASS)
     c.put(c.mask(box(0, ring_y - 6, OBS_W, ring_y - 4.8)), mix(BRASS, (255, 255, 230), 0.4))
+    # The ring also carries the shutter-drive rail; the lower masonry is
+    # interrupted by shallow structural pilasters, not new walk lines.
+    def drum_detail(p):
+        obs_rect(p,0,ring_y-9,OBS_W,ring_y-6,OBS_BRASS_D)
+        obs_rect(p,0,ring_y+6,OBS_W,ring_y+12,(24,31,50))
+        for x in range(6,OBS_W-6,13):
+            obs_rect(p,x,ring_y+8,x+7,ring_y+12,(101,89,65))
+        for x in (16,224,432,640,848,1056,1264):
+            l=max(16,x-5); r=min(1264,x+5)
+            if r<=l: continue
+            obs_rect(p,l,ring_y+13,r,g,(51,59,84))
+            p.line([(l+1,ring_y+15),(l+1,g-2)],(92,98,122),1.3)
+            p.line([(r-1,ring_y+15),(r-1,g-2)],(29,36,59),1)
+            for y in (ring_y+25,ring_y+145,g-14):
+                p.disk(((l+r)/2,y),1.4,(124,125,124),None)
+        obs_rect(p,16,g-12,1264,g,(36,43,64))
+        obs_rect(p,16,g-12,1264,g-10,(84,92,116))
+    obs_paint(c,(0,ring_y-10,OBS_W,g),drum_detail)
     # The slit, open on the night sky, the stars and the station's pale dot.
     slit = c.mask(box(SLIT_X0, 0, SLIT_X1, 300))
     c.paint(slit, c.ramp([(0, (4, 6, 20)), (300, (20, 30, 70))]))
@@ -571,6 +912,21 @@ def observatory_room(c, k):
     for ex, sgn in ((SLIT_X0, -1), (SLIT_X1, 1)):
         c.put(c.mask(box(ex - (14 if sgn < 0 else 0), 0, ex + (0 if sgn < 0 else 14), 306)), (64, 72, 104))
         c.put(c.mask(box(ex - (14 if sgn < 0 else 0), 0, ex - (12 if sgn < 0 else -2), 306)), (100, 110, 150))
+    # Shutter racks and captive guide wheels at each edge of the slit.
+    def shutter_detail(p):
+        for x in (SLIT_X0-9,SLIT_X1+9):
+            obs_rect(p,x-4,0,x+4,306,OBS_IRON)
+            p.line([(x-2,0),(x-2,306)],OBS_STEEL,1.6)
+            for y in range(6,300,13):
+                obs_rect(p,x+1,y,x+4,y+6,OBS_INK)
+            for y in (42,142,248):
+                p.box((x,y),7,11,OBS_STEEL,OBS_INK,1,r=2)
+                p.disk((x,y),3.8,OBS_BRASS,OBS_INK,.8)
+                p.disk((x,y),1.5,OBS_INK,None)
+        p.box((SLIT_X1+17,278),14,10,OBS_IRON,OBS_INK,1.2,r=3)
+        p.disk((SLIT_X1+17,278),6,OBS_BRASS,OBS_INK,1)
+        p.disk((SLIT_X1+17,278),2,OBS_INK,None)
+    obs_paint(c,(SLIT_X0-18,0,SLIT_X1+36,308),shutter_detail)
     # Wall pieces: the golden record, the pale blue dot, a star chart, the bookcase.
     gx, gy = 1198, 590
     c.put(c.mask(box(gx - 46, gy - 46, gx + 46, gy + 46)), OAK_DARK)
@@ -605,67 +961,71 @@ def observatory_room(c, k):
         books(b, c.rand("obs_books", i), bx0 + 6, bx1 - 12, sy_, 24, 36, 5, 10)
         b.add(OAK, 1.0, box(bx0, sy_, bx1, sy_ + 4))
     b.draw()
-    # The orrery on its table: the sun and the planets on their arms.
-    ox, oy = 1120, g - 64
-    c.put(c.mask(lambda p: (p.rect(ox - 34, oy + 26, ox + 34, oy + 31), p.rect(ox - 3, oy + 31, ox + 3, g - 4), p.rect(ox - 16, g - 4, ox + 16, g))), OAK)
-    c.put(c.mask(lambda p: (p.rect(ox - 1.2, oy, ox + 1.2, oy + 26), p.ellipse(ox, oy + 24, 10, 2.4))), BRASS)
-    c.put(c.mask(lambda p: p.ellipse(ox, oy - 2, 7)), (255, 200, 90))
-    c.light(c.mask(lambda p: p.ellipse(ox, oy - 2, 14), blur=5), (255, 200, 90), 0.5)
-    for r, a, pr, col in ((14, 0.4, 2.0, (200, 180, 160)), (22, 2.2, 2.6, (230, 190, 120)), (31, 4.0, 3.0, (90, 150, 220)), (40, 5.4, 2.4, (210, 100, 70)), (52, 1.2, 5.0, (220, 180, 130))):
-        px_, py_ = ox + r * math.cos(a), oy - 2 + r * math.sin(a) * 0.32
-        c.put(c.mask(lambda p: (p.line([(ox, oy - 2), (px_, py_)], 0.5), p.line([(px_, py_), (px_, py_ - 4)], 0.5))), BRASS)
-        c.put(c.mask(lambda p: p.ellipse(px_, py_ - 4 - pr, pr)), col)
-    c.put(c.mask(lambda p: p.ellipse(ox + 52 * math.cos(1.2), oy - 2 + 52 * math.sin(1.2) * 0.32 - 9, 9, 2)) * (1 - c.mask(lambda p: p.ellipse(ox + 52 * math.cos(1.2), oy - 2 + 52 * math.sin(1.2) * 0.32 - 9, 6.5, 1.2))), (240, 220, 170), 0.8)
-    # The platform (y 320): an iron catwalk on two columns, its rail behind.
-    for px_ in (PLATFORM_X0 + 24, PLATFORM_X1 - 24):
-        c.put(c.mask(box(px_ - 6, PLATFORM + 8, px_ + 6, g)), (60, 64, 80))
-        c.put(c.mask(box(px_ - 6, PLATFORM + 8, px_ - 4, g)), (96, 104, 130))
-    c.put(c.mask(lambda p: [p.line([(PLATFORM_X0 + 24, PLATFORM + 40 + y), (PLATFORM_X1 - 24, PLATFORM + 80 + y)], 1.6) for y in (0, 200, 400)] + [p.line([(PLATFORM_X1 - 24, PLATFORM + 40 + y), (PLATFORM_X0 + 24, PLATFORM + 80 + y)], 1.6) for y in (0, 200, 400)]), (60, 64, 80), 0.8)
-    c.put(c.mask(box(PLATFORM_X0, PLATFORM, PLATFORM_X1, PLATFORM + 12)), (70, 74, 92))
-    c.put(c.mask(lambda p: [p.rect(x, PLATFORM + 2, x + 1, PLATFORM + 12) for x in np.arange(PLATFORM_X0 + 4, PLATFORM_X1, 8)]), (40, 44, 58))
-    c.put(c.mask(box(PLATFORM_X0, PLATFORM, PLATFORM_X1, PLATFORM + 1.6)), (170, 180, 210))
-    c.put(c.mask(lambda p: (p.rect(PLATFORM_X0, PLATFORM - 34, PLATFORM_X1, PLATFORM - 32), [p.rect(x, PLATFORM - 34, x + 1.4, PLATFORM) for x in np.arange(PLATFORM_X0 + 2, PLATFORM_X1, 24)])), BRASS, 0.8)
-    # The refractor: a pier on the platform, the mount, the long white tube
-    # up at the slit, its counterweight, and the eyepiece low for Stargan.
-    mx, my = 600, PLATFORM - 70
-    c.put(c.mask(lambda p: p.poly([(mx - 22, PLATFORM), (mx + 22, PLATFORM), (mx + 12, my + 10), (mx - 12, my + 10)])), (210, 214, 222))
-    c.tone(c.mask(lambda p: p.poly([(mx, PLATFORM), (mx + 22, PLATFORM), (mx + 12, my + 10), (mx, my + 10)])), -0.2)
-    c.put(c.mask(lambda p: p.ellipse(mx, my + 4, 16, 12)), BRASS)
-    t_lo, t_hi = (mx - 100, my + 58), (cx + 10, 60)
-    c.put(c.mask(lambda p: p.line([t_lo, t_hi], 22)), DOME_WHITE)
-    c.put(c.mask(lambda p: p.line([(t_lo[0] + 5, t_lo[1] + 6), (t_hi[0] + 5, t_hi[1] + 6)], 5)), scale(DOME_WHITE, 0.72))
-    c.put(c.mask(lambda p: p.line([(t_lo[0] - 3, t_lo[1] - 3), (t_hi[0] - 3, t_hi[1] - 3)], 3)), (255, 255, 255), 0.6)
-    for t in (0.0, 0.42, 1.0):
-        bxp, byp = t_lo[0] + (t_hi[0] - t_lo[0]) * t, t_lo[1] + (t_hi[1] - t_lo[1]) * t
-        dxn, dyn = t_hi[1] - t_lo[1], -(t_hi[0] - t_lo[0])
-        n = math.hypot(dxn, dyn)
-        dxn, dyn = dxn / n * 13, dyn / n * 13
-        c.put(c.mask(lambda p: p.line([(bxp - dxn, byp - dyn), (bxp + dxn, byp + dyn)], 6 if t == 1.0 else 4)), BRASS)
-    c.put(c.mask(lambda p: (p.line([(t_lo[0], t_lo[1]), (t_lo[0] - 8, t_lo[1] + 14)], 4), p.ellipse(t_lo[0] - 9, t_lo[1] + 16, 3.4))), (40, 40, 46))
-    c.put(c.mask(lambda p: (p.line([(mx, my + 4), (mx + 46, my + 48)], 3), p.ellipse(mx + 50, my + 52, 9))), (90, 96, 110))
-    # The finder scope beside the tube.
-    c.put(c.mask(lambda p: p.line([(t_lo[0] + 60 - 14, t_lo[1] - 30 - 14), (t_lo[0] + 160 - 14, t_lo[1] - 80 - 14)], 5)), (60, 64, 74))
-    # The stair of treads up the wall, each on two iron brackets, a red
-    # observing lamp under every other one.
-    for i, (tx, ty) in enumerate(TREADS):
-        c.put(c.mask(lambda p: [p.poly([(bx_, ty + 6), (bx_ + 4, ty + 6), (bx_ + 24 * (1 if bx_ < tx + TREAD_W / 2 else -1), ty + 40), (bx_ + 24 * (1 if bx_ < tx + TREAD_W / 2 else -1) - 3, ty + 40)]) for bx_ in (tx + 16, tx + TREAD_W - 20)]), (60, 64, 80))
-        edge_line(c, tx, tx + TREAD_W, ty, OAK, 7)
-        if i % 2 == 0:
-            lx = tx + TREAD_W / 2
-            c.put(c.mask(lambda p: p.rect(lx - 4, ty + 7, lx + 4, ty + 11)), (40, 40, 46))
-            c.put(c.mask(lambda p: p.ellipse(lx, ty + 12, 2.6, 1.6)), RED_LAMP)
-            c.light(c.mask(lambda p: p.ellipse(lx, ty + 26, 40, 22), blur=14), RED_LAMP, 0.22)
-    # The east balcony joins the spiral. Its stair follows the exhibits.
-    for left, right, top in VIEWING_STAIR:
-        c.put(c.mask(lambda p: [
-            p.line([(x - 13, top + 10), (x + 7, top + 43), (x + 7, top + 10)], 4)
-            for x in (left + 25, right - 28)
-        ]), (77, 84, 105))
-        edge_line(c, left, right, top, (162, 171, 192), 10)
-        end = min(right - 12, 1224)
-        c.put(c.mask(lambda p: (p.rect(left + 12, top - 24, end, top - 22),
-                               [p.rect(x, top - 24, x + 1.5, top) for x in range(left + 12, end, 24)])), BRASS, 0.7)
-        c.put(c.mask(lambda p: p.ellipse(left + 12, top + 14, 3, 2)), RED_LAMP)
+    # Curated exhibit details are painted before the foreground platforms.
+    obs_paint(c,(56,365,1250,700),observatory_exhibits)
+    # Bookcase mouldings and shelf dividers, retaining the authored books.
+    def shelf_detail(p):
+        for x in (bx0+2,bx1-2):
+            p.line([(x,by0+3),(x,g-2)],(165,116,78),2.2)
+        obs_rect(p,bx0-3,by0,bx1+3,by0+5,(149,106,70),OBS_INK,.8)
+        for y in range(by0+44,g-4,40):
+            obs_rect(p,bx0,y,bx1,y+4,(121,85,60))
+            p.line([(bx0+1,y+.5),(bx1-1,y+.5)],(181,132,86),.8)
+        obs_rect(p,bx0,g-7,bx1,g,(76,53,42))
+    obs_paint(c,(bx0-5,by0-2,bx1+5,g),shelf_detail)
+    ox,oy=1120,g-64
+    obs_paint(c,(1038,g-116,1202,g),lambda p:observatory_orrery(p,ox,oy,g))
+    # Iron columns, connecting members and upper deck. The deck's top and
+    # span are exactly the authored platform; do not shift the ledge.
+    def gallery_structure(p):
+        l,r=PLATFORM_X0+24,PLATFORM_X1-24
+        for y in (PLATFORM+60,PLATFORM+258,PLATFORM+456):
+            p.line([(l,y),(r,y+128)],(36,44,66),4)
+            p.line([(r,y),(l,y+128)],(36,44,66),4)
+            p.line([(l,y-1),(r,y+127)],(75,83,110),1)
+            p.line([(r,y-1),(l,y+127)],(75,83,110),1)
+            p.disk(((l+r)/2,y+64),3.8,OBS_IRON,OBS_INK,1)
+        for x in (l,r):
+            obs_rect(p,x-8,PLATFORM+10,x+8,g,OBS_IRON,OBS_INK,1)
+            obs_rect(p,x-7,PLATFORM+12,x-4,g,OBS_STEEL)
+            obs_rect(p,x+4,PLATFORM+12,x+7,g,(39,49,70))
+            for y in range(PLATFORM+20,g-6,92):
+                obs_rect(p,x-9,y,x+9,y+8,(79,89,113),OBS_INK,.7)
+                p.disk((x-4,y+4),1.4,OBS_STEEL_L,None)
+                p.disk((x+4,y+4),1.4,OBS_STEEL_L,None)
+            obs_rect(p,x-15,g-8,x+15,g,(70,78,97),OBS_INK,1)
+        observatory_platform_detail(p,PLATFORM_X0,PLATFORM_X1,PLATFORM,12,True)
+    obs_paint(c,(PLATFORM_X0-3,PLATFORM-38,PLATFORM_X1+3,g),gallery_structure)
+    obs_paint(c,(445,34,710,PLATFORM+1),observatory_mount)
+    # The seven spiral treads and east viewing balcony. Keep every top
+    # at the existing walk line; bracket and fascia detail stays below it.
+    def stairs(p):
+        for i,(tx,ty) in enumerate(TREADS):
+            observatory_brackets(p,tx,tx+TREAD_W,ty,7)
+            observatory_platform_detail(p,tx,tx+TREAD_W,ty,7)
+            # A warm oak tread strip distinguishes the older spiral from
+            # the metal viewing stair. The exact top line is still legible.
+            obs_rect(p,tx+1,ty+1.7,tx+TREAD_W-1,ty+4.5,(139,101,68))
+            if i%2==0:
+                lx=tx+TREAD_W/2
+                p.box((lx,ty+11),7,4,OBS_INK,None,r=2)
+                p.oval((lx,ty+14),4,2.5,(211,72,56),OBS_INK,.6)
+                p.line([(lx-2,ty+13),(lx+2,ty+13)],(255,156,103),.9)
+        for left,right,top in VIEWING_STAIR:
+            observatory_brackets(p,left,right,top,10)
+            observatory_platform_detail(p,left,right,top,10)
+            end=min(right-12,1224)
+            p.line([(left+12,top-24),(end,top-24)],OBS_BRASS_D,2.8)
+            p.line([(left+12,top-24.5),(end,top-24.5)],OBS_GOLD,.9)
+            for x in range(left+12,end,24):
+                p.line([(x,top-23),(x,top-2)],OBS_BRASS,1.6)
+            p.box((left+12,top+14),5,3,OBS_INK,None,r=1)
+            p.oval((left+12,top+14),2.5,1.6,RED_LAMP,None)
+    obs_paint(c,(224,368,1270,924),stairs)
+    for i,(tx,ty) in enumerate(TREADS):
+        if i%2==0:
+            lx=tx+TREAD_W/2
+            c.light(c.mask(lambda p: p.ellipse(lx,ty+25,36,19),blur=12),RED_LAMP,.15)
     # The door out (its zone x 40..88): a frame of brass rivets.
     c.put(c.mask(box(32, g - 110, 96, g)), (64, 70, 96))
     c.put(c.mask(lambda p: [p.ellipse(x, y, 1.6) for x in (36, 92) for y in np.arange(g - 104, g, 12)]), BRASS)
