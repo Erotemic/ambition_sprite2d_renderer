@@ -305,28 +305,53 @@ def pipe(c, pts, r, colour=STEEL, tag="pipe"):
     c.put(c.mask(lambda p: p.line([(x, y - r * 0.5) for x, y in pts], r * 0.4)), mix(colour, (255, 255, 255), 0.4), 0.8)
 
 
-def tank(c, x0, x1, top, bottom, colour, tag):
-    """Orthographic welded storage vessel with a domed top and pipe fittings."""
-    cx=(x0+x1)/2; r=(x1-x0)/2
-    cap=[(cx+r*math.cos(a),top+20+20*math.sin(a)) for a in np.linspace(math.pi,2*math.pi,25)]
-    shape=cap+[(x1,bottom),(x0,bottom)]
-    m=c.mask(lambda p:p.poly(shape))
-    c.put(m,MACHINE_INK)
-    inner=c.mask(lambda p:p.poly([(cx+(r-3)*math.cos(a),top+22+19*math.sin(a)) for a in np.linspace(math.pi,2*math.pi,25)]+[(x1-3,bottom-5),(x0+3,bottom-5)]))
+def tank(c, x0, x1, top, bottom, colour, tag, *, manway_offset=22):
+    """Welded pressure vessel on a flanged skirt, in orthographic profile."""
+    cx=(x0+x1)/2; r=(x1-x0)/2; h=24
+    def outline(inset):
+        a=x0+inset; b=x1-inset
+        return [(cx+(r-inset)*math.cos(t),top+h+(h-inset)*math.sin(t))
+                for t in np.linspace(math.pi,2*math.pi,33)]+[(b,bottom-26),(a,bottom-26)]
+    c.put(c.mask(box(x0+12,bottom-30,x1-12,bottom)),MACHINE_INK)
+    c.put(c.mask(box(x0+15,bottom-29,x1-15,bottom-6)),(88,91,87))
+    for x in (x0+24,x1-24):
+        girder(c,x,bottom-32,bottom-6,10,(110,111,103))
+    c.put(c.mask(box(x0+6,bottom-8,x1-6,bottom)),STEEL_DARK)
+    c.put(c.mask(box(x0+8,bottom-8,x1-8,bottom-6)),MACHINE_EDGE)
+    machine_bolts(c,[(x,bottom-4) for x in (x0+16,x0+36,x1-36,x1-16)],1.5)
+    c.put(c.mask(lambda p:p.poly(outline(0))),MACHINE_INK)
+    inner=c.mask(lambda p:p.poly(outline(3)))
     c.put(inner,colour)
-    # Modest cylindrical lighting, no extruded face or fake side panel.
-    c.tone(inner*np.clip((c.x-cx)/r,-1,1),-.16)
-    for y in np.arange(top+42,bottom-10,46):
-        c.put(inner*c.mask(box(x0,y,x1,y+1.4)),scale(colour,.58))
-        c.put(inner*c.mask(box(x0,y+1.4,x1,y+2.5)),mix(colour,(238,231,210),.55))
-    c.put(m*c.mask(box(x0,bottom-12,x1,bottom-5)),STEEL_DARK)
-    c.put(inner*c.mask(box(x0+3,top+23,x1-3,top+28)),scale(colour,.7))
-    machine_panel(c,cx-22,top+40,cx+22,top+64,scale(colour,.8))
-    c.put(c.mask(lambda p:p.ellipse(cx,top+112,13)),MACHINE_INK)
-    c.put(c.mask(lambda p:p.ellipse(cx,top+112,10)),scale(colour,.75))
-    machine_bolts(c,[(cx+12*math.cos(a),top+112+12*math.sin(a)) for a in np.linspace(0,math.tau,6,endpoint=False)],1.1)
-    c.put(c.mask(box(cx-15,top-5,cx+15,top+3)),STEEL_DARK)
-    c.put(c.mask(box(cx-10,top-10,cx+10,top-5)),STEEL_LIGHT)
+    c.tone(inner*np.clip((c.x-cx)/r,-1,1),-.19)
+    c.light(inner*np.clip(1-abs(c.x-(cx-r*.38))/(r*.34),0,1), (241,231,200),.17)
+    # The lower curved cap and circumferential welds retain a single face.
+    for y in [top+h, *range(top+64,bottom-40,46), bottom-36]:
+        c.put(inner*c.mask(box(x0,y,x1,y+2.5)),scale(colour,.58))
+        c.put(inner*c.mask(box(x0,y+2.5,x1,y+4)),mix(colour,(238,231,210),.45))
+    # Top nozzle and bolted flange. The riser is continued by refinery_tanks.
+    machine_panel(c,cx-12,top-12,cx+12,top+3,STEEL)
+    c.put(c.mask(box(cx-17,top-12,cx+17,top-7)),STEEL_DARK)
+    c.put(c.mask(box(cx-15,top-12,cx+15,top-10)),STEEL_LIGHT)
+    machine_bolts(c,[(cx-11,top-8),(cx+11,top-8)],1)
+    # Large manway, removable cover, hinge and peripheral bolts.
+    mx,my=cx+manway_offset,bottom-91
+    c.put(c.mask(lambda p:p.ellipse(mx,my,24)),MACHINE_INK)
+    c.put(c.mask(lambda p:p.ellipse(mx,my,21)),STEEL_DARK)
+    c.put(c.mask(lambda p:p.ellipse(mx,my,15.5)),scale(colour,.83))
+    c.put(c.mask(lambda p:p.ring(mx,my,15.5,1.6)),MACHINE_EDGE)
+    machine_bolts(c,[(mx+18.5*math.cos(a),my+18.5*math.sin(a)) for a in np.linspace(0,math.tau,10,endpoint=False)],1.4)
+    c.put(c.mask(box(mx-25,my-7,mx-17,my+7)),STEEL_DARK)
+    c.put(c.mask(lambda p:p.line([(mx-6,my+5),(mx-6,my-5),(mx+6,my-5),(mx+6,my+5)],2.3)),MACHINE_EDGE)
+    machine_panel(c,cx-26,top+34,cx+26,top+51,scale(colour,.71))
+    c.put(c.mask(lambda p:[p.rect(cx-19,top+40+i*3,cx+17-i*8,top+41+i*3) for i in range(2)]), (229,224,204))
+    # Liquid-level instrument with two process connections and a glass tube.
+    sx=x0+17; a=top+60; b=bottom-48
+    pipe(c,[(sx+8,a),(sx,a),(sx,b),(sx+8,b)],2.3,(143,110,70))
+    c.put(c.mask(box(sx-4,a+9,sx+4,b-9)),MACHINE_INK)
+    c.put(c.mask(box(sx-2,a+11,sx+2,b-11)),(125,167,164))
+    c.put(c.mask(box(sx-2,(a+b)*.5,sx+2,b-11)),(224,156,73))
+    c.put(c.mask(box(sx-2,a+11,sx-1,b-11)),(221,238,218))
+    c.put(c.mask(lambda p:[p.line([(sx+5,y),(sx+10,y)],1) for y in np.arange(a+15,b-10,9)]),MACHINE_INK)
 
 
 # ---------------------------------------------------------------------------
@@ -1187,96 +1212,142 @@ def livery_room(c, k):
 
 
 def refinery_tanks(c, k):
-    """Tank farm, connected pipework and the walk to the upper terrace."""
+    """Tank farm: pressure vessels, pump skid, service rack and uphill walk."""
     g=704
-    tank(c,812,960,470,g,(173,179,167),"tank_a")
-    tank(c,1110,1270,440,g,(193,180,152),"tank_b")
-    # Distinct painted service bands and feed pipe connections.
-    c.put(c.mask(box(815,535,957,554)),(63,102,107))
-    c.put(c.mask(box(1113,511,1267,533)),(158,68,45))
-    for x,y in ((884,544),(1190,521)):
-        c.put(c.mask(lambda p:p.poly([(x,y-8),(x+8,y),(x,y+8),(x-8,y)])),(223,211,178))
-        c.put(c.mask(lambda p:p.line([(x,y-4),(x,y+2)],1.6)),MACHINE_INK)
-        c.put(c.mask(lambda p:p.ellipse(x,y+5,1.0)),MACHINE_INK)
-    # Columns follow the terrace ramp instead of hanging in mid-air.
+    # Load-bearing uprights follow the slope. The walkway is on the same y=576.
     supports=[(884,g),(1040,g),(1196,g),(1280,g),(1376,666),(1472,628),(1568,589)]
-    for x,foot in supports:
-        girder(c,x,582,foot,9)
-        c.put(c.mask(box(x-8,foot-5,x+8,foot)),MACHINE_INK)
-        machine_bolts(c,[(x,588)],1.5)
     for (xa,fa),(xb,fb) in zip(supports,supports[1:]):
         if min(fa,fb)>604:
-            c.put(c.mask(lambda p:(p.line([(xa,588),(xb,fb-8)],4),p.line([(xb,588),(xa,fa-8)],4))),STEEL_DARK)
-    # Three process lines, terminated in the tanks or a downcomer.
+            paths=[[(xa,590),(xb,fb-8)],[(xb,590),(xa,fa-8)]]
+            c.put(c.mask(lambda p:[p.line(q,9) for q in paths]),MACHINE_INK)
+            c.put(c.mask(lambda p:[p.line(q,5) for q in paths]),(95,109,106))
+    for x,foot in supports:
+        girder(c,x,580,foot,13,(77,93,91))
+        c.put(c.mask(box(x-13,foot-7,x+13,foot)),MACHINE_INK)
+        c.put(c.mask(box(x-12,foot-7,x+12,foot-5)),MACHINE_EDGE)
+        machine_bolts(c,[(x,foot-4),(x,588)],1.3)
+    tank(c,812,960,470,g,(161,179,171),"tank_a",manway_offset=-8)
+    tank(c,1110,1270,440,g,(194,177,145),"tank_b")
+    # Distinct painted service bands, leaving the sight glasses exposed.
+    for xa,xb,y0,y1,col in ((839,957,535,554,(54,111,110)),(1137,1267,511,533,(155,65,43))):
+        c.put(c.mask(box(xa,y0,xb,y1)),col)
+        c.put(c.mask(box(xa,y0,xb,y0+2)),mix(col,MACHINE_EDGE,.5))
+        x=(xa+xb)/2;y=(y0+y1)/2
+        c.put(c.mask(lambda p:p.poly([(x,y-8),(x+8,y),(x,y+8),(x-8,y)])),(235,214,172))
+        c.put(c.mask(lambda p:p.line([(x,y-4),(x,y+2)],1.6)),MACHINE_INK)
+        c.put(c.mask(lambda p:p.ellipse(x,y+5,1)),MACHINE_INK)
+    # Overhead balance line linking the two top nozzles.
+    pipe(c,[(886,458),(886,445),(1034,445),(1034,428),(1190,428)],4.5,(120,128,124))
+    for x,y in ((886,458),(1034,445),(1190,428)):
+        c.put(c.mask(box(x-6,y-3,x+6,y+3)),STEEL_DARK)
+        c.put(c.mask(box(x-5,y-3,x+5,y-1)),STEEL_LIGHT)
+    machine_valve(c,1012,445,7)
+    # A connected pump skid sits between the tanks on the lower terrace.
+    c.put(c.mask(box(978,690,1101,g)),MACHINE_INK)
+    c.put(c.mask(box(981,690,1098,694)),STEEL_LIGHT)
+    machine_panel(c,987,655,1039,690,(73,100,100))
+    c.put(c.mask(lambda p:[p.rect(x,660,x+2,685) for x in range(992,1034,6)]),MACHINE_INK)
+    c.put(c.mask(box(1039,665,1060,679)),STEEL_DARK)
+    c.put(c.mask(lambda p:p.ellipse(1070,671,20)),MACHINE_INK)
+    c.put(c.mask(lambda p:p.ellipse(1070,671,17)),(123,132,126))
+    c.put(c.mask(lambda p:p.ring(1070,671,13,2)),STEEL_DARK)
+    machine_bolts(c,[(1070+15*math.cos(a),671+15*math.sin(a)) for a in np.linspace(0,math.tau,6,endpoint=False)],1.1)
+    # Separate suction, return and discharge paths, terminating at the pump or a vessel.
     pipe(c,[(812,620),(798,620),(798,590),(884,590),(884,582)],5,STEEL)
-    pipe(c,[(960,658),(1000,658),(1000,548),(1110,548)],5,(163,118,67))
+    pipe(c,[(960,628),(977,628),(977,642),(1070,642),(1070,651)],5,(163,118,67))
+    pipe(c,[(1090,671),(1102,671),(1102,610),(1110,610)],5,(159,165,154))
     pipe(c,[(1270,620),(1300,620),(1300,596),(1510,596)],6,(83,116,132))
-    pipe(c,[(960,628),(1110,628)],4,(159,165,154))
-    c.put(c.mask(box(1507,588,1513,604)),STEEL_DARK)
-    for x,y in ((1000,608),(1058,628),(1300,609)):
+    for x,y in ((977,628),(1020,642),(1300,609)):
         machine_valve(c,x,y,8)
-    pipe(c,[(1040,628),(1040,600)],2.8,STEEL)
-    machine_gauge(c,1040,599,7)
-    # Ladder matches the existing climbable IntGrid at x912..944.
+    pipe(c,[(1060,642),(1060,614)],2.8,STEEL)
+    machine_gauge(c,1060,614,7)
+    for x,y in ((966,628),(1052,642),(1104,610),(1280,620),(1380,596),(1480,596)):
+        c.put(c.mask(box(x-2,y-8,x+2,y+8)),STEEL_DARK)
+        c.put(c.mask(box(x-2,y-7,x-1,y+7)),STEEL_LIGHT)
+    c.put(c.mask(box(880,582,1600,592)),MACHINE_INK)
+    c.put(c.mask(box(882,584,1598,588)),STEEL)
     grating(c,880,1600,576)
-    machine_ladder(c,914,942,576,g)
+    machine_bolts(c,[(x,587) for x in range(893,1590,34)],1.2)
+    # Ladder sits in front of the structure, aligned with the climbable IntGrid.
+    machine_ladder(c,912,944,576,g)
     c.put(c.mask(box(912,576,944,579)),STEEL_LIGHT)
-    machine_panel(c,1014,650,1080,697,(98,109,105))
-    c.put(c.mask(lambda p:[p.rect(x,659,x+3,681) for x in np.arange(1021,1072,7)]),MACHINE_INK)
-    machine_bolts(c,[(x,579) for x,_ in supports],1.2)
 
 
 def cracking_tower(c, k):
-    """Tall fractionation column, flare stack and two service platforms."""
-    g=576
-    # Steel framework behind the vessel; real braces and foot plates.
-    for x in (1700,1800,1900):
-        girder(c,x,448,g,9)
-    x_brace(c,1700,1800,460,g-10,STEEL_DARK,4)
-    x_brace(c,1800,1900,460,g-10,STEEL_DARK,4)
-    for x in (1828,1996):
-        girder(c,x,320,448 if x<1904 else g,8)
-    x_brace(c,1900,1996,332,440,STEEL_DARK,4)
-    x_brace(c,1900,1996,460,g-8,STEEL_DARK,4)
-    c.put(c.mask(lambda p:[p.rect(x-9,g-6,x+9,g) for x in (1700,1800,1900,1996)]),MACHINE_INK)
-    # Pressure vessel, with a domed head and skirt, front-facing seam rings.
-    cx=1870; xa,xb=1846,1894
-    cap=[(cx+24*math.cos(a),94+14*math.sin(a)) for a in np.linspace(math.pi,2*math.pi,21)]
-    col=c.mask(lambda p:p.poly(cap+[(xb,g-18),(xa,g-18)]))
-    c.put(col,MACHINE_INK)
-    c.put(col*c.mask(box(xa+2,82,xb-2,g-20)),(184,183,170))
-    c.tone(col*np.clip((c.x-cx)/24,-1,1),-.15)
-    for y in range(120,550,36):
-        c.put(col*c.mask(box(xa,y,xb,y+3)),(101,106,103))
-        c.put(col*c.mask(box(xa,y,xb,y+1)),(208,207,193))
-    c.put(c.mask(box(xa-4,g-20,xb+4,g)),STEEL_DARK)
-    machine_bolts(c,[(x,g-8) for x in (xa+2,xb-2)],2)
-    # Connected side process pipes and two valve stations.
-    pipe(c,[(xa,520),(1720,520),(1720,g)],5,(169,119,65))
-    pipe(c,[(xb,180),(1910,180),(1910,288),(xb,288)],4,(94,126,137))
-    pipe(c,[(xb,380),(1958,380),(1958,550),(xb,550)],5,(155,116,68))
-    machine_valve(c,1768,520,9)
+    """Fractionation column, reflux piping, supported flare and service walks."""
+    g=576; cx=1870; xa,xb=1835,1905
+    steel=(86,98,96); copper=(169,119,65); blue=(94,126,137)
+    # Structural frame supports both original ledges, with footings and gussets.
+    for a,b,top,foot in ((1700,1800,448,g),(1800,1900,448,g),(1828,1996,320,448),(1900,1996,448,g)):
+        x_brace(c,a,b,top+15,foot-10,MACHINE_INK,9)
+        x_brace(c,a,b,top+15,foot-10,steel,5)
+    for x,top,foot in ((1700,448,g),(1800,448,g),(1900,448,g),(1828,320,448),(1996,320,g)):
+        girder(c,x,top+4,foot,13,steel)
+        c.put(c.mask(box(x-12,foot-7,x+12,foot)),MACHINE_INK)
+        c.put(c.mask(box(x-10,foot-7,x+10,foot-5)),MACHINE_EDGE)
+        machine_bolts(c,[(x,top+10),(x,foot-4)],1.4)
+    # Vessel sits on a skirt rather than an unsupported floating column.
+    machine_panel(c,xa+4,g-46,xb-4,g-6,steel)
+    c.put(c.mask(box(xa-4,g-8,xb+4,g)),STEEL_DARK)
+    machine_bolts(c,[(x,g-4) for x in (xa+4,xb-4)],1.6)
+    def cap(inset):
+        return [(cx+(35-inset)*math.cos(a),103+(24-inset)*math.sin(a)) for a in np.linspace(math.pi,2*math.pi,33)]+[(xb-inset,g-34),(xa+inset,g-34)]
+    c.put(c.mask(lambda p:p.poly(cap(0))),MACHINE_INK)
+    col=c.mask(lambda p:p.poly(cap(3)))
+    c.put(col,(185,187,176))
+    c.tone(col*np.clip((c.x-cx)/35,-1,1),-.18)
+    c.light(col*np.clip(1-abs(c.x-(cx-12))/13,0,1),(235,232,201),.18)
+    for y in (105,154,204,254,304,354,404,454,504):
+        c.put(col*c.mask(box(xa,y,xb,y+3)),(96,107,104))
+        c.put(col*c.mask(box(xa,y+3,xb,y+4)),(222,221,202))
+    for y in (141,241,341,441):
+        # Reinforced manway, flange ring and bolt pattern at each service stage.
+        c.put(c.mask(lambda p:p.ellipse(cx+12,y,14)),MACHINE_INK)
+        c.put(c.mask(lambda p:p.ellipse(cx+12,y,11.5)),steel)
+        c.put(c.mask(lambda p:p.ellipse(cx+12,y,8)),(149,157,145))
+        machine_bolts(c,[(cx+12+11.3*math.cos(a),y+11.3*math.sin(a)) for a in np.linspace(0,math.tau,6,endpoint=False)],1.0)
+    # Upper outlet feeds the condenser and returns into the column.
+    pipe(c,[(cx,79),(cx,66),(1917,66),(1917,174)],4,blue)
+    machine_panel(c,1908,174,1926,239,(94,126,137))
+    c.put(c.mask(lambda p:[p.rect(1911,y,1923,y+1.8) for y in range(179,237,6)]),STEEL_DARK)
+    pipe(c,[(1917,239),(1917,286),(xb,286)],4,blue)
+    # Reboiler and product outlet on the lower terrace.
+    machine_panel(c,1728,534,1784,g-4,steel)
+    c.put(c.mask(lambda p:[p.rect(x,540,x+3,g-11) for x in range(1734,1779,6)]),MACHINE_INK)
+    pipe(c,[(xa,514),(1756,514),(1756,534)],5,copper)
+    pipe(c,[(1784,551),(1820,551),(1820,481),(xa,481)],4,copper)
+    pipe(c,[(xb,380),(1958,380),(1958,550),(xb,550)],5,copper)
+    machine_valve(c,1768,514,9)
     machine_valve(c,1958,500,8)
-    pipe(c,[(1786,520),(1786,492)],3,STEEL)
-    machine_gauge(c,1786,490,8)
-    # Burner stack, with a flame cup and a compact flame silhouette.
-    c.put(c.mask(box(1930,60,1940,g)),MACHINE_INK)
-    c.put(c.mask(box(1932,64,1937,g-4)),(134,137,130))
-    for y in range(104,560,72):
-        c.put(c.mask(box(1927,y,1943,y+4)),STEEL_DARK)
-    c.put(c.mask(lambda p:p.poly([(1926,52),(1944,52),(1940,65),(1930,65)])),MACHINE_INK)
-    flame=[(1935,55),(1928,44),(1927,34),(1934,39),(1931,22),(1940,9),(1938,29),(1947,21),(1944,42),(1940,55)]
+    pipe(c,[(1791,514),(1791,492)],3,STEEL)
+    machine_gauge(c,1791,490,8)
+    # Flare stack with a feed from the reflux assembly, secured to the frame.
+    pipe(c,[(1926,206),(1941,206),(1941,548)],5,steel)
+    c.put(c.mask(box(1934,64,1948,g)),MACHINE_INK)
+    c.put(c.mask(box(1937,64,1945,g-4)),(133,145,136))
+    c.put(c.mask(box(1938,64,1940,g-4)),(193,201,184))
+    for y in range(104,560,56):
+        c.put(c.mask(box(1930,y,1952,y+6)),STEEL_DARK)
+        c.put(c.mask(box(1931,y,1951,y+2)),MACHINE_EDGE)
+    for y in (332,460):
+        c.put(c.mask(box(1948,y,1996,y+6)),STEEL_DARK)
+        machine_bolts(c,[(1953,y+3),(1990,y+3)],1.2)
+    c.put(c.mask(lambda p:p.poly([(1928,54),(1954,54),(1948,70),(1934,70)])),MACHINE_INK)
+    c.put(c.mask(box(1931,54,1951,57)),STEEL_LIGHT)
+    flame=[(1941,54),(1931,44),(1930,32),(1937,38),(1934,22),(1943,8),(1941,28),(1952,19),(1949,40),(1946,54)]
     c.put(c.mask(lambda p:p.poly(flame)),(223,103,37))
-    c.put(c.mask(lambda p:p.poly([(1935,53),(1931,45),(1938,28),(1942,45),(1939,53)])),(255,204,92))
-    c.put(c.mask(lambda p:p.poly([(1935,52),(1935,43),(1939,39),(1939,50)])),(255,241,189))
-    # The platform surfaces remain exactly the authored ledges.
-    grating(c,1696,1904,448)
-    grating(c,1824,2000,320)
-    machine_ladder(c,1842,1870,320,g)
-    for x,y in ((1700,451),(1800,451),(1900,451),(1828,323),(1996,323)):
-        machine_bolts(c,[(x,y)],1.6)
+    c.put(c.mask(lambda p:p.poly([(1941,53),(1936,44),(1943,26),(1947,44),(1944,53)])),(255,204,92))
+    c.put(c.mask(lambda p:p.poly([(1941,52),(1940,43),(1944,39),(1945,50)])),(255,241,189))
+    # Preserve the exact traversal surfaces, and provide a continuous ladder.
+    for a,b,y in ((1696,1904,448),(1824,2000,320)):
+        c.put(c.mask(box(a,y+5,b,y+15)),MACHINE_INK)
+        c.put(c.mask(box(a+2,y+7,b-2,y+10)),STEEL)
+        grating(c,a,b,y)
+        machine_bolts(c,[(x,y+10) for x in range(a+10,b-5,24)],1.1)
+    machine_ladder(c,1840,1872,320,g)
     machine_panel(c,1683,538,1711,g-4,(103,119,115))
     c.put(c.mask(lambda p:p.ellipse(1697,549,3)),NEON_TEAL)
+    machine_bolts(c,[(1690,563),(1704,563)],1.2)
 
 
 # ---------------------------------------------------------------------------

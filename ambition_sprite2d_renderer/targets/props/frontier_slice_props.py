@@ -151,9 +151,15 @@ def wheels(c, x0, x1, under=672, rail=720, tag="truck", *, west=True, east=True)
             reach = min(11.0, (x - left if side < 0 else right - x) - 0.75)
             if reach <= 0:
                 continue
-            c.put(c.mask(box(x, under + 4, x + side * reach, under + 12)), RAIL_INK)
-            c.put(c.mask(box(x + side * reach * 0.5, under + 2, x + side * reach, under + 14)), RAIL_IRON)
-            c.put(c.mask(box(x, under + 4, x + side * reach * 0.85, under + 6)), RAIL_EDGE)
+            # Draft gear is bolted into the car end sill. The previous
+            # shank started below the sill and appeared to float.
+            c.put(c.mask(box(x - side * 22, under - 9, x - side * 2, under + 13)), RAIL_INK)
+            c.put(c.mask(box(x - side * 19, under - 7, x - side * 4, under + 11)), RAIL_IRON)
+            c.put(c.mask(box(x - side * 14, under + 3, x + side * reach, under + 11)), RAIL_INK)
+            c.put(c.mask(box(x - side * 12, under + 4, x + side * reach, under + 7)), RAIL_EDGE)
+            c.put(c.mask(box(x + side * reach * .45, under + 1, x + side * reach, under + 14)), RAIL_INK)
+            c.put(c.mask(box(x + side * reach * .55, under + 3, x + side * reach, under + 11)), RAIL_IRON)
+            rail_bolts(c, [(x - side * 9, under - 4),(x - side * 9, under + 8)], 1.1)
 
 
 def rail_sill(c, x0, x1, y=648, under=672):
@@ -1359,14 +1365,27 @@ UNDER, RAIL = 672, 720
 
 
 def track(c, w):
-    """The rails and ties under the train at speed: the ties smeared into a
-    blur, the rails bright."""
-    c.put(c.mask(box(0, RAIL, w, RAIL + 32)), (110, 84, 64))
-    rng = c.rand("ties", w)
-    c.put(c.mask(lambda p: [p.rect(x, RAIL + 4, x + rng.uniform(40, 90), RAIL + 12) for x in np.arange(0, w, 70)], blur=2.0), (70, 50, 38), 0.8)
-    c.put(c.mask(box(0, RAIL - 2, w, RAIL + 4)), (150, 146, 142))
-    c.put(c.mask(box(0, RAIL - 2, w, RAIL - 1)), (220, 216, 210))
-    c.put(c.mask(lambda p: [p.ellipse(rng.uniform(0, w), RAIL + 20, rng.uniform(6, 20), 3) for _ in range(int(w / 30))], blur=3.0), (150, 120, 96), 0.6)
+    """Side-on track bed with repeatable rail section and speed-softened ties."""
+    # Continuous horizontal bands cross the room seams at the same heights.
+    c.put(c.mask(box(0, RAIL+6, w, RAIL+32)), (99,79,65))
+    c.put(c.mask(box(0, RAIL+6, w, RAIL+12)), (119,94,74))
+    c.put(c.mask(box(0, RAIL+25, w, RAIL+32)), (81,65,56))
+    # Low contrast, elongated ballast flecks imply motion without losing the rail.
+    rng=c.rand("ballast",w)
+    stones=[(rng.uniform(0,w),rng.uniform(RAIL+13,RAIL+29),rng.uniform(3,18),rng.uniform(.8,2.8)) for _ in range(int(w/10))]
+    c.put(c.mask(lambda p:[p.ellipse(x,y,rx,ry) for x,y,rx,ry in stones],blur=1.25),(146,118,91),.65)
+    ties=list(range(0,w,40))
+    c.put(c.mask(lambda p:[p.rect(x-12,RAIL+5,x+24,RAIL+14) for x in ties],blur=1.1),(55,43,36))
+    c.put(c.mask(lambda p:[p.rect(x-10,RAIL+5,x+18,RAIL+8) for x in ties],blur=.8),(158,121,81),.65)
+    # Rail top remains at y=720, at the wheels' contact plane.
+    c.put(c.mask(box(0,RAIL,w,RAIL+3)),(58,57,57))
+    c.put(c.mask(box(0,RAIL,w,RAIL+1.5)),(217,213,201))
+    c.put(c.mask(box(0,RAIL+3,w,RAIL+7)),(97,99,101))
+    c.put(c.mask(box(0,RAIL+7,w,RAIL+9)),(54,52,50))
+    c.put(c.mask(box(0,RAIL+7,w,RAIL+8)),(156,147,130))
+    joints=list(range(120,w-8,240))
+    c.put(c.mask(lambda p:[p.rect(x-8,RAIL+3,x+8,RAIL+7) for x in joints]),RAIL_IRON)
+    rail_bolts(c,[(x+d,RAIL+5) for x in joints for d in (-5,5)],.7)
 
 
 def freight_gangway(c, x0, x1):
@@ -1537,9 +1556,13 @@ def flat_car(x0, x1, stacks, tag, open_west=False, open_east=False):
 
 
 def loose_crate(c, k):
-    """A crate loose on a flat car (a moving platform's picture, 64 x 64)."""
-    cargo_crate(c, 0, 0, 64, 64, PLANK_LIGHT)
-    c.put(c.mask(lambda p: (p.line([(4, 4), (60, 60)], 3), p.line([(60, 4), (4, 60)], 3))), PLANK_DARK)
+    """Moving freight crate, sharing the train's slatted crate construction."""
+    freight_crate(c,0,0,64,64,PLANK_LIGHT)
+    c.put(c.mask(lambda p:[p.poly([(x,y),(x+sx*12,y),(x+sx*12,y+sy*4),(x+sx*4,y+sy*4),(x+sx*4,y+sy*12),(x,y+sy*12)]) for x,sx in ((1,1),(63,-1)) for y,sy in ((1,1),(63,-1))]),RAIL_INK)
+    rail_bolts(c,[(x,y) for x in (4,60) for y in (4,60)],1.2)
+    c.put(c.mask(box(38,42,57,54)),(62,53,43))
+    c.put(c.mask(box(40,44,55,52)),RAIL_CREAM)
+    c.put(c.mask(lambda p:[p.rect(42,y,52-(i%2)*3,y+1) for i,y in enumerate((46,49))]),RAIL_IRON)
 
 
 def tank_car(c, k):
@@ -1645,6 +1668,13 @@ def rustler(c, k):
     c.put(c.mask(lambda p: [p.line(pts[1:4], 1.7) for pts in coal]), (81, 74, 72))
     c.put(c.mask(box(1184, 480, 1296, 528)), (70, 68, 74))
     deck_edge(c, 1184, 1296, 480, (140, 136, 140))
+    # Riveted rear draft gear and the coupler attached to the tender sill.
+    c.put(c.mask(box(880,UNDER-8,916,UNDER+12)),RAIL_INK)
+    c.put(c.mask(box(882,UNDER-6,912,UNDER+8)),RAIL_IRON)
+    c.put(c.mask(box(858,UNDER+3,903,UNDER+10)),RAIL_INK)
+    c.put(c.mask(box(860,UNDER+4,900,UNDER+6)),RAIL_EDGE)
+    c.put(c.mask(box(854,UNDER+1,868,UNDER+13)),RAIL_INK)
+    rail_bolts(c,[(888,UNDER-3),(905,UNDER-3),(888,UNDER+6)],1.3)
     # The grapple arms: two jointed booms reaching back over the train.
     for base_x, reach in ((960, 180), (1060, 240)):
         pts = [(base_x, 528), (base_x - 40, 420), (base_x - reach, 450), (base_x - reach - 20, 500)]
