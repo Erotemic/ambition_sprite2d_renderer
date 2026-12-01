@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from typing import Sequence, Tuple
+from typing import Callable, Protocol, Sequence, Tuple, TypeVar
 
 Point = Tuple[float, float]
 Color = Tuple[int, int, int, int]
@@ -85,6 +85,50 @@ def smooth_track(t: float, keys: Sequence[Tuple[float, float]]) -> float:
         if t <= end:
             return lerp(before, after, smoothstep((t - start) / (end - start)))
     return keys[-1][1]
+
+
+class _PhaseKey(Protocol):
+    @property
+    def at(self) -> float: ...
+
+    @property
+    def ease(self) -> str: ...
+
+
+_PoseKey = TypeVar("_PoseKey", bound=_PhaseKey)
+
+_POSE_EASES: dict[str, Callable[[float], float]] = {
+    "linear": lambda t: t,
+    "smooth": smoothstep,
+    "in": lambda t: t ** 3,
+    "out": ease_out_cubic,
+    "in_quad": lambda t: t * t,
+    "gather": lambda t: 1.0 - (1.0 - t) ** 2,
+}
+
+
+def sample_pose_keys(
+    keys: Sequence[_PoseKey],
+    phase: float,
+    blend: Callable[[_PoseKey, _PoseKey, float], _PoseKey],
+    *,
+    minimum_span: float = 1e-6,
+) -> _PoseKey:
+    """Sample ordered pose keys with the easing of the destination key.
+
+    The caller supplies the phase and decides how to blend each pose field.
+    Hold the end poses outside the key range. At a destination key, call
+    blend on the segment that ends there. Set minimum_span to zero to use
+    the full easing curve even on a short segment.
+    """
+    if phase <= keys[0].at:
+        return keys[0]
+    for before, after in zip(keys, keys[1:]):
+        if phase <= after.at:
+            span = max(minimum_span, after.at - before.at)
+            t = (phase - before.at) / span
+            return blend(before, after, _POSE_EASES[after.ease](t))
+    return keys[-1]
 
 
 def _bend_offset(upper: float, lower: float, reach: float) -> float:

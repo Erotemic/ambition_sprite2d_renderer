@@ -19,7 +19,7 @@ interfaces below are descriptive, not new APIs to create on sight.
 |---|---|---|
 | Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Hedge Fund and Naga share cubic path sampling for strokes. Both Gallus looks and the Supreme Leader share an outlined pen. Anchoring Bias, Motor Neuron, and Brainstorm share a contour pen, a spline sampler, and scalar math. Card Shark and Loan Shark share shark anatomy. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. | Review remaining drawing helpers by stroke geometry and alpha composition. |
 | Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark, Lampy Rider, and the Train Robber train and robot record their graphs from paint. Roo records his full graph from paint. The other pirate crew and the Kernel Guide record their arm and held-part links. Fia and Cactus Cat also publish attachment graphs. | Check floor contact if a human pirate's leg interpolation changes. |
-| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Fia and Paul Diracula use the same lagged rotation response. Roo uses parent-relative placement for his authored coat sway. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. | Check other authored actions when equipment attachment and body motion need separate sampling. |
+| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Robot v3, Roo, and the Polygon authoring tools share pose-key sampling. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Fia and Paul Diracula use the same lagged rotation response. Roo uses parent-relative placement for his authored coat sway. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. | Check other authored actions when equipment attachment and body motion need separate sampling. Compare scalar track boundary rules before sharing an evaluator across rig formats. |
 | Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. Fia and the 285 current townsfolk recipes need one rig view for a cold idle still. Alice v2 prepares only the clip views named by the portrait poses. Studio uses the family sheet recipe for exact Fia and Alice poses. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check other named products when a profile finds unused views or another full preparation step. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
 | Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks share a target and motion. Fia's three forms share a body and keep their catalog identities. Both Gallus looks share the limb model and common choreography. These looks have renderable references. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
@@ -420,6 +420,18 @@ of every value. Use the existing `sprite_sampling.py` adaptive sample machinery
 where supported, with mandatory key/contact/event boundaries and the correct
 runtime interpolation oracle. Avoid increasing all frame counts as a substitute
 for stable attachments and appropriate interpolation.
+
+**Pose keys, 2026-12-01.** Robot v3, Roo, and the Polygon authoring tools
+use `authoring.rig.sample_pose_keys` for ordered whole-pose keys. The
+shared sampler selects the segment and applies the easing. Each family
+sets how its pose fields blend. This keeps support, visibility, and
+blade changes tied to their authored segments. Roo keeps quadratic
+ease-in, and Polygon wind-ups keep quadratic ease-out. Robot v3
+samples 324 poses for its 41 strikes and uses each pose for both
+facings. Its previous build sampled 648. All four Robot rig views
+regenerate byte for byte. All 1,954 checked frames, 6,934 pose samples,
+and 126 generated Polygon motion files match. Both admiral looks keep
+their PNGs and reference commits.
 
 Recent Roo hierarchy work is an experimental concrete starting point. Generalize
 its graph only after reviewing the existing rig structures and runtime contract.

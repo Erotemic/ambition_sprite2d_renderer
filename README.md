@@ -64,8 +64,8 @@ Two registration surfaces share the package:
 1. **Config-authored (generator) targets** — YAML-driven characters built
    on the `CharacterGenerator` base class (robot / goblin / ninja / boss /
    toon / sandbag / …). Jobs in `configs/*.yaml` describe the spec;
-   `registry/character_generators.py`'s `GENERATORS` dict wires each
-   target id to its generator. This is the "character lab" surface
+   `registry.character_generators.get_generator` loads the generator
+   for the selected job. This is the "character lab" surface
    formerly published as `proc2d_character_lab`.
 2. **Module-authored (tack-on) targets** — per-target modules under
    `targets/<category>/`. Each module exposes a `render()` function;

@@ -11,6 +11,15 @@ Use `clamp(value)` for a value in the range zero to one. Use
 `smoothstep` for a clamped cubic ease. Pass `min_length` to `unit`
 when a short vector needs a specific divisor.
 
+Use `authoring.rig.sample_pose_keys` for a finite sequence of complete
+poses. Each key gives an ordered `at` phase and the `ease` into the key.
+The easing names are `linear`, `smooth`, cubic `in` and `out`,
+quadratic `in_quad`, and quadratic ease-out `gather`.
+Supply a blend function that controls fields such as foot contact and
+weapon visibility. At a key after the first, that function still uses
+the segment that ends at the key. Use a separate channel or track when a
+part needs its own key times.
+
 Use `authoring.surface_gait.Gait` for a foot cycle. Set the stride,
 stance fraction, and lift in the character or family. `foot_offset`
 returns the horizontal displacement and the positive lift. Subtract the

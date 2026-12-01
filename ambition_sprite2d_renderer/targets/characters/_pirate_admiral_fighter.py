@@ -38,8 +38,9 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Callable, Dict, Final, List, Mapping, Tuple, Union
+from typing import Callable, Dict, Final, List, Mapping, NamedTuple, Tuple, Union
 
+from ...authoring.rig import lerp, sample_pose_keys
 from ...authoring.sheet_build import BASE_FRAME, SCALE, transform
 from . import _pirate_rig as rig
 from . import _roo_badely_art as roo
@@ -47,8 +48,12 @@ from . import _roo_badely_art as roo
 KIND: Final = "pirate_admiral"
 
 Channels = Dict[str, float]
-#: (time 0..1, ease into this key, channels).
-Key = Tuple[float, str, Channels]
+
+
+class Key(NamedTuple):
+    at: float
+    ease: str
+    channels: Channels
 
 #: The limb channels a whole-body turn adds its angle to.
 _LIMBS = (
@@ -59,22 +64,12 @@ _LIMBS = (
 #: The face is a part painted once per look: the mouth snaps to the family's.
 _MOUTHS = (0.0, 0.3, 0.6, 0.8)
 
-_EASES: Dict[str, Callable[[float], float]] = {
-    "smooth": lambda t: t * t * (3.0 - 2.0 * t),
-    # An impact: fast off the mark, slow into the key.
-    "out": lambda t: 1.0 - (1.0 - t) ** 3,
-    # A gather: slow off the mark, fast into the key.
-    "in": lambda t: t * t,
-    "lin": lambda t: t,
-}
-
-
 def K(t: float, *parts: Mapping[str, float], ease: str = "smooth") -> Key:
     """A key at ``t``: the channels of ``parts``, merged in order."""
     out: Channels = {}
     for part in parts:
         out.update(part)
-    return (t, ease, out)
+    return Key(t, ease, out)
 
 
 def legs(back_thigh: float, back_shin: float, front_thigh: float, front_shin: float) -> Channels:
@@ -465,9 +460,9 @@ _row("jump", 6, 95, _hover(RISE), place="air", loop=True)
 _row("double_jump", 6, 64, [
     K(0.0, legs(-30.0, 30.0, -84.0, -30.0), sword(-160.0, -184.0, -100.0), off(-150.0, -176.0),
       {"body_tilt": -6.0, "head_tilt": -10.0, "coat_sway": 10.0, "mouth_open": 0.6}),
-    K(0.22, TUCK, {"spin": 80.0}, ease="lin"),
-    K(0.5, TUCK, {"spin": 200.0}, ease="lin"),
-    K(0.78, TUCK, legs(-80.0, 10.0, -90.0, 0.0), {"spin": 320.0, "coat_sway": 26.0}, ease="lin"),
+    K(0.22, TUCK, {"spin": 80.0}, ease="linear"),
+    K(0.5, TUCK, {"spin": 200.0}, ease="linear"),
+    K(0.78, TUCK, legs(-80.0, 10.0, -90.0, 0.0), {"spin": 320.0, "coat_sway": 26.0}, ease="linear"),
     K(1.0, DROP, {"spin": 360.0}),
 ], place="air")
 _row("fall", 6, 95, _hover(DROP, coat=8.0, hat=4.0, limb=5.0), place="air", loop=True)
@@ -606,7 +601,7 @@ _row("tumble", 8, 70, _tumble, place="air", loop=True)
 _row("knockdown", 6, 76, [
     K(0.0, legs(30.0, 40.0, -40.0, -20.0), sword(60.0, 90.0, 160.0), off(100.0, 120.0),
       {"head_tilt": -10.0, "hat_tilt": -18.0, "coat_sway": 16.0, "mouth_open": 0.8, "lift": 24.0, "spin": -40.0}),
-    K(0.35, FACE_UP, legs(-80.0, -60.0, -100.0, -40.0), {"mouth_open": 0.8, "hat_tilt": -20.0}, ease="in"),
+    K(0.35, FACE_UP, legs(-80.0, -60.0, -100.0, -40.0), {"mouth_open": 0.8, "hat_tilt": -20.0}, ease="in_quad"),
     K(0.6, FACE_UP, legs(-30.0, -10.0, -70.0, 0.0), {"lift": 6.0, "mouth_open": 0.6}, ease="out"),
     K(1.0, FACE_UP),
 ], place="floor")
@@ -643,7 +638,7 @@ _row("getup", 7, 72, [
 _row("getup_roll", 7, 58, [
     K(0.0, FACE_UP),
     K(0.25, TUCK, {"spin": -110.0}),
-    K(0.55, TUCK, {"spin": -250.0}, ease="lin"),
+    K(0.55, TUCK, {"spin": -250.0}, ease="linear"),
     K(0.8, CROUCH, {"spin": -360.0}),
     K(1.0, {"spin": -360.0}),
 ], place="floor")
@@ -668,7 +663,7 @@ _row("tech", 5, 52, [
 _row("tech_roll", 7, 54, [
     K(0.0, _TECH),
     K(0.3, TUCK, {"spin": 120.0}),
-    K(0.6, TUCK, {"spin": 270.0}, ease="lin"),
+    K(0.6, TUCK, {"spin": 270.0}, ease="linear"),
     K(0.82, CROUCH, {"spin": 360.0}),
     K(1.0, {"spin": 360.0}),
 ], place="floor")
@@ -695,15 +690,15 @@ _row("parry", 5, 55, [
 _row("roll", 7, 56, [
     K(0.0, CROUCH),
     K(0.2, TUCK, {"spin": 60.0}),
-    K(0.5, TUCK, {"spin": 200.0}, ease="lin"),
-    K(0.78, TUCK, {"spin": 330.0}, ease="lin"),
+    K(0.5, TUCK, {"spin": 200.0}, ease="linear"),
+    K(0.78, TUCK, {"spin": 330.0}, ease="linear"),
     K(1.0, CROUCH, legs(30.0, 66.0, -60.0, 14.0), {"spin": 360.0, "body_tilt": 16.0, "coat_sway": 10.0}),
 ], place="floor")
 _row("roll_back", 7, 56, [
     K(0.0, CROUCH),
     K(0.2, TUCK, {"spin": -60.0}),
-    K(0.5, TUCK, {"spin": -200.0}, ease="lin"),
-    K(0.78, TUCK, {"spin": -330.0}, ease="lin"),
+    K(0.5, TUCK, {"spin": -200.0}, ease="linear"),
+    K(0.78, TUCK, {"spin": -330.0}, ease="linear"),
     K(1.0, CROUCH, legs(30.0, 66.0, -60.0, 14.0), {"spin": -360.0, "body_tilt": 16.0, "coat_sway": 10.0}),
 ], place="floor")
 # The spot dodge: a twist out of the way where he stands, ducked and drawn in,
@@ -748,7 +743,7 @@ _row("ledge_getup", 6, 80, [
 _row("ledge_roll", 7, 50, [
     K(0.0, _hang(0.0)),
     K(0.25, TUCK, {"spin": 80.0}),
-    K(0.55, TUCK, {"spin": 230.0}, ease="lin"),
+    K(0.55, TUCK, {"spin": 230.0}, ease="linear"),
     K(0.8, CROUCH, {"spin": 360.0}),
     K(1.0, {"spin": 360.0}),
 ], place="floor")
@@ -856,21 +851,21 @@ LOOPS: Final[frozenset] = frozenset(name for name, row in ROWS_SPEC.items() if r
 
 def _sample(keys: Tuple[Key, ...], u: float, home: Channels) -> Channels:
     base = {**home, "spin": 0.0, "pivot": 110.0, "lift": 0.0}
-    full = [(t, ease, {**base, **k}) for t, ease, k in keys]
-    if u <= full[0][0]:
-        return dict(full[0][2])
-    for (t0, _e0, k0), (t1, e1, k1) in zip(full, full[1:]):
-        if u <= t1:
-            w = _EASES[e1]((u - t0) / (t1 - t0)) if t1 > t0 else 1.0
-            out: Channels = {}
-            for name, a in k0.items():
-                b = k1.get(name, a)
-                if isinstance(a, bool) or isinstance(b, bool):
-                    out[name] = a if w < 0.5 else b
-                else:
-                    out[name] = a + (b - a) * w
-            return out
-    return dict(full[-1][2])
+
+    def blend(before: Key, after: Key, weight: float) -> Key:
+        start = {**base, **before.channels}
+        end = {**base, **after.channels}
+        out: Channels = {}
+        for name, a in start.items():
+            b = end.get(name, a)
+            if isinstance(a, bool) or isinstance(b, bool):
+                out[name] = a if weight < 0.5 else b
+            else:
+                out[name] = lerp(a, b, weight)
+        return Key(u, after.ease, out)
+
+    pose = sample_pose_keys(keys, u, blend, minimum_span=0.0)
+    return {**base, **pose.channels}
 
 
 #: The hip over the root, in paint px (``_pirate_rig``: the ``hip`` bone).

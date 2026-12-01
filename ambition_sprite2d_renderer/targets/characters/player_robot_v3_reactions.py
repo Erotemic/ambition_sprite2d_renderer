@@ -30,6 +30,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
+from ...authoring.rig import lerp, sample_pose_keys
 from ...authoring.rigdoc import RigDocument
 from .player_robot_v3_body import SIDES, Arm, RigBody, WorldPose, rot, write_frames
 from .player_robot_v3_strikes import AIR_RISE, BLADE_DRAWN_DEG, TUCK, Foot, frame_phases
@@ -65,18 +66,6 @@ class Key:
     ease: str = "smooth"
 
 
-_EASES: Dict[str, Callable[[float], float]] = {
-    "linear": lambda u: u,
-    "smooth": lambda u: u * u * (3.0 - 2.0 * u),
-    "out": lambda u: 1.0 - (1.0 - u) ** 3,
-    "in": lambda u: u ** 3,
-}
-
-
-def _lerp(a: float, b: float, u: float) -> float:
-    return a + (b - a) * u
-
-
 def _arm(body: RigBody, key: Key, side: str) -> ArmAngles:
     arm = key.near if side == "near" else key.far
     if arm is not None:
@@ -88,19 +77,19 @@ def _arm(body: RigBody, key: Key, side: str) -> ArmAngles:
 def _blend(body: RigBody, a: Key, b: Key, u: float) -> Key:
     def feet(side: str) -> Foot:
         fa, fb = a.feet.get(side, (0.0, 0.0, 0.0)), b.feet.get(side, (0.0, 0.0, 0.0))
-        return tuple(_lerp(x, y, u) for x, y in zip(fa, fb))  # type: ignore[return-value]
+        return tuple(lerp(x, y, u) for x, y in zip(fa, fb))  # type: ignore[return-value]
 
     def arm(side: str) -> ArmAngles:
-        return tuple(_lerp(x, y, u) for x, y in zip(_arm(body, a, side), _arm(body, b, side)))  # type: ignore[return-value]
+        return tuple(lerp(x, y, u) for x, y in zip(_arm(body, a, side), _arm(body, b, side)))  # type: ignore[return-value]
 
     nearest = a if u < 0.5 else b
     return Key(
-        at=_lerp(a.at, b.at, u),
-        tilt=_lerp(a.tilt, b.tilt, u),
-        torso=_lerp(a.torso, b.torso, u),
-        head=_lerp(a.head, b.head, u),
-        lunge=_lerp(a.lunge, b.lunge, u),
-        drop=_lerp(a.drop, b.drop, u),
+        at=lerp(a.at, b.at, u),
+        tilt=lerp(a.tilt, b.tilt, u),
+        torso=lerp(a.torso, b.torso, u),
+        head=lerp(a.head, b.head, u),
+        lunge=lerp(a.lunge, b.lunge, u),
+        drop=lerp(a.drop, b.drop, u),
         near=arm("near"),
         far=arm("far"),
         feet={side: feet(side) for side in SIDES},
@@ -108,19 +97,13 @@ def _blend(body: RigBody, a: Key, b: Key, u: float) -> Key:
         air=a.air,
         carried=a.carried or b.carried,
         face=nearest.face,
-        squint=_lerp(a.squint, b.squint, u),
+        squint=lerp(a.squint, b.squint, u),
     )
 
 
 def sample(body: RigBody, keys: Sequence[Key], phase: float) -> Key:
     """The pose at ``phase``, eased into whichever key comes next."""
-    if phase <= keys[0].at:
-        return keys[0]
-    for a, b in zip(keys, keys[1:]):
-        if phase <= b.at:
-            span = max(1e-6, b.at - a.at)
-            return _blend(body, a, b, _EASES[b.ease]((phase - a.at) / span))
-    return keys[-1]
+    return sample_pose_keys(keys, phase, lambda a, b, u: _blend(body, a, b, u))
 
 
 def channels(body: RigBody, key: Key) -> Dict[str, float]:

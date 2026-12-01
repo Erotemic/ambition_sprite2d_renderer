@@ -29,6 +29,7 @@ import math
 from dataclasses import dataclass, field, replace
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
+from ...authoring.rig import lerp, sample_pose_keys
 from ...authoring.rigdoc import RigDocument
 from .player_robot_v3_body import SIDES, Arm, RigBody, WorldPose
 from .player_robot_v3_motion import MIRRORED
@@ -103,14 +104,6 @@ FACES = {
 AIR_RISE = -5.0
 TUCK: Dict[str, Foot] = {"near": (-4.0, 11.0, 25.0), "far": (3.0, 13.0, 20.0)}
 
-_EASES: Dict[str, Callable[[float], float]] = {
-    "linear": lambda u: u,
-    "smooth": lambda u: u * u * (3.0 - 2.0 * u),
-    "out": lambda u: 1.0 - (1.0 - u) ** 3,
-    "in": lambda u: u ** 3,
-}
-
-
 def rest(body: RigBody, at: float, *, air: bool = False) -> Key:
     """The idle pose (or the airborne tuck) with the blade stowed."""
     near, far = body.arm_rest["near"], body.arm_rest["far"]
@@ -157,25 +150,21 @@ def crouched(body: RigBody, at: float, *, ease: str = "in") -> Key:
     )
 
 
-def _lerp(a: float, b: float, u: float) -> float:
-    return a + (b - a) * u
-
-
 def _blend(a: Key, b: Key, u: float) -> Key:
     """The pose `u` of the way from `a` to `b` (u already eased)."""
 
     def num(name: str) -> float:
-        return _lerp(getattr(a, name), getattr(b, name), u)
+        return lerp(getattr(a, name), getattr(b, name), u)
 
     def feet(side: str) -> Foot:
         def one(key: Key) -> Foot:
             return key.feet.get(side, (0.0, 0.0, 0.0))
 
         fa, fb = one(a), one(b)
-        return tuple(_lerp(x, y, u) for x, y in zip(fa, fb))  # type: ignore[return-value]
+        return tuple(lerp(x, y, u) for x, y in zip(fa, fb))  # type: ignore[return-value]
 
     nearest = a if u < 0.5 else b
-    near = tuple(_lerp(x, y, u) for x, y in zip(a.near, b.near))
+    near = tuple(lerp(x, y, u) for x, y in zip(a.near, b.near))
     blade = num("blade")
     # The blade IGNITES pointing where it is going and GOES OUT where it was.
     # Blended through the stowed pose instead, a blade fading in from idle
@@ -187,9 +176,9 @@ def _blend(a: Key, b: Key, u: float) -> Key:
         near = near[:2] + (a.near[2],)
         blade = a.blade if u < 0.5 else 0.0
     return Key(
-        at=_lerp(a.at, b.at, u),
+        at=lerp(a.at, b.at, u),
         near=near,  # type: ignore[arg-type]
-        far=tuple(_lerp(x, y, u) for x, y in zip(a.far, b.far)),  # type: ignore[arg-type]
+        far=tuple(lerp(x, y, u) for x, y in zip(a.far, b.far)),  # type: ignore[arg-type]
         torso=num("torso"),
         head=num("head"),
         lunge=num("lunge"),
@@ -213,13 +202,7 @@ def _blend(a: Key, b: Key, u: float) -> Key:
 
 def sample(keys: Sequence[Key], phase: float) -> Key:
     """The pose at `phase`, eased into whichever key comes next."""
-    if phase <= keys[0].at:
-        return keys[0]
-    for a, b in zip(keys, keys[1:]):
-        if phase <= b.at:
-            span = max(1e-6, b.at - a.at)
-            return _blend(a, b, _EASES[b.ease]((phase - a.at) / span))
-    return keys[-1]
+    return sample_pose_keys(keys, phase, _blend)
 
 
 # From the robot's other side the chest turns the other way: the wind-up that
@@ -1421,9 +1404,9 @@ def author_strikes(doc: RigDocument) -> Dict[str, dict]:
         if [k.at for k in keys] != sorted(k.at for k in keys):
             raise ValueError(f"{name}: key phases must be in order")
         loop = bool(clip.get("loop"))
-        phases = frame_phases(int(clip["frames"]), loop)
+        poses = [sample(keys, phase) for phase in frame_phases(int(clip["frames"]), loop)]
         item = name in ITEM_STRIKES
-        frames = [_pose(body, sample(keys, ph), item=item) for ph in phases]
+        frames = [_pose(body, pose, item=item) for pose in poses]
         smear = STRIKE_SMEAR.get(name)
         if smear is not None:
             assert len(smear) == len(frames), (name, len(smear), len(frames))
@@ -1440,7 +1423,7 @@ def author_strikes(doc: RigDocument) -> Dict[str, dict]:
         # The same strike seen from the robot's other side: the blade stays in
         # the hand that holds it, which from there is the far one. The sheet's
         # mirrored row draws this clip (then mirrors it) instead of the one above.
-        other = [_pose(body, sample(keys, ph), other_side=True, item=item) for ph in phases]
+        other = [_pose(body, pose, other_side=True, item=item) for pose in poses]
         doc.data["clips"][MIRRORED.format(name)] = {
             **{k: v for k, v in clip.items() if k != "channels"},
             "channels": {

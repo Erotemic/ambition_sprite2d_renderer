@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Callable, Dict, Optional, Sequence, Tuple
 
 from ..authoring.motion_ir import PoseState, Transform2D
+from ..authoring.rig import lerp, sample_pose_keys
 from ..authoring.skeleton import two_bone_ik
 
 Foot = Tuple[float, float, float]  # (forward px from the standing ankle, lift px, pitch deg)
@@ -70,62 +71,39 @@ class Key:
     carried: bool = False
 
 
-_EASES: Dict[str, Callable[[float], float]] = {
-    "linear": lambda u: u,
-    "smooth": lambda u: u * u * (3.0 - 2.0 * u),
-    "out": lambda u: 1.0 - (1.0 - u) ** 3,
-    "in": lambda u: u ** 3,
-    # A wind-up: the body starts into the coil at once and settles into it,
-    # so a slow move shows its gather over the whole startup. Cubic "in" held
-    # the rest pose for most of a long startup and snapped into the coil on
-    # its last frame (a Falcon-paced up tilt read as standing, then a swing).
-    "gather": lambda u: 1.0 - (1.0 - u) ** 2,
-}
-
-
-def _lerp(a: float, b: float, u: float) -> float:
-    return a + (b - a) * u
-
-
 def _lerp_arm(a, b, u):
     if a is None or b is None:
         return a if u < 0.5 else b
-    return tuple(_lerp(x, y, u) for x, y in zip(a, b))
+    return tuple(lerp(x, y, u) for x, y in zip(a, b))
 
 
 def _blend(a: Key, b: Key, u: float) -> Key:
     def feet(side: str) -> Foot:
         fa = a.feet.get(side, (0.0, 0.0, 0.0))
         fb = b.feet.get(side, (0.0, 0.0, 0.0))
-        return tuple(_lerp(x, y, u) for x, y in zip(fa, fb))  # type: ignore[return-value]
+        return tuple(lerp(x, y, u) for x, y in zip(fa, fb))  # type: ignore[return-value]
 
-    aim = None if a.aim is None and b.aim is None else _lerp(
+    aim = None if a.aim is None and b.aim is None else lerp(
         a.aim if a.aim is not None else b.aim, b.aim if b.aim is not None else a.aim, u)
     return Key(
-        at=_lerp(a.at, b.at, u),
+        at=lerp(a.at, b.at, u),
         near=_lerp_arm(a.near, b.near, u),
         far=_lerp_arm(a.far, b.far, u),
-        torso=_lerp(a.torso, b.torso, u),
-        head=_lerp(a.head, b.head, u),
-        lunge=_lerp(a.lunge, b.lunge, u),
-        drop=_lerp(a.drop, b.drop, u),
+        torso=lerp(a.torso, b.torso, u),
+        head=lerp(a.head, b.head, u),
+        lunge=lerp(a.lunge, b.lunge, u),
+        drop=lerp(a.drop, b.drop, u),
         feet={side: feet(side) for side in SIDES},
         air=a.air,
         aim=aim,
-        tilt=_lerp(a.tilt, b.tilt, u),
+        tilt=lerp(a.tilt, b.tilt, u),
         carried=a.carried or b.carried,
     )
 
 
 def sample(keys: Sequence[Key], phase: float) -> Key:
     """The pose at `phase`, eased into whichever key comes next."""
-    if phase <= keys[0].at:
-        return keys[0]
-    for a, b in zip(keys, keys[1:]):
-        if phase <= b.at:
-            span = max(1e-6, b.at - a.at)
-            return _blend(a, b, _EASES[b.ease]((phase - a.at) / span))
-    return keys[-1]
+    return sample_pose_keys(keys, phase, _blend)
 
 
 class Body:
