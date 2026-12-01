@@ -43,6 +43,13 @@ Anne Druid's record and Marie Curry's toss take their launch point
 from the release pose. The equipment path uses its own phase after
 launch.
 
+The Train Robber train, robot, and transformation share wheel dimensions,
+headlamp paint, and the pressure gauge. The robot and transformation share
+arm and leg paint and evaluate the same gripper attachments. The
+transformation can draw a pose with neither playable target loaded.
+All 72 publication files for the three forms match. The 64 maintained
+variants keep their images and provenance.
+
 The 27 standalone cast members and 17 looks in the Crypto Crew and
 two ninja families load their round recipes on request. Their
 side-view renderers use the same authored art and poses.

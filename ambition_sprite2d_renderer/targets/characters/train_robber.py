@@ -21,9 +21,13 @@ from ...authoring.skeleton import two_bone_ik_points
 from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve, draw_star as star
 from ...authoring.part_scene import PartScene
-from ...authoring.rig import add, frame_phase as phase, rotate_point as rot
+from ...authoring.rig import add, direction_degrees, frame_phase as phase, rotate_point as rot
 from ...authoring.rig import smooth_track as track, smoothstep as smooth, vec as polar
 
+from ._train_robber_parts import (
+    BOILER, BOILER_D, BOILER_L, COAL, CRANK_THROW, DRIVER_RADIUS as RADIUS,
+    GLASS, GLASS_D, TEAL, headlamp, pressure_gauge, scarf, wheel,
+)
 from ._western_mechanics import (
     BLACK, BRASS, BRASS_D, GOLD, GOLD_L, INK, IRON, RED, RED_D, RED_L,
     STEEL, STEEL_L, Profile, beam, box, rivet,
@@ -33,7 +37,6 @@ from ._western_mechanics import paint_part as part
 TARGET_NAME = 'train_robber'
 FRAME_SIZE = (700, 324)
 CX, GROUND = 350., 298.
-RADIUS = 38.
 AXLE_Y = GROUND - RADIUS
 BODY_BOX = (CX-216, AXLE_Y-183, CX+216, GROUND+1)
 DRIVERS = (-77., 0., 77.)
@@ -48,9 +51,7 @@ ROWS = BASE_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in BASE_ROWS]
 # Do not tween the connecting rod independently of its wheel pins. The
 # authored mechanical samples are synchronized, including the crank wrap.
 TWEEN_ROWS = []
-BOILER='#373840'; BOILER_L='#51535c'; BOILER_D='#25262e'
-GLASS='#6b969b'; GLASS_D='#344b54'; TEAL='#82d5c8'; TEAL_D='#477c7c'
-CREAM='#fff1c6'; COAL='#29252a'; SMOKE='#66616a'; ASH='#a29b98'
+SMOKE='#66616a'; ASH='#a29b98'
 TRAITS=['western','mechanical','vehicle','locomotive','outlaw']
 ACTOR_METADATA={
     'actor': {'character_id':TARGET_NAME,'display_name':'Train Robber'},
@@ -291,47 +292,6 @@ def pilot(c):
     box(c,182,-42,187,-28,IRON,bevel=1)
 
 
-def wheel(c,r,driver):
-    # Wheel flange, spokes, counterweight, centre bearing and crank pin
-    # are one rigid local raster. The rod uses the same crank position.
-    c.disk((0,0),r,INK,INK,2.)
-    c.disk((0,0),r-2.3,STEEL,INK,1.4)
-    c.disk((0,0),r-5.2,RED_D if driver else IRON,INK,1.4)
-    c.disk((0,0),r-8.0,BLACK,INK,1.2)
-    for i in range(10 if driver else 7):
-        a=360*i/(10 if driver else 7)
-        c.poly([rot((7,-3.3),a),rot((r-8,-2.3),a),rot((r-8,2.5),a),rot((7,3.3),a)],RED if driver else STEEL,INK,1.0)
-        c.line([rot((10,-1.8),a),rot((r-9,-1.8),a)],RED_L if driver else STEEL_L,1.0)
-    c.disk((0,0),r*.22,BRASS_D,INK,1.5)
-    c.disk((0,0),r*.14,STEEL_L,INK,1.1)
-    if driver:
-        # Counterweight opposite the coupling-rod pin.
-        c.poly([polar(r*.91,a) for a in range(115,246,10)]+[polar(r*.48,a) for a in range(245,114,-10)],RED_D,INK,1.2)
-        c.disk((15,0),5.8,BRASS,INK,1.4)
-        c.disk((15,0),2.8,GOLD_L,INK,.8)
-
-
-def eye(c,q):
-    # A round brass headlamp IS the eye; the housing follows the boiler.
-    # Broad expressive lid and pupil read clearly at ordinary sprite scale.
-    c.disk((0,0),22.,BLACK,INK,2.0)
-    c.disk((0,0),19.4,BRASS_D,INK,1.5)
-    c.disk((0,0),17.2,GOLD,INK,1.15)
-    c.oval((0,0),14.8,14.8,GLASS_D,INK,1.2)
-    ry=max(1.3,11.8*(1-q.blink)-max(0,q.squint)*4.2)
-    c.oval((.2,1.1),13.5,ry,CREAM,INK,1.0)
-    if ry>2.0:
-        gx=3.1+4.7*q.gaze
-        c.oval((gx,1.4),5.4,ry*.86,BRASS,INK,.9)
-        c.oval((gx+1.15,1.4),2.4,ry*.68,INK,None)
-        c.disk((gx-1.2,1.4-ry*.38),1.7,GOLD_L,None)
-    # Eyebrow is the upper metal eyelid, not a floating human eyebrow.
-    a=7*q.squint
-    c.poly([(-14,-12),(-8,-15),(10,-14),(15,-10+a),(12,-7+a),(-12,-10-a*.45)],BLACK,INK,1.1)
-    c.line([(-11,-14),(-2,-15),(10,-13)],STEEL_L,1.1)
-    for p in ((-17,0),(17,0),(0,17)):rivet(c,*p,1.35,GOLD_L)
-
-
 def bandana(c,q):
     # Steel bandana motif, with an actual knot and two cloth ends. The lower
     # smokebox panel changes expression like a vented mouth under the mask.
@@ -347,24 +307,6 @@ def bandana(c,q):
         c.line([(x,yy+1),(x,yy+max(1.,h-1))],STEEL_L,1.3)
     c.disk((83,-67),5.5,RED_D,INK,1.2)
     c.line([(80,-69),(86,-65)],RED_L,1.3)
-
-
-def scarf(c):
-    curve(c,[(1,-3),(-9,-8),(-22,-5),(-33,-10),(-30,-3),(-33,0),(-38,1),
-             (-27,6),(-13,3),(-2,5),(1,4),(3,0),(1,-3)],RED,INK,1.3)
-    c.line([(-3,0),(-18,0),(-31,-6)],RED_L,1.2)
-    curve(c,[(1,1),(-12,3),(-20,13),(-29,18),(-23,19),(-21,23),(-19,23),
-             (-10,16),(-5,9),(3,5),(4,4),(4,1),(1,1)],RED_D,INK,1.2)
-
-
-def gauge(c,q):
-    c.disk((0,0),11.2,BRASS_D,INK,1.4)
-    c.disk((0,0),8.5,GLASS_D,INK,1.1)
-    for a in (210,250,290,330):
-        c.line([polar(5.7,a),polar(7.3,a)],TEAL_D,1.1)
-    c.line([(0,0),polar(6.3,210+120*q.pressure)],TEAL,1.7)
-    c.disk((0,0),1.6,GOLD,INK,.8)
-    c.line([(-4,-5),(1,-6)],GLASS,1.)
 
 
 def link(c,length,far):
@@ -392,7 +334,7 @@ PISTON_ROD_LENGTH = 59.
 
 def drive_geometry(crank):
     """Three synchronized crank pins and the slider of the forward piston."""
-    pins=tuple(add((x,0),polar(15.,crank)) for x in DRIVERS)
+    pins=tuple(add((x,0),polar(CRANK_THROW,crank)) for x in DRIVERS)
     pin=pins[-1]; guide_y=-10.
     crosshead=(pin[0]+math.sqrt(PISTON_ROD_LENGTH**2-(guide_y-pin[1])**2),guide_y)
     return pins,crosshead
@@ -410,14 +352,14 @@ def view_frame(q,face):
         # The links are in local profile space, then reflected together.
         elbow,tip=two_bone_ik_points(root,goal,54.,59.,bend=-1.,fold_margin=10.,extension_margin=.8)
         for label,a,b,length in [('upper',root,elbow,54.),('lower',elbow,tip,59.)]:
-            angle=math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))
+            angle=direction_degrees(a,b)
             bearing=name+('_mount' if label=='upper' else '_elbow')
             mounted(name+'_'+label,a,lambda d,L=length:link(d,L,far),far,angle,parent=bearing)
         for label,p,bearing in [('mount',root,'tender'),('elbow',elbow,name+'_upper')]:
             track=name+'_'+label
             mounted(track,p,lambda d:d.disk((0,0),8.5 if label=='mount' else 6.5,IRON,INK,1.5),far,parent=bearing)
             mounted(track+'_pin',p,lambda d:d.disk((0,0),3.3,BRASS,INK,1.),far,parent=track)
-        angle=math.degrees(math.atan2(tip[1]-elbow[1],tip[0]-elbow[0]))
+        angle=direction_degrees(elbow,tip)
         mounted(name+'_claw',tip,lambda d:claw_base(d,far),far,angle,parent=name+'_lower')
         pivot=add(tip,rot((6,0),angle))
         for upper in (True,False):
@@ -435,8 +377,8 @@ def view_frame(q,face):
     mounted('boiler',(0,0),boiler,parent='underframe')
     mounted('fittings',(0,0),fittings,art_anchor=(40,-130),parent='boiler')
     mounted('pilot',(0,0),pilot,parent='underframe')
-    mounted('pressure_gauge',(65,-96),lambda d:gauge(d,q),round(q.pressure,2),parent='boiler')
-    mounted('eye',(119,-96),lambda d:eye(d,q),(round(q.squint,3),round(q.blink,3),round(q.gaze,3)),parent='boiler')
+    mounted('pressure_gauge',(65,-96),lambda d:pressure_gauge(d,q.pressure),round(q.pressure,2),parent='boiler')
+    mounted('eye',(119,-96),lambda d:headlamp(d,blink=q.blink,squint=q.squint,gaze=q.gaze),(round(q.squint,3),round(q.blink,3),round(q.gaze,3)),parent='boiler')
     mounted('scarf_tails',(83,-67),scarf,angle=q.scarf,parent='bandana')
     mounted('bandana',(0,0),lambda d:bandana(d,q),round(q.mouth,3),parent='boiler')
     arm('grapple_near',(-192,-82),(-222-54*q.reach,-128+62*q.reach),False)
@@ -455,7 +397,7 @@ def view_frame(q,face):
     # connecting rod retains its authored length at every crank angle.
     pin=pins[-1]; rod_len=PISTON_ROD_LENGTH
     mounted('slider_guide',(0,0),lambda d:box(d,108,-17,155,-4,IRON,INK,1.5),body=False,parent='underframe')
-    ang=math.degrees(math.atan2(crosshead[1]-pin[1],crosshead[0]-pin[0]))
+    ang=direction_degrees(pin,crosshead)
     mounted('piston_rod',pin,lambda d:beam(d,rod_len,3.7,STEEL_L),angle=ang,body=False,parent='driver_2')
     mounted('crosshead',crosshead,lambda d:box(d,-7,-5,7,5,BRASS,INK,1.2,2),body=False,parent='slider_guide')
     mounted('piston_cylinder',(151,-10),lambda d:box(d,-7,-10,12,10,BLACK,INK,1.6,2),body=False,parent='underframe')

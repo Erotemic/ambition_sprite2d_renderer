@@ -129,6 +129,14 @@ composites translucent strokes by default. Set `replace_alpha=True`
 when the stroke sets the alpha of a source layer. Use `scale_alpha`
 to scale ink opacity and `shade_rgb` to scale opaque RGB.
 
+Put art that multiple forms share in their family module. For profiles
+that share the western fittings, use `_western_mechanics.paint_part`
+to reflect local paint. The Train Robber forms use `_train_robber_parts`
+for the driver wheel, headlamp, and gripper. Give the headlamp and gauge
+only the values they paint. Use `CRANK_THROW` for the rod attachment so
+it follows the painted pin. Use `gripper_digits` for the finger frames
+and their parent links. Each form sets its own pose and paint order.
+
 Use `core.draw.paint_blurred_overlay` to paint glow strokes over one
 another, then blur the layer and composite it. The callback takes a
 draw object in raster coordinates. Pass the supersample scale if the

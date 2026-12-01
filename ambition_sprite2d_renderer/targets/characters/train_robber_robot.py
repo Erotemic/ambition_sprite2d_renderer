@@ -23,10 +23,12 @@ from ...authoring.part_scene import PartScene
 from ...authoring.rig import add, frame_phase as phase, rotate_point as rot
 from ...authoring.rig import direction_degrees
 from ...authoring.rig import smooth_track as track, smoothstep as smooth, vec as polar
-from . import train_robber as rail
-from .train_robber import (INK, BLACK, IRON, STEEL, STEEL_L, BOILER, BOILER_L,
-    BOILER_D, RED, RED_D, RED_L, BRASS, BRASS_D, GOLD, GOLD_L, GLASS_D,
-    TEAL, TEAL_D, COAL, CREAM, box, rivet, wheel, eye, gauge, scarf, beam)
+from . import _train_robber_parts as parts
+from ._train_robber_parts import BOILER, BOILER_D, BOILER_L, COAL, headlamp, pressure_gauge, scarf, wheel
+from ._western_mechanics import (
+    BLACK, BRASS, BRASS_D, GOLD, INK, IRON, RED, RED_D, RED_L, STEEL, STEEL_L,
+    beam, box, paint_part, rivet,
+)
 
 TARGET_NAME = 'train_robber_robot'
 FRAME_SIZE = (700, 500)
@@ -123,14 +125,6 @@ def pose(row,i,n):
     return p
 
 
-def _joint(c,r,far=False):
-    c.disk((0,0),r,BLACK,INK,2.0)
-    c.disk((0,0),r-3,IRON if far else STEEL,INK,1.35)
-    c.disk((0,0),r*.54,BRASS_D,INK,1.4)
-    c.disk((0,0),r*.30,STEEL_L,INK,1.0)
-    c.line([(-r*.22,-r*.15),(r*.22,r*.15)],IRON,1.4)
-
-
 def _boiler(c):
     # The boiler stands upright. Strong flat silhouette, pressure jacket
     # bands, rivets and a central round smokebox cover: not extruded cubes.
@@ -187,19 +181,6 @@ def _tender(c):
     box(c,-62,-14,-49,0,STEEL,bevel=2);box(c,-69,-11,-60,-3,BRASS_D,bevel=1)
 
 
-def _stack(c):
-    # A flared locomotive stack, now a shoulder exhaust.
-    curve(c,[(-17,0),(-19,-16),(-15,-34),(-17,-46),(-26,-59),(-28,-65),(-23,-69),
-             (-13,-72),(13,-72),(23,-69),(28,-65),(25,-58),(18,-46),(15,-34),(19,-16),
-             (17,0),(6,5),(-6,5),(-17,0)],BLACK,INK,2.2)
-    box(c,-27,-69,27,-61,IRON,bevel=3)
-    c.oval((0,-65),22,4,BOILER_D,INK,1.4)
-    c.line([(-20,-60),(-13,-49),(-12,-13)],STEEL,2.7)
-    box(c,-19,-13,19,-3,BRASS_D,bevel=1)
-    c.line([(-15,-10),(15,-10)],GOLD,1.6)
-    for x in (-14,14):rivet(c,x,-7,2.2)
-
-
 def _head(c,q):
     # Armored cab-like face. The round headlamp is added separately.
     c.poly([(-35,-24),(-26,-39),(17,-40),(35,-27),(40,-7),(37,24),(23,34),(-22,33),(-38,20),(-41,-7)],BLACK,INK,2.4)
@@ -231,65 +212,6 @@ def _hat(c):
     c.line([(-29,-71),(-19,-73),(-5,-66),(5,-66),(20,-73),(30,-71)],STEEL,2.2)
 
 
-def _shoulder(c,far):
-    c.poly([(-37,-21),(-23,-35),(25,-35),(39,-19),(40,13),(30,27),(-29,26),(-41,12)],RED_D if far else RED,INK,2.5)
-    c.poly([(-31,-19),(-20,-29),(24,-29),(34,-18),(32,-9),(-31,-9)],IRON,INK,1.6)
-    c.line([(-31,-18),(-20,-27),(24,-27),(33,-18)],RED_L,2.3)
-    box(c,-33,7,33,19,BLACK,bevel=4)
-    for x in (-26,26):rivet(c,x,0,3.0,BRASS)
-    c.disk((0,3),15,BRASS_D,INK,1.8)
-    c.disk((0,3),10,IRON,INK,1.5)
-    c.disk((0,3),5,STEEL_L,INK,1.1)
-
-
-def _upper_arm(c,L,far):
-    beam(c,L,12,BOILER_D)
-    box(c,8,-18,L-8,18,IRON if far else STEEL,bevel=6)
-    box(c,13,-13,L-13,13,BOILER_D,bevel=4)
-    box(c,15,-11,L-14,-4,BRASS_D,bevel=2)
-    c.line([(18,-7),(L-18,-7)],GOLD,2.)
-    c.line([(16,8),(L-17,8)],STEEL_L,2.2)
-    for x in (15,L-15):rivet(c,x,0,2.8,BRASS)
-
-
-def _forearm(c,L,far):
-    # Folded front frame and heavy freight-grapple gauntlet.
-    beam(c,L,15,BLACK)
-    c.poly([(5,-21),(15,-26),(L-9,-27),(L+4,-17),(L+5,19),(L-6,26),(15,24),(5,17)],IRON if far else BOILER,INK,2.6)
-    c.poly([(11,-19),(19,-22),(L-11,-22),(L-4,-15),(L-4,-9),(10,-9)],STEEL,INK,1.4)
-    c.line([(15,-19),(L-12,-19)],STEEL_L,2.3)
-    box(c,12,10,L-9,20,RED_D if far else RED,bevel=3)
-    c.line([(16,13),(L-13,13)],RED_L,1.6)
-    for x in (16,L-13):rivet(c,x,-1,3.,BRASS)
-    box(c,L-13,-24,L-6,24,BRASS_D,bevel=2)
-    c.line([(L-11,-20),(L-11,20)],GOLD,1.8)
-
-
-def _palm(c,far):
-    c.poly([(-9,-17),(12,-23),(29,-20),(36,-10),(36,15),(26,23),(4,22),(-9,14)],IRON if far else BOILER,INK,2.4)
-    box(c,4,-15,24,15,STEEL,bevel=4)
-    box(c,7,-11,20,11,BOILER_D,bevel=3)
-    rivet(c,14,0,4.,BRASS)
-    c.line([(7,-12),(19,-12)],STEEL_L,2.)
-
-
-def _finger(c,L,far):
-    c.poly([(-2,-6),(L-5,-7),(L+4,-2),(L+4,5),(L-3,9),(0,7)],IRON if far else STEEL,INK,1.8)
-    c.line([(3,-4),(L-5,-4)],STEEL_L,1.7)
-    rivet(c,3,0,2.1,BRASS)
-
-
-def _gripper_digits(name,wrist,angle,grip,*,first_tip_flexion=106.):
-    """Return the digit placements and paint lengths for this wrist pose."""
-    palm=PartPlacement(name+'_palm',wrist,angle)
-    for i,y in enumerate((-13,0,13)):
-        finger=palm.attach(name+'_finger'+str(i),offset=(29,y),degrees=(y/13)*(1-grip)*26)
-        flexion=first_tip_flexion if i==0 else 106.
-        yield finger,19
-        yield finger.attach(name+'_tip'+str(i),offset=(17,0),degrees=flexion*grip),13
-    yield palm.attach(name+'_thumb',offset=(9,-21),degrees=-43+35*grip),19
-
-
 def _pelvis(c):
     # Rail pilot splits into armor plates around the mechanical hips.
     box(c,-47,-14,47,22,BLACK,bevel=4)
@@ -301,25 +223,6 @@ def _pelvis(c):
     box(c,-46,30,46,39,RED_D,bevel=3)
     c.line([(-41,32),(41,32)],RED_L,2.)
     for x in (-38,38):rivet(c,x,-7,2.3,BRASS)
-
-
-def _thigh(c,L,far):
-    beam(c,L,14,BOILER_D)
-    c.poly([(5,-23),(18,-27),(L-12,-24),(L+4,-16),(L+4,17),(L-14,25),(17,24),(5,16)],IRON if far else BOILER,INK,2.3)
-    box(c,12,-17,L-12,17,IRON,bevel=5)
-    box(c,17,-11,L-18,11,BLACK,bevel=3)
-    c.line([(20,-6),(L-20,-6)],STEEL_L,3.)
-    for x in (17,L-17):rivet(c,x,0,3.0,BRASS)
-
-
-def _shin(c,L,far):
-    # Piston guide and paired rails down the lower leg.
-    beam(c,L,17,BLACK)
-    c.poly([(2,-22),(18,-27),(L-6,-24),(L+5,-16),(L+6,18),(L-6,25),(17,25),(3,17)],IRON if far else BOILER,INK,2.5)
-    box(c,10,-17,L-9,17,IRON,bevel=4)
-    for y in (-10,10):c.line([(12,y),(L-12,y)],STEEL_L,3.0)
-    box(c,14,-6,L-15,6,BOILER_D,bevel=2)
-    for x in (17,L-15):rivet(c,x,0,2.9,BRASS)
 
 
 def _boot(c,far):
@@ -342,12 +245,12 @@ def view_frame(q,face):
     hip=(0.,GROUND-155+q.bob)
     def b(p):return add(hip,rot(p,q.lean))
     def mounted(name,p,paint,key=None,angle=0.,*,parent=None):
-        rail.part(c,name,(CX+face*p[0],p[1]),(name,face,key),paint,face,angle*face,parent=parent)
+        paint_part(c,name,(CX+face*p[0],p[1]),(name,face,key),paint,face,angle*face,parent=parent)
     def limb(name,root,goal,lengths,bend,far,upper,lower,parent):
         joint,tip=two_bone_ik_points(root,goal,*lengths,bend=bend,fold_margin=8.,extension_margin=.8)
         mounted(name+'_upper',root,lambda d:upper(d,lengths[0],far),far,direction_degrees(root,joint),parent=parent)
         mounted(name+'_lower',joint,lambda d:lower(d,lengths[1],far),far,direction_degrees(joint,tip),parent=name+'_joint')
-        mounted(name+'_joint',joint,lambda d:_joint(d,15 if upper is _upper_arm else 18,far),far,parent=name+'_upper')
+        mounted(name+'_joint',joint,lambda d:parts.joint(d,15 if upper is parts.upper_arm else 18,far),far,parent=name+'_upper')
         return joint,tip
     def leg(name,far):
         s=1 if far else -1
@@ -357,14 +260,14 @@ def view_frame(q,face):
         root=b((s*30,9))
         x=s*45+step+(12 if not far else -9)*q.brace+28*q.damage
         goal=(x,GROUND-19-lift)
-        knee,ankle=limb(name,root,goal,(65.,72.),-1.,far,_thigh,_shin,'pelvis')
+        knee,ankle=limb(name,root,goal,(65.,72.),-1.,far,parts.thigh,parts.shin,'pelvis')
         # One actual 38-pixel locomotive driving wheel on each lower leg.
         # The coupling rods have become individual knee/ankle actuators.
         center=add(knee,rot((34,0),direction_degrees(knee,ankle)))
         crank=360*q.cycle+45*s
-        mounted(name+'_driver',center,lambda d:wheel(d,rail.RADIUS,True),far,crank,parent=name+'_lower')
+        mounted(name+'_driver',center,lambda d:wheel(d,parts.DRIVER_RADIUS,True),far,crank,parent=name+'_lower')
         # A visible linkage remains anchored to its true wheel pin.
-        pin=add(center,polar(15,crank)); a=direction_degrees(pin,ankle); L=math.dist(pin,ankle)
+        pin=add(center,polar(parts.CRANK_THROW,crank)); a=direction_degrees(pin,ankle); L=math.dist(pin,ankle)
         mounted(name+'_rod',pin,lambda d:beam(d,round(L,1),3.4,STEEL_L),(far,round(L,1)),a,parent=name+'_lower')
         mounted(name+'_pin',pin,lambda d:d.disk((0,0),4.3,BRASS,INK,1.2),far,parent=name+'_driver')
         mounted(name+'_boot',ankle,lambda d:_boot(d,far),far,parent=name+'_lower')
@@ -385,29 +288,29 @@ def view_frame(q,face):
             k=abs(q.punch)
             target=add(root,(131,2)) if q.punch>0 else add(root,(22,51))
             goal=(goal[0]*(1-k)+target[0]*k,goal[1]*(1-k)+target[1]*k)
-        elbow,wrist=limb(name,root,goal,(65.,70.),-1. if far else 1.,far,_upper_arm,_forearm,'boiler')
+        elbow,wrist=limb(name,root,goal,(65.,70.),-1. if far else 1.,far,parts.upper_arm,parts.forearm,'boiler')
         hand_angle=direction_degrees(elbow,wrist)
-        mounted(name+'_shoulder',root,lambda d:_shoulder(d,far),far,q.lean*.7,parent='boiler')
+        mounted(name+'_shoulder',root,lambda d:parts.shoulder(d,far),far,q.lean*.7,parent='boiler')
         palm=name+'_palm'
-        mounted(palm,wrist,lambda d:_palm(d,far),far,hand_angle,parent=name+'_lower')
+        mounted(palm,wrist,lambda d:parts.palm(d,far),far,hand_angle,parent=name+'_lower')
         grip=round(q.grip,2)
-        for digit,length in _gripper_digits(name,wrist,hand_angle,grip,first_tip_flexion=91.):
-            mounted(digit.name,digit.at,lambda d,L=length:_finger(d,L,far),far,digit.degrees,parent=digit.parent)
+        for digit,length in parts.gripper_digits(name,wrist,hand_angle,grip,first_tip_flexion=91.):
+            mounted(digit.name,digit.at,lambda d,L=length:parts.finger(d,L,far),far,digit.degrees,parent=digit.parent)
     # Far leg and arm behind the main boiler. Near arm and leg in front.
     leg('far_leg',True)
     leg('near_leg',False)
     arm('far_arm',True)
     mounted('tender',b((-67,-15)),_tender,angle=q.lean,parent='boiler')
-    mounted('exhaust',b((-51,-143)),_stack,angle=q.lean*.5,parent='boiler')
+    mounted('exhaust',b((-51,-143)),parts.stack,angle=q.lean*.5,parent='boiler')
     mounted('pelvis',hip,_pelvis,angle=q.lean*.65,parent='boiler')
     mounted('boiler',hip,_boiler,angle=q.lean)
-    mounted('pressure_gauge',b((42,-116)),lambda d:gauge(d,q),q.pressure,q.lean,parent='boiler')
+    mounted('pressure_gauge',b((42,-116)),lambda d:pressure_gauge(d,q.pressure),q.pressure,q.lean,parent='boiler')
     mounted('collar',b((7,-145)),_collar,angle=q.lean,parent='boiler')
     head=PartPlacement('head',b((15,-182)),q.lean*.55+q.head,'collar')
     for placement,paint,key in (
         (head.attach('scarf_tails',offset=(-36,18),degrees=q.scarf),scarf,None),
         (head,lambda d:_head(d,q),q.mouth),
-        (head.attach('eye',offset=(7,-9)),lambda d:eye(d,q),(q.squint,q.blink,q.gaze)),
+        (head.attach('eye',offset=(7,-9)),lambda d:headlamp(d,blink=q.blink,squint=q.squint,gaze=q.gaze),(q.squint,q.blink,q.gaze)),
         (head.attach('hat'),_hat,None),
     ):
         mounted(placement.name,placement.at,paint,key,placement.degrees,parent=placement.parent)

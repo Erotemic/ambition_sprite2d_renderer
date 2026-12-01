@@ -127,7 +127,7 @@ def test_disguise_panels_deploy_at_independent_times():
 def test_rail_disguise_really_occludes_eye_and_hands(monkeypatch):
     # Removing the concealed parts from the painter must not alter the rail
     # image. The same omission in robot mode must change the result.
-    original=T.rail.part
+    original=T.paint_part
     def omit(c,name,*args,**kwargs):
         if name=='eye' or any(x in name for x in ('_finger','_tip','_thumb','_palm')):
             return
@@ -136,7 +136,7 @@ def test_rail_disguise_really_occludes_eye_and_hands(monkeypatch):
         folded=T.frame_at(0.,face).tobytes()
         standing=T.frame_at(1.,face).tobytes()
         with monkeypatch.context() as m:
-            m.setattr(T.rail,'part',omit)
+            m.setattr(T,'paint_part',omit)
             assert T.frame_at(0.,face).tobytes() == folded
             assert T.frame_at(1.,face).tobytes() != standing
 
@@ -184,7 +184,7 @@ def test_stowed_hat_and_sole_occlusion(monkeypatch):
     # head before the late flourish. The footplates are almost entirely
     # behind conventional wheel and frame artwork in rail mode.
     import numpy as np
-    original=T.rail.part
+    original=T.paint_part
     def omit_hat(c,name,*a,**kw):
         if not name.startswith('hat_'):
             return original(c,name,*a,**kw)
@@ -195,12 +195,12 @@ def test_stowed_hat_and_sole_occlusion(monkeypatch):
         for t in (0.,T.BODY_END,1.):
             im=T.frame_at(t,face)
             with monkeypatch.context() as m:
-                m.setattr(T.rail,'part',omit_hat)
+                m.setattr(T,'paint_part',omit_hat)
                 assert (im.tobytes()==T.frame_at(t,face).tobytes())==(t<1.)
         rail=T.frame_at(0.,face)
         robot=T.frame_at(1.,face)
         with monkeypatch.context() as m:
-            m.setattr(T.rail,'part',omit_shoes)
+            m.setattr(T,'paint_part',omit_shoes)
             rail_visible=np.count_nonzero(np.any(np.asarray(rail)!=np.asarray(T.frame_at(0.,face)),axis=2))
             robot_visible=np.count_nonzero(np.any(np.asarray(robot)!=np.asarray(T.frame_at(1.,face)),axis=2))
             assert rail_visible < 300

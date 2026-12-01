@@ -66,7 +66,19 @@ class Unavailable(MetaPathFinder):
         if name.split(".")[0] in {"numpy", "yaml", "PySide6", "rich", "resvg_py"}:
             raise ImportError(name)
 
+class OtherTrainForms(MetaPathFinder):
+    def find_spec(self, name, path, target=None):
+        if name.rsplit(".", 1)[-1] in {"train_robber", "train_robber_robot"}:
+            raise ImportError(name)
+
 sys.meta_path.insert(0, Unavailable())
+other_forms = OtherTrainForms()
+sys.meta_path.insert(0, other_forms)
+from ambition_sprite2d_renderer.targets.characters import train_robber_transform
+frame = train_robber_transform.frame_at(.6, face=-1, hat_phase=.3)
+assert frame.size == train_robber_transform.FRAME_SIZE and frame.getbbox()
+sys.meta_path.remove(other_forms)
+
 from ambition_sprite2d_renderer.registry import Target
 from ambition_sprite2d_renderer.targets.characters import (
     cactus_cat, card_shark, command_uplink, halo_horns_effect, hermit_crab,
