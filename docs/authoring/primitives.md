@@ -216,6 +216,9 @@ For independently keyed channels that bind to an SVG rig, use the
 the body pose and the action or expression values. Use `bind` to give
 a parent track its evaluated position and angle. Use `attach` for a
 child that moves in that frame. Paint scale applies to the raster only.
+Both calls return the placement in scene coordinates. A model-space
+painter such as `ImpScene` applies the body transform after it solves
+these attachments. Karasu-tengu and Daitengu use it for the hand grip.
 
 ```python
 scene.bind("wrist", hand, degrees=20.)
@@ -232,6 +235,11 @@ When IK gives a child its world position, pass `at`, `degrees`, and
 child. Publication reads the parent names from the paint record.
 Keep each track name and parent the same in all poses where the track
 is visible. Paint the parent in every frame that shows the child.
+
+Use `Channel.sample` for an action that uses its own phase. Tilda
+samples the pour channel for the arm and the kettle. An equipment
+phase can change the kettle and steam with the arm held in the same
+pose. The nozzle offset uses the kettle frame.
 
 After paint, use the named fields of `SceneDraw` for each entry in
 `scene.ops`. These placements use supersampled canvas pixels. Use

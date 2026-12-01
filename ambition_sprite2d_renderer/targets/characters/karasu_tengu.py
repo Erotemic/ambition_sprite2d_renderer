@@ -21,6 +21,7 @@ from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
 from ...authoring.sheet_build import build_sheet
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.part_hierarchy import PartPlacement
 from ...core.measure import body_metrics_for_box
 from ... import handgen as HG
 
@@ -231,11 +232,9 @@ def bird_foot(c,label,ankle,view):
             line([(-4,3),(-9,6),(-11,5)],FOOT_L,2.3)
 
 
-def sword(c, label, at, angle):
-    # Blade, hilt and guard are a single rigid held part. The grip center
-    # is the pivot, independent of the wrist's articulation.
-    with c.part(label,at,key='sword',degrees=angle):
-        shape,poly,line,oval=local(c,at)
+def sword(c: ImpScene, placement: PartPlacement) -> None:
+    with c.part(placement.name, placement.at, key='sword'):
+        shape,poly,line,oval=local(c,placement.at)
         poly([(-16,-3),(10,-3),(10,3),(-16,3)],'#463a3c',INK,1.15)
         for x in range(-13,9,5):poly([(x,-3),(x+2,0),(x,3),(x-2,0)],CREAM,None)
         poly([(-19,-4),(-15,-4),(-15,4),(-19,4)],GOLD,INK,1.)
@@ -274,9 +273,12 @@ def arm(c,label,shoulder,goal,near,physical,weapon,view,angle,grip,reflected,des
     if (physical=='left') != reflected:spec=spec.mirrored()
     pose=HG.HandPose((.86,.88,.90,.94),.82) if grip else HG.HandPose((.28,.35,.42,.46),.32,spread=.15)
     cam=HG.Camera((0.,0.),0,roll,scale=.26)
-    grip_center=add(wrist,rot(HG.landmarks(spec,pose,cam)['grip'],hand_angle))
-    if weapon:design.weapon(c,label+('_fan' if design.master else '_sword'),grip_center,angle)
-    with c.part(label+'_hand',wrist,key=(physical,roll,grip,reflected),degrees=hand_angle):
+    hand = c.bind(label+'_hand', wrist, degrees=hand_angle, parent=label+'_forearm')
+    if weapon:
+        offset = HG.landmarks(spec,pose,cam)['grip']
+        name = label+('_fan' if design.master else '_sword')
+        design.weapon(c, c.attach(name, hand.name, offset=offset, degrees=-90.))
+    with c.part(hand.name, hand.at, key=(physical,roll,grip,reflected)):
         if not c.cached:
             drawing=HG.draw_hand(spec,pose,HG.Camera(c.center,0,roll,scale=.26),
                                  c.local_size,design.hand_style,c.s,wrist='none')
@@ -289,7 +291,7 @@ class TenguDesign:
     head: Callable
     torso: Callable
     foot: Callable
-    weapon: Callable
+    weapon: Callable[[ImpScene, PartPlacement], None]
     hand_style: HG.HandStyle
     sleeve: str
     sleeve_dark: str
@@ -403,12 +405,10 @@ def paint(view, anim, t, opposite=False, *, design=KARASU):
 TRACK_PARENTS={'head':'torso','tail':'torso'}
 for side in ('left','right'):
     for limb,parts in (('wing',('coverts','primaries')),('leg',('thigh','shin','wrap','foot')),
-                       ('arm',('sleeve','forearm','cuff','hand','sword','fan'))):
+                       ('arm',('sleeve','forearm','cuff'))):
         prefix=side+'_'+limb+'_'
         for j,part in enumerate(parts):
             parent=parts[j-1] if j else None
-            if part in ('hand','cuff'):parent='forearm'
-            if part in ('sword','fan'):parent='hand'
             if part=='foot':parent='shin'
             TRACK_PARENTS[prefix+part]=prefix+parent if parent else 'torso'
 

@@ -166,9 +166,9 @@ def geta(c,label,ankle,view):
             line([(14,4),(15,7)],WHITE_D,1.0)
 
 
-def feather_fan(c,label,at,angle):
-    with c.part(label,at,key='feather_fan',degrees=angle):
-        shape,poly,line,oval=local(c,at)
+def feather_fan(c, placement):
+    with c.part(placement.name, placement.at, key='feather_fan'):
+        shape,poly,line,oval=local(c,placement.at)
         # Seven tapering overlapping feathers fan from the handle. Each
         # is drawn along its own curved shaft, with barbs and a clean tip.
         poly([(-17,-3),(25,-3),(25,3),(-17,3)],'#795338',INK,1.2)

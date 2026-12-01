@@ -697,6 +697,25 @@ differences within the replay margin. The full atlas uses 0.55% more
 texels. The native reader and Python agree on all 984 samples for
 Chargen and Vera Ruin. All 14 bundles pass deep verification and reuse.
 
+**Equipment mounts, 2026-12-01.** The shared part scene applies the
+body transform after it evaluates local attachments. Karasu-tengu
+and Daitengu record the hand and held-item links from the same grip
+frames they paint. The two tengu and Imp match all 622 published
+frames and 72 files. The tengu grip and held art match in 624
+in-between poses across both facings.
+
+Tilda uses the hand frame for the tray and kettle. The cup stays
+upright at the tray socket. The steam follows the kettle nozzle.
+The pour channel can sample the arm and equipment at different
+times. A steam strength uses the same raster on cold and warm
+requests. Across 328 samples, the body rasters and placements match.
+Maximum steam socket error decreases from 1.70 to 0.38 pixels.
+The cup socket stays within 0.43 pixels. Tilda keeps 3,636 draws,
+26 parent links, and 144,256 atlas texels. Eighteen published frames
+exceed the standard pixel tolerance for the equipment change.
+The sheet contract matches. All four bundles pass deep verification
+and reuse, and all 64 maintained lineage records match.
+
 ## 3. Make direct rendering easy and dependency-light
 
 The existing dependency direction is `core <- authoring <- targets`; registration,
@@ -1128,10 +1147,11 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    sampled transformation keeps its assembly points and bounds after
    recording joins the artwork. The Chargen foot tracks now follow
    the authored walk through raster changes. The paired rows use the
-   same clock and cubic transform phase. Check equipment and facial
-   poses when they change artwork during a continuous action. Exit
-   when the named attachment follows its authored path without an
-   extra draw.
+   same clock and cubic transform phase. Vera Ruin, both tengu, and
+   Tilda keep their named mounts without an extra draw. Check the
+   next named attachment when its artwork or parent changes during
+   a continuous action. Exit when it follows its authored path
+   across the change without an extra draw.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

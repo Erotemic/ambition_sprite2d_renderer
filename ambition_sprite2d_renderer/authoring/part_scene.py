@@ -30,7 +30,7 @@ class SceneDraw:
 class PartScene:
     """Record reusable local rasters, in the same order as the preview paint.
 
-    Part placement uses world pixels; art is painted about a local pivot.
+    Part placement uses scene pixels. Paint the art about a local pivot.
     The scene handles recording, caching, rotation and local-axis scaling.
     It does not solve joints or define any character-specific geometry.
     """
@@ -50,26 +50,31 @@ class PartScene:
         self.anchor = None
         self.cached = False
 
-    def bind(self, name, at, *, degrees=0., parent=None):
-        """Set a track's evaluated frame before it is painted. Use world pixels."""
-        self._bind(PartPlacement(name, at, degrees, parent))
+    def bind(self, name, at, *, degrees=0., parent=None) -> PartPlacement:
+        """Set and return a track's frame in scene coordinates."""
+        return self._bind(PartPlacement(name, at, degrees, parent))
 
-    def _bind(self, placement: PartPlacement):
+    def _bind(self, placement: PartPlacement) -> PartPlacement:
         if placement.name in self._placements:
             raise ValueError(f"part {placement.name!r} is already bound")
         self._placements[placement.name] = placement
+        return placement
 
-    def attach(self, name, parent, *, offset=(0., 0.), degrees=None):
+    def attach(self, name, parent, *, offset=(0., 0.), degrees=None) -> PartPlacement:
         """Bind a child in its parent's frame. Angles use screen degrees.
 
         The parent's paint scale does not change the attachment frame.
         """
-        self._bind(self._placements[parent].attach(name, offset=offset, degrees=degrees))
+        return self._bind(self._placements[parent].attach(name, offset=offset, degrees=degrees))
+
+    def _world_pose(self, at, degrees):
+        """Apply the scene transform after the attachments are evaluated."""
+        return at, degrees
 
     @contextmanager
     def part(self, name, anchor=(0.,0.), *, key=None, at=None,
              degrees=None, scale_y=1., parent=None):
-        """Paint a bound track, or supply an evaluated world placement here."""
+        """Paint a bound track, or supply a scene placement here."""
         placement = self._placements.get(name)
         if placement is not None:
             if at is not None or degrees is not None or parent is not None:
@@ -78,6 +83,7 @@ class PartScene:
         else:
             at = anchor if at is None else at
             degrees = 0. if degrees is None else degrees
+        at, degrees = self._world_pose(at, degrees)
         assert self.anchor is None, name
         self.anchor = anchor
         key = (self.module.TARGET_NAME, key) if key is not None else None

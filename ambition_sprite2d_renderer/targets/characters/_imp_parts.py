@@ -33,12 +33,14 @@ class ImpScene(PartScene):
         self.origin, self.pitch = origin, pitch
 
     def part(self, name, anchor=(0., 0.), *, key=None, at=None,
-             degrees=0., scale_y=1., parent=None):
-        dest = add(self.origin, rot(anchor if at is None else at, self.pitch))
+             degrees=None, scale_y=1., parent=None):
         return super().part(
             name, anchor, key=(name, key) if key is not None else None,
-            at=dest, degrees=degrees + self.pitch, scale_y=scale_y, parent=parent,
+            at=at, degrees=degrees, scale_y=scale_y, parent=parent,
         )
+
+    def _world_pose(self, at, degrees):
+        return add(self.origin, rot(at, self.pitch)), degrees + self.pitch
 
     def finish(self, opacity=1.):
         frame = super().finish()

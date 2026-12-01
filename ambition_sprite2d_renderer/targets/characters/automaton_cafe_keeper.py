@@ -10,6 +10,9 @@ import math
 from pathlib import Path
 
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.part_hierarchy import PartPlacement
+from ...authoring.rig import clamp, frame_phase as phase, smoothstep as smooth, smooth_track as track
+from ...authoring.scalar_tracks import Channel
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import Skeleton, two_bone_ik_points
 from ...core.measure import body_metrics_for_box
@@ -73,23 +76,13 @@ TRACK_PARENTS = {
     "pendulum": "torso",
     "apron": "torso",
     "far_upper_arm": "torso",
-    "far_elbow": "far_upper_arm",
     "far_forearm": "far_elbow",
-    "far_hand": "far_forearm",
-    "tray": "far_hand",
-    "cup": "tray",
     "near_upper_arm": "torso",
-    "near_elbow": "near_upper_arm",
     "near_forearm": "near_elbow",
-    "near_hand": "near_forearm",
-    "kettle": "near_hand",
-    "steam": "kettle",
     "far_thigh": "torso",
-    "far_knee": "far_thigh",
     "far_shin": "far_knee",
     "far_foot": "far_shin",
     "near_thigh": "torso",
-    "near_knee": "near_thigh",
     "near_shin": "near_knee",
     "near_foot": "near_shin",
 }
@@ -109,32 +102,13 @@ class Pose:
     recoil: float = 0.0
     dead: float = 0.0
     gait: float = 0.0
+    equipment_pour: float | None = None
 
 
-def clamp(value: float, lo: float = 0.0, hi: float = 1.0) -> float:
-    return max(lo, min(hi, value))
+POUR = Channel((0.0, 0.0), (0.2, 0.0), (0.46, 1.0), (0.72, 1.0), (1.0, 0.0))
 
-
-def smooth(value: float) -> float:
-    value = clamp(value)
-    return value * value * (3.0 - 2.0 * value)
-
-
-def track(t: float, keys: list[tuple[float, float]]) -> float:
-    if t <= keys[0][0]:
-        return keys[0][1]
-    for (a, va), (b, vb) in zip(keys, keys[1:]):
-        if t <= b:
-            u = smooth((t - a) / max(1e-8, b - a))
-            return va + (vb - va) * u
-    return keys[-1][1]
-
-
-def phase(i: int, n: int, loop: bool) -> float:
-    return i / max(1, n if loop else n - 1)
-
-
-def pose(row: str, i: int, n: int) -> Pose:
+def pose(row: str, i: int, n: int, *, equipment_phase: float | None = None) -> Pose:
+    """Sample the body. Use an independent pour phase during interaction when supplied."""
     t = phase(i, n, row in LOOPS)
     a = math.tau * t
     if row == "idle":
@@ -162,13 +136,14 @@ def pose(row: str, i: int, n: int) -> Pose:
             blink=1.0 if i == 5 else 0.0,
         )
     if row == "interact":
-        pour = track(t, [(0.0, 0.0), (0.2, 0.0), (0.46, 1.0), (0.72, 1.0), (1.0, 0.0)])
+        pour = POUR.sample(t, loop=False)
+        equipment = pour if equipment_phase is None else POUR.sample(equipment_phase, loop=False)
         return Pose(
             bob=-1.0 * math.sin(math.pi * t),
             tilt=track(t, [(0.0, 0.0), (0.35, -3.0), (0.7, -1.0), (1.0, 0.0)]),
             head_turn=track(t, [(0.0, 0.0), (0.35, 7.0), (0.7, 5.0), (1.0, 0.0)]),
             pendulum=7.0 * math.sin(math.tau * t),
-            gesture=pour, pour=pour, steam=0.3 + 0.7 * pour,
+            gesture=pour, pour=pour, steam=0.3 + 0.7 * equipment, equipment_pour=equipment,
         )
     if row == "hit":
         return Pose(
@@ -205,11 +180,13 @@ def _segment(c: PartScene, name: str, a: tuple[float, float], b: tuple[float, fl
         c.line([(-length * .5 + trim, radius * .55), (length * .5 - trim, radius * .5)], dark, 1.)
 
 
-def _joint(c: PartScene, name: str, at: tuple[float, float], radius: float, *, key: tuple) -> None:
-    with c.part(name, at=at, key=key):
+def _joint(c: PartScene, name: str, at: tuple[float, float], radius: float, *, parent: str) -> PartPlacement:
+    joint = c.bind(name, at, parent=parent)
+    with c.part(name, key=(name,)):
         c.disk((0.0, 0.0), radius, BRASS_DARK, INK, 1.1)
         c.disk((0.0, 0.0), radius * 0.66, BRASS, BRASS_DARK, 0.8)
         c.disk((-radius * 0.18, -radius * 0.18), radius * 0.19, BRASS_LIGHT, None, 0.0)
+    return joint
 
 
 def _foot(c: PartScene, name: str, at: tuple[float,float], angle: float, *, key: tuple, yaw: float) -> None:
@@ -489,7 +466,7 @@ def view_frame(q: Pose, yaw: float, *, mirrored: bool = False):
             dx,dy=view.project((0.,p[1],p[0])); return hip[0]+dx,hip[1]+dy
         knee,ankle=project(knee2),project(ankle2)
         _world_segment(c,f"{side}_thigh",hip,knee,4.,BRASS_DARK if far else BRASS,BRASS_LIGHT,BRASS_DARK,(f"{side}_thigh","segment"))
-        _joint(c,f"{side}_knee",knee,3.4,key=(f"{side}_knee",))
+        _joint(c,f"{side}_knee",knee,3.4,parent=f"{side}_thigh")
         _world_segment(c,f"{side}_shin",knee,ankle,3.,STEEL if far else BRASS_DARK,BRASS_LIGHT,BRASS_DARK,(f"{side}_shin","segment"))
         _foot(c,f"{side}_foot",ankle,0.,key=(f"{side}_foot",),yaw=yaw)
 
@@ -501,31 +478,33 @@ def view_frame(q: Pose, yaw: float, *, mirrored: bool = False):
         elbow,hand=local_chain(shoulder,lateral,forward,drop,(15.,14.),-1.,.8,.8)
         arm_fill=BRASS_DARK if far else BRASS
         _world_segment(c,f"{side}_upper_arm",shoulder,elbow,3.1,arm_fill,BRASS_LIGHT,BRASS_DARK,(f"{side}_upper_arm","segment"))
-        _joint(c,f"{side}_elbow",elbow,3.,key=(f"{side}_elbow",))
+        _joint(c,f"{side}_elbow",elbow,3.,parent=f"{side}_upper_arm")
         _world_segment(c,f"{side}_forearm",elbow,hand,2.6,STEEL if far else BRASS,BRASS_LIGHT,BRASS_DARK,(f"{side}_forearm","segment"))
-        _joint(c,f"{side}_hand",hand,2.8,key=(f"{side}_hand",))
-        return hand
+        return _joint(c,f"{side}_hand",hand,2.8,parent=f"{side}_forearm")
 
     def draw_side(side):
         far=side=="far"
         draw_leg(side,side+"_hip",far)
         hand=draw_arm(side,side+"_shoulder",far)
         if far:
-            tray_at=(hand[0]-direction,hand[1]-3.)
-            with c.part("tray",at=tray_at,degrees=-4.*q.gesture,key=("tray",)):
+            tray = c.attach("tray", hand.name, offset=(-direction, -3.), degrees=-4. * q.gesture)
+            with c.part(tray.name, key=("tray",)):
                 _tray_art(c)
-            with c.part("cup",at=(tray_at[0],tray_at[1]-5.),key=("cup",)):
+            c.attach("cup", tray.name, offset=(0., -5.), degrees=-tray.degrees)
+            with c.part("cup", key=("cup",)):
                 _cup_art(c)
         else:
-            kettle_at=(hand[0]+4.*direction,hand[1]-4.)
+            pour = q.pour if q.equipment_pour is None else q.equipment_pour
+            kettle = c.attach("kettle", hand.name, offset=(4. * direction, -4.), degrees=8. * pour * direction)
             # Spout/handle project toward a frontal end view instead of
             # abruptly changing side. The round kettle body stays round.
-            with c.part("kettle",at=kettle_at,degrees=8.*q.pour*direction,key=("kettle",round(direction,4))):
+            with c.part(kettle.name, key=("kettle", round(direction, 4))):
                 _kettle_art(c,direction)
             if q.steam>.03:
-                steam_at=(kettle_at[0]+10.*direction,kettle_at[1]-7.)
-                with c.part("steam",at=steam_at,degrees=-12.*q.pour,key=("steam",round(q.steam*4))):
-                    _steam_art(c,q.steam)
+                c.attach("steam", kettle.name, offset=(10. * direction, -7.), degrees=-12. * pour - kettle.degrees)
+                steam_bucket = round(q.steam * 4)
+                with c.part("steam", key=("steam", steam_bucket)):
+                    _steam_art(c, steam_bucket / 4.)
 
     # Draw depth order from the same yaw as the head. At front the two
     # separate sides are laterally separated and neither hand changes owner.

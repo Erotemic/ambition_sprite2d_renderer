@@ -11,7 +11,7 @@ from ambition_sprite2d_renderer.authoring.part_flipbook import (
     PartDraw, PartFlipbook, PartRaster, TWEEN_LINEAR, build_rig_flipbook, recorded_paint, tween_draws,
     _merge_rigid_neighbours, _share_transformed_parts,
 )
-from ambition_sprite2d_renderer.authoring.part_hierarchy import blend_draws, validate_hierarchy
+from ambition_sprite2d_renderer.authoring.part_hierarchy import PartPlacement, blend_draws, validate_hierarchy
 from ambition_sprite2d_renderer.authoring.part_scene import PartScene
 
 
@@ -28,6 +28,49 @@ def _fixture():
     return PartFlipbook('chain', (28, 40), (14, 35), parts,
                         {'idle': (.1, [before, after])}, tweens={'idle': TWEEN_LINEAR},
                         track_parents={'hand': 'elbow', 'elbow': 'root', 'watch': 'root'})
+
+
+def test_model_scene_applies_body_pitch_to_a_bound_attachment():
+    from ambition_sprite2d_renderer.targets.characters._imp_parts import ImpScene
+
+    scene = ImpScene("held-pose", (64, 64), (30., 40.), pitch=90.)
+    hand = scene.bind("hand", (7., 0.), degrees=90.)
+    item = scene.attach("item", hand.name, offset=(6., 0.), degrees=-90.)
+    for placement in (item, hand):
+        with scene.part(placement.name):
+            scene.disk((0., 0.), 2., "red")
+    with recorded_paint(paint=False) as record:
+        frame = scene.finish()
+    item_draw, hand_draw = record.ops_for(frame)
+    assert item_draw.parent == hand_draw.name
+    assert item_draw.world == (24., 47.)
+    assert hand_draw.world == (30., 47.)
+    assert item_draw.degrees - hand_draw.degrees == -90.
+
+
+def test_cafe_pour_keeps_the_arm_and_mounts_the_steam(monkeypatch):
+    from ambition_sprite2d_renderer.targets.characters import automaton_cafe_keeper as cafe
+
+    def render(phase):
+        with recorded_paint() as record:
+            frame = cafe.view_frame(cafe.pose("interact", 5, 12, equipment_phase=phase), 0.)
+        return frame, {op.name: op for op in record.ops_for(frame)}
+
+    monkeypatch.setattr(PartScene, "_cache", {})
+    base, before = render(.33)
+    _, after = render(.57)
+    assert before["near_hand"].world == after["near_hand"].world
+    assert before["kettle"].world == after["kettle"].world
+    assert before["kettle"].degrees != after["kettle"].degrees
+    kettle = PartPlacement("kettle", after["kettle"].world, after["kettle"].degrees)
+    assert math.dist(kettle.point((10., -7.)), after["steam"].world) < .5
+    tray = PartPlacement("tray", after["tray"].world, after["tray"].degrees)
+    assert math.dist(tray.point((0., -5.)), after["cup"].world) < .5
+    assert after["cup"].degrees == 0.
+
+    PartScene._cache.clear()
+    render(.34)
+    assert render(.33)[0].tobytes() == base.tobytes()
 
 
 def test_hierarchical_tween_and_blend_keep_attachments_and_draw_order(tmp_path):
