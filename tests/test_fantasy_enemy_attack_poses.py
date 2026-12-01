@@ -9,8 +9,8 @@ def capture(monkeypatch, module, anim, i, n):
     original = scene.finish
     result = {}
     def finish(self, *args, **kwargs):
-        result.update({name: (at[0]/self.s, at[1]/self.s, angle, scale)
-                       for name, image, pivot, at, angle, scale in self.ops})
+        result.update({draw.name: (draw.at[0] / self.s, draw.at[1] / self.s, draw.degrees, draw.scale_y)
+                       for draw in self.ops})
         return original(self, *args, **kwargs)
     with monkeypatch.context() as patch:
         patch.setattr(scene, 'finish', finish)

@@ -304,8 +304,9 @@ bevel, rivet, and beam painters in `targets.characters._western_mechanics`.
 Use `paint_part` there to paint a named part for one facing.
 The Mechanical Bull keeps its chassis, leg, and head artwork in
 `targets.characters._mechanical_bull_parts`. Pass `parent` to
-`PartScene.part` when the evaluated placement has a mount. The
-parent track can paint after its child.
+`PartScene.part` when the evaluated placement has a mount. Gargoyle
+and Giant Spider pass the joint positions from their poses and record
+the proximal part as the parent. The parent can paint after its child.
 
 ```python
 from types import SimpleNamespace
@@ -317,7 +318,7 @@ scene = PartScene(settings)
 elbow, hand = two_bone_ik_points((21., 16.), (40., 37.), 14., 12.)
 with scene.part("forearm", elbow):
     scene.line([elbow, hand], "#746249", 6.)
-with scene.part("hand", hand, key=("hand", "#ca924b")):
+with scene.part("hand", hand, key=("hand", "#ca924b"), parent="forearm"):
     scene.disk(hand, 4., "#ca924b")
 scene.finish().save("/tmp/authoring-arm.png")
 ```

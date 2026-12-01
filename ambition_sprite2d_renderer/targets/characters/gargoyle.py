@@ -292,7 +292,7 @@ def paw(pen, x, y, far=False, front=False, rake=0.):
                       ((xx+2,yy+5),(xx-1,yy+2),(xx-3,yy-2)),fill=CLAW,w=1.0)
 
 
-def stone_segment(scene, name, a, b, widths, far):
+def stone_segment(scene, name, a, b, widths, far, *, parent):
     """Paint a shaped stone bone along local +y; rotate it about its root.
 
     Lengths use small discrete raster families, with overlapping ends.
@@ -307,7 +307,8 @@ def stone_segment(scene, name, a, b, widths, far):
     hi='#929588' if far else LIGHT
     pen=Pen(scene,lambda x,y:(x,y))
     at=(CX+a[0],GROUND+a[1])
-    with scene.part(name,(0,0),key=('segment',length,widths,far),at=at,degrees=angle):
+    with scene.part(name, (0, 0), key=('segment', length, widths, far), at=at,
+                    degrees=angle, parent=parent):
         # Rounded, slightly faceted ends overlap the adjoining bone. No
         # circular hardware or cap plates are drawn at the joints.
         pen.shape((-r0*.82,-5),((-r0,-2),(-rm, length*.24),(-rm,length*.42)),
@@ -347,7 +348,8 @@ def side_frame(anim,i,n):
         return CX+a,GROUND+b
     # A short, hooked architectural tail, unlike the imp's long pointed tail.
     with c.part('tail',(CX-80,GROUND-65),key=('side_tail',),
-                at=add(world(-80,-65),(0,-12*d)),degrees=lean-13*q.ready+9*q.strike+5*d):
+                at=add(world(-80,-65),(0,-12*d)),degrees=lean-13*q.ready+9*q.strike+5*d,
+                parent='torso'):
         tail=path((-80,-65),((-105,-58),(-140,-45),(-150,-62)),
                   ((-158,-81),(-142,-89),(-133,-82)))
         pen.limb(tail,[11*(1-j/(len(tail)-1))**.75+3 for j in range(len(tail))],False,False)
@@ -360,18 +362,20 @@ def side_frame(anim,i,n):
     spread=round(4*(.65*q.ready+.25*q.notice+.20*q.load+.25*q.strike))/4
     fold=round(4*min(1.,d+.20*q.recover))/4
     far_spread=round(3*spread)/4
-    with c.part('wing_far',world(15,-110),key=('wing',True,far_spread,fold),degrees=lean-4*q.ready+8*q.strike):
+    with c.part('wing_far', world(15, -110), key=('wing', True, far_spread, fold),
+                degrees=lean-4*q.ready+8*q.strike, parent='torso'):
         stone_wing(pen,U(15,-110),far_spread,far=True,collapse=fold)
     def leg(fore,far):
         # Four staggered footfalls, not a synchronized two-leg bob.
         offset={(True,True):.43,(True,False):.91,(False,True):.17,(False,False):.66}[fore,far]
         step,lift=_foot_step(p+math.tau*offset,q.gait)
+        name = f'{"fore" if fore else "hind"}_{"far" if far else "near"}'
+        paw_angle = rake = 0.
         if fore:
             hip=U(40 if far else 28,-88)
             elbow=(hip[0]+5+step*.5, -47+by*.35+8*d)
             x=(62 if far else 35)+step
             y=-13-lift
-            paw_angle=0.
             if not far:
                 # Cock the wrist below the near cheek, with elbow drawn back.
                 # Sweep down into a fully extended, grounded rake, then hold
@@ -385,21 +389,20 @@ def side_frame(anim,i,n):
                 # The far forepaw braces and does not leave the ground.
                 x+=8*q.load
             ankle=(x,y)
-            name='fore_far' if far else 'fore_near'
-            stone_segment(c,name+'_shin',elbow,ankle,(16,17,12),far)
-            stone_segment(c,name+'_upper',hip,elbow,(19,22,16),far)
+            joint = elbow
+            upper_widths, shin_widths = (19, 22, 16), (16, 17, 12)
             rake=round(4*q.strike)/4 if not far else 0.
-            with c.part(name+'_paw',(CX+ankle[0],GROUND+ankle[1]),key=('side_paw',far,rake),degrees=paw_angle):
-                paw(pen,*ankle,far=far,rake=rake)
         else:
             hip=U(-64 if far else -78,-65)
-            knee=(hip[0]+27+step*.35+10*q.load-6*q.strike,-36+by*.31+8*q.load+5*d)
+            joint=(hip[0]+27+step*.35+10*q.load-6*q.strike,-36+by*.31+8*q.load+5*d)
             ankle=((-55 if far else -82)+step-9*q.load,-13-lift)
-            name='hind_far' if far else 'hind_near'
-            stone_segment(c,name+'_shin',knee,ankle,(16,15,10),far)
-            stone_segment(c,name+'_upper',hip,knee,(22,24,17),far)
-            with c.part(name+'_paw',(CX+ankle[0],GROUND+ankle[1]),key=('side_paw',far,0.)):
-                paw(pen,*ankle,far=far)
+            upper_widths, shin_widths = (22, 24, 17), (16, 15, 10)
+        upper, shin = name + '_upper', name + '_shin'
+        stone_segment(c, shin, joint, ankle, shin_widths, far, parent=upper)
+        stone_segment(c, upper, hip, joint, upper_widths, far, parent='torso')
+        with c.part(name + '_paw', (CX + ankle[0], GROUND + ankle[1]),
+                    key=('side_paw', far, rake), degrees=paw_angle, parent=shin):
+            paw(pen, *ankle, far=far, rake=rake)
     leg(False,True);leg(True,True)
     # Low heavy haunches, arched spine, thick chest. No humanoid abdomen.
     with c.part('torso',body_anchor,key=('side_torso',),degrees=lean):
@@ -422,9 +425,10 @@ def side_frame(anim,i,n):
     # The near wing is on the visible flank, in front of the torso and
     # upper limb roots. Its base is recessed into the scapular stone.
     # The ruff/head are painted afterward and conceal only the forward edge.
-    with c.part('wing_near',world(4,-91),key=('wing',False,spread,fold),degrees=lean+12*q.ready-9*q.strike):
+    with c.part('wing_near', world(4, -91), key=('wing', False, spread, fold),
+                degrees=lean+12*q.ready-9*q.strike, parent='torso'):
         stone_wing(pen,U(4,-91),spread,collapse=fold)
-    with c.part('wing_root',body_anchor,key=('side_wing_root',),degrees=lean):
+    with c.part('wing_root', body_anchor, key=('side_wing_root',), degrees=lean, parent='torso'):
         ush((-10,-91),((-10,-98),(1,-100),(9,-96)),
             ((18,-92),(16,-82),(8,-77)),((-1,-76),(-9,-83),(-10,-91)),fill=STONE,w=1.9)
         pen.line(us([(-7,-90),(-1,-95),(7,-94)]),LIGHT,1.8)
@@ -441,7 +445,7 @@ def side_frame(anim,i,n):
     head_angle=lean-11*q.notice+10*q.ready+6*q.strike+11*d
     head_anchor=(CX+hx+neck[0],GROUND+hy+neck[1])
     h=Pen(c,lambda x,y:(CX+x+hx,GROUND+y+hy))
-    with c.part('head',head_anchor,key=('side_head',),degrees=head_angle):
+    with c.part('head', head_anchor, key=('side_head',), degrees=head_angle, parent='torso'):
         h.shape((-39,-119),((-32,-133),(-16,-138),(-5,-129)),
                 ((1,-131),(11,-126),(14,-121)),((10,-106),(3,-99),(12,-88)),
                 ((2,-78),(-3,-70),(-13,-65)),((-15,-76),(-25,-78),(-26,-69)),
@@ -472,7 +476,7 @@ def side_frame(anim,i,n):
         h.poly([(20,-123),(35,-119),(40,-112),(27,-110),(16,-113)],MID,None)
     # Deep-set hooded eyes. The carved brow has a central downward wedge,
     # with small white recessed eyes instead of a yellow imp gaze.
-    with c.part('eyes_and_nose',head_anchor,key=('side_eyes',d<.65),degrees=head_angle):
+    with c.part('eyes_and_nose', head_anchor, key=('side_eyes', d < .65), degrees=head_angle, parent='head'):
         h.poly([(-18,-117),(12,-110),(8,-100),(-12,-104)],'#45473f',INK,1.7)
         h.poly([(25,-111),(36,-118),(39,-108),(31,-103)],'#45473f',INK,1.4)
         if d<.65:
@@ -487,7 +491,7 @@ def side_frame(anim,i,n):
         h.oval(38,-105,3.7,3,INK,None);h.oval(50,-104,3.5,2.7,INK,None)
         h.poly([(34,-112),(43,-114),(51,-111),(44,-108)],LIGHT,None)
     gape=2*round((3+8*q.ready+12*q.strike+3*q.recover+7*q.hurt+7*d)/2)
-    with c.part('jaw',head_anchor,key=('side_jaw',gape),degrees=head_angle):
+    with c.part('jaw', head_anchor, key=('side_jaw', gape), degrees=head_angle, parent='head'):
         # The mouth is a snarl, with downward turned corners and deep jowls.
         h.shape((-2,-87),((10,-99),(30,-96),(53,-96)),
                 ((57,-85+gape*.42),(45,-81+gape*.55),(30,-83+gape*.45)),

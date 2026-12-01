@@ -1580,6 +1580,15 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    pose. In 2,244 samples between published keys, the checked flames
    stay within 0.21 pixels of their mounts. All 72 publication files
    and all 64 maintained variant images and records match.
+   Gargoyle records 19 parent links from side paint. Giant Spider
+   records 108 across side, front, and quarter views. The 3,072 checked
+   joints follow the interpolated parent frames. The previous tables
+   deviate by up to 9.10 pixels for Gargoyle and 4.58 for Giant Spider.
+   Planted Gargoyle paws deviate from the ground path by at most 0.10
+   pixels. Giant Spider tips deviate by at most 0.40 pixels. All 251
+   native keys and all 66 maintained images and provenance records
+   match. The two part atlases use 0.50 MiB more at full quality in
+   RGBA. Giant Spider has three more draws in the front turn key.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

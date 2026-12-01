@@ -26,6 +26,11 @@ def test_part_tracks_and_reuse():
     assert not flipbook.baked_clips
     assert flipbook.frame_count() == 21
     assert flipbook.packed_texels() < 21 * gargoyle.FRAME_SIZE[0] * gargoyle.FRAME_SIZE[1]
+    assert flipbook.track_parents['fore_near_paw'] == 'fore_near_shin'
+    assert flipbook.track_parents['fore_near_shin'] == 'fore_near_upper'
+    assert flipbook.track_parents['fore_near_upper'] == 'torso'
+    assert flipbook.track_parents['wing_far'] == 'torso'
+    assert flipbook.track_parents['jaw'] == 'head'
     _, walk = flipbook.clips['walk']
     # The shoulder and shin each carry independent, rotating tracks. The
     # wing and head stay separate in front-to-back draw order.

@@ -31,6 +31,13 @@ def test_articulated_parts_and_depth_order():
     assert not flipbook.baked_clips
     assert flipbook.frame_count() == 21
     assert flipbook.packed_texels() < 21 * spider.FRAME_SIZE[0] * spider.FRAME_SIZE[1]
+    for prefix, body in [('near_0', 'carapace'), ('quarter_far_0', 'quarter_carapace'),
+                         ('front_-1_0', 'front_carapace')]:
+        parent = body
+        for role in ('coxa', 'femur', 'tibia', 'tarsus'):
+            track = f'{prefix}_{role}'
+            assert flipbook.track_parents[track] == parent
+            parent = track
     _, walk = flipbook.clips['walk']
     for frame in walk:
         tracks = [draw.track for draw in frame]
@@ -54,9 +61,8 @@ def test_articulated_parts_and_depth_order():
             assert tracks.index(f'quarter_far_{k}_{role}') < tracks.index('quarter_abdomen')
             assert tracks.index('quarter_carapace') < tracks.index(f'quarter_near_{k}_{role}') < tracks.index('quarter_eye_plate')
     assert tracks.index('quarter_eye_plate') < tracks.index('quarter_chelicera_far') < tracks.index('quarter_chelicera_near')
-    # The fixed frontal body layers may be merged by the publisher.
     front_tracks = [d.track or '' for d in turns[2]]
-    assert any('front_carapace' in track.split('+') for track in front_tracks)
+    assert 'front_carapace' in front_tracks
     for side in (-1, 1):
         for k in range(4):
             for role in ('tarsus', 'tibia', 'femur', 'coxa'):

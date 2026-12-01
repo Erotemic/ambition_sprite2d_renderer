@@ -108,7 +108,7 @@ class SpiderScene(PartScene):
         super().__init__(sys.modules[__name__])
 
 
-def _leg_segment(scene, name, a, b, role, near):
+def _leg_segment(scene, name, a, b, role, near, *, parent):
     """A rigid hairy segment about its proximal joint, with overlapped ends.
 
     Small length families limit local-axis stretch, preserving the bristle
@@ -129,7 +129,7 @@ def _leg_segment(scene, name, a, b, role, near):
     if role=='tarsus' and near:
         col=LEG_DARK
     with scene.part(name, key=('leg',role,near,L), at=a, degrees=angle,
-                    scale_y=length/L):
+                    scale_y=length/L, parent=parent):
         # Draw local +y with the same tapered, bristled surface vocabulary
         # as the previous whole-frame spider, then cap only the joints.
         _segment(scene,(0,-min(ra*.45,L*.18)),(0,L),ra,rb,col,light,edge)
@@ -141,13 +141,17 @@ def _leg_segment(scene, name, a, b, role, near):
             scene.line([(ra*.35,0),(rb*.5,L-1)],light,.9)
 
 
-def _leg_chain(scene, name, root, coxa, knee, foot, near, bend=1.):
+def _leg_chain(scene, name, root, coxa, knee, foot, near, bend=1., *, parent):
     ankle = add(mix(knee,foot,.80),mul(perp(unit(sub(foot,knee))),3.3*bend))
     # All four bones of a leg stay together in painter order; the next leg
     # can occlude the entire chain, not just one of its bones.
-    for role,a,b in [('tarsus',ankle,foot),('tibia',knee,ankle),
-                     ('femur',coxa,knee),('coxa',root,coxa)]:
-        _leg_segment(scene,f'{name}_{role}',a,b,role,near)
+    for role, a, b, mount in (
+        ('tarsus', ankle, foot, f'{name}_tibia'),
+        ('tibia', knee, ankle, f'{name}_femur'),
+        ('femur', coxa, knee, f'{name}_coxa'),
+        ('coxa', root, coxa, parent),
+    ):
+        _leg_segment(scene, f'{name}_{role}', a, b, role, near, parent=mount)
 
 
 def _render_side_frame(anim, i, n):
@@ -252,15 +256,15 @@ def _render_side_frame(anim, i, n):
             knee = mix(knee,B(*fold_knees[k]),curl)
             foot = mix(foot,B(*fold_feet[k]),curl)
             foot = (foot[0],min(gy,foot[1]))
-        _leg_chain(c,f'{"near" if near else "far"}_{k}',root,coxa,knee,foot,near,
-                   1 if k<2 else -1)
+        _leg_chain(c, f'{"near" if near else "far"}_{k}', root, coxa, knee, foot, near,
+                   1 if k < 2 else -1, parent='carapace')
 
     for k in (3,2,1,0):
         leg(k,False)
 
     # Pedicel and abdomen. The belly is rounded; the upper plate has
     # a muted mottled pattern. Hair follows the silhouette of the abdomen.
-    with c.part('abdomen', key=('side','abdomen'), at=origin, degrees=pitch):
+    with c.part('abdomen', key=('side', 'abdomen'), at=origin, degrees=pitch, parent='carapace'):
         oval(-18,0,14,10,SHELL_DARK)
         abdomen = [(-17,-10),(-19,-31),(-43,-39),(-65,-34),(-87,-30),(-94,-12),(-88,7),
                    (-83,25),(-58,31),(-37,23),(-25,20),(-15,10),(-17,-10)]
@@ -292,7 +296,7 @@ def _render_side_frame(anim, i, n):
     # Eyes occupy their own face plate, outside the near leg chains. A pair of larger forward eyes and
     # six small eyes give the head the anatomy of a hunting spider.
     eye_state = 'dark' if curl>=.72 else 'dim' if curl>=.32 or recoil>=.6 else 'bright'
-    with c.part('eye_plate', key=('side','eyes',eye_state), at=origin, degrees=pitch):
+    with c.part('eye_plate', key=('side', 'eyes', eye_state), at=origin, degrees=pitch, parent='carapace'):
         shape([(13,-12),(20,-18),(31,-15),(36,-8),(40,-3),(37,2),(32,4),
                (22,4),(13,0),(13,-12)],'#36282a',None)
         eyes = [(22,-7,4.8,4.2),(34,-5,4.2,3.8),(15,-14,2.6,2.3),
@@ -323,11 +327,11 @@ def _render_side_frame(anim, i, n):
                (e[0]+1,e[1]-4),(b[0]-1,b[1]+4),b],FANG if near else '#8f7464',INK,1.3)
     # Quantized gape variants remain independent of the rest of the head.
     gape = round(gape*5)/5
-    with c.part('chelicera_far',key=('side','fang',False,gape),at=origin,degrees=pitch):
+    with c.part('chelicera_far', key=('side', 'fang', False, gape), at=origin, degrees=pitch, parent='carapace'):
         fang(False)
-    with c.part('pedipalp',key=('side','palp'),at=origin,degrees=pitch):
+    with c.part('pedipalp', key=('side', 'palp'), at=origin, degrees=pitch, parent='carapace'):
         oval(27,11,5.2,6.2,LEG_DARK,INK,1.1,angle=-30)
-    with c.part('chelicera_near',key=('side','fang',True,gape),at=origin,degrees=pitch):
+    with c.part('chelicera_near', key=('side', 'fang', True, gape), at=origin, degrees=pitch, parent='carapace'):
         fang(True)
     # Foreground legs overlay the carapace, abdomen, and face if their
     # projected geometry actually crosses them. Rear legs remain behind.
@@ -354,12 +358,12 @@ def _front_frame():
           ((27,133),(43,138),(66,120),(82,168))]
     def leg(k,s):
         a,b,d,e=pts(legs[k],s)
-        _leg_chain(c,f'front_{s}_{k}',a,b,d,e,k>=2,s*.8)
+        _leg_chain(c, f'front_{s}_{k}', a, b, d, e, k >= 2, s * .8, parent='front_carapace')
     for k in (0,1):
         for s in (-1,1): leg(k,s)
     # Abdomen is seen behind and above the cephalothorax. The pedicel
     # disappears behind the front body, not between the eyes.
-    with c.part('front_abdomen', (cx,106), key=('front','abdomen')):
+    with c.part('front_abdomen', (cx, 106), key=('front', 'abdomen'), parent='front_carapace'):
         oval(0,109,13,10,SHELL_DARK)
         shape([(0,75),(22,73),(36,84),(38,100),(41,116),(27,133),(0,136),
                (-27,133),(-41,116),(-38,100),(-36,84),(-22,73),(0,75)],SHELL,INK,2.5)
@@ -382,7 +386,7 @@ def _front_frame():
                (-22,152),(-37,141),(-35,125),(-34,111),(-20,100),(0,100)],SHELL,INK,2.4)
         shape([(-29,118),(-26,107),(-11,104),(0,105),(11,104),(26,107),(29,118),
                (16,113),(-16,113),(-29,118)],SHELL_LIGHT,None)
-    with c.part('front_eye_plate',(cx,126),key=('front','eyes')):
+    with c.part('front_eye_plate', (cx, 126), key=('front', 'eyes'), parent='front_carapace'):
         shape([(-23,121),(-20,112),(-8,114),(0,114),(8,114),(20,112),(23,121),
                (26,134),(13,142),(0,141),(-13,142),(-26,134),(-23,121)],'#36282a',None)
         for s in (-1,1):
@@ -395,7 +399,7 @@ def _front_frame():
     # Each chelicera and its fang hangs below the eyes. Small palps are
     # separate from (and visibly shorter than) the eight walking legs.
     for s in (-1,1):
-        with c.part(f'front_chelicera_{s}',(cx,147),key=('front','fang',s)):
+        with c.part(f'front_chelicera_{s}', (cx, 147), key=('front', 'fang', s), parent='front_carapace'):
             oval(s*22,143,5.2,6.2,LEG_DARK,INK,1.1,angle=s*25)
             shape([(6,140),(8,136),(14,137),(16,142),(17,147),(13,152),(9,151),
                    (6,149),(4,144),(6,140)],SHELL_DARK,INK,1.5,s)
@@ -435,10 +439,10 @@ def _quarter_frame():
                 ((13,105),(15,92),(16,60),(31,127)),
                 ((1,105),(-16,94),(-33,66),(-55,130))]
     for k in (3,2,1,0):
-        _leg_chain(c,f'quarter_far_{k}',*(P(*v) for v in far_legs[k]),False,
-                   1 if k<2 else -1)
+        _leg_chain(c, f'quarter_far_{k}', *(P(*v) for v in far_legs[k]), False,
+                   1 if k < 2 else -1, parent='quarter_carapace')
 
-    with c.part('quarter_abdomen',(cx-30,102),key=('quarter','abdomen')):
+    with c.part('quarter_abdomen', (cx-30, 102), key=('quarter', 'abdomen'), parent='quarter_carapace'):
         # In this projection the pedicel points diagonally into the rear
         # of the front body. The far half of the abdomen is foreshortened.
         oval(-9,113,14,10,SHELL_DARK,angle=25)
@@ -489,9 +493,9 @@ def _quarter_frame():
     # Foreground legs overlay the lower lateral plate. Their frontmost
     # root stays below the eye bank, so the face is never erased by a knee.
     for k in (3,2,1,0):
-        _leg_chain(c,f'quarter_near_{k}',*(P(*v) for v in near_legs[k]),True,
-                   1 if k<2 else -1)
-    with c.part('quarter_eye_plate',(cx+27,126),key=('quarter','eyes')):
+        _leg_chain(c, f'quarter_near_{k}', *(P(*v) for v in near_legs[k]), True,
+                   1 if k < 2 else -1, parent='quarter_carapace')
+    with c.part('quarter_eye_plate', (cx+27, 126), key=('quarter', 'eyes'), parent='quarter_carapace'):
         shape([(9,117),(17,109),(31,111),(37,114),
                (44,118),(47,124),(46,130),
                (48,139),(38,142),(28,141),
@@ -511,7 +515,7 @@ def _quarter_frame():
             oval(x-.8,y-1.,rx*.21,ry*.21,'#f7d19c',None)
     # The farther chelicera emerges behind the near one. Both fangs are
     # curved towards the centre of the mouth, visible below the eye bank.
-    with c.part('quarter_chelicera_far',(cx+41,145),key=('quarter','fang_far')):
+    with c.part('quarter_chelicera_far', (cx+41, 145), key=('quarter', 'fang_far'), parent='quarter_carapace'):
         oval(46,140,4.1,5.0,FAR_LEG,INK,1.1,angle=-25)
         shape([(38,136),(42,132),(48,137),(49,141),
                (51,146),(46,151),(42,150),
@@ -519,7 +523,7 @@ def _quarter_frame():
         shape([(44,147),(47,146),(49,150),(48,154),
                (46,159),(41,161),(38,160),
                (43,156),(44,151),(44,147)],'#9b806c',INK,1.25)
-    with c.part('quarter_chelicera_near',(cx+26,146),key=('quarter','fang_near')):
+    with c.part('quarter_chelicera_near', (cx+26, 146), key=('quarter', 'fang_near'), parent='quarter_carapace'):
         oval(15,141,5.3,6.1,LEG_DARK,INK,1.1,angle=20)
         shape([(23,137),(28,134),(33,137),(34,143),
                (36,149),(31,154),(27,153),
