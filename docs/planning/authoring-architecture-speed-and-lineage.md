@@ -676,6 +676,22 @@ the authoring replay. The atlas pixels, keyframe draws, and geometry
 match for both residents. Three bundles pass deep verification and
 reuse. All 64 maintained lineage records match.
 
+**Heavy Pirate grips, 2026-12-01.** All three part rigs record the
+arm, forearm, and hand links. Broadside Bess and Salt Annet keep the
+cleaver on the hand until the authored release. The release keeps
+the same track in world space. The 72 quarter-frame walk samples keep
+their foot transforms. Iron Mary's maximum wrist gap falls from
+0.49 to 0.10 px. The published grip angle also stays within 0.003
+degrees of the authored angle. Four old draws turned it by 180 degrees.
+
+Iron Mary uses one raster per fist. She uses 26 draws per frame
+instead of 28. The full atlas uses 598 fewer texels. The crop adds
+one row above the art and moves the in-frame feet and sockets down
+with it. The half and quarter tiers use 768 and 384 more texels
+respectively. All 135 source frames and 64 maintained lineage
+records match. The bundle passes the deep and quality checks and
+publication reuses it.
+
 ### 2.3 Pose evaluation and motion composition
 
 Treat a pose as values and motion as a function of time. Preserve hand-authored
@@ -1387,14 +1403,9 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    Gallus looks keep their own timing and the revolver's track.
    Anne's Voyager record and Marie's toss start from the release
    pose. Voyager keeps its track through the release and the wake
-   follows the record's flight. All three Heavy Pirate looks
-   publish separate arm and hand tracks. Broadside Bess and Salt
-   Annet also publish a cleaver track. The walk has no mount links.
-   At quarter-frame samples Iron Mary's wrist is up to 0.49 px
-   from the tip of the forearm. A trial with the existing parent
-   evaluator reduces this to 0.10 px. Record the arm links at paint
-   time. Attach the cleaver to the hand until release. Check the
-   floor contact, held grip, release, and runtime draw count.
+   follows the record's flight. Heavy Pirate arms use their recorded
+   parents during the walk. Cleavers keep their mount until release.
+   The floor, grip, and draw-count checks pass.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

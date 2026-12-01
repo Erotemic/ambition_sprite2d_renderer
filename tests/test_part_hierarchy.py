@@ -344,6 +344,29 @@ def test_ground_alignment_preserves_the_recorded_attachment():
     assert (pack.world[0] - body.world[0], pack.world[1] - body.world[1]) == (12, 8)
 
 
+def test_heavy_pirate_records_the_grip_through_cleaver_release():
+    from ambition_sprite2d_renderer.targets.characters import pirate_heavy as pirate
+
+    spec = pirate.VARIANTS["broadside_bess"]
+    count = next(count for row, count, _ in pirate.ROWS if row == "death")
+
+    def record_frame(index):
+        with recorded_paint(paint=False) as record:
+            image = pirate._draw_variant("death", index, count, spec)
+        return {op.name: op for op in record.ops_for(image)}
+
+    held = record_frame(0)
+    released = record_frame(count - 1)
+    assert held["right_upper_arm"].parent == "torso"
+    assert held["right_forearm"].parent == "right_upper_arm"
+    assert held["right_hand"].parent == "right_forearm"
+    assert held["cleaver"].parent == "right_hand"
+    assert held["cleaver"].world == held["right_hand"].world
+    assert released["cleaver"].bound
+    assert released["cleaver"].parent is None
+    assert released["cleaver"].world != released["right_hand"].world
+
+
 def test_cactus_tail_phase_changes_tail_without_moving_body():
     from ambition_sprite2d_renderer.targets.characters import cactus_cat
 

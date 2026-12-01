@@ -25,6 +25,7 @@ from PIL import Image, ImageDraw
 
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.part_hierarchy import PartPlacement
 from ...authoring.portrait import (
     PortraitClip,
     render_canonical_portrait,
@@ -671,11 +672,13 @@ def _piece(key: tuple, paint):
     return _PIECES[key]
 
 
-def _put(img: Image.Image, key: tuple, paint, at: Point, name: str, degrees: float = 0.0) -> None:
-    """Place the piece ``key`` with its anchor at ``at`` (work pixels)."""
+def _put(img: Image.Image, key: tuple, paint, placement: PartPlacement, *, bound: bool = False) -> None:
+    """Draw a piece at a work-pixel placement. Record its parent."""
     part = _piece(key, paint)
     if part is not None:
-        shape_rig.place(img, part, (at[0] * SUPER, at[1] * SUPER), degrees, name)
+        x, y = placement.at
+        shape_rig.place(img, part, (x * SUPER, y * SUPER), placement.degrees, placement.name,
+                        parent=placement.parent, bound=bound)
 
 
 def _limb(d, length: float, w0: float, w1: float, fill: RGBA, ink: float = 1.7) -> None:
@@ -1173,9 +1176,9 @@ def _draw_variant(
     turn = J.body_rot
     lean = J.lean
 
-    def put(key, paint, at: Point, name: str, degrees: float = 0.0) -> None:
+    def put(key, paint, at: Point, name: str, degrees: float = 0.0, *, parent: str | None = None) -> None:
         """A piece at ``at`` in the frame of the body, turned with the body."""
-        _put(img, key, paint, J.world(at), name, degrees + turn)
+        _put(img, key, paint, PartPlacement(name, J.world(at), degrees + turn, parent))
 
     along = rotate_point((1.0, 0.0), J.weapon)
 
@@ -1247,27 +1250,33 @@ def _draw_variant(
         ("left", J.left_shoulder, J.left_elbow, J.left_hand),
         ("right", J.right_shoulder, J.right_elbow, J.right_hand),
     ):
-        put(("upper", slug), lambda d: _paint_upper_arm(d, spec), shoulder, f"{side}_upper_arm", direction_degrees(shoulder, elbow))
-        put(("fore", slug), lambda d: _paint_forearm(d, spec), elbow, f"{side}_forearm", direction_degrees(elbow, hand))
+        upper = f"{side}_upper_arm"
+        put(("upper", slug), lambda d: _paint_upper_arm(d, spec), shoulder, upper,
+            direction_degrees(shoulder, elbow), parent="torso")
+        put(("fore", slug), lambda d: _paint_forearm(d, spec), elbow, f"{side}_forearm",
+            direction_degrees(elbow, hand), parent=upper)
     if spec.mark == "pauldron":
-        put(("pauldron", slug), lambda d: _paint_pauldron(d, spec), J.right_shoulder, "pauldron", direction_degrees(J.right_shoulder, J.right_elbow))
+        put(("pauldron", slug), lambda d: _paint_pauldron(d, spec), J.right_shoulder, "pauldron",
+            direction_degrees(J.right_shoulder, J.right_elbow), parent="right_upper_arm")
 
     # the cleaver: in her lead hand, or out of it on its way to the deck
     cleaver = ("cleaver", slug)
     if spec.blade == "none":
         pass
     elif pose.loose_weapon is None:
-        put(cleaver, lambda d: _paint_cleaver(d, spec), J.right_hand, "cleaver", J.weapon)
+        put(cleaver, lambda d: _paint_cleaver(d, spec), J.right_hand, "cleaver", J.weapon, parent="right_hand")
     else:
         at, degrees = pose.loose_weapon
         work = (J.stance[0] + at[0], J.stance[1] + at[1])
-        _put(img, cleaver, lambda d: _paint_cleaver(d, spec), work, "cleaver", degrees)
+        _put(img, cleaver, lambda d: _paint_cleaver(d, spec), PartPlacement("cleaver", work, degrees), bound=True)
     # The hands. The track `right_hand` is what the game reads to draw an item
     # she holds: the item is where this part is, and it turns as this part is
     # turned. So the lead hand is turned as the haft is (`J.weapon`), from the
     # rest the game states, and not as her forearm is.
-    put(("fist", slug), lambda d: _paint_fist(d, spec), J.left_hand, "left_hand", direction_degrees(J.left_elbow, J.left_hand))
-    put(("fist", slug), lambda d: _paint_fist(d, spec), J.right_hand, "right_hand", J.weapon + ITEM_REST_ANGLE)
+    put(("fist", slug), lambda d: _paint_fist(d, spec), J.left_hand, "left_hand",
+        direction_degrees(J.left_elbow, J.left_hand), parent="left_forearm")
+    put(("fist", slug), lambda d: _paint_fist(d, spec), J.right_hand, "right_hand",
+        J.weapon + ITEM_REST_ANGLE, parent="right_forearm")
 
     if pose.chips:
         # bits of the deck, where the belly of the blade went in
