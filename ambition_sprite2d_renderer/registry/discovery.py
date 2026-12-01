@@ -353,10 +353,13 @@ class Target:
         self.canonical_stem(look)
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
-        if look is not None:
-            return Path(self._render_canonical_fn(out_dir, **opts))
-        if self.kind == "module":
-            return self._render_canonical_module(out_dir, **opts)
+        if look is not None or self.kind == "module":
+            from ..authoring.sheet_build import canonical_render_only
+
+            with canonical_render_only():
+                if look is not None:
+                    return Path(self._render_canonical_fn(out_dir, **opts))
+                return self._render_canonical_module(out_dir, **opts)
         return self._render_canonical_config(out_dir, **opts)
 
     def canonical_stem(self, look: str | None = None) -> str:
@@ -403,10 +406,7 @@ class Target:
             # the authoring code again. It cannot accidentally reuse a
             # canonical or gameplay raster left by render_sheet().
             with TemporaryDirectory(prefix=f"{self.name}-portrait-") as temp_dir:
-                from ..authoring.sheet_build import canonical_render_only
-
-                with canonical_render_only():
-                    canonical = self._render_canonical_module(Path(temp_dir), **opts)
+                canonical = self.render_canonical(Path(temp_dir), **opts)
                 return write_default_portrait_from_canonical(
                     self.name,
                     canonical,
@@ -472,8 +472,7 @@ class Target:
             if candidate.exists():
                 return candidate
 
-        # Fast path: a target-provided canonical hook. Otherwise run the full
-        # target authoring path and locate its canonical output.
+        # The sheet builder draws one frame when a target uses its normal render function.
         if self._render_canonical_fn is not None:
             return Path(self._render_canonical_fn(out_dir, **opts))
         self._render_fn(out_dir, **opts)
@@ -482,7 +481,7 @@ class Target:
                 return candidate
         expected = " or ".join(candidate.name for candidate in candidates)
         raise FileNotFoundError(
-            f"{self.category}/{self.name}: full render completed but {expected} "
+            f"{self.category}/{self.name}: render completed but {expected} "
             "is missing — add a `render_canonical` or `render_portraits` hook "
             "for this authoring family."
         )

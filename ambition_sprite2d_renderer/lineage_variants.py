@@ -78,11 +78,9 @@ def render(key: str, row: dict, out: Path) -> dict:
 
 def _canonical_image(target, out: Path, *, look: str | None = None) -> Path:
     from .authoring.canonical import draw_canonical_of
-    from .authoring.sheet_build import canonical_render_only
 
     options = {} if look is None else {'look': look}
-    with canonical_render_only():
-        return draw_canonical_of(target, out, **options)
+    return draw_canonical_of(target, out, **options)
 
 
 def _install_still(source: Path, destination: Path) -> tuple[Path, str]:

@@ -463,12 +463,9 @@ def test_portrait_gallery_discovers_nested_products(tmp_path):
     assert Image.open(out).getchannel("A").getbbox() is not None
 
 
-def test_sheet_build_canonical_mode_draws_only_one_fresh_frame(tmp_path):
+def test_module_canonical_fallback_draws_only_one_fresh_frame(tmp_path):
     from ambition_sprite2d_renderer.authoring.frame_source import CallableFrameSource
-    from ambition_sprite2d_renderer.authoring.sheet_build import (
-        canonical_render_only,
-        render_sheet,
-    )
+    from ambition_sprite2d_renderer.authoring.sheet_build import render_sheet
 
     calls: list[tuple[str, int, int]] = []
 
@@ -483,13 +480,18 @@ def test_sheet_build_canonical_mode_draws_only_one_fresh_frame(tmp_path):
         frame_size=(64, 80),
         auto_crop=False,
     )
-    with canonical_render_only():
-        outputs = render_sheet(source, tmp_path)
+    def render(out_dir, **opts):
+        return list(render_sheet(source, out_dir).values())
+
+    target = Target.from_module(
+        name=source.target, module_path=__name__, category="characters", render=render, sheet_files=(),
+    )
+    still = target.render_canonical(tmp_path)
 
     assert calls == [("idle", 1, 4)]
-    assert outputs["canonical"].exists()
-    assert outputs["canonical_transparent"].exists()
-    assert not outputs["spritesheet"].exists()
+    assert still.name == "family_member_canonical_transparent.png"
+    assert still.exists()
+    assert not (tmp_path / "family_member_spritesheet.png").exists()
 
 
 def test_sandbag_portrait_uses_its_procedural_authoring_path(tmp_path, monkeypatch):

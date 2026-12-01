@@ -20,7 +20,7 @@ interfaces below are descriptive, not new APIs to create on sight.
 | Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic and Clockwork use the same vector, key sampling, and canvas implementations. Card Shark and Loan Shark share shark anatomy and use the common screen-space math. The wildlife families share a scaled frame painter. The stage and historical cast use the shared two-bone solver. | Compare the Replicator canvas with the shared canvas on a real effect. |
 | Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark and Lampy Rider record the full graph from their paint. Roo uses the same placement for the watch, chain, tail, torso, and coat. The pirate family shares each evaluated skeleton between paint and its semantic body rig. | Compare how a second family authors secondary motion before sharing its pose model. Review the remaining pirate limb and weapon bindings when those tracks change. |
 | Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Roo's paint and floor support use the same coat and tail placements. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife gait samples use the same `Gait` API as the crawler. Aurochs, Hyena and Steppe Wolf use the stride, lift and pitch sampler in `creature_rig.step`. | Compare the planar gait and foot pitch contracts in the crawler and quadrupeds. Compare Roo's coat, tail, or watch motion with a second attached part before sharing its solver. |
-| Direct preview | Cactus Cat, Snake Eyes, Card Shark, Lampy Rider, Roo, and Pirate Raider have a single-frame canonical hook. Their direct frame render works with Pillow and the standard library. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Audit dependency and frame-count problems as actual authors encounter them. |
+| Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Audit targets that use a different sheet builder when a cold still draws a full clip or imports an unused backend. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
 | Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks select the same registered target and share its current rig and motion. Their recipes retain distinct reference commits. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
 
@@ -50,6 +50,12 @@ and Cave Bear use intermediate bends. The adapter blends the middle
 joint and keeps the same tip. The point solver returns the authored
 goal exactly when it is within reach. All 1,258 checked frames across
 34 targets match. The six deep-checked bundles match all 132 files.
+
+A cold registered still draws one frame for Stagehand, Critic, Mime,
+Asian Black Bear, Japanese Macaque, and Tanuki. The six images match
+the stills from the previous 37-frame path. Stagehand renders with
+Pillow and the standard library. The default and human admiral stills
+match the previous maintained review output.
 
 The shared bindings preserve all 376 checked Card Shark and Lampy Rider
 frames and their recorded placements. All 48 publication members match,

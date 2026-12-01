@@ -4,8 +4,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from ..yaml_io import safe_load
-
 DEFAULT_ANIMATIONS = [
     "idle",
     "walk",
@@ -195,6 +193,8 @@ class CharacterJob:
 
     @classmethod
     def load(cls, path: str | Path) -> "CharacterJob":
+        from ..yaml_io import safe_load
+
         with open(path, "r", encoding="utf8") as file:
             data = safe_load(file) or {}
         if not isinstance(data, dict):

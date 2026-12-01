@@ -50,6 +50,10 @@ row, count, _ = cactus_cat.ROWS[0]
 cactus_cat.render_frame(row, 1, count).save("/tmp/cactus-cat-pose.png")
 ```
 
+Use `Target.render_canonical` for the default review still. A module that
+uses `authoring.sheet_build` can use its normal render function. The
+sheet builder paints only the canonical sample for this request.
+
 ## Keep an alternate look
 
 Use `CANONICAL_LOOKS` in a target module to name its review looks. Pass
