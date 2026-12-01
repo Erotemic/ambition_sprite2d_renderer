@@ -7,7 +7,7 @@ Travel through the aperture and attachment to a surface are gameplay tasks.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 from pathlib import Path
 import sys
@@ -384,12 +384,16 @@ def view_frame(p,yaw):
         # local Y axis; the root rotation is still supplied by the actor.
         s=c.s; k=1-.90*p.collapse; ground=GROUND*s
         collapsed = []
-        for n, im, pv, at, ang, sy in c.ops:
+        for draw in c.ops:
             # Filter each compressed part before the supersample reduction.
             # Reducing it first loses the information needed for the thin
             # shape at the end of the collapse.
-            im, pv = squashed_sprite(im, pv, sy*k)
-            collapsed.append((n, im, pv, (at[0], round(ground+(at[1]-ground)*k)), ang*k, 1.0))
+            image, pivot = squashed_sprite(draw.image, draw.pivot, draw.scale_y * k)
+            x, y = draw.at
+            collapsed.append(replace(
+                draw, image=image, pivot=pivot, at=(x, round(ground + (y - ground) * k)),
+                degrees=draw.degrees * k, scale_y=1.0,
+            ))
         c.ops = collapsed
     return c.finish()
 

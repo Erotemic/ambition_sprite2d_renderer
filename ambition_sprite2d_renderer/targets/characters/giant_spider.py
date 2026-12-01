@@ -8,13 +8,12 @@ front views have independently authored body geometry and leg targets.
 from __future__ import annotations
 
 import math
-from contextlib import contextmanager
+import sys
 from pathlib import Path
 
 from PIL import Image
-import numpy as np
 
-from ...authoring.common_draw import Canvas
+from ...authoring.part_scene import PartScene
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, unit, perp, rotate_point as rot, frame_phase as phase, smooth_track as track,
 )
@@ -104,90 +103,12 @@ def _segment(c, a, b, ra, rb, color, light, edge):
         c.line([q, add(add(q, mul(n, -2.6)), mul(d, -2.0))], light, .85)
 
 
-class PartScene:
-    """Record reusable local rasters, in the same order as the preview paint.
-
-    Joint targets are calculated in world pixels. Segment length changes use
-    local-axis scaling; no full character image is ever used as a part.
-    """
-    _cache = {}
-    s = 3
-    # Enough space to draw an entire anatomical part about its local pivot.
+class SpiderScene(PartScene):
     local_size = (384, 280)
     center = (192, 100)
 
     def __init__(self):
-        self.ops = []
-        self.local = None
-        self.anchor = None
-        self.cached = False
-
-    @contextmanager
-    def part(self, name, anchor=(0.,0.), *, key=None, at=None,
-             degrees=0., scale_y=1.):
-        assert self.anchor is None, name
-        self.anchor = anchor
-        cache = self._cache.get(key) if key is not None else None
-        self.cached = cache is not None
-        self.local = None if self.cached else Canvas(self.local_size, self.s)
-        try:
-            yield
-            if cache is None:
-                im = self.local.image
-                bbox = im.getbbox()
-                if bbox is None:
-                    return
-                x0,y0,x1,y1 = bbox
-                assert x0>0 and y0>0 and x1<im.width and y1<im.height, name
-                x0 = (x0-6)//self.s*self.s
-                y0 = (y0-6)//self.s*self.s
-                x1 = math.ceil((x1+6)/self.s)*self.s
-                y1 = math.ceil((y1+6)/self.s)*self.s
-                pivot = (self.center[0]*self.s-x0, self.center[1]*self.s-y0)
-                cache = (im.crop((x0,y0,x1,y1)),pivot)
-                if key is not None:
-                    self._cache[key] = cache
-            dest = tuple(round(v)*self.s for v in (anchor if at is None else at))
-            self.ops.append((name,*cache,dest,degrees,scale_y))
-        finally:
-            self.local = self.anchor = None
-            self.cached = False
-
-    def _pt(self, p):
-        return (p[0]-self.anchor[0]+self.center[0],
-                p[1]-self.anchor[1]+self.center[1])
-
-    def poly(self, pts, color, edge=INK, w=1.8):
-        if not self.cached:
-            self.local.poly([self._pt(v) for v in pts], color, edge, w)
-
-    def line(self, pts, color, w=1.5):
-        if not self.cached:
-            self.local.line([self._pt(v) for v in pts], color, w)
-
-    def oval(self, p, rx, ry, fill, edge=INK, w=1.5, angle=0):
-        if not self.cached:
-            self.local.oval(self._pt(p),rx,ry,fill,edge,w,angle)
-
-    def disk(self, p, r, fill, edge=INK, w=1.5):
-        self.oval(p,r,r,fill,edge,w)
-
-    def finish(self, ground_lock=False):
-        frame = Image.new('RGBA', tuple(v*self.s for v in FRAME_SIZE))
-        dy = 0
-        if ground_lock:
-            bottom = -math.inf
-            for _,im,pivot,at,deg,sy in self.ops:
-                yy,xx = np.nonzero(np.asarray(im.getchannel('A'))>=32)
-                if len(yy):
-                    r = math.radians(deg)
-                    support = (xx-pivot[0])*math.sin(r)+(yy-pivot[1])*sy*math.cos(r)
-                    bottom = max(bottom, at[1]+float(support.max())+1)
-            dy = round((GROUND+1)*self.s-bottom)
-        for name,im,pivot,at,deg,sy in self.ops:
-            rigdoc.blit_rotated(frame,im,pivot,(at[0],at[1]+dy),deg,
-                                part_name=name,scale_y=sy)
-        return rigdoc.downsampled_canvas(frame,FRAME_SIZE,Image.Resampling.LANCZOS)
+        super().__init__(sys.modules[__name__])
 
 
 def _leg_segment(scene, name, a, b, role, near):
@@ -273,7 +194,7 @@ def _render_side_frame(anim, i, n):
         recoil = .65*math.sin(math.pi*min(1,t*2.6)) if anim=='death' else 0
         gape = track(t, [(0,.7),(.28,1),(.65,.4),(1,.05)]) if anim=='death' else .05
         bob = 0
-    c = PartScene()
+    c = SpiderScene()
     origin = (SIDE_PAD + 134 - 8*rear - 8*load + 13*strike - 7*recoil,
               123 + bob + 19*curl - 5*rear - 4*load)
     pitch = -18*rear - 5*load + 8*strike + 4*landing - 9*recoil + 10*curl
@@ -420,7 +341,7 @@ def _render_side_frame(anim, i, n):
 
 def _front_frame():
     """Head-on elevated view. Eight separately projected articulated legs."""
-    c=PartScene()
+    c=SpiderScene()
     cx=(BODY_BOX[0]+BODY_BOX[2]-1)/2
     def P(x,y): return (cx+x,y)
     def pts(seq,s=1): return [P(s*x,y) for x,y in seq]
@@ -498,7 +419,7 @@ def _quarter_frame():
     Eight distinct leg paths are projected onto the ground plane; these
     are authored joint targets, not a warp of either adjacent view.
     """
-    c = PartScene()
+    c = SpiderScene()
     cx = (BODY_BOX[0]+BODY_BOX[2]-1)/2
     def P(x,y): return (cx+x,y)
     def shape(seq,col,edge=INK,w=1.9): _shape(c,[P(*p) for p in seq],col,edge,w)

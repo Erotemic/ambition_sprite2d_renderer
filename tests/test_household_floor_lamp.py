@@ -30,7 +30,7 @@ def test_floor_lamp_attachments_and_frame(yaw, monkeypatch):
     assert l > 2 and t > 2 and r < image.width-2 and b < image.height-2
     monkeypatch.setattr(f.PartScene, 'finish', lambda self, **kw: self.ops)
     ops = f.prop_frame(yaw)
-    tracks = {name: tuple(v/f.PartScene.s for v in at) for name,_,_,at,_,_ in ops}
+    tracks = {op.name: tuple(v / f.PartScene.s for v in op.at) for op in ops}
     assert set(tracks) == {'cord','plug','base','stem','chain','shade'}
     P = f.projection(yaw)
     for name,socket in [('cord',f.BASE_SOCKET),('chain',f.CHAIN_SOCKET),('shade',f.SHADE_SOCKET)]:

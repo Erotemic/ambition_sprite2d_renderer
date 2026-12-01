@@ -3,13 +3,11 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from contextlib import contextmanager
+import sys
 from pathlib import Path
 
-from PIL import Image
-import numpy as np
 
-from ...authoring.common_draw import Canvas
+from ...authoring.part_scene import PartScene
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, unit, perp, rotate_point as rot, frame_phase as phase, smooth_track as track,
 )
@@ -80,75 +78,18 @@ def path(start, *segs):
     return out
 
 
-class PartScene:
-    """Local rasters and the ordered placements the runtime draws."""
-    _cache = {}
+class GargoyleScene(PartScene):
+    local_size = FRAME_SIZE
+    center = (210., 154.)
 
     def __init__(self):
-        self.s = 3
-        self.ops = []
-        self.local = None
-        self.anchor = None
-        self.center = (210.,154.)
-        self.cached = False
+        super().__init__(sys.modules[__name__])
 
-    @contextmanager
-    def part(self, name, anchor=(CX, GROUND-90), *, key=None,
-             at=None, degrees=0.):
-        assert self.anchor is None, name
-        self.anchor = anchor
-        cached = self._cache.get(key) if key is not None else None
-        self.cached = cached is not None
-        self.local = None if self.cached else Canvas(FRAME_SIZE,self.s)
-        try:
-            yield
-            if cached is None:
-                im=self.local.image
-                bbox=im.getbbox()
-                if bbox is None:return
-                x0,y0,x1,y1=bbox
-                assert x0>0 and y0>0 and x1<im.width and y1<im.height, name
-                x0=max(0,(x0-6)//self.s*self.s);y0=max(0,(y0-6)//self.s*self.s)
-                x1=min(im.width,math.ceil((x1+6)/self.s)*self.s)
-                y1=min(im.height,math.ceil((y1+6)/self.s)*self.s)
-                pivot=(self.center[0]*self.s-x0,self.center[1]*self.s-y0)
-                cached=(im.crop((x0,y0,x1,y1)),pivot)
-                if key is not None:self._cache[key]=cached
-            # Whole logical-pixel anchors keep a shared texel grid. The
-            # orientation is continuous and stored in the part draw.
-            dest=tuple(round(v)*self.s for v in (anchor if at is None else at))
-            self.ops.append((name,*cached,dest,degrees))
-        finally:
-            self.local=self.anchor=None
-            self.cached=False
+    def part(self, name, anchor=(CX, GROUND - 90), **options):
+        return super().part(name, anchor, **options)
 
-    def _pts(self,pts):
-        ax,ay=self.anchor;cx,cy=self.center
-        return [(round(x-ax+cx,5),round(y-ay+cy,5)) for x,y in pts]
-
-    def poly(self,pts,fill,edge,width):
-        if not self.cached:self.local.poly(self._pts(pts),fill,edge,width)
-
-    def line(self,pts,fill,width):
-        if not self.cached:self.local.line(self._pts(pts),fill,width)
-
-    def finish(self, ground_lock=False):
-        frame=Image.new('RGBA',tuple(v*self.s for v in FRAME_SIZE))
-        dy=0
-        if ground_lock:
-            # Measure the support of the transformed parts, not the frame.
-            # The tail, chest and folded limbs can all touch the ground.
-            bottom=-math.inf
-            for name,im,pivot,at,deg in self.ops:
-                yy,xx=np.nonzero(np.asarray(im.getchannel('A'))>=32)
-                if not len(yy):continue
-                r=math.radians(deg)
-                support=(xx-pivot[0])*math.sin(r)+(yy-pivot[1])*math.cos(r)
-                bottom=max(bottom,at[1]+float(support.max())+1)
-            dy=round((GROUND+1)*self.s-bottom)
-        for name,im,pivot,at,deg in self.ops:
-            rigdoc.blit_rotated(frame,im,pivot,(at[0],at[1]+dy),deg,part_name=name)
-        return rigdoc.downsampled_canvas(frame,FRAME_SIZE,Image.Resampling.LANCZOS)
+    def _pt(self, p):
+        return tuple(round(value, 5) for value in super()._pt(p))
 
 
 class Pen:
@@ -388,7 +329,7 @@ def stone_segment(scene, name, a, b, widths, far):
 
 def side_frame(anim,i,n):
     q=pose(anim,i,n); p,d=q.cycle,q.death
-    c=PartScene()
+    c=GargoyleScene()
     pen=Pen(c,lambda x,y:(CX+x,GROUND+y))
     # The torso moves independently of the foot plants. Its long quadrupedal
     # silhouette and head carried out in front distinguish it from the imps.
@@ -570,7 +511,7 @@ def side_frame(anim,i,n):
 
 def front_frame():
     """Independent frontal view of the low quadruped, not a side-view warp."""
-    c=PartScene(); pen=Pen(c,lambda x,y:(CX+x,GROUND+y))
+    c=GargoyleScene(); pen=Pen(c,lambda x,y:(CX+x,GROUND+y))
     # Tail and hindquarters recessed behind the chest and near forepaws.
     with c.part('front_tail'):
         tail=path((-18,-61),((-45,-42),(-93,-44),(-103,-59)),((-110,-72),(-99,-85),(-89,-81)))
@@ -642,7 +583,7 @@ def quarter_frame():
     by depth, and the far wing and limbs are occluded by the chest. No
     deformation of the profile raster is involved.
     """
-    c=PartScene(); pen=Pen(c,lambda x,y:(CX+x,GROUND+y))
+    c=GargoyleScene(); pen=Pen(c,lambda x,y:(CX+x,GROUND+y))
     with c.part('quarter_tail'):
         tail=path((-62,-66),((-89,-54),(-124,-55),(-134,-73)),
                   ((-143,-89),(-129,-101),(-117,-91)))

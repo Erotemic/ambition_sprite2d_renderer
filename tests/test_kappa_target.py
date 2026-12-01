@@ -108,7 +108,8 @@ def test_beak_projects_from_the_skull():
         c=PartScene(k)
         with c.part('bill'):
             k.beak(c,yaw)
-        _,im,pivot,*_=c.ops[0]
+        draw = c.ops[0]
+        im, pivot = draw.image, draw.pivot
         box=im.getbbox()
         return tuple((v-pivot[i%2])/c.s for i,v in enumerate(box))
     front=bounds(0);quarter=bounds(45);side=bounds(90);left=bounds(-90)

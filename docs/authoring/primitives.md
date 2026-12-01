@@ -201,6 +201,13 @@ child. Publication reads the parent names from the paint record.
 Keep each track name and parent the same in all poses where the track
 is visible. Paint the parent in every frame that shows the child.
 
+After paint, use the named fields of `SceneDraw` for each entry in
+`scene.ops`. These placements use supersampled canvas pixels. Use
+`align_ground` to move the whole pose to a floor edge. It keeps each
+attachment and returns the new top in frame pixels. When you reshape a
+raster, keep its track and parent. If an effect releases separate
+fragments, give them their own track names and clear their bindings.
+
 Use `part_hierarchy.PartPlacement` when the painter uses the local
 `draw.part` scopes, as the pirate family does. Build a placement from
 an evaluated joint. Use its `attach` method for each child. Open a

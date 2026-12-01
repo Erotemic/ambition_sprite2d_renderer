@@ -7,8 +7,7 @@ from ambition_sprite2d_renderer.targets.props.household_appliances import TARGET
 
 
 def tracks(ops):
-    return {name:(tuple(v/PartScene.s for v in at),angle,sy)
-            for name,_im,_pivot,at,angle,sy in ops}
+    return {op.name: (tuple(v / PartScene.s for v in op.at), op.degrees, op.scale_y) for op in ops}
 
 
 def delta(a,b):return tuple(x-y for x,y in zip(a,b))
@@ -49,7 +48,8 @@ def test_flash_attached_and_directional(monkeypatch,v,yaw):
     ops=b.view_frame(v,b.FIRE,.45,yaw);t=tracks(ops)
     sign=1 if yaw<90 else -1
     assert 20<sign*(t['flash'][0][0]-t['shade'][0][0])<26
-    _,img,pivot,_,_,_=next(op for op in ops if op[0]=='flash')
+    flash = next(op for op in ops if op.name == 'flash')
+    img, pivot = flash.image, flash.pivot
     l,_,r,_=img.getchannel('A').getbbox()
     assert (r-pivot[0] if sign>0 else pivot[0]-l)>b.FLASH_REACH*b.PartScene.s*.85
     assert 'flash' not in tracks(b.view_frame(v,b.READY,.3,yaw))

@@ -15,8 +15,7 @@ def tracks(monkeypatch):
 
     def get(row, index):
         ops = toaster._render_frame(row, index, counts[row])
-        return {name: (at[0]/PartScene.s, at[1]/PartScene.s)
-                for name, _im, _pivot, at, _deg, _sy in ops}
+        return {op.name: tuple(v / PartScene.s for v in op.at) for op in ops}
 
     return get, counts
 

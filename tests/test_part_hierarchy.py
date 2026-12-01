@@ -102,6 +102,27 @@ def test_atlas_optimization_preserves_joint_identity_and_basis():
     assert changed.clips['idle'][1][1][2].rotation == f.clips['idle'][1][1][2].rotation
 
 
+def test_ground_alignment_preserves_the_recorded_attachment():
+    settings = SimpleNamespace(TARGET_NAME="grounded_scene", FRAME_SIZE=(64, 64))
+    scene = PartScene(settings)
+    scene.bind("body", (28, 24), degrees=90)
+    scene.attach("pack", "body", offset=(8, -12), degrees=-20)
+    for name in ("pack", "body"):
+        with scene.part(name):
+            scene.disk((0, 0), 4, "blue", None)
+
+    top, bottom = scene.visible_y_bounds()
+    delta = round(60 * scene.s - (bottom + 1))
+    assert delta > 0
+    assert scene.align_ground(60) == (top + delta) / scene.s
+
+    with recorded_paint(paint=False) as record:
+        frame = scene.finish()
+    pack, body = record.ops_for(frame)
+    assert (pack.name, pack.parent, body.name) == ("pack", "body", "body")
+    assert (pack.world[0] - body.world[0], pack.world[1] - body.world[1]) == (12, 8)
+
+
 def test_cactus_tail_phase_changes_tail_without_moving_body():
     from ambition_sprite2d_renderer.targets.characters import cactus_cat
 

@@ -9,8 +9,7 @@ from ambition_sprite2d_renderer.targets.props.household_appliances import TARGET
 
 
 def tracks(ops):
-    return {name:(tuple(v/PartScene.s for v in at),angle,sy)
-            for name,_im,_pivot,at,angle,sy in ops}
+    return {op.name: (tuple(v / PartScene.s for v in op.at), op.degrees, op.scale_y) for op in ops}
 
 
 def delta(a,b):return tuple(x-y for x,y in zip(a,b))
@@ -58,7 +57,8 @@ def test_needle_thrust_tracks_its_thread(monkeypatch,yaw):
     assert 86<sign*(tip[0]-origin[0])<94
     assert abs(tip[1]-eye[1])<.01
     ops=b.view_frame(b.JAB,.5,yaw)
-    _,im,pivot,root,_,_=next(op for op in ops if op[0]=='thread')
+    thread = next(op for op in ops if op.name == 'thread')
+    im, pivot, root = thread.image, thread.pivot, thread.at
     # Thread pixels actually reach the needle eye in its local raster.
     sx=round(eye[0]*PartScene.s-root[0]+pivot[0]);sy=round(eye[1]*PartScene.s-root[1]+pivot[1])
     assert im.crop((sx-5,sy-5,sx+6,sy+6)).getchannel('A').getbbox()

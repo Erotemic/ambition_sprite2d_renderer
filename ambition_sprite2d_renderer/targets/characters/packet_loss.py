@@ -11,9 +11,6 @@ from dataclasses import dataclass
 import math
 from pathlib import Path
 import sys
-import zlib
-
-from PIL import Image
 
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
@@ -25,6 +22,7 @@ from ...authoring.rig import (
 )
 from ...authoring.part_scene import PartScene
 from . import _art_cast_kit as K
+from ._bug_parts import dissolve_parts as _dissolve_parts
 
 TARGET_NAME = 'packet_loss'
 FRAME_SIZE = (176, 144)
@@ -269,33 +267,13 @@ def draw_packets(c,p,yaw):
             c.poly([(-1.8,-1.8),(.4,-1.8),(.4,.4),(-1.8,.4)],WHITE,None)
 
 
-def dissolve_parts(c,t):
-    """Remove stable local pixel blocks before the recorded part blits.
+def dissolve_parts(c, t):
+    def delay(name):
+        if name.startswith('wing'):
+            return 0.
+        return .10 if name.startswith(('abdomen', 'leg')) else .20
 
-    Wing and abdomen fragments disappear before the core. All pixels drop
-    within the reserved frame margin. No full-frame postprocessing.
-    """
-    if t<.12:return
-    if t>=.99:c.ops=[];return
-    out=[];s=c.s; tile=3*s; pad=4*s
-    for name,im,pivot,at,ang,sy in c.ops:
-        delay=0. if name.startswith('wing') else .10 if name.startswith(('abdomen','leg')) else .20
-        u=smooth((t-.12-delay)/(.91-.12-delay))
-        if u>=.995:continue
-        if u<=0:
-            out.append(('fragment_'+name,im,pivot,at,ang,sy));continue
-        seed=zlib.crc32(name.encode());dst=Image.new('RGBA',(im.width+2*pad,im.height+2*pad))
-        for y in range(0,im.height,tile):
-            for x in range(0,im.width,tile):
-                rank=((seed+73*(x//tile)+157*(y//tile)+19*(x//tile)*(y//tile))%997)/997
-                if rank<u:continue
-                patch=im.crop((x,y,min(x+tile,im.width),min(y+tile,im.height)))
-                if patch.getchannel('A').getbbox() is None:continue
-                dx=round(u*pad*((seed+x*31+y*17)%5-2)/2)
-                dst.alpha_composite(patch,(x+pad+dx,y+pad))
-        if dst.getchannel('A').getbbox() is not None:
-            out.append(('fragment_'+name,dst,(pivot[0]+pad,pivot[1]+pad),(at[0],at[1]+round(8*s*u*u)),ang,sy))
-    c.ops=out
+    _dissolve_parts(c, t, delay, end=.91, fall=8., pad_px=4)
 
 
 def view_frame(p,yaw):

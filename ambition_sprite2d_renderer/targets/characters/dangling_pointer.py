@@ -16,9 +16,6 @@ from dataclasses import dataclass
 import math
 from pathlib import Path
 import sys
-import zlib
-
-from PIL import Image
 
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
@@ -30,6 +27,7 @@ from ...authoring.rig import (
 )
 from ...authoring.part_scene import PartScene
 from . import _art_cast_kit as K
+from ._bug_parts import dissolve_parts as _dissolve_parts
 
 TARGET_NAME = 'dangling_pointer'
 FRAME_SIZE = (208, 154)
@@ -292,39 +290,13 @@ def marker(c,p,yaw):
                 c.poly([(6,-13),(10,-13),(10,-9),(6,-9)],WHITE,None)
 
 
-def dissolve_parts(c,t):
-    """Staggered local pixel breakup, still recorded as normal part blits.
+def dissolve_parts(c, t):
+    def delay(name):
+        if name.startswith(('tail', 'pointer')):
+            return 0.
+        return .12 if name.startswith(('leg', 'claw')) else .20
 
-    The part-local sprites carry their own tile masks. Only the death rows
-    use the distinct fragment tracks; live attachment hierarchy is unchanged.
-    One draw per anatomical piece bounds the runtime cost.
-    """
-    if t<.14:return
-    if t>=.99:c.ops=[];return
-    out=[]; s=c.s; tile=3*s; pad=4*s
-    for name,im,pivot,at,ang,sy in c.ops:
-        seed=zlib.crc32(name.encode())
-        # Tail and stinger deallocate first, the armored core last.
-        delay=.0 if name.startswith(('tail','pointer')) else .12 if name.startswith(('leg','claw')) else .20
-        u=smooth((t-.14-delay)/(.83-.14-delay))
-        if u>=.995:continue
-        if u<=0:
-            out.append(('fragment_'+name,im,pivot,at,ang,sy));continue
-        dst=Image.new('RGBA',(im.width+2*pad,im.height+2*pad))
-        for y in range(0,im.height,tile):
-            for x in range(0,im.width,tile):
-                value=((seed+73*(x//tile)+157*(y//tile)+19*(x//tile)*(y//tile))%997)/997
-                if value<u:continue
-                patch=im.crop((x,y,min(x+tile,im.width),min(y+tile,im.height)))
-                if patch.getchannel('A').getbbox() is None:continue
-                drift=round(u*pad*((seed+x*31+y*17)%5-2)/2)
-                dst.alpha_composite(patch,(x+pad+drift,y+pad))
-        if dst.getchannel('A').getbbox() is None:continue
-        # Drop each plate or appendage fragment as a whole in screen-down
-        # direction; no detached FX beyond the reserved lower frame margin.
-        drift_y=round(6*s*u*u); drift_x=round(s*u*((seed%5)-2))
-        out.append(('fragment_'+name,dst,(pivot[0]+pad,pivot[1]+pad),(at[0]+drift_x,at[1]+drift_y),ang,sy))
-    c.ops=out
+    _dissolve_parts(c, t, delay, start=.14, end=.83, fall=6., pad_px=4, scatter=1.)
 
 
 def view_frame(p,yaw):

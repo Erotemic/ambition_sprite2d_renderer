@@ -9,8 +9,7 @@ from ambition_sprite2d_renderer.targets.props.household_appliances import TARGET
 
 
 def tracks(ops):
-    return {name: (tuple(a/PartScene.s for a in at), angle, sy)
-            for name, _im, _pivot, at, angle, sy in ops}
+    return {op.name: (tuple(v / PartScene.s for v in op.at), op.degrees, op.scale_y) for op in ops}
 
 
 def delta(a,b):return tuple(x-y for x,y in zip(a,b))

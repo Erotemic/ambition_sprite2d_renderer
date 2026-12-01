@@ -5,8 +5,6 @@ are local to each pivot. A yaw pose changes anatomical landmarks and art,
 not a transform of a complete sprite. Palettes do not depend on depth.
 """
 from __future__ import annotations
-import math
-import numpy as np
 from pathlib import Path
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, rotate_point as rot, smooth_track as track, frame_phase as phase,
@@ -85,17 +83,8 @@ def hand(c,name,p,skin,light,angle,grasp=True,scale=1.):
 
 def finish(c,ground,collapse=0.):
     """Align a fallen rig with the standing ground anchor, without flattening it."""
-    if collapse>.01:
-        bottom=-math.inf
-        for _,im,pivot,at,deg,sy in c.ops:
-            yy,xx=np.nonzero(np.asarray(im.getchannel('A'))>=32)
-            if len(yy):
-                r=math.radians(deg)
-                support=(xx-pivot[0])*math.sin(r)+(yy-pivot[1])*sy*math.cos(r)
-                bottom=max(bottom,at[1]+float(support.max())+1)
-        if math.isfinite(bottom):
-            dy=round((ground*c.s-bottom)*min(1,collapse*2))
-            c.ops=[(name,im,pivot,(at[0],at[1]+dy),deg,sy) for name,im,pivot,at,deg,sy in c.ops]
+    if collapse > .01:
+        c.align_ground(ground, weight=min(1, collapse * 2))
     return c.finish()
 
 

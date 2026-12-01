@@ -395,7 +395,7 @@ class EquineArt:
                 for x in (-6,0,7):c.line([(0,-3),(x,7)],self.p.FIN,1.1)
 
 
-    def flame(self, c, name, at, angle, kind, step, strength, flip=False):
+    def flame(self, c, parent, at, angle, kind, step, strength, flip=False):
         """Draw a reusable, animated flame with its root at the attachment."""
         level = min(4, max(1, math.ceil(strength * 4)))
         size = {'crest': .64, 'mane': .90, 'tail': .90,
@@ -403,8 +403,8 @@ class EquineArt:
         size *= .34 + .66 * level / 4
         sway = math.sin(math.tau * step / 6) * 6
         colors = FIRE_COLORS[self.TARGET_NAME]
-        with c.part(name, key=('equine_fire', kind, step, level, flip),
-                    at=at, degrees=angle):
+        with c.part('fire_' + parent, key=('equine_fire', kind, step, level, flip),
+                    at=at, degrees=angle, parent=parent):
             # Curved tongues share a root. The flame grows away from the body.
             # The nested hot core has the same base and a shorter reach.
             for scale, color in zip((1., .79, .54, .29), colors):
@@ -433,7 +433,8 @@ class EquineArt:
             return
         anatomy = list(c.ops)
         effects = {}
-        for name, _, _, dest, degrees, _ in anatomy:
+        for body in anatomy:
+            name, dest, degrees = body.name, body.at, body.degrees
             flip = False
             angle = degrees * .35
             if name.startswith('mane_'):
@@ -470,10 +471,10 @@ class EquineArt:
                 continue
             at = add(tuple(v / c.s for v in dest), rot(local, degrees))
             step = (int(t * 12 + 1e-7) + sum(map(ord, name))) % 6
-            self.flame(c, 'fire_' + name, at, angle, kind, step, strength, flip)
+            self.flame(c, name, at, angle, kind, step, strength, flip)
             effects[name] = c.ops.pop()
         c.ops[:] = [op for body in anatomy
-                    for op in ([effects[body[0]], body] if body[0] in effects else [body])]
+                    for op in ([effects[body.name], body] if body.name in effects else [body])]
 
     def pose(self,anim,i,n,view='side',force_fire=False):
         t=phase(i,n,anim in LOOPS); w=math.tau*t
@@ -607,14 +608,6 @@ class EquineArt:
                 if name in ('tail_mid','tail_fluke') or name.endswith(('_paddle','_fetlock_fin')):
                     parents.pop(name)
         if not self.unicorn: parents.pop('horn')
-        fire_parents = ('head','tail_root','tail_mid','tail_tip','tail_fluke','horn',
-                        'mane_0','mane_1','mane_2')
-        for name in fire_parents:
-            if name in parents and not (self.aquatic and name=='tail_tip'):
-                parents['fire_'+name] = name
-        for name in tuple(parents):
-            if name.endswith('_hoof'):
-                parents['fire_'+name] = name
         out=build_sheet(target=self.TARGET_NAME,rows=self.ROWS,render_fn=self.render_frame,out_dir=out_dir,
             frame_size=self.FRAME_SIZE,auto_crop=False,actor_metadata=self.ACTOR_METADATA,
             body_metrics_fn=lambda w,h:body_metrics_for_box(self.BODY_BOX,w,h),

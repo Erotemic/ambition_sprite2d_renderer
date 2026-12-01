@@ -8,7 +8,7 @@ from ambition_sprite2d_renderer.targets.props.household_appliances import TARGET
 
 
 def tracks(ops):
-    return {name: tuple(v / PartScene.s for v in at) for name, _, _, at, _, _ in ops}
+    return {op.name: tuple(v / PartScene.s for v in op.at) for op in ops}
 
 
 @pytest.mark.parametrize('yaw', b.TURN_YAWS)

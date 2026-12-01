@@ -29,10 +29,11 @@ from typing import Any, Dict, Optional, Tuple
 #: an eighth of full opacity is above it and below any paint that is meant to
 #: be seen.
 VISIBLE_ALPHA = 32
+_VISIBLE_ALPHA_TABLE = (0,) * VISIBLE_ALPHA + (255,) * (256 - VISIBLE_ALPHA)
 
 
 def _visible_mask(frame):
-    return frame.getchannel("A").point(lambda a: 255 if a >= VISIBLE_ALPHA else 0)
+    return frame.getchannel("A").point(_VISIBLE_ALPHA_TABLE)
 
 
 def visible_bbox(frame) -> Optional[Tuple[int, int, int, int]]:
@@ -47,11 +48,11 @@ def visible_bbox(frame) -> Optional[Tuple[int, int, int, int]]:
     return _visible_mask(frame).getbbox()
 
 
-def transformed_visible_bottom(frame, pivot, degrees, scale_y=1.0) -> float | None:
-    """Find the lowest visible pixel after scaling and turning about the pivot.
+def transformed_visible_y_bounds(frame, pivot, degrees, scale_y=1.0) -> tuple[float, float] | None:
+    """Find the top and bottom visible pixels after scaling and rotation.
 
-    Use clockwise degrees in screen coordinates. Return the y offset from
-    the pivot of that pixel. Return None for an empty visible mask.
+    Use clockwise degrees in screen coordinates. Return inclusive y offsets
+    from the pivot, or None for an empty visible mask.
     """
     mask = _visible_mask(frame)
     bounds = mask.getbbox()
@@ -61,17 +62,24 @@ def transformed_visible_bottom(frame, pivot, degrees, scale_y=1.0) -> float | No
     angle = math.radians(degrees)
     sine, cosine = math.sin(angle), math.cos(angle)
     if sine == 0:
-        row = bottom - 1 if scale_y * cosine >= 0 else top
-        return (row - pivot[1]) * scale_y * cosine
+        first = (top - pivot[1]) * scale_y * cosine
+        last = (bottom - 1 - pivot[1]) * scale_y * cosine
+        return min(first, last), max(first, last)
 
-    extent = -math.inf
+    pixels = mask.tobytes()
+    width = mask.width
+    minimum, maximum = math.inf, -math.inf
     for row in range(top, bottom):
-        span = mask.crop((left, row, right, row + 1)).getbbox()
-        if span is not None:
-            column = left + (span[2] - 1 if sine > 0 else span[0])
-            offset = (column - pivot[0]) * sine + (row - pivot[1]) * scale_y * cosine
-            extent = max(extent, offset)
-    return extent
+        start = row * width
+        first = pixels.find(b"\xff", start + left, start + right)
+        if first >= 0:
+            last = pixels.rfind(b"\xff", first, start + right)
+            height = (row - pivot[1]) * scale_y * cosine
+            a = (first - start - pivot[0]) * sine + height
+            b = (last - start - pivot[0]) * sine + height
+            minimum = min(minimum, a, b)
+            maximum = max(maximum, a, b)
+    return minimum, maximum
 
 
 def union_visible_bbox(frames) -> Optional[Tuple[int, int, int, int]]:

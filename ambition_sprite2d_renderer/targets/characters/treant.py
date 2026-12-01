@@ -11,7 +11,6 @@ from functools import partial
 from dataclasses import dataclass
 from pathlib import Path
 
-import numpy as np
 
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, rotate_point as rot, frame_phase as phase, smooth_track as track,
@@ -538,21 +537,6 @@ def draw_attack_branch(c,name,points,s):
     foliage(c,name+'_shoot',at,math.degrees(math.atan2(dy,dx))*.35,s,8 if name.startswith('near') else 9,True)
 
 
-def ground_collapse(c):
-    # Keep the fallen roots and crown on the same ground plane. Apply the
-    # correction to the recorded parts, so the atlas replay matches.
-    bottom=-math.inf
-    for _,im,pivot,at,deg,sy in c.ops:
-        yy,xx=np.nonzero(np.asarray(im.getchannel('A'))>=32)
-        if len(yy):
-            r=math.radians(deg)
-            bottom=max(bottom,at[1]+float(((xx-pivot[0])*math.sin(r)+(yy-pivot[1])*sy*math.cos(r)).max())+1)
-    delta=round((GROUND+1)*c.s-bottom)
-    c.ops=[(name,im,pivot,(at[0],at[1]+delta),deg,sy) for name,im,pivot,at,deg,sy in c.ops]
-
-
-
-
 def draw_uproot_zone(c,s,q):
     """Separate rigid root-spike parts and quantized dirt shapes at the lane.
 
@@ -629,7 +613,8 @@ def _scene(view,s,q):
     for name in ('near_back','near_front','center'):draw_root(c,name,roots[name],s)
     draw_attack_branch(c,'near_bough',arms['near_bough'],s)
     face(c,T((0,0)),pitch,view,s,'dead' if q.dead>.5 else 'hurt' if q.hurt>.5 else 'attack' if q.cock>.6 or q.swing>.2 or q.root_plunge>.5 else 'rest')
-    if q.dead:ground_collapse(c)
+    if q.dead:
+        c.align_ground(GROUND + 1)
     if q.uproot_tell or q.uproot_spikes:draw_uproot_zone(c,s,q)
     return c.finish()
 

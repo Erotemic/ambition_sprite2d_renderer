@@ -9,8 +9,7 @@ from ambition_sprite2d_renderer.targets.props.household_appliances import TARGET
 
 
 def tracks(ops):
-    return {name:(tuple(v/PartScene.s for v in at),angle)
-            for name,_im,_pivot,at,angle,_sy in ops}
+    return {op.name: (tuple(v / PartScene.s for v in op.at), op.degrees) for op in ops}
 
 
 def delta(a,b):return tuple(x-y for x,y in zip(a,b))
@@ -40,7 +39,8 @@ def test_heat_stream_follows_muzzle_and_facing(monkeypatch,yaw):
     at,_=t['heat_plume']
     assert at==pytest.approx(muzzle,abs=2/3)
     ops=b.view_frame(b.FIRE,.5,yaw)
-    _,im,pivot,_,_,_=next(op for op in ops if op[0]=='heat_plume')
+    plume = next(op for op in ops if op.name == 'heat_plume')
+    im, pivot = plume.image, plume.pivot
     box=im.getchannel('A').getbbox()
     assert box is not None
     # Full reach in the forward direction; almost no spill behind the nozzle.

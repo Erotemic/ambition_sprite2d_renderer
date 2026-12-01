@@ -3,13 +3,28 @@ from __future__ import annotations
 
 import math
 from contextlib import contextmanager
+from dataclasses import dataclass, replace
 
 from PIL import Image
 
-from ..core.measure import transformed_visible_bottom
+from ..core.measure import transformed_visible_y_bounds
 from . import rigdoc
 from .common_draw import Canvas
 from .part_hierarchy import PartPlacement
+
+
+@dataclass(frozen=True, slots=True)
+class SceneDraw:
+    """A local raster and its placement in supersampled canvas pixels."""
+
+    name: str
+    image: Image.Image
+    pivot: tuple[float, float]
+    at: tuple[int, int]
+    degrees: float
+    scale_y: float
+    parent: str | None = None
+    bound: bool = False
 
 
 class PartScene:
@@ -24,11 +39,12 @@ class PartScene:
     # Enough space to draw an entire anatomical part about its local pivot.
     local_size = (512, 360)
     center = (256, 170)
+    ink_margin = 0
 
     def __init__(self, module, *, subpixel=False):
         self.module = module
         self.subpixel = subpixel
-        self.ops = []
+        self.ops: list[SceneDraw] = []
         self._placements = {}
         self.local = None
         self.anchor = None
@@ -76,7 +92,9 @@ class PartScene:
                 if bbox is None:
                     return
                 x0,y0,x1,y1 = bbox
-                assert x0>0 and y0>0 and x1<im.width and y1<im.height, name
+                margin = self.ink_margin
+                assert (x0 > margin and y0 > margin
+                        and x1 < im.width - margin and y1 < im.height - margin), name
                 x0 = (x0-6)//self.s*self.s
                 y0 = (y0-6)//self.s*self.s
                 x1 = math.ceil((x1+6)/self.s)*self.s
@@ -85,9 +103,15 @@ class PartScene:
                 cache = (im.crop((x0,y0,x1,y1)),pivot)
                 if key is not None:
                     self._cache[key] = cache
-            dest = tuple(round(v*self.s) if self.subpixel else round(v)*self.s for v in at)
-            binding = {"part_parent": parent} if placement is not None or parent is not None else {}
-            self.ops.append((name,*cache,dest,degrees,scale_y,binding))
+            x, y = at
+            dest = (round(x * self.s), round(y * self.s)) if self.subpixel else (
+                round(x) * self.s, round(y) * self.s
+            )
+            image, pivot = cache
+            self.ops.append(SceneDraw(
+                name, image, pivot, dest, degrees, scale_y, parent,
+                bound=placement is not None or parent is not None,
+            ))
         finally:
             self.local = self.anchor = None
             self.cached = False
@@ -111,6 +135,30 @@ class PartScene:
     def disk(self, p, r, fill, edge="#292327", w=1.5):
         self.oval(p,r,r,fill,edge,w)
 
+    def visible_y_bounds(self) -> tuple[float, float] | None:
+        """Get inclusive visible y bounds in supersampled canvas pixels."""
+        top, bottom = math.inf, -math.inf
+        for draw in self.ops:
+            bounds = transformed_visible_y_bounds(draw.image, draw.pivot, draw.degrees, draw.scale_y)
+            if bounds is not None:
+                top = min(top, draw.at[1] + bounds[0])
+                bottom = max(bottom, draw.at[1] + bounds[1])
+        return (top, bottom) if math.isfinite(bottom) else None
+
+    def _ground_delta(self, ground, bottom, weight=1.):
+        return round((ground * self.s - (bottom + 1)) * weight)
+
+    def align_ground(self, ground: float, *, weight: float = 1.) -> float | None:
+        """Move painted parts to a floor edge. Return their top in frame pixels."""
+        bounds = self.visible_y_bounds()
+        if bounds is None:
+            return None
+        top, bottom = bounds
+        delta = self._ground_delta(ground, bottom, weight)
+        if delta:
+            self.ops = [replace(draw, at=(draw.at[0], draw.at[1] + delta)) for draw in self.ops]
+        return (top + delta) / self.s
+
     def finish(self, ground_lock=False):
         frame = Image.new('RGBA', tuple(v*self.s for v in self.module.FRAME_SIZE))
         # A deliberately empty frame (e.g. a dissolved corpse) is still an
@@ -119,17 +167,14 @@ class PartScene:
             rigdoc.composite_canvas(frame, Image.new('RGBA', (1, 1)))
             return rigdoc.downsampled_canvas(frame,self.module.FRAME_SIZE,Image.Resampling.LANCZOS)
         dy = 0
-        if ground_lock:
-            bottom = -math.inf
-            for _,im,pivot,at,deg,sy,_ in self.ops:
-                support = transformed_visible_bottom(im, pivot, deg, sy)
-                if support is not None:
-                    bottom = max(bottom, at[1] + support + 1)
-            if math.isfinite(bottom):
-                dy = round((self.module.GROUND + 1) * self.s - bottom)
-        for name,im,pivot,at,deg,sy,binding in self.ops:
-            rigdoc.blit_rotated(frame,im,pivot,(at[0],at[1]+dy),deg,
-                                part_name=name,scale_y=sy,**binding)
+        if ground_lock and (bounds := self.visible_y_bounds()) is not None:
+            dy = self._ground_delta(self.module.GROUND + 1, bounds[1])
+        for draw in self.ops:
+            binding = {"part_parent": draw.parent} if draw.bound else {}
+            rigdoc.blit_rotated(
+                frame, draw.image, draw.pivot, (draw.at[0], draw.at[1] + dy),
+                draw.degrees, part_name=draw.name, scale_y=draw.scale_y, **binding,
+            )
         return rigdoc.downsampled_canvas(frame,self.module.FRAME_SIZE,Image.Resampling.LANCZOS)
 
 

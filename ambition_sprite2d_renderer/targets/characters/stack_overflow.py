@@ -10,10 +10,6 @@ from dataclasses import dataclass, replace
 import math
 from pathlib import Path
 import sys
-import zlib
-
-import numpy as np
-from PIL import Image
 
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
@@ -25,6 +21,7 @@ from ...authoring.rig import (
 )
 from ...authoring.part_scene import PartScene
 from . import _art_cast_kit as K
+from ._bug_parts import dissolve_parts as _dissolve_parts
 
 TARGET_NAME = 'stack_overflow'
 FRAME_SIZE = (160, 128)
@@ -323,23 +320,6 @@ def antenna(c,side,p,yaw,cs,far):
                 c.line([(0,.6),(0,L-.3)],MID if far else RIDGE,.8)
 
 
-def ground_parts(c):
-    """Set the support point before drawing warning copies or fragments."""
-    bottom=-math.inf;top=math.inf
-    for _,im,pivot,at,deg,sy in c.ops:
-        yy,xx=np.nonzero(np.asarray(im.getchannel('A'))>=32)
-        if len(yy):
-            r=math.radians(deg)
-            support=(xx-pivot[0])*math.sin(r)+(yy-pivot[1])*sy*math.cos(r)
-            bottom=max(bottom,at[1]+float(support.max())+1)
-            top=min(top,at[1]+float(support.min()))
-    if bottom>-math.inf:
-        dy=round((GROUND+1)*c.s-bottom)
-        c.ops=[(n,im,pv,(at[0],at[1]+dy),a,sy) for n,im,pv,at,a,sy in c.ops]
-        return (top+dy)/c.s
-    return GROUND-52
-
-
 def stack_layout(p,yaw,top):
     """Grow physical-looking data frames; the failed top push spills them.
 
@@ -393,28 +373,11 @@ def memory_word(c,parity,full,fragment=False):
     if fragment:c.poly([(width+2,1),(width+4,1),(width+4,3),(width+2,3)],PINK,None)
 
 
-def dissolve_parts(c,t):
-    """Drop stable pixel tiles from each part. The recorded draws are authoritative."""
-    if t<.13:return
-    if t>=.98:c.ops=[];return
-    out=[];s=c.s;tile=3*s;pad=5*s
-    for name,im,pivot,at,angle,sy in c.ops:
-        delay=0. if name.startswith(('antenna','leg')) else .08
-        u=smooth((t-.13-delay)/(.90-.13-delay))
-        if u>=.995:continue
-        if u<=0:out.append(('fragment_'+name,im,pivot,at,angle,sy));continue
-        seed=zlib.crc32(name.encode());dst=Image.new('RGBA',(im.width+2*pad,im.height+2*pad))
-        for y in range(0,im.height,tile):
-            for x in range(0,im.width,tile):
-                rank=((seed+73*(x//tile)+157*(y//tile)+19*(x//tile)*(y//tile))%997)/997
-                if rank<u:continue
-                patch=im.crop((x,y,min(x+tile,im.width),min(y+tile,im.height)))
-                if patch.getchannel('A').getbbox() is None:continue
-                dx=round(u*pad*((seed+x*31+y*17)%5-2)/2)
-                dst.alpha_composite(patch,(x+pad+dx,y+pad))
-        if dst.getchannel('A').getbbox() is not None:
-            out.append(('fragment_'+name,dst,(pivot[0]+pad,pivot[1]+pad),(at[0],at[1]+round(14*s*u*u)),angle,sy))
-    c.ops=out
+def dissolve_parts(c, t):
+    _dissolve_parts(
+        c, t, lambda name: 0. if name.startswith(('antenna', 'leg')) else .08,
+        start=.13, end=.90, fall=14.,
+    )
 
 
 def view_frame(p,yaw):
@@ -448,9 +411,9 @@ def view_frame(p,yaw):
         for i in order:
             if 0<i<8:draw_leg(c,i,near,p,yaw,cs,False)
         antenna(c,near,p,yaw,cs,False)
-    top=ground_parts(c)
+    top = c.align_ground(GROUND + 1)
     if p.dead:dissolve_parts(c,p.dead)
-    else:stack_copies(c,p,yaw,top)
+    else:stack_copies(c,p,yaw,GROUND - 52 if top is None else top)
     return c.finish()
 
 
