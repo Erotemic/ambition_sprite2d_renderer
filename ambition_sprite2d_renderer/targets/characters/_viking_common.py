@@ -26,6 +26,7 @@ from typing import Callable, Hashable, Optional, Sequence, Tuple
 from PIL import Image
 
 from ...authoring import rigdoc, shape_rig
+from ...authoring.rig import sub, two_bone_ik_points
 from . import _fx_piece
 from . import _solo_shape_rig as _rig
 from . import _toon_rig
@@ -267,23 +268,13 @@ def tube_piece(key: Hashable, length: float, r0: float, r1: float, fill: RGBA, l
 
 
 def two_bone(root: Point, target: Point, l1: float, l2: float, bend: Point) -> Tuple[Point, Point]:
-    """``(joint, end)`` of a limb of bone lengths ``l1``, ``l2`` from
-    ``root`` toward ``target``, the joint on the side of the point ``bend``.
-    Out of reach the limb straightens toward the target (the end falls short)."""
-    dx, dy = target[0] - root[0], target[1] - root[1]
-    d = math.hypot(dx, dy)
-    if d < 1e-6:
+    """Solve the chain with the Viking reach limits and fold direction."""
+    if math.dist(root, target) < 1e-6:
         return (root[0], root[1] + l1), (root[0], root[1] + l1 - l2)
-    ux, uy = dx / d, dy / d
-    d = max(abs(l1 - l2) + 0.5, min(d, l1 + l2 - 0.05))
-    end = (root[0] + ux * d, root[1] + uy * d)
-    a = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
-    h = math.sqrt(max(0.0, l1 * l1 - a * a))
-    bx, by = root[0] + ux * a, root[1] + uy * a
-    c1 = (bx - uy * h, by + ux * h)
-    c2 = (bx + uy * h, by - ux * h)
-    joint = c1 if math.dist(c1, bend) <= math.dist(c2, bend) else c2
-    return joint, end
+    return two_bone_ik_points(
+        root, target, l1, l2, bend=-1., pole=sub(bend, root),
+        fold_margin=0.5, extension_margin=0.05,
+    )
 
 
 def leg(

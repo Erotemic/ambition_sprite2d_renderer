@@ -187,21 +187,6 @@ def fx_piece(key: Any, extent: Tuple[float, float, float, float], paint: Callabl
     return shape_rig.piece(key, (w, h), (ox, oy), lambda d: paint(d, ox, oy))
 
 
-def two_bone(root: Point, target: Point, upper: float, lower: float, hint: Point) -> Tuple[Point, Point]:
-    """Elbow and end of a two-bone chain of fixed lengths reaching toward
-    ``target`` from ``root``, bending to the side nearer ``hint``: a limb
-    whose painter moved both joints keeps its bones' lengths."""
-    dx, dy = target[0] - root[0], target[1] - root[1]
-    reach = clamp(max(1e-6, math.hypot(dx, dy)), abs(upper - lower) + 1e-3, upper + lower - 1e-3)
-    base = math.atan2(dy, dx)
-    bend = math.acos(clamp((upper * upper + reach * reach - lower * lower) / (2 * upper * reach), -1.0, 1.0))
-    elbows = [(root[0] + upper * math.cos(base + k * bend), root[1] + upper * math.sin(base + k * bend)) for k in (1.0, -1.0)]
-    elbow = min(elbows, key=lambda e: math.hypot(e[0] - hint[0], e[1] - hint[1]))
-    ex, ey = target[0] - elbow[0], target[1] - elbow[1]
-    norm = max(1e-6, math.hypot(ex, ey))
-    return elbow, (elbow[0] + ex / norm * lower, elbow[1] + ey / norm * lower)
-
-
 class SideRobotGenerator(CharacterGenerator):
     #: Every frame is painted through rigdoc's seams: the sheet publishes its
     #: part flipbook (``authoring.sheet.publish_generator_flipbook``).

@@ -6,6 +6,12 @@ solves. Angles are clockwise degrees in an x-right, y-down frame.
 The tip equals the target when it is within reach. Attach artwork to
 the returned tip. Use `two_bone_knee` for a side-view
 pose that keeps a separately authored ankle.
+Supply a `pole` vector to select the side of a planar joint. The
+`bend` value selects the side if the pole lies on the aim line.
+Use `two_bone_aim` when the second segment must point from the
+solved joint to the original target. Supply a joint hint as a point
+in the same frame as the root and target. Heavy Robot and the
+Runge-Kutta Duo use this endpoint rule.
 Use `two_bone_ik_spatial` to solve a limb in three dimensions before
 projection. Supply the socket, goal, segment lengths, and pole vector.
 The pole vector points toward the bend. Project the returned joint and

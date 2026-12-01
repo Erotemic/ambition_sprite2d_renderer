@@ -17,10 +17,10 @@ interfaces below are descriptive, not new APIs to create on sight.
 
 | Area | Current evidence | Remaining work |
 |---|---|---|
-| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Hedge Fund and Naga share cubic path sampling for strokes. Both Gallus looks and the Supreme Leader share an outlined pen. Anchoring Bias, Motor Neuron, and Brainstorm share a contour pen, a spline sampler, and scalar math. Card Shark and Loan Shark share shark anatomy. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. Hermit Crab, Mantis Shrimp, Kappa, and the round cast share its spatial form. | Review drawing helpers by stroke geometry and alpha composition. |
+| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Heavy Robot, the Runge-Kutta Duo, the Vikings, and both Sanic looks share the planar joint solve. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Hedge Fund and Naga share cubic path sampling for strokes. Both Gallus looks, the Supreme Leader and Command Uplink share an outlined pen. Anchoring Bias, Motor Neuron, and Brainstorm share a contour pen, a spline sampler, and scalar math. Card Shark and Loan Shark share shark anatomy. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. Hermit Crab, Mantis Shrimp, Kappa, and the round cast share its spatial form. | Review drawing helpers by stroke geometry and alpha composition. |
 | Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark, Lampy Rider, Cactus Cat, Snake Eyes, Sea Serpent, Siren, Hermit Crab, and the Train Robber train and robot record their graphs from paint. Roo records his full graph from paint. The other pirate crew and the Kernel Guide record their arm and held-part links. Fia also publishes an attachment graph. Named scene draws keep bindings through ground alignment and collapse. Equine flames get their parents from the painted anatomy. | Preserve Naga's rigid torso merge if its paint links become publication links. Check floor contact where leg interpolation changes. |
 | Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. The editor and sprite rigs share scalar key evaluation. Robot v3, Roo, and the Polygon authoring tools share pose-key sampling. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Sea Serpent and Siren share a limb painter and can sample flame and tail motion separately from the body. Fia and Paul Diracula use the same lagged rotation response. Roo uses parent-relative placement for his authored coat sway. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. The round cast shares the evaluated limb poses with its equipment. | Check other authored actions when equipment attachment and body motion need separate sampling. |
-| Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. Fia and the 285 current townsfolk recipes need one rig view for a cold idle still. Alice v2 prepares only the clip views named by the portrait poses. Studio uses the family sheet recipe for exact Fia and Alice poses. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check other named products when a profile finds unused views or another full preparation step. |
+| Direct preview | Registered still requests use the same path as the default portrait and maintained review. Fia and the 285 current townsfolk recipes need one rig view for a cold idle still. Alice v2 prepares only the clip views named by the portrait poses. Studio uses the family sheet recipe for exact Fia and Alice poses. Both Sanic looks skip the gameplay body and attack measurements for a still. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check other named products when a profile finds unused views or another full preparation step. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
 | Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks share a target and motion. Fia's three forms share a body and keep their catalog identities. Both Gallus looks share the limb model and common choreography. These looks have renderable references. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
 
@@ -366,6 +366,19 @@ position. The function calculates the knee with the family's reach margins.
 It uses the same bend calculation as the angle solver. All 188 checked frame
 rasters match across six target configurations.
 
+**Planar limb solving, 2026-12-01.** Heavy Robot and the Runge-Kutta
+Duo use `two_bone_aim` to point the lower segment from the solved
+joint to the authored goal. The Vikings and both Sanic looks use the
+clamped endpoint. A pole selects the bend side. All 1,734 frames from
+the four families match. All 120 files from the five checked
+publications match. The bundles pass deep verification and reuse.
+
+**Command Uplink, 2026-12-01.** The target uses `OutlinedPen` for
+shapes and circular glows. This restores registry discovery after the
+removal of the Supreme Leader's private pen. All 45 frames match the
+version that used that pen. The bundle passes deep verification and
+reuse.
+
 ### 2.2 Local artwork and stable attachment frames
 
 Use `draw.part()` and the existing local-paint/recording infrastructure rather
@@ -572,6 +585,12 @@ Expose an easy, documented single-frame path for each authoring surface, reusing
 not implicitly render every clip or publish the runtime bundle. Keep previews,
 canonical stills, portrait renders (native resolution), full gameplay products,
 and installed/published products distinct. Fast review is not publication evidence.
+
+**Sanic and Super Sanic, 2026-12-01.** A cold canonical request paints
+one frame. The previous path also painted 168 frames for the gameplay
+body bounds. The still uses the same frame and crop settings as the
+full build. Only the full build measures attack boxes and body bounds.
+All 64 maintained stills and their references match.
 
 ## 4. Character lineage is a first-class design constraint
 
@@ -945,10 +964,9 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    in two families when it agrees. Compare the emitted frames or products.
    Exit when the duplicate is gone or the reason for each behavior is
    recorded. Use published effects to check the stroke and layer
-   semantics of each local painter. Compare the Robot and Runge-Kutta
-   Duo bend hints and tip placement. Both point the lower bone toward
-   the goal from the solved joint. `two_bone_ik_points` gives the
-   clamped tip on the line from the root to the goal.
+   semantics of each local painter. Check the reported scalar easing
+   in the shark, halo, and Sunk Cost painters. Use one function where
+   clamp and interpolation behavior agree.
 2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
    Shark and Lampy Rider now use the same rigid attachment frame.
    Roo and Cactus Cat use it for their tail sections. Fia's waist panels

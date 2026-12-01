@@ -6,6 +6,7 @@ import pytest
 
 from ambition_sprite2d_renderer.authoring.rig import add, vec
 from ambition_sprite2d_renderer.authoring.skeleton import (
+    two_bone_aim,
     two_bone_ik,
     two_bone_ik_points,
 )
@@ -38,3 +39,28 @@ def test_authored_reach_margins_and_bend(bend, target, reach):
     assert joint[0] * bend > 0
     assert math.dist(root, joint) == pytest.approx(10.0)
     assert math.dist(joint, tip) == pytest.approx(8.0)
+
+
+def test_joint_hint_and_lower_segment_can_aim_at_an_unreachable_goal():
+    root = (0., 0.)
+    target = (100., 0.)
+    upper, lower = 10., 8.
+    joint, aimed_tip = two_bone_aim(root, target, upper, lower, (2., 5.))
+    ik_joint, clamped_tip = two_bone_ik_points(
+        root, target, upper, lower, pole=(2., 5.), fold_margin=.001, extension_margin=.001,
+    )
+
+    assert joint == ik_joint
+    assert joint[1] > 0.
+    assert math.dist(root, joint) == pytest.approx(upper)
+    assert math.dist(joint, aimed_tip) == pytest.approx(lower)
+    assert math.dist(joint, aimed_tip) + math.dist(aimed_tip, target) == pytest.approx(math.dist(joint, target))
+    assert clamped_tip[1] == 0.
+    assert aimed_tip[1] > clamped_tip[1]
+
+
+@pytest.mark.parametrize("bend", [-1., 1.])
+def test_collinear_pole_uses_the_authored_bend(bend):
+    joint, tip = two_bone_ik_points((3., 2.), (3., 14.), 10., 8., bend, pole=(0., -1.))
+    assert (joint[0] - 3.) * bend > 0.
+    assert tip == (3., 14.)

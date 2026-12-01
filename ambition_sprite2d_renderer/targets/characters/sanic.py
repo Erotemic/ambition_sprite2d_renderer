@@ -51,7 +51,8 @@ from PIL import Image
 
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.sheet_build import build_sheet
+from ...authoring.rig import two_bone_ik_points
+from ...authoring.sheet_build import build_sheet, rendering_canonical_only, write_canonical
 from ...core.measure import body_metrics_for_box, union_visible_bbox
 
 Point = Tuple[float, float]
@@ -205,24 +206,12 @@ def _frame(p: Point) -> Point:
     return (CX + (p[0] - REF_CX) * K, GROUND_Y + (p[1] - REF_GROUND) * K)
 
 
-def _two_bone(root: Point, target: Point, l1: float, l2: float, side: float) -> Tuple[Point, Point]:
-    d = (target[0] - root[0], target[1] - root[1])
-    dist = max(abs(l1 - l2) + 1e-3, min(math.hypot(*d), (l1 + l2) * 0.999))
-    a = math.atan2(d[1], d[0])
-    b = math.acos(max(-1.0, min(1.0, (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist))))
-    joint = (root[0] + l1 * math.cos(a - side * b), root[1] + l1 * math.sin(a - side * b))
-    end = (root[0] + dist * math.cos(a), root[1] + dist * math.sin(a))
-    return joint, end
-
-
 def _ik(root: Point, target: Point, lengths: Tuple[float, float], hint: Point) -> Tuple[Point, Point]:
-    """The middle joint and end of a two-bone limb, on the side of its line
-    that lies further along ``hint``."""
-    a = _two_bone(root, target, *lengths, 1.0)
-    b = _two_bone(root, target, *lengths, -1.0)
-    da = (a[0][0] - root[0]) * hint[0] + (a[0][1] - root[1]) * hint[1]
-    db = (b[0][0] - root[0]) * hint[0] + (b[0][1] - root[1]) * hint[1]
-    return a if da >= db else b
+    """Solve the chain with Sanic's proportional extension margin."""
+    return two_bone_ik_points(
+        root, target, *lengths, bend=-1., pole=hint,
+        fold_margin=0.001, extension_margin=sum(lengths) * 0.001,
+    )
 
 
 @dataclass
@@ -2014,6 +2003,9 @@ def _render_form(target_name: str, skin: Skin, actor_metadata: dict, out_dir: st
 
     def render_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
         return _draw_sanic(skin, animation, frame_idx, nframes)
+
+    if rendering_canonical_only():
+        return [write_canonical(target_name, ROWS, render_frame, out_dir, auto_crop=False)]
 
     bodies = _pose_bodies(skin)
 

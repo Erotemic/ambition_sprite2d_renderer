@@ -18,6 +18,7 @@ from PIL import Image, ImageDraw
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
+from ...authoring.rig import two_bone_aim
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ambition_sprite2d_renderer.core.draw import blending_draw
 from . import _fx_piece
@@ -628,20 +629,6 @@ def _deg(a: Point, b: Point) -> float:
     return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
 
 
-def _two_bone(root: Point, target: Point, l1: float, l2: float, hint: Point) -> Tuple[Point, Point]:
-    """Joint and end of a two-bone limb of lengths ``l1``, ``l2`` from ``root``
-    reaching toward ``target``, bent to the side nearer ``hint``."""
-    dx, dy = target[0] - root[0], target[1] - root[1]
-    reach = min(max(math.hypot(dx, dy), abs(l1 - l2) + 1e-3), l1 + l2 - 1e-3)
-    base = math.atan2(dy, dx)
-    bend = math.acos(max(-1.0, min(1.0, (l1 * l1 + reach * reach - l2 * l2) / (2 * l1 * reach))))
-    joints = [(root[0] + l1 * math.cos(base + k * bend), root[1] + l1 * math.sin(base + k * bend)) for k in (1.0, -1.0)]
-    joint = min(joints, key=lambda j: math.dist(j, hint))
-    ex, ey = target[0] - joint[0], target[1] - joint[1]
-    norm = max(1e-6, math.hypot(ex, ey))
-    return joint, (joint[0] + ex / norm * l2, joint[1] + ey / norm * l2)
-
-
 def _bone(style: DuoStyle, img: Image.Image, a: Point, b: Point, length: float, radius_a: float, radius_b: float, fill: RGBA, outline: RGBA, width: float, name: str) -> None:
     """The painter's tapered capsule as a bone of fixed ``length``, turned from ``a`` toward ``b``."""
     O = _BONE_O
@@ -662,7 +649,7 @@ def _draw_leg(img: Image.Image, style: DuoStyle, base: Pose, pose: Pose, *, far:
     side = "far" if far else "near"
     l1, l2 = _rest_length(base, f"{side}_hip", f"{side}_knee"), _rest_length(base, f"{side}_knee", f"{side}_ankle")
     hip = getattr(pose, f"{side}_hip")
-    knee, ankle = _two_bone(hip, getattr(pose, f"{side}_ankle"), l1, l2, getattr(pose, f"{side}_knee"))
+    knee, ankle = two_bone_aim(hip, getattr(pose, f"{side}_ankle"), l1, l2, getattr(pose, f"{side}_knee"))
     thigh_fill = style.pants_shade if far else style.pants
     outline = OUTLINE_SOFT if far else OUTLINE
     _bone(style, img, hip, knee, l1, 4.8 if far else 5.2, 4.2 if far else 4.6, thigh_fill, outline, 0.9, f"{side}_thigh")
@@ -682,7 +669,7 @@ def _draw_arm(img: Image.Image, style: DuoStyle, base: Pose, pose: Pose, hand_de
     side = "far" if far else "near"
     l1, l2 = _rest_length(base, f"{side}_shoulder", f"{side}_elbow"), _rest_length(base, f"{side}_elbow", f"{side}_hand")
     shoulder = getattr(pose, f"{side}_shoulder")
-    elbow, hand = _two_bone(shoulder, getattr(pose, f"{side}_hand"), l1, l2, getattr(pose, f"{side}_elbow"))
+    elbow, hand = two_bone_aim(shoulder, getattr(pose, f"{side}_hand"), l1, l2, getattr(pose, f"{side}_elbow"))
     sleeve = style.coat_deep if far else style.coat_light
     outline = OUTLINE_SOFT if far else OUTLINE
     _bone(style, img, shoulder, elbow, l1, 5.5 if far else 6.0, 4.8 if far else 5.2, sleeve, outline, 0.9, f"{side}_upper_arm")

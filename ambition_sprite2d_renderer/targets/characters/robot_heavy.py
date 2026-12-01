@@ -18,6 +18,7 @@ from PIL import Image, ImageDraw
 
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.rig import two_bone_aim
 from ...authoring.sheet_build import build_sheet
 from ...authoring.portrait import (
     PortraitClip,
@@ -549,11 +550,9 @@ class RobotHeavyRenderer:
         rig.put(part, at(a), math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), name)
 
     def _place_leg(self, rig, at, upright, hip: Point, knee: Point, ankle: Point, foot_dir: int, front: bool) -> None:
-        from .robot_side import two_bone
-
         spec = self.spec
         upper, lower = (34.5, 19.0) if front else (34.2, 18.7)
-        knee, ankle = two_bone(hip, ankle, upper, lower, knee)
+        knee, ankle = two_bone_aim(hip, ankle, upper, lower, knee)
         side = "front" if front else "back"
         line_w = (7.6 if front else 7.0) * spec.leg_scale
         plate_fill = spec.shell_mid if front else spec.shell_dark
@@ -586,11 +585,9 @@ class RobotHeavyRenderer:
     def _place_arm(self, rig, at, upright, shoulder: Point, elbow: Point, hand: Point, front: bool) -> Point:
         """The arm as two struts of fixed length reaching the pose's hand,
         the elbow guard, forearm plate and fist; returns the fist."""
-        from .robot_side import two_bone
-
         spec = self.spec
         upper, lower = (28.0, 36.0) if front else (30.0, 39.0)
-        elbow, hand = two_bone(shoulder, hand, upper, lower, elbow)
+        elbow, hand = two_bone_aim(shoulder, hand, upper, lower, elbow)
         side = "front" if front else "back"
         metal = STEEL if front else STEEL_DARK
         shell = spec.plate if front else spec.plate_dark

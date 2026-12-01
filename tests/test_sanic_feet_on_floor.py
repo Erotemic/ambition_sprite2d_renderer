@@ -12,11 +12,11 @@ The publish is the real one (``_render_form``), cut to the grounded rows.
 """
 from __future__ import annotations
 
-import numpy as np
 import pytest
-import yaml
 from PIL import Image
 
+from ambition_sprite2d_renderer.published_frames import load_render
+from ambition_sprite2d_renderer.registry import Target
 from ambition_sprite2d_renderer.targets.characters import sanic
 
 #: Alpha of paint that is part of the figure: the shoe and its ink, not the
@@ -32,21 +32,22 @@ def _publish(monkeypatch, tmp_path, target, skin):
     rows = [row for row in sanic.ROWS if row[0] in GROUNDED]
     monkeypatch.setattr(sanic, "ROWS", rows)
     monkeypatch.setattr(sanic, "ANIMATION_KEY_MAP", {name: name for name, _n, _ms in rows})
-    # The part flipbook is a separate product of the same frames.
-    monkeypatch.setattr(sanic, "publish_rig_flipbook", lambda *args, **kwargs: {})
     meta = sanic.TARGETS[target]["actor_metadata"]
     sanic._render_form(target, skin, meta, tmp_path)
-    return yaml.safe_load((tmp_path / f"{target}_spritesheet.yaml").read_text())
+    product = load_render(tmp_path)
+    assert not product.parse_errors
+    return product.sheets[target]
 
 
-def _lowest_sole(manifest, sheet, row_name):
-    """The bottom (one past the last row) of the solid paint of a row, in frame pixels."""
-    row = next(row for row in manifest["rows"] if row["animation"] == row_name)
+def _lowest_sole(sheet, row_name):
+    """Get the bottom edge of the solid paint of a row in frame pixels."""
+    row = next(row for row in sheet.sheet["rows"] if row["animation"] == row_name)
     lowest = 0
-    for rect in row["rects"]:
-        alpha = sheet[rect["y"]:rect["y"] + rect["h"], rect["x"]:rect["x"] + rect["w"], 3]
-        solid = np.where((alpha >= SOLID).any(axis=1))[0]
-        lowest = max(lowest, rect["off"][1] + int(solid.max()) + 1)
+    for index in range(row["frame_count"]):
+        alpha = sheet.frame_at(row_name, index).getchannel("A")
+        box = alpha.point(lambda value: 255 if value >= SOLID else 0).getbbox()
+        assert box is not None, (row_name, index)
+        lowest = max(lowest, box[3])
     return lowest
 
 
@@ -57,14 +58,35 @@ def _body_bottom(manifest, row_name):
 
 @pytest.mark.parametrize("target, skin", [("sanic", sanic.NORMAL), ("super_sanic", sanic.SUPER_SKIN)])
 def test_a_grounded_pose_stands_its_soles_on_its_body_bottom(monkeypatch, tmp_path, target, skin):
-    manifest = _publish(monkeypatch, tmp_path, target, skin)
-    sheet = np.array(Image.open(tmp_path / manifest["image"]).convert("RGBA"))
+    sheet = _publish(monkeypatch, tmp_path, target, skin)
+    manifest = sheet.sheet
     floor = _body_bottom(manifest, "idle")
     gaps = {}
     for row in GROUNDED:
-        sole = _lowest_sole(manifest, sheet, row)
+        sole = _lowest_sole(sheet, row)
         gaps[row] = {"own body": _body_bottom(manifest, row) - sole}
         if row in LOCOMOTION:
             gaps[row]["idle body"] = floor - sole
     off = {row: gap for row, gap in gaps.items() if any(abs(px) > 1 for px in gap.values())}
     assert not off, f"{target}: px from the lowest drawn sole down to the floor: {off}"
+
+
+@pytest.mark.parametrize("name, skin", [("sanic", sanic.NORMAL), ("super_sanic", sanic.SUPER_SKIN)])
+def test_canonical_preview_paints_just_the_selected_frame(monkeypatch, tmp_path, name, skin):
+    target = Target.from_module(
+        name=name, category="characters", module_path=sanic.__name__,
+        render=sanic.TARGETS[name]["render"], sheet_files=(),
+    )
+    draw = sanic._draw_sanic
+    calls = []
+
+    def counted(*args, **kwargs):
+        calls.append((args, kwargs))
+        return draw(*args, **kwargs)
+
+    monkeypatch.setattr(sanic, "_draw_sanic", counted)
+    row, count, _ = sanic.ROWS[0]
+    sample = (skin, row, min(1, count - 1), count)
+    with Image.open(target.render_canonical(tmp_path)) as still:
+        assert still.tobytes() == draw(*sample).tobytes()
+    assert calls == [(sample, {})]

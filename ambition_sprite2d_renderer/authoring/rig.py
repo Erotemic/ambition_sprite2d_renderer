@@ -161,8 +161,13 @@ def _two_bone_solution(
     bend: float,
     fold_margin: float,
     extension_margin: float,
+    pole: Point | None = None,
 ) -> Tuple[float, Point, Point]:
     dx, dy = sub(target, root)
+    if pole is not None:
+        side = dx * pole[1] - dy * pole[0]
+        if side != 0.0:
+            bend = -side
     span = math.hypot(dx, dy)
     reach = clamp(span, abs(len1 - len2) + fold_margin, len1 + len2 - extension_margin)
     base = math.atan2(dy, dx)
@@ -208,6 +213,7 @@ def two_bone_ik_points(
     len2: float,
     bend: float = 1.0,
     *,
+    pole: Point | None = None,
     fold_margin: float = 1e-6,
     extension_margin: float = 1e-6,
 ) -> Tuple[Point, Point]:
@@ -218,9 +224,35 @@ def two_bone_ik_points(
     exactly the same solver, bend convention and reach margins. The tip
     is the exact target when it is within reach. Attach hands, feet and
     held objects to the returned tip so they follow the chain at its limits.
+    Supply a pole vector to select the side of the joint. Use bend when
+    the pole and the aim direction lie on the same line.
     """
-    _, joint, tip = _two_bone_solution(root, target, len1, len2, bend, fold_margin, extension_margin)
+    _, joint, tip = _two_bone_solution(root, target, len1, len2, bend, fold_margin, extension_margin, pole)
     return joint, tip
+
+
+def two_bone_aim(
+    root: Point,
+    target: Point,
+    len1: float,
+    len2: float,
+    joint_hint: Point,
+    *,
+    fold_margin: float = 0.001,
+    extension_margin: float = 0.001,
+) -> Tuple[Point, Point]:
+    """Solve the joint toward a hint point and aim the second segment at the target.
+
+    The joint uses the limited reach of the chain. The direction of the
+    second segment uses the original target, including out-of-reach points.
+    """
+    joint, _ = two_bone_ik_points(
+        root, target, len1, len2, bend=-1., pole=sub(joint_hint, root),
+        fold_margin=fold_margin, extension_margin=extension_margin,
+    )
+    dx, dy = sub(target, joint)
+    length = max(1e-6, math.hypot(dx, dy))
+    return joint, add(joint, (dx / length * len2, dy / length * len2))
 
 
 def two_bone_ik_spatial(
