@@ -18,6 +18,7 @@ from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple, Un
 
 from PIL import Image, ImageChops, ImageFilter
 
+from ...authoring.rig import direction_degrees as angle
 from ...authoring.common_draw import mix_color as mix
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import TweenRows, publish_rig_flipbook
@@ -141,11 +142,6 @@ def solve(root: Point, target: Point, first: float, second: float, side: float) 
     off = math.sqrt(max(0.0, first * first - along * along))
     joint = (root[0] + ux * along - uy * off * side, root[1] + uy * along + ux * off * side)
     return joint, (root[0] + ux * span, root[1] + uy * span)
-
-
-def angle(a: Point, b: Point) -> float:
-    """The turn of the way from ``a`` to ``b``."""
-    return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
 
 
 def pin(p: Point) -> Point:

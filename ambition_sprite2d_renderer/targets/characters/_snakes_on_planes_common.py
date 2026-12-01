@@ -10,6 +10,7 @@ from typing import Dict, Iterable, List, Sequence, Tuple
 from PIL import Image, ImageDraw
 
 from ...authoring.rig import lerp_point as _lerp
+from ...authoring.rig import direction_degrees
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
@@ -675,10 +676,6 @@ def _put(canvas: Image.Image, key: tuple, paint, at: Point, name: str, degrees: 
         shape_rig.place(canvas, part, (at[0] * SUPER, at[1] * SUPER), degrees, name)
 
 
-def _angle(a: Point, b: Point) -> float:
-    return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
-
-
 def _riders(kind: str) -> List[Rider]:
     """Drawn back to front: the rear snake, the captain at the nose, then
     the middle one, seated a little nearer us."""
@@ -759,12 +756,12 @@ def _place_snake(canvas: Image.Image, kind: str, n: int, rider: Rider, phase: fl
                 lambda d, k=k, layer=layer: _paint_snake_bone(d, rest, k, rider.scales, layer),
                 curve[a],
                 f"snake{n}_{layer}{k}",
-                _angle(curve[a], curve[b]) - _angle(rest[a], rest[b]),
+                direction_degrees(curve[a], curve[b]) - direction_degrees(rest[a], rest[b]),
             )
     face = pose.face or rider.mood
     gape = round(pose.gape, 2)
     tongue = round(pose.tongue[n], 1)
-    neck = _angle(local[-2], local[-1]) - _angle(rest[-2], rest[-1])
+    neck = direction_degrees(local[-2], local[-1]) - direction_degrees(rest[-2], rest[-1])
     _put(
         canvas,
         ("snake_head", kind, n, face, gape, tongue),

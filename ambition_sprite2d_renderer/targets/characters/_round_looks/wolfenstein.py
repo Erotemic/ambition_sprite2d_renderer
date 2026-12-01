@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from ....authoring.rig import direction_degrees
 from .. import _person_round as O
 from .. import _round_cast as C
 from .. import _round_wear as W
@@ -49,9 +50,6 @@ class _Body(C.LeaningBody):
 
         def extra(img, pts, near):
             sh, el, wr = pts
-
-            def turn(a, b):
-                return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
 
             ctx = SimpleNamespace(pose={"arm": "over"}, shoulder=sh, elbow=el, hand=wr)
             for piece, at, label, degrees in _arm_rips(ctx) + _armband(ctx):
@@ -248,7 +246,7 @@ def _neck_bolts_3d(K_, J, head):
                 K.oval(d, K.at(x, 0.0), 1.8, 1.8, BOLT_DARK)
 
         img = K.new_frame()
-        K.place(img, K.piece(("bolts_3d", round(length)), paint), a, "bolts", math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])))
+        K.place(img, K.piece(("bolts_3d", round(length)), paint), a, "bolts", direction_degrees(a, b))
         return img
 
     return O.Drawn("bolts", tuple(np.mean(ends, axis=0)), draw, lead=2.0, joints=ends)

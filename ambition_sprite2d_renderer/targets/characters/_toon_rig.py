@@ -18,6 +18,7 @@ from typing import Callable, Hashable, Optional, Sequence, Tuple
 
 from PIL import Image
 
+from ...authoring.rig import direction_degrees
 from ...authoring import shape_rig
 from ...core.draw import blending_draw
 
@@ -126,11 +127,6 @@ def face(
             place(part, f"{name}_{suffix}")
 
 
-def angle(a: Point, b: Point) -> float:
-    """The direction from ``a`` to ``b`` in degrees, clockwise positive."""
-    return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
-
-
 def quantize(value: float, step: float) -> float:
     """``value`` rounded to a multiple of ``step``: a pose value that keys a
     piece is rounded, so near poses share one piece."""
@@ -209,7 +205,7 @@ def tube(
 
     key = ("toon_tube", length, round(r0, 3), round(r1, 3), fill, outline, round(width, 3), start_cap, detail_key)
     part = piece(key, (length + 2 * pad, 2 * pad), start, paint)
-    frame.place(part, a, angle(a, b), name)
+    frame.place(part, a, direction_degrees(a, b), name)
 
 
 def anchored(

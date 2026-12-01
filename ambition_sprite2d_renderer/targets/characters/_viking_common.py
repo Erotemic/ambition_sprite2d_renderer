@@ -25,6 +25,7 @@ from typing import Callable, Hashable, Optional, Sequence, Tuple
 
 from PIL import Image
 
+from ...authoring.rig import direction_degrees as angle
 from ...authoring import rigdoc, shape_rig
 from ...authoring.rig import sub, two_bone_ik_points
 from ...core.curves import catmull_rom_path
@@ -56,10 +57,6 @@ def rot(x: float, y: float, deg: float) -> Point:
 def along(origin: Point, deg: float, dist: float) -> Point:
     r = math.radians(deg)
     return (origin[0] + dist * math.cos(r), origin[1] + dist * math.sin(r))
-
-
-def angle(a: Point, b: Point) -> float:
-    return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
 
 
 def frame_point(root: Point, deg: float) -> Callable[[float, float], Point]:

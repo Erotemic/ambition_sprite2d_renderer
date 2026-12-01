@@ -21,6 +21,7 @@ from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.part_scene import PartScene
 from ...authoring.rig import add, rotate_point as rot, smooth_track as track, smoothstep as smooth, vec as polar
+from ...authoring.rig import direction_degrees
 from ...authoring.rig import lerp as mix
 from . import train_robber as rail
 from . import train_robber_robot as robot
@@ -495,10 +496,6 @@ def inner_drive(leg,side,rise):
     return InnerDrive(center,a,pin,outer_pin,elbow)
 
 
-def beam_angle(a,b):
-    return math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))
-
-
 
 # The final beat is deliberately separate from every body track. The
 # unextended leaves are inside the upper helmet; they rotate around their
@@ -569,7 +566,7 @@ def frame_at(t,face=1,*,inspect=False):
         joint(name+'_ankle',l.ankle,13,far)
         mounted(name+'_boot',l.ankle,lambda d:boot(d,far),key=far)
         h=shoe_hinge(l)
-        mounted(name+'_heel_carrier',l.ankle,lambda d:rail.beam(d,math.hypot(*SHOE_HINGE),7,IRON),beam_angle(l.ankle,h),far)
+        mounted(name+'_heel_carrier',l.ankle,lambda d:rail.beam(d,math.hypot(*SHOE_HINGE),7,IRON),direction_degrees(l.ankle,h),far)
         mounted(name+'_shoe',h,lambda d:shoe(d,far),l.foot_angle,far)
     def wheels(side):
         l=legs[side];far=side>0;name='front' if far else 'rear'
@@ -587,8 +584,8 @@ def frame_at(t,face=1,*,inspect=False):
         mounted(name+'_inner_driver',g.center,lambda d:wheel(d,INNER_DRIVER_RADIUS,True),l.lower+180.,far)
         # The two rod links share the actual pin and hinge centers. A single
         # parked crank phase is used for this transformation clip.
-        mounted(name+'_coupling_a',g.pin,lambda d:rail.beam(d,COUPLING_LINK,4.5,STEEL_L),beam_angle(g.pin,g.elbow),far)
-        mounted(name+'_coupling_b',g.elbow,lambda d:rail.beam(d,COUPLING_LINK,4.5,STEEL_L),beam_angle(g.elbow,g.outer_pin),far)
+        mounted(name+'_coupling_a',g.pin,lambda d:rail.beam(d,COUPLING_LINK,4.5,STEEL_L),direction_degrees(g.pin,g.elbow),far)
+        mounted(name+'_coupling_b',g.elbow,lambda d:rail.beam(d,COUPLING_LINK,4.5,STEEL_L),direction_degrees(g.elbow,g.outer_pin),far)
         for suffix,pos in (('inner_pin',g.pin),('coupling_hinge',g.elbow)):
             mounted(name+'_'+suffix,pos,lambda d:d.disk((0,0),4.8,BRASS,INK,1.2),key=far)
     shoulder_base=b((0,-92))

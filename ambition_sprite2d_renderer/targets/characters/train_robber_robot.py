@@ -21,6 +21,7 @@ from ...authoring.common_draw import draw_curve as curve, draw_star as star
 from ...authoring.part_hierarchy import PartPlacement
 from ...authoring.part_scene import PartScene
 from ...authoring.rig import add, frame_phase as phase, rotate_point as rot
+from ...authoring.rig import direction_degrees
 from ...authoring.rig import smooth_track as track, smoothstep as smooth, vec as polar
 from . import train_robber as rail
 from .train_robber import (INK, BLACK, IRON, STEEL, STEEL_L, BOILER, BOILER_L,
@@ -342,11 +343,10 @@ def view_frame(q,face):
     def b(p):return add(hip,rot(p,q.lean))
     def mounted(name,p,paint,key=None,angle=0.,*,parent=None):
         rail.part(c,name,(CX+face*p[0],p[1]),(name,face,key),paint,face,angle*face,parent=parent)
-    def theta(a,b):return math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))
     def limb(name,root,goal,lengths,bend,far,upper,lower,parent):
         joint,tip=two_bone_ik_points(root,goal,*lengths,bend=bend,fold_margin=8.,extension_margin=.8)
-        mounted(name+'_upper',root,lambda d:upper(d,lengths[0],far),far,theta(root,joint),parent=parent)
-        mounted(name+'_lower',joint,lambda d:lower(d,lengths[1],far),far,theta(joint,tip),parent=name+'_joint')
+        mounted(name+'_upper',root,lambda d:upper(d,lengths[0],far),far,direction_degrees(root,joint),parent=parent)
+        mounted(name+'_lower',joint,lambda d:lower(d,lengths[1],far),far,direction_degrees(joint,tip),parent=name+'_joint')
         mounted(name+'_joint',joint,lambda d:_joint(d,15 if upper is _upper_arm else 18,far),far,parent=name+'_upper')
         return joint,tip
     def leg(name,far):
@@ -360,11 +360,11 @@ def view_frame(q,face):
         knee,ankle=limb(name,root,goal,(65.,72.),-1.,far,_thigh,_shin,'pelvis')
         # One actual 38-pixel locomotive driving wheel on each lower leg.
         # The coupling rods have become individual knee/ankle actuators.
-        center=add(knee,rot((34,0),theta(knee,ankle)))
+        center=add(knee,rot((34,0),direction_degrees(knee,ankle)))
         crank=360*q.cycle+45*s
         mounted(name+'_driver',center,lambda d:wheel(d,rail.RADIUS,True),far,crank,parent=name+'_lower')
         # A visible linkage remains anchored to its true wheel pin.
-        pin=add(center,polar(15,crank)); a=theta(pin,ankle); L=math.dist(pin,ankle)
+        pin=add(center,polar(15,crank)); a=direction_degrees(pin,ankle); L=math.dist(pin,ankle)
         mounted(name+'_rod',pin,lambda d:beam(d,round(L,1),3.4,STEEL_L),(far,round(L,1)),a,parent=name+'_lower')
         mounted(name+'_pin',pin,lambda d:d.disk((0,0),4.3,BRASS,INK,1.2),far,parent=name+'_driver')
         mounted(name+'_boot',ankle,lambda d:_boot(d,far),far,parent=name+'_lower')
@@ -386,7 +386,7 @@ def view_frame(q,face):
             target=add(root,(131,2)) if q.punch>0 else add(root,(22,51))
             goal=(goal[0]*(1-k)+target[0]*k,goal[1]*(1-k)+target[1]*k)
         elbow,wrist=limb(name,root,goal,(65.,70.),-1. if far else 1.,far,_upper_arm,_forearm,'boiler')
-        hand_angle=theta(elbow,wrist)
+        hand_angle=direction_degrees(elbow,wrist)
         mounted(name+'_shoulder',root,lambda d:_shoulder(d,far),far,q.lean*.7,parent='boiler')
         palm=name+'_palm'
         mounted(palm,wrist,lambda d:_palm(d,far),far,hand_angle,parent=name+'_lower')

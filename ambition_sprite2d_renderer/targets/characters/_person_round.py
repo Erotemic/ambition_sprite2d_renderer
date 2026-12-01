@@ -40,6 +40,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 
+from ...authoring.rig import direction_degrees
 from ._ai_era_kit import Kit, RGBA
 from ...authoring.common_draw import mix_color as _mix
 from ambition_sprite2d_renderer.core.draw import blending_draw
@@ -490,11 +491,7 @@ def place_bones(K: Kit, img: Image.Image, name: str, bones: Sequence[Tuple[Tuple
     points and ``make(edge, length)``, the piece along +x from ``a``."""
     for edge in (True, False):
         for k, (a, b, make) in enumerate(bones):
-            K.place(img, make(edge, math.dist(a, b)), a, f"{name}_{k}{'_edge' if edge else ''}", _angle(a, b))  # type: ignore[arg-type]
-
-
-def _angle(a: Sequence[float], b: Sequence[float]) -> float:
-    return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+            K.place(img, make(edge, math.dist(a, b)), a, f"{name}_{k}{'_edge' if edge else ''}", direction_degrees(a, b))  # type: ignore[arg-type]
 
 
 def place_along(K: Kit, img: Image.Image, piece, at: Sequence[float], name: str, degrees: float, view: "View") -> None:

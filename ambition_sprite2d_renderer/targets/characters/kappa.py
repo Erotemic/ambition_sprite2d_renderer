@@ -18,6 +18,7 @@ from ...authoring.surface_gait import Gait
 from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.rig import (
+    direction_degrees,
     frame_phase as phase, smooth_track as track, smoothstep as smooth, rotate_point as rot, add,
 )
 from ...core.curves import bezier
@@ -510,7 +511,7 @@ def arm_chain(p,side):
 def leg_geometry(p,yaw,side):return _project_chain(leg_chain(p,side),yaw)
 def arm_geometry(p,yaw,side):return _project_chain(arm_chain(p,side),yaw)
 
-def angle(a,b):return math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))-90
+def angle(a,b):return direction_degrees(a, b)-90
 
 
 def limb(c,p,yaw,side,far,leg):

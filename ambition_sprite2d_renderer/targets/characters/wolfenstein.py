@@ -43,6 +43,7 @@ from typing import List
 
 from typing import Optional, Tuple
 
+from ...authoring.rig import direction_degrees
 from ._ai_era_kit import OUTLINE, WHITE, RGBA, Kit, Point, ease, lerp, mix, turned
 from . import _evil_faction as F
 from . import _person_rig as R
@@ -290,9 +291,6 @@ def _arm_rips(ctx) -> List[Stamp]:
         return []
     out: List[Stamp] = []
 
-    def turn(a: Point, b: Point) -> float:
-        return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
-
     def rip(d) -> None:
         # A long tear along the bicep, ragged at its edges.
         edge = [(-9.0, 0.0), (-5.0, -2.6), (-1.0, -1.8), (3.0, -3.4), (8.0, -1.4), (10.0, 0.4), (6.0, 2.4), (1.0, 1.8), (-4.0, 3.0)]
@@ -307,9 +305,9 @@ def _arm_rips(ctx) -> List[Stamp]:
         stitches(d, [K.at(0.0, -7.6), K.at(0.8, 0.0), K.at(0.0, 7.6)], tick=1.2, every=2.2, width=0.5)
 
     sh, el, wr = ctx.shoulder, ctx.elbow, ctx.hand
-    out.append((K.piece(("sleeve_rip", 2), rip), (lerp(sh[0], el[0], 0.74), lerp(sh[1], el[1], 0.74)), "sleeve_rip", turn(sh, el)))
-    out.append((K.piece(("sleeve_cuff",), cuff), (lerp(el[0], wr[0], 0.66), lerp(el[1], wr[1], 0.66)), "sleeve_cuff", turn(el, wr)))
-    out.append((K.piece(("wrist_seam",), wrist), (lerp(el[0], wr[0], 0.85), lerp(el[1], wr[1], 0.85)), "wrist_seam", turn(el, wr)))
+    out.append((K.piece(("sleeve_rip", 2), rip), (lerp(sh[0], el[0], 0.74), lerp(sh[1], el[1], 0.74)), "sleeve_rip", direction_degrees(sh, el)))
+    out.append((K.piece(("sleeve_cuff",), cuff), (lerp(el[0], wr[0], 0.66), lerp(el[1], wr[1], 0.66)), "sleeve_cuff", direction_degrees(el, wr)))
+    out.append((K.piece(("wrist_seam",), wrist), (lerp(el[0], wr[0], 0.85), lerp(el[1], wr[1], 0.85)), "wrist_seam", direction_degrees(el, wr)))
     return out
 
 
@@ -1022,7 +1020,7 @@ def _armband(ctx) -> List[Stamp]:
         return []
     t = 0.36
     at = (lerp(ctx.shoulder[0], ctx.elbow[0], t), lerp(ctx.shoulder[1], ctx.elbow[1], t))
-    turn = math.degrees(math.atan2(ctx.elbow[1] - ctx.shoulder[1], ctx.elbow[0] - ctx.shoulder[0]))
+    turn = direction_degrees(ctx.shoulder, ctx.elbow)
     # Round his bare bicep now, as wide as it is (Jon: "he needs to have the
     # armband though").
     return [(F.band(K, 24.0, 11.0), at, "armband", turn), (F.emblem(K, 5.2), at, "armband_emblem", 0.0)]
@@ -2552,7 +2550,7 @@ def claw_tips(pose, near: bool) -> List[Point]:
     The claw trail is drawn from these, so a cut is where a claw went."""
     pose = X.full(pose)
     _shoulder, elbow, wrist = X.arm_joints(pose, near)
-    turn = math.degrees(math.atan2(wrist[1] - elbow[1], wrist[0] - elbow[0]))
+    turn = direction_degrees(elbow, wrist)
     mode = str(pose["nh" if near else "fh"])
     spec, hand_pose, cam = _hand_view(mode, near, (0.0, 0.0), 1.0)
     claws_out, reach = _hand_claws(mode)

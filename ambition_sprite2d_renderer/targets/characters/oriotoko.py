@@ -19,6 +19,7 @@ from ...authoring.skeleton import two_bone_ik_points
 from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.rig import (
+    direction_degrees,
     frame_phase as phase, smooth_track as track, smoothstep as smooth, lerp_tuple as mix,
 )
 from ...core.curves import bezier
@@ -339,7 +340,7 @@ def arm_geometry(p,yaw,side):
     return shoulder,elbow,wrist,angle,L1,L2
 
 
-def angle(a,b):return math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))-90
+def angle(a,b):return direction_degrees(a, b)-90
 
 
 def draw_arm(c,p,yaw,side,far):

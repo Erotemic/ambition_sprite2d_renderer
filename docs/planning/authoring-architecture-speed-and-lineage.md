@@ -1247,6 +1247,13 @@ particular enemy's private art. Preserve output first, then improve art separate
 
 ### Prevent duplication from returning
 
+Point-to-point turns use `authoring.rig.direction_degrees`.
+Thirteen local direction functions are gone. Eight art adapters
+keep their downward rest axis and call the shared function.
+The 632 sampled gameplay frames and round views match their
+references across 32 looks and view sets. The 64 maintained stills
+and their reference records match.
+
 - Add a short task-oriented canonical API guide, linked from `AGENTS.md`, with
   runnable minimal examples for direct paint, procedural animation, and reusable
   articulated parts. Update it alongside migrations; it should tell an agent where
@@ -1260,7 +1267,7 @@ particular enemy's private art. Preserve output first, then improve art separate
 - Use the AST report to review math, interpolation, and drawing helpers.
   It matches the arguments of simple arithmetic by position. Its
   `--check` mode rejects arithmetic copies of `lerp`, `add`, `sub`,
-  `mul`, `lerp_point`, and the shared color helpers. Review
+  `mul`, `lerp_point`, `direction_degrees`, and the shared color helpers. Review
   other report groups and record why intentional variants differ before
   adding checks for those groups. Check import boundaries with the
   existing dependency tests.
@@ -1330,10 +1337,8 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    semantics of each local painter. The point and rounded color
    groups use the shared helpers. Check any remaining color blends
    that set the alpha or truncate each channel. The point direction
-   audit found the same screen-space formula in cast, pirate, and
-   Train Robber art. Some targets turn art from its downward axis.
-   Use one direction function. Keep each authored axis offset and
-   compare both facings. Check the cast's two-bone solver separately.
+   group uses one function, with the rest axis at the caller.
+   Its samples include both facings. Check the cast's two-bone solver separately.
    In 12,042 sampled side-view arm poses across 43 cast looks, 397
    bend inputs lie strictly between -1 and 1. The cast also aims
    down when the root and target coincide. The shared solver aims

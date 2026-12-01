@@ -38,7 +38,7 @@ from typing import TYPE_CHECKING, Callable, Dict, List, NamedTuple, Optional, Se
 import numpy as np
 from PIL import Image
 
-from ...authoring.rig import lerp_tuple, two_bone_ik_spatial
+from ...authoring.rig import direction_degrees, lerp_tuple, two_bone_ik_spatial
 from . import _person_round as O
 from ._ai_era_kit import Kit
 
@@ -85,7 +85,7 @@ def limb_piece(K: Kit, name: str, joints: Sequence[Vec], bones: Callable[[Sequen
         if extra is not None:
             extra(img, pts, near)
         if hand is not None:
-            O.place_along(K, img, hand(near), pts[-1], f"{name}_hand", O._angle(pts[-2], pts[-1]), view)
+            O.place_along(K, img, hand(near), pts[-1], f"{name}_hand", direction_degrees(pts[-2], pts[-1]), view)
         return img
 
     return O.Drawn(name, tuple(anchor if anchor is not None else joints[-1]), draw, dims=True, lead=lead, joints=[tuple(j) for j in joints])
@@ -323,7 +323,7 @@ class PersonBody(Body):
                 return None
             a, b = at(base), at(top)
             img = K.new_frame()
-            K.place(img, p.neck(float(round(math.dist(a, b)))), a, "neck", O._angle(a, b))
+            K.place(img, p.neck(float(round(math.dist(a, b)))), a, "neck", direction_degrees(a, b))
             return img
 
         return O.Drawn("neck", tuple(base), draw)
@@ -418,7 +418,7 @@ class RigBody(Body):
                 return None
             a, b = at(base), at(top)
             img = K.new_frame()
-            K.place(img, make(round(math.dist(a, b))), a, "neck", O._angle(a, b))
+            K.place(img, make(round(math.dist(a, b))), a, "neck", direction_degrees(a, b))
             return img
 
         return O.Drawn("neck", tuple(base), draw)

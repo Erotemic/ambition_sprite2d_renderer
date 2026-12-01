@@ -21,6 +21,7 @@ from ...authoring.surface_gait import Gait
 from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.rig import frame_phase as phase, smoothstep as smooth
+from ...authoring.rig import direction_degrees
 from ...authoring.part_scene import PartScene
 
 TARGET_NAME = 'lampy_rider'
@@ -143,7 +144,7 @@ def depth(yaw, side):
 
 
 def angle(a, b):
-    return math.degrees(math.atan2(b[1]-a[1], b[0]-a[0]))-90
+    return direction_degrees(a, b)-90
 
 
 def part_link(c, name, a, b, width, far, *, parent):

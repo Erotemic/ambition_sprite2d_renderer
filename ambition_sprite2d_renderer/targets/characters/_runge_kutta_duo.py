@@ -16,6 +16,7 @@ from typing import List, Sequence, Tuple
 from PIL import Image, ImageDraw
 
 from ...authoring.rig import lerp as _lerp
+from ...authoring.rig import direction_degrees
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
@@ -622,10 +623,6 @@ def _put_pair(img: Image.Image, part, xf, rest: Point, name: str, opacity: float
     _put(img, _fx_piece.mirrored(part), at, deg, f"{name}_r", opacity)
 
 
-def _deg(a: Point, b: Point) -> float:
-    return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
-
-
 def _bone(style: DuoStyle, img: Image.Image, a: Point, b: Point, length: float, radius_a: float, radius_b: float, fill: RGBA, outline: RGBA, width: float, name: str) -> None:
     """The painter's tapered capsule as a bone of fixed ``length``, turned from ``a`` toward ``b``."""
     O = _BONE_O
@@ -635,7 +632,7 @@ def _bone(style: DuoStyle, img: Image.Image, a: Point, b: Point, length: float, 
         lambda d: _capsule(d, O, (O[0] + length, O[1]), radius_a, radius_b, fill=fill, outline=outline, width=width),
         O,
     )
-    _put(img, part, a, _deg(a, b), name)
+    _put(img, part, a, direction_degrees(a, b), name)
 
 
 def _rest_length(base: Pose, a: str, b: str) -> float:
@@ -677,7 +674,7 @@ def _draw_arm(img: Image.Image, style: DuoStyle, base: Pose, pose: Pose, hand_de
         _capsule(draw, O, end, 4.4 if far else 4.8, 3.8 if far else 4.0, fill=sleeve, outline=outline, width=0.8)
         _ellipse(draw, _lerp_point(O, end, 0.72), 4.0, 2.2, style.accent, outline=outline, width=0.6)
 
-    _put(img, _piece(style, ("forearm", far, l2), fore, O), elbow, _deg(elbow, hand), f"{side}_forearm")
+    _put(img, _piece(style, ("forearm", far, l2), fore, O), elbow, direction_degrees(elbow, hand), f"{side}_forearm")
     mode = pose.far_hand_mode if far else pose.near_hand_mode
     hand_part = _piece(style, ("hand", far, mode), lambda d: _draw_hand(d, style, _MID_O, mode, far), _MID_O)
     _put(img, hand_part, hand, hand_deg, f"{side}_hand")

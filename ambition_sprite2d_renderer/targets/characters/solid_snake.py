@@ -25,6 +25,7 @@ from typing import Dict, Iterable, List, Sequence, Tuple
 
 from PIL import Image, ImageChops, ImageDraw
 
+from ...authoring.rig import direction_degrees
 from ...authoring.common_draw import mix_color as _mix
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -368,10 +369,6 @@ def _segment_piece(length: float, ra: float, rb: float):
     return _PIECES[key]
 
 
-def _turn(a: Point, b: Point) -> float:
-    return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
-
-
 def _length(a: Point, b: Point) -> float:
     return round(math.hypot(b[0] - a[0], b[1] - a[1]) * 4) / 4
 
@@ -380,13 +377,13 @@ def _put_outline(img: Image.Image, a: Point, b: Point, wa: float, wb: float, nam
     length = _length(a, b)
     _put(img, ("outline", length, wa, wb),
          lambda d: d.polygon([_pt(x, y) for x, y in _capsule_points(length, wa * 0.5, wb * 0.5, 1.15)], fill=OUTLINE),
-         a, name, _turn(a, b))
+         a, name, direction_degrees(a, b))
 
 
 def _put_segment(img: Image.Image, a: Point, b: Point, wa: float, wb: float, name: str) -> None:
     part = _segment_piece(_length(a, b), wa * 0.5, wb * 0.5)
     if part is not None:
-        shape_rig.place(img, part, (a[0] * SUPER, a[1] * SUPER), _turn(a, b), name)
+        shape_rig.place(img, part, (a[0] * SUPER, a[1] * SUPER), direction_degrees(a, b), name)
 
 
 def _put_saddle(img: Image.Image, a: Point, b: Point, wa: float, wb: float, name: str) -> None:
@@ -402,7 +399,7 @@ def _put_saddle(img: Image.Image, a: Point, b: Point, wa: float, wb: float, name
         d.polygon([_pt(hx + length * 0.5 - 1.1, hy - 0.62 * mid), _pt(hx + length * 0.5 + 1.1, hy - 0.62 * mid),
                    _pt(hx + length * 0.5, hy - 0.2 * mid)], fill=SNAKE_DARK)
 
-    _put(img, ("saddle", length, wa, wb), paint, a, name, _turn(a, b))
+    _put(img, ("saddle", length, wa, wb), paint, a, name, direction_degrees(a, b))
 
 
 def _put_chain(img: Image.Image, chain: Sequence[Point], widths: Sequence[float], saddles: Iterable[int] = ()) -> None:

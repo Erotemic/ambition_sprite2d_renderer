@@ -36,6 +36,11 @@ def vec(length: float, degrees: float) -> Point:
     return (math.cos(a) * length, math.sin(a) * length)
 
 
+def direction_degrees(start: Sequence[float], end: Sequence[float]) -> float:
+    """Get the screen direction from start to end in clockwise degrees from +X."""
+    return math.degrees(math.atan2(end[1] - start[1], end[0] - start[0]))
+
+
 def add(a: Point, b: Point) -> Point:
     return (a[0] + b[0], a[1] + b[1])
 

@@ -11,6 +11,7 @@ from pathlib import Path
 
 from ...authoring.common_draw import Canvas, align_opaque_bottom as anchored_death
 from ...authoring.rig import (
+    direction_degrees,
     add, sub, mul, unit, perp, lerp_tuple as mix, rotate_point as rot, frame_phase as phase, smooth_track as track,
 )
 from ...authoring.skeleton import two_bone_ik_points
@@ -234,7 +235,7 @@ def solve(v,q):
         near_arm=chain(P(shoulder,-63),near_goal,arm_len,-1.))
 
 
-def angle_of(a,b):return math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))-90
+def angle_of(a,b):return direction_degrees(a, b)-90
 
 
 def _case(c,wrist,angle,shade=1.):

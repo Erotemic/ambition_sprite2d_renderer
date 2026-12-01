@@ -5,6 +5,8 @@ solves. Angles are clockwise degrees in an x-right, y-down frame.
 Use `add` and `sub` for two points or vectors. Use `mul` to scale both
 coordinates by one factor. Use `rotate_point` for degrees and
 `rotate_radians` for radians. Both turn a point about the origin.
+Use `direction_degrees(start, end)` to aim a part along a line.
+Subtract the part's rest angle if its art points away from +X.
 `two_bone_ik_points` returns the elbow or knee and the reachable tip.
 The tip equals the target when it is within reach. Attach artwork to
 the returned tip. Use `two_bone_knee` for a side-view

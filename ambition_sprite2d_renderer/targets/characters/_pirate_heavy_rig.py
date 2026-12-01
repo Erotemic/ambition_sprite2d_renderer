@@ -20,6 +20,7 @@ import math
 from dataclasses import dataclass
 from typing import Tuple
 
+from ...authoring.rig import direction_degrees as angle
 from ...authoring.rig import add as add
 
 Point = Tuple[float, float]
@@ -45,11 +46,6 @@ def rot(p: Point, deg: float) -> Point:
     rad = math.radians(deg)
     c, s = math.cos(rad), math.sin(rad)
     return (p[0] * c - p[1] * s, p[0] * s + p[1] * c)
-
-
-def angle(a: Point, b: Point) -> float:
-    """The screen degrees of the line from ``a`` to ``b``."""
-    return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
 
 
 def ik(a: Point, target: Point, l1: float, l2: float, bend: float) -> Tuple[Point, Point]:

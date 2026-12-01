@@ -19,7 +19,7 @@ from ...authoring.surface_gait import sample_step
 from ...authoring.sheet_build import build_sheet
 from ...authoring.scalar_tracks import Channel
 from ...authoring.skeleton import rotate_point, two_bone_ik_points
-from ...authoring.rig import add, clamp, lerp, smoothstep, vec
+from ...authoring.rig import direction_degrees, add, clamp, lerp, smoothstep, vec
 from ...core.draw import resize_transparent_sprite, rgba
 from ...core.measure import body_metrics_for_box
 from .one_armed_bandit import (
@@ -340,10 +340,6 @@ def draw_hat(q,p):
     line(h,[(37,-52),(42,-48),(44,-42)],HAT_LIGHT,1.5)
 
 
-def angle_between(a,b):
-    return math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))
-
-
 def profile_points(length, sections, sign=1):
     """Smooth painted muscle contour; no kinematic calculation here."""
     pts=[]
@@ -414,13 +410,13 @@ def draw_arm(world,q,p,side,upper):
     oval(world,root,18*scale,18*scale,GUNMETAL,INK,1.5)
     for k in range(4):
         screw(world,add(root,vec(20*scale,45+k*90)),2.3*scale)
-    u=part(world.img,root,angle_between(root,elbow))
+    u=part(world.img,root,direction_degrees(root,elbow))
     oval(u,(12,0),21*scale,23*scale,SKIN if near else FAR_SKIN,INK,2)
     oval(u,(10,-7*scale),13*scale,10*scale,SKIN_LIGHT if near else FAR_LIGHT,None)
     painted_muscle(u,a,True,near,scale)
-    lower=part(world.img,elbow,angle_between(elbow,wrist))
+    lower=part(world.img,elbow,direction_degrees(elbow,wrist))
     painted_muscle(lower,b,False,near,scale)
-    fist=part(world.img,wrist,angle_between(elbow,wrist))
+    fist=part(world.img,wrist,direction_degrees(elbow,wrist))
     draw_fist(fist,near,scale*1.2)
     return root,elbow,wrist
 
@@ -431,7 +427,7 @@ def effects(world,q,p,anim,t,arms,n):
         for tag,lo,hi in [('ur',.20,.34),('lr',.63,.77)]:
             if lo<t<hi:
                 k=math.sin(math.pi*(t-lo)/(hi-lo))
-                _,e,w=arms[tag]; a=angle_between(e,w)
+                _,e,w=arms[tag]; a=direction_degrees(e,w)
                 r=part(world.img,w,a)
                 for y in (-21,-13,14,23):
                     line(r,[(-18-22*k,y),(6+13*k,y*.78)],LIT,1.8)

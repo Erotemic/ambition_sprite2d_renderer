@@ -12,6 +12,7 @@ from pathlib import Path
 
 from ...authoring.common_draw import Canvas, align_opaque_bottom as anchored_death
 from ...authoring.rig import (
+    direction_degrees,
     add, lerp_tuple as mix, rotate_point as rot, frame_phase as phase, smooth_track as track, vec as polar,
 )
 from ...authoring.skeleton import two_bone_ik_points
@@ -172,7 +173,7 @@ def metal(c,center,rx,ry,angle,seed,shade,charge,cracked=True):
         if rx>26:fissure(c,branch,charge*.64,.7)
 
 
-def _angle(a,b):return math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))-90
+def _angle(a,b):return direction_degrees(a, b)-90
 
 
 def foot(c,e,shade,charge):

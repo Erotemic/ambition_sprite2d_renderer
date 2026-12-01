@@ -18,6 +18,7 @@ from ...authoring.skeleton import two_bone_ik_spatial
 from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.rig import frame_phase as phase, rotate_point as rot, smoothstep as smooth
+from ...authoring.rig import direction_degrees
 from ...core.curves import bezier
 from ...authoring.part_scene import PartScene
 from . import _art_cast_kit as K
@@ -400,7 +401,7 @@ def staff(c,length,angle):
     c.line([P(-19,-67),P(-17,-64),P(-15,-67)],SHELL_DARK,.9)
 
 
-def _angle(a,b):return math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))-90
+def _angle(a,b):return direction_degrees(a, b)-90
 
 
 def _segment(c,name,a,b,kind,far,*,parent):

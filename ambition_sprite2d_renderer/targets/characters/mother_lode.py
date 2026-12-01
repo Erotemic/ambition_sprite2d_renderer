@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw, ImageOps
 
 from ...authoring.common_draw import Canvas
 from ...authoring.rig import (
+    direction_degrees,
     add, lerp_tuple as mix, frame_phase as phase, rotate_point as rot, smooth_track as track,
 )
 from ...authoring.sheet_build import build_sheet
@@ -701,7 +702,7 @@ def leg_pose(q,side,body):
     return hip,knee,solved
 
 def angle_down(a,b):
-    return math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))-90.
+    return direction_degrees(a, b)-90.
 
 
 def hand_art(scene,label,side,at,ang,curl,q):

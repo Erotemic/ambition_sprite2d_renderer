@@ -18,6 +18,7 @@ from ...authoring.skeleton import two_bone_ik_spatial
 from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.rig import (
+    direction_degrees,
     frame_phase as phase, rotate_point as rot, smoothstep as smooth, smooth_track as track,
 )
 from ...core.curves import bezier
@@ -386,7 +387,7 @@ def foot(c,yaw,side,far):
     c.line([(-2,-2),(x+2,3),(x+5,4)],GOLD,1.2)
 
 
-def _angle(a,b):return math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))-90
+def _angle(a,b):return direction_degrees(a, b)-90
 
 
 def _segment(c,name,a,b,kind,far):

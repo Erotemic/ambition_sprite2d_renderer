@@ -6,14 +6,15 @@ from collections import defaultdict
 from pathlib import Path
 
 
+ANGLE_NAMES = {"angle", "angle_between", "angle_of", "beam_angle", "deg", "theta", "turn", "direction_degrees"}
 NAMES = {
     "Canvas", "add", "sub", "mul", "norm", "unit", "perp", "rot", "rotate",
     "rotate_point", "vec", "polar", "clamp", "smooth", "smoothstep", "lerp",
     "mix", "interpolate", "interp", "lerp_tuple", "track", "smooth_track", "phase", "frame_phase",
     "lerp_point", "lerp_color", "lerp_color_clamped", "mix_color", "rgbmix",
     "bezier", "draw_curve", "two_bone_ik", "two_bone_ik_points",
-}
-CHECKED = {(Path("authoring/rig.py"), name) for name in ("add", "sub", "mul", "lerp", "lerp_point")}
+} | ANGLE_NAMES
+CHECKED = {(Path("authoring/rig.py"), name) for name in ("add", "sub", "mul", "lerp", "lerp_point", "direction_degrees")}
 CHECKED |= {(Path("authoring/common_draw.py"), name) for name in ("lerp_color", "lerp_color_clamped", "mix_color")}
 
 
@@ -27,7 +28,9 @@ def _signature(node: ast.FunctionDef | ast.ClassDef):
                 expr = node.body[0].value
                 tuple_call = (isinstance(expr, ast.Call) and isinstance(expr.func, ast.Name)
                               and expr.func.id in {"tuple", "lerp_color"})
-                if isinstance(expr, (ast.BinOp, ast.Tuple)) or tuple_call:
+                degrees_call = (isinstance(expr, ast.Call) and isinstance(expr.func, ast.Attribute)
+                                and expr.func.attr == "degrees")
+                if isinstance(expr, (ast.BinOp, ast.Tuple)) or tuple_call or degrees_call:
                     names = {arg.arg: f"#{i}" for i, arg in enumerate(args.posonlyargs + args.args)}
                     for child in ast.walk(expr):
                         if isinstance(child, ast.Name) and child.id in names:
@@ -42,8 +45,10 @@ def groups(root: Path):
     for owner in ("core", "authoring", "chargen", "targets"):
         for path in sorted((root / owner).rglob("*.py")):
             tree = ast.parse(path.read_text(), filename=str(path))
-            for node in tree.body:
-                if not isinstance(node, (ast.FunctionDef, ast.ClassDef)) or node.name.strip("_") not in NAMES:
+            top_level = set(tree.body)
+            for node in ast.walk(tree):
+                names = NAMES if node in top_level else ANGLE_NAMES
+                if not isinstance(node, (ast.FunctionDef, ast.ClassDef)) or node.name.strip("_") not in names:
                     continue
                 location = (path.relative_to(root), node.lineno, node.name)
                 definitions[_signature(node)].append(location)
