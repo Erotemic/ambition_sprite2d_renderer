@@ -49,7 +49,7 @@ from .rig import smoothstep
 #: Version of the published ``<target>_parts.ron`` schema. 2 added the track
 #: table (each draw's identity across frames) and the per-clip tween policy. 3
 #: added the placement rule, a draw's opacity and a frame's opacity.
-PART_FLIPBOOK_SCHEMA_VERSION = 7
+PART_FLIPBOOK_SCHEMA_VERSION = 8
 
 #: How a flipbook's draws land (``PartFlipbook.placement``).
 PLACEMENT_SNAPPED = "snapped"
@@ -91,6 +91,8 @@ class PartDraw:
     #: as its front limb, darker): the game's sprite colour, free. (1, 1, 1)
     #: draws the part as painted.
     tint: Tuple[float, float, float] = (1.0, 1.0, 1.0)
+    #: Parent track for a mount that changes between poses.
+    parent: Optional[str] = None
 
 
 @dataclass
@@ -142,7 +144,9 @@ class PartFlipbook:
     pose_tracks: frozenset[str] = frozenset()
 
     def hierarchy_tracks(self):
-        return set(self.track_parents) | set(self.track_parents.values())
+        from .part_hierarchy import mounted_tracks
+
+        return set(self.track_parents) | set(self.track_parents.values()) | mounted_tracks(self.clips)
 
     def tweened_pose_parts(self):
         if not self.pose_tracks:
@@ -210,11 +214,13 @@ class PartFlipbook:
                     if d.track is not None and d.track not in tracks:
                         tracks.append(d.track)
         track_index = {name: index for index, name in enumerate(tracks)}
-        from .part_hierarchy import validate_hierarchy
+        from .part_hierarchy import mounted_tracks, validate_hierarchy
         validate_hierarchy(self.track_parents, self.clips)
         validate_pose_tracks(self.pose_tracks, self.clips, tracks)
         schema = 6 if self.pose_tracks else (5 if self.track_parents else 4)
         if TWEEN_SMOOTH_POSE in self.tweens.values():
+            schema = 7
+        if mounted_tracks(self.clips):
             schema = PART_FLIPBOOK_SCHEMA_VERSION
         lines = [
             "(",
@@ -273,6 +279,7 @@ class PartFlipbook:
                 lines.append("            [")
                 for d in frame:
                     track = f", track: {track_index[d.track]}" if d.track is not None else ""
+                    parent = f", parent: {track_index[d.parent]}" if d.parent is not None else ""
                     opacity = f", opacity: {num(d.opacity)}" if d.opacity < 1.0 else ""
                     tint = (
                         f", tint: ({num(d.tint[0])}, {num(d.tint[1])}, {num(d.tint[2])})"
@@ -280,7 +287,7 @@ class PartFlipbook:
                     )
                     lines.append(
                         f"                (part: {d.part}, at: {logical(d.at)}, "
-                        f"rotation: {num(d.rotation)}, scale: {pair(d.scale)}{track}{opacity}{tint}),"
+                        f"rotation: {num(d.rotation)}, scale: {pair(d.scale)}{track}{opacity}{tint}{parent}),"
                     )
                 lines.append("            ],")
             lines.append("        ]),")
@@ -379,10 +386,16 @@ class PartFlipbook:
                 draws = []
                 for draw in frame:
                     part, track = draw["part"], draw.get("track")
+                    parent = draw.get("parent")
                     if not 0 <= part < len(parts):
                         raise ValueError(f"{row} has invalid part index {part}")
                     if track is not None and not 0 <= track < len(tracks):
                         raise ValueError(f"{row} has invalid track index {track}")
+                    if parent is not None:
+                        if table.get("schema_version", 0) < 8:
+                            raise ValueError("a draw parent requires part schema 8")
+                        if not 0 <= parent < len(tracks):
+                            raise ValueError(f"{row} has invalid parent index {parent}")
                     scale = tuple(draw["scale"])
                     if len(scale) != 2 or any(not math.isfinite(x) or x == 0 for x in scale):
                         raise ValueError(f"{row} has an invalid draw scale {scale}")
@@ -390,7 +403,8 @@ class PartFlipbook:
                         raise ValueError(f"{row} has a scaled snapped draw")
                     draws.append(PartDraw(part, in_texels(draw["at"]), draw["rotation"], scale,
                                           tracks[track] if track is not None else None, draw.get("opacity", 1.),
-                                          tuple(draw.get("tint") or (1., 1., 1.))))
+                                          tuple(draw.get("tint") or (1., 1., 1.)),
+                                          tracks[parent] if parent is not None else None))
                 frames.append(draws)
             clips[row] = (clip["frame_duration_s"], frames)
         track_parents = table.get("track_parents", {})
@@ -1666,9 +1680,12 @@ def tween_draws(flipbook: "PartFlipbook", row: str, index: int, t: float) -> Lis
                 d.track,
                 d.opacity + (target.opacity - d.opacity) * t,
                 tuple(a + (b - a) * t for a, b in zip(d.tint, target.tint)),
+                d.parent,
             )
         )
-    if flipbook.track_parents:
+    if flipbook.track_parents or any(d.parent is not None for d in current) or any(
+        d.parent is not None for d in following.values()
+    ):
         from .part_hierarchy import articulate
         articulate(flipbook.track_parents, current, frames[(index + 1) % len(frames)], pose_t, out)
     return out
@@ -1977,7 +1994,8 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
     part_index: Dict[tuple, List[int]] = {}
     clips: Dict[str, Tuple[float, List[List[PartDraw]]]] = {}
     frame_opacity: Dict[str, List[float]] = {}
-    observed_parents: Dict[str, Optional[str]] = {}
+    observed_parents: Dict[str, set[Optional[str]]] = {}
+    unbound = set()
     joined_geometry = {}
     supplied_parents = track_parents or {}
     placements = set()
@@ -2059,10 +2077,10 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
             draws: List[PartDraw] = []
             for op in ops:
                 if isinstance(op, PaintedPart):
-                    parent = observed_parents.setdefault(op.name, op.parent)
-                    if op.parent != parent:
-                        raise ValueError(f"{target} {row}:{index} changes the parent of {op.name!r}")
-                    if op.bound and supplied_parents.get(op.name, parent) != parent:
+                    observed_parents.setdefault(op.name, set()).add(op.parent)
+                    if not op.bound:
+                        unbound.add(op.name)
+                    if op.bound and supplied_parents.get(op.name, op.parent) != op.parent:
                         raise ValueError(f"{target} {row}:{index} has conflicting parents for {op.name!r}")
                     sprite = op.sprite
                     if op.exact and ((op.scale_x != 1.0 and op.scale_x > 0.0) or op.scale_y != 1.0):
@@ -2096,6 +2114,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
                             (op.scale_x, op.scale_y),
                             track=op.name,
                             opacity=op.opacity,
+                            parent=op.parent,
                         )
                     )
                 else:
@@ -2163,9 +2182,21 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
     # Do not remove optional tracks from the author's graph when they draw in
     # these clips. A partial build can omit a child that it never draws.
     present = {d.track for _, frames in clips.values() for frame in frames for d in frame}
-    flipbook.pose_tracks = pose_tracks & present
     parents = {child: parent for child, parent in supplied_parents.items() if child in present}
-    parents.update((child, parent) for child, parent in observed_parents.items() if parent is not None)
+    varying = {child for child, mounts in observed_parents.items() if len(mounts) > 1}
+    if varying & unbound:
+        raise ValueError(f"{target}: use an explicit placement at every pose of {sorted(varying & unbound)}")
+    for child, mounts in observed_parents.items():
+        if len(mounts) == 1:
+            parent = next(iter(mounts))
+            if parent is not None:
+                parents[child] = parent
+    for _, frames in clips.values():
+        for frame in frames:
+            for draw in frame:
+                if draw.track not in varying:
+                    draw.parent = None
+    flipbook.pose_tracks = (pose_tracks | varying) & present
     flipbook.track_parents = parents
     from .part_hierarchy import validate_hierarchy
     validate_hierarchy(flipbook.track_parents, flipbook.clips)
@@ -2653,13 +2684,16 @@ def _merge_rigid_neighbours(flipbook: "PartFlipbook") -> "PartFlipbook":
         composites[key] = found
         return found
 
+    from .part_hierarchy import mounted_tracks
+
+    pose_bindings = mounted_tracks(flipbook.clips)
     parents = dict(flipbook.track_parents)
 
     def candidates(clips) -> Dict[str, Tuple[str, tuple]]:
-        protected = set(parents) | set(parents.values()) | flipbook.pose_tracks
+        protected = set(parents) | set(parents.values()) | flipbook.pose_tracks | pose_bindings
 
         def can_merge(a, b):
-            if b in flipbook.pose_tracks:
+            if b in flipbook.pose_tracks or a in pose_bindings or b in pose_bindings:
                 return False
             if parents.get(b) != a:
                 return a not in protected and b not in protected

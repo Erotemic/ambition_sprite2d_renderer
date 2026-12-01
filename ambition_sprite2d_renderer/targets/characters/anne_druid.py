@@ -36,9 +36,10 @@ from __future__ import annotations
 import math
 from typing import List
 
-from ._ai_era_kit import OUTLINE, WHITE, RGBA, lerp, mix, pin
+from ...authoring.part_hierarchy import PartPlacement
+from ._ai_era_kit import OUTLINE, WHITE, RGBA, angle, lerp, mix, pin, turned
 from . import _person_rig as R
-from ._person_rig import Build, Person, Stamp, loop, shot
+from ._person_rig import Build, MountedStamp, Person, Stamp, loop, shot
 
 TARGET_NAME = "anne_druid"
 DISPLAY_NAME = "Anne Druid"
@@ -333,9 +334,10 @@ def _staff(length: int = 62):
     return K.solid(("staff", length), shape, WOOD, detail, outline=1.0, rim=0.3, shade=0.35, shade_colour=WOOD_DARK)
 
 
-#: The rows in which her staff is in her near hand, and how it turns from the
-#: line of her forearm.
-STAFF_ROWS = {"pulsar_beacon": 0.0, "cosmic_garden": -120.0, "taunt": -100.0, "block": -95.0}
+PLANTED_STAFF_ROWS = ("cosmic_garden", "taunt", "block")
+STAFF_ROWS = ("pulsar_beacon", *PLANTED_STAFF_ROWS)
+X.articulated_arms = True
+X.additional_tween_rows = ("pulsar_beacon", "cosmic_garden")
 
 
 def _cloak(ctx) -> List[Stamp]:
@@ -349,7 +351,8 @@ def _cloak(ctx) -> List[Stamp]:
     room = ctx.ground - ctx.hip[1]
     hem = int(max(4.0, min(32.0, room - 4.0))) if upright else 6
     if ctx.anim not in STAFF_ROWS and upright and room > 30.0:
-        out.append((_staff(), ctx.trunk(-13.0, 14.0), "staff_back", ctx.lean - 62.0))
+        placement = PartPlacement("staff", ctx.trunk(-13.0, 14.0), ctx.lean - 62.0, "torso")
+        out.append(MountedStamp(_staff(), placement))
 
     def shape(d) -> None:
         pts = [K.at(-4.0, TOP + 1.0), K.at(-10.0, TOP + 6.0), K.at(-11.6, -10.0), K.at(-14.6 - sway, hem - 6.0)]
@@ -691,20 +694,23 @@ def _spark(size: float):
 def _effects(ctx) -> List[Stamp]:
     out: List[Stamp] = []
     anim, i, u = ctx.anim, ctx.i, ctx.u
-    stone = None
     if anim in STAFF_ROWS:
-        turn = math.degrees(math.atan2(ctx.hand[1] - ctx.elbow[1], ctx.hand[0] - ctx.elbow[0])) + STAFF_ROWS[anim]
-        if anim in ("cosmic_garden", "taunt", "block"):
-            turn = -88.0  # It stands on the ground.
-        a = math.radians(turn)
-        foot = (ctx.hand[0] - 30.0 * math.cos(a), ctx.hand[1] - 30.0 * math.sin(a))
-        if turn == -88.0:
-            foot = (ctx.hand[0] + 1.0, ctx.ground - 1.0)
+        if anim in PLANTED_STAFF_ROWS:
+            placement = PartPlacement("staff", (ctx.hand[0] + 1.0, ctx.ground - 1.0), -88.0)
             reach = max(40, 2 * int((ctx.ground - ctx.hand[1] + 26.0) // 2))
         else:
+            grip = ctx.near_grip
+            turn = angle(ctx.elbow, ctx.hand) - grip.degrees
+            placement = grip.attach("staff", offset=turned((-30.0, 0.0), turn), degrees=turn)
             reach = 62
-        out.append((_staff(reach), foot, "staff", turn))
-        stone = (foot[0] + (reach + 0.6) * math.cos(a), foot[1] + (reach + 0.6) * math.sin(a))
+        out.append(MountedStamp(_staff(reach), placement))
+        stone = placement.point((reach + 0.6, 0.0))
+        if anim == "pulsar_beacon" and 0.25 <= u <= 0.9:
+            sky_map = PartPlacement("map", pin(stone), parent=placement.name)
+            out.append(MountedStamp(_pulsar_map(min(14, 2 + 2 * int((u - 0.25) / 0.08))), sky_map))
+        elif anim == "taunt" and u >= 0.2:
+            spark = PartPlacement("staff_spark", stone, parent=placement.name)
+            out.append(MountedStamp(_spark(3.0 + (i % 2)), spark))
     if anim == "golden_record_guard":
         mid = ((ctx.hand[0] + ctx.far_hand[0]) / 2.0 + 6.0, (ctx.hand[1] + ctx.far_hand[1]) / 2.0)
         out.append((_record(12.0, 45 * i), mid, "record", 0.0))
@@ -712,8 +718,6 @@ def _effects(ctx) -> List[Stamp]:
         out.append((_waves(1 + i % 3), (ctx.head[0] + 16.0, ctx.head[1] + 4.0), "song", 0.0))
         if u >= 0.45:
             out.append((_whale(1.0), (ctx.head[0] + 46.0, ctx.head[1] - 12.0 + 2.0 * math.sin(ctx.phase)), "whale", -8.0))
-    elif anim == "pulsar_beacon" and 0.25 <= u <= 0.9:
-        out.append((_pulsar_map(min(14, 2 + 2 * int((u - 0.25) / 0.08))), pin(stone), "map", 0.0))  # type: ignore[arg-type]
     elif anim == "cosmic_garden" and u >= 0.25:
         grow = min(1.0, (u - 0.25) / 0.5)
         for k, (dx, tall) in enumerate(((10.0, 14), (20.0, 20), (30.0, 12))):
@@ -730,8 +734,6 @@ def _effects(ctx) -> List[Stamp]:
     elif anim == "celebrate":
         out.append((_spark(4.0), (ctx.head[0] - 24.0, ctx.head[1] - 22.0), "spark_0", 0.0))
         out.append((_spark(3.0), (ctx.head[0] + 28.0, ctx.head[1] - 20.0), "spark_1", 0.0))
-    elif anim == "taunt" and u >= 0.2 and stone is not None:
-        out.append((_spark(3.0 + (i % 2)), stone, "spark", 0.0))
     elif anim == "interact" and 0.35 <= u <= 0.7:
         out.append((_spark(3.0), (ctx.hand[0] + 16.0, ctx.hand[1] - 5.0), "spark", 0.0))
     return out

@@ -101,7 +101,7 @@ def rig_track_parents(documents):
 
 def hierarchy_order(parents, tracks):
     """Return (track, parent) pairs in parent-first order."""
-    pending = {name: None for name in parents.values()}
+    pending = {name: None for name in parents.values() if name is not None}
     pending.update(parents)
     unknown = set(pending) - set(tracks)
     if unknown:
@@ -116,27 +116,42 @@ def hierarchy_order(parents, tracks):
     return result
 
 
+def mounted_tracks(clips):
+    """Return the tracks that participate in per-pose bindings."""
+    return {name for _, frames in clips.values() for frame in frames for draw in frame
+            if draw.parent is not None for name in (draw.track, draw.parent)}
+
+
 def validate_hierarchy(parents, clips):
-    if not parents:
+    mounted = mounted_tracks(clips)
+    if not parents and not mounted:
         return
     tracks = {d.track for _, frames in clips.values() for frame in frames for d in frame}
+    if None in mounted or not mounted <= tracks:
+        raise ValueError("a draw parent needs named tracks")
     order = dict(hierarchy_order(parents, tracks))
+    hierarchy_tracks = order.keys() | mounted
     for row, (_, frames) in clips.items():
         for index, frame in enumerate(frames):
-            present = set()
+            present = {}
+            has_mount = False
             for d in frame:
-                if d.track not in order:
+                if d.track not in hierarchy_tracks:
                     continue
                 if d.track in present:
                     raise ValueError(f'{row}:{index} draws hierarchy track {d.track} twice')
-                present.add(d.track)
                 if (not all(math.isfinite(x) for x in (*d.at, d.rotation, *d.scale))
                         or any(x == 0 for x in d.scale)):
                     raise ValueError(f'{row}:{index} has an invalid hierarchy transform')
-            for name in present:
-                parent = order[name]
+                if d.parent is not None and d.track in parents:
+                    raise ValueError(f'{row}:{index} gives {d.track} a pose parent and a fixed parent')
+                has_mount |= d.parent is not None
+                present[d.track] = d.parent if d.parent is not None else order.get(d.track)
+            for name, parent in present.items():
                 if parent is not None and parent not in present:
                     raise ValueError(f'{row}:{index} draws {name} without parent {parent}')
+            if has_mount:
+                hierarchy_order(present, present)
 
 
 def _rotate(xy, angle):
@@ -159,17 +174,31 @@ def articulate(parents, before, after, t, draws, *, destination=False):
     """Apply the parent graph to a flat tween or blend, in place.
 
     A track that exists at just one endpoint keeps its local transform from
-    that endpoint. If a composed pose removes a parent, use world space.
+    that endpoint. Use world space when a mount changes or is absent.
     ``draws`` has the source order for a tween and the destination order for
     a blend. The selection of rasters, opacity, and tint stays independent.
     """
-    if not parents:
-        return draws
     a = {d.track: d for d in before if d.track is not None}
     b = {d.track: d for d in after if d.track is not None}
+    selected, other = (b, a) if destination else (a, b)
+    mounts = {}
+    for name, draw in selected.items():
+        opposite = other.get(name)
+        if draw.parent is not None or (opposite is not None and opposite.parent is not None):
+            mounts[name] = draw.parent if opposite is None or draw.parent == opposite.parent else None
+    if not parents and not mounts:
+        return draws
+    links = {**parents, **mounts}
     by_track = {d.track: i for i, d in enumerate(draws) if d.track is not None}
-    # A composition may omit some tracks. The graph itself is still valid.
-    order = hierarchy_order(parents, set(parents) | set(parents.values()))
+    members = set(links) | (set(links.values()) - {None})
+    try:
+        order = hierarchy_order(links, members)
+    except ValueError:
+        if not mounts:
+            raise
+        # A composition can draw parts from poses with incompatible bindings.
+        mounts = dict.fromkeys(mounts)
+        order = hierarchy_order({**parents, **mounts}, members)
     for name, parent in order:
         if name not in by_track:
             continue
@@ -190,7 +219,8 @@ def articulate(parents, before, after, t, draws, *, destination=False):
         scale = draws[index].scale
         if destination and x is not None and y is not None and any(i * j <= 0 for i, j in zip(x.scale, y.scale)):
             scale = y.scale
-        draws[index] = replace(draws[index], at=at, rotation=rotation, scale=scale)
+        draws[index] = replace(draws[index], at=at, rotation=rotation, scale=scale,
+                               parent=mounts.get(name) if attach else None)
     return draws
 
 

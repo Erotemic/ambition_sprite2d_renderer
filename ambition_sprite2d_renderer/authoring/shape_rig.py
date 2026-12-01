@@ -45,16 +45,17 @@ def piece(key: Hashable, size: Tuple[float, float], pivot: Point, paint: Callabl
 
 
 def place(canvas: Image.Image, part: Tuple[Image.Image, Point], at: Point, degrees: float, name: str, scale_y: float = 1.0,
-          opacity: float = 1.0, *, parent: Optional[str] = None, scale_x: float = 1.0) -> None:
+          opacity: float = 1.0, *, parent: Optional[str] = None, scale_x: float = 1.0, bound: bool = False) -> None:
     """Composite ``part`` with its pivot at ``at``, turned ``degrees``, as the
     draw ``name`` (one name once a frame). The scales stretch it about its
     pivot in its own frame first (``rigdoc.blit_rotated``); ``opacity`` fades
     it (a draw at 0 paints nothing and is recorded all the same).
-    ``parent`` gives the recording its hierarchy edge."""
+    ``parent`` gives the recording its hierarchy edge. Use ``bound`` to record
+    a world placement for a part that can attach in another pose."""
     from . import rigdoc  # rigdoc imports modules that import this one
 
     image, pivot = part
-    binding = {"part_parent": parent} if parent is not None else {}
+    binding = {"part_parent": parent} if bound or parent is not None else {}
     if scale_x != 1.0:
         binding["scale_x"] = scale_x
     rigdoc.blit_rotated(canvas, image, pivot, at, degrees, opacity, part_name=name, scale_y=scale_y, **binding)

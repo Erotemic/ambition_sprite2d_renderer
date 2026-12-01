@@ -36,6 +36,32 @@ def test_a_length_change_keeps_the_drawn_arm_on_its_hand(tmp_path):
     assert draws["hand"].at == pytest.approx((draws["arm"].at[0] + 15, draws["arm"].at[1]))
 
 
+def test_a_draw_keeps_its_track_when_its_mount_changes(tmp_path):
+    wrist = (Image.new("RGBA", (8, 8), "red"), (4, 4))
+    tools = [(Image.new("RGBA", (length, 8), "gold"), (4, 4)) for length in (20, 36)]
+
+    def render(_row, index, _count):
+        canvas = Image.new("RGBA", (96, 120))
+        hand = PartPlacement("hand", (32., 64.), 0. if index == 0 else 90.)
+        tool = hand.attach("tool", offset=(20., 0.)) if index < 2 else PartPlacement("tool", (48., 100.), 90.)
+        place(canvas, tools[index == 2], tool.at, tool.degrees, tool.name, parent=tool.parent, bound=True)
+        place(canvas, wrist, hand.at, hand.degrees, hand.name)
+        return rigdoc.downsampled_canvas(canvas, (48, 60))
+
+    book = build_rig_flipbook("mount", [("action", 3, 90)], render, None, (24, 55), (48, 60),
+                             tween_rows=["action"])
+    published = PartFlipbook.from_published(book.write(tmp_path)["ron"])
+    _, frames = published.clips["action"]
+    assert [frame[0].track for frame in frames] == ["tool"] * 3
+    assert [frame[0].parent for frame in frames] == ["hand", "hand", None]
+    held, hand = tween_draws(published, "action", 0, 0.5)
+    assert held.at == pytest.approx((hand.at[0] + 10 / math.sqrt(2), hand.at[1] + 10 / math.sqrt(2)))
+    released, _ = tween_draws(published, "action", 1, 0.5)
+    assert released.at == pytest.approx(tuple((a + b) / 2 for a, b in zip(frames[1][0].at, frames[2][0].at)))
+    assert released.parent is None
+    assert released.part == frames[1][0].part != frames[2][0].part
+
+
 def _fixture():
     parts = [PartRaster('a', Image.new('RGBA', (2, 2), 'red'), (1, 1)),
              PartRaster('b', Image.new('RGBA', (3, 3), 'blue'), (1, 1))]

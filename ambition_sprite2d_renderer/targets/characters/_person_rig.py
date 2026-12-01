@@ -60,7 +60,7 @@ def _paint_stamps(kit: Kit, image: Image.Image, stamps: Sequence[Stamp]) -> None
     for stamp in stamps:
         if isinstance(stamp, MountedStamp):
             frame = stamp.placement
-            kit.place(image, stamp.part, frame.at, frame.name, frame.degrees, parent=frame.parent)
+            kit.place(image, stamp.part, frame.at, frame.name, frame.degrees, parent=frame.parent, bound=True)
         else:
             part, at, name, degrees = stamp
             kit.place(image, part, at, name, degrees)  # type: ignore[arg-type]

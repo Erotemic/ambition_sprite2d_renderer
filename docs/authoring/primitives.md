@@ -256,8 +256,11 @@ The card paints behind the wrist because its part scope comes first.
 When IK gives a child its world position, pass `at`, `degrees`, and
 `parent` to `part`. Use `bind` before you attach more parts to that
 child. Publication reads the parent names from the paint record.
-Keep each track name and parent the same in all poses where the track
-is visible. Paint the parent in every frame that shows the child.
+Keep the track name when its mount changes. Use an explicit placement
+for each pose, also when the part rests in world space. Use `bind` for
+a world placement in `PartScene`. Use `MountedStamp` with a
+`PartPlacement` that has no parent in a `Person` painter.
+Paint the parent in each frame that attaches the child to it.
 
 Use `Channel.sample` for an action that uses its own phase. Tilda
 samples the pour channel for the arm and the kettle. An equipment
@@ -297,6 +300,11 @@ its sleeve segments. Leib-Knives uses it for his slash and its letters.
 Marie Curry's `render_pose("toss", index, count, ladle_phase=phase)`
 paints one frame. Change `ladle_phase` to adjust the ladle with the
 arm held in the selected body pose. Omit it to use the clip phase.
+
+Anne Druid's staff uses one track at the torso, in the hand, or on
+the floor. In-betweens use the mount when both poses use the same
+parent. Between different mounts, the track moves in world space
+in one draw. The staff's local paint pivot stays at its foot.
 
 Cactus Cat binds its tail to the torso. Each section supplies the socket
 for the next section. `render_pose` accepts a `tail_phase` in cycles to
