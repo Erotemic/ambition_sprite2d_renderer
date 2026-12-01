@@ -120,6 +120,70 @@ def screen(c: Canvas, x0, y0, x1, y1, tint=CYAN, rows=4, tag="screen"):
     outline(c, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], 0.8, STEEL_DARK)
 
 
+# ---- Habitation and service fittings --------------------------------------------------
+
+
+def _rect(c, x0, y0, x1, y1, colour):
+    c.put(c.mask(box(x0, y0, x1, y1)), colour)
+
+
+def _line(c, pts, width, colour):
+    c.put(c.mask(lambda p: p.line(pts, width)), colour)
+
+
+def _poly(c, pts, colour):
+    c.put(c.mask(lambda p: p.poly(pts)), colour)
+
+
+def _ellipse(c, x, y, rx, ry, colour):
+    c.put(c.mask(lambda p: p.ellipse(x, y, rx, ry)), colour)
+
+
+def _rounded(c, x0, y0, x1, y1, radius, colour):
+    r = min(radius, (x1 - x0) / 2, (y1 - y0) / 2)
+    def mask(p):
+        p.rect(x0 + r, y0, x1 - r, y1)
+        p.rect(x0, y0 + r, x1, y1 - r)
+        for x in (x0 + r, x1 - r):
+            for y in (y0 + r, y1 - r):
+                p.ellipse(x, y, r)
+    c.put(c.mask(mask), colour)
+
+
+def _screws(c, x0, y0, x1, y1):
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 1.0) for x in (x0, x1) for y in (y0, y1)]), INK)
+    c.put(c.mask(lambda p: [p.line([(x - .5, y + .25), (x + .5, y - .25)], .45)
+                            for x in (x0, x1) for y in (y0, y1)]), HULL_LIGHT)
+
+
+def _handle(c, x, y, w=10):
+    _rounded(c, x, y, x + w, y + 5, 2, INK)
+    _line(c, [(x + 2, y + 1.7), (x + w - 2, y + 1.7)], 1.4, HULL_LIGHT)
+
+
+def _panel(c, x0, y0, x1, y1, colour):
+    _rounded(c, x0, y0, x1, y1, 2, INK)
+    _rounded(c, x0 + 1, y0 + 1, x1 - 1, y1 - 1, 1.5, colour)
+    _line(c, [(x0 + 3, y0 + 1.8), (x1 - 3, y0 + 1.8)], .7, mix(colour, HULL_LIGHT, .38))
+
+
+def _vent(c, x, y, width, n=5):
+    c.put(c.mask(lambda p: [p.line([(x, y + 2.5*i), (x + width, y + 2.5*i)], 1.2)
+                            for i in range(n)]), INK)
+
+
+def _dial(c, x, y, r, reading):
+    _ellipse(c, x, y, r + 1.5, r + 1.5, INK)
+    _ellipse(c, x, y, r, r, HULL_LIGHT)
+    angles = np.linspace(-.75*np.pi, .75*np.pi, 9)
+    c.put(c.mask(lambda p: [p.line([(x + (r-1)*np.sin(a), y - (r-1)*np.cos(a)),
+                                  (x + (r-2.7)*np.sin(a), y - (r-2.7)*np.cos(a))], .65)
+                            for a in angles]), INK)
+    a = (-.75 + 1.5*reading)*np.pi
+    _line(c, [(x, y), (x + (r-3)*np.sin(a), y - (r-3)*np.cos(a))], .9, RED)
+    _ellipse(c, x, y, 1.1, 1.1, INK)
+
+
 # ---- Ships ----------------------------------------------------------------------------
 
 
@@ -242,24 +306,54 @@ def conveyor(c: Canvas, w, h):
 
 
 def customs_desk(c: Canvas, w, h):
-    """The customs and quarantine desk: a counter with a scanner hood, a
-    screen, a stamp and the sign over it."""
-    top = h * 0.45
-    plate(c, 0, top, w, h, (60, 78, 102), "desk", seams=48)
-    c.put(c.mask(box(-4, top - 4, w + 4, top + 2)), STEEL_LIGHT)
-    hazard(c, 0, h - 6, w, h)
-    letters(c, "CUSTOMS", w * 0.5, top + 12, 9, HULL_LIGHT, centre=True)
-    letters(c, "QUARANTINE", w * 0.5, top + 26, 7, AMBER, centre=True)
-    # The scanner hood at the left, its light.
-    c.put(c.mask(lambda p: [p.rect(8, top - 56, 52, top - 48), p.rect(8, top - 56, 13, top - 4), p.rect(47, top - 56, 52, top - 4)]), STEEL)
-    c.light(c.mask(box(13, top - 48, 47, top - 4)), CYAN, 0.25)
-    lamp(c, 30, top - 52, CYAN, k=0.7)
-    # The screen on its arm, and the stamp.
-    c.put(c.mask(box(w * 0.66, top - 30, w * 0.66 + 3, top)), STEEL_DARK)
-    screen(c, w * 0.58, top - 52, w * 0.86, top - 28, tag="desk screen")
-    c.put(c.mask(box(w * 0.40, top - 10, w * 0.46, top - 4)), RED)
-    c.put(c.mask(box(w * 0.42, top - 18, w * 0.44, top - 10)), INK)
-
+    """A freight inspection station with a scanner arch and an operator terminal."""
+    top = h * .45
+    plate(c, 0, top, w, h, (60, 78, 102), "desk", seams=0)
+    # The existing counter spans the same coordinates; the front is assembled
+    # from serviceable cabinet doors, rather than a single printed label.
+    _rect(c, -4, top-4, w+4, top+2, STEEL_LIGHT)
+    _rect(c, -4, top-4, w+4, top-2.5, HULL_LIGHT)
+    _rect(c, -4, top+.5, w+4, top+2, INK)
+    for x in (5, w-43):
+        _panel(c, x, top+7, x+38, h-11, (75, 94, 115))
+        _handle(c, x+12, top+13, 14)
+        _vent(c, x+7, h-27, 24, 4)
+        _screws(c, x+3, top+10, x+35, h-14)
+    _panel(c, 49, top+9, w-49, h-12, (34, 49, 70))
+    letters(c, "CUSTOMS", w*.5, top+15, 9, HULL_LIGHT, centre=True)
+    letters(c, "QUARANTINE", w*.5, top+29, 7, AMBER, centre=True)
+    hazard(c, 0, h-6, w, h)
+    # Scanner: solid mounting feet, tapered housing and sensor arrays.
+    # Keep the established tall arch and its open inspection aperture.
+    _rect(c, 8, top-56, 52, top-48, STEEL)
+    _poly(c, [(8,top-48),(15,top-48),(15,top-11),(20,top-4),(8,top-4)], STEEL_DARK)
+    _poly(c, [(45,top-48),(52,top-48),(52,top-4),(40,top-4),(45,top-11)], STEEL_DARK)
+    _rect(c, 10, top-55, 50, top-52, STEEL_LIGHT)
+    _rect(c, 17, top-51, 43, top-48, INK)
+    _rect(c, 20, top-50, 40, top-48.5, CYAN)
+    for x in (10, 48):
+        _rect(c, x, top-44, x+2, top-17, STEEL_LIGHT)
+        _rect(c, x-1, top-7, x+4, top-4, HULL_DARK)
+    for y in (top-39, top-24):
+        _rect(c, 13, y, 15, y+3, CYAN)
+        _rect(c, 45, y, 47, y+3, CYAN)
+    lamp(c, 30, top-53, CYAN, r=1, glow=3, k=.5)
+    # Hinged terminal, keyboard, paper consignment tag and stamp.
+    _line(c, [(w*.70,top-4),(w*.70,top-16),(w*.66,top-30)], 4, INK)
+    _line(c, [(w*.70,top-4),(w*.70,top-16),(w*.66,top-30)], 1.5, STEEL_LIGHT)
+    _panel(c, w*.56, top-54, w*.88, top-26, STEEL)
+    _rounded(c, w*.56+3, top-51, w*.88-3, top-29, 2, SCREEN)
+    letters(c, "SCAN", w*.72, top-48, 5.5, CYAN, centre=True)
+    for j, val in enumerate((20, 13, 23)):
+        _rect(c, w*.56+7, top-39+j*2.4, w*.56+7+val, top-38+j*2.4, (91, 169, 181))
+    lamp(c, w*.88-6, top-34, GREEN, r=1.0, glow=2.5, k=.4)
+    _rounded(c, w*.61, top-8, w*.86, top-4, 1.5, INK)
+    for j in range(9):
+        _rect(c, w*.62+j*4.6, top-7, w*.62+j*4.6+3, top-5, STEEL_LIGHT)
+    _rect(c, w*.38, top-6, w*.47, top-4, (224,217,191))
+    _line(c, [(w*.39,top-5.5),(w*.45,top-5.5)], .5, INK)
+    _rounded(c, w*.40, top-11, w*.46, top-6, 1.5, RED)
+    _rounded(c, w*.417, top-19, w*.443, top-10, 1.8, INK)
 
 def manifest_board(c: Canvas, w, h):
     """The manifest board over the gate deck: what came through the ring,
@@ -317,69 +411,248 @@ def spur_hatch(c: Canvas, w, h):
 
 
 def bunks(c: Canvas, w, h):
-    """Two tiers of crew bunks with curtains, lockers between them."""
-    for tier, y0 in enumerate((0, h * 0.5)):
-        plate(c, 0, y0, w * 0.72, y0 + h * 0.46, (64, 80, 100), ("bunk", tier), seams=0)
-        c.put(c.mask(box(6, y0 + 8, w * 0.72 - 6, y0 + h * 0.46 - 6)), (28, 34, 46))
-        c.put(c.mask(box(8, y0 + h * 0.30, w * 0.72 - 8, y0 + h * 0.40)), (190, 196, 210))
-        curtain = c.mask(box(w * 0.36, y0 + 8, w * 0.72 - 6, y0 + h * 0.46 - 6))
-        c.put(curtain, CLOTH)
-        c.tone(curtain * (np.abs((c.x % 6.0) - 3.0) / 3.0 - 0.5), 0.3)
-        lamp(c, 14, y0 + 14, WARM, r=1.4, glow=10, k=0.35)
-    plate(c, w * 0.74, 0, w, h, STEEL, "lockers", seams=w * 0.13)
-    for y in (h * 0.2, h * 0.7):
-        c.put(c.mask(box(w * 0.78, y, w * 0.80, y + 10)), STEEL_LIGHT)
-
+    """Two compact sleeping pods with mattresses, reading lights and lockers."""
+    pod_w = w*.72
+    for tier, y0 in enumerate((0, h*.5)):
+        bottom = y0+h*.46
+        plate(c, 0, y0, pod_w, bottom, (65, 81, 102), ("bunk", tier), seams=0)
+        _rounded(c, 4, y0+5, pod_w-4, bottom-5, 6, INK)
+        _rounded(c, 7, y0+8, pod_w-7, bottom-8, 4, (35,45,58))
+        # Padded rear wall, reading lamp and small personal storage recess.
+        _rounded(c, 10, y0+13, 55, bottom-23, 5, (58,70,83))
+        _line(c, [(13,y0+19),(13,bottom-27)], .9, (85,99,110))
+        _rounded(c, 14, y0+14, 32, y0+18, 2, STEEL_LIGHT)
+        _rect(c, 17, y0+16, 29, y0+18, WARM)
+        c.light(c.mask(lambda p: p.ellipse(23,y0+22,15,12), blur=3), WARM, .25)
+        _rounded(c, 11, bottom-24, 38, bottom-14, 4, (218,218,206))
+        _line(c, [(16,bottom-16),(31,bottom-16)], .9, (169,178,180))
+        _line(c, [(14,bottom-20),(17,bottom-23),(31,bottom-23)], .8, (241,239,220))
+        _rounded(c, 8, bottom-17, pod_w-8, bottom-8, 3, (162,179,190))
+        _rect(c, 13, bottom-11, pod_w-13, bottom-9, (104,128,143))
+        _rounded(c, 43, bottom-20, pod_w-11, bottom-10, 3, (65,132,142))
+        _line(c, [(47,bottom-18),(pod_w-15,bottom-18)], 1.1, (134,183,183))
+        # Draw the curtains as hanging folds, with an actual tied/open edge.
+        _line(c, [(9,y0+10),(pod_w-8,y0+10)], 2, STEEL_LIGHT)
+        curtain_start = pod_w*(.66 if tier==0 else .47)
+        folds = np.linspace(curtain_start, pod_w-8, 8 if tier==0 else 11)
+        for j,(x0,x1) in enumerate(zip(folds,folds[1:])):
+            sway = (2 if tier==0 else -2)*(1-j/len(folds))
+            colour = mix((67,105,127),(140,166,177),.3 if j%2 else .75)
+            _poly(c, [(x0,y0+12),((x0+x1)/2,y0+13),(x1,y0+12),
+                      (x1+sway,bottom-11),((x0+x1)/2+sway,bottom-8.5),
+                      (x0+sway,bottom-10)], colour)
+            _line(c, [(x0+.8,y0+14),(x0+sway+.8,bottom-13)], .7, mix(colour,HULL_LIGHT,.35))
+        _line(c, [(curtain_start+1,y0+12),(curtain_start+3,bottom-10)], 1.4, (57,78,100))
+        _rect(c, 0, bottom-3, pod_w, bottom, STEEL_DARK)
+        _screws(c, 2.5, y0+2.5, pod_w-2.5, bottom-2.5)
+        # Handhold / step integrated into the outer frame, not a new platform.
+        _rounded(c, pod_w-11, bottom-14, pod_w-2, bottom-5, 2, INK)
+        _line(c, [(pod_w-8,bottom-12),(pod_w-8,bottom-7)], 1.6, HULL_LIGHT)
+        letters(c, f"0{tier+1}", 42, y0+15, 4.5, (164,187,196))
+    plate(c, w*.74, 0, w, h, STEEL, "lockers", seams=0)
+    for tier,y0 in enumerate((0,h*.5)):
+        x0=w*.74+3; x1=w-3; y1=y0+h*.5-3
+        _panel(c,x0,y0+3,x1,y1,(104,120,138))
+        _rect(c,x0+4,y0+8,x0+20,y0+15,INK)
+        letters(c,f"0{tier+1}",x0+7,y0+9,4.5,HULL_LIGHT)
+        _vent(c,x0+9,y0+21,x1-x0-18,5)
+        _handle(c,x0+6,y0+43,12)
+        _line(c,[(x1-3,y0+10),(x1-3,y1-7)],1.2,STEEL_DARK)
+        _screws(c,x0+3,y0+5,x1-3,y1-3)
 
 def galley(c: Canvas, w, h):
-    """The galley: a counter, a cooker with its pan, cupboards, a menu screen."""
-    top = h * 0.55
-    plate(c, 0, top, w, h, (150, 154, 160), "counter", seams=48)
-    c.put(c.mask(box(-2, top - 3, w + 2, top + 1)), HULL_LIGHT)
-    plate(c, 4, 0, w - 4, h * 0.28, (120, 128, 140), "cupboards", seams=48)
-    c.put(c.mask(box(w * 0.55, top - 10, w * 0.80, top - 3)), STEEL_DARK)
-    c.put(c.mask(lambda p: p.ellipse(w * 0.67, top - 12, 16, 4)), (60, 60, 66))
-    for k in range(3):
-        c.light(c.mask(lambda p: p.ellipse(w * 0.62 + k * 6, top - 22 - k * 6, 4, 6), blur=2.0), (230, 230, 230), 0.25)
-    screen(c, w * 0.08, h * 0.32, w * 0.40, h * 0.50, tint=AMBER, rows=3, tag="menu")
-    for k, colour in enumerate(((210, 90, 70), (230, 200, 90), (90, 160, 110))):
-        c.put(c.mask(lambda p: p.ellipse(w * 0.46 + k * 9, top - 5, 3.5)), colour)
-
+    """A compact station kitchen with an induction hob and utensil storage."""
+    top = h*.55
+    plate(c,0,top,w,h,(129,142,151),"counter",seams=0)
+    _rect(c,0,h-7,w,h,STEEL_DARK)
+    for x0,x1 in ((3,54),(57,108),(111,169),(172,225),(228,w-3)):
+        _panel(c,x0,top+6,x1,h-9,(157,168,172))
+        _handle(c,(x0+x1)/2-7,top+11,14)
+    # Oven door is integrated into the counter, with a gasket and controls.
+    _panel(c,115,top+7,165,h-9,(57,70,84))
+    _rounded(c,120,top+18,160,h-15,4,INK)
+    _rounded(c,123,top+21,157,h-18,2,(50,72,82))
+    _line(c,[(123,top+22),(154,top+22)],1.2,(114,153,160))
+    for x in (124,139,154):
+        _ellipse(c,x,top+12,2.8,2.8,HULL_LIGHT)
+        _line(c,[(x,top+12),(x+1.4,top+10.6)],.6,INK)
+    _rect(c,-2,top-3,w+2,top+1,HULL_LIGHT)
+    _rect(c,-2,top-.5,w+2,top+1,STEEL)
+    # Overhead doors, edge trim, pull handles and an under-cabinet rack.
+    plate(c,4,0,w-4,h*.28,(117,133,145),"cupboards",seams=0)
+    for x in (8,58,108,158,208):
+        _panel(c,x,3,min(x+46,w-8),h*.28-3,(153,168,177))
+        _handle(c,x+15,h*.28-11,15)
+    _line(c,[(9,h*.28-1),(w-9,h*.28-1)],1.2,STEEL_DARK)
+    # Small menu display, using meaningful short station-menu labels.
+    _panel(c,12,top-25,104,top-6,STEEL_DARK)
+    letters(c,"GALLEY",18,top-22,5,AMBER)
+    letters(c,"SOUP  TEA",18,top-13,5,HULL_LIGHT)
+    # Induction plate: the pan has a rim, a bowl and a connected handle.
+    _rounded(c,135,top-10,202,top-3,2,INK)
+    _ellipse(c,148,top-7,8,2.2,(111,128,136))
+    _ellipse(c,181,top-7,8,2.2,(111,128,136))
+    _poly(c,[(153,top-18),(185,top-18),(181,top-11),(158,top-11)],(77,88,94))
+    _ellipse(c,169,top-18,16,3.4,INK)
+    _ellipse(c,169,top-18,13.5,2.2,(177,124,70))
+    _line(c,[(184,top-16),(197,top-20),(206,top-20)],3,INK)
+    _line(c,[(185,top-17),(197,top-21),(205,top-21)],.9,STEEL_LIGHT)
+    for x in (166,174):
+        c.light(c.mask(lambda p: p.line([(x,top-22),(x-2,top-26),(x+1,top-30)],1.3),blur=1.3),HULL_LIGHT,.32)
+    # Sink, gooseneck tap and cups; all remain inside the counter span.
+    _rounded(c,218,top-7,251,top-3,2,STEEL_DARK)
+    _ellipse(c,234,top-6,13,2,STEEL_LIGHT)
+    _line(c,[(247,top-6),(247,top-19),(243,top-22),(238,top-22),(235,top-18)],3,STEEL_DARK)
+    _line(c,[(247,top-7),(247,top-19),(243,top-22),(238,top-22)],1.2,HULL_LIGHT)
+    for x,colour in ((112,(209,176,107)),(122,(108,160,160))):
+        _poly(c,[(x-4,top-13),(x+4,top-13),(x+3,top-4),(x-3,top-4)],colour)
+        _ellipse(c,x,top-13,4,1.4,INK)
+        _ellipse(c,x,top-13,2.6,.6,colour)
 
 def hydroponics(c: Canvas, w, h):
-    """Racks of growing trays under grow lights: the station's own greens."""
-    for i, y0 in enumerate((h * 0.08, h * 0.55)):
-        c.put(c.mask(box(0, y0, w, y0 + 4)), (200, 120, 230), 0.7)
-        c.light(c.mask(box(0, y0 + 4, w, y0 + h * 0.36), blur=3.0), (220, 140, 255), 0.18)
-        tray_y = y0 + h * 0.36
-        plate(c, 0, tray_y, w, tray_y + 8, (200, 204, 210), ("tray", i), seams=0)
-        rng = c.rand("leaves", i)
-        leaves = c.mask(lambda p: [p.ellipse(x, tray_y - rng.uniform(4, 14), rng.uniform(4, 8), rng.uniform(3, 7)) for x in np.arange(6, w - 4, 7)])
-        c.put(leaves, LEAF)
-        c.tone(leaves * (c.noise(("leafn", i), 20, 6, 2) - 0.5), 0.4)
-        c.put(leaves * (c.y < tray_y - 10), mix(LEAF, (220, 255, 200), 0.3), 0.5)
-    for x in (2, w - 6):
-        c.put(c.mask(box(x, 0, x + 4, h)), STEEL)
-
+    """Two tiers of illuminated nutrient channels with distinct crops."""
+    # Continuous irrigation pipes and structural posts.  The outer posts
+    # and each tray keep their existing support heights and width.
+    for x in (2,w-6):
+        _rect(c,x,0,x+4,h,STEEL)
+        _rect(c,x,0,x+1,h,STEEL_LIGHT)
+    for i, y0 in enumerate((h*.08,h*.55)):
+        tray_y=y0+h*.36
+        _rect(c,0,y0,w,y0+4,(102,77,123))
+        _rect(c,2,y0+.8,w-2,y0+2,(198,170,219))
+        # Actual light bars rather than one floating translucent stripe.
+        for x in range(8,int(w)-10,34):
+            _rounded(c,x,y0+1,min(x+28,w-1),y0+4,1,(236,177,238))
+        c.light(c.mask(box(0,y0+4,w,tray_y),blur=3),(218,138,245),.14)
+        _line(c,[(w-10,y0+8),(w-10,tray_y+6),(8,tray_y+6)],2.4,(49,107,123))
+        # Rounded channels with visible cups and drain fittings.
+        plate(c,0,tray_y,w,tray_y+8,(190,201,204),("tray",i),seams=0)
+        _rect(c,0,tray_y,w,tray_y+2,STEEL_DARK)
+        _rect(c,0,tray_y+2,w,tray_y+3.3,HULL_LIGHT)
+        _rect(c,0,tray_y+6.5,w,tray_y+8,STEEL)
+        rng = c.rand("crops", i)
+        # Each tier has short runs of different crops; the head sizes and
+        # leaf attitudes vary between cups, while the channels stay aligned.
+        for j, x0 in enumerate(range(13, int(w)-12, 16)):
+            x = x0 + rng.uniform(-1.1, 1.1)
+            kind = ((j//4) + i) % 3
+            high = rng.uniform(11, 22)
+            colour = ((91, 153, 75), (123, 170, 79), (49, 125, 93))[kind]
+            _ellipse(c, x, tray_y+.65, 5.6, 1.6, INK)
+            _line(c, [(x,tray_y), (x,tray_y-high*.48)], 1.1, LEAF_DARK)
+            if kind == 0:  # Lettuce: overlapping, scalloped leaves in a rosette.
+                for side in (-1, 1):
+                    _poly(c, [(x,tray_y-2), (x+side*6,tray_y-3), (x+side*8,tray_y-7),
+                              (x+side*7,tray_y-11), (x+side*4,tray_y-13),
+                              (x+side*2,tray_y-10), (x,tray_y-6)], LEAF_DARK)
+                    _ellipse(c,x+side*4,tray_y-8,4,3.8,colour)
+                    _ellipse(c,x+side*3.5,tray_y-10,3.2,3.7,mix(colour,HULL_LIGHT,.14))
+                _ellipse(c,x,tray_y-10.5,3.8,5.0,mix(colour,HULL_LIGHT,.25))
+                _line(c,[(x,tray_y-5),(x,tray_y-14)],.6,LEAF_DARK)
+            else:
+                # A leaf is a tapered lens with its own curved midrib.
+                # Construct both sides from a sampled sinusoidal width along
+                # the leaf axis. The blade stays attached at its petiole.
+                def blade(base, tip, radius, fill, vein):
+                    v = np.asarray(tip)-base
+                    norm = float(np.linalg.norm(v))
+                    if norm == 0: return
+                    n = np.array([-v[1],v[0]])/norm
+                    ts = np.linspace(0,1,11)
+                    def flank(sign):
+                        return [tuple(np.asarray(base)+t*v+sign*radius*np.sin(np.pi*t)**.8*n) for t in ts]
+                    _poly(c, flank(1)+flank(-1)[::-1], fill)
+                    _line(c, [base, tuple(np.asarray(base)+v*.82)], .6, vein)
+                root = (x, tray_y-1)
+                for k, side in enumerate((-1,1,-1,1)):
+                    stem_y = tray_y-4-k*high*.14
+                    tip = (x+side*rng.uniform(4,8), stem_y-high*rng.uniform(.32,.58))
+                    base = (x+side*1.4,stem_y-1)
+                    _line(c, [(x,stem_y+1),base], 1.1, (160,99,79) if kind==1 else LEAF_DARK)
+                    blade(base, tip, rng.uniform(2.4,3.7), mix(colour,HULL_LIGHT,.13*(k%2)), LEAF_DARK)
+                blade((x,tray_y-6),(x+rng.uniform(-2,2),tray_y-high),3.3,mix(colour,HULL_LIGHT,.16),LEAF_DARK)
+        for x in (4,w-8):
+            _rect(c,x-2,tray_y+2,x+4,tray_y+7,STEEL_DARK)
+            _ellipse(c,x+1,tray_y+4.5,.8,.8,HULL_LIGHT)
+    # Post joints and top/bottom limits remain as authored.
+    for x in (2,w-6):
+        for y in (0,h*.46,h-6):
+            _rect(c,x,y,x+4,y+4,STEEL_LIGHT)
 
 def machinery(c: Canvas, w, h):
-    """The service deck's plant: a pump with its pipes, a tank, a panel of
-    breakers with lights."""
-    plate(c, w * 0.05, h * 0.25, w * 0.42, h, STEEL, "tank", seams=0)
-    c.put(c.mask(lambda p: p.ellipse(w * 0.235, h * 0.25, w * 0.185, 10)), STEEL_LIGHT)
-    for y in (h * 0.45, h * 0.70):
-        c.put(c.mask(box(w * 0.05, y, w * 0.42, y + 4)), STEEL_DARK)
-    pipes = c.mask(lambda p: [p.line([(w * 0.42, h * 0.40), (w * 0.60, h * 0.40), (w * 0.60, h * 0.10), (w, h * 0.10)], 6), p.line([(w * 0.42, h * 0.80), (w * 0.95, h * 0.80)], 5)])
-    c.put(pipes, (120, 108, 90))
-    c.put(pipes * (c.mask(lambda p: [p.line([(w * 0.42, h * 0.40 - 2), (w * 0.60, h * 0.40 - 2)], 1.5), p.line([(w * 0.60, h * 0.10 - 2), (w, h * 0.10 - 2)], 1.5)])), (190, 176, 150), 0.8)
-    plate(c, w * 0.66, h * 0.30, w * 0.96, h * 0.72, (52, 62, 80), "breakers", seams=0)
+    """A recirculation plant: reservoir, pump, piping and breaker cabinet."""
+    x0,x1=w*.05,w*.42
+    # Preserve the reservoir footprint and existing riser connection.
+    plate(c,x0,h*.25,x1,h,STEEL,"tank",seams=0)
+    _ellipse(c,w*.235,h*.25,w*.185,10,STEEL_LIGHT)
+    _ellipse(c,w*.235,h*.25,w*.17,7.6,(119,142,157))
+    _line(c,[(x0+8,h*.25-2),(x1-8,h*.25-2)],1.1,HULL_LIGHT)
+    _rect(c,x0+5,h*.28,x0+16,h-7,(96,119,137))
+    _rect(c,x1-16,h*.28,x1-4,h-7,(52,69,86))
+    for y in (h*.45,h*.70):
+        _rect(c,x0,y,x1,y+5,STEEL_DARK)
+        _rect(c,x0,y,x1,y+1.2,STEEL_LIGHT)
+        for x in (x0+9,x1-10):
+            _ellipse(c,x,y+2.8,1.5,1.5,HULL_LIGHT)
+    # Bolted inspection hatch, readable level sight glass and pressure gauge.
+    cx=(x0+x1)/2
+    _ellipse(c,cx,h*.57,23,24,INK)
+    _ellipse(c,cx,h*.57,20,21,STEEL_LIGHT)
+    _ellipse(c,cx,h*.57,16,17,(65,88,108))
+    for a in np.linspace(0,2*np.pi,8,endpoint=False):
+        _ellipse(c,cx+18*np.cos(a),h*.57+19*np.sin(a),1.5,1.5,INK)
+    _handle(c,cx-6,h*.57-2,12)
+    _rounded(c,x0+8,h*.30,x0+19,h*.66,3,INK)
+    _rounded(c,x0+11,h*.32,x0+16,h*.64,2,(36,65,78))
+    _rect(c,x0+12,h*.46,x0+15,h*.63,CYAN)
+    for y in np.arange(h*.33,h*.63,7):
+        _line(c,[(x0+16,y),(x0+18,y)],.6,HULL_LIGHT)
+    _dial(c,x1-15,h*.35,8,.64)
+    # Pipe geometry stays inside the existing routing and attachment points.
+    high=[(x1,h*.40),(w*.60,h*.40),(w*.60,h*.10),(w,h*.10)]
+    low=[(x1,h*.80),(w*.95,h*.80)]
+    for pts,width in ((high,6),(low,5)):
+        _line(c,pts,width,(70,62,52))
+        _line(c,[(x,y-1) for x,y in pts],width-2,(170,147,111))
+        _line(c,[(x,y-2) for x,y in pts],.8,(218,200,165))
+    for x,y in ((x1+4,h*.40),(w*.56,h*.40),(w*.70,h*.10),(w*.86,h*.10),(x1+4,h*.80),(w*.90,h*.80)):
+        half = 3 if y == h*.10 else 5
+        _rect(c,x-2,y-half,x+2,y+half,STEEL_DARK)
+        _rect(c,x-1,y-half+1,x+1,y+half-1,STEEL_LIGHT)
+    # Isolation valve: open spokes, wheel and stem connected to the pipe.
+    vx,vy=w*.76,h*.10+15
+    _rect(c,vx-2,h*.10,vx+2,vy,STEEL_DARK)
+    c.put(c.mask(lambda p:p.ring(vx,vy,9,2.5)),RED)
+    for a in np.linspace(0,2*np.pi,3,endpoint=False):
+        _line(c,[(vx,vy),(vx+7.8*np.cos(a),vy+7.8*np.sin(a))],1.5,RED)
+    _ellipse(c,vx,vy,2.7,2.7,STEEL_LIGHT)
+    # The pump is in-line with the lower return pipe, supported on a mount.
+    px,py=w*.55,h*.80
+    _rounded(c,px-17,py-8,px+29,py+12,4,STEEL_DARK)
+    _rounded(c,px+5,py-8,px+30,py+9,3,(88,117,134))
+    for x in np.arange(px+9,px+28,4):
+        _rect(c,x,py-7,x+1.5,py+8,STEEL_DARK)
+    _ellipse(c,px,py,14,14,INK)
+    _ellipse(c,px,py,11.5,11.5,STEEL_LIGHT)
+    _ellipse(c,px,py,7,7,(65,99,121))
+    _ellipse(c,px,py,2.5,2.5,INK)
+    for x in (px-12,px+19):
+        _poly(c,[(x,py+10),(x+5,py+10),(x+8,h-3),(x-3,h-3)],STEEL_DARK)
+        _rect(c,x-3,h-3,x+8,h,STEEL_LIGHT)
+    # Cabinet face, latches, breaker toggles and individual indicator lights.
+    a,b=w*.66,w*.96; y0,y1=h*.30,h*.72
+    _panel(c,a,y0,b,y1,(82,100,118))
+    _panel(c,a+5,y0+5,b-5,y1-5,STEEL_DARK)
+    letters(c,"POWER",(a+b)/2,y0+7,5.5,HULL_LIGHT,centre=True)
     for i in range(4):
         for j in range(2):
-            x, y = w * 0.70 + i * w * 0.065, h * 0.38 + j * h * 0.16
-            c.put(c.mask(box(x, y, x + w * 0.04, y + h * 0.10)), (30, 36, 48))
-            lamp(c, x + w * 0.02, y + 3, GREEN if (i + j) % 3 else AMBER, r=1.2, glow=3, k=0.6)
-    hazard(c, w * 0.05, h - 6, w * 0.42, h)
-
+            x,y=w*.70+i*w*.065,h*.39+j*h*.15
+            _rounded(c,x,y,x+w*.04,y+h*.10,1.6,INK)
+            _rect(c,x+2,y+8,x+w*.04-2,y+15,(110,125,136))
+            _line(c,[(x+3,y+10),(x+w*.04-3,y+10)],1.2,HULL_LIGHT)
+            lamp(c,x+w*.02,y+3,GREEN if (i+j)%3 else AMBER,r=1.2,glow=3,k=.45)
+    _screws(c,a+3,y0+3,b-3,y1-3)
+    hazard(c,x0,h-6,x1,h)
 
 #: The tram car's floor, in world units of its piece: the platform's top
 #: (`TRAM_FLOOR_Y`) and the part of the car's width it covers.
@@ -419,12 +692,24 @@ def tram(c: Canvas, w, h):
 
 
 def bench(c: Canvas, w, h):
-    """A bench before the big window, its seat padded."""
-    plate(c, 0, h * 0.35, w, h * 0.60, (60, 70, 90), "seat", seams=0)
-    c.put(c.mask(box(2, h * 0.30, w - 2, h * 0.42)), (120, 60, 60))
-    for x in (8, w - 16):
-        c.put(c.mask(box(x, h * 0.60, x + 8, h)), STEEL_DARK)
-
+    """A low observation bench: separate upholstered pads on a cast base."""
+    y=h*.30
+    # Preserve the old seat and floor heights, but shape the supporting
+    # frame, upholstery seams and brackets as distinct materials.
+    _rounded(c,0,h*.35,w-.5,h*.60,3,(53,67,88))
+    _rect(c,0,h*.47,w,h*.55,STEEL_DARK)
+    _line(c,[(3,h*.38),(w-3,h*.38)],.8,STEEL_LIGHT)
+    for i in range(3):
+        x0=2+i*(w-4)/3; x1=2+(i+1)*(w-4)/3-1
+        _rounded(c,x0,y,x1,h*.44,2.7,(105,60,65))
+        _rounded(c,x0+1,y+.3,x1-1,h*.40,2,(150,84,82))
+        _line(c,[(x0+3,y+1),(x1-3,y+1)],.65,(195,124,111))
+        _line(c,[(x0+3,h*.42),(x1-3,h*.42)],.65,(76,44,54))
+    for x in (8,w-16):
+        _poly(c,[(x-2,h*.56),(x+10,h*.56),(x+6,h-2),(x+1,h-2)],STEEL_DARK)
+        _poly(c,[(x,h*.60),(x+3,h*.60),(x+3,h-3),(x+1,h-2)],STEEL_LIGHT)
+        _rounded(c,x-3,h-3,x+11,h-.5,1.3,STEEL_DARK)
+        _ellipse(c,x+4,h*.62,1.2,1.2,HULL_LIGHT)
 
 #: Each piece: (width, height) in world units, and how it is drawn.
 PIECES: Dict[str, Tuple[float, float, Callable]] = {
