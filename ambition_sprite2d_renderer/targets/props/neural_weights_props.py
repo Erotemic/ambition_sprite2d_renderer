@@ -10,29 +10,23 @@ from .neural_props import NODE, PAL, PANEL, PANEL_LIGHT, TRACE
 WALK = ((1424, 1552, 832), (1600, 1728, 768), (1808, 1936, 704))
 
 
-def circuit_walk(canvas, _kit):
-    """Draw the pads, braces, and signal lines below the walk."""
-    for left, right, top in WALK:
-        canvas.put(canvas.mask(lambda pen: pen.poly(
-            [(left, top), (right, top), (right - 10, top + 17), (left + 8, top + 17)]
-        )), PANEL)
-        canvas.put(canvas.mask(box(left, top, right, top + 3)), TRACE)
-        canvas.put(canvas.mask(box(left + 6, top + 4, right - 6, top + 10)), PANEL_LIGHT)
-        for x in (left + 14, right - 14):
-            canvas.put(canvas.mask(lambda pen: pen.line(
-                [(x, top + 16), (x, top + 30), (x + 14, top + 42)], 4
-            )), PANEL_LIGHT)
-            canvas.put(canvas.mask(lambda pen: pen.ellipse(x, top + 11, 2.5)), NODE)
-        mid = (left + right) / 2
-        canvas.put(canvas.mask(lambda pen: pen.poly(
-            [(mid + 9, top + 10), (mid, top + 5), (mid, top + 15)]
-        )), NODE)
-    for points in (
-        [(1404, 882), (1486, 882), (1550, 817), (1592, 817)],
-        [(1730, 796), (1762, 796), (1812, 748), (1870, 748)],
-        [(1940, 730), (1952, 730), (1976, 706), (1988, 706)],
-    ):
-        canvas.put(canvas.mask(lambda pen: pen.line(points, 2)), TRACE, 0.65)
+def circuit_walk(canvas,_kit):
+    """Circuit packages and connected, right-angle signal traces."""
+    for left,right,top in WALK:
+        canvas.put(canvas.mask(lambda p:p.poly([(left,top),(right,top),(right-10,top+17),(left+8,top+17)])),PANEL)
+        canvas.put(canvas.mask(box(left,top,right,top+3)),TRACE)
+        canvas.put(canvas.mask(box(left+6,top+5,right-6,top+11)),PANEL_LIGHT)
+        canvas.put(canvas.mask(lambda p:[p.rect(x,top+6,x+4,top+10) for x in range(left+12,right-8,12)]),PANEL)
+        for x in (left+14,right-14):
+            canvas.put(canvas.mask(lambda p:p.line([(x,top+13),(x,top+30),(x+14,top+42)],6)),PANEL_LIGHT)
+            canvas.put(canvas.mask(lambda p:p.line([(x,top+13),(x,top+30),(x+14,top+42)],2)),TRACE)
+            canvas.put(canvas.mask(lambda p:p.ellipse(x,top+11,2.5)),NODE)
+        mid=(left+right)/2
+        canvas.put(canvas.mask(lambda p:p.poly([(mid+8,top+8),(mid-5,top+4),(mid-5,top+12)])),NODE)
+    for pts in ([(1404,882),(1438,882),(1452,874)],[(1552,874),(1576,874),(1614,836),(1628,810)],[(1728,810),(1752,810),(1800,762),(1836,746)],[(1936,746),(1956,746),(1988,714)]):
+        canvas.put(canvas.mask(lambda p:p.line(pts,5)),PANEL_LIGHT)
+        canvas.put(canvas.mask(lambda p:p.line(pts,1.8)),TRACE)
+        canvas.put(canvas.mask(lambda p:[p.ellipse(x,y,3) for x,y in (pts[0],pts[-1])]),NODE)
 
 
 TARGETS = targets({
