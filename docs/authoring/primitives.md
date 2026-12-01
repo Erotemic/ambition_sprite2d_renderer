@@ -210,6 +210,8 @@ Both Marshal Gallus looks use `targets.characters._marshal_gallus_pose`.
 Keep common motion and limb dimensions there. Set the shoulder and
 neck positions in each look. Keep costume, lighting poses, appearance
 channels, and death poses with the looks that use them.
+The looks share the revolver and flash painters. Use the hand and
+holster frames for the two mounts of the same equipment track.
 
 ## Place reusable parts
 
@@ -305,6 +307,17 @@ Anne Druid's staff uses one track at the torso, in the hand, or on
 the floor. In-betweens use the mount when both poses use the same
 parent. Between different mounts, the track moves in world space
 in one draw. The staff's local paint pivot stays at its foot.
+
+Pass `resample_local=True` to `shape_rig.place` for rigid local art
+that must use one atlas raster at all positions and angles. This
+includes the straight pose with zero rotation.
+
+Pass `part_rows` to `publish_rig_flipbook` to publish only the rows
+that need parts. Both Marshal Gallus looks select `quickdraw`. The
+arm, holsters, and revolver use cached local rasters. Other parts of
+the body use their drawn layers. The other rows use the baked sheet.
+Mary-O's Cosmic form passes `require_parts=True` because the runtime
+reads named body tracks. Its full-figure transitions stay baked.
 
 Cactus Cat binds its tail to the torso. Each section supplies the socket
 for the next section. `render_pose` accepts a `tail_phase` in cycles to

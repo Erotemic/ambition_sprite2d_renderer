@@ -19,6 +19,7 @@ from typing import Dict, List, Tuple
 
 from PIL import Image
 
+from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from . import _mary_o_v2_model as M
 from ._mary_o_v2_cosmic_art import COSMIC_FORM, OUT, S, Look, Pose, Stage, frame
@@ -261,42 +262,12 @@ def render_cosmic(out_dir: str | Path, **opts) -> List[Path]:
         # are not her body: a measured body would be as wide as her wings.
         pose_bodies="authored",
     )
-    parts = _publish_parts(render_frame, outputs, frame_transform, out_dir)
+    # The runtime reads the body tracks. Keep the full-figure light in the
+    # baked transformation and shrink rows.
+    part_rows = [name for name, _, _ in ROWS if not name.startswith(("transform", "shrink"))]
+    parts = publish_rig_flipbook(TARGET, ROWS, render_frame, outputs, frame_transform, out_dir,
+                                tween_rows=(), part_rows=part_rows, require_parts=True)
     return [outputs[key] for key in ("canonical", "canonical_transparent", "spritesheet", "yaml", "ron", "actor", "preview")] + list(parts.values())
-
-
-def _publish_parts(render_frame, outputs, frame_transform, out_dir: Path) -> dict:
-    """Her part flipbook: each row but the transformation, as its layers.
-
-    A reader in the game draws about her body and not about her wings (the
-    barrier of the form), and the tracks say which is which
-    (`_mary_o_v2_cosmic_art.BODY_TRACKS`). So she is drawn from parts for what
-    the tracks say, and the cost of the pages does not decide it. The
-    transformation and her way out of the form have light on the whole figure
-    and a turn of it, which no part carries: those rows stay the sheet's."""
-    import yaml
-
-    from ...authoring import rigdoc
-    from ...authoring.part_flipbook import REALIZE_PARTS, build_rig_flipbook, sheet_feet
-    from ...authoring.sheet_build import rendering_canonical_only, rendering_quality_tier
-
-    if rendering_canonical_only() or rendering_quality_tier() or "yaml" not in outputs:
-        return {}
-    sheet = yaml.safe_load(Path(outputs["yaml"]).read_text())
-    size = (int(sheet["frame_width"]), int(sheet["frame_height"]))
-    dx, dy = int(frame_transform.get("dx", 0)), int(frame_transform.get("dy", 0))
-
-    def published(row: str, index: int, count: int) -> Image.Image:
-        canvas = Image.new("RGBA", size, (0, 0, 0, 0))
-        rigdoc.composite_canvas(canvas, render_frame(row, index, count), (dx, dy))
-        return canvas
-
-    part_rows = [name for name, _frames, _duration in ROWS if not name.startswith(("transform", "shrink"))]
-    flipbook = build_rig_flipbook(TARGET, ROWS, published, part_rows, sheet_feet(Path(outputs["yaml"])), size)
-    flipbook.pack()
-    flipbook.realize = REALIZE_PARTS
-    print(f"[part flipbook] {TARGET}: realize parts (a reader needs her tracks), {flipbook.packed_texels()} texels", flush=True)
-    return flipbook.write(out_dir)
 
 
 TARGETS = {

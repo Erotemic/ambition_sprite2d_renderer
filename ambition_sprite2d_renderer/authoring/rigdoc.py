@@ -1590,6 +1590,7 @@ def blit_rotated(
     scale_x: float = 1.0,
     scale_y: float = 1.0,
     part_parent: Optional[str] = None,
+    resample_local: bool = False,
 ) -> None:
     """Rotate ``sprite`` about its ``pivot`` by ``delta_deg`` and composite it so
     the pivot lands at ``world_px``.
@@ -1604,6 +1605,7 @@ def blit_rotated(
     ``part_name`` paints nothing; it names the draw for a recording flipbook
     (its track). Supply ``part_parent`` to keep the track's identity and
     record its parent. Use ``None`` for a bound root.
+    Use ``resample_local`` to keep one reduced raster at all placements.
 
     Rig documents pass a prepared pivot-centered raster and a bounded transform
     cache. Standalone callers retain the original behavior through the public

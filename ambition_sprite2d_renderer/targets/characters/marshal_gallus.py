@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import List, Optional, Sequence, Tuple
 
@@ -57,10 +58,16 @@ from ...authoring.rig import (
     smoothstep as _ease,
 )
 from ...authoring.common_draw import OutlinedPen, lerp_color_clamped as _mix
-from ...authoring.sheet_build import build_sheet
+from ...authoring.part_hierarchy import PartPlacement
+from ...authoring.rigdoc import downsampled_canvas
 from ...core.curves import catmull_rom_path
+from ._marshal_gallus_equipment import (
+    GallusPaint, MUZZLE, arm_frames, draw_flash, draw_revolver, drawn_revolver_mount, publish_look, revolver_mount, wrist_frame,
+)
 from ._marshal_gallus_pose import (
     FLOOR,
+    FOREARM,
+    UPPER_ARM,
     Pose as CommonPose,
     Skeleton,
     along as _along,
@@ -299,51 +306,74 @@ def draw_leg(pen: OutlinedPen, pose: Pose, near: bool) -> None:
         pen.line([rowel, _add(rowel, _rot((0.0, -5.5), a))], BRASS_LIGHT, 1.0)
     pen.circle(rowel, 1.8, BRASS, 0.6)
 
-def draw_revolver(pen: OutlinedPen, grip: Point, deg: float, scale: float = 1.0) -> Point:
-    """A long-barrelled revolver held at ``grip``, pointing ``deg`` from straight
-    down (90 is level, toward the facing). Returns the muzzle."""
-    def at(x: float, y: float) -> Point:
-        return _add(grip, _rot((x * scale, y * scale), deg - 90.0))
-    pen.poly([at(-3, -2), at(4, -4), at(6, 10), at(0, 12)], WOOD, 1.1)
-    pen.poly([at(2, -8), at(16, -8), at(16, 1), at(2, 1)], GUNMETAL, 1.1)
-    pen.circle(at(9, -4), 4.6 * scale, STEEL, 1.0)
-    pen.poly([at(15, -7), at(38, -7), at(38, -3), at(15, -3)], STEEL_DARK, 1.0)
-    pen.poly([at(4, 1), at(8, 6), at(10, 1)], GUNMETAL, 0.8)
-    return at(38, -5)
-
-
-def draw_far_arm(pen: OutlinedPen, pose: Pose) -> Optional[Point]:
-    """The gun arm: a coat sleeve with a brass cuff and a leather glove.
-    Returns the revolver's muzzle when it is drawn."""
-    sh, el, hand = _SKELETON.arm(pose, near=False)
-    fdeg = _forearm_deg(pose, near=False)
+def _far_upper(pen, frame):
+    sh, el = frame.at, frame.point((UPPER_ARM, 0.0))
     pen.tube(sh, el, 20.0, 16.0, COAT_DARK, 1.3)
+
+
+def _far_lower(pen, frame):
+    el, hand = frame.at, frame.point((FOREARM, 0.0))
     pen.tube(el, hand, 16.0, 13.0, COAT_DARK, 1.3)
+
+
+def _far_stitch(pen, frame):
+    sh, el = frame.at, frame.point((UPPER_ARM, 0.0))
     pen.line([_lerp(sh, el, 0.3), _lerp(sh, el, 0.9)], _a(COAT, 0.9), 2.0)
+
+
+def _far_cuff(pen, frame):
+    el, hand = frame.at, frame.point((FOREARM, 0.0))
     cuff = _lerp(el, hand, 0.82)
     pen.tube(cuff, _lerp(el, hand, 0.95), 15.0, 14.0, BRASS_DARK, 1.0)
+
+
+def _far_glove(pen, frame):
+    hand = frame.at
+    pen.circle(hand, 6.4, GLOVE, 1.1)
+    pen.tube(hand, _along(hand, 90.0 - frame.degrees + 40.0, 6.0), 4.4, 3.4, GLOVE, 0.9)
+
+
+def draw_far_arm(paint: GallusPaint, pose: Pose) -> Optional[Point]:
+    """Paint the gun arm and return the muzzle when the hand holds it."""
+    upper, forearm, wrist = arm_frames(_SKELETON, pose, near=False)
+    paint.rigid(upper, _far_upper)
+    paint.rigid(forearm, _far_lower)
+    paint.rigid(upper.attach("far_stitch"), _far_stitch)
+    paint.rigid(forearm.attach("far_cuff"), _far_cuff)
     muzzle = None
     if pose.revolver == "hand":
-        muzzle = draw_revolver(pen, hand, fdeg, 1.35)
-    pen.circle(hand, 6.4, GLOVE, 1.1)
-    pen.tube(hand, _along(hand, fdeg + 40.0, 6.0), 4.4, 3.4, GLOVE, 0.9)
+        mount = drawn_revolver_mount(wrist, near=False)
+        paint.rigid(mount, draw_revolver)
+        muzzle = mount.point(MUZZLE)
+    paint.rigid(wrist, _far_glove)
     return muzzle
 
 
-def draw_holster(pen: OutlinedPen, pose: Pose, near: bool) -> None:
+def _draw_holster(pen, holster, near):
     """A holster on each hip, hung from the gun belt; a revolver's grip
     stands out of a full one."""
-    top = _body_point(pose, (14.0, -4.0) if near else (-22.0, -6.0))
-    d = pose.lean
-
     def at(x: float, y: float) -> Point:
-        return _add(top, _rot((x, y), d * 0.5))
+        return holster.point((x, y))
     pen.poly([at(-7, 0), at(8, 0), at(7, 28), at(1, 33), at(-5, 28)], LEATHER if near else LEATHER_DARK, 1.2)
     pen.line([at(-4, 22), at(4, 22)], BRASS, 1.0)
+
+
+_far_holster = partial(_draw_holster, near=False)
+_near_holster = partial(_draw_holster, near=True)
+
+
+def _stowed_grip(pen, mount):
+    pen.poly([mount.point(p) for p in ((-5, 1), (4, -1), (1, -13), (-7, -11))], WOOD, 1.1)
+    pen.circle(mount.point((-1, -2)), 2.0, GUNMETAL, 0.6)
+
+
+def draw_holster(paint: GallusPaint, pose: Pose, near: bool) -> None:
+    top = _body_point(pose, (14.0, -4.0) if near else (-22.0, -6.0))
+    holster = PartPlacement("near_holster" if near else "far_holster", top, pose.lean * 0.5, "torso")
+    paint.rigid(holster, _near_holster if near else _far_holster)
     full = (pose.revolver == "holster") if not near else not pose.near_gun
     if full:
-        pen.poly([at(-5, 1), at(4, -1), at(1, -13), at(-7, -11)], WOOD, 1.1)
-        pen.circle(at(-1, -2), 2.0, GUNMETAL, 0.6)
+        paint.rigid(revolver_mount(holster, near), _stowed_grip)
 
 
 def draw_body(pen: OutlinedPen, pose: Pose) -> None:
@@ -636,7 +666,7 @@ def draw_near_lower(pen: OutlinedPen, pose: Pose) -> Point:
         pen.circle(_lerp(el, hand, t), 1.2, STEEL_DARK, 0)
     muzzle = _along(hand, fdeg, 10.0)
     if pose.near_gun:
-        muzzle = draw_revolver(pen, hand, fdeg, 1.35)
+        muzzle = draw_revolver(pen, drawn_revolver_mount(wrist_frame(hand, fdeg, near=True), near=True))
         if pose.cylinder_out > 0.05:
             cyl = _add(_lerp(hand, muzzle, 0.25), _rot((0.0, 9.0 * pose.cylinder_out), fdeg - 90.0))
             pen.circle(cyl, 6.0, GUNMETAL, 1.1)
@@ -650,19 +680,6 @@ def draw_near_lower(pen: OutlinedPen, pose: Pose) -> Point:
     pen.tube(hand, _along(hand, fdeg - 60.0, 7.0), 4.4, 3.4, STEEL_LIGHT, 0.9)
     return muzzle
 
-def draw_flash(pen: OutlinedPen, at: Point, deg: float, k: float) -> None:
-    if k < 0.0:
-        return
-    size = 10.0 + 12.0 * (1.0 - abs(k - 0.4))
-    pen.glow_ellipse(at, size, size, _a(FLASH, 0.6), 3.0)
-    pts = []
-    for i in range(10):
-        r = size if i % 2 == 0 else size * 0.35
-        pts.append(_add(at, _rot((0.0, -r), deg + i * 36)))
-    pen.poly(pts, FLASH, 0)
-    pen.circle(at, size * 0.3, WHITE_HOT, 0)
-    # A streak along the shot.
-    pen.line([at, _along(at, deg, size * 2.2)], _a(WHITE_HOT, 0.8), 1.6)
 
 
 def draw_lasso(pen: OutlinedPen, pose: Pose, hand: Point) -> None:
@@ -806,7 +823,7 @@ def _grounded_lying(pose: Pose) -> Pose:
     return replace(pose, y=FLOOR - 3.0 - lowest)
 
 
-def draw_marshal(pose: Pose) -> Image.Image:
+def draw_marshal(pose: Pose, *, parts: bool = False) -> Image.Image:
     """One frame. Back to front: the gun arm when it hangs, the poncho's
     back, the tail's far feathers, the coat's back skirt, the tail's near
     feathers, the far leg and holster, the coat, the near leg, the coat's
@@ -814,42 +831,51 @@ def draw_marshal(pose: Pose) -> Image.Image:
     machine shoulder, the poncho, the head, the hat, the machine forearm,
     then what is in the hands and the effects."""
     img = Image.new("RGBA", (FRAME_SIZE[0] * SUPER, FRAME_SIZE[1] * SUPER), (0, 0, 0, 0))
-    pen = OutlinedPen(img, SUPER, OUTLINE)
+    paint = GallusPaint(img, SUPER, OUTLINE, parts=parts)
     if pose.seated:
-        draw_cart(pen)
+        with paint.layer(PartPlacement("cart", (pose.x, pose.y))) as pen:
+            draw_cart(pen)
     # Turned a little toward us, he carries the gun arm at his back; reaching
     # forward, it crosses in front of the coat.
     reaching = pose.far_arm[0] + pose.lean > 50.0
-    revolver_muzzle = None if reaching else draw_far_arm(pen, pose)
-    draw_cape(pen, pose)
-    draw_tail(pen, pose)
-    draw_skirt_back(pen, pose)
-    draw_tail_near(pen, pose)
-    draw_leg(pen, pose, near=False)
-    draw_holster(pen, pose, near=False)
-    draw_body(pen, pose)
-    draw_leg(pen, pose, near=True)
-    draw_skirt_front(pen, pose)
-    draw_holster(pen, pose, near=True)
+    revolver_muzzle = None if reaching else draw_far_arm(paint, pose)
+    torso = PartPlacement("torso", (pose.x, pose.y))
+    with paint.layer(torso.attach("rear_body")) as pen:
+        draw_cape(pen, pose)
+        draw_tail(pen, pose)
+        draw_skirt_back(pen, pose)
+        draw_tail_near(pen, pose)
+        draw_leg(pen, pose, near=False)
+    draw_holster(paint, pose, near=False)
+    with paint.layer(torso) as pen:
+        draw_body(pen, pose)
+        draw_leg(pen, pose, near=True)
+        draw_skirt_front(pen, pose)
+    draw_holster(paint, pose, near=True)
     if reaching:
-        revolver_muzzle = draw_far_arm(pen, pose)
-    draw_near_upper(pen, pose)
-    draw_poncho(pen, pose)
-    beak_tip, head_ang = draw_head(pen, pose)
-    if pose.hat_off <= 0.0:
-        draw_hat(pen, pose)
-    cannon = draw_near_lower(pen, pose)
-    hand = _SKELETON.arm(pose, near=True)[2]
-    draw_dynamite(pen, pose, hand)
-    draw_lasso(pen, pose, hand)
-    draw_shells(pen, pose)
-    if pose.hat_off > 0.0:
-        draw_hat(pen, pose)
-    draw_crow(pen, pose, beak_tip, head_ang)
-    if revolver_muzzle is not None:
-        draw_flash(pen, revolver_muzzle, _forearm_deg(pose, near=False), pose.flash_far)
-    draw_flash(pen, cannon, _forearm_deg(pose, near=True), pose.flash_near)
-    draw_sparks(pen, pose)
+        revolver_muzzle = draw_far_arm(paint, pose)
+    with paint.layer(torso.attach("front_body")) as pen:
+        draw_near_upper(pen, pose)
+        draw_poncho(pen, pose)
+        beak_tip, head_ang = draw_head(pen, pose)
+        if pose.hat_off <= 0.0:
+            draw_hat(pen, pose)
+        cannon = draw_near_lower(pen, pose)
+        hand = _SKELETON.arm(pose, near=True)[2]
+        draw_dynamite(pen, pose, hand)
+        draw_lasso(pen, pose, hand)
+        draw_shells(pen, pose)
+        if pose.hat_off > 0.0:
+            draw_hat(pen, pose)
+        draw_crow(pen, pose, beak_tip, head_ang)
+
+    if revolver_muzzle is not None and pose.flash_far >= 0.0:
+        flash = PartPlacement("far_flash", revolver_muzzle, parent="far_revolver")
+        with paint.layer(flash) as pen:
+            draw_flash(pen, revolver_muzzle, _forearm_deg(pose, near=False), pose.flash_far)
+    with paint.layer(torso.attach("front_effects")) as pen:
+        draw_flash(pen, cannon, _forearm_deg(pose, near=True), pose.flash_near)
+        draw_sparks(pen, pose)
     return img
 
 
@@ -924,11 +950,11 @@ def _pose_for(animation: str, i: int, n: int) -> Pose:
     return pose
 
 
-def _render_frame(animation: str, frame_index: int, nframes: int) -> Image.Image:
-    img = draw_marshal(_pose_for(animation, frame_index, nframes))
+def _render_frame(animation: str, frame_index: int, nframes: int, *, parts: bool = False) -> Image.Image:
+    img = draw_marshal(_pose_for(animation, frame_index, nframes), parts=parts)
     if animation == "turn" and frame_index / max(1, nframes - 1) > 0.5:
         img = img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-    return img.resize(FRAME_SIZE, Image.Resampling.LANCZOS)
+    return downsampled_canvas(img, FRAME_SIZE, Image.Resampling.LANCZOS)
 
 
 ACTOR_METADATA = {
@@ -947,19 +973,9 @@ ACTOR_METADATA = {
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
-    out_dir = Path(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    outputs = build_sheet(
-        target=TARGET_NAME,
-        rows=ROWS,
-        render_fn=_render_frame,
-        out_dir=out_dir,
-        frame_size=opts.get("frame_size", FRAME_SIZE),
-        auto_crop=False,
-        actor_metadata=ACTOR_METADATA,
-        animation_key_map={name: name for name, _frames, _duration in ROWS},
-    )
-    return [outputs[k] for k in ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")]
+    return publish_look(out_dir, target=TARGET_NAME, rows=ROWS, render_frame=_render_frame,
+                        part_frame=partial(_render_frame, parts=True), frame_size=opts.get("frame_size", FRAME_SIZE),
+                        actor_metadata=ACTOR_METADATA)
 
 
 TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}

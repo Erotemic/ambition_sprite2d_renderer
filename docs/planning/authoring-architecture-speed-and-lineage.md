@@ -30,6 +30,10 @@ as the wrist moves. Marie can preview the ladle at its own phase with
 the body held at one pose. Leib's slash mark uses the same local raster
 composition as the dressed arm. See [local artwork](#22-local-artwork-and-stable-attachment-frames).
 
+Both Marshal Gallus looks publish the quickdraw as shared arm and
+equipment tracks. The revolver changes mount from holster to hand.
+Mary-O's Cosmic form uses the same hybrid publication entry point.
+
 The first consolidation checked Cactus Cat, Snake Eyes, Card Shark,
 Lampy Rider, Cuckoo Clock, and Wanda. The six before/after publications
 match all 139 members, including actor metadata, review art, parts, and
@@ -505,6 +509,26 @@ the four tiers. The draw count changes from 8,330 to 7,838. No
 frame adds draws. Leib-Knives and Data Lovelace keep identical
 bundles. The three bundles pass the deep check and are reused.
 The 64 maintained stills and reference records match.
+
+Both Marshal Gallus looks use one revolver and flash painter. In
+quickdraw, the far revolver keeps one track through the mount
+change. One local raster serves each form of the track, including
+its zero-rotation keys. The Rust and offline players agree on 168
+samples, including 28 through transfers. The mounted grip error is
+zero. The flash stays within 0.225 pixels of the muzzle.
+
+The modern look draws 12 to 13 parts in this clip. The first look
+draws 11 to 12. Each adds one full atlas of about 1.1 million texels
+and its quality tiers. Other clips use the baked sheet. All 316
+direct frames match. The layered replay differs at edges in three
+of the 24 quickdraw keys under the existing replay measure. The
+largest changed area is less than 0.012 percent.
+
+The common hybrid publisher replaces the separate Cosmic form
+export. All 63 existing files across the two Gallus looks and the
+Cosmic form match. The 16 new files are the Gallus part atlases
+and tables. All three bundles pass the deep check and reuse.
+The 64 maintained images and reference records match.
 
 Use the existing `DrawRecorder`, `PillowPartDraw`, `shape_rig`, SVG parts and
 scene machinery. Support native SVG and direct raster output, but do not require
@@ -1261,10 +1285,11 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    a continuous action. Marie Curry's ladle keeps its grip through the
    raster change. Leib-Knives' blades and slash mark keep their mounts.
    Neither adds draws. Anne Druid's staff keeps its track when it
-   changes mount. Its grip and floor checks pass. Check Marshal
-   Gallus's draw and holster sequence for the same transfer.
-   Exit when the authored looks keep their own equipment and timing
-   and the tracked equipment stays continuous through the transfer.
+   changes mount. Its grip and floor checks pass. Both Marshal
+   Gallus looks keep their own timing and the revolver's track.
+   Check Anne Druid's Voyager record release. Exit when the hand
+   supplies the held placement and the record keeps its authored
+   flight after release, with its effects on the same clock.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

@@ -770,6 +770,7 @@ class PaintedPart:
     bound: bool = False
     parent: Optional[str] = None
     joined: bool = False
+    resample_local: bool = False
 
 
 @dataclass
@@ -855,7 +856,7 @@ def _rigid_runs(ops: list, record: "PaintRecord", pose_tracks: frozenset[str]) -
         if (not isinstance(op, PaintedPart) or op.name in bound or op.grid
                 or not op.exact or op.scale_x != 1.0 or op.opacity != 1.0):
             return None
-        return (round(op.world[0]), round(op.world[1]), op.degrees, op.scale_y, op.group, op.bilinear)
+        return (round(op.world[0]), round(op.world[1]), op.degrees, op.scale_y, op.group, op.bilinear, op.resample_local)
 
     out: list = []
     last_key = None
@@ -1271,6 +1272,7 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False, *, reductions: 
                 scale_y=round(float(kwargs.get("scale_y", 1.0)), 4),
                 bound="part_parent" in kwargs,
                 parent=kwargs.get("part_parent"),
+                resample_local=kwargs.get("resample_local", False),
             )
         )
         if paint:
@@ -1368,7 +1370,7 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False, *, reductions: 
             # robot v3's `dash_attack~mirrored`[1], 2026-10-03).
             snapped = (float(round(op.pivot[0])), float(round(op.pivot[1])))
             phase = (0, 0)
-            if not op.grid and op.degrees == 0.0 and op.scale_x == op.scale_y == 1.0:
+            if not (op.grid or op.resample_local) and op.degrees == 0.0 and op.scale_x == op.scale_y == 1.0:
                 # Keep the rig pivot and sample the raster on the frame grid.
                 phase = (
                     int(round(op.world[0]) - snapped[0]) % factor,
@@ -1776,6 +1778,9 @@ def publish_rig_flipbook(
     tween_rows: TweenRows | None = None,
     render_clip: Optional[Callable[[str, int], Sequence[Image.Image]]] = None,
     track_parents: Optional[Mapping[str, str]] = None,
+    *,
+    part_rows: Optional[Sequence[str]] = None,
+    require_parts: bool = False,
 ) -> Dict[str, Path]:
     """Build and write the part flipbook of a rig-document target that
     ``build_sheet`` just published, and return its files.
@@ -1791,6 +1796,8 @@ def publish_rig_flipbook(
     of ``LOCOMOTION_LOOPS`` the target has.
     ``render_clip`` is for a target that renders a clip at once (a swing
     trail is drawn from the frames before it): see ``build_rig_flipbook``.
+    Use ``part_rows`` to keep the other rows on the baked sheet.
+    Use ``require_parts`` when a runtime consumer needs the named tracks.
     """
     from .sheet_build import rendering_canonical_only, rendering_quality_tier
 
@@ -1799,11 +1806,14 @@ def publish_rig_flipbook(
     # derived from this one (`generate_visual_quality_variants.py`).
     if rendering_canonical_only() or rendering_quality_tier() or "yaml" not in outputs:
         return {}
-    tweened = resolve_tween_modes(target, [row for row, _count, _ms in rows], tween_rows)
+    selected = {row for row, _, _ in rows} if part_rows is None else set(part_rows)
+    tweened = resolve_tween_modes(target, selected, tween_rows)
     if outputs.get("flipbook") is not None:
         # A part-first sheet (`build_sheet(parts=True)`) recorded its flipbook
         # while it measured its frames, and chose its road and its tweens then.
         flipbook = outputs["flipbook"]
+        if part_rows is not None and selected != flipbook.clips.keys():
+            raise ValueError(f"{target}: published rows differ from the recorded part rows")
         _check_recorded_tweens(flipbook, tweened)
         flipbook.realize = REALIZE_PARTS
         print(f"[part flipbook] {flipbook.target}: realize parts (part-first)", flush=True)
@@ -1827,7 +1837,10 @@ def publish_rig_flipbook(
         return place(render(row, index, count))
 
     published_clip = None if render_clip is None else (lambda row, count: [place(f) for f in render_clip(row, count)])
-    flipbook = build_rig_flipbook(target, rows, published, None, feet, size, tweened, render_clip=published_clip, track_parents=track_parents)
+    flipbook = build_rig_flipbook(target, rows, published, part_rows, feet, size, tweened,
+                                   render_clip=published_clip, track_parents=track_parents)
+    if require_parts:
+        return flipbook.write(Path(out_dir))
     return write_with_realization(flipbook, Path(outputs["yaml"]), Path(out_dir))
 
 

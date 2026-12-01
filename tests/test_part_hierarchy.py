@@ -62,6 +62,23 @@ def test_a_draw_keeps_its_track_when_its_mount_changes(tmp_path):
     assert released.part == frames[1][0].part != frames[2][0].part
 
 
+def test_local_sampling_keeps_a_raster_as_it_passes_through_zero_turn():
+    art = Image.new("RGBA", (26, 13), "gold")
+    art.paste("red", (2, 3, 15, 7))
+
+    def render(_row, index, _count):
+        canvas = Image.new("RGBA", (96, 80))
+        place(canvas, (art, (4, 6)), (31 + index, 41), (18.0, 0.0, -18.0)[index],
+              "tool", resample_local=True)
+        return rigdoc.downsampled_canvas(canvas, (48, 40))
+
+    book = build_rig_flipbook("tool", [("aim", 3, 100)], render, None, (24, 40), (48, 40),
+                             tween_rows=["aim"])
+    draws = [frame[0] for frame in book.clips["aim"][1]]
+    assert len({draw.part for draw in draws}) == 1
+    assert [draw.at[0] for draw in draws] == [-8.5, -8, -7.5]
+
+
 def _fixture():
     parts = [PartRaster('a', Image.new('RGBA', (2, 2), 'red'), (1, 1)),
              PartRaster('b', Image.new('RGBA', (3, 3), 'blue'), (1, 1))]
