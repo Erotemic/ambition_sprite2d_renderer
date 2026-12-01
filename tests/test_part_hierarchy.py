@@ -102,6 +102,49 @@ def test_atlas_optimization_preserves_joint_identity_and_basis():
     assert changed.clips['idle'][1][1][2].rotation == f.clips['idle'][1][1][2].rotation
 
 
+def test_rigid_merge_keeps_the_shared_joint_for_a_moving_child():
+    parts = [
+        PartRaster('torso', Image.new('RGBA', (8, 8), 'red'), (4, 4)),
+        PartRaster('belt', Image.new('RGBA', (8, 2), 'blue'), (4, 1)),
+        PartRaster('sash', Image.new('RGBA', (2, 6), 'green'), (1, 0)),
+    ]
+    before = [
+        PartDraw(0, (4, -12), track='torso'),
+        PartDraw(1, (4, -12), track='belt'),
+        PartDraw(2, (8, -12), track='sash'),
+    ]
+    after = [
+        PartDraw(0, (4, -12), math.pi / 2, track='torso'),
+        PartDraw(1, (4, -12), math.pi / 2, track='belt'),
+        PartDraw(2, (4, -6), math.pi / 4, track='sash'),
+    ]
+    book = PartFlipbook(
+        'belt', (40, 40), (12, 20), parts, {'idle': (.1, [before, after])},
+        tweens={'idle': TWEEN_LINEAR}, track_parents={'belt': 'torso', 'sash': 'belt'},
+    )
+
+    merged = _merge_rigid_neighbours(book)
+    assert merged.track_parents == {'sash': 'torso'}
+    validate_hierarchy(merged.track_parents, merged.clips)
+    assert [draw.track for draw in merged.clips['idle'][1][0]] == ['torso', 'sash']
+    for t in (.125, .5, .875):
+        old_sash = tween_draws(book, 'idle', 0, t)[-1]
+        new_sash = tween_draws(merged, 'idle', 0, t)[-1]
+        assert new_sash.at == old_sash.at
+        assert new_sash.rotation == old_sash.rotation
+        old_sash = blend_draws(before, after, t, book.track_parents)[-1]
+        new_sash = blend_draws(*merged.clips['idle'][1], t, merged.track_parents)[-1]
+        assert new_sash.at == old_sash.at
+        assert new_sash.rotation == old_sash.rotation
+
+    pair_only = replace(book, clips={'idle': (.1, [before[:2], after[:2]])}, track_parents={'belt': 'torso'})
+    assert _merge_rigid_neighbours(pair_only) is pair_only
+
+    # A belt with its own opacity keys cannot share one draw with the torso.
+    after[1] = replace(after[1], opacity=.5)
+    assert _merge_rigid_neighbours(book) is book
+
+
 def test_ground_alignment_preserves_the_recorded_attachment():
     settings = SimpleNamespace(TARGET_NAME="grounded_scene", FRAME_SIZE=(64, 64))
     scene = PartScene(settings)

@@ -14,7 +14,7 @@ from pathlib import Path
 import sys
 
 from ...authoring.common_draw import draw_curve as curve, stroke_curve
-from ...authoring.part_flipbook import publish_rig_flipbook, keep_distinct
+from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.part_scene import PartScene
 from ...authoring.rig import (
     add, sub, mul, unit, perp, lerp_tuple as mix, rotate_point as rot,
@@ -412,8 +412,8 @@ def view_frame(q,yaw):
     tilt=q.lean*f
     def world(v):return (hip[0]+sign*v[0],hip[1]+v[1])
     def body(x,y):return world(rot((x,y),tilt))
-    def part(name,at,paint,key=None,angle=0):
-        with c.part(name,at=at,degrees=angle*sign,key=(name,sign,key) if key is not None else None):
+    def part(name,at,paint,key=None,angle=0,*,parent=None):
+        with c.part(name,at=at,degrees=angle*sign,parent=parent,key=(name,sign,key) if key is not None else None):
             if not c.cached:paint(Paint(c,sign))
     # The tail is a single changing raster. Its centerline already includes
     # the body tangent, so do not rotate it a second time.
@@ -436,20 +436,21 @@ def view_frame(q,yaw):
         elbow,wrist=two_bone_ik_points(root,goal,*ARM_LENGTHS,bend=bend,fold_margin=4.,extension_margin=1.)
         name='arm_far' if far else 'arm_near'
         fill=SKIN_D if far else SKIN;light=SKIN if far else SKIN_L
-        upper_angle=limb_segment(c,name+'_upper',root,elbow,12.,8.,fill,light,INK)/sign
-        fore_angle=limb_segment(c,name+'_fore',elbow,wrist,9.,6.,fill,light,INK)/sign
+        upper, fore = name+'_upper', name+'_fore'
+        upper_angle=limb_segment(c,upper,root,elbow,12.,8.,fill,light,INK,parent='torso')/sign
+        fore_angle=limb_segment(c,fore,elbow,wrist,9.,6.,fill,light,INK,parent=upper)/sign
         g=round(q.claw*8)/8
-        part(name+'_bracer',elbow,lambda d:bracer(d,far),far,fore_angle)
-        part(name+'_hand',wrist,lambda d:hand(d,g,far),(g,far),fore_angle-8*max(0,q.reach))
-        part(name+'_pauldron',root,lambda d:shoulder(d,far),far,tilt*.65+upper_angle*.30)
+        part(name+'_bracer',elbow,lambda d:bracer(d,far),far,fore_angle,parent=fore)
+        part(name+'_hand',wrist,lambda d:hand(d,g,far),(g,far),fore_angle-8*max(0,q.reach),parent=fore)
+        part(name+'_pauldron',root,lambda d:shoulder(d,far),far,tilt*.65+upper_angle*.30,parent=upper)
         return root,elbow,wrist
     far_side,near_side=1,-1
     arm(far_side,True)
-    part('torso',hip,lambda d:torso(d,f),round(f,4),tilt)
-    part('chest_armor',hip,lambda d:chest_armor(d,f),round(f,4),tilt)
-    part('belt',hip,lambda d:belt(d,f),round(f,4),tilt)
-    part('sash',body(8*f,0),sash,'sash',tilt*.26+10*q.stride*math.sin(math.tau*q.wave+.5))
-    n=body(4*f,-83);part('neck',n,lambda d:neck(d,f),round(f,4),tilt)
+    part('torso',hip,lambda d:torso(d,f),round(f,4),tilt,parent='tail')
+    part('chest_armor',hip,lambda d:chest_armor(d,f),round(f,4),tilt,parent='torso')
+    part('belt',hip,lambda d:belt(d,f),round(f,4),tilt,parent='torso')
+    part('sash',body(8*f,0),sash,'sash',tilt*.26+10*q.stride*math.sin(math.tau*q.wave+.5),parent='belt')
+    n=body(4*f,-83);part('neck',n,lambda d:neck(d,f),round(f,4),tilt,parent='torso')
     h=body(9*f,-108);ha=tilt+q.head*f
     def hp(x,y):return add(h,(sign*rot((x,y),ha)[0],rot((x,y),ha)[1]))
     # Both fins are independent. They fan out during the threat, and fold
@@ -457,31 +458,32 @@ def view_frame(q,yaw):
     # local geometry rather than a compressed side sprite.
     hood=q.hood
     if f<.9:
-        with c.part('crest_far',at=hp(17-7*f,-12),degrees=(ha-10-12*hood)*sign,key=('crest_far',sign,round(f,4))):
+        with c.part('crest_far',at=hp(17-7*f,-12),degrees=(ha-10-12*hood)*sign,
+                    key=('crest_far',sign,round(f,4)),parent='head'):
             if not c.cached:crest(Paint(c,-sign),f>.1)
-    else:part('crest_far',hp(-9,-15),lambda d:crest(d,True),'far',ha-12-9*hood)
-    part('crest_near',hp(-19+5*f,-9),lambda d:crest(d,False),'near',ha+12-21*hood)
+    else:part('crest_far',hp(-9,-15),lambda d:crest(d,True),'far',ha-12-9*hood,parent='head')
+    part('crest_near',hp(-19+5*f,-9),lambda d:crest(d,False),'near',ha+12-21*hood,parent='head')
     if f<.1:
-        with c.part('horn_far',at=hp(10,-31),degrees=ha*sign,key=('horn_front_far',sign)):
+        with c.part('horn_far',at=hp(10,-31),degrees=ha*sign,key=('horn_front_far',sign),parent='head'):
             if not c.cached:horn(Paint(c,-sign),False)
-    else:part('horn_far',hp(10+5*f,-31),lambda d:horn(d,True),'far',ha+15)
-    part('horn_near',hp(-9+14*f,-32),lambda d:horn(d,False),'near',ha-8 if f>.1 else ha)
+    else:part('horn_far',hp(10+5*f,-31),lambda d:horn(d,True),'far',ha+15,parent='head')
+    part('horn_near',hp(-9+14*f,-32),lambda d:horn(d,False),'near',ha-8 if f>.1 else ha,parent='head')
     # The jaw pivot is near the cheek; a front view opens by lowering the
     # projected mandible (the hinge rotates into depth).
     if f>.6:
-        j=hp(-10,2); part('jaw',j,lambda d:jaw(d,f),round(f,4),ha+q.jaw*f)
+        j=hp(-10,2); part('jaw',j,lambda d:jaw(d,f),round(f,4),ha+q.jaw*f,parent='head')
     else:
-        j=hp(0,3+q.jaw*.24);part('jaw',j,lambda d:jaw(d,f),round(f,4),ha)
-    if q.jaw>5:part('fangs',hp(0,3),lambda d:upper_fangs(d,f),round(f,4),ha)
+        j=hp(0,3+q.jaw*.24);part('jaw',j,lambda d:jaw(d,f),round(f,4),ha,parent='head')
+    if q.jaw>5:part('fangs',hp(0,3),lambda d:upper_fangs(d,f),round(f,4),ha,parent='head')
     bl=round(q.blink*5)/5
-    part('head',h,lambda d:skull(d,f,bl),(round(f,4),bl),ha)
+    part('head',h,lambda d:skull(d,f,bl),(round(f,4),bl),ha,parent='neck')
     # Small bronze ear cuff and pendant on the visible fin base.
     def pendant(d):
         d.oval((0,0),4.6,6.1,GOLD_D,INK,1.4);d.oval((0,0),2.2,3.6,SKIN_D,None)
         d.line([(-2,-4),(2,-4)],GOLD_L,1.2)
         d.poly([(-2,6),(2,6),(5,17),(0,21),(-5,17)],GOLD,INK,1.1)
         d.line([(-1,9),(-2,16)],GOLD_L,1.)
-    part('earring',hp(-20+6*f,-1),pendant,'earring',ha*.22+4*math.sin(math.tau*q.time))
+    part('earring',hp(-20+6*f,-1),pendant,'earring',ha*.22+4*math.sin(math.tau*q.time),parent='head')
     arm(near_side,False)
     return c.finish(ground_lock=True)
 
@@ -492,12 +494,6 @@ def _render_frame(row,i,n):
     return view_frame(pose(base,i,n),yaw)
 
 render_frame=_render_frame
-TRACK_PARENTS={'torso':'tail','chest_armor':'torso','belt':'torso','sash':'belt','neck':'torso','head':'neck',
-               'jaw':'head','fangs':'head','crest_far':'head','crest_near':'head','horn_far':'head','horn_near':'head','earring':'head'}
-for name in ('arm_far','arm_near'):
-    TRACK_PARENTS.update({name+'_upper':'torso',name+'_fore':name+'_upper',name+'_bracer':name+'_fore',
-                          name+'_hand':name+'_fore',name+'_pauldron':name+'_upper'})
-keep_distinct(TARGET_NAME,*sorted(set(TRACK_PARENTS)|set(TRACK_PARENTS.values())))
 
 
 def render(out_dir,**opts):

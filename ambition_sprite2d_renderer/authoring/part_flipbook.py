@@ -2144,6 +2144,11 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
                       reference_bytes=rendered.memory_bytes, retained_paint_bytes=rendered.retained_paint_bytes,
                       spilled_frames=len(rendered._disk))
     changed = changed_tracks(recorded_drawn, track_geometry(flipbook, drawn=True))
+    merged_joints = {parents[child] for child in parents.keys() - flipbook.track_parents.keys()}
+    for row, tracks in recorded_geometry.items():
+        retained = merged_joints & tracks.keys()
+        if retained:
+            changed.setdefault(row, set()).update(retained)
     if changed:
         flipbook.track_geometry = {row: {track: recorded_geometry[row][track] for track in sorted(tracks)}
                                    for row, tracks in changed.items()}
@@ -2481,6 +2486,12 @@ def _merge_rigid_neighbours(flipbook: "PartFlipbook") -> "PartFlipbook":
     (a snapped part is turned on its own at frame resolution). Merging repeats,
     so a chain of rigid pieces becomes one part. The caller replays every
     frame and keeps the unmerged flipbook if any frame changes.
+
+    A child at the same pivot and angle can merge into its direct parent.
+    The parent keeps its track and takes the child's descendants. Both
+    draws must have full opacity, unit scale, and white tint in every pose.
+    Keep the parent in the hierarchy so its transform can tween across
+    raster changes.
     """
     from dataclasses import replace as _replace
 
@@ -2529,9 +2540,16 @@ def _merge_rigid_neighbours(flipbook: "PartFlipbook") -> "PartFlipbook":
         composites[key] = found
         return found
 
-    protected = flipbook.hierarchy_tracks()
+    parents = dict(flipbook.track_parents)
 
     def candidates(clips) -> Dict[str, Tuple[str, tuple]]:
+        protected = set(parents) | set(parents.values())
+
+        def can_merge(a, b):
+            if parents.get(b) != a:
+                return a not in protected and b not in protected
+            return a in parents or any(child != b and owner in (a, b) for child, owner in parents.items())
+
         follows: Dict[Optional[str], set] = {}
         for _duration, frames in clips.values():
             for draws in frames:
@@ -2545,11 +2563,10 @@ def _merge_rigid_neighbours(flipbook: "PartFlipbook") -> "PartFlipbook":
             a: next(iter(after))
             for a, after in follows.items()
             if a is not None
-            and a not in protected
             and len(after) == 1
             and None not in after
             and next(iter(after))[0] not in (None, a)
-            and next(iter(after))[0] not in protected
+            and can_merge(a, next(iter(after))[0])
             and next(iter(after))[1][0] == 0.0
             # ⛔ Unscaled, both: `composite` pastes rasters as stored, so a
             # mirrored draw (lossless sharing) would be pasted unmirrored.
@@ -2561,7 +2578,7 @@ def _merge_rigid_neighbours(flipbook: "PartFlipbook") -> "PartFlipbook":
             rigid = {a: rb for a, rb in rigid.items() if a not in turning and rb[0] not in turning}
         return rigid
 
-    def merged_pair(clips, a: str, b: str, rel: tuple):
+    def merged_pair(clips, a: str, b: str, rel: tuple, retain_parent: bool):
         out_clips = {}
         progress = False
         for row, (duration, frames) in clips.items():
@@ -2572,9 +2589,17 @@ def _merge_rigid_neighbours(flipbook: "PartFlipbook") -> "PartFlipbook":
                 while i < len(draws):
                     d = draws[i]
                     if d.track == a and i + 1 < len(draws) and draws[i + 1].track == b:
-                        joined = composite(d.part, draws[i + 1].part, (rel[1], rel[2]))
+                        child = draws[i + 1]
+                        # The same frame lets descendants use A as their parent.
+                        if retain_parent and (d.at != child.at or d.rotation != child.rotation
+                                              or d.opacity != 1.0 or child.opacity != 1.0
+                                              or d.tint != (1., 1., 1.) or child.tint != (1., 1., 1.)):
+                            return None
+                        joined = composite(d.part, child.part, (rel[1], rel[2]))
+                        if retain_parent and joined is None:
+                            return None
                         if joined is not None:
-                            out.append(_replace(d, part=joined, track=f"{a}+{b}"))
+                            out.append(_replace(d, part=joined, track=a if retain_parent else f"{a}+{b}"))
                             i += 2
                             progress = True
                             continue
@@ -2598,9 +2623,13 @@ def _merge_rigid_neighbours(flipbook: "PartFlipbook") -> "PartFlipbook":
     while True:
         progress = False
         for a, (b, rel) in candidates(clips).items():
-            trial = merged_pair(clips, a, b, rel)
+            retain_parent = parents.get(b) == a
+            trial = merged_pair(clips, a, b, rel, retain_parent)
             if trial is not None and texels(trial) <= texels(clips):
                 clips, progress, changed = trial, True, True
+                if retain_parent:
+                    del parents[b]
+                    parents = {child: a if parent == b else parent for child, parent in parents.items()}
         if not progress:
             break
     if not changed:
@@ -2611,7 +2640,7 @@ def _merge_rigid_neighbours(flipbook: "PartFlipbook") -> "PartFlipbook":
         row: (duration, [[_replace(d, part=remap[d.part]) for d in draws] for draws in frames])
         for row, (duration, frames) in clips.items()
     }
-    return _replace(flipbook, parts=[parts[i] for i in used], clips=clips, rects=[], pages=[])
+    return _replace(flipbook, parts=[parts[i] for i in used], clips=clips, track_parents=parents, rects=[], pages=[])
 
 
 #: The lossless transforms of a raster (PIL transpose ops): the linear part

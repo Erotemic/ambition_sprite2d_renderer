@@ -19,7 +19,7 @@ def test_source_frames_and_part_tracks():
             names = [op.name for op in ops]
             assert len(names) == len(set(names))
             assert {'tail', 'torso', 'head', 'jaw', 'arm_near_hand'} <= set(names)
-            assert set(names) <= set(n.TRACK_PARENTS) | {'tail'}
+            assert all(op.parent in names for op in ops if op.name != 'tail')
             actual = n.render_frame(row, i, count)
             box = visible_bbox(actual)
             assert box and min(box[0], box[1], actual.width-box[2], actual.height-box[3]) >= 3, (row,i,box)
@@ -46,3 +46,7 @@ def test_part_first_build_and_discovery():
     book=build_rig_flipbook(n.TARGET_NAME,rows,n.render_frame,None,(0.,0.),n.FRAME_SIZE,paint=False)
     assert set(book.clips)=={r for r,_,_ in rows}
     assert len(book.parts)>1
+    assert book.track_parents['torso']=='tail'
+    assert book.track_parents['sash']=='torso'
+    assert book.track_parents['jaw']=='head'
+    assert {'chest_armor', 'belt'} <= book.track_geometry['idle'].keys()
