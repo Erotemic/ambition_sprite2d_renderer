@@ -27,6 +27,7 @@ from typing import Dict
 
 import numpy as np
 
+from ...core.curves import catmull_rom_path
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 from .eureka_props import edge_line
@@ -50,12 +51,22 @@ def pools(c, k):
     for x0, x1 in POOLS:
         tar = c.mask(lambda p: p.poly([(x0, FLOOR - 2), (x1, FLOOR - 2), (x1, BED), (x0, BED)]))
         c.put(tar, TAR)
+        c.tone(tar * np.clip((BED - c.y) / (BED - FLOOR), 0, 1), 0.22)
         # The gloss: long soft highlights on the surface, a ring of a bubble.
         c.put(c.mask(lambda p: [p.ellipse(rng.uniform(x0 + 40, x1 - 40), FLOOR + 1, rng.uniform(20, 60), 1.4) for _ in range(6)], blur=1), TAR_SHINE, 0.6)
         bx = rng.uniform(x0 + 60, x1 - 60)
         c.put(c.mask(lambda p: p.ellipse(bx, FLOOR - 6, 9, 8)), TAR)
         c.put(c.mask(lambda p: p.ring(bx, FLOOR - 6, 9, 1.2)), TAR_SHINE, 0.8)
         c.put(c.mask(lambda p: p.ellipse(bx - 3, FLOOR - 9, 2.4, 1.6)), (220, 220, 230))
+        # Narrow wet highlights and two secondary bubbles at the same fluid
+        # surface. Retain the original vapor and banks for placed bounds.
+        c.put(tar * c.mask(lambda p: p.rect(x0, FLOOR - 1.5, x1, FLOOR - 0.5)), (74, 68, 72), 0.75)
+        bubbles = [(x0 + (x1 - x0)*t, rr) for t, rr in ((.23, 5), (.78, 7))
+                   if abs(x0 + (x1-x0)*t - bx) > 25]
+        c.put(c.mask(lambda p: [p.ellipse(x, FLOOR + 1, r + 5, 1.4) for x, r in bubbles]), (55,49,53))
+        c.put(c.mask(lambda p: [p.ellipse(x, FLOOR-r+1, r, r) for x,r in bubbles]), TAR)
+        c.put(c.mask(lambda p: [p.ring(x, FLOOR-r+1, r, 1.1) for x,r in bubbles]), TAR_SHINE, .75)
+        c.put(c.mask(lambda p: [p.ellipse(x-r*.3, FLOOR-r*1.5+1, 1.2, .8) for x,r in bubbles]), (200,194,200), .8)
         # Steam.
         for _ in range(3):
             sx = rng.uniform(x0 + 30, x1 - 30)
@@ -63,10 +74,14 @@ def pools(c, k):
             c.put(c.mask(lambda p: p.line(pts, 6), blur=6), (200, 196, 190), 0.25)
         # The banks: the earth stained black where the tar laps.
         c.put(c.mask(lambda p: (p.ellipse(x0, FLOOR + 2, 26, 6), p.ellipse(x1, FLOOR + 2, 26, 6))), (40, 34, 30), 0.8)
-    # In the second pool: a claw going under, a tusk of something else.
-    c.put(c.mask(lambda p: [p.line([(1460 + i * 9, FLOOR), (1452 + i * 12, FLOOR - 26 - i * 3), (1440 + i * 15, FLOOR - 34 - i * 2)], 3.2) for i in range(3)]), BONE_DARK)
-    tusk = [(1600 + 30 * math.cos(t), FLOOR - 4 - 42 * math.sin(t)) for t in np.linspace(0.1, 2.2, 20)]
-    c.put(c.mask(lambda p: p.line(tusk, 6)), BONE)
+    # The fossil claw and broken tusk in the second pool.
+    for i in range(3):
+        path = catmull_rom_path([(1460 + i*9,FLOOR+1),(1455+i*10,FLOOR-15),(1449+i*12,FLOOR-28-i*2),(1440+i*15,FLOOR-34-i*2)], closed=False)
+        tapered(c,path,5.5,1.2,BONE_DARK,under=FLOOR+2)
+        tapered(c,[(x-1,y-1) for x,y in path],2.1,.7,BONE,under=FLOOR)
+    tusk = catmull_rom_path([(1629,FLOOR),(1625,550),(1614,536),(1599,532),(1588,537)],closed=False)
+    tapered(c,tusk,10,2,BONE_DARK,under=FLOOR+2)
+    tapered(c,[(x-1,y-1.3) for x,y in tusk],7,1.2,BONE,under=FLOOR)
 
 
 def tapered(c, pts, w0, w1, colour, under=None):
@@ -79,74 +94,136 @@ def tapered(c, pts, w0, w1, colour, under=None):
 
 def mammoth(c, k):
     x0, x1, back = MAMMOTH_BACK
-    # The spine along the walk line: a row of rounded vertebrae, each with
-    # its short process, flat on top where it is walked.
-    c.put(c.mask(box(x0, back + 2, x1, back + 12)), BONE_DARK)
-    c.put(c.mask(lambda p: [p.ellipse(x, back + 6, 8, 6) for x in range(x0 + 8, x1, 16)]), BONE)
-    c.put(c.mask(lambda p: [p.rect(x - 2, back, x + 2, back + 4) for x in range(x0 + 8, x1, 16)]), BONE)
-    edge_line(c, x0 + 4, x1 - 4, back, BONE, 3)
-    # The ribs: curved, each out from the spine and down into the tar,
-    # longest over the chest (the west), the far side's behind and darker.
+    dark = (117, 101, 77)
+    light = (241, 231, 205)
+    g = FLOOR
+    # Far limbs and ribs first, so nearer skeletal elements overlap them.
     for far in (True, False):
-        ribs = []
-        for i, x in enumerate(np.linspace(x0 + 30, x1 - 70, 10)):
-            depth = FLOOR + 6 - back
-            bow = 26 - i * 1.6
-            ribs.append([(x + (6 if far else 0) - bow * math.sin(t * math.pi * 0.8), back + 10 + depth * t) for t in np.linspace(0, 1, 9)])
-        for r in ribs:
-            tapered(c, r, 5.0 if not far else 3.6, 2.6, BONE_DARK if far else BONE)
-    # The legs' long bones going down into the tar, a knob at each joint.
-    for lx, top in ((x0 + 24, back + 10), (x1 - 34, back + 10)):
-        c.put(c.mask(lambda p: p.line([(lx, top), (lx - 10, FLOOR + 6)], 10)), BONE_DARK)
-        c.put(c.mask(lambda p: p.ellipse(lx - 5, (top + FLOOR) / 2 + 6, 8, 7)), BONE_DARK)
-    # The skull at the west end, bowed: a high domed crown, a deep socket
-    # for the eye, the heavy sheath of the tusks down into the tar.
-    skull = c.mask(lambda p: (p.ellipse(562, 474, 40, 44),
-                              p.poly([(530, 448), (600, 470), (604, 512), (560, 548), (512, 572), (494, 552), (506, 500)])))
-    c.put(skull, BONE)
-    c.tone(skull * np.clip((c.y - 440) / 130, 0, 1), -0.22)
-    c.tone(skull * np.clip((c.x - 540) / 60, 0, 1) * np.clip((500 - c.y) / 50, 0, 1), 0.12)
-    c.put(c.mask(lambda p: p.ellipse(548, 492, 11, 9)), (52, 44, 34))
-    c.put(c.mask(lambda p: p.ellipse(520, 526, 2.6, 6)), (96, 84, 64))
-    # The tusks, out of their sheath, curving forward and up: a spiral.
-    for far, (cx, cy) in ((True, (470, 512)), (False, (458, 520))):
-        pts = []
-        for t in np.linspace(0, 1, 28):
-            a = math.radians(40 + 215 * t)
-            r = 62 - 18 * t
-            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-        tapered(c, pts, 10 if not far else 8, 3, BONE_DARK if far else BONE, under=FLOOR)
-    c.tone(c.mask(lambda p: p.rect(POOLS[0][0], FLOOR - 8, x1, FLOOR + 6)), -0.3)
+        offset = 9 if far else 0
+        shade = BONE_DARK if far else BONE
+        for i in range(11):
+            x = 616 + i*15.8 + offset
+            depth = 112 - max(0, i-6)*5
+            bow = 22 - i*.75
+            knots = [(x,back+10),(x-bow*.68,back+34),(x-bow,back+depth*.65),(x-5,back+depth)]
+            rib = catmull_rom_path(knots,closed=False)
+            tapered(c,rib,7.5 if not far else 5.6,3.5, dark,under=g+17)
+            tapered(c,[(a-.8,b-.8) for a,b in rib],5.5 if not far else 3.6,2.0,shade,under=g+17)
+    # Scapula and pelvis connect to the spine instead of floating below it.
+    for points, slot in (([(610,490),(637,493),(645,517),(631,538),(610,529),(601,510)],[(616,503),(630,505),(633,518),(621,523)]), ([(790,488),(821,486),(835,501),(830,517),(812,530),(794,522),(786,506)],[(803,499),(821,498),(824,508),(813,517),(802,511)])):
+        m=c.mask(lambda p:p.poly(catmull_rom_path(points)))
+        c.put(m,BONE_DARK)
+        c.put(m*c.mask(lambda p:p.poly(catmull_rom_path(slot))),dark)
+        c.put(m*c.mask(lambda p:p.line(catmull_rom_path(points)[:18],2.3)),BONE)
+    # Articulated long bones, including flared ends at joints.
+    for x, mid, end, shade in ((622,610,608,BONE_DARK),(645,630,638,BONE),(818,804,806,BONE_DARK),(812,818,830,BONE)):
+        y0, ym = 524, 550
+        c.put(c.mask(lambda p: (p.line([(x,y0),(mid,ym),(end,g+3)],8),p.ellipse(x,y0,6,5),p.ellipse(mid,ym,6.5,5))),dark)
+        c.put(c.mask(lambda p: (p.line([(x-1,y0),(mid-1,ym),(end-1,g+3)],5),p.ellipse(x-1,y0-1,4,3.5),p.ellipse(mid-1,ym-1,4.5,3.5))),shade)
+    # The walkable vertebral column: exact top and full horizontal span.
+    c.put(c.mask(box(x0,back,x1,back+9)),BONE_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x,back+8,8,7) for x in range(x0+8,x1,16)]),BONE_DARK)
+    c.put(c.mask(lambda p: [p.poly([(x-6,back+1),(x+5,back+1),(x+7,back+7),(x+3,back+13),(x-4,back+12),(x-7,back+7)]) for x in range(x0+8,x1,16)]),BONE)
+    c.put(c.mask(lambda p: [p.line([(x-4,back+3),(x+3,back+3)],1.7) for x in range(x0+8,x1,16)]),light)
+    # Tusk roots are inside the maxilla; curved ivory emerges forward and
+    # curls up, narrowing smoothly to the points. The far tusk is darker.
+    for far, knots in ((True,[(533,535),(503,553),(470,548),(445,522),(444,494),(460,475)]),(False,[(518,548),(485,566),(443,556),(412,529),(412.5,497),(433,477),(460,470)])):
+        tusk=catmull_rom_path(knots,closed=False,steps=12)
+        tapered(c,tusk,16 if not far else 13,2.1,dark,under=g)
+        tapered(c,[(x-.7,y-1.5) for x,y in tusk],13 if not far else 10,1.0,BONE if not far else BONE_DARK,under=g)
+        tapered(c,[(x-1.7,y-3) for x,y in tusk],4.0 if not far else 2.5,.6,light if not far else BONE,under=g)
+    # Skull: high domed cranium, large nasal cavity, orbit, cheek arch and
+    # forward-sloping tooth-bearing maxilla, with a separate lower jaw.
+    jaw=catmull_rom_path([(520,545),(547,552),(573,542),(590,521),(594,533),(579,553),(550,568),(526,565)])
+    c.put(c.mask(lambda p:p.poly(jaw)),dark)
+    c.put(c.mask(lambda p:p.line(jaw[:24],5)),BONE_DARK)
+    shape=catmull_rom_path([(506,541),(510,519),(513,495),(522,466),(537,443),(558,431.25),(578,433.25),(597,452),(605,472),(601,492),(591,508),(582,526),(565,538),(547,543),(532,555),(514,557)])
+    skull=c.mask(lambda p:p.poly(shape))
+    c.put(skull,dark)
+    inner=c.mask(lambda p:p.poly(catmull_rom_path([(510,538),(514,516),(518,492),(526,468),(540,445),(558,435.25),(578,437.25),(594,454),(601,473),(597,491),(586,509),(579,524),(562,535),(545,540),(529,551),(517,552)])))
+    c.put(skull*inner,BONE)
+    c.tone(skull*inner*np.clip((c.y-451)/112,0,1),-.19)
+    c.put(skull*inner*c.mask(lambda p:p.poly(catmull_rom_path([(526,473),(541,446),(559,440),(579,444),(584,460),(566,455),(547,461)]))),light,.6)
+    cavities=[[(530,477),(541,470),(550,481),(547,495),(534,514),(525,509),(524,494)],[(563,482),(575,478),(585,485),(584,495),(574,502),(562,498),(558,490)],[(552,514),(566,507),(577,508),(568,521),(554,528),(543,528)]]
+    c.put(skull*c.mask(lambda p:[p.poly(catmull_rom_path(q)) for q in cavities]),(76,63,49))
+    c.put(skull*c.mask(lambda p:(p.line([(531,479),(525,495),(528,505)],2),p.line([(561,486),(566,480),(576,480)],2),p.line([(548,521),(566,509),(573,510)],2))),BONE_DARK)
+    # Distinct cheek arch and enamel molar ridges beneath it.
+    c.put(c.mask(lambda p:p.line(catmull_rom_path([(550,511),(566,505),(583,503),(590,494)],closed=False),5.3)),BONE_DARK)
+    c.put(c.mask(lambda p:p.line(catmull_rom_path([(550,510),(566,503),(581,501),(589,493)],closed=False),2.4)),BONE)
+    c.put(c.mask(lambda p:[p.rect(x,539-(x-550)*.22,x+3,544-(x-550)*.22) for x in range(550,575,4)]),light)
+    # Suture seams, chips and the thick rim around the tusk socket.
+    c.put(skull*c.mask(lambda p:(p.line([(562,439),(564,451),(560,458),(568,466),(565,475)],1.4),p.line([(595,470),(589,478),(592,486)],1.2),p.line([(518,534),(525,529),(533,532)],1.3))),BONE_DARK)
+    c.put(c.mask(lambda p:p.line(catmull_rom_path([(517,550),(526,546),(535,537)],closed=False),3.4)),light)
+    c.tone(c.mask(box(POOLS[0][0],g-7,x1,g+6)), -.42)
 
 
 def dig_camp(c, k):
     g = FLOOR
-    # The tent: canvas on a ridge pole, its flap tied back.
-    tx0, tx1 = 1880, 2000
-    c.put(c.mask(lambda p: p.poly([(tx0, g), ((tx0 + tx1) / 2, g - 100), (tx1, g)])), CANVAS)
-    c.put(c.mask(lambda p: p.poly([((tx0 + tx1) / 2, g - 100), ((tx0 + tx1) / 2 + 20, g), ((tx0 + tx1) / 2 - 6, g)])), (60, 50, 40))
-    c.put(c.mask(lambda p: (p.line([((tx0 + tx1) / 2, g - 100), (tx0 - 20, g)], 1.0), p.line([((tx0 + tx1) / 2, g - 100), (tx1 + 20, g)], 1.0))), (200, 190, 160))
-    c.tone(c.mask(lambda p: p.poly([(tx0, g), ((tx0 + tx1) / 2, g - 100), ((tx0 + tx1) / 2, g)])), 0.12)
-    # The scaffold: planks on poles, lashed.
-    for x0, x1, y in SCAFFOLD:
-        c.put(c.mask(box(x0, y, x1, y + 10)), WOOD)
-        edge_line(c, x0, x1, y, WOOD, 4)
-        for px in (x0 + 8, x1 - 12):
-            c.put(c.mask(box(px, y + 10, px + 6, g)), WOOD_DARK)
-            c.put(c.mask(lambda p: p.line([(px - 2, y + 18), (px + 8, y + 24)], 1.6)), (200, 180, 120))
-    c.put(c.mask(lambda p: (p.line([(1990, g), (2130, 490)], 3), p.line([(2130, g), (1990, 490)], 3))), WOOD_DARK)
-    # The sieve on trestles, buckets, the wheelbarrow of bones.
-    c.put(c.mask(lambda p: (p.rect(2220, g - 46, 2330, g - 40), p.line([(2226, g), (2240, g - 44)], 3), p.line([(2324, g), (2310, g - 44)], 3))), WOOD_DARK)
-    c.put(c.mask(lambda p: [p.rect(x, g - 52, x + 1, g - 46) for x in range(2224, 2330, 6)]), (140, 140, 150))
-    for bx in (2250, 2280):
-        c.put(c.mask(lambda p: p.poly([(bx - 9, g), (bx + 9, g), (bx + 11, g - 22), (bx - 11, g - 22)])), (110, 120, 140))
-    c.put(c.mask(lambda p: (p.poly([(2050, g - 20), (2120, g - 20), (2110, g - 44), (2060, g - 44)]), p.line([(2120, g - 30), (2160, g - 14)], 3))), (90, 100, 90))
-    c.put(c.mask(lambda p: p.ellipse(2064, g - 10, 10)), (30, 30, 30))
-    c.put(c.mask(lambda p: [p.line([(2066 + i * 9, g - 44), (2072 + i * 8, g - 58 + i * 2)], 3) for i in range(5)]), BONE)
-    # The survey grid: string pegged in squares over the ground west of camp.
-    gx0, gx1 = 1740, 1860
-    c.put(c.mask(lambda p: [p.rect(x - 1, g - 8, x + 1, g) for x in range(gx0, gx1 + 1, 40)]), WOOD)
-    c.put(c.mask(lambda p: p.rect(gx0, g - 6, gx1, g - 5)), STRING)
+    timber_hi = (170,132,82)
+    iron = (69,76,76)
+    steel = (137,151,152)
+    # Tent in flat front elevation, with a real canvas hem and flap.
+    tx0,tx1,peak=1880,2000,1940
+    c.put(c.mask(lambda p:p.poly([(tx0,g),(peak,g-100),(tx1,g)])),WOOD_DARK)
+    c.put(c.mask(lambda p:p.poly([(tx0+4,g-2),(peak,g-96),(tx1-4,g-2)])),CANVAS)
+    c.put(c.mask(lambda p:p.poly([(peak,g-96),(tx1-4,g-2),(peak+8,g-2)])),(185,164,119))
+    c.put(c.mask(lambda p:p.poly([(peak,g-78),(peak+21,g-2),(peak-20,g-2)])),(54,47,37))
+    c.put(c.mask(lambda p:p.poly([(peak,g-78),(peak-9,g-31),(peak-20,g-2),(peak-30,g-2),(peak-23,g-32)])),(231,212,165))
+    c.put(c.mask(lambda p:p.line([(peak,g-96),(tx0+4,g-2),(tx1-4,g-2),(peak,g-96)],1.9)),(246,229,184))
+    c.put(c.mask(lambda p:[p.line([(peak+(x-peak)*.40,g-62),(x,g-4)],1.2) for x in (1896,1910,1975,1986)]),(158,137,100),.75)
+    c.put(c.mask(lambda p:(p.line([(peak,g-100),(1860,g-1)],1.2),p.line([(peak,g-100),(2020,g-1)],1.2))), (196,183,151))
+    c.put(c.mask(lambda p: [p.line([(x-2,g),(x+2,g-10)],3) for x in (1860,2020)]),iron)
+    c.put(c.mask(lambda p:p.line([(1910,g-32),(1920,g-31)],2.3)),WOOD_DARK)
+    # Heavy posts and cross-braces attached at real joints. Deck tops must
+    # remain at the authored y coordinates; nothing is added as a ladder.
+    supports=[(1990,480),(2128,480),(2050,384),(2188,384)]
+    c.put(c.mask(lambda p:[p.rect(x-5,y+9,x+5,g) for x,y in supports]),WOOD_DARK)
+    c.put(c.mask(lambda p:[p.rect(x-3,y+11,x+1,g-1) for x,y in supports]),WOOD)
+    braces=[[(1990,g-11),(2128,490)],[(2128,g-11),(1990,490)],[(2050,474),(2188,395)],[(2188,474),(2050,395)],[(2050,g-11),(2188,490)],[(2188,g-11),(2050,490)]]
+    c.put(c.mask(lambda p:[p.line(q,6) for q in braces]),WOOD_DARK)
+    c.put(c.mask(lambda p:[p.line([(x,y-1) for x,y in q],2.2) for q in braces]),WOOD)
+    c.put(c.mask(lambda p:[p.rect(x-7,g-6,x+7,g+.5) for x,y in supports]),iron)
+    for x0,x1,y in SCAFFOLD:
+        c.put(c.mask(box(x0,y,x1,y+12)),WOOD_DARK)
+        c.put(c.mask(box(x0,y,x1,y+7)),WOOD)
+        c.put(c.mask(box(x0,y,x1,y+2)),timber_hi)
+        c.put(c.mask(lambda p:[p.line([(x,y+2),(x,y+7)],1.0) for x in range(x0+22,x1,24)]),WOOD_DARK)
+        c.put(c.mask(lambda p:[p.ellipse(x,y+5,1.4) for x in range(x0+10,x1,24)]),iron)
+        c.put(c.mask(lambda p:[p.rect(x-6,y+8,x+6,y+20) for x in (x0+10,x1-12)]),iron)
+        c.put(c.mask(lambda p:[p.ellipse(x,y+12,1.6) for x in (x0+10,x1-12)]),steel)
+    # Sieve: a shallow screen in a wooden frame on sturdy trestles.
+    c.put(c.mask(lambda p:[p.line(q,5.5) for q in ([(2228,g),(2241,g-43)],[(2322,g),(2309,g-43)],[(2229,g-15),(2317,g-15)])]),WOOD_DARK)
+    c.put(c.mask(box(2220,g-52,2330,g-39)),WOOD_DARK)
+    c.put(c.mask(box(2223,g-50,2327,g-44)),(104,107,102))
+    c.put(c.mask(lambda p:[p.line([(x,g-50),(x,g-44)],.8) for x in range(2225,2327,4)]),steel)
+    c.put(c.mask(box(2220,g-43,2330,g-39)),WOOD)
+    c.put(c.mask(lambda p:[p.ellipse(x,g-41,1.4) for x in (2227,2323)]),iron)
+    # Buckets under the screen, with tapered sides, rolled rims and handles.
+    for bx in (2250,2280):
+        c.put(c.mask(lambda p:p.poly([(bx-11,g-22),(bx+11,g-22),(bx+8,g),(bx-8,g)])),iron)
+        c.put(c.mask(lambda p:p.poly([(bx-9,g-20),(bx+9,g-20),(bx+6.5,g-1),(bx-6.5,g-1)])),steel)
+        c.put(c.mask(lambda p:p.ellipse(bx,g-21,11,2.4)),iron)
+        c.put(c.mask(lambda p:p.line([(bx-10,g-23),(bx-7,g-30),(bx+6,g-30),(bx+10,g-23)],1.4)),steel)
+        c.put(c.mask(lambda p:p.line([(bx-5,g-18),(bx-3,g-4)],1.8)),(191,204,199))
+    # Wheelbarrow: the wheel contacts ground, the axle supports the tray,
+    # the rear legs and handles are connected to the chassis.
+    c.put(c.mask(lambda p:(p.line([(2064,g-11),(2110,g-23),(2160,g-14)],4),p.line([(2105,g-23),(2124,g-.5),(2135,g-.5)],3.8))),WOOD_DARK)
+    c.put(c.mask(lambda p:p.ellipse(2064,g-11,11)),(37,37,35))
+    c.put(c.mask(lambda p:p.ring(2064,g-11,8,2.1)),steel)
+    c.put(c.mask(lambda p:[p.line([(2064,g-11),(2064+7*math.cos(t),g-11+7*math.sin(t))],1.1) for t in np.linspace(0,math.tau,6,endpoint=False)]),steel)
+    c.put(c.mask(lambda p:p.ellipse(2064,g-11,2.6)),iron)
+    c.put(c.mask(lambda p:p.poly([(2050,g-44),(2120,g-44),(2109,g-20),(2062,g-20)])),iron)
+    c.put(c.mask(lambda p:p.poly([(2053,g-41),(2117,g-41),(2106,g-23),(2064,g-23)])),(108,126,100))
+    c.put(c.mask(lambda p:p.line([(2048,g-44),(2122,g-44)],3.2)),steel)
+    bones=[[(2066+i*9,g-43),(2070+i*8,g-57+i*2)] for i in range(5)]
+    c.put(c.mask(lambda p:[p.line(q,3.6) for q in bones]+[p.ellipse(*q[1],3,2.4) for q in bones]),BONE_DARK)
+    c.put(c.mask(lambda p:[p.line([(x-.5,y-1) for x,y in q],1.7) for q in bones]),BONE)
+    c.put(c.mask(lambda p:p.line([(2150,g-16),(2161,g-13)],5)),(58,47,37))
+    # A low survey string with pegged endpoints and paper grid labels.
+    gx0,gx1=1740,1860
+    c.put(c.mask(lambda p:[p.rect(x-1,g-10,x+1,g) for x in range(gx0,gx1+1,40)]),WOOD)
+    c.put(c.mask(lambda p:p.line([(gx0,g-7),(gx0+20,g-5),(gx0+40,g-7),(gx0+60,g-5),(gx0+80,g-7),(gx0+100,g-5),(gx1,g-7)],1.15)),STRING)
+    c.put(c.mask(lambda p:[p.rect(x+2,g-12,x+9,g-7) for x in range(gx0,gx1,40)]),CANVAS)
 
 
 def scattered_bones(c, k):
