@@ -1,0 +1,72 @@
+# Shared authoring primitives
+
+Use `authoring.rig` for screen geometry, easing, scalar keys and limb
+solves. Angles are clockwise degrees in an x-right, y-down frame.
+`two_bone_ik_points` returns the elbow or knee and the reachable tip.
+Attach artwork to the returned tip. Use `two_bone_knee` for a side-view
+pose that keeps a separately authored ankle.
+
+Use `core.curves.bezier` for cubic samples. Use `authoring.common_draw`
+for `Canvas`, `draw_curve`, and `draw_star`. Keep materials, local
+shapes, and the values of keyed channels in the character or family.
+Cheaper still rendering uses the same art and poses as publication.
+
+## Paint one frame
+
+Run this from the renderer directory with Pillow available.
+
+```python
+from ambition_sprite2d_renderer.authoring.common_draw import Canvas
+from ambition_sprite2d_renderer.authoring.rig import frame_phase, smooth_track
+
+t = frame_phase(3, 8, loop=True)
+x = smooth_track(t, [(0., 18.), (.5, 42.), (1., 18.)])
+canvas = Canvas((64, 48))
+canvas.disk((x, 24), 8, "#ca924b")
+canvas.finish().save("/tmp/authoring-disk.png")
+```
+
+For a real character, call its frame function when you need an exact
+row and sample. This uses neither the target registry nor a publication
+store.
+
+```python
+from ambition_sprite2d_renderer.targets.characters import cactus_cat
+
+row, count, _ = cactus_cat.ROWS[0]
+cactus_cat.render_frame(row, 1, count).save("/tmp/cactus-cat-pose.png")
+```
+
+## Place reusable parts
+
+Use `authoring.part_scene.PartScene` for a procedural part scene.
+Set a stable name for each track. Paint the local artwork in its part
+scope. Pass the visible placement separately from the paint pivot.
+Give a part a cache key only when that key identifies all its paint
+inputs. The order of the part scopes sets the paint order.
+
+```python
+from types import SimpleNamespace
+from ambition_sprite2d_renderer.authoring.part_scene import PartScene
+from ambition_sprite2d_renderer.authoring.rig import two_bone_ik_points
+
+settings = SimpleNamespace(TARGET_NAME="arm-demo", FRAME_SIZE=(64, 64), GROUND=60.)
+scene = PartScene(settings)
+elbow, hand = two_bone_ik_points((21., 16.), (40., 37.), 14., 12.)
+with scene.part("forearm", elbow):
+    scene.line([elbow, hand], "#746249", 6.)
+with scene.part("hand", hand, key=("hand", "#ca924b")):
+    scene.disk(hand, 4., "#ca924b")
+scene.finish().save("/tmp/authoring-arm.png")
+```
+
+For independently keyed channels that bind to an SVG rig, use the
+[motion IR workflow](motion_ir_v1.md). Use the existing rig and part
+hierarchy APIs for attachment transforms. The scene records final
+placements. It has no joint solver of its own.
+
+Before adding an operation, check these shared modules and the character's
+family. To review duplicate helper definitions, run
+`python -m ambition_sprite2d_renderer.devtools.authoring_duplicates`.
+The report groups syntax matches. Compare coordinate conventions, key
+timing, alpha behavior, and sampling before migrating a group.

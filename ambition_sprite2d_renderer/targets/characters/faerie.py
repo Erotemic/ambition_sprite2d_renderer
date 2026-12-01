@@ -11,7 +11,11 @@ from copy import deepcopy
 import math
 from pathlib import Path
 
-from ._magic_character_art import add, sub, mix, rot, bezier, phase, track, polar, star
+from ...authoring.common_draw import draw_star as star
+from ...authoring.rig import (
+    add, sub, lerp_tuple as mix, rotate_point as rot, frame_phase as phase, smooth_track as track, vec as polar,
+)
+from ...core.curves import bezier
 from ._imp_parts import ImpScene, chain, quant, turn_frame
 from ._faerie_style import (
     FaerieStyle, NEUTRAL, PETAL, TRAIL, PRESETS, DEFAULT_STYLE,

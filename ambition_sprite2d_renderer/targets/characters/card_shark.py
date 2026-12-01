@@ -13,12 +13,11 @@ from types import SimpleNamespace
 import sys
 
 from ...authoring.skeleton import two_bone_ik_points
-from ...authoring.sheet_build import build_sheet
-from ...authoring.part_flipbook import publish_rig_flipbook
 from ...core.measure import body_metrics_for_box
 from . import _shark_anatomy as S
-from ._magic_character_art import smooth, track, phase
-from ._part_scene import PartScene
+from ...authoring.rig import add, frame_phase as phase, rotate_point as rot
+from ...authoring.rig import smooth_track as track, smoothstep as smooth
+from ...authoring.part_scene import PartScene
 
 TARGET_NAME = 'card_shark'
 FRAME_SIZE = (340, 270)
@@ -249,7 +248,7 @@ def _boot(c,face,far,width=1.):
 
 
 def _card(c,center,angle,red=True,back=False):
-    def P(x,y):return S.add(center,S.rot((x,y),angle))
+    def P(x,y):return add(center,rot((x,y),angle))
     def poly(p,col,e=INK,w=1.):c.poly([P(*v) for v in p],col,e,w)
     poly([(-8,-15),(7,-15),(9,-13),(9,13),(7,15),(-7,15),(-9,13),(-9,-13)],CARD)
     if back:
@@ -328,7 +327,7 @@ def view_frame(q,yaw):
     c=PartScene(sys.modules[__name__],subpixel=True)
     face=1 if yaw>=0 else -1; f=math.sin(math.radians(yaw));co=math.cos(math.radians(yaw))
     hip=(CX+18*f*q.slump + face*18*q.lunge*abs(f),GROUND-70+q.bob); tilt=q.lean*f
-    def body(u,y,z=0):return S.add(hip,S.rot((u*co+z*f,y),tilt))
+    def body(u,y,z=0):return add(hip,rot((u*co+z*f,y),tilt))
     tail_at=body(0,-7,-17)
     # Shared tail geometry. Quarter and front views foreshorten the tail.
     with c.part('tail',key=('tail',yaw),at=tail_at,degrees=tilt*.25+5*math.sin(math.tau*q.gait)+40*face*q.slump):
@@ -371,6 +370,9 @@ for side in (-1,1):
 
 
 def render(out_dir,**opts):
+    from ...authoring.sheet_build import build_sheet
+    from ...authoring.part_flipbook import publish_rig_flipbook
+
     out_dir=Path(out_dir); out_dir.mkdir(parents=True,exist_ok=True); transform={}
     outputs=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=render_frame,
         out_dir=out_dir,frame_size=FRAME_SIZE,auto_crop=False,
@@ -384,4 +386,16 @@ def render(out_dir,**opts):
             if outputs.get(k)]+list(parts.values())
 
 
-TARGETS={TARGET_NAME:{'render':render,'actor_metadata':ACTOR_METADATA}}
+def render_canonical(out_dir, **opts):
+    from ...authoring.sheet_build import write_canonical
+
+    return write_canonical(TARGET_NAME, ROWS, render_frame, out_dir, auto_crop=False)
+
+
+TARGETS = {
+    TARGET_NAME: {
+        "render": render,
+        "render_canonical": render_canonical,
+        "actor_metadata": ACTOR_METADATA,
+    },
+}

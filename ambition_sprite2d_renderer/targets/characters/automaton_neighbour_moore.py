@@ -19,7 +19,7 @@ from ...authoring.skeleton import two_bone_ik_points
 from ...chargen.geometry import View, hull, smoothstep
 from ...core.measure import body_metrics_for_box
 from . import _picture_palace_kit as M
-from ._part_scene import PartScene
+from ...authoring.part_scene import PartScene
 
 TARGET_NAME = 'automaton_neighbour_moore'
 FRAME_SIZE = (96, 128)

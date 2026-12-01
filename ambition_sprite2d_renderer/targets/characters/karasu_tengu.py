@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Callable
 from pathlib import Path
 
-from ._magic_character_art import add, sub, rot, phase, track
+from ...authoring.rig import add, sub, rotate_point as rot, frame_phase as phase, smooth_track as track
 from ._imp_parts import ImpScene, bone
 from ._woodland_parts import local, finish
 from ...authoring import rigdoc

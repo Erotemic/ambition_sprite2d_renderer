@@ -4,11 +4,11 @@ from __future__ import annotations
 import math
 from contextlib import contextmanager
 
-import numpy as np
 from PIL import Image
 
-from ._magic_character_art import Canvas
-from ...authoring import rigdoc
+from ..core.measure import transformed_visible_bottom
+from . import rigdoc
+from .common_draw import Canvas
 
 
 class PartScene:
@@ -95,12 +95,11 @@ class PartScene:
         if ground_lock:
             bottom = -math.inf
             for _,im,pivot,at,deg,sy in self.ops:
-                yy,xx = np.nonzero(np.asarray(im.getchannel('A'))>=32)
-                if len(yy):
-                    r = math.radians(deg)
-                    support = (xx-pivot[0])*math.sin(r)+(yy-pivot[1])*sy*math.cos(r)
-                    bottom = max(bottom, at[1]+float(support.max())+1)
-            dy = round((self.module.GROUND+1)*self.s-bottom)
+                support = transformed_visible_bottom(im, pivot, deg, sy)
+                if support is not None:
+                    bottom = max(bottom, at[1] + support + 1)
+            if math.isfinite(bottom):
+                dy = round((self.module.GROUND + 1) * self.s - bottom)
         for name,im,pivot,at,deg,sy in self.ops:
             rigdoc.blit_rotated(frame,im,pivot,(at[0],at[1]+dy),deg,
                                 part_name=name,scale_y=sy)

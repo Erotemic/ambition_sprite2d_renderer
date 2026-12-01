@@ -16,13 +16,12 @@ import math
 from pathlib import Path
 import sys
 
-from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
 from ...core.measure import body_metrics_for_box
-from ._magic_character_art import curve, phase, smooth
-from ._part_scene import PartScene
+from ...authoring.common_draw import draw_curve as curve
+from ...authoring.rig import frame_phase as phase, smoothstep as smooth
+from ...authoring.part_scene import PartScene
 
 TARGET_NAME = 'lampy_rider'
 FRAME_SIZE = (320, 264)
@@ -425,6 +424,9 @@ for s in (-1,1):
 
 
 def render(out_dir,**opts):
+    from ...authoring.sheet_build import build_sheet
+    from ...authoring.part_flipbook import publish_rig_flipbook
+
     out_dir=Path(out_dir)
     out_dir.mkdir(parents=True,exist_ok=True)
     transform={}
@@ -439,4 +441,16 @@ def render(out_dir,**opts):
             if outputs.get(k)]+list(parts.values())
 
 
-TARGETS={TARGET_NAME:{'render':render,'actor_metadata':ACTOR_METADATA}}
+def render_canonical(out_dir, **opts):
+    from ...authoring.sheet_build import write_canonical
+
+    return write_canonical(TARGET_NAME, ROWS, render_frame, out_dir, auto_crop=False)
+
+
+TARGETS = {
+    TARGET_NAME: {
+        "render": render,
+        "render_canonical": render_canonical,
+        "actor_metadata": ACTOR_METADATA,
+    },
+}

@@ -11,7 +11,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from ._clockwork_enemy_art import Canvas, phase, track
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import frame_phase as phase, smooth_track as track
 from ._elemental_enemy_family import shape
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box

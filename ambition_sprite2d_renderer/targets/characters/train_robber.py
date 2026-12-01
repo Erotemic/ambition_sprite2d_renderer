@@ -19,8 +19,10 @@ from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...core.measure import body_metrics_for_box
-from ._magic_character_art import add, rot, polar, curve, phase, track, smooth, star
-from ._part_scene import PartScene
+from ...authoring.common_draw import draw_curve as curve, draw_star as star
+from ...authoring.part_scene import PartScene
+from ...authoring.rig import add, frame_phase as phase, rotate_point as rot
+from ...authoring.rig import smooth_track as track, smoothstep as smooth, vec as polar
 
 TARGET_NAME = 'train_robber'
 FRAME_SIZE = (700, 324)

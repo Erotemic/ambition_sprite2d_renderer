@@ -7,7 +7,11 @@ from pathlib import Path
 
 from PIL import Image
 
-from ._magic_character_art import Canvas, add, sub, mul, mix, unit, perp, rot, bezier, phase, track, anchored_death
+from ...authoring.common_draw import Canvas, align_opaque_bottom as anchored_death
+from ...authoring.rig import (
+    add, sub, mul, lerp_tuple as mix, unit, perp, rotate_point as rot, frame_phase as phase, smooth_track as track,
+)
+from ...core.curves import bezier
 from ...authoring.sheet_build import build_sheet
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ._rat_parts import PartScene, limb_segment, reflect, quarter_frame

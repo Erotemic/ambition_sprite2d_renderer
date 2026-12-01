@@ -12,7 +12,11 @@ from dataclasses import dataclass
 import math
 from pathlib import Path
 
-from ._clockwork_enemy_art import Canvas, add, rot, track, phase, bezier, mix
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import (
+    add, rotate_point as rot, smooth_track as track, frame_phase as phase, lerp_tuple as mix,
+)
+from ...core.curves import bezier
 from ._replicator_radical_art import floating_actor
 from ...core.measure import body_metrics_for_box
 

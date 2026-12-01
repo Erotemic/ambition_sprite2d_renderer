@@ -13,7 +13,10 @@ from pathlib import Path
 
 import numpy as np
 
-from ._magic_character_art import add, sub, mul, mix, rot, bezier, phase, track
+from ...authoring.rig import (
+    add, sub, mul, lerp_tuple as mix, rotate_point as rot, frame_phase as phase, smooth_track as track,
+)
+from ...core.curves import bezier
 from ._imp_parts import ImpScene, turn_frame
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait

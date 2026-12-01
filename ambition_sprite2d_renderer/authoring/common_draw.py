@@ -5,8 +5,113 @@ from typing import Iterable, Tuple
 
 from PIL import Image, ImageDraw
 
+from ..core.curves import bezier
+from ..core.draw import downsample, poly_scaled
+from .rig import add, mul, norm, perp, rotate_point, sub, unit, vec
+
 Point = Tuple[float, float]
 Color = Tuple[int, int, int, int]
+
+DEFAULT_VECTOR_INK = "#29303a"
+
+
+class Canvas:
+    """Paint a local raster in logical pixels at a fixed supersample scale."""
+
+    def __init__(self, size, super_scale=3):
+        self.size = size
+        self.s = super_scale
+        self.image = Image.new("RGBA", tuple(v * self.s for v in size))
+        self.d = ImageDraw.Draw(self.image)  # raw-draw-ok: paint the local source raster.
+
+    def line(self, p, c=DEFAULT_VECTOR_INK, w=1.5, closed=False):
+        if len(p) < 2:
+            return
+        points = poly_scaled(p, self.s)
+        if closed:
+            points.append(points[0])
+        self.d.line(points, fill=c, width=max(1, round(w * self.s)), joint="curve")
+        if not closed:
+            radius = w * self.s / 2
+            for x, y in (points[0], points[-1]):
+                self.d.ellipse((x - radius, y - radius, x + radius, y + radius), fill=c)
+
+    def poly(self, p, c, edge=DEFAULT_VECTOR_INK, w=1.8):
+        self.d.polygon(poly_scaled(p, self.s), fill=c)
+        if edge:
+            self.line(p, edge, w, True)
+
+    def oval(self, c, rx, ry, fill, edge=DEFAULT_VECTOR_INK, w=1.5, angle=0):
+        angles = (math.tau * i / 44 for i in range(44))
+        points = [add(c, rotate_point((rx * math.cos(t), ry * math.sin(t)), angle)) for t in angles]
+        self.poly(points, fill, edge, w)
+
+    def disk(self, c, r, fill, edge=DEFAULT_VECTOR_INK, w=1.5):
+        self.oval(c, r, r, fill, edge, w)
+
+    def box(self, c, rx, ry, fill, edge=DEFAULT_VECTOR_INK, w=1.6, r=4, angle=0):
+        points = []
+        r = min(r, rx, ry)
+        corners = [(rx - r, ry - r, 0), (-rx + r, ry - r, 90),
+                   (-rx + r, -ry + r, 180), (rx - r, -ry + r, 270)]
+        for x, y, offset in corners:
+            for i in range(7):
+                points.append(add(c, rotate_point(add((x, y), vec(r, offset + i * 15)), angle)))
+        self.poly(points, fill, edge, w)
+
+    def tube(self, a, b, r, c, light=None, dark=None, edge=DEFAULT_VECTOR_INK):
+        span = sub(b, a)
+        if norm(span) < .001:
+            return
+        normal = perp(unit(span))
+        self.poly([add(a, mul(normal, r)), add(b, mul(normal, r)),
+                   add(b, mul(normal, -r)), add(a, mul(normal, -r))], c, edge, 1.5)
+        if light:
+            self.line([add(a, mul(normal, -r * .58)), add(b, mul(normal, -r * .58))],
+                      light, max(.6, r * .34))
+        if dark:
+            self.line([add(a, mul(normal, r * .61)), add(b, mul(normal, r * .61))],
+                      dark, max(.7, r * .45))
+
+    def bolt(self, c, r=3, fill="#b4b6ae"):
+        self.disk(c, r, fill, DEFAULT_VECTOR_INK, .9)
+        self.line([add(c, (-r * .50, r * .25)), add(c, (r * .50, -r * .25))], DEFAULT_VECTOR_INK, .8)
+
+    def gear(self, c, r, teeth, ang, fill, light, hub):
+        points = [add(c, vec(r * (1 if i % 4 in (1, 2) else .79), ang + 360 * i / (teeth * 4)))
+                  for i in range(teeth * 4)]
+        self.poly(points, fill, DEFAULT_VECTOR_INK, 1.4)
+        self.disk(c, r * .61, light, DEFAULT_VECTOR_INK, 1.0)
+        self.disk(c, r * .24, hub, DEFAULT_VECTOR_INK, 1.1)
+        for k in range(3):
+            self.disk(add(c, vec(r * .43, ang + 120 * k)), r * .11, hub, None)
+
+    def finish(self):
+        return downsample(self.image, self.size)
+
+
+def align_opaque_bottom(image, ground):
+    """Place the last row of solid pixels on the ground row."""
+    bounds = image.getchannel("A").point(lambda alpha: 255 if alpha >= 32 else 0).getbbox()
+    if bounds is None:
+        return image
+    result = Image.new("RGBA", image.size)
+    result.paste(image, (0, round(ground + 1 - bounds[3])))
+    return result
+
+
+def draw_star(draw, center, r, color, edge=None, points=4, angle=-90):
+    outline = [add(center, vec(r * (1 if i % 2 == 0 else .28), angle + i * 180 / points))
+               for i in range(2 * points)]
+    draw.poly(outline, color, edge, 1.1)
+
+
+def draw_curve(draw, points, fill, edge=DEFAULT_VECTOR_INK, w=1.8):
+    """Paint a closed path from consecutive cubic Bezier segments."""
+    path = [points[0]]
+    for i in range(1, len(points), 3):
+        path.extend(bezier(path[-1], *points[i:i+3], n=14)[1:])
+    draw.poly(path, fill, edge, w)
 
 try:
     RESAMPLING = Image.Resampling

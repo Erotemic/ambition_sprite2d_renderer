@@ -2,7 +2,7 @@
 import math
 
 from ambition_sprite2d_renderer.targets.characters import train_robber_transform as T
-from ambition_sprite2d_renderer.targets.characters._magic_character_art import add, polar, rot
+from ambition_sprite2d_renderer.authoring.rig import add, rotate_point as rot, vec as polar
 
 
 def test_rail_and_robot_support():

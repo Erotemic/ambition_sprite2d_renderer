@@ -11,14 +11,15 @@ import sys
 from pathlib import Path
 
 from ...authoring import rigdoc
-from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...core.measure import body_metrics_for_box
 from ...rigbuild.quadruped import WALK_PHASES, GALLOP_PHASES
 from ...rigbuild.creature_rig import step
-from ._magic_character_art import add, sub, rot, phase, track, curve, mix
-from ._part_scene import PartScene
+from ...authoring.common_draw import draw_curve as curve
+from ...authoring.rig import (
+    add, sub, rotate_point as rot, frame_phase as phase, smooth_track as track, lerp_tuple as mix,
+)
+from ...authoring.part_scene import PartScene
 
 TARGET_NAME = 'cactus_cat'
 FRAME_SIZE = (304, 232)
@@ -312,6 +313,9 @@ for name in ('far_hind','far_fore','near_hind','near_fore'):
 
 
 def render(out_dir,**opts):
+    from ...authoring.sheet_build import build_sheet
+    from ...authoring.part_flipbook import publish_rig_flipbook
+
     out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True)
     transform={}
     out=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=render_frame,out_dir=out_dir,
@@ -324,4 +328,16 @@ def render(out_dir,**opts):
     return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())
 
 
-TARGETS={TARGET_NAME:{'render':render,'actor_metadata':ACTOR_METADATA}}
+def render_canonical(out_dir, **opts):
+    from ...authoring.sheet_build import write_canonical
+
+    return write_canonical(TARGET_NAME, ROWS, render_frame, out_dir, auto_crop=False)
+
+
+TARGETS = {
+    TARGET_NAME: {
+        "render": render,
+        "render_canonical": render_canonical,
+        "actor_metadata": ACTOR_METADATA,
+    },
+}

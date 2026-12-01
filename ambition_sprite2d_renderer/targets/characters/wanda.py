@@ -8,7 +8,13 @@ fighter, not a Mary-O recolour; authored facing right.
 from __future__ import annotations
 import math
 from PIL import Image
-from ._magic_character_art import Canvas, INK, add, sub, mul, norm, unit, perp, rot, polar, mix, track, phase, star, curve, metadata, publish, anchored_death
+from ...authoring.common_draw import (
+    Canvas, DEFAULT_VECTOR_INK as INK, draw_star as star, draw_curve as curve, align_opaque_bottom as anchored_death,
+)
+from ...authoring.rig import (
+    add, sub, mul, norm, unit, perp, rotate_point as rot, vec as polar, lerp_tuple as mix, smooth_track as track, frame_phase as phase,
+)
+from ._magic_character_art import metadata, publish
 TARGET_NAME='wanda'
 CHARACTER_ID='npc_magical_wanda'
 FRAME_SIZE=(400,330)

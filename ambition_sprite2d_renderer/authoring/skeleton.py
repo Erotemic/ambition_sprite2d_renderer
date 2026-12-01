@@ -34,18 +34,12 @@ from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Uni
 
 from PIL import Image, ImageDraw
 
-from .rig import add, clamp, ease_in_out_sine, ease_out_cubic, lerp, smoothstep, two_bone_ik, two_bone_ik_points, vec
+from .rig import add, clamp, ease_in_out_sine, ease_out_cubic, lerp, rotate_point, smoothstep, two_bone_ik, two_bone_ik_points, vec
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 Point = Tuple[float, float]
 Color = Tuple[int, int, int, int]
 EaseFn = Callable[[float], float]
-
-
-def rotate_point(p: Point, degrees: float) -> Point:
-    a = math.radians(degrees)
-    c, s = math.cos(a), math.sin(a)
-    return (p[0] * c - p[1] * s, p[0] * s + p[1] * c)
 
 
 # ---- Bones -------------------------------------------------------------------

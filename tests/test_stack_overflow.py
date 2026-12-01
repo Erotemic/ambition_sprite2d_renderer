@@ -89,7 +89,7 @@ def test_published_parts_and_dissolve(tmp_path):
 
 def test_closed_shell_and_rigid_roll():
     import numpy as np
-    from ambition_sprite2d_renderer.targets.characters._clockwork_enemy_art import sub, rot
+    from ambition_sprite2d_renderer.authoring.rig import sub, rotate_point as rot
     for yaw in (s.SIDE_YAW,180-s.SIDE_YAW):
         initial=s.local_geometry(s.Pose(curl=1.),yaw)
         f=1 if yaw<90 else -1

@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 import math
-from ._magic_character_art import add, sub, mul, mix, unit, perp, rot, bezier
+from ...authoring.rig import add, sub, mul, lerp_tuple as mix, unit, perp, rotate_point as rot
+from ...core.curves import bezier
 
-from ._part_scene import PartScene, reflect
+from ...authoring.part_scene import PartScene, reflect
 
 
 def limb_segment(c, name, a, b, ra, rb, col, light, edge):

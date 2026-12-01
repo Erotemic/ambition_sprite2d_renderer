@@ -17,8 +17,10 @@ from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...core.measure import body_metrics_for_box
-from ._magic_character_art import add, rot, phase, track, smooth, polar, curve, star
-from ._part_scene import PartScene
+from ...authoring.common_draw import draw_curve as curve, draw_star as star
+from ...authoring.part_scene import PartScene
+from ...authoring.rig import add, frame_phase as phase, rotate_point as rot
+from ...authoring.rig import smooth_track as track, smoothstep as smooth, vec as polar
 from . import train_robber as rail
 from .train_robber import (INK, BLACK, IRON, STEEL, STEEL_L, BOILER, BOILER_L,
     BOILER_D, RED, RED_D, RED_L, BRASS, BRASS_D, GOLD, GOLD_L, GLASS_D,

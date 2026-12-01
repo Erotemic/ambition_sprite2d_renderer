@@ -8,7 +8,10 @@ from __future__ import annotations
 import math
 import numpy as np
 from pathlib import Path
-from ._magic_character_art import add, sub, mul, mix, rot, bezier, track, phase
+from ...authoring.rig import (
+    add, sub, mul, lerp_tuple as mix, rotate_point as rot, smooth_track as track, frame_phase as phase,
+)
+from ...core.curves import bezier
 from ._imp_parts import ImpScene, bone, turn_frame
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.sheet_build import build_sheet

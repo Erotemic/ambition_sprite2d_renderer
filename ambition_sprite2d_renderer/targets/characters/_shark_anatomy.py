@@ -5,7 +5,7 @@ and animation remain the responsibility of each character.
 """
 from __future__ import annotations
 
-import math
+from ...authoring.rig import add, mul, rotate_point as rot, sub
 
 INK = '#202539'
 
@@ -22,20 +22,6 @@ BELLY_D = '#a7b7ba'
 SHIRT = '#f2e7d1'
 
 MOUTH = '#4c2939'
-
-def add(a, b):
-    return (a[0]+b[0], a[1]+b[1])
-
-def sub(a, b):
-    return (a[0]-b[0], a[1]-b[1])
-
-def mul(a, k):
-    return (a[0]*k, a[1]*k)
-
-def rot(p, angle):
-    a = math.radians(angle)
-    c, s = math.cos(a), math.sin(a)
-    return (c*p[0]-s*p[1], s*p[0]+c*p[1])
 
 def bez(points, n=15):
     """Piecewise cubic Bezier path, in frame pixels."""

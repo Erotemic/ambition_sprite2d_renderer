@@ -9,9 +9,12 @@ import sys
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
-from ._part_scene import PartScene
+from ...authoring.part_scene import PartScene
 from ._appliance_art import projection, surface, seam, draw_power_cord
-from ._clockwork_enemy_art import add, sub, mul, mix, norm, unit, perp, rot, bezier, phase, track
+from ...authoring.rig import (
+    add, sub, mul, lerp_tuple as mix, norm, unit, perp, rotate_point as rot, frame_phase as phase, smooth_track as track,
+)
+from ...core.curves import bezier
 
 TARGET_NAME = 'barrow_vacuum'
 FRAME_SIZE = (256, 184)

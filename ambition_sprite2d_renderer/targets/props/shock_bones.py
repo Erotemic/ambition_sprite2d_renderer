@@ -8,7 +8,8 @@ import yaml
 
 from ...chargen.spec import SPECIES, complete
 from ..characters import _humanoid_bone_art as bones
-from ..characters._clockwork_enemy_art import Canvas, bezier
+from ...authoring.common_draw import Canvas
+from ...core.curves import bezier
 from ..characters.townsfolk import SPECS, load
 from . import _shock_skulls
 

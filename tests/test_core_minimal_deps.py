@@ -16,6 +16,8 @@ from __future__ import annotations
 import ast
 import importlib
 from pathlib import Path
+import subprocess
+import sys
 
 import pytest
 
@@ -50,3 +52,22 @@ def test_core_imports_and_seam_usable() -> None:
     assert fs.animation_names == ["idle", "hit"]
     assert fs.animation("idle").frame_count == 1
     assert fs.crop == "tight"
+
+
+def test_procedural_frames_render_without_publication_dependencies() -> None:
+    subprocess.run([sys.executable, "-c", """
+from importlib.abc import MetaPathFinder
+import sys
+
+class Unavailable(MetaPathFinder):
+    def find_spec(self, name, path, target=None):
+        if name.split(".")[0] in {"numpy", "yaml", "PySide6", "rich", "resvg_py"}:
+            raise ImportError(name)
+
+sys.meta_path.insert(0, Unavailable())
+from ambition_sprite2d_renderer.targets.characters import cactus_cat, card_shark
+for target in (cactus_cat, card_shark):
+    row, count, _ = target.ROWS[0]
+    frame = target.render_frame(row, 1, count)
+    assert frame.size == target.FRAME_SIZE and frame.getbbox()
+"""], cwd=CORE_DIR.parents[1], check=True)

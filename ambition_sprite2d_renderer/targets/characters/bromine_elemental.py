@@ -11,7 +11,8 @@ from pathlib import Path
 
 from PIL import ImageChops
 
-from ._clockwork_enemy_art import Canvas, phase, track, mix
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import frame_phase as phase, smooth_track as track, lerp_tuple as mix
 from ._elemental_enemy_family import path, shape, stroke
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box

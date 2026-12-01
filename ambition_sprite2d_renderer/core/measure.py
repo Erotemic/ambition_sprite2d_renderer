@@ -17,10 +17,11 @@ resampling kernel leaves a fringe of near-transparent pixels round every edge.
 A box that counts the fringe stands the body on it, and the drawn feet then
 float above the floor by the width of the fringe.
 
-Pillow + stdlib only — takes a ``PIL.Image``, so this module imports nothing.
+Pillow and the standard library are sufficient to measure a frame.
 """
 from __future__ import annotations
 
+import math
 from typing import Any, Dict, Optional, Tuple
 
 #: The least alpha a pixel has to be part of a measured body. The LANCZOS
@@ -28,6 +29,10 @@ from typing import Any, Dict, Optional, Tuple
 #: an eighth of full opacity is above it and below any paint that is meant to
 #: be seen.
 VISIBLE_ALPHA = 32
+
+
+def _visible_mask(frame):
+    return frame.getchannel("A").point(lambda a: 255 if a >= VISIBLE_ALPHA else 0)
 
 
 def visible_bbox(frame) -> Optional[Tuple[int, int, int, int]]:
@@ -39,7 +44,34 @@ def visible_bbox(frame) -> Optional[Tuple[int, int, int, int]]:
     """
     if "A" not in frame.getbands():
         return frame.getbbox()
-    return frame.getchannel("A").point(lambda a: 255 if a >= VISIBLE_ALPHA else 0).getbbox()
+    return _visible_mask(frame).getbbox()
+
+
+def transformed_visible_bottom(frame, pivot, degrees, scale_y=1.0) -> float | None:
+    """Find the lowest visible pixel after scaling and turning about the pivot.
+
+    Use clockwise degrees in screen coordinates. Return the y offset from
+    the pivot of that pixel. Return None for an empty visible mask.
+    """
+    mask = _visible_mask(frame)
+    bounds = mask.getbbox()
+    if bounds is None:
+        return None
+    left, top, right, bottom = bounds
+    angle = math.radians(degrees)
+    sine, cosine = math.sin(angle), math.cos(angle)
+    if sine == 0:
+        row = bottom - 1 if scale_y * cosine >= 0 else top
+        return (row - pivot[1]) * scale_y * cosine
+
+    extent = -math.inf
+    for row in range(top, bottom):
+        span = mask.crop((left, row, right, row + 1)).getbbox()
+        if span is not None:
+            column = left + (span[2] - 1 if sine > 0 else span[0])
+            offset = (column - pivot[0]) * sine + (row - pivot[1]) * scale_y * cosine
+            extent = max(extent, offset)
+    return extent
 
 
 def union_visible_bbox(frames) -> Optional[Tuple[int, int, int, int]]:

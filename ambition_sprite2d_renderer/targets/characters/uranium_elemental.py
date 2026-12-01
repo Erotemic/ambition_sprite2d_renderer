@@ -10,7 +10,10 @@ from dataclasses import dataclass
 import math
 from pathlib import Path
 
-from ._clockwork_enemy_art import Canvas, add, mix, rot, phase, track, polar, anchored_death
+from ...authoring.common_draw import Canvas, align_opaque_bottom as anchored_death
+from ...authoring.rig import (
+    add, lerp_tuple as mix, rotate_point as rot, frame_phase as phase, smooth_track as track, vec as polar,
+)
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
 from ...authoring.sheet_build import build_sheet

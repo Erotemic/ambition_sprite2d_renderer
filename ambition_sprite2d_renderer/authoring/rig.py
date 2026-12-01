@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from typing import Tuple
+from typing import Sequence, Tuple
 
 Point = Tuple[float, float]
 Color = Tuple[int, int, int, int]
@@ -37,6 +37,54 @@ def vec(length: float, degrees: float) -> Point:
 
 def add(a: Point, b: Point) -> Point:
     return (a[0] + b[0], a[1] + b[1])
+
+
+def sub(a: Point, b: Point) -> Point:
+    return (a[0] - b[0], a[1] - b[1])
+
+
+def mul(point: Point, factor: float) -> Point:
+    return (point[0] * factor, point[1] * factor)
+
+
+def norm(point: Point) -> float:
+    return math.hypot(*point)
+
+
+def unit(point: Point) -> Point:
+    """Normalize a vector. Limit the divisor to at least 1e-8."""
+    return mul(point, 1 / max(1e-8, norm(point)))
+
+
+def perp(point: Point) -> Point:
+    """Turn a vector 90 degrees clockwise in screen coordinates."""
+    return (-point[1], point[0])
+
+
+def rotate_point(p: Point, degrees: float) -> Point:
+    """Turn a point about the origin in screen coordinates, clockwise positive."""
+    angle = math.radians(degrees)
+    cosine, sine = math.cos(angle), math.sin(angle)
+    return (p[0] * cosine - p[1] * sine, p[0] * sine + p[1] * cosine)
+
+
+def lerp_tuple(a: Sequence[float], b: Sequence[float], t: float) -> tuple[float, ...]:
+    return tuple(lerp(x, y, t) for x, y in zip(a, b))
+
+
+def frame_phase(index: int, count: int, loop: bool) -> float:
+    """Get the normalized sample time. Only a one-shot samples its endpoint."""
+    return index / max(1, count if loop else count - 1)
+
+
+def smooth_track(t: float, keys: Sequence[Tuple[float, float]]) -> float:
+    """Sample ordered scalar keys. Hold the end values outside their span."""
+    if t <= keys[0][0]:
+        return keys[0][1]
+    for (start, before), (end, after) in zip(keys, keys[1:]):
+        if t <= end:
+            return lerp(before, after, smoothstep((t - start) / (end - start)))
+    return keys[-1][1]
 
 
 def _bend_offset(upper: float, lower: float, reach: float) -> float:

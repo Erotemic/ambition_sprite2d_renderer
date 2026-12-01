@@ -11,12 +11,13 @@ import sys
 from pathlib import Path
 
 from ...authoring import rigdoc
-from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.sheet_build import build_sheet
 from ...core.curves import bezier
 from ...core.measure import body_metrics_for_box
-from ._magic_character_art import add, sub, mul, unit, perp, rot, mix, phase, track, curve
-from ._part_scene import PartScene
+from ...authoring.common_draw import draw_curve as curve
+from ...authoring.rig import (
+    add, sub, mul, unit, perp, rotate_point as rot, lerp_tuple as mix, frame_phase as phase, smooth_track as track,
+)
+from ...authoring.part_scene import PartScene
 
 TARGET_NAME = 'snake_eyes'
 FRAME_SIZE = (320, 256)
@@ -317,6 +318,9 @@ TRACK_PARENTS={'coil_rear':'body','tail':'coil_rear','rattle_cuff':'tail',
 
 
 def render(out_dir,**opts):
+    from ...authoring.sheet_build import build_sheet
+    from ...authoring.part_flipbook import publish_rig_flipbook
+
     out_dir=Path(out_dir); out_dir.mkdir(parents=True,exist_ok=True)
     transform={}
     out=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=render_frame,out_dir=out_dir,
@@ -329,4 +333,16 @@ def render(out_dir,**opts):
     return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())
 
 
-TARGETS={TARGET_NAME:{'render':render,'actor_metadata':ACTOR_METADATA}}
+def render_canonical(out_dir, **opts):
+    from ...authoring.sheet_build import write_canonical
+
+    return write_canonical(TARGET_NAME, ROWS, render_frame, out_dir, auto_crop=False)
+
+
+TARGETS = {
+    TARGET_NAME: {
+        "render": render,
+        "render_canonical": render_canonical,
+        "actor_metadata": ACTOR_METADATA,
+    },
+}

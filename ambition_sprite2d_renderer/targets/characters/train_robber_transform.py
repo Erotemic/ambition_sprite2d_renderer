@@ -18,8 +18,9 @@ import sys
 from ...authoring.part_flipbook import publish_rig_flipbook, keep_distinct
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
-from ._part_scene import PartScene
-from ._magic_character_art import add, rot, polar, curve, smooth, track
+from ...authoring.common_draw import draw_curve as curve
+from ...authoring.part_scene import PartScene
+from ...authoring.rig import add, rotate_point as rot, smooth_track as track, smoothstep as smooth, vec as polar
 from . import train_robber as rail
 from . import train_robber_robot as robot
 from .train_robber import (INK, BLACK, IRON, STEEL, STEEL_L, BOILER, BOILER_L,

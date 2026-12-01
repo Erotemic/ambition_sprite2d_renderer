@@ -14,7 +14,11 @@ from pathlib import Path
 from PIL import Image
 import numpy as np
 
-from ._magic_character_art import Canvas, add, sub, mul, mix, unit, perp, rot, bezier, phase, track
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import (
+    add, sub, mul, lerp_tuple as mix, unit, perp, rotate_point as rot, frame_phase as phase, smooth_track as track,
+)
+from ...core.curves import bezier
 from ...authoring.sheet_build import build_sheet
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook

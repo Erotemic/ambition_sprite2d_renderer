@@ -12,6 +12,9 @@ those two concerns separate when adding tests.
 
 ## Authoring architecture
 
+Start with the [shared authoring primitives](docs/authoring/primitives.md)
+for geometry, scalar keys, direct paint, and procedural part scenes.
+
 The universal contract is a registered target that reproducibly publishes
 visual assets, animation/frame metadata, actor metadata, and review artifacts.
 The target's internal drawing or posing representation is not part of that
