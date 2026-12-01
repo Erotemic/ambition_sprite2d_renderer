@@ -188,6 +188,11 @@ row, count, _ = cactus_cat.ROWS[0]
 cactus_cat.render_frame(row, 1, count).save("/tmp/cactus-cat-pose.png")
 ```
 
+Horse, Unicorn, and Kelpie accept `fire_phase` from zero to one on
+`render_frame`. Keep the same row and frame index to hold the body
+while you sample flicker or ignition. The fire uses the painted
+body frames for its mounts and layer order.
+
 Use `Target.render_canonical` for the default review still. A module that
 uses `authoring.sheet_build` can use its normal render function. The
 sheet builder paints only the canonical sample for this request.

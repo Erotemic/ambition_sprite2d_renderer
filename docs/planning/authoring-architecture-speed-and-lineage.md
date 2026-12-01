@@ -1530,6 +1530,12 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    36.67 to 1.33 pixels. Across the two targets, 370 published keys keep
    the same 5,082 draws, rasters, and transforms. Only the two part tables
    change. All 64 maintained variants keep their images and provenance.
+   Horse, Unicorn, and Kelpie record the tail, limb, mane, and flame
+   parents during paint. Kelpie keeps its middle tail joint and fluke.
+   Their fire phase can change the ignition or flicker at a held body
+   pose. In 2,244 samples between published keys, the checked flames
+   stay within 0.21 pixels of their mounts. All 72 publication files
+   and all 64 maintained variant images and records match.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

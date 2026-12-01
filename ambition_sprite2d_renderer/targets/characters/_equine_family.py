@@ -173,11 +173,12 @@ class EquineArt:
         # Two overlapping, tapered horsehair locks with a soft joint.
         a=pitch+wave+(48 if swimming else 0)
         if view=='front': a-=14
-        with c.part('tail_root',key=('tail_root',view),at=at,degrees=a):
+        c.bind('tail_root', at, degrees=a, parent='torso')
+        c.attach('tail_tip', 'tail_root', offset=(-26, 36), degrees=wave*.65)
+        with c.part('tail_root',key=('tail_root',view)):
             self.shape(c,(7,-7),((-13,-18),(-30,-1),(-32,17)),((-36,35),(-26,47),(-42,65)),((-29,62),(-17,54),(-15,43)),((-8,29),(-5,9),(7,4)),((12,1),(12,-4),(7,-7)),fill=self.p.MANE,w=1.7)
             self.stroke(c,(2,-4),((-22,1),(-23,20),(-26,35)),((-28,48),(-33,53),(-37,58)),color=self.p.MANE_L,width=1.9)
-        joint=add(at,rot((-26,36),a))
-        with c.part('tail_tip',key=('tail_tip',view),at=joint,degrees=a+wave*.65):
+        with c.part('tail_tip',key=('tail_tip',view)):
             self.shape(c,(8,-15),((-4,-21),(-14,-7),(-15,10)),((-15,30),(-28,47),(-48,52)),((-31,55),(-15,47),(-9,37)),((-12,50),(-23,60),(-31,64)),((-5,60),(12,37),(10,19)),((13,5),(13,-9),(8,-15)),fill=self.p.MANE)
             self.stroke(c,(-1,-11),((-12,2),(-4,21),(-13,37)),((-22,47),(-27,49),(-39,51)),color=self.p.MANE_L,width=2.0)
             self.stroke(c,(4,-5),((6,14),(1,34),(-18,53)),color=self.p.MANE_D,width=1.4)
@@ -195,12 +196,13 @@ class EquineArt:
         a=pitch+wave+(0 if swimming else -28)
         if front: a-=12
         widths=(16,12,7,4) if front else (22,15,9,5)
-        for j,L in enumerate(lengths):
+        parent = 'torso'
+        for j,(name,L) in enumerate(zip(('tail_root','tail_mid','tail_tip'),lengths)):
             ra,rb=widths[j:j+2]
             angle=a+(0 if j==0 else wave*(.6 if j==1 else 1.15))
             if j==1 and not swimming:angle+=16
             if j==2 and not swimming:angle+=25
-            with c.part(('tail_root','tail_mid','tail_tip')[j],key=('fish_tail',view,j),at=at,degrees=angle):
+            with c.part(name,key=('fish_tail',view,j),at=at,degrees=angle,parent=parent):
                 # The overlapping skin has no transverse seam outline.
                 top=bezier((7,-ra),(-L*.18,-ra-1),(-L*.75,-rb),(-L-4,-rb),n=15)
                 bottom=bezier((7,ra),(-L*.18,ra),(-L*.75,rb),(-L-4,rb),n=15)
@@ -215,7 +217,8 @@ class EquineArt:
                 if j<2:
                     self.shape(c,(-3,-ra+2),((-L*.25,-ra-9),(-L*.55,-ra-12),(-L*.80,-ra-18)),((-L*.69,-ra-6),(-L*.95,-rb-7),(-L,-rb)),((-L*.6,-rb+2),(-L*.23,-ra+5),(-3,-ra+2)),fill=self.p.FIN,w=1.25)
             at=add(at,rot((-L,0),angle))
-        with c.part('tail_fluke',key=('fluke',view),at=at,degrees=angle+wave*.6):
+            parent = name
+        with c.part('tail_fluke',key=('fluke',view),at=at,degrees=angle+wave*.6,parent=parent):
             span=23 if front else 33
             self.shape(c,(6,-5),((-3,-8),(-12,-span+1),(-34,-span)),((-28,-span*.48),(-28,-8),(-17,-1)),((-27,8),(-32,span*.56),(-38,span*.85)),((-14,span*.87),(-6,12),(6,5)),((9,2),(9,-2),(6,-5)),fill=self.p.FIN,w=1.8)
             self.shape(c,(1,-3),((-9,-9),(-16,-span*.76),(-28,-span*.83)),((-20,-span*.4),(-18,-8),(-13,-1)),((-16,6),(-22,span*.48),(-30,span*.69)),((-12,span*.54),(-7,8),(1,3)),((4,0),(4,-1),(1,-3)),fill=self.p.SEA,edge=None)
@@ -225,7 +228,7 @@ class EquineArt:
 
     def neck(self,c,base,pitch,view,sway):
         q=view=='quarter'; f=view=='front'
-        with c.part('neck',key=('neck',view),at=base,degrees=pitch):
+        with c.part('neck',key=('neck',view),at=base,degrees=pitch,parent='torso'):
             if f:
                 self.shape(c,(-17,-80),((-24,-65),(-32,-36),(-31,-8)),((-29,14),(-16,25),(0,27)),((16,25),(29,14),(31,-8)),((32,-36),(24,-65),(17,-80)),((8,-89),(-8,-89),(-17,-80)),fill=self.p.COAT,w=1.8)
                 self.shape(c,(-12,-67),((-18,-48),(-15,-19),(-11,1)),((-7,12),(7,12),(11,1)),((15,-19),(18,-48),(12,-67)),((6,-74),(-6,-74),(-12,-67)),fill=self.p.LIGHT,edge=None)
@@ -240,7 +243,7 @@ class EquineArt:
         for j,p in enumerate(roots):
             a=pitch+sway*(1+j*.18)+(12 if f and j==1 else -5)
             root=add(base,rot(p,pitch))
-            with c.part(f'mane_{j}',key=('mane',view,j),at=root,degrees=a):
+            with c.part(f'mane_{j}',key=('mane',view,j),at=root,degrees=a,parent='neck'):
                 s=1 if not(f and j==1) else -1
                 def P(x,y):return (s*x,y)
                 pts=[P(5,-15),P(-6,-20),P(-19,-15),P(-22,-4),
@@ -257,7 +260,7 @@ class EquineArt:
 
 
     def ear(self,c,name,at,angle,near,front):
-        with c.part(name,key=('ear',near,front),at=at,degrees=angle):
+        with c.part(name,key=('ear',near,front),at=at,degrees=angle,parent='head'):
             self.shape(c,(-7,4),((-13,-8),(-10,-23),(-4,-29)),((3,-25),(9,-10),(8,1)),((7,8),(-2,10),(-7,4)),fill=self.p.COAT if near else self.p.FAR)
             self.shape(c,(-5,1),((-8,-6),(-7,-17),(-4,-22)),((1,-16),(4,-9),(4,-2)),((3,3),(-2,4),(-5,1)),fill=self.p.FIN,edge=None)
             c.line([(-5,-1),(-6,-12),(-4,-20)],self.p.SEA if self.aquatic else self.p.HIGHLIGHT,1.1)
@@ -271,7 +274,7 @@ class EquineArt:
             self.ear(c,'ear_far' if j==0 else 'ear_near',H(p),angle+ear_sway+(-19 if j==0 else 9),j==1,f)
         # Draw the jaw below the fixed muzzle. The hinge sits behind the cheek.
         pivot=(0,11) if f else (1,9)
-        with c.part('jaw',key=('jaw',view),at=H(pivot),degrees=angle+(0 if f else jaw)):
+        with c.part('jaw',key=('jaw',view),at=H(pivot),degrees=angle+(0 if f else jaw),parent='head'):
             if f:
                 self.shape(c,(-16,1),((-20,11),(-17,21),(-10,26)),((-4,30),(4,30),(10,26)),((17,21),(20,11),(16,1)),((6,-3),(-6,-3),(-16,1)),fill=self.p.MUZZLE)
             else:
@@ -280,7 +283,7 @@ class EquineArt:
                 c.line([(6,2),(end-6,11),(end,14)],self.p.MOUTH,2.6)
                 for x in (end-11,end-18):
                     c.poly([(x,9),(x+4,10),(x+2,15)] if self.aquatic else [(x,9),(x+4,10),(x+4,13),(x,12)],self.p.TEETH,None)
-        with c.part('head',key=('head',view,blink),at=at,degrees=angle):
+        with c.part('head',key=('head',view,blink),at=at,degrees=angle,parent='neck'):
             if f:
                 self.shape(c,(0,-25),((18,-28),(27,-15),(24,0)),((21,14),(23,23),(18,32)),((12,41),(-12,41),(-18,32)),((-23,23),(-21,14),(-24,0)),((-27,-15),(-18,-28),(0,-25)),fill=self.p.COAT,w=1.8)
                 self.shape(c,(-5,-20),((-10,-5),(-6,8),(-10,17)),((-17,21),(-18,32),(-10,35)),((-3,40),(3,40),(10,35)),((18,32),(17,21),(10,17)),((6,8),(10,-5),(5,-20)),((3,-24),(-3,-24),(-5,-20)),fill=self.p.MUZZLE if not self.aquatic else self.p.LIGHT,edge=None)
@@ -320,7 +323,7 @@ class EquineArt:
 
         if self.unicorn:
             root=(0,-22) if f else (12,-20) if q else (17,-19)
-            with c.part('horn',key=('horn',view),at=H(root),degrees=angle):
+            with c.part('horn',key=('horn',view),at=H(root),degrees=angle,parent='head'):
                 tip=(0,-47) if f else (15,-45) if q else (24,-43)
                 self.shape(c,(-7,2),((-5,-17),(tip[0]-3,-32),tip),((tip[0]+1,-34),(11,-8),(7,2)),((4,7),(-4,7),(-7,2)),fill='#dfc899',w=1.4)
                 self.stroke(c,(-3,0),((1,-18),(tip[0]-1,-34),tip),color='#fff4d2',width=2.0)
@@ -358,12 +361,13 @@ class EquineArt:
         # Follow the actual returned joint, not the unattainable IK target.
         # The lower link keeps its length at every phase.
         dx,dy=sub(goal,hock); mag=max(.001,math.hypot(dx,dy)); ankle=add(hock,(dx*l3/mag,dy*l3/mag))
-        limb_segment(c,name+'_upper',top,knee,12.5 if not fore else 9.5,7.5 if not fore else 6.5,col,hi,self.p.INK)
-        limb_segment(c,name+'_middle',knee,hock,7.8 if not fore else 6.5,4.4,col,hi,self.p.INK)
-        limb_segment(c,name+'_cannon',hock,ankle,4.5,3.8,col,hi,self.p.INK)
+        upper, middle, cannon = name+'_upper', name+'_middle', name+'_cannon'
+        limb_segment(c,upper,top,knee,12.5 if not fore else 9.5,7.5 if not fore else 6.5,col,hi,self.p.INK,parent='torso')
+        limb_segment(c,middle,knee,hock,7.8 if not fore else 6.5,4.4,col,hi,self.p.INK,parent=upper)
+        limb_segment(c,cannon,hock,ankle,4.5,3.8,col,hi,self.p.INK,parent=middle)
         a=math.degrees(math.atan2(-dx,dy))
         if self.aquatic:
-            with c.part(name+'_fetlock_fin',key=('fetlock',near,view,fore),at=add(ankle,rot((0,-5),a)),degrees=a):
+            with c.part(name+'_fetlock_fin',key=('fetlock',near,view,fore),at=add(ankle,rot((0,-5),a)),degrees=a,parent=cannon):
                 if f:
                     c.poly([(-5,-9),(-12,-3),(-10,3),(-5,5),(0,2),(5,5),(10,3),(12,-3),(5,-9)],self.p.FIN,self.p.INK,1.05)
                     c.line([(-8,-2),(-3,2)],self.p.SEA,1.)
@@ -372,12 +376,13 @@ class EquineArt:
                     self.shape(c,(-3,-13),((-8,-10),(-13,-12),(-16,-18)),((-13,-5),(-15,2),(-8,6)),((-2,5),(2,0),(3,-5)),((2,-9),(-1,-13),(-3,-13)),fill=self.p.FIN if near else self.p.MANE, w=1.0)
                     c.line([(-12,-10),(-8,-4),(-5,0)],self.p.SEA if near else self.p.MANE_L,1.0)
             if not fore and not f:
-                with c.part(name+'_paddle',key=('paddle',near),at=add(ankle,rot((0,-14),a)),degrees=a):
+                with c.part(name+'_paddle',key=('paddle',near),at=add(ankle,rot((0,-14),a)),degrees=a,parent=cannon):
                     self.shape(c,(-1,-22),((-8,-18),(-16,-19),(-24,-27)),((-21,-13),(-25,-3),(-16,7)),((-9,12),(-3,10),(0,4)),((3,-6),(4,-16),(-1,-22)),fill=self.p.FIN if near else self.p.MANE,w=1.2)
                     for x,y in ((-21,-20),(-21,-5),(-14,6)):
                         c.line([(-1,-14),(-8,-8),(x,y)],self.p.SEA if near else self.p.MANE_L,1.0)
         # Hooves stay level in stance; turn them during airborne motion.
-        with c.part(name+'_hoof',key=('hoof',view,near,fore),at=ankle,degrees=(a*.72 if swimming or fold>.2 else 0.)):
+        with c.part(name+'_hoof',key=('hoof',view,near,fore),at=ankle,
+                    degrees=(a*.72 if swimming or fold>.2 else 0.),parent=cannon):
             if f:
                 pts=[(-5,-5),(5,-5),(8,6),(6,9),(-6,9),(-8,6)]
             else:
@@ -473,15 +478,16 @@ class EquineArt:
         c.ops[:] = [op for body in anatomy
                     for op in ([effects[body.name], body] if body.name in effects else [body])]
 
-    def pose(self,anim,i,n,view='side',force_fire=False):
+    def pose(self,anim,i,n,view='side',force_fire=False,*,fire_phase: float | None = None):
         t=phase(i,n,anim in LOOPS); w=math.tau*t
+        fire_t = t if fire_phase is None else fire_phase
         flying = anim in ('fly_idle', 'fly', 'fly_attack')
         hovering = anim == 'fly_idle'
         fire = float(force_fire or flying or anim.startswith('ignited_'))
         if anim == 'ignite':
-            fire = track(t, [(0,0),(.16,0),(.56,.60),(1,1)])
+            fire = track(fire_t, [(0,0),(.16,0),(.56,.60),(1,1)])
         elif anim == 'extinguish':
-            fire = 1-track(t, [(0,0),(.22,.15),(.85,1),(1,1)])
+            fire = 1-track(fire_t, [(0,0),(.22,.15),(.85,1),(1,1)])
         anim = {'ignite':'idle', 'extinguish':'idle',
                 'ignited_idle':'idle', 'ignited_walk':'walk',
                 'ignited_run':'run', 'fly_idle':'idle', 'fly':'idle',
@@ -580,16 +586,17 @@ class EquineArt:
         np=pitch+neck_pitch
         h=self.neck(c,B(neck_root),np,view,4*math.sin(w)+(14 if swim or flying else 0))
         self.head(c,h,np+head_pitch,view,jaw,blink,4*math.sin(w+.4))
-        self.fire_effects(c,t,fire,view,flying,hovering)
+        self.fire_effects(c,fire_t,fire,view,flying,hovering)
         return c.finish(ground_lock=anim in ('death','death_idle'))
 
 
-    def render_frame(self,anim,i,n):
+    def render_frame(self,anim,i,n,*,fire_phase: float | None = None):
+        """Render one frame. Set fire_phase to sample fire at a different time."""
         if anim in ('turnaround','ignited_turnaround'):
             view='front' if i==2 else 'quarter' if i in (1,3) else 'side'
-            im=self.pose('idle',0,12,view,force_fire=anim=='ignited_turnaround')
+            im=self.pose('idle',0,12,view,force_fire=anim=='ignited_turnaround',fire_phase=fire_phase)
             return rigdoc.mirrored_canvas(im) if i<2 else im
-        return self.pose(anim,i,n)
+        return self.pose(anim,i,n,fire_phase=fire_phase)
 
 
 
@@ -597,28 +604,11 @@ class EquineArt:
         del opts
         out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True)
         transform={}
-        parents=dict(TRACK_PARENTS)
-        if self.aquatic:
-            parents['tail_tip']='tail_mid'
-        else:
-            for name in list(parents):
-                if name in ('tail_mid','tail_fluke') or name.endswith(('_paddle','_fetlock_fin')):
-                    parents.pop(name)
-        if not self.unicorn: parents.pop('horn')
         out=build_sheet(target=self.TARGET_NAME,rows=self.ROWS,render_fn=self.render_frame,out_dir=out_dir,
             frame_size=self.FRAME_SIZE,auto_crop=False,actor_metadata=self.ACTOR_METADATA,
             body_metrics_fn=lambda w,h:body_metrics_for_box(self.BODY_BOX,w,h),
             animation_key_map={name:name for name,_,_ in self.ROWS},pose_bodies='authored',
-            sits_on_ground=True,parts=True,frame_transform_out=transform,track_parents=parents,tween_rows=self.TWEENS)
+            sits_on_ground=True,parts=True,frame_transform_out=transform,tween_rows=self.TWEENS)
         parts=publish_rig_flipbook(self.TARGET_NAME,self.ROWS,self.render_frame,out,transform,out_dir,
-            track_parents=parents,tween_rows=self.TWEENS)
+            tween_rows=self.TWEENS)
         return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())
-
-
-TRACK_PARENTS={'tail_root':'torso','tail_tip':'tail_root','tail_mid':'tail_root','tail_fluke':'tail_tip','horn':'head','neck':'torso','head':'neck','jaw':'head','ear_far':'head','ear_near':'head'}
-for j in range(3):TRACK_PARENTS[f'mane_{j}']='neck'
-for side in ('far','near'):
-    for kind in ('hind','fore'):
-        p=f'{side}_{kind}'
-        TRACK_PARENTS.update({p+'_upper':'torso',p+'_middle':p+'_upper',p+'_cannon':p+'_middle',p+'_fetlock_fin':p+'_cannon',p+'_hoof':p+'_cannon',p+'_paddle':p+'_cannon'})
-
