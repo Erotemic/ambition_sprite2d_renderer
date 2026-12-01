@@ -22,15 +22,17 @@ over the floor (the conductor's lines leave them).
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Tuple
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
+from ...authoring.common_draw import OutlinedPen
 from ...authoring.sheet_build import build_sheet
-from .supreme_leader import (CRIMSON, CRIMSON_DARK, GOLD, GOLD_DARK, GOLD_LIGHT, ORB, ORB_LIGHT, OUTLINE, SUPER, Pen,
-                             _a, _glow, _mix, _s, _sigil)
+from ...core.draw import overlay_draw
+from .supreme_leader import (CRIMSON, CRIMSON_DARK, GOLD, GOLD_DARK, GOLD_LIGHT, ORB, ORB_LIGHT, OUTLINE, SUPER,
+                             _a, _mix, _sigil)
 
 TARGET_NAME = "command_uplink"
 FRAME_SIZE = (200, 360)
@@ -70,7 +72,7 @@ class State:
 
 def draw_uplink(st: State) -> Image.Image:
     work = Image.new("RGBA", (FRAME_SIZE[0] * SUPER, FRAME_SIZE[1] * SUPER), (0, 0, 0, 0))
-    pen = Pen(work)
+    pen = OutlinedPen(work, SUPER, OUTLINE)
     cx = FRAME_SIZE[0] / 2.0
     lift = -260.0 * st.drop
     fold = st.broken
@@ -111,8 +113,7 @@ def draw_uplink(st: State) -> Image.Image:
             lens = at(sx * 30, h)
             k = max(0.0, min(1.0, st.pods))
             if k > 0.05:
-                _glow(work, lambda d, p=lens: d.ellipse([*_s((p[0] - 16 * k, p[1] - 16 * k)), *_s((p[0] + 16 * k, p[1] + 16 * k))],
-                                                        fill=_a(ORB, 0.7 * k)), 4.0)
+                pen.glow_ellipse(lens, 16 * k, 16 * k, _a(ORB, 0.7 * k), 4.0)
             pen.circle(lens, 4.6, _mix(CRIMSON_DARK, ORB_LIGHT, k), 1.0)
     # The dish and the lens in its turning ring.
     pen.poly([at(-30, 250), at(30, 250), at(22, 264), at(-22, 264)], IRON_DARK, 1.4)
@@ -122,8 +123,7 @@ def draw_uplink(st: State) -> Image.Image:
         pen.ellipse(at(0, 282), ring_rx, 22.0, None, 2.8, GOLD)
         pen.ellipse(at(0, 282), 22.0, 22.0, None, 2.0, GOLD_DARK)
         g = max(0.0, min(1.0, st.glow))
-        _glow(work, lambda d: d.ellipse([*_s((at(0, 282)[0] - 24, at(0, 282)[1] - 24)), *_s((at(0, 282)[0] + 24, at(0, 282)[1] + 24))],
-                                        fill=_a(ORB, 0.6 * g)), 6.0)
+        pen.glow_ellipse(at(0, 282), 24, 24, _a(ORB, 0.6 * g), 6.0)
         pen.circle(at(0, 282), 11.0, _mix(CRIMSON_DARK, ORB, 0.4 + 0.6 * g), 1.2)
         pen.circle(at(-3, 285), 3.6, _mix(ORB, ORB_LIGHT, g), 0)
     else:
@@ -133,7 +133,10 @@ def draw_uplink(st: State) -> Image.Image:
         pen.line([at(18, 270), at(8, 300)], GOLD_DARK, 2.4)
     pen.poly([at(-3, 300), at(3, 300), at(0, 312)], GOLD, 0.8)
     if st.hurt > 0.0:
-        _glow(work, lambda d: d.rectangle([*_s((cx - 30, floor - 300)), *_s((cx + 30, floor))], fill=_a((255, 255, 255, 255), 0.35 * st.hurt)), 3.0)
+        layer, draw = overlay_draw(work)
+        draw.rectangle(tuple(coord * SUPER for coord in (cx - 30, floor - 300, cx + 30, floor)),
+                       fill=_a((255, 255, 255, 255), 0.35 * st.hurt))
+        work.alpha_composite(layer.filter(ImageFilter.GaussianBlur(3.0 * SUPER)))
     if st.sparks >= 0.0:
         u = st.sparks
         for i in range(12):
@@ -142,8 +145,7 @@ def draw_uplink(st: State) -> Image.Image:
             p = (at(0, 282)[0] + math.cos(a) * r, at(0, 282)[1] + math.sin(a) * r + 40.0 * u * u)
             pen.circle(p, max(0.6, 3.0 * (1.0 - u)), _a(SPARK, 1.0 - u), 0)
         if u < 0.4:
-            _glow(work, lambda d: d.ellipse([*_s((at(0, 282)[0] - 50, at(0, 282)[1] - 50)), *_s((at(0, 282)[0] + 50, at(0, 282)[1] + 50))],
-                                            fill=_a(GOLD_LIGHT, 0.8 * (1.0 - u / 0.4))), 8.0)
+            pen.glow_ellipse(at(0, 282), 50, 50, _a(GOLD_LIGHT, 0.8 * (1.0 - u / 0.4)), 8.0)
     if st.smoke > 0.0:
         for i in range(5):
             u = (st.smoke + i * 0.2) % 1.0
