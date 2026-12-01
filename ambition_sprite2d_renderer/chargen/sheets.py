@@ -365,7 +365,7 @@ class RiggedCharacter:
             return {}
         return {MIRRORED_ROW.format(name): name for name in self.names}
 
-    def render_frame(self, animation: str, frame_idx: int, frame_count: int) -> Image.Image:
+    def render_frame(self, animation: str, frame_idx: int | float, frame_count: int) -> Image.Image:
         twin = self.mirror_of().get(animation)
         if twin is not None:
             # Through the seam, so a part flipbook records the mirror as
@@ -373,7 +373,7 @@ class RiggedCharacter:
             return rigdoc.mirrored_canvas(self._frame(twin, frame_idx, frame_count, figure_mirrored=True))
         return self._frame(animation, frame_idx, frame_count, figure_mirrored=False)
 
-    def _frame(self, animation: str, frame_idx: int, frame_count: int, *, figure_mirrored: bool) -> Image.Image:
+    def _frame(self, animation: str, frame_idx: int | float, frame_count: int, *, figure_mirrored: bool) -> Image.Image:
         """A frame of ``animation`` facing right, of the figure or (with
         ``figure_mirrored``) of its mirror image."""
         docs, other = (self.mirrored_docs, self.docs) if figure_mirrored else (self.docs, self.mirrored_docs or self.docs)
@@ -648,6 +648,7 @@ def publish_sheet(spec: CharacterSpec, out_dir: Path, rigs: Optional[Dict[str, P
         sheet_tuning={"collision_scale": 1.7},
         mirror_of=rc.mirror_of() or None,
         geometry_tracks=("head", "near_hand", "far_hand", "near_foot", "far_foot"),
+        pose_tracks=("near_foot", "far_foot"),
     )
     keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
     parts = publish_rig_flipbook(target, rc.rows(), rc.render_frame, outputs, frame_transform, out_dir)

@@ -21,3 +21,5 @@ def test_every_walk_frame_stands_on_the_idle_soles(module):
     floor = max(visible_bbox(doc.render_frame("idle", k, counts["idle"]))[3] for k in range(counts["idle"]))
     walk = [visible_bbox(doc.render_frame("walk", k, counts["walk"]))[3] for k in range(counts["walk"])]
     assert all(abs(floor - bottom) <= 1 for bottom in walk), (floor, walk)
+    between = [visible_bbox(doc.render_frame("walk", k + .5, counts["walk"]))[3] for k in range(counts["walk"])]
+    assert all(abs(floor - bottom) <= 1 for bottom in between), (floor, between)

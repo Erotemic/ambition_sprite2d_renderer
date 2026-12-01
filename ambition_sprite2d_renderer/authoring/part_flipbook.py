@@ -47,7 +47,7 @@ from .. import performance
 #: Version of the published ``<target>_parts.ron`` schema. 2 added the track
 #: table (each draw's identity across frames) and the per-clip tween policy. 3
 #: added the placement rule, a draw's opacity and a frame's opacity.
-PART_FLIPBOOK_SCHEMA_VERSION = 5
+PART_FLIPBOOK_SCHEMA_VERSION = 6
 
 #: How a flipbook's draws land (``PartFlipbook.placement``).
 PLACEMENT_SNAPPED = "snapped"
@@ -136,9 +136,17 @@ class PartFlipbook:
     #: these tracks' geometry from here and every other track's from the draws
     #: (`Published::track_geometry`). Flipbook pixels from the feet.
     track_geometry: Dict[str, Dict[str, List[Optional[tuple]]]] = field(default_factory=dict)
+    #: Tracks whose pose can tween across a raster change.
+    pose_tracks: frozenset[str] = frozenset()
 
     def hierarchy_tracks(self):
         return set(self.track_parents) | set(self.track_parents.values())
+
+    def tweened_pose_parts(self):
+        if not self.pose_tracks:
+            return set()
+        return {draw.part for row in self.tweens for frame in self.clips[row][1]
+                for draw in frame if draw.track in self.pose_tracks}
 
     # -- measurement -----------------------------------------------------------
     def tight_texels(self) -> int:
@@ -202,9 +210,11 @@ class PartFlipbook:
         track_index = {name: index for index, name in enumerate(tracks)}
         from .part_hierarchy import validate_hierarchy
         validate_hierarchy(self.track_parents, self.clips)
+        validate_pose_tracks(self.pose_tracks, self.clips, tracks)
+        schema = PART_FLIPBOOK_SCHEMA_VERSION if self.pose_tracks else (5 if self.track_parents else 4)
         lines = [
             "(",
-            f"    schema_version: {PART_FLIPBOOK_SCHEMA_VERSION if self.track_parents else 4},",
+            f"    schema_version: {schema},",
             f'    target: "{self.target}",',
             "    pages: [" + ", ".join(f'"{name}"' for name in self.page_names()) + "],",
             *([f"    texel_scale: {num(texel_scale)},"] if texel_scale != 1 else []),
@@ -226,6 +236,8 @@ class PartFlipbook:
         if self.track_parents:
             entries = ", ".join(f'"{child}": "{parent}"' for child, parent in sorted(self.track_parents.items()))
             lines.append("    track_parents: {" + entries + "},")
+        if self.pose_tracks:
+            lines.append("    pose_tracks: [" + ", ".join(f'"{name}"' for name in sorted(self.pose_tracks)) + "],")
         if self.track_geometry:
             rows = []
             for row, tracks in self.track_geometry.items():
@@ -372,6 +384,10 @@ class PartFlipbook:
             clips[row] = (clip["frame_duration_s"], frames)
         track_parents = table.get("track_parents", {})
         validate_hierarchy(track_parents, clips)
+        names = table.get("pose_tracks", [])
+        if names and table.get("schema_version", 0) < 6:
+            raise ValueError("pose_tracks requires part schema 6")
+        validate_pose_tracks(names, clips, tracks)
         return cls(
             target=table["target"],
             frame_size=tuple(round(side) for side in in_texels(table["frame_size"])),
@@ -390,6 +406,7 @@ class PartFlipbook:
                        for row, frames in table.get("landmarks", {}).items()},
             texel_scale=texel_scale,
             track_parents=track_parents,
+            pose_tracks=frozenset(names),
             track_geometry={
                 row: {track: [None if g is None else (in_texels(g[0]), in_texels(g[1])) for g in frames]
                       for track, frames in row_tracks.items()}
@@ -727,6 +744,7 @@ class PaintedPart:
     grid: bool = False
     bound: bool = False
     parent: Optional[str] = None
+    joined: bool = False
 
 
 @dataclass
@@ -794,7 +812,7 @@ def _bound_tracks(ops):
     return tracks
 
 
-def _rigid_runs(ops: list, record: "PaintRecord") -> list:
+def _rigid_runs(ops: list, record: "PaintRecord", pose_tracks: frozenset[str]) -> list:
     """``ops`` of a supersampled canvas with each run of consecutive parts
     placed alike (the same whole-pixel point, turn, squash and frame opacity,
     opaque) joined into one part.
@@ -820,9 +838,15 @@ def _rigid_runs(ops: list, record: "PaintRecord") -> list:
         k = key(op)
         if k is not None and k == last_key:
             last = out[-1]
-            sprite, pivot = record.joined(last, op)
-            out[-1] = replace(last, sprite=sprite, pivot=pivot, name=f"{last.name}+{op.name}")
-            continue
+            if last.name not in pose_tracks or op.name not in pose_tracks:
+                sprite, pivot = record.joined(last, op)
+                name = f"{last.name}+{op.name}"
+                if last.name in pose_tracks:
+                    name = last.name
+                elif op.name in pose_tracks:
+                    name = op.name
+                out[-1] = replace(last, sprite=sprite, pivot=pivot, name=name, joined=True)
+                continue
         out.append(op)
         last_key = k
     return out
@@ -1163,7 +1187,8 @@ PART_BORDER = 2
 
 
 @contextmanager
-def recorded_paint(paint: bool = True, rigid_runs: bool = False, *, reductions: _PartReductions | None = None):
+def recorded_paint(paint: bool = True, rigid_runs: bool = False, *, reductions: _PartReductions | None = None,
+                   pose_tracks: frozenset[str] = frozenset()):
     """Record every paint made through ``rigdoc``'s seams inside the block.
     Yields a ``PaintRecord``.
 
@@ -1301,7 +1326,7 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False, *, reductions: 
             target.extend(_sampled_as_the_frame(ops, frame.size, size, resample))
             return out
         if rigid_runs:
-            ops = _rigid_runs(ops, record)
+            ops = _rigid_runs(ops, record, pose_tracks)
         for op in _on_frame_grid(ops, factor, reduce):
             if isinstance(op, PaintedOverlay):
                 # An effect layer on the supersampled canvas is reduced as a
@@ -1571,6 +1596,26 @@ def _same_picture_redrawn(flipbook: "PartFlipbook", a: PartDraw, b: PartDraw) ->
     )
 
 
+def validate_pose_tracks(names, clips, tracks):
+    selected = set(names)
+    if not selected:
+        return
+    if len(selected) != len(names) or any(tracks.count(name) != 1 for name in selected):
+        raise ValueError("duplicate or unknown pose track")
+    for row, (_, frames) in clips.items():
+        for index, frame in enumerate(frames):
+            seen = set()
+            for draw in frame:
+                if draw.track not in selected:
+                    continue
+                if draw.track in seen:
+                    raise ValueError(f"{row}:{index} draws pose track {draw.track!r} twice")
+                if (not all(math.isfinite(value) for value in (*draw.at, draw.rotation, *draw.scale))
+                        or any(value == 0 for value in draw.scale)):
+                    raise ValueError(f"{row}:{index} has an invalid pose transform")
+                seen.add(draw.track)
+
+
 def tween_draws(flipbook: "PartFlipbook", row: str, index: int, t: float) -> List[PartDraw]:
     """The draws ``t`` (0..1) of the way from frame ``index`` of ``row`` to the
     next frame (the first after the last: a tweened clip loops).
@@ -1599,7 +1644,10 @@ def tween_draws(flipbook: "PartFlipbook", row: str, index: int, t: float) -> Lis
     for d in current:
         target = following.get(d.track)
         flipped = target is not None and any(x * y <= 0.0 for x, y in zip(d.scale, target.scale))
-        if d.track is None or target is None or flipped or (target.part != d.part and not _same_picture_redrawn(flipbook, d, target)):
+        if d.track is None or target is None or flipped:
+            out.append(d)
+            continue
+        if target.part != d.part and d.track not in flipbook.pose_tracks and not _same_picture_redrawn(flipbook, d, target):
             out.append(d)
             continue
         turn = (target.rotation - d.rotation + math.pi) % (2.0 * math.pi) - math.pi
@@ -1832,6 +1880,7 @@ def build_rig_flipbook(
     track_parents: Optional[Mapping[str, str]] = None,
     accepted: Optional[Callable[[str, int, Image.Image], None]] = None,
     geometry_tracks: Collection[str] = (),
+    pose_tracks: Collection[str] = (),
 ) -> PartFlipbook:
     """The flipbook of a rig-document character: ``part_rows`` from parts (every
     row when ``None``), and any other row of ``rows`` left to the baked sheet.
@@ -1842,6 +1891,8 @@ def build_rig_flipbook(
     ``track_parents`` for sources that give the graph separately.
     Use ``geometry_tracks`` to keep named points and bounds when recording
     joins their artwork to meet the draw budget.
+    Use ``pose_tracks`` when a tween follows the authored pose through a
+    raster change. The pose track keeps its name when rasters join.
 
     ``render(row, index, count)`` renders one sheet frame through the
     character's ``RigDocument`` and ``rigdoc``'s seams. The canvas it returns
@@ -1882,11 +1933,12 @@ def build_rig_flipbook(
     with _FrameReferences() as references:
         return _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
                                    tween_rows, render_clip, paint, track_parents, accepted, references,
-                                   frozenset(geometry_tracks))
+                                   frozenset(geometry_tracks), frozenset(pose_tracks))
 
 
 def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
-                        tween_rows, render_clip, paint, track_parents, accepted, rendered, geometry_tracks):
+                        tween_rows, render_clip, paint, track_parents, accepted, rendered,
+                        geometry_tracks, pose_tracks):
     started = time.monotonic()
     known = {row for row, _count, _ms in rows}
     selected = known if part_rows is None else set(part_rows)
@@ -1927,7 +1979,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
         def recorded_row(rigid_runs: bool) -> List[Tuple[Image.Image, list]]:
             """Each frame of ``row`` and its ops, in paint order."""
             if render_clip is not None:
-                with recorded_paint(paint, rigid_runs, reductions=reductions) as clip_record:
+                with recorded_paint(paint, rigid_runs, reductions=reductions, pose_tracks=pose_tracks) as clip_record:
                     clip = list(render_clip(row, int(count)))
                 assert len(clip) == int(count), f"{target} {row}: {len(clip)} frames rendered for {count}"
             out = []
@@ -1935,7 +1987,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
                 if render_clip is not None:
                     frame, record = clip[index], clip_record
                 else:
-                    with recorded_paint(paint, rigid_runs, reductions=reductions) as record:
+                    with recorded_paint(paint, rigid_runs, reductions=reductions, pose_tracks=pose_tracks) as record:
                         frame = render(row, index, int(count))
                 assert frame.size == tuple(frame_size), (
                     f"{target} {row}:{index} renders {frame.size}, not the {tuple(frame_size)} frame"
@@ -1961,7 +2013,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
             recorded = recorded_row(True)
             joined_tracks = set()
             for original, (_, ops) in zip(original_geometry, recorded):
-                joined_tracks.update(original.keys() - {op.name for op in ops if isinstance(op, PaintedPart)})
+                joined_tracks.update(original.keys() - {op.name for op in ops if isinstance(op, PaintedPart) and not op.joined})
             if joined_tracks:
                 joined_geometry[row] = {
                     track: [sample.get(track) for sample in original_geometry] for track in sorted(joined_tracks)
@@ -2082,6 +2134,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
     # Do not remove optional tracks from the author's graph when they draw in
     # these clips. A partial build can omit a child that it never draws.
     present = {d.track for _, frames in clips.values() for frame in frames for d in frame}
+    flipbook.pose_tracks = pose_tracks & present
     parents = {child: parent for child, parent in supplied_parents.items() if child in present}
     parents.update((child, parent) for child, parent in observed_parents.items() if parent is not None)
     flipbook.track_parents = parents
@@ -2133,7 +2186,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
                       spilled_frames=len(rendered._disk))
     # Then each part that is its own mirror, stored as half (`_split_symmetric_parts`).
     started = time.monotonic()
-    flipbook = _split_symmetric_parts(flipbook, lossy, distinct)
+    flipbook = _split_symmetric_parts(flipbook, lossy, distinct | flipbook.pose_tracks)
     performance.event("parts.symmetric_sharing", started, target=target, parts=len(flipbook.parts),
                       reference_bytes=rendered.memory_bytes, retained_paint_bytes=rendered.retained_paint_bytes,
                       spilled_frames=len(rendered._disk))
@@ -2574,9 +2627,11 @@ def _merge_rigid_neighbours(flipbook: "PartFlipbook") -> "PartFlipbook":
     parents = dict(flipbook.track_parents)
 
     def candidates(clips) -> Dict[str, Tuple[str, tuple]]:
-        protected = set(parents) | set(parents.values())
+        protected = set(parents) | set(parents.values()) | flipbook.pose_tracks
 
         def can_merge(a, b):
+            if b in flipbook.pose_tracks:
+                return False
             if parents.get(b) != a:
                 return a not in protected and b not in protected
             return a in parents or any(child != b and owner in (a, b) for child, owner in parents.items())
@@ -2725,6 +2780,7 @@ def _share_transformed_parts(flipbook: "PartFlipbook") -> "PartFlipbook":
     tracked = {d.part for _duration, frames in flipbook.clips.values() for draws in frames for d in draws if d.track is not None}
     protected = flipbook.hierarchy_tracks()
     pinned = {d.part for _, frames in flipbook.clips.values() for frame in frames for d in frame if d.track in protected}
+    pose_parts = flipbook.tweened_pose_parts()
     seen: Dict[Tuple[Tuple[int, int], bytes], List[int]] = {}
     source_of: Dict[int, tuple] = {}
 
@@ -2732,6 +2788,9 @@ def _share_transformed_parts(flipbook: "PartFlipbook") -> "PartFlipbook":
         """The first part seen with pixels ``key`` that part i can be drawn
         from under ``op`` (keeping a tracked part's pivot: `_pivot_kept`)."""
         for match in seen.get(key, ()):
+            # A raster turn changes the angle used by the pose tween.
+            if i in pose_parts and op is not None:
+                continue
             # The parent frame is a joint. A rotated atlas source or shifted
             # pivot would change that frame, even if its pixels are identical.
             if i in pinned:
@@ -2941,6 +3000,7 @@ def _near_sources(flipbook: "PartFlipbook", distinct=frozenset()) -> Dict[int, t
     import numpy as np
 
     parts = flipbook.parts
+    pose_parts = flipbook.tweened_pose_parts()
     tracks_of: Dict[int, set] = {}
     for _duration, frames in flipbook.clips.values():
         for draws in frames:
@@ -3018,7 +3078,7 @@ def _near_sources(flipbook: "PartFlipbook", distinct=frozenset()) -> Dict[int, t
         best = None
         ra = np.asarray(crops[j], dtype=np.float32) if candidates else None
         for i in candidates:
-            for op in [None, *_LOSSLESS]:
+            for op in [None] if j in pose_parts else [None, *_LOSSLESS]:
                 hit = compare(i, op, ra)
                 if hit and tracked(j) and not _pivot_kept(parts[j], parts[i], op, hit[:2]):
                     continue

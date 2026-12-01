@@ -515,6 +515,21 @@ verification and reuse. The two full part tables change only their
 geometry records. The other 107 files and all 64 lineage records
 match.
 
+**Pose tracks through raster changes, 2026-12-01.** The Chargen sheet
+names both feet as pose tracks. Recording keeps a foot's track when it
+joins the footwear at the same pivot and angle. A tween moves the
+track across a raster change and keeps the source raster until the
+next key. The compiler selects that tween target at preparation time.
+The native reader and the authoring replay use the same rule. A
+rig-document frame request can sample between the authored keys.
+In the canonical walk, the largest foot-position error drops from
+7.16 to 1.07 pixels for Fukuzawa and from 7.07 to 1.25 for Port Wren.
+Fukuzawa's sole height differs from the source by at most one pixel.
+Port Wren differs by at most two. All 96 native foot samples match
+the authoring replay. The atlas pixels, keyframe draws, and geometry
+match for both residents. Three bundles pass deep verification and
+reuse. All 64 maintained lineage records match.
+
 ### 2.3 Pose evaluation and motion composition
 
 Treat a pose as values and motion as a function of time. Preserve hand-authored
@@ -1041,11 +1056,12 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    parts with independent motion keep their joint frames when
    neighboring rasters merge or change orientation. Train Robber's
    sampled transformation keeps its assembly points and bounds after
-   recording joins the artwork. Fukuzawa's tweened walk joins the
-   lower legs and feet with their clothing. Check the foot contact
-   through the tween and whether it needs the original joint frames.
-   Exit when the foot follows the authored contact and arc without
-   an extra draw, or the samples show the current transform is enough.
+   recording joins the artwork. The Chargen foot tracks now follow
+   the authored walk through raster changes. Check the tween policy
+   for each opposite-facing row before enabling it. Check equipment and
+   facial poses when they change artwork during a continuous action.
+   Exit when the named attachment follows its authored path across
+   the change without an extra draw.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

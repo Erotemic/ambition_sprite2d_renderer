@@ -1322,7 +1322,7 @@ class RigDocument:
             return (0, 0, 0, 0)
         return tuple(max(0, int(math.ceil(value)) + margin) for value in required)
 
-    def frame_time(self, clip_name: str, frame_idx: int, nframes: Optional[int] = None) -> float:
+    def frame_time(self, clip_name: str, frame_idx: int | float, nframes: Optional[int] = None) -> float:
         """Normalized time for a frame index under the loop conventions:
         loops sample i/n (no duplicated end frame), one-shots i/(n-1)."""
         clip = self.clips.get(clip_name) or {}
@@ -1334,12 +1334,19 @@ class RigDocument:
     def render_frame(
         self,
         clip_name: str,
-        frame_idx: int,
+        frame_idx: int | float,
         nframes: int,
         *,
         padding: Optional[RenderPadding] = None,
     ) -> Image.Image:
+        """Render a keyframe or evaluate a pose between keyframes."""
         times = [self.frame_time(clip_name, k, nframes) for k in range(nframes)]
+        if isinstance(frame_idx, float):
+            time = self.frame_time(clip_name, frame_idx, nframes)
+            mode = (self.frame.get("plant") or {}).get(clip_name)
+            plant_times = times if mode == "row" else [time]
+            lift = self.plant_offsets(clip_name, plant_times, padding=padding)[0]
+            return self.render_planted(clip_name, time, lift, padding=padding)
         lift = self.plant_offsets(clip_name, times, padding=padding)[frame_idx]
         return self.render_planted(clip_name, times[frame_idx], lift, padding=padding)
 

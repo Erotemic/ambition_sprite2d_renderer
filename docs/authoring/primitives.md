@@ -290,6 +290,12 @@ and bounds of named parts when recording joins their artwork. Supply
 the track names that a geometry reader needs. The full part table
 includes this geometry for the canonical facing.
 
+Use `build_sheet(parts=True, pose_tracks=...)` when a track follows a
+continuous pose through a raster change. A tween keeps the source
+raster until the next key. The pose track keeps its name when
+recording joins its artwork at the same pivot and angle. Use
+`track_parents` when the motion is relative to another track.
+
 Use `authoring.secondary_motion.lagged_rotation_track` to derive a
 bounded local angle from existing pose channels. Fia uses it for coat
 panels and hems. Paul's rig builder adds the correction only to the

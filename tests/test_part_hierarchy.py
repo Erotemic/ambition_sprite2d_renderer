@@ -73,7 +73,7 @@ def test_named_geometry_survives_recording_budget_merge(monkeypatch, tmp_path):
     def render(row, index, count):
         canvas = Image.new("RGBA", (120, 96))
         if index < 2:
-            rigdoc.blit_rotated(canvas, socket, (6, 6), pivot, 0., part_name="hand")
+            rigdoc.blit_rotated(canvas, socket, (6, 6), (pivot[0] + index * 6, pivot[1]), 0., part_name="hand")
         rigdoc.blit_rotated(canvas, cover, (18, 18), (pivot[0] + min(index, 1) * 45, pivot[1]), 0.,
                             part_name="cover")
         return rigdoc.downsampled_canvas(canvas, size, Image.Resampling.LANCZOS)
@@ -93,6 +93,20 @@ def test_named_geometry_survives_recording_budget_merge(monkeypatch, tmp_path):
     for before, after in zip(joined.track_geometry["idle"]["hand"][:2], samples[:2]):
         assert after[0] == pytest.approx(before[0], abs=0.0001)
         assert after[1] == pytest.approx(before[1], abs=0.0001)
+
+    moving = build_rig_flipbook(
+        "joined", rows, render, None, feet, size, ["idle"],
+        geometry_tracks=("hand",), pose_tracks=("hand",),
+    )
+    assert moving.draw_count() == joined.draw_count()
+    assert moving.track_geometry["idle"]["hand"] == joined.track_geometry["idle"]["hand"]
+    assert moving.recompose("idle", 0).tobytes() == joined.recompose("idle", 0).tobytes()
+    moving = PartFlipbook.from_published(moving.write(tmp_path)["ron"])
+    start, end = (next(draw for draw in frame if draw.track == "hand") for frame in moving.clips["idle"][1][:2])
+    assert start.part != end.part
+    sample = next(draw for draw in tween_draws(moving, "idle", 0, 0.5) if draw.track == "hand")
+    assert sample.part == start.part
+    assert sample.at == pytest.approx(tuple((a + b) * .5 for a, b in zip(start.at, end.at)))
 
 
 def test_scene_attachments_supply_the_published_hierarchy(tmp_path):
