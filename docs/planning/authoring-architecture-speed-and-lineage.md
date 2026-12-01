@@ -17,7 +17,7 @@ interfaces below are descriptive, not new APIs to create on sight.
 
 | Area | Current evidence | Remaining work |
 |---|---|---|
-| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic, Clockwork, Replicator and Free Radical use the same vector, key sampling, and canvas implementations. Card Shark and Loan Shark share shark anatomy and use the common screen-space math. The wildlife families share a scaled frame painter. The stage and historical cast use the shared two-bone solver. | Compare the Hedge Fund and Moving Goalposts drawing paths on their current effects. |
+| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Hedge Fund and Naga share cubic path sampling for strokes. Card Shark and Loan Shark share shark anatomy. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. | Review remaining drawing helpers by stroke geometry and alpha composition. |
 | Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark and Lampy Rider record the full graph from their paint. Roo and Cactus Cat publish their attachment graphs. Fia applies the same hierarchy to sprite tracks derived from her rig views and forms. | Review the remaining pirate limb and weapon bindings when those tracks change. |
 | Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Roo's authored coat sway and Fia's lagged coat angles use the same parent-relative placement. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. The author sets floor pitch. The surface gait uses the contact normal. | Use a second lagged rotation customer to check reuse of Fia's time response. |
 | Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. Fia prepares only the rig view for her idle still. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check that other chargen stills prepare only their required views. |
@@ -61,6 +61,16 @@ Replicator, Replicator Copy, and Free Radical use the common canvas.
 Free Radical keeps its oval resolution and the offsets and widths of
 the bond strokes. All 1,419 checked frames across seven targets and
 all 105 files from five deep-checked publications match.
+
+Hedge Fund and Moving Goalposts use the common canvas. Goalposts
+retains its net and telescoping geometry. Hedge Fund retains 12
+samples per cubic segment and fades before reduction. Naga uses
+the same open stroke helper. Of 1,416 frames from seven targets,
+1,306 match exactly. The other 110 are Hedge Fund frames with at
+most 20 different pixels each at a foot edge. The difference comes
+from cubic evaluation at a raster boundary. The three publication
+bundles pass deep verification and reuse. Their actor metadata and
+sheet placement data match.
 
 Cactus Cat and Roo place their tail sections in the parent's frame.
 Cactus Cat samples its tail phase independently of the body. The
@@ -715,8 +725,8 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    a recent authoring change. Check the contract and migrate real callers
    in two families when it agrees. Compare the emitted frames or products.
    Exit when the duplicate is gone or the reason for each behavior is
-   recorded. Check the Hedge Fund and Moving Goalposts canvases on
-   published effects. Compare their stroke and layer semantics.
+   recorded. Use published effects to check the stroke and layer
+   semantics of each local painter.
 2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
    Shark and Lampy Rider now use the same rigid attachment frame.
    Roo and Cactus Cat use it for their tail sections. Fia's waist panels

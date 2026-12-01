@@ -21,7 +21,9 @@ stance fraction and pitch per unit of lift in the character or family.
 For a surface gait, use the contact normal to set the foot angle.
 
 Use `core.curves.bezier` for cubic samples. Use `authoring.common_draw`
-for `Canvas`, `draw_curve`, and `draw_star`. Keep materials, local
+for `Canvas`, `draw_curve`, `stroke_curve`, and `draw_star`. Use
+`draw_curve` for a fill and `stroke_curve` for an open line. Pass
+`samples` to set the number of intervals in each cubic segment. Keep materials, local
 shapes, and the values of keyed channels in the character or family.
 Pass `oval_samples` to `Canvas` when the art needs a specific oval resolution.
 For a tube with side strokes, pass each stroke's offset and width to

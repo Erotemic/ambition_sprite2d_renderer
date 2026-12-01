@@ -5,7 +5,7 @@ from typing import Iterable, Tuple
 
 from PIL import Image, ImageDraw
 
-from ..core.curves import bezier
+from ..core.curves import bezier_path
 from ..core.draw import downsample, poly_scaled
 from .rig import add, mul, norm, perp, rotate_point, sub, unit, vec
 
@@ -116,12 +116,14 @@ def draw_star(draw, center, r, color, edge=None, points=4, angle=-90):
     draw.poly(outline, color, edge, 1.1)
 
 
-def draw_curve(draw, points, fill, edge=DEFAULT_VECTOR_INK, w=1.8):
+def draw_curve(draw, points, fill, edge=DEFAULT_VECTOR_INK, w=1.8, *, samples=14):
     """Paint a closed path from consecutive cubic Bezier segments."""
-    path = [points[0]]
-    for i in range(1, len(points), 3):
-        path.extend(bezier(path[-1], *points[i:i+3], n=14)[1:])
-    draw.poly(path, fill, edge, w)
+    draw.poly(bezier_path(points, samples), fill, edge, w)
+
+
+def stroke_curve(draw, points, colour, width, *, samples=14):
+    """Paint an open path from consecutive cubic Bezier segments."""
+    draw.line(bezier_path(points, samples), colour, width)
 
 try:
     RESAMPLING = Image.Resampling

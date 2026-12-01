@@ -11,7 +11,10 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from ...authoring.common_draw import Canvas, draw_curve, stroke_curve
+from ...authoring.rig import (
+    add, frame_phase, lerp, rotate_point as rot, smooth_track as track, smoothstep as smooth, vec,
+)
 
 TARGET_NAME = 'hedge_fund'
 FRAME_SIZE = (310, 240)
@@ -67,87 +70,12 @@ CREAM = '#f9edc6'
 MOUTH = '#263b31'
 
 
-def clamp(t):
-    return max(0., min(1., t))
+def shape(draw, points, fill, edge=INK, width=2.0):
+    draw_curve(draw, points, fill, edge, width, samples=12)
 
 
-def smooth(t):
-    t = clamp(t)
-    return t*t*(3-2*t)
-
-
-def lerp(a,b,t):
-    return a+(b-a)*t
-
-
-def track(t, keys):
-    if t <= keys[0][0]:
-        return keys[0][1]
-    for (a,x),(b,y) in zip(keys,keys[1:]):
-        if t <= b:
-            return lerp(x,y,smooth((t-a)/(b-a)))
-    return keys[-1][1]
-
-
-def add(a,b):
-    return a[0]+b[0],a[1]+b[1]
-
-
-def rot(p,a):
-    t=math.radians(a); c,s=math.cos(t),math.sin(t)
-    return c*p[0]-s*p[1],s*p[0]+c*p[1]
-
-
-def v(a,l):
-    return rot((l,0),a)
-
-
-def bez(points, steps=12):
-    assert (len(points)-1)%3==0
-    out=[points[0]]
-    for i in range(0,len(points)-1,3):
-        a,b,c,d=points[i:i+4]
-        for j in range(1,steps+1):
-            t=j/steps;q=1-t
-            out.append(tuple(q**3*a[k]+3*q*q*t*b[k]+3*q*t*t*c[k]+t**3*d[k] for k in range(2)))
-    return out
-
-
-class Canvas:
-    def __init__(self):
-        self.image=Image.new('RGBA',tuple(v*SUPER for v in FRAME_SIZE))
-        self.d=ImageDraw.Draw(self.image)
-
-    def line(self,points,col=INK,w=1.4,closed=False):
-        p=[(x*SUPER,y*SUPER) for x,y in points]
-        if closed:
-            p.append(p[0])
-        self.d.line(p,fill=col,width=max(1,round(w*SUPER)),joint='curve')
-        if not closed:
-            r=w*SUPER/2
-            for x,y in (p[0],p[-1]):
-                self.d.ellipse((x-r,y-r,x+r,y+r),fill=col)
-
-    def poly(self,points,col,edge=INK,w=2):
-        self.d.polygon([(x*SUPER,y*SUPER) for x,y in points],fill=col)
-        if edge:
-            self.line(points,edge,w,True)
-
-    def shape(self,points,col,edge=INK,w=2):
-        self.poly(bez(points),col,edge,w)
-
-    def curve(self,points,col=INK,w=1.4):
-        self.line(bez(points),col,w)
-
-    def oval(self,c,rx,ry,col,edge=INK,w=1.5,angle=0):
-        pts=[add(c,rot((rx*math.cos(t),ry*math.sin(t)),angle))
-             for t in (math.tau*i/44 for i in range(44))]
-        self.poly(pts,col,edge,w)
-
-    def finish(self,fade):
-        if fade<1:
-            self.image.putalpha(self.image.getchannel('A').point(lambda a:round(a*fade)))
-        return self.image.resize(FRAME_SIZE,Image.Resampling.LANCZOS)
+def stroke(draw, points, colour, width):
+    stroke_curve(draw, points, colour, width, samples=12)
 
 
 @dataclass(frozen=True)
@@ -170,7 +98,7 @@ class Pose:
 
 
 def pose(anim,i,n):
-    t=i/(n if anim in LOOPS else max(1,n-1)); p=math.tau*t
+    t=frame_phase(i,n,anim in LOOPS); p=math.tau*t
     bob=1.3*math.sin(p); x=CX; tilt=-1.; sx=sy=1.
     stride=0.; arm1,arm2=70.,22.; far1,far2=116.,64.
     mood=.18;blink=max(0.,math.cos(p-4.55))**55
@@ -225,15 +153,15 @@ def B(q,x,y):
 
 def leaf(d,c,size,angle,col=LIGHT,edge=None,vein=True):
     def P(x,y):return add(c,rot((x*size,y*size),angle))
-    d.shape([P(-.75,0),P(-.25,-.50),P(.25,-.45),P(.77,0),
+    shape(d, [P(-.75,0),P(-.25,-.50),P(.25,-.45),P(.77,0),
              P(.25,.45),P(-.25,.50),P(-.75,0)],col,edge,.85)
     if vein:
-        d.curve([P(-.54,0),P(-.17,-.04),P(.12,.04),P(.52,0)],NOTE_D if col!=DEEP else WOOD_D,.75)
+        stroke(d, [P(-.54,0),P(-.17,-.04),P(.12,.04),P(.52,0)],NOTE_D if col!=DEEP else WOOD_D,.75)
 
 
 def dollar(d,c,size,angle,col):
     def P(x,y):return add(c,rot((size*x,size*y),angle))
-    d.curve([P(.25,-.32),P(-.18,-.57),P(-.50,-.1),P(-.04,0),
+    stroke(d, [P(.25,-.32),P(-.18,-.57),P(-.50,-.1),P(-.04,0),
              P(.44,.08),P(.26,.50),P(-.25,.31)],col,max(.9,size*.105))
     d.line([P(0,-.56),P(0,.56)],col,max(.75,size*.08))
 
@@ -245,8 +173,8 @@ def note(d,c,w,angle,twist=0.):
     p=[P(-.5,-.48),P(-.18,-.61+twist),P(.16,-.36+twist),P(.5,-.48),
        P(.47,-.12),P(.49,.22),P(.50,.48),P(.14,.60+twist),P(-.16,.37+twist),P(-.5,.48),
        P(-.48,.16),P(-.51,-.12),P(-.5,-.48)]
-    d.shape(p,NOTE,INK,1.35)
-    d.shape([P(-.40,-.34),P(-.18,-.44+twist),P(.17,-.21+twist),P(.40,-.34),
+    shape(d, p,NOTE,INK,1.35)
+    shape(d, [P(-.40,-.34),P(-.18,-.44+twist),P(.17,-.21+twist),P(.40,-.34),
              P(.39,-.08),P(.39,.15),P(.40,.34),P(.16,.44+twist),P(-.15,.22+twist),P(-.40,.34),
              P(-.39,.10),P(-.39,-.10),P(-.40,-.34)],MINT,NOTE_D,.7)
     d.oval(P(0,0),w*.13,h*.29,NOTE_D,None,angle=angle)
@@ -266,7 +194,7 @@ def coin(d,c,r,angle=0,edge_on=1.):
 
 
 def sprig(d,start,end,kind,size,angle):
-    d.curve([start,add(start,(3,-6)),add(end,(-3,4)),end],WOOD_D,2.1)
+    stroke(d, [start,add(start,(3,-6)),add(end,(-3,4)),end],WOOD_D,2.1)
     if kind=='note':
         note(d,end,size,angle,.10)
     else:
@@ -285,16 +213,16 @@ def draw_root(d,q,far):
         foot=(foot[0]+(-12 if far else 19)*q.dead,GROUND-2)
     knee=(lerp(root[0],foot[0],.50)+7*sign*(1-q.dead),lerp(root[1],foot[1],.52)-3*q.dead)
     color=WOOD_D if far else WOOD
-    d.curve([root,add(root,(sign*5,7)),add(knee,(-5,0)),knee],INK,18)
-    d.curve([root,add(root,(sign*5,7)),add(knee,(-5,0)),knee],color,14)
-    d.curve([knee,add(knee,(sign*4,5)),add(foot,(-4,-8)),add(foot,(0,-7))],INK,14)
-    d.curve([knee,add(knee,(sign*4,5)),add(foot,(-4,-8)),add(foot,(0,-7))],color,10)
+    stroke(d, [root,add(root,(sign*5,7)),add(knee,(-5,0)),knee],INK,18)
+    stroke(d, [root,add(root,(sign*5,7)),add(knee,(-5,0)),knee],color,14)
+    stroke(d, [knee,add(knee,(sign*4,5)),add(foot,(-4,-8)),add(foot,(0,-7))],INK,14)
+    stroke(d, [knee,add(knee,(sign*4,5)),add(foot,(-4,-8)),add(foot,(0,-7))],color,10)
     fx,fy=foot
-    d.shape([(fx-8,fy-10),(fx-5,fy-12),(fx+2,fy-10),(fx+5,fy-6),
+    shape(d, [(fx-8,fy-10),(fx-5,fy-12),(fx+2,fy-10),(fx+5,fy-6),
              (fx+10,fy-5),(fx+17,fy-3),(fx+15,fy),(fx+8,fy+1),(fx-7,fy+1),(fx-11,fy),
              (fx-13,fy-4),(fx-12,fy-7),(fx-8,fy-10)],color,INK,2)
-    d.curve([(fx-7,fy-7),(fx-2,fy-7),(fx+2,fy-4),(fx+8,fy-3)],WOOD_L if not far else WOOD,1.5)
-    d.curve([add(root,(0,5)),add(root,(1,11)),add(knee,(-2,-3)),knee],WOOD_L if not far else WOOD,2)
+    stroke(d, [(fx-7,fy-7),(fx-2,fy-7),(fx+2,fy-4),(fx+8,fy-3)],WOOD_L if not far else WOOD,1.5)
+    stroke(d, [add(root,(0,5)),add(root,(1,11)),add(knee,(-2,-3)),knee],WOOD_L if not far else WOOD,2)
     d.line([add(knee,(-4,1)),add(knee,(4,4))],WOOD_D,1.2)
 
 
@@ -304,8 +232,8 @@ def branch(d,q,far=False):
     start=B(q,-45 if far else 49,5 if far else -2)
     a=(q.far1 if far else q.arm1)+q.tilt
     b=(q.far2 if far else q.arm2)+q.tilt
-    elbow=add(start,v(a,28 if far else 31))
-    end=add(elbow,v(b,26 if far else 38))
+    elbow=add(start,vec(28 if far else 31,a))
+    end=add(elbow,vec(26 if far else 38,b))
     if q.dead:
         # Lay the ends along the ground without letting the roots penetrate it.
         end=(end[0],min(end[1],GROUND-28));elbow=(elbow[0],min(elbow[1],GROUND-23))
@@ -314,28 +242,28 @@ def branch(d,q,far=False):
     for aa,bb,width in [(start,elbow,17 if far else 21),(elbow,end,11 if far else 15)]:
         ax,ay=aa;bx,by=bb;ang=math.degrees(math.atan2(by-ay,bx-ax));length=math.hypot(bx-ax,by-ay)
         def P(x,y):return add(aa,rot((x,y),ang))
-        d.shape([P(-4,-width*.37),P(length*.23,-width*.66),P(length*.68,-width*.46),P(length+3,-width*.28),
+        shape(d, [P(-4,-width*.37),P(length*.23,-width*.66),P(length*.68,-width*.46),P(length+3,-width*.28),
                  P(length+6,0),P(length+4,width*.32),P(length,width*.37),
                  P(length*.55,width*.56),P(length*.16,width*.48),P(-4,width*.4),
                  P(-8,width*.20),P(-8,-width*.16),P(-4,-width*.37)],wood,INK,1.9)
-        d.curve([P(2,-width*.22),P(length*.3,-width*.35),P(length*.65,-width*.18),P(length-2,-width*.15)],WOOD_L if not far else WOOD,1.4)
-        d.curve([P(length*.23,width*.17),P(length*.43,width*.31),P(length*.58,width*.06),P(length*.8,width*.19)],WOOD_D,1.1)
+        stroke(d, [P(2,-width*.22),P(length*.3,-width*.35),P(length*.65,-width*.18),P(length-2,-width*.15)],WOOD_L if not far else WOOD,1.4)
+        stroke(d, [P(length*.23,width*.17),P(length*.43,width*.31),P(length*.58,width*.06),P(length*.8,width*.19)],WOOD_D,1.1)
         # A small thorn built into the branch silhouette.
         d.poly([P(length*.38,-width*.37),P(length*.45,-width*.93),P(length*.58,-width*.41)],wood,INK,1.)
     d.oval(elbow,7,7,wood,INK,1.2)
-    d.curve([add(elbow,(-3,0)),add(elbow,(-1,-3)),add(elbow,(4,-1)),add(elbow,(2,2))],WOOD_L,1.1)
+    stroke(d, [add(elbow,(-3,0)),add(elbow,(-1,-3)),add(elbow,(4,-1)),add(elbow,(2,2))],WOOD_L,1.1)
     # Leafy cudgel/fingers: a deliberately compact, forward-pointing sprig.
     if far:
         d.oval(end,11,9,SHADE,INK,1.8,angle=b)
-        leaf(d,add(end,v(b-55,8)),13,b-55,GREEN,INK)
-        leaf(d,add(end,v(b+38,7)),12,b+38,MID,INK)
+        leaf(d,add(end,vec(8,b-55)),13,b-55,GREEN,INK)
+        leaf(d,add(end,vec(7,b+38)),12,b+38,MID,INK)
     else:
         def P(x,y):return add(end,rot((x*1.12,y*1.13),b))
         # Broad cluster with little pointed tips, not a featureless round glove.
-        d.shape([P(-9,5),P(-14,-4),P(-9,-12),P(-1,-12),
+        shape(d, [P(-9,5),P(-14,-4),P(-9,-12),P(-1,-12),
                  P(2,-21),P(11,-19),P(13,-11),P(25,-12),P(27,-3),P(20,3),
                  P(24,10),P(17,16),P(7,12),P(1,17),P(-10,13),P(-9,5)],GREEN,INK,2.)
-        d.shape([P(-7,1),P(-5,-8),P(5,-9),P(12,-8),P(19,-5),P(16,3),P(9,5),
+        shape(d, [P(-7,1),P(-5,-8),P(5,-9),P(12,-8),P(19,-5),P(16,3),P(9,5),
                  P(5,10),P(-3,9),P(-7,1)],LIGHT,None)
         for off,ang in [((0,-5),-35),((12,5),35),((5,8),62)]:
             leaf(d,P(*off),10,b+ang,MID,None)
@@ -375,13 +303,13 @@ LEAVES=[(-50,-46,13,-30),(-33,-54,14,8),(-16,-51,11,-36),(3,-56,14,10),(24,-50,1
 def draw_hedge(d,q):
     P=lambda x,y:B(q,x,y)
     outline=[P(x,y) for x,y in OUTLINE]
-    d.shape(outline,GREEN,INK,2.6)
+    shape(d, outline,GREEN,INK,2.6)
     # Major light and shadow masses, clipped by construction to the hedge.
-    d.shape([P(-59,0),P(-53,-6),P(-41,-14),P(-34,-9),P(-23,0),P(-24,11),P(-10,17),
+    shape(d, [P(-59,0),P(-53,-6),P(-41,-14),P(-34,-9),P(-23,0),P(-24,11),P(-10,17),
              P(2,28),P(24,20),P(37,24),P(52,15),P(61,12),P(70,7),P(69,22),P(57,32),P(49,33),
              P(36,41),P(27,35),P(20,42),P(3,43),P(-12,43),P(-23,37),P(-39,40),P(-49,35),P(-48,27),
              P(-59,25),P(-62,13),P(-59,0)],SHADE,None)
-    d.shape([P(-61,-31),P(-59,-42),P(-46,-42),P(-40,-50),P(-30,-61),P(-16,-56),P(-8,-56),
+    shape(d, [P(-61,-31),P(-59,-42),P(-46,-42),P(-40,-50),P(-30,-61),P(-16,-56),P(-8,-56),
              P(3,-63),P(15,-64),P(21,-56),P(32,-60),P(44,-56),P(48,-51),
              P(61,-53),P(66,-39),P(64,-32),P(45,-26),P(28,-31),P(12,-32),
              P(0,-25),P(-18,-34),P(-27,-30),P(-38,-22),P(-54,-22),P(-61,-31)],MID,None)
@@ -426,9 +354,9 @@ def draw_hedge(d,q):
         else:
             d.line([P(x-5,y),P(x+5,y)],GOLD_D,1.9)
         # Leafy brow comes down on the inner corner as the swipe approaches.
-        d.curve([P(x-rx+1,y-ry-2+5*mood),P(x-5,y-ry-7),P(x+5,y-ry-7+6*mood),P(x+rx-1,y-ry-1+4*mood)],DEEP,4)
-        d.curve([P(x-rx+3,y-ry-3+5*mood),P(x-5,y-ry-7),P(x+3,y-ry-6+5*mood),P(x+rx-3,y-ry-2+4*mood)],LIGHT,1.1)
-    d.curve([P(8,-14),P(10,-19),P(12,-19),P(14,-14)],GOLD_D,2.1)
+        stroke(d, [P(x-rx+1,y-ry-2+5*mood),P(x-5,y-ry-7),P(x+5,y-ry-7+6*mood),P(x+rx-1,y-ry-1+4*mood)],DEEP,4)
+        stroke(d, [P(x-rx+3,y-ry-3+5*mood),P(x-5,y-ry-7),P(x+3,y-ry-6+5*mood),P(x+rx-3,y-ry-2+4*mood)],LIGHT,1.1)
+    stroke(d, [P(8,-14),P(10,-19),P(12,-19),P(14,-14)],GOLD_D,2.1)
     d.line([P(-18,-12),P(-35,-18)],GOLD_D,2)
     d.line([P(37,-11),P(48,-16)],GOLD_D,2)
     # Slight crooked grin in a recess, not a face pasted on the plant.
@@ -436,21 +364,21 @@ def draw_hedge(d,q):
         d.oval(P(18,15),10,6,MOUTH,INK,1.4,angle=q.tilt)
     elif mood>.48:
         # Clenched, crooked mouth, with the corners drawn down for the attack.
-        d.shape([P(-2,15),P(5,5),P(23,5),P(35,12),P(35,18),P(33,23),P(29,24),
+        shape(d, [P(-2,15),P(5,5),P(23,5),P(35,12),P(35,18),P(33,23),P(29,24),
                  P(20,18),P(9,19),P(2,24),P(-2,22),P(-4,17),P(-2,15)],MOUTH,INK,1.5)
-        d.shape([P(2,15),P(8,9),P(23,9),P(31,14),P(28,17),P(13,15),P(6,18),
+        shape(d, [P(2,15),P(8,9),P(23,9),P(31,14),P(28,17),P(13,15),P(6,18),
                  P(4,19),P(2,17),P(2,15)],CREAM,None)
         for x in (10,19,26):
             d.line([P(x,11),P(x,16)],GOLD_D,.85)
     else:
         gape=3+7*mood
-        d.shape([P(-5,12),P(3,9),P(16,16),P(35,7-3*mood),P(36,12+gape),P(24,24+gape*.12),P(12,22),
+        shape(d, [P(-5,12),P(3,9),P(16,16),P(35,7-3*mood),P(36,12+gape),P(24,24+gape*.12),P(12,22),
                  P(4,21),P(-2,17),P(-5,12)],MOUTH,INK,1.6)
-        d.shape([P(-1,12),P(8,12),P(20,15),P(32,9-2*mood),P(29,17),P(12,19),P(5,16),
+        shape(d, [P(-1,12),P(8,12),P(20,15),P(32,9-2*mood),P(29,17),P(12,19),P(5,16),
                  P(2,15),P(0,13),P(-1,12)],CREAM,None)
         for x in (9,17,25):
             d.line([P(x,13),P(x,17)],GOLD_D,.85)
-    d.curve([P(-6,27),P(1,31),P(12,32),P(18,29)],LIGHT,1.3)
+    stroke(d, [P(-6,27),P(1,31),P(12,32),P(18,29)],LIGHT,1.3)
 
 
 def debris(d,q):
@@ -473,14 +401,16 @@ def debris(d,q):
 
 
 def _render_frame(anim,i,n):
-    q=pose(anim,i,n);d=Canvas()
+    q=pose(anim,i,n);d=Canvas(FRAME_SIZE, SUPER)
     draw_root(d,q,True)
     branch(d,q,True)
     draw_root(d,q,False)
     draw_hedge(d,q)
     branch(d,q,False)
     debris(d,q)
-    return d.finish(q.fade)
+    if q.fade < 1.0:
+        d.image.putalpha(d.image.getchannel("A").point(lambda alpha: round(alpha * q.fade)))
+    return d.finish()
 
 
 def _body_metrics(fw,fh):

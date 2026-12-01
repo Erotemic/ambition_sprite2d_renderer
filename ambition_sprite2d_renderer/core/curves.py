@@ -24,3 +24,11 @@ def bezier(
         t = i / n
         points.append(tuple(_cubic(a, b, c, d, t) for a, b, c, d in axes))
     return points
+
+
+def bezier_path(points: Sequence[Sequence[float]], samples: int = 14) -> list[Sequence[float]]:
+    """Sample consecutive cubic segments. Include their shared points once."""
+    path = [points[0]]
+    for index in range(1, len(points), 3):
+        path.extend(bezier(path[-1], *points[index:index + 3], n=samples)[1:])
+    return path

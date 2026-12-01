@@ -10,7 +10,11 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from PIL import Image, ImageDraw
+from ...authoring.common_draw import Canvas, align_opaque_bottom
+from ...authoring.rig import (
+    add, frame_phase, lerp_tuple as mix, mul, norm, perp, rotate_point as rot,
+    smooth_track as track, smoothstep as smooth, sub, unit,
+)
 
 TARGET_NAME = 'moving_goalposts'
 FRAME_SIZE = (360, 254)
@@ -47,46 +51,6 @@ GOLD='#dbad5b'; GOLD_D='#96683c'; RUBBER='#374550'; LIGHT='#e0f3ee'; SCREEN='#23
 NET_D=(47,75,84,175); NET_L=(194,222,219,190)
 
 
-def clamp(t): return max(0., min(1., t))
-def smooth(t):
-    t=clamp(t); return t*t*(3-2*t)
-def lerp(a,b,t): return a+(b-a)*t
-def mix(a,b,t): return tuple(lerp(x,y,t) for x,y in zip(a,b))
-def add(a,b): return a[0]+b[0],a[1]+b[1]
-def sub(a,b): return a[0]-b[0],a[1]-b[1]
-def mul(a,k): return a[0]*k,a[1]*k
-def norm(a): return math.hypot(*a)
-def unit(a): return mul(a,1/max(1e-9,norm(a)))
-def perp(a): return -a[1],a[0]
-def rot(p,a):
-    t=math.radians(a); c,s=math.cos(t),math.sin(t)
-    return c*p[0]-s*p[1],s*p[0]+c*p[1]
-def track(t,keys):
-    if t<=keys[0][0]: return keys[0][1]
-    for (a,x),(b,y) in zip(keys,keys[1:]):
-        if t<=b: return lerp(x,y,smooth((t-a)/(b-a)))
-    return keys[-1][1]
-
-
-class Canvas:
-    def __init__(self):
-        self.image=Image.new('RGBA',tuple(v*SUPER for v in FRAME_SIZE)); self.d=ImageDraw.Draw(self.image)
-    def line(self,p,c=INK,w=1.4,closed=False):
-        q=[(x*SUPER,y*SUPER) for x,y in p]
-        if closed:q.append(q[0])
-        self.d.line(q,fill=c,width=max(1,round(w*SUPER)),joint='curve')
-        if not closed:
-            r=w*SUPER/2
-            for x,y in (q[0],q[-1]): self.d.ellipse((x-r,y-r,x+r,y+r),fill=c)
-    def poly(self,p,c,edge=INK,w=1.8):
-        self.d.polygon([(x*SUPER,y*SUPER) for x,y in p],fill=c)
-        if edge:self.line(p,edge,w,True)
-    def oval(self,c,rx,ry,fill,edge=INK,w=1.5,angle=0):
-        p=[add(c,rot((rx*math.cos(t),ry*math.sin(t)),angle)) for t in (math.tau*i/36 for i in range(36))]
-        self.poly(p,fill,edge,w)
-    def finish(self): return self.image.resize(FRAME_SIZE,Image.Resampling.LANCZOS)
-
-
 @dataclass(frozen=True)
 class Pose:
     x: float; width: float; height_l: float; height_r: float
@@ -96,7 +60,7 @@ class Pose:
 
 
 def pose(anim,i,n):
-    t=i/(n if anim in LOOPS else max(1,n-1)); p=math.tau*t
+    t=frame_phase(i,n,anim in LOOPS); p=math.tau*t
     x=0.; width=102.; hl=130.; hr=140.; lean=0.; drop=0.; stride=0.
     mood=.13; blink=max(0.,math.cos(p-4.4))**65; dead=collapse=recoil=0.
     if anim=='idle':
@@ -229,7 +193,7 @@ def face(d,a,b,q):
 
 
 def _render_frame(anim,i,n):
-    q=pose(anim,i,n); d=Canvas()
+    q=pose(anim,i,n); d=Canvas(FRAME_SIZE, SUPER, oval_samples=36)
     # Work in a grounded local frame. Net, posts and face share the same pose.
     def P(x,y):return add((CX+q.x,GROUND),rot((x,y),q.collapse))
     wl=-51.+(102.-q.width)*.25; wr=wl+q.width
@@ -279,11 +243,7 @@ def _render_frame(anim,i,n):
     face(d,tl,tr,q)
     # Dead body rests on its lowest visible edge; do not bake a ground shadow.
     out=d.finish()
-    if q.dead>0:
-        bb=out.getchannel('A').point(lambda a:255 if a>=32 else 0).getbbox()
-        if bb:
-            shift=int(GROUND+1-bb[3]); moved=Image.new('RGBA',FRAME_SIZE); moved.paste(out,(0,shift));out=moved
-    return out
+    return align_opaque_bottom(out, GROUND) if q.dead > 0.0 else out
 
 
 def _body_metrics(fw,fh):

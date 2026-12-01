@@ -13,7 +13,7 @@ import math
 from pathlib import Path
 import sys
 
-from ...authoring.common_draw import draw_curve as curve
+from ...authoring.common_draw import draw_curve as curve, stroke_curve
 from ...authoring.part_flipbook import publish_rig_flipbook, keep_distinct
 from ...authoring.part_scene import PartScene
 from ...authoring.rig import (
@@ -123,12 +123,6 @@ class Paint:
 
 def shape(c,points,fill,edge=INK,w=2.):
     curve(c,points,fill,edge,w)
-
-
-def stroke(c,points,col,w=1.3):
-    path=[points[0]]
-    for j in range(1,len(points),3):path.extend(bezier(path[-1],*points[j:j+3],n=14)[1:])
-    c.line(path,col,w)
 
 
 def tail_path(p,view):
@@ -321,7 +315,7 @@ def crest(c,small=False):
         (-41,26),(-46,29),(-50,31),(-31,26),(-18,30),(-11,31),
         (-6,21),(-2,9),(0,5)],EMBER,None)
     for x,y in ((-52,-28),(-63,9),(-57,35)):
-        stroke(c,[P(0,6),P(x*.30,y*.35),P(x*.72,y*.88),P(x,y)],RED_D,2.)
+        stroke_curve(c,[P(0,6),P(x*.30,y*.35),P(x*.72,y*.88),P(x,y)],RED_D,2.)
     c.line([P(-44,-20),P(-31,-12),P(-25,-4)],EMBER_L,1.8)
     c.line([P(-51,9),P(-38,12),P(-29,18)],EMBER_L,1.7)
     c.line([P(-45,28),P(-30,27),P(-23,31)],EMBER_L,1.5)
