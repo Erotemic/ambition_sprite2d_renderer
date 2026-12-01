@@ -34,6 +34,10 @@ Both Marshal Gallus looks publish the quickdraw as shared arm and
 equipment tracks. The revolver changes mount from holster to hand.
 Mary-O's Cosmic form uses the same hybrid publication entry point.
 
+Anne Druid's record and Marie Curry's toss take their launch point
+from the release pose. The equipment path uses its own phase after
+launch.
+
 The first consolidation checked Cactus Cat, Snake Eyes, Card Shark,
 Lampy Rider, Cuckoo Clock, and Wanda. The six before/after publications
 match all 139 members, including actor metadata, review art, parts, and
@@ -528,6 +532,20 @@ The common hybrid publisher replaces the separate Cosmic form
 export. All 63 existing files across the two Gallus looks and the
 Cosmic form match. The 16 new files are the Gallus part atlases
 and tables. All three bundles pass the deep check and reuse.
+The 64 maintained images and reference records match.
+
+Anne's Voyager record stays on the hand through the release key.
+Its flight starts at that grip and retains the authored path.
+The wake follows the record. The direct preview can set the record
+phase while it holds the body pose. Marie's toss uses the same
+launch method. Across 175 poses the Rust and offline players agree.
+The largest Voyager errors are 0.195 pixels at the grip, 0.154 on
+the flight path, and 0.138 at the wake.
+
+Seven of 470 direct frames change. The changes are in Voyager and
+toss. Both characters keep their draw counts. Nine of 66 bundle
+members change, all in the part tables or atlases. Data Lovelace's
+bundle matches. All three bundles pass the deep check and reuse.
 The 64 maintained images and reference records match.
 
 Use the existing `DrawRecorder`, `PillowPartDraw`, `shape_rig`, SVG parts and
@@ -1287,9 +1305,9 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    Neither adds draws. Anne Druid's staff keeps its track when it
    changes mount. Its grip and floor checks pass. Both Marshal
    Gallus looks keep their own timing and the revolver's track.
-   Check Anne Druid's Voyager record release. Exit when the hand
-   supplies the held placement and the record keeps its authored
-   flight after release, with its effects on the same clock.
+   Anne's Voyager record and Marie's toss start from the release
+   pose. Voyager keeps its track through the release and the wake
+   follows the record's flight.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.
@@ -1301,11 +1319,19 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    runs with its documented dependencies. The comparison tool reads
    part and baked products and compares single PNGs in their canvas
    coordinates. The two admiral looks pass the single-pose review.
+   Anne Druid's side-view preview imports NumPy and the round
+   generator. Check the historical cast's side and round entry
+   points. Exit when two side-view previews render without the
+   round modules and both sets of poses match their references.
 5. **Performance.** Name the affected target and cost from a profile.
    Set the target time, memory budget, or work count before changing
    code. Exit when an equivalent production build meets it, or a repeat
    measurement shows the remaining benefit is within variation.
-   Record the result and return to authoring work.
+   Record the result and return to authoring work. The quality
+   builder and checker now use one package inventory when an
+   import path lists the same package twice. Both checks accept the
+   published Data Lovelace tiers. A version change still makes the
+   receipt stale.
 
 Success is a renderer that is fast enough to iterate on, simple enough to read,
 and cheap enough to retain important older looks: **one implementation of the

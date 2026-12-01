@@ -147,15 +147,25 @@ def source_files(*, root: Path | None = None, include_library: bool = True) -> d
     return files
 
 
+def _canonical_toolchain(chain: dict) -> dict:
+    if "packages" not in chain:
+        return chain
+    # An import path can list the same package more than once.
+    versions = sorted({tuple(entry) for entry in chain["packages"]})
+    return {**chain, "packages": [list(entry) for entry in versions]}
+
+
 def toolchain() -> dict:
     fonts = {}
     for directory in (Path("/usr/share/fonts"), Path("/usr/local/share/fonts"), Path.home() / ".fonts"):
         for path in directory.rglob("*") if directory.is_dir() else []:
             if path.is_file():
                 fonts[str(path)] = digest(path)
-    return {"python": platform.python_version(), "machine": platform.machine(),
-            "packages": sorted([d.metadata["Name"], d.version] for d in importlib.metadata.distributions()),
-            "fonts": fonts}
+    return _canonical_toolchain({
+        "python": platform.python_version(), "machine": platform.machine(),
+        "packages": [[d.metadata["Name"], d.version] for d in importlib.metadata.distributions()],
+        "fonts": fonts,
+    })
 
 
 #: An input that at most this many accepted bundles read is specific to them.
@@ -210,7 +220,8 @@ def recipe_state(recipe: dict | None, files: dict[str, Path], chain: dict, hashe
     if recipe is None:
         return "unknown", [{"code": "unknown-inputs", "scope": "direct"}]
     changed = []
-    if recipe["toolchain"] != chain:
+    recorded = recipe["toolchain"]
+    if recorded != chain and _canonical_toolchain(recorded) != _canonical_toolchain(chain):
         changed.append({"code": "changed-toolchain", "scope": "shared"})
         if first_change:
             return "stale", changed

@@ -113,6 +113,16 @@ def test_first_change_does_not_hash_obviously_stale_inputs(tmp_path):
     assert [r["code"] for r in reasons] == ["changed-toolchain", "changed-input"]
 
 
+def test_repeated_package_metadata_does_not_make_a_receipt_stale():
+    package = ["ambition-sprite2d-renderer", "0.3.0"]
+    chain = {"python": "3.12", "packages": [package]}
+    record = recipe({**chain, "packages": [package, package]})
+    assert publication.recipe_state(record, {}, chain) == ("current", [])
+    changed = {**chain, "packages": [["ambition-sprite2d-renderer", "0.4.0"]]}
+    state, reasons = publication.recipe_state(record, {}, changed)
+    assert state == "stale" and [reason["code"] for reason in reasons] == ["changed-toolchain"]
+
+
 def test_source_snapshot_hashes_the_copied_bytes(tmp_path):
     source = tmp_path / "source"
     source.write_bytes(b"source bytes")
