@@ -394,11 +394,12 @@ def _hand(mode: str, near: bool):
     skin = SKIN if near else SKIN_SHADE
     spec, pose, cam = _hand_view(mode, near, (0.0, 0.0), 1.0)
     at = lambda p3: K.at(*cam.project(p3))  # noqa: E731
-    dgs = HG.digits(spec, pose)
-    order = HG.paint_order(spec, pose, cam)
+    geometry = HG.HandGeometry(spec, pose)
+    dgs = geometry.digits
+    order = geometry.paint_order(cam)
     back = not cam.palm_faces_us()
     face = HG.model.palm_face(spec, not back)
-    web = HG.model.thumb_web(spec, pose)
+    web = geometry.thumb_web()
     claws_out, reach = _hand_claws(mode)
     rim = 0.45 * HAND
 

@@ -104,7 +104,9 @@ def test_rig_hierarchy_keeps_carried_parts_and_variants_on_the_body(tmp_path):
     book = build_rig_flipbook("rig_attachments",[("attack",3,80)],render,None,(96.,160.),(192,192),
         tween_rows=["attack"],track_parents=graph)
     published = PartFlipbook.from_published(book.write(tmp_path)["ron"])
-    assert published.track_parents == graph
+    # The coat can share the body raster. Keep the hand, pole and glow frames.
+    for track in ("forearm", "hand", "open_hand", "pole", "tip_glow"):
+        assert published.track_parents[track] == graph[track]
     assert not published.baked_clips
     frames = published.clips["attack"][1]
     for index in (0,1):

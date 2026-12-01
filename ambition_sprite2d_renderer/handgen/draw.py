@@ -26,8 +26,8 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from ..core.draw import blending_draw
-from .model import FINGER_NAMES, Camera, Digit, HandPose, HandSpec, Point, digits, face_depth, forearm, knuckle_edge, landmarks, local, palm_face, thumb_web
+from ..core.draw import blending_draw, paint_blurred_overlay
+from .model import FINGER_NAMES, Camera, Digit, HandGeometry, HandPose, HandSpec, Point, face_depth, forearm, knuckle_edge, local, palm_face
 
 RGBA = Tuple[int, int, int, int]
 
@@ -131,24 +131,7 @@ class _Painter:
         self.disk(d, b, rb, fill)
 
     def glow(self, fn: Callable, blur: float) -> None:
-        g = Image.new("RGBA", self.layer.size, (0, 0, 0, 0))
-        fn(blending_draw(g))
-        bbox = g.getbbox()
-        if bbox is None:
-            return
-        # Individual bones occupy a tiny fraction of a sprite frame. Blur
-        # only the painted region, with enough margin for the Gaussian tail;
-        # the old full-frame blur was repeated for every phalanx.
-        radius = blur * self.ss
-        pad = max(2, math.ceil(4 * radius))
-        x0 = max(0, bbox[0] - pad)
-        y0 = max(0, bbox[1] - pad)
-        x1 = min(self.layer.width, bbox[2] + pad)
-        y1 = min(self.layer.height, bbox[3] + pad)
-        # Premultiplied blur fades in the glow's colour, not black.
-        piece = g.crop((x0, y0, x1, y1)).convert("RGBa")
-        piece = piece.filter(ImageFilter.GaussianBlur(radius)).convert("RGBA")
-        self.layer.alpha_composite(piece, (x0, y0))
+        paint_blurred_overlay(self.layer, fn, blur, scale=self.ss)
 
 
 @dataclass
@@ -166,9 +149,9 @@ class _DigitView:
     palm_drawn: bool = False
 
     @classmethod
-    def of(cls, cam: Camera, digit: Digit, tip_fade: float) -> "_DigitView":
+    def of(cls, cam: Camera, digit: Digit, pts: List[Point], tip_fade: float) -> "_DigitView":
         n = len(digit.joints) - 1
-        return cls(digit, [cam.project(j) for j in digit.joints], [cam.faces_us(p) for p in digit.pads], [w * cam.scale for w in digit.widths], max(0.0, n * (1.0 - tip_fade)))
+        return cls(digit, pts, [cam.faces_us(p) for p in digit.pads], [w * cam.scale for w in digit.widths], max(0.0, n * (1.0 - tip_fade)))
 
     def radius(self, j: int) -> float:
         """The digit's radius at joint ``j`` (shared by the phalanges either
@@ -325,9 +308,10 @@ def _draw_joint(pt: _Painter, cam: Camera, dv: _DigitView, j: int, style: HandSt
             d.line([pt.s((c[0] - uy * half * 0.5, c[1] + ux * half * 0.5)), pt.s((c[0] + uy * half * 0.5, c[1] - ux * half * 0.5))], fill=_a(style.seam, 0.35 * fade), width=lw)
 
 
-def _draw_palm(pt: _Painter, spec: HandSpec, pose: HandPose, cam: Camera, style: HandStyle, glow: float, fade: float) -> None:
+def _draw_palm(pt: _Painter, hand: HandGeometry, cam: Camera, style: HandStyle, glow: float, fade: float) -> None:
     """The PALM and the thumb's web, one piece of flesh; shaded toward the
     heel; its pads and lines from the front, its tendons from the back."""
+    spec, pose = hand.spec, hand.pose
     front = cam.palm_faces_us()
     fn = face_depth(spec, cam)
     P = lambda u, v, n=fn: cam.project(local(spec, u, v, n))  # noqa: E731
@@ -335,10 +319,11 @@ def _draw_palm(pt: _Painter, spec: HandSpec, pose: HandPose, cam: Camera, style:
     # The palm is a SLAB: its edge (the hull of both faces) in shade, then
     # the face we see over it, the thumb's web with it; all one flesh.
     near, far = palm_face(spec, front), palm_face(spec, not front)
+    web = hand.thumb_web()
     hull = _hull([cam.project(p) for p in near + far])
     d.polygon([pt.s(p) for p in hull], fill=_a(style.flesh, fade))
     d.polygon([pt.s(p) for p in hull], fill=_a(style.shade, 0.45 * fade))
-    d.polygon([pt.s(cam.project(p)) for p in thumb_web(spec, pose)], fill=_a(style.flesh, fade))
+    d.polygon([pt.s(cam.project(p)) for p in web], fill=_a(style.flesh, fade))
     d.polygon([pt.s(cam.project(p)) for p in near], fill=_a(style.flesh, fade))
     # Its details (shade, pads, lines, tendons, bones) stay ON the face we
     # see and the web: drawn apart, then clipped to them.
@@ -400,7 +385,7 @@ def _draw_palm(pt: _Painter, spec: HandSpec, pose: HandPose, cam: Camera, style:
             pt.draw().line([pt.s(start), pt.s(end)], fill=_a(style.bone, 0.75 * fade * k), width=max(1, int(0.6 * cam.scale * pt.ss)))
     mask = Image.new("L", base.layer.size, 0)
     md = ImageDraw.Draw(mask)
-    for part in (near, thumb_web(spec, pose)):
+    for part in (near, web):
         md.polygon([pt.s(cam.project(p)) for p in part], fill=255)
     detail = np.asarray(pt.layer, np.float32)
     detail[..., 3] *= np.asarray(mask, np.float32) / 255.0
@@ -605,33 +590,22 @@ def _light(img: Image.Image, cam: Camera, style: HandStyle, ss: int) -> Image.Im
 
 
 def paint_order(spec: HandSpec, pose: HandPose, cam: Camera, tip_fade: float = 0.0, held_at: Optional[Sequence[float]] = None) -> List[Tuple[str, int]]:
-    """The DRAW ORDER the model gives, far to near, for any 2D look painted
-    over it: ``(digit, phalanx)`` entries, ``("palm", -1)`` for the palm
-    (with its web), and ``("held", -1)`` for a held thing at ``held_at``.
-
-    Each phalanx is in FRONT of the palm or BEHIND it by which side of the
-    palm's plane it lies on (seen from our side); each group is painted far
-    to near by depth. So from the palm a curl folds over it, from the back
-    it tucks behind it, and in between the two orders cross over smoothly."""
-    side = 1.0 if cam.palm_faces_us() else -1.0
-    front, behind = [], []
-    for name, dg in digits(spec, pose).items():
-        n = len(dg.joints) - 1
-        keep = n * (1.0 - tip_fade)
-        for i in range(n):
-            if i >= keep:
-                continue
-            mid = (dg.joints[i] + dg.joints[i + 1]) / 2
-            (front if mid[2] * side >= -0.25 * spec.palm_depth else behind).append((cam.depth(mid), name, i))
-    if held_at is not None:
-        h = np.asarray(held_at, float)
-        (front if h[2] * side >= -0.25 * spec.palm_depth else behind).append((cam.depth(h), "held", -1))
-    return [(name, i) for _d, name, i in sorted(behind)] + [("palm", -1)] + [(name, i) for _d, name, i in sorted(front)]
+    """Solve the hand and get its draw order in one view."""
+    return HandGeometry(spec, pose).paint_order(cam, tip_fade, held_at)
 
 
 def draw_hand(spec: HandSpec, pose: HandPose, cam: Camera, canvas: Tuple[int, int], style: HandStyle = STYLES["skin"], ss: int = 4,
               glow: float = 0.7, fade: float = 1.0, tip_fade: float = 0.0, between: Optional[Callable[[Image.Image, Dict[str, Point], int], None]] = None,
               held_at: Optional[Sequence[float]] = None, wrist: str = "fade") -> HandDrawing:
+    """Solve and paint the hand in one view. See `paint_hand`."""
+    return paint_hand(HandGeometry(spec, pose), cam, canvas, style, ss, glow=glow, fade=fade,
+                      tip_fade=tip_fade, between=between, held_at=held_at, wrist=wrist)
+
+
+def paint_hand(hand: HandGeometry, cam: Camera, canvas: Tuple[int, int], style: HandStyle = STYLES["skin"], ss: int = 4,
+               *, glow: float = 0.7, fade: float = 1.0, tip_fade: float = 0.0,
+               between: Optional[Callable[[Image.Image, Dict[str, Point], int], None]] = None,
+               held_at: Optional[Sequence[float]] = None, wrist: str = "fade") -> HandDrawing:
     """The hand posed and seen, on a transparent ``canvas`` (frame px) at
     ``ss`` x. ``fade`` fades it all; ``tip_fade`` eats the digits from their
     tips (0..1); ``glow`` drives the spectral style's bones. ``between`` is
@@ -642,13 +616,16 @@ def draw_hand(spec: HandSpec, pose: HandPose, cam: Camera, canvas: Tuple[int, in
     back it goes behind the hand). ``wrist``: "fade" (a stub of forearm that
     dissolves), "cut" (the stub, ending square), "none" (the hand ends at
     its heel: for a caller that draws its own cuff or arm)."""
+    spec, pose = hand.spec, hand.pose
     layer = Image.new("RGBA", (canvas[0] * ss, canvas[1] * ss), (0, 0, 0, 0))
     pt = _Painter(layer, ss)
-    marks = landmarks(spec, pose, cam)
-    views = {name: _DigitView.of(cam, dg, tip_fade) for name, dg in digits(spec, pose).items()}
-    # The DRAW ORDER is the model's (``paint_order``).
+    marks = hand.landmarks(cam)
+    views = {
+        name: _DigitView.of(cam, digit, [marks[f"{name}_{i}"] for i in range(len(digit.joints))], tip_fade)
+        for name, digit in hand.digits.items()
+    }
     back_of_hand = not cam.palm_faces_us()
-    order = paint_order(spec, pose, cam, tip_fade, held_at if between else None)
+    order = hand.paint_order(cam, tip_fade, held_at if between else None)
     palm_at = order.index(("palm", -1))
     first_in_front = {name for name, i in order[palm_at:] if i == 0}
     stub = _draw_forearm(pt, spec, pose, cam, style, fade) if wrist != "none" else None
@@ -656,7 +633,7 @@ def draw_hand(spec: HandSpec, pose: HandPose, cam: Camera, canvas: Tuple[int, in
         if name == "held":
             between(layer, marks, ss)
         elif name == "palm":
-            _draw_palm(pt, spec, pose, cam, style, glow, fade)
+            _draw_palm(pt, hand, cam, style, glow, fade)
             for f in FINGER_NAMES:
                 views[f].palm_drawn = True
             if back_of_hand:

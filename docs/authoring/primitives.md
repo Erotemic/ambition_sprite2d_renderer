@@ -62,6 +62,12 @@ Apply the clip's body and root changes before `FlightFeet.tuck` or
 frame. Use `tell_shiver` and `tell_wings` for the short wing motion in
 the `notice` and `windup` rows. Use `eye_at` for discrete eye states.
 
+Use `handgen.HandGeometry` when the hand and an attachment need the
+same joints. Pass the geometry to `handgen.paint_hand`. Read its grip
+in hand space, or read the projected joints from the drawing. Use
+`layers` with the camera depth function for custom ordered paint. Use
+`draw_hand` to solve and paint a hand when one view needs the joints.
+
 Use `authoring.rig.lerp` for scalar interpolation. It accepts weights
 outside zero to one. Use `lerp_point` for two screen coordinates and
 `lerp_tuple` for other tuples.

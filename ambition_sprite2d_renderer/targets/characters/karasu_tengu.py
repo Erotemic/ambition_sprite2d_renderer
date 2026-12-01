@@ -274,14 +274,18 @@ def arm(c,label,shoulder,goal,near,physical,weapon,view,angle,grip,reflected,des
     pose=HG.HandPose((.86,.88,.90,.94),.82) if grip else HG.HandPose((.28,.35,.42,.46),.32,spread=.15)
     cam=HG.Camera((0.,0.),0,roll,scale=.26)
     hand = c.bind(label+'_hand', wrist, degrees=hand_angle, parent=label+'_forearm')
+    geometry = None
     if weapon:
-        offset = HG.landmarks(spec,pose,cam)['grip']
+        geometry = HG.HandGeometry(spec, pose)
+        offset = cam.project(geometry.grip())
         name = label+('_fan' if design.master else '_sword')
         design.weapon(c, c.attach(name, hand.name, offset=offset, degrees=-90.))
     with c.part(hand.name, hand.at, key=(physical,roll,grip,reflected)):
         if not c.cached:
-            drawing=HG.draw_hand(spec,pose,HG.Camera(c.center,0,roll,scale=.26),
-                                 c.local_size,design.hand_style,c.s,wrist='none')
+            if geometry is None:
+                geometry = HG.HandGeometry(spec, pose)
+            drawing = HG.paint_hand(geometry, HG.Camera(c.center,0,roll,scale=.26),
+                                    c.local_size, design.hand_style, c.s, wrist='none')
             c.local.image.alpha_composite(drawing.image)
 
 

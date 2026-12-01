@@ -127,13 +127,7 @@ def _hand_pose(pose: Pose) -> HG.HandPose:
     return HG.HandPose(pose.curls, pose.thumb, thumb_cross=pose.thumb_cross)
 
 
-def _marks(pose: Pose):
-    """The hand's landmarks (joints ``<finger>_<i>``, ``_tip``, ``grip``)."""
-    return HG.landmarks(SPEC, _hand_pose(pose), _camera(pose))
-
-
-def _mid_tips(pose: Pose) -> Point:
-    marks = _marks(pose)
+def _mid_tips(marks: dict[str, Point]) -> Point:
     tips = [marks[f"{name}_2"] for name in HG.FINGER_NAMES]
     return (sum(p[0] for p in tips) / 4, sum(p[1] for p in tips) / 4)
 
@@ -186,12 +180,12 @@ def draw_cuff(layer: Image.Image, pose: Pose, phase: float) -> None:
     dr.ellipse((*_s((link[0] - 0.7, link[1] - 0.7)), *_s((link[0] + 0.7, link[1] + 0.7))), fill=_a(WHITE, pose.fade))
 
 
-def draw_die_glimpse(layer: Image.Image, pose: Pose, phase: float) -> None:
+def draw_die_glimpse(layer: Image.Image, pose: Pose, phase: float, marks: dict[str, Point]) -> None:
     """The DIE GLIMPSE: a glowing violet die caught in its cupped fingers,
     rattling as it shakes (the Quantum Die it will throw)."""
     if pose.die <= 0:
         return
-    m = _mid_tips(pose)
+    m = _mid_tips(marks)
     c = (m[0] - 4, m[1] + 6)
     # A tumbling miniature of the Quantum Die itself (its own drawing).
     from .quantum_die import _rotation, draw_cube
@@ -200,13 +194,13 @@ def draw_die_glimpse(layer: Image.Image, pose: Pose, phase: float) -> None:
     draw_cube(layer, c, _rotation(phase * 1.7, -0.5 + 0.3 * math.sin(phase * 2), phase * 0.9), 5.6, pose.die, 1.0)
 
 
-def draw_release(layer: Image.Image, pose: Pose) -> None:
+def draw_release(layer: Image.Image, pose: Pose, marks: dict[str, Point]) -> None:
     """The RELEASE: a sparkle where the die leaves the fingertips, streaks
     flung forward."""
     if pose.release < 0:
         return
     u = pose.release
-    tip = _marks(pose)["middle_tip"]
+    tip = marks["middle_tip"]
     fade = 1.0 - u
 
     def spark(g):
@@ -221,19 +215,17 @@ def draw_release(layer: Image.Image, pose: Pose) -> None:
     spark(blending_draw(layer))
 
 
-def draw_ring(layer: Image.Image, pose: Pose) -> None:
+def draw_ring(layer: Image.Image, pose: Pose, geometry: HG.HandGeometry, palm_front: bool, marks: dict[str, Point]) -> None:
     """A brass SIGNET RING on the ring finger's first bone, a die pip of a
     violet gem set in it."""
     if pose.tip_fade > 0.6:
         return
     # Only while its phalanx is on our side of the palm (from the back, a
     # fist tucks it away).
-    ring = HG.digits(SPEC, _hand_pose(pose))["ring"]
+    ring = geometry.digits["ring"]
     mid = (ring.joints[0] + ring.joints[1]) / 2
-    side = 1.0 if _camera(pose).palm_faces_us() else -1.0
-    if mid[2] * side < -0.25 * SPEC.palm_depth:
+    if not geometry.in_front_of_palm(mid, palm_front):
         return
-    marks = _marks(pose)
     a, b = marks["ring_0"], marks["ring_1"]
     m = (a[0] + (b[0] - a[0]) * 0.55, a[1] + (b[1] - a[1]) * 0.55)
     dx, dy = b[0] - a[0], b[1] - a[1]
@@ -244,7 +236,7 @@ def draw_ring(layer: Image.Image, pose: Pose) -> None:
     d = blending_draw(layer)
     d.line([_s((m[0] - px, m[1] - py)), _s((m[0] + px, m[1] + py))], fill=_a(OUTLINE, pose.fade), width=int(2.6 * SUPER))
     d.line([_s((m[0] - px, m[1] - py)), _s((m[0] + px, m[1] + py))], fill=_a(BRASS, pose.fade), width=int(1.6 * SUPER))
-    if _camera(pose).palm_faces_us():
+    if palm_front:
         return  # the signet's face is on the back of the finger
     gem = (m[0] - px * 0.9, m[1] - py * 0.9)
     _glow(layer, lambda g: g.ellipse((*_s((gem[0] - 2, gem[1] - 2)), *_s((gem[0] + 2, gem[1] + 2))), fill=_a(VIOLET, 0.9 * pose.fade)), 0.8)
@@ -252,12 +244,12 @@ def draw_ring(layer: Image.Image, pose: Pose) -> None:
     d.ellipse((*_s((gem[0] - 1.1, gem[1] - 1.1)), *_s((gem[0] + 1.1, gem[1] + 1.1))), fill=_a(VIOLET, pose.fade), outline=_a(OUTLINE, pose.fade))
 
 
-def draw_shake_arcs(layer: Image.Image, pose: Pose) -> None:
+def draw_shake_arcs(layer: Image.Image, pose: Pose, marks: dict[str, Point]) -> None:
     """SHAKE ARCS: quick curved lines either side of the cupped hand while it
     rattles the die."""
     if pose.die <= 0:
         return
-    c = _mid_tips(pose)
+    c = _mid_tips(marks)
 
     def arcs(g):
         for sx, a0, a1 in ((-1, 120, 240), (1, -60, 60)):
@@ -278,12 +270,14 @@ def draw_hand(pose: Pose, phase: float) -> Image.Image:
     draw_cuff(img, pose, phase)
     # The hand, from the generator: the die glimpse held over the palm,
     # under the fingers that cup it.
-    hand = HG.draw_hand(SPEC, _hand_pose(pose), _camera(pose), FRAME_SIZE, STYLE, SUPER, glow=pose.glow, fade=pose.fade, tip_fade=pose.tip_fade,
-                        between=lambda layer, _marks, _ss: draw_die_glimpse(layer, pose, phase), wrist="none")
+    geometry = HG.HandGeometry(SPEC, _hand_pose(pose))
+    camera = _camera(pose)
+    hand = HG.paint_hand(geometry, camera, FRAME_SIZE, STYLE, SUPER, glow=pose.glow, fade=pose.fade, tip_fade=pose.tip_fade,
+                         between=lambda layer, marks, _ss: draw_die_glimpse(layer, pose, phase, marks), wrist="none")
     img.alpha_composite(hand.image)
-    draw_ring(img, pose)
-    draw_shake_arcs(img, pose)
-    draw_release(img, pose)
+    draw_ring(img, pose, geometry, camera.palm_faces_us(), hand.landmarks)
+    draw_shake_arcs(img, pose, hand.landmarks)
+    draw_release(img, pose, hand.landmarks)
     rng = np.random.default_rng(6)
     d = blending_draw(img)
     for _ in range(9):

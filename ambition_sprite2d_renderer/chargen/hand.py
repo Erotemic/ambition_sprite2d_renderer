@@ -28,7 +28,7 @@ import math
 from typing import List, Optional, Sequence
 from dataclasses import dataclass
 
-from ..handgen.model import HandPose, SPECS, digits, knuckle_edge, palm_face, thumb_web
+from ..handgen.model import HandGeometry, HandPose, SPECS, knuckle_edge, palm_face
 from ..handgen.poses import POSES
 from .drawkit import Ctx
 from .geometry import Point, Vec3, add3, capsule, hull, lerp, norm3, scale3, smoothstep, sub3
@@ -315,18 +315,9 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
         return ctx.view.depth(world(p))
 
     palm_front = depth((0.0, 0.0, 1.0)) - depth((0.0, 0.0, 0.0)) > 0.0
-    ds = digits(spec, pose)
-    # The draw order (``handgen.draw.paint_order``): a phalanx on our side
-    # of the palm's plane is in front of it, the rest behind; each group far
-    # to near.
-    sgn = 1.0 if palm_front else -1.0
-    front, behind = [], []
-    for name, dg in ds.items():
-        for i in range(len(dg.joints) - 1):
-            m = (dg.joints[i] + dg.joints[i + 1]) / 2
-            (front if m[2] * sgn >= -0.25 * spec.palm_depth else behind).append((depth(m), name, i))
-    behind.sort()
-    front.sort()
+    geometry = HandGeometry(spec, pose)
+    ds = geometry.digits
+    behind, front = geometry.layers(palm_front, depth)
 
     def phalanx(name: str, i: int) -> List[Point]:
         dg = ds[name]
@@ -347,12 +338,12 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
     if turn_to is not None:
         fit, palm, heel, palm_radius = fit_grasp_palm(ctx, side, palm, gp)
         palm_axis = fit.axis
-        web = fit.path([raw_project(p) for p in thumb_web(spec, pose)])
+        web = fit.path([raw_project(p) for p in geometry.thumb_web()])
     else:
         cut = Pl((spec.palm_length * .24, 0., 0.))
         palm_axis = _unit2(_sub2(Pl((spec.palm_length, 0., 0.)), cut))
         palm, heel, palm_radius = _open_palm(palm, cut, palm_axis)
-        web = [Pl(p) for p in thumb_web(spec, pose)]
+        web = [Pl(p) for p in geometry.thumb_web()]
     bridge = wrist_bridge(ctx, side, heel, palm_axis, palm_radius, gloved=gloved)
     stub = bridge.polygon
 

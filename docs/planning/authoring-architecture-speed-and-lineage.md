@@ -19,7 +19,7 @@ interfaces below are descriptive, not new APIs to create on sight.
 |---|---|---|
 | Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Heavy Robot, the Runge-Kutta Duo, the Vikings, and both Sanic looks share the planar joint solve. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Loan Shark, Halo and Horns, and Sunk Cost use the shared canvas and scalar keys. Both shark looks share anatomy and cubic paths. Hedge Fund and Naga share cubic stroke sampling. Both Gallus looks, the Supreme Leader and Command Uplink share an outlined pen. Anchoring Bias, Motor Neuron, and Brainstorm share the contour pen, spline sampler, and scalar math. Stereotyping uses the contour pen and shared gait. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. Hermit Crab, Mantis Shrimp, Kappa, and the round cast share its spatial form. The effect painters use a shared color blur and glow layer. | Review drawing helpers by stroke geometry and alpha composition. |
 | Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark, Lampy Rider, Cactus Cat, Snake Eyes, Sea Serpent, Siren, Hermit Crab, Naga, and the Train Robber train and robot record their graphs from paint. Roo records his full graph from paint. The other pirate crew and the Kernel Guide record their arm and held-part links. Fia also publishes an attachment graph. Named scene draws keep bindings through ground alignment and collapse. Equine flames get their parents from the painted anatomy. Loan Shark's ledger and Sunk Cost's chest use evaluated part frames in their baked painters. | Check floor contact where leg interpolation changes. Check joint frames when a texture changes orientation between samples. |
-| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. The editor and sprite rigs share scalar key evaluation. Robot v3, Roo, and the Polygon authoring tools share pose-key sampling. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Sea Serpent and Siren share a limb painter and can sample flame and tail motion separately from the body. Fia and Paul Diracula use the same lagged rotation response. Roo uses parent-relative placement for his authored coat sway. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. The round cast shares the evaluated limb poses with its equipment. The SVG Parrot, Owl, Swallows, and Vulture share flight and wing motion for attack tells. | Check other authored actions when equipment attachment and body motion need separate sampling. |
+| Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. The editor and sprite rigs share scalar key evaluation. Robot v3, Roo, and the Polygon authoring tools share pose-key sampling. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Sea Serpent and Siren share a limb painter and can sample flame and tail motion separately from the body. Fia and Paul Diracula use the same lagged rotation response. Roo uses parent-relative placement for his authored coat sway. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. The round cast shares the evaluated limb poses with its equipment. The SVG Parrot, Owl, Swallows, and Vulture share flight and wing motion for attack tells. Hand paint, landmarks and attachments use the same joint solve in the hand generator. Chargen shares its palm-side sort. | Check other authored actions when equipment attachment and body motion need separate sampling. |
 | Direct preview | Registered still requests use the same path as the default portrait and maintained review. Fia and the 285 current townsfolk recipes need one rig view for a cold idle still. Alice v2 prepares only the clip views named by the portrait poses. Studio uses the family sheet recipe for exact Fia and Alice poses. Both Sanic looks skip the gameplay body and attack measurements for a still. The SVG Parrot front-turn still loads only its selected rig. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check other named products when a profile finds unused views or another full preparation step. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
 | Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks share a target and motion. Fia's three forms share a body and keep their catalog identities. Both Gallus looks share the limb model and common choreography. The two Parrot looks share the base row timing. These looks have renderable references. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
@@ -658,6 +658,18 @@ match. All 1,426 sampled poses, 212 direct Parrot frames, 20 regenerated
 rig and SVG files, and 198 published files across nine bundles match.
 The nine bundles pass the deep check and are reused.
 
+`HandGeometry` evaluates the digits once in hand space. Hand paint and
+landmarks share the projected joints. Dealer's Hand uses them for the
+signet, die and release effects. The tengu place the sword and fan from
+the evaluated grip. Chargen and Wolfenstein use the shared palm-side
+sort with their own camera depth and paint. All 39 Dealer's Hand
+frames match, along with 20 Wolfenstein hand rasters and their pivots.
+Dealer's Hand uses 39 digit solves, down from 193. All 624 tengu
+equipment samples match across both facings.
+All 166 files in the nine hand and glow review bundles match. The
+bundles pass the deep check and reuse. All 64 maintained stills and
+reference records match.
+
 ### 2.4 Multiview and secondary motion
 
 A part can have independently drawn views with corresponding local anchors;
@@ -953,6 +965,20 @@ pixels for both. If the trial passes, check forced Gram Reaper
 publication. Require at least a 10% median time reduction and exact tier
 and bundle output before keeping the change.
 
+**Bounded glow result, 2026-12-01.** `paint_blurred_overlay` filters the
+painted region and retains the full support of the three box passes.
+The hand painter uses the same path. [Pillow 12.2 box blur source](https://github.com/python-pillow/Pillow/blob/12.2.0/src/libImaging/BoxBlur.c)
+
+Three unprofiled runs on Python 3.12 and Pillow 12.2 at medium quality
+gave median direct times of 44.76 to 26.49 s for Gram Reaper and 2.51
+to 2.32 s for Dealer's Hand. All 30 frames match. Gram Reaper's direct
+blur samples went from 1,047 million raster pixels to 28 million.
+Three forced single-worker builds gave a median of 237.63 to 140.07 s
+for Gram Reaper. Peak process RSS ranged from 236 to 242 MiB. All 18
+Gram Reaper files match across all six builds. Both alpha modes match
+at clipped edges and over transparent color. The trial meets its exit
+criteria.
+
 Extend `scripts/profile_benchmarks.py` (already has quick/representative suites,
 explicit targets, repeat count, isolated reports) rather than starting a second
 profiling tool. Use the unprofiled timing path for speed comparisons and profiles
@@ -1190,8 +1216,9 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    same clock and cubic transform phase. Vera Ruin, both tengu, and
    Tilda keep their named mounts without an extra draw. Check the
    next named attachment when its artwork or parent changes during
-   a continuous action. Exit when it follows its authored path
-   across the change without an extra draw.
+   a continuous action. Marie Curry's ladle changes length during
+   her toss. Check the grip through this change. Exit when it follows
+   its authored path without an extra draw.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

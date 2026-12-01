@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field, replace
-from typing import Dict, List, Sequence, Tuple
+from typing import Callable, Dict, List, Sequence, Tuple
 
 import numpy as np
 
@@ -307,14 +307,6 @@ def face_depth(spec: HandSpec, cam: "Camera") -> float:
     return spec.palm_depth / 2 if cam.palm_faces_us() else -spec.palm_depth / 2
 
 
-def thumb_web(spec: HandSpec, pose: HandPose) -> List[Vec]:
-    """The web of the thumb in hand space: its root, its knuckle, the index
-    knuckle, the wrist (the thumb's mound, from the palm)."""
-    t = thumb(spec, pose)
-    index = _mirror(spec, np.array([spec.palm_length, spec.fingers[0].across, 0.0]))
-    return [t.joints[0], t.joints[1], (t.joints[1] + index) / 2, index, _mirror(spec, np.array([spec.palm_length * 0.3, -spec.palm_half_width, spec.thumb_root[2]]))]
-
-
 def local(spec: HandSpec, u: float, v: float, n: float = 0.0) -> Vec:
     """A hand-space point given in RIGHT-hand terms (mirrored for a left)."""
     return _mirror(spec, np.array([u, v, n], float))
@@ -341,21 +333,74 @@ def forearm(spec: HandSpec, pose: HandPose, ring: int = 16) -> Tuple[List[Vec], 
     return circle(near_c, 1.0), circle(far_c, 1.12), near_c, far_c
 
 
+class HandGeometry:
+    """Solve the hand once in hand space. Use the joints in each view."""
+
+    def __init__(self, spec: HandSpec, pose: HandPose) -> None:
+        self.spec = spec
+        self.pose = pose
+        self.digits = digits(spec, pose)
+
+    def thumb_web(self) -> List[Vec]:
+        spec = self.spec
+        root, knuckle = self.digits["thumb"].joints[:2]
+        index = _mirror(spec, np.array([spec.palm_length, spec.fingers[0].across, 0.0]))
+        heel = _mirror(spec, np.array([spec.palm_length * 0.3, -spec.palm_half_width, spec.thumb_root[2]]))
+        return [root, knuckle, (knuckle + index) / 2, index, heel]
+
+    def grip(self) -> Vec:
+        """Get the center of the grip in hand space."""
+        mids = [self.digits[name].joints[1] for name in FINGER_NAMES]
+        return np.mean(mids, axis=0) + np.array([0.0, 0.0, 5.0])
+
+    def landmarks(self, cam: Camera) -> Dict[str, Point]:
+        """Project the joints, tips, palm, grip and forearm endpoints."""
+        spec = self.spec
+        out = {"wrist": cam.project((0.0, 0.0, 0.0)), "palm": cam.project(local(spec, spec.palm_length * 0.55, 0.0))}
+        for name, digit in self.digits.items():
+            for i, joint in enumerate(digit.joints):
+                out[f"{name}_{i}"] = cam.project(joint)
+            out[f"{name}_tip"] = out[f"{name}_{len(digit.joints) - 1}"]
+        out["grip"] = cam.project(self.grip())
+        out["forearm"] = cam.project(forearm(spec, self.pose, 4)[3])
+        return out
+
+    def in_front_of_palm(self, point: Sequence[float], palm_front: bool) -> bool:
+        """Check which side of the palm contains this hand-space point."""
+        side = 1.0 if palm_front else -1.0
+        return bool(point[2] * side >= -0.25 * self.spec.palm_depth)
+
+    def layers(
+        self,
+        palm_front: bool,
+        depth: Callable[[Sequence[float]], float],
+        *,
+        tip_fade: float = 0.0,
+        held_at: Sequence[float] | None = None,
+    ) -> tuple[list[tuple[float, str, int]], list[tuple[float, str, int]]]:
+        """Get sorted (depth, digit, segment) layers on each side of the palm."""
+        behind, front = [], []
+        for name, digit in self.digits.items():
+            n = len(digit.joints) - 1
+            keep = n * (1.0 - tip_fade)
+            for i in range(n):
+                if i >= keep:
+                    continue
+                mid = (digit.joints[i] + digit.joints[i + 1]) / 2
+                group = front if self.in_front_of_palm(mid, palm_front) else behind
+                group.append((depth(mid), name, i))
+        if held_at is not None:
+            center = np.asarray(held_at, float)
+            group = front if self.in_front_of_palm(center, palm_front) else behind
+            group.append((depth(center), "held", -1))
+        return sorted(behind), sorted(front)
+
+    def paint_order(self, cam: Camera, tip_fade: float = 0.0, held_at: Sequence[float] | None = None) -> list[tuple[str, int]]:
+        """Get the draw order for the digits, palm and held item."""
+        behind, front = self.layers(cam.palm_faces_us(), cam.depth, tip_fade=tip_fade, held_at=held_at)
+        return [(name, i) for _, name, i in behind] + [("palm", -1)] + [(name, i) for _, name, i in front]
+
+
 def landmarks(spec: HandSpec, pose: HandPose, cam: Camera) -> Dict[str, Point]:
-    """Named screen points for attaching things: ``wrist``, ``palm``
-    (centre), ``grip`` (where a held item sits), and per digit
-    ``<name>_<i>`` for each joint (0 its base) and ``<name>_tip``,
-    ``forearm`` (the wrist stub's far end)."""
-    out = {"wrist": cam.project((0.0, 0.0, 0.0)), "palm": cam.project(local(spec, spec.palm_length * 0.55, 0.0))}
-    ds = digits(spec, pose)
-    for name, d in ds.items():
-        for i, j in enumerate(d.joints):
-            out[f"{name}_{i}"] = cam.project(j)
-        out[f"{name}_tip"] = cam.project(d.joints[-1])
-    # The grip: inside the curled fingers, a little off the palm.
-    mids = [ds[n].joints[1] for n in FINGER_NAMES]
-    grip = np.mean(mids, axis=0) + np.array([0.0, 0.0, 5.0])
-    out["grip"] = cam.project(grip)
-    # The forearm's far end (where a cuff or sleeve goes on).
-    out["forearm"] = cam.project(forearm(spec, pose, 4)[3])
-    return out
+    """Solve the hand and project its landmarks in one view."""
+    return HandGeometry(spec, pose).landmarks(cam)
