@@ -201,7 +201,8 @@ class SideGoblinGenerator(CharacterGenerator):
         rows = super().animations()
         if self.publishes_alternate_facing:
             turn = rows["turnaround"]
-            rows["turnaround"] = {"frames": 3 * turn["frames"], "duration_ms": turn["duration_ms"] // 3}
+            frames = 12
+            rows["turnaround"] = {"frames": frames, "duration_ms": turn["frames"] * turn["duration_ms"] // frames}
         return rows
 
     def build_spec(self, job: CharacterJob) -> GoblinSpec:

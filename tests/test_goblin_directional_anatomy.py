@@ -124,6 +124,13 @@ def test_turn_row_publishes_parts(target,cfg):
             if draw.track in feet:
                 assert feet[draw.track] == pytest.approx((draw.at[0] + left_to_right, draw.at[1]))
 
+    def foot_pivots(frame):
+        return {draw.track: draw.at for draw in frame if draw.track in ('right_foot', 'left_foot')}
+
+    # Both feet settle before the body finishes turning into its profile.
+    assert foot_pivots(draws[-2]) == foot_pivots(draws[-1])
+    assert foot_pivots(opposite_draws[0]) == foot_pivots(opposite_draws[1])
+
 
 def test_turn_keeps_one_foot_in_place_through_each_step():
     home = moves.idle(0.)

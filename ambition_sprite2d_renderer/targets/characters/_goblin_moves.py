@@ -674,7 +674,7 @@ def _turn_contacts(t: float, right: Leg, left: Leg, axis: float) -> Tuple[Leg, L
     """Place the two feet in the camera frame of the turn.
 
     The foot closer to the turn axis supports the body through the first
-    step. The other foot takes the weight before the support foot moves.
+    step. Both feet settle before the body reaches its profile.
     """
     direction = -1. if t < .5 else 1.
 
@@ -684,10 +684,13 @@ def _turn_contacts(t: float, right: Leg, left: Leg, axis: float) -> Tuple[Leg, L
         lift = 4. * height * phase * (1. - phase)
         return g(axis + direction * offset, home[2] + lift)
 
+    def settle(home: Leg) -> Leg:
+        return step(home, .74, .90, min(3., .6 * abs(home[1] - axis)))
+
     if abs(right[1] - axis) <= abs(left[1] - axis):
-        right, left = step(right, .79, 1., 3.), step(left, .33, .79, 8.)
+        right, left = settle(right), step(left, .26, .74, 8.)
     else:
-        right, left = step(right, .33, .79, 8.), step(left, .79, 1., 3.)
+        right, left = step(right, .26, .74, 8.), settle(left)
     return (left, right) if direction < 0. else (right, left)
 
 
@@ -714,7 +717,8 @@ def paired_turnaround(t: float, home: Pose, axis: float) -> Pose:
     reflected = t < .5
     if reflected:
         p = _reflect_turn_pose(p)
-    yaw = 1. - abs(2. * t - 1.)
+    # Hold the frontal view while the first foot crosses the other foot.
+    yaw = min(1., (1. - abs(2. * t - 1.)) / .9)
     p.update(turn_mirror=reflected, paired_turn=True, yaw=yaw, head_yaw=yaw,
              x=p["x"] + axis * yaw)
     p["nleg"], p["fleg"] = _turn_contacts(t, home["nleg"], home["fleg"], axis)
