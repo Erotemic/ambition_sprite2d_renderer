@@ -16,6 +16,7 @@ import time
 
 from . import artifacts, performance
 from .build_selection import BuildMode
+from .publication_budget import enter_budget
 from .publication_policy import policy, target_policy
 from .publication_worker import _worker, worker_spec, worker_recipe, validate_metadata
 from .publication_store import Store, TIERS, MANAGED_ROOTS, copy_digest, digest, identity, write_json
@@ -502,6 +503,7 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
     """Publish the targets of `scope`. A target is rebuilt unless an accepted
     bundle is current. With `loose`, a bundle stale only for shared reasons
     (`stale_scope`) is kept too: it stays possibly stale until a strict build."""
+    enter_budget()
     build_started = time.monotonic()
     mode = BuildMode.from_flags(loose=loose, missing_only=missing_only,
                                 possibly_stale_only=possibly_stale_only, force=force)
@@ -540,6 +542,7 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
         with source_snapshot(sources) as (snapshot, original):
             performance.event("coordinator.snapshot", started, source_files=len(original))
             snapshot_renderer = snapshot / RENDERER.relative_to(repo_root())
+            budget_source = (RENDERER / "ambition_sprite2d_renderer/publication_budget.py").relative_to(repo_root()).as_posix()
             def render(name):
                 started = time.monotonic()
                 target = report.targets[name]
@@ -565,6 +568,8 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
                     validate_metadata(result["files"], repo_root())
                     performance.event("coordinator.validate_metadata", validation_started, target=name)
                     recipe = worker_recipe(result, original, chain, name, spec)
+                    if budget_source in original and budget_source not in recipe["inputs"]:
+                        recipe["orchestration"][budget_source] = original[budget_source]
                     accept_started = time.monotonic()
                     key = store.accept("target:" + name, {k: (Path(v[0]), v[1], v[2]) for k,v in result["files"].items()}, recipe)
                     performance.event("coordinator.accept", accept_started, target=name, files=len(result["files"]))

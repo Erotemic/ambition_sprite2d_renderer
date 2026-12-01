@@ -67,10 +67,16 @@ def render(out_dir, **opts):
     monkeypatch.setenv("AMBITION_REPO_ROOT", str(tmp_path / "repo"))
     monkeypatch.setattr(publication, "toolchain", lambda: {"python": "fixture"})
     first = publication.build(requested=["scope_probe"])
-    # Only shared renderer code changes: the recipe owner, an input of every bundle.
-    shared = package / "publication.py"
-    shared.write_text(shared.read_text() + "\n# a comment that changes no pixels\n")
-    monkeypatch.setattr(publication, "direct_input", lambda unit, path, count: not path.endswith("/publication.py"))
+    coordinator = package / "publication_budget.py"
+    coordinator.write_text(coordinator.read_text() + "\n# The render worker does not read this file.\n")
+    with monkeypatch.context() as kept:
+        kept.setattr(publication.subprocess, "run", lambda *a, **k: pytest.fail("The coordinator edit must preserve reuse"))
+        current = publication.build(requested=["scope_probe"])
+    assert current["bundles"] == first["bundles"]
+
+    shared = package / "publication_worker.py"
+    shared.write_text(shared.read_text() + "\n# All targets use this worker.\n")
+    monkeypatch.setattr(publication, "direct_input", lambda unit, path, count: not path.endswith("/publication_worker.py"))
     with monkeypatch.context() as kept:
         kept.setattr(publication.subprocess, "run", lambda *a, **k: pytest.fail("A loose build must keep a bundle stale only for shared code"))
         loose = publication.build(requested=["scope_probe"], loose=True)
