@@ -26,7 +26,7 @@ import math
 import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Collection, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from ..authoring.humanoid_svg_rig import AuxiliaryBoneSpec, HumanoidViewSpec, PartBinding, humanoid_document_from_geometry
 from .body import Figure, build
@@ -310,7 +310,8 @@ def build_rigs(spec: CharacterSpec, svg_path: Path, rig_dir: Path, views: Sequen
                grip: str = "blade", clips_of: Optional[Mapping[str, Path]] = None,
                frame_bottom_padding: int = 0, rows: Optional[Sequence[str]] = None,
                drawn: Optional[Tuple[Figure, List[DrawnView]]] = None,
-               library: Optional[Mapping[str, Clip]] = None) -> Dict[str, Path]:
+               library: Optional[Mapping[str, Clip]] = None,
+               clips_by_view: Optional[Mapping[str, Collection[str]]] = None) -> Dict[str, Path]:
     """One ``.rig.json`` per view, bound to ``svg_path``, with its clips
     (``clips(fig, view, doc) -> {name: clip}``; the motion library by
     default, its item clips posed for the grip class ``grip``).
@@ -320,15 +321,28 @@ def build_rigs(spec: CharacterSpec, svg_path: Path, rig_dir: Path, views: Sequen
     ``frame_bottom_padding`` adds canvas space below the planted ground line.
     ``rows``: the sheet rows these rigs are for. Each view then holds only
     the library clips those rows draw from it (``sheets.row_demand``),
-    instead of the whole library solved in every view. ``drawn`` is
-    ``draw_views(spec, views)`` when the caller has it already.
+    instead of the whole library solved in every view.
+    For a product that selects views directly, pass ``clips_by_view``
+    with the clip names for each required view. Omit views the product
+    does not use. Use this selection on its own.
+    Pass ``drawn`` to reuse the views that supplied the SVG.
 
-    Every rig records the sheet's whole row policy (``publish_views``: each
-    clip and the view it is drawn from), not only its own clips."""
+    Every rig records the sheet view for each prepared clip
+    (``publish_views``). A product with its own views reads them directly.
+    """
+    if clips_by_view is not None and (rows is not None or clips_of is not None):
+        raise ValueError("clips_by_view requires its own clip selection")
     rig_dir = Path(rig_dir)
     rig_dir.mkdir(parents=True, exist_ok=True)
     fig, drawn = drawn if drawn is not None else draw_views(spec, views)
-    demand = None
+    demand = clips_by_view
+    if clips_by_view is not None:
+        missing_views = clips_by_view.keys() - {dv.view.key for dv in drawn}
+        if missing_views:
+            raise ValueError(f"clip selection requests unavailable views: {sorted(missing_views)}")
+        if not clips_by_view or any(not names for names in clips_by_view.values()):
+            raise ValueError("clip selection requires at least one clip in each selected view")
+        drawn = [dv for dv in drawn if dv.view.key in clips_by_view]
     views_of: Dict[str, str] = {}
     if clips_of is None:
         from .motion import build_library, publish_views
@@ -357,6 +371,10 @@ def build_rigs(spec: CharacterSpec, svg_path: Path, rig_dir: Path, views: Sequen
             doc["chargen"]["publish_views"] = twin["chargen"]["publish_views"]
         else:
             doc["clips"] = clips(fig, dv.view, doc) if demand is None else clips(fig, dv.view, doc, names=demand[dv.view.key])
+            if clips_by_view is not None:
+                missing_clips = set(clips_by_view[dv.view.key]) - doc["clips"].keys()
+                if missing_clips:
+                    raise ValueError(f"view {dv.view.key!r} has no requested clips: {sorted(missing_clips)}")
         docs.append(doc)
     if clips_of is None:
         # Which view the sprite sheet draws each clip from: the clips of
@@ -402,15 +420,16 @@ def write_idle_rig(spec: CharacterSpec, out_dir: Path, *, clips=None, grip: str 
 
     fig = build(check(spec))
     library = build_library(fig, grip)
-    views = (VIEW_BY_KEY[library["idle"].view],)
+    view = VIEW_BY_KEY[library["idle"].view]
     # Keep the raster's pixel grid when the SVG holds a single view.
-    drawn = (fig, _draw_figure_views(fig, views, first_cell=VIEWS.index(views[0])))
+    drawn = (fig, _draw_figure_views(fig, (view,), first_cell=VIEWS.index(view)))
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     svg_path = out_dir / f"{slug(spec.name)}.svg"
     svg_path.write_text(character_svg(spec, drawn=drawn), encoding="utf8")
-    return build_rigs(spec, svg_path, out_dir, views, clips=clips, grip=grip,
-                      frame_bottom_padding=frame_bottom_padding, rows=("idle",), drawn=drawn, library=library)
+    return build_rigs(spec, svg_path, out_dir, clips=clips, grip=grip,
+                      frame_bottom_padding=frame_bottom_padding, drawn=drawn, library=library,
+                      clips_by_view={view.key: ("idle",)})
 
 
 def write_character(spec: CharacterSpec, out_dir: Path, *, rigs: bool = True, grip: str = "blade",

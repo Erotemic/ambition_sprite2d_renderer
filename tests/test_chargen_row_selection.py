@@ -3,8 +3,12 @@ from pathlib import Path
 
 import pytest
 
+from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
+from ambition_sprite2d_renderer.chargen.geometry import VIEW_BY_KEY
 from ambition_sprite2d_renderer.chargen.motion import GRIPS, WEAPON_VARIANT_GRIPS
+from ambition_sprite2d_renderer.chargen.rig import build_rigs, character_svg, draw_views
 from ambition_sprite2d_renderer.chargen.sheets import PUBLISH_ROWS, TOWNSFOLK_ROWS
+from ambition_sprite2d_renderer.chargen.spec import generate
 from ambition_sprite2d_renderer.targets.characters.townsfolk import check_game, publication_rows
 
 
@@ -47,3 +51,20 @@ def test_known_variants_require_a_supported_grip(field):
 def test_optional_variants_do_not_expand_default_publication():
     for profile in ("townsfolk", "full"):
         assert set(publication_rows({"rows": profile})).isdisjoint(WEAPON_VARIANT_GRIPS)
+
+
+def test_rig_selection_uses_the_view_requested_by_the_product(tmp_path):
+    spec = generate("average_male", 7)
+    drawn = draw_views(spec, [VIEW_BY_KEY[key] for key in ("side", "front")])
+    svg = tmp_path / "body.svg"
+    svg.write_text(character_svg(spec, drawn=drawn), encoding="utf8")
+
+    rigs = build_rigs(spec, svg, tmp_path, drawn=drawn, clips_by_view={"front": ("walk",)})
+
+    assert rigs.keys() == {"front"}
+    front = RigDocument.load(rigs["front"])
+    assert front.data["chargen"]["publish_views"]["walk"] == "side"
+    assert front.clips.keys() == {"walk"}
+    first, _ = front.solve("walk", 0.0)
+    next_pose, _ = front.solve("walk", 0.3)
+    assert first["near_leg_foot"].origin != next_pose["near_leg_foot"].origin

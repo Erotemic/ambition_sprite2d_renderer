@@ -33,9 +33,11 @@ from __future__ import annotations
 import argparse
 import json
 import math
+from contextlib import ExitStack
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from tempfile import TemporaryDirectory
+from typing import Collection, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import yaml
 from PIL import Image
@@ -92,8 +94,9 @@ def _with_room_for_the_pole(svg: str) -> str:
     return svg.replace(old, new, 1)
 
 
-def build(out_dir: Path, *, rows: Optional[Sequence[str]] = None) -> Dict[str, Path]:
-    """Write the multiview SVG and rigs. With no rows, solve every clip in each view."""
+def build(out_dir: Path, *, rows: Optional[Sequence[str]] = None,
+          clips_by_view: Optional[Mapping[str, Collection[str]]] = None) -> Dict[str, Path]:
+    """Write the multiview SVG and solve the requested clips for the rigs."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     spec = load_spec()
@@ -104,7 +107,8 @@ def build(out_dir: Path, *, rows: Optional[Sequence[str]] = None) -> Dict[str, P
         svg_path.write_text(_with_room_for_the_pole(character_svg(spec, drawn=drawn)), encoding="utf8")
         authored = alice_library(drawn[0])
         library = {name: authored[name] for name in SOLVED_ROWS}
-        rigs = build_rigs(spec, svg_path, out_dir, grip="staff", rows=rows, drawn=drawn, library=library)
+        rigs = build_rigs(spec, svg_path, out_dir, grip="staff", rows=rows, drawn=drawn, library=library,
+                          clips_by_view=clips_by_view)
     for path in rigs.values():
         doc = json.loads(path.read_text(encoding="utf8"))
         reframe_document(doc, width=FRAME_W, height=FRAME_H, center_x=FRAME_CX, ground_y=FRAME_GROUND)
@@ -676,29 +680,42 @@ def render_portraits(out_dir: Path, *, rigs: Optional[Dict[str, Path]] = None, *
     reads her letter); the reactions are side on, as Bob's are."""
     del opts
     out_dir = Path(out_dir)
-    rigs = rigs or build(out_dir / "rig")
-    sheet = AliceSheet(rigs)
+    # A frame index of None selects the full loop. Duration is per frame.
+    poses = {
+        "default": ("idle_front", "front", None, 150),
+        "portrait": ("idle_front", "front", 1, 0),
+        "speaking": ("talk", "front", None, 105),
+        "focused": ("interact", "front", 2, 0),
+        "determined": ("smash_forward", "side", 2, 0),
+        "hurt": ("hit", "side", 1, 0),
+        "pleased": ("celebrate", "front_3q", 7, 0),
+    }
+    clips_by_view: dict[str, set[str]] = {}
+    for animation, view, _, _ in poses.values():
+        clips_by_view.setdefault(view, set()).add(animation)
     fig = build_figure(load_spec())
 
-    def frame(animation: str, index: int, view: str) -> Image.Image:
-        doc, _ = sheet.doc_of(animation, view)
-        n = int(doc.clips[animation]["frames"])
-        t = doc.frame_time(animation, index, n)
+    def frame(doc: RigDocument, animation: str, index: int, count: int) -> Image.Image:
+        t = doc.frame_time(animation, index, count)
         source = doc.render_at(animation, t, supersample=2, scale=4)
         face = _face_guide(doc, fig, doc.solve(animation, t)[0]["head"])
         return render_framed_portrait(source, face, view_width=face.width * 1.9, center_y=face.center_y + face.height * 0.42)
 
-    talk_n = int(sheet.doc_of("talk", "front")[0].clips["talk"]["frames"])
-    idle_n = int(sheet.doc_of("idle_front", "front")[0].clips["idle_front"]["frames"])
-    clips = {
-        "default": PortraitClip.loop(tuple(frame("idle_front", i, "front") for i in range(idle_n)), duration_ms=150),
-        "portrait": PortraitClip.still(frame("idle_front", 1, "front")),
-        "speaking": PortraitClip.loop(tuple(frame("talk", i, "front") for i in range(talk_n)), duration_ms=105),
-        "focused": PortraitClip.still(frame("interact", 2, "front")),
-        "determined": PortraitClip.still(frame("smash_forward", 2, "side")),
-        "hurt": PortraitClip.still(frame("hit", 1, "side")),
-        "pleased": PortraitClip.still(frame("celebrate", 7, "front_3q")),
-    }
+    clips = {}
+    with ExitStack() as scratch:
+        if not rigs:
+            out_dir.mkdir(parents=True, exist_ok=True)
+            work = scratch.enter_context(TemporaryDirectory(prefix=".portrait-rigs-", dir=out_dir))
+            rigs = build(Path(work), clips_by_view=clips_by_view)
+        docs = {view: RigDocument.load(rigs[view]) for view in clips_by_view}
+        for name, (animation, view, index, duration_ms) in poses.items():
+            doc = docs[view]
+            count = int(doc.clips[animation]["frames"])
+            if index is None:
+                frames = tuple(frame(doc, animation, i, count) for i in range(count))
+                clips[name] = PortraitClip.loop(frames, duration_ms=duration_ms)
+            else:
+                clips[name] = PortraitClip.still(frame(doc, animation, index, count))
     return write_portrait_sheet(TARGET_NAME, clips, out_dir, still_clip="portrait")
 
 

@@ -71,6 +71,11 @@ grip, and frame padding from the resident recipe. These targets use
 NumPy for hand geometry and resvg for SVG rasterization. Townsfolk
 recipes also use PyYAML.
 
+Use `chargen.rig.build_rigs(rows=...)` when the product uses the
+sheet's clip views. For a product with its own views, pass
+`clips_by_view` with the clip names for each required view. Alice v2
+uses the same portrait pose list to select the rigs and draw the images.
+
 ## Keep an alternate look
 
 Use `CANONICAL_LOOKS` in a target module to name its review looks. Pass
