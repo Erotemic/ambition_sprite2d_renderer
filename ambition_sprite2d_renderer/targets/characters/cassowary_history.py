@@ -20,6 +20,8 @@ import math
 from pathlib import Path
 from typing import List, Tuple
 
+from ...authoring.surface_gait import Gait
+
 from . import _art_cast_kit as K
 from . import _history_americas_kit as A
 from . import _stage_kit as S
@@ -27,6 +29,7 @@ from . import _stage_kit as S
 TARGET_NAME = "cassowary_history"
 FRAME_SIZE = (128, 160)
 ROWS = K.ENEMY_ROWS
+WALK = Gait(26.0, 0.55, 12.0, swing="cosine")
 GROUND = 155.0
 
 ACTOR_METADATA = A.enemy_metadata(
@@ -108,9 +111,9 @@ def _render_frame(anim: str, i: int, n: int):
         colour = LEG if near else LEG_SHADE
         fx, fy = hip[0] + (4.0 if near else -2.0), GROUND - 7.0
         if walk is not None:
-            gx, gy = A.gait(ph, 26.0, 12.0)
+            gx, walk_lift = WALK.foot_offset(ph)
             fx += gx
-            fy += gy
+            fy -= walk_lift
         bend = 1.0
         if near and chamber > kick:
             # The leg drawn up: the foot comes up under the chest.

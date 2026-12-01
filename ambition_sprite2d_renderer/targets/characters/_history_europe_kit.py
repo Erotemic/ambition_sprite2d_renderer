@@ -9,8 +9,6 @@ shares:
 
 - the colours of the European rooms: the Ice Age, the megalith builders and
   the northern woods;
-- :class:`ScaledFrame`, a frame that draws every shape larger or smaller
-  about one pivot point, so that a big beast can fill its frame;
 - :func:`fur`, strands of long fur along a line;
 - :func:`breath`, puffs of breath in the cold air.
 
@@ -89,45 +87,6 @@ BEARD_DARK = (140, 88, 36, 255)
 GOLD = (236, 190, 70, 255)
 #: The "!" of a figure that sees you: the red of a map.
 ALARM = (206, 58, 40, 255)
-
-
-class ScaledFrame(K.Frame):
-    """A frame that draws every shape `size` times as large about `pivot`.
-
-    A beast is drawn in its own numbers, then fitted to its frame: the
-    shapes, the widths of the lines and the radii all scale.
-    """
-
-    def __init__(self, frame_size: Tuple[int, int], size: float, pivot: Point) -> None:
-        super().__init__(frame_size)
-        self.k = size
-        self.pivot = pivot
-
-    def at(self, x: float, y: float) -> Point:
-        """The frame point of the drawing point (`x`, `y`)."""
-        px, py = self.pivot
-        return px + (x - px) * self.k, py + (y - py) * self.k
-
-    def _w(self, points):
-        return [(x * K.SUPER, y * K.SUPER) for x, y in (self.at(px, py) for px, py in points)]
-
-    def ellipse(self, cx, cy, rx, ry, fill, body=True):
-        x, y = self.at(cx, cy)
-        super().ellipse(x, y, rx * self.k, ry * self.k, fill, body)
-
-    def dot(self, cx, cy, r, fill=K.INK):
-        x, y = self.at(cx, cy)
-        super().dot(x, y, r * self.k, fill)
-
-    def glow(self, cx, cy, r, fill):
-        x, y = self.at(cx, cy)
-        super().glow(x, y, r * self.k, fill)
-
-    def limb(self, points, width, fill, body=True):
-        super().limb(points, width * self.k, fill, body)
-
-    def ink(self, points, width=1.2, fill=K.INK):
-        super().ink(points, width * self.k, fill)
 
 
 def fur(f: K.Frame, points: Sequence[Point], length: float, colour, seed: str, width: float = 1.4, lean: float = 0.0, step: float = 5.0) -> None:

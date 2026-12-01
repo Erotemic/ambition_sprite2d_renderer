@@ -8,7 +8,7 @@ frame does (a crouch, a leap, the jaw); :func:`draw` draws the cat;
 pouncer.
 
 The cat is drawn in a design space: its body middle stands on the ground
-at `origin`. A :class:`~._history_americas_kit.ScaledFrame` sizes it for
+at `origin`. A :class:`~._art_cast_kit.ScaledFrame` sizes it for
 each frame.
 """
 
@@ -18,6 +18,8 @@ import math
 import random
 from dataclasses import dataclass, field
 from typing import List, Optional, Tuple
+
+from ...authoring.surface_gait import Gait
 
 from . import _art_cast_kit as K
 from . import _history_americas_kit as A
@@ -133,17 +135,18 @@ def draw(f: K.Frame, look: Look, pose: Pose, origin: Point) -> Point:
         return A.along(hip, axis, u, v * dp)
 
     b = look.bulk
+    walk = Gait(p.stride, 0.55, 7.0, swing="cosine") if p.walk is not None else None
 
     # -- the legs ---------------------------------------------------------
     def foot_of(front: bool, near: bool) -> Point:
         root = sh if front else hip
         fx = root[0] + (3.0 if front else -2.0)
         fy = ground - 4.0
-        if p.walk is not None:
+        if walk is not None:
             ph = p.walk + (0.25 if front else 0.0) + (0.0 if near else 0.5)
-            gx, gy = A.gait(ph, p.stride, 7.0)
+            gx, walk_lift = walk.foot_offset(ph)
             fx += gx
-            fy += gy
+            fy -= walk_lift
         if front and near and p.lift_paw:
             fx += 6.0 * p.lift_paw
             fy -= 10.0 * p.lift_paw

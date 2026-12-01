@@ -10,9 +10,6 @@ bold dark outline round the silhouette. This module adds:
 - the colours of the two floors;
 - :func:`enemy_metadata`, the actor sidecar of an enemy of the dimension,
   with the tag of its room;
-- :class:`ScaledFrame`, a frame that draws every shape larger or smaller
-  about a pivot, so that one drawing can serve a large and a small beast;
-- :func:`gait`, the place of a foot in a walk cycle;
 - :func:`along`, a point in the frame of a body that turns;
 - :func:`finish`, the frame in the sepia outline of the dimension.
 
@@ -63,55 +60,6 @@ def enemy_metadata(character_id: str, display_name: str, room: str, body_plan: s
     meta = K.enemy_metadata(character_id, display_name, body_plan, body_kind, mass, locomotion, traits, description)
     meta["tags"] = ["enemy", "history", room]
     return meta
-
-
-class ScaledFrame(K.Frame):
-    """A frame that draws every shape `scale` times larger about `pivot`.
-    Line widths and radii grow by the same amount."""
-
-    def __init__(self, size: Tuple[int, int], scale: float, pivot: Point) -> None:
-        super().__init__(size)
-        self.scale = scale
-        self.pivot = pivot
-
-    def _p(self, x: float, y: float) -> Point:
-        px, py = self.pivot
-        return px + (x - px) * self.scale, py + (y - py) * self.scale
-
-    def _w(self, points):
-        return [(self._p(x, y)[0] * K.SUPER, self._p(x, y)[1] * K.SUPER) for x, y in points]
-
-    def ellipse(self, cx, cy, rx, ry, fill, body=True):
-        x, y = self._p(cx, cy)
-        K.Frame.ellipse(self, x, y, rx * self.scale, ry * self.scale, fill, body)
-
-    def dot(self, cx, cy, r, fill=K.INK):
-        x, y = self._p(cx, cy)
-        K.Frame.dot(self, x, y, r * self.scale, fill)
-
-    def glow(self, cx, cy, r, fill):
-        x, y = self._p(cx, cy)
-        K.Frame.glow(self, x, y, r * self.scale, fill)
-
-    def limb(self, points, width, fill, body=True):
-        K.Frame.limb(self, points, width * self.scale, fill, body)
-
-    def ink(self, points, width=1.2, fill=K.INK):
-        K.Frame.ink(self, points, width * self.scale, fill)
-
-    def glow_line(self, points, width, fill):
-        K.Frame.glow_line(self, points, width * self.scale, fill)
-
-
-def gait(ph: float, stride: float, lift: float) -> Point:
-    """The place of a foot at phase `ph` of a walk: on the ground it moves
-    back under the body; in the air it comes forward and up."""
-    ph %= 1.0
-    if ph < 0.55:
-        u = ph / 0.55
-        return (stride * (0.5 - u), 0.0)
-    u = (ph - 0.55) / 0.45
-    return (stride * (-0.5 + (1.0 - math.cos(math.pi * u)) / 2.0), -lift * math.sin(math.pi * u))
 
 
 def along(origin: Point, axis: Point, u: float, v: float) -> Point:

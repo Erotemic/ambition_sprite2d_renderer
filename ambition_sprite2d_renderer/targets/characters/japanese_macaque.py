@@ -23,6 +23,8 @@ import math
 from pathlib import Path
 from typing import List, Tuple
 
+from ...authoring.surface_gait import Gait
+
 from . import _art_cast_kit as K
 from . import _history_africa_kit as H
 from . import _history_europe_kit as E
@@ -32,6 +34,8 @@ from . import _stage_kit as S
 TARGET_NAME = "japanese_macaque"
 FRAME_SIZE = (128, 112)
 ROWS = K.ENEMY_ROWS
+HIND_WALK = Gait(21.0, 0.5, 9.0, swing="cosine")
+FORE_WALK = Gait(24.0, 0.5, 10.0, swing="cosine")
 #: Nothing is drawn nearer the edge of the frame than this.
 MARGIN = 6.0
 GROUND = 104.0
@@ -105,7 +109,7 @@ def _fur_body(f: K.Frame, hip: Point, sh: Point, theta: float) -> None:
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
     cyc = math.tau * t
-    f = H.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
+    f = K.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
 
     # Articulated action: body and contact points have independent tracks.
     # Air is a displacement from the ground, never a rescaling of limbs.
@@ -171,8 +175,8 @@ def _render_frame(anim: str, i: int, n: int):
         if up > .5:
             fx = 55.0 + (0 if near else 5.0)
         elif walk_phase is not None:
-            sx, sy = H.gait(walk_phase + (0.0 if near else .5), 21.0, 9.0)
-            fx, fy = fx + sx, fy + sy
+            sx, walk_lift = HIND_WALK.foot_offset(walk_phase, 0.0 if near else .5)
+            fx, fy = fx + sx, fy - walk_lift
         elif anim == "attack_side":
             # The rear foot pushes off last, trails, then folds forward
             # under the hips before the second landing contact.
@@ -222,8 +226,8 @@ def _render_frame(anim: str, i: int, n: int):
                 hx += [0,0,2,0][i]
                 hy -= [0,5,8,0][i] if near else 0
         elif walk_phase is not None:
-            sx, sy = H.gait(walk_phase + (.70 if near else .20), 24.0, 10.0)
-            hx, hy = hx+sx, hy+sy
+            sx, walk_lift = FORE_WALK.foot_offset(walk_phase, .70 if near else .20)
+            hx, hy = hx+sx, hy-walk_lift
         elif anim == "attack_side":
             hx, hy = [(74,100),(82,79),(100,62),(99,82),(93,100),(80,102)][i]
             if not near:
@@ -365,7 +369,7 @@ def _render_frame(anim: str, i: int, n: int):
     if alarm:
         # Keep the symbol in unscaled canvas space, independently of
         # the raised skull and the character magnification.
-        ax0,ay0=f._q(hc[0]+4,hc[1]-24)
+        ax0,ay0=f.at(hc[0]+4,hc[1]-24)
         out=f.finish(outline=H.SEPIA_INK,width=1.5,fade=fade)
         g=K.Frame(FRAME_SIZE)
         H.alarm_mark(g,min(FRAME_SIZE[0]-12,ax0),max(17.0,ay0))

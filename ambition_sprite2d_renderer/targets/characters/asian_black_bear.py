@@ -24,6 +24,8 @@ import math
 from pathlib import Path
 from typing import List, Optional, Sequence, Tuple
 
+from ...authoring.surface_gait import Gait
+
 from . import _art_cast_kit as K
 from . import _history_africa_kit as H
 from . import _history_europe_kit as E
@@ -33,6 +35,8 @@ from . import _stage_kit as S
 TARGET_NAME = "asian_black_bear"
 FRAME_SIZE = (192, 160)
 ROWS = K.ENEMY_ROWS
+HIND_WALK = Gait(24.0, 0.5, 7.0, swing="cosine")
+FORE_WALK = Gait(27.0, 0.5, 8.0, swing="cosine")
 #: Nothing is drawn nearer the edge of the frame than this.
 MARGIN = 6.0
 GROUND = 154.0
@@ -96,7 +100,7 @@ def _paw(f: K.Frame, x: float, y: float, near: bool, up: float, toward: float = 
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
     cyc = math.tau * t
-    f = H.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
+    f = K.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
 
     dx, dy, tilt, pitch, breathe = 0.0, 0.0, 0.0, 0.0, 0.0
     gait, gait_amp, rear, jaw, eyes, fade = 0.0, 0.0, 0.0, 0.0, "open", 1.0
@@ -169,12 +173,12 @@ def _render_frame(anim: str, i: int, n: int):
 
     def hind(root: Point, phase: float, near: bool) -> None:
         colour = FUR if near else FUR_SHADE
-        sx, sy = H.gait(phase, 24.0, 7.0) if gait_amp else (0.0,0.0)
+        sx, walk_lift = HIND_WALK.foot_offset(phase) if gait_amp else (0.0,0.0)
         # The planted hind feet are independent of hip translation.
         base_x = (63.0 if near else 80.0) + (12.0*rear if anim not in ("windup","attack_side") else 11.0)
         if anim == "attack_side" and i >= 3:
             base_x += [0,0,0,1,9,5][i]
-        foot = (base_x+sx, GROUND - (8.0 if near else 11.0) + sy)
+        foot = (base_x+sx, GROUND - (8.0 if near else 11.0) - walk_lift)
         if fold:
             knee = (root[0] - 4.0, min(GROUND - 10.0, root[1] + 14.0))
             foot = (root[0] + 16.0 * fold, GROUND - 8.0)
@@ -191,8 +195,8 @@ def _render_frame(anim: str, i: int, n: int):
 
     def fore(root: Point, phase: float, near: bool) -> None:
         colour = FUR if near else FUR_SHADE
-        sx, sy = H.gait(phase, 27.0, 8.0) if gait_amp else (0.0,0.0)
-        ground = ((139.0 if near else 122.0)+sx, GROUND - (8.0 if near else 11.0)+sy)
+        sx, walk_lift = FORE_WALK.foot_offset(phase) if gait_amp else (0.0,0.0)
+        ground = ((139.0 if near else 122.0)+sx, GROUND - (8.0 if near else 11.0) - walk_lift)
         # One paw leads while the other folds toward the chest. On the
         # way down the far paw takes weight before the striking paw.
         raised = (root[0] + (20.0 if near else 15.0), root[1] + (19.0 if near else 25.0))
@@ -217,7 +221,7 @@ def _render_frame(anim: str, i: int, n: int):
             f.poly(bezier((root[0]-5,root[1]-5),(root[0]+3,root[1]-10),(root[0]+8,root[1]-3),(root[0]+6,root[1]+4),10)+bezier((root[0]+6,root[1]+4),(root[0]+2,root[1]-2),(root[0]-1,root[1]-2),(root[0]-5,root[1]-5),10)[1:],(79,74,73,255),body=False)
         lift = min(1.0, rear*1.35)
         if anim == "attack_side" and not near: lift = [1,1,.6,0,0,0][i]
-        if gait_amp: lift = min(.65,-sy/8.0)
+        if gait_amp: lift = min(.65, walk_lift / 8.0)
         _paw(f, foot[0]+2.0, foot[1]+2.0, near, lift, 14.0*lift)
 
     def swiping(root: Point, a: float) -> Point:

@@ -28,12 +28,15 @@ import math
 from pathlib import Path
 from typing import List, Sequence, Tuple
 
+from ...authoring.surface_gait import Gait
+
 from . import _art_cast_kit as K
 from . import _history_africa_kit as H
 
 TARGET_NAME = "water_monitor"
 FRAME_SIZE = (224, 64)
 ROWS = K.ENEMY_ROWS
+WALK = Gait(16.0, 0.5, 4.0, swing="cosine")
 #: Nothing is drawn nearer the edge of the frame than this.
 MARGIN = 6.0
 GROUND = 56.0
@@ -150,7 +153,7 @@ def _render_frame(anim: str, i: int, n: int):
     f = K.Frame(FRAME_SIZE)
     dx, dy, head_angle, gape, tongue = 0.0, 0.0, 6.0, 0.0, 0.0
     tail_up, head_up, lunge, sink, fade = 0.0, 0.0, 0.0, 0.0, 1.0
-    walk, stride, lift, speed = None, 0.0, 0.0, 0.0
+    walk, gait, speed = None, None, 0.0
     eyes, alarm, snap, whip, swing = "open", False, False, 0.0, 0.0
     if anim == "idle":
         # It stands and breathes, and flicks its tongue.
@@ -163,7 +166,7 @@ def _render_frame(anim: str, i: int, n: int):
         # The walk: the legs go out to the sides and move in diagonal pairs.
         # The body swings from side to side, so the shoulders and the hips go
         # up and down in turn and the tail moves in a wave.
-        walk, stride, lift = t, 16.0, 4.0
+        walk, gait = t, WALK
         swing = math.sin(cyc)
         head_angle = 6.0 + 3.0 * math.sin(cyc)
         tongue = 1.0 if i == 6 else 0.0
@@ -231,10 +234,8 @@ def _render_frame(anim: str, i: int, n: int):
     def leg(u: float, phase: float, fore: bool, near: bool) -> None:
         colour = HIDE if near else HIDE_SHADE
         top = at(u, 0.2 if near else 0.05)
-        gx, gy = (0.0, 0.0)
-        if walk is not None:
-            gx, gy = H.gait(walk + phase, stride, lift)
-        foot = (top[0] + gx + (3.0 if fore else -3.0), GROUND - 1.0 + gy)
+        gx, walk_lift = gait.foot_offset(walk, phase) if gait is not None else (0.0, 0.0)
+        foot = (top[0] + gx + (3.0 if fore else -3.0), GROUND - 1.0 - walk_lift)
         if sink:
             # The legs splay out to the sides as it sinks flat.
             foot = (top[0] + (9.0 if fore else -9.0) * sink, min(GROUND - 1.0, foot[1]))

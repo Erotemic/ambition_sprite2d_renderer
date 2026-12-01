@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import math
-from typing import Callable, Mapping
+from typing import Callable, Literal, Mapping
 
 Point = tuple[float, float]
 
@@ -101,38 +101,58 @@ class ContactCache:
 
 @dataclass(frozen=True)
 class Gait:
+    """Sample stance and swing in one cycle.
+
+    Use a cubic sweep and squared sine lift with ``smoothstep``.
+    Use a cosine sweep and sine lift with ``cosine``.
+    """
     stride: float = 26.0
     stance: float = 0.68
     lift: float = 18.0
+    swing: Literal["smoothstep", "cosine"] = "smoothstep"
 
     def __post_init__(self) -> None:
         if not (0.0 < self.stance < 1.0):
             raise ValueError("stance must be between zero and one")
         if self.stride <= 0.0 or self.lift < 0.0:
             raise ValueError("stride must be positive and lift must not be negative")
+        if self.swing not in ("smoothstep", "cosine"):
+            raise ValueError("unknown gait swing curve")
 
     def phase_at(self, time: float, offset: float) -> float:
         return (time + offset) % 1.0
 
-    def foot_offset(self, time: float, offset: float) -> Point:
+    def _swing_at(self, phase: float) -> Point:
+        """Return the swing fraction and lift. Input phase is within the swing."""
+        height = math.sin(math.pi * phase)
+        if self.swing == "cosine":
+            return (1.0 - math.cos(math.pi * phase)) / 2.0, self.lift * height
+        return phase * phase * (3.0 - 2.0 * phase), self.lift * height ** 2
+
+    def foot_offset(self, time: float, offset: float = 0.0) -> Point:
         """Return a local stride offset and the foot's positive lift."""
         phase = self.phase_at(time, offset)
         if phase < self.stance:
             return (self.stride * (0.5 - phase / self.stance), 0.0)
         u = (phase - self.stance) / (1.0 - self.stance)
-        sweep = u * u * (3.0 - 2.0 * u)
-        return (self.stride * (sweep - 0.5), self.lift * math.sin(math.pi * u) ** 2)
+        sweep, lift = self._swing_at(u)
+        return (self.stride * (sweep - 0.5), lift)
 
     def expressions(self, offset: float) -> tuple[str, str]:
         """Emit the same trajectory for a RigDocument math channel."""
         p = f"((t+{offset:.6f})%1)"
         u = f"(({p}-{self.stance:.6f})/{1.0-self.stance:.6f})"
-        s = f"({u}*{u}*(3-2*{u}))"
+        if self.swing == "cosine":
+            s = f"((1-cos(pi*{u}))/2)"
+            height = f"sin(pi*{u})"
+        else:
+            s = f"({u}*{u}*(3-2*{u}))"
+            height = f"sin(pi*{u})**2"
         x = (f"({self.stride / 2:.6f}-{self.stride / self.stance:.6f}*{p} "
              f"if {p} < {self.stance:.6f} else "
              f"{-self.stride/2:.6f}+{self.stride:.6f}*{s})")
         lift = (f"(0 if {p} < {self.stance:.6f} else "
-                f"{self.lift:.6f}*sin(pi*{u})**2)")
+                f"{self.lift:.6f}*{height})")
         return x, lift
 
     def planar_channels(self, leg: Leg) -> dict[str, dict]:
@@ -188,10 +208,9 @@ class Gait:
             else:
                 next_contact = landing(start + 1.0)
                 u = (phase - self.stance) / (1.0 - self.stance)
-                sweep = u * u * (3.0 - 2.0 * u)
+                sweep, height = self._swing_at(u)
                 n = _unit((old.normal[0] * (1 - sweep) + next_contact.normal[0] * sweep,
                            old.normal[1] * (1 - sweep) + next_contact.normal[1] * sweep))
-                height = self.lift * math.sin(math.pi * u) ** 2
                 contact = (
                     old.point[0] * (1-sweep) + next_contact.point[0] * sweep + n[0] * height,
                     old.point[1] * (1-sweep) + next_contact.point[1] * sweep + n[1] * height,

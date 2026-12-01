@@ -5,11 +5,23 @@ solves. Angles are clockwise degrees in an x-right, y-down frame.
 `two_bone_ik_points` returns the elbow or knee and the reachable tip.
 Attach artwork to the returned tip. Use `two_bone_knee` for a side-view
 pose that keeps a separately authored ankle.
+Use `frame_phase` to get the sample time for a loop or one-shot row.
+
+Use `authoring.surface_gait.Gait` for a foot cycle. Set the stride,
+stance fraction, and lift in the character or family. `foot_offset`
+returns the horizontal displacement and the positive lift. Subtract the
+lift from the ground y-coordinate for an upright character. Use
+`swing="cosine"` for the wildlife swing with sine lift. The default uses
+a cubic sweep and squared sine lift.
 
 Use `core.curves.bezier` for cubic samples. Use `authoring.common_draw`
 for `Canvas`, `draw_curve`, and `draw_star`. Keep materials, local
 shapes, and the values of keyed channels in the character or family.
 Cheaper still rendering uses the same art and poses as publication.
+Use `targets.characters._art_cast_kit.ScaledFrame` to scale geometry
+and stroke widths for a silhouette-based frame. Put its pivot on the
+ground row to keep the ground height. Use `at` to place effects that
+need published frame coordinates.
 
 ## Paint one frame
 

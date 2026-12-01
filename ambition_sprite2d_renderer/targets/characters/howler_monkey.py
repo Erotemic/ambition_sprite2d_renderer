@@ -19,6 +19,8 @@ import math
 from pathlib import Path
 from typing import List, Tuple
 
+from ...authoring.surface_gait import Gait
+
 from . import _art_cast_kit as K
 from . import _history_americas_kit as A
 from . import _stage_kit as S
@@ -26,6 +28,7 @@ from . import _stage_kit as S
 TARGET_NAME = "howler_monkey"
 FRAME_SIZE = (128, 128)
 ROWS = K.ENEMY_ROWS
+WALK = Gait(18.0, 0.55, 6.0, swing="cosine")
 GROUND = 123.0
 
 ACTOR_METADATA = A.enemy_metadata(
@@ -125,9 +128,9 @@ def _render_frame(anim: str, i: int, n: int):
         root = (hip[0] + (1.5 if near else -2.0), hip[1] + 2.0)
         fx, fy = root[0] + 4.0 + 6.0 * up, GROUND - 2.0
         if walk is not None:
-            gx, gy = A.gait(ph, 18.0, 6.0)
+            gx, walk_lift = WALK.foot_offset(ph)
             fx += gx
-            fy += gy
+            fy -= walk_lift
         if slump:
             fx -= 8.0 * slump
         knee, foot = S.joint(root, (fx, fy), LEG, LEG, -1.0)
@@ -143,9 +146,9 @@ def _render_frame(anim: str, i: int, n: int):
         if up < 0.6:
             hx, hy = root[0] + 3.0, GROUND - 2.0
             if walk is not None:
-                gx, gy = A.gait(ph, 18.0, 6.0)
+                gx, walk_lift = WALK.foot_offset(ph)
                 hx += gx
-                hy += gy
+                hy -= walk_lift
             if slump:
                 hx += 10.0 * slump
         else:

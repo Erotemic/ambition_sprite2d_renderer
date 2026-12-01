@@ -24,6 +24,8 @@ import math
 from pathlib import Path
 from typing import List, Tuple
 
+from ...authoring.surface_gait import Gait
+
 from . import _art_cast_kit as K
 from . import _history_africa_kit as H
 from . import _history_europe_kit as E
@@ -33,6 +35,7 @@ from ...core.curves import bezier
 TARGET_NAME = "tanuki"
 FRAME_SIZE = (160, 96)
 ROWS = K.ENEMY_ROWS
+WALK = Gait(19.0, 0.5, 7.2, swing="cosine")
 #: Nothing is drawn nearer the edge of the frame than this.
 MARGIN = 6.0
 GROUND = 88.0
@@ -94,7 +97,7 @@ def _brush(f: K.Frame, root: Point, middle: Point, tip: Point, width: float) -> 
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
     cyc = math.tau * t
-    f = H.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
+    f = K.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
 
     # The pose. `puff` makes the fur stand out; `tuck` lowers the head for
     # the bowl; `air` lifts the whole tanuki; `lie` 1 is on its back.
@@ -178,9 +181,9 @@ def _render_frame(anim: str, i: int, n: int):
         fx, fy, paw_angle = rest_x, rest_y, 0.0
         if walk_ph is not None:
             ph = walk_ph + (0.0 if fore == near else .5) + (.10 if fore else 0.0)
-            sx, sy = H.gait(ph, 19.0, 7.2)
-            fx, fy = fx+sx, fy+sy
-            if sy < -.2: paw_angle = 34.0*math.sin(math.tau*(ph-.5))
+            sx, walk_lift = WALK.foot_offset(ph)
+            fx, fy = fx+sx, fy-walk_lift
+            if walk_lift > .2: paw_angle = 34.0*math.sin(math.tau*(ph-.5))
         elif anim == "attack_side":
             # Near/far limbs are staggered, not mirrored clones. Hind
             # feet extend back on push-off and tuck up on the rebound.
