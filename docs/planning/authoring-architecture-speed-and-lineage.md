@@ -1463,7 +1463,12 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.
    Exit when current-source renders, a reference comparison, identities,
-   and provenance are recorded for both.
+   and provenance are recorded for both. The visual review of Alice,
+   Noether, the player robot, Oiler, and Stochastic Parrot records
+   18 visual eras from 28 archived milestones. The Inspector, contact
+   sheets, and census use those decisions. Each revision keeps its
+   reference and attribution. Use the next lineage's full-figure
+   sheet to review its boundaries.
 4. **Preview.** Investigate a named target when a still invokes a full
    clip, another family, or an unused backend. Exit when a cold request
    renders the selected frame, produces the same pose and anchors, and

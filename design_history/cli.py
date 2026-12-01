@@ -23,7 +23,7 @@ from .progression import Tile, compose, stack
 from .store import (
     SEGMENTS, commit_info, default_store, fetch, git, load_ledger,
 )
-from .stills import Worktrees, default_cache, still_for
+from .stills import Worktrees, cached_still, cache_state, default_cache, still_for
 from .view import lineage_view
 
 HERE = Path(__file__).resolve().parent
@@ -138,45 +138,63 @@ def _resolve(store: Path, rows_index: dict, sha: str):
 def cmd_build(args) -> int:
     store, cache, worktrees = _context(args)
     ledger = load_ledger(store)
+    timeline = models.from_store(store, ledger, cache)
     lineages = load_lineages()
-    index = {c.sha: (c, seg) for c, seg, _ in survey_mod.history(store)}
+    index = {} if args.cached_only else {c.sha: (c, seg) for c, seg, _ in survey_mod.history(store)}
     names = list(lineages) if args.all else args.lineage
     OUT.mkdir(parents=True, exist_ok=True)
     groups: dict[str, list] = {}
+    missing = 0
+    suffix = "-milestones" if args.include_revisions else ""
     try:
         for name in names:
             spec = lineages[name]
             tiles: list[Tile] = []
-            for era in spec.get("eras", []):
-                commit, seg = _resolve(store, index, str(era["commit"]))
+            eras = characters_mod.visual_eras(spec)
+            count = len(spec.get("eras") or [])
+            rows = (spec.get("eras") or ()) if args.include_revisions else [era for era, _ in eras]
+            for era in rows:
                 ids = characters_mod.era_ids(name, spec, era)
-                still = still_for(
-                    python=_python(args), worktrees=worktrees, cache=cache,
-                    seg=seg, sha=commit.sha, target_ids=ids,
-                    pick=era.get("pick", spec.get("pick")),
-                )
-                who = attribute(commit, ledger, models.from_store(store, ledger, default_cache()))
-                lines = [era["label"], f"{commit.date[:10]} · {commit.sha[:9]}"]
+                pick = era.get("pick", spec.get("pick"))
+                revision = str(era["commit"])
+                if args.cached_only:
+                    sha = git(store, "rev-parse", "--verify", "-q", f"{revision}^{{commit}}", check=False).strip()
+                    commit = commit_info(store, sha) if sha else None
+                    path = cached_still(cache, sha, ids, pick) if sha else None
+                    state = cache_state(cache, sha, ids, pick) if sha and not path else {}
+                    failure = state.get("failure") or state.get("state") or "missing source"
+                else:
+                    commit, seg = _resolve(store, index, revision)
+                    still = still_for(python=_python(args), worktrees=worktrees, cache=cache,
+                                      seg=seg, sha=commit.sha, target_ids=ids, pick=pick)
+                    path, failure = still.path, still.failure
+                lines = [era["label"], f"{commit.date[:10]} · {commit.sha[:9]}" if commit else revision]
                 if era.get("as"):
                     lines.insert(1, f"called: {era['as']}")
-                lines.append(who.label())
-                tiles.append(Tile(still.path, lines))
-                if not still.path:
-                    print(f"  {name}: {era['label']}: no render ({still.failure[:100]})")
+                if commit:
+                    lines.append(attribute(commit, ledger, timeline).label())
+                if parent := era.get("revision_of"):
+                    lines.append(f"Revision of {parent}")
+                tiles.append(Tile(path, lines))
+                if not path:
+                    missing += 1
+                    print(f"  {name}: {era['label']}: no render ({failure or 'unknown error'})")
             if tiles:
                 title = f"{spec.get('name', name)} — {spec.get('summary', 'design history')}"
                 sheet = compose(title, tiles, per_row=spec.get("per_row", args.per_row), tile_w=spec.get("tile_w", 190))
-                sheet.save(OUT / f"{name}.png")
-                print(f"{name}: {len(tiles)} eras -> {OUT / (name + '.png')}")
+                path = OUT / f"{name}{suffix}.png"
+                sheet.save(path)
+                print(f"{name}: {len(eras)} visual eras, {count} milestones -> {path}")
                 if spec.get("group"):
                     groups.setdefault(spec["group"], []).append(sheet)
         for group, sheets in groups.items():
-            stack(f"{group} — design history", sheets).save(OUT / f"group_{group}.png")
-            print(f"group {group}: {len(sheets)} lineages -> {OUT / ('group_' + group + '.png')}")
+            path = OUT / f"group_{group}{suffix}.png"
+            stack(f"{group} — design history", sheets).save(path)
+            print(f"group {group}: {len(sheets)} lineages -> {path}")
     finally:
-        if not args.keep_worktrees:
+        if not args.cached_only and not args.keep_worktrees:
             worktrees.remove()
-    return 0
+    return int(args.cached_only and missing > 0)
 
 
 def cmd_prepare(args) -> int:
@@ -219,7 +237,8 @@ def cmd_prepare(args) -> int:
 
 def cmd_list(args) -> int:
     for name, spec in load_lineages().items():
-        print(f"{name:28s} {len(spec.get('eras', [])):2d} eras  {spec.get('summary', '')}")
+        count = len(characters_mod.visual_eras(spec))
+        print(f"{name:28s} {count:2d} eras  {spec.get('summary', '')}")
     return 0
 
 
@@ -270,9 +289,14 @@ def cmd_character(args) -> int:
             catalog.add(view["character_id"])
         if catalog:
             print(f"  catalog: {', '.join(sorted(catalog))}")
-        for era in view["eras"]:
+        milestones = [item for era in view["eras"] for item in (era, *era["revisions"])]
+        for era in milestones:
             date = era.get("date", "")[:10]
             print(f"  - {date or '?':10s} {era['commit']:12s} {era.get('target') or '/'.join(era['ids'])}: {era['label']}")
+            if parent := era.get("revision_of"):
+                print(f"      revision of: {parent}")
+            if reason := era.get("review"):
+                print(f"      visual review: {reason}")
             if era.get("pin"):
                 print(f"      commit made by: {era['pin']['label']}")
             gen = era.get("generator")
@@ -301,7 +325,8 @@ def cmd_census(args) -> int:
         print(json.dumps(out, indent=2))
         return 0
     cov, cost = out["coverage"], out["skin_cost"]
-    print(f"lineages {cov['lineages']}, eras {cov['eras']}")
+    print(f"lineages {cov['lineages']}, eras {cov['eras']}, milestones {cov['milestones']}")
+    print(f"visually reviewed: {cov['reviewed_lineages']} lineages, {cov['reviewed_eras']} eras")
     print(f"character targets with a lineage: {cov['character_targets_with_lineage']} of {cov['character_targets']}")
     print(f"catalog rows (with a sheet) with a lineage: {cov['catalog_rows_with_lineage']} of {cov['catalog_rows_with_a_sheet']} {cov['catalog_rows_with_lineage_by_kind']}")
     print(f"versioned targets (<base>_vN beside <base>): {len(cov['versioned_pairs'])}; not in one lineage with their base: {len(cov['versioned_gaps'])}")
@@ -313,10 +338,10 @@ def cmd_census(args) -> int:
     print(f"eras beyond one per lineage: {cost['eras_beyond_one_per_lineage']}")
     auth = out.get("authorship")
     if auth:
-        print(f"eras in the history store: {auth['eras_in_store']} (missing {auth['eras_missing_from_store']})")
-        print(f"commit that pins each era, by basis: {auth['pin_commit_basis']}")
+        print(f"milestones in the history store: {auth['milestones_in_store']} (missing {auth['milestones_missing_from_store']})")
+        print(f"milestone commit attribution, by basis: {auth['pin_commit_basis']}")
         if "generator_top_author_kind" in auth:
-            print(f"generator main author per era, by kind: {auth['generator_top_author_kind']}")
+            print(f"generator main author per milestone, by kind: {auth['generator_top_author_kind']}")
             print(f"generator confidence per era: {auth['generator_confidence']}; files found by: {auth['generator_found_by']}")
             for part, lines in auth["generator_lines_by_author"].items():
                 print(f"{part} lines by author: " + ", ".join(f"{k} {v}" for k, v in list(lines.items())[:8]))
@@ -344,6 +369,8 @@ def main(argv=None) -> int:
     p.add_argument("lineage", nargs="*")
     p.add_argument("--all", action="store_true")
     p.add_argument("--per-row", type=int, default=6, help="tiles per row unless a lineage sets per_row")
+    p.add_argument("--cached-only", action="store_true", help="read cached stills without rendering")
+    p.add_argument("--include-revisions", action="store_true", help="show every recorded milestone")
     p.set_defaults(fn=cmd_build)
     p = sub.add_parser("prepare", help="prepare cached stills for recorded milestones and variations")
     p.add_argument("lineage", nargs="*", help="lineage names; default: all lineages")

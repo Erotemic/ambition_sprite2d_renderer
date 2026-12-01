@@ -66,9 +66,13 @@ def coverage(lineages: dict, targets: dict[str, dict], repo: Path) -> dict:
             "lineage": j.targets.get(new, []), "base_lineage": j.targets.get(old, []),
             "in_progress": sources.get(new) in wip,
         })
+    reviewed = [spec for spec in lineages.values() if characters.visually_reviewed(spec)]
     return {
         "lineages": len(lineages),
-        "eras": sum(len(s.get("eras") or []) for s in lineages.values()),
+        "eras": sum(len(characters.visual_eras(s)) for s in lineages.values()),
+        "milestones": sum(len(s.get("eras") or []) for s in lineages.values()),
+        "reviewed_lineages": len(reviewed),
+        "reviewed_eras": sum(len(characters.visual_eras(s)) for s in reviewed),
         "character_targets": len(chars),
         "character_targets_with_lineage": len(claimed),
         "lineage_ids_not_current_targets": sorted(set(j.targets) - set(targets)),
@@ -81,8 +85,7 @@ def coverage(lineages: dict, targets: dict[str, dict], repo: Path) -> dict:
 
 
 def authorship_census(lineages: dict, current: set[str], store: Path, cache: Path | None, *, blame: bool = True) -> dict:
-    """Per era: who made the commit that pins it, and who wrote the lines of
-    its generator at that commit."""
+    """Get commit and generator authorship for each milestone."""
     ledger = load_ledger(store)
     timeline = models.from_store(store, ledger, default_cache())
     blamer = Blamer(store, cache, ledger)
@@ -117,11 +120,11 @@ def authorship_census(lineages: dict, current: set[str], store: Path, cache: Pat
                 row["generator"] = who.as_dict()
             rows.append(row)
     out = {
-        "eras_in_store": len(rows),
-        "eras_missing_from_store": missing,
+        "milestones_in_store": len(rows),
+        "milestones_missing_from_store": missing,
         "pin_commit_basis": dict(pin_basis),
         "pin_commit_models": dict(pin_models.most_common()),
-        "eras": rows,
+        "milestones": rows,
     }
     if blame:
         # Per era, the kind of the author with the most lines, for the code
@@ -165,7 +168,7 @@ def skin_cost(lineages: dict, current: set[str], repo: Path) -> dict:
                 if cost is not None:
                     per[target] = cost
     totals = sorted(sum(c.values()) for c in per.values())
-    eras = sum(len(s.get("eras") or []) for s in lineages.values())
+    eras = sum(len(characters.visual_eras(s)) for s in lineages.values())
     published = len(per)
     return {
         "targets_measured": published,

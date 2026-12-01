@@ -54,6 +54,27 @@ def lineage_targets(spec: dict) -> list[str]:
     return out
 
 
+def visual_eras(spec: dict) -> list[tuple[dict, list[dict]]]:
+    """Group recorded milestones by their reviewed visual era."""
+    groups: list[tuple[dict, list[dict]]] = []
+    for item in spec.get("eras") or []:
+        parent = item.get("revision_of")
+        if parent is None:
+            groups.append((item, []))
+            continue
+        owners = [revisions for leader, revisions in groups if str(leader["commit"]) == str(parent)]
+        if len(owners) != 1 or not item.get("review"):
+            raise ValueError(f"{item['commit']}: revision_of needs one earlier era and a review reason")
+        owners[0].append(item)
+    return groups
+
+
+def visually_reviewed(spec: dict) -> bool:
+    """Check for a visual reason on each recorded milestone."""
+    milestones = spec.get("eras") or ()
+    return bool(milestones and all(item.get("review") for item in milestones))
+
+
 def by_target(lineages: dict) -> dict[str, list[str]]:
     """Target id -> the lineages that claim it (more than one when a sheet is
     shared, such as the giant gnu under GNU-ton)."""

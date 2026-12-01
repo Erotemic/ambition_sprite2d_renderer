@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .attribution import attribute, curated
 from .authorship import Blamer, era_generator
-from .characters import CatalogRow, era_ids, lineage_targets
+from .characters import CatalogRow, era_ids, lineage_targets, visual_eras, visually_reviewed
 from .stills import cached_still, cache_state
 from .store import commit_info, git
 
@@ -24,9 +24,10 @@ def lineage_view(
     With no `blamer`, no generator authorship is measured. Disable
     `include_attribution` to read commits and cached images without the model
     timeline or resource ledger."""
-    eras = []
     timeline = None
-    for era in spec.get("eras") or []:
+
+    def milestone(era: dict) -> dict:
+        nonlocal timeline
         row = {
             "commit": str(era["commit"]),
             "label": era.get("label", ""),
@@ -34,6 +35,9 @@ def lineage_view(
             "ids": era_ids(name, spec, era),
             "in_store": False,
         }
+        for field in ("review", "revision_of"):
+            if field in era:
+                row[field] = era[field]
         sha = git(store, "rev-parse", "--verify", "-q", f"{era['commit']}^{{commit}}", check=False).strip() if store else ""
         if sha:
             info = commit_info(store, sha)
@@ -61,7 +65,12 @@ def lineage_view(
                 still = cached_still(cache, sha, row["ids"], era.get("pick", spec.get("pick")))
                 row["still"] = str(still) if still else None
                 row["render"] = cache_state(cache, sha, row["ids"], era.get("pick", spec.get("pick")))
-        eras.append(row)
+        return row
+
+    eras = [
+        dict(milestone(leader), revisions=[milestone(item) for item in revisions])
+        for leader, revisions in visual_eras(spec)
+    ]
     character_id = spec.get("character_id")
     character = catalog.get(character_id) if character_id and catalog else None
     return {
@@ -73,5 +82,7 @@ def lineage_view(
         "current_targets": [t for t in lineage_targets(spec) if t in current],
         "split_from": spec.get("split_from", []),
         "continues": spec.get("continues"),
+        "reviewed": visually_reviewed(spec),
+        "milestone_count": len(spec.get("eras") or ()),
         "eras": eras,
     }

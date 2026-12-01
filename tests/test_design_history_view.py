@@ -27,6 +27,32 @@ def test_visual_projection_keeps_the_commits_image_without_attribution(tmp_path,
     assert "pin" not in era
 
 
+def test_review_keeps_each_revision_image_and_target(tmp_path, monkeypatch):
+    commits = {"abcdef1": "abcdef1" + "0" * 33, "abcdef2": "abcdef2" + "0" * 33,
+               "abcdef3": "abcdef3" + "0" * 33}
+    monkeypatch.setattr(view, "git", lambda *args, **kwargs: commits[args[-1].split("^")[0]])
+    monkeypatch.setattr(view, "commit_info", lambda *args: SimpleNamespace(date="2026-05-01", subject="Design"))
+    spec = {"ids": ["person"], "eras": [
+        {"commit": "abcdef1", "label": "Coat", "review": "Long coat."},
+        {"commit": "abcdef2", "label": "Vest", "review": "Short vest."},
+        {"commit": "abcdef3", "label": "Coat rig", "id": "person_rig", "revision_of": "abcdef1",
+         "review": "The coat has the same shape."},
+    ]}
+    image = tmp_path / "stills" / (stills.still_key(commits["abcdef3"], ["person_rig"]) + ".png")
+    image.parent.mkdir()
+    Image.new("RGBA", (12, 20), "blue").save(image)
+    record = view.lineage_view("person", spec, store=tmp_path, cache=tmp_path, blamer=None,
+                               current={"person", "person_rig"}, include_attribution=False)
+    coat, vest = record["eras"]
+    assert record["reviewed"] and record["milestone_count"] == 3
+    assert coat["label"] == "Coat" and vest["label"] == "Vest"
+    (revision,) = coat["revisions"]
+    assert revision["sha"] == commits["abcdef3"]
+    assert revision["still"] == str(image)
+    assert revision["ids"] == ["person_rig"]
+    assert "person_rig" in record["targets"]
+
+
 def test_lineage_follows_a_catalog_rename_by_character_id(tmp_path):
     catalog_path = tmp_path / "game" / "ambition_content" / "assets" / "data" / "character_catalog.ron"
     catalog_path.parent.mkdir(parents=True)

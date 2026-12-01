@@ -22,8 +22,8 @@ An old design is not an authority. A retired drawing that sits in the tree
 becomes something to import, to "just fix", or to keep in step. So this tool
 keeps four promises:
 
-1. **No old code or art enters the tree.** An era is a commit id in
-   `lineages.yaml`. Nothing else about it is stored.
+1. **No old code or art enters the tree.** `lineages.yaml` stores the commit
+   and review notes for each recorded milestone.
 2. **Pixels are made on demand by that commit's own code.** The tool checks the
    commit out in a scratch worktree outside the repository, runs the renderer
    that existed then, and keeps the still in an ignored cache
@@ -34,7 +34,7 @@ keeps four promises:
 4. **Output is ignored.** Sheets go to `generated/design_history/`; `*.png` and
    `generated/` are git-ignored here.
 
-The cost of an era is one line of YAML, not a copy of a retired renderer.
+The catalog keeps one small text record for each milestone.
 
 ## Where the history lives
 
@@ -125,7 +125,11 @@ next one redraws completely (Alice's white coat, replaced ten minutes later;
 Jon wants it), unless its still is almost the same as the previous holistic
 look (a refactor that redraws a look keeps the look's first author). The record keeps every variation and
 its distance, so the thresholds can change without a new render. The curated
-looks stay the `eras` of `lineages.yaml`.
+looks stay in `lineages.yaml`. Give each reviewed milestone a `review`
+reason from its whole-character still. Use `revision_of` to attach a
+same-look milestone to the commit of its earlier visual era. The revision
+keeps its own target, image, label, and attribution. A survey distance can
+help select previews for review.
 
 ## From a character to its lineage (`characters.py`)
 
@@ -147,6 +151,8 @@ python -m design_history list                  # curated lineages
 python -m design_history survey alice          # draw candidate commits, show distinct looks
 python -m design_history survey alice --sweep 25   # also every 25th commit (shared-helper changes)
 python -m design_history build alice           # the curated progression sheet
+python -m design_history build alice --cached-only --include-revisions
+python -m design_history character alice --no-blame --json
 python -m design_history build --all
 python -m design_history attribution <commit>
 python -m design_history character npc_paul_diracula   # catalog id, target or lineage: eras and authorship
@@ -159,6 +165,13 @@ keeps the first commit of every run of identical pixels. Read its sheet under
 `generated/design_history/survey/`, then write the looks that matter into
 `lineages.yaml` as `eras`. A path pattern cannot see a change made through a
 helper that many characters share; name the helper in `paths` or `--sweep`.
+
+Use `build --cached-only` to draw one tile per visual era from the
+archive cache. Add `--include-revisions` to draw the complete milestone
+sheet. The sheets are in `generated/design_history/`.
+`character --json` gives the reviewed reasons, linked revisions, and
+available authorship. `census --json` counts the eras, the recorded
+milestones, and the reviewed lineages.
 
 Some commits do not render (an old command is missing, or the tree is broken at
 that point). Those are skipped and cached as failures, so they cost nothing the

@@ -10,7 +10,9 @@
 # `ids`    target ids to try at each commit, newest name first (names changed)
 # `paths`  regexes over renderer-relative paths; a commit touching one is a
 #          candidate for `survey`
-# `eras`   the curated looks, oldest first (empty until surveyed and judged)
+# `eras`   recorded milestones, oldest first. Use `review` to give the visual
+#          reason for each milestone. Use `revision_of` to name an earlier
+#          era's commit when both milestones show the same look.
 # `forms`  the other looks the character has at one time (a power-up, a
 #          transformation), each a list of targets oldest generation first:
 #          `tall: [super_mary_o_tall, mary_o_v2_tall]`
@@ -24,29 +26,39 @@ lineages:
       - commit: "5d206dc8b"
         label: "Toon-rig placeholder"
         note: "Cryptography crew batch 1: one jointed template worn by Alice, Bob and the rest."
+        review: "The jointed puppet has exposed circular joints and a checker chest."
       - commit: "739c173d2"
         label: "Bespoke cryptographer"
         note: "Layered hair, a knee-length cinched coat over the checker tabard."
+        review: "The long dark hair, belted teal coat, and high checker panel have a different silhouette from the puppet."
       - commit: "1dadefd72"
         label: "Face and hair pass"
         note: "End of the first day's iteration on the toon scaffold."
+        revision_of: "739c173d2"
+        review: "The face and trim change. The long dark hair, teal coat, trousers, and square boots stay."
       - commit: "ac2c9c47f"
         label: "Teal jacket, satchel, letter"
         note: "The first full redraw; committed from Jon's account, subject names GPT-5.6."
+        review: "The shorter jacket, diagonal satchel strap, and letter replace the long coat and checker panel."
       - commit: "b656e038c"
         label: "SVG cipher courier"
         note: "Red hair, white coat: the articulated SVG redesign."
+        review: "A long white coat, swept red hair, and tall brown boots change the full figure."
       - commit: "341958b56"
         label: "Teal jacket and short dark hair, restored"
         note: "Jon asked for the jacket and hair back; poses refined."
+        review: "The fitted teal jacket and short dark hair replace the white coat and red hair. The tall boots and satchel keep the courier proportions."
       - commit: "d64c64d9a"
         id: alice
         label: "A rig: props, effects, faces are pieces"
         note: "The GPT 6 Alice; kept renderable as `alice`."
+        revision_of: "341958b56"
+        review: "The jacket, short hair, bag, and boots keep the same shapes and palette after the rig split."
       - commit: "0d2b365"
         id: alice_v2
         label: "v2: chargen body, the old face, bag and letters"
         note: "Character generator body and poses (cast family), the GPT 6 face, bright teal lapels. Current design."
+        review: "The long straight teal coat and taller chargen body change the outline. The satchel and face carry over."
   bob:
     character_id: npc_bob
     ids: [bob, bob_engineer]
@@ -78,20 +90,29 @@ lineages:
       - commit: "20407b51a"
         label: "Pixel-art puppet"
         note: "Teal suit, round glasses, hairpin antenna."
+        review: "The first puppet has a large round spectacle pair, high bun, and teal skirt."
       - commit: "5d8e7628b"
         label: "Smooth puppet, tuned per character"
         note: "Rig refinement: per-character sprite tuning."
+        revision_of: "20407b51a"
+        review: "The edges are smoother. The spectacles, bun pin, and teal clothing stay."
       - commit: "f4e126e7d"
         label: "Hand-traced SVG fighter"
         note: "A full fighter from standardized SVG labels."
+        review: "The dark fitted jacket, long two-tone skirt, and detailed head and hands replace the round puppet."
       - commit: "6e928c569"
         label: "Purple dress"
         note: "Updated SVGs; committed from Jon's account."
+        review: "Violet hair and fabric, pale panels, and cyan edges change the palette from the dark blue suit."
       - commit: "c62c1d039"
         label: "Glow"
+        revision_of: "6e928c569"
+        review: "The glow follows the same violet clothing, hair, and skirt edges."
       - commit: "1a799c184"
         label: "Supersampled"
         note: "Current design."
+        revision_of: "6e928c569"
+        review: "Higher sampling smooths the glow and edges of the same dress and silhouette."
   player_robot:
     # The repo's own lineage note (game/ambition_content/src/player_robot_lineage.rs):
     # `robot` (v0), `player_robot_v2` and `player_robot_v3` are three deliberately
@@ -111,26 +132,35 @@ lineages:
         id: robot
         label: "v0: the toon puppet"
         note: "Promoted from proc2d_character_lab into the sprite tool; Claude Opus 4.7 declared."
+        review: "The first look has a white capsule head, a purple chest panel, and exposed round joints."
       - commit: "2c69b7755"
         id: player_robot_fable
         label: "Fable 5's bone-and-keyframe candidate"
         note: "Added with the bone/keyframe sprite toolkit; an experiment, not a shipped incarnation."
+        review: "The narrow vertical body, long antenna, and black mechanical legs give the white head a different silhouette."
       - commit: "60d97631c"
         id: player_robot_v2
         label: "v2: Keep the robot you used to be"
         note: "The earlier look kept as a playable, meetable v2."
+        revision_of: "8e67c1920"
+        review: "The stance and joint shading change. The white capsule head, purple panel, and segmented limbs keep the first look."
       - commit: "442160508"
         id: player_robot_v3
         label: "v3: the current player robot"
         note: "Headphones, a cyan chest light and a lowered stance."
+        review: "The black torso and limbs, large purple earpiece, and cyan chest light change the figure from head to foot."
       - commit: "7726f1b52"
         id: player_robot_v3
         label: "v3, drawn from both sides"
         note: "The antenna stays on the far side from the camera."
+        revision_of: "442160508"
+        review: "The view and attachment handling improve. The large earpiece, black limbs, and cyan chest light stay."
       - commit: "d25dfd23a"
         id: robot
         label: "v0, redrawn as rig pieces"
         note: "The robot, boss, ninja, sandbag and toon families are drawn as pieces; this is the old robot, not v3."
+        revision_of: "8e67c1920"
+        review: "The piece rig keeps the first robot's head shape, purple panel, and round limb joints."
   viking_warrior:
     character_id: npc_viking_warrior
     ids: [viking_warrior]
@@ -364,18 +394,24 @@ lineages:
       - commit: "0cce56e13"
         label: "Goggles and wrench"
         note: "The first Oiler, committed as plain 'sprites' from Jon's account."
+        review: "The first puppet wears dark work clothes and goggles and holds a long wrench."
       - commit: "13a143098"
         label: "Toon preset"
         note: "A very different drawing under the same id: hat and cardboard body. Not verified whether this was meant as the same character."
+        review: "The broad pale hat and square orange body change the figure. The historical identity remains uncertain."
       - commit: "5056024a1"
         label: "Editable multiview SVG rig"
         note: "Rebuilt around a multiview SVG rig."
+        review: "A close gray cap, blue jacket, dark trousers, and a belt pouch replace the cardboard body."
       - commit: "3f7d265b0"
         label: "A body that can throw a punch"
         note: "Same face; the body gained moves. A session list carries a synthetic entry."
+        revision_of: "5056024a1"
+        review: "The arms change pose. The cap, blue jacket, trousers, and belt pouch stay."
       - commit: "739addd"
         label: "Euler after the 1753 pastel"
         note: "Redesigned with Jon over seven rounds: rumpled silk cap, teal banyan over the workshop clothes, the failing right eye in every view (left-facing views drawn, not flipped), eight faces."
+        review: "The white silk cap, long teal coat, and different face change the full figure."
   pirate_raider:
     character_id: npc_pirate_raider
     ids: [pirate_raider]
@@ -1337,8 +1373,7 @@ lineages:
     # Two targets of one character: `stochastic_parrot` (the first parrot) stays
     # published beside `stochastic_parrot_v2`, which the catalog row
     # `stochastic_parrot` draws. Before its 2026-10-05 redraw the v2 target was a
-    # procedural macaw (014c056581, Jul 16) that looks almost the same as the
-    # first parrot; it is not a major redesign, so it is not an era.
+    # procedural macaw (014c056581, Jul 16) with the first parrot's design.
     character_id: stochastic_parrot
     ids: [stochastic_parrot]
     paths: ['stochastic_parrot', 'rigbuild/bird\.py']
@@ -1348,10 +1383,17 @@ lineages:
         id: stochastic_parrot
         label: "The first parrot"
         note: "Added from Jon's account (\"add stochastic parrot\"), no model named. The target stays published as the lineage of v2."
+        review: "The first parrot has a compact forward body, short tail, and a large hooked beak."
+      - commit: "014c056581"
+        id: stochastic_parrot_v2
+        label: "Procedural macaw revision"
+        revision_of: "8f5f2f3dce"
+        review: "The face patch and wing pose change. The compact body, short tail, and hooked beak keep the procedural look."
       - commit: "f0ada62"
         id: stochastic_parrot_v2
         label: "v2: the SVG-rigged macaw"
         note: "The v2 target redrawn, same rows: the bare white face patch, the hooked pale beak, wings that spread from folded to open. Claude Opus 5.5 declared."
+        review: "The upright body, long blue tail, and long folded wings change the silhouette."
 
   fia:
     character_id: npc_fia
