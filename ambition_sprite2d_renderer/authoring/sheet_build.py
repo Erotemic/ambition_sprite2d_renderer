@@ -1377,18 +1377,9 @@ def render_sheet(source: FrameSource, out_dir: Path, frame_transform_out: Option
         )
     mirror_of = dict(getattr(source, "mirror_of", None) or {})
     if mirror_of:
-        frames_of = {row["animation"]: row["frame_count"] for row in rows_meta}
-        for row in rows_meta:
-            original = mirror_of.get(row["animation"])
-            if original is None:
-                continue
-            if frames_of.get(original) != row["frame_count"]:
-                raise ValueError(
-                    f"{target}: mirror row {row['animation']!r} has "
-                    f"{row['frame_count']} frames but {original!r} has "
-                    f"{frames_of.get(original)}; a mirror replaces its row frame for frame"
-                )
-            row["mirror_of"] = original
+        from .facing_rows import annotate_mirror_rows
+
+        annotate_mirror_rows(rows_meta, mirror_of, target)
     progress(
         f"phase layout/pack: done in {time.perf_counter() - layout_started:.2f}s | "
         f"pages={num_pages}"

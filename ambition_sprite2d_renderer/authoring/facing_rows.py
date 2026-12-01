@@ -48,15 +48,7 @@ class FacingRows:
 
     def annotate(self, rows):
         """Add the existing runtime row relation after frame layout."""
-        if not self.mirror_of:
-            return
-        by_name = {row["animation"]: row for row in rows}
-        for twin, original in self.mirror_of.items():
-            a, b = by_name[twin], by_name[original]
-            for key in ("frame_count", "duration_ms"):
-                if a[key] != b[key]:
-                    raise ValueError(f"{twin}: {key} differs from {original}")
-            a["mirror_of"] = original
+        annotate_mirror_rows(rows, self.mirror_of)
 
     def tween_rows(self, names):
         """Use the same interpolation policy on the two sides."""
@@ -68,3 +60,26 @@ def symmetric_horizontal_crop(width, x0, x1):
     """Keep the source frame's reflection plane after a uniform crop."""
     margin = min(x0, width - x1)
     return margin, width - margin
+
+
+def annotate_mirror_rows(rows, mirror_of, target="sheet"):
+    """Validate each facing pair and write it to the sheet record."""
+    if not mirror_of:
+        return
+    by_name = {row["animation"]: row for row in rows}
+    if len(by_name) != len(rows):
+        raise ValueError(f"{target}: duplicate row name")
+    paired = set()
+    for twin, original in mirror_of.items():
+        if twin not in by_name or original not in by_name:
+            raise ValueError(f"{target}: a row is missing from facing pair {twin!r}, {original!r}")
+        if original in mirror_of:
+            raise ValueError(f"{target}: {twin!r} must name a canonical row, got {original!r}")
+        if original in paired:
+            raise ValueError(f"{target}: more than one mirror row names {original!r}")
+        for key in ("frame_count", "duration_ms"):
+            if by_name[twin][key] != by_name[original][key]:
+                raise ValueError(f"{target}: {twin!r} and {original!r} have a different {key}")
+        paired.add(original)
+    for twin, original in mirror_of.items():
+        by_name[twin]["mirror_of"] = original
