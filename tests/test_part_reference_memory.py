@@ -6,8 +6,36 @@ from PIL import Image
 
 from ambition_sprite2d_renderer.authoring import rigdoc
 from ambition_sprite2d_renderer.authoring.part_flipbook import (
-    _FrameReferences, _FrameSubset, _PaintOnDemand, build_rig_flipbook,
+    _FrameReferences, _FrameSubset, _PaintOnDemand, build_rig_flipbook, recorded_paint,
 )
+
+
+def test_reduced_parts_follow_the_canvas_filter_and_grid():
+    piece = Image.new("RGBA", (9, 11))
+    piece.paste((30, 140, 250, 185), (2, 1, 6, 10))
+
+    def render(record, point, joint, resample):
+        canvas = Image.new("RGBA", (48, 48))
+        rigdoc.blit_rotated(canvas, piece, joint, point, 0, part_name="body")
+        small = rigdoc.downsampled_canvas(canvas, (24, 24), resample)
+        part, = record.ops_for(small)
+        return part.sprite.size, part.sprite.tobytes(), part.pivot, part.world
+
+    near = Image.Resampling.NEAREST
+    smooth = Image.Resampling.LANCZOS
+    samples = [((20, 23), (3, 4), near), ((20, 23), (3, 4), smooth),
+               ((21, 23), (3, 4), smooth), ((20, 23), (5, 6), smooth)]
+    expected = []
+    for args in samples:
+        with recorded_paint(paint=False) as record:
+            expected.append(render(record, *args))
+    assert len({sample[1] for sample in expected[:3]}) == 3
+    assert expected[1][1] == expected[3][1] and expected[1][2] != expected[3][2]
+
+    with recorded_paint(paint=False) as record:
+        assert [render(record, *args) for args in samples] == expected
+        piece.paste((240, 20, 40, 180), (2, 1, 6, 10))
+        assert render(record, *samples[1])[1] != expected[1][1]
 
 
 @pytest.mark.parametrize("spill", [False, True])

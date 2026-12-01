@@ -754,8 +754,6 @@ class PaintRecord:
         self._ops: Dict[int, Tuple[Image.Image, list]] = {}
         #: Shapes recorded from a procedural painter, numbering their tracks.
         self.shapes = 0
-        #: Reduced part rasters, by the supersampled raster they came from.
-        self._reduced: Dict[tuple, Tuple[Image.Image, Image.Image, Tuple[float, float]]] = {}
         #: Rigid runs composited (``_rigid_runs``), by the rasters they join.
         self._joined: Dict[tuple, Tuple[Image.Image, Image.Image, Image.Image, Tuple[float, float]]] = {}
 
@@ -771,17 +769,6 @@ class PaintRecord:
         if entry is None or entry[0] is not frame:
             return None
         return list(entry[1])
-
-    def reduced(self, sprite: Image.Image, pivot: Tuple[float, float], factor: int, reduce: Callable, phase: Tuple[int, int] = (0, 0)):
-        """``sprite`` reduced by ``factor`` with ``reduce``, the filter the
-        frame is reduced with, and its pivot there (fractional).
-        ``phase`` is the native offset from the frame sampling grid."""
-        key = (id(sprite), pivot, factor, phase)
-        entry = self._reduced.get(key)
-        if entry is None or entry[0] is not sprite:
-            entry = (sprite,) + _reduce_part(sprite, pivot, factor, reduce, phase)
-            self._reduced[key] = entry
-        return entry[1], entry[2]
 
     def joined(self, a: "PaintedPart", b: "PaintedPart") -> Tuple[Image.Image, Tuple[float, float]]:
         """``b`` pasted over ``a`` with their whole-pixel pivots on one point:
@@ -834,7 +821,40 @@ def _rigid_runs(ops: list, record: "PaintRecord") -> list:
     return out
 
 
-def _reduce_part(sprite: Image.Image, pivot: Tuple[float, float], factor: int, reduce: Callable, phase: Tuple[int, int] = (0, 0)):
+class _PartReductions:
+    """Reuse reduced raster pixels during one flipbook recording."""
+
+    _payload_limit = 2 * 1024 * 1024
+
+    def __init__(self) -> None:
+        self._entries = OrderedDict()
+        self._payload_bytes = 0
+        self.requests = 0
+        self.hits = 0
+
+    def raster(self, sprite, factor, reduce, resample, phase):
+        self.requests += 1
+        pixels = sprite.tobytes()
+        key = (sprite.mode, sprite.size, factor, resample, phase, hash(pixels))
+        entry = self._entries.get(key)
+        if entry is not None and zlib.decompress(entry[0]) == pixels:
+            self.hits += 1
+            self._entries.move_to_end(key)
+            return entry[1]
+
+        reduced = _reduce_part(sprite, factor, reduce, phase)
+        source = zlib.compress(pixels, level=1)
+        image, _ = reduced
+        size = len(source) + image.width * image.height * 4
+        if size <= self._payload_limit and entry is None:
+            while self._payload_bytes + size > self._payload_limit:
+                self._payload_bytes -= self._entries.popitem(last=False)[1][2]
+            self._entries[key] = (source, reduced, size)
+            self._payload_bytes += size
+        return reduced
+
+
+def _reduce_part(sprite: Image.Image, factor: int, reduce: Callable, phase: Tuple[int, int]):
     """A supersampled part raster reduced by ``factor`` with ``reduce``, as the
     frame it is painted on is reduced: padded by the filter's reach first, so
     its edge is not cut, then trimmed to what it covers plus ``PART_BORDER``.
@@ -858,7 +878,7 @@ def _reduce_part(sprite: Image.Image, pivot: Tuple[float, float], factor: int, r
     small = reduce(padded, (w // factor, h // factor))
     x0, y0, x1, y1 = small.getchannel("A").getbbox() or (0, 0, 1, 1)
     trim = (max(0, x0 - PART_BORDER), max(0, y0 - PART_BORDER), min(small.width, x1 + PART_BORDER), min(small.height, y1 + PART_BORDER))
-    return small.crop(trim), ((pivot[0] + reach + phase[0]) / factor - trim[0], (pivot[1] + reach + phase[1]) / factor - trim[1])
+    return small.crop(trim), trim[:2]
 
 
 #: The most a premultiplied channel may move where a part's reduced edge is
@@ -1136,7 +1156,7 @@ PART_BORDER = 2
 
 
 @contextmanager
-def recorded_paint(paint: bool = True, rigid_runs: bool = False):
+def recorded_paint(paint: bool = True, rigid_runs: bool = False, *, reductions: _PartReductions | None = None):
     """Record every paint made through ``rigdoc``'s seams inside the block.
     Yields a ``PaintRecord``.
 
@@ -1148,13 +1168,15 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False):
     only record (part-first publication): a part is not turned onto a canvas,
     a canvas is not composited, and a reduced, mirrored or faded frame is a
     blank image of its size that carries its record. Part rasters are still
-    reduced (``record.reduced``), and a procedural painter's shapes still
+    reduced, and a procedural painter's shapes still
     paint where they are drawn: they are cheap, and its text ops read them."""
     from dataclasses import replace
 
     from . import rigdoc
 
     record = PaintRecord()
+    if reductions is None:
+        reductions = _PartReductions()
     names = (
         "raster_input_canvas",
         "blit_rotated",
@@ -1289,7 +1311,9 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False):
                     int(round(op.world[0]) - snapped[0]) % factor,
                     int(round(op.world[1]) - snapped[1]) % factor,
                 )
-            sprite, pivot = record.reduced(op.sprite, snapped, factor, reduce, phase)
+            sprite, trim = reductions.raster(op.sprite, factor, reduce, resample, phase)
+            pivot = tuple((at + 3 * factor + offset) / factor - cut
+                          for at, offset, cut in zip(snapped, phase, trim))
             target.append(
                 replace(
                     op,
@@ -1853,6 +1877,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
     frame_opacity: Dict[str, List[float]] = {}
     placements = set()
     filters = set()
+    reductions = _PartReductions()
 
     def intern(name: str, image: Image.Image, pivot: Tuple[float, float]) -> int:
         # Store a small digest, not a second copy of every raster. Equality
@@ -1878,7 +1903,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
         def recorded_row(rigid_runs: bool) -> List[Tuple[Image.Image, list]]:
             """Each frame of ``row`` and its ops, in paint order."""
             if render_clip is not None:
-                with recorded_paint(paint, rigid_runs) as clip_record:
+                with recorded_paint(paint, rigid_runs, reductions=reductions) as clip_record:
                     clip = list(render_clip(row, int(count)))
                 assert len(clip) == int(count), f"{target} {row}: {len(clip)} frames rendered for {count}"
             out = []
@@ -1886,7 +1911,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
                 if render_clip is not None:
                     frame, record = clip[index], clip_record
                 else:
-                    with recorded_paint(paint, rigid_runs) as record:
+                    with recorded_paint(paint, rigid_runs, reductions=reductions) as record:
                         frame = render(row, index, int(count))
                 assert frame.size == tuple(frame_size), (
                     f"{target} {row}:{index} renders {frame.size}, not the {tuple(frame_size)} frame"
@@ -1994,6 +2019,8 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
             del frame, ops
     # The index is only needed during recording, not sharing or replay.
     part_index.clear()
+    reduction_requests, reduction_hits = reductions.requests, reductions.hits
+    del reductions
     assert len(placements) <= 1, f"{target} draws some parts at whole pixels and some between them"
     assert len(filters) <= 1, f"{target} turns some parts bilinear and some bicubic"
     baked = [row for row, _count, _ms in rows if row not in selected]
@@ -2029,7 +2056,8 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
                               for index in range(len(frames))),
                              lambda key: original.recompose(*key))
     performance.event("parts.record", started, target=target, frames=flipbook.frame_count(),
-                      parts=len(parts), raster_bytes=flipbook.tight_texels() * 4)
+                      parts=len(parts), raster_bytes=flipbook.tight_texels() * 4,
+                      reduction_requests=reduction_requests, reduction_hits=reduction_hits)
     # Lossless sharing FIRST, then the rigid merge, then sharing again (a
     # composite can be another's mirror). Merged first, two mirrored quarters
     # of a slash ring fused into a new half-ring raster and the robot's pages
