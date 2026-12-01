@@ -54,7 +54,7 @@ from dataclasses import dataclass
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 if TYPE_CHECKING:
-    from .part_flipbook import TweenRows
+    from .part_flipbook import PartFlipbook, TweenRows
 
 RGBA = Tuple[int, int, int, int]
 
@@ -862,9 +862,9 @@ def build_sheet(
     ``parts`` publishes the sheet part-first (``part_flipbook``,
     `docs/planning/engine/part-first-publication.md`): its frames are recorded,
     not painted, the record states ``drawn_from_parts`` and no page is
-    written, and the returned ``flipbook`` is the part flipbook that draws it
-    (``publish_rig_flipbook`` writes it). A target whose parts cost more than
-    a sheet (``part_flipbook.realization_by_cost``) is painted as before.
+    written. The returned ``flipbook`` holds the recording for
+    ``publish_rig_flipbook``. If the cost check selects a baked sheet,
+    the target paints the sheet and keeps the same part recording.
     ``part_texel_scale`` sets the raster density of the parts. The frame
     renderer accepts ``scale`` when this value is greater than one. Sheet
     metadata still uses the logical frame.
@@ -995,7 +995,13 @@ def _published_column_tile(declared, dy: float, frame_height: int, target: str):
 
 
 @profile
-def render_sheet(source: FrameSource, out_dir: Path, frame_transform_out: Optional[dict] = None):
+def render_sheet(
+    source: FrameSource,
+    out_dir: Path,
+    frame_transform_out: Optional[dict] = None,
+    *,
+    _baked_flipbook: PartFlipbook | None = None,
+):
     """Build a sheet from any frame source with a callable-style recipe.
 
     The one sheet-assembly core for module-authored targets: render every frame,
@@ -1128,7 +1134,7 @@ def render_sheet(source: FrameSource, out_dir: Path, frame_transform_out: Option
     )
     progress("phase render: begin")
 
-    parts_mode = bool(getattr(source, "parts", False))
+    parts_mode = _baked_flipbook is None and bool(getattr(source, "parts", False))
     if parts_mode and baked_pages_reason(target):
         # The game still reads this sheet's pages (`sprites.yaml` `baked_pages`).
         print(f"[sheet:{target}] baked pages kept: {baked_pages_reason(target)}", flush=True)
@@ -1136,7 +1142,7 @@ def render_sheet(source: FrameSource, out_dir: Path, frame_transform_out: Option
     if parts_mode and os.environ.get(PAINT_REFERENCE_ENV):
         # A reference sheet (`sprites.sh --reference`): every frame painted, never published.
         parts_mode = False
-    flipbook = None
+    flipbook = _baked_flipbook
     if parts_mode:
         flipbook = _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame_meta_fn)
     for row_idx, (anim, nframes, duration_ms) in enumerate(rows if not parts_mode else ()):
@@ -1343,16 +1349,14 @@ def render_sheet(source: FrameSource, out_dir: Path, frame_transform_out: Option
     layout_started = time.perf_counter()
     progress("phase layout/pack: begin")
     if parts_mode:
-        flipbook = _rebased_flipbook(flipbook, (fw, fh), (crop_x, crop_y), body_metrics_feet(first, body_metrics_fn, fw, fh, crop_x, crop_y))
         realize, reason = _part_realization(flipbook, rendered_rows, fw, fh)
         if realize != "parts":
-            # Its parts cost more than a sheet: painted, as before.
             print(f"[sheet:{target}] parts-first refused ({reason}): painting the sheet", flush=True)
-            source.parts = False
-            # Do not keep the part build's rasters alive during the fallback.
-            del flipbook
+            flipbook.realize = realize
             rendered_rows.clear()
-            return render_sheet(source, out_dir, frame_transform_out=frame_transform_out)
+            del first, canonical_raw
+            with flipbook.spill_packed_rasters():
+                return render_sheet(source, out_dir, frame_transform_out, _baked_flipbook=flipbook)
         page_sheets, rows_meta, num_pages = [], _frame_grid_rows(rendered_rows, fw, fh, label_width), 1
     else:
         page_sheets, rows_meta, num_pages = layout_sheet_rows(
@@ -1582,8 +1586,9 @@ def render_sheet(source: FrameSource, out_dir: Path, frame_transform_out: Option
         "actor": actor_path,
         "preview": None if parts_mode else preview_path,
     }
-    if parts_mode:
-        outputs["flipbook"] = flipbook
+    if flipbook is not None:
+        feet = body_metrics["feet_pixel"]
+        outputs["flipbook"] = _rebased_flipbook(flipbook, (fw, fh), (crop_x, crop_y), (feet["x"], feet["y"]))
     return outputs
 
 
@@ -1751,16 +1756,6 @@ def _audit_part_first(target, rows, flipbook, padded, padded_clip) -> None:
     failing = _replay_failures(flipbook, rendered)
     print(f"[part-first audit] {target}: {len(rendered) - len(failing)} of {len(rendered)} frames replay the paint", flush=True)
     assert not failing, f"{target}: the part-first flipbook does not replay the paint at {failing[:8]}"
-
-
-def body_metrics_feet(first, body_metrics_fn, fw, fh, crop_x, crop_y) -> Tuple[float, float]:
-    """The feet pixel the sheet's record will state (``body_metrics.feet_pixel``),
-    worked out the way ``render_sheet`` works out its body metrics: off the
-    first frame, unless the target authors its body."""
-    metrics = alpha_bbox_metrics(first)
-    if body_metrics_fn is not None:
-        metrics = _cropped_body_metrics(body_metrics_fn(fw, fh), crop_x, crop_y, fw, fh)
-    return (float(metrics["feet_pixel"]["x"]), float(metrics["feet_pixel"]["y"]))
 
 
 def _rebased_flipbook(flipbook, frame_size, crop, feet):

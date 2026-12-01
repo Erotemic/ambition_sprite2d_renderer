@@ -186,3 +186,40 @@ def test_part_first_bounds_match_pixel_capture_path(tmp_path, monkeypatch):
             captured.append((row, index))
         assert build(f"summary-{crop}", None, crop) == build(f"capture-{crop}", hook, crop)
         assert captured == [(row, i) for row, count, _ in rows for i in range(count)]
+
+
+def test_baked_sheet_keeps_part_recording_in_its_published_coordinates(tmp_path):
+    import yaml
+    from ambition_sprite2d_renderer.authoring import rigdoc
+    from ambition_sprite2d_renderer.authoring.part_flipbook import PartFlipbook, publish_rig_flipbook
+
+    rows = [("idle", 1, 80)]
+    frame_size = (40, 32)
+    root = Image.new("RGBA", (20, 18), "blue")
+    child = Image.new("RGBA", (20, 18), "red")
+    calls = []
+
+    def render(row, index, count):
+        calls.append((row, index))
+        frame = Image.new("RGBA", frame_size)
+        rigdoc.blit_rotated(frame, root, (10, 9), (15, 13), 0, part_name="root")
+        rigdoc.blit_rotated(frame, child, (10, 9), (16, 13), 0, part_name="child")
+        return frame
+
+    # Two overlapping rasters use more atlas space than this cropped frame.
+    transform = {}
+    out = build_sheet("overlap", rows, render, tmp_path, frame_size=frame_size,
+                      parts=True, label_width=8, trim=False, frame_padding=(2, 4, 0, 0),
+                      crop_margin=0, track_parents={"child": "root"}, frame_transform_out=transform)
+    assert out["spritesheet"].is_file()
+    calls_before_publish = len(calls)
+    products = publish_rig_flipbook("overlap", rows, render, out, transform, tmp_path)
+    assert len(calls) == calls_before_publish
+
+    book = PartFlipbook.from_published(products["ron"])
+    sheet = yaml.safe_load(out["yaml"].read_text())
+    assert book.realize == "baked"
+    assert book.track_parents == {"child": "root"}
+    assert book.feet == tuple(sheet["body_metrics"]["feet_pixel"][key] for key in ("x", "y"))
+    with Image.open(out["canonical_transparent"]) as frame:
+        assert book.recompose("idle", 0).tobytes() == frame.tobytes()

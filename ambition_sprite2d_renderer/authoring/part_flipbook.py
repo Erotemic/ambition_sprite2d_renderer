@@ -192,6 +192,25 @@ class PartFlipbook:
             for index in range(len(self.pages))
         ]
 
+    @contextmanager
+    def spill_packed_rasters(self):
+        """Release the raster buffers while the baked sheet paints."""
+        with tempfile.TemporaryDirectory(prefix="sprite-part-pages-") as directory:
+            paths = [Path(directory) / f"{index}.png" for index in range(len(self.pages))]
+            for index, path in enumerate(paths):
+                self.pages[index].save(path, compress_level=0)
+            part_info = [(part.name, part.pivot) for part in self.parts]
+            self.pages.clear()
+            self.parts.clear()
+            try:
+                yield
+            finally:
+                for path in paths:
+                    with Image.open(path) as image:
+                        self.pages.append(image.convert("RGBA"))
+                for (name, pivot), (page, x, y, w, h) in zip(part_info, self.rects):
+                    self.parts.append(PartRaster(name, self.pages[page].crop((x, y, x + w, y + h)), pivot))
+
     def to_ron(self) -> str:
         assert self.rects, "pack() before to_ron()"
         texel_scale = self.texel_scale
@@ -1808,16 +1827,19 @@ def publish_rig_flipbook(
         return {}
     selected = {row for row, _, _ in rows} if part_rows is None else set(part_rows)
     tweened = resolve_tween_modes(target, selected, tween_rows)
-    if outputs.get("flipbook") is not None:
-        # A part-first sheet (`build_sheet(parts=True)`) recorded its flipbook
-        # while it measured its frames, and chose its road and its tweens then.
-        flipbook = outputs["flipbook"]
+    flipbook = outputs.get("flipbook")
+    if flipbook is not None and outputs.get("spritesheet") is None:
         if part_rows is not None and selected != flipbook.clips.keys():
             raise ValueError(f"{target}: published rows differ from the recorded part rows")
         _check_recorded_tweens(flipbook, tweened)
         flipbook.realize = REALIZE_PARTS
         print(f"[part flipbook] {flipbook.target}: realize parts (part-first)", flush=True)
         return flipbook.write(Path(out_dir))
+    if flipbook is not None and selected == flipbook.clips.keys() and flipbook.tweens == tweened:
+        if require_parts:
+            flipbook.realize = REALIZE_PARTS
+            return flipbook.write(Path(out_dir))
+        return write_with_realization(flipbook, Path(outputs["yaml"]), Path(out_dir))
 
     import yaml
 
@@ -1848,12 +1870,10 @@ def write_part_first(
     outputs: Mapping[str, Any], out_dir: Path,
     landmarks: Optional[Callable[["PartFlipbook"], Dict[str, list]]] = None,
 ) -> Optional[Dict[str, Path]]:
-    """Write the flipbook a part-first sheet recorded (``build_sheet(parts=True)``'s
-    ``outputs["flipbook"]``), with the tweens it was recorded with
-    (``build_sheet(tween_rows=...)``) and its ``landmarks`` (computed from
-    the flipbook, in its published frame) added. ``None`` when the sheet
-    recorded none (its parts cost more, so it was painted): the caller builds
-    its flipbook as before."""
+    """Write the recorded flipbook as parts and add the requested landmarks.
+
+    Return None when the sheet did not record parts.
+    """
     flipbook = outputs.get("flipbook")
     if flipbook is None:
         return None
@@ -1866,7 +1886,8 @@ def write_part_first(
 
 def write_with_realization(flipbook: "PartFlipbook", sheet_yaml: Path, out_dir: Path) -> Dict[str, Path]:
     """Write ``flipbook`` with its road decided by ``realization_by_cost``."""
-    flipbook.pack()
+    if not flipbook.pages:
+        flipbook.pack()
     flipbook.realize, reason = realization_by_cost(flipbook, sheet_yaml)
     print(f"[part flipbook] {flipbook.target}: realize {flipbook.realize} ({reason})", flush=True)
     return flipbook.write(out_dir)

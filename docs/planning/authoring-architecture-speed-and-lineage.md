@@ -1522,14 +1522,19 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    Set the target time, memory budget, or work count before changing
    code. Exit when an equivalent production build meets it, or a repeat
    measurement shows the remaining benefit is within variation.
-   Record the result and return to authoring work. A shortened
-   Train Robber recipe with 32 frames selects baked output. It
-   calls the renderer 193 times and its part table lacks the
-   recovered front boot. Check the handoff when part-first
-   recording selects baked output. Exit when the baked choice and
-   pixels match, the configured geometry survives, and the
-   publisher uses the first part recording. The quality
-   builder and checker now use one package inventory when an
+   Record the result and return to authoring work. When the cost
+   check selects baked output, publication uses the first part
+   recording. It keeps the packed pages on temporary storage
+   during paint and uses the baked sheet's crop and feet for the
+   part table. In the 32-frame Train Robber recipe, render calls
+   decrease from 193 to 129. The baked files and part atlas match.
+   The recovered front boot is present at all seven transform
+   keys, within 0.12 pixels of the painted placement. In one local
+   run, build time decreases from 36.5 to 20.0 seconds and peak
+   RSS from 361 to 287 MiB. All 48 publication files for the full
+   Train Robber and Mechanical Bull recipes match. The 64 maintained
+   variants keep the same images and provenance. The quality builder
+   and checker now use one package inventory when an
    import path lists the same package twice. Both checks accept the
    published Data Lovelace tiers. A version change still makes the
    receipt stale.
