@@ -68,7 +68,7 @@ class Unavailable(MetaPathFinder):
 
 sys.meta_path.insert(0, Unavailable())
 from ambition_sprite2d_renderer.registry import Target
-from ambition_sprite2d_renderer.targets.characters import cactus_cat, card_shark, pirate_admiral, stagehand
+from ambition_sprite2d_renderer.targets.characters import cactus_cat, card_shark, hermit_crab, pirate_admiral, stagehand
 for target in (cactus_cat, card_shark):
     row, count, _ = target.ROWS[0]
     frame = target.render_frame(row, 1, count)
@@ -80,10 +80,11 @@ with TemporaryDirectory() as out:
         with Image.open(pirate_admiral.render_canonical(out, look=look)) as still:
             assert still.getbbox()
 
-    target = Target.from_module(
-        name=stagehand.TARGET_NAME, module_path=stagehand.__name__, category="characters",
-        render=stagehand.render, sheet_files=(),
-    )
-    with Image.open(target.render_canonical(Path(out) / "stagehand")) as still:
-        assert still.size == stagehand.FRAME_SIZE and still.getbbox()
+    for module in (stagehand, hermit_crab):
+        target = Target.from_module(
+            name=module.TARGET_NAME, module_path=module.__name__, category="characters",
+            render=module.render, sheet_files=(),
+        )
+        with Image.open(target.render_canonical(Path(out) / target.name)) as still:
+            assert still.size == module.FRAME_SIZE and still.getbbox()
 """], cwd=CORE_DIR.parents[1], check=True)

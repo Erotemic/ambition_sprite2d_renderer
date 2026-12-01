@@ -4,6 +4,7 @@ import math
 from typing import Callable, Protocol, Sequence, Tuple, TypeVar
 
 Point = Tuple[float, float]
+Point3 = Tuple[float, float, float]
 Color = Tuple[int, int, int, int]
 
 
@@ -220,3 +221,51 @@ def two_bone_ik_points(
     """
     _, joint, tip = _two_bone_solution(root, target, len1, len2, bend, fold_margin, extension_margin)
     return joint, tip
+
+
+def two_bone_ik_spatial(
+    root: Point3,
+    target: Point3,
+    len1: float,
+    len2: float,
+    pole: Point3,
+    *,
+    fold_margin: float = 1e-6,
+    extension_margin: float = 1e-6,
+) -> tuple[Point3, Point3]:
+    """Return the joint and tip of a 3D chain. Bend the joint toward the pole vector.
+
+    Use the plane of the root, target, and pole direction. If the target
+    equals the root, aim along +X. If the perpendicular component of
+    the pole is too small, use a coordinate axis to set the bend plane.
+    """
+    delta = tuple(t - r for r, t in zip(root, target))
+    distance = math.sqrt(sum(component * component for component in delta))
+    if distance:
+        inverse_distance = 1. / distance
+        axis = tuple(component * inverse_distance for component in delta)
+    else:
+        axis = (1., 0., 0.)
+
+    def perpendicular(vector):
+        along = sum(a * v for a, v in zip(axis, vector))
+        return tuple(v - a * along for a, v in zip(axis, vector))
+
+    across = perpendicular(pole)
+    across_squared = sum(component * component for component in across)
+    if across_squared < 1e-8:
+        fallback = (1., 0., 0.) if abs(axis[0]) < .8 else (0., 0., 1.)
+        across = perpendicular(fallback)
+        across_squared = sum(component * component for component in across)
+    inverse_across = 1. / math.sqrt(across_squared)
+    across = tuple(component * inverse_across for component in across)
+    joint, tip = two_bone_ik_points(
+        (0., 0.), (distance, 0.), len1, len2, bend=-1.,
+        fold_margin=fold_margin, extension_margin=extension_margin,
+    )
+
+    def lift(point):
+        along, offset = point
+        return tuple(r + (along * a + offset * b) for r, a, b in zip(root, axis, across))
+
+    return lift(joint), target if tip[0] == distance else lift(tip)

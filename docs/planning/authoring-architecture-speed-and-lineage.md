@@ -17,8 +17,8 @@ interfaces below are descriptive, not new APIs to create on sight.
 
 | Area | Current evidence | Remaining work |
 |---|---|---|
-| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Hedge Fund and Naga share cubic path sampling for strokes. Both Gallus looks and the Supreme Leader share an outlined pen. Anchoring Bias, Motor Neuron, and Brainstorm share a contour pen, a spline sampler, and scalar math. Card Shark and Loan Shark share shark anatomy. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. | Review remaining drawing helpers by stroke geometry and alpha composition. |
-| Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark, Lampy Rider, Cactus Cat, Snake Eyes, Sea Serpent, Siren, and the Train Robber train and robot record their graphs from paint. Roo records his full graph from paint. The other pirate crew and the Kernel Guide record their arm and held-part links. Fia also publishes an attachment graph. Named scene draws keep bindings through ground alignment and collapse. Equine flames get their parents from the painted anatomy. | Compare the separate limb and held-part graphs in Naga and Hermit Crab with their solved poses. Check floor contact where leg interpolation changes. |
+| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Hedge Fund and Naga share cubic path sampling for strokes. Both Gallus looks and the Supreme Leader share an outlined pen. Anchoring Bias, Motor Neuron, and Brainstorm share a contour pen, a spline sampler, and scalar math. Card Shark and Loan Shark share shark anatomy. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. Hermit Crab, Mantis Shrimp, and Kappa share its spatial form. | Compare the round human family's spatial solve and its reach limits. Review drawing helpers by stroke geometry and alpha composition. |
+| Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark, Lampy Rider, Cactus Cat, Snake Eyes, Sea Serpent, Siren, Hermit Crab, and the Train Robber train and robot record their graphs from paint. Roo records his full graph from paint. The other pirate crew and the Kernel Guide record their arm and held-part links. Fia also publishes an attachment graph. Named scene draws keep bindings through ground alignment and collapse. Equine flames get their parents from the painted anatomy. | Preserve Naga's rigid torso merge if its paint links become publication links. Check floor contact where leg interpolation changes. |
 | Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. The editor and sprite rigs share scalar key evaluation. Robot v3, Roo, and the Polygon authoring tools share pose-key sampling. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Sea Serpent and Siren share a limb painter and can sample flame and tail motion separately from the body. Fia and Paul Diracula use the same lagged rotation response. Roo uses parent-relative placement for his authored coat sway. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. | Check other authored actions when equipment attachment and body motion need separate sampling. |
 | Direct preview | Registered still requests use the same path as the default portrait and maintained review. Module targets that use the sheet builder draw one frame. Fia and the 285 current townsfolk recipes need one rig view for a cold idle still. Alice v2 prepares only the clip views named by the portrait poses. Studio uses the family sheet recipe for exact Fia and Alice poses. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check other named products when a profile finds unused views or another full preparation step. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
@@ -427,6 +427,18 @@ sample tail motion at a separate time. All 382 frames, 510 interpolated
 samples, and 48 publication files match. Both bundles pass deep
 verification and reuse. All 64 maintained stills and their lineage
 references match.
+
+**Spatial limbs and the Hermit Crab staff, 2026-12-01.** Hermit Crab,
+Mantis Shrimp, and Kappa use `two_bone_ik_spatial` with their authored
+reach limits. It calls the 2D solver in the bend plane. Hermit Crab
+uses the solved limbs for depth order and paint. Its claw places the
+staff at the grip and keeps the same grip through the turn. The scene
+records all 24 links. Naga uses
+the painted limb angles for its bracer, hand, and pauldron. Hermit Crab
+renders one canonical frame with Pillow and the standard library.
+All 710 frames, 564 interpolated samples, 96 publication files, and
+64 maintained stills match. All four bundles pass deep verification
+and reuse.
 
 ### 2.3 Pose evaluation and motion composition
 
@@ -930,7 +942,11 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    The pirate arm and weapon links come from the evaluated paint
    scopes in both facings. Check planted feet if a human pirate's
    leg interpolation changes. Exit when the evaluated pose gives the
-   intended ground contact, sockets, and paint order.
+   intended ground contact, sockets, and paint order. Naga uses
+   sampled tail shapes and has no tween rows. Preserve its existing
+   torso and armor merge and frame replay before publishing its full
+   graph. A graph that protects all of its tracks adds two draws per
+   frame and changes the replay.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

@@ -6,6 +6,11 @@ solves. Angles are clockwise degrees in an x-right, y-down frame.
 The tip equals the target when it is within reach. Attach artwork to
 the returned tip. Use `two_bone_knee` for a side-view
 pose that keeps a separately authored ankle.
+Use `two_bone_ik_spatial` to solve a limb in three dimensions before
+projection. Supply the socket, goal, segment lengths, and pole vector.
+The pole vector points toward the bend. Project the returned joint and
+tip for the paint scopes. Hermit Crab, Mantis Shrimp, and Kappa use this
+solver for their arms and legs.
 Use `frame_phase` to get the sample time for a loop or one-shot row.
 Use `clamp(value)` for a value in the range zero to one. Use
 `smoothstep` for a clamped cubic ease. Pass `min_length` to `unit`
@@ -236,6 +241,10 @@ segment, such as Siren's forearm fin. Sea Serpent's `pose` accepts
 `flame_phase` in cycles to sample flame artwork. Siren's `pose` accepts
 `tail_phase` in cycles to sample its tail wave. These parameters leave
 the body phase fixed.
+
+Hermit Crab solves each arm once per view. Depth order and paint use
+the same joints. The staff takes its offset from the claw's local frame.
+Its art sets the separate tilt of the staff.
 
 The Train Robber's robot uses a local scarf angle from its pose. The
 head supplies the scarf socket in both facings. Its gripper supplies

@@ -14,7 +14,7 @@ import sys
 
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
-from ...authoring.skeleton import two_bone_ik_points
+from ...authoring.skeleton import two_bone_ik_spatial
 from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.rig import (
@@ -134,27 +134,6 @@ def body_point(p,u,y,z):
     return (u,GROUND-102+p.bob+y,z+p.shift)
 
 
-def _add(a,b):return tuple(x+y for x,y in zip(a,b))
-def _sub(a,b):return tuple(x-y for x,y in zip(a,b))
-def _mul(a,k):return tuple(x*k for x in a)
-def _dot(a,b):return sum(x*y for x,y in zip(a,b))
-def _unit(a):return _mul(a,1/max(1e-9,math.sqrt(_dot(a,a))))
-
-
-def chain(root,target,lengths,pole):
-    """Solve the two-bone chain in its bend plane with the shared solver."""
-    d=_sub(target,root); axis=_unit(d)
-    cross=_sub(pole,_mul(axis,_dot(axis,pole)))
-    if _dot(cross,cross)<1e-8:
-        v=(1.,0.,0.) if abs(axis[0])<.8 else (0.,0.,1.)
-        cross=_sub(v,_mul(axis,_dot(v,axis)))
-    across=_unit(cross)
-    joint,tip=two_bone_ik_points((0.,0.),(math.sqrt(_dot(d,d)),0.),*lengths,-1.,
-                                 fold_margin=.5,extension_margin=.5)
-    def lift(q):return _add(root,_add(_mul(axis,q[0]),_mul(across,q[1])))
-    return root,lift(joint),lift(tip)
-
-
 def arm_chain(p,side):
     root=body_point(p,side*22,-26,5)
     reach=p.reach if p.punch_side==side else 0.
@@ -170,7 +149,8 @@ def arm_chain(p,side):
     target=body_point(p,side*(38-14*positive+4*negative),
                       (-27 if lead else -39)+4*positive+17*p.slump-11*p.guard-5*cover,
                       guard_z+(82-guard_z)*positive-27*negative-12*cover-10*p.slump)
-    return chain(root,target,ARM_LENGTHS,(side*.9,1.,-.45))
+    return root, *two_bone_ik_spatial(root,target,*ARM_LENGTHS,(side*.9,1.,-.45),
+                                     fold_margin=.5,extension_margin=.5)
 
 
 def leg_chain(p,side,j):
@@ -188,7 +168,8 @@ def leg_chain(p,side,j):
         foot=body_point(p,side*(22+5*j),33+5*j,-28-15*j+6*math.sin(q))
     if p.slump:
         foot=(side*(23+5*j),GROUND-5,8-33*j)
-    return chain(root,foot,LEG_LENGTHS,(side*.7,-.35,1. if j==0 else -.6))
+    return root, *two_bone_ik_spatial(root,foot,*LEG_LENGTHS,(side*.7,-.35,1. if j==0 else -.6),
+                                     fold_margin=.5,extension_margin=.5)
 
 
 def abdomen_chain(p):

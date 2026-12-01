@@ -436,13 +436,12 @@ def view_frame(q,yaw):
         elbow,wrist=two_bone_ik_points(root,goal,*ARM_LENGTHS,bend=bend,fold_margin=4.,extension_margin=1.)
         name='arm_far' if far else 'arm_near'
         fill=SKIN_D if far else SKIN;light=SKIN if far else SKIN_L
-        limb_segment(c,name+'_upper',root,elbow,12.,8.,fill,light,INK)
-        limb_segment(c,name+'_fore',elbow,wrist,9.,6.,fill,light,INK)
-        def bone_angle(a,b):return math.degrees(math.atan2(-(b[0]-a[0]),b[1]-a[1]))/sign
-        a=bone_angle(elbow,wrist); g=round(q.claw*8)/8
-        part(name+'_bracer',elbow,lambda d:bracer(d,far),far,a)
-        part(name+'_hand',wrist,lambda d:hand(d,g,far),(g,far),a-8*max(0,q.reach))
-        part(name+'_pauldron',root,lambda d:shoulder(d,far),far,tilt*.65+bone_angle(root,elbow)*.30)
+        upper_angle=limb_segment(c,name+'_upper',root,elbow,12.,8.,fill,light,INK)/sign
+        fore_angle=limb_segment(c,name+'_fore',elbow,wrist,9.,6.,fill,light,INK)/sign
+        g=round(q.claw*8)/8
+        part(name+'_bracer',elbow,lambda d:bracer(d,far),far,fore_angle)
+        part(name+'_hand',wrist,lambda d:hand(d,g,far),(g,far),fore_angle-8*max(0,q.reach))
+        part(name+'_pauldron',root,lambda d:shoulder(d,far),far,tilt*.65+upper_angle*.30)
         return root,elbow,wrist
     far_side,near_side=1,-1
     arm(far_side,True)

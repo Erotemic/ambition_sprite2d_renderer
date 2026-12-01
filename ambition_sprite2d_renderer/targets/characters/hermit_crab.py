@@ -12,11 +12,9 @@ import math
 from pathlib import Path
 import sys
 
-import numpy as np
-
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
-from ...authoring.skeleton import two_bone_ik_points
+from ...authoring.skeleton import two_bone_ik_spatial
 from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.rig import frame_phase as phase, rotate_point as rot, smoothstep as smooth
@@ -118,18 +116,6 @@ def body_point(p,u,y,z):
     return (u,GROUND-73+p.bob+y,z)
 
 
-def chain(root,target,lengths,pole):
-    """Use the shared two-bone solver in the plane of the joint."""
-    root=np.asarray(root,dtype=float); d=np.asarray(target)-root
-    length=float(np.linalg.norm(d)); axis=d/max(length,1e-8)
-    pole=np.asarray(pole,dtype=float); across=pole-axis*np.dot(axis,pole)
-    across=across/np.linalg.norm(across)
-    joint,tip=two_bone_ik_points((0.,0.),(length,0.),*lengths,-1.,
-                                 fold_margin=.5,extension_margin=.5)
-    def lift(q):return tuple(root+q[0]*axis+q[1]*across)
-    return tuple(root),lift(joint),lift(tip)
-
-
 def arm_chain(p,side):
     # Seat the shoulders slightly wider and lower on the mantle opening so the
     # upper arms feel planted rather than pasted on the chest.
@@ -142,7 +128,8 @@ def arm_chain(p,side):
         target=body_point(p,side*(39-14*positive+6*p.gesture),
                           -15-30*p.gesture-8*negative,
                           28+45*positive-15*negative+10*p.gesture)
-    return chain(root,target,ARM_LENGTHS,(side*.9,1.,-.45))
+    return root, *two_bone_ik_spatial(root,target,*ARM_LENGTHS,(side*.9,1.,-.45),
+                                     fold_margin=.5,extension_margin=.5)
 
 
 def leg_chain(p,side,j):
@@ -152,7 +139,8 @@ def leg_chain(p,side,j):
     q=math.tau*(p.gait+.5*(side>0)+.5*j)
     foot=(side*(49+5*j-11*p.slump),GROUND-3-8*p.stride*max(0,math.sin(q)),
           18-45*j+14*p.stride*math.cos(q))
-    return chain(root,foot,LEG_LENGTHS,(side*.9,-1.,.24 if j==0 else -.28))
+    return root, *two_bone_ik_spatial(root,foot,*LEG_LENGTHS,(side*.9,-1.,.24 if j==0 else -.28),
+                                     fold_margin=.5,extension_margin=.5)
 
 
 def C(c,pts,fill,edge=INK,w=1.9):curve(c,pts,fill,edge,w)
@@ -415,29 +403,32 @@ def staff(c,length,angle):
 def _angle(a,b):return math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))-90
 
 
-def _segment(c,name,a,b,kind,far):
+def _segment(c,name,a,b,kind,far,*,parent):
     length=max(2,round(math.dist(a,b)))
-    with c.part(name,key=('segment',length,kind,far),at=a,degrees=_angle(a,b)):
+    angle=_angle(a,b)
+    with c.part(name,key=('segment',length,kind,far),at=a,degrees=angle,parent=parent):
         segment(c,length,kind,far)
+    return angle
 
 
-def _leg(c,p,side,j,yaw,far):
-    proj,_=camera(yaw); a,b,d=map(proj,leg_chain(p,side,j))
+def _leg(c,p,side,j,proj,far):
+    a,b,d=map(proj,leg_chain(p,side,j))
     name=f'leg_{side:+d}_{j}'
-    _segment(c,name+'_upper',a,b,'thigh',far)
-    _segment(c,name+'_lower',b,d,'shin',far)
+    _segment(c,name+'_upper',a,b,'thigh',far,parent='mantle')
+    angle=_segment(c,name+'_lower',b,d,'shin',far,parent=name+'_upper')
     # A dark tapered dactyl points forward and down at the floor.
-    with c.part(name+'_tip',key=('tip',far),at=d,degrees=_angle(b,d)):
+    with c.part(name+'_tip',key=('tip',far),at=d,degrees=angle,parent=name+'_lower'):
         C(c,[(-4,-6),(-6,1),(-3,6),(0,7),(3,5),(5,0),(4,-6),
              (2,-8),(-2,-8),(-4,-6)],HORN,INK,1.2)
 
 
-def _arm(c,p,side,yaw,far):
-    proj,_=camera(yaw); a,b,d=map(proj,arm_chain(p,side))
-    name=f'arm_{side:+d}'; _segment(c,name+'_upper',a,b,'upper',far)
-    _segment(c,name+'_fore',b,d,'fore',far)
+def _arm(c,p,side,yaw,joints,proj,far):
+    a,b,d=map(proj,joints)
+    name=f'arm_{side:+d}'
+    claw_name=name+'_claw'
+    _segment(c,name+'_upper',a,b,'upper',far,parent='mantle')
+    ang=_segment(c,name+'_fore',b,d,'fore',far,parent=name+'_upper')
     # The free claw follows the forearm. The other one grips its cane.
-    ang=_angle(b,d)
     if side==STAFF_SIDE:
         # Point the gripping claw out from its anatomical side and forward.
         # Use the same local grip point for the staff in all directions.
@@ -445,15 +436,16 @@ def _arm(c,p,side,yaw,far):
         dx=30*f-50*co
         if abs(dx)<9:dx=9 if dx>=0 else -9
         ang=-90 if dx>0 else 90
-        gx,gy=rot((0.,27.),ang)
-        grip=(d[0]+gx,d[1]+gy)
+        c.bind(claw_name,d,degrees=ang,parent=name+'_fore')
+        c.attach('staff',claw_name,offset=(0.,27.),degrees=-ang)
         tilt=4*math.sin(math.tau*p.gait)*p.stride+(12 if dx<0 else -12)*p.slump
         length=91
-        with c.part('staff',key=('staff',length,round(tilt,1)),at=grip):staff(c,length,round(tilt,1))
+        with c.part('staff',key=('staff',length,round(tilt,1))):staff(c,length,round(tilt,1))
     else:
         ang-=p.gesture*18*(1 if yaw>=0 else -1)
+        c.bind(claw_name,d,degrees=ang,parent=name+'_fore')
     opening=round(.28+.55*p.gesture+.4*max(0,-p.reach)-.20*max(0,p.reach),1) if side!=STAFF_SIDE else .28
-    with c.part(name+'_claw',key=('claw',side,far,opening),at=d,degrees=ang):
+    with c.part(claw_name,key=('claw',side,far,opening)):
         claw(c,side!=STAFF_SIDE,opening,far,side)
 
 
@@ -464,15 +456,16 @@ def view_frame(p,yaw):
     shell_root=proj(body_point(p,5,-19,-36))
     with c.part('shell',key=('shell',yaw),at=shell_root,degrees=tilt*.4):shell(c,yaw)
     # Depth-sort anatomical sides; never mirror the shell or the cane.
-    far,near=sorted((-1,1),key=lambda s:depth(arm_chain(p,s)[0]))
-    for j in (1,0):_leg(c,p,far,j,yaw,True)
-    _arm(c,p,far,yaw,True)
+    arms={side:arm_chain(p,side) for side in (-1,1)}
+    far,near=sorted(arms,key=lambda side:depth(arms[side][0]))
+    for j in (1,0):_leg(c,p,far,j,proj,True)
+    _arm(c,p,far,yaw,arms[far],proj,True)
     torso=proj(body_point(p,0,-10,8))
-    with c.part('mantle',key=('cloth',yaw),at=torso,degrees=tilt):cloth(c,yaw)
-    for j in (1,0):_leg(c,p,near,j,yaw,False)
+    with c.part('mantle',key=('cloth',yaw),at=torso,degrees=tilt,parent='shell'):cloth(c,yaw)
+    for j in (1,0):_leg(c,p,near,j,proj,False)
     h=proj(body_point(p,0,-67,18))
-    with c.part('hood',key=('hood',yaw),at=h,degrees=tilt):hood(c,yaw)
-    with c.part('face',key=('face',yaw,p.mouth),at=h,degrees=tilt):face(c,yaw,p.mouth)
+    with c.part('hood',key=('hood',yaw),at=h,degrees=tilt,parent='mantle'):hood(c,yaw)
+    with c.part('face',key=('face',yaw,p.mouth),at=h,degrees=tilt,parent='hood'):face(c,yaw,p.mouth)
     # Eye stalks start wider apart on the carapace and cant outward a little,
     # which helps the head read in three-quarter views.
     for s in (far,near):
@@ -484,9 +477,9 @@ def view_frame(p,yaw):
         a=proj(body_point(p,root_x,-81,root_z))
         b=proj(body_point(p,tip_x,tip_y,tip_z))
         length=max(4,round(math.dist(a,b)))
-        with c.part(f'eye_{s:+d}',key=('eye',length,s==far,p.blink,round(p.eye,1)),at=a,degrees=_angle(a,b)):
+        with c.part(f'eye_{s:+d}',key=('eye',length,s==far,p.blink,round(p.eye,1)),at=a,degrees=_angle(a,b),parent='face'):
             eye_stalk(c,length,s==far,p.blink,round(p.eye,1))
-    _arm(c,p,near,yaw,False)
+    _arm(c,p,near,yaw,arms[near],proj,False)
     return c.finish(ground_lock=True)
 
 
@@ -504,13 +497,6 @@ ACTOR_METADATA['actions']={'default_preset':'peaceful'}
 ACTOR_METADATA['capabilities']={'interactions':{'talk':True}}
 ACTOR_METADATA['animation_bindings']['interaction.talk']={'animation':'talk','events':[]}
 ACTOR_METADATA['animation_bindings']['action.melee.primary']={'animation':'attack_side','events':[]}
-TRACK_PARENTS={'mantle':'shell','hood':'mantle','face':'hood','staff':f'arm_{STAFF_SIDE:+d}_claw'}
-for side in (-1,1):
-    a=f'arm_{side:+d}'
-    TRACK_PARENTS.update({a+'_upper':'mantle',a+'_fore':a+'_upper',a+'_claw':a+'_fore',f'eye_{side:+d}':'face'})
-    for j in (0,1):
-        l=f'leg_{side:+d}_{j}'
-        TRACK_PARENTS.update({l+'_upper':'mantle',l+'_lower':l+'_upper',l+'_tip':l+'_lower'})
 
 
 def render(out_dir: str | Path, **opts):
@@ -520,9 +506,9 @@ def render(out_dir: str | Path, **opts):
         frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
         body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),pose_bodies='authored',
         animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,parts=True,
-        frame_transform_out=transform,track_parents=TRACK_PARENTS,tween_rows=tweens)
+        frame_transform_out=transform,tween_rows=tweens)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,_render_frame,out,transform,out_dir,
-        tween_rows=tweens,track_parents=TRACK_PARENTS)
+        tween_rows=tweens)
     return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())
 
 

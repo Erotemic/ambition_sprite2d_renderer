@@ -30,7 +30,7 @@ from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
-from .rig import add, clamp, rotate_point, two_bone_ik, two_bone_ik_points, vec
+from .rig import add, clamp, rotate_point, two_bone_ik, two_bone_ik_points, two_bone_ik_spatial, vec
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 Point = Tuple[float, float]

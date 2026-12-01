@@ -1699,9 +1699,6 @@ def publish_rig_flipbook(
     ``render_clip`` is for a target that renders a clip at once (a swing
     trail is drawn from the frames before it): see ``build_rig_flipbook``.
     """
-    import yaml
-
-    from . import rigdoc
     from .sheet_build import rendering_canonical_only, rendering_quality_tier
 
     # A canonical-only render (a portrait) publishes no sheet to draw, nor
@@ -1718,6 +1715,11 @@ def publish_rig_flipbook(
         flipbook.realize = REALIZE_PARTS
         print(f"[part flipbook] {flipbook.target}: realize parts (part-first)", flush=True)
         return flipbook.write(Path(out_dir))
+
+    import yaml
+
+    from . import rigdoc
+
     sheet = yaml.safe_load(Path(outputs["yaml"]).read_text())
     size = (int(sheet["frame_width"]), int(sheet["frame_height"]))
     feet = sheet_feet(Path(outputs["yaml"]))

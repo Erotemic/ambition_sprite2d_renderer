@@ -13,7 +13,7 @@ import sys
 
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
-from ...authoring.skeleton import two_bone_ik_points
+from ...authoring.skeleton import two_bone_ik_spatial
 from ...authoring.surface_gait import Gait
 from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve
@@ -466,29 +466,6 @@ def geometry(p,yaw):
     return center,tilt,at
 
 
-def _vadd(a,b):return tuple(x+y for x,y in zip(a,b))
-def _vsub(a,b):return tuple(x-y for x,y in zip(a,b))
-def _vmul(a,s):return tuple(x*s for x in a)
-def _dot(a,b):return sum(x*y for x,y in zip(a,b))
-def _unit(a):return _vmul(a,1/max(1e-9,math.sqrt(_dot(a,a))))
-
-
-def _spatial_chain(root,target,lengths,pole):
-    """Solve the chain in its bend plane with the shared two-bone IK."""
-    delta=_vsub(target,root)
-    distance=math.sqrt(_dot(delta,delta))
-    axis=_unit(delta)
-    cross=_vsub(pole,_vmul(axis,_dot(pole,axis)))
-    if _dot(cross,cross)<1e-8:
-        fallback=(1.,0.,0.) if abs(axis[0])<.8 else (0.,0.,1.)
-        cross=_vsub(fallback,_vmul(axis,_dot(fallback,axis)))
-    across=_unit(cross)
-    joint,tip=two_bone_ik_points((0.,0.),(distance,0.),*lengths,-1.,
-                                  fold_margin=.4,extension_margin=.4)
-    def lift(q):return _vadd(root,_vadd(_vmul(axis,q[0]),_vmul(across,q[1])))
-    return root,lift(joint),lift(tip)
-
-
 def _body_point(p,u,y,z):
     """A socket on the torso in lateral, vertical, forward coordinates."""
     z,y=rot((z,y),p.lean)
@@ -511,7 +488,8 @@ def leg_chain(p,side):
         q=math.tau*p.gait+side*math.pi/2
         target=(side*19,hip[1]+6+8*math.cos(q),hip[2]-32+9*math.sin(q))
     if p.slump:target=(side*18,GROUND-6,-11+side*8)
-    return _spatial_chain(hip,target,LEG_LENGTHS,(side*.32,0.,1.))
+    return hip, *two_bone_ik_spatial(hip,target,*LEG_LENGTHS,(side*.32,0.,1.),
+                                    fold_margin=.4,extension_margin=.4)
 
 
 def arm_chain(p,side):
@@ -525,7 +503,8 @@ def arm_chain(p,side):
         q=math.tau*p.gait+(math.pi if side<0 else 0)
         target=(side*25,shoulder[1]+12+18*math.cos(q),shoulder[2]+20+25*gait)
     if p.slump:target=(side*24,GROUND-23,shoulder[2]+12)
-    return _spatial_chain(shoulder,target,ARM_LENGTHS,(side*.42,0.,-1.))
+    return shoulder, *two_bone_ik_spatial(shoulder,target,*ARM_LENGTHS,(side*.42,0.,-1.),
+                                         fold_margin=.4,extension_margin=.4)
 
 
 def leg_geometry(p,yaw,side):return _project_chain(leg_chain(p,side),yaw)
