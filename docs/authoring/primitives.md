@@ -13,6 +13,9 @@ the returned tip. Use `two_bone_knee` for a side-view
 pose that keeps a separately authored ankle.
 Supply a `pole` vector to select the side of a planar joint. The
 `bend` value selects the side if the pole lies on the aim line.
+Use `two_bone_ik_weighted_bend` for a view that scales the joint's
+offset from the aim line. Supply the root-to-goal vector. The signed
+bend weight moves the joint while the tip keeps its solved reach.
 Use `two_bone_aim` when the second segment must point from the
 solved joint to the original target. Supply a joint hint as a point
 in the same frame as the root and target. Heavy Robot and the

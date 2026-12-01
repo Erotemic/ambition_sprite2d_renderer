@@ -252,6 +252,33 @@ def two_bone_ik_points(
     return joint, tip
 
 
+def two_bone_ik_weighted_bend(
+    root: Point,
+    aim: Point,
+    len1: float,
+    len2: float,
+    bend: float,
+    *,
+    fold_margin: float = 1e-6,
+    extension_margin: float = 1e-6,
+) -> tuple[Point, Point]:
+    """Scale the perpendicular displacement of the joint by `bend`.
+
+    Supply the root-to-goal vector as `aim`. A zero vector uses +X.
+    The sign of `bend` selects the same side as in `two_bone_ik_points`.
+    Its magnitude changes only the joint. The tip stays at the solved reach.
+    """
+    span = norm(aim)
+    ux, uy = (aim[0] / span, aim[1] / span) if span else (1.0, 0.0)
+    (along, across), (reach, _) = two_bone_ik_points(
+        (0.0, 0.0), (span, 0.0), len1, len2,
+        fold_margin=fold_margin, extension_margin=extension_margin,
+    )
+    joint = (root[0] + ux * along - uy * across * bend,
+             root[1] + uy * along + ux * across * bend)
+    return joint, (root[0] + ux * reach, root[1] + uy * reach)
+
+
 def two_bone_aim(
     root: Point,
     target: Point,

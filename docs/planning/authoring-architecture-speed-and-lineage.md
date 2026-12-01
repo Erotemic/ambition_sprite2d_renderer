@@ -402,6 +402,15 @@ clamped endpoint. A pole selects the bend side. All 1,734 frames from
 the four families match. All 120 files from the five checked
 publications match. The bundles pass deep verification and reuse.
 
+**Cast bend weights, 2026-12-01.** The cast uses the shared point solver.
+The signed bend weight scales the joint offset across the aim line.
+The cast supplies a downward aim when its goal is less than 0.001 px
+from the root. Across 34,972 limb solves in 43 looks, the tips match
+and the largest joint difference is less than 0.000000000001 px.
+All 1,419 sampled frames match. The Anne Druid and Leib-Knives
+bundles match all 44 files, pass the deep check, and reuse. The 64
+maintained stills and their reference records match.
+
 **Command Uplink, 2026-12-01.** The target uses `OutlinedPen` for
 shapes and circular glows. This restores registry discovery after the
 removal of the Supreme Leader's private pen. All 45 frames match the
@@ -1250,9 +1259,10 @@ particular enemy's private art. Preserve output first, then improve art separate
 Point-to-point turns use `authoring.rig.direction_degrees`.
 Thirteen local direction functions are gone. Eight art adapters
 keep their downward rest axis and call the shared function.
-The 632 sampled gameplay frames and round views match their
-references across 32 looks and view sets. The 64 maintained stills
-and their reference records match.
+The 632 sampled gameplay frames and 32 round views match their
+references. All 22 files in the Train Robber transformation bundle
+match. The deep check passes and publication reuses the bundle.
+The 64 maintained stills and their reference records match.
 
 - Add a short task-oriented canonical API guide, linked from `AGENTS.md`, with
   runnable minimal examples for direct paint, procedural animation, and reusable
@@ -1338,12 +1348,10 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    groups use the shared helpers. Check any remaining color blends
    that set the alpha or truncate each channel. The point direction
    group uses one function, with the rest axis at the caller.
-   Its samples include both facings. Check the cast's two-bone solver separately.
-   In 12,042 sampled side-view arm poses across 43 cast looks, 397
-   bend inputs lie strictly between -1 and 1. The cast also aims
-   down when the root and target coincide. The shared solver aims
-   right for that case. Compare the joint and endpoint for both cases
-   before migrating cast poses.
+   Its samples include both facings. The cast uses the shared solver
+   and keeps its weighted joint path. The sampled Heavy Pirate rows
+   use bend signs of -1 and 1. Check the effective tips and published
+   frames before removing the family's local solver.
 2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
    Shark and Lampy Rider now use the same rigid attachment frame.
    Roo and Cactus Cat use it for their tail sections. Fia's waist panels

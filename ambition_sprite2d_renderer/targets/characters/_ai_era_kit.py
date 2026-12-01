@@ -23,6 +23,7 @@ from ...authoring.common_draw import mix_color as mix
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import TweenRows, publish_rig_flipbook
 from ...authoring.rig import lerp as lerp
+from ...authoring.rig import norm, sub, two_bone_ik_weighted_bend
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import union_visible_bbox
 from ambition_sprite2d_renderer.core.draw import blending_draw
@@ -129,19 +130,13 @@ def keys(u: float, frames: Sequence[tuple], polar: Sequence[str] = ()) -> Pose:
 
 
 def solve(root: Point, target: Point, first: float, second: float, side: float) -> Tuple[Point, Point]:
-    """The middle joint and the end of a two-bone limb from ``root`` toward
-    ``target`` (the end stops short if the limb cannot reach). ``side``: 1
-    bends it to the left of the way it points, -1 to the right."""
-    dx, dy = target[0] - root[0], target[1] - root[1]
-    dist = math.hypot(dx, dy)
-    if dist < 1e-3:
-        dx, dy, dist = 0.0, 1.0, 1.0
-    ux, uy = dx / dist, dy / dist
-    span = max(abs(first - second) + 0.05, min(first + second - 0.05, dist))
-    along = (first * first - second * second + span * span) / (2.0 * span)
-    off = math.sqrt(max(0.0, first * first - along * along))
-    joint = (root[0] + ux * along - uy * off * side, root[1] + uy * along + ux * off * side)
-    return joint, (root[0] + ux * span, root[1] + uy * span)
+    """Get the cast's joint and tip. A positive `side` bends clockwise."""
+    aim = sub(target, root)
+    if norm(aim) < 1e-3:
+        aim = (0.0, 1.0)
+    return two_bone_ik_weighted_bend(
+        root, aim, first, second, bend=-side, fold_margin=0.05, extension_margin=0.05,
+    )
 
 
 def pin(p: Point) -> Point:

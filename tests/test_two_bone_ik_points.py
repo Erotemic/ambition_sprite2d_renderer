@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from ambition_sprite2d_renderer.authoring.rig import add, vec
+from ambition_sprite2d_renderer.authoring.rig import add, two_bone_ik_weighted_bend, vec
 from ambition_sprite2d_renderer.authoring.skeleton import (
     two_bone_aim,
     two_bone_ik,
@@ -64,3 +64,15 @@ def test_collinear_pole_uses_the_authored_bend(bend):
     joint, tip = two_bone_ik_points((3., 2.), (3., 14.), 10., 8., bend, pole=(0., -1.))
     assert (joint[0] - 3.) * bend > 0.
     assert tip == (3., 14.)
+
+
+def test_weighted_bend_moves_only_the_joint_across_the_aim_line():
+    root = (3.0, 4.0)
+    aim = (0.0, 20.0)
+    full, tip = two_bone_ik_weighted_bend(root, aim, 10.0, 8.0, 1.0, extension_margin=0.5)
+    reduced, reduced_tip = two_bone_ik_weighted_bend(root, aim, 10.0, 8.0, -0.25, extension_margin=0.5)
+
+    assert full[0] > root[0]
+    assert reduced[0] - root[0] == pytest.approx(-0.25 * (full[0] - root[0]))
+    assert reduced[1] == full[1]
+    assert reduced_tip == tip == (3.0, 21.5)

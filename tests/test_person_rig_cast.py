@@ -105,6 +105,17 @@ def test_native_frame_size_is_local_to_the_request(monkeypatch):
     assert person.K.downsample(native_front).tobytes() == sheet_front.tobytes()
 
 
+def test_coincident_cast_joint_aims_down():
+    from ambition_sprite2d_renderer.targets.characters._ai_era_kit import solve
+
+    root = (3.0, 4.0)
+    joint, tip = solve(root, (3.0005, 4.0), 10.0, 8.0, 0.5)
+
+    assert joint[0] < root[0]
+    assert tip == pytest.approx((3.0, 6.05))
+    assert solve(root, root, 10.0, 8.0, 0.5) == (joint, tip)
+
+
 def _person(module: str, sheet: str):
     importlib.import_module(f"ambition_sprite2d_renderer.targets.characters.{module}")
     return _person_rig.CAST[sheet]
