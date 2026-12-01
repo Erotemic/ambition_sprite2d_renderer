@@ -21,11 +21,14 @@ class PartPlacement:
     degrees: float = 0.
     parent: str | None = None
 
+    def point(self, offset: Point) -> Point:
+        """Get the world point at an offset in this frame."""
+        return self.at if offset == (0., 0.) else add(self.at, rotate_point(offset, self.degrees))
+
     def attach(self, name: str, *, offset: Point = (0., 0.), degrees: float | None = None) -> PartPlacement:
         """Place a child with an offset and angle in this frame."""
-        at = self.at if offset == (0., 0.) else add(self.at, rotate_point(offset, self.degrees))
         angle = self.degrees if degrees is None else self.degrees + degrees
-        return PartPlacement(name, at, angle, self.name)
+        return PartPlacement(name, self.point(offset), angle, self.name)
 
     def scope(self, draw):
         """Open a local paint scope with this position, angle and parent."""

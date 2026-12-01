@@ -213,3 +213,42 @@ def test_siren_can_sample_tail_motion_without_moving_limbs():
     assert [second[name][2] for name in ('tail_0', 'tail_1', 'tail_2', 'tail_fluke')] == [
         'torso', 'tail_0', 'tail_1', 'tail_2',
     ]
+
+
+def test_loan_shark_can_write_while_the_body_keeps_its_walk_sample():
+    from ambition_sprite2d_renderer.targets.characters import loan_shark
+
+    closed = loan_shark.pose('walk', 3, 16, ledger_phase=0.)
+    writing = loan_shark.pose('walk', 3, 16, ledger_phase=.75)
+    assert replace(
+        writing, book_open=closed.book_open, book_tilt=closed.book_tilt, writing_angle=closed.writing_angle,
+    ) == closed
+    before, opened = map(loan_shark.ledger_placement, (closed, writing))
+    assert before.pencil is None
+    assert opened.book.parent == opened.grip.name
+    assert math.dist(opened.book.at, opened.grip.at) == pytest.approx(math.dist(before.book.at, before.grip.at))
+
+    assert opened.pencil is not None
+    tip, end = opened.pencil
+    assert math.dist(tip, opened.far_hand) == pytest.approx(math.hypot(18, 6))
+    assert math.dist(end, opened.far_hand) == pytest.approx(math.hypot(8, 5))
+    assert loan_shark.ledger_placement(writing) == opened
+    closed_frame = loan_shark.render_frame('walk', 3, 16, ledger_phase=0.)
+    writing_frame = loan_shark.render_frame('walk', 3, 16, ledger_phase=.75)
+    assert closed_frame.tobytes() != writing_frame.tobytes()
+
+
+def test_sunk_cost_can_retime_tilt_with_a_fixed_grip_and_connected_chain():
+    from ambition_sprite2d_renderer.targets.characters import sunk_cost_fallacy
+
+    low = sunk_cost_fallacy.pose('attack_side', 25, 44, chest_tilt_phase=.1)
+    high = sunk_cost_fallacy.pose('attack_side', 25, 44, chest_tilt_phase=.45)
+    assert replace(high, chest=low.chest, chest_ahead=low.chest_ahead) == low
+    assert low.chest.degrees != high.chest.degrees
+    assert low.chest.at != high.chest.at
+    for pose in (low, high):
+        assert max(pose.chest.point(p)[1] for p in sunk_cost_fallacy.CHEST_BODY) <= sunk_cost_fallacy.GROUND
+        assert math.dist(pose.grip.at, pose.chest.at) <= sunk_cost_fallacy.CHAIN_LENGTH + 1e-9
+        chain = sunk_cost_fallacy.chain_path(pose.grip.at, pose.chest.at)
+        assert chain[0] == pose.grip.at
+        assert chain[-1] == pytest.approx(pose.chest.at)

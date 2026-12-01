@@ -225,9 +225,9 @@ attachment and returns the new top in frame pixels. When you reshape a
 raster, keep its track and parent. If an effect releases separate
 fragments, give them their own track names and clear their bindings.
 
-Use `part_hierarchy.PartPlacement` when the painter uses the local
-`draw.part` scopes, as the pirate family does. Build a placement from
-an evaluated joint. Use its `attach` method for each child. Open a
+Build a `part_hierarchy.PartPlacement` from an evaluated joint. Use
+`attach` for each child and `point` for a world point at a local offset.
+If the painter uses `draw.part` as the pirate family does, open a
 local paint scope with `with placement.scope(draw)`. Read the same
 position and angle for placement checks such as the floor support
 calculation.
@@ -257,6 +257,14 @@ the body phase fixed.
 Hermit Crab solves each arm once per view. Depth order and paint use
 the same joints. The staff takes its offset from the claw's local frame.
 Its art sets the separate tilt of the staff.
+
+Loan Shark uses the grip frame to place the ledger. The page sets the
+pencil tip and guides the far hand. Set `ledger_phase` on `render_frame`
+to sample the ledger action from zero to one during any body pose.
+Sunk Cost uses the chest handle as the pivot and the end of the chain.
+Set `chest_tilt_phase` on `render_frame` to sample the selected row's
+chest angle at a separate time. The chest body sets the floor limit and
+the grip sets the chain reach.
 
 The round cast's `Round.pose()` supplies body-space sockets and the
 solved `arms` and `legs`. Use each limb's `root`, `joint`, and `tip` for

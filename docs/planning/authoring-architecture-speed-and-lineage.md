@@ -18,7 +18,7 @@ interfaces below are descriptive, not new APIs to create on sight.
 | Area | Current evidence | Remaining work |
 |---|---|---|
 | Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Heavy Robot, the Runge-Kutta Duo, the Vikings, and both Sanic looks share the planar joint solve. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Loan Shark, Halo and Horns, and Sunk Cost use the shared canvas and scalar keys. Both shark looks share anatomy and cubic paths. Hedge Fund and Naga share cubic stroke sampling. Both Gallus looks, the Supreme Leader and Command Uplink share an outlined pen. Anchoring Bias, Motor Neuron, and Brainstorm share the contour pen, spline sampler, and scalar math. Stereotyping uses the contour pen and shared gait. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. Hermit Crab, Mantis Shrimp, Kappa, and the round cast share its spatial form. | Review drawing helpers by stroke geometry and alpha composition. |
-| Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark, Lampy Rider, Cactus Cat, Snake Eyes, Sea Serpent, Siren, Hermit Crab, and the Train Robber train and robot record their graphs from paint. Roo records his full graph from paint. The other pirate crew and the Kernel Guide record their arm and held-part links. Fia also publishes an attachment graph. Named scene draws keep bindings through ground alignment and collapse. Equine flames get their parents from the painted anatomy. | Preserve Naga's rigid torso merge if its paint links become publication links. Check floor contact where leg interpolation changes. |
+| Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark, Lampy Rider, Cactus Cat, Snake Eyes, Sea Serpent, Siren, Hermit Crab, and the Train Robber train and robot record their graphs from paint. Roo records his full graph from paint. The other pirate crew and the Kernel Guide record their arm and held-part links. Fia also publishes an attachment graph. Named scene draws keep bindings through ground alignment and collapse. Equine flames get their parents from the painted anatomy. Loan Shark's ledger and Sunk Cost's chest use evaluated part frames in their baked painters. | Preserve Naga's rigid torso merge if its paint links become publication links. Check floor contact where leg interpolation changes. |
 | Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. The editor and sprite rigs share scalar key evaluation. Robot v3, Roo, and the Polygon authoring tools share pose-key sampling. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Sea Serpent and Siren share a limb painter and can sample flame and tail motion separately from the body. Fia and Paul Diracula use the same lagged rotation response. Roo uses parent-relative placement for his authored coat sway. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. The round cast shares the evaluated limb poses with its equipment. | Check other authored actions when equipment attachment and body motion need separate sampling. |
 | Direct preview | Registered still requests use the same path as the default portrait and maintained review. Fia and the 285 current townsfolk recipes need one rig view for a cold idle still. Alice v2 prepares only the clip views named by the portrait poses. Studio uses the family sheet recipe for exact Fia and Alice poses. Both Sanic looks skip the gameplay body and attack measurements for a still. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check other named products when a profile finds unused views or another full preparation step. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
@@ -461,6 +461,16 @@ renders one canonical frame with Pillow and the standard library.
 All 710 frames, 564 interpolated samples, 96 publication files, and
 64 maintained stills match. All four bundles pass deep verification
 and reuse.
+
+**Ledger and chest attachments, 2026-12-01.** Loan Shark places its
+ledger from the grip. The ledger frame sets page art, the writing
+hand's target, and the pencil tip. The ledger action can use a separate
+phase. Sunk Cost uses the chest handle frame for the artwork and chain.
+Its painted chest body sets the floor limit. The chest tilt can use
+a separate phase while the grip stays fixed. All 3,894 body-frame and
+tilt combinations meet the floor and chain limits. All 236 default
+frames, 42 publication files, and 64 maintained stills match. Both
+bundles pass deep verification and reuse.
 
 ### 2.3 Pose evaluation and motion composition
 
@@ -987,9 +997,8 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    sampled tail shapes and has no tween rows. Preserve its existing
    torso and armor merge and frame replay before publishing its full
    graph. A graph that protects all of its tracks adds two draws per
-   frame and changes the replay. Check how Loan Shark's grip and
-   Sunk Cost's chain use the carried item's frame. Check the default
-   grip and prop placement before changing their timing.
+   frame and changes the replay. Check how visual merges can retain
+   stable joints for parts that still move independently.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

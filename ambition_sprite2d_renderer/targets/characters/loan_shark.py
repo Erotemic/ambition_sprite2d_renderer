@@ -13,8 +13,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ...authoring.common_draw import Canvas
+from ...authoring.part_hierarchy import PartPlacement
 from ...authoring.rig import (
-    add, frame_phase, lerp, mul, rotate_point as rot, smooth_track as track, smoothstep as smooth, sub,
+    Point, add, clamp, frame_phase, lerp, mul, rotate_point as rot, smooth_track as track, smoothstep as smooth, sub,
 )
 from ._shark_anatomy import (
     INK, SKIN, SKIN_D, SKIN_L, BELLY, BELLY_D, SHIRT, MOUTH,
@@ -109,9 +110,18 @@ class Pose:
     tail: float
     collapse: float
     fade: float
+    writing_angle: float
 
 
-def pose(anim, i, n):
+def _ledger_motion(phase):
+    seconds = phase * TOTAL_S
+    opened = track(seconds, [(0,0),(.88,0),(1.12,1),(1.40,1),(1.60,0)])
+    tilt = track(seconds, [(0,-18),(.60,-18),(.84,-26),(1.04,-9),(1.18,-28),(1.60,-9)])
+    return opened, tilt
+
+
+def pose(anim, i, n, *, ledger_phase=None):
+    """Sample the body. Set ledger_phase to sample the ledger action separately."""
     t = frame_phase(i, n, anim in LOOPS)
     p = math.tau*t
     lean, neck, jaw, mood = 3., -2., 2., .22
@@ -142,8 +152,7 @@ def pose(anim, i, n):
         mood = track(s, [(0,.95),(.84,1.),(1.04,.6),(1.35,.12),(1.60,.22)])
         crouch = track(s, [(0,9),(.60,9),(.70,4),(.84,6),(1.05,3),(1.60,0)])
         point = track(s, [(0,.2),(.60,.2),(.72,.8),(.84,.5),(1.04,0),(1.60,0)])
-        opened = track(s, [(0,0),(.88,0),(1.12,1),(1.40,1),(1.60,0)])
-        tilt = track(s, [(0,-18),(.60,-18),(.84,-26),(1.04,-9),(1.18,-28),(1.60,-9)])
+        opened, tilt = _ledger_motion(t)
         tail = track(s, [(0,-4),(.60,-4),(.74,14),(.96,4),(1.60,0)])
         bob, blink = 0., 0.
     elif anim == 'hit':
@@ -158,8 +167,35 @@ def pose(anim, i, n):
         tail, tilt = 48*collapse, lerp(-9,16,collapse)
         bob = 0.
         fade = 1.-.68*smooth((t-.78)/.22)
+    writing_angle = p
+    if ledger_phase is not None:
+        sample = clamp(ledger_phase)
+        opened, tilt = _ledger_motion(sample)
+        writing_angle = math.tau * sample
     return Pose((CX,GROUND-62+crouch+bob),lean,neck,jaw,mood,blink,p,stride,crouch,
-                point,opened,tilt,tail,collapse,fade)
+                point,opened,tilt,tail,collapse,fade,writing_angle)
+
+
+@dataclass(frozen=True)
+class LedgerPlacement:
+    grip: PartPlacement
+    book: PartPlacement
+    far_hand: Point
+    pencil: tuple[Point, Point] | None
+
+
+def ledger_placement(q):
+    grip = PartPlacement("grip", B(q, -1 + 5*q.book_open, -15 - 3*q.book_open), q.lean)
+    book = grip.attach("ledger", offset=(15, -13), degrees=q.book_tilt)
+    gesture = B(q, 40 + 28*q.point, -22 - 20*q.point)
+    sweep = 2 * math.sin(q.writing_angle * 4)
+    writing = smooth(q.book_open)
+    on_page = book.point((26, -10 + sweep))
+    far_hand = add(mul(gesture, 1 - writing), mul(on_page, writing))
+    pencil = None
+    if q.book_open > .22:
+        pencil = (book.point((8, -4 + sweep)), add(far_hand, rot((8, -5), book.degrees)))
+    return LedgerPlacement(grip, book, far_hand, pencil)
 
 
 def draw_leg(d,q,far):
@@ -251,12 +287,12 @@ def draw_arm(d, shoulder, elbow, hand, near, pointing=False):
     draw_hand(d,hand,angle if not pointing else 0,near,pointing)
 
 
-def draw_ledger(d, center, tilt, opened):
+def draw_ledger(d, book, opened):
     """Leather-bound double-entry book, drawn in the same hand space.
 
     The near cover swings open around the spine. Page block never vanishes.
     """
-    def P(x,y): return add(center,rot((x,y),tilt))
+    def P(x,y): return book.point((x,y))
     def po(p,c,e=INK,w=1.7): d.poly([P(*v) for v in p],c,e,w)
     def li(p,c=INK,w=1.2): d.line([P(*v) for v in p],c,w)
     # Back cover, page block and spine.
@@ -288,15 +324,16 @@ def draw_ledger(d, center, tilt, opened):
                 po([(x,y),(x-7*direction,y),(x,y+(6 if y<0 else -6))],GOLD,INK,.7)
             mid=(-20+x)/2
             if opened<.35:
-                d.oval(*P(mid,-1),7*abs(math.cos(math.pi*opened)),8,GOLD,LEATHER_D,1.2,tilt)
+                d.oval(*P(mid,-1),7*abs(math.cos(math.pi*opened)),8,GOLD,LEATHER_D,1.2,book.degrees)
                 li([(mid,-7),(mid,5)],LEATHER_D,1.3)
                 li([(mid+3,-5),(mid-3,-5),(mid-3,-1),(mid+3,-1),(mid+3,3),(mid-3,3)],LEATHER_D,1.2)
     else:
         li([(-20,-20),(-20,19)],LEATHER_D,2.)
 
 
-def _render_frame(anim,i,n):
-    q=pose(anim,i,n)
+def render_frame(anim,i,n,*,ledger_phase=None):
+    q=pose(anim,i,n,ledger_phase=ledger_phase)
+    ledger=ledger_placement(q)
     d=Draw()
     draw_tail(d,q)
     draw_leg(d,q,True)
@@ -304,15 +341,7 @@ def _render_frame(anim,i,n):
     # and shoulder remain connected through windup, charge and recovery.
     s=B(q,25,-58)
     e=B(q,36+9*q.point,-35-8*q.point)
-    hand=B(q,40+28*q.point,-22-20*q.point)
-    grip=B(q,-1+5*q.book_open,-15-3*q.book_open)
-    book=add(grip,rot((15,-13),q.lean))
-    book_angle=q.lean+q.book_tilt
-    # As the ledger opens, the other hand moves onto the page.
-    writing=smooth(q.book_open)
-    target_hand=add(book,rot((26,-10+2*math.sin(q.phase*4)),book_angle))
-    hand=add(mul(hand,1-writing),mul(target_hand,writing))
-    draw_arm(d,s,e,hand,False,q.point>.42)
+    draw_arm(d,s,e,ledger.far_hand,False,q.point>.42)
     draw_leg(d,q,False)
     draw_torso(d,q)
     draw_head(d,q)
@@ -320,18 +349,16 @@ def _render_frame(anim,i,n):
     # pose space, including the open-book recovery.
     shoulder=B(q,-21,-55)
     elbow=B(q,-29,-25)
-    draw_arm(d,shoulder,elbow,grip,True)
-    draw_ledger(d,book,book_angle,q.book_open)
+    draw_arm(d,shoulder,elbow,ledger.grip.at,True)
+    draw_ledger(d,ledger.book,q.book_open)
     # Fingers overlap the bottom/spine so the book is never levitating.
-    draw_hand(d,grip,q.lean-14,True)
-    if q.book_open>.22:
+    draw_hand(d,ledger.grip.at,q.lean-14,True)
+    if ledger.pencil is not None:
         # The pencil is gripped in the far hand, its tip resting on the
         # right-hand page during the recovery. Draw the fingers over it.
-        tip=add(book,rot((8,-4+2*math.sin(q.phase*4)),book_angle))
-        end=add(hand,rot((8,-5),book_angle))
-        d.line([tip,end],INK,3.7)
-        d.line([tip,end],GOLD,2.4)
-        draw_hand(d,hand,book_angle+12,False)
+        d.line(ledger.pencil,INK,3.7)
+        d.line(ledger.pencil,GOLD,2.4)
+        draw_hand(d,ledger.far_hand,ledger.book.degrees+12,False)
     return d.finish(opacity=q.fade)
 
 
@@ -344,7 +371,7 @@ def _body_metrics(fw,fh):
 
 def render(out_dir: str | Path, **opts):
     from ...authoring.sheet_build import build_sheet
-    outputs=build_sheet(target=TARGET_NAME, rows=ROWS, render_fn=_render_frame,
+    outputs=build_sheet(target=TARGET_NAME, rows=ROWS, render_fn=render_frame,
                         out_dir=Path(out_dir), frame_size=FRAME_SIZE,
                         auto_crop=False, actor_metadata=ACTOR_METADATA,
                         body_metrics_fn=_body_metrics,

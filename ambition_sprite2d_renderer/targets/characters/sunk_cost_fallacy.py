@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ...authoring.common_draw import Canvas
+from ...authoring.part_hierarchy import PartPlacement
 from ...authoring.rig import (
     add, clamp, ellipse_points, frame_phase, lerp, mul,
     rotate_point as rot, smooth_track as track, smoothstep as smooth, sub,
@@ -29,6 +30,8 @@ CENTER = 177.0
 SUPER = 3
 WINDUP_S, ACTIVE_S, RECOVER_S = .80, .32, 1.08
 TOTAL_S = WINDUP_S + ACTIVE_S + RECOVER_S
+CHAIN_LENGTH = 79.
+CHEST_BODY = ((-34,47),(23,47),(35,39),(35,13),(23,19),(-34,17))
 ROWS = [
     ("idle", 12, 110), ("walk", 16, 85), ("notice", 8, 75),
     ("windup", 12, 67), ("attack_side", 44, 50),
@@ -99,9 +102,9 @@ class Pose:
     lean: float
     stride: float
     lift: float
-    grip: tuple[float,float]
-    chest: tuple[float,float]  # chest handle, not its center
-    chest_angle: float
+    grip: PartPlacement
+    chest: PartPlacement
+    chest_ahead: bool
     effort: float
     blink: float
     fall: float
@@ -109,17 +112,36 @@ class Pose:
     phase: float
 
 
-def pose(anim,i,n):
+def _chest_angle(anim, phase):
+    cycle = math.tau * phase
+    if anim == 'walk':
+        return -2 - 2.4*math.sin(cycle - .8)
+    if anim == 'windup':
+        return 25 + 2*math.sin(cycle)
+    if anim == 'hit':
+        return -2 + 5*math.sin(math.pi*phase)
+    if anim == 'attack_side':
+        seconds = phase*TOTAL_S
+        if seconds < .80:
+            return lerp(-2, 25, smooth(seconds/.80))
+        if seconds < 1.12:
+            return track(seconds, [(.80,25),(.91,130),(1.02,255),(1.12,360)])
+        return track(seconds, [(1.12,0),(1.26,-3),(1.42,0),(2.2,-2)])
+    return -2.
+
+
+def pose(anim,i,n,*,chest_tilt_phase=None):
+    """Sample the body and chest. Set chest_tilt_phase to sample the tilt separately."""
     t=frame_phase(i, n, anim in LOOPS); p=math.tau*t
     hip=(CENTER,181+1.3*math.sin(p)); lean=9.; stride=0.; lift=0.
-    grip=(149.,160.+1.4*math.sin(p)); chest=(81.,185.); ca=-2.
+    grip=(149.,160.+1.4*math.sin(p)); chest=(81.,185.)
     effort=.14; blink=max(0.,math.cos(p-4.8))**36; fall=0.; fade=1.
     if anim=='walk':
         stride=math.sin(p); lift=1.; lean=14+3*math.cos(p)
         hip=(CENTER+1.8*math.sin(p),181+2.5*math.cos(2*p))
         grip=(148+2.5*math.sin(p),158+2*math.cos(p))
         chest=(79+3.2*math.sin(p-.8),185.0-.8*abs(math.sin(p)))
-        ca=-2-2.4*math.sin(p-.8); effort=.64+.13*math.cos(p)
+        effort=.64+.13*math.cos(p)
     elif anim=='notice':
         hip=(CENTER,179+.8*math.sin(p)); lean=-3.; grip=(148,158)
         effort=.28; blink=0.
@@ -129,7 +151,7 @@ def pose(anim,i,n):
         hip=(CENTER-4,188+1.2*math.sin(p)); lean=-15+1.1*math.sin(p)
         stride=.78; grip=(146,137+1.3*math.sin(p))
         chest=add(grip,rot((76.,0),-154+1.7*math.sin(p)))
-        ca=25+2*math.sin(p); effort=.88; blink=0.
+        effort=.88; blink=0.
     elif anim=='attack_side':
         s=t*TOTAL_S
         hip=(CENTER+track(s,[(0,0),(.8,-4),(.99,6),(1.12,5),(1.45,-2),(2.2,0)]),
@@ -143,36 +165,39 @@ def pose(anim,i,n):
         # chest sweeps over the helmet; the head and arm follow through.
         if s < .80:
             h=smooth(s/.80); chest=add(grip,(lerp(-68,76*math.cos(math.radians(-154)),h),lerp(25,76*math.sin(math.radians(-154)),h)))
-            ca=lerp(-2,25,h)
         elif s < 1.12:
             a=track(s,[(.80,-154),(.91,-91),(1.02,-24),(1.12,20)])
-            chest=add(grip,rot((76.,0),a)); ca=track(s,[(.80,25),(.91,130),(1.02,255),(1.12,360)])
+            chest=add(grip,rot((76.,0),a))
             # Keep the chest sole from passing through the floor.
             chest=(chest[0],min(chest[1],185.))
         else:
             # Chest hits the floor ahead, then is dragged back; a continuous
             # path, with slack returning as the grip comes back to its side.
             chest=(track(s,[(1.12,216+76*math.cos(math.radians(20))),(1.30,282),(1.58,231),(1.90,119),(2.2,81)]),185.)
-            ca=track(s,[(1.12,0),(1.26,-3),(1.42,0),(2.2,-2)])
         effort=track(s,[(0,.14),(.8,.88),(1.04,1),(1.45,.85),(2.2,.14)])
         blink=0.
     elif anim=='hit':
         k=math.sin(math.pi*t); hip=(CENTER-7*k,181+5*k); lean=9-23*k
-        grip=(149-11*k,160+7*k); chest=(81-4*k,185); ca=-2+5*k
+        grip=(149-11*k,160+7*k); chest=(81-4*k,185)
         effort=.45+.45*k; blink=k
     elif anim=='death':
         fall=smooth(t/.72); hip=(CENTER+22*fall,181+27*fall); lean=9+62*fall
-        grip=(149+39*fall,160+46*fall); chest=(81+32*fall,185); ca=-2
+        grip=(149+39*fall,160+46*fall); chest=(81+32*fall,185)
         effort=.14*(1-fall); blink=smooth(t/.38); fade=1-.64*smooth((t-.80)/.20)
-    # Resting corners of the wooden chest must not penetrate the floor.
-    # Work from the exact rigid chest orientation, including its bottom rim.
-    support=max(rot(v,ca)[1] for v in ((-34,47),(23,47),(35,39),(35,13),(-34,17)))+1
+    tilt_phase = t
+    if chest_tilt_phase is not None:
+        tilt_phase = chest_tilt_phase % 1. if anim in LOOPS else clamp(chest_tilt_phase)
+    angle = _chest_angle(anim, tilt_phase)
+    # Use the painted chest body to set the floor limit at this angle.
+    support=max(rot(v,angle)[1] for v in CHEST_BODY)+1
     chest=(chest[0],min(chest[1],GROUND-support))
     # Preserve one finite chain length when a pose exceeds its reach: the
     # chest follows the pull along the floor, rather than stretching links.
-    dy=chest[1]-grip[1]; max_dx=math.sqrt(max(0.,79.**2-dy*dy))
+    dy=chest[1]-grip[1]; max_dx=math.sqrt(max(0.,CHAIN_LENGTH**2-dy*dy))
     chest=(grip[0]+max(-max_dx,min(max_dx,chest[0]-grip[0])),chest[1])
-    return Pose(hip,lean,stride,lift,grip,chest,ca,effort,blink,fall,fade,p)
+    chest_ahead = chest[0]>CENTER-12 or (anim=='attack_side' and t*TOTAL_S>1.12 and chest[0]>CENTER-48)
+    return Pose(hip,lean,stride,lift,PartPlacement("grip", grip),PartPlacement("chest", chest, angle),
+                chest_ahead,effort,blink,fall,fade,p)
 
 
 def limb(d,a,b,c,col,width,highlight=True):
@@ -195,7 +220,7 @@ def boot(d, x,y, angle,far):
     d.line([P((12,-7)),P((18,-6))],IRON_L,1.7)
 
 
-def chain_path(a,b,desired=79.):
+def chain_path(a,b,desired=CHAIN_LENGTH):
     """Length-aware slack curve. Pick a sag by bisection, then re-sample by
     arc length so links do not bunch up as the diver straightens the chain.
     A straight taut chain is the limiting case.
@@ -236,11 +261,11 @@ def chain(d,a,b):
         d.line(outline,INK,3.6,True); d.line(outline,IRON_L if k%2==0 else IRON,1.75,True)
 
 
-def treasure(d,handle,angle,effort):
+def treasure(d,chest):
     """A banded sea chest, pitched around its real carrying ring. Its solid
     contents are ballast, not a particle effect. At rest the base is flat.
     """
-    def P(q): return add(handle,rot(q,angle))
+    P = chest.point
     def poly(q,c,edge=INK,w=2): d.poly([P(x) for x in q],c,edge,w)
     def shape(q,c,edge=INK,w=2): d.shape([P(x) for x in q],c,edge,w)
     def line(q,c=INK,w=1.5): d.line([P(x) for x in q],c,w)
@@ -248,7 +273,7 @@ def treasure(d,handle,angle,effort):
         d.poly([P(v) for v in ellipse(x,y,rx,ry)],c,edge,w)
     # Foreshortened side wall and rounded lid, with distinct silhouettes.
     poly([(-34,16),(-24,9),(-24,41),(-34,47)],WOOD_D)
-    poly([(-34,47),(23,47),(35,39),(35,13),(23,19),(-34,17)],WOOD)
+    poly(CHEST_BODY,WOOD)
     poly([(23,19),(35,13),(35,39),(23,47)],WOOD_D)
     shape([(-34,17),(-34,4),(-24,1),(-15,1),(1,0),(19,0),(27,4),(33,8),(35,11),(35,16),(22,23),(-16,23),(-34,17)],WOOD_L)
     poly([(23,9),(35,12),(35,16),(23,23),(23,17)],WOOD_D,INK,1.3)
@@ -353,7 +378,7 @@ def diver(d,q):
     d.curve([B(-1,-86),B(1,-92),B(7,-94),B(11,-94)],GLASS_L,2.1)
     line([(24,-89),(27,-86)],'#c8f4e9',1.5)
     # Near elbow and hand. All chain attachment endpoints use the same grip.
-    a=B(-14,-39); g=q.grip
+    a=B(-14,-39); g=q.grip.at
     # Hand-keyed bend; smooth transition from the rear pull into the overhand
     # throw. This is a pose control, not a private general IK implementation.
     bend=clamp((g[0]-a[0]+8)/50)
@@ -365,20 +390,20 @@ def diver(d,q):
     for k in (-3,1,5): d.line([add(g,(k,0)),add(g,(k,4))],IRON_D,1.3)
 
 
-def _render_frame(anim,i,n):
-    q=pose(anim,i,n); d=Draw()
+def render_frame(anim,i,n,*,chest_tilt_phase=None):
+    q=pose(anim,i,n,chest_tilt_phase=chest_tilt_phase); d=Draw()
+    grip, handle = q.grip.at, q.chest.at
     # Chest and chain behind the body when trailing, ahead of it on impact.
     # The layer changes only on the overhead crossing, or while the chest is
     # already in front of the actor on the ground. Its grip stays occluded by
     # the glove. No cast or contact shadows are baked into the image.
-    ahead=(q.chest[0]>CENTER-12 or (anim=='attack_side' and i/(n-1)*TOTAL_S>1.12 and q.chest[0]>CENTER-48))
-    if not ahead:
-        treasure(d,q.chest,q.chest_angle,q.effort); chain(d,q.grip,q.chest); diver(d,q)
+    if not q.chest_ahead:
+        treasure(d,q.chest); chain(d,grip,handle); diver(d,q)
     else:
-        diver(d,q); chain(d,q.grip,q.chest); treasure(d,q.chest,q.chest_angle,q.effort)
+        diver(d,q); chain(d,grip,handle); treasure(d,q.chest)
         # Glove covers the first chain link even when it is drawn in front.
-        d.oval(*q.grip,7.6,6.7,IRON,INK,1.5)
-        d.line([add(q.grip,(-4,-3)),add(q.grip,(3,-3))],IRON_L,1.5)
+        d.oval(*grip,7.6,6.7,IRON,INK,1.5)
+        d.line([add(grip,(-4,-3)),add(grip,(3,-3))],IRON_L,1.5)
     return d.finish(opacity=q.fade)
 
 
@@ -391,7 +416,7 @@ def _body_metrics(fw,fh):
 
 def render(out_dir: str | Path, **opts):
     from ...authoring.sheet_build import build_sheet
-    outputs=build_sheet(target=TARGET_NAME, rows=ROWS, render_fn=_render_frame,
+    outputs=build_sheet(target=TARGET_NAME, rows=ROWS, render_fn=render_frame,
                         out_dir=Path(out_dir), frame_size=FRAME_SIZE,
                         auto_crop=False, actor_metadata=ACTOR_METADATA,
                         body_metrics_fn=_body_metrics,
