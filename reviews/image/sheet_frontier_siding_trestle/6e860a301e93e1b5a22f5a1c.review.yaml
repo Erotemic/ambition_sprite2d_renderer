@@ -1,0 +1,45 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:frontier_siding_trestle
+  products:
+  - path: sprites/frontier_siding_trestle_actor.ron
+    sha256: 50d003e54a9f534abeac4bba686fc9f45febcebdd9733c6743b901def2228eb1
+  - path: sprites/frontier_siding_trestle_spritesheet.png
+    sha256: 98ed0048a43f549aa61ea2bc3be74e989fb672934ba6a5f70f60d2f1094bd52b
+  - path: sprites/frontier_siding_trestle_spritesheet.ron
+    sha256: 6e3aef4a53d7d632d3f66b314c3c3d785c0b78cf98c5057c425a9e2db5b2b40f
+  - path: sprites/frontier_siding_trestle_spritesheet.yaml
+    sha256: 9e12857e130eafb73de9c743c40b8c91ffc088107e33501e5025d5708a62c4ae
+  - path: sprites_0_25x/frontier_siding_trestle_spritesheet.png
+    sha256: bd0ffcf6f51e4c64ebbdfb90eed63a5d75f74642e4cf10598a8c559ffa7892b7
+  - path: sprites_0_25x/frontier_siding_trestle_spritesheet.ron
+    sha256: 7dcbccd683439a77f60d7a62a66026c665bca149dcaee3946345ecf98c456613
+  - path: sprites_0_5x/frontier_siding_trestle_spritesheet.png
+    sha256: e42053a85eb048aaa5ded4195303bac76c579f604a358177e4353a2fa491c65e
+  - path: sprites_0_5x/frontier_siding_trestle_spritesheet.ron
+    sha256: 8f4031f71032f75954c3d447445042e980aef0827df5987afd5fda543016cb4f
+  - path: sprites_potato/frontier_siding_trestle_spritesheet.png
+    sha256: 6d4307de8f6417fe7c236a86b4597e05f5b7dc75c43663d8000bb2a6966fec91
+  - path: sprites_potato/frontier_siding_trestle_spritesheet.ron
+    sha256: bfbd6e5af0afa9e573d1d9ffbb98c46dd7e64a1030bdd415b3c62c408c7861e8
+  kind: image
+  id: sheet:frontier_siding_trestle
+  title: Frontier Siding Trestle
+  version_id: 6e860a301e93e1b5a22f5a1c32cbc771cb58413ad448178482e78e083980a685
+  family: prop
+  category: props
+  generator: target:frontier_siding_trestle
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: Likely doesn't want to be one giant texture. Much of this can be tiled, and the collapsing bridge should
+    probably not be static anyway. And a flag should be a separate prop.
+  issues: []
+  created_at: '2026-12-01T15:08:22Z'
+  updated_at: '2026-12-01T15:08:22Z'
+  reviewed_at: '2026-12-01T15:08:22Z'
+history: []

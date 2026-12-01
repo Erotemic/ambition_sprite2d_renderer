@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:port_plaza_hoist
+  products:
+  - path: sprites/port_plaza_hoist_actor.ron
+    sha256: cdc435d179d4ce4cb95e771d6e935c55710f0f7e98d7cee5643f2166a65d1b90
+  - path: sprites/port_plaza_hoist_spritesheet.png
+    sha256: c1c5b544a817ed6c21b984272b99a9ee0aac2b558022539e26185d4ec7f9e49e
+  - path: sprites/port_plaza_hoist_spritesheet.ron
+    sha256: 98744246c9a96f4f7de50ff90b0db912ad2ad7eddfc241828bfbe70558af6f6e
+  - path: sprites/port_plaza_hoist_spritesheet.yaml
+    sha256: 543ee92f25dd0db65e86e85abe036566fefd50a95915a46d74597187744ca2d9
+  - path: sprites_0_25x/port_plaza_hoist_spritesheet.png
+    sha256: 51dc0e4877efc59f47953e7a5978c522963e6ce9853aa0eff86fc822c0e4132b
+  - path: sprites_0_25x/port_plaza_hoist_spritesheet.ron
+    sha256: f0f7fb9163f569e8a5904c5ccac7a854a2a7e8551f28733908ee4087e8e82dcd
+  - path: sprites_0_5x/port_plaza_hoist_spritesheet.png
+    sha256: 107b49d9dfa9dbb919c952f8fbd0b10064eb49764dbe005f8d28d50a0eabeda6
+  - path: sprites_0_5x/port_plaza_hoist_spritesheet.ron
+    sha256: 3b567b8f77d4d18679dcc649581b25037e759c0f738afb0fc49d004e1435b2d7
+  - path: sprites_potato/port_plaza_hoist_spritesheet.png
+    sha256: 79c11b999e04a872a252b7d15fe877ffdf3b3ce2bd4946cb012b1cac9f52b315
+  - path: sprites_potato/port_plaza_hoist_spritesheet.ron
+    sha256: 600ba2f6cabe78694452778263ed4d3a52e7031c4cfdb25ba80528474680cf3b
+  kind: image
+  id: sheet:port_plaza_hoist
+  title: Port Plaza Hoist
+  version_id: a098989b6c0cc4fee6a915a525c12e12d657956a3a691179f86d64619a5d0486
+  family: prop
+  category: props
+  generator: target:port_plaza_hoist
+  part: ''
+current:
+  score: 2.0
+  label: Replace
+  notes: Low quality
+  issues: []
+  created_at: '2026-12-01T15:12:21Z'
+  updated_at: '2026-12-01T15:12:21Z'
+  reviewed_at: '2026-12-01T15:12:21Z'
+history: []

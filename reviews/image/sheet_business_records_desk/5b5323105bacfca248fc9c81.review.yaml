@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:business_records_desk
+  products:
+  - path: sprites/business_records_desk_actor.ron
+    sha256: 4bd0b62c3f2257370fb40844fcaa2dc4383413fbbb6e0f72cbb7434f7ae14dfc
+  - path: sprites/business_records_desk_spritesheet.png
+    sha256: 92be62daf5d54fb7beeeb80ef0e698d44cd5158583203cafdd0361e153a2adb0
+  - path: sprites/business_records_desk_spritesheet.ron
+    sha256: 4a2be5711dca27d81be74951fc51da9eb5c2dd6e9cd1b860b316d7cebb8da649
+  - path: sprites/business_records_desk_spritesheet.yaml
+    sha256: ebd0cfa22e19de795ce0d7a968828befcd9b98ae41e1423fa25c965b5cd0c37e
+  - path: sprites_0_25x/business_records_desk_spritesheet.png
+    sha256: 4ebee3b7ea08fc1058ac559bc0dc72558fb0d0263f04ed5b936bdc7de7efa13d
+  - path: sprites_0_25x/business_records_desk_spritesheet.ron
+    sha256: 2abf613468084df30bc3979445998bbe24a9d91345d5c613608499834e56a19c
+  - path: sprites_0_5x/business_records_desk_spritesheet.png
+    sha256: 495d70492b2f77a698e451bc5a0efd1ceb7b61a08ae719b9a340c3e1d819da3e
+  - path: sprites_0_5x/business_records_desk_spritesheet.ron
+    sha256: a04e18cf24f562a66a9b04aa3803da83449dd083ab9dd2816cf1c9060a35435d
+  - path: sprites_potato/business_records_desk_spritesheet.png
+    sha256: 6298737b5a6f70997a5771b044070eca148fdae4d86a3964b08673668ab86c76
+  - path: sprites_potato/business_records_desk_spritesheet.ron
+    sha256: 91f6703fc69f6022a18498bff8ecdab8c2a63d0131760721dd02f8de723bfdf2
+  kind: image
+  id: sheet:business_records_desk
+  title: Business Records Desk
+  version_id: 5b5323105bacfca248fc9c8199d2d20638a6afe39f12c968d359f9ed3a541dd5
+  family: prop
+  category: props
+  generator: target:business_records_desk
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: Too ugly and simple, and it looks like the second thing should be a disjoint prop placed separately.
+  issues: []
+  created_at: '2026-12-01T15:04:50Z'
+  updated_at: '2026-12-01T15:04:50Z'
+  reviewed_at: '2026-12-01T15:04:50Z'
+history: []

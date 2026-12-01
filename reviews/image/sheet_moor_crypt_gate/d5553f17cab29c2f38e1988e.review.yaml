@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:moor_crypt_gate
+  products:
+  - path: sprites/moor_crypt_gate_actor.ron
+    sha256: 2e329a2c1f30a811df202d418633ebcef216ae791e30963732ee354559b8a4f6
+  - path: sprites/moor_crypt_gate_spritesheet.png
+    sha256: c4c39492b9d52ca0bff5fca069114c4e29a95e42c641d717b3af28ec90a4b830
+  - path: sprites/moor_crypt_gate_spritesheet.ron
+    sha256: 02e40343d84593249555cc3ca1ccffb096b2e23bcf1e0a3876dd37ce6187e7e6
+  - path: sprites/moor_crypt_gate_spritesheet.yaml
+    sha256: 6402ee5d83920d8d20745367c3e57a719fccb62b334b600baae8b4428bba59cc
+  - path: sprites_0_25x/moor_crypt_gate_spritesheet.png
+    sha256: e149ece2ae1496497d61676a47f450a2e0697203d2f276f2a956a43f3fc94765
+  - path: sprites_0_25x/moor_crypt_gate_spritesheet.ron
+    sha256: 86d5b19346406f032e9c94e8e36044866d06ce6df96fe98a458f2226b8d32a01
+  - path: sprites_0_5x/moor_crypt_gate_spritesheet.png
+    sha256: 353750f8d20fdd8d48e2eb603c1a38046d0b1a6bfdc70c67208f1280105c9ef6
+  - path: sprites_0_5x/moor_crypt_gate_spritesheet.ron
+    sha256: 246151d61770e5d2f42343acb93ccef1234fa9b838740a84ed073d08f49fb1a3
+  - path: sprites_potato/moor_crypt_gate_spritesheet.png
+    sha256: 84039aee6a67d07636706e8c47621ebdd718f859c9c3ae8b6af498d695e7cbb9
+  - path: sprites_potato/moor_crypt_gate_spritesheet.ron
+    sha256: 0296580d1e26854fc1fccf932a7be68f961d0399b20b6107932b9e17348afd0a
+  kind: image
+  id: sheet:moor_crypt_gate
+  title: Moor Crypt Gate
+  version_id: d5553f17cab29c2f38e1988e970a08276547984c123519a3f8fd269161e4517f
+  family: prop
+  category: props
+  generator: target:moor_crypt_gate
+  part: ''
+current:
+  score: 2.0
+  label: Replace
+  notes: Low quality
+  issues: []
+  created_at: '2026-12-01T15:10:22Z'
+  updated_at: '2026-12-01T15:10:22Z'
+  reviewed_at: '2026-12-01T15:10:22Z'
+history: []

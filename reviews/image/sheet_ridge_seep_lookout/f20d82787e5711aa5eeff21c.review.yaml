@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:ridge_seep_lookout
+  products:
+  - path: sprites/ridge_seep_lookout_actor.ron
+    sha256: b7526e469ce1d54bbd117ef165e57462971d65827f4342c98f6cba128880c1f0
+  - path: sprites/ridge_seep_lookout_spritesheet.png
+    sha256: 42731e7c709b7754adb8abc979d5bbb51d232d9ab573eab53c80d8fa51a37121
+  - path: sprites/ridge_seep_lookout_spritesheet.ron
+    sha256: 2ad1eb46dbb67eedd57a4af35079689966483d984107c36d4afa5a810f86fd91
+  - path: sprites/ridge_seep_lookout_spritesheet.yaml
+    sha256: adc6448606a99769f1203abcaa760dbd7b3bbae2b65fe26b5a1e65e91b00e0d9
+  - path: sprites_0_25x/ridge_seep_lookout_spritesheet.png
+    sha256: 1ed419be22a179f52bf449afde2d1eb45d703ecd0a8c3e1cc338e7fbdfaa89ad
+  - path: sprites_0_25x/ridge_seep_lookout_spritesheet.ron
+    sha256: 94ecf1a2105212574ea06f552069a8d1d7c522d4c2cdc53e5a2006142360d115
+  - path: sprites_0_5x/ridge_seep_lookout_spritesheet.png
+    sha256: d3d365b8fbb99e1b1a40a88233b93dc767b690cbc02d90d44cb7b88e9c4e0b7c
+  - path: sprites_0_5x/ridge_seep_lookout_spritesheet.ron
+    sha256: 89e696dd34aea1683a5d9e6e5bff09ab03b0413223c70516f39d78aa16123b8d
+  - path: sprites_potato/ridge_seep_lookout_spritesheet.png
+    sha256: 617f6287c07807382631cd47c9aed3bf96dfca2374a5c10ecd8f2d2dd8d1077d
+  - path: sprites_potato/ridge_seep_lookout_spritesheet.ron
+    sha256: 742d3056464eec23616c02f478459d876bde3bf3a6355b02bf7c018396ada981
+  kind: image
+  id: sheet:ridge_seep_lookout
+  title: Ridge Seep Lookout
+  version_id: f20d82787e5711aa5eeff21cec1254f784288089341957e9f6e56f314558ecbb
+  family: prop
+  category: props
+  generator: target:ridge_seep_lookout
+  part: ''
+current:
+  score: 2.0
+  label: Replace
+  notes: low quality
+  issues: []
+  created_at: '2026-12-01T15:13:18Z'
+  updated_at: '2026-12-01T15:13:18Z'
+  reviewed_at: '2026-12-01T15:13:18Z'
+history: []

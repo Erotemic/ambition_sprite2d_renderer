@@ -1,0 +1,46 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:noodly_cistern_plumbing
+  products:
+  - path: sprites/noodly_cistern_plumbing_actor.ron
+    sha256: 34efc81d853e9d4e4f0c48515ab0e54460f9bb9e91408822701f0f6e1c79c14e
+  - path: sprites/noodly_cistern_plumbing_spritesheet.png
+    sha256: 88428d7e682001c34a2a67bfab799dd29374b10a09f223be8e169bf23615e18c
+  - path: sprites/noodly_cistern_plumbing_spritesheet.ron
+    sha256: 8783600f0186a53eab5e3268ee91e21cad249d6b2da93e9acdf9f5ee951686b2
+  - path: sprites/noodly_cistern_plumbing_spritesheet.yaml
+    sha256: 60d4c3c63d9c5826b7e6a9dff6d9f9e7195c277976c7fadc7ef6857a9d4eab26
+  - path: sprites_0_25x/noodly_cistern_plumbing_spritesheet.png
+    sha256: e3d008f8ebe5acb670aa3be5e4239f7011f126179e6c55bb5682fabc77da6178
+  - path: sprites_0_25x/noodly_cistern_plumbing_spritesheet.ron
+    sha256: ca6875099b2f8cfe11dcb3bf479f2e960f7e16a155969eae7d8950fe3f9a2b5f
+  - path: sprites_0_5x/noodly_cistern_plumbing_spritesheet.png
+    sha256: d941b280025a6d4f7d07fa2a2e53b29d3d7c2e0cb036c09871d5c276c7ee98fb
+  - path: sprites_0_5x/noodly_cistern_plumbing_spritesheet.ron
+    sha256: 5f993b87d78ae37cbb12f72712f9e1b7dde8e87507f1198e4da1675fb92452db
+  - path: sprites_potato/noodly_cistern_plumbing_spritesheet.png
+    sha256: 472cc95c62aabb76040fbaa25b32fe0745ccb15ac2dc4d2b99f3bb71d70f1b6d
+  - path: sprites_potato/noodly_cistern_plumbing_spritesheet.ron
+    sha256: e509cdcff3be0646be19d21fc1523fe1da5c17089f1caebd6f085816ec8d03a5
+  kind: image
+  id: sheet:noodly_cistern_plumbing
+  title: Noodly Cistern Plumbing
+  version_id: aa2869d6db377ee3899bb4c36d59990fb88f4e0c30a106edb7de1033c47e7eb2
+  family: prop
+  category: props
+  generator: target:noodly_cistern_plumbing
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: Badly wants to be separate props instead of one giant texture. Hard coding the texture like this means
+    its very difficult to change the layout of the temple consistently. Need to fix that and add whatever capabilities
+    are needed to do the proper authoring of connected pipes (probably as some sort of tiling).
+  issues: []
+  created_at: '2026-12-01T15:11:58Z'
+  updated_at: '2026-12-01T15:11:58Z'
+  reviewed_at: '2026-12-01T15:11:58Z'
+history: []

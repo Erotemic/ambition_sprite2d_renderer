@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_car
+  products:
+  - path: sprites/math_car_actor.ron
+    sha256: 521d8e964a42dfac2bf4f0071395c3cefbeb29f8a5a5092f946b8060133148bc
+  - path: sprites/math_car_spritesheet.png
+    sha256: c4f7d657c553b3a69ae4ade73725732569047e4512484faf4e9d5c7ffef8d3d1
+  - path: sprites/math_car_spritesheet.ron
+    sha256: ce906623df436df224847472b719cfae04b19b6c50962ae89684fe83e3aa7f3c
+  - path: sprites/math_car_spritesheet.yaml
+    sha256: f683fa017ac16310a291bb700ae4cf96dbc3ba9dcb873992e5d0d926dd0577a0
+  - path: sprites_0_25x/math_car_spritesheet.png
+    sha256: 8f1017f0c1fc840554a5480f854439b97140b0b4a6efe4cecade883815939820
+  - path: sprites_0_25x/math_car_spritesheet.ron
+    sha256: 8bb4489ee3543617f83646ce9746ec6159759f5cddec19d609bf6d3d9b91bfae
+  - path: sprites_0_5x/math_car_spritesheet.png
+    sha256: 36c4982a776ecf4be8a6c440dc511f40dbe41b9ed23e456a455a4bf736fd114b
+  - path: sprites_0_5x/math_car_spritesheet.ron
+    sha256: 1eb45300778cc0f7f4bf3c17456a283da43fb823a4b403d835be111f4cb6dbfb
+  - path: sprites_potato/math_car_spritesheet.png
+    sha256: 9b4afe14eb4e0fb5352c71e013ec2dc3e0da6d39a9964625517de8d5d986c69c
+  - path: sprites_potato/math_car_spritesheet.ron
+    sha256: be7bc8c520bbd930a7bbaf599e2b25f48ce97f5226bf31e2f5d604758b6c6861
+  kind: image
+  id: sheet:math_car
+  title: Math Car
+  version_id: 89f35d7d745dbb21831f5d74a321cb661bf8579ecabaaebd5dec0a7a96187ac3
+  family: prop
+  category: props
+  generator: target:math_car
+  part: ''
+current:
+  score: 5.0
+  label: Acceptable
+  notes: Probably should be consolidated with the boss somehow? Or at least only have one variant of the prop version?
+  issues: []
+  created_at: '2026-12-01T15:09:51Z'
+  updated_at: '2026-12-01T15:09:51Z'
+  reviewed_at: '2026-12-01T15:09:51Z'
+history: []

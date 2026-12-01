@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:moor_inn_front
+  products:
+  - path: sprites/moor_inn_front_actor.ron
+    sha256: a00992385f765755a354138ced53b5f69d8017e7586ad582d8297086ae8e67c0
+  - path: sprites/moor_inn_front_spritesheet.png
+    sha256: 00c40720791faedfbe89807d2b4d75ee5b23fca82d5809930fc86bdaba36e13d
+  - path: sprites/moor_inn_front_spritesheet.ron
+    sha256: be9b88f94bf36b8d2e713fe7c2ed874c26a24b757b0941370aa40e419c9501d1
+  - path: sprites/moor_inn_front_spritesheet.yaml
+    sha256: 4a1366c85eb4980ddb6c85babf9458761001b8d77fb10e397e3300ecb7c6ff98
+  - path: sprites_0_25x/moor_inn_front_spritesheet.png
+    sha256: 27f6fbe71fc588b3e24200852286128e8e7e9534263d6ecda1cf9d6484c3251a
+  - path: sprites_0_25x/moor_inn_front_spritesheet.ron
+    sha256: 16e0e74c5a5e25fdb6014d67d727c62d956ed33fe0daa33faef867e7d3a4e356
+  - path: sprites_0_5x/moor_inn_front_spritesheet.png
+    sha256: 9fcf0193f7e3162415e52e6eeacae0d7129e4a4b2833dce7ed3243cb68e5e640
+  - path: sprites_0_5x/moor_inn_front_spritesheet.ron
+    sha256: c1fcaeb5de3636291b1ee3a39a02e5d66b3448f27573b207ac52f771efad59ff
+  - path: sprites_potato/moor_inn_front_spritesheet.png
+    sha256: 03fb3af2dcb5b6cdd485c42b63fd7a8024ba140e58aab2cf580e1fc5cd712438
+  - path: sprites_potato/moor_inn_front_spritesheet.ron
+    sha256: bc41fb2a14b6fc3583762e4493e57b64be5f4ab63f7341bfae548bc146055023
+  kind: image
+  id: sheet:moor_inn_front
+  title: Moor Inn Front
+  version_id: 281ae4afc9355dd9cd9b44351702ac2c6a8fd39aef6eb1e1cd34af9d9506d051
+  family: prop
+  category: props
+  generator: target:moor_inn_front
+  part: ''
+current:
+  score: 2.0
+  label: Replace
+  notes: Low quality
+  issues: []
+  created_at: '2026-12-01T15:10:30Z'
+  updated_at: '2026-12-01T15:10:30Z'
+  reviewed_at: '2026-12-01T15:10:30Z'
+history: []

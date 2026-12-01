@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:first_lab_room
+  products:
+  - path: sprites/first_lab_room_actor.ron
+    sha256: e8c6e3e9d7de125bea1fa15deca5863b5ae87c526b66aeab02970781613b2424
+  - path: sprites/first_lab_room_spritesheet.png
+    sha256: e50fb371acd0bdbbf8c4a519b74f5a1032a1c5f8813e64b02032bf69c152cd1b
+  - path: sprites/first_lab_room_spritesheet.ron
+    sha256: 44c166ed7247d0c081083507cb7591b36a2276c5c31e2b4c94fb2951edc95cee
+  - path: sprites/first_lab_room_spritesheet.yaml
+    sha256: 3694432142ca80f2d693daca4e347638445fd4eca3c0bf61fe861c039c7b4da1
+  - path: sprites_0_25x/first_lab_room_spritesheet.png
+    sha256: 6a50674875e8225bf2cbf8bf8db60ad7a9f32d70629c077f02a3bb0bfe03a694
+  - path: sprites_0_25x/first_lab_room_spritesheet.ron
+    sha256: ac2022a42482b9ccf223545706cbf4e0358fc91cfbd2fc831962874605a26ef5
+  - path: sprites_0_5x/first_lab_room_spritesheet.png
+    sha256: 505f689f23d194b05f08ae45c6da8d1339e5a501161497c7888af3d09186f99d
+  - path: sprites_0_5x/first_lab_room_spritesheet.ron
+    sha256: ba06b355537df899ce56b99b2a1af25ca5d7a9ba745374eb692c107f905753fe
+  - path: sprites_potato/first_lab_room_spritesheet.png
+    sha256: a5353e9845a108c0708cb706893149507bdc2551f7a71ecdbad70e44cfeec155
+  - path: sprites_potato/first_lab_room_spritesheet.ron
+    sha256: 89b47b479331c3b79d3f5121daee37bd2a142fddecb5cf7d3e971d2820161485
+  kind: image
+  id: sheet:first_lab_room
+  title: First Lab Room
+  version_id: ba6f5da59f0ac6ed2d10c6bce14f4af9445989a4a19e36a3593f7327a75e424c
+  family: prop
+  category: props
+  generator: target:first_lab_room
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: overly simple.
+  issues: []
+  created_at: '2026-12-01T15:05:30Z'
+  updated_at: '2026-12-01T15:05:30Z'
+  reviewed_at: '2026-12-01T15:05:30Z'
+history: []

@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_olive
+  products:
+  - path: sprites/math_olive_actor.ron
+    sha256: 61a555837b4b889398e8ba927e50f04ddd98a301711c61b6ffbec3d75384aa4a
+  - path: sprites/math_olive_spritesheet.png
+    sha256: c67e83ed0537ebaf12817cd9fdde019ccd936a655709286fcd2f1729a6b9607a
+  - path: sprites/math_olive_spritesheet.ron
+    sha256: 1ecb4c85d117434a4072da080770c7bc37482e51161d2adb5904d79c7ff58e55
+  - path: sprites/math_olive_spritesheet.yaml
+    sha256: e183e33a3047be598b98a91528a8f501fe139e2e61f1c6a9bf1bb3da010c773a
+  - path: sprites_0_25x/math_olive_spritesheet.png
+    sha256: a20f3f8160a581cab748a5921a80bbce49f5681343e84dae773ff2060fc33f65
+  - path: sprites_0_25x/math_olive_spritesheet.ron
+    sha256: c6451f9317ef19440b81b91447fdf7e64f9ab07c59e4994efd942f3821dbefb7
+  - path: sprites_0_5x/math_olive_spritesheet.png
+    sha256: e9c8058f9e840a9958bbad787be83d0b03563a05c57c4da4168833a04856d281
+  - path: sprites_0_5x/math_olive_spritesheet.ron
+    sha256: 5ee4241fda1c79036f85b6e49f9ff5f1a8c0a617c729956742f1794b4df9e904
+  - path: sprites_potato/math_olive_spritesheet.png
+    sha256: 9cb32c72b56af689d34fd8099d14d17de70446192973e58b9f39f630852d8fef
+  - path: sprites_potato/math_olive_spritesheet.ron
+    sha256: 95f9f842209ca1b7d2137f484626e1f83222c24aee2ba94dce89f930d1b52c3d
+  kind: image
+  id: sheet:math_olive
+  title: Math Olive
+  version_id: 4d417505676e568e1e4fec56f649cae65fa932e753b947806eebb3e17e55cd9a
+  family: prop
+  category: props
+  generator: target:math_olive
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: low quality
+  issues: []
+  created_at: '2026-12-01T15:10:02Z'
+  updated_at: '2026-12-01T15:10:02Z'
+  reviewed_at: '2026-12-01T15:10:02Z'
+history: []

@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:noodle_market_racks
+  products:
+  - path: sprites/noodle_market_racks_actor.ron
+    sha256: 2e7449826c7de2bfe0e7defabd05705d34f684ee8616e078ddf1a2ff5b79e4dd
+  - path: sprites/noodle_market_racks_spritesheet.png
+    sha256: 0775dcb28c76480e7689b0e2cd7ff8491afac7f6b5630dfbe23d8a8b86da7f9b
+  - path: sprites/noodle_market_racks_spritesheet.ron
+    sha256: 277426cbd50693b781423138b0b0b228aabdafb758d441f4860e79f385517fa0
+  - path: sprites/noodle_market_racks_spritesheet.yaml
+    sha256: b26dfb3d7e3f1f1fb5fe45629aa1a406f8b681646a02c0f7a658b9f0bf0ab9b5
+  - path: sprites_0_25x/noodle_market_racks_spritesheet.png
+    sha256: 3a7f6e11c1855947e61ae8443f68681fc4aa6feea7926cf61576acfd6613585a
+  - path: sprites_0_25x/noodle_market_racks_spritesheet.ron
+    sha256: cd53692b974a0e343419da2fc0c1ba81d8a547127539b08cda697a945b80ad7a
+  - path: sprites_0_5x/noodle_market_racks_spritesheet.png
+    sha256: 1cea38b20f309dc9f4b28dc4ee2ed3222bd7fe489fe5f13fa670760e255c6d7f
+  - path: sprites_0_5x/noodle_market_racks_spritesheet.ron
+    sha256: 4d7736a5dd0d83ca665539ab436081f0a2f935dc06dc1d650c0e9daf173753e2
+  - path: sprites_potato/noodle_market_racks_spritesheet.png
+    sha256: 2d94020389a8b033daf93a77bcdf3718d0ff3569f86f385c1c83e297c4052779
+  - path: sprites_potato/noodle_market_racks_spritesheet.ron
+    sha256: b63c8e6ad9c7dd1a7eed6c4759dd36fc3fd3a22295d731687ecda5d623e44f10
+  kind: image
+  id: sheet:noodle_market_racks
+  title: Noodle Market Racks
+  version_id: c1568672c3193ab8b48f24e9c403d11fbfe514aef147bf174de2ee3d41d98d58
+  family: prop
+  category: props
+  generator: target:noodle_market_racks
+  part: ''
+current:
+  score: 2.0
+  label: Replace
+  notes: Badly wants to be separate props instead of one giant texture
+  issues: []
+  created_at: '2026-12-01T15:11:01Z'
+  updated_at: '2026-12-01T15:11:01Z'
+  reviewed_at: '2026-12-01T15:11:01Z'
+history: []

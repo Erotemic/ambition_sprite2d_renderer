@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:unfinished_cranes
+  products:
+  - path: sprites/unfinished_cranes_actor.ron
+    sha256: 6b202b4c4059b5d7498731bed74750e5af5b6c5c4da01b4dff618cf3b7bacc4f
+  - path: sprites/unfinished_cranes_spritesheet.png
+    sha256: 3dae877b50e3d4abb36862249b956c03957f8d87daff68342f8d32243d9f183e
+  - path: sprites/unfinished_cranes_spritesheet.ron
+    sha256: 622268d6c9a4797a6aed3449f9958f97252ff0428e7f36d0bfbddcff82feab59
+  - path: sprites/unfinished_cranes_spritesheet.yaml
+    sha256: ea9fc1fc69d5e2adad404c2da11161e886c62101f82d68ed5b8a7aea0fb6f9ff
+  - path: sprites_0_25x/unfinished_cranes_spritesheet.png
+    sha256: 669472ebd2480a9b1c07a7c5644a82c24fb60518eb4be3eaadb7d8e9ae384c18
+  - path: sprites_0_25x/unfinished_cranes_spritesheet.ron
+    sha256: 6759e5289c275388b8bb287e7e9f1c98418a2b16ccd51bbda5addeebbdcb193f
+  - path: sprites_0_5x/unfinished_cranes_spritesheet.png
+    sha256: cbc8f38cdc837517fcb381296dc2b8e895b522646fe4c381655c80fdc421d16e
+  - path: sprites_0_5x/unfinished_cranes_spritesheet.ron
+    sha256: 396c875eba8bf110e3ad207df5f8de441283a57f8e8d3938569931b58c29e815
+  - path: sprites_potato/unfinished_cranes_spritesheet.png
+    sha256: 08c65a74917e1b331e73976e21de1078c7d11decff1ece8d1c1cf2b89f0c517b
+  - path: sprites_potato/unfinished_cranes_spritesheet.ron
+    sha256: e6835e34e7d5835439fb78216a53a5e2acf4016d6135620950699b3a97d8098f
+  kind: image
+  id: sheet:unfinished_cranes
+  title: Unfinished Cranes
+  version_id: 8fd5a5d120107e8949cd6214eb572ebfcb0c8fb5e9a5b06d947c0cb698043c10
+  family: prop
+  category: props
+  generator: target:unfinished_cranes
+  part: ''
+current:
+  score: 2.0
+  label: Replace
+  notes: wants to be separately authored props
+  issues: []
+  created_at: '2026-12-01T15:14:52Z'
+  updated_at: '2026-12-01T15:14:52Z'
+  reviewed_at: '2026-12-01T15:14:52Z'
+history: []

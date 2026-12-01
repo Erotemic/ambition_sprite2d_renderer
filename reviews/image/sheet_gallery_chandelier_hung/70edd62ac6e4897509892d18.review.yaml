@@ -1,0 +1,46 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:gallery_chandelier_hung
+  products:
+  - path: sprites/gallery_chandelier_hung_actor.ron
+    sha256: 6708a86a363b2f1f92e9039e3e9d5460e5e99009b3f0070205701c6cf12f39d7
+  - path: sprites/gallery_chandelier_hung_spritesheet.png
+    sha256: a4fe28329c283ddbdc57151e28a936d77ba731e4e3039ba01690a86567be3c55
+  - path: sprites/gallery_chandelier_hung_spritesheet.ron
+    sha256: 983c345f4999923ccd6e6ae0e08da9f00198a6cf7089395f58af2e659b6d0595
+  - path: sprites/gallery_chandelier_hung_spritesheet.yaml
+    sha256: bf408f7cb40194afc8867045bb79562f82e1c5dccc65e9e610c08bc4b82de4bb
+  - path: sprites_0_25x/gallery_chandelier_hung_spritesheet.png
+    sha256: f72a388ceb9dc56e2f20508ade732e2be6bc9db8170b88555b7649b0fbaf917f
+  - path: sprites_0_25x/gallery_chandelier_hung_spritesheet.ron
+    sha256: dd3d841a219945a72e7b6f747bf3102f2c194ea8815fc58ed1794d7c50af29e7
+  - path: sprites_0_5x/gallery_chandelier_hung_spritesheet.png
+    sha256: fd92156a245d980e0a6fc1fe30d8545a6051661b97363b37b1bb0bee9d64c45e
+  - path: sprites_0_5x/gallery_chandelier_hung_spritesheet.ron
+    sha256: 039dff424384d2882536638bed1c95c4d686cf1360c3f32705e4d0ac13e957b3
+  - path: sprites_potato/gallery_chandelier_hung_spritesheet.png
+    sha256: 19fb1e640ae25aa035295571e151c3bb867a738184fa115c0f9b1513e71c3992
+  - path: sprites_potato/gallery_chandelier_hung_spritesheet.ron
+    sha256: 1aaf584142b55c751c5f8aa35bfeb3d0be8f9ff5e86cea0389dec0a4e048b423
+  kind: image
+  id: sheet:gallery_chandelier_hung
+  title: Gallery Chandelier Hung
+  version_id: 70edd62ac6e4897509892d189caac6b6a8a235ce7c7bbbb2a8c4a0ec52929f0b
+  family: prop
+  category: props
+  generator: target:gallery_chandelier_hung
+  part: ''
+current:
+  score: 5.0
+  label: Acceptable
+  notes: wants a flame animation, which might be better do do as a single flame animation and attach it to each
+    candle like an anatomy point? So this sprite would be the unlit candles? (then you could "blow them out" or
+    have the potential to in the game)
+  issues: []
+  created_at: '2026-12-01T15:07:02Z'
+  updated_at: '2026-12-01T15:07:02Z'
+  reviewed_at: '2026-12-01T15:07:02Z'
+history: []

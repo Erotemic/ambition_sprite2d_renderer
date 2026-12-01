@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:hamlet_well_bucket
+  products:
+  - path: sprites/hamlet_well_bucket_actor.ron
+    sha256: b331f71c2881a91b87b21b59539558fbdfbd5f3e714a7ab1103ce739fe0abaaf
+  - path: sprites/hamlet_well_bucket_spritesheet.png
+    sha256: b63a82f4853b81e5fbf97dc49c5d5c696f98ee99ab8ce921d4d6387dbd42edc2
+  - path: sprites/hamlet_well_bucket_spritesheet.ron
+    sha256: f2844badc7da22bb43ed633d7733ad9b7db3f0b06d69b7be88c01d4cd4088cdd
+  - path: sprites/hamlet_well_bucket_spritesheet.yaml
+    sha256: dceb9b8d76598d80585fc899c3ac60a13da1bdc4a100fdc66ad755f04ab99c4f
+  - path: sprites_0_25x/hamlet_well_bucket_spritesheet.png
+    sha256: c887c4573401416ea282bdf6d204d893737d1e92381b9370997a87c3b4bb76e1
+  - path: sprites_0_25x/hamlet_well_bucket_spritesheet.ron
+    sha256: 496cb47d063fb848f0f92080b9c42d28ecd1892a6e7f51aec7aace950c2948f8
+  - path: sprites_0_5x/hamlet_well_bucket_spritesheet.png
+    sha256: 8dd859e7eb83f5fca94a2e11b4b055b6eac3bafe99d080951c9f19af3fd2ab23
+  - path: sprites_0_5x/hamlet_well_bucket_spritesheet.ron
+    sha256: be563a098227307d21140f821261807e26373fb1d987cc40b8361679361f1a63
+  - path: sprites_potato/hamlet_well_bucket_spritesheet.png
+    sha256: 695034ba906611ab5d47158cf106031df8cfaf860ab887c625cc9a6e5c4e11e5
+  - path: sprites_potato/hamlet_well_bucket_spritesheet.ron
+    sha256: 7396acc6b4ead98e24d35ddd662df278f0eb4fa66a78b0fb1a358ac871a332bf
+  kind: image
+  id: sheet:hamlet_well_bucket
+  title: Hamlet Well Bucket
+  version_id: f5fc977de2adbcf57ae0a719dec04fb45f3238cf6a0f6f7279a357cd745d9866
+  family: prop
+  category: props
+  generator: target:hamlet_well_bucket
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: low quality
+  issues: []
+  created_at: '2026-12-01T15:08:38Z'
+  updated_at: '2026-12-01T15:08:38Z'
+  reviewed_at: '2026-12-01T15:08:38Z'
+history: []

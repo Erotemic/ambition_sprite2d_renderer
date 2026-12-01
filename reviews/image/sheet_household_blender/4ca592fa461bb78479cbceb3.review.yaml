@@ -1,0 +1,47 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:household_blender
+  products:
+  - path: sprites/household_blender_actor.ron
+    sha256: 017ca7ae70b87398741f5dc74168f53f30bb1385a058e64341f84ed61fd68769
+  - path: sprites/household_blender_spritesheet.png
+    sha256: 80456bc90a322b44c441aa00c830ef99332f807665f4874da679de46695d82b3
+  - path: sprites/household_blender_spritesheet.ron
+    sha256: ce31cb27ab6beb4825d2bceb37120dba80cab23f655a595fe70a89c546d961ce
+  - path: sprites/household_blender_spritesheet.yaml
+    sha256: 12c17ddb619bf971466e79ef77b943ba1bc338090df81591483966b47e5691b5
+  - path: sprites_0_25x/household_blender_spritesheet.png
+    sha256: 1abbec216b46c46bed169f365d98d168f1c3a1d78836d244dac08689a001cf44
+  - path: sprites_0_25x/household_blender_spritesheet.ron
+    sha256: 079f65493e1787be81dd6a343b86445037d458358ae3018ebfda58265aa47893
+  - path: sprites_0_5x/household_blender_spritesheet.png
+    sha256: 7c6d451741c384ccd220f4229255f28f10fd4e3c7367973d40e4a8d34d5b3261
+  - path: sprites_0_5x/household_blender_spritesheet.ron
+    sha256: 4971f55d95c53538ff74a15b49ad4968f63c5453d6e0205e71d109b565711bfd
+  - path: sprites_potato/household_blender_spritesheet.png
+    sha256: 65d8ecce9ddbaf0cf06c9c5623ca7e1a77715e26419296875feef919d5a7005b
+  - path: sprites_potato/household_blender_spritesheet.ron
+    sha256: a4f4fb1aadcb1772649ed70ed4fa2c5c2c5db69d09c842271dee93467684aa55
+  kind: image
+  id: sheet:household_blender
+  title: Countertop Blender
+  version_id: 4ca592fa461bb78479cbceb3ef124cca6cd681c00ca274a663e22fa48d122202
+  family: prop
+  category: props
+  generator: target:household_blender
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: There is a mirror version that likely shouldn't be a separate sprite, other props have this problem too.
+    Unless there is asymmetry, we shouldn't mirror, and even if we do, they should likely belong to the same prop.
+    I.e. what if we add prop physics and the user picks up a prop and turns around with it. Or we add a broken animation
+    to a prop.
+  issues: []
+  created_at: '2026-12-01T15:03:35Z'
+  updated_at: '2026-12-01T15:03:35Z'
+  reviewed_at: '2026-12-01T15:03:35Z'
+history: []

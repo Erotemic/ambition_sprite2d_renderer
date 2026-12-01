@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  manifest: sprites/valley_ranger_spritesheet.ron
+  products:
+  - path: sprites/valley_ranger_actor.ron
+    sha256: 167be4529ab31450f1192a132a41e4ba1ea92deaa15f6a89c49c557e329d424c
+  - path: sprites/valley_ranger_parts.png
+    sha256: 50183b80ac1725f817a27af61b73a7c1ba15770aa2a7edef579ad27abf49626e
+  - path: sprites/valley_ranger_parts.ron
+    sha256: 1c37b6021639970a49f6aa127afec739e093d0722d640cab86bc19626f1cc3fd
+  - path: sprites/valley_ranger_portraits.png
+    sha256: 33877c21cbee45b06c0723f5ddfee1a17f2f7410c28be4aaffb036c8ba3ed500
+  - path: sprites/valley_ranger_portraits.ron
+    sha256: cbb52159187eeaa41bbd7fa5c3bc200b21b7f2bc18a796efe1919f677d6d06dd
+  - path: sprites/valley_ranger_spritesheet.png
+    sha256: null
+  - path: sprites/valley_ranger_spritesheet.ron
+    sha256: cc5a189b38107bef243bc02ad0a329819c494f65c32a019aa8f190f923e999aa
+  - path: sprites/valley_ranger_spritesheet.yaml
+    sha256: 40bfde9ae387185ccc70b8f702c8068fce8899463f03113766064991eb70c485
+  bundle_ids:
+    target:valley_ranger: 04e04f72c6238d9ea8613ebd7addc485611df818274e4bc44f50d51f7147a883
+  kind: character
+  id: ambition:npc_fantasy_trail_keeper
+  title: Mara
+  version_id: 59d079173430015378c93ce5d61b7f64b05dc96de27894fed95353bbcc680ffa
+  lineages: []
+  bundles:
+  - id: target:valley_ranger
+    source: tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/data/townsfolk/valley_ranger.chargen.yaml
+    repair: ./scripts/regen/sprites.sh --target valley_ranger
+  part: ''
+current:
+  score: 5.0
+  label: Acceptable
+  notes: Mara needs to be a banned name. In general chargen needs to be polished a lot.
+  issues: []
+  created_at: '2026-12-01T04:26:04Z'
+  updated_at: '2026-12-01T04:26:04Z'
+  reviewed_at: '2026-12-01T04:26:04Z'
+history: []

@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:reef_shore
+  products:
+  - path: sprites/reef_shore_actor.ron
+    sha256: 237c7b3485a9fcf19ba69ccb72a582d15d4f4c119691d6500eebd840b5a54e8f
+  - path: sprites/reef_shore_spritesheet.png
+    sha256: 46c7e991c7bf6356ecfe3aee19ab37f376be9ef1438a6c7ffede1d49ade8f6ae
+  - path: sprites/reef_shore_spritesheet.ron
+    sha256: 45651387787b420c4be67dc85fd0d48f08f3b41937093c3bbd9866093c567615
+  - path: sprites/reef_shore_spritesheet.yaml
+    sha256: 87f274a2715a10d62906ab10b6a1523b04fac30ed81330ff5d4a418507af11e4
+  - path: sprites_0_25x/reef_shore_spritesheet.png
+    sha256: 7525773e3e4f757f854b3e7bb704de68815f5ef15392cef3e2f1bd267bf71668
+  - path: sprites_0_25x/reef_shore_spritesheet.ron
+    sha256: 06b45ebfe6ef86cc3791cbdf4318f49534d4e08a073ba6d91038c1508395a669
+  - path: sprites_0_5x/reef_shore_spritesheet.png
+    sha256: 9f3551e95b39fba8c7d8ff6c163a33f42d6ec44b9a5a42bc107b86720d560000
+  - path: sprites_0_5x/reef_shore_spritesheet.ron
+    sha256: d8c3df77032258cb9bc0003e9a8b57e398494606205cad3de9061013fcc9693d
+  - path: sprites_potato/reef_shore_spritesheet.png
+    sha256: 7cb62c4b160134da0039a9c13a217e2633082f1218271b4646f4a6c675932610
+  - path: sprites_potato/reef_shore_spritesheet.ron
+    sha256: 23003e25873a637b2663ad80e2e42aa818ce265494663423bca3790f7e520780
+  kind: image
+  id: sheet:reef_shore
+  title: Reef Shore
+  version_id: 8ce418bcb506a23b9167833d276e671d064078017e754149dbd7183da240a2f8
+  family: prop
+  category: props
+  generator: target:reef_shore
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: Low quality, probably want parts to be separate props / scene elements.
+  issues: []
+  created_at: '2026-12-01T15:12:52Z'
+  updated_at: '2026-12-01T15:12:52Z'
+  reviewed_at: '2026-12-01T15:12:52Z'
+history: []

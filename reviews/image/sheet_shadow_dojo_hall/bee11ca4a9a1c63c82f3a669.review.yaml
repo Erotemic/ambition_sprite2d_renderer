@@ -1,0 +1,45 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:shadow_dojo_hall
+  products:
+  - path: sprites/shadow_dojo_hall_actor.ron
+    sha256: 7250a83756ebd437cba39a973890f68d399357b122644718365a9e3bb34cbf15
+  - path: sprites/shadow_dojo_hall_spritesheet.png
+    sha256: dfa5b94f51d736ce0aaf1be96e562c2bbc889e89c75dddd25610b4f079f2fb00
+  - path: sprites/shadow_dojo_hall_spritesheet.ron
+    sha256: b1b38e6a78e8b3c451bf45f181c5d6c6c743f3242174993fbee646190b43daed
+  - path: sprites/shadow_dojo_hall_spritesheet.yaml
+    sha256: 2182fc5077cc3e299770e658200bdaf26747987eea71e53acb18cb2f55e53bdf
+  - path: sprites_0_25x/shadow_dojo_hall_spritesheet.png
+    sha256: 74b1ca23248dde7ef6d5840575b24924f5ce23c007866962a48f3b5c556d9c03
+  - path: sprites_0_25x/shadow_dojo_hall_spritesheet.ron
+    sha256: 4a4c0978ecbfb2440bfd11f6dc80f52b9b9576411afb9e54f29864b643c32eb0
+  - path: sprites_0_5x/shadow_dojo_hall_spritesheet.png
+    sha256: 98f043e79b070820be67da6b1a842ab75d422c27c0c560b289fd38f74a66e21f
+  - path: sprites_0_5x/shadow_dojo_hall_spritesheet.ron
+    sha256: e44c06c9b87f549b80f99468d62c78e30907178a203e701165a06a313ce4fee1
+  - path: sprites_potato/shadow_dojo_hall_spritesheet.png
+    sha256: 897c314e21dce34cc1e39fc68263b318aba98572570c097a573f20b608cc6177
+  - path: sprites_potato/shadow_dojo_hall_spritesheet.ron
+    sha256: d294a2e0429f6ebf6f300c6bc594b9de5c2cf399ebdad7650de7a35acccb6feb
+  kind: image
+  id: sheet:shadow_dojo_hall
+  title: Shadow Dojo Hall
+  version_id: bee11ca4a9a1c63c82f3a669e2c6a43eb215b3a6418f781c7d2ca869a195504d
+  family: prop
+  category: props
+  generator: target:shadow_dojo_hall
+  part: ''
+current:
+  score: 2.0
+  label: Replace
+  notes: Likely want different components to be deliberately placed different props. Things like a sword rack should
+    likely eventually become intractable.
+  issues: []
+  created_at: '2026-12-01T15:14:20Z'
+  updated_at: '2026-12-01T15:14:20Z'
+  reviewed_at: '2026-12-01T15:14:20Z'
+history: []
