@@ -276,17 +276,34 @@ CANDLE = (255, 214, 140)
 
 
 def crypt_gate(c, k):
-    g = MOOR_FLOOR
-    d0, d1 = CRYPT_GATE
-    # A low stone porch over steps down, an iron gate ajar.
-    porch = c.mask(lambda p: p.poly([(d0 - 20, g), (d0 - 20, g - 104), (d0 - 26, g - 104), ((d0 + d1) / 2, g - 136), (d1 + 26, g - 104), (d1 + 20, g - 104), (d1 + 20, g)]))
-    c.put(porch, STONE)
-    c.tone(porch * (c.noise("crypt_porch", 4, 4, 2) - 0.5), 0.3)
-    c.put(c.mask(box(d0, g - 96, d1, g)), (14, 10, 12))
-    c.put(c.mask(lambda p: [p.rect(d0 + 4, y, d1 - 4, y + 3) for y in range(int(g - 30), int(g), 8)]), STONE_LIGHT, 0.5)
-    c.put(c.mask(lambda p: [p.rect(x, g - 96, x + 2, g) for x in range(d0 + 2, d0 + 24, 6)] + [p.rect(d0 + 2, g - 96, d0 + 24, g - 92)]), (60, 60, 64))
-    c.put(c.mask(lambda p: p.line([(d0 - 26, g - 104), ((d0 + d1) / 2, g - 136), (d1 + 26, g - 104)], 3)), STONE_LIGHT)
-    rim(c, porch, 0.4)
+    g=MOOR_FLOOR
+    d0,d1=CRYPT_GATE
+    cx=(d0+d1)/2
+    # Retain the porch silhouette and opening around the authored stair.
+    porch=c.mask(lambda p:p.poly([(d0-20,g),(d0-20,g-104),(d0-26,g-104),
+                                  (cx,g-136),(d1+26,g-104),(d1+20,g-104),(d1+20,g)]))
+    c.put(porch,STONE)
+    row=np.floor((c.y-(g-136))/13)
+    u=(c.x-d0+20+(row%2)*10)/20
+    c.tone(porch*(np.sin(np.floor(u)*10.37+row*7.19)*.5),.15)
+    c.put(porch*(((c.y-(g-136))%13<1.3)|((u-np.floor(u))<.055)),(45,36,40),.85)
+    c.put(porch*(((c.y-(g-136))%13>=1.3)&((c.y-(g-136))%13<2.5)),(126,105,102),.65)
+    c.put(c.mask(lambda p:p.poly([(d0-26,g-104),(cx,g-136),(d1+26,g-104),(d1+20,g-101),(cx,g-130),(d0-20,g-101)])),(101,85,86))
+    c.put(c.mask(lambda p:p.line([(d0-26,g-104),(cx,g-136),(d1+26,g-104)],2.2)),STONE_LIGHT)
+    c.put(c.mask(lambda p:p.poly([(cx-5,g-119),(cx,g-125),(cx+5,g-119),(cx,g-113)])),(49,40,44))
+    # Square door opening remains exactly where the original stairs descend.
+    c.put(c.mask(box(d0-5,g-101,d1+5,g)),(129,108,103))
+    c.put(c.mask(box(d0,g-96,d1,g)),(14,10,12))
+    c.put(c.mask(lambda p:[p.line([(x,g-99),(x,g-96)],1.2) for x in range(d0,d1,9)]),(59,48,52))
+    c.put(c.mask(lambda p:[p.rect(d0+4,y,d1-4,y+2) for y in range(g-30,g,8)]),STONE_LIGHT,.42)
+    # The left leaf stands ajar; bars taper toward its far edge.
+    gate=[(d0+2,g-94),(d0+23,g-85),(d0+23,g-4),(d0+2,g-2)]
+    c.put(c.mask(lambda p:p.line(gate+[gate[0]],2.9)),(75,71,73))
+    c.put(c.mask(lambda p:[p.line([(x,g-94+(x-d0-2)*9/21),(x,g-3)],1.6) for x in range(d0+6,d0+22,5)]),(101,96,96))
+    c.put(c.mask(lambda p:(p.line([(d0+2,g-66),(d0+23,g-62)],2),p.line([(d0+2,g-29),(d0+23,g-28)],2))),(84,76,78))
+    c.put(c.mask(lambda p:[p.rect(d0-2,y,d0+4,y+4) for y in (g-88,g-20)]),(54,46,48))
+    c.put(c.mask(lambda p:p.ring(d0+20,g-43,2.3,1.0)),(156,125,76))
+    rim(c,porch,.4)
 
 
 def crypt_ledge(c, x0, x1, y, brackets):
