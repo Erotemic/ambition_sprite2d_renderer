@@ -411,6 +411,12 @@ All 1,419 sampled frames match. The Anne Druid and Leib-Knives
 bundles match all 44 files, pass the deep check, and reuse. The 64
 maintained stills and their reference records match.
 
+The three Heavy Pirates use the shared point solver and point rotation.
+The legs keep the authored ankle positions. Across all 135 poses the
+largest change in a hand position is less than 0.000000000001 px.
+All 135 gameplay frames and 72 publication files match the references.
+The bundle passes the deep check and reuse.
+
 **Command Uplink, 2026-12-01.** The target uses `OutlinedPen` for
 shapes and circular glows. This restores registry discovery after the
 removal of the Supreme Leader's private pen. All 45 frames match the
@@ -930,6 +936,12 @@ body bounds. The still uses the same frame and crop settings as the
 full build. Only the full build measures attack boxes and body bounds.
 All 64 maintained stills and their references match.
 
+The registered Heavy Pirate preview uses the common still writer.
+Broadside Bess is the default. Each of the three named looks paints
+one frame and uses the visible bounds of that frame for the crop.
+The visible pixels match the full-publication stills. All 64
+maintained stills and their reference records match.
+
 ## 4. Character lineage is a first-class design constraint
 
 Follow the parent repository's
@@ -1349,9 +1361,8 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    that set the alpha or truncate each channel. The point direction
    group uses one function, with the rest axis at the caller.
    Its samples include both facings. The cast uses the shared solver
-   and keeps its weighted joint path. The sampled Heavy Pirate rows
-   use bend signs of -1 and 1. Check the effective tips and published
-   frames before removing the family's local solver.
+   and keeps its weighted joint path. The Heavy Pirates use the
+   shared point solver with their reach margins and bend signs.
 2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
    Shark and Lampy Rider now use the same rigid attachment frame.
    Roo and Cactus Cat use it for their tail sections. Fia's waist panels
@@ -1376,7 +1387,14 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    Gallus looks keep their own timing and the revolver's track.
    Anne's Voyager record and Marie's toss start from the release
    pose. Voyager keeps its track through the release and the wake
-   follows the record's flight.
+   follows the record's flight. All three Heavy Pirate looks
+   publish separate arm and hand tracks. Broadside Bess and Salt
+   Annet also publish a cleaver track. The walk has no mount links.
+   At quarter-frame samples Iron Mary's wrist is up to 0.49 px
+   from the tip of the forearm. A trial with the existing parent
+   evaluator reduces this to 0.10 px. Record the arm links at paint
+   time. Attach the cleaver to the hand until release. Check the
+   floor contact, held grip, release, and runtime draw count.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.
@@ -1391,6 +1409,8 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    The 27 standalone cast members and all 17 looks in the grouped
    factories pass the side and round checks. Portraits and round views
    now select their frame size per call. Their rendered frames match.
+   The Heavy Pirate default and three named stills pass the
+   single-frame comparison.
 5. **Performance.** Name the affected target and cost from a profile.
    Set the target time, memory budget, or work count before changing
    code. Exit when an equivalent production build meets it, or a repeat

@@ -52,7 +52,7 @@ def test_pirate_body_metadata_follows_one_crop_translation(tmp_path, monkeypatch
     x0, y0, x1, y1 = pirate._body_box(spec)
     box = (math.floor(x0), math.floor(y0), math.ceil(x1), math.ceil(y1))
 
-    def draw(*_):
+    def draw(_anim, _index, _count, spec):
         image = Image.new("RGBA", pirate.WORK_FRAME_SIZE)
         ImageDraw.Draw(image).rectangle((box[0], box[1], box[2] - 1, box[3] - 1), fill="green")
         return image
@@ -66,6 +66,30 @@ def test_pirate_body_metadata_follows_one_crop_translation(tmp_path, monkeypatch
     feet = manifest["body_metrics"]["feet_pixel"]
     assert body == {"x": 10, "y": 10, "w": box[2] - box[0], "h": box[3] - box[1]}
     assert feet == {"x": 10 + body["w"] / 2, "y": 10 + body["h"]}
+
+
+def test_heavy_pirate_canonical_paints_one_variant(tmp_path, monkeypatch):
+    from ambition_sprite2d_renderer.registry.discovery import load_module_targets
+    from ambition_sprite2d_renderer.targets.characters import pirate_heavy as pirate
+
+    draws = []
+
+    def draw(row, index, count, spec):
+        draws.append((row, index, count, spec.slug))
+        return Image.new("RGBA", (16, 16), "white")
+
+    monkeypatch.setattr(pirate, "_draw_variant", draw)
+    target, = load_module_targets("characters", "pirate_heavy")
+
+    default = target.render_canonical(tmp_path)
+    named = target.render_canonical(tmp_path, look="iron_mary")
+
+    assert draws == [("idle", 1, 6, "broadside_bess"), ("idle", 1, 6, "iron_mary")]
+    assert {default.name, named.name} == {
+        "pirate_heavy_canonical_transparent.png",
+        "pirate_heavy.iron_mary_canonical_transparent.png",
+    }
+    assert set(tmp_path.iterdir()) == {default, named}
 
 
 

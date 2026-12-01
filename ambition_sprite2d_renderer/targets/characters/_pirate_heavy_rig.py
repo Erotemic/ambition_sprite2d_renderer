@@ -18,10 +18,10 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import partial
 from typing import Tuple
 
-from ...authoring.rig import direction_degrees as angle
-from ...authoring.rig import add as add
+from ...authoring.rig import add, rotate_point, two_bone_ik_points
 
 Point = Tuple[float, float]
 
@@ -42,22 +42,7 @@ HAFT_FRONT = 106.0
 ANKLE = 8.0
 
 
-def rot(p: Point, deg: float) -> Point:
-    rad = math.radians(deg)
-    c, s = math.cos(rad), math.sin(rad)
-    return (p[0] * c - p[1] * s, p[0] * s + p[1] * c)
-
-
-def ik(a: Point, target: Point, l1: float, l2: float, bend: float) -> Tuple[Point, Point]:
-    """Two bones from ``a`` toward ``target``: ``(middle joint, end)``. The end
-    is the target, or the nearest point the bones reach. ``bend`` +1 puts the
-    middle joint clockwise of the line from ``a`` to the end, -1 the other way."""
-    dx, dy = target[0] - a[0], target[1] - a[1]
-    d = max(abs(l1 - l2) + 0.5, min(l1 + l2 - 0.5, math.hypot(dx, dy)))
-    base = math.atan2(dy, dx)
-    inner = math.acos(max(-1.0, min(1.0, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))))
-    mid = (a[0] + l1 * math.cos(base + bend * inner), a[1] + l1 * math.sin(base + bend * inner))
-    return mid, (a[0] + d * math.cos(base), a[1] + d * math.sin(base))
+_solve_limb = partial(two_bone_ik_points, fold_margin=0.5, extension_margin=0.5)
 
 
 @dataclass(frozen=True)
@@ -88,8 +73,7 @@ class PirateHeavyJoints:
     right_ankle: Point
 
     def world(self, p: Point) -> Point:
-        q = rot(p, self.body_rot)
-        return (self.root[0] + q[0], self.root[1] + q[1])
+        return add(self.root, rotate_point(p, self.body_rot))
 
 
 def evaluate(pose, spec, work_w: float, work_h: float) -> PirateHeavyJoints:
@@ -103,30 +87,31 @@ def evaluate(pose, spec, work_w: float, work_h: float) -> PirateHeavyJoints:
     lean = pose.lean
     half = SHOULDER * spec.shoulder * (1.0 - 0.3 * pose.twist)
     chest_x = 5.0 + 5.0 * pose.twist
-    chest = add(pelvis, rot((0.0, -CHEST * tall), lean))
-    right_shoulder = add(chest, rot((half, 2.0), lean))
-    left_shoulder = add(chest, rot((-half, 2.0), lean))
-    head = add(chest, rot((pose.head_dx + chest_x * 0.6, -31.0 * (0.4 + 0.6 * spec.head)), lean * 0.7))
+    chest = add(pelvis, rotate_point((0.0, -CHEST * tall), lean))
+    right_shoulder = add(chest, rotate_point((half, 2.0), lean))
+    left_shoulder = add(chest, rotate_point((-half, 2.0), lean))
+    head = add(chest, rotate_point((pose.head_dx + chest_x * 0.6, -31.0 * (0.4 + 0.6 * spec.head)), lean * 0.7))
 
-    right_elbow, right_hand = ik(right_shoulder, (pose.r_hand[0], pose.r_hand[1] * tall), UPPER_ARM, FOREARM, pose.r_bend)
+    right_target = (pose.r_hand[0], pose.r_hand[1] * tall)
+    right_elbow, right_hand = _solve_limb(right_shoulder, right_target, UPPER_ARM, FOREARM, bend=-pose.r_bend)
     left_target = (pose.l_hand[0], pose.l_hand[1] * tall)
     if pose.two_hand:
         # The far hand takes the haft behind the lead hand, as near to it as
         # the arm reaches.
-        along = rot((1.0, 0.0), pose.weapon)
+        along = rotate_point((1.0, 0.0), pose.weapon)
         for back in (24.0, 28.0, 32.0, HAFT_BACK - 2.0):
             left_target = add(right_hand, (-back * along[0], -back * along[1]))
             if math.hypot(left_target[0] - left_shoulder[0], left_target[1] - left_shoulder[1]) <= UPPER_ARM + FOREARM - 1.0:
                 break
-    left_elbow, left_hand = ik(left_shoulder, left_target, UPPER_ARM, FOREARM, pose.l_bend)
+    left_elbow, left_hand = _solve_limb(left_shoulder, left_target, UPPER_ARM, FOREARM, bend=-pose.l_bend)
 
     left_hip = add(pelvis, (-16.0, 3.0))
     right_hip = add(pelvis, (16.0, 3.0))
     left_ankle = (pose.l_foot[0], -ANKLE - pose.l_foot[1])
     right_ankle = (pose.r_foot[0], -ANKLE - pose.r_foot[1])
-    # the knees go out, away from each other
-    left_knee = ik(left_hip, left_ankle, THIGH * tall, SHIN * tall, +1.0)[0]
-    right_knee = ik(right_hip, right_ankle, THIGH * tall, SHIN * tall, -1.0)[0]
+    # Keep the authored ankles for floor contact. Bend the knees out.
+    left_knee, _ = _solve_limb(left_hip, left_ankle, THIGH * tall, SHIN * tall, bend=-1.0)
+    right_knee, _ = _solve_limb(right_hip, right_ankle, THIGH * tall, SHIN * tall, bend=1.0)
 
     return PirateHeavyJoints(
         stance=stance,
@@ -154,4 +139,4 @@ def evaluate(pose, spec, work_w: float, work_h: float) -> PirateHeavyJoints:
     )
 
 
-__all__ = ["PirateHeavyJoints", "evaluate", "ik", "rot", "add", "angle"]
+__all__ = ["PirateHeavyJoints", "evaluate"]

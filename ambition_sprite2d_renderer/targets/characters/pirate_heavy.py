@@ -17,23 +17,26 @@ from __future__ import annotations
 import argparse
 import math
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.sheet_build import build_sheet
 from ...authoring.portrait import (
     PortraitClip,
     render_canonical_portrait,
     write_portrait_sheet,
 )
+from ...authoring.rig import add, direction_degrees, rotate_point
+from ...authoring.rig import lerp as _lerp
+from ...authoring.sheet_build import build_sheet, write_canonical
 from ambition_sprite2d_renderer.core.draw import blending_draw
-from . import _pirate_heavy_rig as rig
 from ._pirate_heavy_rig import (
+    ANKLE,
+    CHEST,
     FOREARM,
     HAFT_BACK,
     HIP_Y,
@@ -140,6 +143,7 @@ BASE_TARGET_NAME = "pirate_heavy"
 FRAME_SIZE = (640, 576)
 WORK_FRAME_SIZE = (640, 576)
 SUPER = 6
+SHEET_CROP_MARGIN = 10
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 6, 130),
     ("walk", 8, 95),
@@ -858,12 +862,12 @@ def _paint_foot(d, spec: VariantSpec) -> None:
     and the part flipbook does not replay that."""
     pal = spec.palette
     f = lambda x, y: (HX + x, HY + y)
-    low = rig.ANKLE - 0.85
+    low = ANKLE - 0.85
     _poly(d, [f(-10, -8), f(7, -9), f(20, -3), f(25, 5), f(24, low), f(-10, low)], pal.boot, OUTLINE, 1.7)
     # the iron cap of the toe
     _poly(d, [f(12, -6), f(20, -3), f(25, 5), f(24, low), f(11, low)], METAL_DARK, OUTLINE, 1.2)
     _line(d, [f(14, -3), f(20, 1)], METAL, 1.3)
-    _poly(d, [f(-10.85, 5.8), f(24.85, 5.8), f(24.85, rig.ANKLE), f(-10.85, rig.ANKLE)], OUTLINE, None, 0)
+    _poly(d, [f(-10.85, 5.8), f(24.85, 5.8), f(24.85, ANKLE), f(-10.85, ANKLE)], OUTLINE, None, 0)
     _line(d, [f(-7, -4), f(5, -5)], GOLD, 1.2)
 
 
@@ -1173,7 +1177,7 @@ def _draw_variant(
         """A piece at ``at`` in the frame of the body, turned with the body."""
         _put(img, key, paint, J.world(at), name, degrees + turn)
 
-    along = rig.rot((1.0, 0.0), J.weapon)
+    along = rotate_point((1.0, 0.0), J.weapon)
 
     # the arc of the swing, behind her
     if pose.swoosh:
@@ -1191,7 +1195,7 @@ def _draw_variant(
             d.polygon([_pt(q) for q in outer + inner[::-1]], fill=pal.slash[:3] + (int(105 * strength),))
             d.line([_pt(q) for q in outer], fill=(255, 255, 255, int(170 * strength)), width=_s(2.2))
 
-        put(("swoosh", pal.slash, a0, a1, strength), swoosh, rig.add(J.right_hand, (-10.0 * along[0], -10.0 * along[1])), "swoosh")
+        put(("swoosh", pal.slash, a0, a1, strength), swoosh, add(J.right_hand, (-10.0 * along[0], -10.0 * along[1])), "swoosh")
 
     # her hair behind her
     head_scale = HEAD * spec.head
@@ -1200,7 +1204,7 @@ def _draw_variant(
 
     def strands(rows, tag: str) -> None:
         for k, (dx, dy, length, hang) in enumerate(rows):
-            start = rig.add(J.head, rig.rot((dx * head_scale, dy * head_scale), J.head_rot))
+            start = add(J.head, rotate_point((dx * head_scale, dy * head_scale), J.head_rot))
             # a strand hangs down; when she is down it lies on the deck, away from her
             down = _lerp(hang + lean * 0.2, 176.0 - 5.0 * k, min(1.0, -turn / 90.0))
             put(("strand", slug, length), lambda d, length=length: strand(d, spec, length), start, f"{tag}_{k}", down - turn + pose.hair_swing * (1.0 + 0.25 * k))
@@ -1213,13 +1217,13 @@ def _draw_variant(
         ("left", J.left_hip, J.left_knee, J.left_ankle, pose.l_foot),
         ("right", J.right_hip, J.right_knee, J.right_ankle, pose.r_foot),
     ):
-        put(("thigh", slug), lambda d: _limb(d, THIGH * spec.tall, 13.0, 11.0, pal.skin_shadow, ink=1.5), hip, f"{side}_thigh", rig.angle(hip, knee))
-        put(("shaft", slug), lambda d: _paint_boot_shaft(d, spec), knee, f"{side}_shaft", rig.angle(knee, ankle))
+        put(("thigh", slug), lambda d: _limb(d, THIGH * spec.tall, 13.0, 11.0, pal.skin_shadow, ink=1.5), hip, f"{side}_thigh", direction_degrees(hip, knee))
+        put(("shaft", slug), lambda d: _paint_boot_shaft(d, spec), knee, f"{side}_shaft", direction_degrees(knee, ankle))
         put(("foot", slug), lambda d: _paint_foot(d, spec), ankle, f"{side}_foot", -foot[1] * 2.2)
 
     # the skirt
     pelvis = J.pelvis
-    wl, wr = rig.rot((-37.0 * spec.hip, 2.0), lean), rig.rot((37.0 * spec.hip, 2.0), lean)
+    wl, wr = rotate_point((-37.0 * spec.hip, 2.0), lean), rotate_point((37.0 * spec.hip, 2.0), lean)
     reach = 56.0 * spec.hip
     hl = min(-reach, min(J.left_ankle[0], J.left_knee[0]) - pelvis[0] - 17.0)
     hr = max(reach, max(J.right_ankle[0], J.right_knee[0]) - pelvis[0] + 17.0)
@@ -1230,7 +1234,7 @@ def _draw_variant(
     # the torso, the end of her sash, and the hair that comes over her shoulder
     sw, cx = J.shoulder_half, J.chest_x
     put(("torso", slug, round(sw, 1), round(cx, 1)), lambda d: _paint_torso(d, spec, sw, cx), pelvis, "torso", lean)
-    put(("sash_tail", slug), lambda d: _paint_sash_tail(d, spec), rig.add(pelvis, rig.rot((-31.0 * spec.hip, -1.0), lean)), "sash_tail", 100.0 - turn + pose.skirt_sway * 1.5)
+    put(("sash_tail", slug), lambda d: _paint_sash_tail(d, spec), add(pelvis, rotate_point((-31.0 * spec.hip, -1.0), lean)), "sash_tail", 100.0 - turn + pose.skirt_sway * 1.5)
     strands(front, "hair_front")
 
     # the head: one piece for each face
@@ -1243,10 +1247,10 @@ def _draw_variant(
         ("left", J.left_shoulder, J.left_elbow, J.left_hand),
         ("right", J.right_shoulder, J.right_elbow, J.right_hand),
     ):
-        put(("upper", slug), lambda d: _paint_upper_arm(d, spec), shoulder, f"{side}_upper_arm", rig.angle(shoulder, elbow))
-        put(("fore", slug), lambda d: _paint_forearm(d, spec), elbow, f"{side}_forearm", rig.angle(elbow, hand))
+        put(("upper", slug), lambda d: _paint_upper_arm(d, spec), shoulder, f"{side}_upper_arm", direction_degrees(shoulder, elbow))
+        put(("fore", slug), lambda d: _paint_forearm(d, spec), elbow, f"{side}_forearm", direction_degrees(elbow, hand))
     if spec.mark == "pauldron":
-        put(("pauldron", slug), lambda d: _paint_pauldron(d, spec), J.right_shoulder, "pauldron", rig.angle(J.right_shoulder, J.right_elbow))
+        put(("pauldron", slug), lambda d: _paint_pauldron(d, spec), J.right_shoulder, "pauldron", direction_degrees(J.right_shoulder, J.right_elbow))
 
     # the cleaver: in her lead hand, or out of it on its way to the deck
     cleaver = ("cleaver", slug)
@@ -1262,18 +1266,18 @@ def _draw_variant(
     # she holds: the item is where this part is, and it turns as this part is
     # turned. So the lead hand is turned as the haft is (`J.weapon`), from the
     # rest the game states, and not as her forearm is.
-    put(("fist", slug), lambda d: _paint_fist(d, spec), J.left_hand, "left_hand", rig.angle(J.left_elbow, J.left_hand))
+    put(("fist", slug), lambda d: _paint_fist(d, spec), J.left_hand, "left_hand", direction_degrees(J.left_elbow, J.left_hand))
     put(("fist", slug), lambda d: _paint_fist(d, spec), J.right_hand, "right_hand", J.weapon + ITEM_REST_ANGLE)
 
     if pose.chips:
         # bits of the deck, where the belly of the blade went in
-        tip = rig.add(J.right_hand, rig.rot((90.0, 36.0), J.weapon))
+        tip = add(J.right_hand, rotate_point((90.0, 36.0), J.weapon))
 
         def chip(d) -> None:
             _poly(d, [(HX - 3.0, HY - 2.0), (HX + 3.5, HY), (HX, HY + 3.5)], (150, 112, 70, 255), OUTLINE, 0.7)
 
         for k, (dx, dy) in enumerate(((-16, -14), (-4, -24), (10, -17), (20, -6))):
-            put(("chip",), chip, rig.add(tip, (dx + math.sin(frame_idx + k) * 2.0, dy)), f"chip_{k}", k * 40.0)
+            put(("chip",), chip, add(tip, (dx + math.sin(frame_idx + k) * 2.0, dy)), f"chip_{k}", k * 40.0)
 
     return _downsample(img)
 
@@ -1284,7 +1288,7 @@ def _body_box(spec: VariantSpec) -> Tuple[float, float, float, float]:
     tails of a bandana are not her body."""
     cx, ground = float(round(WORK_FRAME_SIZE[0] * 0.46)), float(round(WORK_FRAME_SIZE[1] * 0.67))
     half = 56.0 * spec.hip + 2.0
-    head = (HIP_Y - rig.CHEST) * spec.tall - 31.0 * (0.4 + 0.6 * spec.head)
+    head = (HIP_Y - CHEST) * spec.tall - 31.0 * (0.4 + 0.6 * spec.head)
     top = head - 30.0 * HEAD * spec.head - 2.0
     return (cx - half, ground + top, cx + half, ground)
 
@@ -1314,9 +1318,7 @@ def render_variant(spec: VariantSpec, out_dir: str | Path, **opts) -> List[Path]
     frame_size = opts.get("frame_size", FRAME_SIZE)
     target_name = f"{BASE_TARGET_NAME}_{spec.slug}"
 
-    def render_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
-        return _draw_variant(anim, frame_idx, nframes, spec)
-
+    render_frame = partial(_draw_variant, spec=spec)
     frame_transform: dict = {}
     outputs = build_sheet(parts=True, 
         frame_transform_out=frame_transform,
@@ -1325,7 +1327,7 @@ def render_variant(spec: VariantSpec, out_dir: str | Path, **opts) -> List[Path]
         render_fn=render_frame,
         out_dir=out_dir,
         frame_size=frame_size,
-        crop_margin=10,
+        crop_margin=SHEET_CROP_MARGIN,
         auto_crop=True,
         body_metrics_fn=_body_metrics(spec),
     )
@@ -1338,6 +1340,20 @@ def render_variant(spec: VariantSpec, out_dir: str | Path, **opts) -> List[Path]
         outputs["canonical"],
         outputs["canonical_transparent"],
     ] + list(parts.values())
+
+
+CANONICAL_LOOKS = tuple(VARIANTS)
+
+
+def render_canonical(out_dir: str | Path, *, look: str | None = None, **opts) -> Path:
+    """Paint the canonical frame of one heavy pirate look."""
+    del opts
+    if look is not None and look not in VARIANTS:
+        raise ValueError(f"{BASE_TARGET_NAME}: unknown canonical look {look!r}")
+    spec = VARIANTS["broadside_bess" if look is None else look]
+    stem = BASE_TARGET_NAME if look is None else f"{BASE_TARGET_NAME}.{look}"
+    render_frame = partial(_draw_variant, spec=spec)
+    return write_canonical(stem, ROWS, render_frame, Path(out_dir), crop_margin=SHEET_CROP_MARGIN)
 
 
 PORTRAIT_FILES = tuple(
