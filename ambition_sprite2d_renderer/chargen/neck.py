@@ -62,22 +62,31 @@ def neck_and_girdle(fig: Figure, top: RingKey, old_base: RingKey,
         neck.append(ring(y, neck_radius*.92, front, back))
     neck += [ring(yf, neck_radius*.91, throat_front, throat_back),
             ring(join_y, base_width, base_front, base_back)]
-    # Width rises as the trapezius joins the clavicle and deltoid. Front
-    # depth stays shallow at shoulder height; the back is already broad.
-    # Use a fraction of the neck-to-chest span to avoid crossing keys on
-    # short-necked/heavy builds or the long-necked crew family.
+    # Shape the clavicle platform relative to the actual shoulder joint
+    # height, not a fixed percentage of the entire upper chest. The old
+    # chest-relative rings made a steep triangular roof that intersected
+    # a separate raised deltoid cap. Spread the upper girdle sooner so the
+    # arm cap continues the shoulder contour instead of making a notch.
     span = chest.y - join_y
+    shoulder_y = min(join_y + .66*span,
+                     max(join_y + .24*span, fig.y_sh + 1.05*k))
+    shelf_span = shoulder_y - join_y
     upper = []
-    for (height, width_factor, front_fraction, back_fraction, square) in (
-            (.23, .71, .15, .44, 2.04),
-            (.49, .95, .36, .78, 2.12),
-            (.73, 1.02, .68, .98, 2.24)):
-        # Mild posterior fullness near the shoulder blades, vanishing at
-        # the rib-cage ring. The trapezius knob never moves the skeleton.
-        back = lerp(base_back, chest_back, back_fraction) - .65*k*strength*(1-height)
-        upper.append(ring(join_y + height*span,
-                          max(base_width, shoulder_width*width_factor),
+    shoulder_rx = max(base_width, 1.025*shoulder_width)
+    for height, width_fraction, front_fraction, back_fraction, square in (
+            (.34, .29, .12, .31, 2.02),
+            (.70, .68, .24, .58, 2.08),
+            (1., 1., .40, .79, 2.16)):
+        # A gently curved shoulder platform. Depth develops more slowly
+        # than width, so broad shoulders do not create a second chest apex.
+        back = lerp(base_back, chest_back, back_fraction) - .48*k*strength*(1-height)
+        upper.append(ring(join_y + height*shelf_span,
+                          lerp(base_width, shoulder_rx, width_fraction),
                           lerp(base_front, chest_front, front_fraction), back, square))
+    upper.append(ring(lerp(shoulder_y, chest.y, .50),
+                      max(chest.rx, shoulder_rx),
+                      lerp(base_front, chest_front, .73),
+                      lerp(base_back, chest_back, .94), 2.24))
     source = Loft([*neck, *upper, *torso_keys[4:]], list(bumps),
                   shape_preserving=True, forward_bumps=list(forward_bumps))
     # The neck bottom remains the legacy sleeve/audit reference height. It
