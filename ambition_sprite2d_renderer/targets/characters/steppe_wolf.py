@@ -22,7 +22,6 @@ from . import _history_steppe_kit as H
 from . import _stage_kit as S
 from . import _quadruped_contours as Q
 from ...authoring.rig import add, rotate_point
-from ...authoring.surface_gait import sample_step
 
 TARGET_NAME = "steppe_wolf"
 FRAME_SIZE = (128, 96)
@@ -47,74 +46,83 @@ def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
     c = math.tau*t
     f = K.Frame(FRAME_SIZE)
-    # Profile rest landmarks. Hip and shoulder move independently, so the
-    # back can round in anticipation and lengthen through the leap.
-    hip = (37., 54.)
-    sh = (76., 51.)
-    pitch, jaw, ear, tail, hackle, fade = 0., 0., 0., 0., 0., 1.
-    eye = 'open'
-    # hind far, front far, hind near, front near: feet are authored in frame
-    # space, not as a displacement of the moving shoulder.
-    feet = [(42.,89.),(72.,89.),(33.,89.),(82.,89.)]
-    angles = [0.]*4
-    if anim == 'idle':
-        sh = add(sh,(0,.8*math.sin(c)))
-        pitch = 3*math.sin(c+.4)
-        tail = 7*math.sin(c-1.)
-        ear = -5*math.sin(c*2)
-        eye = 'shut' if i==4 else 'open'
-    elif anim == 'walk':
-        hip = add(hip,(0,1.8*math.cos(2*c+.6)))
-        sh = add(sh,(1.5*math.sin(c),1.6*math.cos(2*c-.6)))
-        pitch = -2+5*math.sin(2*c-.8)
-        tail = -9+9*math.sin(c-.8)
-        for j,(offset,base) in enumerate(zip((.5,.06,0,.56),feet)):
-            x,lift,angle=sample_step(t+offset,base[0],10.5 if j%2 else 9.,7.5 if j%2 else 8.5)
-            feet[j]=(x,89-lift);angles[j]=-angle*2
-        jaw=.13
-    elif anim == 'notice':
-        pitch = [0,-15,-23,-14][i];ear=-10;tail=-14
-        sh=add(sh,(0,-[0,2,3,1][i]));eye='wide'
-    elif anim == 'windup':
-        hip=(33,59+1.0*math.sin(c));sh=(67,62+1.5*math.sin(c))
-        feet=[(45,89),(77,89),(30,89),(88,89)]
-        pitch=8; jaw=.48+.08*math.sin(c);ear=24;tail=-12;hackle=1;eye='narrow'
-    elif anim == 'attack_side':
-        # compress -> push -> suspended extension -> bite -> catch -> settle
-        hip=[(33,59),(36,48),(41,44),(45,47),(42,57),(37,54)][i]
-        sh=[(67,62),(74,49),(83,46),(82,50),(80,60),(76,51)][i]
-        feet=[[(45,89),(77,89),(30,89),(88,89)],
-              [(35,83),(96,74),(20,88),(90,69)],
-              [(26,72),(100,65),(19,75),(108,70)],
-              [(35,73),(99,79),(26,77),(105,83)],
-              [(48,89),(84,89),(37,84),(94,89)],
-              [(42,89),(72,89),(33,89),(82,89)]][i]
-        angles=[[0,0,0,0],[-24,-20,-32,-25],[-20,-24,-30,-20],[-12,8,-12,4],[0,0,-12,0],[0,0,0,0]][i]
-        pitch=[8,-9,-5,9,14,0][i];jaw=[.5,.92,1.,.05,.12,0][i]
-        tail=[-12,-29,-24,-10,8,0][i];ear=24;hackle=.75;eye='narrow'
-    elif anim == 'hit':
-        k=math.sin(math.pi*(i+1)/(n+1));hip=add(hip,(-5*k,1*k));sh=add(sh,(-6*k,3*k))
-        pitch=-20*k;jaw=.32;ear=32;tail=-4;eye='shut'
-    elif anim == 'death':
+    # A wolf carries its ribcage ahead of a narrow, elastic loin. Animate
+    # the pelvis, withers, lumbar arch and head as separate landmarks.
+    hip=(37.,54.); sh=(76.,51.)
+    pitch=jaw=ear=tail=hackle=arch=0.; fade=1.; eye='open'
+    head_shift=(0.,0.)
+    feet=[(40,89),(70,89),(29,89),(83,89)]
+    angles=[0.]*4
+    if anim=='idle':
+        sh=add(sh,(0,.9*math.sin(c))); arch=.6*math.sin(c)
+        pitch=-4+3*math.sin(c+.4);tail=4+5*math.sin(c-1.);ear=-5*math.sin(c*2)
+        eye='shut' if i==4 else 'open'
+    elif anim=='walk':
+        # Eight stride drawings: opposite diagonal contacts, then the
+        # gathering and extension of the loin. Each foot has its own track.
+        hip=[(38,54),(39,50),(36,49),(33,53),(36,55),(39,51),(36,50),(33,54)][i]
+        sh=[(77,51),(79,49),(77,51),(73,54),(77,52),(79,49),(76,50),(73,53)][i]
+        arch=[0,-1,-3,-4,0,-1,-3,-4][i]
+        feet=[[(50,89),(66,89),(22,83),(91,78)],
+              [(43,89),(59,89),(28,74),(96,81)],
+              [(33,89),(67,77),(39,78),(92,89)],
+              [(27,82),(82,80),(49,89),(83,89)],
+              [(23,76),(91,89),(48,89),(67,89)],
+              [(29,78),(85,89),(39,89),(61,82)],
+              [(40,83),(75,89),(29,89),(72,76)],
+              [(49,89),(68,89),(23,86),(83,77)]][i]
+        angles=[[0,0,25,-18],[0,0,-19,-8],[0,-24,-20,0],[23,-16,0,0],
+                [-23,0,0,0],[-15,0,0,18],[-10,0,0,-24],[0,0,20,-20]][i]
+        pitch=[-1,1,6,3,-2,1,6,2][i];tail=[-7,-12,-8,2,-6,-12,-9,2][i];jaw=.08
+    elif anim=='notice':
+        pitch=[-4,-14,-22,-12][i];ear=-9;tail=-12
+        sh=add(sh,(0,-[0,2,3,1][i]));head_shift=(0,-1);eye='wide'
+    elif anim=='windup':
+        hip=[(34,60),(33,61),(32,62),(33,60)][i]
+        sh=[(69,59),(67,60),(66,61),(68,60)][i]
+        feet=[(43,89),(76,89),(22,89),(89,89)]
+        arch=-5;head_shift=(3,2);pitch=9;jaw=.46+.10*math.sin(c);ear=29;tail=-7;hackle=1;eye='narrow'
+    elif anim=='attack_side':
+        # Loaded hocks, toe-off, flying extension, front-paw catch,
+        # compressed landing, and neutral stance. Rear feet are behind
+        # the pelvis at takeoff, not both hanging under the chest.
+        hip=[(33,61),(35,49),(39,42),(43,47),(42,60),(37,54)][i]
+        sh=[(68,60),(77,48),(81,43),(80,51),(77,62),(76,51)][i]
+        arch=[-5,-1,3,1,-4,0][i]
+        feet=[[(43,89),(76,89),(22,89),(89,89)],
+              [(26,83),(99,63),(15,88),(109,63)],
+              [(18,61),(110,56),(12,67),(116,62)],
+              [(34,68),(95,82),(27,75),(98,89)],
+              [(49,89),(79,89),(36,85),(93,89)],
+              [(40,89),(70,89),(29,89),(83,89)]][i]
+        angles=[[0,0,0,0],[30,-35,40,-27],[24,-23,27,-24],[20,5,28,0],
+                [0,0,15,0],[0,0,0,0]][i]
+        pitch=[9,-7,-6,10,15,-4][i];jaw=[.48,.95,1.,.02,.12,0][i]
+        head_shift=[(3,2),(2,-1),(1,-1),(2,0),(0,1),(0,0)][i]
+        tail=[-7,-27,-37,-16,3,4][i];ear=27;hackle=.7;eye='narrow'
+    elif anim=='hit':
+        k=math.sin(math.pi*(i+1)/(n+1));hip=add(hip,(-3*k,2*k));sh=add(sh,(-7*k,3*k))
+        arch=-2*k;pitch=-20*k;jaw=.32;ear=32;tail=-4;eye='shut';head_shift=(-2*k,0)
+    elif anim=='death':
         u=min(1.,t*1.4);hip=add(hip,(-3*u,17*u));sh=add(sh,(-2*u,19*u))
-        feet=[(42+8*u,89),(72+13*u,89),(33-11*u,89),(82+12*u,89)]
-        angles=[-18*u,-20*u,-25*u,-20*u];pitch=22*u;jaw=.2;ear=28;tail=-7;eye='shut';fade=1-max(0,t-.72)/.28
+        feet=[(40+8*u,89),(70+13*u,89),(29-8*u,89),(83+12*u,89)]
+        angles=[-12*u,-20*u,-18*u,-20*u];pitch=21*u;jaw=.2;ear=28;tail=9*u;eye='shut';fade=1-max(0,t-.72)/.28
 
     # Body-local rest drawing coordinates map between the two spine landmarks.
     def B(p):
         x,y=p; a=(x-37)/39
         return (x+(hip[0]-37)*(1-a)+(sh[0]-76)*a,
-                y+(hip[1]-54)*(1-a)+(sh[1]-51)*a)
+                y+(hip[1]-54)*(1-a)+(sh[1]-51)*a+arch*math.sin(math.pi*max(0,min(1,a))))
     def body(points,color,solid=True):
         f.poly([B(p) for p in Q.path(points)],color,body=solid)
     def leg(index, root, hind, near):
         colour=FUR if near else FUR_SHADE
         light=FUR_LIGHT if near else K.shade(FUR_SHADE,1.15)
         pitch0=angles[index]
-        joint,ankle,foot=Q.articulated(root,feet[index],(13.8,15.8) if hind else (14.5,17.),(4.8,9.) if hind else (1.,5.),1 if hind else -1,pitch0)
+        joint,ankle,foot=Q.articulated(root,feet[index],(15.,16.) if hind else (14.,18.5),(4.,8.) if hind else (1.,5.),1 if hind else -1,pitch0)
         # Hind thigh is broad and tapers to the distinct rear hock. Foreleg
         # has a long, slim radius with a slight carpal bend, not a bent tube.
-        widths=(6.7,3.4,1.75,1.9) if hind else (4.9,2.65,1.8,1.9)
+        widths=(7.4,3.0,1.5,1.8) if hind else (5.8,2.3,1.55,1.85)
         f.poly(Q.sweep([root,joint,ankle,foot],widths),colour)
         if near:
             f.ink(Q.path([root,add(root,(-2,4)),add(joint,(-1,-3)),joint]),1.15,FUR_SHADE)
@@ -124,41 +132,44 @@ def _render_frame(anim: str, i: int, n: int):
         f.poly(P(paw),colour)
         for x in (2.8,4.8):f.ink(P([(x,-.4),(x+.4,1.5)]),.65,FUR_DARK)
         if near:f.ink(P([(5.1,1.1),(6.4,1.2)]),.65,light)
-    leg(0,B((42,58)),True,False);leg(1,B((72,57)),False,False)
+    leg(0,B((40,54)),True,False);leg(1,B((73,55)),False,False)
     # Bushy tail droops below the rump. Its changing curve is attached to
     # the hip and tapered rather than a string of blunt segments.
-    tr=B((30,49))
-    def T(pts):return [add(tr,rotate_point((p[0]*.85,p[1]*.88),tail)) for p in pts]
-    tail_path=[(1,-3),(-5,-5),(-10,0),(-14,7),(-19,12),(-21,19),(-24,27),(-19,24),(-12,21),(-10,15),(-7,9),(-2,5),(3,5),(4,2),(3,-1),(1,-3)]
-    f.poly(T(Q.path(tail_path)),FUR_SHADE)
-    f.poly(T(Q.path([(-2,1),(-8,2),(-12,8),(-16,14),(-19,19),(-21,22),(-24,27),(-17,22),(-12,19),(-9,12),(-6,6),(-4,4),(-2,1)])),FUR,body=False)
-    # Long loin, tucked abdomen and heavy furry neck with irregular tufts.
-    body([(27,48),(36,43),(49,46),(62,44),(68,41),(72,38),(80,40),(87,40),(90,49),(86,59),(84,65),(78,70),(71,68),(61,60),(54,61),(48,65),(39,68),(30,66),(26,58),(24,54),(25,50),(27,48)],FUR)
-    body([(29,50),(42,44),(56,49),(67,45),(71,43),(74,40),(79,40),(85,42),(87,44),(86,47),(76,45),(72,50),(66,51),(53,55),(47,50),(29,50)],FUR_DARK,False)
-    body([(28,61),(38,67),(43,62),(51,60),(61,56),(65,58),(73,63),(78,66),(82,63),(85,59),(82,68),(77,71),(71,68),(60,60),(55,62),(48,65),(38,68),(31,66),(28,61)],FUR_LIGHT,False)
-    body([(28,52),(30,47),(38,47),(41,50),(38,53),(33,57),(29,60),(27,58),(26,55),(28,52)],K.shade(FUR,1.15),False)
+    tr=B((30,46))
+    def T(pts):return [add(tr,rotate_point((p[0]*(.61 if anim=="death" else .71),p[1]*(.60 if anim=="death" else .72)),tail)) for p in pts]
+    f.poly(T(Q.path([(2,-3),(-4,-5),(-9,-2),(-13,5),(-18,9),(-21,14),(-22,19),(-25,25),(-26,28),(-29,31),(-23,30),(-17,27),(-13,22),(-8,13),(-7,7),(-1,4),(4,4),(5,0),(2,-3)])),FUR_SHADE)
+    f.poly(T(Q.path([(-1,0),(-7,1),(-13,6),(-16,13),(-20,19),(-22,25),(-26,29),(-18,24),(-13,20),(-9,12),(-6,5),(-4,2),(-1,0)])),FUR,body=False)
+    # The brisket is deep; the lumbar waist sharply tucks into a rounded
+    # pelvis. Broad color masses describe fur flow rather than patchwork.
+    body([(27,49),(29,43),(36,41),(44,43),(55,44),(62,44),(69,39),(74,34),(84,35),(89,39),(92,47),(89,56),(85,63),(81,69),(74,72),(68,66),(63,61),(59,57),(54,58),(47,62),(42,67),(35,67),(29,64),(25,58),(26,53),(26,51),(26,50),(27,49)],FUR)
+    body([(28,49),(31,43),(38,43),(45,45),(55,47),(62,45),(69,41),(75,35),(83,36),(88,39),(89,42),(86,47),(79,44),(74,48),(70,52),(61,52),(55,50),(46,52),(38,48),(33,49),(28,49),(28,49)],FUR_DARK,False)
+    body([(28,59),(35,65),(40,63),(46,60),(54,55),(59,54),(64,60),(72,63),(77,65),(83,58),(87,58),(86,65),(80,71),(74,72),(68,66),(60,58),(56,60),(47,63),(42,67),(34,68),(28,65),(28,59)],FUR_LIGHT,False)
+    body([(28,51),(30,46),(36,45),(41,49),(45,53),(39,54),(34,60),(31,63),(27,60),(26,56),(27,53),(27,52),(28,51)],K.shade(FUR,1.12),False)
     if hackle:
         f.poly([B(p) for p in [(55,46),(61,40-4*hackle),(64,43),(68,37-3*hackle),(71,41),(76,35-4*hackle),(81,42),(74,47)]],FUR_DARK)
-    leg(2,B((35,56)),True,True);leg(3,B((78,55)),False,True)
+    leg(2,B((34,54)),True,True);leg(3,B((79,55)),False,True)
     # Neck and head articulate together about the shoulder; jaw rotates
     # separately about the cheek. No polygon fills the open mouth.
-    anchor=B((83,47));hp=S.Pen(f,(0,0),pitch,anchor)
-    Q.paint(hp,[(-12,-6),(-5,-12),(3,-14),(9,-10),(12,-6),(9,1),(7,7),(4,13),(-3,18),(-10,17),(-6,12),(-12,13),(-10,7),(-15,9),(-15,-1),(-12,-6)],FUR)
-    Q.paint(hp,[(-6,-7),(-6,-11),(-4,-12),(0,-11),(4,-8),(7,-2),(6,5),(3,12),(-4,15),(-8,14),(-3,6),(-8,4),(-6,-7)],FUR_LIGHT,False)
+    anchor=add(B((82,43)),head_shift);hp=S.Pen(f,(0,0),pitch,anchor)
+    # Ruff bridges the deforming shoulder and separately rotating skull.
+    # Its points at the throat follow the head; the withers stay attached.
+    a=B((70,38));b=B((84,60));d=hp.at(4,7)
+    f.poly(Q.path([a,B((76,33)),hp.at(-7,-13),hp.at(1,-11),hp.at(7,-7),hp.at(9,0),d,hp.at(-2,10),B((87,60)),b,B((77,70)),B((68,58)),B((69,52)),B((68,46)),B((69,42)),a]),FUR)
+    Q.paint(hp,[(-9,-4),(-5,-7),(-2,-7),(2,-4),(5,1),(4,7),(-1,10),(-3,13),(-8,14),(-11,14),(-8,8),(-10,5),(-9,-4)],FUR_LIGHT,False)
     # swept ear pair, with an inner triangular fur rim
     for off,col in ((4,FUR_SHADE),(-3,FUR)):
         pivot=hp.at(off,-9)
         ep=S.Pen(f,(0,0),pitch+ear,pivot)
-        Q.paint(ep,[(-3,2),(-6,-4),(-5,-9),(-2,-12),(1,-9),(4,-5),(5,1),(3,4),(-1,4),(-3,2)],col)
-        Q.paint(ep,[(-2,0),(-4,-5),(-3,-7),(-2,-8),(0,-6),(2,-4),(2,0),(1,2),(-1,2),(-2,0)],FUR_DARK,False)
+        Q.paint(ep,[(-3,2),(-6,-4),(-5,-10),(-4,-13),(1,-10),(5,-6),(5,1),(3,4),(-1,4),(-3,2)],col)
+        Q.paint(ep,[(-2,0),(-4,-5),(-3,-8),(-3,-9.5),(0,-7),(2,-4),(2,0),(1,2),(-1,2),(-2,0)],FUR_DARK,False)
     jaw_p=hp.at(7,-.5);jp=S.Pen(f,(0,0),pitch+36*jaw,jaw_p)
     Q.paint(jp,[(-3,0),(1,-1),(10,-.3),(20,-.5),(21,.5),(20,2.5),(18,3),(11,5),(4,6),(-1,5),(-4,3),(-4,1),(-3,0)],FUR_LIGHT)
     if jaw>.18:
         for x in (8,14):jp.poly([(x,0),(x+1.7,0),(x+.8,-2.4)],(244,238,220,255))
-    Q.paint(hp,[(-1,-10),(4,-14),(12,-13),(16,-8),(19,-5),(23,-5),(28,-5),(32,-5),(33,-1),(31,1),(25,2),(18,2),(12,4),(4,6),(-1,3),(-4,0),(-4,-7),(-2,-10),(-1,-10)],FUR)
+    Q.paint(hp,[(-1,-10),(4,-14),(11,-14),(15,-9),(17,-6),(22,-5),(26,-5),(30,-5),(33,-4),(33,-1),(31,2),(26,2),(19,3),(12,6),(5,7),(-1,4),(-5,0),(-4,-7),(-1,-10)],FUR)
     Q.paint(hp,[(9,-2),(15,-4),(20,-2),(27,-3),(30,-3),(32,-1),(31,1),(24,2),(17,2),(12,4),(8,5),(5,4),(6,1),(7,-.5),(8,-1),(9,-2)],FUR_LIGHT,False)
     hp.ellipse(31,-3,2.8,2.3,NOSE)
-    hp.ink([(12,2),(22,1.5),(30,1.1)],.7,FUR_DARK)
+    hp.ink(Q.path([(12,4),(18,3),(25,2),(30,1.5)]),.7,FUR_DARK)
     if jaw>.18:hp.poly([(23,1),(25,1),(23.5,5)],(248,241,225,255))
     if eye=='shut':hp.ink([(9,-6),(13,-5)],1.1,NOSE)
     else:
