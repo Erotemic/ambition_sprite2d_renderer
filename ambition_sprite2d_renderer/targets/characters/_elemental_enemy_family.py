@@ -776,10 +776,10 @@ def metadata(spec):
     return result
 
 
-def publish_spec(spec,out_dir: str|Path,**opts):
+def publish_spec(spec, out_dir: str | Path, *, actor_metadata, **opts):
     clips=rows(spec)
     out=build_sheet(target=spec.target,rows=clips,render_fn=lambda a,i,n:render_frame(spec,a,i,n),
-                    out_dir=Path(out_dir),frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=metadata(spec),
+                    out_dir=Path(out_dir),frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=actor_metadata,
                     body_metrics_fn=lambda w,h:body_metrics_for_box(spec.box,w,h),
                     animation_key_map={a:a for a,_,_ in clips},sits_on_ground=not spec.floating,
                     pose_bodies='authored' if spec.element=='lightning' else 'art')

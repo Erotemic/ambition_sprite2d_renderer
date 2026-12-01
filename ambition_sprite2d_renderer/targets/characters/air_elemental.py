@@ -1,7 +1,7 @@
 """Air Elemental: a cloud-whorl spirit with gusting limbs."""
 from __future__ import annotations
 from pathlib import Path
-from ._elemental_enemy_family import ElementSpec, publish_spec
+from ._elemental_enemy_family import ElementSpec, metadata, publish_spec
 
 TARGET_NAME = 'air_elemental'
 SPEC = ElementSpec(
@@ -22,5 +22,8 @@ SPEC = ElementSpec(
     timing=(0.52, 0.18, 0.68),
 )
 
+ACTOR_METADATA = metadata(SPEC)
+
+
 def render(out_dir: str | Path, **opts):
-    return publish_spec(SPEC, out_dir, **opts)
+    return publish_spec(SPEC, out_dir, actor_metadata=ACTOR_METADATA, **opts)

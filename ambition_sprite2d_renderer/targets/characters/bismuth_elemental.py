@@ -439,14 +439,18 @@ def metadata(v):
                 {'t':(w+a)/total,'event':'hitbox_active_end','source':v.target+'.strike'}]}}}
 
 
-def publish(v,out_dir,**opts):
+ACTOR_METADATA = metadata(NORMAL)
+
+
+def publish(v, out_dir, *, actor_metadata, **opts):
     Path(out_dir).mkdir(parents=True,exist_ok=True)
     clips=rows(v)
     outputs=build_sheet(target=v.target,rows=clips,render_fn=lambda a,i,n:render_frame(v,a,i,n),
-        out_dir=Path(out_dir),frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=metadata(v),
+        out_dir=Path(out_dir),frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=actor_metadata,
         body_metrics_fn=lambda w,h:body_metrics_for_box((89,42,195,252) if not v.serious else (101,41,181,252),w,h),
         animation_key_map={a:a for a,_,_ in clips},sits_on_ground=True)
     return [outputs[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent')]
 
 
-def render(out_dir: str|Path,**opts):return publish(NORMAL,out_dir,**opts)
+def render(out_dir: str | Path, **opts):
+    return publish(NORMAL, out_dir, actor_metadata=ACTOR_METADATA, **opts)

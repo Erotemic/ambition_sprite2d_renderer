@@ -1,7 +1,7 @@
 """Fire Elemental: a living flame with ember fists."""
 from __future__ import annotations
 from pathlib import Path
-from ._elemental_enemy_family import ElementSpec, publish_spec
+from ._elemental_enemy_family import ElementSpec, metadata, publish_spec
 
 TARGET_NAME = 'fire_elemental'
 SPEC = ElementSpec(
@@ -22,5 +22,8 @@ SPEC = ElementSpec(
     timing=(0.48, 0.16, 0.62),
 )
 
+ACTOR_METADATA = metadata(SPEC)
+
+
 def render(out_dir: str | Path, **opts):
-    return publish_spec(SPEC, out_dir, **opts)
+    return publish_spec(SPEC, out_dir, actor_metadata=ACTOR_METADATA, **opts)
