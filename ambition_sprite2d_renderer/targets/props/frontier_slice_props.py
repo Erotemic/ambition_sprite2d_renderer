@@ -45,7 +45,9 @@ from .frontier_props import (
     GLOW, HAZARD, NEON_TEAL, PLANK, PLANK_DARK, PLANK_LIGHT, RUST, SIDING_BLUE, SIDING_GREY, SIDING_OCHRE, SIDING_RED,
     STEEL, STEEL_DARK, STEEL_LIGHT, TIMBER, TIN, door_surround, false_front, girder, grating, hitching_rail, pipe, porch, siding,
     signboard, tin_roof, x_brace, shop_window, facade_band, upper_balcony, wall_lantern,
+    machine_panel, machine_gauge, machine_valve,
 )
+from .automaton_props import gear as toothed_gear
 from .pirate_port_props import barrel, coil, crate, deck_edge, planks, post, rope_line
 
 PAL = {
@@ -964,151 +966,338 @@ def gear(c, x, y, r, teeth, colour):
     c.put(c.mask(lambda p: p.ellipse(x, y, r * 0.3)), scale(colour, 0.5))
 
 
+# The Row's machinery uses enamel-painted iron, exposed steel and warm brass.
+# These details are room artwork, not additional collision or platform shapes.
+ROW_INK = (38, 36, 34)
+ROW_IRON = (74, 87, 88)
+ROW_PAINT = (99, 126, 123)
+ROW_EDGE = (170, 185, 177)
+ROW_COPPER = (169, 105, 64)
+ROW_RED = (149, 68, 48)
+
+
+def _row_beam(c, x0, x1, y, h, colour=ROW_IRON, *, walk=False):
+    """Riveted structural channel, not a projected side face."""
+    c.put(c.mask(box(x0, y, x1, y+h)), ROW_INK)
+    c.put(c.mask(box(x0+1, y+1.2, x1-1, y+h-1)), colour)
+    c.put(c.mask(box(x0+1, y+1, x1-1, y+3)), ROW_EDGE)
+    if h >= 10:
+        c.put(c.mask(box(x0+1, y+h-4, x1-1, y+h-2)), scale(colour, .65))
+        rail_bolts(c, [(x, y+h/2) for x in np.arange(x0+7, x1-4, 35)], 1.15)
+    if walk:
+        c.put(c.mask(box(x0, y, x1, y+1.5)), STEEL_LIGHT)
+
+
+def _row_column(c, x, y0, ground, width=18, colour=ROW_IRON):
+    girder(c, x, y0, ground, width, colour)
+    c.put(c.mask(box(x-width/2, y0, x-width/2+2, ground)), ROW_EDGE)
+    c.put(c.mask(box(x+width/2-3, y0, x+width/2, ground)), ROW_INK)
+    for y in np.arange(y0+10, ground-22, 55):
+        c.put(c.mask(box(x-width/2, y, x+width/2, y+10)), scale(colour, .82))
+        rail_bolts(c, [(x-width/2+4, y+5), (x+width/2-4, y+5)], 1.25)
+    c.put(c.mask(box(x-width/2-6, ground-12, x+width/2+6, ground)), ROW_INK)
+    c.put(c.mask(box(x-width/2-6, ground-12, x+width/2+6, ground-9)), ROW_EDGE)
+    rail_bolts(c, [(x-width/2-2, ground-6), (x+width/2+2, ground-6)], 1.5)
+
+
+def _row_sprocket(c, x, y, r, teeth, colour, *, spokes=0):
+    """Use the existing toothed-wheel primitive, with a fitted axle hub."""
+    toothed_gear(c, x, y, r, teeth, scale(colour, .48), hole=.36, spokes=spokes)
+    toothed_gear(c, x, y, r-1.4, teeth, colour, hole=.36, spokes=spokes)
+    if not spokes:
+        c.put(c.mask(lambda p: p.ring(x,y,r*.61,1.1)), scale(colour,.63))
+        rail_bolts(c, [(x+r*.48*math.cos(a),y+r*.48*math.sin(a))
+                       for a in np.linspace(0, math.tau, 5, endpoint=False)], max(.65,r*.035))
+    c.put(c.mask(lambda p: p.ellipse(x, y, r*.19)), ROW_INK)
+    c.put(c.mask(lambda p: p.ellipse(x-.5, y-.5, r*.095)), ROW_EDGE)
+
+
 def sprocket_arch(c, k):
-    """The arch over the mechanics' street: two iron posts, a lattice beam
-    with a big gear at its middle (the room's label is the name)."""
+    """A riveted steel entrance with a large cast-brass sprocket crest."""
     g = RIM
     k.ground = g
-    for x in (80, 400):
-        girder(c, x, 420, g, 12, STEEL_DARK)
-    c.put(c.mask(box(70, 416, 410, 432)), STEEL_DARK)
-    c.put(c.mask(box(70, 460, 410, 472)), STEEL_DARK)
-    x_brace(c, 86, 394, 432, 460, STEEL, 2.0)
-    c.put(c.mask(lambda p: [p.rect(x, 420, x + 3, 472) for x in np.arange(102, 386, 44)]), STEEL, 0.65)
-    rail_bolts(c, [(x,y) for x in (80,400) for y in (440,560)] + [(x,424) for x in (110,186,294,370)],1.3)
-    # The emblem is an actual toothed wheel bolted to a mounting plate.
-    c.put(c.mask(box(214,400,308,446)),STEEL_DARK)
-    for cx,cy,rad,teeth,col in ((240,410,34,12,BRASS),(286,430,18,8,scale(BRASS,.8))):
-        pts=[]
-        for j in range(teeth):
-            for frac,rr in ((0,rad*.78),(.18,rad),(.62,rad),(.80,rad*.78)):
-                a=(j+frac)*math.tau/teeth
-                pts.append((cx+rr*math.cos(a),cy+rr*math.sin(a)))
-        c.put(c.mask(lambda p: p.poly(pts)),(54,46,35))
-        c.put(c.mask(lambda p: p.poly([(cx+(x-cx)*.92,cy+(y-cy)*.92) for x,y in pts])),col)
-        c.put(c.mask(lambda p: p.ring(cx,cy,rad*.60,2)),scale(col,.6))
-        c.put(c.mask(lambda p: p.ellipse(cx,cy,rad*.21)),STEEL_DARK)
-        rail_bolts(c,[(cx+rad*.43*math.cos(a),cy+rad*.43*math.sin(a)) for a in np.linspace(0,math.tau,5,endpoint=False)],1.2)
-    # Lamps are bolted to the columns instead of hanging in empty air.
-    for x in (80,400): wall_lantern(c,x,490)
-    c.put(c.mask(lambda p: [p.rect(x-12,624,x+12,g) for x in (80,400)]),STEEL_DARK)
-    rail_bolts(c,[(x+dx,630) for x in (80,400) for dx in (-7,7)],1.8)
+    # Gusseted feet and upper brackets make the span structurally plausible.
+    for x, side in ((80, 1), (400, -1)):
+        _row_column(c,x,414,g,20)
+        c.put(c.mask(lambda p: p.poly([(x+side*7,469),(x+side*46,469),
+                                       (x+side*7,508)])),ROW_INK)
+        c.put(c.mask(lambda p: p.poly([(x+side*11,473),(x+side*35,473),
+                                       (x+side*11,496)])),ROW_IRON)
+        rail_bolts(c,[(x+side*14,479),(x+side*14,491)],1.3)
+    # True triangulated bays, individual gussets and two continuous chords.
+    nodes = list(range(80,401,40))
+    c.put(c.mask(lambda p: [p.line([(a,427 if i%2==0 else 461),
+                                      (b,461 if i%2==0 else 427)],6)
+                            for i,(a,b) in enumerate(zip(nodes,nodes[1:]))]),ROW_INK)
+    c.put(c.mask(lambda p: [p.line([(a,427 if i%2==0 else 461),
+                                      (b,461 if i%2==0 else 427)],3)
+                            for i,(a,b) in enumerate(zip(nodes,nodes[1:]))]),ROW_PAINT)
+    _row_beam(c,68,412,416,12)
+    _row_beam(c,68,412,460,13)
+    rail_bolts(c,[(x,y) for x in nodes for y in (422,466)],1.7)
+    # Curved crown, enclosed mounting plate and paired toothed wheels.
+    crown=[(156,416),(172,400),(204,400),(216,371),(264,371),
+           (276,400),(308,400),(324,416),(308,449),(172,449)]
+    c.put(c.mask(lambda p: p.poly(crown)),ROW_INK)
+    c.put(c.mask(lambda p: p.poly([(160,416),(174,404),(206,404),(219,375),
+                                    (261,375),(274,404),(306,404),(320,416),
+                                    (305,445),(175,445)])),ROW_PAINT)
+    c.put(c.mask(lambda p: p.line(crown[:7],1.8)),ROW_EDGE)
+    _row_sprocket(c,240,409,33,12,(196,147,65),spokes=5)
+    _row_sprocket(c,285,428,16,9,(168,118,63))
+    for x in (186,294):
+        rail_bolts(c,[(x,408),(x,442)],1.5)
+    # Lamp cages mounted to the uprights, not to the air.
+    for x in (80,400):
+        c.put(c.mask(box(x-14,486,x+14,492)),ROW_INK)
+        wall_lantern(c,x,509)
+        c.put(c.mask(lambda p: p.line([(x-6,503),(x-6,518),(x+6,518),(x+6,503)],1.5)),ROW_INK)
 
 
 def hettie_garage(c, k):
-    """An open bay with a hoist beam and a transfer walk to the parts yard."""
+    """Open repair workshop with its exact authored platform elevations."""
     g = RIM
     k.ground = g
-    # The back wall of the bay, dark inside, and the frame.
-    back = planks(c, None, 500, 236, 1100, g, (70, 54, 44), step=18.0, tag="garage_back")
-    c.tone(back * np.clip((c.y - 236) / (g - 236), 0, 1), 0.12)
-    siding(c, 490, 230, 540, g, SIDING_GREY, "gar_l")
-    siding(c, 1060, 230, 1110, g, SIDING_GREY, "gar_r")
-    tin_roof(c, 480, 220, 1120, 240, "garage_roof")
-    trim=(181,160,122); dark=(52,46,40)
+    # Upper weatherboards and a recessed, darker repair bay below the sign.
+    planks(c,None,500,236,1100,g,(89,76,61),step=14,tag="garage_back")
+    c.put(c.mask(box(536,405,1064,g)),(43,45,43))
+    bay=planks(c,None,540,410,1060,g,(72,64,53),step=18,vertical=True,tag="garage_bay")
+    c.tone(bay*np.clip((1-(c.y-410)/230),0,1),-.21)
+    c.put(c.mask(box(540,594,1060,g)),(58,56,51))
+    siding(c,490,230,540,g,SIDING_GREY,"gar_l")
+    siding(c,1060,230,1110,g,SIDING_GREY,"gar_r")
+    # A folded-metal cornice and steel-framed upper story.
+    tin_roof(c,480,220,1120,238,"garage_roof",(118,129,127))
+    _row_beam(c,480,1120,234,14,ROW_PAINT)
     for x in (510,1090):
-        c.put(c.mask(box(x-11,240,x+11,g)),dark)
-        c.put(c.mask(box(x-8,240,x-4,g)),trim)
-    for x in (640,976): shop_window(c,k,x,276,104,64,("garage_high",x),trim=trim,lit=.2)
-    signboard(c,572,360,988,400,(49,53,54),trim,"garage_sign",accent=None)
-    # Workshop's rear wall has tool racks and a spare belt pulley.
-    c.put(c.mask(box(548,432,658,545)),(91,76,58))
-    c.put(c.mask(lambda p: [p.rect(552,y,654,y+2) for y in range(442,540,18)]),dark,.8)
-    c.put(c.mask(lambda p: p.ring(1028,441,26,6)),STEEL_DARK)
-    c.put(c.mask(lambda p: [p.line([(1028,441),(1028+22*math.cos(a),441+22*math.sin(a))],3) for a in np.linspace(0,math.tau,6,endpoint=False)]),STEEL)
-    # The hoist: its beam on two legs, the trolley, the chain and the engine.
-    for x in (690, 950):
-        girder(c, x, 512, g, 8, STEEL_DARK)
-    c.put(c.mask(box(672, 512, 960, 522)), STEEL)
-    deck_edge(c, 672, 960, 512, STEEL_LIGHT)
-    c.put(c.mask(lambda p: [p.ellipse(800, 528 + i * 6, 2.4, 3.2) for i in range(8)]), STEEL_DARK)
-    eng = c.mask(box(770, 576, 830, 616))
-    c.put(eng, (80, 84, 88))
-    c.put(c.mask(lambda p: [p.rect(x, 572, x + 6, 580) for x in (776, 790, 804, 818)]), (60, 62, 66))
-    pipe(c, [(830, 590), (846, 590), (846, 616)], 3, (140, 100, 60))
-    # The engine trolley and the walk above it.
-    for x in (954, 1014):
-        girder(c, x, 582, g - 8, 4)
-        c.put(c.mask(lambda p: p.ring(x, g - 6, 6, 2)), STEEL_DARK)
-    deck_edge(c, 944, 1024, 576, STEEL_LIGHT)
-    for x in (1008, 1176):
-        girder(c, x, 502, g, 6)
-    grating(c, 992, 1200, 496)
-    # The bench, its vice and tools on the wall.
-    deck_edge(c, 544, 656, 576, PLANK_LIGHT)
-    for x in (550, 650):
-        post(c, x, 582, g, 4, TIMBER)
-    c.put(c.mask(box(560, 562, 580, 576)), STEEL_DARK)
-    c.put(c.mask(lambda p: [p.line([(x, 470), (x + 4, 520)], 3) for x in (560, 580, 600, 620)]), STEEL_LIGHT, 0.9)
-    gear(c, 1040, 600, 30, 14, (110, 80, 50))
-    c.put(c.mask(box(810,310,830,328)),dark)
-    wall_lantern(c,820,340)
-    c.put(c.mask(box(786,522,814,534)),STEEL_DARK)
-    rail_bolts(c,[(x,527) for x in (791,809)],1.7)
-    c.put(c.mask(lambda p: p.ring(800,573,5,2)),STEEL_LIGHT)
-    c.put(c.mask(box(766,580,834,587)),STEEL_DARK)
-    c.put(c.mask(lambda p: [p.rect(x,590,x+2,610) for x in range(776,830,8)]),STEEL_DARK)
-    rail_bolts(c,[(x,612) for x in (776,824)],1.5)
+        _row_column(c,x,248,g,24)
+    for x in (640,976):
+        shop_window(c,k,x,276,104,64,("garage_high",x),trim=(187,168,130),lit=.25)
+    # Worn enamel signage at the authored Hettie Gimbal sign location.
+    c.put(c.mask(box(566,355,994,405)),ROW_INK)
+    signboard(c,572,360,988,400,(49,75,72),(190,163,107),"garage_sign",accent=None)
+    _row_beam(c,536,1064,405,14,ROW_PAINT)
+    # Central upper medallion: wrench and cog, not a redundant text label.
+    _row_sprocket(c,808,294,30,12,(152,120,68),spokes=5)
+    c.put(c.mask(lambda p: p.line([(790,317),(827,273)],7)),ROW_INK)
+    c.put(c.mask(lambda p: p.line([(790,317),(827,273)],4.2)),ROW_EDGE)
+    c.put(c.mask(lambda p: p.ring(790,317,7,3)),ROW_EDGE)
+    c.put(c.mask(lambda p: p.line([(823,275),(824,267),(833,266)],4)),ROW_EDGE)
+    # The left workbench and slotted tool board. Tools remain behind the
+    # traversable worktop at y=576.
+    machine_panel(c,548,432,658,546,(103,83,62),bolts=True)
+    c.put(c.mask(lambda p: [p.ellipse(x,y,.8) for x in range(557,651,9) for y in range(441,543,9)]), (67,55,44),.8)
+    # Spanners with open jaws, a mallet, a screwdriver and a hacksaw.
+    for x,y,l in ((566,451,48),(585,461,61),(602,447,36)):
+        c.put(c.mask(lambda p: p.line([(x,y),(x+6,y+l)],4.2)),ROW_INK)
+        c.put(c.mask(lambda p: p.line([(x,y),(x+6,y+l)],2.5)),ROW_EDGE)
+        c.put(c.mask(lambda p: p.ring(x+6,y+l,4,1.8)),ROW_EDGE)
+        c.put(c.mask(lambda p: p.line([(x-4,y-5),(x-3,y+2),(x+4,y+1),(x+4,y-5)],2.8)),ROW_EDGE)
+    c.put(c.mask(lambda p: p.line([(624,454),(626,505)],4)),(174,113,61))
+    c.put(c.mask(box(614,447,636,456)),ROW_INK)
+    c.put(c.mask(box(614,447,636,450)),ROW_EDGE)
+    c.put(c.mask(lambda p: p.line([(636,521),(648,521),(648,489),(637,489),(637,518)],2.7)),ROW_EDGE)
+    c.put(c.mask(lambda p: p.line([(637,489),(637,518)],1.2)),ROW_INK)
+    # Small cabinets, oil tins and vice; no change to the workbench ledge.
+    for x in (550,650): _row_column(c,x,584,g,10)
+    machine_panel(c,558,588,641,631,ROW_PAINT)
+    for y in (599,612,624):
+        c.put(c.mask(box(563,y,636,y+1)),ROW_INK)
+        c.put(c.mask(box(590,y-4,608,y-2)),ROW_EDGE)
+    _row_beam(c,544,656,576,10,(123,90,57),walk=True)
+    c.put(c.mask(box(558,563,582,576)),ROW_INK)
+    c.put(c.mask(box(554,557,565,569)),ROW_EDGE)
+    c.put(c.mask(box(576,557,586,569)),ROW_EDGE)
+    c.put(c.mask(lambda p: p.line([(565,567),(591,567)],3)),ROW_COPPER)
+    c.put(c.mask(lambda p: p.line([(589,561),(589,573)],2)),ROW_EDGE)
+    c.put(c.mask(box(615,559,631,575)),ROW_RED)
+    c.put(c.mask(lambda p: p.line([(620,559),(623,552),(633,550)],2.5)),BRASS)
+    # A proper steel A-frame hoist. Both the beam's top and the catwalk
+    # remain on the map's y=512 and y=496 walk lines.
+    for x in (690,950):
+        _row_column(c,x,512,g,12)
+        direction=1 if x==690 else -1
+        c.put(c.mask(lambda p: p.poly([(x,526),(x+direction*30,526),(x,556)])),ROW_INK)
+        c.put(c.mask(lambda p: p.poly([(x+direction*4,530),(x+direction*21,530),(x+direction*4,548)])),ROW_PAINT)
+        rail_bolts(c,[(x+direction*7,534)],1.3)
+    _row_beam(c,672,960,512,14,ROW_PAINT,walk=True)
+    # Hoist trolley, chain reeving and a latched hook on the lifting eye.
+    machine_panel(c,778,526,822,542,ROW_RED)
+    for x in (787,813):
+        c.put(c.mask(lambda p: p.ellipse(x,530,4)),ROW_INK)
+        c.put(c.mask(lambda p: p.ellipse(x,530,2.4)),ROW_EDGE)
+    c.put(c.mask(lambda p: [p.ellipse(800+(i%2)*.8,545+i*4.5,2.5,3.4) for i in range(6)]),ROW_INK)
+    c.put(c.mask(lambda p: [p.ellipse(799.5+(i%2)*.8,545+i*4.5,1.2,2.0) for i in range(6)]),ROW_EDGE)
+    c.put(c.mask(lambda p: p.line([(800,569),(800,577),(805,581),(809,577),(808,573)],3.8)),ROW_INK)
+    c.put(c.mask(lambda p: p.line([(799.5,569),(799.5,577),(804.5,580),(808.3,577)],1.6)),ROW_EDGE)
+    # Four-cylinder space-freighter engine, suspended clear of the ground.
+    machine_panel(c,757,586,845,618,(99,112,110))
+    for x in (767,787,807,827):
+        c.put(c.mask(box(x-5,577,x+5,592)),ROW_INK)
+        c.put(c.mask(box(x-3,578,x+3,590)),ROW_EDGE)
+        c.put(c.mask(box(x-7,585,x+7,593)),ROW_IRON)
+        c.put(c.mask(lambda p: [p.rect(x-6,y,x+6,y+1.5) for y in (594,599,604)]),ROW_INK)
+        rail_bolts(c,[(x,613)],1.2)
+    c.put(c.mask(box(793,583,804,588)),ROW_INK)
+    c.put(c.mask(lambda p: p.ring(799,581,4.5,2.2)),ROW_EDGE)
+    pipe(c,[(761,610),(751,610),(751,596),(738,596)],4,ROW_COPPER)
+    pipe(c,[(843,592),(854,592),(854,616),(864,616)],4,ROW_COPPER)
+    machine_panel(c,781,608,821,626,ROW_PAINT)
+    c.put(c.mask(box(788,613,814,621)),(42,58,57))
+    c.put(c.mask(lambda p: [p.rect(x,615,x+3,619) for x in (791,797,803)]),NEON_TEAL,.8)
+    # Parts shelves at the right; a separate spare motor on the trolley.
+    for y in (446,482):
+        _row_beam(c,969,1053,y,6,ROW_IRON)
+    _row_sprocket(c,990,434,12,10,(155,122,69))
+    _row_sprocket(c,1029,433,14,11,(123,135,128),spokes=4)
+    for x in (980,1000,1020):
+        c.put(c.mask(box(x,461,x+13,481)),(73,94,91))
+        c.put(c.mask(box(x+2,461,x+11,465)),ROW_EDGE)
+        c.put(c.mask(box(x+3,469,x+10,474)),(207,181,126))
+    for x in (1008,1176): _row_column(c,x,502,g,12)
+    grating(c,992,1200,496)
+    _row_beam(c,992,1200,496,8,ROW_IRON,walk=True)
+    # trolley remains at the original walk line y=576
+    for x in (954,1014):
+        girder(c,x,582,g-13,6,ROW_IRON)
+        rail_wheel(c,x,g,8,ROW_IRON,spokes=4)
+    _row_beam(c,944,1024,576,8,ROW_IRON,walk=True)
+    c.put(c.mask(lambda p: p.line([(957,588),(1011,620)],3)),ROW_PAINT)
+    c.put(c.mask(lambda p: p.line([(1011,588),(957,620)],3)),ROW_PAINT)
+    _row_sprocket(c,1040,609,24,14,(139,106,57),spokes=5)
+    # Surface-mounted power supply, conduits and two illuminated work lamps.
+    pipe(c,[(548,420),(548,425),(658,425),(658,445)],2.2,ROW_COPPER)
+    pipe(c,[(1056,423),(1056,549),(1040,549)],2.2,ROW_COPPER)
+    machine_panel(c,1022,539,1052,565,ROW_PAINT)
+    c.put(c.mask(lambda p: p.ellipse(1037,548,3)),NEON_TEAL)
+    c.put(c.mask(box(1030,556,1044,559)),ROW_INK)
+    for x in (681,939):
+        c.put(c.mask(lambda p: p.line([(x,419),(x,441)],2.5)),ROW_INK)
+        c.put(c.mask(lambda p: p.poly([(x-12,448),(x-6,438),(x+6,438),(x+12,448)])),ROW_IRON)
+        c.put(c.mask(box(x-8,448,x+8,451)),(250,218,151))
+        c.light(c.mask(lambda p: p.ellipse(x,451,14,7),blur=5),GLOW,.16)
 
 
 def parts_yard(c, k):
-    """A boiler on stands and a bench at each end."""
+    """Salvage racks and a refurbished horizontal pressure vessel."""
     g = RIM
     k.ground = g
-    for x0, x1 in ((1216, 1312), (1488, 1584)):
-        for x in (x0 + 8, x1 - 8):
-            girder(c, x, 582, g, 4)
-        grating(c, x0, x1, 576, rail=False)
-    m = c.mask(box(1312, 528, 1488, 576))
-    c.put(m, (90, 96, 100))
-    c.tone(m * np.clip((c.y - 548) / 28, -1, 1), -0.3)
-    c.put(c.mask(box(1312,528,1488,534)),STEEL_DARK)
-    c.put(c.mask(box(1312,568,1488,576)),STEEL_DARK)
-    for x in (1328,1380,1458):
-        c.put(c.mask(box(x-4,534,x+4,568)),STEEL_DARK)
-        c.put(c.mask(box(x-3,534,x-1,568)),STEEL_LIGHT,.7)
-        rail_bolts(c,[(x,y) for y in (538,564)],1.1)
-    # Inspection port and pressure gauge on the broad face.
-    c.put(c.mask(lambda p: p.ellipse(1415,552,12)),STEEL_DARK)
-    c.put(c.mask(lambda p: p.ellipse(1415,552,9)),(219,211,183))
-    c.put(c.mask(lambda p: p.line([(1415,552),(1420,547)],1.5)),(77,48,35))
-    c.put(c.mask(lambda p: p.ring(1415,552,9,1)),STEEL_LIGHT)
-    deck_edge(c,1312,1488,528,STEEL_LIGHT)
-    for x in (1328, 1472):
-        girder(c, x, 576, g, 8)
-        c.put(c.mask(box(x - 10, g - 6, x + 10, g)), STEEL_DARK)
-    pipe(c, [(1400, 528), (1400, 500), (1420, 490)], 6, STEEL)
-    c.put(c.mask(box(1188, 572, 1272, 580)), PLANK_DARK)
-    for x in (1194, 1266):
-        post(c, x, 580, g, 4, TIMBER)
-    c.put(c.mask(box(1194,566,1270,572)),TIMBER)
-    for i in range(4):
-        x=1210+i*12
-        c.put(c.mask(lambda p: p.line([(x,544),(x+6,572)],3)),STEEL_LIGHT)
-        c.put(c.mask(lambda p: p.ring(x,544,4,2)),STEEL_DARK)
-    c.put(c.mask(lambda p: p.line([(1330,584),(1470,626)],4)),STEEL_DARK)
-    c.put(c.mask(lambda p: p.line([(1470,584),(1330,626)],4)),STEEL_DARK)
-    pipe(c,[(1458,576),(1458,601),(1440,601)],3,STEEL)
-    c.put(c.mask(lambda p: p.ring(1440,601,6,2)),RUST)
-    cargo_crate(c, 1502, 592, 1562, g, PLANK_LIGHT, stencil=False)
-    for x, y, r in ((1180, 620, 18), (1530, 616, 22), (1555, 628, 12)):
-        gear(c, x, y, r, 10, RUST)
+    # Under-deck shelves leave the two y=576 walk surfaces unobstructed.
+    for x0,x1 in ((1216,1312),(1488,1584)):
+        for x in (x0+8,x1-8): _row_column(c,x,582,g,8)
+        _row_beam(c,x0,x1,615,7,ROW_IRON)
+        for x in range(x0+16,x1-13,23):
+            machine_panel(c,x-8,622,x+8,637,(104,96,76),bolts=False)
+            c.put(c.mask(box(x-6,625,x+6,628)),(171,154,115))
+        grating(c,x0,x1,576,rail=False)
+        _row_beam(c,x0,x1,576,8,ROW_IRON,walk=True)
+    # Stand, triangulation, drain line and pressure vessel saddles.
+    for x in (1328,1472):
+        _row_column(c,x,570,g,13)
+        c.put(c.mask(box(x-16,575,x+16,586)),ROW_INK)
+        rail_bolts(c,[(x-9,580),(x+9,580)],1.5)
+    x_brace(c,1330,1470,586,625,ROW_IRON,4)
+    _row_beam(c,1325,1475,627,7,ROW_IRON)
+    pipe(c,[(1458,576),(1458,600),(1418,600),(1418,625)],4,ROW_COPPER)
+    machine_valve(c,1440,600,7)
+    # Pressure vessel stays within the original solid x=1312..1488,
+    # y=528..576. Rounded end seams are drawn on the front face only.
+    c.put(c.mask(box(1312,528,1488,576)),ROW_INK)
+    m=c.mask(box(1314,530,1486,574))
+    c.put(m,ROW_PAINT)
+    c.tone(m*np.clip((c.y-542)/30,-.45,1),-.27)
+    c.put(c.mask(box(1314,533,1486,537)),ROW_EDGE,.65)
+    for x in (1327,1473):
+        c.put(c.mask(box(x-6,530,x+6,574)),ROW_INK)
+        c.put(c.mask(box(x-4,531,x+4,573)),ROW_IRON)
+        c.put(c.mask(box(x-4,531,x-2,573)),ROW_EDGE)
+        rail_bolts(c,[(x,y) for y in (538,550,567)],1.1)
+    # Bolted hatch, pressure indicator and manufacturer's plate.
+    c.put(c.mask(lambda p: p.ellipse(1371,552,17)),ROW_INK)
+    c.put(c.mask(lambda p: p.ellipse(1371,552,15)),ROW_IRON)
+    c.put(c.mask(lambda p: p.ring(1371,552,12,1.2)),ROW_EDGE)
+    rail_bolts(c,[(1371+12*math.cos(a),552+12*math.sin(a)) for a in np.linspace(0,math.tau,8,endpoint=False)],1.0)
+    machine_gauge(c,1445,550,11)
+    machine_panel(c,1398,545,1425,563,ROW_COPPER)
+    c.put(c.mask(lambda p: [p.rect(1404,y,1419,y+1) for y in (550,554,558)]),ROW_INK)
+    deck_edge(c,1312,1488,528,ROW_EDGE)
+    pipe(c,[(1400,528),(1400,503),(1419,492)],5,ROW_COPPER)
+    c.put(c.mask(box(1392,521,1408,528)),ROW_INK)
+    machine_valve(c,1400,506,8)
+    # Stand of actual spare tools: the left one is separate from the
+    # traversable rack. The right bench has a vice beneath its top edge.
+    for x in (1194,1266): post(c,x,580,g,6,TIMBER)
+    c.put(c.mask(box(1188,567,1216,576)),PLANK_DARK)
+    _row_beam(c,1188,1216,576,9,(119,87,57))
+    # Four spare pipe ends mounted in a low bin rather than floating rods.
+    for x,y in ((1176,552),(1188,542),(1201,550)):
+        c.put(c.mask(lambda p: p.line([(x,y),(x+7,566)],5)),ROW_INK)
+        c.put(c.mask(lambda p: p.line([(x,y),(x+7,566)],3)),ROW_EDGE)
+        c.put(c.mask(lambda p: p.ring(x,y,4,2)),ROW_IRON)
+    c.put(c.mask(box(1169,560,1214,581)),ROW_INK)
+    c.put(c.mask(box(1171,562,1212,578)),ROW_PAINT)
+    rail_bolts(c,[(1175,566),(1208,566)],1.2)
+    # A crate and spare wheels in the open bay below the right bench.
+    cargo_crate(c,1504,594,1567,g,PLANK_LIGHT,stencil=False)
+    for x,y,r,colour in ((1180,618,18,(127,82,46)),(1530,617,21,(133,143,132)),
+                           (1558,629,10,(153,96,55))):
+        _row_sprocket(c,x,y,r,10,colour,spokes=4 if r>12 else 0)
+    machine_panel(c,1240,589,1289,613,ROW_PAINT)
+    c.put(c.mask(lambda p: p.line([(1255,590),(1255,584),(1274,584),(1274,590)],2.5)),ROW_INK)
+    c.put(c.mask(box(1261,600,1268,605)),BRASS)
 
 
 def rolling_gate(c, k):
-    """The workshops' rolling gate across the street's end, shut, in a frame
-    of girders; a lamp over it."""
+    """Heavy powered roll-up shutter with guide rails and a locking beam."""
     g = RIM
     k.ground = g
-    for x in (1660, 1974):
-        girder(c, x, 330, g, 14, STEEL_DARK)
-    c.put(c.mask(box(1650, 320, 1984, 340)), STEEL_DARK)
-    gate = c.mask(box(1668, 340, 1966, g))
-    tin_roof(c, 1668, 340, 1966, g, "rolling_gate", (120, 116, 108))
-    c.put(c.mask(lambda p: [p.rect(1668, y, 1966, y + 2) for y in np.arange(352, g, 14)]), (90, 86, 80), 0.8)
-    c.put(c.mask(box(1668, g - 40, 1966, g - 20)) * gate, HAZARD, 0.6)
-    c.put(c.mask(lambda p: [p.poly([(x, g - 40), (x + 10, g - 40), (x + 30, g - 20), (x + 20, g - 20)]) for x in np.arange(1668, 1960, 30)]), (30, 30, 30), 0.7)
-    lamp_glow(c, 1817, 350, 30, 0.35)
+    # The shutter is formed from horizontal interlocking steel slats, not
+    # vertically corrugated roof sheets. All markings are masked to its face.
+    gate=c.mask(box(1668,340,1966,g))
+    c.put(gate,(104,112,111))
+    c.tone(gate*(c.noise("rolling_gate_slats",10,7,2)-.5),.16)
+    for y in np.arange(350,g-21,14):
+        c.put(c.mask(box(1668,y,1966,y+2))*gate,ROW_INK,.85)
+        c.put(c.mask(box(1668,y+2,1966,y+4))*gate,(169,180,174),.9)
+        c.put(c.mask(box(1668,y+11,1966,y+13))*gate,(73,78,76),.65)
+    # Restrained rust at the fixed guides and panel joints, clipped to steel.
+    rust=c.noise("rolling_gate_weather",12,4,2)
+    c.put(gate*np.clip((rust-.69)*2.2,0,1)*np.clip((c.y-460)/180,0,1),RUST,.65)
+    # Raised enamel sign field in the existing stocktake sign's vicinity.
+    signboard(c,1678,390,1922,431,(67,77,76),(169,158,128),"stocktake_sign")
+    # A proper bottom seal, lock catches and an uninterrupted stripe band.
+    _row_beam(c,1668,1966,g-43,40,ROW_IRON)
+    band=c.mask(box(1670,g-39,1964,g-22))
+    c.put(band,HAZARD)
+    c.put(c.mask(lambda p: [p.poly([(x,g-39),(x+12,g-39),(x+29,g-22),(x+17,g-22)])
+                            for x in np.arange(1640,1965,30)])*band,ROW_INK)
+    for x in (1701,1933):
+        machine_panel(c,x-12,g-19,x+12,g-4,ROW_PAINT)
+        c.put(c.mask(box(x-4,g-15,x+4,g-6)),ROW_INK)
+    # Deep side guide channels and a riveted roll drum housing.
+    for x in (1660,1974):
+        _row_column(c,x,330,g,18,ROW_PAINT)
+        c.put(c.mask(box(x-3,351,x+3,g-12)),ROW_INK)
+        c.put(c.mask(box(x-2,351,x-.5,g-12)),ROW_EDGE)
+    machine_panel(c,1648,320,1986,352,ROW_PAINT)
+    c.put(c.mask(box(1654,325,1980,329)),ROW_EDGE)
+    for x in (1694,1940):
+        c.put(c.mask(lambda p: p.ellipse(x,336,10)),ROW_INK)
+        c.put(c.mask(lambda p: p.ring(x,336,7,2)),ROW_EDGE)
+        rail_bolts(c,[(x,336)],2)
+    # Electric drive, terminal junction and steel conduit, all attached.
+    machine_panel(c,1949,355,1986,385,ROW_IRON)
+    c.put(c.mask(lambda p: [p.rect(x,360,x+2,380) for x in range(1955,1982,5)]),ROW_EDGE,.85)
+    pipe(c,[(1974,385),(1974,442),(1951,442),(1951,464)],2,ROW_COPPER)
+    machine_panel(c,1937,454,1964,491,ROW_PAINT)
+    c.put(c.mask(lambda p: p.ellipse(1950,465,4)),ROW_RED)
+    c.put(c.mask(lambda p: p.ellipse(1950,478,3)),(91,166,143))
+    # Caged amber warning lamp mounted to the housing.
+    c.put(c.mask(box(1804,352,1830,358)),ROW_INK)
+    c.put(c.mask(lambda p: p.arch(1808,355,1826,373)),ROW_INK)
+    c.put(c.mask(lambda p: p.arch(1811,357,1823,370)),(229,166,64))
+    c.put(c.mask(lambda p: [p.line([(x,360),(x,371)],1.4) for x in (1813,1817,1821)]),ROW_INK)
+    c.light(c.mask(lambda p: p.ellipse(1817,366,18,12),blur=6),GLOW,.22)
 
 
 # ---------------------------------------------------------------------------
