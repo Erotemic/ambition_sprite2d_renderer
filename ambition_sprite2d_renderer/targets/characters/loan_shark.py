@@ -12,9 +12,10 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image, ImageDraw
-
-from ...authoring.rig import add, mul, rotate_point as rot, sub
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import (
+    add, frame_phase, lerp, mul, rotate_point as rot, smooth_track as track, smoothstep as smooth, sub,
+)
 from ._shark_anatomy import (
     INK, SKIN, SKIN_D, SKIN_L, BELLY, BELLY_D, SHIRT, MOUTH,
     bez, B, draw_tail, draw_head, draw_hand,
@@ -73,48 +74,9 @@ SHOE = '#292938'
 GUM = '#a75960'
 
 
-def clamp(t):
-    return max(0.0, min(1.0, t))
-
-
-def smooth(t):
-    t = clamp(t)
-    return t*t*(3-2*t)
-
-
-def lerp(a, b, t):
-    return a + (b-a)*t
-
-
-def track(t, keys):
-    if t <= keys[0][0]:
-        return keys[0][1]
-    for (a, x), (b, y) in zip(keys, keys[1:]):
-        if t <= b:
-            return lerp(x, y, smooth((t-a)/(b-a)))
-    return keys[-1][1]
-
-
-class Draw:
-    """Small supersampled vector-style painting surface; coordinates y down."""
+class Draw(Canvas):
     def __init__(self):
-        self.im = Image.new('RGBA', tuple(x*SUPER for x in FRAME_SIZE))
-        self.d = ImageDraw.Draw(self.im)
-
-    def line(self, p, c=INK, w=1.8, closed=False):
-        pts = [(x*SUPER, y*SUPER) for x,y in p]
-        if closed:
-            pts.append(pts[0])
-        self.d.line(pts, fill=c, width=max(1, round(w*SUPER)), joint='curve')
-        if not closed:
-            r = w*SUPER/2
-            for x,y in (pts[0],pts[-1]):
-                self.d.ellipse((x-r,y-r,x+r,y+r), fill=c)
-
-    def poly(self, p, c, edge=INK, w=2):
-        self.d.polygon([(x*SUPER,y*SUPER) for x,y in p], fill=c)
-        if edge:
-            self.line(p, edge, w, True)
+        super().__init__(FRAME_SIZE, SUPER, oval_samples=56)
 
     def shape(self, p, c, edge=INK, w=2):
         self.poly(bez(p), c, edge, w)
@@ -123,18 +85,11 @@ class Draw:
         self.line(bez(p),c,w)
 
     def oval(self, x,y,rx,ry,c,edge=INK,w=1.5,angle=0):
-        pts = [add((x,y),rot((rx*math.cos(t),ry*math.sin(t)),angle))
-               for t in (math.tau*i/56 for i in range(56))]
-        self.poly(pts,c,edge,w)
+        super().oval((x, y), rx, ry, c, edge, w, angle)
 
     def tube(self, p, c, w):
         self.line(p, INK, w+3.2)
         self.line(p, c, w)
-
-    def finish(self, fade):
-        if fade < 1:
-            self.im.putalpha(self.im.getchannel('A').point(lambda a: round(a*fade)))
-        return self.im.resize(FRAME_SIZE, Image.Resampling.LANCZOS)
 
 
 @dataclass(frozen=True)
@@ -157,7 +112,7 @@ class Pose:
 
 
 def pose(anim, i, n):
-    t = i/(n if anim in LOOPS else max(1,n-1))
+    t = frame_phase(i, n, anim in LOOPS)
     p = math.tau*t
     lean, neck, jaw, mood = 3., -2., 2., .22
     blink = max(0., math.cos(p-4.6))**40
@@ -377,7 +332,7 @@ def _render_frame(anim,i,n):
         d.line([tip,end],INK,3.7)
         d.line([tip,end],GOLD,2.4)
         draw_hand(d,hand,book_angle+12,False)
-    return d.finish(q.fade)
+    return d.finish(opacity=q.fade)
 
 
 def _body_metrics(fw,fh):

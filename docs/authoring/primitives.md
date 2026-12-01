@@ -54,9 +54,15 @@ For a surface gait, use the contact normal to set the foot angle.
 Use `core.curves.bezier` for cubic samples. Use `authoring.common_draw`
 for `Canvas`, `draw_curve`, `stroke_curve`, and `draw_star`. Use
 `draw_curve` for a fill and `stroke_curve` for an open line. Pass
-`samples` to set the number of intervals in each cubic segment. Keep materials, local
-shapes, and the values of keyed channels in the character or family.
+`samples` to set the number of intervals in each cubic segment. Use
+`bezier_path(..., bernstein=True)` for artwork with the Bernstein
+basis rounding. The shark family uses this option at its pixel edges.
+Keep materials, shapes, and keyed values in the character or family.
 Pass `oval_samples` to `Canvas` when the art needs a specific oval resolution.
+Use `authoring.rig.ellipse_points` when you need the perimeter coordinates.
+A `Canvas` transform changes the points before supersampling. The
+stroke width stays in canvas units. Set `opacity` on `finish` to apply
+a frame fade before downsampling.
 For a tube with side strokes, pass each stroke's offset and width to
 `Canvas.tube`.
 

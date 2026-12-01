@@ -14,23 +14,36 @@ def _cubic(a: float, b: float, c: float, d: float, t: float) -> float:
     return abc + (bcd - abc) * t
 
 
+def _bernstein_cubic(a: float, b: float, c: float, d: float, t: float) -> float:
+    q = 1 - t
+    return q**3 * a + 3*q*q*t * b + 3*q*t*t * c + t**3 * d
+
+
 def bezier(
     p0: Sequence[float], p1: Sequence[float], p2: Sequence[float], p3: Sequence[float], n: int = 20,
+    *, bernstein: bool = False,
 ) -> list[tuple[float, ...]]:
     """Sample a cubic Bezier at ``n + 1`` evenly spaced parameters."""
+    evaluate = _bernstein_cubic if bernstein else _cubic
     axes = tuple(zip(p0, p1, p2, p3))
     points = []
     for i in range(n + 1):
         t = i / n
-        points.append(tuple(_cubic(a, b, c, d, t) for a, b, c, d in axes))
+        points.append(tuple(evaluate(a, b, c, d, t) for a, b, c, d in axes))
     return points
 
 
-def bezier_path(points: Sequence[Sequence[float]], samples: int = 14) -> list[Sequence[float]]:
-    """Sample consecutive cubic segments. Include their shared points once."""
+def bezier_path(
+    points: Sequence[Sequence[float]], samples: int = 14, *, bernstein: bool = False,
+) -> list[Sequence[float]]:
+    """Sample consecutive cubic segments. Include their shared points once.
+
+    Select the Bernstein basis when source rasters use its rounding at
+    pixel edges. The default uses de Casteljau interpolation.
+    """
     path = [points[0]]
     for index in range(1, len(points), 3):
-        path.extend(bezier(path[-1], *points[index:index + 3], n=samples)[1:])
+        path.extend(bezier(path[-1], *points[index:index + 3], n=samples, bernstein=bernstein)[1:])
     return path
 
 

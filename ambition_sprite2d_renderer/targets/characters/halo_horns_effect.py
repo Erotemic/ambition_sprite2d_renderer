@@ -14,7 +14,12 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import ImageFilter
+
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import frame_phase, lerp as mix, smooth_track as track, smoothstep as smooth
+from ...core.curves import bezier_path
+from ...core.draw import downsample
 
 TARGET_NAME = "halo_horns_effect"
 FRAME_SIZE = (224, 208)
@@ -56,41 +61,8 @@ ACTOR_METADATA = {
 }
 
 
-def clamp(t):
-    return max(0., min(1., t))
-
-
-def smooth(t):
-    t = clamp(t)
-    return t*t*(3-2*t)
-
-
-def mix(a, b, t):
-    return a+(b-a)*t
-
-
-def track(t, keys):
-    for (a, x), (b, y) in zip(keys, keys[1:]):
-        if t <= b:
-            return mix(x, y, smooth((t-a)/(b-a)))
-    return keys[-1][1]
-
-
 def bez(points, n=28):
-    out = [points[0]]
-    for j in range(0, len(points)-1, 3):
-        a, b, c, d = points[j:j+4]
-        for i in range(1, n+1):
-            t = i/n; q = 1-t
-            out.append(tuple(q**3*a[k]+3*q*q*t*b[k]+3*q*t*t*c[k]+t**3*d[k] for k in (0, 1)))
-    return out
-
-
-def oval_points(x, y, rx, ry, angle=0, n=64):
-    a = math.radians(angle); c, s = math.cos(a), math.sin(a)
-    return [(x+rx*math.cos(t)*c-ry*math.sin(t)*s,
-             y+rx*math.cos(t)*s+ry*math.sin(t)*c)
-            for t in (math.tau*i/n for i in range(n))]
+    return bezier_path(points, samples=n, bernstein=True)
 
 
 def rgb(h):
@@ -103,30 +75,21 @@ def tint(a, b, t):
 
 class Painter:
     def __init__(self, x, y, tilt, sx, sy):
-        size = tuple(v*SUPER for v in FRAME_SIZE)
-        self.img = Image.new("RGBA", size)
-        self.glow = Image.new("RGBA", size)
-        self.d = ImageDraw.Draw(self.img)
-        self.g = ImageDraw.Draw(self.glow)
-        self.x, self.y, self.sx, self.sy = x, y, sx, sy
-        self.c, self.s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+        c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
 
-    def pts(self, pts):
-        return [((self.x+self.c*x*self.sx-self.s*y*self.sy)*SUPER,
-                 (self.y+self.s*x*self.sx+self.c*y*self.sy)*SUPER) for x,y in pts]
+        def transform(point):
+            px, py = point
+            return x + c*px*sx - s*py*sy, y + s*px*sx + c*py*sy
+
+        self.art = Canvas(FRAME_SIZE, SUPER, oval_samples=64, transform=transform)
+        self.glow = Canvas(FRAME_SIZE, SUPER, transform=transform)
 
     def line(self, pts, color=INK, w=1.6, *, closed=False, glow=False):
-        p = self.pts(pts)
-        if closed: p += [p[0]]
-        d = self.g if glow else self.d
-        d.line(p, fill=color, width=max(1, round(w*SUPER)), joint="curve")
-        if not closed:
-            r = w*SUPER/2
-            for x,y in (p[0],p[-1]): d.ellipse((x-r,y-r,x+r,y+r),fill=color)
+        canvas = self.glow if glow else self.art
+        canvas.line(pts, color, w, closed)
 
     def poly(self, pts, color, edge=INK, w=1.8):
-        self.d.polygon(self.pts(pts),fill=color)
-        if edge: self.line(pts,edge,w,closed=True)
+        self.art.poly(pts, color, edge, w)
 
     def shape(self, pts, color, edge=INK, w=1.8):
         self.poly(bez(pts),color,edge,w)
@@ -135,22 +98,22 @@ class Painter:
         self.line(bez(pts),color,w)
 
     def oval(self,x,y,rx,ry,color,edge=INK,w=1.5,angle=0):
-        self.poly(oval_points(x,y,rx,ry,angle),color,edge,w)
+        self.art.oval((x, y), rx, ry, color, edge, w, angle)
 
     def limb(self, pts, color, w=7):
         self.line(pts, INK, w+3)
         self.line(pts, color, w)
 
     def finish(self, fade):
-        out = self.glow.filter(ImageFilter.GaussianBlur(2.1*SUPER))
-        out.alpha_composite(self.img)
+        out = self.glow.image.filter(ImageFilter.GaussianBlur(2.1*SUPER))
+        out.alpha_composite(self.art.image)
         if fade < 1:
             out.putalpha(out.getchannel("A").point(lambda v: round(v*fade)))
-        return out.resize(FRAME_SIZE,Image.Resampling.LANCZOS)
+        return downsample(out, FRAME_SIZE)
 
 
 def pose(anim, i, n):
-    t = i/(n if anim in LOOPS else max(1,n-1))
+    t = frame_phase(i, n, anim in LOOPS)
     p = math.tau*t
     x,y,tilt,sx,sy = 108.,112.+2.7*math.sin(p),-2.,1.,1.
     m,anger,flap,reach,ring_tilt,fade = 0.,0.,7*math.sin(p),0.,-8+3*math.sin(p),1.

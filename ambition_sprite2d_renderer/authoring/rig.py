@@ -64,9 +64,20 @@ def perp(point: Point) -> Point:
 
 def rotate_point(p: Point, degrees: float) -> Point:
     """Turn a point about the origin in screen coordinates, clockwise positive."""
-    angle = math.radians(degrees)
+    return rotate_radians(p, math.radians(degrees))
+
+
+def rotate_radians(p: Point, angle: float) -> Point:
+    """Turn a point about the origin. Use clockwise radians."""
     cosine, sine = math.cos(angle), math.sin(angle)
     return (p[0] * cosine - p[1] * sine, p[0] * sine + p[1] * cosine)
+
+
+def ellipse_points(center: Point, radii: Point, angle: float = 0., *, samples: int = 44) -> list[Point]:
+    """Sample the perimeter in clockwise order from the local right edge."""
+    rx, ry = radii
+    angles = (math.tau * i / samples for i in range(samples))
+    return [add(center, rotate_point((rx * math.cos(t), ry * math.sin(t)), angle)) for t in angles]
 
 
 def lerp_tuple(a: Sequence[float], b: Sequence[float], t: float) -> tuple[float, ...]:

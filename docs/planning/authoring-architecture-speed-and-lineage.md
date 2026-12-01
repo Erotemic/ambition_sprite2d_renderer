@@ -17,7 +17,7 @@ interfaces below are descriptive, not new APIs to create on sight.
 
 | Area | Current evidence | Remaining work |
 |---|---|---|
-| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Heavy Robot, the Runge-Kutta Duo, the Vikings, and both Sanic looks share the planar joint solve. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Hedge Fund and Naga share cubic path sampling for strokes. Both Gallus looks, the Supreme Leader and Command Uplink share an outlined pen. Anchoring Bias, Motor Neuron, and Brainstorm share a contour pen, a spline sampler, and scalar math. Card Shark and Loan Shark share shark anatomy. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. Hermit Crab, Mantis Shrimp, Kappa, and the round cast share its spatial form. | Review drawing helpers by stroke geometry and alpha composition. |
+| Geometry, timing and drawing | Robot, Goblin and Toon share the side-view knee solver. Heavy Robot, the Runge-Kutta Duo, the Vikings, and both Sanic looks share the planar joint solve. Magic, Clockwork, Replicator, Free Radical, Hedge Fund and Moving Goalposts use shared canvas and motion primitives. Loan Shark, Halo and Horns, and Sunk Cost use the shared canvas and scalar keys. Both shark looks share anatomy and cubic paths. Hedge Fund and Naga share cubic stroke sampling. Both Gallus looks, the Supreme Leader and Command Uplink share an outlined pen. Anchoring Bias, Motor Neuron, and Brainstorm share the contour pen, spline sampler, and scalar math. Stereotyping uses the contour pen and shared gait. Wildlife shares a scaled frame painter. The stage and historical cast use the shared two-bone solver. Hermit Crab, Mantis Shrimp, Kappa, and the round cast share its spatial form. | Review drawing helpers by stroke geometry and alpha composition. |
 | Parts and attachments | `PartPlacement` places a child in its parent's frame. Card Shark, Lampy Rider, Cactus Cat, Snake Eyes, Sea Serpent, Siren, Hermit Crab, and the Train Robber train and robot record their graphs from paint. Roo records his full graph from paint. The other pirate crew and the Kernel Guide record their arm and held-part links. Fia also publishes an attachment graph. Named scene draws keep bindings through ground alignment and collapse. Equine flames get their parents from the painted anatomy. | Preserve Naga's rigid torso merge if its paint links become publication links. Check floor contact where leg interpolation changes. |
 | Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. The editor and sprite rigs share scalar key evaluation. Robot v3, Roo, and the Polygon authoring tools share pose-key sampling. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Sea Serpent and Siren share a limb painter and can sample flame and tail motion separately from the body. Fia and Paul Diracula use the same lagged rotation response. Roo uses parent-relative placement for his authored coat sway. Card Shark and Loan Shark share head, hand and tail drawing. Wildlife, the crawler, the bandits and the rig builders share the stance and swing sampler. The round cast shares the evaluated limb poses with its equipment. | Check other authored actions when equipment attachment and body motion need separate sampling. |
 | Direct preview | Registered still requests use the same path as the default portrait and maintained review. Fia and the 285 current townsfolk recipes need one rig view for a cold idle still. Alice v2 prepares only the clip views named by the portrait poses. Studio uses the family sheet recipe for exact Fia and Alice poses. Both Sanic looks skip the gameplay body and attack measurements for a still. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Check other named products when a profile finds unused views or another full preparation step. |
@@ -378,6 +378,15 @@ shapes and circular glows. This restores registry discovery after the
 removal of the Supreme Leader's private pen. All 45 frames match the
 version that used that pen. The bundle passes deep verification and
 reuse.
+
+**Canvas and cubic paths, 2026-12-01.** Loan Shark, Halo and Horns,
+and Sunk Cost use the same round caps. The canvas can transform the
+points and keep their stroke widths. The shark family, Halo and
+Horns, and Sunk Cost sample cubic paths with their original Bernstein
+basis. Stereotyping uses the contour pen and the shared gait. All 679
+frames, 108 publication files, and 228 tween samples match. The five
+bundles pass deep verification and reuse. All 64 maintained stills
+and their references match.
 
 ### 2.2 Local artwork and stable attachment frames
 
@@ -964,9 +973,8 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    in two families when it agrees. Compare the emitted frames or products.
    Exit when the duplicate is gone or the reason for each behavior is
    recorded. Use published effects to check the stroke and layer
-   semantics of each local painter. Check the reported scalar easing
-   in the shark, halo, and Sunk Cost painters. Use one function where
-   clamp and interpolation behavior agree.
+   semantics of each local painter. Check the remaining linear
+   interpolation and point addition groups in the report.
 2. **Pose, hierarchy and keyed channels.** The pirate painter, Card
    Shark and Lampy Rider now use the same rigid attachment frame.
    Roo and Cactus Cat use it for their tail sections. Fia's waist panels
@@ -979,7 +987,9 @@ families usable throughout; avoid a flag-day conversion of the entire roster.
    sampled tail shapes and has no tween rows. Preserve its existing
    torso and armor merge and frame replay before publishing its full
    graph. A graph that protects all of its tracks adds two draws per
-   frame and changes the replay.
+   frame and changes the replay. Check how Loan Shark's grip and
+   Sunk Cost's chain use the carried item's frame. Check the default
+   grip and prop placement before changing their timing.
 3. **Family reuse and lineage.** Compare a maintained older look with a
    current look before changing their construction. Where a family
    definition can serve both, keep each look's own proportions and paint.

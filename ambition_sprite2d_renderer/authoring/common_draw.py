@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from ..core.curves import bezier_path, catmull_rom_path
 from ..core.draw import blending_draw, downsample, overlay_draw, poly_scaled, rgba
-from .rig import add, clamp, lerp, lerp_tuple, mul, norm, perp, rotate_point, sub, unit, vec
+from .rig import add, clamp, ellipse_points, lerp, lerp_tuple, mul, norm, perp, rotate_point, sub, unit, vec
 
 Point = Tuple[float, float]
 Color = Tuple[int, int, int, int]
@@ -16,19 +16,29 @@ DEFAULT_VECTOR_INK = "#29303a"
 
 
 class Canvas:
-    """Paint a local raster in logical pixels at a fixed supersample scale."""
+    """Paint a local raster at a fixed supersample scale.
 
-    def __init__(self, size, super_scale=3, *, oval_samples=44):
+    Apply the optional transform to points before scaling. Stroke widths
+    use the logical units of the canvas.
+    """
+
+    def __init__(self, size, super_scale=3, *, oval_samples=44, transform=None):
         self.size = size
         self.s = super_scale
         self.oval_samples = oval_samples
+        self.transform = transform
         self.image = Image.new("RGBA", tuple(v * self.s for v in size))
         self.d = ImageDraw.Draw(self.image)  # raw-draw-ok: paint the local source raster.
+
+    def _pixels(self, points):
+        if self.transform is not None:
+            points = map(self.transform, points)
+        return poly_scaled(points, self.s)
 
     def line(self, p, c=DEFAULT_VECTOR_INK, w=1.5, closed=False):
         if len(p) < 2:
             return
-        points = poly_scaled(p, self.s)
+        points = self._pixels(p)
         if closed:
             points.append(points[0])
         self.d.line(points, fill=c, width=max(1, round(w * self.s)), joint="curve")
@@ -38,13 +48,12 @@ class Canvas:
                 self.d.ellipse((x - radius, y - radius, x + radius, y + radius), fill=c)
 
     def poly(self, p, c, edge=DEFAULT_VECTOR_INK, w=1.8):
-        self.d.polygon(poly_scaled(p, self.s), fill=c)
+        self.d.polygon(self._pixels(p), fill=c)
         if edge:
             self.line(p, edge, w, True)
 
     def oval(self, c, rx, ry, fill, edge=DEFAULT_VECTOR_INK, w=1.5, angle=0):
-        angles = (math.tau * i / self.oval_samples for i in range(self.oval_samples))
-        points = [add(c, rotate_point((rx * math.cos(t), ry * math.sin(t)), angle)) for t in angles]
+        points = ellipse_points(c, (rx, ry), angle, samples=self.oval_samples)
         self.poly(points, fill, edge, w)
 
     def disk(self, c, r, fill, edge=DEFAULT_VECTOR_INK, w=1.5):
@@ -96,7 +105,9 @@ class Canvas:
         for k in range(3):
             self.disk(add(c, vec(r * .43, ang + 120 * k)), r * .11, hub, None)
 
-    def finish(self):
+    def finish(self, *, opacity=1.0):
+        if opacity < 1.0:
+            self.image.putalpha(self.image.getchannel("A").point(lambda alpha: round(alpha * opacity)))
         return downsample(self.image, self.size)
 
 

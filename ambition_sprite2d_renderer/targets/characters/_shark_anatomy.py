@@ -6,6 +6,7 @@ and animation remain the responsibility of each character.
 from __future__ import annotations
 
 from ...authoring.rig import add, mul, rotate_point as rot, sub
+from ...core.curves import bezier_path
 
 INK = '#202539'
 
@@ -23,18 +24,9 @@ SHIRT = '#f2e7d1'
 
 MOUTH = '#4c2939'
 
-def bez(points, n=15):
-    """Piecewise cubic Bezier path, in frame pixels."""
-    assert (len(points)-1) % 3 == 0
-    out = [points[0]]
-    for j in range(0, len(points)-1, 3):
-        a,b,c,d = points[j:j+4]
-        for k in range(1, n+1):
-            t = k/n
-            q = 1-t
-            out.append(tuple(q**3*a[i]+3*q*q*t*b[i]+3*q*t*t*c[i]+t**3*d[i]
-                             for i in (0, 1)))
-    return out
+def bez(points):
+    """Sample a curve at the shark family's authored resolution."""
+    return bezier_path(points, samples=15, bernstein=True)
 
 def B(q, x,y):
     return add(q.hip,rot((x,y),q.lean))

@@ -14,7 +14,12 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from ...authoring.common_draw import Canvas
+from ...authoring.rig import (
+    add, clamp, ellipse_points, frame_phase, lerp, mul,
+    rotate_point as rot, smooth_track as track, smoothstep as smooth, sub,
+)
+from ...core.curves import bezier_path
 
 TARGET_NAME = "sunk_cost_fallacy"
 FRAME_SIZE = (376, 278)
@@ -71,89 +76,21 @@ GLASS = "#213b54"
 GLASS_L = "#8be3df"
 
 
-def clamp(t):
-    return max(0.0, min(1.0, t))
-
-
-def smooth(t):
-    t = clamp(t)
-    return t*t*(3-2*t)
-
-
-def lerp(a,b,t):
-    return a + (b-a)*t
-
-
-def track(t, keys):
-    for (a,x),(b,y) in zip(keys, keys[1:]):
-        if t <= b:
-            return lerp(x,y,smooth((t-a)/(b-a)))
-    return keys[-1][1]
-
-
-def add(a,b):
-    return (a[0]+b[0],a[1]+b[1])
-
-
-def sub(a,b):
-    return (a[0]-b[0],a[1]-b[1])
-
-
-def mul(a,k):
-    return (a[0]*k,a[1]*k)
-
-
-def rot(p, angle):
-    a=math.radians(angle); c,s=math.cos(a),math.sin(a)
-    return (c*p[0]-s*p[1],s*p[0]+c*p[1])
-
-
-def bez(p, n=20):
-    result=[p[0]]
-    for j in range(0,len(p)-1,3):
-        a,b,c,d=p[j:j+4]
-        for i in range(1,n+1):
-            t=i/n; q=1-t
-            result.append(tuple(q**3*a[k]+3*q*q*t*b[k]+3*q*t*t*c[k]+t**3*d[k] for k in (0,1)))
-    return result
-
-
 def ellipse(x,y,rx,ry,angle=0,n=56):
-    return [add((x,y),rot((rx*math.cos(t),ry*math.sin(t)),angle))
-            for t in (math.tau*i/n for i in range(n))]
+    return ellipse_points((x, y), (rx, ry), angle, samples=n)
 
 
-class Draw:
-    """Supersampled outlined vector shapes in authored frame coordinates."""
+class Draw(Canvas):
     def __init__(self):
-        self.im=Image.new('RGBA',tuple(v*SUPER for v in FRAME_SIZE))
-        self.d=ImageDraw.Draw(self.im)
+        super().__init__(FRAME_SIZE, SUPER, oval_samples=56, transform=lambda point: add(point, (0, TOP_PAD)))
 
-    def line(self,p,c=INK,w=1.6,closed=False):
-        q=[(x*SUPER,(y+TOP_PAD)*SUPER) for x,y in p]
-        if closed: q.append(q[0])
-        self.d.line(q,fill=c,width=max(1,round(w*SUPER)),joint='curve')
-        if not closed:
-            r=w*SUPER/2
-            for x,y in (q[0],q[-1]):
-                self.d.ellipse((x-r,y-r,x+r,y+r),fill=c)
-
-    def poly(self,p,c,edge=INK,w=2):
-        self.d.polygon([(x*SUPER,(y+TOP_PAD)*SUPER) for x,y in p],fill=c)
-        if edge: self.line(p,edge,w,True)
-
-    def shape(self,p,c,edge=INK,w=2): self.poly(bez(p),c,edge,w)
-    def curve(self,p,c=INK,w=1.5): self.line(bez(p),c,w)
+    def shape(self,p,c,edge=INK,w=2): self.poly(bezier_path(p, samples=20, bernstein=True),c,edge,w)
+    def curve(self,p,c=INK,w=1.5): self.line(bezier_path(p, samples=20, bernstein=True),c,w)
     def oval(self,x,y,rx,ry,c,edge=INK,w=1.5,angle=0):
-        self.poly(ellipse(x,y,rx,ry,angle),c,edge,w)
+        super().oval((x, y), rx, ry, c, edge, w, angle)
 
     def tube(self,p,c,w):
         self.line(p,INK,w+3); self.line(p,c,w)
-
-    def finish(self,fade):
-        if fade<1:
-            self.im.putalpha(self.im.getchannel('A').point(lambda a:round(a*fade)))
-        return self.im.resize(FRAME_SIZE,Image.Resampling.LANCZOS)
 
 
 @dataclass(frozen=True)
@@ -173,7 +110,7 @@ class Pose:
 
 
 def pose(anim,i,n):
-    t=i/(n if anim in LOOPS else max(1,n-1)); p=math.tau*t
+    t=frame_phase(i, n, anim in LOOPS); p=math.tau*t
     hip=(CENTER,181+1.3*math.sin(p)); lean=9.; stride=0.; lift=0.
     grip=(149.,160.+1.4*math.sin(p)); chest=(81.,185.); ca=-2.
     effort=.14; blink=max(0.,math.cos(p-4.8))**36; fall=0.; fade=1.
@@ -252,7 +189,7 @@ def boot(d, x,y, angle,far):
     def P(p): return add((x,y),rot(p,angle))
     col=IRON_D if far else IRON
     d.shape([P(q) for q in [(-12,1),(-15,-5),(-12,-17),(-8,-20),(0,-21),(6,-20),(8,-11),(18,-10),(22,-6),(22,0),(17,2),(-7,3),(-12,1)]],col)
-    d.poly([P(q) for q in [(-12,-1),(22,-1),(21,3),(-13,3)]],INK)
+    d.poly([P(q) for q in [(-12,-1),(22,-1),(21,3),(-13,3)]],INK,INK,2)
     d.poly([P(q) for q in [(-11,-14),(7,-14),(8,-8),(-11,-8)]],BRASS_D,INK,1.4)
     d.line([P((-8,-12)),P((5,-12))],BRASS_L,1.4)
     d.line([P((12,-7)),P((18,-6))],IRON_L,1.7)
@@ -442,7 +379,7 @@ def _render_frame(anim,i,n):
         # Glove covers the first chain link even when it is drawn in front.
         d.oval(*q.grip,7.6,6.7,IRON,INK,1.5)
         d.line([add(q.grip,(-4,-3)),add(q.grip,(3,-3))],IRON_L,1.5)
-    return d.finish(q.fade)
+    return d.finish(opacity=q.fade)
 
 
 def _body_metrics(fw,fh):

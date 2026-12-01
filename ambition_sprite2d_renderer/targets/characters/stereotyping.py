@@ -13,10 +13,16 @@ from dataclasses import dataclass, replace
 import math
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageFilter
 
+from ...authoring.common_draw import ContourPen
+from ...authoring.rig import (
+    add, clamp, frame_phase, lerp as mix, lerp_tuple as lerp, mul, perp,
+    rotate_radians as rotate, smoothstep as smooth, sub, unit,
+)
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
+from ...authoring.surface_gait import Gait
 from ...core.draw import resize_transparent_sprite
 from ...core.measure import body_metrics_for_box
 
@@ -32,6 +38,8 @@ ROWS = [
     ('hit', 7, 65), ('death', 14, 85),
 ]
 LOOPS = {'idle', 'walk', 'dash', 'windup'}
+WALK_GAIT = Gait(34, .58, 12, swing="smoothstep_sine")
+DASH_GAIT = Gait(48, .58, 19, swing="smoothstep_sine")
 ACTOR_METADATA = {
     'actor': {'character_id': TARGET_NAME, 'display_name': 'Stereotyping'},
     'body': {'body_plan': 'Biped', 'body_kind': 'Standard', 'mass_class': 'Medium',
@@ -72,48 +80,6 @@ PAPER_D = '#cbb88b'
 PRINT = '#51423d'
 
 
-def clamp(v):
-    return max(0.0, min(1.0, v))
-
-
-def smooth(v):
-    v = clamp(v)
-    return v*v*(3-2*v)
-
-
-def mix(a, b, t):
-    return a+(b-a)*t
-
-
-def lerp(a, b, t):
-    return (mix(a[0], b[0], t), mix(a[1], b[1], t))
-
-
-def add(a, b):
-    return (a[0]+b[0], a[1]+b[1])
-
-
-def sub(a, b):
-    return (a[0]-b[0], a[1]-b[1])
-
-
-def mul(a, s):
-    return (a[0]*s, a[1]*s)
-
-
-def unit(a):
-    return mul(a, 1/max(.0001, math.hypot(*a)))
-
-
-def perp(a):
-    return (-a[1], a[0])
-
-
-def rotate(a, angle):
-    c, s = math.cos(angle), math.sin(angle)
-    return (a[0]*c-a[1]*s, a[0]*s+a[1]*c)
-
-
 def alpha(rgb, amount):
     return (*rgb[:3], round(255*clamp(amount)))
 
@@ -123,22 +89,9 @@ def octagon(x0, y0, x1, y1, bevel=3):
             (x1-bevel,y1),(x0+bevel,y1),(x0,y1-bevel),(x0,y0+bevel)]
 
 
-class Pen:
-    """Logical pixels, optional rigid local coordinate frame, opaque shapes."""
-    def __init__(self, image, transform=lambda p:p):
-        self.image, self.d, self.transform = image, ImageDraw.Draw(image), transform
-
-    def pts(self, points):
-        return [(round(x*SUPER),round(y*SUPER)) for x,y in map(self.transform,points)]
-
-    def poly(self, points, fill, outline=None, width=1.6):
-        pts = self.pts(points)
-        self.d.polygon(pts, fill=fill)
-        if outline:
-            self.d.line(pts+[pts[0]], fill=outline, width=max(1,round(width*SUPER)), joint='curve')
-
-    def line(self, points, fill, width=1):
-        self.d.line(self.pts(points), fill=fill, width=max(1,round(width*SUPER)), joint='curve')
+class Pen(ContourPen):
+    def __init__(self, image, transform=None):
+        super().__init__(image, SUPER, transform, replace_alpha=True)
 
     def rect(self, box, fill, outline=None, width=1.3, bevel=0):
         x0,y0,x1,y1=box
@@ -209,26 +162,15 @@ class Pose:
     fade: float = 1
 
 
-def gait(t, stride, lift):
-    # Each foot has a stance interval and a raised swing interval.
-    def foot(u):
-        u %= 1
-        if u < .58:
-            return mix(stride,-stride,u/.58),0
-        q=(u-.58)/.42
-        return mix(-stride,stride,smooth(q)),lift*math.sin(math.pi*q)
-    a,b=foot(t),foot(t+.5)
-    return a,b
-
-
 def pose_for(anim,i,n):
-    t=i/(n if anim in LOOPS else max(1,n-1)); ph=math.tau*t
+    t=frame_phase(i, n, anim in LOOPS); ph=math.tau*t
     base=Pose(phase=ph,reel=ph)
     if anim=='idle':
         return replace(base,drop=1.2*math.sin(ph),tilt=.8*math.sin(ph),meter=.22+.08*math.sin(2*ph),
                        typing=.20,antenna=1.8*math.sin(ph))
     if anim in ('walk','dash'):
-        dash=anim=='dash'; (a,al),(b,bl)=gait(t,24 if dash else 17,19 if dash else 12)
+        dash=anim=='dash'; gait=DASH_GAIT if dash else WALK_GAIT
+        a,al=gait.foot_offset(t); b,bl=gait.foot_offset(t,.5)
         return replace(base,shift=6 if dash else 1,drop=-2.8*math.cos(2*ph),tilt=(8 if dash else 2)+2*math.sin(ph),
                        back=-43+a,front=42+b,back_lift=al,front_lift=bl,typing=.22,meter=.62 if dash else .4,
                        reel=2*ph,antenna=3*math.sin(ph-.6))
@@ -264,7 +206,7 @@ def transform_for(pose):
 
 
 def beam(p,a,b,w,face,edge=STEEL_D):
-    q=perp(unit(sub(b,a)))
+    q=perp(unit(sub(b,a), min_length=1e-4))
     shape=[add(a,mul(q,-w*.5)),add(b,mul(q,-w*.5)),add(b,mul(q,w*.5)),add(a,mul(q,w*.5))]
     p.poly(shape,face,INK,2)
     p.line([lerp(shape[0],shape[3],.16),lerp(shape[1],shape[2],.16)],LIT,1.25)
@@ -280,7 +222,7 @@ def draw_leg(p,hip,ankle,near,collapse):
     p.oval(hip,10,10,DARK,INK,2);p.oval(hip,5,5,metal,INK,1)
     beam(p,knee,ankle,14,STEEL_D if near else DARK)
     # telescoping shock, with piston rod and rubber bellows
-    q=perp(unit(sub(ankle,knee))); a=add(knee,mul(q,7)); b=add(ankle,mul(q,7)); m=lerp(a,b,.6)
+    q=perp(unit(sub(ankle,knee), min_length=1e-4)); a=add(knee,mul(q,7)); b=add(ankle,mul(q,7)); m=lerp(a,b,.6)
     beam(p,a,m,7,DARK);beam(p,m,b,4,SILVER)
     for z in (.2,.34,.48):
         c=lerp(a,m,z/.6);p.line([add(c,mul(q,-4)),add(c,mul(q,4))],INK,1.2)
@@ -476,7 +418,7 @@ def hand_target(side,pose,hands):
 
 def draw_hand(p,hand,finger,side):
     # Finger bones end at the actual active key rather than hovering nearby.
-    v=unit(sub(finger,hand)); q=perp(v)
+    v=unit(sub(finger,hand), min_length=1e-4); q=perp(v)
     p.oval(hand,6.4,4.8,STEEL,INK,1.5)
     for j in range(3):
         start=add(hand,mul(q,(j-1)*3.2));end=add(finger,mul(q,(j-1)*3.0))
