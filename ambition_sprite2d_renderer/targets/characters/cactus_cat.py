@@ -75,10 +75,10 @@ def areole(c,x,y,angle=0):
     c.disk((x,y),1.25,SPINE_D,None)
 
 
-def body(c,at,angle,view):
+def body(c,view):
     # Side silhouette is a cat's arched back, chest, and tucked waist rather
     # than an oval cactus with stick legs. Rib grooves follow that silhouette.
-    with c.part('torso',key=('torso',view),at=at,degrees=angle):
+    with c.part('torso',key=('torso',view)):
         if view=='front':
             curve(c,[(0,-28),(-22,-30),(-36,-13),(-34,4),(-34,24),(-17,33),(0,33),
                      (17,33),(34,24),(34,4),(36,-13),(22,-30),(0,-28)],GREEN,INK,2.2)
@@ -144,10 +144,10 @@ def leg(c,name,root,goal,fore,near,pitch=0.):
         c.line([(-5,-2),(3,-2),(8,-1)],LIGHT if near else GREEN,1.4)
 
 
-def tail_piece(c,name,at,angle,length,width,terminal=False):
+def tail_piece(c,name,length,width,terminal=False):
     # Local positive x follows the cactus branch. The overlapping rounded
     # joints are hidden by the next proximal piece, like the ribs on a pad.
-    with c.part(name,key=('tail',name,length,width),at=at,degrees=angle):
+    with c.part(name,key=('tail',name,length,width)):
         w=width; r=w*.77
         curve(c,[(0,-w),(-w,-w),(-w,w), (0,w),
                  (length*.4,w),(length*.8,r),(length,r),
@@ -162,14 +162,18 @@ def tail_piece(c,name,at,angle,length,width,terminal=False):
         if terminal:thorn(c,length+r*.70,0,90,7)
 
 
-def tail(c,root,angles):
-    # The two branches near the tip echo the shape of a saguaro. Their
-    # attachment remains the same local point in every motion and view.
-    a,b,d=angles; j1=add(root,rot((30,0),a)); j2=add(j1,rot((26,0),b))
-    tail_piece(c,'tail_branch',add(j2,rot((7,0),d)),d-64,17,5.8,True)
-    tail_piece(c,'tail_tip',j2,d,24,7.0,True)
-    tail_piece(c,'tail_middle',j1,b,26,8.5)
-    tail_piece(c,'tail_base',root,a,30,10.)
+def tail(c, socket, angles):
+    base, middle, tip = angles
+    base_length, middle_length = 30, 26
+    c.attach('tail_base', 'torso', offset=socket, degrees=base)
+    c.attach('tail_middle', 'tail_base', offset=(base_length, 0), degrees=middle - base)
+    c.attach('tail_tip', 'tail_middle', offset=(middle_length, 0), degrees=tip - middle)
+    c.attach('tail_branch', 'tail_tip', offset=(7, 0), degrees=-64)
+
+    tail_piece(c, 'tail_branch', 17, 5.8, True)
+    tail_piece(c, 'tail_tip', 24, 7.0, True)
+    tail_piece(c, 'tail_middle', middle_length, 8.5)
+    tail_piece(c, 'tail_base', base_length, 10.)
 
 
 def ears(c,name,at,angle,far=False):
@@ -239,7 +243,8 @@ def head(c,at,angle,view,blink=False,snarl=False):
             c.line([(18,15),(30,19),(35,19)],SPINE_D,1.1)
 
 
-def render_pose(anim,i,n,view='side'):
+def render_pose(anim,i,n,view='side', *, tail_phase=None):
+    """Draw a body sample with an optional independent tail cycle phase."""
     t=phase(i,n,anim in LOOPS); w=math.tau*t
     walk=anim in ('walk','run'); speed=1. if anim=='walk' else 1.6 if anim=='run' else 0.
     wind=track(t,[(0,0),(.55,1),(1,1)]) if anim=='windup' else 0.
@@ -255,6 +260,7 @@ def render_pose(anim,i,n,view='side'):
     y=151+9*wind-29*leap+26*dead-2*speed*abs(math.sin(w))+.7*math.sin(w)*(1-dead)
     tilt=6*wind-10*leap+5*dead+3*hurt
     c=PartScene(sys.modules[__name__],subpixel=True)
+    c.bind('torso', (x, y), degrees=tilt)
     # Near and far limbs have stable identities. A front view projects the
     # shoulder and hip pairs separately rather than squeezing the side art.
     if view=='front':
@@ -270,8 +276,9 @@ def render_pose(anim,i,n,view='side'):
         foot_x={'far_hind':-38,'near_hind':-31,'far_fore':39,'near_fore':35}
         headpos=(47,-22); tailroot=(-47,-12); angles=(-158,-112,-65)
     def B(p):return add((x,y),rot(p,tilt))
-    twitch=(4+7*wind+5*speed)*math.sin(w)
-    tail(c,B(tailroot),tuple(a+tilt+twitch*(k+1)/3-dead*(20+18*k) for k,a in enumerate(angles)))
+    tail_angle = w if tail_phase is None else math.tau * tail_phase
+    twitch=(4+7*wind+5*speed)*math.sin(tail_angle)
+    tail(c, tailroot, tuple(a+twitch*(k+1)/3-dead*(20+18*k) for k,a in enumerate(angles)))
     def draw_leg(name):
         fore=name.endswith('fore');near=name.startswith('near'); root=B(roots[name])
         p=GALLOP_PHASES if anim=='run' else WALK_PHASES
@@ -285,7 +292,7 @@ def render_pose(anim,i,n,view='side'):
         goal=(x+fx,GROUND-7-lift-(0 if near else 5))
         leg(c,name,root,goal,fore,near,pitch)
     draw_leg('far_hind');draw_leg('far_fore')
-    body(c,(x,y),tilt,view)
+    body(c,view)
     draw_leg('near_hind');draw_leg('near_fore')
     h=B((headpos[0]+7*reach,headpos[1]+8*wind-6*notice+13*dead))
     head(c,h,tilt-8*notice+7*wind+15*reach+16*dead,view,
@@ -304,8 +311,7 @@ def render_frame(row,i,n):
     return rigdoc.mirrored_canvas(im) if mirrored else im
 
 
-TRACK_PARENTS={'tail_base':'torso','tail_middle':'tail_base','tail_tip':'tail_middle',
-               'tail_branch':'tail_tip','head':'torso','near_ear':'head','far_ear':'head'}
+TRACK_PARENTS={'head':'torso','near_ear':'head','far_ear':'head'}
 for name in ('far_hind','far_fore','near_hind','near_fore'):
     TRACK_PARENTS[name+'_upper']='torso'
     TRACK_PARENTS[name+'_lower']=name+'_upper'

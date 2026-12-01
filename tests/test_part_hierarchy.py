@@ -7,7 +7,7 @@ from PIL import Image
 import pytest
 
 from ambition_sprite2d_renderer.authoring.part_flipbook import (
-    PartDraw, PartFlipbook, PartRaster, TWEEN_LINEAR, build_rig_flipbook, tween_draws,
+    PartDraw, PartFlipbook, PartRaster, TWEEN_LINEAR, build_rig_flipbook, recorded_paint, tween_draws,
     _merge_rigid_neighbours, _share_transformed_parts,
 )
 from ambition_sprite2d_renderer.authoring.part_hierarchy import blend_draws, validate_hierarchy
@@ -100,3 +100,23 @@ def test_atlas_optimization_preserves_joint_identity_and_basis():
     changed = _share_transformed_parts(f)
     assert changed.clips['idle'][1][1][2].at == f.clips['idle'][1][1][2].at
     assert changed.clips['idle'][1][1][2].rotation == f.clips['idle'][1][1][2].rotation
+
+
+def test_cactus_tail_phase_changes_tail_without_moving_body():
+    from ambition_sprite2d_renderer.targets.characters import cactus_cat
+
+    def recorded_pose(tail_phase):
+        with recorded_paint(paint=False) as record:
+            image = cactus_cat.render_pose('walk', 2, 12, tail_phase=tail_phase)
+        return {part.name: (part.world, part.degrees, part.parent) for part in record.ops_for(image)}
+
+    first = recorded_pose(.75)
+    second = recorded_pose(.25)
+    assert recorded_pose(.75) == first
+    assert first.keys() == second.keys()
+    assert [name for name in first if name.startswith('tail_')] == [
+        'tail_branch', 'tail_tip', 'tail_middle', 'tail_base',
+    ]
+    assert first['tail_base'][0] == second['tail_base'][0]
+    assert first['tail_branch'][0] != second['tail_branch'][0]
+    assert all(first[name] == second[name] for name in first if not name.startswith('tail_'))

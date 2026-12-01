@@ -18,7 +18,7 @@ a cubic sweep and squared sine lift.
 Use `core.curves.bezier` for cubic samples. Use `authoring.common_draw`
 for `Canvas`, `draw_curve`, and `draw_star`. Keep materials, local
 shapes, and the values of keyed channels in the character or family.
-Set `Canvas.oval_samples` when the art needs a specific oval resolution.
+Pass `oval_samples` to `Canvas` when the art needs a specific oval resolution.
 For a tube with side strokes, pass each stroke's offset and width to
 `Canvas.tube`.
 Cheaper still rendering uses the same art and poses as publication.
@@ -117,6 +117,10 @@ an evaluated joint. Use its `attach` method for each child. Open a
 local paint scope with `with placement.scope(draw)`. Read the same
 position and angle for placement checks such as the floor support
 calculation.
+
+Cactus Cat binds its tail to the torso. Each section supplies the socket
+for the next section. `render_pose` accepts a `tail_phase` in cycles to
+sample the tail swing at a separate time from the body.
 
 Before adding an operation, check these shared modules and the character's
 family. To review duplicate helper definitions, run
