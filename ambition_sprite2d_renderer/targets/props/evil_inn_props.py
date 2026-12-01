@@ -50,21 +50,45 @@ def inn_front(c, k):
     c.tone(house * (c.noise("inn_plaster", 6, 4, 2) - 0.5), 0.25)
     c.put(c.mask(lambda p: (p.line([(24, g), (30, g - 140)], 8), p.line([(268, g), (272, g - 150)], 8), p.line([(28, g - 72), (270, g - 76)], 6),
                             p.line([(30, g - 140), (150, g - 72)], 5), p.line([(150, g - 72), (272, g - 150)], 5))), TIMBER)
-    c.put(c.mask(lambda p: p.poly([(6, g - 132), (150, g - 226), (294, g - 140), (272, g - 150), (30, g - 140)])), NEAR_BLACK)
-    c.put(c.mask(lambda p: [p.line([(x, g - 132 - (x - 6) * 0.65 if x < 150 else g - 226 + (x - 150) * 0.6), (x + 4, g - 128)], 1.2) for x in range(14, 290, 10)]), (60, 40, 40))
-    # The chimney it leans on, smoke.
-    c.put(c.mask(lambda p: p.poly([(230, g - 150), (256, g - 150), (262, g - 240), (238, g - 244)])), (70, 56, 52))
+    # The roof is a crooked shingled gable, not vertical strokes extending
+    # through the eaves. Its shape stays within the existing frame.
+    roof = c.mask(lambda p: p.poly([(6, g - 132), (150, g - 226), (294, g - 140), (272, g - 150), (30, g - 140)]))
+    c.put(roof, (53, 35, 37))
+    rows = np.floor((c.y - (g - 226)) / 12)
+    u = (c.x + (rows % 2) * 9) / 18
+    c.tone(roof * ((np.sin(np.floor(u) * 8.73 + rows * 12.31) + 1) / 2 - 0.5), 0.22)
+    c.put(roof * c.mask(lambda p: [p.line([(8, y), (294, y)], 1.5) for y in range(g - 220, g - 130, 12)]), NEAR_BLACK)
+    c.put(roof * ((u - np.floor(u)) < 0.075), (27, 21, 25), 0.8)
+    c.put(c.mask(lambda p: p.line([(7, g - 132), (150, g - 226), (293, g - 140)], 5)), TIMBER_LIGHT)
+    c.put(c.mask(lambda p: p.line([(10, g - 131), (150, g - 222), (291, g - 139)], 2)), TIMBER)
+    c.put(c.mask(lambda p: p.line([(24, g - 139), (150, g - 145), (274, g - 148)], 6)), TIMBER)
+    # Brick chimney, its corbelled cap and flashing.
+    chimney = c.mask(lambda p: p.poly([(230, g - 150), (256, g - 150), (262, g - 240), (238, g - 244)]))
+    c.put(chimney, (105, 71, 62))
+    cr = np.floor((c.y - (g - 244)) / 9)
+    cu = (c.x + (cr % 2) * 8) / 16
+    c.put(chimney * (((c.y - (g - 244)) % 9 < 1.2) | (cu - np.floor(cu) < .08)), (53, 39, 39))
+    c.put(chimney * ((cu - np.floor(cu)) > .12), (151, 103, 81), .12)
+    c.put(c.mask(lambda p: p.poly([(234, g - 244), (266, g - 240), (266, g - 233), (233, g - 237)])), (69, 49, 47))
+    c.put(c.mask(lambda p: p.line([(228, g - 151), (242, g - 158), (259, g - 150)], 4)), (54, 48, 46))
     c.put(c.mask(lambda p: p.line([(250, g - 250), (240, g - 280), (256, g - 310), (244, g - 340)], 10), blur=8), (150, 140, 150), 0.3)
     # Shutters lit from inside, the door's frame.
     for x0 in (50, 196):
+        c.put(c.mask(box(x0 - 3, g - 123, x0 + 43, g - 83)), TIMBER)
         win = c.mask(box(x0, g - 120, x0 + 40, g - 86))
         c.put(win, LAMP)
         c.light(c.mask(lambda p: p.ellipse(x0 + 20, g - 103, 50, 36), blur=14), LAMP, 0.35)
         c.put(c.mask(lambda p: (p.rect(x0 + 19, g - 120, x0 + 21, g - 86), p.rect(x0, g - 104, x0 + 40, g - 102))), TIMBER)
         c.put(c.mask(lambda p: (p.poly([(x0 - 14, g - 122), (x0, g - 120), (x0, g - 84), (x0 - 14, g - 82)]), p.poly([(x0 + 40, g - 120), (x0 + 54, g - 122), (x0 + 54, g - 82), (x0 + 40, g - 84)]))), (70, 30, 30))
+        c.put(c.mask(lambda p: [p.line([(x0 - 12, y), (x0 - 2, y + 1)], 1.5) for y in range(g - 116, g - 85, 5)] +
+                              [p.line([(x0 + 42, y + 1), (x0 + 52, y)], 1.5) for y in range(g - 116, g - 85, 5)]), (118, 57, 45))
+        c.put(c.mask(box(x0 - 4, g - 85, x0 + 44, g - 81)), TIMBER_LIGHT)
     c.put(c.mask(box(d0 - 8, g - 104, d1 + 8, g)), TIMBER)
     c.put(c.mask(box(d0, g - 96, d1, g)), (40, 26, 20))
     c.light(c.mask(box(d0 + 4, g - 92, d1 - 4, g - 2)), LAMP, 0.2)
+    # Recessed doorway; its jamb and threshold retain the door opening.
+    c.put(c.mask(lambda p: (p.rect(d0 - 7, g - 101, d0 - 4, g), p.rect(d1 + 3, g - 101, d1 + 6, g), p.rect(d0 - 8, g - 104, d1 + 8, g - 101))), TIMBER_LIGHT)
+    c.put(c.mask(box(d0 - 3, g - 4, d1 + 3, g)), (98, 77, 62))
     # The lantern on its bracket, hung askew: the warm light of the moor.
     c.put(c.mask(lambda p: (p.line([(272, g - 160), (316, g - 168)], 3), p.line([(272, g - 130), (300, g - 166)], 2))), TIMBER)
     lx, ly = 316, g - 150
@@ -73,14 +97,26 @@ def inn_front(c, k):
     c.put(lan, LAMP)
     c.light(c.mask(lambda p: p.ellipse(lx, ly, 90), blur=26), LAMP, 0.35)
     c.put(c.mask(lambda p: p.line([(lx - 12, ly - 12), (lx + 6, ly - 16), (lx + 10, ly + 8), (lx - 8, ly + 12), (lx - 12, ly - 12)], 1.6)), NEAR_BLACK)
+    c.put(c.mask(lambda p: (p.poly([(lx - 15, ly - 11), (lx - 5, ly - 22), (lx + 8, ly - 16), (lx + 10, ly - 13)]), p.poly([(lx - 9, ly + 12), (lx + 11, ly + 8), (lx + 10, ly + 12), (lx - 9, ly + 16)]))), (105, 72, 39))
+    c.put(c.mask(lambda p: (p.line([(lx - 3, ly - 14), (lx + 1, ly + 10)], 1.6), p.line([(lx - 10, ly - 1), (lx + 8, ly - 5)], 1.6))), (87, 62, 37))
     # The sign: a lantern, bent, on a board.
-    c.put(c.mask(lambda p: (p.line([(170, g - 150), (230, g - 150)], 3), p.rect(176, g - 150, 178, g - 136), p.rect(222, g - 150, 224, g - 136))), TIMBER)
-    c.put(c.mask(box(168, g - 136, 232, g - 104)), (90, 60, 40))
-    c.put(c.mask(lambda p: (p.line([(192, g - 128), (200, g - 122), (196, g - 110)], 2), p.poly([(196, g - 122), (210, g - 118), (206, g - 108), (194, g - 112)]))), LAMP)
-    # A water butt and a bench.
-    c.put(c.mask(lambda p: (p.rect(236, g - 40, 264, g), p.ellipse(250, g - 40, 14, 4))), WOOD_DARK)
-    c.put(c.mask(lambda p: [p.rect(236, y, 264, y + 2) for y in (g - 32, g - 12)]), (40, 40, 44))
-    c.put(c.mask(lambda p: (p.rect(40, g - 20, 104, g - 16), p.rect(44, g - 16, 48, g), p.rect(96, g - 16, 100, g))), WOOD)
+    # Place the sign above the doorway, between the shutters, rather than
+    # obscuring the right-hand window.
+    c.put(c.mask(lambda p: (p.line([(128, g - 150), (160, g - 150)], 3), p.line([(130, g - 150), (130, g - 136)], 2), p.line([(158, g - 150), (158, g - 136)], 2))), TIMBER)
+    c.put(c.mask(box(123, g - 138, 165, g - 108)), TIMBER)
+    c.put(c.mask(box(125, g - 136, 163, g - 110)), (137, 95, 55))
+    c.put(c.mask(box(128, g - 133, 160, g - 113)), (64, 39, 30))
+    c.put(c.mask(lambda p: (p.line([(138, g - 130), (143, g - 125), (140, g - 120)], 2), p.poly([(139, g - 125), (150, g - 128), (153, g - 118), (142, g - 115)]))), LAMP)
+    c.put(c.mask(lambda p: p.line([(145, g - 126), (148, g - 117)], 1.3)), TIMBER)
+    # A staved water butt, and a joined timber bench.
+    c.put(c.mask(lambda p: p.poly([(236, g - 38), (239, g - 5), (243, g), (257, g), (261, g - 5), (264, g - 38)])), WOOD)
+    c.put(c.mask(lambda p: p.ellipse(250, g - 38, 14, 4)), WOOD_DARK)
+    c.put(c.mask(lambda p: p.ellipse(250, g - 38, 11, 2.5)), (72, 97, 96))
+    c.put(c.mask(lambda p: [p.line([(x, g - 34), (250 + (x - 250) * .8, g - 4)], 1) for x in (241, 246, 254, 259)]), TIMBER)
+    c.put(c.mask(lambda p: [p.line([(237, y), (263, y)], 3) for y in (g - 29, g - 11)]), (62, 57, 54))
+    c.put(c.mask(lambda p: [p.ellipse(258, y, 1) for y in (g - 29, g - 11)]), (174, 143, 99))
+    c.put(c.mask(lambda p: (p.rect(40, g - 20, 104, g - 15), p.rect(44, g - 15, 50, g), p.rect(94, g - 15, 100, g), p.rect(50, g - 8, 94, g - 5))), WOOD_DARK)
+    c.put(c.mask(box(40, g - 20, 104, g - 18)), TIMBER_LIGHT)
     rim(c, house, 0.4)
 
 
@@ -105,11 +141,15 @@ def moor_chart(c):
 
 
 def wanted_posters(c):
+    from .math_town_interiors import letters
+
     for i, x in enumerate((616, 679, 742, 805)):
         y = 112 + (i % 2) * 8
         ink = (83, 69, 57)
         c.put(c.mask(box(x, y, x + 46, y + 60)), mix((225, 207, 164), (190, 164, 127), i * 0.11))
         c.put(c.mask(box(x + 6, y + 4, x + 40, y + 12)), (120, 40, 36))
+        letters(c, "WANTED", x + 23, y + 5, 5, (242, 215, 175), centre=True)
+        c.put(c.mask(lambda p: p.ellipse(x + 23, y + 2, 1.2)), (92, 73, 56))
         if i == 3:
             robot = (231, 234, 232)
             c.put(c.mask(lambda p: (p.ellipse(x + 23, y + 32, 12, 10), p.rect(x + 14, y + 40, x + 32, y + 54))), robot)
@@ -138,11 +178,33 @@ def inn_room(c, k):
     b.add(TIMBER, 1.0, box(16, g - 110, W - 16, g - 102))
     b.draw()
     panels(c, 16, g - 102, W - 16, g, WOOD_DARK, 12, "inn_wainscot")
-    # The fire, west of the bar.
+    # Framed timber and plaster; stay inside the wall and leave all signs
+    # and the secret map untouched.
+    b = Batch(c)
+    for x in range(16, W, 160):
+        b.add(TIMBER_LIGHT, 1, box(x + 1, CEILING + 20, x + 3, g - 110))
+        b.add(TIMBER, 1, lambda p, x=x: (p.poly([(x + 14, CEILING + 20), (x + 49, CEILING + 20), (x + 14, CEILING + 57)]), p.ellipse(x + 7, CEILING + 29, 2.6)))
+    b.add(TIMBER_LIGHT, 1, box(16, CEILING + 16, W - 16, CEILING + 20))
+    b.add(TIMBER_LIGHT, 1, box(16, g - 110, W - 16, g - 107))
+    b.draw()
+    # Wall-mounted iron lanterns above the map gallery and table.
+    for lx in (232, 910):
+        ly = 91
+        c.put(c.mask(box(lx - 24, ly - 23, lx - 18, ly + 10)), WOOD_DARK)
+        c.put(c.mask(lambda p: (p.line([(lx - 21, ly - 19), (lx, ly - 19), (lx, ly - 9)], 3), p.line([(lx - 21, ly - 19), (lx - 21, ly + 6)], 3), p.poly([(lx - 10, ly - 8), (lx, ly - 15), (lx + 10, ly - 8)]))), TIMBER)
+        c.put(c.mask(box(lx - 8, ly - 8, lx + 8, ly + 15)), LAMP)
+        c.put(c.mask(lambda p: (p.rect(lx - 10, ly + 15, lx + 10, ly + 18), p.line([(lx - 8, ly - 8), (lx - 8, ly + 15)], 2), p.line([(lx + 8, ly - 8), (lx + 8, ly + 15)], 2), p.line([(lx, ly - 8), (lx, ly + 15)], 2))), TIMBER)
+    # Fireplace chimney and masonry surround, west of the bar.
     fx = 330
-    c.put(c.mask(box(272, 326, 400, g)), (90, 80, 76))
+    ashlar(c, 290, CEILING + 20, 382, 320, (104, 87, 77), course=14, block=28, tag="inn_chimney")
+    ashlar(c, 272, 326, 400, g, (111, 94, 82), course=14, block=28, tag="inn_hearth")
     c.put(c.mask(lambda p: (p.rect(fx - 44, g - 90, fx + 44, g), p.ellipse(fx, g - 90, 44, 16))), (30, 20, 18))
-    c.put(c.mask(lambda p: [p.poly([(fx + dx - 10, g - 4), (fx + dx, g - 34 - abs(dx) * 0.2), (fx + dx + 10, g - 4)]) for dx in (-24, -6, 12, 28)]), (255, 150, 50))
+    c.put(c.mask(lambda p: p.arch(fx - 37, g - 96, fx + 37, g)), (37, 24, 22))
+    c.put(c.mask(lambda p: [p.line([(fx - 36, g - 11 + j * 3), (fx + 36, g - 4 - j * 3)], 7) for j in (0, 1)]), (96, 57, 32))
+    for dx, h in ((-25, 27), (-8, 44), (10, 36), (26, 25)):
+        c.put(c.mask(lambda p: p.poly([(fx + dx - 11, g - 6), (fx + dx - 13, g - 19), (fx + dx - 5, g - h * .72), (fx + dx + 1, g - h), (fx + dx + 6, g - h * .48), (fx + dx + 12, g - 15), (fx + dx + 9, g - 6)])), (230, 103, 34))
+        c.put(c.mask(lambda p: p.poly([(fx + dx - 6, g - 7), (fx + dx - 4, g - 16), (fx + dx + 1, g - h * .55), (fx + dx + 6, g - 7)])), (255, 208, 93))
+    c.put(c.mask(lambda p: [p.ellipse(fx + dx, g - 4, 3, 1.2) for dx in range(-30, 32, 8)]), (255, 152, 62))
     c.light(c.mask(lambda p: p.ellipse(fx, g - 30, 180, 90), blur=24), LAMP, 0.35)
     c.put(c.mask(box(272, 320, 400, 336)), (87, 73, 67))
     c.put(c.mask(box(272, 320, 400, 324)), (166, 144, 128))
@@ -162,14 +224,31 @@ def inn_room(c, k):
     panels(c, b0, g - 44, b1, g, WOOD, 6, "inn_bar")
     c.put(c.mask(box(b0, 400, b1, 413)), WOOD_DARK)
     c.put(c.mask(box(b0, 400, b1, 404)), (184, 133, 84))
-    for x in (b0 + 30, b0 + 80, b1 - 80):
-        m = c.mask(lambda p: p.ellipse(x, g - 140, 20, 16))
+    # A wall rack with actual cradle-supported casks, brass spigots and mugs.
+    for x in (b0 + 32, b0 + 90, b1 - 60):
+        y = g - 140
+        c.put(c.mask(lambda p: (p.poly([(x - 22, y + 19), (x - 12, y + 6), (x - 5, y + 19)]), p.poly([(x + 5, y + 19), (x + 12, y + 6), (x + 22, y + 19)]))), TIMBER)
+        c.put(c.mask(lambda p: p.ellipse(x, y, 22, 18)), TIMBER)
+        m = c.mask(lambda p: p.ellipse(x, y, 19, 15))
         c.put(m, WOOD)
-        c.put(m * c.mask(lambda p: [p.rect(x - 20, y, x + 20, y + 2) for y in (g - 150, g - 132)]), (40, 40, 44))
-        c.put(c.mask(lambda p: p.ellipse(x, g - 140, 4)), (60, 40, 30))
-    c.put(c.mask(lambda p: (p.rect(b0 + 4, g - 124, b1 - 60, g - 120), [p.rect(x, g - 120, x + 4, g - 102) for x in (b0 + 8, b1 - 66)])), TIMBER)
-    c.put(c.mask(box(b0, g - 160, b1, g - 156)), TIMBER)
-    c.put(c.mask(lambda p: [p.rect(x - 4, g - 154, x + 4, g - 142) for x in range(b0 + 140, b1 - 100, 18)]), (200, 196, 186))
+        c.put(m * c.mask(lambda p: [p.line([(x - 19, yy), (x + 19, yy)], 1) for yy in range(y - 11, y + 14, 7)]), WOOD_DARK)
+        c.put(c.mask(lambda p: p.ellipse(x, y, 16, 12)), (151, 102, 65), .35)
+        c.put(c.mask(lambda p: (p.ellipse(x, y + 6, 4), p.line([(x, y + 6), (x + 7, y + 6), (x + 7, y + 11)], 3))), (181, 133, 66))
+        c.put(c.mask(lambda p: p.line([(x + 7, y + 1), (x + 7, y + 6)], 2)), TIMBER)
+    c.put(c.mask(box(b0 + 4, g - 120, b1 - 30, g - 114)), TIMBER)
+    c.put(c.mask(box(b0 + 4, g - 120, b1 - 30, g - 118)), TIMBER_LIGHT)
+    c.put(c.mask(lambda p: [p.poly([(x, g - 114), (x + 18, g - 114), (x, g - 98)]) for x in (b0 + 8, b1 - 49)]), TIMBER)
+    c.put(c.mask(box(b0 + 118, g - 188, b1 - 96, g - 184)), TIMBER)
+    for x in (b0 + 128, b0 + 146, b0 + 164, b0 + 182):
+        y = g - 177
+        c.put(c.mask(lambda p: p.line([(x, y - 7), (x, y - 3)], 1.4)), (66, 57, 53))
+        c.put(c.mask(lambda p: p.ellipse(x + 5, y + 4, 4, 4)), (200, 196, 186))
+        c.put(c.mask(lambda p: p.ellipse(x + 5, y + 4, 2.2, 2.2)), (150, 120, 92))
+        c.put(c.mask(lambda p: p.poly([(x - 5, y), (x + 3, y), (x + 3, y + 11), (x - 4, y + 11)])), (185, 180, 167))
+        c.put(c.mask(box(x - 5, y, x + 3, y + 2)), (231, 222, 200))
+    # Front-facing paneled counter and brass foot rail.
+    c.put(c.mask(lambda p: p.line([(b0 + 9, g - 9), (b1 - 9, g - 9)], 3)), (154, 112, 66))
+    c.put(c.mask(lambda p: [p.ellipse(x, g - 9, 3) for x in (b0 + 12, b0 + 100, b1 - 12)]), (88, 62, 40))
     c.put(c.mask(box(326, 133, 614, 172)), WOOD_DARK)
     c.put(c.mask(box(331, 138, 609, 167)), TIMBER)
     wanted_posters(c)
@@ -177,7 +256,13 @@ def inn_room(c, k):
     # Candles on the tables; a table and stools in the east of the room.
     for tx in (910,):
         c.put(c.mask(lambda p: (p.rect(tx - 50, g - 30, tx + 50, g - 26), p.rect(tx - 40, g - 26, tx - 36, g), p.rect(tx + 36, g - 26, tx + 40, g))), WOOD)
-        c.put(c.mask(lambda p: p.rect(tx - 2, g - 40, tx + 2, g - 30)), (236, 230, 210))
+        c.put(c.mask(box(tx - 48, g - 30, tx + 48, g - 28)), TIMBER_LIGHT)
+        c.put(c.mask(box(tx - 36, g - 12, tx + 36, g - 8)), TIMBER)
+        for sx in (tx - 57, tx + 57):
+            c.put(c.mask(lambda p: (p.rect(sx - 14, g - 20, sx + 14, g - 16), p.rect(sx - 11, g - 16, sx - 7, g), p.rect(sx + 7, g - 16, sx + 11, g))), WOOD_DARK)
+            c.put(c.mask(box(sx - 14, g - 20, sx + 14, g - 18)), TIMBER_LIGHT)
+        c.put(c.mask(lambda p: (p.ellipse(tx, g - 30, 9, 2), p.rect(tx - 2, g - 40, tx + 2, g - 30))), (236, 230, 210))
+        c.put(c.mask(lambda p: p.ellipse(tx, g - 43, 2, 4)), LAMP)
         c.light(c.mask(lambda p: p.ellipse(tx, g - 42, 30), blur=8), LAMP, 0.35)
 
 
