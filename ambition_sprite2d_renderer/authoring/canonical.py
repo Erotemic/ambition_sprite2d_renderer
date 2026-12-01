@@ -75,14 +75,16 @@ def draw_canonical_of(
     ``{name}_canonical.png``. The transparent source PNG that the
     target's renderer writes
     (``{name}_canonical_transparent.png``) is normalized to a single
-    consistent filename + auto-cropped here.
+    consistent filename + auto-cropped here. A named look adds its name
+    to the file stem.
     """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     source = target.render_canonical(out_dir, **opts)
     img = Image.open(source).convert("RGBA")
     img = _autocrop_transparent(img)
-    gallery_out = out_dir / f"{target.name}_canonical.png"
+    stem = target.canonical_stem(opts.get("look"))
+    gallery_out = out_dir / f"{stem}_canonical.png"
     if gallery_out != source:
         img.save(gallery_out)
     return gallery_out

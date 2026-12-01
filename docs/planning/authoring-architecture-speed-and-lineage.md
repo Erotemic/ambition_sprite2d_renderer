@@ -22,7 +22,7 @@ interfaces below are descriptive, not new APIs to create on sight.
 | Motion and family anatomy | Fighting Polygon, PCA and Scientist sources use prepared motion bindings. Card Shark can sample a throw and gait at different phases. Lampy Rider can sample lantern glow during gait or flight. Roo's paint and floor support use the same coat and tail placements. Card Shark and Loan Shark share head, hand and tail drawing. Recent quadrupeds use common gait phases and the shared limb solver. | Use a shared definition where two families can use the same motion or anatomy. Compare Roo's coat, tail, or watch motion with a second attached part before sharing its solver. |
 | Direct preview | Cactus Cat, Snake Eyes, Card Shark, Lampy Rider, Roo, and Pirate Raider have a single-frame canonical hook. Their direct frame render works with Pillow and the standard library. The comparison harness reads part-first, hybrid, and baked frames in published coordinates. | Audit dependency and frame-count problems as actual authors encounter them. |
 | Publication and runtime cost | Memory limits cover concurrent workers. The atlas compositor renders changed regions and retains neighboring cells. Recording reuses exact reductions during a build. See the [build evidence](../../../../docs/planning/engine/sprite-generation-and-iteration.md) and [atlas evidence](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation). | Device costs and presentation checks remain open. Select new cost work from profiles of generation, iteration, or a memory limit. |
-| Lineage | Maintained stills select current authored sources and reuse them with checked input evidence. This migration preserves the actor and review products along with the runtime tiers. | Check each selected historical look against a representative source or reference. Record identity, compatible rig and motion, and the reference gap when there is one. |
+| Lineage | Maintained stills reuse checked inputs. The human and wallaroo admiral looks select the same registered target and share its current rig and motion. Their recipes retain distinct reference commits. | Check the next selected historical look against its reference. Record identity, compatible rig and motion, and any reference gap. |
 
 The first consolidation checked Cactus Cat, Snake Eyes, Card Shark,
 Lampy Rider, Cuckoo Clock, and Wanda. The six before/after publications
@@ -57,12 +57,15 @@ attachment lengths and paint order. Four out-of-order accessory
 samples retain the hand and foot placements. Roo's maintained review
 renders one current-source still. With the review crop, it matches
 the canonical publication and authored reference `0b1f9227826b`.
-The previous human look renders from archive reference `ffb6038e7615`
-and uses the same `npc_pirate_admiral` identity. Use that reference to
-check the human art when it moves to an explicit current family look.
-Its turn has five frames at 44 ms each. The current wallaroo turn has
-eleven at 20 ms each. Keep the original sample times with the reference
-when you compare the human art on the current motion.
+The human look uses the original palette and costume through the
+current pirate painter under the same `npc_pirate_admiral` identity.
+All 570 archived poses from `ffb6038e7615` are raster-equivalent when
+the current painter uses the archived pose values. At most 0.89% of
+pixels in the combined visible bounds exceed the edge tolerance in
+any frame. The human review samples current motion. The archived turn
+has five frames at 44 ms each. The current turn has eleven at 20 ms
+each. The historical sampling remains part of the reference. Both
+current-source stills reuse their PNGs and report on a warm request.
 
 The comparison harness reads the 664 published frames of Roo, Pirate
 Raider, and Pirate Lookout from parts and from the SVG export's baked
@@ -339,11 +342,11 @@ historical commit or an inheritance chain of every redesign.
 For a major redesign, first check which old look is worth preserving. Save or
 identify its source recipe and representative reference, then author the new
 look. If migration has no intentional artistic change, do not register a new era.
-For Roo, the original shared human pirate and the wallaroo are candidate distinct
-looks; small coat articulation revisions are not automatically distinct eras.
-The maintained variant representation must be able to express both without
-freezing two obsolete implementations of the same sword rig. This is an example
-of the direction, not a decision to ship either as an extra skin today.
+For Roo, the human pirate and wallaroo are distinct maintained review looks.
+Both use the current sword rig. The human art uses the shared human pirate
+shapes with its own materials and costume. Keep small coat articulation
+changes in the same wallaroo era. Shipping a skin requires a separate
+selection and the ordinary publication steps.
 
 Old variants need the animation vocabulary appropriate to their use, not forced
 modern Smash pose parity. Retarget modern posing only where useful and compatible;

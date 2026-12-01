@@ -37,6 +37,15 @@ row, count, _ = cactus_cat.ROWS[0]
 cactus_cat.render_frame(row, 1, count).save("/tmp/cactus-cat-pose.png")
 ```
 
+## Keep an alternate look
+
+Use `CANONICAL_LOOKS` in a target module to name its review looks. Pass
+`look` to its `render_canonical` hook or set `source.look` in the
+maintained lineage recipe. Select the authored art inside the target.
+The hook uses the same rig and frame coordinates as the default look.
+Use a distinct filename for each still. Keep the reference commit in
+the recipe as provenance.
+
 ## Place reusable parts
 
 Use `authoring.part_scene.PartScene` for a procedural part scene.

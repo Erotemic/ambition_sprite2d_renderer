@@ -475,12 +475,13 @@ class Look:
     #: A kind face: the brows are level and the eyes are open. The face of a
     #: pirate is not.
     gentle: bool = False
+    wallaroo: bool = False
 
 
 LOOKS: Dict[str, Look] = {
     "pirate_admiral": Look(
         build=1.05, headwear="bicorne", band="gold", hair=(40, 32, 34, 255),
-        epaulettes=True, skull=True, coat="long",
+        epaulettes=True, skull=True, coat="long", wallaroo=True,
     ),
     "pirate_raider": Look(
         build=1.0, headwear="bandana", band="coat", hair=(77, 42, 23, 255),
@@ -947,6 +948,7 @@ def _draw_torso(draw, chest, global_tilt, pal, look: Look) -> None:
 def paint_character(
     draw, kind: str, anim: str, frame_idx: int, nframes: int, frame_size=BASE_FRAME,
     *, sampled: Optional[PiratePose] = None,
+    appearance: Optional[Tuple[Palette, Look]] = None,
 ) -> None:
     """Paint one supersampled character frame into ``draw``.
 
@@ -958,8 +960,7 @@ def paint_character(
 
     No drop shadow: a sprite has none in it (the rule of the project).
     """
-    pal = PALETTES[kind]
-    look = LOOKS[kind]
+    pal, look = (PALETTES[kind], LOOKS[kind]) if appearance is None else appearance
     b = look.build
     w, h = frame_size[0] * SCALE, frame_size[1] * SCALE
     sampled = sampled if sampled is not None else evaluate_pose(kind, anim, frame_idx, nframes, frame_size)
@@ -971,7 +972,7 @@ def paint_character(
     back_shoulder = joints["back_shoulder"].point
     front_shoulder = joints["front_shoulder"].point
 
-    is_roo = kind == "pirate_admiral"
+    is_roo = look.wallaroo
     if is_roo:
         pelvis, torso = roo.waist_frames(joints)
         roo.draw_tail(draw, pelvis, pose, roo._view(anim, frame_idx, nframes))
@@ -1381,6 +1382,7 @@ def draw_rig_frame(
     frame_size=BASE_FRAME,
     fit_out: Optional[dict] = None,
     *, sampled: Optional[PiratePose] = None,
+    appearance: Optional[Tuple[Palette, Look]] = None,
 ) -> Image.Image:
     """One SHEET frame of ``kind`` (``rig_frame_size(frame_size)``): painted as
     a rig at the kind's one scale on a canvas ``RIG_REDUCTION`` times the
@@ -1391,7 +1393,7 @@ def draw_rig_frame(
     scale, offset = _rig_fit(kind, frame_size)
     img = Image.new("RGBA", (out[0] * k, out[1] * k), (0, 0, 0, 0))
     paint_character(_PiecePartDraw(img, scale, offset), kind, anim, frame_idx, nframes, frame_size,
-                    sampled=sampled)
+                    sampled=sampled, appearance=appearance)
     if fit_out is not None:
         fit_out.update(_rig_fit_map(kind, frame_size))
     return downsample_whole(img, out)
@@ -1479,11 +1481,13 @@ def render_target(
     return render_target_with_products(target, out_dir, frame_size)[0]
 
 
-def render_target_canonical(target: str, out_dir: Path, frame_size=BASE_FRAME) -> Path:
+def render_target_canonical(target: str, out_dir: Path, frame_size=BASE_FRAME, *,
+                            appearance: Optional[Tuple[Palette, Look]] = None,
+                            output_name: Optional[str] = None) -> Path:
     def render_frame(row, index, count):
-        return draw_rig_frame(target, row, index, count, frame_size)
+        return draw_rig_frame(target, row, index, count, frame_size, appearance=appearance)
 
-    return write_canonical(target, rows_of(target), render_frame, out_dir, auto_crop=False)
+    return write_canonical(output_name or target, rows_of(target), render_frame, out_dir, auto_crop=False)
 
 
 def render_target_with_products(

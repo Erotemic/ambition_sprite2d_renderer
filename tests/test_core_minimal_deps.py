@@ -74,6 +74,7 @@ for target in (cactus_cat, card_shark):
 
 with TemporaryDirectory() as out:
     from PIL import Image
-    with Image.open(pirate_admiral.render_canonical(out)) as still:
-        assert still.getbbox()
+    for look in (None, "human"):
+        with Image.open(pirate_admiral.render_canonical(out, look=look)) as still:
+            assert still.getbbox()
 """], cwd=CORE_DIR.parents[1], check=True)
