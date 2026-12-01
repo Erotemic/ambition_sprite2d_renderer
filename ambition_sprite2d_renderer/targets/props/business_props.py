@@ -573,45 +573,98 @@ def college_front(c, k):
 
 
 def records_conveyor(c, k):
-    """A conveyor along the floor that carries forms east to the press:
-    rollers under a dark belt, forms on it, legs and a hazard edge."""
+    """A steel roller conveyor carrying bundled forms to the stamp press."""
     g = RECORDS_FLOOR
     x0, x1 = 170, 1170
-    c.put(c.mask(box(x0, g - 34, x1, g - 22)), (40, 36, 46))
-    c.put(c.mask(box(x0, g - 34, x1, g - 32)), STEEL_LIGHT, 0.6)
-    c.put(c.mask(lambda p: [p.ellipse(x, g - 28, 6, 6) for x in np.arange(x0 + 10, x1, 30)]), STEEL)
-    c.put(c.mask(lambda p: [p.ellipse(x, g - 28, 2, 2) for x in np.arange(x0 + 10, x1, 30)]), STEEL_DARK)
-    for x in np.arange(x0 + 20, x1, 120):
-        c.put(c.mask(box(x, g - 22, x + 5, g)), STEEL_DARK)
+    # Keep the belt and support feet at their authored heights. Recess the
+    # rollers between two continuous frame rails, rather than floating them.
+    c.put(c.mask(box(x0, g - 34, x1, g - 18)), STEEL_DARK)
+    c.put(c.mask(box(x0 + 3, g - 31, x1 - 3, g - 23)), (29, 27, 34))
+    c.put(c.mask(lambda p: [p.ellipse(x, g - 27, 5.5, 5.5)
+                           for x in np.arange(x0 + 10, x1 - 4, 25)]), STEEL)
+    c.put(c.mask(lambda p: [p.ellipse(x, g - 28, 2, 2)
+                           for x in np.arange(x0 + 10, x1 - 4, 25)]), STEEL_LIGHT)
+    c.put(c.mask(box(x0, g - 34, x1, g - 32)), STEEL_LIGHT)
+    c.put(c.mask(box(x0, g - 23, x1, g - 18)), STEEL)
     hazard_stripe(c, x0, x1, g - 22, g - 18)
+    # Braced legs and footplates. The motor and gearbox are tucked below
+    # the belt, without occupying the form-transport surface.
+    legs = list(np.arange(x0 + 20, x1 - 5, 120))
+    c.put(c.mask(lambda p: [p.rect(x - 2, g - 18, x + 6, g - 2) for x in legs]), STEEL_DARK)
+    c.put(c.mask(lambda p: [p.rect(x, g - 17, x + 2, g - 3) for x in legs]), STEEL_LIGHT)
+    c.put(c.mask(lambda p: [p.rect(x - 6, g - 3, x + 10, g) for x in legs]), STEEL)
+    c.put(c.mask(lambda p: [p.line([(x + 5, g - 7), (x + 20, g - 18)], 3) for x in legs]), STEEL_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x, g - 20, 1.2, 1.2) for x in np.arange(x0 + 8, x1 - 5, 47)]), STEEL_LIGHT)
+    c.put(c.mask(box(x1 - 73, g - 18, x1 - 13, g - 4)), STEEL_DARK)
+    c.put(c.mask(box(x1 - 68, g - 16, x1 - 35, g - 6)), STEEL)
+    c.put(c.mask(lambda p: [p.rect(x, g - 15, x + 1.4, g - 7) for x in range(x1 - 65, x1 - 36, 5)]), STEEL_DARK)
+    c.put(c.mask(lambda p: p.ellipse(x1 - 23, g - 11, 8, 7)), STEEL)
+    c.put(c.mask(lambda p: p.ellipse(x1 - 23, g - 11, 3, 3)), GOLD_DARK)
+    # Preserve the seeded variation, but leave room for the press posts
+    # and the stamped form drawn by the separate press prop.
     rng = c.rand("forms")
     for x in np.arange(x0 + 30, x1 - 30, 70):
-        stack_of_paper(c, x + rng.uniform(-10, 10), g - 34, rng.randint(2, 5), w=24, tag=("form", int(x)))
+        centre = x + rng.uniform(-10, 10)
+        count = rng.randint(2, 5)
+        if any(centre + 14 > a and centre - 14 < b
+               for a, b in ((594, 630), (690, 730), (794, 830))):
+            continue
+        stack_of_paper(c, centre, g - 34, count, w=24, tag=("form", int(x)))
 
 
 def stamp_press(c, k):
-    """The APPROVED press: a cast frame over the conveyor, a red stamp head
-    on its ram with the stamp's mark under it, a green lamp of ready."""
+    """The APPROVED press: cast frame, guided hydraulic ram and rubber stamp."""
     g = RECORDS_FLOOR
     cx = 710
-    # The two uprights and the crown.
-    for x in (600, 800):
-        m = c.mask(box(x, 660, x + 24, g - 22))
-        c.put(m, (92, 84, 100))
-        c.tone(m * np.clip((c.x - x - 12) / 12, -1, 1), -0.25)
-    crown = c.mask(lambda p: (p.rect(590, 640, 834, 700), p.ellipse(712, 640, 122, 30)))
-    c.put(crown, (102, 92, 112))
-    c.put(c.mask(box(590, 696, 834, 702)), (60, 54, 70))
-    c.put(c.mask(lambda p: [p.ellipse(x, 670, 4, 4) for x in (610, 650, 774, 814)]), STEEL_LIGHT)
-    c.put(c.mask(lambda p: p.ellipse(cx, 652, 8, 8)), (90, 240, 140))
-    c.light(c.mask(lambda p: p.ellipse(cx, 652, 20, 20), blur=6), (90, 240, 140), 0.5)
-    # The ram and the stamp head, up.
-    c.put(c.mask(box(cx - 10, 702, cx + 10, 800)), STEEL_LIGHT)
-    head = c.mask(lambda p: (p.ellipse(cx, 812, 46, 22), p.rect(cx - 46, 812, cx + 46, 850)))
-    c.put(head, RED)
-    c.tone(head * np.clip((c.x - cx) / 46, -1, 1), -0.25)
-    c.put(c.mask(box(cx - 50, 850, cx + 50, 866)), (60, 40, 40))
-    # The mark it leaves, on the form under it: a tick in a box.
+    dark = (46, 42, 53)
+    cast = (93, 88, 108)
+    edge = (156, 151, 169)
+    # The two posts straddle the conveyor, and retain their original spans.
+    c.put(c.mask(lambda p: [p.rect(x, 660, x + 24, g - 22) for x in (600, 800)]), dark)
+    c.put(c.mask(lambda p: [p.rect(x + 3, 666, x + 21, g - 22) for x in (600, 800)]), cast)
+    c.put(c.mask(lambda p: [p.rect(x + 4, 700, x + 7, g - 25) for x in (600, 800)]), edge)
+    c.put(c.mask(lambda p: [p.rect(x + 12, 716, x + 19, g - 34) for x in (600, 800)]), STEEL_DARK)
+    c.put(c.mask(lambda p: [p.rect(x - 6, g - 30, x + 30, g - 22) for x in (600, 800)]), dark)
+    c.put(c.mask(lambda p: [p.rect(x - 4, g - 30, x + 28, g - 27) for x in (600, 800)]), edge)
+    # Heavy cast crown with a recessed inspection plate and removable cover.
+    crown = c.mask(lambda p: p.poly([(590, 698), (590, 646), (610, 625), (655, 613), (769, 613), (814, 625), (834, 646), (834, 698)]))
+    c.put(crown, dark)
+    c.put(c.mask(lambda p: p.poly([(595, 693), (595, 648), (613, 630), (656, 618), (768, 618), (811, 630), (829, 648), (829, 693)])), cast)
+    c.put(c.mask(lambda p: p.line([(596, 648), (614, 632), (657, 620), (768, 620), (810, 632), (828, 648)], 2)), edge)
+    c.put(c.mask(box(590, 692, 834, 702)), dark)
+    c.put(c.mask(box(595, 693, 829, 696)), edge)
+    c.put(c.mask(box(639, 637, 781, 682)), STEEL_DARK)
+    c.put(c.mask(box(643, 640, 777, 678)), (124, 118, 138))
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 3, 3) for x in (607, 817) for y in (653, 682)]), STEEL_LIGHT)
+    # Gauge, ready lamp and a compact ventilation grille.
+    c.put(c.mask(lambda p: p.ellipse(665, 659, 13, 13)), dark)
+    c.put(c.mask(lambda p: p.ellipse(665, 659, 10, 10)), CREAM)
+    c.put(c.mask(lambda p: (p.line([(665, 659), (670, 652)], 1.6), p.ellipse(665, 659, 2))), dark)
+    c.put(c.mask(lambda p: [p.line([(665 + 7 * math.cos(a), 659 + 7 * math.sin(a)), (665 + 9 * math.cos(a), 659 + 9 * math.sin(a))], 1)
+                           for a in (3.6, 4.3, 5.0, 5.7)]), STEEL_DARK)
+    c.put(c.mask(lambda p: p.ellipse(cx, 652, 11, 11)), dark)
+    c.put(c.mask(lambda p: p.ellipse(cx, 652, 7, 7)), (90, 240, 140))
+    c.light(c.mask(lambda p: p.ellipse(cx, 652, 16, 16), blur=5), (90, 240, 140), 0.3)
+    c.put(c.mask(lambda p: [p.rect(740, y, 770, y + 2) for y in range(647, 673, 5)]), dark)
+    # Cylinder housing, ram, packing gland, and a connected pressure pipe.
+    c.put(c.mask(lambda p: p.line([(768, 682), (768, 712), (736, 712), (736, 734)], 7)), dark)
+    c.put(c.mask(lambda p: p.line([(768, 682), (768, 712), (736, 712), (736, 734)], 3)), GOLD_DARK)
+    c.put(c.mask(box(cx - 27, 702, cx + 27, 752)), dark)
+    c.put(c.mask(box(cx - 22, 705, cx + 22, 748)), cast)
+    c.put(c.mask(box(cx - 18, 705, cx - 12, 748)), edge)
+    c.put(c.mask(box(cx - 28, 745, cx + 28, 758)), STEEL_DARK)
+    c.put(c.mask(box(cx - 27, 746, cx + 27, 749)), edge)
+    c.put(c.mask(box(cx - 10, 758, cx + 10, 800)), STEEL)
+    c.put(c.mask(box(cx - 7, 758, cx - 2, 800)), STEEL_LIGHT)
+    c.put(c.mask(box(cx - 17, 792, cx + 17, 804)), dark)
+    # A red cast-metal stamp with a black rubber shoe, and its approval mark.
+    head = c.mask(lambda p: p.poly([(cx - 48, 850), (cx - 48, 822), (cx - 37, 808), (cx - 17, 800), (cx + 17, 800), (cx + 37, 808), (cx + 48, 822), (cx + 48, 850)]))
+    c.put(head, WINE_DARK)
+    c.put(c.mask(lambda p: p.poly([(cx - 43, 847), (cx - 43, 823), (cx - 34, 812), (cx - 16, 805), (cx + 16, 805), (cx + 34, 812), (cx + 43, 823), (cx + 43, 847)])), RED)
+    c.put(c.mask(lambda p: p.line([(cx - 42, 823), (cx - 33, 813), (cx - 15, 807)], 2)), (228, 112, 108))
+    c.put(c.mask(box(cx - 50, 846, cx + 50, 854)), dark)
+    c.put(c.mask(box(cx - 46, 854, cx + 46, 866)), (45, 37, 42))
+    c.put(c.mask(box(cx - 44, 862, cx + 44, 865)), (78, 64, 66))
     stack_of_paper(c, cx, g - 34, 2, w=40, tag="under press")
     c.put(c.mask(lambda p: p.line([(cx - 10, g - 41), (cx - 3, g - 38), (cx + 10, g - 44)], 2)), RED)
 
@@ -729,25 +782,47 @@ def shredder(c, k):
 
 
 def records_desk(c, k):
-    """The senior clerk's desk on the high catwalk (y 448): a desk with its
-    in-tray and out-tray (the in-tray taller), a green banker's lamp, a
-    terminal of the pneumatic tube with a capsule in it."""
+    """The clerk's paneled desk, banker lamp and pneumatic post terminal."""
     g = DESK_WALK
+    # Keep the desk top and the bottom of its two cabinets fixed.
+    c.put(c.mask(box(566, g - 32, 754, g)), WOOD_DARK)
+    c.put(c.mask(lambda p: (p.rect(570, g - 30, 622, g - 3), p.rect(698, g - 30, 750, g - 3))), WOOD)
+    c.put(c.mask(lambda p: [p.rect(x, g - 29, x + 46, g - 18) for x in (573, 701)]), WOOD_LIGHT)
+    c.put(c.mask(lambda p: [p.rect(x, g - 15, x + 46, g - 5) for x in (573, 701)]), WOOD_LIGHT)
+    c.put(c.mask(lambda p: [p.rect(x, y, x + 11, y + 2) for x in (591, 719) for y in (g - 25, g - 11)]), GOLD_DARK)
+    c.put(c.mask(box(626, g - 29, 694, g - 9)), (80, 48, 35))
+    c.put(c.mask(box(630, g - 25, 690, g - 12)), WOOD)
     c.put(c.mask(box(560, g - 38, 760, g - 32)), WOOD_LIGHT)
-    c.put(c.mask(box(566, g - 32, 754, g)), WOOD)
-    c.put(c.mask(lambda p: [p.rect(x, g - 26, x + 50, g - 24) for x in (580, 690)]), WOOD_DARK)
-    stack_of_paper(c, 590, g - 38, 9, w=30, tag="in tray")
-    stack_of_paper(c, 734, g - 38, 2, w=30, tag="out tray")
-    c.put(c.mask(lambda p: (p.rect(660, g - 54, 664, g - 38), p.ellipse(662, g - 58, 16, 7))), (40, 120, 80))
-    c.light(c.mask(lambda p: p.ellipse(662, g - 44, 30, 14), blur=6), LAMP, 0.4)
-    # The tube comes down from the ceiling into its terminal.
-    c.put(c.mask(box(820, 330, 836, g - 60)), (214, 170, 90))
-    c.put(c.mask(box(824, 330, 832, g - 60)), mix(GLASS, (255, 255, 255), 0.3), 0.6)
-    term = c.mask(box(806, g - 66, 850, g - 20))
-    c.put(term, (180, 140, 76))
+    c.put(c.mask(box(560, g - 35, 760, g - 32)), WOOD)
+    # Real in/out trays under the original paper stacks.
+    for x, n, tag in ((590, 9, "in tray"), (734, 2, "out tray")):
+        stack_of_paper(c, x, g - 39, n, w=30, tag=tag)
+    c.put(c.mask(lambda p: [p.line([(x - 18, g - 48), (x - 18, g - 39), (x + 18, g - 39), (x + 18, g - 48)], 2) for x in (590, 734)]), STEEL_DARK)
+    c.put(c.mask(lambda p: [p.rect(x - 12, g - 41, x + 12, g - 38) for x in (590, 734)]), STEEL)
+    # Banker's lamp, with brass stem, shade rim and a pull chain.
+    c.put(c.mask(lambda p: (p.ellipse(662, g - 40, 10, 2.5), p.rect(660, g - 57, 664, g - 40))), GOLD_DARK)
+    c.put(c.mask(lambda p: p.line([(662, g - 55), (662, g - 61)], 2)), GOLD_LIGHT)
+    c.put(c.mask(lambda p: p.poly([(644, g - 54), (648, g - 63), (676, g - 63), (680, g - 54)])), (28, 72, 55))
+    c.put(c.mask(lambda p: p.poly([(647, g - 56), (650, g - 61), (674, g - 61), (677, g - 56)])), (70, 150, 110))
+    c.put(c.mask(box(644, g - 55, 680, g - 53)), GOLD_LIGHT)
+    c.put(c.mask(lambda p: (p.line([(674, g - 54), (674, g - 45)], 0.9), p.ellipse(674, g - 45, 1.3))), GOLD_DARK)
+    c.light(c.mask(lambda p: p.ellipse(662, g - 44, 25, 11), blur=6), LAMP, 0.23)
+    # A sealed brass and glass pneumatic tube, capsule and latch.
+    c.put(c.mask(box(820, 330, 836, g - 60)), GOLD_DARK)
+    c.put(c.mask(box(823, 330, 833, g - 60)), GLASS_DARK)
+    c.put(c.mask(box(824, 330, 827, g - 60)), GLASS)
+    c.put(c.mask(lambda p: [p.rect(817, y, 839, y + 4) for y in (330, 352, 374)]), GOLD)
+    c.put(c.mask(box(806, g - 66, 850, g - 20)), STEEL_DARK)
+    c.put(c.mask(box(809, g - 63, 847, g - 23)), GOLD_DARK)
     c.put(c.mask(box(814, g - 58, 842, g - 30)), GLASS_DARK)
-    c.put(c.mask(lambda p: p.ellipse(828, g - 44, 7, 11)), (214, 170, 90))
+    c.put(c.mask(lambda p: (p.ellipse(828, g - 50, 6, 4), p.rect(822, g - 50, 834, g - 38), p.ellipse(828, g - 38, 6, 4))), GOLD)
+    c.put(c.mask(box(822, g - 47, 834, g - 41)), PAPER)
+    c.put(c.mask(box(816, g - 56, 818, g - 32)), GLASS, 0.65)
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 1.5) for x in (811, 845) for y in (g - 60, g - 26)]), GOLD_LIGHT)
+    c.put(c.mask(box(842, g - 48, 847, g - 40)), STEEL_LIGHT)
     c.put(c.mask(box(812, g - 20, 844, g)), STEEL_DARK)
+    c.put(c.mask(box(815, g - 17, 841, g - 3)), STEEL)
+    c.put(c.mask(lambda p: [p.rect(819, y, 837, y + 1.5) for y in range(g - 14, g - 4, 4)]), STEEL_DARK)
 
 
 # ---------------------------------------------------------------------------
@@ -831,7 +906,10 @@ def _draw_carrier():
     steel = (110, 108, 124, 255)
     # The two cables up to the track out of sight.
     for x in (x0 + 40.0, x1 - 40.0):
-        f.ink([(x, 0.0), (x, top)], 2.0, (40, 38, 48, 255))
+        f.ink([(x, 0.0), (x, top)], 3.0, (40, 38, 48, 255))
+        f.ink([(x - 0.5, 1.0), (x - 0.5, top - 6.0)], 0.8, (176, 174, 190, 255))
+        f.poly([(x - 5, top - 7), (x + 5, top - 7), (x + 5, top), (x - 5, top)], steel)
+        f.ink([(x - 3, top - 5), (x + 3, top - 5)], 1.0, (200, 198, 210, 255))
     # The bar: hazard paint on its face, arrows of the way it runs.
     f.poly([(x0, top), (x1, top), (x1, top + 14.0), (x0, top + 14.0)], (40, 36, 40, 255))
     for x in range(int(x0) - 12, int(x1), 18):
@@ -846,19 +924,30 @@ def _draw_carrier():
     for k, x in enumerate(range(int(x0) + 24, int(x1) - 30, 54)):
         f.poly([(x, top + 14.0), (x + 46.0, top + 14.0), (x + 44.0, top + 50.0), (x + 2.0, top + 50.0)], colours[k % 4])
         f.poly([(x + 6.0, top + 10.0), (x + 18.0, top + 10.0), (x + 18.0, top + 14.0), (x + 6.0, top + 14.0)], colours[(k + 1) % 4], body=False)
-        f.ink([(x + 4.0, top + 22.0), (x + 42.0, top + 22.0)], 1.0, (246, 240, 230, 255))
+        # Folded lower seam, enclosed paper and a small file label.
+        f.poly([(x + 4, top + 16), (x + 42, top + 16), (x + 42, top + 23), (x + 4, top + 23)], (246, 240, 230, 255), body=False)
+        f.ink([(x + 5, top + 19), (x + 41, top + 19)], 0.8, (164, 152, 135, 255))
+        f.poly([(x + 3, top + 22), (x + 43, top + 22), (x + 41, top + 48), (x + 5, top + 48)], colours[k % 4], body=False)
+        f.ink([(x + 5, top + 46), (x + 41, top + 46)], 1.1, (142, 105, 49, 255))
+        f.poly([(x + 10, top + 26), (x + 30, top + 26), (x + 30, top + 34), (x + 10, top + 34)], (246, 240, 230, 255), body=False)
+        f.ink([(x + 13, top + 29), (x + 27, top + 29)], 0.8, (104, 97, 96, 255))
+        f.ink([(x + 13, top + 32), (x + 22, top + 32)], 0.8, (104, 97, 96, 255))
     return f.finish(width=1.4)
 
 
 #: Every piece: its frame in its room, and how it is drawn.
 def carrier_track(c, _kit):
-    """The track the folder carrier hangs from, over the service steps, on
-    its hangers. The steps are the room's Structure cells."""
+    """The suspended I-beam track and its bolted hangers."""
     c.put(c.mask(box(1520, 548, 2128, 555)), STEEL_DARK)
     c.put(c.mask(box(1520, 548, 2128, 550)), STEEL_LIGHT)
-    c.put(c.mask(lambda p: [
-        p.rect(x - 3, 530, x + 3, 548) for x in (1530, 1680, 1830, 1980, 2118)
-    ]), STEEL)
+    c.put(c.mask(box(1522, 551, 2126, 553)), STEEL)
+    c.put(c.mask(box(1520, 554, 2128, 556)), STEEL_DARK)
+    xs = (1530, 1680, 1830, 1980, 2118)
+    c.put(c.mask(lambda p: [p.rect(x - 9, 527, x + 9, 531) for x in xs]), STEEL_DARK)
+    c.put(c.mask(lambda p: [p.rect(x - 3, 530, x + 3, 548) for x in xs]), STEEL)
+    c.put(c.mask(lambda p: [p.rect(x - 7, 544, x + 7, 550) for x in xs]), STEEL_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x + dx, 546, 1.3) for x in xs for dx in (-4, 4)]), STEEL_LIGHT)
+    c.put(c.mask(lambda p: [p.rect(x - 1, 549, x + 1, 555) for x in (1605, 1755, 1905, 2055)]), STEEL_LIGHT)
 
 
 PIECES: Dict[str, Piece] = {
