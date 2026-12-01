@@ -1,0 +1,64 @@
+{
+  "name": "ninja_shadow_duelist.moon_steel",
+  "frame": {"width": 128, "height": 148, "center_x": 64, "ground_y": 137, "supersample": 4},
+  "svg_source": {"path": "moon_steel.svg", "ref_dpi": 25.4},
+  "bones": [
+    {"name": "sash_belt", "parent": null, "offset": [0, -54.7071]},
+    {"name": "body", "parent": "sash_belt", "offset": [0, -12.5]},
+    {"name": "neck", "parent": "body", "offset": [0.5, -33.5]},
+    {"name": "head", "parent": "neck", "offset": [1.0, -13.0]},
+    {"name": "scarf", "parent": "head", "offset": [11.0, -4.0]},
+    {"name": "scarf2", "parent": "head", "offset": [12.0, 0]},
+    {"name": "sash_tail", "parent": "sash_belt", "offset": [14.0, -5.0]},
+    {"name": "blade", "parent": "body", "offset": [-21.5, 16.0]},
+    {"name": "hilt", "parent": "blade", "offset": [0, 0]},
+    {"name": "far_arm_upper", "parent": "body", "offset": [-14.62, -23.0]},
+    {"name": "far_arm_lower", "parent": "far_arm_upper", "offset": [-13.9545, -12.1459]},
+    {"name": "far_hand", "parent": "far_arm_lower", "offset": [-6.4255, 26.353]},
+    {"name": "far_leg_upper", "parent": "sash_belt", "offset": [-7.56, 1.0]},
+    {"name": "far_leg_lower", "parent": "far_leg_upper", "offset": [-5.1978, 24.4537]},
+    {"name": "far_foot", "parent": "far_leg_lower", "offset": [-4.7189, 26.4963]},
+    {"name": "near_arm_upper", "parent": "body", "offset": [14.62, -22.5]},
+    {"name": "near_arm_lower", "parent": "near_arm_upper", "offset": [-18.2768, 2.865]},
+    {"name": "near_hand", "parent": "near_arm_lower", "offset": [-16.0533, 18.5079]},
+    {"name": "near_leg_upper", "parent": "sash_belt", "offset": [7.56, 1.0]},
+    {"name": "near_leg_lower", "parent": "near_leg_upper", "offset": [3.0467, 24.8137]},
+    {"name": "near_foot", "parent": "near_leg_lower", "offset": [10.5117, 25.6822]}
+  ],
+  "parts": [
+    {"name": "scarf", "bone": "scarf", "kind": "sprite", "include": ["scarf"], "pivot": [76.5, 16.2929], "z": 0},
+    {"name": "scarf2", "bone": "scarf2", "kind": "sprite", "include": ["scarf2"], "pivot": [77.5, 20.2929], "z": 1},
+    {"name": "blade", "bone": "blade", "kind": "sprite", "include": ["blade"], "pivot": [42.5, 82.7929], "z": 2},
+    {"name": "far_leg_upper", "bone": "far_leg_upper", "kind": "sprite", "include": ["far_leg_upper"], "pivot": [56.44, 80.2929], "z": 3},
+    {"name": "far_leg_lower", "bone": "far_leg_lower", "kind": "sprite", "include": ["far_leg_lower"], "pivot": [51.2422, 104.7466], "z": 4},
+    {"name": "near_leg_upper", "bone": "near_leg_upper", "kind": "sprite", "include": ["near_leg_upper"], "pivot": [71.56, 80.2929], "z": 5},
+    {"name": "near_leg_lower", "bone": "near_leg_lower", "kind": "sprite", "include": ["near_leg_lower"], "pivot": [74.6067, 105.1065], "z": 6},
+    {"name": "far_foot", "bone": "far_foot", "kind": "sprite", "include": ["far_foot"], "pivot": [46.5233, 131.2429], "z": 7},
+    {"name": "near_foot", "bone": "near_foot", "kind": "sprite", "include": ["near_foot"], "pivot": [85.1184, 130.7888], "z": 8},
+    {"name": "body", "bone": "body", "kind": "sprite", "include": ["body"], "pivot": [64.0, 66.7929], "z": 9},
+    {"name": "sash_belt", "bone": "sash_belt", "kind": "sprite", "include": ["sash_belt"], "pivot": [64.0, 79.2929], "z": 10},
+    {"name": "sash_tail", "bone": "sash_tail", "kind": "sprite", "include": ["sash_tail"], "pivot": [78.0, 74.2929], "z": 11},
+    {"name": "far_arm_upper", "bone": "far_arm_upper", "kind": "sprite", "include": ["far_arm_upper"], "pivot": [49.38, 43.7929], "z": 12},
+    {"name": "far_arm_lower", "bone": "far_arm_lower", "kind": "sprite", "include": ["far_arm_lower"], "pivot": [35.4255, 31.647], "z": 13},
+    {"name": "near_arm_upper", "bone": "near_arm_upper", "kind": "sprite", "include": ["near_arm_upper"], "pivot": [78.62, 44.2929], "z": 14},
+    {"name": "near_arm_lower", "bone": "near_arm_lower", "kind": "sprite", "include": ["near_arm_lower"], "pivot": [60.3432, 47.1578], "z": 15},
+    {"name": "far_hand", "bone": "far_hand", "kind": "sprite", "include": ["far_hand"], "pivot": [29.0, 58.0], "z": 16},
+    {"name": "near_hand", "bone": "near_hand", "kind": "sprite", "include": ["near_hand"], "pivot": [44.2899, 65.6658], "z": 17},
+    {"name": "hilt", "bone": "hilt", "kind": "sprite", "include": ["hilt"], "pivot": [42.5, 82.7929], "z": 18},
+    {"name": "neck", "bone": "neck", "kind": "sprite", "include": ["neck"], "pivot": [64.5, 33.2929], "z": 19},
+    {"name": "head", "bone": "head", "kind": "sprite", "include": ["head"], "pivot": [65.5, 20.2929], "z": 20}
+  ],
+  "clips": {
+    "idle": {
+      "loop": true,
+      "frames": 8,
+      "duration_ms": 120,
+      "channels": {
+        "root_y": {"keys": [[0.0, 0.7071], [0.125, 0], [0.25, -0.2929], [0.375, 0], [0.5, 0.7071], [0.625, 1.4142], [0.75, 1.7071], [0.875, 1.4142]]},
+        "scarf": {"keys": [[0.0, -5.0579], [0.125, 0], [0.25, 2.138], [0.375, 0], [0.5, -5.0579], [0.625, -9.9146], [0.75, -11.8543], [0.875, -9.9146]]},
+        "scarf2": {"keys": [[0.0, -4.3216], [0.125, 0], [0.25, 1.7216], [0.375, 0], [0.5, -4.3216], [0.625, -8.8501], [0.75, -10.7763], [0.875, -8.8501]]},
+        "sash_tail": {"keys": [[0.0, 6.4632], [0.125, 0], [0.25, -2.681], [0.375, 0], [0.5, 6.4632], [0.625, 12.7845], [0.75, 15.3269], [0.875, 12.7845]]}
+      }
+    }
+  }
+}

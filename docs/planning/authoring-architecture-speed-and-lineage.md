@@ -1112,7 +1112,7 @@ reference revision. All 64 maintained records match.
 
 The Mockingbird and ninja review records seven visual eras across 13
 milestones. The Inspector keeps all the reference images and attribution.
-Iron Lotus and Moon Steel still need current-source recipes. The eight
+Iron Lotus still needs a current-source recipe. The eight previously
 maintained looks have cached reference stills. Seven match within the
 standard raster tolerance. Ninja Heavy's dark dojo look differs in 2.72%
 of its visible bounds against a 2% threshold. This difference is also
@@ -1124,6 +1124,16 @@ use 11.40 MB of target-owned runtime files. Full uses 7.26 MB, half uses
 review files and shared atlases. The existing catalog uses the new
 Mockingbird and the six dojo looks. The first Mockingbird remains a
 published reference. This review adds no runtime skin rows.
+
+Moon Steel uses 21 editable SVG parts and a current rig with 20 parent
+links. The rig keeps the idle bob, both scarf ends, and the sash on
+separate channels. The default review uses the archived crop. The full
+rig frame fits both feet. On the 105 by 128 review canvas, the masks at
+alpha 32 agree on 98.5% of their union. Antialiasing and other pixel
+changes exceed the standard raster tolerance. The reference stays at
+`5b54832769cd`. The review uses a named canonical look of Shadow Duelist.
+All 65 maintained variants render with no archive. The previous 64
+variants and all 72 current Shadow Duelist publication files match.
 
 Old variants need the animation vocabulary appropriate to their use, not forced
 modern Smash pose parity. Retarget modern posing only where useful and compatible;

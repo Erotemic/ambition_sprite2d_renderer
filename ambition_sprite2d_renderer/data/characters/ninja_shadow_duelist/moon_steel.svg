@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128mm" height="145mm" viewBox="0 0 128 145">
+  <title>Moon Steel</title>
+  <desc>Local part geometry from the Shadow Duelist at 5b54832769cd.</desc>
+  <g id="scarf" transform="translate(76.5 16.2929) rotate(5.0579)">
+    <polyline points="0 0 10 -10 16.3636 -3 29.752 -7" fill="none" stroke="#11131a" stroke-width="1.25" stroke-linejoin="round" />
+    <polyline points="0 0 10 -10 16.3636 -3 29.752 -7" fill="none" stroke="#272b31" stroke-width="0.75" stroke-linejoin="round" />
+    <polygon points="29.752 -7 28.502 -7.5 29.127 -6" fill="#272b31" stroke="#11131a" stroke-width="0.25" />
+  </g>
+  <g id="scarf2" transform="translate(77.5 20.2929) rotate(4.3216)">
+    <polyline points="0 0 11 4 13.876 9 26.3718 8" fill="none" stroke="#11131a" stroke-width="1.25" stroke-linejoin="round" />
+    <polyline points="0 0 11 4 13.876 9 26.3718 8" fill="none" stroke="#3d2638" stroke-width="0.75" stroke-linejoin="round" />
+    <polygon points="26.3718 8 25.1218 7.5 25.7468 9" fill="#3d2638" stroke="#11131a" stroke-width="0.25" />
+  </g>
+  <g id="blade" transform="translate(42.5 82.7929) rotate(-108)">
+    <polygon points="0 4.62 68.64 2.772 88 0 68.64 -2.772 0 -4.62" fill="#11131a" stroke="none" />
+    <polygon points="0 2.688 68.64 1.6128 88 0 68.64 -2.4822 0 -4.3302" fill="#eff4f6" stroke="none" />
+    <polygon points="0 -4.62 68.64 -2.772 88 0 68.64 -2.597" fill="#a8b0b5" stroke="none" />
+    <polyline points="0 4.62 88 0" fill="none" stroke="#ffffff" stroke-width="0.25" />
+  </g>
+  <g id="far_leg_upper" transform="translate(56.44 80.2929) rotate(102)">
+    <polyline points="0 0 25 0" fill="none" stroke="#11131a" stroke-width="13" />
+    <polyline points="0 0 25 0" fill="none" stroke="#272b31" stroke-width="10.5" />
+    <ellipse cx="0" cy="0" rx="6.45" ry="6.45" fill="#11131a" stroke="none" />
+    <ellipse cx="0" cy="0" rx="5.2" ry="5.2" fill="#272b31" stroke="none" />
+    <ellipse cx="25" cy="0" rx="6.45" ry="6.45" fill="#11131a" stroke="none" />
+    <ellipse cx="25" cy="0" rx="5.2" ry="5.2" fill="#272b31" stroke="none" />
+  </g>
+  <g id="far_leg_lower" transform="translate(51.2422 104.7466) rotate(91)">
+    <polyline points="0 0 24 0" fill="none" stroke="#11131a" stroke-width="12.5" />
+    <polyline points="0 0 24 0" fill="none" stroke="#272b31" stroke-width="10" />
+    <ellipse cx="0" cy="0" rx="6.19" ry="6.19" fill="#11131a" stroke="none" />
+    <ellipse cx="0" cy="0" rx="4.94" ry="4.94" fill="#272b31" stroke="none" />
+    <ellipse cx="24" cy="0" rx="6.19" ry="6.19" fill="#11131a" stroke="none" />
+    <ellipse cx="24" cy="0" rx="4.94" ry="4.94" fill="#272b31" stroke="none" />
+  </g>
+  <g id="near_leg_upper" transform="translate(71.56 80.2929) rotate(83)">
+    <polyline points="0 0 25 0" fill="none" stroke="#11131a" stroke-width="13" />
+    <polyline points="0 0 25 0" fill="none" stroke="#626970" stroke-width="10.5" />
+    <ellipse cx="0" cy="0" rx="6.45" ry="6.45" fill="#11131a" stroke="none" />
+    <ellipse cx="0" cy="0" rx="5.2" ry="5.2" fill="#626970" stroke="none" />
+    <ellipse cx="25" cy="0" rx="6.45" ry="6.45" fill="#11131a" stroke="none" />
+    <ellipse cx="25" cy="0" rx="5.2" ry="5.2" fill="#626970" stroke="none" />
+  </g>
+  <g id="near_leg_lower" transform="translate(74.6067 105.1065) rotate(75)">
+    <polyline points="0 0 24 0" fill="none" stroke="#11131a" stroke-width="12.5" />
+    <polyline points="0 0 24 0" fill="none" stroke="#626970" stroke-width="10" />
+    <ellipse cx="0" cy="0" rx="6.19" ry="6.19" fill="#11131a" stroke="none" />
+    <ellipse cx="0" cy="0" rx="4.94" ry="4.94" fill="#626970" stroke="none" />
+    <ellipse cx="24" cy="0" rx="6.19" ry="6.19" fill="#11131a" stroke="none" />
+    <ellipse cx="24" cy="0" rx="4.94" ry="4.94" fill="#626970" stroke="none" />
+  </g>
+  <g id="far_foot" transform="translate(46.5233 131.2429) rotate(7)">
+    <ellipse cx="0" cy="0" rx="8.25" ry="3.7" fill="#11131a" stroke="none" />
+    <ellipse cx="-0" cy="0" rx="7.15" ry="2.6" fill="#151922" stroke="none" />
+  </g>
+  <g id="near_foot" transform="translate(85.1184 130.7888) rotate(-7)">
+    <ellipse cx="0" cy="0" rx="8.25" ry="3.7" fill="#11131a" stroke="none" />
+    <ellipse cx="-0" cy="0" rx="7.15" ry="2.6" fill="#22262c" stroke="none" />
+  </g>
+  <g id="body" transform="translate(64 66.7929)">
+    <polygon points="-21.5 -25.5 21.5 -23.5 13.5 7.5 -13.5 8.5" fill="#11131a" stroke="none" />
+    <polygon points="-18.5 -23 18.5 -21.5 10.5 5.5 -10.5 6.5" fill="#626970" stroke="none" />
+    <polygon points="-15 -21.5 -1 -24.5 -3 -7.5 -14 -4.5" fill="#434a52" stroke="none" />
+    <polygon points="1 -23.5 15 -20.5 13 -5.5 2 -8.5" fill="#22262c" stroke="none" />
+    <polyline points="-11 -23.5 -2 -25.5" fill="none" stroke="#b8bec2" stroke-width="1" />
+    <polyline points="4 -23.5 15 -20.5" fill="none" stroke="#b8bec2" stroke-opacity="0.5882" stroke-width="1" />
+    <path d="M 2.2101 -4.8015 A 5 5 0 1 1 0.9358 -14.481" fill="none" stroke="#a8b0b5" stroke-opacity="0.7059" stroke-width="1" />
+  </g>
+  <g id="sash_belt" transform="translate(64 79.2929)">
+    <polygon points="-16.429 -8.194 17.7501 -7.0004 17.429 2.194 -16.7501 1.0004" fill="#11131a" stroke="none" />
+    <polygon points="-15.2717 -6.9528 16.509 -5.843 16.2717 0.9528 -15.509 -0.157" fill="#6d425e" stroke="none" />
+    <rect x="-4" y="-7" width="9" height="6" fill="#b18c38" stroke="none" />
+  </g>
+  <g id="sash_tail" transform="translate(78 74.2929) rotate(-6.4632)">
+    <polyline points="0 0 10 -3 10.48 4 20 2" fill="none" stroke="#11131a" stroke-width="1.25" stroke-linejoin="round" />
+    <polyline points="0 0 10 -3 10.48 4 20 2" fill="none" stroke="#6d425e" stroke-width="0.75" stroke-linejoin="round" />
+    <polygon points="20 2 18.75 1.5 19.375 3" fill="#6d425e" stroke="#11131a" stroke-width="0.25" />
+  </g>
+  <g id="far_arm_upper" transform="translate(49.38 43.7929) rotate(-138.964)">
+    <polyline points="0 0 18.5 0" fill="none" stroke="#11131a" stroke-width="12" />
+    <polyline points="0 0 18.5 0" fill="none" stroke="#272b31" stroke-width="9.5" />
+    <ellipse cx="0" cy="0" rx="5.95" ry="5.95" fill="#11131a" stroke="none" />
+    <ellipse cx="0" cy="0" rx="4.7" ry="4.7" fill="#272b31" stroke="none" />
+    <ellipse cx="18.5" cy="0" rx="5.95" ry="5.95" fill="#11131a" stroke="none" />
+    <ellipse cx="18.5" cy="0" rx="4.7" ry="4.7" fill="#272b31" stroke="none" />
+  </g>
+  <g id="far_arm_lower" transform="translate(35.4255 31.647) rotate(103.7027)">
+    <polyline points="0 0 27.125 0" fill="none" stroke="#11131a" stroke-width="11.5" />
+    <polyline points="0 0 27.125 0" fill="none" stroke="#272b31" stroke-width="9" />
+    <ellipse cx="0" cy="0" rx="5.715" ry="5.715" fill="#11131a" stroke="none" />
+    <ellipse cx="0" cy="0" rx="4.465" ry="4.465" fill="#272b31" stroke="none" />
+    <ellipse cx="27.125" cy="0" rx="5.715" ry="5.715" fill="#11131a" stroke="none" />
+    <ellipse cx="27.125" cy="0" rx="4.465" ry="4.465" fill="#272b31" stroke="none" />
+  </g>
+  <g id="near_arm_upper" transform="translate(78.62 44.2929) rotate(171.0912)">
+    <polyline points="0 0 18.5 0" fill="none" stroke="#11131a" stroke-width="12" />
+    <polyline points="0 0 18.5 0" fill="none" stroke="#777f86" stroke-width="9.5" />
+    <ellipse cx="0" cy="0" rx="5.95" ry="5.95" fill="#11131a" stroke="none" />
+    <ellipse cx="0" cy="0" rx="4.7" ry="4.7" fill="#777f86" stroke="none" />
+    <ellipse cx="18.5" cy="0" rx="5.95" ry="5.95" fill="#11131a" stroke="none" />
+    <ellipse cx="18.5" cy="0" rx="4.7" ry="4.7" fill="#777f86" stroke="none" />
+  </g>
+  <g id="near_arm_lower" transform="translate(60.3432 47.1578) rotate(130.9375)">
+    <polyline points="0 0 24.5 0" fill="none" stroke="#11131a" stroke-width="11.5" />
+    <polyline points="0 0 24.5 0" fill="none" stroke="#777f86" stroke-width="9" />
+    <ellipse cx="0" cy="0" rx="5.715" ry="5.715" fill="#11131a" stroke="none" />
+    <ellipse cx="0" cy="0" rx="4.465" ry="4.465" fill="#777f86" stroke="none" />
+    <ellipse cx="24.5" cy="0" rx="5.715" ry="5.715" fill="#11131a" stroke="none" />
+    <ellipse cx="24.5" cy="0" rx="4.465" ry="4.465" fill="#777f86" stroke="none" />
+  </g>
+  <g id="far_hand" transform="translate(29 58)">
+    <ellipse cx="0" cy="0" rx="4.3" ry="4.3" fill="#151922" stroke="#11131a" stroke-width="1" />
+  </g>
+  <g id="near_hand" transform="translate(44.2899 65.6658)">
+    <ellipse cx="0" cy="0" rx="4.3" ry="4.3" fill="#151922" stroke="#11131a" stroke-width="1" />
+  </g>
+  <g id="hilt" transform="translate(42.5 82.7929) rotate(-108)">
+    <polyline points="0 -9 0 9" fill="none" stroke="#11131a" stroke-width="5" />
+    <polyline points="0 -9 0 9" fill="none" stroke="#b18c38" stroke-width="2.5" />
+    <rect x="-2" y="-7" width="4" height="14" rx="2" fill="#22262c" stroke="#11131a" stroke-width="1" />
+  </g>
+  <g id="neck" transform="translate(64.5 33.2929)">
+    <rect x="-4.5" y="-6.5" width="9" height="13" rx="3" fill="#272b31" stroke="#11131a" stroke-width="1" />
+  </g>
+  <g id="head" transform="translate(65.5 20.2929)">
+    <ellipse cx="0" cy="0" rx="14.75" ry="14.5" fill="#11131a" stroke="none" />
+    <ellipse cx="-0.7" cy="-0.5" rx="13.5" ry="13.75" fill="#626970" stroke="none" />
+    <rect x="-12.95" y="-13" width="24.3" height="8" rx="4" fill="#777f86" stroke="none" />
+    <rect x="-12.72" y="-5.15" width="24.84" height="7.3" rx="3" fill="#151922" stroke="#11131a" stroke-width="0.75" />
+    <path d="M 11.8253 9.2155 A 11.5 7 0 0 1 -10.6081 9.8117" fill="none" stroke="#11131a" stroke-width="1" />
+    <polyline points="5.5 -10.5 11 -6" fill="none" stroke="#b8bec2" stroke-opacity="0.5686" stroke-width="1" />
+    <polyline points="-5 9 2 11" fill="none" stroke="#22262c" stroke-width="1" />
+    <polygon points="-8.3 -3.5 -1.7 -2.6 -3.4 0.4" fill="#e51424" fill-opacity="0.8627" stroke="none" />
+    <polygon points="2 -2.9 9.2 -4.4 6.2 1.9" fill="#e51424" fill-opacity="0.8627" stroke="none" />
+    <polyline points="-8.3 -3.5 -1.7 -2.6" fill="none" stroke="#ff6b5a" stroke-width="0.75" />
+    <polyline points="2 -2.9 9.2 -4.4" fill="none" stroke="#ff6b5a" stroke-width="0.75" />
+  </g>
+</svg>

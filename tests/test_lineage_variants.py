@@ -10,7 +10,10 @@ from ambition_sprite2d_renderer.products import Digests
 from ambition_sprite2d_renderer.publication_store import digest, identity
 
 
-def test_a_normalized_variant_renders_without_git_or_the_archive(tmp_path, monkeypatch):
+@pytest.mark.parametrize('key', ['alice.toon_placeholder', 'ninja_shadow_duelist.moon_steel'])
+def test_a_normalized_variant_renders_without_git_or_the_archive(tmp_path, monkeypatch, key):
+    if key == 'ninja_shadow_duelist.moon_steel':
+        pytest.importorskip('resvg_py')
     original = subprocess.run
     def no_git(command, *args, **kwargs):
         if Path(str(command[0])).name == 'git':
@@ -19,11 +22,13 @@ def test_a_normalized_variant_renders_without_git_or_the_archive(tmp_path, monke
     monkeypatch.setattr(subprocess, 'run', no_git)
     monkeypatch.setenv('AMBITION_HISTORY_STORE', str(tmp_path / 'no-archive'))
     monkeypatch.setenv('AMBITION_DESIGN_HISTORY_CACHE', str(tmp_path / 'no-history-cache'))
-    row = variants.recipes()['alice.toon_placeholder']
-    result = variants.render('alice.toon_placeholder', row, tmp_path / 'out')
+    row = variants.recipes()[key]
+    result = variants.render(key, row, tmp_path / 'out')
     assert result['state'] == 'ready', result
     with Image.open(result['image']) as image:
         assert image.mode == 'RGBA' and image.getbbox()
+        if key == 'ninja_shadow_duelist.moon_steel':
+            assert image.size == (105, 128)
     assert not (tmp_path / 'no-archive').exists() and not (tmp_path / 'no-history-cache').exists()
 
 

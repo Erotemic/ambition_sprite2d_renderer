@@ -157,6 +157,16 @@ variants:
       module: ninja_heavy
     reference:
       commit: 1b56d04
+  ninja_shadow_duelist.moon_steel:
+    lineage: ninja_shadow_duelist
+    label: Moon Steel
+    source:
+      kind: target
+      name: ninja_shadow_duelist
+      look: moon_steel
+    reference:
+      commit: 5b54832769cd
+    review: The SVG and rig preserve the capsule joints, red eyes, and raised blade from the first design.
   ninja_shadow_duelist.ninja_shadow_duelist:
     lineage: ninja_shadow_duelist
     label: The line of the dojo
