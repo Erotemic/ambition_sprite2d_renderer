@@ -33,25 +33,29 @@ def select(book: dict, names: list[str]) -> dict:
     return found
 
 
-@lru_cache(maxsize=1)
-def _registered_targets() -> dict:
-    from .registry.discovery import discover_all_targets
+@lru_cache(maxsize=64)
+def _module_targets(stem: str) -> dict:
+    from .registry.discovery import load_module_targets
 
-    return discover_all_targets().targets
+    return {target.name: target for target in load_module_targets("characters", stem)}
 
 
-def source_target(source: dict, targets: dict | None = None, root: Path = ROOT):
-    from .registry.discovery import Target
-
+def source_target(source: dict, root: Path = ROOT):
     if source['kind'] == 'target':
+        name = source['name']
+        owner = source.get('module', name)
         try:
-            registry = _registered_targets() if targets is None else targets
-            target = registry[source['name']]
-        except KeyError:
-            raise ValueError('Current target is not registered: ' + source['name']) from None
+            targets = _module_targets(owner)
+        except Exception as error:
+            raise ValueError(f"Could not load module {owner!r}: {type(error).__name__}: {error}") from error
+        target = targets.get(name)
+        if target is None:
+            raise ValueError(f"Current target is not registered in {owner!r}: {name}")
         target.canonical_stem(source.get('look'))
         return target
     if source['kind'] == 'config':
+        from .registry.discovery import Target
+
         if 'look' in source:
             raise ValueError('A canonical look needs a registered target')
         path = root / source['path']
@@ -202,7 +206,7 @@ def _render_selected(book, chosen, out, jobs, force):
         root = ROOT.parent
     files = source_files(root=root, include_library=include_library)
     chain = {"sha256": identity(toolchain())}
-    routes, failures = _resolve_routes(book, chosen.keys() | (previous.keys() & book.keys()), root)
+    routes, failures = _resolve_routes(book, chosen, root)
     hashes = Digests()
     pending = [key for key in chosen if key in routes and (
         force or key not in previous or
@@ -227,15 +231,12 @@ def _render_selected(book, chosen, out, jobs, force):
             if pending or latest != previous:
                 files = source_files(root=root, include_library=include_library)
                 hashes = Digests()
-            new_keys = (latest.keys() & book.keys()) - routes.keys() - failures.keys()
-            if new_keys:
-                routes.update(_resolve_routes(book, new_keys, root)[0])
-            rows = _write_review(path, book, routes, latest, updates, files, chain, hashes)
+            rows = _write_review(path, book, chosen, routes, latest, updates, files, chain, hashes)
     print(f"Maintained variant report: {path}", file=sys.stderr)
     return [row for row in rows if row["id"] in chosen]
 
 
-def _write_review(path, book, routes, prior, updates, files, chain, hashes):
+def _write_review(path, book, chosen, routes, prior, updates, files, chain, hashes):
     from .publication_store import write_json
 
     out = path.parent
@@ -245,8 +246,12 @@ def _write_review(path, book, routes, prior, updates, files, chain, hashes):
             row.update(image=str(image), image_sha256=digest)
         print(f"{key}: {row['state']}", file=sys.stderr)
     latest = prior | updates
-    rows = [_retained_row(key, book[key], latest[key], routes.get(key), files, chain, hashes, out)
-            for key in sorted(latest.keys() & book.keys())]
+    rows = []
+    for key in sorted(latest.keys() & book.keys()):
+        record = latest[key]
+        # The input check also covers each retained variant's source owner.
+        route = routes.get(key) if key in chosen else (record.get("recipe") or {}).get("route")
+        rows.append(_retained_row(key, book[key], record, route, files, chain, hashes, out))
     if rows != list(prior.values()) or not path.is_file():
         write_json(path, _report(rows))
     return rows

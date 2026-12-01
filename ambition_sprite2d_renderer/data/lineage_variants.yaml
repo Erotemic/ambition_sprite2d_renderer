@@ -32,6 +32,7 @@ variants:
     source:
       kind: target
       name: fia_touched
+      module: fia
     reference:
       commit: 957d29d8b6a9d8dd646e3b65e9390fd61faf7448
   fia.fia_void:
@@ -40,14 +41,15 @@ variants:
     source:
       kind: target
       name: fia_void
+      module: fia
     reference:
       commit: 957d29d8b6a9d8dd646e3b65e9390fd61faf7448
   alice.alice:
     lineage: alice
     label: 'A rig: props, effects, faces are pieces'
     source:
-      kind: target
-      name: alice
+      kind: config
+      path: configs/review/alice.yaml
     reference:
       commit: d64c64d9a
   alice.alice_v2:
@@ -62,8 +64,8 @@ variants:
     lineage: player_robot
     label: v0, redrawn as rig pieces
     source:
-      kind: target
-      name: robot
+      kind: config
+      path: configs/robot.yaml
     reference:
       commit: d25dfd23a
   player_robot.player_robot_fable:
@@ -78,8 +80,8 @@ variants:
     lineage: player_robot
     label: 'v2: Keep the robot you used to be'
     source:
-      kind: target
-      name: player_robot_v2
+      kind: config
+      path: configs/player_robot_v2.yaml
     reference:
       commit: 60d97631c
   player_robot.player_robot_v3:
@@ -112,6 +114,7 @@ variants:
     source:
       kind: target
       name: gnu_ton_scholar_fighter
+      module: rigged
     reference:
       commit: ba9ce46
   gnu_ton_scholar_rig.gnu_ton_scholar_villain:
@@ -120,12 +123,14 @@ variants:
     source:
       kind: target
       name: gnu_ton_scholar_villain
+      module: rigged
   gnu_ton_scholar_rig.gnu_ton_scholar_boss:
     lineage: gnu_ton_scholar_rig
     label: Gnu Ton Scholar Boss
     source:
       kind: target
       name: gnu_ton_scholar_boss
+      module: rigged
   ninja_heavy.ninja_heavy:
     lineage: ninja_heavy
     label: The mountain of the dojo
@@ -140,6 +145,7 @@ variants:
     source:
       kind: target
       name: ninja_heavy_eye_band
+      module: ninja_heavy
     reference:
       commit: 1b56d04
   ninja_heavy.ninja_heavy_bare_arms:
@@ -148,6 +154,7 @@ variants:
     source:
       kind: target
       name: ninja_heavy_bare_arms
+      module: ninja_heavy
     reference:
       commit: 1b56d04
   ninja_shadow_duelist.ninja_shadow_duelist:
@@ -164,6 +171,7 @@ variants:
     source:
       kind: target
       name: ninja_shadow_duelist_eye_band
+      module: ninja_shadow_duelist
     reference:
       commit: 1b56d04
   ninja_shadow_duelist.ninja_shadow_duelist_blue_scarf:
@@ -172,6 +180,7 @@ variants:
     source:
       kind: target
       name: ninja_shadow_duelist_blue_scarf
+      module: ninja_shadow_duelist
     reference:
       commit: 1b56d04
   sentinel_bosses.gradient_sentinel_boss:
@@ -186,8 +195,8 @@ variants:
     lineage: sentinel_bosses
     label: Boss
     source:
-      kind: target
-      name: boss
+      kind: config
+      path: configs/boss.yaml
   genghis_can.genghis_can:
     lineage: genghis_can
     label: The procedural conqueror
@@ -272,8 +281,8 @@ variants:
     lineage: architect
     label: The toon architect
     source:
-      kind: target
-      name: architect
+      kind: config
+      path: configs/review/architect.yaml
     reference:
       commit: 2b15cc8
   architect.architect_v2:
@@ -282,14 +291,15 @@ variants:
     source:
       kind: target
       name: architect_v2
+      module: hall_npcs_v2
     reference:
       commit: 56aa282
   vault_keeper.vault_keeper:
     lineage: vault_keeper
     label: The toon keeper
     source:
-      kind: target
-      name: vault_keeper
+      kind: config
+      path: configs/review/vault_keeper.yaml
     reference:
       commit: 2b15cc8
   vault_keeper.vault_keeper_v2:
@@ -298,14 +308,15 @@ variants:
     source:
       kind: target
       name: vault_keeper_v2
+      module: hall_npcs_v2
     reference:
       commit: 56aa282
   merchant_prototype.merchant_prototype:
     lineage: merchant_prototype
     label: The toon merchant
     source:
-      kind: target
-      name: merchant_prototype
+      kind: config
+      path: configs/review/merchant_prototype.yaml
     reference:
       commit: 2b15cc8
   merchant_prototype.merchant_prototype_v2:
@@ -314,14 +325,15 @@ variants:
     source:
       kind: target
       name: merchant_prototype_v2
+      module: hall_npcs_v2
     reference:
       commit: 56aa282
   general_hero.general_hero:
     lineage: general_hero
     label: The toon hero
     source:
-      kind: target
-      name: general_hero
+      kind: config
+      path: configs/review/general_hero.yaml
     reference:
       commit: 2b15cc8
   general_hero.general_hero_v2:
@@ -330,14 +342,15 @@ variants:
     source:
       kind: target
       name: general_hero_v2
+      module: hall_npcs_v2
     reference:
       commit: 56aa282
   dividing_mite.dividing_mite:
     lineage: dividing_mite
     label: The replicator drone
     source:
-      kind: target
-      name: dividing_mite
+      kind: config
+      path: configs/dividing_mite.yaml
     reference:
       commit: a29ed41
   dividing_mite.dividing_mite_v2:
@@ -352,8 +365,8 @@ variants:
     lineage: exploding_mite
     label: The volatile bomb drone
     source:
-      kind: target
-      name: exploding_mite
+      kind: config
+      path: configs/exploding_mite.yaml
     reference:
       commit: a29ed41
   exploding_mite.exploding_mite_v2:
@@ -402,24 +415,28 @@ variants:
     source:
       kind: target
       name: super_mary_o_tall
+      module: super_mary_o
   mary_o.mary_o_v2_tall:
     lineage: mary_o
     label: Mary O V2 Tall
     source:
       kind: target
       name: mary_o_v2_tall
+      module: mary_o_v2
   mary_o.super_mary_o_fire:
     lineage: mary_o
     label: Super Mary O Fire
     source:
       kind: target
       name: super_mary_o_fire
+      module: super_mary_o
   mary_o.mary_o_v2_fire:
     lineage: mary_o
     label: Mary O V2 Fire
     source:
       kind: target
       name: mary_o_v2_fire
+      module: mary_o_v2
   mary_o.mary_o_v2_cosmic:
     lineage: mary_o
     label: Mary O V2 Cosmic
@@ -440,6 +457,7 @@ variants:
     source:
       kind: target
       name: super_sanic
+      module: sanic
   wolfenstein.wolfenstein:
     lineage: wolfenstein
     label: Wolfenstein
@@ -456,8 +474,8 @@ variants:
     lineage: raid_enforcer
     label: Raid Enforcer
     source:
-      kind: target
-      name: raid_enforcer
+      kind: config
+      path: configs/raid_enforcer.yaml
   raid_enforcer.fascist_enforcer:
     lineage: raid_enforcer
     label: Fascist Enforcer

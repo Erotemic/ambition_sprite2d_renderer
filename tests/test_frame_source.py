@@ -17,7 +17,7 @@ from ambition_sprite2d_renderer.authoring.frame_source import (
     render_all_frames,
     render_animation,
 )
-from ambition_sprite2d_renderer.registry.character_generators import GENERATORS, get_generator
+from ambition_sprite2d_renderer.registry.character_generators import generator_names, get_generator
 from ambition_sprite2d_renderer.registry import CharacterJob
 
 import yaml
@@ -50,11 +50,11 @@ def _source(target: str) -> FrameSource:
 def test_every_generator_has_a_test_config():
     # The resolution + independence guarantees are per-generator; every
     # registered generator must be reachable through a config.
-    missing = set(GENERATORS) - set(_CONFIG_FOR)
+    missing = set(generator_names()) - set(_CONFIG_FOR)
     assert not missing, f"no config found for generators: {sorted(missing)}"
 
 
-@pytest.mark.parametrize("target", sorted(g for g in GENERATORS if g in _CONFIG_FOR))
+@pytest.mark.parametrize("target", [name for name in generator_names() if name in _CONFIG_FOR])
 @pytest.mark.parametrize("size", [(24, 24), (96, 96), (200, 200), (64, 128)])
 def test_generator_renders_at_arbitrary_resolution(target, size):
     src = _source(target)

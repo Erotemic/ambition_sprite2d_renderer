@@ -1,40 +1,42 @@
 """Registry of the procedural character generators.
 
-Each entry maps a target id to a :class:`CharacterGenerator` instance. There is
-no adapter/wrapper layer: the generator listed here *is* what the sheet pipeline
-renders. To add a target, implement a :class:`CharacterGenerator` in
-``targets/characters/`` and register it below.
+Each entry names a generator class in ``targets/characters/``.
+Load the class when a job selects it.
 """
 
 from __future__ import annotations
 
-from typing import Dict
+from functools import cache
+from importlib import import_module
+from typing import TYPE_CHECKING
 
-from ..authoring.generator import CharacterGenerator
-from ..targets.characters.alice_cryptographer import AliceCryptographerGenerator
-from ..targets.characters.boss_side import AISlopZetaGenerator
-from ..targets.characters.goblin_side import SideGoblinGenerator, GoblinEnemyGenerator
-from ..targets.characters.robot_side import SideRobotGenerator
-from ..targets.characters.sandbag import SandbagGenerator
-from ..targets.characters.toon_side import ToonSideGenerator
+if TYPE_CHECKING:
+    from ..authoring.generator import CharacterGenerator
 
-GENERATORS: Dict[str, CharacterGenerator] = {
-    "alice_cryptographer": AliceCryptographerGenerator(),
-    "boss": AISlopZetaGenerator(),
-    "goblin": SideGoblinGenerator(),
-    "goblin_enemy": GoblinEnemyGenerator(),
-    "goblin_spear_enemy": GoblinEnemyGenerator(spear=True),
-    "goblin_heavy_enemy": GoblinEnemyGenerator(heavy=True),
-    "robot": SideRobotGenerator(),
-    "sandbag": SandbagGenerator(),
-    "toon": ToonSideGenerator(),
+_GENERATORS = {
+    "alice_cryptographer": ("alice_cryptographer", "AliceCryptographerGenerator", {}),
+    "boss": ("boss_side", "AISlopZetaGenerator", {}),
+    "goblin": ("goblin_side", "SideGoblinGenerator", {}),
+    "goblin_enemy": ("goblin_side", "GoblinEnemyGenerator", {}),
+    "goblin_spear_enemy": ("goblin_side", "GoblinEnemyGenerator", {"spear": True}),
+    "goblin_heavy_enemy": ("goblin_side", "GoblinEnemyGenerator", {"heavy": True}),
+    "robot": ("robot_side", "SideRobotGenerator", {}),
+    "sandbag": ("sandbag", "SandbagGenerator", {}),
+    "toon": ("toon_side", "ToonSideGenerator", {}),
 }
 
 
+def generator_names() -> tuple[str, ...]:
+    return tuple(sorted(_GENERATORS))
+
+
+@cache
 def get_generator(target: str) -> CharacterGenerator:
     try:
-        return GENERATORS[target]
+        module, name, options = _GENERATORS[target]
     except KeyError as ex:
         raise KeyError(
-            f"unknown target {target!r}; available={sorted(GENERATORS)}"
+            f"unknown target {target!r}; available={list(generator_names())}"
         ) from ex
+    owner = import_module(f"..targets.characters.{module}", __package__)
+    return getattr(owner, name)(**options)

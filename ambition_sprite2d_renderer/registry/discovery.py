@@ -750,9 +750,14 @@ def _build_module_targets(
 
 def load_module_targets(category: str, stem: str) -> List[Target]:
     """Load the targets in one module from the normal discovery paths."""
-    dotted = next((path for name, path in _walk_category(category) if name == stem), None)
-    if dotted is None:
+    if category not in CATEGORIES or not stem.isidentifier() or stem.startswith("_"):
         return []
+    if category == "characters" and stem in GENERATOR_MODULE_STEMS:
+        return []
+    path = _targets_dir() / category / stem
+    if not (path.with_suffix(".py").is_file() or (path / "__init__.py").is_file()):
+        return []
+    dotted = f"ambition_sprite2d_renderer.targets.{category}.{stem}"
     mod = importlib.import_module(dotted)
     if isinstance(getattr(mod, "TARGETS", None), dict):
         return _build_module_targets(mod, stem, category, dotted, [])

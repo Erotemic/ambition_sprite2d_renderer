@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 from typing import List
 
-from ..registry.character_generators import GENERATORS, get_generator
+from ..registry.character_generators import generator_names, get_generator
 from ..profiling import profile
 from .. import read_record
 from ..yaml_io import safe_load
@@ -111,9 +111,10 @@ def _validate_adapter_jobs(jobs: list[tuple[Path, CharacterJob]]) -> None:
     module_targets = {
         name for name, target in _ALL_TARGETS.items() if target.kind == "module"
     }
-    available = ", ".join(sorted(GENERATORS))
+    names = generator_names()
+    available = ", ".join(names)
     for path, job in jobs:
-        if job.target in GENERATORS:
+        if job.target in names:
             continue
         if job.target in module_targets:
             problems.append(
@@ -567,7 +568,7 @@ def _targets_json() -> dict:
     return {
         "schema": "ambition.sprite_targets.v1",
         "targets": targets,
-        "generators": {name: get_generator(name).default_animations() for name in sorted(GENERATORS)},
+        "generators": {name: get_generator(name).default_animations() for name in generator_names()},
         "warnings": list(_REPORT.warnings),
     }
 
@@ -579,7 +580,7 @@ def _cmd_list_targets(args: argparse.Namespace) -> int:
     print(
         "# procedural generators (driven by configs/*.yaml — renders via draw-character / draw-all):"
     )
-    for target in sorted(GENERATORS):
+    for target in generator_names():
         generator = get_generator(target)
         print(f"  {target}: {', '.join(generator.default_animations())}")
     print("# registered targets (unified — works with render/publish/canonical):")

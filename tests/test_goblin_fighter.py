@@ -18,7 +18,7 @@ from ambition_sprite2d_renderer.authoring.fighter_motion_catalog import (
     validate_motion_coverage,
 )
 from ambition_sprite2d_renderer.registry import CharacterJob
-from ambition_sprite2d_renderer.registry.character_generators import GENERATORS
+from ambition_sprite2d_renderer.registry.character_generators import get_generator
 from ambition_sprite2d_renderer.targets.characters import _goblin_moves as moves
 from ambition_sprite2d_renderer.targets.characters._goblin_motion import (
     APPLICABLE_MOTION_SCOPES,
@@ -43,7 +43,7 @@ def test_goblin_covers_every_current_applicable_motion_category():
 
 
 def test_goblin_keeps_its_legacy_rows_and_their_timing():
-    anims = GENERATORS["goblin"].animations()
+    anims = get_generator("goblin").animations()
     for name, frames, ms in LEGACY_ROWS:
         assert anims[name] == {"frames": frames, "duration_ms": ms}, name
 
@@ -67,7 +67,7 @@ def test_goblin_config_publishes_every_row_and_binds_only_published_rows():
 
 
 def test_goblin_strikes_publish_measured_hit_volumes():
-    generator = GENERATORS["goblin"]
+    generator = get_generator("goblin")
     generator.sample_spec(CharacterJob.load(CONFIG))
     boxes = generator.attack_hitboxes((256, 256))
     for row in ("slash", "jab", "jab_3", "smash_forward", "smash_up", "smash_down", "air_forward", "air_back",

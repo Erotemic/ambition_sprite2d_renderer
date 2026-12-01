@@ -567,8 +567,9 @@ Use three distinct work products, with no implicit escalation:
    and no automatic publication of all history. Use the ordinary quality products
    and skin rules, not a parallel historical-asset system.
 
-The lineage renderer discovers registered targets once per request. A config
-recipe opens its config directly. Alice v2 prepares the canonical row for a still.
+The lineage renderer loads each selected character module directly.
+A config recipe opens its named file and loads the selected generator.
+Alice v2 prepares the canonical row for a still.
 
 **Still reuse, 2026-11-30.** A worker draws a still from the publication source
 snapshot. The report records the resolved target, the observed inputs and the
@@ -580,6 +581,17 @@ One run with three Alice and Robot variants and one worker took 3.76 s cold and
 timestamps. The three PNGs and their lineage records match the previous renderer.
 The tests and the isolated source check cover archive-free rendering, changed
 inputs, and repair of a damaged still.
+
+**Source locality, 2026-12-01.** The warm profile spent 1.80 s in
+route resolution during a 2.69 s profiled run. Direct source selection
+keeps the resolved routes, references, and PNG bytes for all 64 variants.
+A warm request for one look in a full report loads only its character
+family and keeps all 64 rows ready. Across
+three warm requests for eight Fia, Alice, and admiral looks, median
+time drops from 1.71 s to 0.55 s. Median peak memory drops from 132 MiB
+to 41 MiB. The human admiral's recipe records 38 inputs, down from 85.
+An edit outside its render sources reuses the still. An edit to its
+palette makes it stale and changes the next requested still.
 
 Reuse native canonical hooks and remove redundant PNG conversions when the
 output and crop contract agree.
