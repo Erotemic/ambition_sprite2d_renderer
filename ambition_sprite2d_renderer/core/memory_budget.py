@@ -3,13 +3,11 @@
 A packed sheet page can be very large (a boss that packs one page per layer
 reaches 15040 x 11968 RGBA, 720 MB), and a publish holds several of them at
 once on top of every rendered frame. When memory runs out the kernel kills
-the largest process on the machine, which need not be the renderer. So an
-allocation of a page checks ``MemAvailable`` in ``/proc/meminfo``. A lock
-covers the check and page initialization for the same Linux user. The next
-allocation sees the memory used by the preceding allocations. The check raises
-:class:`OutOfImageMemory` when the image would leave less than
-:data:`RESERVE_BYTES` free. Where ``/proc/meminfo`` is absent (not Linux),
-nothing is checked.
+the largest process on the machine, which need not be the renderer. A page
+allocation checks the host reserve and the limits of its Linux cgroup.
+A lock covers the checks and page initialization for the same Linux user.
+The next allocation sees the memory used by the preceding allocations.
+The check raises :class:`OutOfImageMemory` if there is insufficient memory.
 """
 
 from __future__ import annotations
@@ -26,6 +24,8 @@ RESERVE_BYTES = int(float(os.environ.get("AMBITION_ART_MEMORY_RESERVE_GB", "1.5"
 SMALL_BYTES = 64 << 20
 
 _MEMINFO = "/proc/meminfo"
+_CGROUP_MEMBERSHIP = Path("/proc/self/cgroup")
+_CGROUP_ROOT = Path("/sys/fs/cgroup")
 _ALLOCATION_LOCK = Path(f"/tmp/ambition-sprite-pages-{os.getuid()}.lock") if sys.platform == "linux" else None
 
 
@@ -45,6 +45,29 @@ def available_bytes() -> Optional[int]:
     return None
 
 
+def _cgroup_headroom() -> int | None:
+    """Get the smallest available capacity on the cgroup v2 path."""
+    try:
+        lines = _CGROUP_MEMBERSHIP.read_text(encoding="utf8", errors="surrogateescape").splitlines()
+    except OSError:
+        return None
+    member = next((Path(line[3:].lstrip("/")) for line in lines if line.startswith("0::")), None)
+    if member is None or ".." in member.parts:
+        return None
+    headroom = None
+    for relative in (member, *member.parents):
+        group = _CGROUP_ROOT / relative
+        try:
+            maximum = (group / "memory.max").read_text(encoding="ascii").strip()
+            if maximum == "max":
+                continue
+            remaining = max(0, int(maximum) - int((group / "memory.current").read_text(encoding="ascii")))
+        except (OSError, ValueError):
+            continue
+        headroom = remaining if headroom is None else min(headroom, remaining)
+    return headroom
+
+
 def image_bytes(size: Tuple[int, int], mode: str = "RGBA") -> int:
     """The bytes of a ``mode`` image of ``size`` (four a pixel for RGBA)."""
     per = {"RGBA": 4, "RGB": 3, "L": 1, "LA": 2, "1": 1}.get(mode, 4)
@@ -52,14 +75,19 @@ def image_bytes(size: Tuple[int, int], mode: str = "RGBA") -> int:
 
 
 def require(nbytes: int, what: str) -> None:
-    """Raise :class:`OutOfImageMemory` when ``nbytes`` more would leave less
-    than :data:`RESERVE_BYTES` available. ``what`` says what wanted it."""
+    """Check that ``nbytes`` fit within the host reserve and cgroup limits."""
     if nbytes < SMALL_BYTES:
         return
+    gib = 1 << 30
+    headroom = _cgroup_headroom()
+    if headroom is not None and nbytes > headroom:
+        raise OutOfImageMemory(
+            f"{what} needs {nbytes / gib:.2f} GiB, but only {headroom / gib:.2f} GiB is available "
+            "within the Linux memory group"
+        )
     free = available_bytes()
     if free is None or nbytes + RESERVE_BYTES <= free:
         return
-    gib = 1 << 30
     raise OutOfImageMemory(
         f"{what} needs {nbytes / gib:.2f} GiB, but only {free / gib:.2f} GiB is available and "
         f"{RESERVE_BYTES / gib:.2f} GiB must stay free (AMBITION_ART_MEMORY_RESERVE_GB); "
