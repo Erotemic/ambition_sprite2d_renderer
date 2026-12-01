@@ -889,66 +889,117 @@ INSPECTION_WALK = 848
 
 
 def trestle(c, k):
-    """The road deck and inspection walks over the railroad."""
+    """Heavy timber road bridge with visible inspection access and rail below."""
+    from .frontier_props import machine_ladder
     k.ground = 1536
     floor = 1500
-    # The bents: pairs of raking legs with cross ties, every 200.
-    for x in np.arange(100, 2400, 200):
-        for xa, xb in ((x - 60, x - 20), (x + 60, x + 20)):
-            c.put(c.mask(lambda p: p.line([(xa, floor), (xb, DECK + 32)], 10)), scale(TIMBER, 0.95))
-        for y in np.arange(DECK + 120, floor, 160):
-            f = (y - DECK) / (floor - DECK)
-            c.put(c.mask(lambda p: p.rect(x - 24 - 40 * f, y, x + 24 + 40 * f, y + 7)), scale(TIMBER, 0.85))
-        x_brace(c, x - 50, x + 50, DECK + 40, floor - 20, scale(TIMBER, 0.75), 3.0)
-    # The deck: planks across it, darker where the wagons wore it.
-    for x0, x1 in (
-        (0, WEST_HATCH),
-        (WEST_HATCH + HATCH_WIDTH, PLANKS_X0),
-        (PLANKS_X1, EAST_HATCH),
-        (EAST_HATCH + HATCH_WIDTH, 2400),
-    ):
-        c.put(c.mask(box(x0, DECK + 32, x1, DECK + 48)), scale(TIMBER, 0.8))
-        planks(c, None, x0, DECK, x1, DECK + 32, PLANK, step=7.0, vertical=True, tag=("deck", x0))
-        deck_edge(c, x0, x1, DECK, PLANK_LIGHT)
-    for hatch in (WEST_HATCH, EAST_HATCH):
-        grating(c, hatch, hatch + HATCH_WIDTH, DECK, rail=False)
-        post(c, hatch - 5, DECK - 30, DECK, 6, TIMBER)
-        lamp_glow(c, hatch - 5, DECK - 32, 16, 0.3)
-    # The service walks hang from the road deck.
-    for x0, x1, hangers in (
-        (WEST_HATCH - 16, PLANKS_X0 + 16, (535, 704, 896, 1088)),
-        (PLANKS_X1 - 16, EAST_HATCH + HATCH_WIDTH + 16, (1306, 1472, 1664, 1862)),
-    ):
+    ink = (55, 40, 33)
+    wood = (116, 80, 52)
+    edge = (174, 132, 87)
+    iron = (73, 73, 70)
+    xs = list(range(100, 2400, 200))
+    # Each bent is a tapered, cross-braced timber tower. Horizontal ties
+    # connect the bents along the bridge, and all legs bear on footings.
+    def legs_at(x, y):
+        spread = 22 + 38 * (y - DECK - 32) / (floor - DECK - 32)
+        return x - spread, x + spread
+    tiers = [DECK + 48, 862, 1074, 1286, floor - 18]
+    braces = []
+    ties = []
+    joints = []
+    for x in xs:
+        for ya, yb in zip(tiers, tiers[1:]):
+            la, ra = legs_at(x, ya); lb, rb = legs_at(x, yb)
+            braces.extend([[(la, ya), (rb, yb)], [(ra, ya), (lb, yb)]])
+            ties.append([(la-7, ya), (ra+7, ya)])
+            joints.extend([(la,ya),(ra,ya)])
+    # Longitudinal bracing is on the rear of the bents, not a new walkable deck.
+    long_braces = [[(a+35, ya), (b-35, yb)] if i % 2 == 0 else [(a+35,yb),(b-35,ya)]
+                   for i,(a,b) in enumerate(zip(xs,xs[1:])) for ya,yb in zip(tiers[1:],tiers[2:])]
+    c.put(c.mask(lambda p: [p.line(q, 8) for q in long_braces]), (95,70,52))
+    c.put(c.mask(lambda p: [p.line(q, 3) for q in long_braces]), (133,101,69))
+    c.put(c.mask(lambda p: [p.line(q, 10) for q in braces]), ink)
+    c.put(c.mask(lambda p: [p.line(q, 6) for q in braces]), wood)
+    c.put(c.mask(lambda p: [p.line(q, 13) for q in ties]), ink)
+    c.put(c.mask(lambda p: [p.line(q, 8) for q in ties]), wood)
+    leg_paths = [[(a,DECK+32),(b,floor-10)] for x in xs for a,b in zip(legs_at(x,DECK+32),legs_at(x,floor-10))]
+    c.put(c.mask(lambda p: [p.line(q, 19) for q in leg_paths]), ink)
+    c.put(c.mask(lambda p: [p.line(q, 14) for q in leg_paths]), wood)
+    c.put(c.mask(lambda p: [p.line([(a-4,y) for a,y in q], 3) for q in leg_paths]), edge)
+    feet=[(b,floor) for q in leg_paths for b,y in q[-1:]]
+    c.put(c.mask(lambda p: [p.rect(x-19,y-19,x+19,y) for x,y in feet]), (85,75,64))
+    c.put(c.mask(lambda p: [p.rect(x-17,y-19,x+17,y-15) for x,y in feet]), (149,132,107))
+    c.put(c.mask(lambda p: [p.rect(x-10,y-28,x+10,y-17) for x,y in feet]), iron)
+    c.put(c.mask(lambda p: [p.rect(x-9,y-8,x+9,y+8) for x,y in joints]), iron)
+    rail_bolts(c, [(x+dx,y+dy) for x,y in joints for dx,dy in ((-5,-4),(5,4))], 1.3)
+    # Road deck: exposed joists and a deep continuous fascia under each span.
+    spans=((0,WEST_HATCH),(WEST_HATCH+HATCH_WIDTH,PLANKS_X0),
+           (PLANKS_X1,EAST_HATCH),(EAST_HATCH+HATCH_WIDTH,2400))
+    for a,b in spans:
+        c.put(c.mask(box(a,DECK+24,b,DECK+49)),ink)
+        planks(c,None,a,DECK,b,DECK+32,PLANK,step=9,vertical=True,tag=('deck',a))
+        c.put(c.mask(box(a,DECK+31,b,DECK+45)),wood)
+        c.put(c.mask(box(a,DECK+31,b,DECK+34)),edge)
+        c.put(c.mask(lambda p:[p.rect(x,DECK+36,x+7,DECK+48) for x in np.arange(a+12,b-5,38)]),iron)
+        rail_bolts(c,[(x+3,DECK+39) for x in np.arange(a+12,b-5,38)],1.1)
+        deck_edge(c,a,b,DECK,PLANK_LIGHT)
+    # Fixed grating at the one-way hatch positions. Ladders match the map's
+    # 32 by 240 climbable regions, ending exactly on the inspection walks.
+    for hatch in (WEST_HATCH,EAST_HATCH):
+        grating(c,hatch,hatch+HATCH_WIDTH,DECK,rail=False)
+        for x in (hatch+3,hatch+HATCH_WIDTH-3):
+            c.put(c.mask(box(x-4,DECK-27,x+4,DECK)),ink)
+        machine_ladder(c,hatch+16,hatch+48,608,INSPECTION_WALK)
+        rail_bolts(c,[(hatch+19,DECK+4),(hatch+45,DECK+4)],1.4)
+    # The suspended inspection walks use their existing solid ledges.
+    for a,b,hangers in ((WEST_HATCH-16,PLANKS_X0+16,(535,704,896,1088)),
+                        (PLANKS_X1-16,EAST_HATCH+HATCH_WIDTH+16,(1306,1472,1664,1862))):
         for x in hangers:
-            girder(c, x, DECK + 44, INSPECTION_WALK, 5)
-        c.put(c.mask(box(x0, INSPECTION_WALK + 6, x1, INSPECTION_WALK + 16)), STEEL_DARK)
-        grating(c, x0, x1, INSPECTION_WALK)
-    # The loose planks: a few boards, sagging, one gone.
-    for i, x in enumerate(np.arange(PLANKS_X0, PLANKS_X1, 20)):
-        if i == 4:
+            girder(c,x,DECK+44,INSPECTION_WALK,7)
+            c.put(c.mask(box(x-8,DECK+45,x+8,DECK+53)),iron)
+            c.put(c.mask(box(x-8,INSPECTION_WALK-6,x+8,INSPECTION_WALK)),iron)
+        c.put(c.mask(box(a,INSPECTION_WALK+6,b,INSPECTION_WALK+16)),STEEL_DARK)
+        c.put(c.mask(box(a,INSPECTION_WALK+8,b,INSPECTION_WALK+10)),STEEL)
+        grating(c,a,b,INSPECTION_WALK)
+    # Weathered loose boards deliberately do not form a solid-looking deck.
+    for i,x in enumerate(range(PLANKS_X0,PLANKS_X1,20)):
+        if i==4:
             continue
-        sag = 2 + (i % 3) * 2
-        c.put(c.mask(lambda p: p.poly([(x + 1, DECK + sag), (x + 18, DECK + sag + 2), (x + 18, DECK + sag + 12), (x + 1, DECK + sag + 10)])), PLANK_LIGHT if i % 2 else PLANK)
-    # The railing, with its gap over the planks.
-    for x0, x1 in (
-        (0, WEST_HATCH),
-        (WEST_HATCH + HATCH_WIDTH, PLANKS_X0 - 20),
-        (PLANKS_X1 + 40, EAST_HATCH),
-        (EAST_HATCH + HATCH_WIDTH, 2400),
-    ):
-        c.put(c.mask(lambda p: ([p.rect(x, DECK - 36, x + 4, DECK) for x in np.arange(x0 + 8, x1, 40)], p.rect(x0, DECK - 38, x1, DECK - 34),
-                                p.rect(x0, DECK - 20, x1, DECK - 17))), TIMBER)
-    # A broken rail end hanging down.
-    c.put(c.mask(lambda p: p.line([(PLANKS_X0 - 20, DECK - 36), (PLANKS_X0 + 6, DECK - 6)], 3)), TIMBER)
-    # The gulch floor: gravel, the rails along it.
-    c.put(c.mask(box(0, floor, 2400, 1536)), (120, 76, 54))
-    c.put(c.mask(lambda p: [p.rect(x, floor - 6, x + 16, floor) for x in np.arange(0, 2400, 26)]), (86, 62, 44))
-    c.put(c.mask(lambda p: (p.rect(0, floor - 10, 2400, floor - 6), p.rect(0, floor - 2, 2400, floor))), (110, 106, 104))
-    # The signal mast: a semaphore arm at stop, its lamp lit.
-    c.put(c.mask(box(1996, 400, 2004, DECK)), STEEL_DARK)
-    c.put(c.mask(lambda p: p.poly([(2004, 420), (2070, 414), (2070, 428), (2004, 432)])), (190, 40, 36))
-    c.put(c.mask(lambda p: p.rect(2050, 414, 2056, 428)), (236, 230, 214))
-    lamp_glow(c, 1992, 430, 20, 0.4)
+        dy=2+(i%3)*2
+        pts=[(x+1,DECK+dy),(x+18,DECK+dy+2),(x+18,DECK+dy+12),(x+1,DECK+dy+10)]
+        c.put(c.mask(lambda p:p.poly(pts)),ink)
+        c.put(c.mask(lambda p:p.poly([(x+2,DECK+dy+1),(x+17,DECK+dy+3),(x+17,DECK+dy+8),(x+2,DECK+dy+6)])),edge if i%2 else wood)
+    rails=((0,WEST_HATCH),(WEST_HATCH+HATCH_WIDTH,PLANKS_X0-20),
+           (PLANKS_X1+40,EAST_HATCH),(EAST_HATCH+HATCH_WIDTH,2400))
+    for a,b in rails:
+        posts=list(np.arange(a+8,b-2,40))
+        c.put(c.mask(lambda p:[p.rect(x-3,DECK-43,x+4,DECK+2) for x in posts]),ink)
+        c.put(c.mask(lambda p:[p.rect(x-2,DECK-42,x+1,DECK) for x in posts]),edge)
+        for yy in (DECK-38,DECK-20):
+            c.put(c.mask(box(a,yy,b,yy+5)),ink)
+            c.put(c.mask(box(a,yy,b,yy+2)),wood)
+        rail_bolts(c,[(x,DECK-36) for x in posts],1)
+    c.put(c.mask(lambda p:p.line([(PLANKS_X0-20,DECK-36),(PLANKS_X0+6,DECK-6)],5)),ink)
+    c.put(c.mask(lambda p:p.line([(PLANKS_X0-20,DECK-37),(PLANKS_X0+5,DECK-7)],2)),edge)
+    # Rails and ballast at the bottom are visual only; preserve the fall exit.
+    c.put(c.mask(box(0,floor,2400,1536)),(120,76,54))
+    c.put(c.mask(lambda p:[p.poly([(x,floor),(x+9,floor-5),(x+18,floor),(x+12,floor+4)]) for x in range(0,2400,20)]),(104,82,64))
+    c.put(c.mask(lambda p:[p.rect(x,floor-7,x+16,floor) for x in range(0,2400,26)]),(79,57,43))
+    c.put(c.mask(lambda p:(p.rect(0,floor-10,2400,floor-6),p.rect(0,floor-3,2400,floor))),iron)
+    c.put(c.mask(lambda p:(p.rect(0,floor-10,2400,floor-9),p.rect(0,floor-3,2400,floor-2))),STEEL_LIGHT)
+    # Stop semaphore, retained horizontal, with operating rod and spectacle.
+    x=2000; top=400
+    girder(c,x,top,DECK,10)
+    c.put(c.mask(box(x-11,DECK-8,x+11,DECK)),ink)
+    c.put(c.mask(lambda p:p.poly([(x,416),(2070,413),(2070,429),(x,432)])),ink)
+    c.put(c.mask(lambda p:p.poly([(x+3,418),(2068,415),(2068,427),(x+3,430)])),(181,53,39))
+    c.put(c.mask(box(2050,415,2057,428)),RAIL_CREAM)
+    c.put(c.mask(lambda p:p.ellipse(x,424,10)),ink)
+    c.put(c.mask(lambda p:p.ellipse(x,424,6)),(230,76,44))
+    c.put(c.mask(lambda p:p.ellipse(x-1,423,2)),(255,213,129))
+    c.put(c.mask(lambda p:p.line([(x+6,429),(x+10,450),(x+10,DECK-32)],2)),iron)
+    c.put(c.mask(lambda p:p.ellipse(x+10,DECK-32,4)),iron)
+    rail_bolts(c,[(x,DECK-4),(x,top+5)],1.4)
 
 
 # ---------------------------------------------------------------------------

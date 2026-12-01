@@ -1293,10 +1293,14 @@ def corral_side(c, k, x0, x1, dock_x0, dock_x1, flip):
     support=[x0+8,(x0+x1)/2,x1-8]
     feet=[DOCK if dock_x0<=x<=dock_x1 else CORRAL_FLOOR for x in support]
     for x,foot in zip(support,feet):
-        girder(c,x,CATWALK+6,foot,8)
-        c.put(c.mask(box(x-8,foot-5,x+8,foot)),MACHINE_INK)
+        girder(c,x,CATWALK+6,foot,13,(74,83,82))
+        c.put(c.mask(box(x-13,foot-7,x+13,foot)),MACHINE_INK)
     for (xa,fa),(xb,fb) in zip(zip(support,feet),zip(support[1:],feet[1:])):
-        c.put(c.mask(lambda p:(p.line([(xa,CATWALK+12),(xb,fb-8)],3),p.line([(xb,CATWALK+12),(xa,fa-8)],3))),STEEL_DARK)
+        c.put(c.mask(lambda p:(p.line([(xa,CATWALK+12),(xb,fb-8)],7),p.line([(xb,CATWALK+12),(xa,fa-8)],7))),STEEL_DARK)
+    for x,foot in zip(support,feet):
+        machine_panel(c,x-10,CATWALK+6,x+10,CATWALK+24,(86,92,88))
+        c.put(c.mask(box(x-12,foot-7,x+12,foot-4)),MACHINE_EDGE)
+        machine_bolts(c,[(x-6,foot-5),(x+6,foot-5)],1.3)
     sign=-1 if flip else 1
     cx=dock_x0+120 if not flip else dock_x1-120
     kx=cx+34*sign
@@ -1305,25 +1309,39 @@ def corral_side(c, k, x0, x1, dock_x0, dock_x1, flip):
     c.put(c.mask(lambda p:p.poly(pts)),MACHINE_INK)
     c.put(c.mask(lambda p:p.poly([(cx-9,CATWALK-22),(cx+9,CATWALK-22),(kx+7,DOCK-57),(kx-7,DOCK-57)])),(134,132,121))
     # Hopper with flanged lip and panel braces.
-    c.put(c.mask(lambda p:p.poly([(cx-35,CATWALK-62),(cx+35,CATWALK-62),(cx+15,CATWALK-20),(cx-15,CATWALK-20)])),MACHINE_INK)
-    c.put(c.mask(lambda p:p.poly([(cx-31,CATWALK-58),(cx+31,CATWALK-58),(cx+12,CATWALK-24),(cx-12,CATWALK-24)])),(143,107,73))
-    c.put(c.mask(box(cx-37,CATWALK-65,cx+37,CATWALK-58)),STEEL_DARK)
-    c.put(c.mask(box(cx-37,CATWALK-65,cx+37,CATWALK-63)),MACHINE_EDGE)
-    c.put(c.mask(lambda p:(p.line([(cx-23,CATWALK-56),(cx-7,CATWALK-26)],3),p.line([(cx+23,CATWALK-56),(cx+7,CATWALK-26)],3))),STEEL_DARK)
-    machine_bolts(c,[(cx+x,CATWALK+y) for x,y in ((-24,-54),(24,-54),(-8,-28),(8,-28))],1.2)
+    c.put(c.mask(lambda p:p.poly([(cx-49,CATWALK-77),(cx+49,CATWALK-77),(cx+15,CATWALK-20),(cx-15,CATWALK-20)])),MACHINE_INK)
+    c.put(c.mask(lambda p:p.poly([(cx-44,CATWALK-73),(cx+44,CATWALK-73),(cx+12,CATWALK-24),(cx-12,CATWALK-24)])),(143,107,73))
+    c.put(c.mask(box(cx-52,CATWALK-82,cx+52,CATWALK-74)),STEEL_DARK)
+    c.put(c.mask(box(cx-51,CATWALK-81,cx+51,CATWALK-78)),MACHINE_EDGE)
+    c.put(c.mask(lambda p:(p.line([(cx-34,CATWALK-72),(cx-7,CATWALK-26)],3),p.line([(cx+34,CATWALK-72),(cx+7,CATWALK-26)],3))),STEEL_DARK)
+    machine_bolts(c,[(cx+x,CATWALK+y) for x,y in ((-34,-68),(34,-68),(-8,-28),(8,-28))],1.2)
     # Hopper feet support it at the catwalk instead of suspending it above it.
-    for x in (cx-27,cx+27):
-        girder(c,x,CATWALK-58,CATWALK,5)
+    for x in (cx-40,cx+40):
+        girder(c,x,CATWALK-74,CATWALK,8)
+    # Riveted flange, hand-operated slide gate and chute collars.
+    machine_bolts(c,[(cx+dx,CATWALK-78) for dx in (-40,-20,0,20,40)],1.2)
+    c.put(c.mask(lambda p:p.poly([(cx-42,CATWALK-72),(cx-34,CATWALK-72),(cx-9,CATWALK-27),(cx-15,CATWALK-25)])),(186,139,91))
+    machine_panel(c,cx-17,CATWALK-29,cx+17,CATWALK-19,(97,107,102))
+    c.put(c.mask(lambda p:p.line([(cx+sign*16,CATWALK-24),(cx+sign*29,CATWALK-24)],3)),MACHINE_INK)
+    machine_valve(c,cx+sign*30,CATWALK-24,6)
+    for t in (.28,.62,.88):
+        xx=cx+(kx-cx)*t; yy=(CATWALK-22)+(DOCK-55-(CATWALK-22))*t
+        c.put(c.mask(lambda p:p.line([(xx-12,yy),(xx+12,yy)],4)),STEEL_DARK)
+        machine_bolts(c,[(xx-8,yy),(xx+8,yy)],1)
+    # The catwalk's top remains y=384, with a deep steel fascia below it.
+    c.put(c.mask(box(x0,CATWALK+5,x1,CATWALK+15)),MACHINE_INK)
+    c.put(c.mask(box(x0,CATWALK+7,x1,CATWALK+10)),STEEL)
+    machine_bolts(c,[(x,CATWALK+10) for x in range(x0+9,x1-4,20)],1.05)
     grating(c,x0,x1,CATWALK)
     # Rails, carriage frame and heavy cast wheels.
     rx0,rx1=dock_x0+6,dock_x1-6
     c.put(c.mask(lambda p:[p.rect(x,DOCK-5,x+9,DOCK) for x in np.arange(rx0,rx1-8,18)]),PLANK_DARK)
     c.put(c.mask(box(rx0,DOCK-4,rx1,DOCK-2)),STEEL_LIGHT)
     c.put(c.mask(box(kx-31,DOCK-19,kx+31,DOCK-10)),MACHINE_INK)
-    for x in (kx-20,kx+20):
-        c.put(c.mask(lambda p:p.ellipse(x,DOCK-10,8)),MACHINE_INK)
-        c.put(c.mask(lambda p:p.ring(x,DOCK-10,6,1.5)),MACHINE_EDGE)
-        c.put(c.mask(lambda p:p.ellipse(x,DOCK-10,2.5)),STEEL_DARK)
+    for x in (kx-22,kx+22):
+        c.put(c.mask(lambda p:p.ellipse(x,DOCK-12,10)),MACHINE_INK)
+        c.put(c.mask(lambda p:p.ring(x,DOCK-12,7.5,1.8)),MACHINE_EDGE)
+        c.put(c.mask(lambda p:p.ellipse(x,DOCK-12,3.5)),STEEL_DARK)
     # Angular ore, not a pile of smooth balls.
     rng=c.rand("ore",flip)
     rocks=[]
@@ -1339,6 +1357,12 @@ def corral_side(c, k, x0, x1, dock_x0, dock_x1, flip):
     c.put(c.mask(box(kx-37,DOCK-46,kx+37,DOCK-41)),STEEL_DARK)
     c.put(c.mask(lambda p:[p.line([(x,DOCK-41),(x,DOCK-21)],3) for x in (kx-20,kx,kx+20)]),scale(RUST,.56))
     machine_bolts(c,[(x,y) for x in (kx-23,kx+23) for y in (DOCK-38,DOCK-24)],1.3)
+    # Axleboxes, fitted hopper reinforcement and a brass inventory plate.
+    c.put(c.mask(lambda p:[p.rect(x-5,DOCK-16,x+5,DOCK-10) for x in (kx-22,kx+22)]),STEEL_DARK)
+    machine_bolts(c,[(x,DOCK-13) for x in (kx-22,kx+22)],1.25)
+    c.put(c.mask(box(kx-37,DOCK-45,kx+37,DOCK-43)),MACHINE_EDGE)
+    machine_panel(c,kx+4,DOCK-39,kx+20,DOCK-28,(179,145,84),bolts=False)
+    c.put(c.mask(lambda p:p.line([(kx+7,DOCK-34),(kx+17,DOCK-34)],1.1)),MACHINE_INK)
     # A connected brake lever on the exposed end.
     end=kx+sign*30
     c.put(c.mask(lambda p:p.line([(end,DOCK-20),(end+sign*7,DOCK-35)],2.5)),MACHINE_INK)
@@ -1358,30 +1382,49 @@ def corral_fence(c, k):
     y0,g=480,CORRAL_FLOOR
     xs=list(range(300,1301,100))
     for x in xs:
-        post(c,x,y0,g,8,TIMBER)
-        c.put(c.mask(lambda p:p.poly([(x-5,y0),(x,y0-5),(x+5,y0),(x+5,y0+3),(x-5,y0+3)])),PLANK_LIGHT)
+        post(c,x,y0,g,13,TIMBER)
+        c.put(c.mask(box(x-5,y0+2,x-2,g-4)),PLANK_LIGHT)
+        c.put(c.mask(box(x-8,g-7,x+8,g)),STEEL_DARK)
+        c.put(c.mask(lambda p:p.poly([(x-7,y0),(x,y0-7),(x+7,y0),(x+7,y0+3),(x-7,y0+3)])),PLANK_LIGHT)
     for y in (490,520,550):
-        c.put(c.mask(box(300,y,1300,y+8)),PLANK_DARK)
-        c.put(c.mask(box(300,y,1300,y+5)),PLANK)
+        c.put(c.mask(box(300,y,1300,y+10)),PLANK_DARK)
+        c.put(c.mask(box(300,y,1300,y+7)),PLANK)
         c.put(c.mask(box(300,y,1300,y+1.1)),PLANK_LIGHT)
-    c.put(c.mask(lambda p:[p.line([(x,550),(x+100,490)],4) for x in (300,700,1100)]),PLANK_DARK)
-    machine_bolts(c,[(x,y+3) for x in xs for y in (490,520,550)],1.15)
+    c.put(c.mask(lambda p:[p.line([(x,550),(x+100,490)],7) for x in (300,700,1100)]),PLANK_DARK)
+    for y in (490,520,550):
+        rng=c.rand('corral_rail',y)
+        knots=[(x+float(rng.uniform(15,70)),y+float(rng.uniform(3,6))) for x in xs[:-1]]
+        c.put(c.mask(lambda p:[p.ellipse(x,yy,4,1.1) for x,yy in knots]),PLANK_DARK,.7)
+        c.put(c.mask(lambda p:[p.line([(x+6,yy),(x+22,yy-.5)],.8) for x,yy in knots]),PLANK_LIGHT,.7)
+    machine_bolts(c,[(x,y+4) for x in xs for y in (490,520,550)],1.35)
+    c.put(c.mask(box(873,481,938,546)),TIMBER)
+    c.put(c.mask(box(876,484,935,543)),PLANK)
     # A weathered posted notice with a Marshal star and printed rules.
     c.put(c.mask(lambda p:p.poly([(879,487),(931,485),(932,539),(881,541)])),(230,216,182))
     star=[(906+9*(1 if i%2==0 else .48)*math.cos(a-math.pi/2),501+9*(1 if i%2==0 else .48)*math.sin(a-math.pi/2)) for i,a in enumerate(np.linspace(0,math.tau,10,endpoint=False))]
     c.put(c.mask(lambda p:p.poly(star)),(107,77,48))
     c.put(c.mask(lambda p:[p.rect(888,y,924-(y%3)*3,y+1.4) for y in (516,521,526,531)]),(93,72,51),.85)
     machine_bolts(c,[(884,490),(927,489)],1.05)
+    # Twin floodlights with a supported crossarm and caged lenses.
     for x in (420,1180):
-        girder(c,x,300,g,7)
-        c.put(c.mask(box(x-9,g-6,x+9,g)),MACHINE_INK)
-        c.put(c.mask(box(x-19,300,x+19,305)),STEEL_DARK)
-        for dx in (-13,13):
+        girder(c,x,300,g,12,(76,82,80))
+        c.put(c.mask(box(x-12,g-9,x+12,g)),MACHINE_INK)
+        c.put(c.mask(box(x-10,g-9,x+10,g-6)),MACHINE_EDGE)
+        for yy in (342,450,540):
+            c.put(c.mask(box(x-8,yy,x+8,yy+5)),STEEL_DARK)
+            machine_bolts(c,[(x,yy+2)],1.2)
+        c.put(c.mask(box(x-32,298,x+32,306)),MACHINE_INK)
+        c.put(c.mask(box(x-30,299,x+30,302)),STEEL)
+        for dx in (-22,22):
             xx=x+dx
-            c.put(c.mask(lambda p:p.poly([(xx-10,303),(xx+10,303),(xx+13,311),(xx-13,311)])),MACHINE_INK)
-            c.put(c.mask(box(xx-8,311,xx+8,321)),(220,178,103))
-            c.put(c.mask(lambda p:(p.rect(xx-8,311,xx-6,322),p.rect(xx+6,311,xx+8,322),p.rect(xx-8,321,xx+8,323),p.rect(xx-1,311,xx+1,322))),STEEL_DARK)
-        machine_bolts(c,[(x,303),(x,g-10)],1.3)
+            c.put(c.mask(lambda p:p.line([(x,316),(xx,306)],4)),STEEL_DARK)
+            c.put(c.mask(lambda p:p.poly([(xx-14,304),(xx+14,304),(xx+18,313),(xx+13,328),(xx-13,328),(xx-18,313)])),MACHINE_INK)
+            c.put(c.mask(lambda p:p.poly([(xx-13,306),(xx+13,306),(xx+15,313),(xx+12,315),(xx-12,315),(xx-15,313)])),STEEL)
+            c.put(c.mask(box(xx-11,315,xx+11,325)),(226,180,100))
+            c.put(c.mask(box(xx-9,316,xx+9,318)),(255,221,147))
+            c.put(c.mask(lambda p:[p.rect(xx+d,314,xx+d+1.6,327) for d in (-10,-4,3,9)]),STEEL_DARK)
+            c.put(c.mask(box(xx-13,325,xx+13,328)),MACHINE_INK)
+        machine_bolts(c,[(x,302),(x-7,g-5),(x+7,g-5)],1.3)
 
 
 def lookout_summit(c, k):
@@ -1389,33 +1432,67 @@ def lookout_summit(c, k):
     the shelter are the room's walks, with Structure posts and railings."""
     g=384
     k.ground=g
-    # A real bench with backrest and two brackets, clear of the floor.
+    ink=(57,39,29); wood=(139,95,59); edge=(192,147,95); bronze=(173,122,57)
+    # Cast-iron legs and slatted timber bench with actual seat supports.
     for x in (968,1080):
-        post(c,x,g-51,g,6,TIMBER)
-    for y in (g-49,g-40):
-        c.put(c.mask(box(956,y,1094,y+6)),PLANK)
-        c.put(c.mask(box(956,y,1094,y+1.4)),PLANK_LIGHT)
-    c.put(c.mask(box(956,g-30,1094,g-24)),PLANK_DARK)
-    c.put(c.mask(box(956,g-30,1094,g-27)),PLANK_LIGHT)
-    machine_bolts(c,[(x,g-46) for x in (968,1080)],1.2)
-    # Brass survey telescope: two telescoping barrels, eyepiece and tripod.
-    c.put(c.mask(lambda p:(p.line([(1180,g),(1196,g-46)],3),p.line([(1212,g),(1196,g-46)],3),p.line([(1196,g),(1196,g-46)],3))),TIMBER)
-    c.put(c.mask(lambda p:(p.line([(1180,g-40),(1230,g-58)],9),p.ellipse(1196,g-46,5))),MACHINE_INK)
-    c.put(c.mask(lambda p:p.line([(1182,g-40),(1200,g-46)],5)),(149,111,58))
-    c.put(c.mask(lambda p:p.line([(1200,g-46),(1228,g-56)],7)),PAL['brass'])
-    c.put(c.mask(lambda p:p.line([(1202,g-48),(1227,g-57)],1.4)),(241,218,150))
-    c.put(c.mask(lambda p:p.line([(1227,g-62),(1232,g-53)],3)),STEEL_DARK)
-    c.put(c.mask(lambda p:p.line([(1178,g-44),(1181,g-36)],3)),STEEL_DARK)
+        c.put(c.mask(lambda p:p.poly([(x-5,g-54),(x+4,g-54),(x+5,g-19),(x+11,g),(x+2,g),(x-1,g-17),(x-6,g)])),ink)
+        c.put(c.mask(lambda p:p.line([(x-2,g-50),(x-1,g-24),(x+6,g-2)],2.2)),STEEL)
+        c.put(c.mask(lambda p:p.line([(x-2,g-27),(x+17,g-35)],3)),ink)
+    for y in (g-53,g-42):
+        c.put(c.mask(box(956,y,1094,y+8)),ink)
+        c.put(c.mask(box(957,y+1,1093,y+7)),wood)
+        c.put(c.mask(box(958,y+1,1092,y+2.5)),edge)
+        c.put(c.mask(lambda p:p.line([(992,y+4),(1043,y+5)],.8)),PLANK_DARK,.7)
+    c.put(c.mask(box(954,g-30,1096,g-21)),ink)
+    c.put(c.mask(box(956,g-29,1094,g-24)),edge)
+    c.put(c.mask(box(957,g-24,1093,g-22)),wood)
+    machine_bolts(c,[(x,y) for x in (968,1080) for y in (g-49,g-38,g-26)],1.1)
+    # Brass survey telescope. Its adjustable tripod mounts to the barrel
+    # at its center, with a trunnion, fine-adjustment knob and lens collar.
+    px,py=1196,g-52
+    for x in (1175,1196,1217):
+        c.put(c.mask(lambda p:p.line([(px,py+5),(x,g-3)],6)),ink)
+        c.put(c.mask(lambda p:p.line([(px,py+6),(x,g-4)],3.3)),wood)
+        c.put(c.mask(lambda p:p.line([(px,py+16),(x,g-5)],1)),edge)
+        c.put(c.mask(box(x-4,g-3,x+4,g)),STEEL_DARK)
+    c.put(c.mask(lambda p:p.line([(1184,g-26),(1208,g-26)],3)),bronze)
+    c.put(c.mask(lambda p:p.ellipse(px,py+3,8)),ink)
+    c.put(c.mask(lambda p:p.ellipse(px,py+3,5.5)),PAL['brass'])
+    c.put(c.mask(lambda p:p.line([(px,py+4),(px+12,py+8)],2.5)),STEEL_DARK)
+    c.put(c.mask(lambda p:p.ellipse(px+13,py+8,3)),PAL['brass'])
+    # Axial coordinates keep the tube sections and collars perpendicular.
+    ang=-.34; u=(math.cos(ang),math.sin(ang)); v=(-u[1],u[0]); origin=(1169,g-43)
+    def point(t,d): return (origin[0]+u[0]*t+v[0]*d,origin[1]+u[1]*t+v[1]*d)
+    def tube(a,b,r,colour):
+        c.put(c.mask(lambda p:p.poly([point(a,-r),point(b,-r),point(b,r),point(a,r)])),colour)
+    for a,b,r,col in ((0,12,5,STEEL_DARK),(11,34,7,bronze),(32,62,9,PAL['brass']),(60,70,12,bronze)):
+        tube(a,b,r+1,ink); tube(a+.8,b-.8,r-1,col)
+        c.put(c.mask(lambda p:p.line([point(a+1,-r+2),point(b-1,-r+2)],1.3)),(244,216,149))
+    for t,r in ((10,6),(33,8),(59,10),(69,12)):
+        tube(t-1.8,t+1.8,r,STEEL_DARK)
+        tube(t-1.8,t-.4,r,STEEL_LIGHT)
+    tube(69,72,10,(54,75,86)); tube(70,71,7,(112,176,187))
+    c.put(c.mask(lambda p:p.ellipse(px,py+3,3.4)),STEEL_DARK)
+    c.put(c.mask(lambda p:p.ellipse(px,py+3,1.7)),PAL['brass'])
     # Flag remains the existing red star design, with hem and simple folds.
-    c.put(c.mask(box(1470,200,1474,g)),STEEL_DARK)
+    c.put(c.mask(box(1465,g-6,1479,g)),MACHINE_INK)
+    c.put(c.mask(box(1469,200,1475,g-5)),MACHINE_INK)
+    c.put(c.mask(box(1470,203,1472,g-7)),STEEL_LIGHT)
+    c.put(c.mask(lambda p:p.line([(1466,204),(1466,g-22),(1471,g-15)],1.5)),(188,160,112))
+    c.put(c.mask(box(1463,g-25,1470,g-20)),STEEL_DARK)
     c.put(c.mask(lambda p:p.ellipse(1472,200,3)),PAL['brass'])
     flag_pts=[(1474,206),(1493,208),(1515,212),(1540,214),(1534,232),(1544,250),(1518,247),(1492,245),(1474,248)]
     flag=c.mask(lambda p:p.poly(flag_pts))
     c.put(flag,CLOTH_RED)
+    c.put(flag*c.mask(lambda p:p.poly([(1509,212),(1519,213),(1512,245),(1505,244)])),(185,65,49))
+    c.put(flag*c.mask(lambda p:p.line(flag_pts[5:],1.2)),(112,39,33))
     c.put(flag*c.mask(lambda p:p.poly([(1474,207),(1494,210),(1487,247),(1474,248)])),(125,42,39))
     c.put(flag*c.mask(lambda p:p.line(flag_pts[:4],1.4)),(202,96,75))
     star=[(1500+10*math.cos(a-math.pi/2)*(1 if i%2==0 else .45),228+10*math.sin(a-math.pi/2)*(1 if i%2==0 else .45)) for i,a in enumerate(np.linspace(0,math.tau,10,endpoint=False))]
     c.put(c.mask(lambda p:p.poly(star)),(236,210,120))
+    for y in (210,244):
+        c.put(c.mask(lambda p:p.ellipse(1477,y,2.2)),PAL['brass'])
+        c.put(c.mask(lambda p:p.ellipse(1477,y,1)),MACHINE_INK)
 
 
 #: Every piece: its frame in its room, and how it is drawn.
