@@ -16,13 +16,15 @@ jerks its head back; at its death its forelegs fold and it goes down.
 from __future__ import annotations
 
 import math
-import random
 from pathlib import Path
-from typing import List, Sequence, Tuple
+from typing import List
 
 from . import _art_cast_kit as K
 from . import _history_ancient_kit as H
 from . import _stage_kit as S
+from . import _quadruped_contours as Q
+from ...authoring.rig import add, rotate_point
+from ...rigbuild.creature_rig import step
 
 TARGET_NAME = "aurochs"
 FRAME_SIZE = (192, 160)
@@ -48,234 +50,117 @@ NOSTRIL = (40, 22, 22, 255)
 EYE = (226, 140, 40, 255)
 STEAM = (240, 236, 230, 255)
 
-Point = Tuple[float, float]
-
-UPPER, LOWER = 26.0, 30.0
-
-#: The bull is drawn at this size about the middle of its ground row: the
-#: frame must hold its charge and its lifted tail.
-SIZE = 0.86
-PIVOT = (100.0, GROUND)
-
-
-class _Scaled(K.Frame):
-    """A frame that draws every shape at `SIZE` about `PIVOT`."""
-
-    def _w(self, points):
-        px, py = PIVOT
-        return [((px + (x - px) * SIZE) * K.SUPER, (py + (y - py) * SIZE) * K.SUPER) for x, y in points]
-
-    def _p(self, x, y):
-        return PIVOT[0] + (x - PIVOT[0]) * SIZE, PIVOT[1] + (y - PIVOT[1]) * SIZE
-
-    def ellipse(self, cx, cy, rx, ry, fill, body=True):
-        x, y = self._p(cx, cy)
-        super().ellipse(x, y, rx * SIZE, ry * SIZE, fill, body)
-
-    def dot(self, cx, cy, r, fill=K.INK):
-        x, y = self._p(cx, cy)
-        super().dot(x, y, r * SIZE, fill)
-
-    def glow(self, cx, cy, r, fill):
-        x, y = self._p(cx, cy)
-        super().glow(x, y, r * SIZE, fill)
-
-    def limb(self, points, width, fill, body=True):
-        super().limb(points, width * SIZE, fill, body)
-
-    def ink(self, points, width=1.2, fill=K.INK):
-        super().ink(points, width * SIZE, fill)
-
 
 def _render_frame(anim: str, i: int, n: int):
-    t = K.phase(i, n, anim in K.LOOPS)
-    cyc = math.tau * t
-    f = _Scaled(FRAME_SIZE)
-    rng = random.Random(f"aurochs:{anim}:{i}")
-
-    dx, dy, tilt, pitch, breathe, swish = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
-    gait, gait_amp, paw, toss, snort, eyes, fade = 0.0, 0.0, 0.0, 0.0, 0.0, "open", 1.0
-    fold_front, fold_back, tail_up, speed, alarm = 0.0, 0.0, 0.0, 0.0, False
-    if anim == "idle":
-        breathe = math.sin(cyc)
-        swish = math.sin(cyc)
-        pitch = 6.0 + 4.0 * math.sin(cyc)
-    elif anim == "walk":
-        gait, gait_amp = cyc, 1.0
-        dy = -1.2 * abs(math.sin(cyc * 2.0))
-        pitch = 4.0 + 3.0 * math.sin(cyc * 2.0)
-        swish = 0.6 * math.sin(cyc + 1.0)
-    elif anim == "notice":
-        k = math.sin(math.pi * min(1.0, t * 1.3))
-        pitch, snort, eyes, alarm = -12.0 * k, k, "wide", True
-        tail_up = 0.4 * k
-    elif anim == "windup":
-        # Head down, horns aimed; one forefoot paws the ground.
-        pitch, tilt, dx = 22.0, 3.0, -4.0
-        paw = math.sin(cyc * 2.0)
-        tail_up, eyes = 0.6, "narrow"
-        snort = 0.5 + 0.5 * math.sin(cyc * 2.0)
-    elif anim == "attack_side":
-        # The charge: forward fast with the head down, then a toss up.
-        u = min(1.0, t * 1.25)
-        dx = -4.0 + 16.0 * math.sin(math.pi * 0.5 * u) - 8.0 * max(0.0, u - 0.7) / 0.3
-        toss = max(0.0, math.sin(math.pi * (u - 0.35) / 0.65)) if u > 0.35 else 0.0
-        pitch = 22.0 * (1.0 - u) + 4.0 * u - 46.0 * toss
-        tilt = 3.0 - 7.0 * toss
-        gait, gait_amp = cyc * 1.5, 1.4 * (1.0 - toss * 0.5)
-        speed = math.sin(math.pi * min(1.0, u * 1.5))
-        tail_up, eyes = 1.0, "narrow"
-    elif anim == "hit":
-        k = math.sin(math.pi * t)
-        pitch, dx, tilt, eyes = -18.0 * k, -5.0 * k, -2.0 * k, "shut"
-    elif anim == "death":
-        u = min(1.0, t / 0.8)
-        fold_front = min(1.0, u * 1.6)
-        fold_back = max(0.0, min(1.0, (u - 0.3) / 0.6))
-        tilt = 10.0 * fold_front - 8.0 * fold_back
-        dy = 24.0 * (0.6 * fold_front + 0.4 * fold_back)
-        pitch, eyes = 26.0 * fold_front, "shut"
-        fade = 1.0 - max(0.0, t - 0.75) / 0.25
-
-    # The bull stands a little left of the middle, to leave room for its charge.
-    dx -= 6.0
-    shoulder = (124.0 + dx, 90.0 + dy)
-    hip = (52.0 + dx, 88.0 + dy)
-
-    def B(pts: Sequence[Point]) -> List[Point]:
-        """Points of the body: turned by the tilt about the shoulder."""
-        return K.turn([(x + dx, y + dy + (0.0 if y < 90 else 1.2 * breathe)) for x, y in pts], shoulder[0], shoulder[1], tilt)
-
-    sh_w = B([(124.0, 90.0)])[0]
-    hp_w = B([(52.0, 88.0)])[0]
-
-    def leg(root: Point, phase: float, front: bool, near: bool) -> None:
-        colour = COAT if near else COAT_SHADE
-        swing = math.sin(phase) * gait_amp
-        lift = max(0.0, math.cos(phase)) * 6.0 * gait_amp
-        fx = root[0] + 12.0 * swing + (2.0 if front else -2.0)
-        fy = GROUND - 3.0 - lift
-        if front and near and paw:
-            # The paw: the foot goes up and back, then scrapes forward.
-            fx = root[0] + 6.0 * paw
-            fy = GROUND - 3.0 - 8.0 * max(0.0, math.sin(cyc * 2.0 + 0.6))
-        fold = fold_front if front else fold_back
-        if fold:
-            fx = root[0] + (14.0 if front else -10.0) * fold
-            fy = min(GROUND - 3.0, fy)
-        bend = -1.0 if front else 1.0
-        knee, foot = S.joint(root, (fx, fy), UPPER, LOWER, bend)
-        if fold:
-            # A folded leg lies under the body.
-            knee = (root[0] + (6.0 if front else -6.0) + 10.0 * fold, min(GROUND - 6.0, root[1] + 16.0))
-            foot = (knee[0] - 12.0 * fold * (1 if front else -1), GROUND - 4.0)
-        f.limb([root, knee], 13.0 if not front else 12.0, colour)
-        f.limb([knee, foot], 8.0, colour)
-        # The hoof: a dark wedge, cloven.
-        hx, hy = foot
-        f.poly([(hx - 5.0, hy - 3.0), (hx + 5.0, hy - 3.0), (hx + 6.5, hy + 3.0), (hx - 5.0, hy + 3.0)], HOOF)
-        f.ink([(hx + 1.0, hy), (hx + 1.0, hy + 3.0)], 0.8, COAT_LIGHT)
-        # The dew claw and a pale fetlock.
-        f.ink([(hx - 4.0, hy - 6.0), (hx + 4.0, hy - 6.0)], 1.6, MUZZLE if near else COAT_LIGHT)
-
-    # Far legs.
-    leg((hp_w[0] + 6.0, hp_w[1] + 6.0), gait + math.pi, False, False)
-    leg((sh_w[0] - 4.0, sh_w[1] + 8.0), gait, True, False)
-
-    # The tail: from the rump, down, with a tuft.
-    rump = B([(36.0, 70.0)])[0]
-    lift = 26.0 * tail_up
-    tail = [rump, (rump[0] - 6.0 - 0.4 * lift, rump[1] + 14.0 - lift), (rump[0] - 8.0 + 4.0 * swish - 0.6 * lift, rump[1] + 30.0 - 1.4 * lift),
-            (rump[0] - 6.0 + 7.0 * swish - 0.8 * lift, rump[1] + 44.0 - 2.0 * lift)]
-    f.limb(tail, 3.4, COAT)
-    tx, ty = tail[-1]
-    f.poly([(tx - 3.0, ty - 4.0), (tx + 3.0, ty - 4.0), (tx + 4.0 + 2.0 * swish, ty + 7.0), (tx - 4.0 + 2.0 * swish, ty + 8.0)], COAT_SHADE)
-
-    # The body: a deep barrel with a hump over the shoulders.
-    body = B([(36.0, 72.0), (48.0, 64.0), (80.0, 64.0), (104.0, 56.0), (118.0, 48.0), (130.0, 52.0), (140.0, 66.0), (144.0, 94.0),
-              (134.0, 112.0), (110.0, 116.0), (78.0, 116.0), (54.0, 112.0), (38.0, 102.0), (32.0, 86.0)])
-    f.poly(body, COAT)
-    f.poly(B([(54.0, 110.0), (78.0, 114.0), (110.0, 114.0), (134.0, 110.0), (130.0, 116.0), (110.0, 117.0), (78.0, 117.0), (54.0, 113.0)]), COAT_SHADE, body=False)
-    f.poly(B([(100.0, 60.0), (118.0, 50.0), (128.0, 54.0), (134.0, 70.0), (124.0, 80.0), (110.0, 70.0)]), COAT_LIGHT, body=False)
-    f.poly(B([(36.0, 74.0), (48.0, 68.0), (62.0, 76.0), (60.0, 96.0), (44.0, 100.0)]), K.shade(COAT, 1.15), body=False)
-    # The eel stripe along the spine.
-    f.ink(B([(40.0, 68.0), (60.0, 65.0), (82.0, 65.0), (104.0, 58.0), (118.0, 51.0)]), 2.2, STRIPE)
-    # Ribs and the shoulder, in shade.
-    for k in range(3):
-        f.ink(B([(78.0 + k * 9.0, 84.0), (82.0 + k * 9.0, 102.0)]), 1.0, COAT_SHADE)
-    f.ink(B([(124.0, 72.0), (118.0, 92.0), (128.0, 106.0)]), 1.2, COAT_SHADE)
-
-    # Near legs.
-    leg((hp_w[0] - 2.0, hp_w[1] + 10.0), gait, False, True)
-    leg((sh_w[0] + 4.0, sh_w[1] + 10.0), gait + math.pi, True, True)
-
-    # The head, on its neck: turned by `pitch` (down is positive) about the
-    # neck.
-    neck = B([(138.0, 72.0)])[0]
-    pr = pitch + tilt
-
-    def Hd(pts: Sequence[Point]) -> List[Point]:
-        return K.turn([(neck[0] + x, neck[1] + y) for x, y in pts], neck[0], neck[1], pr)
-
-    f.poly(Hd([(-8.0, -12.0), (12.0, -10.0), (22.0, 0.0), (22.0, 20.0), (4.0, 24.0), (-8.0, 22.0)]), COAT)
-    head = Hd([(12.0, -8.0), (22.0, -9.0), (32.0, 0.0), (40.0, 12.0), (42.0, 20.0), (36.0, 24.0), (24.0, 22.0), (14.0, 14.0)])
-    f.poly(head, COAT)
-    f.poly(Hd([(30.0, 8.0), (40.0, 12.0), (42.0, 20.0), (36.0, 24.0), (28.0, 22.0), (27.0, 13.0)]), MUZZLE, body=False)
-    f.ellipse(*Hd([(38.5, 15.0)])[0], 1.6, 1.2, NOSTRIL, body=False)
-    f.ink(Hd([(33.0, 21.0), (40.0, 20.0)]), 0.9, NOSTRIL)
-    # The forelock: a curly tuft between the horns.
-    for k in range(3):
-        cx0, cy0 = Hd([(16.0 + k * 2.6, -8.0 + k * 1.4)])[0]
-        f.ink([(cx0 - 1.6, cy0 + 1.0), (cx0, cy0 - 1.2), (cx0 + 1.6, cy0 + 1.0)], 1.2, COAT_LIGHT)
-    # The ear, out at the side.
-    f.poly(Hd([(10.0, -2.0), (0.0, -6.0), (-4.0, 0.0), (6.0, 2.0)]), COAT_SHADE)
-    ex, ey = Hd([(22.0, 2.0)])[0]
-    if eyes == "shut":
-        f.ink([(ex - 2.2, ey), (ex + 2.2, ey + 0.6)], 1.1, NOSTRIL)
-    else:
-        r = {"open": 1.8, "wide": 2.4, "narrow": 1.3}[eyes]
-        f.ellipse(ex, ey, 2.4, r, EYE, body=False)
-        f.dot(ex + 0.6, ey, 1.0, NOSTRIL)
-        if eyes == "narrow":
-            f.ink([(ex - 3.0, ey - 2.4), (ex + 2.6, ey - 1.0)], 1.2, NOSTRIL)
-
-    # The horns: out, forward and up, ivory with dark tips. The far horn
-    # first, then the near one.
-    def horn(base: Point, near: bool) -> None:
-        pts = Hd([base, (base[0] + 8.0, base[1] - 7.0), (base[0] + 20.0, base[1] - 10.0), (base[0] + 28.0, base[1] - 18.0), (base[0] + 30.0, base[1] - 28.0)])
-        widths = (6.4, 5.4, 4.4, 3.2)
-        for k in range(4):
-            f.limb([pts[k], pts[k + 1]], widths[k] * (1.0 if near else 0.85), HORN if near else HORN_SHADE)
-        f.limb([pts[3], pts[4]], 2.6 if near else 2.2, HORN_TIP)
+    t=K.phase(i,n,anim in K.LOOPS);c=math.tau*t
+    f=K.Frame(FRAME_SIZE)
+    hip=(58.,100.); sh=(117.,94.)
+    pitch=0.; tail=0.; snort=0.; fade=1.; eye='open'
+    # Cloven hooves stay at a fixed ground height when bearing weight. The
+    # front and rear hooves have different knee/hock construction.
+    feet=[(64,149),(112,149),(53,149),(126,149)]
+    angles=[0.]*4
+    if anim=='idle':
+        sh=add(sh,(0,1.1*math.sin(c)));pitch=5+5*math.sin(c-.5);tail=8*math.sin(c-1.5);eye='shut' if i==4 else 'open'
+    elif anim=='walk':
+        hip=add(hip,(0,1.2*math.sin(2*c+.6)));sh=add(sh,(0,1.2*math.cos(2*c)))
+        pitch=4+4*math.sin(2*c-.7);tail=6*math.sin(c)
+        # Four staggered hoof contacts; the bull does not move as two pairs
+        # with identical trajectories.
+        for j,(offset,base) in enumerate(zip((.5,.23,0,.73),feet)):
+            x,lift,a=step(t+offset,base[0],11. if j%2 else 9.,5.8 if j%2 else 6.8)
+            feet[j]=(x,149-lift);angles[j]=-3*a
+    elif anim=='notice':
+        pitch=[5,-10,-20,-12][i];sh=add(sh,(0,-[0,1,3,2][i]));tail=-15;snort=[0,.4,.8,.3][i];eye='wide'
+    elif anim=='windup':
+        # Lean onto the far foreleg and deliberately paw with the near hoof.
+        hip=(54,101);sh=(111,101);pitch=23;tail=18;eye='narrow';snort=.45+.25*math.sin(c)
+        feet=[(65,149),(119,149),(45,149),[(128,149),(137,140),(116,137),(111,149)][i]]
+        angles[3]=[0,-21,-36,12][i]
+    elif anim=='attack_side':
+        # Load the hindquarters, drive through the shoulder, then lift the
+        # horns and follow through with the near forehoof catching the mass.
+        hip=[(54,101),(59,96),(67,94),(69,95),(63,102),(58,100)][i]
+        sh=[(111,101),(119,96),(127,95),(127,91),(124,100),(117,94)][i]
+        feet=[[(65,149),(119,149),(45,149),(111,149)],
+              [(51,143),(136,132),(40,149),(149,137)],
+              [(47,139),(142,134),(49,144),(157,143)],
+              [(68,140),(135,149),(53,149),(149,149)],
+              [(72,149),(122,144),(59,149),(137,149)],
+              [(64,149),(112,149),(53,149),(126,149)]][i]
+        angles=[[0,0,0,0],[-18,-23,-12,-35],[-24,-18,-19,-20],[-14,0,0,0],[0,-13,0,0],[0,0,0,0]][i]
+        pitch=[23,20,11,-24,-10,4][i];tail=[18,21,24,23,13,0][i];snort=[.6,.8,.65,.25,.05,0][i];eye='narrow'
+    elif anim=='hit':
+        k=math.sin(math.pi*(i+1)/(n+1));hip=add(hip,(-5*k,1*k));sh=add(sh,(-7*k,2*k));pitch=-25*k;tail=18;eye='shut'
+    elif anim=='death':
+        u=min(1.,t*1.3);hip=add(hip,(-2*u,25*u));sh=add(sh,(-5*u,21*u));pitch=10*u;eye='shut';tail=-75*u;fade=1-max(0.,t-.72)/.28
+        feet=[(64+13*u,149),(112+20*u,149),(53-12*u,149),(126+13*u,149)];angles=[-24*u,-24*u,-30*u,-28*u]
+    def B(p):
+        x,y=p;a=(x-58)/59
+        return (x+(hip[0]-58)*(1-a)+(sh[0]-117)*a,y+(hip[1]-100)*(1-a)+(sh[1]-94)*a)
+    def body(points,col,solid=True):f.poly([B(p) for p in Q.path(points)],col,body=solid)
+    def leg(j,root,hind,near):
+        a=angles[j];col=COAT if near else COAT_SHADE
+        knee,ankle,foot=Q.articulated(root,feet[j],(20.,21.) if hind else (21.5,24.),(5.,11.) if hind else (2.,8.),1 if hind else -1,a)
+        widths=(11.5,5.6,2.9,3.8) if hind else (9.8,5.6,3.1,4.)
+        f.poly(Q.sweep([root,knee,ankle,foot],widths),col)
         if near:
-            for k in range(1, 3):
-                x, y = pts[k]
-                f.ink([(x - 1.6, y - 1.4), (x + 1.0, y + 2.0)], 0.7, HORN_SHADE)
-
-    horn((19.0, -12.0), False)
-    horn((12.0, -6.0), True)
-
-    if snort > 0.05:
-        # Steam out of the nostrils, in two puffs.
-        nx, ny = Hd([(42.0, 16.0)])[0]
+            f.ink(Q.path([root,add(root,(-4,7)),add(knee,(-3,-5)),knee]),1.6,COAT_SHADE)
+            f.ink([add(ankle,(1.3,1)),add(foot,(1.,-3))],1.3,COAT_LIGHT)
+        def P(pts):return [add(foot,rotate_point(p,a)) for p in pts]
+        f.poly(P(Q.path([(-4,-3),(-3,-5),(1,-5),(4,-3),(6,-2),(7,1),(6,3),(3,3),(-2,3),(-5,3),(-6,2),(-5,-1),(-4,-3)])),HOOF)
+        f.ink(P([(1,-1),(2,3)]),1.05,COAT_LIGHT if near else COAT_SHADE)
+        if near:f.ink(P([(-4,1),(-1,1),(0,1)]),.8,COAT_LIGHT)
+    leg(0,B((62,103)),True,False);leg(1,B((112,98)),False,False)
+    tr=B((42,83));tp=S.Pen(f,(0,0),tail,tr)
+    # Slender muscular tail and dark, tapered tuft.
+    Q.paint(tp,[(1,-2),(-7,-3),(-9,6),(-8,14),(-7,23),(-11,33),(-13,37),(-16,42),(-14,49),(-12,52),(-7,49),(-4,45),(-5,40),(-6,35),(-3,26),(-3,15),(-2,7),(4,3),(1,-2)],COAT)
+    Q.paint(tp,[(-13,36),(-18,42),(-17,46),(-14,52),(-10,50),(-7,48),(-6,44),(-5,41),(-8,38),(-13,36)],COAT_SHADE,False)
+    # Strong withers, level back and deep barrel. The shoulder and rump
+    # have shaped planes, not decorative straight ribs.
+    body([(39,80),(48,69),(65,72),(82,70),(98,68),(103,55),(117,56),(130,57),(139,68),(143,83),(147,101),(139,114),(127,119),(115,124),(92,119),(83,118),(66,119),(53,121),(44,113),(34,104),(31,89),(39,80)],COAT)
+    body([(39,83),(43,77),(57,75),(66,77),(71,82),(67,90),(60,96),(54,101),(46,106),(43,111),(35,105),(34,91),(39,83)],K.shade(COAT,1.16),False)
+    body([(42,108),(56,117),(70,111),(82,113),(94,113),(109,115),(119,106),(130,103),(139,94),(142,85),(145,102),(139,115),(127,119),(115,123),(94,119),(83,118),(62,119),(49,120),(42,108)],COAT_SHADE,False)
+    body([(88,74),(99,69),(107,57),(118,58),(129,57),(137,69),(137,80),(129,81),(121,77),(116,82),(111,88),(108,99),(108,106),(102,100),(101,89),(104,81),(99,74),(94,74),(88,74)],COAT_LIGHT,False)
+    # Narrow pale eel stripe, following the convex back.
+    f.ink([B(p) for p in Q.path([(41,78),(58,70),(70,75),(83,70),(99,67),(105,57),(118,58)])],1.8,STRIPE)
+    leg(2,B((55,101)),True,True);leg(3,B((123,96)),False,True)
+    anchor=B((129,78));hp=S.Pen(f,(0,0),pitch,anchor)
+    # Horns taper along a swept curve. Far horn sits behind the skull;
+    # both remain attached to their own brow locations during the toss.
+    def horn(pen,near):
+        col=HORN if near else HORN_SHADE
+        Q.paint(pen,[(0,2),(-3,-2),(-3,-5),(1,-7),(8,-10),(13,-8),(19,-10),(27,-13),(28,-20),(31,-28),(31,-17),(28,-8),(23,-3),(15,2),(7,4),(0,2)],col)
+        Q.paint(pen,[(26,-11),(29,-16),(29,-22),(31,-28),(31,-19),(29,-12),(28,-9),(29,-10),(27,-10),(26,-11)],HORN_TIP,False)
+        pen.ink(Q.path([(4,-3),(10,-5),(18,-4),(23,-8)]),1.1,HORN_SHADE if near else COAT_LIGHT)
+    horn(S.Pen(f,(0,0),pitch-32,hp.at(6,-14)),False)
+    # Neck, loose dewlap and long bovine skull. Horn bases remain on the
+    # head instead of visually floating over the coat.
+    Q.paint(hp,[(-15,-13),(-6,-18),(1,-14),(9,-12),(14,-9),(16,3),(18,12),(17,22),(11,30),(3,33),(-3,29),(-8,22),(-11,18),(-13,11),(-15,3),(-16,-5),(-15,-10),(-15,-13),(-15,-13)],COAT)
+    Q.paint(hp,[(-13,6),(-7,7),(-3,14),(4,18),(10,17),(15,15),(17,18),(15,27),(9,32),(3,33),(-3,30),(-7,21),(-10,16),(-13,12),(-14,9),(-13,6)],COAT_SHADE,False)
+    # Ear attached behind the brow with a dark inner fold.
+    Q.paint(hp,[(0,-5),(-4,-9),(-12,-10),(-16,-5),(-17,1),(-9,3),(-3,0),(0,-1),(1,-3),(0,-5)],COAT_LIGHT)
+    Q.paint(hp,[(-4,-4),(-8,-7),(-13,-7),(-14,-4),(-11,-1),(-7,-1),(-4,-4)],COAT_SHADE,False)
+    Q.paint(hp,[(3,-12),(9,-16),(18,-10),(21,-4),(24,3),(26,8),(28,15),(31,20),(29,24),(24,25),(17,25),(11,22),(7,16),(3,11),(0,2),(3,-12)],COAT)
+    Q.paint(hp,[(18,9),(23,8),(28,12),(29,16),(33,20),(29,24),(25,25),(18,25),(14,20),(16,16),(16,13),(17,11),(18,9)],MUZZLE,False)
+    Q.paint(hp,[(17,10),(20,11),(22,14),(22,16),(20,18),(18,18),(16,16),(16,14),(16,11),(17,10)],K.shade(MUZZLE,.83),False)
+    hp.ellipse(26,16,2.5,1.75,NOSTRIL,body=False)
+    hp.ink(Q.path([(18,22),(20,23),(25,23),(27,22)]),1.2,NOSTRIL)
+    # Short forelock along the horn roots and deep brow.
+    Q.paint(hp,[(1,-13),(7,-18),(13,-17),(17,-13),(20,-9),(20,-4),(17,-2),(15,-7),(10,-4),(9,-3),(7,-7),(5,-9),(1,-13)],COAT_LIGHT,False)
+    if eye=='shut':hp.ink([(12,0),(18,1)],1.5,NOSTRIL)
+    else:
+        hp.poly([(11,-2),(18,-1),(17,3),(13,2)],NOSTRIL,body=False)
+        hp.ellipse(15.2,.3,2.0,1.5 if eye!='wide' else 2.1,EYE,body=False);hp.dot(15.8,.3,.8,NOSTRIL)
+        hp.ink([(10,-3),(14,-3),(18,-2)],1.35,COAT_SHADE)
+    horn(S.Pen(f,(0,0),pitch+3,hp.at(2,-9)),True)
+    if snort>.1:
+        x,y=hp.at(29,17)
         for k in range(2):
-            r = 2.5 + 2.5 * snort + k * 1.5
-            px = min(184.0 - r, nx + 5.0 + k * 6.0 * snort)
-            f.ellipse(px, ny + 3.0 + k * 2.0, r, r * 0.75, K.alpha(STEAM, 0.75 * snort), body=False)
-    if paw or speed > 0.1:
-        for k in range(2):
-            amount = (0.6 + 0.4 * abs(paw)) if paw else speed
-            H.dust(f, sh_w[0] - 6.0 - k * 50.0 - (12.0 if speed else 0.0), GROUND - 2.0, amount * (1.0 - 0.3 * k), f"aurochs:dust:{anim}:{i}:{k}", spread=1.2)
-    if speed > 0.1:
-        for k in range(3):
-            y = 70.0 + k * 16.0 + dy
-            f.ink([(max(6.0, hp_w[0] - 24.0 - 10.0 * speed), y), (max(6.0, hp_w[0] - 10.0), y)], 1.4, K.alpha(K.WHITE, 0.6 * speed))
-    if anim == "death" and t > 0.3:
-        H.dust(f, 96.0, GROUND - 2.0, min(1.0, (t - 0.3) * 2.0), f"aurochs:death:{i}", spread=3.0)
-    del rng
-    if alarm:
-        H.alarm_mark(f, min(176.0, neck[0] + 30.0), 26.0)
-    return f.finish(outline=H.OUTLINE, width=1.6, fade=fade)
+            r=2.3+2*snort+k*.6
+            f.ellipse(min(185-r,x+4+k*5),y+1+k*1.8,r,r*.65,K.alpha(STEAM,.6*snort),body=False)
+    if anim=='notice' and i in (1,2):H.alarm_mark(f,150,28)
+    return f.finish(outline=(36,26,24,255),width=1.35,fade=fade)
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
