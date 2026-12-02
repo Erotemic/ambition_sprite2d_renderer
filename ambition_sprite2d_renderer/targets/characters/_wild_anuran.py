@@ -141,11 +141,15 @@ class AnuranArt:
                 mouth = [(-20,8),(-4,12),(17,7),(31,4),(40,3)]
                 highlight = [(-20,-7),(-15,-17),(-4,-19),(10,-17),(21,-9),(34,-5),(16,-5),(-4,-7)]
             elif view=='quarter':
-                outline = [(-32,1),(-30,-13),(-20,-24),(-9,-25),(3,-17),(14,-25),(29,-23),
-                           (42,-10),(51,1),(45,12),(27,22),(4,25),(-19,20),(-31,12)]
+                # The camera-side brow projects back toward the body; the
+                # opposite brow is farther forward and higher on screen.
+                outline = [(-32,1),(-30,-13),(-23,-24),(-13,-28),(-2,-21),(7,-17),
+                           (17,-23),(26,-25),(33,-19),(42,-10),(51,1),
+                           (45,12),(27,22),(4,25),(-19,20),(-31,12)]
                 belly = [(-29,7),(-12,12),(8,12),(29,9),(48,3),(42,15),(25,21),(3,24),(-19,17)]
                 mouth = [(-28,5),(-9,10),(10,12),(32,8),(48,2)]
-                highlight = [(-27,-6),(-20,-19),(-9,-20),(3,-11),(16,-20),(28,-19),(40,-5),(7,-5)]
+                highlight = [(-27,-6),(-23,-19),(-13,-23),(-1,-15),(9,-12),
+                             (19,-20),(27,-20),(40,-5),(7,-5)]
             else:
                 w = 43
                 outline = [(-w,1),(-w*.86,-13),(-25,-24),(-13,-25),(0,-17),(14,-24),(27,-24),
@@ -179,23 +183,42 @@ class AnuranArt:
         if view=='side':
             eye_specs = [('near',(-3,-17),11.,10.)]
         elif view=='quarter':
-            eye_specs = [('far',(-15,-18),8.,9.),('near',(20,-15),12.,11.)]
+            # In a right-facing three-quarter view the visible flank is
+            # on the left of the muzzle. The opposite eye is farther away
+            # and its outward-facing iris is seen more obliquely.
+            eye_specs = [('far',(22,-20),8.5,8.7),('near',(-15,-17),11.5,11.)]
         else:
             eye_specs = [('far',(-21,-15),11.,10.),('near',(22,-15),11.,10.)]
         for name,(x,y),rx,ry in eye_specs:
             loc=add(root,rot((x,y),pitch))
             with c.part(name+'_eye',at=loc,degrees=pitch,parent='head',key=('eye',view,name,blink)):
-                c.oval((0,0),rx+2.8,ry+2.5,p.base,p.ink,1.4)
+                quarter = view == 'quarter'
+                far = quarter and name == 'far'
+                dome = p.far_light if far else p.base
+                c.oval((0,0),rx+2.8,ry+2.5,dome,p.ink,1.4)
                 if blink:
                     c.line([(-rx*.80,1),(0,3),(rx*.80,1)],p.ink,1.7)
                     c.line([(-rx*.55,-4),(rx*.4,-5)],p.light,1.2)
                 else:
-                    c.oval((0,0),rx,ry,p.iris,p.mark,1.3)
-                    c.oval((1.1,1.),rx*.76,ry*.45,p.ink,None)
-                    c.oval((-2.7,-1.5),2.4,1.7,'#f8efcc',None)
+                    if quarter:
+                        # The far eye is foreshortened and the near eye's
+                        # pupil follows the direction of the snout. Keep
+                        # both catchlights within their respective pupils.
+                        iris_x = .6 if far else 1.1
+                        iris_rx = rx*.87 if far else rx*.92
+                        pupil_x = iris_x + (1.0 if far else 1.7)
+                        pupil_rx = iris_rx*(.73 if far else .72)
+                        c.oval((iris_x,0),iris_rx,ry,p.iris,p.mark,1.3)
+                        c.oval((pupil_x,1.),pupil_rx,ry*.45,p.ink,None)
+                        c.oval((pupil_x-pupil_rx*.35,-.9),
+                               1.4 if far else 2.4,1.4 if far else 1.7,'#f8efcc',None)
+                    else:
+                        c.oval((0,0),rx,ry,p.iris,p.mark,1.3)
+                        c.oval((1.1,1.),rx*.76,ry*.45,p.ink,None)
+                        c.oval((-2.7,-1.5),2.4,1.7,'#f8efcc',None)
                     if p.stout:
                         # Heavier brow and more horizontal lid on the toad.
-                        shape(c,[(-rx,-2),(-rx*.7,-ry*.8),(0,-ry),(rx*.8,-ry*.6),(rx,-2),(0,-4)],p.base)
+                        shape(c,[(-rx,-2),(-rx*.7,-ry*.8),(0,-ry),(rx*.8,-ry*.6),(rx,-2),(0,-4)],dome)
                         c.line([(-rx,-2),(0,-4),(rx,-2)],p.ink,1.)
                     else:
                         c.line([(-rx*.7,-ry*.65),(-1,-ry*.9),(rx*.55,-ry*.7)],p.light,1.0)
