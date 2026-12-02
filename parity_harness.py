@@ -1,25 +1,13 @@
 #!/usr/bin/env python3
-"""Pixel-parity harness for the sprite renderer refactor.
+"""Compare the files that a registered target writes to its sheet directory.
 
-The refactor (see docs/planning/sprite-renderer-refactor.md) consolidates a
-sprawling renderer behind one small core. To do that safely we pin the *output
-pixels* of every target and re-check them after each change.
+Capture the baseline before a change. Check it from the same renderer directory.
 
-Policy (per Jon): pixel drift is NOT a hard failure — small drift is acceptable,
-especially when correct behaviour starts to emerge. So `check` does not fail on
-drift by default; instead it dumps before/after PNGs (and a side-by-side
-comparison) into `<repo>/tmp/sprite-drift/` so the drift can be eyeballed and
-either blessed or fixed. Use `--strict` to make drift exit non-zero (CI).
+    python3 parity_harness.py capture --targets item_icons
+    python3 parity_harness.py check --strict --targets item_icons
 
-Usage (from tools/ambition_sprite2d_renderer/, deps: Pillow + stdlib):
-
-    PYTHONPATH=. python3 parity_harness.py capture            # snapshot current pixels
-    PYTHONPATH=. python3 parity_harness.py check              # compare; dump drift to tmp/
-    PYTHONPATH=. python3 parity_harness.py check --targets alice,boss
-    PYTHONPATH=. python3 parity_harness.py check --strict     # non-zero exit on drift
-
-The baseline lives in `.parity-baseline/` (gitignored). Capture it BEFORE
-starting a behaviour-preserving change, then `check` as you refactor.
+The baseline lives in `.parity-baseline/`. Review changes in
+`<repo>/tmp/sprite-drift/`. Use `--strict` to require a complete match.
 """
 from __future__ import annotations
 
@@ -41,21 +29,17 @@ BASELINE_DIR = PKG_DIR / ".parity-baseline"
 DRIFT_DIR = REPO_ROOT / "tmp" / "sprite-drift"
 
 
-def _discover() -> Dict[str, object]:
-    """Every registered target. A module that fails to import registers no
-    target, so its failure is printed: a selected target from it is then
-    reported as unknown rather than silently left out."""
+def _discover():
     from ambition_sprite2d_renderer.registry import discover_all_targets
 
     report = discover_all_targets()
     for failure in report.failures:
         print(f"!! discovery: {failure}", file=sys.stderr)
-    return report.targets
+    return report
 
 
-# Output kinds we pin: PNG pixels AND the RON/YAML manifests (so changes to
-# measured metadata or the emitter are caught, not just pixel changes).
-OUTPUT_GLOBS = ("*.png", "*.ron", "*.yaml")
+IMAGE_SUFFIXES = {".png", ".webp", ".jpg", ".jpeg"}
+TEXT_SUFFIXES = {".json", ".md", ".ron", ".svg", ".txt", ".yaml", ".yml"}
 
 
 def render_target_files(target) -> Dict[str, bytes]:
@@ -64,64 +48,68 @@ def render_target_files(target) -> Dict[str, bytes]:
     Keyed by path relative to the render dir so multi-file targets (bosses)
     compare file-by-file. Raises on render failure (caller records it).
     """
-    out = Path(tempfile.mkdtemp(prefix="parity_"))
-    try:
+    with tempfile.TemporaryDirectory(prefix="parity_") as temporary:
+        out = Path(temporary)
         target.render_sheet(out)
-        result: Dict[str, bytes] = {}
-        for pat in OUTPUT_GLOBS:
-            for f in sorted(out.rglob(pat)):
-                result[str(f.relative_to(out))] = f.read_bytes()
-        return result
-    finally:
-        shutil.rmtree(out, ignore_errors=True)
+        files = {
+            path.relative_to(out).as_posix(): path.read_bytes()
+            for path in sorted(out.rglob("*"))
+            if path.is_file()
+        }
+        if not files:
+            raise ValueError("the render produced no files")
+        return files
 
 
-def _select(targets: Dict[str, object], spec: Optional[str]) -> List[str]:
-    if not spec:
-        return sorted(targets)
-    names = [s.strip() for s in spec.split(",") if s.strip()]
-    missing = [n for n in names if n not in targets]
-    if missing:
-        print(f"!! unknown targets: {', '.join(missing)}", file=sys.stderr)
-    return [n for n in names if n in targets]
-
-
-def _unknown(targets: Dict[str, object], spec: Optional[str]) -> List[str]:
-    names = [s.strip() for s in (spec or "").split(",") if s.strip()]
-    return [n for n in names if n not in targets]
+def _target_names(value: str) -> List[str]:
+    names = list(dict.fromkeys(name.strip() for name in value.split(",") if name.strip()))
+    if not names:
+        raise argparse.ArgumentTypeError("supply at least one target name")
+    return names
 
 
 def cmd_capture(args) -> int:
-    targets = _discover()
-    names = _select(targets, args.targets)
-    if BASELINE_DIR.exists() and not args.targets:
+    report = _discover()
+    targets = report.targets
+    names = args.targets if args.targets is not None else sorted(targets)
+    unknown = sorted(set(names) - targets.keys())
+    if unknown:
+        print(f"!! unknown targets: {', '.join(unknown)}", file=sys.stderr)
+        return 2
+    if not names or (args.targets is None and report.failures):
+        print("!! cannot capture a complete baseline", file=sys.stderr)
+        return 2
+    if BASELINE_DIR.exists() and args.targets is None:
         shutil.rmtree(BASELINE_DIR)
     BASELINE_DIR.mkdir(parents=True, exist_ok=True)
     ok = err = 0
     t0 = time.time()
     for i, name in enumerate(names, 1):
+        tdir = BASELINE_DIR / name
+        tdir.mkdir(parents=True, exist_ok=True)
+        hashes_path = tdir / "hashes.json"
+        error_path = tdir / "render_error.txt"
+        hashes_path.unlink(missing_ok=True)
         try:
             files = render_target_files(targets[name])
         except Exception:
             err += 1
             print(f"[{i}/{len(names)}] ERROR {name}")
-            (BASELINE_DIR / name).mkdir(parents=True, exist_ok=True)
-            (BASELINE_DIR / name / "render_error.txt").write_text(traceback.format_exc())
+            error_path.write_text(traceback.format_exc())
             continue
-        tdir = BASELINE_DIR / name
-        tdir.mkdir(parents=True, exist_ok=True)
         hashes = {}
         for rel, data in files.items():
-            dest = tdir / rel
+            dest = tdir / "files" / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(data)
             hashes[rel] = hashlib.sha256(data).hexdigest()
-        (tdir / "hashes.json").write_text(json.dumps(hashes, indent=2, sort_keys=True))
+        hashes_path.write_text(json.dumps({"files": hashes}, indent=2, sort_keys=True))
+        error_path.unlink(missing_ok=True)
         ok += 1
         if i % 20 == 0 or i == len(names):
             print(f"[{i}/{len(names)}] captured… ({time.time()-t0:.0f}s)")
     print(f"\ncaptured {ok} targets, {err} render errors → {BASELINE_DIR}")
-    return 0
+    return int(err > 0)
 
 
 def _side_by_side(before: Optional[Path], after: Optional[Path], dest: Path) -> None:
@@ -137,7 +125,8 @@ def _side_by_side(before: Optional[Path], after: Optional[Path], dest: Path) -> 
     imgs.append(("before", b))
     imgs.append(("after", a))
     if b is not None and a is not None and b.size == a.size:
-        diff = ImageChops.difference(b.convert("RGB"), a.convert("RGB"))
+        red, green, blue, alpha = ImageChops.difference(b, a).split()
+        diff = Image.merge("RGB", tuple(ImageChops.lighter(channel, alpha) for channel in (red, green, blue)))
         imgs.append(("diff", diff.convert("RGBA")))
     h = max([im.height for _, im in imgs if im is not None] + [1])
     w = sum((im.width if im is not None else 32) + pad for _, im in imgs) + pad
@@ -161,12 +150,11 @@ def _dump_drift(
 ) -> None:
     """Write before/after artifacts for one drifted file into tmp/sprite-drift.
 
-    PNGs get a side-by-side compare image; RON/YAML manifests get a unified
-    text diff — whichever is easiest to eyeball for that kind.
+    Raster files get a comparison image. Text files get a unified diff.
     """
     dest_dir = DRIFT_DIR / name
     dest_dir.mkdir(parents=True, exist_ok=True)
-    ext = Path(rel).suffix
+    ext = Path(rel).suffix.lower()
     flat = rel.replace("/", "__")
     before_dest = after_dest = None
     if before_path is not None and before_path.exists():
@@ -175,11 +163,13 @@ def _dump_drift(
     if after_bytes is not None:
         after_dest = dest_dir / (flat + ".after" + ext)
         after_dest.write_bytes(after_bytes)
-    if ext == ".png":
+    if ext in IMAGE_SUFFIXES:
         _side_by_side(before_dest, after_dest, dest_dir / (flat + ".compare.png"))
         return
+    if ext not in TEXT_SUFFIXES:
+        return
     before_text = (
-        before_path.read_text().splitlines()
+        before_path.read_text(encoding="utf-8", errors="replace").splitlines()
         if before_path is not None and before_path.exists()
         else []
     )
@@ -191,16 +181,23 @@ def _dump_drift(
     diff = difflib.unified_diff(
         before_text, after_text, fromfile=f"before/{rel}", tofile=f"after/{rel}", lineterm=""
     )
-    (dest_dir / (flat + ".diff")).write_text("\n".join(diff))
+    details = "\n".join(diff) or "The captured files have different bytes and the same displayed lines.\n"
+    (dest_dir / (flat + ".diff")).write_text(details)
 
 
 def cmd_check(args) -> int:
     if not BASELINE_DIR.exists():
         print("no baseline — run `capture` first", file=sys.stderr)
         return 2
-    targets = _discover()
-    names = _select(targets, args.targets)
-    if not args.targets and DRIFT_DIR.exists():
+    report = _discover()
+    targets = report.targets
+    if args.targets is None:
+        requested = targets.keys() | {path.parent.name for path in BASELINE_DIR.glob("*/hashes.json")}
+    else:
+        requested = set(args.targets)
+    names = sorted(requested & targets.keys())
+    unknown = sorted(requested - targets.keys())
+    if args.targets is None and DRIFT_DIR.exists():
         shutil.rmtree(DRIFT_DIR)
     drifted: List[str] = []
     errored: List[str] = []
@@ -208,16 +205,27 @@ def cmd_check(args) -> int:
     clean = 0
     for name in names:
         bdir = BASELINE_DIR / name
-        if not bdir.exists() or not (bdir / "hashes.json").exists():
+        hashes_path = bdir / "hashes.json"
+        if not hashes_path.is_file():
             missing_baseline.append(name)
             continue
         try:
+            error_path = bdir / "render_error.txt"
+            if error_path.is_file() and error_path.stat().st_mtime_ns >= hashes_path.stat().st_mtime_ns:
+                raise ValueError("the last baseline capture failed")
+            baseline = json.loads(hashes_path.read_text())
+            base_files = bdir
+            base_hashes = baseline
+            if isinstance(baseline.get("files"), dict):
+                base_files = bdir / "files"
+                base_hashes = baseline["files"]
+            if not base_hashes:
+                raise ValueError("the baseline has no files")
             cur = render_target_files(targets[name])
         except Exception as ex:  # noqa: BLE001 - record + continue
-            print(f"!! {name}: render failed ({type(ex).__name__}: {ex})", file=sys.stderr)
+            print(f"!! {name}: comparison failed ({type(ex).__name__}: {ex})", file=sys.stderr)
             errored.append(name)
             continue
-        base_hashes = json.loads((bdir / "hashes.json").read_text())
         cur_hashes = {rel: hashlib.sha256(d).hexdigest() for rel, d in cur.items()}
         if cur_hashes == base_hashes:
             clean += 1
@@ -227,10 +235,8 @@ def cmd_check(args) -> int:
         for rel in rels:
             if base_hashes.get(rel) == cur_hashes.get(rel):
                 continue
-            _dump_drift(name, rel, bdir / rel if rel in base_hashes else None,
-                        cur.get(rel))
+            _dump_drift(name, rel, base_files / rel if rel in base_hashes else None, cur.get(rel))
 
-    unknown = _unknown(targets, args.targets)
     print(f"\nparity check: {clean} clean, {len(drifted)} drifted, "
           f"{len(errored)} errors, {len(missing_baseline)} missing-baseline, "
           f"{len(unknown)} unknown")
@@ -245,19 +251,20 @@ def cmd_check(args) -> int:
         # A selected target that discovery no longer finds was not checked:
         # its module may no longer import.
         print("  unknown: " + ", ".join(unknown))
-    bad = (drifted or errored or unknown) if args.strict else False
-    return 1 if bad else 0
+    discovery_failed = args.targets is None and report.failures
+    incomplete = not requested or missing_baseline or unknown or discovery_failed
+    return int(bool(args.strict and (drifted or errored or incomplete)))
 
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
-    pc = sub.add_parser("capture", help="snapshot current pixels as the baseline")
-    pc.add_argument("--targets", help="comma-separated subset (default: all)")
+    pc = sub.add_parser("capture", help="snapshot generated files as the baseline")
+    pc.add_argument("--targets", type=_target_names, help="comma-separated subset (default: all)")
     pc.set_defaults(func=cmd_capture)
     pk = sub.add_parser("check", help="compare to baseline; dump drift to tmp/")
-    pk.add_argument("--targets", help="comma-separated subset (default: all)")
-    pk.add_argument("--strict", action="store_true", help="non-zero exit on drift/error")
+    pk.add_argument("--targets", type=_target_names, help="comma-separated subset (default: all)")
+    pk.add_argument("--strict", action="store_true", help="fail if any requested comparison is incomplete or different")
     pk.set_defaults(func=cmd_check)
     args = p.parse_args()
     return args.func(args)
