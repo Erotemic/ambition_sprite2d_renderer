@@ -459,7 +459,16 @@ def _history_hints(store, keys):
             yield from zip(batch, workers.map(read, batch))
 
 
-def select_reusable(store, selected, names, report, sources, chain, hashes, mode):
+def _unselected_targets(names, targets, selected):
+    """Keep targets with no selected bundle or claimed product path."""
+    return [
+        name for name in names
+        if not selected["bundles"].get("target:" + name)
+        and not any(path in selected["files"] for path in definition(targets[name])["required"])
+    ]
+
+
+def select_reusable(store, selected, names, sources, chain, hashes, mode):
     """Prefer selected bundles, then the first usable historical ID per unit.
 
     Scan history at most once, only if a unit still needs a bundle. Keep one
@@ -496,9 +505,6 @@ def select_reusable(store, selected, names, report, sources, chain, hashes, mode
     for name in names:
         unit = "target:" + name
         key = selected["bundles"].get(unit)
-        if mode == BuildMode.MISSING and (key or any(
-                path in selected["files"] for path in definition(report.targets[name])["required"])):
-            continue
         if mode == BuildMode.FORCE:
             unresolved[unit] = name
             continue
@@ -567,16 +573,20 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
                 name = owners.get(name, name)
                 if name not in names and "target:" + name not in selected["bundles"]:
                     names.append(name)
-    started = time.monotonic()
-    sources, chain = source_files(), toolchain()
-    from .products import Digests
-    hashes = Digests(RENDERER / ".cache/publication-inputs.json")
-    performance.event("coordinator.inputs", started, source_files=len(sources), digest_cache_entries=len(hashes.cache))
-    started = time.monotonic()
-    replacements, pending, kept_loose, lookup_stats = select_reusable(
-        store, selected, names, report, sources, chain, hashes, mode)
-    performance.event("coordinator.reuse", started, **lookup_stats, pending=len(pending),
-                      reused=len(replacements), manifest_cache_bytes=store._cache_bytes)
+    candidates = _unselected_targets(names, report.targets, selected) if missing_only else names
+    replacements, pending, kept_loose = {}, [], 0
+    hashes = None
+    if candidates or maintain_atlases:
+        started = time.monotonic()
+        sources, chain = source_files(), toolchain()
+        from .products import Digests
+        hashes = Digests(RENDERER / ".cache/publication-inputs.json")
+        performance.event("coordinator.inputs", started, source_files=len(sources), digest_cache_entries=len(hashes.cache))
+        started = time.monotonic()
+        replacements, pending, kept_loose, lookup_stats = select_reusable(
+            store, selected, candidates, sources, chain, hashes, mode)
+        performance.event("coordinator.reuse", started, **lookup_stats, pending=len(pending),
+                          reused=len(replacements), manifest_cache_bytes=store._cache_bytes)
     # Only units scheduled for rendering need a size estimate.
     sizes = {name: sum(member["bytes"] for member in store.bundle(selected["bundles"]["target:" + name])["files"].values())
              for name in pending if "target:" + name in selected["bundles"]}
@@ -658,7 +668,8 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
         started = time.monotonic()
         replacements.update(build_packs(store, candidate, report, sources, chain, mode=mode, hashes=hashes))
         performance.event("coordinator.atlases", started)
-    hashes.save()
+    if hashes is not None:
+        hashes.save()
     if not publish:
         return {"exact": True, "bundles": replacements,
                 "files": sorted({logical for key in replacements.values() for logical in store.bundle(key)["files"]})}
