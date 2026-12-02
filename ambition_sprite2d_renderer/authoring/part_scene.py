@@ -11,6 +11,7 @@ from ..core.measure import transformed_visible_y_bounds
 from . import rigdoc
 from .common_draw import Canvas
 from .part_hierarchy import PartPlacement
+from .rig import rotate_point, sub
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,6 +26,20 @@ class SceneDraw:
     scale_y: float
     parent: str | None = None
     bound: bool = False
+    raster_key: tuple | None = None
+    floor_parts: tuple[SceneDraw, ...] = ()
+    resample_local: bool = False
+
+
+def _visible_y_bounds(draws) -> tuple[float, float] | None:
+    top, bottom = math.inf, -math.inf
+    for draw in draws:
+        bounds = (_visible_y_bounds(draw.floor_parts) if draw.floor_parts else
+                  transformed_visible_y_bounds(draw.image, draw.pivot, draw.degrees, draw.scale_y))
+        if bounds is not None:
+            top = min(top, draw.at[1] + bounds[0])
+            bottom = max(bottom, draw.at[1] + bounds[1])
+    return (top, bottom) if math.isfinite(bottom) else None
 
 
 class PartScene:
@@ -117,10 +132,45 @@ class PartScene:
             self.ops.append(SceneDraw(
                 name, image, pivot, dest, degrees, scale_y, parent,
                 bound=placement is not None or parent is not None,
+                raster_key=key,
             ))
         finally:
             self.local = self.anchor = None
             self.cached = False
+
+    def lock_rigid_run(self, start: int, anchor: str) -> None:
+        """Store the trailing bound parts as one raster at the anchor.
+
+        Call when the joints in this run lock. Keep every placement and the
+        anchor's parent. Replace the run in its original paint order.
+        """
+        runs = self.ops[start:]
+        fixed = self._placements[anchor]
+        relative = []
+        for draw in runs:
+            placed = self._placements[draw.name]
+            dx, dy = rotate_point(sub(placed.at, fixed.at), -fixed.degrees)
+            offset = (round(dx*self.s), round(dy*self.s))
+            degrees = round(placed.degrees - fixed.degrees, 9) % 360.
+            relative.append((draw, offset, degrees))
+        key = None
+        if all(draw.raster_key is not None for draw in runs):
+            key = ('rigid_run', anchor, tuple((draw.raster_key, offset, degrees, draw.scale_y)
+                                             for draw, offset, degrees in relative))
+
+        del self.ops[start:]
+        with self.part(anchor, key=key):
+            if not self.cached:
+                canvas = rigdoc.raster_input_canvas(self.local.image.size)
+                cx, cy = (coordinate*self.s for coordinate in self.center)
+                for draw, (dx, dy), degrees in relative:
+                    rigdoc.blit_rotated(canvas, draw.image, draw.pivot, (cx+dx, cy+dy),
+                                        degrees, scale_y=draw.scale_y)
+                self.local.image.alpha_composite(canvas)
+        merged = self.ops[-1]
+        # Keep the authored floor measurements from each part.
+        floor_parts = tuple(replace(draw, at=sub(draw.at, merged.at)) for draw in runs)
+        self.ops[-1] = replace(merged, floor_parts=floor_parts, resample_local=True)
 
     def _pt(self, p):
         return (p[0]-self.anchor[0]+self.center[0],
@@ -143,13 +193,7 @@ class PartScene:
 
     def visible_y_bounds(self) -> tuple[float, float] | None:
         """Get inclusive visible y bounds in supersampled canvas pixels."""
-        top, bottom = math.inf, -math.inf
-        for draw in self.ops:
-            bounds = transformed_visible_y_bounds(draw.image, draw.pivot, draw.degrees, draw.scale_y)
-            if bounds is not None:
-                top = min(top, draw.at[1] + bounds[0])
-                bottom = max(bottom, draw.at[1] + bounds[1])
-        return (top, bottom) if math.isfinite(bottom) else None
+        return _visible_y_bounds(self.ops)
 
     def _ground_delta(self, ground, bottom, weight=1.):
         return round((ground * self.s - (bottom + 1)) * weight)
@@ -179,7 +223,8 @@ class PartScene:
             binding = {"part_parent": draw.parent} if draw.bound else {}
             rigdoc.blit_rotated(
                 frame, draw.image, draw.pivot, (draw.at[0], draw.at[1] + dy),
-                draw.degrees, part_name=draw.name, scale_y=draw.scale_y, **binding,
+                draw.degrees, part_name=draw.name, scale_y=draw.scale_y,
+                resample_local=draw.resample_local, **binding,
             )
         return rigdoc.downsampled_canvas(frame,self.module.FRAME_SIZE,Image.Resampling.LANCZOS)
 

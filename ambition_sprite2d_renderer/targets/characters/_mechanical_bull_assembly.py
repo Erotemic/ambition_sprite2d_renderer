@@ -343,10 +343,11 @@ def guide(c,delta):
     for x in (3,L-3):rivet(c,x,0,1.7,BRASS)
 
 
-def frame_at(t,face=1,*,inspect=False,motion=MinotaurMotion(),beast=QuadrupedMotion()):
+def frame_at(t,face=1,*,inspect=False,motion=MinotaurMotion(),beast=QuadrupedMotion(),pack_folded=False):
     g=geometry(t, motion, beast=beast);k=g['k'];origin=g['origin'];front=g['front'];rear=g['rear'];a=g['body'];r=g['rump']
     c=PartScene(sys.modules[__name__],subpixel=True);records={}
-    covered = FOLDED_INTERNAL if g['t'] == 0. else ()
+    folded = g['t'] == 0.
+    covered = FOLDED_INTERNAL if folded else ()
     def mount(name,at,paint,key=None,deg=0.,parent=None):
         assert name not in records,name
         p=(CX+face*(at[0]-CX),at[1]);records[name]=(p,deg*face)
@@ -390,6 +391,7 @@ def frame_at(t,face=1,*,inspect=False,motion=MinotaurMotion(),beast=QuadrupedMot
         def hp(p):return add(l.tip,rot(p,wa))
         # Two cloven toes become two articulated fingers. Folded distal
         # links and thumb are covered by the palm/hoof in beast mode.
+        start = len(c.ops)
         v=g['fingers']
         th=hp((-15,-5));ta=wa+k((0,180),(.37,180),(.54,92),(.69,50),(.85,-28),(1,-22))
         mount(side+'_thumb',th,lambda d:thumb(d,far),far,ta,parent=palm_track)
@@ -403,6 +405,8 @@ def frame_at(t,face=1,*,inspect=False,motion=MinotaurMotion(),beast=QuadrupedMot
             digit_track = side+'_digit_'+str(digit)
             mount(side+'_digit_tip_'+str(digit),end,lambda d:phalanx(d,far),far,da,parent=digit_track)
             mount(digit_track,pivot,lambda d:toe(d,far),far,pa,parent=palm_track)
+        if folded and pack_folded:
+            c.lock_rigid_run(start, palm_track)
     # Far arms and legs stay behind both torso shells. They emerge as the
     # yoke opens. No orientation-dependent swapping of part identities.
     hind('far');fore('far')

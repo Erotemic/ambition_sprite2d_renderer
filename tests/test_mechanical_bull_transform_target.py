@@ -51,20 +51,24 @@ def test_geometry_throughout_transform():
 
 
 def test_identical_assembly_rasters_and_reversible_endpoints():
-    # Full local-raster identity, including the fingers, horns and muzzle.
+    # Parts keep their geometry when a locked run uses one raster.
+    grouped = {'far_palm', 'near_palm'}
+    merged = {f'{side}_{track}' for side in ('near','far')
+              for track in ('thumb','digit_0','digit_1','digit_tip_0','digit_tip_1')}
     for face in (1,-1):
         baseline=None; placements=None; samples={}
         for i in range(assembly.BODY_FRAMES):
-            im,record,ops=assembly.frame_at(i/(assembly.BODY_FRAMES-1),face,inspect=True)
+            im,record,ops=assembly.frame_at(i/(assembly.BODY_FRAMES-1),face,inspect=True,pack_folded=True)
             current={d.name:(id(d.image),d.pivot,d.scale_y) for d in ops}
             assert len(current)==len(ops)
             if placements is None: placements=set(record)
             assert set(record)==placements
-            assert set(current) == (placements - assembly.FOLDED_INTERNAL if i == 0 else placements)
+            assert set(current) == (placements - assembly.FOLDED_INTERNAL - merged if i == 0 else placements)
             if i == 0: folded = current
             if i == 1:
                 baseline = current
-                assert folded == {name: value for name,value in baseline.items() if name not in assembly.FOLDED_INTERNAL}
+                assert all(folded[name]==baseline[name] for name in set(folded)-grouped)
+                assert all(folded[name]!=baseline[name] for name in grouped)
             if i > 0: assert current==baseline
             box=visible_bbox(im)
             assert box and 0<box[0]<box[2]<im.width and 0<box[1]<box[3]<im.height

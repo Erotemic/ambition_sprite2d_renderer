@@ -413,7 +413,10 @@ The Mechanical Bull uses this boundary for the quadruped, the minotaur, and
 the change between them. The quadruped supplies four hoof goals. The minotaur
 supplies biped contact goals and hand offsets. Both feed the same linkage and
 paint. The folded pose keeps the locations of the covered fittings and omits
-their draws.
+their draws. The quadruped sheet uses `PartScene.lock_rigid_run` to draw each
+locked forefoot as one raster. The individual joints still determine the
+mounting points and floor measurements. The individual digits draw when the
+mechanism opens. The upright sheet uses the digit rasters from its first frame.
 
 ### Multiview and secondary motion
 

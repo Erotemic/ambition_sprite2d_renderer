@@ -16,6 +16,25 @@ from ambition_sprite2d_renderer.authoring.part_scene import PartScene
 from ambition_sprite2d_renderer.authoring.shape_rig import place
 
 
+def test_locked_parts_keep_their_attachment_and_floor():
+    scene = PartScene(SimpleNamespace(TARGET_NAME="locked_test", FRAME_SIZE=(80, 80), GROUND=72), subpixel=True)
+    scene.bind("palm", (36., 61.), degrees=31.)
+    toe = scene.attach("toe", "palm", offset=(12., 3.), degrees=-31.)
+    with scene.part("palm"):
+        scene.oval((0., 0.), 12., 4., "red")
+    with scene.part("toe"):
+        scene.disk((0., 0.), 5., "gold")
+    bounds = scene.visible_y_bounds()
+
+    scene.lock_rigid_run(0, "palm")
+
+    assert [draw.name for draw in scene.ops] == ["palm"]
+    assert scene.visible_y_bounds() == pytest.approx(bounds)
+    assert scene.attach("tip", "toe", offset=(3., 0.)).at == pytest.approx(toe.point((3., 0.)))
+    scene.align_ground(72.)
+    assert scene.visible_y_bounds()[1] == pytest.approx(72. * scene.s - 1., abs=.5)
+
+
 def test_a_length_change_keeps_the_drawn_arm_on_its_hand(tmp_path):
     arm = (Image.new("RGBA", (40, 12), "red"), (0, 6))
     hand = (Image.new("RGBA", (8, 8), "gold"), (4, 4))

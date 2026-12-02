@@ -158,8 +158,8 @@ def render_frame(row,i,n):
     base = MIRROR_OF.get(row, row)
     face = -1 if row in MIRROR_OF else 1
     if base == 'transform':
-        return assembly.frame_at(1. - frame_phase(i, n, loop=False), face)
-    return assembly.frame_at(0., face, beast=quadruped_motion(pose_for(base, i, n)))
+        return assembly.frame_at(1. - frame_phase(i, n, loop=False), face, pack_folded=True)
+    return assembly.frame_at(0., face, beast=quadruped_motion(pose_for(base, i, n)), pack_folded=True)
 
 
 def render(out_dir,**opts):
