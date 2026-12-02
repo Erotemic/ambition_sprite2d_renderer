@@ -307,6 +307,15 @@ def _chevron_glyph_placement(index: int) -> Placement:
     return Placement(GLYPHS[index], (at[0] - n[0] * inset, at[1] - n[1] * inset), gate.GLYPH_CAP * DRAW_SCALE * k, out + 90.0)
 
 
+@functools.cache
+def _chevron_glyph_mask(index: int) -> Tuple[Tuple[slice, slice], np.ndarray]:
+    size = (FRAME_SIZE[0] * SUPER, FRAME_SIZE[1] * SUPER)
+    mask = glyphs_mask([_chevron_glyph_placement(index)], size)
+    ys, xs = mask.nonzero()
+    bounds = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1))
+    return bounds, mask[bounds].copy()
+
+
 def _chevron_glyph_light(levels: List[float]) -> Image.Image:
     """Every glyph cut into its plaque, each lit at its own level (0..1):
     the ring's ``_ring_glyphs`` on these chevrons."""
@@ -314,9 +323,9 @@ def _chevron_glyph_light(levels: List[float]) -> Image.Image:
     core = np.zeros((size[1], size[0]), np.float32)
     glow = np.zeros_like(core)
     for index, level in enumerate(levels):
-        m = glyphs_mask([_chevron_glyph_placement(index)], size)
-        core = np.maximum(core, m * (0.62 + 0.34 * level))
-        glow = np.maximum(glow, m * (0.18 + 0.4 * level))
+        bounds, mask = _chevron_glyph_mask(index)
+        np.maximum(core[bounds], mask * (0.62 + 0.34 * level), out=core[bounds])
+        np.maximum(glow[bounds], mask * (0.18 + 0.4 * level), out=glow[bounds])
     return gate._light_layer(core, glow, 1.6 * SUPER, core_rgb=(104, 214, 232))
 
 
@@ -430,11 +439,9 @@ def _draw_pedestal(img: Image.Image, lit: float) -> None:
     draw.rectangle((cx - _s(half), y - _s(0.25), cx + _s(half), y + _s(0.25)), fill=rgba("#e6fdff", int(230 * lit)))
 
 
-def _draw_triangle_frame(*, frame_index: int, nframes: int, idle_mode: bool) -> Image.Image:
-    """The whole frame: the ring's band round the triangle, its chevrons,
-    its clamps, the opening's cyan rim and the base."""
-    img = Image.new("RGBA", (FRAME_SIZE[0] * SUPER, FRAME_SIZE[1] * SUPER), (0, 0, 0, 0))
-    band = Image.new("RGBA", img.size, (0, 0, 0, 0))
+@functools.cache
+def _triangle_band_base() -> Image.Image:
+    band = Image.new("RGBA", (FRAME_SIZE[0] * SUPER, FRAME_SIZE[1] * SUPER), (0, 0, 0, 0))
     bd = blending_draw(band)
     # The ring's concentric lines, as triangles (its offsets scaled to this
     # band).
@@ -450,11 +457,27 @@ def _draw_triangle_frame(*, frame_index: int, nframes: int, idle_mode: bool) -> 
     _shade_triangle_band(band)
     _draw_band_ticks(bd)
 
-    # The chevrons, then their glyphs: at rest breathing faintly out of step
-    # with their neighbours, charging lit by the ring's pulse.
     for index in range(len(GLYPHS)):
         _draw_chevron_plaque(bd, index)
         _draw_chevron_grid_sockets(bd, index)
+    return band
+
+
+@functools.cache
+def _triangle_rim(idle_mode: bool) -> Image.Image:
+    rim = Image.new("RGBA", (FRAME_SIZE[0] * SUPER, FRAME_SIZE[1] * SUPER), (0, 0, 0, 0))
+    rd = blending_draw(rim)
+    alpha = 78 if idle_mode else 106
+    _draw_band_outline(rd, OPEN_IN_R + 2.5, outline=rgba("#5fe2ff", alpha), width=4)
+    _draw_band_outline(rd, OPEN_IN_R + 3.9, outline=rgba("#a8f2ff", alpha // 2), width=2)
+    return rim.filter(ImageFilter.GaussianBlur(radius=2.5 * DRAW_SCALE))
+
+
+def _draw_triangle_frame(*, frame_index: int, nframes: int, idle_mode: bool) -> Image.Image:
+    """Draw the complete ring frame."""
+    band = _triangle_band_base().copy()
+    img = Image.new("RGBA", band.size, (0, 0, 0, 0))
+    bd = blending_draw(band)
     if idle_mode:
         levels = [gate._rune_glow(frame_index, nframes, index * 2, dim=True) for index in range(len(GLYPHS))]
     else:
@@ -467,14 +490,7 @@ def _draw_triangle_frame(*, frame_index: int, nframes: int, idle_mode: bool) -> 
     band = band.filter(ImageFilter.GaussianBlur(radius=0.25 * DRAW_SCALE))
     img.alpha_composite(band)
 
-    # The opening's cyan rim (the ring's inner glow).
-    rim = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    rd = blending_draw(rim)
-    alpha = 78 if idle_mode else 106
-    _draw_band_outline(rd, OPEN_IN_R + 2.5, outline=rgba("#5fe2ff", alpha), width=4)
-    _draw_band_outline(rd, OPEN_IN_R + 3.9, outline=rgba("#a8f2ff", alpha // 2), width=2)
-    rim = rim.filter(ImageFilter.GaussianBlur(radius=2.5 * DRAW_SCALE))
-    img.alpha_composite(rim)
+    img.alpha_composite(_triangle_rim(idle_mode))
     # The pedestal over the middle of the band's foot.
     _draw_pedestal(img, lit=0.55 if idle_mode else 0.55 + 0.45 * (frame_index + 1) / max(1, nframes))
     return img
