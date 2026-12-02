@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import ast
-import hashlib
 from collections import Counter
 from pathlib import Path
 
-import yaml
+import pytest
 from PIL import Image
 
+from ambition_sprite2d_renderer.published_frames import load_render
 from ambition_sprite2d_renderer.targets.characters import mary_o_v2
 from ambition_sprite2d_renderer.targets.super_mary_o_common import OUTLINE
 from ambition_sprite2d_renderer.targets.characters._mary_o_v2_art import (
@@ -18,53 +18,27 @@ from ambition_sprite2d_renderer.targets.characters._mary_o_v2_art import (
 )
 
 
-def _pixel_digest(path: Path) -> str:
-    image = Image.open(path).convert("RGBA")
-    hasher = hashlib.sha256()
-    hasher.update(image.mode.encode())
-    hasher.update(str(image.size).encode())
-    hasher.update(image.tobytes())
-    return hasher.hexdigest()
-
-
-def test_mary_o_v2_renders_every_form_from_the_authored_svg(tmp_path: Path) -> None:
-    """**Every form builds a sheet, at frame size, with frames that differ.**
-
-    ⛔ **this replaces a SHA-256 baseline of the whole sheet, which stopped being
-    a guard the moment Mary-O became hand-authored art.** That hash existed to
-    make an unintended change to a PROCEDURAL draw loud, and its own docstring
-    admitted it "moves whenever the art is DELIBERATELY re-proportioned". Her
-    frames now come from `assets/mary_o_v2.svg`, so the hash would go red on an
-    ordinary Inkscape save -- a red suite that means "the artist worked today"
-    trains everyone to re-record it without looking, which is worse than no
-    guard at all.
-
-    ⭐ what survives is what a DEFECT actually looks like, none of which an art
-    edit can trip: a form that fails to build, renders at the wrong size,
-    collapses to nothing, or emits a row of identical frames because the pose
-    table stopped reaching the rig.
-    """
+@pytest.fixture(scope="module")
+def published(tmp_path_factory):
+    root = tmp_path_factory.mktemp("mary_o_v2_forms")
     for render in (
         mary_o_v2.render_mary_o_v2,
         mary_o_v2.render_mary_o_v2_tall,
         mary_o_v2.render_mary_o_v2_fire,
     ):
-        render(tmp_path)
+        render(root)
+    products = load_render(root)
+    assert not products.parse_errors
+    return products.sheets
 
-    for name in ("mary_o_v2", "mary_o_v2_tall", "mary_o_v2_fire"):
-        sheet = tmp_path / f"{name}_spritesheet.png"
-        assert sheet.exists(), f"{name} produced no spritesheet"
-        with Image.open(sheet) as img:
-            img = img.convert("RGBA")
-            assert img.width > 0 and img.height > 0
-            ink = img.getchannel("A").getbbox()
-            assert ink is not None, f"{name}'s sheet is entirely transparent"
-            # a sheet that drew ONE pose into every cell is the failure mode a
-            # size check cannot see, so require the drawn area to span rows.
-            assert ink[3] - ink[1] > img.height * 0.25, (
-                f"{name}'s sheet only has ink in {ink[3]-ink[1]}px of "
-                f"{img.height}px -- most rows rendered nothing"
-            )
+
+def test_each_mary_o_v2_form_publishes_distinct_walk_frames(published) -> None:
+    for target in ("mary_o_v2", "mary_o_v2_tall", "mary_o_v2_fire"):
+        view = published[target]
+        walk = next(row for row in view.sheet["rows"] if row["animation"] == "walk")
+        frames = [view.frame_at("walk", index) for index in range(walk["frame_count"])]
+        assert all(frame.size == mary_o_v2.FRAME_SIZE and frame.getbbox() for frame in frames), target
+        assert len({frame.tobytes() for frame in frames}) > 1, target
 
 def test_mary_o_v2_publishes_at_exactly_two_x_resolution(tmp_path: Path) -> None:
     """Increase texture dimensions without changing the authored logical art."""
@@ -169,35 +143,19 @@ def test_side_nose_flips_horizontally_for_lookback() -> None:
     assert west_center_x < east_center_x
 
 
-def _idle_alpha_bbox(sheet_png: Path, yaml_path: Path):
-    """Alpha extent of the idle frame — what the box is deliberately tighter than."""
-    meta = yaml.safe_load(yaml_path.read_text())
-    rect = {row["animation"]: row for row in meta["rows"]}["idle"]["rects"][0]
-    frame = Image.open(sheet_png).convert("RGBA").crop(
-        (rect["x"], rect["y"], rect["x"] + rect["w"], rect["y"] + rect["h"])
-    )
-    return frame.getchannel("A").getbbox(), meta
-
-
-def test_mary_o_v2_collision_box_is_authored_not_measured(tmp_path: Path) -> None:
+def test_mary_o_v2_collision_box_is_authored_not_measured(published) -> None:
     """The gameplay body is stated by the target, not read off the alpha bbox.
 
     The measured bbox includes her cap tip, ponytail, sleeves, and the fire
     form's flame frills. Colliding on those reads as unfair, and it let the fire
     form drift 22% wider than the tall form on decoration alone.
     """
-    renders = {
-        "mary_o_v2": mary_o_v2.render_mary_o_v2,
-        "mary_o_v2_tall": mary_o_v2.render_mary_o_v2_tall,
-        "mary_o_v2_fire": mary_o_v2.render_mary_o_v2_fire,
-    }
     boxes = {}
-    for target, render in renders.items():
-        render(tmp_path)
-        alpha, meta = _idle_alpha_bbox(
-            tmp_path / f"{target}_spritesheet.png", tmp_path / f"{target}_spritesheet.yaml"
-        )
-        box = meta["body_metrics"]["body_pixel_bbox"]
+    for target in ("mary_o_v2", "mary_o_v2_tall", "mary_o_v2_fire"):
+        view = published[target]
+        alpha = view.frame_at("idle", 0).getbbox()
+        assert alpha is not None, target
+        box = view.sheet["body_metrics"]["body_pixel_bbox"]
         boxes[target] = box
 
         # Side decoration may extend beyond the collision width.

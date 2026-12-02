@@ -29,6 +29,8 @@ from ..super_mary_o_common import (
     OUTLINE,
     WHITE,
     MaryPalette,
+    mix_outfit_palette,
+    outlined_rect,
     rasterize_logical,
 )
 
@@ -210,25 +212,6 @@ FIRE_FORM = FormSpec(
     magic_stage=2,
     rows=FIRE_ROWS,
 )
-
-
-def _lerp_rgba(a: tuple[int, int, int, int], b: tuple[int, int, int, int], t: float) -> tuple[int, int, int, int]:
-    t = max(0.0, min(1.0, t))
-    return tuple(int(round(x + (y - x) * t)) for x, y in zip(a, b))
-
-
-def _mix_outfit_palette(base: MaryPalette, target: MaryPalette, t: float) -> MaryPalette:
-    return MaryPalette(
-        cap=_lerp_rgba(base.cap, target.cap, t),
-        shirt=_lerp_rgba(base.shirt, target.shirt, t),
-        overalls=_lerp_rgba(base.overalls, target.overalls, t),
-        buttons=_lerp_rgba(base.buttons, target.buttons, t),
-        gloves=_lerp_rgba(base.gloves, target.gloves, t),
-        hair=base.hair,
-        skin=base.skin,
-        shoes=_lerp_rgba(base.shoes, target.shoes, t),
-        accent=_lerp_rgba(base.accent, target.accent, t),
-    )
 
 
 def _form_with_palette(form: FormSpec, palette: MaryPalette) -> FormSpec:
@@ -437,16 +420,6 @@ ACTOR_METADATA_BASE = {
 }
 
 
-def _outlined_rect(px, x1, y1, x2, y2, *, fill, inset: float = 0.5) -> None:
-    px.rect(x1, y1, x2, y2, fill=OUTLINE)
-    ix1, iy1 = x1 + inset, y1 + inset
-    ix2, iy2 = x2 - inset, y2 - inset
-    if ix2 <= ix1 or iy2 <= iy1:
-        px.rect(x1, y1, x2, y2, fill=fill)
-        return
-    px.rect(ix1, iy1, ix2, iy2, fill=fill)
-
-
 def _segment_quad(x1: float, y1: float, x2: float, y2: float, half_w: float) -> List[Tuple[float, float]]:
     dx = x2 - x1
     dy = y2 - y1
@@ -524,7 +497,7 @@ def _draw_rotated_arm(
         cuff_fill = pal.accent if form.magic_stage == 1 else pal.buttons
         cuff_x, cuff_y = _rotated_endpoint(shoulder_x, shoulder_y, angle_deg, max(0.0, length - 0.9))
         _draw_segment(px, cuff_x, cuff_y, end_x, end_y, half_w=0.9, fill=cuff_fill)
-    _outlined_rect(px, end_x - 1.0, end_y - 0.9, end_x + 1.0, end_y + 0.9, fill=hand_fill, inset=0.15)
+    outlined_rect(px, end_x - 1.0, end_y - 0.9, end_x + 1.0, end_y + 0.9, fill=hand_fill, inset=0.15)
 
 
 def _draw_rotated_leg(
@@ -545,8 +518,8 @@ def _draw_rotated_leg(
     x2 = end_x + 2.3 if shoe_dir > 0 else end_x + 0.5
     if form.magic_stage >= 1:
         cuff_fill = pal.accent if form.magic_stage == 1 else pal.buttons
-        _outlined_rect(px, x1 + 0.2, end_y - 1.3, x2 - 0.2, end_y - 0.1, fill=cuff_fill, inset=0.15)
-    _outlined_rect(px, x1, end_y - 0.4, x2, end_y + 1.0, fill=pal.shoes, inset=0.15)
+        outlined_rect(px, x1 + 0.2, end_y - 1.3, x2 - 0.2, end_y - 0.1, fill=cuff_fill, inset=0.15)
+    outlined_rect(px, x1, end_y - 0.4, x2, end_y + 1.0, fill=pal.shoes, inset=0.15)
 
 
 def _draw_head_side(px, form: FormSpec, x: float, y: float, *, lookback: bool = False) -> None:
@@ -584,7 +557,7 @@ def _draw_head_side(px, form: FormSpec, x: float, y: float, *, lookback: bool = 
                     width=0.4,
                 )
         px.ellipse(x + 1.0, y + 0.1, x + 10.6, y + 5.0, fill=pal.cap, outline=OUTLINE, width=0.7)
-        _outlined_rect(px, x + 0.8, y + 3.2, x + 10.2, y + 4.8, fill=pal.accent, inset=0.25)
+        outlined_rect(px, x + 0.8, y + 3.2, x + 10.2, y + 4.8, fill=pal.accent, inset=0.25)
         px.polygon(
             [(x + 10.9, y + 3.6), (x + 12.8, y + 5.7), (x + 10.6, y + 5.9)],
             fill=pal.accent,
@@ -593,7 +566,7 @@ def _draw_head_side(px, form: FormSpec, x: float, y: float, *, lookback: bool = 
         )
         if form.magic_stage >= 1:
             _draw_star(px, x + 5.2, y + 2.4, outer=1.4 if form.magic_stage >= 2 else 1.1, inner=0.55, fill=BROOCH_GOLD)
-        _outlined_rect(px, x + 2.1, y + 4.9, x + 9.1, y + 11.1, fill=pal.skin)
+        outlined_rect(px, x + 2.1, y + 4.9, x + 9.1, y + 11.1, fill=pal.skin)
         px.polygon(
             [(x + 6.3, y + 4.8), (x + 9.0, y + 4.8), (x + 8.1, y + 7.2)],
             fill=pal.hair,
@@ -601,8 +574,8 @@ def _draw_head_side(px, form: FormSpec, x: float, y: float, *, lookback: bool = 
             width=0.35,
         )
         eye_x = x + 3.3
-        _outlined_rect(px, eye_x, y + 6.2, eye_x + 1.3, y + 7.3, fill=WHITE, inset=0.2)
-        _outlined_rect(px, eye_x + 0.2, y + 6.5, eye_x + 0.6, y + 7.0, fill=OUTLINE, inset=0.0)
+        outlined_rect(px, eye_x, y + 6.2, eye_x + 1.3, y + 7.3, fill=WHITE, inset=0.2)
+        outlined_rect(px, eye_x + 0.2, y + 6.5, eye_x + 0.6, y + 7.0, fill=OUTLINE, inset=0.0)
         px.line([(x + 4.5, y + 6.0), (x + 3.6, y + 5.7)], fill=OUTLINE, width=0.35)
         px.rect(x + 3.4, y + 8.6, x + 4.8, y + 9.3, fill=LIP)
         px.rect(x + 2.8, y + 7.7, x + 3.8, y + 8.4, fill=BLUSH)
@@ -642,7 +615,7 @@ def _draw_head_side(px, form: FormSpec, x: float, y: float, *, lookback: bool = 
                 width=0.4,
             )
     px.ellipse(x + 1.0, y + 0.1, x + 10.6, y + 5.0, fill=pal.cap, outline=OUTLINE, width=0.7)
-    _outlined_rect(px, x + 1.4, y + 3.2, x + 10.8, y + 4.8, fill=pal.accent, inset=0.25)
+    outlined_rect(px, x + 1.4, y + 3.2, x + 10.8, y + 4.8, fill=pal.accent, inset=0.25)
     px.polygon(
         [(x + 0.8, y + 3.6), (x - 1.3, y + 5.7), (x + 1.1, y + 5.9)],
         fill=pal.accent,
@@ -651,7 +624,7 @@ def _draw_head_side(px, form: FormSpec, x: float, y: float, *, lookback: bool = 
     )
     if form.magic_stage >= 1:
         _draw_star(px, x + 6.3, y + 2.4, outer=1.4 if form.magic_stage >= 2 else 1.1, inner=0.55, fill=BROOCH_GOLD)
-    _outlined_rect(px, x + 2.5, y + 4.9, x + 9.5, y + 11.1, fill=pal.skin)
+    outlined_rect(px, x + 2.5, y + 4.9, x + 9.5, y + 11.1, fill=pal.skin)
     px.polygon(
         [(x + 2.4, y + 4.8), (x + 5.1, y + 4.8), (x + 3.2, y + 7.2)],
         fill=pal.hair,
@@ -659,8 +632,8 @@ def _draw_head_side(px, form: FormSpec, x: float, y: float, *, lookback: bool = 
         width=0.35,
     )
     eye_x = x + 6.1
-    _outlined_rect(px, eye_x, y + 6.2, eye_x + 1.3, y + 7.3, fill=WHITE, inset=0.2)
-    _outlined_rect(px, eye_x + 0.8, y + 6.5, eye_x + 1.2, y + 7.0, fill=OUTLINE, inset=0.0)
+    outlined_rect(px, eye_x, y + 6.2, eye_x + 1.3, y + 7.3, fill=WHITE, inset=0.2)
+    outlined_rect(px, eye_x + 0.8, y + 6.5, eye_x + 1.2, y + 7.0, fill=OUTLINE, inset=0.0)
     px.line([(x + 7.4, y + 6.1), (x + 8.2, y + 5.7)], fill=OUTLINE, width=0.35)
     px.rect(x + 7.4, y + 8.6, x + 8.8, y + 9.3, fill=LIP)
     px.rect(x + 8.0, y + 7.7, x + 9.0, y + 8.4, fill=BLUSH)
@@ -686,7 +659,7 @@ def _draw_head_front(px, form: FormSpec, x: float, y: float) -> None:
         _draw_ribbon_tail(px, x + 1.3, y + 4.4, flip=True, fill=RIBBON_PINK, long=form.magic_stage >= 2)
         _draw_ribbon_tail(px, x + 9.7, y + 4.4, flip=False, fill=RIBBON_PINK, long=form.magic_stage >= 2)
     px.ellipse(x + 0.6, y + 0.2, x + 10.4, y + 5.0, fill=pal.cap, outline=OUTLINE, width=0.7)
-    _outlined_rect(px, x + 1.0, y + 3.3, x + 10.0, y + 4.9, fill=pal.accent, inset=0.25)
+    outlined_rect(px, x + 1.0, y + 3.3, x + 10.0, y + 4.9, fill=pal.accent, inset=0.25)
     if form.magic_stage >= 1:
         _draw_star(px, x + 5.4, y + 2.4, outer=1.5 if form.magic_stage >= 2 else 1.2, inner=0.6, fill=BROOCH_GOLD)
         if form.magic_stage >= 2:
@@ -702,17 +675,17 @@ def _draw_head_front(px, form: FormSpec, x: float, y: float) -> None:
                 outline=OUTLINE,
                 width=0.35,
             )
-    _outlined_rect(px, x + 2.0, y + 4.8, x + 9.0, y + 11.1, fill=pal.skin)
+    outlined_rect(px, x + 2.0, y + 4.8, x + 9.0, y + 11.1, fill=pal.skin)
     px.polygon(
         [(x + 2.2, y + 4.6), (x + 8.8, y + 4.6), (x + 7.6, y + 6.2), (x + 3.4, y + 6.2)],
         fill=pal.hair,
         outline=OUTLINE,
         width=0.35,
     )
-    _outlined_rect(px, x + 3.4, y + 6.5, x + 4.8, y + 7.6, fill=WHITE, inset=0.2)
-    _outlined_rect(px, x + 6.2, y + 6.5, x + 7.6, y + 7.6, fill=WHITE, inset=0.2)
-    _outlined_rect(px, x + 4.0, y + 6.8, x + 4.4, y + 7.3, fill=OUTLINE, inset=0.0)
-    _outlined_rect(px, x + 6.8, y + 6.8, x + 7.2, y + 7.3, fill=OUTLINE, inset=0.0)
+    outlined_rect(px, x + 3.4, y + 6.5, x + 4.8, y + 7.6, fill=WHITE, inset=0.2)
+    outlined_rect(px, x + 6.2, y + 6.5, x + 7.6, y + 7.6, fill=WHITE, inset=0.2)
+    outlined_rect(px, x + 4.0, y + 6.8, x + 4.4, y + 7.3, fill=OUTLINE, inset=0.0)
+    outlined_rect(px, x + 6.8, y + 6.8, x + 7.2, y + 7.3, fill=OUTLINE, inset=0.0)
     px.line([(x + 5.4, y + 7.2), (x + 5.1, y + 8.6), (x + 5.8, y + 8.8)], fill=OUTLINE, width=0.35)
     px.rect(x + 4.2, y + 9.2, x + 6.8, y + 9.9, fill=LIP)
     px.rect(x + 2.6, y + 7.7, x + 3.6, y + 8.4, fill=BLUSH)
@@ -745,9 +718,9 @@ def _draw_body_side(px, form: FormSpec, x: float, y: float, crouch: float) -> No
             outline=OUTLINE,
             width=0.35,
         )
-        _outlined_rect(px, x + 4.1, y + body_h + 0.2, x + 5.0, y + body_h + 1.1, fill=pal.buttons, inset=0.18)
-        _outlined_rect(px, x + 7.0, y + body_h + 0.2, x + 7.9, y + body_h + 1.1, fill=pal.buttons, inset=0.18)
-    _outlined_rect(px, x + 1.0, y + 0.0, x + 1.0 + body_w, y + body_h, fill=pal.shirt)
+        outlined_rect(px, x + 4.1, y + body_h + 0.2, x + 5.0, y + body_h + 1.1, fill=pal.buttons, inset=0.18)
+        outlined_rect(px, x + 7.0, y + body_h + 0.2, x + 7.9, y + body_h + 1.1, fill=pal.buttons, inset=0.18)
+    outlined_rect(px, x + 1.0, y + 0.0, x + 1.0 + body_w, y + body_h, fill=pal.shirt)
     px.polygon(
         [
             (x + 2.0, y + 1.5),
@@ -762,8 +735,8 @@ def _draw_body_side(px, form: FormSpec, x: float, y: float, crouch: float) -> No
     px.line([(x + 2.3, y + 0.4), (x + 4.5, waist)], fill=pal.overalls, width=1.2)
     px.line([(x + 1.0 + body_w - 1.3, y + 0.4), (x + 6.3, waist)], fill=pal.overalls, width=1.2)
     px.line([(x + 2.0, waist), (x + 1.0 + body_w - 0.9, waist)], fill=OUTLINE, width=0.45)
-    _outlined_rect(px, x + 3.5, y + 3.0, x + 4.5, y + 4.1, fill=pal.buttons, inset=0.2)
-    _outlined_rect(px, x + 6.5, y + 3.0, x + 7.5, y + 4.1, fill=pal.buttons, inset=0.2)
+    outlined_rect(px, x + 3.5, y + 3.0, x + 4.5, y + 4.1, fill=pal.buttons, inset=0.2)
+    outlined_rect(px, x + 6.5, y + 3.0, x + 7.5, y + 4.1, fill=pal.buttons, inset=0.2)
     if form.magic_stage >= 1:
         _draw_star(px, x + 5.7, y + 2.3, outer=1.0 if form.magic_stage == 1 else 1.3, inner=0.45, fill=BROOCH_GOLD, width=0.35)
         px.polygon(
@@ -820,7 +793,7 @@ def _draw_body_front(px, form: FormSpec, x: float, y: float, *, crouch: float = 
             outline=OUTLINE,
             width=0.35,
         )
-    _outlined_rect(px, x + 1.2, y + 0.0, x + 1.2 + body_w, y + body_h, fill=pal.shirt)
+    outlined_rect(px, x + 1.2, y + 0.0, x + 1.2 + body_w, y + body_h, fill=pal.shirt)
     px.polygon(
         [
             (x + 2.0, y + 1.4),
@@ -834,8 +807,8 @@ def _draw_body_front(px, form: FormSpec, x: float, y: float, *, crouch: float = 
     )
     px.line([(x + 3.2, y + 0.6), (x + 4.8, y + 4.6)], fill=pal.overalls, width=1.2)
     px.line([(x + 8.8, y + 0.6), (x + 7.2, y + 4.6)], fill=pal.overalls, width=1.2)
-    _outlined_rect(px, x + 4.0, y + 2.8, x + 5.0, y + 4.0, fill=pal.buttons, inset=0.2)
-    _outlined_rect(px, x + 7.0, y + 2.8, x + 8.0, y + 4.0, fill=pal.buttons, inset=0.2)
+    outlined_rect(px, x + 4.0, y + 2.8, x + 5.0, y + 4.0, fill=pal.buttons, inset=0.2)
+    outlined_rect(px, x + 7.0, y + 2.8, x + 8.0, y + 4.0, fill=pal.buttons, inset=0.2)
     if form.magic_stage >= 1:
         _draw_star(px, x + 5.9, y + 2.1, outer=1.0 if form.magic_stage == 1 else 1.35, inner=0.45, fill=BROOCH_GOLD, width=0.35)
         px.polygon(
@@ -862,21 +835,21 @@ def _draw_body_front(px, form: FormSpec, x: float, y: float, *, crouch: float = 
 def _draw_arm(px, x: float, y: float, *, front: bool, form: FormSpec, length: float = 4.2, glove_down: bool = True) -> None:
     pal = form.palette
     glove_fill = pal.gloves if form.power != "normal" else pal.skin
-    _outlined_rect(px, x, y, x + 1.6, y + length, fill=pal.shirt)
+    outlined_rect(px, x, y, x + 1.6, y + length, fill=pal.shirt)
     glove_y = y + (length - 0.5 if glove_down else -1.2)
     if form.magic_stage >= 1:
         cuff_fill = pal.accent if form.magic_stage == 1 else pal.buttons
-        _outlined_rect(px, x - 0.1, glove_y - 0.8, x + 1.7, glove_y + 0.1, fill=cuff_fill, inset=0.15)
-    _outlined_rect(px, x - 0.2, glove_y, x + 1.8, glove_y + 1.7, fill=glove_fill, inset=0.15)
+        outlined_rect(px, x - 0.1, glove_y - 0.8, x + 1.7, glove_y + 0.1, fill=cuff_fill, inset=0.15)
+    outlined_rect(px, x - 0.2, glove_y, x + 1.8, glove_y + 1.7, fill=glove_fill, inset=0.15)
 
 
 def _draw_leg(px, x: float, y: float, *, form: FormSpec, length: float = 5.2, front: bool = False) -> None:
     pal = form.palette
-    _outlined_rect(px, x + 0.2, y, x + 2.0, y + length, fill=pal.overalls)
+    outlined_rect(px, x + 0.2, y, x + 2.0, y + length, fill=pal.overalls)
     if form.magic_stage >= 1:
         cuff_fill = pal.accent if form.magic_stage == 1 else pal.buttons
-        _outlined_rect(px, x, y + length - 1.1, x + 2.2, y + length - 0.2, fill=cuff_fill, inset=0.15)
-    _outlined_rect(px, x - 0.4, y + length - 0.4, x + 2.8, y + length + 1.2, fill=pal.shoes)
+        outlined_rect(px, x, y + length - 1.1, x + 2.2, y + length - 0.2, fill=cuff_fill, inset=0.15)
+    outlined_rect(px, x - 0.4, y + length - 0.4, x + 2.8, y + length + 1.2, fill=pal.shoes)
 
 
 def _draw_fire_orb(px, x: float, y: float) -> None:
@@ -1294,10 +1267,10 @@ def _draw_form(form: FormSpec, animation: str, frame_idx: int, nframes: int) -> 
         return _draw_form(alt_form, "idle", 0, 1)
 
     if animation == "transform":
-        fire_flash_1 = _mix_outfit_palette(MARY_NORMAL, MARY_FIRE_FLASH, 0.68)
+        fire_flash_1 = mix_outfit_palette(MARY_NORMAL, MARY_FIRE_FLASH, 0.68)
         fire_flash_2 = MARY_FIRE_FLASH
-        fire_reveal_1 = _mix_outfit_palette(MARY_FIRE_FLASH, MARY_FIRE, 0.35)
-        fire_reveal_2 = _mix_outfit_palette(MARY_FIRE_FLASH, MARY_FIRE, 0.72)
+        fire_reveal_1 = mix_outfit_palette(MARY_FIRE_FLASH, MARY_FIRE, 0.35)
+        fire_reveal_2 = mix_outfit_palette(MARY_FIRE_FLASH, MARY_FIRE, 0.72)
         transform_seq = [
             (_form_with_palette(TALL_FORM, MARY_NORMAL), Pose(), 0.00, 0.00, 0, False),
             (_form_with_palette(TALL_FORM, MARY_NORMAL), Pose(bob=-0.4, arm_front_angle=118, arm_back_angle=42, leg_front_angle=8, leg_back_angle=-8), 0.12, 0.00, 2, False),
@@ -1332,15 +1305,15 @@ def _draw_form(form: FormSpec, animation: str, frame_idx: int, nframes: int) -> 
         # and the SHORT sheet's is "tall became small". Both end on the sheet's
         # own form, which is what makes the arriving-sheet rule hold.
         if form.power == "tall":
-            fire_dull_1 = _mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.28)
-            fire_dull_2 = _mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.52)
-            fire_dull_3 = _mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.78)
+            fire_dull_1 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.28)
+            fire_dull_2 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.52)
+            fire_dull_3 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.78)
             hurt_seq = [
                 (FIRE_FORM, Pose(mode="fireball", bob=0.1, arm_front_angle=35, arm_back_angle=-18, leg_front_angle=-12, leg_back_angle=22), 0.85, 0.95, 2),
                 (_form_with_palette(FIRE_FORM, fire_dull_1), Pose(bob=0.35, body_lean=-0.1, arm_front_angle=24, arm_back_angle=-36, leg_front_angle=-8, leg_back_angle=18), 0.55, 0.70, 1),
                 (_form_with_palette(FIRE_FORM, fire_dull_2), Pose(bob=0.7, body_lean=-0.18, arm_front_angle=10, arm_back_angle=-58, leg_front_angle=5, leg_back_angle=10), 0.20, 0.35, 1),
                 (_form_with_palette(FIRE_FORM, fire_dull_3), Pose(bob=1.0, body_lean=-0.08, arm_front_angle=88, arm_back_angle=-80, leg_front_angle=14, leg_back_angle=4), 0.0, 0.08, 0),
-                (_form_with_palette(TALL_FORM, _mix_outfit_palette(MARY_NORMAL, MARY_FIRE, 0.18)), Pose(bob=0.75, body_lean=0.02, arm_front_angle=118, arm_back_angle=-48, leg_front_angle=10, leg_back_angle=-2), 0.0, 0.0, 0),
+                (_form_with_palette(TALL_FORM, mix_outfit_palette(MARY_NORMAL, MARY_FIRE, 0.18)), Pose(bob=0.75, body_lean=0.02, arm_front_angle=118, arm_back_angle=-48, leg_front_angle=10, leg_back_angle=-2), 0.0, 0.0, 0),
                 (TALL_FORM, Pose(bob=0.3, body_lean=0.0, arm_front_angle=52, arm_back_angle=-12, leg_front_angle=0, leg_back_angle=0), 0.0, 0.0, 0),
             ]
             active_form, pose, wing_boost, sleeve_wing_boost, extra_star_phase = hurt_seq[frame_idx % len(hurt_seq)]
@@ -1360,7 +1333,7 @@ def _draw_form(form: FormSpec, animation: str, frame_idx: int, nframes: int) -> 
             sprite = rasterize_logical(LOGICAL_SIZE, SCALE, painter)
             return _placed(sprite)
         else:
-            tall_dull = _mix_outfit_palette(MARY_NORMAL, MARY_FIRE_FLASH, 0.06)
+            tall_dull = mix_outfit_palette(MARY_NORMAL, MARY_FIRE_FLASH, 0.06)
             hurt_seq = [
                 (TALL_FORM, Pose(bob=0.2, body_lean=-0.06, arm_front_angle=24, arm_back_angle=-18, leg_front_angle=-10, leg_back_angle=18), 1),
                 (SHORT_FORM, Pose(bob=0.55, body_lean=-0.02, arm_front_angle=40, arm_back_angle=-18, leg_front_angle=-4, leg_back_angle=10), 0),
@@ -1380,9 +1353,9 @@ def _draw_form(form: FormSpec, animation: str, frame_idx: int, nframes: int) -> 
         # Hosted by the SHORT sheet: fire loses two tiers at once and arrives
         # small. No power guard — the sheet that owns the clip is the one it
         # ends on, and only the short sheet lists this row.
-        fire_dull_1 = _mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.28)
-        fire_dull_2 = _mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.58)
-        fire_dull_3 = _mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.84)
+        fire_dull_1 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.28)
+        fire_dull_2 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.58)
+        fire_dull_3 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.84)
         big_shrink_seq = [
             (FIRE_FORM, Pose(mode="fireball", bob=0.1, arm_front_angle=35, arm_back_angle=-18, leg_front_angle=-12, leg_back_angle=22), 0.95, 1.05, 2),
             (_form_with_palette(FIRE_FORM, fire_dull_1), Pose(bob=0.35, body_lean=-0.1, arm_front_angle=24, arm_back_angle=-36, leg_front_angle=-8, leg_back_angle=18), 0.60, 0.72, 1),

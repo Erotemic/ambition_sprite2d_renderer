@@ -16,7 +16,7 @@ from PIL import Image
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.part_scene import PartScene
-from ...authoring.rig import add, sub, rotate_point as rot, frame_phase
+from ...authoring.rig import add, sub, rotate_point as rot, frame_phase, smoothstep
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
@@ -118,11 +118,6 @@ class Pose:
     collapse: float = 0.
 
 
-def ease(t):
-    t=max(0.,min(1.,t))
-    return t*t*(3-2*t)
-
-
 def pose(anim, i, n):
     t = frame_phase(i, n, anim in LOOPS)
     a = math.tau*t
@@ -144,7 +139,7 @@ def pose(anim, i, n):
         p.wing = .25 if running else .05
         p.tail = 8*math.sin(a)
     elif anim == 'notice':
-        k=ease(t*1.5)
+        k=smoothstep(t*1.5)
         p.root=(ROOT[0],ROOT[1]-3*k)
         p.neck_angle=17-21*k
         p.head_pitch=4-9*k
@@ -160,7 +155,7 @@ def pose(anim, i, n):
         p.gape=.28*max(0.,math.sin(2*a))*k
         p.tail=-14*k
     elif anim == 'windup':
-        k=ease(t)
+        k=smoothstep(t)
         p.root=(ROOT[0]-3*k,ROOT[1]+1*k)
         p.pitch=-5*k
         p.neck_angle=17-33*k
@@ -186,7 +181,7 @@ def pose(anim, i, n):
         p.wing=.7*k
         p.eye='shut'
     elif anim in ('death','death_idle'):
-        k=1. if anim=='death_idle' else ease(t)
+        k=1. if anim=='death_idle' else smoothstep(t)
         p.root=(ROOT[0]-4*k,ROOT[1]+20*k)
         p.pitch=24*k
         p.neck_angle=17+83*k

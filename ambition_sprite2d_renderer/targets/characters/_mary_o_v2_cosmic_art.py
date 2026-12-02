@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from PIL import Image, ImageDraw
 
 from ...authoring import rigdoc
+from ...authoring.common_draw import lerp_color_clamped
 from ..super_mary_o_common import MaryPalette, rasterize_logical
 from . import _mary_o_v2_model as M
 from ._mary_o_v2_art import _draw_dead_front, _draw_side_pose, _side_pose_head_origin
@@ -114,16 +115,11 @@ class Look:
     wing_boost: float = 0.9   # the small wings of the fire form (when she is not cosmic)
 
 
-def lerp(a, b, t):
-    t = max(0.0, min(1.0, t))
-    return tuple(int(round(x + (y - x) * t)) for x, y in zip(a, b))
-
-
 def ramp(stops, t):
     t = max(0.0, min(1.0, t))
     for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
         if t <= t1:
-            return lerp(c0, c1, (t - t0) / max(t1 - t0, 1e-6))
+            return lerp_color_clamped(c0, c1, (t - t0) / max(t1 - t0, 1e-6))
     return stops[-1][1]
 
 
@@ -361,7 +357,7 @@ def figure(stage: Stage, look: Look):
             for x in range(image.width):
                 r, g, b, a = px[x, y]
                 if a:
-                    px[x, y] = lerp((r, g, b, a), shade[:3] + (a,), look.light)
+                    px[x, y] = lerp_color_clamped((r, g, b, a), shade[:3] + (a,), look.light)
     if look.spin != 1.0:
         # A turn about her own middle: her picture, made narrow, and her other side.
         cx = int(round((OX + BODY_CENTER_X) * P))

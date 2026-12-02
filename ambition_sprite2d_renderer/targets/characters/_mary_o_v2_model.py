@@ -671,25 +671,6 @@ def poses_for_form(form: FormSpec) -> Dict[str, List[Pose]]:
     return poses
 
 
-def _lerp_rgba(a: tuple[int, int, int, int], b: tuple[int, int, int, int], t: float) -> tuple[int, int, int, int]:
-    t = max(0.0, min(1.0, t))
-    return tuple(int(round(x + (y - x) * t)) for x, y in zip(a, b))
-
-
-def _mix_outfit_palette(base: MaryPalette, target: MaryPalette, t: float) -> MaryPalette:
-    return MaryPalette(
-        cap=_lerp_rgba(base.cap, target.cap, t),
-        shirt=_lerp_rgba(base.shirt, target.shirt, t),
-        overalls=_lerp_rgba(base.overalls, target.overalls, t),
-        buttons=_lerp_rgba(base.buttons, target.buttons, t),
-        gloves=_lerp_rgba(base.gloves, target.gloves, t),
-        hair=base.hair,
-        skin=base.skin,
-        shoes=_lerp_rgba(base.shoes, target.shoes, t),
-        accent=_lerp_rgba(base.accent, target.accent, t),
-    )
-
-
 def _form_with_palette(form: FormSpec, palette: MaryPalette) -> FormSpec:
     return replace(form, palette=palette)
 
