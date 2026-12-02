@@ -237,19 +237,20 @@ def test_a_pack_with_fewer_pages_leaves_no_stale_page(tmp_path):
     assert sorted(p.name for p in out.glob("ultrapack_*.png")) == [f"ultrapack_{i}.png" for i in range(len(one.pages))]
 
 
-def _redraw(sheet_dir, stem, *, shift, hole):
-    """Draw each frame of a test sheet again, ``shift`` px to the right in its
-    cell, with a transparent ``hole`` in its middle: the frames keep their
-    trimmed sizes and change their offsets and some pixels' alpha."""
+def _redraw(sheet_dir, stem, *, shift, hole_frame=None):
+    """Shift the test frames and cut a hole in the selected frame.
+
+    The frames keep their trimmed size.
+    """
     page_path = sheet_dir / f"{stem}_spritesheet.png"
     manifest = yaml.safe_load((sheet_dir / f"{stem}_spritesheet.yaml").read_text())
     fw, fh = manifest["frame_width"], manifest["frame_height"]
     page = Image.new("RGBA", Image.open(page_path).size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(page)
-    for rect in manifest["rows"][0]["rects"]:
+    for index, rect in enumerate(manifest["rows"][0]["rects"]):
         cx, cy = rect["x"] + shift, rect["y"]
         draw.ellipse((cx + 4, cy + 4, cx + fw - 4 - 2, cy + fh - 4), fill=(200, 40, 90, 255))
-        if hole:
+        if index == hole_frame:
             mx, my = cx + fw // 2, cy + fh // 2
             draw.rectangle((mx - 3, my - 3, mx + 3, my + 3), fill=(0, 0, 0, 0))
     page.save(page_path)
@@ -270,7 +271,7 @@ def test_a_tier_whose_changed_sheets_kept_their_sizes_is_patched_to_the_bytes_of
     sheets.mkdir()
     for stem in ("alpha", "beta", "gamma"):
         _write_sheet(sheets, stem, fw=64, fh=64, n_frames=4, cols=2)
-    _redraw(sheets, "beta", shift=0, hole=False)
+    _redraw(sheets, "beta", shift=0)
     plan = PackPlan(groups={"zone_a": ["alpha"], "zone_g": ["gamma"]})
     out, state = tmp_path / "out", tmp_path / "state.json"
     how, _ = pack_tier(sheets, out, state, page_size=256, plan=plan)
@@ -281,8 +282,8 @@ def test_a_tier_whose_changed_sheets_kept_their_sizes_is_patched_to_the_bytes_of
         write_pack(ultrapack_rendered(sheets, page_size=256, plan=plan), fresh, name="ultrapack")
         return fresh
 
-    # The same pixels moved 2 px, with a hole: the same trimmed sizes.
-    _redraw(sheets, "beta", shift=2, hole=True)
+    # The frames move 2 px. Only one frame loses coverage.
+    _redraw(sheets, "beta", shift=2, hole_frame=0)
     alpha_page = out / "ultrapack_0.png"
     alpha_mtime = alpha_page.stat().st_mtime_ns
     how, written = pack_tier(sheets, out, state, page_size=256, plan=plan)
@@ -314,17 +315,17 @@ def test_a_tier_with_no_state_or_another_layout_on_disk_is_packed_in_full(tmp_pa
     sheets.mkdir()
     for stem in ("alpha", "beta"):
         _write_sheet(sheets, stem, fw=64, fh=64, n_frames=4, cols=2)
-    _redraw(sheets, "beta", shift=0, hole=False)
+    _redraw(sheets, "beta", shift=0)
     out, state = tmp_path / "out", tmp_path / "state.json"
     pack_tier(sheets, out, state, page_size=256)
     # Same sizes: only the state can refuse the patch.
-    _redraw(sheets, "beta", shift=2, hole=False)
+    _redraw(sheets, "beta", shift=2)
     # Another run wrote the tier with other numbers.
     write_pack(ultrapack_rendered(sheets, page_size=512), out, name="ultrapack")
     how, _ = pack_tier(sheets, out, state, page_size=256)
     assert how.startswith("packed"), how
     state.unlink()
-    _redraw(sheets, "beta", shift=0, hole=True)
+    _redraw(sheets, "beta", shift=0, hole_frame=0)
     how, _ = pack_tier(sheets, out, state, page_size=256)
     assert how.startswith("packed"), how
 

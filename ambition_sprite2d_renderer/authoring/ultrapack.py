@@ -299,7 +299,11 @@ def _pack_pool(
         group_pairs = by_group[group]
         inputs = [fi for fi, _m in group_pairs]
         meta = {fi.key: m for fi, m in group_pairs}
-        result = pack_frames(inputs, max_dim=max_dim, page_size=page_size, padding=1, trim=True)
+        # A patch can change the pixels of one frame at its current location.
+        result = pack_frames(
+            inputs, max_dim=max_dim, page_size=page_size, padding=1, trim=True,
+            share_identical=False,
+        )
         page_base = len(packed.pages)
         packed.pages.extend(result.pages)
         packed.page_groups.extend([group] * len(result.pages))

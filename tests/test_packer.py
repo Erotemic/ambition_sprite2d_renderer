@@ -43,9 +43,27 @@ def test_cross_target_frames_share_pages():
     assert pages_t0 & pages_t1, "different targets should be able to share a page"
 
 
+def test_identical_pixels_share_storage_with_independent_frame_geometry():
+    frames = [
+        FrameInput("short", _blob(32, 32, 10, 15, 4), (32, 32)),
+        FrameInput("tall", _blob(32, 64, 22, 45, 4), (32, 64)),
+        FrameInput("red", _blob(32, 32, 10, 15, 4, (240, 20, 40, 255)), (32, 32)),
+    ]
+    result = pack_frames(frames)
+    short, tall, red = (result.placements[frame.key] for frame in frames)
+    assert (short.page, short.x, short.y) == (tall.page, tall.x, tall.y)
+    assert (short.page, short.x, short.y) != (red.page, red.x, red.y)
+    assert (short.src_w, short.src_h, short.off_x, short.off_y) == (32, 32, 6, 11)
+    assert (tall.src_w, tall.src_h, tall.off_x, tall.off_y) == (32, 64, 18, 41)
+
+
 def test_multipage_when_capped_small():
     frames = [
-        FrameInput(key=i, image=_blob(200, 200, 100, 100, 90), logical_size=(200, 200))
+        FrameInput(
+            key=i,
+            image=_blob(200, 200, 100, 100, 90, (60 + i, 130, 200, 255)),
+            logical_size=(200, 200),
+        )
         for i in range(6)
     ]
     # Cap so only ~2 trimmed (~182px) rects fit per row/page → forces multiple pages.

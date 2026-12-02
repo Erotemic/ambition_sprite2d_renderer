@@ -26,6 +26,7 @@ target/animation/frame it belongs to so callers can emit per-target manifests.
 """
 from __future__ import annotations
 
+import hashlib
 import math
 from dataclasses import dataclass
 from typing import Any, Dict, Hashable, List, Sequence, Tuple
@@ -127,12 +128,16 @@ def pack_frames(
     page_size: int = 4096,
     padding: int = 1,
     trim: bool = True,
+    share_identical: bool = True,
     background: Tuple[int, int, int, int] = (0, 0, 0, 0),
 ) -> PackResult:
-    """Trim + shelf-pack ``frames`` freely into square pages of ``page_size``
-    (spilling to more pages as needed). Frames of one logical animation may land
-    on different pages — the runtime addresses each frame by its own page, so
-    this maximizes fill. ``page_size`` is clamped to ``max_dim`` (the GPU limit).
+    """Trim frames and pack each distinct raster once.
+
+    Frames with the same pixels share a rectangle and keep their own logical
+    size and offset. Frames in the same animation can use different pages.
+    The page size cannot exceed the GPU limit in ``max_dim``.
+    Set ``share_identical=False`` to reserve a separate rectangle per frame
+    for updates in place.
 
     Raises ``ValueError`` if a single trimmed frame (plus gutter) exceeds the
     page — it can never fit.
@@ -142,6 +147,9 @@ def pack_frames(
 
     page_cap = min(max_dim, max(page_size, 64))
     trimmed: List[Tuple[FrameInput, Image.Image, int, int]] = []
+    rasters: list[Image.Image] = []
+    raster_indices: list[int] = []
+    fingerprints: dict[tuple[str, tuple[int, int], bytes], list[int]] = {}
     for fr in frames:
         timg, ox, oy = _trim(fr.image, fr.logical_size, trim)
         if timg.size != (1, 1) or timg.getpixel((0, 0))[3]:
@@ -153,18 +161,34 @@ def pack_frames(
                 f"{page_cap}px page; raise page_size"
             )
         trimmed.append((fr, timg, ox, oy))
+        if not share_identical:
+            raster_indices.append(len(rasters))
+            rasters.append(timg)
+            continue
+        fingerprint = (timg.mode, timg.size, hashlib.sha256(timg.tobytes()).digest())
+        matches = fingerprints.setdefault(fingerprint, [])
+        for raster_index in matches:
+            if timg == rasters[raster_index]:
+                break
+        else:
+            raster_index = len(rasters)
+            rasters.append(timg)
+            matches.append(raster_index)
+        raster_indices.append(raster_index)
 
     # Start from an area-derived near-square estimate, grow geometrically until
     # MaxRects succeeds, and reuse that placement. Final pages are cropped to
     # occupied extents, so exact pixel-level size search is unnecessary.
     sizes = [
-        (t.size[0] + 2 * padding, t.size[1] + 2 * padding)
-        for (_f, t, _x, _y) in trimmed
+        (raster.width + 2 * padding, raster.height + 2 * padding)
+        for raster in rasters
     ]
     _bin_dim, rects = _pack_near_square(sizes, page_cap=page_cap)
-    if len(rects) != len(trimmed):
-        placed = {r[5] for r in rects}
-        missing = [trimmed[i][0].key for i in range(len(trimmed)) if i not in placed]
+    if len(rects) != len(rasters):
+        placed = {rect[5] for rect in rects}
+        missing = [
+            fr.key for (fr, _, _, _), idx in zip(trimmed, raster_indices) if idx not in placed
+        ]
         raise ValueError(f"rectpack failed to place {len(missing)} frame(s): {missing[:5]}")
 
     # First pass: page extents (tight, not the full max_dim).
@@ -182,17 +206,18 @@ def pack_frames(
     with reserve_images(sizes, "packed sheet pages"):
         pages = [Image.new("RGBA", size, background) for size in sizes]
 
-    placements: Dict[Hashable, FramePlacement] = {}
-    for idx, (fr, timg, ox, oy) in enumerate(trimmed):
+    for idx, raster in enumerate(rasters):
         page, bx, by = placement_by_idx[idx]
-        # Composite inside the gutter; the runtime rect excludes the gutter.
-        px, py = bx + padding, by + padding
-        pages[page].alpha_composite(timg, (px, py))
+        pages[page].alpha_composite(raster, (bx + padding, by + padding))
+
+    placements: Dict[Hashable, FramePlacement] = {}
+    for (fr, timg, ox, oy), idx in zip(trimmed, raster_indices):
+        page, bx, by = placement_by_idx[idx]
         lw, lh = fr.logical_size
         placements[fr.key] = FramePlacement(
             page=page,
-            x=px,
-            y=py,
+            x=bx + padding,
+            y=by + padding,
             w=timg.width,
             h=timg.height,
             off_x=ox,
@@ -203,8 +228,10 @@ def pack_frames(
 
     if trim:
         _assert_lossless(trimmed, placements, pages)
-    for p in placements.values():
-        prepare_frame_for_linear_sampling(pages[p.page], (p.x, p.y, p.w, p.h), padding)
+    for idx, raster in enumerate(rasters):
+        page, bx, by = placement_by_idx[idx]
+        crop = (bx + padding, by + padding, raster.width, raster.height)
+        prepare_frame_for_linear_sampling(pages[page], crop, padding)
     return PackResult(pages=pages, placements=placements)
 
 
