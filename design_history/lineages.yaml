@@ -1910,6 +1910,69 @@ lineages:
         label: "Shared paint and gait"
         revision_of: "cf9edfacf3544de9ed5757b01950ab7b39f5f67a"
         review: "The shared paint and gait code keeps every pixel of the first idle frame."
+  black_swan:
+    character_id: black_swan
+    ids: [black_swan]
+    current_products: [sprites/black_swan_spritesheet.ron]
+    paths: ['characters/(black_swan|_history_americas_kit|_art_cast_kit)\.py']
+    summary: "The swan of Budj Bim, from a side-view drawing to an articulated bird."
+    eras:
+      - commit: "b1d489b7d447b34f89e98024e4aa4294ddf1452c"
+        id: black_swan
+        pick: "frame:idle@black_swan"
+        label: "Budj Bim swan"
+        review: "A dark side profile has a long upright neck, an angular back, and pale strokes on the folded wing. A white band crosses the red bill."
+      - commit: "329a6622e19ac62fdd3c0a2aa2decbfd023d8696"
+        id: black_swan
+        pick: "frame:idle@black_swan"
+        label: "Shared wildlife paint and gait"
+        revision_of: "b1d489b7d447b34f89e98024e4aa4294ddf1452c"
+        review: "The shared frame and gait code keeps the pixels of the sampled idle and walk frames."
+      - commit: "b180c97e36b67b33133f075f3dc69ea45b070837"
+        id: black_swan
+        pick: "frame:idle@black_swan"
+        label: "Shared interpolation"
+        revision_of: "b1d489b7d447b34f89e98024e4aa4294ddf1452c"
+        review: "The interpolation change keeps the pixels of the sampled idle and walk frames."
+      - commit: "798cc79792e341728a7d22445c1e860fcae33e23"
+        id: black_swan
+        pick: "frame:idle@black_swan"
+        label: "Shared neck outline"
+        revision_of: "b1d489b7d447b34f89e98024e4aa4294ddf1452c"
+        review: "The shared outline follows the same neck curve. The sampled idle and walk frames match the first era."
+      - commit: "46ae0839a7781a61c6502865351e4ce72de94fe2"
+        id: black_swan
+        pick: "frame:idle@black_swan"
+        label: "Articulated black swan"
+        review: "A rounded breast and layers of scalloped feathers replace the flat wing marks. Two jointed legs end in webbed feet. The rig adds swim, flight, and turnaround clips."
+  haast_eagle:
+    character_id: haast_eagle
+    ids: [haast_eagle]
+    current_products: [sprites/haast_eagle_spritesheet.ron]
+    paths: ['characters/haast_eagle\.py']
+    summary: "The Aotearoa eagle, from angular flight poses to a layered wing rig."
+    eras:
+      - commit: "14e7cc8b5a44c4391aaa854cf1b9b12a0b7e51a1"
+        id: haast_eagle
+        pick: "frame:idle@haast_eagle"
+        label: "Aotearoa eagle"
+        review: "Angular ochre wing panels stand over a compact dark body. Pale bands cross the flat tail and the small feet tuck below the breast."
+      - commit: "46ae0839a7781a61c6502865351e4ce72de94fe2"
+        id: haast_eagle
+        pick: "frame:idle@haast_eagle"
+        label: "Layered wings and open talons"
+        review: "Long primary feathers fan above layered tan coverts. The head projects from a pale, spotted breast and the open feet show each curved claw. The rig adds a glide and a turnaround."
+  dodo:
+    ids: [dodo]
+    current_products: [sprites/dodo_spritesheet.ron]
+    paths: ['characters/dodo\.py']
+    summary: "A flightless bird with a ground gait and a foraging pose."
+    eras:
+      - commit: "46ae0839a7781a61c6502865351e4ce72de94fe2"
+        id: dodo
+        pick: "frame:idle@dodo"
+        label: "Flightless dodo"
+        review: "A round gray body carries small wings and a pale tail tuft. A broad hooked bill and long yellow toes define the side profile. The forage clip brings the bill to the ground."
   one_armed_bandit:
     character_id: one_armed_bandit
     ids: [one_armed_bandit]
