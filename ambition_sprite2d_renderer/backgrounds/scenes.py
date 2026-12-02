@@ -59,6 +59,8 @@ from . import fantasy_cards
 from . import basement_foundry, hub_city, undertown
 from . import math_cards
 
+from . import pvn_cards
+
 # ---------------------------------------------------------------------------
 # The table of scenes
 # ---------------------------------------------------------------------------
@@ -370,6 +372,18 @@ LAYER_SOURCES = {
     "foundry_overhead_rail": (FOREGROUND, basement_foundry.foreground),
     "forest_bamboo_culms": ("near_background", forest_grove.bamboo_near),
     "forest_broadleaf_trees": ("near_background", forest_grove.broadleaf_near),
+    "pirate_evening_sea": ("sky", pvn_cards.pirate_evening_sea),
+    "pirate_coastal_islands": ("far_backplate", pvn_cards.pirate_coastal_islands),
+    "pirate_lighthouse_landmark": ("far_backplate", pvn_cards.pirate_lighthouse_landmark),
+    "pirate_hillside_town": ("far_backplate", pvn_cards.pirate_hillside_town),
+    "pirate_quay_warehouses": ("near_background", pvn_cards.pirate_quay_warehouses),
+    "pirate_moored_ships": ("near_background", pvn_cards.pirate_moored_ships),
+    "ninja_mountain_dusk": ("sky", pvn_cards.ninja_mountain_dusk),
+    "ninja_cedar_ridges": ("far_backplate", pvn_cards.ninja_cedar_ridges),
+    "ninja_minka_roofs": ("far_backplate", pvn_cards.ninja_minka_roofs),
+    "ninja_pagoda_landmark": ("far_backplate", pvn_cards.ninja_pagoda_landmark),
+    "ninja_compound_halls": ("near_background", pvn_cards.ninja_compound_halls),
+    "ninja_maple_walk": ("near_background", pvn_cards.ninja_maple_walk),
     "forest_ferns": (FOREGROUND, forest_grove.fern_foreground),
     "forest_overcast": ("sky", botanical_cards.forest_overcast),
     "forest_flowering_grove": ("near_background", botanical_cards.forest_flowering_grove),
