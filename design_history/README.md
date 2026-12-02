@@ -16,6 +16,11 @@ formats. Share current renderers and posing code. Do not keep a full retired
 renderer for each era. Reference commits can stay as metadata without being
 runtime inputs. See the [current workflow](../../../docs/tools/generated-visual-tools.md#maintained-character-lineage-variants).
 
+Use `source.kind: rig` and a package-relative `.rig.json` path for a
+review rig. Keep its SVG with the rig document in `data/lineage_variants/`.
+The renderer uses the canonical frame of the first clip. These documents
+are outside runtime target discovery.
+
 ## Why this is walled off
 
 An old design is not an authority. A retired drawing that sits in the tree

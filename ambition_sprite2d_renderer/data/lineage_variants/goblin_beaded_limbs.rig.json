@@ -1,0 +1,38 @@
+{
+  "name": "goblin_beaded_limbs",
+  "frame": {"width": 128, "height": 128, "center_x": 60, "ground_y": 101, "supersample": 3},
+  "svg_source": {"path": "goblin_beaded_limbs.svg", "view": "Side"},
+  "bones": [
+    {"name": "body", "parent": null, "offset": [0, -32.87]},
+    {"name": "head", "parent": "body", "offset": [17, -24]},
+    {"name": "far_thigh", "parent": "body", "offset": [-5, 9]},
+    {"name": "far_shin", "parent": "far_thigh", "offset": [3.87, 11.98]},
+    {"name": "far_foot", "parent": "far_shin", "offset": [-7.87, 7.17]},
+    {"name": "near_thigh", "parent": "body", "offset": [7, 9]},
+    {"name": "near_shin", "parent": "near_thigh", "offset": [9.09, 8.71]},
+    {"name": "near_foot", "parent": "near_shin", "offset": [-2.09, 10.44]},
+    {"name": "far_upper_arm", "parent": "body", "offset": [-8, -7]},
+    {"name": "far_forearm", "parent": "far_upper_arm", "offset": [-6.29, 10.54]},
+    {"name": "near_upper_arm", "parent": "body", "offset": [8, -7]},
+    {"name": "near_forearm", "parent": "near_upper_arm", "offset": [11.03, 5.36]},
+    {"name": "near_hand", "parent": "near_forearm", "offset": [11.43, -0.62]}
+  ],
+  "parts": [
+    {"name": "far_thigh", "bone": "far_thigh", "z": 0, "kind": "sprite", "include": ["far_thigh"], "pivot": [55, 77.13]},
+    {"name": "far_shin", "bone": "far_shin", "z": 1, "kind": "sprite", "include": ["far_shin"], "pivot": [58.87, 89.11]},
+    {"name": "far_foot", "bone": "far_foot", "z": 2, "kind": "sprite", "include": ["far_foot"], "pivot": [51, 96.28]},
+    {"name": "near_thigh", "bone": "near_thigh", "z": 3, "kind": "sprite", "include": ["near_thigh"], "pivot": [67, 77.13]},
+    {"name": "near_shin", "bone": "near_shin", "z": 4, "kind": "sprite", "include": ["near_shin"], "pivot": [76.09, 85.84]},
+    {"name": "near_foot", "bone": "near_foot", "z": 5, "kind": "sprite", "include": ["near_foot"], "pivot": [74, 96.28]},
+    {"name": "far_upper_arm", "bone": "far_upper_arm", "z": 6, "kind": "sprite", "include": ["far_upper_arm"], "pivot": [52, 61.13]},
+    {"name": "far_forearm", "bone": "far_forearm", "z": 7, "kind": "sprite", "include": ["far_forearm"], "pivot": [45.71, 71.67]},
+    {"name": "body", "bone": "body", "z": 8, "kind": "sprite", "include": ["body"], "pivot": [60, 68.13]},
+    {"name": "cloth", "bone": "body", "z": 9, "kind": "sprite", "include": ["cloth"], "pivot": [60, 68.13]},
+    {"name": "head", "bone": "head", "z": 10, "kind": "sprite", "include": ["head"], "pivot": [77, 44.13]},
+    {"name": "near_upper_arm", "bone": "near_upper_arm", "z": 11, "kind": "sprite", "include": ["near_upper_arm"], "pivot": [68, 61.13]},
+    {"name": "near_forearm", "bone": "near_forearm", "z": 12, "kind": "sprite", "include": ["near_forearm"], "pivot": [79.03, 66.49]},
+    {"name": "near_hand", "bone": "near_hand", "z": 13, "kind": "sprite", "include": ["near_hand"], "pivot": [90.46, 65.87]},
+    {"name": "sword", "bone": "near_hand", "z": 14, "kind": "sprite", "include": ["sword"], "pivot": [90.46, 65.87]}
+  ],
+  "clips": {"idle": {"loop": true, "frames": 1, "duration_ms": 120, "channels": {}}}
+}
