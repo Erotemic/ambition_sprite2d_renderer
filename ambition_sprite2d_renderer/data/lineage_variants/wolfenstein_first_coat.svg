@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="25.4mm" height="50.8mm" viewBox="0 0 96 192">
+  <title>Wolfenstein’s first coat</title>
+  <g id="Side" inkscape:groupmode="layer" inkscape:label="Side" transform="translate(8 10)"
+     stroke="#211d2b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+    <g id="far_thigh">
+      <path fill="#343232" stroke="none" d="M30 106L41 105 51 132 48 139 33 141 30 127Z"/>
+      <path fill="none" d="M34 137L30 127 30 106 41 105 51 132"/>
+    </g>
+    <g id="far_shin">
+      <path fill="#343232" stroke="none" d="M34 130L50 130 53 137 43 159 27 159Z"/>
+      <path fill="none" d="M51 132L53 137 43 159H27L34 137"/>
+    </g>
+    <g id="far_boot">
+      <path fill="#29262d" d="M27 155L42 155Q53 156 53 162L53 166H24Z"/>
+      <path fill="#514e56" stroke="none" d="M27 157Q43 155 50 161H27Z"/>
+    </g>
+    <g id="near_thigh">
+      <path fill="#4a4644" stroke="none" d="M9 104L29 104 35 128 33 139 19 140 17 130Z"/>
+      <path fill="none" d="M19 134L9 104H29L35 128"/>
+    </g>
+    <g id="near_shin">
+      <path fill="#4a4644" stroke="none" d="M18 131L35 128Q38 137 33 144L24 159H7L19 134Z"/>
+      <path fill="none" d="M35 128Q38 137 33 144L24 159H7L19 134"/>
+    </g>
+    <g id="near_boot">
+      <path fill="#2c282c" d="M6 155L23 155Q30 157 30 165L29 168 3 167 3 161Z"/>
+      <path fill="#56525a" stroke="none" d="M7 157Q19 155 26 161L5 160Z"/>
+      <path fill="none" stroke="#1a181c" d="M4 164L29 164"/>
+    </g>
+    <g id="far_upper_arm">
+      <path fill="#24222c" d="M34 52Q42 49 44 60L42 87 31 94 27 82Z"/>
+    </g>
+    <g id="far_forearm">
+      <path fill="#24222c" d="M32 87L41 85 59 106 51 115 34 101Z"/>
+    </g>
+    <g id="far_hand">
+      <path fill="#6c8262" d="M53 107L61 105 68 112 67 117 64 118 64 125 60 128 59 123 55 125 53 120 54 116 49 112Z"/>
+      <path fill="none" stroke="#445640" stroke-width="1" d="M52 111L58 114 55 121M61 117L59 123"/>
+    </g>
+    <g id="coat">
+      <path fill="#383640" d="M15 46L26 44 43 49 45 56 40 75 44 97 38 115Q21 117 5 112L4 109 9 87 8 60Z"/>
+      <path fill="#302e38" stroke="none" d="M9 106L37 112 38 115 6 111ZM33 54L43 52 42 58 31 63 32 85 27 93Z"/>
+      <path fill="none" stroke="#24222c" stroke-width="1.1" d="M23 46L35 51 37 56 36 72 35 84"/>
+      <path fill="#24222c" stroke="none" d="M37 67h1.8v2H37zM36 77h1.8v2H36zM35 86h1.8v2H35z"/>
+    </g>
+    <g id="collar">
+      <path fill="#6c8262" d="M31 35L44 39 43 49 46 52 29 49 30 44Z"/>
+      <path fill="#aab0b0" stroke-width="1" d="M35 40L39 41 38 45 34 44ZM43 45L47 44 48 46 43 48Z"/>
+    </g>
+    <g id="head">
+      <path fill="#80848c" d="M23 5L30 7 31 3 42 8 48 13 53 14 58 22Q66 22 70 27L72 32 68 35 65 39 59 41 55 42 58 46 48 45 47 41 42 43 43 38 35 42 36 34 27 34 28 30 22 29 28 24 23 22 29 18Z"/>
+      <path fill="#b0888c" stroke="none" d="M25 8L40 12 32 17Z"/>
+      <path fill="#50525e" stroke="none" d="M24 7L30 10 29 17 32 20 25 23 32 23 25 29 33 28 30 34 39 32 36 41 44 36 49 38 46 32 41 28 43 24 37 23 41 18 33 18Z"/>
+      <path fill="#4a121e" stroke="none" d="M45 33L69 32 64 41 58 42 50 39Z"/>
+      <path fill="#c4c4c4" stroke="none" d="M49 32Q50 26 58 25L69 29 69 32 63 33 60 35 52 34Z"/>
+      <path fill="#f6f0dc" stroke="none" d="M50 32L66 34 64 38 62 34 60 38 59 34 57 36 56 33 54 35 53 33Z"/>
+      <path fill="#a1a3aa" stroke="none" d="M49 38L54 36 58 39 64 39 61 43 55 43 51 41Z"/>
+      <path fill="#c4c4c4" stroke="none" d="M31 30L41 26 39 31 46 34 39 35 37 39 37 35 32 36Z"/>
+      <path fill="#18161a" stroke="none" d="M68 27Q73 28 71 32L67 31Z"/>
+      <ellipse cx="58" cy="19" rx="4.5" ry="4.3" fill="#fcfaf0" stroke="#664f50" stroke-width=".9"/>
+      <ellipse cx="50.5" cy="20" rx="6.1" ry="5.5" fill="#fcfaf0" stroke="#664f50" stroke-width=".9"/>
+      <path stroke="#e8c446" stroke-width="2.4" d="M52 19h.1M59.4 18.4h.1"/>
+      <path stroke="#241f22" stroke-width="1.4" d="M52.5 19h.1M59.8 18.4h.1"/>
+    </g>
+    <g id="near_upper_arm">
+      <path fill="#383640" stroke="none" d="M12 49Q19 44 26 49L29 56 25 69 24 81 14 88 9 84 9 65Z"/>
+      <path fill="none" d="M9 84V65L12 49Q19 44 26 49L29 56 25 69 24 81"/>
+      <path fill="#963a3f" stroke="#6c3035" stroke-width="1" d="M10 60L27 62 26 71 10 69Z"/>
+      <ellipse cx="19" cy="65.6" rx="4" ry="3.8" fill="#e9e7da" stroke="none"/>
+      <path fill="#2a272c" stroke="none" d="M17.8 62.5h2.5v1.4h1.5v3.2h-1.5v1.4h-2.5v-1.4h-1.5v-3.2h1.5Z"/>
+      <circle cx="19" cy="65.5" r="1" fill="#e9e7da" stroke="none"/>
+    </g>
+    <g id="near_forearm">
+      <path fill="#383640" stroke="none" d="M9 82Q16 78 24 81L39 102 31 110 18 101 10 92Z"/>
+      <path fill="none" d="M24 81L39 102 31 110 18 101 10 92 9 82"/>
+    </g>
+    <g id="near_hand">
+      <path fill="#8aa27a" d="M31 108L37 102 47 108 47 112 43 113 42 119 40 123 37 122 37 118 34 119 33 113Z"/>
+      <path fill="#6c8262" stroke="none" d="M32 109L38 105 42 107 36 113 37 119 34 116Z"/>
+      <path fill="none" stroke="#445640" stroke-width="1" d="M35 113L39 110 38 119M41 113L40 119"/>
+    </g>
+  </g>
+</svg>
