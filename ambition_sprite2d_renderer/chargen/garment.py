@@ -15,7 +15,6 @@ from typing import Callable, Sequence
 from .body import Figure
 from .drawkit import Ctx
 from .geometry import Loft, RingKey, gauss, lerp, smoothstep
-from .torso_drape import relief, top_folds
 
 
 @dataclass(frozen=True)
@@ -122,9 +121,6 @@ def top_shell(fig: Figure, plan: dict, profile: TopProfile) -> Loft:
     hold = 1.0 - profile.cling
     clearance = .28 * fig.k
     k = fig.k
-    modern = fig.anatomical_neck
-    top = fig.spec.outfit.top
-    folds = top_folds(fig, profile, hem, gathered)
 
     @lru_cache(maxsize=1024)
     def body_front(y: float) -> float:
@@ -174,36 +170,14 @@ def top_shell(fig: Figure, plan: dict, profile: TopProfile) -> Loft:
             # A tuck/waist belt gathers cloth at a narrow ring, but a fold
             # of surplus fabric sits above it (blousing).
             gather = smoothstep(gather_y - .16 * fig.T, gather_y, y) * (1. - smoothstep(gather_y, gather_y + .07 * fig.T, y))
-            if modern:
-                # Woven shirts trap a small amount of cloth at the tuck;
-                # a blouse carries more fullness, while knit hangs heavier.
-                # Place the fullness ABOVE the belt, before the gather closes.
-                fullness = {'tshirt': .62, 'shirt': 1.15, 'blouse': 2.05,
-                            'sweater': .85, 'tunic': 1.20}[top]
-                puff = profile.blouse * fullness * (.55 if natural else 1.) * gauss(
-                    y, gather_y-.095*fig.T, .058*fig.T)
-                rx = lerp(rx, r.rx+clearance, gather) + .70*puff*(1.-gather)
-                front = lerp(front, r.rzf+clearance, gather) + .85*puff*(1.-gather)
-                back = lerp(back, r.rzb+clearance, gather) + .46*puff*(1.-gather)
-            else:
-                puff = profile.blouse * (.30 if natural else 1.) * gauss(y, gather_y - .115 * fig.T, .07 * fig.T)
-                rx = lerp(rx + .45*puff, r.rx + clearance, gather)
-                front = lerp(front + .85*puff, r.rzf + clearance, gather)
-                back = lerp(back + .28*puff, r.rzb + clearance, gather)
+            puff = profile.blouse * (.30 if natural else 1.) * gauss(y, gather_y - .115 * fig.T, .07 * fig.T)
+            rx = lerp(rx + .45*puff, r.rx + clearance, gather)
+            front = lerp(front + .85*puff, r.rzf + clearance, gather)
+            back = lerp(back + .28*puff, r.rzb + clearance, gather)
             if tucked and y > gather_y:
                 rx, front, back = r.rx + clearance, r.rzf + clearance, r.rzb + clearance
         else:
             flare = profile.hem_flare * smoothstep(fig.y_under, hem, y)
-            if modern:
-                flare *= {'tshirt': .52, 'shirt': .72, 'blouse': 1.12,
-                          'sweater': .42, 'tunic': 1.35}[top]
-                if top == 'sweater':
-                    # The ribbed band draws in the loose knit without
-                    # shrinking the shell through the underlying skin.
-                    rib = smoothstep(hem-3.4*k,hem-.25*k,y)
-                    rx = lerp(rx,r.rx+max(clearance,.38*profile.hip),.74*rib)
-                    front = lerp(front,r.rzf+max(clearance,.38*profile.hip),.74*rib)
-                    back = lerp(back,r.rzb+max(clearance,.38*profile.hip),.74*rib)
             rx += flare
             front += .7 * flare
             back += .7 * flare
@@ -219,9 +193,17 @@ def top_shell(fig: Figure, plan: dict, profile: TopProfile) -> Loft:
 
     def forward_residual(alpha: float, y: float) -> float:
         depth = sum(b(alpha,y) for b in body.forward_bumps)
+        # Cloth spans the gap between the two anatomical volumes rather
+        # than dipping all the way back to the sternum. Keep the outer
+        # portions of the bust, but blend the inner slopes into a broad
+        # transverse panel. Even fitted woven/knit fabric has tension.
+        a = math.radians(alpha)
+        if math.cos(a) > 0.:
+            x = abs(math.sin(a))**.84
+            bridge = 1. - smoothstep(.15, .49, x)
+            depth += (.88 + .12*hold) * bridge * max(0., anterior_peak(y)-depth)
         if not depth:
             return 0.
-        a = math.radians(alpha)
         r, g = body_section(y), section(y)
         c = max(0., math.cos(a))**(2.0/max(1.0,r.sq))
         # Clearance not already provided by the wider front or radial ease.
@@ -230,8 +212,7 @@ def top_shell(fig: Figure, plan: dict, profile: TopProfile) -> Loft:
         return max(profile.cling * depth, needed, 0.)
 
     heights = sorted({r.y for r in body.keys} | {hem, gather_y})
-    bumps = ((residual,) if body.bumps else ()) + ((relief(folds),) if folds else ())
-    return GarmentLoft(heights, section, bumps,
+    return GarmentLoft(heights, section, (residual,) if body.bumps else (),
                        (forward_residual,) if body.forward_bumps else ())
 
 
@@ -264,18 +245,6 @@ def outer_shell(ctx: Ctx) -> Loft:
         def section(y: float) -> RingKey:
             a, b = bare_section(y), inner.section(y)
             if not workwear:
-                # Outer clothes have their own silhouette, not just a copy
-                # of the shirt. A tailored jacket has a restrained shoulder
-                # pad and a continuous front panel; coats hang straighter.
-                if fig.anatomical_neck and o.outer in ('jacket','coat','cardigan'):
-                    T,k = fig.T,fig.k
-                    shoulder = gauss(y,fig.y_sh+.045*T,.105*T)
-                    pad = (.68 if o.outer=='jacket' else .88 if o.outer=='coat' else .10)*k*shoulder
-                    waist = gauss(y,fig.y_waist,.22*T)
-                    hang = (.32 if o.outer=='jacket' else .95 if o.outer=='coat' else .45)*k*waist
-                    return replace(a,rx=max(a.rx,b.rx+room+pad+hang),
-                                   rzf=max(a.rzf,b.rzf+room+.42*pad+hang),
-                                   rzb=max(a.rzb,b.rzb+room+.45*pad+.65*hang))
                 return replace(a, rx=max(a.rx, b.rx+room), rzf=max(a.rzf, b.rzf+room), rzb=max(a.rzb, b.rzb+room))
             # A canvas coat has room at the shoulders and through the chest,
             # then gathers toward a belt. Front depth bridges residual shirt
@@ -301,10 +270,10 @@ def outer_shell(ctx: Ctx) -> Loft:
                 return 0.
             def needed(source: Loft, ring: RingKey) -> float:
                 depth = sum(f(alpha,y) for f in source.forward_bumps)
-                radial_delta = (bump(alpha,y)-sum(f(alpha,y) for f in source.bumps)) if bare.bumps or inner.bumps else 0.
+                radial_delta = (bump(alpha,y)-sum(f(alpha,y) for f in source.bumps)) if bare.bumps else 0.
                 return depth - (g.rzf-ring.rzf)*cosine**(2/max(1.,ring.sq)) - radial_delta*cosine
             depth = sum(f(alpha,y) for f in inner.forward_bumps)
             return max(0., .60*depth, needed(bare,bare_section(y)), needed(inner,inner.section(y)))
-        ctx.extra["outer_shell"] = GarmentLoft([r.y for r in bare.keys], section, (bump,) if bare.bumps or inner.bumps else (),
+        ctx.extra["outer_shell"] = GarmentLoft([r.y for r in bare.keys], section, (bump,) if bare.bumps else (),
                                                 (forward_bump,) if bare.forward_bumps else ())
     return ctx.extra["outer_shell"]  # type: ignore[return-value]
