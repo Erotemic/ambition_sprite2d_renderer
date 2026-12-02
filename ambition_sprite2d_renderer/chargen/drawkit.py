@@ -16,7 +16,7 @@ from functools import lru_cache
 
 from .body import Figure
 from .limbs import LimbOutline, LimbProfile
-from .geometry import Loft, Point, Vec3, View, add3, capsule, capsule_band, column_bands, cross3, ellipse3, loft_region, norm3, ring_runs, scale3, smoothstep, sub3, tube, wrap180
+from .geometry import Loft, Point, Vec3, View, add3, capsule, capsule_band, column_bands, cross3, ellipse3, lerp2, loft_region, norm3, ring_runs, scale3, smoothstep, sub3, tube, wrap180
 from .svgout import FINE, INK, OUTLINE, Canvas, El, SvgFragment, Paint, luminance, mix, shade, style
 
 Margin = Callable[[float, float], float]
@@ -277,7 +277,14 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
     pt.flat([outline.polygon],color)
     if band:
         fade = .22 if profile.kind == "upper_arm" else 0.
-        pt.flat([outline.band(.19*st.shade_band,root_fade=fade)],shade(color))
+        # For clothes, a softer root transition avoids a dark strip that
+        # appears to cut the sleeve away from its torso panel.
+        if profile.cloth:
+            fade = .40 if profile.kind == "upper_arm" else 0.
+            band_width = .14 if profile.cloth in ("jersey", "woven", "knit") else .17
+            pt.flat([outline.band(band_width*st.shade_band,root_fade=fade)],shade(color,.17))
+        else:
+            pt.flat([outline.band(.19*st.shade_band,root_fade=fade)],shade(color))
         if st.rim>0.:
             pt.flat([outline.band(st.rim,right=True,root_fade=fade)],mix(color,"#fffaf0",st.rim_mix))
         elif sheen(ctx,color):
@@ -356,7 +363,30 @@ def _axillary_fold(ctx: Ctx, pt: Paint, outline: LimbOutline, profile: LimbProfi
     a,b = outline.negative,outline.positive
     if abs(a[split//2][0]-trunk_x) > abs(b[split//2][0]-trunk_x):
         a,b = b,a
-    skin = color == ctx.skin and profile.ease0 == profile.ease1 == 0.
+    skin = not profile.cloth and color == ctx.skin and profile.ease0 == profile.ease1 == 0.
+    if profile.cloth:
+        # The sleeve head is a sewn edge, not a second outlined limb.
+        # Follow the medial half of the cap and shorten the seam at the
+        # axilla. Fade the small cloth fold into the sleeve interior.
+        cap = outline.start_cap if a is outline.negative else outline.start_cap[::-1]
+        seam = cap[5:] + a[1:split+1]
+        # Move the seam just inside the sleeve; the existing backing owns
+        # the true silhouette during animation.
+        center = outline.start_cap[len(outline.start_cap)//2]
+        seam = [lerp2(x,center,.035) for x in seam[:len(cap)-5]] + [
+            lerp2(x,y,.045) for x,y in zip(a[1:split+1],b[1:split+1])]
+        tint = shade(color, .25 if profile.cloth in ("tailored","canvas") else .18)
+        pt.line(seam,tint,FINE*(.94 if profile.cloth in ("tailored","canvas") else .72))
+        # A narrow shadow at the underarm instead of a dark angular wedge.
+        edge, inner = [], []
+        for i in range(1,split+1):
+            f = i/split
+            w = .055*math.sin(math.pi*f)**1.3
+            edge.append(lerp2(a[i],b[i],.035))
+            inner.append(lerp2(a[i],b[i],.035+w))
+        if len(edge) >= 3:
+            pt.flat([edge+inner[::-1]],shade(color,.14),smooth=True)
+        return
     # Taper a small cel-shadow into the axilla rather than drawing a dark
     # U around the whole limb. Never put shading outside the arm fill.
     inner, edge = [], []

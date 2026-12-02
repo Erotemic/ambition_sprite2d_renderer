@@ -35,6 +35,8 @@ class LimbProfile:
     ease1: float = 0.0
     calf_radius: float = 0.0
     axilla_end: float = .38
+    #: Construction of a garment on this profile (empty for bare skin).
+    cloth: str = ""
 
     def shell(self, start: float, end: float) -> LimbProfile:
         """Add cloth ease in cm, without moving the bone."""
@@ -81,7 +83,13 @@ class LimbProfile:
         # The deltoid and forearm are not circular in cross section.
         ratio = 1.0 + self.strength*((-.13*(1-t)**2 + .09*shape) if upper else -.12*shape)
         root = 1. - (.10 + .07*self.strength)*self._upper_arm_root(t)
-        return r*root+self.medial_web(t)+ease, r*ratio*root+ease
+        # Woven and knitted cloth hangs off the deltoid and relaxes over
+        # the biceps rather than following every muscular contour. The
+        # extra ease is zero at both hinges, so adjoining pieces still fit.
+        fullness = {"jersey": .06, "woven": .17, "knit": .22,
+                    "tailored": .09, "canvas": .10, "draped": .25}.get(self.cloth, 0.)
+        drape = fullness * max(0., ease) * math.sin(math.pi*t)**2
+        return r*root+self.medial_web(t)+ease+drape, r*ratio*root+ease+drape
 
     @cached_property
     def frame(self) -> tuple[Vec3,Vec3]:
@@ -168,6 +176,14 @@ class LimbProfile:
             # Medial overlap is lateral reach, not extra height above the
             # shoulder. Do not let the new web inflate the cap axially.
             extent=(r-self.medial_web(t)+d)*.5*scale
+            if self.cloth and proximal and self.kind == "upper_arm" and t == 0.:
+                # The sleeve crown needs room around the deltoid, not a
+                # second inflated shoulder ball. Keep the anatomical cap
+                # height and spend most added ease across the shoulder.
+                extra = max(0., self.ease0)*scale
+                retain = {"jersey": .32, "woven": .42, "knit": .46,
+                          "tailored": .64, "canvas": .57, "draped": .48}[self.cloth]
+                extent -= (1.-retain)*extra
             # Both parts at the elbow use the same circular hinge in the
             # projected plane. A rotating half-ellipse leaves a step (and
             # can uncover a wedge) when the two axes diverge.
