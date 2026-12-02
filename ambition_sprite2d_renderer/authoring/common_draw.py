@@ -142,6 +142,26 @@ def mix_color(a: Sequence[float], b: Sequence[float], t: float) -> tuple[int, ..
     return tuple(round(x * (1.0 - t) + y * t) for x, y in zip(a, b))
 
 
+def _rounded_scaled_points(points: Iterable[Point], scale: float) -> list[tuple[int, int]]:
+    return [(round(x * scale), round(y * scale)) for x, y in points]
+
+
+def draw_scaled_line(draw, points: Iterable[Point], fill, width: float = 1, *, scale: float) -> None:
+    """Paint an open path with curved joins and native Pillow endpoints."""
+    pixels = _rounded_scaled_points(points, scale)
+    draw.line(pixels, fill=fill, width=max(1, round(width * scale)), joint="curve")
+
+
+def draw_scaled_polygon(
+    draw, points: Iterable[Point], fill, outline=None, width: float = 1, *, scale: float
+) -> None:
+    """Fill a polygon, then paint its optional outline as a closed stroke."""
+    pixels = _rounded_scaled_points(points, scale)
+    draw.polygon(pixels, fill=fill)
+    if outline:
+        draw.line(pixels + pixels[:1], fill=outline, width=max(1, round(width * scale)), joint="curve")
+
+
 class ContourPen:
     """Paint transformed contours with integer sample positions.
 
@@ -162,24 +182,15 @@ class ContourPen:
         else:
             self._draw = blending_draw(image)
 
-    def _pixels(self, points: Iterable[Point]) -> list[tuple[int, int]]:
-        return [(round(x * self.scale), round(y * self.scale)) for x, y in map(self.transform, points)]
-
-    def _line(self, pixels, fill, width: float) -> None:
-        self._draw.line(pixels, fill=fill, width=max(1, round(width * self.scale)), joint="curve")
-
     def poly(self, points: Iterable[Point], fill, outline=None, width: float = 1) -> None:
-        pixels = self._pixels(points)
-        self._draw.polygon(pixels, fill=fill)
-        if outline:
-            self._line(pixels + pixels[:1], outline, width)
+        draw_scaled_polygon(self._draw, map(self.transform, points), fill, outline, width, scale=self.scale)
 
     def shape(self, points: Sequence[Point], fill, outline=None, width: float = 1) -> None:
         path = catmull_rom_path(points, steps=9)
         self.poly(path + path[:1], fill, outline, width)
 
     def line(self, points: Iterable[Point], fill, width: float = 1) -> None:
-        self._line(self._pixels(points), fill, width)
+        draw_scaled_line(self._draw, map(self.transform, points), fill, width, scale=self.scale)
 
     def curve(self, points: Sequence[Point], fill, width: float = 1) -> None:
         self.line(catmull_rom_path(points, closed=False, steps=9), fill, width)

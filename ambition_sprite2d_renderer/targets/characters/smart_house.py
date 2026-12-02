@@ -14,11 +14,13 @@ from __future__ import annotations
 
 import argparse
 import math
+from functools import partial
 from pathlib import Path
 from typing import Dict, List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
+from ...authoring.common_draw import draw_scaled_line, draw_scaled_polygon
 from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -179,10 +181,6 @@ def _s(v: float) -> int:
     return int(round(v * SUPER))
 
 
-def _pt(p: Point) -> Tuple[int, int]:
-    return (_s(p[0]), _s(p[1]))
-
-
 def _box(cx: float, cy: float, rx: float, ry: float) -> Tuple[int, int, int, int]:
     return (_s(cx - rx), _s(cy - ry), _s(cx + rx), _s(cy + ry))
 
@@ -206,18 +204,10 @@ def _poly(
     outline: RGBA = OUTLINE,
     width: float = 1.0,
 ) -> None:
-    ipts = [_pt(p) for p in pts]
-    draw.polygon(ipts, fill=fill)
-    if outline and width > 0:
-        draw.line(
-            ipts + [ipts[0]], fill=outline, width=max(1, _s(width)), joint="curve"
-        )
+    draw_scaled_polygon(draw, pts, fill, outline if width > 0 else None, width, scale=SUPER)
 
 
-def _line(
-    draw: ImageDraw.ImageDraw, pts: Sequence[Point], fill: RGBA, width: float = 1.0
-) -> None:
-    draw.line([_pt(p) for p in pts], fill=fill, width=max(1, _s(width)), joint="curve")
+_line = partial(draw_scaled_line, scale=SUPER)
 
 
 def _ellipse(

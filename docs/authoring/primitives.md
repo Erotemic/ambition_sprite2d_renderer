@@ -190,6 +190,11 @@ to scale ink opacity and `shade_rgb` to scale opaque RGB.
 Use `scale_alpha_down` for art that rounds alpha down. Both methods
 clamp the opacity factor to zero through one.
 
+Use `draw_scaled_line` and `draw_scaled_polygon` from
+`authoring.common_draw` when you have a draw object. Both round the
+scaled points and stroke width to raster pixels. The line uses native
+Pillow endpoints. The draw object controls alpha composition.
+
 Use `authoring.overlay_paint.OverlayPainter` for supersampled effect
 shapes on an existing image. Give the painter the raster scale. It rounds
 coordinates and widths to raster pixels and uses Pillow's native line
