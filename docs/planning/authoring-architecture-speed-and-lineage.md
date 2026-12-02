@@ -60,7 +60,7 @@ in the sprite submodule with
    `_art_cast_kit` and `_toon_palettes` reach more than 800 targets: check
    at least two targets for each changed file (`_toon_palettes` is reached
    only through the toon config targets, such as `architect`).
-2. **Parts, pose and reusable motion.** Select a current family with a mount
+2. **Parts, pose and reusable motion.** Reopen for a family with a mount
    or motion problem. Use the evaluated pose for paint, attachments, body
    measurements and sockets. Keep anatomical track identity when raster,
    parent or view changes. Use named slots for independently sampled action
@@ -89,12 +89,6 @@ in the sprite submodule with
    its PIL source. Remove the displaced drawing or merge-back path after
    the new source is accepted. See the
    [SVG migration contract](../../../../docs/planning/engine/svg-component-character-migration.md).
-
-4. **Compound props and baked scenery (when you see them).** Jon
-   (2026-12-01) wants a prop that draws several objects split into its
-   objects, and an object painted into a room's backdrop made a prop of its
-   own, so that it can be reused and given interactions. Do this beside other
-   work.
 
 ### Lineage and shipping
 
@@ -155,14 +149,9 @@ in the sprite submodule with
   measurement improves on the historical 38% saving. A bounds consumer
   needs its own landmark witness. See the
   [semantic part contract](../../../../docs/planning/engine/semantic-part-rendering-and-ragdolls.md#pose-authority-attachments-and-future-physics).
-- **Effects and held items.** Verify posed hands through the held-item
-  up, down and back rows, including mirrored aim and the authored strike
-  volume. Settle the melee agreement workflow with Jon before changing its
-  geometry authority. For the cosmic barrier, prove complete part-group
-  coverage or an intentional fallback for five parts over two pages,
-  rotation, scale and reflection. Check independently owned reader leases,
-  tier and form changes, rewind, portal transit, another live room and
-  owner despawn. Exercise the material and mesh. Keep headless builds valid.
+- **Effects and held items.** Settle the melee agreement workflow with Jon
+  before changing its geometry authority. Check the cosmic barrier across a
+  rendered rewind with two live rooms. Keep headless builds valid.
   Keep
   [rig-impostor containment](../../../../docs/planning/tracks.md#rig-impostor-containment--a-part-drawn-body-is-drawn-whole-or-refused)
   in its selected engine work. Consider a general mask or contour cache when
@@ -170,11 +159,11 @@ in the sprite submodule with
   Compare hit-flash changes and other composition work against the measured
   material path. An optional physical pose provider needs a real mechanic.
   See the [effect and lifecycle contract](../../../../docs/planning/engine/semantic-part-rendering-and-ragdolls.md#part-group-geometry-and-barrier-lifecycle).
-- **Conditional compatibility and density.** The old parity run recorded
-  8–26 pixel differences between feet metadata on Director, Officer and
-  Medic. It also found half-pixel blur or 2–8 pixels of clipping on some
-  baked Mary-O frames. Recheck current readers and a shipped baked fallback
-  before choosing a repair. The
+- **Conditional compatibility and density.** Investigate a visible
+  difference when the selected art still ships that fallback. Director,
+  Officer and Medic publish part-only products. Cosmic Mary-O still bakes
+  the transformations. The light column fills the stage and the crown
+  travels off the top during the exit. The
   cast-wide texel-density rollout remains on hold. Resolve manifest-derived
   collision scale and world heights, then measure tier, mipmap, page and
   composed-cell limits before choosing a rollout. Ultra vector-source

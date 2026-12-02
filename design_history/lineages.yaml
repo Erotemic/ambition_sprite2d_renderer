@@ -1771,8 +1771,17 @@ lineages:
   pirate_admiral:
     character_id: npc_pirate_admiral
     ids: [pirate_admiral]
-    paths: ['_pirate_common', '_pirate_rig', '(targets|characters)/_?pirate_admiral(_moves)?\.py']
-    eras: []
+    paths: ['_pirate_common', '_pirate_rig', '_roo_badely_art', '(targets|characters)/_?pirate_admiral(_moves)?\.py']
+    summary: "The human admiral and Roo Badely share the pirate rig."
+    eras:
+      - commit: "ffb6038e7615"
+        id: pirate_admiral
+        label: "Human admiral"
+        review: "A human face with an eye patch and mustache, a blue coat, and a red sash."
+      - commit: "0b1f9227826b"
+        id: pirate_admiral
+        label: "Roo Badely"
+        review: "A wallaroo with long ears and a tail, a dark coat, and a watch and cord at the belt."
   train_robber:
     character_id: train_robber
     ids: [train_robber]

@@ -166,6 +166,10 @@ spine with one half width per point. Give the two sides as fractions
 of each half width. Use `tapered_tube_outline` when the width changes
 at a constant rate along the points.
 
+Publish reusable furnishings as separate props. Give each movable object
+its own source and place it with a room entity. The Wet Whistle piano uses
+this placement.
+
 Use `core.curves.catmull_rom_path` for a spline through its knots. Set
 `steps` for each segment. Set `closed=False` to keep the ends open.
 Use `authoring.common_draw.OutlinedPen` for Pillow ellipses, outlined
