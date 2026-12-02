@@ -63,6 +63,8 @@ from . import pvn_cards
 
 from . import authority_cards
 
+from . import history_landscape_cards
+
 # ---------------------------------------------------------------------------
 # The table of scenes
 # ---------------------------------------------------------------------------
@@ -387,6 +389,21 @@ LAYER_SOURCES = {
     "ninja_compound_halls": ("near_background", pvn_cards.ninja_compound_halls),
     "ninja_maple_walk": ("near_background", pvn_cards.ninja_maple_walk),
     "forest_ferns": (FOREGROUND, forest_grove.fern_foreground),
+    "history_rift_dawn": ("sky", history_landscape_cards.history_rift_dawn),
+    "history_rift_escarpments": ("far_backplate", history_landscape_cards.history_rift_escarpments),
+    "history_rift_thorn_groves": ("near_background", history_landscape_cards.history_rift_thorn_groves),
+    "history_sahara_morning": ("sky", history_landscape_cards.history_sahara_morning),
+    "history_sahara_lake_country": ("far_backplate", history_landscape_cards.history_sahara_lake_country),
+    "history_sahara_reed_shore": ("near_background", history_landscape_cards.history_sahara_reed_shore),
+    "history_glacial_twilight": ("sky", history_landscape_cards.history_glacial_twilight),
+    "history_glacial_ridges": ("far_backplate", history_landscape_cards.history_glacial_ridges),
+    "history_glacial_moraine": ("near_background", history_landscape_cards.history_glacial_moraine),
+    "history_sahul_twilight": ("sky", history_landscape_cards.history_sahul_twilight),
+    "history_sahul_red_escarpments": ("far_backplate", history_landscape_cards.history_sahul_red_escarpments),
+    "history_sahul_gum_woodland": ("near_background", history_landscape_cards.history_sahul_gum_woodland),
+    "history_highlands_clouds": ("sky", history_landscape_cards.history_highlands_clouds),
+    "history_highlands_forest_ridges": ("far_backplate", history_landscape_cards.history_highlands_forest_ridges),
+    "history_highlands_fern_gardens": ("near_background", history_landscape_cards.history_highlands_fern_gardens),
     "forest_overcast": ("sky", botanical_cards.forest_overcast),
     "authority_clear_day": ("sky", authority_cards.authority_clear_day),
     "authority_ivory_towers": ("far_backplate", authority_cards.authority_ivory_towers),
