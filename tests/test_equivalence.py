@@ -22,7 +22,7 @@ from ambition_sprite2d_renderer.core.equivalence import (
     compare_renders,
     parse_ron,
 )
-from ambition_sprite2d_renderer.published_frames import load_render
+from ambition_sprite2d_renderer.published_frames import load_render, load_sheet
 
 def test_still_compare_keeps_canvas_coordinates(tmp_path, monkeypatch):
     reference, candidate = (tmp_path / name for name in ("before.png", "after.png"))
@@ -230,6 +230,17 @@ def test_hybrid_frames_match_baked_frames_at_the_published_anchors(tmp_path: Pat
     assert report.verdict == DIFFERS
     products = next(d for d in report.dimensions if d.name == "products")
     assert any("candidate demo/hit[0]" in diff and "hit.png" in diff for diff in products.diffs)
+
+
+def test_painted_sheet_reads_the_selected_page_with_a_part_table_present(tmp_path: Path) -> None:
+    root = _write_render(tmp_path / "reference")
+    page = tmp_path / "selected.png"
+    (root / "demo_spritesheet.png").rename(page)
+    (root / "demo_parts.ron").write_text("Unusable part table")
+
+    sheet = load_sheet(root / "demo_spritesheet.ron", resolve_page={"demo_spritesheet.png": page}.__getitem__)
+
+    assert sheet.baked_frame_at("idle", 0).getpixel((8, 8)) == (200, 60, 60, 255)
 
 
 def test_shared_grid_sheet_uses_each_members_offset(tmp_path: Path) -> None:

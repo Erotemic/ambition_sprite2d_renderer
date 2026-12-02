@@ -335,10 +335,12 @@ class PartFlipbook:
         return written
 
     @classmethod
-    def from_published(cls, ron_path: Path, placement: Optional[str] = None) -> "PartFlipbook":
+    def from_published(cls, ron_path: Path, placement: Optional[str] = None, *,
+                       resolve_page: Callable[[str], Path] | None = None) -> "PartFlipbook":
         """Read the published table and its atlas pages.
 
         Older tables use snapped placement unless the caller specifies one.
+        A publication can resolve a page from a different bundle.
         """
         from ..core.equivalence import parse_ron
         from .part_hierarchy import validate_hierarchy
@@ -370,7 +372,8 @@ class PartFlipbook:
             raise ValueError(f"{ron_path} has invalid realization {realize}")
         pages: List[Image.Image] = []
         for name in table["pages"]:
-            with Image.open(ron_path.parent / name) as image:
+            page_path = resolve_page(name) if resolve_page is not None else ron_path.parent / name
+            with Image.open(page_path) as image:
                 pages.append(image.convert("RGBA"))
         parts: List[PartRaster] = []
         rects: List[Tuple[int, int, int, int, int]] = []
