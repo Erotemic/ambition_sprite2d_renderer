@@ -1,325 +1,534 @@
-"""The Green Iguana: the big lizard of the forests of Mesoamerica.
+"""Green iguana with articulated limbs, a flexible tail and a throat fan.
 
-A green iguana as long as a child is tall, long and low: a green body on
-sprawled legs with long toes and claws, a crest of soft spines from the
-neck down the back, and a tail as long again as the rest of it, with dark
-bands. It has a blunt head with a big pale round scale on its cheek, and a
-dewlap of skin under its chin.
-
-It walks with a sway, its tail behind it on the ground. When it sees you it
-lifts its head and spreads its dewlap. Its windup is the threat display of
-an iguana: it stands high on its front legs, bobs its head, spreads its
-dewlap wide and cocks its tail up behind it. Its strike is a tail whip: it
-ducks its head and the tail cracks over its back and down in front of its
-nose. A hit makes it flinch; at its death it sinks flat and lies still.
+The original combat clips keep their timing. The tail has a fixed-length
+chain; its tapered contour and markings are painted in local space. The
+body, jaw, eye and limb rasters are independent of the tail samples.
 """
-
 from __future__ import annotations
 
+from dataclasses import dataclass
+from functools import cache
 import math
 from pathlib import Path
-from typing import List, Sequence, Tuple
+import sys
 
+from PIL import Image
+
+from ...authoring import rigdoc
+from ...authoring.part_scene import PartScene
+from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.rig import add, sub, rotate_point as rot, frame_phase
+from ...authoring.sheet_build import build_sheet
+from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
-
+from ...core.curves import catmull_rom_path
+from ...core.measure import visible_bbox
 from . import _art_cast_kit as K
 from . import _history_americas_kit as A
-from . import _stage_kit as S
 
-TARGET_NAME = "green_iguana"
-FRAME_SIZE = (192, 96)
-ROWS = K.ENEMY_ROWS
-WALK = Gait(16.0, 0.55, 5.0, swing="cosine")
-GROUND = 91.0
-
+TARGET_NAME = 'green_iguana'
+FRAME_SIZE = (352, 224)
+GROUND = 209.
+ROOT = (219., 147.)
+ROWS = list(K.ENEMY_ROWS) + [('turnaround', 5, 85)]
+TWEENS = [name for name, _, _ in K.ENEMY_ROWS]
+WALK = Gait(29., .66, 11., swing='cosine')
 ACTOR_METADATA = A.enemy_metadata(
-    TARGET_NAME, "Green Iguana", "maya_city", "Quadruped", "Standard", "Medium", "Walk", ["lizard", "iguana", "tail_whip"],
-    "A big green iguana of the History dimension's Caribbean and Maya forest, with a crest of spines and a dewlap. "
-    "It stands high, bobs its head and cocks its tail, then whips the tail over its back at you.",
+    TARGET_NAME, 'Green Iguana', 'maya_city', 'Quadruped', 'Standard', 'Medium', 'Walk',
+    ['lizard', 'iguana', 'tail_whip'],
+    'A green iguana with a long banded tail, a row of dorsal spines, '
+    'a round cheek scale and an expandable dewlap. It raises its head and '
+    'spreads its throat fan before whipping its tail over its back.',
 )
+ACTOR_METADATA['animation_bindings']['locomotion.turnaround'] = {'animation': 'turnaround', 'events': []}
 
-GREEN = (126, 182, 74, 255)
-GREEN_SHADE = (86, 138, 56, 255)
-GREEN_DARK = (52, 92, 44, 255)
-GREEN_LIGHT = (186, 216, 116, 255)
-BAND = (62, 84, 50, 255)
-BELLY = (204, 220, 150, 255)
-CHEEK = (226, 232, 198, 255)
-CREST = (214, 222, 142, 255)
-DEWLAP = (170, 206, 104, 255)
-EYE = (232, 162, 48, 255)
-MOUTH = (186, 86, 86, 255)
-CLAW = (64, 54, 44, 255)
+INK = '#2c3b2c'
+GREEN = '#799f49'
+LIGHT = '#a5bc62'
+DORSAL = '#8faa50'
+SHADE = '#54763b'
+FAR = '#49643a'
+FAR_LIGHT = '#6d8948'
+BAND = '#45613a'
+BELLY = '#d4d29b'
+BELLY_SHADE = '#b1ba7e'
+CHEEK = '#e1dbab'
+SPINE = '#b48d51'
+SPINE_LIGHT = '#e0bf72'
+DEWLAP = '#cf9859'
+DEWLAP_LIGHT = '#e6bc7a'
+DEWLAP_DARK = '#a36b43'
+CLAW = '#514b38'
+EYE = '#e9ad48'
+MOUTH = '#5e3734'
 
-Point = Tuple[float, float]
-
-#: The body from the neck back to the hips (x, y, half the depth there).
-#: The head is drawn at the front of it and the tail goes back from its end.
-BODY = [(150.0, 60.0, 8.0), (140.0, 60.0, 11.0), (128.0, 60.5, 13.0), (116.0, 61.5, 12.5), (106.0, 63.0, 10.0)]
-SHOULDER_K, HIP_K = 1, 4
-#: The tail: eight pieces, each at an angle (degrees on the screen: 180
-#: points back, 270 up, 360 forward). These are its key poses.
-TAIL_N = 8
-TAIL_REST = [152.0, 160.0, 167.0, 173.0, 177.0, 180.0, 181.0, 181.0]
-TAIL_COCKED = [212.0, 228.0, 244.0, 258.0, 272.0, 290.0, 312.0, 334.0]
-TAIL_OVER = [258.0, 276.0, 296.0, 316.0, 336.0, 354.0, 14.0, 34.0]
-TAIL_FORWARD = [270.0, 292.0, 316.0, 340.0, 4.0, 26.0, 46.0, 62.0]
-TAIL_DOWN = [214.0, 236.0, 262.0, 292.0, 322.0, 346.0, 8.0, 26.0]
-TAIL_SEG = 12.0
-#: The size of the head.
-HEAD = 1.0
+TAIL_SEG = 13.1
+TAIL_N = 12
+# Angles remain unwrapped through the strike. The return takes the
+# reverse path through the lifted tail instead of rotating through ground.
+TAIL_REST = (160,166,171,175,179,183,185,186,184,181,177,173)
+TAIL_COCKED = (202,219,236,250,265,279,294,309,322,334,341,346)
+TAIL_OVER = (249,267,286,303,318,331,342,351,359,364,371,380)
+TAIL_FORWARD = (270,300,330,348,355,360,362,366,370,375,382,390)
+TAIL_DOWN = (265,293,319,337,349,358,365,372,379,387,398,410)
 
 
-def _chain(base: Point, angles: Sequence[float], seg: float) -> List[Point]:
-    pts = [base]
-    x, y = base
-    for a in angles:
-        x += math.cos(math.radians(a)) * seg
-        y += math.sin(math.radians(a)) * seg
-        pts.append((x, y))
+def shape(c, pts, fill, edge=None, w=1.7):
+    c.poly(catmull_rom_path(pts, steps=7), fill, edge, w)
+
+
+def line(c, pts, color, w=1.2):
+    c.line(catmull_rom_path(pts, closed=False, steps=6), color, w)
+
+
+def lerp(a, b, t):
+    return a + (b-a)*t
+
+
+def mix_angles(a,b,t):
+    return tuple(lerp(x,y,t) for x,y in zip(a,b))
+
+
+def tail_key(t):
+    keys = [(0.,TAIL_COCKED),(.24,TAIL_OVER),(.40,TAIL_FORWARD),
+            (.60,TAIL_DOWN),(.79,TAIL_OVER),(.9,TAIL_COCKED),(1.,TAIL_REST)]
+    for (ta,a),(tb,b) in zip(keys,keys[1:]):
+        if t <= tb:
+            u=(t-ta)/(tb-ta)
+            return mix_angles(a,b,u*u*(3-2*u))
+    return TAIL_REST
+
+
+@dataclass
+class Pose:
+    root: tuple[float,float] = ROOT
+    pitch: float = 0.
+    head_pitch: float = 0.
+    dew: float = .24
+    jaw: float = 0.
+    eyes: str = 'open'
+    walk: float | None = None
+    tail: tuple = TAIL_REST
+    sink: float = 0.
+    opacity: float = 1.
+    alarm: bool = False
+    crack: bool = False
+
+
+def pose(anim,i,n):
+    t=frame_phase(i,n,anim in K.LOOPS)
+    a=math.tau*t
+    p=Pose()
+    if anim=='idle':
+        p.root=(ROOT[0],ROOT[1]+.8*math.sin(a))
+        p.head_pitch=2.5*math.sin(a+.2)
+        p.dew=.24+.08*math.sin(a)
+        p.tail=tuple(x+4*(j/TAIL_N)**2*math.sin(a-j*.26) for j,x in enumerate(TAIL_REST))
+        p.eyes='shut' if i==3 else 'open'
+    elif anim=='walk':
+        p.walk=t
+        p.root=(ROOT[0],ROOT[1]-1.7*abs(math.sin(2*a)))
+        p.pitch=2*math.sin(2*a)
+        p.head_pitch=2.7*math.sin(2*a+.6)
+        p.tail=tuple(x+5*(j/TAIL_N)*math.sin(a-j*.48) for j,x in enumerate(TAIL_REST))
+    elif anim=='notice':
+        k=math.sin(math.pi*min(1.,t*1.3))
+        p.root=(ROOT[0],ROOT[1]-3*k)
+        p.pitch=-7*k;p.head_pitch=-9*k;p.dew=.24+.76*k
+        p.eyes='wide';p.alarm=True
+        p.tail=mix_angles(TAIL_REST,TAIL_COCKED,.25*k)
+    elif anim=='windup':
+        p.root=(ROOT[0]-4,ROOT[1]-2)
+        p.pitch=-11;p.head_pitch=-10-4*math.sin(2*a)
+        p.dew=1.;p.eyes='narrow';p.jaw=.25
+        p.tail=tuple(x+2.5*(j/TAIL_N)*math.sin(2*a) for j,x in enumerate(TAIL_COCKED))
+    elif anim=='attack_side':
+        k=math.sin(math.pi*min(1.,t/.9))
+        p.root=(ROOT[0]-4-7*k,ROOT[1]+5*k)
+        p.pitch=lerp(-11,0,min(1.,3*t))+8*k
+        p.head_pitch=14*k;p.dew=.45;p.eyes='narrow'
+        p.tail=tail_key(t);p.crack=.3<t<.76
+    elif anim=='hit':
+        k=math.sin(math.pi*(i+1)/(n+1))
+        p.root=(ROOT[0]-7*k,ROOT[1]-2*k)
+        p.pitch=-5*k;p.head_pitch=-12*k;p.jaw=.7*k;p.eyes='shut'
+        p.tail=mix_angles(TAIL_REST,TAIL_COCKED,.15*k)
+    elif anim=='death':
+        p.sink=min(1.,t/.8)
+        p.root=(ROOT[0],ROOT[1]+24*p.sink)
+        p.pitch=3*p.sink;p.head_pitch=9*p.sink;p.eyes='shut'
+        p.dew=.24*(1-p.sink)
+        p.tail=mix_angles(TAIL_REST,(180,)*TAIL_N,.9*p.sink)
+        p.opacity=max(0.,1-max(0.,t-.75)/.25)
+    return p
+
+
+def tail_geometry(p,view):
+    offset=(-48.,7.) if view=='side' else (-39.,4.) if view=='quarter' else (-5.,-10.)
+    base=add(p.root,rot(offset,p.pitch))
+    if view=='side':
+        angles=p.tail;length=TAIL_SEG
+    elif view=='quarter':
+        angles=(170,177,184,191,202,215,231,245,260,279,300,319);length=TAIL_SEG*.60
+    else:
+        angles=(222,226,233,244,259,276,296,317,336,348,352,355);length=TAIL_SEG*.34
+    pts=[base]
+    for angle in angles:
+        pts.append(add(pts[-1],rot((length,0),angle)))
     return pts
 
 
-def _offsets(pts: Sequence[Point], widths: Sequence[float]) -> Tuple[List[Point], List[Point]]:
-    """The two edges of a tapered strip round the line `pts`."""
-    left, right = [], []
-    for k, (x, y) in enumerate(pts):
-        a = pts[max(0, k - 1)]
-        b = pts[min(len(pts) - 1, k + 1)]
-        dx, dy = b[0] - a[0], b[1] - a[1]
-        d = math.hypot(dx, dy) or 1.0
-        nx, ny = -dy / d, dx / d
-        left.append((x + nx * widths[k], y + ny * widths[k]))
-        right.append((x - nx * widths[k], y - ny * widths[k]))
-    return left, right
+def draw_tail(c,p,view,foreground=False):
+    points=tail_geometry(p,view)
+    base=points[0]
+    # Sample the entire curve before offsetting its sides. Stripes stay in
+    # material coordinates along the tail instead of sliding over it.
+    pts=catmull_rom_path([sub(q,base) for q in points],closed=False,steps=7)
+    n=len(pts)-1
+    widths=[.3+12.5*(1-j/n)**1.28 for j in range(n+1)]
+    left=[];right=[]
+    for j,(x,y) in enumerate(pts):
+        dx,dy=sub(pts[min(n,j+1)],pts[max(0,j-1)])
+        d=math.hypot(dx,dy) or 1
+        nx,ny=-dy/d,dx/d
+        w=widths[j]
+        left.append((x+nx*w,y+ny*w));right.append((x-nx*w,y-ny*w))
+    # The last four segments cross in front of the face at the peak of
+    # the whip. Draw that section again above the skull, not the hip.
+    start = (TAIL_N-4)*7 if foreground else 0
+    name = 'whip_tip' if foreground else 'tail'
+    l, r = left[start:], right[start:]
+    key = ('tail',name,view,tuple(round(a,7) for a in p.tail) if view=='side' else view)
+    with c.part(name,at=base,parent='torso',key=key):
+        c.poly(l+r[::-1],GREEN,None)
+        c.poly(l+[(lerp(x,a,.38),lerp(y,b,.38)) for (x,y),(a,b) in zip(l[::-1],r[::-1])],DORSAL,None)
+        c.poly(r+[(lerp(x,a,.38),lerp(y,b,.38)) for (x,y),(a,b) in zip(r[::-1],l[::-1])],SHADE,None)
+        for k in range(1,TAIL_N):
+            lo=max(start,int((k-.18)*n/TAIL_N));hi=min(n,int((k+.27)*n/TAIL_N))
+            if hi>lo:
+                c.poly(left[lo:hi+1]+right[lo:hi+1][::-1],BAND,None)
+        if not foreground:
+            for k in range(4):
+                j=int((k+.65)*7)
+                a,b=left[max(0,j-2)],left[min(n,j+3)]
+                x,y=left[j];dx,dy=sub(left[j],pts[j]);d=math.hypot(dx,dy) or 1
+                tip=(x+dx/d*(9-1.7*k)-3,y+dy/d*(9-1.7*k))
+                c.poly([a,tip,b],SPINE,INK,1.)
+        c.line(l,INK,1.35);c.line(r,INK,1.35)
+    return points[-1]
 
 
-def _render_frame(anim: str, i: int, n: int):
-    t = K.phase(i, n, anim in K.LOOPS)
-    cyc = math.tau * t
-    f = K.Frame(FRAME_SIZE)
+def spine(c,x,y,h,w,lean=-.45):
+    c.poly(catmull_rom_path([(x-w,y+2),(x+lean*h*.65-w*.45,y-h*.5),
+                             (x+lean*h,y-h),(x+w*.38,y-h*.43),(x+w,y+2)],steps=5),SPINE,INK,1.2)
+    line(c,[(x-w*.55,y),(x+lean*h*.67,y-h*.57),(x+lean*h,y-h+2)],SPINE_LIGHT,1.)
 
-    dx, rear, head_up, jaw, dew, eyes, walk, flat, fade, alarm = 0.0, 0.0, 0.0, 0.0, 0.25, "open", None, 0.0, 1.0, False
-    tail = list(TAIL_REST)
-    seg = TAIL_SEG
-    tail_front, crack = False, 0.0
-    if anim == "idle":
-        head_up = 1.5 * math.sin(cyc)
-        dew = 0.25 + 0.15 * max(0.0, math.sin(cyc * 2.0))
-        tail = [a + (k / TAIL_N) ** 2 * 6.0 * math.sin(cyc) for k, a in enumerate(TAIL_REST)]
-        eyes = "shut" if i == 3 else "open"
-    elif anim == "walk":
-        walk = t
-        tail = [a + 7.0 * (k / TAIL_N) * math.sin(cyc - k * 0.7) for k, a in enumerate(TAIL_REST)]
-    elif anim == "notice":
-        k = math.sin(math.pi * min(1.0, t * 1.3))
-        head_up, dew, eyes, alarm, rear = 10.0 * k, 0.3 + 0.7 * k, "wide", True, 0.4 * k
-        tail = [a + (b - a) * 0.25 * k for a, b in zip(TAIL_REST, TAIL_COCKED)]
-    elif anim == "windup":
-        # The threat display: high on its front legs, head bobbing, dewlap
-        # out, tail cocked behind.
-        rear = 1.0
-        head_up = 4.0 + 6.0 * math.sin(cyc * 2.0)
-        dew, eyes, dx = 1.0, "narrow", -3.0
-        tail = [a + (k / TAIL_N) * 6.0 * math.sin(cyc * 2.0) for k, a in enumerate(TAIL_COCKED)]
-        seg = TAIL_SEG * 0.86
-    elif anim == "attack_side":
-        # The whip: the tail goes over the back and cracks down in front of
-        # the nose, and the head ducks under it.
-        tail = A.keyed([TAIL_COCKED, TAIL_OVER, TAIL_FORWARD, TAIL_FORWARD, TAIL_DOWN, TAIL_REST], t)
-        # The whip stretches as it cracks.
-        seg = TAIL_SEG * (0.86 + 0.3 * math.sin(math.pi * min(1.0, t / 0.9)))
-        tail_front = t < 0.9
-        duck = math.sin(math.pi * min(1.0, t / 0.85))
-        head_up = -12.0 * duck
-        rear = max(0.0, 1.0 - t * 2.5)
-        dx = -3.0 - 6.0 * duck
-        dew, eyes = 0.6, "narrow"
-        crack = 1.0 if 0.35 < t < 0.75 else 0.0
-    elif anim == "hit":
-        k = math.sin(math.pi * t)
-        dx, head_up, jaw, eyes = -5.0 * k, 8.0 * k, 0.5 * k, "shut"
-        tail = [a + (b - a) * 0.2 * k for a, b in zip(TAIL_REST, TAIL_COCKED)]
-    elif anim == "death":
-        u = min(1.0, t / 0.8)
-        flat, eyes, head_up, dew = u, "shut", -4.0 * u, 0.25 * (1.0 - u)
-        tail = [a + (180.0 - a) * u * 0.6 for a in TAIL_REST]
-        fade = 1.0 - max(0.0, t - 0.75) / 0.25
 
-    # The body of this frame: moved, its front lifted by the rear.
-    hip_x = BODY[HIP_K][0]
-    body: List[Tuple[float, float, float]] = []
-    for k, (x, y, r) in enumerate(BODY):
-        x += dx
-        y += 5.0 * flat
-        if rear:
-            y -= rear * 0.34 * (x - hip_x - dx)
-        if walk is not None:
-            y -= 1.0 * abs(math.sin(math.tau * walk * 2.0))
-        body.append((x, y, r * (1.0 - 0.15 * flat)))
+def torso(c,p,view):
+    with c.part('torso',at=p.root,degrees=p.pitch,key=('torso',view)):
+        if view=='side':
+            contour=[(-58,4),(-51,-14),(-31,-26),(-7,-28),(17,-29),
+                     (35,-35),(48,-38),(58,-24),(55,-7),(44,7),(28,20),
+                     (4,26),(-22,25),(-43,17)]
+            dorsal=[(-52,-7),(-30,-21),(-7,-23),(18,-24),(37,-30),(49,-31),
+                    (50,-20),(26,-12),(3,-12),(-22,-13),(-43,-6)]
+            belly=[(-49,10),(-28,14),(-3,16),(22,9),(43,0),(53,-4),
+                   (44,8),(27,20),(5,24),(-22,23),(-42,15)]
+            spines=[(-44,-18,6),(-34,-23,8),(-23,-26,10),(-12,-28,11),
+                    (0,-28,13),(12,-29,15),(23,-32,17),(34,-35,18),(45,-36,17)]
+            stripes=[(-42,-19,-36,6),(-24,-24,-15,10),(-5,-26,1,13),(15,-26,22,6)]
+        elif view=='quarter':
+            contour=[(-53,3),(-43,-17),(-22,-28),(1,-29),(25,-33),(43,-32),
+                     (57,-17),(56,2),(43,17),(19,26),(-8,29),(-35,21)]
+            dorsal=[(-45,-7),(-23,-22),(0,-24),(25,-27),(39,-26),(45,-17),
+                    (24,-12),(1,-12),(-21,-11),(-38,-5)]
+            belly=[(-45,10),(-22,15),(0,16),(29,9),(51,-1),(47,12),(25,23),(0,27),(-25,23)]
+            spines=[(-41,-16,6),(-31,-23,8),(-19,-27,10),(-7,-29,12),(5,-30,14),(17,-32,16),(30,-32,17)]
+            stripes=[(-39,-20,-32,10),(-23,-25,-14,14),(-4,-28,6,13)]
+        else:
+            contour=[(-35,-7),(-30,-24),(-17,-33),(0,-35),(17,-33),(30,-24),(35,-7),
+                     (33,12),(23,26),(0,30),(-23,26),(-33,12)]
+            dorsal=[(-28,-14),(-18,-26),(0,-30),(18,-26),(28,-14),(12,-10),(0,-13),(-12,-10)]
+            belly=[(-28,3),(-14,10),(0,9),(14,10),(28,3),(23,20),(0,28),(-23,20)]
+            spines=[(0,-35,18),(0,-31,10)]
+            stripes=[]
+        for x,y,h in spines:
+            spine(c,x,y,h,4.4 if view!='front' else 5.,lean=-.35 if view!='front' else 0.)
+        shape(c,contour,GREEN,INK,2.0)
+        shape(c,dorsal,DORSAL)
+        shape(c,belly,BELLY)
+        for x,y,xx,yy in stripes:
+            shape(c,[(x-4,y),(x+4,y-1),(x+5,lerp(y,yy,.55)),(xx+3,yy),
+                     (xx-2,yy-3),(x-5,lerp(y,yy,.5))],SHADE)
+        if view=='front':
+            for sign in (-1,1):
+                shape(c,[(sign*28,-14),(sign*22,-18),(sign*18,-7),(sign*24,1),(sign*32,-5)],SHADE)
+        # Short scales follow the shoulder and flank, not a uniform grid.
+        for x,y,r in ([(-40,-7,2.6),(-33,-10,2.1),(-29,-4,2.),(-15,-15,2.8),(-8,-9,2.2),
+                      (10,-13,2.7),(19,-17,2.),(28,-13,2.4),(36,-21,2.2)] if view!='front' else
+                      [(-23,-11,2.4),(-17,-5,2.1),(23,-11,2.4),(17,-5,2.1)]):
+            c.oval((x,y),r,r*.62,SHADE,None,angle=-25)
+        line(c,[(-27,18),(0,21),(25,15)] if view!='front' else [(-17,20),(0,24),(17,20)],BELLY_SHADE,1.4)
 
-    def normal(k: int) -> Point:
-        a = body[max(0, k - 1)]
-        b = body[min(len(body) - 1, k + 1)]
-        dxs, dys = a[0] - b[0], a[1] - b[1]
-        d = math.hypot(dxs, dys) or 1.0
-        return (-dys / d, dxs / d)
 
-    def top_of(k: int, s: float = 1.0) -> Point:
-        x, y, r = body[k]
-        nx, ny = normal(k)
-        return (x - nx * r * s, y - ny * r * s)
-
-    def bottom_of(k: int, s: float = 1.0) -> Point:
-        x, y, r = body[k]
-        nx, ny = normal(k)
-        return (x + nx * r * s * 0.9, y + ny * r * s * 0.9)
-
-    # The tail: a chain from the hips, tapered, with dark bands.
-    hx, hy, hr = body[HIP_K]
-    chain = _chain((hx + 2.0, hy + 1.0), tail, seg)
-    chain = [(x, max(7.0, min(GROUND - 3.0, y))) for x, y in chain]
-    widths = [9.0 * (1.0 - k / TAIL_N) ** 0.9 + 1.0 for k in range(TAIL_N + 1)]
-
-    def draw_tail() -> None:
-        left, right = _offsets(chain, widths)
-        tip = chain[-1]
-        a = chain[-2]
-        d = math.hypot(tip[0] - a[0], tip[1] - a[1]) or 1.0
-        end = (tip[0] + (tip[0] - a[0]) / d * 4.0, tip[1] + (tip[1] - a[1]) / d * 4.0)
-        f.poly(left + [end] + right[::-1], GREEN)
-        f.poly(left[: TAIL_N] + [chain[k] for k in range(TAIL_N - 1, -1, -1)], K.alpha(GREEN_SHADE, 0.55), body=False)
-        for k in range(2, TAIL_N, 1):
-            if k % 2:
-                continue
-            u0 = 0.15
-            pa = A.lerp(left[k], left[k + 1], u0)
-            pb = A.lerp(left[k], left[k + 1], u0 + 0.45)
-            qa = A.lerp(right[k], right[k + 1], u0)
-            qb = A.lerp(right[k], right[k + 1], u0 + 0.45)
-            f.poly([pa, pb, qb, qa], BAND, body=False)
-        # The crest goes on a little way down the tail.
-        for k in range(0, 3):
-            p = A.lerp(chain[k], chain[k + 1], 0.5)
-            e = A.lerp(right[k], right[k + 1], 0.5)
-            nx, ny = e[0] - p[0], e[1] - p[1]
-            d2 = math.hypot(nx, ny) or 1.0
-            h = 3.4 - k * 0.9
-            base_a = A.lerp(right[k], right[k + 1], 0.25)
-            base_b = A.lerp(right[k], right[k + 1], 0.75)
-            f.poly([base_a, (e[0] + nx / d2 * h, e[1] + ny / d2 * h), base_b], CREST)
-
-    def leg(k: int, ph: float, front: bool, near: bool) -> None:
-        colour = GREEN if near else GREEN_SHADE
-        root = (body[k][0] + (2.0 if near else -3.0), body[k][1] + 6.0)
-        fx = root[0] + (5.0 if front else -4.0)
-        fy = GROUND - 2.5
-        if walk is not None:
-            gx, walk_lift = WALK.foot_offset(ph)
-            fx += gx
-            fy -= walk_lift
-        if flat:
-            fx += (9.0 if front else -9.0) * flat
-        # A sprawled leg: the elbow sticks out above the body line.
-        elbow, foot = S.joint(root, (fx, fy), 12.0, 13.0, 1.0 if front else -1.0)
-        elbow = (elbow[0], min(elbow[1], GROUND - 6.0))
-        f.limb([root, elbow], 8.0, colour)
-        f.limb([elbow, foot], 5.5, colour)
-        # The long toes, splayed, with dark claws.
-        for c in range(4):
-            ang = math.radians((-14.0 + c * 10.0) if front else (194.0 - c * 12.0 if c < 2 else -10.0 + (c - 2) * 12.0))
-            ln = 6.0 + (c % 3) * 1.6
-            tip = (foot[0] + math.cos(ang) * ln, min(GROUND - 0.8, foot[1] + 1.4 + math.sin(ang) * ln * 0.3))
-            f.limb([(foot[0], foot[1] + 0.8), tip], 1.7, colour)
-            if near:
-                f.ink([tip, (tip[0] + (1.6 if math.cos(ang) > 0 else -1.6), tip[1] + 0.8)], 0.8, CLAW)
-
-    ph = walk or 0.0
-    if not tail_front:
-        draw_tail()
-    leg(SHOULDER_K, ph + 0.5, True, False)
-    leg(HIP_K, ph, False, False)
-
-    # The body: one shape round the body line, with its belly and its back.
-    upper = [top_of(k) for k in range(len(body))]
-    lower = [bottom_of(k) for k in range(len(body))]
-    f.poly(upper + [(hx - 4.0, hy + 1.0)] + lower[::-1], GREEN)
-    f.poly([bottom_of(k, 0.45) for k in range(len(body))] + [bottom_of(k) for k in range(len(body) - 1, -1, -1)], BELLY, body=False)
-    f.poly([top_of(k) for k in range(len(body))] + [top_of(k, 0.5) for k in range(len(body) - 1, -1, -1)], GREEN_LIGHT, body=False)
-    # Faint stripes down the flank, and rows of small scales.
-    for k in range(1, len(body) - 1):
-        a, b = top_of(k, 0.4), bottom_of(k, 0.3)
-        f.ink([a, A.lerp(a, b, 0.8)], 1.6, K.alpha(GREEN_SHADE, 0.7))
-    for k in range(len(body) - 1):
-        x, y = A.lerp(top_of(k, 0.0), bottom_of(k, 0.2), 0.5)
-        f.dot(x + 4.0, y, 0.7, GREEN_SHADE)
-
-    # The crest: a row of soft spines along the neck and the back.
-    for k in range(len(body)):
-        x, y = top_of(k, 0.92)
-        h = 7.0 - k * 1.1
-        f.poly([(x - 3.2, y + 1.0), (x - 1.0, y - h), (x + 2.6, y + 1.0)], CREST)
-        if k < len(body) - 1:
-            m = A.lerp(top_of(k, 0.92), top_of(k + 1, 0.92), 0.5)
-            hm = h - 0.8
-            f.poly([(m[0] - 2.8, m[1] + 1.0), (m[0] - 0.8, m[1] - hm), (m[0] + 2.4, m[1] + 1.0)], CREST)
-
-    leg(SHOULDER_K, ph, True, True)
-    leg(HIP_K, ph + 0.5, False, True)
-
-    # The head: blunt, at the front of the neck, turned up by `head_up`.
-    nx0, ny0, _ = body[0]
-    ang = -head_up - rear * 12.0
-
-    def Hd(*pts: Point) -> List[Point]:
-        return K.turn([(nx0 + x * HEAD, ny0 + y * HEAD) for x, y in pts], nx0, ny0, ang)
-
-    # The dewlap: a flap of skin under the chin, spread wide in a display.
-    dl = 4.0 + 12.0 * dew
-    f.poly(Hd((20.0, 6.0), (16.0, 8.0 + dl * 0.5), (8.0, 8.0 + dl), (1.0, 8.0 + dl * 0.7), (-3.0, 7.0)), DEWLAP)
-    f.ink(Hd((17.0, 8.0), (8.0, 7.0 + dl * 0.8), (2.0, 8.0 + dl * 0.5)), 0.8, GREEN_SHADE)
-    for c in range(3):
-        f.dot(*Hd((14.0 - c * 4.0, 8.0 + dl * (0.4 + c * 0.15)))[0], 0.8, GREEN_LIGHT)
-    hinge = Hd((8.0, 3.0))[0]
-    gape = 26.0 * jaw
-    if jaw > 0.05:
-        f.poly([Hd((8.0, 2.0))[0], Hd((26.0, 2.0))[0]] + K.turn(Hd((26.0, 4.0), (10.0, 5.0)), hinge[0], hinge[1], gape), MOUTH, body=False)
-    f.poly(K.turn(Hd((4.0, 2.0), (26.0, 2.6), (24.0, 6.0), (10.0, 8.0), (2.0, 7.0)), hinge[0], hinge[1], gape), GREEN)
-    f.poly(Hd((-4.0, -8.0), (6.0, -10.0), (16.0, -9.0), (24.0, -6.0), (28.0, -2.0), (28.0, 2.0), (12.0, 3.0), (0.0, 6.0), (-6.0, 4.0)), GREEN)
-    f.poly(Hd((-2.0, -7.0), (8.0, -9.0), (18.0, -8.0), (12.0, -6.0)), GREEN_LIGHT, body=False)
-    f.ink(Hd((12.0, 2.6), (27.4, 1.6)), 0.9, GREEN_DARK)
-    f.dot(*Hd((25.0, -3.0))[0], 0.9, GREEN_DARK)
-    # The big round scale on the cheek, below the ear.
-    cx, cy = Hd((5.0, 0.6))[0]
-    f.ellipse(cx, cy, 3.4, 3.4, CHEEK)
-    f.ellipse(cx + 0.6, cy - 0.6, 1.0, 1.0, K.alpha(K.WHITE, 0.7), body=False)
-    ex, ey = Hd((15.0, -4.4))[0]
-    if eyes == "shut":
-        f.ink([(ex - 2.2, ey), (ex + 2.2, ey + 0.3)], 1.0, A.SEPIA_INK)
+def leg_geometry(p,front,near,view):
+    if view=='side':
+        offset=((34 if front else -35)+(0 if near else -6),8 if near else 4)
+        foot_x=ROOT[0]+(40 if front else -38)+(0 if near else -16)
+        pole=(-1.,0.) if front else (1.,0.)
+    elif view=='quarter':
+        offset=((28 if front else -32)+(0 if near else 13),10 if near else 2)
+        foot_x=p.root[0]+(39 if front else -39)+(0 if near else 17)
+        pole=(-1.,0.) if front else (1.,0.)
     else:
-        r = {"open": 1.8, "wide": 2.3, "narrow": 1.1}[eyes]
-        f.ellipse(ex, ey, 2.3, r, EYE, body=False)
-        f.ellipse(ex + 0.4, ey, 0.8, min(r, 1.5), A.SEPIA_INK, body=False)
-        if eyes == "narrow":
-            f.ink([(ex - 2.8, ey - 2.2), (ex + 2.4, ey - 1.0)], 1.0, A.SEPIA_INK)
-
-    if tail_front:
-        draw_tail()
-    if crack:
-        # The crack of the whip: short lines round the tip of the tail.
-        tx, ty = chain[-1]
-        for c in (-1.0, 0.0, 1.0):
-            f.glow_line([(min(184.0, tx + 4.0), ty + 2.0 + c * 4.0), (min(186.0, tx + 9.0), ty + 3.0 + c * 7.0)], 1.2, K.alpha(K.WHITE, 0.85))
-    if anim == "death" and t > 0.3:
-        A.dust(f, 110.0, GROUND - 4.0, 34.0, min(1.0, (t - 0.3) * 2.0), f"green_iguana:death:{i}")
-    if alarm:
-        hx2, hy2 = Hd((16.0, -12.0))[0]
-        A.alarm_mark(f, min(182.0, hx2 + 6.0), max(17.0, hy2 - 14.0))
-    return A.finish(f, fade=fade, width=1.4)
+        side=-1 if near else 1
+        offset=(side*(22 if front else 28),8 if front else 1)
+        foot_x=p.root[0]+side*(44 if front else 36)
+        pole=(side,0.)
+    root=add(p.root,rot(offset,p.pitch))
+    foot_y=GROUND-11-(0 if near or view=='front' else 7)-(9 if view=='front' and not front else 0)
+    foot_angle=0.
+    if p.walk is not None:
+        phase=(0. if front else .75)+(0. if near else .5)
+        dx,lift=WALK.foot_offset(p.walk,phase)
+        foot_x+=dx;foot_y-=lift;foot_angle=-12*lift/WALK.lift
+    if p.sink:
+        foot_x+=(10 if front else -13)*p.sink
+    # The foreleg elbow bends rearward and the hind knee forward.
+    lengths=(32.,31.) if front else (34.,30.)
+    knee,foot=two_bone_ik_points(root,(foot_x,foot_y),*lengths,pole=pole)
+    return root,knee,foot,foot_angle,lengths,(foot_x,foot_y)
 
 
-def render(out_dir: str | Path, **opts) -> List[Path]:
-    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir, **opts)
+def limb(c,name,a,b,length,front,near,upper,parent,view):
+    dx,dy=sub(b,a)
+    angle=math.degrees(math.atan2(-dx,dy))
+    col,light,shade=(GREEN,LIGHT,SHADE) if near else (FAR,FAR_LIGHT,'#384e30')
+    r0=(12.5 if front else 16.) if upper else (7.8 if front else 9.5)
+    r1=(8.2 if front else 9.8) if upper else 5.2
+    L=length
+    with c.part(name,at=a,degrees=angle,parent=parent,key=('limb',front,near,upper,view)):
+        shape(c,[(-r0*.72,-5),(-r0,5),(-r0*.88,L*.36),(-r1,L-2),(-r1*.7,L+5),
+                 (r1*.7,L+5),(r1,L-2),(r0*.71,L*.35),(r0*.85,3),(r0*.63,-5)],col,INK,1.6)
+        shape(c,[(r0*.28,-2),(r0*.75,6),(r0*.56,L*.38),(r1*.72,L),(r1*.13,L+2),
+                 (-r0*.05,L*.40)],shade)
+        shape(c,[(-r0*.69,2),(-r0*.71,11),(-r1*.47,L*.70),(-r1*.2,L*.68),
+                 (-r0*.30,L*.27),(-r0*.28,2)],light)
+        if upper:
+            shape(c,[(-r0*.8,9),(-r0*.34,7),(r0*.13,11),(r0*.32,16),(-r0*.3,18),(-r0*.73,15)],shade)
+            for x,y in [(-r0*.36,21),(r0*.2,24)]:
+                c.oval((x,y),2.3,1.5,shade,None)
+        else:
+            for y in (10,17,24):
+                line(c,[(-r1*.58,y),(-.4,y+1.3),(r1*.6,y)],shade,.85)
 
 
-TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}
+def foot(c,name,at,angle,front,near,view,parent):
+    col,light,shade=(GREEN,LIGHT,SHADE) if near else (FAR,FAR_LIGHT,'#384e30')
+    with c.part(name,at=at,degrees=angle,parent=parent,key=('foot',front,near,view)):
+        shape(c,[(-7,-4),(0,-6),(6,-2),(9,3),(4,8),(-5,7),(-8,2)],col,INK,1.45)
+        if view=='front':
+            tips=[(-15,8),(-9,12),(0,13),(10,12),(15,7)]
+        elif view=='quarter':
+            tips=[(-10,8),(4,12),(16,11),(23,5),(18,-1)]
+        elif front:
+            tips=[(-8,6),(5,10),(16,10),(23,5),(18,-2)]
+        else:
+            tips=[(-13,5),(2,11),(15,11),(24,6),(19,-1)]
+        for j,tip in enumerate(tips):
+            a=(-3+(j%3)*2,2+(j%2)*1.3)
+            dx,dy=sub(tip,a);d=math.hypot(dx,dy) or 1
+            b=(tip[0]-dx/d*4,tip[1]-dy/d*4)
+            mid=(lerp(a[0],b[0],.5),lerp(a[1],b[1],.5)-1.2)
+            c.line([a,mid,b],INK,4.8)
+            c.line([a,mid,b],col,3.1)
+            c.line([mid,b],light,1.)
+            nx,ny=-dy/d,dx/d
+            c.poly([(b[0]+nx*1.8,b[1]+ny*1.8),tip,(b[0]-nx*1.8,b[1]-ny*1.8)],CLAW,INK,.85)
+
+
+def draw_leg(c,p,front,near,view):
+    a,b,d,angle,lengths,_=leg_geometry(p,front,near,view)
+    name=('near' if near else 'far')+('_fore' if front else '_hind')
+    lit=near or view=='front'
+    limb(c,name+'_upper',a,b,lengths[0],front,lit,True,'torso',view)
+    limb(c,name+'_lower',b,d,lengths[1],front,lit,False,name+'_upper',view)
+    foot(c,name+'_foot',d,angle,front,lit,view,name+'_lower')
+
+
+def head_geometry(p,view):
+    offset=(44,-29) if view=='side' else (26,-29) if view=='quarter' else (0,-32)
+    return add(p.root,rot(offset,p.pitch)),p.pitch+p.head_pitch
+
+
+def draw_head(c,p,view):
+    at,angle=head_geometry(p,view)
+    dew=round(p.dew,6)
+    with c.part('dewlap',at=at,degrees=angle,parent='head',key=('dewlap',view,dew)):
+        depth=11+24*dew
+        if view=='side':
+            contour=[(-17,8),(-3,13),(20,9),(23,14),(14,depth+11),(3,depth+15),(-12,depth+2),(-22,15)]
+        elif view=='quarter':
+            contour=[(-21,9),(-5,13),(20,11),(27,16),(17,depth+14),(3,depth+17),(-13,depth+5),(-24,17)]
+        else:
+            contour=[(-20,10),(0,14),(20,10),(23,17),(13,depth+13),(0,depth+16),(-13,depth+13),(-23,17)]
+        shape(c,contour,DEWLAP,INK,1.7)
+        shape(c,[(-14,14),(-4,18),(12,14),(8,depth+8),(0,depth+11),(-8,depth+3)],DEWLAP_LIGHT)
+        for x in (-11,-4,4,11):
+            line(c,[(x,15),(x*.77,depth*.65+10),(x*.35,depth+9)],DEWLAP_DARK,1.)
+    # Mouth interior is behind the two mandibles.
+    with c.part('head',at=at,degrees=angle,parent='torso',key=('head',view)):
+        if view=='side':
+            skull=[(-21,4),(-23,-8),(-18,-18),(-7,-25),(9,-26),(21,-23),(35,-18),
+                   (43,-12),(44,-3),(37,2),(19,5),(6,16),(-9,16),(-18,11)]
+            cheek=[(-18,2),(-15,-9),(-4,-13),(9,-10),(16,-2),(11,9),(2,14),(-10,12)]
+            brow=[(-9,-20),(4,-23),(17,-20),(25,-15),(16,-14),(7,-16),(-4,-15)]
+            discs=[(-9,6,7.2)]
+            eyes=[(16,-14,5.5)]
+            nostrils=[(36,-8)]
+            crest=[(-19,-16,12),(-12,-23,15),(-3,-25,12)]
+        elif view=='quarter':
+            skull=[(-25,5),(-26,-8),(-20,-21),(-7,-26),(9,-25),(21,-23),(32,-18),
+                   (43,-11),(46,-2),(40,7),(24,12),(6,17),(-12,15),(-21,10)]
+            cheek=[(-22,3),(-18,-9),(-8,-13),(5,-10),(17,-2),(10,12),(-3,16),(-16,12)]
+            brow=[(-15,-20),(-5,-23),(6,-21),(14,-16),(4,-15),(-4,-17),(-13,-15)]
+            discs=[(-12,6,7.4),(33,4,3.8)]
+            eyes=[(28,-15,3.7),(1,-14,5.5)]
+            nostrils=[(35,-7),(41,-5)]
+            crest=[(-22,-16,12),(-14,-23,15),(-5,-25,12)]
+        else:
+            skull=[(-29,0),(-27,-14),(-18,-23),(-8,-26),(0,-22),(8,-26),(18,-23),
+                   (27,-14),(29,0),(23,13),(11,17),(0,17),(-11,17),(-23,13)]
+            cheek=[(-25,-2),(-18,-10),(-7,-5),(0,0),(7,-5),(18,-10),(25,-2),(19,13),(0,16),(-19,13)]
+            brow=[(-24,-15),(-17,-22),(-8,-21),(0,-16),(8,-21),(17,-22),(24,-15),(0,-12)]
+            discs=[(-20,6,6.3),(20,6,6.3)]
+            eyes=[(-17,-13,5.2),(17,-13,5.2)]
+            nostrils=[(-7,-3),(7,-3)]
+            crest=[(0,-24,18)]
+        for x,y,h in crest:
+            spine(c,x,y,h,4.2,lean=-.45 if view!='front' else 0)
+        shape(c,skull,GREEN,INK,2.)
+        shape(c,cheek,DORSAL)
+        shape(c,brow,LIGHT)
+        for x,y,r in discs:
+            c.oval((x,y),r+1.6,r+1.3,SHADE,INK,1.1)
+            c.oval((x,y),r,r*.92,CHEEK,INK,.95)
+            c.oval((x-r*.15,y-r*.22),r*.65,r*.5,'#eee5b5',None)
+        for x,y in nostrils:
+            c.oval((x,y),2.3,1.4,SHADE,INK,.75,angle=10)
+        for x,y,r in ([(-13,-9,2.5),(-6,-13,2.3),(-2,-5,1.9),(25,-8,2.1),(29,-12,1.6)]
+                       if view!='front' else [(-24,-5,1.9),(24,-5,1.9),(-9,-17,1.5),(9,-17,1.5)]):
+            c.oval((x,y),r,r*.70,SHADE,None)
+        if view!='front':
+            c.oval((-14,-7),3.3,3.8,SHADE,INK,.9)
+            c.oval((-14,-7),1.9,2.4,DORSAL,None)
+    jaw_at=add(at,rot((3,4) if view!='front' else (0,7),angle))
+    opening=round(p.jaw,6)
+    with c.part('mouth',at=jaw_at,degrees=angle,parent='head',key=('mouth',view,opening)):
+        if opening>.03:
+            if view!='front':
+                shape(c,[(0,0),(39,-3),(36,4+12*opening),(16,7+5*opening)],MOUTH,INK,1.2)
+            else:
+                c.oval((0,3),18,2+5*opening,MOUTH,INK,1.2)
+    with c.part('jaw',at=jaw_at,degrees=angle+20*p.jaw if view!='front' else angle,parent='head',key=('jaw',view)):
+        if view=='side':
+            shape(c,[(-6,0),(10,1),(28,-3),(40,-3),(38,2),(27,7),(13,10),(2,9),(-6,5)],BELLY,INK,1.6)
+            line(c,[(3,1),(17,2),(30,-1),(39,-2)],INK,1.15)
+        elif view=='quarter':
+            shape(c,[(-10,0),(6,1),(25,-2),(41,-2),(39,5),(26,10),(8,12),(-4,9),(-10,5)],BELLY,INK,1.6)
+            line(c,[(-3,1),(14,3),(29,1),(40,-1)],INK,1.15)
+        else:
+            shape(c,[(-25,-2),(-12,1),(0,2),(12,1),(25,-2),(23,5),(13,9),(0,11),(-13,9),(-23,5)],BELLY,INK,1.6)
+            line(c,[(-23,-1),(-11,3),(0,4),(11,3),(23,-1)],INK,1.2)
+    with c.part('eyes',at=at,degrees=angle,parent='head',key=('eyes',view,p.eyes)):
+        for x,y,r in eyes:
+            c.oval((x,y),r+1.5,r*.79+1.6,SHADE,INK,1.2)
+            if p.eyes=='shut':
+                line(c,[(x-r,y),(x,y+1.5),(x+r,y)],INK,1.65)
+            else:
+                ry=r*({'open':.68,'wide':.85,'narrow':.42}[p.eyes])
+                c.oval((x,y),r,ry,EYE,INK,1.)
+                px=x+(1.3 if view!='front' else 0.)
+                c.oval((px,y+.1),r*.29,ry*.95,INK,None)
+                c.disk((px-.65,y-ry*.40),max(.8,r*.17),'#fff0c8',None)
+                line(c,[(x-r-1,y-ry*.52),(x-r*.28,y-ry-1),(x+r,y-ry*.54)],INK,1.4)
+
+
+def draw_scene(anim,i,n,view='side'):
+    p=pose(anim,i,n)
+    if view!='side':
+        p=Pose(root=(turn_center(),ROOT[1]),dew=.28)
+    c=PartScene(sys.modules[__name__],subpixel=True)
+    tip=draw_tail(c,p,view)
+    draw_leg(c,p,False,False,view)
+    if view=='front':
+        draw_leg(c,p,False,True,view)
+        torso(c,p,view)
+        draw_leg(c,p,True,False,view)
+        draw_leg(c,p,True,True,view)
+    else:
+        draw_leg(c,p,True,False,view)
+        torso(c,p,view)
+        draw_leg(c,p,False,True,view)
+        draw_leg(c,p,True,True,view)
+    draw_head(c,p,view)
+    if p.crack:
+        draw_tail(c,p,view,foreground=True)
+        with c.part('whip_effect',at=tip,key='whip_effect'):
+            for j in (-1,0,1):
+                c.line([(3,2+j*4),(14,4+j*8)],(255,244,205,190),1.7)
+    if p.alarm:
+        at,_=head_geometry(p,view)
+        with c.part('notice_mark',at=add(at,(26,-39)),key='notice'):
+            c.poly([(-3,-10),(3,-10),(2,2),(-2,2)],'#d84c39',INK,1.2)
+            c.disk((0,7),2.7,'#d84c39',INK,1.)
+    if anim=='death' and .3<frame_phase(i,n,False)<1.:
+        with c.part('dust',at=(p.root[0],GROUND-3),key='dust'):
+            for x,y,r in [(-43,-3,5),(-29,-5,7),(-8,-3,5),(16,-7,6),(37,-2,5)]:
+                c.oval((x,y),r,r*.45,(177,146,100,105),None)
+    return c,p
+
+
+@cache
+def turn_center():
+    scene,_=draw_scene('idle',0,6)
+    x0,_,x1,_=visible_bbox(scene.finish())
+    return (x0+x1-1)/2
+
+
+def render_frame(anim,i,n):
+    if anim=='turnaround':
+        view='front' if i==2 else 'quarter' if i in (1,3) else 'side'
+        c,_=draw_scene('idle',0,6,view)
+        im=c.finish()
+        if i<2:
+            out=Image.new('RGBA',FRAME_SIZE)
+            rigdoc.composite_canvas(out,rigdoc.mirrored_canvas(im),(int(2*turn_center()-FRAME_SIZE[0]),0))
+            return out
+        else:
+            return im
+    else:
+        c,p=draw_scene(anim,i,n)
+        im=c.finish()
+        return rigdoc.faded_canvas(im,p.opacity) if p.opacity<1 else im
+
+
+_render_frame=render_frame
+
+
+def render(out_dir: str | Path, **opts) -> list[Path]:
+    out_dir=Path(out_dir)
+    out_dir.mkdir(parents=True,exist_ok=True)
+    transform={}
+    out=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=render_frame,
+                    out_dir=out_dir,frame_size=FRAME_SIZE,auto_crop=False,
+                    actor_metadata=ACTOR_METADATA,
+                    animation_key_map={name:name for name,_,_ in ROWS},
+                    parts=True,frame_transform_out=transform,tween_rows=TWEENS)
+    parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,out,transform,
+                               out_dir,tween_rows=TWEENS,require_parts=True)
+    return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical',
+                             'canonical_transparent') if out.get(k)]+list(parts.values())
+
+
+TARGETS={TARGET_NAME:{'render':render,'actor_metadata':ACTOR_METADATA}}
