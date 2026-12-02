@@ -28,6 +28,7 @@ from typing import Dict, List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
+from ...authoring.common_draw import multiply_alpha
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, clamp, smoothstep
@@ -454,10 +455,6 @@ def _ease_in_out(x: float) -> float:
     return 0.5 - 0.5 * math.cos(math.pi * x)
 
 
-def _mul_alpha(c: RGBA, factor: float) -> RGBA:
-    return (c[0], c[1], c[2], max(0, min(255, round(c[3] * factor))))
-
-
 def _sc(v: float) -> int:
     return round(v * SUPER)
 
@@ -519,13 +516,13 @@ def _rotated_rect(cx: float, cy: float, half_w: float, half_h: float, rotation: 
 
 
 def _bubble(img: Image.Image, x: float, y: float, r: float, color: RGBA, alpha: float = 1.0) -> None:
-    _ellipse(img, (x - r, y - r, x + r, y + r), fill=_mul_alpha(color, 0.78 * alpha), outline=_mul_alpha(OUTLINE_SOFT, 0.72 * alpha), width=1.2)
-    _ellipse(img, (x - r * 0.42, y - r * 0.48, x - r * 0.05, y - r * 0.10), fill=_mul_alpha(WHITE, 0.48 * alpha))
+    _ellipse(img, (x - r, y - r, x + r, y + r), fill=multiply_alpha(color, 0.78 * alpha), outline=multiply_alpha(OUTLINE_SOFT, 0.72 * alpha), width=1.2)
+    _ellipse(img, (x - r * 0.42, y - r * 0.48, x - r * 0.05, y - r * 0.10), fill=multiply_alpha(WHITE, 0.48 * alpha))
 
 
 def _cloud_blob(img: Image.Image, lobes: Sequence[Tuple[float, float, float]], color: RGBA, alpha: float = 1.0) -> None:
     for x, y, r in lobes:
-        _ellipse(img, (x - r, y - r, x + r, y + r), fill=_mul_alpha(color, 0.78 * alpha), outline=_mul_alpha(OUTLINE_SOFT, 0.42 * alpha), width=0.9)
+        _ellipse(img, (x - r, y - r, x + r, y + r), fill=multiply_alpha(color, 0.78 * alpha), outline=multiply_alpha(OUTLINE_SOFT, 0.42 * alpha), width=0.9)
 
 
 def _draw_smoke_puff(img: Image.Image, p: float) -> None:
@@ -542,7 +539,7 @@ def _draw_smoke_puff(img: Image.Image, p: float) -> None:
         lobes.append((x, y, r))
     _cloud_blob(img, lobes, SMOKE, fade)
     _cloud_blob(img, [(55, 70 - 12 * q, 9 + 5 * q), (72, 68 - 14 * q, 10 + 5 * q)], (143, 137, 151, 255), 0.62 * fade)
-    _ellipse(img, (35 - 9 * q, 87 - 3 * q, 93 + 9 * q, 94 + 4 * q), fill=_mul_alpha(SMOKE_DARK, 0.36 * fade))
+    _ellipse(img, (35 - 9 * q, 87 - 3 * q, 93 + 9 * q, 94 + 4 * q), fill=multiply_alpha(SMOKE_DARK, 0.36 * fade))
 
 
 def _draw_smoke_column(img: Image.Image, p: float) -> None:
@@ -556,22 +553,22 @@ def _draw_smoke_column(img: Image.Image, p: float) -> None:
         alpha = math.sin(math.pi * f) ** 0.65
         color = SMOKE if i % 2 else (137, 131, 146, 255)
         _bubble(img, x, y, r, color, 0.68 * alpha)
-    _ellipse(img, (53, 98, 75, 108), fill=_mul_alpha(SMOKE_DARK, 0.32))
+    _ellipse(img, (53, 98, 75, 108), fill=multiply_alpha(SMOKE_DARK, 0.32))
 
 
 def _draw_steam_vent(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
     fade = 1.0 - smoothstep(max(0.0, (p - 0.58) / 0.42))
     ox, oy = 18.0, 64.0
-    _ellipse(img, (ox - 7, oy - 8, ox + 7, oy + 8), fill=_mul_alpha(CYAN_HI, 0.76 * fade), outline=_mul_alpha(BLUE, 0.44 * fade), width=1.0)
+    _ellipse(img, (ox - 7, oy - 8, ox + 7, oy + 8), fill=multiply_alpha(CYAN_HI, 0.76 * fade), outline=multiply_alpha(BLUE, 0.44 * fade), width=1.0)
     for i in range(6):
         t = (i + 1) / 6.0
         x = ox + _lerp(10.0, 91.0, q * t)
         y = oy + math.sin(i * 2.2 + p * 7.0) * (3.0 + 5.0 * t)
         r = _lerp(4.0, 11.0, t) * (0.65 + 0.35 * q)
         _bubble(img, x, y, r, STEAM if i % 2 else CYAN_HI, fade * (0.86 - 0.25 * t))
-    _line(img, [(22, 55), (78 + 24 * q, 50)], fill=_mul_alpha(WHITE, 0.32 * fade), width=1.2)
-    _line(img, [(22, 73), (82 + 18 * q, 77)], fill=_mul_alpha(CYAN, 0.28 * fade), width=1.0)
+    _line(img, [(22, 55), (78 + 24 * q, 50)], fill=multiply_alpha(WHITE, 0.32 * fade), width=1.2)
+    _line(img, [(22, 73), (82 + 18 * q, 77)], fill=multiply_alpha(CYAN, 0.28 * fade), width=1.0)
 
 
 def _draw_poison_cloud(img: Image.Image, p: float) -> None:
@@ -590,14 +587,14 @@ def _draw_poison_cloud(img: Image.Image, p: float) -> None:
         a = phase * (0.35 if i % 2 else -0.28) + i * 1.4
         x = 64 + math.cos(a) * (18 + i * 4)
         y = 60 + math.sin(a) * (10 + i * 2)
-        _ellipse(img, (x - 2.2, y - 2.2, x + 2.2, y + 2.2), fill=_mul_alpha(ACID, 0.76))
+        _ellipse(img, (x - 2.2, y - 2.2, x + 2.2, y + 2.2), fill=multiply_alpha(ACID, 0.76))
 
 
 def _draw_acid_sizzle(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
     fade = 1.0 - smoothstep(max(0.0, (p - 0.62) / 0.38))
     y0 = 86.0
-    _ellipse(img, (28 - 5 * q, y0 - 5, 100 + 5 * q, y0 + 5), fill=_mul_alpha(SLIME, 0.62 * fade), outline=_mul_alpha(OUTLINE_SOFT, 0.45 * fade), width=0.8)
+    _ellipse(img, (28 - 5 * q, y0 - 5, 100 + 5 * q, y0 + 5), fill=multiply_alpha(SLIME, 0.62 * fade), outline=multiply_alpha(OUTLINE_SOFT, 0.45 * fade), width=0.8)
     for i in range(7):
         x = 35 + i * 10 + math.sin(i * 2.1) * 3
         rise = (8 + (i % 3) * 8) * math.sin(math.pi * clamp(p * 1.35 - i * 0.035))
@@ -605,7 +602,7 @@ def _draw_acid_sizzle(img: Image.Image, p: float) -> None:
         _bubble(img, x + (i - 3) * q * 1.5, y0 - 3 - rise, r, ACID if i % 2 else SLIME_HI, fade)
     for i in range(5):
         x = 42 + i * 12
-        _line(img, [(x, y0 - 4), (x + math.sin(i) * 3, y0 - 11 - 8 * q)], fill=_mul_alpha(ACID, 0.48 * fade), width=1.0)
+        _line(img, [(x, y0 - 4), (x + math.sin(i) * 3, y0 - 11 - 8 * q)], fill=multiply_alpha(ACID, 0.48 * fade), width=1.0)
 
 
 def _draw_slime_splat(img: Image.Image, p: float) -> None:
@@ -614,14 +611,14 @@ def _draw_slime_splat(img: Image.Image, p: float) -> None:
     cx, cy = 64.0, 84.0
     rx = _lerp(10.0, 43.0, q)
     ry = _lerp(16.0, 8.0, q)
-    _ellipse(img, (cx - rx, cy - ry, cx + rx, cy + ry), fill=_mul_alpha(SLIME, 0.88 * fade), outline=_mul_alpha(OUTLINE, 0.66 * fade), width=1.0)
+    _ellipse(img, (cx - rx, cy - ry, cx + rx, cy + ry), fill=multiply_alpha(SLIME, 0.88 * fade), outline=multiply_alpha(OUTLINE, 0.66 * fade), width=1.0)
     for i in range(7):
         a = math.pi + math.pi * i / 6.0
         length = _lerp(5.0, 19.0 + (i % 3) * 5.0, q)
         tipx = cx + math.cos(a) * (rx + length)
         tipy = cy + math.sin(a) * (ry + length * 0.42)
-        _polygon(img, [(cx + math.cos(a - 0.12) * rx, cy + math.sin(a - 0.12) * ry), (tipx, tipy), (cx + math.cos(a + 0.12) * rx, cy + math.sin(a + 0.12) * ry)], fill=_mul_alpha(SLIME_HI, 0.72 * fade), outline=_mul_alpha(OUTLINE_SOFT, 0.5 * fade), width=0.8)
-    _ellipse(img, (49, 79, 60, 84), fill=_mul_alpha(WHITE, 0.28 * fade))
+        _polygon(img, [(cx + math.cos(a - 0.12) * rx, cy + math.sin(a - 0.12) * ry), (tipx, tipy), (cx + math.cos(a + 0.12) * rx, cy + math.sin(a + 0.12) * ry)], fill=multiply_alpha(SLIME_HI, 0.72 * fade), outline=multiply_alpha(OUTLINE_SOFT, 0.5 * fade), width=0.8)
+    _ellipse(img, (49, 79, 60, 84), fill=multiply_alpha(WHITE, 0.28 * fade))
 
 
 def _draw_goo_bubble_pop(img: Image.Image, p: float) -> None:
@@ -629,7 +626,7 @@ def _draw_goo_bubble_pop(img: Image.Image, p: float) -> None:
         q = smoothstep(p / 0.50)
         r = _lerp(10.0, 27.0, q)
         _bubble(img, 64, 68, r, SLIME_HI, 0.95)
-        _ellipse(img, (58 - r * 0.18, 61 - r * 0.22, 62, 65), fill=_mul_alpha(WHITE, 0.56))
+        _ellipse(img, (58 - r * 0.18, 61 - r * 0.22, 62, 65), fill=multiply_alpha(WHITE, 0.56))
     else:
         q = _ease_out((p - 0.50) / 0.50)
         fade = 1.0 - smoothstep(q)
@@ -638,8 +635,8 @@ def _draw_goo_bubble_pop(img: Image.Image, p: float) -> None:
             rr = _lerp(22.0, 48.0 + (i % 3) * 3, q)
             x, y = 64 + math.cos(a) * rr, 68 + math.sin(a) * rr
             r = 3.5 + (i % 2) * 1.4
-            _ellipse(img, (x - r, y - r, x + r, y + r), fill=_mul_alpha(SLIME_HI if i % 2 else ACID, 0.82 * fade), outline=_mul_alpha(OUTLINE_SOFT, 0.42 * fade), width=0.7)
-        _arc(img, (41, 45, 87, 91), 210, 330, fill=_mul_alpha(SLIME, 0.64 * fade), width=2.2)
+            _ellipse(img, (x - r, y - r, x + r, y + r), fill=multiply_alpha(SLIME_HI if i % 2 else ACID, 0.82 * fade), outline=multiply_alpha(OUTLINE_SOFT, 0.42 * fade), width=0.7)
+        _arc(img, (41, 45, 87, 91), 210, 330, fill=multiply_alpha(SLIME, 0.64 * fade), width=2.2)
 
 
 def _draw_sonic_boom(img: Image.Image, p: float) -> None:
@@ -649,10 +646,10 @@ def _draw_sonic_boom(img: Image.Image, p: float) -> None:
     for i, scale in enumerate((0.58, 0.78, 1.0)):
         x = _lerp(30.0, 100.0 * scale, q)
         h = _lerp(8.0, 34.0 * scale, q)
-        _arc(img, (x - 12, oy - h, x + 12, oy + h), 270, 90, fill=_mul_alpha(CYAN_HI if i == 2 else CYAN, (0.82 - i * 0.12) * fade), width=2.5 - i * 0.4)
-    _polygon(img, [(ox, oy), (37 + 18 * q, oy - 6), (37 + 18 * q, oy + 6)], fill=_mul_alpha(WHITE, 0.78 * fade), outline=_mul_alpha(BLUE, 0.56 * fade), width=0.8)
-    _line(img, [(28, 48), (61 + 22 * q, 43)], fill=_mul_alpha(CYAN, 0.40 * fade), width=1.2)
-    _line(img, [(28, 80), (61 + 22 * q, 85)], fill=_mul_alpha(CYAN, 0.40 * fade), width=1.2)
+        _arc(img, (x - 12, oy - h, x + 12, oy + h), 270, 90, fill=multiply_alpha(CYAN_HI if i == 2 else CYAN, (0.82 - i * 0.12) * fade), width=2.5 - i * 0.4)
+    _polygon(img, [(ox, oy), (37 + 18 * q, oy - 6), (37 + 18 * q, oy + 6)], fill=multiply_alpha(WHITE, 0.78 * fade), outline=multiply_alpha(BLUE, 0.56 * fade), width=0.8)
+    _line(img, [(28, 48), (61 + 22 * q, 43)], fill=multiply_alpha(CYAN, 0.40 * fade), width=1.2)
+    _line(img, [(28, 80), (61 + 22 * q, 85)], fill=multiply_alpha(CYAN, 0.40 * fade), width=1.2)
 
 
 def _draw_sonic_ripple(img: Image.Image, p: float) -> None:
@@ -664,8 +661,8 @@ def _draw_sonic_ripple(img: Image.Image, p: float) -> None:
         x = ox + 18 + local * (78 + i * 3)
         h = 9 + local * (12 + i * 3)
         alpha = fade * (0.78 - i * 0.10)
-        _arc(img, (x - 9, oy - h, x + 9, oy + h), 270, 90, fill=_mul_alpha(CYAN_HI if i % 2 == 0 else BLUE, alpha), width=1.8)
-    _ellipse(img, (ox - 3, oy - 3, ox + 3, oy + 3), fill=_mul_alpha(WHITE, 0.88 * fade))
+        _arc(img, (x - 9, oy - h, x + 9, oy + h), 270, 90, fill=multiply_alpha(CYAN_HI if i % 2 == 0 else BLUE, alpha), width=1.8)
+    _ellipse(img, (ox - 3, oy - 3, ox + 3, oy + 3), fill=multiply_alpha(WHITE, 0.88 * fade))
 
 
 def _draw_psychic_pulse(img: Image.Image, p: float) -> None:
@@ -673,15 +670,15 @@ def _draw_psychic_pulse(img: Image.Image, p: float) -> None:
     fade = 1.0 - smoothstep(max(0.0, (p - 0.58) / 0.42))
     cx, cy = 64.0, 64.0
     r = _lerp(10.0, 49.0, q)
-    _ellipse(img, (cx - r, cy - r, cx + r, cy + r), outline=_mul_alpha(MAGENTA, 0.72 * fade), width=2.2)
+    _ellipse(img, (cx - r, cy - r, cx + r, cy + r), outline=multiply_alpha(MAGENTA, 0.72 * fade), width=2.2)
     r2 = r * 0.66
-    _ellipse(img, (cx - r2, cy - r2, cx + r2, cy + r2), outline=_mul_alpha(VIOLET, 0.58 * fade), width=1.6)
+    _ellipse(img, (cx - r2, cy - r2, cx + r2, cy + r2), outline=multiply_alpha(VIOLET, 0.58 * fade), width=1.6)
     for i in range(8):
         a = math.tau * i / 8.0 + p * 0.55
         rr = r * (0.45 + 0.16 * (i % 2))
         x, y = cx + math.cos(a) * rr, cy + math.sin(a) * rr
-        _polygon(img, _diamond(x, y, 2.2, 5.2, a), fill=_mul_alpha(PINK, 0.78 * fade))
-    _polygon(img, _star_points(cx, cy, 12 + 5 * (1 - q), 5, 7, rotation=p), fill=_mul_alpha(WHITE, 0.74 * fade), outline=_mul_alpha(MAGENTA, 0.58 * fade), width=0.9)
+        _polygon(img, _diamond(x, y, 2.2, 5.2, a), fill=multiply_alpha(PINK, 0.78 * fade))
+    _polygon(img, _star_points(cx, cy, 12 + 5 * (1 - q), 5, 7, rotation=p), fill=multiply_alpha(WHITE, 0.74 * fade), outline=multiply_alpha(MAGENTA, 0.58 * fade), width=0.9)
 
 
 def _draw_confusion_swirl(img: Image.Image, p: float) -> None:
@@ -697,8 +694,8 @@ def _draw_confusion_swirl(img: Image.Image, p: float) -> None:
         wobble = math.sin(a * 2.5) * 2.2
         pts1.append((cx + math.cos(a) * (r + wobble), cy + math.sin(a) * (r * 0.62)))
         pts2.append((cx + math.cos(a + math.pi) * (r * 0.72), cy + math.sin(a + math.pi) * (r * 0.48)))
-    _line(img, pts1, fill=_mul_alpha(MAGENTA, 0.86), width=2.1)
-    _line(img, pts2, fill=_mul_alpha(CYAN, 0.72), width=1.6)
+    _line(img, pts1, fill=multiply_alpha(MAGENTA, 0.86), width=2.1)
+    _line(img, pts2, fill=multiply_alpha(CYAN, 0.72), width=1.6)
     for i in range(4):
         a = phase * (-0.7 if i % 2 else 0.9) + i * 1.5
         x, y = cx + math.cos(a) * (30 + i * 4), cy + math.sin(a) * (17 + i * 2)
@@ -714,11 +711,11 @@ def _draw_rewind_echo(img: Image.Image, p: float) -> None:
         x = 93 - local * (24 + i * 11)
         alpha = (0.86 - i * 0.15) * fade
         pts = [(x + 9, 45), (x - 8, 64), (x + 9, 83)]
-        _line(img, pts, fill=_mul_alpha(CYAN_HI if i == 0 else VIOLET, alpha), width=3.0 - i * 0.35)
+        _line(img, pts, fill=multiply_alpha(CYAN_HI if i == 0 else VIOLET, alpha), width=3.0 - i * 0.35)
     r = _lerp(9.0, 31.0, q)
-    _arc(img, (64 - r, 64 - r, 64 + r, 64 + r), 35, 305, fill=_mul_alpha(MAGENTA, 0.62 * fade), width=1.7)
+    _arc(img, (64 - r, 64 - r, 64 + r, 64 + r), 35, 305, fill=multiply_alpha(MAGENTA, 0.62 * fade), width=1.7)
     # Backward arrow head on ring.
-    _polygon(img, [(38 - 4 * q, 52), (27 - 6 * q, 58), (38 - 2 * q, 63)], fill=_mul_alpha(CYAN, 0.72 * fade), outline=_mul_alpha(OUTLINE_SOFT, 0.44 * fade), width=0.7)
+    _polygon(img, [(38 - 4 * q, 52), (27 - 6 * q, 58), (38 - 2 * q, 63)], fill=multiply_alpha(CYAN, 0.72 * fade), outline=multiply_alpha(OUTLINE_SOFT, 0.44 * fade), width=0.7)
 
 
 def _draw_time_shatter(img: Image.Image, p: float) -> None:
@@ -726,7 +723,7 @@ def _draw_time_shatter(img: Image.Image, p: float) -> None:
     fade = 1.0 - smoothstep(max(0.0, (p - 0.58) / 0.42))
     cx, cy = 64.0, 64.0
     r = _lerp(18.0, 40.0, q)
-    _ellipse(img, (cx - r, cy - r, cx + r, cy + r), outline=_mul_alpha(GOLD, 0.60 * fade), width=1.4)
+    _ellipse(img, (cx - r, cy - r, cx + r, cy + r), outline=multiply_alpha(GOLD, 0.60 * fade), width=1.4)
     # Clock ticks become radial cracks.
     for i in range(12):
         a = -math.pi / 2 + math.tau * i / 12
@@ -738,11 +735,11 @@ def _draw_time_shatter(img: Image.Image, p: float) -> None:
             (cx + math.cos(a + bend) * (r0 + r1) * 0.52, cy + math.sin(a + bend) * (r0 + r1) * 0.52),
             (cx + math.cos(a) * r1, cy + math.sin(a) * r1),
         ]
-        _line(img, pts, fill=_mul_alpha(CYAN_HI if i % 4 else MAGENTA, 0.68 * fade), width=1.1)
+        _line(img, pts, fill=multiply_alpha(CYAN_HI if i % 4 else MAGENTA, 0.68 * fade), width=1.1)
     hand_len = r * 0.57
-    _line(img, [(cx, cy), (cx + math.cos(-1.4 - p * 2.4) * hand_len, cy + math.sin(-1.4 - p * 2.4) * hand_len)], fill=_mul_alpha(WHITE, 0.78 * fade), width=1.7)
-    _line(img, [(cx, cy), (cx + math.cos(0.35 + p * 4.2) * hand_len * 0.7, cy + math.sin(0.35 + p * 4.2) * hand_len * 0.7)], fill=_mul_alpha(GOLD, 0.78 * fade), width=1.7)
-    _ellipse(img, (59, 59, 69, 69), fill=_mul_alpha(WHITE, 0.75 * fade), outline=_mul_alpha(OUTLINE_SOFT, 0.4 * fade), width=0.8)
+    _line(img, [(cx, cy), (cx + math.cos(-1.4 - p * 2.4) * hand_len, cy + math.sin(-1.4 - p * 2.4) * hand_len)], fill=multiply_alpha(WHITE, 0.78 * fade), width=1.7)
+    _line(img, [(cx, cy), (cx + math.cos(0.35 + p * 4.2) * hand_len * 0.7, cy + math.sin(0.35 + p * 4.2) * hand_len * 0.7)], fill=multiply_alpha(GOLD, 0.78 * fade), width=1.7)
+    _ellipse(img, (59, 59, 69, 69), fill=multiply_alpha(WHITE, 0.75 * fade), outline=multiply_alpha(OUTLINE_SOFT, 0.4 * fade), width=0.8)
 
 
 def _draw_digital_phase(img: Image.Image, p: float, arrival: bool) -> None:
@@ -759,17 +756,17 @@ def _draw_digital_phase(img: Image.Image, p: float, arrival: bool) -> None:
         b = a + math.tau / 6 * 0.72
         _line(img, [(cx + math.cos(a) * radius, cy + math.sin(a) * radius),
                     (cx + math.cos(b) * radius, cy + math.sin(b) * radius)],
-              fill=_mul_alpha(VIOLET if i % 2 else CYAN_HI, 0.7 * fade), width=1.1)
+              fill=multiply_alpha(VIOLET if i % 2 else CYAN_HI, 0.7 * fade), width=1.1)
     for i in range(11):
         code = (i * 37 + beat * 19) % 29
         x = cx + (i - 5) * 4.0 + (code % 3 - 1)
         y = cy + (code - 14) * 1.6 - phase * (8 + i % 4 * 5)
         length = 5 + code % 9
         color = CYAN_HI if i % 3 else MAGENTA
-        _line(img, [(x, y), (x, y + length)], fill=_mul_alpha(color, fade * 0.8), width=1.0)
+        _line(img, [(x, y), (x, y + length)], fill=multiply_alpha(color, fade * 0.8), width=1.0)
         if i % 2 == beat % 2:
             _line(img, [(x, y + length), (x + 3, y + length), (x + 3, y + length - 3)],
-                  fill=_mul_alpha(WHITE, fade * 0.65), width=0.8)
+                  fill=multiply_alpha(WHITE, fade * 0.65), width=0.8)
 
 
 def _draw_digital_departure(img: Image.Image, p: float) -> None:
@@ -784,18 +781,18 @@ def _draw_rune_circle(img: Image.Image, p: float) -> None:
     phase = math.tau * p
     cx, cy = 64.0, 64.0
     for r, color, alpha in ((43, VIOLET, 0.72), (33, CYAN, 0.56), (21, MAGENTA, 0.46)):
-        _ellipse(img, (cx - r, cy - r, cx + r, cy + r), outline=_mul_alpha(color, alpha), width=1.4)
+        _ellipse(img, (cx - r, cy - r, cx + r, cy + r), outline=multiply_alpha(color, alpha), width=1.4)
     # Counter-rotating polygons and small rune ticks.
-    _polygon(img, _regular_polygon(cx, cy, 36, 6, phase * 0.28), outline=_mul_alpha(CYAN_HI, 0.68), width=1.1)
-    _polygon(img, _regular_polygon(cx, cy, 25, 3, -phase * 0.34 + math.pi / 2), outline=_mul_alpha(MAGENTA, 0.70), width=1.2)
+    _polygon(img, _regular_polygon(cx, cy, 36, 6, phase * 0.28), outline=multiply_alpha(CYAN_HI, 0.68), width=1.1)
+    _polygon(img, _regular_polygon(cx, cy, 25, 3, -phase * 0.34 + math.pi / 2), outline=multiply_alpha(MAGENTA, 0.70), width=1.2)
     for i in range(12):
         a = phase * (0.23 if i % 2 else -0.19) + math.tau * i / 12
         r = 47
         x, y = cx + math.cos(a) * r, cy + math.sin(a) * r
         tangent = a + math.pi / 2
-        _line(img, [(x - math.cos(tangent) * 3, y - math.sin(tangent) * 3), (x + math.cos(tangent) * 3, y + math.sin(tangent) * 3)], fill=_mul_alpha(GOLD if i % 3 == 0 else WHITE, 0.70), width=1.0)
+        _line(img, [(x - math.cos(tangent) * 3, y - math.sin(tangent) * 3), (x + math.cos(tangent) * 3, y + math.sin(tangent) * 3)], fill=multiply_alpha(GOLD if i % 3 == 0 else WHITE, 0.70), width=1.0)
     pulse = 4 + 2 * (0.5 + 0.5 * math.sin(phase * 2))
-    _polygon(img, _star_points(cx, cy, pulse * 2.1, pulse, 6, rotation=-phase * 0.2), fill=_mul_alpha(WHITE, 0.56), outline=_mul_alpha(VIOLET, 0.62), width=0.8)
+    _polygon(img, _star_points(cx, cy, pulse * 2.1, pulse, 6, rotation=-phase * 0.2), fill=multiply_alpha(WHITE, 0.56), outline=multiply_alpha(VIOLET, 0.62), width=0.8)
 
 
 def _draw_rune_burst(img: Image.Image, p: float) -> None:
@@ -813,9 +810,9 @@ def _draw_rune_burst(img: Image.Image, p: float) -> None:
             pts = _diamond(x, y, 4.0, 7.0, rot)
         else:
             pts = _star_points(x, y, 5.5, 2.2, 4, rot)
-        _polygon(img, pts, fill=_mul_alpha(CYAN if i % 2 else MAGENTA, 0.74 * fade), outline=_mul_alpha(WHITE, 0.52 * fade), width=0.7)
+        _polygon(img, pts, fill=multiply_alpha(CYAN if i % 2 else MAGENTA, 0.74 * fade), outline=multiply_alpha(WHITE, 0.52 * fade), width=0.7)
     r = _lerp(9.0, 31.0, q)
-    _ellipse(img, (cx - r, cy - r, cx + r, cy + r), outline=_mul_alpha(VIOLET, 0.52 * fade), width=1.2)
+    _ellipse(img, (cx - r, cy - r, cx + r, cy + r), outline=multiply_alpha(VIOLET, 0.52 * fade), width=1.2)
 
 
 def _draw_magic_seal_break(img: Image.Image, p: float) -> None:
@@ -830,13 +827,13 @@ def _draw_magic_seal_break(img: Image.Image, p: float) -> None:
         off_a = math.radians((a0 + a1) / 2)
         off = 9.0 * q
         xoff, yoff = math.cos(off_a) * off, math.sin(off_a) * off
-        _arc(img, (cx - r + xoff, cy - r + yoff, cx + r + xoff, cy + r + yoff), a0, a1, fill=_mul_alpha(MAGENTA if i % 2 else CYAN_HI, 0.76 * fade), width=2.2)
+        _arc(img, (cx - r + xoff, cy - r + yoff, cx + r + xoff, cy + r + yoff), a0, a1, fill=multiply_alpha(MAGENTA if i % 2 else CYAN_HI, 0.76 * fade), width=2.2)
     for i in range(6):
         a = 0.4 + math.tau * i / 6.0
         rr = _lerp(12.0, 46.0, q)
         x, y = cx + math.cos(a) * rr, cy + math.sin(a) * rr
-        _polygon(img, _diamond(x, y, 2.8, 7.0, a), fill=_mul_alpha(WHITE, 0.66 * fade), outline=_mul_alpha(VIOLET, 0.5 * fade), width=0.6)
-    _polygon(img, _regular_polygon(cx, cy, _lerp(28.0, 18.0, q), 5, p), outline=_mul_alpha(VIOLET, 0.38 * fade), width=1.0)
+        _polygon(img, _diamond(x, y, 2.8, 7.0, a), fill=multiply_alpha(WHITE, 0.66 * fade), outline=multiply_alpha(VIOLET, 0.5 * fade), width=0.6)
+    _polygon(img, _regular_polygon(cx, cy, _lerp(28.0, 18.0, q), 5, p), outline=multiply_alpha(VIOLET, 0.38 * fade), width=1.0)
 
 
 def _draw_loot_burst(img: Image.Image, p: float) -> None:
@@ -856,13 +853,13 @@ def _draw_loot_burst(img: Image.Image, p: float) -> None:
         else:
             pts = _regular_polygon(x, y, 4.5, 5, a)
             col = PINK
-        _polygon(img, pts, fill=_mul_alpha(col, 0.86 * fade), outline=_mul_alpha(OUTLINE_SOFT, 0.52 * fade), width=0.7)
+        _polygon(img, pts, fill=multiply_alpha(col, 0.86 * fade), outline=multiply_alpha(OUTLINE_SOFT, 0.52 * fade), width=0.7)
     for i in range(7):
         a = math.tau * i / 7.0
         r0 = _lerp(9, 21, q)
         r1 = _lerp(15, 44, q)
-        _line(img, [(cx + math.cos(a) * r0, cy + math.sin(a) * r0), (cx + math.cos(a) * r1, cy + math.sin(a) * r1)], fill=_mul_alpha(WHITE, 0.50 * fade), width=1.1)
-    _polygon(img, _star_points(cx, cy, _lerp(15, 9, q), 5, 8, rotation=p), fill=_mul_alpha(CREAM, 0.76 * fade), outline=_mul_alpha(GOLD, 0.70 * fade), width=0.9)
+        _line(img, [(cx + math.cos(a) * r0, cy + math.sin(a) * r0), (cx + math.cos(a) * r1, cy + math.sin(a) * r1)], fill=multiply_alpha(WHITE, 0.50 * fade), width=1.1)
+    _polygon(img, _star_points(cx, cy, _lerp(15, 9, q), 5, 8, rotation=p), fill=multiply_alpha(CREAM, 0.76 * fade), outline=multiply_alpha(GOLD, 0.70 * fade), width=0.9)
 
 
 def _gear_points(cx: float, cy: float, r0: float, r1: float, teeth: int, rotation: float) -> List[Point]:
@@ -884,13 +881,13 @@ def _draw_gear_scatter(img: Image.Image, p: float) -> None:
         x, y = cx + math.cos(a) * rr, cy + math.sin(a) * rr
         r = 7.5 - i * 0.6
         pts = _gear_points(x, y, r * 0.78, r, 7, p * (3.0 if i % 2 else -2.5) + i)
-        _polygon(img, pts, fill=_mul_alpha(METAL if i % 2 else METAL_HI, 0.82 * fade), outline=_mul_alpha(OUTLINE, 0.66 * fade), width=0.8)
-        _ellipse(img, (x - r * 0.28, y - r * 0.28, x + r * 0.28, y + r * 0.28), fill=_mul_alpha(OUTLINE_SOFT, 0.62 * fade))
+        _polygon(img, pts, fill=multiply_alpha(METAL if i % 2 else METAL_HI, 0.82 * fade), outline=multiply_alpha(OUTLINE, 0.66 * fade), width=0.8)
+        _ellipse(img, (x - r * 0.28, y - r * 0.28, x + r * 0.28, y + r * 0.28), fill=multiply_alpha(OUTLINE_SOFT, 0.62 * fade))
     for i in range(5):
         a = 1.0 + i * 1.17
         rr = _lerp(10.0, 48.0, q)
         x, y = cx + math.cos(a) * rr, cy + math.sin(a) * rr
-        _polygon(img, _rotated_rect(x, y, 2.0, 6.0, a + p * 4), fill=_mul_alpha(ORANGE if i % 2 else METAL_HI, 0.72 * fade), outline=_mul_alpha(OUTLINE_SOFT, 0.44 * fade), width=0.6)
+        _polygon(img, _rotated_rect(x, y, 2.0, 6.0, a + p * 4), fill=multiply_alpha(ORANGE if i % 2 else METAL_HI, 0.72 * fade), outline=multiply_alpha(OUTLINE_SOFT, 0.44 * fade), width=0.6)
 
 
 def _draw_vine_sprout(img: Image.Image, p: float) -> None:
@@ -908,8 +905,8 @@ def _draw_vine_sprout(img: Image.Image, p: float) -> None:
         x = base[0] + math.sin(t * math.pi * 2.1) * (8.0 + 4.0 * t)
         points.append((x, y))
     if len(points) >= 2:
-        _line(img, points, fill=_mul_alpha(GREEN, 0.92 * fade), width=3.0)
-        _line(img, [(x - 1.2, y) for x, y in points], fill=_mul_alpha(MINT, 0.58 * fade), width=1.0)
+        _line(img, points, fill=multiply_alpha(GREEN, 0.92 * fade), width=3.0)
+        _line(img, [(x - 1.2, y) for x, y in points], fill=multiply_alpha(MINT, 0.58 * fade), width=1.0)
     # Leaves appear as the growth front passes them.
     for i, t in enumerate((0.28, 0.45, 0.62, 0.78)):
         appear = smoothstep((q - t) / 0.13)
@@ -920,9 +917,9 @@ def _draw_vine_sprout(img: Image.Image, p: float) -> None:
         side = -1 if i % 2 else 1
         a = -0.55 * side
         tip = (x + side * 18 * appear, y - 8 * appear)
-        _polygon(img, [(x, y), (x + side * 7 * appear, y - 7 * appear), tip, (x + side * 6 * appear, y + 3 * appear)], fill=_mul_alpha(LEAF if i % 2 else MINT, 0.86 * fade), outline=_mul_alpha(OUTLINE_SOFT, 0.52 * fade), width=0.7)
-        _line(img, [(x, y), tip], fill=_mul_alpha(GREEN, 0.62 * fade), width=0.7)
-    _ellipse(img, (42, 101, 86, 108), fill=_mul_alpha((74, 91, 54, 255), 0.38 * fade))
+        _polygon(img, [(x, y), (x + side * 7 * appear, y - 7 * appear), tip, (x + side * 6 * appear, y + 3 * appear)], fill=multiply_alpha(LEAF if i % 2 else MINT, 0.86 * fade), outline=multiply_alpha(OUTLINE_SOFT, 0.52 * fade), width=0.7)
+        _line(img, [(x, y), tip], fill=multiply_alpha(GREEN, 0.62 * fade), width=0.7)
+    _ellipse(img, (42, 101, 86, 108), fill=multiply_alpha((74, 91, 54, 255), 0.38 * fade))
 
 
 def _petal_points(cx: float, cy: float, length: float, width: float, rotation: float) -> List[Point]:
@@ -941,8 +938,8 @@ def _draw_petal_burst(img: Image.Image, p: float) -> None:
         x = cx + math.cos(a) * rr
         y = cy + math.sin(a) * rr + 8.0 * q * q
         rot = a + math.pi / 2 + p * (1.4 if i % 2 else -1.0)
-        _polygon(img, _petal_points(x, y, 10 - (i % 3), 4.6, rot), fill=_mul_alpha(PETAL_HI if i % 3 == 0 else PETAL, 0.84 * fade), outline=_mul_alpha(OUTLINE_SOFT, 0.40 * fade), width=0.6)
-    _ellipse(img, (56, 56, 72, 72), fill=_mul_alpha(GOLD, 0.62 * fade), outline=_mul_alpha(OUTLINE_SOFT, 0.44 * fade), width=0.7)
+        _polygon(img, _petal_points(x, y, 10 - (i % 3), 4.6, rot), fill=multiply_alpha(PETAL_HI if i % 3 == 0 else PETAL, 0.84 * fade), outline=multiply_alpha(OUTLINE_SOFT, 0.40 * fade), width=0.6)
+    _ellipse(img, (56, 56, 72, 72), fill=multiply_alpha(GOLD, 0.62 * fade), outline=multiply_alpha(OUTLINE_SOFT, 0.44 * fade), width=0.7)
 
 
 def _draw_spore_puff(img: Image.Image, p: float) -> None:
@@ -963,7 +960,7 @@ def _draw_spore_puff(img: Image.Image, p: float) -> None:
         x = cx + math.cos(a) * rr
         y = cy - 9 * q + math.sin(a) * rr * 0.72 - q * (i % 4) * 3
         r = 1.7 + (i % 3) * 0.7
-        _ellipse(img, (x - r, y - r, x + r, y + r), fill=_mul_alpha(CREAM if i % 3 else MINT, 0.78 * fade))
+        _ellipse(img, (x - r, y - r, x + r, y + r), fill=multiply_alpha(CREAM if i % 3 else MINT, 0.78 * fade))
 
 
 def _draw_sand_burst(img: Image.Image, p: float) -> None:
@@ -976,15 +973,15 @@ def _draw_sand_burst(img: Image.Image, p: float) -> None:
         rr = _lerp(4.0, 24.0 + (i % 3) * 8.0, q)
         x = cx + math.cos(a) * rr
         y = base + math.sin(a) * rr * 0.55
-        _polygon(img, [(cx, base), (x - 4, y + 2), (x, y - 7 - (i % 3) * 2), (x + 4, y + 2)], fill=_mul_alpha(SAND if i % 2 else SAND_HI, 0.54 * fade), outline=_mul_alpha(OUTLINE_SOFT, 0.28 * fade), width=0.6)
+        _polygon(img, [(cx, base), (x - 4, y + 2), (x, y - 7 - (i % 3) * 2), (x + 4, y + 2)], fill=multiply_alpha(SAND if i % 2 else SAND_HI, 0.54 * fade), outline=multiply_alpha(OUTLINE_SOFT, 0.28 * fade), width=0.6)
     for i in range(16):
         a = math.pi * (1.06 + 0.88 * (i / 15.0))
         rr = _lerp(6.0, 31.0 + (i % 4) * 5.0, q)
         x = cx + math.cos(a) * rr
         y = base + math.sin(a) * rr * 0.62
         r = 1.4 + (i % 3) * 0.55
-        _ellipse(img, (x - r, y - r, x + r, y + r), fill=_mul_alpha(GOLD if i % 4 == 0 else SAND_HI, 0.76 * fade))
-    _ellipse(img, (25 - 5 * q, 90, 103 + 5 * q, 98), fill=_mul_alpha(SAND, 0.35 * fade))
+        _ellipse(img, (x - r, y - r, x + r, y + r), fill=multiply_alpha(GOLD if i % 4 == 0 else SAND_HI, 0.76 * fade))
+    _ellipse(img, (25 - 5 * q, 90, 103 + 5 * q, 98), fill=multiply_alpha(SAND, 0.35 * fade))
 
 
 def _draw_sand_whorl(img: Image.Image, p: float) -> None:
@@ -1000,14 +997,14 @@ def _draw_sand_whorl(img: Image.Image, p: float) -> None:
             x = cx + math.cos(a) * r
             y = base - t * 66 + math.sin(a) * r * 0.28
             pts.append((x, y))
-        _line(img, pts, fill=_mul_alpha(SAND_HI if band == 0 else SAND, 0.58 - band * 0.10), width=1.4 - band * 0.2)
+        _line(img, pts, fill=multiply_alpha(SAND_HI if band == 0 else SAND, 0.58 - band * 0.10), width=1.4 - band * 0.2)
     for i in range(12):
         f = (p + i / 12.0) % 1.0
         a = phase * 1.1 + i * 1.83
         r = 10 + 22 * f
         x = cx + math.cos(a) * r
         y = base - f * 68 + math.sin(a) * r * 0.25
-        _ellipse(img, (x - 1.5, y - 1.5, x + 1.5, y + 1.5), fill=_mul_alpha(GOLD if i % 4 == 0 else SAND_HI, 0.72))
+        _ellipse(img, (x - 1.5, y - 1.5, x + 1.5, y + 1.5), fill=multiply_alpha(GOLD if i % 4 == 0 else SAND_HI, 0.72))
 
 
 def _draw_shadow_wisp(img: Image.Image, p: float) -> None:
@@ -1018,15 +1015,15 @@ def _draw_shadow_wisp(img: Image.Image, p: float) -> None:
     tipy = 30 + math.cos(phase * 1.7) * 5
     left = [(cx - 16, base), (cx - 22, 80), (cx - 14, 62), (cx - 9 + math.sin(phase) * 5, 49), (tipx, tipy)]
     right = [(tipx, tipy), (cx + 10 + math.cos(phase * 1.3) * 5, 50), (cx + 15, 66), (cx + 21, 82), (cx + 16, base)]
-    _polygon(img, left + right[1:], fill=_mul_alpha(SHADOW, 0.84), outline=_mul_alpha(OUTLINE, 0.78), width=1.2)
+    _polygon(img, left + right[1:], fill=multiply_alpha(SHADOW, 0.84), outline=multiply_alpha(OUTLINE, 0.78), width=1.2)
     inner_tip = (cx + math.sin(phase * 1.6 + 1) * 6, 49 + math.cos(phase) * 3)
-    _polygon(img, [(cx - 10, 92), (cx - 12, 72), inner_tip, (cx + 10, 72), (cx + 9, 92)], fill=_mul_alpha(SHADOW_HI, 0.58), outline=_mul_alpha(VIOLET, 0.34), width=0.8)
+    _polygon(img, [(cx - 10, 92), (cx - 12, 72), inner_tip, (cx + 10, 72), (cx + 9, 92)], fill=multiply_alpha(SHADOW_HI, 0.58), outline=multiply_alpha(VIOLET, 0.34), width=0.8)
     for i in range(4):
         a = phase * (0.45 if i % 2 else -0.5) + i * 1.6
         rr = 25 + i * 5
         x = cx + math.cos(a) * rr
         y = 67 + math.sin(a) * rr * 0.55
-        _ellipse(img, (x - 2.2, y - 2.2, x + 2.2, y + 2.2), fill=_mul_alpha(SHADOW_HI, 0.58))
+        _ellipse(img, (x - 2.2, y - 2.2, x + 2.2, y + 2.2), fill=multiply_alpha(SHADOW_HI, 0.58))
 
 
 DRAWERS = {

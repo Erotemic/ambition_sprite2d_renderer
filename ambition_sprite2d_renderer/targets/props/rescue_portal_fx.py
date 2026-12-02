@@ -22,6 +22,7 @@ from typing import List, Sequence, Tuple
 
 from PIL import Image
 
+from ...authoring.common_draw import multiply_alpha
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...authoring.rig import clamp, smoothstep
 from .generic_exotic_fx import (
@@ -31,7 +32,6 @@ from .generic_exotic_fx import (
     _ellipse,
     _lerp,
     _line,
-    _mul_alpha,
     _polygon,
 )
 
@@ -98,21 +98,21 @@ def _gate_door(img: Image.Image, cx: float, cy: float, r: float, turn: float, op
     if open_ <= 0.02:
         return
     outer = _triangle(cx, cy, r * open_, turn)
-    _polygon(img, _triangle(cx, cy, r * open_ * 1.12, turn), fill=_mul_alpha(GATE_GLOW, 0.22 * edge))
-    _polygon(img, outer, fill=_mul_alpha(VOID_MID, 0.92))
+    _polygon(img, _triangle(cx, cy, r * open_ * 1.12, turn), fill=multiply_alpha(GATE_GLOW, 0.22 * edge))
+    _polygon(img, outer, fill=multiply_alpha(VOID_MID, 0.92))
     level = outer
     for k in range(6):
         level = _inscribed(level, 0.2 + 0.06 * math.sin(spin + k * 0.7))
         shade = VOID_DEEP if k >= 3 else VOID_MID
-        _polygon(img, level, fill=_mul_alpha(shade, 0.55 + 0.08 * k * depth),
-                 outline=_mul_alpha(GATE_FAR if k % 2 else GATE_GLOW, (0.70 - 0.09 * k) * edge), width=1.0)
-    _polygon(img, outer, outline=_mul_alpha(GATE_CORE, 0.95 * edge), width=2.2)
+        _polygon(img, level, fill=multiply_alpha(shade, 0.55 + 0.08 * k * depth),
+                 outline=multiply_alpha(GATE_FAR if k % 2 else GATE_GLOW, (0.70 - 0.09 * k) * edge), width=1.0)
+    _polygon(img, outer, outline=multiply_alpha(GATE_CORE, 0.95 * edge), width=2.2)
     # Three sparks run round the rim, one edge each.
     for i in range(3):
         t = (spin / math.tau * 1.5 + i / 3.0) % 1.0
         a, b = outer[i], outer[(i + 1) % 3]
         x, y = _lerp(a[0], b[0], t), _lerp(a[1], b[1], t)
-        _ellipse(img, (x - 2.2 * r / 46.0, y - 2.2 * r / 46.0, x + 2.2 * r / 46.0, y + 2.2 * r / 46.0), fill=_mul_alpha(WHITE, 0.9 * edge))
+        _ellipse(img, (x - 2.2 * r / 46.0, y - 2.2 * r / 46.0, x + 2.2 * r / 46.0, y + 2.2 * r / 46.0), fill=multiply_alpha(WHITE, 0.9 * edge))
 
 
 def _draw_rescue_portal(img: Image.Image, p: float, give: bool) -> None:
@@ -125,8 +125,8 @@ def _draw_rescue_portal(img: Image.Image, p: float, give: bool) -> None:
         for i in range(3):
             a, b = corners[i], corners[(i + 1) % 3]
             end = (_lerp(a[0], b[0], draw), _lerp(a[1], b[1], draw))
-            _line(img, [a, end], fill=_mul_alpha(GATE_CORE, 0.95), width=2.0)
-            _ellipse(img, (a[0] - 3 * k, a[1] - 3 * k, a[0] + 3 * k, a[1] + 3 * k), fill=_mul_alpha(WHITE, 0.9))
+            _line(img, [a, end], fill=multiply_alpha(GATE_CORE, 0.95), width=2.0)
+            _ellipse(img, (a[0] - 3 * k, a[1] - 3 * k, a[0] + 3 * k, a[1] + 3 * k), fill=multiply_alpha(WHITE, 0.9))
     spin = math.tau * p * 1.4
     if give:
         # Opens wide, flashes white as the body comes out, folds away.
@@ -137,11 +137,11 @@ def _draw_rescue_portal(img: Image.Image, p: float, give: bool) -> None:
             # The emit wave: a bright triangle from the centre to the lip,
             # and the light the body steps out of.
             _polygon(img, _triangle(cx, cy, r * open_ * (0.2 + 0.8 * clamp((p - 0.32) / 0.36)), 0.0),
-                     outline=_mul_alpha(WHITE, 0.9 * swell), width=3.0)
+                     outline=multiply_alpha(WHITE, 0.9 * swell), width=3.0)
             _ellipse(img, (cx - 20 * k * swell, cy - 28 * k * swell, cx + 20 * k * swell, cy + 28 * k * swell),
-                     fill=_mul_alpha(GATE_CORE, 0.75 * swell))
+                     fill=multiply_alpha(GATE_CORE, 0.75 * swell))
             _ellipse(img, (cx - 10 * k * swell, cy - 16 * k * swell, cx + 10 * k * swell, cy + 16 * k * swell),
-                     fill=_mul_alpha(WHITE, 0.85 * swell))
+                     fill=multiply_alpha(WHITE, 0.85 * swell))
         return
     # Takes: opens round the body, a dark wave falls inward as it is pulled
     # in, then the door turns a third and falls into its centre.
@@ -152,7 +152,7 @@ def _draw_rescue_portal(img: Image.Image, p: float, give: bool) -> None:
     pull = clamp((p - 0.34) / 0.34)
     if 0.0 < pull < 1.0:
         _polygon(img, _triangle(cx, cy, r * open_ * (1.0 - pull), turn),
-                 outline=_mul_alpha(VOID_DEEP, 0.9), width=3.0)
+                 outline=multiply_alpha(VOID_DEEP, 0.9), width=3.0)
         # Strands of the body drawn in toward the centre.
         for i in range(9):
             a = math.tau * i / 9 + p * 3.0
@@ -160,14 +160,14 @@ def _draw_rescue_portal(img: Image.Image, p: float, give: bool) -> None:
             d1 = d0 * 0.45
             _line(img, [(cx + math.cos(a) * d0, cy + math.sin(a) * d0),
                         (cx + math.cos(a) * d1, cy + math.sin(a) * d1)],
-                  fill=_mul_alpha(GATE_CORE if i % 2 else GATE_FAR, 0.75 * (1.0 - pull)), width=1.2)
+                  fill=multiply_alpha(GATE_CORE if i % 2 else GATE_FAR, 0.75 * (1.0 - pull)), width=1.2)
     flash = math.sin(math.pi * clamp((p - 0.86) / 0.12))
     if flash > 0.0:
-        _ellipse(img, (cx - 9 * k * flash, cy - 9 * k * flash, cx + 9 * k * flash, cy + 9 * k * flash), fill=_mul_alpha(WHITE, 0.95 * flash))
+        _ellipse(img, (cx - 9 * k * flash, cy - 9 * k * flash, cx + 9 * k * flash, cy + 9 * k * flash), fill=multiply_alpha(WHITE, 0.95 * flash))
         for i in range(3):
             a = -math.pi / 2 + math.tau * i / 3
             _line(img, [(cx, cy), (cx + math.cos(a) * 22 * k * flash, cy + math.sin(a) * 22 * k * flash)],
-                  fill=_mul_alpha(GATE_CORE, 0.9 * flash), width=1.6)
+                  fill=multiply_alpha(GATE_CORE, 0.9 * flash), width=1.6)
 
 
 def _draw_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:

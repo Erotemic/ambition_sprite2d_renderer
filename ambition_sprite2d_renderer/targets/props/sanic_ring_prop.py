@@ -14,12 +14,12 @@ from typing import List, Tuple
 
 from PIL import Image, ImageDraw
 
+from ...authoring.common_draw import multiply_alpha
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...authoring.rig import clamp
 from ._sanic_support_prop_common import (
     FRAME_SIZE,
     SHEET_FILES_SUFFIXES,
-    alpha,
     downsample,
     ellipse_outline,
     glow_ellipse,
@@ -108,18 +108,18 @@ def _draw_ring_core(img: Image.Image, spec: dict[str, float]) -> None:
     phase = spec["phase"]
 
     # No baked drop shadow (rule: shadows break crop/anchor alignment).
-    glow_ellipse(img, cx, cy, w + 7, h + 7, color=alpha(GOLD_HI, 0.32 * a), width=5.2, blur=1.6)
+    glow_ellipse(img, cx, cy, w + 7, h + 7, color=multiply_alpha(GOLD_HI, 0.32 * a), width=5.2, blur=1.6)
 
     # Layered ellipse outlines give a thick torus while keeping the center truly transparent.
-    ellipse_outline(d, cx, cy, w + 8, h + 8, color=alpha(GOLD_DARK, a), width=7.2)
-    ellipse_outline(d, cx, cy, w + 2, h + 2, color=alpha(GOLD, a), width=8.8)
-    ellipse_outline(d, cx - w * 0.035, cy - h * 0.035, w - 9, h - 11, color=alpha(GOLD_HI, 0.95 * a), width=3.2)
-    ellipse_outline(d, cx + w * 0.035, cy + h * 0.05, max(5.0, w - 18), max(10.0, h - 22), color=alpha(GOLD_RIM, 0.78 * a), width=3.0)
+    ellipse_outline(d, cx, cy, w + 8, h + 8, color=multiply_alpha(GOLD_DARK, a), width=7.2)
+    ellipse_outline(d, cx, cy, w + 2, h + 2, color=multiply_alpha(GOLD, a), width=8.8)
+    ellipse_outline(d, cx - w * 0.035, cy - h * 0.035, w - 9, h - 11, color=multiply_alpha(GOLD_HI, 0.95 * a), width=3.2)
+    ellipse_outline(d, cx + w * 0.035, cy + h * 0.05, max(5.0, w - 18), max(10.0, h - 22), color=multiply_alpha(GOLD_RIM, 0.78 * a), width=3.0)
 
     # Moving gleam locked to spin phase.
     gleam_x = cx + math.cos(phase - 0.72) * w * 0.42
     gleam_y = cy + math.sin(phase - 0.72) * h * 0.42
-    star(d, gleam_x, gleam_y, 5.0 + 1.4 * abs(math.sin(phase)), color=alpha(GOLD_HOT, a), width=1.6)
+    star(d, gleam_x, gleam_y, 5.0 + 1.4 * abs(math.sin(phase)), color=multiply_alpha(GOLD_HOT, a), width=1.6)
 
     if spec["spark"] > 0.0:
         p = spec["spark"]
@@ -128,7 +128,7 @@ def _draw_ring_core(img: Image.Image, spec: dict[str, float]) -> None:
             r0 = 16.0 + 35.0 * p
             sx = cx + math.cos(ang) * r0
             sy = cy + math.sin(ang) * r0 * 0.78
-            star(d, sx, sy, 3.0 + 4.5 * (1.0 - p), color=alpha(SPARK, (1.0 - p) * 0.95), width=1.3)
+            star(d, sx, sy, 3.0 + 4.5 * (1.0 - p), color=multiply_alpha(SPARK, (1.0 - p) * 0.95), width=1.3)
 
 
 def _draw_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:

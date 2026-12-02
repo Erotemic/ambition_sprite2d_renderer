@@ -32,6 +32,7 @@ from typing import List, Sequence, Tuple
 
 from PIL import Image
 
+from ...authoring.common_draw import multiply_alpha
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 TARGET_NAME = "kagero_ofuda"
@@ -82,10 +83,6 @@ class _Pen:
         return self.image.resize(self.size, Image.Resampling.LANCZOS)
 
 
-def _with_alpha(c: RGBA, a: float) -> RGBA:
-    return (c[0], c[1], c[2], max(0, min(255, round(c[3] * a))))
-
-
 def ofuda(pen, at: Point, turn: float, length: float, *, curl: float = 0.0, flutter: float = 0.0, alpha: float = 1.0,
           glow: float = 0.0) -> None:
     """One talisman on ``pen`` (anything with ``poly``, ``line`` and ``dot``
@@ -114,32 +111,32 @@ def ofuda(pen, at: Point, turn: float, length: float, *, curl: float = 0.0, flut
     if glow > 0.0:
         for k, grow in enumerate((0.5, 0.3, 0.16)):
             g = grow * length * glow
-            pen.poly(quad(-w / 2 - g, -h / 2 - g, w / 2 + g, h / 2 + g), _with_alpha((255, 252, 236, 255), a * (0.18 + 0.12 * k) * glow))
+            pen.poly(quad(-w / 2 - g, -h / 2 - g, w / 2 + g, h / 2 + g), multiply_alpha((255, 252, 236, 255), a * (0.18 + 0.12 * k) * glow))
     # The slip: its outline, with the curled corner cut away.
     c = curl * w * 0.6
     body = [P(-w / 2, -h / 2), P(w / 2, -h / 2), P(w / 2, h / 2), P(-w / 2 + c, h / 2)]
     if c > 0.0:
         body.append(P(-w / 2, h / 2 - c))
-    pen.poly(body, _with_alpha(PAPER, a), _with_alpha(INK, a), lw)
+    pen.poly(body, multiply_alpha(PAPER, a), multiply_alpha(INK, a), lw)
     # A little shade down its far edge: paper, not a card.
-    pen.poly(quad(w / 2 - w * 0.16, -h / 2 + lw, w / 2 - lw * 0.5, h / 2 - lw), _with_alpha(PAPER_SHADE, a * 0.6))
+    pen.poly(quad(w / 2 - w * 0.16, -h / 2 + lw, w / 2 - lw * 0.5, h / 2 - lw), multiply_alpha(PAPER_SHADE, a * 0.6))
     # The vermilion band at its head, and the white sun in it.
-    pen.poly(quad(-w / 2 + lw * 0.6, -h / 2 + lw * 0.6, w / 2 - lw * 0.6, -h / 2 + h * 0.17), _with_alpha(VERMILION, a))
-    pen.dot(P(0.0, -h / 2 + h * 0.09), w * 0.13, _with_alpha(PAPER, a))
+    pen.poly(quad(-w / 2 + lw * 0.6, -h / 2 + lw * 0.6, w / 2 - lw * 0.6, -h / 2 + h * 0.17), multiply_alpha(VERMILION, a))
+    pen.dot(P(0.0, -h / 2 + h * 0.09), w * 0.13, multiply_alpha(PAPER, a))
     # The seal, brushed down its middle: a spine with its strokes.
     sw = max(0.7, w * 0.11)
-    pen.line([P(0.0, -h * 0.28), P(w * 0.03, h * 0.18)], _with_alpha(SUMI, a), sw)
+    pen.line([P(0.0, -h * 0.28), P(w * 0.03, h * 0.18)], multiply_alpha(SUMI, a), sw)
     for v, reach, slant in ((-0.24, 0.3, -0.04), (-0.12, 0.34, 0.05), (0.0, 0.26, -0.06), (0.1, 0.3, 0.04)):
-        pen.line([P(-w * reach, h * (v + slant)), P(w * reach, h * (v - slant))], _with_alpha(SUMI, a), sw * 0.8)
-    pen.line([P(-w * 0.22, h * 0.14), P(-w * 0.08, h * 0.2)], _with_alpha(SUMI, a), sw * 0.7)
-    pen.line([P(w * 0.24, h * 0.13), P(w * 0.1, h * 0.21)], _with_alpha(SUMI, a), sw * 0.7)
+        pen.line([P(-w * reach, h * (v + slant)), P(w * reach, h * (v - slant))], multiply_alpha(SUMI, a), sw * 0.8)
+    pen.line([P(-w * 0.22, h * 0.14), P(-w * 0.08, h * 0.2)], multiply_alpha(SUMI, a), sw * 0.7)
+    pen.line([P(w * 0.24, h * 0.13), P(w * 0.1, h * 0.21)], multiply_alpha(SUMI, a), sw * 0.7)
     # The red stamp at its foot.
-    pen.dot(P(0.0, h * 0.34), w * 0.2, _with_alpha(VERMILION, a))
-    pen.dot(P(0.0, h * 0.34), w * 0.09, _with_alpha(VERMILION_DARK, a))
+    pen.dot(P(0.0, h * 0.34), w * 0.2, multiply_alpha(VERMILION, a))
+    pen.dot(P(0.0, h * 0.34), w * 0.09, multiply_alpha(VERMILION_DARK, a))
     if c > 0.0:
         # The lifted corner: the paper's back, folded over.
-        pen.poly([P(-w / 2 + c, h / 2), P(-w / 2, h / 2 - c), P(-w / 2 + c * 1.05, h / 2 - c * 1.05)], _with_alpha(PAPER_BACK, a),
-                 _with_alpha(INK, a), lw * 0.8)
+        pen.poly([P(-w / 2 + c, h / 2), P(-w / 2, h / 2 - c), P(-w / 2 + c * 1.05, h / 2 - c * 1.05)], multiply_alpha(PAPER_BACK, a),
+                 multiply_alpha(INK, a), lw * 0.8)
 
 
 # ---- Pasted on the head --------------------------------------------------------

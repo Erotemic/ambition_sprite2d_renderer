@@ -121,6 +121,12 @@ def scale_alpha(color: Color, amount: float, *, rounding: Literal["nearest", "do
 scale_alpha_down = partial(scale_alpha, rounding="down")
 
 
+def multiply_alpha(color: Color, factor: float) -> Color:
+    """Multiply alpha, then round and clamp it to the byte range."""
+    opacity = max(0, min(255, round(color[3] * factor)))
+    return (*color[:3], opacity)
+
+
 def shade_rgb(color: Color | str, factor: float) -> Color:
     """Scale each RGB channel and return opaque ink."""
     channels = rgba(color) if isinstance(color, str) else color

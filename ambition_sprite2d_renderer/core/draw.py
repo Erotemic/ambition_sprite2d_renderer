@@ -145,6 +145,18 @@ def font(size: int):
     return ImageFont.load_default()
 
 
+def draw_outlined_text(
+    draw, xy: tuple[int, int], text: str, *, font, fill: Color, outline: Color,
+) -> None:
+    """Paint text over a one-pixel outline in all eight directions."""
+    x, y = xy
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            if dx or dy:
+                draw.text((x + dx, y + dy), text, font=font, fill=outline)
+    draw.text(xy, text, font=font, fill=fill)
+
+
 def overlay_draw(img: Image.Image, *, size: tuple[int, int] | None = None):
     """Return ``(scratch_layer, ImageDraw)`` for safe translucent compositing.
 

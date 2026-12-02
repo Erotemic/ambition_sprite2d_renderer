@@ -12,7 +12,9 @@ from __future__ import annotations
 
 from PIL import Image, ImageDraw
 
-from ambition_sprite2d_renderer.authoring.common_draw import OutlinedPen, lerp_color, lerp_color_clamped, mix_color
+from ambition_sprite2d_renderer.authoring.common_draw import (
+    OutlinedPen, lerp_color, lerp_color_clamped, mix_color, multiply_alpha, scale_alpha,
+)
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 
@@ -29,6 +31,15 @@ def test_ink_interpolation_preserves_rounding_and_alpha():
     assert mix_color(start, end, 0.95) == (211, 20, 90, 210)
     assert lerp_color(start, end, 1.1) == (228, 20, 90, 240)
     assert lerp_color_clamped(start, end, 1.1) == end
+
+
+def test_alpha_multiplication_preserves_gain_and_byte_limits():
+    ink = (47, 80, 120, 125)
+    assert multiply_alpha(ink, 0.5) == (47, 80, 120, 62)
+    assert multiply_alpha(ink, 1.5) == (47, 80, 120, 188)
+    assert multiply_alpha(ink, 3.0) == (47, 80, 120, 255)
+    assert multiply_alpha(ink, -1.0) == (47, 80, 120, 0)
+    assert scale_alpha(ink, 1.5) == ink
 
 
 def test_rgba_translucent_composites() -> None:

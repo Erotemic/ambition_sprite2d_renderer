@@ -30,7 +30,8 @@ import math
 from pathlib import Path
 
 from ._character_vfx_common import Canvas, make_spec, publish_canonical, publish_catalog, sheet_files
-from .kagero_ofuda import PAPER, VERMILION, VERMILION_DARK, SUMI, _Pen, _with_alpha, ofuda
+from .kagero_ofuda import PAPER, VERMILION, VERMILION_DARK, SUMI, _Pen, ofuda
+from ...authoring.common_draw import multiply_alpha
 from ...authoring.rig import smoothstep
 
 TARGET_NAME = "ninja_kagero_vfx"
@@ -73,7 +74,7 @@ def _volley(c: Canvas, p: float) -> None:
         length = 30.0
         # Lines of speed behind it.
         for j, (dy, reach) in enumerate(((-3.0, 26.0), (3.0, 18.0))):
-            pen.line([(max(x0 - 6.0, x - reach), y + dy), (x - 6.0, y + dy)], _with_alpha(PAPER, 0.45 - 0.15 * j), 1.6)
+            pen.line([(max(x0 - 6.0, x - reach), y + dy), (x - 6.0, y + dy)], multiply_alpha(PAPER, 0.45 - 0.15 * j), 1.6)
         ofuda(pen, (x, y), turn, length, flutter=0.6 * math.sin(turn / 40.0 + k), glow=0.55 * (1.0 - u * 0.5))
     c.image.alpha_composite(pen.finish())
 
@@ -88,22 +89,22 @@ def _seal(c: Canvas, p: float) -> None:
     flash = max(0.0, 1.0 - p / 0.33)
     if flash > 0.0:
         for k, r in enumerate((44.0, 30.0, 16.0)):
-            pen.dot(mid, r * (0.7 + 0.5 * p), _with_alpha(PAPER, flash * (0.3 + 0.25 * k)))
+            pen.dot(mid, r * (0.7 + 0.5 * p), multiply_alpha(PAPER, flash * (0.3 + 0.25 * k)))
     # The seal: a red ring opening out, its strokes round it, fading out.
     ring = 22.0 + 58.0 * smoothstep(p / 0.7)
     fade = 1.0 - smoothstep((p - 0.45) / 0.55)
     if fade > 0.0:
         pts = [(mid[0] + ring * math.cos(a), mid[1] + ring * math.sin(a)) for a in (math.tau * i / 48 for i in range(49))]
-        pen.line(pts, _with_alpha(VERMILION, fade), 5.0 * (1.0 - 0.5 * p))
+        pen.line(pts, multiply_alpha(VERMILION, fade), 5.0 * (1.0 - 0.5 * p))
         inner = [(mid[0] + ring * 0.78 * math.cos(a), mid[1] + ring * 0.78 * math.sin(a)) for a in (math.tau * i / 48 for i in range(49))]
-        pen.line(inner, _with_alpha(VERMILION_DARK, fade * 0.8), 1.6)
+        pen.line(inner, multiply_alpha(VERMILION_DARK, fade * 0.8), 1.6)
         # The brushed strokes of the seal, between the rings, turning a little.
         for k in range(8):
             a = math.tau * k / 8 + 0.6 * p
             r0, r1 = ring * 0.82, ring * 0.96
             q0 = (mid[0] + r0 * math.cos(a), mid[1] + r0 * math.sin(a))
             q1 = (mid[0] + r1 * math.cos(a + 0.12), mid[1] + r1 * math.sin(a + 0.12))
-            pen.line([q0, q1], _with_alpha(SUMI, fade), 2.2)
+            pen.line([q0, q1], multiply_alpha(SUMI, fade), 2.2)
     # Scraps of paper thrown off, turning, falling a little.
     scraps = 1.0 - smoothstep((p - 0.35) / 0.65)
     if scraps > 0.0:
@@ -115,7 +116,7 @@ def _seal(c: Canvas, p: float) -> None:
             t = a + p * (3.0 + k % 4)
             ct, st = math.cos(t), math.sin(t)
             quad = [(at[0] + u * ct - v * st, at[1] + u * st + v * ct) for u, v in ((-s, -s * 0.6), (s, -s * 0.6), (s, s * 0.6), (-s, s * 0.6))]
-            pen.poly(quad, _with_alpha(PAPER, scraps), _with_alpha(SUMI, scraps * 0.7), 0.8)
+            pen.poly(quad, multiply_alpha(PAPER, scraps), multiply_alpha(SUMI, scraps * 0.7), 0.8)
     c.image.alpha_composite(pen.finish())
 
 

@@ -205,6 +205,11 @@ when the stroke sets the alpha of a source layer. Use `scale_alpha`
 to scale ink opacity and `shade_rgb` to scale opaque RGB.
 Use `scale_alpha_down` for art that rounds alpha down. Both methods
 clamp the opacity factor to zero through one.
+Use `multiply_alpha` for ink whose opacity can increase. It rounds
+and clamps the result to the alpha byte range.
+
+Use `core.draw.draw_outlined_text` for labels with an outline of one
+raster pixel. It paints the outline in eight directions before the fill.
 
 Use `draw_scaled_line` and `draw_scaled_polygon` from
 `authoring.common_draw` when you have a draw object. Both round the

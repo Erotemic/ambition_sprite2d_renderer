@@ -21,8 +21,8 @@ from pathlib import Path
 from typing import Callable, Dict, List, Tuple
 
 import yaml
-from PIL import Image, ImageDraw, ImageFont
-from ambition_sprite2d_renderer.core.draw import blending_draw, hex_rgba
+from PIL import Image, ImageDraw
+from ambition_sprite2d_renderer.core.draw import blending_draw, draw_outlined_text, font as load_font, hex_rgba
 
 RGBA = Tuple[int, int, int, int]
 
@@ -137,15 +137,6 @@ def _mix(c1: RGBA, c2: RGBA, t: float, alpha: int | None = None) -> RGBA:
     )
 
 
-def _font(size: int = 12):
-    for name in ("DejaVuSans-Bold.ttf", "DejaVuSans.ttf"):
-        try:
-            return ImageFont.truetype(name, size=size)
-        except OSError:
-            pass
-    return ImageFont.load_default()
-
-
 def _phase(frame_index: int, frame_count: int) -> float:
     return math.sin((frame_index / max(1, frame_count)) * math.tau)
 
@@ -166,24 +157,6 @@ def _floor_shadow(
     # sites are kept so future shadow-as-VFX work can wire a
     # separate cast-shadow layer if a room wants it.
     _ = (draw, cx, cy, rx, ry, alpha)
-
-
-def _outline_text(
-    draw: ImageDraw.ImageDraw,
-    xy: Tuple[int, int],
-    text: str,
-    *,
-    font,
-    fill: RGBA,
-    outline: RGBA,
-) -> None:
-    x, y = xy
-    for ox in (-1, 0, 1):
-        for oy in (-1, 0, 1):
-            if ox == 0 and oy == 0:
-                continue
-            draw.text((x + ox, y + oy), text, font=font, fill=outline)
-    draw.text((x, y), text, font=font, fill=fill)
 
 
 def _fit(draw, text, font, max_px):
@@ -707,8 +680,8 @@ def build_sheet(
     height = len(props) * FRAME_H
     sheet = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = blending_draw(sheet)
-    font = _font(12)
-    small = _font(10)
+    font = load_font(12)
+    small = load_font(10)
 
     manifest: Dict[str, object] = {
         "target": TARGET_NAME,
@@ -786,14 +759,14 @@ def build_contact_sheet(
     rows = math.ceil(len(thumbs) / columns)
     sheet = Image.new("RGBA", (columns * cell_w, rows * cell_h), (18, 20, 28, 255))
     draw = blending_draw(sheet)
-    font = _font(11)
+    font = load_font(11)
     for idx, (spec, img) in enumerate(zip(props, thumbs)):
         col = idx % columns
         row = idx // columns
         ox = col * cell_w
         oy = row * cell_h
         sheet.alpha_composite(img, (ox + 8, oy + 4))
-        _outline_text(
+        draw_outlined_text(
             draw,
             (ox + 8, oy + FRAME_H + 6),
             spec.display_name,

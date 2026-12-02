@@ -108,22 +108,32 @@ def package_of(root: Path) -> str | None:
 def _run(python: str, root: Path, args: list[str], timeout: int | None = None, *, module: bool = True):
     timeout = timeout or int(os.environ.get("AMBITION_DESIGN_HISTORY_RENDER_TIMEOUT", "600"))
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONPATH="")
+    command = [python]
+    if module:
+        package = package_of(root)
+        if package == "proc2d_character_lab" and not (root / package / "__main__.py").is_file():
+            package += ".cli"
+        command += ["-m", package]
     return subprocess.run(
-        [python, *(["-m", package_of(root)] if module else []), *args],
+        [*command, *args],
         cwd=root, env=env, capture_output=True, text=True, errors="replace", timeout=timeout,
     )
 
 
-def _imports_this_tree(python: str, root: Path) -> bool:
-    """The old package must be the one imported, not the checkout that this tool
-    ships in (an editable install would otherwise answer for every commit)."""
+def _import_problem(python: str, root: Path) -> str:
+    """Check that Python can import the historical source tree."""
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONPATH="")
-    out = subprocess.run(
+    result = subprocess.run(
         [python, "-c", f"import {package_of(root)} as a; print(a.__file__)"],
-        cwd=root, env=env, capture_output=True, text=True,
+        cwd=root, env=env, capture_output=True, text=True, errors="replace",
         timeout=int(os.environ.get("AMBITION_DESIGN_HISTORY_RENDER_TIMEOUT", "600")),
-    ).stdout.strip()
-    return bool(out) and Path(out).resolve().is_relative_to(root.resolve())
+    )
+    if result.returncode:
+        return "cannot import the historical renderer: " + _tail(result)
+    out = result.stdout.strip()
+    if not out or not Path(out).resolve().is_relative_to(root.resolve()):
+        return "the interpreter imports a different renderer than this commit's"
+    return ""
 
 
 def _png_in(directory: Path, target_id: str) -> Path | None:
@@ -219,12 +229,16 @@ def _rung_canonical(python: str, root: Path, target_id: str, out: Path) -> str:
 
 
 def _rung_config(python: str, root: Path, target_id: str, out: Path) -> str:
-    """The earliest eras draw a character from a YAML job: one idle frame."""
+    """Draw an early YAML job as a still."""
     pkg = root / (package_of(root) or "")
     configs = sorted(pkg.glob(f"configs/**/{target_id}.yaml")) if pkg.exists() else []
     if not configs:
         return f"no config named {target_id}.yaml"
     target = out / f"{target_id}.png"
+    if pkg.name == "proc2d_character_lab":
+        result = _run(python, root, ["canonical", str(configs[0]), str(target)])
+        if result.returncode == 0 and target.exists():
+            return ""
     for extra in (["--animation", "idle", "--frame-index", "0"], []):
         result = _run(python, root, ["single", str(configs[0]), str(target), *extra])
         if result.returncode == 0 and target.exists():
@@ -419,8 +433,8 @@ def render_still(
             shutil.rmtree(out, ignore_errors=True)
             if failure.startswith("the interpreter imports"):
                 return None, None, failure
-    if not _imports_this_tree(python, root):
-        return None, None, "the interpreter imports a different renderer than this commit's"
+    if failure := _import_problem(python, root):
+        return None, None, failure
     notes: list[str] = []
     if pick:
         for target_id in target_ids:

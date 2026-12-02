@@ -23,6 +23,7 @@ from typing import Dict, List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
+from ...authoring.common_draw import multiply_alpha
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, clamp, smoothstep
@@ -353,10 +354,6 @@ def _ease(v: float) -> float:
     return 1.0 - (1.0 - v) ** 3
 
 
-def _alpha(c: RGBA, a: float) -> RGBA:
-    return c[0], c[1], c[2], max(0, min(255, round(c[3] * a)))
-
-
 def _s(v: float) -> int:
     return round(v * SUPER)
 
@@ -402,9 +399,9 @@ def _gear_ticks(img: Image.Image, cx: float, cy: float, r0: float, r1: float, co
 
 def _chalk_polyline(img: Image.Image, pts: Sequence[Point], alpha: float = 1.0, width: float = 2.1) -> None:
     # Double stroke provides a deliberately dry, imperfect chalk edge without RNG.
-    _line(img, pts, _alpha(CHALK, 0.88 * alpha), width)
+    _line(img, pts, multiply_alpha(CHALK, 0.88 * alpha), width)
     shifted = [(x + 0.7 * math.sin(i * 2.1), y + 0.5 * math.cos(i * 1.7)) for i, (x, y) in enumerate(pts)]
-    _line(img, shifted, _alpha(CHALK_HI, 0.42 * alpha), max(0.7, width * 0.42))
+    _line(img, shifted, multiply_alpha(CHALK_HI, 0.42 * alpha), max(0.7, width * 0.42))
 
 
 def _draw_chalk_spiral(img: Image.Image, p: float) -> None:
@@ -418,7 +415,7 @@ def _draw_chalk_spiral(img: Image.Image, p: float) -> None:
         pts.append((64 + math.cos(a) * r, 65 + math.sin(a) * r * 0.78))
     _chalk_polyline(img, pts, 1.0 - 0.25 * p, 2.2)
     if p > 0.55:
-        _ellipse(img, (59, 60, 69, 70), fill=_alpha(BRASS_HI, smoothstep((p - 0.55) / 0.45)), outline=OUTLINE, width=0.8)
+        _ellipse(img, (59, 60, 69, 70), fill=multiply_alpha(BRASS_HI, smoothstep((p - 0.55) / 0.45)), outline=OUTLINE, width=0.8)
 
 
 def _draw_curve_trace(img: Image.Image, p: float) -> None:
@@ -437,13 +434,13 @@ def _draw_curve_trace(img: Image.Image, p: float) -> None:
         if t <= q:
             x = 18 + 94 * t
             y = 82 - 34 * math.sin(math.pi * t) + 8 * math.sin(math.tau * t * 1.7)
-            _line(img, [(x, y - 5), (x, y + 5)], _alpha(BRASS, 0.72), 1.0)
+            _line(img, [(x, y - 5), (x, y + 5)], multiply_alpha(BRASS, 0.72), 1.0)
 
 
 def _draw_invariant_loop(img: Image.Image, p: float) -> None:
     phase = math.tau * p
     cx, cy = 64.0, 64.0
-    _ellipse(img, (27, 27, 101, 101), outline=_alpha(CHALK, 0.58), width=1.3)
+    _ellipse(img, (27, 27, 101, 101), outline=multiply_alpha(CHALK, 0.58), width=1.3)
     for k, col in ((0, BRASS), (1, STEEL), (2, OIL_HI)):
         a = phase * (1.0 if k != 1 else -0.7) + k * 2.1
         rx, ry = (34 - k * 4, 18 + k * 3)
@@ -453,7 +450,7 @@ def _draw_invariant_loop(img: Image.Image, p: float) -> None:
             x, y = rx * math.cos(t), ry * math.sin(t)
             dx, dy = _rot(x, y, a * 0.32)
             pts.append((cx + dx, cy + dy))
-        _line(img, pts, _alpha(col, 0.62), 1.2)
+        _line(img, pts, multiply_alpha(col, 0.62), 1.2)
     _ellipse(img, (57, 57, 71, 71), fill=BRASS_HI, outline=OUTLINE, width=1.0)
     _ellipse(img, (61, 61, 67, 67), fill=STEEL_DARK)
 
@@ -466,8 +463,8 @@ def _draw_convergence_ticks(img: Image.Image, p: float) -> None:
         initial = 48 - i * 3
         x = cx + side * _lerp(initial, 4 + i * 0.5, q)
         h = 7 + (i % 3) * 3
-        _line(img, [(x, cy - h), (x, cy + h)], _alpha(CHALK if i < 5 else BRASS, 0.85), 1.4)
-    _ellipse(img, (60, 60, 68, 68), fill=_alpha(BRASS_HI, q), outline=_alpha(OUTLINE, q), width=0.8)
+        _line(img, [(x, cy - h), (x, cy + h)], multiply_alpha(CHALK if i < 5 else BRASS, 0.85), 1.4)
+    _ellipse(img, (60, 60, 68, 68), fill=multiply_alpha(BRASS_HI, q), outline=multiply_alpha(OUTLINE, q), width=0.8)
 
 
 def _draw_tolerance_brackets(img: Image.Image, p: float) -> None:
@@ -477,53 +474,53 @@ def _draw_tolerance_brackets(img: Image.Image, p: float) -> None:
         x = 64 + side * off
         inward = -side
         pts = [(x, 38), (x, 90), (x + inward * 12, 90), (x + inward * 12, 86), (x + inward * 4, 86), (x + inward * 4, 42), (x + inward * 12, 42), (x + inward * 12, 38)]
-        _line(img, pts, _alpha(STEEL_HI, 0.85), 1.6)
-    _line(img, [(42, 64), (86, 64)], _alpha(CHALK, 0.45), 1.0)
+        _line(img, pts, multiply_alpha(STEEL_HI, 0.85), 1.6)
+    _line(img, [(42, 64), (86, 64)], multiply_alpha(CHALK, 0.45), 1.0)
     if q > 0.72:
-        _ellipse(img, (59, 59, 69, 69), fill=_alpha(BRASS_HI, (q - 0.72) / 0.28), outline=OUTLINE, width=0.8)
+        _ellipse(img, (59, 59, 69, 69), fill=multiply_alpha(BRASS_HI, (q - 0.72) / 0.28), outline=OUTLINE, width=0.8)
 
 
 def _draw_error_term_collapse(img: Image.Image, p: float) -> None:
     q = _ease(p)
     w = _lerp(42, 4, q)
-    _poly(img, [(64 - w, 76), (64 + w, 76), (64, 39 + 20 * q)], fill=_alpha(WARNING, 0.58 * (1 - 0.35 * q)), outline=_alpha(OUTLINE, 0.65), width=1.0)
-    _line(img, [(64 - w, 84), (64 + w, 84)], _alpha(CHALK, 0.72), 1.3)
+    _poly(img, [(64 - w, 76), (64 + w, 76), (64, 39 + 20 * q)], fill=multiply_alpha(WARNING, 0.58 * (1 - 0.35 * q)), outline=multiply_alpha(OUTLINE, 0.65), width=1.0)
+    _line(img, [(64 - w, 84), (64 + w, 84)], multiply_alpha(CHALK, 0.72), 1.3)
     if q > 0.65:
         a = (q - 0.65) / 0.35
-        _ellipse(img, (57, 57, 71, 71), fill=_alpha(BRASS_HI, a), outline=_alpha(OUTLINE, a), width=1.0)
+        _ellipse(img, (57, 57, 71, 71), fill=multiply_alpha(BRASS_HI, a), outline=multiply_alpha(OUTLINE, a), width=1.0)
 
 
 def _draw_bearing_ping(img: Image.Image, p: float) -> None:
     pulse = math.sin(math.pi * p)
     r1, r2 = 10 + 26 * pulse, 18 + 38 * pulse
     for r, col, a in ((r1, BRASS_HI, 0.8), (r2, STEEL, 0.48)):
-        _ellipse(img, (64-r,64-r,64+r,64+r), outline=_alpha(col, a * pulse), width=1.4)
-    _line(img, [(64, 46), (64, 82)], _alpha(GAUGE_INK, 0.72 * pulse), 1.1)
-    _line(img, [(46, 64), (82, 64)], _alpha(GAUGE_INK, 0.72 * pulse), 1.1)
-    _ellipse(img, (59,59,69,69), fill=_alpha(STEEL_HI, pulse), outline=_alpha(OUTLINE, pulse), width=0.8)
+        _ellipse(img, (64-r,64-r,64+r,64+r), outline=multiply_alpha(col, a * pulse), width=1.4)
+    _line(img, [(64, 46), (64, 82)], multiply_alpha(GAUGE_INK, 0.72 * pulse), 1.1)
+    _line(img, [(46, 64), (82, 64)], multiply_alpha(GAUGE_INK, 0.72 * pulse), 1.1)
+    _ellipse(img, (59,59,69,69), fill=multiply_alpha(STEEL_HI, pulse), outline=multiply_alpha(OUTLINE, pulse), width=0.8)
 
 
 def _draw_friction_tick(img: Image.Image, p: float) -> None:
     q = _ease(p)
     a = _lerp(-0.35, 0.18, q)
     cx, cy = 58.0, 67.0
-    _ellipse(img, (37,46,79,88), fill=_alpha(STEEL_DARK, 0.72), outline=OUTLINE, width=1.2)
-    _ellipse(img, (45,54,71,80), fill=_alpha(STEEL_HI, 0.82), outline=OUTLINE, width=1.0)
+    _ellipse(img, (37,46,79,88), fill=multiply_alpha(STEEL_DARK, 0.72), outline=OUTLINE, width=1.2)
+    _ellipse(img, (45,54,71,80), fill=multiply_alpha(STEEL_HI, 0.82), outline=OUTLINE, width=1.0)
     _line(img, [(cx,cy), (cx + math.cos(a)*19, cy + math.sin(a)*19)], BRASS_HI, 2.0)
     burst = math.sin(math.pi * p)
     for i in range(5):
         ang = -0.9 + i * 0.34
         r0, r1 = 22, 29 + i
-        _line(img, [(cx+math.cos(ang)*r0,cy+math.sin(ang)*r0),(cx+math.cos(ang)*r1,cy+math.sin(ang)*r1)], _alpha(WARNING if i%2 else BRASS_HI, 0.72*burst), 1.2)
+        _line(img, [(cx+math.cos(ang)*r0,cy+math.sin(ang)*r0),(cx+math.cos(ang)*r1,cy+math.sin(ang)*r1)], multiply_alpha(WARNING if i%2 else BRASS_HI, 0.72*burst), 1.2)
 
 
 def _draw_gauge_sweep(img: Image.Image, p: float) -> None:
     q = smoothstep(p)
     cx, cy = 64.0, 78.0
-    _arc(img, (25,39,103,117), 200, 340, _alpha(GAUGE,0.88), 3.0)
-    _arc(img, (31,45,97,111), 200, 248, _alpha(WARNING,0.9), 2.1)
-    _arc(img, (31,45,97,111), 248, 305, _alpha(BRASS_HI,0.9), 2.1)
-    _arc(img, (31,45,97,111), 305, 340, _alpha(OIL_HI,0.9), 2.1)
+    _arc(img, (25,39,103,117), 200, 340, multiply_alpha(GAUGE,0.88), 3.0)
+    _arc(img, (31,45,97,111), 200, 248, multiply_alpha(WARNING,0.9), 2.1)
+    _arc(img, (31,45,97,111), 248, 305, multiply_alpha(BRASS_HI,0.9), 2.1)
+    _arc(img, (31,45,97,111), 305, 340, multiply_alpha(OIL_HI,0.9), 2.1)
     ang = math.radians(_lerp(205, 315, q))
     _line(img, [(cx,cy),(cx+math.cos(ang)*32,cy+math.sin(ang)*32)], GAUGE_INK, 2.0)
     _ellipse(img, (59,73,69,83), fill=BRASS_HI, outline=OUTLINE, width=0.8)
@@ -533,19 +530,19 @@ def _draw_stabilizer_spinup(img: Image.Image, p: float) -> None:
     q = smoothstep(p)
     phase = p * math.tau * 1.8
     for r, count, speed, col in ((43,12,1.0,STEEL_HI),(33,9,-1.35,BRASS_HI),(22,6,1.8,OIL_HI)):
-        _gear_ticks(img,64,64,r-4,r,count,phase*speed,_alpha(col,0.72),1.6)
+        _gear_ticks(img,64,64,r-4,r,count,phase*speed,multiply_alpha(col,0.72),1.6)
     wobble = (1-q)*5.0*math.sin(p*math.tau*3)
-    _ellipse(img,(43+wobble,43,85+wobble,85),outline=_alpha(CHALK,0.55),width=1.5)
+    _ellipse(img,(43+wobble,43,85+wobble,85),outline=multiply_alpha(CHALK,0.55),width=1.5)
     for i in range(3):
         a = phase*0.4 + i*math.tau/3
         x,y=64+math.cos(a)*48,64+math.sin(a)*48
-        _poly(img,_diamond(x,y,5,8,a),fill=_alpha(BRASS,0.88),outline=OUTLINE,width=0.8)
+        _poly(img,_diamond(x,y,5,8,a),fill=multiply_alpha(BRASS,0.88),outline=OUTLINE,width=0.8)
 
 
 def _draw_stabilizer_lock(img: Image.Image, p: float) -> None:
     q = _ease(p)
     wobble = (1-q)*4*math.sin(p*math.tau*2)
-    _ellipse(img,(31+wobble,31,97+wobble,97),outline=_alpha(STEEL_HI,0.72),width=2.0)
+    _ellipse(img,(31+wobble,31,97+wobble,97),outline=multiply_alpha(STEEL_HI,0.72),width=2.0)
     for i in range(3):
         a = -math.pi/2 + i*math.tau/3
         r = _lerp(49,34,q)
@@ -553,17 +550,17 @@ def _draw_stabilizer_lock(img: Image.Image, p: float) -> None:
         _poly(img,_diamond(x,y,6,10,a),fill=BRASS_HI,outline=OUTLINE,width=1.0)
     if q>0.72:
         flash=(q-0.72)/0.28
-        _ellipse(img,(50,50,78,78),outline=_alpha(CHALK_HI,flash),width=2.5)
+        _ellipse(img,(50,50,78,78),outline=multiply_alpha(CHALK_HI,flash),width=2.5)
 
 
 def _draw_gate_calibration(img: Image.Image, p: float) -> None:
     phase=math.tau*p
-    _ellipse(img,(22,22,106,106),outline=_alpha(OIL_HI,0.58),width=2.0)
-    _ellipse(img,(31,31,97,97),outline=_alpha(CHALK,0.44),width=1.2)
-    _gear_ticks(img,64,64,43,50,12,phase,_alpha(BRASS_HI,0.74),1.2)
-    _gear_ticks(img,64,64,28,34,8,-phase*0.65,_alpha(STEEL_HI,0.62),1.0)
+    _ellipse(img,(22,22,106,106),outline=multiply_alpha(OIL_HI,0.58),width=2.0)
+    _ellipse(img,(31,31,97,97),outline=multiply_alpha(CHALK,0.44),width=1.2)
+    _gear_ticks(img,64,64,43,50,12,phase,multiply_alpha(BRASS_HI,0.74),1.2)
+    _gear_ticks(img,64,64,28,34,8,-phase*0.65,multiply_alpha(STEEL_HI,0.62),1.0)
     pulse=0.5+0.5*math.sin(phase*2)
-    _ellipse(img,(57,57,71,71),fill=_alpha(GAUGE,0.74+0.16*pulse),outline=OUTLINE,width=0.8)
+    _ellipse(img,(57,57,71,71),fill=multiply_alpha(GAUGE,0.74+0.16*pulse),outline=OUTLINE,width=0.8)
     ang=-math.pi/2+phase*0.15
     _line(img,[(64,64),(64+math.cos(ang)*7,64+math.sin(ang)*7)],GAUGE_INK,1.2)
 
@@ -575,20 +572,20 @@ def _draw_brass_spark(img: Image.Image, p: float) -> None:
         r0=8+9*pulse
         r1=r0+11+(i%3)*4
         col=BRASS_HI if i%2==0 else STEEL_HI
-        _line(img,[(64+math.cos(a)*r0,64+math.sin(a)*r0),(64+math.cos(a)*r1,64+math.sin(a)*r1)],_alpha(col,0.9*pulse),1.6)
-    _ellipse(img,(57,57,71,71),fill=_alpha(CHALK_HI,pulse),outline=_alpha(BRASS_DARK,pulse),width=1.0)
+        _line(img,[(64+math.cos(a)*r0,64+math.sin(a)*r0),(64+math.cos(a)*r1,64+math.sin(a)*r1)],multiply_alpha(col,0.9*pulse),1.6)
+    _ellipse(img,(57,57,71,71),fill=multiply_alpha(CHALK_HI,pulse),outline=multiply_alpha(BRASS_DARK,pulse),width=1.0)
 
 
 def _draw_wrench_strike(img: Image.Image, p: float) -> None:
     q=_ease(p); fade=1-smoothstep(max(0,(p-0.5)/0.5))
-    _arc(img,(20,24,104,108),205,318,_alpha(STEEL_HI,0.68*fade),3.0)
+    _arc(img,(20,24,104,108),205,318,multiply_alpha(STEEL_HI,0.68*fade),3.0)
     x=_lerp(40,78,q); y=_lerp(84,55,q)
     a=-0.58
-    _poly(img,[(x-19,y+4),(x+11,y-5),(x+16,y),(x-14,y+10)],fill=_alpha(STEEL,0.8*fade),outline=_alpha(OUTLINE,0.8*fade),width=0.8)
-    _ellipse(img,(x+8,y-9,x+23,y+6),outline=_alpha(BRASS_HI,0.86*fade),width=2.0)
+    _poly(img,[(x-19,y+4),(x+11,y-5),(x+16,y),(x-14,y+10)],fill=multiply_alpha(STEEL,0.8*fade),outline=multiply_alpha(OUTLINE,0.8*fade),width=0.8)
+    _ellipse(img,(x+8,y-9,x+23,y+6),outline=multiply_alpha(BRASS_HI,0.86*fade),width=2.0)
     for i in range(4):
         ang=-0.9+i*0.55
-        _line(img,[(88,48),(88+math.cos(ang)*18,48+math.sin(ang)*18)],_alpha(BRASS_HI,0.75*fade),1.2)
+        _line(img,[(88,48),(88+math.cos(ang)*18,48+math.sin(ang)*18)],multiply_alpha(BRASS_HI,0.75*fade),1.2)
 
 
 def _draw_oil_drip(img: Image.Image, p: float) -> None:
@@ -596,82 +593,82 @@ def _draw_oil_drip(img: Image.Image, p: float) -> None:
     y=_lerp(34,91,q)
     stretch=_lerp(13,4,smoothstep(p))
     _ellipse(img,(58,y-stretch,70,y+7),fill=OIL,outline=OUTLINE,width=1.0)
-    _ellipse(img,(60,y-stretch+2,64,y-stretch+7),fill=_alpha(OIL_GLEAM,0.7))
+    _ellipse(img,(60,y-stretch+2,64,y-stretch+7),fill=multiply_alpha(OIL_GLEAM,0.7))
     if p>0.7:
         a=(p-0.7)/0.3
-        _ellipse(img,(48-12*a,95-2*a,80+12*a,101+2*a),fill=_alpha(OIL_HI,0.45*a),outline=_alpha(OUTLINE,0.5*a),width=0.8)
+        _ellipse(img,(48-12*a,95-2*a,80+12*a,101+2*a),fill=multiply_alpha(OIL_HI,0.45*a),outline=multiply_alpha(OUTLINE,0.5*a),width=0.8)
 
 
 def _draw_oil_splash(img: Image.Image, p: float) -> None:
     q=_ease(p); fade=1-smoothstep(max(0,(p-0.58)/0.42))
-    _ellipse(img,(34-14*q,83,94+14*q,96),fill=_alpha(OIL,0.82*fade),outline=_alpha(OUTLINE,0.65*fade),width=1.0)
+    _ellipse(img,(34-14*q,83,94+14*q,96),fill=multiply_alpha(OIL,0.82*fade),outline=multiply_alpha(OUTLINE,0.65*fade),width=1.0)
     for i in range(7):
         a=math.pi+math.pi*i/6
         rr=_lerp(6,34+(i%2)*7,q)
         x=64+math.cos(a)*rr; y=88+math.sin(a)*rr*0.62
         r=3+(i%3)
-        _ellipse(img,(x-r,y-r,x+r,y+r),fill=_alpha(OIL_HI,0.85*fade),outline=_alpha(OUTLINE,0.4*fade),width=0.6)
-    _line(img,[(47,86),(77,86)],_alpha(OIL_GLEAM,0.55*fade),1.0)
+        _ellipse(img,(x-r,y-r,x+r,y+r),fill=multiply_alpha(OIL_HI,0.85*fade),outline=multiply_alpha(OUTLINE,0.4*fade),width=0.6)
+    _line(img,[(47,86),(77,86)],multiply_alpha(OIL_GLEAM,0.55*fade),1.0)
 
 
 def _draw_oil_slick(img: Image.Image, p: float) -> None:
     q=_ease(p); fade=1-smoothstep(max(0,(p-0.82)/0.18))
     rx=_lerp(10,47,q); ry=_lerp(7,11,q)
-    _ellipse(img,(64-rx,79-ry,64+rx,79+ry),fill=_alpha(OIL,0.82*fade),outline=_alpha(OUTLINE,0.58*fade),width=1.0)
-    _arc(img,(64-rx*0.65,79-ry*0.6,64+rx*0.55,79+ry*0.45),190,335,_alpha(OIL_GLEAM,0.55*fade),1.2)
-    _ellipse(img,(38,76,45,80),fill=_alpha(BRASS_HI,0.24*fade))
+    _ellipse(img,(64-rx,79-ry,64+rx,79+ry),fill=multiply_alpha(OIL,0.82*fade),outline=multiply_alpha(OUTLINE,0.58*fade),width=1.0)
+    _arc(img,(64-rx*0.65,79-ry*0.6,64+rx*0.55,79+ry*0.45),190,335,multiply_alpha(OIL_GLEAM,0.55*fade),1.2)
+    _ellipse(img,(38,76,45,80),fill=multiply_alpha(BRASS_HI,0.24*fade))
 
 
 def _draw_pressure_vent(img: Image.Image, p: float) -> None:
     q=_ease(p); fade=1-smoothstep(max(0,(p-0.64)/0.36))
     ox,oy=22,64
-    _ellipse(img,(15,55,29,73),fill=_alpha(BRASS,0.88*fade),outline=_alpha(OUTLINE,0.72*fade),width=1.0)
-    _line(img,[(20,64),(33,64)],_alpha(STEEL_HI,0.9*fade),2.0)
+    _ellipse(img,(15,55,29,73),fill=multiply_alpha(BRASS,0.88*fade),outline=multiply_alpha(OUTLINE,0.72*fade),width=1.0)
+    _line(img,[(20,64),(33,64)],multiply_alpha(STEEL_HI,0.9*fade),2.0)
     for i in range(6):
         t=(i+1)/6
         x=32+q*t*79
         y=oy+math.sin(i*1.7+p*8)*(4+5*t)
         r=4+7*t
-        _ellipse(img,(x-r,y-r*0.65,x+r,y+r*0.65),fill=_alpha(CREAM,0.38*fade*(1-0.45*t)),outline=_alpha(STEEL_HI,0.28*fade),width=0.7)
+        _ellipse(img,(x-r,y-r*0.65,x+r,y+r*0.65),fill=multiply_alpha(CREAM,0.38*fade*(1-0.45*t)),outline=multiply_alpha(STEEL_HI,0.28*fade),width=0.7)
 
 
 def _draw_portal_leak(img: Image.Image, p: float) -> None:
     phase=math.tau*p
     cx,cy=64,61
     wob=3.5*math.sin(phase*1.7)
-    _ellipse(img,(25+wob,24,103+wob,98),outline=_alpha(OIL_HI,0.72),width=3.0)
-    _arc(img,(31-wob,30,97-wob,92),20+phase*18,170+phase*18,_alpha(BRASS_HI,0.52),1.4)
+    _ellipse(img,(25+wob,24,103+wob,98),outline=multiply_alpha(OIL_HI,0.72),width=3.0)
+    _arc(img,(31-wob,30,97-wob,92),20+phase*18,170+phase*18,multiply_alpha(BRASS_HI,0.52),1.4)
     for i in range(5):
         f=(p+i/5)%1
         x=cx+math.sin(i*1.8+phase)*30
         y=80+f*34
         r=2.4+(i%2)
-        _ellipse(img,(x-r,y-r,x+r,y+r),fill=_alpha(OIL,0.75*(1-f)),outline=_alpha(OIL_GLEAM,0.35*(1-f)),width=0.6)
+        _ellipse(img,(x-r,y-r,x+r,y+r),fill=multiply_alpha(OIL,0.75*(1-f)),outline=multiply_alpha(OIL_GLEAM,0.35*(1-f)),width=0.6)
     for i in range(3):
         a=phase+i*math.tau/3
         x,y=cx+math.cos(a)*45,cy+math.sin(a)*38
-        _poly(img,_diamond(x,y,2,5,a),fill=_alpha(BRASS_HI,0.62),outline=_alpha(OUTLINE,0.38),width=0.5)
+        _poly(img,_diamond(x,y,2,5,a),fill=multiply_alpha(BRASS_HI,0.62),outline=multiply_alpha(OUTLINE,0.38),width=0.5)
 
 
 def _draw_unit_circle_rotation(img: Image.Image, p: float) -> None:
     q=_ease(p); a=_lerp(-math.pi*0.85,math.pi*0.35,q)
     cx,cy=64,64; r=38
-    _ellipse(img,(cx-r,cy-r,cx+r,cy+r),outline=_alpha(CHALK,0.62),width=1.4)
-    _line(img,[(20,64),(108,64)],_alpha(GAUGE_INK,0.42),1.0)
-    _line(img,[(64,20),(64,108)],_alpha(GAUGE_INK,0.42),1.0)
+    _ellipse(img,(cx-r,cy-r,cx+r,cy+r),outline=multiply_alpha(CHALK,0.62),width=1.4)
+    _line(img,[(20,64),(108,64)],multiply_alpha(GAUGE_INK,0.42),1.0)
+    _line(img,[(64,20),(64,108)],multiply_alpha(GAUGE_INK,0.42),1.0)
     ex,ey=cx+math.cos(a)*r,cy+math.sin(a)*r
     _line(img,[(cx,cy),(ex,ey)],BRASS_HI,2.0)
-    _line(img,[(ex,ey),(ex,cy)],_alpha(OIL_GLEAM,0.65),1.2)
-    _line(img,[(ex,ey),(cx,ey)],_alpha(STEEL_HI,0.60),1.2)
+    _line(img,[(ex,ey),(ex,cy)],multiply_alpha(OIL_GLEAM,0.65),1.2)
+    _line(img,[(ex,ey),(cx,ey)],multiply_alpha(STEEL_HI,0.60),1.2)
     _ellipse(img,(ex-4,ey-4,ex+4,ey+4),fill=BRASS_HI,outline=OUTLINE,width=0.8)
-    _arc(img,(48,48,80,80),180,180+math.degrees(a)+180,_alpha(CHALK_HI,0.55),1.0)
+    _arc(img,(48,48,80,80),180,180+math.degrees(a)+180,multiply_alpha(CHALK_HI,0.55),1.0)
 
 
 def _draw_oil_geyser_emerge(img: Image.Image, p: float) -> None:
     q=_ease(p); fade=1-smoothstep(max(0,(p-0.72)/0.28))
     ox,oy=22,64
-    _ellipse(img,(12,54,28,74),fill=_alpha(BRASS,0.86*fade),outline=_alpha(OUTLINE,0.78*fade),width=1.0)
-    _ellipse(img,(19,58,30,70),fill=_alpha(STEEL_HI,0.9*fade),outline=_alpha(OUTLINE,0.5*fade),width=0.8)
+    _ellipse(img,(12,54,28,74),fill=multiply_alpha(BRASS,0.86*fade),outline=multiply_alpha(OUTLINE,0.78*fade),width=1.0)
+    _ellipse(img,(19,58,30,70),fill=multiply_alpha(STEEL_HI,0.9*fade),outline=multiply_alpha(OUTLINE,0.5*fade),width=0.8)
     crown_len=_lerp(10,30,q)
     for i,dy in enumerate((-11,-5,0,5,11)):
         x0=26
@@ -679,25 +676,25 @@ def _draw_oil_geyser_emerge(img: Image.Image, p: float) -> None:
         y0=64+dy*0.25
         y1=64+dy
         w=7-(i%3)
-        _line(img,[(x0,y0),(x1,y1)],_alpha(OIL,0.88*fade),w)
-        _line(img,[(x0+2,y0-1.2),(x1-2,y1-1.4)],_alpha(OIL_GLEAM,0.42*fade),max(1.0,w*0.22))
+        _line(img,[(x0,y0),(x1,y1)],multiply_alpha(OIL,0.88*fade),w)
+        _line(img,[(x0+2,y0-1.2),(x1-2,y1-1.4)],multiply_alpha(OIL_GLEAM,0.42*fade),max(1.0,w*0.22))
     for i in range(5):
         a=-0.8+i*0.4
         r=_lerp(8,20+3*i,q)
         x=28+math.cos(a)*r
         y=64+math.sin(a)*r
         rr=2.0+(i%2)*1.2
-        _ellipse(img,(x-rr,y-rr,x+rr,y+rr),fill=_alpha(OIL_HI,0.74*fade),outline=_alpha(OUTLINE,0.35*fade),width=0.6)
+        _ellipse(img,(x-rr,y-rr,x+rr,y+rr),fill=multiply_alpha(OIL_HI,0.74*fade),outline=multiply_alpha(OUTLINE,0.35*fade),width=0.6)
     flash=smoothstep(min(1,p/0.22))*(1-smoothstep(max(0,(p-0.28)/0.24)))
     if flash>0:
-        _arc(img,(10,48,38,80),292,68,_alpha(BRASS_HI,0.8*flash),2.0)
+        _arc(img,(10,48,38,80),292,68,multiply_alpha(BRASS_HI,0.8*flash),2.0)
 
 
 def _draw_oil_geyser_stream(img: Image.Image, p: float) -> None:
     phase=math.tau*p
     ox,oy=18,64
-    _ellipse(img,(10,55,26,73),fill=_alpha(BRASS,0.78),outline=_alpha(OUTLINE,0.72),width=1.0)
-    _ellipse(img,(17,59,27,69),fill=_alpha(STEEL_HI,0.82),outline=_alpha(OUTLINE,0.45),width=0.8)
+    _ellipse(img,(10,55,26,73),fill=multiply_alpha(BRASS,0.78),outline=multiply_alpha(OUTLINE,0.72),width=1.0)
+    _ellipse(img,(17,59,27,69),fill=multiply_alpha(STEEL_HI,0.82),outline=multiply_alpha(OUTLINE,0.45),width=0.8)
     upper=[]
     lower=[]
     center=[]
@@ -710,22 +707,22 @@ def _draw_oil_geyser_stream(img: Image.Image, p: float) -> None:
         upper.append((x,cy-spread))
         lower.append((x,cy+spread*0.82))
         center.append((x,cy))
-    _poly(img, upper + list(reversed(lower)), fill=_alpha(OIL,0.86), outline=_alpha(OUTLINE,0.55), width=1.0)
-    _line(img, center, _alpha(OIL_HI,0.52), 5.0)
+    _poly(img, upper + list(reversed(lower)), fill=multiply_alpha(OIL,0.86), outline=multiply_alpha(OUTLINE,0.55), width=1.0)
+    _line(img, center, multiply_alpha(OIL_HI,0.52), 5.0)
     gleam=[(x, y-2.3-0.8*math.sin(phase*2+t*11)) for t,(x,y) in zip([i/17 for i in range(18)], center)]
-    _line(img, gleam, _alpha(OIL_GLEAM,0.34), 1.5)
+    _line(img, gleam, multiply_alpha(OIL_GLEAM,0.34), 1.5)
     for i in range(7):
         t=(i/7 + p*0.85)%1.0
         x=_lerp(30,102,t)
         y=64+math.sin(t*math.tau*2.6+phase*1.3)*(9+2*(i%2))
         rr=1.8+(i%3)*0.65
-        _ellipse(img,(x-rr,y-rr,x+rr,y+rr),fill=_alpha(OIL_HI,0.7*(1-0.22*t)),outline=_alpha(OUTLINE,0.22),width=0.5)
+        _ellipse(img,(x-rr,y-rr,x+rr,y+rr),fill=multiply_alpha(OIL_HI,0.7*(1-0.22*t)),outline=multiply_alpha(OUTLINE,0.22),width=0.5)
 
 
 def _draw_oil_geyser_impact(img: Image.Image, p: float) -> None:
     q=_ease(p); fade=1-smoothstep(max(0,(p-0.58)/0.42))
     cx,cy=92,64
-    _ellipse(img,(cx-10-14*q,cy-8-10*q,cx+10+18*q,cy+8+10*q),fill=_alpha(OIL,0.82*fade),outline=_alpha(OUTLINE,0.62*fade),width=1.0)
+    _ellipse(img,(cx-10-14*q,cy-8-10*q,cx+10+18*q,cy+8+10*q),fill=multiply_alpha(OIL,0.82*fade),outline=multiply_alpha(OUTLINE,0.62*fade),width=1.0)
     for i in range(8):
         a=-2.25+i*0.42
         r0=9+6*q
@@ -733,18 +730,18 @@ def _draw_oil_geyser_impact(img: Image.Image, p: float) -> None:
         x0,y0=cx+math.cos(a)*r0,cy+math.sin(a)*r0
         x1,y1=cx+math.cos(a)*r1,cy+math.sin(a)*r1
         w=4-(i%3)*0.7
-        _line(img,[(x0,y0),(x1,y1)],_alpha(OIL_HI,0.72*fade),w)
+        _line(img,[(x0,y0),(x1,y1)],multiply_alpha(OIL_HI,0.72*fade),w)
     for i in range(9):
         a=-1.9+i*0.36
         r=_lerp(10,36+(i%2)*5,q)
         x=cx+math.cos(a)*r
         y=cy+math.sin(a)*r*0.82
         rr=2.2+(i%3)*0.8
-        _ellipse(img,(x-rr,y-rr,x+rr,y+rr),fill=_alpha(OIL_HI,0.82*fade),outline=_alpha(OUTLINE,0.35*fade),width=0.6)
-    _line(img,[(cx-18,cy),(cx+14,cy)],_alpha(OIL_GLEAM,0.44*fade),1.6)
+        _ellipse(img,(x-rr,y-rr,x+rr,y+rr),fill=multiply_alpha(OIL_HI,0.82*fade),outline=multiply_alpha(OUTLINE,0.35*fade),width=0.6)
+    _line(img,[(cx-18,cy),(cx+14,cy)],multiply_alpha(OIL_GLEAM,0.44*fade),1.6)
     shove=max(0.0,1-abs(p-0.28)/0.28)
     if shove>0:
-        _arc(img,(76,44,116,84),242,118,_alpha(BRASS_HI,0.58*shove),1.4)
+        _arc(img,(76,44,116,84),242,118,multiply_alpha(BRASS_HI,0.58*shove),1.4)
 
 
 DRAWERS = {

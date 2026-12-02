@@ -30,6 +30,7 @@ from typing import List, Tuple
 
 from PIL import Image
 
+from ...authoring.common_draw import multiply_alpha
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...core.draw import blending_draw
 
@@ -87,10 +88,6 @@ SMOKE = (150, 136, 146, 255)
 SMOKE_LIGHT = (200, 192, 198, 255)
 
 
-def _alpha(color: RGBA, a: float) -> RGBA:
-    return (color[0], color[1], color[2], max(0, min(255, int(round(color[3] * a)))))
-
-
 def _s(v: float) -> float:
     return v * SUPER
 
@@ -135,12 +132,12 @@ def _hit(img: Image.Image, t: float) -> None:
         tip = (C + math.cos(a) * outer, C + math.sin(a) * outer)
         left = (C + math.cos(a - 0.34) * outer * 0.45, C + math.sin(a - 0.34) * outer * 0.45)
         right = (C + math.cos(a + 0.34) * outer * 0.45, C + math.sin(a + 0.34) * outer * 0.45)
-        _poly(d, [left, tip, right], _alpha(FLAME if k % 2 else FLAME_DEEP, fade), _alpha(INK, fade), 1.6 * SUPER)
+        _poly(d, [left, tip, right], multiply_alpha(FLAME if k % 2 else FLAME_DEEP, fade), multiply_alpha(INK, fade), 1.6 * SUPER)
     # The core: white in the first frames, yellow as it cools.
     core = max(0.0, 9.0 + 6.0 * grow - 14.0 * max(0.0, t - 0.35))
     if core > 0.5:
-        _circle(d, C, C, core, _alpha(HOT_YELLOW, fade), _alpha(INK, fade), 1.6 * SUPER)
-        _circle(d, C, C, core * 0.6, _alpha(WHITE, fade))
+        _circle(d, C, C, core, multiply_alpha(HOT_YELLOW, fade), multiply_alpha(INK, fade), 1.6 * SUPER)
+        _circle(d, C, C, core * 0.6, multiply_alpha(WHITE, fade))
     # Embers fly out past the petals.
     for k in range(10):
         a = math.tau * k / 10 + 0.5
@@ -149,7 +146,7 @@ def _hit(img: Image.Image, t: float) -> None:
         head = (C + math.cos(a) * r1, C + math.sin(a) * r1)
         tail = (C + math.cos(a) * max(r0, r1 - 6.0), C + math.sin(a) * max(r0, r1 - 6.0))
         if t > 0.1:
-            _line(d, tail, head, _alpha(EMBER, fade), 1.4)
+            _line(d, tail, head, multiply_alpha(EMBER, fade), 1.4)
 
 
 def _deflect(img: Image.Image, t: float) -> None:
@@ -166,8 +163,8 @@ def _deflect(img: Image.Image, t: float) -> None:
                 a = turn + math.pi * k / 2.0
                 r = long_r if k % 2 == 0 else short_r
                 pts.append((C + math.cos(a) * r, C + math.sin(a) * r))
-            _poly(d, pts, _alpha(STEEL_WHITE, fade), _alpha(STEEL_DEEP, fade), 1.2 * SUPER)
-        _circle(d, C, C, 5.0 * flare, _alpha(STEEL_WHITE, fade), _alpha(STEEL_DEEP, fade), 1.2 * SUPER)
+            _poly(d, pts, multiply_alpha(STEEL_WHITE, fade), multiply_alpha(STEEL_DEEP, fade), 1.2 * SUPER)
+        _circle(d, C, C, 5.0 * flare, multiply_alpha(STEEL_WHITE, fade), multiply_alpha(STEEL_DEEP, fade), 1.2 * SUPER)
     # The ricochet: a thin arc that opens up and back from the contact.
     sweep = _ease_out(t / 0.7)
     r = 18.0 + 10.0 * sweep
@@ -175,7 +172,7 @@ def _deflect(img: Image.Image, t: float) -> None:
         (_s(C - r), _s(C - r), _s(C + r), _s(C + r)),
         start=200.0,
         end=200.0 + 110.0 * sweep,
-        fill=_alpha(STEEL_BLUE, fade),
+        fill=multiply_alpha(STEEL_BLUE, fade),
         width=int(_s(2.2)),
     )
     # Needle sparks glance off up and back: straight, thin, fast.
@@ -184,7 +181,7 @@ def _deflect(img: Image.Image, t: float) -> None:
         travel = 10.0 + 36.0 * _ease_out(t * (1.1 - 0.08 * k))
         head = (C + math.cos(a) * travel, C + math.sin(a) * travel)
         tail = (C + math.cos(a) * max(4.0, travel - 9.0), C + math.sin(a) * max(4.0, travel - 9.0))
-        _line(d, tail, head, _alpha(STEEL_WHITE if k % 2 else STEEL_BLUE, fade), 1.3)
+        _line(d, tail, head, multiply_alpha(STEEL_WHITE if k % 2 else STEEL_BLUE, fade), 1.3)
 
 
 def _fizzle(img: Image.Image, t: float) -> None:
@@ -195,19 +192,19 @@ def _fizzle(img: Image.Image, t: float) -> None:
     # The flame going out: a dull orange core that shrinks in the first part.
     dying = max(0.0, 1.0 - t / 0.4)
     if dying > 0.0:
-        _circle(d, C, C, 9.0 * dying, _alpha(FLAME, 0.8 * dying), _alpha(INK, 0.8 * dying), 1.2 * SUPER)
+        _circle(d, C, C, 9.0 * dying, multiply_alpha(FLAME, 0.8 * dying), multiply_alpha(INK, 0.8 * dying), 1.2 * SUPER)
     rise = 14.0 * _ease_out(t)
     grow = 0.8 + 0.6 * _ease_out(t / 0.6)
     for k, (dx, dy, r) in enumerate(((-9.0, 0.0, 10.0), (8.0, -3.0, 9.0), (0.0, -10.0, 9.5), (-3.0, 6.0, 7.0))):
         rr = r * grow * (1.0 - 0.3 * t)
-        _circle(d, C + dx, C + dy - rise, rr, _alpha(SMOKE if k % 2 else SMOKE_LIGHT, 0.85 * fade),
-                _alpha(INK, 0.6 * fade), 1.0 * SUPER)
+        _circle(d, C + dx, C + dy - rise, rr, multiply_alpha(SMOKE if k % 2 else SMOKE_LIGHT, 0.85 * fade),
+                multiply_alpha(INK, 0.6 * fade), 1.0 * SUPER)
     # Two embers drop and go out by mid-row.
     ember = max(0.0, 1.0 - t / 0.55)
     if ember > 0.0:
         for dx, fall in ((-7.0, 18.0), (8.0, 13.0)):
             y = C + 6.0 + fall * t
-            _circle(d, C + dx, y, 2.0 + 1.0 * ember, _alpha(EMBER, ember), _alpha(FLAME_DEEP, ember), 0.6 * SUPER)
+            _circle(d, C + dx, y, 2.0 + 1.0 * ember, multiply_alpha(EMBER, ember), multiply_alpha(FLAME_DEEP, ember), 0.6 * SUPER)
 
 
 def _guard_glint(img: Image.Image, t: float) -> None:
@@ -226,14 +223,14 @@ def _guard_glint(img: Image.Image, t: float) -> None:
         (C, C + h),
         (C - w * 0.92, C + h * 0.1),
     ]
-    _poly(d, shield, _alpha(STEEL_BLUE, 0.28 * show), _alpha(STEEL_DEEP, show), 2.0 * SUPER)
+    _poly(d, shield, multiply_alpha(STEEL_BLUE, 0.28 * show), multiply_alpha(STEEL_DEEP, show), 2.0 * SUPER)
     inner = [(C + (x - C) * 0.72, C + (y - C) * 0.72) for x, y in shield]
-    _poly(d, inner, _alpha(STEEL_WHITE, 0.18 * show), _alpha(STEEL_WHITE, show), 1.2 * SUPER)
+    _poly(d, inner, multiply_alpha(STEEL_WHITE, 0.18 * show), multiply_alpha(STEEL_WHITE, show), 1.2 * SUPER)
     # The sheen: a bright diagonal band that runs across the shield, inside it.
     x = C - 26.0 + 52.0 * t
     band = [(x - 4.0, C - 30.0), (x + 4.0, C - 30.0), (x - 10.0, C + 30.0), (x - 18.0, C + 30.0)]
     sheen = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    _poly(blending_draw(sheen), band, _alpha(STEEL_WHITE, 0.75 * show))
+    _poly(blending_draw(sheen), band, multiply_alpha(STEEL_WHITE, 0.75 * show))
     mask = Image.new("L", img.size, 0)
     _poly(blending_draw(mask), inner, 255)
     img.alpha_composite(Image.composite(sheen, Image.new("RGBA", img.size, (0, 0, 0, 0)), mask))
@@ -245,7 +242,7 @@ def _guard_glint(img: Image.Image, t: float) -> None:
             a = turn + math.pi * k / 2.0
             r = star if k % 2 == 0 else star * 0.18
             pts.append((x + math.cos(a) * r, C - 22.0 + math.sin(a) * r))
-        _poly(d, pts, _alpha(STEEL_WHITE, show))
+        _poly(d, pts, multiply_alpha(STEEL_WHITE, show))
 
 
 DRAWERS = {
