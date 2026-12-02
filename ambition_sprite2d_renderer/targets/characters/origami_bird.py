@@ -1,119 +1,195 @@
-"""The Origami Bird: a paper crane of the Art dimension that flies.
+"""A folded paper crane with hinged wings and a folding death pose.
 
-A crane folded from one square of paper: a body of two long faces, a neck
-and a tail that go up to points, a head folded down at the end of the
-neck, and two wings of flat triangles. Each face is a flat colour, lit or
-in shade, with a crease along each fold; the paper is printed pink and
-cyan on one side, as a sheet of origami paper is.
-
-It flies with slow beats of flat wings. It does not attack first: when it
-is struck, it pitches its nose down, flares its wings and dives. Its death
-is an unfolding: the crane opens out into its square and falls.
+The faces use an orthographic projection. This is a stylized fold model,
+not a solution of the exact origami crease pattern.
 """
-
 from __future__ import annotations
 
 import math
 from pathlib import Path
-from typing import List
+import sys
 
+from PIL import Image
+
+from ...authoring import rigdoc
+from ...authoring.part_scene import PartScene
+from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.rig import add, frame_phase, smoothstep
+from ...authoring.sheet_build import build_sheet
+from ...core.measure import body_metrics_for_box
 from . import _art_cast_kit as K
 
-TARGET_NAME = "origami_bird"
-FRAME_SIZE = (96, 96)
-ROWS = K.ENEMY_ROWS
-
+TARGET_NAME = 'origami_bird'
+FRAME_SIZE = (224, 216)
+ROOT = (112., 106.)
+ROWS = list(K.ENEMY_ROWS) + [('turnaround', 5, 85), ('glide', 8, 100)]
+LOOPS = set(K.LOOPS) | {'glide'}
+TWEENS = [row for row, _, _ in ROWS if row != 'turnaround']
 ACTOR_METADATA = K.enemy_metadata(
     TARGET_NAME, "Origami Bird", "Avian", "Small", "Light", "Fly", ["paper", "flying", "neutral"],
     "A paper crane of the Art dimension, folded from one square, that flies. It does not attack first; struck, it "
     "dives at whoever struck it. Some carry things, and some show the way.",
 )
-
-FACE = (252, 244, 248, 255)
-FACE_SHADE = (214, 196, 222, 255)
-PRINT = (246, 120, 196, 255)
-PRINT_SHADE = (196, 70, 150, 255)
-WING_UNDER = (120, 214, 240, 255)
-
-
-def _render_frame(anim: str, i: int, n: int):
-    t = K.phase(i, n, anim in K.LOOPS)
-    cyc = math.tau * t
-    f = K.Frame(FRAME_SIZE)
-    cx, cy = 42.0, 52.0
-    beat = math.sin(cyc)
-    pitch, flap, unfold, fade = 0.0, beat, 0.0, 1.0
-    if anim == "idle":
-        cy += 2.0 * math.sin(cyc)
-        flap = 0.6 * beat
-    elif anim == "walk":
-        cy += 3.0 * math.sin(cyc + 0.6)
-        flap = beat
-        pitch = 6.0
-    elif anim == "notice":
-        flap, cy = 1.0 - 2.0 * t, cy - 4.0 * math.sin(math.pi * t)
-        pitch = -12.0 * math.sin(math.pi * t)
-    elif anim == "windup":
-        pitch, flap = 46.0, -0.9 + 0.08 * math.sin(cyc * 2.0)
-    elif anim == "attack_side":
-        pitch, flap = 50.0 - 40.0 * t, -0.6
-        cx += 10.0 * math.sin(math.pi * t)
-        cy += 14.0 * math.sin(math.pi * t)
-    elif anim == "hit":
-        pitch, flap = -24.0, 0.3
-    elif anim == "death":
-        unfold, cy = t, cy + 30.0 * t * t
-        fade = 1.0 - max(0.0, t - 0.7) / 0.3
-
-    if unfold > 0.0:
-        # The crane opens out into its square of paper, turning as it falls.
-        s = 14.0 + 14.0 * unfold
-        square = K.turn([(cx - s, cy), (cx, cy - s * 0.6), (cx + s, cy), (cx, cy + s * 0.6)], cx, cy, 40.0 * unfold)
-        f.poly(square, K.alpha(FACE, 1.0))
-        f.poly([square[0], square[1], (cx, cy)], PRINT, body=False)
-        f.poly([square[2], square[3], (cx, cy)], PRINT_SHADE, body=False)
-        for a, b in ((square[0], square[2]), (square[1], square[3])):
-            f.ink([a, b], 0.6, K.alpha(K.INK, 0.5))
-        return f.finish(width=1.2, fade=fade)
-
-    def at(points):
-        return K.turn(points, cx, cy, pitch)
-
-    # The far wing first (behind the body): a triangle up or down with the beat.
-    lift = -30.0 * flap
-    far = at([(cx - 9.0, cy - 2.0), (cx + 9.0, cy - 2.0), (cx - 8.0 + 6.0 * flap, cy - 6.0 + lift * 0.85)])
-    f.poly(far, PRINT_SHADE)
-    # The tail and the neck: long points up and back, up and forward.
-    tail = at([(cx - 6.0, cy + 2.0), (cx - 4.0, cy - 2.0), (cx - 32.0, cy - 16.0)])
-    f.poly(tail, FACE_SHADE)
-    neck = at([(cx + 6.0, cy + 2.0), (cx + 4.0, cy - 2.0), (cx + 30.0, cy - 20.0)])
-    f.poly(neck, FACE)
-    head = at([(cx + 30.0, cy - 20.0), (cx + 27.0, cy - 17.0), (cx + 38.0, cy - 13.0)])
-    f.poly(head, PRINT)
-    # The body: two faces that meet along the keel.
-    f.poly(at([(cx - 12.0, cy), (cx + 12.0, cy), (cx, cy + 11.0)]), FACE)
-    f.poly(at([(cx - 12.0, cy), (cx, cy + 11.0), (cx - 3.0, cy + 2.0)]), FACE_SHADE, body=False)
-    # The near wing, over the body, its printed side out when it is up.
-    near = at([(cx - 10.0, cy), (cx + 11.0, cy), (cx - 4.0 + 8.0 * flap, cy + 3.0 + lift)])
-    f.poly(near, PRINT if flap > 0 else WING_UNDER)
-    crease = at([(cx + 1.0, cy), (cx - 4.0 + 8.0 * flap, cy + 3.0 + lift)])
-    f.ink(crease, 0.7, K.alpha(K.INK, 0.6))
-    for edge in (at([(cx - 4.0, cy - 2.0), (cx - 32.0, cy - 16.0)]), at([(cx + 4.0, cy - 2.0), (cx + 30.0, cy - 20.0)]), at([(cx - 10.0, cy), (cx + 10.0, cy)])):
-        f.ink(edge, 0.6, K.alpha(K.INK, 0.45))
-    eye = at([(cx + 31.5, cy - 17.0)])[0]
-    f.dot(eye[0], eye[1], 0.9)
-    if anim == "notice":
-        f.ink([(cx + 40.0, cy - 30.0), (cx + 40.0, cy - 24.0)], 1.6, K.CYAN)
-        f.dot(cx + 40.0, cy - 21.0, 1.0, K.CYAN)
-    if anim == "attack_side":
-        for k in range(3):
-            y0 = cy - 8.0 + k * 6.0
-            f.glow_line([(cx - 28.0 - k * 3.0, y0 - 6.0), (cx - 14.0, y0)], 1.2, K.alpha(K.CYAN_LIGHT, 0.7))
-    return f.finish(width=1.3, fade=fade)
+ACTOR_METADATA['animation_bindings']['locomotion.turnaround'] = {'animation':'turnaround','events':[]}
+INK = '#664865'
+PINK = '#e880b8'
+PINK_LIGHT = '#f7c7df'
+PINK_DARK = '#ab508b'
+CYAN = '#81c6dc'
+CYAN_DARK = '#5595b5'
+PAPER = '#fff3ee'
+PAPER_SHADE = '#d9c7db'
+CREASE = '#a77b9c'
 
 
-def render(out_dir: str | Path, **opts) -> List[Path]:
-    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir, **opts)
+def project(p, yaw, elevation=18.):
+    """Project a 3D point, with x forward and z up."""
+    x,y,z=p
+    a,b=math.radians(yaw),math.radians(elevation)
+    u=x*math.cos(a)+y*math.sin(a)
+    depth=-x*math.sin(a)+y*math.cos(a)
+    return u,depth*math.sin(b)-z*math.cos(b)
 
 
-TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}
+def blend(a,b,t):
+    return tuple(x+(y-x)*t for x,y in zip(a,b))
+
+
+def face(c,pts,color,yaw,edge=INK,width=1.15):
+    c.poly([project(p,yaw) for p in pts],color,edge,width)
+
+
+def crease(c,a,b,yaw,color=CREASE,width=.85):
+    c.line([project(a,yaw),project(b,yaw)],color,width)
+
+
+def stripe(c,tri,color,yaw,t0,t1):
+    """Print a narrow band across the triangle, inside the paper edge."""
+    a,b,tip=tri
+    face(c,[blend(a,tip,t0),blend(b,tip,t0),blend(b,tip,t1),blend(a,tip,t1)],color,yaw,None)
+
+
+def wing_points(sign, angle):
+    # Wing hinges run along the fore-aft body axis. Every point rotates
+    # about that line together, so the wing does not stretch as it beats.
+    a=math.radians(angle)
+    def point(x,y,z):
+        return (x,sign*(5+y*math.cos(a)-z*math.sin(a)),
+                4+y*math.sin(a)+z*math.cos(a))
+    return [point(-22,0,0),point(21,0,0),point(-15,57,0),point(-3,12,2.8)]
+
+
+def wing(c,sign,at,pitch,yaw,flap):
+    name='near' if sign>0 else 'far'
+    flap=round(flap,6)
+    with c.part(name+'_wing',at=at,degrees=pitch,parent='body',key=('wing',sign,yaw,flap)):
+        back,front,tip,ridge=wing_points(sign,flap)
+        # An underside is cyan. A raised wing exposes the printed surface.
+        top=flap>0 if sign>0 else flap<0
+        col=PINK if top else CYAN
+        shade=PINK_DARK if top else CYAN_DARK
+        if sign<0:col=shade;shade=PINK_DARK if top else '#477f9c'
+        face(c,[back,front,tip],col,yaw)
+        face(c,[back,ridge,tip],shade,yaw,None)
+        face(c,[front,ridge,tip],PINK_LIGHT if top and sign>0 else col,yaw,None)
+        stripe(c,[front,ridge,tip],PAPER if top else '#b5e0e7',yaw,.42,.48)
+        crease(c,ridge,tip,yaw,INK,.9)
+        crease(c,back,front,yaw,INK,.8)
+
+
+def body(c,at,pitch,yaw,fold):
+    # Neck and tail pivot at the body. The reversed head fold stays visible.
+    # On death both extend toward the plane of the opening paper.
+    f=round(fold,6)
+    nose=(18,0,5); rump=(-18,0,4); keel=(0,0,-12)
+    near=(0,8,3);far=(0,-8,3); top=(0,0,12)
+    nt=blend((43,0,36),(55,0,6),f)
+    tt=blend((-46,0,29),(-55,0,6),f)
+    beak=blend((58,0,28),(61,0,4),f)
+    with c.part('tail',at=at,degrees=pitch,parent='body',key=('tail',yaw,f)):
+        face(c,[rump,(-7,3,8),tt],PAPER_SHADE,yaw)
+        face(c,[rump,(-7,-3,8),tt],PINK_DARK,yaw)
+        crease(c,(-12,0,6),tt,yaw)
+    with c.part('neck',at=at,degrees=pitch,parent='body',key=('neck',yaw,f)):
+        face(c,[nose,(8,-4,6),nt],PAPER_SHADE,yaw)
+        face(c,[nose,(8,4,6),nt],PAPER,yaw)
+        crease(c,(14,0,6),nt,yaw)
+        lower=blend(nt,beak,.22);lower=(lower[0]-3,0,lower[2]-4*(1-f))
+        face(c,[nt,lower,beak],PINK,yaw)
+        face(c,[nt,blend(nt,beak,.65),beak],PINK_DARK,yaw,None)
+    with c.part('body',at=at,degrees=pitch,key=('body',yaw)):
+        face(c,[rump,far,keel],PAPER_SHADE,yaw)
+        face(c,[far,nose,keel],PINK_DARK,yaw)
+        face(c,[rump,top,near],PINK_LIGHT,yaw)
+        face(c,[top,nose,near],PAPER,yaw)
+        face(c,[near,nose,keel],PAPER_SHADE,yaw)
+        face(c,[rump,near,keel],PINK,yaw)
+
+
+def pose(row,i,n):
+    t=frame_phase(i,n,row in LOOPS);a=math.tau*t
+    at=ROOT;pitch=0.;flap=36+39*math.sin(a);fold=0.;fade=1.
+    if row in ('idle','walk'):
+        at=add(ROOT,(0,3*math.sin(a-.6)));pitch=2+4*math.sin(a)
+        if row=='walk':pitch+=6;flap=25+56*math.sin(a)
+    elif row=='glide':flap=6+5*math.sin(a);pitch=3
+    elif row=='notice':
+        k=math.sin(math.pi*t);at=add(ROOT,(0,-6*k));pitch=-14*k;flap=15+57*k
+    elif row=='windup':pitch=39;flap=72+5*math.sin(a)
+    elif row=='attack_side':
+        k=math.sin(math.pi*t);pitch=39-33*t;flap=68-57*k;at=add(ROOT,(12*k,12*k))
+    elif row=='hit':pitch=-23;flap=18
+    elif row=='death':
+        fold=smoothstep(t);at=add(ROOT,(0,30*fold));pitch=40*fold;flap=45*(1-fold)
+        fade=max(0.,1-max(0.,t-.76)/.24)
+    return at,pitch,flap,fold,fade
+
+
+def scene(row,i,n,yaw=19.):
+    at,pitch,flap,fold,fade=pose(row,i,n)
+    c=PartScene(sys.modules[__name__],subpixel=True)
+    if row=='death' and fold>=.78:
+        # The opened sheet has the same printed faces and diagonal creases.
+        with c.part('paper',at=at,degrees=pitch,key='flat_sheet'):
+            q=[(-43,0,0),(0,-43,0),(43,0,0),(0,43,0)]
+            cols=(PINK,PAPER,CYAN,PINK_LIGHT)
+            for j,col in enumerate(cols):face(c,[(0,0,0),q[j],q[(j+1)%4]],col,35.)
+            crease(c,q[0],q[2],35.);crease(c,q[1],q[3],35.)
+        return c,fade
+    wing(c,-1,at,pitch,yaw,flap)
+    body(c,at,pitch,yaw,fold)
+    wing(c,1,at,pitch,yaw,flap)
+    if row=='notice':
+        with c.part('notice',at=add(at,(43,-45)),key='notice'):
+            c.poly([(-2,-8),(2,-8),(1,0),(-1,0)],CYAN,INK,.9);c.disk((0,5),1.7,CYAN,INK,.9)
+    return c,fade
+
+
+def render_frame(row,i,n):
+    if row=='turnaround':
+        yaw=90. if i==2 else 53. if i in (1,3) else 19.
+        c,_=scene('glide',0,8,yaw);im=c.finish()
+        if i<2:
+            out=Image.new('RGBA',FRAME_SIZE);rigdoc.composite_canvas(out,rigdoc.mirrored_canvas(im),(0,0));return out
+        return im
+    c,fade=scene(row,i,n);im=c.finish()
+    return rigdoc.faded_canvas(im,fade) if fade<1 else im
+
+
+_render_frame=render_frame
+
+
+def render(out_dir: str | Path, **opts):
+    out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True)
+    transform={}
+    out=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=render_frame,out_dir=out_dir,
+                    frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
+                    body_metrics_fn=lambda w,h:body_metrics_for_box((91,85,134,127),w,h),
+                    animation_key_map={name:name for name,_,_ in ROWS},parts=True,
+                    frame_transform_out=transform,tween_rows=TWEENS)
+    parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,out,transform,out_dir,
+                               tween_rows=TWEENS,require_parts=True)
+    return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())
+
+
+TARGETS={TARGET_NAME:{'render':render,'actor_metadata':ACTOR_METADATA}}
