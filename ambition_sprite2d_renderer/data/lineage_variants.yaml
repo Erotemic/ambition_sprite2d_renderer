@@ -1,5 +1,29 @@
 # Maintained render sources. References identify comparison art only.
 variants:
+  hydra.five_heads:
+    lineage: hydra
+    label: Five-headed swamp hydra
+    source:
+      kind: target
+      name: hydra
+    reference:
+      commit: 1cdf34b27f2c47fc80c665e57e166c6cc6535bc0
+  wyvern.folding_wings:
+    lineage: wyvern
+    label: Slate wyvern with folding wings
+    source:
+      kind: target
+      name: wyvern
+    reference:
+      commit: 1cdf34b27f2c47fc80c665e57e166c6cc6535bc0
+  sphinx.gold_collar:
+    lineage: sphinx
+    label: Gold-collared sphinx
+    source:
+      kind: target
+      name: sphinx
+    reference:
+      commit: 1cdf34b27f2c47fc80c665e57e166c6cc6535bc0
   black_swan.articulated:
     lineage: black_swan
     label: Articulated black swan
