@@ -12,8 +12,7 @@ four long legs with a chest that stands up at its front), and the scholar by
   - `giant_gnu2`      GNU2, the giant in armor (`gnu2_art`): the finale's
                       second giant, on the giant's rows and seams
   - `gnu_ton_rider`   the scholar alone: the boss
-  - `gnu_ton_boss`    the three together (the Hall's exhibit), and its
-                      `_full` / `_body` / `_hands` pages
+  - `gnu_ton_boss`    the fused sheet and animation record
 
 Rows of the giant's sheets (`ANIMATIONS`): rest, hand_slam, hand_sweep,
 head_down, hit, death, buck, stomp. The game reads the first six by index
@@ -24,6 +23,7 @@ from __future__ import annotations
 
 import functools
 import math
+import os
 import shutil
 from pathlib import Path
 from typing import List, Optional, Tuple
@@ -141,15 +141,8 @@ _ROWS_WITH_FISTS_ON = ("armed_rest", "armed_rest_b", "armed_hit", "armed_buck", 
     f"{blow}_{part}" for blow in ("hammer", "jab", "upper", "left_hammer", "left_hook", "left_upper", "armed_kick")
     for part in ("windup", "strike", "hold", "recover"))
 
-# Output files: the runtime consumes the split body/hands pair plus the
-# canonical SheetRecord RON. Runtime collision/hurtbox metadata is stored in
-# the RON's `body_metrics` block, so the old JSON manifest/parts sidecars are
-# no longer emitted for GNU-ton.
 OUTPUT_FILES = [
-    f"{TARGET_NAME}_spritesheet.png",  # alias for _full (back-compat)
-    f"{TARGET_NAME}_full_spritesheet.png",
-    f"{TARGET_NAME}_body_spritesheet.png",
-    f"{TARGET_NAME}_hands_spritesheet.png",
+    f"{TARGET_NAME}_spritesheet.png",
     f"{TARGET_NAME}_spritesheet.ron",
     f"{TARGET_NAME}_actor.ron",
     # ADR 0020 split: the giant MOUNT (scholar-less body + shared hands) and the
@@ -1312,17 +1305,10 @@ def _runtime_spritesheet_ron(
 
 # ── Sheet assembly ───────────────────────────────────────────────────────────
 
-# Layers PUBLISHED as the fused `gnu_ton_boss` sheet (unchanged).
-_LAYERS = ("full", "body", "hands")
-
-# ADR 0020 split layers. `giant_body` = the giant body WITHOUT the scholar
-# (`_draw_body_layer(draw_man=False)`), lockstep-packed with full/body/hands so
-# it shares the same per-frame placement (its alpha is a subset of `full`).
-# `scholar` = the scholar drawn ALONE + centered, packed on its OWN tight trim.
+# ADR 0020. The giant body and hands use the fused sheet frame positions.
+# The scholar uses his own frame positions.
 _GIANT_BODY_LAYER = "giant_body"
 _SCHOLAR_LAYER = "scholar"
-# All layers that lockstep-pack onto the shared `full` placement.
-_LOCKSTEP_LAYERS = ("full", "body", "hands", _GIANT_BODY_LAYER)
 
 
 def _pack_full_layer(frames, manifest_rows, policy, origins):
@@ -1438,18 +1424,8 @@ def _pack_scholar(rendered_scholar: dict, manifest_rows: list[dict], policy):
     return result.pages[0], rows_meta, len(result.pages)
 
 
-def build_spritesheet(outdir: Path) -> List[Path]:
-    """Render all animation frames and emit runtime sheets + RON metadata.
-
-    Emits:
-      - `<target>_full_spritesheet.png`   (every layer composited)
-      - `<target>_body_spritesheet.png`   (everything except hands / VFX)
-      - `<target>_hands_spritesheet.png`  (hands + attack VFX only)
-      - `<target>_spritesheet.png`        (back-compat alias of the full sheet)
-      - `<target>_spritesheet.ron`        (runtime frame + body_metrics data)
-      - `<target>_actor.ron`              (actor catalog sidecar)
-      - `<target>_hitboxes_debug.png`     (review-only overlay, generated only)
-    """
+def build_spritesheet(outdir: Path, *, reference: bool = False) -> List[Path]:
+    """Render the fused sheet and the sheets of its separate actors."""
     max_frames = max(frames for _, frames, _ in ANIMATIONS)
     rows = len(ANIMATIONS)
     # The giant drawn from its parts publishes no page, so its layer is not
@@ -1458,20 +1434,18 @@ def build_spritesheet(outdir: Path) -> List[Path]:
         _record_giant_flipbook(GIANT_TARGET_NAME, _giant.render_giant)
         if _publishes_part_first(GIANT_TARGET_NAME) else None
     )
-    lockstep = _LOCKSTEP_LAYERS if giant_flipbook is None else tuple(
-        layer for layer in _LOCKSTEP_LAYERS if layer != _GIANT_BODY_LAYER)
+    lockstep = ["full", "hands"]
+    if giant_flipbook is None:
+        lockstep.append(_GIANT_BODY_LAYER)
+    if reference:
+        lockstep.append("body")
 
-    # Pass 1: render every frame of every layer into memory + collect the
-    # design-space anchors (gameplay hitboxes) on the full pass. We render the
-    # fused layers (full/body/hands) PLUS the scholar-less `giant_body` (ADR 0020
-    # MOUNT) lockstep, and the centered standalone `scholar` (RIDER) separately.
     rendered: dict = {layer: {} for layer in lockstep}
     rendered_scholar: dict = {}
     manifest = {
         "target": TARGET_NAME,
         "frame_size": [FRAME_W, FRAME_H],
         "rows": [],
-        "layers": list(_LAYERS),
     }
     parts: dict = {}
     # Each frame is kept cut to the full layer's content (every other layer is
@@ -1505,28 +1479,22 @@ def build_spritesheet(outdir: Path) -> List[Path]:
             )
         rider_rows.append({"name": name, "row": row_idx, "frames": frame_count, "duration_ms": duration_ms})
 
-    # The runtime uses the same placement for each layer.
     policy = policy_for(TARGET_NAME)
     full_frames = rendered.pop("full")
     del whole
     full_page, placements, rows_meta = _pack_full_layer(full_frames, manifest["rows"], policy, origins)
     page_size = full_page.size
-    full_path = outdir / f"{TARGET_NAME}_full_spritesheet.png"
+    full_path = outdir / f"{TARGET_NAME}_spritesheet.png"
     full_page.save(full_path, "PNG")
     full_page.close()
 
     outputs = [full_path]
-    for layer in ("body", "hands"):
-        path = outdir / f"{TARGET_NAME}_{layer}_spritesheet.png"
-        _write_layer_page(path, page_size, rendered.pop(layer), placements, origins)
-        outputs.append(path)
-
-    # Back-compat alias: keep `<target>_spritesheet.png` pointing at the full
-    # sheet (catalog id `gnu_ton`); it shares the body/hands packed layout so the
-    # one published record drives all three textures.
-    alias_path = outdir / f"{TARGET_NAME}_spritesheet.png"
-    shutil.copyfile(full_path, alias_path)
-    outputs.append(alias_path)
+    if reference:
+        review = outdir / "review"
+        review.mkdir(exist_ok=True)
+        body_path = review / f"{TARGET_NAME}_body_spritesheet.png"
+        _write_layer_page(body_path, page_size, rendered.pop("body"), placements, origins)
+        outputs.append(body_path)
 
     parts_doc = {
         "target": TARGET_NAME,
@@ -1541,7 +1509,7 @@ def build_spritesheet(outdir: Path) -> List[Path]:
 
     ron_path = outdir / f"{TARGET_NAME}_spritesheet.ron"
     ron_path.write_text(
-        _runtime_spritesheet_ron(rows_meta, parts_doc, [alias_path.name]), encoding="utf8"
+        _runtime_spritesheet_ron(rows_meta, parts_doc, [full_path.name]), encoding="utf8"
     )
     outputs.append(ron_path)
 
@@ -1549,12 +1517,8 @@ def build_spritesheet(outdir: Path) -> List[Path]:
     outputs.append(actor_path)
 
     # ── ADR 0020 MOUNT: giant_gnu (scholar-less body + shared hands) ──────────
-    # The giant_body layer lockstep-packed with the fused sheet, so it reuses
-    # the SAME rows_meta (identical placement) and the same runtime body_metrics
-    # (same giant). giant_gnu_body = the scholar-less body page; giant_gnu_hands
-    # = the (identical) hands page; the alias composites the two (hands z-front).
     giant_hands_path = outdir / f"{GIANT_TARGET_NAME}_hands_spritesheet.png"
-    shutil.copyfile(outdir / f"{TARGET_NAME}_hands_spritesheet.png", giant_hands_path)
+    _write_layer_page(giant_hands_path, page_size, rendered.pop("hands"), placements, origins)
     outputs.append(giant_hands_path)
     giant_page_path = outdir / f"{GIANT_TARGET_NAME}_spritesheet.png"
     if giant_flipbook is not None:
@@ -1920,12 +1884,14 @@ def build_preview_labeled(outdir: Path) -> Path:
 
 def render_outputs(outdir: Path, quick: bool = False) -> List[Path]:
     """Render all outputs into outdir. Returns list of generated paths."""
+    from ambition_sprite2d_renderer.authoring.sheet_build import PAINT_REFERENCE_ENV
+
     outdir.mkdir(parents=True, exist_ok=True)
     print(f"[{TARGET_NAME}] rendering to {outdir}/")
 
     paths = []
-    print("  spritesheets (full / body / hands)...")
-    paths.extend(build_spritesheet(outdir))
+    print("  spritesheets...")
+    paths.extend(build_spritesheet(outdir, reference=bool(os.environ.get(PAINT_REFERENCE_ENV))))
 
     review_dir = outdir / "review"
     review_dir.mkdir(exist_ok=True)
