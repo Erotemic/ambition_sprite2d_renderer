@@ -1910,6 +1910,74 @@ lineages:
         label: "Shared paint and gait"
         revision_of: "cf9edfacf3544de9ed5757b01950ab7b39f5f67a"
         review: "The shared paint and gait code keeps every pixel of the first idle frame."
+  one_armed_bandit:
+    character_id: one_armed_bandit
+    ids: [one_armed_bandit]
+    current_products: [sprites/one_armed_bandit_spritesheet.ron]
+    paths: ['characters/one_armed_bandit\.py']
+    summary: "The walnut saloon cabinet and its boot linkage."
+    eras:
+      - commit: "04a697b6d2b0e2677f8d56058050521cd58a2b44"
+        id: one_armed_bandit
+        pick: "frame:idle@one_armed_bandit"
+        label: "Three-reel saloon cabinet"
+        review: "A tan hat and red bandana sit on a narrow walnut cabinet. One brass pull lever ends in a red knob. Two spurred boots stand under the cabinet."
+      - commit: "db205001c752bdc419c6b56510038b379672b7a3"
+        id: one_armed_bandit
+        pick: "frame:idle@one_armed_bandit"
+        label: "Linkage ends at the boot cuff"
+        revision_of: "04a697b6d2b0e2677f8d56058050521cd58a2b44"
+        review: "The lower link meets the top of the boot. The same hat, cabinet, and red-tipped lever remain."
+  multi_armed_bandit:
+    character_id: multi_armed_bandit
+    ids: [multi_armed_bandit]
+    split_from: [one_armed_bandit]
+    current_products: [sprites/multi_armed_bandit_spritesheet.ron]
+    paths: ['characters/(one_armed_bandit|multi_armed_bandit)\.py']
+    summary: "A four-reel cabinet uses the smaller Bandit's paint tools and fittings."
+    eras:
+      - commit: "0d316c6d0fe725541a19e8d6f526fc602472dd55"
+        id: multi_armed_bandit
+        pick: "frame:idle@multi_armed_bandit"
+        label: "Four-reel heavyweight"
+        review: "A dark hat sits on a broad wood and red metal cabinet. Four muscular arms project from brass collars over short leather boots."
+      - commit: "db205001c752bdc419c6b56510038b379672b7a3"
+        id: multi_armed_bandit
+        pick: "frame:idle@multi_armed_bandit"
+        label: "Shared boot linkage"
+        revision_of: "0d316c6d0fe725541a19e8d6f526fc602472dd55"
+        review: "The legs use the same cuff attachment rule as the smaller Bandit. The four arms, broad cabinet, and dark hat keep their shape."
+  barrow_king:
+    character_id: barrow_king
+    ids: [barrow_king]
+    current_products: [sprites/barrow_king_spritesheet.ron]
+    paths: ['characters/(barrow_king|_lamp_art)\.py']
+    summary: "The lamp-bearing king from the melee study to the boss fight."
+    eras:
+      - commit: "7e906e1dab022229cc62f898751c8af76fc8eccd"
+        id: barrow_king
+        pick: "frame:idle@barrow_king"
+        label: "Lamp-bearing Barrow King"
+        note: "The generator credits the maintainer's concept sheet."
+        review: "A gold crown and pale fur mantle frame a skull with turquoise eyes. A torn burgundy cloak hangs behind the armor. The king carries a pleated floor lamp."
+      - commit: "f73e3166deae6fd0372967ed9039f5948f580491"
+        id: barrow_king
+        pick: "frame:idle@barrow_king"
+        label: "Boss fight and dimmable lamp"
+        revision_of: "7e906e1dab022229cc62f898751c8af76fc8eccd"
+        review: "A taller frame gives the attacks room. The shade and glow respond to the lamp's light level. The skeletal face, crown, and cloak keep the same design."
+      - commit: "1ab5801c53e78596070f713286067ef1a1ea8100"
+        id: barrow_king
+        pick: "frame:idle@barrow_king"
+        label: "Boss fight on the parallel revision"
+        revision_of: "7e906e1dab022229cc62f898751c8af76fc8eccd"
+        review: "The idle, two walk frames, and two slash frames match the boss fight revision."
+      - commit: "6a6ce51a9c25b6b84a101eca415582b6fbe74dd9"
+        id: barrow_king
+        pick: "frame:idle@barrow_king"
+        label: "Shared pleated shade"
+        revision_of: "7e906e1dab022229cc62f898751c8af76fc8eccd"
+        review: "The king and the ordinary lamps share the shade painter. The same five sampled frames keep their pixels."
   pirate_lookout:
     character_id: npc_pirate_lookout
     ids: [pirate_lookout]
