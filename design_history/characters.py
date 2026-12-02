@@ -31,6 +31,9 @@ _FIELD = {
     "form_of": re.compile(r'^\s*form_of:\s*Some\("([^"]+)"\)'),
     "derived_from": re.compile(r'^\s*derived_from:\s*Some\("([^"]+)"\)'),
 }
+_GENERATION = re.compile(
+    r'^\s*generation:\s*Some\(\(\s*lineage:\s*"([^"]+)",\s*era:\s*"([^"]+)"\s*\)\)'
+)
 _VERSIONED = re.compile(r"^(?P<base>.+?)_v(?P<n>\d+)$")
 
 
@@ -113,6 +116,7 @@ class CatalogRow:
     derived_from: str | None = None
     kind: str = "character"  # character | boss
     display_name: str | None = None
+    generation: tuple[str, str] | None = None
 
 
 def catalog_rows(repo: Path) -> dict[str, CatalogRow]:
@@ -149,6 +153,8 @@ def catalog_rows(repo: Path) -> dict[str, CatalogRow]:
                 hit = regex.match(code)
                 if hit:
                     setattr(row, field, hit.group(1))
+            if generation := _GENERATION.match(code):
+                row.generation = generation.group(1), generation.group(2)
     keys = repo / "game" / "ambition_content" / "assets" / "data" / "boss_art_keys.ron"
     if keys.is_file():
         rel = keys.relative_to(repo).as_posix()
