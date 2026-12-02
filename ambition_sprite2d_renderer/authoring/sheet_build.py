@@ -363,13 +363,23 @@ def _translate_attack_hitboxes(attack_hitboxes: Any, dx: float, dy: float) -> An
     return deepcopy(_shift_xy_payload(attack_hitboxes, dx, dy))
 
 
+def _check_frame_crop(target: str, crop: Tuple[int, int, int, int], size: Tuple[int, int]) -> None:
+    left, top, right, bottom = crop
+    if not (0 <= left < right <= size[0] and 0 <= top < bottom <= size[1]):
+        raise ValueError(f"{target}: crop {crop} is outside the padded frame {size}")
+
+
 @profile
 def _render_canonical_only(source: FrameSource, out_dir: Path) -> dict[str, Path]:
     target = source.target
+    frame_crop = getattr(source, "frame_crop", None)
     image = _paint_canonical_frame(
         target, source.rows, source.render_fn, getattr(source, "frame_padding", None),
-        int(source.crop_margin) if source.auto_crop else None,
+        int(source.crop_margin) if source.auto_crop and frame_crop is None else None,
     )
+    if frame_crop is not None:
+        _check_frame_crop(target, frame_crop, image.size)
+        image = image.crop(frame_crop)
     out_dir.mkdir(parents=True, exist_ok=True)
     canonical = out_dir / f"{target}_canonical.png"
     transparent = out_dir / f"{target}_canonical_transparent.png"
@@ -854,6 +864,7 @@ def build_sheet(
     tween_rows: TweenRows | None = None,
     geometry_tracks: Sequence[str] = (),
     pose_tracks: Sequence[str] = (),
+    frame_crop: Optional[Tuple[int, int, int, int]] = None,
 ):
     """Build one module target's sheet from a frame callable + rows.
 
@@ -874,6 +885,8 @@ def build_sheet(
     ``geometry_tracks`` keeps the points and bounds of named parts when
     recording joins their artwork to meet the draw budget.
     ``pose_tracks`` lets a named track tween when its raster changes.
+    ``frame_crop`` sets the publication rectangle in padded frame pixels.
+    It takes precedence over auto-crop and must contain all painted pixels.
     ``sits_on_ground``: the sheet's sit rows rest the body on the ground (a dog
     on its haunches), so the game lets it sit wherever it stands; a sheet that
     does not say so has a seated pose, which the game does not take on a bare
@@ -944,6 +957,7 @@ def build_sheet(
     source.render_clip = render_clip
     source.tween_rows = tween_rows
     source.sits_on_ground = bool(sits_on_ground)
+    source.frame_crop = frame_crop
     return render_sheet(source, out_dir, frame_transform_out=frame_transform_out)
 
 
@@ -1071,6 +1085,7 @@ def render_sheet(
     frame_meta_fn = source.frame_meta_fn
     auto_crop = source.auto_crop
     crop_margin = source.crop_margin
+    frame_crop = getattr(source, "frame_crop", None)
     actor_metadata = source.actor_metadata()
     body_metrics_fn = source.body_metrics_fn
     sheet_tuning = source.sheet_tuning
@@ -1093,6 +1108,8 @@ def render_sheet(
         )
 
     fw, fh = frame_size
+    if frame_crop is not None:
+        _check_frame_crop(target, frame_crop, (fw + pad_left + pad_right, fh + pad_top + pad_bottom))
 
     # Packing / trim policy is data-driven (registry/pack_groups.py), keyed by
     # the target. A caller may still force `trim` explicitly (e.g. a rigged doc
@@ -1246,8 +1263,9 @@ def render_sheet(
     # canonical also gets the same crop so still poses and animated
     # frames are visually consistent.
     crop_started = time.perf_counter()
-    progress(f"phase crop: begin | enabled={auto_crop}")
-    if auto_crop:
+    progress(f"phase crop: begin | enabled={auto_crop or frame_crop is not None}")
+    crop = frame_crop
+    if crop is None and auto_crop:
         union_bbox: Optional[List[int]] = None
         from itertools import chain
         for frame in chain((f for _, _, _, data in rendered_rows for f, _ in data), (canonical_raw,)):
@@ -1263,53 +1281,55 @@ def render_sheet(
                 union_bbox[3] = max(union_bbox[3], bbox[3])
 
         if union_bbox is not None:
-            crop_x = max(0, union_bbox[0] - crop_margin)
-            crop_y = max(0, union_bbox[1] - crop_margin)
-            crop_x1 = min(fw, union_bbox[2] + crop_margin)
-            crop_y1 = min(fh, union_bbox[3] + crop_margin)
-            new_fw = crop_x1 - crop_x
-            new_fh = crop_y1 - crop_y
-
-            cropped_rows: List[
-                Tuple[str, int, int, List[Tuple[Image.Image, dict]]]
-            ] = []
-            for anim, nframes, duration_ms, frames_data in rendered_rows:
-                new_data: List[Tuple[Image.Image, dict]] = []
-                for frame, meta in frames_data:
-                    # The union alpha box contains every measured frame, so
-                    # uniform cropping only translates its bounds.
-                    cropped = (frame.translated(-crop_x, -crop_y) if isinstance(frame, _FrameBounds)
-                               else frame.crop((crop_x, crop_y, crop_x1, crop_y1)))
-                    # Translate any positional anchors in `meta.anchors`
-                    # by the crop offset so the metadata coordinates
-                    # match the cropped frame. Non-anchor fields
-                    # (`forward` unit vector, `blade_angle_deg`, …)
-                    # pass through unchanged.
-                    if meta and "anchors" in meta and isinstance(meta["anchors"], dict):
-                        new_anchors = {}
-                        for name, pos in meta["anchors"].items():
-                            if isinstance(pos, dict) and "x" in pos and "y" in pos:
-                                new_anchors[name] = {
-                                    "x": round(pos["x"] - crop_x, 2),
-                                    "y": round(pos["y"] - crop_y, 2),
-                                }
-                            else:
-                                new_anchors[name] = pos
-                        meta = {**meta, "anchors": new_anchors}
-                    new_data.append((cropped, meta))
-                cropped_rows.append((anim, nframes, duration_ms, new_data))
-            rendered_rows = cropped_rows
-            canonical_raw = canonical_raw.crop((crop_x, crop_y, crop_x1, crop_y1))
-            # ⛔ the authored attack volumes move with the crop, exactly as the
-            # anchors just did. They are translated for the frame PADDING above
-            # and were never translated for this — which is only invisible while
-            # a sheet's art happens to fill its frame and the crop takes nothing.
-            attack_hitboxes = _translate_attack_hitboxes(
-                attack_hitboxes, -crop_x, -crop_y
+            crop = (
+                max(0, union_bbox[0] - crop_margin), max(0, union_bbox[1] - crop_margin),
+                min(fw, union_bbox[2] + crop_margin), min(fh, union_bbox[3] + crop_margin),
             )
-            # The authored bodies move with it too (`_cropped_body_metrics`).
-            hurtbox_parts = _crop_rects(hurtbox_parts, crop_x, crop_y)
-            fw, fh = new_fw, new_fh
+
+    if crop is not None:
+        crop_x, crop_y, crop_x1, crop_y1 = crop
+        cropped_rows: List[
+            Tuple[str, int, int, List[Tuple[Image.Image, dict]]]
+        ] = []
+        for anim, nframes, duration_ms, frames_data in rendered_rows:
+            new_data: List[Tuple[Image.Image, dict]] = []
+            for index, (frame, meta) in enumerate(frames_data):
+                measured = isinstance(frame, _FrameBounds)
+                if frame_crop is not None:
+                    box = frame.alpha if measured else frame.getchannel("A").getbbox()
+                    if box and (box[0] < crop_x or box[1] < crop_y or box[2] > crop_x1 or box[3] > crop_y1):
+                        raise ValueError(f"{target}: crop {crop} cuts paint in {anim}[{index}] at {box}")
+                cropped = frame.translated(-crop_x, -crop_y) if measured else frame.crop(crop)
+                # Translate any positional anchors in `meta.anchors`
+                # by the crop offset so the metadata coordinates
+                # match the cropped frame. Non-anchor fields
+                # (`forward` unit vector, `blade_angle_deg`, …)
+                # pass through unchanged.
+                if meta and "anchors" in meta and isinstance(meta["anchors"], dict):
+                    new_anchors = {}
+                    for name, pos in meta["anchors"].items():
+                        if isinstance(pos, dict) and "x" in pos and "y" in pos:
+                            new_anchors[name] = {
+                                "x": round(pos["x"] - crop_x, 2),
+                                "y": round(pos["y"] - crop_y, 2),
+                            }
+                        else:
+                            new_anchors[name] = pos
+                    meta = {**meta, "anchors": new_anchors}
+                new_data.append((cropped, meta))
+            cropped_rows.append((anim, nframes, duration_ms, new_data))
+        rendered_rows = cropped_rows
+        canonical_raw = canonical_raw.crop(crop)
+        # ⛔ the authored attack volumes move with the crop, exactly as the
+        # anchors just did. They are translated for the frame PADDING above
+        # and were never translated for this — which is only invisible while
+        # a sheet's art happens to fill its frame and the crop takes nothing.
+        attack_hitboxes = _translate_attack_hitboxes(
+            attack_hitboxes, -crop_x, -crop_y
+        )
+        # The authored bodies move with it too (`_cropped_body_metrics`).
+        hurtbox_parts = _crop_rects(hurtbox_parts, crop_x, crop_y)
+        fw, fh = crop_x1 - crop_x, crop_y1 - crop_y
     progress(f"phase crop: done in {time.perf_counter() - crop_started:.2f}s | frame={fw}x{fh}")
     if frame_transform_out is not None:
         frame_transform_out.update({"dx": pad_left - crop_x, "dy": pad_top - crop_y})
