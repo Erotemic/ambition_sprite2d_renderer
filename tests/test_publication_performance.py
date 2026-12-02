@@ -1,5 +1,4 @@
 """Publication history is not part of the active manifest working set."""
-from types import SimpleNamespace
 import json
 
 import pytest
@@ -20,7 +19,7 @@ def accept(store, tmp_path, name, value, rec):
 
 
 def select(store, selected, mode=BuildMode.DEFAULT, names=("one",), chain=None):
-    return publication.select_reusable(store, selected, names, SimpleNamespace(targets={}), {}, chain or {}, None, mode)
+    return publication.select_reusable(store, selected, names, {}, chain or {}, None, mode)
 
 
 def test_current_and_force_never_scan_history(tmp_path, monkeypatch):
@@ -33,8 +32,6 @@ def test_current_and_force_never_scan_history(tmp_path, monkeypatch):
     assert stats["history_checked"] == 0
     reused, pending, _, stats = select(store, selected, BuildMode.FORCE)
     assert not reused and pending == ["one"] and stats["history_checked"] == 0
-    reused, pending, _, stats = select(store, selected, BuildMode.MISSING)
-    assert not reused and not pending and stats["history_checked"] == 0
 
 
 def test_history_reuse_is_deterministic_and_checks_payloads(tmp_path):

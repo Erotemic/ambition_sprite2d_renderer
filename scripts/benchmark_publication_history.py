@@ -17,7 +17,6 @@ import subprocess
 import sys
 import tempfile
 import time
-from types import SimpleNamespace
 
 
 def prepare(root, count, inputs):
@@ -69,7 +68,7 @@ def measure(root, case, legacy):
         key, checked = legacy_select(store, selected, case == "force", chain)
     else:
         reused, _, _, stats = publication.select_reusable(
-            store, selected, [name], SimpleNamespace(targets={}), {}, chain, None,
+            store, selected, [name], {}, chain, None,
             BuildMode.FORCE if case == "force" else BuildMode.DEFAULT)
         key, checked = reused.get("target:" + name), stats["history_checked"]
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
