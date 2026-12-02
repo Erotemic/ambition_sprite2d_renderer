@@ -190,6 +190,13 @@ to scale ink opacity and `shade_rgb` to scale opaque RGB.
 Use `scale_alpha_down` for art that rounds alpha down. Both methods
 clamp the opacity factor to zero through one.
 
+Use `authoring.overlay_paint.OverlayPainter` for supersampled effect
+shapes on an existing image. Give the painter the raster scale. It rounds
+coordinates and widths to raster pixels and uses Pillow's native line
+endpoints. Each shape, including its fill and outline, composites as one
+layer. Generic action, generic world, and George Booul effects share
+these operations. Use `scale_alpha` to fade their ink.
+
 Put art that multiple forms share in their family module. For profiles
 that share the western fittings, use `_western_mechanics.paint_part`
 to reflect local paint. The Train Robber forms use `_train_robber_parts`

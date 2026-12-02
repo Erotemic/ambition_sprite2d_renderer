@@ -34,11 +34,13 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from typing import Dict, List, Sequence, Tuple
+from typing import Dict, List, Tuple
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, clamp, smoothstep
+from ...authoring.common_draw import scale_alpha as _mul_alpha
+from ...authoring.overlay_paint import OverlayPainter
+from ...authoring.rig import clamp, ease_out_cubic as _ease_out, lerp as _lerp, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...core.draw import overlay_draw
 from ...yaml_io import safe_dump
@@ -61,6 +63,11 @@ SHEET_FILES = [
 
 FRAME_SIZE = (128, 128)
 SUPER = 4
+_overlay = OverlayPainter(SUPER)
+_polygon = _overlay.polygon
+_ellipse = _overlay.ellipse
+_line = _overlay.line
+_arc = _overlay.arc
 W, H = FRAME_SIZE[0] * SUPER, FRAME_SIZE[1] * SUPER
 
 # Rows deliberately keep short gameplay punctuation compact.  Up-B windup is
@@ -419,43 +426,6 @@ EFFECT_SPECS: Dict[str, dict] = {
 
 def _s(v: float) -> int:
     return int(round(v * SUPER))
-
-
-def _mul_alpha(c: RGBA, a: float) -> RGBA:
-    a = max(0.0, min(1.0, a))
-    return c[0], c[1], c[2], int(round(c[3] * a))
-
-
-def _ease_out(t: float) -> float:
-    t = clamp(t)
-    return 1.0 - (1.0 - t) ** 3
-
-
-def _ellipse(img: Image.Image, box: Sequence[float], *, fill: RGBA | None = None, outline: RGBA | None = None, width: float = 1.0) -> None:
-    layer, draw = overlay_draw(img)
-    draw.ellipse(tuple(_s(v) for v in box), fill=fill, outline=outline, width=max(1, _s(width)))
-    img.alpha_composite(layer)
-
-
-def _line(img: Image.Image, points: Sequence[Point], *, fill: RGBA, width: float = 1.0) -> None:
-    layer, draw = overlay_draw(img)
-    draw.line([(_s(x), _s(y)) for x, y in points], fill=fill, width=max(1, _s(width)), joint="curve")
-    img.alpha_composite(layer)
-
-
-def _polygon(img: Image.Image, points: Sequence[Point], *, fill: RGBA | None = None, outline: RGBA | None = None, width: float = 1.0) -> None:
-    layer, draw = overlay_draw(img)
-    pts = [(_s(x), _s(y)) for x, y in points]
-    draw.polygon(pts, fill=fill)
-    if outline and len(pts) > 1:
-        draw.line(pts + [pts[0]], fill=outline, width=max(1, _s(width)), joint="curve")
-    img.alpha_composite(layer)
-
-
-def _arc(img: Image.Image, box: Sequence[float], start: float, end: float, *, fill: RGBA, width: float = 1.0) -> None:
-    layer, draw = overlay_draw(img)
-    draw.arc(tuple(_s(v) for v in box), start=start, end=end, fill=fill, width=max(1, _s(width)))
-    img.alpha_composite(layer)
 
 
 def _digit_zero(img: Image.Image, cx: float, cy: float, r: float, color: RGBA, alpha: float = 1.0, width: float = 3.0) -> None:
