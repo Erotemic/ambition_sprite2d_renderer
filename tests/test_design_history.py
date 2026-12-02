@@ -340,6 +340,29 @@ def test_trailer_spellings_name_one_model_each():
     assert attribution.attribute(_commit(store, "agent", "x"), ledger).models == ("Claude Opus 5",)
 
 
+def test_client_trailers_keep_the_declared_model_and_configuration():
+    from design_history import models
+
+    attribution, store = _modules()
+    manticore = _commit(store, "joncrall", "Add articulated manticore",
+                        "Co-authored-by: ChatGPT (GPT-6.2) <noreply@openai.com>")
+    timeline = models.measure([manticore], {})
+    got = attribution.attribute(manticore, {}, timeline)
+    assert (got.basis, got.models, got.note) == ("declared", ("GPT-6.2",), "")
+    assert timeline.resolve("GPT", manticore.date) == ("GPT-6.2", True)
+
+    body = "\n".join([
+        "Co-authored-by: ChatGPT (GPT-6.2 Sol) <noreply@openai.com>",
+        "Co-authored-by: Codex (gpt-6.2-sol) <noreply@openai.com>",
+        "Co-authored-by: ChatGPT (GPT-6.1-Sol high) <chatgpt@openai.com>",
+        "Co-authored-by: OpenAI Codex (GPT-6; exact variant undetermined) <codex@openai.com>",
+    ])
+    got = attribution.attribute(_commit(store, "agent", "x", body), {}, timeline)
+    assert got.basis == "declared"
+    assert got.models == ("GPT-6.2 Sol", "GPT-6.1 Sol high", "GPT-6; exact variant undetermined")
+    assert got.note == ""
+
+
 # ---- generator authorship across the two imports ---------------------------------------
 
 
