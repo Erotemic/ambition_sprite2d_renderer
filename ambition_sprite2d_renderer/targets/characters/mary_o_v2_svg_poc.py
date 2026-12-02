@@ -25,6 +25,7 @@ from PIL import Image
 
 from ...authoring.rigdoc import RigDocument
 from ...authoring.sheet_build import build_sheet
+from ..super_mary_o_common import mix_outfit_palette
 from . import mary_o_v2 as procedural
 from ._mary_o_v2_model import (
     FIRE_FORM,
@@ -42,7 +43,6 @@ from ._mary_o_v2_model import (
     FormSpec,
     Pose,
     _form_with_palette,
-    _mix_outfit_palette,
     _transition_form,
     form_collision_box,
 )
@@ -178,13 +178,13 @@ def _draw_poc_form(
         return _rig_pose(docs, active, Pose())
 
     if animation == "transform":
-        fire_flash_1 = _mix_outfit_palette(MARY_NORMAL, MARY_FIRE_FLASH, 0.45)
-        fire_flash_2 = _mix_outfit_palette(MARY_NORMAL, MARY_FIRE_FLASH, 0.88)
-        fire_flash_3 = _mix_outfit_palette(MARY_FIRE_FLASH, MARY_FIRE_BLAST, 0.42)
-        fire_flash_4 = _mix_outfit_palette(MARY_FIRE_FLASH, MARY_FIRE_BLAST, 0.82)
-        fire_reveal_1 = _mix_outfit_palette(MARY_FIRE_BLAST, MARY_FIRE, 0.18)
-        fire_reveal_2 = _mix_outfit_palette(MARY_FIRE_BLAST, MARY_FIRE, 0.42)
-        fire_reveal_3 = _mix_outfit_palette(MARY_FIRE_BLAST, MARY_FIRE, 0.72)
+        fire_flash_1 = mix_outfit_palette(MARY_NORMAL, MARY_FIRE_FLASH, 0.45)
+        fire_flash_2 = mix_outfit_palette(MARY_NORMAL, MARY_FIRE_FLASH, 0.88)
+        fire_flash_3 = mix_outfit_palette(MARY_FIRE_FLASH, MARY_FIRE_BLAST, 0.42)
+        fire_flash_4 = mix_outfit_palette(MARY_FIRE_FLASH, MARY_FIRE_BLAST, 0.82)
+        fire_reveal_1 = mix_outfit_palette(MARY_FIRE_BLAST, MARY_FIRE, 0.18)
+        fire_reveal_2 = mix_outfit_palette(MARY_FIRE_BLAST, MARY_FIRE, 0.42)
+        fire_reveal_3 = mix_outfit_palette(MARY_FIRE_BLAST, MARY_FIRE, 0.72)
         seq = [
             (_transition_form(TALL_FORM, MARY_NORMAL, stage=1.00), Pose(), 0.00, 0, False),
             (_transition_form(TALL_FORM, MARY_NORMAL, stage=1.00), Pose(bob=-0.35, arm_front_angle=118, arm_back_angle=42, leg_front_angle=8, leg_back_angle=-8), 0.00, 1, False),
@@ -208,15 +208,15 @@ def _draw_poc_form(
 
     if animation == "shrink":
         if host_form.power == "tall":
-            fire_dull_1 = _mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.22)
-            fire_dull_2 = _mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.46)
-            fire_dull_3 = _mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.72)
+            fire_dull_1 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.22)
+            fire_dull_2 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.46)
+            fire_dull_3 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.72)
             seq = [
                 (FIRE_FORM, Pose(mode="fireball", bob=0.1, arm_front_angle=35, arm_back_angle=-18, leg_front_angle=-12, leg_back_angle=22), 0.95, 2),
                 (_transition_form(FIRE_FORM, fire_dull_1, stage=1.82, power="fire"), Pose(bob=0.35, body_lean=-0.1, arm_front_angle=24, arm_back_angle=-36, leg_front_angle=-8, leg_back_angle=18), 0.70, 1),
                 (_transition_form(FIRE_FORM, fire_dull_2, stage=1.56, power="fire"), Pose(bob=0.7, body_lean=-0.18, arm_front_angle=10, arm_back_angle=-58, leg_front_angle=5, leg_back_angle=10), 0.35, 1),
                 (_transition_form(FIRE_FORM, fire_dull_3, stage=1.28, power="tall"), Pose(bob=1.0, body_lean=-0.08, arm_front_angle=88, arm_back_angle=-80, leg_front_angle=14, leg_back_angle=4), 0.08, 0),
-                (_transition_form(TALL_FORM, _mix_outfit_palette(MARY_NORMAL, MARY_FIRE, 0.18), stage=1.06), Pose(bob=0.75, body_lean=0.02, arm_front_angle=118, arm_back_angle=-48, leg_front_angle=10, leg_back_angle=-2), 0.0, 0),
+                (_transition_form(TALL_FORM, mix_outfit_palette(MARY_NORMAL, MARY_FIRE, 0.18), stage=1.06), Pose(bob=0.75, body_lean=0.02, arm_front_angle=118, arm_back_angle=-48, leg_front_angle=10, leg_back_angle=-2), 0.0, 0),
                 (TALL_FORM, Pose(bob=0.3, arm_front_angle=52, arm_back_angle=-12), 0.0, 0),
             ]
             active, pose, sleeve, stars = seq[frame_idx % len(seq)]
@@ -224,16 +224,16 @@ def _draw_poc_form(
         seq = [
             (TALL_FORM, Pose(bob=0.2, body_lean=-0.06, arm_front_angle=24, arm_back_angle=-18, leg_front_angle=-10, leg_back_angle=18), 1),
             (SHORT_FORM, Pose(bob=0.55, body_lean=-0.02, arm_front_angle=40, arm_back_angle=-18, leg_front_angle=-4, leg_back_angle=10), 0),
-            (_form_with_palette(TALL_FORM, _mix_outfit_palette(MARY_NORMAL, MARY_FIRE_FLASH, 0.06)), Pose(bob=0.85, body_lean=-0.10, arm_front_angle=88, arm_back_angle=-54, leg_front_angle=8, leg_back_angle=6), 0),
+            (_form_with_palette(TALL_FORM, mix_outfit_palette(MARY_NORMAL, MARY_FIRE_FLASH, 0.06)), Pose(bob=0.85, body_lean=-0.10, arm_front_angle=88, arm_back_angle=-54, leg_front_angle=8, leg_back_angle=6), 0),
             (SHORT_FORM, Pose(bob=0.35, arm_front_angle=46, arm_back_angle=-10), 0),
         ]
         active, pose, stars = seq[frame_idx % len(seq)]
         return _effect_frame(docs, active, pose, animation=animation, frame_idx=frame_idx, power_loss=True, extra_star_phase=stars)
 
     if animation == "big_shrink":
-        fire_dull_1 = _mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.24)
-        fire_dull_2 = _mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.50)
-        fire_dull_3 = _mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.78)
+        fire_dull_1 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.24)
+        fire_dull_2 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.50)
+        fire_dull_3 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.78)
         seq = [
             (FIRE_FORM, Pose(mode="fireball", bob=0.1, arm_front_angle=35, arm_back_angle=-18, leg_front_angle=-12, leg_back_angle=22), 1.05, 2),
             (_transition_form(FIRE_FORM, fire_dull_1, stage=1.82, power="fire"), Pose(bob=0.35, body_lean=-0.1, arm_front_angle=24, arm_back_angle=-36, leg_front_angle=-8, leg_back_angle=18), 0.72, 1),

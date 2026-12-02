@@ -11,7 +11,7 @@ import math
 from dataclasses import dataclass
 from typing import Dict, List, Tuple
 
-from ..super_mary_o_common import OUTLINE, WHITE, rasterize_logical
+from ..super_mary_o_common import OUTLINE, WHITE, outlined_rect, rasterize_logical
 from ._mary_o_v2_model import (
     rig_for,
     DEAD_ARM_X,
@@ -38,24 +38,13 @@ from ._mary_o_v2_model import (
     WING_PEARL,
     _fire_accessory_t,
     _fire_transition_t,
-    _lerp_rgba,
     _magic_stage_value,
 )
-from ambition_sprite2d_renderer.authoring.common_draw import scale_alpha as _with_alpha
+from ...authoring.common_draw import lerp_color_clamped, scale_alpha as _with_alpha
 
 def _debug_part_image(painter, *, logical_size=(24, 32), scale=8):
     """Render one drawing entry point on a transparent debug canvas."""
     return rasterize_logical(logical_size, scale, painter)
-
-
-def _outlined_rect(px, x1, y1, x2, y2, *, fill, inset: float = 0.5) -> None:
-    px.rect(x1, y1, x2, y2, fill=OUTLINE)
-    ix1, iy1 = x1 + inset, y1 + inset
-    ix2, iy2 = x2 - inset, y2 - inset
-    if ix2 <= ix1 or iy2 <= iy1:
-        px.rect(x1, y1, x2, y2, fill=fill)
-        return
-    px.rect(ix1, iy1, ix2, iy2, fill=fill)
 
 
 def _ellipse_dome_points(
@@ -388,7 +377,7 @@ def _draw_head_foundation_side(px, form: FormSpec, x: float, y: float, *, lookba
         fill=OUTLINE,
         width=0.45,
     )
-    _outlined_rect(
+    outlined_rect(
         px,
         *_orient_side_box(_SIDE_PONYTAIL_TIE_RECT, x=x, y=y, lookback=lookback),
         fill=RIBBON_PINK,
@@ -412,7 +401,7 @@ def _draw_head_foundation_side(px, form: FormSpec, x: float, y: float, *, lookba
         fill=pal.cap,
         width=0.7,
     )
-    _outlined_rect(
+    outlined_rect(
         px,
         *_orient_side_box(_SIDE_HAT_TRIM_RECT, x=x, y=y, lookback=lookback),
         fill=pal.accent,
@@ -492,7 +481,7 @@ def _draw_head_foundation_front(px, form: FormSpec, x: float, y: float) -> None:
         y + _FRONT_UNDER_HAT_HAIR_RECT[3],
         fill=pal.hair,
     )
-    _outlined_rect(
+    outlined_rect(
         px,
         x + _FRONT_HAT_TRIM_RECT[0],
         y + _FRONT_HAT_TRIM_RECT[1],
@@ -516,17 +505,17 @@ def _draw_head_foundation_front(px, form: FormSpec, x: float, y: float) -> None:
                 outline=OUTLINE,
                 width=0.35,
             )
-    _outlined_rect(px, x + 1.8, y + 4.8, x + 9.2, y + 11.1, fill=pal.skin)
+    outlined_rect(px, x + 1.8, y + 4.8, x + 9.2, y + 11.1, fill=pal.skin)
     px.polygon(
         [(x + 2.2, y + 4.6), (x + 8.8, y + 4.6), (x + 7.6, y + 6.2), (x + 3.4, y + 6.2)],
         fill=pal.hair,
         outline=OUTLINE,
         width=0.35,
     )
-    _outlined_rect(px, x + 3.2, y + 6.5, x + 4.8, y + 7.6, fill=WHITE, inset=0.2)
-    _outlined_rect(px, x + 6.0, y + 6.5, x + 7.6, y + 7.6, fill=WHITE, inset=0.2)
-    _outlined_rect(px, x + 3.8, y + 6.8, x + 4.25, y + 7.3, fill=OUTLINE, inset=0.0)
-    _outlined_rect(px, x + 6.7, y + 6.8, x + 7.15, y + 7.3, fill=OUTLINE, inset=0.0)
+    outlined_rect(px, x + 3.2, y + 6.5, x + 4.8, y + 7.6, fill=WHITE, inset=0.2)
+    outlined_rect(px, x + 6.0, y + 6.5, x + 7.6, y + 7.6, fill=WHITE, inset=0.2)
+    outlined_rect(px, x + 3.8, y + 6.8, x + 4.25, y + 7.3, fill=OUTLINE, inset=0.0)
+    outlined_rect(px, x + 6.7, y + 6.8, x + 7.15, y + 7.3, fill=OUTLINE, inset=0.0)
 
 
 def _draw_short_body_side(px, form: FormSpec, x: float, y: float, crouch: float, *, compact: bool = False) -> None:
@@ -564,8 +553,8 @@ def _draw_short_body_side(px, form: FormSpec, x: float, y: float, crouch: float,
         _fw = body_w * 0.106
         for _frac in (0.365, 0.706):
             _bx = x + body_w * _frac
-            _outlined_rect(px, _bx, y + body_h + 0.2, _bx + _fw, y + body_h + 1.1, fill=pal.buttons, inset=0.18)
-    _outlined_rect(px, x + 1.0, y + 0.0, x + 1.0 + body_w, y + body_h, fill=pal.shirt)
+            outlined_rect(px, _bx, y + body_h + 0.2, _bx + _fw, y + body_h + 1.1, fill=pal.buttons, inset=0.18)
+    outlined_rect(px, x + 1.0, y + 0.0, x + 1.0 + body_w, y + body_h, fill=pal.shirt)
     # Side view of the same pinafore skirt panel, straps, and skirt buttons.
     px.polygon(
         [
@@ -592,7 +581,7 @@ def _draw_short_body_side(px, form: FormSpec, x: float, y: float, crouch: float,
     _btn_bot = y + body_h * 0.854
     for _frac in (0.294, 0.647):
         _bx = x + 1.0 + body_w * _frac
-        _outlined_rect(px, _bx, _btn_top, _bx + _btn_w, _btn_bot, fill=pal.buttons, inset=0.2)
+        outlined_rect(px, _bx, _btn_top, _bx + _btn_w, _btn_bot, fill=pal.buttons, inset=0.2)
     if form.magic_stage >= 1:
         _draw_star(px, x + 5.7, y + 2.3, outer=1.0 if form.magic_stage == 1 else 1.3, inner=0.45, fill=BROOCH_GOLD, width=0.35)
         px.polygon(
@@ -633,8 +622,8 @@ def _short_skirt_front_points(x: float, y: float, body_w: float, body_h: float) 
 
 def _draw_short_skirt_buttons_front(px, x: float, y: float, *, fill) -> None:
     """The two gold buttons the short form carries on her skirt line."""
-    _outlined_rect(px, x + 4.0, y + 2.8, x + 5.0, y + 4.0, fill=fill, inset=0.2)
-    _outlined_rect(px, x + 7.0, y + 2.8, x + 8.0, y + 4.0, fill=fill, inset=0.2)
+    outlined_rect(px, x + 4.0, y + 2.8, x + 5.0, y + 4.0, fill=fill, inset=0.2)
+    outlined_rect(px, x + 7.0, y + 2.8, x + 8.0, y + 4.0, fill=fill, inset=0.2)
 
 
 def _draw_short_pinafore_front(px, form: FormSpec, x: float, y: float, body_w: float, body_h: float, waist: float) -> None:
@@ -688,7 +677,7 @@ def _draw_short_body_front(px, form: FormSpec, x: float, y: float, *, crouch: fl
             outline=OUTLINE,
             width=0.35,
         )
-    _outlined_rect(px, x + 1.2, y + 0.0, x + 1.2 + body_w, y + body_h, fill=pal.shirt)
+    outlined_rect(px, x + 1.2, y + 0.0, x + 1.2 + body_w, y + body_h, fill=pal.shirt)
     # The short form wears a one-piece pinafore: the panel below the skirt line
     # is her skirt, hung from the two shoulder straps.
     _draw_short_pinafore_front(px, form, x, y, body_w, body_h, waist)
@@ -1084,8 +1073,8 @@ def _draw_v2_hat_wing(px, form: FormSpec, x: float, y: float, *, lookback: bool)
     sign = 1.0 if lookback else -1.0
     anchor_x = x + _orient_side_x(1.45, lookback=lookback)
     anchor_y = y + 2.2
-    outer = _lerp_rgba(V2_PINK_LIGHT, V2_GOLD, accessory_t)
-    inner = _lerp_rgba(BROOCH_LIGHT, V2_IVORY, accessory_t)
+    outer = lerp_color_clamped(V2_PINK_LIGHT, V2_GOLD, accessory_t)
+    inner = lerp_color_clamped(BROOCH_LIGHT, V2_IVORY, accessory_t)
     spans = (2.3 + 0.6 * accessory_t, 1.75 + 0.55 * accessory_t)
     if accessory_t >= 0.62:
         spans += (1.15 + 0.65 * accessory_t,)
@@ -1347,7 +1336,7 @@ def _draw_dead_mouth_side(px, x: float, y: float, *, lookback: bool = False) -> 
 def _draw_dead_mouth_front(px, x: float, y: float) -> None:
     # A lip ring around a smaller inner ellipse only survives at the corners at
     # this size, which reads as a cross. One wide rectangle reads as open.
-    _outlined_rect(px, x + 4.85, y + 9.25, x + 6.25, y + 10.35, fill=(56, 20, 34, 255), inset=0.22)
+    outlined_rect(px, x + 4.85, y + 9.25, x + 6.25, y + 10.35, fill=(56, 20, 34, 255), inset=0.22)
 
 
 def _draw_dead_eyes_front(px, x: float, y: float) -> None:
@@ -1468,7 +1457,7 @@ def _draw_head_front(px, form: FormSpec, x: float, y: float, *, variant_name: st
             span = 1.15 + 0.65 * accessory_t
             px.polygon(
                 [(anchor, y + 2.5), (anchor + sign * span, y + 1.9 - 0.35 * accessory_t), (anchor + sign * 0.45, y + 3.45)],
-                fill=_lerp_rgba(V2_PINK_LIGHT, V2_GOLD, accessory_t),
+                fill=lerp_color_clamped(V2_PINK_LIGHT, V2_GOLD, accessory_t),
                 outline=OUTLINE,
                 width=0.28,
             )
@@ -1509,7 +1498,7 @@ def _draw_body_side(px, form: FormSpec, x: float, y: float, crouch: float, *, co
     bottom = y + body_h
 
     # Shirt / blouse base.
-    _outlined_rect(px, x + 1.0, y, x + 1.0 + body_w, waist + 0.7, fill=pal.shirt, inset=0.42)
+    outlined_rect(px, x + 1.0, y, x + 1.0 + body_w, waist + 0.7, fill=pal.shirt, inset=0.42)
 
     if stage == 0:
         return _draw_short_body_side(px, form, x, y, crouch, compact=compact)
@@ -1522,7 +1511,7 @@ def _draw_body_side(px, form: FormSpec, x: float, y: float, crouch: float, *, co
         outline=OUTLINE,
         width=0.7,
     )
-    strap = _lerp_rgba(V2_TEAL_DARK, V2_GOLD_DARK, fire_t)
+    strap = lerp_color_clamped(V2_TEAL_DARK, V2_GOLD_DARK, fire_t)
     # Keep the powered side-view straps reading as suspenders rather than
     # diagonal decorative slashes: they should fall nearly straight down the
     # bodice from the shoulders.
@@ -1530,7 +1519,7 @@ def _draw_body_side(px, form: FormSpec, x: float, y: float, crouch: float, *, co
     px.line([(x + body_w - 1.0, y + 0.25), (x + body_w - 1.0, waist + 0.45)], fill=strap, width=1.1)
 
     flare = 1.45 + 0.55 * fire_t
-    skirt_fill = _lerp_rgba(pal.overalls, V2_IVORY, fire_t)
+    skirt_fill = lerp_color_clamped(pal.overalls, V2_IVORY, fire_t)
     px.polygon(
         [
             (x + 1.7, waist + 0.4),
@@ -1542,12 +1531,12 @@ def _draw_body_side(px, form: FormSpec, x: float, y: float, crouch: float, *, co
         outline=OUTLINE,
         width=0.72,
     )
-    hem = _lerp_rgba(V2_GOLD, V2_ORANGE, fire_t)
+    hem = lerp_color_clamped(V2_GOLD, V2_ORANGE, fire_t)
     px.line([(x + 1.0, bottom + 1.25), (x + body_w + flare - 0.4, bottom + 1.25)], fill=hem, width=0.82)
     if fire_t >= 0.72:
         # Keep the tall form closer to classic SMB1; only the late fire phase
         # gets the extra vertical pleat rhythm.
-        pleat = _lerp_rgba(V2_TEAL_DARK, V2_GOLD_DARK, fire_t)
+        pleat = lerp_color_clamped(V2_TEAL_DARK, V2_GOLD_DARK, fire_t)
         px.line([(x + 4.0, waist + 0.8), (x + 3.65, bottom + 1.0)], fill=pleat, width=0.28)
         px.line([(x + 7.0, waist + 0.8), (x + 7.45, bottom + 1.0)], fill=pleat, width=0.28)
 
@@ -1558,7 +1547,7 @@ def _draw_body_side(px, form: FormSpec, x: float, y: float, crouch: float, *, co
 
     _draw_star(px, x + 5.65, y + 4.25, outer=1.45 + 0.27 * fire_t, inner=0.68, fill=pal.buttons, width=0.34)
     # A small bow at the back echoes the generated second-draft concept.
-    bow = _lerp_rgba(V2_PINK_LIGHT, V2_GOLD, fire_t)
+    bow = lerp_color_clamped(V2_PINK_LIGHT, V2_GOLD, fire_t)
     px.polygon([(x + 1.0, waist + 0.4), (x - 1.15, waist - 0.6), (x - 0.25, waist + 1.05)], fill=bow, outline=OUTLINE, width=0.32)
     px.polygon([(x + 0.9, waist + 0.55), (x - 0.35, waist + 2.0), (x + 1.2, waist + 1.25)], fill=bow, outline=OUTLINE, width=0.32)
 
@@ -1586,13 +1575,13 @@ def _draw_powered_front_garment(px, form: FormSpec, x: float, y: float, *, crouc
     bottom = y + body_h
 
     px.polygon([(x + 2.1, y + 1.0), (x + body_w + 0.3, y + 1.0), (x + body_w - 0.25, waist + 0.7), (x + 1.8, waist + 0.7)], fill=pal.overalls, outline=OUTLINE, width=0.7)
-    strap = _lerp_rgba(V2_TEAL_DARK, V2_GOLD_DARK, fire_t)
+    strap = lerp_color_clamped(V2_TEAL_DARK, V2_GOLD_DARK, fire_t)
     px.line([(x + 3.1, y + 0.25), (x + 4.7, y + 3.0)], fill=strap, width=1.1)
     px.line([(x + 9.0, y + 0.25), (x + 7.35, y + 3.0)], fill=strap, width=1.1)
     flare = 1.55 + 0.60 * fire_t
-    skirt_fill = _lerp_rgba(pal.overalls, V2_IVORY, fire_t)
+    skirt_fill = lerp_color_clamped(pal.overalls, V2_IVORY, fire_t)
     px.polygon([(x + 1.8, waist + 0.35), (x + body_w + 0.55, waist + 0.35), (x + body_w + flare, bottom + 2.0), (x + 0.6 - flare * 0.2, bottom + 2.0)], fill=skirt_fill, outline=OUTLINE, width=0.72)
-    px.line([(x + 0.9, bottom + 1.25), (x + body_w + flare - 0.2, bottom + 1.25)], fill=_lerp_rgba(V2_GOLD, V2_ORANGE, fire_t), width=0.82)
+    px.line([(x + 0.9, bottom + 1.25), (x + body_w + flare - 0.2, bottom + 1.25)], fill=lerp_color_clamped(V2_GOLD, V2_ORANGE, fire_t), width=0.82)
     # The tall form carries the short form's buttons on the skirt line; the fire
     # outfit drops them, fading across the transform rather than popping.
     _draw_v2_button(px, x + 4.7, waist + 0.8, pal.buttons, opacity=1.0 - fire_t)
@@ -1606,7 +1595,7 @@ def _draw_body_front(px, form: FormSpec, x: float, y: float, *, crouch: float = 
     body_h = form.body_height - 0.55 * crouch
     body_w = form.body_width + 0.4 * min(crouch, 1.4)
     waist = y + body_h * (0.58 if stage else 0.62)
-    _outlined_rect(px, x + 1.2, y, x + 1.2 + body_w, waist + 0.7, fill=pal.shirt, inset=0.42)
+    outlined_rect(px, x + 1.2, y, x + 1.2 + body_w, waist + 0.7, fill=pal.shirt, inset=0.42)
 
     if stage == 0:
         return _draw_short_body_front(px, form, x, y, crouch=crouch)
@@ -1649,12 +1638,12 @@ def _draw_arm(px, x: float, y: float, *, front: bool, form: FormSpec, length: fl
     # class of bug as the buttons: one part of an assembly follows the body and
     # the rest stays at the size it was drawn.
     k = _arm_k(form)
-    _outlined_rect(px, x, y + (1.0 if form.magic_stage >= 1 else 0.0), x + 1.6 * k, y + length, fill=sleeve_fill, inset=0.35 * k)
+    outlined_rect(px, x, y + (1.0 if form.magic_stage >= 1 else 0.0), x + 1.6 * k, y + length, fill=sleeve_fill, inset=0.35 * k)
     glove_y = y + (length - 0.5 * k if glove_down else -1.2 * k)
     if form.magic_stage >= 1:
         cuff_fill = V2_GOLD if form.magic_stage >= 2 else form.palette.cap
-        _outlined_rect(px, x - 0.2 * k, glove_y - 0.9 * k, x + 1.8 * k, glove_y + 0.1 * k, fill=cuff_fill, inset=0.14 * k)
-    _outlined_rect(px, x - 0.25 * k, glove_y, x + 1.85 * k, glove_y + 1.75 * k, fill=glove_fill, inset=0.15 * k)
+        outlined_rect(px, x - 0.2 * k, glove_y - 0.9 * k, x + 1.8 * k, glove_y + 0.1 * k, fill=cuff_fill, inset=0.14 * k)
+    outlined_rect(px, x - 0.25 * k, glove_y, x + 1.85 * k, glove_y + 1.75 * k, fill=glove_fill, inset=0.15 * k)
     _draw_hand_outline(px, x - 0.3 * k, glove_y - 0.02, x + 1.9 * k, glove_y + 1.8 * k)
 
 
@@ -1684,7 +1673,7 @@ def _draw_rotated_arm(px, shoulder_x: float, shoulder_y: float, *, front: bool, 
     if form.magic_stage >= 1:
         cuff_x, cuff_y = _rotated_endpoint(shoulder_x, shoulder_y, angle_deg, max(0.0, length - 0.95 * k))
         _draw_segment(px, cuff_x, cuff_y, end_x, end_y, half_w=0.92 * k, fill=V2_GOLD if form.magic_stage >= 2 else form.palette.cap)
-    _outlined_rect(px, end_x - 1.0 * k, end_y - 0.9 * k, end_x + 1.0 * k, end_y + 0.9 * k, fill=hand_fill, inset=0.15)
+    outlined_rect(px, end_x - 1.0 * k, end_y - 0.9 * k, end_x + 1.0 * k, end_y + 0.9 * k, fill=hand_fill, inset=0.15)
     _draw_hand_outline(px, end_x - 1.05 * k, end_y - 0.95 * k, end_x + 1.05 * k, end_y + 0.95 * k)
 
 
@@ -1703,10 +1692,10 @@ def _draw_leg(px, x: float, y: float, *, form: FormSpec, length: float = 5.2, fr
     def _sx(v: float) -> float:
         return cx + (v - cx) * kx
 
-    _outlined_rect(px, _sx(x + 0.2), y, _sx(x + 2.0), y + length, fill=leg_fill, inset=0.34 * kx)
+    outlined_rect(px, _sx(x + 0.2), y, _sx(x + 2.0), y + length, fill=leg_fill, inset=0.34 * kx)
     if form.magic_stage >= 1:
-        _outlined_rect(px, _sx(x - 0.05), y + length - 1.25 * q, _sx(x + 2.25), y + length - 0.15 * q, fill=V2_GOLD if form.magic_stage >= 2 else V2_PINK_LIGHT, inset=0.14)
-    _outlined_rect(px, _sx(x - 0.55), y + length - 0.45 * q, _sx(x + 3.05), y + length + 1.3 * q, fill=pal.shoes, inset=0.2)
+        outlined_rect(px, _sx(x - 0.05), y + length - 1.25 * q, _sx(x + 2.25), y + length - 0.15 * q, fill=V2_GOLD if form.magic_stage >= 2 else V2_PINK_LIGHT, inset=0.14)
+    outlined_rect(px, _sx(x - 0.55), y + length - 0.45 * q, _sx(x + 3.05), y + length + 1.3 * q, fill=pal.shoes, inset=0.2)
     #  the SOLE HIGHLIGHT is squished with the shoe it lies on. It was drawn at
     # absolute x, so a narrowed shoe kept a full-width line across it and the
     # line poked out past the toe — the fourth instance of this exact shape
@@ -1733,8 +1722,8 @@ def _draw_rotated_leg(px, hip_x: float, hip_y: float, *, form: FormSpec, angle_d
     x1 = end_x - 0.5 * kx if shoe_dir > 0 else end_x - 2.9 * kx
     x2 = end_x + 2.5 * kx if shoe_dir > 0 else end_x + 0.5 * kx
     if form.magic_stage >= 1:
-        _outlined_rect(px, x1 + 0.1, end_y - 1.35 * q, x2 - 0.1, end_y - 0.1 * q, fill=V2_GOLD if form.magic_stage >= 2 else V2_PINK_LIGHT, inset=0.14)
-    _outlined_rect(px, x1, end_y - 0.4 * q, x2, end_y + 1.05 * q, fill=pal.shoes, inset=0.16)
+        outlined_rect(px, x1 + 0.1, end_y - 1.35 * q, x2 - 0.1, end_y - 0.1 * q, fill=V2_GOLD if form.magic_stage >= 2 else V2_PINK_LIGHT, inset=0.14)
+    outlined_rect(px, x1, end_y - 0.4 * q, x2, end_y + 1.05 * q, fill=pal.shoes, inset=0.16)
 
 
 def _draw_wing_side(px, anchor_x: float, anchor_y: float, *, form: FormSpec, spread: float = 0.0) -> None:

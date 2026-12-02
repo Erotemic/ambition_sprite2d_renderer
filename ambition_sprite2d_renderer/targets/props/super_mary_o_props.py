@@ -30,6 +30,7 @@ from ..super_mary_o_common import (
     COIN_GOLD,
     COIN_GOLD_LIGHT,
     bottom_center_canvas,
+    outlined_rect,
     rasterize_logical,
 )
 
@@ -64,16 +65,6 @@ class PropSpec:
 
 
 
-def _outlined_rect(px, x1, y1, x2, y2, *, fill, inset: float = 0.4) -> None:
-    px.rect(x1, y1, x2, y2, fill=OUTLINE)
-    ix1, iy1 = x1 + inset, y1 + inset
-    ix2, iy2 = x2 - inset, y2 - inset
-    if ix2 <= ix1 or iy2 <= iy1:
-        px.rect(x1, y1, x2, y2, fill=fill)
-        return
-    px.rect(ix1, iy1, ix2, iy2, fill=fill)
-
-
 def _star_points(
     cx: float,
     cy: float,
@@ -95,8 +86,8 @@ def _pipe_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
     bob = [0.0, -0.2, 0.0, 0.2][frame_idx % 4] if nframes > 1 else 0.0
 
     def painter(px) -> None:
-        _outlined_rect(px, 7, 20 + bob, 21, 27 + bob, fill=PIPE_COPPER)
-        _outlined_rect(px, 5, 11 + bob, 23, 17 + bob, fill=PIPE_COPPER)
+        outlined_rect(px, 7, 20 + bob, 21, 27 + bob, fill=PIPE_COPPER, inset=0.4)
+        outlined_rect(px, 5, 11 + bob, 23, 17 + bob, fill=PIPE_COPPER, inset=0.4)
         px.rect(5.8, 12.0 + bob, 9.0, 16.2 + bob, fill=PIPE_COPPER_LIGHT)
         px.rect(10.0, 12.0 + bob, 13.8, 16.2 + bob, fill=PIPE_COPPER)
         px.rect(14.5, 12.0 + bob, 22.0, 16.2 + bob, fill=PIPE_COPPER_DARK)

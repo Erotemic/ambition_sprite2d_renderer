@@ -6,6 +6,8 @@ from typing import Callable, Iterable, Tuple
 from PIL import Image, ImageDraw, ImageFont
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
+from ..authoring.common_draw import lerp_color_clamped
+
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
 
@@ -26,6 +28,21 @@ class MaryPalette:
     skin: RGBA
     shoes: RGBA
     accent: RGBA
+
+
+def mix_outfit_palette(base: MaryPalette, target: MaryPalette, t: float) -> MaryPalette:
+    """Blend the outfit and keep the base hair and skin colors."""
+    return MaryPalette(
+        cap=lerp_color_clamped(base.cap, target.cap, t),
+        shirt=lerp_color_clamped(base.shirt, target.shirt, t),
+        overalls=lerp_color_clamped(base.overalls, target.overalls, t),
+        buttons=lerp_color_clamped(base.buttons, target.buttons, t),
+        gloves=lerp_color_clamped(base.gloves, target.gloves, t),
+        hair=base.hair,
+        skin=base.skin,
+        shoes=lerp_color_clamped(base.shoes, target.shoes, t),
+        accent=lerp_color_clamped(base.accent, target.accent, t),
+    )
 
 
 NORMAL_MARY = MaryPalette(
@@ -90,6 +107,17 @@ GAS_RED = (210, 72, 62, 255)
 GAS_RED_DARK = (143, 42, 34, 255)
 STEEL = (140, 149, 158, 255)
 STEEL_DARK = (79, 89, 99, 255)
+
+
+def outlined_rect(px, x1, y1, x2, y2, *, fill, inset: float = 0.5) -> None:
+    """Paint an outline and inset fill in logical canvas units."""
+    px.rect(x1, y1, x2, y2, fill=OUTLINE)
+    ix1, iy1 = x1 + inset, y1 + inset
+    ix2, iy2 = x2 - inset, y2 - inset
+    if ix2 <= ix1 or iy2 <= iy1:
+        px.rect(x1, y1, x2, y2, fill=fill)
+        return
+    px.rect(ix1, iy1, ix2, iy2, fill=fill)
 
 
 class PixelCanvas:

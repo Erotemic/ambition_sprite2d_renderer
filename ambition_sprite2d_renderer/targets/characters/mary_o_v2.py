@@ -16,7 +16,7 @@ from PIL import Image
 
 from ...authoring.sheet_build import build_sheet
 from ._mary_o_v2_gameplay import hurtbox_parts_for_form
-from ..super_mary_o_common import bottom_center_canvas, rasterize_logical
+from ..super_mary_o_common import bottom_center_canvas, mix_outfit_palette, rasterize_logical
 from ._mary_o_v2_art import (
     _draw_dead_front,
     _draw_fire_orb,
@@ -48,7 +48,6 @@ from ._mary_o_v2_model import (
     form_collision_box,
     poses_for_form,
     _form_with_palette,
-    _mix_outfit_palette,
     _transition_form,
 )
 
@@ -71,14 +70,14 @@ def _draw_form(form: FormSpec, animation: str, frame_idx: int, nframes: int) -> 
         return _draw_form(alt_form, "idle", 0, 1)
 
     if animation == "transform":
-        fire_flash_1 = _mix_outfit_palette(MARY_NORMAL, MARY_FIRE_FLASH, 0.45)
-        fire_flash_2 = _mix_outfit_palette(MARY_NORMAL, MARY_FIRE_FLASH, 0.88)
-        fire_flash_3 = _mix_outfit_palette(MARY_FIRE_FLASH, MARY_FIRE_BLAST, 0.42)
-        fire_flash_4 = _mix_outfit_palette(MARY_FIRE_FLASH, MARY_FIRE_BLAST, 0.82)
+        fire_flash_1 = mix_outfit_palette(MARY_NORMAL, MARY_FIRE_FLASH, 0.45)
+        fire_flash_2 = mix_outfit_palette(MARY_NORMAL, MARY_FIRE_FLASH, 0.88)
+        fire_flash_3 = mix_outfit_palette(MARY_FIRE_FLASH, MARY_FIRE_BLAST, 0.42)
+        fire_flash_4 = mix_outfit_palette(MARY_FIRE_FLASH, MARY_FIRE_BLAST, 0.82)
         fire_blast = MARY_FIRE_BLAST
-        fire_reveal_1 = _mix_outfit_palette(MARY_FIRE_BLAST, MARY_FIRE, 0.18)
-        fire_reveal_2 = _mix_outfit_palette(MARY_FIRE_BLAST, MARY_FIRE, 0.42)
-        fire_reveal_3 = _mix_outfit_palette(MARY_FIRE_BLAST, MARY_FIRE, 0.72)
+        fire_reveal_1 = mix_outfit_palette(MARY_FIRE_BLAST, MARY_FIRE, 0.18)
+        fire_reveal_2 = mix_outfit_palette(MARY_FIRE_BLAST, MARY_FIRE, 0.42)
+        fire_reveal_3 = mix_outfit_palette(MARY_FIRE_BLAST, MARY_FIRE, 0.72)
         transform_seq = [
             (_transition_form(TALL_FORM, MARY_NORMAL, stage=1.00), Pose(), 0.00, 0.00, 0, False),
             (_transition_form(TALL_FORM, MARY_NORMAL, stage=1.00), Pose(bob=-0.35, arm_front_angle=118, arm_back_angle=42, leg_front_angle=8, leg_back_angle=-8), 0.10, 0.00, 1, False),
@@ -116,15 +115,15 @@ def _draw_form(form: FormSpec, animation: str, frame_idx: int, nframes: int) -> 
         # and the SHORT sheet's is "tall became small". Both end on the sheet's
         # own form, which is what makes the arriving-sheet rule hold.
         if form.power == "tall":
-            fire_dull_1 = _mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.22)
-            fire_dull_2 = _mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.46)
-            fire_dull_3 = _mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.72)
+            fire_dull_1 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.22)
+            fire_dull_2 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.46)
+            fire_dull_3 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.72)
             hurt_seq = [
                 (FIRE_FORM, Pose(mode="fireball", bob=0.1, arm_front_angle=35, arm_back_angle=-18, leg_front_angle=-12, leg_back_angle=22), 0.85, 0.95, 2),
                 (_transition_form(FIRE_FORM, fire_dull_1, stage=1.82, power="fire"), Pose(bob=0.35, body_lean=-0.1, arm_front_angle=24, arm_back_angle=-36, leg_front_angle=-8, leg_back_angle=18), 0.55, 0.70, 1),
                 (_transition_form(FIRE_FORM, fire_dull_2, stage=1.56, power="fire"), Pose(bob=0.7, body_lean=-0.18, arm_front_angle=10, arm_back_angle=-58, leg_front_angle=5, leg_back_angle=10), 0.20, 0.35, 1),
                 (_transition_form(FIRE_FORM, fire_dull_3, stage=1.28, power="tall"), Pose(bob=1.0, body_lean=-0.08, arm_front_angle=88, arm_back_angle=-80, leg_front_angle=14, leg_back_angle=4), 0.0, 0.08, 0),
-                (_transition_form(TALL_FORM, _mix_outfit_palette(MARY_NORMAL, MARY_FIRE, 0.18), stage=1.06), Pose(bob=0.75, body_lean=0.02, arm_front_angle=118, arm_back_angle=-48, leg_front_angle=10, leg_back_angle=-2), 0.0, 0.0, 0),
+                (_transition_form(TALL_FORM, mix_outfit_palette(MARY_NORMAL, MARY_FIRE, 0.18), stage=1.06), Pose(bob=0.75, body_lean=0.02, arm_front_angle=118, arm_back_angle=-48, leg_front_angle=10, leg_back_angle=-2), 0.0, 0.0, 0),
                 (TALL_FORM, Pose(bob=0.3, body_lean=0.0, arm_front_angle=52, arm_back_angle=-12, leg_front_angle=0, leg_back_angle=0), 0.0, 0.0, 0),
             ]
             active_form, pose, wing_boost, sleeve_wing_boost, extra_star_phase = hurt_seq[frame_idx % len(hurt_seq)]
@@ -144,7 +143,7 @@ def _draw_form(form: FormSpec, animation: str, frame_idx: int, nframes: int) -> 
             sprite = rasterize_logical(LOGICAL_SIZE, SCALE, painter)
             return _publish_frame(sprite)
         else:
-            tall_dull = _mix_outfit_palette(MARY_NORMAL, MARY_FIRE_FLASH, 0.06)
+            tall_dull = mix_outfit_palette(MARY_NORMAL, MARY_FIRE_FLASH, 0.06)
             hurt_seq = [
                 (TALL_FORM, Pose(bob=0.2, body_lean=-0.06, arm_front_angle=24, arm_back_angle=-18, leg_front_angle=-10, leg_back_angle=18), 1),
                 (SHORT_FORM, Pose(bob=0.55, body_lean=-0.02, arm_front_angle=40, arm_back_angle=-18, leg_front_angle=-4, leg_back_angle=10), 0),
@@ -164,9 +163,9 @@ def _draw_form(form: FormSpec, animation: str, frame_idx: int, nframes: int) -> 
         # Hosted by the SHORT sheet: fire loses two tiers at once and arrives
         # small. No power guard — the sheet that owns the clip is the one it
         # ends on, and only the short sheet lists this row.
-        fire_dull_1 = _mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.24)
-        fire_dull_2 = _mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.50)
-        fire_dull_3 = _mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.78)
+        fire_dull_1 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.24)
+        fire_dull_2 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.50)
+        fire_dull_3 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.78)
         big_shrink_seq = [
             (FIRE_FORM, Pose(mode="fireball", bob=0.1, arm_front_angle=35, arm_back_angle=-18, leg_front_angle=-12, leg_back_angle=22), 0.95, 1.05, 2),
             (_transition_form(FIRE_FORM, fire_dull_1, stage=1.82, power="fire"), Pose(bob=0.35, body_lean=-0.1, arm_front_angle=24, arm_back_angle=-36, leg_front_angle=-8, leg_back_angle=18), 0.60, 0.72, 1),

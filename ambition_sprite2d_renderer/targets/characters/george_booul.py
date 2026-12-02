@@ -30,6 +30,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 from ...authoring import rigdoc
+from ...authoring.common_draw import lerp_color_clamped
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ._george_booul_fighter import FIGHTER_MOTION_COVERAGE, ROWS_SPEC, SMASH_CHARGE_MS, SMASH_CHARGES, fighter_rows
@@ -310,11 +311,6 @@ def _rgba(color: RGBA, alpha: float = 1.0) -> RGBA:
         color[2],
         max(0, min(255, round(color[3] * alpha))),
     )
-
-
-def _lerp_color(a: RGBA, b: RGBA, t: float) -> RGBA:
-    t = max(0.0, min(1.0, t))
-    return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(4))  # type: ignore[return-value]
 
 
 def _downsample(img: Image.Image) -> Image.Image:
@@ -772,11 +768,11 @@ def _lowest_paint(p: Pose) -> float:
 
 
 def _sheet_palette(state: float):
-    cloth = _lerp_color(FALSE_CLOTH, TRUE_CLOTH, state)
-    light = _lerp_color(FALSE_LIGHT, TRUE_LIGHT, state)
-    shadow = _lerp_color(FALSE_SHADOW, TRUE_SHADOW, state)
-    eyes = _lerp_color(FALSE_EYE, TRUE_EYE, state)
-    outline = _lerp_color(FALSE_LINE, TRUE_LINE, state)
+    cloth = lerp_color_clamped(FALSE_CLOTH, TRUE_CLOTH, state)
+    light = lerp_color_clamped(FALSE_LIGHT, TRUE_LIGHT, state)
+    shadow = lerp_color_clamped(FALSE_SHADOW, TRUE_SHADOW, state)
+    eyes = lerp_color_clamped(FALSE_EYE, TRUE_EYE, state)
+    outline = lerp_color_clamped(FALSE_LINE, TRUE_LINE, state)
     return cloth, light, shadow, eyes, outline
 
 
@@ -1179,7 +1175,7 @@ def _draw_sheet(img: Image.Image, p: Pose) -> None:
     for side in behind:
         shape, hanging, fist = cloth.arm(side)
         _paint_silhouette(img, [tx(shape)], [(T(fist), FIST_R * scale)], shadow, line)
-        _tone(img, _mask(img.size, [tx(hanging)], []), _lerp_color(shadow, line, 0.25), 0.5)
+        _tone(img, _mask(img.size, [tx(hanging)], []), lerp_color_clamped(shadow, line, 0.25), 0.5)
 
     shapes, circles, hangs = [body, dome], [], []
     for side in front:
