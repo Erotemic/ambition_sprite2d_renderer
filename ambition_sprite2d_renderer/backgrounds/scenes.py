@@ -260,6 +260,8 @@ LAYER_SOURCES = {
     "mountain_pass_rocky_heath": ("near_background", fantasy_cards.mountain_pass_rocky_heath),
     "hub_station_canopies": ("near_background", hub_city.station_canopies),
     "capital_sunset": ("sky", business_cards.capital_sunset),
+    "capital_ladder_sky": ("sky", business_cards.capital_ladder_sky),
+    "capital_corporate_ladder": ("far_backplate", business_cards.capital_corporate_ladder),
     "capital_financial_towers": ("far_backplate", business_cards.capital_financial_towers),
     "capital_commercial_roofs": ("far_backplate", business_cards.capital_commercial_roofs),
     "capital_plaza_arcades": ("near_background", business_cards.capital_plaza_arcades),

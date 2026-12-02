@@ -9,9 +9,9 @@ from __future__ import annotations
 import math
 
 from ._scenery_canvas import SceneryCanvas
-from .artkit import mix, smoothstep
+from .artkit import Art, mix, smoothstep
 from .parts import cumulus
-from .business import BUSINESS, OFFICE
+from .business import BUSINESS, OFFICE, paint_corporate_ladder
 
 STONE = (190, 172, 169)
 LIGHT = (231, 214, 198)
@@ -44,8 +44,8 @@ def _window(c, x, y, w, h, lit=False, frame=SHADOW):
     c.rect(x-.001, y+h-.001, x+w+.001, y+h+.003, LIGHT)
 
 
-def capital_sunset(art):
-    """Landmark-free golden-hour sky, with low, separated cloud banks."""
+def capital_sunset(art, *, include_ladder=False):
+    """Golden-hour sky, with an optional distant Corporate Ladder."""
     p = BUSINESS
     layer = art.opaque(art.ramp([(0, p['top']), (.30, p['high']),
                                  (.49, p['mid']), (.62, p['low']),
@@ -59,7 +59,21 @@ def capital_sunset(art):
                          light=p['cloud'], shadow=p['cloud_shade'])
         clouds[:, :, 3] *= edge * .86
         layer = art.over(layer, clouds)
+    if include_ladder:
+        paint_corporate_ladder(art, layer)
     art.grain(layer, 'capital sunset', 1.1)
+    return layer
+
+
+def capital_ladder_sky(art):
+    """Same sunset/cloud seed, with the Ladder behind both city depth slots."""
+    return capital_sunset(Art(art.size, 'capital_sunset', 'sky'), include_ladder=True)
+
+
+def capital_corporate_ladder(art):
+    """Transparent landmark for the far slot, without a baked sky or skyline."""
+    layer = art.blank()
+    paint_corporate_ladder(art, layer)
     return layer
 
 

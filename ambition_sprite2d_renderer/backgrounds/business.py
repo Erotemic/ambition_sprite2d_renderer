@@ -125,6 +125,20 @@ def _ladder(pen: Pen, u: float, v_base: float, v_top: float, w: float, lean: flo
         k += 1
 
 
+def paint_corporate_ladder(art: Art, layer: np.ndarray) -> None:
+    """Paint the existing distant landmark onto a sky or a transparent card."""
+    p = BUSINESS
+    # The Corporate Ladder, far off and very tall: out of the district
+    # and up into the clouds, its top out of sight.
+    far, pen = art.drawing()
+    _ladder(pen, 0.585, HORIZON + 0.02, 0.0, 0.034, 0.05)
+    ladder = art.mask_of(far, blur=0.5)
+    art.put(layer, ladder * smoothstep(0.18, 0.40, art.v), mix(p["gold"], p["mid"], 0.55))
+    art.put(layer, ladder * (1.0 - smoothstep(0.18, 0.40, art.v)), mix(p["gold"], p["high"], 0.7), 0.8)
+    # The clouds it goes up into close round it.
+    art.light(layer, cloud_mask(art, "ladder clouds", 0.25, 0.07, cells=4.0, cover=0.4, soft=0.2) * art.band(0.25, 0.08) * smoothstep(0.08, 0.0, np.abs(art.u - 0.62)), p["cloud"], 0.65)
+
+
 def _airliner(pen: Pen, u: float, v: float, size: float, climb: float) -> None:
     """An airliner seen from the side, nose up to the right."""
     c, s = math.cos(climb), math.sin(climb)
@@ -228,15 +242,7 @@ def business(layer_key: str, art: Art) -> np.ndarray:
         plane, plane_pen = art.drawing()
         _airliner(plane_pen, 0.43, 0.235, 0.022, math.radians(20.0))
         art.put(layer, art.mask_of(plane, blur=0.3), mix(p["tower_dark"], p["high"], 0.35))
-        # The Corporate Ladder, far off and very tall: out of the district
-        # and up into the clouds, its top out of sight.
-        far, pen = art.drawing()
-        _ladder(pen, 0.585, HORIZON + 0.02, 0.0, 0.034, 0.05)
-        ladder = art.mask_of(far, blur=0.5)
-        art.put(layer, ladder * smoothstep(0.18, 0.40, art.v), mix(p["gold"], p["mid"], 0.55))
-        art.put(layer, ladder * (1.0 - smoothstep(0.18, 0.40, art.v)), mix(p["gold"], p["high"], 0.7), 0.8)
-        # The clouds it goes up into close round it.
-        art.light(layer, cloud_mask(art, "ladder clouds", 0.25, 0.07, cells=4.0, cover=0.4, soft=0.2) * art.band(0.25, 0.08) * smoothstep(0.08, 0.0, np.abs(art.u - 0.62)), p["cloud"], 0.65)
+        paint_corporate_ladder(art, layer)
         art.grain(layer, "grain")
         return layer
     if layer_key == "far_backplate":
