@@ -10,7 +10,7 @@ from ...authoring.rig import (
 )
 from ...core.curves import bezier
 from ._imp_parts import ImpScene, turn_frame, quant
-from ._leonine_art import INK, FUR, GOLD, SHADOW, leg, line, shape, torso
+from ._leonine_art import INK, FUR, GOLD, SHADOW, LEG_TRACK_PARENTS, leg, leg_track, line, shape, torso
 from ...authoring.sheet_build import build_sheet
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...core.measure import body_metrics_for_box
@@ -208,7 +208,7 @@ def wing(c, name, at, *, far=False, view='side', flare=0., angle=0., dead=0.):
     tips = [fold(p) for p in tips]
     sh = (0,0)
     thumb = add(wrist,(side*3,-13*(1-.4*d)))
-    with c.part(name,key=(view,f,d),at=at,degrees=angle):
+    with c.part(name,key=(view,far,f,d),at=at,degrees=angle):
         pts=[sh,add(mix(sh,wrist,.55),(side*4,-2)),wrist,thumb,add(wrist,(side*9,-3)),tips[0]]
         for a,b in zip(tips,tips[1:]):
             pts.extend(bezier(a,mix(a,wrist,.36),mix(b,wrist,.42),b,n=15)[1:])
@@ -506,7 +506,7 @@ def _gait(t,stride,lift,stance=.64):
     return stride*(-.5+.5*(1-math.cos(math.pi*s))),-lift*math.sin(math.pi*s)
 
 
-def side_landmarks(q):
+def side_landmarks(q, *, opposite=False):
     # Four independent support points. The paws do not follow body bob.
     # The forepaws spread under the firing load; rear paws brace the recoil.
     ret={}
@@ -529,14 +529,14 @@ def side_landmarks(q):
                 hip=mix(hip,(x,35),q.dead)
                 knee=mix(knee,(x+(18 if fore else -7),51),q.dead)
                 ankle=(fx-11,fy-5*q.dead)
-            ret[('near' if near else 'far')+'_'+('fore' if fore else 'hind')]=(hip,knee,ankle,(fx,fy),near,fore)
+            ret[leg_track(near, fore, opposite=opposite)]=(hip,knee,ankle,(fx,fy),near,fore)
     return ret
 
 
-def _render_side(anim,i,n):
+def _render_side(anim,i,n,*,opposite=False):
     q=_pose(anim,i,n)
     c=ImpScene(TARGET_NAME,FRAME_SIZE,ORIGIN)
-    legs=side_landmarks(q)
+    legs=side_landmarks(q, opposite=opposite)
     # Collapse the tail beside the torso at death. The folded projection
     # is drawn from the same plates rather than a full-body death texture.
     pts=tail_joints(q)
@@ -545,7 +545,7 @@ def _render_side(anim,i,n):
         folded=[(-85,30),(-112,36),(-139,44),(-150,61),(-129,66),(-101,66),(-74,65),(-49,65),(-28,64),(-12,64),(10,64)]
         pts=[mix(p,d,q.dead) for p,d in zip(pts,folded)]
     flare=max(q.aim,q.notice)* (1-q.dead)
-    wing(c,'far_wing',(4,-38+q.bob),far=True,flare=flare,
+    wing(c,'near_wing' if opposite else 'far_wing',(4,-38+q.bob),far=True,flare=flare,
          angle=3-10*q.aim+8*q.recoil+18*q.dead,dead=q.dead)
     direction=math.degrees(math.atan2(*reversed(sub(pts[-1],pts[-2]))))
     # The stinger flexes forward into the firing lane.
@@ -558,7 +558,7 @@ def _render_side(anim,i,n):
     torso(c,(-4*q.load-8*q.recoil,q.bob),angle=4*q.load-7*q.hurt+4*q.dead)
     for name,(hip,knee,ankle,foot,near,fore) in legs.items():
         if near: leg(c,name,hip,knee,ankle,foot,near=near,fore=fore)
-    wing(c,'near_wing',(-5,-30+q.bob),flare=flare,
+    wing(c,'far_wing' if opposite else 'near_wing',(-5,-30+q.bob),flare=flare,
          angle=-9+5*math.sin(q.cycle)-9*q.aim+12*q.recoil-18*q.dead,dead=q.dead)
     if not q.dead:
         tail(c,pts,angle,indices=range(4,10),loaded=q.aim>.8 and q.recoil<.4)
@@ -571,22 +571,24 @@ def _render_side(anim,i,n):
     return c.finish()
 
 
-def _view_frame(view):
+def _view_frame(view, *, opposite=False):
     c=ImpScene(TARGET_NAME,FRAME_SIZE,ORIGIN)
     if view=='quarter':
         # Receding rump at left, shoulders and head toward the camera.
         # Tail arcs from the rump behind the head, not out of its neck.
         pts=[(-72,-14),(-94,-28),(-101,-53),(-100,-81),(-86,-111),(-61,-129),(-36,-132),(-16,-123),(-5,-103),(-10,-83),(-27,-69)]
-        legs=[('far_hind',(-63,-6),(-43,19),(-65,40),(-61,48),False,False),
-              ('far_fore',(44,-4),(58,16),(73,43),(77,52),False,True),
-              ('near_hind',(-53,-4),(-34,22),(-43,54),(-39,63),True,False),
-              ('near_fore',(24,-3),(16,23),(28,57),(30,67),True,True)]
-        wing(c,'far_wing',(21,-40),far=True,view=view,angle=-7)
+        legs=[((-63,-6),(-43,19),(-65,40),(-61,48),False,False),
+              ((44,-4),(58,16),(73,43),(77,52),False,True),
+              ((-53,-4),(-34,22),(-43,54),(-39,63),True,False),
+              ((24,-3),(16,23),(28,57),(30,67),True,True)]
+        wing(c,'near_wing' if opposite else 'far_wing',(21,-40),far=True,view=view,angle=-7)
         tail(c,pts,115,view=view,indices=range(4),stinger=False)
-        for a,h,k,w,f,near,fore in legs[:2]:leg(c,a,h,k,w,f,near=near,fore=fore,view=view)
+        for h,k,w,f,near,fore in legs[:2]:
+            leg(c,leg_track(near,fore,opposite=opposite),h,k,w,f,near=near,fore=fore,view=view)
         torso(c,(-8,0),view=view)
-        for a,h,k,w,f,near,fore in legs[2:]:leg(c,a,h,k,w,f,near=near,fore=fore,view=view)
-        wing(c,'near_wing',(-9,-32),view=view,angle=-7)
+        for h,k,w,f,near,fore in legs[2:]:
+            leg(c,leg_track(near,fore,opposite=opposite),h,k,w,f,near=near,fore=fore,view=view)
+        wing(c,'far_wing' if opposite else 'near_wing',(-9,-32),view=view,angle=-7)
         tail(c,pts,115,view=view,indices=range(4,10))
         mane(c,(36,-36),view=view)
         head(c,(44,-54),view=view)
@@ -597,11 +599,11 @@ def _view_frame(view):
         wing(c,'far_wing',(28,-38),far=True,view=view,angle=-5)
         wing(c,'near_wing',(-28,-38),view=view,angle=5)
         tail(c,pts,85,view=view,indices=range(6),stinger=False)
-        for s,label in ((-1,'left'),(1,'right')):
-            leg(c,'rear_'+label,(s*40,3),(s*51,21),(s*57,43),(s*60,50),near=False,fore=False,view=view)
+        for s in (-1,1):
+            leg(c,leg_track(s < 0,False),(s*40,3),(s*51,21),(s*57,43),(s*60,50),near=False,fore=False,view=view)
         torso(c,(0,0),view=view)
-        for s,label in ((-1,'left'),(1,'right')):
-            leg(c,'fore_'+label,(s*33,-4),(s*34,24),(s*29,58),(s*30,67),near=True,fore=True,view=view)
+        for s in (-1,1):
+            leg(c,leg_track(s < 0,True),(s*33,-4),(s*34,24),(s*29,58),(s*30,67),near=True,fore=True,view=view)
         mane(c,(0,-34),view=view)
         tail(c,pts,75,view=view,indices=range(6,10))
         head(c,(0,-54),view=view)
@@ -610,21 +612,16 @@ def _view_frame(view):
 
 def _render_frame(anim,i,n):
     if anim=='turnaround':
-        return turn_frame(i,n,lambda:_render_side('idle',0,12),
-                          lambda:_view_frame('front'),lambda:_view_frame('quarter'),BODY_BOX)
+        opposite = i < 2
+        return turn_frame(i,n,lambda:_render_side('idle',0,12,opposite=opposite),
+                          lambda:_view_frame('front'),lambda:_view_frame('quarter',opposite=opposite),BODY_BOX)
     return _render_side(anim,i,n)
 
 
-TRACK_PARENTS={'head':'mane','face':'head','mane':'torso','near_wing':'torso','far_wing':'torso','tail_00':'torso','stinger':'tail_09'}
+TRACK_PARENTS={**LEG_TRACK_PARENTS,'head':'mane','face':'head','mane':'torso','near_wing':'torso',
+               'far_wing':'torso','tail_00':'torso','stinger':'tail_09'}
 for k in range(1,len(TAIL_LENGTHS)):
     TRACK_PARENTS[f'tail_{k:02d}']=f'tail_{k-1:02d}'
-for side in ('near','far'):
-    for limb in ('fore','hind'):
-        prefix=f'{side}_{limb}'
-        TRACK_PARENTS[prefix+'_upper']='torso'
-        TRACK_PARENTS[prefix+'_lower']=prefix+'_upper'
-        TRACK_PARENTS[prefix+'_wrist']=prefix+'_lower'
-        TRACK_PARENTS[prefix+'_paw']=prefix+'_wrist'
 
 
 def render(out_dir: str | Path, **opts):
@@ -638,5 +635,6 @@ def render(out_dir: str | Path, **opts):
         animation_key_map={name:name for name,_,_ in ROWS},
         pose_bodies='authored',sits_on_ground=True,parts=True,frame_transform_out=transform,
         track_parents=TRACK_PARENTS)
-    parts=publish_rig_flipbook(TARGET_NAME,ROWS,_render_frame,out,transform,out_dir)
+    parts=publish_rig_flipbook(TARGET_NAME,ROWS,_render_frame,out,transform,out_dir,
+                               track_parents=TRACK_PARENTS)
     return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())
