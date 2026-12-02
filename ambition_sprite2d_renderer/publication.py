@@ -17,7 +17,7 @@ import time
 from . import artifacts, performance
 from .build_selection import BuildMode
 from .publication_budget import enter_budget
-from .publication_policy import policy, target_policy
+from .publication_policy import policy, shared_part_owners, target_policy
 from .publication_worker import _worker, worker_spec, worker_recipe, validate_metadata
 from .publication_store import Store, TIERS, MANAGED_ROOTS, copy_digest, digest, identity, write_json
 
@@ -35,13 +35,15 @@ def store_root() -> Path:
     return Path(os.environ.get("AMBITION_ART_STORE", publication_root()))
 
 
-def publish_sprites(store: Store, replacements: dict, selected: dict, *, replace: bool, only_missing=False) -> dict:
+def publish_sprites(store: Store, replacements: dict, selected: dict, *, replace: bool, only_missing=False, retired=()) -> dict:
     """Publish the selected sprite bundles. A full build retires old sprite bundles."""
-    if not replace:
-        return store.publish(replacements, selected, only_missing=only_missing)
-    bundles = {unit: key for unit, key in selected["bundles"].items()
-               if not unit.startswith(("target:", "atlas:"))}
-    return store.publish(bundles | replacements, selected, replace=True, only_missing=only_missing)
+    if replace:
+        replacements = {unit: key for unit, key in selected["bundles"].items()
+                        if not unit.startswith(("target:", "atlas:"))} | replacements
+    elif not only_missing and set(retired) & selected["bundles"].keys():
+        replacements = {unit: key for unit, key in selected["bundles"].items() if unit not in retired} | replacements
+        replace = True
+    return store.publish(replacements, selected, replace=replace, only_missing=only_missing)
 
 
 
@@ -71,6 +73,12 @@ def names_in(scope: str | None, requested=()) -> tuple[list[str], object]:
     missing = sorted(set(names) - report.targets.keys())
     if missing:
         raise ValueError(f"Unregistered publication targets: {', '.join(missing)}. {report.failures}")
+    owners = shared_part_owners()
+    companions = {primary: companion for companion, primary in owners.items()}
+    selected_pairs = {form for name in names for form in (owners.get(name, name), companions.get(name, name))}
+    unknown = selected_pairs - report.targets.keys()
+    if unknown:
+        raise ValueError(f"Unregistered shared part forms: {', '.join(sorted(unknown))}")
     ordered, visiting = [], set()
     def visit(name):
         if name in visiting:
@@ -85,7 +93,10 @@ def names_in(scope: str | None, requested=()) -> tuple[list[str], object]:
         visiting.remove(name)
         ordered.append(name)
     for name in names:
-        visit(name)
+        primary = owners.get(name, name)
+        visit(primary)
+        if companion := companions.get(primary):
+            visit(companion)
     names = ordered
     return names, report
 
@@ -289,10 +300,11 @@ def pack_parents(report) -> dict[str, str]:
     stems = {stem for group in value["runtime_groups"] for stem in value["groups"][group]}
     paths = {f"sprites/{stem}_spritesheet.yaml" for stem in stems}
     owners = {}
+    shared = shared_part_owners()
     for name, target in report.targets.items():
         for logical in definition(target)["required"]:
             if logical in paths:
-                owners[logical] = "target:" + name
+                owners[logical] = "target:" + shared.get(name, name)
     if paths - owners.keys():
         raise ValueError(f"Atlas inputs have no producer: {sorted(paths - owners.keys())}")
     return owners
@@ -514,6 +526,9 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
     mode = BuildMode.from_flags(loose=loose, missing_only=missing_only,
                                 possibly_stale_only=possibly_stale_only, force=force)
     names, report = names_in(scope, requested)
+    owners = shared_part_owners()
+    companions = {primary: companion for companion, primary in owners.items()}
+    names = [name for name in names if name not in owners]
     performance.event("coordinator.discovery", build_started, targets=len(names))
     if report.failures and not requested:
         raise ValueError(f"Target discovery failed: {report.failures}")
@@ -523,7 +538,11 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
     if maintain_atlases:
         atlas_owners = set(pack_parents(report).values())
         if any("target:"+name in atlas_owners for name in names):
-            names = list(dict.fromkeys(names + [unit.removeprefix("target:") for unit in atlas_owners if unit not in selected["bundles"]]))
+            for unit in atlas_owners:
+                name = unit.removeprefix("target:")
+                name = owners.get(name, name)
+                if name not in names and "target:" + name not in selected["bundles"]:
+                    names.append(name)
     started = time.monotonic()
     sources, chain = source_files(), toolchain()
     from .products import Digests
@@ -542,6 +561,7 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
           + (f" ({kept_loose} kept possibly stale: only shared code changed; a build without --loose renders them)" if kept_loose else ""),
           file=sys.stderr, flush=True)
     failures: list[str] = []
+    failed_names = set()
     if pending:
         started = time.monotonic()
         with source_snapshot(sources) as (snapshot, original):
@@ -554,6 +574,8 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
                 with tempfile.TemporaryDirectory(prefix="ambition-art-build-") as temporary:
                     work = Path(temporary)
                     spec = worker_spec(target, snapshot, work, repo_root())
+                    if companion := companions.get(name):
+                        spec["companion"] = worker_spec(report.targets[companion], snapshot, work / "companion", repo_root())
                     command = [sys.executable, "-m", "ambition_sprite2d_renderer.publication_worker", json.dumps(spec)]
                     profile = os.environ.get("AMBITION_ART_PROFILE_DIR")
                     if profile:
@@ -589,6 +611,7 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
                             replacements["target:" + name] = key
                             print(f"art: [{index}/{len(pending)}] {name} {seconds:.1f} s", file=sys.stderr, flush=True)
                         except (ValueError, OSError) as error:
+                            failed_names.add(futures[future])
                             failures.append(str(error))
                             print(f"art: [{index}/{len(pending)}] FAILED {futures[future]}: {error}", file=sys.stderr, flush=True)
                 except BaseException:
@@ -616,7 +639,14 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
         return {"exact": True, "bundles": replacements,
                 "files": sorted({logical for key in replacements.values() for logical in store.bundle(key)["files"]})}
     started = time.monotonic()
-    published = publish_sprites(store, replacements, selected, replace=maintain_atlases, only_missing=missing_only)
+    retired = {f"target:{alias}" for alias, owner in owners.items() if f"target:{owner}" in replacements}
+    if maintain_atlases:
+        keep = failed_names | {alias for alias, owner in owners.items() if owner in failed_names}
+        for name in keep:
+            unit = f"target:{name}"
+            if unit in selected["bundles"]:
+                replacements[unit] = selected["bundles"][unit]
+    published = publish_sprites(store, replacements, selected, replace=maintain_atlases, only_missing=missing_only, retired=retired)
     performance.event("coordinator.publish", started, bundles=len(published["bundles"]))
     performance.event("coordinator.total", build_started, targets=len(names), pending=len(pending), failures=len(failures))
     # The targets that built are published; the ones that failed keep their
@@ -636,6 +666,7 @@ def inventory(*, deep=False, requested=None, include_atlases=True) -> dict:
     hashes = Digests(RENDERER / ".cache/publication-inputs.json", deep=deep)
     store = Store(store_root())
     selected = store.selected()
+    owners = shared_part_owners()
     count = readers(store.bundle(key)["recipe"] for uid, key in selected["bundles"].items() if uid.startswith("target:"))
     units = {}
     for name, target in report.targets.items():
@@ -646,7 +677,14 @@ def inventory(*, deep=False, requested=None, include_atlases=True) -> dict:
             unit["collection_exclusion"] = exclusions[name]
         key = selected["bundles"].get(unit["id"])
         manifest = store.bundle(key) if key else None
-        state, reasons = recipe_state(manifest["recipe"] if manifest else None, sources, chain, hashes, unit=unit["id"], count=count)
+        if not key and name in owners:
+            primary = selected["bundles"].get("target:" + owners[name])
+            if primary:
+                joined = store.bundle(primary)
+                if name in (joined["recipe"] or {}).get("forms", {}):
+                    key, manifest = primary, joined
+        state, reasons = recipe_state(manifest["recipe"] if manifest else None, sources, chain, hashes,
+                                      unit=manifest["unit"] if manifest else unit["id"], count=count)
         defects = [dict(defect, scope="direct") for defect in store.integrity(key, hashes=hashes)] if key else [{"code": "missing-bundle", "scope": "direct"}]
         if defects:
             state = "missing" if not manifest else "partial" if any(r["code"] == "missing" for r in defects) else "stale"
@@ -666,14 +704,17 @@ def inventory(*, deep=False, requested=None, include_atlases=True) -> dict:
             unit["source"] = {"state": "unavailable", "errors": [str(error)]}
         unit["receipt"] = None
         unit["bundle"] = key
-        unit["publication"] = {"selected": bool(key), "files": manifest["files"] if manifest else {}}
+        members = manifest["files"] if manifest else {}
+        if manifest and (forms := (manifest["recipe"] or {}).get("forms")):
+            members = {logical: members[logical] for logical in forms[name]}
+        unit["publication"] = {"selected": bool(key), "files": members}
         if manifest:
-            unit["required"] = sorted(set(unit["required"]) | {p.removeprefix(output_root + "/") for p,v in manifest["files"].items() if p.startswith(output_root + "/") and v["role"] == "runtime"})
+            unit["required"] = sorted(set(unit["required"]) | {p.removeprefix(output_root + "/") for p,v in members.items() if p.startswith(output_root + "/") and v["role"] == "runtime"})
         unit["accepted_effects"] = None
         if manifest and unit.get("semantic_effects"):
             from .yaml_io import safe_load
             published_effects = set()
-            for logical, member in manifest["files"].items():
+            for logical, member in members.items():
                 if logical.startswith(output_root + "/") and logical.endswith("_spritesheet.yaml"):
                     path = store.root / "bundles" / key / member["path"]
                     if path.is_file():
@@ -686,8 +727,8 @@ def inventory(*, deep=False, requested=None, include_atlases=True) -> dict:
                           "evidence_complete": bool(manifest and manifest["recipe"]),
                           "required": unit["required"], "tiers": {}, "repair": unit["repair"]}
         for tier in (t for t in unit["tiers"] if t != "full"):
-            members = [p for p in (manifest or {}).get("files", {}) if p.startswith(TIERS[tier] + "/")]
-            unit["status"]["tiers"][tier] = {"state": state if members else "missing", "missing": [], "components": {}}
+            has_tier = any(p.startswith(TIERS[tier] + "/") for p in members)
+            unit["status"]["tiers"][tier] = {"state": state if has_tier else "missing", "missing": [], "components": {}}
         units[unit["id"]] = unit
     for tier in TIERS if include_atlases else ():
         uid = "atlas:"+tier
@@ -739,8 +780,13 @@ def adopt_existing(asset_root: Path, *, scope="runtime") -> dict:
     names, report = names_in(scope)
     store = Store(store_root())
     selected = store.selected()
+    shared = shared_part_owners()
     replacements = {}
     for name in names:
+        if name in shared:
+            primary = selected["bundles"].get("target:" + shared[name])
+            if primary and name in (store.bundle(primary)["recipe"] or {}).get("forms", {}):
+                continue
         target = report.targets[name]
         uid = "target:" + name
         previous = selected["bundles"].get(uid)

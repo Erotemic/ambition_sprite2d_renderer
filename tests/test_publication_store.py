@@ -137,6 +137,32 @@ def test_a_full_sprite_replacement_retires_sprites_and_keeps_other_media(tmp_pat
     assert set(store.paths()) == {"sprites/new.png", "fonts/face.ttf", "audio/music/track.ogg"}
 
 
+def test_shared_forms_replace_the_old_companion_and_keep_a_concurrent_publish(tmp_path):
+    from ambition_sprite2d_renderer.publication import publish_sprites
+
+    store = Store(tmp_path / "store")
+    source = tmp_path / "pixels"
+    source.write_bytes(b"pixels")
+    primary = "target:rail"
+    companion = "target:robot"
+    rail = "sprites/rail.png"
+    robot = "sprites/robot.png"
+
+    def accept(unit, *paths):
+        return store.accept(unit, {path: (source, "runtime", "full") for path in paths}, {})
+
+    base = store.publish({primary: accept(primary, rail), companion: accept(companion, robot)}, None)
+    combined = accept(primary, rail, robot, "sprites/shared_parts.png")
+    other = "target:other"
+    store.publish({other: accept(other, "sprites/other.png")}, base)
+
+    selected = publish_sprites(store, {primary: combined}, base, replace=False, retired={companion})
+
+    assert set(selected["bundles"]) == {primary, other}
+    assert selected["files"][robot]["bundle"] == combined
+    assert (store.root / base["files"][robot]["path"]).read_bytes() == b"pixels"
+
+
 def test_a_target_check_does_not_require_library_atlases(tmp_path, monkeypatch, capsys):
     """A complete target is usable without unrelated shared atlas products."""
     import json

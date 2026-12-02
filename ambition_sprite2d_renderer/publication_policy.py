@@ -22,6 +22,13 @@ def policy() -> dict:
 def target_policy(name: str) -> dict:
     """The part of the sprite policy a target's render reads."""
     rules = policy()
+    found = _single_target_policy(rules, name)
+    if companion := rules.get("shared_part_pages", {}).get(name):
+        found["shared_part_pages"] = {companion: _single_target_policy(rules, companion)}
+    return found
+
+
+def _single_target_policy(rules, name):
     found = {"static_prop": rules["static_props"].get(name)}
     baked = rules.get("baked_pages", {}).get(name)
     if baked:
@@ -32,4 +39,13 @@ def target_policy(name: str) -> dict:
         # The clips its part flipbook tweens (`declared_tween_rows`).
         found["tween_rows"] = list(tweened)
     return found
+
+
+def shared_part_owners() -> dict[str, str]:
+    """Map each companion to the form that publishes its shared pages."""
+    pairs = policy().get("shared_part_pages", {})
+    owners = {companion: primary for primary, companion in pairs.items()}
+    if len(owners) != len(pairs) or owners.keys() & pairs.keys():
+        raise ValueError("Each shared part page pair needs two distinct forms")
+    return owners
 

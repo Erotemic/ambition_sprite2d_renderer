@@ -43,9 +43,12 @@ def worker_recipe(result, original, chain, name, spec):
             inputs[path] = sha
     orchestration = {path: sha for path, sha in original.items() if path.endswith("/publication.py") and path not in inputs}
     listings = {row["path"]: identity(row["members"]) for row in result["directories"]}
-    return {"inputs": inputs, "listings": listings, "absent": result.get("absent", []),
+    recipe = {"inputs": inputs, "listings": listings, "absent": result.get("absent", []),
             "policy": target_policy(name), "toolchain": chain, "quality": True,
             "tiers": spec["tiers"], "orchestration": orchestration}
+    if "forms" in result:
+        recipe["forms"] = result["forms"]
+    return recipe
 
 
 def _worker(spec: dict) -> int:
@@ -53,6 +56,37 @@ def _worker(spec: dict) -> int:
     from . import read_record
     root, work = Path(spec["root"]), Path(spec["work"])
     read_record.start(root, [work, root / "tools/ambition_sprite2d_renderer/generated"])
+    files = _render_products(spec, work)
+    forms = {}
+    if companion := spec.get("companion"):
+        other = _render_products(companion, work / "companion")
+        if overlap := files.keys() & other.keys():
+            raise ValueError(f"Both forms produce {sorted(overlap)}")
+        names = spec["target"]["name"], companion["target"]["name"]
+        form_members = dict(zip(names, (set(files), set(other)), strict=True))
+        files.update(other)
+        share_part_products(files, names, work / "shared")
+        for name, members in form_members.items():
+            members &= files.keys()
+            for directory in TIERS.values():
+                logical = f"{directory}/{name}_parts.ron"
+                if logical in members:
+                    table = Path(files[logical][0])
+                    members.update(f"{directory}/{page}" for page in artifacts.references(table))
+            forms[name] = sorted(members)
+    reads = read_record.recorded() or []
+    result = {"files": files, "reads": [Path(p).relative_to(root).as_posix() for p in reads],
+              "directories": read_record.directories(), "absent": read_record.absent()}
+    if forms:
+        result["forms"] = forms
+    write_json(work / "result.json", result)
+    performance.event("worker.total", started, target=spec["target"]["name"], files=len(files), inputs=len(reads))
+    return 0
+
+
+def _render_products(spec: dict, work: Path) -> dict:
+    started = time.monotonic()
+    from . import read_record
     target = read_record._one_target(spec["target"])
     performance.event("worker.load", started, target=target.name)
     rendered = work / "render"
@@ -137,11 +171,30 @@ def _worker(spec: dict) -> int:
                     logical = f"{TIERS[tier]}/{path.relative_to(dest).as_posix()}"
                     files[logical] = [str(path), "runtime", tier]
             performance.event("worker.quality", stage_started, target=target.name, tier=tier)
-    reads = read_record.recorded() or []
-    write_json(work / "result.json", {"files": files, "reads": [Path(p).relative_to(root).as_posix() for p in reads],
-                                      "directories": read_record.directories(), "absent": read_record.absent()})
-    performance.event("worker.total", started, target=target.name, files=len(files), inputs=len(reads))
-    return 0
+    return files
+
+
+def share_part_products(files: dict, names: tuple[str, str], stage: Path) -> None:
+    """Replace each pair of private tables and their pages with a shared layout."""
+    from .authoring.part_page_sharing import write_layout
+
+    for tier, directory in TIERS.items():
+        tables = [f"{directory}/{name}_parts.ron" for name in names]
+        if not any(name in files for name in tables):
+            if tier == "full":
+                raise ValueError(f"Missing part tables for {', '.join(names)}")
+            continue
+        inputs = [Path(files.pop(name)[0]) for name in tables]
+        for table in inputs:
+            for page in artifacts.references(table):
+                files.pop(f"{directory}/{page}")
+        binaries = tuple(f"/{name.removesuffix('.ron')}.bin" for name in tables)
+        for name in list(files):
+            if name.startswith("__prepared/sprite_parts/") and name.endswith(binaries):
+                del files[name]
+        output = stage / directory
+        write_layout(*inputs, output)
+        files.update({f"{directory}/{path.name}": [str(path), "runtime", tier] for path in output.iterdir()})
 
 
 def validate_metadata(files: dict, repo: Path) -> None:
