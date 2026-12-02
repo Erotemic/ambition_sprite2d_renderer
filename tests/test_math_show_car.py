@@ -42,7 +42,9 @@ def test_published_car(tmp_path):
     for suffix in ('','~mirrored'):
         idle=fb.clips['idle'+suffix][1][0]
         names={d.track for d in idle}
-        assert {'front_left_tire','rear_left_tire','front_right_tire','rear_right_tire','chassis','cockpit','bow','ribbon'}<=names
+        # The cockpit moves with the chassis at rest, so the publication's rigid
+        # merge draws them as one track.
+        assert {'front_left_tire','rear_left_tire','front_right_tire','rear_right_tire','chassis','bow','ribbon'}<=names
         for row in ('death','death_idle'):
             names={d.track for d in fb.clips[row+suffix][1][-1]}
             assert {'chassis','damage','hood'}<=names

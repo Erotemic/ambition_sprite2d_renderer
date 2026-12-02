@@ -40,6 +40,74 @@ in the sprite submodule with
    frames and products. Add coverage to the existing duplicate check only
    when it can identify a confirmed duplicate without rejecting a distinct
    contract.
+
+   The duplicate check matches helper *names*; most copies have other names.
+   Search by body (the normalized statements, with the arguments renamed).
+   The 0–1 clamp and the clamped cubic smoothstep are done: their copies
+   use `authoring.rig.clamp` and `smoothstep`. These groups remain, each
+   checked against its canonical body:
+
+   - **Alpha scale.** `int(clamp(a) * c[3])` truncates; `common_draw.scale_alpha`
+     rounds to nearest. Add an explicit rounding mode (for example
+     `rounding="down"`) before you migrate the truncating copies:
+     `handgen/draw._a` and its copies in `spectral_perturbation`,
+     `shift_operator`, `gram_reaper`, `marshal_gallus`, `marshal_gallus_v1`,
+     `supreme_leader` (also imported by `command_uplink`), `dealers_hand`,
+     `quantum_die` and `hylbert_haunted_props`; `_art_cast_kit.alpha` (read
+     as an attribute by `glitch_bug` and `brush_knight`);
+     `decomposing_specter._alpha`; `eigenghost._with_alpha`. Nearest-rounding
+     copies: `_mary_o_v2_art._with_alpha`, `paul_diracula._fade`,
+     `barrow_king._rgba(c, alpha)`, `_character_vfx_common.fade` (imported by
+     three `*_vfx` props). Copies that clamp the result and not the fraction
+     (`oiler_vfx`, `projectile_outcomes`, `kagero_ofuda`, `richard_duckling`,
+     `george_booul._rgba`, `_sanic_support_prop_common.alpha`) differ for a
+     fraction above one: keep them unless their callers prove the range.
+   - **Colour from a string.** Copies of `core.draw.rgba` in `busy_beaver`,
+     `news_board`, `intro_lab_tileset`, `player_robot_fable`,
+     `stochastic_parrot`, `_toon_palettes`, `robot_side`, `sandbag`,
+     `creator_lab_props`, `town_tileset` (three parse `#RRGGBB` by hand: the
+     same for six hex digits) and `interdimensional_gate` (read by
+     `triangle_gate`). Unused copies in `_genghis_pair_common`,
+     `smirking_behemoth_boss` and `super_mary_o_common`.
+     `puppy_slug_velvet` has a local named `rgba`.
+   - **Replace alpha.** Copies of `core.draw.with_alpha`: `robot_side`,
+     `_portal_arch._rgba` and `shrine._rgba` (alpha defaults to 255),
+     `_chest_fx.tint`; an unused one in `creator_lab_props`.
+   - **Loop phase.** `_phase(i, n) = i / float(max(1, n))` in `art_forge_props`
+     and twelve `history_*_props` equals `rig.frame_phase(i, n, True)`.
+   - **Interpolation.** `_goblin_direction._mix` and `octopus._lerp` equal
+     `rig.lerp_tuple`; `_runge_kutta_duo` and `paul_diracula._lerp_point` equal
+     `rig.lerp_point`; `mary_o_v2_cosmic.mix` and `puppy_slug_velvet._lerp`
+     are `lerp(a, b, clamp(t))`.
+   - **Smoothstep between two edges.** No shared scalar helper exists. Copies:
+     `chargen.geometry.smoothstep` (with an equal-edge guard),
+     `robot_slash._smoothstep` (the same guard), `_strike_fx_common._smooth`,
+     `gnu_ton_slash._smooth`, `_snakes_on_planes_common._smooth`,
+     `solid_snake._smooth`, `fia._ramp` (argument order `x, e0, e1`),
+     `backgrounds/sky_parts._smooth`. NumPy copies: `backgrounds/artkit`,
+     `terrain/two_state`, `_gate_wormhole_triangles._smooth`.
+   - **Band round a spine.** `black_swan._tube`, `moa._tube`, `kooyang._tube`
+     and `gnu_ton_boss/_svg.tube` compute one outline: a central-difference
+     normal and a half width per point. A helper such as
+     `tube_outline(spine, half_widths, lo=-1, hi=1)` reproduces each one
+     exactly (the sign changes are exact in floating point).
+
+   Kept as distinct contracts: `barrow_king._smooth` and
+   `player_robot_v3_crouch.ease` (no clamp); `_svg_fighter_effects.clamp01`
+   (converts to float); the `direction_degrees(a, b) - 90` wrappers (the guide
+   documents the rest-angle subtraction); `history_*_props._turn` (it adds in
+   a different order from `add(c, rotate_point(...))`). Most capsule and
+   stroke helpers draw different outlines and widths.
+
+   Verify each group with `parity_harness.py capture` before the edit and
+   `check --strict` after it, on the targets whose import closure reaches the
+   changed files. A strict check fails when a selected target is no longer
+   discovered (a removed helper can stop its importer from loading). After
+   removing a helper, search every importer of it, including names in
+   parenthesized imports and module attributes. `handgen/draw`,
+   `_art_cast_kit` and `_toon_palettes` reach more than 800 targets: check
+   at least two targets for each changed file (`_toon_palettes` is reached
+   only through the toon config targets, such as `architect`).
 2. **Parts, pose and reusable motion.** Select a current family with a mount
    or motion problem. Use the evaluated pose for paint, attachments, body
    measurements and sockets. Keep anatomical track identity when raster,
@@ -66,7 +134,9 @@ in the sprite submodule with
    previews and target-composed previews within their declared scope.
    Keep the earlier poses that a target's trail or other effect needs.
    Investigate named previews that prepare unused clips or import unrelated
-   backends. A cold request must render the selected pose and match its
+   backends. Roo is not one: a cold `canonical pirate_admiral` takes 0.45 s
+   and imports 265 modules, with or without `--module`. Time a cold preview
+   of each target to find the slow ones. A cold request must render the selected pose and match its
    expected anchors and pixels. For a new source-edit route, demonstrate a
    save to its real source, a rebuild that preserves the edit, a repeat
    rebuild with no source writes, and rejection of a stale draft. Keep
@@ -82,6 +152,14 @@ in the sprite submodule with
    its PIL source. Remove the displaced drawing or merge-back path after
    the new source is accepted. See the
    [SVG migration contract](../../../../docs/planning/engine/svg-component-character-migration.md).
+
+5. **Compound props and baked scenery (when you see them).** Jon
+   (2026-12-01) wants a prop that draws several objects split into its
+   objects, and an object painted into a room's backdrop made a prop of its
+   own, so that it can be reused and given interactions. Do this beside other
+   work, not as a campaign. Example: the Wet Whistle's upright piano is
+   painted into `frontier_props.saloon_room` (the stage block); there is a
+   grand piano prop (`art_grand_piano`) but no upright.
 
 ### Lineage and shipping
 
@@ -130,6 +208,14 @@ in the sprite submodule with
   shows a substantial cost from repeated controls; the later idle profile
   did not justify that cache. Reproduce the workload before selecting a fix.
   See the [measured evidence](../../../../dev/ambition_dev_measurements/summaries/2026-12-01-sprite-authoring-architecture.md#effects-and-conditional-cache-work).
+- **Part replay of the player robot.** `player_robot_v3`'s
+  `dash_startup:0` is refused by the part replay check (2.05% of its pixels
+  wrong, a blob of 108 pixels), and the row is recorded only. Find the draw
+  that does not reproduce the render.
+- **The test suite has no lane.** `tests/` takes about four hours in one
+  process, the tool's environment has no `pytest-xdist`, and
+  `scripts/run_tests.py` does not run it. Run the files that name the changed
+  modules; give the suite a lane or a fast subset.
 - **Hardware acceptance.** Run `scripts/measure/rig_packet8_gpu_bench.py`
   on a hardware GPU against the current direct and composed paths. Record
   load and readiness time, source draws, finishing pixels, GPU time and
