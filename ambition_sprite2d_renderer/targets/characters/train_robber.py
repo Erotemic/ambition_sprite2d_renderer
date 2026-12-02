@@ -15,10 +15,7 @@ import math
 from pathlib import Path
 import sys
 
-from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
-from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve, draw_star as star
 from ...authoring.part_scene import PartScene
 from ...authoring.rig import add, direction_degrees, frame_phase as phase, rotate_point as rot
@@ -34,7 +31,6 @@ from ._western_mechanics import (
     STEEL, STEEL_L, Profile, beam, box, rivet,
 )
 from ._western_mechanics import paint_part as part
-from ._western_arrival import ArrivalLayout
 
 TARGET_NAME = 'train_robber'
 FRAME_SIZE = (700, 324)
@@ -48,13 +44,13 @@ BASE_ROWS = [('idle',12,110), ('walk',16,65), ('reverse',16,65),
              ('attack_side',16,55), ('brake',10,70), ('grapple',22,65),
              ('hit',8,65), ('death',16,85), ('death_idle',8,120)]
 LOOPS = {'idle','walk','reverse','talk','windup','death_idle'}
-ARRIVAL_LAYOUT = ArrivalLayout(FRAME_SIZE, GROUND, transformation)
+RAIL_BODY_BOX = (124., 296., 536., transformation.GROUND + 1.)
 ARRIVAL_ROWS = BASE_ROWS + [('transform', transformation.FRAME_COUNT, transformation.FRAME_MS)]
 MIRROR_OF = {r+'~mirrored':r for r,_,_ in ARRIVAL_ROWS}
 ROWS = ARRIVAL_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in ARRIVAL_ROWS]
 # Do not tween the connecting rod independently of its wheel pins. The
 # authored mechanical samples are synchronized, including the crank wrap.
-TWEEN_ROWS = []
+CANONICAL_LOOKS = ("standalone",)
 SMOKE='#66616a'; ASH='#a29b98'
 TRAITS=['western','mechanical','vehicle','locomotive','outlaw']
 ACTOR_METADATA={
@@ -448,20 +444,33 @@ def render_frame(row,i,n):
     base = MIRROR_OF.get(row, row)
     face = -1 if row in MIRROR_OF else 1
     if base == 'transform':
-        frame = transformation.frame_at(1. - phase(i, n, loop=False), face)
-        return ARRIVAL_LAYOUT.frame(frame, arrival=True)
-    return ARRIVAL_LAYOUT.frame(view_frame(pose(base, i, n), face))
+        return transformation.frame_at(1. - phase(i, n, loop=False), face)
+    value = pose(base, i, n)
+    steam = value.steam * smooth(math.sin(math.pi * value.time) * 2.) if base == 'idle' else value.steam
+    motion = transformation.TrainMotion(
+        lean=value.bounce * .7,
+        near_hand=(-78. * value.reach, -24. * value.reach),
+        far_hand=(-46. * value.reach, -28. * value.reach),
+        grip=.95 - .75 * value.reach * (1. - value.grip),
+        crank=value.crank, pressure=round(.3 + value.pressure - .29, 2),
+        blink=round(value.blink, 1), squint=round(.26 + value.squint - .15, 2),
+        gaze=round(.35 + value.gaze, 2), exhaust=round(steam, 2),
+        exhaust_phase=value.time, sparks=round(value.sparks, 2),
+    )
+    return transformation.frame_at(0., face, motion=motion)
 
+
+def render_canonical(out_dir, **opts):
+    if opts.get("look") is None:
+        render(out_dir, **opts)
+        return Path(out_dir) / f"{TARGET_NAME}_canonical_transparent.png"
+    out = Path(out_dir) / f"{TARGET_NAME}.standalone_canonical.png"
+    view_frame(pose('idle', 0, BASE_ROWS[0][1]), 1).save(out)
+    return out
 
 def render(out_dir,**opts):
-    out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True);transform={}
-    outputs=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=render_frame,out_dir=out_dir,
-        frame_size=ARRIVAL_LAYOUT.size,auto_crop=False,actor_metadata=ACTOR_METADATA,
-        body_metrics_fn=lambda w,h:body_metrics_for_box(ARRIVAL_LAYOUT.pose_box(BODY_BOX),w,h),
-        animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,
-        parts=True,frame_transform_out=transform,tween_rows=TWEEN_ROWS,
-        geometry_tracks=transformation.assembly_tracks_for(TARGET_NAME))
-    parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,outputs,transform,out_dir,tween_rows=TWEEN_ROWS)
-    return [Path(outputs[k]) for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]+list(parts.values())
+    return transformation.render_form(out_dir, TARGET_NAME, ROWS, MIRROR_OF, render_frame,
+                                      RAIL_BODY_BOX, ACTOR_METADATA)
 
-TARGETS={TARGET_NAME:{'render':render,'actor_metadata':ACTOR_METADATA}}
+TARGETS = {TARGET_NAME: {'render': render, 'actor_metadata': ACTOR_METADATA,
+                         'render_canonical': render_canonical, 'canonical_looks': CANONICAL_LOOKS}}

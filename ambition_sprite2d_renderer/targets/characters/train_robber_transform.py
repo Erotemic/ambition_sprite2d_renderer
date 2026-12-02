@@ -21,7 +21,7 @@ from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.part_scene import PartScene
 from ...authoring.rig import add, rotate_point as rot, smooth_track as track, smoothstep as smooth, vec as polar
-from ...authoring.rig import clamp, direction_degrees, frame_phase
+from ...authoring.rig import clamp, direction_degrees, frame_phase, sub, two_bone_ik_points
 from ...authoring.rig import lerp as mix
 from . import _train_robber_parts as parts
 from ._train_robber_parts import BOILER, BOILER_D, BOILER_L, DRIVER_RADIUS, GLASS, GLASS_D, wheel
@@ -283,6 +283,26 @@ class Arm:
     shoulder_angle: float
 
 
+@dataclass(frozen=True)
+class TrainMotion:
+    """Motion of the same links in either locked form."""
+
+    lean: float = 0.
+    rear_foot: tuple[float, float] = (0., 0.)
+    front_foot: tuple[float, float] = (0., 0.)
+    near_hand: tuple[float, float] = (0., 0.)
+    far_hand: tuple[float, float] = (0., 0.)
+    grip: float | None = None
+    crank: float = 0.
+    pressure: float = .3
+    blink: float = 0.
+    squint: float = .26
+    gaze: float = .35
+    exhaust: float = 0.
+    exhaust_phase: float = 0.
+    sparks: float = 0.
+
+
 # Separate mechanical phases. Explicit holds and follow-through poses, not
 # a single interpolation scalar shared by all parts. Angles are absolute in
 # the local side-view plane, and joints are reconstructed by fixed-length FK.
@@ -302,13 +322,20 @@ ARM_KEYS = {
 }
 
 
-def arm_geometry(t,body_a,side):
+def arm_geometry(t,body_a,side,motion=TrainMotion()):
     base=rot((0,-92),body_a)
     mount=add(base,polar(35,-90.))
     shoulder_angle=0. if side>0 else 180.
     root=add(mount,polar(58,shoulder_angle))
     a,e,grip=(track(t,keys) for keys in ARM_KEYS[side])
     elbow=add(root,polar(ARM,a)); wrist=add(elbow,polar(FORE,e))
+    offset = motion.near_hand if side < 0 else motion.far_hand
+    if offset != (0., 0.):
+        pole = sub(elbow, root)
+        elbow, wrist = two_bone_ik_points(root, add(wrist, offset), ARM, FORE, pole=pole, fold_margin=6.)
+        a, e = direction_degrees(root, elbow), direction_degrees(elbow, wrist)
+    if motion.grip is not None:
+        grip = motion.grip
     return Arm(mount,root,elbow,wrist,a,e,grip,shoulder_angle)
 
 
@@ -375,7 +402,7 @@ def shoe_angles(t,side):
     return foot,heel
 
 
-def geometry(t):
+def geometry(t, motion=TrainMotion()):
     """Joint centers before ground placement, with fixed-length links.
 
     Stage the action: legs unlock and torso pitches up; arms deploy while
@@ -386,7 +413,7 @@ def geometry(t):
     t=max(0.,min(1.,t))
     rise=track(t,LEG_TIMING)
     arms=t  # retained tuple slot; the arm joints evaluate their own tracks
-    body_a=track(t,BODY_TIMING)
+    body_a=track(t,BODY_TIMING) + motion.lean
     legs={}
     for side in (-1,1):
         # Left/right refer to the two physical assemblies in this side view.
@@ -399,6 +426,11 @@ def geometry(t):
         a=mix(a0,a1,rise); b=mix(b0,b1,rise)
         root=(side*28.,0.)
         knee=add(root,polar(THIGH,a)); ankle=add(knee,polar(SHIN,b))
+        offset = motion.rear_foot if side < 0 else motion.front_foot
+        if offset != (0., 0.):
+            knee, ankle = two_bone_ik_points(root, add(ankle, offset), THIGH, SHIN,
+                                            pole=(float(side), 0.), fold_margin=6.)
+            a, b = direction_degrees(root, knee), direction_degrees(knee, ankle)
         driver=add(knee,polar(DRIVER_OFFSET,b))
         # The rail truck and the robot boot are the same rigid piece.
         fa,ha=shoe_angles(t,side)
@@ -482,14 +514,14 @@ class InnerDrive:
     elbow: tuple[float,float]
 
 
-def inner_drive(leg,side,rise):
+def inner_drive(leg,side,rise,crank_rotation=0.):
     # Identical eccentric phase at both wheels. The two connecting-rod
     # halves are straight on the rails and hinge as the wheels separate
     # into the thigh/calf assembly. Neither rod is stretched to fit.
     a=mix(INNER_RAIL_ANGLE if side>0 else 180.-INNER_RAIL_ANGLE,
           55. if side>0 else 125.,rise)
     center=add(leg.root,polar(INNER_HANGER,a))
-    crank=polar(parts.CRANK_THROW,leg.lower+180.)
+    crank=polar(parts.CRANK_THROW,leg.lower+180.+crank_rotation)
     pin=add(center,crank);outer_pin=add(leg.driver,crank)
     dx,dy=outer_pin[0]-pin[0],outer_pin[1]-pin[1]
     dist=math.hypot(dx,dy)
@@ -498,6 +530,19 @@ def inner_drive(leg,side,rise):
     elbow=((pin[0]+outer_pin[0])*.5+side*dy/dist*height,
            (pin[1]+outer_pin[1])*.5-side*dx/dist*height)
     return InnerDrive(center,a,pin,outer_pin,elbow)
+
+
+def driver_rod(leg, crank_rotation):
+    """Get the shin slider joint and the crank pin for the fixed rod."""
+    angle = leg.lower + 180. + crank_rotation
+    pin = add(leg.driver, polar(parts.CRANK_THROW, angle))
+    if crank_rotation == 0.:
+        return leg.knee, pin, leg.lower
+    local_pin = rot(sub(pin, leg.knee), -leg.lower)
+    rod_length = DRIVER_OFFSET - parts.CRANK_THROW
+    slider = local_pin[0] - math.sqrt(rod_length ** 2 - local_pin[1] ** 2)
+    root = add(leg.knee, polar(slider, leg.lower))
+    return root, pin, direction_degrees(root, pin)
 
 
 
@@ -549,8 +594,20 @@ def hat_crown(c):
     c.line([(-34,3),(-20,5),(20,5),(34,3)],STEEL_L,1.8)
 
 
-def _scene_at(t, hat_t, face):
-    origin,body_a,_,rise,legs=geometry(t)
+def exhaust_cloud(c, phase, power, upright):
+    for i in range(4):
+        travel = (phase + i / 4.) % 1.
+        size = round(4. + 9. * travel)
+        alpha = int(140. * power * (1. - travel))
+        dx = (22. if upright else -30.) * travel
+        dy = -5. - 30. * travel
+        c.oval((dx, dy), size, size * .65, (107, 104, 109, alpha), None)
+        c.oval((dx - size * .24, dy - size * .16), size * .57, size * .4,
+               (179, 173, 166, alpha), None)
+
+
+def _scene_at(t, hat_t, face, motion=TrainMotion()):
+    origin,body_a,_,rise,legs=geometry(t, motion)
     c=PartScene(sys.modules[__name__],subpixel=True)
     records={}
     def world(p):return (origin[0]+face*p[0],origin[1]+p[1])
@@ -578,20 +635,18 @@ def _scene_at(t, hat_t, face):
         mounted(name+'_shoe',h,lambda d:shoe(d,far),l.foot_angle,far,parent=name+'_heel_carrier')
     def wheels(side):
         l=legs[side];far=side>0;name='front' if far else 'rear'
-        # Each driver has its own eccentric drive pin and power link to the
-        # chassis/knee bearing. In the transformation study the wheel is
-        # parked at its inward crank angle; the same link becomes a lower-leg
-        # actuator. Running-wheel cycling will need a separate slider pose.
-        mounted(name+'_driver',l.driver,lambda d:wheel(d,DRIVER_RADIUS,True),l.lower+180.,far,parent=name+'_shin')
-        mounted(name+'_link',l.knee,lambda d:beam(d,DRIVER_OFFSET-15.,4.2,STEEL_L),l.lower,far,parent=name+'_shin')
-        crank_pin=add(l.driver,polar(15.,l.lower+180.))
+        wheel_angle = l.lower + 180. + motion.crank
+        mounted(name+'_driver',l.driver,lambda d:wheel(d,DRIVER_RADIUS,True),wheel_angle,far,parent=name+'_shin')
+        rod_root, crank_pin, rod_angle = driver_rod(l, motion.crank)
+        mounted(name+'_link',rod_root,lambda d:beam(d,DRIVER_OFFSET-parts.CRANK_THROW,4.2,STEEL_L),
+                rod_angle,far,parent=name+'_shin')
         mounted(name+'_crank_pin',crank_pin,lambda d:d.disk((0,0),5.1,BRASS,INK,1.25),key=far,parent=name+'_driver')
-        mounted(name+'_truck',add(l.ankle,(side*10,1)),lambda d:wheel(d,BOOT_RADIUS,False),l.lower-90,far,
+        mounted(name+'_truck',add(l.ankle,(side*10,1)),lambda d:wheel(d,BOOT_RADIUS,False),l.lower-90+motion.crank,far,
                 parent=name+'_shin')
-        g=inner_drive(l,side,rise)
+        g=inner_drive(l,side,rise,motion.crank)
         mounted(name+'_inner_hanger',l.root,lambda d:beam(d,INNER_HANGER,7,IRON),g.hanger_angle,far,
                 parent=name+'_hip')
-        mounted(name+'_inner_driver',g.center,lambda d:wheel(d,INNER_DRIVER_RADIUS,True),l.lower+180.,far,
+        mounted(name+'_inner_driver',g.center,lambda d:wheel(d,INNER_DRIVER_RADIUS,True),wheel_angle,far,
                 parent=name+'_inner_hanger')
         # The two rod links share the actual pin and hinge centers. A single
         # parked crank phase is used for this transformation clip.
@@ -605,7 +660,7 @@ def _scene_at(t, hat_t, face):
     shoulder_hinge=-90.
     def arm(side):
         far=side>0;name='far_arm' if far else 'near_arm'
-        g=arm_geometry(t,body_a,side)
+        g=arm_geometry(t,body_a,side,motion)
         root,elbow,wrist,a,e,grip=(g.root,g.elbow,g.wrist,g.upper,g.lower,g.grip)
         mounted(name+'_crossmember',g.mount,lambda d:beam(d,58,9,IRON),g.shoulder_angle,far,
                 parent='shoulder_carrier')
@@ -652,7 +707,7 @@ def _scene_at(t, hat_t, face):
     stack_at=b((-49,track(t,[(0,-128),(.20,-128),(.38,-104),(.50,-104),(.69,-128),(1,-128)])))
     mounted('stack_carriage',stack_at,lambda d:box(d,-11,-13,11,13,STEEL,bevel=3),body_a)
     mounted('stack',stack_at,parts.stack,0.)
-    mounted('gauge',b((-27,-125)),lambda d:parts.pressure_gauge(d,.3),body_a)
+    mounted('gauge',b((-27,-125)),lambda d:parts.pressure_gauge(d,motion.pressure),body_a,key=motion.pressure)
     # The fixed-length neck link pivots from a forward smokebox mount
     # to an upright neck. The armored head keeps its upright bearing.
     neck_root=b((0,-158))
@@ -665,7 +720,9 @@ def _scene_at(t, hat_t, face):
     for side,(hinge,angle) in leaves.items():
         mounted('hat_brim_'+str(side),add(head,hinge),lambda d:hat_brim(d,side),angle,side,parent='head')
     mounted('head',head,helmet,parent='neck_link')
-    mounted('eye',add(head,(7,-9)),lambda d:parts.headlamp(d,blink=0.,squint=.26,gaze=.35),parent='head')
+    expression = (motion.blink, motion.squint, motion.gaze)
+    mounted('eye',add(head,(7,-9)),lambda d:parts.headlamp(d,blink=motion.blink,squint=motion.squint,gaze=motion.gaze),
+            key=expression,parent='head')
     mounted('faceplate',add(head,add(MASK_CENTER,(0,mask_offset(t)))),faceplate,parent='head')
     for side in (-1,1):
         mounted('mask_guide_'+str(side),add(head,(MASK_CENTER[0]+side*MASK_PIN_X,MASK_PIN_Y)),
@@ -679,13 +736,26 @@ def _scene_at(t, hat_t, face):
     # face of the carrier and nose in rail form / hips in robot form.
     joint('pilot_mount',pilot.mount,13,False)
     mounted('waist',pilot.mount,waist,pilot.angle)
+    if motion.sparks > 0.:
+        def paint_sparks(d):
+            for index in range(4):
+                p = (-9. * index * motion.sparks, -3. * index)
+                d.line([p, add(p, (-4., -3.))], GOLD_L, 2.)
+        rear = legs[-1].driver
+        mounted('brake_sparks', add(rear, (0., DRIVER_RADIUS - 3.)), paint_sparks,
+                key=motion.sparks, parent='rear_driver')
+    elif motion.exhaust > 0.:
+        phase, power = motion.exhaust_phase, motion.exhaust
+        upright = t == 1.
+        mounted('steam', add(stack_at, (0., -66.)), lambda d: exhaust_cloud(d, phase, power, upright),
+                key=(phase, power, upright), parent='stack')
     return c, records
 
 
-def frame_at(t,face=1,*,inspect=False,hat_phase=None):
+def frame_at(t,face=1,*,inspect=False,hat_phase=None,motion=TrainMotion()):
     """Draw the clip pose. Supply a hat phase to preview the hat track alone."""
     body_phase, hat_t = split_time(t)
-    c, records = _scene_at(body_phase, hat_t if hat_phase is None else clamp(hat_phase), face)
+    c, records = _scene_at(body_phase, hat_t if hat_phase is None else clamp(hat_phase), face, motion)
     im = c.finish()
     return (im,records) if inspect else im
 
@@ -706,6 +776,23 @@ def assembly_tracks_for(target):
     assembly_tracks = tuple(sorted(records))
     keep_distinct(target, *assembly_tracks)
     return assembly_tracks
+
+
+def render_form(out_dir, target, rows, mirror_of, render_frame, body_box, metadata):
+    frame_transform = {}
+    outputs = build_sheet(
+        target=target, rows=rows, render_fn=render_frame, out_dir=out_dir,
+        frame_size=FRAME_SIZE, auto_crop=False, actor_metadata=metadata,
+        body_metrics_fn=lambda w, h: body_metrics_for_box(body_box, w, h),
+        pose_bodies="authored", mirror_of=mirror_of, parts=True,
+        frame_transform_out=frame_transform, tween_rows=[],
+        geometry_tracks=assembly_tracks_for(target),
+    )
+    parts = publish_rig_flipbook(
+        target, rows, render_frame, outputs, frame_transform, out_dir, tween_rows=[],
+    )
+    products = ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
+    return [outputs[key] for key in products if outputs.get(key)] + list(parts.values())
 
 
 def render(out_dir,**opts):

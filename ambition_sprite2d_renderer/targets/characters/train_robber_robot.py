@@ -13,16 +13,14 @@ import math
 from pathlib import Path
 import sys
 
-from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
-from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve, draw_star as star
 from ...authoring.part_hierarchy import PartPlacement
 from ...authoring.part_scene import PartScene
 from ...authoring.rig import add, frame_phase as phase, rotate_point as rot
 from ...authoring.rig import direction_degrees
 from ...authoring.rig import smooth_track as track, smoothstep as smooth, vec as polar
+from ...authoring.surface_gait import Gait
 from . import _train_robber_parts as parts
 from . import train_robber_transform as transformation
 from ._train_robber_parts import BOILER, BOILER_D, BOILER_L, COAL, headlamp, pressure_gauge, scarf, wheel
@@ -30,7 +28,6 @@ from ._western_mechanics import (
     BLACK, BRASS, BRASS_D, GOLD, INK, IRON, RED, RED_D, RED_L, STEEL, STEEL_L,
     beam, box, paint_part, rivet,
 )
-from ._western_arrival import ArrivalLayout
 
 TARGET_NAME = 'train_robber_robot'
 FRAME_SIZE = (700, 500)
@@ -40,13 +37,14 @@ BASE_ROWS = [('idle',10,110), ('walk',12,80), ('talk',8,110),
              ('notice',6,85), ('windup',8,75), ('attack_side',16,65),
              ('stomp',14,75), ('grapple',14,75), ('steam_blast',14,70),
              ('hit',6,80), ('death',12,95), ('death_idle',1,200)]
-ARRIVAL_LAYOUT = ArrivalLayout(FRAME_SIZE, GROUND, transformation)
+ROBOT_BODY_BOX = (232., 93., 428., transformation.GROUND + 1.)
 ARRIVAL_ROWS = BASE_ROWS + [('transform', transformation.FRAME_COUNT, transformation.FRAME_MS)]
 MIRROR_OF = {r+'~mirrored':r for r,_,_ in ARRIVAL_ROWS}
 ROWS = ARRIVAL_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in ARRIVAL_ROWS]
 LOOPS = {'idle','walk','talk','windup','death_idle'}
 # IK and articulated effects are synchronized in each authored sample.
-TWEEN_ROWS = []
+CANONICAL_LOOKS = ("standalone",)
+WALK_GAIT = Gait(stride=36., stance=.64, lift=20.)
 TRAITS = ['enemy','western','mechanical','locomotive','outlaw','robot']
 ACTOR_METADATA = {
     'actor': {'character_id':TARGET_NAME,'display_name':'Train Robber (Robot Form)'},
@@ -351,20 +349,41 @@ def render_frame(row,i,n):
     base = MIRROR_OF.get(row, row)
     face = -1 if row in MIRROR_OF else 1
     if base == 'transform':
-        frame = transformation.frame_at(phase(i, n, loop=False), face)
-        return ARRIVAL_LAYOUT.frame(frame, arrival=True)
-    return ARRIVAL_LAYOUT.frame(view_frame(pose(base, i, n), face))
+        return transformation.frame_at(phase(i, n, loop=False), face)
+    value = pose(base, i, n)
+    if value.stride:
+        rear_x, rear_lift = WALK_GAIT.foot_offset(value.cycle)
+        front_x, front_lift = WALK_GAIT.foot_offset(value.cycle, .5)
+    else:
+        rear_x, rear_lift = 13. * value.damage, 27. * value.stomp
+        front_x, front_lift = -17. * value.damage, 0.
+    swing = 12. * value.stride * math.sin(math.tau * value.cycle)
+    punch = max(0., value.punch)
+    motion = transformation.TrainMotion(
+        lean=value.lean - 3. + value.mouth * 2.,
+        rear_foot=(rear_x, -rear_lift), front_foot=(front_x, -front_lift),
+        near_hand=(swing + 100. * value.grab + 28. * value.punch, -40. * value.grab - 32. * punch),
+        far_hand=(-swing + 42. * value.grab + 52. * value.punch, -22. * value.grab - 70. * punch),
+        grip=.65 if base == 'idle' else round(value.grip, 2), pressure=round(value.pressure, 2),
+        blink=round(value.blink, 1), squint=round(.26 + value.squint - .2, 2),
+        gaze=round(.35 + value.gaze - .4, 2), exhaust=round(value.vent, 2),
+        exhaust_phase=value.time,
+    )
+    return transformation.frame_at(1., face, motion=motion)
+
+
+def render_canonical(out_dir, **opts):
+    if opts.get("look") is None:
+        render(out_dir, **opts)
+        return Path(out_dir) / f"{TARGET_NAME}_canonical_transparent.png"
+    out = Path(out_dir) / f"{TARGET_NAME}.standalone_canonical.png"
+    view_frame(pose('idle', 0, BASE_ROWS[0][1]), 1).save(out)
+    return out
 
 
 def render(out_dir,**opts):
-    out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True);transform={}
-    outputs=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=render_frame,out_dir=out_dir,
-        frame_size=ARRIVAL_LAYOUT.size,auto_crop=False,actor_metadata=ACTOR_METADATA,
-        body_metrics_fn=lambda w,h:body_metrics_for_box(ARRIVAL_LAYOUT.pose_box(BODY_BOX),w,h),
-        animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,
-        parts=True,frame_transform_out=transform,tween_rows=TWEEN_ROWS,
-        geometry_tracks=transformation.assembly_tracks_for(TARGET_NAME))
-    parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,outputs,transform,out_dir,tween_rows=TWEEN_ROWS)
-    return [Path(outputs[k]) for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]+list(parts.values())
+    return transformation.render_form(out_dir, TARGET_NAME, ROWS, MIRROR_OF, render_frame,
+                                      ROBOT_BODY_BOX, ACTOR_METADATA)
 
-TARGETS={TARGET_NAME:{'render':render,'actor_metadata':ACTOR_METADATA}}
+TARGETS = {TARGET_NAME: {'render': render, 'actor_metadata': ACTOR_METADATA,
+                         'render_canonical': render_canonical, 'canonical_looks': CANONICAL_LOOKS}}

@@ -1773,6 +1773,23 @@ lineages:
     ids: [pirate_admiral]
     paths: ['_pirate_common', '_pirate_rig', '(targets|characters)/_?pirate_admiral(_moves)?\.py']
     eras: []
+  train_robber:
+    character_id: train_robber
+    ids: [train_robber]
+    forms:
+      robot: [train_robber_robot]
+    paths: ['(characters/)_?train_robber(_robot|_transform|_parts)?\.py']
+    summary: "Separate locomotive and robot designs and the assembly that joins them"
+    eras:
+      - commit: "a773d878562dd815b2abede2dc6f2d675bfd5822"
+        id: train_robber_transform
+        pick: "frame:idle@train_robber_transform"
+        label: "Folding locomotive"
+        review: "Four coupled drivers and a low enclosed cab. The running boards and pilot become robot armor."
+      - commit: "444a51ea87276846d09578cb84eb12203c754dbb"
+        id: train_robber
+        label: "Standalone locomotive"
+        review: "Three main drivers, a high cab with a hat-shaped roof, and rear freight grapples."
   pirate_lookout:
     character_id: npc_pirate_lookout
     ids: [pirate_lookout]
