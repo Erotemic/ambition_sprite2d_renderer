@@ -409,6 +409,12 @@ body plan only where the attachment and motion contracts genuinely agree.
 Family-level shared geometry should not require importing another playable
 target's pipeline.
 
+The Mechanical Bull uses this boundary for the quadruped, the minotaur, and
+the change between them. The quadruped supplies four hoof goals. The minotaur
+supplies biped contact goals and hand offsets. Both feed the same linkage and
+paint. The folded pose keeps the locations of the covered fittings and omits
+their draws.
+
 ### Multiview and secondary motion
 
 A part can have independently drawn views with corresponding local anchors;

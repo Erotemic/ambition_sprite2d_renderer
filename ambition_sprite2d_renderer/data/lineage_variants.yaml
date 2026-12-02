@@ -8,7 +8,7 @@ variants:
       name: mechanical_bull
     reference:
       commit: 74f9b6d69f9248a2be43f0cacb701dacc8de5a3a
-    review: The playable shoulder plate refines the four-legged study.
+    review: The playable form uses the folding chassis with a separate gait.
   mechanical_bull.minotaur:
     lineage: mechanical_bull
     label: Upright minotaur

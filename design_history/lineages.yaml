@@ -1803,7 +1803,7 @@ lineages:
     ids: [mechanical_bull]
     forms:
       minotaur: [mechanical_bull_minotaur]
-    paths: ['characters/_?mechanical_bull(_minotaur|_transform|_parts)?\.py']
+    paths: ['characters/_?mechanical_bull(_minotaur|_transform|_parts|_assembly)?\.py']
     summary: "The rodeo bull and the upright minotaur share a chassis."
     eras:
       - commit: "74f9b6d69f9248a2be43f0cacb701dacc8de5a3a"

@@ -2,6 +2,7 @@
 import math
 
 import pytest
+from ambition_sprite2d_renderer.targets.characters import _mechanical_bull_assembly as assembly
 from ambition_sprite2d_renderer.targets.characters import mechanical_bull_transform as t
 from ambition_sprite2d_renderer.authoring.part_flipbook import PartFlipbook
 from ambition_sprite2d_renderer.authoring.part_hierarchy import blend_draws
@@ -11,25 +12,25 @@ from ambition_sprite2d_renderer.core.measure import visible_bbox
 def test_geometry_throughout_transform():
     prev = None
     for i in range(1001):
-        g = t.geometry(i / 1000)
+        g = assembly.geometry(i / 1000)
         for h in g['hips'].values():
-            assert math.dist(h.root,h.joint) == pytest.approx(t.HIP_LINK)
-            assert math.dist(h.joint,h.tip) == pytest.approx(t.HIP_LINK)
+            assert math.dist(h.root,h.joint) == pytest.approx(assembly.HIP_LINK)
+            assert math.dist(h.joint,h.tip) == pytest.approx(assembly.HIP_LINK)
         for l in (*g['legs'].values(),*g['arms'].values()):
-            assert math.dist(l.link.root,l.link.joint) == pytest.approx(t.UPPER)
-            assert math.dist(l.link.joint,l.link.tip) == pytest.approx(t.LOWER)
+            assert math.dist(l.link.root,l.link.joint) == pytest.approx(assembly.UPPER)
+            assert math.dist(l.link.joint,l.link.tip) == pytest.approx(assembly.LOWER)
         for l in g['legs'].values():
             assert l.link.tip == pytest.approx(l.goal)
-            assert l.link.tip[1] + t.bull.HOOF_BOTTOM <= t.GROUND + 1e-6
+            assert l.link.tip[1] + assembly.bull.HOOF_BOTTOM <= assembly.GROUND + 1e-6
         # At least one rear foot always supports the chassis.
-        assert max(l.link.tip[1] for l in g['legs'].values()) == pytest.approx(t.GROUND-13)
+        assert max(l.link.tip[1] for l in g['legs'].values()) == pytest.approx(assembly.GROUND-13)
         for arm in g['arms'].values():
             ext=math.dist(arm.link.root,g['shoulder'])
             assert 15-1e-6 <= ext <= 44+1e-6
             assert 60-ext >= 16-1e-6
-        assert math.dist(g['neck_root'],g['head']) == pytest.approx(t.NECK_LENGTH)
-        assert math.dist(g['belt'].root,g['belt'].joint) == pytest.approx(t.BELT_LINK)
-        assert math.dist(g['belt'].joint,g['belt'].tip) == pytest.approx(t.BELT_LINK)
+        assert math.dist(g['neck_root'],g['head']) == pytest.approx(assembly.NECK_LENGTH)
+        assert math.dist(g['belt'].root,g['belt'].joint) == pytest.approx(assembly.BELT_LINK)
+        assert math.dist(g['belt'].joint,g['belt'].tip) == pytest.approx(assembly.BELT_LINK)
         span=math.dist(g['front']((24,20)),g['rear']((-38,15)))
         assert 45 < span < 47+45  # two overlapping fixed actuator halves
         if prev:
@@ -37,7 +38,7 @@ def test_geometry_throughout_transform():
             for side,l in g['arms'].items():
                 assert abs(l.terminal_angle-prev['arms'][side].terminal_angle) < 2.
         prev=g
-    start,end=t.geometry(0),t.geometry(1)
+    start,end=assembly.geometry(0),assembly.geometry(1)
     assert start['head_angle']==-9 and end['head_angle']==12
     assert end['head_angle']-end['body'] >= 95  # counter-rotation, not a nose-up bull
     assert end['neck_angle'] < -80
@@ -45,34 +46,40 @@ def test_geometry_throughout_transform():
     assert math.dist(*[v.link.root for v in end['arms'].values()]) >= 87
     assert math.dist(*[v.link.root for v in end['legs'].values()]) >= 70
     for l in start['arms'].values():
-        assert l.link.tip[1]+13 == pytest.approx(t.GROUND)
-    assert all(l.link.tip[1]+25 < t.GROUND-30 for l in end['arms'].values())
+        assert l.link.tip[1]+13 == pytest.approx(assembly.GROUND)
+    assert all(l.link.tip[1]+25 < assembly.GROUND-30 for l in end['arms'].values())
 
 
 def test_identical_assembly_rasters_and_reversible_endpoints():
     # Full local-raster identity, including the fingers, horns and muzzle.
     for face in (1,-1):
-        baseline=None; samples={}
-        for i in range(t.BODY_FRAMES):
-            im,record,ops=t.frame_at(i/(t.BODY_FRAMES-1),face,inspect=True)
+        baseline=None; placements=None; samples={}
+        for i in range(assembly.BODY_FRAMES):
+            im,record,ops=assembly.frame_at(i/(assembly.BODY_FRAMES-1),face,inspect=True)
             current={d.name:(id(d.image),d.pivot,d.scale_y) for d in ops}
-            assert len(current)==len(ops)==len(record)
-            if baseline is None:baseline=current
-            assert current==baseline
+            assert len(current)==len(ops)
+            if placements is None: placements=set(record)
+            assert set(record)==placements
+            assert set(current) == (placements - assembly.FOLDED_INTERNAL if i == 0 else placements)
+            if i == 0: folded = current
+            if i == 1:
+                baseline = current
+                assert folded == {name: value for name,value in baseline.items() if name not in assembly.FOLDED_INTERNAL}
+            if i > 0: assert current==baseline
             box=visible_bbox(im)
             assert box and 0<box[0]<box[2]<im.width and 0<box[1]<box[3]<im.height
-            assert box[3] <= t.GROUND+6
-            if i in (0,t.BODY_FRAMES//2,t.BODY_FRAMES-1):samples[i]=(im,record)
-        start=samples[0][1];end=samples[t.BODY_FRAMES-1][1]
+            assert box[3] <= assembly.GROUND+6
+            if i in (0,assembly.BODY_FRAMES//2,assembly.BODY_FRAMES-1):samples[i]=(im,record)
+        start=samples[0][1];end=samples[assembly.BODY_FRAMES-1][1]
         assert abs(end['horn_near'][1]-start['horn_near'][1]) > 70
         assert 'near_digit_0' in baseline and 'near_digit_tip_0' in baseline and 'near_thumb' in baseline
         assert math.dist(end['saddle_seat'][0],start['saddle_seat'][0]) > 10
         assert abs(end['saddle_seat'][1]-start['saddle_seat'][1]) >= 80
         suffix='' if face==1 else '~mirrored'
         for i,(im,_) in samples.items():
-            assert im.tobytes()==t.render_frame('revert'+suffix,t.BODY_FRAMES-1-i,t.BODY_FRAMES).tobytes()
+            assert im.tobytes()==t.render_frame('revert'+suffix,assembly.BODY_FRAMES-1-i,assembly.BODY_FRAMES).tobytes()
         assert samples[0][0].tobytes()==t.render_frame('idle'+suffix,0,1).tobytes()
-        assert samples[t.BODY_FRAMES-1][0].tobytes()==t.render_frame('robot_idle'+suffix,0,1).tobytes()
+        assert samples[assembly.BODY_FRAMES-1][0].tobytes()==t.render_frame('robot_idle'+suffix,0,1).tobytes()
 
 
 def test_transform_publication(tmp_path, monkeypatch):
@@ -105,8 +112,8 @@ def test_transform_publication(tmp_path, monkeypatch):
         frames = fb.clips[row][1]
         for previous, following in zip(frames, frames[1:]):
             draws = {draw.track: draw for draw in blend_draws(previous, following, .5, fb.track_parents)}
-            assert math.dist(draws["head"].at, draws["neck"].at) == pytest.approx(t.NECK_LENGTH, abs=.5)
+            assert math.dist(draws["head"].at, draws["neck"].at) == pytest.approx(assembly.NECK_LENGTH, abs=.5)
             for side in ("near", "far"):
                 point = lambda part: draws[f"{side}_{part}"].at
-                assert math.dist(point("palm"), point("forearm")) == pytest.approx(t.LOWER, abs=.5)
+                assert math.dist(point("palm"), point("forearm")) == pytest.approx(assembly.LOWER, abs=.5)
                 assert math.dist(point("digit_tip_0"), point("digit_0")) == pytest.approx(11., abs=.5)

@@ -7,17 +7,17 @@ from ...authoring.rig import frame_phase, smooth_track, smoothstep
 from ...authoring.sheet_build import build_sheet
 from ...authoring.surface_gait import Gait
 from ...core.measure import body_metrics_for_box
-from . import mechanical_bull_transform as transformation
-from .mechanical_bull_transform import MinotaurMotion
+from . import _mechanical_bull_assembly as assembly
+from ._mechanical_bull_assembly import MinotaurMotion
 
 
 TARGET_NAME = "mechanical_bull_minotaur"
-FRAME_SIZE = transformation.FRAME_SIZE
+FRAME_SIZE = assembly.FRAME_SIZE
 BASE_ROWS = [
     ("idle", 8, 150), ("walk", 16, 75), ("run", 14, 55),
     ("windup", 8, 90), ("attack_side", 16, 72), ("hit", 8, 70),
     ("death", 12, 90), ("death_idle", 1, 180),
-    ("transform", transformation.BODY_FRAMES, transformation.FRAME_MS),
+    ("transform", assembly.BODY_FRAMES, assembly.FRAME_MS),
 ]
 MIRROR_OF = {f"{row}~mirrored": row for row, _, _ in BASE_ROWS}
 ROWS = BASE_ROWS + [(f"{row}~mirrored", count, ms) for row, count, ms in BASE_ROWS]
@@ -90,8 +90,8 @@ def render_frame(row, index, count):
     base = MIRROR_OF.get(row, row)
     time = frame_phase(index, count, loop=base in LOOPS)
     if base == "transform":
-        return transformation.frame_at(time, face)
-    return transformation.frame_at(1., face, motion=motion_at(base, time))
+        return assembly.frame_at(time, face)
+    return assembly.frame_at(1., face, motion=motion_at(base, time))
 
 
 def render(out_dir, **opts):
@@ -99,9 +99,9 @@ def render(out_dir, **opts):
     outputs = build_sheet(
         target=TARGET_NAME, rows=ROWS, render_fn=render_frame, out_dir=out_dir,
         frame_size=FRAME_SIZE, auto_crop=False, actor_metadata=ACTOR_METADATA,
-        body_metrics_fn=lambda w, h: body_metrics_for_box(transformation.BODY_BOX, w, h),
+        body_metrics_fn=lambda w, h: body_metrics_for_box(assembly.BODY_BOX, w, h),
         pose_bodies="authored", mirror_of=MIRROR_OF, parts=True,
-        frame_transform_out=frame_transform, tween_rows=[],
+        frame_transform_out=frame_transform, tween_rows=[], geometry_tracks=assembly.GEOMETRY_TRACKS,
     )
     parts = publish_rig_flipbook(
         TARGET_NAME, ROWS, render_frame, outputs, frame_transform, out_dir, tween_rows=[],
