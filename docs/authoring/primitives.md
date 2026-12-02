@@ -211,10 +211,12 @@ and clamps the result to the alpha byte range.
 Use `core.draw.draw_outlined_text` for labels with an outline of one
 raster pixel. It paints the outline in eight directions before the fill.
 
-Use `draw_scaled_line` and `draw_scaled_polygon` from
-`authoring.common_draw` when you have a draw object. Both round the
-scaled points and stroke width to raster pixels. The line uses native
-Pillow endpoints. The draw object controls alpha composition.
+Use `draw_scaled_line`, `draw_scaled_polygon`, `draw_scaled_ellipse` and
+`draw_scaled_circle` from `authoring.common_draw` when you have a draw object.
+They round scaled coordinates and stroke widths to raster pixels. The ellipse
+takes a center and two radii. The circle takes one radius. Use this path for
+native Pillow paths and ellipse bounds. The draw object controls alpha
+composition.
 
 Use `authoring.overlay_paint.OverlayPainter` for supersampled effect
 shapes on an existing image. Give the painter the raster scale. It rounds
