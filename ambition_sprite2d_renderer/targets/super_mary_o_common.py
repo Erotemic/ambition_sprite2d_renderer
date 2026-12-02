@@ -121,22 +121,17 @@ def outlined_rect(px, x1, y1, x2, y2, *, fill, inset: float = 0.5) -> None:
 
 
 class PixelCanvas:
-    def __init__(self, draw: ImageDraw.ImageDraw, scale: int):
+    def __init__(self, draw: ImageDraw.ImageDraw, scale: int, *, origin: tuple[int, int] = (0, 0)):
         self.draw = draw
         self.scale = scale
+        self.origin = origin
 
     def _box(self, x1: float, y1: float, x2: float, y2: float) -> tuple[int, int, int, int]:
-        s = self.scale
-        return (
-            int(round(x1 * s)),
-            int(round(y1 * s)),
-            int(round(x2 * s)),
-            int(round(y2 * s)),
-        )
+        return (*self._pt(x1, y1), *self._pt(x2, y2))
 
     def _pt(self, x: float, y: float) -> tuple[int, int]:
         s = self.scale
-        return (int(round(x * s)), int(round(y * s)))
+        return (int(round(x * s)) + self.origin[0], int(round(y * s)) + self.origin[1])
 
     def rect(
         self,

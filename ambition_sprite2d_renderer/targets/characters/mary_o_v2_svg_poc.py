@@ -130,9 +130,9 @@ def _source_form(active: FormSpec) -> FormSpec:
     return FIRE_FORM if active.power == "fire" else TALL_FORM
 
 
-def _rig_pose(docs: Dict[str, RigDocument], active: FormSpec, pose: Pose) -> Image.Image:
+def _rig_pose(docs: Dict[str, RigDocument], active: FormSpec, pose: Pose, padding_y: int = 0) -> Image.Image:
     source = _source_form(active)
-    return render_pose_with_doc(_document_for(docs, source, active), source, pose)
+    return render_pose_with_doc(_document_for(docs, source, active), source, pose, padding_y=padding_y)
 
 
 def _effect_frame(
@@ -142,6 +142,7 @@ def _effect_frame(
     *,
     animation: str,
     frame_idx: int,
+    padding_y: int,
     aura: bool = False,
     power_loss: bool = False,
     fire_loss: bool = False,
@@ -151,11 +152,12 @@ def _effect_frame(
     fixed_transform_orb: bool = False,
 ) -> Image.Image:
     return composite_effects(
-        _rig_pose(docs, active, pose),
+        _rig_pose(docs, active, pose, padding_y),
         form=active,
         pose=pose,
         animation=animation,
         frame_idx=frame_idx,
+        padding_y=padding_y,
         transform_aura=aura,
         power_loss=power_loss,
         fire_loss=fire_loss,
@@ -172,10 +174,12 @@ def _draw_poc_form(
     animation: str,
     frame_idx: int,
     nframes: int,
+    *,
+    padding_y: int = 0,
 ) -> Image.Image:
     if animation == "grow":
         active = SHORT_FORM if frame_idx % 2 == 0 else TALL_FORM
-        return _rig_pose(docs, active, Pose())
+        return _rig_pose(docs, active, Pose(), padding_y)
 
     if animation == "transform":
         fire_flash_1 = mix_outfit_palette(MARY_NORMAL, MARY_FIRE_FLASH, 0.45)
@@ -202,6 +206,7 @@ def _draw_poc_form(
         return _effect_frame(
             docs, active, pose,
             animation=animation, frame_idx=frame_idx, aura=True,
+            padding_y=padding_y,
             sleeve_wing_boost=sleeve, extra_star_phase=stars,
             show_orb=orb, fixed_transform_orb=orb,
         )
@@ -220,7 +225,10 @@ def _draw_poc_form(
                 (TALL_FORM, Pose(bob=0.3, arm_front_angle=52, arm_back_angle=-12), 0.0, 0),
             ]
             active, pose, sleeve, stars = seq[frame_idx % len(seq)]
-            return _effect_frame(docs, active, pose, animation=animation, frame_idx=frame_idx, power_loss=True, fire_loss=True, sleeve_wing_boost=sleeve, extra_star_phase=stars)
+            return _effect_frame(
+                docs, active, pose, animation=animation, frame_idx=frame_idx, padding_y=padding_y,
+                power_loss=True, fire_loss=True, sleeve_wing_boost=sleeve, extra_star_phase=stars,
+            )
         seq = [
             (TALL_FORM, Pose(bob=0.2, body_lean=-0.06, arm_front_angle=24, arm_back_angle=-18, leg_front_angle=-10, leg_back_angle=18), 1),
             (SHORT_FORM, Pose(bob=0.55, body_lean=-0.02, arm_front_angle=40, arm_back_angle=-18, leg_front_angle=-4, leg_back_angle=10), 0),
@@ -228,7 +236,10 @@ def _draw_poc_form(
             (SHORT_FORM, Pose(bob=0.35, arm_front_angle=46, arm_back_angle=-10), 0),
         ]
         active, pose, stars = seq[frame_idx % len(seq)]
-        return _effect_frame(docs, active, pose, animation=animation, frame_idx=frame_idx, power_loss=True, extra_star_phase=stars)
+        return _effect_frame(
+            docs, active, pose, animation=animation, frame_idx=frame_idx, padding_y=padding_y,
+            power_loss=True, extra_star_phase=stars,
+        )
 
     if animation == "big_shrink":
         fire_dull_1 = mix_outfit_palette(MARY_FIRE, MARY_NORMAL, 0.24)
@@ -245,16 +256,19 @@ def _draw_poc_form(
             (SHORT_FORM, Pose(bob=0.25, arm_front_angle=46, arm_back_angle=-10), 0.0, 0),
         ]
         active, pose, sleeve, stars = seq[frame_idx % len(seq)]
-        return _effect_frame(docs, active, pose, animation=animation, frame_idx=frame_idx, power_loss=True, fire_loss=True, sleeve_wing_boost=sleeve, extra_star_phase=stars)
+        return _effect_frame(
+            docs, active, pose, animation=animation, frame_idx=frame_idx, padding_y=padding_y,
+            power_loss=True, fire_loss=True, sleeve_wing_boost=sleeve, extra_star_phase=stars,
+        )
 
     pose_seq = _poses_for(host_form).get(animation) or SHORT_POSES["idle"]
     pose = pose_seq[frame_idx % len(pose_seq)]
     if animation == "death":
         # Death is a front projection, so it deliberately uses the front SVG
         # component library rather than falling back to procedural rotated limbs.
-        return render_pose_with_doc(docs[f"{host_form.target_name}:front"], host_form, pose)
+        return render_pose_with_doc(docs[f"{host_form.target_name}:front"], host_form, pose, padding_y=padding_y)
     # `shoot` draws no orb: the game draws the spark she throws.
-    return _rig_pose(docs, host_form, pose)
+    return _rig_pose(docs, host_form, pose, padding_y)
 
 
 def _actor_metadata(form: FormSpec) -> dict:

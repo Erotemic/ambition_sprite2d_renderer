@@ -206,11 +206,12 @@ def _draw_form(form: FormSpec, animation: str, frame_idx: int, nframes: int) -> 
     return _publish_frame(sprite)
 
 
-def _actor_metadata(form: FormSpec) -> dict:
+def _actor_metadata(form: FormSpec, *, image_y_offset: int = 0) -> dict:
     metadata = copy.deepcopy(ACTOR_METADATA_BASE)
 
-    def output_px(value: float) -> float:
-        return value * OUTPUT_RESOLUTION_SCALE
+    def socket_point(x: float, y: float) -> dict:
+        return {"x": x * OUTPUT_RESOLUTION_SCALE, "y": y * OUTPUT_RESOLUTION_SCALE + image_y_offset}
+
     metadata.update(
         {
             "actor": {
@@ -225,26 +226,23 @@ def _actor_metadata(form: FormSpec) -> dict:
             "sockets": {
                 "head": {
                     "source": f"{form.target_name}.geometry",
-                    "point": {
-                        "x": output_px(39.0),
-                        "y": output_px(16.0 if form.tall else 20.0),
-                    },
+                    "point": socket_point(39.0, 16.0 if form.tall else 20.0),
                 },
                 "hand_r": {
                     "source": f"{form.target_name}.geometry",
-                    "point": {"x": output_px(58.0), "y": output_px(54.0)},
+                    "point": socket_point(58.0, 54.0),
                 },
                 "hand_l": {
                     "source": f"{form.target_name}.geometry",
-                    "point": {"x": output_px(23.0), "y": output_px(54.0)},
+                    "point": socket_point(23.0, 54.0),
                 },
                 "foot_r": {
                     "source": f"{form.target_name}.geometry",
-                    "point": {"x": output_px(49.0), "y": output_px(88.0)},
+                    "point": socket_point(49.0, 88.0),
                 },
                 "foot_l": {
                     "source": f"{form.target_name}.geometry",
-                    "point": {"x": output_px(35.0), "y": output_px(88.0)},
+                    "point": socket_point(35.0, 88.0),
                 },
             },
             "tags": [*ACTOR_METADATA_BASE["tags"], form.power],
@@ -301,6 +299,11 @@ def _actor_metadata(form: FormSpec) -> dict:
 #: translates -- so a linear tween of each part IS the in-between pose.
 TWEENED_ROWS = ("walk", "crouch_walk", "climb", "swim")
 
+# Add the same space above and below the rig to keep its frame center fixed.
+PUBLISH_PADDING_Y = 8
+PUBLISH_Y_OFFSET = round(PUBLISH_PADDING_Y * OUTPUT_RESOLUTION_SCALE)
+PUBLISHED_FRAME_SIZE = (FRAME_SIZE[0], FRAME_SIZE[1] + 2 * PUBLISH_Y_OFFSET)
+
 
 def _render_form(form: FormSpec, out_dir: str | Path) -> List[Path]:
     return _render_form_with_products(form, out_dir)[0]
@@ -338,7 +341,11 @@ def _render_form_with_products(form: FormSpec, out_dir: str | Path):
         docs[f"{source.target_name}:front"] = build_rig_document(ASSET_PATH, source, "front")
 
     def render_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
-        return svg_rig._draw_poc_form(form, docs, animation, frame_idx, nframes)
+        return svg_rig._draw_poc_form(form, docs, animation, frame_idx, nframes, padding_y=PUBLISH_PADDING_Y)
+
+    collision_box = form_collision_box(form)
+    collision_box["y"] += PUBLISH_Y_OFFSET
+    feet = (collision_box["x"] + collision_box["w"] / 2.0, float(collision_box["y"] + collision_box["h"]))
 
     def body_metrics(fw: int, fh: int):
         """Author the gameplay body instead of measuring the alpha bbox.
@@ -347,17 +354,25 @@ def _render_form_with_products(form: FormSpec, out_dir: str | Path):
         her cap tip, ponytail, sleeves, and flame frills, none of which should
         stop her against a wall.
         """
-        box = form_collision_box(form)
-        feet_x = box["x"] + box["w"] / 2.0
-        feet_y = float(box["y"] + box["h"])
+        feet_x, feet_y = feet
         return {
-            "body_pixel_bbox": box,
+            "body_pixel_bbox": collision_box,
             "feet_pixel": {"x": round(feet_x, 3), "y": round(feet_y, 3)},
             "feet_anchor_norm": {
                 "x": round(feet_x / fw - 0.5, 6),
                 "y": round(0.5 - feet_y / fh, 6),
             },
         }
+
+    def body_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
+        # The hurtbox ceiling uses the original pose window.
+        frame = render_frame(animation, frame_idx, nframes)
+        return frame.crop((0, PUBLISH_Y_OFFSET, FRAME_SIZE[0], FRAME_SIZE[1] + PUBLISH_Y_OFFSET))
+
+    hurtboxes = hurtbox_parts_for_form(form, body_frame)
+    for row in hurtboxes.values():
+        for box in row["parts"]:
+            box["y"] += PUBLISH_Y_OFFSET
 
     tween_rows = [row for row, _count, _ms in form.rows if row in TWEENED_ROWS]
     outputs = build_sheet(
@@ -366,17 +381,17 @@ def _render_form_with_products(form: FormSpec, out_dir: str | Path):
         rows=form.rows,
         render_fn=render_frame,
         out_dir=out_dir,
-        frame_size=FRAME_SIZE,
+        frame_size=PUBLISHED_FRAME_SIZE,
         label_width=LABEL_WIDTH,
         auto_crop=False,
-        actor_metadata=_actor_metadata(form),
+        actor_metadata=_actor_metadata(form, image_y_offset=PUBLISH_Y_OFFSET),
         body_metrics_fn=body_metrics,
         # Her rows carry her body per pose, which they could not do while the
         # sheet mapped none of them: `pose_body_bbox` had nothing to prefer and
         # every pose fell through to the standing rectangle above. Grown Mary-O
         # has real crouch art and was still colliding as if she were upright.
         animation_key_map={name: name for name, _frames, _duration in form.rows},
-        hurtbox_parts=hurtbox_parts_for_form(form, render_frame),
+        hurtbox_parts=hurtboxes,
         # ⛔ NOT the measured road. Her alpha union is her cap tip, her ponytail
         # and her flame frills — the exact things `body_metrics` exists to
         # exclude. The authored width stands in every pose; only the ceiling
@@ -398,9 +413,7 @@ def _render_form_with_products(form: FormSpec, out_dir: str | Path):
     flipbook = outputs.get("flipbook")
     parts = write_part_first(outputs, out_dir)
     if parts is None:
-        box = form_collision_box(form)
-        feet = (box["x"] + box["w"] / 2.0, float(box["y"] + box["h"]))
-        flipbook = build_rig_flipbook(form.target_name, form.rows, render_frame, None, feet, FRAME_SIZE, tween_rows)
+        flipbook = build_rig_flipbook(form.target_name, form.rows, render_frame, None, feet, PUBLISHED_FRAME_SIZE, tween_rows)
         parts = flipbook.write(out_dir)
     paths = [
         outputs[k]
@@ -451,10 +464,13 @@ def render_mary_o_v2_fire(out_dir: str | Path, **opts) -> List[Path]:
 
 
 TARGETS = {
-    SHORT_FORM.target_name: {"render": render_mary_o_v2, "actor_metadata": _actor_metadata(SHORT_FORM)},
-    TALL_FORM.target_name: {"render": render_mary_o_v2_tall, "actor_metadata": _actor_metadata(TALL_FORM)},
-    CLASSIC_TALL_FORM.target_name: {"render": render_mary_o_v2_tall_classic, "actor_metadata": _actor_metadata(CLASSIC_TALL_FORM)},
-    FIRE_FORM.target_name: {"render": render_mary_o_v2_fire, "actor_metadata": _actor_metadata(FIRE_FORM)},
+    form.target_name: {"render": draw, "actor_metadata": _actor_metadata(form, image_y_offset=PUBLISH_Y_OFFSET)}
+    for form, draw in (
+        (SHORT_FORM, render_mary_o_v2),
+        (TALL_FORM, render_mary_o_v2_tall),
+        (CLASSIC_TALL_FORM, render_mary_o_v2_tall_classic),
+        (FIRE_FORM, render_mary_o_v2_fire),
+    )
 }
 
 

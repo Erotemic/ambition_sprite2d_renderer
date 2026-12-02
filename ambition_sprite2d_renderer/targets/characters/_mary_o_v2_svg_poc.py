@@ -2737,12 +2737,7 @@ def build_rig_document(svg_path: str | Path, form: FormSpec, projection: str = "
         raise ValueError(f"unknown Mary-O projection: {projection!r}")
     svg_path = Path(svg_path).resolve()
     records = _find_part_records(svg_path, form, projection)
-    #  THE CLIPPED FEET ARE NOT FIXED BY MOVING THIS. Raising the ground
-    # line to `_FRAME_H - 4` was measured and did NOT clear them: FIRE still ran
-    # to the frame's bottom edge in idle, walk, skid, climb and the fire throw. Her
-    # silhouette is 84 units in a 96-unit frame, so it FITS -- the art is simply
-    # composited hard against the bottom, which means the cause is where the
-    # sheet places the frame, not where this rig puts her feet.
+    # The rest pivots use the unpadded frame coordinates.
     root = (_FRAME_W / 2.0, _FRAME_H - 1.0)
     bones = []
     seen: set[str] = set()
@@ -2824,7 +2819,7 @@ def bone_pivots(data: Mapping) -> Dict[str, tuple[float, float]]:
     return {str(b["name"]): (float(b["offset"][0]), float(b["offset"][1])) for b in data["bones"]}
 
 
-def render_pose_with_doc(doc: RigDocument, form: FormSpec, pose: Pose) -> Image.Image:
+def render_pose_with_doc(doc: RigDocument, form: FormSpec, pose: Pose, *, padding_y: int = 0) -> Image.Image:
     """Render an arbitrary pose through an already-loaded side or front doc."""
     projection = str(doc.data.get("maryo_projection", "side"))
     authored = doc.data.get("maryo_authored_angles") or {}
@@ -2841,7 +2836,7 @@ def render_pose_with_doc(doc: RigDocument, form: FormSpec, pose: Pose) -> Image.
         "channels": {name: {"const": value} for name, value in values.items()},
     }
     doc.clips[clip_name] = doc.data["clips"][clip_name]
-    return doc.render_frame(clip_name, 0, 1)
+    return doc.render_frame(clip_name, 0, 1, padding=(0, padding_y))
 
 
 def render_rig_pose(svg_path: str | Path, form: FormSpec, pose: Pose, *, projection: str = "side") -> Image.Image:
@@ -2861,13 +2856,13 @@ def render_rig_animation(
     doc = build_rig_document(svg_path, form, projection)
     return doc.render_frame(animation, frame_idx, frame_count)
 
-def _logical_effect(painter) -> Image.Image:
-    from ..super_mary_o_common import rasterize_logical
+def _logical_effect(painter, padding_y: int) -> Image.Image:
+    from ...core.draw import blending_draw
+    from ..super_mary_o_common import PixelCanvas
 
-    native = rasterize_logical(LOGICAL_SIZE, SCALE, painter)
-    authored = Image.new("RGBA", AUTHORING_FRAME_SIZE, (0, 0, 0, 0))
-    authored.alpha_composite(native, (_CANVAS_X, _CANVAS_Y))
-    return authored.resize((_FRAME_W * 2, _FRAME_H * 2), Image.Resampling.NEAREST)
+    authored = Image.new("RGBA", (_FRAME_W, _FRAME_H + 2 * padding_y))
+    painter(PixelCanvas(blending_draw(authored), SCALE, origin=(_CANVAS_X, _CANVAS_Y + padding_y)))
+    return authored.resize((authored.width * 2, authored.height * 2), Image.Resampling.NEAREST)
 
 
 def composite_effects(
@@ -2877,6 +2872,7 @@ def composite_effects(
     pose: Pose,
     animation: str,
     frame_idx: int,
+    padding_y: int = 0,
     transform_aura: bool = False,
     power_loss: bool = False,
     fire_loss: bool = False,
@@ -2896,12 +2892,12 @@ def composite_effects(
     behind = Image.new("RGBA", rig_frame.size, (0, 0, 0, 0))
     if transform_aura:
         rigdoc.composite_layer(
-            behind, _logical_effect(lambda px: _draw_transform_aura(px, frame_idx)), name="transform_aura"
+            behind, _logical_effect(lambda px: _draw_transform_aura(px, frame_idx), padding_y), name="transform_aura"
         )
     if power_loss:
         rigdoc.composite_layer(
             behind,
-            _logical_effect(lambda px: _draw_power_loss_sparkles(px, frame_idx, fire=fire_loss)),
+            _logical_effect(lambda px: _draw_power_loss_sparkles(px, frame_idx, fire=fire_loss), padding_y),
             name="power_loss_sparkles",
         )
     rigdoc.composite_canvas(behind, rig_frame)
@@ -2933,7 +2929,8 @@ def composite_effects(
                         strength=sleeve_wing_boost,
                         facing=1.0,
                     ),
-                )
+                ),
+                padding_y,
             ),
             name="sleeve_wings",
         )
@@ -2947,7 +2944,8 @@ def composite_effects(
                     g.body_top,
                     phase=extra_star_phase,
                     form=form,
-                )
+                ),
+                padding_y,
             ),
             name="outfit_stars",
         )
@@ -2956,7 +2954,7 @@ def composite_effects(
             ox, oy = 19.4, 13.2 + 0.3 * math.sin(frame_idx)
         else:
             ox, oy = g.near_shoulder[0] + 5.0, g.near_shoulder[1] + 0.8
-        rigdoc.composite_layer(behind, _logical_effect(lambda px: _draw_fire_orb(px, ox, oy)), name="fire_orb")
+        rigdoc.composite_layer(behind, _logical_effect(lambda px: _draw_fire_orb(px, ox, oy), padding_y), name="fire_orb")
     return behind
 
 
