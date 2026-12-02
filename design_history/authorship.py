@@ -45,7 +45,7 @@ _PREFIXES = ("", "tools/ambition_sprite2d_renderer/", "tools/generators/gen2d/")
 _PACKAGE = "ambition_sprite2d_renderer"
 #: Part of each cached blame's name: a change to how imports are followed
 #: (`roots`) changes the lines, so it changes this.
-_LINES_VERSION = "v2"
+_LINES_VERSION = "v3"
 _IMPORTS = {
     # first commit of the stretch -> (ref of the stretch it copies, prefix there)
     "R1": ("refs/epochs/ambition_sprite2d_renderer/000/heads/main", ""),
@@ -184,11 +184,15 @@ class Blamer:
     def before_import(self, root: str, path: str) -> tuple[str, str] | None:
         """The commit and path that an import commit copied `path` from."""
         ref, prefix = _IMPORTS[self.roots()[root]]
-        if not git(self.store, "for-each-ref", ref, check=False).strip():
-            return None
-        date = git(self.store, "show", "-s", "--format=%aI", root).strip()
         full = prefix + path
-        sha = git(self.store, "log", "-1", "--format=%H", f"--before={date}", ref, "--", full, check=False).strip()
+        source = self.repo(root) or self.store
+        trailer = "%(trailers:key=Git-Epoch-Predecessor,valueonly)"
+        sha = git(source, "show", "-s", f"--format={trailer}", root, check=False).strip()
+        if not sha:
+            if not git(self.store, "for-each-ref", ref, check=False).strip():
+                return None
+            date = git(source, "show", "-s", "--format=%aI", root).strip()
+            sha = git(self.store, "log", "-1", "--format=%H", f"--before={date}", ref, "--", full, check=False).strip()
         if not sha or git(self.store, "cat-file", "-t", f"{sha}:{full}", check=False).strip() != "blob":
             return None
         return sha, full

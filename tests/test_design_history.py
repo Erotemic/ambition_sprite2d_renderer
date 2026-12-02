@@ -355,10 +355,14 @@ def history_store(tmp_path_factory):
     # R0 starts with the repository host's LICENSE commit; the import is the next one.
     _commit_files(repo, {"LICENSE": "license\n"}, "Jon Crall", "Initial commit", "2026-06-25T00:00:00+00:00", orphan="r0")
     _commit_files(repo, {foo: "one\ntwo\n"}, "joncrall", "Initial commit", "2026-06-25T01:00:00+00:00")
-    _commit_files(repo, {foo: "one\ntwo\nthree\n"}, "agent", "Three\n\nCo-authored-by: GPT-6 <x@y>", "2026-07-01T00:00:00+00:00")
+    predecessor = _commit_files(repo, {foo: "one\ntwo\nthree\n"}, "agent", "Three\n\nCo-authored-by: GPT-6 <x@y>", "2026-07-01T00:00:00+00:00")
+    _commit_files(repo, {foo: "one\ntwo\n"}, "agent", "Remove line", "2026-07-02T00:00:00+00:00")
+    _commit_files(repo, {foo: "one\ntwo\nthree\n"}, "agent", "Restore line\n\nCo-authored-by: Claude Opus 5.5 <x@y>", "2026-07-03T00:00:00+00:00")
     _git(repo, "update-ref", "refs/epochs/ambition_sprite2d_renderer/000/heads/main", "HEAD")
     # The import adds a line that no earlier commit has: its author is unknown.
-    _commit_files(repo, {foo: "one\ntwo\nthree\nimported\n"}, "joncrall", "Start git epoch 1", "2026-09-06T00:00:00+00:00", orphan="r1")
+    _commit_files(repo, {foo: "one\ntwo\nthree\nimported\n"}, "joncrall",
+                  f"Start git epoch 1\n\nGit-Epoch-Predecessor: {predecessor}",
+                  "2026-09-06T00:00:00+00:00", orphan="r1")
     files = {
         foo: "one\ntwo\nthree\nimported\nfour\n",
         "ambition_sprite2d_renderer/data/characters/foo/foo.svg": "<svg>\n</svg>\n",
@@ -408,6 +412,21 @@ def test_the_files_of_a_target_are_found_by_name_not_by_a_longer_target(history_
     assert (variant, how) == (["ambition_sprite2d_renderer/targets/characters/foo_family.py"], "helper")
     v3, how = authorship.generator_files(repo, head, "", "foo_v3", aliases=[], others={"foo"}, patterns=["foo"])
     assert "ambition_sprite2d_renderer/targets/characters/foo.py" not in v3
+
+
+def test_first_sprite_credit_is_separate_from_a_later_era(history_store):
+    import importlib
+
+    view = importlib.import_module("design_history.view")
+    repo, head = history_store
+    original = _git(repo, "rev-parse", "refs/epochs/ambition/000/heads/main")
+    spec = {"art_origin": original, "eras": [{"commit": head, "label": "Redraw"}]}
+    lineage = view.lineage_view("foo", spec, store=repo, cache=None, blamer=None,
+                                current=set(), include_attribution=False)
+    assert lineage["art_origin"]["date"] == "2026-05-01T00:00:00+00:00"
+    assert lineage["art_origin"]["pin"]["label"] == "Claude Opus 4.7 (declared)"
+    assert lineage["eras"][0]["date"] == "2026-10-01T00:00:00+00:00"
+    assert "pin" not in lineage["eras"][0]
 
 
 # ---- from a character to its lineage ------------------------------------------------

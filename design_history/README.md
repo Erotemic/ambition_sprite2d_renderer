@@ -40,6 +40,9 @@ keeps four promises:
    `generated/` are git-ignored here.
 
 The catalog keeps one small text record for each milestone.
+Set `art_origin` when the archive shows which commit adds the first sprite
+for a character. The inspector reads its date and attribution from that
+commit. An era may use a later commit to show the complete look.
 
 ## Where the history lives
 
@@ -47,7 +50,8 @@ The renderer's past is three repositories' worth of commits:
 
 | Segment | What | Source |
 |---|---|---|
-| `A0` | the renderer as a subdirectory of the main repo, Apr-Jun 2026 | `ambition` epoch 0 |
+| `A00` | the first 2D character lab under `tools/generators/gen2d` | `ambition` epoch 0 |
+| `A0` | the renderer as a subdirectory of the main repo, May-Jun 2026 | `ambition` epoch 0 |
 | `R0` | the renderer's own repository, Jun-Sep 2026 | `ambition_sprite2d_renderer` epoch 0 |
 | `R1` | the active renderer repository | this checkout |
 
@@ -55,6 +59,8 @@ Epoch 0 of both lives in the `ambition-history` store
 (`refs/epochs/<repo>/000/heads/main`). `fetch` makes every ref exist; the store
 defaults to a sibling `ambition-history` checkout, else a cache directory
 (`--store`, `$AMBITION_HISTORY_STORE`).
+For the first character lab, use `--python` with an interpreter that
+has Pydantic 2, Typer, Pillow, and PyYAML.
 
 ## Which model drew it
 

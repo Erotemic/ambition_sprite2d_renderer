@@ -2,14 +2,14 @@
 variants:
   goblin.beaded_limbs:
     lineage: goblin
-    label: First Goblin with beaded limbs
+    label: Goblin with beaded limbs
     source:
       kind: rig
       path: data/lineage_variants/goblin_beaded_limbs.rig.json
     reference:
       commit: 10347d40f7cbc41aca8455eaf93c41e36a5e51a1
     review: The SVG rig preserves the silhouette, colors, and parts of the
-      first Goblin in its recorded idle pose.
+      beaded-limb Goblin in its recorded idle pose.
   goblin.cel_shaded:
     lineage: goblin
     label: Cel-shaded Goblin

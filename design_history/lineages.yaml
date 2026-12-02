@@ -13,19 +13,21 @@
 # `eras`   recorded milestones, oldest first. Use `review` to give the visual
 #          reason for each milestone. Use `revision_of` to name an earlier
 #          era's commit when both milestones show the same look.
+# `art_origin`  the verified commit that adds the first sprite for this character.
 # `forms`  the other looks the character has at one time (a power-up, a
 #          transformation), each a list of targets oldest generation first:
 #          `tall: [super_mary_o_tall, mary_o_v2_tall]`
 lineages:
   alice:
     character_id: npc_alice
+    art_origin: "5d206dc8bd74caa30fb6e3ec15b0ff3b49a533a4"
     ids: [alice, alice_cryptographer]
     paths: ['alice']
     summary: "from a jointed-puppet placeholder to an SVG-rigged courier"
     eras:
       - commit: "5d206dc8b"
         label: "Toon-rig placeholder"
-        note: "Cryptography crew batch 1: one jointed template worn by Alice, Bob and the rest."
+        note: "The first Alice sprite uses the jointed template of the cryptography crew. The commit credits Claude Opus 4.7."
         review: "The jointed puppet has exposed circular joints and a checker chest."
       - commit: "739c173d2"
         label: "Bespoke cryptographer"
@@ -38,7 +40,7 @@ lineages:
         review: "The face and trim change. The long dark hair, teal coat, trousers, and square boots stay."
       - commit: "ac2c9c47f"
         label: "Teal jacket, satchel, letter"
-        note: "The first full redraw; committed from Jon's account, subject names GPT-5.6."
+        note: "The first full redraw. Jon names GPT-5.6 in the commit subject."
         review: "The shorter jacket, diagonal satchel strap, and letter replace the long coat and checker panel."
       - commit: "b656e038c"
         label: "SVG cipher courier"
@@ -61,6 +63,7 @@ lineages:
         review: "The long straight teal coat and taller chargen body change the outline. The satchel and face carry over."
   bob:
     character_id: npc_bob
+    art_origin: "5d206dc8bd74caa30fb6e3ec15b0ff3b49a533a4"
     ids: [bob, bob_engineer]
     paths: ['(^|/)bob', '_bob_']
     summary: "engineer: from a jointed-puppet placeholder to a bearded SVG-rigged fighter"
@@ -695,6 +698,7 @@ lineages:
         note: "One of eleven, each with a build, a face and clothes of their own. Jon: the women need to read as women, and not all look the same. Claude Opus 5.5 declared."
   eve:
     character_id: npc_eve
+    art_origin: "5d206dc8bd74caa30fb6e3ec15b0ff3b49a533a4"
     ids: [eve]
     # `eve_eavesdropper` was the generator of the target `eve` (its config named it), not a target id.
     paths: ['crypto_crew', '_person_rig', '(_toon_presets|configs/review)/eve\.', 'eve_eavesdropper']
@@ -708,6 +712,7 @@ lineages:
         note: "One of eleven, each with a build, a face and clothes of their own. Jon: the women need to read as women, and not all look the same. Claude Opus 5.5 declared."
   judy:
     character_id: npc_judy
+    art_origin: "5d206dc8bd74caa30fb6e3ec15b0ff3b49a533a4"
     ids: [judy]
     paths: ['crypto_crew', '_person_rig']
     summary: "a jointed-puppet placeholder, then a person of the shared rig with a look of their own"
@@ -720,6 +725,7 @@ lineages:
         note: "One of eleven, each with a build, a face and clothes of their own. Jon: the women need to read as women, and not all look the same. Claude Opus 5.5 declared."
   mallory:
     character_id: npc_mallory
+    art_origin: "5d206dc8bd74caa30fb6e3ec15b0ff3b49a533a4"
     ids: [mallory]
     # `mallory_interceptor` was the generator of the target `mallory` (its config named it), not a target id.
     paths: ['crypto_crew', '_person_rig', '(_toon_presets|configs/review)/mallory\.', 'mallory_interceptor']
@@ -769,6 +775,7 @@ lineages:
         note: "One of eleven, each with a build, a face and clothes of their own. Jon: the women need to read as women, and not all look the same. Claude Opus 5.5 declared."
   trent:
     character_id: npc_trent
+    art_origin: "5d206dc8bd74caa30fb6e3ec15b0ff3b49a533a4"
     ids: [trent]
     # `trent_elder` was the generator of the target `trent` (its config named it), not a target id.
     paths: ['crypto_crew', '_person_rig', '(_toon_presets|configs/review)/trent\.', 'trent_elder']
@@ -1068,16 +1075,24 @@ lineages:
         note: "Peaked cap, grey-green tunic, breeches, jackboots, black gloves, a red armband with the faction's invented cog. Jon: we are going to need to redo the art for the fascist enforcer. Claude Opus 5.5 declared."
   goblin:
     character_id: goblin
+    art_origin: "12501aacd8d82d754833223e38857b52e9f228d0"
     ids: [goblin]
     paths: ['goblin_side', '_goblin_look', '_goblin_moves', '_goblin_motion']
-    summary: "a crude egg on beaded capsule limbs, then the same goblin's skeleton and moves under parts drawn once each, in twelve looks"
+    summary: "a round green body with capsule limbs, then the same goblin's skeleton and moves under cel-shaded parts"
     eras:
+      - commit: "12501aacd8"
+        label: "Procedural Goblin"
+        note: "The first 2D character lab adds a seeded Goblin and Robot."
+        review: "The oval green head has flat ears and one magenta eye. The capsule limbs carry a purple loincloth and a thin sword."
       - commit: "10347d4"
-        label: "The crude goblin"
-        note: "The last commit with the first design: an egg body and a ball head, limbs of outlined capsules that read as beads, flat triangle ears, a stick sword, thick black ink."
+        label: "Beaded-limb refinements"
+        note: "The last commit with the beaded-limb design. It has an egg body, a round head, flat triangle ears, a stick sword, and thick black outlines."
+        revision_of: "12501aacd8"
+        review: "The crouch and heavy outlines change, while the round head, ears, eye, cloth, and capsule limbs stay."
       - commit: "ada5087"
         label: "Parts on the old skeleton"
         note: "A neck, ears, hands and clawed feet; one ink silhouette under a cel-shaded fill; the purple loincloth and magenta eye kept. Jon chose it as the Smash goblin and kept the raider and squat looks as its skins. Claude Opus 5.5 declared."
+        review: "The neck, hands, and clawed feet make one continuous silhouette. Cel shading replaces the heavy outlines between limb segments."
   goblin_brute:
     character_id: npc_goblin_brute
     ids: [goblin_brute_hammer]
