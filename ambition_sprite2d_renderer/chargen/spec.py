@@ -53,7 +53,7 @@ HAIR_STYLE_VARIANTS = ("pompadour", "undercut", "slicked_back", "bangs", "twin_b
 HAIR_STYLES = ("bald", "balding", "buzz", "short", "side_part", "curly", "afro", "bob", "pixie", "long", "ponytail", "bun", "braid",
                "nihongami", "center_part") + HAIR_STYLE_VARIANTS
 # Explicit authored choices; the seeded facial-hair distribution is unchanged.
-FACIAL_HAIR_VARIANTS = ("chevron", "pencil", "handlebar", "horseshoe", "boxed_beard", "van_dyke")
+FACIAL_HAIR_VARIANTS = ("chevron", "pencil", "handlebar", "horseshoe", "boxed_beard", "van_dyke", "braided_beard")
 FACIAL_HAIR = ("none", "stubble", "mustache", "goatee", "full_beard", "chops") + FACIAL_HAIR_VARIANTS
 
 TOPS = ("tshirt", "shirt", "tunic", "blouse", "sweater")
@@ -239,7 +239,7 @@ class Hair:
     ornaments: int = 0
     ornament_color: str = ""
 
-    #: Extra length of a full beard, from 0 (short) to 1 (long).
+    #: Extra length of a full or braided beard, from 0 (short) to 1 (long).
     beard_length: float = 0.0
 
 

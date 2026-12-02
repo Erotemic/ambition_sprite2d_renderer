@@ -1,0 +1,82 @@
+schema: ambition-chargen-v1
+name: Dwarf Wayfarer
+base: slim_male
+seed: 516
+family: dwarf
+body:
+  legs: 0.99
+  arms: 1.0
+  neck: 0.9
+  limb_definition: 0.85
+  height_cm: 130
+  head: 0.162
+  shoulders: 0.96
+  chest: 0.98
+  waist: 0.97
+  hips: 0.99
+  belly: 0.08
+  limbs: 0.99
+  age: 0.84
+face:
+  cheekbones: -0.35
+  jaw_roundness: 0.3
+  ear_angle: 0.5
+  jaw: long
+  jaw_width: 0.98
+  nose: long
+  nose_size: 1.18
+  brow: arched
+  brow_weight: 1.16
+  eye_shape: hooded
+  mouth: smile
+hair:
+  style: long
+  facial: full_beard
+  beard_length: 0.9
+  volume: 0.55
+  length: 0.51
+palette:
+  skin: '#d5a57d'
+  hair: '#d3d1c6'
+  eyes: '#51788e'
+outfit:
+  top: tunic
+  sleeves: long
+  neckline: v
+  top_color: '#7b5b42'
+  tucked: true
+  top_fit: regular
+  outer: coat
+  outer_length: knee
+  outer_color: '#394e69'
+  outer_open: true
+  bottom: trousers
+  bottom_color: '#4a493c'
+  fit: baggy
+  shoes: boots
+  shoe_style: chunky
+  shoe_color: '#554036'
+  hat: none
+  hat_color: '#776650'
+  accessories:
+  - belt
+  wardrobe: []
+  accent_color: '#c2a56c'
+  outer_flare: 0.2
+  tunic_extension: 0.08
+game:
+  character_id: dwarf_wayfarer
+  description: An elderly traveling dwarf with a narrow frame, long silver beard and
+    blue coat. A staff uses the separate held-item grip.
+  rows: townsfolk
+  extra_rows:
+  - item_hold
+  - item_pickup
+  - item_swing
+  grip: staff
+  identity_kind: species
+  concept: dwarf
+  traits:
+  - fantasy
+  - dwarf
+  frame_bottom_padding: 32

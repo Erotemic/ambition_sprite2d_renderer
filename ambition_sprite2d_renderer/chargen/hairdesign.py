@@ -881,10 +881,10 @@ def gathered_mass(fig: Figure, cut: str, thickness: float) -> GatheredMass:
             return .085*base.section(y).rx*math.cos(math.radians(3*a)+2.8*u)*smoothstep(.10,.26,u)
         return GatheredMass(HairLoft(keys,[locks],shape_preserving=True),bands)
 
-    return _braided_mass(keys,bands,tie_bottom,tail_span,length,hh)
+    return braided_mass(keys,bands,tie_bottom,tail_span,length,hh)
 
 
-def _braided_mass(keys, bands, tie_bottom, tail_span, length, hh, *, lateral=1., cycles=None):
+def braided_mass(keys, bands, tie_bottom, tail_span, length, hh, *, lateral=1., cycles=None):
     """Shared interweaving envelope; also used by each of the twin braids."""
     base=HairLoft(keys,shape_preserving=True)
     end=tie_bottom+tail_span
@@ -969,7 +969,7 @@ def twin_braids(fig: Figure, thickness: float) -> tuple[GatheredMass,GatheredMas
                 clear=sec.cz+sec.rzf+.025*hh+1.45*bulk*r
                 zz=lerp(zz,max(zz,clear),smoothstep(fig.y_sh-.22*hh,fig.y_sh+.12*hh,y))
             keys.append(RingKey(y,bulk*r,bulk*r,bulk*r,cx,zz,2.))
-        masses.append(_braided_mass(keys,((tie_top,tie_bottom),),tie_bottom,
+        masses.append(braided_mass(keys,((tie_top,tie_bottom),),tie_bottom,
                                      span,length,hh,lateral=sign,cycles=2.1+1.8*length))
     return tuple(masses)
 

@@ -122,6 +122,8 @@ class BeardForm:
 
 def beard_form(fig: Figure, kind: str) -> BeardForm:
     """Hair volume follows the jaw above the chin; length extends only the beard."""
+    if kind == "braided_beard":
+        kind = "boxed_beard"
     hh, hd = fig.hh, fig.head
     if kind in ('stubble','chops') or kind in _MUSTACHE_ONLY:
         return BeardForm(fig,kind,hd.shell(.003*hh if kind=='stubble' else .012*hh))
@@ -198,13 +200,57 @@ def _regions(ctx,lf,lo,hi,margin, *, fine=False):
             if polygon_area(p)>.000055*ctx.fig.hh**2]
 
 
+def beard_braids(fig: Figure, root: BeardForm):
+    """A matched pair of head-space braids below the jaw.
+
+    Reuse the scalp braid's interwoven strands and ring bands. Fit roots to
+    this beard, and route the hanging locks in front of the neck and chest.
+    """
+    from .hairdesign import braided_mass
+
+    hh = fig.hh
+    length = fig.spec.hair.beard_length
+    start = fig.fy(.90)
+    neck = fig.fy(1.035)
+    span = (.48 + .68 * length) * hh
+    section = root.loft.section(start)
+    width = min(.103 * hh, .38 * section.rx)
+    masses = []
+    for sign in (-1., 1.):
+        x, _, z = root.loft.point(sign * 26., start)
+        keys = [RingKey(start, width * .46, width * .46, width * .46,
+                        x, z - .32 * width, 2.),
+                RingKey(neck, width * .85, width * .85, width * .85,
+                        sign * (abs(x) + .014 * hh), z + .025 * hh, 2.)]
+        for u, scale in ((.12,1.),(.28,.99),(.50,.89),(.72,.72),(.85,.53),(.93,.38),(1.,.06)):
+            y = neck + u * span
+            cx = sign * (abs(x) + hh * (.014 + .055 * math.sin(math.pi * u)))
+            zz = z + hh * (.025 + .08 * smoothstep(0., .45, u))
+            if y > fig.y_sh - .12 * hh:
+                sec = fig.torso.section(y)
+                clearance = sec.cz + sec.rzf + width * scale * 1.55 + .055 * hh
+                zz = lerp(zz, max(zz, clearance), smoothstep(fig.y_sh-.12*hh, fig.y_sh+.10*hh, y))
+            keys.append(RingKey(y, width * scale, width * scale, width * scale, cx, zz, 2.))
+        masses.append(braided_mass(keys, (), neck, span, length, hh,
+                                   lateral=sign, cycles=1.45+1.65*length))
+    return tuple(masses)
+
+
 def paint_beard(ctx: Ctx) -> list[Part]:
     fig=ctx.fig
-    kind=fig.spec.hair.facial
-    if kind=='none': return []
+    facial=fig.spec.hair.facial
+    if facial=='none': return []
+    kind='boxed_beard' if facial=='braided_beard' else facial
     form=beard_form(fig,kind)
     pt=ctx.new(); lf=form.loft; hh=fig.hh; col=ctx.hair
     lo=fig.fy(.40); hi=lf.bottom
+    if facial == 'braided_beard' and ctx.view.c >= -1e-8:
+        from .hairdesign import paint_gathered_mass
+
+        # Back views occlude the hanging locks with the neck and trunk.
+        # Far braid first, then near braid, then the facial root.
+        for mass in sorted(beard_braids(fig, form), key=lambda m: ctx.view.depth(m.loft.point(0., m.loft.top))):
+            paint_gathered_mass(ctx, pt, 'braid', mass, col)
     if kind not in _MUSTACHE_ONLY:
         margin=form.coverage
         polys=_regions(ctx,lf,lo,hi,margin,fine=kind=='boxed_beard')
@@ -242,7 +288,7 @@ def paint_beard(ctx: Ctx) -> list[Part]:
             return min(m(a,y)-.003,fig.face['mouth_f']-.043+.015*abs(wrap180(a))/25.-f)
         if kind!='pencil':
             pt.flat(_regions(ctx,shell,start,stop,rim,fine=fine),light(col,.12),smooth=True)
-    return [Part('face_beard','head',54.5,pt.els,'Facial Hair',feature=f'facial_hair:{kind}')] if pt.els else []
+    return [Part('face_beard','head',54.5,pt.els,'Facial Hair',feature=f'facial_hair:{facial}')] if pt.els else []
 
 
 @dataclass(frozen=True)

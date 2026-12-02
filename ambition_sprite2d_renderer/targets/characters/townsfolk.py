@@ -175,7 +175,8 @@ def write_resident(spec: CharacterSpec, game: dict, out_dir: Path):
 
 #: The files that turn a resident's recipe into character files, besides
 #: the generator: a named-target preview's cache names them.
-RECIPE_CODE = (Path(__file__), Path(__file__).with_name("_townsfolk_gear.py"))
+RECIPE_CODE = (Path(__file__), Path(__file__).with_name("_townsfolk_gear.py"),
+               Path(__file__).with_name("_fantasy_gear.py"))
 
 
 def _rig_cache_key(path: Path) -> Tuple[Path, str]:

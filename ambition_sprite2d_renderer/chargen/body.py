@@ -146,13 +146,13 @@ def build(spec: CharacterSpec) -> Figure:
     # Match its sagittal depth to the lower pelvis, within the proportions
     # of the leg. Preserve the joint positions and the knee dimensions.
     rt = 7.4 * k * limbs * (1.04 if female else 1.0) * P.leg_r[0]
-    hip_l = 8.4 * k * b.hips * (1.05 if female else 1.0)
-    fig.thigh_depth = min(1.35 * rt, max(0.85 * rt, 0.88 * (hip_rzf + hip_rzb) / 2.0))
+    hip_l = 8.4 * k * b.hips * (1.05 if female else 1.0) * P.hip_spread
+    fig.thigh_depth = min(1.35 * rt, max(0.85 * rt, 0.88 * P.torso_depth * (hip_rzf + hip_rzb) / 2.0))
     # The seat transitions into the two thigh roots. Keep the authored
     # maximum hip width; taper the lower seat toward the leg geometry.
     seat_rx = min(hip_rx, max(0.82 * hip_rx, hip_l + 0.80 * rt))
-    seat_rzf = min(hip_rzf, max(0.72 * hip_rzf, 0.87 * fig.thigh_depth + 0.3 * k))
-    seat_rzb = min(hip_rzb, max(0.72 * hip_rzb, 0.87 * fig.thigh_depth - 0.3 * k))
+    seat_rzf = min(hip_rzf, max(0.72 * hip_rzf, 0.87 * fig.thigh_depth / P.torso_depth + 0.3 * k))
+    seat_rzb = min(hip_rzb, max(0.72 * hip_rzb, 0.87 * fig.thigh_depth / P.torso_depth - 0.3 * k))
     shoulder_cap = sh_hw + 2.2 * k * limbs
     # Use the actual chest width for the taper through the lower ribs.
     # The natural upper-body profile refines the shoulder rings below.
@@ -173,6 +173,11 @@ def build(spec: CharacterSpec) -> Figure:
         RingKey(fig.y_hipw, hip_rx, hip_rzf, hip_rzb, 0.0, 0.0, 2.4),
         RingKey(fig.y_crotch, seat_rx, seat_rzf, seat_rzb, 0.0, 0.0, 2.0),
     ]
+    if P.torso_depth != 1.0:
+        torso_keys = [RingKey(r.y, r.rx, r.rzf * P.torso_depth, r.rzb * P.torso_depth,
+                              r.cl, r.cz, r.sq) for r in torso_keys]
+        chest_rzf *= P.torso_depth
+        chest_rzb *= P.torso_depth
     bumps = []
     forward_bumps = []
     if b.belly > 0.0:

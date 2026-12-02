@@ -28,6 +28,7 @@ from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 from .body import Figure
 from .combat_turn import Turn, with_combat_turns
 from .face import brows_part, eyes_part, face_channels, mouth_part
+from .family import family_of
 from .geometry import View
 from .pose3d import ITEM_REST, Foot, Hand, Pose, RestFrame, ViewSolver, blend
 from ..authoring.contact_cues import ContactCue
@@ -589,7 +590,11 @@ def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
                       rh=k.hand(R, 0.12 - arm * c, 0.88, 0.16, pole=(0.25, 0.2, -1.0)),
                       lh=k.hand(Lf, 0.12 + arm * c, 0.88, 0.16, pole=(0.25, 0.2, -1.0)), face=face)
 
-    add(_seq("walk", 8, 100, True, _cycle([walk_pose(2 * math.pi * i / 8) for i in range(8)]), cat="locomotion"))
+    gait = family_of(fig.spec).body
+    add(_seq("walk", 8, 100, True, _cycle([
+        walk_pose(2 * math.pi * i / 8, stride=gait.walk_stride, bob=gait.walk_bob, arm=gait.walk_arm_swing)
+        for i in range(8)
+    ]), cat="locomotion"))
     add(_seq("walk_away", 8, 100, True, out["walk"].keys, view="back_3q", cat="locomotion"))
     add(_seq("walk_toward", 8, 100, True, out["walk"].keys, view="front_3q", cat="locomotion"))
     add(_seq("walk_stop", 4, 70, False, _even([walk_pose(0.0), k.pose(root=(0.01, -0.01, 0), lean=-3), stand]), cat="locomotion"))
