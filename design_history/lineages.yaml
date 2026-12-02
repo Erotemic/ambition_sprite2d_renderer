@@ -1891,7 +1891,7 @@ lineages:
         pick: "frame:idle@train_robber_robot"
         label: "Folding robot on the published assembly"
         revision_of: "7ce713aea451d717f96723e8aa8e3f63ec0357e8"
-        review: "The published robot idle has the same visible pixels as the folding study. The assembly now supplies both forms' motion."
+        review: "The source idle frame matches the folding study pixel for pixel. The recovered part sheet has the same outline and small differences in chest shading. The assembly supplies both forms' motion."
   green_iguana:
     character_id: green_iguana
     ids: [green_iguana]
