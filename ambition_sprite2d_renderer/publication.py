@@ -35,18 +35,13 @@ def store_root() -> Path:
     return Path(os.environ.get("AMBITION_ART_STORE", publication_root()))
 
 
-def publish_sprites(store: Store, replacements: dict, selected: dict, *, replace: bool, only_missing=False, hashes=None) -> dict:
-    """Publish ``replacements`` over ``selected``. With ``hashes`` (a
-    `Digests`), a bundle file whose size and mtime are the ones it was hashed
-    at is not hashed again: the store checks every selected bundle on each
-    publication, and the bundles are immutable."""
+def publish_sprites(store: Store, replacements: dict, selected: dict, *, replace: bool, only_missing=False) -> dict:
+    """Publish the selected sprite bundles. A full build retires old sprite bundles."""
+    if not replace:
+        return store.publish(replacements, selected, only_missing=only_missing)
     bundles = {unit: key for unit, key in selected["bundles"].items()
-               if not replace or not unit.startswith(("target:", "atlas:"))}
-    bundles.update(replacements)
-    published = store.publish(bundles, selected, replace=True, only_missing=only_missing)
-    if hashes is not None:
-        hashes.save()
-    return published
+               if not unit.startswith(("target:", "atlas:"))}
+    return store.publish(bundles | replacements, selected, replace=True, only_missing=only_missing)
 
 
 
@@ -539,7 +534,6 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
         store, selected, names, report, sources, chain, hashes, mode)
     performance.event("coordinator.reuse", started, **lookup_stats, pending=len(pending),
                       reused=len(replacements), manifest_cache_bytes=store._cache_bytes)
-    hashes.save()
     # Only units scheduled for rendering need a size estimate.
     sizes = {name: sum(member["bytes"] for member in store.bundle(selected["bundles"]["target:" + name])["files"].values())
              for name in pending if "target:" + name in selected["bundles"]}
@@ -617,12 +611,12 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
         started = time.monotonic()
         replacements.update(build_packs(store, candidate, report, sources, chain, mode=mode, hashes=hashes))
         performance.event("coordinator.atlases", started)
+    hashes.save()
     if not publish:
         return {"exact": True, "bundles": replacements,
                 "files": sorted({logical for key in replacements.values() for logical in store.bundle(key)["files"]})}
     started = time.monotonic()
-    published = publish_sprites(store, replacements, selected, replace=maintain_atlases, only_missing=missing_only,
-                                hashes=hashes)
+    published = publish_sprites(store, replacements, selected, replace=maintain_atlases, only_missing=missing_only)
     performance.event("coordinator.publish", started, bundles=len(published["bundles"]))
     performance.event("coordinator.total", build_started, targets=len(names), pending=len(pending), failures=len(failures))
     # The targets that built are published; the ones that failed keep their

@@ -193,8 +193,12 @@ def test_missing_only_keeps_accepted_bytes_and_unrelated_products(tmp_path, monk
         'id': 'target:one', 'target': 'one', 'root': 'sprites', 'required': ['sprites/one.png'],
         'tiers': [], 'repair': 'publish one'})
     monkeypatch.setattr(publication, 'pack_parents', lambda report: {'sprites/unrelated.yaml': 'target:unrelated'})
+    selection = store.root / 'published.json'
+    before = selection.stat()
     result = publication.build(requested=['one'], missing_only=True)
     assert result['generation'] == selected['generation']
+    after = selection.stat()
+    assert (after.st_ino, after.st_mtime_ns) == (before.st_ino, before.st_mtime_ns)
     assert store.paths()['sprites/one.png'].read_bytes() == b'accepted bytes'
     assert result['bundles'] == {owner: key, 'producer:music': other}
     if owner == 'producer:sprites':

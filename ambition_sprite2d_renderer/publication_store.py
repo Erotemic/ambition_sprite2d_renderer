@@ -273,6 +273,8 @@ class Store:
                       f"{len(removed)} removed unit(s) onto it", file=sys.stderr)
             else:
                 bundles = dict(replacements) if replace else previous["bundles"] | replacements
+            if previous["generation"] is not None and "roots" in previous and bundles == previous["bundles"]:
+                return previous
             files = {}
             stale: dict[str, list[str]] = {}
             managed_roots = set(MANAGED_ROOTS)
