@@ -19,7 +19,7 @@ from ...authoring.scalar_tracks import Channel
 from ...authoring.skeleton import (
     BoneWorld, PartCtx, draw_polygon, rotate_point, two_bone_ik_points,
 )
-from ...authoring.rig import add, clamp, ellipse_arc_points, ellipse_points, lerp, smoothstep, vec
+from ...authoring.rig import add, clamp, ellipse_arc_points, ellipse_points, frame_phase, lerp, smoothstep, vec
 from ...core.draw import blending_draw, font, overlay_draw, resize_transparent_sprite, rgba
 from ...core.measure import body_metrics_for_box
 
@@ -132,6 +132,7 @@ class Pose:
     power: float=.6
     scarf: float=0
     collapse: float=0
+    phase: float = 0.0
 
 
 # Each value is authored independently on the existing keyframe channel type.
@@ -186,7 +187,9 @@ TRACKS={
 
 
 def pose_for(anim,i,n):
-    t=i/(n if anim in LOOPS else max(1,n-1)); p=Pose(); a=t*math.tau
+    t = frame_phase(i, n, loop=anim in LOOPS)
+    p = Pose(phase=t)
+    a = t * math.tau
     if anim=='idle':
         return replace(p,y=1.3*math.sin(a),tilt=.6*math.sin(a),hat=.9*math.sin(a-.6),
                        arm_x=108+2*math.sin(a),arm_y=-126+3*math.sin(a),scarf=1.8*math.sin(a-.9),power=.65+.12*math.sin(a))
@@ -395,7 +398,8 @@ def coin(q,xy,angle,spin):
     if rx>4: line(c,[(0,-4),(0,4)],BRASS,1.1)
 
 
-def effects(world,anim,t,p,n):
+def effects(world,anim,p,n):
+    t = p.phase
     if anim=='attack_side':
         for j,start in enumerate((.37,.42,.47,.52,.57)):
             age=t-start
@@ -420,13 +424,13 @@ def effects(world,anim,t,p,n):
 
 
 def render_frame(anim,i,n):
-    p=pose_for(anim,i,n);t=i/(n if anim in LOOPS else max(1,n-1))
+    p = pose_for(anim, i, n)
     img=Image.new('RGBA',tuple(v*SUPER for v in FRAME_SIZE)); world=part(img,(0,0)); q=cabinet_context(img,p)
     draw_leg(world,q,p,False)
     draw_leg(world,q,p,True)
     draw_cabinet(q,p);draw_hat(q,p)
     draw_arm(world,q,p)
-    effects(world,anim,t,p,n)
+    effects(world,anim,p,n)
     return resize_transparent_sprite(img,FRAME_SIZE)
 
 

@@ -19,7 +19,7 @@ import random
 from PIL import Image
 
 from ...authoring.common_draw import ContourPen, scale_alpha as alpha
-from ...authoring.rig import clamp, smoothstep as smooth
+from ...authoring.rig import clamp, frame_phase, smoothstep as smooth
 from ...authoring.sheet_build import build_sheet
 from ...core.curves import catmull_rom_path
 from ...core.draw import blur_transparent_sprite, resize_transparent_sprite
@@ -177,7 +177,7 @@ DEATH_KEYS = [
 
 def pose_for(anim,i,n):
     loop = anim in ('idle','walk','windup')
-    t = i / (n if loop else max(1,n-1))
+    t = frame_phase(i, n, loop)
     a = t*math.tau
     if anim == 'idle':
         bob=math.sin(a)

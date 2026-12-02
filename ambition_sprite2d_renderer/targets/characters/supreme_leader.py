@@ -48,7 +48,7 @@ from typing import List, Optional, Sequence, Tuple
 from PIL import Image
 
 from ...authoring.common_draw import OutlinedPen, lerp_color_clamped as _mix, scale_alpha_down as _a
-from ...authoring.rig import add as _add, lerp_tuple as _lerp, rotate_point as _rot, smoothstep as _ease
+from ...authoring.rig import add as _add, frame_phase, lerp_tuple as _lerp, rotate_point as _rot, smoothstep as _ease
 from ...authoring.sheet_build import build_sheet
 from ...core.curves import catmull_rom_path
 
@@ -675,7 +675,7 @@ def draw_coat_hem_over_near_leg(pen: OutlinedPen, pose: Pose) -> None:
 
 def _pose_for(animation: str, i: int, n: int) -> Pose:
     loop = animation in ("idle", "walk", "report", "mandate", "overheat", "address")
-    t = i / n if loop else i / max(1, n - 1)
+    t = frame_phase(i, n, loop)
     tau = 2.0 * math.pi * t
     base = Pose(ripple=tau, phase=t)
 

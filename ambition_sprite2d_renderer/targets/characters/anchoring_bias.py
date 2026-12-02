@@ -18,7 +18,7 @@ import random
 from PIL import Image
 
 from ...authoring.common_draw import ContourPen, scale_alpha as opacity, shade_rgb as shade
-from ...authoring.rig import add, clamp, lerp as mix, lerp_tuple as lerp_point, mul, perp, smoothstep as smooth, sub, unit
+from ...authoring.rig import add, clamp, frame_phase, lerp as mix, lerp_tuple as lerp_point, mul, perp, smoothstep as smooth, sub, unit
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...core.draw import blur_transparent_sprite, resize_transparent_sprite
@@ -178,7 +178,7 @@ def gait(t, dash=False):
 
 
 def pose_for(anim,i,n):
-    t=i/(n if anim in ('idle','walk','dash') else max(1,n-1))
+    t = frame_phase(i, n, loop=anim in ('idle', 'walk', 'dash'))
     c=math.tau*t
     if anim=='idle':
         return Pose(y=1.8*math.sin(c),breath=math.sin(c),phase=c,
