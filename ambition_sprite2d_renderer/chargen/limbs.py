@@ -298,14 +298,18 @@ class LimbOutline:
     def polygon(self) -> list[Point]:
         return self.negative + self.end_cap[1:-1] + self.positive[::-1] + self.start_cap[1:-1]
 
-    def band(self, frac: float, *, right: bool = False, root_fade: float = 0.) -> list[Point]:
+    def band(self, frac: float, *, right: bool = False, root_fade: float = 0., tip_fade: float = 0.) -> list[Point]:
         """Shade inside the actual silhouette, not a second linear tube."""
         a,b=self.negative,self.positive
         if (a[0][0]>b[0][0]) != right:
             a,b=b,a
         f=max(0.,min(.45,frac))
-        interior=[(lerp(x,X,f*w),lerp(y,Y,f*w)) for (x,y),(X,Y),w in
-                  zip(a,b,(smoothstep(0.,root_fade,t) if root_fade else 1. for t in self.fractions))]
+        def weight(t):
+            root = smoothstep(0.,root_fade,t) if root_fade else 1.
+            tip = 1.-smoothstep(1.-tip_fade,1.,t) if tip_fade else 1.
+            return root*tip
+        interior=[(lerp(x,X,f*weight(t)),lerp(y,Y,f*weight(t)))
+                  for (x,y),(X,Y),t in zip(a,b,self.fractions)]
         return a+interior[::-1]
 
 

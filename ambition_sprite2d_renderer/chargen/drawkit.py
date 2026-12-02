@@ -12,7 +12,6 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
-from functools import lru_cache
 
 from ..core.curves import bezier
 from .body import Figure
@@ -128,40 +127,51 @@ def shaded_open_loft(ctx: Ctx, pt: Paint, loft: Loft, y0: float, y1: float,
 
 def anterior_form_shading(ctx: Ctx, pt: Paint, surface: Loft, color: str,
                           y0: float, y1: float, margin: Optional[Margin] = None) -> bool:
-    """Cel-light a shaped garment with the actual normals of its loft.
+    """Cel-light a clothed chest without tracing two anatomical volumes.
 
-    Light comes from above and the right of the camera, matching the usual
-    cast palette. Shade the whole garment, not disconnected cup-shaped
-    patches at the bust. The geometry is identical for all cameras.
-    Return False for unmodified surfaces so callers keep the classic look.
+    A shallow curved tone on the lower chest follows the shared garment
+    surface. It is subordinate to the ordinary side shading and does not
+    produce dark islands when the raw normals of the clearance envelope
+    change abruptly. Loose fabric gets a much weaker form cue.
     """
-    if not ctx.fig.female or ctx.fig.spec.body.bust_profile != "natural":
+    fig = ctx.fig
+    if not fig.female or fig.spec.body.bust_profile != "natural":
         return False
     polys = loft_region(ctx.view, surface, y0, y1, margin)
     if not polys:
         return True
-    pt.region(polys, color)
-    v = ctx.view
-    light_dir = norm3((.30*v.c-.77*v.s, -.58, .30*v.s+.77*v.c))
-    T = ctx.fig.T
-    step_y = .007*T
-
-    @lru_cache(maxsize=8192)
-    def illumination(alpha: float, y: float) -> float:
-        u = sub3(surface.point(alpha+1.5, y), surface.point(alpha-1.5, y))
-        v = sub3(surface.point(alpha, y+step_y), surface.point(alpha, y-step_y))
-        n = norm3(cross3(u,v))
-        return sum(a*b for a,b in zip(n,light_dir))
-
-    def region(threshold: float, sign: float):
-        def mask(a: float, y: float) -> float:
-            score = sign*(illumination(a,y)-threshold)
-            return min(score, margin(a,y)) if margin is not None else score
-        return loft_region(ctx.view, surface, y0, y1, mask, step=.60)
-
-    # Small palette of flat cel tones. No screen-space outlines of breasts.
-    pt.flat(region(.50,-1), shade(color,.12))
-    pt.flat(region(.06,-1), shade(color,.19))
+    pt.region(polys,color)
+    st = style()
+    if fig.torso.forward_bumps:
+        volume = fig.torso.forward_bumps[0]
+        strength = smoothstep(.06,.70,fig.spec.body.bust)
+        fit = fig.spec.outfit.top_fit
+        drape = {"fitted":1.,"regular":.80,"relaxed":.38,"baggy":.16}.get(fit,.72)
+        span = volume.lower_span*fig.T
+        apex = volume.apex
+        if strength > 0. and drape > .20:
+            def shadow(alpha,y):
+                a = math.radians(wrap180(alpha))
+                if abs(a) >= math.pi/2:
+                    return -1.
+                t = abs(math.sin(a))**.84
+                # Follow the broad lower poles, leaving the middle almost
+                # flat and rolling the fabric up at its lateral edges.
+                lobe = max(0.,1.-((t-.48)/.47)**2)
+                center = apex+span*(.35+.32*lobe)
+                half = span*.19*lobe**1.4*(.35+.65*strength)*drape
+                # Light from camera-right: less shadow thickness there.
+                facing_x = math.sin(a+math.radians(ctx.view.yaw))
+                half *= .86-.26*facing_x
+                field = min(lobe-.01,(half-abs(y-center))/span)
+                return min(field,margin(alpha,y)) if margin is not None else field
+            pt.flat(loft_region(ctx.view,surface,max(y0,apex),min(y1,apex+span),
+                                shadow,step=.20*fig.k),shade(color,.04+.065*strength*drape),smooth=True)
+    pt.flat(column_bands(ctx.view,surface,y0,y1,margin,side="left",frac=.16*st.shade_band,
+                         cap=2.8*st.shade_band),shade(color,.18))
+    if st.rim > 0.:
+        pt.flat(column_bands(ctx.view,surface,y0,y1,margin,side="right",frac=st.rim,
+                             cap=1.6*st.rim/.08,y_from=.03,y_to=.85),mix(color,"#fffaf0",st.rim_mix))
     return True
 
 
@@ -277,19 +287,40 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
         pt.line(outline.end_cap,INK,2*st.outline,smooth=False,fixed=True)
     pt.flat([outline.polygon],color)
     if band:
+        # A rectangular band ending at the elbow ring reads like a cut
+        # or stripe across the skin. Taper on both sides of the articulated
+        # hinge; a sleeve hem still retains its normal edge shading.
         fade = .22 if profile.kind == "upper_arm" else 0.
-        # For clothes, a softer root transition avoids a dark strip that
-        # appears to cut the sleeve away from its torso panel.
+        tip = .16 if profile.kind == "upper_arm" and span[1] == 1. else 0.
+        if profile.kind == "forearm" and span[0] == 0.:
+            fade = .22
         if profile.cloth:
-            fade = .40 if profile.kind == "upper_arm" else 0.
+            if profile.kind == "upper_arm":
+                fade = .40
             band_width = .14 if profile.cloth in ("jersey", "woven", "knit") else .17
-            pt.flat([outline.band(band_width*st.shade_band,root_fade=fade)],shade(color,.17))
+            darkness = .17
+            if profile.kind == "upper_arm":
+                # On the arm whose shaded rail faces the torso, a full
+                # edge band reads as a triangular stain over the sleeve
+                # head in a front view. The armhole seam already defines
+                # that boundary. Keep only a narrow, light reflected tone.
+                i = len(outline.fractions)//2
+                a,b = outline.negative[i],outline.positive[i]
+                y = profile.a[1]+(profile.b[1]-profile.a[1])*outline.fractions[i]
+                r = ctx.fig.torso.section(y)
+                trunk_x = ctx.p((r.cl,y,r.cz))[0]
+                left,right = sorted((a[0],b[0]))
+                if abs(left-trunk_x) < abs(right-trunk_x):
+                    front = smoothstep(.12,.85,abs(ctx.view.c))
+                    band_width *= 1.-.70*front
+                    darkness *= 1.-.40*front
+            pt.flat([outline.band(band_width*st.shade_band,root_fade=fade,tip_fade=tip)],shade(color,darkness))
         else:
-            pt.flat([outline.band(.19*st.shade_band,root_fade=fade)],shade(color))
+            pt.flat([outline.band(.19*st.shade_band,root_fade=fade,tip_fade=tip)],shade(color))
         if st.rim>0.:
-            pt.flat([outline.band(st.rim,right=True,root_fade=fade)],mix(color,"#fffaf0",st.rim_mix))
+            pt.flat([outline.band(st.rim,right=True,root_fade=fade,tip_fade=tip)],mix(color,"#fffaf0",st.rim_mix))
         elif sheen(ctx,color):
-            pt.flat([outline.band(.08,right=True,root_fade=fade)],mix(color,"#fffaf0",.18))
+            pt.flat([outline.band(.08,right=True,root_fade=fade,tip_fade=tip)],mix(color,"#fffaf0",.18))
     if blend:
         _axillary_fold(ctx, pt, outline, profile, split, color)
     elif shoulder_backing is not None and round_a:

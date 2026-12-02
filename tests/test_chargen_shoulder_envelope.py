@@ -6,7 +6,7 @@ import pytest
 from ambition_sprite2d_renderer.chargen.body import build
 from ambition_sprite2d_renderer.chargen.drawkit import make_ctx
 from ambition_sprite2d_renderer.chargen.garment import fitted_top
-from ambition_sprite2d_renderer.chargen.geometry import VIEW_BY_KEY, loft_region, ring_runs
+from ambition_sprite2d_renderer.chargen.geometry import VIEWS, VIEW_BY_KEY, loft_region, ring_runs
 from ambition_sprite2d_renderer.chargen.limbs import arm_profile
 from ambition_sprite2d_renderer.chargen.spec import generate
 from ambition_sprite2d_renderer.chargen.svgout import Canvas
@@ -71,3 +71,19 @@ def test_upper_chest_projected_support(figure):
         # the local inward dip between the girdle and the rib cage.
         assert max((values[i-12]+values[i+12])*.5-values[i]
                    for i in range(12, 49)) < .15*figure.k
+
+
+@pytest.mark.parametrize('base', ['average_male','average_female'])
+@pytest.mark.parametrize('view', VIEWS[:3], ids=lambda v: v.key)
+def test_limb_shadow_tapers_at_elbow(base,view):
+    fig = build(generate(base,13))
+    for side in ('right','left'):
+        for upper in (True,False):
+            outline = arm_profile(fig,side,upper).outline(view)
+            poly = outline.band(.19, root_fade=0. if upper else .22,
+                                tip_fade=.16 if upper else 0.)
+            n = len(outline.fractions)
+            widths = [math.dist(a,b) for a,b in zip(poly[:n],poly[n:][::-1])]
+            assert widths[-1 if upper else 0] == pytest.approx(0.)
+            assert widths[-2 if upper else 1] < widths[n//2]
+            assert widths[n//2] > 0.
