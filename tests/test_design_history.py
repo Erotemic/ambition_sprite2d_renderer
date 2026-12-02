@@ -8,6 +8,7 @@ curated eras, so a typo cannot silently become an empty sheet.
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -266,6 +267,27 @@ def test_frame_prepare_ignores_legacy_cache_and_preview_labels_it(tmp_path):
     exact = directory / (still_key(sha, ["probe"], pick) + ".png")
     exact.touch()
     assert cached_reference(tmp_path, sha, ["probe"], pick) == (exact, {"state": "cached"})
+
+
+def test_frame_pick_reads_the_legacy_boss_grid(tmp_path):
+    from PIL import Image
+    from design_history.stills import _first_frame
+
+    grid = Image.new("RGBA", (4, 6), "blue")
+    grid.paste("red", (0, 3, 4, 6))
+    grid.save(tmp_path / "probe_spritesheet.png")
+    (tmp_path / "probe_spritesheet_manifest.json").write_text(json.dumps({
+        "frame_size": [4, 3],
+        "rows": [
+            {"name": "rest", "row": 0, "frames": 1, "duration_ms": 120},
+            {"name": "attack", "row": 1, "frames": 1, "duration_ms": 100},
+        ],
+    }))
+    png, failure = _first_frame(tmp_path, "probe", "attack")
+    assert png and not failure
+    with Image.open(png) as frame:
+        assert frame.size == (4, 3)
+        assert frame.getpixel((0, 0)) == (255, 0, 0, 255)
 
 
 # ---- trailers: one spelling per model ------------------------------------------------

@@ -334,10 +334,11 @@ def _first_frame(out: Path, sheet: str, animation: str) -> tuple[Path | None, st
     from ambition_sprite2d_renderer.published_frames import load_render
 
     _allow_large_images()
-    published = load_render(out)
+    published = load_render(out, legacy_grids=True)
     stem = sheet.split("/", 1)[0]
+    names = {f"{stem}_spritesheet.ron", f"{stem}_spritesheet_manifest.json"}
     detail = next((error for path, error in published.parse_errors.items()
-                   if Path(path).stem == f"{stem}_spritesheet"), None)
+                   if Path(path).name in names), None)
     if detail:
         return None, f"Cannot read sheet {sheet}: {detail}"
     view = published.sheets.get(sheet)

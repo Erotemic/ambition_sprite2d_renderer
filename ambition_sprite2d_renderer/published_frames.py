@@ -1,6 +1,7 @@
 """Read published sprite frames in their logical sheet coordinates."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from PIL import Image
@@ -108,7 +109,21 @@ class _PublishedFrames:
         return page
 
 
-def load_render(root: Path) -> RenderOutput:
+def _legacy_grid(text: str) -> dict:
+    manifest = json.loads(text)
+    width, height = manifest["frame_size"]
+    return {
+        "frame_width": width,
+        "frame_height": height,
+        "rows": [
+            {"animation": row["name"], "row_index": row["row"],
+             "frame_count": row["frames"], "duration_ms": row["duration_ms"]}
+            for row in manifest["rows"]
+        ],
+    }
+
+
+def load_render(root: Path, *, legacy_grids: bool = False) -> RenderOutput:
     """Load one publication per target. Decode baked pages as frames need them."""
     root = Path(root)
     out = RenderOutput(root=root)
@@ -117,12 +132,20 @@ def load_render(root: Path) -> RenderOutput:
         if path.is_file():
             out.files[str(path.relative_to(root))] = path.stat().st_size
 
-    for suffix, products in (("_spritesheet.ron", out.sheets), ("_actor.ron", out.actors),
-                             ("_portraits.ron", out.portrait_manifests)):
+    manifests = [
+        ("_spritesheet.ron", out.sheets, parse_ron),
+        ("_actor.ron", out.actors, parse_ron),
+        ("_portraits.ron", out.portrait_manifests, parse_ron),
+    ]
+    if legacy_grids:
+        manifests.append(("_spritesheet_manifest.json", out.sheets, _legacy_grid))
+    for suffix, products, read in manifests:
         for path in sorted(root.rglob(f"*{suffix}")):
             stem = path.name.removesuffix(suffix)
+            if read is _legacy_grid and path.with_name(f"{stem}_spritesheet.ron").is_file():
+                continue
             try:
-                manifest = parse_ron(path.read_text())
+                manifest = read(path.read_text())
                 if products is out.sheets:
                     sheets = manifest if isinstance(manifest, list) else [manifest]
                     for sheet in sheets:
