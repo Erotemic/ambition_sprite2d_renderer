@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 
 from PIL import Image
 
+from ..core.curves import catmull_rom_path
 from ..core.measure import transformed_visible_y_bounds, visible_bbox
 from . import rigdoc
 from .common_draw import Canvas
@@ -183,6 +184,14 @@ class PartScene:
     def line(self, pts, color, w=1.5):
         if not self.cached:
             self.local.line([self._pt(v) for v in pts], color, w)
+
+    def spline_polygon(self, points, fill, outline, width, *, steps):
+        if not self.cached:
+            self.poly(catmull_rom_path(points, steps=steps), fill, outline, width)
+
+    def spline_line(self, points, fill, width, *, steps):
+        if not self.cached:
+            self.line(catmull_rom_path(points, closed=False, steps=steps), fill, width)
 
     def oval(self, p, rx, ry, fill, edge="#292327", w=1.5, angle=0):
         if not self.cached:
