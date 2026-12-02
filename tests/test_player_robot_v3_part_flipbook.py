@@ -90,6 +90,22 @@ def test_the_sample_is_drawn_from_parts_and_is_the_published_frame(sample):
     assert not failures, "frames the flipbook does not reproduce:\n" + "\n".join(failures)
 
 
+def test_dash_records_the_smear_and_the_body_parts():
+    rows = [row for row in robot.ROWS if row[0] in ("dash_startup", "dash_startup~mirrored")]
+    density = robot.PART_TEXEL_SCALE
+
+    def render(row, index, count):
+        return robot.render_frame(row, index, count, scale=density)
+
+    size = tuple(pixels * density for pixels in robot.FRAME_SIZE)
+    flipbook = build_rig_flipbook(robot.TARGET_NAME, rows, render, None, (0., 0.), size, paint=False)
+    for row, count, _ in rows:
+        reference = render(row, 0, count)
+        replay = flipbook.recompose(row, 0)
+        assert parity(reference, replay, **TOLERANCE) <= PARITY_BOUND
+        assert largest_wrong_blob(reference, replay, **TOLERANCE) <= BLOB_BOUND
+
+
 def test_each_mechanism_is_in_the_flipbook(sample):
     """⛔ The premise of every poison below: the sample HAS the thing."""
     flipbook, _references = sample

@@ -724,7 +724,13 @@ def _compose(
 
     # The dash's smear is made from the body it trails (`player_robot_v3_dash`).
     smear = float(params.get("dash_fx", 0.0)) if effect in {"dash", "dash_startup", *STRIKE_SMEAR} else 0.0
-    behind, wash = _smear_layers(body, smear, frame_idx) if smear > 0.01 else (None, None)
+    behind, wash = None, None
+    if smear > 0.01:
+        source = body
+        if not rigdoc.PAINTING:
+            source = doc.render_at(clip, t, solved=solved, scale=scale,
+                                   supersample=supersample, raster_input=True)
+        behind, wash = _smear_layers(source, smear, frame_idx)
 
     # Through rigdoc's seams, so the part flipbook knows what the frame is made
     # of (`part_flipbook.build_rig_flipbook`).

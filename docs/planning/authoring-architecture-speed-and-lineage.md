@@ -201,10 +201,6 @@ in the sprite submodule with
   shows a substantial cost from repeated controls; the later idle profile
   did not justify that cache. Reproduce the workload before selecting a fix.
   See the [measured evidence](../../../../dev/ambition_dev_measurements/summaries/2026-12-01-sprite-authoring-architecture.md#effects-and-conditional-cache-work).
-- **Part replay of the player robot.** `player_robot_v3`'s
-  `dash_startup:0` is refused by the part replay check (2.05% of its pixels
-  wrong, a blob of 108 pixels), and the row is recorded only. Find the draw
-  that does not reproduce the render.
 - **Hardware acceptance.** Run `scripts/measure/rig_packet8_gpu_bench.py`
   on a hardware GPU against the current direct and composed paths. Record
   load and readiness time, source draws, finishing pixels, GPU time and
