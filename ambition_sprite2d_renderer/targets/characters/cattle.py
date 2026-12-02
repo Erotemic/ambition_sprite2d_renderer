@@ -33,6 +33,7 @@ from ...core.measure import body_metrics_for_box
 from ...rigbuild.quadruped import WALK_PHASES, GALLOP_PHASES
 from ._quadruped_contours import path, articulated
 from ._rat_parts import limb_segment
+from ._cloven_hoof import hoof as paint_hoof
 
 Point = tuple[float, float]
 
@@ -232,11 +233,7 @@ class CattleArt:
         limb_segment(c,name+'_upper',root,knee,ra,rb,upper,upper_hi,p.ink)
         limb_segment(c,name+'_middle',knee,hock,rb,rc,col,hi,p.ink)
         limb_segment(c,name+'_cannon',hock,hoof,rc,4.1*L,col,hi,p.ink)
-        with c.part(name+'_hoof',key=('hoof',near,fore),at=hoof,degrees=angle):
-            pts=[(-5*L,-5),(-3*L,-7),(4*L,-6),(8*L,3),(7*L,6),(-6*L,6),(-8*L,3)]
-            c.poly(pts,p.hoof,p.ink,1.4)
-            c.line([(2*L,-1),(2.6*L,5)],p.shade if near else p.ink,1.2)
-            c.line([(-5*L,2),(-1*L,2)],'#9c8f83' if near else p.shade,1.1)
+        paint_hoof(c,name+'_hoof',hoof,angle,L,near,fore,p.hoof,p.shade,p.ink)
 
     def neck(self,c,at,angle,reach=0.):
         b,p=self.b,self.p; d=b.neck
