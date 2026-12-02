@@ -1,0 +1,84 @@
+schema: ambition-chargen-v1
+name: Dwarf Smith
+base: broad_male
+seed: 512
+family: dwarf
+body:
+  legs: 0.99
+  arms: 1.0
+  neck: 0.9
+  limb_definition: 0.85
+  height_cm: 136
+  head: 0.159
+  shoulders: 1.19
+  chest: 1.2
+  waist: 1.12
+  hips: 1.12
+  belly: 0.29
+  limbs: 1.17
+  age: 0.52
+face:
+  cheekbones: -0.35
+  jaw_roundness: 0.3
+  ear_angle: 0.5
+  jaw: square
+  jaw_width: 1.14
+  nose: broad
+  nose_size: 1.23
+  brow: heavy
+  brow_weight: 1.35
+  eye_shape: hooded
+  mouth: neutral
+hair:
+  style: balding
+  facial: braided_beard
+  beard_length: 0.78
+  volume: 0.72
+  length: 0.48
+  beard_width: 1.26
+palette:
+  skin: '#c18d65'
+  hair: '#754326'
+  eyes: '#526d66'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: v
+  top_color: '#c6ae85'
+  tucked: true
+  top_fit: regular
+  outer: apron
+  outer_length: knee
+  outer_color: '#644231'
+  outer_open: false
+  bottom: trousers
+  bottom_color: '#354750'
+  fit: baggy
+  shoes: boots
+  shoe_style: chunky
+  shoe_color: '#554036'
+  hat: none
+  hat_color: '#776650'
+  accessories:
+  - belt
+  wardrobe: []
+  accent_color: '#c29755'
+  gloves: fingerless
+  glove_color: '#5c4030'
+  outer_finish: stitched
+game:
+  character_id: dwarf_smith
+  description: A broad-shouldered smith in a leather apron, with a long tied double
+    beard. Tools and weapons attach to the ordinary held-item grip.
+  rows: townsfolk
+  extra_rows:
+  - item_hold
+  - item_pickup
+  - item_swing
+  grip: tool
+  identity_kind: species
+  concept: dwarf
+  traits:
+  - fantasy
+  - dwarf
+  frame_bottom_padding: 32

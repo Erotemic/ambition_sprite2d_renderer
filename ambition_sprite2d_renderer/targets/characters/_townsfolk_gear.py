@@ -24,6 +24,7 @@ from ...chargen.svgout import FINE, shade
 from ...chargen.wear import outer_shell
 from . import _western_gear as _western
 from . import _gnome_gear as _gnome
+from . import _fantasy_gear as _fantasy
 
 Point = Tuple[float, float]
 
@@ -237,6 +238,7 @@ GEAR: Dict[str, Callable[[Ctx, Dict[str, float]], List[Part]]] = {
     "calculator": calculator,
     "gnome_cap": gnome_cap,
     **_gnome.GEAR,
+    **_fantasy.GEAR,
     "wizard_hat": wizard_hat,
     "chef_toque": chef_toque,
     "apron_spoon": apron_spoon,

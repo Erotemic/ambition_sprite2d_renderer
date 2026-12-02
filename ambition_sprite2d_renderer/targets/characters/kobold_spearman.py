@@ -1,0 +1,19 @@
+"""Publish the kobold_spearman from the shared kobold family."""
+from ._kobold_family import KoboldArt, SPEAR
+
+_art = KoboldArt(SPEAR)
+TARGET_NAME = _art.TARGET_NAME
+FRAME_SIZE = _art.FRAME_SIZE
+GROUND = _art.GROUND
+BODY_BOX = _art.BODY_BOX
+ROWS = _art.ROWS
+TWEENS = _art.TWEENS
+ACTOR_METADATA = _art.ACTOR_METADATA
+render_frame = _art.render_frame
+
+
+def render(out_dir, **opts):
+    return _art.render(out_dir, **opts)
+
+
+TARGETS = {TARGET_NAME: {'render': render, 'actor_metadata': ACTOR_METADATA}}

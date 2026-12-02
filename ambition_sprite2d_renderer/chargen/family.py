@@ -55,6 +55,9 @@ class Proportions:
     neck_r: float = 1.0
     shoulders: float = 1.0
     torso: float = 1.0
+    #: Sagittal trunk thickness and stance width, independently of torso width.
+    torso_depth: float = 1.0
+    hip_spread: float = 1.0
     #: Multipliers: the arm's radii (shoulder, elbow, wrist) and its length.
     arm_r: Tuple[float, float, float] = (1.0, 1.0, 1.0)
     arms: float = 1.0
@@ -70,6 +73,10 @@ class Proportions:
     #: Longitudinal hand scale (also moves the grip attachment).
     hand_length: float = 1.0
     foot: Tuple[float, float, float] = (1.0, 1.0, 1.0)
+    #: Walk pose coefficients in the shared normalized motion library.
+    walk_stride: float = 0.26
+    walk_bob: float = 0.012
+    walk_arm_swing: float = 0.28
 
 
 @dataclass(frozen=True)
@@ -203,6 +210,27 @@ FAMILIES["gnome"] = Family(
                 shade_tint="#493329", shade_mix=1.0),
 )
 
+# Dwarves are compact adults, rather than scaled-down humans or enlarged gnomes.
+# Body and face knobs in the normal spec still vary each individual.
+FAMILIES["dwarf"] = Family(
+    "dwarf",
+    "A broad, deep-chested adult with short sturdy legs, large hands and work boots.",
+    body=Proportions(
+        hip=0.31, belt=0.79, neck_base=0.06, shoulder_drop=0.19,
+        head=1.36, head_width=1.27, head_depth=1.08,
+        neck_r=1.25, shoulders=1.54, torso=1.48, torso_depth=1.40,
+        hip_spread=1.43, arm_r=(1.30, 1.37, 1.41), arms=0.91,
+        arm_splay=15.0, limb_form=1.10,
+        leg_r=(1.27, 1.26, 1.28, 1.30), hand=1.42, hand_length=1.16,
+        foot=(1.25, 1.33, 1.05),
+        walk_stride=.30, walk_bob=.008, walk_arm_swing=.20,
+    ),
+    face=FaceStyle(eye=1.24, eye_open=1.03, brow=1.44, nose=1.44,
+                   nose_width=1.34, mouth=1.10, brow_color="hair"),
+    style=Style(key="dwarf", ink="#28211d", outline=0.92, fine=1.05,
+                shade_tint="#49352b", shade_mix=1.0),
+)
+
 DEFAULT = "standard"
 
 
@@ -227,4 +255,4 @@ def face_construction(spec) -> str:
     mode = spec.face.construction
     if mode != "auto":
         return mode
-    return "smooth" if spec.family == "standard" and spec.head.species == "human" else "classic"
+    return "smooth" if spec.family in ("standard", "dwarf") and spec.head.species == "human" else "classic"

@@ -34,6 +34,7 @@ from .drawkit import (
     segment,
     shaded_region,
     surface_line,
+    surface_polyline,
     thigh_radius,
     tube3,
     visible,
@@ -692,6 +693,72 @@ def _buttons(ctx: Ctx, pt: Paint, shell: Loft, alphas: Sequence[float], y0: floa
 # ---- the outer layer ---------------------------------------------------------------------------
 
 
+def _outer_finish(ctx, pt, shell, top, bottom, edge=None):
+    """Stitched leather and embroidered facings on the garment's shell."""
+    fig, o = ctx.fig, ctx.fig.spec.outfit
+    if o.outer_finish == 'plain' or o.outer not in ('apron', 'coat', 'vest'):
+        return
+    contrast = o.accent_color if o.outer_finish == 'embroidered' else light(o.outer_color,.29)
+    seam = shade(o.outer_color,.32)
+    if o.outer == 'apron':
+        bib = fig.y_chest - .04*fig.T
+        for sign in (-1.,1.):
+            points = [(sign*lerp(22.,44.,smoothstep(fig.y_under-.05*fig.T,fig.y_under+.05*fig.T,y)),y)
+                      for y in sorted({bib+.035*fig.T,fig.y_under-.05*fig.T,fig.y_under+.05*fig.T,bottom-.025*fig.T})
+                      if bib < y < bottom]
+            if len(points) >= 2:
+                surface_polyline(ctx,pt,shell,points,seam,FINE*.75)
+                surface_polyline(ctx,pt,shell,[(a*.91,y) for a,y in points],contrast,FINE*.65)
+    elif edge is not None:
+        for sign in (-1.,1.):
+            points = [(sign*edge(y,1.0*fig.k), y) for y in
+                      [lerp(max(fig.y_nb+.035*fig.T, top),bottom-.025*fig.T,i/24) for i in range(25)]]
+            surface_polyline(ctx,pt,shell,points,contrast,FINE*(1.3 if o.outer_finish=='embroidered' else .8))
+        if o.outer == 'vest':
+            y = bottom-.15*fig.T
+            for sign in (-1.,1.):
+                a = sign*max(29.,edge(y,2.6*fig.k)+7.)
+                if abs(a) > 63.:
+                    continue
+                surface_polyline(ctx,pt,shell,[(a-8.,y),(a+8.,y)],seam,FINE*1.8)
+                surface_polyline(ctx,pt,shell,[(a-8.,y+.018*fig.T),(a+8.,y+.018*fig.T)],contrast,FINE*.75)
+
+
+def _lower_outer_finish(ctx, pt, shell, side, top, bottom, hem, margin):
+    """Paint each skirt piece on its own leg track, including its pocket."""
+    fig, o = ctx.fig, ctx.fig.spec.outfit
+    if o.outer_finish == 'plain' or o.outer not in ('apron','coat','vest'):
+        return
+    sign = -1. if side == 'right' else 1.
+    contrast = o.accent_color if o.outer_finish=='embroidered' else light(o.outer_color,.30)
+    if o.outer == 'apron' and top <= fig.y_belt + .04*fig.T:
+        y0 = top+.14*(hem-fig.y_belt)
+        y1 = min(bottom-.03*fig.T,top+.58*(hem-fig.y_belt))
+        if y1-y0 > .09*fig.T:
+            center = sign*25.
+            def pocket(a,y):
+                w = lerp(15.,11.,smoothstep(y0,y1,y))
+                return min((w-abs(wrap180(a-center)))*.2,y-y0,y1-y)
+            surface=shell.shell(.22*fig.k)
+            polys=loft_region(ctx.view,surface,y0,y1,all_of(pocket,half_of(side)),solid=False)
+            pt.region(polys,light(o.outer_color,.09),outline=FINE*.8)
+            surface_polyline(ctx,pt,surface,[(center-12.,y0+.021*fig.T),(center+12.,y0+.021*fig.T)],contrast,FINE*.8)
+    if bottom >= hem-1e-6:
+        y = hem-.055*fig.T
+        if y > top:
+            def band(a,z):
+                return min(half_of(side)(a,z), margin(a,z) if margin else 1.,
+                           .012*fig.T-abs(z-y))
+            pt.flat(loft_region(ctx.view,shell,y-.014*fig.T,y+.014*fig.T,band,solid=o.outer!='apron'),contrast)
+            if o.outer_finish=='embroidered':
+                for a in ([sign*30.] if o.outer=='apron' else [sign*x for x in (28.,68.,108.,148.)]):
+                    cy=y-.040*fig.T
+                    points=[(a-6.,cy),(a,cy-.027*fig.T),(a+6.,cy),(a,cy+.027*fig.T),(a-6.,cy)]
+                    inside = margin is None or all(margin(x,z)>0 for x,z in points)
+                    if cy-.027*fig.T > top and inside:
+                        surface_polyline(ctx,pt,shell,points,contrast,FINE*.78)
+
+
 def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     fig, o, plan = ctx.fig, ctx.fig.spec.outfit, ctx.plan
     if o.outer == "none":
@@ -710,6 +777,7 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     out: List[Part] = []
     lower_margin = None
     open_lower = False
+    edge = None
     workwear = o.outer == "coat" and o.outer_cut == "workwear"
     if o.outer == "apron":
         bib = fig.y_chest - 0.04 * T
@@ -759,6 +827,7 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             _buttons(ctx, pt, shell, [-(half + 2.5)], fig.y_chest + 0.05 * T, torso_bottom - 0.04 * T, 4, light(col, 0.4))
         open_lower = (o.outer_open or o.outer == "vest") and o.outer != "robe"
         # The lower panels use the same opening width as the torso.
+    _outer_finish(ctx,pt,shell,top,torso_bottom,edge)
     out.append(Part("torso__outer", "torso", 33.0, pt.els, "Outer", feature=feature))
     if o.outer in ("jacket", "coat", "robe", "cardigan", "field_jacket"):
         profile, _ = fitted_top(ctx)
@@ -780,8 +849,11 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
                          o.accent_color, outline=FINE)
 
         # An apron is a front panel only: drawn whole it would show on the back.
+        def finish(p: Paint, side: str, a: float, b: float) -> None:
+            _lower_outer_finish(ctx,p,lo,side,a,b,hem,lower_margin)
+
         out += lobe_parts(ctx, "outer", feature, lo, fig.y_belt, hem, col, lower_margin, z=(32.0, 32.5), extra=extra,
-                          solid=o.outer != "apron")
+                          solid=o.outer != "apron", piece_extra=finish if o.outer_finish != "plain" else None)
         out += drape_parts(ctx, "outer", feature, zmap)
     return out
 

@@ -1,0 +1,91 @@
+schema: ambition-chargen-v1
+name: Dwarf Guard
+base: broad_female
+seed: 514
+family: dwarf
+body:
+  legs: 0.99
+  arms: 1.0
+  neck: 0.9
+  limb_definition: 0.85
+  height_cm: 143
+  head: 0.151
+  shoulders: 1.24
+  chest: 1.18
+  waist: 1.0
+  hips: 1.04
+  belly: 0.11
+  limbs: 1.21
+  age: 0.4
+  bust: 0.35
+  bust_profile: natural
+face:
+  cheekbones: -0.35
+  jaw_roundness: 0.3
+  ear_angle: 0.5
+  jaw: square
+  jaw_width: 1.07
+  nose: straight
+  nose_size: 1.1
+  brow: angled
+  brow_weight: 1.14
+  eye_shape: almond
+  mouth: neutral
+hair:
+  style: braid
+  facial: none
+  volume: 0.42
+  length: 0.5
+palette:
+  skin: '#936244'
+  hair: '#3e2a25'
+  eyes: '#72512e'
+outfit:
+  top: tunic
+  sleeves: long
+  neckline: crew
+  top_color: '#576f79'
+  tucked: true
+  top_fit: regular
+  outer: vest
+  outer_length: hip
+  outer_color: '#86959a'
+  outer_open: false
+  bottom: trousers
+  bottom_color: '#4a5552'
+  fit: baggy
+  shoes: boots
+  shoe_style: chunky
+  shoe_color: '#554036'
+  hat: sallet
+  hat_color: '#85939a'
+  accessories:
+  - belt
+  wardrobe: []
+  accent_color: '#c2a16a'
+  gloves: full
+  glove_color: '#4b3932'
+  tunic_extension: 0.13
+game:
+  character_id: dwarf_guard
+  description: A sturdy armored guard with an engraved cuirass, fitted helm and short
+    braided hair. Weapons and shields are equipped separately.
+  rows: townsfolk
+  extra_rows:
+  - item_hold
+  - item_pickup
+  - item_swing
+  - shield_hold
+  - run
+  - jump
+  - fall
+  - land
+  grip: blade
+  identity_kind: species
+  concept: dwarf
+  traits:
+  - fantasy
+  - dwarf
+  frame_bottom_padding: 32
+  gear:
+  - engraved_cuirass
