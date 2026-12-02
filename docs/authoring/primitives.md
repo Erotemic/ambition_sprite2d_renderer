@@ -114,6 +114,9 @@ Apply the clip's body and root changes before `FlightFeet.tuck` or
 `FlightFeet.place`. This keeps the foot targets in the changed body
 frame. Use `tell_shiver` and `tell_wings` for the short wing motion in
 the `notice` and `windup` rows. Use `eye_at` for discrete eye states.
+Use `_bird_fx.bird_glyphs` for common bird effects. Supply the fill and
+tip colors of each named feather. The returned glyphs include their
+paint bounds. Add any other glyphs before you create the `Glyphs` object.
 
 Use `targets.characters._leonine_art.leg` and `torso` for the lion body
 shared by Manticore and Sphinx. Supply the hip, knee, ankle, and foot

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from typing import Callable, Dict, List, Sequence, Tuple
+from typing import List, Mapping, Sequence, Tuple
 
 from PIL import Image
 
@@ -74,6 +74,21 @@ def _paint_rake(c: FxCanvas) -> None:
         c.polygon([(-26, -14 + 10 * k), (24, 8 + 10 * k), (28, 12 + 10 * k), (-20, -8 + 10 * k)], SCRATCH)
 
 
+def bird_glyphs(feathers: Mapping[str, tuple[RGBA, RGBA]]) -> dict[str, tuple[FX.Extent, FX.Paint]]:
+    """Get the bird glyphs. Supply the fill and tip color of each feather."""
+    return {
+        **FX.COMMON,
+        **{
+            name: ((18.0, 8.0, 20.0, 8.0), _feather(fill, tip))
+            for name, (fill, tip) in feathers.items()
+        },
+        "speed": ((4.0, 28.0, 112.0, 32.0), _paint_speed),
+        "noise": ((6.0, 44.0, 52.0, 44.0), _paint_noise),
+        "peck": ((26.0, 26.0, 26.0, 26.0), _paint_peck),
+        "rake": ((30.0, 26.0, 32.0, 26.0), _paint_rake),
+    }
+
+
 class BirdFx:
     """One bird's effects and its sheet.
 
@@ -96,16 +111,9 @@ class BirdFx:
         self.frame_size = frame_size
         self.beak_tip = beak_tip
         self.flight_pitch = flight_pitch
-        glyphs: Dict[str, Tuple[FX.Extent, FX.Paint]] = {**FX.COMMON}
-        self.feather_names: List[str] = []
-        for k, (fill, tip) in enumerate(feathers):
-            glyphs[f"feather_{k}"] = ((18.0, 8.0, 20.0, 8.0), _feather(fill, tip))
-            self.feather_names.append(f"feather_{k}")
-        glyphs["speed"] = ((4.0, 28.0, 112.0, 32.0), _paint_speed)
-        glyphs["noise"] = ((6.0, 44.0, 52.0, 44.0), _paint_noise)
-        glyphs["peck"] = ((26.0, 26.0, 26.0, 26.0), _paint_peck)
-        glyphs["rake"] = ((30.0, 26.0, 32.0, 26.0), _paint_rake)
-        self.glyphs = FX.Glyphs(art_scale * FX_UNIT, glyphs)
+        feather_colors = {f"feather_{index}": colors for index, colors in enumerate(feathers)}
+        self.feather_names = list(feather_colors)
+        self.glyphs = FX.Glyphs(art_scale * FX_UNIT, bird_glyphs(feather_colors))
 
     def doc(self) -> RigDocument:
         return FX.rig_document(self.rig_path)
@@ -187,4 +195,4 @@ class BirdFx:
         return write_canonical(self.target, self.rows(), self.render_frame, Path(out_dir))
 
 
-__all__ = ["BirdFx"]
+__all__ = ["BirdFx", "FX_UNIT", "bird_glyphs"]

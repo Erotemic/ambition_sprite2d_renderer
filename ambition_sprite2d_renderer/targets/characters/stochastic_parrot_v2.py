@@ -44,6 +44,7 @@ from ...authoring.rigdoc import RigDocument
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...rigbuild.bird import TELL_ROWS
 from . import _creature_fx as FX
+from ._bird_fx import FX_UNIT, bird_glyphs
 from ._stochastic_parrot_family import CORE_ROWS, LOOPS, TURN_ANIMATIONS
 from ._svg_fighter_effects import FxCanvas, compose_rig_frame
 
@@ -209,28 +210,10 @@ def _turn_doc(view: str) -> RigDocument:
 
 INK = (29, 20, 24, 255)
 WHITE = (255, 252, 244, 255)
-STREAK = (255, 248, 226, 150)
 RED = (216, 53, 43, 255)
-RED_DARK = (156, 28, 26, 255)
 BLUE = (47, 111, 208, 255)
 BLUE_LIGHT = (94, 156, 240, 255)
 YELLOW = (246, 198, 50, 255)
-SCRATCH = (255, 244, 214, 235)
-
-
-def _feather(fill, tip):
-    def paint(c: FxCanvas) -> None:
-        pts = [(-14, 0), (-8, -5), (4, -5.5), (14, -2), (18, 0), (14, 2), (4, 5.5), (-8, 5)]
-        c.polygon(pts, fill, INK, 1.2)
-        c.polygon([(6, -4.5), (14, -2), (18, 0), (14, 2), (6, 4.5)], tip)
-        c.line([(-16, 0), (14, 0)], INK, 0.9)
-
-    return paint
-
-
-def _paint_speed(c: FxCanvas) -> None:
-    for y, x0, length in ((-24, 30, 60), (-6, 24, 84), (12, 34, 66), (28, 44, 46)):
-        c.line([(x0, y), (x0 + length, y)], STREAK, 2.4)
 
 
 def _paint_balloon(c: FxCanvas) -> None:
@@ -252,22 +235,6 @@ def _paint_balloon(c: FxCanvas) -> None:
             x += wlen + 4
 
 
-def _paint_noise(c: FxCanvas) -> None:
-    """Sound coming off the beak: three arcs and two glints."""
-    for r in (14, 26, 38):
-        c.arc((0, 0), r, r, -40, 40, (255, 246, 214, 220), 2.6)
-    c.star((44, -24), 6.0, YELLOW, points=4, inner=0.3, rotation=0)
-    c.star((40, 26), 5.0, WHITE, points=4, inner=0.3, rotation=0)
-
-
-def _paint_peck(c: FxCanvas) -> None:
-    c.star((0, 0), 12.0, (255, 236, 120, 255), points=6, inner=0.35, rotation=0)
-    c.star((0, 0), 6.0, WHITE, points=6, inner=0.45, rotation=30)
-    for ang in (-50.0, 0.0, 50.0):
-        r = math.radians(ang)
-        c.line([(14 * math.cos(r), 14 * math.sin(r)), (24 * math.cos(r), 24 * math.sin(r))], WHITE, 2.0)
-
-
 def _paint_chop(c: FxCanvas) -> None:
     """The wing chop's trail: an arc about the shoulder from over the back,
     over the head and down in front."""
@@ -277,26 +244,15 @@ def _paint_chop(c: FxCanvas) -> None:
     c.arc((0, 0), R - 26, R - 26, -120, 36, (255, 246, 214, 130), 3.0)
 
 
-def _paint_rake(c: FxCanvas) -> None:
-    """Three claw slashes."""
-    for k in (-1, 0, 1):
-        c.polygon([(-26, -14 + 10 * k), (24, 8 + 10 * k), (28, 12 + 10 * k), (-20, -8 + 10 * k)], SCRATCH)
-
-
-_GLYPHS: Dict[str, Tuple[FX.Extent, FX.Paint]] = {**FX.COMMON}
-_GLYPHS["feather_red"] = ((18.0, 8.0, 20.0, 8.0), _feather(RED, BLUE))
-_GLYPHS["feather_blue"] = ((18.0, 8.0, 20.0, 8.0), _feather(BLUE, BLUE_LIGHT))
-_GLYPHS["feather_yellow"] = ((18.0, 8.0, 20.0, 8.0), _feather(YELLOW, RED))
-_GLYPHS["speed"] = ((4.0, 28.0, 112.0, 32.0), _paint_speed)
-_GLYPHS["balloon"] = ((42.0, 28.0, 40.0, 36.0), _paint_balloon)
-_GLYPHS["noise"] = ((6.0, 44.0, 52.0, 44.0), _paint_noise)
-_GLYPHS["peck"] = ((26.0, 26.0, 26.0, 26.0), _paint_peck)
-_GLYPHS["chop"] = ((118.0, 118.0, 118.0, 96.0), _paint_chop)
-_GLYPHS["rake"] = ((30.0, 26.0, 32.0, 26.0), _paint_rake)
-#: The effects read at the sprite's small size only drawn bigger than the
-#: art's own units: glyph units are this much larger than the drawing's.
-FX_UNIT = 1.6
-GLYPHS = FX.Glyphs(ART_SCALE * FX_UNIT, _GLYPHS)
+GLYPHS = FX.Glyphs(ART_SCALE * FX_UNIT, {
+    **bird_glyphs({
+        "feather_red": (RED, BLUE),
+        "feather_blue": (BLUE, BLUE_LIGHT),
+        "feather_yellow": (YELLOW, RED),
+    }),
+    "balloon": ((42.0, 28.0, 40.0, 36.0), _paint_balloon),
+    "chop": ((118.0, 118.0, 118.0, 96.0), _paint_chop),
+})
 _place = GLYPHS.place
 
 
