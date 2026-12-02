@@ -15,7 +15,7 @@ from typing import List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
-from ...authoring.rig import lerp as _lerp, clamp, smoothstep
+from ...authoring.rig import lerp as _lerp, clamp, lerp_point, smoothstep
 from ...authoring.rig import direction_degrees
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -174,10 +174,6 @@ def _bbox(center: Point, rx: float, ry: float) -> Tuple[int, int, int, int]:
 
 def _pulse(value: float) -> float:
     return math.sin(clamp(value) * math.pi)
-
-
-def _lerp_point(a: Point, b: Point, amount: float) -> Point:
-    return (_lerp(a[0], b[0], amount), _lerp(a[1], b[1], amount))
 
 
 def _offset(point: Point, dx: float, dy: float) -> Point:
@@ -431,8 +427,8 @@ def _pose(style: DuoStyle, animation: str, frame_idx: int, frame_count: int) -> 
     elif animation == "interact":
         s = smoothstep(t)
         change({
-            "near_elbow": _lerp_point(pose.near_elbow, (96.0, 68.0), s),
-            "near_hand": _lerp_point(pose.near_hand, (110.0, 61.0), s),
+            "near_elbow": lerp_point(pose.near_elbow, (96.0, 68.0), s),
+            "near_hand": lerp_point(pose.near_hand, (110.0, 61.0), s),
             "mouth": 0.06, "brow": 0.18, "glyphs": 0.36, "near_hand_mode": "point",
         })
     elif animation in {"jab", "attack_up", "attack_down", "air_forward"}:
@@ -445,8 +441,8 @@ def _pose(style: DuoStyle, animation: str, frame_idx: int, frame_count: int) -> 
         p = _pulse(t)
         hand, elbow = target
         change({
-            "near_elbow": _lerp_point(pose.near_elbow, elbow, p),
-            "near_hand": _lerp_point(pose.near_hand, hand, p),
+            "near_elbow": lerp_point(pose.near_elbow, elbow, p),
+            "near_hand": lerp_point(pose.near_hand, hand, p),
             "far_hand": _offset(pose.far_hand, -3.0 * p, 1.5), "far_elbow": _offset(pose.far_elbow, -2.0 * p, 1.0),
             "stage": 0.65 * p if animation != "attack_up" else 0.4 * p,
             "near_hand_mode": "fist", "brow": 0.30,
@@ -454,10 +450,10 @@ def _pose(style: DuoStyle, animation: str, frame_idx: int, frame_count: int) -> 
     elif animation == "block":
         p = _pulse(t)
         change({
-            "near_elbow": _lerp_point(pose.near_elbow, (87.0, 67.0), p),
-            "near_hand": _lerp_point(pose.near_hand, (99.0, 61.0), p),
-            "far_elbow": _lerp_point(pose.far_elbow, (56.0, 73.0), p),
-            "far_hand": _lerp_point(pose.far_hand, (56.0, 61.0), p),
+            "near_elbow": lerp_point(pose.near_elbow, (87.0, 67.0), p),
+            "near_hand": lerp_point(pose.near_hand, (99.0, 61.0), p),
+            "far_elbow": lerp_point(pose.far_elbow, (56.0, 73.0), p),
+            "far_hand": lerp_point(pose.far_hand, (56.0, 61.0), p),
             "block": 0.45 + 0.4 * p, "near_hand_mode": "block", "far_hand_mode": "block", "brow": 0.26,
         })
     elif animation == "hit":
@@ -472,13 +468,13 @@ def _pose(style: DuoStyle, animation: str, frame_idx: int, frame_count: int) -> 
     elif animation == "death":
         s = smoothstep(t)
         change({
-            "head": _lerp_point(pose.head, (54.0, 110.0), s), "neck": _lerp_point(pose.neck, (61.0, 101.0), s),
-            "near_shoulder": _lerp_point(pose.near_shoulder, (74.0, 100.0), s), "far_shoulder": _lerp_point(pose.far_shoulder, (56.0, 103.0), s),
-            "near_elbow": _lerp_point(pose.near_elbow, (88.0, 109.0), s), "far_elbow": _lerp_point(pose.far_elbow, (43.0, 116.0), s),
-            "near_hand": _lerp_point(pose.near_hand, (101.0, 118.0), s), "far_hand": _lerp_point(pose.far_hand, (30.0, 123.0), s),
-            "near_hip": _lerp_point(pose.near_hip, (83.0, 104.0), s), "far_hip": _lerp_point(pose.far_hip, (66.0, 107.0), s),
-            "near_knee": _lerp_point(pose.near_knee, (96.0, 119.0), s), "far_knee": _lerp_point(pose.far_knee, (70.0, 124.0), s),
-            "near_ankle": _lerp_point(pose.near_ankle, (117.0, 129.0), s), "far_ankle": _lerp_point(pose.far_ankle, (77.0, 131.0), s),
+            "head": lerp_point(pose.head, (54.0, 110.0), s), "neck": lerp_point(pose.neck, (61.0, 101.0), s),
+            "near_shoulder": lerp_point(pose.near_shoulder, (74.0, 100.0), s), "far_shoulder": lerp_point(pose.far_shoulder, (56.0, 103.0), s),
+            "near_elbow": lerp_point(pose.near_elbow, (88.0, 109.0), s), "far_elbow": lerp_point(pose.far_elbow, (43.0, 116.0), s),
+            "near_hand": lerp_point(pose.near_hand, (101.0, 118.0), s), "far_hand": lerp_point(pose.far_hand, (30.0, 123.0), s),
+            "near_hip": lerp_point(pose.near_hip, (83.0, 104.0), s), "far_hip": lerp_point(pose.far_hip, (66.0, 107.0), s),
+            "near_knee": lerp_point(pose.near_knee, (96.0, 119.0), s), "far_knee": lerp_point(pose.far_knee, (70.0, 124.0), s),
+            "near_ankle": lerp_point(pose.near_ankle, (117.0, 129.0), s), "far_ankle": lerp_point(pose.far_ankle, (77.0, 131.0), s),
             "defeat": s, "hurt": 0.35 + 0.5 * s, "blink": s,
         })
     elif animation == "taunt":
@@ -491,35 +487,35 @@ def _pose(style: DuoStyle, animation: str, frame_idx: int, frame_count: int) -> 
     elif animation == "celebrate":
         c = cyc2
         change({
-            "near_elbow": _lerp_point(pose.near_elbow, (94.0, 60.0), abs(c)), "far_elbow": _lerp_point(pose.far_elbow, (50.0, 61.0), abs(c)),
-            "near_hand": _lerp_point(pose.near_hand, (101.0, 44.0), abs(c)), "far_hand": _lerp_point(pose.far_hand, (42.0, 46.0), abs(c)),
+            "near_elbow": lerp_point(pose.near_elbow, (94.0, 60.0), abs(c)), "far_elbow": lerp_point(pose.far_elbow, (50.0, 61.0), abs(c)),
+            "near_hand": lerp_point(pose.near_hand, (101.0, 44.0), abs(c)), "far_hand": lerp_point(pose.far_hand, (42.0, 46.0), abs(c)),
             "cheer": 0.5 + 0.28 * abs(c), "mouth": 0.16,
         })
     elif animation == "stage_smash":
         p = _pulse(t)
         change({
-            "near_elbow": _lerp_point(pose.near_elbow, (100.0, 75.0), p), "near_hand": _lerp_point(pose.near_hand, (117.0, 82.0), p),
+            "near_elbow": lerp_point(pose.near_elbow, (100.0, 75.0), p), "near_hand": lerp_point(pose.near_hand, (117.0, 82.0), p),
             "stage": 0.4 + 0.6 * p, "near_hand_mode": "fist", "brow": 0.34,
         })
     elif animation == "slope_lock":
         p = _pulse(t)
         change({
-            "near_elbow": _lerp_point(pose.near_elbow, (91.0, 69.0), p), "near_hand": _lerp_point(pose.near_hand, (107.0, 70.0), p),
-            "far_elbow": _lerp_point(pose.far_elbow, (54.0, 68.0), p), "far_hand": _lerp_point(pose.far_hand, (39.0, 72.0), p),
+            "near_elbow": lerp_point(pose.near_elbow, (91.0, 69.0), p), "near_hand": lerp_point(pose.near_hand, (107.0, 70.0), p),
+            "far_elbow": lerp_point(pose.far_elbow, (54.0, 68.0), p), "far_hand": lerp_point(pose.far_hand, (39.0, 72.0), p),
             "slope": 0.35 + 0.65 * p, "near_hand_mode": "push", "far_hand_mode": "push", "brow": 0.28,
         })
     elif animation == "kernel_seize":
         p = _pulse(t)
         change({
-            "near_elbow": _lerp_point(pose.near_elbow, (95.0, 64.0), p), "near_hand": _lerp_point(pose.near_hand, (108.0, 55.0), p),
-            "far_elbow": _lerp_point(pose.far_elbow, (55.0, 72.0), p * 0.35), "far_hand": _lerp_point(pose.far_hand, (46.0, 86.0), p * 0.35),
+            "near_elbow": lerp_point(pose.near_elbow, (95.0, 64.0), p), "near_hand": lerp_point(pose.near_hand, (108.0, 55.0), p),
+            "far_elbow": lerp_point(pose.far_elbow, (55.0, 72.0), p * 0.35), "far_hand": lerp_point(pose.far_hand, (46.0, 86.0), p * 0.35),
             "kernel": 0.35 + 0.65 * p, "near_hand_mode": "grip", "brow": 0.32, "glyphs": 0.26 + 0.18 * p,
         })
     elif animation == "converge_crush":
         p = _pulse(t)
         change({
-            "near_elbow": _lerp_point(pose.near_elbow, (90.0, 63.0), p * 0.6), "near_hand": _lerp_point(pose.near_hand, (98.0, 55.0), p * 0.6),
-            "far_elbow": _lerp_point(pose.far_elbow, (53.0, 65.0), p * 0.6), "far_hand": _lerp_point(pose.far_hand, (45.0, 57.0), p * 0.6),
+            "near_elbow": lerp_point(pose.near_elbow, (90.0, 63.0), p * 0.6), "near_hand": lerp_point(pose.near_hand, (98.0, 55.0), p * 0.6),
+            "far_elbow": lerp_point(pose.far_elbow, (53.0, 65.0), p * 0.6), "far_hand": lerp_point(pose.far_hand, (45.0, 57.0), p * 0.6),
             "converge": 0.4 + 0.6 * p, "cheer": 0.08 + 0.1 * p, "brow": 0.2,
         })
     return pose
@@ -663,7 +659,7 @@ def _draw_arm(img: Image.Image, style: DuoStyle, base: Pose, pose: Pose, hand_de
     def fore(draw) -> None:
         end = (O[0] + l2, O[1])
         _capsule(draw, O, end, 4.4 if far else 4.8, 3.8 if far else 4.0, fill=sleeve, outline=outline, width=0.8)
-        _ellipse(draw, _lerp_point(O, end, 0.72), 4.0, 2.2, style.accent, outline=outline, width=0.6)
+        _ellipse(draw, lerp_point(O, end, 0.72), 4.0, 2.2, style.accent, outline=outline, width=0.6)
 
     _put(img, _piece(style, ("forearm", far, l2), fore, O), elbow, direction_degrees(elbow, hand), f"{side}_forearm")
     mode = pose.far_hand_mode if far else pose.near_hand_mode

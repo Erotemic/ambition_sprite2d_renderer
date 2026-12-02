@@ -26,7 +26,7 @@ from PIL import Image, ImageColor, ImageDraw
 
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.rig import ellipse_points, smoothstep
+from ...authoring.rig import ellipse_points, lerp_clamped, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
@@ -219,10 +219,6 @@ def _box(cx: float, cy: float, rx: float, ry: float) -> tuple[int, int, int, int
     return (_s(cx - rx), _s(cy - ry), _s(cx + rx), _s(cy + ry))
 
 
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * max(0.0, min(1.0, t))
-
-
 def _pulse(t: float, start: float, peak: float, end: float) -> float:
     if t <= start or t >= end:
         return 0.0
@@ -335,34 +331,34 @@ def _pose_for(animation: str, frame_idx: int, nframes: int) -> Pose:
         if u < 0.24:
             q = smoothstep(u / 0.24)
             return Pose(
-                center=(_lerp(64.0, 57.0, q), _lerp(71.0, 75.0, q)),
-                angle=_lerp(0.0, 7.0, q),
-                stretch=_lerp(1.0, 0.82, q),
-                squash=_lerp(1.0, 1.15, q),
+                center=(lerp_clamped(64.0, 57.0, q), lerp_clamped(71.0, 75.0, q)),
+                angle=lerp_clamped(0.0, 7.0, q),
+                stretch=lerp_clamped(1.0, 0.82, q),
+                squash=lerp_clamped(1.0, 1.15, q),
                 wave=1.0,
-                tail_wag=_lerp(0.0, -32.0, q),
-                ear_droop=_lerp(8.0, 5.0, q),
-                ear_sweep=_lerp(0.0, -12.0, q),
+                tail_wag=lerp_clamped(0.0, -32.0, q),
+                ear_droop=lerp_clamped(8.0, 5.0, q),
+                ear_sweep=lerp_clamped(0.0, -12.0, q),
                 eye_open=1.0,
             )
         if u < 0.62:
             q = smoothstep((u - 0.24) / 0.38)
             return Pose(
-                center=(_lerp(55.0, 60.0, q), _lerp(75.0, 66.0, q)),
-                angle=_lerp(7.0, -8.0, q),
-                stretch=_lerp(0.84, 1.15, q),
-                squash=_lerp(1.13, 0.91, q),
+                center=(lerp_clamped(55.0, 60.0, q), lerp_clamped(75.0, 66.0, q)),
+                angle=lerp_clamped(7.0, -8.0, q),
+                stretch=lerp_clamped(0.84, 1.15, q),
+                squash=lerp_clamped(1.13, 0.91, q),
                 wave=1.8,
                 wave_phase=q * math.pi,
-                head_lift=_lerp(0.0, -3.5, q),
-                head_reach=_lerp(0.0, 4.0, q),
-                tail_wag=_lerp(-32.0, 18.0, q),
+                head_lift=lerp_clamped(0.0, -3.5, q),
+                head_reach=lerp_clamped(0.0, 4.0, q),
+                tail_wag=lerp_clamped(-32.0, 18.0, q),
                 ear_droop=4.0,
-                ear_sweep=_lerp(-12.0, -24.0, q),
+                ear_sweep=lerp_clamped(-12.0, -24.0, q),
                 eye_open=1.0,
                 pupil_shift=2.0,
-                mouth_open=_lerp(0.0, 1.0, q),
-                tongue=_lerp(0.0, 0.55, q),
+                mouth_open=lerp_clamped(0.0, 1.0, q),
+                tongue=lerp_clamped(0.0, 0.55, q),
                 near_front_lift=5.0,
                 near_rear_lift=3.0,
                 far_front_lift=4.0,
@@ -372,20 +368,20 @@ def _pose_for(animation: str, frame_idx: int, nframes: int) -> Pose:
             )
         q = smoothstep((u - 0.62) / 0.38)
         return Pose(
-            center=(_lerp(60.0, 64.0, q), _lerp(66.0, 71.0, q)),
-            angle=_lerp(-8.0, 0.0, q),
-            stretch=_lerp(1.15, 1.0, q),
-            squash=_lerp(0.91, 1.0, q),
+            center=(lerp_clamped(60.0, 64.0, q), lerp_clamped(66.0, 71.0, q)),
+            angle=lerp_clamped(-8.0, 0.0, q),
+            stretch=lerp_clamped(1.15, 1.0, q),
+            squash=lerp_clamped(0.91, 1.0, q),
             wave=1.0 * (1.0 - q),
-            head_lift=_lerp(-3.5, 0.0, q),
-            head_reach=_lerp(4.0, 0.0, q),
-            tail_wag=_lerp(18.0, 0.0, q),
-            ear_droop=_lerp(4.0, 8.0, q),
-            ear_sweep=_lerp(-24.0, 0.0, q),
+            head_lift=lerp_clamped(-3.5, 0.0, q),
+            head_reach=lerp_clamped(4.0, 0.0, q),
+            tail_wag=lerp_clamped(18.0, 0.0, q),
+            ear_droop=lerp_clamped(4.0, 8.0, q),
+            ear_sweep=lerp_clamped(-24.0, 0.0, q),
             eye_open=1.0,
-            mouth_open=_lerp(1.0, 0.0, q),
-            tongue=_lerp(0.55, 0.0, q),
-            frill_spread=_lerp(1.18, 1.0, q),
+            mouth_open=lerp_clamped(1.0, 0.0, q),
+            tongue=lerp_clamped(0.55, 0.0, q),
+            frill_spread=lerp_clamped(1.18, 1.0, q),
             impact=_pulse(u, 0.50, 0.62, 0.78),
         )
 
@@ -520,7 +516,7 @@ def _centerline(pose: Pose, count: int = 28) -> list[Point]:
     points: list[Point] = []
     for i in range(count):
         q = i / (count - 1)
-        x = _lerp(-39.0, 27.0 + pose.head_reach * 0.42, q)
+        x = lerp_clamped(-39.0, 27.0 + pose.head_reach * 0.42, q)
         taper = math.sin(math.pi * q)
         y = (
             math.sin(q * math.tau * 1.55 + pose.wave_phase)
@@ -882,7 +878,7 @@ def _skin_point(pose: Pose, u: float, v: float, line=None) -> Point:
     i = min(63, max(0, int(u*64)))
     f = u*64-i
     a,b = line[i:i+2]
-    x,y = (_lerp(a[j],b[j],f) for j in (0,1))
+    x,y = (lerp_clamped(a[j],b[j],f) for j in (0,1))
     dx,dy = b[0]-a[0],b[1]-a[1]
     l = math.hypot(dx,dy) or 1.
     r = _radius(u,pose)

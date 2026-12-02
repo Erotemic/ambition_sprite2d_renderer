@@ -70,10 +70,6 @@ in the sprite submodule with
      `triangle_gate`). Unused copies in `_genghis_pair_common`,
      `smirking_behemoth_boss` and `super_mary_o_common`.
      `puppy_slug_velvet` has a local named `rgba`.
-   - **Interpolation.** `_goblin_direction._mix` and `octopus._lerp` equal
-     `rig.lerp_tuple`; `_runge_kutta_duo` and `paul_diracula._lerp_point` equal
-     `rig.lerp_point`; `mary_o_v2_cosmic.mix` and `puppy_slug_velvet._lerp`
-     are `lerp(a, b, clamp(t))`.
    - **Smoothstep between two edges.** No shared scalar helper exists. Copies:
      `chargen.geometry.smoothstep` (with an equal-edge guard),
      `robot_slash._smoothstep` (the same guard), `_strike_fx_common._smooth`,
@@ -213,9 +209,8 @@ in the sprite submodule with
   changes. See the
   [runtime protocol](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md)
   and [Mary-O parity contract](../../../../docs/planning/engine/mary-o-part-realization.md).
-- **Runtime pose and attachment gaps.** Reproduce the authored-row loop
-  mismatch before publishing a single loop rule for animation and landmarks.
-  Check the shark saddle against its required published pose attachment.
+- **Runtime pose and attachment gaps.** Check the shark saddle against
+  its required published pose attachment.
   For a selected body-rig customer, publish explicit track-to-joint
   bindings and verify pirate equipment, pivots and both facings with
   `scripts/measure/measure_track_joints.py`. Body-rig admission stays off

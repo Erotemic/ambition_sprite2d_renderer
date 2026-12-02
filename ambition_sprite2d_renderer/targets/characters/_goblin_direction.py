@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import math
 
+from ...authoring.rig import lerp_tuple
+
 from . import _goblin_look as L
 
 
@@ -21,10 +23,6 @@ def chest_yaw(twist, yaw=0.):
 
 def head_yaw(yaw):
     return round(2 * max(0., min(1., yaw))) / 2
-
-
-def _mix(a, b, u):
-    return tuple(x + (y-x)*u for x,y in zip(a,b))
 
 
 # Each outline is a closed anatomical contour, from the near shoulder,
@@ -80,7 +78,7 @@ def chest_geometry(look, yaw):
     def pt(p):
         x,y=p
         return (x*w + belly*belly_weight*max(0.,y)/12, y*h)
-    outline=[pt(_mix(p,q,u)) for p,q in zip(a['outline'],b['outline'])]
+    outline=[pt(lerp_tuple(p,q,u)) for p,q in zip(a['outline'],b['outline'])]
     sockets={name:project_chest_point(point,yaw,w,h)
              for name,point in _CHEST_SOCKETS.items()}
     if look['torso']=='barrel':
@@ -164,7 +162,7 @@ def _surface_polygon(g, points):
     out=[]
     for a,b in zip(poly,poly[1:]+poly[:1]):
         n=max(1,math.ceil(abs(b[0]-a[0])/.18),math.ceil(abs(b[1]-a[1])/2.))
-        out.extend(_surface_point(g,*_mix(a,b,i/n)) for i in range(n))
+        out.extend(_surface_point(g,*lerp_tuple(a,b,i/n)) for i in range(n))
     return out
 
 
@@ -301,7 +299,7 @@ def _paint_torso(p, painter, g, *, opposite=False):
         if back:a=(g['near'][0],g['near'][1]-2);b=(xleft+2,ybelt+1)
         p.inner([(a[0]-1.4*w,a[1]),(a[0]+1.4*w,a[1]),(b[0]+1.4*w,b[1]),(b[0]-1.4*w,b[1])],pal['leather'],clip=t,corner=True)
         if not back:
-            c=_mix(a,b,.52);p.ellipse(c,(1.4,1.4),pal['iron'] if outfit=='kilt' else pal['bone'],ink,.45)
+            c=lerp_tuple(a,b,.52);p.ellipse(c,(1.4,1.4),pal['iron'] if outfit=='kilt' else pal['bone'],ink,.45)
     if 'rope' in look['gear']:
         for i in range(9):
             x=xleft+(xright-xleft)*i/8

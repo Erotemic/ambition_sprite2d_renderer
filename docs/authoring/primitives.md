@@ -113,8 +113,9 @@ in hand space, or read the projected joints from the drawing. Use
 `draw_hand` to solve and paint a hand when one view needs the joints.
 
 Use `authoring.rig.lerp` for scalar interpolation. It accepts weights
-outside zero to one. Use `lerp_point` for two screen coordinates and
-`lerp_tuple` for other tuples.
+outside zero to one. Use `lerp_clamped` to keep a scalar between its
+endpoints. Use `lerp_point` for two screen coordinates and `lerp_tuple`
+for other tuples.
 
 Use `authoring.common_draw.lerp_color` for RGB or RGBA interpolation.
 It rounds each channel to the nearest integer. Use

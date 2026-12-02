@@ -20,6 +20,7 @@ from typing import Dict, List, Tuple
 from PIL import Image
 
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.rig import lerp_clamped
 from ...authoring.sheet_build import build_sheet
 from . import _mary_o_v2_model as M
 from ._mary_o_v2_cosmic_art import COSMIC_FORM, OUT, S, Look, Pose, Stage, frame
@@ -75,10 +76,6 @@ POSES: Dict[str, List[Pose]] = M.poses_for_form(COSMIC_FORM)
 WING_BEAT = ((-22, 1.2, -0.6), (-34, 1.3, -1.0), (14, 1.0, 0.4), (58, 0.72, 1.6), (74, 0.6, 1.9), (46, 0.8, 1.0), (16, 0.95, 0.3), (0, 1.0, 0.0))
 
 
-def mix(a: float, b: float, t: float) -> float:
-    return a + (b - a) * max(0.0, min(1.0, t))
-
-
 def look_for(animation: str, frame_idx: int) -> Look:
     """Her look in one frame of a row of the form."""
     poses = POSES.get(animation) or POSES["jump" if animation == "fall" else "idle"]
@@ -108,27 +105,27 @@ def transformation(base_form: M.FormSpec = M.FIRE_FORM) -> List[Look]:
     # 1. The call: she lifts her hand, and the star comes down to her in a column of light.
     for i in range(6):
         t = i / 5
-        looks.append(Look(cosmic=False, pose=Pose(bob=-0.4 * t, arm_front_angle=mix(15, 165, t), arm_back_angle=mix(0, -12, t)),
-                          crown=(mix(34, 9, t), mix(0.6, 1.1, t), -90 + i * 24), column=t, lift=mix(0, 1.5, t)))
+        looks.append(Look(cosmic=False, pose=Pose(bob=-0.4 * t, arm_front_angle=lerp_clamped(15, 165, t), arm_back_angle=lerp_clamped(0, -12, t)),
+                          crown=(lerp_clamped(34, 9, t), lerp_clamped(0.6, 1.1, t), -90 + i * 24), column=t, lift=lerp_clamped(0, 1.5, t)))
     # 2. Light: she is a figure of light, and she turns one time about.
     for i, spin in enumerate((1.0, 0.45, -0.45, -1.0, -0.45, 0.45)):
         looks.append(Look(cosmic=i >= 3, hair=0, wing=0, ring=0, pose=reach, light=min(1.0, 0.55 + i * 0.45), spin=spin,
-                          crown=(9, 1.1, -90 + (6 + i) * 24), column=1.0, lift=mix(1.5, 5, i / 5), wing_boost=0.9 if i < 3 else 0.0))
+                          crown=(9, 1.1, -90 + (6 + i) * 24), column=1.0, lift=lerp_clamped(1.5, 5, i / 5), wing_boost=0.9 if i < 3 else 0.0))
     # 3. The gown: a ring of light goes up her, and under it she is the new form.
     for i in range(5):
         t = i / 4
         looks.append(Look(hair=0, wing=0, ring=0, pose=reach, light=1.0, reveal=t * 0.86, sweep=t * 0.9, crown=(9, 1.1, -90 + (12 + i) * 24), column=1.0, lift=5))
     # 4. Her hair: out and down, in three steps.
     for i, t in enumerate((0.35, 0.75, 1.0)):
-        looks.append(Look(hair=t, wing=0, ring=0, sway=-1.5 + i * 0.6, pose=Pose(bob=-0.4, arm_front_angle=mix(165, 120, t), arm_back_angle=-12),
-                          crown=(9, 1.1, -90 + (17 + i) * 24), column=mix(1.0, 0.6, t), lift=5))
+        looks.append(Look(hair=t, wing=0, ring=0, sway=-1.5 + i * 0.6, pose=Pose(bob=-0.4, arm_front_angle=lerp_clamped(165, 120, t), arm_back_angle=-12),
+                          crown=(9, 1.1, -90 + (17 + i) * 24), column=lerp_clamped(1.0, 0.6, t), lift=5))
     # 5. The ring, and the star comes down on her head.
     for i, t in enumerate((0.34, 0.67, 1.0)):
-        looks.append(Look(wing=0, ring=t, pose=Pose(bob=-0.4, arm_front_angle=mix(120, 60, t), arm_back_angle=-12),
-                          crown=(mix(9, 0, t), mix(1.1, 1.0, t), -90 + (20 + i) * 24 * (1 - t)), column=mix(0.6, 0.25, t), lift=5))
+        looks.append(Look(wing=0, ring=t, pose=Pose(bob=-0.4, arm_front_angle=lerp_clamped(120, 60, t), arm_back_angle=-12),
+                          crown=(lerp_clamped(9, 0, t), lerp_clamped(1.1, 1.0, t), -90 + (20 + i) * 24 * (1 - t)), column=lerp_clamped(0.6, 0.25, t), lift=5))
     # 6. Her wings: from closed at her back to open over her head.
     for i, (size, beat, fan) in enumerate(((0.35, 62, 0.45), (0.65, 40, 0.7), (0.9, 8, 1.0), (1.0, -26, 1.25))):
-        looks.append(Look(wing=size, beat=beat, fan=fan, pose=Pose(bob=-0.4, arm_front_angle=mix(60, 30, i / 3), arm_back_angle=mix(-12, -30, i / 3)), column=mix(0.25, 0.0, i / 3), lift=5))
+        looks.append(Look(wing=size, beat=beat, fan=fan, pose=Pose(bob=-0.4, arm_front_angle=lerp_clamped(60, 30, i / 3), arm_back_angle=lerp_clamped(-12, -30, i / 3)), column=lerp_clamped(0.25, 0.0, i / 3), lift=5))
     # 7. The pose: her hand up, her wings wide, and a star behind her.
     final = Pose(bob=-0.8, body_lean=0.3, arm_front_angle=152, arm_back_angle=-46, leg_front_angle=16, leg_back_angle=-12)
     for i, (burst, beat, fan) in enumerate(((0.55, -30, 1.3), (1.0, -34, 1.35), (1.0, -30, 1.3), (0.9, -26, 1.28), (0.6, -22, 1.2))):
@@ -140,7 +137,7 @@ def transformation(base_form: M.FormSpec = M.FIRE_FORM) -> List[Look]:
         if i == 3:
             looks.append(look_for("idle", 0))
             break
-        looks.append(Look(pose=Pose(bob=-0.8 * (1 - t), arm_front_angle=mix(152, 10, t), arm_back_angle=mix(-46, 0, t)), beat=mix(-22, 0, t), fan=mix(1.2, 1.0, t), lift=mix(5, 0, t), sway=mix(-0.8, 0, t)))
+        looks.append(Look(pose=Pose(bob=-0.8 * (1 - t), arm_front_angle=lerp_clamped(152, 10, t), arm_back_angle=lerp_clamped(-46, 0, t)), beat=lerp_clamped(-22, 0, t), fan=lerp_clamped(1.2, 1.0, t), lift=lerp_clamped(5, 0, t), sway=lerp_clamped(-0.8, 0, t)))
     assert len(looks) == TRANSFORM_FRAMES, len(looks)
     return [dataclasses.replace(look, base_form=base_form,
             wing_boost=look.wing_boost if base_form.magic_stage >= 2 else 0.0) for look in looks]
@@ -153,24 +150,24 @@ def detransformation(base_form: M.FormSpec = M.FIRE_FORM) -> List[Look]:
     low = Pose(bob=-0.4, arm_front_angle=-18, arm_back_angle=14, leg_front_angle=3, leg_back_angle=-3)
     # 1. Her wings close at her back, and she comes off the ground.
     for i, (beat, fan) in enumerate(((18, 0.9), (44, 0.65), (62, 0.45))):
-        looks.append(Look(pose=rest, beat=beat, fan=fan, lift=mix(0, 3, (i + 1) / 3), sway=0.4 * i))
+        looks.append(Look(pose=rest, beat=beat, fan=fan, lift=lerp_clamped(0, 3, (i + 1) / 3), sway=0.4 * i))
     # 2. Her wings go, and the star lifts off her head.
     for i, size in enumerate((0.65, 0.35, 0.0)):
         t = (i + 1) / 3
-        looks.append(Look(pose=low, wing=size, beat=62, fan=0.45, lift=mix(3, 5, t), crown=(mix(0, 9, t), mix(1.0, 1.1, t), -90 + (i + 1) * 24), column=0.3 * t))
+        looks.append(Look(pose=low, wing=size, beat=62, fan=0.45, lift=lerp_clamped(3, 5, t), crown=(lerp_clamped(0, 9, t), lerp_clamped(1.0, 1.1, t), -90 + (i + 1) * 24), column=0.3 * t))
     # 3. The ring goes from her head, and her hair comes in.
     for i, t in enumerate((0.5, 1.0)):
-        looks.append(Look(pose=low, wing=0, ring=1.0 - t, hair=mix(1.0, 0.3, t), sway=-0.6 * t, lift=5, crown=(9, 1.1, -90 + (4 + i) * 24), column=mix(0.3, 0.7, t)))
+        looks.append(Look(pose=low, wing=0, ring=1.0 - t, hair=lerp_clamped(1.0, 0.3, t), sway=-0.6 * t, lift=5, crown=(9, 1.1, -90 + (4 + i) * 24), column=lerp_clamped(0.3, 0.7, t)))
     # 4. A ring of light goes down her, and over it she is light.
     for i in range(4):
         t = (i + 1) / 4
-        looks.append(Look(pose=low, hair=0, wing=0, ring=0, light=1.0, reveal=0.86 * (1 - t), sweep=0.9 * (1 - t), lift=5, crown=(9, 1.1, -90 + (6 + i) * 24), column=mix(0.7, 1.0, t)))
+        looks.append(Look(pose=low, hair=0, wing=0, ring=0, light=1.0, reveal=0.86 * (1 - t), sweep=0.9 * (1 - t), lift=5, crown=(9, 1.1, -90 + (6 + i) * 24), column=lerp_clamped(0.7, 1.0, t)))
     # 5. A figure of light: she turns one time about, and the star goes up from her.
     for i, spin in enumerate((0.45, -0.45, -1.0)):
-        looks.append(Look(pose=low, hair=0, wing=0, ring=0, light=1.0, spin=spin, lift=mix(5, 3, (i + 1) / 3), crown=(mix(9, 26, (i + 1) / 3), mix(1.1, 0.8, (i + 1) / 3), -90 + (10 + i) * 30), column=1.0))
+        looks.append(Look(pose=low, hair=0, wing=0, ring=0, light=1.0, spin=spin, lift=lerp_clamped(5, 3, (i + 1) / 3), crown=(lerp_clamped(9, 26, (i + 1) / 3), lerp_clamped(1.1, 0.8, (i + 1) / 3), -90 + (10 + i) * 30), column=1.0))
     # The cosmic features dissolve into light before the base form returns.
     for i, (burst, column) in enumerate(((0.45, 0.8), (0.8, 0.5), (1.0, 0.2))):
-        looks.append(Look(pose=low, hair=0, wing=0, ring=0, light=1.0, lift=mix(3, 0, (i + 1) / 3), crown=None, burst=burst, burst_turn=i * 12.0, column=column))
+        looks.append(Look(pose=low, hair=0, wing=0, ring=0, light=1.0, lift=lerp_clamped(3, 0, (i + 1) / 3), crown=None, burst=burst, burst_turn=i * 12.0, column=column))
     rest = M.poses_for_form(base_form)["idle"][0]
     for i in range(6):
         t = (i + 1) / 6

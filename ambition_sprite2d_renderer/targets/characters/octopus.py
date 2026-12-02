@@ -17,7 +17,7 @@ from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 from ...authoring.common_draw import draw_curve as curve
 from ...authoring.rig import (
-    direction_degrees, frame_phase as phase, rotate_point as rot,
+    direction_degrees, frame_phase as phase, lerp_tuple, rotate_point as rot,
     smoothstep as smooth, smooth_track as track, yaw_camera,
 )
 from ...core.curves import bezier
@@ -171,10 +171,6 @@ def arm_geometry(p,j,yaw):
     return [project(q) for q in arm_path(p,j)]
 
 
-def _lerp(a,b,t):
-    return tuple(x+(y-x)*t for x,y in zip(a,b))
-
-
 def _local_arm(c,points,widths,far,under):
     """Draw a tapered muscular arm with paired suckers on its underside."""
     left,right=tapered(points,widths)
@@ -184,11 +180,11 @@ def _local_arm(c,points,widths,far,under):
     c.poly(left+right[::-1],skin,INK,1.55)
     edge=left if under else right
     opposite=right if under else left
-    inner=[_lerp(a,b,.49) for a,b in zip(edge,opposite)]
+    inner=[lerp_tuple(a,b,.49) for a,b in zip(edge,opposite)]
     c.poly(edge[2:]+inner[2:][::-1],BELLY if not far else CUP_SHADE,None)
-    shade_edge=[_lerp(a,b,.20) for a,b in zip(opposite,edge)]
+    shade_edge=[lerp_tuple(a,b,.20) for a,b in zip(opposite,edge)]
     c.poly(opposite[2:-1]+shade_edge[2:-1][::-1],shadow,None)
-    hi=[_lerp(a,b,.27) for a,b in zip(opposite,edge)]
+    hi=[lerp_tuple(a,b,.27) for a,b in zip(opposite,edge)]
     c.line(hi[4:24],LIGHT if not far else SKIN,1.35)
     # Two staggered rows. The shallow row is partly hidden by the arm edge.
     for row in range(2):
@@ -196,14 +192,14 @@ def _local_arm(c,points,widths,far,under):
             w=widths[k]
             if w<3.7:
                 continue
-            pos=_lerp(edge[k],opposite[k],.14+.23*row)
+            pos=lerp_tuple(edge[k],opposite[k],.14+.23*row)
             tangent=math.degrees(math.atan2(points[k+1][1]-points[k-1][1],points[k+1][0]-points[k-1][0]))
             rx=max(1.,w*.19); ry=max(.75,w*(.13 if row else .15))
             c.oval(pos,rx,ry,CUP if not far else BELLY,CUP_SHADE,.65,tangent)
             c.oval(pos,rx*.43,ry*.48,CUP_HOLE,None,angle=tangent)
     # A few freckles, not a second outline.
     for k in (6,11,16,21):
-        pos=_lerp(opposite[k],edge[k],.39)
+        pos=lerp_tuple(opposite[k],edge[k],.39)
         c.disk(pos,max(.6,widths[k]*.060),shadow,None)
 
 

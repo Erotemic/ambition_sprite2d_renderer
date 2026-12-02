@@ -16,6 +16,11 @@ def lerp(a: float, b: float, t: float) -> float:
     return a + (b - a) * t
 
 
+def lerp_clamped(a: float, b: float, t: float) -> float:
+    """Interpolate between the endpoints. Clamp the weight to zero through one."""
+    return lerp(a, b, clamp(t))
+
+
 def smoothstep(t: float) -> float:
     t = clamp(t, 0.0, 1.0)
     return t * t * (3.0 - 2.0 * t)

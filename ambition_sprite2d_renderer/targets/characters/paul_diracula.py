@@ -27,7 +27,7 @@ from typing import List, Sequence, Tuple
 
 from PIL import Image, ImageDraw, ImageFont
 
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, clamp, smoothstep
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, clamp, lerp_point, smoothstep
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.portrait import (
@@ -271,10 +271,6 @@ def _bbox(center: Point, rx: float, ry: float) -> Tuple[int, int, int, int]:
 
 def _pulse(value: float) -> float:
     return math.sin(clamp(value) * math.pi)
-
-
-def _lerp_point(a: Point, b: Point, amount: float) -> Point:
-    return (_lerp(a[0], b[0], amount), _lerp(a[1], b[1], amount))
 
 
 def _offset(point: Point, dx: float, dy: float) -> Point:
@@ -820,7 +816,7 @@ def _paint_shoe(draw: ImageDraw.ImageDraw, knee_t: Point, ankle_t: Point, *, far
     _polygon(draw, shoe_poly, SHOE if not far else SHOE_DARK, OUTLINE, 1.0)
     _line(draw, [shoe_poly[2], shoe_poly[3]], SOLE, 1.8)
     if not far:
-        _line(draw, [_lerp_point(ankle_t, toe, 0.35), _lerp_point(ankle_t, toe, 0.72)], DIRAC_SILVER, 0.8)
+        _line(draw, [lerp_point(ankle_t, toe, 0.35), lerp_point(ankle_t, toe, 0.72)], DIRAC_SILVER, 0.8)
 
 
 def _draw_dirac_mark(draw: ImageDraw.ImageDraw, pose: Pose) -> None:
@@ -944,7 +940,7 @@ def _draw_arm(
     along, _, length = _unit(elbow_t, hand_t)
     reach = min(3.2, length * 0.30)
     wrist = (hand_t[0] - along[0] * reach, hand_t[1] - along[1] * reach)
-    upper_end = _lerp_point(shoulder_t, elbow_t, 0.54)
+    upper_end = lerp_point(shoulder_t, elbow_t, 0.54)
     _quad(canvas, shoulder_t, upper_end, 5.2, 4.5, sleeve, OUTLINE, 0.95, f"{side}_upper_arm")
     _quad(canvas, upper_end, elbow_t, 4.5, 4.0, sleeve, OUTLINE, 0.95, f"{side}_upper_arm2")
     _quad(canvas, elbow_t, wrist, 4.0, 3.4, sleeve, OUTLINE, 0.9, f"{side}_forearm")
@@ -958,7 +954,7 @@ def _draw_arm(
 def _paint_cuff_hand(draw: ImageDraw.ImageDraw, hand_t: Point, reach: float, mode: str) -> None:
     """Cuff and hand pointing along +x, the hand centred on ``hand_t``."""
     wrist = (hand_t[0] - reach, hand_t[1])
-    cuff_center = _lerp_point(wrist, hand_t, 0.32)
+    cuff_center = lerp_point(wrist, hand_t, 0.32)
     _polygon(draw, _segment_quad(wrist, cuff_center, 3.1, 2.8), COLLAR, OUTLINE_SOFT, 0.6)
     _draw_hand(draw, cuff_center, hand_t, mode, SKIN_LIGHT)
 
@@ -1079,7 +1075,7 @@ def _draw_ability_effects_behind(draw: ImageDraw.ImageDraw, pose: Pose) -> None:
         left = T((42.0, 48.0))
         right = T((88.0, 48.0))
         for node, color, sign in ((left, ANTIMATTER_CYAN, "+"), (right, VACUUM_VIOLET, "−")):
-            end = _lerp_point(node, chest, pose.chain)
+            end = lerp_point(node, chest, pose.chain)
             _line(draw, [node, end], _fade(color, 0.82), 1.25)
             _ellipse(draw, node, 5.0, 5.0, _fade(COAT_DEEP, 0.9), color, 0.65)
             font = _font(7.0, preferred=("DejaVuSans-Bold.ttf", "DejaVuSans.ttf"))
