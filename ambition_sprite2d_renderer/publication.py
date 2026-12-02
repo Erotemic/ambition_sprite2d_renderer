@@ -629,6 +629,9 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
 def inventory(*, deep=False, requested=None, include_atlases=True) -> dict:
     from .products import Digests
     report = discover()
+    scope = library()["producers"]["sprites"]["collection"]
+    declared = policy()["collections"].get(scope, {})
+    exclusions = declared.get("except", {}) if isinstance(declared, dict) else {}
     sources, chain = source_files(), toolchain()
     hashes = Digests(RENDERER / ".cache/publication-inputs.json", deep=deep)
     store = Store(store_root())
@@ -639,6 +642,8 @@ def inventory(*, deep=False, requested=None, include_atlases=True) -> dict:
         if requested is not None and name not in requested:
             continue
         unit = definition(target)
+        if name in exclusions:
+            unit["collection_exclusion"] = exclusions[name]
         key = selected["bundles"].get(unit["id"])
         manifest = store.bundle(key) if key else None
         state, reasons = recipe_state(manifest["recipe"] if manifest else None, sources, chain, hashes, unit=unit["id"], count=count)
