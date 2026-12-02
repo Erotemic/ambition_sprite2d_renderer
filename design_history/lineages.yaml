@@ -1862,6 +1862,7 @@ lineages:
     ids: [train_robber]
     forms:
       robot: [train_robber_robot]
+    current_products: [sprites/train_robber_spritesheet.ron, sprites/train_robber_robot_spritesheet.ron]
     paths: ['(characters/)_?train_robber(_robot|_transform|_parts)?\.py']
     summary: "Separate locomotive and robot designs and the assembly that joins them"
     eras:
@@ -1870,10 +1871,45 @@ lineages:
         pick: "frame:idle@train_robber_transform"
         label: "Folding locomotive"
         review: "Four coupled drivers and a low enclosed cab. The running boards and pilot become robot armor."
+      - commit: "7ce713aea451d717f96723e8aa8e3f63ec0357e8"
+        id: train_robber_transform
+        pick: "frame:robot_idle@train_robber_transform"
+        label: "Folding robot"
+        note: "The robot idle in the initial transformation study, a773d878562dd815b2abede2dc6f2d675bfd5822, has the same visible pixels."
+        review: "The robot stands upright with two red wheels on each leg. Long rectangular forearm panels hang below the shoulders. The boiler fittings stack below a single eye and a narrow hat."
       - commit: "444a51ea87276846d09578cb84eb12203c754dbb"
         id: train_robber
         label: "Standalone locomotive"
         review: "Three main drivers, a high cab with a hat-shaped roof, and rear freight grapples."
+      - commit: "444a51ea87276846d09578cb84eb12203c754dbb"
+        id: train_robber_robot
+        pick: "frame:idle@train_robber_robot"
+        label: "Standalone robot"
+        review: "A wide stance with bent arms and low rail shoes. Round red shoulder plates, a red grille under the eye, and a large round breastplate give it a broader outline."
+      - commit: "9cb0babc636f2a7faa1532d42fae81da15b09bb8"
+        id: train_robber_robot
+        pick: "frame:idle@train_robber_robot"
+        label: "Folding robot on the published assembly"
+        revision_of: "7ce713aea451d717f96723e8aa8e3f63ec0357e8"
+        review: "The published robot idle has the same visible pixels as the folding study. The assembly now supplies both forms' motion."
+  green_iguana:
+    character_id: green_iguana
+    ids: [green_iguana]
+    current_products: [sprites/green_iguana_spritesheet.ron]
+    paths: ['characters/(green_iguana|_history_americas_kit|_art_cast_kit)\.py']
+    summary: "The first Maya forest iguana and its shared paint and gait refactor."
+    eras:
+      - commit: "cf9edfacf3544de9ed5757b01950ab7b39f5f67a"
+        id: green_iguana
+        pick: "frame:idle@green_iguana"
+        label: "Low forest iguana"
+        review: "A low side profile with a long flat tail. The green body has a fine pale crest, a round cheek scale, and dark tail bands."
+      - commit: "329a6622e19ac62fdd3c0a2aa2decbfd023d8696"
+        id: green_iguana
+        pick: "frame:idle@green_iguana"
+        label: "Shared paint and gait"
+        revision_of: "cf9edfacf3544de9ed5757b01950ab7b39f5f67a"
+        review: "The shared paint and gait code keeps every pixel of the first idle frame."
   pirate_lookout:
     character_id: npc_pirate_lookout
     ids: [pirate_lookout]
