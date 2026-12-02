@@ -21,7 +21,7 @@ import math
 from pathlib import Path
 from typing import Dict, List, Tuple
 
-from PIL import Image, ImageDraw, ImageColor
+from PIL import Image, ImageDraw
 
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -38,7 +38,7 @@ from ...authoring.skeleton import (
     rounded_polygon,
     two_bone_ik,
 )
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.core.draw import blending_draw, rgba
 from ...authoring.sheet_build import build_sheet, write_canonical
 
 Color = Tuple[int, int, int, int]
@@ -77,22 +77,17 @@ ACTOR_METADATA = {
 }
 
 
-def _rgba(hex_color: str, alpha: int = 255) -> Color:
-    r, g, b = ImageColor.getrgb(hex_color)
-    return (r, g, b, alpha)
-
-
 PAL: Dict[str, Color] = {
-    "shell": _rgba("#FDFDFB"),
-    "shell_top": _rgba("#FFFFFF"),
-    "shell_side": _rgba("#E8E2DB"),
-    "outline": _rgba("#17191F"),
-    "joint": _rgba("#EDEAE4"),
-    "joint_dark": _rgba("#DDD9D1"),
-    "visor": _rgba("#0B111C"),
-    "glow": _rgba("#0CEBFF"),
-    "accent": _rgba("#C58AFF"),
-    "accent_dark": _rgba("#8E56D8"),
+    "shell": rgba("#FDFDFB"),
+    "shell_top": rgba("#FFFFFF"),
+    "shell_side": rgba("#E8E2DB"),
+    "outline": rgba("#17191F"),
+    "joint": rgba("#EDEAE4"),
+    "joint_dark": rgba("#DDD9D1"),
+    "visor": rgba("#0B111C"),
+    "glow": rgba("#0CEBFF"),
+    "accent": rgba("#C58AFF"),
+    "accent_dark": rgba("#8E56D8"),
 }
 
 

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Iterable, List, Tuple
 
-from PIL import Image, ImageColor, ImageDraw
+from PIL import Image, ImageDraw
 
 from ...authoring.common_draw import mix_color as _mix
 from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, smoothstep
@@ -216,11 +216,6 @@ ACTOR_METADATA["genghis_cant"].update(
         ),
     }
 )
-
-
-def _rgba(color: str, alpha: int = 255) -> RGBA:
-    r, g, b = ImageColor.getrgb(color)
-    return (r, g, b, alpha)
 
 
 def _s(value: float) -> int:

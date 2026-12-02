@@ -48,7 +48,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 from ...authoring.sheet_build import alpha_bbox_metrics, build_sheet
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.core.draw import blending_draw, rgba
 from ambition_sprite2d_renderer.glyphs.legally_distinct import GLYPHS, Placement, glyphs_mask
 
 from . import interdimensional_gate as gate
@@ -271,8 +271,8 @@ def _draw_chevron_plaque(draw, index: int) -> None:
     the opening, its dark face where the glyph is cut."""
     at, out = _chevron_pose(index)
     k = _chevron_scale(index)
-    gate._draw_rotated_polygon(draw, at, _scaled(gate.PLAQUE_OUTER, k), out + 90.0, fill=gate._rgba(gate.PLAQUE), outline=gate._rgba(gate.OUTLINE), width=4 * DRAW_SCALE)
-    gate._draw_rotated_polygon(draw, at, _scaled(gate.PLAQUE_FACE, k), out + 90.0, fill=gate._rgba(gate.PLAQUE_INK), outline=gate._rgba(gate.BRONZE_LIGHT), width=2 * DRAW_SCALE)
+    gate._draw_rotated_polygon(draw, at, _scaled(gate.PLAQUE_OUTER, k), out + 90.0, fill=rgba(gate.PLAQUE), outline=rgba(gate.OUTLINE), width=4 * DRAW_SCALE)
+    gate._draw_rotated_polygon(draw, at, _scaled(gate.PLAQUE_FACE, k), out + 90.0, fill=rgba(gate.PLAQUE_INK), outline=rgba(gate.BRONZE_LIGHT), width=2 * DRAW_SCALE)
 
 
 def _chevron_grid_cell(index: int, row: int, col: int) -> Point:
@@ -294,7 +294,7 @@ def _draw_chevron_grid_sockets(draw, index: int) -> None:
     for row in range(gate.GRID_ROWS):
         for col in range(gate.GRID_COLS):
             x, y = _chevron_grid_cell(index, row, col)
-            draw.rectangle((x - r, y - r, x + r, y + r), fill=gate._rgba("#070a0c"))
+            draw.rectangle((x - r, y - r, x + r, y + r), fill=rgba("#070a0c"))
 
 
 def _chevron_glyph_placement(index: int) -> Placement:
@@ -361,7 +361,7 @@ def _draw_band_ticks(draw) -> None:
             p1 = _from_centroid(normal, inner, u * math.sqrt(3.0) * inner)
             p2 = _from_centroid(normal, outer, u * math.sqrt(3.0) * inner)
             light = k % 3 == 1
-            draw.line([p1, p2], fill=gate._rgba("#d2ab78", 80) if light else gate._rgba(gate.BRONZE_DARK, 115), width=2 * DRAW_SCALE)
+            draw.line([p1, p2], fill=rgba("#d2ab78", 80) if light else rgba(gate.BRONZE_DARK, 115), width=2 * DRAW_SCALE)
 
 
 def _corner_cap(corner_deg: float, height: float, proud: float) -> List[Point]:
@@ -386,10 +386,10 @@ def _draw_corner_clamp(layer: Image.Image, draw, lamp_index: int, level: float) 
     the corner."""
     ang = CORNER_DEGS[lamp_index]
     cap = _corner_cap(ang, CORNER_CAP_HEIGHT, CORNER_CAP_PROUD)
-    draw.polygon(cap, fill=gate._rgba("#6b5034"))
-    draw.line(cap + [cap[0]], fill=gate._rgba(gate.OUTLINE), width=4 * DRAW_SCALE, joint="curve")
+    draw.polygon(cap, fill=rgba("#6b5034"))
+    draw.line(cap + [cap[0]], fill=rgba(gate.OUTLINE), width=4 * DRAW_SCALE, joint="curve")
     face = _corner_cap(ang, CORNER_CAP_HEIGHT - 3.2, CORNER_CAP_PROUD - 1.6)
-    draw.line(face + [face[0]], fill=gate._rgba(gate.BRONZE_LIGHT, 150), width=2 * DRAW_SCALE, joint="curve")
+    draw.line(face + [face[0]], fill=rgba(gate.BRONZE_LIGHT, 150), width=2 * DRAW_SCALE, joint="curve")
     middle = 2.0 * (OUTER_IN_R + CORNER_CAP_PROUD) - CORNER_CAP_HEIGHT * 2.0 / 3.0
     gate._draw_clamp_lamp(layer, _from_centroid(ang, middle), ang, level, supersample=SUPER)
 
@@ -400,9 +400,9 @@ def _draw_step(draw, half: float, top: float, bottom: float) -> None:
     its tread and the shadow line under the lip."""
     cx = _s(CENTROID[0])
     x0, x1, y0 = cx - _s(half), cx + _s(half), _s(top)
-    draw.rectangle((x0, y0, x1, _s(bottom)), fill=gate._rgba("#5a4330"), outline=gate._rgba(gate.OUTLINE), width=4 * DRAW_SCALE)
-    draw.rectangle((x0 + _s(1.0), y0 + _s(1.0), x1 - _s(1.0), y0 + _s(2.2)), fill=gate._rgba("#a58258"))
-    draw.rectangle((x0 + _s(1.0), y0 + _s(2.2), x1 - _s(1.0), y0 + _s(3.0)), fill=gate._rgba(gate.BRONZE_DARK))
+    draw.rectangle((x0, y0, x1, _s(bottom)), fill=rgba("#5a4330"), outline=rgba(gate.OUTLINE), width=4 * DRAW_SCALE)
+    draw.rectangle((x0 + _s(1.0), y0 + _s(1.0), x1 - _s(1.0), y0 + _s(2.2)), fill=rgba("#a58258"))
+    draw.rectangle((x0 + _s(1.0), y0 + _s(2.2), x1 - _s(1.0), y0 + _s(3.0)), fill=rgba(gate.BRONZE_DARK))
 
 
 def _draw_pedestal(img: Image.Image, lit: float) -> None:
@@ -423,11 +423,11 @@ def _draw_pedestal(img: Image.Image, lit: float) -> None:
     glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
     gd = blending_draw(glow)
     y = _s(PEDESTAL_TOP) + _s(1.0)
-    gd.rectangle((cx - _s(half), y - _s(0.5), cx + _s(half), y + _s(0.5)), fill=gate._rgba("#7ff3ff", int(255 * lit)))
+    gd.rectangle((cx - _s(half), y - _s(0.5), cx + _s(half), y + _s(0.5)), fill=rgba("#7ff3ff", int(255 * lit)))
     glow = glow.filter(ImageFilter.GaussianBlur(1.2 * SUPER))
     img.alpha_composite(glow)
     draw = blending_draw(img)
-    draw.rectangle((cx - _s(half), y - _s(0.25), cx + _s(half), y + _s(0.25)), fill=gate._rgba("#e6fdff", int(230 * lit)))
+    draw.rectangle((cx - _s(half), y - _s(0.25), cx + _s(half), y + _s(0.25)), fill=rgba("#e6fdff", int(230 * lit)))
 
 
 def _draw_triangle_frame(*, frame_index: int, nframes: int, idle_mode: bool) -> Image.Image:
@@ -439,14 +439,14 @@ def _draw_triangle_frame(*, frame_index: int, nframes: int, idle_mode: bool) -> 
     # The ring's concentric lines, as triangles (its offsets scaled to this
     # band).
     k = BAND / 24.0
-    _draw_band_outline(bd, OUTER_IN_R, fill=gate._rgba(gate.BRONZE), outline=gate._rgba(gate.OUTLINE), width=12)
-    _draw_band_outline(bd, OUTER_IN_R - 5 * k, outline=gate._rgba(gate.BRONZE_LIGHT), width=5)
-    _draw_band_outline(bd, OUTER_IN_R - 9 * k, outline=gate._rgba(gate.BRONZE_DARK), width=6)
-    _draw_band_outline(bd, OUTER_IN_R - 14 * k, fill=gate._rgba("#8a6842"), outline=gate._rgba(gate.BRONZE_LIGHT), width=3)
-    _draw_band_outline(bd, OPEN_IN_R + 7 * k, fill=gate._rgba("#4d3824"), outline=gate._rgba("#a07d55"), width=4)
+    _draw_band_outline(bd, OUTER_IN_R, fill=rgba(gate.BRONZE), outline=rgba(gate.OUTLINE), width=12)
+    _draw_band_outline(bd, OUTER_IN_R - 5 * k, outline=rgba(gate.BRONZE_LIGHT), width=5)
+    _draw_band_outline(bd, OUTER_IN_R - 9 * k, outline=rgba(gate.BRONZE_DARK), width=6)
+    _draw_band_outline(bd, OUTER_IN_R - 14 * k, fill=rgba("#8a6842"), outline=rgba(gate.BRONZE_LIGHT), width=3)
+    _draw_band_outline(bd, OPEN_IN_R + 7 * k, fill=rgba("#4d3824"), outline=rgba("#a07d55"), width=4)
     # The opening: cut clear (a zero-alpha fill erases), then its dark lip.
     _draw_band_outline(bd, OPEN_IN_R, fill=(0, 0, 0, 0))
-    _draw_band_outline(bd, OPEN_IN_R, outline=gate._rgba(gate.OUTLINE), width=8)
+    _draw_band_outline(bd, OPEN_IN_R, outline=rgba(gate.OUTLINE), width=8)
     _shade_triangle_band(band)
     _draw_band_ticks(bd)
 
@@ -471,8 +471,8 @@ def _draw_triangle_frame(*, frame_index: int, nframes: int, idle_mode: bool) -> 
     rim = Image.new("RGBA", img.size, (0, 0, 0, 0))
     rd = blending_draw(rim)
     alpha = 78 if idle_mode else 106
-    _draw_band_outline(rd, OPEN_IN_R + 2.5, outline=gate._rgba("#5fe2ff", alpha), width=4)
-    _draw_band_outline(rd, OPEN_IN_R + 3.9, outline=gate._rgba("#a8f2ff", alpha // 2), width=2)
+    _draw_band_outline(rd, OPEN_IN_R + 2.5, outline=rgba("#5fe2ff", alpha), width=4)
+    _draw_band_outline(rd, OPEN_IN_R + 3.9, outline=rgba("#a8f2ff", alpha // 2), width=2)
     rim = rim.filter(ImageFilter.GaussianBlur(radius=2.5 * DRAW_SCALE))
     img.alpha_composite(rim)
     # The pedestal over the middle of the band's foot.

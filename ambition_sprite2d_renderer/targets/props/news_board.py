@@ -18,7 +18,7 @@ import math
 from pathlib import Path
 from typing import List, Tuple
 
-from PIL import Image, ImageColor, ImageDraw
+from PIL import Image, ImageDraw
 
 from ...authoring.sheet_build import build_sheet
 from ...authoring.portrait import (
@@ -26,7 +26,7 @@ from ...authoring.portrait import (
     render_canonical_portrait,
     write_portrait_sheet,
 )
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.core.draw import blending_draw, rgba
 
 RGBA = Tuple[int, int, int, int]
 
@@ -42,11 +42,6 @@ SUPER = 4
 W, H = FRAME_SIZE[0] * SUPER, FRAME_SIZE[1] * SUPER
 
 
-def _rgba(color: str, alpha: int = 255) -> RGBA:
-    r, g, b = ImageColor.getrgb(color)
-    return (r, g, b, alpha)
-
-
 def _s(v: float) -> int:
     return int(round(v * SUPER))
 
@@ -60,26 +55,26 @@ def _downsample(img: Image.Image) -> Image.Image:
 
 
 # --- Palette: corporate-dystopia info kiosk -----------------------
-FRAME_DARK = _rgba("#1B1F2A")
-FRAME_LIGHT = _rgba("#374050")
-FRAME_TRIM = _rgba("#7C8AA6")
-FRAME_BOLT = _rgba("#C8964A")
+FRAME_DARK = rgba("#1B1F2A")
+FRAME_LIGHT = rgba("#374050")
+FRAME_TRIM = rgba("#7C8AA6")
+FRAME_BOLT = rgba("#C8964A")
 
-CORK = _rgba("#2D2A3B")
-CORK_HILITE = _rgba("#3E3A4F")
+CORK = rgba("#2D2A3B")
+CORK_HILITE = rgba("#3E3A4F")
 
-HEADER_BG = _rgba("#3A2455")
-HEADER_INK = _rgba("#E8D7FF")
+HEADER_BG = rgba("#3A2455")
+HEADER_INK = rgba("#E8D7FF")
 
-PAPER_A = _rgba("#F4F0DE")
-PAPER_B = _rgba("#FFEDA8")
-PAPER_C = _rgba("#D7E0FF")
-PAPER_INK = _rgba("#1F1D29")
-PIN_RED = _rgba("#E14640")
-PIN_BLACK = _rgba("#0B0D14")
+PAPER_A = rgba("#F4F0DE")
+PAPER_B = rgba("#FFEDA8")
+PAPER_C = rgba("#D7E0FF")
+PAPER_INK = rgba("#1F1D29")
+PIN_RED = rgba("#E14640")
+PIN_BLACK = rgba("#0B0D14")
 
-LED_ON = _rgba("#5BFFA8")
-LED_DIM = _rgba("#1A4A2F")
+LED_ON = rgba("#5BFFA8")
+LED_DIM = rgba("#1A4A2F")
 
 
 def _render_idle_frame(frame_idx: int, n_frames: int) -> Image.Image:
@@ -102,7 +97,7 @@ def _render_idle_frame(frame_idx: int, n_frames: int) -> Image.Image:
             fill=FRAME_BOLT,
             outline=FRAME_DARK,
         )
-        d.ellipse(_box(bx - 0.5, by - 0.5, bx + 0.5, by + 0.5), fill=_rgba("#FFE69A"))
+        d.ellipse(_box(bx - 0.5, by - 0.5, bx + 0.5, by + 0.5), fill=rgba("#FFE69A"))
 
     # --- Header bar (purple corporate brand banner) --------------
     d.rectangle(_box(6, 12, 58, 22), fill=HEADER_BG, outline=FRAME_DARK, width=_s(0.4))
@@ -150,7 +145,7 @@ def _render_idle_frame(frame_idx: int, n_frames: int) -> Image.Image:
     d.rectangle(_box(12, 52, 38, 76), fill=PAPER_C, outline=PAPER_INK, width=_s(0.4))
     # Photo placeholder (top half)
     d.rectangle(
-        _box(14, 54, 22, 62), fill=_rgba("#646D85"), outline=PAPER_INK, width=_s(0.25)
+        _box(14, 54, 22, 62), fill=rgba("#646D85"), outline=PAPER_INK, width=_s(0.25)
     )
     # Caption lines
     for ly in (64, 66.2, 68.4, 70.6, 72.8):
@@ -169,7 +164,7 @@ def _render_idle_frame(frame_idx: int, n_frames: int) -> Image.Image:
         d.line(_box(nx + 1.0, ly, nx + 11.0, ly)[:4], fill=PAPER_INK, width=_s(0.25))
     # Yellow pin
     d.ellipse(
-        _box(nx + 4.5, 53.6, nx + 6.5, 55.6), fill=_rgba("#E0B23F"), outline=PIN_BLACK
+        _box(nx + 4.5, 53.6, nx + 6.5, 55.6), fill=rgba("#E0B23F"), outline=PIN_BLACK
     )
 
     # --- Power LED (blinks slowly across the idle cycle) ---------
@@ -181,7 +176,7 @@ def _render_idle_frame(frame_idx: int, n_frames: int) -> Image.Image:
     # Hint of glow under the LED when on
     if led_on:
         d.ellipse(
-            _box(54.5, 13.5, 57.5, 16.5), outline=_rgba("#5BFFA8", 130), width=_s(0.3)
+            _box(54.5, 13.5, 57.5, 16.5), outline=rgba("#5BFFA8", 130), width=_s(0.3)
         )
 
     # No drop shadow under the board (project rule). The board's

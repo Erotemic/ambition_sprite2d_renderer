@@ -18,7 +18,7 @@ import random
 from typing import Any, Callable, Dict, Optional, Tuple
 
 from PIL import Image, ImageDraw
-from ambition_sprite2d_renderer.core.draw import bbox_from_center as _bbox
+from ambition_sprite2d_renderer.core.draw import bbox_from_center as _bbox, rgba
 
 from ...profiling import profile
 from ...authoring import rigdoc, shape_rig
@@ -37,15 +37,6 @@ from ...authoring.rig import add, clamp, ease_in_out_sine, ease_out_cubic, lerp,
 
 Color = Tuple[int, int, int, int]
 Point = Tuple[float, float]
-
-
-def _rgba(hex_color: str, alpha: int = 255) -> Color:
-    from PIL import ImageColor
-
-    r, g, b = ImageColor.getrgb(hex_color)
-    return (r, g, b, alpha)
-
-
 
 
 class RigCanvas:
@@ -230,18 +221,18 @@ class SideRobotGenerator(CharacterGenerator):
     }
 
     PALETTE = {
-        "shell": _rgba("#FDFDFB"),
-        "shell_top": _rgba("#FFFFFF"),
-        "shell_side": _rgba("#E8E2DB"),
-        "outline": _rgba("#17191F"),
-        "joint": _rgba("#5D646D"),
-        "joint_dark": _rgba("#333941"),
-        "visor": _rgba("#0B111C"),
-        "visor_glow": _rgba("#0CEBFF"),
-        "accent": _rgba("#C58AFF"),
-        "accent_dark": _rgba("#8E56D8"),
-        "metal": _rgba("#B4BAC2"),
-        "shadow": _rgba("#000000", 38),
+        "shell": rgba("#FDFDFB"),
+        "shell_top": rgba("#FFFFFF"),
+        "shell_side": rgba("#E8E2DB"),
+        "outline": rgba("#17191F"),
+        "joint": rgba("#5D646D"),
+        "joint_dark": rgba("#333941"),
+        "visor": rgba("#0B111C"),
+        "visor_glow": rgba("#0CEBFF"),
+        "accent": rgba("#C58AFF"),
+        "accent_dark": rgba("#8E56D8"),
+        "metal": rgba("#B4BAC2"),
+        "shadow": rgba("#000000", 38),
     }
 
     @profile
@@ -461,83 +452,83 @@ class SideRobotGenerator(CharacterGenerator):
         pal = dict(self.PALETTE)
         name = str(spec.palette_name or spec.archetype or "").lower()
         if any(token in name for token in ["drift", "dj", "lofi", "radio"]):
-            pal["accent"] = _rgba("#FF86D7")
-            pal["accent_dark"] = _rgba("#9542B8")
-            pal["visor_glow"] = _rgba("#FFE36E")
-            pal["shell_side"] = _rgba("#E9E1F1")
+            pal["accent"] = rgba("#FF86D7")
+            pal["accent_dark"] = rgba("#9542B8")
+            pal["visor_glow"] = rgba("#FFE36E")
+            pal["shell_side"] = rgba("#E9E1F1")
         elif any(token in name for token in ["pulse", "captain", "voyage"]):
-            pal["accent"] = _rgba("#58D6FF")
-            pal["accent_dark"] = _rgba("#1A78B3")
-            pal["visor_glow"] = _rgba("#B6FFF5")
-            pal["shell_side"] = _rgba("#E0EEF5")
+            pal["accent"] = rgba("#58D6FF")
+            pal["accent_dark"] = rgba("#1A78B3")
+            pal["visor_glow"] = rgba("#B6FFF5")
+            pal["shell_side"] = rgba("#E0EEF5")
         elif any(token in name for token in ["tech", "disrupt"]):
-            pal["accent"] = _rgba("#9FE66A")
-            pal["accent_dark"] = _rgba("#4D9D43")
-            pal["visor_glow"] = _rgba("#86FF7A")
-            pal["shell_side"] = _rgba("#E7F0DD")
+            pal["accent"] = rgba("#9FE66A")
+            pal["accent_dark"] = rgba("#4D9D43")
+            pal["visor_glow"] = rgba("#86FF7A")
+            pal["shell_side"] = rgba("#E7F0DD")
         elif any(token in name for token in ["dino", "saur", "liberator"]):
-            pal["accent"] = _rgba("#A8F05E")
-            pal["accent_dark"] = _rgba("#5B8F31")
-            pal["visor_glow"] = _rgba("#FFF18A")
-            pal["shell_side"] = _rgba("#E9F1D7")
+            pal["accent"] = rgba("#A8F05E")
+            pal["accent_dark"] = rgba("#5B8F31")
+            pal["visor_glow"] = rgba("#FFF18A")
+            pal["shell_side"] = rgba("#E9F1D7")
         elif any(token in name for token in ["env", "advocate", "solace"]):
-            pal["accent"] = _rgba("#38E983")
-            pal["accent_dark"] = _rgba("#1C9C60")
-            pal["visor_glow"] = _rgba("#D8FFE5")
-            pal["shell_side"] = _rgba("#DFF0E4")
+            pal["accent"] = rgba("#38E983")
+            pal["accent_dark"] = rgba("#1C9C60")
+            pal["visor_glow"] = rgba("#D8FFE5")
+            pal["shell_side"] = rgba("#DFF0E4")
         elif any(token in name for token in ["iron", "marshal", "military"]):
-            pal["accent"] = _rgba("#FF7059")
-            pal["accent_dark"] = _rgba("#983729")
-            pal["visor_glow"] = _rgba("#FFD0C7")
-            pal["metal"] = _rgba("#CBD0D7")
+            pal["accent"] = rgba("#FF7059")
+            pal["accent_dark"] = rgba("#983729")
+            pal["visor_glow"] = rgba("#FFD0C7")
+            pal["metal"] = rgba("#CBD0D7")
         elif any(token in name for token in ["moonlit", "canal", "noct"]):
-            pal["accent"] = _rgba("#8D7CFF")
-            pal["accent_dark"] = _rgba("#3D367F")
-            pal["visor_glow"] = _rgba("#B6FFF5")
-            pal["shell_side"] = _rgba("#DDE6F8")
+            pal["accent"] = rgba("#8D7CFF")
+            pal["accent_dark"] = rgba("#3D367F")
+            pal["visor_glow"] = rgba("#B6FFF5")
+            pal["shell_side"] = rgba("#DDE6F8")
         elif any(token in name for token in ["glass", "warden", "canopy"]):
-            pal["accent"] = _rgba("#83BDFF")
-            pal["accent_dark"] = _rgba("#4567B0")
-            pal["visor_glow"] = _rgba("#E7FFFF")
-            pal["shell_side"] = _rgba("#EAF4FF")
+            pal["accent"] = rgba("#83BDFF")
+            pal["accent_dark"] = rgba("#4567B0")
+            pal["visor_glow"] = rgba("#E7FFFF")
+            pal["shell_side"] = rgba("#EAF4FF")
         elif name in {"runner", "scout_runner"}:
-            pal["accent"] = _rgba("#FFB15E")
-            pal["accent_dark"] = _rgba("#D66A2D")
-            pal["visor_glow"] = _rgba("#86FF7A")
-            pal["shell_side"] = _rgba("#DED8CF")
+            pal["accent"] = rgba("#FFB15E")
+            pal["accent_dark"] = rgba("#D66A2D")
+            pal["visor_glow"] = rgba("#86FF7A")
+            pal["shell_side"] = rgba("#DED8CF")
         elif name in {"guardian", "heavy_guardian"}:
-            pal["accent"] = _rgba("#7EA7FF")
-            pal["accent_dark"] = _rgba("#4D69C9")
-            pal["visor_glow"] = _rgba("#7DE7FF")
-            pal["metal"] = _rgba("#C0C6D1")
+            pal["accent"] = rgba("#7EA7FF")
+            pal["accent_dark"] = rgba("#4D69C9")
+            pal["visor_glow"] = rgba("#7DE7FF")
+            pal["metal"] = rgba("#C0C6D1")
         elif name in {"diver", "swimmer"}:
-            pal["accent"] = _rgba("#58D6FF")
-            pal["accent_dark"] = _rgba("#2387B8")
-            pal["visor_glow"] = _rgba("#B6FFF5")
-            pal["shell_side"] = _rgba("#DDEBF0")
+            pal["accent"] = rgba("#58D6FF")
+            pal["accent_dark"] = rgba("#2387B8")
+            pal["visor_glow"] = rgba("#B6FFF5")
+            pal["shell_side"] = rgba("#DDEBF0")
         elif name in {"caster", "radio_mage"}:
-            pal["accent"] = _rgba("#FF86D7")
-            pal["accent_dark"] = _rgba("#B957A7")
-            pal["visor_glow"] = _rgba("#FFE36E")
+            pal["accent"] = rgba("#FF86D7")
+            pal["accent_dark"] = rgba("#B957A7")
+            pal["visor_glow"] = rgba("#FFE36E")
         elif name in {"engineer", "field_mechanic"}:
-            pal["accent"] = _rgba("#9FE66A")
-            pal["accent_dark"] = _rgba("#5EA83B")
-            pal["visor_glow"] = _rgba("#56F1B7")
+            pal["accent"] = rgba("#9FE66A")
+            pal["accent_dark"] = rgba("#5EA83B")
+            pal["visor_glow"] = rgba("#56F1B7")
         elif name in {"medic", "field_medic"}:
-            pal["accent"] = _rgba("#38E983")
-            pal["accent_dark"] = _rgba("#1D9C59")
-            pal["visor_glow"] = _rgba("#D9FFF0")
-            pal["shell_side"] = _rgba("#E7F1E7")
+            pal["accent"] = rgba("#38E983")
+            pal["accent_dark"] = rgba("#1D9C59")
+            pal["visor_glow"] = rgba("#D9FFF0")
+            pal["shell_side"] = rgba("#E7F1E7")
         elif name in {"miner", "cavern_miner"}:
-            pal["accent"] = _rgba("#FFD65A")
-            pal["accent_dark"] = _rgba("#B88922")
-            pal["visor_glow"] = _rgba("#FFEFA7")
-            pal["shell_side"] = _rgba("#D8D0C1")
+            pal["accent"] = rgba("#FFD65A")
+            pal["accent_dark"] = rgba("#B88922")
+            pal["visor_glow"] = rgba("#FFEFA7")
+            pal["shell_side"] = rgba("#D8D0C1")
         elif name in {"archivist", "map_keeper"}:
-            pal["accent"] = _rgba("#83BDFF")
-            pal["accent_dark"] = _rgba("#4567B0")
-            pal["visor_glow"] = _rgba("#D9EFFF")
-            pal["shell_side"] = _rgba("#E7E7F3")
+            pal["accent"] = rgba("#83BDFF")
+            pal["accent_dark"] = rgba("#4567B0")
+            pal["visor_glow"] = rgba("#D9EFFF")
+            pal["shell_side"] = rgba("#E7E7F3")
         return pal
 
     def pose_for_animation(self, animation: str, frame_index: int, frame_count: int) -> Pose:
@@ -1512,13 +1503,13 @@ class SideRobotGenerator(CharacterGenerator):
             d.rounded_rectangle((head_center[0] - 18*S, head_center[1] - 9*S, head_center[0] + 24*S, head_center[1] + 4*S), radius=3*S, fill=with_alpha(glow, 210), outline=outline, width=max(1, int(1*S)))
             d.line([(body_center[0] + 2*S, body_center[1] - 7*S), (body_center[0] + 8*S, body_center[1] + 13*S)], fill=accent, width=max(1, int(2*S)))
             d.rounded_rectangle((body_center[0] + 3*S, body_center[1] + 10*S, body_center[0] + 15*S, body_center[1] + 20*S), radius=2*S, fill=pal["metal"], outline=outline, width=max(1, int(0.8*S)))
-            d.rounded_rectangle((body_center[0] - 31*S, body_center[1] - 4*S, body_center[0] - 19*S, body_center[1] + 18*S), radius=2*S, fill=_rgba("#2B3348"), outline=outline, width=max(1, int(1*S)))
+            d.rounded_rectangle((body_center[0] - 31*S, body_center[1] - 4*S, body_center[0] - 19*S, body_center[1] + 18*S), radius=2*S, fill=rgba("#2B3348"), outline=outline, width=max(1, int(1*S)))
         elif any(token in name for token in ["dino", "saur", "liberator"]):
             # Dinosaur crest, tail flag, and fossil-bone badge.
             for dx in (-10, 1, 12):
                 d.polygon([(head_center[0] + dx*S, head_center[1] - 28*S), (head_center[0] + (dx+6)*S, head_center[1] - 42*S), (head_center[0] + (dx+12)*S, head_center[1] - 28*S)], fill=accent, outline=outline)
             d.arc((root_x - 43*S, ground_y - 40*S, root_x - 9*S, ground_y - 2*S), start=215, end=338, fill=accent, width=max(1, int(3*S)))
-            d.ellipse((body_center[0] + 8*S, body_center[1] - 1*S, body_center[0] + 18*S, body_center[1] + 9*S), fill=_rgba("#F3E8C8"), outline=outline, width=max(1, int(0.8*S)))
+            d.ellipse((body_center[0] + 8*S, body_center[1] - 1*S, body_center[0] + 18*S, body_center[1] + 9*S), fill=rgba("#F3E8C8"), outline=outline, width=max(1, int(0.8*S)))
         elif any(token in name for token in ["env", "advocate", "solace"]):
             # Leaf collar and seed-pod satchel.
             for dx, rot in [(-18, -1), (-5, 1), (8, -1), (20, 1)]:
@@ -1534,7 +1525,7 @@ class SideRobotGenerator(CharacterGenerator):
         elif any(token in name for token in ["moonlit", "canal", "noct"]):
             # Crescent antenna, dock lantern, and watery half-cloak.
             d.arc((head_center[0] - 4*S, head_center[1] - 40*S, head_center[0] + 25*S, head_center[1] - 15*S), start=80, end=270, fill=glow, width=max(1, int(2*S)))
-            d.rounded_rectangle((body_center[0] - 31*S, body_center[1] - 6*S, body_center[0] - 19*S, body_center[1] + 16*S), radius=4*S, fill=_rgba("#24304F"), outline=outline, width=max(1, int(1*S)))
+            d.rounded_rectangle((body_center[0] - 31*S, body_center[1] - 6*S, body_center[0] - 19*S, body_center[1] + 16*S), radius=4*S, fill=rgba("#24304F"), outline=outline, width=max(1, int(1*S)))
             d.ellipse((body_center[0] - 28*S, body_center[1] - 2*S, body_center[0] - 22*S, body_center[1] + 5*S), fill=glow)
             for yy in (ground_y - 10*S, ground_y - 4*S):
                 d.arc((root_x - 30*S, yy - 5*S, root_x + 26*S, yy + 8*S), start=190, end=350, fill=with_alpha(accent, 120), width=max(1, int(1*S)))
@@ -1583,7 +1574,7 @@ class SideRobotGenerator(CharacterGenerator):
         elif name in {"archivist", "map_keeper"}:
             # Scroll satchel and paper tab.
             d.rounded_rectangle((body_center[0] - 30*S, body_center[1] - 4*S, body_center[0] - 17*S, body_center[1] + 17*S), radius=3*S, fill=with_alpha(accent, 160), outline=outline, width=max(1, int(1.0*S)))
-            d.rectangle((body_center[0] - 28*S, body_center[1] - 2*S, body_center[0] - 18*S, body_center[1] + 4*S), fill=_rgba("#F3E8C8"), outline=outline, width=max(1, int(0.7*S)))
+            d.rectangle((body_center[0] - 28*S, body_center[1] - 2*S, body_center[0] - 18*S, body_center[1] + 4*S), fill=rgba("#F3E8C8"), outline=outline, width=max(1, int(0.7*S)))
 
     def _place_archetype_accessories(self, rig: "RigCanvas", spec: BotSpec, pal: Dict[str, Color], S: float, root_x: float, ground_y: float, body_center: Point, head_center: Point) -> None:
         """The archetype's accessories as three pieces riding the head, the

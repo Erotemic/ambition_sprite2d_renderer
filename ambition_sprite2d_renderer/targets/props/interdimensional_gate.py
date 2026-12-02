@@ -43,7 +43,7 @@ from PIL import Image, ImageColor, ImageDraw, ImageFilter
 
 from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring.sheet_build import alpha_bbox_metrics, build_sheet
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.core.draw import blending_draw, rgba
 from ambition_sprite2d_renderer.glyphs.legally_distinct import ARCH_GAP_DEG, GLYPHS, Placement, arch_angle, glyphs_mask
 
 RGBA = Tuple[int, int, int, int]
@@ -141,11 +141,6 @@ GLYPH_CORE = (143, 246, 255)
 GLYPH_GLOW = (57, 212, 255)
 
 
-def _rgba(color: str, alpha: int = 255) -> RGBA:
-    r, g, b = ImageColor.getrgb(color)
-    return (r, g, b, alpha)
-
-
 def _downsample(
     img: Image.Image, final_size: Tuple[int, int] = OUT_SIZE
 ) -> Image.Image:
@@ -208,8 +203,8 @@ def _draw_plaque(draw: ImageDraw.ImageDraw, ang: float) -> None:
     """One chevron's plaque: a bronze pentagon pointing at the aperture,
     its dark face where the glyph is cut."""
     center = _polar(CENTER, RING_MID_R, ang)
-    _draw_rotated_polygon(draw, center, PLAQUE_OUTER, ang + 90.0, fill=_rgba(PLAQUE), outline=_rgba(OUTLINE), width=4)
-    _draw_rotated_polygon(draw, center, PLAQUE_FACE, ang + 90.0, fill=_rgba(PLAQUE_INK), outline=_rgba(BRONZE_LIGHT), width=2)
+    _draw_rotated_polygon(draw, center, PLAQUE_OUTER, ang + 90.0, fill=rgba(PLAQUE), outline=rgba(OUTLINE), width=4)
+    _draw_rotated_polygon(draw, center, PLAQUE_FACE, ang + 90.0, fill=rgba(PLAQUE_INK), outline=rgba(BRONZE_LIGHT), width=2)
 
 
 def _grid_cell(index: int, row: int, col: int) -> Point:
@@ -230,7 +225,7 @@ def _draw_grid_sockets(draw: ImageDraw.ImageDraw, index: int) -> None:
         for col in range(GRID_COLS):
             x, y = _grid_cell(index, row, col)
             r = GRID_DOT
-            draw.rectangle((x - r, y - r, x + r, y + r), fill=_rgba("#070a0c"))
+            draw.rectangle((x - r, y - r, x + r, y + r), fill=rgba("#070a0c"))
 
 
 def _placement(index: int) -> Placement:
@@ -277,24 +272,24 @@ def _draw_gate_ring_base(*, frame_index: int, nframes: int, idle_mode: bool) -> 
     rd = blending_draw(ring)
 
     rd.ellipse(
-        _ring_bbox(OUTER_R), fill=_rgba(BRONZE), outline=_rgba(OUTLINE), width=12
+        _ring_bbox(OUTER_R), fill=rgba(BRONZE), outline=rgba(OUTLINE), width=12
     )
-    rd.ellipse(_ring_bbox(OUTER_R - 5 * SUPER), outline=_rgba(BRONZE_LIGHT), width=5)
-    rd.ellipse(_ring_bbox(OUTER_R - 9 * SUPER), outline=_rgba(BRONZE_DARK), width=6)
+    rd.ellipse(_ring_bbox(OUTER_R - 5 * SUPER), outline=rgba(BRONZE_LIGHT), width=5)
+    rd.ellipse(_ring_bbox(OUTER_R - 9 * SUPER), outline=rgba(BRONZE_DARK), width=6)
     rd.ellipse(
         _ring_bbox(OUTER_R - 14 * SUPER),
-        fill=_rgba("#8a6842"),
-        outline=_rgba(BRONZE_LIGHT),
+        fill=rgba("#8a6842"),
+        outline=rgba(BRONZE_LIGHT),
         width=3,
     )
     rd.ellipse(
         _ring_bbox(INNER_R + 7 * SUPER),
-        fill=_rgba("#4d3824"),
-        outline=_rgba("#a07d55"),
+        fill=rgba("#4d3824"),
+        outline=rgba("#a07d55"),
         width=4,
     )
     rd.ellipse(
-        _ring_bbox(INNER_R), fill=(0, 0, 0, 0), outline=_rgba(OUTLINE), width=8
+        _ring_bbox(INNER_R), fill=(0, 0, 0, 0), outline=rgba(OUTLINE), width=8
     )
 
     _shade_metal(ring)
@@ -303,13 +298,13 @@ def _draw_gate_ring_base(*, frame_index: int, nframes: int, idle_mode: bool) -> 
         ang = i * (360.0 / 30.0)
         p1 = _polar(CENTER, INNER_R + 4.5 * SUPER, ang)
         p2 = _polar(CENTER, OUTER_R - 4.5 * SUPER, ang)
-        rd.line([p1, p2], fill=_rgba(BRONZE_DARK, 115), width=2)
+        rd.line([p1, p2], fill=rgba(BRONZE_DARK, 115), width=2)
 
     for i in range(10):
         ang = i * 36.0 + 6.0
         p1 = _polar(CENTER, INNER_R + 8.0 * SUPER, ang)
         p2 = _polar(CENTER, OUTER_R - 8.0 * SUPER, ang)
-        rd.line([p1, p2], fill=_rgba("#d2ab78", 80), width=2)
+        rd.line([p1, p2], fill=rgba("#d2ab78", 80), width=2)
 
     # The plaques, then the glyphs cut into them, each foot toward the
     # aperture: at rest breathing faintly out of step with its neighbours,
@@ -335,8 +330,8 @@ def _draw_gate_ring_base(*, frame_index: int, nframes: int, idle_mode: bool) -> 
                 (-8 * SUPER, 5.5 * SUPER),
             ],
             ang + 90.0,
-            fill=_rgba("#6b5034"),
-            outline=_rgba(OUTLINE),
+            fill=rgba("#6b5034"),
+            outline=rgba(OUTLINE),
             width=4,
         )
         _draw_clamp_lamp(
@@ -353,11 +348,11 @@ def _draw_gate_ring_base(*, frame_index: int, nframes: int, idle_mode: bool) -> 
     rim_draw = blending_draw(rim)
     rim_alpha = 78 if idle_mode else 106
     rim_draw.ellipse(
-        _ring_bbox(INNER_R + 2.5 * SUPER), outline=_rgba("#5fe2ff", rim_alpha), width=4
+        _ring_bbox(INNER_R + 2.5 * SUPER), outline=rgba("#5fe2ff", rim_alpha), width=4
     )
     rim_draw.ellipse(
         _ring_bbox(INNER_R + 3.9 * SUPER),
-        outline=_rgba("#a8f2ff", rim_alpha // 2),
+        outline=rgba("#a8f2ff", rim_alpha // 2),
         width=2,
     )
     rim = rim.filter(ImageFilter.GaussianBlur(radius=2.5))
@@ -381,19 +376,19 @@ def _draw_base(img: Image.Image, lit: float) -> None:
     bottom = BASE_FLOOR * SUPER
     for half, top in BASE_STEPS:
         x0, x1, y0 = cx - half * SUPER, cx + half * SUPER, top * SUPER
-        draw.rectangle((x0, y0, x1, bottom), fill=_rgba("#5a4330"), outline=_rgba(OUTLINE), width=4)
-        draw.rectangle((x0 + 4, y0 + 4, x1 - 4, y0 + 2.2 * SUPER), fill=_rgba("#a58258"))
-        draw.rectangle((x0 + 4, y0 + 2.2 * SUPER, x1 - 4, y0 + 3.0 * SUPER), fill=_rgba(BRONZE_DARK))
+        draw.rectangle((x0, y0, x1, bottom), fill=rgba("#5a4330"), outline=rgba(OUTLINE), width=4)
+        draw.rectangle((x0 + 4, y0 + 4, x1 - 4, y0 + 2.2 * SUPER), fill=rgba("#a58258"))
+        draw.rectangle((x0 + 4, y0 + 2.2 * SUPER, x1 - 4, y0 + 3.0 * SUPER), fill=rgba(BRONZE_DARK))
         bottom = y0 + 2
     half, top = BASE_STEPS[-1]
     glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
     gd = blending_draw(glow)
     y = top * SUPER + 1.0 * SUPER
-    gd.rectangle((cx - (half - 14) * SUPER, y - 2, cx + (half - 14) * SUPER, y + 2), fill=_rgba("#7ff3ff", int(255 * lit)))
+    gd.rectangle((cx - (half - 14) * SUPER, y - 2, cx + (half - 14) * SUPER, y + 2), fill=rgba("#7ff3ff", int(255 * lit)))
     glow = glow.filter(ImageFilter.GaussianBlur(1.2 * SUPER))
     img.alpha_composite(glow)
     draw = blending_draw(img)
-    draw.rectangle((cx - (half - 14) * SUPER, y - 1, cx + (half - 14) * SUPER, y + 1), fill=_rgba("#e6fdff", int(230 * lit)))
+    draw.rectangle((cx - (half - 14) * SUPER, y - 1, cx + (half - 14) * SUPER, y + 1), fill=rgba("#e6fdff", int(230 * lit)))
 
 
 def _charge_level(index: int, frame_index: int, nframes: int) -> float:
@@ -460,7 +455,7 @@ def _draw_clamp_lamp(
     gr = (4.5 + 5.5 * level) * supersample
     gd.ellipse(
         (center[0] - gr, center[1] - gr, center[0] + gr, center[1] + gr),
-        fill=_rgba("#45d6ff", int(150 * level)),
+        fill=rgba("#45d6ff", int(150 * level)),
     )
     glow = glow.filter(ImageFilter.GaussianBlur(radius=3.0 * supersample))
     layer.alpha_composite(glow)
@@ -471,8 +466,8 @@ def _draw_clamp_lamp(
     mix = max(0.0, min(1.0, level))
     core = tuple(int(_lerp(a, b, mix)) for a, b in zip(dim, lit)) + (255,)
     corners = [_polar(center, r, outward_deg + k * 120.0) for k in range(3)]
-    draw.polygon(corners, fill=core, outline=_rgba(OUTLINE))
-    draw.line(corners + [corners[0]], fill=_rgba(OUTLINE), width=round(3 * supersample / SUPER), joint="curve")
+    draw.polygon(corners, fill=core, outline=rgba(OUTLINE))
+    draw.line(corners + [corners[0]], fill=rgba(OUTLINE), width=round(3 * supersample / SUPER), joint="curve")
 
 
 def render_ring_frame(animation: str, frame_index: int, nframes: int) -> Image.Image:

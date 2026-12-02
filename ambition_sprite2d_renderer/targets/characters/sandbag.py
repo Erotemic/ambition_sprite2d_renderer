@@ -31,7 +31,7 @@ from ...authoring.animation_vocab import (
     FULL_PLAYER_ANIMATION_ORDER,
     ordered_subset,
 )
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.core.draw import blending_draw, hex_rgba
 from ...authoring.generator import CharacterGenerator
 from ...authoring.portrait import (
     PortraitClip,
@@ -146,16 +146,6 @@ def _box(x1: float, y1: float, x2: float, y2: float) -> Tuple[int, int, int, int
     return (_s(x1), _s(y1), _s(x2), _s(y2))
 
 
-def _rgba(hex_color: str, alpha: int = 255) -> RGBA:
-    hex_color = hex_color.lstrip("#")
-    return (
-        int(hex_color[0:2], 16),
-        int(hex_color[2:4], 16),
-        int(hex_color[4:6], 16),
-        alpha,
-    )
-
-
 def _font(size: int = 12):
     for name in ("DejaVuSans-Bold.ttf", "DejaVuSans.ttf"):
         try:
@@ -193,8 +183,8 @@ def _draw_eye(
     scale_y: float = 1.0,
     expression: str = "normal",
 ) -> None:
-    dark = _rgba("14131d")
-    hi = _rgba("f7f8ff", 235)
+    dark = hex_rgba("14131d")
+    hi = hex_rgba("f7f8ff", 235)
     if expression == "x":
         for dx in (-4, 4):
             draw.line(
@@ -467,8 +457,8 @@ def _effect(canvas: Image.Image, name: str, key: tuple, paint, track: str = "") 
 def _impact_marks(canvas: Image.Image, frame_index: int) -> None:
     draw = blending_draw(canvas)
     alpha = max(50, 215 - frame_index * 45)
-    yellow = _rgba("ffe56f", alpha)
-    orange = _rgba("ff8740", alpha)
+    yellow = hex_rgba("ffe56f", alpha)
+    orange = hex_rgba("ff8740", alpha)
     cx, cy = 29 + frame_index * 2, 58 - frame_index * 2
     rays = [(-13, 0), (13, 0), (0, -12), (0, 12), (-9, -8), (9, 8), (-9, 8), (9, -8)]
     for dx, dy in rays:
@@ -480,7 +470,7 @@ def _impact_marks(canvas: Image.Image, frame_index: int) -> None:
     for k in range(3):
         draw.line(
             (_s(36 + k * 11), _s(47 + k * 12), _s(55 + k * 9), _s(47 + k * 12)),
-            fill=_rgba("9ba0ba", max(0, alpha - 75)),
+            fill=hex_rgba("9ba0ba", max(0, alpha - 75)),
             width=_s(1.0),
         )
 
@@ -494,7 +484,7 @@ def _dust(
         y = base_y + (i % 2) * 3 - frame_index * 0.45
         r = 1.8 + (i % 3)
         alpha = max(0, 92 - frame_index * 14)
-        draw.ellipse(_box(x - r, y - r, x + r, y + r), fill=_rgba("9f937f", alpha))
+        draw.ellipse(_box(x - r, y - r, x + r, y + r), fill=hex_rgba("9f937f", alpha))
 
 
 class SandbagGenerator(CharacterGenerator):
@@ -897,7 +887,7 @@ def render_sandbag_frame(animation: str, frame_index: int, frame_count: int, siz
                 _box(66, 34, 126, 95),
                 start=-70,
                 end=35,
-                fill=_rgba("ffdf70", alpha),
+                fill=hex_rgba("ffdf70", alpha),
                 width=_s(3.2),
             )
     if animation == "dash":
@@ -905,32 +895,32 @@ def render_sandbag_frame(animation: str, frame_index: int, frame_count: int, siz
         for i in range(4):
             y = 44 + i * 12 + math.sin(frame_index + i) * 2.0
             d.line(
-                _box(18, y, 48 - i * 4, y - 2), fill=_rgba("dfe7ff", 78), width=_s(1.2)
+                _box(18, y, 48 - i * 4, y - 2), fill=hex_rgba("dfe7ff", 78), width=_s(1.2)
             )
     if animation in {"blink_out", "blink_in"}:
         d = blending_draw(canvas)
         t = frame_index / max(1, frame_count - 1)
         alpha = int(120 * (1.0 - abs(t - 0.5)))
-        d.ellipse(_box(43, 32, 62, 94), outline=_rgba("c5b8ff", alpha), width=_s(1.5))
+        d.ellipse(_box(43, 32, 62, 94), outline=hex_rgba("c5b8ff", alpha), width=_s(1.5))
     if animation == "interact":
         d = blending_draw(canvas)
         alpha = int(140 * math.sin((frame_index / max(1, frame_count - 1)) * math.pi))
         if alpha > 0:  # alpha 0 would erase
-            d.line(_box(92, 50, 105, 42), fill=_rgba("fff4a3", alpha), width=_s(1.8))
-            d.line(_box(94, 61, 110, 61), fill=_rgba("fff4a3", alpha), width=_s(1.8))
+            d.line(_box(92, 50, 105, 42), fill=hex_rgba("fff4a3", alpha), width=_s(1.8))
+            d.line(_box(94, 61, 110, 61), fill=hex_rgba("fff4a3", alpha), width=_s(1.8))
     if animation == "talk":
         d = blending_draw(canvas)
         if frame_index % 2 == 0:
             d.arc(
-                _box(58, 70, 72, 78), 10, 170, fill=_rgba("14131d", 180), width=_s(1.5)
+                _box(58, 70, 72, 78), 10, 170, fill=hex_rgba("14131d", 180), width=_s(1.5)
             )
     if animation == "block":
         d = blending_draw(canvas)
         d.rounded_rectangle(
             _box(28, 38, 39, 91),
             radius=_s(5),
-            fill=_rgba("c9ccd9", 178),
-            outline=_rgba("4b4d60", 220),
+            fill=hex_rgba("c9ccd9", 178),
+            outline=hex_rgba("4b4d60", 220),
             width=_s(1.3),
         )
     if animation in {"land", "stomp"}:
@@ -942,7 +932,7 @@ def render_sandbag_frame(animation: str, frame_index: int, frame_count: int, siz
                 _box(24, 105 - 3 * impact, 105, 119 + 3 * impact),
                 start=190,
                 end=350,
-                fill=_rgba("c5b8ff", int(120 * impact)),
+                fill=hex_rgba("c5b8ff", int(120 * impact)),
                 width=_s(1.5),
             )
     if animation in {"slide", "roll"}:
@@ -950,12 +940,12 @@ def render_sandbag_frame(animation: str, frame_index: int, frame_count: int, siz
         for i in range(3):
             d.line(
                 _box(39 - i * 10, 101 + i * 4, 19 - i * 9, 105 + i * 4),
-                fill=_rgba("a99b83", 82 - i * 15),
+                fill=hex_rgba("a99b83", 82 - i * 15),
                 width=_s(1.2),
             )
     if animation in {"aim", "shoot"}:
         d = blending_draw(canvas)
-        d.ellipse(_box(103, 53, 117, 67), outline=_rgba("ffe56f", 145), width=_s(1.2))
+        d.ellipse(_box(103, 53, 117, 67), outline=hex_rgba("ffe56f", 145), width=_s(1.2))
     if animation == "shoot":
         d = blending_draw(canvas)
         t = frame_index / max(1, frame_count - 1)
@@ -963,7 +953,7 @@ def render_sandbag_frame(animation: str, frame_index: int, frame_count: int, siz
         if flash > 0.03:
             d.polygon(
                 [(_s(91), _s(61)), (_s(118), _s(51)), (_s(113), _s(69))],
-                fill=_rgba("ffe56f", int(190 * flash)),
+                fill=hex_rgba("ffe56f", int(190 * flash)),
             )
     if animation in {"charge", "cast"}:
         d = blending_draw(canvas)
@@ -971,7 +961,7 @@ def render_sandbag_frame(animation: str, frame_index: int, frame_count: int, siz
         r = 9 + 17 * min(1.0, t * 1.2)
         d.ellipse(
             _box(84 - r, 55 - r, 84 + r, 55 + r),
-            outline=_rgba("c5b8ff", 115),
+            outline=hex_rgba("c5b8ff", 115),
             width=_s(1.4),
         )
     if animation == "throw":
@@ -983,8 +973,8 @@ def render_sandbag_frame(animation: str, frame_index: int, frame_count: int, siz
             y = 47 - 16 * math.sin(u * math.pi) + 16 * u
             d.ellipse(
                 _box(x - 4, y - 4, x + 4, y + 4),
-                fill=_rgba("ffe56f", 210),
-                outline=_rgba("4b4d60", 230),
+                fill=hex_rgba("ffe56f", 210),
+                outline=hex_rgba("4b4d60", 230),
                 width=_s(1.0),
             )
     if animation == "sleep":
@@ -997,7 +987,7 @@ def render_sandbag_frame(animation: str, frame_index: int, frame_count: int, siz
                 d.text(
                     (_s(78 + i * 8), _s(42 - u * 22)),
                     "Z",
-                    fill=_rgba("4b4d60", int(155 * (1.0 - u * 0.4))),
+                    fill=hex_rgba("4b4d60", int(155 * (1.0 - u * 0.4))),
                 )
 
         _effect(canvas, "snore", (frame_index, frame_count), snore)
@@ -1007,7 +997,7 @@ def render_sandbag_frame(animation: str, frame_index: int, frame_count: int, siz
             yy = y + ((frame_index + i) % max(1, frame_count)) * 2
             d.rectangle(
                 _box(x - 2, yy - 2, x + 2, yy + 2),
-                fill=_rgba("ffe56f" if i % 2 else "c5b8ff", 165),
+                fill=hex_rgba("ffe56f" if i % 2 else "c5b8ff", 165),
             )
     if animation == "hover":
         d = blending_draw(canvas)
@@ -1018,7 +1008,7 @@ def render_sandbag_frame(animation: str, frame_index: int, frame_count: int, siz
                 (_s(48), _s(119 + 7 * flame)),
                 (_s(65), _s(119 + 7 * flame)),
             ],
-            fill=_rgba("c5b8ff", int(135 * flame)),
+            fill=hex_rgba("c5b8ff", int(135 * flame)),
         )
 
     return rigdoc.downsampled_canvas(canvas, size, Image.Resampling.LANCZOS)

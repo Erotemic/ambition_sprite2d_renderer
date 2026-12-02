@@ -21,7 +21,7 @@ import math
 from pathlib import Path
 from typing import Dict, List, Tuple
 
-from PIL import Image, ImageColor, ImageDraw
+from PIL import Image, ImageDraw
 
 from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, smoothstep
 from ...authoring import rigdoc, shape_rig
@@ -159,11 +159,6 @@ HAT_HI = (92, 86, 98, 255)
 EXPLOSION_CORE = (255, 247, 210, 255)
 EXPLOSION_FLAME = (236, 165, 82, 255)
 EXPLOSION_SMOKE = (112, 50, 80, 224)
-
-
-def _rgba(color: str, alpha: int = 255) -> RGBA:
-    r, g, b = ImageColor.getrgb(color)
-    return (r, g, b, alpha)
 
 
 def _s(v: float) -> int:

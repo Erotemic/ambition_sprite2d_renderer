@@ -117,6 +117,10 @@ outside zero to one. Use `lerp_clamped` to keep a scalar between its
 endpoints. Use `lerp_point` for two screen coordinates and `lerp_tuple`
 for other tuples.
 
+Use `core.draw.rgba` for a Pillow color string. Use `hex_rgba` for six
+hex digits with an optional hash. Use `with_alpha` to set the alpha
+of an RGB or RGBA color.
+
 Use `authoring.common_draw.lerp_color` for RGB or RGBA interpolation.
 It rounds each channel to the nearest integer. Use
 `lerp_color_clamped` to keep the weight between zero and one.

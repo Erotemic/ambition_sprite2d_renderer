@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Iterable, Tuple
 
-from PIL import Image, ImageColor, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 RGBA = Tuple[int, int, int, int]
@@ -90,11 +90,6 @@ GAS_RED = (210, 72, 62, 255)
 GAS_RED_DARK = (143, 42, 34, 255)
 STEEL = (140, 149, 158, 255)
 STEEL_DARK = (79, 89, 99, 255)
-
-
-def rgba(color: str, alpha: int = 255) -> RGBA:
-    r, g, b = ImageColor.getrgb(color)
-    return (r, g, b, alpha)
 
 
 class PixelCanvas:

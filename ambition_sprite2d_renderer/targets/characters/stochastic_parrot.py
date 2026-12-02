@@ -22,7 +22,7 @@ import math
 from pathlib import Path
 from typing import Dict, List, Tuple
 
-from PIL import Image, ImageColor, ImageDraw
+from PIL import Image, ImageDraw
 
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -39,7 +39,7 @@ from ...authoring.skeleton import (
     rounded_polygon,
     two_bone_ik,
 )
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.core.draw import blending_draw, rgba
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ._stochastic_parrot_family import CORE_ROWS, LOOPS, TURN_ANIMATIONS
 
@@ -96,31 +96,26 @@ ACTOR_METADATA.setdefault("dialogue_hints", {}).setdefault(
 )
 
 
-def _rgba(hex_color: str, alpha: int = 255) -> Color:
-    r, g, b = ImageColor.getrgb(hex_color)
-    return (r, g, b, alpha)
-
-
 PAL: Dict[str, Color] = {
-    "outline": _rgba("#221B21"),
-    "body": _rgba("#D93B31"),
-    "body_dark": _rgba("#A41F1E"),
-    "body_light": _rgba("#F06148"),
-    "wing_yellow": _rgba("#F6C73A"),
-    "wing_gold": _rgba("#DCA11A"),
-    "wing_blue": _rgba("#2E66D9"),
-    "wing_blue_dark": _rgba("#1748AF"),
-    "head": _rgba("#D93B31"),
-    "head_light": _rgba("#F06148"),
-    "face_patch": _rgba("#F6F0E3", 210),
-    "face_line": _rgba("#6E7078", 165),
-    "beak_upper": _rgba("#F1E7D5"),
-    "beak_upper_shadow": _rgba("#D7C9B2"),
-    "beak_lower": _rgba("#373336"),
-    "leg": _rgba("#8A8C95"),
-    "talon": _rgba("#E0C590"),
-    "eye": _rgba("#F8EC98"),
-    "pupil": _rgba("#151417"),
+    "outline": rgba("#221B21"),
+    "body": rgba("#D93B31"),
+    "body_dark": rgba("#A41F1E"),
+    "body_light": rgba("#F06148"),
+    "wing_yellow": rgba("#F6C73A"),
+    "wing_gold": rgba("#DCA11A"),
+    "wing_blue": rgba("#2E66D9"),
+    "wing_blue_dark": rgba("#1748AF"),
+    "head": rgba("#D93B31"),
+    "head_light": rgba("#F06148"),
+    "face_patch": rgba("#F6F0E3", 210),
+    "face_line": rgba("#6E7078", 165),
+    "beak_upper": rgba("#F1E7D5"),
+    "beak_upper_shadow": rgba("#D7C9B2"),
+    "beak_lower": rgba("#373336"),
+    "leg": rgba("#8A8C95"),
+    "talon": rgba("#E0C590"),
+    "eye": rgba("#F8EC98"),
+    "pupil": rgba("#151417"),
 }
 
 

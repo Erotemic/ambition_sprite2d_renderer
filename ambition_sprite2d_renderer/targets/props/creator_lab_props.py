@@ -22,7 +22,7 @@ from typing import Callable, Dict, List, Tuple
 
 import yaml
 from PIL import Image, ImageDraw, ImageFont
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.core.draw import blending_draw, hex_rgba
 
 RGBA = Tuple[int, int, int, int]
 
@@ -126,16 +126,6 @@ def _box(x1: float, y1: float, x2: float, y2: float) -> Tuple[int, int, int, int
     return (_s(x1), _s(y1), _s(x2), _s(y2))
 
 
-def _rgba(hex_color: str, alpha: int = 255) -> RGBA:
-    hex_color = hex_color.lstrip("#")
-    return (
-        int(hex_color[0:2], 16),
-        int(hex_color[2:4], 16),
-        int(hex_color[4:6], 16),
-        alpha,
-    )
-
-
 def _mix(c1: RGBA, c2: RGBA, t: float, alpha: int | None = None) -> RGBA:
     t = max(0.0, min(1.0, float(t)))
     a = alpha if alpha is not None else int(round(c1[3] * (1 - t) + c2[3] * t))
@@ -227,7 +217,7 @@ def _draw_led(
     r: float = 2.0,
     outline: RGBA | None = None,
 ) -> None:
-    outline = outline or _rgba("10141f")
+    outline = outline or hex_rgba("10141f")
     draw.ellipse(_box(x - r - 0.8, y - r - 0.8, x + r + 0.8, y + r + 0.8), fill=outline)
     draw.ellipse(_box(x - r, y - r, x + r, y + r), fill=color)
     draw.ellipse(
@@ -284,25 +274,25 @@ def _draw_genesis_vat(frame_index: int, frame_count: int) -> Image.Image:
     img = _base_canvas()
     d = blending_draw(img)
     p = _phase(frame_index, frame_count)
-    cool = _rgba("5FD2E7")
-    cool_soft = _rgba("A5F0FF", 120)
-    steel = _rgba("4A556B")
-    steel_dark = _rgba("212A39")
-    amber = _rgba("F6B55E")
+    cool = hex_rgba("5FD2E7")
+    cool_soft = hex_rgba("A5F0FF", 120)
+    steel = hex_rgba("4A556B")
+    steel_dark = hex_rgba("212A39")
+    amber = hex_rgba("F6B55E")
 
     _floor_shadow(d, 64, 112, 26, 8, 58)
     d.rounded_rectangle(
         _box(31, 21, 97, 112),
         radius=_s(10),
         fill=steel_dark,
-        outline=_rgba("111722"),
+        outline=hex_rgba("111722"),
         width=_s(2),
     )
     d.rounded_rectangle(
         _box(38, 29, 90, 104),
         radius=_s(9),
-        fill=_rgba("172433"),
-        outline=_rgba("536179"),
+        fill=hex_rgba("172433"),
+        outline=hex_rgba("536179"),
         width=_s(1.4),
     )
 
@@ -310,7 +300,7 @@ def _draw_genesis_vat(frame_index: int, frame_count: int) -> Image.Image:
     d.rounded_rectangle(
         _box(42, fluid_top, 86, 96),
         radius=_s(7),
-        fill=_rgba("40B7D1", 150),
+        fill=hex_rgba("40B7D1", 150),
         outline=None,
     )
     silhouette = [
@@ -331,29 +321,29 @@ def _draw_genesis_vat(frame_index: int, frame_count: int) -> Image.Image:
             (_s(x), _s(y + (0.5 if i % 2 else -0.5) * p))
             for i, (x, y) in enumerate(silhouette)
         ],
-        fill=_rgba("0B202A", 82),
+        fill=hex_rgba("0B202A", 82),
     )
-    d.ellipse(_box(57, 44, 71, 58), fill=_rgba("0B202A", 88))
+    d.ellipse(_box(57, 44, 71, 58), fill=hex_rgba("0B202A", 88))
     for idx, bx in enumerate((49, 59, 73)):
         by = 88 - ((frame_index * 7 + idx * 11) % 28)
         br = 1.8 + (idx % 2) * 0.8
-        d.ellipse(_box(bx - br, by - br, bx + br, by + br), fill=_rgba("DAFBFF", 128))
+        d.ellipse(_box(bx - br, by - br, bx + br, by + br), fill=hex_rgba("DAFBFF", 128))
     _glass_overlay(
-        img, (40, 27, 88, 100), fill=_rgba("6EE8FF", 44), outline=_rgba("C8F7FF", 118)
+        img, (40, 27, 88, 100), fill=hex_rgba("6EE8FF", 44), outline=hex_rgba("C8F7FF", 118)
     )
 
     d.rounded_rectangle(
         _box(47, 12, 81, 23),
         radius=_s(4),
         fill=steel,
-        outline=_rgba("121823"),
+        outline=hex_rgba("121823"),
         width=_s(1.2),
     )
     d.rounded_rectangle(
         _box(44, 104, 84, 116),
         radius=_s(4),
         fill=steel,
-        outline=_rgba("121823"),
+        outline=hex_rgba("121823"),
         width=_s(1.2),
     )
     for x in (48, 56, 64, 72, 80):
@@ -366,52 +356,52 @@ def _draw_specimen_jar(frame_index: int, frame_count: int) -> Image.Image:
     img = _base_canvas()
     d = blending_draw(img)
     p = _phase(frame_index, frame_count)
-    glass = _rgba("A6F4F8", 38)
-    outline = _rgba("D4FFFF", 118)
-    base = _rgba("404C61")
-    mauve = _rgba("C48CFF")
-    bio = _rgba("8EF28E")
+    glass = hex_rgba("A6F4F8", 38)
+    outline = hex_rgba("D4FFFF", 118)
+    base = hex_rgba("404C61")
+    mauve = hex_rgba("C48CFF")
+    bio = hex_rgba("8EF28E")
 
     _floor_shadow(d, 64, 110, 21, 7, 54)
     d.rounded_rectangle(
         _box(46, 98, 82, 111),
         radius=_s(4),
         fill=base,
-        outline=_rgba("121823"),
+        outline=hex_rgba("121823"),
         width=_s(1.2),
     )
     d.rounded_rectangle(
         _box(42, 24, 86, 98),
         radius=_s(9),
-        fill=_rgba("253144"),
-        outline=_rgba("546378"),
+        fill=hex_rgba("253144"),
+        outline=hex_rgba("546378"),
         width=_s(1.3),
     )
     d.rounded_rectangle(
-        _box(46, 29, 82, 94), radius=_s(8), fill=_rgba("294C56", 110), outline=None
+        _box(46, 29, 82, 94), radius=_s(8), fill=hex_rgba("294C56", 110), outline=None
     )
     d.rounded_rectangle(
         _box(49, 15, 79, 26),
         radius=_s(4),
         fill=base,
-        outline=_rgba("121823"),
+        outline=hex_rgba("121823"),
         width=_s(1.2),
     )
 
     core_y = 60 + p * 2.0
     d.ellipse(_box(56, core_y - 9, 72, core_y + 9), fill=mauve)
-    d.ellipse(_box(60, core_y - 4, 68, core_y + 4), fill=_rgba("351B58", 220))
+    d.ellipse(_box(60, core_y - 4, 68, core_y + 4), fill=hex_rgba("351B58", 220))
     d.arc(
         _box(53, core_y - 10, 75, core_y + 10),
         200,
         340,
-        fill=_rgba("F3DEFF", 160),
+        fill=hex_rgba("F3DEFF", 160),
         width=_s(1.4),
     )
     for idx, bx in enumerate((55, 63, 73)):
         by = 90 - ((frame_index * 9 + idx * 8) % 30)
         d.ellipse(
-            _box(bx - 1.5, by - 1.5, bx + 1.5, by + 1.5), fill=_rgba("FFFFFF", 110)
+            _box(bx - 1.5, by - 1.5, bx + 1.5, by + 1.5), fill=hex_rgba("FFFFFF", 110)
         )
     for x in (50, 58, 66, 74):
         _draw_led(d, x, 104, bio if x in {58, 74} else mauve, r=1.7)
@@ -423,40 +413,40 @@ def _draw_neural_console(frame_index: int, frame_count: int) -> Image.Image:
     img = _base_canvas()
     d = blending_draw(img)
     p = _phase(frame_index, frame_count)
-    steel = _rgba("425167")
-    steel_dark = _rgba("1E2635")
-    holo = _rgba("6BE9FF")
-    amber = _rgba("F4B255")
+    steel = hex_rgba("425167")
+    steel_dark = hex_rgba("1E2635")
+    holo = hex_rgba("6BE9FF")
+    amber = hex_rgba("F4B255")
 
     _floor_shadow(d, 62, 112, 30, 8, 58)
     d.polygon(
         [(_s(35), _s(96)), (_s(53), _s(43)), (_s(88), _s(43)), (_s(96), _s(96))],
         fill=steel_dark,
-        outline=_rgba("111722"),
+        outline=hex_rgba("111722"),
     )
     d.polygon(
         [(_s(40), _s(92)), (_s(56), _s(50)), (_s(85), _s(50)), (_s(91), _s(92))],
         fill=steel,
-        outline=_rgba("5C6B84"),
+        outline=hex_rgba("5C6B84"),
     )
     d.rounded_rectangle(
         _box(50, 54, 84, 71),
         radius=_s(3),
-        fill=_rgba("142536"),
-        outline=_rgba("7EDFFF"),
+        fill=hex_rgba("142536"),
+        outline=hex_rgba("7EDFFF"),
         width=_s(1.2),
     )
-    d.arc(_box(47, 29, 87, 69), 20, 160, fill=_rgba("7DE9FF", 110), width=_s(1.3))
-    d.line((_s(67), _s(55), _s(67), _s(33)), fill=_rgba("7DE9FF", 90), width=_s(1.0))
+    d.arc(_box(47, 29, 87, 69), 20, 160, fill=hex_rgba("7DE9FF", 110), width=_s(1.3))
+    d.line((_s(67), _s(55), _s(67), _s(33)), fill=hex_rgba("7DE9FF", 90), width=_s(1.0))
     for i in range(4):
         yy = 59 + i * 3
         xx2 = 81 - (i % 2) * 6 - p * 2.0
         d.line(
-            (_s(54), _s(yy), _s(xx2), _s(yy)), fill=_rgba("67E2FF", 150), width=_s(1.0)
+            (_s(54), _s(yy), _s(xx2), _s(yy)), fill=hex_rgba("67E2FF", 150), width=_s(1.0)
         )
     for x in (52, 57, 62, 67, 72, 77, 82):
         _draw_led(d, x, 76, amber if x in {57, 72} else holo, r=1.2)
-    _draw_panel_grill(d, 49, 80, 84, 88, _rgba("263347"))
+    _draw_panel_grill(d, 49, 80, 84, 88, hex_rgba("263347"))
     d.rectangle(_box(44, 92, 52, 113), fill=steel_dark)
     d.rectangle(_box(83, 92, 91, 113), fill=steel_dark)
     return img.resize((FRAME_W, FRAME_H), Image.Resampling.LANCZOS)
@@ -466,29 +456,29 @@ def _draw_resonance_coil(frame_index: int, frame_count: int) -> Image.Image:
     img = _base_canvas()
     d = blending_draw(img)
     p = _phase(frame_index, frame_count)
-    steel = _rgba("465066")
-    amber = _rgba("F6B55E")
-    cool = _rgba("87E8FF")
+    steel = hex_rgba("465066")
+    amber = hex_rgba("F6B55E")
+    cool = hex_rgba("87E8FF")
 
     _floor_shadow(d, 64, 112, 24, 7, 56)
     d.rounded_rectangle(
         _box(48, 96, 80, 112),
         radius=_s(4),
-        fill=_rgba("2A3345"),
-        outline=_rgba("111722"),
+        fill=hex_rgba("2A3345"),
+        outline=hex_rgba("111722"),
         width=_s(1.2),
     )
     d.rectangle(_box(60, 28, 68, 96), fill=steel)
     d.ellipse(
         _box(52, 22, 76, 38),
-        fill=_rgba("384458"),
-        outline=_rgba("111722"),
+        fill=hex_rgba("384458"),
+        outline=hex_rgba("111722"),
         width=_s(1.1),
     )
     d.ellipse(
         _box(52, 84, 76, 100),
-        fill=_rgba("384458"),
-        outline=_rgba("111722"),
+        fill=hex_rgba("384458"),
+        outline=hex_rgba("111722"),
         width=_s(1.1),
     )
     for y in range(34, 83, 6):
@@ -496,18 +486,18 @@ def _draw_resonance_coil(frame_index: int, frame_count: int) -> Image.Image:
     glow_r = 7.5 + 1.2 * (p + 1)
     d.ellipse(
         _box(64 - glow_r, 50 - glow_r, 64 + glow_r, 50 + glow_r),
-        fill=_rgba("F9CA79", 190),
+        fill=hex_rgba("F9CA79", 190),
     )
-    d.ellipse(_box(64 - 3, 50 - 3, 64 + 3, 50 + 3), fill=_rgba("FFF4D6", 240))
+    d.ellipse(_box(64 - 3, 50 - 3, 64 + 3, 50 + 3), fill=hex_rgba("FFF4D6", 240))
     for x in (44, 84):
         d.rectangle(_box(x - 2, 43, x + 2, 77), fill=steel)
     # alternating arc shapes
     if frame_index % 2 == 0:
-        d.arc(_box(42, 34, 65, 59), 310, 35, fill=_rgba("99F2FF", 150), width=_s(1.2))
-        d.arc(_box(63, 47, 87, 70), 140, 220, fill=_rgba("99F2FF", 150), width=_s(1.2))
+        d.arc(_box(42, 34, 65, 59), 310, 35, fill=hex_rgba("99F2FF", 150), width=_s(1.2))
+        d.arc(_box(63, 47, 87, 70), 140, 220, fill=hex_rgba("99F2FF", 150), width=_s(1.2))
     else:
-        d.arc(_box(41, 49, 64, 73), 320, 45, fill=_rgba("99F2FF", 150), width=_s(1.2))
-        d.arc(_box(64, 33, 88, 58), 135, 230, fill=_rgba("99F2FF", 150), width=_s(1.2))
+        d.arc(_box(41, 49, 64, 73), 320, 45, fill=hex_rgba("99F2FF", 150), width=_s(1.2))
+        d.arc(_box(64, 33, 88, 58), 135, 230, fill=hex_rgba("99F2FF", 150), width=_s(1.2))
     _draw_led(d, 64, 105, cool, r=1.8)
     return img.resize((FRAME_W, FRAME_H), Image.Resampling.LANCZOS)
 
@@ -516,16 +506,16 @@ def _draw_power_core(frame_index: int, frame_count: int) -> Image.Image:
     img = _base_canvas()
     d = blending_draw(img)
     p = _phase(frame_index, frame_count)
-    steel = _rgba("47546A")
-    violet = _rgba("B88CFF")
-    teal = _rgba("69E9FF")
+    steel = hex_rgba("47546A")
+    violet = hex_rgba("B88CFF")
+    teal = hex_rgba("69E9FF")
 
     _floor_shadow(d, 64, 112, 23, 7, 56)
     d.rounded_rectangle(
         _box(46, 97, 82, 112),
         radius=_s(4),
-        fill=_rgba("263042"),
-        outline=_rgba("111722"),
+        fill=hex_rgba("263042"),
+        outline=hex_rgba("111722"),
         width=_s(1.2),
     )
     for x in (50, 78):
@@ -540,7 +530,7 @@ def _draw_power_core(frame_index: int, frame_count: int) -> Image.Image:
         (_s(64), _s(77 + offset)),
         (_s(55), _s(58 + offset)),
     ]
-    d.polygon(crystal, fill=violet, outline=_rgba("F1E6FF"))
+    d.polygon(crystal, fill=violet, outline=hex_rgba("F1E6FF"))
     d.polygon(
         [
             (_s(64), _s(50 + offset)),
@@ -548,12 +538,12 @@ def _draw_power_core(frame_index: int, frame_count: int) -> Image.Image:
             (_s(64), _s(71 + offset)),
             (_s(59), _s(58 + offset)),
         ],
-        fill=_rgba("F6EDFF", 150),
+        fill=hex_rgba("F6EDFF", 150),
     )
     halo_r = 14 + 2 * (p + 1)
     d.ellipse(
         _box(64 - halo_r, 59 - halo_r, 64 + halo_r, 59 + halo_r),
-        outline=_rgba("7FF0FF", 110),
+        outline=hex_rgba("7FF0FF", 110),
         width=_s(1.2),
     )
     for angle in (0, 90):
@@ -573,46 +563,46 @@ def _draw_repair_cradle(frame_index: int, frame_count: int) -> Image.Image:
     img = _base_canvas()
     d = blending_draw(img)
     p = _phase(frame_index, frame_count)
-    steel = _rgba("4A556A")
-    orange = _rgba("F4B255")
-    green = _rgba("87E08F")
+    steel = hex_rgba("4A556A")
+    orange = hex_rgba("F4B255")
+    green = hex_rgba("87E08F")
 
     _floor_shadow(d, 64, 112, 34, 8, 54)
     d.rounded_rectangle(
         _box(31, 72, 97, 92),
         radius=_s(4),
         fill=steel,
-        outline=_rgba("111722"),
+        outline=hex_rgba("111722"),
         width=_s(1.2),
     )
     d.rounded_rectangle(
         _box(35, 58, 93, 75),
         radius=_s(5),
-        fill=_rgba("6B788F"),
-        outline=_rgba("192331"),
+        fill=hex_rgba("6B788F"),
+        outline=hex_rgba("192331"),
         width=_s(1.1),
     )
-    d.rounded_rectangle(_box(39, 61, 89, 72), radius=_s(4), fill=_rgba("1F2837"))
+    d.rounded_rectangle(_box(39, 61, 89, 72), radius=_s(4), fill=hex_rgba("1F2837"))
     for x in (43, 58, 72, 86):
-        d.line((_s(x), _s(75), _s(x), _s(107)), fill=_rgba("313A4B"), width=_s(2.2))
+        d.line((_s(x), _s(75), _s(x), _s(107)), fill=hex_rgba("313A4B"), width=_s(2.2))
     # harness straps
     for x in (48, 64, 80):
         d.rounded_rectangle(
             _box(x - 3, 61, x + 3, 72),
             radius=_s(1.5),
-            fill=_rgba("C24A4A"),
-            outline=_rgba("4A1414"),
+            fill=hex_rgba("C24A4A"),
+            outline=hex_rgba("4A1414"),
             width=_s(0.8),
         )
     # side manipulator arm + monitor strip
-    d.line((_s(24), _s(62), _s(30), _s(55 + p)), fill=_rgba("56647C"), width=_s(2.2))
-    d.line((_s(30), _s(55 + p), _s(38), _s(60)), fill=_rgba("56647C"), width=_s(2.2))
-    d.ellipse(_box(19, 56, 29, 66), fill=_rgba("313B4D"))
+    d.line((_s(24), _s(62), _s(30), _s(55 + p)), fill=hex_rgba("56647C"), width=_s(2.2))
+    d.line((_s(30), _s(55 + p), _s(38), _s(60)), fill=hex_rgba("56647C"), width=_s(2.2))
+    d.ellipse(_box(19, 56, 29, 66), fill=hex_rgba("313B4D"))
     d.rounded_rectangle(
         _box(99, 58, 111, 83),
         radius=_s(3),
-        fill=_rgba("202839"),
-        outline=_rgba("5E6B83"),
+        fill=hex_rgba("202839"),
+        outline=hex_rgba("5E6B83"),
         width=_s(1.0),
     )
     for i, y in enumerate((63, 68, 73, 78)):
@@ -628,16 +618,16 @@ def _draw_drone_cradle(frame_index: int, frame_count: int) -> Image.Image:
     img = _base_canvas()
     d = blending_draw(img)
     p = _phase(frame_index, frame_count)
-    steel = _rgba("4A556A")
-    red = _rgba("E65B5B")
-    cool = _rgba("74ECFF")
+    steel = hex_rgba("4A556A")
+    red = hex_rgba("E65B5B")
+    cool = hex_rgba("74ECFF")
 
     _floor_shadow(d, 64, 112, 22, 7, 54)
     d.rounded_rectangle(
         _box(42, 98, 86, 112),
         radius=_s(4),
-        fill=_rgba("273042"),
-        outline=_rgba("111722"),
+        fill=hex_rgba("273042"),
+        outline=hex_rgba("111722"),
         width=_s(1.2),
     )
     for x in (47, 81):
@@ -647,11 +637,11 @@ def _draw_drone_cradle(frame_index: int, frame_count: int) -> Image.Image:
     bob = p * 1.3
     d.ellipse(
         _box(52, 51 + bob, 76, 73 + bob),
-        fill=_rgba("6B768C"),
-        outline=_rgba("111722"),
+        fill=hex_rgba("6B768C"),
+        outline=hex_rgba("111722"),
         width=_s(1.0),
     )
-    d.ellipse(_box(58, 57 + bob, 70, 69 + bob), fill=_rgba("182130"))
+    d.ellipse(_box(58, 57 + bob, 70, 69 + bob), fill=hex_rgba("182130"))
     eye_x = 64 + (frame_index - 1.5) * 1.5
     d.ellipse(_box(eye_x - 3, 61 + bob - 3, eye_x + 3, 61 + bob + 3), fill=cool)
     d.line([(_s(56), _s(76)), (_s(51), _s(88))], fill=steel, width=_s(1.8))
@@ -664,22 +654,22 @@ def _draw_portal_calibrator(frame_index: int, frame_count: int) -> Image.Image:
     img = _base_canvas()
     d = blending_draw(img)
     p = _phase(frame_index, frame_count)
-    steel = _rgba("4D586E")
-    violet = _rgba("BA8BFF")
-    teal = _rgba("72EBFF")
-    amber = _rgba("F5B55D")
+    steel = hex_rgba("4D586E")
+    violet = hex_rgba("BA8BFF")
+    teal = hex_rgba("72EBFF")
+    amber = hex_rgba("F5B55D")
 
     _floor_shadow(d, 64, 112, 25, 7, 54)
     d.rounded_rectangle(
         _box(48, 98, 80, 112),
         radius=_s(4),
-        fill=_rgba("273042"),
-        outline=_rgba("111722"),
+        fill=hex_rgba("273042"),
+        outline=hex_rgba("111722"),
         width=_s(1.2),
     )
     d.rectangle(_box(62, 84, 66, 98), fill=steel)
     d.ellipse(_box(43, 45, 85, 87), outline=steel, width=_s(2.0))
-    d.ellipse(_box(49, 51, 79, 81), outline=_rgba("8894AB"), width=_s(1.4))
+    d.ellipse(_box(49, 51, 79, 81), outline=hex_rgba("8894AB"), width=_s(1.4))
     # rotating calibration arcs
     start = frame_index * 18
     d.arc(_box(45, 47, 83, 85), start + 10, start + 95, fill=teal, width=_s(1.3))

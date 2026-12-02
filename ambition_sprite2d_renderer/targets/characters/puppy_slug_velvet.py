@@ -22,13 +22,13 @@ import math
 from pathlib import Path
 from typing import Iterable, Sequence
 
-from PIL import Image, ImageColor, ImageDraw
+from PIL import Image, ImageDraw
 
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.rig import ellipse_points, lerp_clamped, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.core.draw import blending_draw, rgba
 
 TARGET_NAME = "puppy_slug_velvet"
 FRAME_SIZE = (128, 128)
@@ -199,11 +199,6 @@ MOTION = "#d8c4fa"
 
 Point = tuple[float, float]
 RGBA = tuple[int, int, int, int]
-
-
-def _rgba(value: str, alpha: int = 255) -> RGBA:
-    r, g, b = ImageColor.getrgb(value)
-    return (r, g, b, alpha)
 
 
 def _s(value: float) -> int:
@@ -565,8 +560,8 @@ def _draw_poly(
     width: float = 1.0,
 ) -> None:
     d = blending_draw(layer)
-    fill_rgba = _rgba(fill) if isinstance(fill, str) else fill
-    outline_rgba = _rgba(outline) if isinstance(outline, str) else outline
+    fill_rgba = rgba(fill) if isinstance(fill, str) else fill
+    outline_rgba = rgba(outline) if isinstance(outline, str) else outline
     p = _pts(points)
     d.polygon(p, fill=fill_rgba)
     if outline_rgba is not None:
@@ -580,8 +575,8 @@ def _draw_line(
     width: float,
 ) -> None:
     d = blending_draw(layer)
-    rgba = _rgba(fill) if isinstance(fill, str) else fill
-    d.line(_pts(points), fill=rgba, width=_s(width), joint="curve")
+    ink = rgba(fill) if isinstance(fill, str) else fill
+    d.line(_pts(points), fill=ink, width=_s(width), joint="curve")
 
 
 def _draw_ellipse(
@@ -800,7 +795,7 @@ def _stage_motion_back(stage: _Stage, pose: Pose, animation: str) -> None:
         stage.put(
             "motion_back",
             ("tick", alpha),
-            lambda c, alpha=alpha: _draw_line(c, [HOME, (HOME[0] - 4.5, HOME[1] + 0.8)], _rgba(MOTION, alpha), 1.2),
+            lambda c, alpha=alpha: _draw_line(c, [HOME, (HOME[0] - 4.5, HOME[1] + 0.8)], rgba(MOTION, alpha), 1.2),
             (x0, y0),
             0.0,
             f"tick_{i}",
@@ -829,7 +824,7 @@ def _stage_tail_and_ears(stage: _Stage, pose: Pose) -> None:
 
     def far_ear(c, f) -> None:
         _draw_poly(c, [f(p) for p in far_outer], EAR_OUTER, OUTLINE, 1.4)
-        _draw_poly(c, [f(p) for p in far_inner], _rgba(EAR_INNER, 205), None)
+        _draw_poly(c, [f(p) for p in far_inner], rgba(EAR_INNER, 205), None)
 
     _stage_leaf(stage, "far_ear", ("far_ear",), far_ear, far_base, far_tip, "far_ear")
     near_outer, near_inner, near_base, near_tip = _ear_shape(pose, near=True)
@@ -839,7 +834,7 @@ def _stage_tail_and_ears(stage: _Stage, pose: Pose) -> None:
         _draw_poly(c, [f(p) for p in near_outer], EAR_OUTER, OUTLINE, 1.5)
         _draw_poly(c, [f(p) for p in near_inner], EAR_INNER, None)
         if gleam:
-            _draw_line(c, [f(p) for p in near_inner[: max(3, len(near_inner) // 3)]], _rgba(EAR_GLEAM, 180), 1.0)
+            _draw_line(c, [f(p) for p in near_inner[: max(3, len(near_inner) // 3)]], rgba(EAR_GLEAM, 180), 1.0)
 
     _stage_leaf(stage, "near_ear", ("near_ear", gleam), near_ear, near_base, near_tip, "near_ear")
 
@@ -1144,7 +1139,7 @@ def _stage_motion_front(stage: _Stage, pose: Pose, animation: str) -> None:
         for i, offset in enumerate((-8.0, 0.0, 8.0)):
             start = (hx + 4.0, hy + offset * 0.45)
             end = (hx + 8.0 + impact * 3.0, hy + offset)
-            _draw_line(c, [start, end], _rgba(MOTION, int(110 + 90 * impact - i * 12)), 1.4 + 0.45 * impact)
+            _draw_line(c, [start, end], rgba(MOTION, int(110 + 90 * impact - i * 12)), 1.4 + 0.45 * impact)
 
     stage.put("motion_front", ("slash_lines", impact), lines, head, 0.0, "slash_lines")
 

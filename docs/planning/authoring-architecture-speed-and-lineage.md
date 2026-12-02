@@ -47,14 +47,6 @@ in the sprite submodule with
    use `authoring.rig.clamp` and `smoothstep`. These groups remain, each
    checked against its canonical body:
 
-   - **Colour from a string.** Copies of `core.draw.rgba` in `busy_beaver`,
-     `news_board`, `intro_lab_tileset`, `player_robot_fable`,
-     `stochastic_parrot`, `_toon_palettes`, `robot_side`, `sandbag`,
-     `creator_lab_props`, `town_tileset` (three parse `#RRGGBB` by hand: the
-     same for six hex digits) and `interdimensional_gate` (read by
-     `triangle_gate`). Unused copies in `_genghis_pair_common`,
-     `smirking_behemoth_boss` and `super_mary_o_common`.
-     `puppy_slug_velvet` has a local named `rgba`.
    - **Smoothstep between two edges.** No shared scalar helper exists. Copies:
      `chargen.geometry.smoothstep` (with an equal-edge guard),
      `robot_slash._smoothstep` (the same guard), `_strike_fx_common._smooth`,

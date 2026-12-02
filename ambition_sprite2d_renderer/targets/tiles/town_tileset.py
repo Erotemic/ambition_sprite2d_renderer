@@ -20,7 +20,7 @@ from typing import Any, Callable, Dict, Iterable, List, Sequence, Tuple
 
 import yaml
 from PIL import Image, ImageDraw, ImageFont
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.core.draw import blending_draw, hex_rgba
 
 RGBA = Tuple[int, int, int, int]
 
@@ -64,16 +64,6 @@ def _s(v: float) -> int:
 
 def _box(x1: float, y1: float, x2: float, y2: float) -> Tuple[int, int, int, int]:
     return (_s(x1), _s(y1), _s(x2), _s(y2))
-
-
-def _rgba(hex_color: str, alpha: int = 255) -> RGBA:
-    hex_color = hex_color.lstrip("#")
-    return (
-        int(hex_color[0:2], 16),
-        int(hex_color[2:4], 16),
-        int(hex_color[4:6], 16),
-        alpha,
-    )
 
 
 def _mix(c1: RGBA, c2: RGBA, t: float, alpha: int | None = None) -> RGBA:
@@ -171,7 +161,7 @@ def _stone_pattern(
         )
         draw.line(
             [(_s(x + 1.5), _s(y + 2)), (_s(x + w - 2), _s(y + 2))],
-            fill=_rgba("FFFFFF", 70),
+            fill=hex_rgba("FFFFFF", 70),
             width=_s(0.5),
         )
 
@@ -198,7 +188,7 @@ def _brick_pattern(
             )
             draw.line(
                 [(_s(bx1 + 1), _s(by1 + 1)), (_s(bx2 - 2), _s(by1 + 1))],
-                fill=_rgba("FFFFFF", 40),
+                fill=hex_rgba("FFFFFF", 40),
                 width=_s(0.45),
             )
 
@@ -225,9 +215,9 @@ def _plaster_pattern(
 
 
 def _grass_pattern(draw: ImageDraw.ImageDraw, *, flowers: bool = False) -> None:
-    base = _rgba("6AA45D")
-    light = _rgba("85C16D")
-    dark = _rgba("477A40")
+    base = hex_rgba("6AA45D")
+    light = hex_rgba("85C16D")
+    dark = hex_rgba("477A40")
     draw.rectangle(_box(0, 0, TILE, TILE), fill=base)
     for y in range(0, TILE, 8):
         for x in range(0, TILE, 8):
@@ -244,14 +234,14 @@ def _grass_pattern(draw: ImageDraw.ImageDraw, *, flowers: bool = False) -> None:
                 width=_s(0.7),
             )
     for x, y in ((10, 16), (22, 40), (47, 14), (52, 46), (32, 29)):
-        draw.ellipse(_box(x, y, x + 4, y + 3), fill=_rgba("7A926F", 110))
+        draw.ellipse(_box(x, y, x + 4, y + 3), fill=hex_rgba("7A926F", 110))
     if flowers:
         for cx, cy, color in (
-            (12, 15, _rgba("FFD8EF")),
-            (27, 42, _rgba("FFF0A7")),
-            (47, 18, _rgba("DAF2FF")),
-            (53, 40, _rgba("F6D4AA")),
-            (18, 55, _rgba("EFD5FF")),
+            (12, 15, hex_rgba("FFD8EF")),
+            (27, 42, hex_rgba("FFF0A7")),
+            (47, 18, hex_rgba("DAF2FF")),
+            (53, 40, hex_rgba("F6D4AA")),
+            (18, 55, hex_rgba("EFD5FF")),
         ):
             for ox, oy in ((0, -1.6), (1.6, 0), (0, 1.6), (-1.6, 0)):
                 draw.ellipse(
@@ -259,19 +249,19 @@ def _grass_pattern(draw: ImageDraw.ImageDraw, *, flowers: bool = False) -> None:
                     fill=color,
                 )
             draw.ellipse(
-                _box(cx - 0.9, cy - 0.9, cx + 0.9, cy + 0.9), fill=_rgba("FFFCE8")
+                _box(cx - 0.9, cy - 0.9, cx + 0.9, cy + 0.9), fill=hex_rgba("FFFCE8")
             )
 
 
 def _dirt_pattern(draw: ImageDraw.ImageDraw, *, base: RGBA | None = None) -> None:
-    base = base or _rgba("9F7A55")
+    base = base or hex_rgba("9F7A55")
     draw.rectangle(_box(0, 0, TILE, TILE), fill=base)
     for y in range(0, TILE, 8):
         for x in range(0, TILE, 8):
             fill = (
-                _mix(base, _rgba("C8A27C"), 0.18)
+                _mix(base, hex_rgba("C8A27C"), 0.18)
                 if ((x // 8 + y // 8) % 2 == 0)
-                else _mix(base, _rgba("765741"), 0.14)
+                else _mix(base, hex_rgba("765741"), 0.14)
             )
             draw.rectangle(_box(x, y, x + 8, y + 8), fill=fill)
     for x, y, w, h in (
@@ -282,7 +272,7 @@ def _dirt_pattern(draw: ImageDraw.ImageDraw, *, base: RGBA | None = None) -> Non
         (15, 55, 4, 3),
         (35, 8, 3, 2),
     ):
-        draw.ellipse(_box(x, y, x + w, y + h), fill=_rgba("6B5341", 150))
+        draw.ellipse(_box(x, y, x + w, y + h), fill=hex_rgba("6B5341", 150))
 
 
 def _roof_pattern(
@@ -305,9 +295,9 @@ def _roof_pattern(
 
 def _wall_shadow(draw: ImageDraw.ImageDraw, *, right: bool = False) -> None:
     if right:
-        draw.rectangle(_box(54, 0, 64, 64), fill=_rgba("000000", 28))
+        draw.rectangle(_box(54, 0, 64, 64), fill=hex_rgba("000000", 28))
     else:
-        draw.rectangle(_box(0, 0, 10, 64), fill=_rgba("000000", 20))
+        draw.rectangle(_box(0, 0, 10, 64), fill=hex_rgba("000000", 20))
 
 
 # ---------------------------------------------------------------------------
@@ -316,17 +306,17 @@ def _wall_shadow(draw: ImageDraw.ImageDraw, *, right: bool = False) -> None:
 
 def _plaster_wall_base(draw: ImageDraw.ImageDraw, *, tone: str = "warm") -> None:
     if tone == "warm":
-        base = _rgba("E6D9C6")
-        shade = _rgba("C8B79E")
-        speck = _rgba("F0E5D8", 80)
-        stone = _rgba("988B73")
-        stone2 = _rgba("837760")
+        base = hex_rgba("E6D9C6")
+        shade = hex_rgba("C8B79E")
+        speck = hex_rgba("F0E5D8", 80)
+        stone = hex_rgba("988B73")
+        stone2 = hex_rgba("837760")
     else:
-        base = _rgba("D7E0E6")
-        shade = _rgba("B3C0CA")
-        speck = _rgba("EDF4F8", 80)
-        stone = _rgba("93A0AA")
-        stone2 = _rgba("78848D")
+        base = hex_rgba("D7E0E6")
+        shade = hex_rgba("B3C0CA")
+        speck = hex_rgba("EDF4F8", 80)
+        stone = hex_rgba("93A0AA")
+        stone2 = hex_rgba("78848D")
     _plaster_pattern(draw, base=base, shade=shade, speck=speck)
     draw.rectangle(_box(0, 54, TILE, TILE), fill=stone)
     for x in range(0, TILE, 10):
@@ -340,9 +330,9 @@ def _plaster_wall_base(draw: ImageDraw.ImageDraw, *, tone: str = "warm") -> None
 
 
 def _timber_wall_base(draw: ImageDraw.ImageDraw, *, infill: RGBA | None = None) -> None:
-    infill = infill or _rgba("E7D9C3")
-    timber = _rgba("6B4A33")
-    dark = _rgba("493121")
+    infill = infill or hex_rgba("E7D9C3")
+    timber = hex_rgba("6B4A33")
+    dark = hex_rgba("493121")
     draw.rectangle(_box(0, 0, TILE, TILE), fill=infill)
     for x in (0, 20, 44, 62):
         draw.rectangle(_box(x, 0, x + 4, TILE), fill=timber)
@@ -351,24 +341,24 @@ def _timber_wall_base(draw: ImageDraw.ImageDraw, *, infill: RGBA | None = None) 
     draw.line([(_s(20), _s(22)), (_s(44), _s(0))], fill=timber, width=_s(3))
     draw.line([(_s(20), _s(44)), (_s(44), _s(22))], fill=timber, width=_s(3))
     draw.line([(_s(20), _s(22)), (_s(44), _s(44))], fill=timber, width=_s(3))
-    draw.rectangle(_box(0, 54, TILE, TILE), fill=_rgba("7E715D"))
+    draw.rectangle(_box(0, 54, TILE, TILE), fill=hex_rgba("7E715D"))
     draw.rectangle(_box(0, 54, TILE, 56), fill=dark)
 
 
 def _brick_wall_base(draw: ImageDraw.ImageDraw, *, color: str = "red") -> None:
     if color == "red":
-        base = _rgba("AA5A48")
-        mortar = _rgba("C8B8A7")
-        light = _rgba("C97762")
-        trim = _rgba("855142")
+        base = hex_rgba("AA5A48")
+        mortar = hex_rgba("C8B8A7")
+        light = hex_rgba("C97762")
+        trim = hex_rgba("855142")
     else:
-        base = _rgba("85738D")
-        mortar = _rgba("CFC8D4")
-        light = _rgba("9C8BA8")
-        trim = _rgba("625467")
+        base = hex_rgba("85738D")
+        mortar = hex_rgba("CFC8D4")
+        light = hex_rgba("9C8BA8")
+        trim = hex_rgba("625467")
     _brick_pattern(draw, base=base, mortar=mortar, light=light, offset=7)
     draw.rectangle(_box(0, 54, TILE, 64), fill=trim)
-    draw.rectangle(_box(0, 52, TILE, 54), fill=_mix(trim, _rgba("FFFFFF"), 0.18))
+    draw.rectangle(_box(0, 52, TILE, 54), fill=_mix(trim, hex_rgba("FFFFFF"), 0.18))
 
 
 # ---------------------------------------------------------------------------
@@ -383,7 +373,7 @@ def _render_terrain(spec: TileSpec) -> Image.Image:
         _dirt_pattern(d)
         _grass_pattern(d)
         d.rectangle(_box(0, 18, TILE, TILE), fill=(0, 0, 0, 0))
-        _dirt_pattern(d, base=_rgba("9F7A55"))
+        _dirt_pattern(d, base=hex_rgba("9F7A55"))
         d.rectangle(_box(0, 0, TILE, 22), fill=(0, 0, 0, 0))
         _grass_pattern(d)
         d.rectangle(_box(0, 22, TILE, TILE), fill=(0, 0, 0, 0))
@@ -476,7 +466,7 @@ def _render_terrain(spec: TileSpec) -> Image.Image:
         dd = blending_draw(img)
         dd.polygon(
             [(_s(0), _s(22)), (_s(64), _s(0)), (_s(64), _s(64)), (_s(0), _s(64))],
-            fill=_rgba("9F7A55", 0),
+            fill=hex_rgba("9F7A55", 0),
             outline=None,
         )
     elif variant == "slope_down":
@@ -515,8 +505,8 @@ def _render_terrain(spec: TileSpec) -> Image.Image:
         )
         img = Image.composite(cap, img, mask)
     elif variant == "grass_cliff":
-        _dirt_pattern(d, base=_rgba("8B6C4E"))
-        stone = _rgba("837261")
+        _dirt_pattern(d, base=hex_rgba("8B6C4E"))
+        stone = hex_rgba("837261")
         for x, y, w, h in (
             (6, 25, 9, 6),
             (19, 35, 10, 7),
@@ -528,7 +518,7 @@ def _render_terrain(spec: TileSpec) -> Image.Image:
                 _box(x, y, x + w, y + h),
                 radius=_s(1.4),
                 fill=stone,
-                outline=_rgba("5F5446"),
+                outline=hex_rgba("5F5446"),
                 width=_s(0.5),
             )
         cap = Image.new("RGBA", img.size, (0, 0, 0, 0))
@@ -561,24 +551,24 @@ def _render_foundation(spec: TileSpec) -> Image.Image:
     d = blending_draw(img)
     if variant == "cobble_walk":
         _stone_pattern(
-            d, base=_rgba("8C949A"), dark=_rgba("5D646B"), light=_rgba("AAB2BA")
+            d, base=hex_rgba("8C949A"), dark=hex_rgba("5D646B"), light=hex_rgba("AAB2BA")
         )
     elif variant == "cobble_border":
         _stone_pattern(
-            d, base=_rgba("8C949A"), dark=_rgba("5D646B"), light=_rgba("AAB2BA")
+            d, base=hex_rgba("8C949A"), dark=hex_rgba("5D646B"), light=hex_rgba("AAB2BA")
         )
-        d.rectangle(_box(0, 0, TILE, 10), fill=_rgba("CDBEA3"))
+        d.rectangle(_box(0, 0, TILE, 10), fill=hex_rgba("CDBEA3"))
         d.line(
-            [(_s(0), _s(10)), (_s(TILE), _s(10))], fill=_rgba("6B6258"), width=_s(1.0)
+            [(_s(0), _s(10)), (_s(TILE), _s(10))], fill=hex_rgba("6B6258"), width=_s(1.0)
         )
     elif variant == "stone_foundation":
         _stone_pattern(
-            d, base=_rgba("878179"), dark=_rgba("58524B"), light=_rgba("AAA39A")
+            d, base=hex_rgba("878179"), dark=hex_rgba("58524B"), light=hex_rgba("AAA39A")
         )
-        d.rectangle(_box(0, 0, TILE, 6), fill=_rgba("6A645E"))
+        d.rectangle(_box(0, 0, TILE, 6), fill=hex_rgba("6A645E"))
     elif variant == "stone_foundation_cracked":
         _stone_pattern(
-            d, base=_rgba("878179"), dark=_rgba("58524B"), light=_rgba("AAA39A")
+            d, base=hex_rgba("878179"), dark=hex_rgba("58524B"), light=hex_rgba("AAA39A")
         )
         d.line(
             [
@@ -588,35 +578,35 @@ def _render_foundation(spec: TileSpec) -> Image.Image:
                 (_s(14), _s(46)),
                 (_s(19), _s(60)),
             ],
-            fill=_rgba("342F2A"),
+            fill=hex_rgba("342F2A"),
             width=_s(1.1),
         )
         d.line(
             [(_s(23), _s(34)), (_s(36), _s(41)), (_s(49), _s(53))],
-            fill=_rgba("342F2A"),
+            fill=hex_rgba("342F2A"),
             width=_s(0.8),
         )
     elif variant == "brick_pavers":
         _brick_pattern(
             d,
-            base=_rgba("A46C56"),
-            mortar=_rgba("D1C1B5"),
-            light=_rgba("C4876D"),
+            base=hex_rgba("A46C56"),
+            mortar=hex_rgba("D1C1B5"),
+            light=hex_rgba("C4876D"),
             offset=7,
         )
     elif variant == "boardwalk":
-        d.rectangle(_box(0, 0, TILE, TILE), fill=_rgba("8A623E"))
+        d.rectangle(_box(0, 0, TILE, TILE), fill=hex_rgba("8A623E"))
         for x in range(0, TILE, 10):
-            fill = _rgba("996B43") if (x // 10) % 2 == 0 else _rgba("7B5537")
+            fill = hex_rgba("996B43") if (x // 10) % 2 == 0 else hex_rgba("7B5537")
             d.rectangle(
                 _box(x, 0, x + 10, TILE),
                 fill=fill,
-                outline=_rgba("5D3E28"),
+                outline=hex_rgba("5D3E28"),
                 width=_s(0.5),
             )
             d.line(
                 [(_s(x + 2), _s(6)), (_s(x + 2), _s(TILE - 6))],
-                fill=_rgba("C49262", 90),
+                fill=hex_rgba("C49262", 90),
                 width=_s(0.4),
             )
     elif variant == "stoop_steps":
@@ -624,36 +614,36 @@ def _render_foundation(spec: TileSpec) -> Image.Image:
         for idx, y in enumerate((40, 48, 56)):
             d.rectangle(
                 _box(10 + idx * 4, y, 54 - idx * 4, y + 8),
-                fill=_rgba("8E8A84"),
-                outline=_rgba("5A5652"),
+                fill=hex_rgba("8E8A84"),
+                outline=hex_rgba("5A5652"),
                 width=_s(0.8),
             )
             d.line(
                 [(_s(10 + idx * 4), _s(y + 2)), (_s(54 - idx * 4), _s(y + 2))],
-                fill=_rgba("D4D0CA", 80),
+                fill=hex_rgba("D4D0CA", 80),
                 width=_s(0.45),
             )
         _shadow(d, 10, 55, 54, 61, 26)
     elif variant == "drain_grate":
         _stone_pattern(
-            d, base=_rgba("80868C"), dark=_rgba("535960"), light=_rgba("9DA6AF")
+            d, base=hex_rgba("80868C"), dark=hex_rgba("535960"), light=hex_rgba("9DA6AF")
         )
         d.rounded_rectangle(
             _box(16, 16, 48, 48),
             radius=_s(2.5),
-            fill=_rgba("464B50"),
-            outline=_rgba("222527"),
+            fill=hex_rgba("464B50"),
+            outline=hex_rgba("222527"),
             width=_s(0.8),
         )
         for x in range(20, 48, 5):
             d.line(
-                [(_s(x), _s(18)), (_s(x), _s(46))], fill=_rgba("99A3AA"), width=_s(0.8)
+                [(_s(x), _s(18)), (_s(x), _s(46))], fill=hex_rgba("99A3AA"), width=_s(0.8)
             )
         d.line(
-            [(_s(18), _s(23)), (_s(46), _s(23))], fill=_rgba("99A3AA"), width=_s(0.8)
+            [(_s(18), _s(23)), (_s(46), _s(23))], fill=hex_rgba("99A3AA"), width=_s(0.8)
         )
         d.line(
-            [(_s(18), _s(41)), (_s(46), _s(41))], fill=_rgba("99A3AA"), width=_s(0.8)
+            [(_s(18), _s(41)), (_s(46), _s(41))], fill=hex_rgba("99A3AA"), width=_s(0.8)
         )
     return _tile_downsample(img)
 
@@ -664,14 +654,14 @@ def _render_plaster_wall(spec: TileSpec) -> Image.Image:
     img = _tile_canvas()
     d = blending_draw(img)
     _plaster_wall_base(d, tone=tone)
-    trim = _rgba("B5956A") if tone == "warm" else _rgba("8AA0B2")
-    dark = _rgba("6A5038") if tone == "warm" else _rgba("60707E")
+    trim = hex_rgba("B5956A") if tone == "warm" else hex_rgba("8AA0B2")
+    dark = hex_rgba("6A5038") if tone == "warm" else hex_rgba("60707E")
     if variant == "plain":
         pass
     elif variant == "top_trim":
         d.rectangle(_box(0, 0, TILE, 10), fill=trim, outline=dark, width=_s(0.8))
         d.line(
-            [(_s(0), _s(8)), (_s(TILE), _s(8))], fill=_rgba("FFFFFF", 60), width=_s(0.5)
+            [(_s(0), _s(8)), (_s(TILE), _s(8))], fill=hex_rgba("FFFFFF", 60), width=_s(0.5)
         )
     elif variant == "bottom_trim":
         d.rectangle(_box(0, 48, TILE, 54), fill=trim, outline=dark, width=_s(0.8))
@@ -690,41 +680,41 @@ def _render_plaster_wall(spec: TileSpec) -> Image.Image:
                 (_s(17), _s(42)),
                 (_s(21), _s(54)),
             ],
-            fill=_rgba("5B4A3B"),
+            fill=hex_rgba("5B4A3B"),
             width=_s(1.0),
         )
         d.line(
             [(_s(26), _s(32)), (_s(36), _s(38)), (_s(46), _s(47))],
-            fill=_rgba("5B4A3B"),
+            fill=hex_rgba("5B4A3B"),
             width=_s(0.7),
         )
     elif variant == "notice":
         d.rectangle(
             _box(16, 16, 47, 38),
-            fill=_rgba("E9D8B8"),
-            outline=_rgba("755F42"),
+            fill=hex_rgba("E9D8B8"),
+            outline=hex_rgba("755F42"),
             width=_s(0.8),
         )
         d.line(
-            [(_s(21), _s(22)), (_s(43), _s(22))], fill=_rgba("866E50"), width=_s(0.7)
+            [(_s(21), _s(22)), (_s(43), _s(22))], fill=hex_rgba("866E50"), width=_s(0.7)
         )
         d.line(
-            [(_s(21), _s(27)), (_s(40), _s(27))], fill=_rgba("866E50"), width=_s(0.7)
+            [(_s(21), _s(27)), (_s(40), _s(27))], fill=hex_rgba("866E50"), width=_s(0.7)
         )
         d.line(
-            [(_s(21), _s(32)), (_s(44), _s(32))], fill=_rgba("866E50"), width=_s(0.7)
+            [(_s(21), _s(32)), (_s(44), _s(32))], fill=hex_rgba("866E50"), width=_s(0.7)
         )
-        d.ellipse(_box(19, 18, 22, 21), fill=_rgba("A43E33"))
-        d.ellipse(_box(41, 18, 44, 21), fill=_rgba("A43E33"))
+        d.ellipse(_box(19, 18, 22, 21), fill=hex_rgba("A43E33"))
+        d.ellipse(_box(41, 18, 44, 21), fill=hex_rgba("A43E33"))
     elif variant == "arch":
         d.rounded_rectangle(
             _box(18, 12, 46, 48),
             radius=_s(10),
-            fill=_rgba("D6C6B2"),
+            fill=hex_rgba("D6C6B2"),
             outline=dark,
             width=_s(1.0),
         )
-        d.rectangle(_box(22, 16, 42, 48), fill=_rgba("CBBCA9"))
+        d.rectangle(_box(22, 16, 42, 48), fill=hex_rgba("CBBCA9"))
         d.rectangle(_box(0, 48, TILE, 54), fill=trim, outline=dark, width=_s(0.8))
     return _tile_downsample(img)
 
@@ -734,7 +724,7 @@ def _render_timber_wall(spec: TileSpec) -> Image.Image:
     img = _tile_canvas()
     d = blending_draw(img)
     _timber_wall_base(d)
-    timber = _rgba("6B4A33")
+    timber = hex_rgba("6B4A33")
     if variant == "plain":
         pass
     elif variant == "cross":
@@ -756,22 +746,22 @@ def _render_timber_wall(spec: TileSpec) -> Image.Image:
         d.rectangle(_box(0, 0, 64, 10), fill=timber)
         d.line(
             [(_s(0), _s(10)), (_s(TILE), _s(10))],
-            fill=_rgba("FFFFFF", 35),
+            fill=hex_rgba("FFFFFF", 35),
             width=_s(0.5),
         )
     elif variant == "sign":
         d.rounded_rectangle(
             _box(18, 16, 46, 31),
             radius=_s(2.2),
-            fill=_rgba("91663D"),
-            outline=_rgba("4F321A"),
+            fill=hex_rgba("91663D"),
+            outline=hex_rgba("4F321A"),
             width=_s(1.0),
         )
         d.line(
-            [(_s(23), _s(22)), (_s(41), _s(22))], fill=_rgba("E6D5B7"), width=_s(0.8)
+            [(_s(23), _s(22)), (_s(41), _s(22))], fill=hex_rgba("E6D5B7"), width=_s(0.8)
         )
         d.line(
-            [(_s(23), _s(26)), (_s(38), _s(26))], fill=_rgba("E6D5B7"), width=_s(0.8)
+            [(_s(23), _s(26)), (_s(38), _s(26))], fill=hex_rgba("E6D5B7"), width=_s(0.8)
         )
     return _tile_downsample(img)
 
@@ -782,8 +772,8 @@ def _render_brick_wall(spec: TileSpec) -> Image.Image:
     img = _tile_canvas()
     d = blending_draw(img)
     _brick_wall_base(d, color=color)
-    trim = _rgba("855142") if color == "red" else _rgba("625467")
-    light_trim = _rgba("B37460") if color == "red" else _rgba("86769A")
+    trim = hex_rgba("855142") if color == "red" else hex_rgba("625467")
+    light_trim = hex_rgba("B37460") if color == "red" else hex_rgba("86769A")
     if variant == "plain":
         pass
     elif variant == "top_trim":
@@ -801,11 +791,11 @@ def _render_brick_wall(spec: TileSpec) -> Image.Image:
         d.rounded_rectangle(
             _box(16, 12, 48, 48),
             radius=_s(10),
-            fill=_rgba("CAB6AB"),
+            fill=hex_rgba("CAB6AB"),
             outline=trim,
             width=_s(1.0),
         )
-        d.rectangle(_box(20, 20, 44, 48), fill=_rgba("BAA89A"))
+        d.rectangle(_box(20, 20, 44, 48), fill=hex_rgba("BAA89A"))
     elif variant == "cracked":
         d.line(
             [
@@ -815,23 +805,23 @@ def _render_brick_wall(spec: TileSpec) -> Image.Image:
                 (_s(15), _s(45)),
                 (_s(19), _s(54)),
             ],
-            fill=_rgba("3E2B25"),
+            fill=hex_rgba("3E2B25"),
             width=_s(1.0),
         )
         d.line(
             [(_s(24), _s(32)), (_s(36), _s(39)), (_s(48), _s(46))],
-            fill=_rgba("3E2B25"),
+            fill=hex_rgba("3E2B25"),
             width=_s(0.7),
         )
     elif variant == "vines":
-        vine = _rgba("4D7A48")
+        vine = hex_rgba("4D7A48")
         for pts in (
             ((8, 6), (14, 14), (12, 25), (18, 36), (17, 53)),
             ((43, 0), (48, 10), (46, 20), (53, 32), (50, 54)),
         ):
             d.line([(_s(x), _s(y)) for x, y in pts], fill=vine, width=_s(1.2))
         for cx, cy in ((13, 14), (11, 25), (17, 36), (48, 10), (46, 20), (53, 32)):
-            d.ellipse(_box(cx - 2, cy - 1, cx + 2, cy + 1), fill=_rgba("7FA85B"))
+            d.ellipse(_box(cx - 2, cy - 1, cx + 2, cy + 1), fill=hex_rgba("7FA85B"))
     return _tile_downsample(img)
 
 
@@ -849,10 +839,10 @@ def _window_frame(
     lattice: bool = False,
     balcony: bool = False,
 ) -> None:
-    frame = _rgba("C7B08D")
-    outline = _rgba("6C573B")
-    glass = _rgba("6EA8C5")
-    hi = _rgba("D8F2FF", 130)
+    frame = hex_rgba("C7B08D")
+    outline = hex_rgba("6C573B")
+    glass = hex_rgba("6EA8C5")
+    hi = hex_rgba("D8F2FF", 130)
     if arch:
         draw.rounded_rectangle(
             _box(x1, y1, x2, y2),
@@ -866,7 +856,7 @@ def _window_frame(
             _box(*inset),
             radius=_s(4.6),
             fill=glass,
-            outline=_rgba("396079"),
+            outline=hex_rgba("396079"),
             width=_s(0.8),
         )
     elif round_top:
@@ -880,13 +870,13 @@ def _window_frame(
         draw.ellipse(
             _box(x1 + 3, y1 + 3, x2 - 3, y1 + 16),
             fill=glass,
-            outline=_rgba("396079"),
+            outline=hex_rgba("396079"),
             width=_s(0.8),
         )
         draw.rectangle(
             _box(x1 + 3, y1 + 11, x2 - 3, y2 - 3),
             fill=glass,
-            outline=_rgba("396079"),
+            outline=hex_rgba("396079"),
             width=_s(0.8),
         )
     else:
@@ -900,7 +890,7 @@ def _window_frame(
         draw.rectangle(
             _box(x1 + 3, y1 + 3, x2 - 3, y2 - 3),
             fill=glass,
-            outline=_rgba("396079"),
+            outline=hex_rgba("396079"),
             width=_s(0.8),
         )
     gx1, gy1, gx2, gy2 = x1 + 4, y1 + 4, x2 - 4, y2 - 4
@@ -923,41 +913,41 @@ def _window_frame(
             width=_s(0.7),
         )
     if shutter:
-        shutter_col = _rgba("5B7B49")
+        shutter_col = hex_rgba("5B7B49")
         draw.rounded_rectangle(
             _box(x1 - 8, y1 + 2, x1 - 1, y2 - 2),
             radius=_s(1.5),
             fill=shutter_col,
-            outline=_rgba("314423"),
+            outline=hex_rgba("314423"),
             width=_s(0.7),
         )
         draw.rounded_rectangle(
             _box(x2 + 1, y1 + 2, x2 + 8, y2 - 2),
             radius=_s(1.5),
             fill=shutter_col,
-            outline=_rgba("314423"),
+            outline=hex_rgba("314423"),
             width=_s(0.7),
         )
     if planter:
         draw.rounded_rectangle(
             _box(x1 + 2, y2 + 1, x2 - 2, y2 + 7),
             radius=_s(1.6),
-            fill=_rgba("8F6847"),
-            outline=_rgba("523521"),
+            fill=hex_rgba("8F6847"),
+            outline=hex_rgba("523521"),
             width=_s(0.7),
         )
         for px, col in (
-            (x1 + 6, _rgba("D4799B")),
-            (x1 + 12, _rgba("F5E183")),
-            (x1 + 18, _rgba("B1E078")),
-            (x1 + 24, _rgba("E7A3D1")),
+            (x1 + 6, hex_rgba("D4799B")),
+            (x1 + 12, hex_rgba("F5E183")),
+            (x1 + 18, hex_rgba("B1E078")),
+            (x1 + 24, hex_rgba("E7A3D1")),
         ):
             draw.ellipse(_box(px - 2, y2 + 1, px + 2, y2 + 5), fill=col)
     if balcony:
-        draw.rectangle(_box(x1 - 4, y2 + 2, x2 + 4, y2 + 4), fill=_rgba("7B5A3D"))
+        draw.rectangle(_box(x1 - 4, y2 + 2, x2 + 4, y2 + 4), fill=hex_rgba("7B5A3D"))
         for bx in range(int(x1 - 2), int(x2 + 2), 6):
-            draw.rectangle(_box(bx, y2 + 4, bx + 2, y2 + 11), fill=_rgba("7B5A3D"))
-        draw.rectangle(_box(x1 - 4, y2 + 11, x2 + 4, y2 + 13), fill=_rgba("5B3F29"))
+            draw.rectangle(_box(bx, y2 + 4, bx + 2, y2 + 11), fill=hex_rgba("7B5A3D"))
+        draw.rectangle(_box(x1 - 4, y2 + 11, x2 + 4, y2 + 13), fill=hex_rgba("5B3F29"))
 
 
 def _window_wall(
@@ -989,8 +979,8 @@ def _render_window(spec: TileSpec) -> Image.Image:
         d.rounded_rectangle(
             _box(8, 40, 56, 48),
             radius=_s(2),
-            fill=_rgba("8F6847"),
-            outline=_rgba("533520"),
+            fill=hex_rgba("8F6847"),
+            outline=hex_rgba("533520"),
             width=_s(0.7),
         )
     elif variant == "double":
@@ -1018,9 +1008,9 @@ def _door_arch(
     sign: str | None = None,
     awning: RGBA | None = None,
 ) -> None:
-    outline = _rgba("442615")
+    outline = hex_rgba("442615")
     if awning is not None:
-        stripe2 = _rgba("F7E8DB")
+        stripe2 = hex_rgba("F7E8DB")
         for idx, x in enumerate(range(int(x1 - 4), int(x2 + 4), 6)):
             fill = awning if idx % 2 == 0 else stripe2
             draw.polygon(
@@ -1031,11 +1021,11 @@ def _door_arch(
                     (_s(x + 1), _s(y1 - 1)),
                 ],
                 fill=fill,
-                outline=_rgba("5C3634"),
+                outline=hex_rgba("5C3634"),
             )
         draw.line(
             [(_s(x1 - 4), _s(y1 - 1)), (_s(x2 + 4), _s(y1 - 1))],
-            fill=_rgba("5C3634"),
+            fill=hex_rgba("5C3634"),
             width=_s(0.8),
         )
     if arch:
@@ -1058,29 +1048,29 @@ def _door_arch(
     draw.rounded_rectangle(
         _box(x1 + inset, y1 + inset, x2 - inset, y2 - inset),
         radius=_s(1.5 if not arch else 3.5),
-        fill=_mix(color, _rgba("000000"), 0.06),
-        outline=_rgba("5C3724"),
+        fill=_mix(color, hex_rgba("000000"), 0.06),
+        outline=hex_rgba("5C3724"),
         width=_s(0.8),
     )
     if double:
         mid = (x1 + x2) / 2
         draw.line(
             [(_s(mid), _s(y1 + 4)), (_s(mid), _s(y2 - 4))],
-            fill=_rgba("E8D8B5", 120),
+            fill=hex_rgba("E8D8B5", 120),
             width=_s(0.8),
         )
         draw.ellipse(
             _box(mid - 5, (y1 + y2) / 2 - 1, mid - 3, (y1 + y2) / 2 + 1),
-            fill=_rgba("DFC46F"),
+            fill=hex_rgba("DFC46F"),
         )
         draw.ellipse(
             _box(mid + 3, (y1 + y2) / 2 - 1, mid + 5, (y1 + y2) / 2 + 1),
-            fill=_rgba("DFC46F"),
+            fill=hex_rgba("DFC46F"),
         )
     else:
         draw.ellipse(
             _box(x2 - 7, (y1 + y2) / 2 - 1, x2 - 5, (y1 + y2) / 2 + 1),
-            fill=_rgba("DFC46F"),
+            fill=hex_rgba("DFC46F"),
         )
     if sign:
         font = _font(9)
@@ -1089,8 +1079,8 @@ def _door_arch(
             (_s(x1 + 4), _s(y1 - 17)),
             sign,
             font=font,
-            fill=_rgba("F6EFDD"),
-            outline=_rgba("000000", 140),
+            fill=hex_rgba("F6EFDD"),
+            outline=hex_rgba("000000", 140),
         )
 
 
@@ -1100,13 +1090,13 @@ def _render_door(spec: TileSpec) -> Image.Image:
     img = _tile_canvas()
     d = blending_draw(img)
     _window_wall(d, wall=wall)
-    d.rectangle(_box(0, 54, 64, 64), fill=_rgba("8E8170"))
+    d.rectangle(_box(0, 54, 64, 64), fill=hex_rgba("8E8170"))
     if variant == "wood":
-        _door_arch(d, 18, 12, 46, 54, color=_rgba("835133"))
+        _door_arch(d, 18, 12, 46, 54, color=hex_rgba("835133"))
     elif variant == "arched":
-        _door_arch(d, 17, 9, 47, 54, color=_rgba("7E4D31"), arch=True)
+        _door_arch(d, 17, 9, 47, 54, color=hex_rgba("7E4D31"), arch=True)
     elif variant == "double":
-        _door_arch(d, 14, 12, 50, 54, color=_rgba("87583A"), double=True)
+        _door_arch(d, 14, 12, 50, 54, color=hex_rgba("87583A"), double=True)
     elif variant == "shop":
         _door_arch(
             d,
@@ -1114,27 +1104,27 @@ def _render_door(spec: TileSpec) -> Image.Image:
             18,
             43,
             54,
-            color=_rgba("7D4A32"),
+            color=hex_rgba("7D4A32"),
             sign="SHOP",
-            awning=_rgba("9F443E"),
+            awning=hex_rgba("9F443E"),
         )
     elif variant == "cellar":
-        d.rectangle(_box(12, 38, 52, 64), fill=_rgba("84786C"))
+        d.rectangle(_box(12, 38, 52, 64), fill=hex_rgba("84786C"))
         d.polygon(
             [(_s(14), _s(40)), (_s(50), _s(40)), (_s(44), _s(64)), (_s(20), _s(64))],
-            fill=_rgba("61574D"),
-            outline=_rgba("40382F"),
+            fill=hex_rgba("61574D"),
+            outline=hex_rgba("40382F"),
         )
         for x in (25, 31, 37):
             d.line(
                 [(_s(x), _s(42)), (_s(x + 8), _s(60))],
-                fill=_rgba("989184"),
+                fill=hex_rgba("989184"),
                 width=_s(0.9),
             )
     elif variant == "blue":
-        _door_arch(d, 18, 12, 46, 54, color=_rgba("4B6D8A"))
+        _door_arch(d, 18, 12, 46, 54, color=hex_rgba("4B6D8A"))
     elif variant == "red":
-        _door_arch(d, 18, 12, 46, 54, color=_rgba("97453D"))
+        _door_arch(d, 18, 12, 46, 54, color=hex_rgba("97453D"))
     elif variant == "tavern":
         _door_arch(
             d,
@@ -1142,9 +1132,9 @@ def _render_door(spec: TileSpec) -> Image.Image:
             18,
             45,
             54,
-            color=_rgba("704626"),
+            color=hex_rgba("704626"),
             sign="TAVERN",
-            awning=_rgba("C17A2E"),
+            awning=hex_rgba("C17A2E"),
         )
     return _tile_downsample(img)
 
@@ -1153,11 +1143,11 @@ def _render_roof(spec: TileSpec) -> Image.Image:
     variant = spec.params["variant"]
     color = spec.params.get("color", "red")
     if color == "red":
-        base, light, dark = _rgba("95423E"), _rgba("C3665D"), _rgba("632A28")
-        wood = _rgba("6B432A")
+        base, light, dark = hex_rgba("95423E"), hex_rgba("C3665D"), hex_rgba("632A28")
+        wood = hex_rgba("6B432A")
     else:
-        base, light, dark = _rgba("546E8B"), _rgba("7796BF"), _rgba("394B60")
-        wood = _rgba("5A4F46")
+        base, light, dark = hex_rgba("546E8B"), hex_rgba("7796BF"), hex_rgba("394B60")
+        wood = hex_rgba("5A4F46")
     img = _tile_canvas()
     d = blending_draw(img)
     _roof_pattern(d, base=base, light=light, dark=dark)
@@ -1166,28 +1156,28 @@ def _render_roof(spec: TileSpec) -> Image.Image:
     elif variant == "eave":
         d.rectangle(_box(0, 50, 64, 60), fill=wood)
         d.line(
-            [(_s(0), _s(50)), (_s(64), _s(50))], fill=_rgba("D9C4A8", 70), width=_s(0.7)
+            [(_s(0), _s(50)), (_s(64), _s(50))], fill=hex_rgba("D9C4A8", 70), width=_s(0.7)
         )
     elif variant == "ridge":
         d.rectangle(_box(0, 0, 64, 8), fill=wood)
         d.line(
-            [(_s(0), _s(8)), (_s(64), _s(8))], fill=_rgba("FFFFFF", 50), width=_s(0.6)
+            [(_s(0), _s(8)), (_s(64), _s(8))], fill=hex_rgba("FFFFFF", 50), width=_s(0.6)
         )
     elif variant == "left_end":
         d.polygon(
             [(_s(0), _s(64)), (_s(18), _s(64)), (_s(0), _s(0))],
-            fill=_rgba("000000", 45),
+            fill=hex_rgba("000000", 45),
         )
         d.rectangle(_box(0, 50, 28, 60), fill=wood)
     elif variant == "right_end":
         d.polygon(
             [(_s(64), _s(64)), (_s(46), _s(64)), (_s(64), _s(0))],
-            fill=_rgba("000000", 45),
+            fill=hex_rgba("000000", 45),
         )
         d.rectangle(_box(36, 50, 64, 60), fill=wood)
     elif variant == "dormer":
         d.rectangle(
-            _box(22, 20, 42, 50), fill=_rgba("DCCFBC"), outline=wood, width=_s(0.8)
+            _box(22, 20, 42, 50), fill=hex_rgba("DCCFBC"), outline=wood, width=_s(0.8)
         )
         d.polygon(
             [(_s(19), _s(24)), (_s(32), _s(12)), (_s(45), _s(24))],
@@ -1196,25 +1186,25 @@ def _render_roof(spec: TileSpec) -> Image.Image:
         )
         d.rectangle(
             _box(26, 28, 38, 44),
-            fill=_rgba("6EA8C5"),
-            outline=_rgba("396079"),
+            fill=hex_rgba("6EA8C5"),
+            outline=hex_rgba("396079"),
             width=_s(0.8),
         )
     elif variant == "chimney":
         d.rectangle(
             _box(34, 10, 47, 34),
-            fill=_rgba("A06048"),
-            outline=_rgba("613829"),
+            fill=hex_rgba("A06048"),
+            outline=hex_rgba("613829"),
             width=_s(0.8),
         )
-        d.rectangle(_box(32, 8, 49, 12), fill=_rgba("7A4837"))
-        d.ellipse(_box(36, 5, 47, 12), fill=_rgba("E5E7EC", 60))
+        d.rectangle(_box(32, 8, 49, 12), fill=hex_rgba("7A4837"))
+        d.ellipse(_box(36, 5, 47, 12), fill=hex_rgba("E5E7EC", 60))
     elif variant == "gutter":
-        d.rectangle(_box(0, 50, 64, 53), fill=_rgba("7F8A96"))
-        d.rectangle(_box(53, 50, 56, 64), fill=_rgba("7F8A96"))
+        d.rectangle(_box(0, 50, 64, 53), fill=hex_rgba("7F8A96"))
+        d.rectangle(_box(53, 50, 56, 64), fill=hex_rgba("7F8A96"))
         d.line(
             [(_s(55), _s(50)), (_s(55), _s(64))],
-            fill=_rgba("C8D3DE", 70),
+            fill=hex_rgba("C8D3DE", 70),
             width=_s(0.6),
         )
     return _tile_downsample(img)
@@ -1224,27 +1214,27 @@ def _render_platform(spec: TileSpec) -> Image.Image:
     variant = spec.params["variant"]
     img = _tile_canvas(transparent=True)
     d = blending_draw(img)
-    wood = _rgba("8D633E")
-    dark = _rgba("583821")
-    stone = _rgba("8B8C90")
+    wood = hex_rgba("8D633E")
+    dark = hex_rgba("583821")
+    stone = hex_rgba("8B8C90")
     if variant == "wood_platform":
         _shadow(d, 8, 36, 58, 48, 22)
         d.rectangle(_box(6, 26, 58, 36), fill=wood, outline=dark, width=_s(0.8))
         for x in range(10, 58, 10):
             d.line(
                 [(_s(x), _s(28)), (_s(x), _s(34))],
-                fill=_rgba("C69565", 90),
+                fill=hex_rgba("C69565", 90),
                 width=_s(0.5),
             )
     elif variant == "stone_platform":
         _shadow(d, 8, 36, 58, 49, 22)
         d.rectangle(
-            _box(6, 26, 58, 37), fill=stone, outline=_rgba("56585D"), width=_s(0.8)
+            _box(6, 26, 58, 37), fill=stone, outline=hex_rgba("56585D"), width=_s(0.8)
         )
         for x in (16, 31, 46):
             d.line(
                 [(_s(x), _s(28)), (_s(x), _s(36))],
-                fill=_rgba("C8CCD2", 85),
+                fill=hex_rgba("C8CCD2", 85),
                 width=_s(0.6),
             )
     elif variant == "balcony_rail":
@@ -1255,7 +1245,7 @@ def _render_platform(spec: TileSpec) -> Image.Image:
     elif variant == "support_beam":
         d.rectangle(_box(28, 4, 36, 60), fill=wood, outline=dark, width=_s(0.8))
         d.rectangle(
-            _box(24, 8, 40, 14), fill=_rgba("A6784E"), outline=dark, width=_s(0.6)
+            _box(24, 8, 40, 14), fill=hex_rgba("A6784E"), outline=dark, width=_s(0.6)
         )
     elif variant == "support_brace":
         d.rectangle(_box(6, 8, 58, 14), fill=wood)
@@ -1268,7 +1258,7 @@ def _render_platform(spec: TileSpec) -> Image.Image:
         d.rectangle(_box(22, 4, 26, 60), fill=wood)
         d.rectangle(_box(38, 4, 42, 60), fill=wood)
         for y in range(10, 56, 9):
-            d.rectangle(_box(24, y, 40, y + 3), fill=_rgba("B18258"))
+            d.rectangle(_box(24, y, 40, y + 3), fill=hex_rgba("B18258"))
     elif variant == "stairs_up":
         _shadow(d, 4, 50, 60, 60, 22)
         for idx in range(5):
@@ -1298,20 +1288,20 @@ def _render_street_prop(spec: TileSpec) -> Image.Image:
     d = blending_draw(img)
     if variant == "lamp_post":
         _shadow(d, 24, 54, 40, 60, 30)
-        d.rectangle(_box(30, 12, 34, 56), fill=_rgba("37414A"))
-        d.arc(_box(28, 8, 43, 22), 180, 320, fill=_rgba("37414A"), width=_s(1.7))
+        d.rectangle(_box(30, 12, 34, 56), fill=hex_rgba("37414A"))
+        d.arc(_box(28, 8, 43, 22), 180, 320, fill=hex_rgba("37414A"), width=_s(1.7))
         d.rounded_rectangle(
             _box(36, 10, 47, 23),
             radius=_s(2.2),
-            fill=_rgba("F2D47E"),
-            outline=_rgba("7A6434"),
+            fill=hex_rgba("F2D47E"),
+            outline=hex_rgba("7A6434"),
             width=_s(0.8),
         )
-        d.ellipse(_box(38, 13, 45, 20), fill=_rgba("FFF4B8", 170))
-        d.rectangle(_box(26, 56, 38, 60), fill=_rgba("4B5560"))
+        d.ellipse(_box(38, 13, 45, 20), fill=hex_rgba("FFF4B8", 170))
+        d.rectangle(_box(26, 56, 38, 60), fill=hex_rgba("4B5560"))
     elif variant == "signpost":
         _shadow(d, 20, 54, 44, 60, 24)
-        d.rectangle(_box(30, 14, 34, 56), fill=_rgba("8A613C"))
+        d.rectangle(_box(30, 14, 34, 56), fill=hex_rgba("8A613C"))
         d.polygon(
             [
                 (_s(34), _s(20)),
@@ -1320,8 +1310,8 @@ def _render_street_prop(spec: TileSpec) -> Image.Image:
                 (_s(51), _s(30)),
                 (_s(34), _s(30)),
             ],
-            fill=_rgba("A97648"),
-            outline=_rgba("492E1A"),
+            fill=hex_rgba("A97648"),
+            outline=hex_rgba("492E1A"),
         )
         d.polygon(
             [
@@ -1331,13 +1321,13 @@ def _render_street_prop(spec: TileSpec) -> Image.Image:
                 (_s(13), _s(44)),
                 (_s(30), _s(44)),
             ],
-            fill=_rgba("A97648"),
-            outline=_rgba("492E1A"),
+            fill=hex_rgba("A97648"),
+            outline=hex_rgba("492E1A"),
         )
     elif variant == "bench":
         _shadow(d, 12, 49, 52, 59, 25)
-        wood = _rgba("90643C")
-        metal = _rgba("49545E")
+        wood = hex_rgba("90643C")
+        metal = hex_rgba("49545E")
         d.rectangle(_box(14, 30, 50, 35), fill=wood)
         d.rectangle(_box(14, 37, 50, 42), fill=wood)
         d.rectangle(_box(16, 18, 48, 26), fill=wood)
@@ -1345,34 +1335,34 @@ def _render_street_prop(spec: TileSpec) -> Image.Image:
         d.arc(_box(39, 39, 49, 56), 210, 360, fill=metal, width=_s(1.5))
     elif variant == "mailbox":
         _shadow(d, 20, 52, 46, 60, 25)
-        d.rectangle(_box(30, 18, 34, 56), fill=_rgba("6B4A33"))
+        d.rectangle(_box(30, 18, 34, 56), fill=hex_rgba("6B4A33"))
         d.rounded_rectangle(
             _box(18, 20, 46, 38),
             radius=_s(4),
-            fill=_rgba("A13E34"),
-            outline=_rgba("5A211D"),
+            fill=hex_rgba("A13E34"),
+            outline=hex_rgba("5A211D"),
             width=_s(0.9),
         )
-        d.rectangle(_box(20, 22, 44, 27), fill=_rgba("B74E43"))
-        d.rectangle(_box(25, 27, 39, 29), fill=_rgba("F0E5D4"))
+        d.rectangle(_box(20, 22, 44, 27), fill=hex_rgba("B74E43"))
+        d.rectangle(_box(25, 27, 39, 29), fill=hex_rgba("F0E5D4"))
     elif variant == "crate_stack":
         _shadow(d, 16, 49, 48, 59, 25)
 
         def crate(x: int, y: int, w: int = 16, h: int = 13):
             d.rectangle(
                 _box(x, y, x + w, y + h),
-                fill=_rgba("A26B3E"),
-                outline=_rgba("5D391D"),
+                fill=hex_rgba("A26B3E"),
+                outline=hex_rgba("5D391D"),
                 width=_s(0.7),
             )
             d.line(
                 [(_s(x + 2), _s(y + 2)), (_s(x + w - 2), _s(y + h - 2))],
-                fill=_rgba("D69D62", 110),
+                fill=hex_rgba("D69D62", 110),
                 width=_s(0.6),
             )
             d.line(
                 [(_s(x + w - 2), _s(y + 2)), (_s(x + 2), _s(y + h - 2))],
-                fill=_rgba("6A4527", 110),
+                fill=hex_rgba("6A4527", 110),
                 width=_s(0.6),
             )
 
@@ -1383,58 +1373,58 @@ def _render_street_prop(spec: TileSpec) -> Image.Image:
         _shadow(d, 20, 50, 44, 60, 25)
         d.ellipse(
             _box(22, 18, 42, 26),
-            fill=_rgba("8A5F3E"),
-            outline=_rgba("52331D"),
+            fill=hex_rgba("8A5F3E"),
+            outline=hex_rgba("52331D"),
             width=_s(0.8),
         )
         d.rectangle(
             _box(22, 22, 42, 50),
-            fill=_rgba("8A5F3E"),
-            outline=_rgba("52331D"),
+            fill=hex_rgba("8A5F3E"),
+            outline=hex_rgba("52331D"),
             width=_s(0.8),
         )
         d.ellipse(
             _box(22, 44, 42, 52),
-            fill=_rgba("785034"),
-            outline=_rgba("52331D"),
+            fill=hex_rgba("785034"),
+            outline=hex_rgba("52331D"),
             width=_s(0.8),
         )
         for y in (27, 37):
-            d.rectangle(_box(21, y, 43, y + 3), fill=_rgba("4C4E52"))
+            d.rectangle(_box(21, y, 43, y + 3), fill=hex_rgba("4C4E52"))
     elif variant == "planter":
         _shadow(d, 12, 50, 52, 60, 24)
         d.rounded_rectangle(
             _box(14, 40, 50, 54),
             radius=_s(2),
-            fill=_rgba("8B6240"),
-            outline=_rgba("55351F"),
+            fill=hex_rgba("8B6240"),
+            outline=hex_rgba("55351F"),
             width=_s(0.8),
         )
         for cx, cy, r, color in (
-            (22, 34, 7, _rgba("5AA34C")),
-            (32, 31, 8, _rgba("6AB55D")),
-            (41, 35, 7, _rgba("4E8E43")),
+            (22, 34, 7, hex_rgba("5AA34C")),
+            (32, 31, 8, hex_rgba("6AB55D")),
+            (41, 35, 7, hex_rgba("4E8E43")),
         ):
             d.ellipse(
                 _box(cx - r, cy - r, cx + r, cy + r),
                 fill=color,
-                outline=_rgba("2D5B2E"),
+                outline=hex_rgba("2D5B2E"),
                 width=_s(0.5),
             )
         for cx, cy, col in (
-            (23, 33, _rgba("F1D47F")),
-            (30, 30, _rgba("D6799F")),
-            (39, 34, _rgba("B2E17A")),
+            (23, 33, hex_rgba("F1D47F")),
+            (30, 30, hex_rgba("D6799F")),
+            (39, 34, hex_rgba("B2E17A")),
         ):
             d.ellipse(_box(cx - 1.5, cy - 1.5, cx + 1.5, cy + 1.5), fill=col)
     elif variant == "fence_iron":
-        d.rectangle(_box(8, 18, 56, 21), fill=_rgba("495059"))
-        d.rectangle(_box(8, 42, 56, 45), fill=_rgba("495059"))
+        d.rectangle(_box(8, 18, 56, 21), fill=hex_rgba("495059"))
+        d.rectangle(_box(8, 42, 56, 45), fill=hex_rgba("495059"))
         for x in range(12, 56, 8):
-            d.rectangle(_box(x, 21, x + 2, 42), fill=_rgba("5D6670"))
+            d.rectangle(_box(x, 21, x + 2, 42), fill=hex_rgba("5D6670"))
             d.polygon(
                 [(_s(x - 1), _s(21)), (_s(x + 3), _s(21)), (_s(x + 1), _s(16))],
-                fill=_rgba("7A8590"),
+                fill=hex_rgba("7A8590"),
             )
     return _tile_downsample(img)
 
@@ -1448,18 +1438,18 @@ def _render_civic_prop(spec: TileSpec) -> Image.Image:
         d.rounded_rectangle(
             _box(16, 32, 48, 50),
             radius=_s(4),
-            fill=_rgba("8D949D"),
-            outline=_rgba("50545C"),
+            fill=hex_rgba("8D949D"),
+            outline=hex_rgba("50545C"),
             width=_s(0.9),
         )
         d.rectangle(
             _box(20, 36, 44, 46),
-            fill=_rgba("5FA7C9"),
-            outline=_rgba("3F6B84"),
+            fill=hex_rgba("5FA7C9"),
+            outline=hex_rgba("3F6B84"),
             width=_s(0.7),
         )
-        d.rectangle(_box(18, 18, 22, 34), fill=_rgba("6C4932"))
-        d.rectangle(_box(42, 18, 46, 34), fill=_rgba("6C4932"))
+        d.rectangle(_box(18, 18, 22, 34), fill=hex_rgba("6C4932"))
+        d.rectangle(_box(42, 18, 46, 34), fill=hex_rgba("6C4932"))
         d.polygon(
             [
                 (_s(14), _s(22)),
@@ -1468,80 +1458,80 @@ def _render_civic_prop(spec: TileSpec) -> Image.Image:
                 (_s(46), _s(28)),
                 (_s(18), _s(28)),
             ],
-            fill=_rgba("8A413D"),
-            outline=_rgba("4C211F"),
+            fill=hex_rgba("8A413D"),
+            outline=hex_rgba("4C211F"),
         )
         d.line(
-            [(_s(32), _s(18)), (_s(32), _s(30))], fill=_rgba("6A543A"), width=_s(0.8)
+            [(_s(32), _s(18)), (_s(32), _s(30))], fill=hex_rgba("6A543A"), width=_s(0.8)
         )
-        d.ellipse(_box(30, 28, 34, 32), fill=_rgba("9E7750"))
+        d.ellipse(_box(30, 28, 34, 32), fill=hex_rgba("9E7750"))
     elif variant == "fountain":
         _shadow(d, 10, 50, 54, 60, 24)
         d.ellipse(
             _box(12, 37, 52, 55),
-            fill=_rgba("9EA7B2"),
-            outline=_rgba("626973"),
+            fill=hex_rgba("9EA7B2"),
+            outline=hex_rgba("626973"),
             width=_s(0.9),
         )
         d.ellipse(
             _box(17, 40, 47, 51),
-            fill=_rgba("6CB7D6"),
-            outline=_rgba("3F7491"),
+            fill=hex_rgba("6CB7D6"),
+            outline=hex_rgba("3F7491"),
             width=_s(0.7),
         )
-        d.rectangle(_box(29, 23, 35, 41), fill=_rgba("8E98A3"))
+        d.rectangle(_box(29, 23, 35, 41), fill=hex_rgba("8E98A3"))
         d.ellipse(
             _box(24, 18, 40, 28),
-            fill=_rgba("A8B2BE"),
-            outline=_rgba("666E79"),
+            fill=hex_rgba("A8B2BE"),
+            outline=hex_rgba("666E79"),
             width=_s(0.8),
         )
-        d.arc(_box(25, 11, 39, 27), 200, 340, fill=_rgba("CDEFFF", 160), width=_s(1.0))
-        d.arc(_box(22, 9, 42, 31), 210, 330, fill=_rgba("CDEFFF", 90), width=_s(0.8))
+        d.arc(_box(25, 11, 39, 27), 200, 340, fill=hex_rgba("CDEFFF", 160), width=_s(1.0))
+        d.arc(_box(22, 9, 42, 31), 210, 330, fill=hex_rgba("CDEFFF", 90), width=_s(0.8))
     elif variant == "tree_small":
         _shadow(d, 14, 52, 50, 60, 24)
-        d.rectangle(_box(29, 34, 35, 54), fill=_rgba("7D5333"))
+        d.rectangle(_box(29, 34, 35, 54), fill=hex_rgba("7D5333"))
         for cx, cy, r, color in (
-            (24, 30, 11, _rgba("529B4A")),
-            (39, 28, 12, _rgba("66B05D")),
-            (32, 20, 13, _rgba("447C3D")),
-            (28, 38, 10, _rgba("66B05D")),
-            (39, 38, 9, _rgba("529B4A")),
+            (24, 30, 11, hex_rgba("529B4A")),
+            (39, 28, 12, hex_rgba("66B05D")),
+            (32, 20, 13, hex_rgba("447C3D")),
+            (28, 38, 10, hex_rgba("66B05D")),
+            (39, 38, 9, hex_rgba("529B4A")),
         ):
             d.ellipse(
                 _box(cx - r, cy - r, cx + r, cy + r),
                 fill=color,
-                outline=_rgba("2D5B2E"),
+                outline=hex_rgba("2D5B2E"),
                 width=_s(0.5),
             )
     elif variant == "hedge":
         d.rounded_rectangle(
             _box(6, 22, 58, 50),
             radius=_s(8),
-            fill=_rgba("4A8C45"),
-            outline=_rgba("245126"),
+            fill=hex_rgba("4A8C45"),
+            outline=hex_rgba("245126"),
             width=_s(0.8),
         )
         for x, y in ((14, 28), (22, 38), (37, 31), (44, 41), (52, 33)):
-            d.ellipse(_box(x, y, x + 6, y + 5), fill=_rgba("64AF5B", 160))
+            d.ellipse(_box(x, y, x + 6, y + 5), fill=hex_rgba("64AF5B", 160))
     elif variant == "market_red":
         _shadow(d, 10, 53, 54, 60, 24)
         d.rectangle(
             _box(14, 28, 50, 48),
-            fill=_rgba("845C39"),
-            outline=_rgba("4C301A"),
+            fill=hex_rgba("845C39"),
+            outline=hex_rgba("4C301A"),
             width=_s(0.9),
         )
-        d.rectangle(_box(16, 48, 20, 58), fill=_rgba("694529"))
-        d.rectangle(_box(44, 48, 48, 58), fill=_rgba("694529"))
+        d.rectangle(_box(16, 48, 20, 58), fill=hex_rgba("694529"))
+        d.rectangle(_box(44, 48, 48, 58), fill=hex_rgba("694529"))
         for x in (20, 28, 36, 44):
             d.rectangle(
                 _box(x, 32, x + 5, 42),
-                fill=_rgba("C38E52") if x % 16 == 4 else _rgba("D6AA62"),
-                outline=_rgba("7F5B33"),
+                fill=hex_rgba("C38E52") if x % 16 == 4 else hex_rgba("D6AA62"),
+                outline=hex_rgba("7F5B33"),
                 width=_s(0.4),
             )
-        canopy = (_rgba("A94543"), _rgba("F1D8C7"))
+        canopy = (hex_rgba("A94543"), hex_rgba("F1D8C7"))
         for i, x in enumerate(range(12, 52, 8)):
             fill = canopy[i % 2]
             d.polygon(
@@ -1552,19 +1542,19 @@ def _render_civic_prop(spec: TileSpec) -> Image.Image:
                     (_s(x + 2), _s(14)),
                 ],
                 fill=fill,
-                outline=_rgba("5F3533"),
+                outline=hex_rgba("5F3533"),
             )
     elif variant == "market_blue":
         _shadow(d, 10, 53, 54, 60, 24)
         d.rectangle(
             _box(14, 28, 50, 48),
-            fill=_rgba("845C39"),
-            outline=_rgba("4C301A"),
+            fill=hex_rgba("845C39"),
+            outline=hex_rgba("4C301A"),
             width=_s(0.9),
         )
-        d.rectangle(_box(16, 48, 20, 58), fill=_rgba("694529"))
-        d.rectangle(_box(44, 48, 48, 58), fill=_rgba("694529"))
-        canopy = (_rgba("4A6A9E"), _rgba("E4ECF7"))
+        d.rectangle(_box(16, 48, 20, 58), fill=hex_rgba("694529"))
+        d.rectangle(_box(44, 48, 48, 58), fill=hex_rgba("694529"))
+        canopy = (hex_rgba("4A6A9E"), hex_rgba("E4ECF7"))
         for i, x in enumerate(range(12, 52, 8)):
             fill = canopy[i % 2]
             d.polygon(
@@ -1575,10 +1565,10 @@ def _render_civic_prop(spec: TileSpec) -> Image.Image:
                     (_s(x + 2), _s(14)),
                 ],
                 fill=fill,
-                outline=_rgba("324760"),
+                outline=hex_rgba("324760"),
             )
     elif variant == "banner_red":
-        d.rectangle(_box(26, 6, 30, 56), fill=_rgba("4E5560"))
+        d.rectangle(_box(26, 6, 30, 56), fill=hex_rgba("4E5560"))
         d.polygon(
             [
                 (_s(30), _s(10)),
@@ -1587,19 +1577,19 @@ def _render_civic_prop(spec: TileSpec) -> Image.Image:
                 (_s(40), _s(37)),
                 (_s(30), _s(42)),
             ],
-            fill=_rgba("A13E3A"),
-            outline=_rgba("5C2321"),
+            fill=hex_rgba("A13E3A"),
+            outline=hex_rgba("5C2321"),
         )
         d.circle = None
-        d.ellipse(_box(36, 18, 44, 26), fill=_rgba("E9D89A"))
+        d.ellipse(_box(36, 18, 44, 26), fill=hex_rgba("E9D89A"))
         d.line(
-            [(_s(40), _s(18)), (_s(40), _s(26))], fill=_rgba("8E7B38"), width=_s(0.7)
+            [(_s(40), _s(18)), (_s(40), _s(26))], fill=hex_rgba("8E7B38"), width=_s(0.7)
         )
         d.line(
-            [(_s(36), _s(22)), (_s(44), _s(22))], fill=_rgba("8E7B38"), width=_s(0.7)
+            [(_s(36), _s(22)), (_s(44), _s(22))], fill=hex_rgba("8E7B38"), width=_s(0.7)
         )
     elif variant == "banner_blue":
-        d.rectangle(_box(26, 6, 30, 56), fill=_rgba("4E5560"))
+        d.rectangle(_box(26, 6, 30, 56), fill=hex_rgba("4E5560"))
         d.polygon(
             [
                 (_s(30), _s(10)),
@@ -1608,11 +1598,11 @@ def _render_civic_prop(spec: TileSpec) -> Image.Image:
                 (_s(40), _s(37)),
                 (_s(30), _s(42)),
             ],
-            fill=_rgba("4A6A9E"),
-            outline=_rgba("324760"),
+            fill=hex_rgba("4A6A9E"),
+            outline=hex_rgba("324760"),
         )
-        d.ellipse(_box(35, 18, 45, 28), fill=_rgba("D3E9F7"))
-        d.ellipse(_box(38, 16, 42, 30), fill=_rgba("B7D7EC"))
+        d.ellipse(_box(35, 18, 45, 28), fill=hex_rgba("D3E9F7"))
+        d.ellipse(_box(38, 16, 42, 30), fill=hex_rgba("B7D7EC"))
     return _tile_downsample(img)
 
 

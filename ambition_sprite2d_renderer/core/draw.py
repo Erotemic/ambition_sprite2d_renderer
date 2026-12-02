@@ -36,6 +36,11 @@ def rgba(hex_color: str, alpha: int = 255) -> Color:
     return (r, g, b, alpha)
 
 
+def hex_rgba(value: str, alpha: int = 255) -> Color:
+    """Get an RGBA color from six hex digits with an optional hash."""
+    return rgba("#" + value.lstrip("#"), alpha)
+
+
 def with_alpha(color: Tuple[int, int, int] | Color, alpha: int = 255) -> Color:
     """Replace the alpha channel of an RGB/RGBA tuple."""
     return (color[0], color[1], color[2], alpha)

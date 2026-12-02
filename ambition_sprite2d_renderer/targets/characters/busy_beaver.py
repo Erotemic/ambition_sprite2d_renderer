@@ -28,13 +28,13 @@ import math
 from pathlib import Path
 from typing import List, Tuple
 
-from PIL import Image, ImageColor, ImageDraw
+from PIL import Image, ImageDraw
 
 from ...authoring import rigdoc, shape_rig
 from ._solo_shape_rig import two_bone
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.core.draw import blending_draw, rgba
 
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -201,11 +201,6 @@ ENERGY = "#b8f03c"
 ENERGY_DARK = "#6f9a1c"
 TRIM = "#6c4bb0"
 TRIM_LIGHT = "#9474d6"
-
-
-def _rgba(color: str, alpha: int = 255) -> RGBA:
-    r, g, b = ImageColor.getrgb(color)
-    return (r, g, b, alpha)
 
 
 def _s(v: float) -> int:
@@ -432,7 +427,7 @@ class _Body:
         (the polyline's own paint order)."""
         segments = list(zip(points, points[1:]))
         for k, (a, b) in enumerate(segments):
-            self.stroke(a, b, outer, _rgba(OUTLINE), f"{name}_outline{k}")
+            self.stroke(a, b, outer, rgba(OUTLINE), f"{name}_outline{k}")
         for k, (a, b) in enumerate(segments):
             self.stroke(a, b, inner, color, f"{name}_fill{k}")
 
@@ -456,7 +451,7 @@ def _paint_tail(d: ImageDraw.ImageDraw, cx: float, cy: float, flatten: float) ->
         (cx - 18.0 * flatten, cy + 17.0),
         (cx - 31.0 * flatten, cy + 8.0),
     ]
-    d.polygon([_pt(*q) for q in pts], fill=_rgba(TAIL_DARK), outline=_rgba(OUTLINE))
+    d.polygon([_pt(*q) for q in pts], fill=rgba(TAIL_DARK), outline=rgba(OUTLINE))
     inner = [
         (cx - 25.0 * flatten, cy - 7.0),
         (cx - 15.0 * flatten, cy - 13.0),
@@ -466,23 +461,23 @@ def _paint_tail(d: ImageDraw.ImageDraw, cx: float, cy: float, flatten: float) ->
         (cx - 16.0 * flatten, cy + 12.0),
         (cx - 26.0 * flatten, cy + 6.0),
     ]
-    d.polygon([_pt(*q) for q in inner], fill=_rgba(TAIL_MID))
+    d.polygon([_pt(*q) for q in inner], fill=rgba(TAIL_MID))
     # Riveted panels, a cell lit in some of them.
     for off in (-16, -7, 2):
         d.line(
             [_pt(cx - 25.0 * flatten, cy + off), _pt(cx + 6.0, cy + off + 8.0)],
-            fill=_rgba(OUTLINE_SOFT),
+            fill=rgba(OUTLINE_SOFT),
             width=_s(0.9),
         )
     for off in (-18, -7, 4):
         d.line(
             [_pt(cx + off, cy - 12.0), _pt(cx + off - 8.0, cy + 11.0)],
-            fill=_rgba(OUTLINE_SOFT),
+            fill=rgba(OUTLINE_SOFT),
             width=_s(0.9),
         )
     for px, py in ((-20.0, -6.0), (-9.0, 2.0), (-1.0, -6.0), (-15.0, 8.0)):
         x, y = cx + px * flatten, cy + py
-        d.rectangle(_box(x - 2.2, y - 2.2, x + 2.2, y + 2.2), fill=_rgba(ENERGY), outline=_rgba(ENERGY_DARK), width=_s(0.5))
+        d.rectangle(_box(x - 2.2, y - 2.2, x + 2.2, y + 2.2), fill=rgba(ENERGY), outline=rgba(ENERGY_DARK), width=_s(0.5))
 
 
 #: Limb bones (frame pixels): a limb is two bones of this length bent toward
@@ -494,7 +489,7 @@ BONE_STEP = 3.0
 
 def _draw_leg(body: _Body, hip: Point, foot: Point, far: bool) -> None:
     fx, fy = foot
-    color = _rgba(FUR_DARK if far else FUR_MID)
+    color = rgba(FUR_DARK if far else FUR_MID)
     side = "far" if far else "near"
     ankle = (fx, fy - 4.0)
     knee, _bone = two_bone(hip, ankle, LEG_BONE, (1.0 if far else -1.0, 0.0), BONE_STEP)
@@ -504,16 +499,16 @@ def _draw_leg(body: _Body, hip: Point, foot: Point, far: bool) -> None:
 
 
 def _paint_foot(d: ImageDraw.ImageDraw, fx: float, fy: float, far: bool) -> None:
-    color = _rgba(FUR_DARK if far else FUR_MID)
-    d.ellipse(_box(fx - 8.5, fy - 6.0, fx + 9.0, fy + 2.0), fill=color, outline=_rgba(OUTLINE), width=_s(1.3))
-    d.chord(_box(fx - 8.5, fy - 6.0, fx + 9.0, fy + 2.0), 20, 160, fill=_rgba(TRIM_LIGHT if not far else TRIM), outline=_rgba(OUTLINE), width=_s(1.0))
+    color = rgba(FUR_DARK if far else FUR_MID)
+    d.ellipse(_box(fx - 8.5, fy - 6.0, fx + 9.0, fy + 2.0), fill=color, outline=rgba(OUTLINE), width=_s(1.3))
+    d.chord(_box(fx - 8.5, fy - 6.0, fx + 9.0, fy + 2.0), 20, 160, fill=rgba(TRIM_LIGHT if not far else TRIM), outline=rgba(OUTLINE), width=_s(1.0))
     # Broad webbed toes.
     for dx in (-4.5, 0.0, 4.5):
-        d.line([_pt(fx + dx - 1.8, fy - 2.0), _pt(fx + dx + 2.5, fy)], fill=_rgba(FUR_LIGHT), width=_s(0.8))
+        d.line([_pt(fx + dx - 1.8, fy - 2.0), _pt(fx + dx + 2.5, fy)], fill=rgba(FUR_LIGHT), width=_s(0.8))
 
 
 def _draw_arm(body: _Body, shoulder: Point, hand: Point, far: bool) -> None:
-    color = _rgba(FUR_DARK if far else FUR_MID)
+    color = rgba(FUR_DARK if far else FUR_MID)
     side = "far" if far else "near"
     elbow, _bone = two_bone(shoulder, hand, ARM_BONE, (-1.0 if far else 1.0, 0.0), BONE_STEP)
     body.limb([shoulder, elbow, hand], 11.0, 7.0, color, f"{side}_arm")
@@ -522,37 +517,37 @@ def _draw_arm(body: _Body, shoulder: Point, hand: Point, far: bool) -> None:
 
 
 def _paint_hand(d: ImageDraw.ImageDraw, hx: float, hy: float, far: bool) -> None:
-    color = _rgba(FUR_DARK if far else FUR_MID)
-    d.ellipse(_box(hx - 5.0, hy - 4.0, hx + 5.5, hy + 5.0), fill=color, outline=_rgba(OUTLINE), width=_s(1.0))
-    d.line([_pt(hx - 2.5, hy + 1.0), _pt(hx + 4.0, hy + 2.0)], fill=_rgba(FUR_LIGHT), width=_s(0.8))
-    d.arc(_box(hx - 5.0, hy - 4.0, hx + 5.5, hy + 5.0), 200, 290, fill=_rgba(TRIM_LIGHT if not far else TRIM), width=_s(1.8))
+    color = rgba(FUR_DARK if far else FUR_MID)
+    d.ellipse(_box(hx - 5.0, hy - 4.0, hx + 5.5, hy + 5.0), fill=color, outline=rgba(OUTLINE), width=_s(1.0))
+    d.line([_pt(hx - 2.5, hy + 1.0), _pt(hx + 4.0, hy + 2.0)], fill=rgba(FUR_LIGHT), width=_s(0.8))
+    d.arc(_box(hx - 5.0, hy - 4.0, hx + 5.5, hy + 5.0), 200, 290, fill=rgba(TRIM_LIGHT if not far else TRIM), width=_s(1.8))
 
 
 def _paint_torso(draw: ImageDraw.ImageDraw) -> None:
     """Torso, belly, work vest and tool belt with the body at rest."""
     # Stocky pear-shaped torso.
     torso = [(56.0, 74.0), (70.0, 66.0), (91.0, 68.0), (104.0, 80.0), (108.0, 104.0), (101.0, 120.0), (84.0, 126.0), (65.0, 124.0), (53.0, 109.0), (50.0, 90.0)]
-    draw.polygon([_pt(*q) for q in torso], fill=_rgba(FUR_DARK), outline=_rgba(OUTLINE))
+    draw.polygon([_pt(*q) for q in torso], fill=rgba(FUR_DARK), outline=rgba(OUTLINE))
     belly = [(62.0, 82.0), (74.0, 73.0), (91.0, 76.0), (99.0, 91.0), (96.0, 111.0), (84.0, 120.0), (68.0, 116.0), (59.0, 103.0)]
-    draw.polygon([_pt(*q) for q in belly], fill=_rgba(FUR_MID))
+    draw.polygon([_pt(*q) for q in belly], fill=rgba(FUR_MID))
 
     # Work vest follows the torso rather than floating as a rectangle.
     vest = [(55.5, 79.0), (68.0, 70.5), (79.0, 76.0), (90.5, 70.5), (103.0, 81.0), (104.0, 106.0), (92.0, 114.0), (81.0, 109.0), (69.0, 115.0), (55.0, 105.0)]
-    draw.polygon([_pt(*q) for q in vest], fill=_rgba(VEST_DARK), outline=_rgba(OUTLINE))
-    draw.polygon([_pt(61.0, 80.0), _pt(72.0, 74.0), _pt(77.0, 108.0), _pt(64.0, 112.0)], fill=_rgba(VEST_MID))
-    draw.polygon([_pt(87.0, 74.0), _pt(99.0, 81.0), _pt(98.0, 108.0), _pt(83.0, 108.0)], fill=_rgba(VEST_MID))
-    draw.line([_pt(80.0, 76.0), _pt(80.0, 112.0)], fill=_rgba(VEST_LIGHT), width=_s(1.1))
+    draw.polygon([_pt(*q) for q in vest], fill=rgba(VEST_DARK), outline=rgba(OUTLINE))
+    draw.polygon([_pt(61.0, 80.0), _pt(72.0, 74.0), _pt(77.0, 108.0), _pt(64.0, 112.0)], fill=rgba(VEST_MID))
+    draw.polygon([_pt(87.0, 74.0), _pt(99.0, 81.0), _pt(98.0, 108.0), _pt(83.0, 108.0)], fill=rgba(VEST_MID))
+    draw.line([_pt(80.0, 76.0), _pt(80.0, 112.0)], fill=rgba(VEST_LIGHT), width=_s(1.1))
     # The computation grid on the breast: three by three lit cells.
-    draw.rounded_rectangle(_box(84.5, 86.0, 98.5, 100.0), radius=_s(1.5), fill=_rgba(VEST_DARK), outline=_rgba(OUTLINE), width=_s(0.8))
+    draw.rounded_rectangle(_box(84.5, 86.0, 98.5, 100.0), radius=_s(1.5), fill=rgba(VEST_DARK), outline=rgba(OUTLINE), width=_s(0.8))
     for r in range(3):
         for c in range(3):
             x, y = 86.0 + c * 4.3, 87.5 + r * 4.3
-            draw.rectangle(_box(x, y, x + 2.9, y + 2.9), fill=_rgba(ENERGY))
+            draw.rectangle(_box(x, y, x + 2.9, y + 2.9), fill=rgba(ENERGY))
     # Tool belt and small integrated tools; no held prop.
-    draw.rounded_rectangle(_box(57.0, 105.0, 103.0, 114.0), radius=_s(3.0), fill=_rgba(BELT), outline=_rgba(OUTLINE), width=_s(1.0))
-    draw.rectangle(_box(67.0, 106.5, 77.0, 115.0), fill=_rgba(TRIM), outline=_rgba(OUTLINE), width=_s(0.8))
-    draw.rectangle(_box(70.0, 109.0, 74.0, 112.5), fill=_rgba(ENERGY))
-    draw.line([_pt(93.0, 105.0), _pt(93.0, 114.0)], fill=_rgba(METAL), width=_s(2.2))
+    draw.rounded_rectangle(_box(57.0, 105.0, 103.0, 114.0), radius=_s(3.0), fill=rgba(BELT), outline=rgba(OUTLINE), width=_s(1.0))
+    draw.rectangle(_box(67.0, 106.5, 77.0, 115.0), fill=rgba(TRIM), outline=rgba(OUTLINE), width=_s(0.8))
+    draw.rectangle(_box(70.0, 109.0, 74.0, 112.5), fill=rgba(ENERGY))
+    draw.line([_pt(93.0, 105.0), _pt(93.0, 114.0)], fill=rgba(METAL), width=_s(2.2))
 
 
 #: The head and hat pieces are painted with the head centre here.
@@ -562,20 +557,20 @@ HEAD_AT = (85.0, 52.0)
 def _paint_head(hd: ImageDraw.ImageDraw) -> None:
     """The head without its expression: skull, ears, muzzle and nose."""
     hx, hy = HEAD_AT
-    hd.ellipse(_box(hx - 28.0, hy - 23.0, hx + 24.0, hy + 24.0), fill=_rgba(FUR_DARK), outline=_rgba(OUTLINE), width=_s(1.5))
-    hd.ellipse(_box(hx - 23.0, hy - 18.0, hx + 19.0, hy + 18.0), fill=_rgba(FUR_MID))
+    hd.ellipse(_box(hx - 28.0, hy - 23.0, hx + 24.0, hy + 24.0), fill=rgba(FUR_DARK), outline=rgba(OUTLINE), width=_s(1.5))
+    hd.ellipse(_box(hx - 23.0, hy - 18.0, hx + 19.0, hy + 18.0), fill=rgba(FUR_MID))
     # Ears remain attached to head silhouette.
-    hd.ellipse(_box(hx - 22.0, hy - 23.0, hx - 9.0, hy - 9.0), fill=_rgba(FUR_DARK), outline=_rgba(OUTLINE), width=_s(1.0))
-    hd.ellipse(_box(hx - 19.0, hy - 20.0, hx - 12.0, hy - 12.0), fill=_rgba(FUR_LIGHT))
-    hd.ellipse(_box(hx + 4.0, hy - 24.0, hx + 17.0, hy - 11.0), fill=_rgba(FUR_DARK), outline=_rgba(OUTLINE), width=_s(1.0))
-    hd.ellipse(_box(hx + 7.0, hy - 21.0, hx + 14.0, hy - 14.0), fill=_rgba(FUR_LIGHT))
+    hd.ellipse(_box(hx - 22.0, hy - 23.0, hx - 9.0, hy - 9.0), fill=rgba(FUR_DARK), outline=rgba(OUTLINE), width=_s(1.0))
+    hd.ellipse(_box(hx - 19.0, hy - 20.0, hx - 12.0, hy - 12.0), fill=rgba(FUR_LIGHT))
+    hd.ellipse(_box(hx + 4.0, hy - 24.0, hx + 17.0, hy - 11.0), fill=rgba(FUR_DARK), outline=rgba(OUTLINE), width=_s(1.0))
+    hd.ellipse(_box(hx + 7.0, hy - 21.0, hx + 14.0, hy - 14.0), fill=rgba(FUR_LIGHT))
     # Broad muzzle and nose.
-    hd.ellipse(_box(hx - 18.0, hy + 5.0, hx + 17.0, hy + 24.0), fill=_rgba(MUZZLE), outline=_rgba(OUTLINE), width=_s(1.0))
-    hd.ellipse(_box(hx - 13.0, hy + 8.0, hx + 12.0, hy + 20.0), fill=_rgba(MUZZLE_LIGHT))
-    hd.ellipse(_box(hx - 5.0, hy + 2.0, hx + 7.0, hy + 11.0), fill=_rgba(NOSE), outline=_rgba(OUTLINE), width=_s(0.7))
+    hd.ellipse(_box(hx - 18.0, hy + 5.0, hx + 17.0, hy + 24.0), fill=rgba(MUZZLE), outline=rgba(OUTLINE), width=_s(1.0))
+    hd.ellipse(_box(hx - 13.0, hy + 8.0, hx + 12.0, hy + 20.0), fill=rgba(MUZZLE_LIGHT))
+    hd.ellipse(_box(hx - 5.0, hy + 2.0, hx + 7.0, hy + 11.0), fill=rgba(NOSE), outline=rgba(OUTLINE), width=_s(0.7))
     # The bolt in the cheek, lit.
-    hd.ellipse(_box(hx - 26.0, hy + 0.0, hx - 18.0, hy + 8.0), fill=_rgba(TRIM), outline=_rgba(OUTLINE), width=_s(0.8))
-    hd.ellipse(_box(hx - 24.0, hy + 2.0, hx - 20.0, hy + 6.0), fill=_rgba(ENERGY))
+    hd.ellipse(_box(hx - 26.0, hy + 0.0, hx - 18.0, hy + 8.0), fill=rgba(TRIM), outline=rgba(OUTLINE), width=_s(0.8))
+    hd.ellipse(_box(hx - 24.0, hy + 2.0, hx - 20.0, hy + 6.0), fill=rgba(ENERGY))
 
 
 #: Eye centres (x offsets from the head centre, and the row below it).
@@ -590,10 +585,10 @@ def _paint_eyes(hd: ImageDraw.ImageDraw, blink: bool) -> None:
     for dx, far in EYES:
         ex = hx + dx
         if blink:
-            hd.line([_pt(ex - 3.0, eye_y), _pt(ex + 3.0, eye_y + 0.5)], fill=_rgba(OUTLINE), width=_s(1.2))
+            hd.line([_pt(ex - 3.0, eye_y), _pt(ex + 3.0, eye_y + 0.5)], fill=rgba(OUTLINE), width=_s(1.2))
         else:
-            hd.ellipse(_box(ex - 4.0, eye_y - 4.0, ex + 4.0, eye_y + 4.2), fill=_rgba(EYE_WHITE), outline=_rgba(OUTLINE), width=_s(0.8))
-            hd.ellipse(_box(ex + (0.4 if far else 0.9) - 1.7, eye_y - 1.8, ex + (0.4 if far else 0.9) + 1.7, eye_y + 1.8), fill=_rgba(EYE))
+            hd.ellipse(_box(ex - 4.0, eye_y - 4.0, ex + 4.0, eye_y + 4.2), fill=rgba(EYE_WHITE), outline=rgba(OUTLINE), width=_s(0.8))
+            hd.ellipse(_box(ex + (0.4 if far else 0.9) - 1.7, eye_y - 1.8, ex + (0.4 if far else 0.9) + 1.7, eye_y + 1.8), fill=rgba(EYE))
 
 
 #: A brow is a stroke this long (frame pixels), turned about its middle,
@@ -605,7 +600,7 @@ MOUTH_DY = 17.0
 
 def _paint_brow(hd: ImageDraw.ImageDraw) -> None:
     hx, hy = HEAD_AT
-    hd.line([_pt(hx - BROW_LEN / 2, hy), _pt(hx + BROW_LEN / 2, hy)], fill=_rgba(OUTLINE), width=_s(1.2))
+    hd.line([_pt(hx - BROW_LEN / 2, hy), _pt(hx + BROW_LEN / 2, hy)], fill=rgba(OUTLINE), width=_s(1.2))
 
 
 def _paint_mouth(hd: ImageDraw.ImageDraw, open_: bool) -> None:
@@ -613,24 +608,24 @@ def _paint_mouth(hd: ImageDraw.ImageDraw, open_: bool) -> None:
     hx, hy = HEAD_AT
     mouth_y = hy + MOUTH_DY
     if open_:
-        hd.ellipse(_box(hx - 7.0, mouth_y - 1.0, hx + 8.0, mouth_y + 6.0), fill=_rgba(OUTLINE))
+        hd.ellipse(_box(hx - 7.0, mouth_y - 1.0, hx + 8.0, mouth_y + 6.0), fill=rgba(OUTLINE))
     else:
-        hd.line([_pt(hx, mouth_y - 1.0), _pt(hx, mouth_y + 4.0)], fill=_rgba(OUTLINE), width=_s(0.9))
-    hd.rounded_rectangle(_box(hx - 7.0, mouth_y + 2.0, hx - 0.5, mouth_y + 13.0), radius=_s(1.0), fill=_rgba(TOOTH), outline=_rgba(OUTLINE), width=_s(0.8))
-    hd.rounded_rectangle(_box(hx + 0.5, mouth_y + 2.0, hx + 7.0, mouth_y + 13.0), radius=_s(1.0), fill=_rgba(TOOTH), outline=_rgba(OUTLINE), width=_s(0.8))
-    hd.line([_pt(hx, mouth_y + 3.0), _pt(hx, mouth_y + 12.0)], fill=_rgba(MUZZLE), width=_s(0.7))
+        hd.line([_pt(hx, mouth_y - 1.0), _pt(hx, mouth_y + 4.0)], fill=rgba(OUTLINE), width=_s(0.9))
+    hd.rounded_rectangle(_box(hx - 7.0, mouth_y + 2.0, hx - 0.5, mouth_y + 13.0), radius=_s(1.0), fill=rgba(TOOTH), outline=rgba(OUTLINE), width=_s(0.8))
+    hd.rounded_rectangle(_box(hx + 0.5, mouth_y + 2.0, hx + 7.0, mouth_y + 13.0), radius=_s(1.0), fill=rgba(TOOTH), outline=rgba(OUTLINE), width=_s(0.8))
+    hd.line([_pt(hx, mouth_y + 3.0), _pt(hx, mouth_y + 12.0)], fill=rgba(MUZZLE), width=_s(0.7))
 
 
 def _paint_hat(hdraw: ImageDraw.ImageDraw) -> None:
     """Dented hard hat; its brim overlaps the forehead so it feels worn, not floating."""
     hx, hy = HEAD_AT
-    hdraw.rounded_rectangle(_box(hx - 25.0, hy - 31.0, hx + 22.0, hy - 20.0), radius=_s(4.0), fill=_rgba(HAT_DARK), outline=_rgba(OUTLINE), width=_s(1.2))
-    hdraw.pieslice(_box(hx - 21.0, hy - 46.0, hx + 18.0, hy - 16.0), 180, 360, fill=_rgba(HAT), outline=_rgba(OUTLINE), width=_s(1.2))
-    hdraw.polygon([_pt(hx - 2.0, hy - 44.0), _pt(hx + 4.0, hy - 42.0), _pt(hx + 1.0, hy - 25.0), _pt(hx - 5.0, hy - 25.0)], fill=_rgba(HAT_LIGHT))
-    hdraw.line([_pt(hx - 18.0, hy - 27.0), _pt(hx + 18.0, hy - 27.0)], fill=_rgba(HAT_LIGHT), width=_s(1.2))
+    hdraw.rounded_rectangle(_box(hx - 25.0, hy - 31.0, hx + 22.0, hy - 20.0), radius=_s(4.0), fill=rgba(HAT_DARK), outline=rgba(OUTLINE), width=_s(1.2))
+    hdraw.pieslice(_box(hx - 21.0, hy - 46.0, hx + 18.0, hy - 16.0), 180, 360, fill=rgba(HAT), outline=rgba(OUTLINE), width=_s(1.2))
+    hdraw.polygon([_pt(hx - 2.0, hy - 44.0), _pt(hx + 4.0, hy - 42.0), _pt(hx + 1.0, hy - 25.0), _pt(hx - 5.0, hy - 25.0)], fill=rgba(HAT_LIGHT))
+    hdraw.line([_pt(hx - 18.0, hy - 27.0), _pt(hx + 18.0, hy - 27.0)], fill=rgba(HAT_LIGHT), width=_s(1.2))
     # The status beacon on the crown, and a lit cell on the front.
-    hdraw.rounded_rectangle(_box(hx - 5.5, hy - 51.0, hx + 2.5, hy - 44.0), radius=_s(1.5), fill=_rgba(ENERGY), outline=_rgba(OUTLINE), width=_s(1.0))
-    hdraw.rectangle(_box(hx + 7.0, hy - 38.0, hx + 12.0, hy - 33.0), fill=_rgba(ENERGY), outline=_rgba(ENERGY_DARK), width=_s(0.6))
+    hdraw.rounded_rectangle(_box(hx - 5.5, hy - 51.0, hx + 2.5, hy - 44.0), radius=_s(1.5), fill=rgba(ENERGY), outline=rgba(OUTLINE), width=_s(1.0))
+    hdraw.rectangle(_box(hx + 7.0, hy - 38.0, hx + 12.0, hy - 33.0), fill=rgba(ENERGY), outline=rgba(ENERGY_DARK), width=_s(0.6))
 
 
 def _draw_body(img: Image.Image, p: Pose) -> None:

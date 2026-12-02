@@ -11,18 +11,10 @@ from __future__ import annotations
 
 from typing import Tuple
 
+from ambition_sprite2d_renderer.core.draw import rgba
+
 
 Color = Tuple[int, int, int, int]
-
-
-def rgba(value: str, alpha: int = 255) -> Color:
-    # Re-defined here to keep this module standalone — toon_side.py
-    # has the canonical definition but we mirror it so importing
-    # this module doesn't require a circular dep on toon_side.
-    from PIL import ImageColor
-
-    r, g, b = ImageColor.getrgb(value)
-    return (r, g, b, alpha)
 
 
 PALETTES = {
