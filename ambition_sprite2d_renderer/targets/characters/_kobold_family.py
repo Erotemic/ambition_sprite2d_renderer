@@ -11,10 +11,10 @@ import math
 from pathlib import Path
 
 from ...authoring.part_scene import PartScene, reflect
-from ...authoring.rig import add, sub, rotate_point as rot, frame_phase, smooth_track
+from ...authoring.rig import add, direction_degrees, frame_phase, rotate_point as rot, smooth_track
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import sample_step
-from ...core.curves import catmull_rom_path, bezier
+from ...core.curves import bezier
 from ...core.measure import body_metrics_for_box
 from ._rat_parts import limb_segment
 
@@ -96,16 +96,11 @@ ROLE_DESCRIPTIONS = {
 
 
 def shape(c, points, color, edge=None, width=1.6):
-    c.poly(catmull_rom_path(points, steps=8), color, edge, width)
+    c.spline_polygon(points, color, edge, width, steps=8)
 
 
 def line(c, points, color, width=1.1):
-    c.line(catmull_rom_path(points, closed=False, steps=8), color, width)
-
-
-def angle(a, b):
-    x, y = sub(b, a)
-    return math.degrees(math.atan2(y, x))
+    c.spline_line(points, color, width, steps=8)
 
 
 class KoboldArt:
@@ -163,7 +158,7 @@ class KoboldArt:
         for j in reversed(range(len(lengths))):
             L=lengths[j];r0,r1=TAIL_RADII[j:j+2]
             parent='torso' if j==0 else f'tail_{j-1}'
-            with c.part(f'tail_{j}',at=pts[j],degrees=angle(pts[j],pts[j+1]),parent=parent,key=('tail',j,view)):
+            with c.part(f'tail_{j}',at=pts[j],degrees=direction_degrees(pts[j],pts[j+1]),parent=parent,key=('tail',j,view)):
                 # In the left-pointing tail's frame, positive y is dorsal.
                 e=min(3.,r0*.7); f=min(3.,r1*.7)
                 top=[(-e,r0*.6),(0,r0),(L*.5,(r0+r1)*.5),(L,r1),(L+f,r1*.65)]
@@ -352,7 +347,8 @@ class KoboldArt:
             d2=d1+side*((-24+22*math.sin(w+.65)) if flying else 72.)
             elbow=add(shoulder,rot((19.,0),d1));wrist=add(elbow,rot((21.,0),d2))
             # A triangular inner web follows the shoulder, elbow and wrist.
-            span=math.dist(shoulder,wrist); chord=angle(shoulder,wrist)
+            span = math.dist(shoulder, wrist)
+            chord = direction_degrees(shoulder, wrist)
             # Bone endpoints are exact; the inner membrane is bucketed in shape only.
             k=round((d2-d1)/5)*5
             L=math.hypot(19+21*math.cos(math.radians(k)),21*math.sin(math.radians(k)))
@@ -493,13 +489,13 @@ class KoboldArt:
         limb_segment(c,name+'_upper',shoulder,elbow,6.5,5.,col,lit,p.ink,parent='torso')
         limb_segment(c,name+'_lower',elbow,wrist,5.,4.,col,lit,p.ink,parent=name+'_upper')
         if p.armed:
-            with c.part(name+'_guard',at=shoulder,degrees=angle(shoulder,elbow)-90,parent=name+'_upper',key=('guard',near,view)):
+            with c.part(name+'_guard',at=shoulder,degrees=direction_degrees(shoulder,elbow)-90,parent=name+'_upper',key=('guard',near,view)):
                 shape(c,[(-8,-5),(-6,-11),(1,-13),(8,-8),(9,2),(4,7),(-7,4)],'#8b5b42' if near or view=='front' else '#644534',p.ink,1.4)
                 line(c,[(-5,-7),(1,-10),(6,-6)],'#d0a477',1.2)
                 for x in (-4,3):c.disk((x,3),1.3,'#cdb187',p.ink,.6)
         if armed:
             self.held_tool(c,wrist,hand_d,name+'_hand')
-        with c.part(name+'_hand',at=wrist,degrees=hand_d if armed else angle(elbow,wrist)-90,
+        with c.part(name+'_hand',at=wrist,degrees=hand_d if armed else direction_degrees(elbow,wrist)-90,
                     parent=name+'_lower',key=('hand',near,armed,view)):
             if armed:
                 shape(c,[(-5,-5),(4,-6),(7,-2),(6,4),(1,7),(-5,5),(-7,0)],col,p.ink,1.25)

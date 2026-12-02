@@ -13,9 +13,8 @@ from PIL import Image
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.part_scene import PartScene
-from ...authoring.rig import add, sub, rotate_point as rot, frame_phase, smoothstep
+from ...authoring.rig import add, frame_phase, lerp, rotate_point as rot, smoothstep, sub
 from ...authoring.sheet_build import build_sheet
-from ...core.curves import catmull_rom_path
 from ...core.measure import body_metrics_for_box
 from . import _art_cast_kit as K
 
@@ -61,15 +60,11 @@ EAGLE = BirdSpec('eagle', (464, 408), (232., 204.), 66., 75., 43., 7, 52.,
 
 
 def shape(c, pts, fill, edge=None, w=1.5):
-    c.poly(catmull_rom_path(pts, steps=7), fill, edge, w)
+    c.spline_polygon(pts, fill, edge, w, steps=7)
 
 
 def line(c, pts, fill, w=1.1):
-    c.line(catmull_rom_path(pts, closed=False, steps=6), fill, w)
-
-
-def mix(a, b, t):
-    return a+(b-a)*t
+    c.spline_line(pts, fill, w, steps=6)
 
 
 def feather(c, a, b, width, fill, ink=None, shaft=None, pointed=False):
@@ -308,7 +303,8 @@ class FlightBird:
         shaded=not near and view!='front'; color=s.dark if shaded else s.feet
         if view=='side':
             hip=self.point(p,((.20 if near else -.18)*bx,by*.61))
-            a=p.pitch+mix(75,-35,p.foot); b=p.pitch+mix(-104,-61,p.foot)
+            a = p.pitch + lerp(75, -35, p.foot)
+            b = p.pitch + lerp(-104, -61, p.foot)
         else:
             hip=self.point(p,((-1 if near else 1)*bx*.35,by*.65)); a,b=(-14,10) if near else (14,-10)
         # Different leg proportions and foot types. Parrots have two toes

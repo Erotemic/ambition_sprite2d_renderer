@@ -134,6 +134,10 @@ of the idle pose's visible pixels. Measure the side view and keep the
 result for that target. The measurement paints the idle pose on a raster
 input canvas, so the turnaround can still publish from its draw records.
 
+Use `PartScene.spline_polygon` and `PartScene.spline_line` for closed
+outlines and open strokes. Give the number of samples per segment with
+`steps`. The scene samples the curve only when it paints the part raster.
+
 Use `handgen.HandGeometry` when the hand and an attachment need the
 same joints. Pass the geometry to `handgen.paint_hand`. Read its grip
 in hand space, or read the projected joints from the drawing. Use

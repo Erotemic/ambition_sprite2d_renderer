@@ -16,7 +16,7 @@ from pathlib import Path
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.part_scene import PartScene, reflect
-from ...authoring.rig import add, frame_phase, rotate_point as rot
+from ...authoring.rig import add, frame_phase, lerp_point, rotate_point as rot
 from ...authoring.sheet_build import build_sheet
 from ...authoring.surface_gait import Gait
 from ...core.curves import bezier, catmull_rom_path
@@ -84,15 +84,11 @@ MOON = Species('asian_black_bear', Coat('#383639','#5d5858','#201f23','#252427',
 
 
 def shape(c, pts, color, edge=None, width=1.6):
-    c.poly(catmull_rom_path(pts,steps=8),color,edge,width)
+    c.spline_polygon(pts, color, edge, width, steps=8)
 
 
 def line(c, pts, color, width=1.1):
-    c.line(catmull_rom_path(pts,closed=False,steps=6),color,width)
-
-
-def mix(a,b,t):
-    return (a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t)
+    c.spline_line(pts, color, width, steps=6)
 
 
 @dataclass(frozen=True)
@@ -241,7 +237,7 @@ class UrsidArt:
         elif fore and p.rear>0:
             # Before the landing, blend into the ground support pose.
             raised=add(root,(32,28))
-            target=mix(target,raised,min(1.,p.rear*2))
+            target = lerp_point(target, raised, min(1., p.rear * 2))
         distal=(0.,6.) if view=='front' else (4.,6.)
         bend=-1 if fore else 1
         if view=='front':bend=-1 if x<0 else 1

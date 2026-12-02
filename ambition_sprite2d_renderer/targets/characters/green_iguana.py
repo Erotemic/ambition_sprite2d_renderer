@@ -73,11 +73,11 @@ TAIL_DOWN = (265,293,319,337,349,358,365,372,379,387,398,410)
 
 
 def shape(c, pts, fill, edge=None, w=1.7):
-    c.poly(catmull_rom_path(pts, steps=7), fill, edge, w)
+    c.spline_polygon(pts, fill, edge, w, steps=7)
 
 
 def line(c, pts, color, w=1.2):
-    c.line(catmull_rom_path(pts, closed=False, steps=6), color, w)
+    c.spline_line(pts, color, w, steps=6)
 
 
 def tail_key(t):
@@ -210,8 +210,8 @@ def draw_tail(c,p,view,foreground=False):
 
 
 def spine(c,x,y,h,w,lean=-.45):
-    c.poly(catmull_rom_path([(x-w,y+2),(x+lean*h*.65-w*.45,y-h*.5),
-                             (x+lean*h,y-h),(x+w*.38,y-h*.43),(x+w,y+2)],steps=5),SPINE,INK,1.2)
+    c.spline_polygon([(x-w,y+2),(x+lean*h*.65-w*.45,y-h*.5),
+                      (x+lean*h,y-h),(x+w*.38,y-h*.43),(x+w,y+2)], SPINE, INK, 1.2, steps=5)
     line(c,[(x-w*.55,y),(x+lean*h*.67,y-h*.57),(x+lean*h,y-h+2)],SPINE_LIGHT,1.)
 
 

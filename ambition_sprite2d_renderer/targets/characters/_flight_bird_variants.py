@@ -13,7 +13,7 @@ import math
 from ...authoring.rig import add, rotate_point as rot, frame_phase, smoothstep
 from ._flight_bird_family import (
     FlightBird, Pose, PARROT as BASE_PARROT, CONDOR as BASE_CONDOR,
-    FRIGATE as BASE_FRIGATE, LOOPS, feather, line, shape, mix,
+    FRIGATE as BASE_FRIGATE, LOOPS, feather, line, shape,
 )
 
 PARROT = replace(BASE_PARROT, arm=29., hand=39., chord=25., primary_count=7,
