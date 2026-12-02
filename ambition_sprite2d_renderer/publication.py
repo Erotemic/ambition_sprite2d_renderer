@@ -442,8 +442,19 @@ def _history_hints(store, keys):
         except OSError:
             return None
 
-    with ThreadPoolExecutor(max_workers=8) as workers:
-        keys = iter(keys)
+    readers = 8
+    keys = iter(keys)
+    sample = list(islice(keys, readers))
+    started = time.monotonic()
+    hints = list(map(read, sample))
+    # Fast tail reads cost less than task submission.
+    parallel = len(sample) == readers and time.monotonic() - started >= 0.001
+    yield from zip(sample, hints)
+    if not parallel:
+        yield from ((key, read(key)) for key in keys)
+        return
+
+    with ThreadPoolExecutor(max_workers=readers) as workers:
         while batch := list(islice(keys, 64)):
             yield from zip(batch, workers.map(read, batch))
 
