@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from ..core.curves import bezier
 from .family import family_of
-from .geometry import Loft, Point, Vec3, View, cross3, interp_knots, lerp, norm3, ring_runs, smoothstep, sub3
+from .geometry import Loft, Point, Vec3, View, cross3, lerp, norm3, ring_runs, smoothstep, sub3
 
 if TYPE_CHECKING:
     from .body import Figure
@@ -54,6 +54,11 @@ class LimbProfile:
     ease0: float = 0.0
     ease1: float = 0.0
     calf_radius: float = 0.0
+    thigh_depth: float = 0.0
+    #: Additional fullness in the thigh or shin of a loose trouser leg.
+    trouser_fullness: float = 0.0
+    #: A gathered trouser hem reaches its narrow allowance before the ankle.
+    gather_at: float = 0.0
     axilla_end: float = .38
     #: Construction of a garment on this profile (empty for bare skin).
     cloth: str = ""
@@ -64,7 +69,10 @@ class LimbProfile:
         return replace(self, ease0=self.ease0+start, ease1=self.ease1+end)
 
     def _calf_bump(self, t: float) -> float:
-        return interp_knots(t, ((0.,0.),(.30,1.),(1.,0.))) * self.strength
+        # A rounded calf belly instead of a kink at the maximum width.
+        # The two smooth segments share a horizontal tangent at the peak.
+        return (smoothstep(0.,.30,t) if t <= .30 else
+                1.-smoothstep(.30,1.,t)) * self.strength
 
     def medial_web(self, t: float) -> float:
         """Half of the additional medial reach of the proximal deltoid.
@@ -83,10 +91,46 @@ class LimbProfile:
         """Lateral and sagittal half-widths at a bone fraction."""
         t = max(0., min(1., t))
         ease = lerp(self.ease0,self.ease1,t)
+        if self.gather_at:
+            ease = lerp(self.ease0,self.ease1,smoothstep(max(0.,self.gather_at-.32),self.gather_at,t))
         if self.kind == "calf":
             bump = self._calf_bump(t)
-            r = lerp(self.r0,self.r1,t) + max(0.,self.calf_radius-lerp(self.r0,self.r1,.30))*bump
-            return r+ease, r*(1.+.10*bump)+ease
+            taper = lerp(t, smoothstep(0.,1.,t), .60)
+            base = lerp(self.r0,self.r1,taper)
+            peak_base = lerp(self.r0,self.r1,lerp(.30,smoothstep(0.,1.,.30),.60))
+            r = base + max(0.,self.calf_radius-peak_base)*bump
+            bare_r = r
+            if self.cloth == "trousers":
+                # Fabric hangs more nearly straight below the knee and
+                # does not grip the calf like a second skin.
+                r = lerp(r, base, .36)
+            fullness = math.sin(math.pi*t)**2
+            if self.gather_at:
+                fullness *= 1.-smoothstep(self.gather_at-.18,self.gather_at,t)
+            extra = self.trouser_fullness*fullness
+            d = r*(1.+.10*bump)
+            if self.cloth:
+                # The cloth can bridge the calf, but must not expose the
+                # skin. Preserve the common cross-section center.
+                r = max(r,bare_r-ease*.65)
+                d = max(d,bare_r*(1.+.10*bump)-ease*.65)
+            return r+ease+extra, d+ease+extra
+        if self.kind == "thigh":
+            # A full proximal quadriceps, tapering smoothly into the knee.
+            shape = math.sin(math.pi*t)**2 * (1.3-t)
+            taper = lerp(t,smoothstep(0.,1.,t),.72)
+            # Woven cloth smooths the underlying thigh's local bulge.
+            base_r, base_d = lerp(self.r0,self.r1,taper), lerp(self.thigh_depth,self.r1,taper)
+            bulge_r = .20*self.r0*self.strength*shape
+            bulge_d = .14*self.r0*self.strength*shape
+            form = .56 if self.cloth else 1.
+            r = base_r + bulge_r*form
+            d = base_d + bulge_d*form
+            extra = self.trouser_fullness*math.sin(math.pi*t)**2
+            if self.cloth:
+                r = max(r,base_r+bulge_r-ease*.65)
+                d = max(d,base_d+bulge_d-ease*.65)
+            return r+ease+extra,d+ease+extra
         upper = self.kind == "upper_arm"
         # Broad proximal muscle, then a smooth taper toward the joint.
         # Endpoints remain compatible with the existing elbow and wrist.
@@ -130,8 +174,8 @@ class LimbProfile:
 
     def projected_radius(self, view: View, t: float) -> float:
         """Support of the section ellipse normal to the projected bone."""
-        if ((self.kind == "upper_arm" and t == 1.) or
-                (self.kind == "forearm" and t == 0.)):
+        if ((self.kind in ("upper_arm", "thigh") and t == 1.) or
+                (self.kind in ("forearm", "calf") and t == 0.)):
             # A common hinge support, irrespective of projected bone angle.
             return self.radii(t)[0]
         lateral,depth=self.frame
@@ -143,9 +187,9 @@ class LimbProfile:
         n=(-dy/length,dx/length)
         r,d=self.radii(t)
         support = math.hypot(r*_dot(n,view.project(lateral)),d*_dot(n,view.project(depth)))
-        if self.kind == "upper_arm":
+        if self.kind in ("upper_arm", "thigh"):
             support = lerp(support, r, smoothstep(.85,1.,t))
-        elif self.kind == "forearm":
+        elif self.kind in ("forearm", "calf"):
             support = lerp(r, support, smoothstep(0.,.15,t))
         return support
 
@@ -194,8 +238,8 @@ class LimbProfile:
             # Both parts at the elbow use the same circular hinge in the
             # projected plane. A rotating half-ellipse leaves a step (and
             # can uncover a wedge) when the two axes diverge.
-            if ((self.kind == "upper_arm" and not proximal and t == 1.)
-                    or (self.kind == "forearm" and proximal and t == 0.)):
+            if ((self.kind in ("upper_arm", "thigh") and not proximal and t == 1.)
+                    or (self.kind in ("forearm", "calf") and proximal and t == 0.)):
                 extent = sec[2]
             if self.girdle is not None and proximal and t == 0.:
                 shaped = self._girdle_cap(view, sec, u, n, start, extent)
@@ -339,3 +383,14 @@ def calf_profile(fig: Figure, side: str) -> LimbProfile | None:
     j=fig.joints
     strength=family_of(fig.spec).body.limb_form*fig.spec.body.limb_definition
     return LimbProfile(j[f"{side}_knee"],j[f"{side}_ankle"],rk*1.05,ra,"calf",strength,calf_radius=rc)
+
+
+def thigh_profile(fig: Figure, side: str) -> LimbProfile | None:
+    """The same thigh surface for bare legs, shorts and trousers."""
+    if fig.species != "human":
+        return None
+    rt,rk,_,_ = fig.leg_r
+    j = fig.joints
+    strength = family_of(fig.spec).body.limb_form*fig.spec.body.limb_definition
+    return LimbProfile(j[f"{side}_hip"],j[f"{side}_knee"],rt,rk*1.05,
+                       "thigh",strength,thigh_depth=fig.thigh_depth)

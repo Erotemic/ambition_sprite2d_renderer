@@ -39,11 +39,10 @@ from .drawkit import (
     visible,
 )
 from .family import family_of
-from .limbs import LimbProfile, arm_profile, calf_profile
-from .garment import TopProfile, fitted_top, outer_shell, top_profile, top_shell
-from .geometry import Loft, Point as Point2, RingKey, Vec3, add3, hull, lerp, lerp2, loft_region, scale3, smoothstep, sub3, wrap180
-from .svgout import FINE, INK, Paint, light, shade
-from .torso_drape import top_folds
+from .limbs import LimbProfile, arm_profile, calf_profile, thigh_profile
+from .garment import GarmentLoft, TopProfile, fitted_top, outer_shell, top_profile, top_shell
+from .geometry import Loft, Point as Point2, RingKey, Vec3, add3, column_bands, hull, lerp, lerp2, loft_region, scale3, smoothstep, sub3, wrap180
+from .svgout import FINE, INK, Paint, light, shade, style
 
 #: How far above its segment each slot paints.
 LAYER = {"legwear": 0.1, "top": 0.2, "outer": 0.3, "footwear": 0.35, "acc": 0.4}
@@ -537,80 +536,14 @@ def _cloth_fold(ctx: Ctx, pt: Paint, shell: Loft, y0: float, y1: float,
     flush()
 
 
-def _paint_drape(ctx: Ctx, pt: Paint, shell: Loft, profile: TopProfile,
-                 hem: float, col: str, gathered: bool) -> None:
-    """One soft crease and highlight per actual cloth ridge, not painted wedges."""
-    fig = ctx.fig
-    for fold in top_folds(fig,profile,hem,gathered):
-        edge, middle, lit = [], [], []
-
-        def flush():
-            if len(edge) >= 3:
-                pt.flat([edge+middle[::-1]],shade(col,.15*fold.contrast),smooth=True)
-                pt.flat([middle+lit[::-1]],light(col,.075*fold.contrast),smooth=True)
-            edge.clear(); middle.clear(); lit.clear()
-
-        for i in range(21):
-            y = lerp(fold.top,fold.bottom,i/20.)
-            a,w,_ = fold.section(y)
-            if min(ctx.view.facing(a-w),ctx.view.facing(a+w)) < .15:
-                flush()
-                continue
-            left,right = ctx.p(shell.point(a-.88*w,y)),ctx.p(shell.point(a+.88*w,y))
-            sign = 1. if left[0] < right[0] else -1.
-            edge.append(ctx.p(shell.point(a-sign*.78*w,y)))
-            middle.append(ctx.p(shell.point(a-sign*.10*w,y)))
-            lit.append(ctx.p(shell.point(a+sign*.35*w,y)))
-        flush()
-
-
-def _torso_top_finish(ctx: Ctx, pt: Paint, shell: Loft, hem: float, col: str,
-                      gathered: bool) -> None:
-    """Seams and bindings appropriate to the fabric, on the actual shirt."""
-    fig,o = ctx.fig,ctx.fig.spec.outfit
-    k,T = fig.k,fig.T
-    if o.top in ('shirt','blouse'):
-        # A rear yoke follows the shoulder blades. On the blouse it is
-        # shorter and softer than the woven shirt's sewn panel.
-        yy = fig.y_sh+(.15 if o.top=='shirt' else .11)*T
-        path = [(a,yy+.043*T*math.sin(math.radians(a-90.)))
-                for a in range(98,263,4)]
-        for run in surface_line(ctx,shell,path,thresh=.16):
-            pt.line(run,shade(col,.26),FINE*.72)
-        if o.top=='shirt':
-            for run in surface_line(ctx,shell,[(a,y+.34*k) for a,y in path],thresh=.16):
-                pt.line(run,light(col,.14),FINE*.46)
-    if gathered:
-        # Tucks terminate in the trousers or a belt, not an external hem.
-        return
-    if o.top == 'sweater':
-        y0 = hem-3.2*k
-        pt.flat(loft_region(ctx.view,shell,y0,hem),shade(col,.14))
-        for a in range(-180,180,10):
-            for run in surface_line(ctx,shell,[(a,lerp(y0+.22*k,hem-.23*k,i/5.))
-                                                 for i in range(6)],thresh=.22):
-                pt.line(run,shade(col,.25),FINE*.46,fixed=True)
-        for run in surface_line(ctx,shell,[(a,y0) for a in range(-180,181,4)],thresh=.12):
-            pt.line(run,shade(col,.25),FINE*.65)
-    elif o.top != 'tunic':
-        band = (.70 if o.top=='tshirt' else .43)*k
-        pt.flat(loft_region(ctx.view,shell,hem-band,hem),shade(col,.095))
-        for run in surface_line(ctx,shell,[(a,hem-band) for a in range(-180,181,5)],thresh=.18):
-            pt.line(run,shade(col,.23),FINE*.54)
-
-
 def _top_folds(ctx: Ctx, pt: Paint, shell: Loft, profile: TopProfile, hem: float, col: str) -> None:
     fig = ctx.fig
     o = fig.spec.outfit
     T = fig.T
     loose = min(1., max(0., (profile.waist/fig.k-.45)/3.2))
-    gathered = ctx.plan["tucked"] or (o.top=="tunic" and "belt" in o.accessories)
-    if fig.anatomical_neck:
-        _paint_drape(ctx,pt,shell,profile,hem,col,gathered)
-        _torso_top_finish(ctx,pt,shell,hem,col,gathered)
-        return
     if loose < .10:
         return
+    gathered = ctx.plan["tucked"] or (o.top=="tunic" and "belt" in o.accessories)
     end = min(hem-.015*T, fig.y_belt-.012*T) if gathered else hem-.024*T
     for side in (-1,1):
         sign = side * ctx.view.lateral
@@ -661,7 +594,7 @@ def top_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         rib = shade(o.top_color, 0.12)
         if not fig.anatomical_neck:
             pt.flat(loft_region(ctx.view, shirt, top, fig.y_nb + 1.6, all_of(neck, between(fig.y_nb + 0.2, fig.y_nb + 1.6))), rib)
-        if not lower and not fig.anatomical_neck:
+        if not lower:
             pt.flat(loft_region(ctx.view, shirt, hem - 2.2, hem), rib)
     if o.neckline == "collar":
         if fig.anatomical_neck:
@@ -671,18 +604,10 @@ def top_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         if o.top in ("shirt", "blouse"):
             if fig.anatomical_neck and not (o.outer == "coat" and o.outer_cut == "workwear"):
                 start = neckline_height(fig,'collar',0.)+.35*fig.k
-                # A narrow sewn band of fabric, not an isolated button row.
-                # Its physical width stays constant over chest and belly.
-                end = min(hem-.30*fig.k,fig.y_belt+.03*T) if ctx.plan['tucked'] else hem-.30*fig.k
-                edge = opening_edge(fig,shirt,0.,0.)
-                def placket(a,y):
-                    return min((edge(y,.82*fig.k)-abs(wrap180(a)))*.2,y-start,end-y)
-                pt.flat(loft_region(ctx.view,shirt,start,end,placket,step=.28*fig.k),
-                        light(o.top_color,.065))
-                for sign,tint in ((-1.,shade(o.top_color,.23)),(1.,light(o.top_color,.16))):
-                    for run in surface_line(ctx,shirt,[(sign*edge(y,.82*fig.k),y) for y in
-                            [lerp(start,end,i/30.) for i in range(31)]],out=.06*fig.k,thresh=.18):
-                        pt.line(run,tint,FINE*.62,fixed=True)
+                for angle,col in ((-2.,shade(o.top_color,.22)),(2.,light(o.top_color,.10))):
+                    for run in surface_line(ctx,shirt,[(angle,lerp(start,hem-.3*fig.k,i/30))
+                                            for i in range(31)],out=.08*fig.k,thresh=.18):
+                        pt.line(run,col,FINE*.58,fixed=True)
             _buttons(ctx, pt, shirt, [0.0], fig.y_nb + 0.12 * T, hem - 0.06 * T, 4, light(o.top_color, 0.35))
     out = [Part("torso__top", "torso", zmap["torso"] + LAYER["top"], pt.els, "Top", feature=feature)]
     reach = {"short": 0.3 if o.top != "tshirt" else 0.28, "long": 1.0, "rolled": 0.62}[o.sleeves]
@@ -828,8 +753,6 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             _workcoat_details(ctx, pt, shell, edge, col, torso_bottom)
         elif o.outer in ("jacket", "coat") and lapel:
             _lapels(ctx, pt, shell, edge, col)
-        if fig.anatomical_neck and not workwear:
-            _outer_torso_finish(ctx,pt,shell,edge,col,torso_bottom,hem)
         if not o.outer_open and o.outer != "vest":
             _buttons(ctx, pt, shell, [3.0], fig.y_chest, torso_bottom - 0.06 * T, 4 if o.outer != "cardigan" else 5, light(col, 0.35))
         elif o.outer in ("vest", "cardigan"):
@@ -861,89 +784,6 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
                           solid=o.outer != "apron")
         out += drape_parts(ctx, "outer", feature, zmap)
     return out
-
-
-def _tailored_pockets(ctx: Ctx, pt: Paint, shell: Loft, edge, color: str,
-                       bottom: float) -> None:
-    """Welt/flap pockets for tailored cloth, patch pockets for knitwear.
-
-    Pocket dimensions are measured from the opening on its own shell.
-    Clip every piece against the front panel: no floating pockets on skin.
-    """
-    fig,o = ctx.fig,ctx.fig.spec.outfit
-    k,T = fig.k,fig.T
-    knit = o.outer == 'cardigan'
-    y0 = fig.y_under+.115*T
-    depth = (6.0 if knit else 2.2 if o.outer=='jacket' else 2.7)*k
-    y1 = min(bottom-.55*k,y0+depth)
-    if y1-y0 < .7*k:
-        return
-
-    def bounds(y):
-        # Stay clear of the placket even on a narrow closed garment, while
-        # keeping the outer corner on the front of the rib cage.
-        a = max(16.,edge(y,1.7*k))
-        b = min(69.,max(a+13.,edge(y,9.2*k)))
-        return a,b
-
-    def pocket(a,y):
-        a = abs(wrap180(a))
-        lo,hi = bounds(y)
-        tilt = (.55*k if o.outer=='coat' else .20*k)*(a-lo)/max(1.,hi-lo)
-        return min((a-lo)*.2,(hi-a)*.2,y-y0+tilt,y1-y+tilt,a-edge(y))
-
-    polys = loft_region(ctx.view,shell,y0-.65*k,y1+.12*k,pocket,step=.20*k)
-    pt.region(polys,shade(color,.09) if knit else shade(color,.16),outline=FINE*.67,smooth=False)
-    if knit:
-        def opening_band(a,y):
-            return min(pocket(a,y),y0+.85*k-y)
-        pt.flat(loft_region(ctx.view,shell,y0-.65*k,y0+.85*k,opening_band,step=.17*k),shade(color,.23))
-    else:
-        # A light folded edge above a dark slit is readable as a pocket
-        # even at gameplay scale. Coats have a slightly deeper flap.
-        def flap(a,y):
-            return min(pocket(a,y),y0+(y1-y0)*.67-y)
-        pt.flat(loft_region(ctx.view,shell,y0-.65*k,y1,flap,step=.17*k),light(color,.09))
-        for sign in (-1.,1.):
-            lo,hi = bounds(y0)
-            path = [(sign*a,y0+.20*k-(.55*k if o.outer=='coat' else .20*k)*(a-lo)/max(1.,hi-lo))
-                    for a in [lerp(lo+1.,hi-1.,i/10.) for i in range(11)]]
-            for run in surface_line(ctx,shell,path,thresh=.15):
-                pt.line(run,shade(color,.33),FINE*.86,fixed=True)
-
-
-def _outer_torso_finish(ctx: Ctx, pt: Paint, shell: Loft, edge, color: str,
-                        bottom: float, hem: float) -> None:
-    fig,o = ctx.fig,ctx.fig.spec.outfit
-    k,T = fig.k,fig.T
-    if o.outer in ('jacket','coat','cardigan'):
-        _tailored_pockets(ctx,pt,shell,edge,color,bottom)
-    if o.outer in ('jacket','coat'):
-        # The center-back seam is aligned with the rear axis of the garment.
-        ys = [lerp(fig.y_nb+1.6*k,bottom-.45*k,i/22.) for i in range(23)]
-        for run in surface_line(ctx,shell,[(180.,y) for y in ys],thresh=.15):
-            pt.line(run,shade(color,.26),FINE*.67)
-        # Broad tailoring seams at the lower back taper to the waist. Avoid
-        # painting through to the front of the coat in oblique views.
-        for sign in (-1.,1.):
-            path = [(sign*lerp(126.,145.,i/18.),lerp(fig.y_chest,bottom-.5*k,i/18.))
-                    for i in range(19)]
-            for run in surface_line(ctx,shell,path,thresh=.18):
-                pt.line(run,shade(color,.19),FINE*.56)
-    elif o.outer == 'cardigan':
-        # Knit placket follows the opening from the collar to the hem.
-        def band(a,y):
-            al=abs(wrap180(a))
-            return min(al-edge(y),edge(y,1.65*k)-al)*.2
-        pt.flat(loft_region(ctx.view,shell,shell.top,bottom,band),shade(color,.16))
-        for sign in (-1.,1.):
-            for inset in (.50,1.18):
-                path=[(sign*edge(y,inset*k),y) for y in
-                      [lerp(fig.y_nb+.35*k,bottom-.35*k,i/24.) for i in range(25)]]
-                for run in surface_line(ctx,shell,path,thresh=.18):
-                    pt.line(run,light(color,.13),FINE*.45)
-        if abs(hem-bottom)<.1*k:
-            pt.flat(loft_region(ctx.view,shell,bottom-2.1*k,bottom,opening(edge)),shade(color,.15))
 
 
 def _lapels(ctx: Ctx, pt: Paint, shell: Loft, edge, color: str) -> None:
@@ -1172,6 +1012,62 @@ def _shoulder_straps(ctx: Ctx, pt: Paint, shell: Loft, col: str, button: str) ->
 # ---- legwear -------------------------------------------------------------------------------------
 
 
+def _trouser_seat(fig: Figure) -> Loft:
+    """A fitted waistband and a continuous seat with room for loose legs."""
+    body = fig.torso
+    fullness = .75 if fig.spec.outfit.bottom == "trousers" and fig.spec.outfit.fit == "baggy" else 0.
+    def section(y):
+        r = body.section(y)
+        # The same waist fit for both cuts. Extra fabric develops gradually
+        # below the band toward the hips, matching the wider thigh roots.
+        ease = .85 + fullness*fig.k*smoothstep(fig.y_belt+.04*fig.T,fig.y_hipw,y)
+        return replace(r,rx=r.rx+ease,rzf=r.rzf+ease,rzb=r.rzb+ease)
+    return GarmentLoft([r.y for r in body.keys],section,body.bumps,body.forward_bumps)
+
+
+def _waist_seams(ctx: Ctx, pt: Paint, shell: Loft, color: str, tucked: bool) -> None:
+    """A short fly and pocket mouths attached to the pelvis, not the legs."""
+    fig = ctx.fig
+    T = fig.T
+    if tucked:
+        top, bottom = fig.y_belt-.025*T, fig.y_belt+.030*T
+        band = shell.shell(.12*fig.k)
+        pt.region(loft_region(ctx.view,band,top,bottom),shade(color,.08),outline=FINE*.7)
+        for run in surface_line(ctx,band,[(a,top+.012*T) for a in range(-180,181,5)],out=.035):
+            pt.line(run,light(color,.12),FINE*.55,smooth=False)
+    # Keep the closure a short offset curve; stop well above the crotch.
+    if ctx.view.c > .18:
+        y = fig.y_belt+.036*T
+        fly = [(2.,y),(3.,y+.075*T),(3.,y+.13*T),(1.,y+.165*T)]
+        for run in surface_line(ctx,shell,fly,out=.07,thresh=.18):
+            pt.line(run,shade(color,.29),FINE*.70)
+        # Diagonal pocket openings begin below the band. The near-view
+        # visibility test naturally hides a pocket on the far side.
+        for sign in (-1.,1.):
+            path = [(sign*a,y+f*T) for a,f in ((65.,.014),(58.,.043),(50.,.073),(44.,.089))]
+            for run in surface_line(ctx,shell,path,out=.07,thresh=.15):
+                pt.line(run,shade(color,.25),FINE*.72)
+
+
+def _trouser_fold(ctx: Ctx, pt: Paint, profile: LimbProfile, color: str,
+                  at: float, fullness: float) -> None:
+    """A narrow curved compression crease above a knee or gathered hem."""
+    A,B = ctx.p(profile.a),ctx.p(profile.b)
+    dx,dy = B[0]-A[0],B[1]-A[1]
+    length = math.hypot(dx,dy) or 1.
+    nx,ny = -dy/length,dx/length
+    if nx < 0.:
+        nx,ny = -nx,-ny
+    def q(t,u):
+        x,y = profile.center(ctx.view,t)
+        r = profile.projected_radius(ctx.view,t)
+        return x+nx*r*u,y+ny*r*u
+    # Ends are tapered; no triangular stain across the face of the cloth.
+    path = [q(at-.075,-.74),q(at-.037,-.40),q(at+.004,.12),q(at+.015,.44),
+            q(at+.024,.11),q(at-.007,-.41),q(at-.075,-.74)]
+    pt.flat([path],shade(color,.11+.07*fullness),smooth=True)
+
+
 def legwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     fig, o, plan = ctx.fig, ctx.fig.spec.outfit, ctx.plan
     feature = f"legwear:{o.bottom}"
@@ -1185,24 +1081,29 @@ def legwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     if skirted:
         # Down to the crotch: the pelvis (underwear) paints over the skirt's
         # halves on the legs, so the skirt must cover all of it.
-        shaded_region(ctx, pt, shell, y0, fig.y_crotch, col)
+        shaded_region(ctx, pt, shell, y0, fig.y_crotch, col, ink=False,shade_frac=0.)
     else:
         # Ink the pelvis behind the thighs, then paint its fill over their
         # round hip caps. Overlapping edges cease to look like briefs, while
         # an exposed edge is still inked when a leg swings out of the way.
         # Both passes ride the same pelvis bone and wardrobe feature.
-        shell = fig.torso.shell(0.8)
+        shell = _trouser_seat(fig)
         opening_margin = hip_opening(fig)
         backing = ctx.new()
         backing.region(loft_region(ctx.view, shell, y0, fig.y_crotch, opening_margin), col)
         out.append(Part("pelvis__legwear_backing", "pelvis", min(zmap["far_leg_l"], zmap["near_leg_l"]) - 0.1,
                         backing.els, "Legwear - silhouette", feature=feature, backing_for="pelvis__legwear"))
-        shaded_region(ctx, pt, shell, y0, fig.y_crotch, col, opening_margin, ink=False)
-        if o.bottom == "trousers" and visible(ctx, 0.0, 0.3):
-            for run in surface_line(ctx, shell, [(0.0, fig.y_belt + 0.05 * T), (0.0, fig.y_crotch - 0.02 * T)], out=0.1, thresh=0.3):
-                pt.line(run, shade(col, 0.35), FINE)
-    if plan["tucked"]:
-        pt.region(loft_region(ctx.view, shell.shell(0.1), fig.y_belt - 0.03 * T, fig.y_belt + 0.035 * T), shade(col, 0.1), outline=FINE * 0.8)
+        shaded_region(ctx, pt, shell, y0, fig.y_crotch, col, opening_margin, ink=False,shade_frac=0.)
+        # The front fill covers the upper leg caps, so a constant-width
+        # side band on this panel would end in a floating crescent.
+        st = style()
+        pt.flat(column_bands(ctx.view,shell,y0,fig.y_crotch,opening_margin,side="left",
+                             frac=.14*st.shade_band,cap=2.5*st.shade_band,
+                             width_scale=lambda t: 1.-smoothstep(.48,.84,t)),shade(col,.13))
+    if not skirted:
+        _waist_seams(ctx,pt,shell,col,plan["tucked"])
+    elif plan["tucked"]:
+        pt.region(loft_region(ctx.view,shell.shell(.1),fig.y_belt-.03*T,fig.y_belt+.035*T),shade(col,.08),outline=FINE*.7)
     out.append(Part("pelvis__legwear", "pelvis", zmap["pelvis"] + LAYER["legwear"], pt.els, "Legwear", feature=feature))
     j = fig.joints
     _, rk, rc, ra = fig.leg_r
@@ -1210,38 +1111,52 @@ def legwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     for depth, side, _sgn in SIDES:
         Hp, K, A = j[f"{side}_hip"], j[f"{side}_knee"], j[f"{side}_ankle"]
         calf = calf_profile(fig, side)
+        thigh = thigh_profile(fig, side)
         if o.bottom == "trousers" and o.fit == "baggy":
             # Wide work trousers: full through the thigh and the knee, the
             # cloth gathered in a round fold where the boot (or the ankle)
             # takes it in.
             pu = ctx.new()
-            tube3(ctx, pu, Hp, K, rt + 1.6, max(rk * 1.05 + 2.6, rc + 2.4), col, joint_b=True, crease=.5)
-            _limb_fold(ctx, pu, Hp, K, rt+1.6, max(rk*1.05+2.6, rc+2.4), col, .8, at=.81)
+            upper = replace(thigh.shell(1.6,2.6),cloth="trousers",trouser_fullness=.75*fig.k) if thigh else None
+            tube3(ctx, pu, Hp, K, rt + 1.6, max(rk * 1.05 + 2.6, rc + 2.4), col,
+                  joint_b=True, crease=0.,profile=upper)
+            if upper:
+                _trouser_fold(ctx,pu,upper,col,.89,.8)
+            else:
+                _limb_fold(ctx,pu,Hp,K,rt+1.6,max(rk*1.05+2.6,rc+2.4),col,.7,at=.89)
             pl = ctx.new()
             gather = 0.42 if o.shoes == "boots" else 0.86
-            aa, bb = segment(K, A, 0.0, gather)
-            # The loose cloth stays full until its gathered hem.
-            loose_calf = calf.shell(2.6, 2.6 + .8/gather) if calf else None
-            tube3(ctx, pl, aa, bb, max(rk*1.05 + 2.6, rc+2.4), lerp(rc, ra, gather) + 3.4, col, round_b=True,
-                  profile=loose_calf, span=(0.,gather))
-            if gather < 1.0:
-                ca, cb = segment(K, A, gather, 1.0)
-                tube3(ctx, pl, ca, cb, lerp(rc, ra, gather) + 0.8, ra + 0.9, col, round_a=False, round_b=False, band=False,
-                      profile=calf.shell(.8,.9) if calf else None, span=(gather,1.))
-            fa, fb = segment(K, A, gather - 0.12, gather)
-            pl.line([ctx.p(fa), ctx.p(fb)], shade(col, 0.35), FINE)
+            if calf:
+                # Gather continuously before the cuff. The narrow hem is
+                # contained by the boot shaft instead of protruding below it.
+                loose = replace(calf.shell(2.6,.85),cloth="trousers",
+                                trouser_fullness=.50*fig.k,gather_at=gather)
+                tube3(ctx,pl,K,A,rk*1.05+2.6,ra+.85,col,round_b=False,profile=loose)
+                _trouser_fold(ctx,pl,loose,col,gather-.05,.75)
+            else:
+                aa, bb = segment(K,A,0.,gather)
+                tube3(ctx,pl,aa,bb,max(rk*1.05+2.6,rc+2.4),lerp(rc,ra,gather)+3.4,col)
+                tube3(ctx,pl,bb,A,lerp(rc,ra,gather)+.8,ra+.9,col,round_a=False,round_b=False,band=False)
+                fa,fb = segment(K,A,gather-.12,gather)
+                pl.line([ctx.p(fa),ctx.p(fb)],shade(col,.35),FINE)
         elif o.bottom == "trousers":
             pu = ctx.new()
             knee_radius = rk*1.05+.6 if calf else max(rk*1.05+.6,rc+.6)
-            tube3(ctx, pu, Hp, K, rt + 0.5, knee_radius, col, joint_b=True, crease=.5)
-            _limb_fold(ctx, pu, Hp, K, rt+.5, knee_radius, col, .25, at=.83)
+            upper = replace(thigh.shell(.85,.95),cloth="trousers") if thigh else None
+            lower = replace(calf.shell(.95,1.15),cloth="trousers") if calf else None
+            tube3(ctx, pu, Hp, K, rt + 0.5, knee_radius, col, joint_b=True, crease=0.,profile=upper)
+            if upper:
+                _trouser_fold(ctx,pu,upper,col,.94,.2)
+            else:
+                _limb_fold(ctx,pu,Hp,K,rt+.5,knee_radius,col,.23,at=.91)
             pl = ctx.new()
             tube3(ctx, pl, K, A, max(rk*1.05 + .6, rc+.6), ra + .9, col, round_b=False,
-                  profile=calf.shell(.6,.9) if calf else None)
+                  profile=lower)
         elif o.bottom == "shorts":
             pu = ctx.new()
             aa, bb = segment(Hp, K, 0.0, 0.72)
-            tube3(ctx, pu, aa, bb, rt + 0.7, lerp(rt, rk, 0.72) + 1.1, col, round_b=False)
+            tube3(ctx, pu, aa, bb, rt + 0.7, lerp(rt, rk, 0.72) + 1.1, col, round_b=False,
+                  profile=replace(thigh.shell(.85,1.25),cloth="trousers") if thigh else None,span=(0.,.72))
             pl = ctx.new()
         else:
             pu, pl = ctx.new(), ctx.new()
@@ -1294,15 +1209,28 @@ def footwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         k = fig.k
         shoe = hull(ctx.p(q) for q in sole + top + collar)
         pt.region([shoe], o.shoe_color, smooth=True)
-        sole_band = hull([ctx.p(q) for q in sole] + [ctx.p((q[0], -(2.6 if chunky else 1.3) * k, q[2])) for q in sole])
-        pt.flat([sole_band], shade(o.shoe_color, 0.4), smooth=True)
+        # Use the actual shoe surface for the leather side panel, instead
+        # of a capsule stripe floating diagonally across the instep.
+        edge = 0 if ctx.view.s >= 0. else 1
+        wall = [ctx.p(q) for q in sole[edge::2]]
+        upper = [ctx.p(q) for q in top[edge::2]]
+        # At the straight-on views the sidewall is almost edge-on.
+        if abs(ctx.view.s) > .12:
+            panel = wall + [lerp2(a,b,.60) for a,b in zip(wall,upper)][::-1]
+            pt.flat([panel],shade(o.shoe_color,.12*abs(ctx.view.s)))
+        # The broad vamp catches light over the toe. Every point belongs
+        # to the authored upper surface; it remains coherent on turns.
+        toe = [ctx.p(q) for q in top[4:]]
+        if ctx.view.c > -.15:
+            patch = hull(toe)
+            center = (sum(x for x,y in patch)/len(patch),sum(y for x,y in patch)/len(patch))
+            pt.flat([[lerp2(center,q,.70) for q in patch]],light(o.shoe_color,.09),smooth=True)
+        sole_band = hull([ctx.p(q) for q in sole] + [ctx.p((q[0], q[1]-(2.6 if chunky else 1.3)*k, q[2])) for q in sole])
+        pt.flat([sole_band], shade(o.shoe_color, 0.32 if not chunky else .40), smooth=True)
         if chunky:
             # The thick sole's welt.
-            pt.line([ctx.p((q[0], -2.6 * k, q[2])) for q in sole[::2]], shade(o.shoe_color, 0.55), FINE * 0.8)
+            pt.line([ctx.p((q[0], q[1]-2.6*k, q[2])) for q in sole[edge::2]], shade(o.shoe_color,.50), FINE*.8)
         A = j[f"{side}_ankle"]
-        from .geometry import capsule_band
-
-        pt.flat([capsule_band(ctx.p(A), ctx.p((A[0], -1.5, A[2] + 15.0 * k)), 3.0, 2.0, 1.2)], shade(o.shoe_color, 0.18))
         p = _part(f"{depth}_foot__footwear", f"{depth}_leg_foot", zmap[f"{depth}_leg_foot"] + LAYER["footwear"], pt, f"Shoe - {depth}", feature)
         if p:
             out.append(p)
