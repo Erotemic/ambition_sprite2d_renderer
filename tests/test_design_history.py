@@ -182,6 +182,92 @@ def test_the_scratch_root_is_found_however_deep_the_png_sits():
         shutil.rmtree(root, ignore_errors=True)
 
 
+def test_frame_pick_replays_parts_and_reports_missing_animation(tmp_path, monkeypatch):
+    import sys
+    from PIL import Image
+    from ambition_sprite2d_renderer.authoring.part_flipbook import PartDraw, PartFlipbook, PartRaster
+    from design_history import stills
+    from shutil import rmtree
+
+    root = tmp_path / "history"
+    package = root / "ambition_sprite2d_renderer"
+    package.mkdir(parents=True)
+    (package / "__init__.py").touch()
+    (package / "probe.py").touch()
+
+    def outputs(_python, _root, _target, out):
+        (out / "probe_spritesheet.ron").write_text('''(
+            frame_width: 10, frame_height: 8, drawn_from_parts: true,
+            rows: [(animation: "attack", frame_count: 1, duration_ms: 100)],
+        )''')
+        part = PartRaster("marker", Image.new("RGBA", (3, 2), "red"), (0., 0.))
+        PartFlipbook("probe", (10, 8), (4., 7.), [part],
+                     {"attack": (.1, [[PartDraw(0, (0., -2.))]])}).write(out)
+        Image.new("RGBA", (10, 8), "blue").save(out / "probe_canonical.png")
+        return ""
+
+    def canonical(_python, _root, _target, _out):
+        pytest.fail("An explicit frame pick used the canonical renderer")
+
+    monkeypatch.setattr(stills, "_outputs_of", outputs)
+    monkeypatch.setattr(stills, "RUNGS", (canonical,))
+    png, target, failure = stills.render_still(sys.executable, root, ["probe"], "frame:attack")
+    try:
+        assert png and target == "probe" and not failure
+        with Image.open(png) as frame:
+            assert frame.getbbox() == (4, 5, 7, 7)
+            assert frame.getpixel((4, 5)) == (255, 0, 0, 255)
+    finally:
+        if png:
+            rmtree(stills.scratch_root(png))
+    assert stills.render_still(sys.executable, root, ["probe"], "frame:idle") == (
+        None, None, "probe/frame:idle: No animation named idle in probe",
+    )
+
+
+def test_frame_pick_uses_the_packed_page_and_logical_offset(tmp_path):
+    from PIL import Image
+    from design_history.stills import _first_frame
+
+    Image.new("RGBA", (8, 8), "blue").save(tmp_path / "probe_spritesheet.png")
+    Image.new("RGBA", (8, 8), "red").save(tmp_path / "probe_spritesheet.1.png")
+    (tmp_path / "probe_spritesheet.ron").write_text('''(
+        frame_width: 10, frame_height: 9,
+        rows: [(animation: "attack", frame_count: 1, duration_ms: 100,
+            rects: [(x: 1, y: 2, w: 3, h: 4, off: (2, 3), page: 1)])],
+    )''')
+    png, failure = _first_frame(tmp_path, "probe", "attack")
+    assert png and not failure
+    with Image.open(png) as frame:
+        assert frame.size == (10, 9)
+        assert frame.getbbox() == (2, 3, 5, 7)
+        assert frame.getpixel((2, 3)) == (255, 0, 0, 255)
+
+    duplicate = tmp_path / "other"
+    duplicate.mkdir()
+    manifest = tmp_path / "probe_spritesheet.ron"
+    (duplicate / manifest.name).write_text(manifest.read_text())
+    assert _first_frame(tmp_path, "probe", "attack") == (
+        None, "Cannot read sheet probe: multiple sheet records for probe",
+    )
+
+
+def test_frame_prepare_ignores_legacy_cache_and_preview_labels_it(tmp_path):
+    from design_history.stills import cached_reference, cached_still, still_key
+
+    sha = "abcdef123456" * 3
+    pick = "frame:idle@probe"
+    directory = tmp_path / "stills"
+    directory.mkdir()
+    legacy = directory / "abcdef123456-probe-frame_idle_at_probe.png"
+    legacy.touch()
+    assert cached_still(tmp_path, sha, ["probe"], pick) is None
+    assert cached_reference(tmp_path, sha, ["probe"], pick) == (legacy, {"state": "legacy-frame"})
+    exact = directory / (still_key(sha, ["probe"], pick) + ".png")
+    exact.touch()
+    assert cached_reference(tmp_path, sha, ["probe"], pick) == (exact, {"state": "cached"})
+
+
 # ---- trailers: one spelling per model ------------------------------------------------
 
 

@@ -23,7 +23,7 @@ from .progression import Tile, compose, stack
 from .store import (
     SEGMENTS, commit_info, default_store, fetch, git, load_ledger,
 )
-from .stills import Worktrees, cached_still, cache_state, default_cache, still_for
+from .stills import Worktrees, cached_reference, default_cache, still_for
 from .view import lineage_view
 
 HERE = Path(__file__).resolve().parent
@@ -157,11 +157,12 @@ def cmd_build(args) -> int:
                 ids = characters_mod.era_ids(name, spec, era)
                 pick = era.get("pick", spec.get("pick"))
                 revision = str(era["commit"])
+                legacy = False
                 if args.cached_only:
                     sha = git(store, "rev-parse", "--verify", "-q", f"{revision}^{{commit}}", check=False).strip()
                     commit = commit_info(store, sha) if sha else None
-                    path = cached_still(cache, sha, ids, pick) if sha else None
-                    state = cache_state(cache, sha, ids, pick) if sha and not path else {}
+                    path, state = cached_reference(cache, sha, ids, pick) if sha else (None, {})
+                    legacy = state.get("state") == "legacy-frame"
                     failure = state.get("failure") or state.get("state") or "missing source"
                 else:
                     commit, seg = _resolve(store, index, revision)
@@ -175,6 +176,8 @@ def cmd_build(args) -> int:
                     lines.append(attribute(commit, ledger, timeline).label())
                 if parent := era.get("revision_of"):
                     lines.append(f"Revision of {parent}")
+                if legacy:
+                    lines.append("Earlier preview. Frame selection unverified.")
                 tiles.append(Tile(path, lines))
                 if not path:
                     missing += 1

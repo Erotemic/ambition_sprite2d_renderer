@@ -329,42 +329,28 @@ def _outputs_of(python: str, root: Path, target_id: str, out: Path) -> str:
     return "" if any(out.iterdir()) else _tail(result)
 
 
-def _first_frame(out: Path, sheet: str, animation: str) -> Path | None:
-    """Crop the first frame of ``animation`` from ``<sheet>_spritesheet``.
-
-    Reads the sidecar's ``rects`` (packed sheets) or, in older sheets, the grid
-    of ``frame_width`` by ``frame_height``. Returns None when neither fits."""
-    import re
-
-    from PIL import Image
+def _first_frame(out: Path, sheet: str, animation: str) -> tuple[Path | None, str]:
+    """Read frame zero from the named historical publication."""
+    from ambition_sprite2d_renderer.published_frames import load_render
 
     _allow_large_images()
-    matches = list(out.rglob(f"{sheet}_spritesheet.png"))
-    if len(matches) != 1:
-        return None
-    png = matches[0]
-    ron = png.with_suffix(".ron")
-    if not ron.exists():
-        return None
-    text = ron.read_text(encoding="utf-8", errors="replace")
-    row = re.search(rf'animation:\s*"{re.escape(animation)}"(.*?)(?=animation:\s*"|\Z)', text, re.S)
-    if row is None:
-        return None
-    body = row.group(1)
-    rect = re.search(r"rects:\s*\[\s*\(x:\s*(\d+),\s*y:\s*(\d+),\s*w:\s*(\d+),\s*h:\s*(\d+)", body)
-    with Image.open(png) as sheet_image:
-        if rect:
-            x, y, w, h = map(int, rect.groups())
-        else:
-            index = re.search(r"row_index:\s*(\d+)", body)
-            size = re.search(r"frame_width:\s*(\d+),\s*frame_height:\s*(\d+)", text)
-            if not (index and size):
-                return None
-            w, h = int(size.group(1)), int(size.group(2))
-            x, y = 0, int(index.group(1)) * h
-        frame = out / f"{sheet}-{animation}-frame0.png"
-        sheet_image.convert("RGBA").crop((x, y, x + w, y + h)).save(frame)
-    return frame
+    published = load_render(out)
+    stem = sheet.split("/", 1)[0]
+    detail = next((error for path, error in published.parse_errors.items()
+                   if Path(path).stem == f"{stem}_spritesheet"), None)
+    if detail:
+        return None, f"Cannot read sheet {sheet}: {detail}"
+    view = published.sheets.get(sheet)
+    if view is None:
+        return None, f"No sheet named {sheet}"
+    if not any(row["animation"] == animation for row in view.sheet["rows"]):
+        return None, f"No animation named {animation} in {sheet}"
+    frame = out / "picked-frame.png"
+    try:
+        view.frame_at(animation, 0).save(frame)
+    except (OSError, ValueError, KeyError, IndexError) as error:
+        return None, f"Cannot read {sheet}/{animation}: {error}"
+    return frame, ""
 
 
 def _pick(python: str, root: Path, target_id: str, pick: str, kept: Path | None = None) -> tuple[Path | None, str]:
@@ -390,8 +376,9 @@ def _pick(python: str, root: Path, target_id: str, pick: str, kept: Path | None 
         found, note = (hit, "") if hit else (None, failure or f"no output named {spec}")
     else:
         animation, _, sheet = spec.partition("@")
-        frame = _first_frame(out, sheet or target_id, animation)
-        found, note = (frame, "") if frame else (None, failure or f"no {animation} frame in {sheet or target_id}")
+        found, note = _first_frame(out, sheet or target_id, animation)
+        if found is None and failure:
+            note = f"{note}. Render failed: {failure}"
     if found is None:
         # Nothing of this scratch directory is returned, so nothing owns it.
         shutil.rmtree(out, ignore_errors=True)
@@ -440,10 +427,7 @@ def render_still(
             if png is not None:
                 return png, target_id, ""
             notes.append(f"{target_id}/{pick}: {failure}")
-        if pick.startswith("file:"):
-            return None, None, "; ".join(notes)
-        # A frame pick needs a sidecar the early eras do not write: fall back to
-        # the era's ordinary still, which for those eras drew the whole thing.
+        return None, None, "; ".join(notes)
     for target_id in target_ids:
         for rung in RUNGS:
             out = Path(tempfile.mkdtemp(prefix="dh-still-"))
@@ -461,12 +445,17 @@ def render_still(
     return None, None, "; ".join(notes)
 
 
-def still_key(sha: str, target_ids: list[str], pick: str | None = None) -> str:
-    """The cache name of one still: a commit, the ids tried and the pick."""
+def _base_still_key(sha: str, target_ids: list[str], pick: str | None) -> str:
     key = f"{sha[:12]}-{'+'.join(target_ids)}"
     if pick:
         key += "-" + pick.replace(":", "_").replace("@", "_at_").replace("/", "_")
     return key
+
+
+def still_key(sha: str, target_ids: list[str], pick: str | None = None) -> str:
+    """The cache name of one still: a commit, the ids tried and the pick."""
+    key = _base_still_key(sha, target_ids, pick)
+    return key + "-exact" if pick and pick.startswith("frame:") else key
 
 
 def cached_still(cache: Path, sha: str, target_ids: list[str], pick: str | None = None) -> Path | None:
@@ -483,6 +472,20 @@ def cache_state(cache: Path, sha: str, target_ids: list[str], pick: str | None =
         return {'state': 'cached'}
     failure = cache / 'stills' / (still_key(sha, target_ids, pick) + '.failed')
     return {'state': 'failed', 'failure': failure.read_text()} if failure.is_file() else {'state': 'missing'}
+
+
+def cached_reference(cache: Path, sha: str, target_ids: list[str], pick: str | None = None) -> tuple[Path | None, dict]:
+    """Read an archive preview and identify images made before exact frame lookup."""
+    hit = cached_still(cache, sha, target_ids, pick)
+    if hit:
+        return hit, {"state": "cached"}
+    state = cache_state(cache, sha, target_ids, pick)
+    if pick and pick.startswith("frame:"):
+        legacy = cache / "stills" / f"{_base_still_key(sha, target_ids, pick)}.png"
+        if legacy.is_file():
+            return legacy, dict(state, state="legacy-frame")
+    return None, state
+
 
 def still_for(
     *, python: str, worktrees: Worktrees, cache: Path, seg: Segment, sha: str,

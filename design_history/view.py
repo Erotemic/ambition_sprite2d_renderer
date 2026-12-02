@@ -10,7 +10,7 @@ from pathlib import Path
 from .attribution import attribute, curated
 from .authorship import Blamer, era_generator
 from .characters import CatalogRow, era_ids, lineage_targets, visual_eras, visually_reviewed
-from .stills import cached_still, cache_state
+from .stills import cached_reference
 from .store import commit_info, git
 
 
@@ -28,12 +28,14 @@ def lineage_view(
 
     def milestone(era: dict) -> dict:
         nonlocal timeline
+        pick = era.get("pick", spec.get("pick"))
         row = {
             "commit": str(era["commit"]),
             "label": era.get("label", ""),
             "note": era.get("note", ""),
             "ids": era_ids(name, spec, era),
             "in_store": False,
+            "pick": pick,
         }
         for field in ("review", "revision_of"):
             if field in era:
@@ -62,9 +64,9 @@ def lineage_view(
                 row["target"] = target
                 row["generator"] = blamer.authorship(sha, files, how).as_dict()
             if cache is not None:
-                still = cached_still(cache, sha, row["ids"], era.get("pick", spec.get("pick")))
+                still, state = cached_reference(cache, sha, row["ids"], pick)
                 row["still"] = str(still) if still else None
-                row["render"] = cache_state(cache, sha, row["ids"], era.get("pick", spec.get("pick")))
+                row["render"] = state
         return row
 
     eras = [

@@ -180,6 +180,12 @@ Some commits do not render (an old command is missing, or the tree is broken at
 that point). Those are skipped and cached as failures, so they cost nothing the
 second time.
 
+Use `frame:<animation>@<sheet>` to select frame zero of a published row.
+The reader uses the named sheet's packed pages or its part table. A missing
+sheet or row gives a failure. Use a different pick in the milestone record
+when a revision puts two characters in one sheet. Older cached frame picks
+remain available as earlier previews. Run archive preparation to verify them.
+
 ## Prepare archive reference images
 
 From the superproject, after the normal developer setup:

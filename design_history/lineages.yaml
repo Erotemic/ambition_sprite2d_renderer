@@ -301,6 +301,7 @@ lineages:
     eras:
       - commit: "018b65d2d"
         label: "Fused with the scholar"
+        pick: 'frame:rest@gnu_ton_boss'
         note: "In the first look the gnu and the rider are one sheet; the gnu is never drawn alone."
       - commit: "8bd7548f4"
         label: "G1: the fused giant+scholar split"
@@ -329,6 +330,7 @@ lineages:
     eras:
       - commit: "2fa1c78b1"
         label: "Powdered-wig rider on the gnu"
+        pick: 'frame:rest@gnu_ton_boss'
         note: "No standalone sheet exists yet: this is the whole boss sheet, the scholar a few pixels tall. Claude Opus 4.7 declared."
       - commit: "8bd7548f4"
         label: "G1: split off the giant"
