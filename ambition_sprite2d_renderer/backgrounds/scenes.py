@@ -44,6 +44,7 @@ from . import arenas, art_dimension, authority, automaton, boss_stage, business,
 from . import magical_cards
 from . import history_budj_bim
 from . import barrow_vault, elemental_mine, forest_grove, history_micronesia, mountain_pass, void_regions
+from . import fascist_cards
 from . import cove_coast, water_reef
 from . import automaton_cards
 from . import botanical_cards
@@ -355,6 +356,18 @@ LAYER_SOURCES = {
     "cove_moonlit_sea": ("sky", cove_coast.moonlit_sea),
     "cove_islands": ("far_backplate", cove_coast.islands),
     "cove_rocky_shelves": ("near_background", cove_coast.rocky_shelves),
+    "godwin_ash_sky": ("sky", fascist_cards.godwin_ash_sky),
+    "godwin_fortress_landmark": ("far_backplate", fascist_cards.godwin_fortress_landmark),
+    "godwin_dead_ridges": ("far_backplate", fascist_cards.godwin_dead_ridges),
+    "godwin_hamlet_roofs": ("far_backplate", fascist_cards.godwin_hamlet_roofs),
+    "fascist_civic_blocks": ("far_backplate", fascist_cards.fascist_civic_blocks),
+    "godwin_moor_reeds": ("near_background", fascist_cards.godwin_moor_reeds),
+    "godwin_allotment_fences": ("near_background", fascist_cards.godwin_allotment_fences),
+    "fascist_civic_arcades": ("near_background", fascist_cards.fascist_civic_arcades),
+    "fascist_stone_wall": ("sky", fascist_cards.fascist_stone_wall),
+    "fascist_hall_colonnade": ("far_backplate", fascist_cards.fascist_hall_colonnade),
+    "fascist_records_grilles": ("far_backplate", fascist_cards.fascist_records_grilles),
+    "fascist_service_storage": ("near_background", fascist_cards.fascist_service_storage),
     "cove_mangroves": ("near_background", cove_coast.mangrove_shore),
     "cove_shore_grass": (FOREGROUND, cove_coast.foreground),
     "water_lit_depths": ("sky", water_reef.lit_water),
