@@ -17,7 +17,7 @@ from PIL import Image
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.part_scene import PartScene
-from ...authoring.rig import add, sub, rotate_point as rot, frame_phase, smoothstep
+from ...authoring.rig import add, sub, rotate_point as rot, frame_phase, lerp, lerp_tuple, smoothstep
 from ...authoring.sheet_build import build_sheet
 from ...core.curves import catmull_rom_path
 from ...core.measure import visible_bbox
@@ -73,15 +73,11 @@ def line(c, points, color, w=1.1):
     c.line(catmull_rom_path(points, closed=False, steps=6), color, w)
 
 
-def lerp(a, b, t):
-    return a + (b-a)*t
-
-
 def track(t, keys):
     for (ta, a), (tb, b) in zip(keys, keys[1:]):
         if t <= tb:
             u = smoothstep((t-ta)/(tb-ta))
-            return tuple(lerp(x, y, u) for x, y in zip(a,b))
+            return lerp_tuple(a, b, u)
     return keys[-1][1]
 
 

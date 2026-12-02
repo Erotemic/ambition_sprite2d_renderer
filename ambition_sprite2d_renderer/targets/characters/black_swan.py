@@ -17,7 +17,7 @@ from PIL import Image
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.part_scene import PartScene
-from ...authoring.rig import add, sub, rotate_point as rot, frame_phase
+from ...authoring.rig import add, sub, rotate_point as rot, frame_phase, lerp, lerp_tuple, smoothstep
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
@@ -83,23 +83,10 @@ def line(c, pts, color, w=1.1):
     c.line(catmull_rom_path(pts, closed=False, steps=7), color, w)
 
 
-def lerp(a, b, t):
-    return a+(b-a)*t
-
-
-def mix(a,b,t):
-    return tuple(lerp(x,y,t) for x,y in zip(a,b))
-
-
-def ease(t):
-    t=min(1.,max(0.,t))
-    return t*t*(3-2*t)
-
-
 def key_angles(t, keys):
     for (ta,a),(tb,b) in zip(keys, keys[1:]):
         if t<=tb:
-            return mix(a,b,ease((t-ta)/(tb-ta)))
+            return lerp_tuple(a,b,smoothstep((t-ta)/(tb-ta)))
     return keys[-1][1]
 
 
@@ -135,12 +122,12 @@ def pose(anim,i,n):
         p.root=(ROOT[0],ROOT[1]-1.8*abs(math.sin(a)))
         p.walk=t
         p.pitch=2.4*math.sin(a)
-        p.neck=tuple(v+4*math.sin(2*a+j*.4) for j,v in enumerate(mix(NECK_REST,NECK_REACH,.22)))
+        p.neck=tuple(v+4*math.sin(2*a+j*.4) for j,v in enumerate(lerp_tuple(NECK_REST,NECK_REACH,.22)))
         p.head_pitch=8+4*math.sin(2*a)
         p.gape=.16*max(0.,math.sin(2*a));p.hiss=p.gape>.08
     elif anim=='notice':
-        k=ease(t*1.4)
-        p.neck=mix(NECK_REST,NECK_TALL,k)
+        k=smoothstep(t*1.4)
+        p.neck=lerp_tuple(NECK_REST,NECK_TALL,k)
         p.head_pitch=12-15*k
         p.wing=.57*k;p.wing_angle=47*k
         p.eye='wide';p.alarm=True
@@ -156,17 +143,17 @@ def pose(anim,i,n):
         p.root=(ROOT[0]+8*k,ROOT[1]-1.2*k)
         p.pitch=6*k-3*(1-t)
         p.head_pitch=4-6*k;p.gape=.2+.75*k;p.eye='narrow'
-        p.wing=.85*(1-.4*ease((t-.65)/.35));p.wing_angle=34+32*math.cos(2*math.pi*t)
+        p.wing=.85*(1-.4*smoothstep((t-.65)/.35));p.wing_angle=34+32*math.cos(2*math.pi*t)
         p.hiss=k>.4
     elif anim=='hit':
         k=math.sin(math.pi*(i+1)/(n+1))
         p.root=(ROOT[0]-6*k,ROOT[1]);p.pitch=-6*k
-        p.neck=mix(NECK_REST,NECK_TALL,k);p.head_pitch=-12*k
+        p.neck=lerp_tuple(NECK_REST,NECK_TALL,k);p.head_pitch=-12*k
         p.eye='shut';p.wing=.38*k;p.wing_angle=32*k
     elif anim=='death':
-        p.sink=ease(t/.8);k=p.sink
+        p.sink=smoothstep(t/.8);k=p.sink
         p.root=(ROOT[0]-4*k,ROOT[1]+21*k);p.pitch=3*k
-        p.neck=mix(NECK_REST,NECK_DOWN,k);p.head_pitch=9*k
+        p.neck=lerp_tuple(NECK_REST,NECK_DOWN,k);p.head_pitch=9*k
         p.wing=.22*k;p.wing_angle=8*k;p.eye='shut'
         p.opacity=max(0.,1-max(0.,t-.75)/.25)
     elif anim=='swim':
