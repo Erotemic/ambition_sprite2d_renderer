@@ -1,5 +1,22 @@
 # Maintained render sources. References identify comparison art only.
 variants:
+  mechanical_bull.quadruped:
+    lineage: mechanical_bull
+    label: Rodeo bull
+    source:
+      kind: target
+      name: mechanical_bull
+    reference:
+      commit: 74f9b6d69f9248a2be43f0cacb701dacc8de5a3a
+    review: The playable shoulder plate refines the four-legged study.
+  mechanical_bull.minotaur:
+    lineage: mechanical_bull
+    label: Upright minotaur
+    source:
+      kind: target
+      name: mechanical_bull_minotaur
+    reference:
+      commit: 444a51ea87276846d09578cb84eb12203c754dbb
   train_robber.standalone_rail:
     lineage: train_robber
     label: Standalone locomotive

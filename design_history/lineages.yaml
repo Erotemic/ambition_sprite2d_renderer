@@ -1798,6 +1798,35 @@ lineages:
         id: pirate_admiral
         label: "Roo Badely"
         review: "A wallaroo with long ears and a tail, a dark coat, and a watch and cord at the belt."
+  mechanical_bull:
+    character_id: mechanical_bull
+    ids: [mechanical_bull]
+    forms:
+      minotaur: [mechanical_bull_minotaur]
+    paths: ['characters/_?mechanical_bull(_minotaur|_transform|_parts)?\.py']
+    summary: "The rodeo bull and the upright minotaur share a chassis."
+    eras:
+      - commit: "74f9b6d69f9248a2be43f0cacb701dacc8de5a3a"
+        id: mechanical_bull_transform
+        pick: "frame:idle@mechanical_bull_transform"
+        label: "Rodeo bull"
+        note: "The transformation source starts at a7e8c917b25c6985a9abc02156be8ffcb75295fc. This revision supplies the shared parts needed to draw it."
+        review: "A low steel chassis on four hooves carries a red saddle. Ivory horns and a brass nose ring frame the head."
+      - commit: "5ad70bd6ee00f83447fd5071ac5c6f66b2980e02"
+        id: mechanical_bull
+        label: "Bull with a separate gait"
+        revision_of: "74f9b6d69f9248a2be43f0cacb701dacc8de5a3a"
+        review: "The round shoulder plate changes the leg mount. The saddle, horns, nose ring, and four-legged silhouette stay."
+      - commit: "444a51ea87276846d09578cb84eb12203c754dbb"
+        id: mechanical_bull_minotaur
+        label: "Upright minotaur"
+        note: "The upright idle matches the end pose of the first reproducible study. This commit publishes the two forms and their change clips."
+        review: "A tall biped with articulated hands and a broad shoulder line. The saddle panel moves to the waist and becomes a belt buckle."
+      - commit: "f02a86ed71c954878378706052d86d7c0ab9f4e8"
+        id: mechanical_bull_minotaur
+        label: "Minotaur with a linked gait"
+        revision_of: "444a51ea87276846d09578cb84eb12203c754dbb"
+        review: "The links move the hands and hooves for walking and strikes. The upright idle uses the same silhouette, palette, and belt."
   train_robber:
     character_id: train_robber
     ids: [train_robber]
