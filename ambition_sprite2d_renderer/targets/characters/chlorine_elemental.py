@@ -353,7 +353,7 @@ def _face(c,q):
           ((-34,11),(-38,7),(-40,-1))],_rgba(DEEP,.90*opacity))
     # Blur only the density boundary. The eyes retain their crisp edges.
     c.image = c.image.filter(ImageFilter.GaussianBlur(2.5*c.s))
-    c.d = ImageDraw.Draw(c.image)
+    c.d = ImageDraw.Draw(c.image)  # raw-draw-ok: Set eye opacity on the gas density layer.
     h=10.5*(1-.78*q.hurt)*(1-.25*q.ready)
     for side in (-1,1):
         ang=side*21.

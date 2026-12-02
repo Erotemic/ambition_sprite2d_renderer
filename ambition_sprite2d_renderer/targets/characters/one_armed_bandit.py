@@ -20,7 +20,7 @@ from ...authoring.skeleton import (
     BoneWorld, PartCtx, draw_polygon, rotate_point, two_bone_ik_points,
 )
 from ...authoring.rig import add, clamp, ellipse_arc_points, ellipse_points, lerp, smoothstep, vec
-from ...core.draw import font, resize_transparent_sprite, rgba
+from ...core.draw import blending_draw, font, overlay_draw, resize_transparent_sprite, rgba
 from ...core.measure import body_metrics_for_box
 
 TARGET_NAME = 'one_armed_bandit'
@@ -67,7 +67,7 @@ RED='#a54436'; RED_D='#692d2b'; RED_L='#e78c6d'; CREAM='#f3e2b6'
 
 def part(img, origin, angle=0):
     """Shared bone-local drawing context for a rigid painted part."""
-    return PartCtx(img, ImageDraw.Draw(img), BoneWorld(origin,angle,0), {}, SUPER, {})
+    return PartCtx(img, blending_draw(img), BoneWorld(origin,angle,0), {}, SUPER, {})
 
 
 def child(ctx, p, angle=0):
@@ -109,7 +109,8 @@ def text(ctx, value, xy, size, color):
     face=font(round(size*SUPER))
     bounds=face.getbbox(value)
     stamp=Image.new('RGBA',(max(1,bounds[2]-bounds[0]+6),max(1,bounds[3]-bounds[1]+6)))
-    ImageDraw.Draw(stamp).text((3-bounds[0],3-bounds[1]),value,fill=color,font=face)
+    lettering = ImageDraw.Draw(stamp)  # raw-draw-ok: Paint one text stamp for compositing.
+    lettering.text((3-bounds[0],3-bounds[1]),value,fill=color,font=face)
     stamp=stamp.rotate(-ctx.bw.angle,resample=Image.Resampling.BICUBIC,expand=True)
     x,y=ctx.pt(xy)
     ctx.img.alpha_composite(stamp,(round(x-stamp.width/2),round(y-stamp.height/2)))
@@ -293,7 +294,7 @@ def draw_reels(q,p):
         ix=math.floor(phase); frac=phase-ix
         for j in (-1,0,1,2):
             reel_symbol(r,symbols[(ix+j)%4],(0,(j-frac)*24))
-        shade=Image.new('RGBA',img.size); sd=ImageDraw.Draw(shade)
+        shade, sd = overlay_draw(img)
         for y in range(6*SUPER):
             a=round(92*(1-y/(6*SUPER)));sd.line((0,y,rw*SUPER,y),fill=(72,50,38,a));sd.line((0,rh*SUPER-1-y,rw*SUPER,rh*SUPER-1-y),fill=(72,50,38,a))
         img.alpha_composite(shade)

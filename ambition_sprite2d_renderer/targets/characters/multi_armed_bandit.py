@@ -13,14 +13,14 @@ import math
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from ...authoring.surface_gait import sample_step
 from ...authoring.sheet_build import build_sheet
 from ...authoring.scalar_tracks import Channel
 from ...authoring.skeleton import rotate_point, two_bone_ik_points
 from ...authoring.rig import direction_degrees, add, clamp, lerp, smoothstep, vec
-from ...core.draw import resize_transparent_sprite, rgba
+from ...core.draw import overlay_draw, resize_transparent_sprite, rgba
 from ...core.measure import body_metrics_for_box
 from .one_armed_bandit import (
     SUPER, INK, BLACK, DARK, BRASS, GOLD, LIT, SHADE, WOOD, WOOD_D, WOOD_L,
@@ -255,7 +255,7 @@ def draw_reels(q,p):
         symbols=('7','cherry','shoe','star')
         for j in (-1,0,1,2):
             reel_symbol(r,symbols[(ix+j)%4],(0,(j-frac)*27))
-        shade=Image.new('RGBA',img.size); sd=ImageDraw.Draw(shade)
+        shade, sd = overlay_draw(img)
         for y in range(8*SUPER):
             a=round(105*(1-y/(8*SUPER)))
             sd.line((0,y,rw*SUPER,y),fill=(72,50,38,a))

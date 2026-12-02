@@ -62,7 +62,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import yaml
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageFilter
 
 from ...authoring import rigdoc
 from ...authoring.part_hierarchy import rig_track_parents
@@ -78,6 +78,7 @@ from ...chargen.rig import CharacterFiles, DrawnView, character_svg, draw_views,
 from ...authoring.facing_rows import MIRRORED_ROW
 from ...chargen.sheets import COMPOSED, PUBLISH_ROWS, RiggedCharacter, actor_metadata, row_demand, write_idle_canonical
 from ...chargen.spec import CharacterSpec, check, complete
+from ...core.draw import blending_draw
 from ._fia_head import fia_head_parts
 from ambition_sprite2d_renderer.authoring.rig import smoothstep_between
 
@@ -323,7 +324,7 @@ def swirl_layers(sil: Silhouette, size: Tuple[int, int], u: float, strength: flo
     k = SUPERSAMPLE
     big = (size[0] * k, size[1] * k)
     back, front = Image.new("RGBA", big, (0, 0, 0, 0)), Image.new("RGBA", big, (0, 0, 0, 0))
-    db, df = ImageDraw.Draw(back), ImageDraw.Draw(front)
+    db, df = blending_draw(back), blending_draw(front)
     rim = max(1.0, sil.height * 0.006)
     ribbons = 3 if strength >= 0.8 else 2
     runs = []

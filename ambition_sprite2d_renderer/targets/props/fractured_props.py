@@ -6,6 +6,7 @@ from random import Random
 from PIL import Image, ImageChops, ImageDraw
 
 from ...authoring.sheet_build import build_sheet
+from ...core.draw import blending_draw
 
 CRATE_SIZE = (128, 128)
 SEAM_SIZE = (96, 224)
@@ -38,7 +39,7 @@ SEAM_CUTS = (
 
 def crate():
     image = Image.new("RGBA", CRATE_SIZE)
-    draw = ImageDraw.Draw(image)
+    draw = blending_draw(image)
     rng = Random(915)
     draw.polygon([(4, 5), (123, 3), (126, 122), (4, 125)], fill="#302018")
     for x, face in zip((11, 36, 62, 88), ("#8e542e", "#a36538", "#93562d", "#aa6839")):
@@ -72,7 +73,7 @@ def crate():
 def seam():
     """Fractured slate with a mineralized fault; all six cuts stay fixed."""
     image = Image.new("RGBA", SEAM_SIZE, "#3d4b52")
-    draw = ImageDraw.Draw(image)
+    draw = blending_draw(image)
     rng = Random(624)
     # Broad, irregular beds of slate with smaller overlapping cleavage faces.
     # Paint in the intact frame so the fragment recipe cuts these same faces.
@@ -148,9 +149,10 @@ def recipe(name, size, intact, cuts, edge):
             return source()
         cut = cuts[index]
         mask = Image.new("L", size)
-        ImageDraw.Draw(mask).polygon(cut, fill=255)
+        draw_mask = ImageDraw.Draw(mask)  # raw-draw-ok: Write coverage in an L mask.
+        draw_mask.polygon(cut, fill=255)
         fragment = source().copy()
-        ImageDraw.Draw(fragment).line(cut + cut[:1], fill=edge, width=3)
+        blending_draw(fragment).line(cut + cut[:1], fill=edge, width=3)
         fragment.putalpha(ImageChops.multiply(source().getchannel("A"), mask))
         return fragment
 

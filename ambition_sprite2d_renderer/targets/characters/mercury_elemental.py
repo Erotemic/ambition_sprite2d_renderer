@@ -127,7 +127,8 @@ def _chrome(c, points, cycle, *, shade=1., shift=0., outline=True, glint=True):
         return
     w, h = x1-x0, y1-y0
     mask = Image.new('L', (w, h))
-    ImageDraw.Draw(mask).polygon([(x*s-x0, y*s-y0) for x,y in points], fill=255)
+    draw_mask = ImageDraw.Draw(mask)  # raw-draw-ok: Write coverage in an L mask.
+    draw_mask.polygon([(x*s-x0, y*s-y0) for x,y in points], fill=255)
     yy, xx = np.ogrid[0:h, 0:w]
     u = 2*xx/max(1,w-1)-1
     v = yy/max(1,h-1)

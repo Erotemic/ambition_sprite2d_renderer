@@ -6,6 +6,8 @@ The full square remains opaque; the spent block changes material, not shape.
 """
 from PIL import Image, ImageDraw
 
+from ..core.draw import blending_draw
+
 # The exclamation stem starts well above the curved question-mark crown.
 # Runs are half-open; keep the dot separate at both supported resolutions.
 GLYPH = (57, 34, 20, 255)
@@ -75,5 +77,5 @@ def paint_bonus_block(d: ImageDraw.ImageDraw, s: float, *, spent: bool) -> None:
 def bonus_block_image(size: int, *, spent: bool) -> Image.Image:
     """Raster version for the 16px tile atlas, with no font dependency."""
     image = Image.new('RGBA', (32, 32))
-    paint_bonus_block(ImageDraw.Draw(image), 1, spent=spent)
+    paint_bonus_block(blending_draw(image), 1, spent=spent)
     return image if size == 32 else image.resize((size, size), Image.Resampling.NEAREST)

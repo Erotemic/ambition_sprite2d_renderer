@@ -168,7 +168,7 @@ def overlay_draw(img: Image.Image, *, size: tuple[int, int] | None = None):
     strokes that belong to one shape on its overlay before compositing.
     """
     layer = Image.new("RGBA", img.size if size is None else size)
-    return layer, ImageDraw.Draw(layer, "RGBA")
+    return layer, ImageDraw.Draw(layer, "RGBA")  # raw-draw-ok: Paint the source layer for compositing.
 
 
 def _ink_alpha(ink):
@@ -231,9 +231,9 @@ class _BlendingDraw:
         self._img = img
         self._scratch_blend = img.mode == "RGBA"
         if img.mode in ("RGBA", "RGB"):
-            self._draw = ImageDraw.Draw(img, "RGBA")
+            self._draw = ImageDraw.Draw(img, "RGBA")  # raw-draw-ok: The wrapper selects how to composite ink.
         else:
-            self._draw = ImageDraw.Draw(img)
+            self._draw = ImageDraw.Draw(img)  # raw-draw-ok: Use the native mode for scalar or index ink.
 
     # Ops whose SECOND positional argument is the fill ink.
     _POS_FILL = {"polygon", "line", "ellipse", "rectangle", "point"}
