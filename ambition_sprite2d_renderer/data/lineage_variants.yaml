@@ -159,13 +159,22 @@ variants:
       name: mockingbird_boss_v2
     reference:
       commit: ced13c003
+  gnu_ton_scholar_rig.round_face:
+    lineage: gnu_ton_scholar_rig
+    label: Round face and tied wig
+    source:
+      kind: target
+      name: gnu_ton_scholar_fighter
+      look: round_face
+    reference:
+      commit: d377875
+    review: The round face, blush, large eyes, and tied wig use the current fighter rig.
   gnu_ton_scholar_rig.gnu_ton_scholar_fighter:
     lineage: gnu_ton_scholar_rig
     label: An old, stern man in a full wig
     source:
       kind: target
       name: gnu_ton_scholar_fighter
-      module: rigged
     reference:
       commit: ba9ce46
   gnu_ton_scholar_rig.gnu_ton_scholar_villain:

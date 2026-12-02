@@ -271,18 +271,25 @@ lineages:
       - commit: "018b65d2d"
         label: "First GNU-ton"
         note: "The Hall of Bosses pantheon hub arrives with him; the rider is a speech-bubble figure. Claude Sonnet 4.6 declared."
+        review: "A small blue-coated rider sits between the horns with a speech bubble. The gnu has angular horns and two floating fists."
       - commit: "91857f259"
         label: "Higher-res, more frames, layered output"
         note: "The gnu is rebuilt larger; the rider shrinks to a figure on its neck. Claude Opus 4.7 declared."
+        revision_of: "018b65d2d"
+        review: "The rider moves down to the neck and the bubble goes away. The blue coat, angular gnu, and floating fists stay."
       - commit: "2fa1c78b1"
         label: "Powdered-wig scholar"
         note: "Newton: the apple-rain attack arrives with the wig. Claude Opus 4.7 declared."
+        review: "A white powdered wig gives the blue rider the Newton silhouette. It is visible beside the gnu's muzzle."
       - commit: "59278ba1e"
         label: "Regenerated on the rig generators"
         note: "Converged with the Mockingbird's generators (Claude Opus 4.8 declared); the look barely moves."
+        revision_of: "2fa1c78b1"
+        review: "The rig keeps the powdered wig, blue coat, angular gnu, and two floating fists."
       - commit: "87c1a49a3"
         label: "The scholar redrawn with his fight poses"
         note: "Claude Opus 5.5 declared."
+        review: "A taller scholar with visible legs, wig curls, and a quill replaces the compact rider. The old gnu carries him."
   giant_gnu:
     name: The giant gnu, alone
     split_from: [gnu_ton]
@@ -303,18 +310,26 @@ lineages:
         label: "Fused with the scholar"
         pick: 'frame:rest@gnu_ton_boss'
         note: "In the first look the gnu and the rider are one sheet; the gnu is never drawn alone."
+        review: "The gnu has flat brown plates, four narrow legs, a short spiked crest, and angular horns that bend down."
       - commit: "8bd7548f4"
         label: "G1: the fused giant+scholar split"
         note: "Claude Opus 4.8 declared."
+        revision_of: "018b65d2d"
+        review: "The giant stands apart from the rider. Its plates, downward horns, and narrow legs keep the same silhouette."
       - commit: "506317748"
         label: "A lone-fist sheet and a scholar-sized rider sheet"
         note: "The giant is drawn on its own, large. Commit marked <synthetic>; Claude Opus 5.5 and GPT-6 sol credited."
+        revision_of: "018b65d2d"
+        review: "The fist leaves the giant's frame. The gnu keeps its plates, downward horns, and spiked crest."
       - commit: "a18c282"
         label: "A wildebeest of polygons, with a spiked hump"
         note: "The last commit with the first design. Its face was liked: goofy, and not on purpose."
+        revision_of: "018b65d2d"
+        review: "The rest frame matches the previous lone giant pixel for pixel."
       - commit: "a6e2ab1"
         label: "A giant like a gnu, almost a centaur"
         note: "Jon chose it in rounds of stills: a mythical giant, a slope for a back, a gnu's horns, a plain face. Claude Opus 5.5 declared."
+        review: "Upturned horns, a sloping shaggy back, and gold shoulder trim replace the flat plates and straight neck."
   gnu_ton_scholar:
     name: The scholar (GNU-ton), alone
     split_from: [gnu_ton]
@@ -332,12 +347,15 @@ lineages:
         label: "Powdered-wig rider on the gnu"
         pick: 'frame:rest@gnu_ton_boss'
         note: "No standalone sheet exists yet: this is the whole boss sheet, the scholar a few pixels tall. Claude Opus 4.7 declared."
+        review: "The wig and blue coat define the small rider at the giant's neck. The giant frames the rider in the rest pose."
       - commit: "8bd7548f4"
         label: "G1: split off the giant"
         note: "The first scholar of his own: a pixel figure in a blue coat. Claude Opus 4.8 declared."
+        review: "The standalone scholar faces forward. A wide three-piece wig frames the face, and a small card sits above the raised hand."
       - commit: "87c1a49a3"
         label: "Redrawn with his fight poses"
         note: "A smooth, outlined redraw. Claude Opus 5.5 declared."
+        review: "A tall side-on figure with a quill, curled wig, and white stockings replaces the compact, front-facing figure."
   gnu_ton_scholar_rig:
     character_id: npc_gnu_ton
     continues: gnu_ton_scholar
@@ -352,12 +370,22 @@ lineages:
     # This is the scholar the game draws (the fighter and the boss sheets). The
     # lineage above is the rider on the fused boss sheet, which is other art.
     eras:
+      - commit: "2fc2a3e3bf99"
+        label: "Round face on the first SVG rig"
+        review: "Large eyes, a blushed round face, and a tied wig sit above a blue coat and red waistcoat. He carries the book and quill."
       - commit: "d377875"
         label: "A round face, large eyes, a tie wig"
         note: "The last commit with the first head of the rig. The commits that introduced the rig are not surveyed."
+        revision_of: "2fc2a3e3bf99"
+        review: "The fighter's guard raises the quill and moves the book. The round face, tied wig, and coat stay."
       - commit: "ba9ce46"
         label: "An old, stern man in a full wig"
         note: "Jon chose it from a sheet of five: the long wig, the older face, the neck clear. Claude Opus 5.5 declared."
+        review: "The face lengthens and the eyes narrow under heavy brows. A parted crown and long wig replace the round cap of hair."
+      - commit: "b697f6398511"
+        label: "Three-quarter nose and low quill guard"
+        revision_of: "ba9ce46"
+        review: "The nose bridge moves between the eyes and the quill drops below the face. The long face, full wig, and costume stay."
   burning_flying_shark:
     character_id: npc_burning_flying_shark
     ids: [burning_flying_shark]

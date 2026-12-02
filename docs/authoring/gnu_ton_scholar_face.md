@@ -46,3 +46,15 @@ uv run python -m pytest -q tests/test_gnu_ton_scholar_villain_rig.py tests/test_
 The three rigs (`gnu_ton_scholar_villain`, `gnu_ton_scholar_fighter`,
 `gnu_ton_scholar_boss`) use this one SVG. The game draws the fighter and the
 boss sheets.
+
+## Round face review look
+
+Edit the face, tied wig, and expressions in `round_face.svg` in the same
+art directory. Keep the layer IDs and view box of the three-quarter view.
+The review renderer puts these layers on the fighter rig. The body, quill,
+book, and pose come from the current fighter.
+
+From the Ambition repository, run
+`./scripts/regen/lineages.sh gnu_ton_scholar_rig.round_face`.
+The source layers come from the fighter at `d377875`. The lineage record
+keeps the still and authorship of that revision.
