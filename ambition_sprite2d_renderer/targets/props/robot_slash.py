@@ -27,7 +27,7 @@ from typing import List, Tuple
 
 from PIL import Image
 
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, smoothstep_between as _smoothstep
 from ...authoring.sheet_build import build_sheet
 from ...core import slash_envelope
 
@@ -66,13 +66,6 @@ DEEP = (96, 158, 214, 255)
 
 def _clamp(value: float, lo: float = 0.0, hi: float = 1.0) -> float:
     return max(lo, min(hi, value))
-
-
-def _smoothstep(edge0: float, edge1: float, value: float) -> float:
-    if edge0 == edge1:
-        return 1.0 if value >= edge1 else 0.0
-    t = _clamp((value - edge0) / (edge1 - edge0))
-    return t * t * (3.0 - 2.0 * t)
 
 
 def _phase(t: float) -> str:

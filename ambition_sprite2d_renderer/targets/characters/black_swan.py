@@ -26,6 +26,8 @@ import random
 from pathlib import Path
 from typing import List, Tuple
 
+from ...authoring.rig import tapered_tube_outline
+
 from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring.surface_gait import Gait
 
@@ -71,22 +73,6 @@ def _curve(a: Point, b: Point, c: Point, steps: int = 10) -> List[Point]:
         u = k / steps
         out.append(((1 - u) ** 2 * a[0] + 2 * u * (1 - u) * b[0] + u * u * c[0], (1 - u) ** 2 * a[1] + 2 * u * (1 - u) * b[1] + u * u * c[1]))
     return out
-
-
-def _tube(spine: List[Point], w0: float, w1: float) -> List[Point]:
-    """A shape round the curve `spine` whose half width goes from `w0` to
-    `w1`."""
-    left, right = [], []
-    n = len(spine)
-    for k, (x, y) in enumerate(spine):
-        x0, y0 = spine[max(0, k - 1)]
-        x1, y1 = spine[min(n - 1, k + 1)]
-        ln = math.hypot(x1 - x0, y1 - y0) or 1.0
-        nx, ny = (y1 - y0) / ln, -(x1 - x0) / ln
-        w = w0 + (w1 - w0) * k / (n - 1)
-        left.append((x + nx * w, y + ny * w))
-        right.append((x - nx * w, y - ny * w))
-    return left + right[::-1]
 
 
 def _wing(f: K.Frame, shoulder: Point, spread: float, raise_: float, near: bool, back: Point) -> None:
@@ -267,7 +253,7 @@ def _render_frame(anim: str, i: int, n: int):
     low = _curve(base, (base[0] + 12.0 - 4.0 * neck, base[1] - (up * 0.25) * (1.0 - neck)), mid, 8)
     high = _curve(mid, (mid[0] - 8.0 * (1.0 - neck) * (1.0 - sink), (mid[1] + head[1]) * 0.5), head, 8)
     spine = low + high[1:]
-    f.poly(_tube(spine, 6.4, 3.6), PLUME)
+    f.poly(tapered_tube_outline(spine, 6.4, 3.6), PLUME)
     f.ink(spine[2:-2], 0.6, PLUME_LIGHT)
 
     # The head: small, the bill red with a white band near its tip; the

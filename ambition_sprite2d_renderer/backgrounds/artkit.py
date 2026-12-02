@@ -22,6 +22,7 @@ from typing import Iterable, Sequence
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+from ambition_sprite2d_renderer.core.array_curves import smoothstep_between as smoothstep
 
 RGB = tuple[int, int, int]
 SUPERSAMPLE = 2
@@ -38,11 +39,6 @@ def mix(a: Sequence[float], b: Sequence[float], t: float) -> RGB:
 
 def scale(colour: Sequence[float], k: float) -> RGB:
     return tuple(max(0, min(255, int(round(c * k)))) for c in colour)  # type: ignore[return-value]
-
-
-def smoothstep(lo: float, hi: float, x: np.ndarray) -> np.ndarray:
-    t = np.clip((x - lo) / (hi - lo), 0.0, 1.0)
-    return t * t * (3.0 - 2.0 * t)
 
 
 class Art:

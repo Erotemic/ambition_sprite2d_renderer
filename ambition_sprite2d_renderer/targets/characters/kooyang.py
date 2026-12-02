@@ -26,6 +26,8 @@ import random
 from pathlib import Path
 from typing import List, Tuple
 
+from ...authoring.rig import tube_outline
+
 from . import _art_cast_kit as K
 from . import _history_americas_kit as A
 
@@ -69,22 +71,6 @@ def _width(u: float) -> float:
     if u > 0.92:
         return 7.0 * max(0.18, 1.0 - (u - 0.92) / 0.08) ** 0.6
     return 1.4 + 6.4 * math.sin(math.pi * 0.5 * min(1.0, u / 0.70)) ** 0.8 - 0.6 * max(0.0, (u - 0.80) / 0.12)
-
-
-def _tube(spine: List[Point], widths: List[float], lo: float = -1.0, hi: float = 1.0) -> List[Point]:
-    """The band round `spine` from `lo` to `hi` of each half width (-1 is
-    the upper edge, 1 the lower edge, for an eel that swims to the right)."""
-    upper, lower = [], []
-    n = len(spine)
-    for k, (x, y) in enumerate(spine):
-        x0, y0 = spine[max(0, k - 1)]
-        x1, y1 = spine[min(n - 1, k + 1)]
-        ln = math.hypot(x1 - x0, y1 - y0) or 1.0
-        nx, ny = -(y1 - y0) / ln, (x1 - x0) / ln
-        w = widths[k]
-        upper.append((x + nx * w * lo, y + ny * w * lo))
-        lower.append((x + nx * w * hi, y + ny * w * hi))
-    return upper + lower[::-1]
 
 
 def _render_frame(anim: str, i: int, n: int):
@@ -165,7 +151,7 @@ def _render_frame(anim: str, i: int, n: int):
     # tip of the tail. It begins well behind the head, top and bottom alike.
     fin_w = [w + (3.2 if u < 0.58 else max(0.0, 3.2 * (1.0 - (u - 0.58) / 0.06))) * (1.0 if u > 0.03 else 0.6)
              for w, u in zip(widths, (k / (COUNT - 1) for k in range(COUNT)))]
-    f.poly(_tube(spine[:22], fin_w[:22]), FIN, body=False)
+    f.poly(tube_outline(spine[:22], fin_w[:22]), FIN, body=False)
     tail = spine[0]
     f.ellipse(tail[0] - 1.0, tail[1], 3.6, 3.0, FIN, body=False)
     for k in range(1, 20, 2):
@@ -177,11 +163,11 @@ def _render_frame(anim: str, i: int, n: int):
 
     # The body: olive-brown above, the pale belly below. A body that rolls
     # in death shows more of its belly.
-    f.poly(_tube(spine, widths), SKIN)
+    f.poly(tube_outline(spine, widths), SKIN)
     belly_from = 0.40 - 1.1 * roll
-    f.poly(_tube(spine, widths, belly_from, 1.0), BELLY, body=False)
-    f.poly(_tube(spine, widths, 0.65, 1.0), BELLY_SHADE, body=False)
-    f.poly(_tube(spine, widths, -0.95, -0.55), SKIN_LIGHT, body=False)
+    f.poly(tube_outline(spine, widths, belly_from, 1.0), BELLY, body=False)
+    f.poly(tube_outline(spine, widths, 0.65, 1.0), BELLY_SHADE, body=False)
+    f.poly(tube_outline(spine, widths, -0.95, -0.55), SKIN_LIGHT, body=False)
     f.ink([(x, y) for x, y in spine[3:COUNT - 3]], 0.6, SKIN_SHADE)
     # The faint marks of the scales: small dots in the skin of the back.
     for k in range(4, COUNT - 5, 2):
@@ -211,7 +197,7 @@ def _render_frame(anim: str, i: int, n: int):
             f.dot(tx, ty + 0.4, 0.45, GLINT)
     else:
         f.ink([H(-9.0, 2.0), H(1.0, 1.2)], 0.7, MOUTH_DARK)
-    f.poly(_tube(spine[-6:], [w * 0.98 for w in widths[-6:]], -1.0, -0.3), SKIN, body=False)
+    f.poly(tube_outline(spine[-6:], [w * 0.98 for w in widths[-6:]], -1.0, -0.3), SKIN, body=False)
     ex, ey = H(-5.5, -2.0)
     if eyes == "shut":
         f.ink([(ex - 1.4, ey), (ex + 1.4, ey + 0.3)], 0.8, A.SEPIA_INK)

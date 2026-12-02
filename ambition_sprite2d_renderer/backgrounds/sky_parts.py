@@ -35,6 +35,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from .artkit import SUPERSAMPLE, Art, gaussian, seed_of, smoothstep
+from ambition_sprite2d_renderer.authoring.rig import smoothstep_between as _smooth
 
 # ---------------------------------------------------------------------------
 # The geometry the game poses the parts by (`mockingbird_sky.rs`)
@@ -472,11 +473,6 @@ ROOM = (1280.0, 720.0)
 MOON_RADIUS = 120.0
 #: The lane of the moon (`moon_lane` in `ambition_content_modules`).
 LANE = (ROOM[0] + MOON_RADIUS + 40.0, -MOON_RADIUS - 40.0, ROOM[1] * 0.46, ROOM[1] * 0.07)
-
-
-def _smooth(lo: float, hi: float, x: float) -> float:
-    t = min(max((x - lo) / (hi - lo), 0.0), 1.0)
-    return t * t * (3.0 - 2.0 * t)
 
 
 def _place(canvas: Image.Image, picture: Image.Image, centre: tuple[float, float], size: tuple[float, float], alpha: float, scale: float) -> None:

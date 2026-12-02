@@ -31,6 +31,7 @@ import numpy as np
 from PIL import Image
 
 from . import skins
+from ambition_sprite2d_renderer.core.array_curves import smoothstep_between as smoothstep
 
 KEYS = ("hub_clean", "hub_corrupt")
 
@@ -85,11 +86,6 @@ def wrapped(cell: np.ndarray, period: float, size: float) -> np.ndarray:
     """A cell index that repeats with the picture: `period` units over cells
     of `size`."""
     return np.mod(cell, round(period / size))
-
-
-def smoothstep(a: float, b: float, x: np.ndarray) -> np.ndarray:
-    t = np.clip((x - a) / (b - a), 0.0, 1.0)
-    return t * t * (3.0 - 2.0 * t)
 
 
 def mix(a, b, t) -> np.ndarray:

@@ -25,7 +25,7 @@ from typing import Dict, Iterable, List, Sequence, Tuple
 
 from PIL import Image, ImageChops, ImageDraw
 
-from ...authoring.rig import direction_degrees
+from ...authoring.rig import direction_degrees, smoothstep_between as _smooth
 from ...authoring.common_draw import mix_color as _mix
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -212,11 +212,6 @@ def _downsample(img: Image.Image) -> Image.Image:
 
 def _phase(frame_idx: int, nframes: int) -> float:
     return math.tau * (frame_idx / max(1, nframes))
-
-
-def _smooth(a: float, b: float, t: float) -> float:
-    u = min(1.0, max(0.0, (t - a) / (b - a)))
-    return u * u * (3.0 - 2.0 * u)
 
 
 def _snake_curve(anim: str, frame_idx: int, nframes: int) -> tuple[list[Point], Point, Point, float]:

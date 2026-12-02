@@ -26,6 +26,13 @@ def smoothstep(t: float) -> float:
     return t * t * (3.0 - 2.0 * t)
 
 
+def smoothstep_between(start: float, end: float, value: float) -> float:
+    """Ease from zero to one between the edges. Equal edges give a step."""
+    if start == end:
+        return float(value >= start)
+    return smoothstep((value - start) / (end - start))
+
+
 def ease_in_out_sine(t: float) -> float:
     t = clamp(t, 0.0, 1.0)
     return -(math.cos(math.pi * t) - 1.0) / 2.0
@@ -135,6 +142,27 @@ def lerp_tuple(a: Sequence[float], b: Sequence[float], t: float) -> tuple[float,
 def lerp_point(a: Point, b: Point, t: float) -> Point:
     """Interpolate two screen coordinates. Weights can extrapolate."""
     return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+
+
+def tube_outline(spine: Sequence[Point], half_widths: Iterable[float], lo: float = -1.0, hi: float = 1.0) -> list[Point]:
+    """Get the polygon between two half-width fractions of a spine."""
+    near, far = [], []
+    last = len(spine) - 1
+    for index, ((x, y), width) in enumerate(zip(spine, half_widths, strict=True)):
+        ax, ay = spine[max(0, index - 1)]
+        bx, by = spine[min(last, index + 1)]
+        length = math.hypot(bx - ax, by - ay) or 1.0
+        dx, dy = -(by - ay) / length * width, (bx - ax) / length * width
+        near.append((x + dx * lo, y + dy * lo))
+        far.append((x + dx * hi, y + dy * hi))
+    return near + far[::-1]
+
+
+def tapered_tube_outline(spine: Sequence[Point], first: float, last: float, lo: float = -1.0, hi: float = 1.0) -> list[Point]:
+    """Get a tube whose half width changes at a constant rate."""
+    segments = max(1, len(spine) - 1)
+    widths = (first + (last - first) * i / segments for i in range(len(spine)))
+    return tube_outline(spine, widths, lo, hi)
 
 
 def frame_phase(index: int | float, count: int, loop: bool) -> float:

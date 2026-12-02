@@ -13,6 +13,8 @@ from __future__ import annotations
 import math
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
+from ....authoring.rig import tapered_tube_outline
+
 DX, DY = 0.0, 0.0
 INK = "#000000"
 #: Half the silhouette ink width (an ink layer's stroke is ``4 * OW``).
@@ -206,16 +208,4 @@ def outlined(sil, fill, items=(), cid=None, width=None):
 
 
 def tube(centre: Sequence[Tuple[float, float]], r0: float, r1: float) -> List[tuple]:
-    """The outline of a tapered tube along ``centre`` (a neck), as points for
-    ``smooth``: down one side and back up the other."""
-    left, right = [], []
-    n = len(centre) - 1
-    for i, (x, y) in enumerate(centre):
-        ax, ay = centre[max(0, i - 1)]
-        bx, by = centre[min(n, i + 1)]
-        d = math.hypot(bx - ax, by - ay)
-        nx, ny = -(by - ay) / d, (bx - ax) / d
-        r = r0 + (r1 - r0) * i / n
-        left.append((x + nx * r, y + ny * r))
-        right.append((x - nx * r, y - ny * r))
-    return left + right[::-1]
+    return tapered_tube_outline(centre, r0, r1, lo=1.0, hi=-1.0)

@@ -28,7 +28,7 @@ from PIL import Image
 
 from ...authoring.sheet_build import build_sheet
 from ...core.draw import blending_draw
-from ...authoring.rig import clamp
+from ...authoring.rig import clamp, smoothstep_between as _smooth
 
 TARGET_NAME = "gnu_ton_slash"
 SHEET_FILES = (
@@ -75,11 +75,6 @@ DROPS = {
     "up": [(0.9, (0.05, -0.4), 0.12), (0.74, (0.0, -0.6), 0.09), (0.55, (-0.04, 0.4), 0.07)],
     "down": [(0.9, (0.07, 0.5), 0.13), (0.72, (0.03, 0.62), 0.1), (0.5, (0.0, 0.6), 0.08), (0.97, (0.1, -0.2), 0.07)],
 }
-
-
-def _smooth(edge0: float, edge1: float, value: float) -> float:
-    t = clamp((value - edge0) / (edge1 - edge0))
-    return t * t * (3.0 - 2.0 * t)
 
 
 def _outer(shape: dict, t: float) -> Tuple[float, float]:

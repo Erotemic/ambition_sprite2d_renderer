@@ -79,6 +79,7 @@ from ...authoring.facing_rows import MIRRORED_ROW
 from ...chargen.sheets import COMPOSED, PUBLISH_ROWS, RiggedCharacter, actor_metadata, row_demand, write_idle_canonical
 from ...chargen.spec import CharacterSpec, check, complete
 from ._fia_head import fia_head_parts
+from ambition_sprite2d_renderer.authoring.rig import smoothstep_between
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "characters" / "fia"
 
@@ -213,21 +214,15 @@ def stage_features(changed: int, order: Sequence[str]) -> Dict[str, bool]:
     return out
 
 
-def _ramp(u: float, a: float, b: float) -> float:
-    """0 before ``a``, 1 after ``b``, smooth between."""
-    t = max(0.0, min(1.0, (u - a) / (b - a)))
-    return t * t * (3.0 - 2.0 * t)
-
-
 def changed_regions(u: float) -> int:
     """How many regions show the arriving look at ``u`` of the change."""
-    return round(5 * _ramp(u, *CHANGE_SPAN))
+    return round(5 * smoothstep_between(*CHANGE_SPAN, u))
 
 
 def shroud_reach(u: float) -> Tuple[float, float]:
     """The void over her at ``u``: how far up her it has filled (0..1, just
     behind the ribbons' climb) and how opaque it is (it fades with them)."""
-    return _ramp(u, 0.1, 0.38), 1.0 - _ramp(u, 0.64, 0.88)
+    return smoothstep_between(0.1, 0.38, u), 1.0 - smoothstep_between(0.64, 0.88, u)
 
 
 #: Swirl colours: the void's black, edged in its white.
@@ -272,12 +267,12 @@ def _ribbon_runs(sil: Silhouette, u: float, strength: float, phase: float):
     along a helix that rises up her, closes on her outline, spins, and at the
     end thins away where it is."""
     H = sil.height
-    rise = _ramp(u, 0.02, 0.36)  # how far up her the ribbon has climbed
-    close = _ramp(u, 0.04, 0.34)  # how near her outline it is
-    fade = _ramp(u, 0.64, 0.94)  # it thins to nothing, in place
+    rise = smoothstep_between(0.02, 0.36, u)  # how far up her the ribbon has climbed
+    close = smoothstep_between(0.04, 0.34, u)  # how near her outline it is
+    fade = smoothstep_between(0.64, 0.94, u)  # it thins to nothing, in place
     spin = 2.0 * math.pi * (3.4 * u + 2.2 * u * u)
     turns = 1.7
-    appear = _ramp(u, 0.0, 0.16)  # the first frame is her as she was
+    appear = smoothstep_between(0.0, 0.16, u)  # the first frame is her as she was
     thick = H * (0.022 + 0.022 * strength) * (1.0 - fade) * appear
     pad = H * (0.16 * (1.0 - close) + 0.015 + 0.03 * fade)
     span = 0.25 + 0.75 * rise

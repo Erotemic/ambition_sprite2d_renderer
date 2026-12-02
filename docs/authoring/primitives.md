@@ -33,8 +33,11 @@ of evaluated joints or paths for depth order and paint. Give each
 limb track its anatomical name, independent of its paint order.
 Use `frame_phase` to get the sample time for a loop or one-shot row.
 Use `clamp(value)` for a value in the range zero to one. Use
-`smoothstep` for a clamped cubic ease. Pass `min_length` to `unit`
-when a short vector needs a specific divisor.
+`smoothstep` for a clamped cubic ease. Use
+`smoothstep_between(start, end, value)` when the edges are in the
+source range. Equal edges give a step at that value. For a raster array
+with distinct edges, use `core.array_curves.smoothstep_between`.
+Pass `min_length` to `unit` when a short vector needs a specific divisor.
 
 Use `authoring.rig.sample_pose_keys` for a finite sequence of complete
 poses. Each key gives an ordered `at` phase and the `ease` into the key.
@@ -152,6 +155,10 @@ stroke width stays in canvas units. Set `opacity` on `finish` to apply
 a frame fade before downsampling.
 For a tube with side strokes, pass each stroke's offset and width to
 `Canvas.tube`.
+Use `authoring.rig.tube_outline` for a closed polygon along a sampled
+spine with one half width per point. Give the two sides as fractions
+of each half width. Use `tapered_tube_outline` when the width changes
+at a constant rate along the points.
 
 Use `core.curves.catmull_rom_path` for a spline through its knots. Set
 `steps` for each segment. Set `closed=False` to keep the ends open.

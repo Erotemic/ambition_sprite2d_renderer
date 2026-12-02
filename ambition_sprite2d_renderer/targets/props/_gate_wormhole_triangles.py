@@ -39,6 +39,7 @@ from PIL import Image
 
 from . import interdimensional_gate as gate
 from ...authoring.rig import clamp, smoothstep
+from ambition_sprite2d_renderer.core.array_curves import smoothstep_between as _smooth
 
 PORTAL_ROWS = gate.PORTAL_ROWS
 
@@ -61,11 +62,6 @@ WHITE = np.array([236, 255, 255], np.float32)
 GLOW = np.array(gate.GLYPH_GLOW, np.float32)
 
 Rgb = np.ndarray
-
-
-def _smooth(e0: float, e1: float, x):
-    t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
-    return t * t * (3.0 - 2.0 * t)
 
 
 # --- geometry -----------------------------------------------------------------

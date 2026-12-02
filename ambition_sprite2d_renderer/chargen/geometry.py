@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Iterable, List, Optional, Sequence, Tuple
 
 from ..core.curves import catmull_rom
-from ..authoring.rig import lerp
+from ..authoring.rig import lerp, smoothstep_between as smoothstep
 
 Vec3 = Tuple[float, float, float]
 Point = Tuple[float, float]
@@ -131,13 +131,6 @@ def cross3(a: Vec3, b: Vec3) -> Vec3:
 
 def gauss(x: float, mu: float, sigma: float) -> float:
     return math.exp(-(((x - mu) / sigma) ** 2))
-
-
-def smoothstep(e0: float, e1: float, x: float) -> float:
-    if e0 == e1:
-        return 0.0 if x < e0 else 1.0
-    t = max(0.0, min(1.0, (x - e0) / (e1 - e0)))
-    return t * t * (3.0 - 2.0 * t)
 
 
 def wrap180(a: float) -> float:

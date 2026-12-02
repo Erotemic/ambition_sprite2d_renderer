@@ -55,7 +55,7 @@ from PIL import Image
 from ...authoring.common_draw import mix_color
 from ...authoring.sheet_build import build_sheet
 from ...core.draw import blending_draw
-from ...authoring.rig import clamp
+from ...authoring.rig import clamp, smoothstep_between as _smooth
 
 RGB = Tuple[int, int, int]
 Point = Tuple[float, float]
@@ -114,11 +114,6 @@ PATHS: Dict[str, Path_] = {
     "rise": Path_((0.06, 0.78), (0.93, -0.66), bow=-0.36, belly=0.9, peak=0.6, hook=0.6),
     "fall": Path_((0.06, -0.78), (0.93, 0.66), bow=0.36, belly=0.9, peak=0.6, hook=0.6),
 }
-
-
-def _smooth(edge0: float, edge1: float, value: float) -> float:
-    t = clamp((value - edge0) / (edge1 - edge0))
-    return t * t * (3.0 - 2.0 * t)
 
 
 def _mix(a: RGB, b: RGB, k: float) -> RGB:

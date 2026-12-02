@@ -9,7 +9,7 @@ from typing import Dict, Iterable, List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
-from ...authoring.rig import lerp_point as _lerp
+from ...authoring.rig import lerp_point as _lerp, smoothstep_between as _smooth
 from ...authoring.rig import direction_degrees
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -275,11 +275,6 @@ def _quad_at(quad: Sequence[Point], u: float, v: float) -> Point:
     """A point of quad ``(root_aft, root_fore, tip_fore, tip_aft)``: ``u``
     runs aft to fore along the chord, ``v`` root to tip along the span."""
     return _lerp(_lerp(quad[0], quad[1], u), _lerp(quad[3], quad[2], u), v)
-
-
-def _smooth(edge0: float, edge1: float, x: float) -> float:
-    t = min(1.0, max(0.0, (x - edge0) / (edge1 - edge0)))
-    return t * t * (3.0 - 2.0 * t)
 
 
 # ---- The snakes ----------------------------------------------------------------

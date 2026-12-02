@@ -43,22 +43,6 @@ in the sprite submodule with
 
    The duplicate check matches helper *names*; most copies have other names.
    Search by body (the normalized statements, with the arguments renamed).
-   The 0–1 clamp and the clamped cubic smoothstep are done: their copies
-   use `authoring.rig.clamp` and `smoothstep`. These groups remain, each
-   checked against its canonical body:
-
-   - **Smoothstep between two edges.** No shared scalar helper exists. Copies:
-     `chargen.geometry.smoothstep` (with an equal-edge guard),
-     `robot_slash._smoothstep` (the same guard), `_strike_fx_common._smooth`,
-     `gnu_ton_slash._smooth`, `_snakes_on_planes_common._smooth`,
-     `solid_snake._smooth`, `fia._ramp` (argument order `x, e0, e1`),
-     `backgrounds/sky_parts._smooth`. NumPy copies: `backgrounds/artkit`,
-     `terrain/two_state`, `_gate_wormhole_triangles._smooth`.
-   - **Band round a spine.** `black_swan._tube`, `moa._tube`, `kooyang._tube`
-     and `gnu_ton_boss/_svg.tube` compute one outline: a central-difference
-     normal and a half width per point. A helper such as
-     `tube_outline(spine, half_widths, lo=-1, hi=1)` reproduces each one
-     exactly (the sign changes are exact in floating point).
 
    Kept as distinct contracts: `barrow_king._smooth` and
    `player_robot_v3_crouch.ease` (no clamp); `_svg_fighter_effects.clamp01`
@@ -97,21 +81,7 @@ in the sprite submodule with
    both facings, sampled keys and in-betweens, attachment/landmark agreement,
    intentional visibility and published replay. Verify that reusable anatomy
    reduces duplicate authoring work without sacrificing character-specific art.
-3. **Single-frame preview and source edits.** Use the selected target or rig
-   and keep its actual view, anchors and dependencies. Compare raw rig
-   previews and target-composed previews within their declared scope.
-   Keep the earlier poses that a target's trail or other effect needs.
-   Investigate named previews that prepare unused clips or import unrelated
-   backends. Roo is not one: a cold `canonical pirate_admiral` takes 0.45 s
-   and imports 265 modules, with or without `--module`. Time a cold preview
-   of each target to find the slow ones. A cold request must render the selected pose and match its
-   expected anchors and pixels. For a new source-edit route, demonstrate a
-   save to its real source, a rebuild that preserves the edit, a repeat
-   rebuild with no source writes, and rejection of a stale draft. Keep
-   disposable projections read-only. See
-   [SA1](../../../../docs/planning/engine/asset-authoring-and-prepared-media.md#sa1--editable-sources-and-disposable-sprite-projections)
-   for their contracts.
-4. **SVG conversion only for a selected customer.** For a redesign, authoring
+3. **SVG conversion only for a selected customer.** For a redesign, authoring
    problem or measured cost, compare the existing source with the proposed
    editable scene. A reviewer must be able to edit it in Inkscape and check
    frames, layers and metadata. Fix capture gaps or unnamed groups only if
@@ -120,7 +90,7 @@ in the sprite submodule with
    the new source is accepted. See the
    [SVG migration contract](../../../../docs/planning/engine/svg-component-character-migration.md).
 
-5. **Compound props and baked scenery (when you see them).** Jon
+4. **Compound props and baked scenery (when you see them).** Jon
    (2026-12-01) wants a prop that draws several objects split into its
    objects, and an object painted into a room's backdrop made a prop of its
    own, so that it can be reused and given interactions. Do this beside other
@@ -138,7 +108,7 @@ in the sprite submodule with
    looks into current sources and verify the maintained set with the
    archive unavailable. See the
    [design history workflow](../../design_history/README.md#use).
-2. **Select a shipping set before adding skins.** Q170 leaves the choice of
+2. **Select additional looks before publishing them.** Q170 leaves the choice of
    looks to the game. Link each selected generation to an audited era,
    publish it through the normal pipeline, and distinguish review looks
    from shipped skins in the Inspector. Use actual package bytes per tier.
@@ -147,12 +117,6 @@ in the sprite submodule with
    variant with its own kit a separate character when the design calls for
    it. The player robot versions already have this distinction. See
    [the generation design](../../../../docs/planning/game/character-generations.md).
-3. **Prove presentation-only skins.** The engine already carries `WornSkin`
-   and requests its art. For the first selected skin, verify phase mapping,
-   body-box scaling and deliberate row fallbacks. Add a headless proof that
-   the same actions produce the same body, combat geometry and simulation
-   state with and without the skin. Inspect the selected tiers and package
-   output before expanding the set.
 
 ### Publication and runtime
 
