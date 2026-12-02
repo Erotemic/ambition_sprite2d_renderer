@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from ...authoring.rig import smoothstep
 from ._character_vfx_common import (
     Canvas,
     fade,
@@ -20,7 +21,6 @@ from ._character_vfx_common import (
     publish_catalog,
     pulse,
     sheet_files,
-    smooth,
     window,
 )
 
@@ -86,7 +86,7 @@ def _oni_mask(c: Canvas, center, scale: float, alpha: float) -> None:
 def _shadow_answer_slash(c: Canvas, p: float) -> None:
     q = window(p, 0.24)
     center = (60, 78)
-    sweep = 0.35 + 1.8 * smooth(p)
+    sweep = 0.35 + 1.8 * smoothstep(p)
     pts = _arc_points(center, 50, -1.16, sweep, 22)
     c.line(pts, fade(SHADOW, 0.64 * q), 10.0)
     c.line(pts, fade(BLADE_SHADOW, 0.70 * q), 3.2)
@@ -130,7 +130,7 @@ def _silent_step(c: Canvas, p: float) -> None:
 
 def _blink_depart(c: Canvas, p: float) -> None:
     q = window(p, 0.42)
-    shrink = 1.0 - 0.72 * smooth(p)
+    shrink = 1.0 - 0.72 * smoothstep(p)
     for i in range(4):
         a = -0.8 + i * 0.53
         _smoke_crescent(c, (72, 76), 42 * shrink + i * 5, a + p * 0.7, q * (0.62 - i * 0.08), 5.0)
@@ -140,7 +140,7 @@ def _blink_depart(c: Canvas, p: float) -> None:
 
 def _blink_arrive(c: Canvas, p: float) -> None:
     q = window(p, 0.58)
-    grow = 0.28 + 0.72 * smooth(p)
+    grow = 0.28 + 0.72 * smoothstep(p)
     for i in range(4):
         a = 2.3 - i * 0.53
         _smoke_crescent(c, (72, 76), 20 + 24 * grow + i * 4, a - p * 0.65, q * (0.58 - i * 0.07), 5.0)
@@ -171,7 +171,7 @@ def _iaijutsu_glint(c: Canvas, p: float) -> None:
 def _counter_ring(c: Canvas, p: float) -> None:
     q = window(p, 0.22)
     center = (72, 72)
-    r = 13 + 41 * smooth(p)
+    r = 13 + 41 * smoothstep(p)
     c.ellipse(center, r, outline=fade(BLADE, q * 0.90), width=1.8)
     c.ellipse(center, r * 0.72, outline=fade(EYE, q * 0.58), width=1.1)
     for i in range(4):
@@ -192,10 +192,10 @@ def _missed_answer_cut(c: Canvas, p: float) -> None:
 
 def _oni_mask_echo(c: Canvas, p: float) -> None:
     q = window(p, 0.48)
-    scale = 0.42 + 0.74 * smooth(p)
+    scale = 0.42 + 0.74 * smoothstep(p)
     _oni_mask(c, (72, 72), scale, q * (1.0 - 0.18 * p))
     if p > 0.35:
-        echo = smooth((p - 0.35) / 0.65)
+        echo = smoothstep((p - 0.35) / 0.65)
         _oni_mask(c, (72, 72), scale + echo * 0.36, q * (1 - echo) * 0.26)
 
 
@@ -213,7 +213,7 @@ def _gaze_lock(c: Canvas, p: float) -> None:
 
 def _command_seal(c: Canvas, p: float) -> None:
     q = window(p, 0.42)
-    r = 18 + smooth(p) * 27
+    r = 18 + smoothstep(p) * 27
     center = (72, 72)
     c.ellipse(center, r, outline=fade(EYE, q * 0.74), width=2.0)
     # Four disciplined blade wedges: command, not magic rune soup.

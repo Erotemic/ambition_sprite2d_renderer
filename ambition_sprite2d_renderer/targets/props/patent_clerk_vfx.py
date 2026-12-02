@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from ...authoring.rig import smoothstep
 from ._character_vfx_common import (
     Canvas,
     fade,
@@ -18,7 +19,6 @@ from ._character_vfx_common import (
     publish_catalog,
     pulse,
     sheet_files,
-    smooth,
     window,
 )
 
@@ -62,7 +62,7 @@ CONVERSION = (242, 211, 115, 255)
 
 def _stamp(c: Canvas, p: float, text: str, color) -> None:
     q = window(p, 0.28)
-    impact = smooth(min(1.0, p / 0.30))
+    impact = smoothstep(min(1.0, p / 0.30))
     settle = max(0.0, (p - 0.30) / 0.70)
     # The imprint enters vertically, squashes slightly on contact, then fades as ink.
     cy = 49 + 24 * impact + 2 * math.sin(min(1.0, settle) * math.pi)
@@ -115,8 +115,8 @@ def _reference_frame_grid(c: Canvas, p: float) -> None:
 def _relative_velocity_arrows(c: Canvas, p: float) -> None:
     q = window(p, 0.52)
     center_y = 72.0
-    left_len = 22 + 35 * smooth(p)
-    right_len = 57 - 35 * smooth(p)
+    left_len = 22 + 35 * smoothstep(p)
+    right_len = 57 - 35 * smoothstep(p)
     c.arrow((72, center_y - 17), (72 + left_len, center_y - 17), fade(ENERGY, 0.86 * q), 2.0, 6.0)
     c.arrow((72, center_y + 17), (72 - right_len, center_y + 17), fade(MASS, 0.86 * q), 2.0, 6.0)
     c.line([(72, 42), (72, 102)], fade(FRAME_LIGHT, 0.28 * q), 0.8)
@@ -138,19 +138,19 @@ def _clock(c: Canvas, center: tuple[float, float], radius: float, angle: float, 
 def _clock_sync(c: Canvas, p: float) -> None:
     q = window(p, 0.58)
     target = -math.pi / 2 + p * math.pi * 0.4
-    delta = (1.0 - smooth(p)) * 1.25
+    delta = (1.0 - smoothstep(p)) * 1.25
     _clock(c, (44, 72), 23, target - delta, q, CLOCK_GOLD)
     _clock(c, (100, 72), 23, target + delta, q, CLOCK_GOLD)
     c.line([(67, 72), (77, 72)], fade(FRAME_BLUE, 0.52 * q), 1.0)
     if p > 0.68:
-        s = smooth((p - 0.68) / 0.32)
+        s = smoothstep((p - 0.68) / 0.32)
         c.star((72, 72), 3.5 + 5 * s, fade(CONVERSION, q * (1 - s * 0.35)), points=4)
 
 
 def _clock_desync(c: Canvas, p: float) -> None:
     q = window(p, 0.48)
     base = -math.pi / 2 + p * math.pi * 0.35
-    delta = smooth(p) * 1.35
+    delta = smoothstep(p) * 1.35
     _clock(c, (44, 72), 23, base - delta, q, CLOCK_GOLD)
     _clock(c, (100, 72), 23, base + delta, q, ENERGY)
     c.line([(67, 72), (77, 72)], fade(STAMP_LIGHT, 0.38 * q), 1.0)
@@ -174,7 +174,7 @@ def _proper_time_tick(c: Canvas, p: float) -> None:
 
 def _mass_energy_exchange(c: Canvas, p: float) -> None:
     q = window(p, 0.55)
-    amount = smooth(p)
+    amount = smoothstep(p)
     # Matter block contracts as energy radiance expands.
     half = 18 * (1 - amount) + 4
     c.rect((39 - half, 72 - half, 39 + half, 72 + half), fill=fade(MASS, 0.42 * q), outline=fade(MASS, 0.90 * q), width=1.2)
@@ -191,7 +191,7 @@ def _mass_energy_exchange(c: Canvas, p: float) -> None:
 def _light_cone(c: Canvas, p: float) -> None:
     q = window(p, 0.48)
     event = (72.0, 74.0)
-    length = 12 + 53 * smooth(p)
+    length = 12 + 53 * smoothstep(p)
     c.line([event, (72 - length, 74 - length)], fade(FRAME_LIGHT, 0.86 * q), 2.0)
     c.line([event, (72 + length, 74 - length)], fade(FRAME_LIGHT, 0.86 * q), 2.0)
     c.line([event, (72 - length, 74 + length)], fade(FRAME_BLUE, 0.42 * q), 1.0)
@@ -216,12 +216,12 @@ def _simultaneity_slice(c: Canvas, p: float) -> None:
 
 def _elevator_frame(c: Canvas, p: float) -> None:
     q = window(p, 0.55)
-    shift = 8 * smooth(p)
+    shift = 8 * smoothstep(p)
     c.rect((39, 26 + shift, 105, 116 + shift), fill=fade(PAPER, 0.035 * q), outline=fade(FRAME_BLUE, 0.68 * q), width=1.5)
     c.line([(39, 96 + shift), (105, 96 + shift)], fade(FRAME_BLUE, 0.52 * q), 1.2)
     # Apparent downward frame acceleration with a free marker inside.
     for x in (29, 115):
-        c.arrow((x, 46), (x, 84 + 10 * smooth(p)), fade(MASS, 0.70 * q), 1.4, 5)
+        c.arrow((x, 46), (x, 84 + 10 * smoothstep(p)), fade(MASS, 0.70 * q), 1.4, 5)
     c.ellipse((72, 68), 4.5, fill=fade(ENERGY, q), outline=OUTLINE, width=0.8)
     c.pixel_text((72, 19), "FRAME", fade(FRAME_LIGHT, 0.68 * q), scale=1.3)
 
@@ -234,7 +234,7 @@ def _known_result_stamp(c: Canvas, p: float) -> None:
     c.pixel_text((72, 45), "KNOWN RESULT", fade(FRAME_BLUE, 0.86 * q), scale=1.25)
     # The check arrives only after the document is visually established.
     if p > 0.32:
-        local = smooth((p - 0.32) / 0.68)
+        local = smoothstep((p - 0.32) / 0.68)
         start = (50, 85)
         mid = (65, 98)
         end = (98, 66)

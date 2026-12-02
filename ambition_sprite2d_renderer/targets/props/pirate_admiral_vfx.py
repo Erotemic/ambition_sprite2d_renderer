@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from ...authoring.rig import smoothstep
 from ._character_vfx_common import (
     Canvas,
     fade,
@@ -20,7 +21,6 @@ from ._character_vfx_common import (
     publish_catalog,
     pulse,
     sheet_files,
-    smooth,
     window,
 )
 
@@ -81,7 +81,7 @@ def _smoke_blob(c: Canvas, center, radius: float, alpha: float, warm: float = 0.
 def _black_powder_flash(c: Canvas, p: float) -> None:
     q = window(p, 0.18)
     origin = (38.0, 72.0)
-    length = 24 + 44 * smooth(min(1.0, p * 2.0))
+    length = 24 + 44 * smoothstep(min(1.0, p * 2.0))
     c.star((origin[0] + length * 0.35, origin[1]), 17 + 16 * q, fade(GOLD_HOT, q), points=8, inner=0.16, rotation=0.0)
     c.star((origin[0] + length * 0.50, origin[1]), 8 + 8 * q, fade(STEEL_HOT, 0.95 * q), points=4, inner=0.18, rotation=0.0)
     c.polygon([(origin[0], 66), (origin[0] + length, 72), (origin[0], 78)], fill=fade(EMBER, 0.55 * q))
@@ -106,7 +106,7 @@ def _grapeshot_cloud(c: Canvas, p: float) -> None:
 def _cutlass_wake(c: Canvas, p: float) -> None:
     q = window(p, 0.38)
     center = (62, 77)
-    sweep = 0.55 + 1.55 * smooth(p)
+    sweep = 0.55 + 1.55 * smoothstep(p)
     start = -1.25
     for i, (rad, alpha, width) in enumerate(((52, 0.20, 8.0), (48, 0.55, 3.0), (45, 0.95, 1.2))):
         _polyline_arc(c, center, rad, start, sweep, fade(STEEL_HOT if i == 2 else COAT, q * alpha), width)
@@ -196,10 +196,10 @@ def _anchor_shape(c: Canvas, center, scale: float, alpha: float) -> None:
 
 def _heave_to_anchor(c: Canvas, p: float) -> None:
     q = window(p, 0.48)
-    y = 36 + smooth(p) * 54
+    y = 36 + smoothstep(p) * 54
     _anchor_shape(c, (72, y), 0.95, q)
     if p > 0.45:
-        impact = smooth((p - 0.45) / 0.55)
+        impact = smoothstep((p - 0.45) / 0.55)
         c.ellipse((72, 104), 16 + 34 * impact, 5 + 7 * impact, outline=fade(GOLD, q * (1 - impact) * 0.85), width=1.4)
         for i in range(5):
             x = 42 + i * 15
@@ -212,9 +212,9 @@ def _heave_to_brake(c: Canvas, p: float) -> None:
     for side in (-1, 1):
         for i in range(4):
             y = 54 + i * 13
-            length = (20 + i * 8) * (1.0 - smooth(p) * 0.62)
+            length = (20 + i * 8) * (1.0 - smoothstep(p) * 0.62)
             c.line([(center[0] + side * (8 + length), y), (center[0] + side * 9, y)], fade(COAT, q * (0.72 - i * 0.08)), 2.0)
-    c.ellipse(center, 19 - smooth(p) * 6, outline=fade(GOLD_HOT, q * 0.92), width=2.0)
+    c.ellipse(center, 19 - smoothstep(p) * 6, outline=fade(GOLD_HOT, q * 0.92), width=2.0)
     c.line([(72, 47), (72, 101)], fade(STEEL, 0.35 * q), 1.0)
     c.line([(45, 74), (99, 74)], fade(STEEL, 0.35 * q), 1.0)
 
@@ -222,7 +222,7 @@ def _heave_to_brake(c: Canvas, p: float) -> None:
 def _captains_mark(c: Canvas, p: float) -> None:
     q = window(p, 0.45)
     center = (72, 72)
-    r = 20 + 25 * smooth(p)
+    r = 20 + 25 * smoothstep(p)
     c.ellipse(center, r, outline=fade(GOLD, q * 0.88), width=2.2)
     c.star(center, r * 0.72, fade(COAT, 0.34 * q), points=8, inner=0.38, rotation=math.pi / 8, outline=fade(GOLD_HOT, q), width=1.0)
     c.star(center, 9 + 7 * q, fade(SASH, 0.72 * q), points=4, inner=0.28, rotation=0.0, outline=fade(GOLD_HOT, q), width=1.0)

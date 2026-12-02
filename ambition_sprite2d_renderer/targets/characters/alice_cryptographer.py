@@ -14,7 +14,7 @@ from typing import Any, Dict, Iterable, Optional, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, clamp
+from ambition_sprite2d_renderer.authoring.rig import clamp, lerp as _lerp, smoothstep
 from ...authoring import rigdoc
 from ...profiling import profile
 from . import _fx_piece, _toon_rig
@@ -44,11 +44,6 @@ def _scaled(color: Color, factor: float) -> Color:
         max(0, min(255, round(color[2] * factor))),
         color[3],
     )
-
-
-def _smoothstep(value: float) -> float:
-    t = clamp(value)
-    return t * t * (3.0 - 2.0 * t)
 
 
 ALICE_PALETTE: Dict[str, Color] = {
@@ -344,8 +339,8 @@ class AliceCryptographerGenerator(CharacterGenerator):
                 pose.crouch = 0.68
                 pose.lean = -2.5
         elif animation == "jump":
-            launch = _smoothstep((t - 0.08) / 0.42)
-            preload = 1.0 - _smoothstep(t / 0.22)
+            launch = smoothstep((t - 0.08) / 0.42)
+            preload = 1.0 - smoothstep(t / 0.22)
             pose.root_y = 4.0 * preload - 12.0 * launch
             pose.lean = -5.0 - 4.0 * launch
             pose.crouch = 0.52 * preload
@@ -373,7 +368,7 @@ class AliceCryptographerGenerator(CharacterGenerator):
             pose.effect = "route_glide"
             pose.effect_strength = 0.72 + 0.28 * abs(wave)
         elif animation in {"dash", "dash_startup"}:
-            charge = _smoothstep(t)
+            charge = smoothstep(t)
             pose.crouch = 0.32 + (0.34 * charge if animation == "dash_startup" else 0.0)
             pose.lean = -10.0 - 9.0 * charge
             pose.root_x = 5.0 * charge if animation == "dash" else -2.0 * charge
@@ -397,8 +392,8 @@ class AliceCryptographerGenerator(CharacterGenerator):
                 pose.effect = "route_speed"
                 pose.effect_strength = half
         elif animation in {"land", "land_hard", "land_recovery"}:
-            impact = 1.0 - _smoothstep(t) if animation == "land_recovery" else math.sin(math.pi * clamp(t / 0.72))
-            pose.root_y = -9.0 * (1.0 - _smoothstep(t / 0.42))
+            impact = 1.0 - smoothstep(t) if animation == "land_recovery" else math.sin(math.pi * clamp(t / 0.72))
+            pose.root_y = -9.0 * (1.0 - smoothstep(t / 0.42))
             pose.crouch = (0.42 if animation == "land" else 0.88) * impact
             pose.lean = -5.5 * impact
             pose.near_hand = (8.0, 20.0)
@@ -429,7 +424,7 @@ class AliceCryptographerGenerator(CharacterGenerator):
             pose.near_bend = 1.0
             pose.prop = "none"
         elif animation == "wall_jump":
-            spring = _smoothstep(t)
+            spring = smoothstep(t)
             pose.root_x = 8.0 - 16.0 * spring
             pose.root_y = -5.0 - 7.0 * math.sin(math.pi * t)
             pose.lean = 8.0 - 20.0 * spring
@@ -439,7 +434,7 @@ class AliceCryptographerGenerator(CharacterGenerator):
             pose.far_foot = (6.0 - 11.0 * spring, -2.0)
             pose.prop = "none"
         elif animation in {"climb", "ledge_climb", "ledge_getup"}:
-            climb = _smoothstep(t)
+            climb = smoothstep(t)
             alternate = math.sin(t * math.tau)
             pose.root_y = -9.0 * climb if animation != "climb" else -6.5 + 1.3 * wave
             pose.root_x = 5.0 * (1.0 - climb) if animation != "climb" else 6.0
@@ -473,12 +468,12 @@ class AliceCryptographerGenerator(CharacterGenerator):
             pose.effect = "hit"
             pose.effect_strength = recoil
         elif animation == "death":
-            collapse = _smoothstep(t)
+            collapse = smoothstep(t)
             pose.root_x = -4.5 * collapse
             pose.root_y = 5.0 * collapse
             pose.crouch = 0.46 * collapse
             pose.rotation = 88.0 * collapse
-            pose.opacity = 1.0 - 0.18 * _smoothstep((t - 0.82) / 0.18)
+            pose.opacity = 1.0 - 0.18 * smoothstep((t - 0.82) / 0.18)
             pose.near_hand = (-2.0, 19.0)
             pose.far_hand = (-9.0, 17.0)
             pose.prop = "none"
@@ -486,7 +481,7 @@ class AliceCryptographerGenerator(CharacterGenerator):
         # body apart (the engine's teleport warp), and only for a row that
         # draws the body whole. The route streaks are an effect.
         elif animation in {"blink_out", "blink_in"}:
-            amount = _smoothstep(t)
+            amount = smoothstep(t)
             if animation == "blink_out":
                 pose.root_x = 7.0 * amount
                 pose.lean = -12.0 * amount
@@ -498,7 +493,7 @@ class AliceCryptographerGenerator(CharacterGenerator):
             pose.effect = "route_blink"
             pose.effect_strength = math.sin(math.pi * t)
         elif animation in {"slash", "attack_side", "ledge_getup_attack"}:
-            thrust = _smoothstep((t - 0.10) / 0.68)
+            thrust = smoothstep((t - 0.10) / 0.68)
             pose.root_x = 5.0 * thrust
             pose.lean = -11.0 + 12.0 * thrust
             pose.crouch = 0.20 * math.sin(math.pi * t)
@@ -509,10 +504,10 @@ class AliceCryptographerGenerator(CharacterGenerator):
             pose.effect = "staff_thrust"
             pose.effect_strength = math.sin(math.pi * t)
             if animation == "ledge_getup_attack":
-                pose.root_y = -10.0 * _smoothstep(t / 0.45)
-                pose.crouch += 0.42 * (1.0 - _smoothstep(t / 0.35))
+                pose.root_y = -10.0 * smoothstep(t / 0.45)
+                pose.crouch += 0.42 * (1.0 - smoothstep(t / 0.35))
         elif animation in {"attack_up", "air_up"}:
-            swing = _smoothstep((t - 0.10) / 0.68)
+            swing = smoothstep((t - 0.10) / 0.68)
             pose.root_y = -12.0 if animation == "air_up" else 0.0
             pose.near_hand = (5.0, 5.0)
             pose.far_hand = (-2.0, 10.0)
@@ -521,7 +516,7 @@ class AliceCryptographerGenerator(CharacterGenerator):
             pose.effect = "staff_up"
             pose.effect_strength = math.sin(math.pi * t)
         elif animation in {"attack_down", "air_down"}:
-            strike = _smoothstep((t - 0.08) / 0.72)
+            strike = smoothstep((t - 0.08) / 0.72)
             pose.root_y = -13.0 if animation == "air_down" else 0.0
             pose.crouch = 0.48 if animation == "attack_down" else 0.0
             pose.near_hand = (10.0, 14.0)
@@ -531,7 +526,7 @@ class AliceCryptographerGenerator(CharacterGenerator):
             pose.effect = "pin_drop"
             pose.effect_strength = math.sin(math.pi * t)
         elif animation == "air_forward":
-            thrust = _smoothstep((t - 0.08) / 0.72)
+            thrust = smoothstep((t - 0.08) / 0.72)
             pose.root_y = -13.0
             pose.lean = -10.0
             pose.near_hand = (13.0 + 6.0 * thrust, 10.0)
@@ -543,7 +538,7 @@ class AliceCryptographerGenerator(CharacterGenerator):
             pose.effect = "staff_thrust"
             pose.effect_strength = math.sin(math.pi * t)
         elif animation == "air_back":
-            sweep = _smoothstep((t - 0.08) / 0.72)
+            sweep = smoothstep((t - 0.08) / 0.72)
             pose.root_y = -13.0
             pose.lean = 5.0
             pose.near_hand = (-7.0 - 5.0 * sweep, 9.0)
@@ -587,7 +582,7 @@ class AliceCryptographerGenerator(CharacterGenerator):
                 pose.effect = "route_dart"
                 pose.effect_strength = max(0.0, 1.0 - abs(t - 0.48) / 0.24)
         elif animation in {"charge", "cast"}:
-            charge = _smoothstep(t) if animation == "charge" else math.sin(math.pi * t)
+            charge = smoothstep(t) if animation == "charge" else math.sin(math.pi * t)
             pose.near_hand = (13.0, 7.0)
             pose.far_hand = (6.0, 12.0)
             pose.near_bend = 1.0
@@ -598,7 +593,7 @@ class AliceCryptographerGenerator(CharacterGenerator):
         elif animation == "stomp":
             impact = math.sin(math.pi * t)
             pose.root_y = -11.0 * math.sin(math.pi * min(1.0, t * 1.3))
-            pose.crouch = 0.62 * _smoothstep((t - 0.55) / 0.30)
+            pose.crouch = 0.62 * smoothstep((t - 0.55) / 0.30)
             pose.near_hand = (8.0, 6.0)
             pose.far_hand = (-8.0, 7.0)
             pose.near_foot = (6.0, -1.0)
@@ -621,7 +616,7 @@ class AliceCryptographerGenerator(CharacterGenerator):
             pose.scan = wave
             pose.head_tilt = -1.2 * half
         elif animation in {"pickup", "throw"}:
-            action = _smoothstep(t)
+            action = smoothstep(t)
             pose.crouch = math.sin(math.pi * t) * 0.52 if animation == "pickup" else 0.18
             pose.near_hand = (10.0 + 5.0 * action, 23.0 - 18.0 * action)
             pose.far_hand = (2.0 + 4.0 * action, 20.0 - 13.0 * action)

@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from ...authoring.rig import smoothstep
 from ._character_vfx_common import (
     Canvas,
     fade,
@@ -20,7 +21,6 @@ from ._character_vfx_common import (
     publish_catalog,
     pulse,
     sheet_files,
-    smooth,
     window,
 )
 
@@ -80,15 +80,15 @@ def _pale_blue_dot_ping(c: Canvas, p: float) -> None:
     c.ellipse(center, 3.0 + 0.7 * pulse(p), fill=PALE_BLUE, outline=PALE_BLUE_HI, width=0.8)
     for i in range(4):
         local = max(0.0, min(1.0, p * 1.55 - i * 0.12))
-        radius = 11 + 16 * smooth(local)
+        radius = 11 + 16 * smoothstep(local)
         c.ellipse(center, radius, radius * 0.72, outline=fade(PALE_BLUE, q * (1.0 - local) * 0.62), width=1.0)
-    _stars(c, center, 9, 38 * smooth(p), p * 0.15, 0.36 * q)
+    _stars(c, center, 9, 38 * smoothstep(p), p * 0.15, 0.36 * q)
 
 
 def _planetary_slingshot(c: Canvas, p: float) -> None:
     center = (65.0, 75.0)
     c.arc(center, 43, 31, 205, 520, fade(NEBULA_BLUE, 0.38), 1.1)
-    a = math.radians(205 + 315 * smooth(p))
+    a = math.radians(205 + 315 * smoothstep(p))
     pos = (center[0] + math.cos(a) * 43, center[1] + math.sin(a) * 31)
     _planet(c, pos, 6.2, 0.45 + 0.55 * window(p, 0.62))
     # Tangent streak communicates gravity assist rather than a generic orbit.
@@ -104,7 +104,7 @@ def _cosmic_scale_zoom(c: Canvas, p: float) -> None:
     q = window(p, 0.42)
     for i in range(6):
         phase = (p * 1.35 + i * 0.17) % 1.0
-        half = 9 + 56 * (1.0 - smooth(phase))
+        half = 9 + 56 * (1.0 - smoothstep(phase))
         color = PALE_BLUE if i % 2 == 0 else NEBULA_VIOLET
         c.rect((center[0] - half, center[1] - half * 0.72, center[0] + half, center[1] + half * 0.72), outline=fade(color, q * (0.18 + 0.55 * phase)), width=0.9)
     c.ellipse(center, 2.8, fill=PALE_BLUE_HI, outline=OUTLINE, width=0.6)
@@ -114,7 +114,7 @@ def _cosmic_scale_zoom(c: Canvas, p: float) -> None:
 def _starstuff_burst(c: Canvas, p: float) -> None:
     center = (72.0, 72.0)
     q = window(p, 0.35)
-    spread = 12 + 54 * smooth(p)
+    spread = 12 + 54 * smoothstep(p)
     for arm in range(4):
         pts = []
         for i in range(15):
@@ -141,7 +141,7 @@ def _nebula_breath(c: Canvas, p: float) -> None:
 
 def _orbit_lock(c: Canvas, p: float) -> None:
     center = (72.0, 72.0)
-    q = smooth(p)
+    q = smoothstep(p)
     angles = (18 * (1 - q), 54 * (1 - q), 93 * (1 - q))
     radii = ((51, 24), (39, 37), (28, 51))
     for i, ((rx, ry), tilt) in enumerate(zip(radii, angles)):
@@ -165,7 +165,7 @@ def _orbit_lock(c: Canvas, p: float) -> None:
 def _evidence_ping(c: Canvas, p: float) -> None:
     center = (72.0, 72.0)
     q = window(p, 0.30)
-    radius = 46 - 31 * smooth(min(1.0, p * 1.3))
+    radius = 46 - 31 * smoothstep(min(1.0, p * 1.3))
     c.ellipse(center, radius, radius, outline=fade(PALE_BLUE_HI, 0.72 * q), width=1.1)
     gap = radius + 6
     c.line([(center[0] - gap - 10, center[1]), (center[0] - gap, center[1])], fade(STAR_GOLD, q), 1.2)
@@ -173,7 +173,7 @@ def _evidence_ping(c: Canvas, p: float) -> None:
     c.line([(center[0], center[1] - gap - 10), (center[0], center[1] - gap)], fade(STAR_GOLD, q), 1.2)
     c.line([(center[0], center[1] + gap), (center[0], center[1] + gap + 10)], fade(STAR_GOLD, q), 1.2)
     if p > 0.42:
-        r = 3.2 + 4.0 * smooth((p - 0.42) / 0.58)
+        r = 3.2 + 4.0 * smoothstep((p - 0.42) / 0.58)
         c.star(center, r, fade(STAR_WHITE, q), points=4, outline=fade(PALE_BLUE, q))
 
 
@@ -211,7 +211,7 @@ def _perspective_shift(c: Canvas, p: float) -> None:
     for i in range(22):
         a = i * 2.399963 + 0.17
         base = 6 + (i % 7) * 4.7
-        r0 = base + 58 * smooth(p) * (0.3 + (i % 5) / 7)
+        r0 = base + 58 * smoothstep(p) * (0.3 + (i % 5) / 7)
         r1 = max(2.0, r0 - (7 + i % 4 * 4) * q)
         end = (center[0] + math.cos(a) * r0, center[1] + math.sin(a) * r0 * 0.72)
         start = (center[0] + math.cos(a) * r1, center[1] + math.sin(a) * r1 * 0.72)
@@ -229,7 +229,7 @@ def _constellation_resolve(c: Canvas, p: float) -> None:
             continue
         ax, ay = nodes[a]
         bx, by = nodes[b]
-        end = (ax + (bx - ax) * smooth(local), ay + (by - ay) * smooth(local))
+        end = (ax + (bx - ax) * smoothstep(local), ay + (by - ay) * smoothstep(local))
         c.line([(ax, ay), end], fade(NEBULA_BLUE, 0.52 * q), 1.0)
     for i, node in enumerate(nodes):
         appear = max(0.0, min(1.0, p * 2.2 - i * 0.055))
@@ -239,11 +239,11 @@ def _constellation_resolve(c: Canvas, p: float) -> None:
 def _horizon_arc(c: Canvas, p: float) -> None:
     q = window(p, 0.48)
     center = (72.0, 109.0)
-    radius = 55 + 6 * smooth(p)
+    radius = 55 + 6 * smoothstep(p)
     c.arc(center, radius, 37, 195, 345, fade(PALE_BLUE, 0.34 * q), 2.0)
     c.arc(center, radius - 5, 31, 203, 337, fade(PLANET_RUST, 0.38 * q), 3.0)
-    x = 72 + math.cos(math.radians(250 + 40 * smooth(p))) * radius
-    y = 109 + math.sin(math.radians(250 + 40 * smooth(p))) * 37
+    x = 72 + math.cos(math.radians(250 + 40 * smoothstep(p))) * radius
+    y = 109 + math.sin(math.radians(250 + 40 * smoothstep(p))) * 37
     c.star((x, y), 4.0 + 4.0 * pulse(p * 0.7), fade(STAR_GOLD, q), points=6, outline=fade(STAR_WHITE, 0.72 * q))
     _stars(c, (72, 58), 10, 52, p * 0.05, 0.32 * q)
 
