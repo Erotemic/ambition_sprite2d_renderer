@@ -7,7 +7,7 @@ from typing import Callable, Iterable, Literal, Sequence, Tuple
 from PIL import Image, ImageDraw
 
 from ..core.curves import bezier_path, catmull_rom_path
-from ..core.draw import blending_draw, blur_transparent_sprite, downsample, overlay_draw, poly_scaled, rgba
+from ..core.draw import Box, blending_draw, blur_transparent_sprite, downsample, overlay_draw, poly_scaled, rgba
 from .rig import add, clamp, ellipse_points, lerp, lerp_tuple, mul, norm, perp, rotate_point, sub, unit, vec
 
 Point = Tuple[float, float]
@@ -152,14 +152,14 @@ def _rounded_scaled_points(points: Iterable[Point], scale: float) -> list[tuple[
     return [(round(x * scale), round(y * scale)) for x, y in points]
 
 
-def draw_scaled_line(draw, points: Iterable[Point], fill, width: float = 1, *, scale: float) -> None:
+def draw_scaled_line(draw, points: Iterable[Point], fill, width: float = 1, *, scale: float = 1) -> None:
     """Paint an open path with curved joins and native Pillow endpoints."""
     pixels = _rounded_scaled_points(points, scale)
     draw.line(pixels, fill=fill, width=max(1, round(width * scale)), joint="curve")
 
 
 def draw_scaled_polygon(
-    draw, points: Iterable[Point], fill, outline=None, width: float = 1, *, scale: float
+    draw, points: Iterable[Point], fill, outline=None, width: float = 1, *, scale: float = 1
 ) -> None:
     """Fill a polygon, then paint its optional outline as a closed stroke."""
     pixels = _rounded_scaled_points(points, scale)
@@ -172,8 +172,27 @@ def draw_scaled_ellipse(
     draw, cx: float, cy: float, rx: float, ry: float, fill, outline=None, width: float = 1, *, scale: float
 ) -> None:
     """Paint a Pillow ellipse with rounded raster bounds and stroke width."""
-    box = tuple(round(value * scale) for value in (cx - rx, cy - ry, cx + rx, cy + ry))
-    draw.ellipse(box, fill=fill, outline=outline, width=max(1, round(width * scale)))
+    box = (cx - rx, cy - ry, cx + rx, cy + ry)
+    draw_scaled_ellipse_box(draw, box, fill, outline, width, scale=scale)
+
+
+def draw_scaled_ellipse_box(
+    draw, box: Box, fill, outline=None, width: float = 1, *, scale: float = 1
+) -> None:
+    """Paint an ellipse from its bounds. Round each edge to a raster pixel."""
+    pixels = tuple(round(value * scale) for value in box)
+    draw.ellipse(pixels, fill=fill, outline=outline, width=max(1, round(width * scale)))
+
+
+def draw_scaled_rounded_rectangle(
+    draw, box: Box, fill, outline=None, width: float = 1, *, radius: float, scale: float = 1
+) -> None:
+    """Paint a rounded rectangle. Use at least one pixel for its corner radius."""
+    pixels = tuple(round(value * scale) for value in box)
+    draw.rounded_rectangle(
+        pixels, radius=max(1, round(radius * scale)), fill=fill,
+        outline=outline, width=max(1, round(width * scale)),
+    )
 
 
 def draw_scaled_circle(draw, center: Point, radius: float, fill, outline=None, width: float = 1, *, scale: float) -> None:

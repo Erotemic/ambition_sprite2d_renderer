@@ -21,11 +21,18 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from enum import Enum
-from typing import Dict, Iterable, Optional, Sequence, Tuple
+from typing import Dict, Optional, Tuple
 
 from PIL import Image, ImageDraw
 
+from ...authoring.common_draw import (
+    draw_scaled_ellipse_box as _ellipse,
+    draw_scaled_line as _line,
+    draw_scaled_polygon as _poly,
+    draw_scaled_rounded_rectangle as _rounded,
+)
 from ...authoring.generator import CharacterGenerator
+from ...core.draw import bbox as _bbox
 from ...registry import CharacterJob
 from ambition_sprite2d_renderer.core.draw import rgba
 from ambition_sprite2d_renderer.core.draw import blending_draw
@@ -131,74 +138,6 @@ class OilerPose:
     walk_index: int = -1
     walk_body_y: float = 0.0
     step: float = 0.0
-
-
-def _bbox(
-    cx: float, cy: float, w: float, h: float
-) -> Tuple[float, float, float, float]:
-    return (cx - w / 2.0, cy - h / 2.0, cx + w / 2.0, cy + h / 2.0)
-
-
-def _poly(
-    d: ImageDraw.ImageDraw,
-    points: Sequence[Point],
-    *,
-    fill: Color,
-    outline: Color,
-    width: int,
-) -> None:
-    pts = [(round(x), round(y)) for x, y in points]
-    d.polygon(pts, fill=fill)
-    d.line([*pts, pts[0]], fill=outline, width=max(1, width), joint="curve")
-
-
-def _line(
-    d: ImageDraw.ImageDraw,
-    points: Iterable[Point],
-    *,
-    fill: Color,
-    width: int,
-) -> None:
-    d.line(
-        [(round(x), round(y)) for x, y in points],
-        fill=fill,
-        width=max(1, width),
-        joint="curve",
-    )
-
-
-def _ellipse(
-    d: ImageDraw.ImageDraw,
-    box: Tuple[float, float, float, float],
-    *,
-    fill: Color,
-    outline: Optional[Color] = None,
-    width: int = 1,
-) -> None:
-    d.ellipse(
-        tuple(round(v) for v in box),
-        fill=fill,
-        outline=outline,
-        width=max(1, width),
-    )
-
-
-def _rounded(
-    d: ImageDraw.ImageDraw,
-    box: Tuple[float, float, float, float],
-    *,
-    radius: float,
-    fill: Color,
-    outline: Optional[Color] = None,
-    width: int = 1,
-) -> None:
-    d.rounded_rectangle(
-        tuple(round(v) for v in box),
-        radius=max(1, round(radius)),
-        fill=fill,
-        outline=outline,
-        width=max(1, width),
-    )
 
 
 class OilerMechanicGenerator(CharacterGenerator):

@@ -214,9 +214,10 @@ raster pixel. It paints the outline in eight directions before the fill.
 Use `draw_scaled_line`, `draw_scaled_polygon`, `draw_scaled_ellipse` and
 `draw_scaled_circle` from `authoring.common_draw` when you have a draw object.
 They round scaled coordinates and stroke widths to raster pixels. The ellipse
-takes a center and two radii. The circle takes one radius. Use this path for
-native Pillow paths and ellipse bounds. The draw object controls alpha
-composition.
+takes a center and two radii. The circle takes one radius. Use
+`draw_scaled_ellipse_box` or `draw_scaled_rounded_rectangle` if you have
+bounds. Omit the scale on lines, polygons and bounds if the coordinates
+already use pixels. The draw object controls alpha composition.
 
 Use `authoring.overlay_paint.OverlayPainter` for supersampled effect
 shapes on an existing image. Give the painter the raster scale. It rounds
