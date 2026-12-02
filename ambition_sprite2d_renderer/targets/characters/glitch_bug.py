@@ -28,6 +28,7 @@ from PIL import Image
 from . import _art_cast_kit as K
 from ...authoring.common_draw import lerp_color_clamped as _mix
 from ...authoring.skeleton import two_bone_ik_points
+from ...authoring.rig import smoothstep
 
 TARGET_NAME = "glitch_bug"
 FRAME_SIZE = (96, 96)
@@ -69,17 +70,12 @@ ERROR = (218, 117, 185, 255)
 ERROR_LIGHT = (245, 195, 226, 255)
 
 
-def _smooth(v):
-    v = max(0., min(1., v))
-    return v*v*(3.-2.*v)
-
-
 def _track(t, keys):
     if t <= keys[0][0]:
         return keys[0][1]
     for (a,x), (b,y) in zip(keys, keys[1:]):
         if t <= b:
-            return x+(y-x)*_smooth((t-a)/(b-a))
+            return x+(y-x)*smoothstep((t-a)/(b-a))
     return keys[-1][1]
 
 
@@ -139,7 +135,7 @@ def _attack_pose(anim, i, n):
                            tear=1.-.35*u, trail=1.-.40*u,
                            snap=_track(u,[(0.,0.),(.25,.15),(.55,1.),(.90,.1),(1.,0.)]))
     u = (ms-WINDUP_MS-ACTIVE_MS)/RECOVERY_MS
-    ease = _smooth(min(1.,u/.84))
+    ease = smoothstep(min(1.,u/.84))
     settle = _track(u,[(0.,.70),(.18,1.),(.48,.48),(.90,0.),(1.,0.)])
     return _AttackPose(x=43.+4.*(1.-ease), bob=2.8*settle,
                        tilt=7.*settle, reach=.65*(1.-ease), settle=settle,
@@ -216,7 +212,7 @@ def _shell(p: _Body, q: _AttackPose = _AttackPose()) -> None:
             # error state; the bright leading band travels toward the head.
             longitude = (u+math.pi*.5)/math.pi
             band = max(0., 1.-abs(longitude-q.wave)/.34)
-            passed = _smooth((q.wave-longitude)/.28)
+            passed = smoothstep((q.wave-longitude)/.28)
             energy = q.charge * max(.44*passed, band)
             lit = _mix(K.shade(base,light), ERROR_LIGHT if (col+row)%2==0 else ERROR,
                        energy*(1.0 if (col+row)%2==0 else .72))
@@ -405,8 +401,8 @@ def _render_frame(anim: str, i: int, n: int):
     p.ink([(9.,-22.),(8.5,-17.),(10.7,-12.)], .8, CUTICLE_SHADE)
     # A broken check on the collar suggests the texture error continues.
     p.poly([(13.,-20.6),(16.4,-20.1),(16.2,-17.2),(12.8,-17.6)],
-           _mix(K.shade(CHECK_A,.84),ERROR_LIGHT,q.charge*_smooth(q.wave-.3)),body=False)
-    p.poly([(16.2,-17.2),(18.9,-16.8),(18.6,-14.),(15.8,-14.2)],_mix(CHECK_A,ERROR_LIGHT,q.charge*_smooth(q.wave-.5)),body=False)
+           _mix(K.shade(CHECK_A,.84),ERROR_LIGHT,q.charge*smoothstep(q.wave-.3)),body=False)
+    p.poly([(16.2,-17.2),(18.9,-16.8),(18.6,-14.),(15.8,-14.2)],_mix(CHECK_A,ERROR_LIGHT,q.charge*smoothstep(q.wave-.5)),body=False)
     _head(p,feelers,jaw,cyc,q)
     image = f.finish(outline=INK,width=.75)
     if anim in ('windup','attack_side'):

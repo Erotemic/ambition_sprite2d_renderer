@@ -54,6 +54,7 @@ from ...authoring.texel_density import published_frame
 from ._ai_era_kit import OUTLINE, WHITE, RGBA, Kit, Point, Pose, keys, lerp, mix, turned
 from . import _person_rig as R
 from . import wolfenstein as W
+from ...authoring.rig import smoothstep
 
 TARGET_NAME = "wolfenstein_inugami"
 DISPLAY_NAME = "Inugami Wolfenstein"
@@ -867,11 +868,6 @@ def _ether(size: float, flick: int):
     return K.piece(("ether", size, flick), paint)
 
 
-def _smooth(t: float) -> float:
-    t = max(0.0, min(1.0, t))
-    return t * t * (3.0 - 2.0 * t)
-
-
 def _hellfire_pose(u: float, i: int) -> Pose:
     """Struck, then it howls in the fire, its head thrown back further as it
     burns, its own fire guttering."""
@@ -885,7 +881,7 @@ def _hellfire_pose(u: float, i: int) -> Pose:
 
 #: How far the burn has gone up the head (0-1) through the row.
 def _burnt(u: float) -> float:
-    return _smooth((u - 0.18) / 0.56)
+    return smoothstep((u - 0.18) / 0.56)
 
 
 def _ragged(xs, i: int):
@@ -945,7 +941,7 @@ def _hellfire(frame_idx: int, nframes: int) -> Image.Image:
     pose = _hellfire_pose(u, i)
     burnt = _burnt(u)
     centre = _head_point(pose, (2.0, -10.0))
-    ignite = _smooth((u - 0.06) / 0.16)
+    ignite = smoothstep((u - 0.06) / 0.16)
     # The head and its own fire, painted apart, to be burnt from below.
     head = K.new_frame()
     _fire(head, pose, i)
@@ -966,7 +962,7 @@ def _hellfire(frame_idx: int, nframes: int) -> Image.Image:
     if burnt < 0.8:
         K.place(img, _glow(66.0 * (1.0 - 0.6 * burnt)), centre, "glow")
     # The fire dies as there is less of it to burn.
-    flames = ignite * (1.0 - _smooth((u - 0.56) / 0.16))
+    flames = ignite * (1.0 - smoothstep((u - 0.56) / 0.16))
     # Tall fire behind it.
     if flames > 0.0:
         for k in range(5):
@@ -1005,7 +1001,7 @@ def _hellfire(frame_idx: int, nframes: int) -> Image.Image:
         if at_[1] < 16.0:
             continue
         size = (1.5 + 1.8 * _hash(k, 3.0)) * (1.0 - age / 0.36 * 0.6)
-        K.place(img, _ember(size, k), at_, f"ember_{k}", opacity=1.0 - _smooth(age / 0.36))
+        K.place(img, _ember(size, k), at_, f"ember_{k}", opacity=1.0 - smoothstep(age / 0.36))
     # The spirit goes up out of the fire: pale wisps, and its last and
     # biggest as the fire goes out.
     for k in range(5):
@@ -1018,11 +1014,11 @@ def _hellfire(frame_idx: int, nframes: int) -> Image.Image:
         size = 22.0 * (1.0 - age)
         # It rises, and fades where the frame ends.
         at_ = (x0 + 6.0 * math.sin(age * 7.0 + k), max(b_line - 4.0 - 100.0 * age, 18.0 + 3.6 * size))
-        K.place(img, _ether(size, i + k), at_, f"ether_{k}", opacity=1.0 - _smooth(age / 0.42))
+        K.place(img, _ether(size, i + k), at_, f"ether_{k}", opacity=1.0 - smoothstep(age / 0.42))
     if u < 0.12:
         # The blow that ends it.
         K.place(img, R.burst(K, 50.0 + 80.0 * u, (255, 240, 220, 255), (255, 90, 40, 255), 12), centre, "struck")
-    fade = 1.0 - _smooth((u - 0.88) / 0.1)
+    fade = 1.0 - smoothstep((u - 0.88) / 0.1)
     img = rigdoc.faded_canvas(img, max(0.0, fade) * SPIRIT_OPACITY)
     return K.downsample(img)
 

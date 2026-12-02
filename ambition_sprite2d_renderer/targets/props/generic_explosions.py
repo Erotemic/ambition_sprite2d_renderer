@@ -21,7 +21,7 @@ from typing import Dict, List, Tuple
 from PIL import Image, ImageDraw
 
 from ...core.draw import overlay_draw as _overlay_draw
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
 
 RGBA = Tuple[int, int, int, int]
@@ -111,11 +111,6 @@ def _mul_alpha(color: RGBA, factor: float) -> RGBA:
         color[2],
         max(0, min(255, int(round(color[3] * factor)))),
     )
-
-
-def _ease(t: float) -> float:
-    t = max(0.0, min(1.0, t))
-    return t * t * (3.0 - 2.0 * t)
 
 
 # `_overlay_draw` now comes from core.draw (imported above) — the one canonical
@@ -399,8 +394,8 @@ def _draw_explosion_sprite(img: Image.Image, spec: Dict[str, float]) -> None:
 
 def _frame_spec(anim: str, frame_idx: int, nframes: int) -> Dict[str, float]:
     p = frame_idx / max(1, nframes - 1)
-    expansion = _ease(min(1.0, p / 0.58))
-    fade = _ease(max(0.0, (p - 0.50) / 0.50))
+    expansion = smoothstep(min(1.0, p / 0.58))
+    fade = smoothstep(max(0.0, (p - 0.50) / 0.50))
     energy = math.sin(math.pi * p) ** 0.9
     cx = FRAME_SIZE[0] * 0.5
     cy = FRAME_SIZE[1] * 0.5

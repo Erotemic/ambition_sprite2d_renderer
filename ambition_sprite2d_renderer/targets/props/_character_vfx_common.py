@@ -18,18 +18,15 @@ from ambition_sprite2d_renderer.core.draw import blending_draw
 from ...authoring.common_draw import mix_color
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...yaml_io import safe_dump
+from ...authoring.rig import clamp
 
 RGBA = tuple[int, int, int, int]
 Point = tuple[float, float]
 FrameDrawer = Callable[["Canvas", float], None]
 
 
-def clamp01(value: float) -> float:
-    return max(0.0, min(1.0, value))
-
-
 def smooth(value: float) -> float:
-    t = clamp01(value)
+    t = clamp(value)
     return t * t * (3.0 - 2.0 * t)
 
 
@@ -38,18 +35,18 @@ def pulse(value: float) -> float:
 
 
 def window(value: float, attack: float = 0.42) -> float:
-    t = clamp01(value)
+    t = clamp(value)
     if t <= attack:
         return smooth(t / max(attack, 1e-6))
     return smooth((1.0 - t) / max(1.0 - attack, 1e-6))
 
 
 def fade(color: RGBA, alpha: float) -> RGBA:
-    return (color[0], color[1], color[2], max(0, min(255, round(color[3] * clamp01(alpha)))))
+    return (color[0], color[1], color[2], max(0, min(255, round(color[3] * clamp(alpha)))))
 
 
 def mix(a: RGBA, b: RGBA, amount: float) -> RGBA:
-    return mix_color(a, b, clamp01(amount))
+    return mix_color(a, b, clamp(amount))
 
 
 _PIXEL_FONT_3X5: dict[str, tuple[str, ...]] = {

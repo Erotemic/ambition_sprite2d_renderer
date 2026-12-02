@@ -33,6 +33,7 @@ from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ._george_booul_fighter import FIGHTER_MOTION_COVERAGE, ROWS_SPEC, SMASH_CHARGE_MS, SMASH_CHARGES, fighter_rows
+from ...authoring.rig import smoothstep
 
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -316,11 +317,6 @@ def _lerp_color(a: RGBA, b: RGBA, t: float) -> RGBA:
     return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(4))  # type: ignore[return-value]
 
 
-def _smoothstep(t: float) -> float:
-    t = max(0.0, min(1.0, t))
-    return t * t * (3.0 - 2.0 * t)
-
-
 def _downsample(img: Image.Image) -> Image.Image:
     return rigdoc.downsampled_canvas(img, FRAME_SIZE, Image.Resampling.LANCZOS)
 
@@ -356,7 +352,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         p.far_x, p.far_y = -6.0, 3.0 - 2.0 * wave
     elif animation == "toggle_state":
         # NOT, staged: a full turn of the sheet that comes round inverted.
-        flip = _smoothstep(t)
+        flip = smoothstep(t)
         bump = math.sin(t * math.pi)
         p.state = 1.0 - flip
         p.y = -5.0 * bump
@@ -371,8 +367,8 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
     elif animation == "and_zap":
         # AND: one input in each corner, brought together and fired forward.
         charge = math.sin(t * math.pi)
-        spread = _smoothstep(min(1.0, t * 2.0))
-        meet = _smoothstep((t - 0.4) / 0.4)
+        spread = smoothstep(min(1.0, t * 2.0))
+        meet = smoothstep((t - 0.4) / 0.4)
         p.y = -3.0 * charge
         p.lean = 4.0 * meet
         p.hem_dx = -4.0 * meet
@@ -386,7 +382,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         p.fx_strength = charge
     elif animation == "not_fade":
         pulse = math.sin(t * math.pi)
-        p.state = 1.0 - _smoothstep(min(1.0, t * 1.2))
+        p.state = 1.0 - smoothstep(min(1.0, t * 1.2))
         p.y = -6.0 * pulse
         p.x = 4.0 * math.sin(t * math.tau)
         p.lean = -5.0 * pulse
@@ -417,7 +413,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
     elif animation == "death":
         # The proof fails: a recoil, then the sheet settles empty on the floor.
         if t < 0.3:
-            u = _smoothstep(t / 0.3)
+            u = smoothstep(t / 0.3)
             p.lean = -10.0 * u
             p.hem_dx = 6.0 * u
             p.y = -4.0 * u
@@ -426,7 +422,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
             p.eyes = "wide"
             p.mouth_open = 0.7 * u
         else:
-            u = _smoothstep((t - 0.3) / 0.7)
+            u = smoothstep((t - 0.3) / 0.7)
             p.lean = -10.0 * (1.0 - u)
             p.hem_dx = 6.0 * (1.0 - u)
             p.y = -4.0 * (1.0 - u)
@@ -455,7 +451,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         return _out_of_floor(p)
     elif animation == "taunt":
         # BOO: both corners thrown up, the mouth at its widest.
-        raise_ = _smoothstep(min(1.0, t * 3.0)) * (1.0 - _smoothstep((t - 0.8) / 0.2))
+        raise_ = smoothstep(min(1.0, t * 3.0)) * (1.0 - smoothstep((t - 0.8) / 0.2))
         p.y = -4.0 * raise_ - 1.5 * (0.5 + 0.5 * wave2)
         p.stretch = -4.0 * raise_
         p.lean = 2.0 * wave
@@ -719,7 +715,7 @@ def _attack_pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         if turn:
             spin = turn * max(0.0, min(1.0, (mid - a) / max(1e-6, b - a)))
     elif mid < windows[0][0]:
-        pose = _blend({}, wind, _smoothstep(mid / windows[0][0]))
+        pose = _blend({}, wind, smoothstep(mid / windows[0][0]))
     elif mid > windows[-1][1]:
         last = dict(strikes[min(len(windows), len(strikes)) - 1])
         last.pop("spin", None)
@@ -727,7 +723,7 @@ def _attack_pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         hold = spec.get("hold", 0.0)
         u = (mid - b) / max(1e-6, 1.0 - b)
         u = max(0.0, (u - hold) / max(1e-6, 1.0 - hold))
-        pose = _blend(last, {}, _smoothstep(u))
+        pose = _blend(last, {}, smoothstep(u))
     else:
         # Between two live windows: half way back to the anticipation.
         prev = next(k for k, (a, b) in reversed(list(enumerate(windows))) if b <= mid)
@@ -933,7 +929,7 @@ class _Cloth:
 
     def width(self, t: float) -> float:
         neck = HEAD_R * 0.95
-        return neck + (self.half_hem - neck) * _smoothstep((t - 0.08) / 0.92) ** 1.15
+        return neck + (self.half_hem - neck) * smoothstep((t - 0.08) / 0.92) ** 1.15
 
     def edge(self, t: float, u: float) -> Point:
         """The point ``u`` of the way across the bell at ``t`` (-1 the left

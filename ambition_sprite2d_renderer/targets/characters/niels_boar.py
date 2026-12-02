@@ -24,7 +24,7 @@ from typing import List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, clamp, smoothstep
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
@@ -288,17 +288,8 @@ def _downsample(img: Image.Image) -> Image.Image:
     return rigdoc.downsampled_canvas(img, FRAME_SIZE, Image.Resampling.LANCZOS)
 
 
-def _clamp01(value: float) -> float:
-    return max(0.0, min(1.0, value))
-
-
-def _smooth(value: float) -> float:
-    value = _clamp01(value)
-    return value * value * (3.0 - 2.0 * value)
-
-
 def _pulse(value: float) -> float:
-    return math.sin(_clamp01(value) * math.pi)
+    return math.sin(clamp(value) * math.pi)
 
 
 def _rotate(point: Point, degrees: float) -> Point:
@@ -379,7 +370,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         p.ring_spin += 18.0 * wave
 
     elif animation == "crouch":
-        settle = _smooth(t)
+        settle = smoothstep(t)
         p.body_y = 8.0 * settle
         p.squash_y = 1.0 - 0.09 * settle
         p.squash_x = 1.0 + 0.06 * settle
@@ -389,7 +380,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
 
     elif animation in {"jump", "fall", "float_glide"}:
         if animation == "jump":
-            p.body_y = -10.0 * _smooth(t)
+            p.body_y = -10.0 * smoothstep(t)
             p.body_angle = -4.0 + 6.0 * t
         elif animation == "fall":
             p.body_y = -5.0 + 7.0 * t
@@ -405,7 +396,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         p.far_hand = (42.0, 80.0)
 
     elif animation in {"land_hard", "land_recovery"}:
-        impact = _pulse(t) if animation == "land_hard" else 1.0 - _smooth(t)
+        impact = _pulse(t) if animation == "land_hard" else 1.0 - smoothstep(t)
         p.body_y = 8.0 * impact
         p.squash_x = 1.0 + 0.12 * impact
         p.squash_y = 1.0 - 0.16 * impact
@@ -414,7 +405,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         p.ring_scale = 1.0 + 0.18 * impact
 
     elif animation in {"dash_startup", "dash"}:
-        u = _smooth(t)
+        u = smoothstep(t)
         p.body_angle = -14.0 * u if animation == "dash_startup" else -14.0 + 2.0 * wave
         p.body_x = 4.0 * u if animation == "dash_startup" else 4.0 + 2.0 * wave
         p.body_y = 4.0 * u
@@ -450,7 +441,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         p.ring_scale = 0.82
 
     elif animation in {"wall_jump", "ledge_climb", "ledge_getup"}:
-        u = _smooth(t)
+        u = smoothstep(t)
         p.body_x = _lerp(8.0, -5.0, u)
         p.body_y = _lerp(-4.0, -15.0 if animation == "wall_jump" else -2.0, u)
         p.body_angle = _lerp(4.0, -18.0 if animation == "wall_jump" else 0.0, u)
@@ -501,7 +492,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         p.effect = "death"
         p.effect_t = t
         if t < 0.58:
-            u = _smooth(t / 0.58)
+            u = smoothstep(t / 0.58)
             p.body_x = -8.0 * u
             p.body_y = 11.0 * u
             p.body_angle = -62.0 * u
@@ -545,7 +536,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         p.brow = -1.0
 
     elif animation == "orbital_sweep":
-        sweep = _smooth(t)
+        sweep = smoothstep(t)
         p.body_angle = -5.0 + 10.0 * _pulse(t)
         p.near_hand = (103.0 + 7.0 * _pulse(t), 69.0)
         p.far_hand = (43.0, 84.0)
@@ -568,7 +559,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         p.effect = "quantum_leap"
         p.effect_t = t
         if t < 0.33:
-            u = _smooth(t / 0.33)
+            u = smoothstep(t / 0.33)
             p.body_y = -5.0 * u
             p.body_alpha = 1.0 - 0.85 * u
             p.ring_scale = 1.0 - 0.65 * u
@@ -579,7 +570,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
             p.ring_scale = 0.30
             p.ring_spin += 250.0 * t
         else:
-            u = _smooth((t - 0.66) / 0.34)
+            u = smoothstep((t - 0.66) / 0.34)
             p.body_x = 8.0 * (1.0 - u)
             p.body_y = -14.0 * (1.0 - u)
             p.body_alpha = 0.15 + 0.85 * u
@@ -595,8 +586,8 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         p.brow = -0.5
 
     elif animation == "correspondence_charge":
-        charge = _smooth(min(1.0, t / 0.42))
-        rush = _smooth(max(0.0, (t - 0.35) / 0.65))
+        charge = smoothstep(min(1.0, t / 0.42))
+        rush = smoothstep(max(0.0, (t - 0.35) / 0.65))
         p.effect = "correspondence_charge"
         p.effect_t = t
         p.body_x = -5.0 * charge + 16.0 * rush
@@ -680,7 +671,7 @@ def _draw_orbits(img: Image.Image, p: Pose, foreground: bool = False) -> None:
     center = (72.0 + p.body_x + p.ring_center_x, 76.0 + p.body_y + p.ring_center_y)
     scale = SR.q(max(0.12, p.ring_scale), 0.05)
     electron_scale = 1.0 + 0.35 * p.electron_boost
-    alpha = _clamp01(p.ring_alpha)
+    alpha = clamp(p.ring_alpha)
     specs = [
         (44.0, 15.0, -12.0 + p.ring_spin, RING_BLUE, 0.6),
         (39.0, 17.0, 55.0 + p.ring_spin * 0.73, RING_CYAN, 2.8),
@@ -837,7 +828,7 @@ def _draw_boar_body(img: Image.Image, p: Pose) -> None:
     A faded body fades each piece (a frame has one opacity, and the orbits
     beside it are not faded)."""
     T = _body_xform(p)
-    alpha = _clamp01(p.body_alpha)
+    alpha = clamp(p.body_alpha)
 
     _draw_leg(img, T, (62.0 + p.body_x, 111.0 + p.body_y), p.far_foot, True, alpha)
     _draw_arm(img, T, (51.0 + p.body_x, 77.0 + p.body_y), p.far_hand, True, alpha)
@@ -889,7 +880,7 @@ def _draw_effects(img: Image.Image, p: Pose, foreground: bool) -> None:
             draw.line([_pt(103.0 + p.body_x, 52.0 + p.body_y), _pt(132.0 + p.body_x, 48.0 + p.body_y)], fill=(255, 244, 205, int(180 * strike)), width=_s(1.1))
 
     elif p.effect == "orbital_sweep":
-        sweep = _smooth(t)
+        sweep = smoothstep(t)
         if foreground:
             radius = 31.0 + 32.0 * _pulse(t)
             draw.arc(_box(center[0] - radius, center[1] - radius * 0.55, center[0] + radius, center[1] + radius * 0.55), 205, 355, fill=(111, 224, 250, 225), width=_s(3.0))
@@ -898,7 +889,7 @@ def _draw_effects(img: Image.Image, p: Pose, foreground: bool) -> None:
             draw.ellipse(_box(ex - 4.0, ey - 4.0, ex + 4.0, ey + 4.0), fill=ELECTRON, outline=RING_BLUE, width=_s(1.0))
 
     elif p.effect == "shell_shift" and foreground:
-        jump = _smooth(min(1.0, t / 0.62))
+        jump = smoothstep(min(1.0, t / 0.62))
         outer = _orbit_point(center, 46.0, 16.0, -12.0, 0.3 + jump * 1.8)
         inner = _orbit_point(center, 24.0, 9.0, -12.0, 2.1)
         ex = _lerp(outer[0], inner[0], jump)
@@ -907,7 +898,7 @@ def _draw_effects(img: Image.Image, p: Pose, foreground: bool) -> None:
         draw.ellipse(_box(ex - 5.0, ey - 5.0, ex + 5.0, ey + 5.0), fill=ELECTRON_GLOW)
         draw.ellipse(_box(ex - 2.3, ey - 2.3, ex + 2.3, ey + 2.3), fill=ELECTRON)
         if t > 0.48:
-            amount = _clamp01((t - 0.48) / 0.25)
+            amount = clamp((t - 0.48) / 0.25)
             _draw_photon(draw, (ex + 3.0, ey), (136.0, ey - 8.0), amount)
 
     elif p.effect == "quantum_leap":
@@ -920,7 +911,7 @@ def _draw_effects(img: Image.Image, p: Pose, foreground: bool) -> None:
             _draw_photon(draw, (40.0, 77.0), (113.0, 65.0), 0.8)
 
     elif p.effect == "complementarity" and foreground:
-        reveal = _smooth(min(1.0, t / 0.35)) * (1.0 - _smooth(max(0.0, (t - 0.78) / 0.22)))
+        reveal = smoothstep(min(1.0, t / 0.35)) * (1.0 - smoothstep(max(0.0, (t - 0.78) / 0.22)))
         # Wave packet to the left.
         wave_points = []
         for idx in range(25):
@@ -940,13 +931,13 @@ def _draw_effects(img: Image.Image, p: Pose, foreground: bool) -> None:
 
     elif p.effect == "correspondence_charge":
         if not foreground:
-            charge = _smooth(min(1.0, t / 0.45))
+            charge = smoothstep(min(1.0, t / 0.45))
             for idx in range(4):
                 x = 48.0 - idx * 9.0 + p.body_x
                 y = 82.0 + idx * 5.0
                 draw.arc(_box(x - 18.0, y - 7.0, x + 18.0, y + 7.0), 170, 350, fill=(RING_BLUE[0], RING_BLUE[1], RING_BLUE[2], int(150 * charge)), width=_s(1.4))
         else:
-            rush = _smooth(max(0.0, (t - 0.35) / 0.65))
+            rush = smoothstep(max(0.0, (t - 0.35) / 0.65))
             if rush > 0.05:
                 draw.line([_pt(28.0, 104.0), _pt(58.0 + p.body_x, 104.0 + p.body_y)], fill=(222, 191, 129, int(150 * rush)), width=_s(2.0))
 

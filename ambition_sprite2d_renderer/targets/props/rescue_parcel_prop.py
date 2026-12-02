@@ -17,11 +17,11 @@ from typing import List, Tuple
 from PIL import Image
 
 from ...authoring.sheet_build import build_sheet, write_canonical
+from ...authoring.rig import clamp
 from ._sanic_support_prop_common import (
     FRAME_SIZE,
     SHEET_FILES_SUFFIXES,
     alpha,
-    clamp01,
     downsample,
     new_frame,
     rgba,
@@ -84,7 +84,7 @@ def _poly(points):
 
 def _geometry(anim: str, frame_idx: int, nframes: int) -> dict:
     if anim == "collect":
-        p = clamp01(frame_idx / max(1, nframes - 1))
+        p = clamp(frame_idx / max(1, nframes - 1))
         return {"t": p, "cy": 62.0 - 4.0 * p, "glow": 1.0, "open": p, "alpha": 1.0 - 0.85 * max(0.0, p - 0.45) / 0.55}
     t = frame_idx / max(1, nframes)
     return {

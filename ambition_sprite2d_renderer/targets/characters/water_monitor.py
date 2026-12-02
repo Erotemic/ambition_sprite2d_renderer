@@ -32,6 +32,7 @@ from ...authoring.surface_gait import Gait
 
 from . import _art_cast_kit as K
 from . import _history_africa_kit as H
+from ...authoring.rig import smoothstep
 
 TARGET_NAME = "water_monitor"
 FRAME_SIZE = (224, 64)
@@ -81,11 +82,6 @@ HIP_U, SHOULDER_U = 0.6, 0.82
 # The width of the body along its length (a part of the length, the width
 # in px). The tail is flat from side to side, so from the side it is deep.
 WIDTHS = [(0.0, 2.2), (0.15, 4.6), (0.35, 7.4), (0.57, 10.6), (0.64, 13.6), (0.72, 14.6), (0.8, 13.0), (0.87, 9.6), (1.0, 9.6)]
-
-
-def _smooth(u: float) -> float:
-    u = max(0.0, min(1.0, u))
-    return u * u * (3.0 - 2.0 * u)
 
 
 def _table(table: Sequence[Point], u: float) -> float:
@@ -172,7 +168,7 @@ def _render_frame(anim: str, i: int, n: int):
         tongue = 1.0 if i == 6 else 0.0
     elif anim == "notice":
         # The head comes up and the tongue flicks out.
-        k = _smooth(min(1.0, t * 1.4))
+        k = smoothstep(min(1.0, t * 1.4))
         head_up, head_angle, eyes, alarm = 0.55 * k, 6.0 - 10.0 * k, "wide", True
         tongue = 1.0 if i in (1, 2, 3) else 0.0
     elif anim == "windup":
@@ -197,7 +193,7 @@ def _render_frame(anim: str, i: int, n: int):
         dx, head_up, head_angle, tail_up = -6.0 * k, 0.6 * k, 6.0 - 20.0 * k, 0.3 * k
         eyes, gape = "shut", 14.0 * k
     elif anim == "death":
-        sink = _smooth(min(1.0, t * 1.4))
+        sink = smoothstep(min(1.0, t * 1.4))
         head_angle, eyes, gape = 6.0 + 6.0 * sink, "shut", 10.0 * sink
         fade = 1.0 - max(0.0, t - 0.7) / 0.3
 

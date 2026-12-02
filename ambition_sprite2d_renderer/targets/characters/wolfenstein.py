@@ -43,7 +43,7 @@ from typing import List
 
 from typing import Optional, Tuple
 
-from ...authoring.rig import direction_degrees
+from ...authoring.rig import direction_degrees, smoothstep
 from ._ai_era_kit import OUTLINE, WHITE, RGBA, Kit, Point, ease, lerp, mix, turned
 from . import _evil_faction as F
 from . import _person_rig as R
@@ -2478,7 +2478,7 @@ def bench_wake(i: int, n: int):
     end = X.full(X.poses["idle"](0, 16))
     if u < SHEET_THROWN[0]:
         # The jolt, on his back, under the sheet.
-        k = _smooth(u / SHEET_THROWN[0])
+        k = smoothstep(u / SHEET_THROWN[0])
         pose = X.blend(SLEEP, BENCH_JOLT, k)
         x, y, turn = pose["head"]
         pose = dict(pose, head=(x, y, turn + jitter(i, 6.0)), ears=float(pose["ears"]) + jitter(i, 10.0, 2.0),
@@ -2492,11 +2492,6 @@ def bench_wake(i: int, n: int):
     if i == n - 1:
         pose = end
     return pose
-
-
-def _smooth(t: float) -> float:
-    t = max(0.0, min(1.0, t))
-    return t * t * (3.0 - 2.0 * t)
 
 
 def _bench_sheet(ctx) -> List[Stamp]:

@@ -15,13 +15,12 @@ from typing import List, Tuple
 from PIL import Image, ImageDraw
 
 from ...authoring.sheet_build import build_sheet, write_canonical
+from ...authoring.rig import clamp, smoothstep
 from ._sanic_support_prop_common import (
     FRAME_SIZE,
     SHEET_FILES_SUFFIXES,
     alpha,
-    clamp01,
     downsample,
-    ease,
     line,
     new_frame,
     poly,
@@ -76,12 +75,12 @@ ACTOR_METADATA = {
 def _spring_state(anim: str, frame_idx: int, nframes: int) -> dict[str, float]:
     p = frame_idx / max(1, nframes - 1)
     if anim == "compress":
-        c = ease(p)
+        c = smoothstep(p)
         return {"t": p, "compression": c, "overshoot": 0.0, "spark": 0.0}
     if anim == "release":
         # Fast release overshoots upward then settles back near idle.
         c = max(0.0, 1.0 - p * 1.65)
-        overshoot = max(0.0, math.sin(clamp01(p) * math.pi) * (1.0 - p) * 0.86)
+        overshoot = max(0.0, math.sin(clamp(p) * math.pi) * (1.0 - p) * 0.86)
         return {"t": p, "compression": c, "overshoot": overshoot, "spark": 1.0 - p}
     return {"t": p, "compression": 0.06 + 0.035 * pulse(frame_idx, nframes), "overshoot": 0.0, "spark": 0.0}
 
@@ -106,7 +105,7 @@ def _draw_motion_lines(d: ImageDraw.ImageDraw, amount: float) -> None:
 
 def _draw_spring(img: Image.Image, spec: dict[str, float]) -> None:
     d = blending_draw(img)
-    c = clamp01(spec["compression"])
+    c = clamp(spec["compression"])
     overshoot = spec["overshoot"]
     spark = spec["spark"]
 
@@ -165,7 +164,7 @@ def _draw_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
 
 def _frame_meta(anim: str, frame_idx: int, nframes: int) -> dict:
     spec = _spring_state(anim, frame_idx, nframes)
-    top_y = 38.0 + 31.0 * clamp01(spec["compression"]) - 16.0 * spec["overshoot"]
+    top_y = 38.0 + 31.0 * clamp(spec["compression"]) - 16.0 * spec["overshoot"]
     return {
         "anchors": {
             "base": {"x": 64.0, "y": 104.0},

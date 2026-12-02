@@ -25,7 +25,7 @@ from PIL import Image, ImageDraw
 
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, clamp, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...yaml_io import safe_dump
 
@@ -348,17 +348,8 @@ EFFECT_SPECS: Dict[str, dict] = {
 }
 
 
-def _clamp(v: float) -> float:
-    return max(0.0, min(1.0, v))
-
-
-def _smooth(v: float) -> float:
-    v = _clamp(v)
-    return v * v * (3.0 - 2.0 * v)
-
-
 def _ease(v: float) -> float:
-    v = _clamp(v)
+    v = clamp(v)
     return 1.0 - (1.0 - v) ** 3
 
 
@@ -427,7 +418,7 @@ def _draw_chalk_spiral(img: Image.Image, p: float) -> None:
         pts.append((64 + math.cos(a) * r, 65 + math.sin(a) * r * 0.78))
     _chalk_polyline(img, pts, 1.0 - 0.25 * p, 2.2)
     if p > 0.55:
-        _ellipse(img, (59, 60, 69, 70), fill=_alpha(BRASS_HI, _smooth((p - 0.55) / 0.45)), outline=OUTLINE, width=0.8)
+        _ellipse(img, (59, 60, 69, 70), fill=_alpha(BRASS_HI, smoothstep((p - 0.55) / 0.45)), outline=OUTLINE, width=0.8)
 
 
 def _draw_curve_trace(img: Image.Image, p: float) -> None:
@@ -527,7 +518,7 @@ def _draw_friction_tick(img: Image.Image, p: float) -> None:
 
 
 def _draw_gauge_sweep(img: Image.Image, p: float) -> None:
-    q = _smooth(p)
+    q = smoothstep(p)
     cx, cy = 64.0, 78.0
     _arc(img, (25,39,103,117), 200, 340, _alpha(GAUGE,0.88), 3.0)
     _arc(img, (31,45,97,111), 200, 248, _alpha(WARNING,0.9), 2.1)
@@ -539,7 +530,7 @@ def _draw_gauge_sweep(img: Image.Image, p: float) -> None:
 
 
 def _draw_stabilizer_spinup(img: Image.Image, p: float) -> None:
-    q = _smooth(p)
+    q = smoothstep(p)
     phase = p * math.tau * 1.8
     for r, count, speed, col in ((43,12,1.0,STEEL_HI),(33,9,-1.35,BRASS_HI),(22,6,1.8,OIL_HI)):
         _gear_ticks(img,64,64,r-4,r,count,phase*speed,_alpha(col,0.72),1.6)
@@ -589,7 +580,7 @@ def _draw_brass_spark(img: Image.Image, p: float) -> None:
 
 
 def _draw_wrench_strike(img: Image.Image, p: float) -> None:
-    q=_ease(p); fade=1-_smooth(max(0,(p-0.5)/0.5))
+    q=_ease(p); fade=1-smoothstep(max(0,(p-0.5)/0.5))
     _arc(img,(20,24,104,108),205,318,_alpha(STEEL_HI,0.68*fade),3.0)
     x=_lerp(40,78,q); y=_lerp(84,55,q)
     a=-0.58
@@ -603,7 +594,7 @@ def _draw_wrench_strike(img: Image.Image, p: float) -> None:
 def _draw_oil_drip(img: Image.Image, p: float) -> None:
     q=_ease(p)
     y=_lerp(34,91,q)
-    stretch=_lerp(13,4,_smooth(p))
+    stretch=_lerp(13,4,smoothstep(p))
     _ellipse(img,(58,y-stretch,70,y+7),fill=OIL,outline=OUTLINE,width=1.0)
     _ellipse(img,(60,y-stretch+2,64,y-stretch+7),fill=_alpha(OIL_GLEAM,0.7))
     if p>0.7:
@@ -612,7 +603,7 @@ def _draw_oil_drip(img: Image.Image, p: float) -> None:
 
 
 def _draw_oil_splash(img: Image.Image, p: float) -> None:
-    q=_ease(p); fade=1-_smooth(max(0,(p-0.58)/0.42))
+    q=_ease(p); fade=1-smoothstep(max(0,(p-0.58)/0.42))
     _ellipse(img,(34-14*q,83,94+14*q,96),fill=_alpha(OIL,0.82*fade),outline=_alpha(OUTLINE,0.65*fade),width=1.0)
     for i in range(7):
         a=math.pi+math.pi*i/6
@@ -624,7 +615,7 @@ def _draw_oil_splash(img: Image.Image, p: float) -> None:
 
 
 def _draw_oil_slick(img: Image.Image, p: float) -> None:
-    q=_ease(p); fade=1-_smooth(max(0,(p-0.82)/0.18))
+    q=_ease(p); fade=1-smoothstep(max(0,(p-0.82)/0.18))
     rx=_lerp(10,47,q); ry=_lerp(7,11,q)
     _ellipse(img,(64-rx,79-ry,64+rx,79+ry),fill=_alpha(OIL,0.82*fade),outline=_alpha(OUTLINE,0.58*fade),width=1.0)
     _arc(img,(64-rx*0.65,79-ry*0.6,64+rx*0.55,79+ry*0.45),190,335,_alpha(OIL_GLEAM,0.55*fade),1.2)
@@ -632,7 +623,7 @@ def _draw_oil_slick(img: Image.Image, p: float) -> None:
 
 
 def _draw_pressure_vent(img: Image.Image, p: float) -> None:
-    q=_ease(p); fade=1-_smooth(max(0,(p-0.64)/0.36))
+    q=_ease(p); fade=1-smoothstep(max(0,(p-0.64)/0.36))
     ox,oy=22,64
     _ellipse(img,(15,55,29,73),fill=_alpha(BRASS,0.88*fade),outline=_alpha(OUTLINE,0.72*fade),width=1.0)
     _line(img,[(20,64),(33,64)],_alpha(STEEL_HI,0.9*fade),2.0)
@@ -677,7 +668,7 @@ def _draw_unit_circle_rotation(img: Image.Image, p: float) -> None:
 
 
 def _draw_oil_geyser_emerge(img: Image.Image, p: float) -> None:
-    q=_ease(p); fade=1-_smooth(max(0,(p-0.72)/0.28))
+    q=_ease(p); fade=1-smoothstep(max(0,(p-0.72)/0.28))
     ox,oy=22,64
     _ellipse(img,(12,54,28,74),fill=_alpha(BRASS,0.86*fade),outline=_alpha(OUTLINE,0.78*fade),width=1.0)
     _ellipse(img,(19,58,30,70),fill=_alpha(STEEL_HI,0.9*fade),outline=_alpha(OUTLINE,0.5*fade),width=0.8)
@@ -697,7 +688,7 @@ def _draw_oil_geyser_emerge(img: Image.Image, p: float) -> None:
         y=64+math.sin(a)*r
         rr=2.0+(i%2)*1.2
         _ellipse(img,(x-rr,y-rr,x+rr,y+rr),fill=_alpha(OIL_HI,0.74*fade),outline=_alpha(OUTLINE,0.35*fade),width=0.6)
-    flash=_smooth(min(1,p/0.22))*(1-_smooth(max(0,(p-0.28)/0.24)))
+    flash=smoothstep(min(1,p/0.22))*(1-smoothstep(max(0,(p-0.28)/0.24)))
     if flash>0:
         _arc(img,(10,48,38,80),292,68,_alpha(BRASS_HI,0.8*flash),2.0)
 
@@ -732,7 +723,7 @@ def _draw_oil_geyser_stream(img: Image.Image, p: float) -> None:
 
 
 def _draw_oil_geyser_impact(img: Image.Image, p: float) -> None:
-    q=_ease(p); fade=1-_smooth(max(0,(p-0.58)/0.42))
+    q=_ease(p); fade=1-smoothstep(max(0,(p-0.58)/0.42))
     cx,cy=92,64
     _ellipse(img,(cx-10-14*q,cy-8-10*q,cx+10+18*q,cy+8+10*q),fill=_alpha(OIL,0.82*fade),outline=_alpha(OUTLINE,0.62*fade),width=1.0)
     for i in range(8):

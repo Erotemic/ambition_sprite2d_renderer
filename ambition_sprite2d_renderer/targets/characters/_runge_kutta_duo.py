@@ -15,7 +15,7 @@ from typing import List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
-from ...authoring.rig import lerp as _lerp
+from ...authoring.rig import lerp as _lerp, clamp, smoothstep
 from ...authoring.rig import direction_degrees
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -172,17 +172,8 @@ def _bbox(center: Point, rx: float, ry: float) -> Tuple[int, int, int, int]:
     )
 
 
-def _clamp01(value: float) -> float:
-    return max(0.0, min(1.0, value))
-
-
-def _smooth(value: float) -> float:
-    value = _clamp01(value)
-    return value * value * (3.0 - 2.0 * value)
-
-
 def _pulse(value: float) -> float:
-    return math.sin(_clamp01(value) * math.pi)
+    return math.sin(clamp(value) * math.pi)
 
 
 def _lerp_point(a: Point, b: Point, amount: float) -> Point:
@@ -203,7 +194,7 @@ def _rotate(point: Point, origin: Point, degrees: float) -> Point:
 
 
 def _fade(color: RGBA, strength: float, alpha_scale: float = 1.0) -> RGBA:
-    alpha = int(round(color[3] * _clamp01(strength) * alpha_scale))
+    alpha = int(round(color[3] * clamp(strength) * alpha_scale))
     return (color[0], color[1], color[2], max(0, min(255, alpha)))
 
 
@@ -388,7 +379,7 @@ def _pose(style: DuoStyle, animation: str, frame_idx: int, frame_count: int) -> 
                 "brow": 0.24,
             })
     elif animation == "crouch":
-        s = _smooth(frame_idx / max(1, frame_count - 1))
+        s = smoothstep(frame_idx / max(1, frame_count - 1))
         change({
             "head": _offset(pose.head, 0.0, 6.5 * s), "neck": _offset(pose.neck, 0.0, 7.0 * s),
             "near_shoulder": _offset(pose.near_shoulder, 0.5, 6.2 * s), "far_shoulder": _offset(pose.far_shoulder, -0.5, 6.2 * s),
@@ -438,7 +429,7 @@ def _pose(style: DuoStyle, animation: str, frame_idx: int, frame_count: int) -> 
             "near_hand_mode": "lecture",
         })
     elif animation == "interact":
-        s = _smooth(t)
+        s = smoothstep(t)
         change({
             "near_elbow": _lerp_point(pose.near_elbow, (96.0, 68.0), s),
             "near_hand": _lerp_point(pose.near_hand, (110.0, 61.0), s),
@@ -479,7 +470,7 @@ def _pose(style: DuoStyle, animation: str, frame_idx: int, frame_count: int) -> 
             "hurt": p, "mouth": 0.15, "brow": 0.4,
         })
     elif animation == "death":
-        s = _smooth(t)
+        s = smoothstep(t)
         change({
             "head": _lerp_point(pose.head, (54.0, 110.0), s), "neck": _lerp_point(pose.neck, (61.0, 101.0), s),
             "near_shoulder": _lerp_point(pose.near_shoulder, (74.0, 100.0), s), "far_shoulder": _lerp_point(pose.far_shoulder, (56.0, 103.0), s),
@@ -785,7 +776,7 @@ def _head_pieces(img: Image.Image, style: DuoStyle, base: Pose, pose: Pose, neck
 def _fx(img: Image.Image, style: DuoStyle, key, paint, at: Point, opacity: float, name: str, deg: float = 0.0, pivot: Point = _MID_O) -> None:
     """An effect piece painted at full strength around ``pivot`` (frame
     pixels), placed at ``at`` with its strength as the opacity."""
-    _put(img, _piece(style, ("fx",) + tuple(key), paint, pivot), at, deg, name, _clamp01(opacity))
+    _put(img, _piece(style, ("fx",) + tuple(key), paint, pivot), at, deg, name, clamp(opacity))
 
 
 def _effects_back(img: Image.Image, style: DuoStyle, pose: Pose) -> None:

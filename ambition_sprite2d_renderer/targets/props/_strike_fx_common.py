@@ -55,6 +55,7 @@ from PIL import Image
 from ...authoring.common_draw import mix_color
 from ...authoring.sheet_build import build_sheet
 from ...core.draw import blending_draw
+from ...authoring.rig import clamp
 
 RGB = Tuple[int, int, int]
 Point = Tuple[float, float]
@@ -115,17 +116,13 @@ PATHS: Dict[str, Path_] = {
 }
 
 
-def _clamp(value: float) -> float:
-    return max(0.0, min(1.0, value))
-
-
 def _smooth(edge0: float, edge1: float, value: float) -> float:
-    t = _clamp((value - edge0) / (edge1 - edge0))
+    t = clamp((value - edge0) / (edge1 - edge0))
     return t * t * (3.0 - 2.0 * t)
 
 
 def _mix(a: RGB, b: RGB, k: float) -> RGB:
-    return mix_color(a, b, _clamp(k))
+    return mix_color(a, b, clamp(k))
 
 
 def _rgba(c: RGB, alpha: float = 1.0) -> Tuple[int, int, int, int]:
@@ -150,7 +147,7 @@ def _point(path: Path_, t: float) -> Point:
 
 def _width(path: Path_, t: float) -> float:
     """The full width of the blow at `t`: a point at each end, widest at `peak`."""
-    k = _clamp(t) ** (math.log(0.5) / math.log(path.peak))
+    k = clamp(t) ** (math.log(0.5) / math.log(path.peak))
     return path.belly * HALF * math.sin(math.pi * k) ** 1.1
 
 

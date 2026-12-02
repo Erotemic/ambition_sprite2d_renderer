@@ -26,7 +26,7 @@ from PIL import Image, ImageColor, ImageDraw
 
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.rig import ellipse_points
+from ...authoring.rig import ellipse_points, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
@@ -223,17 +223,12 @@ def _lerp(a: float, b: float, t: float) -> float:
     return a + (b - a) * max(0.0, min(1.0, t))
 
 
-def _smooth(t: float) -> float:
-    t = max(0.0, min(1.0, t))
-    return t * t * (3.0 - 2.0 * t)
-
-
 def _pulse(t: float, start: float, peak: float, end: float) -> float:
     if t <= start or t >= end:
         return 0.0
     if t < peak:
-        return _smooth((t - start) / max(1e-6, peak - start))
-    return 1.0 - _smooth((t - peak) / max(1e-6, end - peak))
+        return smoothstep((t - start) / max(1e-6, peak - start))
+    return 1.0 - smoothstep((t - peak) / max(1e-6, end - peak))
 
 
 def _bezier(a: Point, b: Point, c: Point, d: Point, count: int = 18) -> list[Point]:
@@ -338,7 +333,7 @@ def _pose_for(animation: str, frame_idx: int, nframes: int) -> Pose:
 
     if animation == "slash":
         if u < 0.24:
-            q = _smooth(u / 0.24)
+            q = smoothstep(u / 0.24)
             return Pose(
                 center=(_lerp(64.0, 57.0, q), _lerp(71.0, 75.0, q)),
                 angle=_lerp(0.0, 7.0, q),
@@ -351,7 +346,7 @@ def _pose_for(animation: str, frame_idx: int, nframes: int) -> Pose:
                 eye_open=1.0,
             )
         if u < 0.62:
-            q = _smooth((u - 0.24) / 0.38)
+            q = smoothstep((u - 0.24) / 0.38)
             return Pose(
                 center=(_lerp(55.0, 60.0, q), _lerp(75.0, 66.0, q)),
                 angle=_lerp(7.0, -8.0, q),
@@ -375,7 +370,7 @@ def _pose_for(animation: str, frame_idx: int, nframes: int) -> Pose:
                 frill_spread=1.18,
                 impact=_pulse(u, 0.34, 0.52, 0.72),
             )
-        q = _smooth((u - 0.62) / 0.38)
+        q = smoothstep((u - 0.62) / 0.38)
         return Pose(
             center=(_lerp(60.0, 64.0, q), _lerp(66.0, 71.0, q)),
             angle=_lerp(-8.0, 0.0, q),
@@ -478,8 +473,8 @@ def _pose_for(animation: str, frame_idx: int, nframes: int) -> Pose:
         )
 
     if animation == "death":
-        fall = _smooth(u)
-        flatten = _smooth(max(0.0, (u - 0.36) / 0.64))
+        fall = smoothstep(u)
+        flatten = smoothstep(max(0.0, (u - 0.36) / 0.64))
         return Pose(
             center=(64.0 - 5.0 * fall, 71.0 + 18.0 * flatten),
             angle=18.0 * fall,
@@ -532,7 +527,7 @@ def _centerline(pose: Pose, count: int = 28) -> list[Point]:
             * pose.wave
             * (0.30 + 0.70 * taper)
         )
-        y += pose.head_lift * _smooth(max(0.0, (q - 0.67) / 0.33))
+        y += pose.head_lift * smoothstep(max(0.0, (q - 0.67) / 0.33))
         points.append((x, y))
     return points
 
@@ -541,7 +536,7 @@ def _radius(q: float, pose: Pose) -> float:
     # A true slug taper: narrow tail root, broad velvet mantle, then a
     # purposeful head lobe.  The old puppy slugs are long cylinders; this
     # pear-shaped envelope is a major part of the new variant's identity.
-    tail_open = _smooth(min(1.0, q / 0.30))
+    tail_open = smoothstep(min(1.0, q / 0.30))
     mantle = 8.0 + 7.4 * (math.sin(math.pi * q) ** 0.62)
     shoulder = 3.4 * math.exp(-((q - 0.70) ** 2) / 0.055)
     head = 5.8 * math.exp(-((q - 0.94) ** 2) / 0.018)

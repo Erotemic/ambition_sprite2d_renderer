@@ -23,7 +23,7 @@ from typing import Dict, List, Tuple
 
 from PIL import Image, ImageColor, ImageDraw
 
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, smoothstep
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet, write_canonical
@@ -401,11 +401,6 @@ def _place_feature(
     rigdoc.blit_rotated(img, raster, local, (at[0] + shift[0], at[1] + shift[1]), degrees, round(opacity, 3), part_name=name)
 
 
-def _ease(t: float) -> float:
-    t = max(0.0, min(1.0, t))
-    return t * t * (3.0 - 2.0 * t)
-
-
 def _arc_points(
     cx: float,
     cy: float,
@@ -494,7 +489,7 @@ def _body_geometry(anim: str, frame_idx: int, nframes: int) -> Dict[str, float]:
     elif anim == "death":
         mouth_open = 0.45 + 0.25 * t
         beam = 0.0
-        settle = _ease(t)
+        settle = smoothstep(t)
         # Death may crack/settle internally, but do not move the slab
         # footprint off the floor: the anvil/explosion owns the motion.
         bob = 0.0

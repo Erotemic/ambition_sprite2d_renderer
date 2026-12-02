@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from ...authoring.rig import add
+from ...authoring.rig import add, clamp, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...core.draw import blending_draw, resize_transparent_sprite
 
@@ -51,25 +51,16 @@ VIOLET = (124, 85, 202)
 LIME = (190, 245, 84)
 
 
-def _clamp(t):
-    return min(1., max(0., t))
-
-
-def _smooth(t):
-    t = _clamp(t)
-    return t*t*(3.-2.*t)
-
-
 def _fade(t, start, end=1.):
-    return 1.-_smooth((t-start)/(end-start))
+    return 1.-smoothstep((t-start)/(end-start))
 
 
 def _out(t):
-    return 1.-(1.-_clamp(t))**2.5
+    return 1.-(1.-clamp(t))**2.5
 
 
 def _ink(color, alpha):
-    return (*color, round(255*_clamp(alpha)))
+    return (*color, round(255*clamp(alpha)))
 
 
 def _polar(a, r):
@@ -93,7 +84,7 @@ class Canvas:
     # Skip alpha values that round to zero. The shared painter treats zero
     # alpha as an eraser, not a transparent overlay.
     def poly(self, pts, color, alpha=1., edge=None, width=.8):
-        if round(255*_clamp(alpha)) == 0:
+        if round(255*clamp(alpha)) == 0:
             return
         pts = [self.pt(p) for p in pts]
         self.draw.polygon(pts, fill=_ink(color,alpha))
@@ -101,24 +92,24 @@ class Canvas:
             self.draw.line(pts+[pts[0]], fill=_ink(edge,alpha), width=max(1,round(width*SUPER)), joint="curve")
 
     def line(self, pts, color, width, alpha=1.):
-        if round(255*_clamp(alpha)) == 0:
+        if round(255*clamp(alpha)) == 0:
             return
         self.draw.line([self.pt(p) for p in pts], fill=_ink(color,alpha), width=max(1,round(width*SUPER)), joint="curve")
 
     def disk(self, p, r, color, alpha=1., ry=None):
-        if round(255*_clamp(alpha)) == 0 or r <= 0:
+        if round(255*clamp(alpha)) == 0 or r <= 0:
             return
         ry = r if ry is None else ry
         self.draw.ellipse([self.pt((p[0]-r,p[1]-ry)),self.pt((p[0]+r,p[1]+ry))],fill=_ink(color,alpha))
 
     def square(self, p, size, color, alpha=1.):
-        if round(255*_clamp(alpha)) == 0 or size <= 0:
+        if round(255*clamp(alpha)) == 0 or size <= 0:
             return
         r=size/2
         self.draw.rectangle([self.pt((p[0]-r,p[1]-r)),self.pt((p[0]+r,p[1]+r))],fill=_ink(color,alpha))
 
     def arc(self, r, a, span, color, width, alpha):
-        if round(255*_clamp(alpha)) == 0:
+        if round(255*clamp(alpha)) == 0:
             return
         pts = [_polar(a+span*i/24,r) for i in range(25)]
         self.line(pts,color,width,alpha)
@@ -143,7 +134,7 @@ def _flash(c, t, color, phase, spokes):
 
 def _pressure(c,t,color,phase,segments=5):
     r=18.+39.*_out((t+.07)/.67)
-    alpha=_fade(t,.24,.75)*_smooth((t+.04)/.14)
+    alpha=_fade(t,.24,.75)*smoothstep((t+.04)/.14)
     for i in range(segments):
         a=phase+math.tau*i/segments
         c.arc(r,a,math.tau/segments*.77,color,2.7-1.5*t,alpha*.85)
@@ -176,7 +167,7 @@ def _clockwork(c,t):
         p=_polar(a,5.+rng.uniform(13,27)*_out(t+.09))
         p=add(p,(0.,-4.*t))
         r=rng.uniform(8,13)*(.84+.45*t)
-        alpha=.88*_fade(t,.32,.95)*_smooth((t+.09)/.18)
+        alpha=.88*_fade(t,.32,.95)*smoothstep((t+.09)/.18)
         puffs.append((p,r,alpha))
     # Paint the dark contour first, then the overlapping cloud body.
     for p,r,alpha in puffs:
@@ -184,7 +175,7 @@ def _clockwork(c,t):
     for p,r,alpha in puffs:
         c.disk(p,r,SMOKE,alpha)
         c.disk(add(p,(-2,-3)),r*.62,STEEL,alpha*.24)
-    c.disk((0,-3*t),12+10*t,SMOKE,.86*_fade(t,.32,.92)*_smooth((t+.09)/.18))
+    c.disk((0,-3*t),12+10*t,SMOKE,.86*_fade(t,.32,.92)*smoothstep((t+.09)/.18))
     _pressure(c,t,GOLD,.27)
     _flash(c,t,ORANGE,.21,9)
     # Fixed fragment trajectories. Large fragments keep their physical shape.
@@ -195,7 +186,7 @@ def _clockwork(c,t):
         r=rng.uniform(3.1,6.2)
         p=_polar(a,5.+reach*_out(t+.10))
         p=add(p,(0.,6.*t*t))
-        alpha=_fade(t,.64,.98)*_smooth((t+.035)/.14)
+        alpha=_fade(t,.64,.98)*smoothstep((t+.035)/.14)
         angle=a+spin*t
         if i in (1,5,9,12):
             _gear(c,p,r+2.7,angle,alpha,spin*t*.9+i)
@@ -228,11 +219,11 @@ def _electrical(c,t):
         alpha=_fade(t,.28,life)
         # Stable branch offsets; the root retracts as the arc breaks apart.
         offsets=[0.]+[rng.uniform(-7,7) for _ in range(4)]+[0.]
-        root=3.+r*_smooth((t-.25)/.42)*.63
+        root=3.+r*smoothstep((t-.25)/.42)*.63
         pts=[]
         for j,offset in enumerate(offsets):
             u=j/5; p=_polar(a,root+(r-root)*u)
-            pts.append(add(p,_polar(a+math.pi/2,offset*_smooth(t/.18))))
+            pts.append(add(p,_polar(a+math.pi/2,offset*smoothstep(t/.18))))
         c.line(pts,VIOLET,6.0,alpha*.64)
         c.line(pts,BLUE,3.7,alpha)
         c.line(pts,CYAN,2.5,alpha)
@@ -263,7 +254,7 @@ def _cellular(c,t):
                 continue
             p=(gx*pitch,gy*pitch)
             bright=_fade(age/life,.18)
-            alpha=_smooth(age/.045)*_fade(age/life,.45)*_fade(t,.68)
+            alpha=smoothstep(age/.045)*_fade(age/life,.45)*_fade(t,.68)
             color=LIME if (gx+gy)%4==0 else CYAN
             c.square(p,6.8,INK,alpha*.88)
             c.square(p,5.9,VIOLET,alpha)
@@ -290,7 +281,7 @@ def _cellular(c,t):
         a=rng.uniform(0,math.tau); reach=rng.uniform(32,59)
         r=reach*_out(t+.03); p=_polar(a,r)
         p=tuple(round(v/2)*2 for v in p)
-        alpha=_fade(t,.52,.99)*_smooth((t-.14)/.14)
+        alpha=_fade(t,.52,.99)*smoothstep((t-.14)/.14)
         c.square(p,rng.choice((2.,3.,4.)),LIME if i%3==0 else CYAN,alpha)
 
 

@@ -16,6 +16,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from ...authoring.sheet_build import build_sheet
 from ambition_sprite2d_renderer.core.draw import blending_draw
+from ...authoring.rig import clamp
 
 TARGET_NAME = "gnu_ton_apple"
 SHEET_FILES = (
@@ -36,10 +37,6 @@ OUTPUT_NAME = f"{TARGET_NAME}.png"
 CANONICAL_NAME = f"{TARGET_NAME}_canonical_transparent.png"
 INSTALL_SUBDIR = "gnu_ton_boss"
 ROWS = [("idle", 1, 100)]
-
-
-def _clamp(v: float, lo: float = 0.0, hi: float = 1.0) -> float:
-    return max(lo, min(hi, v))
 
 
 def _rgba(r: int, g: int, b: int, a: int = 255) -> tuple[int, int, int, int]:
@@ -73,12 +70,12 @@ def _body_image(mask: Image.Image) -> Image.Image:
             u = x / max(1, WORK_SIZE - 1)
             # Soft left/top highlight and right/bottom shadow produce a
             # polished painted look without any dependency on a photo source.
-            highlight = _clamp(
+            highlight = clamp(
                 1.0 - (((u - 0.30) / 0.56) ** 2 + ((v - 0.28) / 0.62) ** 2) ** 0.5
             )
-            shadow = _clamp(((u * 0.82) + (v * 0.68) - 0.36) / 0.68)
+            shadow = clamp(((u * 0.82) + (v * 0.68) - 0.36) / 0.68)
             stripe = 0.5 + 0.5 * math.sin(u * 22.0 + v * 5.0)
-            sheen = _clamp(highlight * 1.2 - shadow * 0.15)
+            sheen = clamp(highlight * 1.2 - shadow * 0.15)
             r = int(round(132 + 88 * sheen + 24 * (1.0 - shadow) + 6 * stripe))
             g = int(round(10 + 44 * highlight - 12 * shadow + 5 * stripe))
             b = int(round(12 + 18 * highlight - 4 * shadow))
@@ -100,7 +97,7 @@ def _make_leaf() -> Image.Image:
             alpha = mpx[x, y]
             if alpha <= 0:
                 continue
-            t = _clamp((x - 220) / 160.0)
+            t = clamp((x - 220) / 160.0)
             r = int(round(42 + 36 * (1.0 - t)))
             g = int(round(112 + 74 * (1.0 - t)))
             b = int(round(28 + 14 * (1.0 - t)))

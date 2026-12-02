@@ -36,7 +36,7 @@ from __future__ import annotations
 import math
 from typing import List
 
-from ...authoring.rig import lerp as lerp_
+from ...authoring.rig import lerp as lerp_, smoothstep
 from ._ai_era_kit import OUTLINE, WHITE, RGBA, Point, pin
 from . import _person_rig as R
 from ._person_rig import Build, Person, Stamp, loop, shot
@@ -671,11 +671,6 @@ GREAT_SLIPS = 10
 GREAT_RING = 50.0
 
 
-def _smooth(t: float) -> float:
-    t = max(0.0, min(1.0, t))
-    return t * t * (3.0 - 2.0 * t)
-
-
 def _great_ring(radius: float, spin: float, alpha: int):
     """Her seal, about ``home``: a ring of vermilion with a ring in it, the
     brushed strokes of the seal between them, and the white light of it."""
@@ -715,13 +710,13 @@ def _great_back(ctx) -> List[Stamp]:
     if ctx.anim != "great_seal":
         return []
     u = ctx.u
-    grow = _smooth((u - 0.06) / 0.3)
-    gone = _smooth((u - 0.7) / 0.16)
+    grow = smoothstep((u - 0.06) / 0.3)
+    gone = smoothstep((u - 0.7) / 0.16)
     if grow <= 0.0 or gone >= 1.0:
         return []
     centre = _great_centre(ctx)
     spin = 400.0 * u
-    radius = GREAT_RING * grow * (1.0 + 0.12 * _smooth((u - 0.5) / 0.14))
+    radius = GREAT_RING * grow * (1.0 + 0.12 * smoothstep((u - 0.5) / 0.14))
     out: List[Stamp] = [(_great_ring(radius, spin, int(255 * (1.0 - gone))), centre, "great_ring", 0.0)]
     if u < 0.66:
         for k in range(GREAT_SLIPS):
@@ -750,7 +745,7 @@ def _great_throw(ctx) -> List[Stamp]:
         a = math.tau * k / GREAT_SLIPS
         start = (centre[0] + (GREAT_RING + 9.0) * math.cos(a), centre[1] + (GREAT_RING + 9.0) * math.sin(a))
         lag = 0.05 * (k % 4)
-        f = _smooth((t - lag) / (1.0 - lag))
+        f = smoothstep((t - lag) / (1.0 - lag))
         end = (X.frame[0] + 30.0, centre[1] - 6.0 + 4.0 * (k - GREAT_SLIPS / 2.0))
         at = (lerp_(start[0], end[0], f), lerp_(start[1], end[1], f) - 18.0 * math.sin(math.pi * f) * math.sin(a))
         if at[0] > X.frame[0] - 4.0:

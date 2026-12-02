@@ -23,17 +23,16 @@ from typing import List, Sequence, Tuple
 from PIL import Image
 
 from ...authoring.sheet_build import build_sheet, write_canonical
+from ...authoring.rig import clamp, smoothstep
 from .generic_exotic_fx import (
     SUPER,
     WHITE,
-    _clamp,
     _ease_out,
     _ellipse,
     _lerp,
     _line,
     _mul_alpha,
     _polygon,
-    _smooth,
 )
 
 Point = Tuple[float, float]
@@ -120,7 +119,7 @@ def _draw_rescue_portal(img: Image.Image, p: float, give: bool) -> None:
     cx, cy, r = 96.0, 100.0, 72.0
     k = r / 46.0
     # The door is drawn by three rays from its corners, as the gate's is.
-    draw = _smooth(_clamp(p / 0.22))
+    draw = smoothstep(clamp(p / 0.22))
     if draw < 1.0:
         corners = _triangle(cx, cy, r, 0.0)
         for i in range(3):
@@ -131,13 +130,13 @@ def _draw_rescue_portal(img: Image.Image, p: float, give: bool) -> None:
     spin = math.tau * p * 1.4
     if give:
         # Opens wide, flashes white as the body comes out, folds away.
-        open_ = _ease_out(_clamp((p - 0.12) / 0.25)) * (1.0 - _smooth(_clamp((p - 0.70) / 0.24)))
+        open_ = _ease_out(clamp((p - 0.12) / 0.25)) * (1.0 - smoothstep(clamp((p - 0.70) / 0.24)))
         _gate_door(img, cx, cy, r, 0.0, open_, spin, 0.4, 1.0)
-        swell = math.sin(math.pi * _clamp((p - 0.32) / 0.36))
+        swell = math.sin(math.pi * clamp((p - 0.32) / 0.36))
         if swell > 0.0:
             # The emit wave: a bright triangle from the centre to the lip,
             # and the light the body steps out of.
-            _polygon(img, _triangle(cx, cy, r * open_ * (0.2 + 0.8 * _clamp((p - 0.32) / 0.36)), 0.0),
+            _polygon(img, _triangle(cx, cy, r * open_ * (0.2 + 0.8 * clamp((p - 0.32) / 0.36)), 0.0),
                      outline=_mul_alpha(WHITE, 0.9 * swell), width=3.0)
             _ellipse(img, (cx - 20 * k * swell, cy - 28 * k * swell, cx + 20 * k * swell, cy + 28 * k * swell),
                      fill=_mul_alpha(GATE_CORE, 0.75 * swell))
@@ -146,11 +145,11 @@ def _draw_rescue_portal(img: Image.Image, p: float, give: bool) -> None:
         return
     # Takes: opens round the body, a dark wave falls inward as it is pulled
     # in, then the door turns a third and falls into its centre.
-    open_ = _ease_out(_clamp((p - 0.12) / 0.22))
-    close = _smooth(_clamp((p - 0.66) / 0.24))
+    open_ = _ease_out(clamp((p - 0.12) / 0.22))
+    close = smoothstep(clamp((p - 0.66) / 0.24))
     turn = close * math.tau / 3
     _gate_door(img, cx, cy, r, turn, open_ * (1.0 - close), spin, 1.0 + close, 1.0 - 0.3 * close)
-    pull = _clamp((p - 0.34) / 0.34)
+    pull = clamp((p - 0.34) / 0.34)
     if 0.0 < pull < 1.0:
         _polygon(img, _triangle(cx, cy, r * open_ * (1.0 - pull), turn),
                  outline=_mul_alpha(VOID_DEEP, 0.9), width=3.0)
@@ -162,7 +161,7 @@ def _draw_rescue_portal(img: Image.Image, p: float, give: bool) -> None:
             _line(img, [(cx + math.cos(a) * d0, cy + math.sin(a) * d0),
                         (cx + math.cos(a) * d1, cy + math.sin(a) * d1)],
                   fill=_mul_alpha(GATE_CORE if i % 2 else GATE_FAR, 0.75 * (1.0 - pull)), width=1.2)
-    flash = math.sin(math.pi * _clamp((p - 0.86) / 0.12))
+    flash = math.sin(math.pi * clamp((p - 0.86) / 0.12))
     if flash > 0.0:
         _ellipse(img, (cx - 9 * k * flash, cy - 9 * k * flash, cx + 9 * k * flash, cy + 9 * k * flash), fill=_mul_alpha(WHITE, 0.95 * flash))
         for i in range(3):

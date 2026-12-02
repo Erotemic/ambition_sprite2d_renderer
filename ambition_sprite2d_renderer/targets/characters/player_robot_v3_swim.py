@@ -69,11 +69,6 @@ TOE_POINT = 85.0
 KICK_PHASE = {"near": 0.0, "far": 0.5}
 
 
-def _smooth(q: float) -> float:
-    q = max(0.0, min(1.0, q))
-    return q * q * (3.0 - 2.0 * q)
-
-
 def _ahead(tilt: float) -> Point:
     """The way the body points, head first (its up turned by ``tilt``)."""
     return rot((0.0, -1.0), tilt)

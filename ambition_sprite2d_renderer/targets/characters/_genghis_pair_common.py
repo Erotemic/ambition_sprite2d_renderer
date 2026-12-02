@@ -8,7 +8,7 @@ from typing import Dict, Iterable, List, Tuple
 from PIL import Image, ImageColor, ImageDraw
 
 from ...authoring.common_draw import mix_color as _mix
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, smoothstep
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.portrait import (
@@ -239,11 +239,6 @@ def _downsample(img: Image.Image) -> Image.Image:
     return rigdoc.downsampled_canvas(img, FRAME_SIZE, Image.Resampling.LANCZOS)
 
 
-def _ease01(t: float) -> float:
-    t = max(0.0, min(1.0, t))
-    return t * t * (3.0 - 2.0 * t)
-
-
 def _draw_line(draw: ImageDraw.ImageDraw, points: Iterable[Point], fill: RGBA, width: float) -> None:
     draw.line([_pt(x, y) for x, y in points], fill=fill, width=_s(width), joint="curve")
 
@@ -272,7 +267,7 @@ def _frame_state(anim: str, frame_idx: int, nframes: int, spec: VariantSpec) -> 
     if anim == "talk":
         talk = 0.35 + 0.65 * (0.5 + 0.5 * math.sin(cyc * 1.4))
     if anim == "interact":
-        interact = _ease01(0.5 + 0.5 * math.sin(cyc - math.pi / 3))
+        interact = smoothstep(0.5 + 0.5 * math.sin(cyc - math.pi / 3))
     if anim == "taunt":
         taunt = 0.5 + 0.5 * math.sin(cyc)
 

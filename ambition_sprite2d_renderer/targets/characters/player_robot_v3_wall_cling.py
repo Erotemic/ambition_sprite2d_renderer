@@ -40,6 +40,7 @@ from ...authoring.rigdoc import RigDocument
 from ...authoring.skeleton import two_bone_ik
 from .player_robot_v3_body import SIDES, Arm, RigBody, WorldPose, rot, write_frames
 from .player_robot_v3_wall_climb import _shoulders
+from ...authoring.rig import smoothstep
 
 Point = Tuple[float, float]
 
@@ -137,11 +138,6 @@ ROWS: Dict[str, Tuple[Key, ...]] = {
 LOOPING = ("wall_grab", "wall_slide")
 
 
-def _smooth(q: float) -> float:
-    q = max(0.0, min(1.0, q))
-    return q * q * (3.0 - 2.0 * q)
-
-
 def _mix(a, b, q: float):
     if isinstance(a, tuple):
         return tuple(_mix(x, y, q) for x, y in zip(a, b))
@@ -153,7 +149,7 @@ def _mix(a, b, q: float):
 def _key_at(keys: Tuple[Key, ...], t: float) -> Key:
     for a, b in zip(keys, keys[1:]):
         if a.at <= t <= b.at:
-            q = _smooth((t - a.at) / max(1e-6, b.at - a.at))
+            q = smoothstep((t - a.at) / max(1e-6, b.at - a.at))
             hands = {}
             for side in SIDES:
                 ha, hb = a.hands[side], b.hands[side]

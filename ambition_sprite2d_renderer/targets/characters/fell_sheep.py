@@ -31,6 +31,7 @@ from PIL import Image
 from . import _art_cast_kit as K
 from ..props._town_kit import Canvas, scale
 from ..props.hill_village_props import FACE
+from ...authoring.rig import smoothstep
 
 TARGET_NAME = "fell_sheep"
 #: Room pixels of the drawing, and frame pixels to each.
@@ -135,17 +136,12 @@ def draw_sheep(c, *, graze: float, nibble: float, legs, sink: float, bob: float,
         c.put(c.mask(lambda pen: pen.line([(hx - 6, hy + 2 + tilt * 3), (hx - 8, hy + 5 + nibble)], 0.8)), (92, 128, 60))
 
 
-def _smooth(u: float) -> float:
-    u = max(0.0, min(1.0, u))
-    return u * u * (3 - 2 * u)
-
-
 def _pose(anim: str, i: int, n: int) -> dict:
     t = K.phase(i, n, anim in LOOPS)
     still = [(0.0, 0.0)] * 4
     if anim == "idle":
         # Head down most of the cycle; up to look about from t 0.6 to 0.85.
-        look = _smooth((t - 0.55) / 0.12) * (1.0 - _smooth((t - 0.8) / 0.12))
+        look = smoothstep((t - 0.55) / 0.12) * (1.0 - smoothstep((t - 0.8) / 0.12))
         return dict(graze=1.0 - look, nibble=math.sin(t * math.tau * 3.0) * (1.0 - look), legs=still, sink=0.0, bob=0.0, start=0.0)
     if anim == "walk":
         # Diagonal pairs: front near with hind far, front far with hind near.
@@ -160,7 +156,7 @@ def _pose(anim: str, i: int, n: int) -> dict:
         return dict(graze=0.0, nibble=0.0, legs=[(1.5 * k, 0.0)] * 4, sink=0.08 * k, bob=0.0, start=k)
     # death: the legs go slack and hang, the fleece swells into a cloud and
     # lifts the sheep off the grass, its head up and its eyes on the sky.
-    s = _smooth(t * 1.25)
+    s = smoothstep(t * 1.25)
     sway = 1.5 * math.sin(t * math.tau)
     legs = [(sway, 0.0), (-sway, 0.0), (sway, 0.0), (-sway, 0.0)]
     return dict(graze=0.0, nibble=0.0, legs=legs, sink=0.0, bob=4.0 * s, start=0.0, puff=s)
@@ -172,7 +168,7 @@ def _render_frame(anim: str, i: int, n: int) -> Image.Image:
     image = c.image().transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     if anim == "death":
         t = K.phase(i, n, False)
-        fade = 1.0 - _smooth((t - 0.7) / 0.3)
+        fade = 1.0 - smoothstep((t - 0.7) / 0.3)
         if fade < 1.0:
             image.putalpha(image.getchannel("A").point(lambda v: int(v * fade)))
     return image

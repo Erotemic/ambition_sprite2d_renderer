@@ -37,6 +37,7 @@ from pathlib import Path
 
 from ._character_vfx_common import Canvas, make_spec, publish_canonical, publish_catalog, sheet_files
 from .kagero_ofuda import PAPER, SUMI, VERMILION, VERMILION_DARK, _Pen, _with_alpha, ofuda
+from ...authoring.rig import smoothstep
 
 TARGET_NAME = "kagero_great_seal"
 FX = {"cue_family": "ninja_kagero", "residency": "OwnedByCharacter", "fade": "InItsFrames",
@@ -62,11 +63,6 @@ ROWS = [
 FIRE_OUT = (120, 10, 14, 255)
 FIRE = (230, 70, 24, 255)
 FIRE_CORE = (255, 214, 120, 255)
-
-
-def _smooth(t: float) -> float:
-    t = max(0.0, min(1.0, t))
-    return t * t * (3.0 - 2.0 * t)
 
 
 def _mid() -> tuple:
@@ -139,10 +135,10 @@ def _wrap(c: Canvas, p: float) -> None:
     pen = _Pen(FRAME_SIZE)
     mid = _mid()
     radius = _radius()
-    _seal(pen, radius * (0.4 + 0.6 * _smooth((p - 0.3) / 0.6)), 40.0 * p, _smooth((p - 0.3) / 0.4), 1.0)
+    _seal(pen, radius * (0.4 + 0.6 * smoothstep((p - 0.3) / 0.6)), 40.0 * p, smoothstep((p - 0.3) / 0.4), 1.0)
     for k in range(SLIPS):
         lag = 0.04 * k
-        u = _smooth((p - lag) / (0.85 - lag)) if p > lag else 0.0
+        u = smoothstep((p - lag) / (0.85 - lag)) if p > lag else 0.0
         if p <= lag:
             continue
         # Each comes in from the left edge and sweeps round to its place.
@@ -180,10 +176,10 @@ def _break(c: Canvas, p: float) -> None:
     if flash > 0.0:
         for k, r in enumerate((1.1, 0.8, 0.5)):
             pen.dot(mid, radius * r * (0.8 + 0.3 * p), _with_alpha((255, 250, 236, 255), flash * (0.15 + 0.15 * k)))
-    _seal(pen, radius * (1.0 + 0.12 * _smooth(p / 0.5)), 40.0 + 120.0 * p, 1.0 - _smooth(p / 0.45), 1.0)
-    out = _smooth(p / 0.8)
-    burn = _smooth((p - 0.15) / 0.6)
-    gone = _smooth((p - 0.55) / 0.4)
+    _seal(pen, radius * (1.0 + 0.12 * smoothstep(p / 0.5)), 40.0 + 120.0 * p, 1.0 - smoothstep(p / 0.45), 1.0)
+    out = smoothstep(p / 0.8)
+    burn = smoothstep((p - 0.15) / 0.6)
+    gone = smoothstep((p - 0.55) / 0.4)
     if gone < 1.0:
         _ring_slips(pen, radius, 0.0, alpha=(1.0 - gone) * (1.0 - 0.6 * burn), glow=0.2, out=out)
         # Each burns from its foot: a red flame where it is.
@@ -198,11 +194,11 @@ def _break(c: Canvas, p: float) -> None:
                     pen.poly([(at[0] - s * 0.6, at[1] + s * 0.3), (at[0] + s * 0.15 * math.sin(k + p * 20.0), at[1] - s * 1.6),
                               (at[0] + s * 0.6, at[1] + s * 0.3)], _with_alpha(colour, 1.0 - gone))
                     pen.dot((at[0], at[1] + s * 0.1), s * 0.55, _with_alpha(colour, 1.0 - gone))
-    scraps = 1.0 - _smooth((p - 0.4) / 0.6)
+    scraps = 1.0 - smoothstep((p - 0.4) / 0.6)
     if scraps > 0.0:
         for k in range(14):
             a = math.tau * k / 14 + 0.2
-            r = radius * (0.4 + 0.6 * _smooth(p / 0.9) * (0.8 + 0.3 * math.sin(k * 2.7)))
+            r = radius * (0.4 + 0.6 * smoothstep(p / 0.9) * (0.8 + 0.3 * math.sin(k * 2.7)))
             at = (mid[0] + r * math.cos(a), mid[1] + r * math.sin(a) + 30.0 * p * p)
             s = 5.0 + 2.0 * (k % 3)
             t = a + p * (4.0 + k % 4)

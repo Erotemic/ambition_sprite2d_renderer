@@ -38,6 +38,7 @@ import numpy as np
 from PIL import Image
 
 from . import interdimensional_gate as gate
+from ...authoring.rig import clamp, smoothstep
 
 PORTAL_ROWS = gate.PORTAL_ROWS
 
@@ -60,15 +61,6 @@ WHITE = np.array([236, 255, 255], np.float32)
 GLOW = np.array(gate.GLYPH_GLOW, np.float32)
 
 Rgb = np.ndarray
-
-
-def _clamp01(t: float) -> float:
-    return max(0.0, min(1.0, t))
-
-
-def _ease(t: float) -> float:
-    t = _clamp01(t)
-    return t * t * (3.0 - 2.0 * t)
 
 
 def _smooth(e0: float, e1: float, x):
@@ -354,7 +346,7 @@ def _blur(img: np.ndarray, sigma: float) -> np.ndarray:
 
 
 def _mix(a: Rgb, b: Rgb, t: float) -> Rgb:
-    t = _clamp01(t)
+    t = clamp(t)
     return a * (1.0 - t) + b * t
 
 
@@ -384,7 +376,7 @@ def _membrane(
         trough = np.exp(-(((tri_d - front + 0.14) / 0.08) ** 2)) * (tri_d < front)
         light = light + lead * (230.0 if outward else 140.0) * fade
         base = base * (1.0 - (trough * 0.5 * fade)[..., None])
-        middle = np.exp(-((tri_d / (0.3 + 0.4 * u)) ** 2)) * (1.0 - _ease(u))
+        middle = np.exp(-((tri_d / (0.3 + 0.4 * u)) ** 2)) * (1.0 - smoothstep(u))
         if outward:
             light = light + middle * 200.0
         else:
@@ -578,13 +570,13 @@ def render_portal_frame(
     elif animation == "opening":
         # 0..3: the rays inscribe the triangle. 4..7: it ignites, divides
         # and opens out to the lip; the last frame is the stable row's first.
-        draw_u = _clamp01(t / (3.0 / 7.0))
-        open_v = _clamp01((t - 3.0 / 7.0) / (4.0 / 7.0))
+        draw_u = clamp(t / (3.0 / 7.0))
+        open_v = clamp((t - 3.0 / 7.0) / (4.0 / 7.0))
         if open_v <= 0.0:
-            _rays(cv, _ease(draw_u) if draw_u < 1.0 else 1.0, 1.0 - draw_u)
+            _rays(cv, smoothstep(draw_u) if draw_u < 1.0 else 1.0, 1.0 - draw_u)
         else:
-            reveal = _ease((open_v - 0.2) / 0.8)
-            _membrane(cv, reveal, 0.0, _ease(open_v * 2.0), -1.0, False)
+            reveal = smoothstep((open_v - 0.2) / 0.8)
+            _membrane(cv, reveal, 0.0, smoothstep(open_v * 2.0), -1.0, False)
             # The interior flashes, then the levels fall away into it.
             flash = (1.0 - open_v) ** 2
             if flash > 0.01:
@@ -594,19 +586,19 @@ def render_portal_frame(
                 # The flash divides: a Sierpinski gasket burns in it, then
                 # gives way to the tunnel.
                 _gasket(cv, (0.0, 0.0), g.frame_r, 0.0, 3, 2.0, WHITE, flash ** 0.5)
-            _tunnel(cv, 0.0, _ease(open_v * 1.6), 1.0, 0.0, depth=_ease(open_v))
+            _tunnel(cv, 0.0, smoothstep(open_v * 1.6), 1.0, 0.0, depth=smoothstep(open_v))
             _specks(cv, 0.0, open_v)
             _frame(cv, 1.0, 0.0, 1.0, 1.0 - open_v, open_v, 0.0)
     elif animation == "closing":
         # 0..2: the door drains back into the triangle. 2..6: the triangle
         # turns a third of a turn and falls into its centre. 7: gone.
-        drain = _ease(t / 0.35)
-        fall = _ease((t - 0.25) / 0.6) ** 1.5
+        drain = smoothstep(t / 0.35)
+        fall = smoothstep((t - 0.25) / 0.6) ** 1.5
         scale = 1.0 - fall
         rot = 120.0 * fall
         phase = t * 1.6
         if scale > 0.02:
-            _membrane(cv, 1.0 - drain, phase, 1.0 - _ease((t - 0.55) / 0.3), -1.0, False, scale, rot)
+            _membrane(cv, 1.0 - drain, phase, 1.0 - smoothstep((t - 0.55) / 0.3), -1.0, False, scale, rot)
             _tunnel(cv, phase, 1.0 - fall * 0.5, scale, rot)
             _specks(cv, phase, 1.0 - drain)
             _frame(cv, scale, rot, 1.0, fall, 1.0 - drain, phase)
@@ -616,7 +608,7 @@ def render_portal_frame(
     elif animation in ("swallow", "emit"):
         outward = animation == "emit"
         phase = frame_index / max(1, nframes)
-        bump = math.sin(_clamp01(t) * math.pi) ** 2
+        bump = math.sin(clamp(t) * math.pi) ** 2
         surge = (-0.35 if outward else 0.35) * bump
         flex = 1.0 + (0.03 if outward else -0.025) * math.sin(min(1.0, t * 3.0) * math.pi) * (1.0 - t)
         _stable(cv, phase, splash=t, outward=outward, surge=surge, flex=flex)

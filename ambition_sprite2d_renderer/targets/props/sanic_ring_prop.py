@@ -15,11 +15,11 @@ from typing import List, Tuple
 from PIL import Image, ImageDraw
 
 from ...authoring.sheet_build import build_sheet, write_canonical
+from ...authoring.rig import clamp
 from ._sanic_support_prop_common import (
     FRAME_SIZE,
     SHEET_FILES_SUFFIXES,
     alpha,
-    clamp01,
     downsample,
     ellipse_outline,
     glow_ellipse,
@@ -72,7 +72,7 @@ ACTOR_METADATA = {
 def _ring_geometry(anim: str, frame_idx: int, nframes: int) -> dict[str, float]:
     t = frame_idx / max(1, nframes)
     if anim == "collect":
-        p = clamp01(frame_idx / max(1, nframes - 1))
+        p = clamp(frame_idx / max(1, nframes - 1))
         return {
             "t": p,
             "cx": 64.0,
