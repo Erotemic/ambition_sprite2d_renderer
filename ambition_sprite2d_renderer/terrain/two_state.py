@@ -30,8 +30,8 @@ from __future__ import annotations
 import numpy as np
 from PIL import Image
 
+from ..authoring.array_curves import smoothstep_between as smoothstep
 from . import skins
-from ambition_sprite2d_renderer.core.array_curves import smoothstep_between as smoothstep
 
 KEYS = ("hub_clean", "hub_corrupt")
 
