@@ -4,6 +4,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import contextmanager
 import importlib.metadata
+from itertools import islice
 import json
 import os
 from pathlib import Path
@@ -433,6 +434,20 @@ def build_packs(store: Store, bundles: dict, report, sources: dict, chain: dict,
     return result
 
 
+def _history_hints(store, keys):
+    """Read a bounded window of manifest tails in bundle ID order."""
+    def read(key):
+        try:
+            return store.history_unit_hint(key)
+        except OSError:
+            return None
+
+    with ThreadPoolExecutor(max_workers=8) as workers:
+        keys = iter(keys)
+        while batch := list(islice(keys, 64)):
+            yield from zip(batch, workers.map(read, batch))
+
+
 def select_reusable(store, selected, names, report, sources, chain, hashes, mode):
     """Prefer selected bundles, then the first usable historical ID per unit.
 
@@ -493,15 +508,13 @@ def select_reusable(store, selected, names, report, sources, chain, hashes, mode
 
     if unresolved and mode != BuildMode.FORCE:
         started = time.monotonic()
-        for key in store.historical_keys():
-            if key in checked:
-                continue
+        unchecked = (key for key in store.historical_keys() if key not in checked)
+        for key, hint in _history_hints(store, unchecked):
             stats["history_checked"] += 1
+            if hint is not None and hint not in unresolved:
+                stats["history_unrelated"] += 1
+                continue
             try:
-                hint = store.history_unit_hint(key)
-                if hint is not None and hint not in unresolved:
-                    stats["history_unrelated"] += 1
-                    continue
                 manifest = store.bundle(key, cache=False)
             except (ValueError, OSError):
                 stats["history_invalid"] += 1

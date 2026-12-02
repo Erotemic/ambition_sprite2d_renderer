@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Measure synthetic publication history selection in fresh processes.
+"""Measure publication history selection in fresh processes.
 
 Use --legacy-pythonpath to select the original renderer checkout for the
-legacy eager loop. This does not render art or write to the real store.
+legacy eager loop. Use --store to check an accepted archive for a unit it
+does not contain. Neither mode renders art or changes the selected bundles.
 """
 from __future__ import annotations
 
@@ -62,14 +63,15 @@ def measure(root, case, legacy):
     store = Store(root)
     selected = store.selected()
     chain = {"revision": "missing"} if case == "miss" else {}
+    name = "benchmark_no_such_target" if case == "unowned" else "one"
     started = time.monotonic()
     if legacy:
         key, checked = legacy_select(store, selected, case == "force", chain)
     else:
         reused, _, _, stats = publication.select_reusable(
-            store, selected, ["one"], SimpleNamespace(targets={}), {}, chain, None,
+            store, selected, [name], SimpleNamespace(targets={}), {}, chain, None,
             BuildMode.FORCE if case == "force" else BuildMode.DEFAULT)
-        key, checked = reused.get("target:one"), stats["history_checked"]
+        key, checked = reused.get("target:" + name), stats["history_checked"]
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     print(json.dumps({"seconds": time.monotonic() - started, "peak_rss_bytes": peak if sys.platform == "darwin" else peak * 1024,
                       "history_checked": checked, "reused": key is not None}))
@@ -80,22 +82,41 @@ def main():
     parser.add_argument("--count", type=int, nargs="+", default=[100, 1000])
     parser.add_argument("--inputs", type=int, default=1000)
     parser.add_argument("--repeat", type=int, default=3)
-    parser.add_argument("--case", nargs="+", choices=["current", "force", "miss"], default=["current", "force", "miss"])
+    parser.add_argument("--case", nargs="+", choices=["current", "force", "miss", "unowned"])
     parser.add_argument("--legacy-pythonpath", type=Path, required=False, help="Path to original renderer checkout")
+    parser.add_argument("--store", type=Path, help="Read an existing store (case: unowned)")
     parser.add_argument("--measure", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--legacy", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.repeat < 1:
+        parser.error("--repeat must be at least one")
     if args.measure:
-        measure(args.measure, args.case[0], args.legacy)
+        measure(args.measure, (args.case or ["current"])[0], args.legacy)
         return
+    if args.legacy_pythonpath and args.case and "unowned" in args.case:
+        parser.error("The legacy comparison does not support the unowned case")
     here = Path(__file__).resolve().parents[1]
     sys.path.insert(0, str(here))
+    if args.store:
+        if args.legacy_pythonpath or args.case not in (None, ["unowned"]):
+            parser.error("--store supports only the unowned case with the current renderer")
+        if not (args.store / "bundles").is_dir():
+            parser.error("The store has no bundle directory")
+        command = [sys.executable, __file__, "--measure", str(args.store), "--case", "unowned"]
+        env = dict(os.environ, PYTHONPATH=str(here))
+        samples = [json.loads(subprocess.check_output(command, env=env, text=True)) for _ in range(args.repeat)]
+        assert all(not sample["reused"] and sample["history_checked"] > 0 for sample in samples)
+        print(json.dumps({"store": str(args.store), "case": "unowned",
+                          "median_seconds": statistics.median(sample["seconds"] for sample in samples),
+                          "median_peak_rss_bytes": statistics.median(sample["peak_rss_bytes"] for sample in samples),
+                          "samples": samples}), flush=True)
+        return
     for count in args.count:
         with tempfile.TemporaryDirectory(prefix="ambition-history-bench-") as temporary:
             root = Path(temporary)
             prepare(root, count, args.inputs)
             total_bytes = sum(p.stat().st_size for p in root.glob("bundles/*/manifest.json"))
-            for case in args.case:
+            for case in args.case or ["current", "force", "miss"]:
                 for legacy in ([True, False] if args.legacy_pythonpath else [False]):
                     samples = []
                     env = dict(os.environ, PYTHONPATH=str(args.legacy_pythonpath) if legacy else str(here))
