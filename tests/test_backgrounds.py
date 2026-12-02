@@ -24,6 +24,8 @@ def test_a_scene_has_an_opaque_sky_and_layers_the_sky_shows_through(theme: str) 
         alpha = np.asarray(image)[:, :, 3]
         if layer == "sky":
             assert alpha.min() == 255, f"{theme} sky has a hole"
+        elif (theme, layer) == ("frontier_interior", "near_background"):
+            assert alpha.max() == 0, "Frontier interiors place furnishings as props"
         else:
             assert alpha.max() > 0, f"{theme} {layer} draws nothing"
             assert (alpha < 16).mean() > 0.05, f"{theme} {layer} hides what is behind it"
