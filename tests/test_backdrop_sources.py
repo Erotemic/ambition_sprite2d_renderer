@@ -13,9 +13,13 @@ def test_source_contract(source, tmp_path):
     assert {p.name for p, _ in plan(tmp_path, [source]).units[source]} == {f'{source}_{slot}.png'}
     alpha = paint(Art(128, source, slot))[:, :, 3]
     assert np.all((alpha == 0) | (alpha == 1))
-    assert alpha.min() == 0 and alpha.max() == 1
+    if slot == 'sky':
+        assert alpha.min() == 1
+    else:
+        assert alpha.min() == 0 and alpha.max() == 1
+    wrong_slot = next(key for key in scenes.LAYERS if key != slot)
     with pytest.raises(ValueError):
-        scenes.render(source, 'sky', size=128)
+        scenes.render(source, wrong_slot, size=128)
 
 
 @pytest.mark.parametrize('source', scenes.LAYER_SOURCES)
@@ -30,3 +34,22 @@ def test_source_wrap_and_determinism(source, size):
     assert diff[:, 3].max() <= 2
     assert diff.mean() < 2
     assert np.percentile(diff, 99) <= 6
+
+
+@pytest.mark.parametrize('source', [name for name, (slot, _) in scenes.LAYER_SOURCES.items()
+                                    if slot == scenes.FOREGROUND])
+def test_foreground_source_leaves_play_clear(source):
+    from PIL import Image
+
+    w, h = 480, 270
+    scale, fx, fy = scenes.RUNTIME[scenes.FOREGROUND]
+    n = int(w * scale)
+    image = scenes.render(source, scenes.FOREGROUND, size=256)
+    panel = image.resize((n, n), Image.Resampling.BILINEAR)
+    for x in (-1, 0, 1):
+        for y in (-1, 0, 1):
+            x0 = int((n-w)/2*(1+x*fx))
+            y0 = int((n-h)/2*(1+y*fy))
+            alpha = np.asarray(panel.crop((x0,y0,x0+w,y0+h)))[:,:,3] / 255.
+            assert alpha.mean() < .12
+            assert alpha[h//4:3*h//4].mean() < .02

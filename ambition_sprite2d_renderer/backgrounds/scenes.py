@@ -39,6 +39,7 @@ from PIL import Image
 from . import arenas, art_dimension, authority, automaton, boss_stage, business, neural, unfinished, art_quarters, eureka, evil, foregrounds, frontier, frontier_slice, hobford, history_americas_pacific, history_atlantic, history_bengal, history_brazil, history_central_africa, history_east_asia_coast, history_eras, history_japan, history_oceania, history_origins, history_south_america, history_southeast_asia, interiors, math_town, military_tower, ninja_village, noodly, orbital, outdoors, pirate_port, room_look_sky
 from . import history_budj_bim
 from . import barrow_vault, elemental_mine, forest_grove, history_micronesia, mountain_pass, void_regions
+from . import cove_coast, water_reef
 from .artkit import Art
 from .parts import LAYER_BLUR, LAYER_SIZE
 
@@ -236,6 +237,17 @@ LAYER_SOURCES = {
     "forest_bamboo_culms": ("near_background", forest_grove.bamboo_near),
     "forest_broadleaf_trees": ("near_background", forest_grove.broadleaf_near),
     "forest_ferns": (FOREGROUND, forest_grove.fern_foreground),
+    "cove_moonlit_sea": ("sky", cove_coast.moonlit_sea),
+    "cove_islands": ("far_backplate", cove_coast.islands),
+    "cove_rocky_shelves": ("near_background", cove_coast.rocky_shelves),
+    "cove_mangroves": ("near_background", cove_coast.mangrove_shore),
+    "cove_shore_grass": (FOREGROUND, cove_coast.foreground),
+    "water_lit_depths": ("sky", water_reef.lit_water),
+    "water_drowned_reef": ("far_backplate", water_reef.distant_reef),
+    "water_sandy_bed": ("far_backplate", water_reef.sandy_bed),
+    "water_coral_garden": ("near_background", water_reef.coral_garden),
+    "water_kelp_forest": ("near_background", water_reef.kelp_forest),
+    "water_seagrass": (FOREGROUND, water_reef.foreground),
 }
 THEMES: tuple[str, ...] = (*SCENES, *room_look_sky.THEME_KEYS, *LAYER_SOURCES)
 
@@ -261,7 +273,7 @@ def render(theme_key: str, layer_key: str, size: int | None = None) -> Image.Ima
         native = foregrounds.SIZE if slot == FOREGROUND else LAYER_SIZE[slot]
         art = Art(size or native, theme_key, slot)
         blur = .5 * art.size / native if slot == FOREGROUND else LAYER_BLUR[slot]
-        return art.publish(paint(art), blur=blur)
+        return art.publish(paint(art), blur=blur, opaque=slot == "sky")
     if layer_key == FOREGROUND:
         return foregrounds.render(theme_key, size)
     if theme_key in room_look_sky.THEME_KEYS:
