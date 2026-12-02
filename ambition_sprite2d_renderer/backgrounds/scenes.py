@@ -61,6 +61,8 @@ from . import math_cards
 
 from . import pvn_cards
 
+from . import authority_cards
+
 # ---------------------------------------------------------------------------
 # The table of scenes
 # ---------------------------------------------------------------------------
@@ -386,6 +388,19 @@ LAYER_SOURCES = {
     "ninja_maple_walk": ("near_background", pvn_cards.ninja_maple_walk),
     "forest_ferns": (FOREGROUND, forest_grove.fern_foreground),
     "forest_overcast": ("sky", botanical_cards.forest_overcast),
+    "authority_clear_day": ("sky", authority_cards.authority_clear_day),
+    "authority_ivory_towers": ("far_backplate", authority_cards.authority_ivory_towers),
+    "authority_floating_islands": ("far_backplate", authority_cards.authority_floating_islands),
+    "authority_civic_bridges": ("near_background", authority_cards.authority_civic_bridges),
+    "authority_transit_viaduct": ("near_background", authority_cards.authority_transit_viaduct),
+    "authority_plaza_gardens": ("near_background", authority_cards.authority_plaza_gardens),
+    "authority_city_window_view": ("sky", authority_cards.authority_city_window_view),
+    "authority_cream_wall": ("sky", authority_cards.authority_cream_wall),
+    "authority_window_gallery": ("far_backplate", authority_cards.authority_window_gallery),
+    "authority_concourse_columns": ("near_background", authority_cards.authority_concourse_columns),
+    "authority_baggage_conveyor": ("near_background", authority_cards.authority_baggage_conveyor),
+    "authority_manifest_counters": ("near_background", authority_cards.authority_manifest_counters),
+    "authority_address_archives": ("near_background", authority_cards.authority_address_archives),
     "forest_flowering_grove": ("near_background", botanical_cards.forest_flowering_grove),
     "forest_conifer_stands": ("near_background", botanical_cards.forest_conifer_stands),
     "forest_mossy_ferns": (FOREGROUND, botanical_cards.forest_mossy_ferns),

@@ -1,10 +1,9 @@
 """The scenes of the Central Hub, the Gate Authority's capital (gate address
 LICENSED, `docs/planning/game/central-hub-dimension.md`).
 
-`authority`: Authority Plaza, outdoors. A clear blue sky; far off, a gate
-as big as a hill hangs in it, a triangle of gold-trimmed stone with the
-wormhole turning inside, and islands float round it with towers on them and
-water falling off their edges. Nearer, tall pale towers with lit slits;
+`authority`: Authority Plaza, outdoors. A clear blue sky with distant
+floating islands, towers on them and water falling off their edges. Gates
+are placed game objects, not backdrop scenery. Nearer, tall pale towers with lit slits;
 nearest, the arches of a bridge across the city, commuters along its rail,
 the Authority's banners on its piers.
 
@@ -142,31 +141,7 @@ def authority(layer_key: str, art: Art) -> np.ndarray:
         art.light(layer, art.spot(0.22, 0.18, 0.5, 1.8), p["sun"], 0.3)
         clouds = cumulus(art, "authority clouds", 0.42, 0.10, cells=3.0, cover=0.40, light=p["cloud"], shadow=p["cloud_shade"])
         layer = art.over(layer, clouds * np.array([1, 1, 1, 0.8], dtype=np.float32))
-        # The great gate in the sky: a triangle of stone, gold at its edges,
-        # the wormhole turning inside it; chevron studs along its sides.
-        cu, cv, r = 0.70, 0.34, 0.15
-        outer = _triangle(cu, cv, r)
-        inner = _triangle(cu, cv + r * 0.06, r * 0.68)
-        frame, f_pen = art.drawing()
-        f_pen.poly(outer)
-        hole, h_pen = art.drawing()
-        h_pen.poly(inner)
-        hole_mask = art.mask_of(hole, blur=0.6)
-        frame_mask = art.mask_of(frame, blur=0.6) * (1.0 - hole_mask)
-        art.put(layer, frame_mask, mix(p["stone"], p["mid"], 0.35))
-        art.light(layer, art.rim(frame_mask, 0.004, 0.004, 0.6) * frame_mask, p["gold_light"], 0.5)
-        swirl = 0.5 + 0.5 * np.sin(np.arctan2(art.v - cv, art.u - cu) * 3.0 + np.hypot(art.u - cu, art.v - cv) * 60.0)
-        art.put(layer, hole_mask, mix(p["wormhole"], p["mid"], 0.3))
-        art.light(layer, hole_mask * swirl, p["wormhole_light"], 0.45)
-        art.light(layer, art.blur(hole_mask, 18.0), p["wormhole"], 0.35)
-        studs, s_pen = art.drawing()
-        for a, b in zip(outer, outer[1:] + outer[:1]):
-            for k in range(1, 6):
-                t = k / 6
-                s_pen.ellipse(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0.005)
-        art.light(layer, art.mask_of(studs, blur=0.6), p["gold_light"], 0.8)
-        art.light(layer, art.blur(art.mask_of(studs), 5.0), p["wormhole"], 0.4)
-        # Islands float round it, far and pale.
+        # Floating islands, far and pale.
         rng = art.rand("islands")
         isl, i_pen = art.drawing()
         rock, r_pen = art.drawing()
