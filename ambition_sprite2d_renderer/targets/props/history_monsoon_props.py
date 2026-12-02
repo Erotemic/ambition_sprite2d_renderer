@@ -31,6 +31,7 @@ import math
 import random
 from typing import Dict, List, Tuple
 
+from ...authoring.rig import frame_phase
 from ..characters import _art_cast_kit as K
 from .art_props import STILL, _publisher
 
@@ -68,10 +69,6 @@ LEATHER_RED = (156, 52, 40, 255)
 LEATHER_BROWN = (122, 76, 44, 255)
 LEATHER_DARK = (78, 46, 28, 255)
 SCRIPT_RED = (176, 40, 32, 255)
-
-
-def _phase(i: int, n: int) -> float:
-    return i / float(max(1, n))
 
 
 def _rect(x0: float, y0: float, x1: float, y1: float) -> List[Point]:
@@ -407,7 +404,7 @@ def _sparkle(f: K.Frame, x: float, y: float, r: float, a: float) -> None:
 
 
 def _draw_gold(anim: str, i: int, n: int):
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     f = K.Frame(GOLD_FRAME)
     rng = random.Random("history_gold_pile")
     foot = GOLD_FOOT

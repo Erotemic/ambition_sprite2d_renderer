@@ -35,7 +35,7 @@ from typing import Dict, List, Tuple
 
 from ..characters import _art_cast_kit as K
 from .art_props import STILL, _publisher
-from ...authoring.rig import lerp_point as _lerp
+from ...authoring.rig import frame_phase, lerp_point as _lerp
 
 Point = Tuple[float, float]
 LOOP: List[Tuple[str, int, int]] = [("idle", 8, 120)]
@@ -70,10 +70,6 @@ HAIR = (58, 46, 42, 255)
 HAIR_LIGHT = (116, 98, 86, 255)
 
 
-def _phase(i: int, n: int) -> float:
-    return i / float(max(1, n))
-
-
 def _rect(x0: float, y0: float, x1: float, y1: float) -> List[Point]:
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
@@ -87,7 +83,7 @@ GER_FOOT = 250.0
 
 
 def _draw_ger(anim: str, i: int, n: int):
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     f = K.Frame(GER_FRAME)
     foot = GER_FOOT
     # The smoke from the stove pipe, behind the roof: puffs that rise, grow and fade.
@@ -425,7 +421,7 @@ def _scarf(f: K.Frame, x: float, y: float, length: float, colour: K.RGBA, t: flo
 
 
 def _draw_ovoo(anim: str, i: int, n: int):
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     f = K.Frame(OVOO_FRAME)
     rng = random.Random("history_ovoo")
     foot = OVOO_FOOT
@@ -477,7 +473,7 @@ STANDARD_FOOT = 314.0
 
 
 def _draw_standard(anim: str, i: int, n: int):
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     cyc = math.tau * t
     f = K.Frame(STANDARD_FRAME)
     foot = STANDARD_FOOT

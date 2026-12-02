@@ -33,6 +33,7 @@ from typing import Callable, Dict, List, Tuple
 
 from PIL import ImageOps
 
+from ...authoring.rig import frame_phase
 from ..characters import _art_cast_kit as K
 from .art_props import _publisher
 
@@ -70,10 +71,6 @@ ALABASTER_SHADE = (204, 186, 156, 255)
 LINEN = (246, 240, 224, 255)
 LINEN_SHADE = (214, 202, 176, 255)
 DARK = (60, 40, 30, 255)
-
-
-def _phase(i: int, n: int) -> float:
-    return i / float(max(1, n))
 
 
 def _glyph(f: K.Frame, kind: str, x: float, y: float, s: float, colour) -> None:
@@ -126,7 +123,7 @@ FELUCCA_TOP = 150.0
 
 
 def _draw_felucca(anim: str, i: int, n: int):
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     f = K.Frame(FELUCCA_FRAME)
     x0, x1 = FELUCCA_SPAN
     top = FELUCCA_TOP
@@ -249,7 +246,7 @@ PAPYRUS_FRAME = (128, 192)
 
 
 def _draw_papyrus(anim: str, i: int, n: int):
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     f = K.Frame(PAPYRUS_FRAME)
     rng = random.Random("history_papyrus")
     foot = 186.0

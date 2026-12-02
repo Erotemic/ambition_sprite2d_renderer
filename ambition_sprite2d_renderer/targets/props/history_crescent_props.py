@@ -31,6 +31,7 @@ import math
 import random
 from typing import Callable, Dict, List, Tuple
 
+from ...authoring.rig import frame_phase
 from ..characters import _art_cast_kit as K
 from .art_props import _publisher
 
@@ -75,10 +76,6 @@ WICKER = (186, 140, 78, 255)
 WICKER_SHADE = (134, 96, 50, 255)
 
 
-def _phase(i: int, n: int) -> float:
-    return i / float(max(1, n))
-
-
 def _wedge(f: K.Frame, x: float, y: float, size: float, kind: int, colour) -> None:
     """One mark of cuneiform: a small head of a wedge and its tail. `kind` 0
     is a wedge across, 1 a wedge down, 2 a corner wedge."""
@@ -118,7 +115,7 @@ SHEAF_FRAME = (96, 128)
 
 
 def _draw_sheaf(anim: str, i: int, n: int):
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     f = K.Frame(SHEAF_FRAME)
     rng = random.Random("history_wheat_sheaf")
     foot = 122.0
@@ -354,7 +351,7 @@ PALM_FRAME = (192, 384)
 
 
 def _draw_palm(anim: str, i: int, n: int):
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     f = K.Frame(PALM_FRAME)
     wind = math.sin(math.tau * t)
     foot = 378.0

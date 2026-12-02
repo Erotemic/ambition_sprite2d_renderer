@@ -49,6 +49,7 @@ import math
 import random
 from typing import Dict, List, Tuple
 
+from ...authoring.rig import frame_phase
 from ..characters import _art_cast_kit as K
 from ..characters import _history_asia_kit as A
 from .art_props import STILL, _publisher
@@ -81,10 +82,6 @@ RICE_STALK_DARK = (146, 118, 50, 255)
 RICE_GRAIN = (238, 200, 96, 255)
 RICE_GRAIN_DARK = (190, 146, 52, 255)
 STRAW_ROPE = (170, 120, 64, 255)
-
-
-def _phase(i: int, n: int) -> float:
-    return i / float(max(1, n))
 
 
 def _rect(x0: float, y0: float, x1: float, y1: float) -> List[Point]:
@@ -201,7 +198,7 @@ BATH_FRAME = (384, 192)
 
 def _draw_great_bath(anim: str, i: int, n: int):
     w, h = BATH_FRAME
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     f = K.Frame(BATH_FRAME)
     foot = h - 4.0
     # The row of brick pillars behind the tank, and the beam over them.
@@ -363,7 +360,7 @@ HUT_FRAME = (256, 192)
 
 def _draw_mud_hut(anim: str, i: int, n: int):
     w, h = HUT_FRAME
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     f = K.Frame(HUT_FRAME)
     foot = h - 4.0
     # The smoke from the hole in the roof, behind the roof.
@@ -565,7 +562,7 @@ DING_FRAME = (192, 192)
 
 def _draw_bronze_ding(anim: str, i: int, n: int):
     w, h = DING_FRAME
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     f = K.Frame(DING_FRAME)
     foot = h - 4.0
     cx = w / 2.0
@@ -629,7 +626,7 @@ RICE_FRAME = (96, 128)
 
 def _draw_rice_sheaf(anim: str, i: int, n: int):
     w, h = RICE_FRAME
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     f = K.Frame(RICE_FRAME)
     foot = h - 4.0
     cx, tie = w / 2.0, 74.0

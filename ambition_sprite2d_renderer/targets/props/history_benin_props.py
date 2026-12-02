@@ -43,6 +43,7 @@ import math
 import random
 from typing import Callable, Dict, List, Tuple
 
+from ...authoring.rig import frame_phase
 from ..characters import _art_cast_kit as K
 from ..characters import _history_americas_kit as A
 from .art_props import _publisher
@@ -98,10 +99,6 @@ GLASS = (206, 232, 236, 255)
 
 def _rect(x0: float, y0: float, x1: float, y1: float) -> List[Point]:
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-
-
-def _phase(i: int, n: int) -> float:
-    return i / float(max(1, n))
 
 
 def _ridges(f: K.Frame, x0: float, x1: float, y0: float, y1: float, gap: float, light, shade) -> None:
@@ -254,7 +251,7 @@ def _draw_furnace(anim: str, i: int, n: int):
     w, h = FURNACE_FRAME
     f = K.Frame(FURNACE_FRAME)
     foot = h - 8.0
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     cyc = math.tau * t
     cx = 104.0
     pump = (0.5 + 0.5 * math.sin(cyc), 0.5 + 0.5 * math.sin(cyc + math.pi))

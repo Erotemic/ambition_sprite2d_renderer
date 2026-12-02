@@ -43,6 +43,7 @@ import math
 import random
 from typing import Callable, Dict, List, Sequence, Tuple
 
+from ...authoring.rig import frame_phase
 from ..characters import _art_cast_kit as K
 from ..characters import _history_americas_kit as A
 from .art_props import _publisher
@@ -95,10 +96,6 @@ GOURD = (214, 176, 98, 255)
 GOURD_LIGHT = (240, 212, 140, 255)
 GOURD_SHADE = (164, 126, 64, 255)
 GLINT = (255, 255, 255, 255)
-
-
-def _phase(i: int, n: int) -> float:
-    return i / float(max(1, n))
 
 
 def _lumpy(cx: float, cy: float, rx: float, ry: float, rng: random.Random, lumps: float = 0.10, count: int = 18) -> List[Point]:
@@ -408,7 +405,7 @@ def _net(f: K.Frame, x0: float, x1: float, top: Sequence[Point], drop: float, sw
 def _draw_nets(anim: str, i: int, n: int):
     w, h = NETS_FRAME
     f = K.Frame(NETS_FRAME)
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     cyc = math.tau * t
     rng = random.Random("history_cotton_nets")
     ground = h - 6.0

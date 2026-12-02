@@ -39,6 +39,7 @@ import math
 import random
 from typing import Dict, List, Tuple
 
+from ...authoring.rig import frame_phase
 from ..characters import _art_cast_kit as K
 from ..characters import _history_europe_kit as E
 from .art_props import STILL, _publisher
@@ -69,10 +70,6 @@ SAIL_RED = (186, 44, 40, 255)
 SAIL_WHITE = (240, 230, 206, 255)
 SAIL_SHADE = (150, 30, 30, 255)
 SHIELD_COLOURS = ((236, 190, 70, 255), (46, 40, 38, 255), (186, 44, 40, 255), (240, 230, 206, 255))
-
-
-def _phase(i: int, n: int) -> float:
-    return i / float(max(1, n))
 
 
 def _rect(x0: float, y0: float, x1: float, y1: float) -> List[Point]:
@@ -108,7 +105,7 @@ HUT_FOOT = 250.0
 
 
 def _draw_hut(anim: str, i: int, n: int):
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     f = K.Frame(HUT_FRAME)
     foot = HUT_FOOT
     cx = 160.0
@@ -241,7 +238,7 @@ LONGHOUSE_FOOT = 250.0
 
 
 def _draw_longhouse(anim: str, i: int, n: int):
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     f = K.Frame(LONGHOUSE_FRAME)
     foot = LONGHOUSE_FOOT
     _smoke(f, 214.0, 44.0, t, rise=36.0)

@@ -30,6 +30,7 @@ import math
 import random
 from typing import Dict, List, Tuple
 
+from ...authoring.rig import frame_phase
 from ..characters import _art_cast_kit as K
 from ._district_props import Piece, targets
 from ._town_kit import box
@@ -61,10 +62,6 @@ SMOKE = (130, 120, 132, 255)
 IRON = (84, 80, 98, 255)
 OUTLINE = (44, 24, 26, 255)
 THREADS = (K.MAGENTA, K.CYAN, K.YELLOW, K.VIOLET)
-
-
-def _phase(i: int, n: int) -> float:
-    return i / float(max(1, n))
 
 
 # ---------------------------------------------------------------------------
@@ -135,7 +132,7 @@ def _kiln_half(x: float, profile=KILN_PROFILE) -> List[Tuple[float, float]]:
 
 
 def _draw_kiln(anim: str, i: int, n: int):
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     f = K.Frame(KILN_FRAME)
     cx = 128.0
     rng = random.Random("art_kiln")
@@ -233,7 +230,7 @@ WHEEL_FRAME = (160, 128)
 
 
 def _draw_wheel(anim: str, i: int, n: int):
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     f = K.Frame(WHEEL_FRAME)
     cx, foot = 92.0, 124.0
     # The bench: a frame of wood with a seat at its left, where the potter sits.
@@ -407,7 +404,7 @@ CRANE_FRAME = (192, 320)
 
 
 def _draw_crane(anim: str, i: int, n: int):
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     f = K.Frame(CRANE_FRAME)
     foot = 314.0
     mast_x = 52.0

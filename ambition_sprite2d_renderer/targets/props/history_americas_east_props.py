@@ -48,6 +48,7 @@ import math
 import random
 from typing import Callable, Dict, List, Tuple
 
+from ...authoring.rig import frame_phase
 from ..characters import _art_cast_kit as K
 from ..characters import _history_americas_kit as A
 from .art_props import _publisher
@@ -136,10 +137,6 @@ FISH_BROWN = (176, 122, 70, 255)
 
 def _rect(x0: float, y0: float, x1: float, y1: float) -> List[Point]:
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-
-
-def _phase(i: int, n: int) -> float:
-    return i / float(max(1, n))
 
 
 def _grass(f: K.Frame, x0: float, x1: float, foot: float, seed: str, h0: float = 5.0, h1: float = 11.0) -> None:
@@ -774,7 +771,7 @@ def _draw_barbacoa(anim: str, i: int, n: int):
     w, h = BARBACOA_FRAME
     f = K.Frame(BARBACOA_FRAME)
     foot = h - 8.0
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     grid_y = 66.0
     # The smoke goes up through the frame.
     for k in range(4):

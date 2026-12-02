@@ -41,6 +41,7 @@ import math
 import random
 from typing import Callable, Dict, List, Tuple
 
+from ...authoring.rig import frame_phase
 from ..characters import _art_cast_kit as K
 from .art_props import _publisher
 
@@ -89,10 +90,6 @@ FIRE_RED = (232, 96, 40, 255)
 EMBER = (255, 132, 50, 255)
 SMOKE = (186, 178, 172, 255)
 LINEN = (236, 224, 196, 255)
-
-
-def _phase(i: int, n: int) -> float:
-    return i / float(max(1, n))
 
 
 def _rect(x0: float, y0: float, x1: float, y1: float) -> List[Point]:
@@ -190,7 +187,7 @@ def _flame(f: K.Frame, cx: float, base: float, width: float, height: float, lean
 
 
 def _draw_campfire(anim: str, i: int, n: int):
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     cyc = math.tau * t
     f = K.Frame(CAMPFIRE_FRAME)
     foot = CAMPFIRE_FOOT
@@ -387,7 +384,7 @@ REED_BOAT_TOP = 150.0
 
 
 def _draw_reed_boat(anim: str, i: int, n: int):
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     cyc = math.tau * t
     f = K.Frame(REED_BOAT_FRAME)
     top = REED_BOAT_TOP

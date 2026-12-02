@@ -41,6 +41,7 @@ import math
 import random
 from typing import Callable, Dict, List, Tuple
 
+from ...authoring.rig import frame_phase
 from ..characters import _art_cast_kit as K
 from ..characters import _history_americas_kit as A
 from .art_props import _publisher
@@ -109,10 +110,6 @@ def _rect(x0: float, y0: float, x1: float, y1: float) -> List[Point]:
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
-def _phase(i: int, n: int) -> float:
-    return i / float(max(1, n))
-
-
 # ---------------------------------------------------------------------------
 # The sugar works.
 # ---------------------------------------------------------------------------
@@ -178,7 +175,7 @@ def _draw_works(anim: str, i: int, n: int):
     f.poly(_rect(cx0 + 2.0, top + 9.0, cx1 - 2.0, top + 12.0), BRICK_SHADE, body=False)
     f.poly(_rect(cx0 + 5.0, top + 2.0, cx1 - 5.0, top + 5.0), DARK, body=False)
     # A thin, quiet wisp of smoke from its mouth.
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     for k in range(4):
         s = (k + t) / 4.0
         f.ellipse(cx0 + 20.0 - 14.0 * s, top - 2.0 - 4.0 * s, 4.0 + 4.0 * s, 2.6 + 1.6 * s, K.alpha(STEAM, 0.35 * (1.0 - s)), body=False)
@@ -388,7 +385,7 @@ def _draw_pot(anim: str, i: int, n: int):
     w, h = POT_FRAME
     f = K.Frame(POT_FRAME)
     foot = h - 8.0
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     cyc = math.tau * t
     px = 70.0
     # The logs of the fire, pushed in from the sides, and the ash.
@@ -442,7 +439,7 @@ def _draw_flag(anim: str, i: int, n: int):
     w, h = FLAG_FRAME
     f = K.Frame(FLAG_FRAME)
     foot = h - 8.0
-    t = _phase(i, n)
+    t = frame_phase(i, n, loop=True)
     cyc = math.tau * t
     pole_x, pole_top = 22.0, 18.0
     # The mound of earth that holds the pole, with stones round its foot.

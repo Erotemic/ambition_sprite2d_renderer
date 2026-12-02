@@ -73,8 +73,6 @@ in the sprite submodule with
    - **Replace alpha.** Copies of `core.draw.with_alpha`: `robot_side`,
      `_portal_arch._rgba` and `shrine._rgba` (alpha defaults to 255),
      `_chest_fx.tint`; an unused one in `creator_lab_props`.
-   - **Loop phase.** `_phase(i, n) = i / float(max(1, n))` in `art_forge_props`
-     and twelve `history_*_props` equals `rig.frame_phase(i, n, True)`.
    - **Interpolation.** `_goblin_direction._mix` and `octopus._lerp` equal
      `rig.lerp_tuple`; `_runge_kutta_duo` and `paul_diracula._lerp_point` equal
      `rig.lerp_point`; `mary_o_v2_cosmic.mix` and `puppy_slug_velvet._lerp`
@@ -212,10 +210,6 @@ in the sprite submodule with
   `dash_startup:0` is refused by the part replay check (2.05% of its pixels
   wrong, a blob of 108 pixels), and the row is recorded only. Find the draw
   that does not reproduce the render.
-- **The test suite has no lane.** `tests/` takes about four hours in one
-  process, the tool's environment has no `pytest-xdist`, and
-  `scripts/run_tests.py` does not run it. Run the files that name the changed
-  modules; give the suite a lane or a fast subset.
 - **Hardware acceptance.** Run `scripts/measure/rig_packet8_gpu_bench.py`
   on a hardware GPU against the current direct and composed paths. Record
   load and readiness time, source draws, finishing pixels, GPU time and
