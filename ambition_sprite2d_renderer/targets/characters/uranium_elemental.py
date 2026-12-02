@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import math
 from pathlib import Path
 
-from ...authoring.common_draw import Canvas, align_opaque_bottom as anchored_death
+from ...authoring.common_draw import Canvas, align_opaque_bottom as anchored_death, lerp_color
 from ...authoring.rig import (
     direction_degrees,
     add, lerp_tuple as mix, rotate_point as rot, frame_phase as phase, smooth_track as track, vec as polar,
@@ -112,9 +112,6 @@ HOT = (243,255,186)
 def tint(rgb,f):return tuple(max(0,min(255,round(x*f))) for x in rgb)
 
 
-def color_mix(a,b,t):return tuple(round(v) for v in mix(a,b,t))
-
-
 def intensity(q):
     # Steady internal glow, with a readable charge envelope rather than a strobe.
     return min(1.,.49+.085*math.sin(math.tau*q.t)+.48*q.ready+.44*q.strike+.18*q.hurt+.12*q.alert)
@@ -124,10 +121,10 @@ def fissure(c,points,charge,width=2.):
     c.line(points,EDGE,width+2.1)
     if charge <= 0.:return
     # A muted reflection on the metal lips, then a narrow emissive interior.
-    c.line(points,color_mix((46,54,40),(103,142,52),charge),width+1.0)
-    c.line(points,color_mix(GLOW_D,GLOW,charge),width)
+    c.line(points,lerp_color((46,54,40),(103,142,52),charge),width+1.0)
+    c.line(points,lerp_color(GLOW_D,GLOW,charge),width)
     if charge>.20:
-        c.line(points,color_mix(GLOW_D,HOT,charge),max(.45,width*.38))
+        c.line(points,lerp_color(GLOW_D,HOT,charge),max(.45,width*.38))
 
 
 # Clockwise chamfered masses. Three shapes remain useful for falling fragments,
@@ -152,7 +149,7 @@ def metal(c,center,rx,ry,angle,seed,shade,charge,cracked=True):
     c.poly([j,a,u,z],tint(STEEL,shade*.79),None)
     c.poly([u,v,w,z],tint(STEEL,shade*1.07),None)
     if cracked and charge>0:
-        c.poly([mix(u,z,.32),mix(u,v,.46),mix(v,w,.58),mix(u,z,.73)],tint(color_mix(STEEL,(130,153,92),.22*charge),shade),None)
+        c.poly([mix(u,z,.32),mix(u,v,.46),mix(v,w,.58),mix(u,z,.73)],tint(lerp_color(STEEL,(130,153,92),.22*charge),shade),None)
     # Long broad reflection interrupted by the facet, not repeated triangles.
     c.poly([mix(u,z,.05),mix(v,w,.05),mix(v,w,.25),mix(u,z,.42)],tint(PLANE,shade*.96),None)
     c.poly([mix(u,z,.42),mix(v,w,.25),mix(v,w,.34),mix(u,z,.49)],tint(DARK,shade*1.52),None)
@@ -221,15 +218,15 @@ def head(c,P,charge,hurt,ready):
     c.poly(outline,STEEL,EDGE,2.)
     c.poly([outline[0],outline[1],outline[2],outline[3],outline[4],P(21,-111),P(-15,-110)],PLANE,None)
     c.poly([outline[4],outline[5],outline[6],P(21,-93),P(21,-111)],DARK,None)
-    c.poly([outline[6],outline[7],outline[8],outline[9],P(-18,-94),P(8,-88),P(21,-93)],color_mix(DARK,STEEL,.22),None)
+    c.poly([outline[6],outline[7],outline[8],outline[9],P(-18,-94),P(8,-88),P(21,-93)],lerp_color(DARK,STEEL,.22),None)
     c.poly([P(-20,-108),P(-4,-104),P(-11,-94),P(-23,-98)],DARK,None)
     c.poly([P(4,-104),P(24,-110),P(24,-98),P(10,-93)],DARK,None)
-    c.poly([P(-16,-94),P(-4,-91),P(3,-84),P(-11,-81),P(-22,-89)],color_mix(STEEL,PLANE,.40),None)
+    c.poly([P(-16,-94),P(-4,-91),P(3,-84),P(-11,-81),P(-22,-89)],lerp_color(STEEL,PLANE,.40),None)
     c.poly([P(-3,-100),P(4,-108),P(12,-97),P(6,-91),P(-1,-94)],PLANE,EDGE,.85)
     c.line([outline[0],outline[1],outline[2],outline[3]],PALE,1.25)
-    c.line([P(-25,-121),P(-11,-126),P(12,-125)],color_mix(PLANE,PALE,.65),1.05)
+    c.line([P(-25,-121),P(-11,-126),P(12,-125)],lerp_color(PLANE,PALE,.65),1.05)
     fissure(c,[P(1,-130),P(-5,-123),P(1,-118),P(-9,-112)],charge*.73,.9)
-    eye=color_mix(GLOW,HOT,min(1.,.32+.68*charge)) if charge>0 else DARK
+    eye=lerp_color(GLOW,HOT,min(1.,.32+.68*charge)) if charge>0 else DARK
     if hurt>.6:
         c.line([P(-20,-101),P(-7,-100)],eye,1.6)
         c.line([P(9,-100),P(23,-103)],eye,1.6)
@@ -239,8 +236,8 @@ def head(c,P,charge,hurt,ready):
         c.poly([P(-21,-105-2*ready),P(-7,-102),P(-9,-98),P(-20,-100)],eye,None)
         c.poly([P(8,-102),P(23,-106-2*ready),P(23,-101),P(10,-98)],eye,None)
     c.line([P(-13,-86),P(-4,-88),P(8,-86),P(21,-89)],EDGE,2.3)
-    if charge>0:c.line([P(-6,-87),P(8,-86),P(16,-88)],color_mix(GLOW_D,GLOW,charge*.65),.75)
-    c.line([P(-10,-83),P(5,-81),P(18,-84)],color_mix(STEEL,PLANE,.6),1.0)
+    if charge>0:c.line([P(-6,-87),P(8,-86),P(16,-88)],lerp_color(GLOW_D,GLOW,charge*.65),.75)
+    c.line([P(-10,-83),P(5,-81),P(18,-84)],lerp_color(STEEL,PLANE,.6),1.0)
 
 
 def chest(c,P,charge,ready,strike):
@@ -250,16 +247,16 @@ def chest(c,P,charge,ready,strike):
     c.poly(outline,STEEL,EDGE,1.9)
     c.poly([outline[0],outline[1],outline[2],outline[3],P(24,-59),P(-19,-61)],PLANE,None)
     c.poly([outline[3],outline[4],outline[5],outline[6],P(11,-27),P(24,-59)],DARK,None)
-    c.poly([outline[6],outline[7],outline[8],P(-16,-32),P(11,-27)],color_mix(DARK,STEEL,.22),None)
-    c.poly([outline[8],outline[9],outline[0],P(-19,-61),P(-16,-32)],color_mix(STEEL,DARK,.32),None)
+    c.poly([outline[6],outline[7],outline[8],P(-16,-32),P(11,-27)],lerp_color(DARK,STEEL,.22),None)
+    c.poly([outline[8],outline[9],outline[0],P(-19,-61),P(-16,-32)],lerp_color(STEEL,DARK,.32),None)
     c.poly([P(-19,-61),P(24,-59),P(11,-27),P(-16,-32)],STEEL,None)
     if charge>0:
-        c.poly([P(-18,-60),P(-4,-72),P(-12,-62),P(1,-53),P(-3,-41),P(-17,-36)],color_mix(STEEL,(149,170,82),.46*charge),None)
-        c.poly([P(8,-55),P(20,-54),P(17,-39),P(10,-32),P(-3,-41)],color_mix(STEEL,(142,166,85),.42*charge),None)
-    c.poly([P(-19,-61),P(24,-59),P(20,-47),P(-18,-43)],color_mix(STEEL,PLANE,.57),None)
-    c.poly([P(-18,-43),P(20,-47),P(18,-43),P(-18,-39)],color_mix(DARK,STEEL,.67),None)
+        c.poly([P(-18,-60),P(-4,-72),P(-12,-62),P(1,-53),P(-3,-41),P(-17,-36)],lerp_color(STEEL,(149,170,82),.46*charge),None)
+        c.poly([P(8,-55),P(20,-54),P(17,-39),P(10,-32),P(-3,-41)],lerp_color(STEEL,(142,166,85),.42*charge),None)
+    c.poly([P(-19,-61),P(24,-59),P(20,-47),P(-18,-43)],lerp_color(STEEL,PLANE,.57),None)
+    c.poly([P(-18,-43),P(20,-47),P(18,-43),P(-18,-39)],lerp_color(DARK,STEEL,.67),None)
     c.line([outline[0],outline[1],outline[2],outline[3]],PALE,1.4)
-    c.line([P(-35,-72),P(-15,-80),P(14,-78)],color_mix(PLANE,PALE,.76),1.1)
+    c.line([P(-35,-72),P(-15,-80),P(14,-78)],lerp_color(PLANE,PALE,.76),1.1)
     # Width changes through the main break during charging. Negative space
     # and asymmetry are retained in every pose.
     w=2.1+1.5*ready+.9*strike
@@ -270,8 +267,8 @@ def chest(c,P,charge,ready,strike):
     fissure(c,[P(-3,-41),P(-20,-32),P(-21,-23)],charge*.75,.95)
     fissure(c,[P(1,-53),P(16,-63),P(28,-60),P(36,-67)],charge*.78,1.05)
     fissure(c,[P(10,-32),P(22,-37),P(31,-31)],charge*.68,.85)
-    c.line([P(-15,-69),P(-18,-62),P(-12,-57)],color_mix(PLANE,PALE,.65),1.0)
-    c.line([P(9,-50),P(5,-42),P(15,-33)],color_mix(PLANE,PALE,.45),.85)
+    c.line([P(-15,-69),P(-18,-62),P(-12,-57)],lerp_color(PLANE,PALE,.65),1.0)
+    c.line([P(9,-50),P(5,-42),P(15,-33)],lerp_color(PLANE,PALE,.45),.85)
     if charge>.7:
         c.line([P(-4,-72),P(-12,-62),P(1,-53)],HOT,1.15)
         c.line([P(-3,-41),P(10,-32),P(5,-17)],HOT,1.0)
@@ -349,7 +346,7 @@ def paint(c,q):
         x=side*(41+(26+10*q.ready)*u)+7*math.sin(math.tau*u+j)
         y=-18-125*u
         point=P(x,y)
-        c.disk(point,(.65+1.4*charge)*k,color_mix(GLOW_D,GLOW,charge),None)
+        c.disk(point,(.65+1.4*charge)*k,lerp_color(GLOW_D,GLOW,charge),None)
         if j%4==0:c.disk(point,.70*k,HOT,None)
     if q.ready>.10:
         # Charge visibly accumulates around both fists. The emissive traces
@@ -360,19 +357,19 @@ def paint(c,q):
                 a=math.tau*(q.t+j/5); rr=29+6*math.sin(2*a)
                 p0=(x+rr*math.cos(a),y+rr*math.sin(a))
                 p1=(p0[0]+5*math.cos(a),p0[1]+5*math.sin(a))
-                c.line([p0,p1],color_mix(GLOW_D,GLOW,k),.7+1.1*k)
+                c.line([p0,p1],lerp_color(GLOW_D,GLOW,k),.7+1.1*k)
     if q.strike>.08:
         # Ground-hugging asymmetric impact: dark silhouettes of a few metal
         # chips and a luminous split. Cosmetic, not a second hitbox.
         k=q.strike; x,y=limbs['near_arm'][-1]; y=min(FLOOR-4,y+25)
-        c.line([(x-32,y-1),(x-14,y-5),(x+6,y-1),(x+27,y-5),(x+51,y-2)],color_mix(GLOW_D,GLOW,k),1.5+2*k)
-        c.line([(x-26,y-2),(x-11,y-4),(x+7,y-1),(x+23,y-4),(x+40,y-3)],color_mix(GLOW,HOT,k),.7+1.1*k)
+        c.line([(x-32,y-1),(x-14,y-5),(x+6,y-1),(x+27,y-5),(x+51,y-2)],lerp_color(GLOW_D,GLOW,k),1.5+2*k)
+        c.line([(x-26,y-2),(x-11,y-4),(x+7,y-1),(x+23,y-4),(x+40,y-3)],lerp_color(GLOW,HOT,k),.7+1.1*k)
         for j in range(6):
             ang=-167+j*27
             a=add((x,y),polar(13+11*(1-k),ang))
             b=add((x,y),polar(29+16*(1-k)+(j%3)*7,ang))
-            c.line([a,b],color_mix(GLOW_D,GLOW,k),1.4*k+.45)
-            c.line([a,mix(a,b,.54)],color_mix(GLOW,HOT,k),.7*k+.30)
+            c.line([a,b],lerp_color(GLOW_D,GLOW,k),1.4*k+.45)
+            c.line([a,mix(a,b,.54)],lerp_color(GLOW,HOT,k),.7*k+.30)
             if j%2==0:
                 xx,yy=b
                 c.poly([(xx-3,yy+1),(xx+1,yy-4),(xx+4,yy+1),(xx,yy+4)],DARK,EDGE,.8)

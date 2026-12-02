@@ -14,7 +14,7 @@ from pathlib import Path
 from ...authoring import rigdoc
 from ...authoring.part_scene import PartScene
 from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.rig import add, sub, rotate_point as rot, frame_phase
+from ...authoring.rig import add, sub, rotate_point as rot, frame_phase, lerp_point
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
 from ...authoring.sheet_build import build_sheet
@@ -70,10 +70,6 @@ def shape(c, points, fill, edge=None, width=1.8):
 
 def line(c, points, color, width=1.2):
     c.line(catmull_rom_path(points, closed=False, steps=6), color, width)
-
-
-def mix(a,b,u):
-    return (a[0]+(b[0]-a[0])*u, a[1]+(b[1]-a[1])*u)
 
 
 def ribbon(points, start, end, power=1.):
@@ -299,11 +295,11 @@ class ProboscideanArt:
         hip,goal=self.leg_target(p,spec,view)
         if view=='front':
             # Front view projects the sagittal flexion into depth, not sideways.
-            knee=mix(hip,goal,.52);ankle=goal
+            knee=lerp_point(hip,goal,.52);ankle=goal
         else:
             knee,ankle=two_bone_ik_points(hip,goal,*LEG_LENGTHS,pole=(-1.,0.) if fore else (1.,0.))
             if view=='quarter':
-                mid=mix(hip,ankle,.52);knee=(mid[0]+(knee[0]-mid[0])*.64,knee[1])
+                mid=lerp_point(hip,ankle,.52);knee=(mid[0]+(knee[0]-mid[0])*.64,knee[1])
         return hip,knee,ankle,goal
 
     def leg_segment(self,c,name,a,b,r0,r1,col,li,sh,parent,view,upper):
@@ -318,10 +314,10 @@ class ProboscideanArt:
             right=catmull_rom_path([(r0*.97,-9),(r0,-1),(r0*.95,L*.28),
                                     (r1*1.04,L*.66),(r1*.98,L+6)],closed=False,steps=6)
             c.poly(left+right[::-1],col,None)
-            c.poly(right+[mix(a,b,.68) for a,b in zip(left,right)][::-1],sh,None)
+            c.poly(right+[lerp_point(a,b,.68) for a,b in zip(left,right)][::-1],sh,None)
             c.line(left[5:-5],p.ink,1.45);c.line(right[5:-5],p.ink,1.45)
             # Use a soft broad light patch, not an artificial straight stripe.
-            c.line([mix(a,b,.24) for a,b in zip(left,right)][7:-7],li,1.45)
+            c.line([lerp_point(a,b,.24) for a,b in zip(left,right)][7:-7],li,1.45)
             if p.woolly and upper:
                 for j in range(3):
                     tuft(c,-r0*.55+j*r0*.55,5,12,L*.62,-2,col,li)
@@ -476,10 +472,10 @@ class ProboscideanArt:
             start=(8.4 if w else 7.3)*(1. if near or view=='front' else .81)
             l,r=ribbon(pts,start,.65,.85)
             c.poly(l+r[::-1],IVORY if near or view=='front' else IVORY_SHADE,p.ink,1.4)
-            c.poly(r+[mix(a,b,.57) for a,b in zip(l,r)][::-1],IVORY_SHADE if near or view=='front' else IVORY_DARK,None)
-            c.line([mix(a,b,.23) for a,b in zip(l,r)][2:-2],'#fff1d2' if near else IVORY,1.3)
+            c.poly(r+[lerp_point(a,b,.57) for a,b in zip(l,r)][::-1],IVORY_SHADE if near or view=='front' else IVORY_DARK,None)
+            c.line([lerp_point(a,b,.23) for a,b in zip(l,r)][2:-2],'#fff1d2' if near else IVORY,1.3)
             for j in (5,12):
-                c.line([mix(l[j],r[j],.12),mix(l[j],r[j],.81)],IVORY_DARK,.85)
+                c.line([lerp_point(l[j],r[j],.12),lerp_point(l[j],r[j],.81)],IVORY_DARK,.85)
 
     def trunk_geometry(self,p,view):
         # Fixed-length centerline; changing the angles cannot stretch the trunk.
@@ -509,12 +505,12 @@ class ProboscideanArt:
         with c.part('trunk',at=base_at,degrees=pitch,parent='head',key=key):
             left,right=ribbon(points,15.2 if s.woolly else 16.1,5.4,.83)
             c.poly(left+right[::-1],s.base if not s.woolly else s.skin,None)
-            c.poly(right+[mix(a,b,.66) for a,b in zip(left,right)][::-1],s.shade if not s.woolly else s.deep,None)
+            c.poly(right+[lerp_point(a,b,.66) for a,b in zip(left,right)][::-1],s.shade if not s.woolly else s.deep,None)
             c.line(left[2:],s.ink,1.7);c.line(right[2:],s.ink,1.7)
-            c.line([mix(a,b,.27) for a,b in zip(left,right)][4:-4],s.light if not s.woolly else s.skin_light,1.05)
+            c.line([lerp_point(a,b,.27) for a,b in zip(left,right)][4:-4],s.light if not s.woolly else s.skin_light,1.05)
             for j in range(6,len(left)-3,6):
-                a,b=left[j],right[j];m=mix(a,b,.55)
-                line(c,[mix(a,b,.15),(m[0],m[1]+1.35),mix(a,b,.9)],s.shade if not s.woolly else s.deep,.9)
+                a,b=left[j],right[j];m=lerp_point(a,b,.55)
+                line(c,[lerp_point(a,b,.15),(m[0],m[1]+1.35),lerp_point(a,b,.9)],s.shade if not s.woolly else s.deep,.9)
             tip=points[-1];a=points[-2];dx,dy=sub(tip,a)
             angle=math.degrees(math.atan2(-dx,dy));tip_rot=lambda v:add(tip,rot(v,angle))
             c.oval(tip,5.5,3.8,s.skin_light if s.woolly else s.skin,s.ink,1.25,angle=angle)

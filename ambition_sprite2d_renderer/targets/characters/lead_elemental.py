@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import math
 from pathlib import Path
 
-from ...authoring.common_draw import Canvas, align_opaque_bottom as anchored_death
+from ...authoring.common_draw import Canvas, align_opaque_bottom as anchored_death, lerp_color
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, rotate_point as rot, unit, perp, frame_phase as phase, smooth_track as track,
 )
@@ -117,10 +117,6 @@ def solve(q):
     }
 
 
-def color(a,b,t):
-    return tuple(round(v) for v in mix(a,b,t))
-
-
 def path(start,*segments):
     return bezier_segments(start, segments, samples=12)
 
@@ -213,7 +209,7 @@ def casting(c,P,q):
           ((-5,-53),(-39,-58),(-64,-47)),((-78,-55),(-81,-63),(-86,-74)),fill=LIGHT,edge=None)
     shape(c,P,(-81,-74),((-70,-87),(-48,-94),(-27,-94)),
           ((-8,-97),(16,-90),(27,-86)),((3,-86),(-21,-83),(-42,-74)),
-          ((-61,-67),(-72,-67),(-81,-74)),fill=color(LIGHT,PALE,.46),edge=None)
+          ((-61,-67),(-72,-67),(-81,-74)),fill=lerp_color(LIGHT,PALE,.46),edge=None)
     # Wide side face, interrupted by a sagging lower skirt and broad
     # dented casting surfaces instead of a pattern of armor segments.
     shape(c,P,(-66,-47),((-38,-56),(-8,-53),(29,-59)),
@@ -230,22 +226,22 @@ def casting(c,P,q):
     line(c,P,[(-55,8),(-36,13),(-7,14),(18,12)],MID,1.25)
     # Wide chamfer catches a colder reflection; the belly folds are
     # cast-metal flow lines rather than armor joints.
-    poly(c,P,[(-87,-73),(-66,-47),(-69,-17),(-88,-4),(-95,-33)],color(OXIDE,BASE,.45))
-    line(c,P,[(-87,-73),(-66,-47),(-69,-17)],color(BASE,LIGHT,.44),1.5)
+    poly(c,P,[(-87,-73),(-66,-47),(-69,-17),(-88,-4),(-95,-33)],lerp_color(OXIDE,BASE,.45))
+    line(c,P,[(-87,-73),(-66,-47),(-69,-17)],lerp_color(BASE,LIGHT,.44),1.5)
     shape(c,P,(-56,-20),((-37,-14),(-16,-20),(2,-18)),
           ((12,-16),(21,-15),(31,-17)),((23,-11),(13,-8),(2,-10)),
           ((-20,-13),(-38,-6),(-56,-20)),fill=OXIDE,edge=None)
     line(c,P,[(-53,-17),(-36,-13),(-13,-15),(0,-14)],MID,.85)
     for x,y,dx in [(-60,-80,11),(-44,-85,14),(-13,-87,11),(-34,-35,12),(-22,-30,9),(6,-41,10)]:
-        line(c,P,[(x,y),(x+dx*.7,y-1),(x+dx,y-2)],color(BASE,LIGHT,.38),.8)
+        line(c,P,[(x,y),(x+dx*.7,y-1),(x+dx,y-2)],lerp_color(BASE,LIGHT,.38),.8)
     # Irregular casting ripples and a few broad depressions: not rock cracks.
     dent(c,P,-48,-34,11,4);dent(c,P,-7,-38,8,2.8);dent(c,P,-42,-77,6,2)
     line(c,P,[(-79,-52),(-80,-44),(-76,-39)],SHADOW,1.2)
     line(c,P,[(-22,-80),(-10,-82),(5,-81)],MID,1.4)
     line(c,P,[(-51,-12),(-41,-10),(-32,-12)],OXIDE,1.1)
     # The forequarter is a sloping side facet, not a separate joint disk.
-    poly(c,P,[(-11,-9),(10,-19),(35,-16),(40,6),(28,16),(6,15)],color(BASE,MID,.39))
-    line(c,P,[(-10,-8),(9,-17),(25,-16)],color(MID,LIGHT,.50),1.1)
+    poly(c,P,[(-11,-9),(10,-19),(35,-16),(40,6),(28,16),(6,15)],lerp_color(BASE,MID,.39))
+    line(c,P,[(-10,-8),(9,-17),(25,-16)],lerp_color(MID,LIGHT,.50),1.1)
     # The face is sculpted into the tapered end of the same casting. The
     # drooping brow and blunt snout cast deep shadows into its sockets.
     shape(c,P,(28,-59),((47,-69),(67,-70),(78,-62)),
