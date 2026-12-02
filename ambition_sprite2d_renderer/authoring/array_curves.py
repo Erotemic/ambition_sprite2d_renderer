@@ -1,4 +1,4 @@
-"""Curves that operate on raster arrays."""
+"""Authoring curves for NumPy raster arrays."""
 
 import numpy as np
 

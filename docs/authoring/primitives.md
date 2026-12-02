@@ -36,7 +36,7 @@ Use `clamp(value)` for a value in the range zero to one. Use
 `smoothstep` for a clamped cubic ease. Use
 `smoothstep_between(start, end, value)` when the edges are in the
 source range. Equal edges give a step at that value. For a raster array
-with distinct edges, use `core.array_curves.smoothstep_between`.
+with distinct edges, use `authoring.array_curves.smoothstep_between`.
 Pass `min_length` to `unit` when a short vector needs a specific divisor.
 
 Use `authoring.rig.sample_pose_keys` for a finite sequence of complete

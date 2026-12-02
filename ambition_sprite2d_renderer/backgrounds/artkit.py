@@ -22,7 +22,8 @@ from typing import Iterable, Sequence
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-from ambition_sprite2d_renderer.core.array_curves import smoothstep_between as smoothstep
+
+from ..authoring.array_curves import smoothstep_between as smoothstep
 
 RGB = tuple[int, int, int]
 SUPERSAMPLE = 2

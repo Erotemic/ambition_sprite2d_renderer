@@ -18,6 +18,9 @@ Three kinds of evidence, strongest first:
               pointer bump, a format run) look the same, so it stays a guess.
 ``unknown``   nothing says.
 
+An epoch import copies earlier files. Its art credit comes from the earlier
+commits.
+
 A commit is evidence about the session that made it, not proof that one model
 drew every pixel: a session may use several, and a later commit may polish
 earlier art. The result keeps the basis, so a reader can discount it.
@@ -43,6 +46,7 @@ _MENTION = re.compile(
     re.IGNORECASE,
 )
 _HUMAN_AUTHORS = {"joncrall", "jon crall", "jon.crall"}
+_EPOCH_IMPORT = re.compile(r"^Git-Epoch-Predecessor:[ \t]+[0-9a-f]{40}(?:[0-9a-f]{24})?[ \t]*$", re.MULTILINE)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -164,6 +168,8 @@ def attribute(commit: Commit, ledger: dict[str, list[dict]], timeline=None) -> A
 
 
 def _raw(commit: Commit, ledger: dict[str, list[dict]]) -> Attribution:
+    if _EPOCH_IMPORT.search(commit.body):
+        return Attribution((), "unknown", "The epoch import copies earlier art.")
     models = _measured(commit, ledger)
     if models:
         return Attribution(tuple(models), "measured")

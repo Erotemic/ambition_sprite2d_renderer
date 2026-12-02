@@ -37,9 +37,9 @@ from typing import Tuple
 import numpy as np
 from PIL import Image
 
-from . import interdimensional_gate as gate
+from ...authoring.array_curves import smoothstep_between as _smooth
 from ...authoring.rig import clamp, smoothstep
-from ambition_sprite2d_renderer.core.array_curves import smoothstep_between as _smooth
+from . import interdimensional_gate as gate
 
 PORTAL_ROWS = gate.PORTAL_ROWS
 

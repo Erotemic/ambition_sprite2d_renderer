@@ -17,12 +17,11 @@ from PIL import Image
 from ...authoring import rigdoc
 from ...authoring.part_scene import PartScene
 from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.rig import add, sub, rotate_point as rot, frame_phase
+from ...authoring.rig import add, frame_phase, lerp, lerp_tuple, rotate_point as rot, sub
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
 from ...core.curves import catmull_rom_path
-from ...core.measure import visible_bbox
 from . import _art_cast_kit as K
 from . import _history_americas_kit as A
 
@@ -81,21 +80,13 @@ def line(c, pts, color, w=1.2):
     c.line(catmull_rom_path(pts, closed=False, steps=6), color, w)
 
 
-def lerp(a, b, t):
-    return a + (b-a)*t
-
-
-def mix_angles(a,b,t):
-    return tuple(lerp(x,y,t) for x,y in zip(a,b))
-
-
 def tail_key(t):
     keys = [(0.,TAIL_COCKED),(.24,TAIL_OVER),(.40,TAIL_FORWARD),
             (.60,TAIL_DOWN),(.79,TAIL_OVER),(.9,TAIL_COCKED),(1.,TAIL_REST)]
     for (ta,a),(tb,b) in zip(keys,keys[1:]):
         if t <= tb:
             u=(t-ta)/(tb-ta)
-            return mix_angles(a,b,u*u*(3-2*u))
+            return lerp_tuple(a,b,u*u*(3-2*u))
     return TAIL_REST
 
 
@@ -136,7 +127,7 @@ def pose(anim,i,n):
         p.root=(ROOT[0],ROOT[1]-3*k)
         p.pitch=-7*k;p.head_pitch=-9*k;p.dew=.24+.76*k
         p.eyes='wide';p.alarm=True
-        p.tail=mix_angles(TAIL_REST,TAIL_COCKED,.25*k)
+        p.tail=lerp_tuple(TAIL_REST,TAIL_COCKED,.25*k)
     elif anim=='windup':
         p.root=(ROOT[0]-4,ROOT[1]-2)
         p.pitch=-11;p.head_pitch=-10-4*math.sin(2*a)
@@ -152,13 +143,13 @@ def pose(anim,i,n):
         k=math.sin(math.pi*(i+1)/(n+1))
         p.root=(ROOT[0]-7*k,ROOT[1]-2*k)
         p.pitch=-5*k;p.head_pitch=-12*k;p.jaw=.7*k;p.eyes='shut'
-        p.tail=mix_angles(TAIL_REST,TAIL_COCKED,.15*k)
+        p.tail=lerp_tuple(TAIL_REST,TAIL_COCKED,.15*k)
     elif anim=='death':
         p.sink=min(1.,t/.8)
         p.root=(ROOT[0],ROOT[1]+24*p.sink)
         p.pitch=3*p.sink;p.head_pitch=9*p.sink;p.eyes='shut'
         p.dew=.24*(1-p.sink)
-        p.tail=mix_angles(TAIL_REST,(180,)*TAIL_N,.9*p.sink)
+        p.tail=lerp_tuple(TAIL_REST,(180,)*TAIL_N,.9*p.sink)
         p.opacity=max(0.,1-max(0.,t-.75)/.25)
     return p
 
@@ -492,8 +483,7 @@ def draw_scene(anim,i,n,view='side'):
 @cache
 def turn_center():
     scene,_=draw_scene('idle',0,6)
-    x0,_,x1,_=visible_bbox(scene.finish())
-    return (x0+x1-1)/2
+    return scene.visible_center_x()
 
 
 def render_frame(anim,i,n):
