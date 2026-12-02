@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from ...authoring.rig import smoothstep
 from ._character_vfx_common import (
     Canvas,
     fade,
@@ -19,7 +20,6 @@ from ._character_vfx_common import (
     publish_catalog,
     pulse,
     sheet_files,
-    smooth,
     window,
 )
 
@@ -75,7 +75,7 @@ def _symmetry_axis_snap(c: Canvas, p: float) -> None:
         _node(c, (x, y), 4.0 + (i % 2), ETHER, q)
         target_x = axis_x + (axis_x - x)
         start_x = 118 + (i % 2) * 8
-        local = smooth(max(0.0, min(1.0, p * 1.55 - i * 0.08)))
+        local = smoothstep(max(0.0, min(1.0, p * 1.55 - i * 0.08)))
         right_x = start_x + (target_x - start_x) * local
         _node(c, (right_x, y), 4.0 + (i % 2), VIOLET, q)
         if local > 0.25:
@@ -170,7 +170,7 @@ def _ether_cancel(c: Canvas, p: float) -> None:
         pts = []
         for i in range(15):
             u = i / 14
-            x = center[0] + side * (52 * (1 - u) * (1 - smooth(p)) + 22 * (1 - u))
+            x = center[0] + side * (52 * (1 - u) * (1 - smoothstep(p)) + 22 * (1 - u))
             y = center[1] + math.sin(u * math.pi * 2 + side * p * 1.8) * 12 * (1 - u)
             pts.append((x, y))
         c.line(pts, fade(color, 0.54 * q), 2.0)
@@ -188,7 +188,7 @@ def _equivalence_bridge(c: Canvas, p: float) -> None:
     tri = [(38, 50), (20, 88), (56, 88)]
     c.polygon(tri, fade(ETHER, 0.07 * q), fade(ETHER, 0.72 * q), 1.3)
     c.rect((88, 54, 124, 90), fill=fade(VIOLET, 0.07 * q), outline=fade(VIOLET, 0.72 * q), width=1.3)
-    local = smooth(min(1.0, p * 1.45))
+    local = smoothstep(min(1.0, p * 1.45))
     c.line([(56, 72), (56 + 16 * local, 72)], fade(GOLD, 0.68 * q), 1.5)
     c.line([(88 - 16 * local, 72), (88, 72)], fade(GOLD, 0.68 * q), 1.5)
     c.diamond(center, 8, 8, fade(GOLD, 0.18 * q), fade(ETHER_LIGHT, 0.88 * q), 1.0)
@@ -203,7 +203,7 @@ def _conservation_transfer(c: Canvas, p: float) -> None:
     c.ellipse(left, 24, 24, outline=fade(ETHER, 0.36 * q), width=1.0)
     c.ellipse(right, 24, 24, outline=fade(VIOLET, 0.36 * q), width=1.0)
     # Arc lengths complement one another: total authored quantity stays constant.
-    amount = smooth(p)
+    amount = smoothstep(p)
     c.arc(left, 19, 19, -90, -90 + 300 * (1 - amount), fade(ETHER, 0.88 * q), 3.0)
     c.arc(right, 19, 19, -90, -90 + 300 * amount, fade(VIOLET, 0.88 * q), 3.0)
     c.arrow((65, 72), (79, 72), fade(GOLD, 0.72 * q), 1.2, 4)
@@ -220,11 +220,11 @@ def _proof_complete(c: Canvas, p: float) -> None:
             continue
         ax, ay = nodes[a]
         bx, by = nodes[b]
-        c.line([(ax, ay), (ax + (bx - ax) * smooth(local), ay + (by - ay) * smooth(local))], fade(INK_BLUE if i < 7 else GOLD, 0.62 * q), 1.0)
+        c.line([(ax, ay), (ax + (bx - ax) * smoothstep(local), ay + (by - ay) * smoothstep(local))], fade(INK_BLUE if i < 7 else GOLD, 0.62 * q), 1.0)
     for i, point in enumerate(nodes):
         _node(c, point, 3.5 if i != 7 else 5.0, ETHER if i % 2 == 0 else VIOLET, q)
     if p > 0.65:
-        c.star((72, 72), 4.0 + 3.0 * smooth((p - 0.65) / 0.35), fade(GOLD, q), points=4)
+        c.star((72, 72), 4.0 + 3.0 * smoothstep((p - 0.65) / 0.35), fade(GOLD, q), points=4)
 
 
 def _paired_trajectory(c: Canvas, p: float) -> None:

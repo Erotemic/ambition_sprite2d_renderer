@@ -26,6 +26,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from ...authoring.rig import smoothstep
 from ._character_vfx_common import (
     Canvas,
     fade,
@@ -34,7 +35,6 @@ from ._character_vfx_common import (
     publish_catalog,
     pulse,
     sheet_files,
-    smooth,
 )
 
 TARGET_NAME = "projectile_polygon_vfx"
@@ -85,7 +85,7 @@ def _ball(canvas: Canvas, radius: float, alpha: float, phase: float, tier: float
 
 def _intake(canvas: Canvas, t: float) -> None:
     """Loose energy pulled inward: the button registered."""
-    ease = smooth(t)
+    ease = smoothstep(t)
     for index in range(7):
         angle = index * math.tau / 7 + t * 1.2
         reach = 44.0 * (1.0 - ease) + 9.0
@@ -97,7 +97,7 @@ def _intake(canvas: Canvas, t: float) -> None:
 
 def _build(canvas: Canvas, t: float) -> None:
     """The long fill. Ring count and radius both climb, so the tier is legible."""
-    tier = smooth(t)
+    tier = smoothstep(t)
     radius = 5.0 + 13.5 * tier
     # Intake keeps arriving the whole time — a charge that stops drawing energy
     # in reads as finished long before it is.
@@ -121,9 +121,9 @@ def _build(canvas: Canvas, t: float) -> None:
 
 def _ready(canvas: Canvas, t: float) -> None:
     """It filled. A hard flash, so full charge is never a guess."""
-    flare = (1.0 - smooth(t)) ** 1.5
-    canvas.ellipse(CENTRE, 20.0 + 46.0 * smooth(t), outline=fade(CORE, 0.85 * flare), width=2.6 * flare + 0.4)
-    canvas.ellipse(CENTRE, 12.0 + 26.0 * smooth(t), outline=fade(HOT, 0.7 * flare), width=1.8 * flare + 0.3)
+    flare = (1.0 - smoothstep(t)) ** 1.5
+    canvas.ellipse(CENTRE, 20.0 + 46.0 * smoothstep(t), outline=fade(CORE, 0.85 * flare), width=2.6 * flare + 0.4)
+    canvas.ellipse(CENTRE, 12.0 + 26.0 * smoothstep(t), outline=fade(HOT, 0.7 * flare), width=1.8 * flare + 0.3)
     canvas.ellipse(CENTRE, 30.0 * flare + 6.0, fill=fade(CORE, 0.75 * flare))
     _ball(canvas, 18.5, 1.0, t, 1.0)
 
@@ -143,7 +143,7 @@ def _hold_full(canvas: Canvas, t: float) -> None:
 
 def _release(canvas: Canvas, t: float) -> None:
     """It leaves: the ball goes with the shot and the muzzle keeps the flash."""
-    ease = smooth(t)
+    ease = smoothstep(t)
     canvas.ellipse(CENTRE, 10.0 + 52.0 * ease, outline=fade(HOT, 0.8 * (1.0 - ease)), width=2.4 * (1.0 - ease) + 0.3)
     canvas.ellipse(CENTRE, 26.0 * (1.0 - ease) + 4.0, fill=fade(CORE, 0.9 * (1.0 - ease)))
     # The ball itself moving off along +x, which the runtime mirrors with facing.
@@ -154,7 +154,7 @@ def _release(canvas: Canvas, t: float) -> None:
 
 def _cancel(canvas: Canvas, t: float) -> None:
     """It was dropped: the energy falls apart outward instead of leaving."""
-    ease = smooth(t)
+    ease = smoothstep(t)
     _ball(canvas, 18.5 * (1.0 - ease * 0.8), (1.0 - ease) ** 1.4, t, 1.0 - ease)
     for index in range(8):
         angle = index * math.tau / 8 + 0.3
