@@ -72,9 +72,62 @@ class Antelope:
     lift: float = 10.
     stance: float = .76
     attack_pitch: float = 72.
+    horn_form: str = 'swept'
+    spiral_turns: float = 2.1
+    spiral_radius: float = 12.
+    ear_breadth: float = 1.
+    head_depth: float = 1.
+    coat_pattern: str = 'plain'
+    face_pattern: str = 'sable'
+    mane_colour: str | None = None
+    leg_markings: bool = False
+    run_stride: float = 1.55
+    run_lift: float = 1.8
+    run_bob: float = 4.5
+    run_pitch: float = 4.
+    run_stance: float = .52
+    stance_spread: float = .72
+    hind_inset: float = 1.
+    rounded_chest: bool = False
+    frame_size: tuple[int,int] = (464,344)
 
 
 SABLE = Antelope('giant_sable')
+
+# Adult males. Body proportions, horn topology and coat markings are
+# independent choices: a new coat does not imply a new skeleton.
+KUDU = Antelope('greater_kudu', coat='#967d68', light='#bda58b', shade='#716055',
+    far='#756457', ink='#40352d', white='#f0e2c8', horn='#63574b', horn_light='#a3947e',
+    hip=64., shoulder=47., rump=32., withers=39., belly=27., chest_width=23., rump_width=21.,
+    neck_rise=49., neck_reach=25., neck_base=22., neck_top=13., head_length=36., head_width=15.,
+    ear_length=29., ear_breadth=1.48, head_depth=.95, mane=7., mane_colour='#594638',
+    leg_lengths=(43.,43.), hind_lengths=(44.,42.), cannon=27., leg_bulk=.91, hoof_scale=.77,
+    horn_form='spiral', horn_rise=106., horn_sweep=22., horn_spread=27., horn_base=6.1,
+    spiral_turns=2.1, spiral_radius=14., horn_ridges=8, face_pattern='kudu', coat_pattern='kudu',
+    pale_belly=False, tail_length=39., stride=20., lift=13., stance=.69, attack_pitch=53.,
+    run_stride=1.70, run_lift=2.05, run_bob=7., run_pitch=6., run_stance=.48, stance_spread=.91, hind_inset=.78, rounded_chest=True, frame_size=(520,420))
+
+ORYX = Antelope('oryx', coat='#c9bba0', light='#e1d5bc', shade='#9f917d', far='#a99c85',
+    ink='#393332', white='#f8efdd', horn='#423b38', horn_light='#85796a',
+    hip=62., shoulder=51., rump=34., withers=36., belly=36., chest_width=30., rump_width=24.,
+    neck_rise=36., neck_reach=28., neck_base=26., neck_top=15., head_length=40., head_width=17.,
+    ear_length=21., ear_breadth=.90, head_depth=1.02, mane=3., mane_colour='#453c37',
+    leg_lengths=(39.,37.), hind_lengths=(40.,36.), cannon=24., leg_bulk=1.08, hoof_scale=.85,
+    horn_form='straight', horn_rise=111., horn_sweep=43., horn_spread=12., horn_base=5.8,
+    horn_ridges=19, face_pattern='oryx', coat_pattern='oryx', leg_markings=True,
+    tail_length=53., stride=17., lift=10., stance=.76, attack_pitch=43.,
+    run_stride=1.60, run_bob=4.5, stance_spread=.90, hind_inset=.78, rounded_chest=True, frame_size=(520,420))
+
+IMPALA = Antelope('impala', coat='#bd864e', light='#dfa870', shade='#966137', far='#9d7046',
+    ink='#4c3526', white='#f6e7cc', horn='#504439', horn_light='#9b8870',
+    hip=49., shoulder=40., rump=30., withers=27., belly=24., chest_width=19., rump_width=18.,
+    neck_rise=36., neck_reach=23., neck_base=17., neck_top=10., head_length=29., head_width=12.,
+    ear_length=22., ear_breadth=1.15, head_depth=.85, mane=0.,
+    leg_lengths=(34.,34.), hind_lengths=(35.,33.), cannon=26., leg_bulk=.72, hoof_scale=.60,
+    horn_form='lyre', horn_rise=66., horn_sweep=19., horn_spread=26., horn_base=4.5,
+    horn_ridges=13, face_pattern='impala', coat_pattern='impala', tail_length=25.,
+    stride=19., lift=12., stance=.65, attack_pitch=45., run_stride=1.85, run_lift=2.25,
+    run_bob=8., run_pitch=8., run_stance=.42, stance_spread=.90, hind_inset=.76, rounded_chest=True, frame_size=(464,344))
 
 
 def shape(c, pts, col, edge=None, width=1.65):
@@ -101,6 +154,31 @@ def horn_points(b, sign, yaw):
     def curve(a,b,c,d,t):
         s=1-t
         return s**3*a+3*s*s*t*b+3*s*t*t*c+t**3*d
+    if b.horn_form != 'swept':
+        points=[]
+        for i in range(41):
+            t=i/40
+            if b.horn_form == 'straight':
+                # Gemsbok horns: nearly straight, inclined rearward.
+                x=-L*t+2.5*math.sin(math.pi*t)
+                y=-H*t
+                z=W*t
+            elif b.horn_form == 'spiral':
+                # A pair of mirror-handed, tapered helices around inclined axes.
+                a=math.tau*b.spiral_turns*t
+                r=b.spiral_radius*math.sin(math.pi*t)**.65
+                x=-L*t+r*math.sin(a)
+                y=-H*t
+                z=W*t+r*math.cos(a)
+            elif b.horn_form == 'lyre':
+                # Outward and rearward bow, then an inward sweep and flared tips.
+                x=-L*math.sin(math.pi*t*.88)+7*t*t
+                y=-H*t
+                z=W*(.55*math.sin(math.pi*t)+.70*t-.10*math.sin(2*math.pi*t)+.55*t**14)
+            else:
+                raise ValueError(f'Unknown horn form: {b.horn_form}')
+            points.append(project(x,y,sign*z,yaw))
+        return points
     return [project(curve(0,7,-L*.49,-L,t),
                     curve(0,-H*1.10,-H*1.53,-H+b.horn_tip_drop,t),
                     sign*curve(0,W*.52,W,W*.85,t),yaw)
@@ -128,6 +206,9 @@ class AntelopeArt:
 
     def __init__(self,profile,metadata):
         self.b=profile
+        self.FRAME_SIZE=profile.frame_size
+        self.CENTER=self.FRAME_SIZE[0]/2-14.
+        self.GROUND=self.FRAME_SIZE[1]-23.
         self.TARGET_NAME=profile.name
         self.ACTOR_METADATA=metadata
         # Body bounds exclude the long horns and tail.
@@ -142,7 +223,7 @@ class AntelopeArt:
         if anim=='idle':
             dy=.8*math.sin(w);p.nod=2.5*math.sin(w-.4);p.tail=8*math.sin(w);p.ear=5*math.sin(2*w);p.blink=i==3
         elif anim in ('walk','run'):
-            run=anim=='run';dy=(4.5 if run else 1.8)*math.sin(2*w);p.pitch=(4.0 if run else 1.6)*math.sin(w)
+            run=anim=='run';dy=(b.run_bob if run else 1.8)*math.sin(2*w);p.pitch=(b.run_pitch if run else 1.6)*math.sin(w)
             p.nod=(7 if run else 3)*math.sin(w-.5)+(10 if run else 1);p.tail=(17 if run else 0)+9*math.sin(w)
         elif anim=='notice':
             k=math.sin(math.pi*t);p.nod=-16*k;dy=-2*k;dx=-3*k;p.ear=-9*k;p.tail=10*k
@@ -185,7 +266,7 @@ class AntelopeArt:
         gx,gy=rest,self.GROUND-5.;angle=0.
         if anim in ('walk','run'):
             run=anim=='run';phases=GALLOP_PHASES if run else WALK_PHASES
-            gx,lift,angle=sample_step(t+phases[name],rest,b.stride*(1.55 if run else 1),b.lift*(1.8 if run else 1),stance=.52 if run else b.stance,pitch_per_lift=-.9);gy-=lift
+            gx,lift,angle=sample_step(t+phases[name],rest,b.stride*(b.run_stride if run else 1),b.lift*(b.run_lift if run else 1),stance=b.run_stance if run else b.stance,pitch_per_lift=-.9);gy-=lift
         elif anim=='windup' and fore and near:
             k=math.sin(math.pi*t)**2;gx+=14*k;gy-=14*k;angle=-22*k
         elif anim=='attack_side':
@@ -199,7 +280,7 @@ class AntelopeArt:
     def leg_geometry(self,anim,i,n,p,name):
         b=self.b;fore=name.endswith('fore');near=name.startswith('near')
         x=b.shoulder if fore else -b.hip
-        z=(b.chest_width if fore else b.rump_width)*(.72 if near else -.72)
+        z=(b.chest_width if fore else b.rump_width*b.hind_inset)*b.stance_spread*(1 if near else -1)
         root=add(p.origin,rot((x,-2 if fore else 0),p.pitch))
         (gx,gy),angle=self.foot_goal(anim,i,n,p,name)
         lengths=b.leg_lengths if fore else b.hind_lengths
@@ -217,7 +298,21 @@ class AntelopeArt:
         width=b.leg_bulk*(1 if near or yaw==90 else .88)
         a,r,s=(12.,5.5,3.) if fore else (16.,7.3,3.)
         for j,label in enumerate(('upper','middle','cannon')):
-            radii=(a,r,s,2.8);limb_segment(c,name+'_'+label,points[j],points[j+1],radii[j]*width,radii[j+1]*width,col,hi,b.ink)
+            radii=(a,r,s,2.8)
+            segment_col,segment_hi=col,hi
+            if b.leg_markings and j>0:
+                segment_col=b.white if near or yaw==90 else b.light
+                segment_hi=b.white
+            angle_deg=limb_segment(c,name+'_'+label,points[j],points[j+1],radii[j]*width,radii[j+1]*width,segment_col,segment_hi,b.ink)
+            if b.leg_markings and j==0:
+                # Dark knee marking follows the articulated upper leg.
+                # Keep the top of the shoulder and haunch the torso colour.
+                L=math.dist(points[j],points[j+1]);ra=radii[j]*width;rb=radii[j+1]*width
+                with c.part(name+'_knee_mark',at=points[j],degrees=angle_deg,
+                            key=('knee_mark',fore,near,yaw,round(L,3)),parent=name+'_upper'):
+                    shape(c,[(-ra*.72,L*.42),(-ra*.32,L*.36),(ra*.25,L*.48),
+                             (ra*.65,L*.53),(rb*.92,L*.78),(rb*.70,L+1),
+                             (-rb*.70,L+1),(-rb*.94,L*.76)],b.ink if near or yaw==90 else b.shade)
         hoof(c,name+'_hoof',points[-1],angle*math.cos(math.radians(yaw)),b.hoof_scale,near,fore,'#302b31',b.light,b.ink,height=.83,view='front' if yaw==90 else 'quarter' if yaw else 'side',parent=name+'_cannon')
 
     def tail(self,c,p,yaw):
@@ -225,7 +320,11 @@ class AntelopeArt:
         L=b.tail_length;sc=math.cos(math.radians(yaw))
         with c.part('tail',at=at,degrees=p.tail*sc,key=('tail',yaw)):
             shape(c,[(2,-2),(-6*sc-2,0),(-8*sc-2,L*.31),(-5*sc-2,L*.68),(-9*sc-2,L*.89),(-4*sc,L),(2,L*.88),(1,L*.68),(0,L*.30),(4,0)],b.coat,b.ink,1.3)
-            shape(c,[(-5*sc,L*.72),(-12*sc-3,L*.89),(-10*sc-3,L*1.05),(-3,L*1.10),(3,L*1.02),(2,L*.87)],b.shade,b.ink,1.1)
+            if b.coat_pattern=='impala':
+                shape(c,[(-5*sc,L*.12),(-7*sc-1,L*.55),(-8*sc-1,L*.90),(-3,L),(1,L*.87),(0,L*.50),(1,L*.18)],b.white,b.ink,1.1)
+                line(c,[(-3*sc,L*.10),(-4*sc,L*.55),(-3*sc,L*.92)],b.ink,2.2)
+            else:
+                shape(c,[(-5*sc,L*.72),(-12*sc-3,L*.89),(-10*sc-3,L*1.05),(-3,L*1.10),(3,L*1.02),(2,L*.87)],b.ink if b.coat_pattern=='oryx' else b.shade,b.ink,1.1)
 
     def torso(self,c,p,yaw):
         b=self.b;h,s,r,w,v=b.hip,b.shoulder,b.rump,b.withers,b.belly
@@ -249,10 +348,46 @@ class AntelopeArt:
                 highlight=[(-rh-8,-r+12),(-rh+6,-r+5),(-14,-r+12),(sh-8,-w+7),(sh+5,-w+11),(sh+12,-w+19),(sh-9,-w+21),(-16,-r+20),(-rh+4,-r+19)]
                 belly=[(-rh+4,v-11),(-10,v-2),(sh-5,v+3),(sh+a*.5,v-2),(sh+a*.3,v+4),(sh-8,v+8),(-10,v+4),(-rh+4,v-5)]
                 seams=[[(sh-14,-w+12),(sh-18,-8),(sh-13,10),(sh-5,v-3)],[(-rh+2,-r+10),(-rh+11,-5),(-rh+7,10)]]
+            if b.rounded_chest and yaw==90:
+                # Rounded shoulder transitions: the two sides of the chest
+                # converge toward the brisket rather than forming square pads.
+                a=b.chest_width;rw=b.rump_width
+                outline=[(-rw,-r+6),(-a-3,-w+12),(-a-7,-14),(-a-7,1),
+                         (-a-3,v*.54),(-a*.62,v),(0,v+6),(a*.62,v),(a+3,v*.54),
+                         (a+7,1),(a+7,-14),(a+3,-w+12),(rw,-r+6),(0,-w)]
+                highlight=[(-a-1,-w+13),(-a-3,-13),(-a-1,1),(-a+6,8),(-a+7,-12),(-a*.43,-w+9),
+                           (0,-w+5),(a*.43,-w+9),(a-7,-12),(a-6,8),(a-1,1),(a+3,-13),(a+1,-w+13),(0,-w+1)]
             shape(c,outline,b.coat,b.ink,2.)
             shape(c,highlight,b.light)
             if b.pale_belly:shape(c,belly,b.white)
+            self.body_markings(c,yaw)
             for pts in seams:line(c,pts,b.shade,1.6)
+
+    def body_markings(self,c,yaw):
+        b=self.b;h,s,r,w,v=b.hip,b.shoulder,b.rump,b.withers,b.belly
+        if yaw==90:
+            if b.coat_pattern=='oryx':
+                a=b.chest_width
+                shape(c,[(-a*.83,4),(-a*.60,11),(-a*.45,v),(-a*.62,v+1),(-a*.90,19)],b.ink)
+                shape(c,[(a*.83,4),(a*.60,11),(a*.45,v),(a*.62,v+1),(a*.90,19)],b.ink)
+            return
+        if b.coat_pattern=='kudu':
+            # The narrow ivory stripes curve around the rib cage, and
+            # shorten toward the receding rump in quarter view.
+            u=math.cos(math.radians(yaw));left=-h*u+8;right=s*u-17
+            for i in range(7):
+                f=i/6.;x=left+(right-left)*f+1.3*math.sin(i*2.)
+                top=-r+7+4*math.sin(math.pi*f);bottom=v-8-8*(1-f)**2+2*math.sin(i*1.8)
+                slant=5+3*(1-f)
+                line(c,[(x,top),(x-2,top+12),(x-slant*.22,(top+bottom)*.52),(x-slant,bottom)],b.white,2.0 if yaw==0 else 1.7)
+            # Soft fringe at the lower neck is painted separately.
+        elif b.coat_pattern=='oryx':
+            u=math.cos(math.radians(yaw));left=-h*u+4;right=s*u+4
+            shape(c,[(left,v-13),(-h*u*.42,v-11),(0,v-9),(right,v-12),
+                     (right,v-4),(0,v-2),(-h*u*.42,v-4),(left,v-6)],b.ink)
+        elif b.coat_pattern=='impala':
+            u=math.cos(math.radians(yaw));x=-h*u
+            shape(c,[(x-7,-r+6),(x-2,-r+7),(x-2,5),(x+2,v-9),(x-2,v-6),(x-8,2)],b.ink)
 
     def head_pose(self,p,yaw):
         b=self.b
@@ -290,7 +425,14 @@ class AntelopeArt:
                         # For an upward directed crest, the outer normal
                         # points toward the dorsal (left) edge.
                         out=mul(out,-1);d=b.mane*(.75+.25*math.sin(j*2.2))
-                        c.poly([add((x,y),mul(normal,-4)),add(add((x,y),mul(out,d)),mul(normal,-1)),add((x,y),mul(normal,4))],b.shade,None)
+                        c.poly([add((x,y),mul(normal,-4)),add(add((x,y),mul(out,d)),mul(normal,-1)),add((x,y),mul(normal,4))],b.mane_colour or b.shade,None)
+                if b.coat_pattern=='kudu':
+                    # Kudu bulls carry a shaggy throat fringe.
+                    fringe=[Q(T-2,-L*.86),Q(T+1,-L*.70),Q(T+3,-L*.54),Q(D*.71,-L*.30),rot((D-4,3),p.pitch)]
+                    outer=[]
+                    for j,(x,y) in enumerate(fringe):
+                        outer.extend([(x+4,y+1),(x+5,y+6),(x+1,y+8)])
+                    shape(c,fringe+outer[::-1],b.mane_colour or b.shade)
         return head
 
     def horn(self,c,at,angle,yaw,sign):
@@ -329,6 +471,11 @@ class AntelopeArt:
             marks=[[(-W*.63,-19),(-W*.14,-16),(W*.2,-6),(W*.45,5),(L*.40,15),(L*.51,21),(L*.31,22),(W*.02,15),(-W*.33,6),(-W*.52,-3)],[(W*.77,-12),(W*.94,-5),(L*.54,8),(L*.62,14),(L*.50,13),(W*.74,3)]]
             muzzle=[(L*.44,12),(L*.66,13),(L*.74,20),(L*.63,27),(L*.40,30),(L*.20,24),(L*.24,17)]
             eyes=[(W*.88,-6,True),(-W*.30,-5,False)];nose=[(L*.42,21),(L*.63,19)];ear_roots=[(W*.63,-11),(-W*.90,-10)];horn_roots=[(W*.56,-20),(-W*.55,-20)]
+        # Keep the skull and its attachments in the same local coordinates.
+        def scaled(points):return [(x,y*b.head_depth) for x,y in points]
+        skull=scaled(skull);marks=[scaled(m) for m in marks];muzzle=scaled(muzzle)
+        eyes=[(x,y*b.head_depth,far) for x,y,far in eyes]
+        nose=scaled(nose);ear_roots=scaled(ear_roots);horn_roots=scaled(horn_roots)
         # Sign 1 is the camera-side (left on a frontal image) horn.
         self.horn(c,A(*horn_roots[0]),angle,yaw,-1)
         def ear(j):
@@ -336,17 +483,30 @@ class AntelopeArt:
             if yaw==0 and not near:sign=-1;E*=.85
             turn=p.ear*(1 if near else -1)+(11 if not near and yaw==0 else 0)
             with c.part('ear_near' if near else 'ear_far',at=A(*root),degrees=angle+turn,key=('ear',yaw,j),parent='head'):
-                shape(c,[(0,3),(sign*E*.28,-E*.32),(sign*E*.75,-E*.77),(sign*E,-E*.79),(sign*E*.91,-E*.37),(sign*E*.59,-E*.03),(sign*E*.25,7)],b.coat if near or yaw==90 else b.far,b.ink,1.4)
-                shape(c,[(sign*E*.22,0),(sign*E*.48,-E*.30),(sign*E*.83,-E*.66),(sign*E*.72,-E*.24),(sign*E*.45,1)],'#b69e8b' if near or yaw==90 else b.light)
+                if b.ear_breadth!=1.:
+                    # Broad kudu pinnae have a rounded end; impala and oryx
+                    # keep pointed tips. Width is normal to the ear axis.
+                    def spread(pts):
+                        return [(sign*(x*E+(y+x*.72)*E*.35*(b.ear_breadth-1)),
+                                 (y+x*.72)*E*b.ear_breadth-x*.72*E) for x,y in pts]
+                    outer=[(0,.10),(.19,-.43),(.61,-.79),(.92,-.85),(1.03,-.70),(.89,-.34),(.52,.09),(.19,.22)]
+                    inner=[(.19,.05),(.39,-.34),(.73,-.68),(.89,-.68),(.73,-.23),(.40,.07)]
+                    shape(c,spread(outer),b.coat if near or yaw==90 else b.far,b.ink,1.4)
+                    shape(c,spread(inner),'#b69e8b' if near or yaw==90 else b.light)
+                else:
+                    shape(c,[(0,3),(sign*E*.28,-E*.32),(sign*E*.75,-E*.77),(sign*E,-E*.79),(sign*E*.91,-E*.37),(sign*E*.59,-E*.03),(sign*E*.25,7)],b.coat if near or yaw==90 else b.far,b.ink,1.4)
+                    shape(c,[(sign*E*.22,0),(sign*E*.48,-E*.30),(sign*E*.83,-E*.66),(sign*E*.72,-E*.24),(sign*E*.45,1)],'#b69e8b' if near or yaw==90 else b.light)
         ear(0)
         if yaw==90:ear(1)
         with c.part('head',at=at,degrees=angle,key=('head',yaw,p.blink,round(p.jaw,2))):
-            shape(c,skull,b.coat,b.ink,1.8)
-            if b.face_markings:
+            shape(c,skull,b.white if b.face_pattern=='oryx' else b.coat,b.ink,1.8)
+            if b.face_markings and b.face_pattern=='sable':
                 for mark in marks:shape(c,mark,b.white)
+            elif b.face_markings:
+                self.face_markings(c,yaw,scaled)
             # Muzzle hair surrounds the smaller dark nose pad, not a disc.
-            shape(c,muzzle,b.white if b.face_markings else b.light)
-            for x,y in nose:c.oval((x,y),3.,2.,b.ink,None,angle=-20 if yaw!=90 else 0)
+            shape(c,muzzle,b.ink if b.face_pattern=='oryx' else b.white if b.face_markings else b.light)
+            for x,y in nose:c.oval((x,y),3.,2.,b.shade if b.face_pattern=='oryx' else b.ink,None,angle=-20 if yaw!=90 else 0)
             if yaw==0:
                 line(c,[(L*.55,21),(L*.81,23),(L,21)],b.shade,1.15)
                 if p.jaw>.2:line(c,[(L*.53,24),(L*.76,24+p.jaw*.22),(L*.95,23)],b.ink,1.1)
@@ -362,6 +522,49 @@ class AntelopeArt:
                     line(c,[(x-rx-1,y-2),(x,y-ry-1),(x+rx+.5,y-1.6)],b.ink,1.4)
         if yaw!=90:ear(1)
         self.horn(c,A(*horn_roots[1]),angle,yaw,1)
+
+    def face_markings(self,c,yaw,scaled):
+        b=self.b;L=b.head_length;W=b.head_width
+        def patch(pts,col):shape(c,scaled(pts),col)
+        if b.face_pattern=='kudu':
+            # White interocular chevron and cheek dashes, dark nose bridge.
+            if yaw==0:
+                patch([(5,-14),(10,-10),(11,-3),(8,-1),(5,-8)],b.white)
+                patch([(5,4),(12,7),(17,9),(12,11),(6,8)],b.white)
+                patch([(12,-5),(L*.75,10),(L*.83,14),(L*.66,14),(16,5)],b.shade)
+            else:
+                offset=0 if yaw==90 else W*.22
+                patch([(offset-W*.62,-13),(offset,-6),(offset+W*.62,-13),(offset+W*.50,-9),(offset,-2),(offset-W*.50,-9)],b.white)
+                for sign in (-1,1):
+                    x=offset+sign*W*.61
+                    patch([(x,3),(x+sign*W*.23,5),(x+sign*W*.12,10),(x-sign*W*.12,8)],b.white)
+        elif b.face_pattern=='oryx':
+            # Dark central blaze and eye-to-cheek markings on pale hair.
+            if yaw==0:
+                patch([(-6,-17),(4,-19),(13,-12),(L*.56,5),(L*.85,10),(L-1,13),(L*.74,14),(L*.50,8),(6,-9)],b.ink)
+                patch([(-4,-6),(4,-9),(12,-6),(14,1),(9,11),(1,13),(-5,7)],b.ink)
+                patch([(10,-11),(14,-5),(15,0),(11,-3)],b.white)
+            elif yaw==90:
+                patch([(-W*.33,-23),(W*.33,-23),(W*.25,-5),(W*.38,13),(W*.59,26),(0,30),(-W*.59,26),(-W*.38,13),(-W*.25,-5)],b.ink)
+                for sign in (-1,1):
+                    patch([(sign*W*.56,-17),(sign*W*.96,-12),(sign*W*1.03,-3),(sign*W*.79,8),(sign*W*.63,16),(sign*W*.42,11),(sign*W*.67,0)],b.ink)
+            else:
+                patch([(0,-22),(W*.48,-17),(W*.58,-6),(L*.50,8),(L*.67,17),(L*.52,24),(L*.36,20),(W*.04,5),(-W*.14,-8)],b.ink)
+                patch([(-W*.66,-13),(-W*.10,-12),(W*.08,-4),(-W*.08,5),(-W*.4,15),(-W*.84,11),(-W*.87,1)],b.ink)
+                patch([(W*.72,-11),(W*.89,-7),(L*.58,13),(L*.49,17),(W*.50,3)],b.ink)
+        elif b.face_pattern=='impala':
+            if yaw==0:
+                patch([(-2,-9),(6,-13),(13,-9),(15,-5),(11,-1),(4,0)],b.white)
+                patch([(10,-17),(16,-4),(L*.7,9),(L*.85,12),(L*.63,11),(12,0),(6,-10)],b.shade)
+                patch([(-10,7),(1,10),(L*.50,17),(L*.64,22),(L*.34,19),(-7,14)],b.white)
+            elif yaw==90:
+                patch([(-W*.27,-23),(W*.27,-23),(W*.22,-7),(W*.36,17),(0,23),(-W*.36,17),(-W*.22,-7)],b.shade)
+                for sign in (-1,1):
+                    patch([(sign*W*.49,-10),(sign*W*.96,-9),(sign*W*.98,-2),(sign*W*.65,6),(sign*W*.45,0)],b.white)
+            else:
+                patch([(0,-22),(W*.43,-17),(W*.47,-5),(L*.51,13),(L*.39,19),(W*.05,4),(-W*.12,-8)],b.shade)
+                patch([(-W*.75,-10),(-W*.15,-12),(W*.03,-6),(-W*.15,1),(-W*.59,4)],b.white)
+                patch([(W*.66,-11),(W*.93,-8),(W*.91,-2),(W*.64,3)],b.white)
 
     def draw_scene(self,anim,i,n):
         yaw=(90 if i==2 else 45 if i in (1,3) else 0) if anim=='turnaround' else 0
