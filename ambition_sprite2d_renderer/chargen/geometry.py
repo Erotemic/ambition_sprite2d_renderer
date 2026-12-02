@@ -477,10 +477,12 @@ def runs_to_polygons(rings: List[List[Run]]) -> List[List[Point]]:
 
 
 def column_bands(view: View, loft: Loft, y0: float, y1: float, margin: Optional[Margin], *, side: str, frac: float, cap: float,
-                 step: float = 0.5, y_from: float = 0.0, y_to: float = 1.0) -> List[List[Point]]:
+                 step: float = 0.5, y_from: float = 0.0, y_to: float = 1.0,
+                 width_scale: Optional[Callable[[float], float]] = None) -> List[List[Point]]:
     """A shading band inside a region: the ``side`` edge (``"left"`` or
     ``"right"``) of each run, ``frac`` of its width but at most ``cap``. Only
-    the stretch from ``y_from`` to ``y_to`` (fractions of the height) is kept."""
+    the stretch from ``y_from`` to ``y_to`` (fractions of the height) is kept.
+    ``width_scale`` optionally tapers the band as a function of height."""
     y0, y1 = max(y0, loft.top), min(y1, loft.bottom)
     if y1 <= y0:
         return []
@@ -492,6 +494,8 @@ def column_bands(view: View, loft: Loft, y0: float, y1: float, margin: Optional[
         out = []
         for r in ring_runs(view, loft, y, margin):
             w = min(frac * (r.x1 - r.x0), cap)
+            if width_scale is not None:
+                w *= max(0., width_scale((y-y0)/(y1-y0)))
             if w <= 1e-3:
                 continue
             if side == "left":

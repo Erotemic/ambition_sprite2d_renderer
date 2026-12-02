@@ -26,6 +26,7 @@ from ...core.measure import body_metrics_for_box
 
 FRAME_SIZE = (400, 332)
 GROUND = 306.
+SADDLE = (184., 175.)
 BODY_BOX = (118, 110, 276, 307)
 COMMON_ROWS = [('idle',12,120), ('walk',12,90), ('run',16,60),
         ('swim_idle',12,100), ('swim',16,75), ('notice',6,85),
@@ -110,7 +111,7 @@ class EquineArt:
             'unicorn': 'Pale unicorn with lavender mane, a spiral ivory-gold horn and silver hooves.',
             'kelpie': 'Dark amphibious horse with kelp mane, scaled rump, muscular fish tail, dorsal fins and webbed hind feet.',
         }[species]
-        return {
+        metadata = {
             'actor': {'character_id': species, 'display_name': species.title()},
             'body': {'body_plan': 'Quadruped', 'body_kind': 'Standard', 'mass_class': 'Heavy', 'locomotion_hint': 'Walk', 'traits': traits},
             'capabilities': {'traversal': {'walk': True, 'jump': True, 'swim': True}},
@@ -125,6 +126,11 @@ class EquineArt:
             'authoring_description': desc,
             'gameplay_description': 'Equine walking, galloping, paddling, rearing, biting and kicking poses. All three species have ignition, burning locomotion and wingless flight art. The game must permit flight only during ignition and select the matching clips.',
         }
+
+        if species == 'horse':
+            metadata['sockets'] = {'saddle': {'source': 'equine.geometry',
+                                               'point': dict(zip(('x', 'y'), SADDLE))}}
+        return metadata
 
     def shape(self,c,start,*segs,fill,edge=_DEFAULT_EDGE,w=1.6):
         if edge is _DEFAULT_EDGE:
@@ -332,9 +338,9 @@ class EquineArt:
                     c.line([(x-r,y-2),(x+r,y+2)],'#987b65',1.0)
 
 
-    def leg(self,c,name,top,goal,view,near,fore,swimming,fold=0.,kick=0.):
-        col=self.p.COAT if near else self.p.FAR; hi=self.p.LIGHT if near else self.p.SHADE
-        f=view=='front'
+    def leg_joints(self, name, top, goal, view, fore, swimming):
+        """Return the three distal joints and lower-link angle."""
+        f = view == 'front'
         # Equine forelimb: a rearward elbow and a carpus that folds forward.
         # Hindlimb: stifle forward, hock behind the fetlock. The cannon is a
         # third link. Use the shared two-bone solver for the upper chain.
@@ -361,11 +367,16 @@ class EquineArt:
         # Follow the actual returned joint, not the unattainable IK target.
         # The lower link keeps its length at every phase.
         dx,dy=sub(goal,hock); mag=max(.001,math.hypot(dx,dy)); ankle=add(hock,(dx*l3/mag,dy*l3/mag))
+        return knee, hock, ankle, math.degrees(math.atan2(-dx,dy))
+
+    def leg(self,c,name,top,goal,view,near,fore,swimming,fold=0.,kick=0.):
+        col=self.p.COAT if near else self.p.FAR; hi=self.p.LIGHT if near else self.p.SHADE
+        f=view=='front'
+        knee,hock,ankle,a = self.leg_joints(name,top,goal,view,fore,swimming)
         upper, middle, cannon = name+'_upper', name+'_middle', name+'_cannon'
         limb_segment(c,upper,top,knee,12.5 if not fore else 9.5,7.5 if not fore else 6.5,col,hi,self.p.INK,parent='torso')
         limb_segment(c,middle,knee,hock,7.8 if not fore else 6.5,4.4,col,hi,self.p.INK,parent=upper)
         limb_segment(c,cannon,hock,ankle,4.5,3.8,col,hi,self.p.INK,parent=middle)
-        a=math.degrees(math.atan2(-dx,dy))
         if self.aquatic:
             with c.part(name+'_fetlock_fin',key=('fetlock',near,view,fore),at=add(ankle,rot((0,-5),a)),degrees=a,parent=cannon):
                 if f:

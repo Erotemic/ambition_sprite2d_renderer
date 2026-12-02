@@ -31,7 +31,7 @@ from .body import Figure
 from .drawkit import SIDES, Ctx, Part, hip_opening, make_ctx, shaded_open_loft, shaded_region, thigh_radius, tube3
 from .geometry import Point, Vec3, View, add3, capsule_band, cross3, hull, loft_region, norm3, scale3, smoothstep, sub3, wrap180
 from .family import face_construction, family_of
-from .limbs import arm_profile, calf_profile
+from .limbs import arm_profile, calf_profile, thigh_profile
 from .svgout import FINE, Canvas, shade, using
 
 #: The angle (degrees above forward) an item takes in an unturned hand.
@@ -341,7 +341,8 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         out += hand_parts(ctx, depth, side, zmap)
         Hp, K, A = j[f"{side}_hip"], j[f"{side}_knee"], j[f"{side}_ankle"]
         tu = ctx.new()
-        tube3(ctx, tu, Hp, K, thigh_radius(ctx), rk * 1.05, ctx.skin, joint_b=True)
+        tube3(ctx, tu, Hp, K, thigh_radius(ctx), rk * 1.05, ctx.skin, joint_b=True,
+              profile=thigh_profile(fig,side), crease=.35)
         out.append(Part(f"{depth}_leg_u", f"{depth}_leg_u", zmap[f"{depth}_leg_u"], tu.els, f"Thigh - {depth.title()}"))
         tl = ctx.new()
         tube3(ctx, tl, K, A, rc, ra, ctx.skin, profile=calf_profile(fig, side), crease=0.)

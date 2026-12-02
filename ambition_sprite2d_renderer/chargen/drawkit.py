@@ -254,7 +254,7 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
                   shoulder_backing: Optional[Paint], crease: float) -> None:
     outline=profile.outline(ctx.view,*span,round_a=round_a,round_b=round_b)
     st=style()
-    if profile.kind == "forearm" and round_a and span[0] == 0.:
+    if profile.kind in ("forearm", "calf") and round_a and span[0] == 0.:
         # Full circular joint backing. Both adjoining profiles meet this
         # radius, so the outside of the hinge stays inked as either bone
         # rotates; the upper fill and lower rails cover the interior ink.
@@ -282,7 +282,10 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
             # instead, including the tapered part of the foreground ink.
             _tapered_rail_ink(pt, rail, opposite, outline.fractions, profile.axilla_end)
         else:
-            pt.line(rail,INK,2*st.outline,smooth=False,fixed=True)
+            # The knee's circular backing provides the round silhouette;
+            # a round-ended rail would add a small spur beyond the hinge.
+            cap = "butt" if profile.kind in ("thigh", "calf") else "round"
+            pt.line(rail,INK,2*st.outline,smooth=False,fixed=True,cap=cap)
     if not joint_b:
         pt.line(outline.end_cap,INK,2*st.outline,smooth=False,fixed=True)
     pt.flat([outline.polygon],color)
@@ -290,15 +293,23 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
         # A rectangular band ending at the elbow ring reads like a cut
         # or stripe across the skin. Taper on both sides of the articulated
         # hinge; a sleeve hem still retains its normal edge shading.
-        fade = .22 if profile.kind == "upper_arm" else 0.
-        tip = .16 if profile.kind == "upper_arm" and span[1] == 1. else 0.
-        if profile.kind == "forearm" and span[0] == 0.:
+        fade = .22 if profile.kind in ("upper_arm", "thigh") else 0.
+        tip = .20 if profile.kind in ("upper_arm", "thigh") and span[1] == 1. else 0.
+        if profile.kind in ("forearm", "calf") and span[0] == 0.:
             fade = .22
         if profile.cloth:
             if profile.kind == "upper_arm":
                 fade = .40
             band_width = .14 if profile.cloth in ("jersey", "woven", "knit") else .17
             darkness = .17
+            if profile.cloth == "trousers":
+                # Keep the side tone subordinate to the trouser silhouette.
+                # Taper across both the seat and the knee instead of making
+                # the overlapping pieces read as separate panels.
+                band_width = .13
+                darkness = .13
+                if profile.kind == "thigh":
+                    fade, tip = .36, .22
             if profile.kind == "upper_arm":
                 # On the arm whose shaded rail faces the torso, a full
                 # edge band reads as a triangular stain over the sleeve
@@ -326,21 +337,22 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
     elif shoulder_backing is not None and round_a:
         pt.line(outline.start_cap[2:-2],shade(color,.27),FINE*.85,smooth=False)
     if joint_b and crease>0.:
-        if profile.kind == "upper_arm":
-            _elbow_fold(ctx, pt, profile, outline, color, crease)
+        if profile.kind in ("upper_arm", "thigh"):
+            _joint_fold(ctx, pt, profile, outline, color, crease)
         else:
             pt.line(outline.end_cap[2:-2],shade(color,.25),FINE*.65*crease,smooth=False)
 
 
-def _elbow_fold(ctx: Ctx, pt: Paint, profile: LimbProfile, outline: LimbOutline,
+def _joint_fold(ctx: Ctx, pt: Paint, profile: LimbProfile, outline: LimbOutline,
                 color: str, crease: float) -> None:
-    """A short inner-elbow fold, not an annular seam around the joint.
+    """A short inner fold, not an annular seam around the joint.
 
-    The elbow belongs to the upper-arm part. Use the resting bend only to
+    The crease belongs to the proximal part. Use the resting bend only to
     choose its inside; the actual skeleton and bend branch are untouched.
     """
     side = "right" if profile.a[0] < 0 else "left"
-    a,b,c = (ctx.p(q) for q in (profile.a,profile.b,ctx.fig.joints[f"{side}_wrist"]))
+    distal = "wrist" if profile.kind == "upper_arm" else "ankle"
+    a,b,c = (ctx.p(q) for q in (profile.a,profile.b,ctx.fig.joints[f"{side}_{distal}"]))
     u = (b[0]-a[0],b[1]-a[1]); v = (c[0]-b[0],c[1]-b[1])
     cross = u[0]*v[1]-u[1]*v[0]
     if abs(cross) < 1e-6:
