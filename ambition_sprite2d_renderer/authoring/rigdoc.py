@@ -1645,6 +1645,21 @@ def _rotate_bounded(sprite: Image.Image, pivot: Point, angle: float,
     right = min(radius, math.ceil(max(x for x, _ in corners)))
     bottom = min(radius, math.ceil(max(y for _, y in corners)))
 
+    box = sprite.getbbox()
+    if box is None:
+        return Image.new("RGBA", (1, 1)), (0, 0)
+    if box != (0, 0, w, h):
+        # Keep the transform origin so Pillow samples the same coordinates.
+        x0, y0, x1, y1 = box
+        ink = [(c * x - s * y, s * x + c * y)
+               for x in (x0 - ix - margin, x1 - ix + margin)
+               for y in (y0 - iy - margin, y1 - iy + margin)]
+        right = min(right, math.ceil(max(x for x, _ in ink)))
+        bottom = min(bottom, math.ceil(max(y for _, y in ink)))
+        if (x1, y1) != (w, h):
+            sprite = sprite.crop((0, 0, x1, y1))
+            w, h = sprite.size
+
     source = Image.new("RGBa", (w + 2 * margin, h + 2 * margin), (0, 0, 0, 0))
     source.paste(sprite.convert("RGBa"), (margin, margin))
     matrix = (c, s, c * left + s * top + ix + margin,
