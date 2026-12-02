@@ -1234,16 +1234,46 @@ lineages:
         note: "Side view: a bottle-green coat, buff waistcoat and breeches, a queue with a black bow, his speech; he draws a rapier to lunge and a flintlock to fire. Jon chose A of three. Claude Opus 5.5 declared."
   sentinel_bosses:
     name: The generic boss, then the Gradient Sentinel
+    art_origin: "aba08ca5167c4b071882b71ea40dcabfe0721985"
     ids: [gradient_sentinel_boss, boss]
     paths: ['boss_side', 'gradient_sentinel', '/_sentinel_boss\.py', 'sentinel_boss_rigs', 'svg_art/sentinel_boss_art']
     summary: "one generic floating wraith worn by every boss without art, then the Gradient Sentinel, the fallback look; the Clockwork Warden and Mode Collapse have lineages of their own"
     eras:
+      - commit: "aba08ca5167c"
+        id: boss
+        label: "Three-eyed wraith"
+        review: "A short black cape floats below a round hood. Three magenta eyes and two long arms stand out."
+      - commit: "6bfb82a45f8d"
+        id: boss
+        label: "Wraith without a ground shadow"
+        revision_of: "aba08ca5167c"
+        review: "The detached oval below the wraith is gone. The cape, hood and arms have the same shapes."
+      - commit: "2528a585df3f"
+        id: boss
+        label: "Face shading repair"
+        revision_of: "aba08ca5167c"
+        review: "Blending restores the pale face behind the three magenta eyes. The outline and pose stay the same."
+      - commit: "d25dfd23aea8"
+        id: boss
+        label: "Articulated wraith"
+        revision_of: "aba08ca5167c"
+        review: "The rig puts the round hood, short cape and segmented arms in the same pose."
       - commit: "2c82625"
+        id: boss
         label: "The generic boss"
         note: "The last commit with the first design: AISlopZetaGenerator, a hooded wraith with three magenta eyes, worn by the Clockwork Warden, Mode Collapse, Overflow and the hall's Boss."
+        revision_of: "aba08ca5167c"
+        review: "The full still matches the articulated wraith."
       - commit: "104ec30"
-        label: "Three sentinels"
+        id: gradient_sentinel_boss
+        label: "Gradient Sentinel"
         note: "The Gradient Sentinel (the fallback), the Clockwork Warden (gear halo, clock heart, pendulum) and the Hooded Sentinel (Mode Collapse). Jon: all three are good, each to a different boss. Claude Opus 5.5 declared."
+        review: "A tall angular hood with colored quills, a pale mask and a long blue-to-magenta cloak replace the short wraith."
+      - commit: "93477166d80d"
+        id: gradient_sentinel_boss
+        label: "Gradient Sentinel part publication"
+        revision_of: "104ec30"
+        review: "The hood, quills and long cloak keep the same shapes. The publication changes the sampled edges."
   hypatia_prime:
     character_id: npc_hypatia_prime
     ids: [hypatia_prime]
@@ -1607,15 +1637,31 @@ lineages:
   clockwork_warden:
     # Until 2026-10-18 this boss wore the generic `boss` look (see `sentinel_bosses`).
     character_id: npc_clockwork_warden
+    art_origin: "104ec3077bc5b3150a0640888b53c994ee537c0f"
     ids: [clockwork_warden_boss]
     paths: ['clockwork_warden', '/_sentinel_boss\.py', 'sentinel_boss_rigs', 'svg_art/sentinel_boss_art']
-    eras: []
+    eras:
+      - commit: "104ec3077bc5"
+        label: "Gear halo and clock heart"
+        review: "A brass gear frames the skull. The teal tiled coat carries a clock and a hanging pendulum."
+      - commit: "93477166d80d"
+        label: "Clockwork Warden part table"
+        revision_of: "104ec3077bc5"
+        review: "The gear, clock, pendulum and jointed claws retain their shapes and colors."
   mode_collapse:
     # Until 2026-10-18 this boss wore the generic `boss` look (see `sentinel_bosses`).
     character_id: npc_mode_collapse
+    art_origin: "104ec3077bc5b3150a0640888b53c994ee537c0f"
     ids: [hooded_sentinel_boss]
     paths: ['hooded_sentinel', '/_sentinel_boss\.py', 'sentinel_boss_rigs', 'svg_art/sentinel_boss_art']
-    eras: []
+    eras:
+      - commit: "104ec3077bc5"
+        label: "Hooded Sentinel"
+        review: "Three magenta eyes sit behind a round violet hood. A long cloak tapers below a chest gem and silver claws."
+      - commit: "93477166d80d"
+        label: "Hooded Sentinel part table"
+        revision_of: "104ec3077bc5"
+        review: "The hood, mask, gem and claws keep the same shapes and colors."
   flying_spaghetti_monster:
     character_id: npc_flying_spaghetti_monster_boss
     ids: [flying_spaghetti_monster_boss]
