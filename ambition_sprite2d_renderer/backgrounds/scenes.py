@@ -42,6 +42,7 @@ from . import barrow_vault, elemental_mine, forest_grove, history_micronesia, mo
 from . import cove_coast, water_reef
 from . import botanical_cards
 from .artkit import Art
+from . import western_cards
 from .parts import LAYER_BLUR, LAYER_SIZE
 from . import fantasy_cards
 from . import basement_foundry, hub_city, undertown
@@ -252,6 +253,16 @@ LAYER_SOURCES = {
     "hub_station_canopies": ("near_background", hub_city.station_canopies),
     "hub_service_blocks": ("near_background", hub_city.service_blocks),
     "hub_platform_edge": (FOREGROUND, hub_city.foreground),
+    "frontier_planet_sky": ("sky", western_cards.frontier_planet_sky),
+    "frontier_open_sky": ("sky", western_cards.frontier_open_sky),
+    "frontier_mesa_country": ("far_backplate", western_cards.frontier_mesa_country),
+    "frontier_badland_ridges": ("far_backplate", western_cards.frontier_badland_ridges),
+    "frontier_sagebrush_flats": ("near_background", western_cards.frontier_sagebrush_flats),
+    "frontier_canyon_shelves": ("near_background", western_cards.frontier_canyon_shelves),
+    "frontier_rail_corridor": ("near_background", western_cards.frontier_rail_corridor),
+    "frontier_siding_houses": ("near_background", western_cards.frontier_siding_houses),
+    "frontier_mine_yards": ("near_background", western_cards.frontier_mine_yards),
+    "frontier_scrub_edge": (FOREGROUND, western_cards.frontier_scrub_edge),
     "undertown_dry_wall": ("sky", undertown.dry_service_wall),
     "undertown_collector_wall": ("sky", undertown.collector_wall),
     "undertown_utility_mains": ("far_backplate", undertown.utility_mains),
