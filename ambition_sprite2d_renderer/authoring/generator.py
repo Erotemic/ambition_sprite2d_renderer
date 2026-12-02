@@ -68,12 +68,16 @@ class CharacterGenerator:
 
     #: When True, a config sheet of this generator also publishes its part
     #: flipbook (``<name>_parts.ron``, ``authoring.sheet.publish_generator_flipbook``).
-    #: Set it only when every frame is painted through rigdoc's seams.
+    #: Override publishes_parts_for if jobs use different paint paths.
     publishes_part_flipbook: bool = False
 
     #: True only if the generator can render every selected row for the other
     #: side, with the same frame clock and a reflected full-frame anchor.
     publishes_alternate_facing: bool = False
+
+    def publishes_parts_for(self, job: CharacterJob) -> bool:
+        """Return whether the selected job paints frames with recordable parts."""
+        return self.publishes_part_flipbook
 
     # -- animation surface ------------------------------------------------
 

@@ -574,7 +574,7 @@ def write_spritesheet(
         flipbook.realize = REALIZE_PARTS
         print(f"[part flipbook] {flipbook.target}: realize parts (part-first)", flush=True)
         flipbook.write(image_out.parent)
-    elif get_generator(job.target).publishes_part_flipbook and not rendering_quality_tier():
+    elif get_generator(job.target).publishes_parts_for(job) and not rendering_quality_tier():
         publish_generator_flipbook(job, stem, manifest_out, image_out.parent)
     return image_out, manifest_out
 
@@ -588,7 +588,7 @@ def _publishes_part_first(job: CharacterJob, stem: str) -> bool:
 
     from .sheet_build import PAINT_REFERENCE_ENV, baked_pages_reason, rendering_quality_tier
 
-    if not get_generator(job.target).publishes_part_flipbook or rendering_quality_tier():
+    if not get_generator(job.target).publishes_parts_for(job) or rendering_quality_tier():
         return False
     if os.environ.get(PAINT_REFERENCE_ENV):
         return False

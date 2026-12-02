@@ -203,7 +203,10 @@ class ToonSideGenerator(CharacterGenerator):
         "death": {"frames": 7, "duration_ms": 110},
     }
 
-
+    def publishes_parts_for(self, job: CharacterJob) -> bool:
+        if job.archetype == "oiler":
+            return self._oiler.publishes_parts_for(job)
+        return super().publishes_parts_for(job)
 
     @profile
     def render_frame(
