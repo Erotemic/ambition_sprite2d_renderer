@@ -47,6 +47,7 @@ from . import barrow_vault, elemental_mine, forest_grove, history_micronesia, mo
 from . import cove_coast, water_reef
 from . import automaton_cards
 from . import botanical_cards
+from . import business_cards
 from .artkit import Art
 from . import western_cards
 from .parts import LAYER_BLUR, LAYER_SIZE
@@ -258,6 +259,18 @@ LAYER_SOURCES = {
     "mountain_pass_fir_shoulders": ("near_background", fantasy_cards.mountain_pass_fir_shoulders),
     "mountain_pass_rocky_heath": ("near_background", fantasy_cards.mountain_pass_rocky_heath),
     "hub_station_canopies": ("near_background", hub_city.station_canopies),
+    "capital_sunset": ("sky", business_cards.capital_sunset),
+    "capital_financial_towers": ("far_backplate", business_cards.capital_financial_towers),
+    "capital_commercial_roofs": ("far_backplate", business_cards.capital_commercial_roofs),
+    "capital_plaza_arcades": ("near_background", business_cards.capital_plaza_arcades),
+    "capital_college_fronts": ("near_background", business_cards.capital_college_fronts),
+    "capital_airport_terminals": ("near_background", business_cards.capital_airport_terminals),
+    "records_panel_wall": ("sky", business_cards.records_panel_wall),
+    "records_archive_banks": ("far_backplate", business_cards.records_archive_banks),
+    "records_window_gallery": ("far_backplate", business_cards.records_window_gallery),
+    "records_open_plan": ("near_background", business_cards.records_open_plan),
+    "records_executive_suites": ("near_background", business_cards.records_executive_suites),
+    "records_pneumatic_network": ("near_background", business_cards.records_pneumatic_network),
     "hub_service_blocks": ("near_background", hub_city.service_blocks),
     "hub_platform_edge": (FOREGROUND, hub_city.foreground),
     "frontier_planet_sky": ("sky", western_cards.frontier_planet_sky),
