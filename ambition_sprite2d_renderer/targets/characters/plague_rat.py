@@ -14,6 +14,7 @@ from ...authoring.rig import (
 from ...core.curves import bezier_path
 from ...authoring.sheet_build import build_sheet
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.surface_gait import Gait
 from ._rat_parts import PartScene, limb_segment, reflect, quarter_frame
 from ...core.measure import body_metrics_for_box
 
@@ -28,6 +29,8 @@ ROWS = [('idle', 16, 90), ('walk', 16, 85), ('run', 16, 55),
         ('turnaround', 5, 54), ('notice', 10, 55), ('windup', 8, 70), ('attack_side', 16, 50),
         ('hit', 8, 65), ('death', 20, 60), ('death_idle', 6, 150)]
 LOOPS = {'idle', 'walk', 'run', 'death_idle'}
+WALK_GAIT = Gait(stride=26, stance=.74, lift=5, swing='cosine')
+RUN_GAIT = Gait(stride=39, stance=.62, lift=9, swing='cosine')
 TRAITS = ['enemy', 'fantasy', 'monster', 'rat', 'rodent', 'quadruped', 'plague']
 ACTOR_METADATA = {
     'actor': {'character_id': TARGET_NAME, 'display_name': 'Plague Rat'},
@@ -79,19 +82,12 @@ def _shape(c, points, fill, edge=INK, width=2.0):
     c.poly(_curve(points), fill, edge, width)
 
 
-def _gait(t, stride, lift, stance):
-    """Move a foot back on the ground, then forward in the air."""
-    t %= 1.0
-    if t < stance:
-        return stride*(.5 - t/stance), 0.0
-    s = (t-stance)/(1-stance)
-    return stride*(-.5 + .5*(1-math.cos(math.pi*s))), -lift*math.sin(math.pi*s)
-
-
 def _render_side_frame(anim, i, n):
     t = phase(i, n, anim in LOOPS)
     cyc = math.tau*t
-    gait = stride = lift = pitch = bob = stretch = crouch = rear = strike = hurt = dead = 0.0
+    walking = anim == 'walk'
+    gait = None
+    pitch = bob = stretch = crouch = rear = strike = hurt = dead = 0.0
     load = impact = gather = neck_reach = head_nod = 0.0
     mouth, sniff, ears, bristle = .18, 0.0, 0.0, .26
     lash = .32*math.sin(cyc)
@@ -100,15 +96,14 @@ def _render_side_frame(anim, i, n):
         mouth = .26 + .09*math.sin(cyc-.4)
         sniff = math.sin(3*cyc)
     elif anim in ('walk', 'run'):
-        gait = 1.0 if anim == 'walk' else 2.0
         # Long stance and short, staggered recovery steps: a heavy stalk
         # and a lumbering rush, not the Giant Rat's bounding gait.
-        stride, lift = (26, 5) if gait == 1 else (39, 9)
-        bob = 1.5*math.cos(2*cyc-.6) if gait == 1 else 2.7*math.cos(2*cyc-.6)
-        stretch = 1.8*math.sin(cyc) if gait == 1 else 4*math.sin(cyc)
-        pitch = 2*math.cos(cyc) if gait == 1 else 3+3*math.cos(cyc)
+        gait = WALK_GAIT if walking else RUN_GAIT
+        bob = 1.5*math.cos(2*cyc-.6) if walking else 2.7*math.cos(2*cyc-.6)
+        stretch = 1.8*math.sin(cyc) if walking else 4*math.sin(cyc)
+        pitch = 2*math.cos(cyc) if walking else 3+3*math.cos(cyc)
         lash = .48*math.sin(cyc-1.0)
-        ears = -.15 if gait == 1 else -.45
+        ears = -.15 if walking else -.45
         sniff = .35*math.sin(cyc)
         head_nod = 2.8*math.cos(2*cyc-1.0) - .55*pitch
     elif anim == 'notice':
@@ -221,13 +216,13 @@ def _render_side_frame(anim, i, n):
         fx = (223 if front else 144) if near else (247 if front else 123)
         gy = GROUND if near else GROUND-13
         fy = gy-4
-        if gait:
+        if gait is not None:
             # Phase offsets keep at least one paw planted in each gait.
             offset = {(False,True):0., (True,True):.26,
                       (False,False):.51, (True,False):.77}[front,near]
-            gx,dy = _gait(t+offset,stride,lift,.74 if gait==1 else .62)
+            gx, lift = gait.foot_offset(t, offset)
             fx += gx
-            fy += dy
+            fy -= lift
         if rear:
             fx += (4 if front else -3)*rear
         if load:

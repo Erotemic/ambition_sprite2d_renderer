@@ -14,6 +14,7 @@ from ...authoring.rig import (
 from ...core.curves import bezier_path
 from ...authoring.sheet_build import build_sheet
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.surface_gait import Gait
 from ._rat_parts import PartScene, limb_segment, reflect, quarter_frame
 from ...core.measure import body_metrics_for_box
 
@@ -28,6 +29,8 @@ ROWS = [('idle', 16, 75), ('walk', 16, 65), ('run', 16, 40),
         ('hit', 8, 50), ('death', 18, 55), ('death_idle', 6, 150),
         ('jump_squat', 6, 40), ('jump', 8, 50), ('fall', 6, 65), ('land', 5, 45)]
 LOOPS = {'idle', 'walk', 'run', 'death_idle', 'fall'}
+WALK_GAIT = Gait(stride=23, stance=.60, lift=8, swing='cosine')
+RUN_GAIT = Gait(stride=36, stance=.46, lift=18, swing='cosine')
 TRAITS = ['enemy', 'fantasy', 'monster', 'rat', 'rodent', 'quadruped']
 ACTOR_METADATA = {
     'actor': {'character_id': TARGET_NAME, 'display_name': 'Giant Rat'},
@@ -75,16 +78,6 @@ def _curve(points):
 
 def _shape(c, points, fill, edge=INK, width=2.0):
     c.poly(_curve(points), fill, edge, width)
-
-
-def _gait(t, stride, lift, stance):
-    """Move a foot back on the ground, then forward in the air."""
-    t %= 1.0
-    if t < stance:
-        return stride*(.5 - t/stance), 0.0
-    s = (t-stance)/(1-stance)
-    return stride*(-.5 + .5*(1-math.cos(math.pi*s))), -lift*math.sin(math.pi*s)
-
 
 
 def _front_frame():
@@ -251,7 +244,9 @@ def _front_frame():
 def _render_side_frame(anim, i, n):
     t = phase(i, n, anim in LOOPS)
     cyc = math.tau*t
-    gait = stride = lift = pitch = bob = stretch = crouch = rear = strike = hurt = dead = 0.0
+    walking = anim == 'walk'
+    gait = None
+    pitch = bob = stretch = crouch = rear = strike = hurt = dead = 0.0
     mouth = sniff = ears = bristle = 0.0
     load = tuck = reach = settle = airborne = 0.0
     lash = .32*math.sin(cyc)
@@ -259,13 +254,12 @@ def _render_side_frame(anim, i, n):
         bob = .8*math.sin(cyc)
         sniff = math.sin(3*cyc)
     elif anim in ('walk', 'run'):
-        gait = 1.0 if anim == 'walk' else 2.0
-        stride, lift = (23, 8) if gait == 1 else (36, 18)
-        bob = -2*math.sin(cyc)**2 if gait == 1 else -7*math.sin(cyc)**2
-        stretch = 2.5*math.sin(cyc) if gait == 1 else 8*math.sin(cyc)
-        pitch = 2*math.cos(cyc) if gait == 1 else 5*math.cos(cyc)
+        gait = WALK_GAIT if walking else RUN_GAIT
+        bob = -2*math.sin(cyc)**2 if walking else -7*math.sin(cyc)**2
+        stretch = 2.5*math.sin(cyc) if walking else 8*math.sin(cyc)
+        pitch = 2*math.cos(cyc) if walking else 5*math.cos(cyc)
         lash = .7*math.sin(cyc-.5)
-        ears = -.15 if gait == 1 else -.45
+        ears = -.15 if walking else -.45
         sniff = .35*math.sin(cyc)
     elif anim == 'notice':
         rear = track(t, [(0,0),(.4,1),(1,.72)])
@@ -398,11 +392,11 @@ def _render_side_frame(anim, i, n):
         fx = (171 if front else 112) if near else (189 if front else 92)
         gy = GROUND if near else GROUND-10
         fy = gy-4
-        if gait:
-            offset = (0 if front else .55) + (0 if near else (.43 if gait==1 else .16))
-            gx,dy = _gait(t+offset,stride,lift,.60 if gait==1 else .46)
+        if gait is not None:
+            offset = (0 if front else .55) + (0 if near else (.43 if walking else .16))
+            gx, lift = gait.foot_offset(t, offset)
             fx += gx
-            fy += dy
+            fy -= lift
         if rear and front:
             if lift_rear:
                 fx -= (9 if near else 13)*rear

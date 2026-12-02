@@ -13,6 +13,7 @@ from ._imp_parts import ImpScene, turn_frame, quant
 from ._leonine_art import INK, FUR, GOLD, SHADOW, LEG_TRACK_PARENTS, leg, leg_track, line, shape, torso
 from ...authoring.sheet_build import build_sheet
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.surface_gait import Gait
 from ...core.measure import body_metrics_for_box
 
 TARGET_NAME = 'manticore'
@@ -68,11 +69,14 @@ TAIL_DARK = '#59352f'
 HORN = '#e6d1a2'
 EYE = '#ebc64e'
 
+WALK_GAIT = Gait(stride=32, stance=.69, lift=11, swing='cosine')
+RUN_GAIT = Gait(stride=52.8, stance=.53, lift=18.15, swing='cosine')
+
 
 @dataclass(frozen=True)
 class Pose:
     cycle: float = 0.
-    gait: float = 0.
+    gait: Gait | None = None
     bob: float = 0.
     load: float = 0.
     aim: float = 0.
@@ -88,8 +92,10 @@ def _pose(anim, i, n):
     if anim == 'idle':
         return Pose(cycle=p, bob=.9*math.sin(p))
     if anim in ('walk', 'run'):
-        g = 1. if anim == 'walk' else 1.65
-        return Pose(cycle=p, gait=g, bob=-2.5*g*math.sin(p)**2)
+        walking = anim == 'walk'
+        speed = 1. if walking else 1.65
+        gait = WALK_GAIT if walking else RUN_GAIT
+        return Pose(cycle=p, gait=gait, bob=-2.5*speed*math.sin(p)**2)
     if anim == 'notice':
         a = track(t, [(0,0),(.35,1),(1,.65)])
         return Pose(notice=a,bob=-3*a,aim=.20*a)
@@ -498,14 +504,6 @@ def head(c, at, *, view='side', angle=0., snarl=0., dead=0.):
         line(c,[(x-mw*.4,y+gape+2),(x+mw*.35,y+gape+2)],'#ad7255',1.25)
 
 
-def _gait(t,stride,lift,stance=.64):
-    t%=1.
-    if t<stance:
-        return stride*(.5-t/stance),0.
-    s=(t-stance)/(1-stance)
-    return stride*(-.5+.5*(1-math.cos(math.pi*s))),-lift*math.sin(math.pi*s)
-
-
 def side_landmarks(q, *, opposite=False):
     # Four independent support points. The paws do not follow body bob.
     # The forepaws spread under the firing load; rear paws brace the recoil.
@@ -515,10 +513,11 @@ def side_landmarks(q, *, opposite=False):
             x=(51 if fore else -73)+(0 if near else 19)
             fx=x+(14 if fore else -3)
             fy=GROUND-9-(0 if near else 13)
-            if q.gait:
+            if q.gait is not None:
                 offset=(0 if fore else .48)+(0 if near else .5)
-                dx,dy=_gait(q.cycle/math.tau+offset,32*q.gait,11*q.gait,.69 if q.gait<1.1 else .53)
-                fx+=dx;fy+=dy
+                dx, lift = q.gait.foot_offset(q.cycle / math.tau, offset)
+                fx += dx
+                fy -= lift
             fx+=(15 if fore else -10)*q.load+(4 if fore else -13)*q.recoil
             hip=(x-2,(-4 if fore else -8)+q.bob)
             knee=(x+(-10 if fore else 22)+.24*(fx-x),24+q.bob*.6)
