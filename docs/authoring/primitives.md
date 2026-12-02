@@ -126,6 +126,11 @@ absolute link angles and lengths to `chain`. Keep each neck and jaw
 on its own named track. Use the same wing wrist for the folded wing's
 ground contact and the open wing's fan pivot.
 
+Use `PartScene.visible_center_x` for a turnaround that uses the center
+of the idle pose's visible pixels. Measure the side view and keep the
+result for that target. The measurement paints the idle pose on a raster
+input canvas, so the turnaround can still publish from its draw records.
+
 Use `handgen.HandGeometry` when the hand and an attachment need the
 same joints. Pass the geometry to `handgen.paint_hand`. Read its grip
 in hand space, or read the projected joints from the drawing. Use

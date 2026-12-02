@@ -3,7 +3,7 @@ import math
 
 import pytest
 
-from ambition_sprite2d_renderer.authoring.part_flipbook import PartFlipbook
+from ambition_sprite2d_renderer.authoring.part_flipbook import PartFlipbook, recorded_paint
 from ambition_sprite2d_renderer.authoring.part_hierarchy import blend_draws
 from ambition_sprite2d_renderer.core.measure import visible_bbox
 from ambition_sprite2d_renderer.targets.characters import moa
@@ -50,6 +50,14 @@ def test_authored_frames_fit_cell():
                 assert box is not None
                 assert 0 < box[0] < box[2] < image.width
                 assert 0 < box[1] < box[3] < image.height
+
+
+def test_cold_turnaround_records_the_articulated_pose():
+    moa.turn_center.cache_clear()
+    with recorded_paint(paint=False) as record:
+        frame = moa.render_frame('turnaround', 0, 5)
+    assert frame.getbbox() is None
+    assert {'torso', 'head', 'neck_base'} <= {part.name for part in record.ops_for(frame)}
 
 
 def test_published_parts_and_interpolation(tmp_path):

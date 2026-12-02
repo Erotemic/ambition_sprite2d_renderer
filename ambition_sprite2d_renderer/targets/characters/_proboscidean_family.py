@@ -19,7 +19,6 @@ from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
 from ...authoring.sheet_build import build_sheet
 from ...core.curves import catmull_rom_path
-from ...core.measure import visible_bbox
 from . import _art_cast_kit as K
 from . import _history_cast_kit as H
 
@@ -564,8 +563,7 @@ class ProboscideanArt:
     @cached_property
     def turn_center(self):
         c,_=self.scene('idle',0,6)
-        x0,_,x1,_=visible_bbox(c.finish())
-        return (x0+x1-1)/2
+        return c.visible_center_x()
 
     def render_frame(self,anim,i,n):
         if anim=='turnaround':
@@ -584,8 +582,6 @@ class ProboscideanArt:
 
     def render(self,out_dir,**opts):
         out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True)
-        # Measure the turnaround anchor before the record-only pass.
-        _=self.turn_center
         transform={}
         out=build_sheet(target=self.TARGET_NAME,rows=ROWS,render_fn=self.render_frame,
                         out_dir=out_dir,frame_size=FRAME_SIZE,auto_crop=False,

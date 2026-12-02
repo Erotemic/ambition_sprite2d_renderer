@@ -22,7 +22,6 @@ from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
 from ...core.curves import catmull_rom_path
-from ...core.measure import visible_bbox
 from . import _art_cast_kit as K
 from . import _history_americas_kit as A
 
@@ -487,8 +486,7 @@ def draw_scene(anim,i,n,view='side'):
 @cache
 def turn_center():
     c,_=draw_scene('idle',0,6)
-    x0,_,x1,_=visible_bbox(c.finish())
-    return (x0+x1-1)/2
+    return c.visible_center_x()
 
 
 def render_frame(anim,i,n):
