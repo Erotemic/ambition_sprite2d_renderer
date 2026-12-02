@@ -42,6 +42,7 @@ from . import barrow_vault, elemental_mine, forest_grove, history_micronesia, mo
 from . import cove_coast, water_reef
 from .artkit import Art
 from .parts import LAYER_BLUR, LAYER_SIZE
+from . import basement_foundry, hub_city, undertown
 
 # ---------------------------------------------------------------------------
 # The table of scenes
@@ -234,6 +235,24 @@ LAYERS: tuple[str, ...] = (*LAYER_SIZE, FOREGROUND)
 
 # These sources publish one reusable card, not a complete scene or flat image.
 LAYER_SOURCES = {
+    "hub_night_sky": ("sky", hub_city.night_sky),
+    "hub_dense_skyline": ("far_backplate", hub_city.dense_skyline),
+    "hub_lowrise_skyline": ("far_backplate", hub_city.lowrise_skyline),
+    "hub_station_canopies": ("near_background", hub_city.station_canopies),
+    "hub_service_blocks": ("near_background", hub_city.service_blocks),
+    "hub_platform_edge": (FOREGROUND, hub_city.foreground),
+    "undertown_dry_wall": ("sky", undertown.dry_service_wall),
+    "undertown_collector_wall": ("sky", undertown.collector_wall),
+    "undertown_utility_mains": ("far_backplate", undertown.utility_mains),
+    "undertown_stone_vaults": ("near_background", undertown.stone_vaults),
+    "undertown_stone_piers": ("near_background", undertown.stone_piers),
+    "undertown_overhead_rail": (FOREGROUND, undertown.foreground_rail),
+    "foundry_firebrick": ("sky", basement_foundry.firebrick),
+    "foundry_service_bays": ("far_backplate", basement_foundry.service_bays),
+    "foundry_furnace_recesses": ("far_backplate", basement_foundry.furnace_recesses),
+    "foundry_steel_framing": ("near_background", basement_foundry.steel_framing),
+    "foundry_pipe_galleries": ("near_background", basement_foundry.pipe_galleries),
+    "foundry_overhead_rail": (FOREGROUND, basement_foundry.foreground),
     "forest_bamboo_culms": ("near_background", forest_grove.bamboo_near),
     "forest_broadleaf_trees": ("near_background", forest_grove.broadleaf_near),
     "forest_ferns": (FOREGROUND, forest_grove.fern_foreground),
