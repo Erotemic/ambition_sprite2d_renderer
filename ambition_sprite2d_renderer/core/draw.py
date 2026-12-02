@@ -36,7 +36,7 @@ def rgba(hex_color: str, alpha: int = 255) -> Color:
     return (r, g, b, alpha)
 
 
-def with_alpha(color: Color, alpha: int) -> Color:
+def with_alpha(color: Tuple[int, int, int] | Color, alpha: int = 255) -> Color:
     """Replace the alpha channel of an RGB/RGBA tuple."""
     return (color[0], color[1], color[2], alpha)
 

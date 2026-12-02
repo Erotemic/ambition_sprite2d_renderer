@@ -64,10 +64,6 @@ def _box(x1: float, y1: float, x2: float, y2: float) -> Tuple[float, float, floa
     return (_s(x1), _s(y1), _s(x2), _s(y2))
 
 
-def _rgba(color: Tuple[int, int, int] | Tuple[int, int, int, int], alpha: int = 255) -> RGBA:
-    return (color[0], color[1], color[2], alpha)
-
-
 def _downsample(img: Image.Image) -> Image.Image:
     return img.resize(FRAME_SIZE, Image.Resampling.LANCZOS)
 
@@ -110,16 +106,16 @@ def _frame_params(animation: str, frame_idx: int, n_frames: int) -> dict:
 def _draw_base(img: Image.Image, draw: ImageDraw.ImageDraw, params: dict) -> None:
     activation = params["activation"]
     accent = _mix(
-        _rgba(_SHRINE_ACCENT_IDLE),
-        _rgba(_SHRINE_ACCENT_ACTIVE),
+        with_alpha(_SHRINE_ACCENT_IDLE),
+        with_alpha(_SHRINE_ACCENT_ACTIVE),
         params["accent_mix"],
     )
     core = _mix(
-        _rgba(_SHRINE_CORE_IDLE),
-        _rgba(_SHRINE_CORE_ACTIVE),
+        with_alpha(_SHRINE_CORE_IDLE),
+        with_alpha(_SHRINE_CORE_ACTIVE),
         params["core_mix"],
     )
-    stone_hi = _mix(_rgba(_STONE_HI), _rgba((140, 90, 88, 255)), params["stone_mix"])
+    stone_hi = _mix(with_alpha(_STONE_HI), with_alpha((140, 90, 88, 255)), params["stone_mix"])
 
     # Backlit aura. The activation animation broadens the glow and pushes it
     # brighter without changing the shrine's footprint.
@@ -156,7 +152,7 @@ def _draw_base(img: Image.Image, draw: ImageDraw.ImageDraw, params: dict) -> Non
         fill=shaft_fill,
         outline=_SHRINE_OUTLINE,
     )
-    d.line([(_s(38), _s(46)), (_s(33), _s(121))], fill=_rgba(_STONE_HI), width=max(1, int(2 * SUPER)))
+    d.line([(_s(38), _s(46)), (_s(33), _s(121))], fill=with_alpha(_STONE_HI), width=max(1, int(2 * SUPER)))
     d.polygon(
         [(_s(38), _s(47)), (_s(50), _s(47)), (_s(44), _s(28))],
         fill=cap_fill,

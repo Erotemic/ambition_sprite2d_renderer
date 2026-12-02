@@ -70,9 +70,6 @@ in the sprite submodule with
      `triangle_gate`). Unused copies in `_genghis_pair_common`,
      `smirking_behemoth_boss` and `super_mary_o_common`.
      `puppy_slug_velvet` has a local named `rgba`.
-   - **Replace alpha.** Copies of `core.draw.with_alpha`: `robot_side`,
-     `_portal_arch._rgba` and `shrine._rgba` (alpha defaults to 255),
-     `_chest_fx.tint`; an unused one in `creator_lab_props`.
    - **Interpolation.** `_goblin_direction._mix` and `octopus._lerp` equal
      `rig.lerp_tuple`; `_runge_kutta_duo` and `paul_diracula._lerp_point` equal
      `rig.lerp_point`; `mary_o_v2_cosmic.mix` and `puppy_slug_velvet._lerp`

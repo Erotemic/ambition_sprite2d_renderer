@@ -32,7 +32,7 @@ from ...authoring.animation_vocab import (
     DEFAULT_EXTENDED_TIMINGS,
     DEFAULT_TRAVERSAL_POLISH_TIMINGS,
 )
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.core.draw import blending_draw, with_alpha
 from ...authoring.rig import add, clamp, ease_in_out_sine, ease_out_cubic, lerp, smoothstep, two_bone_knee, vec
 
 Color = Tuple[int, int, int, int]
@@ -44,10 +44,6 @@ def _rgba(hex_color: str, alpha: int = 255) -> Color:
 
     r, g, b = ImageColor.getrgb(hex_color)
     return (r, g, b, alpha)
-
-
-def _with_alpha(color: Color, alpha: int) -> Color:
-    return (color[0], color[1], color[2], alpha)
 
 
 
@@ -1501,7 +1497,7 @@ class SideRobotGenerator(CharacterGenerator):
             d.arc((head_center[0] - 27*S, head_center[1] - 21*S, head_center[0] + 29*S, head_center[1] + 22*S), start=190, end=350, fill=accent, width=max(1, int(2.0*S)))
             d.ellipse((head_center[0] - 30*S, head_center[1] - 4*S, head_center[0] - 20*S, head_center[1] + 10*S), fill=pal["metal"], outline=outline, width=max(1, int(1*S)))
             d.ellipse((head_center[0] + 24*S, head_center[1] - 4*S, head_center[0] + 34*S, head_center[1] + 10*S), fill=pal["metal"], outline=outline, width=max(1, int(1*S)))
-            d.rounded_rectangle((body_center[0] - 30*S, body_center[1] - 6*S, body_center[0] - 18*S, body_center[1] + 18*S), radius=3*S, fill=_with_alpha(accent, 130), outline=outline, width=max(1, int(1*S)))
+            d.rounded_rectangle((body_center[0] - 30*S, body_center[1] - 6*S, body_center[0] - 18*S, body_center[1] + 18*S), radius=3*S, fill=with_alpha(accent, 130), outline=outline, width=max(1, int(1*S)))
             for i, h in enumerate([4, 9, 6, 12]):
                 x = body_center[0] - (26 - i*2.8)*S
                 d.line([(x, body_center[1] + 11*S), (x, body_center[1] + (11-h)*S)], fill=glow, width=max(1, int(1.2*S)))
@@ -1510,10 +1506,10 @@ class SideRobotGenerator(CharacterGenerator):
             d.rounded_rectangle((head_center[0] - 18*S, head_center[1] - 29*S, head_center[0] + 18*S, head_center[1] - 21*S), radius=4*S, fill=accent, outline=outline, width=max(1, int(1*S)))
             d.polygon([(head_center[0] + 2*S, head_center[1] - 31*S), (head_center[0] + 12*S, head_center[1] - 42*S), (head_center[0] + 21*S, head_center[1] - 28*S)], fill=glow, outline=outline)
             for y in (ground_y - 22*S, ground_y - 14*S, ground_y - 6*S):
-                d.line([(root_x - 23*S, y), (root_x - 44*S, y - 3*S)], fill=_with_alpha(accent, 120), width=max(1, int(1.5*S)))
+                d.line([(root_x - 23*S, y), (root_x - 44*S, y - 3*S)], fill=with_alpha(accent, 120), width=max(1, int(1.5*S)))
         elif any(token in name for token in ["tech", "disrupt"]):
             # Oversized smart-glasses + lanyard badge + laptop slab.
-            d.rounded_rectangle((head_center[0] - 18*S, head_center[1] - 9*S, head_center[0] + 24*S, head_center[1] + 4*S), radius=3*S, fill=_with_alpha(glow, 210), outline=outline, width=max(1, int(1*S)))
+            d.rounded_rectangle((head_center[0] - 18*S, head_center[1] - 9*S, head_center[0] + 24*S, head_center[1] + 4*S), radius=3*S, fill=with_alpha(glow, 210), outline=outline, width=max(1, int(1*S)))
             d.line([(body_center[0] + 2*S, body_center[1] - 7*S), (body_center[0] + 8*S, body_center[1] + 13*S)], fill=accent, width=max(1, int(2*S)))
             d.rounded_rectangle((body_center[0] + 3*S, body_center[1] + 10*S, body_center[0] + 15*S, body_center[1] + 20*S), radius=2*S, fill=pal["metal"], outline=outline, width=max(1, int(0.8*S)))
             d.rounded_rectangle((body_center[0] - 31*S, body_center[1] - 4*S, body_center[0] - 19*S, body_center[1] + 18*S), radius=2*S, fill=_rgba("#2B3348"), outline=outline, width=max(1, int(1*S)))
@@ -1526,8 +1522,8 @@ class SideRobotGenerator(CharacterGenerator):
         elif any(token in name for token in ["env", "advocate", "solace"]):
             # Leaf collar and seed-pod satchel.
             for dx, rot in [(-18, -1), (-5, 1), (8, -1), (20, 1)]:
-                d.ellipse((body_center[0] + dx*S - 5*S, body_center[1] - 17*S, body_center[0] + dx*S + 7*S, body_center[1] - 5*S), fill=_with_alpha(accent, 170), outline=outline, width=max(1, int(0.7*S)))
-            d.rounded_rectangle((body_center[0] - 30*S, body_center[1] - 2*S, body_center[0] - 18*S, body_center[1] + 18*S), radius=5*S, fill=_with_alpha(glow, 150), outline=outline, width=max(1, int(1*S)))
+                d.ellipse((body_center[0] + dx*S - 5*S, body_center[1] - 17*S, body_center[0] + dx*S + 7*S, body_center[1] - 5*S), fill=with_alpha(accent, 170), outline=outline, width=max(1, int(0.7*S)))
+            d.rounded_rectangle((body_center[0] - 30*S, body_center[1] - 2*S, body_center[0] - 18*S, body_center[1] + 18*S), radius=5*S, fill=with_alpha(glow, 150), outline=outline, width=max(1, int(1*S)))
         elif any(token in name for token in ["iron", "marshal", "military"]):
             # Red cap, epaulettes, and command sash.
             d.rounded_rectangle((head_center[0] - 19*S, head_center[1] - 29*S, head_center[0] + 20*S, head_center[1] - 21*S), radius=3*S, fill=accent, outline=outline, width=max(1, int(1*S)))
@@ -1541,33 +1537,33 @@ class SideRobotGenerator(CharacterGenerator):
             d.rounded_rectangle((body_center[0] - 31*S, body_center[1] - 6*S, body_center[0] - 19*S, body_center[1] + 16*S), radius=4*S, fill=_rgba("#24304F"), outline=outline, width=max(1, int(1*S)))
             d.ellipse((body_center[0] - 28*S, body_center[1] - 2*S, body_center[0] - 22*S, body_center[1] + 5*S), fill=glow)
             for yy in (ground_y - 10*S, ground_y - 4*S):
-                d.arc((root_x - 30*S, yy - 5*S, root_x + 26*S, yy + 8*S), start=190, end=350, fill=_with_alpha(accent, 120), width=max(1, int(1*S)))
+                d.arc((root_x - 30*S, yy - 5*S, root_x + 26*S, yy + 8*S), start=190, end=350, fill=with_alpha(accent, 120), width=max(1, int(1*S)))
         elif any(token in name for token in ["glass", "warden", "canopy"]):
             # Glass antler branches and translucent cloak triangle.
             for sx in (-1, 1):
                 base = (head_center[0] + sx*12*S, head_center[1] - 23*S)
                 d.line([base, (base[0] + sx*13*S, base[1] - 17*S)], fill=glow, width=max(1, int(2*S)))
                 d.line([(base[0] + sx*7*S, base[1] - 9*S), (base[0] + sx*18*S, base[1] - 13*S)], fill=glow, width=max(1, int(1.3*S)))
-            d.polygon([(body_center[0] - 25*S, body_center[1] - 7*S), (body_center[0] + 25*S, body_center[1] - 7*S), (body_center[0] + 2*S, body_center[1] + 28*S)], fill=_with_alpha(glow, 64), outline=_with_alpha(accent, 150))
+            d.polygon([(body_center[0] - 25*S, body_center[1] - 7*S), (body_center[0] + 25*S, body_center[1] - 7*S), (body_center[0] + 2*S, body_center[1] + 28*S)], fill=with_alpha(glow, 64), outline=with_alpha(accent, 150))
         elif name in {"guardian", "heavy_guardian"}:
             # Broad shoulder guard + hip plate reads as a defensive NPC even in idle.
             d.rounded_rectangle((body_center[0] - 24*S, body_center[1] - 14*S, body_center[0] - 7*S, body_center[1] - 3*S), radius=4*S, fill=pal["metal"], outline=outline, width=max(1, int(1.0*S)))
             d.rounded_rectangle((body_center[0] + 11*S, body_center[1] - 14*S, body_center[0] + 28*S, body_center[1] - 3*S), radius=4*S, fill=pal["metal"], outline=outline, width=max(1, int(1.0*S)))
-            d.rounded_rectangle((body_center[0] - 23*S, body_center[1] + 3*S, body_center[0] + 24*S, body_center[1] + 12*S), radius=3*S, fill=_with_alpha(accent, 185), outline=outline, width=max(1, int(0.9*S)))
+            d.rounded_rectangle((body_center[0] - 23*S, body_center[1] + 3*S, body_center[0] + 24*S, body_center[1] + 12*S), radius=3*S, fill=with_alpha(accent, 185), outline=outline, width=max(1, int(0.9*S)))
         elif name in {"runner", "scout_runner"}:
             # Thin antenna fin and ankle streamers.
             d.polygon([(head_center[0] - 13*S, head_center[1] - 29*S), (head_center[0] + 3*S, head_center[1] - 42*S), (head_center[0] - 1*S, head_center[1] - 27*S)], fill=accent, outline=outline)
             for y in (ground_y - 14*S, ground_y - 7*S):
-                d.line([(root_x - 24*S, y), (root_x - 42*S, y + 3*S)], fill=_with_alpha(accent, 145), width=max(1, int(1.6*S)))
+                d.line([(root_x - 24*S, y), (root_x - 42*S, y + 3*S)], fill=with_alpha(accent, 145), width=max(1, int(1.6*S)))
         elif name in {"diver", "swimmer"}:
             # Bubble helmet ring and fin-like boots.
-            d.ellipse((head_center[0] - 27*S, head_center[1] - 24*S, head_center[0] + 30*S, head_center[1] + 22*S), outline=_with_alpha(glow, 120), width=max(1, int(1.6*S)))
+            d.ellipse((head_center[0] - 27*S, head_center[1] - 24*S, head_center[0] + 30*S, head_center[1] + 22*S), outline=with_alpha(glow, 120), width=max(1, int(1.6*S)))
             for x in (root_x - 12*S, root_x + 11*S):
-                d.polygon([(x, ground_y - 2*S), (x + 16*S, ground_y + 5*S), (x - 2*S, ground_y + 7*S)], fill=_with_alpha(accent, 160), outline=outline)
+                d.polygon([(x, ground_y - 2*S), (x + 16*S, ground_y + 5*S), (x - 2*S, ground_y + 7*S)], fill=with_alpha(accent, 160), outline=outline)
         elif name in {"caster", "radio_mage"}:
             # Floating tuning halo and spell mote.
-            d.arc((head_center[0] - 23*S, head_center[1] - 34*S, head_center[0] + 25*S, head_center[1] - 9*S), start=190, end=350, fill=_with_alpha(accent, 180), width=max(1, int(1.6*S)))
-            d.ellipse((head_center[0] + 25*S, head_center[1] - 26*S, head_center[0] + 33*S, head_center[1] - 18*S), fill=_with_alpha(glow, 210), outline=outline)
+            d.arc((head_center[0] - 23*S, head_center[1] - 34*S, head_center[0] + 25*S, head_center[1] - 9*S), start=190, end=350, fill=with_alpha(accent, 180), width=max(1, int(1.6*S)))
+            d.ellipse((head_center[0] + 25*S, head_center[1] - 26*S, head_center[0] + 33*S, head_center[1] - 18*S), fill=with_alpha(glow, 210), outline=outline)
         elif name in {"engineer", "field_mechanic"}:
             # Backpack battery and little wrench badge.
             d.rounded_rectangle((body_center[0] - 29*S, body_center[1] - 7*S, body_center[0] - 19*S, body_center[1] + 19*S), radius=3*S, fill=pal["metal"], outline=outline, width=max(1, int(1.0*S)))
@@ -1575,7 +1571,7 @@ class SideRobotGenerator(CharacterGenerator):
             d.ellipse((body_center[0] + 23*S, body_center[1] + 5*S, body_center[0] + 29*S, body_center[1] + 11*S), outline=outline, width=max(1, int(1*S)))
         elif name in {"medic", "field_medic"}:
             # Cross badge and soft backpack pack.
-            d.rounded_rectangle((body_center[0] - 28*S, body_center[1] - 6*S, body_center[0] - 18*S, body_center[1] + 17*S), radius=3*S, fill=_with_alpha(accent, 130), outline=outline, width=max(1, int(1.0*S)))
+            d.rounded_rectangle((body_center[0] - 28*S, body_center[1] - 6*S, body_center[0] - 18*S, body_center[1] + 17*S), radius=3*S, fill=with_alpha(accent, 130), outline=outline, width=max(1, int(1.0*S)))
             bx, by = body_center[0] + 8*S, body_center[1] + 1*S
             d.rounded_rectangle((bx - 8*S, by - 2*S, bx + 8*S, by + 3*S), radius=1.5*S, fill=accent)
             d.rounded_rectangle((bx - 2*S, by - 8*S, bx + 3*S, by + 8*S), radius=1.5*S, fill=accent)
@@ -1583,10 +1579,10 @@ class SideRobotGenerator(CharacterGenerator):
             # Headlamp + tool roll.
             d.rounded_rectangle((head_center[0] - 18*S, head_center[1] - 25*S, head_center[0] + 16*S, head_center[1] - 18*S), radius=3*S, fill=pal["metal"], outline=outline, width=max(1, int(1.0*S)))
             d.ellipse((head_center[0] + 5*S, head_center[1] - 29*S, head_center[0] + 15*S, head_center[1] - 19*S), fill=glow, outline=outline, width=max(1, int(0.8*S)))
-            d.polygon([(head_center[0] + 14*S, head_center[1] - 26*S), (head_center[0] + 45*S, head_center[1] - 34*S), (head_center[0] + 45*S, head_center[1] - 16*S)], fill=_with_alpha(glow, 42))
+            d.polygon([(head_center[0] + 14*S, head_center[1] - 26*S), (head_center[0] + 45*S, head_center[1] - 34*S), (head_center[0] + 45*S, head_center[1] - 16*S)], fill=with_alpha(glow, 42))
         elif name in {"archivist", "map_keeper"}:
             # Scroll satchel and paper tab.
-            d.rounded_rectangle((body_center[0] - 30*S, body_center[1] - 4*S, body_center[0] - 17*S, body_center[1] + 17*S), radius=3*S, fill=_with_alpha(accent, 160), outline=outline, width=max(1, int(1.0*S)))
+            d.rounded_rectangle((body_center[0] - 30*S, body_center[1] - 4*S, body_center[0] - 17*S, body_center[1] + 17*S), radius=3*S, fill=with_alpha(accent, 160), outline=outline, width=max(1, int(1.0*S)))
             d.rectangle((body_center[0] - 28*S, body_center[1] - 2*S, body_center[0] - 18*S, body_center[1] + 4*S), fill=_rgba("#F3E8C8"), outline=outline, width=max(1, int(0.7*S)))
 
     def _place_archetype_accessories(self, rig: "RigCanvas", spec: BotSpec, pal: Dict[str, Color], S: float, root_x: float, ground_y: float, body_center: Point, head_center: Point) -> None:
@@ -1704,7 +1700,7 @@ class SideRobotGenerator(CharacterGenerator):
         ]:
             rx, ry = 8.0 * S * rscale, 14.0 * S * rscale
             box = (source_x - rx, mid_y - ry - 4 * S, source_x + rx, mid_y + ry - 4 * S)
-            d.ellipse(box, outline=_with_alpha(energy, alpha), width=max(1, int(1.3 * S)))
+            d.ellipse(box, outline=with_alpha(energy, alpha), width=max(1, int(1.3 * S)))
 
         # Vertical slivers and shard sparks make the disappearance read like teleportation.
         for i, dx in enumerate((-10, -4, 3, 10)):
@@ -1712,8 +1708,8 @@ class SideRobotGenerator(CharacterGenerator):
             alpha = int((90 - i * 14) * max(charge, burst))
             if alpha > 0:
                 x = source_x + dx * S
-                d.line([(x, mid_y - height / 2), (x + 6 * S, mid_y + height / 2)], fill=_with_alpha(accent, alpha), width=max(1, int(1.7 * S)))
-                d.line([(x + 2 * S, mid_y - height / 2), (x - 4 * S, mid_y + height / 2)], fill=_with_alpha(energy, max(20, alpha - 24)), width=max(1, int(0.9 * S)))
+                d.line([(x, mid_y - height / 2), (x + 6 * S, mid_y + height / 2)], fill=with_alpha(accent, alpha), width=max(1, int(1.7 * S)))
+                d.line([(x + 2 * S, mid_y - height / 2), (x - 4 * S, mid_y + height / 2)], fill=with_alpha(energy, max(20, alpha - 24)), width=max(1, int(0.9 * S)))
 
         for i in range(4):
             frac = i / 3.0 if 3 else 0.0
@@ -1721,11 +1717,11 @@ class SideRobotGenerator(CharacterGenerator):
             sy = mid_y - 12 * S - frac * 7 * S
             ex = sx + (6 + i * 2) * S
             ey = sy - (8 + i * 2) * S
-            d.line([(sx, sy), (ex, ey)], fill=_with_alpha(energy, int(65 * max(charge, burst))), width=max(1, int(1.0 * S)))
+            d.line([(sx, sy), (ex, ey)], fill=with_alpha(energy, int(65 * max(charge, burst))), width=max(1, int(1.0 * S)))
 
         ripple_alpha = int(80 * max(charge, burst))
         if ripple_alpha > 0:
-            d.ellipse((source_x - 18 * S, ground_y - 7 * S, source_x + 16 * S, ground_y + 1 * S), outline=_with_alpha(accent, ripple_alpha), width=max(1, int(1.0 * S)))
+            d.ellipse((source_x - 18 * S, ground_y - 7 * S, source_x + 16 * S, ground_y + 1 * S), outline=with_alpha(accent, ripple_alpha), width=max(1, int(1.0 * S)))
 
     def _draw_blink_in_fx(self, img: Image.Image, root_x: float, ground_y: float, S: float, frame_index: int, frame_count: int) -> None:
         d = blending_draw(img)
@@ -1743,17 +1739,17 @@ class SideRobotGenerator(CharacterGenerator):
         ]:
             rx, ry = 8.5 * S * rscale, 14.0 * S * rscale
             box = (dest_x - rx, mid_y - ry - 4 * S, dest_x + rx, mid_y + ry - 4 * S)
-            d.ellipse(box, outline=_with_alpha(energy, alpha), width=max(1, int(1.3 * S)))
+            d.ellipse(box, outline=with_alpha(energy, alpha), width=max(1, int(1.3 * S)))
 
         for i, dx in enumerate((-14, -7, 0, 8, 14)):
             height = (30.0 - i * 2.6 + 7.0 * (1.0 - settle)) * S
             alpha = int((95 - i * 12) * max(0.18, 1.0 - t * 0.42))
             x = dest_x + dx * S
-            d.line([(x, mid_y - height / 2), (dest_x, mid_y)], fill=_with_alpha(accent, alpha), width=max(1, int(1.6 * S)))
-            d.line([(x, mid_y + height / 2), (dest_x + 2 * S, mid_y - 2 * S)], fill=_with_alpha(energy, max(15, alpha - 18)), width=max(1, int(0.9 * S)))
+            d.line([(x, mid_y - height / 2), (dest_x, mid_y)], fill=with_alpha(accent, alpha), width=max(1, int(1.6 * S)))
+            d.line([(x, mid_y + height / 2), (dest_x + 2 * S, mid_y - 2 * S)], fill=with_alpha(energy, max(15, alpha - 18)), width=max(1, int(0.9 * S)))
 
         ripple_alpha = int(78 * max(0.18, 1.0 - t * 0.35))
-        d.ellipse((dest_x - 18 * S, ground_y - 7 * S, dest_x + 16 * S, ground_y + 1 * S), outline=_with_alpha(energy, ripple_alpha), width=max(1, int(1.0 * S)))
+        d.ellipse((dest_x - 18 * S, ground_y - 7 * S, dest_x + 16 * S, ground_y + 1 * S), outline=with_alpha(energy, ripple_alpha), width=max(1, int(1.0 * S)))
 
     def _portal_ring(self, rig: "RigCanvas", center: Point, rscale: float, S: float, opacity: float, name: str) -> None:
         """A teleport portal ring: one raster per fifth of a scale step,
@@ -1787,8 +1783,8 @@ class SideRobotGenerator(CharacterGenerator):
         sw = max(1, int(1.7 * S))
 
         def paint_sliver(d, ox, oy) -> None:
-            d.line([(ox, oy - half), (ox + 6 * S, oy + half)], fill=_with_alpha(accent, 90), width=sw)
-            d.line([(ox + 2 * S, oy - half), (ox - 4 * S, oy + half)], fill=_with_alpha(energy, 66), width=max(1, int(0.9 * S)))
+            d.line([(ox, oy - half), (ox + 6 * S, oy + half)], fill=with_alpha(accent, 90), width=sw)
+            d.line([(ox + 2 * S, oy - half), (ox - 4 * S, oy + half)], fill=with_alpha(energy, 66), width=max(1, int(0.9 * S)))
 
         sliver = fx_piece(("robot_sliver", accent, energy, round(S, 4)), (-4 * S - sw, -half - sw, 6 * S + sw, half + sw), paint_sliver)
         for i, dx in enumerate((-10, -4, 3, 10)):
@@ -1799,14 +1795,14 @@ class SideRobotGenerator(CharacterGenerator):
                 frac = i / 3.0
                 sx = ox - 8 * S + frac * 18 * S
                 sy = oy - 12 * S - frac * 7 * S
-                d.line([(sx, sy), (sx + (6 + i * 2) * S, sy - (8 + i * 2) * S)], fill=_with_alpha(energy, 65), width=max(1, int(1.0 * S)))
+                d.line([(sx, sy), (sx + (6 + i * 2) * S, sy - (8 + i * 2) * S)], fill=with_alpha(energy, 65), width=max(1, int(1.0 * S)))
 
         rig.put(fx_piece(("robot_sparks", energy, round(S, 4)), (-10 * S, -36 * S, 24 * S, -9 * S), paint_sparks), (source_x, mid_y), 0.0, "sparks", strength)
         self._ripple(rig, (source_x, ground_y), accent, 80, S, strength)
 
     def _ripple(self, rig: "RigCanvas", at: Point, color: Color, alpha: int, S: float, opacity: float) -> None:
         def paint(d, ox, oy) -> None:
-            d.ellipse((ox - 18 * S, oy - 7 * S, ox + 16 * S, oy + 1 * S), outline=_with_alpha(color, alpha), width=max(1, int(1.0 * S)))
+            d.ellipse((ox - 18 * S, oy - 7 * S, ox + 16 * S, oy + 1 * S), outline=with_alpha(color, alpha), width=max(1, int(1.0 * S)))
 
         rig.put(fx_piece(("robot_ripple", color, alpha, round(S, 4)), (-19 * S, -8 * S, 17 * S, 2 * S), paint), at, 0.0, "ripple", opacity)
 
@@ -1828,8 +1824,8 @@ class SideRobotGenerator(CharacterGenerator):
                 height = (33.5 - i * 2.6) * S
                 alpha = 95 - i * 12
                 x = ox + dx * S
-                d.line([(x, oy - height / 2), (ox, oy)], fill=_with_alpha(accent, alpha), width=max(1, int(1.6 * S)))
-                d.line([(x, oy + height / 2), (ox + 2 * S, oy - 2 * S)], fill=_with_alpha(energy, max(15, alpha - 18)), width=max(1, int(0.9 * S)))
+                d.line([(x, oy - height / 2), (ox, oy)], fill=with_alpha(accent, alpha), width=max(1, int(1.6 * S)))
+                d.line([(x, oy + height / 2), (ox + 2 * S, oy - 2 * S)], fill=with_alpha(energy, max(15, alpha - 18)), width=max(1, int(0.9 * S)))
 
         rig.put(fx_piece(("robot_streaks", accent, energy, round(S, 4)), (-16 * S, -18 * S, 16 * S, 18 * S), paint_streaks), (dest_x, mid_y), 0.0, "streaks", max(0.18, 1.0 - t * 0.42))
         self._ripple(rig, (dest_x, ground_y), energy, 78, S, max(0.18, 1.0 - t * 0.35))
@@ -1917,8 +1913,8 @@ class SideRobotGenerator(CharacterGenerator):
             layer = d._img
             detail = Image.new("RGBA", layer.size, (0, 0, 0, 0))
             hd = blending_draw(detail)
-            hd.rounded_rectangle((inner[0] + 4 * S, inner[1] + 3 * S, inner[2] - 5 * S, oy - 1 * S), radius=7 * S, fill=_with_alpha((255, 255, 255, 255), 205))
-            hd.rounded_rectangle((inner[0] + 8 * S, oy + 1 * S, inner[2] - 2 * S, inner[3] - 3 * S), radius=7 * S, fill=_with_alpha(pal["shell_side"], 190))
+            hd.rounded_rectangle((inner[0] + 4 * S, inner[1] + 3 * S, inner[2] - 5 * S, oy - 1 * S), radius=7 * S, fill=with_alpha((255, 255, 255, 255), 205))
+            hd.rounded_rectangle((inner[0] + 8 * S, oy + 1 * S, inner[2] - 2 * S, inner[3] - 3 * S), radius=7 * S, fill=with_alpha(pal["shell_side"], 190))
             layer.alpha_composite(detail)
 
         shell_key = ("robot_head_shell", round(head_w, 3), round(head_h, 3), pal["outline"], pal["shell_top"], pal["shell_side"], round(S, 4))
@@ -2090,7 +2086,7 @@ class SideRobotGenerator(CharacterGenerator):
                 alpha = int(86 * (1.0 - i * 0.18))
 
                 def paint_dust(d, ox, oy, rx=rx, ry=ry, alpha=alpha) -> None:
-                    d.arc((ox - rx, oy - ry, ox + rx, oy + ry), start=190, end=350, fill=_with_alpha(pal["accent"], alpha), width=max(1, int(1.1 * S)))
+                    d.arc((ox - rx, oy - ry, ox + rx, oy + ry), start=190, end=350, fill=with_alpha(pal["accent"], alpha), width=max(1, int(1.1 * S)))
 
                 fx.put(fx_piece(("robot_dust_ring", i, grow, pal["accent"], round(S, 4)), (-rx, -ry, rx, ry), paint_dust), (root_x, ground_y), 0.0, f"dust_ring{i}", impact)
         if animation in {"slide", "roll"}:
@@ -2107,22 +2103,22 @@ class SideRobotGenerator(CharacterGenerator):
             obj_x = (91 - 8 * smoothstep(clamp(t / 0.55, 0.0, 1.0))) * S
 
             def paint_box(d, ox, oy) -> None:
-                d.rounded_rectangle((ox - 5 * S, oy - 5 * S, ox + 5 * S, oy + 5 * S), radius=2 * S, fill=_with_alpha(pal["accent"], 200), outline=pal["outline"], width=max(1, int(0.8 * S)))
+                d.rounded_rectangle((ox - 5 * S, oy - 5 * S, ox + 5 * S, oy + 5 * S), radius=2 * S, fill=with_alpha(pal["accent"], 200), outline=pal["outline"], width=max(1, int(0.8 * S)))
 
             fx.put(fx_piece(("robot_pickup_box", pal["accent"], pal["outline"], round(S, 4)), (-5 * S, -5 * S, 5 * S, 5 * S), paint_box), (obj_x, obj_y), 0.0, "pickup_box")
         if animation == "throw" and t > 0.18:
             arc_t = smoothstep(clamp((t - 0.18) / 0.74, 0.0, 1.0))
 
             def paint_ball(d, ox, oy) -> None:
-                d.ellipse((ox - 4 * S, oy - 4 * S, ox + 4 * S, oy + 4 * S), fill=_with_alpha(pal["accent"], 210), outline=pal["outline"], width=max(1, int(0.8 * S)))
+                d.ellipse((ox - 4 * S, oy - 4 * S, ox + 4 * S, oy + 4 * S), fill=with_alpha(pal["accent"], 210), outline=pal["outline"], width=max(1, int(0.8 * S)))
 
             def paint_path(d, ox, oy) -> None:
-                d.arc((ox, oy, ox + 60 * S, oy + 51 * S), start=205, end=314, fill=_with_alpha(pal["accent"], 78), width=max(1, int(1.0 * S)))
+                d.arc((ox, oy, ox + 60 * S, oy + 51 * S), start=205, end=314, fill=with_alpha(pal["accent"], 78), width=max(1, int(1.0 * S)))
 
             fx.put(fx_piece(("robot_throw_ball", pal["accent"], pal["outline"], round(S, 4)), (-4 * S, -4 * S, 4 * S, 4 * S), paint_ball), ((73 + 45 * arc_t) * S, (52 - 18 * math.sin(arc_t * math.pi) + 18 * arc_t) * S), 0.0, "throw_ball")
             fx.put(fx_piece(("robot_throw_path", pal["accent"], round(S, 4)), (0.0, 0.0, 60 * S, 51 * S), paint_path), (66 * S, 34 * S), 0.0, "throw_path")
         if animation in {"aim", "shoot"}:
-            glow = _with_alpha(pal["visor_glow"], 255)
+            glow = with_alpha(pal["visor_glow"], 255)
             w = max(1, int(0.9 * S))
 
             def paint_reticle(d, ox, oy) -> None:
@@ -2149,7 +2145,7 @@ class SideRobotGenerator(CharacterGenerator):
             half, w = 2.75 * S, max(1, int(1.5 * S))
 
             def paint_dash(d, ox, oy) -> None:
-                d.line([(ox - half, oy), (ox + half, oy)], fill=_with_alpha(pal["accent"], 255), width=w)
+                d.line([(ox - half, oy), (ox + half, oy)], fill=with_alpha(pal["accent"], 255), width=w)
 
             dash = fx_piece(("robot_spell_dash", pal["accent"], round(S, 4)), (-half - w, -w, half + w, w), paint_dash)
             for k in range(12):
@@ -2157,14 +2153,14 @@ class SideRobotGenerator(CharacterGenerator):
                 fx.put(dash, (cx + radius * math.cos(math.radians(theta)), cy + radius * math.sin(math.radians(theta))), theta + 90.0, f"spell_dash{k}", strength)
 
             def paint_core(d, ox, oy) -> None:
-                d.ellipse((ox - 3 * S, oy - 3 * S, ox + 3 * S, oy + 3 * S), fill=_with_alpha(pal["visor_glow"], 255))
+                d.ellipse((ox - 3 * S, oy - 3 * S, ox + 3 * S, oy + 3 * S), fill=with_alpha(pal["visor_glow"], 255))
 
             fx.put(fx_piece(("robot_spell_core", pal["visor_glow"], round(S, 4)), (-3 * S, -3 * S, 3 * S, 3 * S), paint_core), (cx, cy), 0.0, "spell_core", strength)
         if animation == "celebrate":
             for i, (dx, dy) in enumerate([(-20, -35), (0, -41), (21, -34), (33, -20), (-30, -18)]):
                 phase = (frame_index + i) % max(1, frame_count)
                 alpha = min(210, 80 + int(90 * (phase / max(1, frame_count - 1))))
-                color = _with_alpha(pal["accent"] if i % 2 else pal["visor_glow"], 255)
+                color = with_alpha(pal["accent"] if i % 2 else pal["visor_glow"], 255)
 
                 def paint_confetti(d, ox, oy, color=color) -> None:
                     d.rectangle((ox - 2 * S, oy - 2 * S, ox + 2 * S, oy + 2 * S), fill=color)
@@ -2172,7 +2168,7 @@ class SideRobotGenerator(CharacterGenerator):
                 bit = fx_piece(("robot_confetti", color, round(S, 4)), (-2 * S, -2 * S, 2 * S, 2 * S), paint_confetti)
                 fx.put(bit, (root_x + dx * S, ground_y + dy * S + phase * 1.4 * S), 0.0, f"confetti{i}", alpha / 255.0)
         if animation == "sleep":
-            glow = _with_alpha(pal["visor_glow"], 255)
+            glow = with_alpha(pal["visor_glow"], 255)
 
             def paint_z(d, ox, oy) -> None:
                 d.text((ox, oy), "Z", fill=glow)
@@ -2209,8 +2205,8 @@ class SideRobotGenerator(CharacterGenerator):
         def paint(d, ox, oy) -> None:
             halo_w = (7 + 3 * flame) * S
             for tip_y, half_w, base, color in (
-                (oy - 1 * S, halo_w, oy + (22 + 14 * flame) * S, _with_alpha(pal["visor_glow"], int(70 * flame))),
-                (oy + 1 * S, 5 * S, oy + (18 + 12 * flame) * S, _with_alpha(pal["visor_glow"], int(180 * flame))),
+                (oy - 1 * S, halo_w, oy + (22 + 14 * flame) * S, with_alpha(pal["visor_glow"], int(70 * flame))),
+                (oy + 1 * S, 5 * S, oy + (18 + 12 * flame) * S, with_alpha(pal["visor_glow"], int(180 * flame))),
                 (oy + 2 * S, 3 * S, oy + (12 + 8 * flame) * S, (255, 235, 130, int(210 * flame))),
                 (oy + 2 * S, 1.6 * S, oy + (7 + 5 * flame) * S, (255, 255, 240, int(240 * flame))),
             ):

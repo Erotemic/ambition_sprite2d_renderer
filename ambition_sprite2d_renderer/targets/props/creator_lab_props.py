@@ -136,10 +136,6 @@ def _rgba(hex_color: str, alpha: int = 255) -> RGBA:
     )
 
 
-def _with_alpha(color: RGBA, alpha: int) -> RGBA:
-    return (color[0], color[1], color[2], alpha)
-
-
 def _mix(c1: RGBA, c2: RGBA, t: float, alpha: int | None = None) -> RGBA:
     t = max(0.0, min(1.0, float(t)))
     a = alpha if alpha is not None else int(round(c1[3] * (1 - t) + c2[3] * t))

@@ -34,7 +34,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 from ...authoring.sheet_build import alpha_bbox_metrics, build_sheet
-from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.core.draw import blending_draw, with_alpha
 
 from . import interdimensional_gate as gate
 from ._gate_wormhole_triangles import Aperture, render_portal_frame as wormhole_frame
@@ -139,10 +139,6 @@ def _shade(color: Tuple[int, int, int], k: float) -> Tuple[int, int, int]:
     return tuple(int(round(c * (1.0 + k))) for c in color)  # type: ignore[return-value]
 
 
-def _rgba(color: Tuple[int, int, int], alpha: int = 255) -> RGBA:
-    return (color[0], color[1], color[2], alpha)
-
-
 def _polar(r: float, deg: float) -> Point:
     """The drawing pixel ``r`` units from the head's centre at ``deg``
     (0 is east, -90 the crown; y down)."""
@@ -196,7 +192,7 @@ def _block_layer(dressing: Dressing) -> Image.Image:
     draw = blending_draw(layer)
     for poly, tone, _part in _blocks():
         base = _shade(dressing.stone, tone)
-        draw.polygon(poly, fill=_rgba(base))
+        draw.polygon(poly, fill=with_alpha(base))
         # Light from the upper left: each edge lit by how much it faces it.
         n = len(poly)
         cx = sum(p[0] for p in poly) / n
@@ -206,10 +202,10 @@ def _block_layer(dressing: Dressing) -> Image.Image:
             mx, my = (a[0] + b[0]) / 2 - cx, (a[1] + b[1]) / 2 - cy
             facing = (-mx - my) / max(1e-6, math.hypot(mx, my) * math.sqrt(2.0))
             if facing > 0.25:
-                draw.line([a, b], fill=_rgba(_shade(base, 0.32 * facing), 230), width=int(_s(0.9)))
+                draw.line([a, b], fill=with_alpha(_shade(base, 0.32 * facing), 230), width=int(_s(0.9)))
             elif facing < -0.25:
-                draw.line([a, b], fill=_rgba(_shade(base, 0.38 * facing), 230), width=int(_s(0.9)))
-        draw.line(poly + [poly[0]], fill=_rgba(dressing.mortar), width=int(_s(0.5)), joint="curve")
+                draw.line([a, b], fill=with_alpha(_shade(base, 0.38 * facing), 230), width=int(_s(0.9)))
+        draw.line(poly + [poly[0]], fill=with_alpha(dressing.mortar), width=int(_s(0.5)), joint="curve")
     return layer
 
 
@@ -237,7 +233,7 @@ def _outline(layer: Image.Image, dressing: Dressing) -> Image.Image:
     """The arch's silhouette, a stroke wide, behind it."""
     a = layer.getchannel("A").point(lambda v: 255 if v > 8 else 0)
     grown = a.filter(ImageFilter.MaxFilter(int(_s(0.8)) | 1))
-    out = Image.new("RGBA", layer.size, _rgba(dressing.outline))
+    out = Image.new("RGBA", layer.size, with_alpha(dressing.outline))
     out.putalpha(grown)
     out.alpha_composite(layer)
     return out
@@ -258,18 +254,18 @@ def _moss(draw) -> None:
         x, y = _polar(r, deg)
         rad = _s(rng.uniform(0.9, 2.0))
         tone = MOSS if rng.random() < 0.6 else MOSS_LIGHT
-        draw.ellipse((x - rad, y - rad * 0.7, x + rad, y + rad * 0.7), fill=_rgba(tone))
+        draw.ellipse((x - rad, y - rad * 0.7, x + rad, y + rad * 0.7), fill=with_alpha(tone))
     for k in range(18):
         x = _s(CX + rng.uniform(-OUTER_W - 3.5, OUTER_W + 3.5))
         y = _s(THRESHOLD_Y + rng.uniform(-0.6, 0.8))
         if abs(x / SUPER - CX) < OPEN_W - 2:
             continue  # the threshold is worn clean where feet go
         rad = _s(rng.uniform(0.8, 1.6))
-        draw.ellipse((x - rad, y - rad * 0.6, x + rad, y + rad * 0.6), fill=_rgba(MOSS if k % 2 else MOSS_LIGHT))
+        draw.ellipse((x - rad, y - rad * 0.6, x + rad, y + rad * 0.6), fill=with_alpha(MOSS if k % 2 else MOSS_LIGHT))
     for side in (-1, 1):
         for y in (THRESHOLD_Y - COURSES[0], THRESHOLD_Y - COURSES[0] - COURSES[1]):
             x = _s(CX + side * (OUTER_W - 1.5))
-            draw.ellipse((x - _s(1.4), _s(y) - _s(0.8), x + _s(1.4), _s(y) + _s(0.8)), fill=_rgba(MOSS))
+            draw.ellipse((x - _s(1.4), _s(y) - _s(0.8), x + _s(1.4), _s(y) + _s(0.8)), fill=with_alpha(MOSS))
 
 
 def _leaf(draw, at: Point, deg: float, length: float, tone) -> None:
@@ -281,8 +277,8 @@ def _leaf(draw, at: Point, deg: float, length: float, tone) -> None:
     W = L * 0.3
     tip = (at[0] + ux * L, at[1] + uy * L)
     mid = (at[0] + ux * L * 0.45, at[1] + uy * L * 0.45)
-    draw.polygon([at, (mid[0] + nx * W, mid[1] + ny * W), tip, (mid[0] - nx * W, mid[1] - ny * W)], fill=_rgba(tone))
-    draw.line([at, tip], fill=_rgba(_shade(tone, -0.3)), width=max(1, int(_s(0.25))))
+    draw.polygon([at, (mid[0] + nx * W, mid[1] + ny * W), tip, (mid[0] - nx * W, mid[1] - ny * W)], fill=with_alpha(tone))
+    draw.line([at, tip], fill=with_alpha(_shade(tone, -0.3)), width=max(1, int(_s(0.25))))
 
 
 def _vine(draw) -> None:
@@ -299,7 +295,7 @@ def _vine(draw) -> None:
             x = _s(CX - OUTER_W - 0.4 + math.sin(u * 7.0) * 1.2)
             y = _s(SPRING_Y + u * 30.0)
         pts.append((x, y))
-    draw.line(pts, fill=_rgba(VINE), width=int(_s(0.9)), joint="curve")
+    draw.line(pts, fill=with_alpha(VINE), width=int(_s(0.9)), joint="curve")
     for k, p in enumerate(pts[1::2]):
         deg = rng.uniform(100.0, 260.0) if k % 2 else rng.uniform(-80.0, 80.0)
         _leaf(draw, p, deg, rng.uniform(2.6, 3.8), LEAF if k % 3 else LEAF_LIGHT)
@@ -315,7 +311,7 @@ def _fern(draw) -> None:
             u = t / 8.0
             bend = math.radians(deg + 40.0 * u * u * (1 if deg > -95 else -1))
             spine.append((base[0] + math.cos(a) * _s(length) * u + math.cos(bend) * _s(1.2) * u, base[1] + math.sin(a) * _s(length) * u))
-        draw.line(spine, fill=_rgba(VINE), width=int(_s(0.5)), joint="curve")
+        draw.line(spine, fill=with_alpha(VINE), width=int(_s(0.5)), joint="curve")
         for t, p in enumerate(spine[1:-1], 1):
             size = 2.6 * (1.0 - t / 9.0) + 0.6
             _leaf(draw, p, deg + 70.0, size, LEAF_LIGHT if t % 2 else LEAF)
@@ -347,13 +343,13 @@ def _star_inlays(draw) -> None:
         deg = 180.0 + (k + 0.5) * step
         a = math.radians(deg)
         cx, cy = CX + math.cos(a) * mid_r, SPRING_Y + math.sin(a) * mid_r
-        draw.polygon(_star_points(cx, cy, 2.6, deg + 90.0 - 90.0), fill=_rgba(STAR_GOLD_DARK))
-        draw.polygon(_star_points(cx, cy, 2.0, deg + 90.0 - 90.0), fill=_rgba(STAR_GOLD))
+        draw.polygon(_star_points(cx, cy, 2.6, deg + 90.0 - 90.0), fill=with_alpha(STAR_GOLD_DARK))
+        draw.polygon(_star_points(cx, cy, 2.0, deg + 90.0 - 90.0), fill=with_alpha(STAR_GOLD))
     y = THRESHOLD_Y - COURSES[0] - COURSES[1] - COURSES[2] / 2.0
     for side in (-1, 1):
         cx = CX + side * (OPEN_W + OUTER_W) / 2.0
-        draw.polygon(_star_points(cx, y, 2.6), fill=_rgba(STAR_GOLD_DARK))
-        draw.polygon(_star_points(cx, y, 2.0), fill=_rgba(STAR_GOLD))
+        draw.polygon(_star_points(cx, y, 2.6), fill=with_alpha(STAR_GOLD_DARK))
+        draw.polygon(_star_points(cx, y, 2.0), fill=with_alpha(STAR_GOLD))
 
 
 #: Glints about the arch, as (angle about the head's centre, or None for a
@@ -464,7 +460,7 @@ def _stone(dressing: Dressing) -> Image.Image:
     _weathering(layer, dressing)
     # The Δ is cut: a dark recess the light fills.
     draw = blending_draw(layer)
-    draw.polygon(_delta_points(1.15), fill=_rgba(dressing.mortar))
+    draw.polygon(_delta_points(1.15), fill=with_alpha(dressing.mortar))
     if dressing.starlit:
         _star_inlays(draw)
     layer = _outline(layer, dressing)
