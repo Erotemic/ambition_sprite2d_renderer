@@ -1,5 +1,29 @@
 # Maintained render sources. References identify comparison art only.
 variants:
+  black_swan.articulated:
+    lineage: black_swan
+    label: Articulated black swan
+    source:
+      kind: target
+      name: black_swan
+    reference:
+      commit: 46ae0839a7781a61c6502865351e4ce72de94fe2
+  haast_eagle.articulated:
+    lineage: haast_eagle
+    label: Layered wings and open talons
+    source:
+      kind: target
+      name: haast_eagle
+    reference:
+      commit: 46ae0839a7781a61c6502865351e4ce72de94fe2
+  dodo.first_rig:
+    lineage: dodo
+    label: Flightless dodo
+    source:
+      kind: target
+      name: dodo
+    reference:
+      commit: 46ae0839a7781a61c6502865351e4ce72de94fe2
   mechanical_bull.quadruped:
     lineage: mechanical_bull
     label: Rodeo bull
