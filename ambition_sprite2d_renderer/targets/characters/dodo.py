@@ -21,7 +21,6 @@ from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
 from ...core.curves import catmull_rom_path
-from ...core.measure import visible_bbox
 
 TARGET_NAME = 'dodo'
 FRAME_SIZE = (320, 256)
@@ -528,8 +527,7 @@ def draw_scene(anim,i,n,view='side'):
 
 @cache
 def turn_center():
-    x0,_,x1,_=visible_bbox(draw_scene('idle',0,8).finish())
-    return (x0+x1-1)/2
+    return draw_scene('idle',0,8).visible_center_x()
 
 
 def render_frame(anim,i,n):

@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 
 from PIL import Image
 
-from ..core.measure import transformed_visible_y_bounds
+from ..core.measure import transformed_visible_y_bounds, visible_bbox
 from . import rigdoc
 from .common_draw import Canvas
 from .part_hierarchy import PartPlacement
@@ -209,8 +209,23 @@ class PartScene:
             self.ops = [replace(draw, at=(draw.at[0], draw.at[1] + delta)) for draw in self.ops]
         return (top + delta) / self.s
 
+    def visible_center_x(self) -> float:
+        """Get the horizontal center of the visible pixels at frame size.
+
+        Use a raster input so the scene paints during part recording.
+        """
+        frame = self._render(ground_lock=False, raster_input=True)
+        box = visible_bbox(frame)
+        if box is None:
+            raise ValueError(f"{self.module.TARGET_NAME}: cannot measure an empty turn pose")
+        return (box[0] + box[2] - 1) / 2
+
     def finish(self, ground_lock=False):
-        frame = Image.new('RGBA', tuple(v*self.s for v in self.module.FRAME_SIZE))
+        return self._render(ground_lock, raster_input=False)
+
+    def _render(self, ground_lock, *, raster_input):
+        size = tuple(side * self.s for side in self.module.FRAME_SIZE)
+        frame = rigdoc.raster_input_canvas(size) if raster_input else Image.new('RGBA', size)
         # A deliberately empty frame (e.g. a dissolved corpse) is still an
         # authored part frame. Register it at the existing composite seam.
         if not self.ops:
