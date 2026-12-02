@@ -210,6 +210,8 @@ def named_at(root: Path, target_ids: list[str]) -> bool:
     """Whether the tree names one of ``target_ids`` (in a file's name or its
     text, any case): a target nothing names cannot be drawn, so its rungs
     need not run."""
+    if any((root / f"draw_{target_id}_spritesheet.py").is_file() for target_id in target_ids):
+        return True
     pkg = root / (package_of(root) or "")
     base = pkg if pkg.exists() else root
     words = sorted({w.lower() for tid in target_ids for w in _words(tid)})
@@ -296,6 +298,9 @@ def _rung_module(python: str, root: Path, target_id: str, out: Path, *, all_outp
     """Call a historical target's own public render hook when its CLI omits it."""
     package = package_of(root)
     paths = sorted((root / package / 'targets').rglob(target_id + '.py'), key=lambda path: len(path.parts))
+    standalone = root / f"draw_{target_id}_spritesheet.py"
+    if standalone.is_file():
+        paths.append(standalone)
     if not paths:
         return 'No historical target module named ' + target_id
     notes = []
@@ -350,7 +355,7 @@ def _first_frame(out: Path, sheet: str, animation: str) -> tuple[Path | None, st
     _allow_large_images()
     published = load_render(out, legacy_grids=True)
     stem = sheet.split("/", 1)[0]
-    names = {f"{stem}_spritesheet.ron", f"{stem}_spritesheet_manifest.json"}
+    names = {f"{stem}_spritesheet.ron", f"{stem}_spritesheet_manifest.json", f"{stem}_spritesheet.yaml"}
     detail = next((error for path, error in published.parse_errors.items()
                    if Path(path).name in names), None)
     if detail:

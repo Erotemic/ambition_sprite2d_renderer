@@ -120,6 +120,13 @@ def test_a_message_naming_a_model_outranks_a_human_author():
     assert got.models and "GPT" in got.models[0].upper()
 
 
+def test_an_epoch_import_does_not_credit_the_copy_as_original_art():
+    attribution, store = _modules()
+    commit = _commit(store, "joncrall", "Start git epoch 1", f"Git-Epoch-Predecessor: {'a' * 40}")
+    got = attribution.attribute(commit, {})
+    assert (got.basis, got.models) == ("unknown", ())
+
+
 def test_the_ledger_outranks_a_trailer_and_a_trailer_outranks_the_ledgers_absence():
     attribution, store = _modules()
     trailer = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
@@ -288,6 +295,29 @@ def test_frame_pick_reads_the_legacy_boss_grid(tmp_path):
     with Image.open(png) as frame:
         assert frame.size == (4, 3)
         assert frame.getpixel((0, 0)) == (255, 0, 0, 255)
+
+
+def test_frame_pick_reads_the_legacy_yaml_frame_rectangle(tmp_path):
+    from PIL import Image
+    from design_history.stills import _first_frame
+
+    sheet = Image.new("RGBA", (9, 6), "blue")
+    sheet.paste("red", (5, 1, 9, 4))
+    sheet.save(tmp_path / "probe_spritesheet.png")
+    (tmp_path / "probe_spritesheet.yaml").write_text("""
+frame_width: 4
+frame_height: 3
+animation_order: [idle]
+animations:
+  idle:
+    duration_ms: 120
+    frames: [{x: 5, y: 1, w: 4, h: 3}]
+""")
+    png, failure = _first_frame(tmp_path, "probe", "idle")
+    assert png and not failure
+    with Image.open(png) as frame:
+        assert frame.size == (4, 3)
+        assert frame.getextrema() == ((255, 255), (0, 0), (0, 0), (255, 255))
 
 
 # ---- trailers: one spelling per model ------------------------------------------------

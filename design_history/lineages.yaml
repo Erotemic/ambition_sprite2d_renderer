@@ -125,17 +125,24 @@ lineages:
     # experiment from the sprite-toolkit work, drawn from the same character
     # brief; it is shown in its place in time and was not an incarnation.
     name: The player robot (v0, v2, v3)
+    art_origin: "12501aacd8d82d754833223e38857b52e9f228d0"
     ids: [robot]
     paths: ['(^|/)robot(\.yaml|\.py|_side|25d)', 'robot_side', 'robot25d', 'player_robot']
     summary: "one lineage, three characters"
     tile_w: 240
     per_row: 4
     eras:
+      - commit: "12501aacd8"
+        id: robot
+        label: "v0: the first side-view robot"
+        note: "The first character lab draws the robot and Goblin as side-view sprites."
+        review: "The robot has a white case, two cyan eyes, a purple antenna, a dark chest panel, and exposed joints."
       - commit: "8e67c1920"
         id: robot
         label: "v0: the toon puppet"
-        note: "Promoted from proc2d_character_lab into the sprite tool; Claude Opus 4.7 declared."
-        review: "The first look has a white capsule head, a purple chest panel, and exposed round joints."
+        revision_of: "12501aacd8"
+        note: "The sprite tool incorporates the character lab."
+        review: "The purple chest panel and open stance change. The white head, cyan eyes, antenna, and round joints stay."
       - commit: "2c69b7755"
         id: player_robot_fable
         label: "Fable 5's bone-and-keyframe candidate"
@@ -145,8 +152,8 @@ lineages:
         id: player_robot_v2
         label: "v2: Keep the robot you used to be"
         note: "The earlier look kept as a playable, meetable v2."
-        revision_of: "8e67c1920"
-        review: "The stance and joint shading change. The white capsule head, purple panel, and segmented limbs keep the first look."
+        revision_of: "12501aacd8"
+        review: "The stance and joint shading change. The white head, chest panel, and segmented limbs keep the original design."
       - commit: "442160508"
         id: player_robot_v3
         label: "v3: the current player robot"
@@ -162,8 +169,8 @@ lineages:
         id: robot
         label: "v0, redrawn as rig pieces"
         note: "The robot, boss, ninja, sandbag and toon families are drawn as pieces; this is the old robot, not v3."
-        revision_of: "8e67c1920"
-        review: "The piece rig keeps the first robot's head shape, purple panel, and round limb joints."
+        revision_of: "12501aacd8"
+        review: "The piece rig keeps the white head, purple chest panel, and round limb joints."
   viking_warrior:
     character_id: npc_viking_warrior
     ids: [viking_warrior]
@@ -1342,18 +1349,26 @@ lineages:
         note: "A new target beside the old one: a black tailcoat and white tie, the psi medallion, an opera cape lined in crimson; Dirac's long face and side parting under a small widow's peak. Jon saw three looks and did not pick; A was cast when he asked for the art in the game. Claude Opus 5.5 declared."
   architect:
     character_id: npc_architect
+    art_origin: "f1a05c94a71317932a908eb148ec231605268066"
     ids: [architect]
     paths: ['architect']
     summary: "a purple toon in a long coat with a blueprint, then a modernist in a dark suit with the roll of drawings under his arm"
     eras:
+      - commit: "f1a05c94a7"
+        id: architect
+        label: "The first Architect sprite"
+        review: "The early toon has a purple coat, visible round joints, dark hair, and a roll of drawings."
       - commit: "2b15cc8"
         id: architect
         label: "The toon architect"
-        note: "The last commit with the first design: the toon rig's tall body in a long coat, a bob of hair, a sash and a blueprint."
+        revision_of: "f1a05c94a7"
+        note: "The September epoch import copies the existing toon."
+        review: "The face gains eyes and brows. The purple coat, hair, and roll of drawings stay."
       - commit: "56aa282"
         id: architect_v2
         label: "The modernist"
         note: "A new target beside the old one, a side-view SVG rig: a dark suit, round glasses, a violet bow tie, a pencil behind the ear, the roll of drawings under his arm. Jon saw three looks and did not pick; A was cast. Claude Opus 5.5 declared."
+        review: "The suit, glasses, and bow tie change the silhouette. He carries the drawings under his arm."
   manifest_clerk:
     character_id: npc_manifest_clerk
     ids: [manifest_clerk]
@@ -1810,9 +1825,15 @@ lineages:
     # The infinite sandbag draws this sheet too. The two `sandbag_*_review`
     # sheets are review sheets, not looks of the character.
     character_id: sandbag
+    art_origin: "e3ca24e84fa3596155f02e9182856d4e89e8ffbd"
     ids: [sandbag]
     paths: ['sandbag(?!_(armored|full)_review)']
-    eras: []
+    eras:
+      - commit: "e3ca24e84f"
+        label: "The first Sandbag sprite"
+        pick: "frame:idle"
+        note: "The standalone drawing script emits a sheet with idle, hit, and death."
+        review: "The pale cloth bag has two black eyes, stitched seams, and a strap."
   puppy_slug_variant2:
     # Another drawing of a puppy slug; the catalog keeps it as its own character.
     character_id: npc_puppy_slug_variant2

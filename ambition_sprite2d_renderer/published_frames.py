@@ -123,6 +123,24 @@ def _legacy_grid(text: str) -> dict:
     }
 
 
+def _legacy_yaml_grid(text: str) -> dict:
+    from yaml import YAMLError
+
+    from .yaml_io import safe_load
+
+    try:
+        manifest = safe_load(text)
+    except YAMLError as error:
+        raise FrameReadError(str(error)) from error
+    rows = []
+    for name in manifest["animation_order"]:
+        animation = manifest["animations"][name]
+        rects = [{key: frame[key] for key in ("x", "y", "w", "h")} for frame in animation["frames"]]
+        rows.append({"animation": name, "frame_count": len(rects),
+                     "duration_ms": animation["duration_ms"], "rects": rects})
+    return {"frame_width": manifest["frame_width"], "frame_height": manifest["frame_height"], "rows": rows}
+
+
 def load_render(root: Path, *, legacy_grids: bool = False) -> RenderOutput:
     """Load one publication per target. Decode baked pages as frames need them."""
     root = Path(root)
@@ -138,11 +156,16 @@ def load_render(root: Path, *, legacy_grids: bool = False) -> RenderOutput:
         ("_portraits.ron", out.portrait_manifests, parse_ron),
     ]
     if legacy_grids:
-        manifests.append(("_spritesheet_manifest.json", out.sheets, _legacy_grid))
+        manifests.extend([
+            ("_spritesheet_manifest.json", out.sheets, _legacy_grid),
+            ("_spritesheet.yaml", out.sheets, _legacy_yaml_grid),
+        ])
     for suffix, products, read in manifests:
         for path in sorted(root.rglob(f"*{suffix}")):
             stem = path.name.removesuffix(suffix)
-            if read is _legacy_grid and path.with_name(f"{stem}_spritesheet.ron").is_file():
+            if read in (_legacy_grid, _legacy_yaml_grid) and path.with_name(f"{stem}_spritesheet.ron").is_file():
+                continue
+            if read is _legacy_yaml_grid and path.with_name(f"{stem}_spritesheet_manifest.json").is_file():
                 continue
             try:
                 manifest = read(path.read_text())
