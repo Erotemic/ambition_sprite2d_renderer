@@ -33,6 +33,8 @@ from __future__ import annotations
 
 from typing import Callable
 
+from . import science_cards
+
 import numpy as np
 from PIL import Image
 
@@ -267,6 +269,19 @@ LAYER_SOURCES = {
     "undertown_dry_wall": ("sky", undertown.dry_service_wall),
     "undertown_collector_wall": ("sky", undertown.collector_wall),
     "undertown_utility_mains": ("far_backplate", undertown.utility_mains),
+    "eureka_open_day": ("sky", science_cards.eureka_open_day),
+    "eureka_institute_district": ("far_backplate", science_cards.eureka_institute_district),
+    "eureka_instrument_yards": ("near_background", science_cards.eureka_instrument_yards),
+    "eureka_glass_laboratories": ("near_background", science_cards.eureka_glass_laboratories),
+    "science_lab_wall": ("sky", science_cards.science_lab_wall),
+    "science_alarm_wall": ("sky", science_cards.science_alarm_wall),
+    "science_cooling_banks": ("far_backplate", science_cards.science_cooling_banks),
+    "science_instrument_benches": ("near_background", science_cards.science_instrument_benches),
+    "science_optical_bays": ("near_background", science_cards.science_optical_bays),
+    "science_element_chambers": ("near_background", science_cards.science_element_chambers),
+    "science_overhead_services": (FOREGROUND, science_cards.science_overhead_services),
+    "science_mineral_wall": ("sky", science_cards.science_mineral_wall),
+    "science_crystal_outcrops": ("near_background", science_cards.science_crystal_outcrops),
     "undertown_stone_vaults": ("near_background", undertown.stone_vaults),
     "undertown_stone_piers": ("near_background", undertown.stone_piers),
     "undertown_overhead_rail": (FOREGROUND, undertown.foreground_rail),
