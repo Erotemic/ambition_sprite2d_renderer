@@ -63,5 +63,5 @@ def test_the_background_plan_names_every_layer_of_every_theme(tmp_path):
     book = plan(tmp_path, [])
     assert set(book.units) == set(scenes.THEMES)
     for theme, outputs in book.units.items():
-        assert {p.name for p, _ in outputs} == {f"{theme}_{layer}.png" for layer in (*scenes.LAYERS, "flat")}
+        assert {p.name for p, _ in outputs} == {f"{theme}_{layer}.png" for layer in scenes.output_layers(theme)}
         assert all(by and by["callable"] for _, by in outputs)

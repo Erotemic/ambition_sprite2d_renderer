@@ -38,7 +38,7 @@ from PIL import Image
 
 from . import arenas, art_dimension, authority, automaton, boss_stage, business, neural, unfinished, art_quarters, eureka, evil, foregrounds, frontier, frontier_slice, hobford, history_americas_pacific, history_atlantic, history_bengal, history_brazil, history_central_africa, history_east_asia_coast, history_eras, history_japan, history_oceania, history_origins, history_south_america, history_southeast_asia, interiors, math_town, military_tower, ninja_village, noodly, orbital, outdoors, pirate_port, room_look_sky
 from . import history_budj_bim
-from . import barrow_vault, elemental_mine, history_micronesia, mountain_pass, void_regions
+from . import barrow_vault, elemental_mine, forest_grove, history_micronesia, mountain_pass, void_regions
 from .artkit import Art
 from .parts import LAYER_BLUR, LAYER_SIZE
 
@@ -229,15 +229,39 @@ FOREGROUND = "foreground"
 
 #: Each theme this package publishes: the scenes, and the two states of the
 #: sky of the two-state room look, which has its own art.
-THEMES: tuple[str, ...] = (*SCENES, *room_look_sky.THEME_KEYS)
-
 LAYERS: tuple[str, ...] = (*LAYER_SIZE, FOREGROUND)
+
+# These sources publish one reusable card, not a complete scene or flat image.
+LAYER_SOURCES = {
+    "forest_bamboo_culms": ("near_background", forest_grove.bamboo_near),
+    "forest_broadleaf_trees": ("near_background", forest_grove.broadleaf_near),
+    "forest_ferns": (FOREGROUND, forest_grove.fern_foreground),
+}
+THEMES: tuple[str, ...] = (*SCENES, *room_look_sky.THEME_KEYS, *LAYER_SOURCES)
+
+
+def layer_keys(theme: str) -> tuple[str, ...]:
+    if theme in LAYER_SOURCES:
+        return (LAYER_SOURCES[theme][0],)
+    return LAYERS
+
+
+def output_layers(theme: str) -> tuple[str, ...]:
+    return layer_keys(theme) if theme in LAYER_SOURCES else (*LAYERS, "flat")
 
 
 def render(theme_key: str, layer_key: str, size: int | None = None) -> Image.Image | None:
     """The published picture of one layer of one scene. `size` is for a test
     or a quick look: a scene is the same picture at each size. `None` for a
     foreground the scene does not have."""
+    if theme_key in LAYER_SOURCES:
+        slot, paint = LAYER_SOURCES[theme_key]
+        if layer_key != slot:
+            raise ValueError(f"{theme_key} supplies only {slot}")
+        native = foregrounds.SIZE if slot == FOREGROUND else LAYER_SIZE[slot]
+        art = Art(size or native, theme_key, slot)
+        blur = .5 * art.size / native if slot == FOREGROUND else LAYER_BLUR[slot]
+        return art.publish(paint(art), blur=blur)
     if layer_key == FOREGROUND:
         return foregrounds.render(theme_key, size)
     if theme_key in room_look_sky.THEME_KEYS:

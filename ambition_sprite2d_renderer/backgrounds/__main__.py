@@ -45,7 +45,7 @@ def _render(job: tuple[str, str]) -> tuple:
 
 
 def _render_all(themes: list[str], workers: int = MAX_JOBS) -> dict[str, dict[str, Image.Image]]:
-    jobs = [(theme, layer) for theme in themes for layer in scenes.LAYERS]
+    jobs = [(theme, layer) for theme in themes for layer in scenes.layer_keys(theme)]
     out: dict[str, dict[str, Image.Image]] = {theme: {} for theme in themes}
     with ProcessPoolExecutor(max_workers=min(workers, len(jobs))) as pool:
         from .. import read_record
@@ -57,6 +57,8 @@ def _render_all(themes: list[str], workers: int = MAX_JOBS) -> dict[str, dict[st
 
 def _drawn_by(theme: str, layer: str):
     """The callable that draws one layer of one scene (`scenes.render`)."""
+    if theme in scenes.LAYER_SOURCES:
+        return scenes.LAYER_SOURCES[theme][1]
     if layer == scenes.FOREGROUND:
         return foregrounds.render
     if theme in room_look_sky.THEME_KEYS:
@@ -69,9 +71,10 @@ def plan(dest: Path, themes: list[str]) -> provenance.Book:
     the record of a publish, and the plan of one that has not run here."""
     book = provenance.Book("parallax_theme", dest, "./scripts/regen/backgrounds.sh  # theme {unit}", "backgrounds")
     for theme in _themes(themes):
-        for layer in scenes.LAYERS:
+        for layer in scenes.layer_keys(theme):
             book.add(theme, dest / f"{theme}_{layer}.png", _drawn_by(theme, layer))
-        book.add(theme, dest / f"{theme}_flat.png", scenes.flat)
+        if theme not in scenes.LAYER_SOURCES:
+            book.add(theme, dest / f"{theme}_flat.png", scenes.flat)
     return book
 
 
@@ -141,9 +144,10 @@ def main(argv: list[str] | None = None) -> int:
                     image = Image.new("RGBA", (4, 4), (0, 0, 0, 0))
                 image.save(path)
                 print(path)
-            path = args.out_dir / f"{theme}_flat.png"
-            scenes.flat(layers).save(path)
-            print(path)
+            if theme not in scenes.LAYER_SOURCES:
+                path = args.out_dir / f"{theme}_flat.png"
+                scenes.flat(layers).save(path)
+                print(path)
             del layers, image
         plan(args.out_dir, themes).write()
         return 0

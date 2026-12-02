@@ -87,7 +87,9 @@ from .interiors import ALARM, CAVE, FOUNDRY, LAB, UNDERTOWN
 from .military_tower import TOWER
 from .noodly import NOODLY
 from .noodly import foreground as _noodly
-from .outdoors import COVE, FOREST, SKYBRIDGE, WATER
+from .outdoors import COVE, WATER
+from .forest_grove import foreground as _forest_foreground
+from .skybridge_landscape import foreground as _skybridge_foreground
 from .parts import lamps
 
 SIZE = 1024
@@ -228,28 +230,6 @@ def _cove(art: Art, pen: Pen, layer_lights: list) -> None:
     pen.ellipse(0.504, REST_BOTTOM - 0.028, 0.010, 0.004)
 
 
-def _forest(art: Art, pen: Pen, layer_lights: list) -> None:
-    rng = art.rand("forest foreground")
-    # Boughs that hang into the view, with leaves.
-    for k in range(5):
-        u = (k + rng.uniform(0.15, 0.85)) / 5.0
-        end = (u + rng.uniform(-0.05, 0.05), rng.uniform(0.385, 0.415))
-        pts = [(u + (end[0] - u) * t, end[1] * t**0.8) for t in [i / 10.0 for i in range(11)]]
-        pen.line(pts, 0.004)
-        for x, y in pts[4:]:
-            for _ in range(5):
-                a = rng.uniform(20, 160)
-                tip = polar(x, y, rng.uniform(0.014, 0.03), a)
-                mid = ((x + tip[0]) * 0.5 + 0.006, (y + tip[1]) * 0.5)
-                pen.poly([(x, y), mid, tip, ((x + tip[0]) * 0.5 - 0.006, (y + tip[1]) * 0.5)])
-    # Grass and ferns below.
-    for _ in range(110):
-        u = rng.random()
-        h = rng.uniform(0.006, 0.03) * (0.3 + 0.7 * abs(math.sin(u * 9.0)))
-        lean = rng.uniform(-0.012, 0.012)
-        pen.poly([(u - 0.0022, 1.0), (u + 0.0022, 1.0), (u + lean * 0.5 + 0.0012, REST_BOTTOM - h * 0.4), (u + lean, REST_BOTTOM - h)])
-
-
 def _water(art: Art, pen: Pen, layer_lights: list) -> None:
     rng = art.rand("water foreground")
     for k in range(7):
@@ -262,18 +242,6 @@ def _water(art: Art, pen: Pen, layer_lights: list) -> None:
             x, y = pts[i]
             side = 1 if i % 2 else -1
             pen.ellipse(x + side * 0.011, y - 0.006, 0.011, 0.0045)
-
-
-def _skybridge(art: Art, pen: Pen, layer_lights: list) -> None:
-    # A line of flags across the top of the view.
-    for a, b, sag in ((-0.1, 0.42, 0.045), (0.42, 0.78, 0.035), (0.78, 1.15, 0.045)):
-        base = 0.385
-        pen.curve((a, base), (b, base), sag, 0.002)
-        for k in range(1, 12):
-            t = k / 12.0
-            u = a + (b - a) * t
-            v = base + sag * 4.0 * t * (1.0 - t)
-            pen.poly([(u - 0.008, v), (u + 0.008, v), (u, v + 0.022)])
 
 
 def _boss(art: Art, pen: Pen, layer_lights: list) -> None:
@@ -329,8 +297,6 @@ FOREGROUNDS: dict[str, tuple[Callable[[Art, Pen, list], None], tuple[int, int, i
     "cave": (_cave, scale(CAVE["rock"], 0.8)),
     "cove": (_cove, scale(COVE["rock"], 0.8)),
     "water": (_water, scale(WATER["kelp"], 0.6)),
-    "forest": (_forest, scale(FOREST["near"], 0.9)),
-    "skybridge": (_skybridge, SKYBRIDGE["stone"]),
     "boss": (_boss, scale(BOSS["rock"], 0.8)),
     "boss_stage": (_boss_stage, scale(SHOW["crowd"], 0.9)),
     # The Business dimension: a clipped hedge and a lamp's arm; in Records,
@@ -481,6 +447,12 @@ FOREGROUNDS: dict[str, tuple[Callable[[Art, Pen, list], None], tuple[int, int, i
 def render(theme_key: str, size: int | None = None):
     """The published picture of the foreground of a scene, or `None` for a
     scene that has none."""
+    if theme_key == "skybridge":
+        art = Art(size or SIZE, theme_key, "foreground")
+        return art.publish(_skybridge_foreground(art), blur=.5 * art.size / SIZE)
+    if theme_key == "forest":
+        art = Art(size or SIZE, theme_key, "foreground")
+        return art.publish(_forest_foreground(art), blur=.5 * art.size / SIZE)
     if theme_key not in FOREGROUNDS:
         return None
     draw, colour = FOREGROUNDS[theme_key]
