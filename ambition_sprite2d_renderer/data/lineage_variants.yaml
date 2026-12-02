@@ -350,7 +350,7 @@ variants:
       commit: 1b56d04
   sentinel_bosses.gradient_sentinel_boss:
     lineage: sentinel_bosses
-    label: Three sentinels
+    label: Gradient Sentinel
     source:
       kind: target
       name: gradient_sentinel_boss
@@ -358,10 +358,28 @@ variants:
       commit: 104ec30
   sentinel_bosses.boss:
     lineage: sentinel_bosses
-    label: Boss
+    label: Articulated wraith
     source:
       kind: config
       path: configs/boss.yaml
+    reference:
+      commit: d25dfd23aea8
+  clockwork_warden.clockwork_warden_boss:
+    lineage: clockwork_warden
+    label: Clockwork Warden
+    source:
+      kind: target
+      name: clockwork_warden_boss
+    reference:
+      commit: 104ec3077bc5
+  mode_collapse.hooded_sentinel_boss:
+    lineage: mode_collapse
+    label: Hooded Sentinel
+    source:
+      kind: target
+      name: hooded_sentinel_boss
+    reference:
+      commit: 104ec3077bc5
   genghis_can.genghis_can:
     lineage: genghis_can
     label: The procedural conqueror

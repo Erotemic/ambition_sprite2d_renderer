@@ -190,6 +190,31 @@ def test_the_scratch_root_is_found_however_deep_the_png_sits():
         shutil.rmtree(root, ignore_errors=True)
 
 
+def test_archive_config_previews_the_first_authored_row_when_idle_is_absent(tmp_path):
+    import sys
+    from PIL import Image
+    from design_history.stills import _rung_config
+
+    package = tmp_path / "proc2d_character_lab"
+    configs = package / "configs"
+    configs.mkdir(parents=True)
+    (configs / "boss.yaml").write_text("animations: [rest, hit]\n")
+    (package / "__main__.py").write_text(
+        "import sys\n"
+        "from PIL import Image\n"
+        "args = sys.argv[1:]\n"
+        "if args[0] != 'single' or args[3:] != ['--animation', 'rest', '--frame-index', '0']:\n"
+        "    sys.exit(1)\n"
+        "Image.new('RGBA', (4, 5), (90, 4, 21, 255)).save(args[2])\n"
+    )
+    out = tmp_path / "preview"
+    out.mkdir()
+
+    assert _rung_config(sys.executable, tmp_path, "boss", out) == ""
+    with Image.open(out / "boss.png") as preview:
+        assert preview.size == (4, 5)
+
+
 def test_frame_pick_replays_parts_and_reports_missing_animation(tmp_path, monkeypatch):
     import sys
     from PIL import Image

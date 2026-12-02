@@ -17,6 +17,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import yaml
+
 from .store import SEGMENTS, Segment, git
 
 
@@ -236,13 +238,21 @@ def _rung_config(python: str, root: Path, target_id: str, out: Path) -> str:
     configs = sorted(pkg.glob(f"configs/**/{target_id}.yaml")) if pkg.exists() else []
     if not configs:
         return f"no config named {target_id}.yaml"
+    config = configs[0]
     target = out / f"{target_id}.png"
     if pkg.name == "proc2d_character_lab":
-        result = _run(python, root, ["canonical", str(configs[0]), str(target)])
+        result = _run(python, root, ["canonical", str(config), str(target)])
         if result.returncode == 0 and target.exists():
             return ""
-    for extra in (["--animation", "idle", "--frame-index", "0"], []):
-        result = _run(python, root, ["single", str(configs[0]), str(target), *extra])
+    try:
+        data = yaml.safe_load(config.read_text())
+    except (OSError, ValueError, yaml.YAMLError):
+        data = None
+    animations = data.get("animations") if isinstance(data, dict) else None
+    names = [row for row in animations if isinstance(row, str)] if isinstance(animations, list) else []
+    animation = "idle" if not names or "idle" in names else names[0]
+    for extra in (["--animation", animation, "--frame-index", "0"], []):
+        result = _run(python, root, ["single", str(config), str(target), *extra])
         if result.returncode == 0 and target.exists():
             return ""
     return _tail(result)
