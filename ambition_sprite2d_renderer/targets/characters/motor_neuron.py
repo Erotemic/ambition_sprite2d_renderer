@@ -20,7 +20,7 @@ import random
 from PIL import Image
 
 from ...authoring.common_draw import ContourPen, scale_alpha as opacity, shade_rgb as shade
-from ...authoring.rig import add, clamp, lerp as mix, lerp_tuple as lerp_point, mul, perp, smoothstep as smooth, sub, unit
+from ...authoring.rig import add, clamp, frame_phase, lerp as mix, lerp_tuple as lerp_point, mul, perp, smoothstep as smooth, sub, unit
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...core.curves import catmull_rom_path
@@ -152,7 +152,8 @@ THRUST=replace(REST,x=5,y=5,lean=.49,front_x=44,back_x=-33,back_lift=17,
 
 def pose_for(anim,i,n):
     loop=anim in ('idle','walk','dash','windup')
-    t=i/(n if loop else max(1,n-1)); a=t*math.tau
+    t = frame_phase(i, n, loop)
+    a = t * math.tau
     if anim=='idle':
         return replace(REST,y=1.4*math.cos(a),flex=.18+.13*math.sin(a),
                        blink=math.exp(-((t-.65)/.075)**2),charge=.24+.06*math.sin(a),

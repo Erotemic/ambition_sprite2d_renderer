@@ -29,6 +29,7 @@ from typing import List, Tuple
 from PIL import Image
 
 from ...authoring.common_draw import OutlinedPen
+from ...authoring.rig import frame_phase
 from ...authoring.sheet_build import build_sheet
 from ...core.draw import blur_transparent_sprite, overlay_draw
 from .supreme_leader import (CRIMSON, CRIMSON_DARK, GOLD, GOLD_DARK, GOLD_LIGHT, ORB, ORB_LIGHT, OUTLINE, SUPER,
@@ -156,7 +157,7 @@ def draw_uplink(st: State) -> Image.Image:
 
 def _state_for(animation: str, i: int, n: int) -> State:
     loop = animation in ("idle", "charge", "fire")
-    t = i / n if loop else i / max(1, n - 1)
+    t = frame_phase(i, n, loop)
     if animation == "idle":
         return State(glow=0.35 + 0.15 * math.sin(t * 6.28), ring=t)
     if animation == "charge":

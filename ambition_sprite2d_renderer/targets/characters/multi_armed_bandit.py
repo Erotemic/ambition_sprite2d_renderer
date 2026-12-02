@@ -19,7 +19,7 @@ from ...authoring.surface_gait import sample_step
 from ...authoring.sheet_build import build_sheet
 from ...authoring.scalar_tracks import Channel
 from ...authoring.skeleton import rotate_point, two_bone_ik_points
-from ...authoring.rig import direction_degrees, add, clamp, lerp, smoothstep, vec
+from ...authoring.rig import direction_degrees, add, clamp, frame_phase, lerp, smoothstep, vec
 from ...core.draw import overlay_draw, resize_transparent_sprite, rgba
 from ...core.measure import body_metrics_for_box
 from .one_armed_bandit import (
@@ -94,6 +94,7 @@ class Pose:
     ury: float = -208
     lrx: float = 198
     lry: float = -38
+    phase: float = 0.0
 
 
 BASE = Pose()
@@ -188,7 +189,7 @@ TRACKS = {
 
 
 def pose_for(anim, i, n):
-    t = i / (n if anim in LOOPS else max(1,n-1))
+    t = frame_phase(i, n, loop=anim in LOOPS)
     a = math.tau*t
     if anim == 'idle':
         s = math.sin(a); v = math.sin(a-.6)
@@ -210,7 +211,7 @@ def pose_for(anim, i, n):
         p=replace(BASE, **{k:v.sample(t,False) for k,v in TRACKS[anim].items()})
     # Keep the cabinet and its base above the ground during a heavy collapse.
     bottom=max(rotate_point(c,p.tilt)[1] for c in ((-112,0),(94,0),(78,9),(-89,9)))
-    return replace(p,y=min(p.y,GROUND-ORIGIN[1]-bottom-3))
+    return replace(p, y=min(p.y, GROUND - ORIGIN[1] - bottom - 3), phase=t)
 
 
 def body_context(img,p):
@@ -421,7 +422,8 @@ def draw_arm(world,q,p,side,upper):
     return root,elbow,wrist
 
 
-def effects(world,q,p,anim,t,arms,n):
+def effects(world,q,p,anim,arms,n):
+    t = p.phase
     if anim=='attack_side':
         # Two compact fist streaks. Never paint a disconnected fake punch.
         for tag,lo,hi in [('ur',.20,.34),('lr',.63,.77)]:
@@ -446,7 +448,7 @@ def effects(world,q,p,anim,t,arms,n):
 
 
 def render_frame(anim,i,n):
-    p=pose_for(anim,i,n); t=i/(n if anim in LOOPS else max(1,n-1))
+    p = pose_for(anim, i, n)
     img=Image.new('RGBA',tuple(v*SUPER for v in FRAME_SIZE))
     world=part(img,(0,0)); q=body_context(img,p)
     draw_leg(world,q,p,False); draw_leg(world,q,p,True)
@@ -455,7 +457,7 @@ def render_frame(anim,i,n):
     draw_arm(world,q,p,-1,False); draw_arm(world,q,p,-1,True)
     draw_cabinet(q,p); draw_hat(q,p)
     lr=draw_arm(world,q,p,1,False); ur=draw_arm(world,q,p,1,True)
-    effects(world,q,p,anim,t,{'lr':lr,'ur':ur},n)
+    effects(world,q,p,anim,{'lr':lr,'ur':ur},n)
     return resize_transparent_sprite(img,FRAME_SIZE)
 
 
