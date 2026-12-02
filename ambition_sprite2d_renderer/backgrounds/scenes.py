@@ -31,6 +31,7 @@ draws no part of it.
 
 from __future__ import annotations
 
+from . import art_quarter_cards
 from typing import Callable
 
 from . import science_cards
@@ -286,6 +287,22 @@ LAYER_SOURCES = {
     "science_crystal_outcrops": ("near_background", science_cards.science_crystal_outcrops),
     "undertown_stone_vaults": ("near_background", undertown.stone_vaults),
     "undertown_stone_piers": ("near_background", undertown.stone_piers),
+    "art_stacks_paper_horizon": ("sky", art_quarter_cards.stacks_paper_horizon),
+    "art_stacks_shelf_cliffs": ("far_backplate", art_quarter_cards.stacks_shelf_cliffs),
+    "art_stacks_book_hills": ("far_backplate", art_quarter_cards.stacks_book_hills),
+    "art_stacks_binding_grove": ("near_background", art_quarter_cards.stacks_binding_grove),
+    "art_resonance_cloudsea": ("sky", art_quarter_cards.resonance_cloudsea),
+    "art_resonance_organ_city": ("far_backplate", art_quarter_cards.resonance_organ_city),
+    "art_resonance_staff_bridges": ("near_background", art_quarter_cards.resonance_staff_bridges),
+    "art_resonance_keyboard_terrace": ("near_background", art_quarter_cards.resonance_keyboard_terrace),
+    "art_stage_dusk": ("sky", art_quarter_cards.stage_dusk),
+    "art_stage_amphitheatre_tiers": ("far_backplate", art_quarter_cards.stage_amphitheatre_tiers),
+    "art_stage_scenery_flats": ("near_background", art_quarter_cards.stage_scenery_flats),
+    "art_stage_proscenium": ("near_background", art_quarter_cards.stage_proscenium),
+    "art_forge_blueprint_wall": ("sky", art_quarter_cards.forge_blueprint_wall),
+    "art_forge_kiln_banks": ("far_backplate", art_quarter_cards.forge_kiln_banks),
+    "art_forge_loom_halls": ("near_background", art_quarter_cards.forge_loom_halls),
+    "art_forge_making_benches": ("near_background", art_quarter_cards.forge_making_benches),
     "undertown_overhead_rail": (FOREGROUND, undertown.foreground_rail),
     "foundry_firebrick": ("sky", basement_foundry.firebrick),
     "foundry_service_bays": ("far_backplate", basement_foundry.service_bays),
