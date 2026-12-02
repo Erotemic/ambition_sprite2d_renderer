@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw
 
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
-from ...authoring.common_draw import mix_color
+from ...authoring.common_draw import mix_color, scale_alpha as fade
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...yaml_io import safe_dump
 from ...authoring.rig import clamp
@@ -39,10 +39,6 @@ def window(value: float, attack: float = 0.42) -> float:
     if t <= attack:
         return smooth(t / max(attack, 1e-6))
     return smooth((1.0 - t) / max(1.0 - attack, 1e-6))
-
-
-def fade(color: RGBA, alpha: float) -> RGBA:
-    return (color[0], color[1], color[2], max(0, min(255, round(color[3] * clamp(alpha)))))
 
 
 def mix(a: RGBA, b: RGBA, amount: float) -> RGBA:

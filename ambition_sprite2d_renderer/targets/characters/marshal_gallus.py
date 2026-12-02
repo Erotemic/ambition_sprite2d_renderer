@@ -57,7 +57,7 @@ from ...authoring.rig import (
     rotate_point as _rot,
     smoothstep as _ease,
 )
-from ...authoring.common_draw import OutlinedPen, lerp_color_clamped as _mix
+from ...authoring.common_draw import OutlinedPen, lerp_color_clamped as _mix, scale_alpha_down as _a
 from ...authoring.part_hierarchy import PartPlacement
 from ...authoring.rigdoc import downsampled_canvas
 from ...core.curves import catmull_rom_path
@@ -166,10 +166,6 @@ ORE: RGBA = (88, 84, 92, 255)
 
 #: Scale the head for this look.
 HEAD = 1.3
-
-
-def _a(c: RGBA, a: float) -> RGBA:
-    return (c[0], c[1], c[2], int(max(0.0, min(1.0, a)) * c[3]))
 
 
 @dataclass(frozen=True)

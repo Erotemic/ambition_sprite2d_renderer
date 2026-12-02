@@ -34,6 +34,7 @@ from PIL import Image, ImageFilter
 
 from ...authoring.sheet_build import build_sheet
 from ambition_sprite2d_renderer.core.draw import blur_transparent_sprite, blending_draw
+from ambition_sprite2d_renderer.authoring.common_draw import scale_alpha_down as _alpha
 
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -100,10 +101,6 @@ def _s(p: Point) -> Point:
 def _along(p: Point, deg: float, length: float) -> Point:
     a = math.radians(deg)
     return (p[0] + math.sin(a) * length, p[1] + math.cos(a) * length)
-
-
-def _alpha(c: RGBA, a: float) -> RGBA:
-    return (c[0], c[1], c[2], int(max(0.0, min(1.0, a)) * c[3]))
 
 
 def _bone_segment(d, a: Point, b: Point, width: float, colour: RGBA) -> None:

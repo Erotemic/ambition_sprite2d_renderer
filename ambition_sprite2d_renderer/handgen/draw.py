@@ -28,6 +28,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from ..core.draw import blending_draw, paint_blurred_overlay
 from .model import FINGER_NAMES, Camera, Digit, HandGeometry, HandPose, HandSpec, Point, face_depth, forearm, knuckle_edge, local, palm_face
+from ambition_sprite2d_renderer.authoring.common_draw import scale_alpha_down as _a
 
 RGBA = Tuple[int, int, int, int]
 
@@ -92,10 +93,6 @@ class HandDrawing:
         """The hand at frame size."""
         w, h = self.image.size
         return self.image.resize((w // self.ss, h // self.ss), Image.Resampling.LANCZOS)
-
-
-def _a(c: RGBA, a: float) -> RGBA:
-    return (c[0], c[1], c[2], int(max(0.0, min(1.0, a)) * c[3]))
 
 
 class _Painter:

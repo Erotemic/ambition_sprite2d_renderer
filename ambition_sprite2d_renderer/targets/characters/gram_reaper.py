@@ -51,6 +51,7 @@ from PIL import Image, ImageDraw
 from ...authoring.rig import add, rotate_point, lerp_point as _mix
 from ...authoring.sheet_build import build_sheet
 from ambition_sprite2d_renderer.core.draw import blending_draw, paint_blurred_overlay
+from ambition_sprite2d_renderer.authoring.common_draw import scale_alpha_down as _a
 
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -96,10 +97,6 @@ NODES: List[Point] = [(0, -104)] + _WING + [(-x, y) for x, y in _WING]
 EDGES: List[Tuple[int, int]] = (
     [(0, 1), (0, 7)] + [(a + 1, b + 1) for a, b in _WING_EDGES] + [(a + 7, b + 7) for a, b in _WING_EDGES]
 )
-
-
-def _a(c: RGBA, a: float) -> RGBA:
-    return (c[0], c[1], c[2], int(max(0.0, min(1.0, a)) * c[3]))
 
 
 def _s(p: Point) -> Tuple[float, float]:

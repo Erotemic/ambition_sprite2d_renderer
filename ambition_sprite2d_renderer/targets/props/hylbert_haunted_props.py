@@ -44,6 +44,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from ...authoring.sheet_build import build_sheet
 from ambition_sprite2d_renderer.core.draw import blending_draw
+from ambition_sprite2d_renderer.authoring.common_draw import scale_alpha_down as _a
 
 RGBA = Tuple[int, int, int, int]
 SUPER = 4
@@ -63,10 +64,6 @@ MARBLE_A: RGBA = (196, 188, 204, 255)
 MARBLE_B: RGBA = (62, 52, 76, 255)
 LEATHER: RGBA = (120, 60, 40, 255)
 WEB: RGBA = (220, 220, 230, 110)
-
-
-def _a(c: RGBA, a: float) -> RGBA:
-    return (c[0], c[1], c[2], int(max(0.0, min(1.0, a)) * c[3]))
 
 
 class _Canvas:

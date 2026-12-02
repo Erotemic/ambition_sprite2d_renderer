@@ -41,6 +41,7 @@ from ambition_sprite2d_renderer.core.draw import blending_draw
 from . import _solo_shape_rig as SR
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...core.measure import union_visible_bbox
+from ambition_sprite2d_renderer.authoring.common_draw import scale_alpha as _fade
 
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -373,10 +374,6 @@ def _font(
         except OSError:
             pass
     return ImageFont.load_default()
-
-
-def _fade(color: RGBA, alpha: float) -> RGBA:
-    return (color[0], color[1], color[2], int(round(color[3] * clamp(alpha))))
 
 
 @dataclass

@@ -30,6 +30,7 @@ from ambition_sprite2d_renderer.core.draw import blending_draw
 
 from ...authoring.rig import frame_phase as phase
 from ...authoring.sheet_build import build_sheet
+from ambition_sprite2d_renderer.authoring.common_draw import scale_alpha_down as alpha
 
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -66,10 +67,6 @@ def shade(colour: RGBA, k: float) -> RGBA:
         return (int(colour[0] * k), int(colour[1] * k), int(colour[2] * k), colour[3])
     t = min(1.0, k - 1.0)
     return tuple(int(c + (255 - c) * t) for c in colour[:3]) + (colour[3],)  # type: ignore[return-value]
-
-
-def alpha(colour: RGBA, a: float) -> RGBA:
-    return (colour[0], colour[1], colour[2], int(max(0.0, min(1.0, a)) * colour[3]))
 
 
 def turn(points: Iterable[Point], cx: float, cy: float, degrees: float) -> List[Point]:

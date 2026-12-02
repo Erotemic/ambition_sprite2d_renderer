@@ -166,6 +166,8 @@ contour. Set `oval_samples` for the art's ellipse resolution. The pen
 composites translucent strokes by default. Set `replace_alpha=True`
 when the stroke sets the alpha of a source layer. Use `scale_alpha`
 to scale ink opacity and `shade_rgb` to scale opaque RGB.
+Use `scale_alpha_down` for art that rounds alpha down. Both methods
+clamp the opacity factor to zero through one.
 
 Put art that multiple forms share in their family module. For profiles
 that share the western fittings, use `_western_mechanics.paint_part`

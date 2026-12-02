@@ -19,6 +19,7 @@ from ...authoring.sheet_build import build_sheet
 from ...core.draw import blur_transparent_sprite, blending_draw, resize_transparent_sprite
 from ...core.measure import body_metrics_for_box
 from ._lamp_art import draw_pleated_shade
+from ambition_sprite2d_renderer.authoring.common_draw import scale_alpha as _rgba
 
 TARGET_NAME = "barrow_king"
 FRAME_SIZE = (448, 432)
@@ -89,10 +90,6 @@ def _smooth(t):
 
 def _point(a, b, t):
     return (_lerp(a[0], b[0], t), _lerp(a[1], b[1], t))
-
-
-def _rgba(c, alpha):
-    return (*c[:3], round(c[3] * max(0, min(1, alpha))))
 
 
 def _curve(a, b, c, d, n=20):

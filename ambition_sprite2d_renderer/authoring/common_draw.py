@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from functools import partial
 import math
-from typing import Callable, Iterable, Sequence, Tuple
+from typing import Callable, Iterable, Literal, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
@@ -111,9 +112,13 @@ class Canvas:
         return downsample(self.image, self.size)
 
 
-def scale_alpha(color: Color, amount: float) -> Color:
+def scale_alpha(color: Color, amount: float, *, rounding: Literal["nearest", "down"] = "nearest") -> Color:
     """Multiply the alpha by a fraction from zero to one."""
-    return (*color[:3], round(color[3] * clamp(amount)))
+    opacity = color[3] * clamp(amount)
+    return (*color[:3], int(opacity) if rounding == "down" else round(opacity))
+
+
+scale_alpha_down = partial(scale_alpha, rounding="down")
 
 
 def shade_rgb(color: Color | str, factor: float) -> Color:

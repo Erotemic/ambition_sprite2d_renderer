@@ -47,21 +47,6 @@ in the sprite submodule with
    use `authoring.rig.clamp` and `smoothstep`. These groups remain, each
    checked against its canonical body:
 
-   - **Alpha scale.** `int(clamp(a) * c[3])` truncates; `common_draw.scale_alpha`
-     rounds to nearest. Add an explicit rounding mode (for example
-     `rounding="down"`) before you migrate the truncating copies:
-     `handgen/draw._a` and its copies in `spectral_perturbation`,
-     `shift_operator`, `gram_reaper`, `marshal_gallus`, `marshal_gallus_v1`,
-     `supreme_leader` (also imported by `command_uplink`), `dealers_hand`,
-     `quantum_die` and `hylbert_haunted_props`; `_art_cast_kit.alpha` (read
-     as an attribute by `glitch_bug` and `brush_knight`);
-     `decomposing_specter._alpha`; `eigenghost._with_alpha`. Nearest-rounding
-     copies: `_mary_o_v2_art._with_alpha`, `paul_diracula._fade`,
-     `barrow_king._rgba(c, alpha)`, `_character_vfx_common.fade` (imported by
-     three `*_vfx` props). Copies that clamp the result and not the fraction
-     (`oiler_vfx`, `projectile_outcomes`, `kagero_ofuda`, `richard_duckling`,
-     `george_booul._rgba`, `_sanic_support_prop_common.alpha`) differ for a
-     fraction above one: keep them unless their callers prove the range.
    - **Colour from a string.** Copies of `core.draw.rgba` in `busy_beaver`,
      `news_board`, `intro_lab_tileset`, `player_robot_fable`,
      `stochastic_parrot`, `_toon_palettes`, `robot_side`, `sandbag`,

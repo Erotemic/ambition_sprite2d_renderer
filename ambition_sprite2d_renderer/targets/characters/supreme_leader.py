@@ -47,7 +47,7 @@ from typing import List, Optional, Sequence, Tuple
 
 from PIL import Image
 
-from ...authoring.common_draw import OutlinedPen, lerp_color_clamped as _mix
+from ...authoring.common_draw import OutlinedPen, lerp_color_clamped as _mix, scale_alpha_down as _a
 from ...authoring.rig import add as _add, lerp_tuple as _lerp, rotate_point as _rot, smoothstep as _ease
 from ...authoring.sheet_build import build_sheet
 from ...core.curves import catmull_rom_path
@@ -117,10 +117,6 @@ STAFF = 196.0
 #: The head is drawn this much larger than its sketch, so it reads at the
 #: game's scale.
 HEAD = 1.3
-
-
-def _a(c: RGBA, a: float) -> RGBA:
-    return (c[0], c[1], c[2], int(max(0.0, min(1.0, a)) * c[3]))
 
 
 def _down(deg: float) -> Point:

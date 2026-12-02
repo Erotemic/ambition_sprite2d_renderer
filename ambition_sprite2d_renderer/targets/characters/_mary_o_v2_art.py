@@ -41,6 +41,7 @@ from ._mary_o_v2_model import (
     _lerp_rgba,
     _magic_stage_value,
 )
+from ambition_sprite2d_renderer.authoring.common_draw import scale_alpha as _with_alpha
 
 def _debug_part_image(painter, *, logical_size=(24, 32), scale=8):
     """Render one drawing entry point on a transparent debug canvas."""
@@ -1471,11 +1472,6 @@ def _draw_head_front(px, form: FormSpec, x: float, y: float, *, variant_name: st
                 outline=OUTLINE,
                 width=0.28,
             )
-
-
-def _with_alpha(color: Tuple[int, int, int, int], opacity: float) -> Tuple[int, int, int, int]:
-    opacity = max(0.0, min(1.0, opacity))
-    return (color[0], color[1], color[2], int(round(color[3] * opacity)))
 
 
 def _draw_v2_button(px, cx: float, cy: float, fill, *, opacity: float = 1.0) -> None:

@@ -47,6 +47,7 @@ from ...authoring.sheet_build import build_sheet
 from ambition_sprite2d_renderer.core.draw import blending_draw, paint_blurred_overlay
 
 from ... import handgen as HG
+from ambition_sprite2d_renderer.authoring.common_draw import scale_alpha_down as _a
 
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -75,10 +76,6 @@ GARTER: RGBA = (150, 60, 140, 255)
 #: The hand: the generator's default proportions, its spectral look.
 SPEC = HG.HandSpec()
 STYLE = HG.STYLES["spectral"]
-
-
-def _a(c: RGBA, a: float) -> RGBA:
-    return (c[0], c[1], c[2], int(max(0.0, min(1.0, a)) * c[3]))
 
 
 def _s(p: Point) -> Tuple[float, float]:

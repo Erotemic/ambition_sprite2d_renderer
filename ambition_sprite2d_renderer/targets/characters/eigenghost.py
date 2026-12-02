@@ -32,6 +32,7 @@ from PIL import Image, ImageChops, ImageDraw
 
 from ...authoring.sheet_build import build_sheet
 from ambition_sprite2d_renderer.core.draw import blending_draw, paint_blurred_overlay
+from ambition_sprite2d_renderer.authoring.common_draw import scale_alpha_down as _with_alpha
 
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -86,10 +87,6 @@ ACTOR_METADATA = {
 
 def _s(p: Point) -> Point:
     return (p[0] * SUPER, p[1] * SUPER)
-
-
-def _with_alpha(c: RGBA, a: float) -> RGBA:
-    return (c[0], c[1], c[2], int(max(0.0, min(1.0, a)) * c[3]))
 
 
 def _shroud_outline(cx: float, cy: float, lam1: float, lam2: float, hem: float, phase: float) -> List[Point]:
