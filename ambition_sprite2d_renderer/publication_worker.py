@@ -1,6 +1,7 @@
 """Produce and validate one complete target from an immutable source snapshot."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -11,7 +12,7 @@ import time
 
 from . import artifacts, performance
 from .publication_policy import policy, target_policy
-from .publication_store import TIERS, identity, write_json
+from .publication_store import TIERS, copy_digest, identity, relative, write_json
 
 
 def target_spec(target, root: Path, repo: Path) -> dict:
@@ -48,7 +49,23 @@ def worker_recipe(result, original, chain, name, spec):
             "tiers": spec["tiers"], "orchestration": orchestration}
     if "forms" in result:
         recipe["forms"] = result["forms"]
+    if "sheet" in result:
+        recipe["sheet"] = result["sheet"]
     return recipe
+
+
+def _input_record(root: Path) -> dict:
+    from . import read_record
+
+    return {"reads": [Path(path).relative_to(root).as_posix() for path in read_record.recorded() or ()],
+            "directories": read_record.directories(), "absent": read_record.absent()}
+
+
+def _merge_inputs(root: Path, record: dict) -> None:
+    from . import read_record
+
+    read_record.merge([str(root / path) for path in record["reads"]],
+                      record["directories"], record["absent"])
 
 
 def _worker(spec: dict) -> int:
@@ -56,10 +73,10 @@ def _worker(spec: dict) -> int:
     from . import read_record
     root, work = Path(spec["root"]), Path(spec["work"])
     read_record.start(root, [work, root / "tools/ambition_sprite2d_renderer/generated"])
-    files = _render_products(spec, work)
+    files, sheet = _render_products(spec, work)
     forms = {}
     if companion := spec.get("companion"):
-        other = _render_products(companion, work / "companion")
+        other, _ = _render_products(companion, work / "companion")
         if overlap := files.keys() & other.keys():
             raise ValueError(f"Both forms produce {sorted(overlap)}")
         names = spec["target"]["name"], companion["target"]["name"]
@@ -74,28 +91,85 @@ def _worker(spec: dict) -> int:
                     table = Path(files[logical][0])
                     members.update(f"{directory}/{page}" for page in artifacts.references(table))
             forms[name] = sorted(members)
-    reads = read_record.recorded() or []
-    result = {"files": files, "reads": [Path(p).relative_to(root).as_posix() for p in reads],
-              "directories": read_record.directories(), "absent": read_record.absent()}
+    result = {"files": files, **_input_record(root)}
     if forms:
         result["forms"] = forms
+    elif sheet:
+        result["sheet"] = sheet
     write_json(work / "result.json", result)
-    performance.event("worker.total", started, target=spec["target"]["name"], files=len(files), inputs=len(reads))
+    performance.event("worker.total", started, target=spec["target"]["name"], files=len(files), inputs=len(result["reads"]))
     return 0
 
 
-def _render_products(spec: dict, work: Path) -> dict:
+def _sheet_key(target) -> str | None:
+    if target.kind != "config" or getattr(target, "_lineup_row", False):
+        return None
+    try:
+        # Keep dictionary order. Actor metadata can emit fields in this order.
+        encoded = json.dumps(target._job.for_sheet().to_dict(), allow_nan=False)
+    except (ValueError, TypeError):
+        return None
+    return hashlib.sha256(encoded.encode()).hexdigest()
+
+
+def _restore_sheet(rendered: Path, reuse: dict) -> bool:
+    try:
+        for name, row in reuse["files"].items():
+            dest = rendered / relative(name)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if copy_digest(Path(row["source"]), dest) != (row["sha256"], row["bytes"]):
+                raise ValueError(f"Changed sheet member: {name}")
+    except (OSError, ValueError):
+        if rendered.exists():
+            shutil.rmtree(rendered)
+        return False
+    return True
+
+
+def _render_products(spec: dict, work: Path) -> tuple[dict, dict | None]:
     started = time.monotonic()
     from . import read_record
     target = read_record._one_target(spec["target"])
     performance.event("worker.load", started, target=target.name)
     rendered = work / "render"
     stage_started = time.monotonic()
-    target.render_sheet(rendered)
-    performance.event("worker.sheet", stage_started, target=target.name)
+    sheet = None
+    if key := _sheet_key(target):
+        root = Path(spec["root"])
+        loaded = _input_record(root)
+        # Record any reads of the raw config during sheet production.
+        read_record.start(root, [Path(spec["work"]), root / "tools/ambition_sprite2d_renderer/generated"])
+        reuse = spec.get("reuse_sheet")
+        reused = bool(reuse and reuse["sheet"]["job"] == key and _restore_sheet(rendered, reuse))
+        if reused:
+            evidence = reuse["sheet"]["evidence"]
+            _merge_inputs(root, evidence)
+        else:
+            target.render_sheet(rendered)
+            evidence = _input_record(root)
+        _merge_inputs(root, loaded)
+        config = target._config_path.relative_to(root).as_posix()
+        if not read_record.opened(config):
+            sheet = {"job": key, "config": config, "evidence": evidence}
+    else:
+        target.render_sheet(rendered)
+        reused = False
+    performance.event("worker.sheet", stage_started, target=target.name, reused=reused)
+    sheet_paths = {path for path in rendered.rglob("*") if path.is_file()} if sheet else set()
     if target.supports_portraits:
         stage_started = time.monotonic()
-        target.render_portraits(rendered)
+        if sheet:
+            portraits = work / "portraits"
+            target.render_portraits(portraits)
+            for path in portraits.rglob("*"):
+                if path.is_file():
+                    dest = rendered / path.relative_to(portraits)
+                    if dest.exists():
+                        raise ValueError(f"{target.name}: sheet and portraits both write {dest.name}")
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    path.rename(dest)
+        else:
+            target.render_portraits(rendered)
         performance.event("worker.portraits", stage_started, target=target.name)
     stage_started = time.monotonic()
     members = artifacts.collect(target, rendered)
@@ -117,6 +191,17 @@ def _render_products(spec: dict, work: Path) -> dict:
     for path in rendered.rglob("*"):
         if path.is_file() and path.resolve() not in runtime_sources:
             files[f"review/{path.relative_to(rendered).as_posix()}"] = [str(path), "review", "full"]
+    if sheet and not spec.get("static_prop") and output_root == "sprites":
+        table = rendered / f"{target.name}_spritesheet.ron"
+        if table.is_file() and artifacts.drawn_from_parts(table.read_text()):
+            sheet["members"] = {Path(row[0]).relative_to(rendered).as_posix(): name
+                                for name, row in files.items() if Path(row[0]) in sheet_paths}
+            if len(sheet["members"]) != len(sheet_paths):
+                sheet = None
+        else:
+            sheet = None
+    else:
+        sheet = None
     performance.event("worker.collect", stage_started, target=target.name, files=len(files))
     if output_root == "sprites" and any(tier != "full" for tier in spec["tiers"]):
         from .quality import (VARIANTS, SheetSource, build_sheet_variant,
@@ -148,11 +233,11 @@ def _render_products(spec: dict, work: Path) -> dict:
                 publish_source_quality_target(target, variant, dest)
             else:
                 for ron in sheets:
-                    sheet = SheetSource.load(ron)
+                    source_sheet = SheetSource.load(ron)
                     try:
-                        build_sheet_variant(sheet, dest / ron.relative_to(full), variant)
+                        build_sheet_variant(source_sheet, dest / ron.relative_to(full), variant)
                     finally:
-                        sheet.close()
+                        source_sheet.close()
             for ron in parts:
                 build_parts_variant(ron, dest / ron.relative_to(full), variant)
             for ron, png in portraits.items():
@@ -171,7 +256,7 @@ def _render_products(spec: dict, work: Path) -> dict:
                     logical = f"{TIERS[tier]}/{path.relative_to(dest).as_posix()}"
                     files[logical] = [str(path), "runtime", tier]
             performance.event("worker.quality", stage_started, target=target.name, tier=tier)
-    return files
+    return files, sheet
 
 
 def share_part_products(files: dict, names: tuple[str, str], stage: Path) -> None:

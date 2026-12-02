@@ -37,6 +37,21 @@ def test_a_read_of_another_targets_art_is_recorded(tmp_path: Path) -> None:
     assert lines == ["f data/characters/villain/villain.svg"]
 
 
+def test_sheet_phase_distinguishes_config_path_from_config_contents(tmp_path: Path) -> None:
+    (tmp_path / "job.yaml").write_text("target: toon\n")
+    lines = record_of(tmp_path, """
+job_path = root / "job.yaml"
+job_path.read_text()
+assert read_record.opened("job.yaml")
+read_record.start(root, [root / "out"])
+job_path.resolve()
+assert not read_record.opened("job.yaml")
+job_path.read_text()
+assert read_record.opened("job.yaml")
+""")
+    assert lines == ["f job.yaml"]
+
+
 def test_outputs_code_and_the_import_system_are_not_recorded(tmp_path: Path) -> None:
     (tmp_path / "out").mkdir()
     (tmp_path / "pkg").mkdir()
