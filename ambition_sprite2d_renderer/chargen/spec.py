@@ -53,7 +53,7 @@ HAIR_STYLE_VARIANTS = ("pompadour", "undercut", "slicked_back", "bangs", "twin_b
 HAIR_STYLES = ("bald", "balding", "buzz", "short", "side_part", "curly", "afro", "bob", "pixie", "long", "ponytail", "bun", "braid",
                "nihongami", "center_part") + HAIR_STYLE_VARIANTS
 # Explicit authored choices; the seeded facial-hair distribution is unchanged.
-FACIAL_HAIR_VARIANTS = ("chevron", "pencil", "handlebar", "horseshoe", "boxed_beard", "van_dyke", "braided_beard")
+FACIAL_HAIR_VARIANTS = ("chevron", "pencil", "handlebar", "horseshoe", "boxed_beard", "van_dyke", "braided_beard", "fan_beard")
 FACIAL_HAIR = ("none", "stubble", "mustache", "goatee", "full_beard", "chops") + FACIAL_HAIR_VARIANTS
 
 TOPS = ("tshirt", "shirt", "tunic", "blouse", "sweater")
@@ -239,8 +239,10 @@ class Hair:
     ornaments: int = 0
     ornament_color: str = ""
 
-    #: Extra length of a full or braided beard, from 0 (short) to 1 (long).
+    #: Extra length of a full, fan or braided beard, from 0 (short) to 1 (long).
     beard_length: float = 0.0
+    #: Width of the hanging fan or braided beard, relative to the fitted jaw.
+    beard_width: float = 1.0
 
 
 @dataclass
@@ -373,6 +375,8 @@ class Outfit:
     outer_flare: float = 0.0
     #: Workwear: structured canvas, a wider opening and sewn construction.
     outer_cut: str = "classic"
+    #: Optional decorative finish on ordinary aprons, vests and coats.
+    outer_finish: str = "plain"
     #: The top's fit (``TOP_FITS``) and how much looser than that it hangs
     #: (0 as fitted, 1 the loosest): body and sleeves more than the collar.
     top_fit: str = "auto"
@@ -502,6 +506,8 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("body", "neck_profile"): "anatomical",
     ("body", "trapezius"): 1.0,
     ("outfit", "outer_cut"): "classic",
+    ("outfit", "outer_finish"): "plain",
+    ("hair", "beard_width"): 1.0,
     ("face", "makeup"): "none",
     ("face", "expression_profile"): "",
     ("face", "relief"): 0.0,
@@ -581,6 +587,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "hair.volume": (0.0, 1.0),
     "hair.length": (0.0, 1.0),
     "hair.beard_length": (0.0, 1.0),
+    "hair.beard_width": (0.75, 1.35),
     "outfit.tunic_extension": (0.0, 0.6),
     "head.muzzle": (0.6, 1.4),
     "head.stop": (0.3, 1.6),
@@ -618,6 +625,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "body.bust_profile": ("classic", "natural"),
     "body.neck_profile": ("classic", "anatomical"),
     "outfit.outer_cut": ("classic", "workwear"),
+    "outfit.outer_finish": ("plain", "stitched", "embroidered"),
     "face.eye_shape": EYE_SHAPES,
     "face.brow": BROWS,
     "face.nose": NOSES,

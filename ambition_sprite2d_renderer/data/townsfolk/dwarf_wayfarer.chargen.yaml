@@ -31,10 +31,11 @@ face:
   mouth: smile
 hair:
   style: long
-  facial: full_beard
-  beard_length: 0.9
+  facial: fan_beard
+  beard_length: 0.82
   volume: 0.55
   length: 0.51
+  beard_width: 1.18
 palette:
   skin: '#d5a57d'
   hair: '#d3d1c6'
@@ -48,7 +49,7 @@ outfit:
   top_fit: regular
   outer: coat
   outer_length: knee
-  outer_color: '#394e69'
+  outer_color: '#374c69'
   outer_open: true
   bottom: trousers
   bottom_color: '#4a493c'
@@ -57,16 +58,17 @@ outfit:
   shoe_style: chunky
   shoe_color: '#554036'
   hat: none
-  hat_color: '#776650'
+  hat_color: '#505c68'
   accessories:
   - belt
   wardrobe: []
-  accent_color: '#c2a56c'
+  accent_color: '#c6a36d'
   outer_flare: 0.2
   tunic_extension: 0.08
+  outer_finish: embroidered
 game:
   character_id: dwarf_wayfarer
-  description: An elderly traveling dwarf with a narrow frame, long silver beard and
+  description: An elderly traveling dwarf with a broad silver fan beard and embroidered
     blue coat. A staff uses the separate held-item grip.
   rows: townsfolk
   extra_rows:

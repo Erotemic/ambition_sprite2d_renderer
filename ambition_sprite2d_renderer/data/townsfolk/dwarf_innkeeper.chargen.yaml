@@ -50,10 +50,10 @@ outfit:
   top_fit: regular
   outer: apron
   outer_length: knee
-  outer_color: '#466e62'
+  outer_color: '#42675a'
   outer_open: false
   bottom: long_skirt
-  bottom_color: '#7a4641'
+  bottom_color: '#773e3e'
   fit: baggy
   shoes: boots
   shoe_style: chunky
@@ -63,7 +63,8 @@ outfit:
   accessories:
   - belt
   wardrobe: []
-  accent_color: '#d6ab70'
+  accent_color: '#e0b57e'
+  outer_finish: embroidered
 game:
   character_id: dwarf_innkeeper
   description: An older, broad-bodied innkeeper in an apron and skirt. Distinct civilian

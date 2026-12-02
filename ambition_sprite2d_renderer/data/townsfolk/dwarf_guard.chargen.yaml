@@ -44,32 +44,32 @@ outfit:
   top: tunic
   sleeves: long
   neckline: crew
-  top_color: '#7f929e'
+  top_color: '#576f79'
   tucked: true
   top_fit: regular
   outer: vest
   outer_length: hip
-  outer_color: '#89969c'
+  outer_color: '#86959a'
   outer_open: false
   bottom: trousers
-  bottom_color: '#4c514b'
+  bottom_color: '#4a5552'
   fit: baggy
   shoes: boots
   shoe_style: chunky
   shoe_color: '#554036'
   hat: sallet
-  hat_color: '#87989e'
+  hat_color: '#85939a'
   accessories:
   - belt
   wardrobe: []
-  accent_color: '#bda16a'
+  accent_color: '#c2a16a'
   gloves: full
   glove_color: '#4b3932'
   tunic_extension: 0.13
 game:
   character_id: dwarf_guard
-  description: A sturdy armored guard with a fitted helm and short braided hair. Equipment
-    is not painted into the character.
+  description: A sturdy armored guard with an engraved cuirass, fitted helm and short
+    braided hair. Weapons and shields are equipped separately.
   rows: townsfolk
   extra_rows:
   - item_hold
@@ -88,4 +88,4 @@ game:
   - dwarf
   frame_bottom_padding: 32
   gear:
-  - forged_cuirass
+  - engraved_cuirass

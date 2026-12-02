@@ -16,7 +16,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 from ..core.curves import bezier
 from .body import Figure
 from .limbs import LimbOutline, LimbProfile
-from .geometry import Loft, Point, Vec3, View, add3, capsule, capsule_band, column_bands, cross3, ellipse3, lerp2, loft_region, norm3, ring_runs, scale3, smoothstep, sub3, tube, wrap180
+from .geometry import Loft, Point, Vec3, View, add3, capsule, capsule_band, column_bands, cross3, ellipse3, lerp, lerp2, loft_region, norm3, ring_runs, scale3, smoothstep, sub3, tube, wrap180
 from .svgout import FINE, INK, OUTLINE, Canvas, El, SvgFragment, Paint, luminance, mix, shade, style
 
 Margin = Callable[[float, float], float]
@@ -488,6 +488,17 @@ def surface_line(ctx: Ctx, loft: Loft, pts: Sequence[Tuple[float, float]], out: 
     if cur:
         runs.append(cur)
     return [r for r in runs if len(r) >= 2]
+
+
+def surface_polyline(ctx, pt, shell, points, color, width=FINE):
+    """Project evenly sampled trim along a curved surface."""
+    samples = []
+    for (a, y), (b, z) in zip(points, points[1:]):
+        n = max(1, math.ceil(max(abs(b-a)/3., abs(z-y)/(.035*ctx.fig.T))))
+        samples.extend((lerp(a,b,i/n), lerp(y,z,i/n)) for i in range(n))
+    samples.append(points[-1])
+    for run in surface_line(ctx, shell, samples, out=.12*ctx.fig.k, thresh=.10):
+        pt.line(run, color, width, smooth=False)
 
 
 def insignia(ctx: Ctx, pt: Paint, c: Vec3, n: Vec3, r: float, thresh: float = 0.15) -> None:

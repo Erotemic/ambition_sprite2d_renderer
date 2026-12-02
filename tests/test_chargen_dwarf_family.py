@@ -77,3 +77,38 @@ def test_dwarf_resident_uses_shared_motion_and_registered_target(target, tmp_pat
         for channel in clip['channels'].values():
             values = [key[1] for key in channel['keys']] if 'keys' in channel else [channel['const']]
             assert all(math.isfinite(v) for v in values)
+
+
+def test_fan_and_braided_beard_width_changes_hanging_mass_only():
+    s = generate_dwarf(17, 'broad_male', overrides={'hair': {'facial': 'fan_beard', 'beard_length': .8, 'beard_width': .8}})
+    wide = replace(s, hair=replace(s.hair, beard_width=1.3))
+    a, b = build(s), build(wide)
+    assert a.head.keys == b.head.keys and a.joints == b.joints
+    short, broad = beard_form(a, 'fan_beard'), beard_form(b, 'fan_beard')
+    assert short.loft.bottom == broad.loft.bottom
+    y = a.fy(1.4)
+    assert broad.loft.section(y).rx > short.loft.section(y).rx
+    assert broad.coverage(0., b.fy(b.face['mouth_f'])) < 0.
+    assert beard_braids(b, beard_form(b, 'braided_beard'))[0].loft.section(b.fy(1.4)).rx > beard_braids(a, beard_form(a, 'braided_beard'))[0].loft.section(a.fy(1.4)).rx
+    assert not validate(wide)
+    assert CharacterSpec.from_json(wide.to_json()) == wide
+
+
+def test_fantasy_gear_is_attached_to_the_existing_tracks():
+    from ambition_sprite2d_renderer.chargen.drawkit import make_ctx
+    from ambition_sprite2d_renderer.chargen.draw import zmap_for
+    from ambition_sprite2d_renderer.chargen.svgout import Canvas
+    from ambition_sprite2d_renderer.targets.characters._fantasy_gear import engraved_cuirass, miner_lamp
+
+    guard, _ = load(SPECS/'dwarf_guard.chargen.yaml')
+    miner, _ = load(SPECS/'dwarf_miner.chargen.yaml')
+    g, m = build(guard), build(miner)
+    for view in VIEWS:
+        p = engraved_cuirass(make_ctx(g,view,Canvas(2.5,(160,580))), zmap_for(view,True))
+        assert {x.bone for x in p} == {'torso','near_arm_u','far_arm_u'}
+        assert all(x.els for x in p)
+        lamp = miner_lamp(make_ctx(m,view,Canvas(2.5,(160,580))), {})
+        if view.c >= -1e-8:
+            assert len(lamp)==1 and lamp[0].bone=='head' and lamp[0].els
+        else:
+            assert not lamp

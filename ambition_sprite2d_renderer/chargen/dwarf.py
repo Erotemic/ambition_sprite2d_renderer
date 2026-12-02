@@ -37,7 +37,7 @@ def generate_dwarf(seed: int = 0, base: str | None = None, *,
     top, bottom, outer = rng.choice(_WORK_COLORS)
     # Beard wearing is an appearance choice independent of body base. These
     # odds only control this sampler's defaults, not permitted styles.
-    facial = rng.choice(('none', 'boxed_beard', 'full_beard', 'braided_beard', 'mustache', 'full_beard'))
+    facial = rng.choice(('none', 'boxed_beard', 'full_beard', 'braided_beard', 'mustache', 'fan_beard'))
     if base.endswith('_female') and rng.random() < .65:
         facial = 'none'
     defaults: dict[str, Any] = {
@@ -47,7 +47,8 @@ def generate_dwarf(seed: int = 0, base: str | None = None, *,
         'face': {'jaw': rng.choice(('square', 'wide', 'round', 'long')),
                  'nose': rng.choice(('broad', 'hooked', 'straight', 'button')),
                  'nose_size': round(rng.uniform(1.05, 1.25), 3), 'cheekbones': -.35},
-        'hair': {'facial': facial, 'beard_length': round(rng.uniform(.25, 1.), 3)},
+        'hair': {'facial': facial, 'beard_length': round(rng.uniform(.25, 1.), 3),
+                 'beard_width': round(rng.uniform(.90, 1.30), 3)},
         'outfit': {'top': rng.choice(('shirt', 'tunic', 'blouse')), 'sleeves': rng.choice(('rolled', 'long')),
                    'top_color': top, 'top_fit': 'regular', 'tucked': True,
                    'neckline': rng.choice(('v', 'crew', 'collar')),
@@ -57,7 +58,8 @@ def generate_dwarf(seed: int = 0, base: str | None = None, *,
                    'shoes': 'boots', 'shoe_style': 'chunky', 'shoe_color': '#584236',
                    'hat': rng.choice(('none', 'none', 'flat_cap', 'kettle_helm')),
                    'hat_color': outer, 'accessories': ['belt'], 'wardrobe': [],
-                   'accent_color': '#ba9a62'},
+                   'accent_color': '#ba9a62',
+                   'outer_finish': rng.choice(('plain', 'stitched', 'embroidered'))},
     }
     for key, value in (overrides or {}).items():
         if key in defaults and isinstance(defaults[key], dict) and isinstance(value, Mapping):

@@ -32,9 +32,10 @@ face:
 hair:
   style: balding
   facial: braided_beard
-  beard_length: 0.86
+  beard_length: 0.78
   volume: 0.72
   length: 0.48
+  beard_width: 1.26
 palette:
   skin: '#c18d65'
   hair: '#754326'
@@ -43,12 +44,12 @@ outfit:
   top: shirt
   sleeves: rolled
   neckline: v
-  top_color: '#d4bd96'
+  top_color: '#c6ae85'
   tucked: true
   top_fit: regular
   outer: apron
   outer_length: knee
-  outer_color: '#624435'
+  outer_color: '#644231'
   outer_open: false
   bottom: trousers
   bottom_color: '#354750'
@@ -61,9 +62,10 @@ outfit:
   accessories:
   - belt
   wardrobe: []
-  accent_color: '#b89045'
+  accent_color: '#c29755'
   gloves: fingerless
   glove_color: '#5c4030'
+  outer_finish: stitched
 game:
   character_id: dwarf_smith
   description: A broad-shouldered smith in a leather apron, with a long tied double
