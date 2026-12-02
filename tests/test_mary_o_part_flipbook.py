@@ -34,7 +34,7 @@ from PIL import Image
 from ambition_sprite2d_renderer.authoring import part_flipbook, rigdoc
 from ambition_sprite2d_renderer.authoring.part_flipbook import largest_wrong_blob, parity
 from ambition_sprite2d_renderer.targets.characters._mary_o_v2_model import FIRE_FORM, SHORT_FORM, TALL_FORM
-from ambition_sprite2d_renderer.targets.characters.mary_o_v2 import _render_form_with_products
+from ambition_sprite2d_renderer.targets.characters.mary_o_v2 import PUBLISH_PADDING_Y, _render_form_with_products
 
 FORMS = (SHORT_FORM, TALL_FORM, FIRE_FORM)
 
@@ -212,7 +212,7 @@ def _tween_errors(flipbook, form, docs, row, index, t, draws):
     poses = poc._poses_for(form)[row]
     a, b = poses[index % len(poses)], poses[(index + 1) % len(poses)]
     with part_flipbook.recorded_paint() as record:
-        truth = poc._rig_pose(docs, form, _lerp_pose(a, b, t))
+        truth = poc._rig_pose(docs, form, _lerp_pose(a, b, t), padding_y=PUBLISH_PADDING_Y)
     placed = {op.name: op for op in record.ops_for(truth)}
     errors = {}
     for d in draws:

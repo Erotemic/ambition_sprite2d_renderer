@@ -37,7 +37,7 @@ def test_each_mary_o_v2_form_publishes_distinct_walk_frames(published) -> None:
         view = published[target]
         walk = next(row for row in view.sheet["rows"] if row["animation"] == "walk")
         frames = [view.frame_at("walk", index) for index in range(walk["frame_count"])]
-        assert all(frame.size == mary_o_v2.FRAME_SIZE and frame.getbbox() for frame in frames), target
+        assert all(frame.size == mary_o_v2.PUBLISHED_FRAME_SIZE and frame.getbbox() for frame in frames), target
         assert len({frame.tobytes() for frame in frames}) > 1, target
 
 def test_mary_o_v2_publishes_at_exactly_two_x_resolution(tmp_path: Path) -> None:
@@ -49,8 +49,8 @@ def test_mary_o_v2_publishes_at_exactly_two_x_resolution(tmp_path: Path) -> None
 
     canonical = Image.open(tmp_path / "mary_o_v2_canonical.png")
     transparent = Image.open(tmp_path / "mary_o_v2_canonical_transparent.png")
-    assert canonical.size == mary_o_v2.FRAME_SIZE
-    assert transparent.size == mary_o_v2.FRAME_SIZE
+    assert canonical.size == mary_o_v2.PUBLISHED_FRAME_SIZE
+    assert transparent.size == mary_o_v2.PUBLISHED_FRAME_SIZE
     assert all(path.exists() for path in outputs)
 
     metadata = mary_o_v2._actor_metadata(mary_o_v2.SHORT_FORM)
@@ -58,6 +58,25 @@ def test_mary_o_v2_publishes_at_exactly_two_x_resolution(tmp_path: Path) -> None
     assert sockets["head"]["point"] == {"x": 78.0, "y": 40.0}
     assert sockets["hand_r"]["point"] == {"x": 116.0, "y": 108.0}
     assert sockets["foot_r"]["point"] == {"x": 98.0, "y": 176.0}
+
+
+@pytest.mark.parametrize("form, row, top", [
+    (mary_o_v2.SHORT_FORM, "skid", False),
+    (mary_o_v2.TALL_FORM, "shrink", False),
+    (mary_o_v2.FIRE_FORM, "death", True),
+])
+def test_mary_o_publishes_overflow_with_the_same_body_anchor(published, form, row, top) -> None:
+    view = published[form.target_name]
+    frame = view.frame_at(row, 0)
+    offset = mary_o_v2.PUBLISH_Y_OFFSET
+    old_height = mary_o_v2.FRAME_SIZE[1]
+    edge = (0, 0, frame.width, offset) if top else (0, offset + old_height, frame.width, frame.height)
+    assert frame.crop(edge).getbbox() is not None
+    assert frame.getbbox()[1] > 0 and frame.getbbox()[3] < frame.height
+    body = mary_o_v2.form_collision_box(form)
+    metrics = view.sheet["body_metrics"]
+    assert metrics["body_pixel_bbox"] == {**body, "y": body["y"] + offset}
+    assert metrics["feet_pixel"]["y"] - frame.height / 2 == body["y"] + body["h"] - old_height / 2
 
 
 def _alpha_bbox_size(image: Image.Image) -> tuple[int, int]:
