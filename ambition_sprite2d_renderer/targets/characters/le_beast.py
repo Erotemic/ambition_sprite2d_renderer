@@ -18,11 +18,13 @@ from __future__ import annotations
 import argparse
 import math
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
-from typing import List, Sequence, Tuple
+from typing import List, Tuple
 
 from PIL import Image, ImageDraw
 
+from ...authoring.common_draw import draw_scaled_line, draw_scaled_polygon
 from ...authoring.portrait import PortraitClip, write_portrait_sheet
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -240,24 +242,13 @@ def _fade(color: RGBA, alpha: float) -> RGBA:
     return color[:3] + (max(0, min(255, int(color[3] * alpha))),)
 
 
-def _p(point: Point) -> Tuple[int, int]:
-    return (round(point[0] * SUPER), round(point[1] * SUPER))
-
-
-def _line(draw: ImageDraw.ImageDraw, points: Sequence[Point], fill: RGBA, width: float = 1.0) -> None:
-    draw.line([_p(p) for p in points], fill=fill, width=max(1, round(width * SUPER)), joint="curve")
+_line = partial(draw_scaled_line, scale=SUPER)
+_poly = partial(draw_scaled_polygon, scale=SUPER)
 
 
 def _ellipse(draw: ImageDraw.ImageDraw, box: Tuple[float, float, float, float], fill: RGBA, outline: RGBA | None = None, width: float = 1.0) -> None:
     b = tuple(round(v * SUPER) for v in box)
     draw.ellipse(b, fill=fill, outline=outline, width=max(1, round(width * SUPER)) if outline else 1)
-
-
-def _poly(draw: ImageDraw.ImageDraw, points: Sequence[Point], fill: RGBA, outline: RGBA | None = None, width: float = 1.0) -> None:
-    pts = [_p(p) for p in points]
-    draw.polygon(pts, fill=fill)
-    if outline:
-        draw.line(pts + [pts[0]], fill=outline, width=max(1, round(width * SUPER)), joint="curve")
 
 
 def _arc(draw: ImageDraw.ImageDraw, box: Tuple[float, float, float, float], start: float, end: float, fill: RGBA, width: float = 1.0) -> None:

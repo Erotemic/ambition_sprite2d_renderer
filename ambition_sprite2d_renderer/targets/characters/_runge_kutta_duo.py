@@ -10,11 +10,13 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
+from ...authoring.common_draw import draw_scaled_line, draw_scaled_polygon
 from ...authoring.rig import lerp as _lerp, clamp, lerp_point, smoothstep
 from ...authoring.rig import direction_degrees
 from ...authoring import rigdoc
@@ -159,10 +161,6 @@ def _s(value: float) -> int:
     return max(1, int(round(value * SUPER)))
 
 
-def _pt(point: Point) -> Tuple[int, int]:
-    return (int(round(point[0] * SUPER)), int(round(point[1] * SUPER)))
-
-
 def _bbox(center: Point, rx: float, ry: float) -> Tuple[int, int, int, int]:
     return (
         int(round((center[0] - rx) * SUPER)),
@@ -209,14 +207,10 @@ def _segment_quad(a: Point, b: Point, radius_a: float, radius_b: float) -> list[
 
 
 def _poly(draw: ImageDraw.ImageDraw, points: Sequence[Point], fill: RGBA | None, outline: RGBA | None = OUTLINE, width: float = 1.0) -> None:
-    scaled = [_pt(point) for point in points]
-    draw.polygon(scaled, fill=fill)
-    if outline is not None and width > 0:
-        draw.line(scaled + [scaled[0]], fill=outline, width=max(1, _s(width)), joint="curve")
+    draw_scaled_polygon(draw, points, fill, outline if width > 0 else None, width, scale=SUPER)
 
 
-def _line(draw: ImageDraw.ImageDraw, points: Sequence[Point], fill: RGBA, width: float) -> None:
-    draw.line([_pt(point) for point in points], fill=fill, width=max(1, _s(width)), joint="curve")
+_line = partial(draw_scaled_line, scale=SUPER)
 
 
 def _disc(draw: ImageDraw.ImageDraw, center: Point, radius: float, fill: RGBA, outline: RGBA | None = OUTLINE, width: float = 1.0) -> None:

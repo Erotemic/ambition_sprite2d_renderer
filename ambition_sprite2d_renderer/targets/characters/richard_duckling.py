@@ -20,11 +20,13 @@ from __future__ import annotations
 import argparse
 import math
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
+from ...authoring.common_draw import draw_scaled_line, draw_scaled_polygon
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.portrait import PortraitClip, write_portrait_sheet
 from ...authoring import rigdoc, shape_rig
@@ -298,8 +300,8 @@ def _p(point: Point) -> Tuple[int, int]:
     return int(round(point[0] * SUPER)), int(round(point[1] * SUPER))
 
 
-def _line(draw: ImageDraw.ImageDraw, points: Sequence[Point], fill: RGBA, width: float = 1.0) -> None:
-    draw.line([_p(q) for q in points], fill=fill, width=max(1, int(round(width * SUPER))), joint="curve")
+_line = partial(draw_scaled_line, scale=SUPER)
+_poly = partial(draw_scaled_polygon, scale=SUPER)
 
 
 def _ellipse(
@@ -318,19 +320,6 @@ def _ellipse(
         outline=outline,
         width=max(1, int(round(width * SUPER))) if outline else 1,
     )
-
-
-def _poly(
-    draw: ImageDraw.ImageDraw,
-    points: Sequence[Point],
-    fill: RGBA,
-    outline: RGBA | None = None,
-    width: float = 1.0,
-) -> None:
-    pts = [_p(q) for q in points]
-    draw.polygon(pts, fill=fill)
-    if outline:
-        draw.line(pts + [pts[0]], fill=outline, width=max(1, int(round(width * SUPER))), joint="curve")
 
 
 def _arc(
