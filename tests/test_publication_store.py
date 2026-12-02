@@ -2,13 +2,35 @@
 concurrent publications instead of refusing them."""
 from pathlib import Path
 import pytest
-from ambition_sprite2d_renderer.publication_store import Store
+from ambition_sprite2d_renderer.publication_store import Store, write_json
 
 
 def bundle(store, tmp_path, name, contents=b"pixels", parents=None):
     source = tmp_path / (name + ".png")
     source.write_bytes(contents)
     return store.accept(name, {f"sprites/{name}.png": (source, "runtime", "full")}, {"source": "fixture"}, parents=parents)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "", "/one.png", "//one.png", "sprites//one.png", "sprites/./one.png",
+        "sprites/../one.png", "sprites\\one.png", "sprites/one.png/",
+    ],
+)
+def test_selection_rejects_noncanonical_paths(tmp_path, path):
+    store = Store(tmp_path / "store")
+    selected = store.publish({"one": bundle(store, tmp_path, "one")}, None)
+    record = selected["files"]["sprites/one.png"]
+    manifest = store.root / "published.json"
+
+    write_json(manifest, {**selected, "files": {path: record}})
+    with pytest.raises(ValueError, match="Invalid artifact path"):
+        store.selected(verify_identity=False)
+
+    write_json(manifest, {**selected, "files": {"sprites/one.png": {**record, "path": path}}})
+    with pytest.raises(ValueError, match="Invalid artifact path"):
+        store.selected(verify_identity=False)
 
 
 def test_a_failed_accept_keeps_the_selected_generation(tmp_path):
