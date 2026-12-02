@@ -41,6 +41,7 @@ from PIL import Image
 
 from . import art_cards
 from . import arenas, art_dimension, authority, automaton, boss_stage, business, neural, unfinished, art_quarters, eureka, evil, foregrounds, frontier, frontier_slice, hobford, history_americas_pacific, history_atlantic, history_bengal, history_brazil, history_central_africa, history_east_asia_coast, history_eras, history_japan, history_oceania, history_origins, history_south_america, history_southeast_asia, interiors, math_town, military_tower, ninja_village, noodly, orbital, outdoors, pirate_port, room_look_sky
+from . import magical_cards
 from . import history_budj_bim
 from . import barrow_vault, elemental_mine, forest_grove, history_micronesia, mountain_pass, void_regions
 from . import cove_coast, water_reef
@@ -343,6 +344,18 @@ LAYER_SOURCES = {
     "cove_shore_grass": (FOREGROUND, cove_coast.foreground),
     "water_lit_depths": ("sky", water_reef.lit_water),
     "water_drowned_reef": ("far_backplate", water_reef.distant_reef),
+    "starlight_open_sky": ("sky", magical_cards.starlight_open_sky),
+    "starlight_rolling_hills": ("far_backplate", magical_cards.starlight_rolling_hills),
+    "starlight_rooftop_quarters": ("far_backplate", magical_cards.starlight_rooftop_quarters),
+    "starlight_star_orchard": ("near_background", magical_cards.starlight_star_orchard),
+    "starlight_moon_arcades": ("near_background", magical_cards.starlight_moon_arcades),
+    "stardune_morning_sky": ("sky", magical_cards.stardune_morning_sky),
+    "stardune_rolling_sands": ("far_backplate", magical_cards.stardune_rolling_sands),
+    "stardune_oasis_groves": ("near_background", magical_cards.stardune_oasis_groves),
+    "stardune_lantern_road": ("near_background", magical_cards.stardune_lantern_road),
+    "starless_quiet_wall": ("sky", magical_cards.starless_quiet_wall),
+    "starless_cavern_ribs": ("far_backplate", magical_cards.starless_cavern_ribs),
+    "starless_star_nests": ("near_background", magical_cards.starless_star_nests),
     "water_sandy_bed": ("far_backplate", water_reef.sandy_bed),
     "water_coral_garden": ("near_background", water_reef.coral_garden),
     "art_wash_sky": ("sky", art_cards.art_wash_sky),
