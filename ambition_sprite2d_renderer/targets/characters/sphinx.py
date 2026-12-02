@@ -18,7 +18,7 @@ from ...authoring.sheet_build import build_sheet
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...core.curves import catmull_rom_path
 from ...core.measure import body_metrics_for_box
-from ._leonine_art import leg, torso, INK, FUR, GOLD, PALE, SHADOW
+from ._leonine_art import leg, leg_track, torso, INK, FUR, GOLD, PALE, SHADOW, LEG_TRACK_PARENTS
 from ._imp_parts import bone
 
 TARGET_NAME = 'sphinx'
@@ -370,16 +370,16 @@ def get_pose(row,t):
 def leg_joints(row,q,view,root,opposite=False):
     def B(p):return add(root,rot(p,q.pitch))
     if view=='side':
-        specs=[('far_hind',(-57,-18),(-57,-13),False,False),('far_fore',(68,-18),(79,-13),False,True),
-               ('near_hind',(-75,-4),(-75,0),True,False),('near_fore',(49,-4),(56,0),True,True)]
+        specs=[((-57,-18),(-57,-13),False,False),((68,-18),(79,-13),False,True),
+               ((-75,-4),(-75,0),True,False),((49,-4),(56,0),True,True)]
     elif view=='quarter':
-        specs=[('far_hind',(-63,-19),(-72,-15),False,False),('far_fore',(61,-18),(76,-13),False,True),
-               ('near_hind',(-51,-3),(-47,-4),True,False),('near_fore',(23,-5),(27,0),True,True)]
+        specs=[((-63,-19),(-72,-15),False,False),((61,-18),(76,-13),False,True),
+               ((-51,-3),(-47,-4),True,False),((23,-5),(27,0),True,True)]
     else:
-        specs=[('near_hind',(-40,-14),(-49,-15),True,False),('far_hind',(40,-14),(49,-15),False,False),
-               ('near_fore',(-28,-4),(-29,0),True,True),('far_fore',(28,-4),(29,0),False,True)]
+        specs=[((-40,-14),(-49,-15),True,False),((40,-14),(49,-15),False,False),
+               ((-28,-4),(-29,0),True,True),((28,-4),(29,0),False,True)]
     ret=[]
-    for name,hip,(x,depth),near,fore in specs:
+    for hip,(x,depth),near,fore in specs:
         y=GROUND-10+depth; pa=0.
         if row in ('walk','run'):
             speed=1 if row=='walk' else 1.40
@@ -388,7 +388,8 @@ def leg_joints(row,q,view,root,opposite=False):
             y-=lift
         if not fore:x+=q.seated*29
         if q.dead:x+=(22 if fore else -9)*q.dead
-        if name==('far_fore' if opposite else 'near_fore'):
+        name = leg_track(near, fore, opposite=opposite)
+        if name == 'near_fore':
             x+=q.reach*50;y-=q.reach*34;pa=-20*q.reach
         hip=B(hip)
         foot=(CX+x,y)
@@ -401,8 +402,6 @@ def leg_joints(row,q,view,root,opposite=False):
         lengths=FRONT_LEG_LENGTHS[fore] if view=='front' else QUARTER_LEG_LENGTHS if view=='quarter' else LEG_LENGTHS
         knee,ankle=two_bone_ik_points(hip,wrist,*lengths,bend=bend,extension_margin=.12)
         foot=add(ankle,rot((toe_offset,13),pa))
-        if opposite:
-            name=('far' if near else 'near')+name[name.index('_'):]
         ret.append((name,hip,knee,ankle,foot,near,fore,pa))
     return ret
 
@@ -462,11 +461,7 @@ def scene(row,i,n,view='side',*,opposite=False):
     return c
 
 
-TRACK_PARENTS={}
-for side in ('near','far'):
-    for end in ('fore','hind'):
-        p=f'{side}_{end}'
-        TRACK_PARENTS.update({p+'_upper':'torso',p+'_lower':p+'_upper',p+'_wrist':p+'_lower',p+'_paw':p+'_wrist'})
+TRACK_PARENTS = dict(LEG_TRACK_PARENTS)
 for i in range(5):TRACK_PARENTS[f'tail_{i}']='torso' if i==0 else f'tail_{i-1}'
 
 

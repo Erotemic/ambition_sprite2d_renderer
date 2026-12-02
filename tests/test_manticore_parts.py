@@ -39,6 +39,36 @@ def test_yaw_views():
     assert f[3].tobytes()==m._view_frame('quarter').tobytes()
 
 
+def test_turnaround_keeps_physical_tracks():
+    x0, _, x1, y1 = m.BODY_BOX
+    book = build_rig_flipbook(
+        m.TARGET_NAME, [('turnaround', 5, 90)], m._render_frame, None,
+        ((x0 + x1 - 1) / 2, y1 - 1), m.FRAME_SIZE, paint=False,
+        track_parents=m.TRACK_PARENTS,
+    )
+    _, frames = book.clips['turnaround']
+    tracks = [{draw.track: draw.at for draw in frame} for frame in frames]
+    for joints in tracks:
+        for side in ('near', 'far'):
+            for limb in ('fore', 'hind'):
+                prefix = f'{side}_{limb}'
+                parent = 'torso'
+                for joint in ('upper', 'lower', 'wrist', 'paw'):
+                    track = f'{prefix}_{joint}'
+                    assert track in joints
+                    assert book.track_parents[track] == parent
+                    parent = track
+    front = tracks[2]
+    for limb in ('fore', 'hind'):
+        assert front[f'near_{limb}_paw'][0] < front[f'far_{limb}_paw'][0]
+    for left, right in ((tracks[0], tracks[4]), (tracks[1], tracks[3])):
+        mirror_sum = left['torso'][0] + right['torso'][0]
+        for joint in ('fore_paw', 'hind_paw', 'wing'):
+            for left_side, right_side in (('near', 'far'), ('far', 'near')):
+                x, y = right[f'{right_side}_{joint}']
+                assert left[f'{left_side}_{joint}'] == pytest.approx((mirror_sum - x, y))
+
+
 def test_reusable_tail_and_depth():
     rows=[r for r in m.ROWS if r[0] in ('aim','shoot','turnaround')]
     x0,_,x1,y1=m.BODY_BOX

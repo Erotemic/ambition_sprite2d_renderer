@@ -1,4 +1,4 @@
-"""Coat, torso, and limb paint for the lion-bodied chimeras."""
+"""Leg tracks, coat, and body paint for the lion-bodied chimeras."""
 
 import math
 
@@ -12,6 +12,23 @@ FUR = '#b87a40'
 GOLD = '#dfa45d'
 PALE = '#ebc693'
 SHADOW = '#8b5436'
+
+
+def leg_track(near, fore, *, opposite=False):
+    """Get the leg name for the same side of the body in each view."""
+    side = 'near' if near != opposite else 'far'
+    return f"{side}_{'fore' if fore else 'hind'}"
+
+
+LEG_TRACK_PARENTS = {}
+for near in (False, True):
+    for fore in (False, True):
+        prefix = leg_track(near, fore)
+        parent = 'torso'
+        for joint in ('upper', 'lower', 'wrist', 'paw'):
+            track = f'{prefix}_{joint}'
+            LEG_TRACK_PARENTS[track] = parent
+            parent = track
 
 
 def shape(c, start, *segments, fill, edge=INK, w=2.):
