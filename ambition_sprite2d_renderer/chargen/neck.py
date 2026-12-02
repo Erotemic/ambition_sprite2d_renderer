@@ -6,6 +6,7 @@ sprite, screen-space shoulder hump or new animation joint is required.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Sequence
 
 from .geometry import Bump, Loft, LoftSpan, RingKey, lerp
@@ -31,7 +32,12 @@ def neck_and_girdle(fig: Figure, top: RingKey, old_base: RingKey,
     # still use the same attachment. The visible throat is inset and the
     # base flares rearward, rather than the whole neck leaning forward.
     join_y = torso_keys[0].y
-    chest = torso_keys[4]
+    # Give the sternum a shallow convex rib-cage profile rather than
+    # a narrow shoulder followed by a sudden front-facing chest panel.
+    # The existing anterior bust field remains independent of this loft.
+    chest_gain = (.42 if fig.female else 1.35)*k
+    chest = replace(torso_keys[4], rzf=torso_keys[4].rzf+chest_gain)
+    ribs = replace(torso_keys[5], rzf=torso_keys[5].rzf+.42*chest_gain)
     yf = fig.chin + .18 * (join_y - fig.chin)
     top_front, top_back = top.cz + top.rzf, top.cz - top.rzb
     chest_front, chest_back = chest.cz + chest.rzf, chest.cz - chest.rzb
@@ -44,10 +50,11 @@ def neck_and_girdle(fig: Figure, top: RingKey, old_base: RingKey,
     base_width = neck_radius * (1.03 + .10*strength)
 
     def ring(y: float, width: float, front: float, back: float,
-             square: float = 2.) -> RingKey:
+             square: float = 2., center: float | None = None) -> RingKey:
         # Keep the middle of the section between its actual surfaces.
         # A rearward anatomical centroid is useful for oval necks.
-        center = lerp(back, front, .47)
+        if center is None:
+            center = lerp(back, front, .47)
         return RingKey(y, width, front-center, center-back, 0., center, square)
 
     neck = [top]
@@ -62,36 +69,29 @@ def neck_and_girdle(fig: Figure, top: RingKey, old_base: RingKey,
         neck.append(ring(y, neck_radius*.92, front, back))
     neck += [ring(yf, neck_radius*.91, throat_front, throat_back),
             ring(join_y, base_width, base_front, base_back)]
-    # Shape the clavicle platform relative to the actual shoulder joint
-    # height, not a fixed percentage of the entire upper chest. The old
-    # chest-relative rings made a steep triangular roof that intersected
-    # a separate raised deltoid cap. Spread the upper girdle sooner so the
-    # arm cap continues the shoulder contour instead of making a notch.
+    # Broaden the upper rib cage on one smooth, rounded shoulder shelf.
+    # The front and rear profiles grow at the same time as the transverse
+    # width, so the three-quarter support does not neck in below the cap.
     span = chest.y - join_y
-    shoulder_y = min(join_y + .66*span,
-                     max(join_y + .24*span, fig.y_sh + 1.05*k))
-    shelf_span = shoulder_y - join_y
+    shoulder_y = min(join_y + .65*span, max(join_y + .28*span, fig.y_sh + 1.8*k))
+    shoulder_rx = max(base_width, shoulder_width * 1.035)
     upper = []
-    # The upper arm owns the outer shoulder. End the clavicle platform
-    # inside its crown instead of reaching all the way to the joint and
-    # turning abruptly downward. The subsequent rib-cage ring restores
-    # torso width underneath the overlapping medial saddle.
-    shoulder_rx = max(base_width, .915*shoulder_width)
     for height, width_fraction, front_fraction, back_fraction, square in (
-            (.34, .29, .12, .31, 2.02),
-            (.70, .68, .24, .58, 2.08),
-            (1., 1., .40, .79, 2.16)):
-        # A gently curved shoulder platform. Depth develops more slowly
-        # than width, so broad shoulders do not create a second chest apex.
-        back = lerp(base_back, chest_back, back_fraction) - .48*k*strength*(1-height)
-        upper.append(ring(join_y + height*shelf_span,
+            (.35, .54, .33, .50, 2.15),
+            (.70, .88, .65, .83, 2.30),
+            (1., 1., .85, .95, 2.40)):
+        upper.append(ring(lerp(join_y, shoulder_y, height),
                           lerp(base_width, shoulder_rx, width_fraction),
-                          lerp(base_front, chest_front, front_fraction), back, square))
+                          lerp(base_front, chest_front, front_fraction),
+                          lerp(base_back, chest_back, back_fraction), square,
+                          center=lerp(neck[-1].cz,chest.cz,front_fraction)))
     upper.append(ring(lerp(shoulder_y, chest.y, .50),
-                      max(chest.rx, shoulder_rx),
-                      lerp(base_front, chest_front, .73),
-                      lerp(base_back, chest_back, .94), 2.24))
-    source = Loft([*neck, *upper, *torso_keys[4:]], list(bumps),
+                      (max(shoulder_rx, chest.rx)+.45*k if fig.female
+                       else lerp(shoulder_rx, chest.rx, .13)),
+                      lerp(base_front, chest_front, .96),
+                      lerp(base_back, chest_back, .97), lerp(2.40,chest.sq,.5),
+                      center=lerp(neck[-1].cz,chest.cz,.96)))
+    source = Loft([*neck, *upper, chest, ribs, *torso_keys[6:]], list(bumps),
                   shape_preserving=True, forward_bumps=list(forward_bumps))
     # The neck bottom remains the legacy sleeve/audit reference height. It
     # overlaps the torso, but its visible lower stroke stops at the join.

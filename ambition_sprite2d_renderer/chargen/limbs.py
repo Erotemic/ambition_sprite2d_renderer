@@ -8,12 +8,13 @@ independent of sleeve length.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from typing import TYPE_CHECKING
 
+from ..core.curves import bezier
 from .family import family_of
-from .geometry import Point, Vec3, View, cross3, interp_knots, lerp, norm3, smoothstep, sub3
+from .geometry import Loft, Point, Vec3, View, cross3, interp_knots, lerp, norm3, ring_runs, smoothstep, sub3
 
 if TYPE_CHECKING:
     from .body import Figure
@@ -21,6 +22,25 @@ if TYPE_CHECKING:
 
 def _dot(a, b):
     return sum(x*y for x,y in zip(a,b))
+
+
+@dataclass
+class GirdleGuide:
+    """Projected upper-torso edge shared by skin and all sleeve cuts."""
+
+    surface: Loft
+    _edges: dict[tuple[View, float, bool], list[Point]] = field(default_factory=dict, init=False, repr=False)
+
+    def edge(self, view: View, shoulder_y: float, right: bool) -> list[Point]:
+        key = (view, shoulder_y, right)
+        if key not in self._edges:
+            edge = []
+            for i in range(33):
+                y = lerp(self.surface.top, shoulder_y, i/32.)
+                run = ring_runs(view, self.surface, y)[0]
+                edge.append(run.right if right else run.left)
+            self._edges[key] = edge
+        return self._edges[key]
 
 
 @dataclass(frozen=True)
@@ -37,8 +57,7 @@ class LimbProfile:
     axilla_end: float = .38
     #: Construction of a garment on this profile (empty for bare skin).
     cloth: str = ""
-    #: Anatomical shoulder saddle; classic rigs keep their old caps.
-    shoulder_saddle: bool = False
+    girdle: GirdleGuide | None = field(default=None, compare=False, repr=False)
 
     def shell(self, start: float, end: float) -> LimbProfile:
         """Add cloth ease in cm, without moving the bone."""
@@ -46,14 +65,6 @@ class LimbProfile:
 
     def _calf_bump(self, t: float) -> float:
         return interp_knots(t, ((0.,0.),(.30,1.),(1.,0.))) * self.strength
-
-    def _upper_arm_root(self, t: float) -> float:
-        """How strongly the proximal deltoid should blend into the torso."""
-        if self.kind != "upper_arm":
-            return 0.0
-        if self.shoulder_saddle:
-            return 1.-smoothstep(0.,self.axilla_end,t)
-        return interp_knots(t / self.axilla_end, ((0.,1.),(.27,.82),(.58,.28),(1.,0.)))
 
     def medial_web(self, t: float) -> float:
         """Half of the additional medial reach of the proximal deltoid.
@@ -66,11 +77,7 @@ class LimbProfile:
         if self.kind != "upper_arm":
             return 0.
         f = t / self.axilla_end
-        if self.shoulder_saddle:
-            web = (.68+.32*smoothstep(0.,.40,f))*(1.-smoothstep(.40,1.,f))
-        else:
-            web = interp_knots(f, ((0.,.68),(.40,1.),(.73,.46),(1.,0.)))
-        return self.r0 * (.18 + .055*self.strength)*web
+        return self.r0 * (.18 + .035*self.strength) * (1.-smoothstep(0.,1.,f))
 
     def radii(self, t: float) -> tuple[float, float]:
         """Lateral and sagittal half-widths at a bone fraction."""
@@ -88,15 +95,14 @@ class LimbProfile:
         amplitude = (.19 if upper else .28)*max(self.r0,self.r1)*self.strength
         r = lerp(self.r0,self.r1,t) + amplitude*shape
         # The deltoid and forearm are not circular in cross section.
-        ratio = 1.0 + self.strength*((-.13*(1-t)**2 + .09*shape) if upper else -.12*shape)
-        root = 1. - (.10 + .07*self.strength)*self._upper_arm_root(t)
+        ratio = 1.0 + self.strength*((-.035*(1-t)**2 + .055*shape) if upper else -.12*shape)
         # Woven and knitted cloth hangs off the deltoid and relaxes over
         # the biceps rather than following every muscular contour. The
         # extra ease is zero at both hinges, so adjoining pieces still fit.
         fullness = {"jersey": .06, "woven": .17, "knit": .22,
                     "tailored": .09, "canvas": .10, "draped": .25}.get(self.cloth, 0.)
         drape = fullness * max(0., ease) * math.sin(math.pi*t)**2
-        return r*root+self.medial_web(t)+ease+drape, r*ratio*root+ease+drape
+        return r+self.medial_web(t)+ease+drape, r*ratio+ease+drape
 
     @cached_property
     def frame(self) -> tuple[Vec3,Vec3]:
@@ -119,11 +125,7 @@ class LimbProfile:
             # both arms. Explicitly choose its inward direction.
             sign = -math.copysign(1., self.a[0]*lateral[0])
             shift = sign*self.medial_web(t)
-            axis = norm3(sub3(self.b,self.a))
-            down = (.08 + .04*self.strength)*min(self.r0,self.r1)*self._upper_arm_root(t)
-            x,y,z = (x+shift*lateral[0]+down*axis[0],
-                     y+shift*lateral[1]+down*axis[1],
-                     z+shift*lateral[2]+down*axis[2])
+            x,y,z = (x+shift*lateral[0], y+shift*lateral[1], z+shift*lateral[2])
         return view.project((x,y,z))
 
     def projected_radius(self, view: View, t: float) -> float:
@@ -160,21 +162,8 @@ class LimbProfile:
         def section(t):
             return (*self.center(view,t),self.projected_radius(view,t))
 
-        # The anatomical upper arm starts at an oblique shoulder saddle,
-        # not a level circular cross-section. Its medial root reaches up
-        # under the clavicle; the lateral root runs down into the deltoid.
-        # Project the same body-side direction in every view. Both cloth
-        # and skin use the same axial offsets, so the sleeve cannot acquire
-        # a different shoulder socket just because it has more ease.
-        slope = 0.
-        if self.shoulder_saddle and self.kind == "upper_arm":
-            lateral, _ = self.frame
-            outward = math.copysign(1., self.a[0]*lateral[0])
-            slope = .70*self.r0*outward*_dot(n,view.project(lateral))
-
-        def point(sec, side, axial=0., *, t=0.):
+        def point(sec, side, axial=0.):
             x,y,r=sec
-            axial += side*slope*(1.-smoothstep(0.,self.axilla_end,t))
             return (x+side*r*n[0]+axial*u[0],y+side*r*n[1]+axial*u[1])
         ts=[lerp(t0,t1,i/16) for i in range(17)]
         if self.kind == "upper_arm" and t0 < self.axilla_end < t1:
@@ -182,38 +171,25 @@ class LimbProfile:
             # be exactly the same point on both rails, including short sleeves.
             ts=sorted(set(ts+[self.axilla_end]))
         sections=[section(t) for t in ts]
-        negative=[point(sec,-1.,t=t) for sec,t in zip(sections,ts)]
-        positive=[point(sec,1.,t=t) for sec,t in zip(sections,ts)]
+        negative=[point(sec,-1.) for sec in sections]
+        positive=[point(sec,1.) for sec in sections]
         def cap(t, proximal, rounded):
             start=1. if proximal else -1.
             sec=sections[0] if proximal else sections[-1]
             if not rounded:
-                return [point(sec,start,t=t),point(sec,-start,t=t)]
+                return [point(sec,start),point(sec,-start)]
             r,d=self.radii(t)
-            root = self._upper_arm_root(t) if proximal else 0.0
-            scale=(.88-.24*self.strength if self.kind == "upper_arm" and proximal and t==0. else .88)
-            scale *= 1.0 - .10 * root
+            scale=(1.02 if self.kind == "upper_arm" and proximal and t==0. else .88)
             # Medial overlap is lateral reach, not extra height above the
             # shoulder. Do not let the new web inflate the cap axially.
             extent=(r-self.medial_web(t)+d)*.5*scale
-            if self.shoulder_saddle and proximal and t == 0.:
-                # Lift the medial crown beneath the clavicle. The extra
-                # overlap diminishes as the camera turns to the side;
-                # it is the projected lateral reach of the saddle, not a
-                # taller shoulder ball in profile.
-                extent += .32*abs(slope)
-            if self.cloth and proximal and self.kind == "upper_arm" and t == 0.:
+            if proximal and self.kind == "upper_arm" and t == 0.:
                 # The sleeve crown needs room around the deltoid, not a
                 # second inflated shoulder ball. Keep the anatomical cap
                 # height and spend most added ease across the shoulder.
                 extra = max(0., self.ease0)*scale
-                retain = {"jersey": .32, "woven": .42, "knit": .46,
-                          "tailored": .64, "canvas": .57, "draped": .48}[self.cloth]
-                if self.shoulder_saddle:
-                    # The higher medial crown must remain inside the
-                    # enclosing sleeve, even when the sleeve is wider
-                    # than the skin. Keep enough axial ease for that join.
-                    retain = max(.64,retain)
+                retain = {"jersey": .15, "woven": .18, "knit": .20,
+                          "tailored": .24, "canvas": .22, "draped": .20}.get(self.cloth,.15)
                 extent -= (1.-retain)*extra
             # Both parts at the elbow use the same circular hinge in the
             # projected plane. A rotating half-ellipse leaves a step (and
@@ -221,38 +197,93 @@ class LimbProfile:
             if ((self.kind == "upper_arm" and not proximal and t == 1.)
                     or (self.kind == "forearm" and proximal and t == 0.)):
                 extent = sec[2]
-            # Continue the rails tangentially into the shoulder crown.
-            # A pure semicircle meets the sloping deltoid at a corner.
-            # The correction is local to the proximal cap, vanishes at
-            # both endpoints and its middle, and is independent of cut
-            # length (short and long sleeves have identical roots).
-            tangents = None
-            if self.shoulder_saddle and proximal and t == 0.:
-                next_sec = section(.002)
-                tangents = {}
-                for sign in (-1.,1.):
-                    a = point(sec,sign,t=0.)
-                    b = point(next_sec,sign,t=.002)
-                    delta = (b[0]-a[0],b[1]-a[1])
-                    tangents[sign] = max(-.65,min(.65,_dot(delta,n)/max(.0001,_dot(delta,u))))
+            if self.girdle is not None and proximal and t == 0.:
+                shaped = self._girdle_cap(view, sec, u, n, start, extent)
+                if shaped is not None:
+                    return shaped
             pts=[]
             for i in range(13):
                 theta = math.pi*i/12
                 side = start*math.cos(theta)
                 axial = (-1. if proximal else 1.)*extent*math.sin(theta)
-                # A shoulder cap reads better as a flattened deltoid than as a
-                # symmetric ball joint: it climbs the torso broadly but does
-                # not project as far past the clavicle.
-                if root > 0.0:
-                    side *= 1.0 - .10*root*math.sin(theta)**2
-                    axial *= 1.0 - .18*root*(1.0-abs(math.cos(theta)))
-                q = point(sec,side,axial,t=t)
-                if tangents is not None and 0 < i < 12:
-                    correction = axial*tangents[math.copysign(1.,side)]*abs(math.cos(theta))**3
-                    q = (q[0]+correction*n[0],q[1]+correction*n[1])
-                pts.append(q)
+                pts.append(point(sec,side,axial))
             return pts
         return LimbOutline(negative,positive,cap(t0,True,round_a),cap(t1,False,round_b),ts)
+
+
+    def _girdle_cap(self, view: View, sec, u: Point, n: Point,
+                    start: float, extent: float) -> list[Point] | None:
+        """Connect the proximal arm to the projected clavicle tangentially.
+
+        The arc is still owned by the upper arm. The reference point is
+        sampled from the same torso loft, rather than a second shoulder
+        joint or a fixed patch drawn over the articulated part.
+        """
+        lateral, _ = self.frame
+        outward = math.copysign(1., self.a[0]*lateral[0])
+        projected = outward*_dot(n,view.project(lateral))
+        # The anatomical lateral direction is edge-on in side views.
+        if abs(projected) < .32:
+            return None
+        sign = math.copysign(1.,projected)
+        cx, cy, radius = sec
+        dx,dy = sign*n[0],sign*n[1]
+        # Determine the cap shape on bare anatomy. Cloth expands the same
+        # normalized contour instead of choosing a new join and uncovering
+        # a wedge of the skin below it.
+        bare = replace(self, ease0=0., ease1=0., cloth="")
+        skin_radius = bare.projected_radius(view,0.)
+        r,d = bare.radii(0.)
+        skin_extent = (r-bare.medial_web(0.)+d)*.51
+
+        def local(q):
+            p = (q[0]-cx,q[1]-cy)
+            return (_dot(p,(dx,dy))/skin_radius, _dot(p,u)/skin_extent)
+
+        edge = [local(q) for q in self.girdle.edge(view,self.a[1],dx>0.)]
+
+        # Choose an intersection on the upper shoulder, not on the collar
+        # or the very narrow outer edge. Prefer a tangent close to the
+        # slope of the remaining shoulder roll.
+        candidates = []
+        for i in range(2,len(edge)-2):
+            x,y = edge[i]
+            if not (-.83 <= x <= .50 and -1.8 <= y <= -.48):
+                continue
+            X,Y = edge[i+2][0]-edge[i-2][0],edge[i+2][1]-edge[i-2][1]
+            if X <= .03 or Y <= 0.:
+                continue
+            slope = Y/X
+            chord = -y/(1.-x)
+            score = abs(slope-chord)+.5*abs(x+.30)
+            candidates.append((score,x,y,slope))
+        if not candidates:
+            return None
+        _,x,y,slope = min(candidates)
+        # A tiny inset keeps the buried start of the seam inside the torso.
+        # Its outgoing tangent follows the girdle instead of turning sharply
+        # at a cap/torso intersection.
+        p = (x,y+.018)
+        slope = min(2.2,slope)
+        reach = min(.28*(1.-x),-.27*y/max(slope,.1))
+        # The lateral cap ends in the direction of the first arm rail.
+        # At the medial edge the return arc is deliberately under the trunk.
+        back = min(.065, reach*.35)
+        medial = ((-1.,0.),(-1.,-.48), (x-back,p[1]-back*slope),p)
+        outer = (p,(x+reach,p[1]+reach*slope),(1.,-.48*abs(y)),(1.,0.))
+
+        samples = bezier(*medial,n=12)[:-1] + bezier(*outer,n=12)
+        if sign*start > 0.:
+            samples.reverse()
+        blend = smoothstep(.32,.68,abs(projected))
+        pts = []
+        for i,(x,y) in enumerate(samples):
+            theta = math.pi*i/(len(samples)-1)
+            side = lerp(start*math.cos(theta),sign*x,blend)
+            axial = extent*lerp(-math.sin(theta),y,blend)
+            pts.append((cx+side*radius*n[0]+axial*u[0],
+                        cy+side*radius*n[1]+axial*u[1]))
+        return pts
 
 
 @dataclass(frozen=True)
@@ -285,7 +316,7 @@ def arm_profile(fig: Figure, side: str, upper: bool) -> LimbProfile | None:
     j=fig.joints
     rs,re,rw=fig.arm_r
     start,end=('shoulder','elbow') if upper else ('elbow','wrist')
-    r0,r1=(rs*.86,re) if upper else (re,rw)
+    r0,r1=(rs*1.04,re) if upper else (re,rw)
     # The crew family deliberately uses stockier, less tapered limbs.
     strength=family_of(fig.spec).body.limb_form*fig.spec.body.limb_definition
     a,b = j[f'{side}_{start}'],j[f'{side}_{end}']
@@ -293,7 +324,7 @@ def arm_profile(fig: Figure, side: str, upper: bool) -> LimbProfile | None:
     # screen-space guess or a constant distance down the sleeve.
     axilla = max(.25,min(.43,(fig.y_chest+.045*fig.T-a[1])/max(b[1]-a[1],1e-6))) if upper else .38
     return LimbProfile(a,b,r0,r1,"upper_arm" if upper else "forearm",strength,axilla_end=axilla,
-                       shoulder_saddle=upper and fig.anatomical_neck)
+                       girdle=GirdleGuide(fig.torso) if upper and fig.anatomical_neck else None)
 
 
 def calf_profile(fig: Figure, side: str) -> LimbProfile | None:

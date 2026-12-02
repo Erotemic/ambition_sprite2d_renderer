@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 from functools import lru_cache
 
+from ..core.curves import bezier
 from .body import Figure
 from .limbs import LimbOutline, LimbProfile
 from .geometry import Loft, Point, Vec3, View, add3, capsule, capsule_band, column_bands, cross3, ellipse3, lerp2, loft_region, norm3, ring_runs, scale3, smoothstep, sub3, tube, wrap180
@@ -369,23 +370,19 @@ def _axillary_fold(ctx: Ctx, pt: Paint, outline: LimbOutline, profile: LimbProfi
         # Follow the medial half of the cap and shorten the seam at the
         # axilla. Fade the small cloth fold into the sleeve interior.
         cap = outline.start_cap if a is outline.negative else outline.start_cap[::-1]
-        seam = cap[5:] + a[1:split+1]
-        # Move the seam just inside the sleeve; the existing backing owns
-        # the true silhouette during animation.
+        # The anatomical cap can extend under the clavicle. Keep the
+        # visible sewn seam near the actual arm socket instead of tracing
+        # that buried edge all the way up to the collar. Use a single
+        # smooth curve through the medial arm envelope.
         center = outline.start_cap[len(outline.start_cap)//2]
-        seam = [lerp2(x,center,.035) for x in seam[:len(cap)-5]] + [
-            lerp2(x,y,.045) for x,y in zip(a[1:split+1],b[1:split+1])]
+        start = lerp2(cap[len(cap)*5//12], center, .035)
+        rail = [lerp2(x,y,.055) for x,y in zip(a[:split+1],b[:split+1])]
+        end = rail[-1]
+        c1 = lerp2(start,rail[min(1,split)],.85)
+        c2 = lerp2(rail[max(1,split//2)],end,.30)
+        seam = bezier(start,c1,c2,end,n=16)
         tint = shade(color, .25 if profile.cloth in ("tailored","canvas") else .18)
-        pt.line(seam,tint,FINE*(.94 if profile.cloth in ("tailored","canvas") else .72))
-        # A narrow shadow at the underarm instead of a dark angular wedge.
-        edge, inner = [], []
-        for i in range(1,split+1):
-            f = i/split
-            w = .055*math.sin(math.pi*f)**1.3
-            edge.append(lerp2(a[i],b[i],.035))
-            inner.append(lerp2(a[i],b[i],.035+w))
-        if len(edge) >= 3:
-            pt.flat([edge+inner[::-1]],shade(color,.14),smooth=True)
+        pt.line(seam,tint,FINE*(.94 if profile.cloth in ("tailored","canvas") else .72),smooth=False)
         return
     # Taper a small cel-shadow into the axilla rather than drawing a dark
     # U around the whole limb. Never put shading outside the arm fill.
