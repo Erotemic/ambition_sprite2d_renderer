@@ -40,7 +40,8 @@ class Profile:
 
 def paint_part(scene, name, at, key, paint, face, angle=0., anchor=(0., 0.), *, parent=None):
     """Paint this facing about a named part frame."""
-    with scene.part(name, anchor=anchor, key=key, at=at, degrees=angle, parent=parent):
+    scene.bind(name, at, degrees=angle, parent=parent)
+    with scene.part(name, anchor=anchor, key=key):
         if not scene.cached:
             paint(Profile(scene, face))
 

@@ -24,11 +24,13 @@ from ...authoring.rig import add, frame_phase as phase, rotate_point as rot
 from ...authoring.rig import direction_degrees
 from ...authoring.rig import smooth_track as track, smoothstep as smooth, vec as polar
 from . import _train_robber_parts as parts
+from . import train_robber_transform as transformation
 from ._train_robber_parts import BOILER, BOILER_D, BOILER_L, COAL, headlamp, pressure_gauge, scarf, wheel
 from ._western_mechanics import (
     BLACK, BRASS, BRASS_D, GOLD, INK, IRON, RED, RED_D, RED_L, STEEL, STEEL_L,
     beam, box, paint_part, rivet,
 )
+from ._western_arrival import ArrivalLayout
 
 TARGET_NAME = 'train_robber_robot'
 FRAME_SIZE = (700, 500)
@@ -38,8 +40,10 @@ BASE_ROWS = [('idle',10,110), ('walk',12,80), ('talk',8,110),
              ('notice',6,85), ('windup',8,75), ('attack_side',16,65),
              ('stomp',14,75), ('grapple',14,75), ('steam_blast',14,70),
              ('hit',6,80), ('death',12,95), ('death_idle',1,200)]
-MIRROR_OF = {r+'~mirrored':r for r,_,_ in BASE_ROWS}
-ROWS = BASE_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in BASE_ROWS]
+ARRIVAL_LAYOUT = ArrivalLayout(FRAME_SIZE, GROUND, transformation)
+ARRIVAL_ROWS = BASE_ROWS + [('transform', transformation.FRAME_COUNT, transformation.FRAME_MS)]
+MIRROR_OF = {r+'~mirrored':r for r,_,_ in ARRIVAL_ROWS}
+ROWS = ARRIVAL_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in ARRIVAL_ROWS]
 LOOPS = {'idle','walk','talk','windup','death_idle'}
 # IK and articulated effects are synchronized in each authored sample.
 TWEEN_ROWS = []
@@ -57,6 +61,7 @@ ACTOR_METADATA = {
         'and steam vent animation. Combat and transformation are game-owned; this target supplies visual poses only.'),
     'animation_bindings': {
         'default': {'animation':'idle','events':[]},
+        'transform': {'animation':'transform','events':[]},
         'locomotion.walk': {'animation':'walk','events':[]},
         'interaction.talk': {'animation':'talk','events':[]},
         'action.melee.primary': {'animation':'attack_side','events':[
@@ -343,16 +348,22 @@ def view_frame(q,face):
 
 
 def render_frame(row,i,n):
-    return view_frame(pose(MIRROR_OF.get(row,row),i,n),-1 if row in MIRROR_OF else 1)
+    base = MIRROR_OF.get(row, row)
+    face = -1 if row in MIRROR_OF else 1
+    if base == 'transform':
+        frame = transformation.frame_at(phase(i, n, loop=False), face)
+        return ARRIVAL_LAYOUT.frame(frame, arrival=True)
+    return ARRIVAL_LAYOUT.frame(view_frame(pose(base, i, n), face))
 
 
 def render(out_dir,**opts):
     out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True);transform={}
     outputs=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=render_frame,out_dir=out_dir,
-        frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
-        body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),
+        frame_size=ARRIVAL_LAYOUT.size,auto_crop=False,actor_metadata=ACTOR_METADATA,
+        body_metrics_fn=lambda w,h:body_metrics_for_box(ARRIVAL_LAYOUT.pose_box(BODY_BOX),w,h),
         animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,
-        parts=True,frame_transform_out=transform,tween_rows=TWEEN_ROWS)
+        parts=True,frame_transform_out=transform,tween_rows=TWEEN_ROWS,
+        geometry_tracks=transformation.assembly_tracks_for(TARGET_NAME))
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,outputs,transform,out_dir,tween_rows=TWEEN_ROWS)
     return [Path(outputs[k]) for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]+list(parts.values())
 

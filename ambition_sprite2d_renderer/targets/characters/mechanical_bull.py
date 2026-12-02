@@ -22,6 +22,7 @@ from ...authoring.rig import (add, rotate_point as rot, vec, frame_phase,
 from ...authoring.sheet_build import build_sheet
 from ...authoring.surface_gait import sample_step
 from ...core.measure import body_metrics_for_box
+from . import mechanical_bull_transform as transformation
 from ._mechanical_bull_parts import (
     GREY, GREY_L, GUN, GUN_D, GUN_L, HORN_D, HORN_L, LEATHER, LEATHER_D,
     LEATHER_L, LOWER, PISTON, TEAL_D, UPPER, ear, eye, front_shell, hoof,
@@ -32,6 +33,7 @@ from ._western_mechanics import (
     BLACK, BRASS, BRASS_D, GOLD, INK, IRON, STEEL, STEEL_L, Profile, beam,
     box, rivet,
 )
+from ._western_arrival import ArrivalLayout
 
 TARGET_NAME = 'mechanical_bull'
 FRAME_SIZE = (600, 360)
@@ -40,8 +42,10 @@ BODY_BOX = (CX-114, GROUND-190, CX+114, GROUND+1)
 BASE_ROWS = [('idle',12,110), ('walk',12,80), ('run',12,60), ('notice',8,80),
              ('windup',10,75), ('attack_side',16,65), ('buck',16,70),
              ('kick',12,70), ('hit',8,80), ('death',12,90), ('death_idle',1,200)]
-MIRROR_OF = {r+'~mirrored':r for r,_,_ in BASE_ROWS}
-ROWS = BASE_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in BASE_ROWS]
+ARRIVAL_LAYOUT = ArrivalLayout(FRAME_SIZE, GROUND, transformation)
+ARRIVAL_ROWS = BASE_ROWS + [('transform', transformation.BODY_FRAMES, transformation.FRAME_MS)]
+MIRROR_OF = {r+'~mirrored':r for r,_,_ in ARRIVAL_ROWS}
+ROWS = ARRIVAL_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in ARRIVAL_ROWS]
 LOOPS = {'idle','walk','run','death_idle'}
 # Keep the independently solved mechanical links synchronized. Rather than
 # tween each link independently, sample the constraint solver at every frame.
@@ -57,6 +61,7 @@ ACTOR_METADATA = {
     'gameplay_description': 'Charges and gores, bucks a rider, or kicks backward. The two chassis halves and saddle follow physical pivots. Mounting, movement and hit detection are game-owned.',
     'animation_bindings': {
         'default': {'animation':'idle','events':[]},
+        'transform': {'animation':'transform','events':[]},
         'locomotion.walk': {'animation':'walk','events':[]},
         'locomotion.run': {'animation':'run','events':[]},
         'action.melee.primary': {'animation':'attack_side','events':[]},
@@ -255,7 +260,8 @@ def view_frame(q,face=1,*,inspect=False):
     def angle(a,b):return math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))
     def mount(name,at,paint,key=None,deg=0.,parent=None):
         p=(CX+face*(at[0]-CX),at[1]); records[name]=(p,deg*face)
-        with c.part(name,at=p,degrees=deg*face,parent=parent,key=(name,face,key)):
+        c.bind(name, p, degrees=deg * face, parent=parent)
+        with c.part(name, key=(name, face, key)):
             if not c.cached:paint(Profile(c,face))
     def bearing(name,at,r,far,parent):mount(name,at,lambda d:joint(d,r,far),(r,far),parent=parent)
     def leg(name):
@@ -336,14 +342,19 @@ def view_frame(q,face=1,*,inspect=False):
 
 
 def render_frame(row,i,n):
-    return view_frame(pose_for(MIRROR_OF.get(row,row),i,n),-1 if row in MIRROR_OF else 1)
+    base = MIRROR_OF.get(row, row)
+    face = -1 if row in MIRROR_OF else 1
+    if base == 'transform':
+        frame = transformation.frame_at(1. - frame_phase(i, n, loop=False), face)
+        return ARRIVAL_LAYOUT.frame(frame, arrival=True)
+    return ARRIVAL_LAYOUT.frame(view_frame(pose_for(base, i, n), face))
 
 
 def render(out_dir,**opts):
     out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True);transform={}
     out=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=render_frame,out_dir=out_dir,
-        frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
-        body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),pose_bodies='authored',
+        frame_size=ARRIVAL_LAYOUT.size,auto_crop=False,actor_metadata=ACTOR_METADATA,
+        body_metrics_fn=lambda w,h:body_metrics_for_box(ARRIVAL_LAYOUT.pose_box(BODY_BOX),w,h),pose_bodies='authored',
         animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,parts=True,
         frame_transform_out=transform,tween_rows=TWEENS)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,out,transform,out_dir,tween_rows=TWEENS)

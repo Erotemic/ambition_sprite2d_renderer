@@ -36,7 +36,9 @@ CX, GROUND = 330., 510.
 BODY_BOX = (CX-174, 26, CX+180, GROUND+1)
 BODY_FRAMES, HAT_FRAMES = 40, 12
 BODY_END = BODY_FRAMES/(BODY_FRAMES+HAT_FRAMES)
-BASE_ROWS = [('idle',1,120),('transform',BODY_FRAMES+HAT_FRAMES+1,60),('robot_idle',1,120),('revert',BODY_FRAMES+HAT_FRAMES+1,60)]
+FRAME_COUNT = BODY_FRAMES + HAT_FRAMES + 1
+FRAME_MS = 60
+BASE_ROWS = [('idle',1,120),('transform',FRAME_COUNT,FRAME_MS),('robot_idle',1,120),('revert',FRAME_COUNT,FRAME_MS)]
 MIRROR_OF = {r+'~mirrored':r for r,_,_ in BASE_ROWS}
 ROWS = BASE_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in BASE_ROWS]
 THIGH, SHIN, ARM, FORE = 85.,85.,65.,70.
@@ -697,14 +699,18 @@ def render_frame(row,i,n):
     return frame_at(t,-1 if row in MIRROR_OF else 1)
 
 
+def assembly_tracks_for(target):
+    if rendering_canonical_only():
+        return ()
+    _, records = _scene_at(0., 0., 1)
+    assembly_tracks = tuple(sorted(records))
+    keep_distinct(target, *assembly_tracks)
+    return assembly_tracks
+
+
 def render(out_dir,**opts):
     out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True);transform={}
-    assembly_tracks = ()
-    if not rendering_canonical_only():
-        # Every pose uses the same parts. Get their names from the first pose.
-        _, records = _scene_at(0., 0., 1)
-        assembly_tracks = tuple(sorted(records))
-        keep_distinct(TARGET_NAME, *assembly_tracks)
+    assembly_tracks = assembly_tracks_for(TARGET_NAME)
     outputs=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=render_frame,out_dir=out_dir,
         frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
         body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),
