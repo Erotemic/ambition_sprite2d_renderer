@@ -1302,6 +1302,12 @@ SHEET_FILES = (
 )
 
 
+def render_canonical(out_dir: Path) -> Path:
+    from ...authoring.sheet_build import write_canonical
+
+    return write_canonical(TARGET_NAME, SANDBAG_ROWS, render_sandbag_frame, out_dir)
+
+
 def render(out_dir: Path) -> List[Path]:
     """Render the sparse sandbag spritesheet (idle/hit/death) into ``out_dir``."""
     out_dir.mkdir(parents=True, exist_ok=True)

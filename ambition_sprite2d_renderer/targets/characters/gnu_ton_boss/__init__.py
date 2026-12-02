@@ -16,6 +16,7 @@ from ....authoring.portrait import (
     render_canonical_portrait,
     write_portrait_sheet,
 )
+from ....authoring.sheet_build import write_canonical
 from . import sprite_generator
 
 TARGET_NAME = sprite_generator.TARGET_NAME
@@ -37,6 +38,10 @@ PORTRAIT_FILES = (
     f"{sprite_generator.GNU2_TARGET_NAME}_portraits.png",
     f"{sprite_generator.GNU2_TARGET_NAME}_portraits.ron",
 )
+
+
+def render_canonical(out_dir: Path) -> Path:
+    return write_canonical(TARGET_NAME, sprite_generator.ANIMATIONS, sprite_generator.draw_frame, out_dir)
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:

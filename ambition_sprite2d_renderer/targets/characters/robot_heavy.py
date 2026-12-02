@@ -20,7 +20,7 @@ from ...authoring.rig import lerp as _lerp
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.rig import two_bone_aim
-from ...authoring.sheet_build import build_sheet
+from ...authoring.sheet_build import build_sheet, write_canonical
 from ...authoring.portrait import (
     PortraitClip,
     render_canonical_portrait,
@@ -800,6 +800,11 @@ def render_portraits(
             )
         )
     return outputs
+
+
+def render_canonical(out_dir: Path) -> Path:
+    renderer = RobotHeavyRenderer(VARIANTS["bastion"])
+    return write_canonical("robot_heavy", ROWS, renderer.render_frame, out_dir, crop_margin=3)
 
 
 def render(out_dir: str | Path, variant: str = "bastion", **opts) -> List[Path]:
