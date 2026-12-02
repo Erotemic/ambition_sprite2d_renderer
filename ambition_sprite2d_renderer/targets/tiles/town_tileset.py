@@ -19,8 +19,8 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Sequence, Tuple
 
 import yaml
-from PIL import Image, ImageDraw, ImageFont
-from ambition_sprite2d_renderer.core.draw import blending_draw, hex_rgba
+from PIL import Image, ImageDraw
+from ambition_sprite2d_renderer.core.draw import blending_draw, draw_outlined_text, font as load_font, hex_rgba
 
 RGBA = Tuple[int, int, int, int]
 
@@ -75,33 +75,6 @@ def _mix(c1: RGBA, c2: RGBA, t: float, alpha: int | None = None) -> RGBA:
         int(round(c1[2] * (1 - t) + c2[2] * t)),
         a,
     )
-
-
-def _font(size: int):
-    for name in ("DejaVuSans-Bold.ttf", "DejaVuSans.ttf"):
-        try:
-            return ImageFont.truetype(name, size=size)
-        except OSError:
-            pass
-    return ImageFont.load_default()
-
-
-def _outline_text(
-    draw: ImageDraw.ImageDraw,
-    xy: Tuple[int, int],
-    text: str,
-    *,
-    font,
-    fill: RGBA,
-    outline: RGBA,
-) -> None:
-    x, y = xy
-    for ox in (-1, 0, 1):
-        for oy in (-1, 0, 1):
-            if ox == 0 and oy == 0:
-                continue
-            draw.text((x + ox, y + oy), text, font=font, fill=outline)
-    draw.text((x, y), text, font=font, fill=fill)
 
 
 def _tile_canvas(transparent: bool = False) -> Image.Image:
@@ -1073,8 +1046,8 @@ def _door_arch(
             fill=hex_rgba("DFC46F"),
         )
     if sign:
-        font = _font(9)
-        _outline_text(
+        font = load_font(9)
+        draw_outlined_text(
             draw,
             (_s(x1 + 4), _s(y1 - 17)),
             sign,
@@ -2679,8 +2652,8 @@ def build_contact_sheet(tiles: Sequence[TileSpec] = TILES) -> Image.Image:
     rows = math.ceil(len(tiles) / cols)
     img = Image.new("RGBA", (cols * cell_w, rows * cell_h), (18, 20, 27, 255))
     d = blending_draw(img)
-    name_font = _font(11)
-    meta_font = _font(10)
+    name_font = load_font(11)
+    meta_font = load_font(10)
     for idx, spec in enumerate(tiles):
         col = idx % cols
         row = idx // cols
@@ -2700,7 +2673,7 @@ def build_contact_sheet(tiles: Sequence[TileSpec] = TILES) -> Image.Image:
                 )
         tile = render_tile(spec)
         img.alpha_composite(tile, (ox + 8, oy + 6))
-        _outline_text(
+        draw_outlined_text(
             d,
             (ox + 8, oy + OUTPUT_TILE + 10),
             spec.display_name,

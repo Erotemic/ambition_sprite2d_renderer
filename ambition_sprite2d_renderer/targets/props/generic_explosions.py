@@ -20,6 +20,7 @@ from typing import Dict, List, Tuple
 
 from PIL import Image, ImageDraw
 
+from ...authoring.common_draw import multiply_alpha
 from ...core.draw import overlay_draw as _overlay_draw
 from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
@@ -101,16 +102,6 @@ def _pt(x: float, y: float) -> Tuple[int, int]:
 
 def _box(x1: float, y1: float, x2: float, y2: float) -> Tuple[int, int, int, int]:
     return (_s(x1), _s(y1), _s(x2), _s(y2))
-
-
-def _mul_alpha(color: RGBA, factor: float) -> RGBA:
-    factor = max(0.0, factor)
-    return (
-        color[0],
-        color[1],
-        color[2],
-        max(0, min(255, int(round(color[3] * factor)))),
-    )
 
 
 # `_overlay_draw` now comes from core.draw (imported above) — the one canonical
@@ -259,15 +250,15 @@ def _draw_explosion_sprite(img: Image.Image, spec: Dict[str, float]) -> None:
     flame_inner = flame_outer * spec.get("inner_ratio", 0.46)
     core_r = base_r * _lerp(0.10, 0.47, energy)
 
-    smoke_color = _mul_alpha(spec.get("smoke_color", SMOKE), _lerp(0.62, 0.22, fade))
-    smoke_dark = _mul_alpha(SMOKE_DARK, _lerp(0.56, 0.18, fade))
-    ember_line = _mul_alpha(EMBER, _lerp(0.95, 0.16, fade))
-    ember_tip = _mul_alpha(FLAME_A, _lerp(0.92, 0.10, fade))
-    flame_a = _mul_alpha(FLAME_A, _lerp(1.00, 0.18, fade))
-    flame_b = _mul_alpha(FLAME_B, _lerp(0.96, 0.12, fade))
-    core = _mul_alpha(CORE, _lerp(1.00, 0.10, fade))
-    core_hi = _mul_alpha(CORE_HI, _lerp(1.00, 0.05, fade))
-    outline = _mul_alpha(OUTLINE, _lerp(0.95, 0.22, fade))
+    smoke_color = multiply_alpha(spec.get("smoke_color", SMOKE), _lerp(0.62, 0.22, fade))
+    smoke_dark = multiply_alpha(SMOKE_DARK, _lerp(0.56, 0.18, fade))
+    ember_line = multiply_alpha(EMBER, _lerp(0.95, 0.16, fade))
+    ember_tip = multiply_alpha(FLAME_A, _lerp(0.92, 0.10, fade))
+    flame_a = multiply_alpha(FLAME_A, _lerp(1.00, 0.18, fade))
+    flame_b = multiply_alpha(FLAME_B, _lerp(0.96, 0.12, fade))
+    core = multiply_alpha(CORE, _lerp(1.00, 0.10, fade))
+    core_hi = multiply_alpha(CORE_HI, _lerp(1.00, 0.05, fade))
+    outline = multiply_alpha(OUTLINE, _lerp(0.95, 0.22, fade))
 
     density = int(spec.get("smoke_count", 7))
     ember_count = max(
@@ -300,7 +291,7 @@ def _draw_explosion_sprite(img: Image.Image, spec: Dict[str, float]) -> None:
 
     if style == "shockwave":
         ring_r = base_r * _lerp(0.42, 1.40, expansion)
-        ring_alpha = _mul_alpha(RING, _lerp(0.85, 0.14, fade))
+        ring_alpha = multiply_alpha(RING, _lerp(0.85, 0.14, fade))
         _draw_ring(
             img,
             cx,

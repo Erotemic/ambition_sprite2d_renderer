@@ -11,6 +11,7 @@ import math
 from typing import Iterable, Tuple
 
 from PIL import Image, ImageColor, ImageDraw
+from ...authoring.common_draw import multiply_alpha
 from ambition_sprite2d_renderer.core.draw import paint_blurred_overlay
 
 RGBA = Tuple[int, int, int, int]
@@ -33,10 +34,6 @@ def rgba(value: str, alpha: int | None = None) -> RGBA:
 
 def pulse(frame_idx: int, nframes: int, phase: float = 0.0) -> float:
     return math.sin((frame_idx / max(1, nframes)) * math.tau + phase)
-
-
-def alpha(color: RGBA, factor: float) -> RGBA:
-    return (color[0], color[1], color[2], max(0, min(255, int(round(color[3] * factor)))))
 
 
 def scaled_points(points: Iterable[Point]) -> list[Point]:
@@ -136,5 +133,6 @@ def glow_ellipse(
 def star(draw: ImageDraw.ImageDraw, cx: float, cy: float, r: float, *, color: RGBA, width: float = 1.4) -> None:
     line(draw, [(cx, cy - r), (cx, cy + r)], fill=color, width=width)
     line(draw, [(cx - r, cy), (cx + r, cy)], fill=color, width=width)
-    line(draw, [(cx - r * 0.55, cy - r * 0.55), (cx + r * 0.55, cy + r * 0.55)], fill=alpha(color, 0.62), width=max(1.0, width * 0.72))
-    line(draw, [(cx - r * 0.55, cy + r * 0.55), (cx + r * 0.55, cy - r * 0.55)], fill=alpha(color, 0.62), width=max(1.0, width * 0.72))
+    fill = multiply_alpha(color, 0.62)
+    line(draw, [(cx - r * 0.55, cy - r * 0.55), (cx + r * 0.55, cy + r * 0.55)], fill=fill, width=max(1.0, width * 0.72))
+    line(draw, [(cx - r * 0.55, cy + r * 0.55), (cx + r * 0.55, cy - r * 0.55)], fill=fill, width=max(1.0, width * 0.72))

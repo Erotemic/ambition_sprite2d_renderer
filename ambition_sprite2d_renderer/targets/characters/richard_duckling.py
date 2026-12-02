@@ -26,7 +26,7 @@ from typing import List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
-from ...authoring.common_draw import draw_scaled_line, draw_scaled_polygon
+from ...authoring.common_draw import draw_scaled_line, draw_scaled_polygon, multiply_alpha
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.portrait import PortraitClip, write_portrait_sheet
 from ...authoring import rigdoc, shape_rig
@@ -290,10 +290,6 @@ LIME = (139, 193, 74, 255)
 YELLOW = (243, 202, 75, 255)
 WHITE = (255, 255, 255, 255)
 RED = (226, 76, 62, 255)
-
-
-def _fade(color: RGBA, alpha: float) -> RGBA:
-    return color[:3] + (max(0, min(255, int(round(color[3] * alpha)))),)
 
 
 def _p(point: Point) -> Tuple[int, int]:
@@ -561,7 +557,7 @@ def _draw_effects_behind(img: Image.Image, pose: Pose) -> None:
 
 def _paint_lens(d: ImageDraw.ImageDraw) -> None:
     """The search lens and handle, the lens centred on ``(22, 12)``."""
-    _ellipse(d, (22.0, 12.0), 10.0, 10.0, _fade(GLASS, 0.32), LEATHER, 1.8)
+    _ellipse(d, (22.0, 12.0), 10.0, 10.0, multiply_alpha(GLASS, 0.32), LEATHER, 1.8)
     _line(d, [(15.0, 19.0), (3.0, 33.0)], LEATHER, 3.0)
 
 
@@ -576,8 +572,8 @@ def _paint_lecture(d: ImageDraw.ImageDraw) -> None:
     """The gene -> meme -> duckling diagram strokes, frame units minus ``(80, 20)``."""
     ox, oy = 80.0, 20.0
     y = 28.0
-    _line(d, [(87.0 - ox, y - oy), (115.0 - ox, y - oy)], _fade(PAPER, 0.8), 1.0)
-    _line(d, [(87.0 - ox, y + 18 - oy), (115.0 - ox, y + 18 - oy)], _fade(PAPER, 0.8), 1.0)
+    _line(d, [(87.0 - ox, y - oy), (115.0 - ox, y - oy)], multiply_alpha(PAPER, 0.8), 1.0)
+    _line(d, [(87.0 - ox, y + 18 - oy), (115.0 - ox, y + 18 - oy)], multiply_alpha(PAPER, 0.8), 1.0)
     for i in range(5):
         x = 89.0 + i * 6.0
         _line(d, [(x - ox, y + 2.0 - oy), (x + 3.0 - ox, y + 16.0 - oy)], CYAN if i % 2 else MAGENTA, 0.8)
@@ -588,7 +584,7 @@ def _paint_lecture(d: ImageDraw.ImageDraw) -> None:
 def _paint_goose(d: ImageDraw.ImageDraw) -> None:
     """The crossed-out goose, frame units minus ``(88, 28)``."""
     ox, oy = 88.0, 28.0
-    _ellipse(d, (103.0 - ox, 59.0 - oy), 10.0, 7.0, _fade(FEATHER_SHADE, 0.8), OUTLINE_SOFT, 0.7)
+    _ellipse(d, (103.0 - ox, 59.0 - oy), 10.0, 7.0, multiply_alpha(FEATHER_SHADE, 0.8), OUTLINE_SOFT, 0.7)
     _capsule(d, (108.0 - ox, 55.0 - oy), (109.0 - ox, 39.0 - oy), 2.2, FEATHER_SHADE, OUTLINE_SOFT)
     _ellipse(d, (110.0 - ox, 36.0 - oy), 4.0, 3.0, FEATHER_SHADE, OUTLINE_SOFT, 0.7)
     _line(d, [(92.0 - ox, 32.0 - oy), (116.0 - ox, 68.0 - oy)], RED, 2.2)
@@ -749,9 +745,9 @@ def _paint_torso(d: ImageDraw.ImageDraw, x0: float, y0: float, sy: float) -> Non
     _poly(d, [q((1.0,-9.0)),q((11.0,-8.0)),q((14.0,14.0)),q((7.0,22.0)),q((1.0,21.0))], VEST_LIGHT, None)
     # Tweed crosshatch.
     for yy in (-3.0, 5.0, 13.0):
-        _line(d, [q((-12.0, yy)), q((13.0, yy+1.5))], _fade(TWEED, 0.42), 0.55)
+        _line(d, [q((-12.0, yy)), q((13.0, yy+1.5))], multiply_alpha(TWEED, 0.42), 0.55)
     for xx in (-7.0, 0.0, 7.0):
-        _line(d, [q((xx,-7.0)), q((xx+2.0,20.0))], _fade(TWEED, 0.30), 0.5)
+        _line(d, [q((xx,-7.0)), q((xx+2.0,20.0))], multiply_alpha(TWEED, 0.30), 0.5)
     _poly(d, [q((-6.0,-11.0)),q((0.0,-5.0)),q((6.0,-11.0)),q((5.0,-2.0)),q((0.0,1.0)),q((-5.0,-2.0))], SHIRT, OUTLINE_SOFT, 0.55)
     _poly(d, [q((-5.5,-5.0)),q((0.0,-1.0)),q((-5.5,3.0)),q((-8.0,-1.0)),q((-5.5,-5.0)),q((5.5,-5.0)),q((8.0,-1.0)),q((5.5,3.0)),q((0.0,-1.0))], BURGUNDY, OUTLINE, 0.6)
     for bx, by in [(-7.0, 6.0), (7.0, 6.0), (-7.0, 16.0), (7.0, 16.0)]:
@@ -809,8 +805,8 @@ def _paint_bill_and_glasses(d: ImageDraw.ImageDraw, hx: float, hy: float) -> Non
     eye2 = (head[0] + 8.0, head[1] - 2.5)
     _line(d, [(head[0]-1.0,head[1]-7.5),(head[0]+3.0,head[1]-8.5)], OUTLINE_SOFT, 0.9)
     _line(d, [(head[0]+5.5,head[1]-8.0),(head[0]+10.0,head[1]-6.8)], OUTLINE_SOFT, 0.9)
-    _ellipse(d, eye1, 4.2, 3.7, _fade(GLASS, 0.18), OUTLINE_SOFT, 0.75)
-    _ellipse(d, eye2, 4.2, 3.7, _fade(GLASS, 0.18), OUTLINE_SOFT, 0.75)
+    _ellipse(d, eye1, 4.2, 3.7, multiply_alpha(GLASS, 0.18), OUTLINE_SOFT, 0.75)
+    _ellipse(d, eye2, 4.2, 3.7, multiply_alpha(GLASS, 0.18), OUTLINE_SOFT, 0.75)
     _line(d, [(eye1[0]+4.0,eye1[1]),(eye2[0]-4.0,eye2[1])], OUTLINE_SOFT, 0.75)
     _line(d, [(eye1[0]-4.0,eye1[1]),(head[0]-12.0,head[1]-1.0)], OUTLINE_SOFT, 0.75)
 
@@ -945,7 +941,7 @@ def _render_native_portrait(expression: str = "default", phase: float = 0.0) -> 
     draw.polygon([p((35,256)),p((49,181)),p((112,149)),p((104,256))], fill=VEST_DARK)
     draw.polygon([p((143,149)),p((211,181)),p((226,256)),p((139,256))], fill=VEST_LIGHT)
     for yy in (177, 202, 227):
-        ln([(52,yy),(205,yy+7)], _fade(TWEED,0.4), 1.0)
+        ln([(52,yy),(205,yy+7)], multiply_alpha(TWEED,0.4), 1.0)
     draw.polygon([p((101,145)),p((127,169)),p((155,145)),p((145,195)),p((111,195))], fill=SHIRT, outline=OUTLINE)
     draw.polygon([p((108,165)),p((127,177)),p((110,191)),p((99,178)),p((108,165)),p((146,165)),p((157,178)),p((145,191)),p((127,177))], fill=BURGUNDY, outline=OUTLINE)
 
@@ -975,7 +971,7 @@ def _render_native_portrait(expression: str = "default", phase: float = 0.0) -> 
     ln([(105,54),(122,50)], OUTLINE_SOFT, 2.4)
     ln([(136,51),(154,58)], OUTLINE_SOFT, 2.4)
     for ex,ey in eye_pos:
-        ell((ex,ey), 15, 12, _fade(GLASS,0.15), OUTLINE_SOFT, 2.0)
+        ell((ex,ey), 15, 12, multiply_alpha(GLASS,0.15), OUTLINE_SOFT, 2.0)
     ln([(131,69),(133,70)], OUTLINE_SOFT, 2.0)
     ln([(101,68),(84,70)], OUTLINE_SOFT, 2.0)
 
@@ -989,7 +985,7 @@ def _render_native_portrait(expression: str = "default", phase: float = 0.0) -> 
     elif expression == "honk":
         for i in range(4):
             r = 16 + i * 15 + phase * 8
-            draw.arc(p((208-r,91-r*0.6))+p((208+r,91+r*0.6)), start=-55, end=55, fill=_fade(YELLOW,0.9-i*0.16), width=max(1,int(2.5*scale)))
+            draw.arc(p((208-r,91-r*0.6))+p((208+r,91+r*0.6)), start=-55, end=55, fill=multiply_alpha(YELLOW,0.9-i*0.16), width=max(1,int(2.5*scale)))
     elif expression == "meme":
         # Large meme card near the shoulder.
         draw.rounded_rectangle(p((168,135))+p((236,226)), radius=8*scale, fill=PAPER, outline=OUTLINE, width=2*scale)

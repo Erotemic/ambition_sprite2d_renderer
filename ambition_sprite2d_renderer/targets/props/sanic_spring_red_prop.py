@@ -14,12 +14,12 @@ from typing import List, Tuple
 
 from PIL import Image, ImageDraw
 
+from ...authoring.common_draw import multiply_alpha
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...authoring.rig import clamp, smoothstep
 from ._sanic_support_prop_common import (
     FRAME_SIZE,
     SHEET_FILES_SUFFIXES,
-    alpha,
     downsample,
     line,
     new_frame,
@@ -100,7 +100,7 @@ def _draw_motion_lines(d: ImageDraw.ImageDraw, amount: float) -> None:
         return
     for x, h, phase in ((37, 18, 0.0), (91, 20, 0.6), (50, 12, 1.3), (78, 14, 2.0)):
         a = max(0.0, min(1.0, amount * (0.7 + 0.3 * math.sin(phase))))
-        line(d, [(x, 53), (x, 53 + h)], fill=alpha(METAL_HI, 0.58 * a), width=1.8)
+        line(d, [(x, 53), (x, 53 + h)], fill=multiply_alpha(METAL_HI, 0.58 * a), width=1.8)
 
 
 def _draw_spring(img: Image.Image, spec: dict[str, float]) -> None:
@@ -153,7 +153,7 @@ def _draw_spring(img: Image.Image, spec: dict[str, float]) -> None:
 
     if spark > 0.05:
         for i, (sx, sy) in enumerate(((30, 35), (98, 34), (24, 61), (104, 62))):
-            star(d, sx, sy - 7.0 * overshoot, 3.0 + 4.0 * spark, color=alpha(SPARK, 0.75 * spark), width=1.25)
+            star(d, sx, sy - 7.0 * overshoot, 3.0 + 4.0 * spark, color=multiply_alpha(SPARK, 0.75 * spark), width=1.25)
 
 
 def _draw_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:

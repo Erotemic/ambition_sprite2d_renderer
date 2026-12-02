@@ -36,7 +36,8 @@ import math
 from pathlib import Path
 
 from ._character_vfx_common import Canvas, make_spec, publish_canonical, publish_catalog, sheet_files
-from .kagero_ofuda import PAPER, SUMI, VERMILION, VERMILION_DARK, _Pen, _with_alpha, ofuda
+from .kagero_ofuda import PAPER, SUMI, VERMILION, VERMILION_DARK, _Pen, ofuda
+from ...authoring.common_draw import multiply_alpha
 from ...authoring.rig import smoothstep
 
 TARGET_NAME = "kagero_great_seal"
@@ -80,11 +81,11 @@ def _seal(pen: _Pen, radius: float, spin: float, alpha: float, light: float) -> 
     if alpha <= 0.0:
         return
     for k, grow in enumerate((1.12, 1.04, 0.96)):
-        pen.dot(mid, radius * grow, _with_alpha((255, 252, 236, 255), alpha * light * (0.03 + 0.02 * k)))
+        pen.dot(mid, radius * grow, multiply_alpha((255, 252, 236, 255), alpha * light * (0.03 + 0.02 * k)))
 
     def ring(r: float, colour, width: float) -> None:
         pts = [(mid[0] + r * math.cos(a), mid[1] + r * math.sin(a)) for a in (math.tau * i / 72 for i in range(73))]
-        pen.line(pts, _with_alpha(colour, alpha), width)
+        pen.line(pts, multiply_alpha(colour, alpha), width)
 
     ring(radius, VERMILION, 6.0)
     ring(radius * 0.84, VERMILION_DARK, 2.4)
@@ -92,7 +93,7 @@ def _seal(pen: _Pen, radius: float, spin: float, alpha: float, light: float) -> 
         a = math.radians(spin) + math.tau * k / 16
         r0, r1 = radius * 0.87, radius * 0.97
         pen.line([(mid[0] + r0 * math.cos(a), mid[1] + r0 * math.sin(a)), (mid[0] + r1 * math.cos(a + 0.07), mid[1] + r1 * math.sin(a + 0.07))],
-                 _with_alpha(SUMI, alpha), 3.0)
+                 multiply_alpha(SUMI, alpha), 3.0)
 
 
 def _ring_slips(pen: _Pen, radius: float, turn: float, alpha: float = 1.0, glow: float = 0.5, out: float = 0.0) -> None:
@@ -124,7 +125,7 @@ def _volley(c: Canvas, p: float) -> None:
         y = h / 2.0 + fan * h * math.sin(math.pi * u)
         turn = 90.0 + 180.0 * (1.0 + k % 3) * u * (1 if k % 2 else -1)
         for j, (dy, reach) in enumerate(((-4.0, 34.0), (4.0, 22.0))):
-            pen.line([(max(x0 - 6.0, x - reach), y + dy), (x - 8.0, y + dy)], _with_alpha(PAPER, 0.45 - 0.15 * j), 2.0)
+            pen.line([(max(x0 - 6.0, x - reach), y + dy), (x - 8.0, y + dy)], multiply_alpha(PAPER, 0.45 - 0.15 * j), 2.0)
         ofuda(pen, (x, y), turn, SLIP * 0.9, flutter=0.6 * math.sin(turn / 40.0 + k), glow=0.6 * (1.0 - u * 0.4))
     c.image.alpha_composite(pen.finish())
 
@@ -151,7 +152,7 @@ def _wrap(c: Canvas, p: float) -> None:
     if 0.8 <= p:
         # The seal closes: a flash of her light.
         flash = 1.0 - (p - 0.8) / 0.2
-        pen.dot(mid, radius * 1.05, _with_alpha((255, 252, 236, 255), 0.25 * flash))
+        pen.dot(mid, radius * 1.05, multiply_alpha((255, 252, 236, 255), 0.25 * flash))
     c.image.alpha_composite(pen.finish())
 
 
@@ -175,7 +176,7 @@ def _break(c: Canvas, p: float) -> None:
     flash = max(0.0, 1.0 - p / 0.25)
     if flash > 0.0:
         for k, r in enumerate((1.1, 0.8, 0.5)):
-            pen.dot(mid, radius * r * (0.8 + 0.3 * p), _with_alpha((255, 250, 236, 255), flash * (0.15 + 0.15 * k)))
+            pen.dot(mid, radius * r * (0.8 + 0.3 * p), multiply_alpha((255, 250, 236, 255), flash * (0.15 + 0.15 * k)))
     _seal(pen, radius * (1.0 + 0.12 * smoothstep(p / 0.5)), 40.0 + 120.0 * p, 1.0 - smoothstep(p / 0.45), 1.0)
     out = smoothstep(p / 0.8)
     burn = smoothstep((p - 0.15) / 0.6)
@@ -192,8 +193,8 @@ def _break(c: Canvas, p: float) -> None:
                 for colour, grow in ((FIRE_OUT, 1.0), (FIRE, 0.7), (FIRE_CORE, 0.38)):
                     s = size * grow
                     pen.poly([(at[0] - s * 0.6, at[1] + s * 0.3), (at[0] + s * 0.15 * math.sin(k + p * 20.0), at[1] - s * 1.6),
-                              (at[0] + s * 0.6, at[1] + s * 0.3)], _with_alpha(colour, 1.0 - gone))
-                    pen.dot((at[0], at[1] + s * 0.1), s * 0.55, _with_alpha(colour, 1.0 - gone))
+                              (at[0] + s * 0.6, at[1] + s * 0.3)], multiply_alpha(colour, 1.0 - gone))
+                    pen.dot((at[0], at[1] + s * 0.1), s * 0.55, multiply_alpha(colour, 1.0 - gone))
     scraps = 1.0 - smoothstep((p - 0.4) / 0.6)
     if scraps > 0.0:
         for k in range(14):
@@ -204,7 +205,7 @@ def _break(c: Canvas, p: float) -> None:
             t = a + p * (4.0 + k % 4)
             ct, st = math.cos(t), math.sin(t)
             quad = [(at[0] + u * ct - v * st, at[1] + u * st + v * ct) for u, v in ((-s, -s * 0.6), (s, -s * 0.6), (s, s * 0.6), (-s, s * 0.6))]
-            pen.poly(quad, _with_alpha(PAPER, scraps), _with_alpha(SUMI, scraps * 0.7), 1.0)
+            pen.poly(quad, multiply_alpha(PAPER, scraps), multiply_alpha(SUMI, scraps * 0.7), 1.0)
     c.image.alpha_composite(pen.finish())
 
 

@@ -30,7 +30,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 from ...authoring import rigdoc
-from ...authoring.common_draw import lerp_color_clamped
+from ...authoring.common_draw import lerp_color_clamped, multiply_alpha
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ._george_booul_fighter import FIGHTER_MOTION_COVERAGE, ROWS_SPEC, SMASH_CHARGE_MS, SMASH_CHARGES, fighter_rows
@@ -301,15 +301,6 @@ def _box(x0: float, y0: float, x1: float, y1: float) -> Tuple[int, int, int, int
         round(y0 * SUPER),
         round(x1 * SUPER),
         round(y1 * SUPER),
-    )
-
-
-def _rgba(color: RGBA, alpha: float = 1.0) -> RGBA:
-    return (
-        color[0],
-        color[1],
-        color[2],
-        max(0, min(255, round(color[3] * alpha))),
     )
 
 
@@ -784,12 +775,12 @@ def _draw_fx(draw: ImageDraw.ImageDraw, p: Pose, cx: float, cy: float) -> None:
             _box(cx - radius, cy - radius, cx + radius, cy + radius),
             start=20,
             end=330,
-            fill=_rgba(LOGIC_GOLD, alpha),
+            fill=multiply_alpha(LOGIC_GOLD, alpha),
             width=_s(2.0),
         )
         draw.line(
             [_pt(cx - radius * 0.75, cy - radius * 0.5), _pt(cx + radius * 0.75, cy + radius * 0.5)],
-            fill=_rgba(LOGIC_RED, alpha),
+            fill=multiply_alpha(LOGIC_RED, alpha),
             width=_s(2.2),
         )
     elif p.fx == "and":
@@ -800,36 +791,36 @@ def _draw_fx(draw: ImageDraw.ImageDraw, p: Pose, cx: float, cy: float) -> None:
         for px, py in (left, right):
             draw.ellipse(
                 _box(px - 4.0, py - 4.0, px + 4.0, py + 4.0),
-                fill=_rgba(LOGIC_GREEN_LIGHT, alpha),
-                outline=_rgba(INK, alpha),
+                fill=multiply_alpha(LOGIC_GREEN_LIGHT, alpha),
+                outline=multiply_alpha(INK, alpha),
                 width=_s(0.8),
             )
             draw.line(
                 [_pt(px, py), _pt(focus[0], focus[1])],
-                fill=_rgba(LOGIC_GREEN, strength * alpha),
+                fill=multiply_alpha(LOGIC_GREEN, strength * alpha),
                 width=_s(2.0 + strength),
             )
         beam_end = cx + 32.0 + 28.0 * strength
         draw.line(
             [_pt(focus[0], focus[1]), _pt(beam_end, focus[1])],
-            fill=_rgba(LOGIC_GREEN_LIGHT, strength * alpha),
+            fill=multiply_alpha(LOGIC_GREEN_LIGHT, strength * alpha),
             width=_s(3.0 + 2.0 * strength),
         )
         draw.line(
             [_pt(focus[0], focus[1]), _pt(beam_end, focus[1])],
-            fill=_rgba(LOGIC_GREEN, strength * alpha),
+            fill=multiply_alpha(LOGIC_GREEN, strength * alpha),
             width=_s(1.2 + strength),
         )
     elif p.fx == "not":
         radius = 18.0 + 15.0 * p.fx_strength
         draw.ellipse(
             _box(cx - radius, cy - radius, cx + radius, cy + radius),
-            outline=_rgba(LOGIC_RED, p.fx_strength * alpha),
+            outline=multiply_alpha(LOGIC_RED, p.fx_strength * alpha),
             width=_s(1.8),
         )
         draw.line(
             [_pt(cx - radius * 0.70, cy - radius * 0.70), _pt(cx + radius * 0.70, cy + radius * 0.70)],
-            fill=_rgba(LOGIC_RED, p.fx_strength * alpha),
+            fill=multiply_alpha(LOGIC_RED, p.fx_strength * alpha),
             width=_s(2.0),
         )
     elif p.fx == "uplift":
@@ -843,7 +834,7 @@ def _draw_fx(draw: ImageDraw.ImageDraw, p: Pose, cx: float, cy: float) -> None:
                 x1 = x0 + math.cos(angle) * (14.0 + 8.0 * strength)
                 y1 = y0 + math.sin(angle) * (14.0 + 8.0 * strength)
                 draw.line([_pt(x0, y0), _pt(x1, y1)],
-                          fill=_rgba(LOGIC_GOLD if k != 1 else LOGIC_GREEN_LIGHT, strength * alpha), width=_s(2.0))
+                          fill=multiply_alpha(LOGIC_GOLD if k != 1 else LOGIC_GREEN_LIGHT, strength * alpha), width=_s(2.0))
     elif p.fx == "slam":
         # A shock along the floor to both sides of the hem.
         strength = p.fx_strength
@@ -853,8 +844,8 @@ def _draw_fx(draw: ImageDraw.ImageDraw, p: Pose, cx: float, cy: float) -> None:
                 x = cx + side * (reach + 8.0 * strength)
                 draw.arc(_box(x - 9.0, floor - 16.0 + 4.0 * ring, x + 9.0, floor + 2.0),
                          start=180 if side < 0 else 270, end=270 if side < 0 else 360,
-                         fill=_rgba(LOGIC_RED if ring else LOGIC_GOLD, strength * alpha), width=_s(2.0))
-        draw.line([_pt(cx - 60.0, floor), _pt(cx + 60.0, floor)], fill=_rgba(LOGIC_GOLD, 0.7 * strength * alpha), width=_s(1.4))
+                         fill=multiply_alpha(LOGIC_RED if ring else LOGIC_GOLD, strength * alpha), width=_s(2.0))
+        draw.line([_pt(cx - 60.0, floor), _pt(cx + 60.0, floor)], fill=multiply_alpha(LOGIC_GOLD, 0.7 * strength * alpha), width=_s(1.4))
     elif p.fx == "stomp":
         # Chevrons under the hem: the sheet drives down.
         strength = p.fx_strength
@@ -863,7 +854,7 @@ def _draw_fx(draw: ImageDraw.ImageDraw, p: Pose, cx: float, cy: float) -> None:
             y = base + 6.0 + 7.0 * k
             w = 16.0 - 4.0 * k
             draw.line([_pt(cx - w, y - 5.0), _pt(cx, y), _pt(cx + w, y - 5.0)],
-                      fill=_rgba(LOGIC_RED if k else LOGIC_GOLD, strength * alpha * (1.0 - 0.25 * k)), width=_s(2.0))
+                      fill=multiply_alpha(LOGIC_RED if k else LOGIC_GOLD, strength * alpha * (1.0 - 0.25 * k)), width=_s(2.0))
     elif p.fx == "hit":
         strength = p.fx_strength
         for angle in (0.0, math.pi * 0.7, math.pi * 1.35):
@@ -873,7 +864,7 @@ def _draw_fx(draw: ImageDraw.ImageDraw, p: Pose, cx: float, cy: float) -> None:
             y1 = cy + math.sin(angle) * (31.0 + 10.0 * strength)
             draw.line(
                 [_pt(x0, y0), _pt(x1, y1)],
-                fill=_rgba(LOGIC_RED, strength * alpha),
+                fill=multiply_alpha(LOGIC_RED, strength * alpha),
                 width=_s(1.5),
             )
 
@@ -1170,7 +1161,7 @@ def _draw_sheet(img: Image.Image, p: Pose) -> None:
         r = 34.0 + 8.0 * p.fx_strength
         cx, cy = T((CENTER_X + p.x, 85.0 + p.y))
         ImageDraw.Draw(img).ellipse(_box(cx - r, cy - r * 1.25, cx + r, cy + r * 1.25),  # raw-draw-ok: blending_draw here breaks the part replay check (MEASURED 2026-10-30)
-                                    fill=_rgba(glow, 0.12 * p.fx_strength))
+                                    fill=multiply_alpha(glow, 0.12 * p.fx_strength))
 
     for side in behind:
         shape, hanging, fist = cloth.arm(side)
@@ -1196,7 +1187,7 @@ def _draw_sheet(img: Image.Image, p: Pose) -> None:
 
     def paint_folds(d):
         for fold in cloth.folds():
-            d.line([_pt(*T(q)) for q in fold], fill=_rgba(shadow, 0.75), width=_s(1.1), joint="curve")
+            d.line([_pt(*T(q)) for q in fold], fill=multiply_alpha(shadow, 0.75), width=_s(1.1), joint="curve")
 
     _clipped(img, m, paint_folds)
     _paint_face(img, cloth, T, p, eye_color, line)
