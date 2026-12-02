@@ -142,6 +142,16 @@ def test_reactions_wear_the_hurt_face():
         assert doc.clips[clip]["channels"]["face_hurt_vis"] == {"const": 1.0}, clip
 
 
+@pytest.mark.parametrize("name", ["ledge_getup", "ledge_getup~mirrored"])
+def test_ledge_vault_fits_the_paint_canvas(name):
+    from ambition_sprite2d_renderer.targets.characters import oiler
+
+    _, frames, _ = next(row for row in oiler.ROWS if row[0] == name)
+    for index in range(frames):
+        frame = oiler._render_frame(name, index, frames)
+        assert frame.getchannel("A").getbbox()[1] > 0, (name, index)
+
+
 @pytest.mark.parametrize("clip", ["prone_face_up", "prone_face_down", "tech", "crouch"])
 def test_grounded_rows_put_their_lowest_paint_on_his_floor_in_both_facings(clip):
     """Nothing hovers and nothing sinks: each frame's lowest paint is on the

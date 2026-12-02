@@ -33,7 +33,10 @@ from ...authoring.sheet_build import build_sheet
 
 TARGET_NAME = "oiler"
 RIG_DIR = Path(__file__).resolve().parent / "rigged" / "oiler"
-FRAME_SIZE = (256, 256)
+# Leave space above the rig for the ledge vault.
+PAINT_PADDING_TOP = 4
+FRAME_ORIGIN_Y = PAINT_PADDING_TOP * 2
+FRAME_SIZE = (256, 256 + FRAME_ORIGIN_Y)
 # The four the Hall needs, then the eight a fight needs.  A platform-fighter
 # move names the row it wants and settles for ``attack_side`` -> ``attack`` ->
 # ``slash`` -> ``idle``, so before the second group existed every swing in
@@ -262,30 +265,18 @@ ACTOR_METADATA = {
         "emote.taunt": {"animation": "taunt", "events": []},
     },
     "sockets": {
-        "head": {
+        name: {
             "source": "explicit.profile.humanoid",
-            "point": {"x": 64.0, "y": 28.0},
-        },
-        "chest": {
-            "source": "explicit.profile.humanoid",
-            "point": {"x": 64.0, "y": 54.0},
-        },
-        "hand_l": {
-            "source": "explicit.profile.humanoid",
-            "point": {"x": 48.0, "y": 64.0},
-        },
-        "hand_r": {
-            "source": "explicit.profile.humanoid",
-            "point": {"x": 80.0, "y": 64.0},
-        },
-        "speech_bubble": {
-            "source": "explicit.profile.humanoid",
-            "point": {"x": 64.0, "y": 8.0},
-        },
-        "tool_grip": {
-            "source": "explicit.profile.humanoid",
-            "point": {"x": 82.0, "y": 68.0},
-        },
+            "point": {"x": x, "y": y + FRAME_ORIGIN_Y},
+        }
+        for name, x, y in (
+            ("head", 64.0, 28.0),
+            ("chest", 64.0, 54.0),
+            ("hand_l", 48.0, 64.0),
+            ("hand_r", 80.0, 64.0),
+            ("speech_bubble", 64.0, 8.0),
+            ("tool_grip", 82.0, 68.0),
+        )
     },
     "tags": ["story", "humanoid", "mechanic", "inventor", "scholar"],
 }
@@ -332,13 +323,15 @@ def _render_frame(animation: str, frame_idx: int, frame_count: int):
     if base == "turnaround":
         views = TURN_VIEWS if base == animation else TURN_VIEWS_MIRRORED
         filename, mirrored = views[frame_idx * len(views) // frame_count]
-        frame = _load_doc(filename).render_frame("turnaround", 0, 1)
-        return rigdoc.mirrored_canvas(frame) if mirrored else frame
-    filename, clip = CLIP_SOURCE[base]
-    if base != animation and filename in LEFT_SIDE_OF:
-        frame = _load_doc(LEFT_SIDE_OF[filename]).render_frame(clip, frame_idx, frame_count)
-        return rigdoc.mirrored_canvas(frame)
-    return _load_doc(filename).render_frame(clip, frame_idx, frame_count)
+        clip, frame_idx, frame_count = base, 0, 1
+    else:
+        filename, clip = CLIP_SOURCE[base]
+        mirrored = base != animation and filename in LEFT_SIDE_OF
+        if mirrored:
+            filename = LEFT_SIDE_OF[filename]
+    padding = (0, PAINT_PADDING_TOP, 0, 0)
+    frame = _load_doc(filename).render_frame(clip, frame_idx, frame_count, padding=padding)
+    return rigdoc.mirrored_canvas(frame) if mirrored else frame
 
 
 def render_portraits(out_dir: str | Path, **opts):
