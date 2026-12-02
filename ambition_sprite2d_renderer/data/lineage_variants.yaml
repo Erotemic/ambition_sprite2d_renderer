@@ -50,7 +50,8 @@ variants:
       kind: target
       name: train_robber_robot
     reference:
-      commit: a773d878562dd815b2abede2dc6f2d675bfd5822
+      commit: 7ce713aea451d717f96723e8aa8e3f63ec0357e8
+    review: The current idle has the same visible pixels as this folding study.
   pirate_admiral.roo_badely:
     lineage: pirate_admiral
     label: Roo Badely, the wallaroo admiral
