@@ -34,6 +34,8 @@ from __future__ import annotations
 from . import art_quarter_cards
 from typing import Callable
 
+from . import noodly_cards
+
 from . import science_cards
 
 import numpy as np
@@ -248,6 +250,19 @@ LAYERS: tuple[str, ...] = (*LAYER_SIZE, FOREGROUND)
 
 # These sources publish one reusable card, not a complete scene or flat image.
 LAYER_SOURCES = {
+    "noodly_valley_sky": ("sky", noodly_cards.noodly_valley_sky),
+    "noodly_meatball_hills": ("far_backplate", noodly_cards.noodly_meatball_hills),
+    "noodly_brothlehem_roofs": ("far_backplate", noodly_cards.noodly_brothlehem_roofs),
+    "noodly_durum_paddies": ("near_background", noodly_cards.noodly_durum_paddies),
+    "noodly_drying_racks": ("near_background", noodly_cards.noodly_drying_racks),
+    "noodly_colander_ceiling": ("sky", noodly_cards.noodly_colander_ceiling),
+    "noodly_rigatoni_spires": ("far_backplate", noodly_cards.noodly_rigatoni_spires),
+    "noodly_macaroni_arcades": ("near_background", noodly_cards.noodly_macaroni_arcades),
+    "noodly_spaghetti_curtains": ("near_background", noodly_cards.noodly_spaghetti_curtains),
+    "fizzuvius_landmark": ("far_backplate", noodly_cards.fizzuvius_landmark),
+    "fizzuvius_sugar_ridges": ("far_backplate", noodly_cards.fizzuvius_sugar_ridges),
+    "fizzuvius_soda_springs": ("near_background", noodly_cards.fizzuvius_soda_springs),
+    "fizzuvius_soda_channels": ("near_background", noodly_cards.fizzuvius_soda_channels),
     "hub_night_sky": ("sky", hub_city.night_sky),
     "hub_dense_skyline": ("far_backplate", hub_city.dense_skyline),
     "cortex_indigo_sky": ("sky", neural_cards.cortex_indigo_sky),
