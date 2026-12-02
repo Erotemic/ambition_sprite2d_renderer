@@ -22,6 +22,7 @@ from ambition_sprite2d_renderer.authoring.motion_evaluation import sample_clip_s
 from ambition_sprite2d_renderer.authoring.rig_gameplay_body import gameplay_body_metrics
 from ambition_sprite2d_renderer.devtools.motion_ir_tool import apply_pose_draft, pose_draft, preview_pose_draft
 from ambition_sprite2d_renderer.targets.characters import (
+    director,
     pugnacious_polygon,
     pointed_polygon,
 )
@@ -173,12 +174,21 @@ def test_clip_sampling_is_separate_from_animation_time():
     assert doc.frame_time("jab", 11, 12) == 1.0
 
 
-def test_pose_draft_saves_shared_source_and_refuses_a_stale_draft(tmp_path):
-    original, _ = _bindings()
+@pytest.mark.parametrize(
+    "target, pose_id, frame",
+    [
+        (pointed_polygon, "humanoid/fighting_polygon/jab/contact", 5),
+        (director, "humanoid/director/jab/contact", 2),
+    ],
+    ids=["polygon", "director"],
+)
+def test_pose_draft_saves_shared_source_and_refuses_a_stale_draft(tmp_path, target, pose_id, frame):
+    original = CharacterMotionBinding.load(target.MOTION_PATH)
+    character = original.character
     library = tmp_path / "motion"
     shutil.copytree(original.library_path.parent, library)
     bindings = {}
-    for name in ("pointed_polygon", "shared_reader"):
+    for name in (character, "shared_reader"):
         path = tmp_path / "characters" / name / f"{name}.motion.json"
         path.parent.mkdir(parents=True)
         raw = json.loads(original.path.read_text())
@@ -188,8 +198,7 @@ def test_pose_draft_saves_shared_source_and_refuses_a_stale_draft(tmp_path):
         path.write_text(json.dumps(raw))
         bindings[name] = path
 
-    pose_id = "humanoid/fighting_polygon/jab/contact"
-    selected = bindings["pointed_polygon"]
+    selected = bindings[character]
     draft = pose_draft(selected, pose_id)
     assert draft["affected_bindings"] == sorted(bindings)
     prepared = CharacterMotionBinding.load(selected).load_prepared()
@@ -199,12 +208,12 @@ def test_pose_draft_saves_shared_source_and_refuses_a_stale_draft(tmp_path):
     files = {path: path.read_bytes() for path in library.rglob("*.json")}
     output = tmp_path / "draft.json"
     output.write_text(json.dumps(draft))
-    baseline = preview_pose_draft(output, "jab", 5)
+    baseline = preview_pose_draft(output, "jab", frame)
 
     draft["state"]["bones"]["near_arm_u"]["rotation_deg"] += 7.5
     output.write_text(json.dumps(draft))
-    preview = preview_pose_draft(output, "jab", 5)
-    assert (preview.character, preview.clip, preview.frame, preview.frame_count) == ("pointed_polygon", "jab", 5, 12)
+    preview = preview_pose_draft(output, "jab", frame)
+    assert (preview.character, preview.clip, preview.frame, preview.frame_count) == (character, "jab", frame, jab.frame_count)
     assert preview.image.tobytes() != baseline.image.tobytes()
     assert all(path.read_bytes() == contents for path, contents in files.items())
     source = apply_pose_draft(output)
@@ -218,8 +227,15 @@ def test_pose_draft_saves_shared_source_and_refuses_a_stale_draft(tmp_path):
     with pytest.raises(ValueError, match="changed after the pose draft"):
         apply_pose_draft(output)
     with pytest.raises(ValueError, match="changed after the pose draft"):
-        preview_pose_draft(output, "jab", 5)
+        preview_pose_draft(output, "jab", frame)
     assert source.read_bytes() == contents
+
+    output.write_text(json.dumps(pose_draft(selected, pose_id)))
+    source_stamps = {path: path.stat().st_mtime_ns for path in files}
+    rebuilt = preview_pose_draft(output, "jab", frame)
+    repeat = preview_pose_draft(output, "jab", frame)
+    assert preview.image.tobytes() == rebuilt.image.tobytes() == repeat.image.tobytes()
+    assert all(path.stat().st_mtime_ns == stamp for path, stamp in source_stamps.items())
 
 
 def test_renderer_projection_is_generated_from_motion_ir_and_contains_no_legacy_solver_language():

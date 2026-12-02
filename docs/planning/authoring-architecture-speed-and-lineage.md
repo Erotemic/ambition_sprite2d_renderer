@@ -131,8 +131,7 @@ in the sprite submodule with
    expected anchors and pixels. For a new source-edit route, demonstrate a
    save to its real source, a rebuild that preserves the edit, a repeat
    rebuild with no source writes, and rejection of a stale draft. Keep
-   disposable projections read-only. Pointed Polygon, PCA, Robot v3 and
-   Scientist already have source routes. See
+   disposable projections read-only. See
    [SA1](../../../../docs/planning/engine/asset-authoring-and-prepared-media.md#sa1--editable-sources-and-disposable-sprite-projections)
    for their contracts.
 4. **SVG conversion only for a selected customer.** For a redesign, authoring
