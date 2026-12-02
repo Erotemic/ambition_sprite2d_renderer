@@ -31,6 +31,7 @@ READS_ENV = "AMBITION_SPRITE_READS_DIR"
 _WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_TRUNC
 
 _files: set[str] | None = None
+_opened: set[str] = set()
 _dirs: set[str] | None = None
 _absent: set[str] | None = None
 _root = ""
@@ -87,6 +88,7 @@ def _observe(event: str, args: tuple) -> None:
             return
         if (rel := _relative(path)) is not None and os.path.isfile(os.path.join(_root, rel)):
             _files.add(rel)
+            _opened.add(rel)
     elif event in ("os.listdir", "os.scandir"):
         # The import system lists each package directory it searches. That
         # is the code, which the static import closure keys.
@@ -133,6 +135,7 @@ def start(root: Path, excluded: Iterable[Path]) -> None:
     _root = os.path.realpath(root)
     _excluded = tuple(os.path.realpath(path) for path in excluded)
     _files, _dirs, _absent = set(), set(), set()
+    _opened.clear()
     if not _hooked:
         sys.addaudithook(_hook)
         os.stat = _observing(os.stat)
@@ -169,6 +172,11 @@ def recorded() -> list[str] | None:
     if _files is None:
         return None
     return sorted(os.path.join(_root, rel) for rel in _files | _modules())
+
+
+def opened(path: str) -> bool:
+    """Return whether the current stage opened this repository-relative file."""
+    return path in _opened
 
 
 def absent() -> list[str]:

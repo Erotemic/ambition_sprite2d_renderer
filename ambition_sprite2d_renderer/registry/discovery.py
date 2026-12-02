@@ -498,7 +498,7 @@ class Target:
         if opts:
             unknown = ", ".join(sorted(opts))
             raise TypeError(f"config target render_sheet got unknown option(s): {unknown}")
-        job = copy.deepcopy(self._job)
+        job = copy.deepcopy(self._job.for_sheet())
         if quality_scale is not None:
             job.render.render_scale = max(
                 1.0 / 64.0, float(job.render.render_scale) * float(quality_scale)

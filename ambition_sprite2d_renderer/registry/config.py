@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -217,6 +217,11 @@ class CharacterJob:
         if self.name:
             return self.name.lower().replace(" ", "_")
         return self.target
+
+    def for_sheet(self) -> "CharacterJob":
+        """Get the job for the gameplay sheet. Keep the shared visual fields."""
+        return replace(self, visual={key: value for key, value in self.visual.items()
+                                     if key not in ("portrait", "portraits")})
 
     def to_dict(self) -> Dict[str, Any]:
         return {

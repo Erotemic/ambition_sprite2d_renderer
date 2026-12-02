@@ -1,11 +1,13 @@
 """Publication history is not part of the active manifest working set."""
 import json
+from pathlib import Path
 
 import pytest
 
 from ambition_sprite2d_renderer import publication
 from ambition_sprite2d_renderer.build_selection import BuildMode
 from ambition_sprite2d_renderer.publication_store import Store
+from ambition_sprite2d_renderer.publication_worker import _restore_sheet
 
 
 def recipe(chain=None, **extra):
@@ -32,6 +34,46 @@ def test_current_and_force_never_scan_history(tmp_path, monkeypatch):
     assert stats["history_checked"] == 0
     reused, pending, _, stats = select(store, selected, BuildMode.FORCE)
     assert not reused and pending == ["one"] and stats["history_checked"] == 0
+
+
+def test_portrait_edit_can_restore_an_accepted_sheet(tmp_path):
+    root = tmp_path / "snapshot"
+    root.mkdir()
+    config = root / "one.yaml"
+    config.write_text("visual: {portraits: {default: {frame: 1}}}")
+    alternate = root / "alternate.yaml"
+    alternate.write_text(config.read_text())
+    paint = root / "paint.py"
+    paint.write_text("original paint")
+    files = {path.name: path for path in (config, alternate, paint)}
+    inputs = {name: publication.digest(path) for name, path in files.items()}
+    record = recipe(
+        inputs=inputs, absent=["overlay.svg"],
+        sheet={"job": "same sheet job", "config": "one.yaml", "members": {"one.png": "sprites/one.png"}},
+    )
+    spec = {"target": {"name": "one", "config_path": str(config)}, "root": str(root)}
+    store = Store(tmp_path / "store")
+    bundle = accept(store, tmp_path, "one", b"sheet pixels", record)
+
+    config.write_text("visual: {portraits: {default: {frame: 2}}}")
+    current = {**inputs, "one.yaml": publication.digest(config)}
+    reuse = publication.reusable_sheet(store, bundle, spec, files, {}, current)
+    rendered = tmp_path / "render"
+    assert _restore_sheet(rendered, reuse)
+    assert (rendered / "one.png").read_bytes() == b"sheet pixels"
+
+    alternate_spec = {**spec, "target": {**spec["target"], "config_path": str(alternate)}}
+    assert publication.reusable_sheet(store, bundle, alternate_spec, files, {}, current) is None
+    overlay = root / "overlay.svg"
+    overlay.write_text("<svg/>")
+    assert publication.reusable_sheet(store, bundle, spec, {**files, "overlay.svg": overlay}, {}, current) is None
+    paint.write_text("new paint")
+    assert publication.reusable_sheet(store, bundle, spec, files, {}, current) is None
+
+    Path(reuse["files"]["one.png"]["source"]).write_bytes(b"damaged")
+    retry = tmp_path / "retry"
+    assert not _restore_sheet(retry, reuse)
+    assert not retry.exists()
 
 
 def test_history_reuse_is_deterministic_and_checks_payloads(tmp_path):

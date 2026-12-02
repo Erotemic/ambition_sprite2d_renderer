@@ -20,7 +20,7 @@ from .build_selection import BuildMode
 from .publication_budget import enter_budget
 from .publication_policy import policy, shared_part_owners, target_policy
 from .publication_worker import _worker, worker_spec, worker_recipe, validate_metadata
-from .publication_store import Store, TIERS, MANAGED_ROOTS, copy_digest, digest, identity, write_json
+from .publication_store import Store, TIERS, MANAGED_ROOTS, copy_digest, digest, identity, relative, write_json
 
 RENDERER = Path(__file__).resolve().parents[1]
 
@@ -546,6 +546,31 @@ def select_reusable(store, selected, names, sources, chain, hashes, mode):
     return replacements, list(unresolved.values()), kept_loose, stats
 
 
+def reusable_sheet(store, bundle, spec, sources, chain, original):
+    """Get accepted sheet products when the changed input can be the job."""
+    if not bundle or not spec["target"]["config_path"] or spec.get("companion"):
+        return None
+    manifest = store.bundle(bundle)
+    recipe = manifest["recipe"] or {}
+    sheet = recipe.get("sheet")
+    if sheet is None or manifest["unit"] != "target:" + spec["target"]["name"]:
+        return None
+    config = Path(spec["target"]["config_path"]).relative_to(spec["root"]).as_posix()
+    if sheet.get("config") != config or config not in recipe["inputs"] or config not in original:
+        return None
+    current = {**recipe, "inputs": {**recipe["inputs"], config: original[config]}}
+    state, _ = recipe_state(current, sources, chain, unit=manifest["unit"], first_change=True)
+    if state != "current":
+        return None
+    root = store.root.absolute() / "bundles" / bundle
+    files = {}
+    for path, logical in sheet["members"].items():
+        row = manifest["files"][logical]
+        files[path] = {"source": str(root / relative(row["path"])),
+                       "sha256": row["sha256"], "bytes": row["bytes"]}
+    return {"sheet": sheet, "files": files}
+
+
 def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=False,
           missing_only=False, possibly_stale_only=False) -> dict:
     """Publish the targets of `scope`. A target is rebuilt unless an accepted
@@ -601,6 +626,7 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
         with source_snapshot(sources) as (snapshot, original):
             performance.event("coordinator.snapshot", started, source_files=len(original))
             snapshot_renderer = snapshot / RENDERER.relative_to(repo_root())
+            snapshot_sources = {path: snapshot / path for path in original}
             budget_source = (RENDERER / "ambition_sprite2d_renderer/publication_budget.py").relative_to(repo_root()).as_posix()
             def render(name):
                 started = time.monotonic()
@@ -610,6 +636,11 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
                     spec = worker_spec(target, snapshot, work, repo_root())
                     if companion := companions.get(name):
                         spec["companion"] = worker_spec(report.targets[companion], snapshot, work / "companion", repo_root())
+                    if mode != BuildMode.FORCE:
+                        reused = reusable_sheet(store, selected["bundles"].get("target:" + name),
+                                                spec, snapshot_sources, chain, original)
+                        if reused:
+                            spec["reuse_sheet"] = reused
                     command = [sys.executable, "-m", "ambition_sprite2d_renderer.publication_worker", json.dumps(spec)]
                     profile = os.environ.get("AMBITION_ART_PROFILE_DIR")
                     if profile:
