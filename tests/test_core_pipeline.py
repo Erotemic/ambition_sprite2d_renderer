@@ -37,3 +37,14 @@ def test_ground_crop_keeps_bottom_flush():
     ground = render_frame(_rect, (128, 128), scale=1.0, supersample=1, crop=CROP_GROUND)
     # 'ground' adds no bottom padding, so it is shorter than 'tight' by the pad.
     assert ground.height < tight.height
+
+
+def test_translucent_ink_blends_on_the_supersampled_canvas():
+    def paint(draw, scale):
+        draw.rectangle((0, 0, scale, scale), fill=(255, 0, 0, 255))
+        draw.rectangle((0, 0, scale, scale), fill=(0, 0, 255, 128))
+
+    frame = render_frame(paint, (1, 1), crop=CROP_NONE)
+    assert frame.getpixel((0, 0)) == (127, 0, 128, 255)
+    field = render_frame(paint, (1, 1), crop=CROP_NONE, replace_alpha=True)
+    assert field.getpixel((0, 0)) == (0, 0, 255, 128)

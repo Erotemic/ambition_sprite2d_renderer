@@ -52,6 +52,8 @@ class EntitySpriteSpec:
     # texture's bottom edge. The runtime plants that edge on the bottom
     # (floor) face of the entity box so the sprite never floats.
     ground: bool = False
+    # Write the authored alpha values of an opacity texture.
+    replace_alpha: bool = False
 
 
 def _render_supersampled(
@@ -61,6 +63,7 @@ def _render_supersampled(
     tight_crop: bool = True,
     crop_padding: int = 4,
     ground: bool = False,
+    replace_alpha: bool = False,
 ) -> Image.Image:
     """Rasterize a draw fn at `size * supersample`, downsample, then
     optionally crop to the alpha bounding box plus a small padding so
@@ -81,7 +84,8 @@ def _render_supersampled(
     """
     crop = CROP_NONE if not tight_crop else (CROP_GROUND if ground else CROP_TIGHT)
     return render_frame(
-        draw_fn, size, supersample=supersample, crop=crop, crop_padding=crop_padding
+        draw_fn, size, supersample=supersample, crop=crop, crop_padding=crop_padding,
+        replace_alpha=replace_alpha,
     )
 
 
@@ -1799,6 +1803,7 @@ ENTITY_SPECS: List[EntitySpriteSpec] = [
         "LoadingZoneActivation::EdgeExit",
         "EdgeExit",
         "edge-exit loading zone",
+        replace_alpha=True,
     ),
     EntitySpriteSpec(
         "projectile_energy",
@@ -1821,6 +1826,7 @@ ENTITY_SPECS: List[EntitySpriteSpec] = [
         "fire glow",
         "tongues of light on black that the fire glow shader moves",
         tight_crop=False,
+        replace_alpha=True,
     ),
     EntitySpriteSpec(
         "soft_glow",
@@ -1829,6 +1835,7 @@ ENTITY_SPECS: List[EntitySpriteSpec] = [
         "soft glow",
         "white light that falls off softly to nothing at its rim",
         tight_crop=False,
+        replace_alpha=True,
     ),
     EntitySpriteSpec(
         "void_orb",
@@ -1987,6 +1994,7 @@ ENTITY_SPECS: List[EntitySpriteSpec] = [
         "tilable wavy ripple overlay for water bodies",
         size=(32, 32),
         tight_crop=False,
+        replace_alpha=True,
     ),
     EntitySpriteSpec(
         "ladder_tile",
@@ -2107,7 +2115,8 @@ def render_entity_sprite(spec: EntitySpriteSpec, supersample: int = 4) -> Image.
     except KeyError as ex:
         raise KeyError(f"no drawer registered for {spec.key!r}") from ex
     return _render_supersampled(
-        draw_fn, spec.size, supersample, tight_crop=spec.tight_crop, ground=spec.ground
+        draw_fn, spec.size, supersample, tight_crop=spec.tight_crop, ground=spec.ground,
+        replace_alpha=spec.replace_alpha,
     )
 
 
