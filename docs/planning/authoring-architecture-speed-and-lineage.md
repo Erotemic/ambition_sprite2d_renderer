@@ -92,25 +92,23 @@ in the sprite submodule with
 
 ### Lineage and shipping
 
-1. **Continue the visual-era audit.** At the 2026-12-01 handoff, eight
-   reviewed lineages had 25 visual eras from 41 milestones and the maintained
-   catalog had 66 current-source looks. Recheck the census for the selected
-   publication before extending it. Compare whole-character stills for the next lineage. Coalesce
-   adjacent revisions of one appearance and keep their commits, references
-   and authorship. Record the reason for each distinct era and reproduce
-   the census against the selected publication. Port important missing
-   looks into current sources and verify the maintained set with the
-   archive unavailable. See the
-   [design history workflow](../../design_history/README.md#use).
-2. **Select additional looks before publishing them.** Q170 leaves the choice of
-   looks to the game. Link each selected generation to an audited era,
-   publish it through the normal pipeline, and distinguish review looks
-   from shipped skins in the Inspector. Use actual package bytes per tier.
-   Selection UI, unlock rules and the Android tier set still need product
-   choices. Judge missing-row fallbacks for each selected look. Keep a
-   variant with its own kit a separate character when the design calls for
-   it. The player robot versions already have this distinction. See
-   [the generation design](../../../../docs/planning/game/character-generations.md).
+**Maintain the existing catalog.** Keep the recorded dates, credits, commit
+references and maintained previews valid as the renderer changes. Use Git
+history, including the archive for early revisions, to answer a lineage
+question when it comes up. Use the
+[design history workflow](../../design_history/README.md#use) to replay those
+commits when the source diff is insufficient. Maintain preview sources that
+render with the archive unavailable.
+
+**Deferred, 2026-12-02.** Further visual-era audits, imports of old looks and
+new shipping selections resume when Jon selects a character or a product
+need. For a selected look, compare whole-character stills and keep each
+revision's commit and authorship. Give each distinct look a review reason.
+Q170 leaves the choice of skins to the game. Link a selected skin to its
+reviewed era, check its animation fallbacks and package bytes per tier, and
+show its shipping status in the Inspector. The selection UI, unlock rules and
+Android tier set still need product choices. See
+[the generation design](../../../../docs/planning/game/character-generations.md).
 
 ### Publication and runtime
 

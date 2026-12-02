@@ -24,6 +24,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from PIL import Image, ImageDraw
 
 from ...authoring import rigdoc, shape_rig
+from ...authoring.common_draw import draw_scaled_circle, draw_scaled_line
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.part_hierarchy import PartPlacement
 from ...authoring.portrait import (
@@ -353,10 +354,6 @@ def _pt(p: Point) -> Tuple[int, int]:
     return (_s(p[0]), _s(p[1]))
 
 
-def _box(cx: float, cy: float, rx: float, ry: float) -> Tuple[int, int, int, int]:
-    return (_s(cx - rx), _s(cy - ry), _s(cx + rx), _s(cy + ry))
-
-
 def _lerp_p(a: Point, b: Point, t: float) -> Point:
     return (_lerp(a[0], b[0], t), _lerp(a[1], b[1], t))
 
@@ -385,36 +382,8 @@ def _poly(
         )
 
 
-def _line(
-    draw: ImageDraw.ImageDraw, pts: Sequence[Point], fill: RGBA, width: float = 1.0
-) -> None:
-    draw.line([_pt(p) for p in pts], fill=fill, width=max(1, _s(width)), joint="curve")
-
-
-def _ellipse(
-    draw: ImageDraw.ImageDraw,
-    cx: float,
-    cy: float,
-    rx: float,
-    ry: float,
-    fill: RGBA,
-    outline: RGBA = OUTLINE,
-    width: float = 1.0,
-) -> None:
-    draw.ellipse(
-        _box(cx, cy, rx, ry), fill=fill, outline=outline, width=max(1, _s(width))
-    )
-
-
-def _circle(
-    draw: ImageDraw.ImageDraw,
-    c: Point,
-    r: float,
-    fill: RGBA,
-    outline: RGBA = OUTLINE,
-    width: float = 1.0,
-) -> None:
-    _ellipse(draw, c[0], c[1], r, r, fill, outline, width)
+_line = partial(draw_scaled_line, scale=SUPER)
+_circle = partial(draw_scaled_circle, scale=SUPER)
 
 
 def _downsample(img: Image.Image) -> Image.Image:
@@ -686,8 +655,8 @@ def _limb(d, length: float, w0: float, w1: float, fill: RGBA, ink: float = 1.7) 
     for grow, color in ((ink, OUTLINE), (0.0, fill)):
         a, b = w0 / 2 + grow, w1 / 2 + grow
         d.polygon([_pt(q) for q in [(HX, HY - a), (HX + length, HY - b), (HX + length, HY + b), (HX, HY + a)]], fill=color)
-        d.ellipse(_box(HX, HY, a, a), fill=color)
-        d.ellipse(_box(HX + length, HY, b, b), fill=color)
+        _circle(d, (HX, HY), a, color)
+        _circle(d, (HX + length, HY), b, color)
 
 
 # ---- Painters: the arms --------------------------------------------------------

@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import math
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Dict, Iterable, List, Sequence, Tuple
 
@@ -18,6 +19,7 @@ from PIL import Image, ImageDraw
 
 from ...authoring.rig import lerp as _lerp
 from ...authoring import rigdoc, shape_rig
+from ...authoring.common_draw import draw_scaled_circle, draw_scaled_ellipse, draw_scaled_line
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.rig import two_bone_aim
 from ...authoring.sheet_build import build_sheet, write_canonical
@@ -395,10 +397,6 @@ def _pt(p: Point) -> Tuple[int, int]:
     return (_s(p[0]), _s(p[1]))
 
 
-def _box(cx: float, cy: float, rx: float, ry: float) -> Tuple[int, int, int, int]:
-    return (_s(cx - rx), _s(cy - ry), _s(cx + rx), _s(cy + ry))
-
-
 def _ease(t: float) -> float:
     t = max(0.0, min(1.0, t))
     return 0.5 - 0.5 * math.cos(math.pi * t)
@@ -418,16 +416,9 @@ def _poly(draw: ImageDraw.ImageDraw, pts: Sequence[Point], fill: RGBA, outline: 
         draw.line(ipts + [ipts[0]], fill=outline, width=max(1, _s(width)), joint="curve")
 
 
-def _line(draw: ImageDraw.ImageDraw, pts: Sequence[Point], fill: RGBA, width: float = 1.0) -> None:
-    draw.line([_pt(p) for p in pts], fill=fill, width=max(1, _s(width)), joint="curve")
-
-
-def _ellipse(draw: ImageDraw.ImageDraw, cx: float, cy: float, rx: float, ry: float, fill: RGBA, outline: RGBA = OUTLINE, width: float = 1.0) -> None:
-    draw.ellipse(_box(cx, cy, rx, ry), fill=fill, outline=outline, width=max(1, _s(width)))
-
-
-def _circle(draw: ImageDraw.ImageDraw, c: Point, r: float, fill: RGBA, outline: RGBA = OUTLINE, width: float = 1.0) -> None:
-    _ellipse(draw, c[0], c[1], r, r, fill, outline, width)
+_line = partial(draw_scaled_line, scale=SUPER)
+_ellipse = partial(draw_scaled_ellipse, scale=SUPER)
+_circle = partial(draw_scaled_circle, scale=SUPER)
 
 
 def _rect_poly(center: Point, w: float, h: float, deg: float) -> List[Point]:

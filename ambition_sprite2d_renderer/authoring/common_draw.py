@@ -168,6 +168,20 @@ def draw_scaled_polygon(
         draw.line(pixels + pixels[:1], fill=outline, width=max(1, round(width * scale)), joint="curve")
 
 
+def draw_scaled_ellipse(
+    draw, cx: float, cy: float, rx: float, ry: float, fill, outline=None, width: float = 1, *, scale: float
+) -> None:
+    """Paint a Pillow ellipse with rounded raster bounds and stroke width."""
+    box = tuple(round(value * scale) for value in (cx - rx, cy - ry, cx + rx, cy + ry))
+    draw.ellipse(box, fill=fill, outline=outline, width=max(1, round(width * scale)))
+
+
+def draw_scaled_circle(draw, center: Point, radius: float, fill, outline=None, width: float = 1, *, scale: float) -> None:
+    """Paint a Pillow ellipse with the same radius on both axes."""
+    x, y = center
+    draw_scaled_ellipse(draw, x, y, radius, radius, fill, outline, width, scale=scale)
+
+
 class ContourPen:
     """Paint transformed contours with integer sample positions.
 

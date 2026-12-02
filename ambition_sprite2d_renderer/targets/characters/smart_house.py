@@ -20,7 +20,7 @@ from typing import Dict, List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
-from ...authoring.common_draw import draw_scaled_line, draw_scaled_polygon
+from ...authoring.common_draw import draw_scaled_circle, draw_scaled_ellipse, draw_scaled_line, draw_scaled_polygon
 from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
 from ...authoring import rigdoc, shape_rig
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -181,10 +181,6 @@ def _s(v: float) -> int:
     return int(round(v * SUPER))
 
 
-def _box(cx: float, cy: float, rx: float, ry: float) -> Tuple[int, int, int, int]:
-    return (_s(cx - rx), _s(cy - ry), _s(cx + rx), _s(cy + ry))
-
-
 def _rot(x: float, y: float, deg: float) -> Point:
     rad = math.radians(deg)
     c = math.cos(rad)
@@ -208,32 +204,8 @@ def _poly(
 
 
 _line = partial(draw_scaled_line, scale=SUPER)
-
-
-def _ellipse(
-    draw: ImageDraw.ImageDraw,
-    cx: float,
-    cy: float,
-    rx: float,
-    ry: float,
-    fill: RGBA,
-    outline: RGBA = OUTLINE,
-    width: float = 1.0,
-) -> None:
-    draw.ellipse(
-        _box(cx, cy, rx, ry), fill=fill, outline=outline, width=max(1, _s(width))
-    )
-
-
-def _circle(
-    draw: ImageDraw.ImageDraw,
-    p: Point,
-    r: float,
-    fill: RGBA,
-    outline: RGBA = OUTLINE,
-    width: float = 1.0,
-) -> None:
-    _ellipse(draw, p[0], p[1], r, r, fill, outline, width)
+_ellipse = partial(draw_scaled_ellipse, scale=SUPER)
+_circle = partial(draw_scaled_circle, scale=SUPER)
 
 
 def _downsample(img: Image.Image) -> Image.Image:
