@@ -1800,6 +1800,7 @@ def publish_rig_flipbook(
     *,
     part_rows: Optional[Sequence[str]] = None,
     require_parts: bool = False,
+    landmarks: Optional[Callable[[PartFlipbook], Dict[str, list]]] = None,
 ) -> Dict[str, Path]:
     """Build and write the part flipbook of a rig-document target that
     ``build_sheet`` just published, and return its files.
@@ -1817,6 +1818,7 @@ def publish_rig_flipbook(
     trail is drawn from the frames before it): see ``build_rig_flipbook``.
     Use ``part_rows`` to keep the other rows on the baked sheet.
     Use ``require_parts`` when a runtime consumer needs the named tracks.
+    Supply ``landmarks`` to publish points relative to the feet of the flipbook.
     """
     from .sheet_build import rendering_canonical_only, rendering_quality_tier
 
@@ -1832,10 +1834,10 @@ def publish_rig_flipbook(
         if part_rows is not None and selected != flipbook.clips.keys():
             raise ValueError(f"{target}: published rows differ from the recorded part rows")
         _check_recorded_tweens(flipbook, tweened)
-        flipbook.realize = REALIZE_PARTS
-        print(f"[part flipbook] {flipbook.target}: realize parts (part-first)", flush=True)
-        return flipbook.write(Path(out_dir))
+        return write_part_first(outputs, out_dir, landmarks)
     if flipbook is not None and selected == flipbook.clips.keys() and flipbook.tweens == tweened:
+        if landmarks is not None:
+            flipbook.landmarks.update(landmarks(flipbook))
         if require_parts:
             flipbook.realize = REALIZE_PARTS
             return flipbook.write(Path(out_dir))
@@ -1861,6 +1863,8 @@ def publish_rig_flipbook(
     published_clip = None if render_clip is None else (lambda row, count: [place(f) for f in render_clip(row, count)])
     flipbook = build_rig_flipbook(target, rows, published, part_rows, feet, size, tweened,
                                    render_clip=published_clip, track_parents=track_parents)
+    if landmarks is not None:
+        flipbook.landmarks.update(landmarks(flipbook))
     if require_parts:
         return flipbook.write(Path(out_dir))
     return write_with_realization(flipbook, Path(outputs["yaml"]), Path(out_dir))

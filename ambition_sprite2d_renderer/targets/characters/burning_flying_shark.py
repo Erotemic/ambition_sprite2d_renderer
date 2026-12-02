@@ -58,6 +58,7 @@ FRAME_SIZE = (223, 130)
 #: Sprite pixels per SVG unit (the rig's ``svg_source.scale``): the art is
 #: drawn at 620x360 units and published at the size the shark always had.
 ART_SCALE = 0.36
+SADDLE = (396.0, 152.0)
 
 
 def _px(x: float, y: float) -> Dict[str, float]:
@@ -119,7 +120,7 @@ ACTOR_METADATA = {
         "mouth": {"source": "burning_flying_shark.geometry", "point": _px(530.0, 225.0)},
         "head": {"source": "burning_flying_shark.geometry", "point": _px(490.0, 200.0)},
         "tail": {"source": "burning_flying_shark.geometry", "point": _px(130.0, 210.0)},
-        "saddle": {"source": "burning_flying_shark.geometry", "point": _px(396.0, 152.0)},
+        "saddle": {"source": "burning_flying_shark.geometry", "point": _px(*SADDLE)},
         "ember_origin": {"source": "burning_flying_shark.geometry", "point": _px(350.0, 130.0)},
     },
     "visual": {
@@ -494,6 +495,25 @@ def render_frame(animation: str, frame_idx: int, frame_count: int) -> Image.Imag
     return compose_rig_frame(_doc(), animation, frame_idx, frame_count, behind=_behind, front=_front, fx_pieces=True)
 
 
+def saddle_landmarks(flipbook, frame_transform: dict) -> dict[str, list]:
+    """Get each seat position from the body bone that carries the saddle."""
+    doc = _doc()
+    saddle = FX.anchor(FX.rest_frames(doc), "body", SADDLE, ART_SCALE)
+    density = flipbook.texel_scale
+    ox = frame_transform["dx"] * density - flipbook.feet[0]
+    oy = frame_transform["dy"] * density - flipbook.feet[1]
+    marks = {}
+    for row, count, _ in doc.rows():
+        frames = []
+        for index in range(count):
+            phase = doc.frame_time(row, index, count)
+            bones, _ = doc.solve(row, phase)
+            x, y = bones["body"].to_world(saddle)
+            frames.append({"saddle": (x * density + ox, y * density + oy)})
+        marks[row] = frames
+    return marks
+
+
 FACE = FaceGuide(
     center_x=488.0 * ART_SCALE,
     center_y=206.0 * ART_SCALE,
@@ -563,7 +583,10 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
         actor_metadata=ACTOR_METADATA,
         body_metrics_fn=body_metrics,
     )
-    parts = publish_rig_flipbook(TARGET_NAME, ROWS, render_frame, outputs, frame_transform, out_dir)
+    parts = publish_rig_flipbook(
+        TARGET_NAME, ROWS, render_frame, outputs, frame_transform, out_dir,
+        landmarks=lambda flipbook: saddle_landmarks(flipbook, frame_transform),
+    )
     keys = ("canonical", "canonical_transparent", "spritesheet", "yaml", "ron", "actor", "preview")
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
 
