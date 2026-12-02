@@ -3,15 +3,18 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Callable
 
 from PIL import Image
 
 from .core.equivalence import FrameReadError, RenderOutput, SheetView, parse_ron
 
 
-class _PublishedFrames:
-    def __init__(self, path: Path, stem: str, sheet: dict, pages: dict[Path, Image.Image]):
+class PublishedFrames:
+    def __init__(self, path: Path, stem: str, sheet: dict, pages: dict[Path, Image.Image], *,
+                 read_parts: bool = True, resolve_page: Callable[[str], Path] | None = None):
         self.directory = path.parent
+        self.sheet = sheet
         self.size = (sheet["frame_width"], sheet["frame_height"])
         rows = sheet["rows"]
         self.rows = {row["animation"]: row for row in rows}
@@ -24,20 +27,25 @@ class _PublishedFrames:
         self.images = sheet.get("images")
         self.primary = sheet.get("image") or f"{stem}_spritesheet.png"
         self.pages = pages
+        self.resolve_page = resolve_page
         self.parts = None
 
+        if not read_parts:
+            return
         part_path = path.with_name(f"{stem}_parts.ron")
         if part_path.exists():
             from .authoring.part_flipbook import PartFlipbook, REALIZE_PARTS
 
-            book = PartFlipbook.from_published(part_path)
+            book = PartFlipbook.from_published(part_path, resolve_page=resolve_page)
             if book.realize == REALIZE_PARTS:
-                self._check_parts(book, sheet)
+                self.validate_parts(book)
                 self.parts = book
         if sheet.get("drawn_from_parts") and self.parts is None:
             raise FrameReadError(f"part-first sheet needs {part_path.name} with draw data")
 
-    def _check_parts(self, book, sheet):
+    def validate_parts(self, book) -> None:
+        """Check a part table against the sheet in logical coordinates."""
+        sheet = self.sheet
         if book.frame_size != tuple(round(side * book.texel_scale) for side in self.size):
             raise FrameReadError(f"part table frame size {book.frame_size} differs from the sheet {self.size}")
         feet = (sheet.get("body_metrics") or {}).get("feet_pixel")
@@ -62,7 +70,10 @@ class _PublishedFrames:
         if self.parts is not None and name in self.parts.clips:
             frame = self.parts.recompose(name, index)
             return frame if frame.size == self.size else frame.resize(self.size, Image.Resampling.LANCZOS)
+        return self.baked_frame_at(name, index)
 
+    def baked_frame_at(self, name: str, index: int) -> Image.Image:
+        """Read the painted pixels for a frame."""
         row = self.rows[name]
         rects = row.get("rects", [])
         if rects and all(r["x"] >= 0 and r["y"] >= 0 and r["w"] > 0 and r["h"] > 0 for r in rects):
@@ -98,7 +109,7 @@ class _PublishedFrames:
         elif index:
             primary = Path(self.primary)
             name = primary.with_suffix(f".{index}{primary.suffix}")
-        path = self.directory / name
+        path = self.resolve_page(str(name)) if self.resolve_page is not None else self.directory / name
         page = self.pages.get(path)
         if page is None:
             try:
@@ -107,6 +118,19 @@ class _PublishedFrames:
             except OSError as exc:
                 raise FrameReadError(f"cannot read baked page {name}: {exc}") from exc
         return page
+
+
+def load_sheet(path: Path, *, resolve_page: Callable[[str], Path] | None = None) -> PublishedFrames:
+    """Read one sheet record. Load its painted pages when they are needed."""
+    stem = path.name.removesuffix("_spritesheet.ron")
+    manifest = parse_ron(path.read_text())
+    if isinstance(manifest, list):
+        manifest = manifest[0] if len(manifest) == 1 else next(
+            (entry for entry in manifest if entry.get("target") == stem), None
+        )
+    if not isinstance(manifest, dict):
+        raise FrameReadError(f"{path} has no sheet record for {stem}")
+    return PublishedFrames(path, stem, manifest, {}, read_parts=False, resolve_page=resolve_page)
 
 
 def _legacy_grid(text: str) -> dict:
@@ -175,7 +199,7 @@ def load_render(root: Path, *, legacy_grids: bool = False) -> RenderOutput:
                         key = stem if len(sheets) == 1 else f"{stem}/{sheet['target']}"
                         if key in out.sheets:
                             raise FrameReadError(f"multiple sheet records for {key}")
-                        frames = _PublishedFrames(path, stem, sheet, pages)
+                        frames = PublishedFrames(path, stem, sheet, pages)
                         out.sheets[key] = SheetView(sheet, frames.frame_at)
                 else:
                     if stem in products:
