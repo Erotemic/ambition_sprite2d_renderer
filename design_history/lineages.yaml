@@ -1910,6 +1910,42 @@ lineages:
         label: "Shared paint and gait"
         revision_of: "cf9edfacf3544de9ed5757b01950ab7b39f5f67a"
         review: "The shared paint and gait code keeps every pixel of the first idle frame."
+  hydra:
+    ids: [hydra]
+    current_products: [sprites/hydra_spritesheet.ron]
+    paths: ['characters/(hydra|_dragon_variants|_dragon_family)\.py']
+    summary: "Five necks rise from a shared dragon torso."
+    eras:
+      - commit: "1cdf34b27f2c47fc80c665e57e166c6cc6535bc0"
+        id: hydra
+        pick: "frame:idle@hydra"
+        label: "Five-headed swamp hydra"
+        note: "The head, jaw, and ground pose sources began in draft commit 11e7be3c."
+        review: "Five green heads fan above a low body. Each throat has pale bands and each jaw opens on its own. Four clawed legs support the body."
+  wyvern:
+    ids: [wyvern]
+    current_products: [sprites/wyvern_spritesheet.ron]
+    paths: ['characters/(wyvern|_dragon_variants|_dragon_family)\.py']
+    summary: "Two hind legs and two wings carry a barbed dragon."
+    eras:
+      - commit: "1cdf34b27f2c47fc80c665e57e166c6cc6535bc0"
+        id: wyvern
+        pick: "frame:idle@wyvern"
+        label: "Slate wyvern with folding wings"
+        note: "The wing and ground pose sources began in draft commit 11e7be3c."
+        review: "Two folded ochre wings rest on their knuckles in the ground pose. The slate body has pale spines and a barbed tail. The same wings open for takeoff."
+  sphinx:
+    ids: [sphinx]
+    current_products: [sprites/sphinx_spritesheet.ron]
+    paths: ['characters/(sphinx|_leonine_art)\.py']
+    summary: "A winged lion with a human face and gold jewelry."
+    eras:
+      - commit: "1cdf34b27f2c47fc80c665e57e166c6cc6535bc0"
+        id: sphinx
+        pick: "frame:idle@sphinx"
+        label: "Gold-collared sphinx"
+        note: "The face, feathers, and pose sources began in draft commit 11e7be3c."
+        review: "Two cream feather fans cover a tawny lion torso. A dark mane frames the face and gold diadem. Indigo bands and gold cuffs move with the neck and forelegs."
   black_swan:
     character_id: black_swan
     ids: [black_swan]

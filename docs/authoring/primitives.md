@@ -115,6 +115,17 @@ Apply the clip's body and root changes before `FlightFeet.tuck` or
 frame. Use `tell_shiver` and `tell_wings` for the short wing motion in
 the `notice` and `windup` rows. Use `eye_at` for discrete eye states.
 
+Use `targets.characters._leonine_art.leg` and `torso` for the lion body
+shared by Manticore and Sphinx. Supply the hip, knee, ankle, and foot
+positions from the evaluated pose. Each target supplies its own head,
+wings, tail, and paint order.
+
+Hydra and Wyvern use `targets.characters._dragon_family.DragonArt` to
+paint the legs and scaled links and to publish their clips. Supply the
+absolute link angles and lengths to `chain`. Keep each neck and jaw
+on its own named track. Use the same wing wrist for the folded wing's
+ground contact and the open wing's fan pivot.
+
 Use `handgen.HandGeometry` when the hand and an attachment need the
 same joints. Pass the geometry to `handgen.paint_hand`. Read its grip
 in hand space, or read the projected joints from the drawing. Use
