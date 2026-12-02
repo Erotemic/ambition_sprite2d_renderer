@@ -43,6 +43,7 @@ from . import cove_coast, water_reef
 from . import botanical_cards
 from .artkit import Art
 from .parts import LAYER_BLUR, LAYER_SIZE
+from . import fantasy_cards
 from . import basement_foundry, hub_city, undertown
 
 # ---------------------------------------------------------------------------
@@ -239,6 +240,15 @@ LAYER_SOURCES = {
     "hub_night_sky": ("sky", hub_city.night_sky),
     "hub_dense_skyline": ("far_backplate", hub_city.dense_skyline),
     "hub_lowrise_skyline": ("far_backplate", hub_city.lowrise_skyline),
+    "hobford_fair_sky": ("sky", fantasy_cards.hobford_fair_sky),
+    "hobford_rolling_meadows": ("far_backplate", fantasy_cards.hobford_rolling_meadows),
+    "hobford_hamlet_roofs": ("far_backplate", fantasy_cards.hobford_hamlet_roofs),
+    "hobford_hedgerows": ("near_background", fantasy_cards.hobford_hedgerows),
+    "hobford_oak_edge": ("near_background", fantasy_cards.hobford_oak_edge),
+    "hobford_wildflower_edge": (FOREGROUND, fantasy_cards.hobford_wildflower_edge),
+    "mountain_pass_snow_ridges": ("far_backplate", fantasy_cards.mountain_pass_snow_ridges),
+    "mountain_pass_fir_shoulders": ("near_background", fantasy_cards.mountain_pass_fir_shoulders),
+    "mountain_pass_rocky_heath": ("near_background", fantasy_cards.mountain_pass_rocky_heath),
     "hub_station_canopies": ("near_background", hub_city.station_canopies),
     "hub_service_blocks": ("near_background", hub_city.service_blocks),
     "hub_platform_edge": (FOREGROUND, hub_city.foreground),
