@@ -19,7 +19,7 @@ from typing import Callable, Tuple
 
 from PIL import Image, ImageDraw
 
-from .draw import downsample
+from .draw import blending_draw, downsample
 from ..profiling import profile
 
 DrawFn = Callable[["ImageDraw.ImageDraw", float], None]
@@ -43,18 +43,20 @@ def render_frame(
     supersample: int = 4,
     crop: str = CROP_TIGHT,
     crop_padding: int = 4,
+    replace_alpha: bool = False,
 ) -> Image.Image:
     """Rasterize ``draw`` at ``base_size * scale`` (supersampled), then crop.
 
-    At ``scale=1.0, supersample=4, crop_padding=4`` this is byte-for-byte the
-    legacy ``_render_supersampled`` so existing sprites are unchanged.
+    The draw object composites translucent ink. Set ``replace_alpha`` for
+    a texture that stores the last drawn alpha at each pixel.
     """
     bw, bh = base_size
     ss = max(1, int(supersample))
     s = scale * ss
     work = (max(1, round(bw * s)), max(1, round(bh * s)))
     img = Image.new("RGBA", work, (0, 0, 0, 0))
-    draw(ImageDraw.Draw(img), float(s))
+    pen = ImageDraw.Draw(img) if replace_alpha else blending_draw(img)  # raw-draw-ok: Write source alpha values.
+    draw(pen, float(s))
     out_size = (max(1, round(bw * scale)), max(1, round(bh * scale)))
     img = downsample(img, out_size)
     return crop_to_content(img, crop, crop_padding)
