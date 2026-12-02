@@ -40,7 +40,14 @@ def _module_targets(stem: str) -> dict:
     return {target.name: target for target in load_module_targets("characters", stem)}
 
 
-def source_target(source: dict, root: Path = ROOT):
+def _source_path(source: dict) -> Path:
+    path = (ROOT / source['path']).resolve()
+    if not path.is_relative_to(ROOT) or not path.is_file():
+        raise ValueError('Maintained source is not in the authoring package: ' + source['path'])
+    return path
+
+
+def source_target(source: dict):
     if source['kind'] == 'target':
         name = source['name']
         owner = source.get('module', name)
@@ -58,33 +65,57 @@ def source_target(source: dict, root: Path = ROOT):
 
         if 'look' in source:
             raise ValueError('A canonical look needs a registered target')
-        path = root / source['path']
-        if not path.is_file() or not path.resolve().is_relative_to(root.resolve()):
-            raise ValueError('Maintained config is not in the authoring package: ' + source['path'])
-        return Target.from_config(config_path=path, category='characters')
+        return Target.from_config(config_path=_source_path(source), category='characters')
     raise ValueError('Unknown maintained render source: ' + str(source['kind']))
+
+
+def _source_route(source: dict, root: Path) -> dict:
+    if source['kind'] == 'rig':
+        path = _source_path(source)
+        if not path.name.endswith('.rig.json') or 'look' in source:
+            raise ValueError('A review rig needs a .rig.json document')
+        return {'kind': 'rig', 'name': path.name.removesuffix('.rig.json'),
+                'rig_path': path.relative_to(root).as_posix()}
+
+    from .publication_worker import target_spec
+
+    route = target_spec(source_target(source), Path(), root)
+    if source.get('look') is not None:
+        route['look'] = source['look']
+    return route
 
 
 def render(key: str, row: dict, out: Path) -> dict:
     result = dict(row, id=key)
     try:
-        target = source_target(row['source'])
+        route = _source_route(row['source'], ROOT.parent)
         destination = out / key
         destination.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix='lineage-', dir=out) as scratch:
-            source = _canonical_image(target, Path(scratch), look=row['source'].get('look'))
+            source = _canonical_image(route, ROOT.parent, Path(scratch))
             image, _ = _install_still(source, destination)
-        result.update(state='ready', target=target.name, image=str(image.resolve()))
+        result.update(state='ready', target=route['name'], image=str(image.resolve()))
     except Exception as error:
         result.update(state='failed', failure=f'{type(error).__name__}: {error}')
     return result
 
 
-def _canonical_image(target, out: Path, *, look: str | None = None) -> Path:
-    from .authoring.canonical import draw_canonical_of
+def _canonical_image(route: dict, root: Path, out: Path) -> Path:
+    if route['kind'] == 'rig':
+        from .authoring.rigdoc import RigDocument
+        from .authoring.sheet_build import write_canonical
 
-    options = {} if look is None else {'look': look}
-    return draw_canonical_of(target, out, **options)
+        rig = RigDocument.load(root / route['rig_path'])
+        return write_canonical(route['name'], rig.rows(), rig.render_frame, out)
+
+    from .authoring.canonical import draw_canonical_of
+    from .read_record import _one_target
+
+    spec = dict(route)
+    if spec['config_path']:
+        spec['config_path'] = str(root / spec['config_path'])
+    options = {'look': route['look']} if 'look' in route else {}
+    return draw_canonical_of(_one_target(spec), out, **options)
 
 
 def _install_still(source: Path, destination: Path) -> tuple[Path, str]:
@@ -104,10 +135,10 @@ def _worker(spec: dict) -> int:
 
     root, work = Path(spec["root"]), Path(spec["work"])
     read_record.start(root, [work])
-    target = read_record._one_target(spec["target"])
-    image = _canonical_image(target, work, look=spec["target"].get("look"))
+    route = spec["target"]
+    image = _canonical_image(route, root, work)
     reads = [Path(path).relative_to(root).as_posix() for path in read_record.recorded()]
-    value = {"image": image.name, "target": target.name, "reads": reads,
+    value = {"image": image.name, "target": route["name"], "reads": reads,
              "directories": read_record.directories(), "absent": read_record.absent()}
     (work / "result.json").write_text(json.dumps(value), encoding="utf8")
     return 0
@@ -118,10 +149,7 @@ def _render_snapshot(key, row, route, work, renderer, snapshot, original, chain)
 
     try:
         work.mkdir()
-        target = dict(route)
-        if target["config_path"]:
-            target["config_path"] = str(snapshot / target["config_path"])
-        spec = {"root": str(snapshot), "work": str(work), "target": target}
+        spec = {"root": str(snapshot), "work": str(work), "target": route}
         environment = dict(os.environ, AMBITION_REPO_ROOT=str(snapshot), PYTHONPATH=str(renderer),
                            PYTHONDONTWRITEBYTECODE="1")
         process = subprocess.run(
@@ -176,16 +204,10 @@ def _retained_row(key, row, prior, route, files, chain, hashes, out) -> dict:
 
 
 def _resolve_routes(book, keys, root):
-    from .publication_worker import target_spec
-
     routes, failures = {}, {}
     for key in keys:
         try:
-            source = book[key]["source"]
-            route = target_spec(source_target(source), Path(), root)
-            if source.get("look") is not None:
-                route["look"] = source["look"]
-            routes[key] = route
+            routes[key] = _source_route(book[key]["source"], root)
         except (ValueError, OSError) as error:
             failures[key] = dict(book[key], id=key, state="failed", failure=str(error))
     return routes, failures
@@ -285,7 +307,7 @@ def main(argv=None) -> int:
         for key, row in chosen.items():
             result = dict(row, id=key)
             try:
-                result.update(state='available', target=source_target(row['source']).name)
+                result.update(state='available', target=_source_route(row['source'], ROOT.parent)['name'])
             except (ValueError, OSError) as error:
                 result.update(state='failed', failure=str(error))
             rows.append(result)

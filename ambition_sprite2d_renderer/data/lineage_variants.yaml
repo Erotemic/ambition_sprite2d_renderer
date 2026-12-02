@@ -1,5 +1,23 @@
 # Maintained render sources. References identify comparison art only.
 variants:
+  goblin.beaded_limbs:
+    lineage: goblin
+    label: First Goblin with beaded limbs
+    source:
+      kind: rig
+      path: data/lineage_variants/goblin_beaded_limbs.rig.json
+    reference:
+      commit: 10347d40f7cbc41aca8455eaf93c41e36a5e51a1
+    review: The SVG rig preserves the silhouette, colors, and parts of the
+      first Goblin in its recorded idle pose.
+  goblin.cel_shaded:
+    lineage: goblin
+    label: Cel-shaded Goblin
+    source:
+      kind: config
+      path: configs/goblin.yaml
+    reference:
+      commit: ada5087930598b0c31690c8939cb8a4b358a72e3
   hydra.five_heads:
     lineage: hydra
     label: Five-headed swamp hydra

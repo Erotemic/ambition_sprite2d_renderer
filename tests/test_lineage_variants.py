@@ -12,6 +12,7 @@ from ambition_sprite2d_renderer.publication_store import digest, identity
 
 @pytest.mark.parametrize(('key', 'review_size'), [
     ('alice.toon_placeholder', None),
+    ('goblin.beaded_limbs', (78, 83)),
     ('ninja_shadow_duelist.moon_steel', (105, 128)),
     ('ninja_heavy.iron_lotus', (175, 217)),
 ])

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="33.866666667mm" height="33.866666667mm" viewBox="0 0 128 128">
+  <title>First Goblin</title>
+  <g id="view-side" inkscape:label="Side">
+    <g id="far_thigh" stroke-linecap="round">
+      <path d="M55 77.13L58.87 89.11" stroke="#15171b" stroke-width="7.4"/>
+      <path d="M55 77.13L58.87 89.11" stroke="#3d6c2b" stroke-width="5"/>
+    </g>
+    <g id="far_shin" stroke-linecap="round">
+      <path d="M58.87 89.11L51 96.28" stroke="#15171b" stroke-width="7"/>
+      <path d="M58.87 89.11L51 96.28" stroke="#3d6c2b" stroke-width="4.6"/>
+    </g>
+    <rect id="far_foot" x="47.59" y="95.55" width="10.64" height="5.45" rx="2.73"
+          fill="#3d6c2b" stroke="#15171b" stroke-width="1.1"
+          transform="rotate(5 52.91 98.28)"/>
+    <g id="near_thigh" stroke-linecap="round">
+      <path d="M67 77.13L76.09 85.84" stroke="#15171b" stroke-width="7.4"/>
+      <path d="M67 77.13L76.09 85.84" stroke="#67a84b" stroke-width="5"/>
+    </g>
+    <g id="near_shin" stroke-linecap="round">
+      <path d="M76.09 85.84L74 96.28" stroke="#15171b" stroke-width="7"/>
+      <path d="M76.09 85.84L74 96.28" stroke="#67a84b" stroke-width="4.6"/>
+    </g>
+    <rect id="near_foot" x="75.08" y="95.55" width="10.64" height="5.45" rx="2.73"
+          fill="#67a84b" stroke="#15171b" stroke-width="1.1"
+          transform="rotate(5 80.4 98.28)"/>
+    <g id="far_upper_arm" stroke-linecap="round">
+      <path d="M52 61.13L45.71 71.67" stroke="#15171b" stroke-width="6.6"/>
+      <path d="M52 61.13L45.71 71.67" stroke="#3d6c2b" stroke-width="4.4"/>
+    </g>
+    <g id="far_forearm" stroke-linecap="round">
+      <path d="M45.71 71.67L50.73 81.95" stroke="#15171b" stroke-width="6.4"/>
+      <path d="M45.71 71.67L50.73 81.95" stroke="#3d6c2b" stroke-width="4.2"/>
+    </g>
+    <g id="body">
+      <ellipse cx="60" cy="68.13" rx="11.09" ry="9.18" fill="#67a84b"
+               stroke="#15171b" stroke-width="1.7" transform="rotate(9.41 60 68.13)"/>
+      <ellipse cx="62" cy="70.13" rx="6.43" ry="5.51" fill="#83bd5d"
+               transform="rotate(9.41 62 70.13)"/>
+    </g>
+    <g id="cloth" transform="translate(60 68.13)">
+      <path d="M-8 7H8L11 15L-6 13Z" fill="#6d2ba0" stroke="#15171b" stroke-width=".4"/>
+      <path d="M-8 7L11 15" stroke="#4b1e72" stroke-width="1.2"/>
+    </g>
+    <g id="head" transform="translate(77 44.13) rotate(6)">
+      <path d="M-9-5L-29-10L-12 4Z" fill="#3d6c2b" stroke="#15171b" stroke-width=".4"/>
+      <ellipse rx="16.98" ry="14.25" fill="#15171b"/>
+      <ellipse rx="15.18" ry="12.45" fill="#67a84b"/>
+      <path d="M-3-7L-31-13L-10 5Z" fill="#67a84b" stroke="#15171b" stroke-width=".4"/>
+      <path d="M-15-9L-25-10L-13 1Z" fill="#6d2ba0"/>
+      <ellipse cx="12.75" cy="2.5" rx="7.82" ry="5.63" fill="#15171b"/>
+      <ellipse cx="12.75" cy="2.5" rx="6.92" ry="4.73" fill="#3d6c2b"/>
+      <ellipse cx="2" cy="-4.5" rx="10" ry="5.5" fill="#96d46b" opacity=".49"/>
+      <ellipse cx="7.5" cy="-2" rx="2.56" ry="3.42" fill="#f24dff"/>
+      <ellipse cx="7.4" cy="-3.8" rx=".7" ry=".7" fill="#ffd0ff"/>
+      <path d="M9.75 5.5L17.75 6" stroke="#2a1b18" stroke-width="1.1"/>
+      <path d="M10.75 5.5H12.45L11.65 8.69Z" fill="#f4ebd5" stroke="#15171b" stroke-width=".35"/>
+    </g>
+    <g id="near_upper_arm" stroke-linecap="round">
+      <path d="M68 61.13L79.03 66.49" stroke="#15171b" stroke-width="6.8"/>
+      <path d="M68 61.13L79.03 66.49" stroke="#67a84b" stroke-width="4.6"/>
+    </g>
+    <g id="near_forearm" stroke-linecap="round">
+      <path d="M79.03 66.49L90.46 65.87" stroke="#15171b" stroke-width="6.6"/>
+      <path d="M79.03 66.49L90.46 65.87" stroke="#67a84b" stroke-width="4.4"/>
+    </g>
+    <circle id="near_hand" cx="90.46" cy="65.87" r="2.88"
+            fill="#67a84b" stroke="#15171b" stroke-width="1"/>
+    <g id="sword" transform="translate(90.46 65.87) rotate(-32.72)">
+      <path d="M0 0H7" stroke="#15171b" stroke-width="2"/>
+      <path d="M0 0H7" stroke="#6a2cc1"/>
+      <path d="M7 0L24.9-1.88" stroke="#15171b" stroke-width="4"/>
+      <path d="M7 0L24.9-1.88" stroke="#e2e4ea" stroke-width="2"/>
+    </g>
+  </g>
+</svg>
