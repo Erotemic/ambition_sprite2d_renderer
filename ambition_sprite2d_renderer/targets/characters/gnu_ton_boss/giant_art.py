@@ -36,6 +36,7 @@ from PIL import Image
 from . import _pieces as pc
 from . import _svg as svg
 from ._svg import ellipse, line, outlined, part, path, smooth, tube
+from ....authoring.rig import smoothstep
 
 INK = "#17100d"
 OW = 2.4
@@ -918,7 +919,7 @@ def blow_wrist_depth(blow: str, part: str, phase: float) -> Optional[float]:
     if part == "hold":
         return b["deep"] - HOLD_GIVE * abs(math.sin(2.0 * math.pi * min(1.0, phase)))
     if part == "recover" and phase < RECOVER_OUT:
-        return b["deep"] + (-b["out"] - b["deep"]) * _ease(phase / RECOVER_OUT)
+        return b["deep"] + (-b["out"] - b["deep"]) * smoothstep(phase / RECOVER_OUT)
     return None
 
 
@@ -1095,7 +1096,7 @@ def _blow_arm(blow, part, phase):
 
     def fist_way(depth, forearm):
         u = (depth + b["back"]) / max(1.0, b["back"] - FIST_SQUARE_BEFORE)
-        return _lerp_dir(forearm, way, _ease(max(0.0, min(1.0, u))))
+        return _lerp_dir(forearm, way, smoothstep(max(0.0, min(1.0, u))))
 
     if part == "windup":
         held = _axis_point(blow, -(b["back"] - b["hitch"]), entry)
@@ -1122,7 +1123,7 @@ def _blow_arm(blow, part, phase):
     elbow, wrist = _ik_arm(blow, shoulder, _between([(RECOVER_OUT, out), (HOME_FROM, out), (1.0, hang)], phase))
     forearm = _unit(elbow, wrist)
     # The fist stays square until it goes home.
-    home = _ease(max(0.0, (phase - HOME_FROM) / (1.0 - HOME_FROM)))
+    home = smoothstep(max(0.0, (phase - HOME_FROM) / (1.0 - HOME_FROM)))
     return shoulder, elbow, wrist, _lerp_dir(fist_way(-b["out"], forearm), forearm, home)
 
 
@@ -1306,8 +1307,8 @@ def _blow_pose(pose, blow, part, armed, phase):
     if blow == "kick":
         pose["kick"] = _blow_leg(part, phase)
         if armed:
-            right = mix(_HANG_R, _RIGHT_UP, _ease(min(1.0, phase / 0.5)) if part == "windup" else
-                        (1.0 if part != "recover" else 1.0 - _ease(phase)))
+            right = mix(_HANG_R, _RIGHT_UP, smoothstep(min(1.0, phase / 0.5)) if part == "windup" else
+                        (1.0 if part != "recover" else 1.0 - smoothstep(phase)))
             pose["arms"] = [other_spec, dict(kind="limb", name="arm-right", pts=right)]
         else:
             pose["arms"] = _clamped_arms(1.0)
@@ -1427,7 +1428,7 @@ def _between(keys, phase):
         return last
     for until, key in keys[1:]:
         if phase <= until:
-            return mix(last, key, _ease((phase - start) / max(1e-6, until - start)))
+            return mix(last, key, smoothstep((phase - start) / max(1e-6, until - start)))
         start, last = until, key
     return last
 
@@ -1520,11 +1521,6 @@ def _walk_stance(st, phase, back=1.0):
     return out
 
 
-def _ease(u):
-    u = max(0.0, min(1.0, u))
-    return u * u * (3.0 - 2.0 * u)
-
-
 def pose_for(anim: str, phase: float) -> dict:
     """The pose of one frame of a row. ``phase`` is 0..1 along the row.
 
@@ -1602,7 +1598,7 @@ def pose_for(anim: str, phase: float) -> dict:
         pose["head"] = (-10.0 * jolt, -6.0 * jolt)
         pose["expr"] = face("dazed" if phase < 0.7 else "ordered", -6.0 * jolt)
     elif anim == "death":
-        fall = _ease((phase - 0.15) / 0.75)
+        fall = smoothstep((phase - 0.15) / 0.75)
         pose["stance"] = mix_stance(sloped, FALLEN, fall)
         pose["head"] = (30.0 * fall, 250.0 * fall)
         name = "dazed" if phase < 0.3 else "sleepy"
@@ -1634,20 +1630,20 @@ def pose_for(anim: str, phase: float) -> dict:
             return pose
     elif anim == "look_back":
         # Something is on its back: it turns its head to see it, and holds.
-        turn = _ease(min(1.0, phase / 0.4))
+        turn = smoothstep(min(1.0, phase / 0.4))
         pose["stance"] = breathe(sloped, 0.5)
         pose["head"] = (-26.0 * turn, -14.0 * turn)
         pose["expr"] = face("wary", -4.0 * turn)
     elif anim == "roar":
         # It rears and roars: up over 0.3 of the row, held, and down.
-        up = _ease(min(1.0, phase / 0.3)) * (1.0 - _ease((phase - 0.8) / 0.2))
+        up = smoothstep(min(1.0, phase / 0.3)) * (1.0 - smoothstep((phase - 0.8) / 0.2))
         shake = math.sin(2.0 * two_pi * 3.0 * phase) * (1.0 if 0.3 <= phase < 0.85 else 0.0)
         pose["stance"] = mix_stance(sloped, STANCES["reared"], 0.7 * up)
         pose["head"] = (4.0 * shake, -30.0 * up + 3.0 * shake)
         pose["expr"] = face("roar" if up > 0.3 else "angry", 2.0 * shake)
     elif anim == "grieve":
         # It holds its fallen rider to its chest, the head low over him.
-        low = _ease(min(1.0, phase / 0.5))
+        low = smoothstep(min(1.0, phase / 0.5))
         s = breathe(sloped, 0.4)
         s["lift"] = (s["lift"][0], s["lift"][1] + 18.0 * low)
         pose["stance"] = s
@@ -1668,7 +1664,7 @@ def pose_for(anim: str, phase: float) -> dict:
         pose["expr"] = face("ordered", 2.0 * paddle)
     elif anim == "clamp":
         # The arms go out to each side and into the lines; the lines close on them.
-        out = _ease(min(1.0, phase / 0.7))
+        out = smoothstep(min(1.0, phase / 0.7))
         pose["stance"] = breathe(sloped, 0.5)
         pose["expr"] = face("dazed" if phase < 0.5 else "angry")
         pose["arms"] = _clamped_arms(out)

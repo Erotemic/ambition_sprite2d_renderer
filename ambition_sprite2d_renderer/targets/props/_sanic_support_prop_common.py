@@ -31,15 +31,6 @@ def rgba(value: str, alpha: int | None = None) -> RGBA:
     return (r, g, b, 255 if alpha is None else max(0, min(255, int(alpha))))
 
 
-def clamp01(v: float) -> float:
-    return max(0.0, min(1.0, v))
-
-
-def ease(t: float) -> float:
-    t = clamp01(t)
-    return t * t * (3.0 - 2.0 * t)
-
-
 def pulse(frame_idx: int, nframes: int, phase: float = 0.0) -> float:
     return math.sin((frame_idx / max(1, nframes)) * math.tau + phase)
 

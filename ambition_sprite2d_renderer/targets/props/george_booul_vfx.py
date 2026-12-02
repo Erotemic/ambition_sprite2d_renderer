@@ -38,7 +38,7 @@ from typing import Dict, List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, clamp, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...core.draw import overlay_draw
 from ...yaml_io import safe_dump
@@ -426,17 +426,8 @@ def _mul_alpha(c: RGBA, a: float) -> RGBA:
     return c[0], c[1], c[2], int(round(c[3] * a))
 
 
-def _clamp(t: float) -> float:
-    return max(0.0, min(1.0, t))
-
-
-def _smooth(t: float) -> float:
-    t = _clamp(t)
-    return t * t * (3.0 - 2.0 * t)
-
-
 def _ease_out(t: float) -> float:
-    t = _clamp(t)
+    t = clamp(t)
     return 1.0 - (1.0 - t) ** 3
 
 
@@ -534,8 +525,8 @@ def _arrow(img: Image.Image, x0: float, y0: float, x1: float, y1: float, color: 
 
 
 def _draw_boo_pop(img: Image.Image, p: float) -> None:
-    q = math.sin(math.pi * _clamp(p)) ** 0.72
-    fade = 1.0 - _smooth(max(0.0, (p - 0.60) / 0.40))
+    q = math.sin(math.pi * clamp(p)) ** 0.72
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.60) / 0.40))
     r = _lerp(12, 45, _ease_out(p))
     _ellipse(img, (64-r, 64-r, 64+r, 64+r), outline=_mul_alpha(GHOST_CYAN, 0.64 * fade), width=_lerp(3.2, 1.1, p))
     _ghost_face(img, 64, 64, 0.55 + q * 0.78, fade)
@@ -546,8 +537,8 @@ def _draw_boo_pop(img: Image.Image, p: float) -> None:
 
 
 def _draw_sigill(img: Image.Image, p: float, bit: int) -> None:
-    pulse = math.sin(math.pi * _clamp(p)) ** 0.62
-    fade = 1.0 - _smooth(max(0.0, (p - 0.72) / 0.28))
+    pulse = math.sin(math.pi * clamp(p)) ** 0.62
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.72) / 0.28))
     r = 8 + 23 * pulse
     _bit_disk(img, 64, 64, r, bit, fade)
     ring = r + 6 + 8 * pulse
@@ -555,8 +546,8 @@ def _draw_sigill(img: Image.Image, p: float, bit: int) -> None:
 
 
 def _draw_binary_toggle(img: Image.Image, p: float) -> None:
-    q = _smooth(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.82) / 0.18))
+    q = smoothstep(p)
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.82) / 0.18))
     # Paths cross vertically to make the state exchange unmistakable.
     x0, x1 = 38.0, 90.0
     y_a = _lerp(44.0, 84.0, q)
@@ -570,8 +561,8 @@ def _draw_binary_toggle(img: Image.Image, p: float) -> None:
 
 
 def _draw_not_inversion(img: Image.Image, p: float) -> None:
-    q = _smooth(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.82) / 0.18))
+    q = smoothstep(p)
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.82) / 0.18))
     bit = 1 if p < 0.50 else 0
     _bit_disk(img, 64, 64, 25, bit, fade, inverted=p > 0.50)
     slash = 18 + 28 * math.sin(math.pi * p)
@@ -581,7 +572,7 @@ def _draw_not_inversion(img: Image.Image, p: float) -> None:
 
 def _draw_and_converge(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.78) / 0.22))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.78) / 0.22))
     left = (30 + 20*q, 45 + 16*q)
     right = (98 - 20*q, 83 - 16*q)
     _bit_disk(img, *left, 11, 1, fade)
@@ -589,14 +580,14 @@ def _draw_and_converge(img: Image.Image, p: float) -> None:
     # Curved gate bracket, then resolved output.
     _arc(img, (47,37,84,91), 270, 90, fill=_mul_alpha(LOGIC_GREEN, 0.58 * fade), width=2.3)
     if p > 0.36:
-        outq = _smooth((p - 0.36) / 0.64)
+        outq = smoothstep((p - 0.36) / 0.64)
         _arrow(img, 68,64, 92,64, LOGIC_GREEN_HI, 0.62*fade*outq, 1.8)
         _bit_disk(img, 103,64, 10+5*outq, 1, fade*outq)
 
 
 def _draw_xor_split(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.76) / 0.24))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.76) / 0.24))
     _bit_disk(img, 44, 64, 12, 1 if int(p*8)%2==0 else 0, fade)
     _bit_disk(img, 84, 64, 12, 0 if int(p*8)%2==0 else 1, fade)
     # Crossed paths pull apart instead of converging.
@@ -620,8 +611,8 @@ def _draw_ghost_afterimage(img: Image.Image, p: float) -> None:
 
 
 def _draw_proof_collapse(img: Image.Image, p: float) -> None:
-    q = _smooth(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.78) / 0.22))
+    q = smoothstep(p)
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.78) / 0.22))
     for row in range(3):
         y = 36 + row*22 + q*q*(row+1)*14
         for col in range(4):
@@ -636,7 +627,7 @@ def _draw_proof_collapse(img: Image.Image, p: float) -> None:
 
 def _draw_bivalence(img: Image.Image, p: float, strong: bool) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - (0.62 if strong else 0.72)) / (0.38 if strong else 0.28)))
+    fade = 1.0 - smoothstep(max(0.0, (p - (0.62 if strong else 0.72)) / (0.38 if strong else 0.28)))
     r = _lerp(10, 52 if strong else 34, q)
     # Two semicircular answers; no blended middle color.
     layer, draw = overlay_draw(img)
@@ -651,7 +642,7 @@ def _draw_bivalence(img: Image.Image, p: float, strong: bool) -> None:
 
 def _draw_modus_dash(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0,(p-0.70)/0.30))
+    fade = 1.0 - smoothstep(max(0.0,(p-0.70)/0.30))
     _bit_disk(img, 24,64,11,1,fade)
     _arrow(img, 37,64, 97,64, LOGIC_GREEN_HI, 0.82*fade, 2.7)
     _bit_disk(img, 107,64,11,1,fade)
@@ -667,7 +658,7 @@ def _draw_modus_dash(img: Image.Image, p: float) -> None:
 
 def _draw_modus_impact(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0-_smooth(max(0.0,(p-0.62)/0.38))
+    fade = 1.0-smoothstep(max(0.0,(p-0.62)/0.38))
     _arrow(img, 24,64, 69+23*q,64, LOGIC_GREEN_HI, 0.85*fade, 3.1)
     x=92
     _line(img,[(x,34),(x,94)],fill=_mul_alpha(LOGIC_GOLD,0.82*fade),width=3.0)
@@ -677,7 +668,7 @@ def _draw_modus_impact(img: Image.Image, p: float) -> None:
 
 
 def _draw_upb_windup(img: Image.Image, p: float) -> None:
-    q=_smooth(p)
+    q=smoothstep(p)
     # FALSE and TRUE walls squeeze toward the body. The narrowing middle is the
     # readable tell; the launch frame then blows the corridor upward.
     lx=_lerp(25,47,q); rx=_lerp(103,81,q)
@@ -691,7 +682,7 @@ def _draw_upb_windup(img: Image.Image, p: float) -> None:
 
 
 def _draw_upb_launch(img: Image.Image, p: float) -> None:
-    q=_ease_out(p); fade=1.0-_smooth(max(0.0,(p-0.68)/0.32))
+    q=_ease_out(p); fade=1.0-smoothstep(max(0.0,(p-0.68)/0.32))
     # Vertical commanded impulse: bright center ray, split Boolean lobes, sheet
     # ghost echo already leaving the origin.
     h=_lerp(18,102,q)
@@ -704,7 +695,7 @@ def _draw_upb_launch(img: Image.Image, p: float) -> None:
 
 
 def _draw_upb_ascent(img: Image.Image, p: float) -> None:
-    q=_ease_out(p); fade=1.0-_smooth(max(0.0,(p-0.78)/0.22))
+    q=_ease_out(p); fade=1.0-smoothstep(max(0.0,(p-0.78)/0.22))
     # Binary ladder trails downward as the origin climbs. Keep the body itself out
     # of the detached effect; a small ghost cap suggests source motion only.
     for i in range(7):
@@ -722,7 +713,7 @@ def _draw_upb_ascent(img: Image.Image, p: float) -> None:
 
 
 def _draw_upb_gate(img: Image.Image, p: float) -> None:
-    q=_smooth(p); fade=1.0-_smooth(max(0.0,(p-0.80)/0.20))
+    q=smoothstep(p); fade=1.0-smoothstep(max(0.0,(p-0.80)/0.20))
     gap=_lerp(8,28,q)
     # Charcoal FALSE wall and pale TRUE wall physically part, leaving exactly one
     # route. The effect works without literal text.
@@ -734,7 +725,7 @@ def _draw_upb_gate(img: Image.Image, p: float) -> None:
 
 
 def _draw_upb_tail(img: Image.Image, p: float) -> None:
-    q=_ease_out(p); fade=1.0-_smooth(max(0.0,(p-0.66)/0.34))
+    q=_ease_out(p); fade=1.0-smoothstep(max(0.0,(p-0.66)/0.34))
     for i in range(6):
         a=math.pi*0.18+i*0.55
         rr=_lerp(10,38+i*2,q)
@@ -749,7 +740,7 @@ def _draw_upb_tail(img: Image.Image, p: float) -> None:
 
 
 def _draw_reductio_drop(img: Image.Image, p: float) -> None:
-    q=_ease_out(p); fade=1.0-_smooth(max(0.0,(p-0.72)/0.28))
+    q=_ease_out(p); fade=1.0-smoothstep(max(0.0,(p-0.72)/0.28))
     _bit_disk(img,42,35+42*q,11,1,fade)
     _bit_disk(img,86,35+42*q,11,0,fade)
     _line(img,[(42,48+32*q),(64,93)],fill=_mul_alpha(LOGIC_GREEN,0.52*fade),width=1.7)
@@ -758,7 +749,7 @@ def _draw_reductio_drop(img: Image.Image, p: float) -> None:
 
 
 def _draw_reductio_impact(img: Image.Image, p: float) -> None:
-    q=_ease_out(p); fade=1.0-_smooth(max(0.0,(p-0.62)/0.38))
+    q=_ease_out(p); fade=1.0-smoothstep(max(0.0,(p-0.62)/0.38))
     r=_lerp(14,48,q)
     _line(img,[(64-r,64-r),(64+r,64+r)],fill=_mul_alpha(LOGIC_RED,0.78*fade),width=3.0)
     _line(img,[(64-r,64+r),(64+r,64-r)],fill=_mul_alpha(LOGIC_GREEN,0.78*fade),width=3.0)
@@ -768,7 +759,7 @@ def _draw_reductio_impact(img: Image.Image, p: float) -> None:
 
 
 def _draw_reductio_bounce(img: Image.Image, p: float) -> None:
-    q=_ease_out(p); fade=1.0-_smooth(max(0.0,(p-0.72)/0.28))
+    q=_ease_out(p); fade=1.0-smoothstep(max(0.0,(p-0.72)/0.28))
     _arrow(img,64,96,64,29,LOGIC_GOLD,0.76*fade,2.3)
     # Reversed proof-tree: one contradiction at contact branches back into two
     # propositions as George rebounds.
@@ -848,10 +839,10 @@ def _intensity(anim: str, p: float) -> float:
     if anim in LOOPS:
         return round(0.66 + 0.16 * (0.5 + 0.5 * math.sin(math.tau*p)),4)
     if anim == "excluded_middle_windup":
-        return round(0.35 + 0.65*_smooth(p),4)
+        return round(0.35 + 0.65*smoothstep(p),4)
     if anim in {"excluded_middle_launch", "reductio_impact", "bivalence_strong"}:
-        return round(math.sin(math.pi*_clamp(p))**0.45,4)
-    return round(max(0.0,1.0-0.68*_smooth(p)),4)
+        return round(math.sin(math.pi*clamp(p))**0.45,4)
+    return round(max(0.0,1.0-0.68*smoothstep(p)),4)
 
 
 def _draw_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:

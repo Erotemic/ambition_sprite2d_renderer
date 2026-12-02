@@ -27,7 +27,7 @@ from typing import List, Sequence, Tuple
 
 from PIL import Image, ImageDraw, ImageFont
 
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, clamp, smoothstep
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.portrait import (
@@ -269,17 +269,8 @@ def _bbox(center: Point, rx: float, ry: float) -> Tuple[int, int, int, int]:
     )
 
 
-def _clamp01(value: float) -> float:
-    return max(0.0, min(1.0, value))
-
-
-def _smooth(value: float) -> float:
-    value = _clamp01(value)
-    return value * value * (3.0 - 2.0 * value)
-
-
 def _pulse(value: float) -> float:
-    return math.sin(_clamp01(value) * math.pi)
+    return math.sin(clamp(value) * math.pi)
 
 
 def _lerp_point(a: Point, b: Point, amount: float) -> Point:
@@ -389,7 +380,7 @@ def _font(
 
 
 def _fade(color: RGBA, alpha: float) -> RGBA:
-    return (color[0], color[1], color[2], int(round(color[3] * _clamp01(alpha))))
+    return (color[0], color[1], color[2], int(round(color[3] * clamp(alpha))))
 
 
 @dataclass
@@ -515,7 +506,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         p.near_hand = (82.0, 101.0)
         p.far_hand = (52.0, 101.0)
     elif animation in {"dash_startup", "dash", "vacuum_step", "slide"}:
-        amount = _smooth(t) if animation == "dash_startup" else 1.0
+        amount = smoothstep(t) if animation == "dash_startup" else 1.0
         if animation == "slide":
             p.root_y = 15.0
             p.body_lean = 22.0
@@ -562,7 +553,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         p.far_ankle = (83.0, 113.0)
         p.near_hand_mode = p.far_hand_mode = "grip"
     elif animation in {"wall_jump", "ledge_climb", "ledge_getup"}:
-        rise = _smooth(t)
+        rise = smoothstep(t)
         p.root_x = 10.0 - 16.0 * rise
         p.root_y = 6.0 - 13.0 * rise
         p.body_lean = -8.0 + 14.0 * rise
@@ -613,7 +604,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         p.near_hand = (91.0, 78.0)
         p.far_hand = (38.0, 81.0)
     elif animation == "death":
-        fall = _smooth(t)
+        fall = smoothstep(t)
         p.rotation = -82.0 * fall
         p.rotation_pivot = (62.0, 111.0)
         p.root_x = -6.0 * fall
@@ -674,8 +665,8 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         p.far_ankle = (47.0, 110.0)
         p.field = 0.25
     elif animation == "dirac_sea":
-        gather = _smooth(min(1.0, t * 1.6))
-        release = _smooth(max(0.0, (t - 0.55) / 0.45))
+        gather = smoothstep(min(1.0, t * 1.6))
+        release = smoothstep(max(0.0, (t - 0.55) / 0.45))
         p.compress = gather * (1.0 - 0.45 * release)
         p.field_phase = phase
         p.body_lean = 3.0 + 8.0 * release
@@ -686,7 +677,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         p.far_hand = (57.0, 62.0)
         p.far_hand_mode = "open"
     elif animation == "pair_creation":
-        p.chain = _smooth(t)
+        p.chain = smoothstep(t)
         p.field_phase = phase
         p.near_elbow = (85.0, 63.0)
         p.near_hand = (93.0, 50.0 + 5.0 * wave)
@@ -696,7 +687,7 @@ def _pose(animation: str, frame_idx: int, nframes: int) -> Pose:
         p.far_hand_mode = "open"
         p.mouth_open = 0.25 + 0.25 * abs(wave)
     elif animation == "spinor_turn":
-        p.spinor_turn = _smooth(t)
+        p.spinor_turn = smoothstep(t)
         p.field_phase = phase
         p.near_elbow = (87.0, 63.0)
         p.near_hand = (95.0, 52.0)

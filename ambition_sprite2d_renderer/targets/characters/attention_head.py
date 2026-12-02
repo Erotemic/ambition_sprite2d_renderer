@@ -14,7 +14,7 @@ from pathlib import Path
 import sys
 from typing import List
 
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, clamp, smoothstep
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.rig import add, rotate_point
 from ...authoring.sheet_build import build_sheet
@@ -75,27 +75,18 @@ class Pose:
     death: float = 0.0
 
 
-def _clamp(t: float) -> float:
-    return max(0.0, min(1.0, t))
-
-
-def _smooth(t: float) -> float:
-    t = _clamp(t)
-    return t * t * (3.0 - 2.0 * t)
-
-
 def _track(t: float, keys) -> float:
     if t <= keys[0][0]:
         return keys[0][1]
     for (ta, a), (tb, b) in zip(keys, keys[1:]):
         if t <= tb:
-            return _lerp(a, b, _smooth((t - ta) / (tb - ta)))
+            return _lerp(a, b, smoothstep((t - ta) / (tb - ta)))
     return keys[-1][1]
 
 
 def _rgba(color: str, alpha: float = 1.0):
     color = color.lstrip("#")
-    return (int(color[0:2], 16), int(color[2:4], 16), int(color[4:6], 16), round(255 * _clamp(alpha)))
+    return (int(color[0:2], 16), int(color[2:4], 16), int(color[4:6], 16), round(255 * clamp(alpha)))
 
 
 def pose(animation: str, i: int, n: int) -> Pose:
@@ -126,8 +117,8 @@ def pose(animation: str, i: int, n: int) -> Pose:
             gaze=5.0, focus=focus, rotor=cyc * 9.0, rotor_blur=1.0,
         )
     if animation == "attack_side":
-        launch = _smooth((t - .20) / .64)
-        recoil = math.sin(math.pi * _clamp((t - .16) / .5))
+        launch = smoothstep((t - .20) / .64)
+        recoil = math.sin(math.pi * clamp((t - .16) / .5))
         return Pose(
             x=-2.0 * recoil, y=-1.0 * recoil, tilt=-5.0 * recoil,
             gaze=5.2, focus=1.0, rotor=cyc * 8.0,
@@ -143,10 +134,10 @@ def pose(animation: str, i: int, n: int) -> Pose:
             rotor_blur=.25 + .2 * (1.0 - flinch), recoil=flinch,
         )
     if animation == "death":
-        d = _smooth(t)
+        d = smoothstep(t)
         return Pose(
             x=4.0 * math.sin(t * math.pi), y=14.0 * d * d, tilt=92.0 * d,
-            gaze=-2.0 * d, focus=0.0, blink=_clamp((t - .2) * 2.6),
+            gaze=-2.0 * d, focus=0.0, blink=clamp((t - .2) * 2.6),
             rotor=cyc * 4.2 + 55.0 * d, rotor_blur=0.8 - .55 * d,
             recoil=d, death=d,
         )
@@ -190,7 +181,7 @@ def _wreck(p: Pose, i: int, n: int):
     u = (i-n//2)/max(1,n-1-n//2)
     bounce = 3.0*math.sin(math.pi*u)
     center = (48.0+2*(1-u), 53.0-bounce)
-    angle = _lerp(24.,-8.,_smooth(u))
+    angle = _lerp(24.,-8.,smoothstep(u))
     def world(local): return add(center,rotate_point(local,angle))
     # Bent lift arms, one snapped loose, and their inert rotor hardware.
     for side,label in ((-1,"far"),(1,"near")):
@@ -378,7 +369,7 @@ def _draw_frame(animation: str, i: int, n: int):
     _part(scene,"antenna_tip",round(tip_intensity,2),antenna_tip,body_angle,antenna_tip_art)
 
     if p.death > .2:
-        crack = _smooth((p.death - .2) / .8)
+        crack = smoothstep((p.death - .2) / .8)
         def shell_crack(c):
             c.line([(-7.0,-5.0),(-2.0,-1.0),(5.0,2.0),(8.0,7.0)], _rgba(INK,.8*crack), 1.0)
             c.line([(-2.5,-9.0),(1.0,-3.0),(4.2,-1.0)], _rgba(METAL_HI,.6*crack), .75)
@@ -405,7 +396,7 @@ def _draw_frame(animation: str, i: int, n: int):
     if p.death > .16:
         for k,(local,vec) in enumerate([((-16,-5),(-1,-.7)),((10,-13),(1,-.5)),((4,15),(.3,1.0))]):
             pos = add(world(local), (vec[0]*9*p.death, vec[1]*10*p.death))
-            a = fade * _clamp((p.death-.12)*2.2)
+            a = fade * clamp((p.death-.12)*2.2)
             def fragment_art(c,a=a,k=k):
                 c.poly([(-2,-1),(1,-2),(3,0),(0,2)],_rgba(METAL_HI if k==1 else SHELL_LIGHT,a),_rgba(INK,a),.65)
                 c.line([(-1,0),(1,0)],_rgba(BRACKET_HI,a),.55)

@@ -11,6 +11,7 @@ from pathlib import Path
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 from . import _art_cast_kit as K
+from ...authoring.rig import smoothstep
 
 TARGET_NAME = "intrusive_thought"
 FRAME_SIZE = (176, 148)
@@ -37,11 +38,6 @@ ORCHID = (177, 91, 186, 255)
 LIGHT = (224, 145, 214, 255)
 GOLD = (255, 221, 135, 255)
 PAPER = (241, 220, 242, 255)
-
-
-def _smooth(t):
-    t = min(1.0, max(0.0, t))
-    return t*t*(3-2*t)
 
 
 def _curve(points):
@@ -160,8 +156,8 @@ def _render_frame(anim, i, n):
     elif anim == "attack_side":
         time = t*TOTAL_S
         end = WINDUP_S + ACTIVE_S
-        strike = _smooth((time-WINDUP_S)/.09)*(1-_smooth((time-end)/.24))
-        coil = _smooth(time/WINDUP_S)*(1-_smooth((time-.73)/.44))
+        strike = smoothstep((time-WINDUP_S)/.09)*(1-smoothstep((time-end)/.24))
+        coil = smoothstep(time/WINDUP_S)*(1-smoothstep((time-.73)/.44))
         x += 13*strike - 5*coil
         sx, sy = 1.0+.13*strike, 1.0+.17*coil-.22*strike
         breath, gaze, opening = coil, 2.6+1.8*coil, .06+.39*coil+.55*strike
@@ -172,7 +168,7 @@ def _render_frame(anim, i, n):
         sx, sy, spread = 1-.16*flinch, 1-.14*flinch, 1+.26*flinch
         opening = .32*flinch
     elif anim == "death":
-        disperse = _smooth(t)
+        disperse = smoothstep(t)
         flinch, spread = 1.0, 1+.24*disperse
         sx, sy = 1-.65*disperse, 1-.65*disperse
 
@@ -189,7 +185,7 @@ def _render_frame(anim, i, n):
         bx = min(160,max(16,x-8*strike+math.cos(a)*reach_x))
         by = y+math.sin(a)*38*spread-5
         scale = .81+.14*math.cos(a)
-        _speech(f,(bx,by),point(16,11),scale,k,1-_smooth((disperse-.38)/.62))
+        _speech(f,(bx,by),point(16,11),scale,k,1-smoothstep((disperse-.38)/.62))
     f.glow(*point(0,0),33,K.alpha(ORCHID,.20*(1-disperse)))
     if disperse < .98:
         _cloud(f, point, breath, gaze, opening, flinch)

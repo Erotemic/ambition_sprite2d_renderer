@@ -30,7 +30,7 @@ from typing import Dict, Iterable, List, Mapping, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, clamp, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...core.draw import overlay_draw
 from ...yaml_io import safe_dump
@@ -319,17 +319,8 @@ def _mul_alpha(color: RGBA, factor: float) -> RGBA:
     return color[0], color[1], color[2], int(round(color[3] * factor))
 
 
-def _clamp(t: float) -> float:
-    return max(0.0, min(1.0, t))
-
-
-def _smooth(t: float) -> float:
-    t = _clamp(t)
-    return t * t * (3.0 - 2.0 * t)
-
-
 def _ease_out(t: float) -> float:
-    t = _clamp(t)
+    t = clamp(t)
     return 1.0 - (1.0 - t) ** 3
 
 
@@ -476,7 +467,7 @@ def _origin_for(anim: str) -> tuple[float, float]:
 def _draw_hit_soft(img: Image.Image, p: float) -> None:
     cx, cy = 64.0, 64.0
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.34) / 0.66))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.34) / 0.66))
     outer = _lerp(23.0, 34.0, q)
     inner = _lerp(10.5, 6.0, q)
     rot = -0.12 + p * 0.16
@@ -508,7 +499,7 @@ def _draw_hit_soft(img: Image.Image, p: float) -> None:
 def _draw_hit_hard(img: Image.Image, p: float) -> None:
     cx, cy = 64.0, 64.0
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.30) / 0.70))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.30) / 0.70))
     outer = _lerp(34.0, 50.0, q)
     _polygon(
         img,
@@ -532,7 +523,7 @@ def _draw_hit_hard(img: Image.Image, p: float) -> None:
 def _draw_hit_metal(img: Image.Image, p: float) -> None:
     cx, cy = 64.0, 64.0
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.28) / 0.72))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.28) / 0.72))
     rx = _lerp(19.0, 34.0, q)
     ry = _lerp(25.0, 44.0, q)
     _polygon(img, _four_point_points(cx, cy, rx, ry, 0.18), fill=_mul_alpha(CYAN_HI, fade), outline=_mul_alpha(STEEL_DARK, 0.8 * fade), width=1.2)
@@ -552,7 +543,7 @@ def _draw_hit_metal(img: Image.Image, p: float) -> None:
 def _draw_hit_energy(img: Image.Image, p: float) -> None:
     cx, cy = 64.0, 64.0
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.42) / 0.58))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.42) / 0.58))
     ring = _lerp(16.0, 44.0, q)
     _ellipse(img, (cx - ring, cy - ring, cx + ring, cy + ring), outline=_mul_alpha(CYAN, 0.72 * fade), width=_lerp(3.1, 1.2, q))
     _arc(img, (cx - ring * 1.05, cy - ring * 0.92, cx + ring * 1.05, cy + ring * 0.92), 22, 148, fill=_mul_alpha(MAGENTA, 0.72 * fade), width=2.2)
@@ -571,7 +562,7 @@ def _dust_puff(img: Image.Image, x: float, y: float, rx: float, ry: float, alpha
 def _draw_landing_puff(img: Image.Image, p: float) -> None:
     ox, oy = _origin_for("landing_puff")
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.44) / 0.56))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.44) / 0.56))
     for side in (-1, 1):
         for i in range(4):
             dist = _lerp(7.0 + i * 4.0, 25.0 + i * 8.0, q)
@@ -586,7 +577,7 @@ def _draw_landing_puff(img: Image.Image, p: float) -> None:
 def _draw_skid_puff(img: Image.Image, p: float) -> None:
     ox, oy = _origin_for("skid_puff")
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.46) / 0.54))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.46) / 0.54))
     for i in range(6):
         dist = _lerp(4.0 + i * 5.5, 10.0 + i * 12.0, q)
         x = ox - dist
@@ -602,7 +593,7 @@ def _draw_skid_puff(img: Image.Image, p: float) -> None:
 def _draw_wall_kick_puff(img: Image.Image, p: float) -> None:
     ox, oy = _origin_for("wall_kick_puff")
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.42) / 0.58))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.42) / 0.58))
     for i, ang in enumerate((-0.52, -0.26, 0.0, 0.25, 0.50)):
         dist = _lerp(8.0, 42.0 + abs(i - 2) * 3.0, q)
         x = ox + math.cos(ang) * dist
@@ -614,7 +605,7 @@ def _draw_wall_kick_puff(img: Image.Image, p: float) -> None:
 def _draw_poof(img: Image.Image, p: float, *, scale: float, magic: bool) -> None:
     cx, cy = 64.0, 64.0
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.52) / 0.48))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.52) / 0.48))
     radius = scale * _lerp(8.0, 31.0, q)
     puff = scale * _lerp(8.5, 12.5, q)
     if magic:
@@ -643,7 +634,7 @@ def _draw_poof(img: Image.Image, p: float, *, scale: float, magic: bool) -> None
 
 def _draw_four_point_glint(img: Image.Image, p: float) -> None:
     cx, cy = 64.0, 64.0
-    pulse = math.sin(math.pi * _clamp(p))
+    pulse = math.sin(math.pi * clamp(p))
     fade = pulse ** 0.58
     rx = 5.0 + 27.0 * pulse
     ry = 7.0 + 35.0 * pulse
@@ -669,7 +660,7 @@ def _draw_pickup_twinkle(img: Image.Image, p: float) -> None:
 def _draw_muzzle_flash(img: Image.Image, p: float) -> None:
     ox, oy = _origin_for("muzzle_flash")
     q = _ease_out(p)
-    fade = 1.0 - _smooth(p)
+    fade = 1.0 - smoothstep(p)
     length = _lerp(82.0, 48.0, q)
     half = _lerp(22.0, 9.0, q)
     pts = [
@@ -691,7 +682,7 @@ def _draw_muzzle_flash(img: Image.Image, p: float) -> None:
 def _draw_energy_release(img: Image.Image, p: float) -> None:
     ox, oy = _origin_for("energy_release")
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.18) / 0.82))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.18) / 0.82))
     length = _lerp(70.0, 94.0, q)
     half = _lerp(13.0, 26.0, math.sin(math.pi * min(1.0, p * 1.1)))
     pts = [(ox, oy), (ox + length * 0.58, oy - half), (ox + length, oy), (ox + length * 0.58, oy + half)]
@@ -706,7 +697,7 @@ def _draw_energy_release(img: Image.Image, p: float) -> None:
 def _draw_beam_impact(img: Image.Image, p: float) -> None:
     ox, oy = _origin_for("beam_impact")
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.40) / 0.60))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.40) / 0.60))
     # Contact is on the left; the bloom opens into +X, so it can align to a
     # struck surface normal just like the directional release effects.
     for i, ang in enumerate((-1.08, -0.64, -0.26, 0.20, 0.62, 1.02)):
@@ -722,7 +713,7 @@ def _draw_beam_impact(img: Image.Image, p: float) -> None:
 
 def _draw_charge_start(img: Image.Image, p: float) -> None:
     cx, cy = 64.0, 64.0
-    q = _smooth(p)
+    q = smoothstep(p)
     core = _lerp(2.0, 12.0, q)
     ring = _lerp(47.0, 19.0, q)
     _ellipse(img, (cx - core, cy - core, cx + core, cy + core), fill=_mul_alpha(CYAN_HI, 0.35 + 0.65 * q), outline=_mul_alpha(BLUE, 0.72), width=1.2)
@@ -759,7 +750,7 @@ def _draw_charge_pulse(img: Image.Image, p: float) -> None:
 def _draw_release_ring(img: Image.Image, p: float) -> None:
     cx, cy = 64.0, 64.0
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.38) / 0.62))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.38) / 0.62))
     r = _lerp(11.0, 54.0, q)
     _ellipse(img, (cx - r, cy - r, cx + r, cy + r), outline=_mul_alpha(CYAN_HI, 0.76 * fade), width=_lerp(4.0, 1.2, q))
     _arc(img, (cx - r * 1.05, cy - r * 1.05, cx + r * 1.05, cy + r * 1.05), 18, 102, fill=_mul_alpha(MAGENTA, 0.76 * fade), width=2.0)
@@ -802,10 +793,10 @@ def _intensity(anim: str, p: float) -> float:
     if anim == "charge_pulse":
         return round(0.72 + 0.20 * (0.5 + 0.5 * math.sin(math.tau * p)), 4)
     if anim == "charge_start":
-        return round(_lerp(0.3, 1.0, _smooth(p)), 4)
+        return round(_lerp(0.3, 1.0, smoothstep(p)), 4)
     if anim in {"four_point_glint", "pickup_twinkle"}:
         return round(math.sin(math.pi * p) ** 0.72, 4)
-    return round(1.0 - 0.72 * _smooth(p), 4)
+    return round(1.0 - 0.72 * smoothstep(p), 4)
 
 
 def _draw_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:

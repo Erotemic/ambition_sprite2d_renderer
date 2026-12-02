@@ -27,7 +27,7 @@ from typing import List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, clamp, smoothstep
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.portrait import PortraitClip, write_portrait_sheet
@@ -262,17 +262,8 @@ RED = (230, 94, 95, 255)
 STAR = (241, 239, 211, 255)
 
 
-def _clamp01(value: float) -> float:
-    return max(0.0, min(1.0, value))
-
-
-def _smooth(value: float) -> float:
-    value = _clamp01(value)
-    return value * value * (3.0 - 2.0 * value)
-
-
 def _pulse(value: float) -> float:
-    return math.sin(_clamp01(value) * math.pi)
+    return math.sin(clamp(value) * math.pi)
 
 
 def _lp(a: Point, b: Point, amount: float) -> Point:
@@ -469,7 +460,7 @@ def _pose(animation: str, frame_idx: int, frame_count: int) -> Pose:
         p.ring_phase = t * (1.2 if animation == "walk" else 2.0)
 
     elif animation == "crouch":
-        p.crouch = _smooth(t if t < 0.5 else 1.0 - t) * 1.2 + 0.65
+        p.crouch = smoothstep(t if t < 0.5 else 1.0 - t) * 1.2 + 0.65
         _shift_upper(p, 15.0)
         p.near_knee = (113.0, 149.0)
         p.far_knee = (80.0, 149.0)
@@ -512,7 +503,7 @@ def _pose(animation: str, frame_idx: int, frame_count: int) -> Pose:
         p.coat_flare = 0.85
 
     elif animation == "land_hard":
-        impact = _pulse(_clamp01((t - 0.18) / 0.62))
+        impact = _pulse(clamp((t - 0.18) / 0.62))
         p.root_y = 9.0 * impact
         p.body_angle = 8.0 * impact
         _shift_upper(p, 10.0 * impact)
@@ -523,7 +514,7 @@ def _pose(animation: str, frame_idx: int, frame_count: int) -> Pose:
         p.ring_scale = 1.0 - impact * 0.15
 
     elif animation == "dash_startup":
-        charge = _smooth(t)
+        charge = smoothstep(t)
         p.body_angle = -13.0 * charge
         p.root_x = -4.0 * charge
         p.near_hand = _lp(p.near_hand, (104.0, 94.0), charge)
@@ -532,7 +523,7 @@ def _pose(animation: str, frame_idx: int, frame_count: int) -> Pose:
         p.ring_scale = 1.0 - charge * 0.12
 
     elif animation == "dash":
-        p.root_x = 12.0 * _smooth(t)
+        p.root_x = 12.0 * smoothstep(t)
         p.body_angle = -17.0
         p.near_hand = (137.0, 87.0)
         p.far_hand = (72.0, 100.0)
@@ -588,7 +579,7 @@ def _pose(animation: str, frame_idx: int, frame_count: int) -> Pose:
         p.ring_scale = 0.90
 
     elif animation == "wall_jump":
-        launch = _smooth(t)
+        launch = smoothstep(t)
         p.root_x = 10.0 - 22.0 * launch
         p.root_y = -14.0 * math.sin(t * math.pi)
         p.body_angle = -16.0 + 28.0 * launch
@@ -609,7 +600,7 @@ def _pose(animation: str, frame_idx: int, frame_count: int) -> Pose:
         p.ring_scale = 0.88
 
     elif animation == "ledge_climb":
-        climb = _smooth(t)
+        climb = smoothstep(t)
         p.root_y = 13.0 - 32.0 * climb
         p.near_hand = (116.0, 39.0 + climb * 30.0)
         p.far_hand = (82.0, 39.0 + climb * 30.0)
@@ -659,7 +650,7 @@ def _pose(animation: str, frame_idx: int, frame_count: int) -> Pose:
         p.ring_phase = 0.5 + t * 0.2
 
     elif animation == "death":
-        fall = _smooth(t)
+        fall = smoothstep(t)
         p.body_angle = 64.0 * fall
         p.root_x = 0.0
         p.root_y = 17.0 * fall
@@ -680,7 +671,7 @@ def _pose(animation: str, frame_idx: int, frame_count: int) -> Pose:
         p.glint = 0.15
 
     elif animation == "interact":
-        reach = _smooth(t)
+        reach = smoothstep(t)
         p.body_angle = -5.0 * reach
         p.near_elbow = _lp(p.near_elbow, (127.0, 91.0), reach)
         p.near_hand = _lp(p.near_hand, (151.0, 91.0), reach)
@@ -688,7 +679,7 @@ def _pose(animation: str, frame_idx: int, frame_count: int) -> Pose:
         p.glint = reach
 
     elif animation == "jab":
-        strike = _pulse(_clamp01((t - 0.08) / 0.82))
+        strike = _pulse(clamp((t - 0.08) / 0.82))
         p.body_angle = -6.0 * strike
         p.near_elbow = _lp(p.near_elbow, (133.0, 88.0), strike)
         p.near_hand = _lp(p.near_hand, (157.0, 84.0), strike)
@@ -696,9 +687,9 @@ def _pose(animation: str, frame_idx: int, frame_count: int) -> Pose:
         p.curve = strike * 0.18
 
     elif animation == "curve_cut":
-        wind = _smooth(_clamp01(t / 0.32))
-        strike = _smooth(_clamp01((t - 0.24) / 0.52))
-        recover = _smooth(_clamp01((t - 0.78) / 0.22))
+        wind = smoothstep(clamp(t / 0.32))
+        strike = smoothstep(clamp((t - 0.24) / 0.52))
+        recover = smoothstep(clamp((t - 0.78) / 0.22))
         p.body_angle = -13.0 * wind + 18.0 * strike - 5.0 * recover
         p.near_hand = _lp((108.0, 72.0), (161.0, 89.0), strike)
         p.near_elbow = _lp((111.0, 83.0), (133.0, 87.0), strike)
@@ -738,9 +729,9 @@ def _pose(animation: str, frame_idx: int, frame_count: int) -> Pose:
             p.halo = _pulse(t) * 0.45
 
     elif animation == "spectral_lens":
-        charge = _smooth(_clamp01(t / 0.45))
-        release = _smooth(_clamp01((t - 0.42) / 0.36))
-        fade = _smooth(_clamp01((t - 0.82) / 0.18))
+        charge = smoothstep(clamp(t / 0.45))
+        release = smoothstep(clamp((t - 0.42) / 0.36))
+        fade = smoothstep(clamp((t - 0.82) / 0.18))
         p.near_elbow = _lp(p.near_elbow, (122.0, 73.0), charge)
         p.near_hand = _lp(p.near_hand, (137.0, 62.0), charge)
         p.far_hand = _lp(p.far_hand, (91.0, 92.0), charge)
@@ -750,8 +741,8 @@ def _pose(animation: str, frame_idx: int, frame_count: int) -> Pose:
         p.ring_scale = 1.0 + charge * 0.12
 
     elif animation == "halo_reveal":
-        rise = _smooth(_clamp01(t / 0.42))
-        fall = _smooth(_clamp01((t - 0.76) / 0.24))
+        rise = smoothstep(clamp(t / 0.42))
+        fall = smoothstep(clamp((t - 0.76) / 0.24))
         p.near_hand = _lp(p.near_hand, (137.0, 81.0), rise)
         p.far_hand = _lp(p.far_hand, (57.0, 83.0), rise)
         p.near_elbow = _lp(p.near_elbow, (122.0, 87.0), rise)
@@ -763,8 +754,8 @@ def _pose(animation: str, frame_idx: int, frame_count: int) -> Pose:
         p.mouth = 0.15 * p.halo
 
     elif animation == "counter_rotation":
-        charge = _smooth(_clamp01(t / 0.3))
-        sustain = 1.0 - _smooth(_clamp01((t - 0.78) / 0.22))
+        charge = smoothstep(clamp(t / 0.3))
+        sustain = 1.0 - smoothstep(clamp((t - 0.78) / 0.22))
         p.counter = charge * sustain
         p.ring_phase = t * 4.0
         p.near_hand = _lp(p.near_hand, (128.0, 77.0), charge)
@@ -944,7 +935,7 @@ def _draw_front_ring(canvas: Image.Image, center: Point, pose: Pose) -> None:
         return
     scale = _ring_scale(pose)
     rx, ry = 48.0 * scale, 20.0 * scale
-    _place_mirrored(canvas, _ring_half_piece("front", scale), center, 0.0, "ring_front", (None, FLIP_X), _clamp01(pose.ring_front))
+    _place_mirrored(canvas, _ring_half_piece("front", scale), center, 0.0, "ring_front", (None, FLIP_X), clamp(pose.ring_front))
     for index, point in enumerate(_ring_nodes(center, rx, ry, pose.ring_phase)):
         if point[1] > center[1]:
             fill = (CYAN, MAGENTA, GOLD)[index]

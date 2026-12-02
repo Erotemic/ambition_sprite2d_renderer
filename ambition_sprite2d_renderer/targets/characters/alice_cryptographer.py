@@ -14,7 +14,7 @@ from typing import Any, Dict, Iterable, Optional, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, clamp
 from ...authoring import rigdoc
 from ...profiling import profile
 from . import _fx_piece, _toon_rig
@@ -46,12 +46,8 @@ def _scaled(color: Color, factor: float) -> Color:
     )
 
 
-def _clamp01(value: float) -> float:
-    return max(0.0, min(1.0, value))
-
-
 def _smoothstep(value: float) -> float:
-    t = _clamp01(value)
+    t = clamp(value)
     return t * t * (3.0 - 2.0 * t)
 
 
@@ -401,7 +397,7 @@ class AliceCryptographerGenerator(CharacterGenerator):
                 pose.effect = "route_speed"
                 pose.effect_strength = half
         elif animation in {"land", "land_hard", "land_recovery"}:
-            impact = 1.0 - _smoothstep(t) if animation == "land_recovery" else math.sin(math.pi * _clamp01(t / 0.72))
+            impact = 1.0 - _smoothstep(t) if animation == "land_recovery" else math.sin(math.pi * clamp(t / 0.72))
             pose.root_y = -9.0 * (1.0 - _smoothstep(t / 0.42))
             pose.crouch = (0.42 if animation == "land" else 0.88) * impact
             pose.lean = -5.5 * impact
@@ -716,7 +712,7 @@ class AliceCryptographerGenerator(CharacterGenerator):
 
         if pose.opacity < 0.999:
             # Faded as one picture: overlapping pieces do not show through.
-            actor = rigdoc.faded_canvas(actor, _clamp01(pose.opacity))
+            actor = rigdoc.faded_canvas(actor, clamp(pose.opacity))
 
         rigdoc.composite_canvas(canvas, actor)
         if ss > 1:
@@ -1111,7 +1107,7 @@ class AliceCryptographerGenerator(CharacterGenerator):
         place (the thrown route dots)."""
         if not pose.effect or pose.effect_strength <= 0.001:
             return
-        strength = round(_clamp01(pose.effect_strength), 3)
+        strength = round(clamp(pose.effect_strength), 3)
         effect = pose.effect
         body = (cx, feet_y - 45.0 * s)
         reach = (52.0 * s, 52.0 * s)

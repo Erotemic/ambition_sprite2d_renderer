@@ -34,11 +34,6 @@ Point = Tuple[float, float]
 INK = (44, 32, 30)
 
 
-def _smooth(u: float) -> float:
-    u = max(0.0, min(1.0, u))
-    return u * u * (3 - 2 * u)
-
-
 def _metadata(character_id: str, display_name: str, body_plan: str, traits, description: str) -> dict:
     return {
         "actor": {"character_id": character_id, "display_name": display_name},
@@ -308,8 +303,8 @@ def _goat_pose(anim: str, i: int, n: int) -> dict:
     t = K.phase(i, n, loop)
     still = [(0.0, 0.0)] * 4
     if anim == "idle":
-        flick = _smooth((t - 0.7) / 0.1) * (1.0 - _smooth((t - 0.85) / 0.1))
-        ear = _smooth((t - 0.2) / 0.1) * (1.0 - _smooth((t - 0.35) / 0.1))
+        flick = smoothstep((t - 0.7) / 0.1) * (1.0 - smoothstep((t - 0.85) / 0.1))
+        ear = smoothstep((t - 0.2) / 0.1) * (1.0 - smoothstep((t - 0.35) / 0.1))
         return dict(legs=still, sink=0.0, bob=0.3 * math.sin(t * math.tau), dip=0.12 + 0.08 * math.sin(t * math.tau),
                     chew=math.sin(t * math.tau * 3.0), tail=40.0 * flick, start=0.0, blink=1.0 if i == 6 else 0.0, ear=ear)
     if anim == "walk":
@@ -323,9 +318,9 @@ def _goat_pose(anim: str, i: int, n: int) -> dict:
         k = [0.7, 1.0, 0.45][min(i, 2)]
         return dict(legs=[(-2.0 * k, 0.0)] * 4, sink=0.04 * k, bob=0.0, dip=0.0, chew=-0.6 * k, tail=45.0 * k, start=k)
     # Death: the knees buckle, she lies down, the head sinks, eyes close.
-    s = _smooth(t * 1.3)
-    return dict(legs=still, sink=s, bob=0.0, dip=0.2 + 0.9 * _smooth(t * 1.6 - 0.3), chew=0.0, tail=-10.0 * s, start=0.0,
-                blink=_smooth((t - 0.4) / 0.3), ear=-0.4 * s)
+    s = smoothstep(t * 1.3)
+    return dict(legs=still, sink=s, bob=0.0, dip=0.2 + 0.9 * smoothstep(t * 1.6 - 0.3), chew=0.0, tail=-10.0 * s, start=0.0,
+                blink=smoothstep((t - 0.4) / 0.3), ear=-0.4 * s)
 
 
 def _goat_frame(anim: str, i: int, n: int) -> Image.Image:
@@ -333,7 +328,7 @@ def _goat_frame(anim: str, i: int, n: int) -> Image.Image:
     draw_goat(c, **_goat_pose(anim, i, n))
     image = c.image()
     if anim == "death":
-        image = _fade(image, 1.0 - _smooth((K.phase(i, n, False) - 0.6) / 0.4))
+        image = _fade(image, 1.0 - smoothstep((K.phase(i, n, False) - 0.6) / 0.4))
     return image
 
 
@@ -343,6 +338,7 @@ def goat_at_rest(c, g: float) -> None:
 
 
 from .math_show_car import car_at_rest
+from ...authoring.rig import smoothstep
 
 
 def _render(name, rows, frame, metadata, w, h):

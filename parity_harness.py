@@ -42,9 +42,15 @@ DRIFT_DIR = REPO_ROOT / "tmp" / "sprite-drift"
 
 
 def _discover() -> Dict[str, object]:
+    """Every registered target. A module that fails to import registers no
+    target, so its failure is printed: a selected target from it is then
+    reported as unknown rather than silently left out."""
     from ambition_sprite2d_renderer.registry import discover_all_targets
 
-    return discover_all_targets().targets
+    report = discover_all_targets()
+    for failure in report.failures:
+        print(f"!! discovery: {failure}", file=sys.stderr)
+    return report.targets
 
 
 # Output kinds we pin: PNG pixels AND the RON/YAML manifests (so changes to
@@ -78,6 +84,11 @@ def _select(targets: Dict[str, object], spec: Optional[str]) -> List[str]:
     if missing:
         print(f"!! unknown targets: {', '.join(missing)}", file=sys.stderr)
     return [n for n in names if n in targets]
+
+
+def _unknown(targets: Dict[str, object], spec: Optional[str]) -> List[str]:
+    names = [s.strip() for s in (spec or "").split(",") if s.strip()]
+    return [n for n in names if n not in targets]
 
 
 def cmd_capture(args) -> int:
@@ -202,7 +213,8 @@ def cmd_check(args) -> int:
             continue
         try:
             cur = render_target_files(targets[name])
-        except Exception:
+        except Exception as ex:  # noqa: BLE001 - record + continue
+            print(f"!! {name}: render failed ({type(ex).__name__}: {ex})", file=sys.stderr)
             errored.append(name)
             continue
         base_hashes = json.loads((bdir / "hashes.json").read_text())
@@ -218,8 +230,10 @@ def cmd_check(args) -> int:
             _dump_drift(name, rel, bdir / rel if rel in base_hashes else None,
                         cur.get(rel))
 
+    unknown = _unknown(targets, args.targets)
     print(f"\nparity check: {clean} clean, {len(drifted)} drifted, "
-          f"{len(errored)} errors, {len(missing_baseline)} missing-baseline")
+          f"{len(errored)} errors, {len(missing_baseline)} missing-baseline, "
+          f"{len(unknown)} unknown")
     if drifted:
         print("  drifted: " + ", ".join(drifted))
         print(f"  → before/after/compare written to {DRIFT_DIR}")
@@ -227,7 +241,11 @@ def cmd_check(args) -> int:
         print("  errors:  " + ", ".join(errored))
     if missing_baseline and args.targets:
         print("  no baseline for: " + ", ".join(missing_baseline))
-    bad = (drifted or errored) if args.strict else False
+    if unknown:
+        # A selected target that discovery no longer finds was not checked:
+        # its module may no longer import.
+        print("  unknown: " + ", ".join(unknown))
+    bad = (drifted or errored or unknown) if args.strict else False
     return 1 if bad else 0
 
 

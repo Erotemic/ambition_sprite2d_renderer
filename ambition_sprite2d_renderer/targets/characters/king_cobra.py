@@ -25,6 +25,7 @@ from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 from . import _art_cast_kit as K
 from . import _history_africa_kit as H
+from ...authoring.rig import smoothstep
 
 TARGET_NAME = "king_cobra"
 FRAME_SIZE = (160, 144)
@@ -84,11 +85,6 @@ def _blend(a, b, k: float):
     """The pose `k` of the way from pose `a` to pose `b`."""
     pts = [(xa + (xb - xa) * k, ya + (yb - ya) * k) for (xa, ya), (xb, yb) in zip(a[0], b[0])]
     return pts, a[1] + (b[1] - a[1]) * k
-
-
-def _smooth(u: float) -> float:
-    u = max(0.0, min(1.0, u))
-    return u * u * (3.0 - 2.0 * u)
 
 
 def _spine(ctrl: Sequence[Point], step: float = 1.0) -> List[Point]:
@@ -176,10 +172,10 @@ def _render_frame(anim: str, i: int, n: int):
     elif anim == "attack_side":
         time = t*TOTAL_S
         finish = WINDUP_S+ACTIVE_S
-        extension = _smooth((time-WINDUP_S)/.085)*(1-_smooth((time-finish)/.29))
-        draw_back = _smooth(time/WINDUP_S)*(1-_smooth((time-.82)/.43))
+        extension = smoothstep((time-WINDUP_S)/.085)*(1-smoothstep((time-finish)/.29))
+        draw_back = smoothstep(time/WINDUP_S)*(1-smoothstep((time-.82)/.43))
         pose = _blend(_blend(READY, RECOIL, .84*draw_back), STRIKE, extension)
-        close = _smooth((time-.67)/.075)
+        close = smoothstep((time-.67)/.075)
         gape = (10*draw_back + 34*extension)*(1-close)
         hood, eyes = .72+.28*draw_back-.17*extension, "narrow"
         snap, speed = .69 < time < .76, extension
@@ -188,7 +184,7 @@ def _render_frame(anim: str, i: int, n: int):
         pose = _blend(READY, RECOIL, k)
         hood, eyes, gape = .76-.25*k, "shut", 11.0*k
     elif anim == "death":
-        sink = _smooth(min(1.0, t * 1.4))
+        sink = smoothstep(min(1.0, t * 1.4))
         pose = _blend(READY, DEAD, sink)
         hood, eyes, gape = 1.0 - sink, "shut", 8.0 * sink
         fade = 1.0 - max(0.0, t - 0.7) / 0.3
@@ -205,22 +201,22 @@ def _render_frame(anim: str, i: int, n: int):
         moved = []
         for k, (x, y) in enumerate(pts):
             s = float(k)
-            w = _smooth(s / 18.0) * _smooth((total - 8.0 - s) / 20.0)
+            w = smoothstep(s / 18.0) * smoothstep((total - 8.0 - s) / 20.0)
             moved.append((x, y - 5.0 * w * (0.5 - 0.5 * math.cos(math.tau * (s / 32.0 + t)))))
         pts = moved
     nrm = _normals(pts)
 
     def width(k: int) -> float:
         u = k / max(1.0, total)
-        w = BODY_W * (0.2 + 0.8 * _smooth(u / 0.4))
-        return w * (1.0 - 0.14 * _smooth((u - 0.82) / 0.12))
+        w = BODY_W * (0.2 + 0.8 * smoothstep(u / 0.4))
+        return w * (1.0 - 0.14 * smoothstep((u - 0.82) / 0.12))
 
     widths = [width(k) for k in range(len(pts))]
     neck_k = max(0, total - 34)
 
     def hide(k: int):
         # The tail is darker than the body.
-        return _mix(TAIL, HIDE, _smooth((k / max(1.0, total) - 0.05) / 0.35))
+        return _mix(TAIL, HIDE, smoothstep((k / max(1.0, total) - 0.05) / 0.35))
 
     # The body, then the shade on its belly side and a light line down its
     # back.
@@ -247,7 +243,7 @@ def _render_frame(anim: str, i: int, n: int):
         for k in range(a, b + 1):
             u = (k - a) / float(b - a)
             # The flare has long sides and rounded shoulders below the head.
-            shape = _smooth(u/.52) if u < .52 else 1.0-.66*_smooth((u-.70)/.30)
+            shape = smoothstep(u/.52) if u < .52 else 1.0-.66*smoothstep((u-.70)/.30)
             hw = widths[k]*.5 + hood*18.5*shape
             (x, y), (nx, ny) = pts[k], nrm[k]
             back.append((x-nx*hw*.92,y-ny*hw*.92))

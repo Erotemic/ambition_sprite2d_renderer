@@ -28,6 +28,7 @@ from PIL import Image
 
 from ...authoring.sheet_build import build_sheet
 from ...core.draw import blending_draw
+from ...authoring.rig import clamp
 
 TARGET_NAME = "gnu_ton_slash"
 SHEET_FILES = (
@@ -76,12 +77,8 @@ DROPS = {
 }
 
 
-def _clamp(value: float) -> float:
-    return max(0.0, min(1.0, value))
-
-
 def _smooth(edge0: float, edge1: float, value: float) -> float:
-    t = _clamp((value - edge0) / (edge1 - edge0))
+    t = clamp((value - edge0) / (edge1 - edge0))
     return t * t * (3.0 - 2.0 * t)
 
 
@@ -105,7 +102,7 @@ def _width(shape: dict, t: float) -> float:
     to a hair."""
     # One smooth curve with its top at `peak`: two curves that meet there
     # make a notch in the edge.
-    k = _clamp(t) ** (math.log(0.5) / math.log(shape["peak"]))
+    k = clamp(t) ** (math.log(0.5) / math.log(shape["peak"]))
     return shape["belly"] * (FRAME_SIZE[1] / 2.0) * math.sin(math.pi * k) ** 1.15
 
 

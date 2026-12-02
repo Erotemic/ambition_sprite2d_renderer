@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import math
 from typing import Dict, List, Tuple
+from ...authoring.rig import smoothstep
 
 Key = Tuple[float, Dict[str, float]]
 
@@ -320,11 +321,6 @@ def rows(base: list) -> list:
 MOUTHS = (0.0, 0.3, 0.6, 0.8)
 
 
-def _smooth(t: float) -> float:
-    t = max(0.0, min(1.0, t))
-    return t * t * (3.0 - 2.0 * t)
-
-
 def pose(anim: str, frame_idx: int, nframes: int) -> dict:
     """The pose of one frame of the admiral: a fighting row from its keys, any
     other row as the family poses it."""
@@ -340,7 +336,7 @@ def pose(anim: str, frame_idx: int, nframes: int) -> dict:
     out = dict(home)
     for (t0, k0), (t1, k1) in zip(full, full[1:]):
         if t0 <= at <= t1 or (t1 == full[-1][0] and at > t1):
-            u = _smooth((at - t0) / (t1 - t0)) if t1 > t0 else 1.0
+            u = smoothstep((at - t0) / (t1 - t0)) if t1 > t0 else 1.0
             for channel, value in k0.items():
                 if isinstance(value, bool):
                     out[channel] = value

@@ -31,7 +31,7 @@ from typing import Dict, List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, clamp, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...core.draw import overlay_draw
 from ...yaml_io import safe_dump
@@ -419,17 +419,8 @@ def _mul_alpha(color: RGBA, factor: float) -> RGBA:
     return color[0], color[1], color[2], int(round(color[3] * factor))
 
 
-def _clamp(t: float) -> float:
-    return max(0.0, min(1.0, t))
-
-
-def _smooth(t: float) -> float:
-    t = _clamp(t)
-    return t * t * (3.0 - 2.0 * t)
-
-
 def _ease_out(t: float) -> float:
-    t = _clamp(t)
+    t = clamp(t)
     return 1.0 - (1.0 - t) ** 3
 
 
@@ -530,7 +521,7 @@ def _origin_for(anim: str) -> tuple[float, float]:
 def _draw_dash_streak(img: Image.Image, p: float) -> None:
     ox, oy = _origin_for("dash_streak")
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.30) / 0.70))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.30) / 0.70))
     for i, off in enumerate((-15.0, -6.0, 4.0, 14.0)):
         head = ox + _lerp(38.0 + i * 8.0, 92.0 + i * 3.0, q)
         tail = ox + _lerp(5.0, 28.0 + i * 2.0, q)
@@ -544,7 +535,7 @@ def _draw_dash_streak(img: Image.Image, p: float) -> None:
 def _draw_air_slice(img: Image.Image, p: float) -> None:
     ox, oy = _origin_for("air_slice")
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.42) / 0.58))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.42) / 0.58))
     span = _lerp(35.0, 92.0, q)
     h = _lerp(20.0, 49.0, q)
     # Two swept arcs make a crescent that feels hand-cut rather than geometric.
@@ -559,7 +550,7 @@ def _draw_air_slice(img: Image.Image, p: float) -> None:
 def _draw_wind_curl(img: Image.Image, p: float) -> None:
     cx, cy = 64.0, 64.0
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.46) / 0.54))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.46) / 0.54))
     r = _lerp(18.0, 44.0, q)
     phase = -25 + 185 * p
     _arc(img, (cx - r, cy - r * 0.72, cx + r, cy + r * 0.72), phase, phase + 248, fill=_mul_alpha(CYAN_HI, 0.78 * fade), width=_lerp(4.0, 1.5, q))
@@ -575,7 +566,7 @@ def _draw_wind_curl(img: Image.Image, p: float) -> None:
 def _draw_shield_hit(img: Image.Image, p: float) -> None:
     cx, cy = 64.0, 64.0
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.34) / 0.66))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.34) / 0.66))
     r = _lerp(30.0, 48.0, q)
     _ellipse(img, (cx - r, cy - r, cx + r, cy + r), fill=_mul_alpha(BLUE, 0.10 * fade), outline=_mul_alpha(CYAN_HI, 0.72 * fade), width=_lerp(4.2, 1.5, q))
     _arc(img, (cx - r * 0.90, cy - r * 0.90, cx + r * 0.90, cy + r * 0.90), 204, 322, fill=_mul_alpha(VIOLET, 0.70 * fade), width=2.7)
@@ -587,7 +578,7 @@ def _draw_shield_hit(img: Image.Image, p: float) -> None:
 def _draw_shield_break(img: Image.Image, p: float) -> None:
     cx, cy = 64.0, 64.0
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.42) / 0.58))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.42) / 0.58))
     r = _lerp(24.0, 52.0, q)
     for start, end, col in ((12, 70, CYAN_HI), (96, 162, BLUE), (188, 248, VIOLET), (282, 342, CYAN)):
         _arc(img, (cx - r, cy - r, cx + r, cy + r), start, end, fill=_mul_alpha(col, 0.82 * fade), width=_lerp(4.0, 1.6, q))
@@ -601,8 +592,8 @@ def _draw_shield_break(img: Image.Image, p: float) -> None:
 
 def _draw_heal_bloom(img: Image.Image, p: float) -> None:
     cx, cy = 64.0, 70.0
-    q = _smooth(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.58) / 0.42))
+    q = smoothstep(p)
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.58) / 0.42))
     core = _lerp(8.0, 17.0, math.sin(math.pi * min(1.0, p * 1.15)))
     _ellipse(img, (cx - core, cy - core, cx + core, cy + core), fill=_mul_alpha(MINT_HI, 0.72 * fade), outline=_mul_alpha(GREEN, 0.64 * fade), width=1.3)
     for i in range(6):
@@ -619,7 +610,7 @@ def _draw_heal_bloom(img: Image.Image, p: float) -> None:
 def _draw_alert_ping(img: Image.Image, p: float) -> None:
     ox, oy = _origin_for("alert_ping")
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.42) / 0.58))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.42) / 0.58))
     cy = oy - 25.0
     r = _lerp(8.0, 28.0, q)
     _ellipse(img, (ox - r, cy - r, ox + r, cy + r), outline=_mul_alpha(GOLD, 0.72 * fade), width=_lerp(3.2, 1.0, q))
@@ -646,8 +637,8 @@ def _draw_dizzy_stars(img: Image.Image, p: float) -> None:
 
 def _draw_teleport_depart(img: Image.Image, p: float) -> None:
     cx, cy = 64.0, 64.0
-    q = _smooth(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.66) / 0.34))
+    q = smoothstep(p)
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.66) / 0.34))
     r = _lerp(50.0, 9.0, q)
     for i, col in enumerate((CYAN, MAGENTA, CYAN_HI)):
         rr = r + i * 4.0
@@ -664,7 +655,7 @@ def _draw_teleport_depart(img: Image.Image, p: float) -> None:
 def _draw_teleport_arrive(img: Image.Image, p: float) -> None:
     cx, cy = 64.0, 64.0
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.50) / 0.50))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.50) / 0.50))
     r = _lerp(6.0, 52.0, q)
     _ellipse(img, (cx - r, cy - r, cx + r, cy + r), outline=_mul_alpha(CYAN_HI, 0.76 * fade), width=_lerp(4.0, 1.0, q))
     _arc(img, (cx - r * 1.05, cy - r * 1.05, cx + r * 1.05, cy + r * 1.05), 25, 134, fill=_mul_alpha(MAGENTA, 0.70 * fade), width=2.0)
@@ -681,7 +672,7 @@ def _draw_teleport_arrive(img: Image.Image, p: float) -> None:
 def _draw_phase_ripple(img: Image.Image, p: float) -> None:
     cx, cy = 64.0, 64.0
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.48) / 0.52))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.48) / 0.52))
     for i, col in enumerate((MAGENTA, CYAN, VIOLET)):
         r = _lerp(10.0 + i * 3.0, 54.0 - i * 3.0, q)
         xoff = math.sin(p * math.pi * 2 + i * 1.8) * (2.0 + i)
@@ -696,7 +687,7 @@ def _draw_phase_ripple(img: Image.Image, p: float) -> None:
 def _draw_water_splash(img: Image.Image, p: float) -> None:
     ox, oy = _origin_for("water_splash")
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.55) / 0.45))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.55) / 0.45))
     # Flattened base splash.
     _ellipse(img, (ox - _lerp(15, 43, q), oy - 5, ox + _lerp(15, 43, q), oy + 5), fill=_mul_alpha(WATER, 0.25 * fade), outline=_mul_alpha(WATER_HI, 0.62 * fade), width=1.4)
     for i, angle in enumerate((-2.30, -1.95, -1.62, -1.28, -0.90)):
@@ -714,7 +705,7 @@ def _draw_water_splash(img: Image.Image, p: float) -> None:
 def _draw_water_ripple(img: Image.Image, p: float) -> None:
     ox, oy = _origin_for("water_ripple")
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.34) / 0.66))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.34) / 0.66))
     for i in range(3):
         rx = _lerp(8.0 + i * 4.0, 52.0 - i * 5.0, q)
         ry = rx * (0.15 + i * 0.015)
@@ -757,7 +748,7 @@ def _draw_leaf_swirl(img: Image.Image, p: float) -> None:
 def _draw_electric_arc(img: Image.Image, p: float) -> None:
     ox, oy = _origin_for("electric_arc")
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.40) / 0.60))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.40) / 0.60))
     length = _lerp(38.0, 96.0, q)
     # Authored deterministic jitter changes each frame through p, avoiding RNG.
     pts = [(ox, oy)]
@@ -779,7 +770,7 @@ def _draw_electric_arc(img: Image.Image, p: float) -> None:
 def _draw_electric_burst(img: Image.Image, p: float) -> None:
     cx, cy = 64.0, 64.0
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.34) / 0.66))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.34) / 0.66))
     ring = _lerp(10.0, 32.0, q)
     _ellipse(img, (cx - ring, cy - ring, cx + ring, cy + ring), outline=_mul_alpha(CYAN, 0.45 * fade), width=1.4)
     for i in range(9):
@@ -797,7 +788,7 @@ def _draw_electric_burst(img: Image.Image, p: float) -> None:
 def _draw_ice_shatter(img: Image.Image, p: float) -> None:
     cx, cy = 64.0, 64.0
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.46) / 0.54))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.46) / 0.54))
     # Large shards lead the eye; small shards fill negative space.
     for i in range(10):
         a = 0.16 + math.tau * i / 10.0
@@ -844,8 +835,8 @@ def _intensity(anim: str, p: float) -> float:
     if anim in LOOPS:
         return round(0.72 + 0.18 * (0.5 + 0.5 * math.sin(math.tau * p)), 4)
     if anim == "heal_bloom":
-        return round(math.sin(math.pi * _clamp(p)) ** 0.72, 4)
-    return round(1.0 - 0.70 * _smooth(p), 4)
+        return round(math.sin(math.pi * clamp(p)) ** 0.72, 4)
+    return round(1.0 - 0.70 * smoothstep(p), 4)
 
 
 def _draw_trapdoor_boards(img: Image.Image, p: float) -> None:
@@ -864,7 +855,7 @@ def _draw_trapdoor_boards(img: Image.Image, p: float) -> None:
     elif p < 0.72:
         swing = 1.0
     else:
-        swing = 1.0 - _smooth((p - 0.72) / 0.28)
+        swing = 1.0 - smoothstep((p - 0.72) / 0.28)
 
     # The hole. Its mouth widens with the swing, and the dark is flat so it
     # reads as absence rather than as a shadow with a light source.
@@ -910,8 +901,8 @@ def _draw_trapdoor_boards(img: Image.Image, p: float) -> None:
     _ellipse(img, (hinge_x - 2.6, cy - 3.0, hinge_x + 2.6, cy + 3.0), fill=IRON)
 
     # Dust off the boards, heaviest at the slam.
-    slam = _smooth(max(0.0, (p - 0.78) / 0.22))
-    puff = max(_smooth(min(1.0, p / 0.22)) * 0.5, slam)
+    slam = smoothstep(max(0.0, (p - 0.78) / 0.22))
+    puff = max(smoothstep(min(1.0, p / 0.22)) * 0.5, slam)
     if puff > 0.02:
         for i in range(5):
             a = math.pi + math.pi * (i + 0.5) / 5.0

@@ -146,11 +146,6 @@ def _rgba(color: str, alpha: int = 255) -> RGBA:
     return (r, g, b, alpha)
 
 
-def _ease(t: float) -> float:
-    t = max(0.0, min(1.0, t))
-    return t * t * (3.0 - 2.0 * t)
-
-
 def _downsample(
     img: Image.Image, final_size: Tuple[int, int] = OUT_SIZE
 ) -> Image.Image:

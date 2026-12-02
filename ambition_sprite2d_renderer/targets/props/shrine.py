@@ -24,6 +24,7 @@ from ambition_sprite2d_renderer.core.draw import with_alpha
 
 from ...authoring.sheet_build import build_sheet
 from ambition_sprite2d_renderer.core.draw import blending_draw
+from ...authoring.rig import smoothstep
 
 RGBA = Tuple[int, int, int, int]
 
@@ -67,11 +68,6 @@ def _rgba(color: Tuple[int, int, int] | Tuple[int, int, int, int], alpha: int = 
     return (color[0], color[1], color[2], alpha)
 
 
-def _ease(t: float) -> float:
-    t = max(0.0, min(1.0, t))
-    return t * t * (3.0 - 2.0 * t)
-
-
 def _downsample(img: Image.Image) -> Image.Image:
     return img.resize(FRAME_SIZE, Image.Resampling.LANCZOS)
 
@@ -94,7 +90,7 @@ def _frame_params(animation: str, frame_idx: int, n_frames: int) -> dict:
         }
     if animation == "activate":
         t = frame_idx / max(1, n_frames - 1)
-        rise = _ease(t)
+        rise = smoothstep(t)
         flash = math.sin(math.pi * t)
         return {
             "halo": 0.92 + 0.86 * flash,

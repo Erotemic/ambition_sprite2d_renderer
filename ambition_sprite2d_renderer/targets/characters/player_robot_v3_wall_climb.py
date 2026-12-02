@@ -38,6 +38,7 @@ from typing import Dict, List, Tuple
 from ...authoring.rigdoc import RigDocument
 from ...authoring.skeleton import two_bone_ik
 from .player_robot_v3_body import SIDES, Arm, RigBody, WorldPose, rot, write_frames
+from ...authoring.rig import smoothstep
 
 ROW = "wall_climb"
 
@@ -77,11 +78,6 @@ HOLD_PHASE = {"far": 0.0, "near": 0.5}
 FOOT_PHASE = {"near": 0.0, "far": 0.5}
 
 
-def _smooth(q: float) -> float:
-    q = max(0.0, min(1.0, q))
-    return q * q * (3.0 - 2.0 * q)
-
-
 def _limb(phase: float, high: float, low: float, out: float) -> Tuple[float, float]:
     """(height, distance off the wall) of a limb at ``phase`` of its cycle.
     The first half it holds and goes from ``high`` down to ``low``; the second
@@ -90,7 +86,7 @@ def _limb(phase: float, high: float, low: float, out: float) -> Tuple[float, flo
     if p < 0.5:
         return high + (low - high) * (p / 0.5), 0.0
     q = (p - 0.5) / 0.5
-    return low + (high - low) * _smooth(q), out * math.sin(math.pi * q)
+    return low + (high - low) * smoothstep(q), out * math.sin(math.pi * q)
 
 
 def _shoulders(body: RigBody, pose: WorldPose) -> Dict[str, Point]:

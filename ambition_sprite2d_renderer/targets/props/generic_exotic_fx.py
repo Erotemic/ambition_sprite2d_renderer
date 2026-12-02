@@ -30,7 +30,7 @@ from PIL import Image, ImageDraw
 
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp
+from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, clamp, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...yaml_io import safe_dump
 
@@ -444,22 +444,13 @@ EFFECT_SPECS: Dict[str, dict] = {
 }
 
 
-def _clamp(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
-    return max(lo, min(hi, x))
-
-
-def _smooth(x: float) -> float:
-    x = _clamp(x)
-    return x * x * (3.0 - 2.0 * x)
-
-
 def _ease_out(x: float) -> float:
-    x = _clamp(x)
+    x = clamp(x)
     return 1.0 - (1.0 - x) ** 3
 
 
 def _ease_in_out(x: float) -> float:
-    x = _clamp(x)
+    x = clamp(x)
     return 0.5 - 0.5 * math.cos(math.pi * x)
 
 
@@ -539,7 +530,7 @@ def _cloud_blob(img: Image.Image, lobes: Sequence[Tuple[float, float, float]], c
 
 def _draw_smoke_puff(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.55) / 0.45))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.55) / 0.45))
     cx, base = 64.0, 84.0
     lobes = []
     for i in range(8):
@@ -570,7 +561,7 @@ def _draw_smoke_column(img: Image.Image, p: float) -> None:
 
 def _draw_steam_vent(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.58) / 0.42))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.58) / 0.42))
     ox, oy = 18.0, 64.0
     _ellipse(img, (ox - 7, oy - 8, ox + 7, oy + 8), fill=_mul_alpha(CYAN_HI, 0.76 * fade), outline=_mul_alpha(BLUE, 0.44 * fade), width=1.0)
     for i in range(6):
@@ -604,12 +595,12 @@ def _draw_poison_cloud(img: Image.Image, p: float) -> None:
 
 def _draw_acid_sizzle(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.62) / 0.38))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.62) / 0.38))
     y0 = 86.0
     _ellipse(img, (28 - 5 * q, y0 - 5, 100 + 5 * q, y0 + 5), fill=_mul_alpha(SLIME, 0.62 * fade), outline=_mul_alpha(OUTLINE_SOFT, 0.45 * fade), width=0.8)
     for i in range(7):
         x = 35 + i * 10 + math.sin(i * 2.1) * 3
-        rise = (8 + (i % 3) * 8) * math.sin(math.pi * _clamp(p * 1.35 - i * 0.035))
+        rise = (8 + (i % 3) * 8) * math.sin(math.pi * clamp(p * 1.35 - i * 0.035))
         r = 2.5 + (i % 2) * 1.4
         _bubble(img, x + (i - 3) * q * 1.5, y0 - 3 - rise, r, ACID if i % 2 else SLIME_HI, fade)
     for i in range(5):
@@ -619,7 +610,7 @@ def _draw_acid_sizzle(img: Image.Image, p: float) -> None:
 
 def _draw_slime_splat(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.66) / 0.34))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.66) / 0.34))
     cx, cy = 64.0, 84.0
     rx = _lerp(10.0, 43.0, q)
     ry = _lerp(16.0, 8.0, q)
@@ -635,13 +626,13 @@ def _draw_slime_splat(img: Image.Image, p: float) -> None:
 
 def _draw_goo_bubble_pop(img: Image.Image, p: float) -> None:
     if p < 0.50:
-        q = _smooth(p / 0.50)
+        q = smoothstep(p / 0.50)
         r = _lerp(10.0, 27.0, q)
         _bubble(img, 64, 68, r, SLIME_HI, 0.95)
         _ellipse(img, (58 - r * 0.18, 61 - r * 0.22, 62, 65), fill=_mul_alpha(WHITE, 0.56))
     else:
         q = _ease_out((p - 0.50) / 0.50)
-        fade = 1.0 - _smooth(q)
+        fade = 1.0 - smoothstep(q)
         for i in range(9):
             a = math.tau * i / 9.0
             rr = _lerp(22.0, 48.0 + (i % 3) * 3, q)
@@ -653,7 +644,7 @@ def _draw_goo_bubble_pop(img: Image.Image, p: float) -> None:
 
 def _draw_sonic_boom(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.52) / 0.48))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.52) / 0.48))
     ox, oy = 22.0, 64.0
     for i, scale in enumerate((0.58, 0.78, 1.0)):
         x = _lerp(30.0, 100.0 * scale, q)
@@ -666,10 +657,10 @@ def _draw_sonic_boom(img: Image.Image, p: float) -> None:
 
 def _draw_sonic_ripple(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.62) / 0.38))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.62) / 0.38))
     ox, oy = 18.0, 64.0
     for i in range(5):
-        local = _clamp(q * 1.35 - i * 0.12)
+        local = clamp(q * 1.35 - i * 0.12)
         x = ox + 18 + local * (78 + i * 3)
         h = 9 + local * (12 + i * 3)
         alpha = fade * (0.78 - i * 0.10)
@@ -679,7 +670,7 @@ def _draw_sonic_ripple(img: Image.Image, p: float) -> None:
 
 def _draw_psychic_pulse(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.58) / 0.42))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.58) / 0.42))
     cx, cy = 64.0, 64.0
     r = _lerp(10.0, 49.0, q)
     _ellipse(img, (cx - r, cy - r, cx + r, cy + r), outline=_mul_alpha(MAGENTA, 0.72 * fade), width=2.2)
@@ -716,10 +707,10 @@ def _draw_confusion_swirl(img: Image.Image, p: float) -> None:
 
 def _draw_rewind_echo(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.66) / 0.34))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.66) / 0.34))
     # Three chevron/time echoes moving backward (left).
     for i in range(4):
-        local = _clamp(q * 1.25 - i * 0.11)
+        local = clamp(q * 1.25 - i * 0.11)
         x = 93 - local * (24 + i * 11)
         alpha = (0.86 - i * 0.15) * fade
         pts = [(x + 9, 45), (x - 8, 64), (x + 9, 83)]
@@ -732,7 +723,7 @@ def _draw_rewind_echo(img: Image.Image, p: float) -> None:
 
 def _draw_time_shatter(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.58) / 0.42))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.58) / 0.42))
     cx, cy = 64.0, 64.0
     r = _lerp(18.0, 40.0, q)
     _ellipse(img, (cx - r, cy - r, cx + r, cy + r), outline=_mul_alpha(GOLD, 0.60 * fade), width=1.4)
@@ -809,7 +800,7 @@ def _draw_rune_circle(img: Image.Image, p: float) -> None:
 
 def _draw_rune_burst(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.56) / 0.44))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.56) / 0.44))
     cx, cy = 64.0, 64.0
     for i in range(8):
         a = math.tau * i / 8.0 + 0.16
@@ -829,7 +820,7 @@ def _draw_rune_burst(img: Image.Image, p: float) -> None:
 
 def _draw_magic_seal_break(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.64) / 0.36))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.64) / 0.36))
     cx, cy = 64.0, 64.0
     r = 39.0 + 5.0 * q
     # Broken ring segments separate outward.
@@ -850,7 +841,7 @@ def _draw_magic_seal_break(img: Image.Image, p: float) -> None:
 
 def _draw_loot_burst(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.60) / 0.40))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.60) / 0.40))
     cx, cy = 64.0, 66.0
     for i in range(10):
         a = -math.pi * 0.92 + math.pi * 1.84 * i / 9.0
@@ -885,7 +876,7 @@ def _gear_points(cx: float, cy: float, r0: float, r1: float, teeth: int, rotatio
 
 def _draw_gear_scatter(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.64) / 0.36))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.64) / 0.36))
     cx, cy = 64.0, 64.0
     for i in range(5):
         a = 0.35 + math.tau * i / 5.0
@@ -904,7 +895,7 @@ def _draw_gear_scatter(img: Image.Image, p: float) -> None:
 
 def _draw_vine_sprout(img: Image.Image, p: float) -> None:
     q = _ease_in_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.82) / 0.18))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.82) / 0.18))
     base = (64.0, 103.0)
     # Curving stem grows from ground to top.
     points: List[Point] = []
@@ -921,7 +912,7 @@ def _draw_vine_sprout(img: Image.Image, p: float) -> None:
         _line(img, [(x - 1.2, y) for x, y in points], fill=_mul_alpha(MINT, 0.58 * fade), width=1.0)
     # Leaves appear as the growth front passes them.
     for i, t in enumerate((0.28, 0.45, 0.62, 0.78)):
-        appear = _smooth((q - t) / 0.13)
+        appear = smoothstep((q - t) / 0.13)
         if appear <= 0:
             continue
         y = base[1] - t * 74.0
@@ -942,7 +933,7 @@ def _petal_points(cx: float, cy: float, length: float, width: float, rotation: f
 
 def _draw_petal_burst(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.60) / 0.40))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.60) / 0.40))
     cx, cy = 64.0, 64.0
     for i in range(12):
         a = -math.pi / 2 + math.tau * i / 12.0 + 0.18 * math.sin(i)
@@ -956,7 +947,7 @@ def _draw_petal_burst(img: Image.Image, p: float) -> None:
 
 def _draw_spore_puff(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.62) / 0.38))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.62) / 0.38))
     cx, cy = 64.0, 83.0
     lobes = []
     for i in range(7):
@@ -977,7 +968,7 @@ def _draw_spore_puff(img: Image.Image, p: float) -> None:
 
 def _draw_sand_burst(img: Image.Image, p: float) -> None:
     q = _ease_out(p)
-    fade = 1.0 - _smooth(max(0.0, (p - 0.63) / 0.37))
+    fade = 1.0 - smoothstep(max(0.0, (p - 0.63) / 0.37))
     cx, base = 64.0, 91.0
     # Low fan wedges.
     for i in range(9):
@@ -1112,10 +1103,10 @@ def _intensity(anim: str, p: float) -> float:
     if anim in LOOPS:
         return round(0.72 + 0.16 * (0.5 + 0.5 * math.sin(math.tau * p)), 4)
     if anim in {"goo_bubble_pop", "time_shatter", "magic_seal_break"}:
-        return round(min(1.0, 0.4 + 0.8 * math.sin(math.pi * _clamp(p))), 4)
+        return round(min(1.0, 0.4 + 0.8 * math.sin(math.pi * clamp(p))), 4)
     if anim == "vine_sprout":
-        return round(math.sin(math.pi * _clamp(p)) ** 0.55, 4)
-    return round(1.0 - 0.70 * _smooth(p), 4)
+        return round(math.sin(math.pi * clamp(p)) ** 0.55, 4)
+    return round(1.0 - 0.70 * smoothstep(p), 4)
 
 
 def _draw_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:

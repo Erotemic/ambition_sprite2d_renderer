@@ -31,6 +31,7 @@ from pathlib import Path
 
 from ._character_vfx_common import Canvas, make_spec, publish_canonical, publish_catalog, sheet_files
 from .kagero_ofuda import PAPER, VERMILION, VERMILION_DARK, SUMI, _Pen, _with_alpha, ofuda
+from ...authoring.rig import smoothstep
 
 TARGET_NAME = "ninja_kagero_vfx"
 FX = {"cue_family": "ninja_kagero", "residency": "OwnedByCharacter", "fade": "InItsFrames",
@@ -52,11 +53,6 @@ ROWS = [
 #: flight), how far it fans out of the line (a share of the frame), and how
 #: many half turns it makes in the air.
 VOLLEY = ((0.0, 0.0, 1.0), (0.06, -0.16, -1.0), (0.1, 0.17, 1.5), (0.16, -0.08, -1.5), (0.2, 0.09, 2.0))
-
-
-def _smooth(t: float) -> float:
-    t = max(0.0, min(1.0, t))
-    return t * t * (3.0 - 2.0 * t)
 
 
 def _volley(c: Canvas, p: float) -> None:
@@ -94,8 +90,8 @@ def _seal(c: Canvas, p: float) -> None:
         for k, r in enumerate((44.0, 30.0, 16.0)):
             pen.dot(mid, r * (0.7 + 0.5 * p), _with_alpha(PAPER, flash * (0.3 + 0.25 * k)))
     # The seal: a red ring opening out, its strokes round it, fading out.
-    ring = 22.0 + 58.0 * _smooth(p / 0.7)
-    fade = 1.0 - _smooth((p - 0.45) / 0.55)
+    ring = 22.0 + 58.0 * smoothstep(p / 0.7)
+    fade = 1.0 - smoothstep((p - 0.45) / 0.55)
     if fade > 0.0:
         pts = [(mid[0] + ring * math.cos(a), mid[1] + ring * math.sin(a)) for a in (math.tau * i / 48 for i in range(49))]
         pen.line(pts, _with_alpha(VERMILION, fade), 5.0 * (1.0 - 0.5 * p))
@@ -109,11 +105,11 @@ def _seal(c: Canvas, p: float) -> None:
             q1 = (mid[0] + r1 * math.cos(a + 0.12), mid[1] + r1 * math.sin(a + 0.12))
             pen.line([q0, q1], _with_alpha(SUMI, fade), 2.2)
     # Scraps of paper thrown off, turning, falling a little.
-    scraps = 1.0 - _smooth((p - 0.35) / 0.65)
+    scraps = 1.0 - smoothstep((p - 0.35) / 0.65)
     if scraps > 0.0:
         for k in range(9):
             a = math.tau * k / 9 + 0.3
-            r = 18.0 + 70.0 * _smooth(p / 0.8) * (0.8 + 0.25 * math.sin(k * 2.1))
+            r = 18.0 + 70.0 * smoothstep(p / 0.8) * (0.8 + 0.25 * math.sin(k * 2.1))
             at = (mid[0] + r * math.cos(a), mid[1] + r * math.sin(a) + 14.0 * p * p)
             s = 4.0 + 1.5 * (k % 3)
             t = a + p * (3.0 + k % 4)
