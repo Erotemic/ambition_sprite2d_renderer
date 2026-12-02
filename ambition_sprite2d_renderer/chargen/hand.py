@@ -12,10 +12,10 @@ and painted as SVG regions in the house style:
   the proximal heel of the palm; the common section has no transverse ink.
   A glove has a short, separately inked cuff.
 
-The hand is turned on screen about the grip so an item through the fist
-points ``ITEM_REST_ANGLE`` above forward (the game's contract). Fit the
-proximal closed-hand artwork to the actual forearm after that rotation,
-without moving the grip or changing the distal palm.
+The wrist frame follows the forearm. For a held item, roll the palm in
+3D about that longitudinal axis so the projected grip points
+``ITEM_REST_ANGLE`` above forward (the game's contract). Preserve the
+item socket and fit the proximal artwork to the actual forearm section.
 
 At sprite size a finger is two or three pixels wide: what the model buys is
 the silhouette (knuckles, a thumb, a heel that flares out of the wrist) and
@@ -235,6 +235,40 @@ def fit_grasp_palm(ctx: Ctx, side: str, palm: Sequence[Point], grip: Point) -> t
     return fit, fit.path(path), center, radius+extra_width
 
 
+def orient_grasp_frame(view, frame, grip: Vec3, angle: float):
+    """Roll an orthonormal wrist frame to meet the projected item angle.
+
+    The projected grip axis is a linear combination of the two transverse
+    axes. Choose its roll by intersecting that plane with the desired
+    screen direction, rather than rotating the fingers away from the arm.
+    Roll about a longitudinal line through the item socket so the grip
+    stays in the same place relative to the hand model. Axial views retain
+    the true foreshortened grip.
+    """
+    W, u, v, w, L = frame
+    if abs(view.s) <= .5:
+        return frame
+    target = (math.cos(math.radians(angle)), -math.sin(math.radians(angle)))
+    pv, pw = view.project(v), view.project(w)
+    a = pv[0]*target[1] - pv[1]*target[0]
+    b = pw[0]*target[1] - pw[1]*target[0]
+    if math.hypot(a,b) < 1e-8:
+        return frame
+    roll = math.atan2(-a,b)
+    c, s = math.cos(roll), math.sin(roll)
+    vr = add3(scale3(v,c),scale3(w,s))
+    if _dot2(view.project(vr),target) < 0.:
+        c, s = -c,-s
+        vr = scale3(vr,-1.)
+    wr = add3(scale3(w,c),scale3(v,-s))
+    # Retain the socket's local coordinates under the change of basis.
+    delta = sub3(grip,W)
+    rotated = add3(scale3(u,_dot(delta,u)),
+                   add3(scale3(vr,_dot(delta,v)),scale3(wr,_dot(delta,w))))
+    origin = add3(W,sub3(delta,rotated))
+    return origin,u,vr,wr,L
+
+
 def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str = REST_SHAPE, *, turn_to: Optional[float]) -> List[El]:
     """The hand of ``side`` in ``shape``, as paint elements.
 
@@ -248,7 +282,9 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
     fig = ctx.fig
     W, u, v, w, L = frame
     pose = SHAPES[shape]
-    if turn_to is None:
+    if turn_to is not None:
+        W,u,v,w,L = orient_grasp_frame(ctx.view, frame, grip, turn_to)
+    else:
         # The palm to the camera: the camera's direction off the hand's
         # length. Seen down its length (a hand pointing at us) the palm
         # keeps its own normal.
@@ -285,25 +321,10 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
     def world(p: Sequence[float]) -> Vec3:
         return add3(O, add3(scale3(u, float(p[0]) * s), add3(scale3(V, float(p[1]) * s), scale3(w, float(p[2]) * s))))
 
-    # Match the side-view held-item angle only in turned views, as in
-    # ``draw.draw_hand``. In axial views the grip points into or out of
-    # the screen; rotating that foreshortened axis twists the fist sideways.
     gp = ctx.p(grip)
-    ax = ctx.p(add3(grip, v))
-    ax = (ax[0] - gp[0], ax[1] - gp[1])
-    turn = 0.0
-    if turn_to is not None and abs(ctx.view.s) > 0.5 and math.hypot(*ax) > 0.3:
-        turn = -turn_to - math.degrees(math.atan2(ax[1], ax[0]))
-        turn = (turn + 180.0) % 360.0 - 180.0
-    cs, sn = math.cos(math.radians(turn)), math.sin(math.radians(turn))
-
-    def P(q: Vec3) -> Point:
-        x, y = ctx.p(q)
-        dx, dy = x - gp[0], y - gp[1]
-        return (gp[0] + dx * cs - dy * sn, gp[1] + dx * sn + dy * cs)
 
     def raw_project(p: Sequence[float]) -> Point:
-        return P(world(p))
+        return ctx.p(world(p))
 
     fit: GripWristFit | None = None
 

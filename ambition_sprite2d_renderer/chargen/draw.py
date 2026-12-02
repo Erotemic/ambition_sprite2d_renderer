@@ -29,9 +29,9 @@ from typing import Dict, List, Tuple
 
 from .body import Figure
 from .drawkit import SIDES, Ctx, Part, hip_opening, make_ctx, shaded_open_loft, shaded_region, thigh_radius, tube3
-from .geometry import Point, Vec3, View, add3, capsule_band, hull, loft_region, norm3, scale3, smoothstep, sub3, wrap180
+from .geometry import Point, Vec3, View, add3, capsule_band, cross3, hull, loft_region, norm3, scale3, smoothstep, sub3, wrap180
 from .family import face_construction, family_of
-from .limbs import arm_profile, calf_profile
+from .limbs import arm_profile, calf_profile, thigh_profile
 from .svgout import FINE, Canvas, shade, using
 
 #: The angle (degrees above forward) an item takes in an unturned hand.
@@ -66,11 +66,19 @@ def zmap_for(view: View, tucked: bool) -> Dict[str, float]:
 
 def _hand_frame(fig: Figure, side: str) -> Tuple[Vec3, Vec3, Vec3, Vec3, float]:
     """The hand's frame at rest: wrist, down the hand, forward (the grip
-    axis), the palm's normal; and its length. The hand is turned so the grip
-    axis rises ``ITEM_REST_ANGLE`` above forward."""
+    axis), the palm's normal; and its length. Human hands follow the
+    forearm, then roll about that axis in hand.py to orient the item.
+    Animal fallback paws retain their original authored rest angle."""
     j = fig.joints
     W, HT = j[f"{side}_wrist"], j[f"{side}_handtip"]
     sgn = -1.0 if side == "right" else 1.0
+    if modeled_hands(fig):
+        # Straight, orthonormal wrist frame. A screen-space rotation of a
+        # pitched palm around its grip shifts its heel off the forearm.
+        u = norm3(sub3(W, j[f"{side}_elbow"]))
+        v = norm3((0.0, -u[2], u[1]))
+        w = scale3(norm3(cross3(u, v)), -sgn)
+        return W, u, v, w, math.dist(W, HT)
     u = norm3(sub3(HT, W))
     w = (-sgn, 0.0, 0.0)
     v = norm3((0.0, -u[2], u[1]))
@@ -257,8 +265,17 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     out.append(Part("torso", "torso", zmap["torso"], pt.els, "Torso"))
     pt = ctx.new()
 
-    shaded_region(ctx, pt, fig.torso.shell(0.15), fig.y_belt - 0.02 * T, fig.y_crotch,
-                  UNDERWEAR, hip_opening(fig, overlap=-0.9 * fig.k))
+    # Carry the underwear's silhouette behind the legs and the fill above
+    # their caps. The trousers can then cover the underwear without leaving
+    # a dark arc across the front of the hips.
+    under = fig.torso.shell(0.15)
+    margin = hip_opening(fig, overlap=-1.25 * fig.k)
+    back = ctx.new()
+    back.region(loft_region(ctx.view, under, fig.y_belt - 0.02*T, fig.y_crotch, margin), UNDERWEAR)
+    out.append(Part("pelvis_backing", "pelvis", min(zmap["far_leg_l"], zmap["near_leg_l"])-.2,
+                    back.els, "Pelvis silhouette", backing_for="pelvis"))
+    shaded_region(ctx, pt, under, fig.y_belt - 0.02*T, fig.y_crotch,
+                  UNDERWEAR, margin, ink=False)
     out.append(Part("pelvis", "pelvis", zmap["pelvis"], pt.els, "Pelvis"))
     pt = ctx.new()
     nk = fig.neck
@@ -324,10 +341,11 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         out += hand_parts(ctx, depth, side, zmap)
         Hp, K, A = j[f"{side}_hip"], j[f"{side}_knee"], j[f"{side}_ankle"]
         tu = ctx.new()
-        tube3(ctx, tu, Hp, K, thigh_radius(ctx), rk * 1.05, ctx.skin, joint_b=True)
+        tube3(ctx, tu, Hp, K, thigh_radius(ctx), rk * 1.05, ctx.skin, joint_b=True,
+              profile=thigh_profile(fig,side), crease=.35)
         out.append(Part(f"{depth}_leg_u", f"{depth}_leg_u", zmap[f"{depth}_leg_u"], tu.els, f"Thigh - {depth.title()}"))
         tl = ctx.new()
-        tube3(ctx, tl, K, A, rc, ra, ctx.skin, profile=calf_profile(fig, side))
+        tube3(ctx, tl, K, A, rc, ra, ctx.skin, profile=calf_profile(fig, side), crease=0.)
         out.append(Part(f"{depth}_leg_l", f"{depth}_leg_l", zmap[f"{depth}_leg_l"], tl.els, f"Shin - {depth.title()}"))
         from .wear import foot_points
 
