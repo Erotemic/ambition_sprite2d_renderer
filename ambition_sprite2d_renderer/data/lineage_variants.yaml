@@ -1,5 +1,23 @@
 # Maintained render sources. References identify comparison art only.
 variants:
+  wolfenstein.first_coat:
+    lineage: wolfenstein
+    label: First coat and wolf head
+    source:
+      kind: rig
+      path: data/lineage_variants/wolfenstein_first_coat.rig.json
+    reference:
+      commit: 5106faf81214cb9c1275fd524a68df1f1a37eb92
+    review: This reconstruction preserves the narrow coat, small claws,
+      bare wolf head, and hunched first idle pose.
+  manticore.fuller_mane:
+    lineage: manticore
+    label: Winged lion with a fuller mane
+    source:
+      kind: target
+      name: manticore
+    reference:
+      commit: 4b0c0c38fdc65e582c47a98f3008c72e3d9d829e
   goblin.beaded_limbs:
     lineage: goblin
     label: Goblin with beaded limbs
@@ -609,16 +627,20 @@ variants:
       module: sanic
   wolfenstein.wolfenstein:
     lineage: wolfenstein
-    label: Wolfenstein
+    label: Brain dome and Compressed emblem
     source:
       kind: target
       name: wolfenstein
+    reference:
+      commit: 73abbd2f2ffe30a137d2a8e341468a06f5b52efe
   wolfenstein.wolfenstein_inugami:
     lineage: wolfenstein
-    label: Wolfenstein Inugami
+    label: Inugami spirit
     source:
       kind: target
       name: wolfenstein_inugami
+    reference:
+      commit: c19af9a85818f3f7068750276c13d88aa3e804f6
   raid_enforcer.raid_enforcer:
     lineage: raid_enforcer
     label: Raid Enforcer

@@ -1542,11 +1542,68 @@ lineages:
         note: "Redrawn after the reference Jon gave (2026-10-25), with a top-speed `sprint` row; Claude Opus 5.5 declared."
   wolfenstein:
     character_id: npc_wolfenstein_boss
+    art_origin: "5106faf81214cb9c1275fd524a68df1f1a37eb92"
     ids: [wolfenstein]
     paths: ['characters/wolfenstein', '_evil_faction']
     forms:
       inugami: [wolfenstein_inugami]
-    eras: []
+    eras:
+      - commit: "5106faf81214"
+        label: "First coat and wolf head"
+        review: "A narrow, buttoned coat and small hands frame the hunched wolf head. The head has no glass dome."
+      - commit: "714b37f8cbdd"
+        label: "Centered body frame"
+        revision_of: "5106faf81214"
+        review: "Frame padding changes. The coat, head and pose have the same visible shape."
+      - commit: "8ce2f48d2136"
+        label: "Open coat and stitched chest"
+        review: "Round shoulders, a torn lapel over the green chest, and large claws give the body a wider outline."
+      - commit: "9ca45508"
+        label: "Hanging claws"
+        revision_of: "8ce2f48d2136"
+        review: "The hands turn down. The shoulders, open lapel, and head keep their shape."
+      - commit: "4d0e12ac6bb3"
+        label: "Brain in a glass dome"
+        review: "The glass dome and its visible pink brain extend the head above both ears."
+      - commit: "cc7881404f15"
+        id: wolfenstein_inugami
+        label: "Inugami spirit"
+        review: "The separate spirit form has a red wolf head, glass dome, and tapered flame below the neck."
+      - commit: "81121525dc0e"
+        id: wolfenstein_inugami
+        label: "Orbiting blue flames"
+        revision_of: "cc7881404f15"
+        review: "Four blue flames orbit the same head and dome."
+      - commit: "6b01ba0b2322"
+        label: "Plain glass dome"
+        revision_of: "4d0e12ac6bb3"
+        review: "The small fitting comes off the glass. The exposed brain and open coat stay."
+      - commit: "c19af9a85818"
+        id: wolfenstein_inugami
+        label: "Blue flames move to the ward"
+        revision_of: "cc7881404f15"
+        review: "The idle returns to the red head and tapered flame. The blue flames appear during the ward."
+      - commit: "786185a2"
+        label: "Larger hand scar"
+        revision_of: "4d0e12ac6bb3"
+        review: "A larger scar and fewer marks change the claws. The coat, body and dome have the same proportions."
+      - commit: "73abbd2f2ffe"
+        label: "Compressed emblem"
+        revision_of: "4d0e12ac6bb3"
+        review: "A black bolt replaces the gear on the armband. The rest of the figure keeps the same design."
+  manticore:
+    character_id: manticore
+    art_origin: "d76982f8a1af0ab29d91632b7fcf2b4b42b570af"
+    ids: [manticore]
+    paths: ['characters/(manticore|_leonine_art)\.py']
+    eras:
+      - commit: "d76982f8a1af"
+        label: "Winged lion with a scorpion tail"
+        review: "The human face and mane, low lion body, bat wings and segmented tail define the first look."
+      - commit: "4b0c0c38fdc6"
+        label: "Matched coat and fuller mane"
+        revision_of: "d76982f8a1af"
+        review: "The coat matches on all four legs, and the crown blends into the mane. The body, wings and tail keep their outlines."
   clockwork_warden:
     # Until 2026-10-18 this boss wore the generic `boss` look (see `sentinel_bosses`).
     character_id: npc_clockwork_warden

@@ -1,0 +1,40 @@
+{
+  "name": "wolfenstein_first_coat",
+  "frame": {"width": 96, "height": 192, "center_x": 30, "ground_y": 179, "supersample": 3},
+  "svg_source": {"path": "wolfenstein_first_coat.svg", "view": "Side"},
+  "bones": [
+    {"name": "coat", "parent": null, "offset": [0, -104]},
+    {"name": "collar", "parent": "coat", "offset": [14, -19]},
+    {"name": "head", "parent": "collar", "offset": [6, -13]},
+    {"name": "far_thigh", "parent": "coat", "offset": [13, 41]},
+    {"name": "far_shin", "parent": "far_thigh", "offset": [9, 28]},
+    {"name": "far_boot", "parent": "far_shin", "offset": [-7, 24]},
+    {"name": "near_thigh", "parent": "coat", "offset": [-4, 41]},
+    {"name": "near_shin", "parent": "near_thigh", "offset": [7, 26]},
+    {"name": "near_boot", "parent": "near_shin", "offset": [-11, 26]},
+    {"name": "far_upper_arm", "parent": "coat", "offset": [16, -10]},
+    {"name": "far_forearm", "parent": "far_upper_arm", "offset": [-1, 32]},
+    {"name": "far_hand", "parent": "far_forearm", "offset": [18, 21]},
+    {"name": "near_upper_arm", "parent": "coat", "offset": [-3, -11]},
+    {"name": "near_forearm", "parent": "near_upper_arm", "offset": [-1, 31]},
+    {"name": "near_hand", "parent": "near_forearm", "offset": [17, 24]}
+  ],
+  "parts": [
+    {"name": "far_thigh", "bone": "far_thigh", "z": 0, "kind": "sprite", "include": ["far_thigh"], "pivot": [43, 116]},
+    {"name": "far_shin", "bone": "far_shin", "z": 1, "kind": "sprite", "include": ["far_shin"], "pivot": [52, 144]},
+    {"name": "far_boot", "bone": "far_boot", "z": 2, "kind": "sprite", "include": ["far_boot"], "pivot": [45, 168]},
+    {"name": "near_thigh", "bone": "near_thigh", "z": 3, "kind": "sprite", "include": ["near_thigh"], "pivot": [26, 116]},
+    {"name": "near_shin", "bone": "near_shin", "z": 4, "kind": "sprite", "include": ["near_shin"], "pivot": [33, 142]},
+    {"name": "near_boot", "bone": "near_boot", "z": 5, "kind": "sprite", "include": ["near_boot"], "pivot": [22, 168]},
+    {"name": "far_upper_arm", "bone": "far_upper_arm", "z": 6, "kind": "sprite", "include": ["far_upper_arm"], "pivot": [46, 65]},
+    {"name": "far_forearm", "bone": "far_forearm", "z": 7, "kind": "sprite", "include": ["far_forearm"], "pivot": [45, 97]},
+    {"name": "far_hand", "bone": "far_hand", "z": 8, "kind": "sprite", "include": ["far_hand"], "pivot": [63, 118]},
+    {"name": "coat", "bone": "coat", "z": 9, "kind": "sprite", "include": ["coat"], "pivot": [30, 75]},
+    {"name": "collar", "bone": "collar", "z": 10, "kind": "sprite", "include": ["collar"], "pivot": [44, 56]},
+    {"name": "head", "bone": "head", "z": 11, "kind": "sprite", "include": ["head"], "pivot": [50, 43]},
+    {"name": "near_upper_arm", "bone": "near_upper_arm", "z": 12, "kind": "sprite", "include": ["near_upper_arm"], "pivot": [27, 64]},
+    {"name": "near_forearm", "bone": "near_forearm", "z": 13, "kind": "sprite", "include": ["near_forearm"], "pivot": [26, 95]},
+    {"name": "near_hand", "bone": "near_hand", "z": 14, "kind": "sprite", "include": ["near_hand"], "pivot": [43, 119]}
+  ],
+  "clips": {"idle": {"loop": true, "frames": 1, "duration_ms": 120, "channels": {}}}
+}
