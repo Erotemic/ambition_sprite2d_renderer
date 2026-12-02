@@ -18,7 +18,8 @@ from ...authoring.part_scene import PartScene
 from ...authoring.rig import smoothstep as smooth, smooth_track as track
 
 TARGET_NAME = 'math_show_car'
-FRAME_SIZE = (420, 208)
+# Room under the ground: the spring rows' coil glow reaches y 209.
+FRAME_SIZE = (420, 212)
 GROUND = 199.
 # The car at rest, windshield to tyre contact: not the width of smoke or bow.
 # The sizing reads the idle pose's box and the boss draw centres this one, so
