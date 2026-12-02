@@ -1427,10 +1427,6 @@ lineages:
   # ---- every character with art has a lineage (2026-10-25) ----
   # `eras: []` until a survey shows the looks.
   mary_o:
-    # Two generations: `super_mary_o` (R0, 2026-07-05) and `mary_o_v2`. A procedural
-    # `mary_o_v2` came first (a2e104aea9, 2026-08-03); the authored SVG replaced it.
-    # The cosmic form arrived in R1 2fd0172 (2026-10-11; Claude Opus 5.5 declared).
-    # `super_mary_o_cosmic_quasar` is her pickup (a prop), not a form.
     character_id: mary_o
     ids: [super_mary_o]
     paths: ['characters/super_mary_o\.py', 'super_mary_o_common', '(characters|assets)/_?mary_o_v2']
@@ -1444,10 +1440,30 @@ lineages:
         id: super_mary_o
         label: "Super Mary-O"
         note: "Added with Sanic (\"sanic and super mary-o sprites\") from Jon's account; no trailer."
+        review: "The wide band, round ponytail, and long straight legs set the first silhouette."
+      - commit: "a2e104aea91f"
+        id: mary_o_v2
+        label: "v2: first procedural study"
+        revision_of: "7f901c3f8a"
+        review: "The rounder cap and shorter ponytail keep the tall overalls, straight legs, and side profile."
+      - commit: "28135317bc13"
+        id: mary_o_v2
+        label: "v2: compact procedural rig"
+        review: "The cap gets a projecting brim. Short legs and a high-waisted body change the proportions."
+      - commit: "98938fa04b9d"
+        id: mary_o_v2
+        label: "v2: adjusted suspenders"
+        revision_of: "28135317bc13"
+        review: "The suspenders sit closer to the overalls. The cap, ponytail, and short legs keep the preceding silhouette."
       - commit: "dc09e88d89"
         id: mary_o_v2
         label: "v2: drawn by Jon by hand"
         note: "Her authored SVG becomes the source of her sprites. Jon drew it; the commit is an agent's (Claude Opus 5 declared)."
+        review: "The tapered ponytail and layered brim give the short figure a new outline. The eye and hem get finer detail."
+      - commit: "2fd01721d6f1"
+        id: mary_o_v2_cosmic
+        label: "Eternal Cosmic Mary-O"
+        review: "The star crown, layered blue wings, and purple dress define the Cosmic form."
   sanic:
     character_id: sanic
     ids: [sanic]

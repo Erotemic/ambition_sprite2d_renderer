@@ -150,8 +150,7 @@ in the sprite submodule with
   needs its own landmark witness. See the
   [semantic part contract](../../../../docs/planning/engine/semantic-part-rendering-and-ragdolls.md#pose-authority-attachments-and-future-physics).
 - **Effects and held items.** Settle the melee agreement workflow with Jon
-  before changing its geometry authority. Check the cosmic barrier during
-  a rendered rewind. Keep headless builds valid.
+  before changing its geometry authority. Keep headless builds valid.
   Keep
   [rig-impostor containment](../../../../docs/planning/tracks.md#rig-impostor-containment--a-part-drawn-body-is-drawn-whole-or-refused)
   in its selected engine work. Consider a general mask or contour cache when

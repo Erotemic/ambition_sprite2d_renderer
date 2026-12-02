@@ -493,10 +493,12 @@ variants:
       module: mary_o_v2
   mary_o.mary_o_v2_cosmic:
     lineage: mary_o
-    label: Mary O V2 Cosmic
+    label: Eternal Cosmic Mary-O
     source:
       kind: target
       name: mary_o_v2_cosmic
+    reference:
+      commit: 2fd01721d6f1
   sanic.sanic:
     lineage: sanic
     label: The MS Paint meme, as SVG parts
