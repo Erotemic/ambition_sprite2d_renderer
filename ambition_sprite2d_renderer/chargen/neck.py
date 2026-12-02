@@ -72,7 +72,11 @@ def neck_and_girdle(fig: Figure, top: RingKey, old_base: RingKey,
                      max(join_y + .24*span, fig.y_sh + 1.05*k))
     shelf_span = shoulder_y - join_y
     upper = []
-    shoulder_rx = max(base_width, 1.025*shoulder_width)
+    # The upper arm owns the outer shoulder. End the clavicle platform
+    # inside its crown instead of reaching all the way to the joint and
+    # turning abruptly downward. The subsequent rib-cage ring restores
+    # torso width underneath the overlapping medial saddle.
+    shoulder_rx = max(base_width, .915*shoulder_width)
     for height, width_fraction, front_fraction, back_fraction, square in (
             (.34, .29, .12, .31, 2.02),
             (.70, .68, .24, .58, 2.08),
