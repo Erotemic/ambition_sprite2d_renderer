@@ -38,6 +38,7 @@ from . import science_cards
 
 import numpy as np
 from PIL import Image
+from . import neural_cards
 
 from . import art_cards
 from . import arenas, art_dimension, authority, automaton, boss_stage, business, neural, unfinished, art_quarters, eureka, evil, foregrounds, frontier, frontier_slice, hobford, history_americas_pacific, history_atlantic, history_bengal, history_brazil, history_central_africa, history_east_asia_coast, history_eras, history_japan, history_oceania, history_origins, history_south_america, history_southeast_asia, interiors, math_town, military_tower, ninja_village, noodly, orbital, outdoors, pirate_port, room_look_sky
@@ -249,6 +250,18 @@ LAYERS: tuple[str, ...] = (*LAYER_SIZE, FOREGROUND)
 LAYER_SOURCES = {
     "hub_night_sky": ("sky", hub_city.night_sky),
     "hub_dense_skyline": ("far_backplate", hub_city.dense_skyline),
+    "cortex_indigo_sky": ("sky", neural_cards.cortex_indigo_sky),
+    "cortex_axon_web": ("far_backplate", neural_cards.cortex_axon_web),
+    "cortex_cathedral_landmark": ("far_backplate", neural_cards.cortex_cathedral_landmark),
+    "cortex_membrane_arches": ("near_background", neural_cards.cortex_membrane_arches),
+    "cortex_dendrite_grove": ("near_background", neural_cards.cortex_dendrite_grove),
+    "cortex_memory_gallery": ("near_background", neural_cards.cortex_memory_gallery),
+    "weights_circuit_sky": ("sky", neural_cards.weights_circuit_sky),
+    "weights_layered_networks": ("far_backplate", neural_cards.weights_layered_networks),
+    "weights_memory_racks": ("far_backplate", neural_cards.weights_memory_racks),
+    "weights_processor_bays": ("near_background", neural_cards.weights_processor_bays),
+    "weights_conduit_bridges": ("near_background", neural_cards.weights_conduit_bridges),
+    "weights_echo_screens": ("near_background", neural_cards.weights_echo_screens),
     "hub_lowrise_skyline": ("far_backplate", hub_city.lowrise_skyline),
     "hobford_fair_sky": ("sky", fantasy_cards.hobford_fair_sky),
     "hobford_rolling_meadows": ("far_backplate", fantasy_cards.hobford_rolling_meadows),
