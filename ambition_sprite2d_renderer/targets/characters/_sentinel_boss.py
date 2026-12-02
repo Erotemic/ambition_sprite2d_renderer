@@ -23,6 +23,12 @@ from ...authoring.sheet_build import build_sheet
 
 RIGGED = Path(__file__).resolve().parent / "rigged"
 
+# These frame rectangles set the origin for the boss attack and body geometry.
+FRAME_CROPS = {
+    "clockwork_warden_boss": (25, 13, 261, 266),
+    "hooded_sentinel_boss": (22, 10, 265, 267),
+}
+
 # Authored in the pixels of the 288 x 272 frame every look is drawn on (the
 # rig's ``frame``), before the sheet crops it.
 
@@ -105,6 +111,7 @@ def render(target: str, metadata: Dict, out_dir: str | Path):
         label_width=100,
         auto_crop=True,
         crop_margin=4,
+        frame_crop=FRAME_CROPS.get(target),
         actor_metadata=metadata,
         sheet_tuning=doc.sprite_tuning,
         attack_hitboxes=ATTACK_HITBOXES,
