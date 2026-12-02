@@ -18,7 +18,7 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from . import solid_snake as box_art
 from ...authoring.rig import add, frame_phase as phase, rotate_point as rot, smooth_track as track
@@ -119,13 +119,13 @@ def _bell(view: str, eyes: bool):
     # clean border when the top and side aren't visible.
     front = source.crop((round(hx*s), round((hy-h)*s),
                          round((hx+w)*s)+1, round(hy*s)+1))
-    ImageDraw.Draw(front).rectangle((0, 0, front.width-1, front.height-1),
-                                    outline=box_art.OUTLINE, width=s)
+    blending_draw(front).rectangle((0, 0, front.width-1, front.height-1),
+                                   outline=box_art.OUTLINE, width=s)
     if view == 'front':
         return front, (w*s/2, h*s)
     if view == 'quarter_left':
         im = Image.new('RGBA', (round((w+bx+2)*s), round((h-by+2)*s)))
-        d = ImageDraw.Draw(im)
+        d = blending_draw(im)
         a, top = (bx+1)*s, (1-by)*s
         left, right, bottom = a, a+w*s, top+h*s
         d.polygon([(left,top),(left-bx*s,top+by*s),(left-bx*s,bottom+by*s),(left,bottom)],fill=box_art.BOX_DARK)
@@ -139,7 +139,7 @@ def _bell(view: str, eyes: bool):
     # True side faces, no front-face imagery or reflected lettering.
     sw = 27
     im = Image.new('RGBA', (sw*s+1, round(h*s)+1))
-    d = ImageDraw.Draw(im)
+    d = blending_draw(im)
     d.rectangle((0,0,im.width-1,im.height-1),fill=box_art.BOX_DARK,outline=box_art.OUTLINE,width=s)
     for x in range(3,sw-1,3):
         d.line([(x*s,2*s),(x*s,(h-2)*s)], fill=box_art._mix(box_art.BOX_DARK,box_art.BOX,0.25),width=1)

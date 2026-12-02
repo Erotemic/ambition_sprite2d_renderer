@@ -414,7 +414,8 @@ def shell(p, packing, layer, style=BIDWELL_STYLE):
     # Draw the recessed interior on a local layer, and clip it to the front
     # aperture. A deeper back plane otherwise projects outside the rim.
     contents=Image.new('RGBA',layer.size)
-    interior=Pen(ImageDraw.Draw(contents),p.k,o=(p.ox,p.oy))
+    draw_contents = ImageDraw.Draw(contents)  # raw-draw-ok: Paint the opaque recess before clipping.
+    interior=Pen(draw_contents,p.k,o=(p.ox,p.oy))
     panel(interior,inside,inner,style.lining,style.lining_dark,.55)
     # Recess walls, including the shaded right edge and the visible lower lip.
     for a,b in zip(inner,inner[1:]+inner[:1]):
@@ -428,7 +429,8 @@ def shell(p, packing, layer, style=BIDWELL_STYLE):
     # leave a margin so the physical lip does not conceal an edge square.
     packing_tray(interior,project,packing,style=style,bounds=(6,6,62,62))
     aperture=Image.new('L',layer.size)
-    mask_pen=Pen(ImageDraw.Draw(aperture),p.k,o=(p.ox,p.oy))
+    draw_mask = ImageDraw.Draw(aperture)  # raw-draw-ok: Write the aperture in an L mask.
+    mask_pen=Pen(draw_mask,p.k,o=(p.ox,p.oy))
     mask_pen.poly([front(*q) for q in inner],255)
     contents.putalpha(ImageChops.multiply(contents.getchannel('A'),aperture))
     layer.alpha_composite(contents)

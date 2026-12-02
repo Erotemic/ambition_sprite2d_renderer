@@ -61,7 +61,8 @@ def _masonry_mask(c, draw, blur=0.0):
     # on the two sides. One maximum brick width of padding is sufficient.
     margin = int(round(96 * c.k))
     im = Image.new("L", (c.W+2*margin, c.H), 0)
-    draw(Pen(ImageDraw.Draw(im), c.k, o=(c.o[0]-margin/c.k,c.o[1])))
+    draw_mask = ImageDraw.Draw(im)  # raw-draw-ok: Write the repeating pattern in an L mask.
+    draw(Pen(draw_mask, c.k, o=(c.o[0]-margin/c.k,c.o[1])))
     if blur:
         im = im.filter(ImageFilter.GaussianBlur(blur*c.k))
     return np.asarray(im.crop((margin,0,margin+c.W,c.H)),np.float32)/255.0

@@ -102,8 +102,7 @@ class Pen:
     def __init__(self, image, transform=lambda p: p, *, scratch=False):
         self.image = image
         self.scratch = scratch
-        # A private effect layer can be painted directly; composite it once.
-        self.draw = ImageDraw.Draw(image) if scratch else blending_draw(image)
+        self.draw = ImageDraw.Draw(image) if scratch else blending_draw(image)  # raw-draw-ok: Paint one effect layer for compositing.
         self.transform = transform
 
     def local(self, origin, angle=0):

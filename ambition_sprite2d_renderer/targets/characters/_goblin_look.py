@@ -450,7 +450,7 @@ class Painter:
                               for x in range(p.ink.width)])
                 ramp = ramp.resize(p.ink.size, Image.Resampling.NEAREST)
                 disk = Image.new("L",p.ink.size,255)
-                d = ImageDraw.Draw(disk)
+                d = ImageDraw.Draw(disk)  # raw-draw-ok: Write density in an L mask.
                 cx,cy=p.pivot()
                 for i in range(1,5):
                     radius=max(0.,root_join_radius-.12*i)*S

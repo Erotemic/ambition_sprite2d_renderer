@@ -10,9 +10,10 @@ import math
 from pathlib import Path
 from typing import List
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from ...authoring.sheet_build import build_sheet
+from ...core.draw import blending_draw
 
 TARGET_NAME = "card_shark_playing_card"
 FRAME_W, FRAME_H = 40, 28
@@ -27,7 +28,7 @@ GOLD = (242, 213, 153, 255)
 
 def _canvas():
     img = Image.new("RGBA", (FRAME_W * SS, FRAME_H * SS), (0, 0, 0, 0))
-    return img, ImageDraw.Draw(img)
+    return img, blending_draw(img)
 
 
 def _poly(d, pts, fill):

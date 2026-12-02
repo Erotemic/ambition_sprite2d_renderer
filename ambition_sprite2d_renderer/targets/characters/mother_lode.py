@@ -53,7 +53,8 @@ def face_gradient(c, path, fill, light):
     y0 = min(y for _, y in points)
     size = (max(x for x, _ in points) - x0 + 1, max(y for _, y in points) - y0 + 1)
     mask = Image.new("L", size)
-    ImageDraw.Draw(mask).polygon([(x - x0, y - y0) for x, y in points], fill=255)
+    draw_mask = ImageDraw.Draw(mask)  # raw-draw-ok: Write coverage in an L mask.
+    draw_mask.polygon([(x - x0, y - y0) for x, y in points], fill=255)
     ramp = Image.linear_gradient("L").resize(size)
     shade = ImageOps.colorize(ramp, colour(fill, IVORY, light * 0.31), colour(fill, INK, 0.32))
     c.image.paste(shade, (x0, y0), mask)
@@ -481,7 +482,8 @@ def maternal_eyes(c,o,blink,shout,gaze,hurt):
             # The iris is clipped to the actual almond aperture, including
             # half-closed eyes; a blink cannot leave a floating pupil.
             pts=[P(*p) for p in upper+lower[1:]]
-            mask=Image.new('L',c.image.size); d=ImageDraw.Draw(mask)
+            mask=Image.new('L',c.image.size)
+            d = ImageDraw.Draw(mask)  # raw-draw-ok: Write the iris aperture in an L mask.
             d.polygon([(px*c.s,py*c.s) for px,py in pts],fill=255)
             layer=Canvas(c.size,c.s)
             iy=y+min(2.,h*.25)+2*gaze

@@ -9,11 +9,11 @@ import math
 import random
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from ...authoring.rig import add, clamp, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
-from ...core.draw import blending_draw, resize_transparent_sprite
+from ...core.draw import blending_draw, overlay_draw, resize_transparent_sprite
 
 TARGET_NAME = "automaton_explosions"
 FX = {"cue_family": "automaton_explosion", "residency": "Core", "fade": "InItsFrames"}
@@ -143,8 +143,7 @@ def _pressure(c,t,color,phase,segments=5):
 
 def _gear(c,p,r,angle,alpha,tilt):
     # Draw the hole on a local layer. It must not erase the flash behind the gear.
-    local=Image.new("RGBA",c.image.size)
-    d=ImageDraw.Draw(local)
+    local, d = overlay_draw(c.image)
     sx=.47+.53*abs(math.cos(tilt))
     def pts(rad, teeth=False):
         n=32

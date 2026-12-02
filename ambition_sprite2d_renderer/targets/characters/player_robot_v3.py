@@ -489,7 +489,7 @@ def _smear_layers(body: Image.Image, strength: float, frame_idx: int):
         # A plain draw on a layer of their own, laid over the ghosts: the
         # recorder sees one overlay, not every stroke.
         streaks = Image.new("RGBA", layer.size, (0, 0, 0, 0))
-        draw = ImageDraw.Draw(streaks)
+        draw = ImageDraw.Draw(streaks)  # raw-draw-ok: Paint the streaks as one layer for part capture.
         top, bottom = int(rows.min()), int(rows.max())
         # The streaks: from the back edge of the body at evenly spread heights,
         # longer at the middle of the body; which heights shift a little from
