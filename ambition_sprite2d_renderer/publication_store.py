@@ -8,7 +8,7 @@ import errno
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import shutil
 import tempfile
 from threading import Lock
@@ -45,10 +45,12 @@ def identity(value) -> str:
 
 
 def relative(value: str) -> str:
-    path = PurePosixPath(value)
-    if not value or path.is_absolute() or ".." in path.parts or path.as_posix() != value or "\\" in value:
-        raise ValueError(f"Invalid artifact path: {value!r}")
-    return value
+    """Validate a canonical relative POSIX path."""
+    if isinstance(value, str) and "\\" not in value:
+        parts = value.split("/")
+        if "" not in parts and ".." not in parts and ("." not in parts or value == "."):
+            return value
+    raise ValueError(f"Invalid artifact path: {value!r}")
 
 
 def write_json(path: Path, value) -> None:
