@@ -74,6 +74,18 @@ class Limb:
     goal:tuple[float,float]
 
 
+@dataclass(frozen=True)
+class MinotaurMotion:
+    """Offsets from the final pose of the form change."""
+
+    pelvis: tuple[float, float] = (0., 0.)
+    lean: float = 0.
+    far_foot: tuple[float, float] = (0., 0.)
+    near_foot: tuple[float, float] = (0., 0.)
+    far_hand: tuple[float, float] = (0., 0.)
+    near_hand: tuple[float, float] = (0., 0.)
+
+
 def solve(root,goal,L1,L2,bend):
     joint,tip=two_bone_ik_points(root,goal,L1,L2,bend=bend,fold_margin=4.,extension_margin=.5)
     return Link(root,joint,tip)
@@ -86,18 +98,18 @@ def carrier(root,span,axis,sign,L):
     return Link(root,j,add(j,vec(L,axis-sign*half)))
 
 
-def geometry(t):
+def geometry(t, motion=MinotaurMotion()):
     t=clamp(t)
 
     def k(*keys):
         return track(t, keys)
     # Braced pause, initial lift, a moment to unlock the rear frame, then
     # a faster torso snap and a small overshoot before the final lock.
-    a=k((0,0),(.12,4),(.22,-12),(.32,-12),(.53,-62),(.68,-91),(.76,-86),(1,-88))
+    a=k((0,0),(.12,4),(.22,-12),(.32,-12),(.53,-62),(.68,-91),(.76,-86),(1,-88)) + motion.lean
     r=k((0,0),(.20,0),(.32,-7),(.41,15),(.64,69),(.76,78),(.90,69),(1,69))
     x=k((0,0),(.16,-9),(.32,-18),(.49,-9),(.68,4),(.85,0),(1,0))
     y=k((0,0),(.16,12),(.27,10),(.43,3),(.68,-8),(.80,-4),(1,-4))
-    origin=(CX+x,GROUND-104+y)
+    origin=add((CX+x,GROUND-104+y), motion.pelvis)
     def f(p):return rot(p,a)
     def b(p):return rot(p,r)
     hips={}
@@ -125,7 +137,8 @@ def geometry(t):
              (.61,35 if far else -43),(.79,47 if far else -45),(1,43 if far else -43))
         lift=(k((0,0),(.44,0),(.51,18),(.61,15),(.70,0),(1,0)) if far else
               k((0,0),(.21,0),(.32,14),(.43,0),(1,0)))
-        goals[side]=(CX+xx,GROUND-13-lift)
+        offset = motion.far_foot if far else motion.near_foot
+        goals[side]=add((CX+xx,GROUND-13-lift), offset)
     # Compress the suspension just enough to reach the actual floor targets.
     # Include the front feet until they release, so the starting stance
     # matches the ordinary bull's wheel-free four-foot support.
@@ -156,7 +169,8 @@ def geometry(t):
         else:
             dx=k((0,8),(.31,-12),(.42,-29),(.53,-70),(.64,-84),(.74,-71),(.87,-48),(1,-52))
             dy=k((0,88),(.31,61),(.42,44),(.53,9),(.64,5),(.74,35),(.87,72),(1,75))
-        goal=lerp_point(ground_goal,add(root,(dx,dy)),release)
+        offset = motion.far_hand if far else motion.near_hand
+        goal=lerp_point(ground_goal,add(add(root,(dx,dy)), offset),release)
         l=solve(root,goal,UPPER,LOWER,-1.)
         hand=k((0,0),(.30,0),(.48,.8),(.62,1),(1,1))
         # Wrist orientation is independent of the forearm. The branch is
@@ -167,7 +181,7 @@ def geometry(t):
     # Neck slides on a fixed chassis guide, then tips up separately.
     ns=k((0,0),(.35,0),(.48,.30),(.64,1),(.74,1),(1,1))
     neck_root=front(lerp_point((80,-39),(91,-6),ns))
-    neck_angle=k((0,-9),(.19,6),(.32,-17),(.52,-46),(.65,-86),(.74,-100),(.86,-88),(1,-85))
+    neck_angle=k((0,-9),(.19,6),(.32,-17),(.52,-46),(.65,-86),(.74,-100),(.86,-88),(1,-85)) + motion.lean * .4
     head=add(neck_root,vec(NECK_LENGTH,neck_angle))
     # A separate skull bearing counter-rotates the face. The beast's snout
     # dips to brace, then rotates forward and DOWN into the warrior pose.
@@ -302,8 +316,8 @@ def guide(c,delta):
     for x in (3,L-3):rivet(c,x,0,1.7,BRASS)
 
 
-def frame_at(t,face=1,*,inspect=False):
-    g=geometry(t);k=g['k'];origin=g['origin'];front=g['front'];rear=g['rear'];a=g['body'];r=g['rump']
+def frame_at(t,face=1,*,inspect=False,motion=MinotaurMotion()):
+    g=geometry(t, motion);k=g['k'];origin=g['origin'];front=g['front'];rear=g['rear'];a=g['body'];r=g['rump']
     c=PartScene(sys.modules[__name__],subpixel=True);records={}
     def mount(name,at,paint,key=None,deg=0.,parent=None):
         assert name not in records,name
