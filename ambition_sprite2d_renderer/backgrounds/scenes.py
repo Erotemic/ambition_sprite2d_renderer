@@ -38,6 +38,7 @@ from . import science_cards
 import numpy as np
 from PIL import Image
 
+from . import art_cards
 from . import arenas, art_dimension, authority, automaton, boss_stage, business, neural, unfinished, art_quarters, eureka, evil, foregrounds, frontier, frontier_slice, hobford, history_americas_pacific, history_atlantic, history_bengal, history_brazil, history_central_africa, history_east_asia_coast, history_eras, history_japan, history_oceania, history_origins, history_south_america, history_southeast_asia, interiors, math_town, military_tower, ninja_village, noodly, orbital, outdoors, pirate_port, room_look_sky
 from . import history_budj_bim
 from . import barrow_vault, elemental_mine, forest_grove, history_micronesia, mountain_pass, void_regions
@@ -327,6 +328,19 @@ LAYER_SOURCES = {
     "water_drowned_reef": ("far_backplate", water_reef.distant_reef),
     "water_sandy_bed": ("far_backplate", water_reef.sandy_bed),
     "water_coral_garden": ("near_background", water_reef.coral_garden),
+    "art_wash_sky": ("sky", art_cards.art_wash_sky),
+    "art_pigment_mesas": ("far_backplate", art_cards.art_pigment_mesas),
+    "art_pigment_town": ("far_backplate", art_cards.art_pigment_town),
+    "art_brush_grove": ("near_background", art_cards.art_brush_grove),
+    "art_sculpture_terraces": ("near_background", art_cards.art_sculpture_terraces),
+    "art_gallery_wall": ("sky", art_cards.art_gallery_wall),
+    "art_framed_works": ("far_backplate", art_cards.art_framed_works),
+    "art_studio_easels": ("near_background", art_cards.art_studio_easels),
+    "art_paper_sky": ("sky", art_cards.art_paper_sky),
+    "art_folded_pages": ("far_backplate", art_cards.art_folded_pages),
+    "art_graphite_studies": ("near_background", art_cards.art_graphite_studies),
+    "art_inkstone_wall": ("sky", art_cards.art_inkstone_wall),
+    "art_ink_channels": ("near_background", art_cards.art_ink_channels),
     "water_kelp_forest": ("near_background", water_reef.kelp_forest),
     "water_seagrass": (FOREGROUND, water_reef.foreground),
     "automaton_works_sky": ("sky", automaton_cards.automaton_works_sky),
