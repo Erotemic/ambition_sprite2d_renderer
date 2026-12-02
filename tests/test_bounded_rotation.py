@@ -38,12 +38,19 @@ def legacy_blit(canvas, sprite, pivot, at, angle, opacity=1, *,
 
 @pytest.mark.parametrize("resample", [Image.Resampling.BICUBIC, Image.Resampling.BILINEAR,
                                      Image.Resampling.NEAREST])
-def test_bounded_rotation_matches_square(resample):
+@pytest.mark.parametrize("padding", [False, True])
+def test_bounded_rotation_matches_square(resample, padding):
     rng = random.Random(155)
     pixels = np.random.default_rng(155)
     for i in range(100):
         w, h = rng.randint(1, 100), rng.randint(1, 100)
-        image = Image.fromarray(pixels.integers(0, 256, (h, w, 4), dtype=np.uint8))
+        rgba = pixels.integers(0, 256, (h, w, 4), dtype=np.uint8)
+        if padding:
+            rgba[:h // 3, :, 3] = 0
+            rgba[:, :w // 3, 3] = 0
+            if i % 3 == 1:
+                rgba[..., 3] = 0
+        image = Image.fromarray(rgba)
         # Include exterior pivots, whole and fractional coordinates, clipping,
         # nonzero RGB under transparent pixels, and exact quarter turns.
         pivot = (rng.uniform(-30, w + 30), rng.uniform(-30, h + 30))
@@ -69,3 +76,11 @@ def test_exterior_pivot_does_not_allocate_empty_square():
     assert rotated.width < 140
     assert rotated.height < 90
     assert abs(anchor[0]) > 1000
+
+
+def test_rotation_crops_transparent_source_padding():
+    image = Image.new("RGBA", (640, 640))
+    ImageDraw.Draw(image).ellipse((290, 310, 355, 409), fill=(100, 200, 71, 230))
+    pivot = (320.0, 320.0)
+    rotated, _ = _rotate_bounded(image, pivot, 25, Image.Resampling.BICUBIC)
+    assert rotated.width < image.width and rotated.height < image.height
