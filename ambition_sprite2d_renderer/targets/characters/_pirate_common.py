@@ -1085,7 +1085,7 @@ def paint_character(
     blade = 92 if kind == "pirate_admiral" else 86
     curve = 16 if kind in SCARFED_KINDS else 5
     if look.sword:
-        sword = front_hand.attach("sword", degrees=pose["weapon"])
+        sword = pirate_rig.sword_frame(front_hand, pose["weapon"])
         draw_sword(draw, sword, blade, pal, curve=curve)
     elif look.prop == "tablet":
         draw_tablet(draw, front_hand.attach("tablet", degrees=pose["weapon"]), pal, pose["glow"])

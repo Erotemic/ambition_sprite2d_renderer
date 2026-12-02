@@ -123,6 +123,11 @@ def front_grip(joints: Mapping[str, BonePose], parent: Optional[str] = None) -> 
     return PartPlacement("front_hand", joints["front_hand"].point, parent=parent)
 
 
+def sword_frame(grip: PartPlacement, degrees: float) -> PartPlacement:
+    """Place the sword at the grip with its authored angle."""
+    return grip.attach("sword", degrees=degrees)
+
+
 def evaluate(
     pose: Mapping[str, float],
     kind: str,
@@ -146,4 +151,5 @@ def evaluate(
     return out
 
 
-__all__ = ["PirateBone", "BonePose", "PIRATE_BONES", "ground_y", "boot_angle", "root_origin", "front_grip", "evaluate"]
+__all__ = ["PirateBone", "BonePose", "PIRATE_BONES", "ground_y", "boot_angle", "root_origin", "front_grip",
+           "sword_frame", "evaluate"]

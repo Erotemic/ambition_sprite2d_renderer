@@ -149,9 +149,7 @@ in the sprite submodule with
   changes. See the
   [runtime protocol](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md)
   and [Mary-O parity contract](../../../../docs/planning/engine/mary-o-part-realization.md).
-- **Runtime pose and attachment gaps.** For a selected body-rig customer, publish explicit track-to-joint
-  bindings and verify pirate equipment, pivots and both facings with
-  `scripts/measure/measure_track_joints.py`. Body-rig admission stays off
+- **Body-rig admission.** Body-rig admission stays off
   until Jon approves the changed hurt geometry and the app suite passes
   with it on. Convert more pirate limb or neck rasters only if a current
   measurement improves on the historical 38% saving. A bounds consumer

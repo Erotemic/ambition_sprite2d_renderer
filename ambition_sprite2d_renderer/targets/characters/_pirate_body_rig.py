@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Dict, List, Mapping, Tuple
 from ...authoring.body_rig import BodyRigProduct, JointPose
 from . import _pirate_admiral_fighter as _admiral_fighter
 from . import _pirate_rig as pirate_rig
+from . import _roo_badely_art as roo
 
 if TYPE_CHECKING:
     from ._pirate_common import PiratePose
@@ -36,6 +37,32 @@ _ATTACHMENTS = (
     ("hand_far", "back_hand"),
     ("head", "head"),
 )
+
+_ROO_MOUNTS = {
+    "front_grip": "front_hand",
+    "sword": "front_grip",
+    "roo_watch": "hip",
+    "roo_string": "hip",
+}
+
+_ROO_BINDINGS = {
+    "pelvis": "hip",
+    "torso": "chest",
+    "collar": "chest",
+    "face": "head",
+    "back_arm_upper": "back_elbow",
+    "back_arm_lower": "back_hand",
+    "front_arm_upper": "front_elbow",
+    "front_arm_lower": "front_hand",
+    "left_leg_upper": "left_knee",
+    "left_leg_lower": "left_foot",
+    "right_leg_upper": "right_knee",
+    "right_leg_lower": "right_foot",
+    "front_hand": "front_grip",
+    "sword": "sword",
+    "roo_watch": "roo_watch",
+    "roo_string": "roo_string",
+}
 
 Affine = Tuple[float, float, float, float, float, float]  # a, b, c, d, tx, ty
 
@@ -79,28 +106,42 @@ def body_rig_for_pirate(
     translation. Use the published feet pixel as the origin. A joint keeps
     its evaluated angle through all three maps.
     """
-    from ._pirate_common import rows_of
+    from ._pirate_common import LOOKS, rows_of
 
     dx, dy = float(frame_transform["dx"]), float(frame_transform["dy"])
-    bones = pirate_rig.PIRATE_BONES
+    is_roo = LOOKS[kind].wallaroo
+    bones = [(bone.name, bone.parent) for bone in pirate_rig.PIRATE_BONES]
+    if is_roo:
+        bones.extend(_ROO_MOUNTS.items())
     clips: Dict[str, tuple] = {}
     for anim, frame_count, duration_ms in rows_of(kind):
         frames: List[List[JointPose]] = []
         for index in range(int(frame_count)):
-            joints = samples[(anim, index)].joints
+            sample = samples[(anim, index)]
+            joints = sample.joints
+            if is_roo:
+                grip = pirate_rig.front_grip(joints)
+                sword = pirate_rig.sword_frame(grip, sample.channels["weapon"])
+                pelvis, _torso = roo.waist_frames(joints)
+                watch, coil = roo.gear_frames(pelvis, sample.channels["coat_sway"])
+                mounts = (("front_grip", grip), (sword.name, sword), (watch.name, watch), (coil.name, coil))
+                joints = {
+                    **joints,
+                    **{name: pirate_rig.BonePose(frame.at, frame.degrees) for name, frame in mounts},
+                }
             world: Dict[str, Affine] = {}
             poses: List[JointPose] = []
-            for bone in bones:
-                evaluated = joints[bone.name]
+            for name, parent in bones:
+                evaluated = joints[name]
                 point = (
                     (evaluated.point[0] - fit["x0"]) * fit["sx"] + fit["ox"] + dx - feet[0],
                     (evaluated.point[1] - fit["y0"]) * fit["sy"] + fit["oy"] + dy - feet[1],
                 )
-                world[bone.name] = _frame(point, math.radians(evaluated.angle))
+                world[name] = _frame(point, math.radians(evaluated.angle))
                 local = (
-                    world[bone.name]
-                    if bone.parent is None
-                    else _compose(_inverse(world[bone.parent]), world[bone.name])
+                    world[name]
+                    if parent is None
+                    else _compose(_inverse(world[parent]), world[name])
                 )
                 a, b, _c, _d, tx, ty = local
                 poses.append(JointPose(translation=(tx, ty), rotation=math.atan2(b, a)))
@@ -108,7 +149,8 @@ def body_rig_for_pirate(
         clips[anim] = (anim in _LOOPING_ROWS, float(duration_ms) / 1000.0, frames)
     return BodyRigProduct(
         target=kind,
-        joints=[(bone.name, bone.parent) for bone in bones],
+        joints=bones,
         attachments=[(name, joint, (0.0, 0.0)) for name, joint in _ATTACHMENTS],
         clips=clips,
+        part_bindings=dict(_ROO_BINDINGS) if is_roo else {},
     )

@@ -48,6 +48,12 @@ weapon visibility. At a key after the first, that function still uses
 the segment that ends at the key. Use a separate channel or track when a
 part needs its own key times.
 
+Use the same placement for art and for a joint on an equipment mount.
+Publish the track and joint names in `BodyRigProduct.part_bindings`. Roo's
+sword, watch and cord use these bindings. Use
+`scripts/measure/measure_track_joints.py` from the game checkout to
+compare the two products in the selected publication.
+
 Use `authoring.scalar_tracks.Channel` for a scalar track in normalized
 time and `Clip` to group channels, constants, and procedural functions.
 A `hold` changes value at the destination key. A loop uses the first

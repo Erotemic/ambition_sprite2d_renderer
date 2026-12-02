@@ -476,12 +476,16 @@ def draw_torso(draw, torso, look):
                 line(draw, [(x, -15 - k), (x + side * 1.5, -6 - k)], GOLD, width=3)
 
 
-def draw_gear(draw, pelvis, coat_sway):
-    # Chain and watch share a pendulum frame at the actual belt attachment.
-    # The coil has its own attachment and angle. No re-rasterized chain/coil
-    # geometry is needed for any pose, even when the torso is rolling.
+def gear_frames(pelvis, coat_sway):
+    """Place the watch and coil at their belt sockets."""
     sway = max(-36., min(36., coat_sway*.85))
     watch = pelvis.attach('roo_watch', offset=(8, -23), degrees=sway)
+    chain = pelvis.attach('roo_string', offset=(-27, -17), degrees=sway*.65)
+    return watch, chain
+
+
+def draw_gear(draw, pelvis, coat_sway):
+    watch, chain = gear_frames(pelvis, coat_sway)
     with watch.scope(draw):
         line(draw,[(0,0),(-5,10),(4,19),(9,23)],GOLD_DARK,width=4)
         line(draw,[(0,0),(-5,10),(4,19),(9,23)],GOLD_LIGHT,width=2)
@@ -490,7 +494,6 @@ def draw_gear(draw, pelvis, coat_sway):
         line(draw,[(9,19),(9,25),(13,27)],INK,width=2)
         for dx,dy in ((0,-7),(7,0),(0,7),(-7,0)):
             circle(draw,(9+dx,25+dy),.9,GOLD_DARK)
-    chain = pelvis.attach('roo_string', offset=(-27, -17), degrees=sway*.65)
     with chain.scope(draw):
         for shift in (-2,2):
             pts=curve((shift,0),((-11+shift,6),(-12+shift,25),(-3+shift,29)),
