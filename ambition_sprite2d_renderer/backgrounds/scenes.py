@@ -40,6 +40,7 @@ from . import arenas, art_dimension, authority, automaton, boss_stage, business,
 from . import history_budj_bim
 from . import barrow_vault, elemental_mine, forest_grove, history_micronesia, mountain_pass, void_regions
 from . import cove_coast, water_reef
+from . import automaton_cards
 from . import botanical_cards
 from .artkit import Art
 from . import western_cards
@@ -299,6 +300,19 @@ LAYER_SOURCES = {
     "water_coral_garden": ("near_background", water_reef.coral_garden),
     "water_kelp_forest": ("near_background", water_reef.kelp_forest),
     "water_seagrass": (FOREGROUND, water_reef.foreground),
+    "automaton_works_sky": ("sky", automaton_cards.automaton_works_sky),
+    "automaton_clockwork_skyline": ("far_backplate", automaton_cards.automaton_clockwork_skyline),
+    "automaton_aqueduct": ("near_background", automaton_cards.automaton_aqueduct),
+    "automaton_workshop_rows": ("near_background", automaton_cards.automaton_workshop_rows),
+    "automaton_factory_hall": ("sky", automaton_cards.automaton_factory_hall),
+    "automaton_machine_bays": ("near_background", automaton_cards.automaton_machine_bays),
+    "automaton_service_gantry": (FOREGROUND, automaton_cards.automaton_service_gantry),
+    "automaton_life_sky": ("sky", automaton_cards.automaton_life_sky),
+    "automaton_cell_terraces": ("far_backplate", automaton_cards.automaton_cell_terraces),
+    "automaton_cell_lattice": ("far_backplate", automaton_cards.automaton_cell_lattice),
+    "automaton_cell_towers": ("near_background", automaton_cards.automaton_cell_towers),
+    "automaton_cell_relays": ("near_background", automaton_cards.automaton_cell_relays),
+    "automaton_cell_edge": (FOREGROUND, automaton_cards.automaton_cell_edge),
 }
 THEMES: tuple[str, ...] = (*SCENES, *room_look_sky.THEME_KEYS, *LAYER_SOURCES)
 
