@@ -23,7 +23,7 @@ from pathlib import Path
 #: A family name with no version, and the family it means. Claude Code's
 #: default model is Opus; Codex is a GPT model.
 _BARE = {
-    "gpt": "GPT", "codex": "GPT", "openai": "GPT",
+    "gpt": "GPT", "chatgpt": "GPT", "codex": "GPT", "openai": "GPT",
     "claude": "Claude Opus", "claude code": "Claude Opus", "opus": "Claude Opus",
     "sonnet": "Claude Sonnet", "fable": "Claude Fable", "haiku": "Claude Haiku",
 }
@@ -123,7 +123,7 @@ def from_store(store: Path, ledger: dict[str, list[dict]], cache: Path | None = 
 
     tips = [git(store, "rev-parse", "-q", "--verify", ref, check=False).strip() for ref in _REFS]
     key = hashlib.sha1(("|".join(tips) + f"|{len(ledger)}").encode()).hexdigest()[:16]
-    hit = cache / f"models-{key}.json" if cache else None
+    hit = cache / f"models-v2-{key}.json" if cache else None
     if hit and hit.exists():
         return Timeline.from_json(json.loads(hit.read_text()))
     commits = []
