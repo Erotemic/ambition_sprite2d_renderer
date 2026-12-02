@@ -40,6 +40,7 @@ from . import arenas, art_dimension, authority, automaton, boss_stage, business,
 from . import history_budj_bim
 from . import barrow_vault, elemental_mine, forest_grove, history_micronesia, mountain_pass, void_regions
 from . import cove_coast, water_reef
+from . import botanical_cards
 from .artkit import Art
 from .parts import LAYER_BLUR, LAYER_SIZE
 from . import basement_foundry, hub_city, undertown
@@ -256,6 +257,16 @@ LAYER_SOURCES = {
     "forest_bamboo_culms": ("near_background", forest_grove.bamboo_near),
     "forest_broadleaf_trees": ("near_background", forest_grove.broadleaf_near),
     "forest_ferns": (FOREGROUND, forest_grove.fern_foreground),
+    "forest_overcast": ("sky", botanical_cards.forest_overcast),
+    "forest_flowering_grove": ("near_background", botanical_cards.forest_flowering_grove),
+    "forest_conifer_stands": ("near_background", botanical_cards.forest_conifer_stands),
+    "forest_mossy_ferns": (FOREGROUND, botanical_cards.forest_mossy_ferns),
+    "primeval_ash_sky": ("sky", botanical_cards.primeval_ash_sky),
+    "primeval_distant_woodland": ("far_backplate", botanical_cards.primeval_distant_woodland),
+    "primeval_tree_ferns": ("near_background", botanical_cards.primeval_tree_ferns),
+    "primeval_cycad_groves": ("near_background", botanical_cards.primeval_cycad_groves),
+    "primeval_araucaria_woods": ("near_background", botanical_cards.primeval_araucaria_woods),
+    "primeval_fern_edge": (FOREGROUND, botanical_cards.primeval_fern_edge),
     "cove_moonlit_sea": ("sky", cove_coast.moonlit_sea),
     "cove_islands": ("far_backplate", cove_coast.islands),
     "cove_rocky_shelves": ("near_background", cove_coast.rocky_shelves),
