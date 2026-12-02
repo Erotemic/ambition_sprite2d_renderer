@@ -49,6 +49,7 @@ from . import western_cards
 from .parts import LAYER_BLUR, LAYER_SIZE
 from . import fantasy_cards
 from . import basement_foundry, hub_city, undertown
+from . import math_cards
 
 # ---------------------------------------------------------------------------
 # The table of scenes
@@ -289,6 +290,19 @@ LAYER_SOURCES = {
     "foundry_service_bays": ("far_backplate", basement_foundry.service_bays),
     "foundry_furnace_recesses": ("far_backplate", basement_foundry.furnace_recesses),
     "foundry_steel_framing": ("near_background", basement_foundry.steel_framing),
+    "math_clear_sky": ("sky", math_cards.math_clear_sky),
+    "math_polyhedral_ridges": ("far_backplate", math_cards.math_polyhedral_ridges),
+    "math_terraced_quarters": ("far_backplate", math_cards.math_terraced_quarters),
+    "math_academic_courts": ("near_background", math_cards.math_academic_courts),
+    "math_viaduct": ("near_background", math_cards.math_viaduct),
+    "math_mosaic_gardens": ("near_background", math_cards.math_mosaic_gardens),
+    "math_hotel_wall": ("sky", math_cards.math_hotel_wall),
+    "math_spectral_wall": ("sky", math_cards.math_spectral_wall),
+    "math_hotel_doors": ("far_backplate", math_cards.math_hotel_doors),
+    "math_spectral_doors": ("far_backplate", math_cards.math_spectral_doors),
+    "math_hotel_galleries": ("near_background", math_cards.math_hotel_galleries),
+    "math_spectral_galleries": ("near_background", math_cards.math_spectral_galleries),
+    "math_undercroft_mosaics": ("far_backplate", math_cards.math_undercroft_mosaics),
     "foundry_pipe_galleries": ("near_background", basement_foundry.pipe_galleries),
     "foundry_overhead_rail": (FOREGROUND, basement_foundry.foreground),
     "forest_bamboo_culms": ("near_background", forest_grove.bamboo_near),
