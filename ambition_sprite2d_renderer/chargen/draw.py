@@ -29,10 +29,10 @@ from typing import Dict, List, Tuple
 
 from .body import Figure
 from .drawkit import SIDES, Ctx, Part, hip_opening, make_ctx, shaded_open_loft, shaded_region, thigh_radius, tube3
-from .geometry import Point, Vec3, View, add3, capsule_band, hull, loft_region, norm3, scale3, sub3, wrap180
+from .geometry import Point, Vec3, View, add3, capsule_band, hull, loft_region, norm3, scale3, smoothstep, sub3, wrap180
 from .family import face_construction, family_of
 from .limbs import arm_profile, calf_profile
-from .svgout import FINE, Canvas, using
+from .svgout import FINE, Canvas, shade, using
 
 #: The angle (degrees above forward) an item takes in an unturned hand.
 ITEM_REST_ANGLE = 24.0
@@ -212,6 +212,30 @@ def _throat(ctx: Ctx, pt, y0: float, y1: float) -> None:
     pt.flat(loft_region(ctx.view, fig.neck.shell(0.02), y0, y1, lambda a, y: (reach - abs(wrap180(a))) * 0.02), col)
 
 
+def _clavicle_planes(ctx: Ctx, pt) -> None:
+    """Quiet skin shading at the base of a smooth human neck.
+
+    Paint two tapered marks on the actual chest loft, under any clothing.
+    They reveal a little of the collarbone in a wide neckline but never
+    trace the whole shoulder or introduce a second chest silhouette.
+    """
+    fig = ctx.fig
+    if not fig.anatomical_neck or face_construction(fig.spec) != "smooth" or ctx.view.c < -.05:
+        return
+    k = fig.k
+    span = max(k, fig.y_sh-fig.y_nb)
+
+    def plane(a, y):
+        al = abs(wrap180(a))
+        u = max(0., min(1., (al-9.)/65.))
+        center = fig.y_nb + 1.55*k + .58*span*smoothstep(0.,1.,u)
+        half = .36*k * math.sin(math.pi*u)**.75
+        return min((al-9.)*.05, (74.-al)*.05, half-abs(y-center))
+
+    pts = loft_region(ctx.view,fig.torso,fig.torso.top,fig.y_sh+2*k,plane,step=.18*k)
+    pt.flat(pts,shade(ctx.skin,.10),smooth=True)
+
+
 def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     fig = ctx.fig
     out: List[Part] = []
@@ -229,6 +253,7 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         shaded_open_loft(ctx, pt, fig.torso, fig.torso.top, torso_end, ctx.skin, shade_cap=2.5)
     else:
         shaded_region(ctx, pt, fig.torso, fig.torso.top, torso_end, ctx.skin, shade_cap=2.5)
+    _clavicle_planes(ctx, pt)
     out.append(Part("torso", "torso", zmap["torso"], pt.els, "Torso"))
     pt = ctx.new()
 

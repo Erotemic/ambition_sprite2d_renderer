@@ -16,6 +16,7 @@ through the rigid skirt.
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from functools import lru_cache
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
@@ -40,8 +41,9 @@ from .drawkit import (
 from .family import family_of
 from .limbs import LimbProfile, arm_profile, calf_profile
 from .garment import TopProfile, fitted_top, outer_shell, top_profile, top_shell
-from .geometry import Loft, Point as Point2, RingKey, Vec3, add3, hull, lerp, loft_region, scale3, smoothstep, sub3, wrap180
+from .geometry import Loft, Point as Point2, RingKey, Vec3, add3, hull, lerp, lerp2, loft_region, scale3, smoothstep, sub3, wrap180
 from .svgout import FINE, INK, Paint, light, shade
+from .torso_drape import top_folds
 
 #: How far above its segment each slot paints.
 LAYER = {"legwear": 0.1, "top": 0.2, "outer": 0.3, "footwear": 0.35, "acc": 0.4}
@@ -54,29 +56,73 @@ def _part(name: str, bone: str, z: float, pt: Paint, label: str, feature: str) -
 # ---- shared garment geometry ----------------------------------------------------------------
 
 
-def neckline(fig: Figure, kind: str):
-    T = fig.T
-    top = fig.y_nb + 0.4
+def neckline_height(fig: Figure, kind: str, alpha: float) -> float:
+    """Top edge of a garment in body-space coordinates.
 
-    def m(alpha: float, y: float) -> float:
-        al = abs(wrap180(alpha))
-        if kind == "v":
-            depth = 0.2 * T * max(0.0, 1.0 - al / 24.0)
-        elif kind == "scoop":
-            depth = 0.11 * T * max(0.0, math.cos(math.radians(min(90.0, al * 1.6))))
-        elif kind == "crew" and (fig.natural_upper_body or fig.anatomical_neck):
-            # The collar curves down from the sides of the neck over the
-            # sternum, rather than reading as a horizontal neck cylinder.
-            depth = .035*T * max(0., math.cos(math.radians(al)))**2
+    A neckline is a closed curve around the base of the neck, rather than
+    a level ring with a narrow hole cut in its front. The sides and nape
+    remain fitted; the front follows the sternum. Classic and nonhuman
+    profiles retain their earlier cuts.
+    """
+    T, k = fig.T, fig.k
+    al = abs(wrap180(alpha))
+    c = max(0., math.cos(math.radians(al)))
+    if fig.anatomical_neck:
+        rear = max(fig.torso.top + .16*k, fig.y_nb - .42*k)
+        side = fig.y_nb + .75*k
+        base = lerp(side, rear, smoothstep(90., 180., al))
+        if kind == 'v':
+            # A broad, straight-sided V; let its shoulders roll into the
+            # side of the neck without an abrupt vertical edge.
+            depth = .145*T * max(0., 1.-al/46.)
+        elif kind == 'scoop':
+            depth = .105*T * c**1.65
+        elif kind == 'collar':
+            depth = .058*T * max(0., 1.-al/39.) + .014*T*c*c
         else:
-            depth = 0.0
-        if fig.anatomical_neck:
-            # Nape is higher than the throat; the edge follows a curved
-            # neckline rather than an inked horizontal slice of the neck.
-            depth -= .65 * fig.k * max(0., -math.cos(math.radians(al)))**2
-        return y - (top + depth)
+            depth = .060*T * c**1.8
+        return base + depth
+    top = fig.y_nb + .4
+    if kind == 'v':
+        depth = .2*T * max(0., 1.-al/24.)
+    elif kind == 'scoop':
+        depth = .11*T * max(0., math.cos(math.radians(min(90., al*1.6))))
+    elif kind == 'crew' and fig.natural_upper_body:
+        depth = .035*T * c*c
+    else:
+        depth = 0.
+    return top + depth
 
-    return m
+
+def neckline(fig: Figure, kind: str):
+    return lambda alpha, y: y-neckline_height(fig, kind, alpha)
+
+
+def _neckband(ctx: Ctx, pt: Paint, shell: Loft, kind: str, color: str,
+              width: float, *, ribbed: bool = False) -> None:
+    """A fitted binding following the same opening as the shirt body.
+
+    Width is a small height allowance on the garment surface. No second
+    inked silhouette or floating screen-space ellipse.
+    """
+    fig = ctx.fig
+    edge = neckline(fig, kind)
+    def band(a, y):
+        return min(edge(a,y), width-edge(a,y))
+    end = max(neckline_height(fig,kind,a) for a in range(0,181,5))+width
+    pt.flat(loft_region(ctx.view, shell, shell.top, end, band, step=.20*fig.k),
+            shade(color, .17 if ribbed else .10), smooth=True)
+    # A single seam separates the binding from the cloth. A subtle
+    # stitch is preferable to a second thick ring at game resolution.
+    pts = [(a, neckline_height(fig,kind,a)+width*.93) for a in range(-180,181,4)]
+    for run in surface_line(ctx,shell,pts,out=.06*fig.k,thresh=.08):
+        pt.line(run,shade(color,.27),FINE*.62,fixed=True)
+    if ribbed:
+        for a in range(-180,180,12):
+            y = neckline_height(fig,kind,a)
+            pts = [(a,y+width*t) for t in (.16,.46,.78)]
+            for run in surface_line(ctx,shell,pts,out=.07*fig.k,thresh=.20):
+                pt.line(run,light(color,.13),FINE*.58,fixed=True)
 
 
 def opening_edge(fig: Figure, shell: Loft, half: float, lapel: float):
@@ -256,13 +302,132 @@ def _limb_fold(ctx: Ctx, pt: Paint, a: Vec3, b: Vec3, r0: float, r1: float,
               point(at+.055,-.40)]], light(color,.10+.10*strength))
 
 
-def _sleeve(ctx: Ctx, side: str, piece: str, reach: float, add: float, color: str, *, rolled: bool = False, cuff: bool = False,
-            wide: float = 0.0, shoulder_backing: Optional[Paint] = None) -> Paint:
-    """Sleeve with a common elbow radius and room through its upper arm.
+def _sleeve_fabric(fig: Figure, slot: str) -> str:
+    """Construction follows the garment, including wardrobe alternates."""
+    if not fig.anatomical_neck:
+        return ""
+    o = fig.spec.outfit
+    if slot == "top":
+        return {"tshirt": "jersey", "shirt": "woven", "blouse": "woven",
+                "sweater": "knit", "tunic": "draped"}[o.top]
+    if slot == "outer":
+        if o.outer_cut == "workwear" and o.outer == "coat":
+            return "canvas"
+        return {"jacket": "tailored", "coat": "tailored", "field_jacket": "canvas",
+                "cardigan": "knit", "robe": "draped"}.get(o.outer, "")
+    return ""
 
-    The lower sleeve tapers into a cuff. Short sleeve hems remain open;
-    neither a loose sleeve nor a cuff moves the underlying joints.
+
+def _sleeve_profile(anatomy: LimbProfile, fig: Figure, add: float, wide: float,
+                    cloth: str) -> LimbProfile:
+    """A full-length cloth profile; shortening a sleeve only cuts it.
+
+    The elbow ease is shared by both pieces. Preserve at least the skin
+    envelope and the existing bone centers. The cuff is a finishing layer,
+    not a change to the arm's anatomy.
     """
+    rs = fig.arm_r[0]
+    shoulder = max(.18*fig.k, .68*add - .02*rs)
+    elbow = .92*add + .34*wide
+    wrist = max(.28*fig.k, .56*add) + .12*wide
+    if cloth in ("tailored", "canvas"):
+        shoulder += .09*add
+    ease0, ease1 = ((shoulder, elbow) if anatomy.kind == "upper_arm" else (elbow, wrist))
+    return replace(anatomy.shell(ease0, ease1), cloth=cloth)
+
+
+def _rolled_reach(fig: Figure, side: str, reach: float, add: float,
+                  wide: float) -> float:
+    """Keep a rolled band beyond the rounded elbow articulation.
+
+    The upper-arm cap is painted above the forearm at the hinge. A cuff
+    ending on that cap makes the sleeve look like two intersecting tubes.
+    Keep the same authored rolled-sleeve mode, with a short physical
+    clearance rather than a single percentage for every body build.
+    """
+    j = fig.joints
+    ua = math.dist(j[f"{side}_shoulder"],j[f"{side}_elbow"])
+    fa = math.dist(j[f"{side}_elbow"],j[f"{side}_wrist"])
+    radius = fig.arm_r[1]+.92*add+.34*wide
+    return max(reach, min(.84,(ua+radius+2.85*fig.k)/(ua+fa)))
+
+
+def _sleeve_fold(ctx: Ctx, pt: Paint, profile: LimbProfile, color: str,
+                 strength: float, *, center: float, stop: float) -> None:
+    """A shallow curved compression fold, entirely inside the sleeve.
+
+    Work between the projected rails so the mark follows a changing
+    cross-section and cannot stick beyond the cloth silhouette.
+    """
+    if strength < .12:
+        return
+    start, end = max(.05,center-.14*stop), min(stop,center+.09*stop)
+    if end <= start:
+        return
+    outline = profile.outline(ctx.view,start,end,round_a=False,round_b=False)
+    a,b = outline.negative,outline.positive
+    # The compression starts on the inward side of the hanging sleeve.
+    idx = len(a)//2
+    t = outline.fractions[idx]
+    y = lerp(profile.a[1],profile.b[1],t)
+    section = ctx.fig.torso.section(y)
+    trunk = ctx.p((section.cl,y,section.cz))[0]
+    if abs(a[idx][0]-trunk)>abs(b[idx][0]-trunk):
+        a,b=b,a
+    near,far,glint = [],[],[]
+    n = len(a)-1
+    for i,(x,z) in enumerate(zip(a,b)):
+        f = i/n
+        travel = .06+.58*f**1.5
+        width = (.085+.045*strength)*math.sin(math.pi*f)**1.1
+        near.append(lerp2(x,z,travel))
+        far.append(lerp2(x,z,travel+width))
+        glint.append(lerp2(x,z,travel+width*1.60))
+    pt.flat([near+far[::-1]],shade(color,.12+.08*strength))
+    pt.flat([far+glint[::-1]],light(color,.065+.05*strength))
+
+
+def _finish_sleeve(ctx: Ctx, pt: Paint, profile: LimbProfile, tt: float,
+                   color: str, *, rolled: bool, cuff: bool) -> None:
+    """Fitted hem or cuff cut from the same moving sleeve surface.
+
+    Use the projected rails of the actual profile rather than independent
+    straight tubes. A folded cuff has a visible edge, a knitted cuff has
+    ribs, and a jersey hem has only a narrow sewn binding.
+    """
+    length = math.dist(profile.a, profile.b)
+    thick = (2.65 if rolled else 2.8 if profile.cloth == "knit" and cuff else
+             2.25 if cuff else .85)*ctx.fig.k
+    start = max(0., tt - thick/max(1e-6,length))
+    raised = (.20 if rolled else .10 if cuff else 0.)*ctx.fig.k
+    edge = profile.shell(raised,raised).outline(ctx.view,start,tt,round_a=False,round_b=False)
+    col = (light(color,.13) if rolled else shade(color,.11 if cuff else .055))
+    pt.region([edge.polygon],col,ink=False,smooth=False)
+    pt.line(edge.start_cap,shade(color,.22 if cuff or rolled else .14),FINE*.73,smooth=False)
+    if rolled or cuff:
+        # The cuff is slightly raised. Retain the real perimeter only at
+        # the cut end and side rails, rather than outlining a second tube.
+        pt.line([*edge.negative,*edge.end_cap[1:],*edge.positive[-2::-1]],
+                shade(color,.37),FINE*.90,smooth=False)
+        if profile.cloth == "knit":
+            for i in range(1,8):
+                f = i/8
+                def across(a,b):
+                    return (lerp(a[0],b[0],f),lerp(a[1],b[1],f))
+                pt.line([across(edge.negative[j],edge.positive[j])
+                         for j in range(len(edge.fractions))],shade(col,.13),FINE*.52,smooth=False)
+        else:
+            # Folded cloth or sewn shirt cuff: a short parallel stitch.
+            i = max(1,len(edge.fractions)//4)
+            pt.line([edge.negative[i],edge.positive[i]],light(col,.16),FINE*.50,smooth=False)
+    else:
+        # A short sleeve has an edge, not a bulky rolled cuff.
+        pt.line(edge.end_cap,shade(color,.26),FINE*.70,smooth=False)
+
+
+def _sleeve(ctx: Ctx, side: str, piece: str, reach: float, add: float, color: str, *, rolled: bool = False, cuff: bool = False,
+            wide: float = 0.0, shoulder_backing: Optional[Paint] = None, cloth: str = "") -> Paint:
+    """Sleeve with common elbow radius and garment-specific construction."""
     fig = ctx.fig
     j = fig.joints
     S, E, W = (j[f"{side}_{n}"] for n in ("shoulder", "elbow", "wrist"))
@@ -285,37 +450,56 @@ def _sleeve(ctx: Ctx, side: str, piece: str, reach: float, add: float, color: st
     tt = min(1.0, (reach - f0) / (f1 - f0))
     aa, bb = segment(a, b, 0.0, tt)
     rr1 = lerp(r0, r1, tt)
-    if tt < 1.0:
-        rr1 += .30 * wide
     joint = tt >= 1.0 and piece == "upper"
     anatomy = arm_profile(fig,side,piece == "upper")
-    profile = anatomy.shell(r0-anatomy.r0,r1-anatomy.r1) if anatomy else None
-    if profile and tt < 1.0 and wide:
-        # Add the extra cloth ease at the cut end, without reshaping skin.
-        profile=profile.shell(0.,.30*wide/tt)
+    if anatomy and cloth:
+        profile = _sleeve_profile(anatomy,fig,add,wide,cloth)
+    else:
+        # Preserve the legacy construction for classic/nonhuman figures.
+        if tt < 1.0:
+            rr1 += .30*wide
+        profile = anatomy.shell(r0-anatomy.r0,r1-anatomy.r1) if anatomy else None
+        if profile and tt < 1.0 and wide:
+            profile = profile.shell(0.,.30*wide/tt)
     tube3(ctx, pt, aa, bb, r0, rr1, color, round_b=joint, joint_b=joint,
-          shoulder_backing=shoulder_backing, crease=.55, shoulder=piece == "upper",
-          profile=profile, span=(0.,tt))
-    if add > .55 * fig.k:
-        _limb_fold(ctx, pt, aa, bb, r0, rr1, color, (add-.4*fig.k)/(1.8*fig.k), at=.68 if piece=="upper" else .81, profile=profile, span=(0.,tt))
-    if (rolled and tt < 1.0) or (cuff and tt >= 1.0 and piece == "lower"):
-        ca, cb = segment(a, b, max(0.0, tt - .13), tt)
-        tube3(ctx, pt, ca, cb, lerp(r0, r1, max(0., tt-.13)) + .30, rr1+.30,
-              light(color, .12) if rolled else shade(color, .10), band=False, round_a=False, round_b=False,
-              profile=profile.shell(.30,.30) if profile else None, span=(max(0.,tt-.13),tt))
+          shoulder_backing=shoulder_backing, crease=.45 if cloth else .55,
+          shoulder=piece == "upper", profile=profile, span=(0.,tt))
+    if cloth and profile:
+        # A fold belongs near a bend or a gathering point. Avoid the old
+        # identical triangular marks on the biceps of every short sleeve.
+        strength = min(1., max(0.,(add-.65*fig.k)/(2.1*fig.k)))
+        if piece == "lower" and tt > .38:
+            _sleeve_fold(ctx,pt,profile,color,strength*.75,center=.72*tt,stop=tt)
+        elif joint and cloth in ("woven","knit","canvas","draped","tailored"):
+            _sleeve_fold(ctx,pt,profile,color,strength*.80,center=.86,stop=tt)
+        if not joint:
+            _finish_sleeve(ctx,pt,profile,tt,color,rolled=rolled and tt < 1.,
+                           cuff=cuff and piece == "lower" and (tt >= 1. or cloth == "knit"))
+    else:
+        if add > .55 * fig.k:
+            _limb_fold(ctx, pt, aa, bb, r0, rr1, color, (add-.4*fig.k)/(1.8*fig.k), at=.68 if piece=="upper" else .81, profile=profile, span=(0.,tt))
+        if (rolled and tt < 1.0) or (cuff and tt >= 1.0 and piece == "lower"):
+            ca, cb = segment(a, b, max(0.0, tt - .13), tt)
+            tube3(ctx, pt, ca, cb, lerp(r0, r1, max(0., tt-.13)) + .30, rr1+.30,
+                  light(color, .12) if rolled else shade(color, .10), band=False, round_a=False, round_b=False,
+                  profile=profile.shell(.30,.30) if profile else None, span=(max(0.,tt-.13),tt))
     return pt
 
 
 def sleeve_parts(ctx: Ctx, slot: str, feature: str, reach: float, add: float, color: str, zmap: Dict[str, float], **kw) -> List[Part]:
     out = []
+    cloth = _sleeve_fabric(ctx.fig,slot)
     for depth, side, _sgn in SIDES:
+        end = (_rolled_reach(ctx.fig,side,reach,add,kw.get("wide",0.))
+               if cloth and kw.get("rolled",False) else reach)
         for piece, seg in (("upper", "arm_u"), ("lower", "arm_l")):
             name = f"{depth}_{seg}__{slot}"
             # The far arm in a turned view is already behind the torso.
             # Near shoulders (both in front/back views) get a split cap.
             split = piece == "upper" and zmap[f"{depth}_{seg}"] > zmap["torso"]
             backing = ctx.new() if split else None
-            pt = _sleeve(ctx, side, piece, reach, add, color, shoulder_backing=backing, **kw)
+            pt = _sleeve(ctx, side, piece, end, add, color, shoulder_backing=backing,
+                         cloth=cloth, **kw)
             p = _part(name, f"{depth}_{seg}", zmap[f"{depth}_{seg}"] + LAYER[slot], pt, f"Sleeve - {depth} {piece}", feature)
             if p:
                 out.append(p)
@@ -353,14 +537,80 @@ def _cloth_fold(ctx: Ctx, pt: Paint, shell: Loft, y0: float, y1: float,
     flush()
 
 
+def _paint_drape(ctx: Ctx, pt: Paint, shell: Loft, profile: TopProfile,
+                 hem: float, col: str, gathered: bool) -> None:
+    """One soft crease and highlight per actual cloth ridge, not painted wedges."""
+    fig = ctx.fig
+    for fold in top_folds(fig,profile,hem,gathered):
+        edge, middle, lit = [], [], []
+
+        def flush():
+            if len(edge) >= 3:
+                pt.flat([edge+middle[::-1]],shade(col,.15*fold.contrast),smooth=True)
+                pt.flat([middle+lit[::-1]],light(col,.075*fold.contrast),smooth=True)
+            edge.clear(); middle.clear(); lit.clear()
+
+        for i in range(21):
+            y = lerp(fold.top,fold.bottom,i/20.)
+            a,w,_ = fold.section(y)
+            if min(ctx.view.facing(a-w),ctx.view.facing(a+w)) < .15:
+                flush()
+                continue
+            left,right = ctx.p(shell.point(a-.88*w,y)),ctx.p(shell.point(a+.88*w,y))
+            sign = 1. if left[0] < right[0] else -1.
+            edge.append(ctx.p(shell.point(a-sign*.78*w,y)))
+            middle.append(ctx.p(shell.point(a-sign*.10*w,y)))
+            lit.append(ctx.p(shell.point(a+sign*.35*w,y)))
+        flush()
+
+
+def _torso_top_finish(ctx: Ctx, pt: Paint, shell: Loft, hem: float, col: str,
+                      gathered: bool) -> None:
+    """Seams and bindings appropriate to the fabric, on the actual shirt."""
+    fig,o = ctx.fig,ctx.fig.spec.outfit
+    k,T = fig.k,fig.T
+    if o.top in ('shirt','blouse'):
+        # A rear yoke follows the shoulder blades. On the blouse it is
+        # shorter and softer than the woven shirt's sewn panel.
+        yy = fig.y_sh+(.15 if o.top=='shirt' else .11)*T
+        path = [(a,yy+.043*T*math.sin(math.radians(a-90.)))
+                for a in range(98,263,4)]
+        for run in surface_line(ctx,shell,path,thresh=.16):
+            pt.line(run,shade(col,.26),FINE*.72)
+        if o.top=='shirt':
+            for run in surface_line(ctx,shell,[(a,y+.34*k) for a,y in path],thresh=.16):
+                pt.line(run,light(col,.14),FINE*.46)
+    if gathered:
+        # Tucks terminate in the trousers or a belt, not an external hem.
+        return
+    if o.top == 'sweater':
+        y0 = hem-3.2*k
+        pt.flat(loft_region(ctx.view,shell,y0,hem),shade(col,.14))
+        for a in range(-180,180,10):
+            for run in surface_line(ctx,shell,[(a,lerp(y0+.22*k,hem-.23*k,i/5.))
+                                                 for i in range(6)],thresh=.22):
+                pt.line(run,shade(col,.25),FINE*.46,fixed=True)
+        for run in surface_line(ctx,shell,[(a,y0) for a in range(-180,181,4)],thresh=.12):
+            pt.line(run,shade(col,.25),FINE*.65)
+    elif o.top != 'tunic':
+        band = (.70 if o.top=='tshirt' else .43)*k
+        pt.flat(loft_region(ctx.view,shell,hem-band,hem),shade(col,.095))
+        for run in surface_line(ctx,shell,[(a,hem-band) for a in range(-180,181,5)],thresh=.18):
+            pt.line(run,shade(col,.23),FINE*.54)
+
+
 def _top_folds(ctx: Ctx, pt: Paint, shell: Loft, profile: TopProfile, hem: float, col: str) -> None:
     fig = ctx.fig
     o = fig.spec.outfit
     T = fig.T
     loose = min(1., max(0., (profile.waist/fig.k-.45)/3.2))
+    gathered = ctx.plan["tucked"] or (o.top=="tunic" and "belt" in o.accessories)
+    if fig.anatomical_neck:
+        _paint_drape(ctx,pt,shell,profile,hem,col,gathered)
+        _torso_top_finish(ctx,pt,shell,hem,col,gathered)
+        return
     if loose < .10:
         return
-    gathered = ctx.plan["tucked"] or (o.top=="tunic" and "belt" in o.accessories)
     end = min(hem-.015*T, fig.y_belt-.012*T) if gathered else hem-.024*T
     for side in (-1,1):
         sign = side * ctx.view.lateral
@@ -403,14 +653,36 @@ def top_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             yy=[lerp(fig.y_nb+.09*T,hem-.035*T,i/24) for i in range(25)]
             for run in surface_line(ctx,shirt,[(angle,y) for y in yy],thresh=.18):
                 pt.line(run,col,FINE*.58)
+    if fig.anatomical_neck and o.neckline != "collar":
+        _neckband(ctx, pt, shirt, o.neckline, o.top_color,
+                  (1.28 if o.top == "sweater" else .82)*fig.k,
+                  ribbed=o.top == "sweater")
     if o.top == "sweater":
         rib = shade(o.top_color, 0.12)
-        pt.flat(loft_region(ctx.view, shirt, top, fig.y_nb + 1.6, all_of(neck, between(fig.y_nb + 0.2, fig.y_nb + 1.6))), rib)
-        if not lower:
+        if not fig.anatomical_neck:
+            pt.flat(loft_region(ctx.view, shirt, top, fig.y_nb + 1.6, all_of(neck, between(fig.y_nb + 0.2, fig.y_nb + 1.6))), rib)
+        if not lower and not fig.anatomical_neck:
             pt.flat(loft_region(ctx.view, shirt, hem - 2.2, hem), rib)
     if o.neckline == "collar":
-        _collar(ctx, pt, shirt, o.top_color)
+        if fig.anatomical_neck:
+            _folded_collar(ctx, pt, shirt, o.top_color)
+        else:
+            _collar(ctx, pt, shirt, o.top_color)
         if o.top in ("shirt", "blouse"):
+            if fig.anatomical_neck and not (o.outer == "coat" and o.outer_cut == "workwear"):
+                start = neckline_height(fig,'collar',0.)+.35*fig.k
+                # A narrow sewn band of fabric, not an isolated button row.
+                # Its physical width stays constant over chest and belly.
+                end = min(hem-.30*fig.k,fig.y_belt+.03*T) if ctx.plan['tucked'] else hem-.30*fig.k
+                edge = opening_edge(fig,shirt,0.,0.)
+                def placket(a,y):
+                    return min((edge(y,.82*fig.k)-abs(wrap180(a)))*.2,y-start,end-y)
+                pt.flat(loft_region(ctx.view,shirt,start,end,placket,step=.28*fig.k),
+                        light(o.top_color,.065))
+                for sign,tint in ((-1.,shade(o.top_color,.23)),(1.,light(o.top_color,.16))):
+                    for run in surface_line(ctx,shirt,[(sign*edge(y,.82*fig.k),y) for y in
+                            [lerp(start,end,i/30.) for i in range(31)]],out=.06*fig.k,thresh=.18):
+                        pt.line(run,tint,FINE*.62,fixed=True)
             _buttons(ctx, pt, shirt, [0.0], fig.y_nb + 0.12 * T, hem - 0.06 * T, 4, light(o.top_color, 0.35))
     out = [Part("torso__top", "torso", zmap["torso"] + LAYER["top"], pt.els, "Top", feature=feature)]
     reach = {"short": 0.3 if o.top != "tshirt" else 0.28, "long": 1.0, "rolled": 0.62}[o.sleeves]
@@ -424,6 +696,51 @@ def top_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         out += lobe_parts(ctx, "top", feature, tk, fig.y_belt, plan["top_hem"], o.top_color, z=(21.0, 21.5))
         out += drape_parts(ctx, "top", feature, zmap)
     return out
+
+
+def _collar_leaf(fig: Figure, alpha: float, y: float) -> float:
+    """Two folded collar leaves, traced on the garment surface.
+
+    The point lies below the neckline; the outer edge tapers upward toward
+    the shoulder and the inside edge follows the open throat. The margin
+    clips the far leaf naturally in oblique and rear views.
+    """
+    a = abs(wrap180(alpha))
+    # Physical depth of the fold, with its point close to the placket.
+    top = neckline_height(fig,'collar',a)
+    if fig.spec.outfit.top == "blouse":
+        # A wider, rounded soft collar for a blouse.
+        points = ((7., .10),(15.,2.55),(24.,4.9),(34.,4.45),
+                  (47.,3.0),(63.,1.25),(92.,0.))
+    else:
+        # Sharper shirt points: a longer, narrower facing near the placket.
+        points = ((7.,.10),(13.,2.65),(21.,5.85),(25.,4.8),
+                  (39.,2.45),(58.,1.25),(75.,.58),(92.,0.))
+    depth = 0.
+    for (a0,d0),(a1,d1) in zip(points,points[1:]):
+        if a0 <= a <= a1:
+            depth = lerp(d0,d1,(a-a0)/(a1-a0))*fig.k
+            break
+    return min((a-7.)*.12, (92.-a)*.12, y-top, top+depth-y)
+
+
+def _folded_collar(ctx: Ctx, pt: Paint, shell: Loft, color: str) -> None:
+    """Fitted rear collar band and separate folded points on the chest."""
+    fig = ctx.fig
+    _neckband(ctx,pt,shell,'collar',color,1.08*fig.k)
+    # Paint the fold on the shirt's own surface rather than a raised
+    # solid triangle. Clip it on the same azimuth/height surface.
+    end = fig.y_nb + .10*fig.T + 5.8*fig.k
+    polys = loft_region(ctx.view, shell, shell.top, end,
+                        lambda a,y:_collar_leaf(fig,a,y),step=.18*fig.k)
+    pt.region(polys,light(color,.13),outline=FINE*.78,smooth=False)
+    # A short folded edge runs out toward the shoulder; it is cloth on
+    # cloth, not an anatomical groove.
+    for sign in (-1.,1.):
+        path = [(sign*a,neckline_height(fig,'collar',a)+.66*fig.k)
+                for a in range(29,65,5)]
+        for run in surface_line(ctx,shell,path,out=.07*fig.k,thresh=.12):
+            pt.line(run,light(color,.25),FINE*.54,fixed=True)
 
 
 def _collar(ctx: Ctx, pt: Paint, shell: Loft, color: str) -> None:
@@ -511,6 +828,8 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             _workcoat_details(ctx, pt, shell, edge, col, torso_bottom)
         elif o.outer in ("jacket", "coat") and lapel:
             _lapels(ctx, pt, shell, edge, col)
+        if fig.anatomical_neck and not workwear:
+            _outer_torso_finish(ctx,pt,shell,edge,col,torso_bottom,hem)
         if not o.outer_open and o.outer != "vest":
             _buttons(ctx, pt, shell, [3.0], fig.y_chest, torso_bottom - 0.06 * T, 4 if o.outer != "cardigan" else 5, light(col, 0.35))
         elif o.outer in ("vest", "cardigan"):
@@ -544,30 +863,137 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     return out
 
 
-def _lapels(ctx: Ctx, pt: Paint, shell: Loft, edge, color: str) -> None:
-    """Draw a folded facing with a wider upper end and a tapered point.
+def _tailored_pockets(ctx: Ctx, pt: Paint, shell: Loft, edge, color: str,
+                       bottom: float) -> None:
+    """Welt/flap pockets for tailored cloth, patch pockets for knitwear.
 
-    Measure the facing from the opening in centimetres. Both edges follow
-    the same surface instead of tracing separate, unrelated curves.
+    Pocket dimensions are measured from the opening on its own shell.
+    Clip every piece against the front panel: no floating pockets on skin.
+    """
+    fig,o = ctx.fig,ctx.fig.spec.outfit
+    k,T = fig.k,fig.T
+    knit = o.outer == 'cardigan'
+    y0 = fig.y_under+.115*T
+    depth = (6.0 if knit else 2.2 if o.outer=='jacket' else 2.7)*k
+    y1 = min(bottom-.55*k,y0+depth)
+    if y1-y0 < .7*k:
+        return
+
+    def bounds(y):
+        # Stay clear of the placket even on a narrow closed garment, while
+        # keeping the outer corner on the front of the rib cage.
+        a = max(16.,edge(y,1.7*k))
+        b = min(69.,max(a+13.,edge(y,9.2*k)))
+        return a,b
+
+    def pocket(a,y):
+        a = abs(wrap180(a))
+        lo,hi = bounds(y)
+        tilt = (.55*k if o.outer=='coat' else .20*k)*(a-lo)/max(1.,hi-lo)
+        return min((a-lo)*.2,(hi-a)*.2,y-y0+tilt,y1-y+tilt,a-edge(y))
+
+    polys = loft_region(ctx.view,shell,y0-.65*k,y1+.12*k,pocket,step=.20*k)
+    pt.region(polys,shade(color,.09) if knit else shade(color,.16),outline=FINE*.67,smooth=False)
+    if knit:
+        def opening_band(a,y):
+            return min(pocket(a,y),y0+.85*k-y)
+        pt.flat(loft_region(ctx.view,shell,y0-.65*k,y0+.85*k,opening_band,step=.17*k),shade(color,.23))
+    else:
+        # A light folded edge above a dark slit is readable as a pocket
+        # even at gameplay scale. Coats have a slightly deeper flap.
+        def flap(a,y):
+            return min(pocket(a,y),y0+(y1-y0)*.67-y)
+        pt.flat(loft_region(ctx.view,shell,y0-.65*k,y1,flap,step=.17*k),light(color,.09))
+        for sign in (-1.,1.):
+            lo,hi = bounds(y0)
+            path = [(sign*a,y0+.20*k-(.55*k if o.outer=='coat' else .20*k)*(a-lo)/max(1.,hi-lo))
+                    for a in [lerp(lo+1.,hi-1.,i/10.) for i in range(11)]]
+            for run in surface_line(ctx,shell,path,thresh=.15):
+                pt.line(run,shade(color,.33),FINE*.86,fixed=True)
+
+
+def _outer_torso_finish(ctx: Ctx, pt: Paint, shell: Loft, edge, color: str,
+                        bottom: float, hem: float) -> None:
+    fig,o = ctx.fig,ctx.fig.spec.outfit
+    k,T = fig.k,fig.T
+    if o.outer in ('jacket','coat','cardigan'):
+        _tailored_pockets(ctx,pt,shell,edge,color,bottom)
+    if o.outer in ('jacket','coat'):
+        # The center-back seam is aligned with the rear axis of the garment.
+        ys = [lerp(fig.y_nb+1.6*k,bottom-.45*k,i/22.) for i in range(23)]
+        for run in surface_line(ctx,shell,[(180.,y) for y in ys],thresh=.15):
+            pt.line(run,shade(color,.26),FINE*.67)
+        # Broad tailoring seams at the lower back taper to the waist. Avoid
+        # painting through to the front of the coat in oblique views.
+        for sign in (-1.,1.):
+            path = [(sign*lerp(126.,145.,i/18.),lerp(fig.y_chest,bottom-.5*k,i/18.))
+                    for i in range(19)]
+            for run in surface_line(ctx,shell,path,thresh=.18):
+                pt.line(run,shade(color,.19),FINE*.56)
+    elif o.outer == 'cardigan':
+        # Knit placket follows the opening from the collar to the hem.
+        def band(a,y):
+            al=abs(wrap180(a))
+            return min(al-edge(y),edge(y,1.65*k)-al)*.2
+        pt.flat(loft_region(ctx.view,shell,shell.top,bottom,band),shade(color,.16))
+        for sign in (-1.,1.):
+            for inset in (.50,1.18):
+                path=[(sign*edge(y,inset*k),y) for y in
+                      [lerp(fig.y_nb+.35*k,bottom-.35*k,i/24.) for i in range(25)]]
+                for run in surface_line(ctx,shell,path,thresh=.18):
+                    pt.line(run,light(color,.13),FINE*.45)
+        if abs(hem-bottom)<.1*k:
+            pt.flat(loft_region(ctx.view,shell,bottom-2.1*k,bottom,opening(edge)),shade(color,.15))
+
+
+def _lapels(ctx: Ctx, pt: Paint, shell: Loft, edge, color: str) -> None:
+    """Turned-back collar and notched lapels fitted to the opening.
+
+    A jacket has a shorter, sharper lapel; a coat has a wider facing.
+    Width is measured on the actual shell, not fixed screen coordinates.
     """
     fig = ctx.fig
-    top, bottom = fig.y_nb + 0.4, fig.y_chest + 0.12 * fig.T
-    peak = fig.y_sh + 0.055 * fig.T
+    top, bottom = fig.y_nb + .4*fig.k, fig.y_chest + .12*fig.T
+    peak = fig.y_sh + .055*fig.T
+    if fig.anatomical_neck:
+        # One coherent collar/facing with a visible gorge and notch. Keep
+        # the inner edge on the opening so no cloth covers the undershirt.
+        broad = fig.spec.outfit.outer == "coat"
+        bottom = fig.y_chest + (.17 if broad else .10)*fig.T
+        span = bottom-top
+        knots = ((0., .85),(.23, 3.35),(.34, 3.0),(.40, 1.65),
+                 (.48, 4.35),(.64, 3.65),(1., 0.))
+        scale = fig.k*(1.18 if broad else 1.)
+        def inset(y):
+            u = max(0.,min(1.,(y-top)/span))
+            for (a,x),(b,z) in zip(knots,knots[1:]):
+                if u <= b:
+                    return lerp(x,z,(u-a)/(b-a))*scale
+            return 0.
+    else:
+        def inset(y):
+            if y < peak:
+                return lerp(.8,2.7,smoothstep(top,peak,y))*fig.k
+            return 2.7*fig.k*(1.-smoothstep(peak,bottom,y))
 
-    def inset(y: float) -> float:
-        if y < peak:
-            return lerp(0.8, 2.7, smoothstep(top, peak, y)) * fig.k
-        return 2.7 * fig.k * (1.0 - smoothstep(peak, bottom, y))
-
-    def facing(a: float, y: float) -> float:
+    def facing(a,y):
         al = abs(wrap180(a))
-        return min(al - edge(y), edge(y, inset(y)) - al) * 0.2
+        return min(al-edge(y),edge(y,inset(y))-al)*.2
 
-    pt.flat(loft_region(ctx.view, shell, top, bottom, facing), shade(color, 0.09))
-    for sign in (-1.0, 1.0):
-        ys = [lerp(top, bottom, i / 12.0) for i in range(13)]
-        for run in surface_line(ctx, shell, [(sign * edge(y, inset(y)), y) for y in ys], out=0.10):
-            pt.line(run, shade(color, 0.45), FINE)
+    pt.flat(loft_region(ctx.view,shell,top,bottom,facing,step=.25*fig.k),
+            light(color,.105) if fig.anatomical_neck else shade(color,.09))
+    for sign in (-1.,1.):
+        ys = [lerp(top,bottom,i/28.) for i in range(29)]
+        if fig.anatomical_neck:
+            ys = sorted(set(ys+[top+u*(bottom-top) for u,_ in knots]))
+        for run in surface_line(ctx,shell,[(sign*edge(y,inset(y)),y) for y in ys],out=.06*fig.k,thresh=.12):
+            pt.line(run,shade(color,.32),FINE*.87,smooth=False)
+        if fig.anatomical_neck:
+            # A short gorge seam separates the collar from the lapel.
+            y = lerp(top,bottom,.40)
+            pts = [(sign*edge(y,inset(y)*i/8.),y) for i in range(9)]
+            for run in surface_line(ctx,shell,pts,out=.08*fig.k,thresh=.14):
+                pt.line(run,shade(color,.26),FINE*.72,smooth=False)
 
 
 
@@ -668,7 +1094,17 @@ def _field_jacket(ctx: Ctx, pt: Paint, shell: Loft, bottom: float) -> None:
     edge = opening_edge(fig, shell, half, lapel)
     front = opening(edge)
     shaded_region(ctx, pt, shell, fig.torso.top, bottom, col, front, lit=True)
-    _collar(ctx, pt, shell, col)
+    if fig.anatomical_neck:
+        y0 = fig.torso.top
+        y1 = fig.y_nb + 4.1*fig.k
+        def collar(a,y):
+            al = abs(wrap180(a))
+            depth = (1.35+2.35*max(0.,1.-abs(al-30.)/32.))*fig.k
+            return min(front(a,y),y0+depth-y)
+        pt.region(loft_region(ctx.view,shell,y0,y1,collar,step=.18*fig.k),
+                  light(col,.12),outline=FINE*.78,smooth=False)
+    else:
+        _collar(ctx, pt, shell, col)
     if o.outer_open:
         for sgn in (-1.0, 1.0):
             pts = [(sgn * edge(y, 0.15 * fig.k), y)
@@ -714,9 +1150,20 @@ def _shoulder_straps(ctx: Ctx, pt: Paint, shell: Loft, col: str, button: str) ->
     for _depth, side, sgn in SIDES:
         ys = [lerp(fig.y_nb + 0.4, y_end, i / 4.0) for i in range(5)]
         rail = [shell.point(sgn * 90.0, y, 0.0) for y in ys]
-        for a, b in zip(rail, rail[1:]):
-            pts3 = [add3(q, (0.0, dy, dz)) for q in (a, b) for dy in (-0.15, -0.75) for dz in (-1.6 * k, 1.6 * k)]
-            pt.region([hull(ctx.p(q) for q in pts3)], light(col, 0.05), outline=FINE * 0.7)
+        if fig.anatomical_neck:
+            # One sewn epaulette, following the shoulder contour. The two
+            # rails taper at the collar end; no transverse slab outlines.
+            front, back = [], []
+            for i,q in enumerate(rail):
+                half = (1.05 if i==0 else 1.55)*k
+                front.append(ctx.p(add3(q,(0.,-.40*k,half))))
+                back.append(ctx.p(add3(q,(0.,-.40*k,-half))))
+            pt.region([front+back[::-1]],light(col,.08),outline=FINE*.76,smooth=False)
+            pt.line(front,light(col,.19),FINE*.50,smooth=False)
+        else:
+            for a, b in zip(rail, rail[1:]):
+                pts3 = [add3(q, (0.0, dy, dz)) for q in (a, b) for dy in (-0.15, -0.75) for dz in (-1.6 * k, 1.6 * k)]
+                pt.region([hull(ctx.p(q) for q in pts3)], light(col, 0.05), outline=FINE * 0.7)
         btn = add3(rail[1], (0.0, -0.8, 0.0))
         pt.dot(ctx.p(btn), 0.42, INK)
         pt.dot(ctx.p(btn), 0.3, button)

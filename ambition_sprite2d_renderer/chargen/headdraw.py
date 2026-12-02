@@ -1419,9 +1419,14 @@ def hair_thickness(fig: Figure, style: Optional[str] = None) -> float:
             "short": .039 + .048*v, "side_part": .046 + .060*v,
             "pixie": .045 + .055*v, "curly": .066 + .085*v,
             "afro": .18 + .14*v,
+            "pompadour": .085 + .085*v, "undercut": .065 + .065*v,
+            "slicked_back": .024 + .031*v, "bangs": .044 + .043*v,
+            "twin_braids": .025 + .018*v,
         }
         if st in redesigned:
             return redesigned[st] * hh
+    from .hairdesign import LEGACY_CUT
+    st = LEGACY_CUT.get(st,st)
     return {
         "buzz": 0.012, "short": 0.03 + 0.03 * v, "side_part": 0.035 + 0.035 * v, "curly": 0.05 + 0.06 * v, "afro": 0.16 + 0.12 * v,
         "pixie": 0.035 + 0.025 * v, "bob": 0.045 + 0.04 * v, "long": 0.035 + 0.04 * v, "ponytail": 0.025, "bun": 0.025, "braid": 0.025,
@@ -1518,6 +1523,8 @@ def hair_parts(ctx: Ctx, style: str, feature: str) -> List[Part]:
     pt = ctx.new()
     col = ctx.hair
     from . import hairdesign
+    if not hairdesign.supported(fig,style):
+        style = hairdesign.LEGACY_CUT.get(style,style)
     far = ctx.new()
     if hairdesign.supported(fig, style):
         if style == "buzz":
@@ -1567,6 +1574,23 @@ def hair_parts(ctx: Ctx, style: str, feature: str) -> List[Part]:
     if far.els:
         out.append(Part("hair_far", "head", 36.0, far.els, "Hair - Far Curtain",
                         feature=feature, backing_for="hair"))
+    if style == "twin_braids" and hairdesign.supported(fig,style):
+        # The braid roots sit under the scalp and the tails have their own
+        # depth layers. Both are replaceable, head-bound tracks.
+        masses=hairdesign.twin_braids(fig,hair_thickness(fig,style))
+        order=sorted(masses,key=lambda m: ctx.view.depth(m.loft.point(0.,m.bands[0][1])))
+        for i,mass in enumerate(order):
+            braid=ctx.new()
+            hairdesign.paint_gathered_mass(ctx,braid,'braid',mass,col)
+            # The ties sit below the hair and the tail lies over the chest.
+            # On a turn the far tail goes under the torso; behind, the
+            # front-draped ends are hidden by the body, not painted on it.
+            z=(1. if ctx.view.c<-.20 or (abs(ctx.view.s)>.65 and i==0)
+               else 46.+.1*i)
+            if braid.els:
+                out.append(Part("hair_braid_far" if i==0 else "hair_braid_near",
+                                "head",z,braid.els,"Hair - Braid",feature=feature,backing_for="hair"))
+        return out
     if style == "long" and hairdesign.supported(fig, style):
         back = ctx.new()
         hairdesign.paint_long_back(ctx, back, hair_thickness(fig, style), col)
