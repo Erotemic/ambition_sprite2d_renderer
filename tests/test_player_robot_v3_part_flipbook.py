@@ -27,6 +27,7 @@ mechanism, and the poisons that prove the measure sees each one go wrong.
 from __future__ import annotations
 
 import dataclasses
+import math
 
 import pytest
 from PIL import Image
@@ -59,6 +60,12 @@ SAMPLE = (
     "smash_forward",
     "smash_forward~mirrored",
     "block",
+    "item_swing_up",
+    "item_swing_up~mirrored",
+    "item_swing_down",
+    "item_swing_down~mirrored",
+    "item_swing_back",
+    "item_swing_back~mirrored",
 )
 
 
@@ -88,6 +95,20 @@ def test_the_sample_is_drawn_from_parts_and_is_the_published_frame(sample):
             failures.append(f"{name}[{index}]: {wrong:.4f} of pixels, blob {blob}")
     assert len(references) == sum(n for name, n, _ms in robot.ROWS if name in SAMPLE) > 0
     assert not failures, "frames the flipbook does not reproduce:\n" + "\n".join(failures)
+
+
+def test_the_same_hand_points_the_item_through_each_directional_strike(sample):
+    flipbook, _ = sample
+    rest = math.radians(-24)
+    for mirrored, track, facing in ((False, "near_hand", 1), (True, "far_hand", -1)):
+        for direction, expected in (("up", (0, -1)), ("down", (0, 1)), ("back", (-facing, 0))):
+            row = f"item_swing_{direction}" + ("~mirrored" if mirrored else "")
+            for draws in flipbook.clips[row][1][2:4]:
+                hand = next(draw for draw in draws if draw.track == track)
+                x, y = math.cos(rest) * hand.scale[0], math.sin(rest) * hand.scale[1]
+                c, s = math.cos(hand.rotation), math.sin(hand.rotation)
+                assert (c * x - s * y) * expected[0] + (s * x + c * y) * expected[1] > 0.9, row
+                assert all(draw.track not in {"blade", "blade_far"} for draw in draws), row
 
 
 def test_dash_records_the_smear_and_the_body_parts():

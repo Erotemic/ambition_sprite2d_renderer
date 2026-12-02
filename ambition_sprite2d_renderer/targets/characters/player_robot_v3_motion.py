@@ -194,6 +194,9 @@ ROBOT_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
     ("throw", 7, 72),
     ("item_drop", 5, 56),
     ("item_swing", 7, 60),
+    ("item_swing_up", 7, 60),
+    ("item_swing_down", 7, 60),
+    ("item_swing_back", 7, 60),
     # Scout's combat stances (`player_robot_v3_strikes`): the Lunge's thrust and
     # pogo, drawn smeared, and the Crescent's wide arcs.
     ("lunge_thrust", 7, 63),
@@ -471,6 +474,9 @@ POSE_ALIASES: Final[dict[str, str]] = {
     "item_heavy_carry": "walk",
     "item_drop": "pickup",
     "item_swing": "slash",
+    "item_swing_up": "slash",
+    "item_swing_down": "slash",
+    "item_swing_back": "slash",
     "taunt": "celebrate",
     "entrance": "blink_in",
     "victory_hold": "celebrate",

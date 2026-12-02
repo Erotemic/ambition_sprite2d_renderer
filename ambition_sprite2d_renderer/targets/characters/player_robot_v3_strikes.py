@@ -1265,7 +1265,9 @@ def zap_crouch(body: RigBody) -> List[Key]:
 # far blade (`_pose`).
 ITEM_REST_DEG = 24.0
 #: The strikes whose weapon is a held item the game draws.
-ITEM_STRIKES = frozenset({"item_swing"})
+ITEM_STRIKES = frozenset({"item_swing", "item_swing_up", "item_swing_down", "item_swing_back"})
+# The batter is active from 0.08 to 0.20 seconds in a 0.36-second move.
+ITEM_ACTIVE_START, ITEM_ACTIVE_END = 0.08 / 0.36, 0.20 / 0.36
 
 
 def _item(points: float) -> float:
@@ -1282,7 +1284,7 @@ def item_swing(body: RigBody) -> List[Key]:
     so these keys put the hand, and turn it, where a swing has the item. The
     arm is the jab's: it reads in this drawing.
     """
-    a0, a1 = 0.08 / 0.36, 0.20 / 0.36
+    a0, a1 = ITEM_ACTIVE_START, ITEM_ACTIVE_END
     still = _item(-ITEM_REST_DEG)
     near, far = body.arm_rest["near"], body.arm_rest["far"]
     return [
@@ -1307,6 +1309,30 @@ def item_swing(body: RigBody) -> List[Key]:
         Key(at=a1 + 0.2, near=(74.0, 64.0, _item(30.0)), far=(115.0, 110.0), torso=8.0, head=3.0,
             lunge=3.5, drop=3.0, shoulder=3.0, feet={"far": (3.0, 0.0, 0.0)}, blade=0.0),
         Key(at=1.0, near=(near.upper, near.lower, still), far=(far.upper, far.lower), blade=0.0, ease="in"),
+    ]
+
+
+def directional_item_swing(body: RigBody, direction: str) -> List[Key]:
+    """Turn the held item through the active window of a directional swing."""
+    a0, a1 = ITEM_ACTIVE_START, ITEM_ACTIVE_END
+    air = direction == "back"
+    ready = rest(body, 0.0, air=air)
+    wind, hit, through = {
+        "up": ((76.0, 55.0, 43.0), (-70.0, -92.0, -82.0), (-103.0, -114.0, -112.0)),
+        "down": ((-35.0, -83.0, -94.0), (49.0, 72.0, 82.0), (70.0, 83.0, 101.0)),
+        "back": ((28.0, -4.0, -30.0), (-154.0, -166.0, -163.0), (-179.0, -188.0, -195.0)),
+    }[direction]
+
+    def arm(angles: Tuple[float, float, float]) -> Tuple[float, float, float]:
+        upper, lower, item = angles
+        return upper, lower, _item(item)
+
+    return [
+        ready,
+        replace(ready, at=a0 * 0.66, near=arm(wind)),
+        replace(ready, at=a0 + 0.03, near=arm(hit), ease="out", arm_in_front=True, look_back=air),
+        replace(ready, at=a1, near=arm(through), arm_in_front=True, look_back=air),
+        replace(ready, at=1.0),
     ]
 
 
@@ -1352,6 +1378,9 @@ STRIKES: Dict[str, Callable[[RigBody], List[Key]]] = {
     "taunt": taunt,
     "pet": pet,
     "item_swing": item_swing,
+    "item_swing_up": lambda body: directional_item_swing(body, "up"),
+    "item_swing_down": lambda body: directional_item_swing(body, "down"),
+    "item_swing_back": lambda body: directional_item_swing(body, "back"),
     "lunge_thrust": lunge_thrust,
     "lunge_plunge": lunge_plunge,
     "crescent_arc": crescent_arc,
