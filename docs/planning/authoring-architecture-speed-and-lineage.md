@@ -155,9 +155,7 @@ in the sprite submodule with
    (2026-12-01) wants a prop that draws several objects split into its
    objects, and an object painted into a room's backdrop made a prop of its
    own, so that it can be reused and given interactions. Do this beside other
-   work, not as a campaign. Example: the Wet Whistle's upright piano is
-   painted into `frontier_props.saloon_room` (the stage block); there is a
-   grand piano prop (`art_grand_piano`) but no upright.
+   work.
 
 ### Lineage and shipping
 
