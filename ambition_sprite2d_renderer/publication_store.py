@@ -180,12 +180,18 @@ class Store:
                 target = staging / destinations[logical]
                 target.parent.mkdir(parents=True, exist_ok=True)
                 sha256, size = copy_digest(source, target)
+                if role == "runtime" and logical.endswith(".png"):
+                    self._link_png(target, sha256, target)
                 rows[logical] = {"path": destinations[logical], "sha256": sha256, "bytes": size, "role": role, "tier": tier}
             manifest = {"schema": BUNDLE_SCHEMA, "unit": unit, "recipe": recipe, "parents": parents or {}, "files": rows}
             if roots is not None:
                 manifest["roots"] = sorted({relative(root) for root in roots})
             key = identity(manifest)
             destination = bundles / key
+            if destination.is_symlink():
+                if self.integrity(key):
+                    raise ValueError(f"Incomplete linked bundle: {unit}")
+                return key
             write_json(staging / "manifest.json", manifest)
             try:
                 staging.rename(destination)
@@ -194,12 +200,56 @@ class Store:
                     raise
                 # The staged bytes match this bundle's recorded digests.
                 # Replace each damaged member atomically at its existing path.
-                for defect in self.integrity(key):
-                    member = rows[defect["path"]]["path"]
+                defects = {defect["path"] for defect in self.integrity(key)}
+                for logical, row in rows.items():
+                    member = row["path"]
                     target = destination / member
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    (staging / member).replace(target)
+                    staged = staging / member
+                    if logical in defects or (staged.is_symlink() and not target.is_symlink()):
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        staged.replace(target)
         return key
+
+    def _png_payload(self, sha256: str) -> Path:
+        if len(sha256) != 64 or any(char not in "0123456789abcdef" for char in sha256):
+            raise ValueError(f"Invalid PNG digest: {sha256!r}")
+        return self.root / "objects" / f"{sha256}.png"
+
+    def _link_png(self, staged: Path, sha256: str, member: Path) -> None:
+        payload = self._png_payload(sha256)
+        payload.parent.mkdir(exist_ok=True)
+        # The new file has the specified digest. One replacement also repairs
+        # all existing links to that digest.
+        staged.replace(payload)
+        staged.symlink_to(os.path.relpath(payload, member.parent))
+
+    def share_selected_pngs(self) -> dict[str, int]:
+        """Move repeated PNGs to shared storage. Keep bundle and selection IDs."""
+        root = self.root.resolve()
+        groups: dict[str, set[Path]] = {}
+        for logical, row in self.selected()["files"].items():
+            if logical.endswith(".png"):
+                groups.setdefault(row["sha256"], set()).add(self.root / row["path"])
+        linked = 0
+        for sha256, members in groups.items():
+            if len(members) < 2:
+                continue
+            payload = self._png_payload(sha256)
+            for member in sorted(members):
+                if not member.parent.resolve().is_relative_to(root):
+                    continue
+                link = Path(os.path.relpath(payload, member.parent))
+                if member.is_symlink() and member.readlink() == link and payload.is_file():
+                    continue
+                with tempfile.TemporaryDirectory(dir=member.parent, prefix=".share-png-") as temporary:
+                    staged = Path(temporary) / "member"
+                    actual, _ = copy_digest(member, staged)
+                    if actual != sha256:
+                        raise ValueError(f"Selected PNG differs from its published digest: {member}")
+                    self._link_png(staged, sha256, member)
+                    staged.replace(member)
+                    linked += 1
+        return {"linked": linked}
 
     def integrity(self, key: str, *, deep: bool = True, hashes=None) -> list[dict]:
         return self._integrity(key, self.bundle(key), deep=deep, hashes=hashes)

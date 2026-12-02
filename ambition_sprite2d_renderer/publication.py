@@ -899,6 +899,8 @@ def main(argv=None):
     parser.add_argument("--list-outputs", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--audit", action="store_true")
+    parser.add_argument("--share-selected-pngs", action="store_true",
+                        help="share repeated PNG bytes in the selected bundles")
     parser.add_argument("--deep", action="store_true")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--force", action="store_true")
@@ -930,7 +932,10 @@ def main(argv=None):
     if args.reference:
         return reference(args.target)
     try:
-        if args.audit:
+        if args.share_selected_pngs:
+            print(json.dumps(Store(store_root()).share_selected_pngs(), sort_keys=True))
+            return 0
+        elif args.audit:
             result = audit()
         elif args.adopt_existing:
             result = adopt_existing(args.adopt_existing, scope=args.scope)

@@ -108,6 +108,65 @@ def test_accept_records_the_digest_of_the_bytes_it_copied(tmp_path):
     assert bundle(store, tmp_path, "one", b"exact bytes") == key, "the same bytes are the same bundle"
 
 
+def test_two_bundles_share_an_image_and_accept_restores_both_links(tmp_path):
+    store = Store(tmp_path / "store")
+    first = bundle(store, tmp_path, "one")
+    second = bundle(store, tmp_path, "two")
+    selected = store.publish({"one": first, "two": second}, None)
+    one, two = store.paths().values()
+    assert one != two and first != second
+    assert one.is_symlink() and two.is_symlink()
+    assert one.resolve() == two.resolve()
+    one.write_bytes(b"damage")
+    assert bundle(store, tmp_path, "one") == first
+    assert two.read_bytes() == b"pixels"
+    assert store.selected() == selected
+    assert store.audit() == {}
+
+
+def test_existing_selected_images_share_bytes_without_changing_the_lineage(tmp_path):
+    store = Store(tmp_path / "store")
+    first = bundle(store, tmp_path, "one")
+    second = bundle(store, tmp_path, "two", parents={"one": first})
+    store.publish({"one": first, "two": second}, None)
+    selection = (store.root / "published.json").read_bytes()
+    old_paths = store.paths()
+    payload = next(iter(old_paths.values())).resolve()
+    for path in old_paths.values():
+        path.unlink()
+        path.write_bytes(b"pixels")
+    payload.unlink()
+
+    assert store.share_selected_pngs() == {"linked": 2}
+    assert store.share_selected_pngs() == {"linked": 0}
+    assert (store.root / "published.json").read_bytes() == selection
+    assert store.bundle(second)["parents"] == {"one": first}
+    assert store.paths() == old_paths
+    assert all(path.resolve() == payload for path in old_paths.values())
+    assert store.audit() == {}
+
+
+def test_a_trial_does_not_replace_links_in_its_source_store(tmp_path):
+    original = Store(tmp_path / "original")
+    first = bundle(original, tmp_path, "one")
+    second = bundle(original, tmp_path, "two")
+    original.publish({"one": first, "two": second}, None)
+    trial = Store(tmp_path / "trial")
+    (trial.root / "bundles").mkdir(parents=True)
+    for key in (first, second):
+        (trial.root / "bundles" / key).symlink_to(original.root / "bundles" / key)
+    (trial.root / "published.json").write_bytes((original.root / "published.json").read_bytes())
+
+    for path in original.paths().values():
+        path.unlink()
+        path.write_bytes(b"pixels")
+
+    assert trial.share_selected_pngs() == {"linked": 0}
+    assert bundle(trial, tmp_path, "one") == first
+    assert all(not path.is_symlink() for path in original.paths().values())
+    assert trial.audit() == {}
+
+
 def test_a_changed_parent_leaves_its_derived_bundle_selected_and_stale(tmp_path):
     store = Store(tmp_path / "store")
     parent = bundle(store, tmp_path, "one")
