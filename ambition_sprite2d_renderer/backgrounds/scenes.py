@@ -52,6 +52,7 @@ from . import history_budj_bim
 from . import barrow_vault, elemental_mine, forest_grove, history_micronesia, mountain_pass, void_regions
 from . import fascist_cards
 from . import aquatic_cards
+from . import space_cards
 from . import cove_coast, water_reef
 from . import automaton_cards
 from . import botanical_cards
@@ -507,6 +508,21 @@ LAYER_SOURCES = {
     "aquatic_pondweed_beds": ("near_background", aquatic_cards.aquatic_pondweed_beds),
     "aquatic_tidepool_rocks": ("near_background", aquatic_cards.aquatic_tidepool_rocks),
     "aquatic_estuary_reeds": ("near_background", aquatic_cards.aquatic_estuary_reeds),
+    "space_starfield": ("sky", space_cards.space_starfield),
+    "space_nebula": ("sky", space_cards.space_nebula),
+    "space_ringed_giant_sky": ("sky", space_cards.space_ringed_giant_sky),
+    "space_planet_horizon": ("sky", space_cards.space_planet_horizon),
+    "space_ringed_giant": ("far_backplate", space_cards.space_ringed_giant),
+    "space_rocky_moon": ("far_backplate", space_cards.space_rocky_moon),
+    "space_airless_ridges": ("far_backplate", space_cards.space_airless_ridges),
+    "space_ice_ridges": ("far_backplate", space_cards.space_ice_ridges),
+    "space_distant_station": ("far_backplate", space_cards.space_distant_station),
+    "space_regolith_shelves": ("near_background", space_cards.space_regolith_shelves),
+    "space_ice_fractures": ("near_background", space_cards.space_ice_fractures),
+    "space_solar_trusses": ("near_background", space_cards.space_solar_trusses),
+    "space_pressure_modules": ("near_background", space_cards.space_pressure_modules),
+    "space_service_trusses": ("near_background", space_cards.space_service_trusses),
+    "space_observation_ports": ("near_background", space_cards.space_observation_ports),
     "water_sandy_bed": ("far_backplate", water_reef.sandy_bed),
     "water_coral_garden": ("near_background", water_reef.coral_garden),
     "art_wash_sky": ("sky", art_cards.art_wash_sky),
