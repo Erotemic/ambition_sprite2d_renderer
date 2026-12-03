@@ -47,14 +47,25 @@ class ImpScene(PartScene):
         return rigdoc.faded_canvas(frame, opacity) if opacity < 1. else frame
 
 
-def bone(c, name, a, b, ra, rb, color, light, edge, *, bulk=1.):
-    """Overlapping soft contours. A local-axis scale lands the distal joint."""
+def bone(c, name, a, b, ra, rb, color, light, edge, *, bulk=1.,
+         reference_length=None, detail=None, detail_key=None):
+    """Overlapping soft contours. A local-axis scale lands the distal joint.
+
+    A clothing/armor painter may decorate the same local raster via
+    ``detail(scene, reference_length)``. Give it a cache key containing its
+    material and shape parameters. The default anatomy and cache keys are
+    unchanged for callers without decoration.
+    """
     dx,dy=sub(b,a)
     length=max(.5,math.hypot(dx,dy))
     # A stable rest length per anatomical track avoids per-sample textures.
-    L=max(8., 3.2*(ra+rb))
+    L=max(8., 3.2*(ra+rb)) if reference_length is None else reference_length
     angle=math.degrees(math.atan2(-dx,dy))
-    with c.part(name,key=(ra,rb,color,light,bulk),at=a,degrees=angle,scale_y=length/L):
+    key=(ra,rb,color,light,bulk)
+    if detail is not None or reference_length is not None:
+        key=('decorated_bone',key,edge,L,detail_key)
+    with c.part(name,key=key,at=a,degrees=angle,scale_y=length/L):
+        if c.cached:return
         # Slight overlap hides the joint end cap beneath the proximal piece.
         top=-min(ra*.62,L*.19); bottom=L+min(rb*.66,L*.22)
         left=bezier((-ra*.68,top),(-ra*bulk,L*.23),(-rb*1.03,L*.73),(-rb*.83,bottom),n=14)
@@ -64,6 +75,8 @@ def bone(c, name, a, b, ra, rb, color, light, edge, *, bulk=1.):
         c.line(right[1:-1],edge,max(1.3,ra*.19))
         if light:
             c.line([mix(x,y,.26) for x,y in zip(left,right)][2:-3],light,max(.8,ra*.18))
+        if detail is not None:
+            detail(c,L)
 
 
 def chain(c, name, joints, widths, color, light, edge, bulk=1.):
