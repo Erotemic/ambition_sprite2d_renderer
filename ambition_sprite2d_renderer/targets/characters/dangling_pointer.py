@@ -19,11 +19,11 @@ import sys
 
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
-from ...authoring.skeleton import two_bone_ik_points
+from ._scorpion_parts import ArmorPalette, armored_segment, leg_joints, tail_chain
 from ...core.measure import body_metrics_for_box
 from ._appliance_art import projection
 from ...authoring.rig import (
-    add, sub, lerp_tuple as mix, rotate_point as rot, norm, smoothstep as smooth, smooth_track as track, frame_phase as phase,
+    add, sub, norm, smoothstep as smooth, smooth_track as track, frame_phase as phase,
 )
 from ...authoring.part_scene import PartScene
 from . import _art_cast_kit as K
@@ -47,6 +47,7 @@ LOOPS = {'idle','walk','run','death_idle'}
 
 INK = '#211d29'; DARK = '#332b38'; SHELL = '#534659'; MID = '#79677c'; RIDGE = '#b2a0b2'
 MAGENTA = '#a65391'; PINK = '#db91c8'; WHITE = '#f8e5ef'; FAR = '#453947'
+ARMOR = ArmorPalette(INK, DARK, SHELL, MID, RIDGE, FAR, MAGENTA, PINK, WHITE)
 TAIL_LENGTHS = (16.,18.,19.,19.,18.,17.)
 IDLE_ANGLES = (-145.,-104.,-58.,-9.,38.,85.)
 COCKED_ANGLES = (-155.,-135.,-100.,-54.,-2.,50.)
@@ -113,7 +114,7 @@ def transform(p,yaw):
 def tail_geometry(p,yaw):
     """Constant-length object-space FK; projection changes only screen length."""
     P=projection(yaw); root=(-25.,0.,-4.)
-    points=[root]; angles=[]
+    angles=[]
     for k,(length,rest,cock,hit,dead) in enumerate(zip(TAIL_LENGTHS,IDLE_ANGLES,COCKED_ANGLES,STRIKE_ANGLES,DEAD_ANGLES)):
         a=rest+(cock-rest)*p.load
         a+=(hit-a)*p.strike
@@ -122,9 +123,8 @@ def tail_geometry(p,yaw):
         # Collapse towards the body, then dissolve before the extended tail
         # could intersect the edge of the canvas.
         a+=(dead-a)*smooth(p.dead/.44)
-        x,z,y=points[-1]; th=math.radians(a)
-        points.append((x+length*math.cos(th),z,y+length*math.sin(th)))
         angles.append(a)
+    points=tail_chain(root,TAIL_LENGTHS,angles)
     f=transform(p,yaw); screen=[f(*q) for q in points]
     a=math.radians(angles[-1]+(12.*(1-p.strike)))
     axis=P(math.cos(a),0.,math.sin(a)); axis=tuple(v/max(.001,norm(axis)) for v in axis)
@@ -133,20 +133,7 @@ def tail_geometry(p,yaw):
 
 
 def segment(c,name,a,b,r0,r1,kind,hot=False,far=False):
-    v=sub(b,a); length=norm(v); angle=math.degrees(math.atan2(-v[0],v[1]))
-    # Same reusable 20-pixel local raster, scaled along its bone only.
-    with c.part(name,key=('segment',r0,r1,kind,hot,far),at=a,degrees=angle,scale_y=max(.001,length/20.)):
-        if not c.cached:
-            fill=FAR if far else SHELL; light=MID if far else RIDGE
-            c.disk((0,0),r0*.83,DARK,INK,.85)
-            c.poly([(-r0,1),(-r0*.95,5),(-r1,17),(0,21),(r1,17),(r0*.95,5),(r0,1),(0,-1)],fill,INK,1.05)
-            c.poly([(-r0*.72,3),(-r0*.62,6),(-r1*.64,16),(0,18),(r1*.26,15),(r0*.22,4)],MID if not far else SHELL,None)
-            c.line([(-r0*.66,4),(-r1*.62,15)],light,.8)
-            if kind=='tail':
-                c.poly([(-r0*.65,5),(0,4),(0,11),(-r1*.72,12)],PINK if hot else MAGENTA,None)
-                c.poly([(0,11),(r1*.73,10),(r1*.70,16),(0,17)],WHITE if hot else MAGENTA,None)
-                c.line([(-r1,17),(0,20),(r1,17)],DARK,.9)
-            c.disk((0,20),r1*.78,DARK,INK,.7)
+    armored_segment(c,name,a,b,r0,r1,kind,ARMOR,hot=hot,far=far)
 
 
 def shell(c,yaw,xradius,zradius,yradius,kind,hot):
@@ -188,24 +175,11 @@ def shell(c,yaw,xradius,zradius,yradius,kind,hot):
 
 
 def leg_geometry(i,side,p,yaw):
-    f=transform(p,yaw); P=projection(yaw); x=(-17.,-5.,7.,19.)[i]
-    hip=f(x,side*9,5)
-    u=(p.gait+(i%2)*.5+(0 if side>0 else .5))%1
-    step=(1-4*u if u<.5 else -1+4*(u-.5))*6*p.stride
-    lift=0 if u<.5 else 5*p.stride*math.sin(math.tau*(u-.5))
-    spread=(-12.,-5.,5.,13.)[i]
-    # Fixed depth offset from the stance footprint; moving along the ground
-    # must not change the contact height during a projected turn.
-    base=body_origin(Pose(),yaw)
-    rest=P(x+spread,side*23.,25.8-lift)
-    foot=add(base,(rest[0]+P(step,0.,0.)[0],rest[1]))
-    dead=add(hip,P(spread*.42,side*3.,3.))
-    foot=mix(foot,dead,smooth(p.dead/.34))
-    # Bend knees away from the center. At a head-on turn the side identity
-    # (not a screen mirror) determines the bend.
-    bend=1. if (foot[0]-hip[0])>=0 else -1.
-    knee,tip=two_bone_ik_points(hip,foot,18.,21.,bend=bend,fold_margin=.1,extension_margin=.1)
-    return hip,knee,tip
+    return leg_joints(i,side,p.gait,p.stride,p.dead,projection(yaw),
+        body_origin(p,yaw),body_origin(Pose(),yaw),
+        xs=(-17.,-5.,7.,19.),spreads=(-12.,-5.,5.,13.),
+        hip_depth=9.,foot_depth=23.,hip_y=5.,foot_y=25.8,
+        lengths=(18.,21.),step_size=6.,lift_size=5.)
 
 
 def draw_leg(c,i,side,p,yaw,far):
