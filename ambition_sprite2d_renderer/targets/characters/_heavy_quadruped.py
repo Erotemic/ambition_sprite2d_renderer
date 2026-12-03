@@ -135,6 +135,14 @@ class HeavyArt:
     FRAME_SIZE=FRAME_SIZE
     GROUND=GROUND
     ROWS=ROWS
+    BASE_ROWS=BASE_ROWS
+    MIRROR_OF=MIRROR_OF
+    TWEENS=TWEENS
+    TURN_YAWS=TURN_YAWS
+    CENTER=CENTER
+    # New anatomically authored animals can solve in the sagittal plane
+    # before projection, avoiding sideways knee bends in a frontal pose.
+    SAGITTAL_LEGS=False
 
     def __init__(self, name, anatomy, metadata):
         self.TARGET_NAME=name
@@ -158,7 +166,7 @@ class HeavyArt:
     def rest_origin(self,yaw):
         P=projection(yaw)
         depth=max(P(l.x,l.z,0)[1] for l in self.legs())
-        return (CENTER, GROUND-self.a.height-depth)
+        return (self.CENTER, self.GROUND-self.a.height-depth)
 
     def origin(self,p,yaw):
         return add(self.rest_origin(yaw),(p.dx,p.bob))
@@ -173,32 +181,51 @@ class HeavyArt:
         weight=max(0.,(math.sin(math.radians(yaw))-math.sin(math.radians(SIDE_YAW)))/
                    (1-math.sin(math.radians(SIDE_YAW))))
         total=sum(leg.lengths)
-        projected=self.a.height-17+1.6
+        projected=self.a.height-12-self.leg_root_height(leg)+1.6
         factor=1-weight*weight*(1-projected/total)
         return tuple(length*factor for length in leg.lengths)
+
+    def leg_root_height(self,leg):
+        return 5.
+
+    def gait_phase(self,p,leg):
+        return PHASES[leg.kind,leg.side]
+
+    def paw_offset(self,p,leg):
+        return 9*p.paw,11*abs(p.paw)
 
     def leg_pose(self,p,leg,yaw):
         a=self.a; P=projection(yaw)
         co=math.cos(math.radians(yaw))
         # Place the root slightly inside the shoulder or haunch. The foot
         # is evaluated in the ground frame, not in the bobbing torso frame.
-        root=self.body_point(p,yaw,(leg.x,leg.z,5.))
+        root=self.body_point(p,yaw,(leg.x,leg.z,self.leg_root_height(leg)))
         offset=3. if leg.kind=='fore' else -2.
         dx=lift=0.
         if p.phase is not None:
             gait=a.charge_gait if p.charge else a.gait
-            dx,lift=gait.foot_offset(p.phase,PHASES[leg.kind,leg.side])
+            dx,lift=gait.foot_offset(p.phase,self.gait_phase(p,leg))
         if p.paw and leg.kind=='fore' and leg.side==1:
-            dx+=9*p.paw
-            lift+=11*abs(p.paw)
+            paw_dx,paw_lift=self.paw_offset(p,leg)
+            dx+=paw_dx
+            lift+=paw_lift
         if p.fold:
             offset+=p.fold*(-15. if leg.kind=='fore' else 19.)
         x,_=P(leg.x+offset+dx,leg.z,0)
         _,y=P(leg.x,leg.z,0)
         # Keep depth rows separate. Turnaround does not change body scale.
         depth=max(P(l.x,l.z,0)[1] for l in self.legs())
-        target=(CENTER+x,GROUND-6+y-depth-lift)
+        target=(self.CENTER+x,self.GROUND-6+y-depth-lift)
         angle=-lift*.8*co + p.fold*(18 if leg.kind=='hind' else -20)*co
+        if self.SAGITTAL_LEGS:
+            # Solve in anatomical coordinates, then project the entire chain.
+            # The foot stays in the rest ground plane, independent of bob.
+            r=add((p.dx,p.bob),rotate_point((leg.x,self.leg_root_height(leg)),p.tilt))
+            goal=(leg.x+offset+dx,self.a.height-6-lift)
+            pitch=-lift*.8 + p.fold*(18 if leg.kind=='hind' else -20)
+            knee,ankle,foot=articulated(r,goal,leg.lengths,(2.8,7.),1 if leg.kind=='hind' else -1,pitch)
+            Q=lambda q:add(self.rest_origin(yaw),P(q[0],leg.z,q[1]))
+            return LegPose(Q(r),Q(knee),Q(ankle),Q(foot),Q(goal),pitch*co)
         # The joint bend is fixed in the animal frame. In the front view
         # the bend lies mostly along the viewing axis.
         distal=(2.8*co,7.)
@@ -260,15 +287,15 @@ class HeavyArt:
         for leg in legs[2:]:self.draw_leg(c,p,leg,yaw)
         self.draw_head(c,p,yaw)
         if p.alarm:
-            with c.part('alarm',at=(CENTER+53,24),key='alarm'):
+            with c.part('alarm',at=(self.CENTER+53,24),key='alarm'):
                 c.poly([(-2.6,-8),(2.6,-8),(1.5,2),(-1.5,2)],'#b85138',self.a.coat.ink,.8)
                 c.disk((0,6),1.9,'#b85138',self.a.coat.ink,.65)
         return c
 
     def render_frame(self,row,i,n):
-        left=row in MIRROR_OF
-        row=MIRROR_OF.get(row,row)
-        yaw=TURN_YAWS[i] if row=='turnaround' else SIDE_YAW
+        left=row in self.MIRROR_OF
+        row=self.MIRROR_OF.get(row,row)
+        yaw=self.TURN_YAWS[i] if row=='turnaround' else SIDE_YAW
         if left:yaw=180-yaw
         flip=yaw>90.
         c=self.scene(self.pose(row,i,n),180-yaw if flip else yaw)
@@ -280,12 +307,12 @@ class HeavyArt:
     def render(self,out_dir,**opts):
         out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True)
         transforms={}
-        out=build_sheet(target=self.TARGET_NAME,rows=ROWS,render_fn=self.render_frame,
-            out_dir=out_dir,frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=self.ACTOR_METADATA,
+        out=build_sheet(target=self.TARGET_NAME,rows=self.ROWS,render_fn=self.render_frame,
+            out_dir=out_dir,frame_size=self.FRAME_SIZE,auto_crop=False,actor_metadata=self.ACTOR_METADATA,
             body_metrics_fn=lambda w,h:body_metrics_for_box(self.BODY_BOX,w,h),pose_bodies='authored',
-            animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,parts=True,
-            frame_transform_out=transforms,track_parents=self.TRACK_PARENTS,tween_rows=TWEENS)
-        parts=publish_rig_flipbook(self.TARGET_NAME,ROWS,self.render_frame,out,transforms,out_dir,
-            tween_rows=TWEENS,track_parents=self.TRACK_PARENTS,require_parts=True)
+            animation_key_map={r:r for r,_,_ in self.BASE_ROWS},mirror_of=self.MIRROR_OF,parts=True,
+            frame_transform_out=transforms,track_parents=self.TRACK_PARENTS,tween_rows=self.TWEENS)
+        parts=publish_rig_flipbook(self.TARGET_NAME,self.ROWS,self.render_frame,out,transforms,out_dir,
+            tween_rows=self.TWEENS,track_parents=self.TRACK_PARENTS,require_parts=True)
         return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical',
                 'canonical_transparent') if out.get(k)]+list(parts.values())
