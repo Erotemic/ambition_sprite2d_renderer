@@ -3,7 +3,7 @@
 
 Sandbag now participates in the shared adapter/YAML pipeline while keeping the
 old sparse tack-on renderer for compatibility.  The sparse target still emits
-only idle/hit/death, but the adapter surface can render the standard character
+idle/hit/death and two alternate brutality deaths, but the adapter can render the standard character
 rows and a handful of extended review rows so new dummy/variant characters can
 share the same sheet generation code as robot, goblin, and boss.
 
@@ -20,10 +20,13 @@ from __future__ import annotations
 INSPECTION = {"concept": "training_dummy", "identity_kind": "unnamed_archetype", "visual_family": "training_equipment"}
 
 import math
+import random
 from dataclasses import asdict, dataclass
+from functools import lru_cache
 
 from ...profiling import profile
 from ...authoring import rigdoc, shape_rig
+from ...authoring.rig import smoothstep, lerp
 from ...authoring.actor_contract import write_actor_contract_for_tackon
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.animation_vocab import (
@@ -80,7 +83,7 @@ ACTOR_METADATA = {
 
 
 try:
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 except ImportError as ex:  # pragma: no cover
     raise SystemExit(
         "This generator needs Pillow. Install with: python -m pip install pillow"
@@ -92,6 +95,7 @@ FRAME_W = 128
 FRAME_H = 128
 LABEL_W = 100
 SCALE = 4
+SHRED_FRAMES, SHRED_FRAME_MS = 30, 40
 
 
 @dataclass(frozen=True)
@@ -115,6 +119,8 @@ ADAPTER_ANIMATIONS: Dict[str, Dict[str, int]] = {
     "slash": {"frames": 6, "duration_ms": 82},
     "hit": {"frames": 4, "duration_ms": 75},
     "death": {"frames": 7, "duration_ms": 112},
+    "death_brutality": {"frames": 14, "duration_ms": 56},
+    "death_brutality_shred": {"frames": SHRED_FRAMES, "duration_ms": SHRED_FRAME_MS},
     "blink_out": {"frames": 6, "duration_ms": 62},
     "blink_in": {"frames": 6, "duration_ms": 62},
     "dash": {"frames": 6, "duration_ms": 70},
@@ -136,6 +142,8 @@ SANDBAG_ROWS: List[Tuple[str, int, int]] = [
     ("idle", 6, 120),
     ("hit", 4, 75),
     ("death", 7, 112),
+    ("death_brutality", 14, 56),
+    ("death_brutality_shred", SHRED_FRAMES, SHRED_FRAME_MS),
 ]
 
 
@@ -335,6 +343,424 @@ def _place_sandbag_body(canvas: Image.Image, cx: float, cy: float, sx: float, sy
     rig.put(eye, (_s(cx + 9.0 * sx), _s(eye_y - 0.4 * sy)), 3.0, "eye_front")
 
 
+
+# One authored tear through the canvas. The same two cloth rasters are reused
+# from the initial rupture to the empty, flattened sack. Sand is deliberately
+# absent: the engine emits particles at the kill, not on each sprite frame.
+_RIP_EDGE = ((-2, -43), (0, -34), (-1, -31), (4, -23), (1, -21),
+             (2, -13), (-3, -7), (1, -5), (0, 2), (-3, 7),
+             (3, 12), (0, 17), (2, 19), (-1, 27), (2, 32), (2, 43))
+
+
+def _ruptured_panel(side: int):
+    """Cut the existing artwork along one complementary, ragged seam.
+
+    Eyes, patch, strap, crown and boot remain on their original cloth.
+    Only the lining and exposed cut edge are new artwork.
+    """
+    half = _PIECE_HALF
+    size = (_s(2 * half), _s(2 * half))
+    pivot = (_s(half + 2), _s(half + 35))
+
+    def paint(draw):
+        source = Image.new('RGBA', size)
+        d = blending_draw(source)
+        _paint_sack(d, half, half, .96, 1., 1.)
+        for sign in (-1, 1):
+            _draw_eye(d, half + sign * 9 * .96, half - 8 - sign * .4,
+                      expression='x')
+        if side > 0:
+            _paint_strap(d, half + 14 * .96, half - 32, 1.)
+        edge = [(_s(half + x), _s(half + y)) for x, y in _RIP_EDGE]
+        outer = 0 if side < 0 else size[0] - 1
+        mask = Image.new('L', size)
+        ImageDraw.Draw(mask).polygon(edge + [(outer, edge[-1][1]),
+                                              (outer, edge[0][1])], fill=255)
+        alpha = ImageChops.multiply(source.getchannel('A'), mask)
+        # A narrow turned-back lining, clipped to the original fabric. No
+        # stroke extends into the surrounding air or pretends to be sand.
+        dd = blending_draw(source)
+        inner = [(x + side * _s(2.8), y) for x, y in edge]
+        dd.polygon(edge + inner[::-1], fill=hex_rgba('938069'))
+        dd.line(edge, fill=hex_rgba('4b4036'), width=_s(1.5), joint='curve')
+        dd.line(inner, fill=hex_rgba('d8c6a4'), width=_s(.65), joint='curve')
+        source.putalpha(alpha)
+        draw._img.alpha_composite(source)
+
+    return shape_rig.piece(('sandbag_ruptured_panel', side, SCALE), size, pivot, paint)
+
+
+def _ruptured_lining():
+    """The uncut rear of the bag remains connected to the reinforced base."""
+    half = _PIECE_HALF
+    size = (_s(2 * half), _s(2 * half))
+    pivot = (_s(half), _s(half + 39))
+
+    def paint(draw):
+        source = Image.new('RGBA', size)
+        _paint_sack(blending_draw(source), half, half, .96, 1., .82)
+        alpha = source.getchannel('A')
+        liner = Image.new('RGBA', size, hex_rgba('705f4c'))
+        d = blending_draw(liner)
+        # The inner fabric turns into the same stitched teal bottom. Retain
+        # the original painted bottom on the rear panel.
+        d.polygon([(_s(half - 17), _s(half - 28)),
+                   (_s(half - 7), _s(half - 32)),
+                   (_s(half - 5), _s(half + 28)),
+                   (_s(half - 12), _s(half + 30))],
+                  fill=hex_rgba('99866b'))
+        cut = _s(half + 26)
+        liner.alpha_composite(source.crop((0, cut, size[0], size[1])), (0, cut))
+        liner.putalpha(alpha)
+        draw._img.alpha_composite(liner)
+
+    return shape_rig.piece(('sandbag_ruptured_lining', SCALE), size, pivot, paint)
+
+
+# All times are sampled at 56 ms. The first frame is already ripped; the
+# strong impulse and sand burst belong to the engine's kill presentation.
+# Each row: (opening angle, length, thickness, asymmetry, rear height).
+# As the sand leaves, the fabric loses its thickness and falls flat; it does
+# not shrink into two separate rigid objects.
+_RUPTURE_POSES = (
+    (8., .98, .99, 4., .93),
+    (25., .88, .89, 5., .69),
+    (41., .76, .70, 7., .43),
+    (57., .68, .50, 9., .25),
+    (70., .63, .34, 9., .16),
+    (81., .59, .23, 6., .11),
+    (88., .58, .19, 3., .085),
+    (92., .58, .18, 1., .075),
+    (88., .58, .21, 2., .09),
+    (90., .58, .19, 2., .08),
+    (90., .58, .18, 2., .075),
+    (90., .58, .18, 2., .075),
+    (90., .58, .18, 2., .075),
+    (90., .58, .18, 2., .075),
+)
+
+
+def _place_ruptured_sack(canvas: Image.Image, frame_index: int) -> None:
+    opening, length, thickness, lean, rear_height = _RUPTURE_POSES[
+        min(frame_index, len(_RUPTURE_POSES) - 1)]
+    # The rear canvas remains under the two front flaps, so the tear opens
+    # a dark cavity instead of dividing the dummy into two free fragments.
+    shape_rig.place(canvas, _ruptured_lining(), (_s(65.), _s(111.)), 0.,
+                    'ruptured_lining', scale_x=.93 + (1.-rear_height)*.53,
+                    scale_y=rear_height, resample_local=True)
+    for side in (-1, 1):
+        part = _ruptured_panel(side)
+        image, pivot = part
+        angle = side * opening + lean
+        theta = math.radians(angle)
+        # The corners of the local alpha extent give a conservative floor
+        # bound after rotation. The rear panel supplies the connected base.
+        x0, y0, x1, y1 = image.getchannel('A').getbbox()
+        coords = [(x - pivot[0], y - pivot[1]) for x in (x0, x1)
+                  for y in (y0, y1)]
+        max_y = max(x * thickness * math.sin(theta) + y * length * math.cos(theta)
+                    for x, y in coords) / SCALE
+        shape_rig.place(canvas, part, (_s(65. + side * 1.5), _s(111.5-max_y)), angle,
+                        'ruptured_left' if side < 0 else 'ruptured_right',
+                        scale_x=thickness, scale_y=length, resample_local=True)
+
+
+# Shared tear junctions in the original cloth's coordinates. Each boundary
+# is authored once, then walked in opposite directions by its neighbors.
+# Five bands of three irregular strips cover the actual painted sack, not
+# an unrelated collection of generic debris polygons.
+_SHRED_JUNCTIONS = (
+    ((-28, -44), (-12, -44), (7, -44), (28, -44)),
+    ((-28, -25), (-7, -28), (12, -22), (28, -27)),
+    ((-28, -9), (-12, -13), (5, -6), (28, -11)),
+    ((-28, 9), (-4, 5), (11, 13), (28, 7)),
+    ((-28, 26), (-10, 30), (6, 22), (28, 27)),
+    ((-28, 44), (-5, 44), (10, 44), (28, 44)),
+)
+
+
+def _ragged_edge(a, b, seed):
+    """A narrow, irregular zigzag between two shared tear junctions."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = math.hypot(dx, dy)
+    normal = (-dy / length, dx / length)
+    points = [a]
+    # Mix broad ripped corners with shorter frayed notches. In particular,
+    # avoid making every piece look like it was cut with pinking shears.
+    times = ((.23, .52, .81), (.18, .41, .57, .83), (.30, .72),
+             (.16, .32, .67, .88))[seed % 4]
+    for j, t in enumerate(times):
+        offset = (-1 if (seed + j) % 2 else 1) * (.65 + .67 * ((seed + j*3) % 5))
+        points.append((lerp(a[0], b[0], t) + offset * normal[0],
+                       lerp(a[1], b[1], t) + offset * normal[1]))
+    return points + [b]
+
+
+def _shred_polygons():
+    nodes = _SHRED_JUNCTIONS
+    horizontal = {(r, c): _ragged_edge(nodes[r][c], nodes[r][c+1], r*7+c)
+                  for r in range(6) for c in range(3)}
+    vertical = {(r, c): _ragged_edge(nodes[r][c], nodes[r+1][c], r*11+c*3)
+                for r in range(5) for c in range(4)}
+    return tuple(horizontal[r, c] + vertical[r, c+1][1:]
+                 + horizontal[r+1, c][-2::-1] + vertical[r, c][-2:0:-1]
+                 for r in range(5) for c in range(3))
+
+
+@dataclass(frozen=True)
+class _ClothShred:
+    name: str
+    part: tuple
+    origin: Tuple[float, float]
+    # Unit-space half extents about the cropped raster's pivot.
+    half_width: float
+    half_height: float
+
+
+@lru_cache(maxsize=1)
+def _shredded_sack_parts():
+    """Partition the original canvas and preserve its actual painted details.
+
+    A single label mask assigns each source texel to exactly one fragment.
+    Interior tear edges acquire a thin exposed lining, not a new silhouette.
+    Each resulting raster is cached and only its placement changes in flight.
+    """
+    half = _PIECE_HALF
+    size = (_s(2*half), _s(2*half))
+    source = Image.new('RGBA', size)
+    d = blending_draw(source)
+    _paint_sack(d, half, half, .96, 1., 1.)
+    for sign in (-1, 1):
+        _draw_eye(d, half + sign * 9 * .96, half - 8 - sign * .4,
+                  expression='x')
+    labels = Image.new('L', size)
+    ld = ImageDraw.Draw(labels)
+    polygons = _shred_polygons()
+    for i, polygon in enumerate(polygons, 1):
+        ld.polygon([(_s(half+x), _s(half+y)) for x, y in polygon], fill=i)
+    alpha = source.getchannel('A')
+    pieces = []
+    for i in range(1, len(polygons)+1):
+        mask = labels.point(lambda v: 255 if v == i else 0)
+        coverage = ImageChops.multiply(mask, alpha)
+        box = coverage.getbbox()
+        if box is None:
+            raise ValueError(f'empty sandbag cloth fragment {i}')
+        # Leave a narrow, irregular interior edge with a visible fabric
+        # backing. This is clipped to the original fragment, never a stroke
+        # into the surrounding air. The outer bag contour retains its ink.
+        inner = mask.filter(ImageFilter.MinFilter(2*_s(.55)+1))
+        fold = mask.filter(ImageFilter.MinFilter(2*_s(1.15)+1))
+        edge = ImageChops.multiply(ImageChops.subtract(mask, inner), alpha)
+        hem = ImageChops.multiply(ImageChops.subtract(inner, fold), alpha)
+        image = source.copy()
+        image.paste(hex_rgba('bba98a'), mask=hem)
+        image.paste(hex_rgba('584b3b'), mask=edge)
+        image.putalpha(coverage)
+        image = image.crop(box)
+        pivot = (image.width/2, image.height/2)
+        # shape_rig owns the raster/pivot contract, including part recording.
+        part = shape_rig.piece(('sandbag_shred', i, SCALE), image.size, pivot,
+                               lambda draw, im=image: draw._img.alpha_composite(im))
+        x, y = (box[0]+pivot[0])/SCALE-half, (box[1]+pivot[1])/SCALE-half
+        pieces.append(_ClothShred(f'cloth_shred_{i:02d}', part, (65+x, 71+y),
+                                  pivot[0]/SCALE, pivot[1]/SCALE))
+    # The sewn carrying webbing is torn free as its own piece; reuse the
+    # normal strap raster instead of slicing it along the cloth's seams.
+    strap = shape_rig.piece(('sandbag_strap', 1., SCALE), (_s(24), _s(40)),
+                            (_s(8), _s(4)), lambda d: _paint_strap(d, 8., 4., 1.))
+    image, pivot = strap
+    box = image.getchannel('A').getbbox()
+    cropped = image.crop(box)
+    center = (cropped.width/2, cropped.height/2)
+    # Match the original sewn attachment, then move about the loose center.
+    origin = (65+14*.96+(box[0]+center[0]-pivot[0])/SCALE,
+              71-32+(box[1]+center[1]-pivot[1])/SCALE)
+    part = shape_rig.piece(('sandbag_shred_strap', SCALE), cropped.size, center,
+                           lambda draw: draw._img.alpha_composite(cropped))
+    pieces.append(_ClothShred('cloth_shred_strap', part, origin,
+                              center[0]/SCALE, center[1]/SCALE))
+    return tuple(pieces)
+
+
+# Fabric breakup is unchanged by the granular fill below. The engine may
+# add a larger airborne burst, impact flash, or sound independently.
+# The first frame is already fully torn; the 40 ms samples show separation
+# immediately, then each piece flutters, falls and crumples on the floor.
+_SHRED_GRAVITY = 390.
+_SHRED_FLOOR = 109.5
+
+
+def _shred_pose(shred, index, seconds):
+    x0, y0 = shred.origin
+    dx = x0-65.
+    dy = y0-71.
+    # The three columns separate with different directions and speeds. Center
+    # pieces scatter to alternating sides rather than forming a central pile.
+    side = (-1. if dx < 0 else 1.) if abs(dx) > 5 else (-1. if (index//3)%2 else 1.)
+    travel = side * (4. + (index*7 % 14) if abs(dx) <= 5
+                     else 14. + (index*13 % 23) + .18*abs(dx))
+    gap_x = side * (3.5 + .16*abs(dx))
+    gap_y = dy * .18
+    vx = 1.-math.exp(-seconds/.095)
+    x = x0 + gap_x + travel*vx
+    vy = -49. + 1.23*dy - (index*13 % 27)
+    start_y = y0 + gap_y
+    # Estimate the touchdown of the loose center and damp the tumbling
+    # towards an independently chosen crumpled orientation near contact.
+    h = min(shred.half_width, shred.half_height)*.38
+    touchdown = (-vy+math.sqrt(vy*vy+2*_SHRED_GRAVITY*max(0., _SHRED_FLOOR-h-start_y)))/_SHRED_GRAVITY
+    t = min(seconds, touchdown+.10)
+    settle = smoothstep((t-max(0., touchdown-.13))/.23)
+    spin = side * (240. + index*79 % 250)
+    flying_angle = side*(9. + index*3 % 12) + spin*t
+    # Cloth should lie along its long edge, not remain a rigid polygon.
+    # Choose the nearest equivalent resting turn to avoid a late full spin.
+    tall = shred.half_height > shred.half_width
+    rest = (90. if tall else 0.) + (index*7 % 19-9)
+    rest += 180.*round((side*(9.+index*3%12)+spin*touchdown-rest)/180.)
+    angle = lerp(flying_angle, rest, settle)
+    flutter = .60 + .40*abs(math.cos(t*(14.+index%4)+index*.19))
+    sx = lerp(flutter, .32 if tall else .9, settle)
+    sy = lerp(.92+.08*math.cos(t*18.+index*.47), .9 if tall else .34, settle)
+    theta = math.radians(angle)
+    # Rotated local extent, with a conservative raster/floor margin. Clamp
+    # horizontal scatter to the cell as well, without clipping any fragments.
+    ex = abs(math.cos(theta))*shred.half_width*sx + abs(math.sin(theta))*shred.half_height*sy
+    ey = abs(math.sin(theta))*shred.half_width*sx + abs(math.cos(theta))*shred.half_height*sy
+    x = max(ex+6., min(FRAME_W-ex-6., x))
+    air_y = start_y + vy*seconds + .5*_SHRED_GRAVITY*seconds**2
+    y = min(air_y, _SHRED_FLOOR-ey)
+    y = max(ey+6., y)
+    return x, y, angle, sx, sy
+
+
+# The fill is painted in two material layers around the existing cloth rig.
+# Do not publish one draw per grain: the existing _effect painter records a
+# single local raster per layer. This is sand belonging to the torn actor,
+# not the generic engine explosion. The simple rupture remains unchanged.
+_SAND_FILL_PALETTE = ('b78b4c', 'c89c59', 'd5ad68', 'e4bd7e', 'efd29a')
+
+
+@dataclass(frozen=True)
+class _SandParcel:
+    x: float
+    y: float
+    travel: float
+    velocity_y: float
+    radius: float
+    floor: float
+    shade: int
+    front: bool
+    phase: float
+
+
+@lru_cache(maxsize=1)
+def _sand_parcels():
+    """Seeded parcels distributed throughout the bag's original fill volume.
+
+    Large parcels represent clusters of grains, not individual stones. They
+    break down in flight; the smaller grains provide a readable spray.
+    """
+    rng = random.Random(72913)
+    parcels = []
+    for i in range(272):
+        y = rng.uniform(38., 104.)
+        x = 65. + rng.uniform(-1., 1.) * (15.5 + 2.0*math.sin((y-38.)/66.*math.pi))
+        side = -1. if (x < 63. or (x < 67. and i % 2)) else 1.
+        target = 65. + side*rng.uniform(max(8., abs(x-65.)+5.), 52.)
+        # Drag asymptotically limits lateral travel; no wrapping or reflection
+        # at the texture border. Variation makes the blast nonuniform.
+        travel = target-x
+        vy = rng.uniform(-130., -26.) + (y-70.)*.70
+        r = rng.uniform(1.6, 3.6) if i < 88 else rng.uniform(.46, 1.30)
+        # Rest in shallow overlapping mounds, rather than one straight line.
+        pile = 5.1*math.exp(-((target-65.)/29.)**2)
+        floor = max(y, 109.0 - rng.uniform(0., pile + 1.6))
+        parcels.append(_SandParcel(x, y, travel, vy, r, floor,
+                                  rng.randrange(len(_SAND_FILL_PALETTE)),
+                                  i % 5 == 0, rng.uniform(0., math.tau)))
+    return tuple(parcels)
+
+
+def _sand_pose(parcel, seconds):
+    """Drag-limited radial expansion, gravity and a stable settled position."""
+    # Impact frame already opens the cloth, so expose the sand immediately.
+    t = seconds + .019
+    gravity = 500.
+    touchdown = (-parcel.velocity_y + math.sqrt(parcel.velocity_y**2 +
+                  2.*gravity*max(0., parcel.floor-parcel.y)))/gravity
+    flight = min(t, touchdown)
+    rest = smoothstep((t-touchdown)/.10)
+    expand = 1.-math.exp(-flight/.115)
+    x = parcel.x + parcel.travel*expand
+    # A small amount of rolling after impact, consistent with the impulse.
+    x += parcel.travel*.055*rest
+    y = min(parcel.floor, parcel.y + parcel.velocity_y*flight + .5*gravity*flight**2)
+    # Coarse lumps crumble; neither the grain color nor trajectory flickers.
+    crumble = smoothstep((t-.045)/.32)
+    radius = parcel.radius*(1.-.36*crumble)
+    stretch = 1.+.52*math.exp(-t/.13)*(1.-rest)
+    angle = math.atan2(parcel.velocity_y+gravity*flight,
+                       parcel.travel/.115*math.exp(-flight/.115))
+    return x, y, radius, stretch, angle, rest
+
+
+def _paint_sand_fill(image, seconds, front):
+    draw = blending_draw(image)
+    # Paint coherent coarse clusters before the finer grains. Each parcel's
+    # little surface highlights are local to the parcel, not random per frame.
+    for parcel in _sand_parcels():
+        if parcel.front != front:
+            continue
+        x, y, r, stretch, angle, rest = _sand_pose(parcel, seconds)
+        # The final grains flatten into a shallow heap instead of disappearing.
+        ry = r*(1.-.49*rest)
+        rx = r*stretch
+        color = hex_rgba(_SAND_FILL_PALETTE[parcel.shade])
+        if parcel.radius >= 1.6:
+            points = []
+            for k in range(9):
+                a = k*math.tau/9
+                jag = 1.+.13*math.sin(parcel.phase+k*2.7)
+                u, v = rx*math.cos(a)*jag, ry*math.sin(a)*jag
+                # On the floor, flatten vertically in world space.
+                if rest > .99:
+                    px, py = x+u, y+v
+                else:
+                    theta = angle*(1.-rest)
+                    co, si = math.cos(theta), math.sin(theta)
+                    px, py = x+co*u-si*v, y+si*u+co*v
+                points.append((_s(px), _s(py)))
+            draw.polygon(points, fill=color)
+            for k in range(3):
+                a = parcel.phase+k*2.39
+                gx = x+.48*r*math.cos(a)
+                gy = y+.40*ry*math.sin(a)
+                rr = max(.25, .21*r)
+                col = hex_rgba(_SAND_FILL_PALETTE[min(4, parcel.shade+1)] if k != 2 else _SAND_FILL_PALETTE[max(0, parcel.shade-1)])
+                draw.ellipse(_box(gx-rr, gy-rr, gx+rr, gy+rr), fill=col)
+        else:
+            draw.ellipse(_box(x-rx, y-ry, x+rx, y+ry), fill=color)
+
+
+def _place_sand_fill(canvas, frame_index, front):
+    seconds = min(frame_index, SHRED_FRAMES-2)*SHRED_FRAME_MS/1000.
+    track = 'sand_fill_front' if front else 'sand_fill_back'
+    _effect(canvas, track, (seconds,),
+            lambda image: _paint_sand_fill(image, seconds, front), track=track)
+
+
+def _place_shredded_sack(canvas: Image.Image, frame_index: int) -> None:
+    seconds = min(frame_index, SHRED_FRAMES-2)*SHRED_FRAME_MS/1000.
+    _place_sand_fill(canvas, frame_index, False)
+    for i, shred in enumerate(_shredded_sack_parts()):
+        x, y, angle, sx, sy = _shred_pose(shred, i, seconds)
+        shape_rig.place(canvas, shred.part, (_s(x), _s(y)), angle, shred.name,
+                        scale_x=sx, scale_y=sy, resample_local=True)
+    _place_sand_fill(canvas, frame_index, True)
+
+
 def _effect(canvas: Image.Image, name: str, key: tuple, paint, track: str = "") -> None:
     """A frame's effect as one piece (painted once per ``key``) instead of
     one draw per stroke."""
@@ -387,7 +813,10 @@ class SandbagGenerator(CharacterGenerator):
     target = "sandbag"
 
     def animations(self) -> Dict[str, Dict[str, int]]:
-        return ordered_subset(ADAPTER_ANIMATIONS, FULL_PLAYER_ANIMATION_ORDER)
+        rows = ordered_subset(ADAPTER_ANIMATIONS, FULL_PLAYER_ANIMATION_ORDER)
+        for name in ("death_brutality", "death_brutality_shred"):
+            rows[name] = dict(ADAPTER_ANIMATIONS[name])
+        return rows
 
     def build_spec(self, job: CharacterJob) -> SandbagSpec:
         return SandbagSpec(
@@ -422,6 +851,12 @@ class SandbagGenerator(CharacterGenerator):
 
 def render_sandbag_frame(animation: str, frame_index: int, frame_count: int, size: Tuple[int, int] = (FRAME_W, FRAME_H)) -> Image.Image:
     canvas = Image.new("RGBA", (FRAME_W * SCALE, FRAME_H * SCALE), (0, 0, 0, 0))
+    if animation == "death_brutality":
+        _place_ruptured_sack(canvas, frame_index)
+        return rigdoc.downsampled_canvas(canvas, size, Image.Resampling.LANCZOS)
+    if animation == "death_brutality_shred":
+        _place_shredded_sack(canvas, frame_index)
+        return rigdoc.downsampled_canvas(canvas, size, Image.Resampling.LANCZOS)
     draw = blending_draw(canvas)
 
     phase = math.sin((frame_index / max(1, frame_count)) * math.tau)
@@ -1191,7 +1626,7 @@ def render_canonical(out_dir: Path) -> Path:
 
 
 def render(out_dir: Path) -> List[Path]:
-    """Render the sparse sandbag spritesheet (idle/hit/death) into ``out_dir``."""
+    """Publish ordinary and alternate death clips into ``out_dir``."""
     out_dir.mkdir(parents=True, exist_ok=True)
     return list(write_outputs(out_dir))
 
