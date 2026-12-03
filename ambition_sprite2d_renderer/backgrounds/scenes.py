@@ -54,6 +54,7 @@ from . import cove_coast, water_reef
 from . import automaton_cards
 from . import botanical_cards
 from . import business_cards
+from . import architecture_cards
 from .artkit import Art
 from . import western_cards
 from .parts import LAYER_BLUR, LAYER_SIZE
@@ -492,6 +493,18 @@ LAYER_SOURCES = {
     "art_inkstone_wall": ("sky", art_cards.art_inkstone_wall),
     "art_ink_channels": ("near_background", art_cards.art_ink_channels),
     "water_kelp_forest": ("near_background", water_reef.kelp_forest),
+    "architecture_terracotta_quarters": ("far_backplate", architecture_cards.architecture_terracotta_quarters),
+    "architecture_slate_quarters": ("far_backplate", architecture_cards.architecture_slate_quarters),
+    "architecture_ivory_quarters": ("far_backplate", architecture_cards.architecture_ivory_quarters),
+    "architecture_limestone_arcade": ("near_background", architecture_cards.architecture_limestone_arcade),
+    "architecture_ivory_colonnade": ("near_background", architecture_cards.architecture_ivory_colonnade),
+    "architecture_brick_aqueduct": ("near_background", architecture_cards.architecture_brick_aqueduct),
+    "architecture_stone_aqueduct": ("near_background", architecture_cards.architecture_stone_aqueduct),
+    "architecture_pointed_cloister": ("near_background", architecture_cards.architecture_pointed_cloister),
+    "architecture_rubble_fortifications": ("near_background", architecture_cards.architecture_rubble_fortifications),
+    "architecture_timber_palisade": ("near_background", architecture_cards.architecture_timber_palisade),
+    "architecture_timber_market": ("near_background", architecture_cards.architecture_timber_market),
+    "architecture_stucco_market": ("near_background", architecture_cards.architecture_stucco_market),
     "water_seagrass": (FOREGROUND, water_reef.foreground),
     "automaton_works_sky": ("sky", automaton_cards.automaton_works_sky),
     "automaton_clockwork_skyline": ("far_backplate", automaton_cards.automaton_clockwork_skyline),
