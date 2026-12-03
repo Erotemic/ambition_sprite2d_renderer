@@ -2,8 +2,8 @@
 
 Shared spatial IK, gait, muscle contours, yaw camera and part publication
 provide the mechanics. Only this creature's anatomy and pose profile are
-painted here. The short muzzle, red eyes, paired fangs and dorsal spines
-are its distinguishing features, rather than a hairless canine silhouette.
+painted here. The short muzzle, beady black eyes, paired fangs,
+crown-to-back spines and whip tail distinguish it from a hairless canine.
 """
 from __future__ import annotations
 
@@ -17,10 +17,11 @@ from ...authoring.facing_rows import FacingRows
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.part_scene import PartScene
 from ...authoring.rig import (frame_phase, lerp_tuple, smooth_track, smoothstep,
-                              yaw_camera, direction_degrees, rotate_point, add)
+                              yaw_camera, direction_degrees, rotate_point, add, sub, tube_outline)
 from ...authoring.skeleton import two_bone_ik_spatial
 from ...authoring.sheet_build import build_sheet
 from ...authoring.surface_gait import Gait
+from ...core.curves import catmull_rom_path
 from ...core.measure import body_metrics_for_box
 from ._primate_family import paint_primate_segment, curve, line
 from ._art_cast_kit import enemy_metadata
@@ -50,17 +51,19 @@ INK = '#292c2c'
 SKIN = '#64756a'; LIGHT = '#9daa83'; DARK = '#43554f'; FAR = '#485a53'
 BELLY = '#a1aa8c'; BELLY_DARK = '#778579'; SCALE = '#85947c'
 SPINE = '#864a42'; SPINE_LIGHT = '#cf8060'; SPINE_DARK = '#513b3b'
-EYE_SOCKET = '#302c31'; EYE = '#ed493f'; EYE_LIGHT = '#ffb092'
+EYE_SOCKET = '#35453e'; EYE = '#15181b'; EYE_REFLECT = '#394441'; EYE_LIGHT = '#fff5df'
 MOUTH = '#39282e'; GUM = '#925c60'; TOOTH = '#e1dfc8'; CLAW = '#d0cdb4'
 ARM_LENGTHS = (32., 34.)
 LEG_LENGTHS = (33., 37.)
 TARSUS_LENGTH = 20.
+TAIL_LENGTHS = (10.5,) * 10
+CROWN_SPINES = 4
 WALK = Gait(stride=32.,stance=.68,lift=11.,swing='cosine')
 RUN = Gait(stride=48.,stance=.55,lift=18.,swing='cosine')
 
 TRAITS = ['enemy','fantasy','monster','cryptid','reptilian','biped']
 ACTOR_METADATA = enemy_metadata(TARGET_NAME,'Chupacabra','Biped','Standard','Light','Walk',TRAITS,
-    'A lean, hunched, gray-green cryptid with conspicuous red eyes, two pale fangs, elongated clawed limbs and rust-colored spines along its back.')
+    'A lean, hunched, gray-green cryptid with small, glossy black eyes, two pale fangs, elongated clawed limbs, a whip tail and rust-colored spines from its crown down its back.')
 ACTOR_METADATA['tags'] = TRAITS
 ACTOR_METADATA['brain'] = {'default_preset':'melee_brute_striker'}
 ACTOR_METADATA['actions'] = {'default_preset':'chupacabra_bite'}
@@ -218,29 +221,92 @@ def draw_limb(c,p,side,fore,yaw,P,far):
         draw_digits(c,name+'_digits',E,yaw,side,False,0.,far,0.)
 
 
+def tail_geometry(p):
+    """A constant-length flexible axial chain in lateral/down/forward space.
+
+    The root follows the pelvis. A traveling bend with progressively larger
+    excursions toward the tip provides secondary motion without a new rig.
+    """
+    hip, _, _ = anchors(p)
+    points = [(hip[0], hip[1]+2., hip[2]-12.)]
+    rest = (25.,34.,28.,15.,1.,-12.,-25.,-37.,-44.,-36.)
+    for j, (length, base) in enumerate(zip(TAIL_LENGTHS, rest, strict=True)):
+        u = j/(len(TAIL_LENGTHS)-1)
+        wave = math.tau*p.cycle - 2.8*u
+        elev = base + (4.+14.*p.stride)*u*math.sin(wave)
+        elev += (18.*p.load-26.*p.strike+12.*p.hurt-12.*p.alert)*(.2+.8*u)
+        azimuth = (12.+68.*u**1.35) + (5.+20.*p.stride)*u*math.sin(wave+.9)
+        azimuth += (14.*p.load-18.*p.strike)*u
+        # A dying animal relaxes its tail along the floor, without shrinking.
+        elev = elev*(1-p.dead) + (-4.-9.*u)*p.dead
+        azimuth = azimuth*(1-p.dead) + (15.+15.*u)*p.dead
+        a, b = math.radians(elev), math.radians(azimuth)
+        x,y,z = points[-1]
+        horiz = length*math.cos(a)
+        points.append((x+horiz*math.sin(b), y+length*math.sin(a), z-horiz*math.cos(b)))
+    return points
+
+
+def draw_tail(c,p,yaw,P):
+    pts = [P(q) for q in tail_geometry(p)]
+    root = pts[0]
+    rel = [sub(q,root) for q in pts]
+    # A smooth continuous contour, reusing the renderer's tube geometry
+    # instead of a row of visible segment joints.
+    mid = catmull_rom_path(rel,closed=False,steps=5)
+    widths = [.24+4.6*(1-i/(len(mid)-1))**1.55 for i in range(len(mid))]
+    sign = 1 if yaw>=0 else -1
+    with c.part('tail',at=root,parent='torso',key=('tail',sign,tuple(rel))):
+        if not c.cached:
+            c.poly(tube_outline(mid,widths),SKIN,INK,.9)
+            c.poly(tube_outline(mid,widths,-sign,-sign*.27),LIGHT,None)
+            c.poly(tube_outline(mid,widths,sign*.32,sign),DARK,None)
+
+
+def draw_spine(c,name,A,V,width,parent):
+    """The same tapered, shaded thorn raster for the back and crown."""
+    length=math.dist(A,V)
+    L=max(4.,round(length/2)*2.)
+    angle=direction_degrees(A,V)-90.
+    w=round(width,3)
+    with c.part(name,at=A,degrees=angle,scale_y=max(.1,length/L),parent=parent,key=('spine',L,w)):
+        if not c.cached:
+            curve(c,[(-w,-3),(w,-3),(w*.72,L*.43),(0,L),(-w*.42,L*.59),(-w*.84,L*.16)],SPINE,INK,1.3)
+            curve(c,[(-w*.65,0),(0,L*.13),(0,L*.88),(-w*.35,L*.58)],SPINE_LIGHT,None)
+            line(c,[(w*.42,0),(w*.27,L*.46),(0,L*.86)],SPINE_DARK,.9)
+
+
 def draw_spines(c,p,yaw,P):
-    hip,sh,head=anchors(p)
-    # Erect spines follow the dorsal surface of the bent spine, not a
-    # separate rigid comb. Their local lengths vary from nape to sacrum.
+    hip,sh,_=anchors(p)
+    # Erect spines follow the dorsal surface of the bent spine.
     for j in reversed(range(7)):
         u=j/6
         x,y,z=lerp_tuple(sh,hip,u)
         base=(x,y-4,z-(17.-4*u))
         size=(23.,27.,25.,21.,17.,12.,8.)[j]
-        erect=.8+ .23*max(p.alert,p.load)+.13*p.strike
+        erect=.8+.23*max(p.alert,p.load)+.13*p.strike
         sweep=math.sin(math.tau*p.cycle-j*.55)*.6
         tip=(0.,base[1]-size*erect*(.67+.1*u),base[2]-size*(.74+.08*u)+sweep)
-        # The central ridge has thickness; fins narrow at the front view.
-        width=6.6-2.7*u
-        A=P(base); V=P(tip); angle=direction_degrees(A,V)-90.
-        length=math.dist(A,V)
-        L=max(4.,round(length/2)*2.)
-        w=width*(.38+.62*abs(math.sin(math.radians(yaw))))
-        with c.part(f'spine_{j}',at=A,degrees=angle,scale_y=max(.1,length/L),parent='torso',key=('spine',j,L,round(w,3))):
-            if not c.cached:
-                curve(c,[(-w,-3),(w,-3),(w*.72,L*.43),(0,L),( -w*.42,L*.59),(-w*.84,L*.16)],SPINE,INK,1.3)
-                curve(c,[(-w*.65,0),(0,L*.13),(0,L*.88),(-w*.35,L*.58)],SPINE_LIGHT,None)
-                line(c,[(w*.42,0),(w*.27,L*.46),(0,L*.86)],SPINE_DARK,.9)
+        width=(6.6-2.7*u)*(.38+.62*abs(math.sin(math.radians(yaw))))
+        draw_spine(c,f'spine_{j}',P(base),P(tip),width,'torso')
+
+
+def crown_geometry(p,yaw):
+    """Four spines on the sagittal crest, in the pitching skull's frame."""
+    at,pitch=head_landmarks(p,yaw)
+    sn=math.sin(math.radians(yaw))
+    erect=.87+.18*max(p.alert,p.load)+.10*p.strike
+    # From the nape up across the skull, with the longest spine on the crown.
+    specs=((-19.,-8.,-13.,-9.,4.4),(-16.,-19.,-15.,-14.,4.8),
+           (-8.,-25.,-10.,-20.,5.2),(4.,-25.,-5.,-17.,4.7))
+    def H(z,y):return add(at,rotate_point((z*sn,y),pitch))
+    return [(H(z,y),H(z+dz*erect,y+dy*erect),w*(.46+.54*abs(sn)))
+            for z,y,dz,dy,w in specs]
+
+
+def draw_crown(c,p,yaw):
+    for j,(a,b,w) in enumerate(crown_geometry(p,yaw)):
+        draw_spine(c,f'crown_spine_{j}',a,b,w,'head')
 
 
 def draw_torso(c,p,yaw,P):
@@ -321,25 +387,25 @@ def draw_head(c,p,yaw):
             shape([(-w*.8,-12),(-w*.45,-23),(w*.13,-23),(w*.65,-16),(w*.4,-13),(-w*.06,-13),(-w*.44,-7)],LIGHT,None)
             shape([(-w*.78,0),(-w*.55,6),(-w*.18,10),(w*.20,8),(w*.25,4),(-w*.1,1)],DARK,None)
             shape([(mx-11,2),(mx-6,-4),(mx+7,-4),(w*.68+muzzle,1),(w*.52+muzzle,6),(mx,6)],BELLY,None)
-            # Angular, sloped eyes, heavy brows, and vertical dark pupils.
-            # In profile the far eye naturally passes behind the snout.
-            eyes=[(-10+mx*.65,-8,8.4,5.6,-17 if q>.6 else 16)]
-            if q<.88:eyes.append((10+mx*.38,-8,8.4*(1-.78*q),5.6*(1-.22*q),-16))
-            for x,y,rx,ry,slant in eyes:
-                def ep(dx,dy):return (x+rotate_point((dx,dy),slant)[0],y+rotate_point((dx,dy),slant)[1])
-                outline=[(-rx-1.,-ry*.72),(rx*.12,-ry),(rx+1.,-ry*.55),(rx*.77,ry*.22),(rx*.15,ry),(-rx*.61,ry*.54)]
-                shape([ep(*v) for v in outline],EYE_SOCKET,INK,1.1)
-                if blink<1.:
-                    h=1-.92*blink
-                    iris=[(-rx*.84,-ry*.40*h),(rx*.14,-ry*.72*h),(rx*.86,-ry*.32*h),(rx*.59,ry*.20*h),(rx*.13,ry*.76*h),(-rx*.50,ry*.37*h)]
-                    shape([ep(*v) for v in iris],EYE,None)
-                    xx,yy=ep(rx*.16,0)
-                    oval(xx,yy,rx*.19,max(.45,ry*.78*(1-blink)),'#702c30',None,angle=slant)
-                    if blink<.6:
-                        xx,yy=ep(-rx*.31,-ry*.25)
-                        oval(xx,yy,rx*.19,1.05,EYE_LIGHT,None,angle=slant)
-                else:stroke([ep(-rx,0),ep(0,1),ep(rx,0)],DARK,1.2)
-                stroke([ep(-rx-1,-ry*.72),ep(rx*.1,-ry-1),ep(rx,-ry*.6)],LIGHT,1.3)
+            # Beady, slightly raised black eyes. Keep the highlights small
+            # and the socket rim narrow so the eyes do not dominate the skull.
+            front=abs(co)
+            near_x=9*q-11.5*front
+            far_x=9*q+11.5*front
+            eyes=[(near_x,-10+1.5*q,5.1,5.5)]
+            visible=smoothstep(max(0.,min(1.,(front-.30)/.52)))
+            if visible>.06:
+                eyes.insert(0,(far_x,-10-1.5*q,5.0*visible,5.4*(.64+.36*visible)))
+            for x,y,rx,ry in eyes:
+                ratio=min(1.,rx/5.)
+                oval(x,y,rx+1.05*ratio,ry+1.15*ratio,EYE_SOCKET,INK,.65)
+                if blink>=.99:
+                    stroke([(x-rx,y),(x,y+.8*ratio),(x+rx,y-.25)],INK,1.0*ratio)
+                else:
+                    h=ry*(1-.88*blink)
+                    oval(x,y+.35*blink,rx,h,EYE,INK,.55)
+                    oval(x+rx*.22,y+h*.32,rx*.36,h*.30,EYE_REFLECT)
+                    oval(x-rx*.25,y-h*.29,rx*.23,h*.24,EYE_LIGHT)
             for x in ((mx-4,mx+3) if q<.67 else (w*.65+muzzle,)):
                 oval(x,2.,1.7,1.0,INK,None,angle=-17)
             # Mouth interior begins at the upper rim; two upper fangs are
@@ -359,6 +425,7 @@ def view_frame(p,yaw):
     hip,sh,_=anchors(p)
     far,near=sorted((-1,1),key=lambda s:depth((s*15.,sh[1],sh[2])))
     shaded=abs(yaw)>22.
+    draw_tail(c,p,yaw,P)
     draw_spines(c,p,yaw,P)
     draw_limb(c,p,far,False,yaw,P,shaded)
     if shaded:draw_limb(c,p,far,True,yaw,P,True)
@@ -366,6 +433,7 @@ def view_frame(p,yaw):
     draw_limb(c,p,near,False,yaw,P,False)
     if not shaded:draw_limb(c,p,far,True,yaw,P,False)
     draw_limb(c,p,near,True,yaw,P,False)
+    draw_crown(c,p,yaw)
     draw_head(c,p,yaw)
     if p.dead:c.align_ground(GROUND+1,weight=smoothstep(p.dead))
     im=c.finish()
@@ -378,7 +446,9 @@ def _render_frame(row,i,n):
     return view_frame(pose(row,i,n),yaw)
 
 
-TRACK_PARENTS={'head':'torso','jaw':'head','mouth':'head',**{f'spine_{i}':'torso' for i in range(7)}}
+TRACK_PARENTS={'head':'torso','jaw':'head','mouth':'head','tail':'torso',
+               **{f'spine_{i}':'torso' for i in range(7)},
+               **{f'crown_spine_{i}':'head' for i in range(CROWN_SPINES)}}
 for side in ('left','right'):
     for limb in ('arm','leg'):
         name=f'{side}_{limb}'
