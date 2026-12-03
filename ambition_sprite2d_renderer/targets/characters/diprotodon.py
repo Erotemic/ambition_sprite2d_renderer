@@ -1,193 +1,164 @@
-"""The Diprotodon: the giant wombat of Ice Age Australia.
-
-The largest marsupial that ever lived, as big as a hippo: a huge barrel of
-a body in coarse brown fur, short thick legs with turned-in feet, a big
-blunt head with a broad pale nose pad, small round ears and small kind
-eyes. It looks like a wombat that kept growing. A stub of a tail.
-
-It is heavy and slow. It grazes and snuffles. When it sees you it lifts its
-head and huffs. Its windup rocks it back on its haunches with its head low;
-its strike is a shove: it rushes forward and butts you with its great
-head. A hit makes it grunt and blink; at its death it sinks down onto its
-belly.
-"""
-
+"""Diprotodon: a high-shouldered, heavy-footed Sahul marsupial."""
 from __future__ import annotations
 
 import math
-from pathlib import Path
-from typing import List, Sequence, Tuple
 
-from . import _art_cast_kit as K
+from ...authoring.rig import add, rotate_point, frame_phase
 from . import _history_americas_kit as A
-from . import _stage_kit as S
+from . import _art_cast_kit as K
+from ._heavy_quadruped import (HeavyArt, Anatomy, Coat, Pose, Gait, shape, line,
+                               blend, projection, FRAME_SIZE, GROUND, ROWS)
 
-TARGET_NAME = "diprotodon"
-FRAME_SIZE = (224, 160)
-ROWS = K.ENEMY_ROWS
-GROUND = 155.0
-
-ACTOR_METADATA = A.enemy_metadata(
-    TARGET_NAME, "Diprotodon", "sahul", "Quadruped", "Large", "Heavy", "Walk", ["marsupial", "wombat", "shove"],
-    "The giant wombat of the History dimension's Sahul, as big as a hippo, in coarse brown fur. It rocks back with "
+TARGET_NAME = 'diprotodon'
+BASE_METADATA = A.enemy_metadata(
+    TARGET_NAME, 'Diprotodon', 'sahul', 'Quadruped', 'Large', 'Heavy', 'Walk', ['marsupial', 'wombat', 'shove'],
+    "The giant wombat relative of the History dimension's Sahul, as big as a hippo, in coarse brown fur. It rocks back with "
     "its head low, then rushes forward and butts you with its great head.",
 )
-
-FUR = (132, 100, 72, 255)
-FUR_LIGHT = (170, 134, 98, 255)
-FUR_SHADE = (96, 70, 50, 255)
-FUR_DARK = (72, 52, 38, 255)
-NOSE = (70, 56, 52, 255)
-NOSE_LIGHT = (110, 92, 86, 255)
-CLAW = (226, 214, 190, 255)
-EYE = (36, 24, 20, 255)
-STEAM = (240, 236, 230, 255)
-
-Point = Tuple[float, float]
+COAT=Coat('#987052','#b99770','#75543f','#70513e','#99775a','#49362d')
+ANATOMY=Anatomy(69.,-49.,31.,23.,(32.,27.),(31.,28.),(18.,12.,8.),(15.5,11.,8.5),11.8,
+                Gait(24,.76,8,swing='cosine'),Gait(34,.68,12,swing='cosine'),COAT,(48,55,208,177))
+MUZZLE='#d2b18b'
+MUZZLE_D='#a58161'
+NOSE='#5d4a43'
+NOSE_L='#8e7568'
+CLAW='#d9c8a8'
 
 
-def _render_frame(anim: str, i: int, n: int):
-    t = K.phase(i, n, anim in K.LOOPS)
-    cyc = math.tau * t
-    f = K.Frame(FRAME_SIZE)
+class DiprotodonArt(HeavyArt):
+    def pose(self,row,i,n):
+        t=frame_phase(i,n,row in K.LOOPS); a=math.tau*t
+        if row=='idle':
+            return Pose(bob=.7*math.sin(a),nod=7+4*math.sin(a),ear=5*math.sin(2*a),eye='shut' if i==4 else 'open')
+        if row=='walk':
+            return Pose(bob=-1.3+1.3*math.cos(2*a),tilt=1.5*math.sin(2*a),nod=7+3*math.sin(2*a-.5),phase=t)
+        if row=='notice':
+            k=math.sin(math.pi*min(1.,t*1.25))
+            return Pose(nod=7-19*k,tilt=-2*k,eye='wide',snort=k,alarm=i in (1,2))
+        if row=='windup':
+            return Pose(dx=-5,bob=3,tilt=-3+1.1*math.sin(a),nod=23+2*math.sin(a),eye='narrow',snort=.45+.25*math.sin(a))
+        if row=='attack_side':
+            return Pose(dx=(-5,-1,3,7,4,0)[i],bob=(3,-1,1,0,3,0)[i],tilt=(-3,3,4,-3,2,0)[i],
+                        nod=(25,24,19,-15,5,7)[i],phase=t*1.35,charge=True,eye='narrow',impact=i==3)
+        if row=='hit':
+            k=math.sin(math.pi*(i+1)/(n+1))
+            return Pose(dx=-5*k,bob=2*k,tilt=-3*k,nod=-16*k,eye='shut',snort=.7*k)
+        if row=='death':
+            f=min(1.,t/.72)
+            return Pose(dx=-3*f,bob=32*f,tilt=2*f,nod=13*f,eye='shut',fold=f,fade=1-max(0.,t-.75)/.25)
+        if row=='turnaround':return Pose(nod=5)
+        raise ValueError(row)
 
-    dx, dy, tilt, pitch, gait, gait_amp, eyes, huff, sink, fade, alarm, speed = 0.0, 0.0, 0.0, 8.0, 0.0, 0.0, "open", 0.0, 0.0, 1.0, False, 0.0
-    if anim == "idle":
-        pitch = 14.0 + 6.0 * math.sin(cyc)
-        dy = 0.8 * math.sin(cyc)
-        eyes = "shut" if i == 4 else "open"
-    elif anim == "walk":
-        gait, gait_amp = cyc, 1.0
-        dy = -1.4 * abs(math.sin(cyc * 2.0))
-        tilt = 1.2 * math.sin(cyc * 2.0)
-        pitch = 10.0 + 3.0 * math.sin(cyc * 2.0)
-    elif anim == "notice":
-        k = math.sin(math.pi * min(1.0, t * 1.3))
-        pitch, huff, eyes, alarm = 8.0 - 18.0 * k, k, "wide", True
-    elif anim == "windup":
-        # It rocks back on its haunches, head low.
-        dx, tilt, pitch = -8.0, -5.0 + 1.5 * math.sin(cyc * 2.0), 28.0
-        huff = 0.5 + 0.5 * math.sin(cyc * 2.0)
-        eyes = "narrow"
-    elif anim == "attack_side":
-        # The shove: a rush forward, the head down and then up into you.
-        u = t
-        dx = -8.0 + 20.0 * math.sin(math.pi * 0.5 * min(1.0, u * 1.5)) - 10.0 * max(0.0, u - 0.66) / 0.34
-        butt = math.sin(math.pi * max(0.0, min(1.0, (u - 0.2) / 0.6)))
-        pitch = 28.0 - 42.0 * butt
-        tilt = 4.0 - 6.0 * butt
-        gait, gait_amp = cyc * 1.2, 1.2 * (1.0 - 0.4 * butt)
-        speed = math.sin(math.pi * min(1.0, u * 1.4))
-        eyes = "narrow"
-    elif anim == "hit":
-        k = math.sin(math.pi * t)
-        pitch, dx, tilt, eyes = 8.0 - 16.0 * k, -5.0 * k, -2.0 * k, "shut"
-    elif anim == "death":
-        u = min(1.0, t / 0.8)
-        sink = u
-        pitch, tilt, eyes = 8.0 + 18.0 * u, 2.0 * u, "shut"
-        fade = 1.0 - max(0.0, t - 0.75) / 0.25
+    def draw_tail(self,c,p,yaw):
+        if yaw>58:return
+        at=self.body_point(p,yaw,(-74,0,4))
+        with c.part('tail',at=at,degrees=p.tilt,key='tail',parent='torso'):
+            shape(c,[(-1,-7),(-7,-6),(-9,-2),(-7,4),(-1,5),(4,0)],COAT.shade,COAT.ink,1.1)
+            line(c,[(-7,-4),(-4,-5),(-1,-4)],COAT.light,.9)
 
-    centre = (96.0 + dx, 94.0 + dy + 18.0 * sink)
+    def draw_torso(self,c,p,yaw):
+        with c.part('torso',at=self.origin(p,yaw),degrees=p.tilt,key=('torso',yaw)):
+            if c.cached:return
+            def B(s,f):return blend(s,f,yaw)
+            # Raised withers, a sloping back, a short neck and deep hindquarters.
+            body=B([(-79,-1),(-76,-21),(-61,-34),(-37,-42),(-9,-46),(16,-51),(37,-45),(48,-28),(55,-5),(45,23),(26,35),(-12,34),(-46,31),(-71,19)],
+                   [(-40,1),(-39,-23),(-30,-39),(-19,-48),(-5,-50),(10,-50),(24,-45),(36,-29),(41,-3),(37,22),(21,34),(0,37),(-22,33),(-36,20)])
+            shape(c,body,COAT.base,COAT.ink,1.8)
+            shape(c,B([(-73,5),(-56,21),(-24,26),(8,25),(34,15),(50,0),(43,21),(25,33),(-11,32),(-43,29),(-65,17)],
+                      [(-37,3),(-28,17),(-13,24),(10,25),(29,16),(38,3),(35,20),(20,32),(0,35),(-21,31),(-33,18)]),COAT.shade)
+            shape(c,B([(-73,-13),(-59,-30),(-34,-38),(-8,-42),(16,-47),(33,-41),(43,-31),(21,-36),(1,-33),(-28,-29),(-50,-21)],
+                      [(-34,-20),(-26,-35),(-16,-44),(-4,-46),(11,-46),(23,-40),(32,-29),(18,-35),(0,-35),(-15,-32),(-28,-25)]),COAT.light)
+            # Break the highlights into short tapered tufts rather than stripes.
+            for j in range(8):
+                x=-61+j*13; y=-18+4*math.sin(j*1.9)
+                u=B([(x,y),(x-3,y+6),(x-7,y+9)],[(x*.48,y),(x*.48-1,y+6),(x*.48-3,y+8)])
+                line(c,u,'#896249',1.)
+                if j%2==0:
+                    line(c,[(u[0][0]+3,u[0][1]+3),(u[1][0]+3,u[1][1]+3)],'#b18b66',.9)
+            for j in range(4):
+                x=-31+j*15; y=12+2*math.sin(j*2)
+                line(c,B([(x,y),(x-3,y+5)],[(x*.52,y),(x*.52-1,y+5)]),'#846048',.9)
+            # The shoulder fur extends into the head attachment.
+            shape(c,B([(24,-37),(38,-36),(48,-24),(48,-7),(36,1),(27,-13),(32,-22)],
+                      [(11,-39),(28,-34),(36,-23),(37,-7),(25,0),(13,-13),(17,-27)]),'#b68b64')
 
-    def B(pts: Sequence[Point]) -> List[Point]:
-        return A.turned(pts, centre, tilt)
+    def draw_foot(self,c,name,at,angle,yaw,leg,near):
+        co=self.a.coat; w=self.a.foot_width*(1 if near else .9)
+        col=co.base if near else co.far; light=co.light if near else co.far_light
+        with c.part(name+'_foot',at=at,degrees=angle,parent=name+'_lower',key=('foot',yaw,leg.kind,near)):
+            if c.cached:return
+            B=lambda s,f:blend(s,f,yaw)
+            shape(c,B([(-8,-10),(-3,-12),(5,-10),(8,-5),(w+1,0),(w,4),(5,6),(-5,6),(-10,2)],
+                      [(-w,-5),(-w*.65,-11),(0,-12),(w*.65,-11),(w,-5),(w,3),(w*.50,6),(-w*.50,6),(-w,3)]),col,co.ink,1.1)
+            shape(c,B([(-6,-7),(-1,-9),(5,-7),(7,-2),(2,-1),(-4,-2)],
+                      [(-w*.7,-4),(-w*.38,-8),(w*.38,-8),(w*.70,-4),(w*.25,0),(-w*.25,0)]),light)
+            for j in range(4):
+                x,y=B([(6+j*1.5,-1+j*1.45)], [((j-1.5)*w*.46,4)])[0]
+                c.oval((x,y),2.0,1.2,CLAW,co.ink,.55,angle=18 if yaw<45 else 80)
 
-    def leg(root_local: Point, ph: float, front: bool, near: bool) -> None:
-        colour = FUR if near else FUR_SHADE
-        root = B([root_local])[0]
-        swing = math.sin(ph) * gait_amp
-        lift = max(0.0, math.cos(ph)) * 5.0 * gait_amp
-        fx = root[0] + 9.0 * swing
-        fy = GROUND - 9.0 - lift
-        if sink:
-            fx = root[0] + (10.0 if front else -8.0) * sink
-            fy = GROUND - 9.0
-        knee, foot = S.joint(root, (fx, fy), 18.0, 16.0, -1.0 if front else 1.0)
-        knee = (knee[0], min(knee[1], GROUND - 14.0))
-        f.limb([root, knee], 22.0, colour)
-        f.limb([knee, foot], 16.0, colour)
-        # The broad foot, with pale claws.
-        f.ellipse(foot[0] + 3.0, foot[1] + 4.0, 11.0, 4.6, colour)
-        if near:
-            for k in range(3):
-                cx = foot[0] + 7.0 + k * 3.0
-                f.poly([(cx - 1.4, foot[1] + 3.0), (cx + 1.4, foot[1] + 3.0), (cx + 2.4, foot[1] + 6.4)], CLAW, body=False)
-
-    # Far legs.
-    leg((-40.0, 22.0), gait + math.pi, False, False)
-    leg((38.0, 22.0), gait, True, False)
-
-    # The stub of a tail.
-    f.ellipse(*B([(-66.0, -4.0)])[0], 5.0, 4.0, FUR_SHADE)
-
-    # The body: a huge barrel, highest over the shoulders.
-    body = B([(-66.0, 0.0), (-60.0, -24.0), (-36.0, -38.0), (0.0, -42.0), (34.0, -44.0), (56.0, -34.0), (66.0, -10.0), (62.0, 18.0),
-              (44.0, 32.0), (0.0, 36.0), (-40.0, 32.0), (-60.0, 20.0)])
-    f.poly(body, FUR)
-    f.poly(B([(-56.0, 22.0), (-40.0, 30.0), (0.0, 34.0), (44.0, 30.0), (58.0, 18.0), (44.0, 36.0), (0.0, 37.0), (-40.0, 34.0)]), FUR_SHADE, body=False)
-    f.poly(B([(-40.0, -34.0), (0.0, -40.0), (34.0, -42.0), (52.0, -33.0), (30.0, -34.0), (0.0, -32.0), (-34.0, -28.0)]), FUR_LIGHT, body=False)
-    # Coarse fur: short strokes over the flank.
-    for k in range(12):
-        x = -54.0 + (k % 6) * 20.0 + (k // 6) * 9.0
-        y = -14.0 + (k // 6) * 22.0 + 3.0 * math.sin(k * 1.7)
-        f.ink(B([(x, y), (x - 4.0, y + 6.0)]), 1.0, FUR_SHADE)
-    f.ink(B([(-48.0, -6.0), (-52.0, 12.0), (-44.0, 26.0)]), 1.4, FUR_SHADE)
-
-    # Near legs.
-    leg((-38.0, 24.0), gait, False, True)
-    leg((40.0, 24.0), gait + math.pi, True, True)
-
-    # The head: big and blunt, turned by its pitch about the neck.
-    neck = B([(58.0, -12.0)])[0]
-    pr = pitch + tilt
-
-    def Hd(*pts: Point) -> List[Point]:
-        return K.turn([(neck[0] + x, neck[1] + y) for x, y in pts], neck[0], neck[1], pr)
-
-    f.poly(Hd((-10.0, -22.0), (14.0, -26.0), (34.0, -20.0), (46.0, -8.0), (50.0, 8.0), (44.0, 22.0), (24.0, 28.0), (4.0, 26.0), (-10.0, 18.0)), FUR)
-    f.poly(Hd((4.0, 14.0), (24.0, 20.0), (40.0, 18.0), (44.0, 22.0), (24.0, 27.0), (4.0, 25.0)), FUR_SHADE, body=False)
-    # The crease of the neck and the paler cheek: the head reads apart from the body.
-    f.ink(Hd((-2.0, -22.0), (-8.0, -4.0), (-4.0, 16.0)), 1.8, FUR_DARK)
-    f.poly(Hd((10.0, -4.0), (30.0, -8.0), (40.0, 2.0), (36.0, 14.0), (16.0, 14.0), (8.0, 6.0)), FUR_LIGHT, body=False)
-    # The small round ear.
-    f.ellipse(*Hd((6.0, -24.0))[0], 6.0, 5.0, FUR_SHADE)
-    f.ellipse(*Hd((6.5, -23.0))[0], 3.0, 2.4, FUR_DARK, body=False)
-    # The broad nose pad and the mouth.
-    f.poly(Hd((40.0, -10.0), (48.0, -6.0), (52.0, 4.0), (50.0, 12.0), (42.0, 12.0), (38.0, 0.0)), NOSE)
-    f.ellipse(*Hd((47.0, 0.0))[0], 2.4, 3.0, NOSE_LIGHT, body=False)
-    f.ellipse(*Hd((49.0, 6.0))[0], 1.4, 1.8, A.SEPIA_INK, body=False)
-    f.ink(Hd((44.0, 16.0), (36.0, 19.0), (30.0, 18.0)), 1.2, A.SEPIA_INK)
-    # The small eye, set far back.
-    ex, ey = Hd((22.0, -10.0))[0]
-    if eyes == "shut":
-        f.ink([(ex - 2.6, ey), (ex + 2.6, ey + 0.6)], 1.2, A.SEPIA_INK)
-    else:
-        r = {"open": 2.2, "wide": 2.8, "narrow": 1.4}[eyes]
-        f.ellipse(ex, ey, 2.4, r, EYE, body=False)
-        f.dot(ex + 0.8, ey - 0.6, 0.7, K.WHITE)
-        if eyes == "narrow":
-            f.ink([(ex - 3.4, ey - 3.0), (ex + 3.0, ey - 1.6)], 1.3, A.SEPIA_INK)
-    f.ink(Hd((14.0, -4.0), (18.0, 4.0)), 0.9, FUR_SHADE)
-
-    if huff > 0.05:
-        nx, ny = Hd((52.0, 6.0))[0]
-        for k in range(2):
-            r = 3.0 + 3.0 * huff + k * 1.5
-            f.ellipse(min(218.0 - r, nx + 6.0 + k * 7.0 * huff), ny + 2.0 + k * 2.0, r, r * 0.75, K.alpha(STEAM, 0.75 * huff), body=False)
-    if speed > 0.1:
-        for k in range(2):
-            A.dust(f, centre[0] - 30.0 - k * 46.0, GROUND - 5.0, 18.0, speed * (1.0 - 0.3 * k), f"diprotodon:dust:{i}:{k}")
-    if anim == "death" and t > 0.3:
-        A.dust(f, centre[0], GROUND - 5.0, 40.0, min(1.0, (t - 0.3) * 2.0), f"diprotodon:death:{i}")
-    if alarm:
-        top = Hd((10.0, -26.0))[0]
-        A.alarm_mark(f, min(212.0, top[0] + 18.0), max(18.0, top[1] - 12.0))
-    return A.finish(f, fade=fade)
+    def draw_head(self,c,p,yaw):
+        co=self.a.coat; P=projection(yaw)
+        at=self.body_point(p,yaw,(38,0,-17)); angle=p.nod+p.tilt
+        B=lambda s,f:blend(s,f,yaw)
+        def loc(v):return add(at,rotate_point(v,angle))
+        def ear(side):
+            e=P(-5,side*19,-27)
+            with c.part(f'ear_{side:+d}',at=loc(e),degrees=angle+side*(8+p.ear),parent='head',key=('ear',side,yaw)):
+                shape(c,[(-7,1),(-7,-6),(-2,-10),(4,-9),(8,-4),(6,3),(0,6)],co.base,co.ink,1.3)
+                shape(c,[(-3,0),(-3,-5),(0,-7),(4,-5),(4,0),(0,3)],'#80604e')
+                line(c,[(-5,-3),(-3,-7),(1,-8)],co.light,1.)
+        ear(-1)
+        with c.part('head',at=at,degrees=angle,parent='torso',key=('head',yaw)):
+            if not c.cached:
+                # A long, downward-sloping skull, not the short bear muzzle.
+                skull=B([(-24,-4),(-18,-21),(-6,-31),(10,-31),(24,-24),(35,-15),(44,-5),(45,9),(36,20),(20,26),(1,25),(-17,17)],
+                        [(-31,-3),(-28,-19),(-18,-30),(-5,-33),(11,-31),(24,-24),(31,-9),(32,8),(24,23),(9,29),(-10,29),(-25,20)])
+                shape(c,skull,co.base,None)
+                # Keep the neck open to the body in side view.
+                line(c,skull[2:11] if yaw<45 else skull+[skull[0]],co.ink,1.55)
+                shape(c,B([(-16,-14),(-5,-27),(9,-27),(22,-21),(17,-15),(6,-15),(-5,-7)],
+                          [(-23,-16),(-13,-27),(0,-29),(15,-26),(22,-15),(0,-18),(-14,-13)]),co.light)
+                shape(c,B([(-12,6),(5,15),(21,17),(39,11),(35,21),(19,25),(1,24),(-14,16)],
+                          [(-27,5),(-15,17),(0,20),(26,7),(23,22),(8,27),(-10,27),(-23,18)]),co.shade)
+                # Broad pale cheeks and fleshy muzzle. The nose widens toward front.
+                shape(c,B([(10,-11),(23,-13),(36,-9),(44,1),(43,12),(31,19),(16,15),(7,5)],
+                          [(-26,1),(-20,-13),(-4,-18),(14,-14),(26,0),(23,15),(0,21),(-23,15)]),MUZZLE)
+                shape(c,B([(14,-8),(27,-10),(36,-5),(37,0),(25,1),(15,5)],
+                          [(-20,-3),(-12,-11),(0,-13),(12,-11),(19,-4),(0,-6)]),'#e3c29a')
+                shape(c,B([(36,-12),(42,-9),(47,-2),(47,7),(43,12),(36,9),(33,0)],
+                          [(-21,-6),(-12,-12),(12,-12),(21,-6),(18,6),(0,11),(-18,6)]),NOSE,co.ink,1.)
+                shape(c,B([(36,-8),(41,-7),(45,-2),(43,1),(37,-1)],
+                          [(-16,-5),(-8,-9),(10,-8),(15,-3),(0,-3)]),NOSE_L)
+                for side in (-1,1):
+                    if side==-1 and yaw<36:continue
+                    # Place the nostrils on the blended nose surface.
+                    x,y=B([(43,3)], [(-side*10,0)])[0]
+                    c.oval((x,y),2.7,1.65,co.ink,None,angle=-side*17)
+                line(c,B([(40,13),(34,16),(26,17),(20,15)], [(-18,15),(-8,17),(8,17),(18,15)]),co.ink,1.25)
+                for j in range(3):
+                    line(c,B([(2+j*4,7+j*2),(0+j*4,10+j*2)], [(-19+j*3,10+j*2),(-21+j*3,13+j*2)]),MUZZLE_D,.9)
+        ear(1)
+        for side in (-1,1):
+            if side==-1 and yaw<36:continue
+            x,y=B([(17,-14)], [(-side*19,-14)])[0]
+            with c.part(f'eye_{side:+d}',at=loc((x,y)),degrees=angle,parent='head',key=('eye',p.eye,side)):
+                c.oval((0,0),4.3,3.5,co.shade,None)
+                if p.eye=='shut':line(c,[(-3,0),(0,.7),(3,0)],co.ink,1.15)
+                else:
+                    ry={'open':2.5,'wide':3.1,'narrow':1.6}[p.eye]
+                    c.oval((0,0),3.3,ry,'#392c28',None)
+                    c.disk((.8,-.8),.85,'#f2dfc4',None)
+                    if p.eye=='narrow':line(c,[(-4,-2.8),(0,-2.8),(3.8,-1)],co.ink,1.3)
+        if p.snort>.08:
+            tip=loc(B([(47,4)],[(0,10)])[0])
+            with c.part('huff',at=tip,key=('huff',round(p.snort,3))):
+                for j in range(3):
+                    c.oval((5+j*4*p.snort,-1+j*1.5),2+j*1.1,1.4+j*.65,(239,224,204,round(125*p.snort)),None)
 
 
-def render(out_dir: str | Path, **opts) -> List[Path]:
-    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir, **opts)
-
-
-TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}
+ART=DiprotodonArt(TARGET_NAME,ANATOMY,BASE_METADATA)
+ACTOR_METADATA=ART.ACTOR_METADATA
+BODY_BOX=ART.BODY_BOX
+render=ART.render
+_render_frame=ART.render_frame
+TARGETS={TARGET_NAME:{'render':render,'actor_metadata':ACTOR_METADATA}}
