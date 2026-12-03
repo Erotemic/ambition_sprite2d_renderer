@@ -1,255 +1,408 @@
-"""The Silk Moth: a big pale moth of the Silk Road.
+"""Silk Road moth. Four wing surfaces with a shared thorax and six legs.
 
-A moth as big as a cat: a fat, furry body of cream, pale wings with a
-hooked tip and two faint brown bands, black eyes, and two feathered
-antennae like combs. The whole Silk Road was named for what its caterpillar
-spins.
-
-It floats and it flutters. At rest its wings beat slowly and it bobs. When
-it sees you it spreads its wings wide and its antennae stand up. Its
-windup lifts its nose and its wings high; its strike is a dive nose first,
-wings swept back, with a trail of scale dust. A hit knocks a puff of scales
-off it. At its death it folds its wings, wraps itself in silk, and drops as
-a cocoon.
+Wing camber changes during the stroke. Local wing surfaces can change
+raster; the body, antennae and legs use reusable part placements.
+The gameplay system owns flight and the dive's world-space movement.
 """
-
 from __future__ import annotations
 
+from dataclasses import dataclass
 import math
 from pathlib import Path
-from typing import List
+import sys
 
-from . import _art_cast_kit as K
+from ...authoring import rigdoc
+from ...authoring.part_scene import PartScene
+from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.sheet_build import build_sheet
+from ...authoring.skeleton import two_bone_ik_points
+from ...authoring.rig import (
+    add, sub, rotate_point, direction_degrees, frame_phase, smoothstep,
+)
+from ...core.curves import catmull_rom_path
+from ...core.measure import body_metrics_for_box
+from ._appliance_art import projection
 from . import _history_cast_kit as H
 
-TARGET_NAME = "silk_moth"
+TARGET_NAME = 'silk_moth'
 FRAME_SIZE = (128, 128)
-ROWS = K.ENEMY_ROWS
+CENTER = (64., 60.)
+BODY_BOX = (42, 43, 86, 77)
+SIDE_YAW = 24.
+TURN_YAWS = (156., 139.5, 123., 106.5, 90., 73.5, 57., 40.5, 24.)
+# Keep the original clip durations. Add samples for the wing beat.
+BASE_ROWS = [('idle', 12, 70), ('walk', 16, 45), ('notice', 4, 110),
+             ('windup', 8, 45), ('attack_side', 6, 70), ('hit', 6, 45),
+             ('death', 12, 55), ('turnaround', len(TURN_YAWS), 55)]
+MIRROR_OF = {name + '~mirrored': name for name, _, _ in BASE_ROWS}
+ROWS = BASE_ROWS + [(name+'~mirrored', n, ms) for name, n, ms in BASE_ROWS]
+LOOPS = {'idle', 'walk', 'windup'}
+TWEENS = [name for name, _, _ in ROWS if MIRROR_OF.get(name, name) != 'turnaround']
+
+INK = '#59463c'
+FUR = '#fff1d7'
+FUR_L = '#fff8e8'
+FUR_M = '#e9d7b7'
+FUR_D = '#bba48b'
+WING = '#f3e7d0'
+WING_L = '#fff6e0'
+WING_D = '#d1bea5'
+BAND = '#bc987b'
+VEIN = '#d6bda0'
+EYE = '#31252c'
+EYE_L = '#765c5b'
+ANTENNA = '#a17a50'
+ANTENNA_L = '#d1ac77'
+LEG = '#9e8066'
 
 ACTOR_METADATA = H.enemy_metadata(
-    TARGET_NAME, "Silk Moth", "Flyer", "Small", "Light", "Float", ["moth", "floating", "silk", "feathered_antennae"],
-    "A big pale moth of the Silk Road in the History dimension: a furry cream body, hooked wings and feathered "
-    "antennae. It flutters, then dives at you nose first; at its death it wraps itself in silk.",
-    "silk",
+    TARGET_NAME, 'Silk Moth', 'Flyer', 'Small', 'Light', 'Float',
+    ['moth', 'floating', 'silk', 'feathered_antennae'],
+    'A big pale moth of the Silk Road in the History dimension: a furry cream body, hooked wings and feathered '
+    'antennae. It flutters, then dives at you nose first; at its death it wraps itself in silk.', 'silk',
 )
-
-FUR = (246, 238, 220, 255)
-FUR_SHADE = (206, 192, 164, 255)
-WING = (240, 232, 214, 255)
-WING_SHADE = (204, 192, 168, 255)
-BAND = (170, 136, 100, 255)
-ANTENNA = (120, 84, 50, 255)
-EYE = (30, 24, 30, 255)
-SILK = (252, 250, 242, 255)
-
-#: The moth is drawn at this size about the middle of its frame.
-SCALE = 1.32
-MIDDLE = (60.0, 64.0)
+ACTOR_METADATA['animation_bindings']['locomotion.turnaround'] = {'animation': 'turnaround', 'events': []}
 
 
-class _Bigger(K.Frame):
-    """A frame that draws every shape `SCALE` times larger about `MIDDLE`."""
-
-    def _w(self, points):
-        mx, my = MIDDLE
-        return [((mx + (x - mx) * SCALE) * K.SUPER, (my + (y - my) * SCALE) * K.SUPER) for x, y in points]
-
-    def _at(self, x, y):
-        mx, my = MIDDLE
-        return mx + (x - mx) * SCALE, my + (y - my) * SCALE
-
-    def ellipse(self, cx, cy, rx, ry, fill, body=True):
-        x, y = self._at(cx, cy)
-        super().ellipse(x, y, rx * SCALE, ry * SCALE, fill, body)
-
-    def dot(self, cx, cy, r, fill=K.INK):
-        x, y = self._at(cx, cy)
-        super().dot(x, y, r * SCALE, fill)
-
-    def glow(self, cx, cy, r, fill):
-        x, y = self._at(cx, cy)
-        super().glow(x, y, r * SCALE, fill)
-
-    def limb(self, points, width, fill, body=True):
-        super().limb(points, width * SCALE, fill, body)
-
-    def ink(self, points, width=1.2, fill=K.INK):
-        super().ink(points, width * SCALE, fill)
-
-    def glow_line(self, points, width, fill):
-        super().glow_line(points, width * SCALE, fill)
+@dataclass(frozen=True)
+class Pose:
+    phase: float = 0.
+    flap: float = 18.
+    sweep: float = 0.
+    flex: float = 0.
+    bob: float = 0.
+    pitch: float = 0.
+    recoil: float = 0.
+    tuck: float = .2
+    antenna: float = 0.
+    blink: bool = False
+    notice: float = 0.
+    dust: float = 0.
+    wrap: float = 0.
+    drop: float = 0.
+    fade: float = 1.
 
 
-#: The wings in wing space: `u` out along the span, `v` forward along the body.
-FOREWING = [(0.0, -2.0), (5.0, 5.0), (15.0, 10.0), (25.0, 9.0), (28.0, 5.5), (25.5, 4.0), (24.0, 1.0), (17.0, -4.0), (9.0, -7.0), (2.0, -6.0)]
-HINDWING = [(0.0, -5.0), (6.0, -3.0), (14.0, -6.0), (16.0, -11.0), (11.0, -16.0), (4.0, -14.0)]
+def pose(row, i, n):
+    t = frame_phase(i, n, row in LOOPS)
+    q = math.tau*t
+    if row in ('idle', 'walk'):
+        fast = row == 'walk'
+        b = q*(2 if fast else 1)
+        # The wing bends back on recovery, then extends on the power stroke.
+        return Pose(phase=b, flap=18+57*math.sin(b), sweep=.12+.09*math.cos(b),
+                    flex=13*math.cos(b), bob=2.2*math.sin(b-.5),
+                    pitch=(7 if fast else 0)+3*math.cos(b), tuck=.45 if fast else .18,
+                    antenna=.12*math.sin(b-.8))
+    if row == 'turnaround':
+        return Pose(flap=37, flex=4, tuck=.23)
+    if row == 'notice':
+        u = smoothstep(t/.65)
+        return Pose(flap=18+39*u, bob=-3*u, antenna=.8*u, notice=u, tuck=.08)
+    if row == 'windup':
+        return Pose(phase=q, flap=69+6*math.sin(2*q), sweep=.08, flex=7*math.cos(2*q),
+                    bob=-1.4+math.sin(q), pitch=-24, recoil=-3, tuck=.6, antenna=.3)
+    if row == 'attack_side':
+        e = math.sin(math.pi*t)
+        return Pose(flap=58-77*e, sweep=.12+.88*e, flex=-13*e,
+                    pitch=-13+42*e, bob=4*e, recoil=3*e, tuck=.95*e,
+                    antenna=-.9*e, dust=e)
+    if row == 'hit':
+        e = math.sin(math.pi*t)
+        return Pose(flap=18-53*e, flex=19*e, pitch=-22*e, recoil=-6*e,
+                    antenna=-.55*e, blink=e>.3, dust=e, tuck=.5*e)
+    if row == 'death':
+        wrap = smoothstep(t/.52)
+        fall = smoothstep((t-.40)/.60)
+        return Pose(flap=40-55*wrap, sweep=.86*wrap, flex=9*wrap, pitch=62*fall,
+                    tuck=wrap, antenna=-wrap, blink=True, wrap=wrap, drop=40*fall,
+                    fade=1-smoothstep((t-.76)/.24))
+    raise ValueError(row)
 
 
-def _wing(f: K.Frame, root, flap: float, tilt: float, colour, shade_colour, sweep: float = 0.0, scale: float = 1.0):
-    """One wing seen from the side: `flap` in degrees (up is positive),
-    `sweep` pulls the wing back along the body (0..1)."""
-    s = math.sin(math.radians(flap))
-    rx, ry = root
-
-    def proj(pts):
-        out = []
-        for u, v in pts:
-            v2 = v - sweep * u * 0.9
-            u2 = u * (1.0 - 0.35 * sweep)
-            out.append((rx + v2 * scale, ry - u2 * s * scale))
-        return K.turn(out, rx, ry, tilt)
-
-    f.poly(proj(HINDWING), shade_colour)
-    f.poly(proj(FOREWING), colour)
-    if abs(s) > 0.25:
-        f.ink(proj([(8.0, -5.0), (12.0, 1.0), (14.0, 7.0)]), 0.8, K.alpha(BAND, 0.8))
-        f.ink(proj([(15.0, -3.0), (19.0, 2.0), (21.0, 7.0)]), 0.8, K.alpha(BAND, 0.6))
-        f.ink(proj([(25.0, 8.5), (27.6, 5.6)]), 1.0, K.alpha(BAND, 0.9))
+def project_body(p, yaw):
+    """Return an object-space point in frame coordinates. Y increases down."""
+    P = projection(yaw)
+    origin = add(CENTER, (p.recoil*math.cos(math.radians(yaw)), p.bob+p.drop))
+    def project(x, z, y):
+        x, y = rotate_point((x, y), p.pitch)
+        return add(origin, P(x, z, y))
+    return project
 
 
-def _antenna(f: K.Frame, base, angle: float, length: float, colour) -> None:
-    """A feathered antenna: a curved shaft with a comb on each side."""
-    pts = []
-    for k in range(9):
-        u = k / 8.0
-        a = math.radians(angle - 40.0 * u)
-        if not pts:
-            pts.append(base)
+def wing_point(u, v, side, flap, sweep, flex):
+    """Map span/chord coordinates into a hinged, slightly curved surface.
+
+    Keep the root at zero. Bend only the distal span, not the whole wing.
+    """
+    a = math.radians(flap)
+    b = math.radians(flap+flex)
+    base = min(u, 17.)
+    tip = max(0., u-base)
+    # Twist the chord about the span during recovery. This presents a
+    # broad wing face to the front view instead of a permanent edge.
+    twist = math.radians(24. + .55*flex - 10.*sweep)
+    chord = v*math.cos(twist)
+    span = base*math.cos(a)+tip*math.cos(b) + v*math.sin(twist)*math.sin(a)
+    y = -(base*math.sin(a)+tip*math.sin(b)) + v*math.sin(twist)*math.cos(a)
+    # Sweep is a rotation, not a shear or a change in wing length.
+    s = math.radians(65.*sweep)
+    return chord*math.cos(s)-span*math.sin(s), side*(span*math.cos(s)+chord*math.sin(s)), y
+
+
+# Span/chord coordinates of the hooked forewing and broad hindwing.
+FORE = ((0, 0), (5, 6), (14, 10), (24, 11), (33, 8), (35, 4),
+        (31, 3), (31, -1), (26, -7), (16, -10), (7, -8), (0, -3))
+HIND = ((0, 0), (8, 3), (19, 1), (25, -5), (25, -10), (20, -15),
+        (12, -17), (5, -13), (0, -4))
+
+
+def draw_wing(c, p, yaw, side, hind, far, P):
+    name = f'wing_{side:+d}_{"hind" if hind else "fore"}'
+    root = (-4.8 if hind else 0.8, 4.4*side, -4.5)
+    # The hindwing follows the forewing with a small phase delay.
+    flap = p.flap + (7*math.cos(p.phase-.5)-9 if hind else 0)
+    flap += side*2.5*math.cos(p.phase+.3)
+    sweep = p.sweep + (.12 if hind else 0)
+    flex = p.flex*(.7 if hind else 1.)
+    at = P(*root)
+    def wp(uv):
+        return sub(P(*[r+v for r,v in zip(root, wing_point(*uv, side, flap, sweep, flex))]), at)
+    def path(points, closed=True):
+        return [wp(q) for q in catmull_rom_path(points, closed=closed, steps=7)]
+    # Project the continuous surface in the local raster; the thorax and
+    # hinge placement remain separate runtime tracks. Do not stretch veins
+    # independently of the membrane.
+    shape = HIND if hind else FORE
+    fill = ('#d6c6b0' if far else '#e3d4ba') if hind else ('#dfcfb8' if far else WING)
+    key = ('wing', yaw, side, hind, round(flap, 5), round(sweep, 5), round(flex, 5), p.pitch, far)
+    with c.part(name, at=at, key=key, parent='thorax'):
+        if c.cached:
+            return
+        c.poly(path(shape), fill, INK, 1.15)
+        if hind:
+            c.poly(path([(2,-3),(9,-6),(18,-10),(22,-12),(19,-14),(12,-15),(5,-11)]),
+                   '#cbb597' if far else '#d4bea0', None)
+            c.line(path([(1,-2),(10,-4),(18,-7),(23,-9)],False), VEIN, .8)
+            c.line(path([(3,-3),(10,-10),(15,-14)],False), VEIN,.65)
         else:
-            px, py = pts[-1]
-            pts.append((px + math.cos(a) * length / 8.0, py + math.sin(a) * length / 8.0))
-    f.ink(pts, 1.2, colour)
-    for k in range(1, 8):
-        (x0, y0), (x1, y1) = pts[k], pts[k + 1]
-        d = math.hypot(x1 - x0, y1 - y0) or 1.0
-        nx, ny = -(y1 - y0) / d, (x1 - x0) / d
-        w = 2.6 * math.sin(math.pi * k / 8.0) + 0.6
-        f.ink([(x0 - nx * w - (x1 - x0) * 0.4, y0 - ny * w - (y1 - y0) * 0.4), (x0, y0), (x0 + nx * w - (x1 - x0) * 0.4, y0 + ny * w - (y1 - y0) * 0.4)],
-              0.75, colour)
+            c.poly(path([(2,1),(9,5),(18,8),(26,9),(31,7),(26,4),(15,1),(7,-2)]),
+                   '#ece0c9' if far else WING_L, None)
+            # Two broken, soft brown transverse markings in wing space.
+            c.poly(path([(10,7),(13,8),(16,3),(17,-1),(15,-5),(13,-8),
+                         (10,-7),(12,-2),(12,2)]), '#c4aa8c' if far else BAND, None)
+            c.poly(path([(23,10),(26,10),(28,5),(27,0),(24,-5),(22,-6),
+                         (24,-1),(25,3)]), '#c4aa8c' if far else '#bfa084', None)
+            c.line(path([(1,0),(10,1),(20,4),(31,5)], False), VEIN, .7)
+            c.line(path([(3,-1),(12,-3),(21,-4),(27,-5)], False), VEIN, .7)
+            c.line(path([(14,1),(20,6),(25,9)], False), VEIN, .65)
+            c.line(path([(31,7),(34,4),(31,3)], False), '#9f7d63', .9)
 
 
-def _render_frame(anim: str, i: int, n: int):
-    t = K.phase(i, n, anim in K.LOOPS)
-    cyc = math.tau * t
-    f = _Bigger(FRAME_SIZE)
-    cx, cy = 60.0, 62.0
-    tilt, flap, sweep, ant, fade = 0.0, 40.0 * math.sin(cyc), 0.0, -100.0, 1.0
-    alarm, eyes, scales, cocoon, trail = False, "open", 0.0, 0.0, 0.0
-    if anim == "idle":
-        cy += 3.0 * math.sin(cyc)
-        flap = 15.0 + 55.0 * math.sin(cyc)
-        ant = -100.0 + 5.0 * math.sin(cyc)
-    elif anim == "walk":
-        # Fluttering on, nose a little down.
-        cy += 2.0 * math.sin(cyc * 2.0)
-        tilt = 8.0
-        flap = 15.0 + 60.0 * math.sin(cyc * 2.0)
-    elif anim == "notice":
-        # Wings spread wide and held; the antennae stand up.
-        u = min(1.0, t * 1.6)
-        flap = 15.0 + 60.0 * u
-        ant = -100.0 + 22.0 * u
-        cy -= 3.0 * u
-        alarm, eyes = True, "wide"
-    elif anim == "windup":
-        # Nose up, wings high and quivering.
-        tilt = -22.0
-        flap = 72.0 + 6.0 * math.sin(cyc * 4.0)
-        cx -= 4.0
-        cy += 1.0 * math.sin(cyc * 2.0)
-        ant = -90.0
-    elif anim == "attack_side":
-        # The dive: nose first, wings swept back, a trail of scale dust.
-        e = math.sin(math.pi * min(1.0, t * 1.2))
-        tilt = 26.0 * e - 10.0 * (1.0 - e)
-        cx += 24.0 * e
-        cy += 8.0 * e
-        flap = 40.0 - 20.0 * e
-        sweep = e
-        trail = e
-        ant = -150.0
-    elif anim == "hit":
-        cx -= 6.0 * math.sin(math.pi * t)
-        tilt = -18.0
-        flap = -30.0 + 20.0 * t
-        eyes = "shut"
-        scales = 1.0 - 0.5 * t
-    elif anim == "death":
-        # It folds its wings, wraps itself in silk, and drops as a cocoon.
-        eyes = "shut"
-        wrap = min(1.0, t / 0.5)
-        flap = 70.0 - 120.0 * wrap
-        cocoon = wrap
-        fall = max(0.0, (t - 0.35) / 0.65)
-        cy += 50.0 * fall * fall
-        tilt = 60.0 * fall
-        fade = 1.0 - max(0.0, t - 0.75) / 0.25
+def furry_outline(rx, ry, n, amount):
+    """A rounded silhouette with small, irregular locks of fur."""
+    return [(rx*math.cos(a)*(1+amount*math.sin(2.4*j+.7)),
+             ry*math.sin(a)*(1+amount*math.sin(2.4*j+.7)))
+            for j in range(n) for a in (math.tau*j/n,)]
 
-    root = K.turn([(cx - 1.0, cy - 3.0)], cx, cy, tilt)[0]
-    body_c = K.turn([(cx - 10.0, cy + 1.5)], cx, cy, tilt)[0]
-    head = K.turn([(cx + 7.5, cy - 0.5)], cx, cy, tilt)[0]
 
-    if trail > 0.05:
-        for k in range(7):
-            u = k / 6.0
-            f.ellipse(cx - 14.0 - 22.0 * u * trail, cy - 6.0 - 6.0 * u * trail + 3.0 * math.sin(k * 1.7), 1.2 + 0.6 * (1.0 - u), 1.2 + 0.6 * (1.0 - u),
-                      K.alpha(WING, 0.9 * (1.0 - u)), body=False)
-        f.glow(cx - 18.0, cy - 6.0, 10.0, K.alpha(K.WHITE, 0.18 * trail))
+def draw_body(c, p, yaw, P):
+    co = abs(math.cos(math.radians(yaw)))
+    si = abs(math.sin(math.radians(yaw)))
+    direction = direction_degrees(P(-1,0,0), P(1,0,0))
+    # Length and thickness are the longitudinal and lateral projections.
+    w = math.hypot(12.8*co, 7.2*si)
+    angle = (direction+90)%180-90 if co>.3 else 0
+    with c.part('abdomen', at=P(-12.,0,1.4), degrees=angle,
+                key=('abdomen', yaw), parent='thorax'):
+        if not c.cached:
+            c.spline_polygon(furry_outline(w,7.9,32,.055), FUR_M, INK, 1.35, steps=3)
+            c.spline_polygon([(-w*.91,-.1),(-w*.73,-4.6),(-w*.2,-6.6),
+                              (w*.64,-5.8),(w*.87,-2.7),(w*.4,1.6),(-w*.55,3.3)], FUR, None, 0, steps=6)
+            for f in (-.57,-.23,.14,.52):
+                h = 6.3*math.sqrt(1-f*f)
+                c.spline_line([(f*w,-h),(f*w-.9,-h*.23),(f*w-.5,h*.48),(f*w+1,h)], FUR_D, .75, steps=5)
+            c.spline_line([(-w*.76,4),(-w*.38,6.2),(w*.34,6.5)], FUR_D,1.,steps=6)
+    with c.part('thorax', at=P(0,0,0), degrees=angle, key=('thorax', yaw)):
+        if not c.cached:
+            w = math.hypot(9.2*co, 9.4*si)
+            c.spline_polygon(furry_outline(w,9.4,30,.105), FUR_M, INK, 1.25, steps=3)
+            c.spline_polygon([(-w*.85,-1),(-w*.64,-5.8),(-w*.12,-8.1),
+                              (w*.54,-6.9),(w*.86,-3.2),(w*.5,2.5),(0,4.4),(-w*.68,2.7)], FUR, None,0,steps=6)
+            for x,y in [(-5,-4),(-1,-5),(3,-4),(-5,1),(1,1)]:
+                c.spline_line([(x-1.8,y+1.1),(x,y-1.4),(x+1.6,y+.3)], FUR_L, .85, steps=4)
 
-    # The far wing (in shade), the body, then the near wing.
-    if cocoon < 0.95:
-        _wing(f, (root[0] - 1.5, root[1] - 0.5), flap * 0.9 + 8.0, tilt, WING_SHADE, K.shade(WING_SHADE, 0.85), sweep, 0.95)
-    # The legs, under the thorax.
-    for dx in (-2.0, 1.5, 4.5):
-        f.ink(K.turn([(cx + dx, cy + 4.0), (cx + dx + 1.5, cy + 8.5), (cx + dx + 3.5, cy + 9.5)], cx, cy, tilt), 1.0, ANTENNA)
-    # The abdomen in rings of fur, the thorax, the head.
-    abd = K.turn(K.ellipse_points(body_c[0], body_c[1], 9.5, 5.6, 24), body_c[0], body_c[1], tilt + 6.0)
-    f.poly(abd, FUR)
-    for k in range(3):
-        x = body_c[0] - 5.0 + k * 3.6
-        f.ink(K.turn([(x, body_c[1] - 4.6), (x - 0.8, body_c[1] + 4.6)], body_c[0], body_c[1], tilt + 6.0), 0.7, FUR_SHADE)
-    f.poly(K.turn(K.ellipse_points(body_c[0] + 1.0, body_c[1] + 2.6, 8.0, 2.6, 18), body_c[0], body_c[1], tilt + 6.0), FUR_SHADE, body=False)
-    f.ellipse(cx, cy, 6.6, 6.0, FUR)
-    for k in range(6):
-        a = math.tau * k / 6.0 + 0.4
-        f.ink([(cx + math.cos(a) * 4.0, cy + math.sin(a) * 3.6), (cx + math.cos(a) * 6.6, cy + math.sin(a) * 6.0)], 0.6, FUR_SHADE)
-    f.ellipse(head[0], head[1], 4.0, 3.8, FUR)
-    ex, ey = head[0] + 1.6, head[1] - 0.2
-    if eyes == "shut":
-        f.ink([(ex - 1.4, ey), (ex + 1.2, ey + 0.4)], 0.9, EYE)
+
+def draw_head(c,p,yaw,P):
+    co = math.cos(math.radians(yaw)); si = math.sin(math.radians(yaw))
+    at = P(11.4,0,-1.2)
+    with c.part('head', at=at, key=('head',yaw,p.pitch,p.blink,p.notice>.45), parent='thorax'):
+        if c.cached:
+            return
+        c.spline_polygon(furry_outline(7.1+1.3*abs(si),7.1,26,.075), FUR, INK, 1.3, steps=3)
+        c.spline_polygon([(-5,-3),(-2,-6.1),(2,-5.8),(5,-3.3),(3.6,-.3),(-2.8,1.5)],FUR_L,None,0,steps=5)
+        far = -1 if co>=0 else 1
+        for side in (far,-far):
+            # The far eye turns into view on the three-quarter pose.
+            if side==far and abs(si)<.64:
+                continue
+            eye = sub(P(14.9,side*4.7,-1.75),at)
+            rx = (2.15+1.45*(abs(si) if side==far else 1.))
+            ry = 3.65 + .3*(p.notice>.45)
+            if p.blink:
+                c.spline_line([(eye[0]-rx,eye[1]),eye,(eye[0]+rx,eye[1]-.45)],EYE,1.35,steps=5)
+            else:
+                c.oval(eye, rx, ry, EYE, INK,.85, angle=10*side*si)
+                c.oval(add(eye,(-.7,-.85)),rx*.47,ry*.55,EYE_L,None)
+                c.disk(add(eye,(-.9,-1.3)),1.05,'#fff7de',None)
+                c.disk(add(eye,(.85,.8)),.38,'#e7c5a5',None)
+        mouth=sub(P(17.1,0,2.8),at)
+        c.spline_line([add(mouth,(-1.2,-.4)),add(mouth,(-.15,.5)),add(mouth,(1.1,-.4))],INK,.8,steps=4)
+
+
+def draw_antenna(c,p,yaw,side,P,far):
+    root=P(11.8,side*3.3,-6.3)
+    tip=P(15.5+5*p.antenna,side*(12.8+1.4*p.antenna),-25.-1.1*p.antenna)
+    length=max(.2,math.dist(root,tip))
+    a=direction_degrees(root,tip)-90
+    with c.part(f'antenna_{side:+d}', at=root, degrees=a, scale_y=length/19.,
+                key=('antenna',far), parent='head'):
+        if c.cached:
+            return
+        # Local +y is along the shaft. Each barb is swept toward the base.
+        shade='#7e573b' if far else '#9a6944'
+        shaft=[(0,0),(-.6,5),(-.35,11),(1,19)]
+        c.spline_line(shaft,INK,1.6,steps=6)
+        c.spline_line(shaft,shade,.85,steps=6)
+        for j in range(2,10):
+            y=j*1.75
+            w=3.65*math.sin(math.pi*j/11)+.55
+            x=-.6+.004*(y-6)**2
+            for s in (-1,1):
+                c.spline_line([(x,y),(x+s*w*.64,y-.9),(x+s*w,y-2.2)],shade,1.05,steps=4)
+                if not far:
+                    c.line([(x+s*w*.65,y-.9),(x+s*w*.95,y-2.0)],ANTENNA_L,.55)
+
+
+def draw_leg(c,p,side,i,P,far):
+    x=(-4.,0.,4.2)[i]
+    root=(x,4.4)
+    swing=.7*math.sin(p.phase+i*.8+side*.4)
+    target=(x+(i-1)*3.8+2.8*p.tuck, 12.1-3.8*p.tuck+swing)
+    knee,foot=two_bone_ik_points(root,target,5.,5.6,bend=1 if i==2 else -1)
+    a,b,d=[P(q[0],side*(5.5+j*1.3),q[1]) for j,q in enumerate((root,knee,foot))]
+    label=f'leg_{side:+d}_{i}'
+    for name,start,end,width,parent in ((label+'_upper',a,b,1.9,'thorax'),
+                                        (label+'_lower',b,d,1.45,label+'_upper')):
+        with c.part(name,at=start,degrees=direction_degrees(start,end)-90,
+                    scale_y=max(.05,math.dist(start,end)/6),key=('leg',width,far),parent=parent):
+            if not c.cached:
+                c.line([(0,0),(0,6)],INK,width+.65)
+                c.line([(0,0),(0,6)],'#a48c76' if far else LEG,width)
+    with c.part(label+'_foot',at=d,degrees=direction_degrees(b,d)-90,key=('foot',far),parent=label+'_lower'):
+        if not c.cached:
+            c.spline_line([(0,-1),(0,1.3),(1.5,2.6)],INK,1.,steps=4)
+
+
+def draw_cocoon(c,p,P):
+    if p.wrap <= .001:
+        return
+    at=P(-3.,0,.6)
+    angle=direction_degrees(P(-1,0,0),P(1,0,0))
+    u=p.wrap
+    with c.part('cocoon',at=at,degrees=angle,key=('cocoon',round(u,5))):
+        if c.cached:
+            return
+        # Silk bands close from the abdomen toward the head. The completed
+        # cocoon is a single rigid local part during the drop.
+        left=-23.; right=-23.+43*u
+        rx=(right-left)/2; mid=left+rx; ry=10.8
+        c.oval((mid,0),rx,ry,'#e8dcc6',INK,1.15)
+        c.oval((mid-.9,-2.1),max(.2,rx*.85),ry*.65,'#fff5e0',None)
+        for j in range(1,12):
+            x=left+(right-left)*j/12
+            h=ry*math.sqrt(max(0,1-((x-mid)/max(rx,.01))**2))
+            c.spline_line([(x-1.4,-h*.92),(x+.5,-h*.24),(x+1.2,h*.88)],FUR_D,.7,steps=5)
+        if u>.9:
+            c.spline_line([(-19,0),(-22,-3),(-25,-1),(-26,-6)],'#f3e5ce',1.2,steps=5)
+
+
+def draw_dust(c,p,P):
+    if p.dust<=.001:
+        return
+    for j in range(8):
+        a=j*2.399963
+        r=(8+12*p.dust)*(1+.18*math.sin(j*4))
+        at=P(-12-6*p.dust+r*.62*math.cos(a),0,r*.65*math.sin(a))
+        color=(239,223,191,round(165*p.dust*(.65+.35*math.sin(j*1.8)**2)))
+        with c.part(f'scale_dust_{j}',at=at,key=('dust',color,j%2)):
+            if not c.cached:
+                c.oval((0,0),1.4+j%2*.45,.85+j%2*.3,color,None,angle=j*27)
+
+
+def view_frame(p,yaw):
+    c=PartScene(sys.modules[__name__],subpixel=True)
+    P=project_body(p,yaw)
+    far=-1 if math.cos(math.radians(yaw))>=0 else 1
+    near=-far
+    draw_dust(c,p,P)
+    if p.wrap<.995:
+        # Keep anatomical side identities through the turn. Paint the far
+        # wing pair behind the body and the near pair behind the face.
+        for hind in (True,False):
+            draw_wing(c,p,yaw,far,hind,True,P)
+        for i in range(3):
+            draw_leg(c,p,far,i,P,True)
+        draw_body(c,p,yaw,P)
+        for i in range(3):
+            draw_leg(c,p,near,i,P,False)
+        for hind in (True,False):
+            draw_wing(c,p,yaw,near,hind,False,P)
+        draw_head(c,p,yaw,P)
+        if p.wrap<.74:
+            draw_antenna(c,p,yaw,far,P,True)
+            draw_antenna(c,p,yaw,near,P,False)
+    draw_cocoon(c,p,P)
+    if p.notice>.35:
+        with c.part('alarm',at=(P(17,0,-27)[0]+(10 if yaw<90 else -10),10.),key='alarm'):
+            if not c.cached:
+                c.line([(0,-5),(0,2)],'#ad3b2a',2.1)
+                c.disk((0,5),1.2,'#ad3b2a',None)
+    frame=c.finish()
+    return rigdoc.faded_canvas(frame,p.fade) if p.fade<1 else frame
+
+
+def _render_frame(row,i,n):
+    left=row in MIRROR_OF
+    row=MIRROR_OF.get(row,row)
+    if row=='turnaround':
+        yaw=TURN_YAWS[n-1-i if left else i]
     else:
-        r = 2.0 if eyes == "wide" else 1.7
-        f.ellipse(ex, ey, r, r, EYE, body=False)
-        f.dot(ex - 0.5, ey - 0.6, 0.55, K.WHITE)
-    if cocoon < 0.95:
-        _wing(f, root, flap, tilt, WING, WING_SHADE, sweep)
-    # The feathered antennae, up and back over the head, in front of the wing.
-    if cocoon < 0.7:
-        _antenna(f, (head[0] - 1.2, head[1] - 3.2), ant + tilt - 16.0, 15.0, K.shade(ANTENNA, 0.75))
-        _antenna(f, (head[0] + 0.5, head[1] - 3.0), ant + tilt, 17.0, ANTENNA)
-    if cocoon > 0.0:
-        # The cocoon: silk wound round it, more with each turn.
-        k_turns = int(3 + 9 * cocoon)
-        oc = K.turn(K.ellipse_points(cx - 3.0, cy + 0.5, 13.0, 8.0, 28), cx, cy, tilt)
-        f.poly(oc, K.alpha(SILK, min(1.0, cocoon * 1.4)))
-        for k in range(k_turns):
-            u = k / max(1, k_turns - 1)
-            x = cx - 14.0 + 22.0 * u
-            hgt = 8.0 * math.sqrt(max(0.0, 1.0 - ((x - cx + 3.0) / 13.0) ** 2))
-            f.ink(K.turn([(x - 1.5, cy + 0.5 - hgt), (x + 1.5, cy + 0.5 + hgt)], cx, cy, tilt), 0.7, K.alpha(FUR_SHADE, 0.9))
-        f.ink(K.turn([(cx + 10.0, cy - 2.0), (cx + 14.0, cy - 12.0 - 6.0 * cocoon)], cx, cy, 0.0), 0.6, K.alpha(SILK, 0.9 * (1.0 - cocoon * 0.5)))
-    if scales > 0.0:
-        for k in range(8):
-            a = math.tau * k / 8.0
-            r = 8.0 + 12.0 * scales
-            f.ellipse(cx + math.cos(a) * r, cy + math.sin(a) * r * 0.8, 1.4, 1.4, K.alpha(WING, 0.9 * scales), body=False)
-    if alarm:
-        H.alarm_mark(f, cx + 14.0, cy - 24.0)
-    return f.finish(outline=H.SEPIA_INK, width=1.3, fade=fade)
+        yaw=180-SIDE_YAW if left else SIDE_YAW
+    return view_frame(pose(row,i,n),yaw)
 
 
-def render(out_dir: str | Path, **opts) -> List[Path]:
-    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir, **opts)
+TRACK_PARENTS={'abdomen':'thorax','head':'thorax'}
+for side in (-1,1):
+    TRACK_PARENTS[f'antenna_{side:+d}']='head'
+    for wing in ('fore','hind'):
+        TRACK_PARENTS[f'wing_{side:+d}_{wing}']='thorax'
+    for i in range(3):
+        name=f'leg_{side:+d}_{i}'
+        TRACK_PARENTS.update({name+'_upper':'thorax',name+'_lower':name+'_upper',name+'_foot':name+'_lower'})
 
 
-TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}
+def render(out_dir: str | Path, **opts):
+    out_dir=Path(out_dir); out_dir.mkdir(parents=True,exist_ok=True)
+    transforms={}
+    outputs=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=_render_frame,out_dir=out_dir,
+        frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
+        body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),pose_bodies='authored',
+        animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,parts=True,
+        frame_transform_out=transforms,track_parents=TRACK_PARENTS,tween_rows=TWEENS)
+    parts=publish_rig_flipbook(TARGET_NAME,ROWS,_render_frame,outputs,transforms,out_dir,
+        tween_rows=TWEENS,track_parents=TRACK_PARENTS)
+    return [outputs[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]+list(parts.values())
+
+
+TARGETS={TARGET_NAME:{'render':render,'actor_metadata':ACTOR_METADATA}}
