@@ -20,7 +20,9 @@ from ._imp_parts import bone
 from ._history_humanoid_rig import (Material, GROUND, projection, projected_vector,
     body_geometry, leg_geometry, arms_geometry)
 from . import _viking_common as V
-from ._history_warrior_designs import BRONZE, RED, BLUE, LEATHER, DARK_BOOT
+from ._history_warrior_designs import (BRONZE, RED, BLUE, LEATHER, DARK_BOOT,
+    SEA_BLUE, SEA_FEATHER)
+from ._flight_bird_family import feather
 
 INK='#382d2b'
 IRON=Material('#858b92','#c9d2d4','#535968')
@@ -120,7 +122,7 @@ def foot(c,d,name,at,yaw,far,lift):
         line(c,Q([(-heel+1,5.6),(toe+advance-2,5.6)]),INK,1.1)
         if d.name=='terracotta_warrior':
             line(c,Q([(1,-4),(4,-1),(toe+advance-3,0)]),m.light,1.)
-        elif d.name=='hoplite':
+        elif d.name in ('hoplite','sea_raider'):
             # Leather sandal straps across the exposed toes.
             c.poly(Q([(1,-2),(toe+advance-2,0),(toe+advance-1,3),(1,3)]),d.skin.base,None)
             for x in (4,8,12):
@@ -134,9 +136,10 @@ def draw_leg(c,d,p,yaw,side,far):
     a,b,w=[P(*v) for v in points]
     name=f'leg_{side:+d}';m=d.trousers
     style={'terracotta_warrior':'clay','vandal':'check','hoplite':'plain',
-           'desert_bandit':'baggy','viking_raider':'plain'}[d.name]
+           'desert_bandit':'baggy','viking_raider':'plain','sea_raider':'plain'}[d.name]
     lower={'terracotta_warrior':('clay_wrap',m),'vandal':('wrap',d.boot),
-           'hoplite':('greave',BRONZE),'desert_bandit':('baggy',m),'viking_raider':('wrap',Material('#b9a890','#e0d2b6','#786c60'))}[d.name]
+           'hoplite':('greave',BRONZE),'desert_bandit':('baggy',m),'viking_raider':('wrap',Material('#b9a890','#e0d2b6','#786c60')),
+           'sea_raider':('plain',d.skin)}[d.name]
     if d.name=='hoplite':m=d.skin
     segment(c,name+'_lower',b,w,q.leg_width*.75,q.leg_width*.52,lower[1],lower[0],far)
     foot(c,d,name+'_foot',w,yaw,far,lift)
@@ -197,6 +200,21 @@ def torso_profile(c,d,yaw):
         for s in (-1,1):
             c.poly([(s*neck,-h-3),(s*w*.82,-h+3),(s*waist*.38,-h*.36),(s*1,-h*.28)],m.light,INK,1.05)
         line(c,[(0,-h*.28),(1,-h*.16),(0,-6)],m.shade,1.4)
+    elif d.name=='sea_raider':
+        # Horizontal bands of the corselet, wrapped around the projected
+        # chest. The straps join the uncovered neck, rather than floating.
+        c.spline_polygon([(-w,-h+1),(-w*.65,-h+1),(-w*.38,-h*.28),
+                          (-waist*.52,-6),(-waist,-6),(-w*.90,-h*.66)],m.shade,None,0,steps=6)
+        for j in range(5):
+            t=j/5;rw=w+(waist-w)*t
+            y=-h+10+j*(h-15)/5
+            line(c,[(-rw+.7,y),(0,y+2.4),(rw-.7,y)],SEA_BLUE.shade,3.2)
+            line(c,[(-rw+.8,y-.8),(0,y+1.3),(rw-.8,y-.8)],SEA_BLUE.base,1.5)
+            line(c,[(-rw+2,y+2.2),(0,y+4),(rw-2,y+2.2)],m.light,1.0)
+        for side in (-1,1):
+            line(c,[(side*(neck+1),-h-2),(side*w*.76,-h+1),
+                    (side*w*.82,-h+10)],SEA_BLUE.shade,2.8)
+            c.disk((side*w*.80,-h+10),2.0,BRONZE.base,INK,.75)
     elif d.name=='viking_raider':
         line(c,[(-neck,-h-3),(0,-h+9),(neck,-h-3)],GOLD,2.7)
         line(c,[(-neck,-h-4),(0,-h+7),(neck,-h-4)],m.shade,1.2)
@@ -204,7 +222,7 @@ def torso_profile(c,d,yaw):
         for y in (-h+13,-h+19,-h+25):
             c.line([(-3,y),(3,y+1)],GOLD,.9)
     # Common waist anchoring; individualized sash vs buckled belt.
-    belt=RED if d.name=='desert_bandit' else d.skin if d.name=='terracotta_warrior' else LEATHER
+    belt=RED if d.name in ('desert_bandit','sea_raider') else d.skin if d.name=='terracotta_warrior' else LEATHER
     c.spline_polygon([(-waist-1,-7),(0,-5),(waist+1,-7),(waist+1,1),(0,4),(-waist-1,1)],belt.base,INK,1.1,steps=6)
     line(c,[(-waist,-5),(0,-3),(waist,-5)],belt.light,1.4)
     if d.name=='desert_bandit':
@@ -218,7 +236,7 @@ def torso_profile(c,d,yaw):
 
 def skirt_art(c,d,yaw):
     sign,co,si=orientation(yaw);q=d.proportions;w=view_width(yaw,q.torso_depth*.78,q.hip_width+2.);m=d.cloth
-    length={'terracotta_warrior':32.,'hoplite':24.,'vandal':15.,'viking_raider':22.,'desert_bandit':33.}[d.name]
+    length={'terracotta_warrior':32.,'hoplite':24.,'vandal':15.,'viking_raider':22.,'desert_bandit':33.,'sea_raider':30.}[d.name]
     skirt=d.skin if d.name=='terracotta_warrior' else RED if d.name=='hoplite' else m
     if d.name=='hoplite':
         cols=5 if si>.6 else 4
@@ -238,6 +256,16 @@ def skirt_art(c,d,yaw):
             line(c,[(-w*1.20,length-5),(0,length-2),(w*1.22,length-5)],GOLD,2.2)
             for i in range(5):
                 x=-w+i*w*.50;c.line([(x-2,length-6),(x,length-3),(x+2,length-6)],skirt.shade,1.05)
+        elif d.name=='sea_raider':
+            # Red hanging ties on the leading fold of the short linen kilt.
+            # Tie widths vary with the projected frontal area, not facing.
+            line(c,[(-w*1.17,length-4),(0,length-2),(w*1.17,length-4)],SEA_BLUE.base,1.8)
+            centre=sign*w*.52*co
+            for k in range(3):
+                x=centre+(k-1)*max(3.,w*.30);end=length-2+(k%2)*4
+                contour(c,[(x-1.5,0),(x+1.1,0),(x+2.3,end-4),
+                           (x+3.,end),(x-1.8,end+1),(x-1.8,end-5)],RED,INK,.7)
+                c.line([(x-.5,2),(x+.9,end-5)],RED.light,.9)
         elif d.name=='desert_bandit':
             line(c,[(-w*1.12,length-6),(0,length-9),(w*1.19,length-6)],m.light,1.5)
             c.line([(0,4),(0,length-6)],m.shade,1.2)
@@ -307,6 +335,52 @@ def head_art(c,d,yaw,expression):
         shape([(center-6,h*.30),(center-2,h*.23),(center+5,h*.27),(center+8,h*.42),(center+3,h*.39),(center-4,h*.41)],hair,None,0)
         ln([(center-4,h*.54),(center+4,h*.54)],m.shade,1.35)
         crack(c,[Q(-r*.51,-h*.27),Q(-r*.36,-h*.12),Q(-r*.53,h*.23),Q(-r*.25,h*.42)])
+    elif d.name=='sea_raider':
+        # The Sea Peoples headdress: an upright fan of individual pale
+        # vanes mounted on a blue band. Use the existing bird feather
+        # painter, with a local fan profile rather than another vane mesh.
+        hair=Material('#49332a','#76533b','#302820')
+        shape([(-r*.89,-h*.31),(-r*.94,-h*.65),(-r*.49,-h*.93),
+               (r*.39,-h*.86),(r*.82,-h*.60),(r*.87,-h*.34),
+               (r*.34,-h*.37),(-r*.36,-h*.34)],hair)
+        # Side locks stay near the ears, even as the frontal view exposes
+        # both sides of the headdress.
+        for side in (-1,1):
+            near=(side==1 and yaw<=90) or (side==-1 and yaw>=90)
+            vis=1. if near else smooth((si-.49)/.42)
+            if vis<=0:continue
+            x,y=projected_vector(projection(yaw),(-r*.36,side*q.head_width*.88,0.))
+            width=3.8*vis
+            contour(c,[(x-width,-h*.36),(x+width,-h*.36),(x+width*.79,h*.39),
+                       (x-width*.71,h*.49)],hair,INK,.85)
+        # The mouth and chin remain bare; the profile's ear is exposed.
+        ln([(center+1,h*.56),(center+5,h*.57)],m.shade,1.4)
+        if expression=='hurt':
+            ln([(center+1,h*.54),(center+3,h*.46),(center+5,h*.56)],INK,1.1)
+        root_w=r*.89;fan_w=r*1.39
+        for j in range(9):
+            u=(j-4)/4
+            root=Q(root_w*u,-h*.67)
+            tip=Q(fan_w*u-2.4*co,-h-30+4.2*abs(u))
+            vane=SEA_FEATHER.base if j%2 else SEA_FEATHER.light
+            feather(c,root,tip,max(3.4,fan_w*.22),vane,INK,SEA_FEATHER.shade)
+        # A solid rim covers the feather sockets. Side ties extend behind
+        # the ear and stay on the same head raster during motion.
+        shape([(-r*1.03,-h*.69),(0,-h*.65),(r*.99,-h*.69),
+               (r*.95,-h*.34),(0,-h*.29),(-r*1.02,-h*.34)],SEA_BLUE)
+        ln([(-r*.96,-h*.65),(0,-h*.60),(r*.93,-h*.65)],SEA_BLUE.light,1.5)
+        for j in range(5):
+            x=r*.76*(j-2)/2
+            ov(x,-h*.47,1.6,1.6,GOLD,BRONZE.shade,.65)
+        for side in (-1,1):
+            near=(side==1 and yaw<=90) or (side==-1 and yaw>=90)
+            vis=1. if near else smooth((si-.49)/.42)
+            if vis<=0:continue
+            x,y=projected_vector(projection(yaw),(-r*.36,side*q.head_width*.88,0.))
+            width=1.9*vis
+            contour(c,[(x-width,-h*.35),(x+width,-h*.33),(x+width*.7,h*.68+y),
+                       (x,h*.83+y),(x-width,h*.57+y)],SEA_BLUE,INK,.8)
+            line(c,[(x-.6,-h*.25),(x-.7,h*.60+y)],SEA_BLUE.light,.75)
     elif d.name=='desert_bandit':
         # Diagonal bands meet at the rear knot. Only the eye slit is exposed.
         shape([(-r*.94,-h*.09),(-r*1.04,-h*.54),(-r*.73,-h*.91),(r*.23,-h*1.04),(r*.75,-h*.72),(r*.92,-h*.29),
@@ -414,7 +488,7 @@ def hand_mount(d, wrist, fore_angle, far, hold, side, yaw, weapon_axis=None):
     radius=0.
     if hold:
         if side==-1 or d.two_handed:
-            radius={'ji':2.55,'spear':1.9,'axe':1.5,'sword':2.9,'brush':2.4}[d.weapon]
+            radius={'ji':2.55,'spear':1.9,'axe':1.5,'sword':2.9,'bronze_sword':2.6,'brush':2.4}[d.weapon]
         else:radius=1.5
     geo,contact=hand_geometry(scale,radius,side==1)
     roll=165. if not far else 30.
@@ -505,6 +579,18 @@ def weapon_art(c,d,at,axis,yaw,p):
             c.spline_line([(s*-3,9),(s*-5,25),(s*-8,42),(s*-16,61),(s*-22,66)],STEEL.shade,1.15,steps=8)
             c.poly([(-10,3),(10,3),(10,8),(-10,8)],GOLD,INK,1.2)
             shaft(-9,4,2.9);c.disk((0,-10),3.5,GOLD,INK,1.)
+        elif w=='bronze_sword':
+            # Straight double-edged Bronze Age sword. The symmetric edges
+            # cut in either direction; highlight the raised midrib.
+            contour(c,[(-3.8,7),(-4.7,16),(-5.1,43),(-4.5,59),(0,74),
+                       (4.5,59),(5.1,43),(4.7,16),(3.8,7)],BRONZE)
+            c.poly([(-3.2,9),(-4.0,44),(-3.2,59),(0,71),(-.4,9)],BRONZE.light,None)
+            c.line([(0,9),(0,68)],BRONZE.shade,1.1)
+            c.line([(-4.2,18),(-4.6,42),(-3.8,58),(-.5,71)],GOLD,1.0)
+            c.poly([(-7,3),(-6,8),(6,8),(7,3)],BRONZE.shade,INK,1.1)
+            c.line([(-5.5,7),(5.5,7)],BRONZE.light,1.3)
+            shaft(-10,4,2.6)
+            c.oval((0,-11),4.,2.6,BRONZE.base,INK,1.0)
         elif w=='brush':
             shaft(-10,24,2.4)
             c.poly([(-3.9,18),(3.9,18),(4.7,24),(-4.7,24)],BRONZE.base,INK,.9)
@@ -517,7 +603,7 @@ def shield(c,d,at,yaw,p):
     # Shared round board/bronze bowl. The face projects as a width-changing
     # ellipse; the grip at the shield center never moves independently.
     sign,co,si=orientation(yaw);style=d.offhand
-    r=28. if style=='aspis' else 24.
+    r=28. if style=='aspis' else 27. if style=='bossed_shield' else 24.
     rx=r*(.69+.26*abs(math.cos(math.radians(yaw-45))))
     if sign<0:rx=r*(.69+.26*abs(math.cos(math.radians(135-yaw))))
     tilt=sign*(-9+10*p.load-6*p.strike+8*p.hurt)
@@ -533,8 +619,21 @@ def shield(c,d,at,yaw,p):
             for a in range(0,360,45):
                 t=math.radians(a);c.disk(((rx-3.5)*math.cos(t),(r-3.5)*math.sin(t)),1.0,BRONZE.shade,None)
         else:
-            local_viking_piece(c,V.round_shield_piece(('history_raider',),viking_palette(),r-2.6),
-                               scale_x=rx/r)
+            if style=='bossed_shield':
+                # Same round shield and boss painter, with unpainted hide,
+                # bronze edging, and a ring of additional decorative bosses.
+                pal=viking_palette(BRONZE)
+                pal.update(shield=rgba('#b99060'),shield_pattern=rgba('#b99060'),
+                           shield_dark=rgba('#b48b5c'))
+                local_viking_piece(c,V.round_shield_piece(('history_bronze_age',),pal,r-2.6),
+                                   scale_x=rx/r)
+                for a in range(0,360,45):
+                    t=math.radians(a);x=(rx-8)*math.cos(t);y=(r-8)*math.sin(t)
+                    c.oval((x,y),3.0*rx/r,3.0,BRONZE.base,BRONZE.shade,.85)
+                    c.disk((x-.55,y-.75),.85,BRONZE.light,None)
+            else:
+                local_viking_piece(c,V.round_shield_piece(('history_raider',),viking_palette(),r-2.6),
+                                   scale_x=rx/r)
 
 
 def pot(c,at,yaw,p):
@@ -554,6 +653,7 @@ def arm_material(d,lower):
     if d.name=='terracotta_warrior':return d.skin,'clay' if lower else 'clay_wrap'
     elif d.name=='hoplite':return (d.skin,'plain') if lower else (BRONZE,'greave')
     elif d.name=='vandal':return (d.skin,'plain') if lower else (d.cloth,'plain')
+    elif d.name=='sea_raider':return d.skin,'plain'
     else:return d.cloth,'cuff' if lower else 'plain'
 
 
@@ -582,7 +682,7 @@ def draw_arm(c,d,p,yaw,side,far,arms,grip,axis,*,draw_gear=True,draw_hand=True):
     if draw_hand:
         grip_hand(c,d,name+'_hand',w,fore_angle,far,held,side,yaw,hand_axis)
     if side==1 and draw_gear:
-        if d.offhand in ('aspis','round_shield'):shield(c,d,w,yaw,p)
+        if d.offhand in ('aspis','round_shield','bossed_shield'):shield(c,d,w,yaw,p)
         elif d.offhand=='pot':pot(c,w,yaw,p)
 
 
@@ -622,11 +722,11 @@ def effects(c,d,p,yaw,grip,axis,arms):
                 x=-(14+k*7+u*13);y=GROUND-4-(k%3)*3-u*7
             with c.part(f'dust_{k}',at=P(x,0,y),degrees=32*k+30*u,key=('chip',k)):
                 if not c.cached:c.poly([(-2,-2),(3,-1),(2,2),(-3,1)],d.skin.light,d.skin.shade,.6)
-    if d.offhand in ('aspis','round_shield'):
+    if d.offhand in ('aspis','round_shield','bossed_shield'):
         bang=p.notice*max(0.,math.sin(math.tau*p.elapsed*2)) if d.weapon=='axe' and not (p.load or p.strike) else 0.
         impact=max(bang,p.hurt)
         if impact>.5:
-            wrist=P(*arms[1][-1]);r=28 if d.offhand=='aspis' else 24
+            wrist=P(*arms[1][-1]);r=28 if d.offhand=='aspis' else 27 if d.offhand=='bossed_shield' else 24
             with c.part('shield_impact',at=add(wrist,(sign*r*.45,-r*.79)),key=('shield_impact',sign)):
                 if not c.cached:
                     for a in (-110,-68,-24):

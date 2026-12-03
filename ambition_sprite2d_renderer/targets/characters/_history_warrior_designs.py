@@ -11,6 +11,11 @@ DARK_BOOT=M('#51403a','#806759','#362e2d')
 RED=M('#a73d37','#d1674f','#712e32')
 BLUE=M('#41648a','#7895b0','#2d415f')
 BRONZE=M('#bd8b42','#f0cb74','#805128')
+SEA_SKIN=M('#b97c52','#e5ac7b','#8b5039')
+SEA_LINEN=M('#e5d7b5','#fff1cf','#ad9875')
+SEA_BLUE=M('#347fa2','#83c2cf','#234f70')
+SEA_LEATHER=M('#78543c','#bd9260','#523725')
+SEA_FEATHER=M('#eee4cb','#fff5df','#b9a98a')
 
 # Each figure's body box excludes handheld props, head ornament and effects.
 # Proportions use a common design space rather than a common skin of one body.
@@ -53,4 +58,12 @@ DESIGNS={
     S((-13,-21,-69),(34,25,-37),-145,-9,6,12),
     S((45,-22,-26),(24,26,-30),26,16,7,15),
     (450,150,500),25,'axe','round_shield',(169,114,231,289),cape=RED,rest_cant=-.40,windup_motion=(200,150)),
+ 'sea_raider': Design('sea_raider',P(35,34,28,27,47,17,10,12,39,16,15,8.0,8.8,70,18),
+    SEA_SKIN,SEA_LINEN,SEA_SKIN,SEA_LEATHER,Gait(41,.53,15,'smoothstep_sine'),49,12,
+    S((34,-19,-11),(13,22,-37),56,2,0,7),
+    S((39,-19,-43),(22,24,-46),-12,6,3,11),
+    S((-38,-20,-75),(32,24,-43),-141,-10,4,13),
+    S((43,-20,-29),(23,24,-36),28,16,6,16),
+    (350,150,450),25,'bronze_sword','bossed_shield',(175,117,225,289),
+    windup_motion=(125,150),strike_arc=(16.,0.,-10.)),
 }
