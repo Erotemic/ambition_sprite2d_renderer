@@ -33,3 +33,18 @@ def test_pose_sampling_preserves_clip_durations_and_front_expression():
 
 def test_all_authored_frames_fit():
     assert not m.G.cut_frames()
+
+
+def test_front_rows_have_no_separate_collar_overlay():
+    from ambition_sprite2d_renderer.authoring.part_flipbook import recorded_paint
+
+    for row, n, _ in m.ROWS:
+        if row not in ('front', 'front_talk'):
+            continue
+        for i in range(n):
+            with recorded_paint(paint=False) as record:
+                frame = m._render_frame(row, i, n)
+            ops = {op.name: op for op in record.ops_for(frame)}
+            assert 'front_collar' not in ops
+            assert 'front_head' in ops
+            assert 'front_torso' in ops

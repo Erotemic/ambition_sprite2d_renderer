@@ -180,8 +180,16 @@ def _torso(hem_back: int, hem_front: int):
         # A proper waistcoat, visible between the two notched lapels.
         K.poly(d, [K.at(x,y) for x,y in [(-1.9,-38.3),(8.3,-38.3),(6.9,-11.0),(4.6,-6.2),(1.7,-9.0)]], VEST)
         K.poly(d, [K.at(1.2,-38.6),K.at(8.0,-38.6),K.at(5.6,-23.0)], SHIRT)
-        K.poly(d, [K.at(x,y) for x,y in [(3.8,-36.5),(5.8,-36.5),(6.0,-34.4),(5.3,-32.8),
-                   (6.0,-25.2),(5.0,-22.9),(3.9,-25.2),(4.6,-32.8),(3.5,-34.5)]], TIE)
+        # Folded shirt collar at the neck opening. Drawing it in the torso
+        # keeps the face above it while preserving the familiar bow-like read.
+        left_leaf = [(-2.3,-39.0),(1.7,-39.3),(2.4,-36.3),(-0.3,-34.7),(-2.6,-36.1)]
+        right_leaf = [(1.7,-39.3),(5.3,-38.9),(5.7,-35.9),(3.5,-34.6),(2.4,-36.3)]
+        for pts in (left_leaf, right_leaf):
+            K.poly(d,[K.at(x,y) for x,y in pts],SHIRT)
+            K.line(d,[K.at(x,y) for x,y in pts[:-1]],SUIT_DARK,.5)
+        K.poly(d,[K.at(1.9,-38.0),K.at(4.4,-38.0),K.at(4.9,-35.6),K.at(3.2,-34.2),K.at(1.7,-35.6)],TIE)
+        K.poly(d, [K.at(x,y) for x,y in [(3.8,-34.9),(5.3,-34.9),(5.7,-33.7),(5.3,-32.7),
+                   (6.0,-25.2),(5.0,-22.9),(3.9,-25.2),(4.5,-32.8),(3.5,-33.9)]], TIE)
         K.poly(d, [K.at(x,y) for x,y in [(-2.4,-38.6),(.7,-38.6),(2.8,-29.8),(1.7,-28.5),
                    (4.2,-26.4),(5.6,-17.0),(-.8,-27.0),(-3.7,-30.2)]], SUIT_LIGHT)
         K.line(d, [K.at(x,y) for x,y in [(-3.7,-30.2),(-.8,-27.0),(5.6,-17.0),(6.0,-6.0),
@@ -201,17 +209,35 @@ def _torso(hem_back: int, hem_front: int):
     return K.solid(("jacket", hem_back, hem_front), shape, SUIT, detail, outline=1.3, rim=0.3, shade=0.4, shade_colour=SUIT_DARK)
 
 
-def _collar():
-    """The collar of his shirt, closed, and the knot of his tie."""
+def _collar(front: bool = False):
+    """The stiff white shirt collar and dark tie knot, at the neck mount.
+
+    Keep the original three-quarter silhouette; the front projection exposes
+    both folded collar leaves symmetrically instead of foreshortening one.
+    """
+    if front:
+        leaves = [
+            [(-4.6, -1.2), (-1.0, -1.5), (-.7, .7), (-2.1, 3.0), (-4.3, 1.8)],
+            [(4.6, -1.2), (1.0, -1.5), (.7, .7), (2.1, 3.0), (4.3, 1.8)],
+        ]
+        knot = [(-1.3, .35), (1.3, .35), (.9, 3.4), (-.9, 3.4)]
+    else:
+        leaves = [
+            [(-2.6, -1.0), (2.0, -1.6), (2.4, 2.6), (-2.0, 1.8)],
+            [(2.0, -1.6), (5.4, -1.2), (5.8, 1.8), (3.6, 2.8)],
+        ]
+        knot = [(1.6, .4), (3.8, .4), (3.4, 3.4), (2.0, 3.4)]
 
     def shape(d) -> None:
-        K.poly(d, [K.at(-2.6, -1.0), K.at(2.0, -1.6), K.at(2.4, 2.6), K.at(-2.0, 1.8)], WHITE)
-        K.poly(d, [K.at(2.0, -1.6), K.at(5.4, -1.2), K.at(5.8, 1.8), K.at(3.6, 2.8)], WHITE)
+        for leaf in leaves:
+            K.poly(d, [K.at(x, y) for x, y in leaf], WHITE)
 
     def detail(d) -> None:
-        K.poly(d, [K.at(1.6, 0.4), K.at(3.8, 0.4), K.at(3.4, 3.4), K.at(2.0, 3.4)], TIE)
+        K.poly(d, [K.at(x, y) for x, y in knot], TIE)
 
-    return K.solid(("collar",), shape, SHIRT, detail, outline=1.0, rim=0.0, shade=0.25, shade_colour=(196, 196, 204, 255))
+    # Preserve the original raster key for the three-quarter view.
+    key = ("front_collar",) if front else ("collar",)
+    return K.solid(key, shape, SHIRT, detail, outline=1.0, rim=0.0, shade=0.25, shade_colour=(196, 196, 204, 255))
 
 
 NEAR_EYE = (1.4, -0.2)
@@ -271,7 +297,7 @@ _brows = R.make_brows(K, [(-1.4, -4.4), (1.4, -5.0), (4.2, -4.4)], [(5.8, -4.6),
 _mouth = R.make_mouth(K, (5.2, 8.0), (112, 54, 58, 255), wide=0.8)
 
 G.torso = _torso
-G.collar = _collar
+G.collar = None
 G.neck = R.make_neck(K, SKIN_SHADE, 4.6)
 G.head_layers = lambda pose: [
     (_head(), "head"), (_eyes(str(pose["eyes"])), "eyes"), (_glasses(), "glasses"),
@@ -493,12 +519,30 @@ FRONT_TOP = BUILD.neck[1] - 2.0
 
 def _front_suit(d) -> None:
     """His suit from the front: the waistcoat and the shirt where the jacket
-    is open, his tie, and a lapel each side."""
+    is open, his tie, and a lapel each side.
+
+    The folded white collar is drawn as part of the torso so the face can sit
+    cleanly above it in z-order.
+    """
     K.poly(d, [K.at(x,y) for x,y in [(-4.9,FRONT_TOP),(4.9,FRONT_TOP),(5.4,-8.0),
                (2.0,-4.5),(0,-6.0),(-2.0,-4.5),(-5.4,-8.0)]], VEST)
     K.poly(d,[K.at(-3.0,FRONT_TOP-1.0),K.at(3.0,FRONT_TOP-1.0),K.at(0.,-27.0)],SHIRT)
-    K.poly(d,[K.at(x,y) for x,y in [(-1.25,FRONT_TOP+.6),(1.25,FRONT_TOP+.6),
-                (.85,FRONT_TOP+3.8),(1.1,-24.0),(0,-22.6),(-1.1,-24.0),(-.85,FRONT_TOP+3.8)]],TIE)
+    # A visible folded collar and dark knot tucked under the chin. Keep the
+    # face above it in z-order, but make the shape read clearly from the front.
+    for sx in (-1.0, 1.0):
+        pts = [(0.8,FRONT_TOP-1.9),(5.9,FRONT_TOP-1.1),(5.1,FRONT_TOP+2.9),
+               (2.6,FRONT_TOP+4.25),(-0.1,FRONT_TOP+1.2)]
+        K.poly(d,[K.at(x*sx,y) for x,y in pts],SHIRT)
+        K.line(d,[K.at(x*sx,y) for x,y in pts[:-1]],SUIT_DARK,.65)
+    # A small bow-like knot under the collar makes the front read like the
+    # three-quarter silhouette instead of vanishing into the shirt.
+    for sx in (-1.0, 1.0):
+        K.poly(d,[K.at(x*sx,y) for x,y in [(0.6,FRONT_TOP+0.9),(2.2,FRONT_TOP+0.45),
+                   (2.9,FRONT_TOP+1.85),(1.2,FRONT_TOP+2.65)]],TIE)
+    K.poly(d,[K.at(-1.45,FRONT_TOP+0.55),K.at(1.45,FRONT_TOP+0.55),
+              K.at(0.95,FRONT_TOP+3.15),K.at(-0.95,FRONT_TOP+3.15)],TIE)
+    K.poly(d,[K.at(x,y) for x,y in [(-1.0,FRONT_TOP+2.55),(1.0,FRONT_TOP+2.55),
+                (.82,FRONT_TOP+4.0),(1.1,-24.0),(0,-22.6),(-1.1,-24.0),(-.82,FRONT_TOP+4.0)]],TIE)
     for y in (-18.0,-12.0,-6.5):
         K.oval(d,K.at(0,y),.75,.75,mix(SUIT_DARK,INK,.18))
     for sx in (-1.,1.):
