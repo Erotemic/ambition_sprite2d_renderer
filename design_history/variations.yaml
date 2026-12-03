@@ -1763,26 +1763,6 @@ lineages:
           step: null
           subject: Four dinosaurs, two biomes for Mary-O, the snake drawn again, an interrobang
           target: dilophosaurus
-  dinosaur_liberator_frontbot:
-    tracks:
-      dinosaur_liberator_frontbot:
-        candidates: 44
-        failed: 40
-        ids:
-        - dinosaur_liberator_frontbot
-        variations:
-        - burst_end: true
-          by: Claude Opus 5.5 (declared)
-          change: null
-          commit: ada508793059
-          date: '2026-10-18T22:06:48-04:00'
-          holistic: true
-          look_end: true
-          pixels: c46fb22847a7dac3
-          segment: R1
-          step: null
-          subject: 'The goblins redrawn: one build of parts on the old skeleton, twelve looks'
-          target: dinosaur_liberator_frontbot
   director:
     tracks:
       director:
@@ -3263,26 +3243,6 @@ lineages:
           step: 0.1252
           subject: A rig for the people of the cast, and nineteen of them drawn on it
           target: girdle
-  glasswood_warden:
-    tracks:
-      glasswood_warden:
-        candidates: 44
-        failed: 40
-        ids:
-        - glasswood_warden
-        variations:
-        - burst_end: true
-          by: Claude Opus 5.5 (declared)
-          change: null
-          commit: ada508793059
-          date: '2026-10-18T22:06:48-04:00'
-          holistic: true
-          look_end: true
-          pixels: 7678a40e376c6921
-          segment: R1
-          step: null
-          subject: 'The goblins redrawn: one build of parts on the old skeleton, twelve looks'
-          target: glasswood_warden
   gnu_ton:
     tracks:
       gnu_ton_boss:
@@ -4689,26 +4649,6 @@ lineages:
           step: 0.2016
           subject: The Imperfect Cellular Automaton is redrawn as an SVG rig with two sides
           target: imperfect_cellular_automaton
-  iron_resolve_marshal:
-    tracks:
-      iron_resolve_marshal:
-        candidates: 44
-        failed: 40
-        ids:
-        - iron_resolve_marshal
-        variations:
-        - burst_end: true
-          by: Claude Opus 5.5 (declared)
-          change: null
-          commit: ada508793059
-          date: '2026-10-18T22:06:48-04:00'
-          holistic: true
-          look_end: true
-          pixels: 92e3fd612a5ca019
-          segment: R1
-          step: null
-          subject: 'The goblins redrawn: one build of parts on the old skeleton, twelve looks'
-          target: iron_resolve_marshal
   jeff_hinter:
     tracks:
       jeff_hinter:
@@ -5097,26 +5037,6 @@ lineages:
           step: 0.0005
           subject: Eleven more of the cast on the person rig; Hinter is young and his armor is his other side
           target: leib_knives
-  lofi_radio_host:
-    tracks:
-      lofi_radio_host:
-        candidates: 44
-        failed: 40
-        ids:
-        - lofi_radio_host
-        variations:
-        - burst_end: true
-          by: Claude Opus 5.5 (declared)
-          change: null
-          commit: ada508793059
-          date: '2026-10-18T22:06:48-04:00'
-          holistic: true
-          look_end: true
-          pixels: de21a345e4b0faf0
-          segment: R1
-          step: null
-          subject: 'The goblins redrawn: one build of parts on the old skeleton, twelve looks'
-          target: lofi_radio_host
   m_leblanc:
     tracks:
       m_leblanc:
@@ -6132,26 +6052,6 @@ lineages:
           step: null
           subject: 'The cast redrawn as SVG rigs: mantis, ghoul, viper, dark lord, creator, president, statesm'
           target: hooded_sentinel_boss
-  moonlit_canal_keeper:
-    tracks:
-      moonlit_canal_keeper:
-        candidates: 44
-        failed: 40
-        ids:
-        - moonlit_canal_keeper
-        variations:
-        - burst_end: true
-          by: Claude Opus 5.5 (declared)
-          change: null
-          commit: ada508793059
-          date: '2026-10-18T22:06:48-04:00'
-          holistic: true
-          look_end: true
-          pixels: 9e80452f49ceda6a
-          segment: R1
-          step: null
-          subject: 'The goblins redrawn: one build of parts on the old skeleton, twelve looks'
-          target: moonlit_canal_keeper
   neil_ongras_turfson:
     tracks:
       neil_ongras_turfson:
@@ -13400,26 +13300,6 @@ lineages:
           step: 0.0016
           subject: Eleven more of the cast on the person rig; Hinter is young and his armor is his other side
           target: walter
-  watershed_advocate:
-    tracks:
-      watershed_advocate:
-        candidates: 44
-        failed: 40
-        ids:
-        - watershed_advocate
-        variations:
-        - burst_end: true
-          by: Claude Opus 5.5 (declared)
-          change: null
-          commit: ada508793059
-          date: '2026-10-18T22:06:48-04:00'
-          holistic: true
-          look_end: true
-          pixels: 831b17426a035c35
-          segment: R1
-          step: null
-          subject: 'The goblins redrawn: one build of parts on the old skeleton, twelve looks'
-          target: watershed_advocate
   weird_hermit:
     tracks:
       weird_hermit:

@@ -55,15 +55,6 @@ factions:
     palette_hint: magenta/yellow radio glow on soft white robot shells
     lair_hook: neutral hub, radio desk, tutorial NPCs
     characters:
-      - id: lofi_radio_host
-        display_name: Mx. Drift, Radio Host
-        actor: {character_id: npc_lofi_radio_host, display_name: "Mx. Drift, Radio Host"}
-        target: robot
-        archetype: drift_dj
-        role: leader
-        seed: 202605073
-        animations: [idle, talk, interact, cast, celebrate, hit]
-        notes: Radio host for the Lofi Drift Hub.
       - id: sandbox_guide_npc
         display_name: Sandbox Guide
         target: robot
@@ -104,72 +95,32 @@ factions:
     music_source: tools/ambition_music_renderer/scores/examples/dinosaur_liberators.music.yaml
     palette_hint: green crest / road-worn southern-rock energy
     lair_hook: rebel garage with banners, fossils, and overdriven speakers
-    characters:
-      - id: dinosaur_liberator_frontbot
-        display_name: Sauria Freebird
-        actor: {character_id: npc_dinosaur_liberator_frontbot, display_name: "Sauria Freebird"}
-        target: robot
-        archetype: dinosaur_liberator
-        role: leader
-        seed: 19770804
-        animations: [idle, walk, run, talk, slash, celebrate, hit, death]
+    characters: []
   - id: environmental_advocacy
     display_name: Watershed Advocates
     music_cue: env_advocacy_solace
     music_source: tools/ambition_music_renderer/scores/examples/env_advocacy_solace.music.yaml
     palette_hint: pastoral green / seed pods / leaf collars
     lair_hook: watershed headquarters, gentle but politically forceful
-    characters:
-      - id: watershed_advocate
-        display_name: Solace Reed
-        actor: {character_id: npc_watershed_advocate, display_name: "Solace Reed"}
-        target: robot
-        archetype: env_advocate
-        role: leader
-        seed: 60419722
-        animations: [idle, walk, talk, interact, cast, celebrate, hit]
+    characters: []
   - id: iron_resolve
     display_name: Iron Resolve
     music_cue: military_iron_resolve
     music_source: tools/ambition_music_renderer/scores/examples/military_iron_resolve.music.yaml
     palette_hint: red command sash / steel cap / brass fanfare posture
     lair_hook: parade-yard stronghold with checkpoints and banners
-    characters:
-      - id: iron_resolve_marshal
-        display_name: Marshal Downbeat
-        actor: {character_id: npc_iron_resolve_marshal, display_name: "Marshal Downbeat"}
-        target: robot
-        archetype: iron_marshal
-        role: leader
-        seed: 81920473
-        animations: [idle, walk, talk, block, slash, celebrate, hit, death]
+    characters: []
   - id: glasswood_canopy
     display_name: Glasswood Canopy
     music_cue: glasswood_canopy
     music_source: tools/ambition_music_renderer/scores/examples/glasswood.yaml
     palette_hint: translucent blue / old-light antlers / canopy cloak
     lair_hook: luminous arboretum and high-branch elder court
-    characters:
-      - id: glasswood_warden
-        display_name: Old-Light Warden
-        actor: {character_id: npc_glasswood_warden, display_name: "Old-Light Warden"}
-        target: robot
-        archetype: glasswood_warden
-        role: leader
-        seed: 73190417
-        animations: [idle, walk, talk, cast, hover, celebrate, hit]
+    characters: []
   - id: moonlit_canal
     display_name: Moonlit Canal
     music_cue: moonlit_canal_nocturne
     music_source: tools/ambition_music_renderer/scores/examples/moonlit_canal.music.yaml
     palette_hint: blue night glass / watery mallets / quiet keeper
     lair_hook: nocturne canal dock with reflective platforms
-    characters:
-      - id: moonlit_canal_keeper
-        display_name: Canal Keeper Noct
-        actor: {character_id: npc_moonlit_canal_keeper, display_name: "Canal Keeper Noct"}
-        target: robot
-        archetype: moonlit_canal_keeper
-        role: leader
-        seed: 230519
-        animations: [idle, walk, talk, swim, cast, hit]
+    characters: []

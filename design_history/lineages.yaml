@@ -2375,11 +2375,6 @@ lineages:
     ids: [goblin_cantina_bard]
     paths: ['music_factions', 'goblin_side', '_goblin_look']
     eras: []
-  lofi_radio_host:
-    name: Mx. Drift, Radio Host
-    ids: [lofi_radio_host]
-    paths: ['music_factions', 'robot_side']
-    eras: []
   sandbox_guide_npc:
     name: Sandbox Guide
     ids: [sandbox_guide_npc]
@@ -2388,31 +2383,6 @@ lineages:
   shop_stub_clerk:
     name: Prototype Shop Clerk
     ids: [shop_stub_clerk]
-    paths: ['music_factions', 'robot_side']
-    eras: []
-  dinosaur_liberator_frontbot:
-    name: Sauria Freebird
-    ids: [dinosaur_liberator_frontbot]
-    paths: ['music_factions', 'robot_side']
-    eras: []
-  watershed_advocate:
-    name: Solace Reed
-    ids: [watershed_advocate]
-    paths: ['music_factions', 'robot_side']
-    eras: []
-  iron_resolve_marshal:
-    name: Marshal Downbeat
-    ids: [iron_resolve_marshal]
-    paths: ['music_factions', 'robot_side']
-    eras: []
-  glasswood_warden:
-    name: Old-Light Warden
-    ids: [glasswood_warden]
-    paths: ['music_factions', 'robot_side']
-    eras: []
-  moonlit_canal_keeper:
-    name: Canal Keeper Noct
-    ids: [moonlit_canal_keeper]
     paths: ['music_factions', 'robot_side']
     eras: []
   robot_archivist:
