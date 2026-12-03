@@ -63,6 +63,7 @@ from . import western_cards
 from .parts import LAYER_BLUR, LAYER_SIZE
 from . import fantasy_cards
 from . import industry_cards
+from . import subterranean_cards
 from . import basement_foundry, hub_city, undertown
 from . import math_cards
 
@@ -396,6 +397,18 @@ LAYER_SOURCES = {
     "math_spectral_galleries": ("near_background", math_cards.math_spectral_galleries),
     "math_undercroft_mosaics": ("far_backplate", math_cards.math_undercroft_mosaics),
     "foundry_pipe_galleries": ("near_background", basement_foundry.pipe_galleries),
+    "subterranean_earth_wall": ("sky", subterranean_cards.subterranean_earth_wall),
+    "subterranean_deep_wall": ("sky", subterranean_cards.subterranean_deep_wall),
+    "subterranean_thermal_wall": ("sky", subterranean_cards.subterranean_thermal_wall),
+    "subterranean_solution_arches": ("far_backplate", subterranean_cards.subterranean_solution_arches),
+    "subterranean_river_channel": ("far_backplate", subterranean_cards.subterranean_river_channel),
+    "subterranean_lava_tube": ("far_backplate", subterranean_cards.subterranean_lava_tube),
+    "subterranean_root_canopy": ("near_background", subterranean_cards.subterranean_root_canopy),
+    "subterranean_riverbank": ("near_background", subterranean_cards.subterranean_riverbank),
+    "subterranean_lava_shelves": ("near_background", subterranean_cards.subterranean_lava_shelves),
+    "subterranean_ore_seams": ("near_background", subterranean_cards.subterranean_ore_seams),
+    "subterranean_geode_faces": ("near_background", subterranean_cards.subterranean_geode_faces),
+    "subterranean_flowstone_banks": ("near_background", subterranean_cards.subterranean_flowstone_banks),
     "foundry_overhead_rail": (FOREGROUND, basement_foundry.foreground),
     "forest_bamboo_culms": ("near_background", forest_grove.bamboo_near),
     "forest_broadleaf_trees": ("near_background", forest_grove.broadleaf_near),
