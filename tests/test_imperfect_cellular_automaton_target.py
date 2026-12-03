@@ -49,3 +49,56 @@ def test_imperfect_cellular_automaton_declares_model_lineage():
     assert provenance["variant_family"] == target.TARGET_NAME
     assert provenance["lineage"][-1]["revision_id"] == provenance["variant_id"]
     assert provenance["lineage"][-1]["parent_revision_id"] == provenance["lineage"][-2]["revision_id"]
+
+
+def test_borrowed_hand_and_eye_channels_have_visible_art():
+    """Each PCA swap has a raster, even when hidden in the SVG editor."""
+    from ambition_sprite2d_renderer.authoring.rigdoc import part_channel_opacity
+    for mirrored in (False, True):
+        doc = target._doc(mirrored)
+        for prefix, variants in (("near_hand", ("open", "fist", "palm", "claw")),
+                                 ("far_hand", ("open", "fist", "palm", "claw")),
+                                 ("eyes", ("open", "fierce", "smug", "wide", "laugh"))):
+            parts = [p for p in doc.parts if p.get("opacity_channel", "").startswith(prefix + ".")]
+            assert {p['opacity_channel'] for p in parts} == {f'{prefix}.{v}' for v in variants}
+            assert sum(part_channel_opacity(p, {}) for p in parts) == 1
+            for p in parts:
+                sprite = doc.sprite_raster(p, 2.)
+                assert sprite is not None and sprite.image.getchannel('A').getbbox()
+            assert len({doc.sprite_raster(p, 2.).image.tobytes() for p in parts}) == len(variants)
+
+
+def test_every_authored_pose_selects_one_swap_and_one_grid_state():
+    # No disappearing hands or double-rendered faces, including the clips
+    # that do not author PCA swap channels at all.
+    for row, count, _duration in target.ROWS:
+        original, mirrored = target._row(row)
+        for i in range(count):
+            doc, _t, (_world, params) = target._solve(original, mirrored, i, count)
+            for prefix in ('near_hand.', 'far_hand.', 'eyes.', 'grid_'):
+                values = [v for k,v in params.items() if k.startswith(prefix)]
+                assert sum(values) == 1 and set(values) <= {0, 1}, (row,i,prefix)
+
+
+def test_hands_and_eyes_follow_pca_strike_channels():
+    # The borrowed side kick intentionally closes both hands and narrows the
+    # eyes during its active interval, then opens the hands again.
+    for mirrored in (False, True):
+        _, _, (_, start) = target._solve('attack_side', mirrored, 0, 6)
+        _, _, (_, strike) = target._solve('attack_side', mirrored, 2, 6)
+        _, _, (_, end) = target._solve('attack_side', mirrored, 5, 6)
+        for side in ('near', 'far'):
+            assert start[f'{side}_hand.open'] == end[f'{side}_hand.open'] == 1
+            assert strike[f'{side}_hand.fist'] == 1
+        assert strike['eyes.fierce'] == 1
+
+
+def test_extreme_poses_leave_room_for_crown_and_tail():
+    # The long crown and curved tail reach outside the original overscan
+    # during inherited rolls, tumbles and the final death pose.
+    counts = {row: n for row, n, _ in target.BASE_ROWS}
+    for row, i in [('death', 7), ('tumble', 0), ('tumble', 6), ('getup_roll', 2)]:
+        for facing in (row, target.MIRRORED.format(row)):
+            im = target.render_frame(facing, i, counts[row])
+            box = im.getchannel('A').getbbox()
+            assert box and min(box[0], box[1], im.width - box[2], im.height - box[3]) >= 3, (facing, i, box)

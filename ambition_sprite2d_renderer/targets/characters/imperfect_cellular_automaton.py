@@ -50,7 +50,7 @@ FAULT_SIDE_RIG_PATH = _RIGGED / "imperfect_cellular_automaton" / "imperfect_cell
 RIG_SIZE = (160, 192)
 RENDER_SCALE = 2
 #: Room about the rig frame for her tail and for a reach, in rig units.
-PADDING = 45
+PADDING = 70
 FRAME_SIZE = ((RIG_SIZE[0] + 2 * PADDING) * RENDER_SCALE, (RIG_SIZE[1] + 2 * PADDING) * RENDER_SCALE)
 RIG_RENDER_SUPERSAMPLE = 2
 
@@ -96,7 +96,7 @@ ACTOR_METADATA = {
     },
     "provenance": {
         "variant_family": TARGET_NAME,
-        "variant_id": "opus_5_5_svg_rig_2026_10_13",
+        "variant_id": "gpt_6_2_bio_android_refinement_2026_12_02",
         "lineage": [
             {
                 "revision_id": "legacy_unattributed",
@@ -129,6 +129,14 @@ ACTOR_METADATA = {
                 "contribution": "redesign_as_a_two_sided_svg_rig_on_the_perfect_automatons_clips",
                 "parent_revision_id": "gpt_5_6_zorder_polish_2026_07_15",
                 "date": "2026-10-13",
+            },
+            {
+                "revision_id": "gpt_6_2_bio_android_refinement_2026_12_02",
+                "creator_kind": "model",
+                "creator": "gpt-6.2",
+                "contribution": "refine_two_sided_svg_anatomy_and_bind_borrowed_hand_and_eye_swaps",
+                "parent_revision_id": "opus_5_5_svg_rig_2026_10_13",
+                "date": "2026-12-02",
             },
         ],
     },
@@ -235,6 +243,16 @@ def _solve(row: str, mirrored: bool, frame_idx: int, frame_count: int):
     t = doc.frame_time(row, frame_idx, frame_count)
     world, params = doc.solve(row, t)
     params = dict(params)
+    # PCA already authors these selections. Keep the same timing, using a
+    # single visible member of each swap set. Clips without a swap channel
+    # use the relaxed claw / open eyes.
+    for prefix, variants in (("near_hand", ("open", "fist", "palm", "claw")),
+                             ("far_hand", ("open", "fist", "palm", "claw")),
+                             ("eyes", ("open", "fierce", "smug", "wide", "laugh"))):
+        keys = [f"{prefix}.{v}" for v in variants]
+        chosen = max(keys, key=lambda key: params.get(key, 0.0))
+        for key in keys:
+            params[key] = float(key == chosen)
     state = grid_state(row, frame_idx)
     params.update({f"grid_{n}": 1.0 if n == state else 0.0 for n in range(GRID_STATES)})
     return doc, t, (world, params)

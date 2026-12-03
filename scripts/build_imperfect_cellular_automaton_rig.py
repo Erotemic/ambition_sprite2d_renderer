@@ -135,6 +135,8 @@ def build(name: str, svg_file: str, view: str) -> dict:
                  "pivot": [round(origin[bone][0], 3), round(origin[bone][1], 3)], "rest_angle": round(world_angle[bone], 3)}
         if opacity:
             entry["opacity_channel"] = opacity
+            if opacity.endswith(".open") or opacity == "grid_0":
+                entry["opacity_default"] = 1.0
         parts.append(entry)
 
     ankle_h = (GROUND_Y - joints["near_ankle"][1]) * SCALE
@@ -169,10 +171,12 @@ def main() -> None:
         tmp.replace(path)
         print(path)
     # The SVGs carry a catalog of the rig; put it in again, for a drawing that was made new.
-    from ambition_sprite2d_renderer.devtools.svg_rig_tool import install_repo_metadata
+    from ambition_sprite2d_renderer.devtools.svg_rig_tool import install_catalog
 
-    for path in install_repo_metadata(ROOT):
-        print("catalog:", path)
+    for name, (svg_file, _view) in VIEWS.items():
+        path = DATA / svg_file
+        if install_catalog(path, [RIGGED / f"{name}.rig.json"]):
+            print("catalog:", path)
 
 
 if __name__ == "__main__":
