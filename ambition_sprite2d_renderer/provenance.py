@@ -305,11 +305,18 @@ class Book:
         #: `terrain`): a plan record's inputs are its modules.
         self.package = package
         self.units: dict[str, list[tuple[Path, dict[str, Any] | None]]] = {}
+        self._painters: dict[Callable, dict[str, Any]] = {}
         from . import read_record
         read_record.exclude(self.dest)
 
     def add(self, unit: str, path: Path, fn: Callable | None) -> None:
-        self.units.setdefault(unit, []).append((Path(path), made_by(fn)))
+        if inspect.isfunction(fn):
+            if fn not in self._painters:
+                self._painters[fn] = made_by(fn)
+            evidence = dict(self._painters[fn])
+        else:
+            evidence = made_by(fn)
+        self.units.setdefault(unit, []).append((Path(path), evidence))
 
     def write(self, *, basis: str = "rendered") -> list[Path]:
         try:

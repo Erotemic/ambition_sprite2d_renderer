@@ -275,7 +275,7 @@ def inventory(repo: Path, *, deep: bool = False, requested=None) -> dict:
         if scoped_key:
             manifest = store.bundle(scoped_key)
             state, reasons = publication.recipe_state(manifest["recipe"], *scoped_inputs, hashes)
-            defects = store.integrity(scoped_key, hashes=hashes)
+            defects = store._integrity(scoped_key, manifest, hashes=hashes)
             unit["status"] = {"state": "partial" if defects else state, "reasons": reasons + defects,
                               "tiers": {}, "repair": unit["repair"]}
             unit["bundle"] = scoped_key
