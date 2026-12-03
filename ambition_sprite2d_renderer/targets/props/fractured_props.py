@@ -1,41 +1,14 @@
-"""Draw intact props and cut their fragments from the same image."""
+"""Draw the intact crate and mine seam."""
 
-from functools import lru_cache
 from random import Random
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image
 
 from ...authoring.sheet_build import build_sheet
 from ...core.draw import blending_draw
 
 CRATE_SIZE = (128, 128)
 SEAM_SIZE = (96, 224)
-
-# The first frames are the large pieces. Lower quality tiers draw these first.
-CRATE_CUTS = (
-    [(3, 3), (85, 3), (73, 17), (95, 19), (55, 35), (23, 24), (16, 60), (3, 68)],
-    [(19, 66), (57, 43), (91, 20), (125, 4), (125, 32), (93, 41),
-     (104, 45), (66, 58), (41, 77)],
-    [(5, 103), (24, 89), (61, 83), (57, 92), (98, 92), (83, 106),
-     (109, 108), (89, 125), (4, 125)],
-    [(102, 53), (125, 35), (125, 99), (114, 124), (94, 125),
-     (107, 100), (97, 83), (105, 71)],
-    [(6, 72), (26, 59), (31, 77), (75, 65), (39, 90), (4, 101)],
-    [(75, 4), (115, 3), (100, 14), (84, 15)],
-)
-SEAM_CUTS = (
-    [(0, 152), (23, 136), (44, 146), (55, 168), (47, 183), (67, 213),
-     (51, 223), (0, 223)],
-    [(96, 10), (96, 102), (75, 125), (66, 102), (41, 90), (56, 61),
-     (63, 37), (80, 15)],
-    [(0, 0), (79, 0), (68, 18), (47, 35), (39, 59), (14, 66), (0, 49)],
-    [(96, 111), (96, 223), (70, 223), (57, 184), (69, 165), (55, 143),
-     (73, 130), (81, 138)],
-    [(0, 52), (16, 73), (38, 64), (34, 91), (59, 106), (70, 128),
-     (49, 145), (24, 130), (0, 145)],
-    [(44, 36), (61, 25), (50, 55), (40, 73), (37, 55)],
-)
-
 
 def crate():
     image = Image.new("RGBA", CRATE_SIZE)
@@ -71,12 +44,11 @@ def crate():
 
 
 def seam():
-    """Fractured slate with a mineralized fault; all six cuts stay fixed."""
+    """Draw slate beds along the mineral seam."""
     image = Image.new("RGBA", SEAM_SIZE, "#3d4b52")
     draw = blending_draw(image)
     rng = Random(624)
     # Broad, irregular beds of slate with smaller overlapping cleavage faces.
-    # Paint in the intact frame so the fragment recipe cuts these same faces.
     beds = []
     for y in range(-36, 260, 28):
         pts = [(x, y-x//4+rng.randrange(-7,8)) for x in range(-12,109,15)]
@@ -139,27 +111,11 @@ def seam():
     return image
 
 
-def recipe(name, size, intact, cuts, edge):
-    @lru_cache(maxsize=1)
-    def source():
-        return intact()
-
-    def render_frame(row, index, _):
-        if row == "idle":
-            return source()
-        cut = cuts[index]
-        mask = Image.new("L", size)
-        draw_mask = ImageDraw.Draw(mask)  # raw-draw-ok: Write coverage in an L mask.
-        draw_mask.polygon(cut, fill=255)
-        fragment = source().copy()
-        blending_draw(fragment).line(cut + cut[:1], fill=edge, width=3)
-        fragment.putalpha(ImageChops.multiply(source().getchannel("A"), mask))
-        return fragment
-
+def recipe(name, size, intact):
     def render(out_dir, **_):
         outputs = build_sheet(
-            target=name, rows=[("idle", 1, 400), ("fracture", len(cuts), 100)],
-            render_fn=render_frame, out_dir=out_dir, frame_size=size,
+            target=name, rows=[("idle", 1, 400)],
+            render_fn=lambda *_: intact(), out_dir=out_dir, frame_size=size,
             auto_crop=False, trim=True,
         )
         return [outputs[key] for key in (
@@ -170,6 +126,6 @@ def recipe(name, size, intact, cuts, edge):
 
 
 TARGETS = {
-    "breakable_wood_crate": recipe("breakable_wood_crate", CRATE_SIZE, crate, CRATE_CUTS, "#d4a46e"),
-    "mine_seam_wall": recipe("mine_seam_wall", SEAM_SIZE, seam, SEAM_CUTS, "#8c969b"),
+    "breakable_wood_crate": recipe("breakable_wood_crate", CRATE_SIZE, crate),
+    "mine_seam_wall": recipe("mine_seam_wall", SEAM_SIZE, seam),
 }
