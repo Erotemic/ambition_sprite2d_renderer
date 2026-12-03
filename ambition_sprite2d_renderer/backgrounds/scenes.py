@@ -59,6 +59,7 @@ from .artkit import Art
 from . import western_cards
 from .parts import LAYER_BLUR, LAYER_SIZE
 from . import fantasy_cards
+from . import industry_cards
 from . import basement_foundry, hub_city, undertown
 from . import math_cards
 
@@ -492,6 +493,19 @@ LAYER_SOURCES = {
     "art_graphite_studies": ("near_background", art_cards.art_graphite_studies),
     "art_inkstone_wall": ("sky", art_cards.art_inkstone_wall),
     "art_ink_channels": ("near_background", art_cards.art_ink_channels),
+    "maritime_warehouse_roofs": ("far_backplate", industry_cards.maritime_warehouse_roofs),
+    "industry_brick_mill_skyline": ("far_backplate", industry_cards.industry_brick_mill_skyline),
+    "industry_sawtooth_skyline": ("far_backplate", industry_cards.industry_sawtooth_skyline),
+    "industry_bulk_silos": ("far_backplate", industry_cards.industry_bulk_silos),
+    "maritime_granite_quay": ("near_background", industry_cards.maritime_granite_quay),
+    "maritime_timber_pier": ("near_background", industry_cards.maritime_timber_pier),
+    "maritime_warehouse_fronts": ("near_background", industry_cards.maritime_warehouse_fronts),
+    "industry_brick_warehouse_fronts": ("near_background", industry_cards.industry_brick_warehouse_fronts),
+    "industry_watermill_bank": ("near_background", industry_cards.industry_watermill_bank),
+    "industry_sawtooth_works": ("near_background", industry_cards.industry_sawtooth_works),
+    "industry_loading_gantry": ("near_background", industry_cards.industry_loading_gantry),
+    "industry_freight_shelter": ("near_background", industry_cards.industry_freight_shelter),
+    "industry_pump_gallery": ("near_background", industry_cards.industry_pump_gallery),
     "water_kelp_forest": ("near_background", water_reef.kelp_forest),
     "architecture_terracotta_quarters": ("far_backplate", architecture_cards.architecture_terracotta_quarters),
     "architecture_slate_quarters": ("far_backplate", architecture_cards.architecture_slate_quarters),
