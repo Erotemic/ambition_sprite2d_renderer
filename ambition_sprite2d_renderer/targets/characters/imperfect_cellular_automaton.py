@@ -96,7 +96,7 @@ ACTOR_METADATA = {
     },
     "provenance": {
         "variant_family": TARGET_NAME,
-        "variant_id": "gpt_6_2_bio_android_refinement_2026_12_02",
+        "variant_id": "gpt_6_2_armor_expression_polish_2026_12_02",
         "lineage": [
             {
                 "revision_id": "legacy_unattributed",
@@ -136,6 +136,14 @@ ACTOR_METADATA = {
                 "creator": "gpt-6.2",
                 "contribution": "refine_two_sided_svg_anatomy_and_bind_borrowed_hand_and_eye_swaps",
                 "parent_revision_id": "opus_5_5_svg_rig_2026_10_13",
+                "date": "2026-12-02",
+            },
+            {
+                "revision_id": "gpt_6_2_armor_expression_polish_2026_12_02",
+                "creator_kind": "model",
+                "creator": "gpt-6.2",
+                "contribution": "refine_armor_tail_and_cellular_facial_expressions",
+                "parent_revision_id": "gpt_6_2_bio_android_refinement_2026_12_02",
                 "date": "2026-12-02",
             },
         ],

@@ -102,3 +102,21 @@ def test_extreme_poses_leave_room_for_crown_and_tail():
             im = target.render_frame(facing, i, counts[row])
             box = im.getchannel('A').getbbox()
             assert box and min(box[0], box[1], im.width - box[2], im.height - box[3]) >= 3, (facing, i, box)
+
+
+def test_grin_follows_the_inherited_expression_without_moving_the_head():
+    """Changing a face selector alters the mouth as well as the eye cells."""
+    variants = ('open', 'fierce', 'smug', 'wide', 'laugh')
+    for mirrored in (False, True):
+        doc, t, (world, params) = target._solve('idle', mirrored, 0, 10)
+        hx, hy = target._out_point(world['head'].origin)
+        # In the fixed idle pose this region covers the grin below the visor.
+        box = (int(hx), int(hy + 4), int(hx + 62), int(hy + 30))
+        mouths = []
+        for variant in variants:
+            selected = dict(params)
+            selected.update({f'eyes.{v}': float(v == variant) for v in variants})
+            im = doc.render_at('idle', t, solved=(world, selected), padding=target.PADDING,
+                               supersample=target.RIG_RENDER_SUPERSAMPLE)
+            mouths.append(im.crop(box).tobytes())
+        assert len(set(mouths)) == len(variants)

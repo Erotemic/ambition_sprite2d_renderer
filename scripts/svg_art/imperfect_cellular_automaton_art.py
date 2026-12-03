@@ -51,10 +51,10 @@ SIZE = (600, 690)
 CENTER_X, GROUND_Y = 266.0 + OFFSET[0], 520.0 + OFFSET[1]
 
 INK = "#0b1517"
-GREEN, GREEN_D, LIME = "#29956a", "#174b3e", "#c1f35b"
-GREEN_L = "#58b681"
-PURPLE, PURPLE_D, PINK, VIOLET = "#8652b8", "#462861", "#fa71bf", "#b478f0"
-PURPLE_L = "#ae7bd6"
+GREEN, GREEN_D, LIME = "#299b70", "#175343", "#c1f35b"
+GREEN_L = "#65c590"
+PURPLE, PURPLE_D, PINK, VIOLET = "#8854bd", "#482c69", "#fa71bf", "#b478f0"
+PURPLE_L = "#b78be1"
 CREAM, TAN, BLACK, CYAN = "#efe8cf", "#c9c1a6", "#17262a", "#4fd0e6"
 
 CLEAN = dict(main=GREEN, deep=GREEN_D, light=GREEN_L, cell=LIME, fault=False)
@@ -71,7 +71,7 @@ PELVIS: Point = (238.0, 352.0)
 CHEST: Point = (263.6, 249.1)
 HEAD_CENTRE: Point = (323.0, 158.0)
 TAIL: List[Point] = [(206, 346), (158, 366), (104, 340), (72, 278), (74, 206), (102, 144), (150, 100), (206, 84)]
-TAIL_W = [26, 25, 23, 21, 18, 15, 12, 9]
+TAIL_W = [25, 23, 20, 17, 14, 12, 10, 8]
 WING_ANGLE = {"near": 182.0, "far": 222.0}
 GRID_COLS, GRID_ROWS, GRID_STATES = 5, 7, 8
 
@@ -125,16 +125,29 @@ def limb(a: Point, b: Point, wa: float, wb: float, fill: str, cap: float = 0.45)
 
 
 def shell(a, b, wa, wb, side, *, cap=.48):
-    """Flat rim of pigment, not simulated lighting; both ends retain overlap."""
+    """A continuous cel-colored plate, with a narrow edge and a colored return.
+
+    The dark flexible inner cuff remains covered by the plate at rest, but
+    shows through at the joint on large bends. The pigment shapes stay on
+    the plate; no lighting or view-dependent bevels are simulated.
+    """
     d = math.dist(a, b)
     deg = angle(a, b)
     return [limb(a,b,wa,wb,side['main'],cap),
-            curved(place([(d*.08,-wa*.48),(d*.32,-wa*.73),
-                          (d*.72,-wb*.82),(d*.87,-wb*.46),(d*.53,-wb*.33)],a,deg),side['light'],0)]
+            curved(place([(d*.07,wa*.48),(d*.30,wa*.84),
+                          (d*.72,wb*.91),(d*.94,wb*.59),
+                          (d*.83,wb*.22),(d*.42,wa*.39)],a,deg),side['deep'],0),
+            curved(place([(d*.06,-wa*.40),(d*.24,-wa*.72),
+                          (d*.63,-wb*.80),(d*.83,-wb*.51),
+                          (d*.48,-wb*.43),(d*.19,-wa*.32)],a,deg),side['light'],0)]
 
 
-def hexagon(at: Point, r: float, fill: str) -> str:
-    return poly([(at[0] + r * math.cos(math.radians(k * 60 + 15)), at[1] + r * math.sin(math.radians(k * 60 + 15))) for k in range(6)], fill)
+def joint_cap(at: Point, deg: float, radius: float, side: dict) -> List[str]:
+    """Recessed mechanical joint, with a square cellular inset."""
+    x,y=at
+    return [K.ellipse(x,y,radius,radius*.88,BLACK,INK,1.8,rot=deg),
+            K.ellipse(x,y,radius*.72,radius*.62,side['deep'],INK,1.2,rot=deg),
+            cell(at,radius*.83,deg+(12 if side['fault'] else 0),side['cell'],1.0)]
 
 
 def cells(a: Point, b: Point, layout: Sequence[Tuple[float, float]], size: float, side: dict, on: str) -> List[str]:
@@ -157,25 +170,36 @@ def cells(a: Point, b: Point, layout: Sequence[Tuple[float, float]], size: float
 
 
 def draw_tail() -> None:
-    # Overlapping chitin plates, each with a dark joint cuff and a solid
-    # cellular band. The existing tail bone lengths and pivots are preserved.
+    """Overlapping tapered scutes, not a necklace of isolated capsules."""
     for i, (a, b) in enumerate(zip(TAIL, TAIL[1:])):
         side = CLEAN if i < 3 else FAULT
         wa, wb = TAIL_W[i], TAIL_W[i+1]
         deg = angle(a,b)
         d = math.dist(a,b)
-        items = [limb(a,b,wa*.88,wb*.90,BLACK,cap=.65)]
-        items += shell(a,b,wa,wb,side,cap=.48)
-        items.append(curved(place([(d*.72,-wb*.86),(d*.83,-wb*.96),(d*.97,-wb*.65),
-                                    (d*1.04,0),(d*.97,wb*.65),(d*.80,wb*.87),
-                                    (d*.72,wb*.70),(d*.84,0)],a,deg),side['deep'],0))
-        items += cells(a,b,[(.24,-wa*.31),(.46,wa*.28),(.64,-wa*.16)],min(7,wa*.38),side,'deep')
-        if i >= 3:
-            items += cells(a,b,[(.42,0)],min(6,wa*.40),side,'cell')
-        if i == len(TAIL)-2:
-            items.append(curved(place([(-8,-11),(10,-14),(25,-7),(29,0),(20,11),(-8,10)],b,deg),PURPLE_D))
-            items.append(curved(place([(14,-7),(41,-8),(65,-3),(83,8),(51,8),(24,12)],b,deg),PINK))
-            items.append(poly(place([(24,-5),(61,1),(41,3)],b,deg),VIOLET,0))
+        # The underlay is part of this bone and bridges the next pivot.
+        items = [limb(a,b,wa*.91,wb*.94,BLACK,cap=.76)]
+        outline=[(-wa*.48,0),(-wa*.20,-wa*.83),(d*.18,-wa),
+                 (d*.68,-wb*1.11),(d*.99,-wb*.79),(d+wb*.23,0),
+                 (d*.96,wb*.75),(d*.62,wb),(d*.16,wa*.84),(-wa*.22,wa*.69)]
+        items.append(curved(place(outline,a,deg),side['main']))
+        items.append(curved(place([(d*.06,-wa*.70),(d*.32,-wa*.81),
+                                    (d*.76,-wb*.88),(d*.89,-wb*.58),
+                                    (d*.44,-wa*.39),(d*.12,-wa*.37)],a,deg),side['light'],0))
+        items.append(curved(place([(d*.13,wa*.51),(d*.44,wa*.65),(d*.82,wb*.80),
+                                    (d*.96,wb*.49),(d*.84,0),(d*.57,wb*.27)],a,deg),side['deep'],0))
+        # Group the cellular inlays into a short broken lattice instead of
+        # sprinkling the same dots on every piece of armor.
+        marks=[(.37,-wa*.18),(.53,-wa*.18),(.53,wa*.17)]
+        items += cells(a,b,marks,min(6.5,wa*.33),side,'deep')
+        if i>=3:
+            items += cells(a,b,[(.70,-wa*.10)],min(5.0,wa*.38),side,'cell')
+        if i==len(TAIL)-2:
+            items.append(curved(place([(-9,-9),(6,-12),(22,-9),(30,0),(20,8),(-9,8)],b,deg),PURPLE_D))
+            # A sharper hooked sting with a dark base and a luminous tip.
+            items.append(curved(place([(15,-8),(35,-12),(62,-8),(82,7),
+                                       (57,3),(39,9),(23,11),(14,4)],b,deg),PINK))
+            items.append(curved(place([(22,-6),(40,-8),(64,-2),(46,-1),(28,3)],b,deg),"#ffc2e8",0))
+            items.append(poly(place([(17,5),(37,7),(49,2),(30,3)],b,deg),PURPLE,0))
         n = i+1
         K.part(f'tail-{n}', f'Tail {n}', f'tail_{n}',f'tail_{n}',2+.1*n,items)
 
@@ -208,7 +232,12 @@ def draw_wing(which: str, side: dict) -> None:
             fill=side['cell'] if (col,row) in live else side['main'] if row==min(offsets) else side['deep']
             items.append(cell(at,cs-1.,deg+jit*1.9,fill,1.6))
             if (col,row) in live:
-                items.append(cell(at,cs*.41,deg+jit*1.9,side['light'] if side['fault'] else CYAN,0))
+                items.append(cell(at,cs*.48,deg+jit*1.9,side['light'] if side['fault'] else CYAN,0))
+            elif row==min(offsets):
+                # A slim lighter edge on the exposed outer row of the pane.
+                items.append(poly(place([(-cs*.37,-cs*.36),(cs*.37,-cs*.36),
+                                         (cs*.37,-cs*.20),(-cs*.37,-cs*.20)],
+                                        at,deg+jit*1.9),side['light'],0))
     K.part(f'wing-{which}', f'Wing - {which}', f'wing_{which}',f'wing_{which}',4 if which=='far' else 5,items)
 
 
@@ -225,14 +254,14 @@ HAND_LENGTH = 52.0
 
 def draw_leg(which: str, side: dict, z: float) -> None:
     hip, knee, ankle, toe = LEGS[which]
-    upper = shell(hip,knee,32,22,side) + cells(hip,knee,[(.24,-9),(.4,9),(.58,-12),(.72,4),(.8,-5)],7.5,side,'deep')
+    upper = shell(hip,knee,32,22,side) + cells(hip,knee,[(.36,-5),(.49,-5),(.49,5),(.68,3)],8.,side,'deep')
     K.part(f'{which}-leg-u', f'Thigh - {which}', f'{which}_leg_u', f'{which}_leg_u', z, upper)
     d = math.dist(knee,ankle)
     deg = angle(knee,ankle)
     lower = [limb(knee,ankle,20,15,BLACK,cap=.60)] + shell(knee,ankle,24,17,side)
     lower += [curved(place([(d*.14,-17),(d*.38,-20),(d*.90,-12),(d*.99,0),(d*.7,3),(d*.24,4)],knee,deg),side['deep'],0)]
     lower += cells(knee,ankle,[(.35,-7),(.62,-5),(.78,6)],7,side,'cell')
-    lower += [hexagon(knee,15,side['deep']),hexagon(knee,9,side['cell'])]
+    lower += joint_cap(knee,deg,15,side)
     K.part(f'{which}-leg-l', f'Shin - {which}', f'{which}_leg_l', f'{which}_leg_l',z+1,lower)
     fdeg=angle(ankle,toe); fl=math.dist(ankle,toe)
     # Retain the existing sole and toe reach; add a broader ankle guard and
@@ -247,17 +276,22 @@ def draw_leg(which: str, side: dict, z: float) -> None:
 def draw_arm(which: str, side: dict, z: float) -> None:
     sh,el,wr=ARMS[which]
     upper=shell(sh,el,23,18,side)+cells(sh,el,[(.38,-6),(.62,6),(.79,-4)],7.,side,'deep')
-    # More substantial shoulder carapace, visible on the far side as well.
+    # The shoulder is an elongated carapace that blends into the upper arm,
+    # with a slight flare on its upper rim instead of a round bolted-on disc.
     shoulder=(sh[0]+2,sh[1]-6)
-    outline=place([(-28,-9),(-15,-26),(7,-29),(27,-16),(31,4),(19,24),(-5,24),(-26,12)],shoulder,LEAN)
+    outline=place([(-29,-8),(-19,-23),(3,-31),(22,-25),(32,-8),
+                   (29,9),(16,26),(-4,30),(-21,16)],shoulder,LEAN)
     upper.append(curved(outline,side['main']))
-    upper.append(curved(place([(-19,-10),(-8,-22),(10,-22),(21,-13),(4,-12),(-9,-5)],shoulder,LEAN),side['light'],0))
-    for i,(x,y) in enumerate([(-12,-5),(5,-7),(-4,9),(15,7)]):
+    upper.append(curved(place([(-22,-10),(-14,-20),(4,-26),(22,-19),
+                               (12,-15),(-7,-13)],shoulder,LEAN),side['light'],0))
+    upper.append(curved(place([(-19,12),(-5,23),(12,22),(23,9),
+                               (16,10),(3,13)],shoulder,LEAN),side['deep'],0))
+    for i,(x,y) in enumerate([(-10,-5),(1,-5),(1,6),(12,6)]):
         turn=13.*math.sin(2.4*i+.6) if side['fault'] else 0.
-        upper.append(cell(place([(x,y)],shoulder,LEAN)[0],9.,LEAN+turn,side['cell'] if i==1 else side['deep']))
+        upper.append(cell(place([(x,y)],shoulder,LEAN)[0],8.5,LEAN+turn,side['cell'] if i==1 else side['deep']))
     K.part(f'{which}-arm-u',f'Upper arm - {which}',f'{which}_arm_u',f'{which}_arm_u',z,upper)
     lower=shell(el,wr,23,15,side)+cells(el,wr,[(.28,7),(.48,-6),(.65,5),(.85,-4)],7.,side,'deep')
-    lower += [hexagon(el,13,side['deep']),hexagon(el,7,side['cell'])]
+    lower += joint_cap(el,angle(el,wr),13,side)
     K.part(f'{which}-arm-l',f'Forearm - {which}',f'{which}_arm_l',f'{which}_arm_l',z+1,lower)
     for variant in ('open','claw','palm','fist'):
         draw_hand(which,side,z+2,variant)
@@ -334,9 +368,14 @@ def draw_torso(near: dict, far: dict) -> None:
         for cx in range(GRID_COLS):
             at,deg=grid_at(cx,cy,fault_column(cx,near))
             items.append(cell(at,9.5,deg,near['deep'] if cx<2 else far['deep'],.5))
-    # Solid dark vent / abdomen motifs below the running display.
-    for y in (65,77,87):
-        items.append(K.line([body((-10,y)),body((8,y+2)),body((24,y-1))],TAN,2.5))
+    # Layered ventral plates flow into the narrow waist; the line work is
+    # an actual shell feature rather than a series of disconnected rectangles.
+    items.append(plate([(-19,62),(31,59),(27,80),(18,94),(1,98),(-16,90),(-22,75)],CREAM,0))
+    items.append(plate([(-20,63),(-11,66),(-9,86),(0,96),(-15,90),(-22,75)],TAN,0))
+    for y, w in ((67,20),(78,16),(88,12)):
+        items.append(K.line([body((-w*.66,y)),body((4,y+4)),body((w+3,y-1))],TAN,2.4))
+    items.append(K.line([body((-21,-32)),body((-7,-36)),body((28,-36))],"#fff7df",2.1))
+
     K.part('torso','Torso','torso','torso',22,items)
 
 
@@ -403,6 +442,11 @@ def prong(where,side):
     shape=shaft if side['fault'] else straight
     items=[poly(head(shape),side['main'])]
     if where=='back':
+        edge=[(-40,-18),(-22,-30),(-35,-52),(-49,-74),(-48,-49),(-44,-29)]
+    else:
+        edge=[(7,-34),(19,-30),(35,-53),(43,-72),(30,-61),(15,-45)]
+    items.append(poly(head(edge),side['deep'],0))
+    if where=='back':
         stripe=[(-49,-74),(-53,-90),(-57,-96),(-55,-76),(-40,-50)]
         marks=[(-38,-49),(-47,-64)]
     else:
@@ -423,43 +467,91 @@ def draw_head(near,far):
     def face(points, color, sw=2.2):
         return curved(head(points),color,sw)
     items=prong('front',far)
-    items += [face([(-43,1),(-42,-21),(-27,-40),(-5,-45),(15,-45),(35,-31),(43,-10),(42,15),(27,31),(4,32),(-23,21)],near['deep']),
-              face([(-39,-3),(-36,-25),(-22,-38),(-3,-38),(1,-10),(-5,13),(-25,18)],near['main']),
-              face([(2,-42),(20,-40),(36,-29),(41,-7),(30,17),(9,19),(0,-5)],far['main'])]
+    # A broad skull flowing into the crown, followed by a taper into the
+    # cheek and chin. The plates on the two halves meet behind the face.
+    items += [face([(-43,1),(-43,-23),(-28,-41),(-8,-47),(18,-45),
+                    (38,-32),(44,-10),(40,15),(24,33),(3,31),(-25,20)],near['deep']),
+              face([(-40,-4),(-38,-24),(-24,-39),(-5,-40),(2,-15),
+                    (-4,7),(-20,20),(-35,12)],near['main']),
+              face([(0,-42),(20,-40),(35,-29),(42,-8),(33,14),
+                    (13,21),(2,7)],far['main']),
+              face([(-37,-23),(-26,-35),(-12,-39),(-6,-34),(-24,-28),(-34,-16)],near['light'],0)]
     items += prong('back',near)
-    for i,(x,y) in enumerate([(-32,-18),(-21,-31),(-30,1),(-15,-18)]):
-        items.append(cell(head([(x,y)])[0],9.5,HEAD_TILT+(13.*math.sin(i*1.7) if near['fault'] else 0),near['cell'] if i in (1,3) else near['deep']))
-    # Cheek and chin armor surround the face; the visor is inset rather
-    # than a tiny rectangular box stuck on the skull.
-    items += [face([(-14,-22),(7,-28),(34,-24),(43,-11),(45,7),(34,27),(20,36),(0,29),(-13,13)],CREAM),
-              face([(-12,7),(-2,13),(4,31),(-7,23)],TAN,0),
-              face([(-12,-17),(7,-21),(32,-18),(41,-8),(37,3),(20,3),(0,5),(-11,-2)],BLACK),
-              face([(-3,10),(17,10),(37,6),(40,15),(31,26),(16,29),(1,24),(-5,17)],BLACK)]
-    for i,(x,y) in enumerate([(3,15),(11,15),(19,14),(27,13),(34,11),(9,23),(17,23),(25,22)]):
-        side=near if x<19 else far
-        turn=13*math.sin(x*.9) if side['fault'] else 0
-        dy=1.3*math.sin(x*1.7) if side['fault'] else 0
-        items.append(cell(head([(x,y+dy)])[0],8.8,HEAD_TILT+turn,side['cell'] if i in (2,6) else CREAM,.65))
+    for i,(x,y) in enumerate([(-32,-15),(-22,-15),(-22,-5),(-12,-5)]):
+        items.append(cell(head([(x,y)])[0],7.2,HEAD_TILT+(13.*math.sin(i*1.7) if near['fault'] else 0),near['cell'] if i==1 else near['deep']))
+    # Ivory faceplate: strong brow, slim bridge, angular cheek and pointed
+    # jaw. Keep the digital eyes and teeth rather than introducing a human face.
+    items += [face([(-14,-22),(-2,-29),(22,-28),(36,-23),(44,-10),
+                    (44,6),(35,21),(23,34),(12,36),(-1,27),(-13,10)],CREAM),
+              face([(-14,-4),(-8,4),(-2,17),(8,30),(12,36),(0,28),(-10,15)],TAN,0),
+              face([(-10,-19),(2,-23),(22,-23),(35,-18),(40,-10),
+                    (39,-1),(28,5),(12,5),(-2,4),(-11,-4)],BLACK),
+              face([(5,29),(17,33),(28,27),(23,34),(12,36)],TAN,0),
+              K.line(head([(-9,-24),(5,-27),(24,-25),(35,-20)]),"#fff7df",2.0)]
+    # Cheek inlays are part of the skull; the mouth expression below is
+    # selected with the visor so they never get out of sync.
+    items += [face([(-34,0),(-26,5),(-24,12),(-32,9)],near['deep'],0),
+              face([(-15,7),(-10,9),(-5,19),(-9,17)],"#fff7df",0)]
     K.part('head','Head','head','head',30,items)
     for expression in ('open','fierce','smug','wide','laugh'):
         draw_eyes(near,far,expression)
 
 
+def mouth_art(near,far,expression):
+    """The mouth remains a black digital grin with square teeth.
+
+    Use the existing eyes.* selector for the entire expression, so the
+    inherited PCA clip can change the grin without adding any rig channels.
+    """
+    if expression == 'laugh':
+        contour=[(-5,10),(7,12),(24,9),(39,5),(37,17),(29,27),
+                 (16,31),(4,26),(-5,19)]
+        upper=[(1,15,6.4),(9,17,7.1),(17,16,7.1),(25,13,7.),(33,9,6.4)]
+        lower=[(10,25,5.6),(18,26,6.),(26,22,5.8)]
+    elif expression == 'fierce':
+        contour=[(-5,13),(6,12),(23,10),(38,6),(37,14),(29,22),
+                 (16,26),(4,23),(-5,18)]
+        upper=[(1,16,6.0),(8,17,6.5),(16,16,6.5),(24,13,6.5),(32,10,6.2)]
+        lower=[(10,21,4.5),(17,22,4.5),(25,18,4.5)]
+    elif expression == 'smug':
+        contour=[(-4,15),(7,17),(23,14),(38,6),(37,13),(29,22),
+                 (16,26),(4,24),(-4,20)]
+        upper=[(2,19,5.6),(10,20,6.),(18,18,6.),(26,15,6.5),(33,10,6.)]
+        lower=[(12,23,3.8),(20,22,4.2),(27,19,4.0)]
+    elif expression == 'wide':
+        contour=[(-3,11),(9,13),(24,11),(37,7),(37,17),(29,26),
+                 (17,30),(6,26),(-3,19)]
+        upper=[(3,16,6.4),(11,17,7.),(19,16,7.),(27,13,7.),(33,10,6.)]
+        lower=[(11,24,5.5),(19,25,5.8),(26,22,5.5)]
+    else:
+        contour=[(-4,12),(8,14),(24,12),(38,6),(37,15),(30,24),
+                 (18,29),(5,25),(-4,18)]
+        upper=[(2,17,6.4),(10,19,7.1),(18,18,7.1),(26,15,7.),(33,11,6.4)]
+        lower=[(11,24,5.2),(19,24,5.2),(26,21,5.0)]
+    items=[curved(head(contour),BLACK,1.3)]
+    for i,(x,y,sz) in enumerate(upper+lower):
+        side=near if x<19 else far
+        turn=(-10 if x>19 else 0) + (8*math.sin(x*.9) if side['fault'] else 0)
+        dy=.6*math.sin(x*1.7) if side['fault'] else 0
+        items.append(cell(head([(x,y+dy)])[0],sz,HEAD_TILT+turn,side['cell'] if i in (2,6) else CREAM,.45))
+    return items
+
+
 def draw_eyes(near,far,expression):
-    items=[]
+    items=mouth_art(near,far,expression)
     for idx,side in enumerate((near,far)):
-        x=0 if idx==0 else 21
+        x=-1 if idx==0 else 21
         w=16 if idx==0 else 12
         if expression=='fierce':
-            y=-12; h=7; slope=4 if idx==0 else -3
+            y=-13; h=7; slope=4 if idx==0 else -3
         elif expression=='smug':
             y=-11; h=5; slope=-2 if idx==0 else 1
         elif expression=='wide':
-            y=-17; h=14; slope=0
+            y=-17; h=12; slope=0
         elif expression=='laugh':
             y=-9; h=3; slope=0
         else:
-            y=-15; h=10; slope=1 if idx==0 else -1
+            y=-15; h=9; slope=2 if idx==0 else -1
         if side['fault']:
             items.append(poly(head([(x,y),(x+w*.65,y+slope*.5),(x+w*.64,y+h*.58),(x,y+h*.62)]),PINK,0))
             items.append(poly(head([(x+w*.45,y+h*.4),(x+w,y+h*.32+slope),(x+w,y+h+slope),(x+w*.45,y+h)]),VIOLET,0))
@@ -513,7 +605,7 @@ def draw(view) -> str:
         "       The hidden Rig Joints layer marks every joint the skeleton is built on. -->",
     ]
     label = "ICA - Clean Side" if name == "clean" else "ICA - Fault Side"
-    return K.document(size=SIZE, design=f"imperfect-cellular-automaton-{name}-side-v2", layer_id=f"ica-{name}-side",
+    return K.document(size=SIZE, design=f"imperfect-cellular-automaton-{name}-side-v3", layer_id=f"ica-{name}-side",
                       label=label, comment=comment, joints=K.joints_layer(joints()))
 
 
