@@ -22,6 +22,7 @@ from ...authoring.rig import direction_degrees, yaw_camera
 from ...core.curves import bezier
 from ...authoring.part_scene import PartScene
 from . import _art_cast_kit as K
+from ._hermit_crab_lineage import chitin_section
 
 TARGET_NAME = 'hermit_crab'
 FRAME_SIZE = (320, 288)
@@ -349,13 +350,8 @@ def segment(c,length,kind,far):
         c.line([(-r+2,4),(-r+4,length*.54),(-tip+1,length-1)],CLOTH_LIGHT,1.6)
         c.line([(-tip-1,length-3),(tip+1,length-3)],LINEN,3.5)
         return
-    C(c,[(-r,-4),(-r-2,3),(-r,length*.5),(-tip,length+3),(-2,length+6),
-         (2,length+6),(tip,length+3),(r,length*.5),(r+2,4),(r,-4),
-         (r*.5,-7),(-r*.5,-7),(-r,-4)],color,INK,1.7)
-    C(c,[(-r+2,0),(-r+1,length*.35),(-tip,length*.72),(-tip+1,length),
-         (-2,length*.62),(-r+5,length*.3),(-r+5,1),(-r+5,-2),(-r+3,-2),(-r+2,0)],RED_LIGHT if not far else RED,None)
-    c.line([(r-2,2),(r-2,length*.42),(tip-1,length-2)],shade,2.)
-    c.line([(-tip,length-4),(tip,length-4)],JOINT,1.3)
+    chitin_section(c, length, r, color, RED_LIGHT if not far else RED,
+                   shade, JOINT, INK)
 
 
 def claw(c,big,opening,far,side):
