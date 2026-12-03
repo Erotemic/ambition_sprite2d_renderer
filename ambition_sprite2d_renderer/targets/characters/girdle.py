@@ -129,7 +129,7 @@ SKIN_DEEP: RGBA = (160, 112, 98, 255)
 HAIR: RGBA = (52, 42, 44, 255)
 HAIR_LIGHT: RGBA = (104, 90, 96, 255)
 FRAME: RGBA = (22, 20, 28, 255)
-LENS: RGBA = (232, 244, 248, 180)
+LENS: RGBA = (237, 240, 236, 104)
 INK: RGBA = (28, 24, 32, 255)
 LOGIC: RGBA = (196, 250, 214, 255)
 LOGIC_DARK: RGBA = (70, 150, 120, 255)
@@ -143,8 +143,8 @@ G = Person(TARGET_NAME, BUILD)
 K = G.K
 
 #: Both hands behind his back.
-BEHIND_NEAR = (-5.5, 23.0)
-BEHIND_FAR = (-5.0, 23.0)
+BEHIND_NEAR = (-3.8, 23.7)
+BEHIND_FAR = (-6.0, 23.7)
 G.set_rest(na=BEHIND_NEAR, fa=BEHIND_FAR, mouth="flat", nf=(-3.6, 0.0, 0.0), ff=(4.6, 0.0, 0.0))
 
 R.STROKES["G"] = (((0.95, 0.2), (0.6, 0.0), (0.2, 0.15), (0.05, 0.5), (0.2, 0.85), (0.6, 1.0), (0.95, 0.8), (0.95, 0.52), (0.55, 0.52)),)
@@ -161,26 +161,42 @@ def _torso(hem_back: int, hem_front: int):
     back_hem, front_hem = K.at(-9.4 - hb, 9.0 - hb * 0.25), K.at(10.2 + hf, 8.4)
 
     def shape(d) -> None:
-        K.poly(d, [K.at(-4.0, -38.0), K.at(-9.2, -34.0), K.at(-9.6, -24.0), K.at(-8.8, -12.0), K.at(-8.4, -3.0), back_hem, front_hem,
-                   K.at(9.6, -3.0), K.at(9.4, -14.0), K.at(10.0, -27.0), K.at(8.2, -35.0), K.at(4.0, -38.4)], WHITE)
-        K.oval(d, K.at(-5.4, -31.0), 5.2, 5.8, WHITE)
-        K.oval(d, K.at(6.0, -30.8), 4.8, 5.4, WHITE)
+        # Slightly fitted waist and a jacket that hangs from the shoulders,
+        # rather than a single tube. The hem flares independently in motion.
+        K.poly(d, [K.at(x, y) for x, y in [(-4.0, -38.0), (-7.8, -36.1), (-9.2, -33.5),
+                   (-9.4, -26.0), (-8.6, -19.0), (-7.6, -11.0), (-8.0, -4.0)]] +
+               [back_hem, K.at(-1.0, 9.6), K.at(2.6, 8.6), front_hem] +
+               [K.at(x, y) for x, y in [(10.0, -1.0), (8.9, -12.0), (9.4, -23.0),
+                   (10.0, -29.0), (8.2, -35.0), (4.0, -38.4)]], WHITE)
+        K.oval(d, K.at(-5.4, -31.0), 4.6, 4.9, WHITE)
+        K.oval(d, K.at(6.0, -30.8), 4.4, 4.8, WHITE)
 
     def detail(d) -> None:
-        # The far side of his chest is in his own shade.
-        K.poly(d, [K.at(7.4, -40.0), K.at(14.0, -40.0), K.at(14.0 + hf, 12.0), K.at(7.6 + hf * 0.6, 12.0), K.at(6.6, -6.0)], SUIT_DARK)
-        # His shirt and his tie, in the V of his vest and his lapels.
-        K.poly(d, [K.at(-0.4, -38.6), K.at(9.2, -38.6), K.at(6.0, -17.0)], VEST)
-        K.poly(d, [K.at(1.2, -38.6), K.at(8.0, -38.6), K.at(5.6, -23.0)], SHIRT)
-        K.poly(d, [K.at(3.4, -37.4), K.at(6.0, -37.4), K.at(6.4, -25.0), K.at(5.0, -22.4), K.at(3.8, -25.0)], TIE)
-        K.poly(d, [K.at(-2.4, -38.6), K.at(1.2, -38.6), K.at(5.6, -17.6), K.at(0.4, -27.0)], SUIT_LIGHT)
-        K.line(d, [K.at(0.4, -27.0), K.at(5.6, -17.6), K.at(6.2, -6.0), K.at(7.2 + hf * 0.6, 9.0)], SUIT_DARK, 0.7)
-        for y in (-13.0, -7.0):
-            K.oval(d, K.at(4.8, y), 0.9, 0.9, SUIT_DARK)
-        # A pocket square, and a pocket low on his side.
-        K.poly(d, [K.at(-5.4, -24.6), K.at(-2.4, -24.2), K.at(-3.0, -26.4), K.at(-4.4, -25.4)], SHIRT)
-        K.line(d, [K.at(-5.8, -24.2), K.at(-2.0, -23.8)], SUIT_DARK, 0.6)
-        K.line(d, [K.at(-6.6, -3.6), K.at(-1.0, -3.0)], SUIT_DARK, 0.6)
+        # Subtle cel-shaded planes follow the cut of the cloth.
+        K.poly(d, [K.at(x, y) for x, y in [(7.7,-38.0),(15.0,-37.0),(14.0+hf,12.0),
+                   (8.2+hf*.6,10.0),(7.2,-5.0),(7.4,-14.0),(8.7,-27.0)]], SUIT_DARK)
+        K.poly(d, [K.at(x,y) for x,y in [(-9,-34),(-7,-28),(-6,-14),(-7,-5),
+                   (-8.2-hb,8.7),(-10-hb,10),(-13,-30)]], mix(SUIT,SUIT_DARK,.42))
+        # A proper waistcoat, visible between the two notched lapels.
+        K.poly(d, [K.at(x,y) for x,y in [(-1.9,-38.3),(8.3,-38.3),(6.9,-11.0),(4.6,-6.2),(1.7,-9.0)]], VEST)
+        K.poly(d, [K.at(1.2,-38.6),K.at(8.0,-38.6),K.at(5.6,-23.0)], SHIRT)
+        K.poly(d, [K.at(x,y) for x,y in [(3.8,-36.5),(5.8,-36.5),(6.0,-34.4),(5.3,-32.8),
+                   (6.0,-25.2),(5.0,-22.9),(3.9,-25.2),(4.6,-32.8),(3.5,-34.5)]], TIE)
+        K.poly(d, [K.at(x,y) for x,y in [(-2.4,-38.6),(.7,-38.6),(2.8,-29.8),(1.7,-28.5),
+                   (4.2,-26.4),(5.6,-17.0),(-.8,-27.0),(-3.7,-30.2)]], SUIT_LIGHT)
+        K.line(d, [K.at(x,y) for x,y in [(-3.7,-30.2),(-.8,-27.0),(5.6,-17.0),(6.0,-6.0),
+                   (7.0+hf*.6,7.0)]], SUIT_DARK,.65)
+        K.poly(d, [K.at(x,y) for x,y in [(8.0,-36.5),(9.8,-31.0),(8.0,-29.4),(9.0,-27.3),(5.6,-17.0)]], mix(SUIT,SUIT_LIGHT,.52))
+        for y in (-13.0, -7.5, -2.0):
+            K.oval(d, K.at(5.0, y), .77, .77, mix(SUIT_DARK,INK,.25))
+            K.oval(d, K.at(4.8, y-.2), .26, .26, SUIT_LIGHT)
+        # Breast welt, pocket square and a slanted hip pocket.
+        K.poly(d, [K.at(-5.9,-25.0),K.at(-2.8,-24.6),K.at(-3.4,-26.3),K.at(-4.6,-25.8)], SHIRT)
+        K.line(d,[K.at(-6.1,-24.4),K.at(-2.4,-24.0)],SUIT_DARK,.7)
+        K.line(d,[K.at(-6.7,-3.0),K.at(-1.4,-2.0)],SUIT_DARK,.75)
+        K.line(d,[K.at(-6.5,-2.0),K.at(-1.7,-1.1)],SUIT_LIGHT,.55)
+        K.line(d,[K.at(-3.0,-10.0),K.at(-3.5,-5.4)],mix(SUIT,SUIT_DARK,.6),.55)
+        K.line(d,[K.at(2.6,8.6),K.at(4.1,3.0)],SUIT_DARK,.7)
 
     return K.solid(("jacket", hem_back, hem_front), shape, SUIT, detail, outline=1.3, rim=0.3, shade=0.4, shade_colour=SUIT_DARK)
 
@@ -201,7 +217,7 @@ def _collar():
 NEAR_EYE = (1.4, -0.2)
 FAR_EYE = (7.0, -0.4)
 #: Each lens is round.
-NEAR_LENS, FAR_LENS = 3.1, 2.3
+NEAR_LENS, FAR_LENS = 3.0, 2.25
 
 
 def _head():
@@ -213,11 +229,13 @@ def _head():
         K.oval(d, K.at(2.4, 4.0), 5.4, 7.4, WHITE)
         K.oval(d, K.at(-1.6, -5.0), 8.0, 7.6, WHITE)
         # His nose: thin and straight.
-        K.poly(d, [K.at(7.2, -0.8), K.at(9.8, 3.4), K.at(9.2, 4.6), K.at(7.0, 4.8)], WHITE)
+        K.poly(d, [K.at(7.2, -0.8), K.at(9.6, 2.9), K.at(9.7, 3.8), K.at(8.6, 4.5), K.at(7.0, 4.6)], WHITE)
 
     def detail(d) -> None:
-        K.oval(d, K.at(8.4, 7.6), 2.0, 4.0, mix(SKIN, SKIN_SHADE, 0.7))
-        K.poly(d, [K.at(-1.4, 3.8), K.at(1.8, 4.8), K.at(1.4, 9.2), K.at(-1.6, 8.0)], mix(SKIN, SKIN_SHADE, 0.45))
+        # A quiet cheek plane, not a hollow or a pronounced cheekbone.
+        K.poly(d, [K.at(-2.6,2.5),K.at(-.7,4.6),K.at(1.6,8.5),K.at(4.0,11.4),
+                   K.at(-1.5,11.8),K.at(-4.0,6.0)], mix(SKIN,SKIN_SHADE,.48))
+        K.line(d,[K.at(-.5,6.2),K.at(1.1,6.7)],mix(SKIN,SKIN_SHADE,.6),.5)
         # His hair: back from a high line that comes to a point over his
         # nose, flat to his head, short at his neck.
         K.poly(d, [K.at(20.0, -10.2), K.at(7.6, -10.2), K.at(5.4, -8.6), K.at(3.4, -9.8), K.at(0.4, -8.4), K.at(-2.4, -6.6), K.at(-3.4, -3.4),
@@ -230,7 +248,7 @@ def _head():
         K.line(d, [K.at(-5.2, -0.4), K.at(-4.2, 1.0), K.at(-5.0, 2.4)], SKIN_DEEP, 0.45)
         for (cx, cy), r in ((NEAR_EYE, NEAR_LENS), (FAR_EYE, FAR_LENS)):
             K.oval(d, K.at(cx, cy), r if r == NEAR_LENS else r * 0.86, r, LENS)
-        K.line(d, [K.at(8.6, 5.0), K.at(7.0, 5.0), K.at(6.4, 4.2)], SKIN_DEEP, 0.7)
+        K.line(d, [K.at(8.9, 4.6), K.at(7.2, 4.8), K.at(6.6, 4.2)], SKIN_DEEP, 0.55)
         K.line(d, [K.at(-0.8, 8.2), K.at(1.4, 10.8), K.at(4.0, 11.4)], mix(SKIN, SKIN_DEEP, 0.55), 0.6)
 
     return K.solid(("head",), shape, SKIN, detail, outline=1.3, rim=0.3, shade=0.35, shade_colour=SKIN_DEEP)
@@ -240,15 +258,15 @@ def _glasses():
     """Round, black and heavy."""
 
     def paint(d) -> None:
-        K.oval(d, K.at(*NEAR_EYE), NEAR_LENS, NEAR_LENS, None, FRAME, 1.0)  # type: ignore[arg-type]
-        K.oval(d, K.at(*FAR_EYE), FAR_LENS * 0.86, FAR_LENS, None, FRAME, 1.0)  # type: ignore[arg-type]
-        K.line(d, [K.at(NEAR_EYE[0] + NEAR_LENS, -0.8), K.at(FAR_EYE[0] - FAR_LENS * 0.86, -0.9)], FRAME, 0.9)
-        K.line(d, [K.at(NEAR_EYE[0] - NEAR_LENS, -0.8), K.at(-4.6, -0.4)], FRAME, 0.9)
+        K.oval(d, K.at(*NEAR_EYE), NEAR_LENS, NEAR_LENS, None, FRAME, 0.78)  # type: ignore[arg-type]
+        K.oval(d, K.at(*FAR_EYE), FAR_LENS * 0.86, FAR_LENS, None, FRAME, 0.78)  # type: ignore[arg-type]
+        K.line(d, [K.at(NEAR_EYE[0] + NEAR_LENS, -0.8), K.at(FAR_EYE[0] - FAR_LENS * 0.86, -0.9)], FRAME, 0.72)
+        K.line(d, [K.at(NEAR_EYE[0] - NEAR_LENS, -0.8), K.at(-4.6, -0.4)], FRAME, 0.72)
 
     return K.piece(("glasses",), paint)
 
 
-_eyes = R.make_eyes(K, (NEAR_EYE[0] + 0.3, NEAR_EYE[1] + 0.2), (FAR_EYE[0] + 0.2, FAR_EYE[1] + 0.2), ink=INK, white=None, lid=SKIN_DEEP, size=0.95)
+_eyes = R.make_eyes(K, (NEAR_EYE[0] + 0.3, NEAR_EYE[1] + 0.2), (FAR_EYE[0] + 0.2, FAR_EYE[1] + 0.2), ink=INK, white=None, lid=SKIN_DEEP, size=0.80)
 _brows = R.make_brows(K, [(-1.4, -4.4), (1.4, -5.0), (4.2, -4.4)], [(5.8, -4.6), (7.2, -5.0), (8.6, -4.4)], HAIR, 1.0)
 _mouth = R.make_mouth(K, (5.2, 8.0), (112, 54, 58, 255), wide=0.8)
 
@@ -259,11 +277,11 @@ G.head_layers = lambda pose: [
     (_head(), "head"), (_eyes(str(pose["eyes"])), "eyes"), (_glasses(), "glasses"),
     (_brows(1 if float(pose["brows"]) > 0.5 else -1 if float(pose["brows"]) < -0.5 else 0), "brows"), (_mouth(str(pose["mouth"])), "mouth"),
 ]
-G.upper_arm = lambda near: [(0.0, 1.0, 6.8, 5.6, SUIT if near else SUIT_DARK)]
-G.forearm = lambda near: [(0.0, 1.0, 5.6, 4.8, SUIT if near else SUIT_DARK)]
-G.thigh = lambda near: [(0.0, 1.0, 7.2, 6.0, SUIT if near else SUIT_DARK)]
-G.shin = lambda near: [(0.0, 1.0, 6.0, 5.2, SUIT if near else SUIT_DARK)]
-G.hand = R.make_hand(K, SKIN, SKIN_SHADE, SKIN_DEEP, SHIRT, (206, 206, 212, 255))
+G.upper_arm = lambda near: [(0.0, 0.45, 6.6, 6.0, SUIT if near else SUIT_DARK), (0.45, 1.0, 6.0, 5.35, SUIT if near else SUIT_DARK)]
+G.forearm = lambda near: [(0.0, 1.0, 5.35, 4.6, SUIT if near else SUIT_DARK)]
+G.thigh = lambda near: [(0.0, 1.0, 7.6, 6.3, SUIT if near else SUIT_DARK)]
+G.shin = lambda near: [(0.0, 0.65, 6.3, 5.6, SUIT if near else SUIT_DARK), (0.65, 1.0, 5.6, 5.4, SUIT if near else SUIT_DARK)]
+G.hand = R.make_hand(K, SKIN, SKIN_SHADE, SKIN_DEEP, SHIRT, (206, 206, 212, 255), size=.87)
 G.shoe = R.make_shoe(K, SHOE, SHOE_DARK, BUILD.ankle_up)
 
 
@@ -271,16 +289,24 @@ G.shoe = R.make_shoe(K, SHOE, SHOE_DARK, BUILD.ankle_up)
 
 P = G.P
 #: One finger at the bridge of his glasses.
-AT_GLASSES = (10.5, -8.5)
+AT_GLASSES = (12.3, -5.8)
+GLASSES_TURN = -32.0
 
 
 @G.row
 def idle(i: int, n: int):
-    # Very straight and very still, and then his glasses are not right.
+    # A restrained breath, lift, adjust the rim, and lower the hand.
+    # The motion returns to the same rest pose on the loop seam.
     _, s, _c = loop(i, n)
-    fix = i in (n - 3, n - 2)
-    return P(hip=(0.0, 0.3 + 0.3 * s), head=(0.0, -0.2 * s, 3.0 if fix else 0.0), na=AT_GLASSES if fix else BEHIND_NEAR, nh="point" if fix else "soft",
-             eyes="closed" if i == n - 2 else "open")
+    u = (i / max(1, n)) % 1.0
+    rest = P()
+    raised = P(na=(3.6, 8.0), nh="point", nht=-12.0)
+    touch = P(na=AT_GLASSES, nh="point", nht=GLASSES_TURN,
+              head=(0.0, 0.0, 1.0), eyes="closed")
+    p = G.keys(u, [(0.0,rest),(.25,rest),(.375,raised),(.5,touch),
+                   (.625,touch),(.75,raised),(.875,rest),(1.0,rest)])
+    p["hip"] = (0.0, .3+.3*s)
+    return p
 
 
 @G.row
@@ -294,10 +320,17 @@ def walk(i: int, n: int):
 
 @G.row
 def talk(i: int, n: int):
-    # One hand, and not much of it: he states, he does not persuade.
+    # Keep the other hand behind his back. The speaking wrist follows one
+    # deliberate gesture rather than a repeating sequence of pointing snaps.
     _, s, c = loop(i, n)
-    return P(hip=(0.0, 0.3 * s), head=(0.3, 0.0, 2.0 * s), na=(13.0 + 2.0 * c, 6.0 - 3.0 * max(0.0, s)), nh="point" if s > 0.2 else "flat",
-             mouth=("open", "flat", "o", "flat")[i % 4], brows=1.0 if s > 0.5 else 0.0)
+    u = (i / max(1,n)) % 1.0
+    rest = P()
+    gesture = P(na=(13.0, 3.0), nh="point", nht=-10.0, brows=1.0)
+    settle = P(na=(9.0, 8.5), nh="flat", nht=-15.0)
+    p = G.keys(u, [(0.,rest),(.25,gesture),(.5,settle),(.75,rest),(1.,rest)])
+    p.update(hip=(0.0,.3*s), head=(.15*s,0.,1.4*s),
+             mouth=("flat","open","o","flat")[(i*8//n)%4])
+    return p
 
 
 @G.row
@@ -360,7 +393,7 @@ def celebrate(i: int, n: int):
 def taunt(i: int, n: int):
     # He looks at you over his glasses, and puts them back.
     down = P(lean=6.0, head=(1.0, 0.5, 12.0), na=(10.0, -7.0), nh="point", brows=1.0, eyes="up")
-    return G.keys(shot(i, n), [(0.0, P()), (0.3, down), (0.7, down), (1.0, P(na=AT_GLASSES, nh="point"))])
+    return G.keys(shot(i, n), [(0.0, P()), (0.3, down), (0.7, down), (1.0, P(na=AT_GLASSES, nh="point", nht=GLASSES_TURN))])
 
 
 # ---- His logic ---------------------------------------------------------------
@@ -461,15 +494,21 @@ FRONT_TOP = BUILD.neck[1] - 2.0
 def _front_suit(d) -> None:
     """His suit from the front: the waistcoat and the shirt where the jacket
     is open, his tie, and a lapel each side."""
-    K.poly(d, [K.at(-4.6, FRONT_TOP), K.at(4.6, FRONT_TOP), K.at(5.4, 9.0), K.at(-5.4, 9.0)], VEST)
-    K.poly(d, [K.at(-3.0, FRONT_TOP - 1.0), K.at(3.0, FRONT_TOP - 1.0), K.at(0.0, -27.0)], SHIRT)
-    K.poly(d, [K.at(-1.0, FRONT_TOP + 0.6), K.at(1.0, FRONT_TOP + 0.6), K.at(1.2, -24.0), K.at(0.0, -22.6), K.at(-1.2, -24.0)], TIE)
-    for y in (-18.0, -12.0, -6.0):
-        K.oval(d, K.at(0.0, y), 0.7, 0.7, SUIT_DARK)
-    for sx in (-1.0, 1.0):
-        K.poly(d, [K.at(4.6 * sx, FRONT_TOP), K.at(7.2 * sx, FRONT_TOP + 1.0), K.at(5.4 * sx, -19.0)], SUIT_LIGHT)
-        K.line(d, [K.at(5.4 * sx, -19.0), K.at(5.4 * sx, 9.0)], SUIT_DARK, 0.7)
-        K.line(d, [K.at(9.6 * sx, -3.0), K.at(6.6 * sx, -2.6)], SUIT_DARK, 0.7)
+    K.poly(d, [K.at(x,y) for x,y in [(-4.9,FRONT_TOP),(4.9,FRONT_TOP),(5.4,-8.0),
+               (2.0,-4.5),(0,-6.0),(-2.0,-4.5),(-5.4,-8.0)]], VEST)
+    K.poly(d,[K.at(-3.0,FRONT_TOP-1.0),K.at(3.0,FRONT_TOP-1.0),K.at(0.,-27.0)],SHIRT)
+    K.poly(d,[K.at(x,y) for x,y in [(-1.25,FRONT_TOP+.6),(1.25,FRONT_TOP+.6),
+                (.85,FRONT_TOP+3.8),(1.1,-24.0),(0,-22.6),(-1.1,-24.0),(-.85,FRONT_TOP+3.8)]],TIE)
+    for y in (-18.0,-12.0,-6.5):
+        K.oval(d,K.at(0,y),.75,.75,mix(SUIT_DARK,INK,.18))
+    for sx in (-1.,1.):
+        K.poly(d,[K.at(x*sx,y) for x,y in [(4.5,FRONT_TOP),(7.2,FRONT_TOP+1),
+                   (8.7,-30.2),(6.5,-28.3),(7.4,-26.8),(4.8,-18.)]],SUIT_LIGHT)
+        K.line(d,[K.at(x*sx,y) for x,y in [(7.4,-26.8),(4.8,-18.0),(4.5,-9.0),(4.9,9.0)]],SUIT_DARK,.65)
+        K.line(d,[K.at(8.9*sx,-2.8),K.at(5.9*sx,-2.0)],SUIT_DARK,.75)
+        K.line(d,[K.at(8.7*sx,-1.9),K.at(6.0*sx,-1.1)],SUIT_LIGHT,.5)
+    K.line(d,[K.at(-8.2,-24.6),K.at(-5.9,-24.2)],SUIT_DARK,.65)
+    K.poly(d,[K.at(-8.0,-24.7),K.at(-7.4,-26.0),K.at(-6.2,-24.5)],SHIRT)
 
 
 def _front_hair_shape(d) -> None:
@@ -488,23 +527,35 @@ def _front_hair(d) -> None:
 def _front_glasses(d) -> None:
     # Round, black and heavy; and a thin nose under them.
     for sx in (-1.0, 1.0):
-        K.oval(d, K.at(3.4 * sx, -0.6), 3.0, 3.0, LENS, FRAME, 1.0)
-        K.line(d, [K.at(6.4 * sx, -0.8), K.at(8.4 * sx, -1.4)], FRAME, 0.9)
-    K.line(d, [K.at(-0.5, -0.8), K.at(0.5, -0.8)], FRAME, 0.9)
+        K.oval(d, K.at(3.4 * sx, -0.6), 2.9, 2.9, LENS, FRAME, .78)
+        K.line(d, [K.at(6.4 * sx, -0.8), K.at(8.4 * sx, -1.4)], FRAME, 0.72)
+    K.line(d, [K.at(-0.5, -0.8), K.at(0.5, -0.8)], FRAME, 0.72)
     K.line(d, [K.at(-0.3, 0.6), K.at(-1.2, 4.0), K.at(0.0, 4.8), K.at(1.2, 4.0)], SKIN_DEEP, 0.6)
 
 
-G.front_torso = R.make_front_torso(K, ("girdle",), SUIT, SUIT_DARK, [(FRONT_TOP, 4.2), (FRONT_TOP + 3.6, 9.2), (-24.0, 9.8), (-6.0, 9.6), (9.0, 10.2)],
-                                   shoulder=(7.4, -31.4, 4.4, 4.8), detail=_front_suit)
+G.front_torso = R.make_front_torso(K, ("girdle",), SUIT, SUIT_DARK, [(FRONT_TOP, 4.2), (FRONT_TOP + 3.6, 9.2), (-24.0, 9.8), (-13.0, 8.5), (-6.0, 9.0), (9.0, 10.2)],
+                                   shoulder=(7.4, -31.4, 4.0, 4.4), detail=_front_suit)
 G.front_head_layers = R.front_face(R.make_front_head(K, ("girdle",), SKIN, SKIN_DEEP, wide=7.8, jaw=6.0, chin=4.4, ears=SKIN, shape=_front_hair_shape,
                                                     hair=_front_hair, face=_front_glasses),
-                                   R.make_front_eyes(K, ("girdle",), white=None, ink=INK, spread=3.4, y=-0.6, size=0.9),
+                                   R.make_front_eyes(K, ("girdle",), white=None, ink=INK, spread=3.4, y=-0.6, size=0.8),
                                    R.make_front_brows(K, ("girdle",), HAIR, spread=3.4, y=-4.6, width=1.0), R.make_front_mouth(K, ("girdle",), y=8.8, colour=(112, 54, 58, 255),
                                                                                                                          wide=0.7))
 G.front_shoe = R.make_front_shoe(K, SHOE, SHOE_DARK, BUILD.ankle_up)
 G.front_span = (8.2, 4.6)
 R.add_front_rows(G, hands="sides")
+# Keep the shared frontal posing and its animation contract, but preserve
+# Girdle's restrained expression rather than the generic friendly laugh.
+_front_idle_pose = G.front_poses["front"]
+_front_talk_pose = G.front_poses["front_talk"]
+G.front_poses["front"] = lambda i,n: dict(_front_idle_pose(i,n),mouth="flat")
+G.front_poses["front_talk"] = lambda i,n: dict(_front_talk_pose(i,n),
+    mouth=("open","flat","o","flat")[i%4], eyes="closed" if i==n-2 else "open",
+    head=(0.0,0.0,1.7*math.sin(math.tau*i/max(1,n))))
 
+# The original clips retain their duration; the two small gestures benefit
+# from authored in-betweens at the native sprite resolution.
+G.rows = [(name, count * 2, ms // 2) if name in ("idle", "talk") else (name, count, ms)
+          for name, count, ms in G.rows]
 ROWS = G.rows
 
 
