@@ -32,6 +32,7 @@ from ...authoring.animation_vocab import (
     ordered_subset,
 )
 from ambition_sprite2d_renderer.core.draw import blending_draw, hex_rgba
+from ...core.curves import bezier_segments
 from ...authoring.generator import CharacterGenerator
 from ...authoring.portrait import (
     PortraitClip,
@@ -155,26 +156,6 @@ def _font(size: int = 12):
     return ImageFont.load_default()
 
 
-def _dashed_line(
-    draw: ImageDraw.ImageDraw,
-    xy: Tuple[float, float, float, float],
-    fill: RGBA,
-    width: float = 1.0,
-    dash: float = 4.0,
-) -> None:
-    x1, y1, x2, y2 = xy
-    total = math.hypot(x2 - x1, y2 - y1)
-    if total <= 0:
-        return
-    steps = max(1, int(total / dash))
-    for k in range(0, steps, 2):
-        a = k / steps
-        b = min(1.0, (k + 1) / steps)
-        xa, ya = x1 + (x2 - x1) * a, y1 + (y2 - y1) * a
-        xb, yb = x1 + (x2 - x1) * b, y1 + (y2 - y1) * b
-        draw.line((_s(xa), _s(ya), _s(xb), _s(yb)), fill=fill, width=max(1, _s(width)))
-
-
 def _draw_eye(
     draw: ImageDraw.ImageDraw,
     cx: float,
@@ -183,55 +164,29 @@ def _draw_eye(
     scale_y: float = 1.0,
     expression: str = "normal",
 ) -> None:
-    dark = hex_rgba("14131d")
-    hi = hex_rgba("f7f8ff", 235)
+    """Short embroidered eyes, still the entire face of the training bag."""
+    dark = hex_rgba("302b27")
+    thread = hex_rgba("6e5d49")
     if expression == "x":
-        for dx in (-4, 4):
-            draw.line(
-                (_s(cx - dx), _s(cy - 4), _s(cx + dx), _s(cy + 4)),
-                fill=dark,
-                width=_s(2),
-            )
-        return
-    if expression == "sleepy":
-        draw.line((_s(cx - 5), _s(cy), _s(cx + 5), _s(cy + 1)), fill=dark, width=_s(2))
-        return
-    if expression == "squint":
-        draw.arc(_box(cx - 5, cy - 4, cx + 5, cy + 5), 18, 162, fill=dark, width=_s(2))
-        return
-    draw.rounded_rectangle(
-        _box(cx - 4.6, cy - 12.0 * scale_y, cx + 4.6, cy + 11.0 * scale_y),
-        radius=_s(4.2),
-        fill=dark,
-    )
-    draw.ellipse(
-        _box(cx - 2.1, cy - 8.5 * scale_y, cx + 1.0, cy - 4.0 * scale_y), fill=hi
-    )
-
-
-def _draw_sandbag_body(
-    layer: Image.Image,
-    *,
-    cx: float,
-    cy: float,
-    sx: float,
-    sy: float,
-    eyes: str = "normal",
-    tint: float = 1.0,
-    strap_swing: float = 0.0,
-) -> None:
-    """Draw the original pale-cloth sandbag character.
-
-    The art intentionally rhymes with familiar platform-fighter sandbags:
-    pale sack, oval eyes, stitched top/bottom bands, and a small top strap.
-    Proportions, strap shape, seam layout, and shading are distinct from the
-    reference so this remains an original procedural asset.
-    """
-    draw = blending_draw(layer)
-    _paint_sack(draw, cx, cy, sx, sy, tint)
-    w, h = 44 * sx, 76 * sy
-    _paint_strap(draw, cx + w / 2 - 9 + strap_swing, cy - h / 2 + 3, tint)
-    _paint_eyes(draw, cx, cy, sx, sy, eyes)
+        for dx in (-3.5, 3.5):
+            draw.line(_box(cx - dx, cy - 3.5, cx + dx, cy + 3.5),
+                      fill=dark, width=_s(1.8))
+    elif expression == "sleepy":
+        draw.line(_box(cx - 3.7, cy, cx + 3.7, cy + 0.8),
+                  fill=dark, width=_s(1.8))
+    elif expression == "squint":
+        draw.arc(_box(cx - 3.8, cy - 3.8, cx + 3.8, cy + 4.0),
+                 18, 162, fill=dark, width=_s(1.8))
+    else:
+        draw.ellipse(_box(cx - 3.6, cy - 7.9 * scale_y,
+                          cx + 3.6, cy + 7.9 * scale_y), fill=dark)
+        # A narrow thread sheen rather than a large white pupil.
+        draw.arc(_box(cx - 2.3, cy - 6.5 * scale_y,
+                      cx + 2.1, cy + 3.4 * scale_y),
+                 130, 265, fill=thread, width=_s(0.8))
+        draw.ellipse(_box(cx - 1.7, cy - 5.4 * scale_y,
+                          cx - 0.4, cy - 3.6 * scale_y),
+                     fill=hex_rgba("d7c9a8"))
 
 
 def _tone(tint: float):
@@ -242,175 +197,108 @@ def _tone(tint: float):
 
 
 def _paint_sack(draw, cx: float, cy: float, sx: float, sy: float, tint: float) -> None:
-    """The sack (no strap, no face) centred on design ``(cx, cy)``."""
+    """A tall canvas training bag, with a sewn-on reinforced boot.
 
-    def tone(rgb: Tuple[int, int, int], alpha: int = 255) -> RGBA:
-        return tuple(max(0, min(255, int(v * tint))) for v in rgb) + (alpha,)
+    All panels, seams and repairs are painted in the same squash/stretch
+    space. The perimeter is one continuous outline: the crown and boot
+    follow the outer cloth rather than floating in front of it.
+    """
+    tone = _tone(tint)
+    ink = tone((75, 65, 53))
+    cloth = tone((234, 225, 200))
+    light = tone((247, 239, 218))
+    shade = tone((205, 190, 157))
+    seam = tone((157, 140, 110))
+    binding = tone((100, 130, 124))
+    binding_dark = tone((62, 91, 87))
+    binding_light = tone((143, 166, 151))
 
-    cloth = tone((225, 227, 242))
-    cloth_mid = tone((204, 207, 226))
-    cloth_shadow = tone((163, 166, 187))
-    cloth_dark = tone((99, 101, 120))
-    stitch = tone((75, 77, 96))
-    highlight = tone((247, 248, 255), 185)
+    def pixel(p):
+        return (_s(cx + p[0] * sx), _s(cy + p[1] * sy))
 
-    w = 44 * sx
-    h = 76 * sy
-    top = cy - h / 2
-    bottom = cy + h / 2
-    left = cx - w / 2
-    right = cx + w / 2
+    def path(start, *segments):
+        return bezier_segments(start, segments, samples=12)
 
-    # Main sack silhouette: a soft, slightly asymmetric rounded body, not a
-    # perfect cylinder. The lower half bulges a bit more than the top.
-    draw.rounded_rectangle(
-        _box(left + 1, top + 5, right - 1, bottom - 2),
-        radius=_s(20),
-        fill=cloth_mid,
-        outline=stitch,
-        width=_s(2.0),
-    )
-    draw.rounded_rectangle(
-        _box(left + 4, top + 8, right - 7, bottom - 5),
-        radius=_s(18),
-        fill=cloth,
-        width=0,
-    )
+    def fill(points, color):
+        draw.polygon([pixel(p) for p in points], fill=color)
 
-    # Side shading and a belly highlight make the simple shape read as stuffed
-    # cloth without copying any exact source highlights.
-    draw.pieslice(
-        _box(right - 20, top + 9, right + 10, bottom - 2), 84, 276, fill=cloth_shadow
-    )
-    draw.pieslice(
-        _box(left + 4, top + 19, right - 12, bottom - 15), 105, 258, fill=highlight
-    )
-    draw.arc(
-        _box(right - 17, top + 14, right + 1, bottom - 6),
-        78,
-        278,
-        fill=cloth_dark,
-        width=_s(1.3),
-    )
+    def line(points, color, width=1.0):
+        draw.line([pixel(p) for p in points], fill=color, width=_s(width), joint="curve")
 
-    # Top and bottom stitched caps.
-    draw.ellipse(
-        _box(left + 2, top - 2, right - 2, top + 21),
-        fill=tone((235, 237, 249)),
-        outline=stitch,
-        width=_s(1.6),
-    )
-    draw.arc(
-        _box(left + 5, top + 3, right - 5, top + 19),
-        10,
-        172,
-        fill=highlight,
-        width=_s(1.0),
-    )
-    draw.arc(
-        _box(left + 1, bottom - 20, right - 1, bottom + 1),
-        10,
-        170,
-        fill=stitch,
-        width=_s(1.5),
-    )
-    draw.arc(
-        _box(left + 4, bottom - 17, right - 4, bottom - 2),
-        13,
-        169,
-        fill=cloth_shadow,
-        width=_s(3.0),
-    )
+    # Retain the original narrow upright proportions (44 by 76 logical
+    # units, plus its outline). The mild asymmetry comes from fabric tension.
+    top = path((-18.5, -27), ((-19, -35), (-9, -39.5), (1, -39.5)),
+               ((12, -39.5), (19, -35), (19.5, -27)))
+    right = path(top[-1], ((22, -13), (21.5, 11), (20.5, 25)))
+    base = path(right[-1], ((20, 35), (11, 39), (1, 39)),
+                ((-11, 39), (-19.5, 35), (-20.5, 25)))
+    left = path(base[-1], ((-23, 11), (-22, -15), top[0]))
+    contour = top + right[1:] + base[1:] + left[1:]
+    fill(contour, cloth)
 
-    # Stitches on the cap bands. Small dashed arcs are enough at gameplay scale.
-    for i in range(12):
-        t = i / 11
-        x = left + 7 + (w - 14) * t
-        y_top = top + 17 + math.sin(t * math.pi) * 2.2
-        y_bot = bottom - 9 + math.sin(t * math.pi) * 2.0
-        draw.line(
-            (_s(x - 1.5), _s(y_top), _s(x + 1.4), _s(y_top + 0.5)),
-            fill=cloth_dark,
-            width=_s(0.9),
-        )
-        draw.line(
-            (_s(x - 1.6), _s(y_bot), _s(x + 1.5), _s(y_bot + 0.4)),
-            fill=cloth_dark,
-            width=_s(0.9),
-        )
+    crown_seam = path(top[0], ((-8, -23.5), (8, -22), top[-1]))
+    fill(top + crown_seam[::-1], light)
+    line(crown_seam, seam, 1.15)
+    # Broad side plane and sparse tension folds (no detached shading arcs).
+    side_inner = path(right[-1], ((11, 18), (16, -9), (12, -24.8)),
+                      ((15, -25.7), (17, -26.5), top[-1]))
+    fill(right + side_inner, shade)
+    line(path((12, -23), ((14, -8), (13.5, 10), (14.5, 23))), seam, 0.85)
+    fill(path((-16, -20), ((-19, -5), (-17, 13), (-14, 20)),
+              ((-10, 7), (-10, -9), (-13, -20)),
+              ((-14, -22), (-15, -22), (-16, -20))), light)
+    line(path((-17, 18), ((-14, 20), (-12, 21), (-10, 21))), seam, 0.9)
+    line(path((10, 19), ((12, 21), (16, 21), (17.5, 19))), seam, 0.9)
 
-    # A few cloth wrinkles, deliberately sparse.
-    draw.arc(
-        _box(left + 5, cy - 17, right - 11, cy + 1),
-        192,
-        340,
-        fill=tone((150, 153, 175), 96),
-        width=_s(1.0),
-    )
-    draw.arc(
-        _box(left + 3, cy + 5, right - 8, cy + 24),
-        195,
-        342,
-        fill=tone((150, 153, 175), 90),
-        width=_s(1.0),
-    )
-    _dashed_line(
-        draw,
-        (left + 10, top + 28, left + 7, bottom - 19),
-        tone((115, 117, 138), 110),
-        width=0.8,
-        dash=5,
-    )
+    # A contrasting canvas boot around the bottom, not a detached disc.
+    boot_seam = path(base[-1], ((-9, 27.5), (9, 27.5), base[0]))
+    fill(base + boot_seam, binding)
+    boot_side = path((12, 26.9), ((11.5, 32), (10.7, 36), (8, 38.4)),
+                     ((16, 37.2), (20, 32), base[0]),
+                     ((18, 25.7), (15, 26.5), (12, 26.9)))
+    fill(boot_side, binding_dark)
+    line(boot_seam, ink, 1.25)
+    for x in (-15, -10, -5, 0, 5, 10, 15):
+        y = 28.8 - 0.0068 * x * x
+        line(((x - 1.2, y + 2), (x + 1.2, y + 2)), binding_light, 0.85)
 
+    # A single fabric repair and the staggered saddle stitch identify the bag
+    # without cluttering the blank face or changing its iconic silhouette.
+    patch = [(-15.5, 9), (-8.2, 7.8), (-7.0, 16), (-14.4, 17.5)]
+    fill(patch, tone((184, 157, 116)))
+    line(patch + patch[:1], seam, 0.8)
+    for x, y in ((-15.0, 10.5), (-14.5, 15.5), (-8.2, 10), (-7.7, 14.9)):
+        line(((x - 1.1, y + 0.3), (x + 1.1, y - 0.3)), ink, 0.8)
+    for y in (-16, -10, -4, 2, 8, 14):
+        x = 13.2 + 0.0019 * y * y
+        line(((x - 1.25, y - 0.5), (x + 1.25, y + 0.5)), seam, 0.85)
+    for x in (-13, -8, -3, 2, 7, 12):
+        y = -25.9 - 0.006 * x * x
+        line(((x - 0.9, y - 1), (x + 0.7, y + 0.5)), seam, 0.75)
+    line(contour, ink, 1.5)
 
 
 def _paint_strap(draw, strap_x: float, strap_y: float, tint: float) -> None:
-    """The hanging tab, its top-left anchor at design ``(strap_x, strap_y)``."""
+    """Short folded carry webbing, attached at its upper sewn end."""
     tone = _tone(tint)
-    cloth = tone((225, 227, 242))
-    cloth_mid = tone((204, 207, 226))
-    cloth_dark = tone((99, 101, 120))
-    stitch = tone((75, 77, 96))
-    # Same visual vocabulary as the reference, but shorter, wider, and
-    # attached at a different angle with an inset patch.
-    draw.rounded_rectangle(
-        _box(strap_x - 5, strap_y - 1, strap_x + 8, strap_y + 28),
-        radius=_s(4),
-        fill=cloth_mid,
-        outline=stitch,
-        width=_s(1.4),
-    )
-    draw.rounded_rectangle(
-        _box(strap_x - 2, strap_y + 4, strap_x + 5, strap_y + 20),
-        radius=_s(2),
-        fill=cloth,
-        width=0,
-    )
-    draw.line(
-        (_s(strap_x - 3), _s(strap_y + 23), _s(strap_x + 7), _s(strap_y + 22)),
-        fill=cloth_dark,
-        width=_s(1.1),
-    )
-
-
-
-def _paint_eyes(draw, cx: float, cy: float, sx: float, sy: float, eyes: str) -> None:
-    # Face. The eyes are the immediately recognizable rhyme; placement,
-    # spacing, and highlights differ from the reference.
-    eye_y = cy - 10 * sy
-    if eyes == "x":
-        _draw_eye(draw, cx - 10 * sx, eye_y, expression="x")
-        _draw_eye(draw, cx + 10 * sx, eye_y, expression="x")
-    elif eyes == "sleepy":
-        _draw_eye(draw, cx - 10 * sx, eye_y + 1, expression="sleepy")
-        _draw_eye(draw, cx + 10 * sx, eye_y + 1, expression="sleepy")
-    elif eyes == "squint":
-        _draw_eye(draw, cx - 10 * sx, eye_y, expression="squint")
-        _draw_eye(draw, cx + 10 * sx, eye_y, expression="squint")
-    else:
-        _draw_eye(draw, cx - 10 * sx, eye_y, scale_y=sy)
-        _draw_eye(draw, cx + 10 * sx, eye_y, scale_y=sy)
-
+    ink = tone((52, 69, 65))
+    dark = tone((70, 100, 93))
+    light = tone((135, 159, 142))
+    stitch = tone((203, 209, 175))
+    # The tapered tab is much shorter than the old pale vertical cap flap.
+    # Its pivot sits inside the stitched attachment, not on a free edge.
+    draw.rounded_rectangle(_box(strap_x - 3.8, strap_y - 2.2,
+                                strap_x + 4.8, strap_y + 21),
+                           radius=_s(3), fill=dark, outline=ink, width=_s(1.2))
+    draw.rounded_rectangle(_box(strap_x - 2.3, strap_y + 1,
+                                strap_x + 2.7, strap_y + 16.7),
+                           radius=_s(1.5), fill=light)
+    draw.rounded_rectangle(_box(strap_x - 0.8, strap_y + 4.5,
+                                strap_x + 1.2, strap_y + 14.0),
+                           radius=_s(0.8), fill=dark)
+    for y in (strap_y + 1.5, strap_y + 18):
+        draw.line(_box(strap_x - 2.1, y, strap_x + 2.9, y),
+                  fill=stitch, width=_s(0.7))
 
 
 #: Half the side of a body piece's canvas, design units.
@@ -424,17 +312,18 @@ def _place_sandbag_body(canvas: Image.Image, cx: float, cy: float, sx: float, sy
     turned body is its pieces turned, not a picture rotated."""
     from .robot_side import RigCanvas
 
-    sx, sy, tint = round(sx, 3), round(sy, 3), round(tint, 3)
+    # The revised single-outline contour is a little wider than the old
+    # nested rectangles. Match the legacy idle body box and feet anchor.
+    sx, sy, tint = round(sx * 0.96, 3), round(sy, 3), round(tint, 3)
     rig = RigCanvas(canvas, (_s(cx), _s(cy + 18)), -angle if angle else 0.0)
     half = _PIECE_HALF
     size = (_s(2 * half), _s(2 * half))
     pivot = (_s(half), _s(half))
     sack = shape_rig.piece(("sandbag_sack", sx, sy, tint, SCALE), size, pivot, lambda d: _paint_sack(d, half, half, sx, sy, tint))
     rig.put(sack, (_s(cx), _s(cy)), 0.0, "sack")
-    w, h = 44 * sx, 76 * sy
     strap = shape_rig.piece(("sandbag_strap", tint, SCALE), (_s(24), _s(40)), (_s(8), _s(4)), lambda d: _paint_strap(d, 8.0, 4.0, tint))
-    rig.put(strap, (_s(cx + w / 2 - 9 + strap_swing), _s(cy - h / 2 + 3)), 0.0, "strap")
-    eye_y = cy - 10 * sy + (1 if eyes == "sleepy" else 0)
+    rig.put(strap, (_s(cx + 14.0 * sx), _s(cy - 32.0 * sy)), -2.0 + 2.5 * strap_swing, "strap")
+    eye_y = cy - 8.0 * sy + (1 if eyes == "sleepy" else 0)
     eye_sy = sy if eyes == "normal" else 1.0
     eye = shape_rig.piece(
         ("sandbag_eye", eyes, eye_sy, SCALE),
@@ -442,8 +331,8 @@ def _place_sandbag_body(canvas: Image.Image, cx: float, cy: float, sx: float, sy
         (_s(12), _s(20)),
         lambda d: _draw_eye(d, 12.0, 20.0, scale_y=eye_sy, expression=eyes),
     )
-    rig.put(eye, (_s(cx - 10 * sx), _s(eye_y)), 0.0, "eye_back")
-    rig.put(eye, (_s(cx + 10 * sx), _s(eye_y)), 0.0, "eye_front")
+    rig.put(eye, (_s(cx - 9.0 * sx), _s(eye_y + 0.4 * sy)), -3.0, "eye_back")
+    rig.put(eye, (_s(cx + 9.0 * sx), _s(eye_y - 0.4 * sy)), 3.0, "eye_front")
 
 
 def _effect(canvas: Image.Image, name: str, key: tuple, paint, track: str = "") -> None:
@@ -851,12 +740,15 @@ def render_sandbag_frame(animation: str, frame_index: int, frame_count: int, siz
     elif animation == "death":
         poses = [
             (0, 0, 1.00, 1.00, 0, "sleepy", 1.00, 0),
-            (7, 8, 1.03, 0.95, 15, "sleepy", 0.99, 2),
-            (16, 17, 1.03, 0.92, 34, "sleepy", 0.97, 3),
-            (23, 27, 1.03, 0.84, 57, "sleepy", 0.95, 3),
-            (24, 35, 1.08, 0.72, 77, "x", 0.93, 4),
-            (22, 38, 1.13, 0.61, 88, "x", 0.91, 5),
-            (22, 39, 1.15, 0.56, 91, "x", 0.89, 5),
+            # The horizontal displacement and rotation are unchanged. Match
+            # the standing floor as the body tips, rather than moving its
+            # pivot down until the corpse is clipped by the frame.
+            (7, 1, 1.03, 0.95, 15, "sleepy", 0.99, 2),
+            (16, 1, 1.03, 0.92, 34, "sleepy", 0.97, 3),
+            (23, 1, 1.03, 0.84, 57, "sleepy", 0.95, 3),
+            (24, 0, 1.08, 0.72, 77, "x", 0.93, 4),
+            (22, -3, 1.13, 0.61, 88, "x", 0.91, 5),
+            (22, -4, 1.15, 0.56, 91, "x", 0.89, 5),
         ]
         dx, dy, sx, sy, angle, eyes, tint, strap_swing = poses[
             min(frame_index, len(poses) - 1)
@@ -1150,7 +1042,7 @@ def _base_manifest(rows: List[Tuple[str, str, int, int]]) -> Dict[str, object]:
         "border": 0,
         "animation_order": [row_name for row_name, _, _, _ in rows],
         "notes": "Sparse sheet: only rows listed in animation_order are emitted. Runtime should resolve missing animations to idle.",
-        "style_notes": "Pale stitched cloth sandbag with strap and oval eyes; references the uploaded sandbag visually without copying its exact proportions or seams.",
+        "style_notes": "Upright warm canvas training bag with embroidered eyes, sewn carry webbing, a reinforced green-grey base, and an asymmetric fabric repair.",
         "animations": {},
     }
 
