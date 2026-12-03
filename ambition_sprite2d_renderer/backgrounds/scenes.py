@@ -48,6 +48,7 @@ from . import art_cards
 from . import arenas, art_dimension, authority, automaton, boss_stage, business, neural, unfinished, art_quarters, eureka, evil, foregrounds, frontier, frontier_slice, hobford, history_americas_pacific, history_atlantic, history_bengal, history_brazil, history_central_africa, history_east_asia_coast, history_eras, history_japan, history_oceania, history_origins, history_south_america, history_southeast_asia, interiors, math_town, military_tower, ninja_village, noodly, orbital, outdoors, pirate_port, room_look_sky
 from . import magical_cards
 from . import geology_cards
+from . import abstract_cards
 from . import history_budj_bim
 from . import climate_cards
 from . import barrow_vault, elemental_mine, forest_grove, history_micronesia, mountain_pass, void_regions
@@ -278,6 +279,20 @@ LAYER_SOURCES = {
     "fizzuvius_sugar_ridges": ("far_backplate", noodly_cards.fizzuvius_sugar_ridges),
     "fizzuvius_soda_springs": ("near_background", noodly_cards.fizzuvius_soda_springs),
     "fizzuvius_soda_channels": ("near_background", noodly_cards.fizzuvius_soda_channels),
+    "abstract_hyperbolic_field": ("sky", abstract_cards.abstract_hyperbolic_field),
+    "abstract_chromatic_field": ("sky", abstract_cards.abstract_chromatic_field),
+    "abstract_monochrome_field": ("sky", abstract_cards.abstract_monochrome_field),
+    "abstract_tessellated_ridges": ("far_backplate", abstract_cards.abstract_tessellated_ridges),
+    "abstract_recursive_islands": ("far_backplate", abstract_cards.abstract_recursive_islands),
+    "abstract_suspended_masonry": ("far_backplate", abstract_cards.abstract_suspended_masonry),
+    "abstract_void_fragments": ("far_backplate", abstract_cards.abstract_void_fragments),
+    "abstract_folded_land": ("far_backplate", abstract_cards.abstract_folded_land),
+    "abstract_mobius_bands": ("near_background", abstract_cards.abstract_mobius_bands),
+    "abstract_recursive_screens": ("near_background", abstract_cards.abstract_recursive_screens),
+    "abstract_rotated_arcades": ("near_background", abstract_cards.abstract_rotated_arcades),
+    "abstract_void_arcades": ("near_background", abstract_cards.abstract_void_arcades),
+    "abstract_interwoven_ribbons": ("near_background", abstract_cards.abstract_interwoven_ribbons),
+    "abstract_void_folds": ("near_background", abstract_cards.abstract_void_folds),
     "hub_night_sky": ("sky", hub_city.night_sky),
     "history_farm_clouded_sky": ("sky", history_agriculture_cards.history_farm_clouded_sky),
     "history_farm_warm_sky": ("sky", history_agriculture_cards.history_farm_warm_sky),
