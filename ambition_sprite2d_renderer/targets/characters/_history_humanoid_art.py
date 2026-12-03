@@ -83,6 +83,11 @@ def segment(c,name,a,b,r0,r1,m,style='plain',far=False):
             c.spline_polygon([(-r0*.55,2),(0,0),(-r1*.18,27),(-r1*.55,24)],m.light,None,0,steps=6)
             line(c,[(0,1),(r1*.22,15),(0,28)],m.shade,1.1)
             c.line([(-r1*.9,25),(0,27),(r1*.9,25)],m.shade,1.)
+        elif style=='stripe':
+            for i in range(4):
+                y=3+i*7.; y1=y+3.5
+                r=r0+(r1-r0)*y/L;rr=r0+(r1-r0)*y1/L
+                c.poly([(-r*.94,y),(r*.94,y),(rr*.95,y1),(-rr*.95,y1)],'#34313e',None)
         elif style=='check':
             for i in range(4):
                 y=3+i*8;r=r0+(r1-r0)*y/L
@@ -136,23 +141,25 @@ def draw_leg(c,d,p,yaw,side,far):
     a,b,w=[P(*v) for v in points]
     name=f'leg_{side:+d}';m=d.trousers
     style={'terracotta_warrior':'clay','vandal':'check','hoplite':'plain',
-           'desert_bandit':'baggy','viking_raider':'plain','sea_raider':'plain'}[d.name]
+           'desert_bandit':'baggy','viking_raider':'plain','sea_raider':'plain'}.get(d.name,'plain')
     lower={'terracotta_warrior':('clay_wrap',m),'vandal':('wrap',d.boot),
            'hoplite':('greave',BRONZE),'desert_bandit':('baggy',m),'viking_raider':('wrap',Material('#b9a890','#e0d2b6','#786c60')),
-           'sea_raider':('plain',d.skin)}[d.name]
+           'sea_raider':('plain',d.skin)}.get(d.name,('plain',m))
     if d.name=='hoplite':m=d.skin
     segment(c,name+'_lower',b,w,q.leg_width*.75,q.leg_width*.52,lower[1],lower[0],far)
     foot(c,d,name+'_foot',w,yaw,far,lift)
     segment(c,name+'_upper',a,b,q.leg_width,q.leg_width*.75,m,style,far)
 
 
-def torso_profile(c,d,yaw):
+def torso_profile(c,d,yaw,costume=None):
     q=d.proportions;m=d.cloth;sign,co,si=orientation(yaw)
     w=view_width(yaw,q.torso_depth,q.shoulder_width+1.)
     waist=view_width(yaw,q.torso_depth*.79,q.hip_width+2.)
     neck=view_width(yaw,5.5,7.5);h=q.shoulder_height
     pts=[(-waist,5),(-waist-1,-h*.30),(-w,-h*.76),(-w,-h+1),(-neck,-h-6),
          (-neck,-h-10),(neck,-h-10),(neck,-h-6),(w,-h+1),(w,-h*.76),(waist+1,-h*.30),(waist,5)]
+    if costume is not None:
+        pts=costume.torso_outline(d,yaw,w,waist,neck,h,pts)
     contour(c,pts,m)
     c.spline_polygon([(-w+2,-h+3),(-w+2,-h*.76),(-waist+1,-h*.3),(-waist+1,3),(-waist*.4,3),
                        (-waist*.20,-h*.37),(-w*.25,-h*.82)],m.shade,None,0,steps=6)
@@ -160,6 +167,9 @@ def torso_profile(c,d,yaw):
     # Neck is uncovered on the human designs, in the same torso frame.
     if d.name not in ('terracotta_warrior','desert_bandit'):
         contour(c,[(-neck,-h-10),(neck,-h-10),(neck,-h-1),(0,-h+3),(-neck,-h-1)],d.skin,INK,.95)
+    if costume is not None:
+        costume.torso(c,d,yaw,w,waist,neck,h)
+        return
     if d.name=='terracotta_warrior':
         # Fitted rows of overlapping armor tiles, not floating dots.
         top=-h+3;bottom=-5;rows=6
@@ -271,7 +281,7 @@ def skirt_art(c,d,yaw):
             c.line([(0,4),(0,length-6)],m.shade,1.2)
 
 
-def cape_art(c,d,yaw,p,hip,lean):
+def cape_art(c,d,yaw,p,hip,lean,costume=None):
     if d.cape is None and d.name!='desert_bandit':return
     P=projection(yaw);sign,co,si=orientation(yaw)
     if d.name=='desert_bandit':
@@ -280,6 +290,9 @@ def cape_art(c,d,yaw,p,hip,lean):
     else:
         root=P(*add3(hip,(-7.,0.,-d.proportions.shoulder_height+1)));m=d.cape
         L=70. if d.name=='hoplite' else 51.;width=14.
+    lining=m.shade
+    if costume is not None:
+        L,width,lining=costume.cape_style(d)
     wave=round((p.walk*.7+p.strike*.9+p.load*.25)*4)/4
     fl=round(math.sin(math.tau*p.cycle+.4)*p.walk*3)/3
     reach=(18 if d.name=='desert_bandit' else 10)+wave*26;back=-sign*co*reach
@@ -288,11 +301,20 @@ def cape_art(c,d,yaw,p,hip,lean):
         end=back+fl*co*3;bottom=L-wave*11
         contour(c,[(-width*.7,-3),(width*.75,-1),(width*.64+end*.38,bottom*.43),
                    (end+width*.82,bottom-4),(end-width*.65,bottom),(end-width*1.06,bottom*.53)],m)
-        c.spline_polygon([(-width*.64,0),(-width*.12,2),(end-width*.16,bottom*.47),(end-width*.45,bottom-2),(end-width*.62,bottom)],m.shade,None,0,steps=6)
+        c.spline_polygon([(-width*.64,0),(-width*.12,2),(end-width*.16,bottom*.47),(end-width*.45,bottom-2),(end-width*.62,bottom)],lining,None,0,steps=6)
         line(c,[(width*.50,2),(end*.52+width*.25,bottom*.57),(end+width*.62,bottom-5)],m.light,1.25)
 
 
-def head_art(c,d,yaw,expression):
+def eye_landmarks(r,h,co,si,center,*,height_fraction=-.13):
+    """Face landmarks in the facing-normalized head frame."""
+    y=h*height_fraction
+    eyes=[(center+r*.19,y,3.8)]
+    if si>.35:eyes.insert(0,(center-r*.38,y,3.8*min(1.,(si-.24)/.55)))
+    if si>.93:eyes=[(-r*.34,y,3.9),(r*.34,y,3.9)]
+    return eyes
+
+
+def head_art(c,d,yaw,expression,costume=None):
     q=d.proportions;m=d.skin;sign,co,si=orientation(yaw);r=view_width(yaw,q.head_depth,q.head_width);h=q.head_height/2
     def Q(x,y):return (sign*x,y)
     def shape(pts,mat,edge=INK,w=1.4):contour(c,[Q(*v) for v in pts],mat,edge,w)
@@ -311,9 +333,10 @@ def head_art(c,d,yaw,expression):
         ov(-r*.80,-h*.02,2.,3.6,m.shade,None)
     else:
         for x in (-r*.85,r*.85):ov(x,-h*.01,3.2,5.1,m.base,INK,1.)
-    eyes=[(center+r*.19,-h*.13,3.8)]
-    if si>.35:eyes.insert(0,(center-r*.38,-h*.13,3.8*min(1.,(si-.24)/.55)))
-    if si>.93:eyes=[(-r*.34,-h*.13,3.9),(r*.34,-h*.13,3.9)]
+    if costume is not None:
+        costume.face(c,d,yaw,expression,r,h,center)
+        return
+    eyes=eye_landmarks(r,h,co,si,center)
     clay=d.name=='terracotta_warrior'
     for x,y,rx in eyes:
         if expression=='hurt':ln([(x-rx,y-1),(x,y+1),(x+rx,y-1)],INK,1.55)
@@ -470,27 +493,31 @@ def rgba(col):
 
 
 @lru_cache(maxsize=64)
-def hand_geometry(scale, radius, left):
+def hand_geometry(scale, radius, left, pose_name='relaxed'):
     spec=HG.SPECS['default']
     if left:spec=spec.mirrored()
     if radius:
         pose,rod=HG.grip(spec,radius/scale)
         return HG.HandGeometry(spec,pose),rod.centre
-    return HG.HandGeometry(spec,HG.POSES['relaxed']),None
+    return HG.HandGeometry(spec,HG.POSES[pose_name]),None
 
 
-def hand_mount(d, wrist, fore_angle, far, hold, side, yaw, weapon_axis=None):
+def hand_mount(d, wrist, fore_angle, far, hold, side, yaw, weapon_axis=None, *,
+               pose_name='relaxed', grip_radius=None, angle_override=None,
+               roll_override=None, material=None, scale_factor=1.):
     """A grip socket is the IK target for a holding hand; mount the
     generated palm at its actual rod contact rather than its wrist stub.
     The local hand direction follows the forearm where possible.
     """
-    scale=round(d.proportions.arm_width*.030,3)
+    scale=round(d.proportions.arm_width*.030*scale_factor,3)
     radius=0.
     if hold:
-        if side==-1 or d.two_handed:
+        if grip_radius is not None:
+            radius=grip_radius
+        elif side==-1 or d.two_handed:
             radius={'ji':2.55,'spear':1.9,'axe':1.5,'sword':2.9,'bronze_sword':2.6,'brush':2.4}[d.weapon]
         else:radius=1.5
-    geo,contact=hand_geometry(scale,radius,side==1)
+    geo,contact=hand_geometry(scale,radius,side==1,pose_name)
     roll=165. if not far else 30.
     if abs(yaw-90.)<20:roll=100. if side==-1 else 260.
     angle=fore_angle
@@ -500,18 +527,20 @@ def hand_mount(d, wrist, fore_angle, far, hold, side, yaw, weapon_axis=None):
         # the nearer of two perpendicular directions on every frame flips
         # the entire palm when the elbow crosses a perpendicular boundary.
         angle=direction_degrees((0.,0.),v)+(90. if yaw<=90. else -90.)
+    if angle_override is not None:angle=angle_override
+    if roll_override is not None:roll=roll_override
     camera=HG.Camera((0.,0.),0.,roll,scale=scale,pitch=0.)
     offset=camera.project(contact) if contact is not None else (0.,0.)
     anatomical_wrist=sub(wrist,rot(offset,angle))
     return geo,scale,roll,offset,angle,anatomical_wrist
 
 
-def grip_hand(c,d,name,wrist,fore_angle,far,hold,side,yaw,weapon_axis=None):
-    m=shaded(d.skin,far)
-    geo,scale,roll,offset,angle,_=hand_mount(d,wrist,fore_angle,far,hold,side,yaw,weapon_axis)
+def grip_hand(c,d,name,wrist,fore_angle,far,hold,side,yaw,weapon_axis=None,**options):
+    m=shaded(options.get('material') or d.skin,far)
+    geo,scale,roll,offset,angle,_=hand_mount(d,wrist,fore_angle,far,hold,side,yaw,weapon_axis,**options)
     style=HG.HandStyle(flesh=rgba(m.base),shade=rgba(m.shade),highlight=rgba(m.light),
                        seam=rgba(m.shade),ink=rgba(INK),nail=None,palm_lines=False,ink_width=.85)
-    with c.part(name,at=wrist,degrees=angle,key=('handgen',far,hold,side,roll)):
+    with c.part(name,at=wrist,degrees=angle,key=('handgen',far,hold,side,roll,tuple(sorted(options.items())))):
         if not c.cached:
             camera=HG.Camera(sub(c.center,offset),0.,roll,scale=scale,pitch=0.)
             drawing=HG.paint_hand(geo,camera,c.local_size,style,c.s,wrist='none')
@@ -657,31 +686,37 @@ def arm_material(d,lower):
     else:return d.cloth,'cuff' if lower else 'plain'
 
 
-def draw_arm(c,d,p,yaw,side,far,arms,grip,axis,*,draw_gear=True,draw_hand=True):
+def draw_arm(c,d,p,yaw,side,far,arms,grip,axis,*,draw_gear=True,draw_hand=True,costume=None):
     q=d.proportions;P=projection(yaw);a,b,w=[P(*v) for v in arms[side]]
     name=f'arm_{side:+d}'
     m,style=arm_material(d,True)
     held=side==-1 or d.two_handed or d.offhand!='none'
     hand_axis=axis if side==-1 or d.two_handed else None
+    options={}
+    if costume is not None:
+        m,style=costume.arm_material(d,True)
+        held,hand_axis,options=costume.hand_options(d,p,yaw,side,far,axis)
     fore_angle=direction_degrees(b,w)
-    *_,anatomical_wrist=hand_mount(d,w,fore_angle,far,held,side,yaw,hand_axis)
+    *_,anatomical_wrist=hand_mount(d,w,fore_angle,far,held,side,yaw,hand_axis,**options)
     if d.two_handed:
         # Reverse the same bone painter: the wrist is the fixed end of
         # this forearm when both hands are constrained to a shared shaft.
         segment(c,name+'_lower',anatomical_wrist,b,q.arm_width*.48,q.arm_width*.68,m,style,far)
     else:
         segment(c,name+'_lower',b,anatomical_wrist,q.arm_width*.68,q.arm_width*.48,m,style,far)
-    m,style=arm_material(d,False)
+    m,style=arm_material(d,False) if costume is None else costume.arm_material(d,False)
     segment(c,name+'_upper',a,b,q.arm_width,q.arm_width*.68,m,style,far)
-    if side==-1 and draw_gear and not d.two_handed:
+    if costume is not None:
+        if draw_gear:costume.gear(c,d,p,yaw,side,w,axis,far)
+    elif side==-1 and draw_gear and not d.two_handed:
         if d.name=='desert_bandit' and p.fall>.5:
             # The dropped sword stands tip-first in the sand.
             pos=mix(P(*grip),P(45.,-8.,GROUND-65),smooth((p.fall-.5)/.45))
             weapon_art(c,d,pos,mix(axis,(0.,0.,1.),smooth((p.fall-.5)/.45)),yaw,p)
         else:weapon_art(c,d,P(*grip),axis,yaw,p)
     if draw_hand:
-        grip_hand(c,d,name+'_hand',w,fore_angle,far,held,side,yaw,hand_axis)
-    if side==1 and draw_gear:
+        grip_hand(c,d,name+'_hand',w,fore_angle,far,held,side,yaw,hand_axis,**options)
+    if costume is None and side==1 and draw_gear:
         if d.offhand in ('aspis','round_shield','bossed_shield'):shield(c,d,w,yaw,p)
         elif d.offhand=='pot':pot(c,w,yaw,p)
 
@@ -747,25 +782,35 @@ def effects(c,d,p,yaw,grip,axis,arms):
             if not c.cached:c.oval((0,0),12*u+3,2.5,PAINT,None)
 
 
-def paint(c,d,p,yaw):
+def paint(c,d,p,yaw,*,costume=None):
     P=projection(yaw);sign,co,si=orientation(yaw);far=-1 if sign>0 else 1;near=-far
     hip,lean,B=body_geometry(d,p);arms,grip,axis=arms_geometry(d,p)
-    cape_art(c,d,yaw,p,hip,lean)
+    cape_art(c,d,yaw,p,hip,lean,costume)
     draw_leg(c,d,p,yaw,far,True);draw_leg(c,d,p,yaw,near,False)
-    draw_arm(c,d,p,yaw,far,True,arms,grip,axis,draw_gear=not d.two_handed,draw_hand=not d.two_handed)
+    # In a nearly frontal view, a reaching wrist can be closer to the
+    # camera than the chest even on the nominal far side. Costume gestures
+    # can opt into that occlusion order without changing the skeleton.
+    front_far=costume is not None and costume.far_arm_in_front(d,p,yaw,arms[far])
+    if not front_far:
+        draw_arm(c,d,p,yaw,far,True,arms,grip,axis,draw_gear=not d.two_handed,draw_hand=not d.two_handed,costume=costume)
     # During a clay death the armor and head separate as actual part tracks.
     apart=smooth((p.fall-.15)/.65) if d.name=='terracotta_warrior' else 0.
-    with c.part('skirt',at=P(*hip),degrees=lean*sign*co,key=('skirt',yaw)):
-        if not c.cached:skirt_art(c,d,yaw)
+    if costume is None:
+        with c.part('skirt',at=P(*hip),degrees=lean*sign*co,key=('skirt',yaw)):
+            if not c.cached:skirt_art(c,d,yaw)
     with c.part('torso',at=add(P(*hip),(sign*apart*-6,apart*15)),degrees=lean*sign*co+sign*20*apart,key=('torso',yaw)):
-        if not c.cached:torso_profile(c,d,yaw)
+        if not c.cached:torso_profile(c,d,yaw,costume)
     scarf(c,d,p,yaw,B)
     q=d.proportions;h=P(*B(2.,0.,-q.head_y))
     h=add(h,(sign*apart*26,apart*28))
     expression='hurt' if p.hurt>.5 or p.fall>.45 else 'alert' if max(p.notice,p.load,p.strike)>.5 else 'rest'
-    with c.part('head',at=h,degrees=(lean*.78+6*p.strike-6*p.hurt+55*apart)*sign*co,key=('head',yaw,expression)):
-        if not c.cached:head_art(c,d,yaw,expression)
-    draw_arm(c,d,p,yaw,near,False,arms,grip,axis,draw_gear=not d.two_handed,draw_hand=not d.two_handed)
+    head_angle=(lean*.78+6*p.strike-6*p.hurt+55*apart)*sign*co
+    with c.part('head',at=h,degrees=head_angle,key=('head',yaw,expression)):
+        if not c.cached:head_art(c,d,yaw,expression,costume)
+    if costume is not None:costume.headgear(c,d,p,yaw,h,head_angle)
+    if front_far:
+        draw_arm(c,d,p,yaw,far,True,arms,grip,axis,draw_gear=not d.two_handed,draw_hand=not d.two_handed,costume=costume)
+    draw_arm(c,d,p,yaw,near,False,arms,grip,axis,draw_gear=not d.two_handed,draw_hand=not d.two_handed,costume=costume)
     if d.two_handed:
         if p.fall>.45:
             u=smooth((p.fall-.45)/.55)
@@ -775,4 +820,5 @@ def paint(c,d,p,yaw):
         for side in (far,near):
             _,b,w=[P(*v) for v in arms[side]]
             grip_hand(c,d,f'arm_{side:+d}_hand',w,direction_degrees(b,w),side==far,True,side,yaw,axis)
-    effects(c,d,p,yaw,grip,axis,arms)
+    if costume is None:effects(c,d,p,yaw,grip,axis,arms)
+    else:costume.effects(c,d,p,yaw,grip,axis,arms)

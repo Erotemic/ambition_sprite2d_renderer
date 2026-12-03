@@ -421,7 +421,7 @@ def _bolt(phase: float) -> Image.Image:
     return img
 
 
-def _tomato(frame: int) -> Image.Image:
+def _tomato(frame: int, *, trail: bool = True) -> Image.Image:
     img, d = _canvas()
     deg = 90.0 * frame
     at = (CX, CY)
@@ -433,8 +433,9 @@ def _tomato(frame: int) -> Image.Image:
     leaves = [(0.0, -13.0), (4.0, -18.0), (2.0, -12.0), (8.0, -14.0), (1.0, -10.0), (-6.0, -15.0), (-1.0, -11.0)]
     _poly(d, _turn(leaves, deg, at), (54, 134, 40, 255))
     # Two short lines of air behind it.
-    for dy, length in ((-8.0, 14.0), (7.0, 10.0)):
-        _poly(d, [(42.0, CY + dy - 1.2), (42.0 - length, CY + dy), (42.0, CY + dy + 1.2)], (255, 220, 214, 160))
+    if trail:
+        for dy, length in ((-8.0, 14.0), (7.0, 10.0)):
+            _poly(d, [(42.0, CY + dy - 1.2), (42.0 - length, CY + dy), (42.0, CY + dy + 1.2)], (255, 220, 214, 160))
     return img
 
 

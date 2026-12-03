@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 import math
 from pathlib import Path
+from typing import Callable
 
 from ...authoring import rigdoc
 from ...authoring.part_scene import PartScene
@@ -95,6 +96,12 @@ class Design:
     # Mid-swing displacement of the grip, keeping a heavy weapon clear of
     # the chest and giving its hands a curved rather than straight path.
     strike_arc: tuple[float, float, float] = (0., 0., 0.)
+    # Optional gesture choreography in the same skeletal/stance space. This
+    # is for a character's acting, not a second solver or renderer.
+    stance_adjust: Callable[[Design, Pose, Stance], Stance] | None = None
+    # The brain pins the ranged tell on a global clock; the release row is
+    # sampled from the actual projectile-release animation timer.
+    ranged_release_ms: int = 0
 
 
 @dataclass(frozen=True)
@@ -109,6 +116,7 @@ class Pose:
     fade: float = 1.
     elapsed: float = 0.
     active: bool = False
+    ranged: bool = False
 
 
 def projection(yaw):
@@ -140,6 +148,10 @@ def facing_plan(d):
         # The brain's preceding tell is on a global clock, not swing time.
         # Hold a separate ready stance there rather than looping the chop.
         base.append(('brain_windup', 1, 100))
+    if d.ranged_release_ms:
+        base.append(('shoot', math.ceil(d.ranged_release_ms/d.sample_ms), d.sample_ms))
+        if not any(name == 'brain_windup' for name,_,_ in base):
+            base.append(('brain_windup', 1, 100))
     return FacingRows.from_animations({name:{'frames':n,'duration_ms':ms}
                                        for name,n,ms in base},None,alternate=True)
 
@@ -178,7 +190,10 @@ def pose(d, row, i, n):
     elif row == 'walk': return Pose(cycle=t, walk=1.)
     elif row == 'turnaround': return Pose()
     elif row == 'notice': return Pose(notice=smooth(t/.35), elapsed=t)
-    elif row == 'brain_windup': return Pose(notice=1.)
+    elif row == 'brain_windup':
+        return Pose(notice=1., load=1., ranged=True) if d.ranged_release_ms else Pose(notice=1.)
+    elif row == 'shoot' and d.ranged_release_ms:
+        return Pose(strike=1.-smooth(t), ranged=True, elapsed=t)
     elif row == 'windup':
         if d.windup_motion is None:
             return Pose(load=1., cycle=t)
@@ -213,7 +228,7 @@ def stance(d, p):
     s = blend(s, d.strike, p.strike)
     if p.load and p.strike:
         s = replace(s, grip=add(s.grip, mul(d.strike_arc, math.sin(math.pi*p.strike))))
-    return s
+    return d.stance_adjust(d,p,s) if d.stance_adjust else s
 
 
 def body_geometry(d, p):
@@ -361,7 +376,7 @@ def render_frame(module,d,row,i,n):
     c=PartScene(module,subpixel=True)
     if p.fade<=0:
         return c.finish()
-    paint(c,d,p,yaw)
+    paint(c,d,p,yaw,costume=getattr(module,'COSTUME',None))
     if p.fall:
         c.align_ground(GROUND+1,weight=smooth(p.fall))
     frame=c.finish()
@@ -375,8 +390,8 @@ def publish(module,d,out_dir,**opts):
     plan=facing_plan(d)
     animation_rows=plan.rows()
     mirror=plan.mirror_of
-    parents=track_parents(d)
-    tweens=plan.tween_rows(('idle','walk','windup','attack_side','hit','death'))
+    parents={**track_parents(d), **getattr(module,'EXTRA_TRACK_PARENTS',{})}
+    tweens=plan.tween_rows(('idle','walk','windup','attack_side','hit','death','shoot'))
     outputs=build_sheet(target=d.name,rows=animation_rows,render_fn=module._render_frame,out_dir=out_dir,
         frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=module.ACTOR_METADATA,
         body_metrics_fn=lambda w,h:body_metrics_for_box(d.body_box,w,h),pose_bodies='authored',
