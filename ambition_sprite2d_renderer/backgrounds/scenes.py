@@ -51,6 +51,7 @@ from . import geology_cards
 from . import history_budj_bim
 from . import barrow_vault, elemental_mine, forest_grove, history_micronesia, mountain_pass, void_regions
 from . import fascist_cards
+from . import aquatic_cards
 from . import cove_coast, water_reef
 from . import automaton_cards
 from . import botanical_cards
@@ -492,6 +493,20 @@ LAYER_SOURCES = {
     "starless_quiet_wall": ("sky", magical_cards.starless_quiet_wall),
     "starless_cavern_ribs": ("far_backplate", magical_cards.starless_cavern_ribs),
     "starless_star_nests": ("near_background", magical_cards.starless_star_nests),
+    "aquatic_shallow_light": ("sky", aquatic_cards.aquatic_shallow_light),
+    "aquatic_green_water": ("sky", aquatic_cards.aquatic_green_water),
+    "aquatic_abyssal_blue": ("sky", aquatic_cards.aquatic_abyssal_blue),
+    "aquatic_tidal_day": ("sky", aquatic_cards.aquatic_tidal_day),
+    "aquatic_reef_escarpments": ("far_backplate", aquatic_cards.aquatic_reef_escarpments),
+    "aquatic_submerged_canyon": ("far_backplate", aquatic_cards.aquatic_submerged_canyon),
+    "aquatic_distant_kelp": ("far_backplate", aquatic_cards.aquatic_distant_kelp),
+    "aquatic_estuary_flats": ("far_backplate", aquatic_cards.aquatic_estuary_flats),
+    "aquatic_plate_reef": ("near_background", aquatic_cards.aquatic_plate_reef),
+    "aquatic_seagrass_meadow": ("near_background", aquatic_cards.aquatic_seagrass_meadow),
+    "aquatic_ribbon_kelp": ("near_background", aquatic_cards.aquatic_ribbon_kelp),
+    "aquatic_pondweed_beds": ("near_background", aquatic_cards.aquatic_pondweed_beds),
+    "aquatic_tidepool_rocks": ("near_background", aquatic_cards.aquatic_tidepool_rocks),
+    "aquatic_estuary_reeds": ("near_background", aquatic_cards.aquatic_estuary_reeds),
     "water_sandy_bed": ("far_backplate", water_reef.sandy_bed),
     "water_coral_garden": ("near_background", water_reef.coral_garden),
     "art_wash_sky": ("sky", art_cards.art_wash_sky),
