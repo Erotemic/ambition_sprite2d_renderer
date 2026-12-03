@@ -160,8 +160,12 @@ def oak(brush, rng, x, foot, height, width, bark, leaves, detail=1):
         _leaf_mass(brush,rng,cx,cy,rx,ry,leaves,mix(leaves,(186,194,130),.27),scale(leaves,.81),detail)
 
 
-def fir(brush, rng, x, foot, height, colour, detail=True):
-    """A conifer with drooping, staggered boughs, no repeated triangle stack."""
+def fir(brush, rng, x, foot, height, colour, detail=True, *, snow=None, snow_cover=.72):
+    """A conifer with drooping, staggered boughs, no repeated triangle stack.
+
+    Optional snow follows the upper surfaces of the same boughs; the
+    default uncoated geometry and random sequence are unchanged.
+    """
     top=foot-height
     lean=rng.uniform(-.05,.05)*height
     brush.line([(x,foot),(x+lean,top)],height*.025,scale(colour,.79))
@@ -180,7 +184,31 @@ def fir(brush, rng, x, foot, height, colour, detail=True):
             brush.polygon(points,c)
             if detail and j%2==0:
                 brush.line([(cx,y-height*.075),(cx+side*reach*.53,y+height*.005),(ex,ey)],height*.008,mix(c,colour,.35))
+            if snow is not None and snow_cover > 0:
+                # Snow clings to each bough's upper surface. The lower lip
+                # follows the actual needles with a variable rounded sag,
+                # rather than drawing a separate chevron across the tree.
+                cover=min(1.,snow_cover)
+                def between(a,b,t):
+                    return (a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t)
+                tip=between(points[1],points[2],.82+.10*((j+(side>0))%2))
+                lower=between(points[0],points[5],.43+.22*cover)
+                inner=between(points[1],points[4],.42+.24*cover)
+                bend=between(tip,points[4],.32+.20*cover)
+                snow_col=mix(snow,colour,.09 if side<0 else .23)
+                brush.polygon([points[0],points[1],tip,bend,
+                    between(bend,inner,.53),inner,
+                    between(inner,lower,.57),lower],snow_col)
+                if detail and j%2==0:
+                    brush.line([between(points[0],points[1],.27),points[1],
+                                between(points[1],tip,.65)],height*.006,mix(snow_col,snow,.45))
     brush.polygon([(x+lean,top),(x+lean-height*.058,top+height*.22),(x+lean+height*.053,top+height*.22)],colour)
+    if snow is not None and snow_cover > 0:
+        t=min(1.,snow_cover)
+        brush.polygon([(x+lean,top),(x+lean-height*.052,top+height*.199),
+                       (x+lean-height*.022,top+height*(.12+.075*t)),
+                       (x+lean+height*.011,top+height*(.13+.065*t)),
+                       (x+lean+height*.045,top+height*.188)],mix(snow,colour,.13))
 
 
 def woodland_bank(art: Art, *, near: bool, air, light):

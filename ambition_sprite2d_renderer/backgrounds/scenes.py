@@ -49,6 +49,7 @@ from . import arenas, art_dimension, authority, automaton, boss_stage, business,
 from . import magical_cards
 from . import geology_cards
 from . import history_budj_bim
+from . import climate_cards
 from . import barrow_vault, elemental_mine, forest_grove, history_micronesia, mountain_pass, void_regions
 from . import fascist_cards
 from . import aquatic_cards
@@ -307,6 +308,20 @@ LAYER_SOURCES = {
     "weights_processor_bays": ("near_background", neural_cards.weights_processor_bays),
     "weights_conduit_bridges": ("near_background", neural_cards.weights_conduit_bridges),
     "weights_echo_screens": ("near_background", neural_cards.weights_echo_screens),
+    "climate_storm_front": ("sky", climate_cards.climate_storm_front),
+    "climate_storm_sea": ("sky", climate_cards.climate_storm_sea),
+    "climate_rain_overcast": ("sky", climate_cards.climate_rain_overcast),
+    "climate_winter_overcast": ("sky", climate_cards.climate_winter_overcast),
+    "climate_dust_sky": ("sky", climate_cards.climate_dust_sky),
+    "climate_alpine_massifs": ("far_backplate", climate_cards.climate_alpine_massifs),
+    "climate_snowy_ridges": ("far_backplate", climate_cards.climate_snowy_ridges),
+    "climate_dune_sea": ("far_backplate", climate_cards.climate_dune_sea),
+    "climate_snow_firs": ("near_background", climate_cards.climate_snow_firs),
+    "climate_snowdrift_banks": ("near_background", climate_cards.climate_snowdrift_banks),
+    "climate_dry_scrub": ("near_background", climate_cards.climate_dry_scrub),
+    "climate_valley_mist": ("foreground_atmosphere", climate_cards.climate_valley_mist),
+    "climate_sea_fog": ("foreground_atmosphere", climate_cards.climate_sea_fog),
+    "climate_windblown_dust": ("foreground_atmosphere", climate_cards.climate_windblown_dust),
     "hub_lowrise_skyline": ("far_backplate", hub_city.lowrise_skyline),
     "hobford_fair_sky": ("sky", fantasy_cards.hobford_fair_sky),
     "hobford_rolling_meadows": ("far_backplate", fantasy_cards.hobford_rolling_meadows),

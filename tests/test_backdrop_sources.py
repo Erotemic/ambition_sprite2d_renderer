@@ -12,11 +12,18 @@ def test_source_contract(source, tmp_path):
     assert scenes.output_layers(source) == (slot,)
     assert {p.name for p, _ in plan(tmp_path, [source]).units[source]} == {f'{source}_{slot}.png'}
     alpha = paint(Art(128, source, slot))[:, :, 3]
-    assert np.all((alpha == 0) | (alpha == 1))
-    if slot == 'sky':
-        assert alpha.min() == 1
+    if slot == 'foreground_atmosphere':
+        # Atmosphere is the explicit soft-alpha exception to solid scenery.
+        # It must leave some air clear and cannot be an opaque backdrop.
+        assert np.isfinite(alpha).all()
+        assert alpha.min() == 0 and 0 < alpha.max() < 1
+        assert np.any((alpha > 0) & (alpha < 1))
     else:
-        assert alpha.min() == 0 and alpha.max() == 1
+        assert np.all((alpha == 0) | (alpha == 1))
+        if slot == 'sky':
+            assert alpha.min() == 1
+        else:
+            assert alpha.min() == 0 and alpha.max() == 1
     wrong_slot = next(key for key in scenes.LAYERS if key != slot)
     with pytest.raises(ValueError):
         scenes.render(source, wrong_slot, size=128)
