@@ -31,6 +31,8 @@ draws no part of it.
 
 from __future__ import annotations
 
+from . import history_agriculture_cards
+
 from . import art_quarter_cards
 from typing import Callable
 
@@ -270,6 +272,22 @@ LAYER_SOURCES = {
     "fizzuvius_soda_springs": ("near_background", noodly_cards.fizzuvius_soda_springs),
     "fizzuvius_soda_channels": ("near_background", noodly_cards.fizzuvius_soda_channels),
     "hub_night_sky": ("sky", hub_city.night_sky),
+    "history_farm_clouded_sky": ("sky", history_agriculture_cards.history_farm_clouded_sky),
+    "history_farm_warm_sky": ("sky", history_agriculture_cards.history_farm_warm_sky),
+    "history_farm_highland_sky": ("sky", history_agriculture_cards.history_farm_highland_sky),
+    "history_farm_chalk_downs": ("far_backplate", history_agriculture_cards.history_farm_chalk_downs),
+    "history_farm_irrigation_plain": ("far_backplate", history_agriculture_cards.history_farm_irrigation_plain),
+    "history_farm_river_floodplain": ("far_backplate", history_agriculture_cards.history_farm_river_floodplain),
+    "history_farm_loess_banks": ("far_backplate", history_agriculture_cards.history_farm_loess_banks),
+    "history_farm_upland_terraces": ("far_backplate", history_agriculture_cards.history_farm_upland_terraces),
+    "history_farm_longhouses": ("near_background", history_agriculture_cards.history_farm_longhouses),
+    "history_farm_adobe_village": ("near_background", history_agriculture_cards.history_farm_adobe_village),
+    "history_farm_brick_quarters": ("near_background", history_agriculture_cards.history_farm_brick_quarters),
+    "history_farm_earthen_courts": ("near_background", history_agriculture_cards.history_farm_earthen_courts),
+    "history_farm_wheat_rows": ("near_background", history_agriculture_cards.history_farm_wheat_rows),
+    "history_farm_millet_rows": ("near_background", history_agriculture_cards.history_farm_millet_rows),
+    "history_farm_maize_rows": ("near_background", history_agriculture_cards.history_farm_maize_rows),
+    "history_farm_date_groves": ("near_background", history_agriculture_cards.history_farm_date_groves),
     "hub_dense_skyline": ("far_backplate", hub_city.dense_skyline),
     "cortex_indigo_sky": ("sky", neural_cards.cortex_indigo_sky),
     "cortex_axon_web": ("far_backplate", neural_cards.cortex_axon_web),
