@@ -751,7 +751,7 @@ def inventory(*, deep=False, requested=None, include_atlases=True) -> dict:
                     key, manifest = primary, joined
         state, reasons = recipe_state(manifest["recipe"] if manifest else None, sources, chain, hashes,
                                       unit=manifest["unit"] if manifest else unit["id"], count=count)
-        defects = [dict(defect, scope="direct") for defect in store.integrity(key, hashes=hashes)] if key else [{"code": "missing-bundle", "scope": "direct"}]
+        defects = [dict(defect, scope="direct") for defect in store._integrity(key, manifest, hashes=hashes)] if manifest else [{"code": "missing-bundle", "scope": "direct"}]
         if defects:
             state = "missing" if not manifest else "partial" if any(r["code"] == "missing" for r in defects) else "stale"
         if not manifest and any(path in selected["files"] for path in unit["required"]):
@@ -801,7 +801,7 @@ def inventory(*, deep=False, requested=None, include_atlases=True) -> dict:
         key = selected["bundles"].get(uid)
         manifest = store.bundle(key) if key else None
         state, reasons = recipe_state(manifest["recipe"] if manifest else None, sources, chain, hashes, unit=uid, count=count)
-        defects = [dict(d, scope="direct") for d in store.integrity(key, hashes=hashes)] if key else [{"code": "missing-bundle", "scope": "direct"}]
+        defects = [dict(d, scope="direct") for d in store._integrity(key, manifest, hashes=hashes)] if manifest else [{"code": "missing-bundle", "scope": "direct"}]
         if manifest and any(selected["bundles"].get(parent) != expected for parent, expected in manifest["parents"].items()):
             state = "stale"
             reasons.append({"code": "changed-parent", "scope": "direct"})
