@@ -1,8 +1,10 @@
 """Dromedary on the existing ungulate family; one hump, padded toes, pace."""
 from __future__ import annotations
 import math
-from ...authoring.rig import add, sub, rotate_point as rot, frame_phase
-from ._antelope_family import Antelope, AntelopeArt, shape, line, project, LOOPS
+from ...authoring.rig import add, sub, mul, unit, lerp_point, rotate_point as rot
+from ...core.curves import bezier, catmull_rom_path
+from PIL import Image, ImageFilter
+from ._antelope_family import Antelope, AntelopeArt, shape, line, project, ROWS as UNGULATE_ROWS
 from ._heavy_quadruped import blend
 from . import _history_africa_kit as H
 
@@ -20,6 +22,9 @@ ACTOR_METADATA['animation_bindings'].update({f'locomotion.{name}':{'animation':n
 
 class CamelArt(AntelopeArt):
     NOTICE_MARK=False
+    # Keep the clip durations. Sample the fast neck bends more often.
+    ROWS=[(name,*{'graze':(48,30),'attack_side':(28,15)}.get(name,(n,ms)))
+          for name,n,ms in UNGULATE_ROWS]
     def __init__(self):
         super().__init__(PROFILE,ACTOR_METADATA)
         self.BODY_BOX=(round(self.CENTER-83),round(self.GROUND-260),round(self.CENTER+103),round(self.GROUND+1))
@@ -28,43 +33,125 @@ class CamelArt(AntelopeArt):
         # The fore and hind feet on one side move nearly together.
         return {'near_fore':0.,'near_hind':.05,'far_fore':.5,'far_hind':.55}
 
+    def body_contour(self,p,yaw):
+        """Sample one skin contour from the hump, around the neck and belly.
+
+        The shoulder tangents stay in the body frame while the poll moves.
+        The neck is not a rotated tube or an overlapping shoulder patch.
+        """
+        B=lambda a,f:[lerp_point(x,y,math.sin(math.radians(yaw))**2.6) for x,y in zip(a,f,strict=True)]
+        _,head=self.head_pose(p,yaw)
+        poll=rot(sub(head,p.origin),-p.pitch)
+        # Order: throat root, brisket, belly, rump, hump, dorsal root.
+        trunk=B([(63,14),(47,34),(12,40),(-25,33),(-52,30),(-72,19),
+                 (-80,-8),(-74,-26),(-52,-32),(-39,-47),(-22,-78),(-4,-89),(17,-71),(28,-49)],
+                [(27,-27),(34,-9),(35,14),(25,32),(8,41),(-12,39),
+                 (-28,30),(-35,16),(-35,-7),(-33,-20),(-29,-30),(-24,-37),(-21,-42),(-17,-49)])
+        ventral,dorsal=trunk[0],trunk[-1]
+        # Endpoint derivatives are shared by the adjacent trunk and neck
+        # curves. There is no corner when the neck crosses horizontal.
+        dorsal_tangent=B([(15,10)],[(5,-13)])[0]
+        ventral_tangent=B([(-8,15)],[(5,15)])[0]
+        base=lerp_point(dorsal,ventral,.5)
+        direction=unit(sub(poll,base))
+        normal=(direction[1],-direction[0])
+        # End the neck inside the rigid head, even when the head pitches.
+        width=self.b.neck_top*(1-.14*math.sin(math.radians(yaw)))
+        top=add(poll,mul(normal,width))
+        bottom=sub(poll,mul(normal,width))
+        length=math.dist(poll,base)
+        reach=max(13.,length*.33)
+        upper=bezier(dorsal,add(dorsal,dorsal_tangent),sub(top,mul(direction,reach)),top,n=32)
+        lower=bezier(ventral,sub(ventral,ventral_tangent),sub(bottom,mul(direction,reach)),bottom,n=32)
+        body=[trunk[0]]
+        for j,(a,b) in enumerate(zip(trunk,trunk[1:])):
+            ta=ventral_tangent if j==0 else mul(sub(b,trunk[j-1]),1/6)
+            tb=dorsal_tangent if j==len(trunk)-2 else mul(sub(trunk[j+2],a),1/6)
+            body.extend(bezier(a,add(a,ta),sub(b,tb),b,n=12)[1:])
+        return body,upper,lower
+
+    def foreshortened_contour(self,p,yaw):
+        """When the neck overlaps the chest, project a separate skin ribbon.
+
+        Union its fill with the trunk before applying the outer outline.
+        This keeps the front view valid when the poll passes below the root.
+        """
+        base,head=self.head_pose(p,yaw)
+        base=rot(sub(base,p.origin),-p.pitch)
+        poll=rot(sub(head,p.origin),-p.pitch)
+        d=unit(sub(poll,base))
+        normal=(d[1],-d[0])
+        start=add(base,(0,16))
+        middle=lerp_point(base,poll,.5)
+        end=poll
+        # A foreshortened neck stays wide enough at its lateral surfaces.
+        center=bezier(start,base,middle,end,n=32)
+        upper=[];lower=[]
+        for i,q in enumerate(center):
+            t=i/32
+            r=22*(1-t)+11*t
+            upper.append(add(q,mul(normal,r)))
+            lower.append(sub(q,mul(normal,r)))
+        trunk=blend([(-80,-8),(-74,-26),(-52,-32),(-39,-47),(-22,-78),(-4,-89),(17,-71),(28,-49),(45,-42),(64,-33),(68,-9),(64,14),(47,34),(12,40),(-25,33),(-52,30),(-72,19)],
+                    [(-29,-7),(-33,-27),(-24,-38),(-20,-52),(-14,-79),(0,-92),(14,-79),(21,-49),(28,-37),(34,-27),(35,-8),(34,14),(26,32),(8,41),(-12,39),(-28,30),(-35,16)],yaw)
+        return catmull_rom_path(trunk,steps=12),upper,lower
+
     def torso(self,c,p,yaw):
         b=self.b; B=lambda a,f:blend(a,f,yaw)
-        with c.part('torso',at=p.origin,degrees=p.pitch,key=('camel_torso',yaw)):
-            # The hump is part of the dorsal contour, not a sphere stuck on it.
-            outline=B([(-80,-8),(-74,-26),(-52,-32),(-39,-47),(-22,-78),(-4,-89),(17,-71),(28,-49),(45,-42),(64,-33),(68,-9),(64,14),(47,34),(12,40),(-25,33),(-52,30),(-72,19)],
-                      [(-29,-7),(-33,-27),(-24,-38),(-20,-52),(-14,-79),(0,-92),(14,-79),(21,-49),(28,-37),(34,-27),(35,-8),(34,14),(26,32),(8,41),(-12,39),(-28,30),(-35,16)])
-            shape(c,outline,b.coat,b.ink,2.)
-            shape(c,B([(-68,-17),(-49,-25),(-35,-39),(-20,-69),(-4,-80),(11,-65),(23,-43),(41,-34),(49,-27),(23,-30),(-5,-43),(-23,-29),(-47,-16)],
-                      [(-26,-18),(-20,-32),(-15,-47),(-9,-70),(0,-81),(8,-69),(14,-45),(21,-32),(25,-25),(15,-21),(0,-39),(-13,-29),(-22,-21)]),b.light)
-            shape(c,B([(-73,3),(-48,15),(-22,21),(10,26),(38,20),(58,5),(62,15),(46,33),(12,39),(-25,32),(-52,29),(-70,17)],
-                      [(-30,3),(-22,16),(-10,24),(5,27),(20,20),(30,6),(31,16),(24,31),(8,39),(-11,37),(-27,29),(-32,16)]),b.shade)
-            if yaw<60:
-                co=math.cos(math.radians(yaw))
-                for x,y in [(-34,-47),(-27,-60),(-13,-74),(5,-74),(15,-56),(27,-38),(-54,-20),(39,-24)]:
-                    x*=co;line(c,[(x-3,y+3),(x,y-2),(x+3,y+1)],b.shade,1.05)
+        poll=rot(sub(self.head_pose(p,yaw)[1],p.origin),-p.pitch)
+        overlap=yaw>=60 and poll[1]>-35
+        if overlap:
+            body,upper,lower=self.foreshortened_contour(p,yaw)
+        else:
+            body,upper,lower=self.body_contour(p,yaw)
+        # One deforming body raster, with separate legs, head and ears.
+        # Translation and pitch remain placement transforms.
+        key=('camel_skin',yaw,tuple(round(v,5) for v in poll),round(p.pitch,5))
+        with c.part('torso',at=p.origin,degrees=p.pitch,key=key):
+            if c.cached:
+                return
+            if overlap:
+                c.poly(body,b.coat,None)
+                c.poly(upper+lower[::-1],b.coat,None)
+            else:
+                c.poly(body+upper[1:]+lower[::-1],b.coat,None)
+            silhouette=c.local.image.getchannel('A')
+            # Cross sections keep the neck colour patches on the moving
+            # skin. Round their ends instead of closing a stripe squarely.
+            def section(i,f):return lerp_point(upper[i],lower[i],f)
+            ids=list(range(1,len(upper)))
+            if not overlap:
+                highlight=B([(-68,-17),(-49,-25),(-35,-39),(-20,-69),(-4,-80),(11,-65),(23,-43)],
+                            [(-26,-18),(-22,-24),(-19,-30),(-16,-35),(-15,-39),(-13,-43),(-12,-46)])
+                c.poly(catmull_rom_path(highlight+[section(i,.12+.035*math.sin(math.pi*i/32)) for i in ids[::3]]
+                       +[section(i,.30+.07*math.sin(math.pi*i/32)) for i in reversed(ids[::3])]
+                       +B([(25,-29),(-5,-43),(-23,-29),(-47,-16)],
+                          [(-9,-30),(-10,-24),(-15,-19),(-22,-17)]),steps=5),b.light,None)
+                shadow=B([(-73,3),(-48,15),(-22,21),(10,26),(38,20),(54,12)],
+                         [(-30,3),(-22,16),(-10,24),(5,27),(20,20),(28,7)])
+                c.poly(catmull_rom_path(shadow+[section(i,.78-.08*math.sin(math.pi*i/32)) for i in ids[::3]]
+                       +[section(i,.95) for i in reversed(ids[::3])]
+                       +B([(61,13),(46,32),(12,39),(-25,32),(-52,29),(-70,17)],
+                          [(32,12),(24,31),(8,39),(-11,37),(-27,29),(-32,16)]),steps=5),b.shade,None)
+            else:
+                shape(c,[(-13,-76),(-5,-85),(7,-76),(15,-50),(9,-38),(-7,-43),(-18,-56)],b.light)
+                shape(c,[section(i,.16) for i in ids[::3]]+[section(i,.34) for i in reversed(ids[::3])],b.light)
+                shape(c,[section(i,.73) for i in ids[::3]]+[section(i,.95) for i in reversed(ids[::3])],b.shade)
+            if yaw==0:
+                for x,y in [(-34,-47),(-27,-60),(-13,-74),(5,-74),(15,-56),(-54,-20)]:
+                    line(c,[(x-3,y+3),(x,y-2),(x+3,y+1)],b.shade,1.05)
+            # Clip the paint to the skin before outlining only its exterior.
+            # This also prevents highlights escaping the hump in a turn.
+            c.local.image.putalpha(silhouette)
+            outline=Image.new('RGBA',c.local.image.size)
+            outline.paste(b.ink,mask=silhouette.filter(ImageFilter.MaxFilter(2*c.s+1)))
+            outline.alpha_composite(c.local.image)
+            c.local.image.paste(outline)
 
     def neck(self,c,p,yaw):
-        b=self.b; base,head=self.head_pose(p,yaw)
-        vx,vy=sub(head,base);L=math.hypot(vx,vy);a=math.degrees(math.atan2(vx,-vy)); D=b.neck_base;T=b.neck_top
-        # A curved S neck, with a deeper shoulder overlap so the junction reads as
-        # one continuous mass instead of a tube meeting the torso.
-        def Q(x,y):return rot((x,y),a)
-        with c.part('neck',at=base,parent='torso',key=('camel_neck',yaw,round(L,3),round(a,3),p.pitch)):
-            back=[rot((-D-11,30),p.pitch),Q(-D-3,5),Q(-D*.93,-L*.22),Q(-T*.78,-L*.54),Q(-T*1.18,-L*.79),Q(-T,-L-5)]
-            front=[Q(T,-L-5),Q(T*1.28,-L*.80),Q(T*1.18,-L*.56),Q(D*.62,-L*.24),Q(D*.86,3),rot((D*.58,34),p.pitch)]
-            shape(c,back+front,b.coat)
-            # Collarbone/withers bridge at the base. It sits inside the silhouette and
-            # softens the visible seam where the neck emerges from the chest.
-            shape(c,[rot((-D-10,28),p.pitch),rot((-D*.40,20),p.pitch),rot((D*.12,19),p.pitch),rot((D*.58,28),p.pitch),Q(D*.57,-L*.13),Q(-D*.58,-L*.14)],b.coat)
-            line(c,back[1:],b.ink,1.8);line(c,front[:-1],b.ink,1.8)
-            shape(c,[Q(T*.52,-L),Q(T*.88,-L*.75),Q(T*.8,-L*.52),Q(D*.56,-L*.22),Q(D*.58,2),rot((D*.33,22),p.pitch),rot((2,18),p.pitch),Q(2,-L*.24),Q(3,-L*.59)],b.shade)
-            line(c,[rot((-D*.72,18),p.pitch),Q(-D*.66,-L*.10),Q(-D*.64,-L*.30),Q(-T*.42,-L*.58),Q(-T*.62,-L*.90)],b.light,2.4)
-            if yaw!=90:
-                for i in range(5):
-                    x=-D*.5+i; y=-8-i*5
-                    line(c,[Q(x-2,y+3),Q(x,y-2),Q(x+2,y+1)],b.shade,1.0)
-        return head
+        # The neck skin is part of the torso raster. Keep the shared scene
+        # hook for the separately posed head, without painting a second neck.
+        return self.head_pose(p,yaw)[1]
 
     def head(self,c,p,at,yaw):
         b=self.b; B=lambda a,f:blend(a,f,yaw);angle=p.head_nod+p.pitch+p.nod*.18
@@ -74,7 +161,7 @@ class CamelArt(AntelopeArt):
             with c.part(f'ear_{s:+d}',at=A(root),degrees=angle+s*9+p.ear,parent='head',key=('ear',yaw,s)):
                 shape(c,[(-5,4),(-9,-3),(-7,-10),(-1,-14),(5,-11),(7,-4),(5,4)],b.coat,b.ink,1.3)
                 shape(c,[(-4,0),(-5,-6),(-1,-10),(3,-7),(3,0)],b.shade)
-        with c.part('head',at=at,degrees=angle,parent='neck',key=('camel_head',yaw,p.blink,round(p.jaw,2))):
+        with c.part('head',at=at,degrees=angle,parent='torso',key=('camel_head',yaw,p.blink,round(p.jaw,2))):
             outline=B([(-21,1),(-18,-14),(-8,-23),(6,-22),(16,-13),(22,-5),(37,-2),(47,5),(48,13),(41,20),(27,22),(12,15),(0,15),(-13,10)],
                       [(-20,1),(-19,-14),(-10,-24),(0,-25),(10,-23),(19,-14),(20,-4),(18,5),(18,15),(11,24),(0,26),(-11,23),(-18,15),(-19,8)])
             shape(c,outline,b.coat,b.ink,1.9)
