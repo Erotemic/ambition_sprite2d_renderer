@@ -47,6 +47,7 @@ from . import neural_cards
 from . import art_cards
 from . import arenas, art_dimension, authority, automaton, boss_stage, business, neural, unfinished, art_quarters, eureka, evil, foregrounds, frontier, frontier_slice, hobford, history_americas_pacific, history_atlantic, history_bengal, history_brazil, history_central_africa, history_east_asia_coast, history_eras, history_japan, history_oceania, history_origins, history_south_america, history_southeast_asia, interiors, math_town, military_tower, ninja_village, noodly, orbital, outdoors, pirate_port, room_look_sky
 from . import magical_cards
+from . import geology_cards
 from . import history_budj_bim
 from . import barrow_vault, elemental_mine, forest_grove, history_micronesia, mountain_pass, void_regions
 from . import fascist_cards
@@ -465,6 +466,19 @@ LAYER_SOURCES = {
     "cove_mangroves": ("near_background", cove_coast.mangrove_shore),
     "cove_shore_grass": (FOREGROUND, cove_coast.foreground),
     "water_lit_depths": ("sky", water_reef.lit_water),
+    "terrain_humid_haze": ("sky", geology_cards.terrain_humid_haze),
+    "terrain_volcanic_haze": ("sky", geology_cards.terrain_volcanic_haze),
+    "terrain_shield_ridges": ("far_backplate", geology_cards.terrain_shield_ridges),
+    "terrain_sedimentary_escarpments": ("far_backplate", geology_cards.terrain_sedimentary_escarpments),
+    "terrain_basalt_cliffs": ("far_backplate", geology_cards.terrain_basalt_cliffs),
+    "terrain_flooded_lowlands": ("far_backplate", geology_cards.terrain_flooded_lowlands),
+    "terrain_sandstone_mesas": ("far_backplate", geology_cards.terrain_sandstone_mesas),
+    "terrain_horsetail_marsh": ("near_background", geology_cards.terrain_horsetail_marsh),
+    "terrain_scale_tree_swamp": ("near_background", geology_cards.terrain_scale_tree_swamp),
+    "terrain_broken_basalt": ("near_background", geology_cards.terrain_broken_basalt),
+    "terrain_travertine_pools": ("near_background", geology_cards.terrain_travertine_pools),
+    "terrain_sediment_shelves": ("near_background", geology_cards.terrain_sediment_shelves),
+    "terrain_redstone_shelves": ("near_background", geology_cards.terrain_redstone_shelves),
     "water_drowned_reef": ("far_backplate", water_reef.distant_reef),
     "starlight_open_sky": ("sky", magical_cards.starlight_open_sky),
     "starlight_rolling_hills": ("far_backplate", magical_cards.starlight_rolling_hills),
