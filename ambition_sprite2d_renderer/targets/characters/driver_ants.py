@@ -1,278 +1,357 @@
-"""The Driver Ants of the History dimension: a marching column of siafu.
+"""A low marching column of siafu, with independently moving caste members.
 
-Driver ants (siafu) of the forests of West and Central Africa march in a
-long column of many thousands. The column moves as one low body. Small
-red-brown workers fill its middle. Soldiers with big heads and long curved
-jaws guard its front and its two edges. The column eats what does not move
-out of its way, so the people of the forest step aside for it.
-
-This creature is that column, seen from the side: dozens of ants in a long
-low band that faces right. When it walks, each ant moves its legs at its
-own phase, so the column ripples. When it sees you, the soldiers rear up
-with their jaws open. Its windup bunches the front of the column; its
-strike is a surge of the front to the right, and the jaws snap shut. A hit
-scatters the ants a little. At its death the column breaks up, and the ants
-run off in all directions and fade.
+One ant is a local pose raster. Its six legs are solved with the common spatial
+IK and tripod foot trajectories before rasterization. At this enemy's tiny
+in-game scale, publishing each of its limbs separately would spend many draw
+calls on sub-pixel parts. The column instead instantiates reusable ant poses
+as named moving tracks; there is no whole-column frame baked into its art.
 """
-
 from __future__ import annotations
 
+from dataclasses import dataclass
 import math
-import random
 from pathlib import Path
-from typing import List, Tuple
+import random
+import sys
 
-from . import _art_cast_kit as K
+from ...authoring import rigdoc
+from ...authoring.common_draw import shade_rgb
+from ...authoring.part_scene import PartScene
+from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.rig import (frame_phase, smooth_track, smoothstep,
+                              rotate_point, two_bone_ik_spatial, yaw_camera)
+from ...authoring.sheet_build import build_sheet
+from ...authoring.surface_gait import Gait
+from ...core.measure import body_metrics_for_box
 from . import _history_americas_kit as A
 
-TARGET_NAME = "driver_ants"
-FRAME_SIZE = (192, 64)
-ROWS = K.ENEMY_ROWS
-#: The ground row of the near edge of the column.
-GROUND = 57.0
-#: The column at rest runs from REAR to FRONT (frame px).
-REAR, FRONT = 24.0, 140.0
-#: How far up the far edge of the column is from the near edge.
-DEPTH = 12.0
-#: How far the front of the column surges in the strike.
-REACH = 36.0
-#: Nothing is drawn nearer the edge of the frame than this.
-MARGIN = 5.0
-
+TARGET_NAME = 'driver_ants'
+FRAME_SIZE = (256, 96)
+# Preserve the original rest-body aspect ratio (roughly 137 x 25 pixels).
+# The extra canvas is transparent room for the attack and scattering ants.
+BODY_BOX = (60, 52, 197, 77)
+GROUND = 74.5
+REAR, FRONT = 70., 184.
+DEPTH = 10.5
+REACH = 26.
+WINDUP_MS, ACTIVE_MS, RECOVER_MS = 500, 200, 500
+DT = 50
+ROWS = [('idle', 12, 100), ('walk', 24, 40), ('notice', 10, 50),
+        ('windup', WINDUP_MS // DT, DT),
+        ('attack_side', (ACTIVE_MS + RECOVER_MS) // DT, DT),
+        ('hit', 8, 50), ('death', 20, 50)]
+LOOPS = {'idle', 'walk'}
+GAIT = Gait(stride=2.7, stance=.58, lift=1.25, swing='smoothstep_sine')
 ACTOR_METADATA = A.enemy_metadata(
-    TARGET_NAME, "Driver Ants", "benin_city", "Multileg", "Small", "Light", "Walk", ["ant", "swarm", "bite", "column"],
-    "A marching column of African driver ants (siafu) in the History dimension's Benin City: dozens of red-brown "
-    "ants in a long low band, big-jawed soldiers at its front and its edges. The front bunches up, surges and bites.",
+    TARGET_NAME, 'Driver Ants', 'benin_city', 'Multileg', 'Small', 'Light', 'Walk',
+    ['ant','swarm','bite','column'],
+    'A low column of rust-brown driver ants (siafu), pale brood carried by workers, and large-headed soldiers at the front and edges. '
+    'The column bunches, surges and bites, then gathers itself again.',
 )
+ACTOR_METADATA['actions'] = {'default_preset': 'driver_ants_bite'}
+ACTOR_METADATA['animation_bindings']['action.melee.primary'] = {'animation': 'attack_side', 'events': [
+    {'t': 0., 'event': 'hitbox_active_start', 'source': 'driver_ants.bite'},
+    {'t': ACTIVE_MS / (ACTIVE_MS + RECOVER_MS), 'event': 'hitbox_active_end', 'source': 'driver_ants.bite'},
+]}
 
-BODY = (150, 62, 36, 255)
-BODY_SHADE = (108, 40, 24, 255)
-BODY_LIGHT = (198, 108, 66, 255)
-SOLDIER = (126, 46, 26, 255)
-SOLDIER_HEAD = (104, 34, 20, 255)
-JAW = (52, 22, 16, 255)
-LEG = (70, 30, 20, 255)
-PUPA = (240, 230, 206, 255)
+INK = '#3a211c'
+LEG = '#784533'
+LEG_LIGHT = '#b97951'
+WORKER = '#ab5537'
+WORKER_LIGHT = '#cf8b55'
+WORKER_DARK = '#773720'
+SOLDIER = '#95452c'
+SOLDIER_HEAD = '#642e23'
+SOLDIER_LIGHT = '#ba6940'
+JAW = '#49271f'
+PUPA = '#f5dcb0'
 
-Point = Tuple[float, float]
 
-
+@dataclass(frozen=True)
 class Ant:
-    """One ant of the column: its place at rest, its depth in the band (0 the
-    near edge, 1 the far edge), its size and its kind."""
+    name: str
+    x: float
+    depth: float
+    caste: str
+    size: float
+    phase: float
+    yaw: float
+    escape: tuple[float, float]
 
-    def __init__(self, x: float, z: float, size: float, soldier: bool, phase: float, carry: bool, k: int) -> None:
-        self.x, self.z, self.size, self.soldier, self.phase, self.carry, self.k = x, z, size, soldier, phase, carry, k
-
-
-def _column() -> List[Ant]:
-    """The ants of the column, the same in every frame. The workers walk in
-    three loose files, with a little space round each ant, so each one
-    reads; the soldiers are larger and walk at the edges and the front."""
-    rng = random.Random("driver_ants:column")
-    ants: List[Ant] = []
-    k = 0
-    for lane, z in enumerate((1.0, 0.5, 0.0)):
-        x = REAR + 4.0 + lane * 4.0
-        while x < FRONT - 20.0:
-            if (lane != 1 and rng.random() < 0.28) or k % 11 == 7:
-                soldier = lane != 1 and rng.random() < 0.6
-                ants.append(Ant(x, z + rng.uniform(-0.05, 0.05), 1.25 if soldier else rng.uniform(0.85, 0.95), soldier, rng.random(), False, k))
-            else:
-                ants.append(Ant(x, z + rng.uniform(-0.08, 0.08), rng.uniform(0.85, 0.95), False, rng.random(), k % 7 == 3, k))
-            x += rng.uniform(10.5, 13.0) * (0.85 if lane == 1 else 1.0)
-            k += 1
-    # The soldiers at the front, in a wedge.
-    for j, (dx, z) in enumerate(((0.0, 0.5), (-10.0, 0.0), (-10.0, 1.0), (-20.0, 0.5))):
-        ants.append(Ant(FRONT - 4.0 + dx, z, 1.4 - 0.04 * j, True, rng.random(), False, 200 + j))
-    # Draw the far ants first.
-    ants.sort(key=lambda a: -a.z)
-    return ants
+    @property
+    def soldier(self):
+        return self.caste == 'soldier'
 
 
-ANTS = _column()
+def column():
+    """Stagger three loose files, with major soldiers on the outer edges.
+
+    Fixed identities, stable brood carriers and phases. The dark, larger
+    soldiers are not just recolored workers. Their heads and jaws are wider.
+    """
+    rng = random.Random('driver_ants:column:v2')
+    ants = []
+    for lane, depth in enumerate((0., .50, 1.)):
+        # Fewer, better separated individuals than the old overlapping strip.
+        for i in range(6 if lane != 1 else 5):
+            x = REAR + lane * 2.4 + i * (17.7 if lane != 1 else 20.9) + rng.uniform(-1.4, 1.4)
+            caste = 'soldier' if lane != 1 and i == 2 else 'brood' if lane == 1 and i in (1, 4) else 'worker'
+            size = 1.21 if caste == 'soldier' else .96
+            ants.append(Ant(f'ant_{lane}_{i}', x, depth+rng.uniform(-.04,.04), caste, size,
+                            rng.random(), rng.choice((75.,90.,90.,105.)), (rng.uniform(-38,38),rng.uniform(-16,10))))
+    for i, (dx, depth, size) in enumerate(((0.,.52,1.32),(-12.,.03,1.21),(-15.,.98,1.21))):
+        ants.append(Ant(f'guard_{i}', FRONT+dx, depth,'soldier',size,rng.random(),(75.,105.,90.)[i],
+                        (rng.uniform(18,38),rng.uniform(-12,8))))
+    return tuple(ants)
 
 
-def _oval(cx: float, cy: float, rx: float, ry: float) -> List[Point]:
-    return K.ellipse_points(cx, cy, rx, ry, count=14)
+ANTS = column()
 
 
-def _ant(f: K.Frame, x: float, y: float, a: Ant, heading: float, rear: float, gait: float, jaw: float, tone: float, mirror: bool = False) -> None:
-    """One ant: its thorax at (`x`, `y`), its feet on the row `y` + 2.6 x
-    size. `heading` turns the whole ant (0 faces right); `rear` lifts its
-    head and thorax about its abdomen; `gait` is the phase of its legs; `jaw`
-    opens the jaws of a soldier (0 shut, 1 wide); `tone` darkens the far
-    ants (0 near, 1 far); `mirror` makes the ant face left."""
-    s = a.size
-    body = K.shade(SOLDIER if a.soldier else BODY, 1.0 - 0.18 * tone)
-    shade = K.shade(BODY_SHADE, 1.0 - 0.15 * tone)
-    leg = LEG
-    pivot = (x - 4.6 * s, y)
+@dataclass(frozen=True)
+class AntPose:
+    x: float
+    y: float
+    yaw: float
+    gait: float
+    stride: float
+    rear: float
+    jaw: float
 
-    def place(points: List[Point], lift: bool = True) -> List[Point]:
-        pts = [(x + px * s, y + py * s) for px, py in points]
-        if lift and rear:
-            pts = K.turn(pts, pivot[0], pivot[1], -rear)
-        pts = K.turn(pts, pivot[0], pivot[1], heading) if heading else pts
-        return [(2.0 * x - px, py) for px, py in pts] if mirror else pts
 
-    # The legs: three pairs; the far legs are behind the body, the near legs
-    # in front of it. A leg swings forward in the air and back on the ground.
-    def legs(side: float) -> None:
-        for j, root in enumerate((-1.2, 0.0, 1.2)):
-            ph = (gait + j * 0.33 + (0.5 if side > 0 else 0.0)) % 1.0
-            swing = 1.6 * math.cos(math.tau * ph)
-            up = 0.9 * max(0.0, math.sin(math.tau * ph))
-            spread = (-1.6, 0.0, 1.8)[j]
-            knee = (root + spread * 1.1 + swing * 0.5, -1.8 - up)
-            foot = (root + spread * 2.0 + swing * 1.2, 2.6 - up)
-            pts = [(root, 0.4)] + [knee, foot]
-            pts = [(px, py + (0.0 if side > 0 else -0.5)) for px, py in pts]
-            colour = leg if side > 0 else K.shade(leg, 1.25)
-            f.limb(place(pts, lift=j < 2), 0.7 * max(s, 0.85), colour, body=False)
-
-    legs(-1.0)
-    # The abdomen (gaster), the waist, the thorax and the head.
-    f.poly(place([(px, py) for px, py in _oval(-4.6, -0.4, 3.0, 2.2)], lift=False), body)
-    f.poly(place([(px, py) for px, py in _oval(-4.2, 0.3, 2.4, 1.3)], lift=False), shade, body=False)
-    f.ellipse(*place([(-1.9, -0.2)], lift=False)[0], 0.8 * s, 0.8 * s, body)
-    f.poly(place(_oval(0.0, -0.4, 1.9, 1.15)), body)
-    if a.soldier:
-        head_c, hrx, hry = (3.7, -0.7), 2.5, 2.0
-        f.poly(place(_oval(head_c[0], head_c[1], hrx, hry)), K.shade(SOLDIER_HEAD, 1.0 - 0.15 * tone))
-        f.poly(place(_oval(head_c[0] - 0.5, head_c[1] - 0.8, 1.2, 0.7)), K.shade(SOLDIER, 1.25), body=False)
-        # The long curved jaws: two sickles that cross when shut.
-        for sgn in (-1.0, 1.0):
-            open_ = 38.0 * jaw * sgn
-            base = (head_c[0] + hrx - 0.4, head_c[1] + 0.5 * sgn)
-            pts = [base, (base[0] + 2.8, base[1] - 0.4 * sgn), (base[0] + 5.0, base[1] - 0.2 * sgn), (base[0] + 6.2, base[1] + 1.0 * sgn)]
-            pts = K.turn(pts, base[0], base[1], -open_)
-            f.limb(place(pts), 0.95 * s, JAW if sgn > 0 else K.shade(JAW, 1.5), body=False)
+def colony_pose(a, row, i, n):
+    t = frame_phase(i, n, row in LOOPS)
+    along = min(1., max(0., (a.x-REAR)/(FRONT-REAR)))
+    x, y = a.x, GROUND - DEPTH * a.depth
+    gait, stride = a.phase, 0.
+    yaw, rear, jaw = a.yaw, 0., .16 if a.soldier else .05
+    if row == 'idle':
+        gait += .18 * math.sin(math.tau*t + math.tau*a.phase)
+        stride = .22
+        jaw += .16 * (1.+math.sin(math.tau*t+math.tau*a.phase)) if a.soldier else 0.
+    elif row == 'walk':
+        # Three complete independent tripod cycles, no drift at the seam.
+        gait += 3*t
+        stride = 1.
+        x += 1.4 * math.sin(math.tau*t+math.tau*a.phase)
+    elif row == 'notice':
+        alert = smooth_track(t, [(0,0),(.42,1),(1,.85)])
+        rear = alert*(1. if along>.67 else .55) if a.soldier else .10*alert
+        jaw += .82*rear if a.soldier else .04*alert
+        stride = .22
+        gait += .3*t
+    elif row in ('windup','attack_side'):
+        # Windup is a one-shot. The front reaches forward *before* active
+        # starts, so the actual damaging contact occurs at the first active
+        # frame. The following frames hold, snap and reform the files.
+        if row == 'windup':
+            u = i*DT/WINDUP_MS
+            bunch = smooth_track(u, [(0,0),(.45,1),(.66,1),(1,0)])
+            reach = smooth_track(u, [(0,0),(.64,0),(1,1)])
+            alert = smooth_track(u, [(0,0),(.54,1),(.78,1),(1,.15)])
+            gape = smooth_track(u, [(0,.16),(.60,1),(.85,1),(1,.16)])
+            elapsed = i*DT/1000.
+        else:
+            elapsed = (WINDUP_MS+i*DT)/1000.
+            ms = i*DT
+            recovery = smoothstep(max(0., (ms-ACTIVE_MS)/(RECOVER_MS-DT)))
+            bunch, reach, alert = 0., 1.-recovery, .15*(1.-recovery)
+            gape = smooth_track(ms/(ACTIVE_MS+RECOVER_MS), [(0,.16),(.08,0),(.29,0),(.72,.16),(1,.16)])
+        # Mid-column closes up on the point during the load; the rear does
+        # not teleport. The staggered front soldiers carry the visual bite.
+        x += 10.*bunch*math.sin(math.pi*along) - 3.*bunch*along + REACH*reach*along**1.45
+        stride = 1. if reach>.1 or bunch>.1 else .5
+        gait += 4.*elapsed
+        if a.soldier:
+            rear = alert*(.48+.52*along)
+            jaw = gape if along>.5 else .16+.38*alert
+        else:
+            rear = .08*alert
+    elif row == 'hit':
+        hit = smooth_track(t, [(0,.25),(.28,1),(1,0)])
+        x += hit*(-5.+.18*a.escape[0]); y += hit*.16*a.escape[1]
+        rear = .40*hit if a.soldier else .12*hit
+        yaw += hit*(18. if a.depth>.5 else -18.)
+        gait += t; stride = .6*hit
+    elif row == 'death':
+        # Each ant turns in its direction of escape and runs away. No
+        # frame-edge clamp that would make the column bunch up at the border.
+        dx, dy = a.escape
+        turn = smoothstep(min(1., t/.20))
+        direction = math.degrees(math.atan2(dx,dy/.38))
+        yaw += ((direction-yaw+180.)%360.-180.)*turn
+        run = smoothstep(t)
+        x += dx*run; y += dy*run
+        gait += t*5.; stride = turn
     else:
-        head_c = (2.9, -0.6)
-        f.poly(place(_oval(head_c[0], head_c[1], 1.5, 1.3)), body)
-        f.limb(place([(head_c[0] + 1.3, head_c[1] + 0.2), (head_c[0] + 2.6, head_c[1] + 0.4)]), 0.5 * s, JAW, body=False)
-    # The light on the back of the gaster and the thorax.
-    f.ellipse(*place([(-5.0, -1.4)], lift=False)[0], 1.4 * s, 0.6 * s, K.shade(BODY_LIGHT, 1.0 - 0.2 * tone))
-    # The antennae, elbowed, forward and up.
-    tip_h = 3.0 + 1.0 * jaw
-    f.limb(place([(head_c[0] + 0.4, head_c[1] - 1.0), (head_c[0] + 1.0, head_c[1] - tip_h), (head_c[0] + 3.0, head_c[1] - tip_h - 0.8)]), 0.4 * s, leg,
-           body=False)
-    if a.carry:
-        # A white pupa, carried in the jaws to the new nest.
-        f.poly(place(_oval(head_c[0] + 3.2, head_c[1] + 0.4, 2.0, 1.2)), PUPA)
-    legs(1.0)
+        raise ValueError(row)
+    return AntPose(x,y,yaw,gait,stride,rear,jaw)
 
 
-def _clamp(x: float, y: float, reach: float) -> Point:
-    """Keep an ant `reach` px long inside the frame, with its feet over
-    the ground row."""
-    return (min(FRAME_SIZE[0] - MARGIN - reach, max(MARGIN + reach, x)), min(GROUND, max(MARGIN + 14.0, y)))
+def leg_geometry(soldier, phase, stride, rear, side, index):
+    """Six legs in object space. Each tripod has two outer legs on one side
+    and the middle leg on the other. All joints remain at fixed lengths.
+    Rear changes the root, never the planted contact plane.
+    """
+    z = (-1.25, .1, 1.30)[index]
+    angle = math.radians(30.*rear)
+    hip = (side*.82, -4.65 - math.sin(angle)*(z+1.7),
+           -1.7+math.cos(angle)*(z+1.7))
+    step,lift = GAIT.foot_offset(phase, .5*((index+(side>0))%2))
+    # Front legs can lift to feel ahead as the soldier rears, while the
+    # other four still support the body. All six walk on the same plane.
+    raise_ = 2.4*rear if soldier and index==2 else 0.
+    goal = (side*(3.6+(.35 if index==1 else 0.)), -lift*stride-raise_,
+            (-4.8,.05,5.0)[index]+step*stride)
+    knee,foot = two_bone_ik_spatial(hip,goal,4.35,5.15,
+                                  (side*.6,-1.,(-.18,0.,.18)[index]),
+                                  extension_margin=.02)
+    return hip,knee,foot
 
 
-def _render_frame(anim: str, i: int, n: int):
-    t = K.phase(i, n, anim in K.LOOPS)
-    cyc = math.tau * t
-    f = K.Frame(FRAME_SIZE)
-    fade = 1.0
-    snap = False
-    alarm = False
-    front_x = FRONT
-    for a in ANTS:
-        along = (a.x - REAR) / (FRONT - REAR)
-        x, y = a.x, GROUND - a.z * DEPTH
-        heading, rear, jaw = 0.0, 0.0, 0.25 if a.soldier else 0.0
-        gait = a.phase
-        mirror = False
-        if anim == "idle":
-            # The column marks time: legs stir and the soldiers test the air.
-            gait = a.phase + 0.25 * math.sin(cyc + a.k)
-            y += 0.4 * math.sin(cyc * 2.0 + a.x * 0.2)
-            if a.soldier:
-                jaw = 0.3 + 0.25 * max(0.0, math.sin(cyc + a.k))
-        elif anim == "walk":
-            # Each ant walks at its own phase; a slow wave runs down the column.
-            gait = a.phase + t * 2.0
-            x += 1.2 * math.sin(cyc + a.phase * math.tau)
-            y -= 0.7 * max(0.0, math.sin(cyc * 2.0 - a.x * 0.12))
-        elif anim == "notice":
-            k = math.sin(math.pi * min(1.0, t * 1.3))
-            alarm = True
-            if a.soldier:
-                rear = 38.0 * k * (1.0 if along > 0.75 else 0.6)
-                jaw = 0.25 + 0.75 * k
-            else:
-                gait = a.phase + t
-                y -= 0.6 * k
-        elif anim == "windup":
-            # The front bunches up: the ants behind it close up on it, and
-            # the soldiers of the front lift their heads.
-            w = max(0.0, along - 0.35) / 0.65
-            x = FRONT - (FRONT - a.x) * (1.0 - 0.22 * w) - 3.0 * w
-            gait = a.phase + t * 2.0
-            x += 0.6 * math.sin(cyc * 2.0 + a.k)
-            if a.soldier and along > 0.6:
-                rear = 16.0 + 4.0 * math.sin(cyc * 2.0 + a.k)
-                jaw = 0.85
-            y -= 1.5 * w
-        elif anim == "attack_side":
-            # The surge: the front runs out by REACH, the rear stays; then
-            # the column draws back.
-            u = min(1.0, t / 0.45)
-            back = max(0.0, (t - 0.6) / 0.4)
-            go = math.sin(math.pi * 0.5 * u) * (1.0 - back)
-            w = along ** 1.6
-            x = a.x + REACH * go * w
-            gait = a.phase + t * 3.0
-            if a.soldier and along > 0.6:
-                jaw = 1.0 if i < 2 else (0.0 if i in (2, 3) else 0.4)
-                rear = 10.0 * (1.0 - u) if i < 2 else -4.0 * go
-            snap = i in (2, 3)
-            front_x = FRONT + REACH * go
-        elif anim == "hit":
-            k = math.sin(math.pi * (i + 1) / (n + 1))
-            rng = random.Random(f"driver_ants:hit:{a.k}")
-            ang = rng.uniform(0.0, math.tau)
-            x += -5.0 * k + math.cos(ang) * 5.0 * k
-            y += math.sin(ang) * 2.5 * k
-            heading = rng.uniform(-35.0, 35.0) * k
-            gait = a.phase + t
-        elif anim == "death":
-            # The column breaks up: each ant runs off its own way and fades.
-            rng = random.Random(f"driver_ants:death:{a.k}")
-            ang = rng.uniform(0.0, math.tau)
-            go = (t ** 1.2) * rng.uniform(26.0, 60.0)
-            x += math.cos(ang) * go
-            y += math.sin(ang) * go * 0.35
-            heading = max(-35.0, min(35.0, math.degrees(math.atan2(math.sin(ang) * 0.35, abs(math.cos(ang)))))) * min(1.0, t * 3.0)
-            mirror = math.cos(ang) < 0.0 and t > 0.1
-            gait = a.phase + t * 4.0
-            fade = 1.0 - max(0.0, t - 0.35) / 0.65
-        x, y = _clamp(x, y, 11.0 * a.size)
-        # A turned ant reaches lower than its feet: lift it to keep the margin.
-        y = min(y, GROUND - abs(math.sin(math.radians(heading))) * 8.0 * a.size)
-        _ant(f, x, y, a, heading, rear, gait, jaw, a.z, mirror)
+def paint_ant(c, caste, size, yaw, phase, stride, rear, jaw, tone):
+    """Art for a local ant pose in units of worker anatomy.
 
-    if snap:
-        tx, ty = front_x + 7.0, GROUND - 0.45 * DEPTH - 3.0
-        for k in range(4):
-            ang = math.radians(-70.0 + k * 45.0)
-            f.glow_line([(tx + math.cos(ang) * 3.0, ty + math.sin(ang) * 3.0), (min(FRAME_SIZE[0] - 10.0, tx + math.cos(ang) * 7.0), ty + math.sin(ang) * 8.0)],
-                        1.3, K.alpha(K.WHITE, 0.9))
-    if anim == "hit":
-        rng = random.Random(f"driver_ants:hit:{i}")
-        for _ in range(5):
-            px, py = rng.uniform(60.0, 140.0), GROUND - DEPTH - rng.uniform(4.0, 12.0)
-            f.glow_line([(px, py), (px + rng.uniform(-3.0, 3.0), py - 4.0)], 1.1, K.alpha(K.WHITE, 0.7))
-    if anim == "death" and 0.1 < t < 0.8:
-        A.dust(f, 90.0, GROUND - 2.0, 40.0, min(1.0, (t - 0.1) * 2.5) * (1.0 - t), f"driver_ants:death:{i}")
-    if alarm:
-        A.alarm_mark(f, FRONT + 4.0, 16.0)
-    return A.finish(f, fade=fade, width=0.8)
+    Projection and 3D joint solving reuse authoring utilities. The local
+    drawing is deliberately economical at native resolution: distinct head,
+    mesosoma, petiole and gaster, bent antennae and three leg pairs.
+    """
+    soldier = caste=='soldier'
+    project, depth = yaw_camera(yaw, 0., depth_to_y=.57)
+    tilt = math.radians(30.*rear)
+    def pitch(p):
+        x,y,z=p; y+=4.65; z+=1.7
+        return x, y*math.cos(tilt)-z*math.sin(tilt)-4.65, z*math.cos(tilt)+y*math.sin(tilt)-1.7
+    def q(p, raised=True):
+        a,b=project(pitch(p) if raised else p)
+        return a*size,b*size
+    def color(col):return shade_rgb(col,1.-.23*tone)
+    def line(points,col,width,raised=True):
+        c.line([q(p,raised) for p in points],color(col),width*size)
+    def shape(points,col,edge=INK,w=.42,raised=True):
+        c.spline_polygon([q(p,raised) for p in points],color(col),color(edge) if edge else None,w*size,steps=5)
+    def oval(mid,rx,ry,rz,col,edge=INK,w=.45,raised=True):
+        # Three projected axes specify a projected ellipsoid. A sample of
+        # its support directions gives a smooth outer contour at every yaw.
+        center=q(mid,raised)
+        axes=[]
+        for j,r in enumerate((rx,ry,rz)):
+            p=list(mid);p[j]+=r; u=q(tuple(p),raised)
+            axes.append((u[0]-center[0],u[1]-center[1]))
+        pts=[]
+        for j in range(20):
+            th=j*math.tau/20; nx,ny=math.cos(th),math.sin(th)
+            weights=[nx*x+ny*y for x,y in axes]
+            d=math.sqrt(sum(w*w for w in weights)) or 1.
+            pts.append((center[0]+sum(a[0]*w for a,w in zip(axes,weights))/d,
+                        center[1]+sum(a[1]*w for a,w in zip(axes,weights))/d))
+        c.poly(pts,color(col),color(edge) if edge else None,w*size)
+    def leg(side,index):
+        a,b,d=leg_geometry(soldier,phase,stride,rear,side,index)
+        # One fine tapered leg with a small overlap at the knee. The far
+        # pair is quieter, and the tarsal tip is narrower than the femur.
+        near=depth((side,0.,0.))>0
+        leg_col=LEG if near else WORKER_DARK
+        line([a,b],leg_col,.88 if near else .68,False)
+        line([b,d],leg_col,.61 if near else .52,False)
+        if near:line([a,b],LEG_LIGHT,.29,False)
+    far,near=sorted((-1,1),key=lambda s:depth((s,0.,0.)))
+    for j in range(3):leg(far,j)
+    body=SOLDIER if soldier else WORKER
+    light=SOLDIER_LIGHT if soldier else WORKER_LIGHT
+    # The bulbous gaster stays low, behind the one-segment narrow petiole.
+    oval((0.,-4.85,-5.55),2.2,2.22,2.88,body,raised=False)
+    oval((0.,-5.80,-6.08),1.4,.83,1.62,light,None,0,False)
+    line([(0.,-3.9,-7.7),(0.,-3.45,-5.9),(0.,-3.8,-4.0)],WORKER_DARK,.40,False)
+    oval((0.,-4.6,-2.30),.72,.72,.95,WORKER_DARK,raised=False)
+    oval((0.,-4.7,.04),1.45,1.48,1.87,body)
+    oval((0.,-5.45,.3),.84,.68,1.42,light,None,0)
+    # Neck and head: the major soldier's massive head dwarfs the mesosoma.
+    hz=4.40 if soldier else 3.55
+    hr=3.00 if soldier else 1.52
+    oval((0.,-4.7,2.0),.75,.80,.96,WORKER_DARK)
+    oval((0.,-4.85,hz),hr,2.48 if soldier else 1.4,2.70 if soldier else 1.50,SOLDIER_HEAD if soldier else body)
+    oval((0.,-5.75,hz-.25),hr*.65,.82 if soldier else .62,1.55 if soldier else .94,light,None,0)
+    # Mandibles swing in the actual transverse plane, not as two projected
+    # scissor-lines. For a side view the visible jaw is the near one.
+    for side in (far,near):
+        root=(side*hr*.61,-4.48,hz+(1.75 if soldier else 1.18))
+        length=4.7 if soldier else 1.60
+        # Swing the entire sickle rigidly about its base. Opening the
+        # mandibles changes their heading, not their shape or length.
+        angle = -side * jaw * (38. if soldier else 25.)
+        x,y,z=root
+        def mandible(lateral, down, forward):
+            u,v = rotate_point((side*lateral,forward),angle)
+            return x+u,y+down,z+v
+        shape([mandible(-.60,-.50,0.), mandible(.85,-.36,length*.40),
+               mandible(.75,.04,length*.81), mandible(-.78,.23,length),
+               mandible(-.32,.22,length*.56), mandible(-.52,.48,length*.23)],JAW,INK,.25)
+        line([mandible(.18,-.29,.27),mandible(.50,-.18,length*.49)],LEG_LIGHT,.30)
+    if caste=='brood':
+        oval((0.,-4.35,6.3),1.38,1.48,2.30,PUPA,'#a7835c',.35)
+        line([(0.,-5.3,5.2),(0.,-5.65,6.3),(0.,-5.15,7.1)],'#fff0d3',.42)
+    # Siafu workers and soldiers have strongly reduced eyes. No cartoon
+    # googly eye; the antenna sockets and elbowed feelers read the head.
+    for side in (far,near):
+        x=side*hr*.57
+        root=(x,-5.77,hz+.48)
+        elbow=(side*(hr+1.0),-8.15-.5*jaw,hz+1.35)
+        tip=(side*(hr+1.75),-8.6-.4*jaw,hz+4.0)
+        line([root,elbow,tip],INK,.50 if soldier else .43)
+        line([elbow,tip],LEG_LIGHT,.26)
+    for j in range(3):leg(near,j)
 
 
-def render(out_dir: str | Path, **opts) -> List[Path]:
-    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir, **opts)
+class ColonyScene(PartScene):
+    # Tiny local rasters; avoid allocating the humanoid-size scratch canvas
+    # hundreds of times during publication.
+    local_size=(64,48)
+    center=(32,27)
+    s=4
+
+    def __init__(self):
+        super().__init__(sys.modules[__name__],subpixel=False)
 
 
-TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}
+def _render_frame(row,i,n):
+    c=ColonyScene()
+    poses=[(a,colony_pose(a,row,i,n)) for a in ANTS]
+    # Dynamic depth order matters as individuals cross during a scatter.
+    for a,p in sorted(poses,key=lambda ap:ap[1].y):
+        # Finite pose families, shared by every ant of a caste and size.
+        # The walk has three full eight-pose cycles. The integer-pixel
+        # authoring anchors share their ant rasters, while pose tracks
+        # interpolate the individual placement at runtime.
+        yaw_step=30. if row=='death' and i>0 else 15.
+        yaw=yaw_step*round(p.yaw/yaw_step)%360.
+        gait=(round(p.gait*8.)%8)/8.
+        stride=round(p.stride*4.)/4.
+        rear=round(p.rear*4.)/4.
+        jaw=round(p.jaw*4.)/4.
+        tone=round(a.depth*2.)/2.
+        key=(a.caste,a.size,yaw,gait,stride,rear,jaw,tone)
+        with c.part(a.name,at=(p.x,p.y),key=key):
+            if not c.cached:paint_ant(c,*key)
+    frame=c.finish()
+    if row=='death':
+        t=frame_phase(i,n,False)
+        frame=rigdoc.faded_canvas(frame,1.-smoothstep(max(0.,(t-.40)/.60)))
+    return frame
+
+
+def render(out_dir: str | Path, **opts):
+    out_dir=Path(out_dir); out_dir.mkdir(parents=True,exist_ok=True); transforms={}
+    # Every track is a small pose raster, not a separately published leg.
+    # The colony placement may tween through changes of the ant's pose art.
+    tween_rows=['idle','walk','notice','windup','attack_side','hit','death']
+    outputs=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=_render_frame,out_dir=out_dir,
+        frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
+        body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),pose_bodies='authored',
+        animation_key_map={row:row for row,_,_ in ROWS},parts=True,
+        frame_transform_out=transforms,tween_rows=tween_rows,pose_tracks=[a.name for a in ANTS])
+    parts=publish_rig_flipbook(TARGET_NAME,ROWS,_render_frame,outputs,transforms,out_dir,tween_rows=tween_rows)
+    return [outputs[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]+list(parts.values())
+
+
+TARGETS={TARGET_NAME:{'render':render,'actor_metadata':ACTOR_METADATA}}
