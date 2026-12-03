@@ -8,7 +8,7 @@ from ...core.curves import bezier
 from ...authoring.part_scene import PartScene, reflect
 
 
-def limb_segment(c, name, a, b, ra, rb, col, light, edge, *, parent=None) -> float:
+def limb_segment(c, name, a, b, ra, rb, col, light, edge, *, parent=None, extension=0., markings=None, mark_key=None) -> float:
     """Paint a soft limb contour. Return its evaluated angle in degrees.
 
     Discrete lengths share rasters across gait samples, while independent
@@ -19,15 +19,21 @@ def limb_segment(c, name, a, b, ra, rb, col, light, edge, *, parent=None) -> flo
     length=max(.5,math.hypot(dx,dy))
     L=max(4,4*round(length/4))
     angle=math.degrees(math.atan2(-dx,dy))
-    with c.part(name,key=('bone',ra,rb,col,L),at=a,degrees=angle,scale_y=length/L,parent=parent):
+    with c.part(name,key=('bone',ra,rb,col,L,extension,mark_key),at=a,degrees=angle,scale_y=length/L,parent=parent):
         # Both sides of the taper extend into the adjacent segment.
-        top=-min(ra*.50,L*.20); bottom=L+min(rb*.48,L*.18)
+        top=-min(ra*.50,L*.20)-extension; bottom=L+min(rb*.48,L*.18)
         left=bezier((-ra*.70,top),(-ra*1.06,L*.22),(-rb*1.03,L*.72),(-rb*.77,bottom),n=12)
         right=bezier((ra*.70,top),(ra*1.06,L*.22),(rb*1.03,L*.72),(rb*.77,bottom),n=12)
         c.poly(left+right[::-1],col,None)
-        c.line(left[1:-1],edge,1.25)
-        c.line(right[1:-1],edge,1.25)
-        c.line([mix(x,y,.28) for x,y in zip(left,right)][3:-3],light,1.1)
+        if markings is None:
+            c.line(left[1:-1],edge,1.25)
+            c.line(right[1:-1],edge,1.25)
+            c.line([mix(x,y,.28) for x,y in zip(left,right)][3:-3],light,1.1)
+        else:
+            c.line([mix(x,y,.28) for x,y in zip(left,right)][3:-3],light,1.1)
+            markings(c,left,right,L)
+            c.line(left[1:-1],edge,1.25)
+            c.line(right[1:-1],edge,1.25)
     return angle
 
 

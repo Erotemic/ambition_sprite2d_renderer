@@ -85,25 +85,53 @@ PALETTES = {
 }
 
 
+@dataclass(frozen=True)
+class EquinePosture:
+    """Offsets from the established equine pose, in logical sprite units."""
+    body_y: float = 0.
+    neck_pitch: float = 0.
+    head_pitch: float = 0.
+    fore_scale: float = 1.
+    hind_scale: float = 1.
+    stagger: float = 0.
+    shoulder: float = 0.
+    barrel_span: float = 1.
+    neck_length: float = 1.
+
+
+LAND_POSTURE = EquinePosture(body_y=-2., neck_pitch=19., head_pitch=17.,
+                             fore_scale=1.005, hind_scale=.96, stagger=10.,
+                             shoulder=1., barrel_span=1.16, neck_length=.88)
+
+
 class EquineArt:
-    def __init__(self, species):
-        self.TARGET_NAME = species
+    def __init__(self, species, *, posture=EquinePosture(), target_name=None,
+                 palette=None, fire_capable=True):
+        self.posture = posture
+        self.base_species = species
+        self.TARGET_NAME = target_name or species
         self.aquatic = species == 'kelpie'
         self.unicorn = species == 'unicorn'
-        self.p = PALETTES[species]
-        # Extra tail clearance only where the aquatic anatomy requires it.
-        self.x_offset = 48 if self.aquatic else 0
+        self.p = palette or PALETTES[species]
+        # The aquatic tail and wider burning land rig need extra frame clearance.
+        if self.aquatic:
+            self.x_offset = 48
+        elif fire_capable and posture.barrel_span > 1.:
+            self.x_offset = math.ceil((posture.barrel_span-1.)*80)
+        else:
+            self.x_offset = 0
         self.y_offset = 32 if self.unicorn else 0
         self.FRAME_SIZE = (FRAME_SIZE[0]+2*self.x_offset, FRAME_SIZE[1]+self.y_offset)
         self.GROUND = GROUND + self.y_offset
         self.BODY_BOX = (BODY_BOX[0]+self.x_offset, BODY_BOX[1]+self.y_offset, BODY_BOX[2]+self.x_offset, BODY_BOX[3]+self.y_offset)
         # Horses can paddle too, so all three have authored swimming clips.
-        self.ROWS = list(COMMON_ROWS) + list(FIRE_ROWS)
-        self.TWEENS = list(COMMON_TWEENS)
+        self.ROWS = list(COMMON_ROWS) + (list(FIRE_ROWS) if fire_capable else [])
+        self.TWEENS = [name for name in COMMON_TWEENS if name in {row[0] for row in self.ROWS}]
         self.ACTOR_METADATA = self.metadata()
 
     def metadata(self):
-        species = self.TARGET_NAME
+        species = self.base_species
+        target = self.TARGET_NAME
         traits = ['animal','quadruped','horse','no_hands']
         traits += ['pvn','pirate','aquatic','amphibious'] if self.aquatic else ['fantasy','magical'] if self.unicorn else ['domestic']
         desc = {
@@ -112,7 +140,7 @@ class EquineArt:
             'kelpie': 'Dark amphibious horse with kelp mane, scaled rump, muscular fish tail, dorsal fins and webbed hind feet.',
         }[species]
         metadata = {
-            'actor': {'character_id': species, 'display_name': species.title()},
+            'actor': {'character_id': target, 'display_name': target.title()},
             'body': {'body_plan': 'Quadruped', 'body_kind': 'Standard', 'mass_class': 'Heavy', 'locomotion_hint': 'Walk', 'traits': traits},
             'capabilities': {'traversal': {'walk': True, 'jump': True, 'swim': True}},
             'visual': {'default_pose': 'idle', 'portrait': {'animation': 'idle', 'frame': 0}},
@@ -127,9 +155,11 @@ class EquineArt:
             'gameplay_description': 'Equine walking, galloping, paddling, rearing, biting and kicking poses. All three species have ignition, burning locomotion and wingless flight art. The game must permit flight only during ignition and select the matching clips.',
         }
 
-        if species == 'horse':
+        if target == 'horse':
+            saddle = (192+(SADDLE[0]-192)*self.posture.barrel_span+self.x_offset,
+                      SADDLE[1]+self.y_offset+self.posture.body_y)
             metadata['sockets'] = {'saddle': {'source': 'equine.geometry',
-                                               'point': dict(zip(('x', 'y'), SADDLE))}}
+                                               'point': dict(zip(('x', 'y'), saddle))}}
         return metadata
 
     def shape(self,c,start,*segs,fill,edge=_DEFAULT_EDGE,w=1.6):
@@ -142,12 +172,20 @@ class EquineArt:
         c.line(bezier_segments(start, segs, samples=12), color, width)
 
 
+    def coat_marks(self, c, region, view):
+        """Optional material markings painted into the local anatomy raster."""
+
     def torso(self,c,at,pitch,view):
         with c.part('torso',key=('torso',view),at=at,degrees=pitch):
+            if not c.cached and view != 'front' and self.posture.barrel_span != 1.:
+                center = c.center[0]
+                scale = self.posture.barrel_span
+                c.local.transform = lambda p: (center+(p[0]-center)*scale,p[1])
             if view=='front':
                 self.shape(c,(-24,-36),((-38,-29),(-39,-7),(-35,13)),((-30,36),(-14,43),(0,43)),((14,43),(30,36),(35,13)),((39,-7),(38,-29),(24,-36)),((10,-42),(-10,-42),(-24,-36)),fill=self.p.COAT)
                 self.shape(c,(-21,-27),((-30,-12),(-24,8),(-12,25)),((-7,34),(7,34),(12,25)),((24,8),(30,-12),(21,-27)),((8,-32),(-8,-32),(-21,-27)),fill=self.p.LIGHT,edge=None)
                 self.stroke(c,(0,-19),((-2,-1),(-2,18),(0,31)),color=self.p.SHADE,width=1.6)
+                self.coat_marks(c, "torso", view)
                 return
             q=view=='quarter'
             back=-55 if q else -65
@@ -170,6 +208,7 @@ class EquineArt:
                     c.line([(x,-31),(x-8,-46)],self.p.SEA,1.1)
             else:
                 self.stroke(c,(back+19,-18),((back+29,-12),(back+29,8),(back+19,19)),color=self.p.SHADE,width=1.25)
+            self.coat_marks(c, "torso", view)
 
 
     def tail(self,c,at,pitch,view,wave,swimming):
@@ -234,24 +273,43 @@ class EquineArt:
 
     def neck(self,c,base,pitch,view,sway):
         q=view=='quarter'; f=view=='front'
-        with c.part('neck',key=('neck',view),at=base,degrees=pitch,parent='torso'):
+        with c.part('neck',key=('neck',view),at=base,degrees=pitch,parent='torso',scale_y=self.posture.neck_length):
             if f:
                 self.shape(c,(-17,-80),((-24,-65),(-32,-36),(-31,-8)),((-29,14),(-16,25),(0,27)),((16,25),(29,14),(31,-8)),((32,-36),(24,-65),(17,-80)),((8,-89),(-8,-89),(-17,-80)),fill=self.p.COAT,w=1.8)
                 self.shape(c,(-12,-67),((-18,-48),(-15,-19),(-11,1)),((-7,12),(7,12),(11,1)),((15,-19),(18,-48),(12,-67)),((6,-74),(-6,-74),(-12,-67)),fill=self.p.LIGHT,edge=None)
             else:
                 topx=12 if q else 18
-                self.shape(c,(topx-18,-79),((topx-34,-63),(-37,-26),(-31,5)),((-25,20),(0,31),(17,21)),((30,8),(29,-16),(23,-39)),((22,-54),(topx+21,-66),(topx+20,-77)),((topx+12,-89),(topx-8,-89),(topx-18,-79)),fill=self.p.COAT,w=1.9)
+                back_curve=bezier((topx-18,-79),(topx-34,-63),(-37,-26),(-31,5),n=12)
+                chest_curve=bezier((-31,5),(-25,20),(0,31),(17,21),n=12)
+                throat_curve=bezier_segments((17,21),[((30,8),(29,-16),(23,-39)),((22,-54),(topx+21,-66),(topx+20,-77)),((topx+12,-89),(topx-8,-89),(topx-18,-79))],samples=12)
+                natural=self.posture.neck_length != 1.
+                c.poly(back_curve+chest_curve[1:]+throat_curve[1:],self.p.COAT,None if natural else self.p.INK,1.9)
+                if natural:
+                    c.line(back_curve[:-3],self.p.INK,1.6)
+                    c.line(throat_curve[2:],self.p.INK,1.6)
                 self.shape(c,(topx-15,-76),((topx-26,-54),(-20,-30),(-17,-3)),((-12,9),(0,15),(11,9)),((2,-5),(4,-27),(12,-45)),((18,-62),(18,-72),(topx+7,-79)),((topx+1,-85),(topx-10,-81),(topx-15,-76)),fill=self.p.LIGHT,edge=None)
                 self.stroke(c,(22,-48),((14,-31),(25,-17),(22,-6)),color=self.p.SHADE,width=2.)
                 self.stroke(c,(-16,-18),((-10,-7),(-3,0),(6,3)),color=self.p.HIGHLIGHT,width=1.3)
+            self.coat_marks(c, "neck", view)
+        self.neck_mane(c, base, pitch, view, sway)
+        return add(base,rot((0 if f else 12 if q else 18,-78*self.posture.neck_length),pitch))
+
+    def neck_mane(self,c,base,pitch,view,sway):
+        f = view == "front"
         # The neck carries the roots of three independent locks.
         roots=[(-6,-70),(-18,-46),(-25,-20)] if not f else [(-17,-66),(17,-53),(-15,-22)]
+        natural=self.posture.neck_length != 1.
+        if natural:
+            roots=[(-12,-70),(-25,-46),(-30,-20)] if not f else [(-19,-73),(20,-56),(-22,-24)]
         for j,p in enumerate(roots):
             a=pitch+sway*(1+j*.18)+(12 if f and j==1 else -5)
-            root=add(base,rot(p,pitch))
+            root=add(base,rot((p[0],p[1]*self.posture.neck_length),pitch))
             with c.part(f'mane_{j}',key=('mane',view,j),at=root,degrees=a,parent='neck'):
                 s=1 if not(f and j==1) else -1
-                def P(x,y):return (s*x,y)
+                def P(x,y):
+                    if natural:
+                        return (s*x*(.62 if f else .78),y*(.58 if f else .82))
+                    return (s*x,y)
                 pts=[P(5,-15),P(-6,-20),P(-19,-15),P(-22,-4),
                      P(-26,13),P(-21,23),P(-33,35),
                      P(-39,41),P(-42,45),P(-48,49),
@@ -262,7 +320,6 @@ class EquineArt:
                 self.shape(c,pts[0],*(tuple(pts[k:k+3]) for k in range(1,len(pts),3)),fill=self.p.MANE if j==0 else self.p.MANE_D)
                 self.stroke(c,P(1,-10),(P(-14,-7),P(-11,13),P(-20,27)),(P(-26,37),P(-33,43),P(-40,46)),color=self.p.MANE_L,width=2.)
                 self.stroke(c,P(-4,0),(P(-16,17),P(-7,36),P(-24,57)),color=self.p.SEA if self.aquatic else self.p.MANE_L,width=1.1)
-        return add(base,rot((0 if f else 12 if q else 18,-78),pitch))
 
 
     def ear(self,c,name,at,angle,near,front):
@@ -272,35 +329,59 @@ class EquineArt:
             c.line([(-5,-1),(-6,-12),(-4,-20)],self.p.SEA if self.aquatic else self.p.HIGHLIGHT,1.1)
 
 
+    def face_blaze(self):
+        return not self.aquatic
+
+    def eye(self, c, x, y, *, rx, ry, angle=0., blink=False):
+        if blink:
+            c.spline_line([(x-rx,y-1),(x,y+1),(x+rx,y-1)],self.p.INK,1.5,steps=6)
+        elif self.aquatic:
+            c.oval((x,y),rx,ry,self.p.EYE,self.p.INK,1.2,angle=angle)
+            c.oval((x,y),rx*.45,ry*.37,self.p.INK,None)
+            c.disk((x-1,y-1),.8,'#ffffff',None)
+        else:
+            # A dark, almond-shaped equine eye with a broad pupil, not an iris ring.
+            self.shape(c,(x-rx,y),((x-rx*.6,y-ry),(x+rx*.45,y-ry),(x+rx,y-.5)),
+                       ((x+rx*.5,y+ry*.75),(x-rx*.55,y+ry*.75),(x-rx,y)),fill=self.p.INK,w=.7)
+            c.oval((x+.4,y),rx*.66,ry*.59,self.p.EYE,None,angle=angle)
+            c.oval((x+.9,y+.1),rx*.43,ry*.48,self.p.INK,None)
+            c.disk((x-rx*.32,y-ry*.34),1.05,'#f7f1e6',None)
+
+    def forelock(self,c,view):
+        # Keep the lock on the poll, away from the eyes on the cheeks.
+        self.shape(c,(-15,-23),((-12,-34),(5,-33),(11,-25)),((10,-23),(7,-21),(4,-18)),((-1,-20),(-4,-17),(-7,-18)),((-12,-18),(-16,-20),(-15,-23)),fill=self.p.MANE_D)
+        self.stroke(c,(-10,-25),((-5,-29),(1,-27),(4,-23)),color=self.p.MANE_L,width=1.3)
+
     def head(self,c,at,angle,view,jaw,blink,ear_sway):
         f=view=='front';q=view=='quarter'
         def H(p):return add(at,rot(p,angle))
-        ears=[(-14,-16),(14,-16)] if f else [(-13,-15),(-2,-19)]
+        ears=[(-14,-16),(14,-16)] if f else [(-17,-12),(-4,-21)] if not q else [(-14,-16),(-4,-21)]
         for j,p in enumerate(ears):
-            self.ear(c,'ear_far' if j==0 else 'ear_near',H(p),angle+ear_sway+(-19 if j==0 else 9),j==1,f)
+            a=angle+ear_sway+(-19 if j==0 else 9)
+            if not f:
+                a-=self.posture.neck_pitch*.42
+            self.ear(c,'ear_far' if j==0 else 'ear_near',H(p),a,j==1,f)
         # Draw the jaw below the fixed muzzle. The hinge sits behind the cheek.
         pivot=(0,11) if f else (1,9)
-        with c.part('jaw',key=('jaw',view),at=H(pivot),degrees=angle+(0 if f else jaw),parent='head'):
+        with c.part('jaw',key=('jaw',view,self.aquatic or jaw>5),at=H(pivot),degrees=angle+(0 if f else jaw),parent='head'):
             if f:
                 self.shape(c,(-16,1),((-20,11),(-17,21),(-10,26)),((-4,30),(4,30),(10,26)),((17,21),(20,11),(16,1)),((6,-3),(-6,-3),(-16,1)),fill=self.p.MUZZLE)
             else:
                 end=30 if q else 43
                 self.shape(c,(-11,-4),((-5,-9),(5,-5),(12,0)),((20,7),(end-5,10),(end,16)),((end+1,24),(end-7,28),(end-15,25)),((13,20),(0,16),(-8,10)),((-13,6),(-14,0),(-11,-4)),fill=self.p.SHADE)
+                self.coat_marks(c, 'jaw', view)
                 c.line([(6,2),(end-6,11),(end,14)],self.p.MOUTH,2.6)
-                for x in (end-11,end-18):
+                for x in (end-11,end-18) if jaw>5 or self.aquatic else ():
                     c.poly([(x,9),(x+4,10),(x+2,15)] if self.aquatic else [(x,9),(x+4,10),(x+4,13),(x,12)],self.p.TEETH,None)
         with c.part('head',key=('head',view,blink),at=at,degrees=angle,parent='neck'):
             if f:
                 self.shape(c,(0,-25),((18,-28),(27,-15),(24,0)),((21,14),(23,23),(18,32)),((12,41),(-12,41),(-18,32)),((-23,23),(-21,14),(-24,0)),((-27,-15),(-18,-28),(0,-25)),fill=self.p.COAT,w=1.8)
-                self.shape(c,(-5,-20),((-10,-5),(-6,8),(-10,17)),((-17,21),(-18,32),(-10,35)),((-3,40),(3,40),(10,35)),((18,32),(17,21),(10,17)),((6,8),(10,-5),(5,-20)),((3,-24),(-3,-24),(-5,-20)),fill=self.p.MUZZLE if not self.aquatic else self.p.LIGHT,edge=None)
+                self.shape(c,(-5,-20),((-10,-5),(-6,8),(-10,17)),((-17,21),(-18,32),(-10,35)),((-3,40),(3,40),(10,35)),((18,32),(17,21),(10,17)),((6,8),(10,-5),(5,-20)),((3,-24),(-3,-24),(-5,-20)),fill=self.p.MUZZLE if self.face_blaze() else self.p.LIGHT,edge=None)
                 c.oval((0,28),18,10,self.p.MUZZLE,self.p.INK,1.2)
+                self.coat_marks(c, 'head', view)
                 for s in (-1,1):
                     x=s*16
-                    if blink:c.line([(x-5,-4),(x,-2),(x+4,-4)],self.p.INK,1.6)
-                    else:
-                        c.oval((x,-5),5.8,4.3,self.p.EYE,self.p.INK,1.2,angle=s*16)
-                        c.oval((x,-5),2.3,2.1 if not self.aquatic else 1.4,self.p.INK,None)
-                        c.disk((x-1,-6),.8,'#ffffff',None)
+                    self.eye(c,x,-5,rx=5.1,ry=3.9,angle=s*16,blink=blink)
                     c.oval((s*9,26),4,2.7,self.p.INK,None,angle=-s*20)
                 c.line([(-12,34),(0,35),(12,34)],self.p.INK,1.25)
             else:
@@ -309,23 +390,18 @@ class EquineArt:
                 self.shape(c,(-13,-21),((-2,-25),(11,-20),(16,-12)),((25,4),(33,10),(end-7,13)),((end-14,19),(end-25,15),(15,7)),((10,-4),(1,-9),(-13,-21)),fill=self.p.LIGHT,edge=None)
                 self.shape(c,(end-17,10),((end-10,8),(end-2,10),(end,13)),((end+3,21),(end-2,27),(end-11,27)),((end-17,26),(end-22,23),(end-21,18)),((end-21,15),(end-19,12),(end-17,10)),fill=self.p.MUZZLE,edge=None)
                 self.stroke(c,(-14,-3),((-13,6),(-3,11),(7,10)),color=self.p.SHADE,width=2.4)
-                if not self.aquatic:
+                if self.face_blaze():
                     self.shape(c,(4,-23),((14,-23),(19,-11),(26,-1)),((35,6),(end-8,8),(end-3,14)),((end-8,17),(end-17,14),(end-21,10)),((24,6),(13,-11),(4,-23)),fill=self.p.MUZZLE,edge=None)
+                self.coat_marks(c, 'head', view)
+                if q:
+                    c.oval((end-15,14),2.6,1.9,self.p.INK,None,angle=-13)
                 c.oval((end-7,16),4.6,3.1,self.p.INK,None,angle=-24)
                 c.line([(end-13,24),(end-4,24)],self.p.INK,1.2)
-                if q and not blink:
-                    c.oval((-11,-11),3.8,3.5,self.p.EYE,self.p.INK,1.)
-                    c.oval((-10,-11),1.7,1.2,self.p.INK,None)
-                if blink:c.line([(0,-13),(5,-10),(11,-12)],self.p.INK,1.5)
-                else:
-                    c.oval((5,-12),6.3,4.5,self.p.EYE,self.p.INK,1.4,angle=12)
-                    c.oval((5,-12),2.8,2.6 if not self.aquatic else 1.5,self.p.INK,None)
-                    c.disk((3.3,-13.5),.9,'#ffffff',None)
-                    self.stroke(c,(-3,-17),((2,-20),(9,-19),(13,-14)),color=self.p.INK,width=1.8)
+                if q:
+                    self.eye(c,-15,-10,rx=2.6,ry=2.6,angle=-10,blink=blink)
+                self.eye(c,5,-12,rx=5.6,ry=4.0,angle=12,blink=blink)
                 self.stroke(c,(9,-5),((15,1),(14,7),(9,11)),color=self.p.HIGHLIGHT,width=1.1)
-            # Forelock lies over the poll rather than hiding the eye.
-            self.shape(c,(-13,-23),((-9,-35),(8,-33),(13,-25)),((12,-18),(8,-18),(6,-9)),((2,-12),(-2,-15),(-4,-14)),((-6,-9),(-12,-13),(-14,-16)),((-16,-18),(-16,-21),(-13,-23)),fill=self.p.MANE_D)
-            self.stroke(c,(-9,-24),((-4,-29),(3,-24),(5,-18)),color=self.p.MANE_L,width=1.8)
+            self.forelock(c,view)
 
         if self.unicorn:
             root=(0,-22) if f else (12,-20) if q else (17,-19)
@@ -341,16 +417,17 @@ class EquineArt:
     def leg_joints(self, name, top, goal, view, fore, swimming):
         """Return the three distal joints and lower-link angle."""
         f = view == 'front'
+        scale = self.posture.fore_scale if fore else self.posture.hind_scale
         # Equine forelimb: a rearward elbow and a carpus that folds forward.
         # Hindlimb: stifle forward, hock behind the fetlock. The cannon is a
         # third link. Use the shared two-bone solver for the upper chain.
         if f:
-            l1,l2,l3=(30.,34.,35.)
+            l1,l2,l3=(30.*scale,34.*scale,35.*scale)
             shift=0.0 if fore else (-4 if name.startswith('far') else 4)
             distal=add(goal,(shift,-l3))
             knee,hock=two_bone_ik_points(top,distal,l1,l2,bend=-1 if top[0]<192+self.x_offset else 1,extension_margin=.6)
         elif fore:
-            l1,l2,l3=29.,33.,37.
+            l1,l2,l3=29.*scale,33.*scale,37.*scale
             delta=sub(goal,top)
             # Elbow follows shoulder and turns back as the hoof is lifted.
             # The cannon is nearly vertical during support; swing and paddle
@@ -361,22 +438,35 @@ class EquineArt:
             distal=add(goal,rot((0,-l3),angle))
             knee,hock=two_bone_ik_points(top,distal,l1,l2,bend=-1,extension_margin=.7,fold_margin=9.)
         else:
-            l1,l2,l3=35.,37.,39.
-            distal=add(goal,rot((-8,-38),min(42,max(-35,(goal[0]-top[0])*.45))+(28 if swimming else 0)))
+            l1,l2,l3=35.*scale,37.*scale,39.*scale
+            distal=add(goal,rot((-8*scale,-38*scale),min(42,max(-35,(goal[0]-top[0])*.45))+(28 if swimming else 0)))
             knee,hock=two_bone_ik_points(top,distal,l1,l2,bend=1,extension_margin=.7,fold_margin=10.)
         # Follow the actual returned joint, not the unattainable IK target.
         # The lower link keeps its length at every phase.
         dx,dy=sub(goal,hock); mag=max(.001,math.hypot(dx,dy)); ankle=add(hock,(dx*l3/mag,dy*l3/mag))
         return knee, hock, ankle, math.degrees(math.atan2(-dx,dy))
 
+    def limb_marks(self, c, view, near, fore, segment, left, right, length):
+        """Optional coat pattern in the local segment frame."""
+
     def leg(self,c,name,top,goal,view,near,fore,swimming,fold=0.,kick=0.):
         col=self.p.COAT if near else self.p.FAR; hi=self.p.LIGHT if near else self.p.SHADE
         f=view=='front'
         knee,hock,ankle,a = self.leg_joints(name,top,goal,view,fore,swimming)
         upper, middle, cannon = name+'_upper', name+'_middle', name+'_cannon'
-        limb_segment(c,upper,top,knee,12.5 if not fore else 9.5,7.5 if not fore else 6.5,col,hi,self.p.INK,parent='torso')
-        limb_segment(c,middle,knee,hock,7.8 if not fore else 6.5,4.4,col,hi,self.p.INK,parent=upper)
-        limb_segment(c,cannon,hock,ankle,4.5,3.8,col,hi,self.p.INK,parent=middle)
+        for segment, part, parent, start, end, r0, r1 in (
+            ('upper',upper,'torso',top,knee,12.5 if not fore else 9.5,7.5 if not fore else 6.5),
+            ('middle',middle,upper,knee,hock,7.8 if not fore else 6.5,4.4),
+            ('cannon',cannon,middle,hock,ankle,4.5,3.8),
+        ):
+            shoulder = self.posture.shoulder if segment == 'upper' else 0.
+            def marks(c,left,right,length):
+                self.limb_marks(c,view,near,fore,segment,left,right,length)
+            decorated = type(self).limb_marks is not EquineArt.limb_marks
+            limb_segment(c,part,start,end,r0+shoulder*(5 if fore else 7),r1,col,hi,self.p.INK,
+                         parent=parent, extension=shoulder*(16 if fore else 18),
+                         markings=marks if decorated else None,
+                         mark_key=(view,near,fore,segment) if decorated else None)
         if self.aquatic:
             with c.part(name+'_fetlock_fin',key=('fetlock',near,view,fore),at=add(ankle,rot((0,-5),a)),degrees=a,parent=cannon):
                 if f:
@@ -507,6 +597,11 @@ class EquineArt:
         bob=pitch=lean=head_pitch=neck_pitch=jaw=fold=kick=0.; blink=False
         swim=anim in ('swim','swim_idle'); g={}; rear=0.
         rest={'far_hind':135.,'near_hind':129.,'far_fore':242.,'near_fore':254.}
+        if self.posture.barrel_span != 1.:
+            rest={name:192+(x-192)*self.posture.barrel_span for name,x in rest.items()}
+        if self.posture.stagger:
+            rest['far_hind'] += self.posture.stagger
+            rest['far_fore'] -= self.posture.stagger
         if anim=='idle': bob=1.0*math.sin(w);head_pitch=2.5*math.sin(w);blink=i==8
         elif anim in ('walk','run'):
             run=anim=='run'; g=gait(t,rest_x=rest,stride=50 if run else 29,lift=26 if run else 15,bob=10 if run else 4,sway=7 if run else 2.8,phases=GALLOP_PHASES if run else WALK_PHASES)
@@ -546,7 +641,14 @@ class EquineArt:
             origin=(192,197);roots={'far_hind':(-35,-5),'near_hind':(-44,5),'far_fore':(40,-6),'near_fore':(30,5)};rest={'far_hind':158.,'near_hind':143.,'far_fore':240.,'near_fore':225.};tail_root=(-54,-25);neck_root=(32,-16)
         else:
             origin=(192,197);roots={'far_hind':(-27,-4),'near_hind':(27,-4),'far_fore':(-15,4),'near_fore':(15,4)};rest={'far_hind':162.,'near_hind':222.,'far_fore':174.,'near_fore':210.};tail_root=(-12,-30);neck_root=(0,-17)
-        origin=add(origin,(self.x_offset,self.y_offset))
+        if view != 'front':
+            span=self.posture.barrel_span
+            roots={name:(x*span,y) for name,(x,y) in roots.items()}
+            tail_root=(tail_root[0]*span,tail_root[1])
+            neck_root=(neck_root[0]*span,neck_root[1])
+            if view=='quarter':
+                rest={name:192+(x-192)*span for name,x in rest.items()}
+        origin=add(origin,(self.x_offset,self.y_offset+self.posture.body_y))
         rest={name:x+self.x_offset for name,x in rest.items()}
         if g:
             g={name:(x+self.x_offset if name.endswith('_x') else x) for name,x in g.items()}
@@ -593,10 +695,20 @@ class EquineArt:
         self.torso(c,origin,pitch,view)
         if view=='front':L('far_fore')
         else:L('near_hind')
-        L('near_fore')
-        np=pitch+neck_pitch
+        foreground_shoulder = self.posture.shoulder > 0. and view != 'front'
+        if not foreground_shoulder:
+            L('near_fore')
+        # Turn the relaxed neck forward and let the head hang naturally.
+        posture_weight = 1. if view=='side' else .62 if view=='quarter' else 0.
+        if anim in ('death','death_idle'):
+            posture_weight *= 1.-fold
+        if rear:
+            posture_weight *= 1.-rear*.75
+        np=pitch+neck_pitch+self.posture.neck_pitch*posture_weight
         h=self.neck(c,B(neck_root),np,view,4*math.sin(w)+(14 if swim or flying else 0))
-        self.head(c,h,np+head_pitch,view,jaw,blink,4*math.sin(w+.4))
+        if foreground_shoulder:
+            L('near_fore')
+        self.head(c,h,np+head_pitch+self.posture.head_pitch*posture_weight,view,jaw,blink,4*math.sin(w+.4))
         self.fire_effects(c,fire_t,fire,view,flying,hovering)
         return c.finish(ground_lock=anim in ('death','death_idle'))
 

@@ -1,7 +1,7 @@
 """Horse target; anatomy and gait are shared by the equine family."""
-from ._equine_family import EquineArt
+from ._equine_family import EquineArt, LAND_POSTURE
 
-_art = EquineArt('horse')
+_art = EquineArt('horse', posture=LAND_POSTURE)
 TARGET_NAME = _art.TARGET_NAME
 FRAME_SIZE = _art.FRAME_SIZE
 GROUND = _art.GROUND
