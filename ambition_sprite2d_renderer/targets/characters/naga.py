@@ -25,6 +25,7 @@ from ...authoring.skeleton import two_bone_ik_points
 from ...core.curves import bezier
 from ...core.measure import body_metrics_for_box
 from ._rat_parts import limb_segment
+from ._serpentine_contours import Ribbon
 
 TARGET_NAME = 'naga'
 FRAME_SIZE = (520, 342)
@@ -154,10 +155,8 @@ def tail_path(p,view):
 
 def tail(c,p,view):
     pts,normals,radii=tail_path(p,view); n=len(pts)
-    def uv(i,v):return add(pts[i],mul(normals[i],radii[i]*v))
-    def strip(a,b,i0=0,i1=None):
-        ids=range(i0,n if i1 is None else i1+1)
-        return [uv(i,a) for i in ids]+[uv(i,b) for i in reversed(ids)]
+    ribbon=Ribbon(pts,normals,radii)
+    uv,strip=ribbon.uv,ribbon.strip
     # Strong uninterrupted dark silhouette; paint the belly and bands in
     # strip coordinates, so no marks drift outside the animated contour.
     c.poly(strip(1,-1),SKIN,INK,2.7)

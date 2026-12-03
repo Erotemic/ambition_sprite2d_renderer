@@ -22,6 +22,8 @@ from ...authoring.sheet_build import build_sheet
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...core.measure import body_metrics_for_box
 
+from ._serpentine_contours import fixed_length_x_chain
+
 TARGET_NAME = 'sea_serpent'
 FRAME_SIZE = (560, 320)
 GROUND = 257.
@@ -382,10 +384,7 @@ def landmarks(anim,t,view):
         if anim in ('jump','fall'):ys=[y-19+6*math.sin(w-j*.7) for j,y in enumerate(ys)]
         if anim=='ignite':ys[0]-=7*math.sin(math.pi*t)
         x=410+headshift
-    pts=[(x,ys[0])]
-    for j,L in enumerate(LENGTHS):
-        dy=max(-L*.78,min(L*.78,ys[j+1]-pts[-1][1]))
-        pts.append((pts[-1][0]-math.sqrt(L*L-dy*dy),pts[-1][1]+dy))
+    pts=fixed_length_x_chain(x,ys,LENGTHS)
     pitch=(-6 if not aquatic and not airborne else angle(pts[0],pts[1])*.38)+dive*24+dead*12-wind*9
     jaw=2+35*max(0,lunge)+19*wind+30*cast+9*dive
     return pts,pitch,jaw
