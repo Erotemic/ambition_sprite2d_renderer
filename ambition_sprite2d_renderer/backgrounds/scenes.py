@@ -49,6 +49,7 @@ from . import arenas, art_dimension, authority, automaton, boss_stage, business,
 from . import magical_cards
 from . import geology_cards
 from . import abstract_cards
+from . import interior_cards
 from . import history_budj_bim
 from . import climate_cards
 from . import barrow_vault, elemental_mine, forest_grove, history_micronesia, mountain_pass, void_regions
@@ -337,6 +338,20 @@ LAYER_SOURCES = {
     "climate_valley_mist": ("foreground_atmosphere", climate_cards.climate_valley_mist),
     "climate_sea_fog": ("foreground_atmosphere", climate_cards.climate_sea_fog),
     "climate_windblown_dust": ("foreground_atmosphere", climate_cards.climate_windblown_dust),
+    "interior_plaster_wall": ("sky", interior_cards.interior_plaster_wall),
+    "interior_wainscot_wall": ("sky", interior_cards.interior_wainscot_wall),
+    "interior_ashlar_wall": ("sky", interior_cards.interior_ashlar_wall),
+    "interior_enamel_wall": ("sky", interior_cards.interior_enamel_wall),
+    "interior_sash_windows": ("far_backplate", interior_cards.interior_sash_windows),
+    "interior_lancet_windows": ("far_backplate", interior_cards.interior_lancet_windows),
+    "interior_timber_ceiling": ("far_backplate", interior_cards.interior_timber_ceiling),
+    "interior_vaulted_bays": ("far_backplate", interior_cards.interior_vaulted_bays),
+    "interior_bookcases": ("near_background", interior_cards.interior_bookcases),
+    "interior_reading_desks": ("near_background", interior_cards.interior_reading_desks),
+    "interior_residential_furnishings": ("near_background", interior_cards.interior_residential_furnishings),
+    "interior_workbenches": ("near_background", interior_cards.interior_workbenches),
+    "interior_cabinet_banks": ("near_background", interior_cards.interior_cabinet_banks),
+    "interior_waiting_benches": ("near_background", interior_cards.interior_waiting_benches),
     "hub_lowrise_skyline": ("far_backplate", hub_city.lowrise_skyline),
     "hobford_fair_sky": ("sky", fantasy_cards.hobford_fair_sky),
     "hobford_rolling_meadows": ("far_backplate", fantasy_cards.hobford_rolling_meadows),
