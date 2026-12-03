@@ -1,193 +1,269 @@
-"""The Locust Swarm: a cloud of locusts over the fields of the Fertile Crescent.
-
-Many locusts that fly as one body: Drought and Famine. Each locust is the
-yellow of a desert locust, with brown spots, a long body, pale wings that
-beat and a bent hind leg. They wheel round a cloud of dust and chaff. In
-the middle of the cloud the swarm makes a face: two ember eyes and a mouth
-of shadow, and it grins.
-
-It floats and wheels. When it sees you the cloud draws in and the face
-glares. Its windup pulls the swarm back into a tight ball that seethes; its
-strike throws the swarm forward in a long stream, the face first. A hit
-scatters it; at its death the locusts fly apart and fall, and the dust
-settles.
-"""
-
+"""Desert locusts with neighbor-steered flight and a loose, ragged formation."""
 from __future__ import annotations
 
+from dataclasses import dataclass, replace
+from functools import lru_cache
 import math
 import random
 from pathlib import Path
-from typing import List
+import sys
 
 from . import _art_cast_kit as K
 from . import _history_ancient_kit as H
+from ...authoring.part_scene import PartScene
+from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.sheet_build import build_sheet
+from ...authoring.rig import frame_phase, smooth_track, smoothstep, lerp
+from ...authoring import rigdoc
+from ...authoring.flock import FlockSettings, flock_loop, sample_loop
 
-TARGET_NAME = "locust_swarm"
+TARGET_NAME = 'locust_swarm'
 FRAME_SIZE = (128, 128)
-ROWS = K.ENEMY_ROWS
-GROUND = 124.0
-
+GROUND = 124.
+# Twice the temporal sampling, without changing the enemy's clip durations.
+# Long locomotion loops let the flock exchange neighbors rather than jitter.
+# Combat and reaction clocks remain exactly as before.
+ROWS = [(name, count * (6 if name in ('idle', 'walk') else 2), duration // 2)
+        for name, count, duration in K.ENEMY_ROWS]
+LOOPS = K.LOOPS
+TWEENS = ['idle', 'walk', 'windup']
+COUNT = 54
+NEAR_COUNT = 10
+FLOCK = FlockSettings()
 ACTOR_METADATA = H.enemy_metadata(
-    TARGET_NAME, "Locust Swarm", "crescent", "Amorphous", "Standard", "Light", "Float", ["insect", "swarm", "famine"],
-    "A cloud of desert locusts of the History dimension's Fertile Crescent that flies as one body and makes a face. "
-    "It wheels, pulls itself into a tight ball, then throws itself forward in a long stream.",
+    TARGET_NAME, 'Locust Swarm', 'crescent', 'Amorphous', 'Standard', 'Light', 'Float',
+    ['insect', 'swarm', 'famine'],
+    'A cloud of desert locusts of the History dimension\'s Fertile Crescent that flies as one body. '
+    'It bunches, swerves, and then throws itself forward in a long stream.',
 )
 
-LOCUST = (222, 188, 76, 255)
-LOCUST_SHADE = (168, 128, 44, 255)
-LOCUST_FAR = (176, 146, 70, 255)
-SPOT = (110, 72, 34, 255)
-WING = (246, 236, 200, 255)
-HAZE = (150, 116, 70, 255)
-EMBER = (255, 132, 40, 255)
-EMBER_CORE = (255, 224, 140, 255)
 
-COUNT = 40
+class SwarmScene(PartScene):
+    # Tiny insects need much less scratch space than a humanoid.
+    local_size = (128, 112)
+    center = (64, 56)
 
 
-def _locust(f: K.Frame, x: float, y: float, heading: float, flap: float, size: float, colour) -> None:
-    """One locust at `(x, y)`, its head toward `heading` (radians on the
-    screen), its wings at `flap` (0 shut .. 1 open)."""
-    c, s = math.cos(heading), math.sin(heading)
-    flip = -1.0 if c < 0 else 1.0
-
-    def at(u: float, v: float):
-        # `u` along the body (to the head), `v` across it (up is negative).
-        return (x + (u * c - v * s * flip) * size, y + (u * s + v * c * flip) * size)
-
-    # The wings: two pale blades over the back, open or shut.
-    for k, spread in enumerate((1.0, 0.6)):
-        a = 0.25 + 0.9 * flap * spread
-        tip = at(-5.0 * math.cos(a), -5.0 * math.sin(a) - 0.6)
-        root = at(1.2, -0.8)
-        f.poly([root, at(-0.6, -1.4 - 0.4 * k), tip, at(-1.4, -0.2)], K.alpha(WING, 0.85 if k == 0 else 0.65), body=False)
-    body = [at(3.6, 0.0), at(2.4, -1.4), at(-1.0, -1.3), at(-4.6, -0.5), at(-4.8, 0.4), at(-1.0, 1.3), at(2.4, 1.3)]
-    f.poly(body, colour)
-    f.poly([at(-1.0, 0.4), at(-4.6, 0.4), at(-4.8, 0.2), at(-1.0, 1.3)], K.shade(colour, 0.78), body=False)
-    f.dot(*at(2.6, -0.2), 0.75 * size, SPOT)
-    f.dot(*at(-2.0, -0.5), 0.45 * size, SPOT)
-    # The bent hind leg.
-    f.limb([at(-0.4, 0.8), at(-2.4, -1.6), at(-4.4, 1.6)], 0.7 * size, K.shade(colour, 0.7))
+@dataclass(frozen=True)
+class Insect:
+    index: int
+    near: bool
+    size: float
+    wobble: float
+    wing_phase: float
+    landing_x: float
+    landing_y: float
+    fall_delay: float
 
 
-def _render_frame(anim: str, i: int, n: int):
-    t = K.phase(i, n, anim in K.LOOPS)
-    cyc = math.tau * t
-    f = K.Frame(FRAME_SIZE)
-    rng = random.Random("locust:swarm")
-
-    cx, cy = 62.0, 58.0
-    rx, ry, spin, jet, scatter, fall, fade = 44.0, 32.0, 1.0, 0.0, 0.0, 0.0, 1.0
-    face, glare, grin, heading_bias, alarm = 1.0, 0.0, 0.5, None, False
-    if anim == "idle":
-        cy += 2.5 * math.sin(cyc)
-    elif anim == "walk":
-        cx += 2.0 * math.sin(cyc)
-        cy += 1.5 * math.sin(cyc * 2.0)
-        rx, ry = 46.0, 28.0
-        heading_bias = 0.0
-    elif anim == "notice":
-        k = math.sin(math.pi * min(1.0, t * 1.3))
-        rx, ry = 44.0 - 9.0 * k, 32.0 - 6.0 * k
-        glare, grin, alarm = k, 0.5 + 0.5 * k, True
-    elif anim == "windup":
-        cx -= 8.0
-        rx, ry = 28.0 + 1.0 * math.sin(cyc * 2.0), 23.0 + 1.0 * math.sin(cyc * 2.0 + 1.0)
-        spin, glare, grin = 2.0, 1.0, 1.0
-    elif anim == "attack_side":
-        # The stream: out (to 0.5), and back into a cloud.
-        u = min(1.0, t * 1.2)
-        jet = math.sin(math.pi * u)
-        cx += -8.0 + 14.0 * u
-        rx, ry = 28.0 + 14.0 * u, 23.0 + 8.0 * u
-        spin, glare, grin, heading_bias = 2.0, 1.0, 1.0, 0.0
-    elif anim == "hit":
-        k = math.sin(math.pi * t)
-        scatter, face, glare = 0.6 * k, 1.0 - 0.7 * k, 0.0
-        cx -= 4.0 * k
-    elif anim == "death":
-        scatter = 0.9 * t
-        fall = t
-        face = max(0.0, 1.0 - t * 2.5)
-        fade = 1.0 - max(0.0, t - 0.7) / 0.3
-
-    # The cloud of dust and chaff the swarm carries.
-    haze = K.alpha(HAZE, 0.28 * (1.0 - fall))
-    if haze[3] > 4:
-        hx = cx + 10.0 * jet
-        f.poly(K.ellipse_points(hx, cy, rx * (0.9 + 0.5 * jet), ry * 0.85, 24, 2.5, random.Random(f"haze:{anim}:{i}")), haze, body=False)
-        f.poly(K.ellipse_points(hx + 2.0, cy + 2.0, rx * (0.55 + 0.4 * jet), ry * 0.5, 20), K.alpha(HAZE, 0.25 * (1.0 - fall)), body=False)
-
-    bugs = []
-    for k in range(COUNT):
-        a0 = k * 2.399963 + rng.uniform(-0.2, 0.2)
-        r = 0.2 + 0.8 * rng.random() ** 0.8
-        w = rng.choice((1, 1, 2, -1)) * spin
-        a = a0 + w * cyc
-        x = cx + math.cos(a) * rx * r
-        y = cy + math.sin(a) * ry * r * 0.9 + 2.0 * math.sin(cyc * 2.0 + k)
-        # The heading: along the orbit, or forward when the swarm flies.
-        da = 1.0 if w > 0 else -1.0
-        heading = math.atan2(math.cos(a) * ry * da, -math.sin(a) * rx * da)
-        if heading_bias is not None:
-            heading = heading * 0.25
-        if jet:
-            # The stream: each locust goes forward by how far out it is.
-            lead = (math.cos(a) + 1.0) * 0.5
-            x += jet * (14.0 + 34.0 * lead)
-            y = cy + (y - cy) * (1.0 - 0.5 * jet)
-        if scatter:
-            d = 1.0 + 1.4 * scatter
-            x, y = cx + (x - cx) * d, cy + (y - cy) * d
-            heading += rng.uniform(-1.5, 1.5) * scatter
-        if fall:
-            land = GROUND - 4.0 - rng.uniform(0.0, 6.0)
-            drop = min(1.0, fall * rng.uniform(1.2, 2.2))
-            y = y + (land - y) * drop * drop
-            heading = heading * (1.0 - drop) + (0.15 if rng.random() < 0.5 else math.pi - 0.15) * drop
-        x = max(14.0, min(114.0, x))
-        y = max(12.0, min(GROUND - 5.0, y))
-        depth = math.sin(a)
-        flap = 0.5 + 0.5 * math.sin(cyc * 6.0 + k * 1.7)
-        if fall > 0.6 and y > GROUND - 12.0:
-            flap = 0.0
-        bugs.append((depth, x, y, heading, flap, k))
-
-    def draw(group):
-        for depth, x, y, heading, flap, k in group:
-            far = depth < 0.0
-            _locust(f, x, y, heading, flap, 1.0 if far else 1.25, LOCUST_FAR if far else LOCUST)
-
-    bugs.sort()
-    back = [b for b in bugs if b[0] < 0.0]
-    front = [b for b in bugs if b[0] >= 0.0]
-    draw(back)
-
-    # The face of the swarm: two ember eyes and a grin of shadow.
-    if face > 0.05:
-        fx, fy = cx + 6.0 + 22.0 * jet, cy - 2.0
-        mouth = [(fx - 10.0, fy + 8.0), (fx - 5.0, fy + 10.0 + 3.0 * grin), (fx, fy + 9.0 + 4.0 * grin), (fx + 5.0, fy + 10.0 + 3.0 * grin),
-                 (fx + 10.0, fy + 7.0), (fx + 5.0, fy + 12.0 + 5.0 * grin), (fx - 5.0, fy + 12.0 + 4.0 * grin)]
-        f.poly(mouth, K.alpha(H.OUTLINE, 0.9 * face), body=False)
-        for ex in (fx - 7.5, fx + 7.5):
-            ey = fy - 1.0
-            slant = 1.0 if ex > fx else -1.0
-            eye = [(ex - 5.0, ey - 2.0 - 2.4 * glare * slant), (ex + 5.0, ey - 2.0 + 2.4 * glare * slant), (ex + 4.0, ey + 3.0), (ex - 4.0, ey + 3.0)]
-            f.poly(eye, K.alpha(EMBER, face), body=False)
-            f.dot(ex, ey + 0.8, 1.3, K.alpha(EMBER_CORE, face))
-            f.glow(ex, ey + 0.6, 4.0 + 2.0 * glare, K.alpha(EMBER, 0.5 * face))
-    draw(front)
-
-    if anim == "death" and t > 0.4:
-        H.dust(f, cx, GROUND - 2.0, min(1.0, (t - 0.4) * 2.0), f"locust:death:{i}", spread=3.0)
-    if alarm:
-        H.alarm_mark(f, min(118.0, cx + rx * 0.7 + 8.0), max(16.0, cy - ry - 4.0))
-    return f.finish(outline=H.OUTLINE, width=0.9, glow_blur=2.0, fade=fade)
+def make_insects():
+    rng = random.Random('locust:swarm:flock')
+    return tuple(Insect(i, i >= COUNT-NEAR_COUNT,
+                        rng.choice((.73, .85, .95)) if i >= COUNT-NEAR_COUNT else rng.choice((.40, .49, .58, .65)),
+                        rng.uniform(-1., 1.), rng.uniform(0., math.tau),
+                        rng.uniform(15., 113.), rng.uniform(107., 113.),
+                        rng.uniform(0., .30)) for i in range(COUNT))
 
 
-def render(out_dir: str | Path, **opts) -> List[Path]:
-    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir, **opts)
+BUGS = make_insects()
 
 
-TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}
+@dataclass(frozen=True)
+class Formation:
+    x: float = 64.
+    y: float = 59.
+    rx: float = 48.
+    ry: float = 40.
+    jet: float = 0.
+    scatter: float = 0.
+    fall: float = 0.
+    fade: float = 1.
+
+
+def formation(anim, t):
+    w = math.tau * t
+    if anim == 'idle':
+        return Formation(y=59. + 2.2 * math.sin(w), rx=48.+1.3*math.sin(w), ry=40.-1.6*math.sin(w))
+    elif anim == 'walk':
+        return Formation(y=59.+1.7*math.sin(2*w), rx=48., ry=36.)
+    elif anim == 'notice':
+        k = smooth_track(t, [(0.,0.),(.4,1.),(1.,.7)])
+        return Formation(rx=48.-8*k, ry=40.-5*k)
+    elif anim == 'windup':
+        return Formation(x=57., y=59.+math.sin(w), rx=36.+1.5*math.sin(w), ry=30.+1.5*math.cos(w))
+    elif anim == 'attack_side':
+        j = smooth_track(t, [(0.,0.),(.43,1.),(.65,.86),(1.,0.)])
+        recover = smoothstep((t-.62)/.38)
+        return Formation(x=57.+4*j+7*recover, y=59., rx=36.+15*j+12*recover-3*j*recover,
+                         ry=30.-9*j+10*recover, jet=j)
+    elif anim == 'hit':
+        k = math.sin(math.pi*t)
+        return Formation(x=64.-3*k, rx=48.+2*k, ry=40.+4*k, scatter=k)
+    elif anim == 'death':
+        return Formation(rx=48.+2*math.sin(math.pi*t), ry=40.+4*math.sin(math.pi*t),
+                         scatter=smoothstep(t/.5), fall=t,
+                         fade=1.-smoothstep((t-.64)/.36))
+    else:
+        return Formation()
+
+
+@dataclass(frozen=True)
+class Flight:
+    at: tuple[float, float]
+    heading: float
+    flap: float
+    landed: bool
+
+
+@lru_cache(maxsize=None)
+def flight_track(anim):
+    # A cached deterministic loop, rather than running a new simulation for
+    # each frame or baking any additional image sequence.
+    if anim == 'windup':
+        # A shorter, calmer loop for combat anticipation. Wingbeats stay
+        # active, but the compressed cloud need not exchange its entire volume.
+        return flock_loop(COUNT, .36, settings=replace(FLOCK, speed=24., wander=95., centering=1.1), seed=184)
+    if anim == 'walk':
+        return flock_loop(COUNT, 2.16, settings=FLOCK, seed=226)
+    return flock_loop(COUNT, 2.52, settings=FLOCK, seed=184)
+
+
+def flock_sample(anim, t, f):
+    row = anim if anim in LOOPS else 'idle'
+    # One-shot clips sample a moving portion of the flock instead of
+    # squeezing a full 2.52-second trajectory into a 420-ms attack.
+    phase = t if anim in LOOPS else .31 + t * dict((r, n*ms/2520.) for r,n,ms in ROWS)[anim]
+    positions, tangent = sample_loop(flight_track(row), phase)
+    return positions, tangent
+
+
+def insect_pose(bug, anim, t, f, sample=None):
+    positions, tangent = flock_sample(anim,t,f) if sample is None else sample
+    px, py, _depth = positions[bug.index]
+    vx, vy, _ = tangent[bug.index]
+    u, v = px / FLOCK.radii[0], py / FLOCK.radii[1]
+    x = f.x + f.rx*u
+    y = f.y + f.ry*v
+    # Project the actual flight tangent, then mix a forward airspeed for
+    # the travelling/charging swarm. Vector blending avoids angle wrap.
+    vx *= f.rx / FLOCK.radii[0]
+    vy *= f.ry / FLOCK.radii[1]
+    speed = math.hypot(vx, vy)
+    if anim == 'walk' or f.jet:
+        bias = .33 if anim == 'walk' else .80*f.jet
+        vx = (1.-bias)*vx + bias*max(speed,.18)
+        vy *= 1.-bias
+    angle = math.degrees(math.atan2(vy, vx))
+    if f.scatter:
+        angle += 25.*f.scatter*bug.wobble
+    fall = smoothstep((f.fall-bug.fall_delay)/(.82-bug.fall_delay))
+    if fall:
+        x = lerp(x, bug.landing_x, fall)
+        y = lerp(y, bug.landing_y, fall**1.5)
+        resting = 12.*bug.wobble + (180. if bug.index % 2 else 0.)
+        angle += math.remainder(resting-angle,360.)*fall
+    cycles = {'idle': 13, 'walk': 11, 'windup': 2}.get(anim, 4)
+    flap = .5+.5*math.sin(cycles*math.tau*t+bug.wing_phase)
+    if fall:
+        flap = lerp(flap, .08, fall)
+    return Flight((x,y),angle,flap,fall >= .995)
+
+
+def insect(c, bug, pose):
+    """One dorsal-oblique locust; all geometry is part-local and shared.
+
+    A locust has a short pronotum, tapered segmented abdomen, six legs
+    (the hind femora are conspicuously enlarged), and two wing pairs. At
+    swarm scale the four overlapping wings are rendered as one wing fan.
+    """
+    z = bug.size
+    near = bug.near
+    ink = '#4b3022' if near else '#513721'
+    yellow = '#d9ad47' if near else '#c4a355'
+    light = '#f7da77' if near else '#e0c381'
+    shade = '#97702f' if near else '#78613e'
+    membrane = (255,239,196,235) if near else (240,224,179,206)
+    forewing = (190,149,68,235) if near else (148,127,81,208)
+    vein = (122,91,49,182) if near else (113,94,63,150)
+    name = f'locust_{bug.index:02d}'
+    c.bind(name, pose.at, degrees=pose.heading)
+    # Rotate and foreshorten the wing fan about its thoracic attachment.
+    def P(pts): return [(x*z,y*z) for x,y in pts]
+    def poly(pts,fill,edge=ink,w=.55): c.poly(P(pts),fill,edge,w*z)
+    def line(pts,col,w=.55): c.line(P(pts),col,w*z)
+    def oval(x,y,rx,ry,col,edge=ink,w=.5,angle=0.): c.oval((x*z,y*z),rx*z,ry*z,col,edge,w*z,angle)
+    def paint_wings(flare=1., root=(0.,0.)):
+        # Long narrow tegmina over the membranous hindwings. The far pair
+        # is foreshortened; this is an oblique view rather than a butterfly.
+        def wing_poly(pts, fill, edge, width):
+            c.poly([(x*z+root[0],y*z*flare+root[1]) for x,y in pts],fill,edge,width*z)
+        def wing_line(pts, fill, width):
+            c.line([(x*z+root[0],y*z*flare+root[1]) for x,y in pts],fill,width*z)
+        for sign,spread in ((-1,1.),(1,.63)):
+            def W(pts):return [(x, y*sign*spread) for x,y in pts]
+            wing_poly(W([(.6,0),(-1.4,2.4),(-5.5,5.9),(-10.5,6.3),(-11.4,4.5),(-7.5,1.3)]),membrane,vein,.36)
+            for x,y in [(-5.5,5.6),(-9.,5.9),(-10.6,4.5)]:
+                wing_line(W([(0.,0.),(x*.52,y*.42),(x,y)]),vein,.36)
+            wing_poly(W([(.8,0),(-2.,1.6),(-7.5,3.6),(-11.2,2.9),(-9.,1.1),(-4.,.1)]),forewing,ink,.40)
+            wing_line(W([(-.8,.4),(-5.8,1.9),(-9.5,2.65)]),light,.38)
+
+    def paint_body():
+        # All three leg pairs. The hind knee folds rearward; the tibia
+        # extends back past the end of the abdomen during flight.
+        for s in (-1,1):
+            line([(2.1,s*.8),(3.5,s*2.6),(5.,s*3.3)],ink,.65)
+            line([(.5,s*.9),(.9,s*3.0),(-1.2,s*4.0)],ink,.63)
+            poly([(-1.,s*.5),(-2.,s*1.2),(-4.8,s*4.1),(-5.8,s*3.8),(-4.7,s*1.9)],shade,ink,.50)
+            line([(-5.1,s*3.7),(-7.,s*2.8),(-9.3,s*4.4)],ink,.75)
+            line([(-2.1,s*1.4),(-4.8,s*3.6)],light,.40)
+        poly([(-1.,-2.05),(-4.2,-1.9),(-7.6,-1.1),(-9.,-.15),(-7.7,.95),(-4.6,1.8),(-1.,1.9)],yellow)
+        for x in (-3.0,-4.7,-6.3):
+            line([(x,-1.18),(x-.3,.05),(x-.2,1.07)],shade,.56)
+        poly([(-2.5,-1.65),(-.6,-2.05),(1.9,-1.55),(2.2,1.45),(-.4,2.15),(-2.5,1.4)],light)
+        line([(-1.8,-1.2),(-1.55,1.3)],shade,.55)
+        oval(3.0,0.,2.0,1.85,yellow)
+        oval(3.8,-.8,.72,.63,ink,None)
+        oval(3.8,.8,.72,.63,ink,None)
+        line([(4.2,-.8),(5.7,-1.65),(7.5,-2.6)],ink,.50)
+        line([(4.2,.8),(5.9,1.6),(7.4,2.8)],ink,.50)
+
+    if near:
+        c.attach(name+'_wings', name, offset=(.5*z,-.30*z), degrees=-11.+22.*pose.flap)
+        with c.part(name+'_wings', key=('wings',near,z), scale_y=.23+.77*pose.flap):
+            paint_wings()
+        with c.part(name, key=('insect_body',near,z)):
+            paint_body()
+    else:
+        # The background insects use a few reusable wingbeat rasters.
+        # Keep the entire swarm under the normal 64-draw budget.
+        step = round(pose.flap*4)
+        with c.part(name,key=('distant_insect',z,step)):
+            paint_wings(.25+.75*step/4, (.5*z,-.3*z))
+            paint_body()
+
+
+def _render_frame(anim,i,n):
+    t = frame_phase(i,n,anim in LOOPS)
+    f = formation(anim,t)
+    c = SwarmScene(sys.modules[__name__],subpixel=True)
+    if f.fade > 0.:
+        sample = flock_sample(anim,t,f)
+        for bug in BUGS:
+            insect(c,bug,insect_pose(bug,anim,t,f,sample))
+    im = c.finish()
+    return rigdoc.faded_canvas(im,f.fade) if f.fade < 1. else im
+
+
+def render(out_dir: str | Path, **opts):
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True,exist_ok=True)
+    transform = {}
+    sheet = build_sheet(TARGET_NAME, ROWS, _render_frame, out_dir,
+                        frame_size=FRAME_SIZE, auto_crop=False, actor_metadata=ACTOR_METADATA,
+                        animation_key_map={name:name for name,_,_ in ROWS}, parts=True,
+                        frame_transform_out=transform, tween_rows=TWEENS)
+    parts = publish_rig_flipbook(TARGET_NAME,ROWS,_render_frame,sheet,transform,out_dir,tween_rows=TWEENS,require_parts=True)
+    return [sheet[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if sheet.get(k)] + list(parts.values())
+
+
+TARGETS = {TARGET_NAME: {'render':render,'actor_metadata':ACTOR_METADATA}}
