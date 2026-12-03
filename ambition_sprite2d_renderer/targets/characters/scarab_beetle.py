@@ -1,267 +1,400 @@
-"""The Scarab Beetle: a big scarab of the Nile that rolls a dung ball.
+"""Nile scarab, with articulated digging legs and independent dung ball.
 
-A beetle as big as a cat, its shell the blue-green of glazed faience with a
-sheen of violet and gold, as the scarab of an amulet is. It has a toothed
-rake on the front of its head, fans for antennae, and six legs; its front
-legs are toothed for digging. It rolls a ball of dung in front of it, as
-the sun god Khepri rolls the sun across the sky (and it is still dung).
-
-It scurries fast, and the ball rolls. When it sees you it rears up behind
-its ball with its fans spread. Its windup backs off and digs in, kicking up
-dust; its strike shoves the ball at you and runs in behind it. A hit pops
-its wing cases open; at its death it falls on its back and its legs wave,
-and then stop.
+The body uses flat, inked contours. The three leg pairs share the spatial
+joint solver and contact gait with the other arthropods. The elytra hinge
+at the thorax; the ball has its own rotation track.
 """
-
 from __future__ import annotations
 
+from dataclasses import dataclass
 import math
-import random
 from pathlib import Path
-from typing import List, Sequence, Tuple
+import random
+import sys
 
+from ...authoring import rigdoc
+from ...authoring.part_scene import PartScene
+from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.rig import direction_degrees, frame_phase, rotate_point, smoothstep, yaw_camera
+from ...authoring.sheet_build import build_sheet
+from ...authoring.skeleton import two_bone_ik_spatial
+from ...authoring.surface_gait import sample_step
+from ...core.measure import body_metrics_for_box
 from . import _art_cast_kit as K
 from . import _history_ancient_kit as H
+from ._hermit_crab_lineage import chitin_section
 
-TARGET_NAME = "scarab_beetle"
-FRAME_SIZE = (96, 96)
-ROWS = K.ENEMY_ROWS
-GROUND = 90.0
+TARGET_NAME = 'scarab_beetle'
+FRAME_SIZE = (352, 208)
+CX, GROUND = 176., 177.
+BODY_BOX = (120, 102, 227, 178)
+ROWS = list(K.ENEMY_ROWS) + [('turnaround', 5, 85)]
+TWEENS = ['idle', 'walk']
+YAW = 78.
+TURN_YAWS = (-90., -45., 0., 45., 90.)
+BALL_RADIUS = 31.
+LEG_LENGTHS = ((29., 33.), (29., 31.), (31., 34.))
+INK = '#223641'
+SHELL = '#269997'
+LIGHT = '#76d7c5'
+PALE = '#b7efe1'
+DARK = '#175665'
+MID = '#246f7b'
+FAR = '#256775'
+FAR_LIGHT = '#4a9a9b'
+LEG = '#315963'
+JOINT = '#203f4c'
+VIOLET = '#786baa'
+GOLD = '#e2bf75'
+DUNG = '#9d724e'
+DUNG_DARK = '#725039'
+DUNG_LIGHT = '#c49a68'
+STRAW = '#e4c38b'
 
 ACTOR_METADATA = H.enemy_metadata(
-    TARGET_NAME, "Scarab Beetle", "nile", "Multileg", "Small", "Light", "Walk", ["beetle", "scarab", "faience"],
-    "A big blue-green scarab of the History dimension's Nile that rolls a dung ball in front of it. It scurries "
-    "fast, backs off and digs in, then shoves the ball at you and runs in behind it.",
+    TARGET_NAME, 'Scarab Beetle', 'nile', 'Multileg', 'Small', 'Light', 'Walk',
+    ['beetle', 'scarab', 'faience'],
+    'A big blue-green scarab of the History dimension\'s Nile that rolls a dung ball in front of it. It scurries '
+    'fast, backs off and digs in, then shoves the ball at you and runs in behind it.',
 )
-
-SHELL = (38, 152, 150, 255)
-SHELL_LIGHT = (120, 226, 206, 255)
-SHELL_DARK = (20, 82, 98, 255)
-SHEEN = (150, 110, 220, 255)
-LEG = (24, 60, 76, 255)
-DUNG = (122, 86, 52, 255)
-DUNG_LIGHT = (164, 124, 80, 255)
-DUNG_DARK = (82, 56, 34, 255)
-STRAW = (222, 190, 110, 255)
-
-Point = Tuple[float, float]
-
-#: The beetle is drawn at this size about its middle on the ground.
-SIZE = 0.85
+ACTOR_METADATA['animation_bindings']['locomotion.turnaround'] = {'animation': 'turnaround', 'events': []}
 
 
-class _Body:
-    """Draws the beetle through a turn about its middle, and a flip onto its
-    back (a mirror in its own horizontal line)."""
-
-    def __init__(self, f: K.Frame, mid: Point, tilt: float, flip: float, shift: Point, pivot: Point = None) -> None:
-        self.f, self.mid, self.tilt, self.flip, self.shift = f, mid, tilt, flip, shift
-        self.pivot = pivot or mid
-
-    def p(self, pts: Sequence[Point]) -> List[Point]:
-        mx, my = self.mid
-        out = [(x, 2.0 * my - y) if self.flip else (x, y) for x, y in pts]
-        out = [(mx + (x - mx) * SIZE, GROUND + (y - GROUND) * SIZE) for x, y in out]
-        out = K.turn(out, self.pivot[0], self.pivot[1], self.tilt)
-        return [(x + self.shift[0], y + self.shift[1]) for x, y in out]
-
-    def poly(self, pts, fill, body=True):
-        self.f.poly(self.p(pts), fill, body)
-
-    def limb(self, pts, w, fill, body=True):
-        self.f.limb(self.p(pts), w, fill, body)
-
-    def ink(self, pts, w=1.0, fill=H.OUTLINE):
-        self.f.ink(self.p(pts), w, fill)
-
-    def ellipse(self, cx, cy, rx, ry, fill, body=True, count=24):
-        self.f.poly(self.p(K.ellipse_points(cx, cy, rx, ry, count)), fill, body)
-
-    def dot(self, cx, cy, r, fill=H.OUTLINE):
-        x, y = self.p([(cx, cy)])[0]
-        self.f.dot(x, y, r, fill)
+@dataclass(frozen=True)
+class Pose:
+    shift: float = 0.
+    bob: float = 0.
+    tilt: float = 0.
+    gait: float = 0.
+    stride: float = 0.
+    ball_shift: float = 0.
+    spin: float = 0.
+    fan: float = .5
+    antenna: float = 0.
+    spread: float = 0.
+    brace: float = 0.
+    reach: float = 0.
+    flip: float = 0.
+    wave: float = 0.
+    eyes: str = 'open'
+    fade: float = 1.
+    dust: float = 0.
+    push_ball: bool = True
 
 
-def _ball(f: K.Frame, cx: float, cy: float, r: float, spin: float) -> None:
-    """The dung ball: lumpy, with straw in it; `spin` turns its marks."""
-    rng = random.Random("scarab:ball")
-    f.poly(K.ellipse_points(cx, cy, r, r, 26, 0.8, rng), DUNG)
-    f.poly(K.ellipse_points(cx + r * 0.35, cy + r * 0.45, r * 0.5, r * 0.35, 18), DUNG_DARK, body=False)
-    f.poly(K.ellipse_points(cx - r * 0.35, cy - r * 0.4, r * 0.35, r * 0.25, 14), DUNG_LIGHT, body=False)
-    for k in range(6):
-        a = spin + k * math.tau / 6.0 + rng.uniform(-0.3, 0.3)
-        d = r * rng.uniform(0.35, 0.78)
-        x, y = cx + math.cos(a) * d, cy + math.sin(a) * d
-        if k % 2:
-            b = a + 1.2
-            f.ink([(x, y), (x + math.cos(b) * 3.5, y + math.sin(b) * 3.5)], 0.9, STRAW)
-        else:
-            f.dot(x, y, 1.4, DUNG_DARK)
-
-
-def _render_frame(anim: str, i: int, n: int):
-    t = K.phase(i, n, anim in K.LOOPS)
-    cyc = math.tau * t
-    f = K.Frame(FRAME_SIZE)
-
-    bx, tilt, flip, bob, gait, legs_wave = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
-    ball_dx, ball_spin, ball_dy, elytra, fans, eyes, fade = 0.0, 0.0, 0.0, 0.0, 0.5, "open", 1.0
-    dig, speed, alarm = 0.0, 0.0, False
-    if anim == "idle":
-        bob = 0.5 * math.sin(cyc)
-        fans = 0.5 + 0.3 * math.sin(cyc * 2.0)
-        gait = 0.25 * math.sin(cyc)
-    elif anim == "walk":
-        gait = math.sin(cyc * 2.0)
-        bob = -0.8 * abs(math.sin(cyc * 2.0))
-        ball_spin = cyc
-        fans = 0.4
-    elif anim == "notice":
-        k = math.sin(math.pi * min(1.0, t * 1.3))
-        tilt, fans, eyes, alarm = -18.0 * k, 0.5 + 0.5 * k, "wide", True
-        bx = -2.0 * k
-    elif anim == "windup":
-        bx, tilt = -4.0, 6.0
-        dig = 0.7 + 0.3 * math.sin(cyc * 2.0)
-        gait = math.sin(cyc * 3.0)
-        tilt += 1.5 * math.sin(cyc * 4.0)
-        fans, eyes = 0.2, "narrow"
-    elif anim == "attack_side":
-        # The shove: the ball goes out fast, and the beetle runs in behind it.
-        u = min(1.0, t * 1.4)
-        push = math.sin(math.pi * 0.5 * u)
-        bx = -6.0 + 11.0 * push
-        ball_dx = 4.0 * push
-        ball_spin = 4.0 * push
-        gait = math.sin(cyc * 3.0)
-        speed = math.sin(math.pi * u)
-        tilt, eyes = 4.0 - 6.0 * push, "narrow"
-    elif anim == "hit":
-        k = math.sin(math.pi * t)
-        bx, tilt, elytra, eyes = -3.0 * k, -10.0 * k, 0.9 * k, "shut"
-        fans = 0.9 * k
-    elif anim == "death":
-        # It rolls over backwards: up to its tail, then down on its back.
-        u = min(1.0, t / 0.6)
-        flip = 1.0 if u >= 0.5 else 0.0
-        tilt = -90.0 * (2.0 * u) if u < 0.5 else -90.0 * (1.0 - 2.0 * (u - 0.5))
-        bob = -6.0 * math.sin(math.pi * u)
-        legs_wave = (1.0 - t) * math.sin(cyc * 5.0)
-        ball_dx = 4.0 * u
-        ball_spin = 1.5 * u
-        eyes = "x"
-        fade = 1.0 - max(0.0, t - 0.75) / 0.25
-
-    # The ball, in front of the beetle.
-    br = 13.0
-    bcx, bcy = 74.0 + ball_dx, GROUND - br + ball_dy
-    if speed > 0.1:
-        for k in range(3):
-            y = bcy - 8.0 + k * 8.0
-            f.ink([(bcx - br - 4.0 - 6.0 * speed, y), (bcx - br - 4.0 - 16.0 * speed, y)], 1.2, K.alpha(K.WHITE, 0.7 * speed))
-
-    mid = (33.0 + bx, GROUND - 14.0)
-    pivot = None
-    if anim in ("notice", "hit"):
-        # It rears up on its back legs.
-        pivot = (mid[0] - 14.0, GROUND - 4.0)
-    if anim == "death":
-        # It rolls over its tail: the turn is about the back of its shell.
-        mid = (mid[0] + 6.0, GROUND - 14.0)
-        pivot = (mid[0] - 18.0 * SIZE, mid[1])
-    pen = _Body(f, mid, tilt, flip, (0.0, bob), pivot)
-    mx, my = mid
-
-    def leg(root: Point, foot: Point, phase: float, near: bool) -> None:
-        lift = max(0.0, math.sin(phase)) * 3.0
-        step = math.cos(phase) * 3.0
-        if flip > 0.5:
-            # On its back: the legs wave in the air.
-            fx, fy = root[0] + (foot[0] - root[0]) * 0.8 + 3.0 * legs_wave * (1 if near else -1), foot[1] - 2.0 + 2.0 * legs_wave
-            knee = ((root[0] + fx) / 2.0 + 2.0, (root[1] + fy) / 2.0 - 3.0)
-            pen.limb([root, knee, (fx, fy)], 2.4 if near else 2.0, LEG)
-            return
-        fx, fy = foot[0] + step, foot[1] - lift
-        knee = ((root[0] + fx) / 2.0 + (5.0 if fx > root[0] else -5.0), (root[1] + fy) / 2.0 - 4.0)
-        pen.limb([root, knee, (fx, fy)], 2.2 if near else 1.8, LEG)
-        # The teeth on the leg.
-        pen.ink([(knee[0], knee[1] + 1.0), (knee[0] + 1.6, knee[1] - 1.2)], 0.9, SHELL_DARK)
-
-    g = math.pi * (gait + 1.0)
-    # The far legs, behind the body.
-    leg((mx - 6.0, my + 4.0), (mx - 18.0 - 3.0 * dig, GROUND - 1.0), g + 0.0, False)
-    leg((mx + 2.0, my + 5.0), (mx + 2.0, GROUND - 1.0), g + math.pi, False)
-    leg((mx + 12.0, my + 3.0), (mx + 24.0, GROUND - 8.0), g + 0.0, False)
-
-    if anim != "death" or flip < 0.5:
-        _ball(f, bcx, bcy, br, ball_spin)
-
-    # The wing cases: one high oval shell; a hit pops them open at the back.
-    shell = K.ellipse_points(mx - 4.0, my - 1.0, 17.0, 12.5, 30)
-    shell = [(x, min(y, my + 7.0)) for x, y in shell]
-    hinge = (mx + 10.0, my - 6.0)
-    if elytra > 0.05:
-        # The thin wings under the cases.
-        pen.poly([(mx - 16.0, my - 2.0), (mx - 20.0 - 4.0 * elytra, my - 14.0 - 8.0 * elytra), (mx - 4.0, my - 9.0)], K.alpha((220, 230, 240, 255), 0.75), body=False)
-        pen.ellipse(mx - 4.0, my + 2.0, 15.0, 6.0, SHELL_DARK)
-        shell = K.turn(shell, hinge[0], hinge[1], -28.0 * elytra)
-    pen.poly(shell, SHELL)
-    lit = K.ellipse_points(mx - 7.0, my - 5.0, 10.0, 6.0, 20)
-    pen.poly(K.turn(lit, hinge[0], hinge[1], -28.0 * elytra) if elytra > 0.05 else lit, SHELL_LIGHT, body=False)
-    if elytra <= 0.05:
-        pen.poly([(mx - 20.0, my + 4.0), (mx + 12.0, my + 4.0), (mx + 12.0, my + 7.0), (mx - 18.0, my + 7.0)], SHELL_DARK, body=False)
-        # The sheen of violet and gold, and the grooves of the cases.
-        pen.ink([(mx - 12.0, my - 8.0), (mx - 4.0, my - 11.0), (mx + 4.0, my - 10.0)], 1.5, K.alpha(SHEEN, 0.85))
-        pen.ink([(mx - 15.0, my - 4.0), (mx - 11.0, my - 7.0)], 1.0, K.alpha(H.GOLD, 0.8))
-        for k in range(3):
-            pen.ink([(mx - 18.0 + k * 3.0, my + 3.0), (mx - 10.0 + k * 6.0, my - 6.0 + k * 0.5), (mx + 6.0 + k * 2.0, my - 3.0 + k * 2.0)], 0.6, K.alpha(SHELL_DARK, 0.7))
-
-    # The pronotum (the shield behind the head), and the head with its rake.
-    pen.poly(K.ellipse_points(mx + 15.0, my, 9.0, 8.0, 22), SHELL)
-    pen.poly(K.ellipse_points(mx + 13.0, my - 3.0, 5.0, 3.5, 16), SHELL_LIGHT, body=False)
-    pen.ink([(mx + 7.0, my - 5.0), (mx + 9.0, my + 5.0)], 0.9, SHELL_DARK)
-    head = [(mx + 23.0, my - 3.0), (mx + 30.0, my - 4.0), (mx + 33.0, my + 0.0), (mx + 31.0, my + 5.0), (mx + 23.0, my + 5.0)]
-    pen.poly(head, SHELL_DARK)
-    for k in range(4):
-        # The rake: the teeth on the front edge of the head.
-        y = my - 3.0 + k * 2.4
-        pen.poly([(mx + 31.0, y), (mx + 34.5, y + 0.8), (mx + 31.0, y + 1.8)], SHELL_DARK)
-    ex, ey = mx + 27.0, my - 0.5
-    if eyes == "x":
-        pen.ink([(ex - 1.2, ey - 1.2), (ex + 1.2, ey + 1.2)], 0.8, K.WHITE)
-        pen.ink([(ex - 1.2, ey + 1.2), (ex + 1.2, ey - 1.2)], 0.8, K.WHITE)
-    elif eyes == "shut":
-        pen.ink([(ex - 1.4, ey), (ex + 1.4, ey + 0.4)], 0.9, K.WHITE)
+def pose(row, i, n):
+    t = frame_phase(i, n, row in K.LOOPS)
+    q = math.tau*t
+    if row == 'idle':
+        return Pose(bob=.6*math.sin(q), fan=.5+.26*math.sin(q), antenna=5*math.sin(q))
+    elif row == 'walk':
+        return Pose(bob=-1.1*abs(math.sin(q*2)), gait=t, stride=1., spin=360*t,
+                    fan=.4, antenna=4*math.sin(q*2))
+    elif row == 'notice':
+        k=math.sin(math.pi*min(1.,t*1.3))
+        return Pose(shift=-4*k,bob=-4*k,tilt=-17*k,fan=.5+.5*k,
+                    antenna=-12*k,reach=-k,eyes='wide')
+    elif row == 'windup':
+        k=.5+.5*math.sin(q*2)
+        return Pose(shift=-9,bob=2,tilt=5+2*k,gait=t,stride=.45,fan=.2,
+                    antenna=8,brace=.65+.3*k,reach=-.5,eyes='narrow',dust=k)
+    elif row == 'attack_side':
+        u=min(1.,t*1.4); push=math.sin(math.pi*.5*u)
+        return Pose(shift=-12+22*push,ball_shift=11*push,spin=230*push,
+                    tilt=4-6*push,gait=t*2,stride=.8,reach=.7*math.sin(math.pi*u),
+                    fan=.3,antenna=8,eyes='narrow',dust=math.sin(math.pi*u))
+    elif row == 'hit':
+        k=math.sin(math.pi*t)
+        return Pose(shift=-6*k,bob=-3*k,tilt=-10*k,spread=k,fan=.5+.5*k,
+                    antenna=-15*k,eyes='shut')
+    elif row == 'death':
+        u=smoothstep(min(1.,t/.6))
+        return Pose(shift=-5*u,bob=-23*math.sin(math.pi*u)+8*u,tilt=-180*u,
+                    flip=u,wave=(1-t)*math.sin(q*4),spread=.25*u,
+                    ball_shift=10*u,spin=60*u,fan=.15,eyes='shut',
+                    fade=max(0.,1-max(0.,t-.75)/.25))
+    elif row == 'turnaround':
+        return Pose(push_ball=False)
     else:
-        r = {"open": 1.4, "wide": 1.9, "narrow": 1.0}[eyes]
-        pen.ellipse(ex, ey, r * 1.2, r, H.GOLD, body=False)
-        pen.dot(ex + 0.4, ey, r * 0.5)
-    # The antennae: a stalk and a fan of three leaves at its end.
-    for k, dx in enumerate((0.0, 2.0)):
-        root = (mx + 28.0 + dx, my - 3.0)
-        tip = (root[0] + 4.0 + 2.0 * fans, root[1] - 6.0 - 3.0 * fans)
-        pen.ink([root, tip], 0.9, LEG)
-        for j in range(3):
-            a = math.radians(-90.0 - 30.0 + j * 30.0 * (0.5 + fans))
-            pen.limb([tip, (tip[0] + math.cos(a) * 3.0, tip[1] + math.sin(a) * 3.0)], 1.4, LEG, body=k == 1)
-
-    # The near legs, in front.
-    leg((mx - 8.0, my + 6.0), (mx - 14.0 - 4.0 * dig, GROUND - 1.0), g + math.pi, True)
-    leg((mx + 4.0, my + 7.0), (mx + 6.0, GROUND - 1.0), g, True)
-    leg((mx + 16.0, my + 5.0), (mx + 28.0, GROUND - 10.0 + (-6.0 if anim == "notice" else 0.0)), g + math.pi, True)
-
-    if anim == "death" and flip >= 0.5:
-        _ball(f, bcx, bcy, br, ball_spin)
-    H.dust(f, mx - 14.0, GROUND - 2.0, dig, f"scarab:dig:{i}", spread=0.8)
-    if anim == "attack_side":
-        H.dust(f, mx - 12.0, GROUND - 2.0, 0.8 * speed, f"scarab:run:{i}", spread=0.8)
-    if alarm:
-        H.alarm_mark(f, mx + 8.0, my - 30.0)
-    return f.finish(outline=H.OUTLINE, width=1.3, fade=fade)
+        raise ValueError(row)
 
 
-def render(out_dir: str | Path, **opts) -> List[Path]:
-    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir, **opts)
+def body_point(p, lateral, down, forward):
+    return lateral, GROUND-32+p.bob+down, forward+p.shift
 
 
-TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}
+def leg_root(p, side, pair):
+    # All three pairs attach to the thorax, not the wing cases.
+    return body_point(p, side*(14.,17.,14.)[pair], 3., (-13.,0.,15.)[pair])
+
+
+def foot_goal(p, side, pair):
+    root=leg_root(p,side,pair)
+    if p.flip:
+        return (side*(31+5*p.wave), root[1]+(24+5*p.wave), root[2]+(-15.,2.,20.)[pair])
+    else:
+        step,lift,_=sample_step(p.gait+.5*((pair+(side>0))%2),0.,9*p.stride,7*p.stride,stance=.63) if p.stride else (0.,0.,0.)
+        forward=(-47.,-3.,43.)[pair]+p.shift+step
+        y=GROUND-4-lift
+        width=(34.,46.,32.)[pair]
+        if pair==0:
+            forward-=6*p.brace
+        elif pair==2:
+            # Forelegs reach toward the rear of the ball. During notice they lift.
+            if p.push_ball:
+                forward+=7+7*p.reach
+                width=17.
+                y-=18+8*max(0.,-p.reach)+8*max(0.,p.reach)
+                if p.brace:
+                    y+=12*p.brace
+        return side*width,y,forward
+
+
+def leg_chain(p,side,pair):
+    root=leg_root(p,side,pair)
+    return root,*two_bone_ik_spatial(root,foot_goal(p,side,pair),*LEG_LENGTHS[pair],
+                                    (side*.65,-.85,(-1.3,-.65,1.3)[pair]),
+                                    fold_margin=.2,extension_margin=.2)
+
+
+def shape(c,points,color,edge=INK,w=1.8):
+    c.spline_polygon(points,color,edge,w,steps=8)
+
+
+def line(c,points,color,w=1.4):
+    c.spline_line(points,color,w,steps=7)
+
+
+def local_segment(c,name,a,b,role,far,parent,chirality=1):
+    length=max(.5,math.dist(a,b)); L=max(5.,5.*round(length/5))
+    radius={'femur':4.4,'tibia':3.1,'digging':5.3}[role]*(.86 if far else 1.)
+    color,light=(FAR,FAR_LIGHT) if far else (LEG,LIGHT)
+    angle=direction_degrees(a,b)-90.
+    with c.part(name,key=('leg',role,far,L,chirality),at=a,degrees=angle,scale_y=length/L,parent=parent):
+        # The shared chitin painter gives the femur a rigid, overlapping plate.
+        if role=='femur':
+            chitin_section(c,L,radius,color,light,DARK,JOINT,INK,taper=.62)
+        elif role=='digging':
+            # The digging blade widens toward its distal edge. Three blunt
+            # teeth are part of the outer contour, not separate spikes.
+            h=chirality;r=radius
+            pts=[(-2.8,-3),(-3.3,3),(-3.7,L*.48),(-4.9,L*.82),
+                 (-4.4,L+1),(1.5,L+2),(5.2,L+1),(9.1,L*.84),
+                 (5.5,L*.70),(8.2,L*.60),(4.4,L*.48),(6.5,L*.35),
+                 (3.5,L*.24),(2.7,0),(0,-4)]
+            c.poly([(h*x,y) for x,y in pts],color,INK,1.45)
+            line(c,[(h*-1.4,1),(h*-2.1,L*.40),(h*-3.0,L*.86)],light,1.25)
+            line(c,[(h*2.9,L*.27),(h*3.8,L*.53),(h*4.7,L*.78)],DARK,1.15)
+        else:
+            r=radius
+            shape(c,[(-r*.65,-3),(-r,2),(-r*.88,L*.5),(-r*.55,L),
+                     (0,L+2),(r*.7,L),(r,L*.38),(r*.7,1),(0,-4)],color,INK,1.6)
+            line(c,[(-r*.6,2),(-r*.5,L*.48),(-r*.22,L-1)],light,1.15)
+    return angle
+
+
+def draw_leg(c,p,side,pair,project,far,roll,yaw):
+    a,b,d=map(project,leg_chain(p,side,pair));name=f'leg_{side:+d}_{pair}'
+    local_segment(c,name+'_femur',a,b,'femur',far,'thorax')
+    chirality=side if abs(yaw)<20 else (1 if yaw>=0 else -1)
+    ang=local_segment(c,name+'_tibia',b,d,'digging' if pair==2 else 'tibia',far,name+'_femur',chirality)
+    toe_angle=ang*.36+roll*.64 if pair==2 or p.flip else roll
+    sign=side if abs(yaw)<20 else (1 if yaw>=0 else -1)
+    with c.part(name+'_tarsus',key=('tarsus',far,pair,sign),at=d,degrees=toe_angle,parent=name+'_tibia'):
+        col=FAR if far else LEG
+        shape(c,[(sign*x,y) for x,y in [(-2.4,-3),(1.5,-3),(3.8,.4),(8.,2.),(9.,4.),(4.6,4.4),(0.,3.1),(-2.,1.)]],col,INK,1.15)
+        c.line([(sign*3.,1.5),(sign*4.,3.7)],JOINT,1.1)
+        c.line([(sign*6.,2.4),(sign*7.,4.)],JOINT,1.0)
+        c.line([(sign*8.,3.5),(sign*10.,5.2),(sign*8.5,5.8)],INK,1.2)
+
+
+def thorax(c,yaw,flip):
+    # View-dependent flat contours, not a lit surface mesh.
+    a=math.radians(yaw);w=math.hypot(23*math.sin(a),25*math.cos(a));h=24.
+    shape(c,[(-w,-8),(-w*.84,-h*.82),(-w*.40,-h),(w*.26,-h*.83),
+             (w*.83,-h*.55),(w,-1),(w*.73,11),(0,14),(-w*.8,11)],SHELL,INK,2.2)
+    shape(c,[(-w*.84,2),(-w*.28,9),(w*.35,8),(w*.91,1),(w*.72,13),(0,16),(-w*.75,12)],DARK,None)
+    shape(c,[(-w*.77,-13),(-w*.45,-20),(w*.25,-17),(w*.69,-11),(w*.36,-12),(-w*.24,-14)],LIGHT,None)
+    line(c,[(-w*.78,4),(-w*.3,11),(w*.29,11),(w*.78,5)],MID,1.2)
+    for side in (-1,1):
+        for x,y in [(.66,-7),(.74,-3),(.60,0)]:c.disk((side*x*w,y),.85,MID,None)
+    if flip>.5:
+        for y in (-4,3,10):line(c,[(-w*.57,y),(0,y+2),(w*.57,y)],JOINT,1.2)
+
+
+def abdomen(c,yaw):
+    a=math.radians(yaw); w=math.hypot(29*math.sin(a),24*math.cos(a))
+    shape(c,[(-w,-5),(-w*.8,-20),(0,-26),(w*.84,-18),(w,0),(w*.72,15),
+             (0,20),(-w*.73,14)],DARK,INK,2.)
+    for y in (1,8,14):line(c,[(-w*.80,y-4),(0,y+1),(w*.80,y-4)],JOINT,1.4)
+
+
+def case_outline(c,yaw,side,far):
+    # Each case is attached to the front of the abdomen. Blend hand-authored
+    # side and frontal silhouettes by the view's sine; retain the medial seam.
+    a=math.radians(yaw); s=math.sin(a); f=math.cos(a)
+    sign=1 if s>=0 else -1; q=abs(s)
+    side_pts=[(3,-11),(-10,-25),(-30,-29),(-47,-20),(-53,-5),(-49,7),(-35,14),(-15,15),(1,8),(5,-1)]
+    front_pts=[(0,-12),(8,-24),(19,-27),(28,-20),(31,-6),(28,7),(20,14),(9,14),(1,8),(0,-1)]
+    def P(k):
+        x,y=side_pts[k];u,v=front_pts[k]
+        return (q*sign*x+f*side*u, (q*y+f*v)/(q+f))
+    points=[P(k) for k in range(len(side_pts))]
+    col=FAR if far else SHELL;light=FAR_LIGHT if far else LIGHT
+    shape(c,points,col,INK,2.1)
+    def blend(x,y,u,v):return(q*sign*x+f*side*u,(q*y+f*v)/(q+f))
+    shape(c,[blend(-49,-5,28,-4),blend(-43,6,23,6),blend(-24,10,12,10),
+             blend(-4,5,2,5),blend(1,8,1,8),blend(-15,14,9,13),blend(-35,13,20,13),blend(-48,6,27,6)],DARK,None)
+    shape(c,[blend(-48,-14,26,-16),blend(-33,-24,18,-24),blend(-15,-22,7,-21),
+             blend(-6,-15,2,-14),blend(-22,-17,11,-17),blend(-35,-18,18,-18)],light,None)
+    line(c,[blend(-40,-23,20,-25),blend(-28,-27,15,-26),blend(-17,-25,10,-23)],VIOLET,2.3)
+    line(c,[blend(-47,-15,25,-15),blend(-43,-20,23,-19)],GOLD,1.45)
+    # Longitudinal striae and punctures are painted on the case, not on the torso.
+    for j in range(3):
+        y=-8+6*j; u=9+5*j
+        line(c,[blend(-46,y-2,u,-19),blend(-32,y-5,u+2,-7),
+                blend(-16,y-3,u+1,4),blend(-2,y+1,u*.7,10)],MID,1.1)
+        for k in range(3):
+            c.disk(blend(-38+10*k,y-2,u+2,k*6-12),.75,DARK,None)
+
+
+def wing(c,yaw,side):
+    a=math.radians(yaw);s=math.sin(a);f=math.cos(a)
+    def P(x,y):return (s*x+side*f*(-x)*.5,y)
+    shape(c,[P(0,0),P(-18,-23),P(-39,-29),P(-50,-20),P(-45,-8),P(-23,3)],
+          '#83b3af',DARK,1.4)
+    for x,y in [(-39,-29),(-50,-20),(-45,-8)]:line(c,[P(0,0),P(x*.5,y*.62),P(x,y)],'#608f90',1.1)
+
+
+def head(c,yaw,eyes):
+    a=math.radians(yaw);q=abs(math.sin(a));f=math.cos(a);sign=1 if yaw>=0 else -1
+    def P(x,y,u,v):return(q*sign*x+f*u,(q*y+f*v)/(q+f))
+    points=[P(-14,-5,-17,-5),P(-8,-12,-9,-14),P(5,-12,9,-14),P(15,-6,17,-5),
+            P(18,2,15,7),P(12,8,8,11),P(-7,8,-8,11),P(-15,4,-15,7)]
+    shape(c,points,MID,INK,2.)
+    shape(c,[P(-10,-6,-12,-6),P(-4,-10,-7,-10),P(5,-10,7,-10),P(9,-6,12,-6),P(1,-4,0,-4)],LIGHT,None)
+    # A clypeal digging rake with rounded teeth, not a pair of mandibles.
+    rake=[P(7,2,-12,3),P(16,-1,-14,8),P(20,2,-12,12),P(19,6,12,12),P(14,10,14,8),P(6,8,12,3)]
+    shape(c,rake,DARK,INK,1.4)
+    for j in range(5):
+        if q>.85 and j>2:continue
+        p=P(17.5-j*.9,1.8+j*2.3,-11+j*5.5,11.)
+        c.poly([(p[0]-2,p[1]-1.2),(p[0]+2,p[1]-1.2),
+                (p[0]+q*sign*4,p[1]+f*4+1.4)],DARK,INK,.9)
+    for side in (-1,1):
+        if q>.85 and side==(1 if yaw>0 else -1):continue
+        x,y=P(-3,-2,side*13,-1)
+        x+=side*f*.7
+        c.oval((x,y),3.8,4.4 if eyes=='wide' else 3.7,INK,DARK,1.)
+        if eyes=='shut':c.line([(x-2,y),(x+2,y+.5)],GOLD,1.1)
+        else:
+            c.oval((x+.45*sign,y+.1),2.2,2.35 if eyes!='narrow' else 1.4,GOLD,None)
+            c.disk((x+.8*sign,y),1.2,INK,None);c.disk((x-.6,y-1.2),.75,PALE,None)
+    line(c,[P(7,0,-8,1),P(12,1,0,3),P(13,3,8,1)],INK,1.)
+
+
+def antenna(c,fan,far,side,front):
+    h=side if front else 1
+    color=FAR if far else LEG
+    line(c,[(0,0),(h*4,-5),(h*8,-13)],INK,3.8)
+    line(c,[(0,0),(h*4,-5),(h*8,-13)],color,2.2)
+    tip=(h*8,-13)
+    # Lamellae share a root and spread into three flat rounded leaves.
+    for j in (-1,0,1):
+        a=(j*(10+30*fan))*h
+        points=[(0,0),(-2.7,-4),(-2.8,-10),(0,-13),(2.8,-10),(2.4,-4)]
+        pts=[rotate_point(pt,a) for pt in points]
+        shape(c,[(x+tip[0],y+tip[1]) for x,y in pts],DARK if far else MID,INK,1.05)
+        x,y=rotate_point((-1,-8),a);c.line([tip,(tip[0]+x,tip[1]+y)],FAR_LIGHT if far else LIGHT,.85)
+
+
+def draw_ball(c,at,spin):
+    with c.part('ball',key='ball',at=at):
+        pts=K.ellipse_points(0,0,BALL_RADIUS,BALL_RADIUS,54,1.2,random.Random('scarab-ball'))
+        shape(c,pts,DUNG,INK,2.)
+    with c.part('ball_texture',key='ball_texture',at=at,degrees=spin,parent='ball'):
+        rng=random.Random('scarab-ball-texture')
+        for j in range(24):
+            a=rng.random()*math.tau;d=math.sqrt(rng.random())*(BALL_RADIUS-6)
+            x,y=math.cos(a)*d,math.sin(a)*d;r=rng.uniform(1.4,4.4)
+            if j%3==0:
+                line(c,[(x-r,y+1),(x,y-2),(x+r,y-1)],STRAW,1.25)
+            else:
+                line(c,[(x-r,y),(x-.3*r,y+r*.65),(x+r,y+r*.1)],DUNG_DARK,1.45)
+                c.disk((x-r*.2,y-r*.6),1.25,DUNG_LIGHT,None)
+    # Keep the light cue fixed as the material rotates underneath.
+    with c.part('ball_lighting',key='ball_lighting',at=at,parent='ball'):
+        line(c,[(-23,-12),(-18,-21),(-9,-25),(2,-26)],DUNG_LIGHT,3.)
+        line(c,[(24,13),(18,22),(7,28),(-5,28)],DUNG_DARK,3.4)
+
+
+def view_frame(p,yaw,*,show_ball=True):
+    c=PartScene(sys.modules[__name__],subpixel=True)
+    project,depth=yaw_camera(yaw,CX,depth_to_y=.09)
+    root=project(body_point(p,0,0,0));roll=p.tilt*(1 if yaw>=0 else -1)
+    def proj(pt):
+        x,y=project(pt);dx,dy=rotate_point((x-root[0],y-root[1]),roll)
+        return root[0]+dx,root[1]+dy
+    def at(x,y,z):return proj(body_point(p,x,y,z))
+    far,near=sorted((-1,1),key=lambda s:depth(body_point(p,s*15,0,0)))
+    c.bind('thorax',root,degrees=roll)
+    ball_at=(CX+math.sin(math.radians(yaw))*(87+p.ball_shift),GROUND-BALL_RADIUS)
+    if show_ball and not p.flip:
+        draw_ball(c,ball_at,p.spin)
+    for pair in (0,1,2):draw_leg(c,p,far,pair,proj,abs(yaw)>1.,roll,yaw)
+    with c.part('abdomen',key=('abdomen',yaw),at=at(0,0,-25),degrees=roll,parent='thorax'):
+        abdomen(c,yaw)
+    for side in (far,near):
+        hinge=at(side*8,-4,1)
+        # Raise both cases behind the pronotum; the two hinge axes are distinct.
+        open_angle=(1 if yaw>=0 else -1)*30*p.spread*abs(math.sin(math.radians(yaw)))+side*25*p.spread*math.cos(math.radians(yaw))
+        if p.spread>.02:
+            with c.part(f'wing_{side:+d}',key=('wing',yaw,side),at=hinge,degrees=roll+open_angle*1.8,parent='abdomen'):
+                wing(c,yaw,side)
+        with c.part(f'elytron_{side:+d}',key=('elytron',yaw,side,side==far and abs(yaw)>1.),at=hinge,
+                    degrees=roll+open_angle,parent='abdomen'):
+            case_outline(c,yaw,side,side==far and abs(yaw)>1.)
+    with c.part('thorax',key=('thorax',yaw,p.flip>.5)):
+        thorax(c,yaw,p.flip)
+    for pair in (0,1,2):draw_leg(c,p,near,pair,proj,False,roll,yaw)
+    head_at=at(0,1,26)
+    front=abs(yaw)<30
+    for side in (far,near):
+        if side==near:continue
+        with c.part(f'antenna_{side:+d}',key=('antenna',side,front,True,round(p.fan,3)),at=at(side*8,-8,32),
+                    degrees=roll+p.antenna+(side*10 if front else 0),parent='head'):
+            antenna(c,p.fan,True,side,front)
+    with c.part('head',key=('head',yaw,p.eyes),at=head_at,degrees=roll,parent='thorax'):
+        head(c,yaw,p.eyes)
+    with c.part(f'antenna_{near:+d}',key=('antenna',near,front,False,round(p.fan,3)),at=at(near*8,-9,35),
+                degrees=roll+p.antenna+(near*10 if front else 0),parent='head'):
+        antenna(c,p.fan,False,near,front)
+    if p.dust>.06:
+        with c.part('dust',key=('dust',round(p.dust,3)),at=(root[0]-35,GROUND-3)):
+            for x,y,r in [(-15,-1,4),(-5,-5,5),(4,-3,4)]:c.oval((x*p.dust,y),r*p.dust,r*.5*p.dust,'#b99770',None)
+    if p.flip:
+        c.align_ground(GROUND)
+        if show_ball:
+            draw_ball(c,ball_at,p.spin)
+    image=c.finish()
+    return rigdoc.faded_canvas(image,p.fade) if p.fade<1 else image
+
+
+def _render_frame(row,i,n):
+    # Turnaround omits the separate carried prop to expose the full body.
+    return view_frame(pose(row,i,n),TURN_YAWS[i] if row=='turnaround' else YAW,show_ball=row!='turnaround')
+
+
+def render(out_dir: str | Path, **opts):
+    out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True);transform={}
+    out=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=_render_frame,out_dir=out_dir,
+                    frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
+                    body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),
+                    animation_key_map={r:r for r,_,_ in ROWS},parts=True,
+                    frame_transform_out=transform,tween_rows=TWEENS)
+    parts=publish_rig_flipbook(TARGET_NAME,ROWS,_render_frame,out,transform,out_dir,
+                               tween_rows=TWEENS,require_parts=True)
+    return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())
+
+
+TARGETS={TARGET_NAME:{'render':render,'actor_metadata':ACTOR_METADATA}}
