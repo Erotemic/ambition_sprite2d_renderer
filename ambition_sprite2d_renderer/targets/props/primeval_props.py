@@ -73,13 +73,15 @@ def vine(c, x, top, length, tag, sway=6.0):
     c.put(c.mask(lambda p: [p.ellipse(px + 3, py, 1.6) for px, py in pts[5::9]]), (230, 90, 120))
 
 
-def fern(c, x, ground, size, tag):
+def fern(c, x, ground, size, tag, frond=None):
     """Pinnate fronds: curved rachises, tapered leaflets and attached tips."""
     rng = c.rand("fern", tag)
     stems, dark, light, veins = [], [], [], []
     for i in range(7):
         a = math.radians(-157 + i * 22 + rng.uniform(-4, 4))
         length = size * rng.uniform(.76, .98)
+        if frond is not None and i != frond:
+            continue
         dx, dy = length * math.cos(a), length * math.sin(a) * .78
         pts = [(x + dx * t**1.16, ground + dy * t - size * .19 * math.sin(math.pi * t))
                for t in np.linspace(0, 1, 25)]

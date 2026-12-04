@@ -24,9 +24,10 @@ from ._town_kit import box, scale
 from .primeval_props import BONE, MOSS, PAL, TEMPLE_LIGHT, fern
 
 
-def fern_clump(c, k):
-    for x, s in ((58, 60), (113, 91), (172, 59)):
-        fern(c, x, 120, s, ("clump", x))
+def fern_clump(c, k, part=None):
+    for i, (x, s) in enumerate(((58, 60), (113, 91), (172, 59))):
+        if part is None or part // 7 == i:
+            fern(c, x, 120, s, ("clump", x), frond=None if part is None else part % 7)
 
 
 def fallen_log(c, k):
@@ -221,7 +222,7 @@ SURVEY_STEPS = ((1024, 1104, 432), (1424, 1536, 432))
 PIECES: Dict[str, Piece] = {
     "jungle_run_rib_walk": Piece((2192, 320, 2624, 480), run_rib_walk),
     "jungle_ranger_hut": Piece((0, 0, 220, 150), ranger_hut),
-    "jungle_fern_clump": Piece((0, 0, 230, 120), fern_clump),
+    "jungle_fern_clump": Piece((0, 0, 230, 120), fern_clump, sever_parts=21),
     "jungle_fallen_log": Piece((0, 0, 260, 60), fallen_log),
     "jungle_nest": Piece((0, 0, 180, 70), nest),
     "jungle_idol_head": Piece((0, 0, 170, 110), idol_head),

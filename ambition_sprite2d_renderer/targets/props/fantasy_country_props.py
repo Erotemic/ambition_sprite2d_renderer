@@ -6,6 +6,7 @@ import math
 
 from ._district_props import Piece, targets
 from ._town_kit import box, scale
+from .castle_godwin import lettering
 
 
 STONE_EDGE = (49, 54, 56)
@@ -232,29 +233,37 @@ def junk_heap(c, _):
     for x,y in [(91,90),(125,97)]:line(c,[(x,y),(x+4,y-1)],1.8,(180,139,77))
 
 
-def rye_grass(c, _):
+def rye_grass(c, _, part=None):
     """Paint upright blades and bronze seed heads."""
     for i, (root, top, lean) in enumerate(((14, 20, -9), (20, 12, -4), (24, 5, 2),
                                           (30, 12, 8), (34, 22, 10), (26, 28, -9))):
+        if part is not None and i != part:
+            continue
         tip = root + lean
         polygon(c, [(root-1.7, 54), (root-2, 39), (tip, top), (root+.9, 36), (root+1.3, 54)],
                 (88+i*7, 112+i*6, 51+i*2))
         line(c, [(root, 53), (root-1, 40), (tip, top+3)], .65, (172, 167, 88))
         for y in (top+2, top+5, top+8, top+11):
             oval(c, tip+(y%2-.5)*2.6, y, 1.2, 2.4, (193, 153+i*4, 73))
-    for x, tip in ((13, 5), (18, 8), (28, 45), (32, 46)):
+    for i, (x, tip) in enumerate(((13, 5), (18, 8), (28, 45), (32, 46)), 6):
+        if part is not None and i != part:
+            continue
         polygon(c, [(x,54), ((x+tip)/2,41), (tip,34), ((x+tip)/2+2,40), (x+3,54)], (111, 137, 53))
 
 
-def moor_sedge(c, _):
+def moor_sedge(c, _, part=None):
     """Paint bent blue-green leaves around the dry stalks."""
     for i, tip in enumerate((1, 4, 7, 11, 16, 23, 29, 35, 42, 49, 53)):
+        if part is not None and i != part:
+            continue
         x = 19 + i*1.5
         y = 3 + abs(27-tip)*.55
         polygon(c, [(x-1.2, 30), ((x+tip)/2-1.8, y+2), (tip, y),
                     ((x+tip)/2+2.9, y+5), (x+1.8, 30)], (83+i*6, 113+i*4, 88+i*2))
         line(c, [(x+1, 29), ((x+tip)/2, y+3), (tip+.6,y+.5)], .5, (178,180,117))
-    for x in (22, 27, 32):
+    for i, x in enumerate((22, 27, 32), 11):
+        if part is not None and i != part:
+            continue
         line(c, [(26, 30), (x, 6)], .7, (113, 109, 67))
         oval(c,x,5,1.6,3.7,(141,103,60))
 
@@ -680,6 +689,21 @@ def barn_jamb(c, _):
             oval(c,x,y+3,1.2,1.2,(164,153,115))
 
 
+def tasting_sign(c, _):
+    """Set a cider board on one oak post."""
+    wood_board(c, 36, 19, 46, 84, (120, 81, 50))
+    line(c, [(39, 36), (39, 81)], 1.05, (176, 128, 74))
+    outline = [(5, 6), (65, 6), (77, 15), (69, 40), (6, 40), (2, 33)]
+    polygon(c, outline, (66, 41, 27))
+    field = [(7, 9), (65, 9), (73, 16), (66, 37), (8, 37), (5, 32)]
+    polygon(c, field, (132, 85, 47))
+    line(c, [(8, 13), (63, 13), (69, 17)], 1.1, (173, 122, 67))
+    line(c, [(6, 35), (66, 35)], 1.0, (98, 58, 37))
+    for x in (10, 63):
+        oval(c, x, 22, 1.25, 1.25, IRON_BROWN)
+    lettering(c, "CIDER", 40, 18, 10, (239, 215, 159))
+
+
 def yard_gate(c, _):
     for x in (1,35):
         wood_board(c,x,4,x+7,96,(116,83,50))
@@ -692,11 +716,12 @@ def yard_gate(c, _):
 
 
 PIECES = {
+    "fantasy_tasting_sign": Piece((0, 0, 80, 84), tasting_sign, px=2),
     "fantasy_workshop_barn_door": Piece((0, 0, 32, 112), barn_door, px=2),
     "fantasy_workshop_barn_jamb": Piece((0, 0, 64, 128), barn_jamb, px=2),
     "fantasy_workshop_yard_gate": Piece((0, 0, 44, 96), yard_gate, px=2),
-    "fantasy_rye_grass": Piece((0, 0, 48, 54), rye_grass, px=2),
-    "fantasy_moor_sedge": Piece((0, 0, 56, 30), moor_sedge, px=2),
+    "fantasy_rye_grass": Piece((0, 0, 48, 54), rye_grass, px=2, sever_parts=10),
+    "fantasy_moor_sedge": Piece((0, 0, 56, 30), moor_sedge, px=2, sever_parts=14),
     "fantasy_ridge_buttress": Piece((0, 0, 486, 432), ridge_buttress, px=1),
     "fantasy_flagstone_ledge": Piece((0, 0, 146, 26), flagstone_ledge, px=2),
     "fantasy_joinery_walk": Piece((0, 0, 192, 18), joinery_walk, px=2),

@@ -33,6 +33,7 @@ class Piece:
     draw: Callable[[Canvas, Kit], None]
     px: float = 2.0
     traits: Tuple[str, ...] = ("scenery",)
+    sever_parts: int = 0
 
 
 def draw(name: str, piece: Piece, pal: dict, sun: float = -1.0) -> Image.Image:
@@ -65,10 +66,13 @@ def targets(pieces: Dict[str, Piece], pal: dict, sun: float = -1.0) -> Dict[str,
 
     def renderer(name: str, piece: Piece):
         def render_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
-            del frame_idx, nframes
-            if anim != "idle":
-                raise ValueError(f"unknown animation: {anim}")
-            return draw(name, piece, pal, sun)
+            del nframes
+            if anim == "idle":
+                return draw(name, piece, pal, sun)
+            x0, y0, x1, y1 = piece.frame
+            canvas = Canvas(name, x1 - x0, y1 - y0, origin=(x0, y0), ppu=piece.px)
+            piece.draw(canvas, Kit(canvas, pal, sun=sun), frame_idx)
+            return canvas.image()
 
         def frame_meta(anim: str, frame_idx: int, nframes: int) -> dict:
             del anim, frame_idx, nframes
@@ -81,12 +85,13 @@ def targets(pieces: Dict[str, Piece], pal: dict, sun: float = -1.0) -> Dict[str,
             out_dir.mkdir(parents=True, exist_ok=True)
             outputs = build_sheet(
                 target=name,
-                rows=[("idle", 1, 400)],
+                rows=[("idle", 1, 400)] + ([("sever_parts", piece.sever_parts, 100)] if piece.sever_parts else []),
                 render_fn=render_frame,
                 out_dir=out_dir,
                 frame_size=frame_size(piece),
                 frame_meta_fn=frame_meta,
                 auto_crop=False,
+                trim=True if piece.sever_parts else None,
                 actor_metadata=_actor(name, piece),
             )
             return [outputs[key] for key in ("canonical", "canonical_transparent", "spritesheet", "yaml", "ron", "actor", "preview")]

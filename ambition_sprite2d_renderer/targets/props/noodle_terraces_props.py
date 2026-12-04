@@ -13,9 +13,11 @@ CREAM = (246, 213, 135)
 STEM = (128, 108, 56)
 
 
-def wheat(c, _):
+def wheat(c, _, part=None):
     """Draw one patch of standing durum wheat."""
     for i, x in enumerate((5, 17, 29, 41)):
+        if part is not None and i != part:
+            continue
         tip = 11 + (i * 2 % 3) * 5
         c.put(c.mask(lambda p: p.line([(x, 46), (x + 2, tip)], 1.6)), STEM)
         c.put(c.mask(lambda p: (p.ellipse(x, tip + 8, 2.3, 5),
@@ -77,7 +79,7 @@ def grain_car(c, kit):
 
 PIECES = {
     "noodle_terraces_fixtures": Piece((16, 132, 1904, 1220), terraces, px=1.0),
-    "noodle_durum_wheat_patch": Piece((0, 0, 48, 46), wheat, px=2.0),
+    "noodle_durum_wheat_patch": Piece((0, 0, 48, 46), wheat, px=2.0, sever_parts=4),
     "noodle_terraces_grain_car": Piece((0, 0, 112, 44), grain_car, px=2.0),
 }
 TARGETS = targets(PIECES, {"accent": GOLD})
