@@ -317,23 +317,168 @@ def joinery_walk(c, _):
         line(c, [(x+1, 12), (x+2, 17)], .8, WOOD_LIGHT)
 
 
-def interior_bay(c, _):
-    plaster=(179,154,119)
-    rect(c,0,0,192,304,plaster)
-    m = c.mask(box(0,0,192,304))
-    c.tone(m*(c.noise(("wall","plaster"),34,29,4)-.5), .38)
-    c.tone(m*.5*(1-(c.x/192-.5)**2), .11)
-    for x0,x1 in ((0,10),(184,192)):
-        wood_board(c,x0,0,x1,304)
-        for y in (36,116,213,270):
-            oval(c,(x0+x1)/2,y,1.2,1.4,IRON_BROWN)
-    for y in (1,213,280):
-        wood_board(c,0,y,192,y+13)
-    for x in range(11,184,19):
-        rect(c,x,224,min(x+18,183),290,(114+x%9,79+x%7,56+x%7))
-        line(c,[(x+1,225),(x+1,279)],.6,(173,123,78))
-    for x0,y0 in ((13,233),(141,50)):
-        line(c,[(x0,y0),(x0+21,y0-30),(x0+37,y0-48)],6.4,(117,86,59))
+def interior_bay(c, _, *, plaster=(161, 142, 114), dado=(100, 69, 48)):
+    rect(c, 0, 0, 192, 304, plaster)
+    field = c.mask(box(0, 0, 192, 304))
+    c.tone(field * (c.noise(("wall", "limewash"), 44, 36, 3) - .5), .15)
+    c.tone(field * (.5 - c.y / 304), .13)
+    for x in range(0, 192, 24):
+        wood_board(c, x, 228, x + 24, 304, scale(dado, .94 + (x % 13) * .012))
+    wood_board(c, 0, 219, 192, 230, (116, 79, 51))
+    wood_board(c, 0, 295, 192, 304, (79, 52, 35))
+    rect(c, 0, 224, 192, 226, (153, 109, 69))
+    wood_board(c, 0, 0, 192, 13, (95, 62, 44))
+    wood_board(c, 0, 0, 10, 304, (104, 68, 45))
+    for y in (18, 82, 221, 291):
+        oval(c, 5, y, 1.4, 1.4, IRON_BROWN)
+        oval(c, 4.7, y - .5, .6, .5, WOOD_LIGHT)
+
+
+def joinery_post(c, _):
+    wood_board(c, 0, 0, 14, 128, (109, 73, 48))
+    line(c, [(3, 1), (3, 126)], 1.0, (157, 107, 67))
+    line(c, [(11, 0), (11, 128)], 1.4, (73, 49, 34))
+    line(c, [(6, 8), (6, 38), (8, 44), (7, 86), (7, 112)], .75, (82, 54, 37))
+    for y in (4, 123):
+        wood_board(c, 0, y - 3, 14, y + 3, (85, 61, 48))
+        oval(c, 7, y, 1.5, 1.5, (51, 44, 39))
+
+
+def joinery_knee(c, _):
+    outline = [(0, 0), (28, 0), (26, 5), (16, 8), (8, 18), (4, 31), (0, 32)]
+    polygon(c, outline, (109, 72, 45))
+    line(c, [(26, 3), (14, 8), (7, 17), (3, 28)], 1.3, (157, 108, 64))
+    for x, y in ((4, 22), (19, 4)):
+        oval(c, x, y, 1.4, 1.4, IRON_BROWN)
+
+
+def trestle(c, _):
+    wood_board(c, 0, 0, 144, 11, (144, 97, 57))
+    wood_board(c, 8, 10, 137, 16, (91, 59, 38))
+    wood_board(c, 20, 35, 125, 40, (99, 65, 42))
+    for x in (19, 114):
+        polygon(c, [(x, 12), (x + 9, 12), (x + 14, 56), (x + 4, 56)], (101, 66, 43))
+        line(c, [(x + 2, 14), (x + 6, 54)], 1.4, WOOD_LIGHT)
+        oval(c, x + 6, 37, 1.4, 1.4, IRON_BROWN)
+        wood_board(c, x - 4, 53, x + 20, 58, (116, 78, 49))
+
+
+def service_counter(c, _):
+    wood_board(c, 5, 9, 187, 62, (88, 57, 38))
+    for x in (12, 69, 126):
+        wood_board(c, x, 15, x + 54, 51, (119, 77, 50))
+        wood_board(c, x + 4, 19, x + 50, 47, (104, 66, 43))
+        for y in (24, 40):
+            line(c, [(x + 10, y), (x + 42, y)], .65, (131, 85, 52))
+    wood_board(c, 8, 53, 184, 63, (106, 72, 47))
+    wood_board(c, 0, 0, 192, 12, (151, 106, 63))
+    for x in (7, 184):
+        oval(c, x, 6, 1.35, 1.3, IRON_BROWN)
+
+
+def wall_chart(c, _):
+    wood_board(c, 0, 0, 154, 95, (88, 60, 45))
+    rect(c, 6, 6, 148, 89, (122, 95, 66))
+    polygon(c, [(12, 10), (141, 11), (143, 84), (9, 85)], (184, 163, 111))
+    for points in (
+        [(19, 32), (31, 22), (53, 19), (62, 28), (49, 40), (27, 41), (19, 32)],
+        [(60, 61), (73, 49), (96, 48), (122, 55), (127, 68), (105, 78), (81, 77), (60, 61)],
+    ):
+        line(c, points, 1.15, (108, 118, 77))
+    line(c, [(63, 13), (65, 30), (75, 42), (65, 52), (52, 73), (54, 83)], 2.0, (88, 126, 128))
+    line(c, [(21, 70), (40, 59), (56, 53), (87, 39), (120, 36)], 1.2, (153, 85, 59))
+    for x, y in ((21, 70), (40, 59), (87, 39), (120, 36)):
+        rect(c, x - 2.5, y - 2.5, x + 2.5, y + 2.5, (109, 57, 45))
+    for x, y in ((13, 13), (141, 14), (141, 82), (13, 82)):
+        oval(c, x, y, 1.5, 1.5, IRON_BROWN)
+
+
+def wall_textile(c, _):
+    cloth = [(9, 11), (87, 11), (85, 93), (48, 108), (11, 93)]
+    polygon(c, cloth, (106, 56, 48))
+    polygon(c, [(13, 15), (83, 15), (81, 91), (48, 102), (15, 91)], (139, 78, 61))
+    polygon(c, [(19, 22), (77, 22), (76, 86), (48, 96), (20, 86)], (69, 108, 99))
+    line(c, [(23, 79), (41, 58), (49, 66), (63, 51), (73, 70)], 2.7, (200, 168, 107))
+    oval(c, 39, 43, 7, 7, (203, 163, 92))
+    for x in (22, 28, 67, 73):
+        line(c, [(x, 26), (x - 1, 83)], .55, (110, 138, 112))
+    for x in range(14, 84, 5):
+        y = 93 + min(x - 11, 85 - x) * .37
+        line(c, [(x, y - 1), (x, y + 3)], .9, (165, 123, 79))
+    wood_board(c, 2, 7, 94, 13, (124, 87, 52))
+    for x in (6, 90):
+        oval(c, x, 10, 2, 2, (161, 117, 60))
+
+
+def weather_dial(c, _):
+    wood_board(c, 8, 60, 80, 73, (121, 76, 44))
+    wood_board(c, 39, 40, 49, 60, (137, 96, 58))
+    oval(c, 44, 33, 32, 32, (93, 66, 40))
+    oval(c, 44, 32, 29, 29, (155, 113, 64))
+    oval(c, 44, 32, 24, 24, (204, 187, 129))
+    for n in range(11):
+        a = math.pi * (1.15 + n * .168)
+        ca, sa = math.cos(a), math.sin(a)
+        line(c, [(44 + 19 * ca, 32 + 19 * sa), (44 + 22 * ca, 32 + 22 * sa)], .9, (93, 69, 49))
+    line(c, [(40, 37), (57, 19)], 2, (139, 68, 51))
+    oval(c, 44, 32, 2.3, 2.3, (74, 55, 46))
+
+
+def tool_rack(c, _, *, cooperage=False):
+    wood_board(c, 0, 4, 144, 23, (111, 74, 48))
+    for x in (6, 137):
+        oval(c, x, 12, 1.6, 1.6, IRON_BROWN)
+    steel = (118, 128, 122)
+    dark = (71, 79, 77)
+    for x in (23, 64, 106):
+        line(c, [(x, 14), (x, 20)], 1.7, (180, 140, 86))
+    if cooperage:
+        polygon(c, [(11, 27), (32, 23), (38, 28), (32, 33), (12, 32)], steel)
+        for x in (10, 35):
+            wood_board(c, x-3, 26, x+3, 46, (134, 82, 51))
+        line(c, [(64, 19), (65, 59)], 4, (138, 91, 54))
+        polygon(c, [(54, 54), (75, 54), (75, 63), (54, 65)], dark)
+        line(c, [(55, 55), (73, 55)], 1.3, steel)
+        line(c, [(102, 19), (95, 48), (103, 62), (120, 58), (123, 41), (110, 24)], 2.3, steel)
+    else:
+        line(c, [(22, 20), (23, 60)], 3, steel)
+        polygon(c, [(17, 21), (16, 30), (22, 34), (28, 31), (29, 23), (24, 27)], steel)
+        line(c, [(59, 19), (68, 45), (66, 58)], 2.0, steel)
+        line(c, [(69, 19), (62, 44), (61, 58)], 2.0, dark)
+        wood_board(c, 103, 22, 110, 59, (125, 79, 45))
+        stone_face(c, [(94, 19), (120, 19), (121, 28), (93, 28)], steel, "rack hammer", bevel=1.2)
+
+
+def cooper_hoops(c, _):
+    for x, y, radius in ((20, 23, 17), (37, 27, 13)):
+        m = c.mask(lambda p: p.ellipse(x, y, radius * .68, radius))
+        inside = c.mask(lambda p: p.ellipse(x, y, radius * .68 - 2, radius - 2))
+        rim = m * (1 - inside)
+        c.put(rim, (93, 104, 99))
+        c.tone(rim * ((x - c.x) / radius), .31)
+        line(c, [(x - 2, 39), (x + 2, 39)], 1, (139, 148, 134))
+
+
+def textile_rack(c, _):
+    for x in (5, 178):
+        wood_board(c, x, 1, x + 9, 126, (112, 75, 49))
+    for y in (12, 74, 106):
+        wood_board(c, 0, y, 192, y + 8, (131, 91, 53))
+    for x, w, length, color in (
+        (23, 32, 76, (104, 139, 133)),
+        (63, 36, 86, (158, 89, 70)),
+        (111, 40, 66, (171, 141, 84)),
+    ):
+        polygon(c, [(x, 15), (x + w, 15), (x + w, length - 3), (x + w - 7, length),
+                    (x, length - 1)], color)
+        for dx in (3, 9, w - 6):
+            line(c, [(x + dx, 17), (x + dx, length - 3)], 1, scale(color, .75))
+        rect(c, x, length - 10, x + w, length - 6, scale(color, 1.21))
+        for dx in range(2, w - 1, 4):
+            line(c, [(x + dx, length - 3), (x + dx, length + 2)], .8, scale(color, .86))
+    for x, color in ((30, (108, 119, 141)), (83, (147, 121, 89)), (138, (154, 108, 87))):
+        rect(c, x, 94, x + 26, 106, color)
+        line(c, [(x + 1, 98), (x + 24, 98)], 1, scale(color, 1.22))
 
 
 def interior_window(c, _):
@@ -353,9 +498,9 @@ def interior_window(c, _):
 
 def cottage_hearth(c, _):
     body=(129,103,79)
-    for j in range(12):
+    for j in range(5, 12):
         y=2+j*14
-        x0,x1 = (57,103) if y<77 else (25,131)
+        x0,x1 = (25,131)
         for i,x in enumerate(range(x0-16+(j%2)*10,x1,24)):
             left,right = max(x,x0), min(x+23,x1)
             if left+1 < right:
@@ -365,11 +510,24 @@ def cottage_hearth(c, _):
     polygon(c,opening,(43,34,29))
     line(c,[(43,150),(112,157)],3.6,(64,42,29))
     line(c,[(44,157),(111,150)],4.2,(83,55,33))
-    for x,y in ((56,149),(77,151),(96,148)):
-        polygon(c,[(x-7,157),(x-7,y-10),(x+1,y-18),(x+5,y-5),(x+8,157)],(206,105,42))
-        polygon(c,[(x-3,158),(x-2,y-4),(x+2,y-9),(x+5,157)],(247,170,68))
+    oval(c, 77, 154, 30, 4, (156, 68, 38))
+    for x, y, lean in ((54, 133, -3), (70, 123, 5), (87, 131, -5), (96, 140, 5)):
+        polygon(c, [(x-9, 156), (x-10, 148), (x-4, 138), (x+lean, y), (x+6, 143),
+                    (x+11, 150), (x+8, 156)], (214, 107, 46))
+        polygon(c, [(x-5, 156), (x-6, 150), (x+lean, y+9), (x+5, 150), (x+5, 156)], (249, 176, 77))
+    line(c, [(54, 157), (99, 149)], 3.2, (98, 58, 35))
+    line(c, [(59, 156), (87, 156)], 1.0, (234, 125, 53))
     wood_board(c,20,75,137,83,(109,70,41))
-    stone_face(c,[(9,159),(145,159),(154,165),(151,170),(4,170),(1,166)],(151,122,94),"fire curb",bevel=2)
+    stone_face(c,[(9,159),(145,159),(154,165),(151,172),(4,172),(1,166)],(151,122,94),"fire curb",bevel=2)
+
+
+def hearth_flue(c, _):
+    rect(c, 0, 0, 46, 98, (78, 65, 54))
+    for j, y in enumerate(range(0, 98, 14)):
+        for i, x in enumerate(range(-10 * (j % 2), 46, 23)):
+            left, right = max(0, x), min(46, x + 22)
+            stone_face(c, [(left, y), (right, y), (right, y + 13), (left, y + 13)],
+                       (113 + i * 7, 91 + i * 5, 72 + i * 4), ("flue", i, j), bevel=1.2)
 
 
 def shop_parts(c, _):
@@ -543,8 +701,25 @@ PIECES = {
     "fantasy_flagstone_ledge": Piece((0, 0, 146, 26), flagstone_ledge, px=2),
     "fantasy_joinery_walk": Piece((0, 0, 192, 18), joinery_walk, px=2),
     "fantasy_interior_bay": Piece((0, 0, 192, 304), interior_bay, px=1.5),
+    "fantasy_interior_bay_sage": Piece(
+        (0, 0, 192, 304),
+        lambda c, k: interior_bay(c, k, plaster=(131, 141, 120), dado=(81, 93, 68)),
+        px=1.5,
+    ),
+    "fantasy_joinery_post": Piece((0, 0, 14, 128), joinery_post, px=2),
+    "fantasy_joinery_knee": Piece((0, 0, 28, 32), joinery_knee, px=2),
+    "fantasy_trestle": Piece((0, 0, 144, 58), trestle, px=2),
+    "fantasy_service_counter": Piece((0, 0, 192, 63), service_counter, px=2),
+    "fantasy_wall_chart": Piece((0, 0, 154, 95), wall_chart, px=2),
+    "fantasy_wall_textile": Piece((0, 0, 96, 112), wall_textile, px=2),
+    "fantasy_weather_dial": Piece((0, 0, 88, 73), weather_dial, px=2),
+    "fantasy_trade_tool_rack": Piece((0, 0, 144, 68), tool_rack, px=2),
+    "fantasy_cooper_tool_rack": Piece((0, 0, 144, 68), lambda c, k: tool_rack(c, k, cooperage=True), px=2),
+    "fantasy_cooper_hoops": Piece((0, 0, 53, 40), cooper_hoops, px=2),
+    "fantasy_textile_rack": Piece((0, 0, 192, 126), textile_rack, px=2),
     "fantasy_interior_window": Piece((0, 0, 92, 116), interior_window, px=2),
     "fantasy_cottage_hearth": Piece((0, 0, 156, 172), cottage_hearth, px=1.5),
+    "fantasy_hearth_flue": Piece((0, 0, 46, 98), hearth_flue, px=2),
     "fantasy_shop_parts": Piece((0, 0, 328, 174), shop_parts, px=1.5),
     "fantasy_millstones": Piece((0, 0, 360, 246), millstones, px=1.5),
     "fantasy_cooper_facade": Piece((0, 0, 316, 204), cooper_facade, px=1.5),
