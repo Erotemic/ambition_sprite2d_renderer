@@ -20,6 +20,7 @@ from typing import Dict
 
 import numpy as np
 
+from ._botanical_art import fern_geometry, paint_fern
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 
@@ -74,40 +75,11 @@ def vine(c, x, top, length, tag, sway=6.0):
 
 
 def fern(c, x, ground, size, tag, frond=None):
-    """Pinnate fronds: curved rachises, tapered leaflets and attached tips."""
-    rng = c.rand("fern", tag)
-    stems, dark, light, veins = [], [], [], []
-    for i in range(7):
-        a = math.radians(-157 + i * 22 + rng.uniform(-4, 4))
-        length = size * rng.uniform(.76, .98)
-        if frond is not None and i != frond:
-            continue
-        dx, dy = length * math.cos(a), length * math.sin(a) * .78
-        pts = [(x + dx * t**1.16, ground + dy * t - size * .19 * math.sin(math.pi * t))
-               for t in np.linspace(0, 1, 25)]
-        stems.append(pts)
-        for j in range(4, 24, 2):
-            t = j / 24
-            px, py = pts[j]
-            vx, vy = pts[j + 1][0] - pts[j - 1][0], pts[j + 1][1] - pts[j - 1][1]
-            norm = math.hypot(vx, vy) or 1
-            tx, ty = vx / norm, vy / norm
-            nx, ny = -ty, tx
-            reach = size * .115 * math.sin(math.pi * t)**.65 + size * .012
-            for side in (-1, 1):
-                tip = (px + nx * side * reach + tx * reach * .5, py + ny * side * reach + ty * reach * .5)
-                leaf = [(px - tx * reach * .12, py - ty * reach * .12),
-                        (px + nx * side * reach * .6 - tx * reach * .2, py + ny * side * reach * .6 - ty * reach * .2),
-                        tip,
-                        (px + nx * side * reach * .5 + tx * reach * .5, py + ny * side * reach * .5 + ty * reach * .5),
-                        (px + tx * reach * .35, py + ty * reach * .35)]
-                (light if (side < 0) == (i % 2 == 0) else dark).append(leaf)
-                veins.append([(px, py), tip])
-    c.put(c.mask(lambda p: [p.line(st, max(.9, size * .022)) for st in stems]), (54, 79, 37))
-    c.put(c.mask(lambda p: [p.poly(leaf) for leaf in dark]), (53, 112, 52))
-    c.put(c.mask(lambda p: [p.poly(leaf) for leaf in light]), (100, 153, 62))
-    c.put(c.mask(lambda p: [p.line(st, max(.5, size * .010)) for st in stems]), (147, 177, 85))
-    c.put(c.mask(lambda p: [p.line(v, max(.32, size * .005)) for v in veins]), (164, 185, 96), .32)
+    """Retain the batched room painter and the optional single-frond API."""
+    fronds = tuple(fern_geometry(c, x, ground, size, tag))
+    if frond is not None:
+        fronds = tuple(f for i, f in enumerate(fronds) if i == frond)
+    paint_fern(c, fronds, size)
 
 
 def tyrant_head(c, cx, cy, s, facing, tag):

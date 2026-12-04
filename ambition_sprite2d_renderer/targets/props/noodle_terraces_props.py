@@ -1,6 +1,8 @@
 """Draw the broth paddies, the wheat and the grain lift of the Durum Terraces:
 the upper fields' ledges are the room's walks, with Structure posts."""
 
+from ._botanical_art import wheat_parts
+from ._severable_art import draw_layers, layer_anchors
 from ._district_props import Piece, targets
 from ._town_kit import box
 
@@ -14,15 +16,8 @@ STEM = (128, 108, 56)
 
 
 def wheat(c, _, part=None):
-    """Draw one patch of standing durum wheat."""
-    for i, x in enumerate((5, 17, 29, 41)):
-        if part is not None and i != part:
-            continue
-        tip = 11 + (i * 2 % 3) * 5
-        c.put(c.mask(lambda p: p.line([(x, 46), (x + 2, tip)], 1.6)), STEM)
-        c.put(c.mask(lambda p: (p.ellipse(x, tip + 8, 2.3, 5),
-                                p.ellipse(x + 4, tip + 6, 2.3, 5),
-                                p.ellipse(x + 2, tip + 1, 2.3, 4))), GOLD)
+    """Paint the shared botanical components or one complete component."""
+    draw_layers(c, wheat_parts, part)
 
 
 def paddy_banks(c):
@@ -79,7 +74,7 @@ def grain_car(c, kit):
 
 PIECES = {
     "noodle_terraces_fixtures": Piece((16, 132, 1904, 1220), terraces, px=1.0),
-    "noodle_durum_wheat_patch": Piece((0, 0, 48, 46), wheat, px=2.0, sever_parts=4),
+    "noodle_durum_wheat_patch": Piece((0, 0, 48, 46), wheat, px=2.0, sever_parts=4, sever_anchors=layer_anchors(wheat_parts)),
     "noodle_terraces_grain_car": Piece((0, 0, 112, 44), grain_car, px=2.0),
 }
 TARGETS = targets(PIECES, {"accent": GOLD})

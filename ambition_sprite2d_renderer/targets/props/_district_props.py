@@ -34,6 +34,8 @@ class Piece:
     px: float = 2.0
     traits: Tuple[str, ...] = ("scenery",)
     sever_parts: int = 0
+    # Optional per-part anchors in the original authoring coordinates.
+    sever_anchors: Callable[[Canvas], tuple[dict[str, tuple[float, float]], ...]] | None = None
 
 
 def draw(name: str, piece: Piece, pal: dict, sun: float = -1.0) -> Image.Image:
@@ -65,30 +67,60 @@ def targets(pieces: Dict[str, Piece], pal: dict, sun: float = -1.0) -> Dict[str,
     """The registry entries of `pieces`."""
 
     def renderer(name: str, piece: Piece):
-        def render_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
-            del nframes
-            if anim == "idle":
-                return draw(name, piece, pal, sun)
-            x0, y0, x1, y1 = piece.frame
-            canvas = Canvas(name, x1 - x0, y1 - y0, origin=(x0, y0), ppu=piece.px)
-            piece.draw(canvas, Kit(canvas, pal, sun=sun), frame_idx)
-            return canvas.image()
-
-        def frame_meta(anim: str, frame_idx: int, nframes: int) -> dict:
-            del anim, frame_idx, nframes
-            fw, fh = frame_size(piece)
-            return {"anchors": {"foot": {"x": fw / 2, "y": float(fh)}}, "forward": {"x": 0.0, "y": -1.0}, "angle_deg": 0.0}
-
         def render(out_dir: str | Path, **opts) -> List[Path]:
             del opts
             out_dir = Path(out_dir)
             out_dir.mkdir(parents=True, exist_ok=True)
+            size = frame_size(piece)
+            x0, y0, x1, y1 = piece.frame
+            parts = []
+            anchors = ()
+            if piece.sever_parts:
+                def new_canvas():
+                    return Canvas(name, x1 - x0, y1 - y0, origin=(x0, y0), ppu=piece.px)
+
+                if piece.sever_anchors is not None:
+                    anchors = piece.sever_anchors(new_canvas())
+                    if len(anchors) != piece.sever_parts:
+                        raise ValueError(f"{name}: sever_anchors count differs from sever_parts")
+                for index in range(piece.sever_parts):
+                    canvas = new_canvas()
+                    piece.draw(canvas, Kit(canvas, pal, sun=sun), index)
+                    parts.append(canvas.image())
+                # Reconstruct the exact published intact image from the same
+                # downsampled component rasters. This avoids changing alpha
+                # coverage at overlapping antialiased edges on a cut.
+                idle = Image.new("RGBA", size)
+                for part in parts:
+                    idle.alpha_composite(part)
+            else:
+                idle = draw(name, piece, pal, sun)
+
+            def render_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
+                del nframes
+                return idle if anim == "idle" else parts[frame_idx]
+
+            def frame_meta(anim: str, frame_idx: int, nframes: int) -> dict:
+                del nframes
+                fw, fh = size
+                points = {"foot": {"x": fw / 2, "y": float(fh)}}
+                def point(p):
+                    return {"x": float((p[0] - x0) * piece.px), "y": float((p[1] - y0) * piece.px)}
+                if anchors:
+                    if anim == "idle":
+                        for index, layer in enumerate(anchors):
+                            if "root" in layer:
+                                points[f"root:{index}"] = point(layer["root"])
+                    else:
+                        points.update({key: point(p) for key, p in anchors[frame_idx].items()})
+                return {"anchors": points, "forward": {"x": 0.0, "y": -1.0}, "angle_deg": 0.0}
+
             outputs = build_sheet(
                 target=name,
                 rows=[("idle", 1, 400)] + ([("sever_parts", piece.sever_parts, 100)] if piece.sever_parts else []),
                 render_fn=render_frame,
                 out_dir=out_dir,
-                frame_size=frame_size(piece),
+                frame_size=size,
                 frame_meta_fn=frame_meta,
                 auto_crop=False,
                 trim=True if piece.sever_parts else None,
