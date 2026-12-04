@@ -10,29 +10,17 @@ script). This script makes the skeleton, binds each part to its bone, and
 authors the rows. A channel is the turn of a bone in degrees (positive
 clockwise on the screen), or a move of the root in frame pixels.
 
-The guitar's edge and the top of the amp head are ground in the game (the
-catalog row ``npc_full_stack`` states them as still lines), so no row moves
-the cabinet or the guitar more than a pixel or two: the arms and the amp
-head play, the body keeps the beat.
-
-- ``idle``: it plays: a steady strum, the head nods on the beat (the robot's
-  head more than the amp under it). A mount with
-  no conductor draws this row the whole fight.
-- ``strum``: the power chord: the arm high, then down across the strings.
-- ``riff``: the fretting hand runs up and down the neck.
-- ``feedback``: the meters pin in the red and the cones glow.
-- ``solo``: between the Boss's phases, while he holds his beat: the arm
-  windmills over the strings, both heads bang, the cones flash.
-- ``hurt``: struck: both heads snap back and the cones flash; the cabinet
-  and the guitar keep still, as on every row.
-- ``outro``: he has gone down; it plays him off: a slow strum, the robot's
-  head bowed (the amp head, where he stands, barely moves).
+The shoulder deck is fixed ground; the guitar has a legacy climbing
+polyline in the game catalog. Keep the cabinet, feet, and instrument fixed
+in every clip. The head can nod; the hands move with two-bone IK. The
+fretting hand follows the neck, and the picking hand moves across the strings.
 """
 
 from __future__ import annotations
 
 import importlib.util
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -51,7 +39,9 @@ OUT = PKG / "targets" / "characters" / "rigged" / "full_stack" / "full_stack.rig
 
 #: Frame pixels for each SVG unit: the drawing is in frame pixels.
 SCALE = 1.0
-FRAME = {"width": art.SIZE[0], "height": art.SIZE[1], "center_x": art.CENTER_X, "ground_y": art.GROUND_Y, "ankle_h": 0,
+PAD_X, PAD_TOP, PAD_BOTTOM = 140, 100, 20
+FRAME = {"width": art.SIZE[0] + 2*PAD_X, "height": art.SIZE[1] + PAD_TOP + PAD_BOTTOM,
+         "center_x": art.CENTER_X + PAD_X, "ground_y": art.GROUND_Y + PAD_TOP, "ankle_h": 0,
          "supersample": 2, "render_scale": 1, "trim": False}
 
 
@@ -64,95 +54,90 @@ def ramp(a: float, b: float) -> str:
     return f"(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-{a})/{b - a})))"
 
 
-#: Two beats a loop.
-BEAT = "abs(sin(2*pi*t))"
+def playing(fret: str, pick: str, nod: str, glow: str = "0") -> dict:
+    """Hand motion in pixels along the neck and across the strings."""
+    dx, dy = art.BASS_NECK_DIRECTION
+    length = math.hypot(dx, dy)
+    ux, uy = -dx / length, -dy / length
+    fx, fy = art.JOINTS["far_wrist"]
+    px, py = art.JOINTS["near_wrist"]
+    return {
+        "far_hand_x": expr(f"{fx-art.CENTER_X} + {ux}*({fret})"),
+        "far_hand_y": expr(f"{fy-art.GROUND_Y} + {uy}*({fret})"),
+        "near_hand_x": expr(f"{px-art.CENTER_X} + {uy}*({pick})"),
+        "near_hand_y": expr(f"{py-art.GROUND_Y} - {ux}*({pick})"),
+        # The restored ear aerials need clearance from the Director.
+        "robot_head": expr(f"(8/14)*({nod})"),
+        "glow": expr(glow),
+    }
 
+
+def clip(loop, frames, duration_ms, fret, pick, nod, glow="0"):
+    return dict(loop=loop, frames=frames, duration_ms=duration_ms,
+                channels=playing(fret, pick, nod, glow))
+
+
+def windmill(loop: bool, frames: int, duration_ms: int, start: float, stop: float) -> dict:
+    """A complete windmill, with the wrist returning to the string contact.
+    The arm is swept in front of the cabinet rather than through its grille.
+    The fretting hand stays on the instrument throughout."""
+    sx, sy = art.JOINTS["near_shoulder"]
+    wx, wy = art.JOINTS["near_wrist"]
+    radius = math.hypot(wx-sx, wy-sy)
+    start_angle = math.atan2(wy-sy, wx-sx)
+    phase = ramp(start, stop)
+    angle = f"({start_angle} - tau*({phase}))"
+    # Lengthen a little on the outward sweep, then fold the arm on return.
+    reach = f"({radius} + 15*sin(pi*({phase}))**2)"
+    tracks = playing("25*sin(tau*t)", "0", "9*sin(2*tau*t)",
+                     f"1 if {stop-.06} <= t <= {stop+.07} else 0")
+    tracks.update({
+        "near_hand_x": expr(f"{sx-art.CENTER_X} + {reach}*cos({angle})"),
+        "near_hand_y": expr(f"{sy-art.GROUND_Y} + {reach}*sin({angle})"),
+        "near_hand_pitch": expr(f"-360*({phase})"),
+        # Upper arm normally sits behind the cabinet; bring it over the
+        # grille (but behind the bass) for the entire flourish.
+        "bone.near_arm_u.z": expr(f"23 if {start} < t < {stop} else 0"),
+    })
+    return dict(loop=loop, frames=frames, duration_ms=duration_ms, channels=tracks)
+
+
+def rock_salute() -> dict:
+    """Raise the picking hand into a held rock-horns pose, then resume playing."""
+    sx, sy = art.JOINTS["near_shoulder"]
+    wx, wy = art.JOINTS["near_wrist"]
+    a = math.atan2(wy-sy, wx-sx)
+    # Arc out to the side and up, rather than crossing the shoulder deck.
+    lift = f"({ramp(.06,.35)} - {ramp(.72,.96)})"
+    angle = f"({a} + ({math.radians(-63)-a})*({lift}))"
+    radius = math.hypot(wx-sx, wy-sy)
+    tracks = playing("0", "0", f"8*({lift})", "0")
+    tracks.update({
+        "near_hand_x": expr(f"{sx-art.CENTER_X} + {radius}*cos({angle})"),
+        "near_hand_y": expr(f"{sy-art.GROUND_Y} + {radius}*sin({angle})"),
+        "near_hand_pitch": expr(f"-65*({lift}) if t < .30 or t > .77 else 0"),
+        "pick_grip_vis": expr("0 if .30 <= t <= .77 else 1"),
+        "rock_horns_vis": expr("1 if .30 <= t <= .77 else 0"),
+        "bone.near_arm_u.z": expr("23 if .06 < t < .96 else 0"),
+    })
+    return dict(loop=False, frames=24, duration_ms=65, channels=tracks)
+
+
+# Keep the existing rows and loop semantics. The phase-transition solo
+# now includes a windmill; standalone flourishes are available by name.
 CLIPS = {
-    "idle": {
-        "loop": True, "frames": 8, "duration_ms": 110,
-        "channels": {
-            "root_y": expr(f"1.5*{BEAT}"),
-            "head": expr(f"3*{BEAT} - 1.5"),
-            "robot_head": expr(f"5*{BEAT} - 2.5"),
-            "near_arm_u": expr("-4*sin(2*tau*t)"),
-            "near_arm_l": expr("14*sin(2*tau*t)"),
-            "far_arm_u": expr("2*sin(tau*t)"),
-            "far_arm_l": expr("-3*sin(tau*t)"),
-            "glow": expr("0"),
-        },
-    },
-    "strum": {
-        "loop": False, "frames": 8, "duration_ms": 80,
-        "channels": {
-            "root_y": expr(f"-2*{ramp(0.0, 0.4)} + 4*{ramp(0.4, 0.55)} - 2*{ramp(0.7, 1.0)}"),
-            "head": expr(f"-8*{ramp(0.0, 0.4)} + 14*{ramp(0.4, 0.55)} - 6*{ramp(0.7, 1.0)}"),
-            "robot_head": expr(f"-14*{ramp(0.0, 0.4)} + 26*{ramp(0.4, 0.55)} - 12*{ramp(0.7, 1.0)}"),
-            "near_arm_u": expr(f"-40*{ramp(0.0, 0.4)} + 40*{ramp(0.4, 0.55)}"),
-            "near_arm_l": expr(f"-40*{ramp(0.0, 0.4)} + 60*{ramp(0.4, 0.55)} - 20*{ramp(0.7, 1.0)}"),
-            "far_arm_l": expr(f"-6*{ramp(0.0, 0.4)} + 6*{ramp(0.7, 1.0)}"),
-            "glow": expr(f"1 if 0.45 < t < 0.8 else 0"),
-        },
-    },
-    "riff": {
-        "loop": True, "frames": 8, "duration_ms": 70,
-        "channels": {
-            "root_y": expr(f"1*{BEAT}"),
-            "head": expr("4*sin(2*tau*t)"),
-            "robot_head": expr("8*sin(2*tau*t)"),
-            "near_arm_l": expr("10*sin(4*tau*t)"),
-            "far_arm_u": expr("-10*sin(tau*t)"),
-            "far_arm_l": expr("12*sin(tau*t)"),
-            "glow": expr("0"),
-        },
-    },
-    "solo": {
-        "loop": True, "frames": 8, "duration_ms": 70,
-        "channels": {
-            "root_y": expr(f"2*{BEAT}"),
-            "head": expr("3*sin(2*tau*t)"),
-            "robot_head": expr("16*sin(2*tau*t)"),
-            "near_arm_u": expr("-34 + 30*sin(tau*t)"),
-            "near_arm_l": expr("-20 + 40*sin(tau*t)"),
-            "far_arm_u": expr("-6*sin(2*tau*t)"),
-            "far_arm_l": expr("10*sin(2*tau*t)"),
-            "glow": expr("1 if sin(2*tau*t) > 0 else 0"),
-        },
-    },
-    "outro": {
-        "loop": True, "frames": 8, "duration_ms": 160,
-        "channels": {
-            "root_y": expr("0.6*sin(tau*t)"),
-            "head": expr("1.5 + 0.8*sin(tau*t)"),
-            "robot_head": expr("9 + 2*sin(tau*t)"),
-            "near_arm_u": expr("-3*sin(tau*t)"),
-            "near_arm_l": expr("9*sin(tau*t)"),
-            "far_arm_l": expr("-2*sin(tau*t)"),
-            "glow": expr("0"),
-        },
-    },
-    "hurt": {
-        "loop": False, "frames": 4, "duration_ms": 80,
-        "channels": {
-            "root_y": expr("1*sin(pi*t)"),
-            "head": expr("-8*sin(pi*t)"),
-            "robot_head": expr("-22*sin(pi*t)"),
-            "near_arm_u": expr("12*sin(pi*t)"),
-            "near_arm_l": expr("-18*sin(pi*t)"),
-            "far_arm_l": expr("6*sin(pi*t)"),
-            "glow": expr("1 if 0.2 < t < 0.8 else 0"),
-        },
-    },
-    "feedback": {
-        "loop": True, "frames": 6, "duration_ms": 90,
-        "channels": {
-            "root_y": expr("0.8*sin(3*tau*t)"),
-            "head": expr("-6 + 1.5*sin(3*tau*t)"),
-            "robot_head": expr("-10 + 3*sin(6*tau*t)"),
-            "near_arm_u": expr("-20"),
-            "near_arm_l": expr("-30 + 4*sin(3*tau*t)"),
-            "glow": expr("1"),
-        },
-    },
+    "idle": clip(True, 8, 110, "3*sin(tau*t)", "7*sin(2*tau*t)", "4*sin(2*tau*t)"),
+    "strum": clip(False, 8, 80, "0",
+                  f"18*{ramp(0.0,0.4)} - 29*{ramp(0.4,0.55)} + 11*{ramp(0.7,1.0)}",
+                  f"-12*{ramp(0.0,0.4)} + 24*{ramp(0.4,0.55)} - 12*{ramp(0.7,1.0)}",
+                  "1 if 0.45 < t < 0.8 else 0"),
+    "riff": clip(True, 8, 70, "34*sin(tau*t)", "9*sin(3*tau*t)", "8*sin(2*tau*t)"),
+    "solo": windmill(True, 40, 50, .08, .70),
+    "outro": clip(True, 8, 160, "8*sin(tau*t)", "6*sin(tau*t)", "8+2*sin(tau*t)"),
+    "hurt": clip(False, 4, 80, "0", "16*sin(pi*t)", "-14*sin(pi*t)", "1 if 0.2 < t < 0.8 else 0"),
+    "feedback": clip(True, 6, 90, "0", "2*sin(3*tau*t)", "-9+3*sin(3*tau*t)", "1"),
+    "windmill": windmill(False, 28, 45, .05, .90),
+    "rock_salute": rock_salute(),
 }
 
 
@@ -160,22 +145,45 @@ def build() -> dict:
     joints = art.JOINTS
     cx = joints["pelvis"][0]
     bones = []
+    # The arm axes point from one joint to the next. Convert the child
+    # offsets to each parent's local frame for the shared IK solver.
+    world_angles = {}
+    lengths = {}
+    for side in ("far", "near"):
+        sh, el, wr = (joints[f"{side}_{name}"] for name in ("shoulder", "elbow", "wrist"))
+        for bone, start, end in ((f"{side}_arm_u", sh, el), (f"{side}_arm_l", el, wr)):
+            dx, dy = end[0]-start[0], end[1]-start[1]
+            world_angles[bone] = math.degrees(math.atan2(dy, dx))
+            lengths[bone] = math.hypot(dx, dy)
     for name, (parent, at) in art.BONES.items():
         x, y = joints[at]
+        parent_angle = world_angles.get(parent, 0.0)
+        angle = world_angles.get(name, 0.0)
         if parent:
             px, py = joints[art.BONES[parent][1]]
-            offset = [round((x - px) * SCALE, 4), round((y - py) * SCALE, 4)]
+            dx, dy = x-px, y-py
+            rad = math.radians(parent_angle)
+            offset = [dx*math.cos(rad)+dy*math.sin(rad), -dx*math.sin(rad)+dy*math.cos(rad)]
         else:
-            offset = [round((x - cx) * SCALE, 4), round((y - art.GROUND_Y) * SCALE, 4)]
-        bones.append({"name": name, "parent": parent or None, "offset": offset, "length": 0, "rest_angle": 0})
+            offset = [x-cx, y-art.GROUND_Y]
+        bones.append({"name": name, "parent": parent or None, "offset": [round(v*SCALE,6) for v in offset],
+                      "length": round(lengths.get(name,0)*SCALE,6), "rest_angle": round(angle-parent_angle,6)})
     parts = []
     for group, _label, part, bone, z, channel in art.LAYERS:
         x, y = joints[art.BONES[bone][1]]
-        entry = {"name": part, "bone": bone, "z": z, "kind": "sprite", "include": [group], "pivot": [x, y], "rest_angle": 0}
+        entry = {"name": part, "bone": bone, "z": z, "kind": "sprite", "include": [group],
+                 "pivot": [x,y], "rest_angle": round(world_angles.get(bone,0.0),6)}
         if channel:
             entry["opacity_channel"] = channel
-            entry["opacity_default"] = 0
+            entry["opacity_default"] = int(channel == "pick_grip_vis")
         parts.append(entry)
+    chains = []
+    for side in ("far", "near"):
+        sh, el, wr = (joints[f"{side}_{name}"] for name in ("shoulder", "elbow", "wrist"))
+        cross = (wr[0]-sh[0])*(el[1]-sh[1]) - (wr[1]-sh[1])*(el[0]-sh[0])
+        chains.append(dict(upper=f"{side}_arm_u", lower=f"{side}_arm_l", end=f"{side}_hand",
+                           channel_prefix=f"{side}_hand", rest_x=wr[0]-art.CENTER_X,
+                           rest_y=wr[1]-art.GROUND_Y, rest_pitch=0.0, bend=1 if cross < 0 else -1))
     return {
         "name": "full_stack",
         "frame": FRAME,
@@ -186,7 +194,7 @@ def build() -> dict:
         "bones": bones,
         "parts": parts,
         "ik_legs": [],
-        "ik_chains": [],
+        "ik_chains": chains,
         "clips": CLIPS,
     }
 

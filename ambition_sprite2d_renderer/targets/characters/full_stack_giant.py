@@ -8,8 +8,11 @@ The game's design: ``docs/planning/game/final-boss.md``. It is the
 bossofthegame's agent and the giant whose shoulders he stands on: a mount of
 the class ``giant`` (``npc_full_stack``). THE ART IS THE BODY: the body box
 is the amp head, the cabinet and the legs (``BODY_BOX`` of the art script),
-at 1.25 world units to a pixel, and the top of the head and the guitar's edge
-are the ground the catalog row states.
+at 1.25 world units to a pixel. The catalog specifies a flat amplifier deck
+and a legacy approximate climbing polyline for the bass. The instrument
+silhouette is independent of that polyline; deck and guitar bones stay fixed
+in every clip. Extended arm performance clips use a larger transparent
+frame; the body box, pixel scale, and world anchor do not change.
 """
 
 from __future__ import annotations
@@ -65,7 +68,7 @@ ACTOR_METADATA = {
         "default": {"animation": "idle", "events": []},
     },
     "missing_information": [
-        "Its mount surfaces (the top, the guitar's edge) are stated by the game's catalog row, not published per frame."
+        "Its fixed mount surfaces (shoulder deck and approximate bass climbing polyline) are in the game catalog, not published per frame."
     ],
 }
 
@@ -89,7 +92,10 @@ def _render_frame(animation: str, frame_idx: int, frame_count: int):
 
 def _body_metrics(fw: int, fh: int) -> dict:
     x0, y0, x1, y1 = _art().BODY_BOX
-    x, y, w, h = int(x0), int(y0), int(x1 - x0), int(y1 - y0)
+    frame = _doc().frame
+    dx = frame["center_x"] - _art().CENTER_X
+    dy = frame["ground_y"] - _art().GROUND_Y
+    x, y, w, h = int(x0 + dx), int(y0 + dy), int(x1 - x0), int(y1 - y0)
     feet = (x + w / 2.0, float(y + h))
     return {
         "body_pixel_bbox": {"x": x, "y": y, "w": w, "h": h},
