@@ -197,20 +197,6 @@
       "rest_angle": 109.798876
     },
     {
-      "name": "near_arm_u",
-      "bone": "near_arm_u",
-      "z": 21,
-      "kind": "sprite",
-      "include": [
-        "near-arm-upper"
-      ],
-      "pivot": [
-        460.0,
-        200.0
-      ],
-      "rest_angle": 67.750976
-    },
-    {
       "name": "side_tubes",
       "bone": "torso",
       "z": 25,
@@ -327,23 +313,9 @@
       "rest_angle": -34.804012
     },
     {
-      "name": "near_arm_l",
-      "bone": "near_arm_l",
-      "z": 61,
-      "kind": "sprite",
-      "include": [
-        "near-arm-lower"
-      ],
-      "pivot": [
-        505.0,
-        310.0
-      ],
-      "rest_angle": 144.462322
-    },
-    {
       "name": "far_hand",
       "bone": "far_hand",
-      "z": 62,
+      "z": 61,
       "kind": "sprite",
       "include": [
         "far-hand"
@@ -355,9 +327,37 @@
       "rest_angle": 0.0
     },
     {
+      "name": "near_arm_u",
+      "bone": "near_arm_u",
+      "z": 62,
+      "kind": "sprite",
+      "include": [
+        "near-arm-upper"
+      ],
+      "pivot": [
+        460.0,
+        200.0
+      ],
+      "rest_angle": 67.750976
+    },
+    {
+      "name": "near_arm_l",
+      "bone": "near_arm_l",
+      "z": 63,
+      "kind": "sprite",
+      "include": [
+        "near-arm-lower"
+      ],
+      "pivot": [
+        505.0,
+        310.0
+      ],
+      "rest_angle": 144.462322
+    },
+    {
       "name": "near_hand",
       "bone": "near_hand",
-      "z": 63,
+      "z": 64,
       "kind": "sprite",
       "include": [
         "near-hand"
@@ -373,7 +373,7 @@
     {
       "name": "near_hand_horns",
       "bone": "near_hand",
-      "z": 64,
+      "z": 65,
       "kind": "sprite",
       "include": [
         "near-hand-horns"
@@ -511,9 +511,6 @@
         },
         "near_hand_pitch": {
           "expr": "-360*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.08)/0.62))))"
-        },
-        "bone.near_arm_u.z": {
-          "expr": "23 if 0.08 < t < 0.7 else 0"
         }
       }
     },
@@ -617,9 +614,6 @@
         },
         "near_hand_pitch": {
           "expr": "-360*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.05)/0.85))))"
-        },
-        "bone.near_arm_u.z": {
-          "expr": "23 if 0.05 < t < 0.9 else 0"
         }
       }
     },
@@ -654,9 +648,6 @@
         },
         "rock_horns_vis": {
           "expr": "1 if .30 <= t <= .77 else 0"
-        },
-        "bone.near_arm_u.z": {
-          "expr": "23 if .06 < t < .96 else 0"
         }
       }
     }

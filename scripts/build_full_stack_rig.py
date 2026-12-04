@@ -14,6 +14,9 @@ The shoulder deck is fixed ground; the guitar has a legacy climbing
 polyline in the game catalog. Keep the cabinet, feet, and instrument fixed
 in every clip. The head can nod; the hands move with two-bone IK. The
 fretting hand follows the neck, and the picking hand moves across the strings.
+The authored depth order is constant across all clips. In particular, the
+picking arm is a foreground assembly, not a rear arm that changes depth
+when a gesture begins.
 """
 
 from __future__ import annotations
@@ -95,9 +98,6 @@ def windmill(loop: bool, frames: int, duration_ms: int, start: float, stop: floa
         "near_hand_x": expr(f"{sx-art.CENTER_X} + {reach}*cos({angle})"),
         "near_hand_y": expr(f"{sy-art.GROUND_Y} + {reach}*sin({angle})"),
         "near_hand_pitch": expr(f"-360*({phase})"),
-        # Upper arm normally sits behind the cabinet; bring it over the
-        # grille (but behind the bass) for the entire flourish.
-        "bone.near_arm_u.z": expr(f"23 if {start} < t < {stop} else 0"),
     })
     return dict(loop=loop, frames=frames, duration_ms=duration_ms, channels=tracks)
 
@@ -118,7 +118,6 @@ def rock_salute() -> dict:
         "near_hand_pitch": expr(f"-65*({lift}) if t < .30 or t > .77 else 0"),
         "pick_grip_vis": expr("0 if .30 <= t <= .77 else 1"),
         "rock_horns_vis": expr("1 if .30 <= t <= .77 else 0"),
-        "bone.near_arm_u.z": expr("23 if .06 < t < .96 else 0"),
     })
     return dict(loop=False, frames=24, duration_ms=65, channels=tracks)
 

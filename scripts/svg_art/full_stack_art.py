@@ -477,11 +477,15 @@ def guitar():
 
 
 #: The parts, in the order they are drawn: (group id, label, part, bone, z, opacity channel).
+# The far upper arm emerges from behind the cabinet. Its lower arm and
+# hand wrap around the bass neck. The picking arm is mounted in front of
+# the cabinet and stays entirely in the foreground, even when it crosses
+# the head, bass or far arm. Never change these depth relationships as a
+# function of pose: rotation in the image plane does not change depth.
 LAYERS = [
     ("far-leg", "Far Leg", "far_leg", "far_leg", 10, ""),
     ("near-leg", "Near Leg", "near_leg", "near_leg", 11, ""),
     ("far-arm-upper", "Far Arm - Upper", "far_arm_u", "far_arm_u", 20, ""),
-    ("near-arm-upper", "Near Arm - Upper", "near_arm_u", "near_arm_u", 21, ""),
     ("side-tubes", "Side Valves", "side_tubes", "torso", 25, ""),
     ("torso", "Cabinet", "torso", "torso", 30, ""),
     ("robot-head", "Robot Head", "robot_head", "robot_head", 35, ""),
@@ -490,10 +494,11 @@ LAYERS = [
     ("glow", "Feedback Glow", "glow", "head", 41, "glow"),
     ("guitar", "Guitar", "guitar", "guitar", 50, ""),
     ("far-arm-lower", "Far Arm - Lower", "far_arm_l", "far_arm_l", 60, ""),
-    ("near-arm-lower", "Near Arm - Lower", "near_arm_l", "near_arm_l", 61, ""),
-    ("far-hand", "Fretting Hand", "far_hand", "far_hand", 62, ""),
-    ("near-hand", "Picking Hand", "near_hand", "near_hand", 63, "pick_grip_vis"),
-    ("near-hand-horns", "Rock Horns", "near_hand_horns", "near_hand", 64, "rock_horns_vis"),
+    ("far-hand", "Fretting Hand", "far_hand", "far_hand", 61, ""),
+    ("near-arm-upper", "Near Arm - Upper", "near_arm_u", "near_arm_u", 62, ""),
+    ("near-arm-lower", "Near Arm - Lower", "near_arm_l", "near_arm_l", 63, ""),
+    ("near-hand", "Picking Hand", "near_hand", "near_hand", 64, "pick_grip_vis"),
+    ("near-hand-horns", "Rock Horns", "near_hand_horns", "near_hand", 65, "rock_horns_vis"),
 ]
 
 
