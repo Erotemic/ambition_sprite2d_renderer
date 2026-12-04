@@ -131,70 +131,6 @@ def room(c, k):
         else:
             c.put(c.mask(lambda p: (p.rect(x - 1, 312, x + 1, 334), p.ellipse(x, 336, 5, 4))), (172, 173, 178))
             c.put(c.mask(lambda p: p.ellipse(x, 336, 3.5, 2.2)), (77, 76, 84))
-    # Shelves of jars, sacks of turnips under them.
-    b = Batch(c)
-    for y in (384, 420):
-        b.add(WOOD, 1.0, box(300, y, 470, y + 4))
-        for j, x in enumerate(range(308, 464, 13)):
-            col = ((150, 70, 60), (90, 120, 70), (200, 170, 90), (110, 90, 130))[(j + y) % 4]
-            b.add(col, 0.9, box(x, y - 14 + (j % 3) * 2, x + 8, y))
-            b.add((200, 196, 186), 1.0, box(x - 0.5, y - 15 + (j % 3) * 2, x + 8.5, y - 13 + (j % 3) * 2))
-    b.draw()
-    for y in (384, 420):
-        c.put(c.mask(box(300, y + 2, 470, y + 5)), WOOD_DARK)
-        c.put(c.mask(lambda p: [p.line([(x - 5, y + 5), (x + 4, y + 17), (x + 4, y + 5)], 2.5) for x in (319, 452)]), IRON)
-        c.put(c.mask(lambda p: [p.rect(x + 1, y - 7, x + 7, y - 3) for x in range(308, 464, 13)]), PAPER, .85)
-    for x in (297, 324):
-        sack = c.mask(lambda p: p.poly([(x - 16, g), (x + 16, g), (x + 14, g - 26), (x + 4, g - 34), (x - 4, g - 34), (x - 14, g - 26)]))
-        c.put(sack, (170, 150, 110))
-        c.tone(sack * np.clip((c.x - x) / 16, -1, 1), -0.2)
-        c.put(sack * c.mask(lambda p: p.line([(x - 5, g - 30), (x - 12, g - 18), (x - 10, g - 6)], 1.2)), (110, 88, 60), .7)
-        c.put(c.mask(box(x - 5, g - 33, x + 5, g - 31)), (107, 73, 44))
-    c.put(c.mask(lambda p: [p.ellipse(x, g - 35, 4) for x in (293, 301, 324)]), (170, 110, 150))
-    c.put(c.mask(lambda p: [p.line([(x, g - 38), (x + 2, g - 45)], 1.4) for x in (293, 301, 324)]), (90, 140, 70))
-    # The night porter's nook: a desk with the visitors' book, a lantern, the key board.
-    d = g - 34
-    c.put(c.mask(lambda p: (p.rect(150, d, 250, d + 5), p.rect(156, d + 5, 162, g), p.rect(238, d + 5, 244, g))), WOOD)
-    c.put(c.mask(box(151, d + 5, 249, d + 13)), WOOD_DARK)
-    c.put(c.mask(box(155, d + 5, 245, d + 7)), WOOD_LIGHT)
-    c.put(c.mask(box(215, d + 13, 241, d + 29)), WOOD_DARK)
-    c.put(c.mask(box(217, d + 15, 239, d + 27)), WOOD)
-    c.put(c.mask(lambda p: p.ring(228, d + 21, 2.6, 1.2)), (192, 148, 75))
-    c.put(c.mask(lambda p: (p.poly([(170, d), (194, d - 1), (194, d - 5), (170, d - 4)]), p.poly([(196, d - 1), (220, d), (220, d - 4), (196, d - 5)]))), PAPER)
-    c.put(c.mask(lambda p: (p.rect(234, d - 14, 242, d), p.rect(236, d - 18, 240, d - 14))), IRON)
-    c.put(c.mask(box(235, d - 12, 241, d - 2)), LAMP)
-    c.light(c.mask(lambda p: p.ellipse(238, d - 7, 34), blur=10), LAMP, 0.4)
-    c.put(c.mask(box(160, 380, 230, 430)), WOOD_DARK)
-    c.put(c.mask(lambda p: [p.ellipse(x, y, 1.6) for x in range(170, 226, 11) for y in (392, 410, 424)]), (200, 196, 186))
-    c.put(c.mask(lambda p: [p.line([(x, y + 1), (x + 1, y + 8)], 1.2) for x in range(170, 226, 22) for y in (392, 410)]), (196, 150, 70))
-    c.put(c.mask(lambda p: [p.ring(x, y + 2, 2.1, .8) for x in range(170, 226, 22) for y in (392, 410)]), (226, 184, 92))
-    c.put(c.mask(lambda p: [p.line([(x + 1, y + 8), (x + 4, y + 8), (x + 4, y + 10)], 1.2) for x in range(170, 226, 22) for y in (392, 410)]), (226, 184, 92))
-    # The long table and its benches; the guild's notice board over it.
-    t0, t1 = TABLE
-    c.put(c.mask(lambda p: (p.rect(t0, g - 32, t1, g - 26), p.rect(t0 + 14, g - 26, t0 + 20, g), p.rect(t1 - 20, g - 26, t1 - 14, g))), WOOD)
-    edge_line(c, t0, t1, g - 32, WOOD_LIGHT, 2)
-    c.put(c.mask(box(t0 + 10, g - 26, t1 - 10, g - 21)), WOOD_DARK)
-    c.put(c.mask(lambda p: [p.line([(x, g - 23), (x + dx, g - 3)], 4) for x, dx in ((t0 + 18, 22), (t1 - 18, -22))]), WOOD_DARK)
-    c.put(c.mask(lambda p: [p.rect(x0, g - 18, x1, g - 14) for x0, x1 in ((t0 - 10, t0 + 120), (t0 + 170, t1 + 10))]), WOOD_DARK)
-    for x0, x1 in ((t0 - 10, t0 + 120), (t0 + 170, t1 + 10)):
-        c.put(c.mask(lambda p: [p.rect(x, g - 14, x + 5, g) for x in (x0 + 7, x1 - 12)]), WOOD_DARK)
-        c.put(c.mask(box(x0 + 6, g - 18, x1 - 6, g - 16)), WOOD_LIGHT)
-    for x in (t0 + 40, t0 + 90, t1 - 60):
-        c.put(c.mask(lambda p: (p.rect(x - 4, g - 42, x + 4, g - 32), p.line([(x + 4, g - 40), (x + 7, g - 37), (x + 4, g - 34)], 1.4))), (200, 196, 186))
-    nb0, nb1 = t0 + 8, t1 - 8
-    c.put(c.mask(box(nb0, 397, nb1, 464)), (132, 98, 67))
-    c.put(c.mask(box(nb0 + 3, 400, nb1 - 3, 461)), (91, 64, 42))
-    rng = c.rand("notices")
-    for x, y in ((nb0 + 8, 432), (nb0 + 24, 437), (nb1 - 26, 401)):
-        c.put(c.mask(box(x, y, x + 16, y + 21)), PAPER)
-        c.put(c.mask(lambda p: [p.rect(x + 2, yy, x + 14 - rng.uniform(0, 6), yy + 0.8) for yy in np.arange(y + 5, y + 19, 4)]), (100, 96, 90))
-        c.put(c.mask(lambda p: p.ellipse(x + 12, y + 1.5, 1.8)), RED)
-    bx, by = nb1 - 16, 444
-    c.put(c.mask(lambda p: p.ellipse(bx, by, 10)), RED)
-    c.put(c.mask(lambda p: (p.rect(bx - 5, by - 6, bx + 3, by + 6), p.ring(bx + 6, by, 3.5, 1.5))), (236, 228, 210))
-    # The original game-supplied notice text keeps its clear central area.
-    c.put(c.mask(lambda p: (p.rect(nb0, 397, nb1, 399), p.rect(nb0, 462, nb1, 464))), WOOD_LIGHT)
-    c.put(c.mask(lambda p: [p.ellipse(x, y, 1.3) for x in (nb0 + 4, nb1 - 4) for y in (402, 459)]), (171, 140, 87))
     # Hams and strings of onions hung from the vault over the table.
     for x, drop in ((900, 300), (1000, 280), (1100, 310)):
         c.put(c.mask(box(x - 0.8, CEILING, x + 0.8, drop - 30)), (180, 160, 120))
@@ -238,6 +174,100 @@ def room(c, k):
     c.put(c.mask(lambda p: p.ellipse(1100, g, 10, 12)) * (c.y < g), (14, 10, 12))
     c.put(c.mask(lambda p: (p.rect(1060, g - 4, 1084, g), p.line([(1062, g - 4), (1078, g - 10)], 1.4))), WOOD_LIGHT)
     pantry_walk(c)
+
+
+
+def pantry_shelves(c, _k):
+    b = Batch(c)
+    for y in (384, 420):
+        b.add(WOOD, 1.0, box(300, y, 470, y + 4))
+        for j, x in enumerate(range(308, 464, 13)):
+            col = ((150, 70, 60), (90, 120, 70), (200, 170, 90), (110, 90, 130))[(j + y) % 4]
+            b.add(col, 0.9, box(x, y - 14 + (j % 3) * 2, x + 8, y))
+            b.add((200, 196, 186), 1.0, box(x - 0.5, y - 15 + (j % 3) * 2, x + 8.5, y - 13 + (j % 3) * 2))
+    b.draw()
+    for y in (384, 420):
+        c.put(c.mask(box(300, y + 2, 470, y + 5)), WOOD_DARK)
+        c.put(c.mask(lambda p: [p.line([(x - 5, y + 5), (x + 4, y + 17), (x + 4, y + 5)], 2.5) for x in (319, 452)]), IRON)
+        c.put(c.mask(lambda p: [p.rect(x + 1, y - 7, x + 7, y - 3) for x in range(308, 464, 13)]), PAPER, .85)
+
+
+def pantry_sacks(c, _k):
+    g = FLOOR
+    for x in (297, 324):
+        sack = c.mask(lambda p: p.poly([(x - 16, g), (x + 16, g), (x + 14, g - 26), (x + 4, g - 34), (x - 4, g - 34), (x - 14, g - 26)]))
+        c.put(sack, (170, 150, 110))
+        c.tone(sack * np.clip((c.x - x) / 16, -1, 1), -0.2)
+        c.put(sack * c.mask(lambda p: p.line([(x - 5, g - 30), (x - 12, g - 18), (x - 10, g - 6)], 1.2)), (110, 88, 60), .7)
+        c.put(c.mask(box(x - 5, g - 33, x + 5, g - 31)), (107, 73, 44))
+    c.put(c.mask(lambda p: [p.ellipse(x, g - 35, 4) for x in (293, 301, 324)]), (170, 110, 150))
+    c.put(c.mask(lambda p: [p.line([(x, g - 38), (x + 2, g - 45)], 1.4) for x in (293, 301, 324)]), (90, 140, 70))
+
+
+def porter_desk(c, _k):
+    g = FLOOR
+    d = g - 34
+    c.put(c.mask(lambda p: (p.rect(150, d, 250, d + 5), p.rect(156, d + 5, 162, g), p.rect(238, d + 5, 244, g))), WOOD)
+    c.put(c.mask(box(151, d + 5, 249, d + 13)), WOOD_DARK)
+    c.put(c.mask(box(155, d + 5, 245, d + 7)), WOOD_LIGHT)
+    c.put(c.mask(box(215, d + 13, 241, d + 29)), WOOD_DARK)
+    c.put(c.mask(box(217, d + 15, 239, d + 27)), WOOD)
+    c.put(c.mask(lambda p: p.ring(228, d + 21, 2.6, 1.2)), (192, 148, 75))
+    c.put(c.mask(lambda p: (p.poly([(170, d), (194, d - 1), (194, d - 5), (170, d - 4)]), p.poly([(196, d - 1), (220, d), (220, d - 4), (196, d - 5)]))), PAPER)
+    c.put(c.mask(lambda p: (p.rect(234, d - 14, 242, d), p.rect(236, d - 18, 240, d - 14))), IRON)
+    c.put(c.mask(box(235, d - 12, 241, d - 2)), LAMP)
+    c.light(c.mask(lambda p: p.ellipse(238, d - 7, 34), blur=10), LAMP, 0.4)
+
+
+def porter_keys(c, _k):
+    c.put(c.mask(box(160, 380, 230, 430)), WOOD_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 1.6) for x in range(170, 226, 11) for y in (392, 410, 424)]), (200, 196, 186))
+    c.put(c.mask(lambda p: [p.line([(x, y + 1), (x + 1, y + 8)], 1.2) for x in range(170, 226, 22) for y in (392, 410)]), (196, 150, 70))
+    c.put(c.mask(lambda p: [p.ring(x, y + 2, 2.1, .8) for x in range(170, 226, 22) for y in (392, 410)]), (226, 184, 92))
+    c.put(c.mask(lambda p: [p.line([(x + 1, y + 8), (x + 4, y + 8), (x + 4, y + 10)], 1.2) for x in range(170, 226, 22) for y in (392, 410)]), (226, 184, 92))
+
+
+def kitchen_table(c, _k):
+    g = FLOOR
+    t0, t1 = TABLE
+    c.put(c.mask(lambda p: (p.rect(t0, g - 32, t1, g - 26), p.rect(t0 + 14, g - 26, t0 + 20, g), p.rect(t1 - 20, g - 26, t1 - 14, g))), WOOD)
+    edge_line(c, t0, t1, g - 32, WOOD_LIGHT, 2)
+    c.put(c.mask(box(t0 + 10, g - 26, t1 - 10, g - 21)), WOOD_DARK)
+    c.put(c.mask(lambda p: [p.line([(x, g - 23), (x + dx, g - 3)], 4) for x, dx in ((t0 + 18, 22), (t1 - 18, -22))]), WOOD_DARK)
+
+
+def kitchen_benches(c, _k):
+    g = FLOOR
+    t0, t1 = TABLE
+    c.put(c.mask(lambda p: [p.rect(x0, g - 18, x1, g - 14) for x0, x1 in ((t0 - 10, t0 + 120), (t0 + 170, t1 + 10))]), WOOD_DARK)
+    for x0, x1 in ((t0 - 10, t0 + 120), (t0 + 170, t1 + 10)):
+        c.put(c.mask(lambda p: [p.rect(x, g - 14, x + 5, g) for x in (x0 + 7, x1 - 12)]), WOOD_DARK)
+        c.put(c.mask(box(x0 + 6, g - 18, x1 - 6, g - 16)), WOOD_LIGHT)
+
+
+def kitchen_mugs(c, _k):
+    g = FLOOR
+    t0, t1 = TABLE
+    for x in (t0 + 40, t0 + 90, t1 - 60):
+        c.put(c.mask(lambda p: (p.rect(x - 4, g - 42, x + 4, g - 32), p.line([(x + 4, g - 40), (x + 7, g - 37), (x + 4, g - 34)], 1.4))), (200, 196, 186))
+
+
+def kitchen_notice(c, _k):
+    t0, t1 = TABLE
+    nb0, nb1 = t0 + 8, t1 - 8
+    c.put(c.mask(box(nb0, 397, nb1, 464)), (132, 98, 67))
+    c.put(c.mask(box(nb0 + 3, 400, nb1 - 3, 461)), (91, 64, 42))
+    rng = c.rand("notices")
+    for x, y in ((nb0 + 8, 432), (nb0 + 24, 437), (nb1 - 26, 401)):
+        c.put(c.mask(box(x, y, x + 16, y + 21)), PAPER)
+        c.put(c.mask(lambda p: [p.rect(x + 2, yy, x + 14 - rng.uniform(0, 6), yy + 0.8) for yy in np.arange(y + 5, y + 19, 4)]), (100, 96, 90))
+        c.put(c.mask(lambda p: p.ellipse(x + 12, y + 1.5, 1.8)), RED)
+    bx, by = nb1 - 16, 444
+    c.put(c.mask(lambda p: p.ellipse(bx, by, 10)), RED)
+    c.put(c.mask(lambda p: (p.rect(bx - 5, by - 6, bx + 3, by + 6), p.ring(bx + 6, by, 3.5, 1.5))), (236, 228, 210))
+    # The original game-supplied notice text keeps its clear central area.
+    c.put(c.mask(lambda p: (p.rect(nb0, 397, nb1, 399), p.rect(nb0, 462, nb1, 464))), WOOD_LIGHT)
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 1.3) for x in (nb0 + 4, nb1 - 4) for y in (402, 459)]), (171, 140, 87))
 
 
 def pantry_walk(c):
@@ -357,6 +387,14 @@ def complaints(c, k):
 
 PIECES: Dict[str, Piece] = {
     "complaints_room": Piece((16, CEILING, COMPLAINTS_W - 16, COMPLAINTS_FLOOR), complaints),
+    "castle_kitchen_pantry": Piece((297, 365, 473, 440), pantry_shelves),
+    "castle_kitchen_sacks": Piece((278, FLOOR - 47, 344, FLOOR), pantry_sacks),
+    "castle_kitchen_porter_desk": Piece((146, FLOOR - 54, 254, FLOOR), porter_desk),
+    "castle_kitchen_keys": Piece((158, 378, 232, 432), porter_keys),
+    "castle_kitchen_table": Piece((858, FLOOR - 33, 1162, FLOOR), kitchen_table),
+    "castle_kitchen_benches": Piece((848, FLOOR - 20, 1172, FLOOR), kitchen_benches),
+    "castle_kitchen_mugs": Piece((892, FLOOR - 44, 1110, FLOOR - 31), kitchen_mugs),
+    "castle_kitchen_notice": Piece((866, 395, 1154, 467), kitchen_notice),
     "castle_kitchens_room": Piece((16, CEILING, W - 16, FLOOR), room),
 }
 

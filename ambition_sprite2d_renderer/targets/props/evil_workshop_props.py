@@ -68,13 +68,34 @@ def room(c, k):
     for x in range(16, W, 400):
         c.put(c.mask(lambda p: p.poly([(x - 14, g), (x - 14, 140), (x, CEILING), (x + 14, 140), (x + 14, g)])), STONE_DARK)
     c.put(c.mask(box(16, g - 22, W - 16, g)), STONE_DARK)
-    # The way west into the lab tower's foot: an open arch, the tower's dark
-    # beyond it, its iron door folded back against the wall.
+    # The arch opens to the foot of the lab tower.
     c.put(c.mask(lambda p: (p.rect(16, g - 118, 104, g), p.ellipse(60, g - 118, 44, 20))), STONE_DARK)
     c.put(c.mask(lambda p: (p.rect(24, g - 110, 96, g), p.ellipse(60, g - 110, 36, 16))), (26, 22, 26))
+    # Bench under the tool board.
+    bench(c, 130, 380, g)
+    # Assembly bench with fittings.
+    bench(c, 940, 1180, g)
+    c.put(c.mask(lambda p: [p.rect(1110 + i * 12, g - 46, 1118 + i * 12, g - 38) for i in range(4)]), (150, 130, 90))
+    c.put(c.mask(box(918, CEILING, 940, 196)), IRON)
+    c.put(c.mask(box(922, CEILING, 929, 196)), DECK)
+    c.put(c.mask(lambda p: (p.ellipse(929, 202, 14), p.line([(929, 214), (929, 276)], 2))), IRON)
+    c.put(c.mask(lambda p: (p.ring(929, 278, 5, 2), p.line([(929, 282), (925, 291), (929, 296), (936, 290)], 3))), DECK_EDGE)
+    service_deck(c, 416, 896, 336, (440, 642, 866))
+    service_deck(c, 976, 1104, 336, (994, 1078))
+    c.put(c.mask(box(998, 330, 1078, 336)), WOOD_DARK)
+    c.put(c.mask(box(998, 330, 1078, 332)), WOOD)
+    service_deck(c, 1056, 1136, 400, (1110,))
+    service_deck(c, 1136, 1200, 464, (1160,))
+
+
+def folded_door(c, _k):
+    g = FLOOR
     door = c.mask(box(100, g - 96, 112, g))
     c.put(door, IRON)
     c.put(door * c.mask(lambda p: [p.rect(100, y, 112, y + 2) for y in (g - 80, g - 48, g - 16)]), scale(IRON, 0.6))
+
+
+def tool_board(c, _k):
     # The tool wall: a board of hooks and outlines, one outline empty.
     c.put(c.mask(box(130, 250, 380, 400)), WOOD_DARK)
     c.put(c.mask(lambda p: [p.ellipse(x, y, 0.9) for x in range(138, 376, 12) for y in range(258, 396, 12)]), (40, 28, 22))
@@ -83,15 +104,25 @@ def room(c, k):
         c.put(c.mask(lambda p: p.line([a, b], w)), STEEL)
     c.put(c.mask(lambda p: (p.ellipse(160, 272, 7), p.rect(196, 268, 206, 276), p.poly([(284, 268), (296, 268), (300, 282), (280, 282)]))), STEEL)
     c.put(c.mask(lambda p: (p.ring(340, 280, 9, 1.4), p.ring(340, 376, 11, 1.4), p.line([(340, 289), (340, 365)], 1.4))), (220, 220, 230), 0.8)
-    # The workbench, a vice, a walking toaster half built.
-    bench(c, 130, 380, g)
+
+
+def vice(c, _k):
+    g = FLOOR
     c.put(c.mask(lambda p: (p.rect(140, g - 52, 170, g - 38), p.rect(150, g - 58, 160, g - 52))), IRON)
+
+
+def toaster(c, _k):
+    g = FLOOR
     tx = 290
     c.put(c.mask(lambda p: (p.rect(tx - 20, g - 70, tx + 20, g - 44), p.ellipse(tx, g - 70, 20, 5))), STEEL)
     c.put(c.mask(lambda p: [p.rect(tx - 12 + i * 14, g - 74, tx - 4 + i * 14, g - 70) for i in range(2)]), (30, 28, 30))
     c.put(c.mask(lambda p: [p.line([(tx + dx, g - 44), (tx + dx * 1.6, g - 38)], 1.6) for dx in (-12, 12)]), STEEL)
     c.put(c.mask(lambda p: p.line([(tx + 20, g - 58), (tx + 30, g - 58)], 2)), IRON)
     c.put(c.mask(lambda p: [p.ellipse(tx + dx, g - 62, 2.4) for dx in (-6, 6)]), (255, 200, 80))
+
+
+def boiler(c, _k):
+    g = FLOOR
     # The boiler: copper, the gauge in the red, pipes up into the vault.
     b0, b1 = 430, 620
     boiler = c.mask(lambda p: (p.rect(b0, g - 150, b1, g - 20), p.ellipse((b0 + b1) / 2, g - 150, (b1 - b0) / 2, 18)))
@@ -110,6 +141,9 @@ def room(c, k):
     c.light(c.mask(lambda p: p.ellipse(b0 + 50, g - 36, 16), blur=6), (255, 140, 60), 0.6)
     for i in range(4):
         c.put(c.mask(lambda p: p.ellipse(b1 - 20 + i * 8, g - 170 - i * 18, 8 + i * 4, 5 + i * 2), blur=4), (230, 230, 236), 0.3)
+
+
+def blueprints(c, _k):
     # The blueprints, one stamped REJECTED.
     for i, x in enumerate((680, 760, 840)):
         c.put(c.mask(box(x, 170, x + 70, 260)), BLUEPRINT)
@@ -122,8 +156,10 @@ def room(c, k):
             pts = lambda p: (p.line([(x + 14, 220), (x + 54, 220)], 1), p.ring(x + 58, 212, 6, 1), [p.line([(x + xx, 220), (x + xx + 3 * ((j % 2) * 2 - 1), 228 + j % 3), (x + xx, 248)], 1) for j, xx in enumerate((18, 26, 44, 52))])
         c.put(c.mask(pts), CHALK)
     c.put(c.mask(lambda p: p.poly([(752, 230), (836, 210), (840, 226), (756, 246)])), RED, 0.85)
-    # The assembly bench: the battle kettle, its spout a cannon.
-    bench(c, 940, 1180, g)
+
+
+def kettle(c, _k):
+    g = FLOOR
     kx = 1040
     kettle = c.mask(lambda p: (p.ellipse(kx, g - 70, 30, 24), p.rect(kx - 30, g - 70, kx + 30, g - 52)))
     c.put(kettle, STEEL)
@@ -131,26 +167,28 @@ def room(c, k):
     c.put(c.mask(lambda p: (p.line([(kx + 26, g - 66), (kx + 52, g - 84)], 7), p.ring(kx, g - 98, 10, 3))), IRON)
     c.put(c.mask(lambda p: [p.line([(kx + dx, g - 52), (kx + dx * 1.3, g - 38)], 3) for dx in (-20, -7, 7, 20)]), IRON)
     c.put(c.mask(lambda p: [p.ellipse(kx + dx, g - 76, 3) for dx in (-9, 9)]), (255, 90, 60))
-    c.put(c.mask(lambda p: [p.rect(1110 + i * 12, g - 46, 1118 + i * 12, g - 38) for i in range(4)]), (150, 130, 90))
+
+
+def control(c, _k):
+    g = FLOOR
     # The red button on its pedestal. Do not.
     px = 1220
     c.put(c.mask(lambda p: (p.rect(px - 8, g - 40, px + 8, g), p.rect(px - 12, g - 44, px + 12, g - 40))), IRON)
     c.put(c.mask(lambda p: p.ellipse(px, g - 46, 7, 4)), RED)
     c.put(c.mask(lambda p: p.poly([(px - 14, g - 44), (px + 14, g - 44), (px + 10, g - 62), (px - 10, g - 62)])), (200, 220, 240), 0.3)
 
-    c.put(c.mask(box(918, CEILING, 940, 196)), IRON)
-    c.put(c.mask(box(922, CEILING, 929, 196)), DECK)
-    c.put(c.mask(lambda p: (p.ellipse(929, 202, 14), p.line([(929, 214), (929, 276)], 2))), IRON)
-    c.put(c.mask(lambda p: (p.ring(929, 278, 5, 2), p.line([(929, 282), (925, 291), (929, 296), (936, 290)], 3))), DECK_EDGE)
-    service_deck(c, 416, 896, 336, (440, 642, 866))
-    service_deck(c, 976, 1104, 336, (994, 1078))
-    c.put(c.mask(box(998, 330, 1078, 336)), WOOD_DARK)
-    c.put(c.mask(box(998, 330, 1078, 332)), WOOD)
-    service_deck(c, 1056, 1136, 400, (1110,))
-    service_deck(c, 1136, 1200, 464, (1160,))
-
 
 PIECES: Dict[str, Piece] = {
+    "castle_workshop_folded_door": Piece((98, 416, 114, 512), folded_door),
+    "castle_workshop_tool_board": Piece((127, 247, 383, 403), tool_board),
+    "castle_workshop_vice": Piece((138, 452, 172, 476), vice),
+    "castle_workshop_toaster": Piece((268, 435, 323, 477), toaster),
+    "castle_workshop_boiler": Piece((425, 32, 633, 512), boiler),
+    "castle_workshop_blueprints": Piece((677, 167, 913, 263), blueprints),
+    "castle_workshop_kettle": Piece((1007, 400, 1098, 477), kettle),
+    "castle_workshop_control": Piece((1204, 449, 1236, 512), control),
+    "castle_workshop_step": Piece((0, 0, 80, 40),
+                                  lambda c, _: service_deck(c, 0, 80, 0, (18, 58))),
     "workshop_room": Piece((16, CEILING, W - 16, FLOOR), room),
 }
 

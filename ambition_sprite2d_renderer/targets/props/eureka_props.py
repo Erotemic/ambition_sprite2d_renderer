@@ -561,9 +561,7 @@ def observatory_brackets(p,left,right,top,depth=9):
             p.disk((a,b),1.5,OBS_BRASS,None)
 
 
-def observatory_exhibits(p):
-    # Preserve the iconic pale blue dot and golden record; improve their
-    # frames/engraving and the adjoining labels, not their subject matter.
+def observatory_record_detail(p):
     gx,gy=1198,590
     p.box((gx,gy),45,45,(100,74,54),OBS_INK,1.6,r=2)
     p.box((gx,gy),40,40,(31,35,47),OBS_BRASS,1.1,r=1)
@@ -580,13 +578,16 @@ def observatory_exhibits(p):
     p.disk((gx-9,gy-19),2.8,OBS_GOLD,OBS_BRASS_D,.5)
     p.line([(gx-14,gy-19),(gx-12,gy-19)],OBS_BRASS_D,.8)
     obs_plate(p,gx,gy-56,'GOLDEN RECORD',88)
-    # Dot photograph stays nearly empty, with faint sunbeam stripes and
-    # the small blue point. Give it an archival frame and exhibit plaque.
+
+
+def observatory_dot_detail(p):
     x,y=1158,420
     p.line([(x-35,y-49),(x+35,y-49),(x+35,y+49),(x-35,y+49),(x-35,y-49)],OBS_BRASS_D,3)
     p.line([(x-34,y+47),(x-34,y-47),(x+34,y-47)],OBS_GOLD,.9)
     obs_plate(p,x,y+59,'PALE BLUE DOT',84)
-    # Planisphere: numbered brass bezel and axis marks, over existing stars.
+
+
+def observatory_planisphere_detail(p):
     x,y=120,620
     obs_ring(p,(x,y),55,2.6,OBS_BRASS_D)
     obs_ring(p,(x,y),53,1.1,OBS_GOLD)
@@ -1037,9 +1038,7 @@ def patent_cabinets(p):
     obs_rect(p,x0+2,g-6,x1-2,g,PO_INK)
 
 
-def patent_clerk_details(p):
-    # Decorate the existing wall clock and chalkboard without obscuring their
-    # relativity diagrams; redraw the frame, clock trim, case and pendulum.
+def patent_clock(p):
     cx,cy=316,118
     p.box((cx,cy+42),14,44,PO_WALNUT,PO_INK,.8,r=2.0)
     p.box((cx,cy+53),10,31,(65,77,71),PO_HONEY,.9,r=1.2)
@@ -1054,11 +1053,15 @@ def patent_clerk_details(p):
     p.line([(cx,cy),(cx+7,cy-4)],PO_INK,1.4)
     p.line([(cx,cy),(cx-2,cy-11)],PO_INK,1)
     p.disk((cx,cy),1.2,PO_BRONZE,None)
+def patent_board_trim(p):
     bx0,by0,bx1,by1=340,210,470,320
     p.line([(bx0-4,by1+5),(bx0-4,by0-4),(bx1+4,by0-4)],PO_HONEY,1.8)
     p.line([(bx1+4,by0-4),(bx1+4,by1+5),(bx0-4,by1+5)],PO_WALNUT,1.8)
     obs_rect(p,bx0-3,by1,bx1+3,by1+4,PO_HONEY,PO_INK,.65)
     p.box((bx0+34,by1-1),7,1.4,(146,111,79),PO_INK,.55,r=.3)
+
+
+def patent_diagram_prints(p):
     # Patent diagram print in the formerly empty west wall, subdued colour.
     for x,y,title in ((83,186,"FIGURE 1"),(83,274,"REVISED")):
         patent_wood_frame(p,x-43,y-32,x+43,y+32,fill=(212,216,189),border=3)
@@ -1116,18 +1119,7 @@ def patent_piece(bounds, painter, *, seed=None):
     return Piece(bounds, draw)
 
 
-def patent_room(c,k):
-    """Clerk's office, filing system and gallery in their original placement."""
-    x0,x1,g=16,1008,PO_FLOOR
-    k.ground=g
-    wall=c.mask(box(x0,PO_CEILING,x1,WAINSCOT)); c.put(wall,SAGE)
-    # A subdued plaster finish instead of repeated conspicuous brown blotches.
-    c.tone(wall*(c.noise('po_in_plaster',10,7,3)-.5),.075)
-    c.tone(wall*np.clip((c.y-PO_CEILING)/(WAINSCOT-PO_CEILING),0,1),-.055)
-    panels(c,x0,WAINSCOT,x1,g,OAK,12,'po_wainscot')
-    # Retain the opening and arched window geometry and the existing chalk
-    # diagrams, but paint their joinery and the rest of the furniture locally.
-    k.window(220,120,64,190,'arch',lit=0.0,frame=PAL['trim'],tag='po_in_window')
+def patent_chalkboard(c, _k):
     bx0,by0,bx1,by1=340,210,470,320
     c.put(c.mask(box(bx0-4,by0-4,bx1+4,by1+6)),OAK)
     board=c.mask(box(bx0,by0,bx1,by1)); c.put(board,BOARD)
@@ -1143,6 +1135,20 @@ def patent_room(c,k):
     for yy in (ly-26,ly+26):
         c.put(c.mask(lambda p:p.ellipse(lx,yy,18,3.6))*(1-c.mask(lambda p:p.ellipse(lx,yy,17.2,2.8))),CHALK,.85)
     c.put(c.mask(lambda p:(p.ring(bx0+30,by1-22,12,.7),p.line([(bx0+30,by1-22),(bx0+30,by1-31)],.7),p.line([(bx0+30,by1-22),(bx0+37,by1-20)],.7),p.line([(bx0+48,by1-22),(bx0+62,by1-22)],.7),p.line([(bx0+58,by1-25),(bx0+62,by1-22),(bx0+58,by1-19)],.7),p.ring(bx0+82,by1-22,14,.7),p.line([(bx0+82,by1-22),(bx0+82,by1-32)],.7))),CHALK,.85)
+    obs_paint(c, (334, 204, 476, 328), patent_board_trim)
+
+
+def patent_room(c,k):
+    """Clerk's office, filing system and gallery in their original placement."""
+    x0,x1,g=16,1008,PO_FLOOR
+    k.ground=g
+    wall=c.mask(box(x0,PO_CEILING,x1,WAINSCOT)); c.put(wall,SAGE)
+    # A subdued plaster finish instead of repeated conspicuous brown blotches.
+    c.tone(wall*(c.noise('po_in_plaster',10,7,3)-.5),.075)
+    c.tone(wall*np.clip((c.y-PO_CEILING)/(WAINSCOT-PO_CEILING),0,1),-.055)
+    panels(c,x0,WAINSCOT,x1,g,OAK,12,'po_wainscot')
+    # The arched window is part of the wall.
+    k.window(220,120,64,190,'arch',lit=0.0,frame=PAL['trim'],tag='po_in_window')
     def furniture(p):
         # Architectural mouldings and individually inset wainscot panels.
         obs_rect(p,x0,PO_CEILING,x1,PO_CEILING+14,PO_WALNUT)
@@ -1168,7 +1174,6 @@ def patent_room(c,k):
         p.line([(186,310),(186,cy)]+[(220+34*math.cos(a),cy+34*math.sin(a)) for a in np.linspace(math.pi,math.tau,35)]+[(254,310)],PO_HONEY,2.2)
         for y in (200,255):p.line([(189,y),(251,y)],(212,213,189),1.2)
         obs_rect(p,182,311,258,315,PO_HONEY,PO_INK,.7)
-        patent_clerk_details(p)
         patent_gallery(p)
     obs_paint(c,(x0,PO_CEILING,x1,g),furniture,preserve_alpha=True)
     # The original pendant locations stay fixed; add warm pools above the desk.
@@ -1187,6 +1192,67 @@ TREADS = tuple((x, OBS_FLOOR - 80 * (i + 1)) for i, x in enumerate((240, 480, 72
 TREAD_W = 160
 VIEWING_STAIR = ((1120, 1264, 640), (1008, 1152, 560), (928, 1072, 480), (848, 992, 400))
 SLIT_X0, SLIT_X1 = 600, 690
+
+
+def observatory_record(c, _k):
+    gx, gy = 1198, 590
+    c.put(c.mask(box(gx - 46, gy - 46, gx + 46, gy + 46)), OAK_DARK)
+    c.put(c.mask(box(gx - 42, gy - 42, gx + 42, gy + 42)), (20, 22, 30))
+    c.put(c.mask(lambda p: p.ellipse(gx, gy, 34)), GOLD)
+    c.put(c.mask(lambda p: [p.ring(gx, gy, r, 0.5) for r in np.arange(12, 34, 2.6)]), scale(GOLD, 0.8), 0.8)
+    c.put(c.mask(lambda p: p.ellipse(gx, gy, 9)), mix(GOLD, (255, 255, 230), 0.4))
+    c.put(c.mask(lambda p: (p.ring(gx, gy, 4.5, 0.6), [p.line([(gx, gy), (gx + 7 * math.cos(a), gy + 7 * math.sin(a))], 0.4) for a in np.linspace(0, math.tau, 8)[:-1]])), scale(GOLD, 0.6))
+    c.put(c.mask(lambda p: p.poly([(gx - 30, gy - 30), (gx - 10, gy - 34), (gx - 34, gy - 10)])), (255, 255, 255), 0.25)
+    obs_paint(c, (1150, 523, 1246, 639), observatory_record_detail)
+
+
+def observatory_dot(c, _k):
+    dx, dy = 1158, 420
+    c.put(c.mask(box(dx - 36, dy - 50, dx + 36, dy + 50)), OAK_DARK)
+    c.put(c.mask(box(dx - 32, dy - 46, dx + 32, dy + 46)), (12, 12, 18))
+    beams = c.mask(lambda p: [p.poly([(dx - 32 + o, dy - 46), (dx - 22 + o, dy - 46), (dx + 10 + o, dy + 46), (dx + o, dy + 46)]) for o in (-8, 12, 30)])
+    c.paint(beams * c.mask(box(dx - 32, dy - 46, dx + 32, dy + 46)), c.ramp([(dy - 46, (230, 170, 120)), (dy + 46, (150, 100, 110))]), 0.3)
+    c.put(c.mask(lambda p: p.ellipse(dx + 4, dy + 6, 1.4)), (150, 200, 255))
+    c.light(c.mask(lambda p: p.ellipse(dx + 4, dy + 6, 4), blur=2), (150, 200, 255), 0.4)
+    obs_paint(c, (1112, 366, 1205, 491), observatory_dot_detail)
+
+
+def observatory_planisphere(c, _k):
+    sx, sy = 120, 620
+    c.put(c.mask(lambda p: p.ellipse(sx, sy, 56)), BRASS)
+    c.put(c.mask(lambda p: p.ellipse(sx, sy, 52)), NAVY)
+    stars(c, sx - 50, sy - 50, sx + 50, sy + 50, 70, "planisphere", clip=c.mask(lambda p: p.ellipse(sx, sy, 50)))
+    for i, (ox, oy) in enumerate(((-30, -26), (6, -34), (-12, 6), (14, 14))):
+        constellation(c, i, sx + ox, sy + oy, 26, 18, GOLD, 0.5, 1.0)
+    c.put(c.mask(lambda p: (p.ring(sx, sy, 40, 0.6), p.line([(sx - 52, sy), (sx + 52, sy)], 0.5))), mix(GOLD, NAVY, 0.4))
+    obs_paint(c, (62, 562, 178, 698), observatory_planisphere_detail)
+
+
+def observatory_bookcase(c, _k):
+    g = OBS_FLOOR
+    bx0, bx1, by0 = 110, 224, 760
+    c.put(c.mask(box(bx0, by0, bx1, g)), OAK_DARK)
+    b = Batch(c)
+    for i, sy_ in enumerate(np.arange(by0 + 44, g - 4, 40)):
+        b.add(scale(OAK_DARK, 0.5), 1.0, box(bx0 + 4, sy_ - 38, bx1 - 4, sy_))
+        b.draw()
+        books(b, c.rand("obs_books", i), bx0 + 6, bx1 - 12, sy_, 24, 36, 5, 10)
+        b.add(OAK, 1.0, box(bx0, sy_, bx1, sy_ + 4))
+    b.draw()
+    def shelf_detail(p):
+        for x in (bx0+2,bx1-2):
+            p.line([(x,by0+3),(x,g-2)],(165,116,78),2.2)
+        obs_rect(p,bx0-3,by0,bx1+3,by0+5,(149,106,70),OBS_INK,.8)
+        for y in range(by0+44,g-4,40):
+            obs_rect(p,bx0,y,bx1,y+4,(121,85,60))
+            p.line([(bx0+1,y+.5),(bx1-1,y+.5)],(181,132,86),.8)
+        obs_rect(p,bx0,g-7,bx1,g,(76,53,42))
+    obs_paint(c,(bx0-5,by0-2,bx1+5,g),shelf_detail)
+
+
+def observatory_floor_orrery(c, _k):
+    g = OBS_FLOOR
+    obs_paint(c, (1038, g - 116, 1202, g), lambda p: observatory_orrery(p, 1120, g - 64, g))
 
 
 def observatory_room(c, k):
@@ -1274,54 +1340,6 @@ def observatory_room(c, k):
         p.disk((SLIT_X1+17,278),6,OBS_BRASS,OBS_INK,1)
         p.disk((SLIT_X1+17,278),2,OBS_INK,None)
     obs_paint(c,(SLIT_X0-18,0,SLIT_X1+36,308),shutter_detail)
-    # Wall pieces: the golden record, the pale blue dot, a star chart, the bookcase.
-    gx, gy = 1198, 590
-    c.put(c.mask(box(gx - 46, gy - 46, gx + 46, gy + 46)), OAK_DARK)
-    c.put(c.mask(box(gx - 42, gy - 42, gx + 42, gy + 42)), (20, 22, 30))
-    c.put(c.mask(lambda p: p.ellipse(gx, gy, 34)), GOLD)
-    c.put(c.mask(lambda p: [p.ring(gx, gy, r, 0.5) for r in np.arange(12, 34, 2.6)]), scale(GOLD, 0.8), 0.8)
-    c.put(c.mask(lambda p: p.ellipse(gx, gy, 9)), mix(GOLD, (255, 255, 230), 0.4))
-    c.put(c.mask(lambda p: (p.ring(gx, gy, 4.5, 0.6), [p.line([(gx, gy), (gx + 7 * math.cos(a), gy + 7 * math.sin(a))], 0.4) for a in np.linspace(0, math.tau, 8)[:-1]])), scale(GOLD, 0.6))
-    c.put(c.mask(lambda p: p.poly([(gx - 30, gy - 30), (gx - 10, gy - 34), (gx - 34, gy - 10)])), (255, 255, 255), 0.25)
-    dx, dy = 1158, 420
-    c.put(c.mask(box(dx - 36, dy - 50, dx + 36, dy + 50)), OAK_DARK)
-    c.put(c.mask(box(dx - 32, dy - 46, dx + 32, dy + 46)), (12, 12, 18))
-    beams = c.mask(lambda p: [p.poly([(dx - 32 + o, dy - 46), (dx - 22 + o, dy - 46), (dx + 10 + o, dy + 46), (dx + o, dy + 46)]) for o in (-8, 12, 30)])
-    c.paint(beams * c.mask(box(dx - 32, dy - 46, dx + 32, dy + 46)), c.ramp([(dy - 46, (230, 170, 120)), (dy + 46, (150, 100, 110))]), 0.3)
-    c.put(c.mask(lambda p: p.ellipse(dx + 4, dy + 6, 1.4)), (150, 200, 255))
-    c.light(c.mask(lambda p: p.ellipse(dx + 4, dy + 6, 4), blur=2), (150, 200, 255), 0.4)
-    # The star chart on the west wall: a round planisphere.
-    sx, sy = 120, 620
-    c.put(c.mask(lambda p: p.ellipse(sx, sy, 56)), BRASS)
-    c.put(c.mask(lambda p: p.ellipse(sx, sy, 52)), NAVY)
-    stars(c, sx - 50, sy - 50, sx + 50, sy + 50, 70, "planisphere", clip=c.mask(lambda p: p.ellipse(sx, sy, 50)))
-    for i, (ox, oy) in enumerate(((-30, -26), (6, -34), (-12, 6), (14, 14))):
-        constellation(c, i, sx + ox, sy + oy, 26, 18, GOLD, 0.5, 1.0)
-    c.put(c.mask(lambda p: (p.ring(sx, sy, 40, 0.6), p.line([(sx - 52, sy), (sx + 52, sy)], 0.5))), mix(GOLD, NAVY, 0.4))
-    # The bookcase by the door.
-    bx0, bx1, by0 = 110, 224, 760
-    c.put(c.mask(box(bx0, by0, bx1, g)), OAK_DARK)
-    b = Batch(c)
-    for i, sy_ in enumerate(np.arange(by0 + 44, g - 4, 40)):
-        b.add(scale(OAK_DARK, 0.5), 1.0, box(bx0 + 4, sy_ - 38, bx1 - 4, sy_))
-        b.draw()
-        books(b, c.rand("obs_books", i), bx0 + 6, bx1 - 12, sy_, 24, 36, 5, 10)
-        b.add(OAK, 1.0, box(bx0, sy_, bx1, sy_ + 4))
-    b.draw()
-    # Curated exhibit details are painted before the foreground platforms.
-    obs_paint(c,(56,365,1250,700),observatory_exhibits)
-    # Bookcase mouldings and shelf dividers, retaining the authored books.
-    def shelf_detail(p):
-        for x in (bx0+2,bx1-2):
-            p.line([(x,by0+3),(x,g-2)],(165,116,78),2.2)
-        obs_rect(p,bx0-3,by0,bx1+3,by0+5,(149,106,70),OBS_INK,.8)
-        for y in range(by0+44,g-4,40):
-            obs_rect(p,bx0,y,bx1,y+4,(121,85,60))
-            p.line([(bx0+1,y+.5),(bx1-1,y+.5)],(181,132,86),.8)
-        obs_rect(p,bx0,g-7,bx1,g,(76,53,42))
-    obs_paint(c,(bx0-5,by0-2,bx1+5,g),shelf_detail)
-    ox,oy=1120,g-64
-    obs_paint(c,(1038,g-116,1202,g),lambda p:observatory_orrery(p,ox,oy,g))
     # Iron columns, connecting members and upper deck. The deck's top and
     # span are exactly the authored platform; do not shift the ledge.
     def gallery_structure(p):
@@ -1376,8 +1394,6 @@ def observatory_room(c, k):
     # The door out (its zone x 40..88): a frame of brass rivets.
     c.put(c.mask(box(32, g - 110, 96, g)), (64, 70, 96))
     c.put(c.mask(lambda p: [p.ellipse(x, y, 1.6) for x in (36, 92) for y in np.arange(g - 104, g, 12)]), BRASS)
-    # A desk lamp's pool on the floor by the orrery.
-    c.light(c.mask(lambda p: p.ellipse(ox, g - 50, 80, 50), blur=26), PAL["lamp"], 0.16)
 
 
 # ---------------------------------------------------------------------------
@@ -1997,6 +2013,9 @@ PIECES: Dict[str, Piece] = {
     "eureka_patent_front": Piece((PO_X0 - 14, PO_CORNICE - 100, PO_X1 + 14, STREET), patent_front),
     "eureka_observatory_front": Piece((OB_X0 - 36, OB_DRUM - OB_DOME_R - 60, OB_X1 + 10, TERRACE), observatory_front),
     # Inside.
+    "eureka_patent_clock": patent_piece((295, 97, 338, 201), patent_clock),
+    "eureka_patent_chalkboard": Piece((334, 204, 476, 328), patent_chalkboard),
+    "eureka_patent_diagram_prints": patent_piece((38, 152, 128, 308), patent_diagram_prints),
     "eureka_patent_room": Piece((16, PO_CEILING, 1008, PO_FLOOR), patent_room),
     "eureka_patent_archive_case": patent_piece((807, 79, 1008, 394), patent_archive_case, seed="po_archive"),
     "eureka_patent_pigeonholes": patent_piece((468, 85, 752, 430), patent_pigeonholes, seed="po_rack"),
@@ -2010,6 +2029,11 @@ PIECES: Dict[str, Piece] = {
     "eureka_patent_cabinets": patent_piece((815, CABINET_TOP - 1, 993, PO_FLOOR + 1), patent_cabinets),
     "eureka_patent_coat_stand": patent_piece((111, PO_FLOOR - 135, 153, PO_FLOOR + 1), patent_coat_stand),
     "eureka_patent_step": patent_piece((735, PO_FLOOR - 49, 801, PO_FLOOR + 1), patent_step),
+    "eureka_observatory_record": Piece((1150, 523, 1246, 639), observatory_record),
+    "eureka_observatory_dot": Piece((1112, 366, 1205, 491), observatory_dot),
+    "eureka_observatory_planisphere": Piece((62, 562, 178, 698), observatory_planisphere),
+    "eureka_observatory_bookcase": Piece((105, 758, 229, OBS_FLOOR), observatory_bookcase),
+    "eureka_observatory_orrery": Piece((1038, OBS_FLOOR - 116, 1202, OBS_FLOOR), observatory_floor_orrery),
     "eureka_observatory_room": Piece((0, 0, OBS_W, OBS_FLOOR), observatory_room),
     "eureka_lab_room": Piece((16, LAB_CEILING, LAB_W - 16, LAB_FLOOR), lab_room),
     # Out of town: the Test Range.
