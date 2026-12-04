@@ -18,7 +18,7 @@ blue.
 - ``history_reed_bridge``: the look of the bridge over the canal (a
   `LockWall` of 224 by 24 world units, drawn at 2 to 1). Three long bundles
   of reeds, bound with cord, as the marsh people still make them.
-- ``history_clay_tablets``: scenery. A stack of clay tablets written in
+- ``history_tablet_stack`` and ``history_tablet_basket``: clay tablets written in
   cuneiform, and a basket of more tablets.
 
 The numbers are frame pixels; the game shows each prop at half its frame.

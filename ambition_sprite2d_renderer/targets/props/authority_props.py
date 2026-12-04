@@ -608,38 +608,73 @@ def baggage_shelf(c,k):
         for x in (8,280):
             p.rect(x-3,4,x+3,194,BRONZE_DARK)
             p.rect(x-2,7,x-1,190,GOLD)
-        y=44
-        # Pirate hat: shaped brim, crown and small badge.
+    _plaza_layer(c,draw)
+
+
+def baggage_hat(c, _k):
+    def draw(p):
+        y = 44
         _outline(p,[(23,y-1),(18,y-7),(26,y-11),(34,y-23),(48,y-29),(59,y-21),(69,y-10),(76,y-7),(72,y-1)],(37,36,44),IRON,1.2)
         p.line([(24,y-7),(44,y-4),(68,y-7)],2.,BRONZE)
         _triangle(p,48,y-16,5,PAPER)
-        # Sealed noodle jar; the curved specimen is visible behind glass.
+
+    _plaza_layer(c, draw)
+
+
+def baggage_noodle_jar(c, _k):
+    def draw(p):
+        y = 44
         _outline(p,[(104,y-31),(126,y-31),(130,y-25),(130,y-3),(126,y),(104,y),(100,y-3),(100,y-25)],(112,160,172),STEEL_DARK,1.)
         p.rect(103,y-34,127,y-29,BRONZE)
         p.line([(106,y-25),(106,y-6)],2.,(190,225,225))
         p.line([(112,y-7),(120,y-13),(111,y-22),(123,y-25)],3.,(240,211,120))
-        # Umbrella, leaning against the display rather than floating.
+
+    _plaza_layer(c, draw)
+
+
+def baggage_umbrella(c, _k):
+    def draw(p):
+        y = 44
         _outline(p,[(152,y-24),(158,y-34),(172,y-42),(185,y-34),(192,y-24)],MAROON,WOOD_DARK,.9)
         p.line([(172,y-41),(164,y-24)],1.,(185,81,99))
         p.line([(172,y-24),(172,y-3),(177,y),(181,y-4)],2.,BRONZE)
-        y=94
+
+    _plaza_layer(c, draw)
+
+
+def baggage_lantern(c, _k):
+    def draw(p):
+        y = 94
         _outline(p,[(32,y),(52,y),(49,y-24),(35,y-24)],BRONZE_DARK,IRON,1.)
         p.rect(36,y-22,48,y-6,GOLD_LIGHT)
         p.rect(39,y-20,45,y-8,(255,240,189))
         p.line([(33,y-25),(42,y-33),(51,y-25)],2.,BRONZE)
         p.line([(35,y-24),(35,y-4),(49,y-4),(49,y-24)],2.,IRON)
-        # Scabbard, grip and crossguard, all on one inclined axis.
+
+    _plaza_layer(c, draw)
+
+
+def baggage_scabbard(c, _k):
+    def draw(p):
+        y = 94
         p.line([(82,y-5),(169,y-28)],8.,WOOD_DARK)
         p.line([(83,y-6),(168,y-29)],2.,(168,120,74))
         p.line([(165,y-35),(170,y-21)],3.,GOLD)
         p.line([(169,y-29),(190,y-35)],5.,IRON)
         p.line([(173,y-31),(188,y-36)],1.,BRONZE)
-        # A cloud that is legally luggage. Soft pale forms, no explanatory text.
+
+    _plaza_layer(c, draw)
+
+
+def baggage_cloud(c, _k):
+    def draw(p):
+        y = 94
         for xx,yy,rx,ry in ((216,y-13,16,10),(231,y-20,19,14),(248,y-15,17,11)):
             p.ellipse(xx,yy,rx,ry,(180,192,211))
             p.ellipse(xx-1,yy-2,rx-2,ry-2,(232,237,244))
         p.line([(208,y-8),(254,y-8)],1.3,(174,190,214))
-    _plaza_layer(c,draw)
+
+    _plaza_layer(c, draw)
 
 
 def baggage_counter(c,k):
@@ -1552,6 +1587,12 @@ PIECES: Dict[str, Piece] = {
     "authority_baggage_cart": Piece(BAGGAGE_CART_FRAME, baggage_cart, traits=("cargo", "cart")),
     "authority_baggage_ceiling_lamp": Piece(BAGGAGE_LAMP_FRAME, baggage_ceiling_lamp, traits=("fixture", "lamp")),
     "authority_baggage_nest": Piece(BAGGAGE_NEST_FRAME, baggage_nest, traits=("cargo", "nest")),
+    "authority_baggage_hat": Piece((15, 12, 79, 45), baggage_hat),
+    "authority_baggage_noodle_jar": Piece((97, 8, 133, 46), baggage_noodle_jar),
+    "authority_baggage_umbrella": Piece((149, 0, 194, 46), baggage_umbrella),
+    "authority_baggage_lantern": Piece((29, 59, 55, 96), baggage_lantern),
+    "authority_baggage_scabbard": Piece((77, 52, 195, 94), baggage_scabbard),
+    "authority_baggage_cloud": Piece((197, 58, 269, 93), baggage_cloud),
     "authority_baggage_shelf": Piece(BAGGAGE_SHELF_FRAME, baggage_shelf, traits=("furniture", "shelf")),
     "authority_baggage_counter": Piece(BAGGAGE_COUNTER_FRAME, baggage_counter, traits=("furniture", "counter")),
     "authority_baggage_bell": Piece(BAGGAGE_BELL_FRAME, baggage_bell, traits=("fixture", "bell")),
