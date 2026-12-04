@@ -807,22 +807,28 @@ def galley(c: Canvas, w, h):
     _rounded(c,135,top-10,202,top-3,2,INK)
     _ellipse(c,148,top-7,8,2.2,(111,128,136))
     _ellipse(c,181,top-7,8,2.2,(111,128,136))
-    _poly(c,[(153,top-18),(185,top-18),(181,top-11),(158,top-11)],(77,88,94))
-    _ellipse(c,169,top-18,16,3.4,INK)
-    _ellipse(c,169,top-18,13.5,2.2,(177,124,70))
-    _line(c,[(184,top-16),(197,top-20),(206,top-20)],3,INK)
-    _line(c,[(185,top-17),(197,top-21),(205,top-21)],.9,STEEL_LIGHT)
-    for x in (166,174):
-        c.light(c.mask(lambda p: p.line([(x,top-22),(x-2,top-26),(x+1,top-30)],1.3),blur=1.3),HULL_LIGHT,.32)
     # Sink, gooseneck tap and cups; all remain inside the counter span.
     _rounded(c,218,top-7,251,top-3,2,STEEL_DARK)
     _ellipse(c,234,top-6,13,2,STEEL_LIGHT)
     _line(c,[(247,top-6),(247,top-19),(243,top-22),(238,top-22),(235,top-18)],3,STEEL_DARK)
     _line(c,[(247,top-7),(247,top-19),(243,top-22),(238,top-22)],1.2,HULL_LIGHT)
-    for x,colour in ((112,(209,176,107)),(122,(108,160,160))):
-        _poly(c,[(x-4,top-13),(x+4,top-13),(x+3,top-4),(x-3,top-4)],colour)
-        _ellipse(c,x,top-13,4,1.4,INK)
-        _ellipse(c,x,top-13,2.6,.6,colour)
+def galley_pan(c: Canvas, w, h):
+    x, y = 15, 19
+    _poly(c, [(x, y), (x + 32, y), (x + 28, y + 7), (x + 5, y + 7)], (77, 88, 94))
+    _ellipse(c, x + 16, y, 16, 3.4, INK)
+    _ellipse(c, x + 16, y, 13.5, 2.2, (177, 124, 70))
+    _line(c, [(x + 31, y + 2), (x + 44, y - 2), (x + 53, y - 2)], 3, INK)
+    _line(c, [(x + 32, y + 1), (x + 44, y - 3), (x + 52, y - 3)], .9, STEEL_LIGHT)
+
+
+def galley_mug(colour):
+    def draw(c: Canvas, w, h):
+        _poly(c, [(2, 3), (10, 3), (9, 12), (3, 12)], colour)
+        _ellipse(c, 6, 3, 4, 1.4, INK)
+        _ellipse(c, 6, 3, 2.6, .6, colour)
+
+    return draw
+
 
 def hydroponics(c: Canvas, w, h):
     """Two tiers of illuminated nutrient channels with distinct crops."""
@@ -1082,6 +1088,9 @@ PIECES: Dict[str, Tuple[float, float, Callable]] = {
     "orbital_quarantine_gate": (96, 144, quarantine_gate),
     "orbital_spur_hatch": (64, 128, spur_hatch),
     "orbital_bunks": (220, 160, bunks),
+    "orbital_galley_pan": (72, 32, galley_pan),
+    "orbital_galley_mug_gold": (12, 14, galley_mug((209, 176, 107))),
+    "orbital_galley_mug_teal": (12, 14, galley_mug((108, 160, 160))),
     "orbital_galley": (260, 120, galley),
     "orbital_hydroponics": (240, 140, hydroponics),
     "orbital_machinery": (300, 200, machinery),

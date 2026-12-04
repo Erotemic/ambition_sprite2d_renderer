@@ -846,7 +846,6 @@ def mill(c,k):
     upper=G-112
     _street_wall(c,x0,x1,upper,G,LIMESTONE_WARM,"mill")
     _framed_storey(c,k,x0+10,x1-10,LOFT,upper,(1614,1660,1720,1780,1840,1886),"mill_upper",planks=True)
-    _street_door(c,k,1710,32,58,OAK,"mill_door",arch=True)
     for cx in (1790,1856):
         k.window(cx,upper+34,22,24,shutters=OAK,tag=f"mill_win{cx}")
     for cx in (1650,1750,1850):
@@ -861,8 +860,6 @@ def mill(c,k):
         _street_beam(c,(x,LOFT-45),(x,LOFT),5.2,pegs=True)
     for a,b in (((1744,LOFT-45),(1780,LOFT-70)),((1780,LOFT-70),(1816,LOFT-45))):
         _street_beam(c,a,b,5.4,SLATE)
-    _mill_sack(c,1770,LOFT,15,20,"loft_sack")
-    _mill_sack(c,1787,LOFT,17,22,"loft_sack2")
     # A mast, knee brace and pulley support the suspended sack.
     _street_beam(c,(1808,LOFT),(1808,LOFT-68),6.4,pegs=True)
     _street_beam(c,(1797,LOFT-68),(1840,LOFT-68),6.0,pegs=True)
@@ -1140,6 +1137,24 @@ def meadow_oak(c, k):
     _oak_crown(c,front,'meadow_front',front=True)
 
 
+def gate_office_door(c, _k):
+    g = UPPER
+    c.put(c.mask(box(1491,g-95,1529,g-20)),(52,64,70))
+    c.put(c.mask(box(1492,g-94,1494,g-20)),(173,186,184))
+    c.put(c.mask(box(1494,g-92,1526,g-20)),(69,84,92))
+    c.put(c.mask(box(1496,g-63,1524,g-23)),(79,94,100))
+    c.put(c.mask(box(1496,g-63,1524,g-61)),(104,119,123))
+    c.put(c.mask(box(1520,g-53,1523,g-43)),(166,180,175))
+    c.put(c.mask(box(1498,g-86,1522,g-66)),(42,55,62))
+    c.put(c.mask(box(1500,g-84,1520,g-68)),(111,146,151))
+    c.put(c.mask(lambda p:p.line([(1501,g-71),(1515,g-83)],1.1)),(192,219,212),.75)
+    c.put(c.mask(box(1528,g-57,1537,g-44)),(52,63,66))
+    c.put(c.mask(box(1530,g-55,1535,g-51)),(103,224,173))
+    _civic_fasteners(c,[(1495,g-79),(1495,g-31)],1.2)
+    c.put(c.mask(box(1490,g-20,1530,g-15)),(92,104,104))
+    c.put(c.mask(box(1490,g-20,1530,g-18)),(181,191,185))
+
+
 def gate_office(c,k):
     g=UPPER; x0,x1,roof=1388,1552,g-192
     _street_stone(c,x0-4,g-20,x1+4,g,LIMESTONE_WARM,'office_foot',course=8,span=20)
@@ -1174,25 +1189,10 @@ def gate_office(c,k):
     c.put(c.mask(box(1400,roof+100,1463,roof+101.6)),(191,204,199))
     for x in (1405,1457):
         _street_beam(c,(x,roof+105),(x+3,roof+116),3,(80,92,96))
-    # Steel door sits on the raised footing, not below it.
-    c.put(c.mask(box(1491,g-95,1529,g-20)),(52,64,70))
-    c.put(c.mask(box(1492,g-94,1494,g-20)),(173,186,184))
-    c.put(c.mask(box(1494,g-92,1526,g-20)),(69,84,92))
-    c.put(c.mask(box(1496,g-63,1524,g-23)),(79,94,100))
-    c.put(c.mask(box(1496,g-63,1524,g-61)),(104,119,123))
-    c.put(c.mask(box(1520,g-53,1523,g-43)),(166,180,175))
     # A hooded lamp lights the door.
     c.put(c.mask(box(1504,g-113,1516,g-105)),(62,75,79))
     c.put(c.mask(box(1506,g-110,1514,g-105)),(241,216,149))
     c.put(c.mask(box(1503,g-114,1517,g-111)),(104,118,119))
-    c.put(c.mask(box(1498,g-86,1522,g-66)),(42,55,62))
-    c.put(c.mask(box(1500,g-84,1520,g-68)),(111,146,151))
-    c.put(c.mask(lambda p:p.line([(1501,g-71),(1515,g-83)],1.1)),(192,219,212),.75)
-    c.put(c.mask(box(1528,g-57,1537,g-44)),(52,63,66))
-    c.put(c.mask(box(1530,g-55,1535,g-51)),(103,224,173))
-    _civic_fasteners(c,[(1495,g-79),(1495,g-31)],1.2)
-    c.put(c.mask(box(1490,g-20,1530,g-15)),(92,104,104))
-    c.put(c.mask(box(1490,g-20,1530,g-18)),(181,191,185))
     # Junction box, conduit and status lamp.
     c.put(c.mask(box(1470,roof+62,1484,roof+78)),(61,75,80))
     c.put(c.mask(box(1472,roof+64,1482,roof+70)),(116,216,178))
@@ -1212,12 +1212,15 @@ PIECES: Dict[str, Piece] = {
     "hill_village_well": Piece((1236, 370, 1328, 512), well),
     "hill_village_notice_board": Piece((1840, 280, 2340, 512), notice_board),
     # intro_millstream
+    "hill_mill_door": facade_door(OAK, 32, 58, arch=True),
+    "hill_mill_flour_sack": Piece((0, 0, 24, 26), lambda c, _: _mill_sack(c, 12, 25, 17, 22, "flour_sack")),
     "hill_village_mill": Piece((1500, 220, 2080, 512), mill),
     # intro_hobford_lane
     "hill_survey_station": Piece((960, 560, 1200, 672), survey_station),
     # intro_high_meadow
     "hill_meadow_oak": Piece((880, 200, 1260, 672), meadow_oak),
     # intro_gate_clearing
+    "hill_gate_office_door": Piece((1488, UPPER - 97, 1540, UPPER - 15), gate_office_door),
     "hill_gate_office": Piece((1370, 460, 1570, 672), gate_office),
 }
 

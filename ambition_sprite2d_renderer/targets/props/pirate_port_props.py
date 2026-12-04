@@ -490,7 +490,6 @@ def tavern_room(c, k):
         k.window(cx, 110, 70, 80, "rect", lit=0.0, tag=("tav_in_w", cx))
     c.put(c.mask(box(34, g - 102, 94, g)), TIMBER)
     c.put(c.mask(box(40, g - 96, 88, g)), PLANK_DARK)
-    tavern_chart(c)
     for bx in (228, 418, 602):
         c.put(c.mask(lambda p: p.poly([(bx - 16, 236), (bx + 12, 236), (bx - 16, 265)])), TIMBER)
     planks(c, k, 192, 224, 624, 237, PLANK, step=9, tag="chart_gallery")
@@ -500,6 +499,12 @@ def tavern_room(c, k):
         planks(c, k, bx - 19, 294, bx + 19, g, PLANK, step=6, vertical=True, tag=("tav_keg", bx))
         c.put(c.mask(lambda p: (p.rect(bx - 19, 310, bx + 19, 315), p.rect(bx - 19, 356, bx + 19, 361))), TAR)
     deck_edge(c, 624, 720, 288, PLANK_LIGHT)
+    for lx in (180, 560, 840):
+        lantern(c, k, lx, TAV_CEILING + 26, 0.8)
+
+
+def tavern_bottle_case(c, _k):
+    g = TAV_FLOOR
     # The back bar: shelves of bottles.
     c.put(c.mask(box(700, 90, 990, g - 40)), PLANK_DARK)
     for y in (130, 190, 250):
@@ -509,23 +514,33 @@ def tavern_room(c, k):
             h = rng.uniform(16, 26)
             col = rng.choice([(60, 110, 70), (120, 60, 40), (190, 160, 90), (70, 80, 120)])
             c.put(c.mask(lambda p: (p.rect(x, y - h, x + 7, y), p.rect(x + 2.4, y - h - 6, x + 4.6, y - h))), col)
-    # The counter: its top is the walk line (y 344).
+
+
+def tavern_counter(c, k):
+    g = TAV_FLOOR
     planks(c, k, 720, 344, 960, g, PLANK, step=7, vertical=True, tag="counter")
     deck_edge(c, 714, 966, 344, PLANK_LIGHT)
-    for x in (760, 820, 880):
-        c.put(c.mask(lambda p: (p.rect(x, 330, x + 8, 344), p.ring(x + 10, 337, 3, 1.2))), (190, 170, 120))
-    # Tables and stools.
-    for tx in (270, 514):
-        c.put(c.mask(box(tx - 40, g - 34, tx + 40, g - 28)), PLANK_LIGHT)
-        post(c, tx, g - 28, g, 5, PLANK_DARK)
-        for sx in (tx - 54, tx + 54):
-            c.put(c.mask(box(sx - 9, g - 22, sx + 9, g - 18)), PLANK)
-            post(c, sx, g - 18, g, 3, PLANK_DARK)
+
+
+def tavern_table(c, _k):
+    c.put(c.mask(box(0, 0, 80, 6)), PLANK_LIGHT)
+    post(c, 40, 6, 34, 5, PLANK_DARK)
+
+
+def tavern_stool(c, _k):
+    c.put(c.mask(box(1, 0, 19, 4)), PLANK)
+    post(c, 10, 4, 22, 3, PLANK_DARK)
+
+
+def tavern_meal(c, _k):
+    g = TAV_FLOOR
     c.put(c.mask(lambda p: p.poly([(489, g - 43), (513, g - 43), (509, g - 35), (493, g - 35)])), (166, 168, 151))
     c.put(c.mask(lambda p: p.line([(489, g - 43), (513, g - 43)], 1.2)), (236, 217, 167))
     c.put(c.mask(lambda p: (p.rect(526, g - 46, 536, g - 34), p.ring(537, g - 41, 3, 1.2))), (200, 180, 130))
-    for lx in (180, 560, 840):
-        lantern(c, k, lx, TAV_CEILING + 26, 0.8)
+
+
+def tavern_mug(c, _k):
+    c.put(c.mask(lambda p: (p.rect(1, 1, 9, 15), p.ring(11, 8, 3, 1.2))), (190, 170, 120))
 
 
 # ---------------------------------------------------------------------------
@@ -760,6 +775,13 @@ PIECES: Dict[str, Piece] = {
     "port_net_alley_nets": Piece((1956, 466, 2124, 716), net_alley_nets),
     # pirate_port_tavern
     "port_tavern_step": Piece((0, 0, 72, 24), tavern_step),
+    "port_tavern_bottle_case": Piece((698, 88, 992, 345), tavern_bottle_case),
+    "port_tavern_counter": Piece((712, 342, 968, 384), tavern_counter),
+    "port_tavern_table": Piece((0, 0, 80, 34), tavern_table),
+    "port_tavern_stool": Piece((0, 0, 20, 22), tavern_stool),
+    "port_tavern_meal": Piece((486, 336, 543, 352), tavern_meal),
+    "port_tavern_mug": Piece((0, 0, 16, 16), tavern_mug),
+    "port_tavern_chart": Piece((190, 60, 684, 220), lambda c, _: tavern_chart(c)),
     "port_tavern_room": Piece((16, 32, 1008, 384), tavern_room),
     # pirate_port_docks
     "port_warehouse": Piece((828, 440, 1508, 928), warehouse),
