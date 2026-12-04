@@ -679,17 +679,8 @@ def dojo_entry(c, k):
     c.put(c.mask(box(180, g - 100, 320, g - 92)), CEDAR)
     c.put(c.mask(lambda p: (p.ellipse(296, g - 110, 8, 10), p.rect(293, g - 126, 299, g - 116))), (90, 110, 120))
     c.put(c.mask(lambda p: [p.line([(296, g - 124), (296 + dx, g - 150)], 1.0) for dx in (-6, 0, 7)]), (80, 110, 60))
-    # The door out (the room's door zone, x 40..88, 96 tall on the floor):
-    # a sliding door of dark cedar and paper panes in its frame.
     c.put(c.mask(box(34, g - 104, 94, g)), TIMBER)
-    door = c.mask(box(40, g - 96, 88, g))
-    c.put(door, CEDAR)
-    panes = c.mask(box(46, g - 90, 82, g - 30))
-    c.put(panes, SHOJI)
-    c.put(c.mask(lambda p: ([p.rect(x, g - 90, x + 1.4, g - 30) for x in np.arange(46 + 9, 82, 9)],
-                            [p.rect(46, y, 82, y + 1.4) for y in np.arange(g - 90 + 12, g - 30, 12)])) * panes, scale(CEDAR, 0.7))
-    c.light(panes, PAL["lamp"], 0.25)
-    c.put(c.mask(lambda p: p.ellipse(80, g - 52, 2.0)), (30, 26, 24))
+    c.put(c.mask(box(40, g - 96, 88, g)), scale(CEDAR, 0.55))
     # The sword rack.
     c.put(c.mask(lambda p: (p.rect(400, g - 150, 404, g - 62), p.rect(470, g - 150, 474, g - 62), p.rect(396, g - 150, 478, g - 144), p.rect(396, g - 100, 478, g - 96))), TIMBER)
     for j, x in enumerate(np.arange(412, 466, 9)):
