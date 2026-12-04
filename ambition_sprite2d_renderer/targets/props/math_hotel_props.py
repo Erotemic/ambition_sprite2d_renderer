@@ -71,22 +71,30 @@ def hotel_entrance(c, k):
     # Lit windows either side.
     for wx in (x0 + 22, x1 - 22):
         k.window(wx, g - 66, 16, 26, "arch", lit=0.85, frame=GOLD, tag=("hotel_win", wx))
-    # The revolving door: brass frame, four leaves of glass, warm inside.
     dx0, dx1 = DOOR_X - 2, DOOR_X + 50
     c.put(c.mask(lambda p: p.arch(dx0 - 4, g - 82, dx1 + 4, g)), BRASS)
-    glass = c.mask(lambda p: p.arch(dx0, g - 78, dx1, g))
-    c.put(glass, (60, 40, 30))
-    c.light(glass, (255, 210, 140), 0.55)
-    c.put(c.mask(lambda p: (p.rect(DOOR_X + 23, g - 70, DOOR_X + 25, g), p.line([(dx0 + 4, g - 40), (dx1 - 4, g - 30)], 1.6), p.line([(dx0 + 6, g - 26), (dx1 - 6, g - 44)], 1.6))), BRASS)
+    c.put(c.mask(lambda p: p.arch(dx0, g - 78, dx1, g)), (60, 40, 30))
     c.put(c.mask(box(dx0 - 6, g - 3, dx1 + 6, g)), (60, 50, 44))
     # The canopy: claret and cream stripes, scalloped.
     k.awning(dx0 - 18, dx1 + 18, g - 92, 12, (CLARET, CREAM), tag="hotel_canopy")
     # The infinity over the canopy, lit.
     infinity(c, DOOR_X + 24, top + 30, 16, NEON, 1.6, glow=0.6)
-    # Bay trees in tubs.
-    for tx in (x0 + 14, x1 - 14):
-        c.put(c.mask(lambda p: p.poly([(tx - 7, g - 16), (tx + 7, g - 16), (tx + 5, g), (tx - 5, g)])), WOOD)
-        c.put(c.mask(lambda p: (p.rect(tx - 0.8, g - 34, tx + 0.8, g - 16), p.ellipse(tx, g - 40, 9))), (60, 110, 60))
+def hotel_planter(c, _k):
+    c.put(c.mask(lambda p: p.poly([(5, 34), (19, 34), (17, 50), (7, 50)])), WOOD)
+    c.put(c.mask(lambda p: (p.rect(11, 16, 13, 34), p.ellipse(12, 10, 9))), (60, 110, 60))
+
+
+def hotel_palm(c, _k):
+    x, g = 74, 108
+    c.put(c.mask(lambda p: p.poly([(x - 14, g - 30), (x + 14, g - 30), (x + 10, g), (x - 10, g)])), CLARET)
+    rng = c.rand("hotel_palm")
+    for _ in range(9):
+        angle = rng.uniform(-2.8, -0.3)
+        length = rng.uniform(40, 70)
+        path = [(x + length * t * math.cos(angle), g - 30 + length * t * math.sin(angle) + 14 * t * t)
+                for t in np.linspace(0, 1, 10)]
+        c.put(c.mask(lambda p: p.line(path, 3.2)), (60, 120, 60))
+
 
 
 def key_rack(c, x0, y0, x1, y1):
@@ -121,14 +129,9 @@ def lobby_plaque(c, cx, y, width, text):
 
 
 def ballroom_entry(c, floor):
-    """Draw the pair of ballroom doors."""
+    """Draw the arch and the ballroom sign."""
     c.put(c.mask(lambda p: p.arch(275, floor - 126, 373, floor)), BRASS)
     c.put(c.mask(lambda p: p.arch(279, floor - 122, 369, floor)), WOOD_DARK)
-    for x0, x1 in ((283, 322), (326, 365)):
-        c.put(c.mask(box(x0, floor - 100, x1, floor - 3)), CLARET)
-        c.put(c.mask(lambda p: p.arch(x0 + 5, floor - 95, x1 - 5, floor - 38)), GOLD)
-        c.put(c.mask(lambda p: p.arch(x0 + 7, floor - 93, x1 - 7, floor - 40)), PAPER)
-    c.put(c.mask(lambda p: (p.ellipse(317, floor - 33, 2.6), p.ellipse(331, floor - 33, 2.6))), GOLD)
     lobby_plaque(c, 324, floor - 156, 104, "BALLROOM")
 
 
@@ -167,11 +170,6 @@ def lobby_room(c, k):
     # The door back to the street (its zone x 40..88).
     c.put(c.mask(lambda p: p.arch(32, g - 120, 96, g)), BRASS)
     c.put(c.mask(lambda p: p.arch(38, g - 114, 90, g)), WOOD_DARK)
-    c.put(c.mask(lambda p: p.arch(44, g - 108, 84, g - 23)), (81, 104, 123))
-    c.put(c.mask(box(62, g - 107, 66, g - 23)), WOOD_DARK)
-    c.put(c.mask(box(44, g - 66, 84, g - 62)), WOOD_DARK)
-    c.put(c.mask(lambda p: p.ellipse(77, g - 42, 3)), GOLD)
-    c.put(c.mask(box(40, g - 10, 88, g - 4)), BRASS)
     lobby_plaque(c, 64, g - 146, 84, "STREET")
     ballroom_entry(c, g)
     # The key rack behind the desk, and the desk.
@@ -191,7 +189,6 @@ def lobby_room(c, k):
     lx0, lx1 = 930, 1030
     c.put(c.mask(box(lx0 - 8, g - 170, lx1 + 8, g)), BRASS)
     c.put(c.mask(box(lx0, g - 160, lx1, g)), (40, 30, 26))
-    c.put(c.mask(lambda p: [p.line([(x, g - 160), (x + 20, g)], 1.0) for x in np.arange(lx0 - 20, lx1, 10)] + [p.line([(x + 20, g - 160), (x, g)], 1.0) for x in np.arange(lx0 - 20, lx1, 10)]) * c.mask(box(lx0, g - 160, lx1, g)), BRASS, 0.85)
     dcx, dcy = (lx0 + lx1) / 2, g - 196
     c.put(c.mask(lambda p: p.ellipse(dcx, dcy, 26, 26) ), BRASS)
     c.put(c.mask(lambda p: p.ellipse(dcx, dcy, 22, 22)), CREAM)
@@ -206,17 +203,6 @@ def lobby_room(c, k):
     c.put(c.mask(lambda p: (p.ellipse(cx, cy + 8, 40, 8), [p.line([(cx + dx, cy + 8), (cx + dx, cy - 6)], 1.2) for dx in (-34, -17, 0, 17, 34)])), BRASS)
     c.light(c.mask(lambda p: [p.ellipse(cx + dx, cy - 9, 3.5) for dx in (-34, -17, 0, 17, 34)], blur=2), (255, 230, 170), 0.9)
     c.light(c.mask(lambda p: p.ellipse(cx, cy + 60, 260, 150), blur=60), (255, 220, 160), 0.15)
-    for px in (190, 880):
-        c.put(c.mask(lambda p: p.poly([(px - 14, g - 30), (px + 14, g - 30), (px + 10, g), (px - 10, g)])), CLARET)
-        rng = c.rand("palm", px)
-        for _ in range(9):
-            a = rng.uniform(-2.8, -0.3)
-            L = rng.uniform(40, 70)
-            pts = [(px + L * t * math.cos(a), g - 30 + L * t * math.sin(a) + 14 * t * t) for t in np.linspace(0, 1, 10)]
-            c.put(c.mask(lambda p: p.line(pts, 3.2)), (60, 120, 60))
-    ax = 430
-    c.put(c.mask(lambda p: (p.rect(ax - 30, g - 38, ax + 30, g - 18), p.rect(ax - 34, g - 70, ax - 22, g - 18), p.rect(ax + 22, g - 70, ax + 34, g - 18), p.rect(ax - 28, g - 80, ax + 28, g - 36))), CLARET)
-    c.put(c.mask(lambda p: [p.rect(x - 2, g - 18, x + 2, g) for x in (ax - 26, ax + 26)]), WOOD_DARK)
     c.put(c.mask(lambda p: p.ellipse(640, g - 1, 220, 4)), CLARET, 0.8)
 
 
@@ -236,10 +222,6 @@ def corridor_room(c, k):
     for i, dx in enumerate(CORR_DOORS):
         if i == 1:
             c.put(c.mask(box(dx - 30, g - 132, dx + 30, g)), WOOD_DARK)
-            door = c.mask(box(dx - 24, g - 126, dx + 24, g))
-            c.put(door, WOOD)
-            c.put(c.mask(lambda p: (p.rect(dx - 18, g - 118, dx + 18, g - 70), p.rect(dx - 18, g - 60, dx + 18, g - 10))) * door, WOOD_LIGHT, 0.35)
-            c.put(c.mask(lambda p: p.ellipse(dx + 16, g - 62, 2.4)), BRASS)
         c.put(c.mask(box(dx - 32, g - 188, dx + 32, g - 148)), BRASS)
         c.put(c.mask(box(dx - 29, g - 185, dx + 29, g - 151)), WOOD_DARK)
     c.put(c.mask(box(x1 - 148, g - 144, x1 - 20, g - 104)), BRASS)
@@ -248,6 +230,15 @@ def corridor_room(c, k):
     for sx in [d + 120 for d in CORR_DOORS[:-1]]:
         c.put(c.mask(lambda p: (p.rect(sx - 1, CORR_CEILING + 90, sx + 1, CORR_CEILING + 110), p.poly([(sx - 7, CORR_CEILING + 90), (sx + 7, CORR_CEILING + 90), (sx + 4, CORR_CEILING + 78), (sx - 4, CORR_CEILING + 78)]))), BRASS)
         c.light(c.mask(lambda p: p.ellipse(sx, CORR_CEILING + 84, 30, 34), blur=10), (255, 220, 160), 0.45)
+def hotel_chair(c, _k):
+    g = LOBBY_FLOOR
+    ax = 430
+    c.put(c.mask(lambda p: (p.rect(ax - 30, g - 38, ax + 30, g - 18), p.rect(ax - 34, g - 70, ax - 22, g - 18), p.rect(ax + 22, g - 70, ax + 34, g - 18), p.rect(ax - 28, g - 80, ax + 28, g - 36))), CLARET)
+    c.put(c.mask(lambda p: [p.rect(x - 2, g - 18, x + 2, g) for x in (ax - 26, ax + 26)]), WOOD_DARK)
+
+
+def hotel_trolley(c, _k):
+    g = CORR_FLOOR
     # A room-service trolley.
     tx = CORR_DOORS[2] + 70
     c.put(c.mask(lambda p: (p.rect(tx - 26, g - 36, tx + 26, g - 32), p.rect(tx - 26, g - 12, tx + 26, g - 9), p.rect(tx - 24, g - 36, tx - 22, g - 4), p.rect(tx + 22, g - 36, tx + 24, g - 4))), (200, 200, 210))
@@ -286,6 +277,10 @@ def lift_shaft(c, k):
 
 
 PIECES: Dict[str, Piece] = {
+    "math_hotel_planter": Piece((0, 0, 24, 50), hotel_planter),
+    "math_hotel_palm": Piece((0, 0, 148, 108), hotel_palm),
+    "math_hotel_chair": Piece((394, LOBBY_FLOOR - 82, 466, LOBBY_FLOOR), hotel_chair),
+    "math_hotel_trolley": Piece((CORR_DOORS[2] + 42, CORR_FLOOR - 49, CORR_DOORS[2] + 98, CORR_FLOOR + 1), hotel_trolley),
     "math_hotel_entrance": Piece((BAY_X0, VAULT, BAY_X1, STREET), hotel_entrance),
     "math_hotel_lobby_room": Piece((16, LOBBY_CEILING, LOBBY_W - 16, LOBBY_FLOOR), lobby_room),
     "math_hotel_corridor_room": Piece((0, CORR_CEILING, CORR_W, CORR_FLOOR), corridor_room),

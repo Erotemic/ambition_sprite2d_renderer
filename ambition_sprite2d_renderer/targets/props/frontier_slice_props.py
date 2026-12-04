@@ -235,13 +235,6 @@ def sliding_door(c, x0, x1, top, bottom, colour):
     rail_bolts(c, [(x, yy) for x in (x0 + 3, x1 - 3) for yy in (top + 7, bottom - 8)], 1.2)
 
 
-def ladder_rungs(c, x, top, bottom, colour=STEEL_DARK, width=12):
-    c.put(c.mask(lambda p: (p.rect(x, top + 2, x + 2.5, bottom - 2),
-                            p.rect(x + width - 2.5, top + 2, x + width, bottom - 2))), RAIL_INK)
-    ys = list(np.arange(top + 8, bottom - 4, 12))
-    c.put(c.mask(lambda p: [p.rect(x, y, x + width, y + 2.6) for y in ys]), colour)
-    c.put(c.mask(lambda p: [p.rect(x + 1, y, x + width - 1, y + 0.9) for y in ys]), RAIL_EDGE)
-
 
 def cargo_crate(c, x0, y0, x1, y1, colour=PLANK, stencil=True):
     """A slatted crate whose top is walked on."""
@@ -896,7 +889,6 @@ INSPECTION_WALK = 848
 
 def trestle(c, k):
     """Heavy timber road bridge with visible inspection access and rail below."""
-    from .frontier_props import machine_ladder
     k.ground = 1536
     floor = 1500
     ink = (55, 40, 33)
@@ -949,13 +941,11 @@ def trestle(c, k):
         c.put(c.mask(lambda p:[p.rect(x,DECK+36,x+7,DECK+48) for x in np.arange(a+12,b-5,38)]),iron)
         rail_bolts(c,[(x+3,DECK+39) for x in np.arange(a+12,b-5,38)],1.1)
         deck_edge(c,a,b,DECK,PLANK_LIGHT)
-    # Fixed grating at the one-way hatch positions. Ladders match the map's
-    # 32 by 240 climbable regions, ending exactly on the inspection walks.
+    # Fixed grating and mounts at the inspection hatches.
     for hatch in (WEST_HATCH,EAST_HATCH):
         grating(c,hatch,hatch+HATCH_WIDTH,DECK,rail=False)
         for x in (hatch+3,hatch+HATCH_WIDTH-3):
             c.put(c.mask(box(x-4,DECK-27,x+4,DECK)),ink)
-        machine_ladder(c,hatch+16,hatch+48,608,INSPECTION_WALK)
         rail_bolts(c,[(hatch+19,DECK+4),(hatch+45,DECK+4)],1.4)
     # The suspended inspection walks use their existing solid ledges.
     for a,b,hangers in ((WEST_HATCH-16,PLANKS_X0+16,(535,704,896,1088)),
@@ -1427,7 +1417,6 @@ def caboose(c, k):
     deck_edge(c, 160, 300, 448, (210, 140, 120))
     for cx in (195, 265):
         k.window(cx, 466, 30, 26, "rect", lit=0.6, frame=RAIL_CREAM, tag=("cupola_w", cx))
-    ladder_rungs(c, 18, 520, UNDER, width=14)
     # Caged rear marker lamp and handrail.
     c.put(c.mask(box(30, 524, 43, 542)), RAIL_INK)
     c.put(c.mask(lambda p: p.ellipse(36, 531, 4.5, 6)), (205, 56, 35))
@@ -1445,8 +1434,6 @@ def box_car(x0, x1, top, colour, tag):
         car_body(c, x0, x1, top, colour, tag)
         mid = (x0 + x1) / 2
         sliding_door(c, mid - 50, mid + 50, top + 20, UNDER - 10, colour)
-        ladder_rungs(c, x0 + 6, top, UNDER)
-        ladder_rungs(c, x1 - 18, top, UNDER)
         car_lettering(c, x0 + 40, top + 30, "N9-04")
         c.put(c.mask(box(x0 + 40, top + 47, x0 + 95, top + 49)), RAIL_CREAM, 0.6)
         c.put(c.mask(lambda p: [p.rect(x, top + 6, x + 2, top + 10) for x in np.arange(x0 + 20, x1 - 20, 40)]), scale(colour, 0.5), 0.7)
@@ -1501,12 +1488,11 @@ def loading_car(x0, x1, gangway_end, colour, tag, roof=480, load="crates"):
         car_lettering(c, x0 + 36, 626, "N9-0" + tag[-1])
         c.put(c.mask(box(x0 + 36, 641, x0 + 84, 643)), RAIL_CREAM, 0.5)
         # The gangway ladder is tied to the end of the roof and to the
-        # deck by short mounting brackets. Keep its climbable span visible.
+        # deck by short mounting brackets.
         lx = (x1 + gangway_end) / 2 - 8
         for yy in (roof + 10, 602):
             c.put(c.mask(box(x1 - 5, yy, lx + 16, yy + 3)), RAIL_INK)
             c.put(c.mask(box(x1 - 5, yy, lx + 16, yy + 1)), RAIL_EDGE)
-        ladder_rungs(c, lx, roof, 608, width=16)
         wheels(c, x0, x1, tag=tag)
         freight_gangway(c, x1, gangway_end)
     return draw
@@ -1586,14 +1572,13 @@ def tank_car(c, k):
     deck_edge(c, 620, 700, 512, (150, 150, 156))
     deck_edge(c, x0 + 20, x1 - 20, top, (120, 120, 126))
     c.put(c.mask(box(x0, UNDER - 14, x1, UNDER)), (34, 32, 34))
-    # Bolted manway cover, access ladder, pipe valve and railway markings.
+    # Bolted manway cover, pipe valve and railway markings.
     c.put(c.mask(box(620, 512, 700, 520)), RAIL_INK)
     deck_edge(c, 620, 700, 512, RAIL_EDGE)
     rail_bolts(c, [(x, 523) for x in (627, 643, 660, 677, 693)], 1.3)
     c.put(c.mask(box(640, 537, 680, 542)), RAIL_INK)
     c.put(c.mask(lambda p: p.ring(660, 540, 9, 2)), (173, 130, 65))
     c.put(c.mask(lambda p: p.line([(653, 540), (667, 540)], 1.8)), RAIL_EDGE)
-    ladder_rungs(c, 711, top + 4, UNDER - 12, width=18)
     c.put(c.mask(lambda p: p.line([(x0 + 50, top + 84), (x1 - 50, top + 84)], 2.8)), RAIL_EDGE)
     for x in range(x0 + 60, x1 - 40, 80):
         c.put(c.mask(box(x, top + 78, x + 2, top + 90)), RAIL_IRON)

@@ -379,14 +379,6 @@ def machine_panel(c, xa, ya, xb, yb, colour, *, bolts=True):
         machine_bolts(c, [(x, y) for x in (xa + 5, xb - 5) for y in (ya + 5, yb - 5)], 1.2)
 
 
-def machine_ladder(c, x0, x1, top, bottom):
-    """Ladder rails at the actual climbable span, with fixed mounting feet."""
-    c.put(c.mask(lambda p: [p.rect(x, top, x + 3, bottom) for x in (x0, x1 - 3)]), MACHINE_INK)
-    ys = list(np.arange(top + 6, bottom - 3, 12))
-    c.put(c.mask(lambda p: [p.rect(x0, y, x1, y + 3) for y in ys]), STEEL_DARK)
-    c.put(c.mask(lambda p: [p.rect(x0 + 3, y, x1 - 3, y + 1) for y in ys]), STEEL_LIGHT)
-    machine_bolts(c, [(x, y) for x in (x0 + 1.5, x1 - 1.5) for y in ys[::4]], 1.0)
-
 
 def machine_gauge(c, x, y, r=8):
     c.put(c.mask(lambda p: p.ellipse(x, y, r + 2)), MACHINE_INK)
@@ -1545,7 +1537,7 @@ def lookout_summit(c, k):
 
 def store_door(_c, k):
     k.ground = 608
-    k.door(880, 32, 86, (79, 58, 43), arch=False, step=False, tag="store_door")
+    k.door(880, 32, 86, (54, 74, 78), arch=False, step=False, tag="store_door")
 
 
 def assay_door(_c, k):

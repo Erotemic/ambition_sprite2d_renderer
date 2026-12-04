@@ -22,14 +22,8 @@ def outcrop(c, left, right, top, depth):
     candy_rock(c, outline, left, right, top, depth, CREST)
 
 
-def ladder(c):
-    """Show the rungs from the dry shelf to the first landing."""
-    for x in (802, 840):
-        c.put(c.mask(box(x, 672, x + 5, 1088)), SHADE)
-        c.put(c.mask(box(x + 1, 672, x + 4, 1088)), WOOD)
-    for y in range(679, 1081, 16):
-        c.put(c.mask(box(804, y, 843, y + 5)), SHADE)
-        c.put(c.mask(box(804, y, 843, y + 2)), BRASS)
+def slope_step(c, _k):
+    outcrop(c, 0, 96, 0, 27)
 
 
 def channel(c, left, right, west, east):
@@ -72,7 +66,6 @@ def exit_frame(c, floor, color):
 def slopes(c, kit):
     channel(c, 576, 704, 1152, 1088)
     channel(c, 1216, 1344, 1024, 960)
-    ladder(c)
     for left, right, top, depth in (
         (768, 912, 704, 45), (912, 1040, 640, 29),
         (1600, 1760, 768, 47), (1408, 1568, 704, 38), (1216, 1376, 640, 44),
@@ -88,5 +81,8 @@ def slopes(c, kit):
     exit_frame(c, 832, TUBE)
 
 
-PIECES = {"noodle_fizzuvius_slopes_fixtures": Piece((336, 208, 1904, 1184), slopes, px=1.25)}
+PIECES = {
+    "noodle_fizzuvius_slopes_fixtures": Piece((336, 208, 1904, 1184), slopes, px=1.25),
+    "noodle_fizzuvius_slope_step": Piece((0, 0, 96, 32), slope_step, px=1.25),
+}
 TARGETS = targets(PIECES, {"accent": BRASS})
