@@ -325,6 +325,15 @@ def _street_door(c,k,cx,w,h,colour,tag,*,arch=False,glass_lit=0.0):
     c.put(c.mask(box(x0-4,floor-3,x1+4,floor-2)),scale(LIMESTONE,1.10))
 
 
+def facade_door(colour, width, height, *, arch=False, glass_lit=0.0):
+    def draw(c, k):
+        k.ground = height + 1
+        _street_door(c, k, (width + 10) / 2, width, height, colour, "facade_door",
+                     arch=arch, glass_lit=glass_lit)
+
+    return Piece((0, 0, width + 10, height + 2), draw)
+
+
 def _street_crate(c,x,y,w,h,mark):
     m=c.mask(box(x,y,x+w,y+h))
     c.put(m,scale(BOARD,.63))
@@ -361,7 +370,6 @@ def cottage(c, k):
     x0,x1=300,540
     _street_wall(c,x0,x1,ROOF,G,LIMESTONE,'cottage')
     k.eave_shade(x0,x1,ROOF+4,12)
-    _street_door(c,k,470,28,54,DOOR_GREEN,'cottage_door')
     for cx in (340,410):
         k.window(cx,ROOF+30,22,24,shutters=DOOR_GREEN,flowers=(214,70,80),tag=f'cottage_win{cx}')
     _street_thatch(c,x0,x1,ROOF,ROOF-70,'cottage_thatch')
@@ -577,8 +585,14 @@ def smithy(c,k):
     _smithy_loft(c,k)
     _street_chimney(c,920,ROOF-24,18,46,'smithy_chim')
     _street_porch(c,860,940,x0,'smithy')
-    for i,(bx,by) in enumerate(((960,G-26),(990,G-26),(972,G-50))):
-        _street_crate(c,bx,by,26,24,'battery' if i==2 else 'oil')
+
+
+def oil_crate(c, _):
+    _street_crate(c, 0, 0, 32, 32, 'oil')
+
+
+def battery_crate(c, _):
+    _street_crate(c, 0, 0, 32, 32, 'battery')
 
 
 def inn(c,k):
@@ -587,7 +601,6 @@ def inn(c,k):
     k.wall(x0,ROOF,x1,ROOF+40,(217,205,180),texture='plaster',tag='inn_upper')
     k.timber(x0,ROOF,x1,ROOF+40,OAK,posts=6,tag='inn_frame')
     k.eave_shade(x0,x1,ROOF+4,10)
-    _street_door(c,k,1570,30,56,DOOR_RED,'inn_door',arch=True)
     # Projecting bay: the narrow side panes are darker than the front panes.
     x,y=1640,G-73
     bay=[(x,y+8),(x+12,y),(x+88,y),(x+100,y+8),(x+100,G-20),(x,G-20)]
@@ -2329,7 +2342,7 @@ def terrace_wall(sx0, sx1):
 
 
 def upper_cottage(c,k):
-    """Whitewashed cottage with a roof-mounted satellite dish."""
+    """A whitewashed cottage with a low porch."""
     k.ground=VU
     x0,x1,eave=1280,1440,VU-112
     _lime_plaster(c,x0,x1,eave,VU,WHITEWASH,"upper_cottage")
@@ -2337,12 +2350,14 @@ def upper_cottage(c,k):
     for x in (x0+3,x1-9):
         _street_stone(c,x,eave+3,x+6,VU-12,scale(LIMESTONE,.97),("upper_corner",x),course=13,span=12)
     k.eave_shade(x0,x1,eave+4,10)
-    _street_door(c,k,1400,26,52,DOOR_BLUE,"upper_cottage_door")
     k.window(1340,eave+30,24,27,shutters=DOOR_BLUE,flowers=(240,200,70),tag="upper_cottage_win")
     _street_thatch(c,x0,x1,eave,eave-62,"upper_cottage_thatch")
     _street_chimney(c,1300,eave-26,14,36,"upper_cottage_chim")
-    # The mast is bolted to a bracket on the near roof slope. The feed horn
-    # sits in front of the concave dish and its cable reaches the window.
+    _porch_at(c,1240,1320,x0,VU,"upper_cottage")
+
+
+def satellite_dish(c, _):
+    eave = VU - 112
     dx,dy=1390,eave-66
     _street_beam(c,(dx-9,eave-34),(dx+10,eave-34),3.8,IRON,pegs=True)
     _street_beam(c,(dx,eave-34),(dx,dy+8),3.6,(113,120,122))
@@ -2356,8 +2371,7 @@ def upper_cottage(c,k):
     c.put(c.mask(lambda p:p.line([(dx+6,dy+10),(dx+19,dy-3)],1.9)),(80,87,91))
     c.put(c.mask(lambda p:p.poly([(dx+15,dy-7),(dx+20,dy-9),(dx+24,dy-4),(dx+19,dy)])),(132,142,145))
     c.put(c.mask(lambda p:p.line([(dx+20,dy-8),(dx+23,dy-5)],1.4)),(218,225,222))
-    c.put(c.mask(lambda p:p.line([(dx+19,dy),(dx+10,dy+13),(dx+1,eave-34),(1372,eave+4),(1352,eave+28)],.85)),(43,45,44))
-    _porch_at(c,1240,1320,x0,VU,"upper_cottage")
+    c.put(c.mask(lambda p:p.line([(dx+19,dy),(dx+10,dy+13),(dx+1,eave-34),(dx-5,eave-33)],.85)),(43,45,44))
 
 
 def guild_hall(c, k):
@@ -2373,7 +2387,6 @@ def guild_hall(c, k):
     # The ground floor: rough stone, the double door, two windows.
     k.ground = VU
     _street_wall(c,x0,x1,first,VU,mix(LIMESTONE_WARM,STONE_GREY,.25),"guild_ground")
-    _street_door(c,k,1680,40,70,OAK,"guild_door",arch=True,glass_lit=.5)
     for cx in (1580, 1780):
         k.window(cx, first + 34, 24, 30, kind="arch", lit=0.45, tag=f"guild_win{cx}")
     # The first floor: oak frame on plaster, jettied out over the gallery.
@@ -2406,9 +2419,6 @@ def guild_hall(c, k):
         c.put(c.mask(box(wx0-2,y,wx1+2,y+2)),OAK)
         c.put(c.mask(box(wx0-2,y,wx1+2,y+.6)),OAK_LIGHT)
     c.put(c.mask(lambda p:p.poly([(wx0+3,wy0+3),(wx0+9,wy0+3),(wx0+36,wy1-2),(wx0+31,wy1-2)]))*pane,(168,224,216),.12)
-    # The trophy room's door on the top gallery.
-    k.ground = top
-    _street_door(c,k,1600,30,58,DOOR_RED,"guild_top_door",arch=True,glass_lit=.3)
     # The roof, and on its ridge a weathervane cut as a laser sword.
     _street_chimney(c,1560,eaves-20,16,46,"guild_chim")
     _street_slate(c,x0+14,x1-14,eaves,eaves-72,"guild_roof",inset=.31,overhang=16)
@@ -2726,6 +2736,13 @@ PIECES.update({
     **{f"hill_village_terrace_wall_{n}": Piece((x0, VU - 8, x1, VG), terrace_wall(x0, x1))
        for n, (x0, x1) in enumerate(((1100, 1440), (1440, 1740), (1740, 2040), (2040, 2400)))},
     "hill_village_upper_cottage": Piece((1220, VU - 220, 1460, VU), upper_cottage),
+    "hill_roof_satellite_dish": Piece((1373, VU - 198, 1417, VU - 142), satellite_dish),
+    "hill_oil_crate": Piece((0, 0, 32, 32), oil_crate),
+    "hill_battery_crate": Piece((0, 0, 32, 32), battery_crate),
+    "hill_cottage_green_door": facade_door(DOOR_GREEN, 28, 54),
+    "hill_cottage_blue_door": facade_door(DOOR_BLUE, 26, 52),
+    "hill_inn_red_door": facade_door(DOOR_RED, 30, 56, arch=True),
+    "hill_guild_oak_door": facade_door(OAK, 40, 70, arch=True, glass_lit=.5),
     "hill_village_guild_hall": Piece((1440, VU - 460, 1900, VU), guild_hall),
     "hill_village_watch_tower": Piece((2010, VU - 620, 2270, VU), watch_tower),
     # intro_guild_trophy_room: the room seen from inside, in its coordinates

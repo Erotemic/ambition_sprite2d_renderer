@@ -868,8 +868,7 @@ def patent_pigeonholes(p,rng):
         p.line([(x-6,y1+2),(x+5,y1+2),(x-6,y1+12)],PO_HONEY,.8)
 
 
-def patent_archive(p,rng):
-    """Built-in shelves, model cabinet, and gallery with a real ladder."""
+def patent_archive_case(p, rng):
     x0,x1=808,1008
     # Built-in archive case, ending behind the gallery, clear of ladder.
     patent_wood_frame(p,x0,80,x1-2,393,fill=PO_RECESS,border=5)
@@ -893,11 +892,22 @@ def patent_archive(p,rng):
     for x in (x0+4,x1-7):
         obs_rect(p,x,85,x+4,391,PO_WALNUT)
         p.line([(x+1,85),(x+1,391)],PO_HONEY,.9)
+
+
+def patent_showcase(p):
     # The invention models in three recessed display bays; no glass glare.
-    my=GALLERY-46
     patent_wood_frame(p,778,284,998,372,fill=(48,73,64),border=4)
     for x in (849,925):
         obs_rect(p,x,288,x+3,368,PO_WALNUT,PO_INK,.6)
+
+
+def patent_model_label(p, x, text):
+    p.box((x, 363), 31, 5, (108, 86, 53), PO_INK, .7, r=.8)
+    obs_text(p, text, x, 360.5, 3.6, PO_IVORY, center=True)
+
+
+def patent_wheel(p):
+    my = GALLERY - 46
     # Perpetual motion: an overbalanced wheel with pivoted, hanging weights.
     wx,wy=817,325
     p.poly([(wx-3,wy),(wx+3,wy),(wx+9,my),(wx-9,my)],PO_BRONZE,PO_INK,.8)
@@ -912,6 +922,11 @@ def patent_archive(p,rng):
         p.disk(b,2.35,(103,119,117),PO_INK,.75)
     p.disk((wx,wy),4.6,PO_BRONZE,PO_INK,.8)
     p.disk((wx,wy),1.7,PO_GILT,None)
+    patent_model_label(p, wx, "PERPETUAL MOTION")
+
+
+def patent_plane(p):
+    my = GALLERY - 46
     # A little early biplane model: wing ribs, braced struts, tailplane, engine.
     fx,fy=887,320
     p.poly([(fx-26,fy-7),(fx+24,fy-7),(fx+25,fy-4),(fx-23,fy-3)],PO_IVORY,PO_INK,.75)
@@ -928,6 +943,11 @@ def patent_archive(p,rng):
     for x in (fx-12,fx+5): p.disk((x,fy+17),3.3,PO_RECESS,PO_INK,.8)
     p.line([(fx,my-2),(fx,fy+19)],PO_BRONZE,1.1)
     obs_rect(p,fx-16,my-2,fx+16,my+2,PO_WALNUT,PO_INK,.7)
+    patent_model_label(p, fx, "FLYING MACHINE")
+
+
+def patent_bulb(p):
+    my = GALLERY - 46
     # Incandescent lamp in a brass socket, a pear-shaped glass envelope and
     # actual filament/support wires rather than a simple outline circle.
     bx=960
@@ -939,9 +959,11 @@ def patent_archive(p,rng):
     p.box((bx,345),6,4,PO_BRONZE,PO_INK,.7,r=1)
     for y in (343,345,347):p.line([(bx-5,y),(bx+5,y)],PO_GILT,.8)
     obs_rect(p,bx-13,my-4,bx+13,my+2,PO_WALNUT,PO_INK,.7)
-    for x,text in ((817,"PERPETUAL MOTION"),(887,"FLYING MACHINE"),(960,"LIGHT BULB")):
-        p.box((x,363),31,5,(108,86,53),PO_INK,.7,r=.8)
-        obs_text(p,text,x,360.5,3.6,PO_IVORY,center=True)
+    patent_model_label(p, bx, "LIGHT BULB")
+
+
+def patent_gallery(p):
+    x1 = 1008
     # Joinery at the exact walk surface; decorative rail behind the player.
     for x in (828,907,987):
         p.poly([(x-7,GALLERY+7),(x+12,GALLERY+7),(x-7,GALLERY+30)],PO_WALNUT,PO_INK,.9)
@@ -953,17 +975,10 @@ def patent_archive(p,rng):
         p.disk((x,GALLERY-14),1.7,PO_GILT,None)
     p.line([(808,GALLERY-29),(1005,GALLERY-29)],PO_INK,3.8)
     p.line([(808,GALLERY-30),(1005,GALLERY-30)],PO_GILT,2)
-    # Ladder coincides with the authored x=768..800 climbable region.
-    for x in (772,795):
-        obs_rect(p,x-1.6,GALLERY-16,x+1.6,PO_FLOOR,PO_WALNUT,PO_INK,.65)
-        p.line([(x-1,GALLERY-15),(x-1,PO_FLOOR-2)],PO_HONEY,.75)
-    for y in range(GALLERY-9,PO_FLOOR-3,14):
-        obs_rect(p,774,y,793,y+2.7,PO_OAK,PO_INK,.65)
-        p.line([(775,y+.5),(792,y+.5)],PO_HONEY,.8)
 
 
 def patent_counter(p):
-    # Solid oak desk and file cabinet at their existing one-way ledge heights.
+    # The counter top aligns with the walk surface.
     x0,x1,top,g=COUNTER_X0,COUNTER_X1,COUNTER_TOP,PO_FLOOR
     obs_rect(p,x0,top,x1,g,PO_WALNUT,PO_INK,.9)
     for x in range(x0+8,x1-8,57):
@@ -971,6 +986,10 @@ def patent_counter(p):
     obs_rect(p,x0,top,x1,top+6,PO_OAK,PO_INK,.6)
     obs_rect(p,x0,top,x1,top+1.5,PO_HONEY)
     obs_rect(p,x0+2,g-5,x1-2,g,PO_INK)
+
+
+def patent_lamp(p):
+    top = COUNTER_TOP
     # Brass and green glass banker's lamp, stem and pull chain.
     lx=520
     p.box((lx,top-2.5),12,2.5,PO_BRONZE,PO_INK,.7,r=1.3)
@@ -981,6 +1000,10 @@ def patent_counter(p):
     p.line([(lx-16,top-24),(lx+17,top-24)],PO_IVORY,1.2)
     p.line([(lx+14,top-24),(lx+14,top-12)],PO_GILT,.65)
     p.disk((lx+14,top-11),1.2,PO_GILT,None)
+
+
+def patent_desktop(p):
+    top = COUNTER_TOP
     # IN/OUT trays, a visible stamped approval, a blotter, rack and call bell.
     for tx,n,label in ((570,5,"IN"),(602,3,"OUT")):
         p.box((tx,top-3),14,3,PO_WALNUT,PO_INK,.8,r=1)
@@ -999,6 +1022,10 @@ def patent_counter(p):
     p.poly([(695,top-3),(696,top-7),(698,top-10),(706,top-10),(708,top-7),(709,top-3)],PO_GILT,PO_INK,.65)
     p.line([(702,top-10),(702,top-13)],PO_BRONZE,1.1)
     p.disk((702,top-13),1.5,PO_GILT,PO_INK,.5)
+
+
+def patent_cabinets(p):
+    g = PO_FLOOR
     # Filing cabinet has real drawer fronts, brass pulls and label cards.
     x0,x1,top=CABINET_X0,CABINET_X1,CABINET_TOP
     obs_rect(p,x0,top,x1,g,PO_WALNUT,PO_INK,.9)
@@ -1056,6 +1083,39 @@ def patent_clerk_details(p):
             p.line([(x-29,yy),(x+16,yy)],(146,152,128),.55)
 
 
+def patent_coat_stand(p):
+    g = PO_FLOOR
+    # Coat stand and a draped coat, with proper support legs and bowler brim.
+    hx=128
+    p.line([(hx,g-121),(hx,g-11)],PO_INK,4.1)
+    p.line([(hx-1,g-121),(hx-1,g-11)],PO_OAK,1.5)
+    for dx in (-14,14):
+        p.line([(hx,g-12),(hx+dx,g-1)],PO_WALNUT,2.8)
+        p.line([(hx,g-116),(hx+dx*.65,g-124)],PO_WALNUT,2.2)
+        p.disk((hx+dx*.65,g-124),1.7,PO_GILT,None)
+    p.oval((hx+8,g-124),10,8,(56,54,56),PO_INK,.8)
+    p.oval((hx+8,g-119),14,2.8,(46,44,48),PO_INK,.8)
+    p.line([(hx+1,g-122),(hx+15,g-122)],(97,86,74),1.4)
+    p.poly([(hx-5,g-104),(hx+5,g-110),(hx+11,g-101),(hx+17,g-89),(hx+11,g-85),(hx+9,g-58),(hx-6,g-57),(hx-5,g-84),(hx-13,g-87)],(79,75,68),PO_INK,.9)
+    p.line([(hx+3,g-105),(hx+1,g-63)],(114,107,92),.8)
+
+
+def patent_step(p):
+    top = PO_FLOOR - 48
+    patent_wood_frame(p, 736, top, 800, PO_FLOOR, fill=PO_OAK, border=4)
+    obs_rect(p, 736, top, 800, top + 2, PO_HONEY)
+
+
+def patent_piece(bounds, painter, *, seed=None):
+    def draw(canvas, _):
+        if seed is None:
+            obs_paint(canvas, bounds, painter)
+        else:
+            obs_paint(canvas, bounds, lambda paint: painter(paint, canvas.rand(seed)))
+
+    return Piece(bounds, draw)
+
+
 def patent_room(c,k):
     """Clerk's office, filing system and gallery in their original placement."""
     x0,x1,g=16,1008,PO_FLOOR
@@ -1103,33 +1163,17 @@ def patent_room(c,k):
         obs_rect(p,39,g-108,89,g-100,(107,155,172),PO_INK,.7)
         p.line([(64,g-108),(64,g-100)],PO_IVORY,.8)
         p.line([(40,g-107),(88,g-107)],(195,221,217),.7)
-        # Coat stand and a draped coat, with proper support legs and bowler brim.
-        hx=128
-        p.line([(hx,g-121),(hx,g-11)],PO_INK,4.1)
-        p.line([(hx-1,g-121),(hx-1,g-11)],PO_OAK,1.5)
-        for dx in (-14,14):
-            p.line([(hx,g-12),(hx+dx,g-1)],PO_WALNUT,2.8)
-            p.line([(hx,g-116),(hx+dx*.65,g-124)],PO_WALNUT,2.2)
-            p.disk((hx+dx*.65,g-124),1.7,PO_GILT,None)
-        p.oval((hx+8,g-124),10,8,(56,54,56),PO_INK,.8)
-        p.oval((hx+8,g-119),14,2.8,(46,44,48),PO_INK,.8)
-        p.line([(hx+1,g-122),(hx+15,g-122)],(97,86,74),1.4)
-        p.poly([(hx-5,g-104),(hx+5,g-110),(hx+11,g-101),(hx+17,g-89),(hx+11,g-85),(hx+9,g-58),(hx-6,g-57),(hx-5,g-84),(hx-13,g-87)],(79,75,68),PO_INK,.9)
-        p.line([(hx+3,g-105),(hx+1,g-63)],(114,107,92),.8)
         # Window moulding and wooden mullions stay on the existing window.
         cy=152
         p.line([(186,310),(186,cy)]+[(220+34*math.cos(a),cy+34*math.sin(a)) for a in np.linspace(math.pi,math.tau,35)]+[(254,310)],PO_HONEY,2.2)
         for y in (200,255):p.line([(189,y),(251,y)],(212,213,189),1.2)
         obs_rect(p,182,311,258,315,PO_HONEY,PO_INK,.7)
         patent_clerk_details(p)
-        patent_pigeonholes(p,c.rand('po_rack_v2'))
-        patent_counter(p)
-        patent_archive(p,c.rand('po_archive_v2'))
+        patent_gallery(p)
     obs_paint(c,(x0,PO_CEILING,x1,g),furniture,preserve_alpha=True)
     # The original pendant locations stay fixed; add warm pools above the desk.
     for lx in (430,620,900):
         pendant(c,lx,PO_CEILING+14,50 if lx!=900 else 30)
-    c.light(c.mask(lambda p:p.ellipse(520,COUNTER_TOP-13,22,9),blur=5),PAL['lamp'],.19)
 
 
 # ---------------------------------------------------------------------------
@@ -1954,6 +1998,18 @@ PIECES: Dict[str, Piece] = {
     "eureka_observatory_front": Piece((OB_X0 - 36, OB_DRUM - OB_DOME_R - 60, OB_X1 + 10, TERRACE), observatory_front),
     # Inside.
     "eureka_patent_room": Piece((16, PO_CEILING, 1008, PO_FLOOR), patent_room),
+    "eureka_patent_archive_case": patent_piece((807, 79, 1008, 394), patent_archive_case, seed="po_archive"),
+    "eureka_patent_pigeonholes": patent_piece((468, 85, 752, 430), patent_pigeonholes, seed="po_rack"),
+    "eureka_patent_showcase": patent_piece((777, 283, 999, 373), patent_showcase),
+    "eureka_patent_model_wheel": patent_piece((793, 301, 841, 370), patent_wheel),
+    "eureka_patent_model_plane": patent_piece((854, 307, 918, 370), patent_plane),
+    "eureka_patent_model_bulb": patent_piece((943, 306, 977, 370), patent_bulb),
+    "eureka_patent_counter": patent_piece((479, COUNTER_TOP - 1, 721, PO_FLOOR + 1), patent_counter),
+    "eureka_patent_lamp": patent_piece((501, COUNTER_TOP - 38, 540, COUNTER_TOP + 1), patent_lamp),
+    "eureka_patent_desktop": patent_piece((554, COUNTER_TOP - 19, 712, COUNTER_TOP + 1), patent_desktop),
+    "eureka_patent_cabinets": patent_piece((815, CABINET_TOP - 1, 993, PO_FLOOR + 1), patent_cabinets),
+    "eureka_patent_coat_stand": patent_piece((111, PO_FLOOR - 135, 153, PO_FLOOR + 1), patent_coat_stand),
+    "eureka_patent_step": patent_piece((735, PO_FLOOR - 49, 801, PO_FLOOR + 1), patent_step),
     "eureka_observatory_room": Piece((0, 0, OBS_W, OBS_FLOOR), observatory_room),
     "eureka_lab_room": Piece((16, LAB_CEILING, LAB_W - 16, LAB_FLOOR), lab_room),
     # Out of town: the Test Range.
