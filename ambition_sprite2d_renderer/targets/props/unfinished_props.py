@@ -151,8 +151,6 @@ def site_cabin(c, k):
     c.put(c.mask(lambda p: (p.rect(736, 518, 744, 524), p.poly([(728, 524), (752, 524), (746, 532), (734, 532)]))), STEEL_DARK)
     c.put(c.mask(lambda p: p.ellipse(740, 532, 5, 2)), LAMP)
     c.light(c.mask(lambda p: p.ellipse(740, 534, 30, 18), blur=10), LAMP, .5)
-    crate(c, 620, g, 44, 36)
-    crate(c, 630, g - 36, 30, 24)
 
 
 def survey_post(c, k):
@@ -442,6 +440,8 @@ def scaffold_dressing(c, k):
 PIECES: Dict[str, Piece] = {
     "unfinished_scaffold_dressing": Piece((SCAFFOLD[0], DECKS[1] - 20, SCAFFOLD[1] + 44, DECKS[0] + 68), scaffold_dressing),
     # The Staging Area.
+    "unfinished_shipping_crate": Piece((0, 0, 44, 36), lambda c, _: crate(c, 0, 36, 44, 36)),
+    "unfinished_small_crate": Piece((0, 0, 30, 24), lambda c, _: crate(c, 0, 24, 30, 24)),
     "unfinished_site_cabin": Piece((580, 440, 900, 640), site_cabin),
     "unfinished_survey_post": Piece((920, 520, 1140, 640), survey_post),
     "unfinished_half_trees": Piece((1170, 330, 1700, 640), half_trees),

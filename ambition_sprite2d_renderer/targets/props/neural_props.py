@@ -365,45 +365,47 @@ def weights_racks(c,k):
 
 
 def echo_screens(c,k):
-    """Repeated monitors with recognizable speaking profiles and fitted rails.
-
-    Batch each paint colour across all monitors instead of allocating a
-    room-sized mask for every repeated face, bezel, and indicator.
-    """
+    """Draw the wall and monitor rails."""
     g=ECHO_FLOOR
     wall=c.mask(box(16,32,1264,g))
     c.paint(wall,c.ramp([(32,(22,21,44)),(g,(46,32,73))]))
-    rows=((140,9),(240,11),(340,11))
-    screens=[]
-    for y,n in rows:
-        for i in range(n):
-            t=(i+.5)/n; x=60+t*1160; w=76*(.55+.45*math.sin(math.pi*t))
-            screens.append((x,y,w,1 if x<640 else -1))
+    rows = (140, 240, 340)
     c.put(c.mask(lambda p:[p.rect(x-2,112,x+2,466) for x in range(64,1240,96)]),(58,56,90))
-    c.put(c.mask(lambda p:[p.rect(30,y+72,1250,y+82) for y,n in rows]),(25,24,53))
-    c.put(c.mask(lambda p:[p.rect(30,y+74,1250,y+76) for y,n in rows]),PANEL_LIGHT)
-    c.put(c.mask(lambda p:[p.rect(x-w/2-5,y-5,x+w/2+5,y+75) for x,y,w,d in screens]),(14,21,43))
-    c.put(c.mask(lambda p:[p.rect(x-w/2-3,y-3,x+w/2+3,y+73) for x,y,w,d in screens]),PANEL_LIGHT)
-    c.put(c.mask(lambda p:[p.rect(x-w/2,y,x+w/2,y+66) for x,y,w,d in screens]),(60,101,148))
-    c.put(c.mask(lambda p:[p.rect(x-w/2+2,y+2,x+w/2-2,y+23) for x,y,w,d in screens]),(116,174,218))
-    c.put(c.mask(lambda p:[p.rect(x-w/2,y+48,x+w/2,y+66) for x,y,w,d in screens]),(43,71,116))
-    def face(p):
-        for x,y,w,d in screens:
-            hx=x-d*w*.13; s=w/76
-            def pt(dx,dy): return (hx+d*dx*s,y+dy)
-            p.poly([pt(-13,63),pt(-13,51),pt(-5,45),pt(-6,40),pt(-10,31),pt(-10,22),pt(-6,17),pt(2,16),pt(9,20),pt(10,27),pt(15,32),pt(10,34),pt(10,38),pt(7,42),pt(2,43),pt(2,47),pt(14,54),pt(14,63)])
-    c.put(c.mask(face),(19,29,55))
-    c.put(c.mask(lambda p:[p.ellipse(x-d*w*.13+d*6*w/76,y+28,1.1) for x,y,w,d in screens]),(174,217,236))
-    def bubbles(p):
-        for x,y,w,d in screens:
-            bx=x+d*w*.23; r=w*.18
-            p.ellipse(bx,y+18,r,10);p.poly([(bx-d*r*.2,y+24),(bx-d*r*.8,y+31),(bx+d*r*.4,y+25)])
-    c.put(c.mask(bubbles),(229,241,248))
-    c.put(c.mask(lambda p:[p.ellipse(x+d*w*.23+dx*w/76,y+18,1.3) for x,y,w,d in screens for dx in (-6,0,6)]),(55,73,103))
-    c.put(c.mask(lambda p:[p.ellipse(x+w/2-4,y+70,1.5) for x,y,w,d in screens]),FLUID)
-    c.put(c.mask(lambda p:[p.rect(x-w/2+4,y+69,x-w/2+14,y+71) for x,y,w,d in screens]),(22,30,60))
+    c.put(c.mask(lambda p:[p.rect(30,y+72,1250,y+82) for y in rows]),(25,24,53))
+    c.put(c.mask(lambda p:[p.rect(30,y+74,1250,y+76) for y in rows]),PANEL_LIGHT)
     c.light(c.mask(lambda p:p.ellipse(640,g-10,220,60),blur=30),VIOLET,.35)
     c.put(c.mask(box(16,g-6,1264,g)),VIOLET,.4)
+
+
+def echo_monitor(direction):
+    def draw(c, _k):
+        for bounds, colour in (
+            ((1, 1, 87, 81), (14, 21, 43)),
+            ((3, 3, 85, 79), PANEL_LIGHT),
+            ((6, 6, 82, 72), (60, 101, 148)),
+            ((8, 8, 80, 29), (116, 174, 218)),
+            ((6, 54, 82, 72), (43, 71, 116)),
+        ):
+            c.put(c.mask(box(*bounds)), colour)
+
+        head = 44 - direction * 10
+        profile = [(-13, 63), (-13, 51), (-5, 45), (-6, 40), (-10, 31),
+                   (-10, 22), (-6, 17), (2, 16), (9, 20), (10, 27),
+                   (15, 32), (10, 34), (10, 38), (7, 42), (2, 43),
+                   (2, 47), (14, 54), (14, 63)]
+        c.put(c.mask(lambda p: p.poly([(head + direction * x, 6 + y) for x, y in profile])), (19, 29, 55))
+        c.put(c.mask(lambda p: p.ellipse(head + direction * 6, 34, 1.1)), (174, 217, 236))
+        bubble = 44 + direction * 17
+        c.put(c.mask(lambda p: (
+            p.ellipse(bubble, 24, 13.7, 10),
+            p.poly([(bubble - direction * 3, 30), (bubble - direction * 11, 37),
+                    (bubble + direction * 5, 31)]),
+        )), (229, 241, 248))
+        c.put(c.mask(lambda p: [p.ellipse(bubble + dx, 24, 1.3) for dx in (-6, 0, 6)]), (55, 73, 103))
+        c.put(c.mask(lambda p: p.ellipse(78, 76, 1.5)), FLUID)
+        c.put(c.mask(box(10, 75, 20, 77)), (22, 30, 60))
+
+    return draw
 
 
 #: Every piece: its frame in its room, and how it is drawn.
@@ -419,6 +421,8 @@ PIECES: Dict[str, Piece] = {
     "neural_red_herring_board": Piece((1540, 580, 1920, 840), red_herring_board),
     "neural_weights_racks": Piece((1950, 600, 2384, 1024), weights_racks),
     # neural_echo_chamber
+    "neural_echo_monitor_left": Piece((0, 0, 88, 82), echo_monitor(-1)),
+    "neural_echo_monitor_right": Piece((0, 0, 88, 82), echo_monitor(1)),
     "neural_echo_screens": Piece((16, 32, 1264, 512), echo_screens),
 }
 

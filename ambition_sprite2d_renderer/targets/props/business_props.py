@@ -922,11 +922,10 @@ def records_desk(c, k):
     c.put(c.mask(box(630, g - 25, 690, g - 12)), WOOD)
     c.put(c.mask(box(560, g - 38, 760, g - 32)), WOOD_LIGHT)
     c.put(c.mask(box(560, g - 35, 760, g - 32)), WOOD)
-    # Real in/out trays under the original paper stacks.
-    for x, n, tag in ((590, 9, "in tray"), (734, 2, "out tray")):
-        stack_of_paper(c, x, g - 39, n, w=30, tag=tag)
-    c.put(c.mask(lambda p: [p.line([(x - 18, g - 48), (x - 18, g - 39), (x + 18, g - 39), (x + 18, g - 48)], 2) for x in (590, 734)]), STEEL_DARK)
-    c.put(c.mask(lambda p: [p.rect(x - 12, g - 41, x + 12, g - 38) for x in (590, 734)]), STEEL)
+
+
+def records_lamp(c, _k):
+    g = DESK_WALK
     # Banker's lamp, with brass stem, shade rim and a pull chain.
     c.put(c.mask(lambda p: (p.ellipse(662, g - 40, 10, 2.5), p.rect(660, g - 57, 664, g - 40))), GOLD_DARK)
     c.put(c.mask(lambda p: p.line([(662, g - 55), (662, g - 61)], 2)), GOLD_LIGHT)
@@ -935,6 +934,10 @@ def records_desk(c, k):
     c.put(c.mask(box(644, g - 55, 680, g - 53)), GOLD_LIGHT)
     c.put(c.mask(lambda p: (p.line([(674, g - 54), (674, g - 45)], 0.9), p.ellipse(674, g - 45, 1.3))), GOLD_DARK)
     c.light(c.mask(lambda p: p.ellipse(662, g - 44, 25, 11), blur=6), LAMP, 0.23)
+
+
+def records_pneumatic(c, _k):
+    g = DESK_WALK
     # A sealed brass and glass pneumatic tube, capsule and latch.
     c.put(c.mask(box(820, 330, 836, g - 60)), GOLD_DARK)
     c.put(c.mask(box(823, 330, 833, g - 60)), GLASS_DARK)
@@ -951,6 +954,17 @@ def records_desk(c, k):
     c.put(c.mask(box(812, g - 20, 844, g)), STEEL_DARK)
     c.put(c.mask(box(815, g - 17, 841, g - 3)), STEEL)
     c.put(c.mask(lambda p: [p.rect(819, y, 837, y + 1.5) for y in range(g - 14, g - 4, 4)]), STEEL_DARK)
+
+
+
+def records_tray(x, sheets, tag):
+    def draw(c, _k):
+        g = DESK_WALK
+        stack_of_paper(c, x, g - 39, sheets, w=30, tag=tag)
+        c.put(c.mask(lambda p: p.line([(x - 18, g - 48), (x - 18, g - 39), (x + 18, g - 39), (x + 18, g - 48)], 2)), STEEL_DARK)
+        c.put(c.mask(box(x - 12, g - 41, x + 12, g - 38)), STEEL)
+
+    return draw
 
 
 # ---------------------------------------------------------------------------
@@ -1122,6 +1136,10 @@ PIECES: Dict[str, Piece] = {
     "business_records_conveyor": Piece((160, 900, 1180, 960), records_conveyor),
     "business_stamp_press": Piece((580, 600, 850, 960), stamp_press),
     "business_shredder": Piece((1250, 800, 1470, 1088), shredder),
+    "business_records_in_tray": Piece((568, DESK_WALK - 76, 612, DESK_WALK - 37), records_tray(590, 9, "in tray")),
+    "business_records_out_tray": Piece((712, DESK_WALK - 50, 756, DESK_WALK - 37), records_tray(734, 2, "out tray")),
+    "business_records_lamp": Piece((627, DESK_WALK - 76, 697, DESK_WALK - 27), records_lamp),
+    "business_records_pneumatic": Piece((803, 329, 853, DESK_WALK), records_pneumatic),
     "business_records_desk": Piece((540, 320, 860, 448), records_desk),
     # business_college_lecture_hall
     "business_lecture_room": Piece((16, 32, 1584, 576), lecture_room),
