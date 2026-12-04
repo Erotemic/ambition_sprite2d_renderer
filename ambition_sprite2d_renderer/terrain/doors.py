@@ -2987,6 +2987,9 @@ DOORS: dict[str, tuple[Draw, dict]] = {
     "ninja_village": (shoji, _colours((52, 36, 30), (226, 216, 190), (24, 18, 16), (176, 60, 44), (255, 214, 160))),
     # Hobford: a cottage door of painted planks in a stone frame.
     "hobford": (hobford_plank, _colours((150, 140, 120), (70, 104, 82), (34, 28, 22), (196, 160, 80), (255, 222, 160))),
+    "hobford_red": (hobford_plank, _colours((164, 143, 117), (119, 59, 48), (43, 24, 20), (190, 146, 75), (248, 199, 128))),
+    "hobford_blue": (hobford_plank, _colours((151, 144, 121), (58, 91, 111), (28, 35, 43), (179, 151, 72), (209, 226, 170))),
+    "hobford_iron": (hobford_plank, _colours((130, 122, 104), (93, 71, 51), (37, 32, 27), (177, 141, 75), (252, 216, 143))),
     # The woods: a door of rough planks, as on a woodman's hut.
     "hobford_woods": (hobford_plank, _colours((86, 66, 46), (120, 92, 62), (30, 22, 16), (160, 130, 70), (255, 214, 150))),
     "mine_cut": (plank, _colours((56, 70, 75), (88, 113, 116), (27, 36, 39), (157, 118, 71), (232, 182, 98))),

@@ -1803,13 +1803,6 @@ def shepherds_hut(c, width, height, tag):
     c.put(c.mask(box(door_x-14,19,door_x+16,25)),(185,182,160))
     c.put(c.mask(box(door_x-13,24,door_x+15,26)),(77,78,67))
     c.put(c.mask(box(door_x-9,26,door_x+10,height)),(49,40,32))
-    c.put(c.mask(box(door_x-7,28,door_x+8,height)),(110,79,51))
-    for x in (door_x-3,door_x+2,door_x+6):
-        _fell_line(c,[(x,28),(x,height)],.65,(64,47,34),bounds)
-    for y in (35,54):
-        c.put(c.mask(box(door_x-7,y,door_x+8,y+2)),(77,64,48))
-        c.put(c.mask(lambda pen:pen.ellipse(door_x-5,y+1,.65)),(150,143,118))
-    c.put(c.mask(lambda pen:pen.ring(door_x+5,44,1.6,.65)),(185,153,85))
     # Deep-set small window with stone sill and wooden crossbars.
     wx=width-47
     c.put(c.mask(box(wx-13,24,wx+13,43)),(168,168,148))
@@ -2514,7 +2507,7 @@ def watch_tower(c,k):
     k.ground=VU
     stone=mix(STONE_GREY,LIMESTONE,.35)
     _street_wall(c,x0,x1,base_top,VU,stone,"tower_base")
-    # Recessed doorway with radial arch blocks and iron-strapped oak door.
+    # Recessed doorway with radial arch blocks.
     cx=2140; top=VU-74; r=20; cy=top+r
     surround=c.mask(lambda p:p.arch(cx-r-7,top-7,cx+r+7,VU))
     c.put(surround,scale(stone,.70))
@@ -2527,13 +2520,6 @@ def watch_tower(c,k):
         _street_stone(c,x,cy,x+7,VU,stone,("tower_jamb",x),course=12,span=12)
     door=c.mask(lambda p:p.arch(cx-r,top,cx+r,VU))
     c.put(door,scale(OAK,.50))
-    inner=c.mask(lambda p:p.arch(cx-r+3,top+4,cx+r-3,VU))
-    c.put(inner,scale(BOARD,.75))
-    c.put(c.mask(lambda p:[p.rect(x,top,x+.75,VU) for x in np.arange(cx-r+5,cx+r,6)])*inner,scale(OAK,.55))
-    for y in (VU-38,VU-13):
-        c.put(c.mask(box(cx-r+4,y,cx+r-4,y+3))*inner,IRON)
-        c.put(c.mask(lambda p:[p.ellipse(x,y+1.5,.75) for x in (cx-r+7,cx+r-7)]),(164,159,139))
-    c.put(c.mask(lambda p:p.ring(cx+8,VU-26,2.4,1.1)),(182,147,87))
     c.put(c.mask(lambda p:p.poly([(2182,VU-108),(2196,VU-108),(2193,VU-73),(2185,VU-73)])),scale(stone,.65))
     c.put(c.mask(box(2187,VU-104,2191,VU-77)),(34,32,29))
     walk_edge(c,x0-2,x1+2,base_top,mix(stone,LIMESTONE,.35))

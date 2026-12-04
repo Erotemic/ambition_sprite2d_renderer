@@ -232,7 +232,315 @@ def junk_heap(c, _):
     for x,y in [(91,90),(125,97)]:line(c,[(x,y),(x+4,y-1)],1.8,(180,139,77))
 
 
+def rye_grass(c, _):
+    """Paint upright blades and bronze seed heads."""
+    for i, (root, top, lean) in enumerate(((14, 20, -9), (20, 12, -4), (24, 5, 2),
+                                          (30, 12, 8), (34, 22, 10), (26, 28, -9))):
+        tip = root + lean
+        polygon(c, [(root-1.7, 54), (root-2, 39), (tip, top), (root+.9, 36), (root+1.3, 54)],
+                (88+i*7, 112+i*6, 51+i*2))
+        line(c, [(root, 53), (root-1, 40), (tip, top+3)], .65, (172, 167, 88))
+        for y in (top+2, top+5, top+8, top+11):
+            oval(c, tip+(y%2-.5)*2.6, y, 1.2, 2.4, (193, 153+i*4, 73))
+    for x, tip in ((13, 5), (18, 8), (28, 45), (32, 46)):
+        polygon(c, [(x,54), ((x+tip)/2,41), (tip,34), ((x+tip)/2+2,40), (x+3,54)], (111, 137, 53))
+
+
+def moor_sedge(c, _):
+    """Paint bent blue-green leaves around the dry stalks."""
+    for i, tip in enumerate((1, 4, 7, 11, 16, 23, 29, 35, 42, 49, 53)):
+        x = 19 + i*1.5
+        y = 3 + abs(27-tip)*.55
+        polygon(c, [(x-1.2, 30), ((x+tip)/2-1.8, y+2), (tip, y),
+                    ((x+tip)/2+2.9, y+5), (x+1.8, 30)], (83+i*6, 113+i*4, 88+i*2))
+        line(c, [(x+1, 29), ((x+tip)/2, y+3), (tip+.6,y+.5)], .5, (178,180,117))
+    for x in (22, 27, 32):
+        line(c, [(26, 30), (x, 6)], .7, (113, 109, 67))
+        oval(c,x,5,1.6,3.7,(141,103,60))
+
+
+def flagstone_ledge(c, _):
+    outline = [(0,0),(146,0),(143,11),(134,17),(97,19),(89,25),(42,19),(30,16),(13,18),(1,11)]
+    m = rock_surface(c, outline, [([(1,2),(145,1),(135,6),(2,7)],1.33),
+                                  ([(0,12),(52,13),(85,21),(144,10),(147,27),(0,28)],.69)],
+                     (112,117,100), "ridge ledge")
+    for x,y in ((29,4),(58,2),(92,5),(120,3)):
+        crack(c, [(x,0),(x+2,y+4),(x-1,y+9),(x+1,26)],m,width=.9)
+    for x,y in ((11,6),(52,13),(102,11),(128,8)):
+        lichen(c,x,y,4,m,(x,y))
+
+
+def ridge_buttress(c, _):
+    outline = [(0,432),(0,2),(55,0),(120,15),(152,75),(225,113),(245,162),
+               (262,207),(311,241),(336,300),(384,330),(430,382),(482,432)]
+    facets = [
+        ([(0,0),(70,0),(126,23),(144,100),(83,134),(46,256),(0,260)], .77),
+        ([(114,18),(164,85),(240,145),(271,214),(208,246),(115,222),(83,134)], 1.23),
+        ([(48,238),(119,203),(215,240),(260,306),(225,406),(136,432),(0,432)], .91),
+        ([(267,216),(339,297),(386,337),(482,432),(239,432),(230,363),(273,306)], 1.15),
+    ]
+    m = rock_surface(c,outline,facets,(112,120,111),"workshop buttress")
+    for y in range(40,419,33):
+        line_segments = [(0,y+48),(122,y+29),(268,y+9),(476,y-20)]
+        c.put(c.mask(lambda p:p.line(line_segments,1.1))*m,(49,57,52),.63)
+        c.put(c.mask(lambda p:p.line([(x,t-1) for x,t in line_segments],1.1))*m,(159,154,130),.57)
+    for i, (x,y,r) in enumerate(((44,80,13),(80,181,17),(136,170,12),(149,307,27),
+                                 (219,222,19),(284,304,16),(336,367,20),(399,397,18))):
+        lichen(c,x,y,r,m,i)
+
+
+WOOD = (99,65,43)
+WOOD_LIGHT = (156,108,65)
+IRON_BROWN = (54,53,46)
+
+
+def wood_board(c, x0, y0, x1, y1, color=WOOD):
+    rect(c,x0,y0,x1,y1,scale(color,.60))
+    rect(c,x0+.7,y0+.55,x1-.65,y1-.8,color)
+    line(c,[(x0+.8,y0+.85),(x1-.8,y0+.85)],.75,scale(color,1.26))
+    rng=c.rand((x0,y0,x1,y1),"wood")
+    for _ in range(6):
+        sx=rng.uniform(x0,x1)
+        sy=rng.uniform(y0,y1)
+        line(c,[(sx,sy),(min(sx+rng.uniform(3,32),x1),sy-.3)],.48,scale(color,.84))
+
+
+def interior_bay(c, _):
+    plaster=(179,154,119)
+    rect(c,0,0,192,304,plaster)
+    m = c.mask(box(0,0,192,304))
+    c.tone(m*(c.noise(("wall","plaster"),34,29,4)-.5), .38)
+    c.tone(m*.5*(1-(c.x/192-.5)**2), .11)
+    for x0,x1 in ((0,10),(184,192)):
+        wood_board(c,x0,0,x1,304)
+        for y in (36,116,213,270):
+            oval(c,(x0+x1)/2,y,1.2,1.4,IRON_BROWN)
+    for y in (1,213,280):
+        wood_board(c,0,y,192,y+13)
+    for x in range(11,184,19):
+        rect(c,x,224,min(x+18,183),290,(114+x%9,79+x%7,56+x%7))
+        line(c,[(x+1,225),(x+1,279)],.6,(173,123,78))
+    for x0,y0 in ((13,233),(141,50)):
+        line(c,[(x0,y0),(x0+21,y0-30),(x0+37,y0-48)],6.4,(117,86,59))
+
+
+def interior_window(c, _):
+    outer=[(6,111),(6,39),(12,21),(26,10),(46,4),(64,10),(80,24),(86,39),(86,111)]
+    inner=[(13,103),(13,40),(21,23),(33,15),(46,11),(60,16),(72,26),(79,39),(79,103)]
+    polygon(c,outer,(76,52,35))
+    pane=c.mask(lambda p:p.poly(inner))
+    c.put(pane,(119,172,186))
+    c.put(c.mask(lambda p:p.poly([(12,79),(38,50),(57,65),(70,51),(95,74),(95,110),(5,110)]))*pane,(79,126,98))
+    c.put(c.mask(lambda p:p.poly([(10,87),(30,68),(60,75),(83,68),(86,109),(3,111)]))*pane,(110,151,104))
+    line(c,[(45,14),(45,103)],3.3,WOOD)
+    line(c,[(12,51),(79,51)],3.2,WOOD)
+    line(c,outer[:8],1.5,WOOD_LIGHT)
+    c.put(c.mask(lambda p:p.poly([(17,28),(24,24),(54,101),(48,101)]))*pane,(241,244,210),.21)
+    wood_board(c,1,106,91,115,WOOD_LIGHT)
+
+
+def cottage_hearth(c, _):
+    body=(129,103,79)
+    for j in range(12):
+        y=2+j*14
+        x0,x1 = (57,103) if y<77 else (25,131)
+        for i,x in enumerate(range(x0-16+(j%2)*10,x1,24)):
+            left,right = max(x,x0), min(x+23,x1)
+            if left+1 < right:
+                stone_face(c,[(left,y),(right,y),(right,y+13),(left,y+13)],scale(body,.90+(i%4)*.067),(j,i),bevel=1.2)
+    arch_blocks(c,78,121,57,53,11,161,body,"hearth",count=10)
+    opening=[(37,160),(37,121),(44,98),(58,84),(79,77),(98,84),(114,104),(118,121),(118,160)]
+    polygon(c,opening,(43,34,29))
+    line(c,[(43,150),(112,157)],3.6,(64,42,29))
+    line(c,[(44,157),(111,150)],4.2,(83,55,33))
+    for x,y in ((56,149),(77,151),(96,148)):
+        polygon(c,[(x-7,157),(x-7,y-10),(x+1,y-18),(x+5,y-5),(x+8,157)],(206,105,42))
+        polygon(c,[(x-3,158),(x-2,y-4),(x+2,y-9),(x+5,157)],(247,170,68))
+    wood_board(c,20,75,137,83,(109,70,41))
+    stone_face(c,[(9,159),(145,159),(154,165),(151,170),(4,170),(1,166)],(151,122,94),"fire curb",bevel=2)
+
+
+def shop_parts(c, _):
+    for x in (11,161,312):
+        wood_board(c,x,13,x+10,173)
+    for y in (19,65,108,157):
+        wood_board(c,4,y,326,y+8,WOOD_LIGHT)
+    for x,y,w in ((29,43,42),(97,42,36),(180,88,51),(243,85,43),(47,135,42),(115,130,32),(274,137,35)):
+        stone_face(c,[(x,y),(x+w,y),(x+w,y+20),(x,y+20)],(127,92,60),(x,y),bevel=1)
+        line(c,[(x+5,y+4),(x+w-4,y+16)],1.5,(86,60,44))
+        line(c,[(x+w-6,y+4),(x+5,y+16)],1.5,(86,60,44))
+    for x, y in ((82,54),(202,49),(272,45),(139,96),(99,146),(234,146)):
+        oval(c,x,y,9,7,(54,56,53))
+        oval(c,x,y-1,7,5,(123,134,116))
+        oval(c,x,y-1,3,2.6,(65,73,64))
+    for x in (169,229,287):
+        line(c,[(x,28),(x,56)],1.2,(146,156,140))
+        oval(c,x,28,2.6,3.2,(143,153,132))
+
+
+def millstones(c, _):
+    for x in (38,314):
+        wood_board(c,x,9,x+14,245)
+    wood_board(c,34,14,326,27)
+    for cx, cy, r in ((113,82,45),(237,156,59)):
+        oval(c,cx,cy,r,r,IRON_BROWN)
+        oval(c,cx,cy,r-4,r-4,(109,111,100))
+        for i in range(10):
+            a=i*math.tau/10
+            line(c,[(cx,cy),(cx+(r-6)*math.cos(a),cy+(r-6)*math.sin(a))],3.4,(60,59,51))
+        oval(c,cx,cy,r*.27,r*.27,WOOD_LIGHT)
+        oval(c,cx,cy,r*.10,r*.10,IRON_BROWN)
+    for offset in (-1,1):
+        line(c,[(112+36*offset,79),(233+53*offset,151)],2.1,(126,103,63))
+    stone_face(c,[(190,203),(282,203),(307,218),(294,242),(175,242),(162,220)],BURIAL_STONE,"flour grinding bed",bevel=3)
+
+
+def cooper_facade(c, _):
+    rect(c,11,79,305,204,(152,123,86))
+    for x in range(14,305,17):
+        wood_board(c,x,79,min(305,x+16),204,(142+x%22,104+x%11,69+x%8))
+    for y in (78,111,200):
+        wood_board(c,8,y,309,y+8,WOOD)
+    polygon(c,[(1,81),(55,17),(225,3),(309,42),(315,81)],(78,87,76))
+    for j in range(7):
+        y=18+j*9
+        left=55-j*7
+        right=min(314,235+j*13)
+        for x in range(left,right,26):
+            line(c,[(x,y),(min(x+22,right),y-1),(min(x+25,right),y+3)],.85,(126,130,102))
+    wood_board(c,2,78,315,86,WOOD)
+    for x in (59,252):
+        rect(c,x-28,107,x+26,151,WOOD)
+        rect(c,x-22,113,x+20,145,(95,134,138))
+        line(c,[(x-24,128),(x+23,128)],2,WOOD_LIGHT)
+        line(c,[(x-2,109),(x-2,147)],2,WOOD_LIGHT)
+        wood_board(c,x-31,148,x+30,153)
+    wood_board(c,164,98,216,118,WOOD_LIGHT)
+    oval(c,191,109,13,8,(87,58,34))
+    oval(c,191,109,9,7,(175,114,58))
+    oval(c,191,109,2,5,(104,67,40))
+
+
+def loft_dormer(c, _):
+    rect(c,10,35,78,86,(180,151,113))
+    polygon(c,[(1,38),(44,3),(87,38)],(77,88,78))
+    line(c,[(1,38),(44,3),(87,38)],2.7,(122,126,106))
+    wood_board(c,9,38,79,45)
+    for x in (10,72):
+        wood_board(c,x,45,x+6,86)
+
+
+def market_canopy(c, _):
+    for x in (6,136):
+        wood_board(c,x,13,x+6,74)
+    for x in range(3,146,16):
+        shade=(113,111,67) if (x//16)%2 else (180,143,79)
+        polygon(c,[(x,6),(min(146,x+16),6),(min(146,x+18),23),(max(0,x-3),23)],shade)
+    line(c,[(1,24),(145,24)],2.3,WOOD)
+    wood_board(c,0,53,146,60,WOOD_LIGHT)
+
+
+def burial_entry(c, _):
+    outline=[(1,156),(16,119),(30,93),(63,61),(94,35),(139,18),(166,18),(197,27),
+             (239,45),(272,81),(300,114),(327,156)]
+    facets=[([(1,156),(30,93),(94,35),(139,18),(163,19),(147,52),(122,77),(89,115),(56,156)],1.22),
+            ([(168,18),(197,27),(239,45),(272,81),(300,114),(327,156),
+              (250,156),(215,126),(202,68)],.83)]
+    m=rock_surface(c,outline,facets,(105,112,74),"burial mound")
+    for x,y,r in ((15,149,8),(52,122,12),(76,67,8),(110,46,13),(142,29,12),
+                  (164,19,14),(220,53,17),(277,101,17),(299,145,13)):
+        lichen(c,x,y,r,m,(x,y))
+    polygon(c,[(127,157),(127,99),(134,80),(150,67),(164,63),(182,69),(195,84),(201,100),(201,157)],
+            (50,46,35))
+    arch_blocks(c,164,102,47,51,12,156,(139,133,108),"burial entry",count=9)
+    for x,r in ((99,16),(118,13),(217,12),(230,16)):
+        rubble(c,x,156,r,r*.65,(x,r),(123,119,99))
+
+
+def bell_frame(c, _):
+    for x in (12,198):
+        wood_board(c,x,8,x+10,212,(77,55,43))
+    wood_board(c,3,7,219,18,WOOD)
+    for x in (56,109,161):
+        line(c,[(x,14),(x,137)],1.7,(137,118,72))
+
+def burial_bell(c, _):
+    polygon(c,[(15,5),(32,5),(38,30),(43,39),(5,39),(10,31)],(137,103,54))
+    polygon(c,[(15,7),(19,5),(16,29),(11,36),(7,37)],(204,160,82))
+    line(c,[(17,9),(13,28),(7,39)],1.3,(224,187,105))
+    line(c,[(5,39),(43,39)],2.8,(74,67,40))
+    oval(c,24,41,3.1,3.2,(187,160,83))
+
+
+def cistern_spout(c, _):
+    for y in range(15,160,19):
+        stone_face(c,[(29,y),(118,y),(118,y+18),(29,y+18)],(97,111,102),y,bevel=1.5)
+    arch_blocks(c,73,90,43,35,11,149,(118,132,118),"cistern mouth")
+    oval(c,73,104,28,33,(36,48,45))
+    polygon(c,[(60,105),(84,105),(86,159),(65,159)],(76,132,129))
+    polygon(c,[(67,106),(79,106),(76,159),(69,159)],(129,178,166))
+    line(c,[(64,109),(66,137),(67,158)],1.1,(172,209,187))
+
+
+def barn_door(c, _):
+    """Paint the barn's barred leaf as a separate timber panel."""
+    for x in (0, 8, 16, 24):
+        wood_board(c, x, 0, x+8, 112, (113+x, 77+x//2, 49+x//3))
+    line(c, [(3,97),(28,16)], 6.2, (81,56,39))
+    line(c, [(1,97),(26,16)], 1.3, WOOD_LIGHT)
+    for y in (13, 87):
+        rect(c, 0, y, 32, y+6, IRON_BROWN)
+        line(c, [(0,y),(32,y)], .9, (138,139,112))
+        for x in (4,27):
+            oval(c,x,y+3,1.4,1.5,(184,157,104))
+    wood_board(c,0,50,32,58,(99,61,42))
+    for x in (4,25):
+        rect(c,x,48,x+4,60,(56,55,44))
+        oval(c,x+2,54,1.2,1.2,(164,139,92))
+
+
+def barn_jamb(c, _):
+    for x in (1, 55):
+        wood_board(c, x, 1, x+7, 126, (107,70,50))
+    wood_board(c, 0, 1, 62, 10, (106,68,43))
+    for x in (6, 56):
+        oval(c,x,8,1.2,1.2,IRON_BROWN)
+        for y in (23,108):
+            rect(c,x-2,y,x+3,y+8,(65,65,55))
+            oval(c,x,y+3,1.2,1.2,(164,153,115))
+
+
+def yard_gate(c, _):
+    for x in (1,35):
+        wood_board(c,x,4,x+7,96,(116,83,50))
+    for y in (18,43,69):
+        wood_board(c,1,y,43,y+7,(135,93,50))
+    line(c,[(7,88),(35,23)],3.7,(103,68,43))
+    for x in (4,39):
+        for y in (21,47,72):
+            oval(c,x,y,1.5,1.4,(58,56,48))
+
+
 PIECES = {
+    "fantasy_workshop_barn_door": Piece((0, 0, 32, 112), barn_door, px=2),
+    "fantasy_workshop_barn_jamb": Piece((0, 0, 64, 128), barn_jamb, px=2),
+    "fantasy_workshop_yard_gate": Piece((0, 0, 44, 96), yard_gate, px=2),
+    "fantasy_rye_grass": Piece((0, 0, 48, 54), rye_grass, px=2),
+    "fantasy_moor_sedge": Piece((0, 0, 56, 30), moor_sedge, px=2),
+    "fantasy_ridge_buttress": Piece((0, 0, 486, 432), ridge_buttress, px=1),
+    "fantasy_flagstone_ledge": Piece((0, 0, 146, 26), flagstone_ledge, px=2),
+    "fantasy_interior_bay": Piece((0, 0, 192, 304), interior_bay, px=1.5),
+    "fantasy_interior_window": Piece((0, 0, 92, 116), interior_window, px=2),
+    "fantasy_cottage_hearth": Piece((0, 0, 156, 172), cottage_hearth, px=1.5),
+    "fantasy_shop_parts": Piece((0, 0, 328, 174), shop_parts, px=1.5),
+    "fantasy_millstones": Piece((0, 0, 360, 246), millstones, px=1.5),
+    "fantasy_cooper_facade": Piece((0, 0, 316, 204), cooper_facade, px=1.5),
+    "fantasy_loft_dormer": Piece((0, 0, 88, 86), loft_dormer, px=2),
+    "fantasy_market_canopy": Piece((0, 0, 148, 74), market_canopy, px=2),
+    "fantasy_burial_entry": Piece((0, 0, 328, 158), burial_entry, px=1.5),
+    "fantasy_burial_bell": Piece((0, 0, 48, 46), burial_bell, px=2),
+    "fantasy_bell_frame": Piece((0, 0, 222, 212), bell_frame, px=1.5),
+    "fantasy_cistern_spout": Piece((0, 0, 148, 160), cistern_spout, px=1.5),
     "fantasy_grave_niche": Piece((0, 0, 128, 112), grave_niche, px=1.5),
     "fantasy_strata": Piece((0, 0, 144, 120), strata, px=1.5),
     "fantasy_pines": Piece((0, 0, 146, 158), pines, px=1.5),
