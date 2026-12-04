@@ -243,12 +243,20 @@ def hoard(c, k):
     c.put(c.mask(box(16, 480, 84, FLOOR)), TIMBER)
     c.put(c.mask(box(16, 490, 66, FLOOR)), (39, 30, 32))
     c.put(c.mask(lambda p: p.line([(20, 481), (81, 481), (81, FLOOR)], 3)), PLANK)
+    c.put(c.mask(box(93, 329, 419, 361)), TIMBER)
+    c.put(c.mask(box(97, 329, 415, 332)), PLANK)
+
+
+def hoard_figurehead(c, _k):
     # The figurehead rests in a timber cradle.
     c.put(c.mask(box(91, 549, 145, FLOOR)), TIMBER)
     c.put(c.mask(lambda p: p.poly([(100, 460), (135, 460), (143, 553), (95, 553)])), (166, 117, 77))
     c.put(c.mask(lambda p: p.poly([(98, 428), (134, 425), (142, 478), (93, 477)])), (104, 61, 41))
     c.put(c.mask(lambda p: p.ellipse(116, 449, 15, 21)), (206, 158, 112))
     c.put(c.mask(lambda p: p.poly([(111, 472), (130, 480), (136, 543), (110, 527)])), COPPER)
+
+
+def hoard_portrait(c, _k):
     # The painting hangs from the wall.
     c.put(c.mask(lambda p: p.line([(320, 152), (350, 127), (380, 152)], 2)), ROPE)
     c.put(c.mask(box(300, 150, 400, 270)), GOLD_DARK)
@@ -256,25 +264,32 @@ def hoard(c, k):
     c.put(c.mask(lambda p: (p.ellipse(350, 200, 22, 26), p.poly([(316, 260), (384, 260), (370, 220), (330, 220)]))), (200, 170, 150))
     c.put(c.mask(lambda p: p.ellipse(350, 180, 24, 14)), (230, 230, 236))
     c.put(c.mask(lambda p: [p.ring(x, 204, 6, 1.4) for x in (340, 360)]), (40, 40, 40))
-    c.put(c.mask(box(93, 329, 419, 361)), TIMBER)
-    c.put(c.mask(box(97, 329, 415, 332)), PLANK)
-    coin_pile(c)
-    # The crown and candles rest on the pile.
-    for x, y in ((226, 533), (449, 542)):
-        c.put(c.mask(box(x - 6, y - 3, x + 7, y)), GOLD_DARK)
-        c.put(c.mask(box(x - 2, y - 29, x + 3, y - 3)), BONE)
-        c.put(c.mask(lambda p: p.ellipse(x, y - 32, 2.3, 5)), LAMP)
-        c.light(c.mask(lambda p: p.ellipse(x, y - 32, 22), blur=8), LAMP, 0.26)
+
+
+def hoard_candle(c, _k):
+    x, y = 26, 63
+    c.put(c.mask(box(x - 6, y - 3, x + 7, y)), GOLD_DARK)
+    c.put(c.mask(box(x - 2, y - 29, x + 3, y - 3)), BONE)
+    c.put(c.mask(lambda p: p.ellipse(x, y - 32, 2.3, 5)), LAMP)
+    c.light(c.mask(lambda p: p.ellipse(x, y - 32, 22), blur=8), LAMP, 0.26)
+
+
+def hoard_crown(c, _k):
     c.put(c.mask(lambda p: p.ellipse(261, 496, 13, 13)), BONE)
     c.put(c.mask(lambda p: [p.ellipse(261 + dx, 495, 2.7, 2.8) for dx in (-5, 5)]), (30, 24, 24))
     c.put(c.mask(lambda p: p.poly([(247, 488), (248, 474), (255, 481), (261, 471),
                                   (267, 481), (274, 474), (275, 488)])), GOLD)
+
+
+def hoard_smuggler(c, _k):
     # The smuggler sits beside the chest.
     c.put(c.mask(lambda p: (p.ellipse(403, 459, 11, 12), p.line([(403, 470), (400, 501)], 5),
                             p.line([(400, 501), (417, 504), (432, 529)], 4),
                             p.line([(401, 480), (377, 486)], 3))), BONE)
     c.put(c.mask(lambda p: [p.ellipse(403 + dx, 458, 2.4, 2.8) for dx in (-4, 4)]), (30, 24, 24))
     c.put(c.mask(lambda p: p.poly([(384, 454), (423, 454), (413, 442), (394, 442)])), (40, 30, 30))
+
+
 
 
 PIECES: Dict[str, Piece] = {
@@ -284,6 +299,12 @@ PIECES: Dict[str, Piece] = {
     "tunnel_east": Piece((1024, 16, W - 16, FLOOR), east),
     "tunnel_freight_cut": Piece((624, 380, 1440, BED), freight_cut),
     "pirate_tunnel_freight_carrier": Piece((0, 0, 160, 184), freight_carrier),
+    "pirate_hoard_figurehead": Piece((88, 422, 147, 576), hoard_figurehead),
+    "pirate_hoard_portrait": Piece((297, 124, 403, 273), hoard_portrait),
+    "pirate_hoard_candle": Piece((0, 0, 52, 64), hoard_candle),
+    "pirate_hoard_crown": Piece((244, 468, 279, 512), hoard_crown),
+    "pirate_hoard_smuggler": Piece((374, 439, 436, 534), hoard_smuggler),
+    "pirate_hoard_coin_pile": Piece((110, 492, 500, 576), lambda c, _: coin_pile(c)),
     "hoard_room": Piece((16, 16, HOARD_W - 16, FLOOR), hoard),
 }
 

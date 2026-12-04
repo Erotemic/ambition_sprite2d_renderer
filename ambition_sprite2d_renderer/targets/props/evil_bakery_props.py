@@ -69,49 +69,8 @@ def room(c, k):
     c.put(c.mask(lambda p: [p.rect(x + 2, CEIL + 16, x + 3.4, FLOOR - 20) for x in (16, 400, 700, W - 26)]), EDGE, .5)
     c.put(c.mask(lambda p: [p.ellipse(x + 5, y, 1.7) for x in (16, 400, 700, W - 26) for y in (60, 190, 310)]), (36, 29, 27))
     c.put(c.mask(lambda p: p.line([(720, 178), (729, 153), (765, 128), (810, 116), (855, 114), (901, 116), (946, 128), (982, 153), (991, 178)], 6)), BEAM)
-    # The door out (the room's door zone, x 40..88).
     c.put(c.mask(box(34, FLOOR - 104, 94, FLOOR)), TIMBER)
     c.put(c.mask(box(40, FLOOR - 96, 88, FLOOR)), (90, 64, 44))
-    c.put(c.mask(lambda p: p.ellipse(80, FLOOR - 50, 2.4)), (190, 160, 90))
-    c.put(c.mask(lambda p: [p.rect(x, FLOOR - 95, x + 1.1, FLOOR) for x in range(45, 88, 8)]), TIMBER)
-    c.put(c.mask(lambda p: [p.rect(40, y, 88, y + 3) for y in (FLOOR - 87, FLOOR - 18)]), BEAM)
-    c.put(c.mask(lambda p: [p.rect(41, y, 52, y + 4) for y in (FLOOR - 85, FLOOR - 20)]), IRON)
-    # The castle's oven: black iron, the crest, its loaves black and stamped.
-    o0, o1 = 130, 250
-    c.put(c.mask(box(o0, FLOOR - 120, o1, FLOOR)), IRON)
-    c.put(c.mask(box(o0 + 3, FLOOR - 117, o1 - 3, FLOOR - 4)), (63, 62, 67))
-    c.put(c.mask(box(o0 + 7, FLOOR - 109, o1 - 7, FLOOR - 100)), (104, 100, 100))
-    c.put(c.mask(lambda p: [p.ellipse(x, y, 2) for x in (o0 + 9, o1 - 9) for y in (FLOOR - 111, FLOOR - 31, FLOOR - 9)]), (143, 138, 129))
-    c.put(c.mask(box(o0 + 17, FLOOR - 94, o1 - 17, FLOOR - 37)), (23, 22, 25))
-    c.put(c.mask(box(o0 + 20, FLOOR - 90, o1 - 20, FLOOR - 40)), (47, 46, 50))
-    c.put(c.mask(lambda p: p.poly([(190, FLOOR - 84), (204, FLOOR - 78), (200, FLOOR - 56), (190, FLOOR - 48), (180, FLOOR - 56), (176, FLOOR - 78)])), CREST)
-    c.put(c.mask(lambda p: (p.rect(o0 + 19, FLOOR - 86, o0 + 27, FLOOR - 81), p.rect(o0 + 19, FLOOR - 49, o0 + 27, FLOOR - 44), p.rect(o1 - 30, FLOOR - 74, o1 - 23, FLOOR - 60))), (143, 135, 127))
-    c.put(c.mask(box(o0 + 18, FLOOR - 26, o1 - 18, FLOOR - 9)), (25, 24, 27))
-    c.put(c.mask(lambda p: [p.rect(x, FLOOR - 22, x + 3, FLOOR - 13) for x in range(o0 + 24, o1 - 22, 7)]), (114, 107, 103))
-    c.put(c.mask(box(o0 + 40, FLOOR - 150, o0 + 60, FLOOR - 120)), IRON)
-    c.put(c.mask(box(173, 46, 187, 234)), scale(IRON, 1.18))
-    c.put(c.mask(lambda p: [p.rect(170, y, 190, y + 4) for y in (62, 108, 154, 200, 230)]), (102, 99, 98))
-    c.put(c.mask(box(175, 46, 177, 234)), (116, 110, 104), .55)
-    # The hamlet's oven: brick, its mouth glowing.
-    h0, h1 = 260, 390
-    oven = c.mask(lambda p: (p.rect(h0, FLOOR - 100, h1, FLOOR), p.ellipse((h0 + h1) / 2, FLOOR - 100, (h1 - h0) / 2, 30)))
-    c.put(oven, BRICK)
-    c.put(oven * c.mask(lambda p: [p.rect(h0, y, h1, y + 1.4) for y in range(FLOOR - 120, FLOOR, 10)]), scale(BRICK, 0.7))
-    c.put(oven * c.mask(lambda p: [p.rect(x, y, x + 1.4, y + 10) for row, y in enumerate(range(FLOOR - 120, FLOOR, 10)) for x in range(h0 + (row % 2) * 12, h1, 24)]), (78, 48, 41), .7)
-    c.tone(oven * np.clip((c.x - h0) / (h1 - h0), 0, 1), -.2)
-    # Refractory voussoirs around the oven opening, before painting its mouth.
-    c.put(c.mask(lambda p: (p.rect(h0 + 26, FLOOR - 57, h1 - 26, FLOOR - 15), p.ellipse((h0 + h1)/2, FLOOR - 57, 39, 21))), (210, 151, 94))
-    mouth = c.mask(lambda p: (p.rect(h0 + 34, FLOOR - 56, h1 - 34, FLOOR - 20), p.ellipse((h0 + h1) / 2, FLOOR - 56, (h1 - h0) / 2 - 34, 12)))
-    c.put(mouth, (60, 20, 10))
-    # Glowing logs and curved, overlapping flame shapes within the mouth.
-    c.put(mouth * c.mask(lambda p: [p.line([(x - 8, FLOOR - 25), (x + 8, FLOOR - 28)], 5) for x in range(h0 + 43, h1 - 35, 10)]), (99, 45, 28))
-    for x in range(h0 + 43, h1 - 39, 10):
-        height = rng.uniform(16, 24)
-        c.put(mouth * c.mask(lambda p: p.poly([(x - 6, FLOOR - 24), (x - 5, FLOOR - 32), (x - 1, FLOOR - 24 - height * .67), (x - 2, FLOOR - 24 - height), (x + 5, FLOOR - 24 - height * .66), (x + 7, FLOOR - 32), (x + 7, FLOOR - 24)])), FIRE)
-        c.put(mouth * c.mask(lambda p: p.poly([(x - 3, FLOOR - 24), (x, FLOOR - 35), (x + 4, FLOOR - 30), (x + 5, FLOOR - 24)])), (255, 218, 127))
-    c.light(c.mask(lambda p: p.ellipse((h0 + h1) / 2, FLOOR - 40, 70, 40), blur=14), FIRE, 0.4)
-    c.put(c.mask(box(310, 46, 336, 253)), scale(BRICK, 0.65))
-    c.put(c.mask(lambda p: [p.rect(310, y, 336, y + 1.5) for y in range(61, 253, 14)]), scale(BRICK, 0.48))
     # Peel and flour paddle hanging above the ovens, well clear of the deck.
     c.put(c.mask(box(209, 112, 288, 117)), BEAM)
     c.put(c.mask(lambda p: (p.line([(226, 118), (226, 182)], 3), p.poly([(218, 180), (234, 180), (237, 198), (215, 198)]), p.line([(269, 118), (269, 178)], 3), p.ellipse(269, 184, 9, 11))), (142, 98, 61))
@@ -178,7 +137,50 @@ def room(c, k):
     shelf(c, 832, 912, 352, (845, 887))
 
 
+def iron_oven(c, _k):
+    o0, o1 = 130, 250
+    c.put(c.mask(box(o0, FLOOR - 120, o1, FLOOR)), IRON)
+    c.put(c.mask(box(o0 + 3, FLOOR - 117, o1 - 3, FLOOR - 4)), (63, 62, 67))
+    c.put(c.mask(box(o0 + 7, FLOOR - 109, o1 - 7, FLOOR - 100)), (104, 100, 100))
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 2) for x in (o0 + 9, o1 - 9) for y in (FLOOR - 111, FLOOR - 31, FLOOR - 9)]), (143, 138, 129))
+    c.put(c.mask(box(o0 + 17, FLOOR - 94, o1 - 17, FLOOR - 37)), (23, 22, 25))
+    c.put(c.mask(box(o0 + 20, FLOOR - 90, o1 - 20, FLOOR - 40)), (47, 46, 50))
+    c.put(c.mask(lambda p: p.poly([(190, FLOOR - 84), (204, FLOOR - 78), (200, FLOOR - 56), (190, FLOOR - 48), (180, FLOOR - 56), (176, FLOOR - 78)])), CREST)
+    c.put(c.mask(lambda p: (p.rect(o0 + 19, FLOOR - 86, o0 + 27, FLOOR - 81), p.rect(o0 + 19, FLOOR - 49, o0 + 27, FLOOR - 44), p.rect(o1 - 30, FLOOR - 74, o1 - 23, FLOOR - 60))), (143, 135, 127))
+    c.put(c.mask(box(o0 + 18, FLOOR - 26, o1 - 18, FLOOR - 9)), (25, 24, 27))
+    c.put(c.mask(lambda p: [p.rect(x, FLOOR - 22, x + 3, FLOOR - 13) for x in range(o0 + 24, o1 - 22, 7)]), (114, 107, 103))
+    c.put(c.mask(box(o0 + 40, FLOOR - 150, o0 + 60, FLOOR - 120)), IRON)
+    c.put(c.mask(box(173, 46, 187, 234)), scale(IRON, 1.18))
+    c.put(c.mask(lambda p: [p.rect(170, y, 190, y + 4) for y in (62, 108, 154, 200, 230)]), (102, 99, 98))
+    c.put(c.mask(box(175, 46, 177, 234)), (116, 110, 104), .55)
+
+
+def brick_oven(c, _k):
+    rng = c.rand("bakery")
+    h0, h1 = 260, 390
+    oven = c.mask(lambda p: (p.rect(h0, FLOOR - 100, h1, FLOOR), p.ellipse((h0 + h1) / 2, FLOOR - 100, (h1 - h0) / 2, 30)))
+    c.put(oven, BRICK)
+    c.put(oven * c.mask(lambda p: [p.rect(h0, y, h1, y + 1.4) for y in range(FLOOR - 120, FLOOR, 10)]), scale(BRICK, 0.7))
+    c.put(oven * c.mask(lambda p: [p.rect(x, y, x + 1.4, y + 10) for row, y in enumerate(range(FLOOR - 120, FLOOR, 10)) for x in range(h0 + (row % 2) * 12, h1, 24)]), (78, 48, 41), .7)
+    c.tone(oven * np.clip((c.x - h0) / (h1 - h0), 0, 1), -.2)
+    # Refractory voussoirs around the oven opening, before painting its mouth.
+    c.put(c.mask(lambda p: (p.rect(h0 + 26, FLOOR - 57, h1 - 26, FLOOR - 15), p.ellipse((h0 + h1)/2, FLOOR - 57, 39, 21))), (210, 151, 94))
+    mouth = c.mask(lambda p: (p.rect(h0 + 34, FLOOR - 56, h1 - 34, FLOOR - 20), p.ellipse((h0 + h1) / 2, FLOOR - 56, (h1 - h0) / 2 - 34, 12)))
+    c.put(mouth, (60, 20, 10))
+    # Glowing logs and curved, overlapping flame shapes within the mouth.
+    c.put(mouth * c.mask(lambda p: [p.line([(x - 8, FLOOR - 25), (x + 8, FLOOR - 28)], 5) for x in range(h0 + 43, h1 - 35, 10)]), (99, 45, 28))
+    for x in range(h0 + 43, h1 - 39, 10):
+        height = rng.uniform(16, 24)
+        c.put(mouth * c.mask(lambda p: p.poly([(x - 6, FLOOR - 24), (x - 5, FLOOR - 32), (x - 1, FLOOR - 24 - height * .67), (x - 2, FLOOR - 24 - height), (x + 5, FLOOR - 24 - height * .66), (x + 7, FLOOR - 32), (x + 7, FLOOR - 24)])), FIRE)
+        c.put(mouth * c.mask(lambda p: p.poly([(x - 3, FLOOR - 24), (x, FLOOR - 35), (x + 4, FLOOR - 30), (x + 5, FLOOR - 24)])), (255, 218, 127))
+    c.light(c.mask(lambda p: p.ellipse((h0 + h1) / 2, FLOOR - 40, 70, 40), blur=14), FIRE, 0.4)
+    c.put(c.mask(box(310, 46, 336, 253)), scale(BRICK, 0.65))
+    c.put(c.mask(lambda p: [p.rect(310, y, 336, y + 1.5) for y in range(61, 253, 14)]), scale(BRICK, 0.48))
+
+
 PIECES: Dict[str, Piece] = {
+    "bakery_iron_oven": Piece((127, 44, 253, FLOOR), iron_oven),
+    "bakery_brick_oven": Piece((256, 44, 395, FLOOR), brick_oven),
     "bakery_room": Piece((16, CEIL, W - 16, FLOOR), room),
 }
 
