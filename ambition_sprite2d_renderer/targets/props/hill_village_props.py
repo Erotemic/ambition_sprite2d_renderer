@@ -2812,10 +2812,33 @@ def _ground_at_the_floor(draw, ground):
     return drawn
 
 
+
+def wild_grass(c, _):
+    """Draw a tuft with narrow ends and brighter young blades."""
+    blades = (
+        (13, 1, 20, (105, 138, 67)),
+        (15, 5, 14, (139, 162, 71)),
+        (19, 12, 7, (88, 122, 58)),
+        (21, 18, 3, (155, 179, 89)),
+        (23, 30, 8, (113, 147, 66)),
+        (25, 37, 11, (154, 173, 79)),
+        (27, 42, 20, (101, 131, 63)),
+        (20, 36, 22, (93, 125, 57)),
+        (18, 10, 23, (171, 181, 92)),
+    )
+    for root, tip, top, color in blades:
+        bend = (root + tip) / 2
+        points = [(root - 2, 38), (bend - 2, top + 8), (tip, top),
+                  (bend + 2, top + 6), (root + 2, 38)]
+        c.put(c.mask(lambda p: p.poly(points)), color)
+
+
 PIECES = {
     name: Piece(p.frame, _ground_at_the_floor(p.draw, UPPER if p.frame[3] == UPPER else G), p.px, p.traits)
     for name, p in PIECES.items()
 }
+
+PIECES["hill_wild_grass_tuft"] = Piece((0, 0, 44, 38), wild_grass, px=2)
 
 TARGETS = targets(PIECES, PAL)
 
