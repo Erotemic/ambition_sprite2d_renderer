@@ -80,7 +80,6 @@ WHEEL = (1230, 470, 140)
 STAIRS = ((1560, 576), (1624, 512), (1688, 448), (1752, 384))
 STAIR_END = 1880
 TOWER = (1960, 2240)
-TOWER_DOOR_X = 2100
 #: The Life field.
 FIELD_FLOOR = 896
 BLOCK_AT = (1180, 1290)
@@ -208,21 +207,34 @@ def cafe(c, k):
         # Cups on a shelf in the window.
         c.put(c.mask(lambda p: [p.rect(x, g - 80, x + 10, g - 68) for x in np.arange(wx0 + 12, wx1 - 12, 22)]), CREAM)
         c.put(c.mask(box(wx0, g - 66, wx1, g - 62)), WOOD)
-    k.ground = g
-    k.door((x0 + x1) / 2, 60, 120, WOOD, arch=True, glass_lit=0.8)
     # The sign: a brass gear on a bracket over the door.
     bx = (x0 + x1) / 2
     c.put(c.mask(lambda p: p.line([(bx + 70, 300), (bx + 70, 280), (bx + 120, 280)], 4)), IRON)
     gear(c, bx + 120, 250, 26, 10, BRASS, hole=0.3)
-    # Two tables and their chairs, a cup on each.
-    for tx in (x0 - 0 + 40, x1 - 40):
-        c.put(c.mask(lambda p: (p.ellipse(tx, g - 44, 30, 6), p.rect(tx - 3, g - 44, tx + 3, g), p.rect(tx - 14, g - 4, tx + 14, g))), IRON)
-        c.put(c.mask(lambda p: p.ellipse(tx, g - 46, 30, 5)), CREAM)
-        c.put(c.mask(lambda p: (p.rect(tx - 6, g - 58, tx + 4, g - 48), p.ring(tx + 6, g - 53, 3, 1.4))), ROSE)
-        for side in (-1, 1):
-            sx = tx + side * 44
-            c.put(c.mask(lambda p: (p.rect(sx - 10, g - 34, sx + 10, g - 30), p.rect(sx - 10, g - 30, sx - 7, g), p.rect(sx + 7, g - 30, sx + 10, g),
-                                    p.rect(sx + side * 7 - 2, g - 60, sx + side * 7 + 2, g - 30))), IRON)
+
+
+def cafe_door(c, k):
+    k.ground = 121
+    k.door(35, 60, 120, WOOD, arch=True, glass_lit=0.8)
+
+
+def cafe_table(c, _):
+    c.put(c.mask(lambda p: (p.ellipse(32, 9, 30, 6), p.rect(29, 9, 35, 53),
+                             p.rect(18, 49, 46, 53))), IRON)
+    c.put(c.mask(lambda p: p.ellipse(32, 7, 30, 5)), CREAM)
+
+
+def cafe_cup(c, _):
+    c.put(c.mask(lambda p: (p.rect(1, 1, 11, 11), p.ring(13, 6, 3, 1.4))), ROSE)
+
+
+def cafe_chair(side):
+    def draw(c, _):
+        back = 12 + side * 7
+        c.put(c.mask(lambda p: (p.rect(2, 27, 22, 31), p.rect(2, 31, 5, 61),
+                                p.rect(19, 31, 22, 61), p.rect(back - 2, 1, back + 2, 31))), IRON)
+
+    return draw
 
 
 def waterwheel(c, k):
@@ -316,8 +328,6 @@ def clock_tower(c, k):
         win = c.mask(lambda p: p.arch(cx - 14, y, cx + 14, y + 40))
         c.put(win, IRON)
         c.put(c.mask(lambda p: p.arch(cx - 10, y + 4, cx + 10, y + 40)), mix(LAMP, (255, 255, 240), 0.3), 0.8)
-    k.ground = g
-    k.door(TOWER_DOOR_X, 64, 110, VIOLET, arch=True, glass_lit=0.6)
 
 
 def tower_cable_hooks(c, _kit):
@@ -538,6 +548,11 @@ def failure_log(c, k):
 PIECES: Dict[str, Piece] = {
     # The Works.
     "automaton_cafe": Piece((560, 200, 1020, 640), cafe),
+    "automaton_cafe_door": Piece((0, 0, 70, 122), cafe_door),
+    "automaton_cafe_table": Piece((0, 0, 64, 54), cafe_table),
+    "automaton_cafe_cup": Piece((0, 0, 17, 12), cafe_cup),
+    "automaton_cafe_chair_left": Piece((0, 0, 24, 62), cafe_chair(-1)),
+    "automaton_cafe_chair_right": Piece((0, 0, 24, 62), cafe_chair(1)),
     "automaton_waterwheel": Piece((1040, 250, 1420, 640), waterwheel),
     "automaton_block_stairs": Piece((1396, 376, 1888, 640), block_stairs),
     "automaton_clock_tower": Piece((1940, 30, 2260, 640), clock_tower),

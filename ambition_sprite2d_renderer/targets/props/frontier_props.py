@@ -744,21 +744,8 @@ def saloon_front(c, k):
         c.put(c.mask(lambda p:[p.line([(cx-38+q,559),(cx-38+q,580)],1.2) for q in range(0,78,7)]),(230,168,104),.65)
         c.put(c.mask(box(cx-40,556,cx+40,558)),trim)
     door_surround(c,392,440,g)
-    # Curved, paneled batwings, rather than two square boards.
-    for xa,xb,side in ((392,416,1),(416,440,-1)):
-        upper=[(xa+1,g-73),(xa+8,g-80),(xb-1,g-68)] if side==1 else [(xa+1,g-68),(xb-8,g-80),(xb-1,g-73)]
-        c.put(c.mask(lambda p: p.poly(upper+[(xb-1,g-33),(xa+1,g-33)])),dark)
-        c.put(c.mask(box(xa+3,g-66,xb-3,g-38)),PLANK_LIGHT)
-        c.put(c.mask(lambda p: [p.rect(x,g-64,x+.8,g-40) for x in np.arange(xa+5,xb-3,4)]),PLANK_DARK)
-    # Brass hinge straps and round pulls on the two swinging doors.
-    for x,dx in ((394,1),(438,-1)):
-        for y in (g-63,g-43):
-            c.put(c.mask(box(min(x,x+dx*7),y,max(x,x+dx*7),y+3)),dark)
-            c.put(c.mask(lambda p:p.ellipse(x+dx*2,y+1.5,1)),brass)
-    c.put(c.mask(lambda p:[p.ellipse(x,g-52,1.8) for x in (412,420)]),brass)
     porch(c,k,208,608,PORCH,g,[214,340,470,602],"saloon")
     for x in (354,478): wall_lantern(c,x,540)
-    barrel(c,186,g,16,22)
 
 
 def store_front(c, k):
@@ -831,11 +818,7 @@ def store_front(c, k):
         c.put(c.mask(lambda p:p.line([(xa+4,522),(xa+22,542)],1.3)),(194,219,212),.42)
         c.put(c.mask(lambda p:[p.rect(x,519,x+1.5,584) for x in (xa+130/3,xa+260/3)]),scale(trim,.78))
     door_surround(c,860,900,g,92)
-    k.door(880,32,86,dark,arch=False,step=False,glass_lit=.18,tag="store_door")
     porch(c,k,672,1072,PORCH,g,[678,820,944,1066],"store")
-    crate(c,1080,g-26,1110,g,PLANK); crate(c,1084,g-46,1106,g-26,PLANK_LIGHT)
-    c.put(c.mask(box(1087,g-39,1103,g-32)),(222,210,180))
-    c.put(c.mask(lambda p:[p.rect(1090,y,1100,y+1) for y in (g-37,g-35)]),dark)
 
 
 def water_tower(c, k):
@@ -903,7 +886,6 @@ def water_tower(c, k):
     # Ladder to tank inspection hatch, supported at the tank wall.
     for y in (299,367):
         c.put(c.mask(box(1201,y,1231,y+4)),STEEL_DARK)
-    machine_ladder(c,1198,1217,286,400)
     # Outlet and valve connect directly to the separate service pipe.
     pipe(c,[(1414,359),(1439,359),(1439,419),(1440,419)],5.0,STEEL_DARK)
     pipe(c,[(1414,359),(1439,359),(1439,419),(1440,419)],2.8,HULL_ORANGE)
@@ -1075,10 +1057,8 @@ def assay_front(c, k):
     # Frame mullions are in front of the display.
     c.put(c.mask(lambda p:[p.rect(x,520,x+1.5,584) for x in (2365+130/3,2365+260/3)]),scale(rim,.78))
     door_surround(c, 2296, 2336, g, 92)
-    k.door(2316,32,86,(96,62,42),arch=False,step=False,glass_lit=.18,tag='assay_door')
     machine_panel(c,2310,530,2322,539,STEEL_DARK)
     c.put(c.mask(box(2312,532,2320,534)),(119,197,182))
-    dish(c, 2580, top - 40, 16, "assay")
     # Antenna's mast and cable connect to the building rather than floating.
     pipe(c,[(2580,252),(2580,281),(2607,281),(2607,314)],1.9,STEEL_DARK)
     machine_panel(c,2597,314,2617,333,(106,119,115))
@@ -1269,9 +1249,6 @@ def refinery_tanks(c, k):
     c.put(c.mask(box(882,584,1598,588)),STEEL)
     grating(c,880,1600,576)
     machine_bolts(c,[(x,587) for x in range(893,1590,34)],1.2)
-    # Ladder sits in front of the structure, aligned with the climbable IntGrid.
-    machine_ladder(c,912,944,576,g)
-    c.put(c.mask(box(912,576,944,579)),STEEL_LIGHT)
 
 
 def cracking_tower(c, k):
@@ -1339,13 +1316,12 @@ def cracking_tower(c, k):
     c.put(c.mask(lambda p:p.poly(flame)),(223,103,37))
     c.put(c.mask(lambda p:p.poly([(1941,53),(1936,44),(1943,26),(1947,44),(1944,53)])),(255,204,92))
     c.put(c.mask(lambda p:p.poly([(1941,52),(1940,43),(1944,39),(1945,50)])),(255,241,189))
-    # Preserve the exact traversal surfaces, and provide a continuous ladder.
+    # The frame supports two walks.
     for a,b,y in ((1696,1904,448),(1824,2000,320)):
         c.put(c.mask(box(a,y+5,b,y+15)),MACHINE_INK)
         c.put(c.mask(box(a+2,y+7,b-2,y+10)),STEEL)
         grating(c,a,b,y)
         machine_bolts(c,[(x,y+10) for x in range(a+10,b-5,24)],1.1)
-    machine_ladder(c,1840,1872,320,g)
     machine_panel(c,1683,538,1711,g-4,(103,119,115))
     c.put(c.mask(lambda p:p.ellipse(1697,549,3)),NEON_TEAL)
     machine_bolts(c,[(1690,563),(1704,563)],1.2)
@@ -1567,6 +1543,40 @@ def lookout_summit(c, k):
         c.put(c.mask(lambda p:p.ellipse(1477,y,1)),MACHINE_INK)
 
 
+def store_door(_c, k):
+    k.ground = 608
+    k.door(880, 32, 86, (79, 58, 43), arch=False, step=False, tag="store_door")
+
+
+def assay_door(_c, k):
+    k.ground = 608
+    k.door(2316, 32, 86, (96, 62, 42), arch=False, step=False, tag="assay_door")
+
+
+def saloon_barrel(c, _k):
+    barrel(c, 186, 608, 16, 22)
+
+
+def store_crate(c, _k):
+    crate(c, 1080, 582, 1110, 608, PLANK)
+
+
+def store_parcel(c, _k):
+    crate(c, 1084, 562, 1106, 582, PLANK_LIGHT)
+    c.put(c.mask(box(1087, 569, 1103, 576)), (222, 210, 180))
+    c.put(c.mask(lambda p: [p.rect(1090, y, 1100, y + 1) for y in (571, 573)]), PLANK_DARK)
+
+
+def assay_antenna(c, _k):
+    dish(c, 2580, 240, 16, "assay")
+
+
+def refinery_step(c, _k):
+    grating(c, 0, 72, 24)
+    c.put(c.mask(lambda p: p.poly([(6, 30), (26, 30), (6, 46)])), STEEL_DARK)
+    c.put(c.mask(lambda p: p.poly([(66, 30), (46, 30), (66, 46)])), STEEL_DARK)
+
+
 #: Every piece: its frame in its room, and how it is drawn.
 PIECES: Dict[str, Piece] = {
     # frontier_landing_pad
@@ -1574,6 +1584,12 @@ PIECES: Dict[str, Piece] = {
     "frontier_pad_cargo": Piece((976, 500, 1352, 640), pad_cargo),
     "frontier_pad_freighter": Piece((1280, 280, 1990, 640), pad_freighter),
     # frontier_main_street
+    "frontier_store_door": Piece((858, 516, 902, 608), store_door),
+    "frontier_assay_door": Piece((2294, 516, 2338, 608), assay_door),
+    "frontier_saloon_barrel": Piece((166, 582, 206, 608), saloon_barrel),
+    "frontier_store_crate": Piece((1078, 580, 1112, 608), store_crate),
+    "frontier_store_parcel": Piece((1082, 558, 1108, 582), store_parcel),
+    "frontier_assay_antenna": Piece((2556, 222, 2606, 268), assay_antenna),
     "frontier_saloon_front": Piece((150, 150, 660, 608), saloon_front),
     "frontier_store_front": Piece((640, 210, 1124, 608), store_front),
     "frontier_water_tower": Piece((1040, 200, 1640, 640), water_tower),
@@ -1585,6 +1601,7 @@ PIECES: Dict[str, Piece] = {
     # frontier_livery
     "frontier_livery_room": Piece((16, 32, 1104, 512), livery_room),
     # frontier_refinery
+    "frontier_refinery_step": Piece((0, 0, 72, 48), refinery_step),
     "frontier_refinery_tanks": Piece((780, 420, 1600, 704), refinery_tanks),
     "frontier_cracking_tower": Piece((1660, 0, 2040, 576), cracking_tower),
     # frontier_ore_corral (and the hall's copy)

@@ -413,8 +413,6 @@ def net_loft(c, k):
     for cx in (2150, 2260, 2370, 2480):
         k.window(cx, ROOF_B + 50, 24, 36, "rect", shutters=SEA_GREEN, lit=0.1, tag=("lf_w", cx))
     planks(c, k, x0, g - 150, x1, g, PLANK, step=8, vertical=True, tag="loft_low")
-    # The door in to the sail loft (the room's door zone, x 2300..2348).
-    k.door(2324, 48, 96, TIMBER, arch=False, step=False, tag="loft_door")
     # Nets on poles down the front.
     for i, nx in enumerate((2120, 2300)):
         net = c.mask(lambda p: p.poly([(nx, g - 260), (nx + 120, g - 260), (nx + 110, g - 160), (nx + 10, g - 170)]))
@@ -472,6 +470,13 @@ def tavern_chart(c):
     )), (246, 223, 160))
 
 
+def tavern_step(c, _k):
+    c.put(c.mask(box(0, 0, 72, 9)), TIMBER)
+    c.put(c.mask(box(0, 0, 72, 2)), PLANK_LIGHT)
+    for x in (8, 56):
+        c.put(c.mask(lambda p: p.poly([(x, 9), (x + 10, 9), (x, 22)])), TIMBER)
+
+
 def tavern_room(c, k):
     """Draw the gallery, tables, and bar in the Drowned Compass."""
     x0, x1 = 16, 1008
@@ -483,24 +488,13 @@ def tavern_room(c, k):
     c.put(c.mask(box(x0, g - 70, x1, g - 64)), PLANK_DARK)
     for cx in (248, 570):
         k.window(cx, 110, 70, 80, "rect", lit=0.0, tag=("tav_in_w", cx))
-    # The door out (the room's door zone, x 40..88, 96 tall on the floor):
-    # a planked cabin door in a frame, with a lit porthole.
     c.put(c.mask(box(34, g - 102, 94, g)), TIMBER)
-    door = c.mask(box(40, g - 96, 88, g))
-    c.put(door, PLANK)
-    c.put(c.mask(lambda p: [p.rect(x, g - 96, x + 0.8, g) for x in np.arange(40 + 8, 88, 8)]) * door, PLANK_DARK, 0.9)
-    c.put(c.mask(lambda p: (p.rect(40, g - 80, 88, g - 75), p.rect(40, g - 24, 88, g - 19))), PLANK_DARK)
-    c.put(c.mask(lambda p: p.ring(64, g - 56, 8, 2.4)), PAL["brass"])
-    k.glass(c.mask(lambda p: p.ellipse(64, g - 56, 6.6)), 0.5, g - 63, g - 49, "tavern_door_port")
-    c.put(c.mask(lambda p: p.ellipse(82, g - 44, 2.2)), PAL["brass"])
+    c.put(c.mask(box(40, g - 96, 88, g)), PLANK_DARK)
     tavern_chart(c)
     for bx in (228, 418, 602):
         c.put(c.mask(lambda p: p.poly([(bx - 16, 236), (bx + 12, 236), (bx - 16, 265)])), TIMBER)
     planks(c, k, 192, 224, 624, 237, PLANK, step=9, tag="chart_gallery")
     deck_edge(c, 192, 624, 224, PLANK_LIGHT)
-    for x in (164, 188):
-        post(c, x, 192, g, 4, PLANK_LIGHT)
-    c.put(c.mask(lambda p: [p.rect(164, y, 188, y + 3) for y in range(200, g, 16)]), PLANK_LIGHT)
     c.put(c.mask(box(624, 288, 720, g)), TIMBER)
     for bx in (650, 694):
         planks(c, k, bx - 19, 294, bx + 19, g, PLANK, step=6, vertical=True, tag=("tav_keg", bx))
@@ -765,6 +759,7 @@ PIECES: Dict[str, Piece] = {
     "port_net_loft": Piece((2076, 356, 2560, 768), net_loft),
     "port_net_alley_nets": Piece((1956, 466, 2124, 716), net_alley_nets),
     # pirate_port_tavern
+    "port_tavern_step": Piece((0, 0, 72, 24), tavern_step),
     "port_tavern_room": Piece((16, 32, 1008, 384), tavern_room),
     # pirate_port_docks
     "port_warehouse": Piece((828, 440, 1508, 928), warehouse),

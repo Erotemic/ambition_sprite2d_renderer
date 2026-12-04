@@ -182,10 +182,7 @@ def _arcade_house(c, k, x0, x1, g):
     span = w / n
     for i in range(n):
         cx = x0 + (i + 0.5) * span
-        if i == 2:
-            k.ground = g
-            k.door(cx, span - 16, 72, (70, 70, 86), arch=True, tag="a_door")
-        else:
+        if i != 2:
             k.window(cx, g - 76, span - 20, 44, "arch", lit=0.15, tag=("a_low", i))
     k.ground = g
     k.sign(x0 - 22, eave + 86, 22, 16, (40, 60, 90), "circle")
@@ -204,7 +201,6 @@ def _gable_house(c, k, x0, x1, g):
     k.window(x0 + 40, eave + 30, 16, 28, "arch", shutters=green, tag="g1")
     k.window(x1 - 40, eave + 30, 16, 28, "arch", shutters=green, tag="g2")
     k.window(x0 + 40, eave + 102, 18, 30, "rect", flowers=(240, 200, 80), tag="g3")
-    k.door(x1 - 42, 30, 64, (60, 90, 80), arch=True, tag="gdoor")
     k.ground = g
     k.sign(x1 + 4, eave + 70, 22, 16, (60, 80, 70), "cup")
     k.gable(x0, x1, eave, w * 0.32, TERRACOTTA, "clay", tag="groof")
@@ -232,7 +228,6 @@ def _observatory(c, k, x0, x1, g):
     k.eave_shade(x0, x1, eave, 5, 0.18)
     k.window(x0 + 40, eave + 22, 12, 24, "arch", tag="o1")
     k.window(x1 - 40, eave + 22, 12, 24, "arch", tag="o2")
-    k.door((x0 + x1) / 2, 26, 56, BLUE, arch=True, tag="odoor")
     dome(c, x0, x1, eave, (200, 206, 214), WHITE)
     cx = (x0 + x1) / 2
     r = (x1 - x0) * 0.38
