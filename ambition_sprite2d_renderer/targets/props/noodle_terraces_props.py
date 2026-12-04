@@ -13,11 +13,11 @@ CREAM = (246, 213, 135)
 STEM = (128, 108, 56)
 
 
-def wheat(c, left, right, floor):
-    """Draw a row of durum wheat above a field."""
-    for x in range(left, right, 12):
-        tip = floor - 27 - (x // 12 % 3) * 5
-        c.put(c.mask(lambda p: p.line([(x, floor), (x + 2, tip)], 1.6)), STEM)
+def wheat(c, _):
+    """Draw one patch of standing durum wheat."""
+    for i, x in enumerate((5, 17, 29, 41)):
+        tip = 11 + (i * 2 % 3) * 5
+        c.put(c.mask(lambda p: p.line([(x, 46), (x + 2, tip)], 1.6)), STEM)
         c.put(c.mask(lambda p: (p.ellipse(x, tip + 8, 2.3, 5),
                                 p.ellipse(x + 4, tip + 6, 2.3, 5),
                                 p.ellipse(x + 2, tip + 1, 2.3, 4))), GOLD)
@@ -30,10 +30,6 @@ def paddy_banks(c):
             c.put(c.mask(box(x, top + 6, x + 17, top + 63)), STONE)
             c.put(c.mask(box(x, top + 30, x + 17, top + 33)), SHADE)
             c.put(c.mask(box(x, top + 6, x + 17, top + 10)), GOLD)
-        wheat(c, left - 76, left - 26, top)
-        wheat(c, right + 26, right + 76, top)
-    wheat(c, 176, 318, 960)
-    wheat(c, 1596, 1695, 1216)
 
 
 def gantry(c):
@@ -81,6 +77,7 @@ def grain_car(c, kit):
 
 PIECES = {
     "noodle_terraces_fixtures": Piece((16, 132, 1904, 1220), terraces, px=1.0),
+    "noodle_durum_wheat_patch": Piece((0, 0, 48, 46), wheat, px=2.0),
     "noodle_terraces_grain_car": Piece((0, 0, 112, 44), grain_car, px=2.0),
 }
 TARGETS = targets(PIECES, {"accent": GOLD})

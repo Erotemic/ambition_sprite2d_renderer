@@ -16,7 +16,7 @@ vault the tunnel's.
   wall the tunnel's lever opens).
 - `tunnel_west`: a brick tunnel, its rails; a handcart of undeclared goods
   (a crate of parrots, a rolled carpet, a harp); lanterns on hooks; the
-  chute from the Drowned Compass's cellar, a barrel stuck in it.
+  chute from the Drowned Compass's cellar.
 - `tunnel_east`: the drain's shaft up in its fall of street light, the
   lever by it; the smugglers' chalk tally of runs (and of near things);
   the plank wall at the end, a draught and a light through its gaps.
@@ -37,7 +37,7 @@ import numpy as np
 
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
-from .pirate_cellars_props import BRICK, BRICK_DARK, COPPER, LAMP, MORTAR, STONE, STONE_DARK, barrel
+from .pirate_cellars_props import BRICK, BRICK_DARK, COPPER, LAMP, MORTAR, STONE, STONE_DARK
 from .pirate_port_props import PAL, PLANK, PLANK_DARK, ROPE, SAIL, TIMBER
 
 STREET, WATERFRONT_H = 768, 896
@@ -142,7 +142,6 @@ def west(c, k):
     cx = 760
     c.put(c.mask(lambda p: p.poly([(cx, 16), (cx + 80, 16), (cx + 120, 300), (cx + 40, 300)])), PLANK_DARK)
     c.put(c.mask(lambda p: [p.line([(cx + 4 + i * 0.0, 16), (cx + 44, 300)], 1.2) for i in range(1)]), PLANK)
-    barrel(c, cx + 70, 230, 26)
     c.put(c.mask(box(cx + 20, 60, cx + 120, 82)), SAIL)
     c.put(c.mask(lambda p: [p.rect(x, 68, x + 6, 74) for x in range(cx + 28, cx + 112, 10)]), (40, 30, 30))
 
@@ -151,14 +150,6 @@ def east(c, k):
     bricks(c, 1024, W - 16, CEIL, FLOOR, "tunnel_e")
     rails(c, CUT[1], 1600)
     ribs(c, 1024, 1700)
-    # Barrels and crates waiting by the shaft for a quiet night.
-    for x in (1380, 1426):
-        barrel(c, x, FLOOR - 22, 21)
-    barrel(c, 1403, FLOOR - 62, 21)
-    for (cx0, cy0, cx1) in ((1820, FLOOR - 56, 1880), (1830, FLOOR - 104, 1874)):
-        cm = c.mask(box(cx0, cy0, cx1, cy0 + 48 if cy0 < FLOOR - 56 else FLOOR))
-        c.put(cm, PLANK)
-        c.put(cm * c.mask(lambda p: (p.line([(cx0, cy0), (cx1, cy0 + 48)], 2.4), p.line([(cx1, cy0), (cx0, cy0 + 48)], 2.4))), PLANK_DARK)
     lantern(c, 1300, 200)
     # The drain's shaft, in its fall of street light.
     s0, s1 = DRAIN
@@ -170,7 +161,7 @@ def east(c, k):
     c.put(c.mask(lambda p: [p.line([(tx - 2 + g * 58, 336), (tx + 46 + g * 58, 302)], 1.6) for g in range(4)]), CHALK)
     c.put(c.mask(lambda p: [p.ring(tx + 20 + i * 40, 370, 8, 1.6) for i in range(3)]), CHALK)
     c.put(c.mask(lambda p: [p.line([(tx + 12 + i * 40, 362), (tx + 28 + i * 40, 378)], 1.6) for i in range(3)]), CHALK)
-    # Coils of rope, a stack of crates under the shaft's lever.
+    # Coils of rope by the shaft.
     c.put(c.mask(lambda p: [p.ring(1500, FLOOR - 14 - j * 6, 26 - j * 2, 3) for j in range(4)]), ROPE)
     # The plank wall at the end: boards, gaps, a draught and a light through.
     px0 = W - 140

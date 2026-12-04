@@ -245,13 +245,12 @@ def counterweights(c, _):
         _beveled_plate(c, x-5, 31, x+5, 52, IRON, 1.1)
         _rivet(c, x, 35, 2.1)
     _beveled_plate(c, 22, 207, 164, 215, (94, 86, 70), 1.6)
-    # Mount the two sheaves below the lintel. One rope connects both weights.
+    # The rope passes through the two weight guides.
     cy, radius = 54, 11
     for x in (55, 131):
         _beveled_plate(c, x-6, 30, x+6, 59, IRON, 1.3)
         _rivet(c, x, 34, 2)
-        _cast_wheel(c, x, cy, radius, BRONZE, GOLD)
-    points = [(44, 103), (44, cy)]
+    points = [(44, 153), (44, cy)]
     points += [(55+radius*cos(pi-i*pi/16), cy-radius*sin(pi-i*pi/16))
                for i in range(9)]
     points += [(131+radius*cos(pi/2-i*pi/16), cy-radius*sin(pi/2-i*pi/16))
@@ -264,18 +263,36 @@ def counterweights(c, _):
     _beveled_plate(c, 82, 137, 104, 208, IRON, 2.0)
     for y in (192, 201):
         _rivet(c, 93, y, 2.0)
-    for x in (85, 101):
-        line(c, [(x, 62), (x, 156)], 4.5, (29, 32, 31))
-        for y in range(65, 157, 5):
-            oval(c, x, y, 1.8, 2.3, (120, 109, 84))
-    _cast_wheel(c, 93, 62, 10, IRON, (155, 162, 144))
-    # The cable passes over the driven capstan.
     _beveled_plate(c, 84, 39, 102, 47, BRONZE, 1.1)
     for x in (87, 91, 95, 99):
         line(c, [(x, 40), (x, 46)], 1.1, (103, 80, 48))
-    _cast_wheel(c, 93, 157, 26, BRONZE, GOLD, handle=True)
-    _weight(c, 44, 109)
-    _weight(c, 142, 159)
+
+
+
+def counterweight(c, _):
+    _weight(c, 18, 10)
+
+
+def sheave(c, _):
+    _cast_wheel(c, 14, 14, 11, BRONZE, GOLD)
+
+
+def capstan(c, _):
+    _cast_wheel(c, 13, 13, 10, IRON, (155, 162, 144))
+
+
+def crank(c, _):
+    _cast_wheel(c, 32, 32, 26, BRONZE, GOLD, handle=True)
+
+
+def drive_belt(c, _):
+    rect(c, 1.75, 0, 6.25, 90, (29, 32, 31))
+    for y in range(3, 90, 6):
+        oval(c, 4, y, 1.8, 2.3, (120, 109, 84))
+
+
+def sluice_handwheel(c, _):
+    _cast_wheel(c, 32, 32, 25, (111, 145, 130), (184, 197, 160), handle=True)
 
 
 def _pipe_offset(points, distance):
@@ -332,7 +349,6 @@ def sluice(c, _):
         _rivet(c, 47+14*cos(theta), 147+14*sin(theta), 1.55, IRON)
     line(c, [(47, 148), (65, 148)], 13, (35, 44, 42))
     line(c, [(47, 146), (65, 146)], 8, BRONZE)
-    _cast_wheel(c, 65, 148, 25, (111, 145, 130), (184, 197, 160), handle=True)
     _beveled_plate(c, 117, 85, 140, 108, BRONZE, 1.4)
     oval(c, 128.5, 96, 9.8, 9.8, (46, 65, 59))
     _embossed_emblem(c, "water", 128.5, 96)
@@ -441,6 +457,12 @@ PIECES = {
     "barrow_sarcophagus": Piece((0, 0, 174, 106), sarcophagus, px=1.5),
     "barrow_royal_canopy": Piece((0, 0, 320, 280), canopy, px=1.5),
     "barrow_counterweights": Piece((0, 0, 186, 216), counterweights, px=1.5),
+    "barrow_mechanism_weight": Piece((0, 0, 36, 48), counterweight, px=2),
+    "barrow_mechanism_sheave": Piece((0, 0, 28, 28), sheave, px=2),
+    "barrow_mechanism_capstan": Piece((0, 0, 26, 26), capstan, px=2),
+    "barrow_mechanism_crank": Piece((0, 0, 64, 64), crank, px=2),
+    "barrow_mechanism_belt": Piece((0, 0, 8, 90), drive_belt, px=2),
+    "barrow_sluice_handwheel": Piece((0, 0, 64, 64), sluice_handwheel, px=2),
     "barrow_sluice_pipe": Piece((0, 0, 190, 204), sluice, px=1.5),
     "barrow_salvage_stack": Piece((0, 0, 184, 156), salvage, px=1.5),
     "barrow_salvage_radio": Piece((80, 8, 156, 152), salvage_radio, px=1.5),
