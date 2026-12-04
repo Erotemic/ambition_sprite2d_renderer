@@ -341,10 +341,14 @@ def sluice(c, _):
 
 
 def salvage(c, _):
-    # A dismantled chassis, broken receiver and radio sit on the scrap heap.
     polygon(c, [(4, 153), (23, 136), (46, 129), (77, 132), (110, 119),
                 (149, 124), (178, 142), (181, 154)], (63, 61, 52))
     polygon(c, [(8, 151), (25, 140), (46, 136), (61, 148), (42, 154)], (105, 99, 82))
+    polygon(c, [(4, 151), (14, 144), (25, 148), (22, 154)], (124, 118, 96))
+    polygon(c, [(160, 151), (171, 145), (181, 152), (178, 155)], (113, 107, 89))
+
+
+def salvage_radio(c, _):
     # The radio has a deep cabinet, a tuning scale and speaker grille.
     polygon(c, [(84, 52), (99, 42), (146, 47), (153, 57), (150, 143),
                 (85, 148)], (50, 48, 39))
@@ -368,6 +372,9 @@ def salvage(c, _):
     _beveled_plate(c, 104, 43, 115, 50, IRON, 1.0)
     line(c, [(109, 43), (103, 22), (118, 12), (128, 17)], 3.2, (48, 50, 43))
     line(c, [(108, 42), (102, 22), (118, 12), (128, 17)], 1.35, (176, 163, 123))
+
+
+def salvage_receiver(c, _):
     # The tilted CRT has a cracked glass face and a metal rear shell.
     polygon(c, [(16, 86), (31, 75), (76, 70), (87, 78), (96, 140),
                 (81, 149), (17, 150)], (38, 48, 45))
@@ -387,20 +394,23 @@ def salvage(c, _):
         line(c, [(x-.6, y+.6) for x, y in pts], .65, (128, 158, 134))
     _rivet(c, 66, 137, 2.3, BRONZE)
     line(c, [(30, 140), (52, 138)], 1.5, (43, 56, 51))
-    # Coiled cable, circuit board and a gear overlap the cabinet feet.
-    _cast_wheel(c, 156, 121, 18, (112, 91, 65), (177, 145, 92))
-    polygon(c, [(112, 141), (138, 132), (164, 144), (143, 154), (116, 152)], (39, 54, 43))
-    polygon(c, [(115, 141), (138, 134), (160, 143), (142, 151), (117, 150)], (86, 121, 81))
-    for x, y in ((124, 143), (137, 139), (146, 143)):
-        polygon(c, [(x-3, y-2), (x+4, y-2), (x+5, y+2), (x-2, y+3)], (42, 45, 38))
-        line(c, [(x-3, y+3), (x+5, y+4)], .65, (199, 160, 85))
     line(c, [(78, 116), (82, 127), (79, 144), (89, 151), (103, 150),
              (108, 142), (101, 135), (93, 139), (96, 147), (114, 151)], 3.5, (32, 36, 34))
     line(c, [(78, 116), (81, 127), (78, 144), (88, 150), (102, 149),
              (107, 142), (101, 134), (93, 138), (96, 146), (114, 150)], 1.15, (126, 113, 82))
     _rivet(c, 79, 116, 2, IRON)
-    polygon(c, [(4, 151), (14, 144), (25, 148), (22, 154)], (124, 118, 96))
-    polygon(c, [(160, 151), (171, 145), (181, 152), (178, 155)], (113, 107, 89))
+
+
+def salvage_cog(c, _):
+    _cast_wheel(c, 156, 121, 18, (112, 91, 65), (177, 145, 92))
+
+
+def salvage_circuit(c, _):
+    polygon(c, [(112, 141), (138, 132), (164, 144), (143, 154), (116, 152)], (39, 54, 43))
+    polygon(c, [(115, 141), (138, 134), (160, 143), (142, 151), (117, 150)], (86, 121, 81))
+    for x, y in ((124, 143), (137, 139), (146, 143)):
+        polygon(c, [(x-3, y-2), (x+4, y-2), (x+5, y+2), (x-2, y+3)], (42, 45, 38))
+        line(c, [(x-3, y+3), (x+5, y+4)], .65, (199, 160, 85))
 
 
 def ward_key(c, _):
@@ -433,6 +443,10 @@ PIECES = {
     "barrow_counterweights": Piece((0, 0, 186, 216), counterweights, px=1.5),
     "barrow_sluice_pipe": Piece((0, 0, 190, 204), sluice, px=1.5),
     "barrow_salvage_stack": Piece((0, 0, 184, 156), salvage, px=1.5),
+    "barrow_salvage_radio": Piece((80, 8, 156, 152), salvage_radio, px=1.5),
+    "barrow_salvage_receiver": Piece((12, 64, 120, 156), salvage_receiver, px=1.5),
+    "barrow_salvage_cog": Piece((136, 100, 176, 144), salvage_cog, px=1.5),
+    "barrow_salvage_circuit": Piece((108, 128, 168, 156), salvage_circuit, px=1.5),
     "barrow_ward_key": Piece((0, 0, 36, 36), ward_key, px=2),
     "barrow_bronze_seal": Piece((0, 0, 48, 112), seal("ward", BRONZE), px=1.5),
     "barrow_crown_seal": Piece((0, 0, 48, 112), seal("crown", (153, 123, 61)), px=1.5),
