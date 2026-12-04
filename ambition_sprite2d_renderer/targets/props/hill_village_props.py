@@ -2641,14 +2641,28 @@ def trophy_room(c,k):
     # The plate's direction arrows point toward the floor.
     for ax in (PLATE_X+38,860,1160):
         c.put(c.mask(lambda p:p.poly([(ax-2,f-33),(ax+2,f-33),(ax+2,f-18),(ax+8,f-18),(ax,f-10),(ax-8,f-18),(ax-2,f-18)])),(232,188,66))
-    # Counter and open register on the ordinary-gravity side.
-    _civic_planks(c,180,f-46,300,f,scale(BOARD,.93),'trophy_counter',pitch=16,vertical=True)
-    for a,b in ((184,234),(246,296)):
-        c.put(c.mask(box(a,f-41,b,f-8)),scale(OAK,.65))
-        c.put(c.mask(box(a+2,f-39,b-2,f-10)),scale(BOARD,1.03))
-        c.put(c.mask(box(a+4,f-37,b-4,f-35)),scale(OAK_LIGHT,1.15))
-    c.put(c.mask(box(176,f-50,304,f-44)),scale(OAK,.68))
-    c.put(c.mask(box(176,f-50,304,f-48)),scale(OAK_LIGHT,1.30))
+    _trophy_shield(c, 930, f - 120)
+
+
+def trophy_banner(colour):
+    def draw(c, _k):
+        bx, f = 29, 158
+        c.put(c.mask(lambda p:p.line([(bx,f-9),(bx,f-22)],3)),(111,95,58))
+        pts=[(bx-21,f-22),(bx+21,f-22),(bx+21,f-140),(bx,f-156),(bx-21,f-140)]
+        m=c.mask(lambda p:p.poly(pts));c.put(m,colour)
+        c.tone(m*(.5+.5*np.cos((c.x-bx)*.33)),.16)
+        c.put(c.mask(lambda p:p.line(pts+[pts[0]],1.7)),(201,164,93))
+        for dx in (-10,10):
+            c.put(c.mask(lambda p:p.line([(bx+dx,f-107),(bx-dx,f-61)],2.0)),(219,208,167))
+            c.put(c.mask(lambda p:p.line([(bx-dx-4,f-66),(bx-dx+4,f-60)],1.7)),(206,164,83))
+        c.put(c.mask(box(bx-25,f-25,bx+25,f-20)),scale(OAK,.72))
+        c.put(c.mask(lambda p:[p.ellipse(bx+d,f-22,3) for d in (-25,25)]),(191,149,76))
+
+    return draw
+
+
+def trophy_register(c, _k):
+    f = TROPHY_FLOOR
     c.put(c.mask(lambda p:p.poly([(216,f-51),(236,f-58),(256,f-51),(256,f-49),(216,f-49)])),(105,49,41))
     c.put(c.mask(lambda p:p.poly([(217,f-52),(235,f-59),(235,f-51),(217,f-50)])),PAPER)
     c.put(c.mask(lambda p:p.poly([(237,f-59),(255,f-52),(255,f-50),(237,f-51)])),(217,203,166))
@@ -2656,7 +2670,21 @@ def trophy_room(c,k):
     c.put(c.mask(lambda p:p.ellipse(280,f-53,5,2.6)),(68,56,43))
     c.put(c.mask(box(277,f-59,283,f-53)),(54,62,64))
     c.put(c.mask(lambda p:p.line([(281,f-57),(286,f-73)],1.1)),(217,211,185))
-    # Coat stand, cloak folds, and a hat on a hook.
+
+
+def trophy_counter(c, _k):
+    f = TROPHY_FLOOR
+    _civic_planks(c,180,f-46,300,f,scale(BOARD,.93),'trophy_counter',pitch=16,vertical=True)
+    for a,b in ((184,234),(246,296)):
+        c.put(c.mask(box(a,f-41,b,f-8)),scale(OAK,.65))
+        c.put(c.mask(box(a+2,f-39,b-2,f-10)),scale(BOARD,1.03))
+        c.put(c.mask(box(a+4,f-37,b-4,f-35)),scale(OAK_LIGHT,1.15))
+    c.put(c.mask(box(176,f-50,304,f-44)),scale(OAK,.68))
+    c.put(c.mask(box(176,f-50,304,f-48)),scale(OAK_LIGHT,1.30))
+
+
+def trophy_coat_stand(c, _k):
+    f = TROPHY_FLOOR
     _street_beam(c,(373,f-98),(373,f-3),4.2,OAK_LIGHT)
     for a,b in (((373,f-5),(359,f)),((373,f-5),(387,f)),((373,f-92),(360,f-85)),((373,f-92),(386,f-85))):
         _street_beam(c,a,b,3.4,OAK_LIGHT)
@@ -2666,25 +2694,37 @@ def trophy_room(c,k):
     c.put(c.mask(lambda p:p.line([(367,f-84),(365,f-65),(370,f-43)],1.4))*cloak,(49,42,80))
     c.put(c.mask(lambda p:p.ellipse(387,f-86,11,2.2)),(72,53,39))
     c.put(c.mask(lambda p:p.poly([(380,f-86),(382,f-94),(390,f-95),(394,f-86)])),(117,87,52))
-    # The ceiling rug has its pile facing down. Furniture feet rest on it.
+
+
+def trophy_ceiling_rug(c, _k):
+    ceil = TROPHY_CEILING
     c.put(c.mask(box(700,ceil,1000,ceil+5)),(116,46,45))
     c.put(c.mask(box(708,ceil+1,992,ceil+4)),(188,141,77))
     c.put(c.mask(lambda p:[p.poly([(x,ceil+1),(x+4,ceil+2.5),(x,ceil+4),(x-4,ceil+2.5)]) for x in range(718,992,16)]),(110,57,51))
     c.put(c.mask(lambda p:[p.line([(x,ceil+4),(x,ceil+7)],.7) for x in range(700,1001,4)]),(181,141,81))
-    # Table, chairs, and an inverted tankard. The tankard's base is on the table.
+
+
+def trophy_tankard(c, _k):
+    ceil = TROPHY_CEILING
+    tank=c.mask(lambda p:p.poly([(840,ceil+48),(851,ceil+48),(853,ceil+63),(838,ceil+63)]))
+    c.put(tank,(125,137,139));c.tone(tank*np.clip((845-c.x)/7,-1,1),.36)
+    c.put(c.mask(lambda p:p.ring(854,ceil+55,4,1.6)),(117,128,129))
+    c.put(c.mask(lambda p:p.ellipse(845.5,ceil+63,7.5,2.0)),(188,198,191))
+    c.put(c.mask(lambda p:p.ellipse(845.5,ceil+63.3,5.7,1.2)),(59,69,69))
+
+
+def trophy_ceiling_table(c, _k):
+    ceil = TROPHY_CEILING
     for x in (790,900):
         _street_beam(c,(x,ceil+5),(x,ceil+41),6.2,OAK_LIGHT,pegs=True)
     _street_beam(c,(791,ceil+19),(899,ceil+19),3.8,OAK)
     c.put(c.mask(box(776,ceil+36,920,ceil+41)),scale(OAK,.78))
     c.put(c.mask(box(770,ceil+41,926,ceil+48)),scale(OAK_LIGHT,.87))
     c.put(c.mask(box(770,ceil+46,926,ceil+48)),scale(OAK_LIGHT,1.35))
-    _trophy_chair(c,742,ceil,-1);_trophy_chair(c,950,ceil,1)
-    tank=c.mask(lambda p:p.poly([(840,ceil+48),(851,ceil+48),(853,ceil+63),(838,ceil+63)]))
-    c.put(tank,(125,137,139));c.tone(tank*np.clip((845-c.x)/7,-1,1),.36)
-    c.put(c.mask(lambda p:p.ring(854,ceil+55,4,1.6)),(117,128,129))
-    c.put(c.mask(lambda p:p.ellipse(845.5,ceil+63,7.5,2.0)),(188,198,191))
-    c.put(c.mask(lambda p:p.ellipse(845.5,ceil+63.3,5.7,1.2)),(59,69,69))
-    # The chandelier hangs toward the ceiling. Its candle flames point down.
+
+
+def trophy_chandelier(c, _k):
+    f = TROPHY_FLOOR
     chx=640
     c.put(c.mask(lambda p:p.ellipse(chx,f-9,10,3)),(109,91,53))
     c.put(c.mask(lambda p:[p.ring(chx,f-12-i*4.5,2.2,1.0) for i in range(12)]),(69,70,66))
@@ -2700,19 +2740,10 @@ def trophy_room(c,k):
         c.put(c.mask(lambda p:p.poly([(x-2.4,y+12),(x+2.4,y+12),(x+1.4,y+17),(x,y+20),(x-1.6,y+17)])),(255,185,78))
         c.put(c.mask(lambda p:p.ellipse(x,y+15,1.1,2.4)),(255,238,169))
         c.light(c.mask(lambda p:p.ellipse(x,y+15,7),blur=4),(255,189,89),.28)
-    # Floor-mounted banners rise in the inverted field.
-    for bx,colour in ((1060,(55,76,124)),(1180,(126,49,44))):
-        c.put(c.mask(lambda p:p.line([(bx,f-9),(bx,f-22)],3)),(111,95,58))
-        pts=[(bx-21,f-22),(bx+21,f-22),(bx+21,f-140),(bx,f-156),(bx-21,f-140)]
-        m=c.mask(lambda p:p.poly(pts));c.put(m,colour)
-        c.tone(m*(.5+.5*np.cos((c.x-bx)*.33)),.16)
-        c.put(c.mask(lambda p:p.line(pts+[pts[0]],1.7)),(201,164,93))
-        for dx in (-10,10):
-            c.put(c.mask(lambda p:p.line([(bx+dx,f-107),(bx-dx,f-61)],2.0)),(219,208,167))
-            c.put(c.mask(lambda p:p.line([(bx-dx-4,f-66),(bx-dx+4,f-60)],1.7)),(206,164,83))
-        c.put(c.mask(box(bx-25,f-25,bx+25,f-20)),scale(OAK,.72))
-        c.put(c.mask(lambda p:[p.ellipse(bx+d,f-22,3) for d in (-25,25)]),(191,149,76))
-    # An inverted goblin helmet and a sealed cloud-sheep jar on shields.
+
+
+def trophy_helmet_display(c, _k):
+    f = TROPHY_FLOOR
     x=760;y=f-120
     _trophy_shield(c,x,y)
     helm=c.mask(lambda p:p.poly([(x-16,y+11),(x-16,y-4),(x-12,y-12),(x+12,y-12),(x+16,y-4),(x+16,y+11),(x+10,y+20),(x-10,y+20)]))
@@ -2722,7 +2753,10 @@ def trophy_room(c,k):
     c.put(c.mask(box(x-12,y-6,x+12,y-1)),(39,44,39))
     c.put(c.mask(box(x-2,y-9,x+2,y+18)),(142,152,108))
     _civic_fasteners(c,[(x-11,y+9),(x+11,y+9)],1.3)
-    x=930;_trophy_shield(c,x,y)
+
+
+def trophy_cloud_jar(c, _k):
+    x, y = 930, TROPHY_FLOOR - 120
     jar=c.mask(lambda p:p.poly([(x-7,y+17),(x-12,y+12),(x-13,y-13),(x-9,y-18),(x+9,y-18),(x+13,y-13),(x+12,y+12),(x+7,y+17)]))
     c.put(jar,(113,157,164));c.put(c.mask(lambda p:p.ellipse(x,y-5,10,10))*jar,(169,199,200))
     c.put(c.mask(lambda p:[p.ellipse(x+dx,y+dy,r) for dx,dy,r in ((-4,-5,5),(3,-5,6),(0,-10,5),(-1,1,6))])*jar,(237,239,226))
@@ -2730,6 +2764,8 @@ def trophy_room(c,k):
     c.put(c.mask(box(x-9,y+16,x+9,y+21)),(157,121,61))
     c.put(c.mask(box(x-9,y+16,x+9,y+17.2)),(224,191,113))
     c.put(c.mask(box(x-7,y+18,x+7,y+19)),(101,81,48))
+
+
 
 
 PIECES.update({
@@ -2749,6 +2785,19 @@ PIECES.update({
     "hill_village_guild_hall": Piece((1440, VU - 460, 1900, VU), guild_hall),
     "hill_village_watch_tower": Piece((2010, VU - 620, 2270, VU), watch_tower),
     # intro_guild_trophy_room: the room seen from inside, in its coordinates
+    "hill_guild_banner_blue": Piece((0, 0, 58, 158), trophy_banner((55, 76, 124))),
+    "hill_guild_banner_red": Piece((0, 0, 58, 158), trophy_banner((126, 49, 44))),
+    "hill_guild_register": Piece((214, 308, 289, 336), trophy_register),
+    "hill_guild_counter": Piece((175, 333, 306, 384), trophy_counter),
+    "hill_guild_coat_stand": Piece((350, 282, 401, 384), trophy_coat_stand),
+    "hill_guild_ceiling_rug": Piece((698, 64, 1003, 74), trophy_ceiling_rug),
+    "hill_guild_tankard": Piece((835, 111, 860, 130), trophy_tankard),
+    "hill_guild_ceiling_table": Piece((768, 67, 928, 114), trophy_ceiling_table),
+    "hill_guild_chandelier": Piece((603, 300, 678, 381), trophy_chandelier),
+    "hill_guild_helmet_display": Piece((732, 234, 787, 292), trophy_helmet_display),
+    "hill_guild_cloud_jar": Piece((915, 244, 945, 287), trophy_cloud_jar),
+    "hill_guild_ceiling_chair_left": Piece((713, 64, 769, 131), lambda c, _: _trophy_chair(c, 742, TROPHY_CEILING, -1)),
+    "hill_guild_ceiling_chair_right": Piece((922, 64, 977, 131), lambda c, _: _trophy_chair(c, 950, TROPHY_CEILING, 1)),
     "hill_guild_trophy_room": Piece((32, TROPHY_CEILING, 1248, TROPHY_FLOOR), trophy_room),
 })
 
