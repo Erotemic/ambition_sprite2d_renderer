@@ -305,6 +305,18 @@ def wood_board(c, x0, y0, x1, y1, color=WOOD):
         line(c,[(sx,sy),(min(sx+rng.uniform(3,32),x1),sy-.3)],.48,scale(color,.84))
 
 
+def joinery_walk(c, _):
+    """Paint deck boards and the beam under their edge."""
+    wood_board(c, 1, 0, 191, 6, (137, 95, 54))
+    wood_board(c, 1, 6, 191, 13, (101, 66, 41))
+    for x in (15, 58, 104, 151, 182):
+        line(c, [(x, 0), (x + 2, 5)], .8, (72, 49, 33))
+        oval(c, x + 3, 5, 1.2, .9, IRON_BROWN)
+    for x in (10, 88, 172):
+        polygon(c, [(x, 11), (x+10, 11), (x+6, 18), (x+1, 18)], (112, 77, 45))
+        line(c, [(x+1, 12), (x+2, 17)], .8, WOOD_LIGHT)
+
+
 def interior_bay(c, _):
     plaster=(179,154,119)
     rect(c,0,0,192,304,plaster)
@@ -529,6 +541,7 @@ PIECES = {
     "fantasy_moor_sedge": Piece((0, 0, 56, 30), moor_sedge, px=2),
     "fantasy_ridge_buttress": Piece((0, 0, 486, 432), ridge_buttress, px=1),
     "fantasy_flagstone_ledge": Piece((0, 0, 146, 26), flagstone_ledge, px=2),
+    "fantasy_joinery_walk": Piece((0, 0, 192, 18), joinery_walk, px=2),
     "fantasy_interior_bay": Piece((0, 0, 192, 304), interior_bay, px=1.5),
     "fantasy_interior_window": Piece((0, 0, 92, 116), interior_window, px=2),
     "fantasy_cottage_hearth": Piece((0, 0, 156, 172), cottage_hearth, px=1.5),
