@@ -212,10 +212,6 @@ def inn_room(c, k):
         c.put(c.mask(lambda p: p.poly([(x - 6, 334), (x + 14, 334), (x - 6, 361)])), TIMBER)
     c.put(c.mask(box(128, 320, 272, 336)), WOOD_DARK)
     c.put(c.mask(box(128, 320, 272, 324)), (184, 133, 84))
-    panels(c, 150, 389, 218, g, WOOD, 4, "inn_firewood_box")
-    c.put(c.mask(lambda p: [p.ellipse(x, 407, 5 + x % 3, 4) for x in range(156, 216, 11)]), (185, 138, 86))
-    c.put(c.mask(box(144, 384, 224, 396)), WOOD_DARK)
-    c.put(c.mask(box(144, 384, 224, 388)), (184, 133, 84))
     c.put(c.mask(lambda p: [p.rect(x, 398, x + 6, g) for x in (458, 508)]), WOOD_DARK)
     c.put(c.mask(box(448, 384, 528, 400)), WOOD_DARK)
     c.put(c.mask(box(448, 384, 528, 388)), (184, 133, 84))
@@ -225,16 +221,6 @@ def inn_room(c, k):
     c.put(c.mask(box(b0, 400, b1, 413)), WOOD_DARK)
     c.put(c.mask(box(b0, 400, b1, 404)), (184, 133, 84))
     # A wall rack with actual cradle-supported casks, brass spigots and mugs.
-    for x in (b0 + 32, b0 + 90, b1 - 60):
-        y = g - 140
-        c.put(c.mask(lambda p: (p.poly([(x - 22, y + 19), (x - 12, y + 6), (x - 5, y + 19)]), p.poly([(x + 5, y + 19), (x + 12, y + 6), (x + 22, y + 19)]))), TIMBER)
-        c.put(c.mask(lambda p: p.ellipse(x, y, 22, 18)), TIMBER)
-        m = c.mask(lambda p: p.ellipse(x, y, 19, 15))
-        c.put(m, WOOD)
-        c.put(m * c.mask(lambda p: [p.line([(x - 19, yy), (x + 19, yy)], 1) for yy in range(y - 11, y + 14, 7)]), WOOD_DARK)
-        c.put(c.mask(lambda p: p.ellipse(x, y, 16, 12)), (151, 102, 65), .35)
-        c.put(c.mask(lambda p: (p.ellipse(x, y + 6, 4), p.line([(x, y + 6), (x + 7, y + 6), (x + 7, y + 11)], 3))), (181, 133, 66))
-        c.put(c.mask(lambda p: p.line([(x + 7, y + 1), (x + 7, y + 6)], 2)), TIMBER)
     c.put(c.mask(box(b0 + 4, g - 120, b1 - 30, g - 114)), TIMBER)
     c.put(c.mask(box(b0 + 4, g - 120, b1 - 30, g - 118)), TIMBER_LIGHT)
     c.put(c.mask(lambda p: [p.poly([(x, g - 114), (x + 18, g - 114), (x, g - 98)]) for x in (b0 + 8, b1 - 49)]), TIMBER)
@@ -273,6 +259,26 @@ SARCOPHAGUS = (1088, 1312, 432)
 STONE = (78, 72, 76)
 STONE_LIGHT = (130, 122, 124)
 CANDLE = (255, 214, 140)
+
+def inn_wood_box(c, _k):
+    g = FLOOR
+    panels(c, 150, 389, 218, g, WOOD, 4, "inn_firewood_box")
+    c.put(c.mask(lambda p: [p.ellipse(x, 407, 5 + x % 3, 4) for x in range(156, 216, 11)]), (185, 138, 86))
+    c.put(c.mask(box(144, 384, 224, 396)), WOOD_DARK)
+    c.put(c.mask(box(144, 384, 224, 388)), (184, 133, 84))
+
+
+def inn_cask(c, _k):
+    x, y = 24, 20
+    c.put(c.mask(lambda p: (p.poly([(x - 22, y + 19), (x - 12, y + 6), (x - 5, y + 19)]), p.poly([(x + 5, y + 19), (x + 12, y + 6), (x + 22, y + 19)]))), TIMBER)
+    c.put(c.mask(lambda p: p.ellipse(x, y, 22, 18)), TIMBER)
+    m = c.mask(lambda p: p.ellipse(x, y, 19, 15))
+    c.put(m, WOOD)
+    c.put(m * c.mask(lambda p: [p.line([(x - 19, yy), (x + 19, yy)], 1) for yy in range(y - 11, y + 14, 7)]), WOOD_DARK)
+    c.put(c.mask(lambda p: p.ellipse(x, y, 16, 12)), (151, 102, 65), .35)
+    c.put(c.mask(lambda p: (p.ellipse(x, y + 6, 4), p.line([(x, y + 6), (x + 7, y + 6), (x + 7, y + 11)], 3))), (181, 133, 66))
+    c.put(c.mask(lambda p: p.line([(x + 7, y + 1), (x + 7, y + 6)], 2)), TIMBER)
+
 
 
 def crypt_gate(c, k):
@@ -369,6 +375,8 @@ PIECES: Dict[str, Piece] = {
     "moor_crypt_gate": Piece((2250, 500, 2384, MOOR_FLOOR), crypt_gate),
     "crypt_room": Piece((16, CRYPT_CEILING, CRYPT_W - 16, CRYPT_FLOOR), crypt_room),
     "moor_inn_front": Piece((0, 400, 340, MOOR_FLOOR), inn_front),
+    "moor_inn_wood_box": Piece((142, 382, 226, FLOOR), inn_wood_box),
+    "moor_inn_cask": Piece((0, 0, 48, 41), inn_cask),
     "inn_room": Piece((16, CEILING, W - 16, FLOOR), inn_room),
 }
 

@@ -269,10 +269,6 @@ def wand_shop(c, k):
             star(c,tx,ty-3,7,PINK_LIGHT)
             c.put(c.mask(lambda p:p.line([(x+8,571),(x+14,573)],2.6)),CREAM)
     # Brass-framed door, small closed notice, and an attached sconce.
-    door(c,x1-110,52)
-    c.put(c.mask(lambda p:p.line([(x1-90,570),(x1-85,563),(x1-69,570)],1.4)),INK)
-    rounded_panel(c,x1-105,570,x1-63,585,CREAM,INK,4,1.5)
-    c.put(c.mask(lambda p:p.line([(x1-97,573),(x1-71,581)],3.4)),PINK_DARK)
     c.put(c.mask(lambda p:p.line([(x1-26,542),(x1-35,542),(x1-35,550)],3)),GOLD_DARK)
     star(c,x1-35,556,9,GOLD_DARK); star(c,x1-35,555,6.8,GOLD)
     c.put(c.mask(lambda p:p.line([(cx,207),(cx,198)],3.5)),GOLD_DARK)
@@ -311,7 +307,6 @@ def bakery(c,k):
         c.put(c.mask(lambda p:p.ellipse(x,463,3.8)),GOLD_DARK)
         c.put(c.mask(lambda p:p.ellipse(x,462,2.4)),CREAM)
     awning(c,980,1220,AWNING_Y,MINT_DARK)
-    door(c,x0+50,52,PINK_DARK)
     a,b=x0+128,x1-29
     window(c,a,526,b,616,arch=17,mullions=False,colour=(248,216,155))
     c.put(c.mask(box(a+10,552,b-10,605)),(164,113,90),.78)
@@ -496,7 +491,6 @@ def house(c,k):
     for x in (l+4,r-4):
         c.put(c.mask(box(x-3,y-41,x+3,y)),edge)
         c.put(c.mask(lambda p:p.ellipse(x,y-42,5)),GOLD)
-    door(c,cx-31,62,PINK)
     for x in (cx-93,cx+93):
         window(c,x-23,533,x+23,593,arch=22)
         c.put(c.mask(lambda p:p.poly([(x-29,531),(x,508),(x+29,531)])),edge)
@@ -510,7 +504,19 @@ def house(c,k):
     star(c,lx,FLOOR-128,11,GOLD)
 
 
+def wand_shop_door(c, _k):
+    door(c, WAND_SHOP[1] - 110, 52)
+    c.put(c.mask(lambda p:p.line([(WAND_SHOP[1]-90,570),(WAND_SHOP[1]-85,563),(WAND_SHOP[1]-69,570)],1.4)),INK)
+    rounded_panel(c,WAND_SHOP[1]-105,570,WAND_SHOP[1]-63,585,CREAM,INK,4,1.5)
+    c.put(c.mask(lambda p:p.line([(WAND_SHOP[1]-97,573),(WAND_SHOP[1]-71,581)],3.4)),PINK_DARK)
+
+
 PIECES: Dict[str, Piece] = {
+    "square_wand_shop_door": Piece((WAND_SHOP[1] - 110, FLOOR - 110, WAND_SHOP[1] - 58, FLOOR), wand_shop_door),
+    "square_bakery_door": Piece((BAKERY[0] + 50, FLOOR - 110, BAKERY[0] + 102, FLOOR),
+                                lambda c, _: door(c, BAKERY[0] + 50, 52, PINK_DARK)),
+    "square_house_door": Piece(((HOUSE[0] + HOUSE[1]) // 2 - 31, FLOOR - 110, (HOUSE[0] + HOUSE[1]) // 2 + 31, FLOOR),
+                               lambda c, _: door(c, (HOUSE[0] + HOUSE[1]) // 2 - 31, 62, PINK)),
     "square_wand_shop": Piece((WAND_SHOP[0] - 20, 180, WAND_SHOP[1] + 20, FLOOR), wand_shop),
     "square_bakery": Piece((BAKERY[0] - 20, 170, BAKERY[1] + 20, FLOOR), bakery),
     "square_well": Piece((WELL[0] - 60, FLOOR - 230, WELL[1] + 60, FLOOR), well),

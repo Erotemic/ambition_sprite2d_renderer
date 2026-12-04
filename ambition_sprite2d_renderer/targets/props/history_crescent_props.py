@@ -492,7 +492,7 @@ def _tablet(f: K.Frame, x: float, y: float, w: float, h: float, angle: float, rn
         yy += 4.4
 
 
-def _draw_tablets(anim: str, i: int, n: int):
+def _draw_tablet_basket(anim: str, i: int, n: int):
     f = K.Frame(TABLETS_FRAME)
     rng = random.Random("history_clay_tablets")
     foot = 90.0
@@ -511,6 +511,13 @@ def _draw_tablets(anim: str, i: int, n: int):
         x = bx - 22.0 + k * 5.5
         f.ink([(x, foot - 31.0), (x - 1.0, foot - 3.0)], 0.7, K.alpha(WICKER_SHADE, 0.7))
     f.limb([(bx - 27.0, foot - 32.0), (bx + 27.0, foot - 32.0)], 3.4, WICKER)
+    return f.finish(outline=OUTLINE, width=1.3)
+
+
+def _draw_tablet_stack(anim: str, i: int, n: int):
+    f = K.Frame(TABLETS_FRAME)
+    rng = random.Random("history_clay_tablets")
+    foot = 90.0
     # The stack at the left: tablets laid flat, one on another, and one that
     # leans on the stack, its face to us.
     for k in range(5):
@@ -536,7 +543,8 @@ DRAW: Dict[str, Callable] = {
     "history_ziggurat": _draw_ziggurat,
     "history_date_palm": _draw_palm,
     "history_reed_bridge": _draw_reed_bridge,
-    "history_clay_tablets": _draw_tablets,
+    "history_tablet_basket": _draw_tablet_basket,
+    "history_tablet_stack": _draw_tablet_stack,
 }
 
 TARGETS: Dict[str, dict] = {
@@ -550,6 +558,8 @@ TARGETS: Dict[str, dict] = {
                                     ["prop", "scenery", "history"]),
     "history_reed_bridge": _publisher("history_reed_bridge", "Reed Bridge", STILL, BRIDGE_FRAME, _draw_reed_bridge, {"foot": (224.0, 48.0)},
                                       "Door", ["prop", "door", "bridge", "history"], forward=(0.0, -1.0)),
-    "history_clay_tablets": _publisher("history_clay_tablets", "Clay Tablets", STILL, TABLETS_FRAME, _draw_tablets, {"foot": (64.0, 96.0)},
-                                       "Scenery", ["prop", "scenery", "history"]),
+    "history_tablet_basket": _publisher("history_tablet_basket", "Basket of Clay Tablets", STILL, TABLETS_FRAME, _draw_tablet_basket,
+                                        {"foot": (88.0, 90.0)}, "Scenery", ["prop", "scenery", "history"]),
+    "history_tablet_stack": _publisher("history_tablet_stack", "Stack of Clay Tablets", STILL, TABLETS_FRAME, _draw_tablet_stack,
+                                       {"foot": (36.0, 90.0)}, "Scenery", ["prop", "scenery", "history"]),
 }

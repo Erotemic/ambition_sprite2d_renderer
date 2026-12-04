@@ -85,21 +85,27 @@ def room(c, k):
     c.put(thatch, THATCH)
     c.put(thatch * c.mask(lambda p: [p.line([(x, CEIL), (x + 6, CEIL + 26)], 1.4) for x in range(16, W, 4)]), scale(THATCH, .72))
     c.put(c.mask(box(16, CEIL + 23, W - 16, CEIL + 29)), WOOD_DARK)
-    # The door out (the room's door zone, x 40..88).
     c.put(c.mask(box(34, FLOOR - 104, 94, FLOOR)), WOOD_DARK)
     c.put(c.mask(box(40, FLOOR - 96, 88, FLOOR)), (71, 49, 32))
-    c.put(c.mask(lambda p: [p.rect(x, FLOOR - 95, x + 1, FLOOR) for x in (49, 59, 69, 79)]), WOOD_DARK)
-    c.put(c.mask(lambda p: [p.rect(40, y, 88, y + 3) for y in (FLOOR - 70, FLOOR - 30)]), WOOD_DARK)
-    c.put(c.mask(lambda p: [p.rect(39, y, 46, y + 5) for y in (FLOOR - 84, FLOOR - 16)]), (58, 61, 56))
-    c.put(c.mask(lambda p: (p.ellipse(80, FLOOR - 50, 3), p.ellipse(79, FLOOR - 51, 1.2))), (204, 168, 78))
+
+
+def map_board(c, _k):
     trail_map(c)
     c.put(c.mask(lambda p: (p.rect(326, 75, 670, 77), p.rect(326, 75, 328, 242))), WOOD_LIGHT)
+
+
+def radio_table(c, _k):
+    g = FLOOR
     # Radio desk: a heavy cabinet with a tuning dial, speaker grille and corded mic.
     g = FLOOR
     c.put(c.mask(lambda p: (p.rect(700, g - 44, 880, g - 36), p.rect(705, g - 36, 714, g), p.rect(866, g - 36, 875, g), p.rect(714, g - 36, 866, g - 25), p.rect(713, g - 12, 867, g - 7))), WOOD_DARK)
     c.put(c.mask(box(715, g - 35, 864, g - 26)), WOOD)
     c.put(c.mask(lambda p: p.ring(790, g - 30, 2.2, 1.2)), (206, 161, 74))
     c.put(c.mask(box(700, g - 44, 880, g - 42)), WOOD_LIGHT)
+
+
+def radio(c, _k):
+    g = FLOOR
     c.put(c.mask(box(720, g - 96, 810, g - 44)), (43, 49, 45))
     c.put(c.mask(box(723, g - 93, 807, g - 47)), (87, 98, 84))
     c.put(c.mask(box(727, g - 90, 803, g - 77)), (36, 46, 39))
@@ -118,37 +124,56 @@ def room(c, k):
     c.put(c.mask(lambda p: p.line(cord, 1.2)), INK)
     c.put(c.mask(lambda p: (p.ellipse(835, g - 45, 8, 1.5), p.line([(835, g - 45), (838, g - 64)], 2.5), p.ellipse(840, g - 68, 5, 7))), (45, 47, 42))
     c.put(c.mask(lambda p: [p.rect(837, y, 843, y + .9) for y in range(g - 72, g - 63, 3)]), (128, 134, 120))
+
+
+def desk_lamp(c, _k):
+    g = FLOOR
     c.put(c.mask(lambda p: (p.ellipse(862, g - 45, 10, 2.4), p.line([(862, g - 45), (852, g - 76)], 3), p.poly([(841, g - 76), (867, g - 76), (858, g - 89), (850, g - 89)]))), (55, 91, 62))
     c.put(c.mask(box(842, g - 77, 866, g - 75)), (145, 171, 115))
     c.light(c.mask(lambda p: p.ellipse(854, g - 60, 40, 24), blur=10), (255, 230, 160), .3)
-    # Shelves with individually supported brackets and capped specimen jars.
+
+
+def specimen_shelves(c, _k):
+    # Wall brackets support the two shelves.
     for y in (150, 210):
         c.put(c.mask(lambda p: (p.rect(116, y, 302, y + 7), [p.poly([(x, y + 7), (x + 16, y + 7), (x, y + 21)]) for x in (122, 280)])), WOOD_DARK)
         c.put(c.mask(box(116, y, 302, y + 1.6)), WOOD_LIGHT)
-    for i, x in enumerate(range(130, 296, 30)):
-        for y in (150, 210):
-            jar = c.mask(lambda p: p.poly([(x + 2, y - 2), (x, y - 7), (x, y - 24), (x + 3, y - 30), (x + 17, y - 30), (x + 20, y - 24), (x + 20, y - 7), (x + 18, y - 2)]))
-            c.put(jar, (103, 124, 102))
-            c.put(jar * c.mask(box(x, y - 23, x + 20, y)), (163, 193, 162), .82)
-            what = (i + (y == 210)) % 3
-            if what == 0:
-                c.put(jar * c.mask(lambda p: p.line([(x + 10, y - 3), (x + 10, y - 25)], 1.1)), (61, 107, 42))
-                c.put(jar * c.mask(lambda p: [p.poly([(x + 10, yy), (x + 10 + dx * 7, yy - 4), (x + 10 + dx * 4, yy - 5)]) for yy in range(y - 7, y - 23, -5) for dx in (-1, 1)]), LEAF_LIGHT)
-            elif what == 1:
-                c.put(jar * c.mask(lambda p: p.ellipse(x + 10, y - 11, 6.7, 9)), (226, 214, 182))
-                c.put(jar * c.mask(lambda p: [p.ellipse(x + dx, y - dy, 1.1) for dx, dy in ((8, 8), (12, 13), (6, 15), (11, 5))]), (142, 125, 88))
-            else:
-                c.put(jar * c.mask(lambda p: (p.ellipse(x + 10, y - 9, 6, 4), p.line([(x + 14, y - 10), (x + 16, y - 18)], 3), p.ellipse(x + 16, y - 20, 3, 2), p.line([(x + 4, y - 8), (x + 1, y - 4)], 1.6))), (89, 129, 63))
-                c.put(jar * c.mask(lambda p: p.ellipse(x + 17, y - 20, 1)), (20, 25, 18))
-            c.put(jar * c.mask(box(x + 2, y - 26, x + 3.5, y - 6)), GLASS, .75)
-            c.put(c.mask(box(x - 1, y - 33, x + 21, y - 29)), (114, 108, 87))
-            c.put(c.mask(lambda p: [p.rect(xx, y - 32, xx + .7, y - 29) for xx in range(x, x + 21, 3)]), (166, 157, 119))
+
+
+def specimen_jar(what):
+    def draw(c, _k):
+        x, y = 2, 34
+        jar = c.mask(lambda p: p.poly([(x + 2, y - 2), (x, y - 7), (x, y - 24), (x + 3, y - 30), (x + 17, y - 30), (x + 20, y - 24), (x + 20, y - 7), (x + 18, y - 2)]))
+        c.put(jar, (103, 124, 102))
+        c.put(jar * c.mask(box(x, y - 23, x + 20, y)), (163, 193, 162), .82)
+        if what == 0:
+            c.put(jar * c.mask(lambda p: p.line([(x + 10, y - 3), (x + 10, y - 25)], 1.1)), (61, 107, 42))
+            c.put(jar * c.mask(lambda p: [p.poly([(x + 10, yy), (x + 10 + dx * 7, yy - 4), (x + 10 + dx * 4, yy - 5)]) for yy in range(y - 7, y - 23, -5) for dx in (-1, 1)]), LEAF_LIGHT)
+        elif what == 1:
+            c.put(jar * c.mask(lambda p: p.ellipse(x + 10, y - 11, 6.7, 9)), (226, 214, 182))
+            c.put(jar * c.mask(lambda p: [p.ellipse(x + dx, y - dy, 1.1) for dx, dy in ((8, 8), (12, 13), (6, 15), (11, 5))]), (142, 125, 88))
+        else:
+            c.put(jar * c.mask(lambda p: (p.ellipse(x + 10, y - 9, 6, 4), p.line([(x + 14, y - 10), (x + 16, y - 18)], 3), p.ellipse(x + 16, y - 20, 3, 2), p.line([(x + 4, y - 8), (x + 1, y - 4)], 1.6))), (89, 129, 63))
+            c.put(jar * c.mask(lambda p: p.ellipse(x + 17, y - 20, 1)), (20, 25, 18))
+        c.put(jar * c.mask(box(x + 2, y - 26, x + 3.5, y - 6)), GLASS, .75)
+        c.put(c.mask(box(x - 1, y - 33, x + 21, y - 29)), (114, 108, 87))
+        c.put(c.mask(lambda p: [p.rect(xx, y - 32, xx + .7, y - 29) for xx in range(x, x + 21, 3)]), (166, 157, 119))
+
+    return draw
+
+
+def cot(c, _k):
+    g = FLOOR
     # Cot, mattress and folded field blanket.
     c.put(c.mask(lambda p: (p.rect(120, g - 30, 300, g - 22), [p.line([(x, g - 22), (x + 8, g)], 4) for x in (126, 284)], p.rect(136, g - 11, 285, g - 7))), WOOD_DARK)
     c.put(c.mask(lambda p: p.poly([(124, g - 31), (126, g - 38), (293, g - 38), (296, g - 31)])), (156, 161, 132))
     c.put(c.mask(lambda p: p.ellipse(140, g - 38, 14, 6)), (220, 214, 200))
     c.put(c.mask(lambda p: p.poly([(212, g - 39), (292, g - 39), (296, g - 28), (290, g - 15), (219, g - 15), (212, g - 28)])), (95, 122, 81))
     c.put(c.mask(lambda p: [p.line([(x, g - 37), (x + 5, g - 17)], 1) for x in range(220, 292, 12)]), (133, 151, 105))
+
+
+def lost_property(c, _k):
+    g = FLOOR
     # Lost property: separate objects shown emerging from the existing box.
     c.put(c.mask(box(920, g - 40, 990, g)), WOOD_LIGHT)
     c.put(c.mask(lambda p: [p.rect(x, g - 40, x + 1, g) for x in (935, 953, 970)]), WOOD_DARK)
@@ -159,6 +184,9 @@ def room(c, k):
     c.put(c.mask(lambda p: (p.ring(962, g - 50, 5, 1.2), p.line([(967, g - 50), (972, g - 40)], .8))), (200, 180, 100))
     c.put(c.mask(lambda p: (p.line([(978, g - 40), (996, g - 90)], 1.6), p.poly([(984, g - 92), (992, g - 101), (996, g - 104), (1002, g - 101), (1008, g - 92)]))), (60, 60, 120))
     c.put(c.mask(lambda p: p.line([(996, g - 103), (996, g - 93)], 1)), (120, 128, 169))
+
+
+def coat_peg(c, _k):
     # The coat peg, hat band and glass lantern.
     c.put(c.mask(box(110, 260, 160, 266)), WOOD_DARK)
     c.put(c.mask(lambda p: (p.ellipse(124, 268, 16, 4), p.ellipse(124, 262, 9, 7))), (140, 120, 80))
@@ -169,6 +197,17 @@ def room(c, k):
 
 
 PIECES: Dict[str, Piece] = {
+    "ranger_station_map": Piece((324, 73, 673, 245), map_board),
+    "ranger_station_radio_table": Piece((697, 401, 884, 449), radio_table),
+    "ranger_station_radio": Piece((717, 289, 847, 406), radio),
+    "ranger_station_lamp": Piece((812, 349, 890, 409), desk_lamp),
+    "ranger_station_shelves": Piece((113, 148, 305, 234), specimen_shelves),
+    "ranger_station_fern_jar": Piece((0, 0, 24, 36), specimen_jar(0)),
+    "ranger_station_egg_jar": Piece((0, 0, 24, 36), specimen_jar(1)),
+    "ranger_station_lizard_jar": Piece((0, 0, 24, 36), specimen_jar(2)),
+    "ranger_station_cot": Piece((117, 400, 304, 451), cot),
+    "ranger_station_lost_property": Piece((917, 341, 1010, 449), lost_property),
+    "ranger_station_coat_peg": Piece((106, 251, 163, 295), coat_peg),
     "ranger_station_room": Piece((16, CEIL, W - 16, FLOOR), room),
 }
 

@@ -466,15 +466,11 @@ def _draw_crane(anim: str, i: int, n: int):
     return f.finish(outline=OUTLINE, width=1.6)
 
 
-def _firing_pots(c, _kit):
-    """The clay pots on the firing racks: the racks, their hangers and their
-    beam are the room's walks and Structure cells."""
-    for x, y in ((1380, 849), (1562, 817), (1748, 865)):
-        c.put(c.mask(lambda p: p.poly([
-            (x - 10, y), (x + 10, y), (x + 14, y + 9),
-            (x + 9, y + 22), (x - 9, y + 22), (x - 14, y + 9),
-        ])), CLAY_SHADE[:3])
-        c.put(c.mask(box(x - 10, y + 4, x + 10, y + 7)), CLAY_LIGHT[:3])
+def _firing_pot(c, _kit):
+    c.put(c.mask(lambda p: p.poly([
+        (6, 1), (26, 1), (30, 10), (25, 23), (7, 23), (2, 10),
+    ])), CLAY_SHADE[:3])
+    c.put(c.mask(box(6, 5, 26, 8)), CLAY_LIGHT[:3])
 
 
 def _loom_drying_cloths(c, _kit):
@@ -511,7 +507,7 @@ TARGETS: Dict[str, dict] = {
 
 TARGETS.update(targets(
     {
-        "art_forge_firing_pots": Piece((1364, 812, 1764, 892), _firing_pots),
+        "art_forge_firing_pot": Piece((0, 0, 32, 24), _firing_pot),
         "art_loom_drying_cloths": Piece((764, 372, 1108, 512), _loom_drying_cloths),
     },
     {},

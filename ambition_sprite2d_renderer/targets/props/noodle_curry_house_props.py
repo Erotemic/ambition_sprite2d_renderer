@@ -47,11 +47,6 @@ def stove(c):
     for x in (586, 627):
         c.put(c.mask(lambda p: p.line([(x, 179), (x, 200)], 2)), COPPER)
         c.put(c.mask(lambda p: p.ellipse(x, 209, 7, 11)), COPPER)
-    c.put(c.mask(lambda p: p.ellipse(689, 231, 26, 16)), GLOW, 0.25)
-    c.put(c.mask(box(676, 224, 704, 246)), TEAL)
-    c.put(c.mask(lambda p: p.ellipse(690, 223, 17, 5)), GLOW)
-    c.put(c.mask(box(668, 229, 676, 232)), COPPER)
-    c.put(c.mask(box(704, 229, 712, 232)), COPPER)
     c.put(c.mask(box(525, 393, 755, FLOOR)), WOOD)
     for x in (539, 723):
         c.put(c.mask(box(x, 397, x + 16, FLOOR)), WALNUT)
@@ -69,13 +64,26 @@ def shelves(c):
     c.put(c.mask(box(797, 136, 998, FLOOR)), WALNUT)
     c.put(c.mask(box(805, 145, 990, FLOOR)), GROUT)
     c.put(c.mask(box(805, 182, 990, 188)), WOOD)
-    for x, color in ((816, COPPER), (847, TEAL), (898, GOLD), (946, BRICK)):
-        c.put(c.mask(lambda p: p.ellipse(x + 9, 168, 9, 14)), color)
-        c.put(c.mask(box(x + 4, 154, x + 14, 158)), WALNUT)
     for left, right, top in ((800, 992, 288), (800, 912, 352), (912, 992, 400)):
         c.put(c.mask(box(left + 4, top + 9, right - 4, min(top + 42, FLOOR))), WOOD)
         c.put(c.mask(box(left + 9, top + 19, right - 9, top + 21)), COPPER)
         cap(c, left, right, top)
+
+
+def curry_pot(c, _k):
+    c.put(c.mask(lambda p: p.ellipse(689, 231, 26, 16)), GLOW, 0.25)
+    c.put(c.mask(box(676, 224, 704, 246)), TEAL)
+    c.put(c.mask(lambda p: p.ellipse(690, 223, 17, 5)), GLOW)
+    c.put(c.mask(box(668, 229, 676, 232)), COPPER)
+    c.put(c.mask(box(704, 229, 712, 232)), COPPER)
+
+
+def spice_jar(color):
+    def draw(c, _k):
+        c.put(c.mask(lambda p: p.ellipse(12, 16, 9, 14)), color)
+        c.put(c.mask(box(7, 2, 17, 6)), WALNUT)
+
+    return draw
 
 
 def kitchen(c, kit):
@@ -96,6 +104,11 @@ def udon(c, kit):
 
 
 PIECES = {
+    "noodle_curry_pot": Piece((656, 212, 720, 248), curry_pot, px=1.5),
+    "noodle_spice_jar_copper": Piece((0, 0, 24, 32), spice_jar(COPPER), px=1.5),
+    "noodle_spice_jar_teal": Piece((0, 0, 24, 32), spice_jar(TEAL), px=1.5),
+    "noodle_spice_jar_gold": Piece((0, 0, 24, 32), spice_jar(GOLD), px=1.5),
+    "noodle_spice_jar_red": Piece((0, 0, 24, 32), spice_jar(BRICK), px=1.5),
     "noodle_curry_house_fixtures": Piece((16, 32, 1008, FLOOR), kitchen, px=1.5),
     "noodle_curry_udon_pickup": Piece((0, 0, 48, 48), udon, px=2.0),
 }
