@@ -71,3 +71,36 @@ def test_front_face_remains_an_opaque_head_attachment_through_blinks():
     assert not {'head_face', 'eye_open', 'eye_shut', 'mouth_closed'} & {
         p['name'] for p in back.parts
     }
+
+
+def test_sleeve_cap_ink_remains_on_arm_below_jacket():
+    """A shoulder contour is an underlay, not a separately moving garment.
+
+    All three views use the same two-track sleeve construction. The guard's
+    depth changes and other combat poses must not move the cap above the
+    fabric or detach it from the actual sleeve's pivot.
+    """
+    from ambition_sprite2d_renderer.authoring.rigdoc import ordered_parts, visible_parts
+
+    views = scholar_view_documents(RigDocument.load(RIG))
+    parents = rig_track_parents([d.data for d in views])
+    for side in ('near', 'far'):
+        assert parents[side+'_shoulder_ink'] == side+'_arm_upper'
+    documents = (*views, *(RigDocument.load(RIG.with_name(f'gnu_ton_scholar_{name}.rig.json'))
+                           for name in ('boss', 'villain')))
+    for doc in documents:
+        parts = {p['name']: p for p in doc.parts}
+        for side in ('near', 'far'):
+            cap, cloth = parts[side+'_shoulder_ink'], parts[side+'_arm_upper']
+            for field in ('bone', 'pivot', 'rest_angle'):
+                assert cap[field] == cloth[field]
+            assert cap['bone'] == side+'_arm_u'
+            assert 'opacity_channel' not in cap
+        for row in doc.clips:
+            for i in range(17):
+                params = doc.sample(row, i/16)
+                ranks = {p['name']: j for j,p in enumerate(
+                    ordered_parts(visible_parts(doc.parts, doc.features), params))}
+                for side in ('near', 'far'):
+                    assert ranks[side+'_shoulder_ink'] < ranks['torso_coat'], (doc.name,row,i,side)
+                    assert ranks[side+'_shoulder_ink'] < ranks[side+'_arm_upper'], (doc.name,row,i,side)

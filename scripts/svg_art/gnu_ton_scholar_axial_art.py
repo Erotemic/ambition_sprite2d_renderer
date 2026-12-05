@@ -13,7 +13,7 @@ import math
 import svgkit as svg
 from svgkit import ellipse as E, line as L, path as P, smooth as S
 from gnu_ton_scholar_villain_art import (
-    C, INK, W, H, CENTER_X, GROUND_Y, DEST, piece, decoration, swap, along_joint,
+    C, INK, W, H, CENTER_X, GROUND_Y, DEST, piece, decoration, swap, along_joint, coat_upper_sleeve,
 )
 
 X = CENTER_X - 44
@@ -139,12 +139,8 @@ def sleeve(j,side,back):
     # Independent sleeve, forearm, linen cuff and hand. Same wrist owns the
     # prop and grip, with fixed depth ordering within each view.
     shoulder,elbow,wrist=[j[f"{side}_{k}"] for k in ("shoulder","elbow","wrist")]
-    q=along_joint(shoulder,elbow)
+    coat_upper_sleeve(side, shoulder, elbow, 46.2 if side=="far" else 47, 13.6)
     def d(pts): return S([q(t,w) for t,w in pts])
-    piece(side+"_arm_upper",side+"_arm_u",46.2 if side=="far" else 47,
-          d([(-.17,-9),(-.05,-14),(.22,-15),(.72,-12),(1.10,-10),(1.13,10),(.68,12),(.21,15),(-.1,13)]),C["coat"],[
-              P(d([(-.02,-9),(.28,-11),(.72,-8),(.98,-5),(.85,0),(.40,-2),(.13,-3)]),C["coat_light"]),
-              P(d([(.0,8),(.28,13),(.82,9),(1.05,8),(.75,5),(.35,6)]),C["coat_dark"])],width=3.2)
     q=along_joint(elbow,wrist)
     z=53 if side=="far" else 79
     piece(side+"_arm_lower",side+"_arm_l",z,d([(-.15,-10),(.14,-12),(.66,-10),(.82,-13),(1.05,-12),(1.07,12),(.84,13),(.62,9),(.15,12),(-.13,10)]),C["coat"],[

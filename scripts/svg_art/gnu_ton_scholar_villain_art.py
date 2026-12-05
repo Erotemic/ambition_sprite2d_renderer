@@ -142,6 +142,46 @@ def along_joint(a, b):
     return lambda t, w: (a[0]+t*dx+w*nx, a[1]+t*dy+w*ny)
 
 
+def coat_upper_sleeve(side, shoulder, elbow, z, radius):
+    """A tailored sleeve with a continuous cloth shoulder instead of a joint ring.
+
+    The cap's outline is an underlay on the SAME upper-arm bone, below the
+    torso. Its fill and the distal outline still obey the ordinary arm depth.
+    Thus only the exposed cap is inked; overlapping blue fabric covers the
+    ink at the armhole, including when the arm swings through a guard. Both
+    strokes use runs of one closed spline, so they meet without a corner.
+    """
+    q = along_joint(shoulder, elbow)
+    def points(pts):
+        return [q(t, w*radius) for t,w in pts]
+    def d(pts):
+        return S(points(pts))
+    # Round cap centred on the shoulder pivot; enough material above the
+    # pivot to stay inside the jacket as the sleeve rotates. The sleeve
+    # tapers toward the elbow, with overlap underneath the forearm.
+    outline = points([(-.26,0),(-.21,-.62),(-.09,-.93),(.12,-1),
+                      (.40,-.96),(.74,-.82),(1.07,-.70),(1.15,0),
+                      (1.07,.70),(.74,.82),(.40,.96),(.12,1),
+                      (-.09,.93),(-.21,.62)])
+    # The proximal arc has no hard line inside the torso. Only its portion
+    # beyond the combined silhouette survives the later fabric fills.
+    decoration(side+"_shoulder_ink",side+"_arm_u",38.5,
+               [P(svg.smooth_run(outline,10,8),"none",INK,4.0)])
+    fill = S(outline)
+    # Light and shadow are inset and tapered at the shoulder: do not draw a
+    # second closed dark shape around the root. The shared blue base remains
+    # continuous with torso_coat in all three views.
+    details = [P(fill,C["coat"]),
+               P(svg.smooth_run(outline,4,6),"none",INK,3.2),
+               P(d([(.045,-.35),(.18,-.58),(.39,-.67),(.69,-.53),(.96,-.36),
+                    (.83,-.12),(.43,-.18),(.18,-.23)]),C["coat_light"]),
+               P(d([(.16,.58),(.35,.73),(.68,.64),(1.04,.51),(.91,.19),
+                    (.54,.30),(.32,.38)]),C["coat_dark"]),
+               L(points([(.22,-.53),(.35,-.59),(.50,-.55)]),C["coat_edge"],1.15),
+               L(points([(.81,.22),(.91,.43),(1.02,.49)]),C["coat_mid"],1.5)]
+    decoration(side+"_arm_upper",side+"_arm_u",z,details)
+
+
 def trousers(side, z):
     near = side == "near"
     q = along_joint(J[side+"_hip"], J[side+"_knee"])
@@ -230,12 +270,7 @@ def draw():
     # elbow crosses the chest. Leave a depth interval (46.5..52.5) for
     # the complete quill arm during book-presentation clips. The book arm
     # never changes depth; its wrist, cuff and fingers always agree.
-    piece("far_arm_upper", "far_arm_u", 46.2,
-          S([(156,204), (171,208), (168,228), (156,272), (138,268), (141,252), (149,220)]),
-          C["coat"], [
-              P(S([(154,214), (163,219), (154,259), (145,261)]), C["coat_light"]),
-              L([(144,262), (153,265)], C["gold_dark"], 1.9),
-          ], width=3.4)
+    coat_upper_sleeve("far", J["far_shoulder"], J["far_elbow"], 46.2, 11.5)
     piece("far_arm_lower", "far_arm_l", 53,
           S([(136,255), (154,261), (151,311), (132,313), (129,305), (131,277)]),
           C["coat"], [
@@ -506,14 +541,7 @@ def draw():
     ], "mouth.grit")
 
     # Front arm and quill
-    piece("near_arm_upper", "near_arm_u", 78,
-          S([(208,206), (225,204), (239,220), (252,240), (256,254), (247,268), (237,265), (224,244), (207,224)]),
-          C["coat"], [
-              P(S([(211,219),(220,226),(233,244),(240,260),(246,265),(238,264),(224,244),(210,229)]),C["coat_dark"]),
-              P(S([(220,209),(231,218),(245,239),(250,250),(247,256),(240,246),(227,224)]), C["coat_light"]),
-              L([(215,215),(225,218),(232,226)],C["coat_edge"],1.65),
-              L([(237,259), (252,255)], C["gold_dark"], 2.0),
-          ], width=3.4)
+    coat_upper_sleeve("near", J["near_shoulder"], J["near_elbow"], 78, 13.6)
     piece("near_arm_lower", "near_arm_l", 79,
           S([(244,251), (261,254), (265,247), (269,231), (276,220), (270,210), (259,212), (253,230)]),
           C["coat"], [

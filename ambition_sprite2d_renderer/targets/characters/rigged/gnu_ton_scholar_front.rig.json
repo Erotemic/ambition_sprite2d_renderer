@@ -274,6 +274,28 @@
    "rest_angle": -90.0
   },
   {
+   "name": "far_shoulder_ink",
+   "bone": "far_arm_u",
+   "z": 38.5,
+   "kind": "sprite",
+   "include": [
+    "far_shoulder_ink"
+   ],
+   "pivot": [274.0, 243.0],
+   "rest_angle": 69.8293
+  },
+  {
+   "name": "near_shoulder_ink",
+   "bone": "near_arm_u",
+   "z": 38.5,
+   "kind": "sprite",
+   "include": [
+    "near_shoulder_ink"
+   ],
+   "pivot": [198.0, 243.0],
+   "rest_angle": 110.1707
+  },
+  {
    "name": "torso_coat",
    "bone": "torso",
    "z": 40.0,

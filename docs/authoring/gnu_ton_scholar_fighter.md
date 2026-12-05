@@ -148,3 +148,17 @@ The rear drawing, bind joints, head pivots, expression channels, and all
 combat rows remain unchanged. The front face stays opaque during its blink;
 only the eye art switches. This is still axial idle art, not a new directional
 combat or dialogue library.
+
+### Continuous jacket shoulders
+
+All three views use `coat_upper_sleeve` in the bespoke art generator. The
+proximal sleeve contour is a separate `near_shoulder_ink` / `far_shoulder_ink`
+part below the torso; the matching blue sleeve fill and distal contour use
+the existing upper-arm part and depth policy. Both contour runs come from
+one spline and both parts bind to the same shoulder pivot. The body and sleeve
+fills occlude the internal cap outline, while the exposed silhouette retains
+its ink. Cloth shading is inset at the shoulder, not a closed joint ring.
+These two extra parts follow the existing upper-arm tracks during interpolation.
+The guard depth policy, skeleton, implement grip, and all animation channels
+are unchanged. Rebuild the three-quarter art and its three rig documents,
+then the axial art and its two rig documents after modifying the shared helper.
