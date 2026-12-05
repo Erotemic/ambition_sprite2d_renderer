@@ -49,7 +49,7 @@ EMBER_YELLOW = (255, 218, 92, 255)
 LANTERN_GLASS = (255, 174, 61, 145)
 QUASAR_VIOLET = (109, 70, 203, 255)
 QUASAR_INDIGO = (57, 44, 124, 255)
-QUASAR_PINK = (236, 103, 182, 255)
+QUASAR_PINK = (255, 121, 195, 255)
 QUASAR_CYAN = (117, 232, 249, 255)
 QUASAR_CORE = (255, 240, 183, 255)
 
@@ -351,16 +351,17 @@ def _cinder_beacon_frame(animation: str, frame_idx: int, nframes: int) -> Image.
 
 
 def _cosmic_quasar_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
-    """A pocket-sized active galactic nucleus: hot disk, core and twin jets.
+    """A pocket-sized active galactic nucleus with softer emissive falloff.
 
-    Retain the small pickup's six-frame flipbook: the plasma streams and
-    moving highlights are deforming emissive art, not rigid sprite parts.
-    All motion shares one center and axis; no orbiting mote teleports at
-    the loop seam. The game owns the pickup's movement and invincibility.
+    Gameplay currently draws the canonical frame as a static world item, so the
+    design must read without the six-frame loop. Preserve the original quasar's
+    elegant disk / jet look, but soften the boundary with low-alpha glow and
+    make the canonical frame a little fuller at pickup size.
     """
     del animation
     phase = 2.0 * pi * (frame_idx % max(1, nframes)) / max(1, nframes)
-    cx, cy = 14.0, 12.8 - 0.35 * sin(phase)
+    cx, cy = 14.2, 12.9 - 0.35 * sin(phase)
+    scale = 1.08
     tilt = -pi / 11.0
     ct, st = cos(tilt), sin(tilt)
     midnight = (36, 26, 86, 255)
@@ -368,87 +369,104 @@ def _cosmic_quasar_frame(animation: str, frame_idx: int, nframes: int) -> Image.
     ice = (201, 251, 255, 255)
     gold = (255, 183, 91, 255)
     hot = (255, 249, 217, 255)
+    halo_violet = (130, 78, 255, 92)
+    halo_cyan = (120, 235, 255, 90)
+    halo_pink = (255, 120, 230, 78)
+    halo_midnight = (44, 34, 110, 128)
 
     def project(x: float, y: float) -> Tuple[float, float]:
-        return cx + ct*x - st*y, cy + st*x + ct*y
+        return cx + scale * (ct*x - st*y), cy + scale * (st*x + ct*y)
 
     def painter(px) -> None:
         def poly(points, color, outline=None, width=0.4):
             px.polygon([project(x, y) for x, y in points],
-                       fill=color, outline=outline, width=width)
+                       fill=color, outline=outline, width=width * scale)
 
         def ellipse_points(rx, ry, start=0.0, sweep=2*pi, count=48):
             return [project(rx*cos(start+sweep*i/count),
                             ry*sin(start+sweep*i/count)) for i in range(count+1)]
 
         def disk(rx, ry, color, outline=None):
-            px.polygon(ellipse_points(rx, ry), fill=color, outline=outline, width=.45)
+            px.polygon(ellipse_points(rx, ry), fill=color, outline=outline, width=.45 * scale)
 
         def arc(rx, ry, start, sweep, color, width):
-            px.line(ellipse_points(rx, ry, start, sweep, 24), fill=color, width=width)
+            px.line(ellipse_points(rx, ry, start, sweep, 24), fill=color, width=width * scale)
 
         def dot(x, y, r, color):
             u, v = project(x, y)
+            r *= scale
             px.ellipse(u-r, v-r, u+r, v+r, fill=color)
+
+        # Soft emissive haze first: low-alpha layers make the item feel less cut out.
+        disk(9.5, 3.95, halo_midnight)
+        disk(8.9, 3.55, halo_violet)
+        disk(8.0, 3.15, halo_pink)
+        for sign in (-1, 1):
+            poly([(0, sign*10.6), (1.0, sign*6.7), (2.2, sign*2.0),
+                  (0, sign*0.6), (-2.2, sign*2.0), (-1.0, sign*6.7)], halo_cyan)
 
         # Bipolar jets share the disk normal. Their outer silhouette stays
         # nearly fixed while luminous knots travel outward along both beams.
         def jet(sign):
-            length = 8.6 + .35*cos(phase + (0 if sign < 0 else pi))
+            length = 9.0 + .35*cos(phase + (0 if sign < 0 else pi))
             def shape(points, color):
                 poly([(x, sign*y) for x, y in points], color)
-            shape([(-1.6, .3), (-1.05, 3.0), (-1.6, 5.9), (-.8, length-.9),
-                   (0, length), (.8, length-.9), (1.55, 5.9),
-                   (1.05, 3.0), (1.6, .3)], midnight)
-            shape([(-1.1, .3), (-.65, 3.0), (-1.0, 5.8), (0, length-.35),
-                   (1.0, 5.8), (.65, 3.0), (1.1, .3)], QUASAR_VIOLET)
-            shape([(-.8, .4), (-.35, 3.3), (-.65, 5.9), (0, length-.85),
-                   (.65, 5.9), (.35, 3.3), (.8, .4)], QUASAR_CYAN)
-            shape([(-.4, .45), (0, 7.15), (.4, .45)], ice)
+            shape([(-1.75, .35), (-1.15, 3.15), (-1.7, 6.15), (-.85, length-.95),
+                   (0, length), (.85, length-.95), (1.65, 6.15),
+                   (1.15, 3.15), (1.75, .35)], halo_midnight)
+            shape([(-1.45, .3), (-.95, 3.0), (-1.45, 5.95), (-.75, length-.9),
+                   (0, length), (.75, length-.9), (1.4, 5.95),
+                   (.95, 3.0), (1.45, .3)], midnight)
+            shape([(-1.0, .3), (-.58, 3.0), (-.92, 5.85), (0, length-.35),
+                   (.92, 5.85), (.58, 3.0), (1.0, .3)], QUASAR_VIOLET)
+            shape([(-.72, .42), (-.3, 3.35), (-.6, 5.95), (0, length-.82),
+                   (.6, 5.95), (.3, 3.35), (.72, .42)], QUASAR_CYAN)
+            shape([(-.38, .45), (0, 7.35), (.38, .45)], ice)
             for j in range(2):
                 t = ((phase / (2*pi) + .5*j) % 1.0)
-                y = 2.0 + 5.8*t
-                r = .46 * sin(pi*t)
+                y = 2.0 + 5.9*t
+                r = .48 * sin(pi*t)
                 if r > .12:
                     dot(0, sign*y, r, WHITE)
 
         jet(-1)
         jet(1)
-        # A real projected disk, rather than a horizontal bar crossing a star.
-        # The dark rim defines the silhouette on both bright and dark rooms.
-        disk(8.65, 3.35, midnight, OUTLINE)
-        disk(8.05, 2.91, QUASAR_INDIGO)
-        disk(7.1, 2.55, QUASAR_VIOLET)
-        disk(5.4, 1.95, QUASAR_PINK)
-        disk(3.4, 1.35, gold)
-        # Rotating accretion streams: short nested arcs are phase-offset
-        # across hot/cool bands, but remain in the disk's local plane.
+
+        # A real projected disk, now with a faint atmospheric edge behind it.
+        disk(8.9, 3.55, halo_violet)
+        disk(8.55, 3.26, midnight, OUTLINE)
+        disk(7.95, 2.88, QUASAR_INDIGO)
+        disk(7.0, 2.53, QUASAR_VIOLET)
+        disk(5.35, 1.95, QUASAR_PINK)
+        disk(3.55, 1.42, gold)
+
+        # Rotating accretion streams: keep the animated life from the original.
         for j in range(3):
             a = phase + j*2*pi/3
-            arc(7.45, 2.69, a, .76, blue, .65)
-            arc(6.45, 2.28, a+.47, .94, QUASAR_CYAN, .43)
-            arc(4.85, 1.71, a+.9, .88, QUASAR_CORE, .51)
-        # A permanent luminous near edge and a hot central point. Draw the
-        # back half of the disk before the core and the near rim after it.
-        arc(8.02, 2.96, .22, pi-.44, QUASAR_PINK, .5)
-        arc(6.94, 2.48, .34, pi-.68, (247, 174, 230, 255), .35)
-        r = 1.95 + .14*cos(phase)
-        dot(0, 0, r+.64, QUASAR_PINK)
-        dot(0, 0, r+.23, gold)
-        dot(0, 0, r, QUASAR_CORE)
-        dot(-.12, -.12, r*.7, hot)
-        # Small four-point diffraction glint, not a second opaque star shell.
-        poly([(0, -3.7), (.48, -.75), (2.8, 0), (.48, .68), (0, 3.4),
-              (-.48, .68), (-2.8, 0), (-.48, -.75)], hot)
-        dot(0, 0, .74, WHITE)
-        # Near-side highlights below the nucleus give the disk visible depth.
-        arc(4.6, 1.78, .48, pi-.96, gold, .45)
-        arc(7.7, 2.8, phase, .43, ice, .44)
+            arc(7.45, 2.69, a, .8, blue, .72)
+            arc(6.45, 2.28, a+.47, .96, QUASAR_CYAN, .5)
+            arc(4.9, 1.76, a+.9, .9, QUASAR_CORE, .56)
 
-        # Two restrained diffraction flecks. Their brightness breathes in
-        # place, rather than jumping among disconnected orbital positions.
-        for x, y, p in ((-8.1, -5.9, phase), (8.0, 6.1, phase+pi)):
-            size = .65 + .25*cos(p)
+        # Permanent luminous near edge and hot central point.
+        arc(8.06, 2.98, .22, pi-.44, QUASAR_PINK, .56)
+        arc(6.98, 2.5, .34, pi-.68, (247, 174, 230, 255), .42)
+        r = 2.08 + .16*cos(phase)
+        dot(0, 0, r+.95, halo_pink)
+        dot(0, 0, r+.5, QUASAR_PINK)
+        dot(0, 0, r+.22, gold)
+        dot(0, 0, r, QUASAR_CORE)
+        dot(-.12, -.12, r*.72, hot)
+        poly([(0, -3.9), (.52, -.78), (2.95, 0), (.52, .7), (0, 3.55),
+              (-.52, .7), (-2.95, 0), (-.52, -.78)], hot)
+        dot(0, 0, .82, WHITE)
+
+        # Near-side highlights below the nucleus give the disk visible depth.
+        arc(4.7, 1.82, .48, pi-.96, gold, .5)
+        arc(7.72, 2.82, phase, .48, ice, .48)
+
+        # Two restrained diffraction flecks. Their brightness breathes in place.
+        for x, y, p in ((-8.2, -5.95, phase), (8.1, 6.15, phase+pi)):
+            size = .72 + .26*cos(p)
             color = ice if cos(p) > 0 else QUASAR_CYAN
             poly([(x, y-size), (x+.22, y-.22), (x+size, y),
                   (x+.22, y+.22), (x, y+size), (x-.22, y+.22),
