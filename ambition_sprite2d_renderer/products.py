@@ -14,6 +14,10 @@ VERSION = "ambition.art_generation.v1"
 TIERS = {"half": "_0_5x", "quarter": "_0_25x", "potato": "_potato"}
 REVIEW = ("_canonical.png", "_canonical_transparent.png", "_preview_labeled.png", "_parts_debug.png", "_debug.png")
 
+def variant_directory(root: str, tier: str) -> str:
+    from .content_library import parallax_dir
+
+    return parallax_dir(tier) if root == parallax_dir() else root + TIERS[tier]
 
 
 
@@ -106,7 +110,7 @@ def describe(targets: dict) -> tuple[dict, list[str]]:
     """Use the same plans as sprite, background and terrain publication. Draw nothing."""
     from .provenance import asset_root
 
-    from .content_library import read
+    from .content_library import parallax_dir, read
     producers = read().get("producers", {})
     units = {}
     if "sprites" in producers:
@@ -120,7 +124,7 @@ def describe(targets: dict) -> tuple[dict, list[str]]:
         from .terrain.__main__ import plan as terrain_plan
         root = asset_root()
         for book, prefix, kind, subdir, tiers in (
-            (plan(root / "backgrounds/parallax_layers", []), "theme", "background", "backgrounds/parallax_layers", list(TIERS)),
+            (plan(root / parallax_dir(), []), "theme", "background", parallax_dir(), list(TIERS)),
             (parts_plan(root / "backgrounds/sky_parts"), "sky", "background", "backgrounds/sky_parts", []),
             (terrain_plan(root / "room_dressing", []), "skin", "terrain", "room_dressing", []),
         ):
@@ -202,13 +206,13 @@ def evaluate(plan: dict, record: dict | None, root: Path, repo: Path, hashes: Di
     if tiers:
         for tier in plan.get("tiers", []):
             suffix = TIERS[tier]
-            from .content_library import runtime_root, quality_root
+            from .content_library import parallax_dir, runtime_root, quality_root
             try:
                 relative = root.resolve().relative_to(runtime_root().resolve())
             except ValueError:
-                tier_root = root.with_name(root.name + suffix)
+                tier_root = root.with_name(tier if plan["root"] == parallax_dir() else root.name + suffix)
             else:
-                tier_root = quality_root(suffix.removeprefix("_")) / relative.parent / (root.name + suffix)
+                tier_root = quality_root(suffix.removeprefix("_")) / variant_directory(relative.as_posix(), tier)
             absent = [rel for rel in plan["required"] if not rel.endswith((".yaml", ".yml")) and not (tier_root / rel).is_file()]
             components = set()
             for rel in plan["required"]:
@@ -240,7 +244,7 @@ def catalog() -> dict:
     selected = store.selected()
     for uid, unit in units.items():
         logical = [unit["root"] + "/" + path for path in unit["required"]]
-        logical += [unit["root"] + TIERS[tier] + "/" + path
+        logical += [variant_directory(unit["root"], tier) + "/" + path
                     for tier in unit.get("tiers", []) if tier in TIERS for path in unit["required"]]
         accepted = uid in selected["bundles"] or any(path in selected["files"] for path in logical)
         unit["status"] = {"state": "not-checked" if accepted else "missing"}
@@ -292,7 +296,7 @@ def inventory(repo: Path, *, deep: bool = False, requested=None) -> dict:
             root = physical.parents[len(Path(rel).parts) - 1]
             unit["status"] = evaluate(unit, record, root, repo, hashes, tiers=False, publication=selected, unit=uid, count=count)
             for tier in unit.get("tiers", []):
-                logical_root = unit["root"] + TIERS[tier]
+                logical_root = variant_directory(unit["root"], tier)
                 checks = {}
                 for rel in unit["required"]:
                     logical = logical_root + "/" + rel
@@ -362,8 +366,11 @@ def conversion_directory(root: Path) -> Path:
     if directory is not None:
         return directory
     for tier_root in (root, *root.parents):
-        if tier_root.name.startswith(("sprites_", "parallax_layers_")):
-            base = tier_root.parent.parent if tier_root.parent.name == "backgrounds" else tier_root.parent
+        if tier_root.parent.name == "parallax_layers" and tier_root.name in TIERS:
+            base = tier_root.parents[2]
+            return base.parent / (base.name + ".art_provenance") / root.relative_to(base)
+        if tier_root.name.startswith("sprites_"):
+            base = tier_root.parent
             return base.parent / (base.name + ".art_provenance") / root.relative_to(base)
     return root.parent / "asset_provenance" / root.name
 

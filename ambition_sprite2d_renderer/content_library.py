@@ -53,8 +53,16 @@ def provenance_root(repo: Path | None = None) -> Path | None:
     return manifest_path(repo).parent / relative(path) if path else None
 
 
+def quality_role(suffix: str) -> str:
+    return {"0_5x": "half", "0_25x": "quarter", "potato": "potato"}[suffix]
+
+
+def parallax_dir(tier: str = "full") -> str:
+    return f"backgrounds/parallax_layers/{tier}"
+
+
 def quality_root(suffix: str, repo: Path | None = None) -> Path:
-    role = {"0_5x": "half", "0_25x": "quarter", "potato": "potato"}[suffix]
+    role = quality_role(suffix)
     if os.environ.get("AMBITION_GENERATION_ROOT"):
         return Path(os.environ["AMBITION_GENERATION_ROOT"]).parent / role
     return manifest_path(repo).parent / relative(read(repo)["asset_roots"][role])

@@ -16,8 +16,8 @@ def test_a_variant_built_during_source_replacement_cannot_replace_current_bytes(
     store = Store(tmp_path / "store")
     source = tmp_path / "source.png"
     variant = tmp_path / "variant.png"
-    logical = "backgrounds/parallax_layers/sky.png"
-    reduced = "backgrounds/parallax_layers_0_5x/sky.png"
+    logical = "backgrounds/parallax_layers/full/sky.png"
+    reduced = "backgrounds/parallax_layers/half/sky.png"
     source.write_bytes(b"original sky")
     original = store.accept("original", {logical: (source, "runtime", "full")}, {})
     base = store.publish({"original": original}, None)

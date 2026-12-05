@@ -20,7 +20,8 @@ import tempfile
 
 from . import publication
 from .build_selection import BuildMode
-from .products import describe, Digests
+from .content_library import quality_role
+from .products import describe, Digests, variant_directory
 from .publication_receipt import BuildReceipt
 from .publication_store import Store, identity
 
@@ -65,9 +66,9 @@ def _draw(uid, plan, renderer, snapshot, work):
     if plan['tiers']:
         from .quality import VARIANTS, resize_png, resampling_for_variant
         for variant in VARIANTS:
-            tier = {'0_5x': 'half', '0_25x': 'quarter', 'potato': 'potato'}[variant.suffix]
+            tier = quality_role(variant.suffix)
             for relative in plan['required']:
-                logical = plan['root'] + '_' + variant.suffix + '/' + relative
+                logical = variant_directory(plan['root'], tier) + '/' + relative
                 path = work / 'runtime' / tier / logical
                 resize_png(output / relative, path, variant.nominal_scale,
                            min_px=variant.min_frame_px, resampling=resampling_for_variant(variant))

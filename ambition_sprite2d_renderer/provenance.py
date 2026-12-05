@@ -392,9 +392,10 @@ def main(argv: list[str] | None = None) -> int:
     root = asset_root()
     if "backgrounds" in families:
         from .backgrounds.__main__ import plan as background_plan
+        from .content_library import parallax_dir
 
-        dest = root / "backgrounds" / "parallax_layers"
-        n, s = backfill_plan(background_plan(dest, []), provenance_root() / "backgrounds" / "parallax_layers")
+        dest = root / parallax_dir()
+        n, s = backfill_plan(background_plan(dest, []), provenance_root() / parallax_dir())
         print(f"backgrounds: {n} records written, {s} skipped")
     if "sky_parts" in families:
         from .backgrounds.__main__ import parts_plan

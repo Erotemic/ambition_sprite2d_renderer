@@ -32,9 +32,9 @@ def test_scoped_scene_replaces_its_legacy_files_and_keeps_other_scenery(tmp_path
     store = sp.Store(tmp_path / "publication")
     source = tmp_path / "asset.png"
     source.write_bytes(b"legacy")
-    hub = "backgrounds/parallax_layers/hub.png"
-    other = "backgrounds/parallax_layers/other.png"
-    half = "backgrounds/parallax_layers_0_5x/hub.png"
+    hub = "backgrounds/parallax_layers/full/hub.png"
+    other = "backgrounds/parallax_layers/full/other.png"
+    half = "backgrounds/parallax_layers/half/hub.png"
     bulk = store.accept("producer:backgrounds", {name: (source, "runtime", "full") for name in (hub, other)}, {})
     variant = f"producer:variants:half:{half}"
     derived = store.accept(variant, {half: (source, "runtime", "half")}, {})

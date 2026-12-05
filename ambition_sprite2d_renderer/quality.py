@@ -5,7 +5,7 @@ Sprite requests publish complete bundles through the sprite owner. Background
 requests convert full-resolution files into smaller representations:
 
     sprites/                            -> sprites_0_5x/ sprites_0_25x/ sprites_potato/
-    backgrounds/parallax_layers/        -> ..._0_5x/ ..._0_25x/ ..._potato/
+    backgrounds/parallax_layers/full/   -> .../half/ .../quarter/ .../potato/
 
 Quality is a publish-time asset-generation decision, not an atlas postprocess.
 Never resize an already-packed actor/character atlas page to make a quality
@@ -1580,6 +1580,7 @@ def generate_parallax_variants(
     same reason: one image's three tiers are its own business.
     """
     from ambition_sprite2d_renderer.products import conversion_current
+    from ambition_sprite2d_renderer.content_library import parallax_dir, quality_role
     published = {}
     selected_outputs = os.environ.get("AMBITION_QUALITY_OUTPUTS")
     selected_outputs = json.loads(selected_outputs) if selected_outputs is not None else None
@@ -1590,9 +1591,9 @@ def generate_parallax_variants(
     clock = clock or PhaseClock()
     def output_root(variant):
         root = (tier_roots or {}).get(variant.suffix, asset_root)
-        return root / "backgrounds" / f"parallax_layers_{variant.suffix}"
+        return root / parallax_dir(quality_role(variant.suffix))
 
-    src = asset_root / "backgrounds" / "parallax_layers"
+    src = asset_root / parallax_dir()
     if not src.exists():
         print(f"skip missing parallax root: {src}")
         return
@@ -1615,10 +1616,10 @@ def generate_parallax_variants(
         rel = png.relative_to(src)
         for variant in tiers:
             dst = output_root(variant) / rel
-            logical = f"backgrounds/parallax_layers_{variant.suffix}/{rel.as_posix()}"
+            logical = f"{parallax_dir(quality_role(variant.suffix))}/{rel.as_posix()}"
             if selected_outputs is not None and logical not in selected_outputs:
                 continue
-            source_owner = published.get(f"backgrounds/parallax_layers/{rel.as_posix()}", {}).get("unit")
+            source_owner = published.get(f"{parallax_dir()}/{rel.as_posix()}", {}).get("unit")
             # A source bundle owns its tiers. Its producer replaces them together.
             if source_owner and published.get(logical, {}).get("unit") == source_owner:
                 continue
@@ -1718,7 +1719,7 @@ def main() -> None:
 
     tiers = resolve_tiers(tuple(args.tier))
     selectors = tuple(args.target)
-    from .content_library import repo_root, runtime_root, quality_root, read
+    from .content_library import parallax_dir, quality_role, repo_root, runtime_root, quality_root, read
     if args.library:
         os.environ["AMBITION_CONTENT_LIBRARY"] = str((repo_root() / args.library).resolve())
     if args.asset_root and not args.backgrounds_only:
@@ -1766,7 +1767,7 @@ def main() -> None:
         if not args.sprites_only:
             print(
                 "    file://"
-                f"{asset_root if args.asset_root else quality_root(variant.suffix)}/backgrounds/parallax_layers_{variant.suffix}"
+                f"{asset_root if args.asset_root else quality_root(variant.suffix)}/{parallax_dir(quality_role(variant.suffix))}"
             )
     print(f"    file://{asset_root}")
 

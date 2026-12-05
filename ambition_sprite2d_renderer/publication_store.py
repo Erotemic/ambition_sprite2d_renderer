@@ -290,7 +290,7 @@ class Store:
                 if (defects := self.integrity(key, hashes=hashes))}
 
     def publish(self, replacements: dict[str, str], base, *, replace: bool = False, only_missing=False,
-                refresh_units=(), observe=None) -> dict:
+                refresh_units=(), observe=None, require_base=False) -> dict:
         """Select ``replacements`` and return the new selection.
 
         ``base`` is the selection the caller planned against: the selection
@@ -305,6 +305,7 @@ class Store:
         ``only_missing`` keeps accepted units and paths under the publication
         lock. A concurrent publisher's products are kept too.
         ``refresh_units`` can replace derived indexes when new units are added.
+        Use ``require_base`` for a cut that changes the complete path layout.
         ``observe`` receives the selections before and after a successful cut,
         while the publication lock still holds.
 
@@ -330,6 +331,8 @@ class Store:
                 replace = False
             planned = base.get("generation") if isinstance(base, dict) else base
             if previous["generation"] != planned:
+                if require_base:
+                    raise ValueError("Publication changed during the layout migration")
                 before = base.get("bundles", {}) if isinstance(base, dict) else {}
                 changed = {unit: key for unit, key in replacements.items() if before.get(unit) != key}
                 removed = set(before) - set(replacements) if replace and isinstance(base, dict) else set()
