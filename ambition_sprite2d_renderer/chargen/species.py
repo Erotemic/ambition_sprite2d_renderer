@@ -640,13 +640,13 @@ def _finch(fig) -> HeadModel:
         (1.00, 0.28, 0.26, 0.29, -0.04, 2.0),
     ]
     layout = {
-        "eye_f": 0.405, "brow_f": 0.252,
-        "eye_alpha": max(36., min(53., 45. * fig.spec.face.eye_spacing)),
-        "eye_w": 0.220 * fig.spec.face.eye_size, "iris": 0.95, "nose_tip_f": 0.49, "mouth_f": 0.545,
+        "eye_f": 0.405, "brow_f": 0.246,
+        "eye_alpha": max(34., min(51., 42. * fig.spec.face.eye_spacing)),
+        "eye_w": 0.252 * fig.spec.face.eye_size, "iris": 0.95, "nose_tip_f": 0.49, "mouth_f": 0.545,
         "mouth_alpha": 0.0, "nose": "finch", "pupil": "round",
         "beak": 0.23 * h.muzzle, "beak_w": 0.78 + 0.22 * h.beak_depth,
         "beak_h": 0.68 + 0.32 * h.beak_depth,
-        "beak_col": "#8c8385", "cap": h.cap, "face_patch": h.face_patch,
+        "beak_col": "#93877f", "cap": h.cap, "face_patch": h.face_patch,
     }
     return HeadModel("finch", _rows(fig.fy, hh, rows), [], layout,
                      ears="none", hair="none", neck_f=0.77, shape_preserving=True)

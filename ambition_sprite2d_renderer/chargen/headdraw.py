@@ -1420,13 +1420,17 @@ def _finch_bill(ctx: Ctx, pt: Paint, open_: float, *, expression: Optional[Expre
     e = expression or Expression(open=open_)
     y = fig.fy(lay["mouth_f"])
     z = fig.head.point(0., y, 0.)[2] - .073*hh
-    length = hh*(lay["beak"]+.073)*(1.-.14*e.round+.05*e.wide)
-    w, h = lay["beak_w"]*(1.+.32*e.wide-.16*e.round), lay["beak_h"]
-    stations = ((0.,.180,.150,.098,-.018),(.14,.177,.157,.116,-.015),
-                (.30,.165,.153,.112,-.008),(.50,.129,.124,.085,.003),
-                (.70,.086,.086,.048,.016),(.90,.034,.034,.022,.027),
-                (1.,0.,0.,0.,.035))
-    angle = math.radians(40.*max(0., min(1.,open_*(1.+.55*max(0.,e.smile)))))
+    length = hh*(lay["beak"]+.073)*(1.-.17*e.round+.035*e.wide)
+    # The root stays attached while the soft gape broadens in a grin and
+    # contracts into an O. Upper and lower lips share the same seam.
+    w = lay["beak_w"]*(1.+.26*e.wide-.13*e.round+.055*max(0.,e.smile))
+    h = lay["beak_h"]
+    stations = ((0.,.180,.143,.088,-.012),(.12,.178,.150,.100,-.010),
+                (.26,.167,.146,.094,-.005),(.43,.143,.127,.073,.003),
+                (.60,.109,.100,.052,.012),(.76,.072,.069,.032,.023),
+                (.90,.035,.035,.016,.032),(.97,.013,.016,.008,.037),
+                (1.,0.,0.,0.,.039))
+    angle = math.radians(40.*max(0., min(1.,open_*(1.+.10*max(0.,e.smile)))))
 
     def point(st, a, lower=False):
         t, width, up, down, seam = st
@@ -1434,8 +1438,13 @@ def _finch_bill(ctx: Ctx, pt: Paint, open_: float, *, expression: Optional[Expre
         x = width*w*hh*lateral
         # A smile lifts the soft corners of the gape, not the whole bill.
         # A frown lowers them. Asymmetry is in the character's own frame.
-        corner = -(0.104*e.smile + .055*e.skew*lateral)*(1.-t)**2*abs(lateral)**1.6
-        tip_bend = (.023*e.round + .025*e.smile)*t*t
+        corner = -(.105*e.smile + .053*e.skew*lateral)*(1.-t)**1.65*abs(lateral)**1.5
+        # Only the soft lip is pulled by the cheek. Preserve the upper
+        # bill's arched crown when the smiling commissures rise.
+        corner *= 1.-.68*math.sin(a)
+        # A smiling bill does not turn into a pointed teardrop: the tip
+        # moves only slightly, while the lips and cheeks do the acting.
+        tip_bend = (.016*e.round + .009*e.smile)*t*t
         dy = hh*(seam + corner + tip_bend + (down if lower else -up)*h*math.sin(a))
         dz = length*t
         if lower:
@@ -1449,19 +1458,26 @@ def _finch_bill(ctx: Ctx, pt: Paint, open_: float, *, expression: Optional[Expre
 
     arcs = [math.pi*i/20. for i in range(21)]
     upper, lower = poly(stations,arcs),poly(stations,arcs,True)
-    pt.region([lower],"#b7aa9b",outline=.38)
+    pt.region([lower],light(lay["beak_col"],.28),outline=.32,smooth=True)
     side = 1. if view.s <= 0. else -1.
     near = (0.,.25*math.pi) if side>0 else (.75*math.pi,math.pi)
     p = clip_convex(poly(stations[:5],near,True),lower)
     if len(p)>=3:
-        pt.flat([p],"#998b82")
-    pt.region([upper],lay["beak_col"],outline=.42)
-    p = clip_convex(poly(stations,(.28*math.pi,.40*math.pi,.5*math.pi,.60*math.pi,.72*math.pi)),upper)
+        pt.flat([p],shade(light(lay["beak_col"],.28),.13),smooth=True)
+    pt.region([upper],lay["beak_col"],outline=.34,smooth=True)
+    p = clip_convex(poly(stations[1:-1],(.31*math.pi,.41*math.pi,.5*math.pi,.59*math.pi,.69*math.pi)),upper)
     if len(p)>=3:
-        pt.flat([p],light(lay["beak_col"],.19))
+        pt.flat([p],light(lay["beak_col"],.15),smooth=True)
     p = clip_convex(poly(stations,near),upper)
     if len(p)>=3:
-        pt.flat([p],shade(lay["beak_col"],.15))
+        pt.flat([p],shade(lay["beak_col"],.065),smooth=True)
+    # A muted highlight on the upper horn, following its rounded crown.
+    # Its endpoints stop short of the seam and tip instead of bisecting
+    # the front of the beak into flat triangular panels.
+    arc = (.40*math.pi,.50*math.pi,.60*math.pi)
+    p = clip_convex(poly(stations[1:5],arc),upper)
+    if len(p)>=3:
+        pt.flat([p],light(lay["beak_col"],.21),smooth=True)
     # The opening is a ruled surface between the two commissures. Paint
     # only the camera-facing portion of that surface, after the hulls, so
     # it stays visible from the front as well as in profile.
@@ -1473,14 +1489,14 @@ def _finch_bill(ctx: Ctx, pt: Paint, open_: float, *, expression: Optional[Expre
             up=[ctx.p(point(st,a)) for st in stations]
             down=[ctx.p(point(st,a,True)) for st in stations]
             gap=up+down[::-1]
-            pt.flat([gap],"#3e2527",smooth=False)
-            if open_ > .4:
+            pt.flat([gap],"#3e2527",smooth=True)
+            if open_ > .27:
                 # A small tongue in the lower third of the aperture. Its
                 # positions are interpolated between the same seam curves.
-                tongue=[tuple(lerp(x,y,.69) for x,y in zip(up[k],down[k])) for k in (3,4,5)]
-                tongue += [tuple(lerp(x,y,.92) for x,y in zip(up[k],down[k])) for k in (5,4,3)]
-                pt.flat([tongue],"#bb7770")
-            pt.line(down,"#534344",.25)
+                tongue=[tuple(lerp(x,y,.69) for x,y in zip(up[k],down[k])) for k in (3,4,5,6)]
+                tongue += [tuple(lerp(x,y,.92) for x,y in zip(up[k],down[k])) for k in (6,5,4,3)]
+                pt.flat([tongue],"#aa6765",smooth=True)
+            pt.line(down,"#59484a",.22)
     # Trace the actual gape on the visible side(s). The beak silhouette
     # is a convex envelope, so an explicit commissure preserves the smile
     # curve instead of losing it to that envelope.
@@ -1488,14 +1504,18 @@ def _finch_bill(ctx: Ctx, pt: Paint, open_: float, *, expression: Optional[Expre
         a = 0. if sign>0 else math.pi
         if view.facing(sign*48.) > .10:
             seam = [ctx.p(point(st,a)) for st in stations]
-            pt.line(seam,"#534344",.28,smooth=True)
+            pt.line(seam,"#59484a",.28,smooth=True)
             # The gape begins at the cheek. A short tapered fold extends
             # it over the feathered corner for an intentional cartoon smile.
-            if abs(e.smile) > .14:
+            if abs(e.smile) > .14 or abs(e.skew) > .18:
                 q = point(stations[0],a)
-                end = fig.head.point(sign*31.,q[1]-.040*hh*e.smile,.025*hh)
-                mid = add3(scale3(add3(q,end),.5),(0.,-.012*hh*e.smile,.005*hh))
-                _tapered_contour(pt,[ctx.p(end),ctx.p(mid),ctx.p(q)],"#674849",.019*hh,root=.04,tip=.75)
+                emotion = e.smile + sign*.5*e.skew
+                end = fig.head.point(sign*34.,q[1]-.043*hh*emotion,.026*hh)
+                mid = add3(scale3(add3(q,end),.5),(0.,-.015*hh*emotion,.010*hh))
+                # Use the actual cheek tone, so the commissure works on
+                # both pale and dark plumage rather than drawing a red line.
+                coat = _finch_coat_at(ctx,sign*34.,lay["mouth_f"])
+                _tapered_contour(pt,[ctx.p(end),ctx.p(mid),ctx.p(q)],shade(coat,.48),.020*hh,root=.02,tip=.80)
         a = .28*math.pi if sign>0 else .72*math.pi
         if view.facing(sign*49.) > .22:
             n = ctx.p(point(stations[2],a))
@@ -2416,7 +2436,7 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression) -> Dict[str, object]:
         ratio *= family_of(fig.spec).face.eye_open
     ew = lay["eye_w"] * hh * (1.04 if shape == "almond" else 1.0)
     if fig.species == "finch":
-        ratio = .86
+        ratio = .88
     eh = ew * ratio
     ac = sgn * lay["eye_alpha"]
     ye = fig.fy(lay["eye_f"])
@@ -2424,7 +2444,7 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression) -> Dict[str, object]:
     d = math.degrees((ew / 2.0) / max(1e-6, r))
     inward = -sgn
     if fig.species == "finch":
-        d = min(d, abs(ac)*.62)
+        d = min(d, abs(ac)*.65)
         ew = 2.*r*math.radians(d)
     tilt = {"downturned": 0.22, "upturned": -0.22}.get(shape, -0.04) * eh
     if fig.species in ("cat", "alligator"):
@@ -2461,11 +2481,13 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression) -> Dict[str, object]:
     top = top_lift * (1.0 - 0.95 * max(0.0, e.lid)) + eh * 0.3 * max(0.0, -e.lid)
     bot = bot * (1.0 - 0.55 * e.squint)
     if fig.species == "finch":
-        bot *= 1.0 - .20 * max(0., e.smile)
-        # Cartoon eyelids close diagonally under an angry brow and lift
-        # farther for surprise; the aperture is still on the avian skull.
-        tilt += .36*eh*e.brow_inner
-        top *= 1.+.23*max(0., -e.lid)
+        # Raised cheeks actually occlude the globe in a smile. The lower
+        # lid can curve up through the canthus line, rather than just
+        # shrinking a circular pupil. Preserve a positive aperture.
+        bot = eh * max(-.04, .46 - .48*e.squint - .14*max(0.,e.smile))
+        top = max(-bot+.12*eh, top*(1.+.18*max(0.,-e.lid)))
+        # Angry inner corners and worried outer corners tilt oppositely.
+        tilt += .34*eh*e.brow_inner
     if fig.species == 'human' and face_construction(fig.spec) == 'smooth':
         # A smiling cheek lifts the lower lid without moving the canthi.
         bot *= 1.0 - .13 * max(0., e.smile)
@@ -2602,8 +2624,35 @@ def _visible_eye_span(ctx: Ctx, g: Dict[str, object]) -> Tuple[float,float]:
 
 def _eye_shapes(ctx: Ctx, g: Dict[str, object]) -> Optional[Dict[str, List[Point]]]:
     hd = ctx.fig.head
-    if not _eye_shown(ctx, g, 0.18):
+    # Finch eyes wrap around the head: the inner corner may still be
+    # visible even when the centre of the far eye is past the grazing edge.
+    if ctx.fig.species != "finch" and not _eye_shown(ctx, g, 0.18):
         return None
+    if ctx.fig.species == "finch":
+        # Both lid margins follow the skull and meet at the same canthi.
+        # Squinting raises the cheek without shrinking the underlying globe.
+        a0,y0 = g["inner"]
+        a1,y1 = g["outer"]
+        mid = (y0+y1)*.5
+        upper = max(.02*g["eh"],mid-g["top"][1])
+        lower = max(g["bottom"][1]-mid,-upper+.09*g["eh"])
+        rows = []
+        for i in range(25):
+            u=i/24
+            a=lerp(a0,a1,u)
+            if ctx.view.facing(a) <= .10:
+                continue
+            y=lerp(y0,y1,u)
+            bell=math.sin(math.pi*u)**.83
+            rows.append((ctx.p(hd.point(a,y-upper*bell,.028)),
+                         ctx.p(hd.point(a,y+lower*bell,.028))))
+        if len(rows)<7:
+            return None
+        # A near-tangent sliver should not become a detached, fully round
+        # eye. It is the same aperture clipped by the head's facing arc.
+        top=[r[0] for r in rows]
+        bot=[r[1] for r in reversed(rows)]
+        return {"top":top,"bottom":bot,"shape":top+bot}
     if _anatomical(ctx.fig):
         # Curve the lids in the anatomical (azimuth, height) domain first,
         # then project every point. In the old method only four points were
@@ -2780,33 +2829,51 @@ def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
     eye = sh["shape"]
     shut = g["lid"] > 0.85
     if fig.species == "finch":
-        # A dark avian iris fills the aperture. Lids still use the shared
-        # expression system; catchlights never spill past the lens.
-        if not shut:
-            pt.region([eye], "#f2e3cd", outline=.34, smooth=True)
-            cx = sum(x for x,y in eye)/len(eye)
-            cy = sum(y for x,y in eye)/len(eye)
-            rx = (max(x for x,y in eye)-min(x for x,y in eye))*.5
-            ry = (max(y for x,y in eye)-min(y for x,y in eye))*.5
-            cx += rx*.38*e.gaze[0]
-            cy -= ry*.35*e.gaze[1]
-            iris = [(cx+rx*(.80+.08*max(0.,e.lid))*math.cos(a),cy+ry*.87*math.sin(a)) for a in (i*math.tau/24 for i in range(24))]
-            cut = clip_convex(iris,hull(eye))
+        # Keep the iris on the neutral globe: a squint covers it rather
+        # than scaling the whole eye into a tiny oval. A widened eye exposes
+        # more of the cream sclera; the pupil and catchlights share its gaze.
+        lid_ink = shade(_finch_coat_at(ctx,g["alpha"],fig.face["eye_f"]),.65)
+        if shut:
+            _tapered_contour(pt,sh["top"],lid_ink,.48,root=.25,tip=.12)
+            return
+        rest = _eye_shapes(ctx,_eye_geometry(fig,1. if g["alpha"]>0 else -1.,Expression())) or sh
+        shell = rest["shape"]
+        x0,x1 = min(x for x,y in shell),max(x for x,y in shell)
+        y0,y1 = min(y for x,y in shell),max(y for x,y in shell)
+        rx,ry = (x1-x0)*.5,(y1-y0)*.5
+        cx,cy = (x0+x1)*.5 + rx*.42*e.gaze[0], (y0+y1)*.5 - ry*.38*e.gaze[1]
+        if ctx.view.facing(g["alpha"]) < .24:
+            # The far lens reveals the inner portion of the globe. Keep
+            # the iris toward its physical centre, behind the outer rim.
+            centre = ctx.p(fig.head.point(g["alpha"],g["y"],.028))
+            cx = lerp(cx,centre[0],.60)
+        # Paint within the actual convex lid aperture; a narrow crescent
+        # must not leak iris pixels over the surrounding feathers.
+        clip = hull(eye)
+        pt.region([eye],"#f6ead9",outline=.23,smooth=True)
+        def disk(x,y,r1,r2,col):
+            points=[(x+r1*math.cos(i*math.tau/32),y+r2*math.sin(i*math.tau/32)) for i in range(32)]
+            cut=clip_convex(points,clip)
             if len(cut)>=3:
-                pt.flat([cut],mix("#6a4933",fig.spec.palette.eyes,.55))
-            pupil = [(cx+rx*.63*e.pupil*math.cos(a),cy+ry*.71*e.pupil*math.sin(a)) for a in (i*math.tau/20 for i in range(20))]
-            cut = clip_convex(pupil,hull(eye))
-            if len(cut)>=3:
-                pt.flat([cut],"#141216")
-            radius = min(rx,ry)*.21
-            catch = [(cx-rx*.23+radius*math.cos(a),cy-ry*.32+radius*math.sin(a))
-                     for a in (i*math.tau/16 for i in range(16))]
-            cut = clip_convex(catch,hull(eye))
-            if len(cut)>=3:
-                pt.flat([cut],"#f5eee1")
-        pt.line(sh["top"],shade(ctx.skin,.58),.40)
-        if not shut:
-            pt.line(sh["bottom"],shade(ctx.skin,.26),.24)
+                pt.flat([cut],col)
+        iris = mix("#9d7247",fig.spec.palette.eyes,.43)
+        disk(cx,cy,rx*.93,ry*.96,shade(iris,.42))
+        disk(cx,cy,rx*.84,ry*.88,iris)
+        disk(cx,cy+ry*.07,rx*.72,ry*.75,shade(iris,.08))
+        disk(cx,cy,rx*.59*e.pupil,ry*.64*e.pupil,"#211a1b")
+        r=min(rx,ry)
+        disk(cx-rx*.25,cy-ry*.31,r*.17,r*.17,"#f7f1e5")
+        disk(cx+rx*.32,cy+ry*.25,r*.060,r*.060,"#dfc7a6")
+        _tapered_contour(pt,sh["top"],lid_ink,.42,root=.20,tip=.30)
+        _tapered_contour(pt,sh["bottom"],shade(lid_ink,.08),.22,root=.28,tip=.18)
+        if e.squint > .42:
+            # A short, rising crease suggests cheek compression. Draw it
+            # on the head surface instead of outside the silhouette.
+            a0,a1=g["inner"][0],g["outer"][0]
+            crease=[(lerp(a0,a1,u),g["y"]+g["eh"]*(.42-.18*math.sin(math.pi*u)))
+                    for u in (.30,.42,.54,.66,.78,.90)]
+            for run in _eye_runs(ctx,g,crease,.025,.2):
+                _tapered_contour(pt,run,shade(_finch_coat_at(ctx,g["alpha"],fig.face["eye_f"]),.34),.24,root=.03,tip=.08)
         return
     if not shut:
         pt.flat([eye], "#f4f4f4" if fig.spec.family == "void" else "#f4efe6")
@@ -2976,11 +3043,16 @@ def _brow(ctx: Ctx, pt: Paint, g: Dict[str, object], sgn: float, e: Expression) 
     w = 0.033 * hh * s.brow_weight * {"heavy": 1.4, "soft": 0.75}.get(kind, 1.0) * (1.12 if not fig.female else 0.9) * family_of(fig.spec).face.brow
     col = dark_of(fig.spec.palette.hair) if fig.species == "human" else _brow_of_coat(ctx.skin)
     if fig.species == "finch":
-        w *= 1.55
-        col = shade(_finch_coat_at(ctx,g["alpha"],fig.face["brow_f"]), .40)
-        # Feather brows remain soft but their acting is legible.
-        pts = [(a,y-.027*hh*(e.brow_raise+e.brow_inner*(1.-i/6.)))
+        w *= 1.68
+        col = shade(_finch_coat_at(ctx,g["alpha"],fig.face["brow_f"]), .44)
+        # Lift the neutral feather ridge above the spectacles. Let the
+        # inner tips lead concern/anger while the outer tips follow.
+        pts = [(a,y-hh*(.008+.022*(e.brow_raise+e.brow_inner*(1.-i/6.))+ .009*e.brow_outer*i/6.))
                for i,(a,y) in enumerate(pts)]
+        coat = _finch_coat_at(ctx,g["alpha"],fig.face["brow_f"])
+        ridge = [(a,y-.019*hh) for a,y in pts]
+        for run in _eye_runs(ctx,g,ridge,.070,.14):
+            _tapered_contour(pt,run,light(coat,.13),w*1.23,root=.08,tip=.04)
     if fig.species == "human" and family_of(fig.spec).face.brow_color == "hair":
         col = ctx.hair if luminance(ctx.hair) > .48 else dark_of(ctx.hair)
     smooth = fig.species == 'human' and face_construction(fig.spec) == 'smooth'
@@ -3579,7 +3651,21 @@ def face_parts(ctx: Ctx) -> List[Part]:
             continue
         b = blink_far if gator_far(ctx, sgn) else blink
         lid = [(x, y - 0.06 * g["eh"]) for x, y in sh["top"]] + [(x, y + 0.06 * g["eh"]) for x, y in sh["bottom"][1:-1]]
-        if fig.species == "finch" or fig.spec.face.expression_profile or (fig.species == "human" and face_construction(fig.spec) == "smooth"):
+        if fig.species == "finch":
+            # Runtime blinks can overlay any emotion, including surprise.
+            # Cover the union of their apertures, but stay underneath the
+            # brows, beak and glasses. No open-eye fragments remain.
+            apertures = [_eye_shapes(ctx,_eye_geometry(fig,sgn,e)) for e in expressions.values()]
+            mask = hull([q for aperture in apertures if aperture for q in aperture["shape"]])
+            cx = sum(x for x,_ in mask)/len(mask)
+            cy = sum(y for _,y in mask)/len(mask)
+            color = _finch_coat_at(ctx,g["alpha"],fig.face["eye_f"])
+            b.flat([[(cx+1.15*(x-cx),cy+1.19*(y-cy)) for x,y in mask]],color)
+            a,z = sh["top"][0],sh["top"][-1]
+            middle = ((a[0]+z[0])*.5,(a[1]+z[1])*.5+.12*g["eh"])
+            _tapered_contour(b,_quad_curve(a,middle,z),shade(color,.65),.43,root=.17,tip=.22)
+            continue
+        if fig.spec.face.expression_profile or (fig.species == "human" and face_construction(fig.spec) == "smooth"):
             # The authored blink is an eyelid, not another outlined eye.
             # Cover the open-eye ink before drawing a single closed line.
             cx = sum(x for x, _ in lid) / len(lid)
@@ -3599,7 +3685,7 @@ def face_parts(ctx: Ctx) -> List[Part]:
             b.region([lid], face_skin(ctx), outline=0.12)
             b.line([(x, y + 0.22 * g["eh"]) for x, y in sh["top"]], INK, 0.34)
     if blink.els:
-        out.append(Part("face_blink", "head", 55.9, blink.els, "Blink", "face_blink_vis", 0))
+        out.append(Part("face_blink", "head", 54.25 if fig.species == "finch" else 55.9, blink.els, "Blink", "face_blink_vis", 0))
     if blink_far.els:
         out.append(Part("face_blink_far", "head", 49.8, blink_far.els, "Blink (far)", "face_blink_vis", 0))
     return out
@@ -3617,10 +3703,10 @@ def _finch_spectacle_geometry(fig: Figure, eyes):
     lenses = {}
     for sign, g in eyes.items():
         alpha = abs(g["alpha"])
-        y = g["y"]-.016*hh
+        y = g["y"]-.010*hh
         radius = hd.section(y).rx
-        da = min(alpha-13., math.degrees(.68*g["ew"]/radius))
-        ry = max(.121*hh,.70*g["eh"])
+        da = min(alpha-9., math.degrees(.70*g["ew"]/radius))
+        ry = max(.128*hh,.68*g["eh"])
         def rim(t, sign=sign, alpha=alpha, da=da, y=y, ry=ry):
             return (sign*(alpha+da*math.cos(t)),y+ry*math.sin(t),.023*hh)
         # Include the exact attachment samples in the wire contour.
@@ -3646,7 +3732,7 @@ def _finch_spectacles(ctx: Ctx, eyes) -> List[Part]:
     hh, hd = fig.hh, fig.head
     pt = ctx.new()
     lenses,bridge = _finch_spectacle_geometry(fig,eyes)
-    dark, metal, glint = "#3b2a25", "#9f815e", "#e7d2a9"
+    dark, metal, glint = "#382b2c", "#a38360", "#e9d2a8"
 
     def project(q):
         return ctx.p(hd.point(*q))
@@ -3656,7 +3742,7 @@ def _finch_spectacles(ctx: Ctx, eyes) -> List[Part]:
             return
         path = [project(q) for q in points]
         pt.line(path,dark,width,smooth=False,fixed=True)
-        pt.line(path,metal,width*.38,smooth=False,fixed=True)
+        pt.line(path,metal,width*.42,smooth=False,fixed=True)
 
     def visible_wire(points,width):
         # Clip the curves against the view-facing hemisphere. Interpolate
@@ -3691,11 +3777,15 @@ def _finch_spectacles(ctx: Ctx, eyes) -> List[Part]:
         if all(view.facing(q[0]) > .12 for q in ring):
             # Almost clear glass: preserve the avian pupil and eyelid acting.
             pt.flat([[project(q) for q in ring]],"#d8ebeb",opacity=.035)
-        visible_wire(ring+[ring[0]],.57)
+        visible_wire(ring+[ring[0]],.66)
+        upper = [q for q in ring if q[1] < min(p[1] for p in ring)+.024*hh
+                 and view.facing(q[0]) > .50]
+        if len(upper)>2:
+            pt.line([project(q) for q in upper],glint,.17,smooth=False,fixed=True)
         if view.facing(g["outer"][0]) > .12:
             pt.dot(project(g["outer"]),.013*hh,metal)
             pt.dot(project(g["outer"]),.0055*hh,glint)
-    visible_wire(bridge,.48)
+    visible_wire(bridge,.58)
     return [Part("face_glasses","head",56.5,pt.els,"Glasses",feature="acc:glasses")] if pt.els else []
 
 

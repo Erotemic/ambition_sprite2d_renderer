@@ -180,8 +180,16 @@ RECIPE_CODE = (Path(__file__), Path(__file__).with_name("_townsfolk_gear.py"),
                Path(__file__).with_name("_band_agents_gear.py"))
 
 
+def _profile_inputs(path: Path) -> list[Path]:
+    from ambition_sprite2d_renderer.chargen.face import expression_profile_path
+
+    profile = (yaml.safe_load(path.read_text(encoding="utf8")).get("face") or {}).get("expression_profile")
+    return [expression_profile_path(profile)] if profile else []
+
+
 def _rig_cache_key(path: Path) -> Tuple[Path, str]:
-    return path.resolve(), path.read_text(encoding="utf8")
+    text = path.read_text(encoding="utf8")
+    return path.resolve(), text + "\n".join(p.read_text(encoding="utf8") for p in _profile_inputs(path))
 
 
 def _cached_rigs(key: Tuple[Path, str]) -> Tuple[dict, dict] | None:
@@ -236,7 +244,7 @@ def _targets() -> Dict[str, dict]:
     for path in sorted(SPECS.glob("*.chargen.yaml")):
         target, render, render_canonical = _make(path)
         out[target] = {"render": render, "render_canonical": render_canonical, "actor_metadata": lambda path=path: _metadata(path),
-                       "data": [path], "inspection": lambda path=path: inspection(path)}
+                       "data": [path, *_profile_inputs(path)], "inspection": lambda path=path: inspection(path)}
     return out
 
 

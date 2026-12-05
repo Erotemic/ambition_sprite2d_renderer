@@ -18,6 +18,7 @@ body:
   limbs: 1.0
   age: 0.68
 face:
+  expression_profile: dennis
   eye_shape: round
   eye_size: 1.12
   eye_spacing: 1.0

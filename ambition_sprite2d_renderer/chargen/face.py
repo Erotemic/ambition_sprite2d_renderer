@@ -246,6 +246,41 @@ def face_channels(face: str = "neutral", viseme: str = "rest", *, blink: float =
     return out
 
 
+
+_FACE_SWAP_PREFIXES = ("face_eyes__", "face_brows__", "face_mouth__")
+_DEFAULT_FACE_CHANNELS = frozenset((eyes_part("neutral") + "_vis",
+                                    brows_part("neutral") + "_vis",
+                                    mouth_part("neutral") + "_vis"))
+
+
+def is_face_swap_channel(name: str) -> bool:
+    """A complete drawing of one facial feature, not an intensity effect."""
+    return name.startswith(_FACE_SWAP_PREFIXES) and name.endswith("_vis")
+
+
+def face_channel_default(name: str) -> float:
+    return float(name in _DEFAULT_FACE_CHANNELS)
+
+
+def blend_face_channels(a, b, t: float) -> Dict[str, float]:
+    """Switch complete feature drawings atomically at the midpoint.
+
+    Sparse poses omit the neutral channels (which default to ONE), so a
+    numerical blend with zero for absent keys makes the neutral beak vanish.
+    Even a correctly normalized opacity crossfade would make a projecting
+    bill translucent outside the silhouette of its replacement. Keep one
+    opaque drawing per feature; actual intensity effects may still blend.
+    """
+    selected = a if t < .5 else b
+    result = {}
+    for name in a.keys() | b.keys():
+        if is_face_swap_channel(name):
+            result[name] = selected.get(name, face_channel_default(name))
+        else:
+            v, w = a.get(name, 0.), b.get(name, 0.)
+            result[name] = v + (w-v)*t
+    return result
+
 def all_face_channel_names() -> Tuple[str, ...]:
     names = [eyes_part(f) + "_vis" for f in FACES] + [brows_part(f) + "_vis" for f in FACES]
     names += [mouth_part(f, v) + "_vis" for f in TALKING for v in VISEMES]

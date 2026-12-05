@@ -32,6 +32,7 @@ from typing import Dict, Mapping, Optional, Tuple
 
 from .body import Figure
 from .draw import hand_channels
+from .face import blend_face_channels
 from .geometry import VIEW_BY_KEY, Vec3, View, add3, norm3, scale3, sub3
 from ..authoring.rig import lerp as _lerp
 
@@ -149,7 +150,7 @@ def blend(a: Pose, b: Pose, t: float, rest: "RestFrame", *, item_arc: bool = Fal
             fa = rest.foot_from_hip(side, fa, root=a.root, spin=a.spin)
             fb = rest.foot_from_hip(side, fb, root=b.root, spin=b.spin)
         feet[side] = Foot(_arc(fa.at, fb.at, t) if fa.body else _lerp3(fa.at, fb.at, t), _lerp(fa.toe, fb.toe, t), norm3(_lerp3(fa.pole, fb.pole, t)), fa.body, _lerp(fa.roll, fb.roll, t))
-    face = {k: _lerp(a.face.get(k, 0.0), b.face.get(k, 0.0), t) for k in set(a.face) | set(b.face)}
+    face = blend_face_channels(a.face, b.face, t)
     extra = {k: _lerp(a.extra.get(k, 0.0), b.extra.get(k, 0.0), t) for k in set(a.extra) | set(b.extra)}
     return Pose(
         root=_lerp3(a.root, b.root, t), spin=_lerp(a.spin, a.spin + _wrap(b.spin - a.spin), t), lean=_lerp(a.lean, b.lean, t), side=_lerp(a.side, b.side, t),

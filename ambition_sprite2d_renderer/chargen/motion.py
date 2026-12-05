@@ -27,7 +27,7 @@ from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 from .body import Figure
 from .combat_turn import Turn, with_combat_turns
-from .face import brows_part, eyes_part, face_channels, mouth_part
+from .face import face_channels, face_channel_default, is_face_swap_channel
 from .family import family_of
 from .geometry import View
 from .pose3d import ITEM_REST, Foot, Hand, Pose, RestFrame, ViewSolver, blend
@@ -1295,8 +1295,7 @@ def pose_at(clip: Clip, t: float, rest: RestFrame) -> Pose:
 
 def _default_of(name: str) -> float:
 
-    return 1.0 if name in (eyes_part("neutral") + "_vis", brows_part("neutral") + "_vis", mouth_part("neutral") + "_vis",
-                           "near_hand_vis", "far_hand_vis") else 0.0
+    return 1.0 if name in ("near_hand_vis", "far_hand_vis") else face_channel_default(name)
 
 
 #: The most a forearm may turn between two frames (degrees): past it a
@@ -1436,6 +1435,11 @@ def solve_clip(clip: Clip, solver: ViewSolver) -> dict:
         vals = [v if v is not None else known[0] for v in vals]
         if max(vals) - min(vals) < 1e-6:
             channels[name] = const(vals[0])
+        elif is_face_swap_channel(name):
+            # These are complete opaque replacement drawings, not glows.
+            # Use the exact frame clock (not rounded key times): a hold at
+            # a rounded-up timestamp would otherwise delay a swap a frame.
+            channels[name] = {"keys": [[t, v, "hold"] for t, v in zip(_frame_times(clip), vals)]}
         else:
             ease = "linear" if name.endswith(("_bend", "_vis")) else "smooth"
             channels[name] = (loop_keys(vals, ease=ease) if clip.loop else shot(vals, ease=ease))

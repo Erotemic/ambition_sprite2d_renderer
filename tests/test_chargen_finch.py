@@ -98,3 +98,33 @@ def test_finch_cartoon_mouth_uses_expression_and_viseme(view):
     for emo in EMOTIONS.values():
         for vis in ("rest","a","e","o","m"):
             assert mouth(with_viseme(emo,vis))
+
+
+def test_finch_eyes_use_the_visible_arc_and_blink_respects_face_layers():
+    from ambition_sprite2d_renderer.chargen.face import expression_palette
+    from ambition_sprite2d_renderer.chargen.headdraw import _eye_geometry, _eye_shapes, face_parts
+    spec = finch()
+    spec.outfit.accessories = ['glasses']
+    spec.face.expression_profile = 'dennis'
+    fig = build(spec)
+    palette = expression_palette('dennis')
+    for view in VIEWS[:3]:
+        ctx = make_ctx(fig, view, Canvas(2.5, (160., 580.)))
+        for emotion in palette.values():
+            for sign in (-1., 1.):
+                shape = _eye_shapes(ctx, _eye_geometry(fig,sign,emotion))
+                if shape is not None:
+                    assert len(shape['top']) == len(shape['bottom']) >= 7
+                    # Both lids are sampled along the same azimuth arc.
+                    # The open area is finite even at grazing angles.
+                    assert all(abs(x) < 100. and abs(y) < 1000. for x,y in shape['shape'])
+        parts = {p.name:p for p in face_parts(ctx)}
+        assert parts['face_eyes__neutral'].z < parts['face_blink'].z < parts['face_brows__neutral'].z
+        assert parts['face_blink'].z < parts['face_mouth__neutral__rest'].z
+    # A far eye is clipped to the visible inner portion at 3/4 yaw,
+    # rather than disappearing as soon as the centre turns away.
+    ctx = make_ctx(fig,VIEWS[1],Canvas(2.5,(160.,580.)))
+    near = _eye_shapes(ctx,_eye_geometry(fig,-1.,palette['neutral']))
+    far = _eye_shapes(ctx,_eye_geometry(fig,1.,palette['neutral']))
+    assert near and far
+    assert len(far['top']) < len(near['top'])
