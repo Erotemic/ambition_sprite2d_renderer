@@ -173,7 +173,11 @@ def cabinet():
 
 
 def head():
-    """The amplifier controls and a rigid, level landing deck."""
+    """The amplifier controls and a rigid, level landing deck.
+
+    The center of the roof now includes a recessed neck socket and trim so the
+    robot head feels mounted into the amplifier chassis instead of floating
+    above it. The shoulder pads remain clear and level."""
     # The outline of the roof is at TOP_Y. There is no handle, tube or arm
     # joint on the landing pads; all of these details sit below the roof.
     out = plate(rect(141.8, TOP_Y+1.8, 458.2, 178), "tolex", s=(8,-3))
@@ -182,7 +186,20 @@ def head():
         out += [line([(x0+7, TOP_Y+7),(x1-7, TOP_Y+7)], PAL["tolex_sh"], 2.4)]
         for x in range(int(x0)+9,int(x1)-4,12):
             out += [line([(x,TOP_Y+5),(x+3,TOP_Y+9)], PAL["brass_lt"], 1.3)]
+    # Control fascia.
     out += plate(bevel(155, 132, 445, 171, 4), "brass", s=(3,-2))
+    # Center neck well: a dark recessed bay beneath the robot head, with a
+    # brass surround that visually ties the robot assembly into the amp head.
+    socket = bevel(266, 113, 334, 139, 4)
+    socket_inner = bevel(272, 117, 328, 136, 3)
+    out += path(socket, PAL["brass_sh"], K.INK, 1.6),
+    out += [path(socket_inner, PAL["tolex_sh"], PAL["ink"], 1.0)]
+    # Lower collar / service plate under the neck.
+    collar = bevel(279, 108, 321, 123, 3)
+    out += plate(collar, "metal", [line([(286,115),(314,115)], PAL["metal_lt"], 1.4)], s=(2,-1))
+    # small anchor bolts, hinting the head is mechanically mounted.
+    for bx in (284, 316):
+        out += bolt(bx, 120.5, 2.0)
     for x in (173,194,273,295,317):
         out += [ellipse(x,151,8,8,PAL["tolex_sh"]), ellipse(x,150,6.3,6.3,PAL["metal"]),
                 line([(x,150),(x+3,146)],PAL["metal_lt"],1.5)]
@@ -212,13 +229,19 @@ ROBOT_EYES = ((276.0, 58.0), (324.0, 58.0))
 def robot_head():
     """A robot's head as the 1960s drew one: a riveted box of chrome, two
     round bulb eyes in rings, a mouth that is a speaker grille, a bolt for
-    each ear and an antenna with a lamp on it. A ribbed neck goes down into
-    the amp head behind its handle."""
+    each ear and an antenna with a lamp on it. The neck now ends in a more
+    substantial yoke so the head visually keys into the amplifier body."""
     x0, y0, x1, y1 = ROBOT_HEAD_BOX
     out = []
-    # the neck: three ribs, behind the handle
+    # neck yoke and ribs: the yoke broadens where it meets the amp head,
+    # helping the assembly feel mounted rather than perched.
+    out += cel(bevel(276, 114, 324, 123, 3), ROBOT_PAL["metal"], ROBOT_PAL["metal_sh"], ROBOT_PAL["metal_lt"], s=(2,-1))
+    out += [line([(284,118),(316,118)], ROBOT_PAL["metal_sh"], 1.2)]
     for i, y in enumerate((100.0, 106.0, 112.0)):
         out += cel(rect(286 - i, y - 3, 314 + i, y + 3), ROBOT_PAL["metal_sh"], ROBOT_PAL["joint"], ROBOT_PAL["metal"], s=(1, -1))
+    # tie bars from the lowest rib into the yoke.
+    out += [line([(289,112),(283,117)], ROBOT_PAL["metal_lt"], 1.5),
+            line([(311,112),(317,117)], ROBOT_PAL["metal_lt"], 1.5)]
     # the antenna and its lamp
     out.append(line([(300, y0), (300, 9)], ROBOT_PAL["ink"], 5.0))
     out.append(line([(300, y0), (300, 9)], ROBOT_PAL["metal_lt"], 2.6))

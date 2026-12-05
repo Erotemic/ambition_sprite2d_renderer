@@ -241,55 +241,6 @@ def _heart(cx: float, cy: float, size: float, steps: int = 72) -> List[Point]:
     return pts
 
 
-def pickup_health(d: ImageDraw.ImageDraw, s: float) -> None:
-    """A glossy red heart: inked outline, a darker lower edge, a light upper
-    body, a highlight on the left lobe and a glint."""
-    d.polygon(poly_scaled(_heart(64, 58, 72), s), fill=rgba("#3A0A14"))
-    d.polygon(poly_scaled(_heart(64, 58, 64), s), fill=rgba("#B3172F"))
-    d.polygon(poly_scaled(_heart(62.5, 55.5, 56), s), fill=rgba("#E8314A"))
-    d.polygon(poly_scaled(_heart(61, 53, 40), s), fill=rgba("#FF5A6E"))
-    # The highlight on the left lobe and a glint beside it.
-    d.ellipse(bbox(47 * s, 41 * s, 11 * s, 7 * s), fill=rgba("#FFD3DA"))
-    d.ellipse(bbox(59 * s, 37 * s, 3.4 * s, 3.4 * s), fill=rgba("#FFFFFF"))
-    gx, gy = 86.0, 32.0
-    d.polygon(poly_scaled([(gx, gy - 9), (gx + 2, gy - 2), (gx + 9, gy), (gx + 2, gy + 2), (gx, gy + 9),
-                           (gx - 2, gy + 2), (gx - 9, gy), (gx - 2, gy - 2)], s), fill=rgba("#FFFFFF", 235))
-
-
-def pickup_currency(d: ImageDraw.ImageDraw, s: float) -> None:
-    d.ellipse(
-        bbox(64 * s, 61 * s, 50 * s, 50 * s),
-        fill=rgba("#FFD65A"),
-        outline=rgba("#5C4112"),
-        width=max(1, int(2 * s)),
-    )
-    d.ellipse(
-        bbox(64 * s, 61 * s, 34 * s, 34 * s),
-        outline=rgba("#FFF3A4"),
-        width=max(1, int(3 * s)),
-    )
-    d.text((57 * s, 45 * s), "$", fill=rgba("#5C4112"), font=font(int(28 * s)))
-
-
-def pickup_ability(d: ImageDraw.ImageDraw, s: float) -> None:
-    """A new ability to take: a bolt of violet light in a ball of deep blue
-    glass, in a ring."""
-    outline = rgba("#0B1930")
-    cx, cy = 64.0, 62.0
-    _disc(d, s, cx, cy, 26, outline)
-    _disc(d, s, cx, cy, 24.4, rgba("#3D8FB8"))
-    _disc(d, s, cx, cy, 21.4, outline)
-    _ball(d, s, cx, cy, 20.2, "#111A44", "#3B55B8")
-    # Four marks on the ring, at the quarters.
-    for ang in (45, 135, 225, 315):
-        a = math.radians(ang)
-        _disc(d, s, cx + math.cos(a) * 22.9, cy + math.sin(a) * 22.9, 1.5, rgba("#BFF3FF"))
-    bolt = [(56, 45), (79, 61), (66, 63.5), (73, 81), (49, 62), (62, 60)]
-    d.polygon(poly_scaled(bolt, s), fill=rgba("#B98CFF"), outline=outline)
-    d.polygon(poly_scaled([(58, 47.6), (74, 59.4), (64, 61.2), (60, 53)], s), fill=rgba("#E3CCFF"))
-    d.ellipse(bbox((cx - 9) * s, (cy - 12) * s, 7 * s, 4.4 * s), fill=rgba("#DDE8FF"))
-
-
 def hazard_spikes(d: ImageDraw.ImageDraw, s: float) -> None:
     """Five spikes on a plate. Each has a lit face and a face in shade."""
     outline = rgba("#24060B")
@@ -2038,9 +1989,6 @@ DRAWERS: Dict[str, Callable[[ImageDraw.ImageDraw, float], None]] = {
     "breakable_intact": breakable_intact,
     "breakable_cracked": breakable_cracked,
     "breakable_broken": breakable_broken,
-    "pickup_health": pickup_health,
-    "pickup_currency": pickup_currency,
-    "pickup_ability": pickup_ability,
     "hazard_spikes": hazard_spikes,
     "npc_terminal": npc_terminal,
     "boss_core": boss_core,
@@ -2108,6 +2056,17 @@ def _render_rig_state(spec: EntitySpriteSpec) -> Image.Image:
 
 
 def render_entity_sprite(spec: EntitySpriteSpec, supersample: int = 4) -> Image.Image:
+    from .item_pickups import ENTITY_PICKUPS, render_pickup_frame
+
+    if spec.key in ENTITY_PICKUPS:
+        # Keep the entity crop contract, but share the actual object artwork
+        # with its world prop and inventory publication.
+        size = max(spec.size)
+        frame = render_pickup_frame(ENTITY_PICKUPS[spec.key], size)
+        if frame.size != spec.size:
+            frame = frame.resize(spec.size, Image.Resampling.LANCZOS)
+        crop = CROP_NONE if not spec.tight_crop else (CROP_GROUND if spec.ground else CROP_TIGHT)
+        return crop_to_content(frame, crop)
     if spec.key in RIG_STATES:
         return _render_rig_state(spec)
     try:
