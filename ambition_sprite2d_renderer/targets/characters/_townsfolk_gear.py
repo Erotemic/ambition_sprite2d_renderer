@@ -232,9 +232,27 @@ def head_torch(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     return out
 
 
+
+def workshop_wrench(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
+    """An ordinary steel combination spanner, held on the existing grip bone.
+
+    Use the band's established spanner geometry with a smaller, practical
+    workshop scale and a restrained brown handle. It is character art, not
+    a separately equipped inventory item.
+    """
+    from ._band_agents_gear import workshop_wrench_parts
+
+    parts = workshop_wrench_parts(ctx, metal="#b2b1ad", wrap="#655044",
+                                  ring_fill="#333039", size=0.80)
+    # An open-hand gesture must not leave a tool floating at its socket.
+    parts = [replace(p, opacity="near_hand_vis", opacity_default=1) for p in parts]
+    return _over(parts, zmap, "near_arm_hand", -0.2)
+
+
 #: Each name a resident's ``game.gear`` may list.
 GEAR: Dict[str, Callable[[Ctx, Dict[str, float]], List[Part]]] = {
     "laser_sword": laser_sword,
+    "workshop_wrench": workshop_wrench,
     "calculator": calculator,
     "gnome_cap": gnome_cap,
     **_gnome.GEAR,

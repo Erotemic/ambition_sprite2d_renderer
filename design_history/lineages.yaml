@@ -1198,9 +1198,9 @@ lineages:
         note: "A spiked crown helm with a red visor slit, black plate, a crimson-lined cape, a rune halberd. Jon chose A of three; B Sorcerer-King and C Warlord kept as possible skins. Claude Opus 5.5 declared."
   creator:
     character_id: npc_creator
-    ids: [creator]
-    paths: ['creator']
-    summary: "a procedural creator, then a silver-bearded man in a long navy coat as a cel-shaded SVG rig"
+    ids: [creator, dennis_finch]
+    paths: ['creator', 'dennis_finch']
+    summary: "a procedural creator, a silver-bearded man in a navy coat, then Dennis the finch engineer made by chargen"
     eras:
       - commit: "2c82625"
         label: "The procedural creator"

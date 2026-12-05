@@ -31,7 +31,7 @@ from .body import Figure
 from .drawkit import SIDES, Ctx, Part, hip_opening, make_ctx, shaded_open_loft, shaded_region, thigh_radius, tube3
 from .geometry import Point, Vec3, View, add3, capsule_band, cross3, hull, loft_region, norm3, scale3, smoothstep, sub3, wrap180
 from .family import face_construction, family_of
-from .limbs import arm_profile, calf_profile, thigh_profile
+from .limbs import arm_profile, calf_profile, has_modeled_arms, thigh_profile
 from .svgout import FINE, Canvas, shade, using
 
 #: The angle (degrees above forward) an item takes in an unturned hand.
@@ -98,8 +98,8 @@ def grip_point(fig: Figure, side: str) -> Vec3:
 
 def modeled_hands(fig: Figure) -> bool:
     """Whether the figure's hands are drawn from the hand model
-    (``hand.py``): a person's are; an animal's keep their own paws."""
-    return fig.species == "human"
+    (``hand.py``). The wrist bridge requires the matching arm profile."""
+    return has_modeled_arms(fig)
 
 
 def draw_hand(ctx: Ctx, side: str, shape: str = "") -> List:

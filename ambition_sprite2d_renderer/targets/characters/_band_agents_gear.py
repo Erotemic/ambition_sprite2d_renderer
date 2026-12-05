@@ -544,20 +544,29 @@ def hood_parts(ctx: Ctx, look: Look) -> List[Part]:
 
 
 def wrench_parts(ctx: Ctx, look: Look) -> List[Part]:
-    """A big steel wrench in her right fist (the sheet's Engineer): open jaws
-    ahead, a ring behind."""
+    return workshop_wrench_parts(ctx, metal=look.metal, wrap=look.accent,
+                                 ring_fill=look.accent_dark)
+
+
+def workshop_wrench_parts(ctx: Ctx, *, metal: str, wrap: str, ring_fill: str,
+                          size: float = 1.0) -> List[Part]:
+    """A combination spanner at the existing tool-grip socket.
+
+    ``size`` changes its length/width around the socket, not the socket's
+    position. Wren retains the original proportions and colors.
+    """
     fig = ctx.fig
     g = ctx.p(grip_point(fig, "right"))
     a = math.radians(-ITEM_REST_ANGLE)
     ux, uy = math.cos(a), math.sin(a)
     nx, ny = -uy, ux
-    k = fig.k
+    k = fig.k * size
 
     def at(s: float, w: float) -> Point:
         return (g[0] + ux * s * k + nx * w * k, g[1] + uy * s * k + ny * w * k)
 
     pt = ctx.new()
-    steel, dark = look.metal, shade(look.metal, 0.35)
+    steel, dark = metal, shade(metal, 0.35)
     # The handle.
     pt.region([[at(-10.0, 1.5), at(28.0, 1.7), at(28.0, -1.7), at(-10.0, -1.5)]], steel, outline=FINE * 0.9)
     pt.flat([[at(-8.0, 0.4), at(26.0, 0.5), at(26.0, -0.4), at(-8.0, -0.4)]], dark, opacity=0.6)
@@ -568,9 +577,9 @@ def wrench_parts(ctx: Ctx, look: Look) -> List[Part]:
     # The ring behind the fist.
     c = at(-13.5, 0.0)
     pt.region([_circle(c[0], c[1], 4.0 * k, 16)], steel, outline=FINE * 0.9)
-    pt.region([_circle(c[0], c[1], 2.1 * k, 12)], look.accent_dark, outline=FINE * 0.6)
-    # A purple grip wrapped round the handle under her fist.
-    pt.flat([[at(-4.0, 1.9), at(6.0, 1.9), at(6.0, -1.9), at(-4.0, -1.9)]], look.accent)
+    pt.region([_circle(c[0], c[1], 2.1 * k, 12)], ring_fill, outline=FINE * 0.6)
+    # The colored wrap under the fist.
+    pt.flat([[at(-4.0, 1.9), at(6.0, 1.9), at(6.0, -1.9), at(-4.0, -1.9)]], wrap)
     return [Part("wrench", "near_grip", 48.0, pt.els, "Wrench (in her right fist)", opacity="prop.wrench", opacity_default=1)]
 
 

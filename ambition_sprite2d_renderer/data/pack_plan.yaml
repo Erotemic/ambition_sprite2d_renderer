@@ -13,7 +13,7 @@ groups:
   # Intro-zone cast + props (the intro loads first on a fresh save).
   intro:
     - intro_cart
-    - creator
+    - dennis_finch
     - interdimensional_gate_ring
     - interdimensional_gate_portal
     - interdimensional_gate_glyphs

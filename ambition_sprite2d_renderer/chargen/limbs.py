@@ -357,9 +357,18 @@ class LimbOutline:
         return a+interior[::-1]
 
 
+def has_modeled_arms(fig: Figure) -> bool:
+    """Humanoid arms that can share the articulated hand's wrist section.
+
+    Finches have human-like tool-using arms, not wings or paws. Other
+    species retain their existing authored limb profiles until reviewed.
+    """
+    return fig.species in ("human", "finch")
+
+
 def arm_profile(fig: Figure, side: str, upper: bool) -> LimbProfile | None:
-    """Use human anatomy for human rigs. Keep other species' authored limbs."""
-    if fig.species != 'human':
+    """Build the common humanoid arm where the species supports it."""
+    if not has_modeled_arms(fig):
         return None
     j=fig.joints
     rs,re,rw=fig.arm_r

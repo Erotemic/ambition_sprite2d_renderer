@@ -1,0 +1,120 @@
+# Scout's creator. Keep the legacy creator rig in the design lineage.
+schema: ambition-chargen-v1
+name: Dennis
+base: average_male
+seed: 1
+body:
+  height_cm: 180
+  head: 0.175
+  shoulders: 0.99
+  chest: 1.02
+  waist: 1.07
+  hips: 1.0
+  belly: 0.26
+  bust: 0.0
+  legs: 0.97
+  arms: 1.0
+  neck: 0.8
+  limbs: 1.0
+  age: 0.68
+face:
+  eye_shape: round
+  eye_size: 1.12
+  eye_spacing: 1.0
+  brow: soft
+  brow_weight: 0.73
+  nose: straight
+  nose_size: 1.0
+  mouth: neutral
+  mouth_width: 1.0
+  lips: 1.0
+  jaw: round
+  jaw_width: 1.0
+  chin: 1.0
+  ears: 1.0
+  ear_angle: 0.3
+  freckles: 0.0
+  head_width: 1.0
+  facial_length: 1.0
+  forehead_slope: 0.0
+  cheekbones: 0.0
+  orbit_depth: 1.0
+  chin_projection: 0.0
+hair:
+  style: bald
+  facial: none
+  volume: 0.5
+  length: 0.5
+  beard_length: 0.0
+palette:
+  skin: '#9b7959'
+  hair: '#bcb4a5'
+  eyes: '#463226'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#25222e'
+  tucked: true
+  outer: coat
+  outer_length: knee
+  outer_color: '#323e60'
+  outer_open: true
+  bottom: trousers
+  bottom_color: '#2a2c38'
+  shoes: boots
+  shoe_color: '#3a2a22'
+  hat: none
+  hat_color: '#5b6b3a'
+  accessories:
+  - scarf
+  - glasses
+  accent_color: '#73508e'
+  wardrobe: []
+  outer_flare: 0.14
+  outer_cut: workwear
+  outer_finish: stitched
+  tunic_extension: 0.32
+head:
+  species: finch
+  muzzle: 1.1
+  ears: default
+  beak_depth: 1.17
+  cap: 0.17
+  face_patch: 0.54
+game:
+  character_id: npc_creator
+  description: 'Dennis, Scout''s creator: a middle-aged finch engineer in a navy work
+    coat, violet scarf, bronze spectacles and boots. He carries a steel workshop spanner
+    and defends his lab with practical, grounded strikes.'
+  rows: townsfolk
+  extra_rows:
+  - jab_2
+  - jab_3
+  - item_swing
+  - item_hold
+  - run
+  - jump
+  - fall
+  - land
+  - crouch
+  - shield_hold
+  - roll_forward
+  - roll_back
+  - spot_dodge
+  - air_dodge
+  - skid
+  - wave
+  # Clearance for the long coat and tool in grounded recovery poses.
+  frame_bottom_padding: 32
+  grip: tool
+  gear:
+  - workshop_wrench
+  action_set: dennis_defender
+  traits:
+  - intro
+  - story
+  - creator
+  - finch
+  jump: true
+  identity_kind: original
