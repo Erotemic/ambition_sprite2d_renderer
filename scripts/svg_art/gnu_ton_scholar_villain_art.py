@@ -226,43 +226,46 @@ def draw():
               L([(163,161),(159,177),(164,190),(158,204),(151,212)],C["wig_light"],3.2),
               L([(140,202),(143,213),(153,218),(165,210)],C["wig_dark"],1.7),
           ],width=3.0)
-    # Rear arm and props
-    piece("far_arm_upper", "far_arm_u", 22,
+    # Book arm and props. The upper sleeve must remain visible when the
+    # elbow crosses the chest. Leave a depth interval (46.5..52.5) for
+    # the complete quill arm during book-presentation clips. The book arm
+    # never changes depth; its wrist, cuff and fingers always agree.
+    piece("far_arm_upper", "far_arm_u", 46.2,
           S([(156,204), (171,208), (168,228), (156,272), (138,268), (141,252), (149,220)]),
           C["coat"], [
               P(S([(154,214), (163,219), (154,259), (145,261)]), C["coat_light"]),
               L([(144,262), (153,265)], C["gold_dark"], 1.9),
           ], width=3.4)
-    piece("far_arm_lower", "far_arm_l", 47,
+    piece("far_arm_lower", "far_arm_l", 53,
           S([(136,255), (154,261), (151,311), (132,313), (129,305), (131,277)]),
           C["coat"], [
               P(S([(141,270), (149,272), (143,302), (135,304)]), C["coat_light"]),
               L([(133,298), (146,302)], C["gold"], 2.4),
           ], width=3.4)
-    piece("far_cuff", "far_arm_l", 48,
+    piece("far_cuff", "far_arm_l", 54,
           S([(128,299), (146,302), (145,315), (134,321), (125,314)]),
           C["linen"], [L([(129,309), (143,310)], C["linen_dark"], 1.4)], width=2.2)
     # The book and its visible gripping fingers all share the same wrist
     # transform. Closed cover and open spread meet the same grip at (139,300).
     # The paper never paints over the fingers. The closed book is held at its
     # lower fore-edge, rather than suspended from the middle of an unseen fist.
-    piece("principia_open_cover", "far_hand", 49.2,
+    piece("principia_open_cover", "far_hand", 55.2,
           S([(99,258),(133,267),(139,272),(174,258),(177,300),(140,319),(99,303)]),
           C["book"],[L([(139,272),(140,316)],C["gold"],2.1)],width=2.6,
           extra=' data-rig-opacity="prop.book_open"')
-    piece("principia_open_left", "far_hand", 49.4,
+    piece("principia_open_left", "far_hand", 55.4,
           S([(102,259),(128,265),(138,275),(138,309),(127,302),(103,297)]),C["paper"],[
               L([(109,273),(129,280)],C["gold_dark"],1.4),
               L([(109,281),(129,288)],C["gold_dark"],1.1),
               L([(109,289),(129,296)],C["gold_dark"],1.1),
           ],width=2.0,extra=' data-rig-opacity="prop.book_open"')
-    piece("principia_open_right", "far_hand", 49.6,
+    piece("principia_open_right", "far_hand", 55.6,
           S([(140,275),(146,267),(172,259),(173,295),(150,307),(140,309)]),C["linen"],[
               L([(147,279),(166,271)],C["gold_dark"],1.4),
               L([(147,287),(166,279)],C["gold_dark"],1.1),
               L([(147,295),(166,287)],C["gold_dark"],1.1),
           ],width=2.0,extra=' data-rig-opacity="prop.book_open"')
-    piece("principia_book", "far_hand", 50,
+    piece("principia_book", "far_hand", 56,
           S([(99,240),(137,238),(149,247),(154,309),(150,318),(104,320),(98,313)]),
           C["book"],[
               P(poly([(139,244),(149,246),(157,308),(151,314),(145,310)]),C["paper"],INK,1.3),
@@ -278,7 +281,7 @@ def draw():
               L([(103,253),(112,253)],C["gold_dark"],2.0),
               L([(105,305),(115,305)],C["gold_dark"],2.0),
           ],width=2.7,extra=' data-rig-opacity="prop.book" data-rig-default="1"')
-    piece("far_hand_fist", "far_hand", 51,
+    piece("far_hand_fist", "far_hand", 56.8,
           S([(134,295),(142,294),(150,295),(155,300),(152,307),(146,313),(137,315),(128,311),(125,305),(128,299)]),
           C["skin"],[
               P(S([(128,305),(135,310),(143,310),(152,303),(150,309),(144,314),(135,314),(129,311)]),C["skin_dark"]),

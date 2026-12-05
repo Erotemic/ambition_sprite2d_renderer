@@ -145,9 +145,9 @@ def cycle_legs(kind: str):
 CROUCH = {**STANCE, "y": 25, "lean": 19, "head": -8,
           "nu": 19, "ne": 58, "nw": RAISED["nw"], "fu": 133, "fe": 43,
           "nf": ground("near", 15), "ff": ground("far", -19)}
-SHIELD = {**STANCE, "lean": 1, "nu": 132, "ne": 32, "nw": -8,
-          # Raise the book without changing its paint layers.
-          "fu": 39, "fe": 17, "fw": -82, "eye": "angry",
+SHIELD = {**STANCE, "lean": 1, "nu": 112, "ne": 38, "nw": -8,
+          # Hold the quill low and the book forward, with a bent elbow.
+          "fu": 50, "fe": 41, "fw": -82, "eye": "angry",
           "book": 1, "quill": 1, "nf": ground("near", 12), "ff": ground("far", -14)}
 GRAB = {**STANCE, "lean": 14, "nu": -9, "ne": -3, "nw": -20,
         "fu": 1, "fe": 0, "fw": -3, "quill": 0, "book": 0,
@@ -209,11 +209,30 @@ def retimed(clip, beat):
     return lambda i, n, t: clip(i, n, warp(t))
 
 
+# A whole presentation clip uses one quill-arm depth stack, including its
+# entry/exit frames. Do not key a depth offset through the book during a
+# raise, guard hit or release. In the ordinary stance the two implements
+# are separated, so switching to the normal attack stack is unobtrusive.
+BOOK_PRESENTATION_ROWS = frozenset({
+    "shield_raise", "shield_hold", "shield_hit", "shield_release", "parry",
+    "special_neutral", "special_down",
+})
+BOOK_PRESENTATION_DEPTH = -31.5  # near arm 46.5..52.5, below far forearm 53
+
+
+def book_presentation(clip):
+    def draw(i, n, t):
+        return {**clip(i, n, t), **B.arm_depth(BOOK_PRESENTATION_DEPTH)}
+    return draw
+
+
 def register(name: str, clip, frames=7, ms=75, loop=False):
     if name in CLIPS:
         raise ValueError(f"duplicate fighter clip: {name}")
     if name in BEATS:
         clip = retimed(clip, BEATS[name])
+    if name in BOOK_PRESENTATION_ROWS:
+        clip = book_presentation(clip)
     CLIPS[name] = clip
     ROW_SPECS[name] = (name, frames, ms, loop)
 
@@ -322,7 +341,7 @@ register("shield_hit", action({**SHIELD, "lean": -4},
 register("shield_release", transition(STANCE, source=SHIELD), 5, 55)
 register("parry", action({**SHIELD, "lean": 11},
                          {**SHIELD, "nu": -43, "ne": 65,
-                          "fu": -22, "fe": 94, "head": -13, "mouth": "smile"},
+                          "fu": 36, "fe": 52, "fw": -72, "head": -13, "mouth": "smile"},
                          SHIELD), 6, 56)
 register("spot_dodge", action({"y": 7, "lean": -9},
                               {**CROUCH, "y": 33, "lean": -17,
@@ -481,7 +500,7 @@ register("air_land", transition(CROUCH, source=FLIGHT), 5, 65)
 # aimed outward like an optical pointer rather than flailing overhead.
 OPTICKS_READ = {**STANCE, "book": 0, "book_open": 1,
                 "fu": 58, "fe": 44, "fw": -88,
-                "nu": 132, "ne": 38, "nw": -5,
+                "nu": 112, "ne": 38, "nw": -5,
                 "head": 12, "mouth": "closed", "lean": 4}
 OPTICKS_FLASH = {**OPTICKS_READ, "lean": -5, "head": -8,
                  "fu": 36, "fe": 15, "fw": -75,
@@ -533,8 +552,8 @@ register("special_up", B.clip([
 # book in front at once, and follow the actual low riposte window (0.18-
 # 0.297 s) with the quill. Don't depict a guard only after the window ends.
 LAW_GUARD = {**SHIELD, "book": 1, "book_open": 0,
-             "nu": 128, "ne": 30, "nw": -8,
-             "fu": 43, "fe": 20, "fw": -82,
+             "nu": 112, "ne": 38, "nw": -8,
+             "fu": 50, "fe": 41, "fw": -82,
              "head": -3, "lean": -8, "mouth": "closed"}
 LAW_REPLY = {**CROUCH, "book": 1, "book_open": 0,
              "nu": 45, "ne": -3, "nw": 48, "fu": 128,

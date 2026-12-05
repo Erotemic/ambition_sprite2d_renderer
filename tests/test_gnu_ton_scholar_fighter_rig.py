@@ -178,3 +178,53 @@ def test_book_stays_upright_during_ordinary_locomotion():
             world, _ = doc.solve(row, i / 32)
             angles.append((world["far_hand"].angle + 180) % 360 - 180)
         assert max(angles) - min(angles) <= 4.1, (row, angles)
+
+
+def test_book_presentation_depth_keeps_both_arms_and_grip_coherent():
+    """Every guard frame uses a fixed, complete sleeve/cuff/prop stack.
+
+    A stable book-to-hand transform alone does not ensure a visible guard:
+    the other arm used to cut across its cover, and the coat hid the elbow.
+    """
+    from ambition_sprite2d_renderer.authoring.rigdoc import ordered_parts, visible_parts
+
+    guard_rows = {"shield_raise", "shield_hold", "shield_hit", "shield_release",
+                  "parry", "special_neutral", "special_down"}
+    book = ("principia_open_cover", "principia_open_left", "principia_open_right",
+            "principia_book")
+    quill_arm = ("near_arm_upper", "near_arm_lower", "near_cuff", "quill", "near_hand_fist")
+    stack = ("torso_coat", "coat_pin", "far_arm_upper", *quill_arm,
+             "far_arm_lower", "far_cuff", *book, "far_hand_fist", "wig_back_mass", "head_face")
+    for path in (FIGHTER, FIGHTER.with_name("gnu_ton_scholar_boss.rig.json")):
+        doc = RigDocument.load(path)
+        for row in guard_rows & doc.clips.keys():
+            for i in range(65):
+                params = doc.sample(row, i / 64)
+                parts = ordered_parts(visible_parts(doc.parts, doc.features), params)
+                ranks = {p["name"]: j for j, p in enumerate(parts)}
+                assert all(ranks[a] < ranks[b] for a, b in zip(stack, stack[1:])), (row, i)
+                assert all(params[f"bone.{bone}.z"] == -31.5
+                           for bone in ("near_arm_u", "near_arm_l", "near_hand")), (row, i)
+                assert params["prop.book"] + params["prop.book_open"] == 1.0, (row, i)
+        # Ordinary attacks retain their original foreground quill policy.
+        for row in ("idle", "jab"):
+            params = doc.sample(row, 0.5)
+            parts = ordered_parts(visible_parts(doc.parts, doc.features), params)
+            ranks = {p["name"]: j for j, p in enumerate(parts)}
+            assert ranks["head_face"] < ranks["near_arm_upper"] < ranks["near_hand_fist"]
+
+
+def test_guard_depth_can_change_at_stance_boundaries_without_visual_pop():
+    """The whole arm switches policy only when its two renderings agree."""
+    from PIL import ImageChops
+
+    doc = RigDocument.load(FIGHTER)
+    normal = {f"bone.{bone}.z": 0.0 for bone in ("near_arm_u", "near_arm_l", "near_hand")}
+    for row, t in (("shield_raise", 0.0), ("shield_release", 1.0),
+                   ("special_neutral", 0.0), ("special_neutral", 1.0),
+                   ("special_down", 1.0), ("parry", 0.0), ("parry", 1.0)):
+        guard = doc.render_at(row, t, scale=1, supersample=2)
+        ordinary = doc.render_at(row, t, scale=1, supersample=2,
+                                 solved=doc.solve(row, t, channel_overrides=normal))
+        assert ImageChops.difference(guard, ordinary).convert("RGB").getbbox() is None, (row, t)
+        assert ImageChops.difference(guard.getchannel("A"), ordinary.getchannel("A")).getbbox() is None, (row, t)

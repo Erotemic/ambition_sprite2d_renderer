@@ -87,8 +87,8 @@ def pose_channels(semantic, t: float, *, sway=0.0, flutter=0.0, queue=0.0):
     """
     result = BODY.channels(semantic)
     # Do not interpolate the book arm through the character's paint layers.
-    # The upper sleeve is behind the coat; the forearm, cuff, book and grip
-    # are in front of the coat and below the head in *every* pose.
+    # The whole book arm is in front of the coat and below the head in
+    # every pose. The quill arm yields during book-presentation clips.
     for bone in ("far_arm_u", "far_arm_l", "far_hand"):
         result[f"bone.{bone}.z"] = 0.0
     result["eye.surprised"] = float(semantic.get("eye") == "surprised")

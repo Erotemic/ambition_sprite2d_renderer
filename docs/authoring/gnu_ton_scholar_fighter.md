@@ -93,3 +93,16 @@ The renderer tests sample every clip for book visibility, mount and depth
 invariants. Inspect runtime part playback and in-game collision alignment
 when accepting the art; the new anatomical bind joints are not a change to
 the gameplay collider.
+
+## Book presentation depth
+
+The book arm has a fixed depth stack: the upper sleeve crosses in front of
+the coat, the forearm and cuff lead into the book, and the grip paints over
+either book drawing. The head stays above that stack. Shield raise, hold,
+hit, release, parry, Opticks and Third Law use a constant quill-arm depth
+in the gap between the book shoulder and forearm. This exposes the cover
+without moving the book independently or animating through intermediate depth
+orders. Ordinary attacks keep their original foreground quill policy.
+Presentation entry/exit at the ordinary stance is pixel-identical under
+either policy; the tests compare both renderings. Guard and parry elbow
+angles hold the book clear of the face and the lowered quill.

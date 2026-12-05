@@ -293,17 +293,6 @@
    "rest_angle": 109.4861
   },
   {
-   "name": "far_arm_upper",
-   "bone": "far_arm_u",
-   "z": 22.0,
-   "kind": "sprite",
-   "include": [
-    "far_arm_upper"
-   ],
-   "pivot": [207.0, 243.0],
-   "rest_angle": 109.7989
-  },
-  {
    "name": "neck_base",
    "bone": "torso",
    "z": 36.0,
@@ -381,9 +370,20 @@
    "rest_angle": -89.1987
   },
   {
+   "name": "far_arm_upper",
+   "bone": "far_arm_u",
+   "z": 46.2,
+   "kind": "sprite",
+   "include": [
+    "far_arm_upper"
+   ],
+   "pivot": [207.0, 243.0],
+   "rest_angle": 109.7989
+  },
+  {
    "name": "far_arm_lower",
    "bone": "far_arm_l",
-   "z": 47.0,
+   "z": 53.0,
    "kind": "sprite",
    "include": [
     "far_arm_lower"
@@ -394,7 +394,7 @@
   {
    "name": "far_cuff",
    "bone": "far_arm_l",
-   "z": 48.0,
+   "z": 54.0,
    "kind": "sprite",
    "include": [
     "far_cuff"
@@ -405,7 +405,7 @@
   {
    "name": "principia_open_cover",
    "bone": "far_hand",
-   "z": 49.2,
+   "z": 55.2,
    "kind": "sprite",
    "include": [
     "principia_open_cover"
@@ -417,7 +417,7 @@
   {
    "name": "principia_open_left",
    "bone": "far_hand",
-   "z": 49.4,
+   "z": 55.4,
    "kind": "sprite",
    "include": [
     "principia_open_left"
@@ -429,7 +429,7 @@
   {
    "name": "principia_open_right",
    "bone": "far_hand",
-   "z": 49.6,
+   "z": 55.6,
    "kind": "sprite",
    "include": [
     "principia_open_right"
@@ -441,7 +441,7 @@
   {
    "name": "principia_book",
    "bone": "far_hand",
-   "z": 50.0,
+   "z": 56.0,
    "kind": "sprite",
    "include": [
     "principia_book"
@@ -454,7 +454,7 @@
   {
    "name": "far_hand_fist",
    "bone": "far_hand",
-   "z": 51.0,
+   "z": 56.8,
    "kind": "sprite",
    "include": [
     "far_hand_fist"
