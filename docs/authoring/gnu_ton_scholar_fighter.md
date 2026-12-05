@@ -106,3 +106,34 @@ orders. Ordinary attacks keep their original foreground quill policy.
 Presentation entry/exit at the ordinary stance is pixel-identical under
 either policy; the tests compare both renderings. Guard and parry elbow
 angles hold the book clear of the face and the lowered quill.
+
+## Front and rear viewpoints
+
+The existing three-quarter rig remains the authority for all original rows.
+`gnu_ton_scholar_axial_art.py` shares its material palette and design scale,
+while authoring separate, editable front and rear SVGs with their own joint
+markers. `build_gnu_ton_scholar_axial_rigs.py` builds the two matching rigs.
+The topology is the same: `near_hand` carries the quill (anatomical right),
+`far_hand` the Principia (anatomical left), and the pelvis owns the coat tails.
+The front shows the face, lapels, cravat and decorated book cover; the back
+shows the gathered wig, coat seams, rear skirts and plain book cover.
+
+All three scholar publication targets append `idle_front` and `idle_back`.
+These are 16-frame, 100-ms looping rows with planted feet, restrained breathing,
+independent wrist-mounted implements, and a blink in the front view. They
+publish into the same runtime part atlas as the original rows. Explicit
+`~mirrored` aliases draw the identical axial view for the opposite lateral
+facing, so the engine's ordinary mirror policy cannot swap the implements.
+The rows have independent bind geometry: do not apply side-view combat poses
+or interpolate across view changes. Automatic gameplay view selection, a
+turnaround transition, and axial combat/dialogue rows are not added here.
+
+To rebuild just the axial artwork and rig documents, from the renderer root:
+
+```bash
+uv run python scripts/svg_art/gnu_ton_scholar_axial_art.py
+uv run python scripts/build_gnu_ton_scholar_axial_rigs.py
+uv run pytest -q tests/test_gnu_ton_scholar_axial_rigs.py tests/test_gnu_ton_scholar_fighter_rig.py
+```
+
+Then regenerate the three existing scholar targets from the game root.

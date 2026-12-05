@@ -4,9 +4,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
 
-from ...authoring.rigdoc import RigDocument, render_sheet_for_doc
+from ...authoring.rigdoc import RigDocument
+from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.part_hierarchy import rig_track_parents
-from ...authoring.sheet_build import write_canonical
+from ...authoring.sheet_build import build_sheet, rendering_canonical_only, write_canonical
 
 NAME = "gnu_ton_scholar_fighter"
 RIG = Path(__file__).with_name("rigged") / f"{NAME}.rig.json"
@@ -20,26 +21,89 @@ def _actor_metadata():
     return RigDocument.load(RIG).data["actor_metadata"]
 
 
-def render_scholar(doc: RigDocument, out_dir: Path) -> list[Path]:
-    """Publish the shared scholar as actual runtime parts, not baked cells.
+AXIAL_RIGS = tuple(RIG.with_name(f"gnu_ton_scholar_{view}.rig.json")
+                   for view in ("front", "back"))
 
-    Keep the book and grip mounted to the same wrist during tweening.
-    Smooth held poses and movement; leave authored contact, flip and
-    expression-switch rows stepped until their runtime interpolation has
-    been reviewed separately.
+
+def scholar_view_documents(doc: RigDocument) -> tuple[RigDocument, ...]:
+    """Load the two axial poses in this target's existing logical frame.
+
+    The front/back art has its own bind pivots. Never evaluate a side pose
+    on an axial skeleton, and never mirror either axial view: their hands
+    have physical identities. Combat rows remain owned by the original rig.
+    """
+    views = []
+    for path in AXIAL_RIGS:
+        view = RigDocument.load(path)
+        for key in ("width", "height", "center_x", "ground_y", "render_scale", "supersample"):
+            if key in doc.frame:
+                view.frame[key] = doc.frame[key]
+        views.append(view)
+    return (doc, *views)
+
+
+def scholar_row_documents(doc: RigDocument) -> dict[str, RigDocument]:
+    rows = {}
+    for view in scholar_view_documents(doc):
+        for row in view.clips:
+            if row in rows:
+                raise ValueError(f"duplicate scholar animation {row}")
+            rows[row] = view
+    return rows
+
+
+def render_scholar(doc: RigDocument, out_dir: Path) -> list[Path]:
+    """Publish all three views in one sheet and runtime part atlas.
+
+    Each axial row has a fixed view; we do not interpolate raster identity
+    between incompatible bind poses. Existing combat rows keep their clocks.
     """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    owners = scholar_row_documents(doc)
+    documents = list(dict.fromkeys(owners.values()))
+    rows = [(name, int(view.clips[name]["frames"]), int(view.clips[name]["duration_ms"]))
+            for name, view in owners.items()]
+    # An axial view is the same physical view irrespective of the actor's
+    # lateral-facing bit. Publish explicit alternate-facing rows, not flipped
+    # pixels (flipping would put the book in the wrong anatomical hand).
+    mirror_of = {f"{name}~mirrored": name for name in ("idle_front", "idle_back")}
+    rows.extend((twin, int(owners[row].clips[row]["frames"]), int(owners[row].clips[row]["duration_ms"]))
+                for twin, row in mirror_of.items())
+
+    def draw(row, i, n):
+        row = mirror_of.get(row, row)
+        return owners[row].render_frame(row, i, n)
+
     tween_rows = tuple(name for name in (
         "rest", "idle", "idle_look_up", "walk", "run", "crouch_walk",
-        "shield_hold", "climb",
-    ) if name in doc.clips)
-    return render_sheet_for_doc(
-        doc, out_dir, parts=True, tween_rows=tween_rows,
-        track_parents=rig_track_parents([doc.data]),
-        pose_tracks=tuple(part["name"] for part in doc.parts),
-        row_looping={name: bool(clip["loop"]) for name, clip in doc.clips.items()},
+        "shield_hold", "climb", "idle_front", "idle_back",
+    ) if name in owners)
+    tween_rows += tuple(mirror_of)
+    parents = rig_track_parents([view.data for view in documents])
+    tracks = tuple(sorted({part["name"] for view in documents for part in view.parts}))
+    transform = {}
+    fr = doc.frame
+    rs = max(1, int(fr.get("render_scale", 1)))
+    outputs = build_sheet(
+        target=doc.name, rows=rows, render_fn=draw, out_dir=out_dir,
+        frame_size=(int(fr["width"])*rs, int(fr["height"])*rs),
+        sheet_tuning=doc.sprite_tuning or None,
+        authored_faces_left=doc.authored_faces_left,
+        actor_metadata=doc.data.get("actor_metadata"), trim=fr.get("trim"),
+        parts=True, frame_transform_out=transform, tween_rows=tween_rows,
+        track_parents=parents, pose_tracks=tracks, mirror_of=mirror_of,
+        row_looping={name: bool(owners[mirror_of.get(name, name)].clips[mirror_of.get(name, name)]["loop"])
+                     for name, _, _ in rows},
     )
+    keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
+    paths = [Path(outputs[key]) for key in keys if outputs.get(key)]
+    if not rendering_canonical_only():
+        paths.extend(publish_rig_flipbook(
+            doc.name, rows, draw, outputs, transform, out_dir,
+            tween_rows=tween_rows, track_parents=parents,
+        ).values())
+    return paths
 
 
 def render(out_dir: Path, **_opts) -> list[Path]:
@@ -83,6 +147,6 @@ TARGETS = {
         "render_canonical": render_canonical,
         "canonical_looks": ("round_face",),
         "actor_metadata": _actor_metadata,
-        "data": [RIG],
+        "data": [RIG, *AXIAL_RIGS],
     },
 }

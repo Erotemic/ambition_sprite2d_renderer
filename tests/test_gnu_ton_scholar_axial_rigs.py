@@ -1,0 +1,53 @@
+"""The front/rear views share the established scale and attachment identities."""
+from pathlib import Path
+import math
+
+from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
+from ambition_sprite2d_renderer.authoring.part_hierarchy import rig_track_parents
+from ambition_sprite2d_renderer.targets.characters.gnu_ton_scholar_fighter import (
+    RIG, AXIAL_RIGS, scholar_view_documents, scholar_row_documents,
+)
+
+
+def test_axial_views_use_same_scale_and_anatomical_attachments():
+    base, front, back = scholar_view_documents(RigDocument.load(RIG))
+    assert len({d.svg_source['path'] for d in (base, front, back)}) == 3
+    for d in (front, back):
+        assert d.svg_source['scale'] == base.svg_source['scale']
+        assert all(d.frame[k] == base.frame[k] for k in ('width','height','center_x','ground_y','ankle_h'))
+        assert {b['name']: b['parent'] for b in d.bones} == {b['name']: b['parent'] for b in base.bones}
+        parts = {p['name']: p for p in d.parts}
+        for prop, hand in [('principia_book','far_hand'),('quill','near_hand')]:
+            assert parts[prop]['bone'] == parts[hand+'_fist']['bone'] == hand
+            assert parts[prop]['pivot'] == parts[hand+'_fist']['pivot']
+            assert parts[prop]['z'] < parts[hand+'_fist']['z']
+        assert all(next(b for b in d.bones if b['name']==name)['parent']=='pelvis' for name in ('tail_near','tail_far'))
+    assert 'head_face' in {p['name'] for p in front.parts}
+    assert 'head_face' not in {p['name'] for p in back.parts}
+    parents = rig_track_parents([d.data for d in (base,front,back)])
+    assert parents['principia_book'] == 'far_hand_fist'
+    assert parents['quill'] == 'near_hand_fist'
+
+
+def test_axial_idle_keeps_props_on_their_anatomical_sides_and_feet_planted():
+    for path, view, sign in zip(AXIAL_RIGS,('front','back'),(-1,1)):
+        d=RigDocument.load(path)
+        row='idle_'+view
+        for i in range(65):
+            w,p=d.solve(row,i/64)
+            assert sign*(w['near_hand'].origin[0]-w['far_hand'].origin[0]) > 25
+            assert p['prop.book']==p['prop.quill']==1
+            assert abs(w['near_foot'].origin[1]-w['far_foot'].origin[1])<.01
+            for side in ('near','far'):
+                assert abs(w[side+'_foot'].origin[1]-(d.frame['ground_y']-d.frame['ankle_h']))<.01
+            if view=='front':
+                assert p['eye.open'] in (0,1) and p['eye.open']+p['eye.shut']==1
+
+
+def test_axial_rows_do_not_replace_any_combat_row():
+    for name in ('fighter','boss','villain'):
+        base=RigDocument.load(RIG.with_name('gnu_ton_scholar_'+name+'.rig.json'))
+        owners=scholar_row_documents(base)
+        assert set(owners)==set(base.clips)|{'idle_front','idle_back'}
+        assert all(owners[r] is base for r in base.clips)
+        assert owners['idle_front'] is not owners['idle_back']
