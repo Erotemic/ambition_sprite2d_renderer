@@ -49,7 +49,7 @@ def test_energy_particle_materials(mote):
     assert frame.tobytes() != strike.draw_frame("energy", PAL, "dot", "side", 3, 6).tobytes()
 
 
-@pytest.mark.parametrize("row,count,ms", giant.ROWS[:-1])
+@pytest.mark.parametrize("row,count,ms", giant.ROWS)
 def test_giant_motion(row, count, ms):
     frames = [giant.render_row(row, i / (count - 1)) for i in range(count)]
     _assert_clip(frames, giant.FRAME_SIZE)
@@ -119,8 +119,24 @@ def test_shield_publish(tmp_path):
 
 
 def test_giant_publish(tmp_path):
-    # Only the unchanged apple story beat needs the native SVG rasterizer.
-    pytest.importorskip("resvg_py")
     manifest = _publish(giant, tmp_path)
     assert (manifest["frame_width"], manifest["frame_height"]) == giant.FRAME_SIZE
-    assert [row["animation"] for row in manifest["rows"]] == [r[0] for r in giant.ROWS]
+    for row, (name, count, ms) in zip(manifest["rows"], giant.ROWS, strict=True):
+        assert row["animation"] == name
+        assert row["frame_count"] == count
+        assert row["duration_ms"] == ms
+        for rect in row["rects"]:
+            assert (rect["w"], rect["h"]) == giant.FRAME_SIZE
+            assert rect["anchors"]["origin"] == {"x": 128.0, "y": 128.0}
+        assert row["rects"][-1]["effect"]["clear_frame"]
+
+
+def test_giant_quake_stays_close_to_floor():
+    # The fist must remain legible. Both outward jets stay near the authored
+    # floor line, unlike the tall liftoff exhaust.
+    for phase in (.20, .40, .65):
+        frame = giant.render_row("gnu_hammer_quake", phase)
+        y, x = np.where(_alpha(frame) > 32)
+        assert x.min() < 100 and x.max() > 156
+        assert y.min() >= giant.QUAKE_FLOOR - 60
+        assert y.max() <= giant.QUAKE_FLOOR + 20
