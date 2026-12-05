@@ -49,7 +49,7 @@ import math
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Callable, Dict, List, Tuple
 
 import numpy as np
 from PIL import Image
@@ -117,7 +117,7 @@ PATHS: Dict[str, Path_] = {
 }
 
 
-def _point(path: Path_, t: float) -> Point:
+def swing_point(path: Path_, t: float) -> Point:
     """The line of the blow at `t` (0 at the hand, 1 at the tip), in pixels."""
     x0, y0 = path.start
     x1, y1 = path.end
@@ -139,10 +139,10 @@ def _width(path: Path_, t: float) -> float:
     return path.belly * HALF * math.sin(math.pi * k) ** 1.1
 
 
-def _normal(path: Path_, t: float) -> Point:
+def swing_normal(path: Path_, t: float) -> Point:
     """The unit normal of the line at `t`, toward the inside of its bow."""
-    a = _point(path, max(0.0, t - 0.01))
-    b = _point(path, min(1.0, t + 0.01))
+    a = swing_point(path, max(0.0, t - 0.01))
+    b = swing_point(path, min(1.0, t + 0.01))
     tx, ty = b[0] - a[0], b[1] - a[1]
     n = math.hypot(tx, ty) or 1.0
     nx, ny = -ty / n, tx / n
@@ -168,10 +168,10 @@ def _curve_coordinates(path: Path_, scale: int):
     x = (x+.5)/scale
     y = (y+.5)/scale
     ts = np.linspace(0., 1., 161)
-    points = np.array([_point(path, float(t)) for t in ts])
+    points = np.array([swing_point(path, float(t)) for t in ts])
     along = np.interp(x, points[:,0], ts).astype(np.float32)
     py = np.interp(along, ts, points[:,1]).astype(np.float32)
-    ny = np.interp(along, ts, [_normal(path,float(t))[1] for t in ts]).astype(np.float32)
+    ny = np.interp(along, ts, [swing_normal(path,float(t))[1] for t in ts]).astype(np.float32)
     # Normal distance to first order about the curve. At this resolution it
     # keeps the edge sharp without a per-pixel nearest-segment search.
     across = (y-py)*ny
@@ -265,8 +265,8 @@ def _shed(c: Effect, path: Path_, pal: Palette, p: float, style: str, mote: str)
         age = max(0.,p-.055-.22*(1-u)-part.delay*.35)
         if age<=0.:
             continue
-        x,y = _point(path,u)
-        nx,ny = _normal(path,u)
+        x,y = swing_point(path,u)
+        nx,ny = swing_normal(path,u)
         # The motes fall behind the cut, and move away from its inner surface.
         distance = (1-math.exp(-2.2*age))*20*part.speed
         at = (x-46*age*part.speed-nx*distance, y-ny*distance+15*age**2)
@@ -297,7 +297,7 @@ def _shed(c: Effect, path: Path_, pal: Palette, p: float, style: str, mote: str)
 
 
 def _impact_contact(c: Effect,path: Path_,pal: Palette,p: float):
-    bx,by = _point(path,.78)
+    bx,by = swing_point(path,.78)
     # Compression is strongest immediately at contact, then breaks into a
     # sideways spray. No circular icon stays stuck to the end of the punch.
     origin=(min(REACH-31,max(31,bx)),min(70,max(26,by)))
@@ -317,10 +317,16 @@ def _impact_contact(c: Effect,path: Path_,pal: Palette,p: float):
 
 
 STYLES = frozenset(('arc','blade','impact','ink','shard','energy'))
+StrikeDetail = Callable[[Effect, Path_, Palette, float], None]
 
 
-def draw_frame(style: str, palette: Palette, mote: str, animation: str, frame_idx: int, frame_count: int) -> Image.Image:
-    """One whole frame in unchanged swing space; the last frame is clear."""
+def draw_frame(style: str, palette: Palette, mote: str, animation: str, frame_idx: int,
+               frame_count: int, *, detail: StrikeDetail | None = None) -> Image.Image:
+    """Draw one frame in swing space. The last frame is clear.
+
+    An optional detail painter replaces the standard contact flash. It uses
+    the same path and phase as the surface and debris.
+    """
     if style not in STYLES:
         raise ValueError(f'unknown strike style {style!r}')
     p = frame_idx / max(1, frame_count-1)
@@ -329,7 +335,9 @@ def draw_frame(style: str, palette: Palette, mote: str, animation: str, frame_id
         return c.finish()
     path = PATHS[animation]
     _surface(c,path,palette,p,style)
-    if style=='impact':
+    if detail is not None:
+        detail(c, path, palette, p)
+    elif style=='impact':
         _impact_contact(c,path,palette,p)
     _shed(c,path,palette,p,style,mote)
     # Feather only the very edge of the logical canvas: a rotated hit volume
@@ -386,7 +394,8 @@ def actor_metadata(target: str, display_name: str) -> dict:
     }
 
 
-def renderer(target: str, style: str, palette: Palette, display_name: str, mote: str = "dot"):
+def renderer(target: str, style: str, palette: Palette, display_name: str, mote: str = "dot",
+             *, detail: StrikeDetail | None = None):
     """The `render(out_dir, **opts)` of one fighter's strike sheet."""
     if style not in STYLES:
         raise ValueError(f"unknown strike style {style!r}")
@@ -398,7 +407,7 @@ def renderer(target: str, style: str, palette: Palette, display_name: str, mote:
         outputs = build_sheet(
             target=target,
             rows=ROWS,
-            render_fn=lambda animation, i, n: draw_frame(style, palette, mote, animation, i, n),
+            render_fn=lambda animation, i, n: draw_frame(style, palette, mote, animation, i, n, detail=detail),
             out_dir=out_dir,
             frame_size=opts.get("frame_size") or FRAME_SIZE,
             frame_meta_fn=_frame_meta,

@@ -8,7 +8,12 @@ redo (distinct strike motifs and a directional pistol round).
 
 from __future__ import annotations
 
+import numpy as np
 import pytest
+from PIL import Image
+
+from ambition_sprite2d_renderer.publication import names_in
+from ambition_sprite2d_renderer.yaml_io import safe_load
 
 from ambition_sprite2d_renderer.authoring.sheet_build import clipped_frame_edges
 from ambition_sprite2d_renderer.targets.projectiles import pistol_round
@@ -30,11 +35,16 @@ STRIKES = [
 
 @pytest.mark.parametrize("name,module", STRIKES, ids=lambda pair: pair[0] if isinstance(pair, tuple) else str(pair))
 def test_every_easter_egg_strike_frame_stays_inside_its_logical_frame(name, module):
-    del name
+    assert module.ROWS == [(row, 6, 24) for row in ("side", "up", "down", "poke", "rise", "fall")]
     for animation, count, _ms in module.ROWS:
+        frames = []
         non_empty = 0
         for frame_idx in range(count):
             frame = module.draw_frame(animation, frame_idx, count)
+            frames.append(frame)
+            alpha = np.asarray(frame.getchannel("A"))
+            assert frame.size == (192, 96)
+            assert not alpha[[0, -1], :].any() and not alpha[:, [0, -1]].any()
             assert clipped_frame_edges(frame) == [], (
                 f"{module.TARGET_NAME} {animation}#{frame_idx} is CUT at "
                 f"{clipped_frame_edges(frame)}. The swing overlay stretches on the"
@@ -42,7 +52,10 @@ def test_every_easter_egg_strike_frame_stays_inside_its_logical_frame(name, modu
             )
             if frame.getbbox() is not None:
                 non_empty += 1
-        assert non_empty >= count - 1, (
+        assert frames[0].getchannel("A").getbbox() is not None
+        assert frames[-1].getchannel("A").getbbox() is None
+        assert len({frame.tobytes() for frame in frames}) == count
+        assert non_empty == count - 1, (
             f"{module.TARGET_NAME} {animation} went empty too early: "
             f"{non_empty}/{count} non-empty frames"
         )
@@ -83,3 +96,35 @@ def test_pistol_round_impact_reads_as_an_authored_hit(frame_idx):
     assert clipped_frame_edges(frame) == []
     if frame_idx < 4:
         assert frame.getbbox() is not None, "impact should stay visible until the clear frame"
+
+
+def test_registered_easter_egg_targets_publish(tmp_path):
+    """Exercise the same discovery and render path as art publication."""
+    expected = [module.TARGET_NAME for _, module in STRIKES] + [pistol_round.TARGET_NAME]
+    selected, report = names_in("all", expected)
+    assert set(expected) <= set(selected)
+    for name in expected:
+        target = report.targets[name]
+        out = tmp_path / name
+        paths = target.render_sheet(out)
+        assert paths and all(path.is_file() for path in paths)
+        assert all((out / path).is_file() for path in target.sheet_files)
+        manifest = safe_load((out / f"{name}_spritesheet.yaml").read_text())
+        module = next((m for _, m in STRIKES if m.TARGET_NAME == name), None)
+        if module is None:
+            assert [(row["animation"],row["frame_count"],row["duration_ms"]) for row in manifest["rows"]] == pistol_round.ROWS
+            continue
+        assert (manifest["frame_width"], manifest["frame_height"]) == (192,96)
+        atlas = Image.open(out / manifest["image"]).convert("RGBA")
+        for row, (animation,count,ms) in zip(manifest["rows"],module.ROWS,strict=True):
+            assert (row["animation"],row["frame_count"],row["duration_ms"]) == (animation,count,ms)
+            for i,rect in enumerate(row["rects"]):
+                assert rect["anchors"] == {"origin":{"x":0.0,"y":48.0},"tip":{"x":192.0,"y":48.0}}
+                x,y,w,h=(rect[k] for k in ("x","y","w","h"))
+                assert (w,h)==(192,96)
+                actual = np.asarray(atlas.crop((x,y,x+w,y+h)))
+                expected_frame = np.asarray(module.draw_frame(animation,i,count))
+                alpha = expected_frame[...,3]
+                # Publication may normalize invisible RGB to zero.
+                assert np.array_equal(actual[...,3], alpha), (name, animation, i)
+                assert np.array_equal(actual[alpha > 0], expected_frame[alpha > 0]), (name, animation, i)
