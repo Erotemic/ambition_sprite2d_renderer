@@ -190,6 +190,94 @@ def sleeve(j,side,back):
           L([(x+s*1,y+4),(x+s*7,y+5)],C["skin_dark"],1.2)],width=2.2)
 
 
+def front_face():
+    """Turn the established long-faced scholar towards the viewer.
+
+    The three-quarter drawing is the reference: eyes at y=141, the long
+    bridge starting at 136.4, tip/nostrils at 161.6/164, thin mouth at 174,
+    and the low, broad chin at 191.5. Widths here are frontal widths, not
+    the foreshortened distances in that drawing. Use its cheekbone, nose
+    and jaw planes, rather than a generic round face with a U-shaped nose.
+    """
+    outline = ax([(-27,121),(-19,112),(0,109),(19,112),(27,121),
+                  (32,135),(33,149),(31,158),(28,168),(26,177),
+                  (21,184),(12,189.6),(0,191.5),(-12,189.6),(-21,184),(-26,177),
+                  (-28,168),(-31,158),(-33,149),(-32,135)])
+    details = [
+        # Brow ridge: a broad illuminated plane above the recessed eyes.
+        P(ax([(-26,122),(-11,115),(0,118),(12,115),(26,124),
+              (18,128),(0,125),(-17,130)]),C["skin_light"]),
+        # The hollow below each cheekbone follows the angular mandibular
+        # plane. The light remains biased towards the viewer's upper right.
+        P(ax([(-30,137),(-23,132),(-14,134),(-12,142),(-19,150),
+              (-23,159),(-19,172),(-10,184),(-6,190),(-13,188.8),
+              (-23,182),(-29,169),(-32,151)]),C["skin_dark"]),
+        P(ax([(27,136),(23,135),(17,138),(20,148),(24,155),(25,162),
+              (20,176),(11,187),(13,188),(22,183),(27,173),
+              (30,158),(31,145)]),C["skin_dark"]),
+        P(ax([(-22,151),(-16,147),(-9,150),(-11,156),(-17,161),(-22,159)]),C["skin_light"]),
+        P(ax([(24,149),(16,146),(9,149),(11,155),(17,160),(23,157)]),C["skin_light"]),
+        L(fold([(-24,157),(-20,165),(-14,171)]),C["skin_dark"],1.65),
+        L(fold([(25,158),(21,165),(16,170)]),C["skin_dark"],1.15),
+        # Chin is a distinct, broad plane beneath the thin mouth, not a
+        # pointed continuation of a round cheek silhouette.
+        P(ax([(-13,181),(-7,183),(7,183),(13,181),(11,187),
+              (0,189),(-11,187)]),C["skin_light"]),
+        L(fold([(-7,180),(0,180.8),(7,180)]),C["skin_dark"],1.4),
+        L(fold([(-12,120),(0,118.5),(12,120)]),C["skin_dark"],1.2),
+        L(fold([(-7,115),(0,114.5),(7,115)]),C["skin_dark"],1.1),
+        # Long, narrow nasal ridge, tapering to a slightly drooping tip.
+        # Keep the bridge soft on its lit side; only the underside and
+        # nostrils are outlined. The wings sit above the tip, not at the
+        # bottom of a continuous U-shaped line.
+        P(ax([(-3.3,135),(-4.4,143),(-5.5,151),(-7.4,158),
+              (-7,161.5),(-3.3,162.5),(.0,164.3),(4.4,163),
+              (7.1,161),(6.8,157),(4.5,150),(3,141),(3,135)]),C["skin"]),
+        P(ax([(-2.9,136),(-4.2,144),(-5.2,152),(-7,158),
+              (-5.8,161),(-3.4,160),(-1.8,151),(-1.2,142)]),C["skin_dark"]),
+        P(ax([(-.6,137),(1.9,140),(3,149),(4.5,156),(3,160),
+              (.4,161),(-1.6,158),(-.8,151)]),C["skin_light"]),
+        L(fold([(-3,136.4),(-4.1,143.4),(-4.7,151.4),(-5.7,156.3)]),INK,1.4),
+        L(fold([(-6.8,157.4),(-7.4,159.2),(-6.2,161)]),INK,1.25),
+        L(fold([(6.8,157.4),(7.4,159.2),(6.2,161)]),C["skin_dark"],1.35),
+        L(fold([(-4.4,160.8),(-2.8,163),(0,163.8),(2.8,163),(4.4,160.8)]),INK,1.7),
+        L(fold([(-5.4,159.9),(-3.5,160.5)]),INK,1.45),
+        L(fold([(3.5,160.5),(5.4,159.9)]),INK,1.45),
+        L(fold([(0,166),(0,169)]),C["skin_dark"],1.2),
+        L(fold([(-8.7,166.5),(-10.2,170),(-10.4,172.5)]),C["skin_dark"],1.2),
+        L(fold([(8.7,166.5),(10.2,170),(10.4,172.5)]),C["skin_dark"],1.0),
+    ]
+    piece("head_face","head",60,outline,C["skin"],details,width=3.6)
+
+
+def front_expression():
+    """Match the three-quarter open/shut eye sets and thin stern mouth."""
+    for state in ("open","shut"):
+        shapes=[]
+        for sign in (-1,1):
+            # Inner corners are just clear of the long nasal bridge. The
+            # frontal eye is the unforeshortened near eye of the 3/4 rig.
+            x=X+sign*15.5
+            y=141.
+            def eye(pts):
+                return [(x+sign*a,y+b) for a,b in pts]
+            if state=="open":
+                shapes += [P(S(eye([(-8,0),(-3.8,-3.8),(2.2,-3.5),
+                                    (8,1),(2.2,3.6),(-3.8,3.6)])),C["linen"],INK,1.3),
+                           E(x,y+.2,3.25,3.35,C["eye"]),
+                           E(x+.8,y-.8,.8,.8,C["linen"]),
+                           L(eye([(-8,0),(-3.8,-4.2),(2.2,-4.0),(8.5,1)]),INK,2.35),
+                           L(eye([(-5.8,-5.7),(1,-7.1),(6,-5.3)]),C["skin_dark"],1.35)]
+            else:
+                shapes += [L(eye([(-8,0),(.0,3.2),(8,.2)]),INK,2.4)]
+            shapes += [L(eye([(8.9,-12.0),(1.8,-11.5),(-7.3,-6.8)]),C["wig_dark"],3.6),
+                       L(eye([(-5.7,6.0),(0,7.3),(5.7,5.5)]),C["skin_dark"],1.3)]
+        swap("eye_"+state,"head",71,shapes,"eye."+state,state=="open")
+    swap("mouth_closed","head",72,[
+        L(fold([(-9.8,175.0),(-4.5,173.5),(0,173.1),(4.5,173.5),(9.8,175.0)]),INK,2.2),
+        L(fold([(-4.5,178.4),(4.5,178.4)]),C["skin_dark"],1.45)],"mouth.closed",True)
+
+
 def head(back):
     # Same crown height, chin height and curl sizes as the approved 3/4.
     if back:
@@ -209,16 +297,7 @@ def head(back):
         P(ax([(-44,111),(-38,88),(-19,75),(-6,80),(-12,102),(-30,132),(-40,138)]),C["wig"]),
         P(ax([(9,82),(27,78),(42,99),(41,127),(26,145),(14,133)]),C["wig"])],width=3.4)
     if not back:
-        piece("head_face","head",60,ax([(-28,121),(-19,111),(0,109),(19,111),(28,121),(32,139),(31,155),(26,172),(17,184),(0,191),(-17,184),(-26,172),(-31,155),(-32,139)]),C["skin"],[
-            P(ax([(-27,122),(-10,114),(15,115),(25,124),(17,128),(0,125),(-16,131)]),C["skin_light"]),
-            P(ax([(-29,143),(-20,149),(-17,162),(-8,178),(0,190),(-17,183),(-26,170)]),C["skin_dark"]),
-            P(ax([(26,145),(21,148),(13,158),(19,166),(26,158)]),C["skin_light"]),
-            P(ax([(-4,136),(-2,144),(-8,157),(-7,162),(0,165),(7,162),(8,157),(2,144),(4,136)]),C["skin"]),
-            P(ax([(-1,141),(3,145),(6,157),(2,160),(-2,156)]),C["skin_light"]),
-            L(fold([(-3,136),(-3,148),(-7,157),(-6,161),(0,164),(6,161)]),INK,1.65),
-            L(fold([(6,157),(8,160),(6,162)]),INK,1.55),
-            L(fold([(-12,120),(0,118),(12,120)]),C["skin_dark"],1.2),
-            L(fold([(-10,182),(0,184),(10,182)]),C["skin_dark"],1.3)],width=3.5)
+        front_face()
     # The peruke consists of two interlocking lobes, with curved shade bands.
     # From behind there is no facial hairline; the locks converge to the queue.
     if back:
@@ -242,7 +321,7 @@ def head(back):
     # crescent and nested spiral language, not generic circular hair blobs.
     for s in (-1,1):
         for i,(dx,y,rx,ry) in enumerate(((39,143,15,14.8),(39,166,15,14.5),(37,188,14,14))):
-            x=X+s*dx
+            x=X+s*(dx+(2 if not back else 0))
             def at(pts): return [(x+s*a*rx,y+b*ry) for a,b in pts]
             name=f"wig_curl_{i}" if s==-1 else f"wig_curl_opposite_{i}"
             piece(name,"head",67+i*.1,S(at([(-.90,-.60),(-.40,-.98),(.28,-.97),(.88,-.61),(1,.14),(.66,.81),(-.05,1),(-.76,.64),(-1,.04)])),C["wig_shadow"],[
@@ -250,21 +329,7 @@ def head(back):
                 L(at([(-.76,-.41),(-.28,-.73),(.31,-.66),(.64,-.39),(.61,.11)]),C["wig_light"],2.6),
                 L(at([(.73,.22),(.40,.65),(-.20,.64),(-.53,.29),(-.44,-.14),(-.13,-.33),(.25,-.20),(.35,.05),(.16,.23),(-.06,.15)]),C["wig_dark"],1.65)],width=2.6)
     if not back:
-        for state in ("open","shut"):
-            shapes=[]
-            for s in (-1,1):
-                x=X+s*15.5
-                if state=="open":
-                    shapes += [P(S([(x-8,141),(x-3,137),(x+3,137),(x+8,141),(x+2,145),(x-4,145)]),C["linen"],INK,1.3),
-                        E(x,141,3.5,3.6,C["eye"]),E(x-.8,140,1,1,C["linen"]),
-                        L([(x-8,141),(x-3,136.5),(x+3,136.5),(x+8,141)],INK,2.3)]
-                else:
-                    shapes += [L([(x-8,141),(x,144),(x+8,141)],INK,2.3)]
-                shapes += [L([(X+s*25,129),(X+s*17,130),(X+s*8,135)],C["wig_dark"],3.7),
-                           L([(x-5,148),(x,149),(x+5,148)],C["skin_dark"],1.25)]
-            swap("eye_"+state,"head",71,shapes,"eye."+state,state=="open")
-        swap("mouth_closed","head",72,[L(fold([(-12,175),(-4,173),(4,173),(12,175)]),INK,2.2),
-            L(fold([(-5,178),(5,178)]),C["skin_dark"],1.25)],"mouth.closed",True)
+        front_expression()
 
 
 def draw(back=False):

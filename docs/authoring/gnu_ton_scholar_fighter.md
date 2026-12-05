@@ -137,3 +137,14 @@ uv run pytest -q tests/test_gnu_ton_scholar_axial_rigs.py tests/test_gnu_ton_sch
 ```
 
 Then regenerate the three existing scholar targets from the game root.
+
+### Front face reconciliation
+
+The three-quarter face remains the art reference. The front generator's
+`front_face` and `front_expression` author its frontal nose, cheek planes,
+chin, eye sockets and thin mouth at corresponding vertical landmarks.
+The front curls are set a little farther apart to expose the eye corners.
+The rear drawing, bind joints, head pivots, expression channels, and all
+combat rows remain unchanged. The front face stays opaque during its blink;
+only the eye art switches. This is still axial idle art, not a new directional
+combat or dialogue library.

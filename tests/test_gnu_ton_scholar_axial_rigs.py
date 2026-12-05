@@ -51,3 +51,23 @@ def test_axial_rows_do_not_replace_any_combat_row():
         assert set(owners)==set(base.clips)|{'idle_front','idle_back'}
         assert all(owners[r] is base for r in base.clips)
         assert owners['idle_front'] is not owners['idle_back']
+
+
+def test_front_face_remains_an_opaque_head_attachment_through_blinks():
+    front, back = (RigDocument.load(path) for path in AXIAL_RIGS)
+    parts = {p['name']: p for p in front.parts}
+    face = parts['head_face']
+    for name in ('eye_open', 'eye_shut', 'mouth_closed'):
+        part = parts[name]
+        assert part['bone'] == face['bone'] == 'head'
+        assert part['pivot'] == face['pivot']
+        assert part['z'] > face['z']
+    assert 'opacity_channel' not in face
+    for i in range(129):
+        _, p = front.solve('idle_front', i / 128)
+        assert p['mouth.closed'] == 1
+        assert p['eye.open'] in (0, 1)
+        assert p['eye.open'] + p['eye.shut'] == 1
+    assert not {'head_face', 'eye_open', 'eye_shut', 'mouth_closed'} & {
+        p['name'] for p in back.parts
+    }
