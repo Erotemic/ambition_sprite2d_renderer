@@ -110,17 +110,24 @@ class AuthoredSwingFighter:
             self.doc(), animation, clip.frame_phases(frame_count), spec, padding=padding
         )
 
-    def _raw_frame(self, animation: str, frame_idx: int, frame_count: int):
+    def _raw_frame(self, animation: str, frame_idx: int, frame_count: int, *, raster_input=False):
         clip = self.prepared().library.clips[animation]
         clip.validate_frame_count(frame_count)
         return self.doc().render_frame(
-            animation, frame_idx, frame_count, padding=self.padding(), phase_at_frame=clip.frame_phase
+            animation, frame_idx, frame_count, padding=self.padding(), phase_at_frame=clip.frame_phase,
+            raster_input=raster_input,
         )
 
     @lru_cache(maxsize=None)
     def _clip_frames(self, animation: str, frame_count: int) -> tuple:
-        raw = [self._raw_frame(animation, i, frame_count) for i in range(frame_count)]
         spec = self.spec_for(animation)
+        # The hatch masks the body at the floor; the compositor needs pixels
+        # during record-only publication. Other poses remain part based.
+        masked = set()
+        if spec and spec.get("effect") == "trapdoor":
+            masked = set(spec.get("trapdoor", {}).get("active", range(frame_count)))
+        raw = [self._raw_frame(animation, i, frame_count, raster_input=i in masked)
+               for i in range(frame_count)]
         if not spec:
             return tuple(raw)
         axes = self._strike_axes(animation, frame_count, self.padding())

@@ -33,6 +33,7 @@ from PIL import Image
 
 from ...authoring.common_draw import scale_alpha as _mul_alpha
 from ...authoring.overlay_paint import OverlayPainter
+from ...authoring import stage_hatch
 from ...authoring.rig import clamp, ease_out_cubic as _ease_out, lerp as _lerp, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...yaml_io import safe_dump
@@ -51,6 +52,7 @@ SHEET_FILES = (
     f"{TARGET_NAME}_spritesheet.ron",
     f"{TARGET_NAME}_actor.ron",
     AUTHORING_FILE,
+    stage_hatch.CLOSED_FILE,
 )
 FRAME_SIZE = (128, 128)
 SUPER = 4
@@ -110,14 +112,6 @@ WATER = (87, 170, 225, 255)
 WATER_HI = (194, 239, 255, 255)
 ICE = (149, 216, 242, 255)
 ICE_HI = (227, 251, 255, 255)
-# Stage carpentry. Warm, low-saturation timber against this sheet's cool
-# energies, so a trapdoor never reads as one more magical effect.
-TIMBER = (139, 94, 60, 255)
-TIMBER_HI = (186, 133, 88, 255)
-TIMBER_LO = (86, 56, 37, 255)
-IRON = (78, 76, 84, 255)
-VOID = (24, 20, 32, 255)
-
 ACTOR_METADATA = {
     "actor": {
         "character_id": "fx_generic_world_fx",
@@ -778,81 +772,13 @@ def _intensity(anim: str, p: float) -> float:
     return round(1.0 - 0.70 * smoothstep(p), 4)
 
 
-def _draw_trapdoor_boards(img: Image.Image, p: float) -> None:
-    """A hatch bangs open onto darkness, holds, and falls shut.
-
-    Drawn on the FLOOR PLANE and anchored at surface contact, so the effect is
-    laid where a body stands rather than centred on it. The opening is a hole,
-    not a glow: the darkness under the boards is what sells "she went somewhere",
-    and it is the one part of this sheet that must not read as energy.
-    """
-    cx, cy = 64.0, 74.0
-    half_w, lip = 30.0, 4.0
-    # Open fast, hold, slam. A symmetric ease would read as a door drifting.
-    if p < 0.34:
-        swing = _ease_out(p / 0.34)
-    elif p < 0.72:
-        swing = 1.0
-    else:
-        swing = 1.0 - smoothstep((p - 0.72) / 0.28)
-
-    # The hole. Its mouth widens with the swing, and the dark is flat so it
-    # reads as absence rather than as a shadow with a light source.
-    mouth = half_w * swing
-    if mouth > 1.0:
-        _polygon(
-            img,
-            [
-                (cx - mouth, cy - lip),
-                (cx + mouth, cy - lip),
-                (cx + mouth * 0.82, cy + lip * 2.6),
-                (cx - mouth * 0.82, cy + lip * 2.6),
-            ],
-            fill=VOID,
-        )
-
-    # The leaf, hinged at the left edge and tipping up out of the floor. Its
-    # far edge lifts and shortens as it rotates toward the viewer's plane.
-    hinge_x = cx - half_w
-    tip = _lerp(0.0, 46.0, swing)
-    fore = _lerp(half_w * 2.0, half_w * 0.72, swing)
-    board = [
-        (hinge_x, cy - lip),
-        (hinge_x + fore, cy - lip - tip),
-        (hinge_x + fore, cy + lip - tip),
-        (hinge_x, cy + lip),
-    ]
-    _polygon(img, board, fill=TIMBER, outline=OUTLINE, width=1.6)
-    # Two planks' worth of grain, so the leaf reads as boards and not a slab.
-    for k in (0.36, 0.68):
-        _line(
-            img,
-            [
-                (hinge_x + fore * k, cy - lip - tip * k + 1.0),
-                (hinge_x + fore * k, cy + lip - tip * k - 1.0),
-            ],
-            fill=_mul_alpha(TIMBER_LO, 0.85),
-            width=1.2,
-        )
-    _line(img, [board[0], board[1]], fill=_mul_alpha(TIMBER_HI, 0.9), width=1.3)
-    # The hinge, which is what makes the far edge read as attached rather than
-    # as a plank that happens to be leaning there.
-    _ellipse(img, (hinge_x - 2.6, cy - 3.0, hinge_x + 2.6, cy + 3.0), fill=IRON)
-
-    # Dust off the boards, heaviest at the slam.
-    slam = smoothstep(max(0.0, (p - 0.78) / 0.22))
-    puff = max(smoothstep(min(1.0, p / 0.22)) * 0.5, slam)
-    if puff > 0.02:
-        for i in range(5):
-            a = math.pi + math.pi * (i + 0.5) / 5.0
-            rr = _lerp(6.0, 30.0, puff)
-            x, y = cx + math.cos(a) * rr * 1.35, cy + math.sin(a) * rr * 0.42
-            rad = _lerp(4.5, 1.6, puff)
-            _ellipse(
-                img,
-                (x - rad, y - rad, x + rad, y + rad),
-                fill=_mul_alpha(TIMBER_HI, 0.36 * (1.0 - puff)),
-            )
+def _draw_trapdoor_boards(p: float) -> Image.Image:
+    """The detached hatch shares the character's hinges and floor contact."""
+    return stage_hatch.render(
+        FRAME_SIZE, _origin_for("trapdoor_boards"),
+        openness=stage_hatch.opening_cycle(p),
+        dust_age=p / .42 if p < .42 else max(0.0, (p - .76) / .24) if p > .76 else None,
+    )
 
 
 def _draw_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
@@ -860,6 +786,8 @@ def _draw_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
     if anim not in LOOPS and frame_idx == nframes - 1:
         return Image.new("RGBA", FRAME_SIZE, (0, 0, 0, 0))
 
+    if anim == "trapdoor_boards":
+        return _draw_trapdoor_boards(p)
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     drawers = {
         "dash_streak": _draw_dash_streak,
@@ -880,7 +808,6 @@ def _draw_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
         "electric_arc": _draw_electric_arc,
         "electric_burst": _draw_electric_burst,
         "ice_shatter": _draw_ice_shatter,
-        "trapdoor_boards": _draw_trapdoor_boards,
     }
     try:
         drawers[anim](img, p)
@@ -992,7 +919,10 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
         actor_metadata=ACTOR_METADATA,
     )
     authoring = write_authoring_sidecar(out_dir)
+    closed = out_dir / stage_hatch.CLOSED_FILE
+    stage_hatch.closed_texture().save(closed)
     return [
+        closed,
         outputs["spritesheet"],
         outputs["yaml"],
         outputs["ron"],

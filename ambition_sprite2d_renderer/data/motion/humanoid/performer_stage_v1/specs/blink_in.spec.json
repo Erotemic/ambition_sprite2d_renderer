@@ -11,6 +11,7 @@
     "depth": 8.0,
     "lip": 4.0,
     "dust": 1.4,
-    "open_frames": 1
+    "open_frames": 1,
+    "arriving": true
   }
 }

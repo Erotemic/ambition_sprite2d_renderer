@@ -1371,12 +1371,13 @@ class RigDocument:
         *,
         padding: Optional[RenderPadding] = None,
         phase_at_frame: Callable[[int | float], float] | None = None,
+        raster_input: bool = False,
     ) -> Image.Image:
         """Render a keyframe or evaluate a pose between keyframes."""
         time, lift = self.frame_sample(
             clip_name, frame_idx, nframes, padding=padding, phase_at_frame=phase_at_frame
         )
-        return self.render_planted(clip_name, time, lift, padding=padding)
+        return self.render_planted(clip_name, time, lift, padding=padding, raster_input=raster_input)
 
     def render_planted(
         self, clip_name: str, t: float, lift: float, *,
@@ -1384,6 +1385,7 @@ class RigDocument:
         scale: Optional[int] = None,
         supersample: Optional[int] = None,
         sampled_channels: Mapping[str, float] | None = None,
+        raster_input: bool = False,
     ) -> Image.Image:
         """``render_at`` with the whole figure ``lift`` base-frame units lower
         (``plant_offsets``): the root, and each IK target with it, so a foot
@@ -1394,7 +1396,7 @@ class RigDocument:
             sample = self.sample(clip_name, t) if sampled_channels is None else sampled_channels
             overrides = self.lowered(clip_name, t, lift, sampled_channels=sample) if lift else None
             solved = self.solve(clip_name, t, channel_overrides=overrides, sampled_channels=sample)
-        return self.render_at(clip_name, t, solved=solved, padding=padding, scale=scale, supersample=supersample)
+        return self.render_at(clip_name, t, solved=solved, padding=padding, scale=scale, supersample=supersample, raster_input=raster_input)
 
     def lowered(
         self, clip_name: str, t: float, lift: float, *, sampled_channels: Mapping[str, float] | None = None,

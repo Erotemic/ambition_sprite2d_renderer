@@ -886,78 +886,51 @@ def window_start(windows, i):
 # ribbons are: the reviewer and the PUBLISHER have to call the same code, or the
 # sheet ships without them.
 
-TRAP_MOUTH = (14, 11, 16)
-TRAP_LIP = (58, 48, 40)
-TRAP_LIP_LIT = (104, 88, 70)
-TRAP_DUST = (176, 162, 146)
 WIRE_BODY = (206, 210, 220)
 WIRE_GLINT = (255, 255, 250)
 
 
 def draw_trapdoor(images, active=None, width: float = 46.0, depth: float = 9.0,
                   lip: float = 4.0, dust: float = 1.0, open_frames: int = 2,
-                  mouth_rgb=None, lip_rgb=None, dust_rgb=None, axes=None):
-    """A hole in the boards under the character, opening and closing.
+                  mouth_rgb=None, lip_rgb=None, dust_rgb=None, axes=None,
+                  arriving: bool = False):
+    """Draw a hatch at the planted mark, with the actor behind the front lip.
 
-    The axis' TIP is the ground point -- the toe of the foot standing on the
-    mark -- so the door opens where she is, not where the frame's centre happens
-    to be.
-
-    ⛔ THE HOLE IS DRAWN BEHIND HER AND THE LIP IN FRONT. A door composited
-    wholly on top puts a black bar across her shins on the way down; wholly
-    behind, the near edge vanishes and she reads as standing in a shadow. The
-    mouth goes under, the near lip goes over, and the two together read as a
-    board she is passing through.
+    Arrival uses the final planted foot, not the initial submerged foot.
+    Active frames read the body raster to hide the part below the floor.
+    The other frames keep their normal part draws.
     """
-    live = None if active is None else set(active)
-    mouth = tuple(mouth_rgb) if mouth_rgb else TRAP_MOUTH
-    lip_c = tuple(lip_rgb) if lip_rgb else TRAP_LIP
-    dust_c = tuple(dust_rgb) if dust_rgb else TRAP_DUST
+    from . import stage_hatch
+
+    live = set(range(len(images))) if active is None else set(active)
     axes = axes if axes is not None else [blade_axis(im) for im in images]
-    anchor = next((a[1] for i, a in enumerate(axes)
-                   if a is not None and (live is None or i in live)), None)
+    ordered = range(len(images)-1, -1, -1) if arriving else sorted(live)
+    anchor = next((axes[i][1] for i in ordered if axes[i] is not None), None)
     out = []
     for i, base in enumerate(images):
-        if anchor is None or (live is not None and i not in live):
+        if anchor is None or i not in live:
             out.append(_unchanged(base))
             continue
-        first = min(live) if live else 0
-        age = i - first
-        # The door swings open over `open_frames` and stays open.
-        span = min(1.0, (age + 1) / max(1, open_frames))
-        half = width * 0.5 * span
-        cx, cy = anchor
-        under = Image.new("RGBA", base.size, (0, 0, 0, 0))
-        over = Image.new("RGBA", base.size, (0, 0, 0, 0))
-        blending_draw(under).polygon(
-            [(cx - half, cy - depth * 0.35), (cx + half, cy - depth * 0.35),
-             (cx + half * 0.86, cy + depth), (cx - half * 0.86, cy + depth)],
-            fill=mouth + (246,))
-        # Far lip, behind her; near lip, in front.
-        blending_draw(under).polygon(
-            [(cx - half, cy - depth * 0.35 - lip), (cx + half, cy - depth * 0.35 - lip),
-             (cx + half, cy - depth * 0.35), (cx - half, cy - depth * 0.35)],
-            fill=TRAP_LIP_LIT + (232,))
-        blending_draw(over).polygon(
-            [(cx - half * 0.86, cy + depth), (cx + half * 0.86, cy + depth),
-             (cx + half * 0.86, cy + depth + lip), (cx - half * 0.86, cy + depth + lip)],
-            fill=lip_c + (250,))
-        if dust > 0.0 and age <= open_frames + 1:
-            fade = int(150 * dust * (1.0 - age / (open_frames + 2)))
-            if fade > 3:
-                puff = Image.new("RGBA", base.size, (0, 0, 0, 0))
-                for k in range(5):
-                    t = (k - 2) / 2.0
-                    r = (5.0 + 3.5 * abs(t)) * dust
-                    px = cx + t * half * 0.8
-                    py = cy - depth * 0.4 - 3.0 * (1.0 - abs(t))
-                    blending_draw(puff).ellipse(
-                        [px - r, py - r * 0.6, px + r, py + r * 0.6],
-                        fill=dust_c + (fade,))
-                over.alpha_composite(puff.filter(ImageFilter.GaussianBlur(2.2)))
-        comp = Image.new("RGBA", base.size, (0, 0, 0, 0))
+        age = i - min(live)
+        if arriving:
+            # The opening precedes emergence. Close after the feet clear it.
+            span = min(1.0, max(0.0, (max(live) - i) / 2.0))
+        else:
+            span = min(1.0, (age + 1) / max(1, open_frames))
+        under, over = stage_hatch.layers(
+            base.size, anchor, width=width, depth=depth, lip=lip,
+            openness=span, dust_age=age / max(1, open_frames + 2),
+            dust_strength=dust, mouth_rgb=mouth_rgb, lip_rgb=lip_rgb,
+            dust_rgb=dust_rgb,
+        )
+        comp = Image.new("RGBA", base.size)
         rigdoc.composite_layer(comp, under, name="swing_under")
-        rigdoc.composite_canvas(comp, base)
+        # The visible body stops at the front edge of the aperture. Only these
+        # short transition frames use a masked raster instead of rigid parts.
+        cut = max(0, min(base.height, round(anchor[1] + depth * .70)))
+        if cut > 0:
+            visible = base.crop((0, 0, base.width, cut))
+            rigdoc.composite_layer(comp, visible, name="trapdoor_visible_body")
         rigdoc.composite_layer(comp, over, name="swing")
         out.append(comp)
     return out
