@@ -234,8 +234,9 @@ def _canonical_target(name: str, module: str | None) -> Target:
 
 
 def sandbox_sprites_dir() -> Path:
+    from ..content_library import sprite_dir
     from ..provenance import asset_root
-    return asset_root() / "sprites"
+    return asset_root() / sprite_dir()
 
 
 def generated_dir(target_name: str) -> Path:

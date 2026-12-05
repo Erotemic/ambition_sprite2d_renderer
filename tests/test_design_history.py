@@ -59,8 +59,8 @@ def test_skin_cost_uses_selected_runtime_tiers(tmp_path, monkeypatch):
     art = tmp_path / 'art.bin'
     art.write_bytes(b'pixels')
     target = store.accept('target:duelist', {
-        'sprites/duelist.png': (art, 'runtime', 'full'),
-        'sprites_0_5x/duelist.png': (art, 'runtime', 'half'),
+        'sprites/full/duelist.png': (art, 'runtime', 'full'),
+        'sprites/half/duelist.png': (art, 'runtime', 'half'),
         'review/duelist.png': (art, 'review', 'full'),
     }, {})
     pack = store.accept('atlas:shared', {'sprite_packs/shared.png': (art, 'runtime', 'full')}, {})
@@ -72,7 +72,7 @@ def test_skin_cost_uses_selected_runtime_tiers(tmp_path, monkeypatch):
     assert report['publication'] == selected['generation']
     assert report['targets_measured'] == 1
     assert report['targets_eligible'] == 2
-    assert report['per_target'] == {'duelist': {'sprites': 6, 'sprites_0_5x': 6, 'sprites_0_25x': 0, 'sprites_potato': 0}}
+    assert report['per_target'] == {'duelist': {'sprites/full': 6, 'sprites/half': 6, 'sprites/quarter': 0, 'sprites/potato': 0}}
     assert report['bytes_all_tiers']['sum'] == 12
 
 

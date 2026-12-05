@@ -4,7 +4,7 @@
 Sprite requests publish complete bundles through the sprite owner. Background
 requests convert full-resolution files into smaller representations:
 
-    sprites/                            -> sprites_0_5x/ sprites_0_25x/ sprites_potato/
+    sprites/full/                      -> sprites/half/ sprites/quarter/ sprites/potato/
     backgrounds/parallax_layers/full/   -> .../half/ .../quarter/ .../potato/
 
 Quality is a publish-time asset-generation decision, not an atlas postprocess.
@@ -1719,7 +1719,7 @@ def main() -> None:
 
     tiers = resolve_tiers(tuple(args.tier))
     selectors = tuple(args.target)
-    from .content_library import parallax_dir, quality_role, repo_root, runtime_root, quality_root, read
+    from .content_library import parallax_dir, quality_role, repo_root, runtime_root, quality_root, read, sprite_dir
     if args.library:
         os.environ["AMBITION_CONTENT_LIBRARY"] = str((repo_root() / args.library).resolve())
     if args.asset_root and not args.backgrounds_only:
@@ -1763,7 +1763,7 @@ def main() -> None:
     print(f"\n==> quality variants finished in {time.perf_counter() - started:.1f}s")
     for variant in tiers:
         if not args.backgrounds_only:
-            print(f"    file://{asset_root}/sprites_{variant.suffix}")
+            print(f"    {sprite_dir(quality_role(variant.suffix))}")
         if not args.sprites_only:
             print(
                 "    file://"

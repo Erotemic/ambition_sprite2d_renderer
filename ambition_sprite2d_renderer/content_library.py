@@ -4,7 +4,7 @@ import json
 import os
 from functools import lru_cache
 from pathlib import Path
-from .publication_store import relative
+from .publication_store import relative, sprite_dir
 
 
 @lru_cache(maxsize=1)

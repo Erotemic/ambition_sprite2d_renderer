@@ -15,8 +15,12 @@ from threading import Lock
 
 SCHEMA = "ambition.art_publication.v1"
 BUNDLE_SCHEMA = "ambition.art_bundle.v1"
-TIERS = {"full": "sprites", "half": "sprites_0_5x", "quarter": "sprites_0_25x", "potato": "sprites_potato"}
-MANAGED_ROOTS = (*TIERS.values(), "sprite_packs")
+TIERS = {tier: f"sprites/{tier}" for tier in ("full", "half", "quarter", "potato")}
+MANAGED_ROOTS = ("sprites", "sprite_packs")
+
+
+def sprite_dir(tier: str = "full") -> str:
+    return TIERS[tier]
 
 
 def digest(path: Path) -> str:

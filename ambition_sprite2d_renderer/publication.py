@@ -114,12 +114,14 @@ def definition(target) -> dict:
     from .provenance import target_generator
     required = []
     output_root = getattr(target, "publication_root", "sprites")
+    if output_root == "sprites":
+        output_root = TIERS["full"]
     for name in artifacts.required_names(target):
         prefix = target.portrait_install_subdir if name in target.portrait_files else target.install_subdir
         required.append((Path(output_root) / (prefix or "") / name).as_posix())
     static = policy()["static_props"].get(target.name)
     if static:
-        required.append(f"sprites/props/{static}.png")
+        required.append(f"{TIERS['full']}/props/{static}.png")
     source_state = "missing" if any(not Path(path).is_file() for path in target.data_sources) else "available"
     inspection = getattr(target, "_inspection", None)
     if isinstance(inspection, dict) and inspection.get("state") == "invalid":
@@ -307,7 +309,8 @@ def pack_parents(report) -> dict[str, str]:
     from .yaml_io import safe_load
     value = safe_load((RENDERER / "ambition_sprite2d_renderer/data/pack_plan.yaml").read_text())
     stems = {stem for group in value["runtime_groups"] for stem in value["groups"][group]}
-    paths = {f"sprites/{stem}_spritesheet.yaml" for stem in stems}
+    full = TIERS["full"]
+    paths = {f"{full}/{stem}_spritesheet.yaml" for stem in stems}
     owners = {}
     shared = shared_part_owners()
     for name, target in report.targets.items():
@@ -405,9 +408,10 @@ def build_packs(store: Store, bundles: dict, report, sources: dict, chain: dict,
     with source_snapshot(sources) as (snapshot, _original), tempfile.TemporaryDirectory(prefix="ambition-art-pack-") as temporary:
         work = Path(temporary)
         recipe["inputs"] = {name: _original[name] for name in recipe["inputs"]}
+        full = TIERS["full"]
         for unit, key in parents.items():
             for logical, member in store.bundle(key)["files"].items():
-                if logical.startswith("sprites/"):
+                if logical.startswith(full + "/"):
                     dest = work / logical
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(store.root / "bundles" / key / member["path"], dest)
@@ -420,7 +424,7 @@ def build_packs(store: Store, bundles: dict, report, sources: dict, chain: dict,
             # The last accepted atlas of this tier, whatever its parents: a
             # recolour patches its pages (`_restore_atlas`).
             not_restored = _restore_atlas(store, bundles.get("atlas:" + tier), tier, out, state)
-            command = [sys.executable, "-m", "ambition_sprite2d_renderer.authoring.ultrapack", "--from-rendered", str(work / "sprites"),
+            command = [sys.executable, "-m", "ambition_sprite2d_renderer.authoring.ultrapack", "--from-rendered", str(work / full),
                 "--out", str(out), "--state", str(state), "--runtime-only", "--scale", str(scale),
                 "--min-frame-px", str(minimum), "--page-size", str(page_size), "--pack-plan", "ambition_sprite2d_renderer/data/pack_plan.yaml", "--jobs", "1"]
             stage_started = time.monotonic()
@@ -906,9 +910,10 @@ def adopt_existing(asset_root: Path, *, scope="runtime") -> dict:
                             found[(Path(stem).parent / page).as_posix()] = (path.parent / page, "runtime", "full")
         for tier in ("half", "quarter", "potato"):
             for logical in list(found):
-                if not logical.startswith("sprites/"):
+                full = TIERS["full"]
+                if not logical.startswith(full + "/"):
                     continue
-                other = TIERS[tier] + logical[len("sprites"):]
+                other = TIERS[tier] + logical[len(full):]
                 path = asset_root / other
                 if path.is_file():
                     found[other] = (path, "runtime", tier)
@@ -1025,7 +1030,7 @@ def main(argv=None):
                 print("\n".join(u["target"] for u in result["units"].values()))
                 return int(not result["complete"])
             if args.list_outputs:
-                print("\n".join(sorted({p.removeprefix("sprites/") for u in result["units"].values() for p in u["required"]})))
+                print("\n".join(sorted({p.removeprefix(TIERS["full"] + "/") for u in result["units"].values() for p in u["required"]})))
                 return int(not result["complete"])
             if args.plan:
                 status = inventory(deep=args.deep, requested={unit["target"] for unit in result["units"].values()}, include_atlases=False)

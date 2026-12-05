@@ -181,12 +181,13 @@ def _render_products(spec: dict, work: Path) -> tuple[dict, dict | None]:
             with Image.open(path) as image:
                 image.verify()
     output_root = spec.get("output_root", "sprites")
-    files = {output_root + "/" + name: [str(path), "runtime", "full"] for name, path in members.items()}
+    full_root = TIERS["full"] if output_root == "sprites" else output_root
+    files = {full_root + "/" + name: [str(path), "runtime", "full"] for name, path in members.items()}
     if spec.get("static_prop"):
         canonical = rendered / f"{target.name}_canonical_transparent.png"
         if not canonical.is_file():
             raise ValueError(f"Missing static prop product: {canonical}")
-        files[f"sprites/props/{spec['static_prop']}.png"] = [str(canonical), "runtime", "full"]
+        files[f"{TIERS['full']}/props/{spec['static_prop']}.png"] = [str(canonical), "runtime", "full"]
     runtime_sources = {Path(row[0]).resolve() for row in files.values()}
     for path in rendered.rglob("*"):
         if path.is_file() and path.resolve() not in runtime_sources:
@@ -207,7 +208,7 @@ def _render_products(spec: dict, work: Path) -> tuple[dict, dict | None]:
         from .quality import (VARIANTS, SheetSource, build_sheet_variant,
             build_parts_variant, build_portrait_variant, resize_png, portrait_claims, sheet_page_claims,
             part_flipbook_claims, publish_source_quality_target)
-        full = work / "assets/sprites"
+        full = work / "assets" / TIERS["full"]
         for logical, row in files.items():
             if row[1] != "runtime":
                 continue

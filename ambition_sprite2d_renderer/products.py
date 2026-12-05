@@ -15,9 +15,13 @@ TIERS = {"half": "_0_5x", "quarter": "_0_25x", "potato": "_potato"}
 REVIEW = ("_canonical.png", "_canonical_transparent.png", "_preview_labeled.png", "_parts_debug.png", "_debug.png")
 
 def variant_directory(root: str, tier: str) -> str:
-    from .content_library import parallax_dir
+    from .content_library import parallax_dir, sprite_dir
 
-    return parallax_dir(tier) if root == parallax_dir() else root + TIERS[tier]
+    if root == parallax_dir():
+        return parallax_dir(tier)
+    if root == sprite_dir():
+        return sprite_dir(tier)
+    return root + TIERS[tier]
 
 
 
@@ -206,11 +210,11 @@ def evaluate(plan: dict, record: dict | None, root: Path, repo: Path, hashes: Di
     if tiers:
         for tier in plan.get("tiers", []):
             suffix = TIERS[tier]
-            from .content_library import parallax_dir, runtime_root, quality_root
+            from .content_library import parallax_dir, sprite_dir, runtime_root, quality_root
             try:
                 relative = root.resolve().relative_to(runtime_root().resolve())
             except ValueError:
-                tier_root = root.with_name(tier if plan["root"] == parallax_dir() else root.name + suffix)
+                tier_root = root.with_name(tier if plan["root"] in (parallax_dir(), sprite_dir()) else root.name + suffix)
             else:
                 tier_root = quality_root(suffix.removeprefix("_")) / variant_directory(relative.as_posix(), tier)
             absent = [rel for rel in plan["required"] if not rel.endswith((".yaml", ".yml")) and not (tier_root / rel).is_file()]
@@ -343,13 +347,14 @@ def output_key(record: dict) -> str:
 def _parent_index(records_root: str, pixels_root: str) -> dict:
     from .provenance import read_record
     index = {}
-    for path in (Path(records_root) / "sprites").glob("*.json"):
+    from .content_library import sprite_dir
+    for path in (Path(records_root) / sprite_dir()).glob("*.json"):
         record = read_record(path)
         if not record or record.get("generator", {}).get("family") != "sprite_target":
             continue
         parent = {"path": path.relative_to(records_root).as_posix(), "key": record.get("generation", {}).get("key"), "outputs": output_key(record)}
         for item in record.get("outputs", []):
-            index[str((Path(pixels_root) / "sprites" / item["path"]).resolve())] = parent
+            index[str((Path(pixels_root) / sprite_dir() / item["path"]).resolve())] = parent
     return index
 
 
@@ -369,8 +374,8 @@ def conversion_directory(root: Path) -> Path:
         if tier_root.parent.name == "parallax_layers" and tier_root.name in TIERS:
             base = tier_root.parents[2]
             return base.parent / (base.name + ".art_provenance") / root.relative_to(base)
-        if tier_root.name.startswith("sprites_"):
-            base = tier_root.parent
+        if tier_root.parent.name == "sprites" and tier_root.name in TIERS:
+            base = tier_root.parents[1]
             return base.parent / (base.name + ".art_provenance") / root.relative_to(base)
     return root.parent / "asset_provenance" / root.name
 
