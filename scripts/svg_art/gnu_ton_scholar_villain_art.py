@@ -2,7 +2,7 @@
 """Programmatically author GNU-ton's scholar as a clean, flat SVG rig.
 
 The body is simple editable geometry: few nodes, flat colour, an ink outline,
-a real pelvis bridge between torso and legs, coat tails behind the body stack,
+continuous breeches between torso and legs, hip-mounted coat skirts,
 and part names that say what a part is.
 
 The head is an old, stern man in a full wig (Jon chose it from a sheet of
@@ -52,7 +52,11 @@ C = {
     "linen": "#f6efdf",
     "linen_dark": "#cbc2ae",
     "pants": "#3a2d40",
-    "pants_light": "#55455f",
+    "pants_light": "#62506e",
+    "pants_dark": "#292237",
+    "pants_mid": "#483b52",
+    "stocking_sh": "#c1b6a6",
+    "stocking_light": "#fff9eb",
     "stocking": "#f7f1e5",
     "boot": "#2a2832",
     "boot_light": "#514855",
@@ -74,10 +78,10 @@ J = {
     "pelvis": (192, 322), "neck": (194, 179), "head_top": (198, 89),
     "far_shoulder": (163, 211), "far_elbow": (145, 261), "far_wrist": (139, 300),
     "near_shoulder": (216, 214), "near_elbow": (249, 256), "near_wrist": (266, 223),
-    "far_hip": (180, 322), "far_knee": (174, 381), "far_ankle": (170, 434),
-    "near_hip": (203, 325), "near_knee": (211, 384), "near_ankle": (207, 434),
-    "tail_far": (175, 309), "tail_far_tip": (144, 372),
-    "tail_near": (209, 308), "tail_near_tip": (225, 375),
+    "far_hip": (174, 320), "far_knee": (177, 379), "far_ankle": (163, 434),
+    "near_hip": (204, 322), "near_knee": (222, 381), "near_ankle": (214, 434),
+    "tail_far": (164, 303), "tail_far_tip": (148, 393),
+    "tail_near": (209, 304), "tail_near_tip": (190, 397),
     "wig_queue": (158, 144), "wig_queue_tip": (135, 209),
     "star_halo": (200, 62), "star_halo_tip": (200, 37),
 }
@@ -126,47 +130,91 @@ NEAR_EYE = (207.8, 141.0)
 FAR_EYE = (227.4, 140.4)
 
 
+def along_joint(a, b):
+    """Normalized longitudinal coordinate, transverse offset in design px.
+
+    Negative transverse offsets face forward on a descending leg. Each
+    adjoining segment overlaps its joint instead of ending at the marker.
+    """
+    dx, dy = b[0]-a[0], b[1]-a[1]
+    length = math.hypot(dx, dy)
+    nx, ny = -dy/length, dx/length
+    return lambda t, w: (a[0]+t*dx+w*nx, a[1]+t*dy+w*ny)
+
+
+def trousers(side, z):
+    near = side == "near"
+    q = along_joint(J[side+"_hip"], J[side+"_knee"])
+    width = 1.0 if near else 0.88
+    def d(points):
+        return S([q(t, w*width) for t,w in points])
+    name = side+"_breeches"
+    piece(name, side+"_leg_u", z,
+          d([(-.18,-8),(-.09,-16),(.25,-17),(.62,-14),(.94,-11),(1.12,-8),(1.18,2),(1.09,11),(.77,12),(.39,15),(.05,16),(-.16,9)]),
+          C["pants"] if near else C["pants_dark"], [
+              P(d([(-.04,8),(.25,14),(.65,10),(.96,8),(1.10,3),(1.06,8),(.76,11),(.38,14),(.04,15)]),C["pants_dark"]),
+              P(d([(-.04,-11),(.26,-13),(.57,-10),(.84,-7),(.99,-3),(.72,-2),(.44,-5),(.13,-5)]),C["pants_light"] if near else C["pants_mid"]),
+              P(d([(.82,-10),(.94,-11),(1.10,-7),(1.14,3),(1.08,10),(.96,9),(.98,-1)]),C["pants_mid"]),
+              L([q(.99,-8*width),q(1.04,0),q(1.03,8*width)],C["pants_dark"],1.7),
+          ],width=3.0)
+
+
+def stocking(side, z):
+    near = side == "near"
+    q = along_joint(J[side+"_knee"], J[side+"_ankle"])
+    width = 1.0 if near else .89
+    def d(points):
+        return S([q(t,w*width) for t,w in points])
+    piece(side+"_shin",side+"_leg_l",z,
+          d([(-.13,-9),(.08,-11),(.30,-12),(.53,-9),(.88,-7),(1.13,-7),(1.14,6),(.92,7),(.54,9),(.32,12),(.06,10),(-.13,8)]),
+          C["stocking"] if near else C["linen_dark"], [
+              P(d([(-.06,5),(.21,10),(.48,8),(.84,5),(1.10,5),(1.12,-1),(.77,1),(.45,3),(.20,4)]),C["stocking_sh"]),
+              P(d([(.05,-6),(.25,-8),(.53,-6),(.86,-4),(1.08,-3),(.97,-1),(.51,-2),(.23,-3)]),C["stocking_light"] if near else C["linen"]),
+              L([q(.13,-8*width),q(.19,0),q(.13,8*width)],C["stocking_sh"],1.4),
+          ],width=2.8)
+
+
+def shoe(side, key, z):
+    near = side == "near"
+    x,y=J[side+"_ankle"]
+    w=1.0 if near else .91
+    def q(a,b): return (x+a*w,y+b)
+    def d(points): return S([q(a,b) for a,b in points])
+    # heel, instep, rounded toe, and flat sole. Both soles share GROUND_Y.
+    piece(key,side+"_foot",z,
+          d([(-11,-9),(-4,-12),(6,-9),(14,-3),(27,0),(37,4),(39,10),(34,12),(-12,12),(-15,7),(-14,-3)]),C["boot"],[
+              P(d([(-9,-5),(-3,-9),(5,-6),(15,1),(27,3),(31,6),(12,5),(2,1),(-9,2)]),C["boot_light"]),
+              P(poly([q(-3,-9),q(10,-6),q(9,3),q(-4,0)]),C["gold"],INK,1.4),
+              P(poly([q(0,-6),q(7,-4),q(6,0),q(-1,-2)]),C["boot"]),
+              L([q(-11,9),q(10,9),q(34,9)],INK,1.7),
+          ],width=3.0)
+
+
 def draw():
     svg.configure(dx=44, dy=32, ink=INK, ow=1.55, colors=C)
 
-    # Rear lower body
-    piece("far_foot_art", "far_foot", 14,
-          S([(152,427), (177,427), (194,435), (201,446), (150,446)]),
-          C["boot"], [
-              P(S([(156,432), (176,432), (191,439), (194,443), (157,442)]), C["boot_light"]),
-              P(poly([(164,430), (176,430), (176,438), (164,438)]), C["gold"], INK, 1.5),
-              L([(154,445), (198,445)], INK, 2),
-          ], width=3.5)
-    piece("far_shin", "far_leg_l", 12,
-          S([(165,374), (181,374), (180,438), (164,438)]),
-          C["stocking"], [
-              P(S([(170,388), (176,389), (175,433), (169,433)]), C["linen"]),
-              L([(165,392), (180,392)], C["linen_dark"], 1.6),
-          ], width=3.3)
-    piece("far_breeches", "far_leg_u", 13,
-          S([(170,318), (186,316), (191,334), (186,386), (167,384), (165,334)]),
-          C["pants"], [
-              P(S([(173,330), (181,328), (179,378), (171,379)]), C["pants_light"]),
-              L([(167,380), (184,382)], C["coat_dark"], 1.8),
-          ], width=3.6)
-
-    # Full, tailored justaucorps skirts. Their roots still surround the hip
-    # joints, and the separately skinned tails follow the existing motion.
+    # Rear leg and a long, gravity-hung back skirt. The hips, not the
+    # torso lean, own the cloth roots. The front opening shows the breeches.
+    stocking("far", 12)
+    trousers("far", 13)
+    shoe("far", "far_foot_art", 14)
     piece("far_coat_tail", "tail_far", 9,
-          S([(169,299),(186,301),(190,317),(183,351),(170,385),(150,400),(133,394),(141,372),(153,333)]),
-          C["coat_mid"], [
-              P(S([(171,307),(179,309),(174,351),(163,381),(145,393),(151,367),(163,329)]),C["coat"]),
-              L([(138,391),(149,397),(166,387),(179,359)],C["gold_dark"],2.1),
-              L([(154,373),(166,343),(173,321)],C["coat_dark"],2.4),
-          ], width=3.7)
+          S([(156,294),(181,298),(185,316),(177,345),(167,368),(161,390),(151,398),(132,397),(121,390),(131,375),(141,340),(147,314)]),
+          C["coat_dark"], [
+              P(S([(156,303),(171,308),(169,336),(157,363),(148,389),(135,392),(129,388),(141,363),(150,332)]),C["coat_mid"]),
+              L([(125,388),(135,394),(151,394),(159,388)],C["gold_dark"],2.3),
+              L([(154,319),(149,345),(138,376)],C["coat"],2.4),
+          ],width=3.0)
+    # Both skirts fall behind the legs: the nearer panel overlaps the far
+    # skirt, not the far knee, so the full leg anatomy remains readable.
     piece("near_coat_tail", "tail_near", 10,
-          S([(197,300),(218,300),(227,319),(234,349),(237,386),(228,399),(211,397),(199,366),(192,330)]),
+          S([(190,293),(216,296),(225,310),(220,331),(211,351),(207,371),(207,387),(200,397),(182,403),(162,397),(150,389),(161,369),(171,343),(181,321)]),
           C["coat"], [
-              P(S([(201,311),(207,314),(209,347),(221,388),(212,391),(202,363),(196,331)]),C["coat_dark"]),
-              P(S([(216,310),(222,321),(229,351),(231,385),(226,390),(219,353)]),C["coat_light"]),
-              L([(212,393),(228,395),(234,386)],C["gold"],2.4),
-              L([(222,337),(227,374)],C["coat_edge"],1.7),
-          ], width=3.7)
+              P(S([(191,304),(198,309),(188,335),(175,365),(164,388),(179,397),(163,393),(156,387),(172,354),(181,330)]),C["coat_dark"]),
+              P(S([(208,302),(220,311),(215,334),(205,356),(201,376),(202,386),(194,394),(186,394),(189,370),(198,343)]),C["coat_light"]),
+              L([(154,388),(165,395),(183,399),(199,393),(204,387)],C["gold"],2.4),
+              L([(203,329),(194,351),(187,378)],C["coat_edge"],1.7),
+          ],width=3.0)
 
     # Long natural curled locks taper down behind the collar. All remain on
     # the original queue bone, so they move as a single hanging mass.
@@ -185,80 +233,83 @@ def draw():
               P(S([(154,214), (163,219), (154,259), (145,261)]), C["coat_light"]),
               L([(144,262), (153,265)], C["gold_dark"], 1.9),
           ], width=3.4)
-    piece("far_arm_lower", "far_arm_l", 23,
+    piece("far_arm_lower", "far_arm_l", 47,
           S([(136,255), (154,261), (151,311), (132,313), (129,305), (131,277)]),
           C["coat"], [
               P(S([(141,270), (149,272), (143,302), (135,304)]), C["coat_light"]),
               L([(133,298), (146,302)], C["gold"], 2.4),
           ], width=3.4)
-    piece("far_cuff", "far_arm_l", 24,
+    piece("far_cuff", "far_arm_l", 48,
           S([(128,299), (146,302), (145,315), (134,321), (125,314)]),
           C["linen"], [L([(129,309), (143,310)], C["linen_dark"], 1.4)], width=2.2)
-    piece("principia_open_cover", "far_hand", 28.2,
-          S([(103,281), (134,292), (166,281), (170,322), (138,341), (102,325)]),
-          C["book"], [L([(138,292), (139,338)], C["gold"], 2.1)], width=2.6,
+    # The book and its visible gripping fingers all share the same wrist
+    # transform. Closed cover and open spread meet the same grip at (139,300).
+    # The paper never paints over the fingers. The closed book is held at its
+    # lower fore-edge, rather than suspended from the middle of an unseen fist.
+    piece("principia_open_cover", "far_hand", 49.2,
+          S([(99,258),(133,267),(139,272),(174,258),(177,300),(140,319),(99,303)]),
+          C["book"],[L([(139,272),(140,316)],C["gold"],2.1)],width=2.6,
           extra=' data-rig-opacity="prop.book_open"')
-    piece("principia_open_left", "far_hand", 28.4,
-          S([(106,282), (132,289), (138,297), (138,329), (130,320), (106,318)]),
-          C["paper"], [
-              L([(112,294), (128,299)], C["gold_dark"], 1.4),
-              L([(112,301), (128,306)], C["gold_dark"], 1.1),
-              L([(111,308), (128,313)], C["gold_dark"], 1.1),
-          ], width=2.2, extra=' data-rig-opacity="prop.book_open"')
-    piece("principia_open_right", "far_hand", 28.6,
-          S([(139,297), (142,289), (164,282), (166,316), (142,328), (139,329)]),
-          C["linen"], [
-              L([(147,300), (160,293)], C["gold_dark"], 1.4),
-              L([(147,307), (160,300)], C["gold_dark"], 1.1),
-              L([(146,314), (160,307)], C["gold_dark"], 1.1),
-          ], width=2.2, extra=' data-rig-opacity="prop.book_open"')
-    piece("principia_book", "far_hand", 29,
-          S([(101,282),(137,282),(149,290),(154,350),(150,356),(109,358),(103,350)]),
-          C["book"], [
-              P(poly([(141,287),(151,289),(157,349),(151,353),(146,349)]),C["paper"],INK,1.3),
-              L([(148,298),(151,339),(154,348)],C["linen_dark"],1.1),
-              P(S([(106,288),(136,287),(144,293),(148,347),(111,351)]),C["book_light"]),
-              P(S([(107,288),(115,289),(118,350),(111,353),(106,348)]),C["book"]),
-              P(poly([(116,295),(136,294),(142,343),(119,346)]),"none",C["gold"],1.65),
-              # Orbital diagram in gilt: central sun, elliptical orbit and
-              # tiny moving body. Readable even where title lettering is not.
-              E(129,320,9,13,"none",C["gold"],1.7,rot=-18),
-              E(129,320,3.0,3.0,C["gold_light"]),
-              E(135,310,2.3,2.3,C["gold_light"]),
-              L([(119,301),(133,300)],C["gold_light"],1.6),
-              L([(122,339),(139,338)],C["gold"],1.35),
-              L([(108,298),(115,298)],C["gold_dark"],2.0),
-              L([(109,343),(117,343)],C["gold_dark"],2.0),
-          ],width=2.8,extra=' data-rig-opacity="prop.book" data-rig-default="1"')
-    piece("far_hand_fist", "far_hand", 27,
-          S([(129,296),(135,293),(143,295),(148,301),(146,310),(140,315),(132,315),(126,309),(125,303)]),
-          C["skin"], [
-              P(S([(127,305),(133,309),(140,309),(145,304),(144,311),(138,314),(131,313)]),C["skin_dark"]),
-              P(S([(130,298),(135,295),(141,297),(142,302),(136,303),(131,305)]),C["skin_light"]),
-              L([(135,304),(143,306)],C["skin_dark"],1.3),
-              L([(133,307),(140,310)],C["skin_dark"],1.2),
-          ], width=2.3)
+    piece("principia_open_left", "far_hand", 49.4,
+          S([(102,259),(128,265),(138,275),(138,309),(127,302),(103,297)]),C["paper"],[
+              L([(109,273),(129,280)],C["gold_dark"],1.4),
+              L([(109,281),(129,288)],C["gold_dark"],1.1),
+              L([(109,289),(129,296)],C["gold_dark"],1.1),
+          ],width=2.0,extra=' data-rig-opacity="prop.book_open"')
+    piece("principia_open_right", "far_hand", 49.6,
+          S([(140,275),(146,267),(172,259),(173,295),(150,307),(140,309)]),C["linen"],[
+              L([(147,279),(166,271)],C["gold_dark"],1.4),
+              L([(147,287),(166,279)],C["gold_dark"],1.1),
+              L([(147,295),(166,287)],C["gold_dark"],1.1),
+          ],width=2.0,extra=' data-rig-opacity="prop.book_open"')
+    piece("principia_book", "far_hand", 50,
+          S([(99,240),(137,238),(149,247),(154,309),(150,318),(104,320),(98,313)]),
+          C["book"],[
+              P(poly([(139,244),(149,246),(157,308),(151,314),(145,310)]),C["paper"],INK,1.3),
+              L([(148,253),(152,295),(154,307)],C["linen_dark"],1.1),
+              P(S([(104,245),(135,244),(143,250),(148,309),(106,314)]),C["book_light"]),
+              P(S([(103,245),(112,246),(116,313),(106,316),(101,310)]),C["book"]),
+              P(poly([(114,251),(135,250),(142,304),(117,308)]),"none",C["gold"],1.65),
+              E(128,278,9,13,"none",C["gold"],1.7,rot=-18),
+              E(128,278,3.0,3.0,C["gold_light"]),
+              E(134,268,2.3,2.3,C["gold_light"]),
+              L([(118,257),(132,256)],C["gold_light"],1.6),
+              L([(121,300),(139,299)],C["gold"],1.35),
+              L([(103,253),(112,253)],C["gold_dark"],2.0),
+              L([(105,305),(115,305)],C["gold_dark"],2.0),
+          ],width=2.7,extra=' data-rig-opacity="prop.book" data-rig-default="1"')
+    piece("far_hand_fist", "far_hand", 51,
+          S([(134,295),(142,294),(150,295),(155,300),(152,307),(146,313),(137,315),(128,311),(125,305),(128,299)]),
+          C["skin"],[
+              P(S([(128,305),(135,310),(143,310),(152,303),(150,309),(144,314),(135,314),(129,311)]),C["skin_dark"]),
+              P(S([(131,299),(137,296),(145,296),(148,299),(142,302),(134,304),(130,307)]),C["skin_light"]),
+              L([(138,304),(147,305),(151,302)],C["skin_dark"],1.3),
+              L([(135,308),(143,310),(148,307)],C["skin_dark"],1.2),
+          ],width=2.2)
 
     # Core body with explicit pelvis bridge.
     piece("neck_base", "torso", 36,
           S([(180,161), (204,160), (205,199), (180,207), (173,195)]),
           C["skin"], [P(S([(180,178), (191,179), (190,201), (179,199)]), C["skin_dark"])], width=2.6)
     piece("torso_coat", "torso", 40,
-          S([(151,210),(168,191),(205,192),(224,205),(229,227),(225,258),(223,294),(210,319),(177,322),(155,306),(151,280),(148,244)]),
+          S([(151,210),(168,191),(205,192),(224,205),(229,227),(225,258),(223,294),(215,313),(205,317),(177,313),(155,306),(151,280),(148,244)]),
           C["coat"], [
               P(S([(150,222),(162,213),(164,261),(164,290),(178,313),(174,319),(156,305),(151,276)]),C["coat_dark"]),
               P(S([(211,206),(222,217),(223,242),(217,286),(207,307),(204,278),(209,250)]),C["coat_light"]),
               L([(155,268),(160,291),(165,299)],C["coat_mid"],2.1),
               L([(217,258),(213,278),(211,293)],C["coat_edge"],1.3),
           ], width=3.9)
-    piece("pelvis_panel", "pelvis", 41,
-          S([(170,303),(209,303),(219,316),(209,332),(175,333),(165,318)]),
-          C["coat_dark"], [
-              P(S([(178,306),(204,308),(210,316),(205,325),(180,326),(173,316)]),C["vest_dark"]),
-              E(192,317,4.8,4.6,C["gold_dark"],INK,1.2),E(191,316,2.6,2.4,C["gold_light"]),
-          ],width=3.1)
+    # Breeches seat: continuous with the two thighs. No separate red
+    # belt/hip plate. The torso and waistcoat cover the top of the seat.
+    piece("pelvis_panel", "pelvis", 11,
+          S([(165,292),(192,291),(216,296),(222,309),(218,326),(205,334),(193,329),(181,334),(166,327),(159,314)]),
+          C["pants"],[
+              P(S([(163,300),(176,296),(181,318),(187,327),(180,332),(165,325),(160,315)]),C["pants_dark"]),
+              P(S([(194,297),(211,300),(216,312),(211,325),(203,330),(198,324)]),C["pants_mid"]),
+              L([(193,313),(192,322),(191,329)],C["pants_dark"],1.6),
+          ],width=1.6)
     piece("waistcoat", "torso", 42,
-          S([(178,203),(201,203),(213,226),(209,273),(207,301),(196,318),(182,316),(173,299),(171,239)]),
+          S([(178,203),(201,203),(213,226),(209,273),(208,300),(202,323,True),(193,313,True),(181,323,True),(173,299),(171,239)]),
           C["vest"], [
               P(S([(176,211),(185,211),(181,241),(181,276),(186,306),(182,310),(176,297),(173,254)]),C["vest_dark"]),
               P(S([(200,216),(207,230),(203,263),(202,294),(197,307),(195,291),(196,246)]),C["vest_light"]),
@@ -293,26 +344,10 @@ def draw():
           poly([(211,237), (216,241), (211,246), (206,241)]),
           C["gold"], [P(poly([(211,239), (213,241), (211,243), (209,241)]), C["gold_dark"], INK, 1.0)], width=2.0)
 
-    # Front legs
-    piece("near_breeches", "near_leg_u", 50,
-          S([(196,319), (211,322), (219,343), (222,380), (209,392), (197,386), (193,355)]),
-          C["pants"], [
-              P(S([(204,334), (212,345), (215,376), (209,383)]), C["pants_light"]),
-              L([(201,384), (217,383)], C["coat_dark"], 1.8),
-          ], width=3.6)
-    piece("near_shin", "near_leg_l", 51,
-          S([(201,378), (221,380), (219,439), (200,439), (197,431), (201,396)]),
-          C["stocking"], [
-              P(S([(208,397), (214,397), (211,432), (206,432)]), C["linen"]),
-              L([(202,392), (220,396)], C["linen_dark"], 1.6),
-          ], width=3.3)
-    piece("near_shoe", "near_foot", 52,
-          S([(198,427), (213,427), (223,435), (244,439), (247,449), (194,449), (192,444)]),
-          C["boot"], [
-              P(S([(200,431), (212,431), (221,439), (240,441), (243,445), (198,445)]), C["boot_light"]),
-              P(poly([(201,430), (214,431), (214,439), (201,438)]), C["gold"], INK, 1.5),
-              L([(194,448), (242,448)], INK, 2),
-          ], width=3.5)
+    # Front leg overlaps the pelvis and skirt, which never inherits knee rotation.
+    stocking("near", 16)
+    trousers("near", 17)
+    shoe("near", "near_shoe", 18)
 
     # Head and hair.
     piece("wig_back_mass", "head", 57,
@@ -526,7 +561,7 @@ def draw():
     ], "prop.apple")
 
     source = svg.document(
-        size=(W, H), design="gnu-ton-scholar-v4-tailored-peruke",
+        size=(W, H), design="gnu-ton-scholar-v5-draped-coat",
         layer_id="scholar-three-quarter", label="GNU-ton Scholar - Three Quarter",
         comment=["<!-- A programmatic SVG: Editable articulated scholar: tailored coat, layered peruke, Principia and quill. -->"],
         joints=svg.joints_layer(J),

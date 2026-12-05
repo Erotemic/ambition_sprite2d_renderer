@@ -114,15 +114,67 @@ def test_specials_have_distinct_implement_poses_and_gravity_dive():
     for t in (0.1, 0.2):
         guard = fighter.solve("special_down", t)[1]
         assert guard["prop.book"] == 1.0 and guard["prop.book_open"] == 0.0
-        assert guard["bone.far_hand.z"] >= 40.0
+        assert guard["bone.far_hand.z"] == 0.0
     release = fighter.solve("special_down", 0.45)[1]
     assert release["bone.far_hand.z"] == 0.0
     flash = fighter.solve("special_neutral", 0.424)[1]
     assert flash["prop.book"] == 0.0 and flash["prop.book_open"] == 1.0
-    assert flash["bone.far_hand.z"] >= 40.0
+    assert flash["bone.far_hand.z"] == 0.0
     dive, dive_params = fighter.solve("special_air_down", 0.354)
     aerial, _ = fighter.solve("air_down", 0.335)
     assert abs(dive_params["root_x"]) < 1e-4
     assert abs(dive_params["root_y"]) < 1e-4
     assert math.dist(dive["near_hand"].origin, aerial["near_hand"].origin) > 10
     assert dive["near_foot"].origin[1] > aerial["near_foot"].origin[1] + 5
+
+
+
+def test_scholar_book_has_stable_grip_and_depth_in_all_clips():
+    from ambition_sprite2d_renderer.authoring.rigdoc import ordered_parts, visible_parts
+    from ambition_sprite2d_renderer.authoring.part_hierarchy import rig_track_parents
+    paths = (BOSS, FIGHTER, FIGHTER.with_name("gnu_ton_scholar_boss.rig.json"))
+    for path in paths:
+        doc = RigDocument.load(path)
+        parts = {part["name"]: part for part in doc.parts}
+        book = [part for name, part in parts.items() if name.startswith("principia_")]
+        fist = parts["far_hand_fist"]
+        assert all(part["bone"] == fist["bone"] == "far_hand" and part["pivot"] == fist["pivot"] for part in book)
+        parents = rig_track_parents([doc.data])
+        assert all(parents[part["name"]] == "far_hand_fist" for part in book)
+        for row in doc.clips:
+            for i in range(17):
+                params = doc.sample(row, i / 16)
+                assert all(params.get(f"bone.{bone}.z", 0) == 0 for bone in ("far_arm_u", "far_arm_l", "far_hand")), (row, i)
+                closed, opened = params["prop.book"], params["prop.book_open"]
+                assert closed in (0.0, 1.0) and opened in (0.0, 1.0) and closed + opened <= 1, (row, i)
+                ordered = ordered_parts(visible_parts(doc.parts, doc.features), params)
+                z = {part["name"]: k for k, part in enumerate(ordered)}
+                assert z["torso_coat"] < z["far_arm_lower"] < z["far_cuff"]
+                assert all(z["far_cuff"] < z[part["name"]] < z["far_hand_fist"] < z["head_face"] for part in book)
+
+
+def test_scholar_hips_own_coat_and_knees_bend_forward():
+    doc = RigDocument.load(BOSS)
+    bones = {bone["name"]: bone for bone in doc.bones}
+    assert all(bones[name]["parent"] == "pelvis" for name in ("tail_far", "tail_near"))
+    assert all(leg["bend"] == 1.0 for leg in doc.ik_legs)
+    rest, params = doc.solve("rest", 0)
+    leaned, _ = doc.solve("rest", 0, channel_overrides={"torso": 35.0})
+    for tail in ("tail_far", "tail_near"):
+        assert math.dist(rest[tail].origin, leaned[tail].origin) < 1e-6
+        assert abs(rest[tail].angle - leaned[tail].angle) < 1e-6
+    # Both knees sit ahead of the hip-to-ankle segment in this 3/4 view.
+    for side in ("far", "near"):
+        hip, knee, ankle = [rest[f"{side}_{bone}"].origin for bone in ("leg_u", "leg_l", "foot")]
+        u = (knee[1] - hip[1]) / (ankle[1] - hip[1])
+        assert knee[0] > hip[0] + u * (ankle[0] - hip[0]), side
+
+
+def test_book_stays_upright_during_ordinary_locomotion():
+    doc = RigDocument.load(FIGHTER)
+    for row in ("idle", "walk", "run", "crouch_walk"):
+        angles = []
+        for i in range(33):
+            world, _ = doc.solve(row, i / 32)
+            angles.append((world["far_hand"].angle + 180) % 360 - 180)
+        assert max(angles) - min(angles) <= 4.1, (row, angles)

@@ -64,7 +64,7 @@ def main():
         raise SystemExit("Build the art and the boss rig (`gnu_ton_scholar_villain`) first")
     # JSON only, as the fighter's builder: `CR.write` would rewrite the catalog
     # in the shared SVG.
-    doc = CR.build(spec)
+    doc = B.build_scholar(spec)
     RIG.parent.mkdir(parents=True, exist_ok=True)
     RIG.write_text(CR.compact_keys(json.dumps(doc, indent=1)) + "\n", encoding="utf8")
     A.stamp(RIG)

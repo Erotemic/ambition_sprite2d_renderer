@@ -45,7 +45,7 @@ def make_spec():
 def build() -> dict:
     """The fighter rig document. The rows of ``F.PLANTED`` are put
     on the floor when drawn (``frame.plant``)."""
-    fighter = CR.build(make_spec())
+    fighter = B.build_scholar(make_spec())
     fighter["frame"]["plant"] = {row: "each" for row in F.PLANTED}
     return fighter
 

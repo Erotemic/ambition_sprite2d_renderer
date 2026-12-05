@@ -8,16 +8,38 @@ near_coat_tail--front-skirt-inset-shadow,Front skirt inset shadow,near_coat_tail
 near_coat_tail--front-skirt-lit-edge,Front skirt lit edge,near_coat_tail,tail_near,path,,,,,
 near_coat_tail--front-skirt-hem-braid,Front skirt hem braid,near_coat_tail,tail_near,path,,,,,
 near_coat_tail--front-skirt-fold-highlight,Front skirt fold highlight,near_coat_tail,tail_near,path,,,,,
+pelvis_panel--breeches-seat-silhouette,Breeches seat silhouette,pelvis_panel,pelvis,path,,,,,
+pelvis_panel--breeches-seat-rear-shadow,Breeches seat rear shadow,pelvis_panel,pelvis,path,,,,,
+pelvis_panel--breeches-seat-near-lit-panel,Breeches seat near lit panel,pelvis_panel,pelvis,path,,,,,
+pelvis_panel--breeches-center-fold,Breeches center fold,pelvis_panel,pelvis,path,,,,,
 far_shin--rear-white-stocking-outline,Rear white stocking outline,far_shin,far_leg_l,path,,,,,
+far_shin--rear-stocking-calf-shadow,Rear stocking calf shadow,far_shin,far_leg_l,path,,,,,
 far_shin--rear-stocking-front-highlight,Rear stocking front highlight,far_shin,far_leg_l,path,,,,,
 far_shin--rear-stocking-cuff-seam,Rear stocking cuff seam,far_shin,far_leg_l,path,,,,,
 far_breeches--rear-upper-trouser-leg,Rear upper trouser leg,far_breeches,far_leg_u,path,,,,,
+far_breeches--rear-trouser-seat-shadow,Rear trouser seat shadow,far_breeches,far_leg_u,path,,,,,
 far_breeches--rear-trouser-leg-highlight,Rear trouser leg highlight,far_breeches,far_leg_u,path,,,,,
+far_breeches--rear-knee-fold,Rear knee fold,far_breeches,far_leg_u,path,,,,,
 far_breeches--rear-trouser-knee-seam,Rear trouser knee seam,far_breeches,far_leg_u,path,,,,,
 far_foot_art--rear-shoe-outline,Rear shoe outline,far_foot_art,far_foot,path,,,,,
 far_foot_art--rear-shoe-leather-shine,Rear shoe leather shine,far_foot_art,far_foot,path,,,,,
 far_foot_art--rear-shoe-gold-buckle,Rear shoe gold buckle,far_foot_art,far_foot,path,,,,,
+far_foot_art--rear-shoe-buckle-opening,Rear shoe buckle opening,far_foot_art,far_foot,path,,,,,
 far_foot_art--rear-shoe-sole-seam,Rear shoe sole seam,far_foot_art,far_foot,path,,,,,
+near_shin--front-white-stocking-silhouette,Front white stocking silhouette,near_shin,near_leg_l,path,,,,,
+near_shin--front-stocking-calf-shadow,Front stocking calf shadow,near_shin,near_leg_l,path,,,,,
+near_shin--front-stocking-highlight,Front stocking highlight,near_shin,near_leg_l,path,,,,,
+near_shin--front-stocking-cuff-seam,Front stocking cuff seam,near_shin,near_leg_l,path,,,,,
+near_breeches--front-upper-trouser-leg,Front upper trouser leg,near_breeches,near_leg_u,path,,,,,
+near_breeches--front-trouser-seat-shadow,Front trouser seat shadow,near_breeches,near_leg_u,path,,,,,
+near_breeches--front-trouser-highlight,Front trouser highlight,near_breeches,near_leg_u,path,,,,,
+near_breeches--front-knee-fold,Front knee fold,near_breeches,near_leg_u,path,,,,,
+near_breeches--front-knee-seam,Front knee seam,near_breeches,near_leg_u,path,,,,,
+near_shoe--front-shoe-outer-leather,Front shoe outer leather,near_shoe,near_foot,path,,,,,
+near_shoe--front-shoe-leather-shine,Front shoe leather shine,near_shoe,near_foot,path,,,,,
+near_shoe--front-shoe-gold-buckle,Front shoe gold buckle,near_shoe,near_foot,path,,,,,
+near_shoe--front-shoe-buckle-opening,Front shoe buckle opening,near_shoe,near_foot,path,,,,,
+near_shoe--front-shoe-sole-seam,Front shoe sole seam,near_shoe,near_foot,path,,,,,
 wig_queue--hanging-wig-silhouette,Hanging wig silhouette,wig_queue,wig_queue,path,,,,,
 wig_queue--hanging-wig-deep-curl-shadow,Hanging wig deep curl shadow,wig_queue,wig_queue,path,,,,,
 wig_queue--hanging-wig-lit-lock,Hanging wig lit lock,wig_queue,wig_queue,path,,,,,
@@ -26,39 +48,6 @@ wig_queue--hanging-wig-curl-crease,Hanging wig curl crease,wig_queue,wig_queue,p
 far_arm_upper--rear-upper-coat-sleeve-outline,Rear upper coat sleeve outline,far_arm_upper,far_arm_u,path,,,,,
 far_arm_upper--rear-upper-sleeve-blue-fill,Rear upper sleeve blue fill,far_arm_upper,far_arm_u,path,,,,,
 far_arm_upper--rear-upper-sleeve-cuff-trim,Rear upper sleeve cuff trim,far_arm_upper,far_arm_u,path,,,,,
-far_arm_lower--rear-forearm-coat-sleeve-outline,Rear forearm coat sleeve outline,far_arm_lower,far_arm_l,path,,,,,
-far_arm_lower--rear-forearm-sleeve-highlight,Rear forearm sleeve highlight,far_arm_lower,far_arm_l,path,,,,,
-far_arm_lower--rear-forearm-gold-cuff-piping,Rear forearm gold cuff piping,far_arm_lower,far_arm_l,path,,,,,
-far_cuff--rear-linen-wrist-cuff,Rear linen wrist cuff,far_cuff,far_arm_l,path,,,,,
-far_cuff--rear-wrist-cuff-fold,Rear wrist cuff fold,far_cuff,far_arm_l,path,,,,,
-far_hand_fist--far-gripping-fist-silhouette,Far gripping fist silhouette,far_hand_fist,far_hand,path,,,,,
-far_hand_fist--far-hand-underside-shadow,Far hand underside shadow,far_hand_fist,far_hand,path,,,,,
-far_hand_fist--far-hand-thumb-and-knuckle-light,Far hand thumb and knuckle light,far_hand_fist,far_hand,path,,,,,
-far_hand_fist--far-finger-first-fold,Far finger first fold,far_hand_fist,far_hand,path,,,,,
-far_hand_fist--far-finger-second-fold,Far finger second fold,far_hand_fist,far_hand,path,,,,,
-principia_book--leather-book-silhouette,Leather book silhouette,principia_book,far_hand,path,,,,,prop.book
-principia_book--exposed-paper-block,Exposed paper block,principia_book,far_hand,path,,,,,prop.book
-principia_book--page-edge-lines,Page edge lines,principia_book,far_hand,path,,,,,prop.book
-principia_book--front-leather-panel,Front leather panel,principia_book,far_hand,path,,,,,prop.book
-principia_book--spine-leather-shadow,Spine leather shadow,principia_book,far_hand,path,,,,,prop.book
-principia_book--gilt-cover-border,Gilt cover border,principia_book,far_hand,path,,,,,prop.book
-principia_book--gilt-orbital-diagram,Gilt orbital diagram,principia_book,far_hand,ellipse,173,352,9,13,prop.book
-principia_book--central-sun,Central sun,principia_book,far_hand,ellipse,173,352,3,3,prop.book
-principia_book--orbiting-body,Orbiting body,principia_book,far_hand,ellipse,179,342,2.3,2.3,prop.book
-principia_book--top-gilt-rule,Top gilt rule,principia_book,far_hand,path,,,,,prop.book
-principia_book--bottom-gilt-rule,Bottom gilt rule,principia_book,far_hand,path,,,,,prop.book
-principia_book--upper-spine-band,Upper spine band,principia_book,far_hand,path,,,,,prop.book
-principia_book--lower-spine-band,Lower spine band,principia_book,far_hand,path,,,,,prop.book
-principia_open_cover--opened-book-outer-cover,Opened book outer cover,principia_open_cover,far_hand,path,,,,,prop.book_open
-principia_open_cover--opened-book-centre-spine-gold-crease,Opened book centre spine gold crease,principia_open_cover,far_hand,path,,,,,prop.book_open
-principia_open_left--opened-book-left-paper-page,Opened book left paper page,principia_open_left,far_hand,path,,,,,prop.book_open
-principia_open_left--left-page-top-writing,Left page top writing,principia_open_left,far_hand,path,,,,,prop.book_open
-principia_open_left--left-page-middle-writing,Left page middle writing,principia_open_left,far_hand,path,,,,,prop.book_open
-principia_open_left--left-page-bottom-writing,Left page bottom writing,principia_open_left,far_hand,path,,,,,prop.book_open
-principia_open_right--opened-book-right-paper-page,Opened book right paper page,principia_open_right,far_hand,path,,,,,prop.book_open
-principia_open_right--right-page-top-writing,Right page top writing,principia_open_right,far_hand,path,,,,,prop.book_open
-principia_open_right--right-page-middle-writing,Right page middle writing,principia_open_right,far_hand,path,,,,,prop.book_open
-principia_open_right--right-page-bottom-writing,Right page bottom writing,principia_open_right,far_hand,path,,,,,prop.book_open
 neck_base--neck-skin-connecting-head-to-torso,Neck skin connecting head to torso,neck_base,torso,path,,,,,
 neck_base--neck-shadow-behind-cravat,Neck shadow behind cravat,neck_base,torso,path,,,,,
 torso_coat--tailored-coat-silhouette,Tailored coat silhouette,torso_coat,torso,path,,,,,
@@ -66,10 +55,6 @@ torso_coat--coat-far-shadow-panel,Coat far shadow panel,torso_coat,torso,path,,,
 torso_coat--coat-near-lit-panel,Coat near lit panel,torso_coat,torso,path,,,,,
 torso_coat--waist-fold-shadow,Waist fold shadow,torso_coat,torso,path,,,,,
 torso_coat--waist-fold-highlight,Waist fold highlight,torso_coat,torso,path,,,,,
-pelvis_panel--pelvis-bridge-silhouette,Pelvis bridge silhouette,pelvis_panel,pelvis,path,,,,,
-pelvis_panel--pelvis-vest-lining,Pelvis vest lining,pelvis_panel,pelvis,path,,,,,
-pelvis_panel--pelvis-brass-button-base,Pelvis brass button base,pelvis_panel,pelvis,ellipse,236,349,4.8,4.6,
-pelvis_panel--pelvis-button-glint,Pelvis button glint,pelvis_panel,pelvis,ellipse,235,348,2.6,2.4,
 waistcoat--waistcoat-silhouette,Waistcoat silhouette,waistcoat,torso,path,,,,,
 waistcoat--waistcoat-shadow,Waistcoat shadow,waistcoat,torso,path,,,,,
 waistcoat--waistcoat-highlight,Waistcoat highlight,waistcoat,torso,path,,,,,
@@ -98,16 +83,39 @@ cravat--cravat-knot-crease,Cravat knot crease,cravat,torso,path,,,,,
 cravat--cravat-hanging-crease,Cravat hanging crease,cravat,torso,path,,,,,
 coat_pin--gold-lapel-pin-diamond-base,Gold lapel pin diamond base,coat_pin,torso,path,,,,,
 coat_pin--lapel-pin-inner-diamond,Lapel pin inner diamond,coat_pin,torso,path,,,,,
-near_breeches--front-upper-trouser-leg,Front upper trouser leg,near_breeches,near_leg_u,path,,,,,
-near_breeches--front-trouser-highlight,Front trouser highlight,near_breeches,near_leg_u,path,,,,,
-near_breeches--front-knee-seam,Front knee seam,near_breeches,near_leg_u,path,,,,,
-near_shin--front-white-stocking-silhouette,Front white stocking silhouette,near_shin,near_leg_l,path,,,,,
-near_shin--front-stocking-highlight,Front stocking highlight,near_shin,near_leg_l,path,,,,,
-near_shin--front-stocking-cuff-seam,Front stocking cuff seam,near_shin,near_leg_l,path,,,,,
-near_shoe--front-shoe-outer-leather,Front shoe outer leather,near_shoe,near_foot,path,,,,,
-near_shoe--front-shoe-leather-shine,Front shoe leather shine,near_shoe,near_foot,path,,,,,
-near_shoe--front-shoe-gold-buckle,Front shoe gold buckle,near_shoe,near_foot,path,,,,,
-near_shoe--front-shoe-sole-seam,Front shoe sole seam,near_shoe,near_foot,path,,,,,
+far_arm_lower--rear-forearm-coat-sleeve-outline,Rear forearm coat sleeve outline,far_arm_lower,far_arm_l,path,,,,,
+far_arm_lower--rear-forearm-sleeve-highlight,Rear forearm sleeve highlight,far_arm_lower,far_arm_l,path,,,,,
+far_arm_lower--rear-forearm-gold-cuff-piping,Rear forearm gold cuff piping,far_arm_lower,far_arm_l,path,,,,,
+far_cuff--rear-linen-wrist-cuff,Rear linen wrist cuff,far_cuff,far_arm_l,path,,,,,
+far_cuff--rear-wrist-cuff-fold,Rear wrist cuff fold,far_cuff,far_arm_l,path,,,,,
+principia_book--leather-book-silhouette,Leather book silhouette,principia_book,far_hand,path,,,,,prop.book
+principia_book--exposed-paper-block,Exposed paper block,principia_book,far_hand,path,,,,,prop.book
+principia_book--page-edge-lines,Page edge lines,principia_book,far_hand,path,,,,,prop.book
+principia_book--front-leather-panel,Front leather panel,principia_book,far_hand,path,,,,,prop.book
+principia_book--spine-leather-shadow,Spine leather shadow,principia_book,far_hand,path,,,,,prop.book
+principia_book--gilt-cover-border,Gilt cover border,principia_book,far_hand,path,,,,,prop.book
+principia_book--gilt-orbital-diagram,Gilt orbital diagram,principia_book,far_hand,ellipse,172,310,9,13,prop.book
+principia_book--central-sun,Central sun,principia_book,far_hand,ellipse,172,310,3,3,prop.book
+principia_book--orbiting-body,Orbiting body,principia_book,far_hand,ellipse,178,300,2.3,2.3,prop.book
+principia_book--top-gilt-rule,Top gilt rule,principia_book,far_hand,path,,,,,prop.book
+principia_book--bottom-gilt-rule,Bottom gilt rule,principia_book,far_hand,path,,,,,prop.book
+principia_book--upper-spine-band,Upper spine band,principia_book,far_hand,path,,,,,prop.book
+principia_book--lower-spine-band,Lower spine band,principia_book,far_hand,path,,,,,prop.book
+principia_open_cover--opened-book-outer-cover,Opened book outer cover,principia_open_cover,far_hand,path,,,,,prop.book_open
+principia_open_cover--opened-book-centre-spine-gold-crease,Opened book centre spine gold crease,principia_open_cover,far_hand,path,,,,,prop.book_open
+principia_open_left--opened-book-left-paper-page,Opened book left paper page,principia_open_left,far_hand,path,,,,,prop.book_open
+principia_open_left--left-page-top-writing,Left page top writing,principia_open_left,far_hand,path,,,,,prop.book_open
+principia_open_left--left-page-middle-writing,Left page middle writing,principia_open_left,far_hand,path,,,,,prop.book_open
+principia_open_left--left-page-bottom-writing,Left page bottom writing,principia_open_left,far_hand,path,,,,,prop.book_open
+principia_open_right--opened-book-right-paper-page,Opened book right paper page,principia_open_right,far_hand,path,,,,,prop.book_open
+principia_open_right--right-page-top-writing,Right page top writing,principia_open_right,far_hand,path,,,,,prop.book_open
+principia_open_right--right-page-middle-writing,Right page middle writing,principia_open_right,far_hand,path,,,,,prop.book_open
+principia_open_right--right-page-bottom-writing,Right page bottom writing,principia_open_right,far_hand,path,,,,,prop.book_open
+far_hand_fist--far-gripping-fist-silhouette,Far gripping fist silhouette,far_hand_fist,far_hand,path,,,,,
+far_hand_fist--far-hand-underside-shadow,Far hand underside shadow,far_hand_fist,far_hand,path,,,,,
+far_hand_fist--far-hand-thumb-and-knuckle-light,Far hand thumb and knuckle light,far_hand_fist,far_hand,path,,,,,
+far_hand_fist--far-finger-first-fold,Far finger first fold,far_hand_fist,far_hand,path,,,,,
+far_hand_fist--far-finger-second-fold,Far finger second fold,far_hand_fist,far_hand,path,,,,,
 wig_back_mass--rear-peruke-silhouette,Rear peruke silhouette,wig_back_mass,head,path,,,,,
 wig_back_mass--rear-swept-lock,Rear swept lock,wig_back_mass,head,path,,,,,
 wig_back_mass--rear-deep-shadow,Rear deep shadow,wig_back_mass,head,path,,,,,

@@ -39,10 +39,10 @@ RAISED = {"nu": -57, "ne": 24, "nw": -80}
 # front of the face.
 STANCE = {
     **B.REST,
-    "y": 9, "lean": 11, "head": -4,
+    "y": 7, "lean": 7, "head": -3,
     "nu": 48, "ne": 96, "nw": -55,
-    "fu": 111, "fe": -20, "fw": 105,
-    "nf": ground("near", 16), "ff": ground("far", -18),
+    "fu": 124, "fe": 35, "fw": -83,
+    "nf": ground("near", 10), "ff": ground("far", -12),
     "eye": "open", "mouth": "closed", "book": 1, "book_open": 0,
     "quill": 1, "stars": 0, "apple": 0,
 }
@@ -113,19 +113,23 @@ def cycle_legs(kind: str):
     lift = {"walk": 12, "run": 20, "crouch_walk": 6}[kind]
     crouched = kind == "crouch_walk"
     fast = kind == "run"
-    idle_encoding = hold(STANCE, sway=2, flutter=3, queue=2)
 
     def draw(i: int, n: int, t: float):
         theta = math.tau * t
         pose = {
             **STANCE,
-            "y": (22 if crouched else 0) + (3.0 if fast else 1.3) * math.sin(2 * theta),
+            "y": (22 if crouched else 8) + (3.0 if fast else 1.3) * math.sin(2 * theta),
             "lean": (18 if fast else 16 if crouched else 9) + 3 * math.sin(theta),
             "head": -3 + 2 * math.sin(theta + 0.4),
             "nu": STANCE["nu"] + (20 if fast else 12) * math.sin(theta + 0.4),
-            "fu": 111 - (30 if fast else 20) * math.sin(theta + 0.4),
-            "near_tail": 5 * math.sin(theta + 0.3),
-            "far_tail": -6 * math.sin(theta + 0.3),
+            # A heavy book is carried, not swung like an empty arm. The
+            # forearm keeps the same absolute direction while the upper arm
+            # absorbs the step. The cover's orientation is nearly constant.
+            "fu": STANCE["fu"] + (7 if fast else 4) * math.sin(theta + .4),
+            "fe": STANCE["fe"] + (7 if fast else 4) * math.sin(theta + .4),
+            "fw": STANCE["fw"] + 2 * math.sin(theta),
+            "near_tail": (16 if fast else 5) + 4 * math.sin(theta + .3),
+            "far_tail": (10 if fast else 3) + 3 * math.sin(theta + .1),
         }
         # Back half of stride is grounded. Forward swing lifts the foot.
         for side, phase in (("near", 0), ("far", math.pi)):
@@ -133,22 +137,17 @@ def cycle_legs(kind: str):
             dx = stride * math.cos(s)
             h = lift * max(0, math.sin(s))
             pose["nf" if side == "near" else "ff"] = ground(side, dx, h)
-        channels = idle_encoding(i, n, t)
-        channels.update(B.BODY.channels(pose))
-        # Above, angle/IK channels use the changing pose, while baseline
-        # expression and accessory opacity channels come from the shared rig.
-        return channels
+        return B.pose_channels(pose, t, sway=1.0, flutter=1.4, queue=1.0)
 
     return draw
 
 
 CROUCH = {**STANCE, "y": 25, "lean": 19, "head": -8,
-          "nu": 19, "ne": 58, "nw": RAISED["nw"], "fu": 157, "fe": 26,
+          "nu": 19, "ne": 58, "nw": RAISED["nw"], "fu": 133, "fe": 43,
           "nf": ground("near", 15), "ff": ground("far", -19)}
-SHIELD = {**STANCE, "lean": -9, "nu": -14, "ne": 92, "nw": -75,
-          # Bring the book in front of the chest and in front of the coat,
-          # below the near arm. The far-hand bone also owns the book pages.
-          "fu": 15, "fe": 95, "fw": -42, "fz": 42, "eye": "angry",
+SHIELD = {**STANCE, "lean": 1, "nu": 132, "ne": 32, "nw": -8,
+          # Raise the book without changing its paint layers.
+          "fu": 39, "fe": 17, "fw": -82, "eye": "angry",
           "book": 1, "quill": 1, "nf": ground("near", 12), "ff": ground("far", -14)}
 GRAB = {**STANCE, "lean": 14, "nu": -9, "ne": -3, "nw": -20,
         "fu": 1, "fe": 0, "fw": -3, "quill": 0, "book": 0,
@@ -381,7 +380,7 @@ register("jab_3", action({"x": -6, "lean": -7, "nu": -70,
 register("dash_attack", action({"x": -5, "y": 12, "lean": 29,
                                "nf": ground("near", 8)},
                               {"x": 31, "lean": 39, "nu": 5, "ne": -12,
-                               "nw": -2, "fu": -28, "eye": "angry",
+                               "nw": -2, "fu": 118, "fe": 34, "eye": "angry",
                                "nf": ground("near", 35),
                                "ff": ground("far", -28, 4)},
                               {"x": 25, "lean": 23, "near_tail": 24}), 8, 62)
@@ -427,7 +426,7 @@ register("smash_up", action({**CROUCH, "nu": -35,
                              "ne": 106, "head": -15},
                             {"y": -17, "lean": -17,
                              "nu": -106, "ne": -2, "nw": -93,
-                             "fu": -85, "fe": 13, "head": -30,
+                             "fu": 110, "fe": 42, "head": -30,
                              "mouth": "open", "near_tail": 28,
                              "ff": ground("far", -17)},
                             {"nu": -48, "lean": -10}, flutter=6), 9, 68)
@@ -456,15 +455,15 @@ register("air_forward", action({**FLIGHT, "nu": -81, "ne": 58},
                                 "ff": air("far", -17, -32),
                                 "eye": "angry"}, FLIGHT,
                                start=FLIGHT, end=FLIGHT), 8, 62)
-register("air_back", action({**FLIGHT, "nu": 23, "fu": -105},
-                            {**FLIGHT, "lean": -23, "fu": -177, "fe": -9,
-                             "fw": 176, "nf": air("near", 17, -28),
+register("air_back", action({**FLIGHT, "nu": 23, "fu": 115, "fe": 65, "fw": -78},
+                            {**FLIGHT, "lean": -12, "fu": 145, "fe": -20,
+                             "fw": -98, "nf": air("near", 17, -28),
                              "ff": air("far", -33, -30)}, FLIGHT,
                             start=FLIGHT, end=FLIGHT), 8, 64)
 register("air_up", action({**FLIGHT, "head": -29,
                            "nu": -42, "ne": 86},
                           {**FLIGHT, "nu": -109, "ne": 0,
-                           "nw": -91, "head": -32, "fu": -54,
+                           "nw": -91, "head": -32, "fu": 118, "fe": 45,
                            "near_tail": 22}, FLIGHT,
                           start=FLIGHT, end=FLIGHT), 8, 65)
 register("air_down", action({**FLIGHT, "lean": 30,
@@ -481,12 +480,12 @@ register("air_land", transition(CROUCH, source=FLIGHT), 5, 65)
 # Opticks: consult the book, then present it at chest height. His quill is
 # aimed outward like an optical pointer rather than flailing overhead.
 OPTICKS_READ = {**STANCE, "book": 0, "book_open": 1,
-                "fu": 48, "fe": 104, "fw": -88, "fz": 42,
-                "nu": 42, "ne": 58, "nw": -4,
+                "fu": 58, "fe": 44, "fw": -88,
+                "nu": 132, "ne": 38, "nw": -5,
                 "head": 12, "mouth": "closed", "lean": 4}
 OPTICKS_FLASH = {**OPTICKS_READ, "lean": -5, "head": -8,
-                 "fu": 16, "fe": 24, "fw": -65,
-                 "nu": -12, "ne": 12, "nw": -10,
+                 "fu": 36, "fe": 15, "fw": -75,
+                 "nu": 105, "ne": 38, "nw": -8,
                  "mouth": "open", "eye": "angry", "near_tail": 14}
 register("special_neutral", B.clip([
     (0.0, STANCE), (0.16, OPTICKS_READ),
@@ -534,12 +533,12 @@ register("special_up", B.clip([
 # book in front at once, and follow the actual low riposte window (0.18-
 # 0.297 s) with the quill. Don't depict a guard only after the window ends.
 LAW_GUARD = {**SHIELD, "book": 1, "book_open": 0,
-             "nu": 54, "ne": 76, "nw": -25,
-             "fu": 37, "fe": 64, "fw": -65, "fz": 42,
+             "nu": 128, "ne": 30, "nw": -8,
+             "fu": 43, "fe": 20, "fw": -82,
              "head": -3, "lean": -8, "mouth": "closed"}
 LAW_REPLY = {**CROUCH, "book": 1, "book_open": 0,
-             "nu": 45, "ne": -3, "nw": 48, "fu": 145,
-             "fe": 5, "fw": -85, "fz": 0,
+             "nu": 45, "ne": -3, "nw": 48, "fu": 128,
+             "fe": 34, "fw": -85,
              "lean": 23, "head": 6, "mouth": "grit", "near_tail": 16}
 register("special_down", B.clip([
     (0.0, LAW_GUARD), (0.28, LAW_GUARD),

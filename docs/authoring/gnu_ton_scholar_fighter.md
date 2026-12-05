@@ -69,3 +69,27 @@ separate boss rig still preserves the original boss row order.
 
 Rebuild all three shared rigs with the existing art/rig builders. Full
 publication and in-game balance remain acceptance tasks.
+
+## Anatomy and grip refinement
+
+The follow-up preserves the 49 art parts and 19 bones, but revises hip,
+knee and ankle bind geometry, with matching breeches, stockings and shoes.
+The breeches seat is behind the thighs rather than a separate waistcoat
+plate. The skirt panels hang from the pelvis, behind both legs, and their
+motion follows bounded trailing angles instead of torso rotation. The coat
+front remains open. Both leg chains use the same anatomical knee bend.
+
+The Principia and all its open-book variants share the far hand's joint
+and rotation. The arm, cuff, book and grasp have a stable paint order;
+closed/open book visibility is held rather than crossfaded. Ordinary movement
+holds book orientation with only a small amount of motion. The guard and
+back-air poses deliberately expose the book silhouette. These changes do not
+modify the active windows, clip counts, damage or physics of the previous pass.
+
+All three scholar targets use the shared part publisher, retaining named
+mount tracks. Held poses and selected locomotion loops interpolate in the
+published hierarchy; contact/flip rows retain authored stepped playback.
+The renderer tests sample every clip for book visibility, mount and depth
+invariants. Inspect runtime part playback and in-game collision alignment
+when accepting the art; the new anatomical bind joints are not a change to
+the gameplay collider.

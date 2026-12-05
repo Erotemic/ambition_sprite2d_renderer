@@ -16,6 +16,7 @@ registry. It does NOT switch the current game's rider art on automatically.
 from __future__ import annotations
 
 import math
+import json
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -76,28 +77,64 @@ def arm_depth(offset: float) -> dict:
             for bone in ("near_arm_u", "near_arm_l", "near_hand")}
 
 
+def pose_channels(semantic, t: float, *, sway=0.0, flutter=0.0, queue=0.0):
+    """Encode the scholar's pose with stable implement depth and cloth drape.
+
+    Both skirts hang from the pelvis rather than the leaning torso. Large
+    authored flourishes bias a shared trailing direction; only a small
+    differential swing separates the two panels. Both panels remain
+    articulated, without a rigid-body sway in the upright stance.
+    """
+    result = BODY.channels(semantic)
+    # Do not interpolate the book arm through the character's paint layers.
+    # The upper sleeve is behind the coat; the forearm, cuff, book and grip
+    # are in front of the coat and below the head in *every* pose.
+    for bone in ("far_arm_u", "far_arm_l", "far_hand"):
+        result[f"bone.{bone}.z"] = 0.0
+    result["eye.surprised"] = float(semantic.get("eye") == "surprised")
+    result["mouth.wavy"] = float(semantic.get("mouth") == "wavy")
+    w = math.tau * t
+    near = float(semantic["near_tail"])
+    far = float(semantic["far_tail"])
+    trail = 0.45 * near + 0.25 * far
+    # A little lag during rolls, but do not try to turn a coat through its
+    # own waist to keep it world-vertical in an inverted pose.
+    trail -= 7.0 * math.sin(math.radians(float(semantic.get("spin", 0))))
+    diff = max(-7.0, min(7.0, 0.13 * (near - far)))
+    # Secondary motion is zero at both endpoints of one-shot clips.
+    sway *= 0.45
+    flutter *= 0.45
+    result["tail_far"] = max(-26., min(26., trail-diff+sway*math.sin(w)))
+    result["tail_near"] = max(-26., min(26., trail+diff+flutter*math.sin(w)))
+    result["wig_queue"] = float(semantic["queue"]) + queue * math.sin(w)
+    result["prop.quill"] = float(semantic["quill"])
+    # The closed and open drawings are alternatives, not two translucent
+    # books occupying the same wrist. Choose exactly one at authoring time.
+    book, opened = float(semantic["book"]), float(semantic["book_open"])
+    result["prop.book"] = float(book >= 0.5 and book >= opened)
+    result["prop.book_open"] = float(opened >= 0.5 and opened > book)
+    result["fx.stars"] = float(semantic["stars"])
+    result["prop.apple"] = float(semantic["apple"])
+    result["star_halo"] = 13.0 * math.sin(2 * w) if result["fx.stars"] > 0 else 0.0
+    return result
+
+
 def clip(keys, *, sway=0.0, flutter=0.0, queue=0.0):
-    """Use humanoid FK+IK for motion; extend with 3 real secondary bones."""
+    """Use shared humanoid FK+IK, with continuous book-arm angles.
+
+    The semantic keys are resolved before unwrapping: e.g. +176 to -90 is
+    a short turn, not a 266 degree spin of the book. This is done *before*
+    sampling because unwrapping sampled bone angles alone cannot recover
+    from a long rotation already baked into the semantic interpolation.
+    """
+    resolved = H.resolve(REST, keys)
+    for channel in ("fu", "fw"):
+        angles = CR.unwrap([float(k[channel]) for _, k in resolved])
+        resolved = [(t, {**k, channel: angle}) for (t, k), angle in zip(resolved, angles)]
+
     def run(i: int, n: int, t: float):
-        semantic = H.at(BODY, REST, keys, t)
-        result = BODY.channels(semantic)
-        # The shared humanoid defaults intentionally only know their standard
-        # expression names. These two cartoon-scholar SVG parts have bespoke
-        # opacity channels; without explicitly driving them, BRACE loses its
-        # startled eyes and DAZED loses its wavy mouth altogether.
-        result["eye.surprised"] = float(semantic.get("eye") == "surprised")
-        result["mouth.wavy"] = float(semantic.get("mouth") == "wavy")
-        w = math.tau * t
-        result["tail_far"] = float(semantic["far_tail"]) - sway * math.sin(w + 0.7)
-        result["tail_near"] = float(semantic["near_tail"]) + flutter * math.sin(w - 0.6)
-        result["wig_queue"] = float(semantic["queue"]) + queue * math.sin(w - 0.9)
-        result["prop.quill"] = float(semantic["quill"])
-        result["prop.book"] = float(semantic["book"])
-        result["prop.book_open"] = float(semantic["book_open"])
-        result["fx.stars"] = float(semantic["stars"])
-        result["prop.apple"] = float(semantic["apple"])
-        result["star_halo"] = 13.0 * math.sin(2 * w) if result["fx.stars"] > 0 else 0.0
-        return result
+        semantic = H.at(BODY, REST, resolved, t)
+        return pose_channels(semantic, t, sway=sway, flutter=flutter, queue=queue)
     return run
 
 
@@ -109,15 +146,7 @@ def idle(_i: int, _n: int, t: float):
         "nu": float(REST["nu"]) + 1.2 * math.sin(w - 0.4),
         "nw": -90 + 2.0 * math.sin(w + 0.3),
     }
-    result = BODY.channels(pose)
-    result.update({"eye.surprised": 0.0, "mouth.wavy": 0.0,
-                   "star_halo": 0.0,
-                   "tail_far": -1.3 * math.sin(w + 0.6),
-                   "tail_near": 1.8 * math.sin(w - 0.4),
-                   "wig_queue": 0.7 * math.sin(w),
-                   "prop.quill": 1.0, "prop.book": 1.0,
-                   "prop.book_open": 0.0, "fx.stars": 0.0, "prop.apple": 0.0})
-    return result
+    return pose_channels(pose, t, sway=1.2, flutter=1.5, queue=0.6)
 
 
 POINT = clip([
@@ -149,12 +178,12 @@ INVOKE = clip([
     # The original invocation uses an open book throughout; it must remain
     # visible above the far shoulder rather than hidden behind the head.
     (0.0, {**REST, "book": 0, "book_open": 1,
-           "fu": -128, "fe": 5, "fw": -40}),
+           "fu": -128, "fe": 5, "fw": -58}),
     (0.22, {"lean": -7, "head": -9, "nu": -45, "ne": 42, "nw": -90,
-            "fu": -135, "fe": 0, "fw": -50, "mouth": "smile"}),
+            "fu": -135, "fe": 0, "fw": -58, "mouth": "smile"}),
     # The quill goes up in front of him, not along his face.
     (0.55, {"y": -9, "lean": -13, "head": -17, "nu": -60,
-            "ne": 6, "nw": -95, "fu": -142, "fe": 5, "fw": -50,
+            "ne": 6, "nw": -95, "fu": -142, "fe": 5, "fw": -58,
             "near_tail": 15, "far_tail": -10, "queue": 12, "mouth": "open", "eye": "angry"}),
     (0.83, {"y": -6, "lean": -12, "nu": -52, "ne": 0, "nw": -88, "mouth": "smile"}),
     (1.0, {"y": -6, "nu": -52, "ne": 0, "nw": -88, "mouth": "smile"}),
@@ -279,8 +308,8 @@ CLIPS = {
 def skeleton(joints):
     bones = H.skeleton(joints, H.HAND_LENGTH * SCALE)
     bones.extend([
-        CR.segment("tail_far", "torso", joints["tail_far"], joints["tail_far_tip"]),
-        CR.segment("tail_near", "torso", joints["tail_near"], joints["tail_near_tip"]),
+        CR.segment("tail_far", "pelvis", joints["tail_far"], joints["tail_far_tip"]),
+        CR.segment("tail_near", "pelvis", joints["tail_near"], joints["tail_near_tip"]),
         CR.segment("wig_queue", "head", joints["wig_queue"], joints["wig_queue_tip"]),
         CR.segment("star_halo", "head", joints["star_halo"], joints["star_halo_tip"]),
     ])
@@ -294,8 +323,8 @@ def make_spec():
         svg_center_x=CX, svg_ground_y=GROUND,
         frame_size=(240, 300), supersample=3,
         rows=ROWS, clips=CLIPS,
-        # Art has bent knees slightly to the right (facing +x).
-        knee_bend=1.0, far_knee_bend=-1.0,
+        # Both knees fold anatomically forward for this 3/4 side view.
+        knee_bend=1.0, far_knee_bend=1.0,
         defaults={"prop.quill": 1.0, "prop.book": 1.0,
                   "prop.book_open": 0.0, "fx.stars": 0.0, "prop.apple": 0.0},
     )
@@ -303,10 +332,29 @@ def make_spec():
                    angle_channels=spec.angle_channels | frozenset({"tail_far", "tail_near", "wig_queue", "star_halo"}))
 
 
+def build_scholar(spec):
+    """Sample all three rigs using the same rigid book swap policy.
+
+    The two book drawings are discrete alternatives. A hold keeps one
+    complete opaque drawing at intermediate times until the next pose.
+    """
+    doc = CR.build(spec)
+    for clip_data in doc["clips"].values():
+        for name in ("prop.book", "prop.book_open"):
+            channel = clip_data["channels"].get(name, {})
+            if "keys" in channel:
+                channel["keys"] = [[t, value, "hold"] for t, value in channel["keys"]]
+    return doc
+
+
 def main() -> None:
     if not ART.exists():
         raise SystemExit(f"Missing SVG: run scripts/svg_art/gnu_ton_scholar_villain_art.py first")
-    files = H.write(make_spec())
+    spec = make_spec()
+    RIG.parent.mkdir(parents=True, exist_ok=True)
+    RIG.write_text(CR.compact_keys(json.dumps(build_scholar(spec), indent=1)) + "\n", encoding="utf8")
+    CR.install_svg_catalog(spec)
+    files = [RIG, ART]
     A.stamp(RIG)
     label_generated_rig_guides(ART)
     write_object_inventory(ART, ROOT / "docs" / "authoring" / "gnu_ton_scholar_object_index.csv")
