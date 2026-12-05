@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
+
 from ._district_props import Piece, targets
 from ._severable_art import ArtLayer, draw_layers, layer_anchors
 
@@ -137,134 +139,249 @@ def gate_ring(c, x, y, r=1.2):
     c.put(c.mask(lambda p, x=x, y=y, r=r*0.3: p.ellipse(x, y, r, r)), (0, 0, 0), 0.0)
 
 
-def _icicle_poly(x, top, width, length, lean=0.0):
+# ---------------------------------------------------------------------------
+# Silk networks
+# ---------------------------------------------------------------------------
+
+
+def _lerp_point(a, b, t):
+    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+
+
+def _bowed(a, b, pull, amount, steps=10):
+    """A silk span with its endpoints fixed and a gently bowed middle."""
     return [
-        (x - width, top),
-        (x + width, top),
-        (x + width * 0.55 + lean, top + length * 0.34),
-        (x + lean, top + length),
-        (x - width * 0.55 + lean, top + length * 0.34),
+        (a[0] + (b[0] - a[0]) * t + pull[0] * amount * 4 * t * (1-t),
+         a[1] + (b[1] - a[1]) * t + pull[1] * amount * 4 * t * (1-t))
+        for t in (i / steps for i in range(steps + 1))
     ]
 
 
-def icicle(c, x, top, *, width=3.0, length=18.0, lean=0.0):
-    pts = _icicle_poly(x, top, width, length, lean)
-    m = c.mask(lambda p, pts=pts: p.poly(pts))
-    c.put(m, ICE)
-    inner = c.mask(lambda p: p.poly(_icicle_poly(x - 0.2, top + 0.7, width * 0.76, length - 1.2, lean * 0.84))) * m
-    c.put(inner, ICE_LIGHT)
-    c.put(m * c.mask(lambda p, x=x, top=top, length=length, lean=lean: p.line([(x - 0.4, top + 1.1), (x + lean * 0.35, top + length - 1.0)], 0.5)), FROST, 0.85)
-    c.put(m * c.mask(lambda p, x=x, top=top, width=width, length=length, lean=lean: p.line([(x + width * 0.45, top + 1.0), (x + lean + width * 0.2, top + length * 0.72)], 0.55)), ICE_SHADOW, 0.55)
+def _silk(c, pts, width=0.55, opacity=0.72):
+    # A weak grey sheath and a brighter core keep the silk readable against
+    # either dark masonry or lighter wall art. Both remain translucent.
+    c.put(c.mask(lambda p: p.line(pts, width + .35)), (102, 111, 124), opacity * .27)
+    c.put(c.mask(lambda p: p.line(pts, width)), WEB, opacity)
 
 
-def frost_cap(c, left, right, y, *, depth=2.5):
-    pts = [(left, y + 0.8), (left + 4.0, y), (left + 10.0, y + 0.6), (left + 17.0, y - 0.2), (right - 8.0, y + 0.4), (right, y + 0.8), (right - 1.0, y + depth), (left + 1.0, y + depth)]
-    m = c.mask(lambda p, pts=pts: p.poly(pts))
-    c.put(m, FROST)
-    c.put(m * c.mask(lambda p: p.line([(left + 1.0, y + 0.9), (right - 1.0, y + 0.9)], 0.45)), ICE_LIGHT, 0.8)
-    c.put(m * c.mask(lambda p: p.line([(left + 1.0, y + depth - 0.4), (right - 1.0, y + depth - 0.4)], 0.55)), ICE_SHADOW, 0.35)
+def _web_network(c, hub, rim, levels, *, tag, tears=(), tethers=(), sag=0.0):
+    """Connected, weathered orb-web mesh. Every spiral arc meets a spoke.
 
-
-def web_thread(c, pts, *, alpha=0.95, blur=0.0, width=0.38, colour=WEB):
-    m = c.mask(lambda p, pts=pts, width=width: p.line(pts, width), blur=blur)
-    c.put(m, colour, alpha)
-
-
-def web_anchor_fuzz(c, x, y, r=0.75):
-    c.put(c.mask(lambda p, x=x, y=y, r=r: p.ellipse(x, y, r, r), blur=0.18), WEB_SHADOW, 0.25)
-    c.put(c.mask(lambda p, x=x, y=y, r=r * 0.7: p.ellipse(x, y, r, r), blur=0.12), WEB, 0.55)
-
-
-# ---------------------------------------------------------------------------
-# Cobweb props
-# ---------------------------------------------------------------------------
+    The rim can be warped to fit a corner or a wide overhead span. Missing
+    arcs are intentional tears; the scaffold and all surviving threads share
+    the exact same junction coordinates.
+    """
+    rng = c.rand('silk network', tag)
+    n = len(rim)
+    rows = []
+    for j, fraction in enumerate(levels):
+        row = []
+        for i, end in enumerate(rim):
+            # Preserve radial order; allow neighboring cells to differ in size.
+            t = min(1., fraction + rng.uniform(-.033, .033)) if fraction < 1 else 1.
+            row.append(_lerp_point(hub, end, t))
+        rows.append(row)
+    # Stronger, slightly irregular load-bearing radii.
+    for i, end in enumerate(rim):
+        pts = [hub, *(row[i] for row in rows)]
+        _silk(c, pts, rng.uniform(.48, .70), rng.uniform(.68, .88))
+    # The capture spiral bows into each cell instead of looking like polygon
+    # outlines. Use the same nodes as the radial threads, including tears.
+    for j, row in enumerate(rows):
+        for i in range(n):
+            if (j, i) in tears:
+                continue
+            a, b = row[i], row[(i+1) % n]
+            mid = _lerp_point(a, b, .5)
+            dx, dy = hub[0]-mid[0], hub[1]-mid[1]
+            d = math.hypot(dx, dy) or 1.
+            pull = (dx/d, dy/d + sag)
+            amount = min(2.2, math.dist(a, b)*rng.uniform(.09, .18))
+            pts = _bowed(a, b, pull, amount)
+            _silk(c, pts, rng.uniform(.30, .49), rng.uniform(.48, .74))
+            # Dust caught on some strands, not opaque floating anchor dots.
+            if j >= 2 and rng.random() < .23:
+                k = rng.randrange(2, 8)
+                aa, bb = pts[k-1], pts[k+1]
+                _silk(c, [aa, pts[k], bb], .80, .43)
+    # Attachment filaments and trailing broken silk are rooted at real nodes.
+    for i, endpoint in tethers:
+        a = rim[i]
+        _silk(c, _bowed(a, endpoint, (0., 1.), .7), .56, .69)
+        b = _lerp_point(a, endpoint, .7)
+        _silk(c, [b, (endpoint[0]+.7, endpoint[1]+.4)], .27, .45)
+    for j, i in tears:
+        if j == len(rows)-1:
+            a, b = rows[j][i], rows[j][(i+1)%n]
+            mid = _lerp_point(a,b,.24)
+            _silk(c, _bowed(a, (mid[0], mid[1]+2.2), (.2,1.), .8), .33, .52)
+    # A few fine repair threads close to the hub.
+    for i in (1, n//3, n//2):
+        a, b = rows[0][i], rows[1][(i+1)%n]
+        _silk(c, [a, b], .28, .38)
 
 
 def cobweb_corner_large(c, _k):
-    anchors = [(8.0, 10.0), (42.0, 8.0), (8.0, 42.0)]
-    hub = (18.0, 20.0)
-    for a in anchors:
-        web_thread(c, [a, hub], alpha=0.7, blur=0.06)
-        web_anchor_fuzz(c, *a, r=0.9)
-    # radial fan
-    ring = [(13.0, 15.0), (17.5, 12.8), (23.0, 12.1), (28.2, 13.6), (31.8, 17.0), (33.4, 22.0), (31.7, 28.0), (27.2, 33.2), (21.3, 36.8), (15.8, 38.4), (11.4, 38.6)]
-    for p in ring:
-        web_thread(c, [hub, p], alpha=0.55, blur=0.04, width=0.34)
-    for i in range(len(ring) - 1):
-        web_thread(c, [ring[i], ring[i + 1]], alpha=0.48, blur=0.04, width=0.3)
-    # dangling and messy edge threads
-    for pts in [
-        [(18.0, 20.0), (20.0, 26.0), (19.0, 31.0)],
-        [(24.0, 14.0), (30.0, 10.0), (38.0, 9.0)],
-        [(11.0, 36.0), (7.2, 38.0), (5.5, 42.5)],
-        [(28.5, 32.2), (35.0, 36.0), (41.0, 41.0)],
-    ]:
-        web_thread(c, pts, alpha=0.38, blur=0.05, width=0.28)
-    web_anchor_fuzz(c, *hub, r=1.1)
+    # A corner occupies the upper and left edges, not an isolated fan floating
+    # in the middle. The unsupported outer edge curves inward under tension.
+    rim = [(3., 3.), (15., 3.), (28., 3.), (44., 3.), (37., 10.),
+           (31., 17.), (24., 24.), (17., 30.), (10., 37.), (3., 44.),
+           (3., 31.), (3., 18.)]
+    _web_network(c, (12., 12.5), rim, (.18, .34, .52, .72, .88, 1.),
+                 tag='corner', tears={(4, 4), (5, 5), (5, 7), (3, 8)},
+                 tethers=((1, (12., 1.)), (3, (46., 1.)),
+                          (9, (1., 46.)), (10, (1., 33.))))
 
 
 def cobweb_beam_span(c, _k):
-    lefts = [(8.0, 14.0), (18.0, 11.0), (32.0, 10.0)]
-    rights = [(62.0, 12.0), (76.0, 13.0), (88.0, 16.0)]
-    low = [(18.0, 34.0), (32.0, 38.0), (50.0, 40.0), (68.0, 36.0), (80.0, 30.0)]
-    for a in lefts + rights + low:
-        web_anchor_fuzz(c, *a, r=0.8)
-    # Long support threads.
-    for p in [(14.0, 13.0), (26.0, 11.2), (40.0, 10.8), (54.0, 10.6), (68.0, 11.6), (82.0, 14.0)]:
-        web_thread(c, [p, (50.0, 24.0)], alpha=0.56, blur=0.05, width=0.32)
-    for i in range(len(low) - 1):
-        web_thread(c, [low[i], low[i + 1]], alpha=0.45, blur=0.05, width=0.28)
-    # sagging horizontal threads
-    for yoff in (0.0, 3.6, 7.0):
-        pts = [(10.0, 16.0 + yoff), (26.0, 18.0 + yoff), (43.0, 19.3 + yoff), (58.0, 18.5 + yoff), (73.0, 17.8 + yoff), (88.0, 18.2 + yoff)]
-        web_thread(c, pts, alpha=0.38 if yoff else 0.52, blur=0.06, width=0.26)
-    # wispy tails
-    for pts in [[(22.0, 36.0), (19.0, 42.0)], [(49.0, 40.0), (50.0, 46.0)], [(76.0, 28.0), (82.0, 36.0)]]:
-        web_thread(c, pts, alpha=0.28, blur=0.06, width=0.22)
+    # A stretched, sagging sheet attached along a beam and at its two ends.
+    # The off-centre hub and larger cells on the right distinguish it from
+    # the compact corner web; the low edge hangs rather than being anchored.
+    rim = [(4., 5.), (16., 3.), (30., 4.), (44., 3.), (58., 5.),
+           (73., 3.), (91., 5.), (91., 17.), (83., 24.), (72., 32.),
+           (57., 37.), (42., 40.), (28., 36.), (16., 29.), (6., 20.)]
+    _web_network(c, (36., 16.), rim, (.16, .33, .49, .65, .82, 1.),
+                 tag='beam', tears={(4, 8), (5, 8), (5, 10), (4, 12), (5, 13)},
+                 tethers=((0, (2., 2.)), (2, (27., 1.)), (3, (44., 1.)),
+                          (5, (76., 1.)), (6, (94., 2.)), (7, (94., 11.)),
+                          (14, (2., 11.))), sag=.22)
+    # Two small loose, curved filaments hang from intact lower junctions.
+    _silk(c, _bowed(rim[9], (75., 40.), (-.6, 1.), 1.2), .38, .49)
+    _silk(c, _bowed(rim[12], (25., 44.), (.7, 1.), 1.0), .34, .45)
 
 
 # ---------------------------------------------------------------------------
-# Icicle layers
+# Ice growth and material
 # ---------------------------------------------------------------------------
+
+
+def _ice_profile(t, width, length, lean, phase):
+    """A tapered frozen drip, with small asymmetric growth ripples."""
+    t = np.clip(t, 0., 1.)
+    center = lean * t*t + .12*width*np.sin(t*3.2+phase)*np.sin(np.pi*t)
+    # A rounded shoulder followed by a narrowing, slightly wavy lower shaft.
+    ripple = 1 + .075*np.sin(t*length*1.5+phase) + .04*np.cos(t*length*2.9)
+    radius = width * np.power(1-t, 1.02) * ripple
+    radius *= .85 + .18*np.exp(-((t-.16)/.15)**2) + .12*np.exp(-t*8)
+    return center, radius
+
+
+def icicle(c, x, top, *, width, length, lean=0.0, phase=0.0):
+    """Curved silhouette with transparent blue ice and specular growth bands."""
+    ts = np.linspace(0, 1, max(30, int(length*2)))
+    centers, radii = _ice_profile(ts, width, length, lean, phase)
+    left = [(x+float(s-r), top+float(t)*length) for t,s,r in zip(ts,centers,radii)]
+    right = [(x+float(s+r), top+float(t)*length) for t,s,r in zip(ts,centers,radii)]
+    m = c.mask(lambda p: p.poly(left + right[::-1]))
+    t = np.clip((c.y-top)/length, 0., 1.)
+    center, radius = _ice_profile(t, width, length, lean, phase)
+    u = np.clip((c.x-x-center)/np.maximum(radius, .07), -1., 1.)
+    # Refraction-like cross section: dark rim, narrow bright reflections,
+    # cooler translucent core, and a secondary reflected edge.
+    stops = [-1., -.83, -.54, -.34, -.12, .22, .57, .84, 1.]
+    colors = np.array([(62,120,159), (143,206,230), (209,240,249),
+                       (153,211,235), (112,180,215), (139,200,228),
+                       (91,158,194), (189,231,246), (76,133,171)])
+    paint = np.stack([np.interp(u, stops, colors[:,ch]) for ch in range(3)], axis=-1)
+    # Near the mount, air inclusions and frozen runoff turn the ice milky.
+    band = .5+.5*np.sin((c.y-top)*2.0 + .8*u*u + phase)
+    frosty = np.clip(.58*np.exp(-t*10.) + .13*band*(1-t), 0, .8)
+    paint = paint*(1-frosty[...,None]) + np.array((230,244,250))*frosty[...,None]
+    opacity = .79 + .17*np.abs(u) + .16*np.exp(-t*9)
+    c.paint(m*np.clip(opacity, 0, 1), paint)
+    # Narrow broken longitudinal highlights follow the shape rather than
+    # drawing one straight white line from the root to the tip.
+    def path(frac, start, end):
+        ss=np.linspace(start, end, max(4,int(length*(end-start)*2)))
+        cc,rr=_ice_profile(ss, width, length, lean, phase)
+        return [(x+float(a+frac*b), top+float(s)*length) for s,a,b in zip(ss,cc,rr)]
+    for start,end,alpha in ((.045,.28,.9),(.34,.60,.64),(.67,.84,.40)):
+        c.put(m*c.mask(lambda p: p.line(path(-.55,start,end), .46)), FROST, alpha)
+    # Crosswise ripples and a few cloudy bubbles are sparse and clipped.
+    rng=c.rand('ice details',x,top,width,length,phase)
+    for frac in (.13,.24,.36,.51):
+        s,r=_ice_profile(frac,width,length,lean,phase)
+        cy=top+frac*length
+        c.put(m*c.mask(lambda p: p.line([(x+s-r*.72,cy-.16),
+                    (x+s,cy+.32),(x+s+r*.65,cy-.05)],.38)),ICE_LIGHT,.26)
+    for _ in range(5):
+        frac=rng.uniform(.07,.65)
+        s,r=_ice_profile(frac,width,length,lean,phase)
+        bx=x+s+r*rng.uniform(-.35,.45)
+        by=top+frac*length
+        rr=rng.uniform(.16,.37)
+        c.put(m*c.mask(lambda p: p.ellipse(bx,by,rr,rr*1.6)),FROST,.40)
+
+
+def frost_cap(c, left, right, y, *, depth, roots):
+    """Scalloped frozen runoff with a rough, frosted attachment edge."""
+    rng=c.rand('ice mantle',left,right,y)
+    xs=np.linspace(left,right,int((right-left)*1.5)+1)
+    phase=rng.uniform(0,math.tau)
+    t=(xs-left)/(right-left)
+    edge=(np.sin(xs*.72+phase)*.48 + np.sin(xs*1.61)*.18)
+    # Shallower ends, heavier accumulation at the thick icicle roots.
+    root_mounds=sum(.9*np.exp(-((xs-rx)/max(2.5,w))**2) for rx,_,w,_,_,_ in roots)
+    low=y+1.1+np.sin(np.pi*t)**.55*(depth+edge+root_mounds)
+    high=y+.38*np.sin(xs*.67+phase)+.18*np.sin(xs*1.9)
+    pts=list(zip(xs,high))+list(zip(xs[::-1],low[::-1]))
+    m=c.mask(lambda p:p.poly(pts))
+    c.paint(m,c.ramp([(y-1,(230,245,250)),(y+1,(210,236,246)),
+                      (y+depth*.58,(156,205,228)),(y+depth+3,(85,148,188))]))
+    c.tone(m*(c.noise(('mantle',phase),18,3,2)-.5),.22)
+    c.put(m*c.mask(lambda p:p.line(list(zip(xs,high+.55)),.65)),FROST,.85)
+    for i in range(0,len(xs)-5,5):
+        xx=xs[i]; yy=high[i]+rng.uniform(.5,2.)
+        c.put(m*c.mask(lambda p:p.line([(xx,yy),(xx+rng.uniform(.7,2.3),yy+.3)],.48)),FROST,.54)
+    for rx,ry,w,_,_,_ in roots:
+        # A short frosted streak above each active drip.
+        c.put(m*c.mask(lambda p:p.line([(rx-.4*w,y+1.),(rx-.3*w,ry+1.)],.65)),ICE_LIGHT,.59)
+
+
+# x, top, half-width, length, lean, phase. Individual icicles are separately
+# published, with matching cap / icicle joint anchors at their attachment.
+_CLUSTER = (
+    (12., 10., 3.5, 15., -.8, .3),
+    (20., 11., 5.4, 29., -.7, 1.2),
+    (29., 10., 3.9, 20., .8, 2.4),
+    (37., 10., 6.4, 38., .6, .9),
+    (47., 11., 4.4, 23., -.6, 2.1),
+    (56., 10., 5.0, 31., 1.1, 3.8),
+    (65., 10., 3.3, 17., -.4, 4.2),
+)
+_FRINGE = (
+    (10., 8., 2.5, 11., .3, .4),
+    (16., 9., 3.6, 21., -.8, 1.1),
+    (24., 9., 4.2, 27., .7, 2.3),
+    (32., 8., 2.7, 14., -.3, 3.2),
+    (40., 9., 4.0, 23., .8, .3),
+    (48., 9., 2.7, 12., -.4, 4.0),
+    (56., 9., 4.6, 30., .8, 2.8),
+    (65., 9., 3.2, 17., -.4, 1.6),
+    (73., 8., 3.8, 23., .6, .4),
+    (81., 8., 3.1, 15., -.7, 3.6),
+)
+
+
+def _ice_layers(roots, *, left, right, y, depth):
+    def cap(c):
+        frost_cap(c,left,right,y,depth=depth,roots=roots)
+    joints=tuple((f'joint:icicle_{i}',(x,top)) for i,(x,top,*_) in enumerate(roots))
+    layers=[ArtLayer('cap',cap, (('root',((left+right)/2,y+1)),*joints))]
+    for i,(x,top,w,length,lean,phase) in enumerate(roots):
+        def draw(c,x=x,top=top,w=w,length=length,lean=lean,phase=phase):
+            icicle(c,x,top,width=w,length=length,lean=lean,phase=phase)
+        layers.append(ArtLayer(f'icicle_{i}',draw,
+                    (('root',(x,top)),(f'joint:icicle_{i}',(x,top)))))
+    return tuple(layers)
 
 
 def icicle_cluster_layers(_c):
-    def cap(c):
-        frost_cap(c, 8.0, 68.0, 9.0, depth=4.2)
-    def i1(c):
-        icicle(c, 19.0, 12.0, width=3.4, length=28.0, lean=-0.8)
-        icicle(c, 28.0, 12.0, width=2.2, length=18.0, lean=0.2)
-    def i2(c):
-        icicle(c, 35.0, 12.0, width=4.0, length=35.0, lean=0.6)
-    def i3(c):
-        icicle(c, 49.0, 12.0, width=2.9, length=23.0, lean=-0.5)
-        icicle(c, 58.0, 12.0, width=3.2, length=30.0, lean=0.9)
-    return (
-        ArtLayer('cap', cap, (('root', (38.0, 12.0)),)),
-        ArtLayer('left_cluster', i1, (('root', (22.0, 35.0)),)),
-        ArtLayer('center_spike', i2, (('root', (35.0, 47.0)),)),
-        ArtLayer('right_cluster', i3, (('root', (56.0, 42.0)),)),
-    )
+    return _ice_layers(_CLUSTER,left=6.,right=70.,y=5.,depth=6.5)
 
 
 def icicle_fringe_layers(_c):
-    def cap(c):
-        frost_cap(c, 6.0, 84.0, 8.0, depth=3.6)
-    def left(c):
-        for x, w, l, lean in [(16.0, 2.4, 16.0, -0.2), (24.0, 2.9, 21.0, 0.3), (33.0, 2.2, 14.0, -0.4)]:
-            icicle(c, x, 11.0, width=w, length=l, lean=lean)
-    def mid(c):
-        for x, w, l, lean in [(43.0, 3.0, 20.0, 0.2), (52.0, 2.2, 13.0, -0.3), (59.0, 3.4, 26.0, 0.6)]:
-            icicle(c, x, 11.0, width=w, length=l, lean=lean)
-    def right(c):
-        for x, w, l, lean in [(69.0, 2.5, 15.0, -0.25), (77.0, 3.1, 22.0, 0.35)]:
-            icicle(c, x, 11.0, width=w, length=l, lean=0.35)
-    return (
-        ArtLayer('cap', cap, (('root', (44.0, 10.0)),)),
-        ArtLayer('left', left, (('root', (24.0, 28.0)),)),
-        ArtLayer('middle', mid, (('root', (52.0, 32.0)),)),
-        ArtLayer('right', right, (('root', (75.0, 30.0)),)),
-    )
+    return _ice_layers(_FRINGE,left=5.,right=87.,y=5.,depth=5.0)
 
 
 # ---------------------------------------------------------------------------
@@ -386,8 +503,8 @@ def draw_from(factory, c, _kit, part=None):
 PIECES = {
     'incidental_cobweb_corner_large': Piece((0, 0, 48, 48), cobweb_corner_large, px=2.0, traits=('scenery', 'overlay')),
     'incidental_cobweb_beam_span': Piece((0, 0, 96, 48), cobweb_beam_span, px=2.0, traits=('scenery', 'overlay')),
-    'incidental_icicle_cluster_large': Piece((0, 0, 76, 52), draw=lambda c, k, part=None: draw_from(icicle_cluster_layers, c, k, part), px=2.0, traits=('scenery', 'ice'), sever_parts=4, sever_anchors=layer_anchors(icicle_cluster_layers)),
-    'incidental_icicle_fringe': Piece((0, 0, 92, 44), draw=lambda c, k, part=None: draw_from(icicle_fringe_layers, c, k, part), px=2.0, traits=('scenery', 'ice'), sever_parts=4, sever_anchors=layer_anchors(icicle_fringe_layers)),
+    'incidental_icicle_cluster_large': Piece((0, 0, 76, 52), draw=lambda c, k, part=None: draw_from(icicle_cluster_layers, c, k, part), px=2.0, traits=('scenery', 'ice'), sever_parts=1+len(_CLUSTER), sever_anchors=layer_anchors(icicle_cluster_layers)),
+    'incidental_icicle_fringe': Piece((0, 0, 92, 44), draw=lambda c, k, part=None: draw_from(icicle_fringe_layers, c, k, part), px=2.0, traits=('scenery', 'ice'), sever_parts=1+len(_FRINGE), sever_anchors=layer_anchors(icicle_fringe_layers)),
     'fence_wood_picket_section': Piece((0, 0, 100, 80), draw=lambda c, k, part=None: draw_from(wood_fence_layers, c, k, part), px=2.0, traits=('scenery', 'fence'), sever_parts=3, sever_anchors=layer_anchors(wood_fence_layers)),
     'fence_iron_section': Piece((0, 0, 100, 82), draw=lambda c, k, part=None: draw_from(iron_fence_layers, c, k, part), px=2.0, traits=('scenery', 'fence'), sever_parts=3, sever_anchors=layer_anchors(iron_fence_layers)),
     'gate_wood_picket': Piece((0, 0, 96, 84), draw=lambda c, k, part=None: draw_from(wood_gate_layers, c, k, part), px=2.0, traits=('scenery', 'gate'), sever_parts=4, sever_anchors=layer_anchors(wood_gate_layers)),
