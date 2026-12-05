@@ -390,6 +390,21 @@ def _raw_frame(doc: RigDocument, clip: ClipDefinition, frame_idx: int, padding):
     )
 
 
+def closeup_frame(animation: str, frame_idx: int, frame_count: int, **render_options):
+    """One publication-padded frame with render options (scale, supersample)
+    passed through, for the startup card's close-up part atlas."""
+    clip = _prepared().library.clips[animation]
+    clip.validate_frame_count(frame_count)
+    doc = _doc()
+    padding = _publication_padding()
+    phase, lift = doc.frame_sample(
+        animation, frame_idx, frame_count, padding=padding, phase_at_frame=clip.frame_phase
+    )
+    if animation in doc.frame["plant"]:
+        return doc.render_planted(animation, phase, lift, padding=padding, **render_options)
+    return doc.render_at(animation, phase, padding=padding, **render_options)
+
+
 def preview_motion(prepared: PreparedCharacterMotion, animation: str, frame_index: int):
     clip = prepared.library.clips[animation]
     return _preview_frame(prepared, _prepare_doc(prepared), clip, frame_index)

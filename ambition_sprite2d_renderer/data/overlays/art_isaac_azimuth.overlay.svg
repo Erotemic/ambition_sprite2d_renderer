@@ -108,9 +108,6 @@
   </g>
 </g>
 <g data-view="back_3q">
-  <g data-overlay-part="face_glasses" data-overlay-mode="replace" data-overlay-anchor="neck" data-overlay-scale="head head" transform="translate(1120,300)">
-    <path d="M25.73,-399.35 19.36,-398.5" transform="translate(5.8,367.66)" fill="none" stroke="#141218" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-  </g>
   <g data-overlay-part="near_hand" data-overlay-mode="over" data-overlay-anchor="near_grip" data-overlay-scale="height height" transform="translate(1120,400)">
     <path d="M-16.57,3.9 L16.57,3.9 L16.57,61.1 L-16.57,61.1 Z" fill="#fbf8ee" stroke="#1d1714" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
     <path d="M-11.6,10.14 L11.6,10.14 L11.6,14.82 L-11.6,14.82 Z" fill="#2b2a33"/>
