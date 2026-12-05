@@ -459,7 +459,7 @@ def _cosmic_quasar_frame(animation: str, frame_idx: int, nframes: int) -> Image.
 
 
 def _coin_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
-    """The shared minted coin, rotating with real thickness and reeding."""
+    """Mary-O's cel-painted coin, rotating with a constant solid thickness."""
     del animation
     yaw = pi * (frame_idx % nframes) / nframes
     # Preserve the original coin size; center it on the pickup collision box.
