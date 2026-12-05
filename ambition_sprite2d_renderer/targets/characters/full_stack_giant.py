@@ -22,6 +22,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from ambition_sprite2d_renderer.authoring.part_flipbook import publish_rig_flipbook
+from ambition_sprite2d_renderer.authoring.part_hierarchy import rig_track_parents
 from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
 from ambition_sprite2d_renderer.authoring.sheet_build import build_sheet
 
@@ -111,11 +112,17 @@ def render(out_dir: str | Path, **opts):
     frame_transform: dict = {}
     # Keep hardware, fingers and limb pivots addressable through publication.
     pose_tracks = tuple(part for _group, _label, part, _bone, _z, _channel in _art().LAYERS)
+    # Finger hinges must remain mounted during runtime tweening. Use the
+    # shared hierarchy derivation, but leave the existing arm/playing tracks'
+    # interpolation unchanged. The wrist target interpolates along the neck.
+    finger_parents = {name: parent for name, parent in rig_track_parents([doc.data]).items()
+                      if name.startswith("fret_")}
     # All these rows use continuous poses. The salute swaps hand art; keep
     # that row stepped so the swap occurs at its authored frame.
     tweens = [name for name, _, _ in doc.rows() if name != "rock_salute"]
     outputs = build_sheet(parts=True,
         pose_tracks=pose_tracks,
+        track_parents=finger_parents,
         tween_rows=tweens,
         frame_transform_out=frame_transform,
         target=TARGET_NAME,
@@ -130,7 +137,7 @@ def render(out_dir: str | Path, **opts):
         sheet_tuning=doc.sprite_tuning,
     )
     keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
-    parts = publish_rig_flipbook(TARGET_NAME, doc.rows(), _render_frame, outputs, frame_transform, Path(out_dir), tween_rows=tweens, require_parts=True)
+    parts = publish_rig_flipbook(TARGET_NAME, doc.rows(), _render_frame, outputs, frame_transform, Path(out_dir), tween_rows=tweens, track_parents=finger_parents, require_parts=True)
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
 
 

@@ -94,11 +94,63 @@ def bass_point(t, s):
     return K.along(a, b)(t, s)
 
 
+BASS_FRET_COUNT = 20
+# String numbers here run low to high (E, A, D, G), like the gauges drawn
+# below. Pitch numbers use MIDI's scientific pitch convention.
+BASS_OPEN_MIDI = (28, 33, 38, 43)
+
+
+def fret_edge(fret):
+    """Longitudinal position of the fret wire, with zero at the nut."""
+    return -BRIDGE_T + (BASS_NUT+BRIDGE_T)*2**(-fret/12)
+
+
 def fret_position(fret):
-    """String contact for the space immediately behind a fret."""
-    def edge(f):
-        return -BRIDGE_T + (BASS_NUT+BRIDGE_T)*2**(-f/12)
-    return (edge(fret-1)+edge(fret))/2
+    """Finger-pad center inside the fret space, on the nut side of its wire."""
+    if not 1 <= fret <= BASS_FRET_COUNT:
+        raise ValueError(f"not a fretted note: {fret}")
+    return .64*fret_edge(fret) + .36*fret_edge(fret-1)
+
+
+def bass_string_offset(string, t):
+    """Centerline of string 0=low E ... 3=G at longitudinal coordinate t."""
+    if not 0 <= string < len(STRING_OFFSETS):
+        raise ValueError(f"invalid bass string: {string}")
+    s = STRING_OFFSETS[-1-string]
+    return s*(1-.26*(t+BRIDGE_T)/(BASS_NUT+BRIDGE_T))
+
+
+def bass_fret_contact(string, fret):
+    t = fret_position(fret)
+    return bass_point(t, bass_string_offset(string,t))
+
+
+# The fretting hand approaches the neck from its negative-s (lower) side. Four
+# knuckles spread along the neck; each finger has a separate proximal and
+# distal hinge. Local hand coordinates are mirrored across the bass axis: the
+# straight bind axes point across the strings toward positive bass s.
+FRET_FINGERS = {
+    "fret_index": (13.5, 10., 9.),
+    "fret_middle": (4.5, 11., 9.),
+    "fret_ring": (-4.5, 10.5, 8.5),
+    "fret_pinky": (-13.5, 9.5, 7.5),
+}
+FRET_BASE_S = -8.0
+FRET_WRIST_GAP = 23.0
+FRET_REST_T = fret_position(8)-FRET_FINGERS["fret_index"][0]
+FRET_REST_S = bass_string_offset(1,fret_position(8))-FRET_WRIST_GAP
+FRET_WRIST = bass_point(FRET_REST_T,FRET_REST_S)
+
+
+def fret_point(t,s):
+    return bass_point(FRET_REST_T+t,FRET_REST_S-s)
+
+
+FRET_JOINTS = {
+    joint: fret_point(t,s)
+    for name,(t,l1,_l2) in FRET_FINGERS.items()
+    for joint,s in ((name,FRET_BASE_S),(name+"_tip",FRET_BASE_S-l1))
+}
 
 
 # The wrist is on the bass side of the strings near the pickup. The hand
@@ -128,11 +180,12 @@ JOINTS: Dict[str, Tuple[float, float]] = dict(
     pelvis=(300.0, 440.0),
     neck=(300.0, 176.0),
     robot_neck=(300.0, 110.0),
-    far_shoulder=(140.0, 200.0), far_elbow=(104.0, 300.0), far_wrist=(186.0, 243.0),
+    far_shoulder=(140.0, 200.0), far_elbow=(104.0, 300.0), far_wrist=FRET_WRIST,
     near_shoulder=(460.0, 200.0), near_elbow=(505.0, 310.0), near_wrist=PICK_WRIST,
     guitar=(380.0, 390.0),
     far_hip=(215.0, 440.0), near_hip=(385.0, 440.0),
     **MUSIC_JOINTS,
+    **FRET_JOINTS,
     **{name: pick_point(*xy) for name, xy in PICK_FINGER_BASES.items()},
 )
 
@@ -156,6 +209,8 @@ BONES = {
     "antenna_light": ("robot_head", "antenna_light"),
     **{name: ("robot_head", name) for name in ROBOT_EYES},
     **{name: ("near_hand", name) for name in PICK_FINGER_BASES},
+    **{bone: (parent,bone) for name in FRET_FINGERS
+       for bone,parent in ((name,"far_hand"),(name+"_tip",name))},
 }
 
 
@@ -400,9 +455,41 @@ def arm_lower(el, wr):
     return out
 
 
-def fretting_hand(wr):
-    return K.hand_grip(wr, 37.23, PAL["metal"], PAL["metal_sh"],
-                       PAL["metal_lt"], k=1.42, side=-1)
+def fret_segment(a, b, r0, r1):
+    """Same small cast-metal digit treatment as the plucking hand."""
+    return plate(capsule(fret_point(*a),fret_point(*b),r0,r1),
+                 "metal",s=(1.6,-1.0),width=1.55)
+
+
+def fretting_hand():
+    """A broad palm on the near edge of the neck, not a fist over the board.
+
+    Fingers curl out of their knuckle sockets. The thumb is mostly behind
+    the neck in this view; only its short heel is visible at the index side.
+    """
+    outline = [(-15,-9),(-18,-3),(-14,5),(-7,9),(7,9),(16,4),
+               (19,-4),(15,-9),(7,-11),(-7,-11)]
+    out = plate(smooth([fret_point(*xy) for xy in outline]),"metal",
+                [line([fret_point(-10,3),fret_point(10,3)],PAL["metal_sh"],1.4)],
+                s=(2.5,-1.6),width=2.1)
+    # The short thumb heel is tucked beside the palm. No extra free finger
+    # appears on the face of the fretboard.
+    out += fret_segment((13,2),(18,-5),3.8,3.3)
+    for t,_,_ in FRET_FINGERS.values():
+        out.append(ellipse(*fret_point(t,FRET_BASE_S),3.4,3.4,PAL["joint"]))
+    return out
+
+
+def fretting_digit(name, distal=False):
+    t,l1,l2 = FRET_FINGERS[name]
+    s = FRET_BASE_S
+    if distal:
+        a,b=(t,s-l1),(t,s-l1-l2)
+        return fret_segment(a,b,2.9,2.6)
+    a,b=(t,s),(t,s-l1)
+    out = fret_segment(a,b,3.3,3.0)
+    out.append(ellipse(*fret_point(*b),1.9,1.9,PAL["joint"]))
+    return out
 
 
 def pick_shape(points):
@@ -580,7 +667,7 @@ def guitar():
     out += cel(neck,maple,maple_sh,maple_lt,s=(1.5,-1.5),width=2.5)
     board = K.poly([n(-4,-half(-4)+1.0),n(nut,-half(nut)+1.0),
                     n(nut,half(nut)-1.0),n(-4,half(-4)-1.0)])
-    fret_t = {f:-BRIDGE_T+(nut+BRIDGE_T)*2**(-f/12) for f in range(1,21)}
+    fret_t = {f:fret_edge(f) for f in range(1,BASS_FRET_COUNT+1)}
     board_items = [trace([(t,-half(t)+1),(t,half(t)-1)],"#c1b7ab",.95)
                    for t in fret_t.values()]
     for f in (3,5,7,9,12,15,17,19):
@@ -612,8 +699,9 @@ def guitar():
         out += [path(block(-BRIDGE_T-3,-BRIDGE_T+4,s-1.55,s+1.55),"#f3efeb", "#746e70",.7)]
     # Four continuous strings, tapering from bridge to nut and fanning
     # only beyond the nut to the four individual tuning posts.
-    for s,(t,ps),width in zip(reversed(STRING_OFFSETS),posts,(1.3,1.05,.85,.7)):
-        sn = s*.74
+    for string,((t,ps),width) in enumerate(zip(posts,(1.3,1.05,.85,.7))):
+        s = bass_string_offset(string,-BRIDGE_T)
+        sn = bass_string_offset(string,nut)
         out += [trace([(-BRIDGE_T,s),(nut,sn,True),(t,ps)],"#403530",width+.35),
                 trace([(-BRIDGE_T,s),(nut,sn,True),(t,ps)],"#e6dfcd",width)]
     return out
@@ -645,7 +733,9 @@ LAYERS = [
     ("volume-knob", "Volume knob", "volume_knob", "volume_knob", 43, ""),
     ("guitar", "Guitar", "guitar", "guitar", 50, ""),
     ("far-arm-lower", "Far Arm - Lower", "far_arm_l", "far_arm_l", 60, ""),
-    ("far-hand", "Fretting Hand", "far_hand", "far_hand", 61, ""),
+    ("far-hand", "Fretting Palm", "far_hand", "far_hand", 61, ""),
+    *[(bone, bone, bone, bone, z, "") for name in reversed(FRET_FINGERS)
+      for bone,z in ((name,61),(name+"_tip",61))],
     ("near-arm-upper", "Near Arm - Upper", "near_arm_u", "near_arm_u", 62, ""),
     ("near-arm-lower", "Near Arm - Lower", "near_arm_l", "near_arm_l", 63, ""),
     ("near-hand", "Picking Palm", "near_hand", "near_hand", 64, "pick_grip_vis"),
@@ -671,7 +761,9 @@ def drawn() -> Dict[str, list]:
         "antenna-glow": antenna_glow(), "volume-knob": volume_knob(),
         "far-arm-lower": arm_lower(J["far_elbow"], J["far_wrist"]),
         "near-arm-lower": arm_lower(J["near_elbow"], J["near_wrist"]),
-        "far-hand": fretting_hand(J["far_wrist"]),
+        "far-hand": fretting_hand(),
+        **{bone: fretting_digit(name,distal) for name in FRET_FINGERS
+           for bone,distal in ((name,False),(name+"_tip",True))},
         "near-hand": picking_palm(),
         **{name: plucking_finger(name) for name in PICK_FINGER_BASES},
         "near-hand-slap": slap_hand(),

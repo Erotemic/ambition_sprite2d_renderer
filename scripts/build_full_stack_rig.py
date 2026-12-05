@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from ambition_sprite2d_renderer.authoring.rig import two_bone_ik
 from ambition_sprite2d_renderer.devtools.svg_rig_tool import install_repo_metadata  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("full_stack_art", ROOT / "scripts" / "svg_art" / "full_stack_art.py")
@@ -62,19 +63,108 @@ def pulse(cycles, phase=0.0, sharpness=3):
     return f"(0.5+0.5*cos(tau*({cycles}*t-{phase})))**{sharpness}"
 
 
-def fret_pattern(frets):
-    """Hold each note, and move between frets only at note changes."""
-    positions = [art.fret_position(fret) for fret in frets]
-    out = str(positions[0])
-    for i, (a,b) in enumerate(zip(positions, positions[1:]), 1):
-        boundary = i/(len(positions)-1)
-        out += f" + ({b-a})*{ramp(boundary-.10, boundary-.025)}"
-    return f"({out})"
+def fret_note_channels(string, fret, finger="fret_index", pressure=1.0):
+    """Authoring reference for note-driven performance.
+
+    String 0..3 is low E through G; fret 0 is open. Pressure 0 releases
+    all fingers, pressure 1 places the selected fingertip on the string
+    inside the requested fret space. Coordinates use the drawn bass, not
+    a hand-slide approximation. Open notes use a relaxed first-position
+    hand. Return ordinary rig channels; no new runtime schema is needed.
+    Unreachable arm configurations raise instead of silently missing notes.
+    """
+    if not isinstance(string,int) or not 0 <= string < len(art.BASS_OPEN_MIDI):
+        raise ValueError(f"invalid bass string {string}")
+    if not isinstance(fret,int) or not 0 <= fret <= art.BASS_FRET_COUNT:
+        raise ValueError(f"invalid bass fret {fret}")
+    if finger not in art.FRET_FINGERS or not 0 <= pressure <= 1:
+        raise ValueError("invalid fretting finger or pressure")
+    t = art.fret_position(fret or 3)
+    string_s = art.bass_string_offset(string,t)
+    wrist = art.bass_point(t-art.FRET_FINGERS[finger][0],string_s-art.FRET_WRIST_GAP)
+    sh,el,wr = (art.JOINTS[f"far_{key}"] for key in ("shoulder","elbow","wrist"))
+    l1,l2 = math.dist(sh,el),math.dist(el,wr)
+    if not abs(l1-l2)+.1 < math.dist(sh,wrist) < l1+l2-.1:
+        raise ValueError(f"unreachable fretting pose {(string,fret,finger)}")
+    tracks = {"far_hand_x": wrist[0]-art.CENTER_X,
+              "far_hand_y": wrist[1]-art.GROUND_Y,
+              "far_hand_pitch": 0.0}
+    for name,(_t,upper,lower) in art.FRET_FINGERS.items():
+        # Curl the inactive fingers away from the active contact. Use the
+        # existing two-bone solver in the instrument's t,s frame. Bind axes
+        # point toward -s in the mirrored hand frame. Reflection reverses
+        # the signs of both joint rotations in screen space.
+        weight = pressure if name == finger and fret else 0.
+        target = (-3*(1-weight), -8*(1-weight) - (art.FRET_WRIST_GAP+art.FRET_BASE_S)*weight)
+        a,b = two_bone_ik((0,0),target,upper,lower,bend=-1)
+        tracks[name] = -(a+90.)
+        tracks[name+"_tip"] = -((b-a+180)%360-180)
+    return tracks
 
 
-def playing(fret, pick, nod, cycles=2, *, slap=False, pitch="0"):
+def bass_fingerings(midi_note):
+    """All reachable (string, fret, finger) candidates for a MIDI pitch.
+
+    Future conductor selects candidates using previous hand position and
+    string preference; this function does not transcribe or schedule audio.
+    """
+    for string,open_pitch in enumerate(art.BASS_OPEN_MIDI):
+        fret = midi_note-open_pitch
+        if not isinstance(fret,int) or not 0 <= fret <= art.BASS_FRET_COUNT:
+            continue
+        for finger in (art.FRET_FINGERS if fret else ("fret_index",)):
+            try:
+                fret_note_channels(string,fret,finger)
+            except ValueError:
+                continue
+            yield string,fret,finger
+
+
+def fretting_channels(notes,loop):
+    """One note per equal time slot: shift, press, hold, release.
+
+    Keyed scalar tracks use the shared rig interpolator. The next note's
+    wrist/fingers settle before the picking attack; discrete finger targets
+    are exact at held keys, not guaranteed during slides. Repeated identical
+    notes tie the fingering instead of repeatedly releasing the string.
+    """
+    if not notes:
+        raise ValueError("empty fretting phrase")
+    released = [fret_note_channels(*note,pressure=0.) for note in notes]
+    pressed = [fret_note_channels(*note) for note in notes]
+    n = len(notes)
+    tied_start = loop and notes[-1] == notes[0]
+    timeline = [(0.,pressed[0] if tied_start else released[-1] if loop else released[0])]
+    for i,(off,on) in enumerate(zip(released,pressed)):
+        tied_in = (i > 0 or loop) and notes[i-1] == notes[i]
+        tied_out = (i+1 < n or loop) and notes[(i+1)%n] == notes[i]
+        timeline.extend((((i+.15)/n,on if tied_in else off),((i+.30)/n,on),
+                         ((i+.77)/n,on),((i+1.)/n,on if tied_out else off)))
+    return {key:{"keys":[[round(t,8),round(pose[key],7)] for t,pose in timeline]}
+            for key in timeline[0][1]}
+
+
+# These are visual demo phrases, not a transcription of any soundtrack.
+# Index, middle, ring and pinky deliberately take different notes.
+I,M,R,P = art.FRET_FINGERS
+GROOVE = ((1,3,I),(1,5,R),(2,5,M),(1,7,P),
+          (1,5,I),(0,5,R),(0,3,I),(1,3,M))
+RIFF = ((0,3,I),(0,5,R),(1,5,M),(1,7,P),
+        (2,7,I),(1,5,R),(0,5,P),(0,3,I))
+SOLO = ((1,5,I),(1,5,I),(1,5,I),(1,5,I),
+        (1,7,R),(2,8,M),(2,10,P),(3,9,I),
+        (3,12,P),(2,10,R),(1,7,M),(0,5,I))
+FRETTING_PATTERNS = {
+    "idle": GROOVE[:4], "pick": GROOVE[4:], "riff": RIFF[:4], "slap": RIFF[4:],
+    "solo": SOLO, "outro": ((1,5,R),(1,3,I)),
+    "strum": ((0,5,R),), "hurt": ((1,5,I),),
+    "feedback": ((1,5,I),(1,7,R),(2,7,M),(1,5,P)),
+    "windmill": ((1,5,I),), "rock_salute": ((1,5,I),),
+}
+
+
+def playing(pick, nod, cycles=2, *, slap=False, pitch="0"):
     """String contacts are in the bass frame; arm lengths and IK are shared."""
-    x0,y0 = art.BASS_HEEL
     dx,dy = art.BASS_NECK_DIRECTION
     length = math.hypot(dx,dy)
     ux,uy = dx/length,dy/length
@@ -83,8 +173,6 @@ def playing(fret, pick, nod, cycles=2, *, slap=False, pitch="0"):
     index = pulse(cycles,.25,3)
     middle = pulse(cycles,.75,3)
     return {
-        "far_hand_x": expr(f"{x0-art.CENTER_X} + {ux}*({fret})"),
-        "far_hand_y": expr(f"{y0-art.GROUND_Y} + {uy}*({fret})"),
         "near_hand_x": expr(f"{px-art.CENTER_X} + {nx}*({pick})"),
         "near_hand_y": expr(f"{py-art.GROUND_Y} + {ny}*({pick})"),
         "near_hand_pitch": expr(pitch),
@@ -101,16 +189,16 @@ def row(loop, frames, duration_ms, tracks):
     return dict(loop=loop, frames=frames, duration_ms=duration_ms, channels=tracks)
 
 
-def pluck(fret, cycles=2, nod="4*sin(2*tau*t)"):
+def pluck(cycles=2, nod="4*sin(2*tau*t)"):
     # The fingers do most of the work. The palm moves less than 2 px.
-    return playing(fret, f"1.4*sin(tau*{cycles}*t)", nod, cycles,
+    return playing(f"1.4*sin(tau*{cycles}*t)", nod, cycles,
                    pitch=f"2.5*sin(tau*{cycles}*t)")
 
 
-def slap(fret, cycles=2, nod="8*sin(2*tau*t)"):
+def slap(cycles=2, nod="8*sin(2*tau*t)"):
     # Short thumb strike toward the low string, then a slower recovery.
     hit = pulse(cycles,.36,5)
-    return playing(fret, f"10 - 8*({hit})", nod, cycles, slap=True,
+    return playing(f"10 - 8*({hit})", nod, cycles, slap=True,
                    pitch=f"-7 + 10*({hit})")
 
 
@@ -125,10 +213,9 @@ def windmill(loop, frames, duration_ms, start, stop, *, groove_cycles=0):
     # Extend the arm as it sweeps outward, then fold back to its playing pose.
     reach = f"({radius} + 31*sin(pi*({phase}))**2)"
     hold = f"({ramp(max(0,start-.025),start)} - {ramp(stop,min(1,stop+.035))})"
-    fret = fret_pattern((5,7,4,5)) if groove_cycles else str(art.fret_position(5))
     pick = f"1.4*sin(tau*{groove_cycles}*t)*(1-({hold}))"
     pitch = f"2.5*sin(tau*{groove_cycles}*t)*(1-({hold}))"
-    tracks = playing(fret,pick,"8*sin(2*tau*t)", max(1,groove_cycles),pitch=pitch)
+    tracks = playing(pick,"8*sin(2*tau*t)", max(1,groove_cycles),pitch=pitch)
     dx,dy = art.BASS_NECK_DIRECTION
     length = math.hypot(dx,dy)
     nx,ny = -dy/length,dx/length
@@ -150,7 +237,7 @@ def rock_salute():
     lift = f"({ramp(.06,.35)} - {ramp(.72,.96)})"
     angle = f"({a} + ({math.radians(-63)-a})*({lift}))"
     radius = math.hypot(wx-sx,wy-sy)
-    tracks = playing(str(art.fret_position(5)),"0",f"8*({lift})")
+    tracks = playing("0",f"8*({lift})")
     tracks.update({
         "near_hand_x": expr(f"{sx-art.CENTER_X} + {radius}*cos({angle})"),
         "near_hand_y": expr(f"{sy-art.GROUND_Y} + {radius}*sin({angle})"),
@@ -161,27 +248,25 @@ def rock_salute():
     return row(False,24,65,tracks)
 
 
-FIVE = str(art.fret_position(5))
-RIFF = fret_pattern((5,7,4,5))
 # Keep existing encounter-facing row names. Normal playing dominates every
 # repeating row. Only the inter-phase solo has a sweep: one in six seconds,
 # near the beginning, then regular plucking. The separate flourish is also
 # available for explicit choreography. No changes to the encounter code.
 CLIPS = {
-    "idle": row(True,32,60,pluck(fret_pattern((5,5,7,5)),2)),
-    "strum": row(False,16,40,playing(FIVE,
+    "idle": row(True,32,60,pluck(2)),
+    "strum": row(False,16,40,playing(
         f"10*{ramp(0,.35)} - 8*{ramp(.35,.48)} - 2*{ramp(.68,1)}",
         f"-8*{ramp(0,.35)} + 16*{ramp(.35,.48)} - 8*{ramp(.68,1)}",
         slap=True,pitch=f"-7*{ramp(0,.35)}+10*{ramp(.35,.48)}-3*{ramp(.68,1)}")),
-    "riff": row(True,24,50,slap(RIFF,2)),
+    "riff": row(True,24,50,slap(2)),
     "solo": windmill(True,100,60,.04,.23,groove_cycles=6),
-    "outro": row(True,24,80,pluck(fret_pattern((5,4,5)),1,"6+2*sin(tau*t)")),
-    "hurt": row(False,8,40,playing(FIVE,"4*sin(pi*t)","-14*sin(pi*t)",1)),
-    "feedback": row(True,20,50,pluck(FIVE,2,"-6+3*sin(3*tau*t)")),
+    "outro": row(True,24,80,pluck(1,"6+2*sin(tau*t)")),
+    "hurt": row(False,8,40,playing("4*sin(pi*t)","-14*sin(pi*t)",1)),
+    "feedback": row(True,20,50,pluck(2,"-6+3*sin(3*tau*t)")),
     "windmill": windmill(False,28,45,.05,.90),
     "rock_salute": rock_salute(),
-    "slap": row(True,24,60,slap(FIVE,2)),
-    "pick": row(True,24,60,pluck(FIVE,2)),
+    "slap": row(True,24,60,slap(2)),
+    "pick": row(True,24,60,pluck(2)),
 }
 
 
@@ -226,6 +311,7 @@ def music_channels(clip_name, clip):
 
 
 for name,clip_data in CLIPS.items():
+    clip_data["channels"].update(fretting_channels(FRETTING_PATTERNS[name],clip_data["loop"]))
     clip_data["channels"].update(music_channels(name,clip_data))
 
 

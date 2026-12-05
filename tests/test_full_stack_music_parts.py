@@ -85,3 +85,67 @@ def test_playing_contacts_and_rare_windmill():
         if math.hypot(x-art.PICK_WRIST[0],y-art.PICK_WRIST[1]) < 3:
             normal += 1
     assert normal >= 78
+
+
+def test_fretting_contact_and_named_finger_tracks():
+    """A held note's pad lands on the actual string/fret intersection."""
+    from scripts.build_full_stack_rig import (
+        FRETTING_PATTERNS, bass_fingerings, fret_note_channels,
+    )
+
+    doc = RigDocument.load(RIG_PATH)
+    art = _art()
+    parts = {p['name']: p for p in doc.parts}
+    offset = (doc.frame['center_x']-art.CENTER_X,
+              doc.frame['ground_y']-art.GROUND_Y)
+    for finger,(t,l1,l2) in art.FRET_FINGERS.items():
+        assert doc.bone(finger)['parent'] == 'far_hand'
+        assert doc.bone(finger+'_tip')['parent'] == finger
+        for name in (finger,finger+'_tip'):
+            assert parts[name]['bone'] == name
+            assert parts[name]['pivot'] == list(art.JOINTS[name])
+
+    def fingertip(world,finger):
+        t,l1,l2 = art.FRET_FINGERS[finger]
+        end = art.fret_point(t,art.FRET_BASE_S-l1-l2)
+        pivot = art.JOINTS[finger+'_tip']
+        return world[finger+'_tip'].to_world((end[0]-pivot[0],end[1]-pivot[1]))
+
+    def check_contact(world,string,fret,finger):
+        expected = art.bass_fret_contact(string,fret)
+        expected = tuple(v+d for v,d in zip(expected,offset))
+        assert fingertip(world,finger) == pytest.approx(expected,abs=2e-4)
+
+    # Test every reachable pitch and fingering, not just the demo notes.
+    count = 0
+    for midi in range(min(art.BASS_OPEN_MIDI),max(art.BASS_OPEN_MIDI)+art.BASS_FRET_COUNT+1):
+        for string,fret,finger in bass_fingerings(midi):
+            assert midi == art.BASS_OPEN_MIDI[string]+fret
+            controls = fret_note_channels(string,fret,finger)
+            world, _ = doc.solve('idle',.3,channel_overrides=controls)
+            if fret:
+                check_contact(world,string,fret,finger)
+                count += 1
+            else:
+                assert controls == fret_note_channels(string,0,finger,pressure=0)
+    assert count > 250
+    with pytest.raises(ValueError,match='unreachable'):
+        fret_note_channels(0,20,'fret_index')
+    with pytest.raises(ValueError):
+        fret_note_channels(4,5)
+    with pytest.raises(ValueError):
+        fret_note_channels(0,21)
+
+    # Hold keys in the generated rig actually reach those notes; release
+    # changes the selected joint without moving its wrist.
+    for clip,notes in FRETTING_PATTERNS.items():
+        for i,(string,fret,finger) in enumerate(notes):
+            world,params = doc.solve(clip,(i+.5)/len(notes))
+            check_contact(world,string,fret,finger)
+            _,released = doc.solve(clip,(i+.15)/len(notes))
+            if i == 0 and not doc.clips[clip]['loop'] or notes[i-1] != notes[i]:
+                assert released[finger+'_tip'] != pytest.approx(params[finger+'_tip'])
+            else:
+                assert released[finger+'_tip'] == pytest.approx(params[finger+'_tip'])
+            assert released['far_hand_x'] == pytest.approx(params['far_hand_x'])
+            assert released['far_hand_y'] == pytest.approx(params['far_hand_y'])
