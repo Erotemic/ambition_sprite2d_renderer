@@ -294,12 +294,27 @@ def _currency_coin(c, _k):
         x=cx+rx*math.cos(a); y=cy+ry*math.sin(a)
         c.put(edge*line(c,[(x,y),(x+thick,y)],.48),(105,59,22),.9)
         c.put(edge*line(c,[(x,y-.42),(x+thick,y-.42)],.30),(255,219,125),.85)
+    paint_minted_coin_face(c)
+
+
+def paint_minted_coin_face(c, *, high_contrast=False):
+    """The canonical upright minted face, without the extruded sidewall.
+
+    Authored in the common 32-unit pickup frame; rotating coins project
+    this very same relief rather than redrawing their denomination.
+    """
+    cx,cy,rx,ry=15.0,16.0,11.1,13.0
+    front=ellipse(c,cx,cy,rx,ry)
+    # The tiny spinning platformer coin needs stronger relief contrast than
+    # the larger inventory view. Geometry, denomination and mint remain one.
+    field_palette = ((150,91,26),(229,181,70),(207,143,36),(156,88,24)) if high_contrast else ((177,116,39),(246,208,116),(225,169,62),(179,111,35))
+    relief_palette = ((200,136,36),(255,244,177),(255,220,116),(211,143,38)) if high_contrast else ((192,132,41),(255,232,153),(239,193,94),(195,130,37))
     c.put(front,(106,61,23))
     finish(c,ellipse(c,cx,cy,rx-.55,ry-.55),GOLD,cx-rx,cx+rx,axis=c.x+.29*(c.y-cy))
     # Outer raised rim, bevel shadow and recessed field.
     c.put(ellipse(c,cx,cy,rx-1.8,ry-1.8),(139,81,28))
     face=ellipse(c,cx,cy,rx-2.25,ry-2.25)
-    finish(c,face,((177,116,39),(246,208,116),(225,169,62),(179,111,35)),cx-rx,cx+rx,axis=c.x+.35*(c.y-cy))
+    finish(c,face,field_palette,cx-rx,cx+rx,axis=c.x+.35*(c.y-cy))
     # Minted ring of denticles, all inside the face, not stray sparkles.
     for a in np.linspace(0,2*math.pi,28,endpoint=False):
         x=cx+(rx-3.05)*math.cos(a); y=cy+(ry-3.05)*math.sin(a)
@@ -312,10 +327,9 @@ def _currency_coin(c, _k):
             (cx-.8,cy-3.1),(cx-2.4,cy-2.0)]
     c.put(face*poly(c,[(x+.42,y+.50) for x,y in points]),(142,83,25))
     c.put(face*poly(c,[(x-.18,y-.30) for x,y in points]),(255,240,177))
-    finish(c,face*poly(c,points),((192,132,41),(255,232,153),(239,193,94),(195,130,37)),cx-4,cx+4)
+    finish(c,face*poly(c,points),relief_palette,cx-4,cx+4)
     arc=[(cx+(rx-1.15)*math.cos(a),cy+(ry-1.15)*math.sin(a)) for a in np.linspace(3.5,5.0,25)]
     c.put(front*line(c,arc,.50),(255,244,191),.9)
-
 
 def _key_frame(c):
     """Shared local drawing coordinates and lighting axis for warded keys."""

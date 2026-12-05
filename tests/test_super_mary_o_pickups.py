@@ -1,12 +1,14 @@
 """Artwork and publication contracts for the Mary-O pickup family."""
+import numpy as np
 import pytest
+from PIL import Image
 
 from ambition_sprite2d_renderer.targets.props import super_mary_o_props as art
 
 PICKUPS = {
     "star_wand": [("idle", 6, 90)],
     "cinder_beacon": [("idle", 4, 115)],
-    "coin": [("idle", 1, 120), ("spin", 6, 85)],
+    "coin": [("idle", 6, 85), ("spin", 6, 85)],
     "milk_carton": [("idle", 4, 125)],
     "spark_blossom": [("idle", 4, 125)],
     "gasoline_tank": [("idle", 4, 125)],
@@ -37,7 +39,7 @@ def test_pickup_contract_and_loop(key):
 
 def test_coin_has_solid_edge_and_no_detached_numeral():
     spec = art.SPECS["super_mary_o_coin"]
-    idle = spec.renderer("idle", 0, 1)
+    idle = spec.renderer("idle", 0, 6)
     spin = [spec.renderer("spin", i, 6) for i in range(6)]
     assert idle.tobytes() == spin[0].tobytes()
     boxes = [im.getbbox() for im in spin]
@@ -65,3 +67,22 @@ def test_pickup_publication(key, tmp_path):
     assert all(p.is_file() and p.stat().st_size for p in outputs)
     assert (tmp_path / f"{target}_spritesheet.ron").is_file()
     assert (tmp_path / f"{target}_actor.ron").is_file()
+
+
+def test_coin_spin_is_centered_connected_and_preserves_coverage():
+    spec = art.SPECS["super_mary_o_coin"]
+    for i in range(6):
+        idle = spec.renderer("idle", i, 6)
+        assert idle.tobytes() == spec.renderer("spin", i, 6).tobytes()
+        x0, y0, x1, y1 = idle.getbbox()
+        assert x0 + x1 == y0 + y1 == 96
+        assert y1 - y0 == 38
+        # Check that each occupied scanline is one uninterrupted solid disk
+        # or rim, including when rendered at actual gameplay scale.
+        for image in (idle, idle.resize((60,60), Image.Resampling.BOX)):
+            alpha = np.asarray(image.getchannel("A"))
+            for row in alpha:
+                xs = np.flatnonzero(row >= 128)
+                if xs.size:
+                    assert xs[-1] - xs[0] + 1 == xs.size
+            assert alpha[image.height//2, image.width//2] == 255
