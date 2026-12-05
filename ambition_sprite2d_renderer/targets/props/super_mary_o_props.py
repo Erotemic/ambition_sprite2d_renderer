@@ -14,6 +14,7 @@ from typing import Callable, Dict, List, Tuple
 from PIL import Image
 
 from ...authoring.sheet_build import build_sheet
+from ._spinning_coin_art import render_spinning_coin
 from ..super_mary_o_common import (
     BRICK,
     GAS_RED,
@@ -27,8 +28,6 @@ from ..super_mary_o_common import (
     STEEL,
     STEEL_DARK,
     WHITE,
-    COIN_GOLD,
-    COIN_GOLD_LIGHT,
     bottom_center_canvas,
     outlined_rect,
     rasterize_logical,
@@ -460,63 +459,12 @@ def _cosmic_quasar_frame(animation: str, frame_idx: int, nframes: int) -> Image.
 
 
 def _coin_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
-    """A double-sided gold coin with projected relief and a solid milled rim."""
-    # Both faces carry the same upright denomination. A half-turn repeats the
-    # artwork, so six equally spaced frames give a true edge-on sample.
-    yaw = 0.0 if animation == "idle" else pi*(frame_idx % 6)/6
-    face = abs(cos(yaw))
-    depth = sin(yaw)
-    cx,cy=14.,14.5
-    rx=4.7*face
-    ry=6.05
-    thick=1.0*depth
-    gold_dark=(139,78,26,255)
-    gold_side=(197,130,31,255)
-    gold_mid=(245,181,43,255)
-    gold_hi=(255,233,117,255)
-    gold_shadow=(221,142,33,255)
-
-    def painter(px) -> None:
-        def oval(x,r1,r2,fill,outline=None,width=.5):
-            px.ellipse(x-r1,cy-r2,x+r1,cy+r2,fill=fill,outline=outline,width=width)
-        # The face center shifts by half the projected thickness. At the
-        # edge-on sample the coin is only its solid rim; no floating numeral.
-        if face < .01:
-            px.rounded_rect(cx-thick,cy-ry,cx+thick,cy+ry,radius=.55,
-                            fill=gold_side,outline=OUTLINE,width=.6)
-            px.line([(cx-.35,cy-ry+.8),(cx-.35,cy+ry-.8)],fill=gold_hi,width=.45)
-            for y in range(-4,5,2):
-                px.line([(cx-.05,cy+y),(cx+.55,cy+y)],fill=gold_dark,width=.4)
-            return
-        front=cx-(.5*thick if cos(yaw)>=0 else -.5*thick)
-        back=2*cx-front
-        # Extruded rim behind the facing side. The mills remain on the rim.
-        if thick>.1:
-            oval(back,rx,ry,gold_side,OUTLINE,.65)
-            px.rect(min(front,back),cy-ry+.35,max(front,back),cy+ry-.35,fill=gold_side)
-        oval(front,rx,ry,gold_mid,OUTLINE,.65)
-        if face>.22:
-            oval(front,max(.25,rx-.55*face),ry-.65,gold_hi)
-            oval(front,max(.25,rx-1.05*face),ry-1.3,gold_shadow)
-            oval(front,max(.25,rx-1.55*face),ry-1.85,gold_mid)
-            # Recessed denomination with one bright edge, foreshortened with
-            # the face rather than drawn at a fixed screen-space width.
-            def p(x,y): return (front+x*face,cy+y)
-            px.polygon([p(-1.7,-1.9),p(-.25,-3.1),p(.8,-3.1),p(.8,2.15),
-                        p(1.85,2.15),p(1.85,3.05),p(-1.3,3.05),p(-1.3,2.15),
-                        p(-.55,2.15),p(-.55,-1.55),p(-1.45,-1.05)],fill=gold_dark)
-            px.line([p(-1.45,-1.9),p(-.25,-2.85),p(.55,-2.85)],fill=gold_hi,width=.35)
-            # A short curved bevel highlight, confined to the gold face.
-            pts=[(front+rx*.85*cos(a*pi/180),cy+(ry-.8)*sin(a*pi/180)) for a in range(205,285,10)]
-            px.line(pts,fill=(255,249,190,255),width=.45)
-        if thick>.2:
-            side=1 if back>front else -1
-            for y in (-4,-2,0,2,4):
-                x=front+side*rx*(max(0.,1-(y/ry)**2)**.5)
-                px.line([(x+side*.15,cy+y),(x+side*.65*thick,cy+y-.25)],fill=gold_dark,width=.3)
-
-    sprite=rasterize_logical(LOGICAL,SCALE,painter)
-    return bottom_center_canvas(sprite,FRAME,offset_y=-4)
+    """The shared minted coin, rotating with real thickness and reeding."""
+    del animation
+    yaw = pi * (frame_idx % nframes) / nframes
+    # Preserve the original coin size; center it on the pickup collision box.
+    return render_spinning_coin(FRAME, center=(48.0, 48.0), radii=(14.5, 19.0),
+                                thickness=5.5, yaw=yaw)
 
 
 SPECS: Dict[str, PropSpec] = {
@@ -572,7 +520,7 @@ SPECS: Dict[str, PropSpec] = {
     "super_mary_o_coin": PropSpec(
         target_name="super_mary_o_coin",
         display_name="Mary Coin",
-        rows=[("idle", 1, 120), ("spin", 6, 85)],
+        rows=[("idle", 6, 85), ("spin", 6, 85)],
         renderer=_coin_frame,
         traits=("pickup", "coin", "currency", "retro"),
     ),
