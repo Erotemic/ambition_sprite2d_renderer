@@ -1,7 +1,7 @@
-"""Procedural ability and item icons for Ambition review builds.
+"""Procedural ability and item icons for review and runtime inventory.
 
-The review icons and runtime inventory and prop art share one deterministic
-Python pipeline. Icons use strong silhouettes and no text.
+The review icons and runtime inventory and prop art share deterministic
+code-defined artwork. Icons are panel-free and use strong silhouettes.
 """
 
 from __future__ import annotations
@@ -12,7 +12,8 @@ from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Tuple
 
 import yaml
-from PIL import Image, ImageColor, ImageDraw
+from PIL import Image, ImageDraw
+from . import _inventory_art as art
 from ambition_sprite2d_renderer.core.draw import (
     rgba, with_alpha, bbox, resize_transparent_sprite, rotate_transparent_sprite,
 )
@@ -24,12 +25,6 @@ except AttributeError:  # pragma: no cover
 
 Color = Tuple[int, int, int, int]
 Point = Tuple[float, float]
-
-
-
-
-
-
 
 
 def scaled(points: Iterable[Point], s: float) -> List[Point]:
@@ -176,375 +171,6 @@ ICON_SPECS: List[IconSpec] = [
 ]
 
 
-def _base(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.ellipse(bbox(32 * s, 54 * s, 42 * s, 8 * s), fill=(0, 0, 0, 48))
-    d.rounded_rectangle(
-        (8 * s, 8 * s, 56 * s, 56 * s),
-        radius=13 * s,
-        fill=rgba("#121826"),
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-    d.rounded_rectangle(
-        (12 * s, 12 * s, 52 * s, 52 * s),
-        radius=10 * s,
-        fill=rgba("#1E2940"),
-        outline=with_alpha(accent, 150),
-        width=max(1, int(1.5 * s)),
-    )
-    d.ellipse(
-        bbox(32 * s, 32 * s, 32 * s, 32 * s),
-        outline=with_alpha(accent, 62),
-        width=max(1, int(1 * s)),
-    )
-
-
-def icon_blink(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    for r, a in [(28, 96), (20, 125), (11, 175)]:
-        d.ellipse(
-            bbox(32 * s, 32 * s, r * s, r * s),
-            outline=with_alpha(accent, a),
-            width=max(1, int(1.3 * s)),
-        )
-    d.polygon(
-        scaled([(25, 20), (43, 32), (31, 35), (38, 47), (20, 34), (32, 31)], s),
-        fill=rgba("#FFFFFF", 220),
-        outline=rgba("#05070D"),
-    )
-
-
-def icon_dash(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    for y in (23, 32, 41):
-        d.line(
-            [(13 * s, y * s), (30 * s, (y - 2) * s)],
-            fill=with_alpha(accent, 105),
-            width=max(1, int(2 * s)),
-        )
-    d.polygon(
-        scaled(
-            [(26, 17), (50, 32), (26, 47), (31, 36), (13, 36), (13, 28), (31, 28)], s
-        ),
-        fill=accent,
-        outline=rgba("#05070D"),
-    )
-
-
-def icon_double_jump(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.arc(
-        (13 * s, 31 * s, 33 * s, 53 * s),
-        start=205,
-        end=18,
-        fill=with_alpha(accent, 180),
-        width=max(1, int(3 * s)),
-    )
-    d.arc(
-        (28 * s, 12 * s, 50 * s, 36 * s),
-        start=205,
-        end=18,
-        fill=with_alpha(accent, 220),
-        width=max(1, int(3 * s)),
-    )
-    d.polygon(
-        scaled([(45, 12), (52, 17), (43, 22)], s), fill=accent, outline=rgba("#05070D")
-    )
-    d.polygon(
-        scaled([(29, 31), (36, 36), (27, 41)], s), fill=accent, outline=rgba("#05070D")
-    )
-
-
-def icon_wall_jump(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.rectangle(
-        (13 * s, 13 * s, 23 * s, 52 * s),
-        fill=rgba("#566173"),
-        outline=rgba("#05070D"),
-        width=max(1, int(1 * s)),
-    )
-    for y in (20, 31, 42):
-        d.line(
-            [(14 * s, y * s), (22 * s, y * s)],
-            fill=rgba("#9AA6BA"),
-            width=max(1, int(1 * s)),
-        )
-    d.line([(25 * s, 42 * s), (49 * s, 20 * s)], fill=accent, width=max(1, int(4 * s)))
-    d.polygon(
-        scaled([(49, 20), (44, 33), (36, 25)], s), fill=accent, outline=rgba("#05070D")
-    )
-
-
-def icon_ledge_grab(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.rounded_rectangle(
-        (15 * s, 15 * s, 50 * s, 25 * s),
-        radius=4 * s,
-        fill=rgba("#69758D"),
-        outline=rgba("#05070D"),
-        width=max(1, int(1.5 * s)),
-    )
-    d.line([(27 * s, 25 * s), (27 * s, 45 * s)], fill=accent, width=max(1, int(4 * s)))
-    d.line([(37 * s, 25 * s), (37 * s, 45 * s)], fill=accent, width=max(1, int(4 * s)))
-    d.arc(
-        (23 * s, 39 * s, 41 * s, 55 * s),
-        start=180,
-        end=360,
-        fill=accent,
-        width=max(1, int(3 * s)),
-    )
-
-
-def icon_climb(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    for x in (21, 43):
-        d.line(
-            [(x * s, 13 * s), (x * s, 52 * s)],
-            fill=rgba("#D8B069"),
-            width=max(1, int(3 * s)),
-        )
-    for y in (20, 31, 42):
-        d.line(
-            [(20 * s, y * s), (44 * s, y * s)], fill=accent, width=max(1, int(3 * s))
-        )
-    d.polygon(
-        scaled([(32, 14), (39, 23), (25, 23)], s), fill=accent, outline=rgba("#05070D")
-    )
-
-
-def icon_swim(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    for y in (38, 46):
-        d.arc(
-            (11 * s, (y - 10) * s, 32 * s, (y + 8) * s),
-            start=180,
-            end=360,
-            fill=with_alpha(accent, 180),
-            width=max(1, int(2 * s)),
-        )
-        d.arc(
-            (30 * s, (y - 10) * s, 53 * s, (y + 8) * s),
-            start=180,
-            end=360,
-            fill=with_alpha(accent, 180),
-            width=max(1, int(2 * s)),
-        )
-    d.polygon(
-        scaled([(20, 24), (38, 16), (49, 27), (34, 31)], s),
-        fill=rgba("#E7FFFF"),
-        outline=rgba("#05070D"),
-    )
-
-
-def icon_fastfall(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.polygon(
-        scaled(
-            [(32, 51), (18, 32), (27, 32), (27, 14), (37, 14), (37, 32), (46, 32)], s
-        ),
-        fill=accent,
-        outline=rgba("#05070D"),
-    )
-    for x in (18, 46):
-        d.line(
-            [(x * s, 16 * s), (x * s, 40 * s)],
-            fill=with_alpha(accent, 95),
-            width=max(1, int(2 * s)),
-        )
-
-
-def icon_hover(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.ellipse(
-        bbox(32 * s, 25 * s, 25 * s, 16 * s),
-        fill=rgba("#EFFFFF"),
-        outline=rgba("#05070D"),
-        width=max(1, int(1.5 * s)),
-    )
-    for x in (25, 32, 39):
-        d.polygon(
-            scaled([(x, 34), (x - 4, 52), (x + 4, 52)], s),
-            fill=with_alpha(accent, 190),
-            outline=rgba("#05070D"),
-        )
-
-
-def icon_slash(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.arc(
-        (11 * s, 10 * s, 57 * s, 58 * s),
-        start=210,
-        end=25,
-        fill=with_alpha(accent, 225),
-        width=max(1, int(6 * s)),
-    )
-    d.polygon(
-        scaled([(43, 14), (53, 25), (39, 24)], s), fill=accent, outline=rgba("#05070D")
-    )
-    d.line(
-        [(22 * s, 43 * s), (43 * s, 22 * s)],
-        fill=rgba("#FFFFFF", 225),
-        width=max(1, int(3 * s)),
-    )
-
-
-def icon_block(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.polygon(
-        scaled([(32, 11), (50, 20), (46, 44), (32, 53), (18, 44), (14, 20)], s),
-        fill=accent,
-        outline=rgba("#05070D"),
-    )
-    d.polygon(
-        scaled([(32, 17), (43, 23), (40, 40), (32, 46), (24, 40), (21, 23)], s),
-        fill=rgba("#EFFFFF", 180),
-    )
-
-
-def icon_projectile(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.ellipse(
-        bbox(39 * s, 31 * s, 22 * s, 16 * s),
-        fill=accent,
-        outline=rgba("#05070D"),
-        width=max(1, int(1.5 * s)),
-    )
-    d.polygon(scaled([(12, 32), (30, 22), (30, 42)], s), fill=with_alpha(accent, 120))
-    d.ellipse(bbox(45 * s, 27 * s, 5 * s, 4 * s), fill=rgba("#FFFFFF", 220))
-
-
-def icon_charge(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    for i, r in enumerate((33, 24, 14)):
-        d.ellipse(
-            bbox(32 * s, 32 * s, r * s, r * s),
-            outline=with_alpha(accent, 85 + i * 50),
-            width=max(1, int(2 * s)),
-        )
-    d.ellipse(bbox(32 * s, 32 * s, 7 * s, 7 * s), fill=rgba("#FFFFFF"))
-
-
-def icon_stomp(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.rounded_rectangle(
-        (24 * s, 14 * s, 42 * s, 41 * s),
-        radius=5 * s,
-        fill=accent,
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-    d.rounded_rectangle(
-        (19 * s, 39 * s, 47 * s, 49 * s),
-        radius=4 * s,
-        fill=accent,
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-    for x in (18, 32, 46):
-        d.line(
-            [(x * s, 53 * s), ((x + 5) * s, 57 * s)],
-            fill=with_alpha(accent, 130),
-            width=max(1, int(2 * s)),
-        )
-
-
-def icon_interact(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.ellipse(
-        bbox(30 * s, 32 * s, 21 * s, 21 * s),
-        fill=accent,
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-    d.line([(41 * s, 23 * s), (52 * s, 16 * s)], fill=accent, width=max(1, int(3 * s)))
-    d.line([(43 * s, 33 * s), (56 * s, 33 * s)], fill=accent, width=max(1, int(3 * s)))
-    d.line([(40 * s, 43 * s), (51 * s, 51 * s)], fill=accent, width=max(1, int(3 * s)))
-
-
-def icon_map(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.polygon(
-        scaled([(15, 18), (29, 13), (29, 47), (15, 52)], s),
-        fill=rgba("#EFFFFF"),
-        outline=rgba("#05070D"),
-    )
-    d.polygon(
-        scaled([(29, 13), (43, 18), (43, 52), (29, 47)], s),
-        fill=with_alpha(accent, 190),
-        outline=rgba("#05070D"),
-    )
-    d.polygon(
-        scaled([(43, 18), (53, 13), (53, 47), (43, 52)], s),
-        fill=rgba("#EFFFFF"),
-        outline=rgba("#05070D"),
-    )
-    d.line(
-        [
-            (20 * s, 27 * s),
-            (25 * s, 25 * s),
-            (30 * s, 32 * s),
-            (37 * s, 29 * s),
-            (49 * s, 35 * s),
-        ],
-        fill=rgba("#05070D"),
-        width=max(1, int(1.5 * s)),
-    )
-
-
-def icon_radio(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.rounded_rectangle(
-        (16 * s, 25 * s, 50 * s, 49 * s),
-        radius=6 * s,
-        fill=rgba("#27364E"),
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-    d.line([(21 * s, 25 * s), (38 * s, 13 * s)], fill=accent, width=max(1, int(2 * s)))
-    d.ellipse(
-        bbox(29 * s, 38 * s, 12 * s, 12 * s),
-        fill=accent,
-        outline=rgba("#05070D"),
-        width=max(1, int(1 * s)),
-    )
-    for x in (39, 45):
-        d.line(
-            [(x * s, 32 * s), (x * s, 44 * s)],
-            fill=rgba("#EFFFFF", 190),
-            width=max(1, int(1.3 * s)),
-        )
-
-
-def icon_health(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.rounded_rectangle(
-        (27 * s, 17 * s, 37 * s, 47 * s),
-        radius=3 * s,
-        fill=accent,
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-    d.rounded_rectangle(
-        (17 * s, 27 * s, 47 * s, 37 * s),
-        radius=3 * s,
-        fill=accent,
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-
-
-def icon_key(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.ellipse(
-        bbox(25 * s, 30 * s, 18 * s, 18 * s),
-        fill=accent,
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-    d.ellipse(bbox(25 * s, 30 * s, 7 * s, 7 * s), fill=rgba("#1E2940"))
-    d.line([(34 * s, 31 * s), (53 * s, 31 * s)], fill=accent, width=max(1, int(5 * s)))
-    for x in (44, 51):
-        d.line(
-            [(x * s, 31 * s), (x * s, 40 * s)], fill=accent, width=max(1, int(4 * s))
-        )
-
-
-def icon_coin(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.ellipse(
-        bbox(32 * s, 32 * s, 34 * s, 34 * s),
-        fill=accent,
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-    d.ellipse(
-        bbox(32 * s, 32 * s, 22 * s, 22 * s),
-        outline=rgba("#FFF3A4"),
-        width=max(1, int(2 * s)),
-    )
-    d.rectangle((30 * s, 21 * s, 34 * s, 43 * s), fill=rgba("#6E4A12"))
-
-
 # ---- Wielded-gauntlet icons (sandbox ground / held items) -------------------
 # Distinct from the review-only ability icons above: these ARE consumed by the
 # runtime (`item_pickup::item_sprite` / `ItemArt`), rendered into `sprites/props/`
@@ -552,187 +178,11 @@ def icon_coin(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
 # gauntlets read apart on the ground instead of sharing a brown quad.
 
 
-def icon_shockwave(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    # heavy slam-core: a metal orb whose glowing equator throws the ring.
-    d.ellipse(
-        bbox(32 * s, 34 * s, 30 * s, 30 * s),
-        fill=rgba("#3A3F4C"),
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-    d.ellipse(bbox(26 * s, 28 * s, 10 * s, 8 * s), fill=rgba("#5A6072", 200))
-    d.ellipse(
-        bbox(32 * s, 37 * s, 36 * s, 13 * s),
-        outline=with_alpha(accent, 235),
-        width=max(1, int(2.4 * s)),
-    )
-    d.ellipse(
-        bbox(32 * s, 37 * s, 23 * s, 8 * s),
-        outline=with_alpha(accent, 150),
-        width=max(1, int(1.6 * s)),
-    )
-    d.ellipse(
-        bbox(32 * s, 34 * s, 7 * s, 7 * s),
-        fill=with_alpha(accent, 240),
-        outline=rgba("#05070D"),
-    )
-
-
-def icon_volley(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.ellipse(
-        bbox(19 * s, 32 * s, 9 * s, 9 * s),
-        fill=with_alpha(accent, 130),
-        outline=rgba("#05070D"),
-        width=max(1, int(1.5 * s)),
-    )
-    for dy in (-11, 0, 11):
-        ty = 32 + dy
-        d.polygon(
-            scaled([(25, ty - 4), (44, ty - dy * 0.22), (25, ty + 4)], s),
-            fill=accent,
-            outline=rgba("#05070D"),
-        )
-
-
-def icon_beam(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.rounded_rectangle(
-        (15 * s, 29 * s, 50 * s, 35 * s),
-        radius=3 * s,
-        fill=with_alpha(accent, 165),
-        outline=rgba("#05070D"),
-        width=max(1, int(1.5 * s)),
-    )
-    d.rounded_rectangle(
-        (16 * s, 31 * s, 49 * s, 33 * s), radius=1 * s, fill=rgba("#FFFFFF", 235)
-    )
-    d.polygon(
-        scaled([(12, 26), (21, 32), (12, 38)], s), fill=accent, outline=rgba("#05070D")
-    )
-
-
-def icon_vortex(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    # a singularity gem: dark sphere with the swirl etched on it + a glow halo.
-    d.ellipse(
-        bbox(32 * s, 32 * s, 40 * s, 40 * s),
-        outline=with_alpha(accent, 70),
-        width=max(1, int(1.4 * s)),
-    )
-    d.ellipse(
-        bbox(32 * s, 33 * s, 30 * s, 30 * s),
-        fill=rgba("#1C1830"),
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-    for diam, a0, a1, a in [(24, 20, 250, 165), (15, 140, 360, 205)]:
-        d.arc(
-            bbox(32 * s, 33 * s, diam * s, diam * s),
-            a0,
-            a1,
-            fill=with_alpha(accent, a),
-            width=max(1, int(2.2 * s)),
-        )
-    d.ellipse(bbox(32 * s, 33 * s, 5 * s, 5 * s), fill=rgba("#FFFFFF", 235))
-
-
-def icon_sentry(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.rounded_rectangle(
-        (19 * s, 39 * s, 45 * s, 50 * s),
-        radius=3 * s,
-        fill=rgba("#1E2940"),
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-    d.pieslice(
-        bbox(32 * s, 40 * s, 24 * s, 24 * s),
-        180,
-        360,
-        fill=accent,
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-    d.rounded_rectangle(
-        (31 * s, 31 * s, 52 * s, 36 * s),
-        radius=1.5 * s,
-        fill=accent,
-        outline=rgba("#05070D"),
-        width=max(1, int(1.5 * s)),
-    )
-    d.ellipse(bbox(32 * s, 40 * s, 6 * s, 6 * s), fill=rgba("#FFFFFF", 220))
-
-
-def icon_dive(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    # a winged dive-dart pointing down (the lunging strike as a thrown blade).
-    d.polygon(
-        scaled([(26, 24), (16, 19), (26, 33)], s),
-        fill=with_alpha(accent, 205),
-        outline=rgba("#05070D"),
-    )
-    d.polygon(
-        scaled([(38, 24), (48, 19), (38, 33)], s),
-        fill=with_alpha(accent, 205),
-        outline=rgba("#05070D"),
-    )
-    d.polygon(
-        scaled([(32, 13), (38, 22), (35, 47), (32, 53), (29, 47), (26, 22)], s),
-        fill=accent,
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-    d.line(
-        [(32 * s, 18 * s), (32 * s, 45 * s)],
-        fill=rgba("#FFFFFF", 150),
-        width=max(1, int(1.4 * s)),
-    )
-
-
-def icon_meteor(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    for i in range(3):
-        x0 = 46 - i * 6
-        d.line(
-            [(x0 * s, (13 + i * 3) * s), ((x0 - 12) * s, (25 + i * 3) * s)],
-            fill=with_alpha(accent, 130),
-            width=max(1, int(2.2 * s)),
-        )
-    d.ellipse(
-        bbox(28 * s, 41 * s, 15 * s, 15 * s),
-        fill=accent,
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-    d.ellipse(bbox(25 * s, 38 * s, 5 * s, 5 * s), fill=rgba("#FFFFFF", 215))
-
-
 # ---- Item-shaped held-item props (physical objects, not icon tiles) ----------
-# These render WITHOUT the `_base` panel (see `render_item_object`) so each reads
+# These render without a panel (see `render_item_object`) so each reads
 # as a thing lying on the ground -- a bomb, a hook, a crystal -- rather than a
 # symbol on a square. Wired into the runtime exactly like the gauntlet icons
 # (one `gauntlet_<id>.png` per held-item id). `accent` is the object's hero hue.
-
-
-def icon_bomb(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.ellipse(
-        bbox(30 * s, 39 * s, 34 * s, 34 * s),
-        fill=rgba("#23262E"),
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-    d.ellipse(bbox(23 * s, 32 * s, 10 * s, 7 * s), fill=rgba("#5A6072", 200))
-    d.rounded_rectangle(
-        (26 * s, 18 * s, 35 * s, 25 * s),
-        radius=2 * s,
-        fill=rgba("#6B5536"),
-        outline=rgba("#05070D"),
-        width=max(1, int(1.5 * s)),
-    )
-    d.arc(
-        (30 * s, 7 * s, 49 * s, 25 * s),
-        start=120,
-        end=300,
-        fill=rgba("#9A7B4F"),
-        width=max(1, int(2.4 * s)),
-    )
-    d.ellipse(bbox(45 * s, 11 * s, 8 * s, 8 * s), fill=with_alpha(accent, 235))
-    d.ellipse(bbox(45 * s, 11 * s, 3 * s, 3 * s), fill=rgba("#FFFFFF", 240))
 
 
 def icon_grapple(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
@@ -828,120 +278,6 @@ def icon_grapple(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
     poly([(48.7, 29.6), (54.4, 29.2), (58.0, 31.7), (49.1, 31.7)], light)
     oval((50.5, 30.0, 54.5, 34.0), brass, ink, .85)
     line([(51.5, 31.1), (53.2, 31.1)], brass_hi, .8)
-
-
-def icon_gravity_grenade(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.ellipse(
-        bbox(32 * s, 38 * s, 26 * s, 26 * s),
-        outline=with_alpha(accent, 90),
-        width=max(1, int(1.5 * s)),
-    )
-    d.rounded_rectangle(
-        (23 * s, 26 * s, 41 * s, 50 * s),
-        radius=9 * s,
-        fill=rgba("#2A2740"),
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-    d.rounded_rectangle(
-        (27 * s, 17 * s, 37 * s, 27 * s),
-        radius=2 * s,
-        fill=rgba("#4A4668"),
-        outline=rgba("#05070D"),
-        width=max(1, int(1.5 * s)),
-    )
-    for diam, a0, a1 in [(16, 20, 250), (9, 140, 360)]:
-        d.arc(
-            bbox(32 * s, 38 * s, diam * s, diam * s),
-            a0,
-            a1,
-            fill=with_alpha(accent, 225),
-            width=max(1, int(2 * s)),
-        )
-    d.ellipse(bbox(32 * s, 38 * s, 4 * s, 4 * s), fill=rgba("#FFFFFF", 235))
-
-
-def icon_mark_recall(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    for r, a in [(30, 60), (22, 95)]:
-        d.ellipse(
-            bbox(32 * s, 34 * s, r * s, r * s),
-            outline=with_alpha(accent, a),
-            width=max(1, int(1.3 * s)),
-        )
-    d.polygon(
-        scaled([(26, 20), (38, 20), (40, 50), (24, 50)], s),
-        fill=rgba("#2E3A40"),
-        outline=rgba("#05070D"),
-    )
-    d.polygon(
-        scaled([(32, 27), (37, 34), (32, 41), (27, 34)], s),
-        fill=with_alpha(accent, 235),
-        outline=rgba("#05070D"),
-    )
-    d.line(
-        [(32 * s, 41 * s), (32 * s, 47 * s)],
-        fill=with_alpha(accent, 205),
-        width=max(1, int(2 * s)),
-    )
-
-
-def icon_blink_crystal(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    d.polygon(
-        scaled([(32, 13), (45, 32), (32, 55), (19, 32)], s),
-        fill=with_alpha(accent, 150),
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-    d.polygon(
-        scaled([(32, 20), (40, 33), (32, 46), (24, 33)], s),
-        fill=with_alpha(accent, 210),
-    )
-    d.line(
-        [(32 * s, 13 * s), (32 * s, 55 * s)],
-        fill=rgba("#FFFFFF", 200),
-        width=max(1, int(1.5 * s)),
-    )
-    d.polygon(scaled([(32, 22), (36, 32), (32, 30)], s), fill=rgba("#FFFFFF", 230))
-    for gx, gy in [(47, 19), (17, 45)]:
-        d.line(
-            [((gx - 3) * s, gy * s), ((gx + 3) * s, gy * s)],
-            fill=with_alpha(accent, 185),
-            width=max(1, int(1.4 * s)),
-        )
-        d.line(
-            [(gx * s, (gy - 3) * s), (gx * s, (gy + 3) * s)],
-            fill=with_alpha(accent, 185),
-            width=max(1, int(1.4 * s)),
-        )
-
-
-def icon_fireball(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    # A flaming sphere: soft glow, flame tongues licking up, a hot orange body,
-    # a white-hot core. Reads as fire whether held in hand or streaking in flight
-    # (no orientation needed -- it's radial), so it doubles as the in-flight shot.
-    d.ellipse(bbox(32 * s, 36 * s, 44 * s, 48 * s), fill=with_alpha(accent, 45))
-    # Flame tongues crowning the top -- tips well above the body so they read as
-    # fire licking up, not a planet. Outer tongues lean outward, paler.
-    for fx, fy, fw, fh, a in [
-        (32, 5, 14, 30, 220),
-        (24, 11, 10, 26, 195),
-        (40, 12, 10, 25, 195),
-        (17, 19, 9, 20, 160),
-        (47, 20, 8, 18, 160),
-    ]:
-        d.polygon(
-            scaled([(fx, fy), (fx + fw / 2, fy + fh), (fx - fw / 2, fy + fh)], s),
-            fill=with_alpha(accent, a),
-        )
-    d.ellipse(
-        bbox(32 * s, 39 * s, 34 * s, 38 * s),
-        fill=with_alpha(accent, 238),
-        outline=rgba("#05070D"),
-        width=max(1, int(2 * s)),
-    )
-    d.ellipse(bbox(32 * s, 41 * s, 23 * s, 25 * s), fill=rgba("#FFB347", 242))
-    d.ellipse(bbox(31 * s, 42 * s, 12 * s, 13 * s), fill=rgba("#FFF3D0", 246))
-    d.ellipse(bbox(30 * s, 43 * s, 5 * s, 5 * s), fill=rgba("#FFFFFF", 250))
 
 
 GAUNTLET_ICON_SPECS: List[IconSpec] = [
@@ -1048,53 +384,6 @@ GAUNTLET_ICON_SPECS: List[IconSpec] = [
         "fireball",
     ),
 ]
-
-
-def icon_polygon_bomb(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    """The Projectile Polygon's thrown charge: the same fused bomb as `bomb`,
-    but hex-faceted, so her three ground items read as one silhouette family."""
-    body = scaled([(32, 20), (46, 28), (46, 45), (32, 53), (18, 45), (18, 28)], s)
-    d.polygon(body, fill=rgba("#23262E"))
-    d.line(body + [body[0]], fill=rgba("#05070D"), width=max(1, int(2 * s)))
-    d.polygon(
-        scaled([(32, 20), (46, 28), (32, 36), (18, 28)], s), fill=rgba("#5A6072", 150)
-    )
-    d.rounded_rectangle(
-        (27 * s, 15 * s, 36 * s, 23 * s),
-        radius=2 * s,
-        fill=rgba("#6B5536"),
-        outline=rgba("#05070D"),
-        width=max(1, int(1.5 * s)),
-    )
-    d.arc(
-        (31 * s, 4 * s, 50 * s, 22 * s),
-        start=120,
-        end=300,
-        fill=rgba("#9A7B4F"),
-        width=max(1, int(2.4 * s)),
-    )
-    d.ellipse(bbox(46 * s, 8 * s, 8 * s, 8 * s), fill=with_alpha(accent, 235))
-    d.ellipse(bbox(46 * s, 8 * s, 3 * s, 3 * s), fill=rgba("#FFFFFF", 240))
-
-
-def icon_polygon_mine(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
-    """Her remote mine as it sits on the stage: a squat faceted puck on three
-    anchor prongs with one live eye. Wide and low, read from the side, so it can
-    never be mistaken at a glance for the round thrown bomb."""
-    for px, py in ((17, 47), (32, 50), (47, 47)):
-        d.line(
-            [(32 * s, 40 * s), (px * s, py * s)],
-            fill=rgba("#3A3F4D"),
-            width=max(1, int(3 * s)),
-        )
-    body = scaled([(14, 38), (21, 25), (43, 25), (50, 38), (43, 44), (21, 44)], s)
-    d.polygon(body, fill=rgba("#23262E"))
-    d.line(body + [body[0]], fill=rgba("#05070D"), width=max(1, int(2 * s)))
-    d.polygon(
-        scaled([(21, 25), (43, 25), (46, 31), (18, 31)], s), fill=rgba("#5A6072", 170)
-    )
-    d.ellipse(bbox(32 * s, 34 * s, 13 * s, 13 * s), fill=with_alpha(accent, 235))
-    d.ellipse(bbox(32 * s, 34 * s, 5 * s, 5 * s), fill=rgba("#FFFFFF", 240))
 
 
 def _cubic(p0: Point, p1: Point, p2: Point, p3: Point, n: int = 26) -> List[Point]:
@@ -1398,42 +687,8 @@ HELD_ITEM_ICON_SPECS: List[IconSpec] = [
 ]
 
 DRAWERS: Dict[str, Callable[[ImageDraw.ImageDraw, float, Color], None]] = {
-    "blink": icon_blink,
-    "dash": icon_dash,
-    "double_jump": icon_double_jump,
-    "wall_jump": icon_wall_jump,
-    "ledge_grab": icon_ledge_grab,
-    "climb": icon_climb,
-    "swim": icon_swim,
-    "fastfall": icon_fastfall,
-    "hover": icon_hover,
-    "slash": icon_slash,
-    "block": icon_block,
-    "projectile": icon_projectile,
-    "charge": icon_charge,
-    "stomp": icon_stomp,
-    "interact": icon_interact,
-    "map": icon_map,
-    "radio": icon_radio,
-    "health": icon_health,
-    "key": icon_key,
-    "coin": icon_coin,
-    "shockwave": icon_shockwave,
-    "volley": icon_volley,
-    "beam": icon_beam,
-    "vortex": icon_vortex,
-    "sentry": icon_sentry,
-    "dive": icon_dive,
-    "meteor": icon_meteor,
-    "bomb": icon_bomb,
-    "polygon_bomb": icon_polygon_bomb,
-    "polygon_mine": icon_polygon_mine,
     "polygon_ponytail": icon_polygon_ponytail,
     "grapple": icon_grapple,
-    "gravity_grenade": icon_gravity_grenade,
-    "mark_recall": icon_mark_recall,
-    "blink_crystal": icon_blink_crystal,
-    "fireball": icon_fireball,
     "ability_fireball": icon_ability_fireball,
     "ability_eye_laser": icon_ability_eye_laser,
     "ability_lightning": icon_ability_lightning,
@@ -1443,25 +698,19 @@ DRAWERS: Dict[str, Callable[[ImageDraw.ImageDraw, float, Color], None]] = {
 def render_icon(
     spec: IconSpec, size: Tuple[int, int] = (64, 64), supersample: int = 4
 ) -> Image.Image:
-    s = max(1, int(supersample))
-    img = Image.new("RGBA", (size[0] * s, size[1] * s), (0, 0, 0, 0))
-    d = blending_draw(img)
-    accent = rgba(spec.accent)
-    _base(d, float(s), accent)
-    DRAWERS[spec.drawer](d, float(s), accent)
-    return img.resize(size, RESAMPLING.LANCZOS)
+    if spec.drawer in PICTURES:
+        return art.fit_object(PICTURES[spec.drawer](), size)
+    return render_item_object(spec, size, supersample)
 
 
 def render_item_object(
     spec: IconSpec, size: Tuple[int, int] = (64, 64), supersample: int = 4
 ) -> Image.Image:
-    """Like `render_icon` but WITHOUT the `_base` panel -- the drawer's shape is
-    the whole sprite, so it reads as a physical item on the ground rather than a
-    symbol on a tile. Used for the wielded held-item ground props. No baked drop
-    shadow (the ECS visual layer owns cast shadows; a baked one would shift the
-    alpha bbox and float the item)."""
+    """Panel-free source art: preserve the physical dimensions of native props."""
     if spec.drawer in PICTURES:
         return PICTURES[spec.drawer]()
+    if spec.drawer in art.ART:
+        return art.render(spec.drawer, spec.accent, size, supersample)
     s = max(1, int(supersample))
     img = Image.new("RGBA", (size[0] * s, size[1] * s), (0, 0, 0, 0))
     d = blending_draw(img)
@@ -1480,14 +729,10 @@ def _grapple_picture() -> Image.Image:
 
 
 def _grapple_inventory_icon(picture: Image.Image) -> Image.Image:
-    # Turn the same physical object diagonally. Keep a clear margin in the
-    # square UI slot. Do not add a panel or a shadow.
     turned = rotate_transparent_sprite(picture, 38, expand=True)
     turned = turned.crop(turned.getbbox())
     scale = 58 / max(turned.size)
-    turned = resize_transparent_sprite(
-        turned, tuple(round(v * scale) for v in turned.size)
-    )
+    turned = resize_transparent_sprite(turned, tuple(round(v * scale) for v in turned.size))
     icon = Image.new("RGBA", (64, 64))
     icon.alpha_composite(turned, ((64 - turned.width) // 2, (64 - turned.height) // 2))
     return icon
@@ -1549,6 +794,34 @@ def write_item_icons(
 
 ITEM_PROP_SPECS = (*GAUNTLET_ICON_SPECS, *HELD_ITEM_ICON_SPECS, *ABILITY_ITEM_ICON_SPECS)
 
+# Inventory-only assets are published alongside runtime props, never through
+# the review-only item_icons target. Names are stable catalog art paths.
+INVENTORY_ICON_SPECS = [
+    IconSpec("swordstance", "inventory_stance_edge.png", "ability", "short sword swings", "#8ed3f2", "stance_edge"),
+    IconSpec("lungestance", "inventory_stance_lunge.png", "ability", "forward thrust", "#ffba64", "stance_lunge"),
+    IconSpec("crescentstance", "inventory_stance_crescent.png", "ability", "wide arcs", "#c6a0f2", "stance_crescent"),
+    IconSpec("precisionblink", "inventory_precision_blink.png", "ability", "aimed teleport", "#72e7ff", "blink"),
+    IconSpec("contextualblink", "inventory_contextual_blink.png", "ability", "blink behind enemy", "#72e7ff", "contextual_blink"),
+    IconSpec("dash", "inventory_dash.png", "ability", "quick burst", "#ffb15e", "dash"),
+    IconSpec("dashtwo", "inventory_dash_2.png", "ability", "sustained surge", "#ffb15e", "dash_2"),
+    IconSpec("dashthree", "inventory_dash_3.png", "ability", "intangible phase", "#8ce7ff", "dash_3"),
+    IconSpec("healthcell", "inventory_health_cell.png", "consumable", "restores health", "#38e983", "health"),
+    IconSpec("manacell", "inventory_mana_cell.png", "consumable", "restores mana", "#58cfff", "mana"),
+    IconSpec("lantern", "inventory_lantern.png", "utility", "salt-run tin lantern", "#ffca67", "lantern"),
+]
+INVENTORY_OBJECT_FILES = ("inventory_portal_gun.png", "inventory_gun_sword.png", "inventory_puppy_slug_gun.png")
+
+
+def inventory_objects(size=(64, 64)):
+    from ..props import _portal_gun_art as pg
+    from ..props.lasersword_with_guns import render_frame
+    portal = pg.draw_frame(0, 4, (150,205,255,255), (39,167,255,255), (46,174,255,255))
+    return {
+        "inventory_portal_gun.png": art.fit_object(portal, size, angle=27),
+        "inventory_gun_sword.png": art.fit_object(render_frame("idle", 0, 8), size, angle=42),
+        "inventory_puppy_slug_gun.png": art.fit_object(_puppy_slug_gun_picture(), size, angle=24),
+    }
+
 
 def write_gauntlet_props(
     out_dir: str | Path, *, size: Tuple[int, int] = (64, 64)
@@ -1559,15 +832,14 @@ def write_gauntlet_props(
     / ``ItemArt`` — one ``gauntlet_<id>.png`` per wielded gauntlet, plus the
     ``HELD_ITEM_ICON_SPECS`` ground props (``polygon_*.png``), which land in the
     same directory and are resolved by ``HeldItemArt`` rather than ``ItemArt``.
-    The equipped projectile abilities use separate panel-free inventory icons.
+    Inventory-only views and glyphs are installed here too.
     """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     outputs: List[Path] = []
     for spec in ITEM_PROP_SPECS:
         path = out_dir / spec.filename
-        # Panel-free render: the gauntlets/held-items read as items lying on the
-        # ground, not symbols on a square tile (the `_base` panel).
+        # Panel-free render: native held-item art keeps its physical aspect.
         picture = render_item_object(spec, size)
         picture.save(path)
         outputs.append(path)
@@ -1575,6 +847,14 @@ def write_gauntlet_props(
             icon_path = out_dir / "grapple_icon.png"
             _grapple_inventory_icon(picture).save(icon_path)
             outputs.append(icon_path)
+    for spec in INVENTORY_ICON_SPECS:
+        path = out_dir / spec.filename
+        render_icon(spec, size).save(path)
+        outputs.append(path)
+    for name, picture in inventory_objects(size).items():
+        path = out_dir / name
+        picture.save(path)
+        outputs.append(path)
     return outputs
 
 
@@ -1689,5 +969,5 @@ def render_props(out_dir: str | Path, **opts) -> List[Path]:
 TARGETS = {
     "item_icons": {"render": render, "sheet_files": SHEET_FILES},
     "item_props": {"render": render_props, "install_subdir": "props",
-                   "sheet_files": [spec.filename for spec in ITEM_PROP_SPECS] + ["grapple_icon.png", "mark_beacon.png"]},
+                   "sheet_files": [spec.filename for spec in (*ITEM_PROP_SPECS, *INVENTORY_ICON_SPECS)] + [*INVENTORY_OBJECT_FILES, "grapple_icon.png", "mark_beacon.png"]},
 }

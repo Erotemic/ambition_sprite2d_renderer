@@ -174,6 +174,18 @@ def _frame_meta(anim: str, frame_idx: int, nframes: int) -> dict:
     return hp.anchor_meta({"grip": (GRIP_X, CY + 18), "muzzle": (MUZZLE_X, CY)})
 
 
+def draw_frame(frame_idx: int, nframes: int, glow: RGBA, core: RGBA, accent: RGBA) -> Image.Image:
+    """Shared native frame painter for held art and inventory views."""
+    phase = frame_idx / max(1, nframes)
+    pulse = 0.5 - 0.5 * math.cos(math.tau * phase)
+    canvas = hp.new_super(FRAME_SIZE)
+    canvas.alpha_composite(_layer(_back_svg(accent)))
+    _energy(canvas, phase, pulse, glow, core)
+    _glass(canvas)
+    canvas.alpha_composite(_layer(_front_svg()))
+    return hp.finalize(canvas, FRAME_SIZE)
+
+
 def build(
     out_dir: str | Path,
     target_name: str,
@@ -185,20 +197,10 @@ def build(
 ) -> List[Path]:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    back = _layer(_back_svg(accent))
-    front = _layer(_front_svg())
-
     def _draw_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
         if anim != "idle":
             raise ValueError(f"unknown animation: {anim}")
-        phase = frame_idx / max(1, nframes)
-        pulse = 0.5 - 0.5 * math.cos(math.tau * phase)
-        canvas = hp.new_super(FRAME_SIZE)
-        canvas.alpha_composite(back)
-        _energy(canvas, phase, pulse, glow, core)
-        _glass(canvas)
-        canvas.alpha_composite(front)
-        return hp.finalize(canvas, FRAME_SIZE)
+        return draw_frame(frame_idx, nframes, glow, core, accent)
 
     actor_metadata = {
         "actor": {"character_id": actor_id, "display_name": display},
