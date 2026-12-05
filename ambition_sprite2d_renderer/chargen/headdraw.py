@@ -419,45 +419,97 @@ def _tabby_stripes(ctx: Ctx, pt: Paint) -> None:
     pt.flat(loft_region(ctx.view, hd.shell(0.02), fig.fy(0.52), fig.fy(0.72), cheek_m), color)
 
 
-#: A finch's cap and face patch: a sooty black, and a goldfinch's red.
-FINCH_CAP = "#26221f"
-FINCH_RED = "#c4302a"
+#: Feather colors are mixed with the selected coat, not an opaque face mask.
+FINCH_CAP = "#40332e"
+FINCH_RED = "#a34742"
+
+
+def _finch_fields(a: float, f: float) -> Tuple[float, float, float]:
+    a = abs(wrap180(a))
+    # A scalloped, swept nape; avoid the old straight hairline.
+    cap_edge = .24 + .18 * smoothstep(35., 150., a) + .018 * math.cos(math.radians(a*9))
+    crown = (cap_edge-f) * 4.
+    # Scarlet forehead and bib separated by pale auricular feathers.
+    forehead = 1. - ((a / 69.)**2 + ((f-.17)/.36)**2)
+    bib = 1. - ((a / 68.)**2 + ((f-.68)/.30)**2)
+    red = max(forehead, bib) + .035*math.cos(math.radians(a*13 + f*460))
+    # Sweep the cheek toward the nape rather than a circular spot.
+    cheek = 1. - (((a-86.-37.*(f-.59))/57.)**2 + ((f-.60)/.205)**2)
+    cheek += .07*math.sin(math.radians(a*11.+f*620.))
+    return crown, red, cheek
+
+
+def _finch_coat_at(ctx: Ctx, a: float, f: float) -> str:
+    """Pigment of the local plumage, including eyelid cover colors."""
+    c, r, k = _finch_fields(a, f)
+    cap = ctx.fig.face.get("cap", 0.0)
+    patch = ctx.fig.face.get("face_patch", 0.0)
+    skin = ctx.skin
+    base = mix(skin, FINCH_CAP, .67*cap) if c > 0 else skin
+    if patch > 0. and r > -.05:
+        base = mix(skin, FINCH_RED, (.83 if r > .27 else .43)*patch)
+    if k > -.20:
+        base = light(skin, .21 if k > .58 else .15 if k > .18 else .075)
+    return base
 
 
 def _finch_plumage(ctx: Ctx, pt: Paint) -> None:
-    """A finch's head marks: a dark cap over the crown back from the brow
-    (``head.cap``), and a red patch round the base of the beak, over the
-    forehead and down to the chin (``head.face_patch``), each mixed into the
-    coat as strongly as its knob. The same on both sides."""
+    """Project feather fields on the same skull in every view.
+
+    The crown, lores, auricular coverts and throat have separate feather
+    flows. The color controls tint the fields, without changing their shape
+    or imposing markings on unmarked finches.
+    """
     fig = ctx.fig
     if fig.species != "finch":
         return
     hd, hh, lay = fig.head, fig.hh, fig.face
-    brow, eye, mouth = lay["brow_f"], lay["eye_f"], lay["mouth_f"]
+    cap, patch = lay.get("cap", 0.0), lay.get("face_patch", 0.0)
+    skin = ctx.skin
+    shell = hd.shell(0.018)
 
-    def f_of(y: float) -> float:
-        return (y - fig.crown) / hh
+    def paint_region(index, color, level=0.):
+        def margin(a, y):
+            return _finch_fields(a, (y-fig.crown)/hh)[index]-level
+        pt.flat(loft_region(ctx.view, shell, hd.top, hd.bottom, margin), color)
 
-    cap = lay.get("cap", 0.0)
-    if cap > 0.0:
+    if cap > 0.:
+        paint_region(0, mix(skin, FINCH_CAP, .67*cap))
+    if patch > 0.:
+        paint_region(1, mix(skin, FINCH_RED, .43*patch), -.05)
+        paint_region(1, mix(skin, FINCH_RED, .83*patch), .27)
+    paint_region(2, light(skin, .075), -.20)
+    paint_region(2, light(skin, .15), .18)
+    paint_region(2, light(skin, .21), .58)
 
-        def cap_m(a: float, y: float) -> float:
-            # Down to the brow in front, lower over the sides and the nape.
-            edge = brow - 0.02 + 0.2 * smoothstep(30.0, 150.0, abs(wrap180(a)))
-            return (edge - f_of(y)) * 4.0
-
-        pt.flat(loft_region(ctx.view, hd.shell(0.02), hd.top, fig.fy(brow + 0.2), cap_m), mix(ctx.skin, FINCH_CAP, 0.35 + 0.65 * cap))
-    patch = lay.get("face_patch", 0.0)
-    if patch > 0.0:
-
-        def patch_m(a: float, y: float) -> float:
-            # Round the beak, from the forehead to the chin; it reaches the
-            # eyes' inner corners and widens over the cheeks below them.
-            f, al = f_of(y), abs(wrap180(a))
-            reach = 34.0 + 12.0 * smoothstep(eye, mouth + 0.1, f)
-            return min((f - brow + 0.06) * 4.0, (mouth + 0.2 - f) * 4.0, (reach - al) * 0.02)
-
-        pt.flat(loft_region(ctx.view, hd.shell(0.025), fig.fy(brow - 0.06), fig.fy(mouth + 0.2), patch_m), mix(ctx.skin, FINCH_RED, 0.35 + 0.65 * patch))
+    # Short, tapered coverts following the growth direction. Use the same
+    # angular locations at every yaw, with a staggered deterministic pattern.
+    for row, f in enumerate((.105,.195,.285,.40,.52,.65,.78,.89)):
+        for a in range(9+(row%2)*9, 174, 19):
+            # Paired locations give a symmetric animal; slight changes of
+            # length and angle avoid a mechanically tiled texture.
+            noise = math.sin(math.radians(13*a+97*row))
+            ff = f+.018*noise
+            aa = a+4.*math.cos(math.radians(17*a+37*row))
+            if abs(aa-lay["eye_alpha"]) < 21 and .29 < ff < .51:
+                continue
+            if aa < 25 and .36 < ff < .68:
+                continue
+            length = (.073 if ff < .44 else .12) * (1.+.18*noise)
+            drift = min(178.-aa, (16. if ff < .44 else 21. if ff < .76 else 7.) * (1.-.72*smoothstep(125.,175.,aa)))
+            for sign in (-1.,1.):
+                points = [(sign*aa,fig.fy(ff)),
+                          (sign*(aa+drift*.42),fig.fy(ff+length*.37)),
+                          (sign*(aa+drift),fig.fy(min(.985,ff+length)))]
+                c = _finch_coat_at(ctx,aa,ff)
+                for run in surface_line(ctx, hd, points, out=.035, thresh=.23):
+                    _tapered_contour(pt, run, shade(c,.11), .017*hh, root=.05, tip=.02)
+                if ctx.view.facing(sign*aa) > .43:
+                    # A short adjoining lighter edge suggests an overlapping
+                    # feather rather than a random scratch in the plumage.
+                    q = [(a+sign*4.5,y-.012*hh) for a,y in points]
+                    for run in surface_line(ctx,hd,q,out=.04,thresh=.25):
+                        _tapered_contour(pt,run,light(c,.085),.019*hh,root=.02,tip=.02)
 
 
 def _eye_rings(ctx: Ctx, pt: Paint) -> None:
@@ -984,7 +1036,12 @@ def _species_features(ctx: Ctx, pt: Paint, behind: Paint) -> None:
                     pt.line([ctx.p(p0), ctx.p(p1)], shade(ctx.skin, 0.5), FINE * 0.6, smooth=False)
         for run in surface_line(ctx, hd, [(0.0, fig.fy(lay["nose_tip_f"] + 0.03)), (0.0, fig.fy(lay["mouth_f"] - 0.005))], out=0.1, thresh=0.25):
             pt.line(run, shade(ctx.skin, 0.45), FINE)
-    elif kind in ("bird", "pigeon", "finch", "owl"):
+    elif kind == "finch":
+        # The visible bill belongs only to the expression/viseme part;
+        # a second closed bill would remain underneath an open one.
+        if ctx.view.c <= -0.05:
+            _beak(ctx, behind, open_=0.0)
+    elif kind in ("bird", "pigeon", "owl"):
         _beak(ctx, pt if ctx.view.c > -0.05 else behind, open_=0.0)
     elif kind == "rabbit":
         _rabbit_nose(ctx, pt)
@@ -1350,12 +1407,112 @@ def _sea_lion_nose(ctx: Ctx, pt: Paint) -> None:
             pt.line([ctx.p(p0), ctx.p(mid), ctx.p(p1)], wcol, FINE * 0.7)
 
 
+def _finch_bill(ctx: Ctx, pt: Paint, open_: float, *, expression: Optional[Expression] = None) -> None:
+    """One shared seed-cracker bill, with an expressive commissure.
+
+    The upper and lower mandibles have a common rest seam. Cartoon acting
+    bends the corners, stretches the breadth and rounds the tip before the
+    lower jaw opens. These are head-space deformations, not view-specific
+    mouth pictures; both mandibles keep their attachment to the skull.
+    """
+    fig, view = ctx.fig, ctx.view
+    hh, lay = fig.hh, fig.face
+    e = expression or Expression(open=open_)
+    y = fig.fy(lay["mouth_f"])
+    z = fig.head.point(0., y, 0.)[2] - .073*hh
+    length = hh*(lay["beak"]+.073)*(1.-.14*e.round+.05*e.wide)
+    w, h = lay["beak_w"]*(1.+.32*e.wide-.16*e.round), lay["beak_h"]
+    stations = ((0.,.180,.150,.098,-.018),(.14,.177,.157,.116,-.015),
+                (.30,.165,.153,.112,-.008),(.50,.129,.124,.085,.003),
+                (.70,.086,.086,.048,.016),(.90,.034,.034,.022,.027),
+                (1.,0.,0.,0.,.035))
+    angle = math.radians(40.*max(0., min(1.,open_*(1.+.55*max(0.,e.smile)))))
+
+    def point(st, a, lower=False):
+        t, width, up, down, seam = st
+        lateral = math.cos(a)
+        x = width*w*hh*lateral
+        # A smile lifts the soft corners of the gape, not the whole bill.
+        # A frown lowers them. Asymmetry is in the character's own frame.
+        corner = -(0.104*e.smile + .055*e.skew*lateral)*(1.-t)**2*abs(lateral)**1.6
+        tip_bend = (.023*e.round + .025*e.smile)*t*t
+        dy = hh*(seam + corner + tip_bend + (down if lower else -up)*h*math.sin(a))
+        dz = length*t
+        if lower:
+            # Keep the soft gape corners pinned: opening grows from the
+            # root toward the tip, with a small lower-jaw squash.
+            dy, dz = (dy + dz*math.sin(angle), dz*math.cos(angle))
+        return (x,y+dy,z+dz)
+
+    def poly(sts, angles, lower=False):
+        return hull(ctx.p(point(st,a,lower)) for st in sts for a in angles)
+
+    arcs = [math.pi*i/20. for i in range(21)]
+    upper, lower = poly(stations,arcs),poly(stations,arcs,True)
+    pt.region([lower],"#b7aa9b",outline=.38)
+    side = 1. if view.s <= 0. else -1.
+    near = (0.,.25*math.pi) if side>0 else (.75*math.pi,math.pi)
+    p = clip_convex(poly(stations[:5],near,True),lower)
+    if len(p)>=3:
+        pt.flat([p],"#998b82")
+    pt.region([upper],lay["beak_col"],outline=.42)
+    p = clip_convex(poly(stations,(.28*math.pi,.40*math.pi,.5*math.pi,.60*math.pi,.72*math.pi)),upper)
+    if len(p)>=3:
+        pt.flat([p],light(lay["beak_col"],.19))
+    p = clip_convex(poly(stations,near),upper)
+    if len(p)>=3:
+        pt.flat([p],shade(lay["beak_col"],.15))
+    # The opening is a ruled surface between the two commissures. Paint
+    # only the camera-facing portion of that surface, after the hulls, so
+    # it stays visible from the front as well as in profile.
+    if open_ > .015:
+        for sign in (-1.,1.):
+            if view.facing(sign*48.) <= .10:
+                continue
+            a=0. if sign>0 else math.pi
+            up=[ctx.p(point(st,a)) for st in stations]
+            down=[ctx.p(point(st,a,True)) for st in stations]
+            gap=up+down[::-1]
+            pt.flat([gap],"#3e2527",smooth=False)
+            if open_ > .4:
+                # A small tongue in the lower third of the aperture. Its
+                # positions are interpolated between the same seam curves.
+                tongue=[tuple(lerp(x,y,.69) for x,y in zip(up[k],down[k])) for k in (3,4,5)]
+                tongue += [tuple(lerp(x,y,.92) for x,y in zip(up[k],down[k])) for k in (5,4,3)]
+                pt.flat([tongue],"#bb7770")
+            pt.line(down,"#534344",.25)
+    # Trace the actual gape on the visible side(s). The beak silhouette
+    # is a convex envelope, so an explicit commissure preserves the smile
+    # curve instead of losing it to that envelope.
+    for sign in (-1.,1.):
+        a = 0. if sign>0 else math.pi
+        if view.facing(sign*48.) > .10:
+            seam = [ctx.p(point(st,a)) for st in stations]
+            pt.line(seam,"#534344",.28,smooth=True)
+            # The gape begins at the cheek. A short tapered fold extends
+            # it over the feathered corner for an intentional cartoon smile.
+            if abs(e.smile) > .14:
+                q = point(stations[0],a)
+                end = fig.head.point(sign*31.,q[1]-.040*hh*e.smile,.025*hh)
+                mid = add3(scale3(add3(q,end),.5),(0.,-.012*hh*e.smile,.005*hh))
+                _tapered_contour(pt,[ctx.p(end),ctx.p(mid),ctx.p(q)],"#674849",.019*hh,root=.04,tip=.75)
+        a = .28*math.pi if sign>0 else .72*math.pi
+        if view.facing(sign*49.) > .22:
+            n = ctx.p(point(stations[2],a))
+            tip = ctx.p(point(stations[3],a))
+            q = (lerp(n[0],tip[0],.21),lerp(n[1],tip[1],.21))
+            pt.line([n,q],"#55494a",.010*hh,fixed=True)
+
+
 def _beak(ctx: Ctx, pt: Paint, open_: float) -> None:
     """A beak on the front of the head at ``mouth_f``: ``beak`` long,
     ``beak_w`` as wide and ``beak_h`` as deep as a songbird's, in ``beak_col``, its tip turned down
     by ``beak_droop``; a ``cere`` (a pigeon's) is the white puff over its
     base."""
     fig = ctx.fig
+    if fig.species == "finch":
+        _finch_bill(ctx, pt, open_)
+        return
     hd = fig.head
     hh = fig.hh
     lay = fig.face
@@ -2258,12 +2415,17 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression) -> Dict[str, object]:
     if fig.species == "human":
         ratio *= family_of(fig.spec).face.eye_open
     ew = lay["eye_w"] * hh * (1.04 if shape == "almond" else 1.0)
+    if fig.species == "finch":
+        ratio = .86
     eh = ew * ratio
     ac = sgn * lay["eye_alpha"]
     ye = fig.fy(lay["eye_f"])
     r = fig.skull.section(ye).rx
     d = math.degrees((ew / 2.0) / max(1e-6, r))
     inward = -sgn
+    if fig.species == "finch":
+        d = min(d, abs(ac)*.62)
+        ew = 2.*r*math.radians(d)
     tilt = {"downturned": 0.22, "upturned": -0.22}.get(shape, -0.04) * eh
     if fig.species in ("cat", "alligator"):
         tilt = -0.25 * eh
@@ -2298,6 +2460,12 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression) -> Dict[str, object]:
     # squint brings the lower lid up.
     top = top_lift * (1.0 - 0.95 * max(0.0, e.lid)) + eh * 0.3 * max(0.0, -e.lid)
     bot = bot * (1.0 - 0.55 * e.squint)
+    if fig.species == "finch":
+        bot *= 1.0 - .20 * max(0., e.smile)
+        # Cartoon eyelids close diagonally under an angry brow and lift
+        # farther for surprise; the aperture is still on the avian skull.
+        tilt += .36*eh*e.brow_inner
+        top *= 1.+.23*max(0., -e.lid)
     if fig.species == 'human' and face_construction(fig.spec) == 'smooth':
         # A smiling cheek lifts the lower lid without moving the canthi.
         bot *= 1.0 - .13 * max(0., e.smile)
@@ -2611,6 +2779,35 @@ def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
         return
     eye = sh["shape"]
     shut = g["lid"] > 0.85
+    if fig.species == "finch":
+        # A dark avian iris fills the aperture. Lids still use the shared
+        # expression system; catchlights never spill past the lens.
+        if not shut:
+            pt.region([eye], "#f2e3cd", outline=.34, smooth=True)
+            cx = sum(x for x,y in eye)/len(eye)
+            cy = sum(y for x,y in eye)/len(eye)
+            rx = (max(x for x,y in eye)-min(x for x,y in eye))*.5
+            ry = (max(y for x,y in eye)-min(y for x,y in eye))*.5
+            cx += rx*.38*e.gaze[0]
+            cy -= ry*.35*e.gaze[1]
+            iris = [(cx+rx*(.80+.08*max(0.,e.lid))*math.cos(a),cy+ry*.87*math.sin(a)) for a in (i*math.tau/24 for i in range(24))]
+            cut = clip_convex(iris,hull(eye))
+            if len(cut)>=3:
+                pt.flat([cut],mix("#6a4933",fig.spec.palette.eyes,.55))
+            pupil = [(cx+rx*.63*e.pupil*math.cos(a),cy+ry*.71*e.pupil*math.sin(a)) for a in (i*math.tau/20 for i in range(20))]
+            cut = clip_convex(pupil,hull(eye))
+            if len(cut)>=3:
+                pt.flat([cut],"#141216")
+            radius = min(rx,ry)*.21
+            catch = [(cx-rx*.23+radius*math.cos(a),cy-ry*.32+radius*math.sin(a))
+                     for a in (i*math.tau/16 for i in range(16))]
+            cut = clip_convex(catch,hull(eye))
+            if len(cut)>=3:
+                pt.flat([cut],"#f5eee1")
+        pt.line(sh["top"],shade(ctx.skin,.58),.40)
+        if not shut:
+            pt.line(sh["bottom"],shade(ctx.skin,.26),.24)
+        return
     if not shut:
         pt.flat([eye], "#f4f4f4" if fig.spec.family == "void" else "#f4efe6")
         eh = g["eh"]
@@ -2778,6 +2975,12 @@ def _brow(ctx: Ctx, pt: Paint, g: Dict[str, object], sgn: float, e: Expression) 
         pts.append((a, yb + dy))
     w = 0.033 * hh * s.brow_weight * {"heavy": 1.4, "soft": 0.75}.get(kind, 1.0) * (1.12 if not fig.female else 0.9) * family_of(fig.spec).face.brow
     col = dark_of(fig.spec.palette.hair) if fig.species == "human" else _brow_of_coat(ctx.skin)
+    if fig.species == "finch":
+        w *= 1.55
+        col = shade(_finch_coat_at(ctx,g["alpha"],fig.face["brow_f"]), .40)
+        # Feather brows remain soft but their acting is legible.
+        pts = [(a,y-.027*hh*(e.brow_raise+e.brow_inner*(1.-i/6.)))
+               for i,(a,y) in enumerate(pts)]
     if fig.species == "human" and family_of(fig.spec).face.brow_color == "hair":
         col = ctx.hair if luminance(ctx.hair) > .48 else dark_of(ctx.hair)
     smooth = fig.species == 'human' and face_construction(fig.spec) == 'smooth'
@@ -2805,7 +3008,7 @@ def _brow(ctx: Ctx, pt: Paint, g: Dict[str, object], sgn: float, e: Expression) 
             n = math.hypot(dx, dy) or 1.0
             nx, ny = -dy / n, dx / n
             frac = i / max(1, len(run) - 1)
-            if family_of(fig.spec).face.brow_color == "hair":
+            if family_of(fig.spec).face.brow_color == "hair" or fig.species == "finch":
                 ww = w * (.27 + .73 * math.sin(math.pi * frac)**.65) * (1-.24*frac) / 2
             else:
                 ww = w * (1.0 - 0.45 * frac) / 2.0
@@ -3106,7 +3309,10 @@ def _mouth(ctx: Ctx, pt: Paint, e: Expression) -> None:
     if kind in ("bird", "pigeon", "finch", "owl"):
         # From behind, the beak is the fixed one drawn under the head.
         if ctx.view.c > -0.05:
-            _beak(ctx, pt, e.open)
+            if kind == "finch":
+                _finch_bill(ctx, pt, e.open, expression=e)
+            else:
+                _beak(ctx, pt, e.open)
         return
     if kind == "nautilus":
         from .nautilus import mouth_paint
@@ -3312,7 +3518,9 @@ def face_parts(ctx: Ctx) -> List[Part]:
     fig = ctx.fig
     out: List[Part] = []
     expressions = expression_palette(fig.spec.face.expression_profile)
-    if fig.spec.face.expression_profile and ctx.view.mirrored:
+    if ctx.view.mirrored and fig.species == "finch":
+        expressions = {name: replace(e, gaze=(-e.gaze[0], e.gaze[1]), skew=-e.skew) for name, e in expressions.items()}
+    elif fig.spec.face.expression_profile and ctx.view.mirrored:
         expressions = {name: replace(e, gaze=(-e.gaze[0], e.gaze[1])) for name, e in expressions.items()}
     if fig.species == "nautilus":
         from .nautilus import face_parts as nautilus_face_parts
@@ -3371,7 +3579,7 @@ def face_parts(ctx: Ctx) -> List[Part]:
             continue
         b = blink_far if gator_far(ctx, sgn) else blink
         lid = [(x, y - 0.06 * g["eh"]) for x, y in sh["top"]] + [(x, y + 0.06 * g["eh"]) for x, y in sh["bottom"][1:-1]]
-        if fig.spec.face.expression_profile or (fig.species == "human" and face_construction(fig.spec) == "smooth"):
+        if fig.species == "finch" or fig.spec.face.expression_profile or (fig.species == "human" and face_construction(fig.spec) == "smooth"):
             # The authored blink is an eyelid, not another outlined eye.
             # Cover the open-eye ink before drawing a single closed line.
             cx = sum(x for x, _ in lid) / len(lid)
@@ -3381,6 +3589,8 @@ def face_parts(ctx: Ctx) -> List[Part]:
             # and the brow above it. Large eyes need a close-fitting mask.
             mask = [(cx + (1.20 if smooth else 1.12) * (x - cx), cy + (1.30 if smooth else 1.34) * (y - cy)) for x, y in lid]
             color = _smooth_skin_tone(ctx,g['alpha'],g['y']) if smooth else face_skin(ctx)
+            if fig.species == "finch" and not painted(ctx):
+                color = _finch_coat_at(ctx,g["alpha"],fig.face["eye_f"])
             b.flat([mask], color)
             a, z = sh["top"][0], sh["top"][-1]
             middle = ((a[0] + z[0]) / 2, (a[1] + z[1]) / 2 + 0.13 * g["eh"])
@@ -3393,6 +3603,100 @@ def face_parts(ctx: Ctx) -> List[Part]:
     if blink_far.els:
         out.append(Part("face_blink_far", "head", 49.8, blink_far.els, "Blink (far)", "face_blink_vis", 0))
     return out
+
+
+def _finch_spectacle_geometry(fig: Figure, eyes):
+    """Continuous curved rims fitted over the eyes on the same skull loft.
+
+    Landmarks are (azimuth, height, clearance) triples in head space. The
+    lenses wrap modestly around the bird's lateral eye sockets; this avoids
+    a floating far lens when the character turns. Bridge and temple endpoints
+    are shared exactly with the rims, independent of facial expressions.
+    """
+    hh, hd = fig.hh, fig.head
+    lenses = {}
+    for sign, g in eyes.items():
+        alpha = abs(g["alpha"])
+        y = g["y"]-.016*hh
+        radius = hd.section(y).rx
+        da = min(alpha-13., math.degrees(.68*g["ew"]/radius))
+        ry = max(.121*hh,.70*g["eh"])
+        def rim(t, sign=sign, alpha=alpha, da=da, y=y, ry=ry):
+            return (sign*(alpha+da*math.cos(t)),y+ry*math.sin(t),.023*hh)
+        # Include the exact attachment samples in the wire contour.
+        nasal_t, temporal_t = math.pi+.48, math.tau-.12
+        ring = [rim(t) for t in sorted({i*math.tau/64 for i in range(64)} | {nasal_t, temporal_t})]
+        # High nasal attachment avoids obscuring the beak commissure.
+        inner, outer = rim(nasal_t), rim(temporal_t)
+        temple = [outer]+[(sign*a,y+dy*hh,off*hh)
+                          for a,dy,off in ((alpha+da+8.,-.015,.024),(94.,-.008,.020),
+                                           (110.,.012,.013),(122.,.030,-.008))]
+        lenses[sign] = dict(ring=ring, inner=inner, outer=outer, temple=temple)
+    left,right = (lenses[k]["inner"] for k in (-1.,1.))
+    y = min(left[1],right[1])-.028*hh
+    # Saddle follows the crown of the beak root and does not cross the eyes.
+    bridge = [left,(-10.,y,.037*hh),(-5.,y-.012*hh,.047*hh),
+              (0.,y-.016*hh,.05*hh),(5.,y-.012*hh,.047*hh),
+              (10.,y,.037*hh),right]
+    return lenses,bridge
+
+
+def _finch_spectacles(ctx: Ctx, eyes) -> List[Part]:
+    fig, view = ctx.fig, ctx.view
+    hh, hd = fig.hh, fig.head
+    pt = ctx.new()
+    lenses,bridge = _finch_spectacle_geometry(fig,eyes)
+    dark, metal, glint = "#3b2a25", "#9f815e", "#e7d2a9"
+
+    def project(q):
+        return ctx.p(hd.point(*q))
+
+    def wire(points, width):
+        if len(points)<2:
+            return
+        path = [project(q) for q in points]
+        pt.line(path,dark,width,smooth=False,fixed=True)
+        pt.line(path,metal,width*.38,smooth=False,fixed=True)
+
+    def visible_wire(points,width):
+        # Clip the curves against the view-facing hemisphere. Interpolate
+        # the actual crossing, so at grazing angles there is no detached ring.
+        run=[]
+        for a,b in zip(points,points[1:]):
+            va,vb = (view.facing(q[0]) > .045 for q in (a,b))
+            if va and not run:
+                run=[a]
+            if va != vb:
+                lo,hi=0.,1.
+                for _ in range(12):
+                    m=(lo+hi)*.5
+                    if (view.facing(lerp(a[0],b[0],m)) > .045)==va:
+                        lo=m
+                    else:
+                        hi=m
+                q=tuple(lerp(x,y,(lo+hi)*.5) for x,y in zip(a,b))
+                if va:
+                    run.append(q);wire(run,width);run=[]
+                else:
+                    run=[q]
+            if vb:
+                run.append(b)
+        wire(run,width)
+
+    # Draw temples first. Their back ends stop in the feathers.
+    for sign,g in lenses.items():
+        visible_wire(g["temple"],.36)
+    for sign,g in lenses.items():
+        ring=g["ring"]
+        if all(view.facing(q[0]) > .12 for q in ring):
+            # Almost clear glass: preserve the avian pupil and eyelid acting.
+            pt.flat([[project(q) for q in ring]],"#d8ebeb",opacity=.035)
+        visible_wire(ring+[ring[0]],.57)
+        if view.facing(g["outer"][0]) > .12:
+            pt.dot(project(g["outer"]),.013*hh,metal)
+            pt.dot(project(g["outer"]),.0055*hh,glint)
+    visible_wire(bridge,.48)
+    return [Part("face_glasses","head",56.5,pt.els,"Glasses",feature="acc:glasses")] if pt.els else []
 
 
 def glasses_parts(ctx: Ctx) -> List[Part]:
@@ -3408,6 +3712,8 @@ def glasses_parts(ctx: Ctx) -> List[Part]:
     hd = fig.head
     frame = "#2b2420"
     eyes = {sgn: _eye_geometry(fig, sgn, EMOTIONS["neutral"]) for _n, _s, sgn in SIDES}
+    if fig.species == "finch":
+        return _finch_spectacles(ctx, eyes)
     if fig.species == "human" and (face_construction(fig.spec) == "smooth" or kind != "glasses"):
         from .facial_details import paint_spectacles
         return paint_spectacles(ctx, eyes, _eye_point, kind)

@@ -626,23 +626,31 @@ def _finch(fig) -> HeadModel:
     a dark cap and a red face (``head.cap``, ``head.face_patch``)."""
     hh = fig.hh
     h = fig.spec.head
+    # A compact avian cranium: the forehead slopes into the bill, the
+    # nape and auricular cheeks carry the volume, and there is no human jaw.
     rows = [
-        (0.00, 0.0, 0.0, 0.0, 0.0, 2.0),
-        (0.1, 0.3, 0.32, 0.34, -0.02, 2.0),
-        (0.24, 0.42, 0.45, 0.45, -0.01, 2.0),
-        (0.42, 0.46, 0.49, 0.46, 0.0, 2.0),
-        # Full cheeks down to the throat.
-        (0.6, 0.45, 0.47, 0.42, 0.0, 2.0),
-        (0.76, 0.39, 0.41, 0.37, 0.0, 2.0),
-        (0.9, 0.31, 0.32, 0.32, -0.02, 2.0),
-        (1.00, 0.27, 0.27, 0.3, -0.03, 2.0),
+        (0.00, 0.0, 0.0, 0.0, -0.045, 2.0),
+        (0.09, 0.29, 0.28, 0.34, -0.045, 2.0),
+        (0.22, 0.43, 0.41, 0.48, -0.04, 2.0),
+        (0.36, 0.48, 0.47, 0.52, -0.02, 2.0),
+        (0.51, 0.49, 0.46, 0.52, -0.015, 2.0),
+        (0.65, 0.47, 0.39, 0.48, -0.015, 2.0),
+        (0.80, 0.41, 0.34, 0.40, -0.025, 2.0),
+        (0.92, 0.34, 0.29, 0.34, -0.035, 2.0),
+        (1.00, 0.28, 0.26, 0.29, -0.04, 2.0),
     ]
     layout = {
-        "eye_f": 0.38, "brow_f": 0.3, "eye_alpha": 47.0, "eye_w": 0.14, "iris": 0.95, "nose_tip_f": 0.5, "mouth_f": 0.52,
-        "mouth_alpha": 0.0, "nose": "finch", "pupil": "round", "beak": 0.16 * h.muzzle, "beak_w": 0.75 + 0.25 * h.beak_depth,
-        "beak_h": 0.95 + 0.6 * h.beak_depth, "beak_col": "#cdb293", "cap": h.cap, "face_patch": h.face_patch,
+        "eye_f": 0.405, "brow_f": 0.252,
+        "eye_alpha": max(36., min(53., 45. * fig.spec.face.eye_spacing)),
+        "eye_w": 0.220 * fig.spec.face.eye_size, "iris": 0.95, "nose_tip_f": 0.49, "mouth_f": 0.545,
+        "mouth_alpha": 0.0, "nose": "finch", "pupil": "round",
+        "beak": 0.23 * h.muzzle, "beak_w": 0.78 + 0.22 * h.beak_depth,
+        "beak_h": 0.68 + 0.32 * h.beak_depth,
+        "beak_col": "#8c8385", "cap": h.cap, "face_patch": h.face_patch,
     }
-    return HeadModel("finch", _rows(fig.fy, hh, rows), [], layout, ears="none", hair="none", neck_f=0.74)
+    return HeadModel("finch", _rows(fig.fy, hh, rows), [], layout,
+                     ears="none", hair="none", neck_f=0.77, shape_preserving=True)
+
 
 
 # ---- sea lion -------------------------------------------------------------------------------
