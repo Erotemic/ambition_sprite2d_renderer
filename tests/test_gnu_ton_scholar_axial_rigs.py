@@ -30,7 +30,7 @@ def test_axial_views_use_same_scale_and_anatomical_attachments():
 
 
 def test_axial_idle_keeps_props_on_their_anatomical_sides_and_feet_planted():
-    for path, view, sign in zip(AXIAL_RIGS,('front','back'),(-1,1)):
+    for path, view, sign in zip(AXIAL_RIGS,('front','back'),(1,-1)):
         d=RigDocument.load(path)
         row='idle_'+view
         for i in range(65):
@@ -139,3 +139,21 @@ def test_rear_depth_places_implements_behind_sleeves_and_elbows_in_front():
             ranks = {p['name']: j for j, p in enumerate(
                 ordered_parts(visible_parts(doc.parts, doc.features), params))}
             check(ranks)
+
+
+def test_axial_idle_has_stable_body_and_implements():
+    # The articulated stance is a fixed hold. Only head acting may vary.
+    # This also keeps the supersampled raster phases of the held parts fixed.
+    for path, view in zip(AXIAL_RIGS, ('front', 'back')):
+        doc = RigDocument.load(path)
+        row = 'idle_' + view
+        rest, _ = doc.solve(row, 0.)
+        for i in range(129):
+            worlds, _ = doc.solve(row, i/128)
+            for name, bone in worlds.items():
+                if name in ('head', 'wig_queue', 'star_halo'):
+                    continue
+                assert math.dist(bone.origin, rest[name].origin) < 1e-6, (view, name)
+                assert abs(bone.angle - rest[name].angle) < 1e-6, (view, name)
+            assert abs(worlds['head'].angle - rest['head'].angle) <= 1.801
+            assert math.dist(worlds['head'].origin, rest['head'].origin) < 1e-6

@@ -113,13 +113,13 @@ The existing three-quarter rig remains the authority for all original rows.
 `gnu_ton_scholar_axial_art.py` shares its material palette and design scale,
 while authoring separate, editable front and rear SVGs with their own joint
 markers. `build_gnu_ton_scholar_axial_rigs.py` builds the two matching rigs.
-The topology is the same: `near_hand` carries the quill (anatomical right),
-`far_hand` the Principia (anatomical left), and the pelvis owns the coat tails.
+The topology is the same: `near_hand` carries the quill (anatomical left),
+`far_hand` the Principia (anatomical right), and the pelvis owns the coat tails.
 The front shows the face, lapels, cravat and decorated book cover; the back
 shows the gathered wig, coat seams, rear skirts and plain book cover.
 
 All three scholar publication targets append `idle_front` and `idle_back`.
-These are 16-frame, 100-ms looping rows with planted feet, restrained breathing,
+These are 16-frame, 100-ms looping rows with planted feet, a stable held body with subtle head acting,
 independent wrist-mounted implements, and a blink in the front view. They
 publish into the same runtime part atlas as the original rows. Explicit
 `~mirrored` aliases draw the identical axial view for the opposite lateral
@@ -173,3 +173,14 @@ The hands remain above their cuffs but below the upper sleeves. This order
 is fixed for the entire rear loop (and its identical alternate-facing row).
 The front and three-quarter book-presentation policies are unchanged;
 implement pivots, track parents, pose channels and bind geometry are unchanged.
+
+### Stable axial holds and handedness
+
+The front presents the Principia at screen left and the quill at screen
+right; the rear reverses those screen positions, preserving the same
+anatomical hands. The near/far bone and track identities are unchanged.
+The axial idle fixes pelvis, torso, limb and implement transforms. The
+previous tiny pelvis oscillation drove a disproportionate IK knee swing
+near full extension, and small subpixel joint translations caused the
+recorded raster phase to change. A restrained head nod and the existing
+blink remain; no combat clip or shared renderer policy is changed.

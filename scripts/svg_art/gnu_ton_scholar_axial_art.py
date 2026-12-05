@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """GNU-ton's front and rear views, using the three-quarter design's materials.
 
-`near` is the anatomical right (quill) side, `far` the left (Principia).
+`near` is the anatomical left (quill) side, `far` the right (Principia).
 A rear view reverses screen sides, never the identities of the equipment.
 Every garment, limb and implement is attached to the existing named bones.
 These are drawn axial views, not squashed or flipped three-quarter sprites.
@@ -25,7 +25,7 @@ def joints(back: bool):
          "star_halo": (X,62), "star_halo_tip": (X,37)}
     for side in ("near", "far"):
         q = side == "near"
-        sign = (1 if back else -1) * (1 if q else -1)
+        sign = (-1 if back else 1) * (1 if q else -1)
         for name, (dx,y) in {
             "shoulder": (38,211), "elbow": (56,260),
             "wrist": (65,228) if q else (51,300),

@@ -30,31 +30,24 @@ def make_spec(view: str):
     row = f'idle_{view}'
     name = f'gnu_ton_scholar_{view}'
     def idle(i,n,t):
+        # The axial stance is a planted hold, not a mini squat. Even a
+        # one-unit pelvis bob produces a large knee-angle swing close to
+        # full extension. Keep the entire coat/limb/prop assembly still;
+        # a deliberate small head nod and blink supply the idle acting.
         w = math.tau*t
-        # Gentle breathing from the hips; both soles remain planted. Do not
-        # rotate the hands independently of their rigid instruments.
-        y = 1.0*(1-math.cos(w))
-        lean = .65*math.sin(w)
-        semantic = {'y':y,'lean':lean,'head':-.55*math.sin(w),
+        semantic = {'head': 1.8 * (1.0 - math.cos(w)) / 2.0,
                     'nf':B.g(body.rest_x('near')), 'ff':B.g(body.rest_x('far')),
                     'eye':'shut' if not back and i==10 else 'open',
                     'mouth':'closed'}
-        for side in ('near','far'):
-            k=side[0]
-            ru=H.heading(body.J[side+'_shoulder'],body.J[side+'_elbow'])
-            rl=H.heading(body.J[side+'_elbow'],body.J[side+'_wrist'])
-            semantic[k+'u']=ru+lean+.45*math.sin(w)
-            semantic[k+'e']=ru-rl+.7*math.sin(w)
-            semantic[k+'w']=-90+lean
         channels=body.channels(semantic)
-        channels.update({'tail_far':.65*math.sin(w), 'tail_near':-.65*math.sin(w),
-                         'wig_queue':.9*math.sin(w-.3), 'prop.book':1., 'prop.quill':1.})
+        channels.update({'tail_far':0., 'tail_near':0., 'wig_queue':0.,
+                         'prop.book':1., 'prop.quill':1.})
         return channels
     spec=H.humanoid_spec(name=name,svg_path=source,rig_path=B.RIG.with_name(name+'.rig.json'),
         view_label='GNU-ton Scholar - '+view.title(),scale=B.SCALE,
         svg_center_x=B.CX,svg_ground_y=B.GROUND,frame_size=(240,300),supersample=3,
         rows=[(row,16,100,True)],clips={row:idle},
-        knee_bend=1.0 if back else -1.0,far_knee_bend=-1.0 if back else 1.0)
+        knee_bend=-1.0 if back else 1.0,far_knee_bend=1.0 if back else -1.0)
     return replace(spec,skeleton=B.skeleton,
                    angle_channels=spec.angle_channels|frozenset({'tail_far','tail_near','wig_queue'}))
 
