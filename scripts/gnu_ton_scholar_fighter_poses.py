@@ -163,31 +163,29 @@ CLIPS = {}
 ROW_SPECS = {}
 
 
-#: The rhythm of an attack: when its anticipation, its contact and its
-#: follow-through are, as parts of the clip. `action` puts them at 0.24, 0.48
-#: and 0.72 for each move, so each attack had one rhythm. A game slaves the row
-#: to its move (frame = progress * frames), so the contact's place in the clip
-#: IS the move's startup: a jab whose contact is at the middle of its clip can
-#: not be a fast jab. A quick move has its contact early and a long tail; a
-#: heavy move has a long anticipation and a contact that is a snap.
+#: The rhythm of an attack, expressed as anticipation / contact / follow-
+#: through fractions of the clip. The melee and Fluxion contact keys are
+#: placed at the midpoint of the matching Active window in the Dec 5
+#: `movesets/gnu_ton.ron` snapshot. Keep them synchronized when tuning
+#: gameplay timings. The manually keyed specials below have their own beats.
+#: Grab and generic getup/ledge rows retain their existing timing.
 BEATS = {
-    "jab": (0.08, 0.26, 0.56),
-    "jab_2": (0.08, 0.26, 0.56),
-    "jab_3": (0.10, 0.30, 0.60),
-    "dash_attack": (0.10, 0.30, 0.62),
-    "attack_side": (0.14, 0.34, 0.62),
-    "attack_up": (0.14, 0.34, 0.62),
-    "attack_down": (0.12, 0.32, 0.60),
-    "smash_forward": (0.36, 0.48, 0.74),
-    "smash_up": (0.36, 0.48, 0.74),
-    "smash_down": (0.34, 0.46, 0.74),
-    "air_neutral": (0.12, 0.30, 0.62),
-    "air_forward": (0.14, 0.34, 0.62),
-    "air_back": (0.16, 0.36, 0.64),
-    "air_up": (0.14, 0.34, 0.62),
-    "air_down": (0.18, 0.38, 0.66),
-    "special_side": (0.22, 0.40, 0.70),
-    "special_up": (0.14, 0.34, 0.70),
+    'jab': (0.11, 0.443, 0.64),
+    'jab_2': (0.12, 0.443, 0.64),
+    'jab_3': (0.17, 0.443, 0.65),
+    'dash_attack': (0.1, 0.362, 0.6),
+    'attack_side': (0.15, 0.384, 0.61),
+    'attack_up': (0.13, 0.372, 0.6),
+    'attack_down': (0.13, 0.361, 0.6),
+    'smash_forward': (0.31, 0.477, 0.74),
+    'smash_up': (0.3, 0.476, 0.73),
+    'smash_down': (0.28, 0.452, 0.72),
+    'air_neutral': (0.13, 0.422, 0.68),
+    'air_forward': (0.2, 0.478, 0.68),
+    'air_back': (0.15, 0.388, 0.59),
+    'air_up': (0.13, 0.385, 0.63),
+    'air_down': (0.12, 0.335, 0.58),
+    'special_side': (0.29, 0.528, 0.72),
     "grab": (0.12, 0.34, 0.62),
     "pummel": (0.10, 0.30, 0.60),
     "getup_attack": (0.14, 0.34, 0.62),
@@ -479,44 +477,91 @@ register("air_down", action({**FLIGHT, "lean": 30,
                             start=FLIGHT, end=FLIGHT), 8, 67)
 register("air_land", transition(CROUCH, source=FLIGHT), 5, 65)
 
-# Four concept special attacks. No hit/reflect/projectile rules are installed.
-register("special_neutral", action({"book": 0, "book_open": 1,
-                                    "fu": -123, "fe": 14, "fw": -40},
-                                   {"book": 0, "book_open": 1,
-                                    "fu": -137, "fe": -10, "fw": -45,
-                                    "nu": -80, "ne": 5, "nw": -86,
-                                    "head": -21, "mouth": "open",
-                                    "near_tail": 19, "queue": 10},
-                                   {"book": 0, "book_open": 1,
-                                    "nu": -54, "head": -14}, flutter=4), 9, 74)
-register("special_side", action({"x": -10, "lean": -12,
-                                 "nu": -125, "ne": 90},
-                                {"x": 25, "lean": 36,
-                                 "nu": -11, "ne": -12, "nw": -6,
-                                 "head": -4, "mouth": "open",
-                                 "nf": ground("near", 29),
-                                 "near_tail": 26},
-                                {"x": 20, "lean": 20}), 9, 68)
-# Ends on the stance: the boss's duel plays this row and the next one
-# (``build_gnu_ton_scholar_boss_rig.DUEL_ROWS``), and their sheet is kept.
-register("special_up", action({**CROUCH, "book": 0, "book_open": 1,
-                               "nu": -92, "head": -28},
-                              {**FLIGHT, "y": -54, "nu": -95,
-                               "ne": -8, "nw": -89, "fu": -114,
-                               "book": 0, "book_open": 1,
-                               "head": -28, "mouth": "open",
-                               "near_tail": 26},
-                              {**FLIGHT, "y": -33, "book": 0,
-                               "book_open": 0},
-                              flutter=5), 9, 70)
-register("special_down", action({"book": 0, "book_open": 1,
-                                 "lean": 0, "nu": -60, "fu": -72,
-                                 "head": -15},
-                                {**SHIELD, "book": 0, "book_open": 1,
-                                 "nu": -14, "ne": 94, "fw": -90,
-                                 "eye": "angry", "mouth": "grit",
-                                 "near_tail": -18},
-                                {"book": 0, "book_open": 1, "lean": 5}), 9, 79)
+# The existing executable specials, drawn to match the content timing.
+# Opticks: consult the book, then present it at chest height. His quill is
+# aimed outward like an optical pointer rather than flailing overhead.
+OPTICKS_READ = {**STANCE, "book": 0, "book_open": 1,
+                "fu": 48, "fe": 104, "fw": -88, "fz": 42,
+                "nu": 42, "ne": 58, "nw": -4,
+                "head": 12, "mouth": "closed", "lean": 4}
+OPTICKS_FLASH = {**OPTICKS_READ, "lean": -5, "head": -8,
+                 "fu": 16, "fe": 24, "fw": -65,
+                 "nu": -12, "ne": 12, "nw": -10,
+                 "mouth": "open", "eye": "angry", "near_tail": 14}
+register("special_neutral", B.clip([
+    (0.0, STANCE), (0.16, OPTICKS_READ),
+    (0.32, {**OPTICKS_READ, "head": -6}),
+    (0.424, OPTICKS_FLASH), (0.515, OPTICKS_FLASH),
+    (0.73, {**OPTICKS_READ, "head": -3}), (1.0, STANCE),
+], flutter=3, queue=3), 13, 41)
+
+# Fluxion: a low, loaded fencing pose, then one decisive forward thrust.
+# The engine supplies the actual forward impulse, not the sprite.
+register("special_side", action({"x": -7, "lean": -9, "y": 12,
+                                  "nu": 128, "ne": 126, "nw": -15,
+                                  "fu": 123, "fe": -22,
+                                  "nf": ground("near", 13),
+                                  "ff": ground("far", -25)},
+                                 {"x": 9, "lean": 35, "nu": 0,
+                                  "ne": -5, "nw": -4, "head": -7,
+                                  "mouth": "grit", "eye": "angry",
+                                  "nf": ground("near", 30),
+                                  "ff": ground("far", -28),
+                                  "near_tail": 27},
+                                 {"x": 6, "lean": 21, "nu": 21,
+                                  "ne": 25, "nw": -12}), 13, 41)
+
+# Action at a distance: at 0.198 s the real portal opens UNDER him. The
+# gesture points down as it opens, then he stretches for the exit above.
+# Keep the book closed and the arms clear of the face. No fake rise of the
+# root; the actual portal transit is owned by the engine.
+PORTAL_AIM = {**CROUCH, "y": 18, "lean": 12, "head": 12,
+              "nu": 60, "ne": 5, "nw": 90, "fu": 135,
+              "mouth": "grit", "near_tail": -8}
+PORTAL_EXIT = {**FLIGHT, "x": 0, "y": 0, "lean": -10, "head": -19,
+               "nu": -45, "ne": 5, "nw": -70,
+               "fu": 110, "fe": 12, "fw": -80,
+               "nf": air("near", 10, -8), "ff": air("far", -9, -20),
+               "mouth": "open", "near_tail": 20, "queue": 14}
+register("special_up", B.clip([
+    (0.0, STANCE), (0.14, PORTAL_AIM), (0.237, PORTAL_AIM),
+    (0.35, PORTAL_EXIT), (0.48, PORTAL_EXIT),
+    (0.76, {**PORTAL_EXIT, "nu": 16, "ne": 50, "head": 0}),
+    (1.0, STANCE),
+], flutter=4, queue=3), 19, 56)
+
+# Third Law: the counter is armed at the beginning of the move. Put the
+# book in front at once, and follow the actual low riposte window (0.18-
+# 0.297 s) with the quill. Don't depict a guard only after the window ends.
+LAW_GUARD = {**SHIELD, "book": 1, "book_open": 0,
+             "nu": 54, "ne": 76, "nw": -25,
+             "fu": 37, "fe": 64, "fw": -65, "fz": 42,
+             "head": -3, "lean": -8, "mouth": "closed"}
+LAW_REPLY = {**CROUCH, "book": 1, "book_open": 0,
+             "nu": 45, "ne": -3, "nw": 48, "fu": 145,
+             "fe": 5, "fw": -85, "fz": 0,
+             "lean": 23, "head": 6, "mouth": "grit", "near_tail": 16}
+register("special_down", B.clip([
+    (0.0, LAW_GUARD), (0.28, LAW_GUARD),
+    (0.408, LAW_REPLY), (0.508, LAW_REPLY),
+    (0.74, {**STANCE, "lean": 5, "head": 0}), (1.0, STANCE),
+], flutter=3, queue=2), 15, 39)
+
+# Universal gravitation is a committed dive, distinct from the brief
+# down-air poke. The movement controller owns the 1250-unit/s impulse.
+DIVE_LOAD = {**FLIGHT, "x": 0, "y": 0, "lean": -8, "head": 17,
+             "nu": -24, "ne": 83, "nw": -90, "fu": 112,
+             "fe": 33, "fw": -85, "nf": air("near", 8, -37),
+             "ff": air("far", -9, -31), "eye": "angry"}
+DIVE = {**FLIGHT, "x": 0, "y": 0, "lean": 6, "head": 15,
+        "nu": 77, "ne": 0, "nw": 90, "fu": 124, "fe": 50,
+        "fw": -90, "nf": air("near", 7, 10, 12),
+        "ff": air("far", -7, 2, -6), "eye": "angry", "mouth": "grit",
+        "near_tail": 33, "far_tail": -33, "queue": -27}
+register("special_air_down", B.clip([
+    (0.0, FLIGHT), (0.18, DIVE_LOAD), (0.25, DIVE),
+    (0.458, DIVE), (0.70, DIVE), (1.0, FLIGHT),
+], flutter=3, queue=2), 13, 33)
 
 # Grabs / throws ---------------------------------------------------------------
 register("grab", action({"lean": -8, "quill": 0, "book": 0,

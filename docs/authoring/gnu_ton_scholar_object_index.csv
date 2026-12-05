@@ -1,0 +1,253 @@
+object_id,purpose,rig_part,bone,svg_type,cx,cy,rx,ry,expression_channel
+far_coat_tail--rear-coat-skirt-silhouette,Rear coat skirt silhouette,far_coat_tail,tail_far,path,,,,,
+far_coat_tail--rear-lit-fabric-panel,Rear lit fabric panel,far_coat_tail,tail_far,path,,,,,
+far_coat_tail--rear-skirt-hem-braid,Rear skirt hem braid,far_coat_tail,tail_far,path,,,,,
+far_coat_tail--rear-skirt-fold-shadow,Rear skirt fold shadow,far_coat_tail,tail_far,path,,,,,
+near_coat_tail--front-coat-skirt-silhouette,Front coat skirt silhouette,near_coat_tail,tail_near,path,,,,,
+near_coat_tail--front-skirt-inset-shadow,Front skirt inset shadow,near_coat_tail,tail_near,path,,,,,
+near_coat_tail--front-skirt-lit-edge,Front skirt lit edge,near_coat_tail,tail_near,path,,,,,
+near_coat_tail--front-skirt-hem-braid,Front skirt hem braid,near_coat_tail,tail_near,path,,,,,
+near_coat_tail--front-skirt-fold-highlight,Front skirt fold highlight,near_coat_tail,tail_near,path,,,,,
+far_shin--rear-white-stocking-outline,Rear white stocking outline,far_shin,far_leg_l,path,,,,,
+far_shin--rear-stocking-front-highlight,Rear stocking front highlight,far_shin,far_leg_l,path,,,,,
+far_shin--rear-stocking-cuff-seam,Rear stocking cuff seam,far_shin,far_leg_l,path,,,,,
+far_breeches--rear-upper-trouser-leg,Rear upper trouser leg,far_breeches,far_leg_u,path,,,,,
+far_breeches--rear-trouser-leg-highlight,Rear trouser leg highlight,far_breeches,far_leg_u,path,,,,,
+far_breeches--rear-trouser-knee-seam,Rear trouser knee seam,far_breeches,far_leg_u,path,,,,,
+far_foot_art--rear-shoe-outline,Rear shoe outline,far_foot_art,far_foot,path,,,,,
+far_foot_art--rear-shoe-leather-shine,Rear shoe leather shine,far_foot_art,far_foot,path,,,,,
+far_foot_art--rear-shoe-gold-buckle,Rear shoe gold buckle,far_foot_art,far_foot,path,,,,,
+far_foot_art--rear-shoe-sole-seam,Rear shoe sole seam,far_foot_art,far_foot,path,,,,,
+wig_queue--hanging-wig-silhouette,Hanging wig silhouette,wig_queue,wig_queue,path,,,,,
+wig_queue--hanging-wig-deep-curl-shadow,Hanging wig deep curl shadow,wig_queue,wig_queue,path,,,,,
+wig_queue--hanging-wig-lit-lock,Hanging wig lit lock,wig_queue,wig_queue,path,,,,,
+wig_queue--hanging-wig-curved-ridge-highlight,Hanging wig curved ridge highlight,wig_queue,wig_queue,path,,,,,
+wig_queue--hanging-wig-curl-crease,Hanging wig curl crease,wig_queue,wig_queue,path,,,,,
+far_arm_upper--rear-upper-coat-sleeve-outline,Rear upper coat sleeve outline,far_arm_upper,far_arm_u,path,,,,,
+far_arm_upper--rear-upper-sleeve-blue-fill,Rear upper sleeve blue fill,far_arm_upper,far_arm_u,path,,,,,
+far_arm_upper--rear-upper-sleeve-cuff-trim,Rear upper sleeve cuff trim,far_arm_upper,far_arm_u,path,,,,,
+far_arm_lower--rear-forearm-coat-sleeve-outline,Rear forearm coat sleeve outline,far_arm_lower,far_arm_l,path,,,,,
+far_arm_lower--rear-forearm-sleeve-highlight,Rear forearm sleeve highlight,far_arm_lower,far_arm_l,path,,,,,
+far_arm_lower--rear-forearm-gold-cuff-piping,Rear forearm gold cuff piping,far_arm_lower,far_arm_l,path,,,,,
+far_cuff--rear-linen-wrist-cuff,Rear linen wrist cuff,far_cuff,far_arm_l,path,,,,,
+far_cuff--rear-wrist-cuff-fold,Rear wrist cuff fold,far_cuff,far_arm_l,path,,,,,
+far_hand_fist--far-gripping-fist-silhouette,Far gripping fist silhouette,far_hand_fist,far_hand,path,,,,,
+far_hand_fist--far-hand-underside-shadow,Far hand underside shadow,far_hand_fist,far_hand,path,,,,,
+far_hand_fist--far-hand-thumb-and-knuckle-light,Far hand thumb and knuckle light,far_hand_fist,far_hand,path,,,,,
+far_hand_fist--far-finger-first-fold,Far finger first fold,far_hand_fist,far_hand,path,,,,,
+far_hand_fist--far-finger-second-fold,Far finger second fold,far_hand_fist,far_hand,path,,,,,
+principia_book--leather-book-silhouette,Leather book silhouette,principia_book,far_hand,path,,,,,prop.book
+principia_book--exposed-paper-block,Exposed paper block,principia_book,far_hand,path,,,,,prop.book
+principia_book--page-edge-lines,Page edge lines,principia_book,far_hand,path,,,,,prop.book
+principia_book--front-leather-panel,Front leather panel,principia_book,far_hand,path,,,,,prop.book
+principia_book--spine-leather-shadow,Spine leather shadow,principia_book,far_hand,path,,,,,prop.book
+principia_book--gilt-cover-border,Gilt cover border,principia_book,far_hand,path,,,,,prop.book
+principia_book--gilt-orbital-diagram,Gilt orbital diagram,principia_book,far_hand,ellipse,173,352,9,13,prop.book
+principia_book--central-sun,Central sun,principia_book,far_hand,ellipse,173,352,3,3,prop.book
+principia_book--orbiting-body,Orbiting body,principia_book,far_hand,ellipse,179,342,2.3,2.3,prop.book
+principia_book--top-gilt-rule,Top gilt rule,principia_book,far_hand,path,,,,,prop.book
+principia_book--bottom-gilt-rule,Bottom gilt rule,principia_book,far_hand,path,,,,,prop.book
+principia_book--upper-spine-band,Upper spine band,principia_book,far_hand,path,,,,,prop.book
+principia_book--lower-spine-band,Lower spine band,principia_book,far_hand,path,,,,,prop.book
+principia_open_cover--opened-book-outer-cover,Opened book outer cover,principia_open_cover,far_hand,path,,,,,prop.book_open
+principia_open_cover--opened-book-centre-spine-gold-crease,Opened book centre spine gold crease,principia_open_cover,far_hand,path,,,,,prop.book_open
+principia_open_left--opened-book-left-paper-page,Opened book left paper page,principia_open_left,far_hand,path,,,,,prop.book_open
+principia_open_left--left-page-top-writing,Left page top writing,principia_open_left,far_hand,path,,,,,prop.book_open
+principia_open_left--left-page-middle-writing,Left page middle writing,principia_open_left,far_hand,path,,,,,prop.book_open
+principia_open_left--left-page-bottom-writing,Left page bottom writing,principia_open_left,far_hand,path,,,,,prop.book_open
+principia_open_right--opened-book-right-paper-page,Opened book right paper page,principia_open_right,far_hand,path,,,,,prop.book_open
+principia_open_right--right-page-top-writing,Right page top writing,principia_open_right,far_hand,path,,,,,prop.book_open
+principia_open_right--right-page-middle-writing,Right page middle writing,principia_open_right,far_hand,path,,,,,prop.book_open
+principia_open_right--right-page-bottom-writing,Right page bottom writing,principia_open_right,far_hand,path,,,,,prop.book_open
+neck_base--neck-skin-connecting-head-to-torso,Neck skin connecting head to torso,neck_base,torso,path,,,,,
+neck_base--neck-shadow-behind-cravat,Neck shadow behind cravat,neck_base,torso,path,,,,,
+torso_coat--tailored-coat-silhouette,Tailored coat silhouette,torso_coat,torso,path,,,,,
+torso_coat--coat-far-shadow-panel,Coat far shadow panel,torso_coat,torso,path,,,,,
+torso_coat--coat-near-lit-panel,Coat near lit panel,torso_coat,torso,path,,,,,
+torso_coat--waist-fold-shadow,Waist fold shadow,torso_coat,torso,path,,,,,
+torso_coat--waist-fold-highlight,Waist fold highlight,torso_coat,torso,path,,,,,
+pelvis_panel--pelvis-bridge-silhouette,Pelvis bridge silhouette,pelvis_panel,pelvis,path,,,,,
+pelvis_panel--pelvis-vest-lining,Pelvis vest lining,pelvis_panel,pelvis,path,,,,,
+pelvis_panel--pelvis-brass-button-base,Pelvis brass button base,pelvis_panel,pelvis,ellipse,236,349,4.8,4.6,
+pelvis_panel--pelvis-button-glint,Pelvis button glint,pelvis_panel,pelvis,ellipse,235,348,2.6,2.4,
+waistcoat--waistcoat-silhouette,Waistcoat silhouette,waistcoat,torso,path,,,,,
+waistcoat--waistcoat-shadow,Waistcoat shadow,waistcoat,torso,path,,,,,
+waistcoat--waistcoat-highlight,Waistcoat highlight,waistcoat,torso,path,,,,,
+waistcoat--waistcoat-center-seam,Waistcoat center seam,waistcoat,torso,path,,,,,
+waistcoat--button-1-base,Button 1 base,waistcoat,torso,ellipse,239,274,3.9,3.7,
+waistcoat--button-1-highlight,Button 1 highlight,waistcoat,torso,ellipse,238.4,273.2,2.3,2.1,
+waistcoat--button-2-base,Button 2 base,waistcoat,torso,ellipse,239,292,3.9,3.7,
+waistcoat--button-2-highlight,Button 2 highlight,waistcoat,torso,ellipse,238.4,291.2,2.3,2.1,
+waistcoat--button-3-base,Button 3 base,waistcoat,torso,ellipse,239,310,3.9,3.7,
+waistcoat--button-3-highlight,Button 3 highlight,waistcoat,torso,ellipse,238.4,309.2,2.3,2.1,
+waistcoat--button-4-base,Button 4 base,waistcoat,torso,ellipse,239,328,3.9,3.7,
+waistcoat--button-4-highlight,Button 4 highlight,waistcoat,torso,ellipse,238.4,327.2,2.3,2.1,
+waistcoat--waistcoat-pocket-seam,Waistcoat pocket seam,waistcoat,torso,path,,,,,
+far_lapel--far-lapel-silhouette,Far lapel silhouette,far_lapel,torso,path,,,,,
+far_lapel--far-lapel-folded-fabric,Far lapel folded fabric,far_lapel,torso,path,,,,,
+far_lapel--far-lapel-braid-shadow,Far lapel braid shadow,far_lapel,torso,path,,,,,
+far_lapel--far-lapel-braid-highlight,Far lapel braid highlight,far_lapel,torso,path,,,,,
+near_lapel--near-lapel-silhouette,Near lapel silhouette,near_lapel,torso,path,,,,,
+near_lapel--near-lapel-folded-fabric,Near lapel folded fabric,near_lapel,torso,path,,,,,
+near_lapel--near-lapel-braid-shadow,Near lapel braid shadow,near_lapel,torso,path,,,,,
+near_lapel--near-lapel-braid-highlight,Near lapel braid highlight,near_lapel,torso,path,,,,,
+cravat--cravat-silhouette,Cravat silhouette,cravat,torso,path,,,,,
+cravat--cravat-fold-shadow,Cravat fold shadow,cravat,torso,path,,,,,
+cravat--cravat-knot-highlight,Cravat knot highlight,cravat,torso,path,,,,,
+cravat--cravat-knot-crease,Cravat knot crease,cravat,torso,path,,,,,
+cravat--cravat-hanging-crease,Cravat hanging crease,cravat,torso,path,,,,,
+coat_pin--gold-lapel-pin-diamond-base,Gold lapel pin diamond base,coat_pin,torso,path,,,,,
+coat_pin--lapel-pin-inner-diamond,Lapel pin inner diamond,coat_pin,torso,path,,,,,
+near_breeches--front-upper-trouser-leg,Front upper trouser leg,near_breeches,near_leg_u,path,,,,,
+near_breeches--front-trouser-highlight,Front trouser highlight,near_breeches,near_leg_u,path,,,,,
+near_breeches--front-knee-seam,Front knee seam,near_breeches,near_leg_u,path,,,,,
+near_shin--front-white-stocking-silhouette,Front white stocking silhouette,near_shin,near_leg_l,path,,,,,
+near_shin--front-stocking-highlight,Front stocking highlight,near_shin,near_leg_l,path,,,,,
+near_shin--front-stocking-cuff-seam,Front stocking cuff seam,near_shin,near_leg_l,path,,,,,
+near_shoe--front-shoe-outer-leather,Front shoe outer leather,near_shoe,near_foot,path,,,,,
+near_shoe--front-shoe-leather-shine,Front shoe leather shine,near_shoe,near_foot,path,,,,,
+near_shoe--front-shoe-gold-buckle,Front shoe gold buckle,near_shoe,near_foot,path,,,,,
+near_shoe--front-shoe-sole-seam,Front shoe sole seam,near_shoe,near_foot,path,,,,,
+wig_back_mass--rear-peruke-silhouette,Rear peruke silhouette,wig_back_mass,head,path,,,,,
+wig_back_mass--rear-swept-lock,Rear swept lock,wig_back_mass,head,path,,,,,
+wig_back_mass--rear-deep-shadow,Rear deep shadow,wig_back_mass,head,path,,,,,
+wig_back_mass--far-swept-lock,Far swept lock,wig_back_mass,head,path,,,,,
+head_face--long-face-skin-and-jaw-outline,Long face skin and jaw outline,head_face,head,path,,,,,
+head_face--forehead-highlight,Forehead highlight,head_face,head,path,,,,,
+head_face--temple-shadow,Temple shadow,head_face,head,path,,,,,
+head_face--cheekbone-highlight,Cheekbone highlight,head_face,head,path,,,,,
+head_face--nose-tip-base-highlight,Nose tip base highlight,head_face,head,path,,,,,
+head_face--shade-under-the-cheek-along-the-jaw,Shade under the cheek along the jaw,head_face,head,path,,,,,
+head_face--visible-ear-outer-ellipse,Visible ear outer ellipse,head_face,head,ellipse,222,182,5.6,8.4,
+head_face--inner-ear-fold-line,Inner ear fold line,head_face,head,path,,,,,
+head_face--long-nose-skin-shape,Long nose skin shape,head_face,head,path,,,,,
+head_face--nose-bridge-highlight,Nose bridge highlight,head_face,head,path,,,,,
+head_face--nose-bridge-line,Nose bridge line,head_face,head,path,,,,,
+head_face--nose-tip-and-underside-ink-line,Nose tip and underside ink line,head_face,head,path,,,,,
+head_face--nostril-wing-line,Nostril wing line,head_face,head,path,,,,,
+head_face--nostril-line,Nostril line,head_face,head,path,,,,,
+head_face--line-from-nose-to-mouth,Line from nose to mouth,head_face,head,path,,,,,
+head_face--chin-cleft-line,Chin cleft line,head_face,head,path,,,,,
+head_face--hollow-of-the-cheek-line,Hollow of the cheek line,head_face,head,path,,,,,
+head_face--brow-furrow-lower-line,Brow furrow lower line,head_face,head,path,,,,,
+head_face--brow-furrow-upper-line,Brow furrow upper line,head_face,head,path,,,,,
+wig_crown--parted-crown-silhouette,Parted crown silhouette,wig_crown,head,path,,,,,
+wig_crown--near-broad-curl-shadow,Near broad curl shadow,wig_crown,head,path,,,,,
+wig_crown--upper-ridge-highlight,Upper ridge highlight,wig_crown,head,path,,,,,
+wig_crown--forehead-curl-highlight,Forehead curl highlight,wig_crown,head,path,,,,,
+wig_crown--far-crown-shadow,Far crown shadow,wig_crown,head,path,,,,,
+wig_crown--far-ridge-highlight,Far ridge highlight,wig_crown,head,path,,,,,
+wig_crown--center-part,Center part,wig_crown,head,path,,,,,
+wig_crown--near-curl-crease,Near curl crease,wig_crown,head,path,,,,,
+wig_crown--lower-near-curl-crease,Lower near curl crease,wig_crown,head,path,,,,,
+wig_crown--far-curl-crease,Far curl crease,wig_crown,head,path,,,,,
+wig_curl_0--curl-1-silhouette,Curl 1 silhouette,wig_curl_0,head,path,,,,,
+wig_curl_0--curl-1-raised-roll,Curl 1 raised roll,wig_curl_0,head,path,,,,,
+wig_curl_0--curl-1-ridge-highlight,Curl 1 ridge highlight,wig_curl_0,head,path,,,,,
+wig_curl_0--curl-1-recessed-turn,Curl 1 recessed turn,wig_curl_0,head,path,,,,,
+wig_curl_1--curl-2-silhouette,Curl 2 silhouette,wig_curl_1,head,path,,,,,
+wig_curl_1--curl-2-raised-roll,Curl 2 raised roll,wig_curl_1,head,path,,,,,
+wig_curl_1--curl-2-ridge-highlight,Curl 2 ridge highlight,wig_curl_1,head,path,,,,,
+wig_curl_1--curl-2-recessed-turn,Curl 2 recessed turn,wig_curl_1,head,path,,,,,
+wig_curl_2--curl-3-silhouette,Curl 3 silhouette,wig_curl_2,head,path,,,,,
+wig_curl_2--curl-3-raised-roll,Curl 3 raised roll,wig_curl_2,head,path,,,,,
+wig_curl_2--curl-3-ridge-highlight,Curl 3 ridge highlight,wig_curl_2,head,path,,,,,
+wig_curl_2--curl-3-recessed-turn,Curl 3 recessed turn,wig_curl_2,head,path,,,,,
+eye_angry--actor-right-near-eye-canvas-left-narrowed-sclera,Actor-right NEAR eye (canvas-left) narrowed sclera,eye_angry,head,path,,,,,eye.angry
+eye_angry--actor-right-near-eye-narrowed-iris,Actor-right NEAR eye narrowed iris,eye_angry,head,ellipse,253.6,173.2,3.2,3.3,eye.angry
+eye_angry--actor-right-near-eye-catchlight,Actor-right NEAR eye catchlight,eye_angry,head,ellipse,254.4,172.2,0.8,0.8,eye.angry
+eye_angry--actor-right-near-eye-heavy-upper-lid,Actor-right NEAR eye heavy upper lid,eye_angry,head,path,,,,,eye.angry
+eye_angry--actor-left-far-eye-canvas-right-narrowed-sclera,Actor-left FAR eye (canvas-right) narrowed sclera,eye_angry,head,path,,,,,eye.angry
+eye_angry--actor-left-far-eye-narrowed-iris,Actor-left FAR eye narrowed iris,eye_angry,head,ellipse,272.4,172.5,2.2,2.5,eye.angry
+eye_angry--actor-left-far-eye-catchlight,Actor-left FAR eye catchlight,eye_angry,head,ellipse,273,171.7,0.6,0.6,eye.angry
+eye_angry--actor-left-far-eye-heavy-upper-lid,Actor-left FAR eye heavy upper lid,eye_angry,head,path,,,,,eye.angry
+eye_angry--actor-right-near-eye-angry-brow,Actor-right NEAR eye angry brow,eye_angry,head,path,,,,,eye.angry
+eye_angry--actor-left-far-eye-angry-brow,Actor-left FAR eye angry brow,eye_angry,head,path,,,,,eye.angry
+eye_angry--bag-under-the-near-eye,Bag under the NEAR eye,eye_angry,head,path,,,,,eye.angry
+eye_angry--crease-between-the-brows,Crease between the brows,eye_angry,head,path,,,,,eye.angry
+eye_angry--second-crease-between-the-brows,Second crease between the brows,eye_angry,head,path,,,,,eye.angry
+eye_open--actor-right-near-eye-canvas-left-neutral-sclera,Actor-right NEAR eye (canvas-left) neutral sclera,eye_open,head,path,,,,,eye.open
+eye_open--actor-right-near-eye-neutral-iris,Actor-right NEAR eye neutral iris,eye_open,head,ellipse,253.6,173.2,3.2,3.3,eye.open
+eye_open--actor-right-near-eye-catchlight,Actor-right NEAR eye catchlight,eye_open,head,ellipse,254.4,172.2,0.8,0.8,eye.open
+eye_open--actor-right-near-eye-heavy-upper-lid,Actor-right NEAR eye heavy upper lid,eye_open,head,path,,,,,eye.open
+eye_open--actor-left-far-eye-canvas-right-neutral-sclera,Actor-left FAR eye (canvas-right) neutral sclera,eye_open,head,path,,,,,eye.open
+eye_open--actor-left-far-eye-neutral-iris,Actor-left FAR eye neutral iris,eye_open,head,ellipse,272.4,172.5,2.2,2.5,eye.open
+eye_open--actor-left-far-eye-catchlight,Actor-left FAR eye catchlight,eye_open,head,ellipse,273,171.7,0.6,0.6,eye.open
+eye_open--actor-left-far-eye-heavy-upper-lid,Actor-left FAR eye heavy upper lid,eye_open,head,path,,,,,eye.open
+eye_open--actor-right-near-eye-stern-brow,Actor-right NEAR eye stern brow,eye_open,head,path,,,,,eye.open
+eye_open--actor-left-far-eye-stern-brow,Actor-left FAR eye stern brow,eye_open,head,path,,,,,eye.open
+eye_open--fold-over-the-near-eye,Fold over the NEAR eye,eye_open,head,path,,,,,eye.open
+eye_open--bag-under-the-near-eye,Bag under the NEAR eye,eye_open,head,path,,,,,eye.open
+eye_open--crease-between-the-brows,Crease between the brows,eye_open,head,path,,,,,eye.open
+eye_surprised--actor-right-near-eye-canvas-left-surprised-sclera,Actor-right NEAR eye (canvas-left) surprised sclera,eye_surprised,head,ellipse,251.8,172.6,7.4,6.6,eye.surprised
+eye_surprised--actor-right-near-eye-surprised-iris,Actor-right NEAR eye surprised iris,eye_surprised,head,ellipse,253,172.8,2.5,2.8,eye.surprised
+eye_surprised--actor-right-near-eye-catchlight,Actor-right NEAR eye catchlight,eye_surprised,head,ellipse,253.7,171.9,0.75,0.75,eye.surprised
+eye_surprised--actor-left-far-eye-canvas-right-surprised-sclera,Actor-left FAR eye (canvas-right) surprised sclera,eye_surprised,head,ellipse,271.4,172,4.6,5.2,eye.surprised
+eye_surprised--actor-left-far-eye-surprised-iris,Actor-left FAR eye surprised iris,eye_surprised,head,ellipse,272.2,172.2,1.9,2.2,eye.surprised
+eye_surprised--actor-left-far-eye-catchlight,Actor-left FAR eye catchlight,eye_surprised,head,ellipse,272.7,171.5,0.55,0.55,eye.surprised
+eye_surprised--actor-right-near-eye-raised-brow,Actor-right NEAR eye raised brow,eye_surprised,head,path,,,,,eye.surprised
+eye_surprised--actor-left-far-eye-raised-brow,Actor-left FAR eye raised brow,eye_surprised,head,path,,,,,eye.surprised
+eye_shut--actor-right-near-closed-eyelid,Actor-right NEAR closed eyelid,eye_shut,head,path,,,,,eye.shut
+eye_shut--actor-left-far-closed-eyelid,Actor-left FAR closed eyelid,eye_shut,head,path,,,,,eye.shut
+eye_shut--actor-right-near-eye-stern-brow,Actor-right NEAR eye stern brow,eye_shut,head,path,,,,,eye.shut
+eye_shut--actor-left-far-eye-stern-brow,Actor-left FAR eye stern brow,eye_shut,head,path,,,,,eye.shut
+eye_shut--near-eyelid-outer-crease,NEAR eyelid outer crease,eye_shut,head,path,,,,,eye.shut
+eye_shut--crease-between-the-brows,Crease between the brows,eye_shut,head,path,,,,,eye.shut
+eye_dead--actor-right-near-eye-x-first-stroke,Actor-right NEAR eye X first stroke,eye_dead,head,path,,,,,eye.dead
+eye_dead--actor-right-near-eye-x-second-stroke,Actor-right NEAR eye X second stroke,eye_dead,head,path,,,,,eye.dead
+eye_dead--actor-left-far-eye-x-first-stroke,Actor-left FAR eye X first stroke,eye_dead,head,path,,,,,eye.dead
+eye_dead--actor-left-far-eye-x-second-stroke,Actor-left FAR eye X second stroke,eye_dead,head,path,,,,,eye.dead
+eye_dead--actor-right-near-eye-flat-brow,Actor-right NEAR eye flat brow,eye_dead,head,path,,,,,eye.dead
+eye_dead--actor-left-far-eye-flat-brow,Actor-left FAR eye flat brow,eye_dead,head,path,,,,,eye.dead
+eye_dizzy--actor-right-near-dazed-spiral,Actor-right NEAR dazed spiral,eye_dizzy,head,path,,,,,eye.dizzy
+eye_dizzy--actor-left-far-dazed-spiral,Actor-left FAR dazed spiral,eye_dizzy,head,path,,,,,eye.dizzy
+eye_dizzy--actor-right-near-eye-raised-brow,Actor-right NEAR eye raised brow,eye_dizzy,head,path,,,,,eye.dizzy
+eye_dizzy--actor-left-far-eye-raised-brow,Actor-left FAR eye raised brow,eye_dizzy,head,path,,,,,eye.dizzy
+mouth_closed--closed-mouth-thin-frown-line,Closed mouth thin frown line,mouth_closed,head,path,,,,,mouth.closed
+mouth_closed--lower-lip-shade,Lower lip shade,mouth_closed,head,path,,,,,mouth.closed
+mouth_smile--smug-smile-curved-line,Smug smile curved line,mouth_smile,head,path,,,,,mouth.smile
+mouth_smile--lower-lip-shade,Lower lip shade,mouth_smile,head,path,,,,,mouth.smile
+mouth_open--open-mouth-dark-cavity,Open mouth dark cavity,mouth_open,head,path,,,,,mouth.open
+mouth_open--open-mouth-pale-top-teeth,Open mouth pale top teeth,mouth_open,head,path,,,,,mouth.open
+mouth_wavy--dazed-mouth-wavy-contour,Dazed mouth wavy contour,mouth_wavy,head,path,,,,,mouth.wavy
+mouth_grit--strained-gritted-teeth-silhouette,Strained gritted teeth silhouette,mouth_grit,head,path,,,,,mouth.grit
+mouth_grit--gritted-teeth-centre-crease,Gritted teeth centre crease,mouth_grit,head,path,,,,,mouth.grit
+near_arm_upper--near-sleeve-silhouette,Near sleeve silhouette,near_arm_upper,near_arm_u,path,,,,,
+near_arm_upper--near-sleeve-underside,Near sleeve underside,near_arm_upper,near_arm_u,path,,,,,
+near_arm_upper--near-sleeve-lit-fold,Near sleeve lit fold,near_arm_upper,near_arm_u,path,,,,,
+near_arm_upper--shoulder-crease,Shoulder crease,near_arm_upper,near_arm_u,path,,,,,
+near_arm_upper--elbow-braid,Elbow braid,near_arm_upper,near_arm_u,path,,,,,
+near_arm_lower--near-forearm-silhouette,Near forearm silhouette,near_arm_lower,near_arm_l,path,,,,,
+near_arm_lower--near-forearm-shadow,Near forearm shadow,near_arm_lower,near_arm_l,path,,,,,
+near_arm_lower--near-forearm-highlight,Near forearm highlight,near_arm_lower,near_arm_l,path,,,,,
+near_arm_lower--wrist-braid,Wrist braid,near_arm_lower,near_arm_l,path,,,,,
+near_cuff--linen-cuff-silhouette,Linen cuff silhouette,near_cuff,near_arm_l,path,,,,,
+near_cuff--cuff-shadow,Cuff shadow,near_cuff,near_arm_l,path,,,,,
+near_cuff--cuff-highlight,Cuff highlight,near_cuff,near_arm_l,path,,,,,
+near_cuff--cuff-crease,Cuff crease,near_cuff,near_arm_l,path,,,,,
+quill--quill-silhouette,Quill silhouette,quill,near_hand,path,,,,,prop.quill
+quill--lit-feather-vane,Lit feather vane,quill,near_hand,path,,,,,prop.quill
+quill--shaded-feather-vane,Shaded feather vane,quill,near_hand,path,,,,,prop.quill
+quill--central-shaft,Central shaft,quill,near_hand,path,,,,,prop.quill
+quill--lower-left-barb,Lower left barb,quill,near_hand,path,,,,,prop.quill
+quill--middle-left-barb,Middle left barb,quill,near_hand,path,,,,,prop.quill
+quill--upper-left-barb,Upper left barb,quill,near_hand,path,,,,,prop.quill
+quill--tip-left-barb,Tip left barb,quill,near_hand,path,,,,,prop.quill
+quill--tip-right-barb,Tip right barb,quill,near_hand,path,,,,,prop.quill
+quill--middle-right-barb,Middle right barb,quill,near_hand,path,,,,,prop.quill
+quill--lower-right-barb,Lower right barb,quill,near_hand,path,,,,,prop.quill
+quill--nib-ferrule,Nib ferrule,quill,near_hand,path,,,,,prop.quill
+quill--ferrule-glint,Ferrule glint,quill,near_hand,path,,,,,prop.quill
+near_hand_fist--near-gripping-fist-silhouette,Near gripping fist silhouette,near_hand_fist,near_hand,path,,,,,
+near_hand_fist--near-hand-underside-shadow,Near hand underside shadow,near_hand_fist,near_hand,path,,,,,
+near_hand_fist--near-thumb-and-knuckle-light,Near thumb and knuckle light,near_hand_fist,near_hand,path,,,,,
+near_hand_fist--near-finger-first-fold,Near finger first fold,near_hand_fist,near_hand,path,,,,,
+near_hand_fist--near-finger-second-fold,Near finger second fold,near_hand_fist,near_hand,path,,,,,
+near_hand_fist--near-thumb-base-crease,Near thumb base crease,near_hand_fist,near_hand,path,,,,,
+dizzy_stars--dizzy-stars-left-five-point-sparkle,Dizzy stars left five-point sparkle,dizzy_stars,star_halo,path,,,,,fx.stars
+dizzy_stars--dizzy-stars-upper-five-point-sparkle,Dizzy stars upper five-point sparkle,dizzy_stars,star_halo,path,,,,,fx.stars
+dizzy_stars--dizzy-stars-right-five-point-sparkle,Dizzy stars right five-point sparkle,dizzy_stars,star_halo,path,,,,,fx.stars
+flying_apple--flying-apple-red-fruit-body,Flying apple red fruit body,flying_apple,head,ellipse,321,189,11,10,prop.apple
+flying_apple--apple-skin-red-glint,Apple skin red glint,flying_apple,head,ellipse,317,185,3,2.5,prop.apple
+flying_apple--apple-brown-stem,Apple brown stem,flying_apple,head,path,,,,,prop.apple
+flying_apple--apple-green-leaf,Apple green leaf,flying_apple,head,path,,,,,prop.apple

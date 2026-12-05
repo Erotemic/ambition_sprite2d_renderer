@@ -49,3 +49,23 @@ A pose that is held (the stance, a loop, the end of a row) does not put the quil
 - Standard fist artwork is reused for grabs and item poses; open palms and distinct item sockets can be authored later if needed.
 - This rig shares the D2 *face* with the boss but does not alter the game's currently shipped rider.
 - Sprite image acceptance should be repeated with the native `resvg-py` renderer. Review renders produced with CairoSVG are not guaranteed pixel-identical.
+
+## December 5 redesign pass
+
+The shipped fighter and mounted-boss rider share the revised SVG artwork.
+The coat, peruke, book and quill have been redrawn within the existing rig;
+no chargen dependency or new anatomy solver is introduced. The 49 part
+names, 19 bones, rest joints and actor identity remain stable.
+
+The active combat table is now `game/ambition_content/assets/data/movesets/gnu_ton.ron`
+in the parent repository (the original integration-limit notes above describe
+its October candidate state). The melee and Fluxion pose timings now target
+that table's Active windows. Opticks presents the book, Third Law shows its
+guard from the start, and the portal special gestures downward before its
+exit pose. `special_air_down` is a distinct gravitation plunge; its movement
+is still supplied by the engine's existing impulse. No damage, knockback,
+physics, portal-fist placement or attack timing values are changed. The
+separate boss rig still preserves the original boss row order.
+
+Rebuild all three shared rigs with the existing art/rig builders. Full
+publication and in-game balance remain acceptance tasks.

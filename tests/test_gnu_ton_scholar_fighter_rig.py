@@ -106,3 +106,23 @@ def test_looping_fighter_pose_transitions_have_seam_safe_root_motion():
         end_params = fighter.solve(row, 1.0)[1]
         for channel in ("root_x", "root_y", "pelvis", "torso"):
             assert abs(start_params[channel] - end_params[channel]) < 0.01, (row, channel)
+
+
+def test_specials_have_distinct_implement_poses_and_gravity_dive():
+    _boss, fighter = rigs()
+    assert "special_air_down" in fighter.clips
+    for t in (0.1, 0.2):
+        guard = fighter.solve("special_down", t)[1]
+        assert guard["prop.book"] == 1.0 and guard["prop.book_open"] == 0.0
+        assert guard["bone.far_hand.z"] >= 40.0
+    release = fighter.solve("special_down", 0.45)[1]
+    assert release["bone.far_hand.z"] == 0.0
+    flash = fighter.solve("special_neutral", 0.424)[1]
+    assert flash["prop.book"] == 0.0 and flash["prop.book_open"] == 1.0
+    assert flash["bone.far_hand.z"] >= 40.0
+    dive, dive_params = fighter.solve("special_air_down", 0.354)
+    aerial, _ = fighter.solve("air_down", 0.335)
+    assert abs(dive_params["root_x"]) < 1e-4
+    assert abs(dive_params["root_y"]) < 1e-4
+    assert math.dist(dive["near_hand"].origin, aerial["near_hand"].origin) > 10
+    assert dive["near_foot"].origin[1] > aerial["near_foot"].origin[1] + 5

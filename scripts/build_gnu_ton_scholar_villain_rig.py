@@ -292,7 +292,7 @@ def make_spec():
         name="gnu_ton_scholar_villain", svg_path=ART, rig_path=RIG,
         view_label="GNU-ton Scholar - Three Quarter", scale=SCALE,
         svg_center_x=CX, svg_ground_y=GROUND,
-        frame_size=(240, 280), supersample=3,
+        frame_size=(240, 300), supersample=3,
         rows=ROWS, clips=CLIPS,
         # Art has bent knees slightly to the right (facing +x).
         knee_bend=1.0, far_knee_bend=-1.0,
