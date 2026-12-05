@@ -1,8 +1,9 @@
 """Detached discrete-generation VFX for the Perfect Cellular Automaton.
 
-Every effect advances in visible cellular generations.  The sheet avoids smooth
-particle drift as a primary visual grammar: cells are born, die, propagate,
-oscillate, settle, or corrupt in explicit local-rule steps.
+The redesign aims for a stronger in-game identity than the earlier thin-square
+pass: living, beveled cells; visible containment membranes; richer cellular
+fronts; and clearer progression from local birth/death up through charge and
+release motifs.
 """
 
 from __future__ import annotations
@@ -11,6 +12,8 @@ import math
 from pathlib import Path
 from typing import Sequence
 
+from ..projectiles._pca_life_common import generation as life_generation
+from ..projectiles._pca_life_common import life_step, parse_pattern
 from ._character_vfx_common import (
     Canvas,
     fade,
@@ -18,12 +21,11 @@ from ._character_vfx_common import (
     publish_canonical,
     publish_catalog,
     sheet_files,
+    smoothstep,
     window,
 )
 
 TARGET_NAME = "pca_vfx"
-# An effect sheet (`SheetRecord::fx`): its sounds are `vfx.pca.<row>`; it is
-# decoded when a character whose moveset names one of its rows is realized; the game fades each effect over its clip.
 FX = {"cue_family": "pca", "residency": "OwnedByCharacter", "fade": "OverItsLife"}
 SHEET_FILES = sheet_files(TARGET_NAME)
 FRAME_SIZE = (144, 144)
@@ -43,35 +45,73 @@ ROWS = [
     ("phase_boundary", 12, 66),
     ("generation_wipe", 10, 50),
     ("corruption_seed", 12, 64),
-    # The charge blast (neutral special, Jon 2026-10-18: Mewtwo's Shadow Ball).
-    # `life_build` is ONE long climb drawn to the move's whole hold (22 x 100 ms
-    # = 2.2 s, the move's `max_hold_s`), so the tier a player would release at
-    # is readable from the pattern growing in the hand.
     ("life_intake", 6, 46),
     ("life_build", 22, 100),
     ("life_release", 8, 44),
 ]
 
-OUTLINE = (8, 16, 15, 255)
-ACID = (182, 243, 74, 255)
-ACID_LIGHT = (232, 255, 175, 255)
-EMERALD = (19, 122, 90, 255)
-EMERALD_DARK = (13, 59, 49, 255)
-VIOLET = (112, 70, 168, 255)
-VIOLET_LIGHT = (182, 108, 227, 255)
-MAGENTA = (240, 92, 184, 255)
-CYAN = (84, 216, 232, 255)
-CERAMIC = (239, 232, 207, 255)
+OUTLINE = (6, 12, 12, 255)
+ACID = (174, 244, 90, 255)
+ACID_LIGHT = (232, 255, 190, 255)
+EMERALD = (20, 120, 84, 255)
+EMERALD_DARK = (12, 46, 38, 255)
+EMERALD_GLOW = (34, 166, 118, 255)
+CYAN = (88, 225, 242, 255)
+VIOLET = (110, 80, 170, 255)
+VIOLET_LIGHT = (188, 134, 243, 255)
+MAGENTA = (244, 96, 188, 255)
+CERAMIC = (240, 236, 222, 255)
+SHADOW = (7, 16, 14, 255)
+
+GLIDER_SEED = parse_pattern([".#.", "..#", "###"])
+BLINKER = parse_pattern(["###"])
+TOAD = parse_pattern([".###", "###."])
+BEACON = parse_pattern(["##..", "##..", "..##", "..##"])
+CLOCK = parse_pattern([".#..", "..##", "##..", "..#."])
+PULSAR = parse_pattern([
+    "..###...###..", ".............", "#....#.#....#", "#....#.#....#",
+    "#....#.#....#", "..###...###..", ".............", "..###...###..",
+    "#....#.#....#", "#....#.#....#", "#....#.#....#", ".............",
+    "..###...###..",
+])
+LADDER = [BLINKER, TOAD, BEACON, CLOCK, PULSAR]
 
 
-def _cell(c: Canvas, x: float, y: float, size: float, color, alpha: float = 1.0, fill_alpha: float = 0.36) -> None:
+def _lerp(a: float, b: float, t: float) -> float:
+    return a + (b - a) * t
+
+
+def _cell(c: Canvas, x: float, y: float, size: float, color, alpha: float = 1.0, accent=None) -> None:
+    accent = accent or ACID_LIGHT
     h = size * 0.5
+    c.rect((x - h * 1.35, y - h * 1.35, x + h * 1.35, y + h * 1.35), fill=fade(color, 0.12 * alpha))
     c.rect(
         (x - h, y - h, x + h, y + h),
-        fill=fade(color, fill_alpha * alpha),
-        outline=fade(ACID_LIGHT, 0.82 * alpha),
-        width=0.65,
+        fill=fade(EMERALD_DARK, 0.92 * alpha),
+        outline=fade(SHADOW, 0.95 * alpha),
+        width=max(0.8, size * 0.12),
     )
+    rim = h * 0.78
+    c.rect((x - rim, y - rim, x + rim, y + rim), fill=fade(color, 0.94 * alpha), outline=None)
+    core = h * 0.42
+    c.rect((x - core, y - core, x + core, y + core), fill=fade(ACID_LIGHT, 0.98 * alpha), outline=None)
+    glint = core * 0.9
+    c.ellipse((x - core * 0.4, y - core * 0.5), glint * 0.36, fill=fade(accent, 0.9 * alpha))
+
+
+def _halo(c: Canvas, center: tuple[float, float], r: float, alpha: float, *, color=EMERALD_GLOW, ring_alpha: float = 0.55) -> None:
+    c.ellipse(center, r * 1.35, fill=fade(color, 0.12 * alpha))
+    c.ellipse(center, r, fill=fade(EMERALD_DARK, 0.80 * alpha), outline=fade(ACID_LIGHT, ring_alpha * alpha), width=1.0)
+
+
+def _pattern(c: Canvas, center: tuple[float, float], cells: set[tuple[int, int]] | list[tuple[int, int]], cell_px: float, alpha: float = 1.0, *, color=ACID, accent=ACID_LIGHT) -> None:
+    pts = list(cells)
+    xs = [x for x, _ in pts]
+    ys = [y for _, y in pts]
+    mx = (min(xs) + max(xs)) * 0.5
+    my = (min(ys) + max(ys)) * 0.5
+    for x, y in pts:
+        _cell(c, center[0] + (x - mx) * cell_px, center[1] + (y - my) * cell_px, cell_px * 0.92, color, alpha, accent=accent)
 
 
 def _rule110_step(row: Sequence[int]) -> list[int]:
@@ -92,124 +132,136 @@ def _rule_rows(width: int, steps: int, seed: int = 0) -> list[list[int]]:
     return rows
 
 
-def _glider_cells(cx: float, cy: float, size: float, mirror: bool = False) -> list[tuple[float, float]]:
-    pattern = ((1, 0), (2, 1), (0, 2), (1, 2), (2, 2))
-    s = -1.0 if mirror else 1.0
-    return [(cx + s * (x - 1) * size, cy + (y - 1) * size) for x, y in pattern]
+def _glider_phase(index: int) -> set[tuple[int, int]]:
+    return life_generation(GLIDER_SEED, index % 4)
+
+
+def _draw_rule_strip(c: Canvas, rows: list[list[int]], visible: int, *, base_y: float, dy: float, cell_px: float, upward: bool = False) -> None:
+    for gy, row in enumerate(rows[:visible]):
+        y = base_y - gy * dy if upward else base_y + gy * dy
+        for gx, live in enumerate(row):
+            if live:
+                color = ACID if (gx + gy) % 4 else CYAN
+                accent = ACID_LIGHT if (gx + gy) % 2 else CYAN
+                _cell(c, 72 + (gx - (len(row) // 2)) * cell_px, y, cell_px * 0.78, color, 0.82, accent=accent)
 
 
 def _cell_birth(c: Canvas, p: float) -> None:
-    q = window(p, 0.52)
-    generation = min(5, int(p * 6.5))
-    patterns = [
-        [(0, 0)],
-        [(0, 0), (-1, 0), (1, 0)],
-        [(0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)],
-        [(-1, -1), (1, -1), (-1, 1), (1, 1), (0, 0), (-2, 0), (2, 0)],
-        [(-2, -1), (-1, -1), (1, -1), (2, -1), (-2, 1), (-1, 1), (1, 1), (2, 1), (0, 0)],
-        [(-2, -2), (0, -2), (2, -2), (-1, 0), (0, 0), (1, 0), (-2, 2), (0, 2), (2, 2)],
+    q = window(p, 0.5)
+    t = min(1.0, p * 1.08)
+    ring = 6 + 20 * smoothstep(t)
+    _halo(c, (72, 72), ring, q)
+    phases = [
+        {(0, 0)},
+        {(0, 0), (-1, 0), (1, 0)},
+        {(0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)},
+        {(-1, -1), (1, -1), (-1, 1), (1, 1), (0, 0), (-2, 0), (2, 0)},
+        {(-2, -1), (-1, -1), (0, -1), (1, -1), (2, -1), (-2, 1), (-1, 1), (0, 1), (1, 1), (2, 1)},
     ]
-    for ix, iy in patterns[generation]:
-        _cell(c, 72 + ix * 13, 72 + iy * 13, 9, ACID if (ix + iy) % 2 == 0 else CYAN, q)
+    phase = min(len(phases) - 1, int(p * len(phases) * 1.02))
+    _pattern(c, (72, 72), phases[phase], 11.0, q)
+    if phase >= 2:
+        for i in range(6):
+            a = i * math.tau / 6 + p * 0.5
+            _cell(c, 72 + math.cos(a) * ring * 0.95, 72 + math.sin(a) * ring * 0.95, 4.2, CYAN, q * 0.46, accent=CYAN)
 
 
 def _cell_death(c: Canvas, p: float) -> None:
-    q = window(p, 0.38)
-    initial = [(-2, -2), (-1, -2), (0, -2), (1, -2), (2, -2), (-2, -1), (0, -1), (2, -1), (-2, 0), (-1, 0), (0, 0), (1, 0), (2, 0), (-2, 1), (0, 1), (2, 1), (-2, 2), (-1, 2), (0, 2), (1, 2), (2, 2)]
-    generation = min(5, int(p * 6.5))
-    for i, (ix, iy) in enumerate(initial):
-        if (i * 3 + abs(ix) + 2 * abs(iy)) % 6 < generation:
+    q = window(p, 0.34)
+    base = [(-2, -2), (-1, -2), (0, -2), (1, -2), (2, -2), (-2, -1), (0, -1), (2, -1), (-2, 0), (-1, 0), (0, 0), (1, 0), (2, 0), (-2, 1), (0, 1), (2, 1), (-2, 2), (-1, 2), (0, 2), (1, 2), (2, 2)]
+    shed = min(8, int(p * 9.0))
+    radius = 8 + 18 * p
+    c.ellipse((72, 72), radius, outline=fade(CYAN, 0.32 * q), width=0.8)
+    for i, (ix, iy) in enumerate(base):
+        if (abs(ix) + abs(iy) * 2 + i) % 8 < shed:
+            # shed fragments drift away
+            drift = max(0.0, (p - 0.28) / 0.72)
+            x = 72 + ix * 11 + ix * drift * 10
+            y = 72 + iy * 11 + iy * drift * 8
+            _cell(c, x, y, 5.2 * (1.0 - 0.4 * drift), VIOLET_LIGHT if i % 2 else CYAN, q * 0.35)
             continue
-        _cell(c, 72 + ix * 12, 72 + iy * 12, 8, ACID if i % 3 else VIOLET_LIGHT, q)
+        _cell(c, 72 + ix * 11, 72 + iy * 11, 7.4, ACID if i % 3 else CYAN, q)
 
 
 def _rule_front(c: Canvas, p: float) -> None:
     rows = _rule_rows(17, 11, seed=1)
     visible = min(len(rows), 1 + int(p * len(rows)))
-    for gy, row in enumerate(rows[:visible]):
-        y = 28 + gy * 8.5
-        for gx, live in enumerate(row):
-            if live:
-                _cell(c, 72 + (gx - 8) * 7.2, y, 5.5, ACID if (gx + gy) % 3 else CYAN, 0.86)
-    c.line([(13, 24), (131, 24)], fade(EMERALD, 0.42), 0.8)
+    _draw_rule_strip(c, rows, visible, base_y=26, dy=8.3, cell_px=6.8)
+    front_y = 26 + (visible - 1) * 8.3
+    c.line([(18, front_y + 5), (126, front_y + 5)], fade(CYAN, 0.78), 1.4)
+    for ix in range(-4, 5, 2):
+        _cell(c, 72 + ix * 10, front_y + 5, 4.2, CYAN, 0.48)
 
 
 def _glider_launch(c: Canvas, p: float) -> None:
-    q = window(p, 0.50)
-    generation = min(7, int(p * 8.0))
-    if generation < 3:
-        # Individual cells arrive and lock into the glider configuration.
-        cells = _glider_cells(48, 72, 10)
-        shown = 2 + generation
-        for i, pt in enumerate(cells[:shown]):
-            _cell(c, pt[0], pt[1], 7.5, ACID if i % 2 == 0 else CYAN, q)
+    q = window(p, 0.52)
+    g = min(8, int(p * 9.0))
+    if g < 3:
+        cells = list(_glider_phase(0))
+        cx, cy = 44.0, 78.0
+        for i, (x, y) in enumerate(cells[: 2 + g]):
+            _cell(c, cx + (x - 1) * 10.0, cy + (y - 1) * 10.0, 7.0, ACID if i % 2 else CYAN, q)
+        _halo(c, (cx, cy), 14 + g * 4, q * 0.55)
     else:
-        cx = 48 + (generation - 2) * 11
-        cy = 72 - (generation - 2) * 5
-        for i, pt in enumerate(_glider_cells(cx, cy, 10)):
-            _cell(c, pt[0], pt[1], 7.5, ACID if i % 2 == 0 else CYAN, q)
+        phase = g - 3
+        cx = 48.0 + phase * 11.5
+        cy = 78.0 - phase * 5.4
+        _pattern(c, (cx, cy), _glider_phase(phase), 10.2, q, color=ACID, accent=CYAN)
+        _halo(c, (cx, cy), 15, q * 0.44)
         for trail in range(1, 4):
-            _cell(c, cx - trail * 12, cy + trail * 4, 4.5, EMERALD, q * (0.45 / trail))
+            _cell(c, cx - trail * 10.5, cy + trail * 4.8, 4.0, EMERALD_GLOW, q * (0.34 / trail), accent=CYAN)
 
 
 def _glider_impact(c: Canvas, p: float) -> None:
-    q = window(p, 0.42)
-    generation = min(7, int(p * 8.0))
-    if generation < 3:
-        cx = 34 + generation * 16
-        for i, pt in enumerate(_glider_cells(cx, 72, 9)):
-            _cell(c, pt[0], pt[1], 7, ACID if i % 2 == 0 else CYAN, q)
+    q = window(p, 0.38)
+    g = min(8, int(p * 9.0))
+    barrier_x = 90.0
+    c.rect((barrier_x - 2.5, 38, barrier_x + 2.5, 106), fill=fade(CERAMIC, 0.08 * q), outline=fade(CERAMIC, 0.52 * q), width=1.2)
+    if g < 4:
+        cx = 38.0 + g * 12.0
+        _pattern(c, (cx, 72), _glider_phase(g), 9.6, q, color=ACID, accent=CYAN)
+        for trail in range(1, 3):
+            _cell(c, cx - trail * 9, 72 + trail * 2, 4.2, EMERALD_GLOW, q * 0.35 / trail)
     else:
-        c.rect((69, 43, 75, 101), fill=fade(CERAMIC, 0.12 * q), outline=fade(CERAMIC, 0.55 * q), width=1.0)
-        spread = generation - 2
-        fragments = [(-3, -2), (-2, 1), (-1, -3), (1, 2), (2, -1), (3, 3), (0, 0), (2, 3)]
-        for i, (ix, iy) in enumerate(fragments):
-            x = 72 + ix * (5 + spread * 2.1)
-            y = 72 + iy * (5 + spread * 1.6)
-            _cell(c, x, y, max(3.5, 7.5 - spread * 0.45), ACID if i % 2 == 0 else VIOLET_LIGHT, q * (1.0 - spread * 0.06))
+        burst = (g - 3) / 5.0
+        c.ellipse((barrier_x - 4, 72), 9 + burst * 18, fill=fade(CYAN, 0.08 * q), outline=fade(CYAN, 0.56 * q), width=1.0)
+        frags = [(-3, -2), (-2, 1), (-1, -3), (0, 2), (1, -1), (2, 3), (3, 0), (1, 4)]
+        for i, (ix, iy) in enumerate(frags):
+            x = barrier_x - 8 + ix * (4.8 + burst * 3.2)
+            y = 72 + iy * (4.6 + burst * 2.4)
+            _cell(c, x, y, 5.6 - burst * 1.2, ACID if i % 2 else VIOLET_LIGHT, q * (0.95 - 0.25 * burst), accent=CYAN if i % 3 else ACID_LIGHT)
 
 
 def _oscillator_pulse(c: Canvas, p: float) -> None:
-    generation = int(p * 12) % 2
-    center = (72, 72)
-    c.ellipse(center, 37, outline=fade(EMERALD, 0.28), width=0.8)
-    if generation == 0:
-        coords = [(-1, 0), (0, 0), (1, 0)]
-    else:
-        coords = [(0, -1), (0, 0), (0, 1)]
-    for ix, iy in coords:
-        _cell(c, 72 + ix * 13, 72 + iy * 13, 9.5, ACID if ix == 0 and iy == 0 else CYAN, 0.95)
-    for i in range(4):
-        a = i * math.pi / 2 + generation * math.pi / 4
-        _cell(c, 72 + math.cos(a) * 42, 72 + math.sin(a) * 42, 4.5, VIOLET_LIGHT, 0.55)
+    phase = int(p * 12) % 2
+    center = (72.0, 72.0)
+    _halo(c, center, 24 + 5 * math.sin(p * math.tau), 0.88)
+    _pattern(c, center, life_generation(BLINKER, phase), 12.0, 0.98, color=ACID, accent=CYAN)
+    for i in range(6):
+        a = i * math.tau / 6 + p * math.tau * 0.5
+        _cell(c, 72 + math.cos(a) * 34, 72 + math.sin(a) * 34, 4.5, CYAN if i % 2 else VIOLET_LIGHT, 0.56)
 
 
 def _still_life_lock(c: Canvas, p: float) -> None:
-    q = window(p, 0.55)
-    generation = min(6, int(p * 7.2))
+    q = window(p, 0.5)
+    phase = min(7, int(p * 8.0))
     chaos = [(-3, -2), (-2, 2), (-1, -1), (0, 3), (1, -3), (2, 1), (3, -1), (-3, 1), (2, -2)]
     for i, (ix, iy) in enumerate(chaos):
-        if i < generation + 1:
+        if i < phase:
             continue
-        _cell(c, 72 + ix * 12, 72 + iy * 11, 6.2, VIOLET_LIGHT if i % 2 else CYAN, q * 0.68)
-    stable_alpha = max(0.0, min(1.0, (generation - 2) / 3.0))
+        _cell(c, 72 + ix * 12, 72 + iy * 11, 6.1, VIOLET_LIGHT if i % 2 else CYAN, q * 0.62)
+    stable = max(0.0, min(1.0, (phase - 2) / 4.0))
+    _halo(c, (66.5, 66.5), 15, q * 0.42 * stable)
     for ix, iy in ((-1, -1), (0, -1), (-1, 0), (0, 0)):
-        _cell(c, 72 + ix * 11 + 5.5, 72 + iy * 11 + 5.5, 9, ACID, q * stable_alpha)
-    if stable_alpha > 0:
-        c.rect((56, 56, 77, 77), outline=fade(ACID_LIGHT, 0.28 * q * stable_alpha), width=1.0)
+        _cell(c, 72 + ix * 11 + 5.5, 72 + iy * 11 + 5.5, 9.0, ACID, q * stable)
 
 
 def _garden_growth(c: Canvas, p: float) -> None:
     rows = _rule_rows(19, 12, seed=3)
     visible = min(len(rows), 1 + int(p * len(rows)))
-    for gy, row in enumerate(rows[:visible]):
-        y = 122 - gy * 8.2
-        for gx, live in enumerate(row):
-            if live:
-                color = ACID if (gx + gy) % 4 else VIOLET_LIGHT
-                _cell(c, 72 + (gx - 9) * 6.4, y, 5.0, color, 0.76)
-    # Stable bright seed remains visible through all generations.
-    _cell(c, 72, 122, 7, CYAN, 0.95)
+    _draw_rule_strip(c, rows, visible, base_y=122, dy=8.0, cell_px=6.1, upward=True)
+    _cell(c, 72, 122, 7.0, CYAN, 0.96)
+    c.line([(72, 122), (72, 126)], fade(CYAN, 0.76), 1.2)
 
 
 def _causal_cone(c: Canvas, p: float, collapse: bool) -> None:
@@ -222,8 +274,9 @@ def _causal_cone(c: Canvas, p: float, collapse: bool) -> None:
     for g in range(generation + 1):
         y = apex[1] + direction * g * 9.0
         for xstep in range(-g, g + 1, 2):
-            color = ACID if (g + xstep) % 4 else CYAN
-            _cell(c, 72 + xstep * 5.4, y, 5.2, color, q * (0.88 - g * 0.035))
+            color = ACID if abs(xstep) == g or g == 0 else CYAN
+            _cell(c, 72 + xstep * 5.6, y, 5.1, color, q * (0.92 - g * 0.04), accent=ACID_LIGHT if color == ACID else CYAN)
+    _halo(c, apex, 9.0, q * 0.5, color=CYAN)
     _cell(c, apex[0], apex[1], 7.0, VIOLET_LIGHT, q)
 
 
@@ -242,32 +295,34 @@ def _fixed_point_acquire(c: Canvas, p: float) -> None:
     for i, (ix, iy) in enumerate(noise):
         if (i + generation) % 8 < generation:
             continue
-        _cell(c, 72 + ix * 11, 72 + iy * 11, 5.5, CYAN if i % 2 else VIOLET_LIGHT, q * 0.60)
+        _cell(c, 72 + ix * 11, 72 + iy * 11, 5.5, CYAN if i % 2 else VIOLET_LIGHT, q * 0.58)
     stable = max(0.0, min(1.0, (generation - 2) / 4.0))
     fixed = [(-1, -1), (0, -1), (1, 0), (0, 1), (-1, 1), (-2, 0)]
+    _halo(c, (66, 72), 18, q * 0.35 * stable)
     for ix, iy in fixed:
-        _cell(c, 72 + ix * 10, 72 + iy * 10, 7.2, ACID, q * stable)
-    c.ellipse((72, 72), 3.2, fill=fade(CERAMIC, q * stable), outline=fade(ACID_LIGHT, q * stable), width=0.6)
+        _cell(c, 72 + ix * 10, 72 + iy * 10, 7.2, ACID, q * stable, accent=CYAN)
+    c.ellipse((72, 72), 3.0, fill=fade(CERAMIC, q * stable), outline=fade(ACID_LIGHT, q * stable), width=0.8)
 
 
 def _phase_boundary(c: Canvas, p: float) -> None:
     generation = int(p * 12)
-    cell = 8.0
+    cell_px = 8.0
     for iy in range(-6, 7):
-        y = 72 + iy * cell
+        y = 72 + iy * cell_px
         boundary = int(2.0 * math.sin((iy + generation) * 0.9))
         for ix in range(-7, 8):
             if abs(ix) > 6:
                 continue
-            x = 72 + ix * cell
+            x = 72 + ix * cell_px
             if ix < boundary:
-                color = ACID
+                color, accent = ACID, ACID_LIGHT
             elif ix > boundary:
-                color = VIOLET_LIGHT
+                color, accent = VIOLET_LIGHT, CYAN
             else:
-                color = CYAN if (iy + generation) % 2 == 0 else MAGENTA
-            alpha = 0.52 if abs(ix - boundary) > 2 else 0.88
-            _cell(c, x, y, 5.5, color, alpha)
+                color, accent = MAGENTA if (iy + generation) % 2 else CYAN, ACID_LIGHT
+            alpha = 0.54 if abs(ix - boundary) > 2 else 0.92
+            _cell(c, x, y, 5.5, color, alpha, accent=accent)
+    c.line([(72 + boundary * cell_px, 24), (72 + boundary * cell_px, 120)], fade(CYAN, 0.18), 0.8)
 
 
 def _generation_wipe(c: Canvas, p: float) -> None:
@@ -282,13 +337,14 @@ def _generation_wipe(c: Canvas, p: float) -> None:
             x = 23 + gx * 7
             source = rows_b if y <= threshold else rows_a
             if source[gy][gx]:
-                _cell(c, x, y, 5.2, ACID if y <= threshold else VIOLET_LIGHT, q * 0.76)
-    c.line([(19, threshold), (125, threshold)], fade(CYAN, 0.82 * q), 1.6)
+                _cell(c, x, y, 5.3, ACID if y <= threshold else VIOLET_LIGHT, q * 0.8, accent=CYAN if y <= threshold else ACID_LIGHT)
+    c.rect((18, threshold - 5, 126, threshold + 5), fill=fade(CYAN, 0.08 * q), outline=fade(CYAN, 0.8 * q), width=1.2)
 
 
 def _corruption_seed(c: Canvas, p: float) -> None:
     generation = int(p * 12)
     radius = min(6, generation // 2 + 1)
+    _halo(c, (72, 72), 12 + radius * 5, 0.52, color=MAGENTA)
     for iy in range(-6, 7):
         for ix in range(-6, 7):
             if (ix + iy * 2) % 3 != 0:
@@ -296,71 +352,52 @@ def _corruption_seed(c: Canvas, p: float) -> None:
             dist = abs(ix) + abs(iy)
             corrupt = dist <= radius and ((ix * 3 + iy + generation) % 4 != 0)
             color = MAGENTA if corrupt else ACID
-            _cell(c, 72 + ix * 8, 72 + iy * 8, 5.4, color, 0.80 if corrupt else 0.48)
-    _cell(c, 72, 72, 7.4, MAGENTA, 1.0)
-
-
-#: The charge ladder, weakest first: the same five oscillators the shot's own
-#: sheet (`targets/projectiles/pca_charge_shot.py`) fires at each tier, so the
-#: pattern in the hand is the pattern that leaves it.
-_LADDER = [
-    ["###"],
-    [".###", "###."],
-    ["##..", "##..", "..##", "..##"],
-    [".#..", "..##", "##..", "..#."],
-    [
-        "..###...###..", ".............", "#....#.#....#", "#....#.#....#",
-        "#....#.#....#", "..###...###..", ".............", "..###...###..",
-        "#....#.#....#", "#....#.#....#", "#....#.#....#", ".............",
-        "..###...###..",
-    ],
-]
-
-
-def _ladder_cells(tier: int) -> list[tuple[float, float]]:
-    rows = _LADDER[tier]
-    cells = [(x, y) for y, row in enumerate(rows) for x, ch in enumerate(row) if ch == "#"]
-    mid_x = (len(rows[0]) - 1) * 0.5
-    mid_y = (len(rows) - 1) * 0.5
-    return [(x - mid_x, y - mid_y) for x, y in cells]
+            accent = VIOLET_LIGHT if corrupt else CYAN
+            alpha = 0.84 if corrupt else 0.46
+            x = 72 + ix * 8
+            y = 72 + iy * 8
+            _cell(c, x, y, 5.4, color, alpha, accent=accent)
+            if corrupt and (ix + iy + generation) % 4 == 0:
+                c.line([(x - 4, y - 4), (x + 4, y + 4)], fade(VIOLET_LIGHT, 0.5), 0.8)
+    _cell(c, 72, 72, 7.6, MAGENTA, 1.0, accent=ACID_LIGHT)
 
 
 def _life_intake(c: Canvas, p: float) -> None:
-    """Scattered cells drawn in to the hand: the press took."""
     q = window(p, 0.55)
+    reach = _lerp(52.0, 10.0, p)
+    _halo(c, (72, 72), 10 + 8 * p, q * 0.55)
     for i in range(10):
-        angle = i * math.tau / 10 + 0.3
-        reach = 50.0 * (1.0 - p) + 6.0
-        _cell(c, 72 + math.cos(angle) * reach, 72 + math.sin(angle) * reach, 6.5, ACID if i % 2 else CYAN, q)
-    c.ellipse((72, 72), 8 + 6 * p, outline=fade(EMERALD, 0.6 * q), width=1.0)
+        angle = i * math.tau / 10 + 0.2
+        _cell(c, 72 + math.cos(angle) * reach, 72 + math.sin(angle) * reach, 6.6, ACID if i % 2 else CYAN, q, accent=CYAN if i % 2 else ACID_LIGHT)
 
 
 def _life_build(c: Canvas, p: float) -> None:
-    """The pattern in the hand climbs the ladder: blinker, toad, beacon, clock,
-    pulsar, a membrane round each that grows with it."""
-    tier = min(4, int(p * 5.0))
-    within = p * 5.0 - tier
-    radius = (7.0, 10.0, 14.0, 18.5, 25.0)[tier] * (1.0 + 0.06 * math.sin(p * math.tau * 9))
-    c.ellipse((72, 72), radius, fill=fade(EMERALD_DARK, 0.75), outline=fade(ACID, 0.7), width=1.0)
-    cells = _ladder_cells(tier)
-    span = max(max(abs(x) for x, _ in cells), max(abs(y) for _, y in cells)) * 2 + 1
-    size = radius * 1.4 / max(span, 3)
-    for i, (x, y) in enumerate(cells):
-        _cell(c, 72 + x * size, 72 + y * size, size * 0.86, ACID if i % 3 else CYAN, 0.95)
-    # The rung's last stretch flickers its next membrane: about to step up.
-    if tier < 4 and within > 0.7:
-        nxt = (7.0, 10.0, 14.0, 18.5, 25.0)[tier + 1]
-        c.ellipse((72, 72), nxt, outline=fade(ACID_LIGHT, 0.5 * (within - 0.7) / 0.3), width=0.8)
+    rung = min(4, int(p * 5.0))
+    within = p * 5.0 - rung
+    radius = (7.0, 10.0, 14.0, 18.5, 25.0)[rung] * (1.0 + 0.06 * math.sin(p * math.tau * 9))
+    _halo(c, (72, 72), radius * 1.15, 0.92)
+    cells = LADDER[rung]
+    span = max(max(x for x, _ in cells) - min(x for x, _ in cells), max(y for _, y in cells) - min(y for _, y in cells)) + 1
+    size = radius * 1.45 / max(span, 3)
+    _pattern(c, (72, 72), life_generation(cells, int(p * 10) % 3), size, 0.98)
+    if rung >= 2:
+        for i in range(4 + rung):
+            a = i * math.tau / (4 + rung) + p * 0.12
+            _cell(c, 72 + math.cos(a) * radius * 1.24, 72 + math.sin(a) * radius * 1.24, max(3.0, radius * 0.16), CYAN if i % 2 else ACID, 0.72)
+    if rung < 4 and within > 0.7:
+        nxt = (7.0, 10.0, 14.0, 18.5, 25.0)[rung + 1]
+        c.ellipse((72, 72), nxt, outline=fade(ACID_LIGHT, 0.6 * (within - 0.7) / 0.3), width=1.0)
 
 
 def _life_release(c: Canvas, p: float) -> None:
-    """The membrane bursts forward (+x) and its cells scatter."""
     q = 1.0 - p
-    c.ellipse((72 + 30 * p, 72), 12 + 30 * p, outline=fade(ACID_LIGHT, 0.8 * q), width=1.4 * q + 0.4)
+    cx = 72 + 26 * p
+    _halo(c, (cx, 72), 14 + 24 * p, q, color=CYAN)
+    c.ellipse((cx, 72), 13 + 26 * p, outline=fade(ACID_LIGHT, 0.86 * q), width=1.5 * q + 0.5)
     for i in range(8):
-        angle = (i - 3.5) * 0.26
-        reach = 10 + 56 * p
-        _cell(c, 72 + math.cos(angle) * reach, 72 + math.sin(angle) * reach, 6.0 * q + 1.5, ACID if i % 2 else CYAN, q)
+        angle = (i - 3.5) * 0.28
+        reach = 12 + 56 * p
+        _cell(c, 72 + math.cos(angle) * reach, 72 + math.sin(angle) * reach, 6.0 * q + 1.6, ACID if i % 2 else CYAN, q)
 
 
 DRAWERS = {
@@ -386,7 +423,7 @@ DRAWERS = {
 SPECS = {
     "cell_birth": make_spec("cellular_growth", "A single live seed produces a visibly larger local population over discrete generations.", placement="target", relationship="startup", extra_anchor="target", size=104),
     "cell_death": make_spec("cellular_decay", "A populated patch loses cells generation by generation rather than fading continuously.", placement="target", relationship="aftermath", extra_anchor="target", size=108),
-    "rule_front": make_spec("rule_evolution", "A Rule-110-like spacetime strip reveals successive cellular generations as a advancing front.", placement="world", relationship="active", rotate_safe=False, size=126),
+    "rule_front": make_spec("rule_evolution", "A Rule-110-like spacetime strip reveals successive cellular generations as an advancing front.", placement="world", relationship="active", rotate_safe=False, size=126),
     "glider_launch": make_spec("glider", "Five cells assemble into a glider configuration, then advance in discrete screen-right steps.", placement="source", orientation="positive_x_is_forward", mirror_x=True, relationship="release", extra_anchor="emitter", size=124),
     "glider_impact": make_spec("glider", "A cellular glider meets a barrier and breaks into evolving local fragments.", placement="contact", orientation="positive_x_is_incoming", mirror_x=True, relationship="impact", extra_anchor="contact", size=118),
     "oscillator_pulse": make_spec("oscillator", "A blinker-like cellular oscillator alternates exact horizontal and vertical states.", loop=True, placement="source", attachment="follow_source", relationship="sustain", extra_anchor="emitter", size=104),
