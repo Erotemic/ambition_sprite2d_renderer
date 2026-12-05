@@ -1,33 +1,14 @@
-"""The Officer's service round: the sidearm's shot, as its own projectile sheet.
+"""The Officer's service round: a crisp brass slug with tracer wake and spark impact.
 
-⭐⭐ THIS EXISTS BECAUSE HIS SHOT HAD NO ART AT ALL. The Officer's side special
-(`officer_the_draw`) fires `RangedActionSpec::pistol`, which authored no
-`visual`, and his `CharacterDefinition` sets no `ranged_vfx` — so the shot fell
-through to `ProjectileArt::generic()`, the engine's content-free orange-red
-QUAD. A pistol that fires a featureless rectangle is the visual half of Jon's
-*"the officer is still firing backwards"*: his sheet draws a gun and a muzzle
-flare, and what leaves it is a debug placeholder.
-
-⛔ AND THE PLACEHOLDER IS WHY THE FLIP LOOKED INNOCENT. `projectile_visuals.rs`
-flips a `FlipToTravel` round with `sprite.flip_x = vel.x < 0.0`, which assumes
-the art points +x. A SOLID COLOUR QUAD IS SYMMETRIC, so that flip was a no-op
-and could never be seen to be right or wrong. Real directional art is what makes
-the axis testable at all.
-
-⭐ AUTHORED POINTING +X, which is this category's standing convention — the
-charge shot states it in its own docstring (*"the wake trails behind on the
-authored +x travel direction"*). Nose at the right edge, wake to the left.
-`FlipToTravel` mirrors it for a leftward shot; a round authored the other way
-would need the `authored_faces_left` declaration character sheets carry and
-projectiles have no equivalent for.
-
-**Rows.** `travel` loops — the round is in flight far longer than it takes to
-draw, and a still bullet reads as a decal. The flicker is in the WAKE and the
-tracer glow, never the slug's silhouette: a bullet whose outline pulses reads as
-a bug, not as speed. `impact` is separate so a shot that lands says so.
+The first authored version repaired the debug orange rectangle.  This pass
+keeps the same gameplay contract but pushes the art further so it reads as a
+purpose-built sidearm shot rather than a generic bullet: a stable brass slug,
+authoritatively pointed on +x, with a steel-blue tracer ribbon, smoke wake and
+an impact that throws sparks and a pressure ring back from the contact point.
 """
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import List, Tuple
 
@@ -38,31 +19,26 @@ from ambition_sprite2d_renderer.core.draw import blending_draw
 from ...authoring.sheet_build import build_sheet, write_canonical
 
 TARGET_NAME = "pistol_round"
-
-#: Small frame: this is a slug, not a fireball. Cropping trims the rest.
 FRAME_W, FRAME_H = 48, 32
 SUPERSAMPLE = 4
 
-#: (name, frames, ms). Travel loops; impact does not.
 ROWS: List[Tuple[str, int, int]] = [
     ("travel", 4, 60),
     ("impact", 5, 40),
 ]
 
-#: Service-pistol palette: hot white tip, brass body, a cool smoke wake. Warm
-#: against the Officer's blues so the round reads as HIS and not as the
-#: Polygon's cyan energy ball.
-CORE = (255, 251, 232)
-BRASS = (247, 206, 106)
-DEEP = (176, 116, 28)
-WAKE = (206, 198, 186)
+CORE = (255, 251, 236)
+BRASS = (243, 199, 98)
+DEEP = (166, 106, 22)
+STEEL = (183, 206, 232)
+SMOKE = (205, 196, 186)
+EMBER = (255, 222, 150)
+RIM = (82, 103, 142)
 
-#: Nose sits forward of centre so the sprite's own pivot is behind the tip —
-#: the round leads with its point on the +x it is authored along.
-NOSE_X = FRAME_W * 0.72
+NOSE_X = FRAME_W * 0.74
 MID_Y = FRAME_H * 0.5
-SLUG_LEN = 13.0
-SLUG_HALF_H = 3.1
+SLUG_LEN = 13.5
+SLUG_HALF_H = 3.0
 
 
 def _canvas():
@@ -80,53 +56,105 @@ def _ellipse(draw, cx, cy, rx, ry, colour, alpha):
     )
 
 
-def _slug(draw, phase: float) -> None:
-    """The bullet itself — identical every frame. See the docstring: the
-    silhouette must not breathe."""
-    del phase
+def _line(draw, pts, colour, alpha, width):
+    if len(pts) < 2 or alpha <= 1:
+        return
+    draw.line(
+        [(x * SUPERSAMPLE, y * SUPERSAMPLE) for x, y in pts],
+        fill=tuple(colour) + (int(alpha),),
+        width=max(1, round(width * SUPERSAMPLE)),
+    )
+
+
+def _polygon(draw, pts, colour, alpha):
+    if alpha <= 1:
+        return
+    draw.polygon([(x * SUPERSAMPLE, y * SUPERSAMPLE) for x, y in pts], fill=tuple(colour) + (int(alpha),))
+
+
+def _star(draw, cx, cy, outer, inner, colour, alpha, turn=0.0):
+    pts = []
+    for k in range(8):
+        a = turn + math.pi * k / 4.0
+        r = outer if k % 2 == 0 else inner
+        pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
+    _polygon(draw, pts, colour, alpha)
+
+
+def _slug(draw) -> None:
     tail_x = NOSE_X - SLUG_LEN
-    # Body: a capsule from tail to just behind the nose.
-    _ellipse(draw, (tail_x + NOSE_X) * 0.5, MID_Y, SLUG_LEN * 0.5, SLUG_HALF_H, BRASS, 255)
-    # Ogive tip, brighter, slightly ahead — this is the "point" of the point.
-    _ellipse(draw, NOSE_X - 2.2, MID_Y, 3.4, SLUG_HALF_H * 0.94, CORE, 255)
-    # Base shadow so the tail does not read as a second tip.
-    _ellipse(draw, tail_x + 1.6, MID_Y, 2.0, SLUG_HALF_H * 0.86, DEEP, 235)
+    # tracer sheen underbody, so the projectile belongs to the Officer's cooler palette
+    _ellipse(draw, (tail_x + NOSE_X) * 0.5 - 0.8, MID_Y + 0.35, SLUG_LEN * 0.56, SLUG_HALF_H * 1.06, STEEL, 135)
+    # body: stable from frame to frame
+    _ellipse(draw, (tail_x + NOSE_X) * 0.5, MID_Y, SLUG_LEN * 0.52, SLUG_HALF_H, BRASS, 255)
+    _ellipse(draw, NOSE_X - 2.0, MID_Y - 0.1, 3.6, SLUG_HALF_H * 0.92, CORE, 255)
+    _ellipse(draw, tail_x + 1.4, MID_Y + 0.05, 2.2, SLUG_HALF_H * 0.88, DEEP, 235)
+    # thin top highlight and underside rim
+    _line(draw, [(tail_x + 2.6, MID_Y - 1.35), (NOSE_X - 1.6, MID_Y - 1.35)], CORE, 180, 0.5)
+    _line(draw, [(tail_x + 2.0, MID_Y + 1.45), (NOSE_X - 1.8, MID_Y + 1.45)], RIM, 170, 0.45)
 
 
 def _wake(draw, phase: float) -> None:
-    """Smoke/tracer trailing BEHIND on -x. This is where the animation lives."""
     tail_x = NOSE_X - SLUG_LEN
-    for i in range(5):
-        t = i / 4.0
-        # Puffs drift further back and fade as the loop advances.
-        x = tail_x - 2.0 - t * 16.0 - phase * 3.0
+    # tracer ribbon
+    ribbon_tail = tail_x - 18.0 - phase * 2.5
+    _line(draw, [(ribbon_tail, MID_Y + 0.2), (tail_x - 0.5, MID_Y + 0.2)], STEEL, 120 - 22 * phase, 0.95)
+    _line(draw, [(ribbon_tail + 2.2, MID_Y + 0.2), (tail_x - 0.8, MID_Y + 0.2)], CORE, 88 - 16 * phase, 0.45)
+    # two faint diverging wake threads
+    for side in (-1.0, 1.0):
+        pts = []
+        for i in range(7):
+            t = i / 6.0
+            x = tail_x - 2.0 - t * (11.0 + phase * 2.0)
+            y = MID_Y + side * (0.8 + t * (1.0 + 0.5 * phase))
+            pts.append((x, y))
+        _line(draw, pts, SMOKE, 70 - 12 * phase, 0.35)
+    # smoke puffs drift further back during the loop.
+    for i in range(4):
+        t = i / 3.0
+        x = tail_x - 2.0 - t * 14.0 - phase * 2.2
         if x < 1.5:
             continue
-        r = (1.5 + t * 3.0) * (0.75 + 0.25 * phase)
-        alpha = (150 - t * 128) * (1.0 - 0.35 * phase)
-        _ellipse(draw, x, MID_Y, r, r * 0.8, WAKE, max(0.0, alpha))
+        r = (1.2 + t * 2.5) * (0.78 + 0.22 * phase)
+        alpha = (138 - t * 100) * (1.0 - 0.28 * phase)
+        _ellipse(draw, x, MID_Y + (i - 1.5) * 0.1, r, r * 0.78, SMOKE, max(0.0, alpha))
 
 
 def _travel(frame_idx: int, nframes: int) -> Image.Image:
     img, draw = _canvas()
     phase = frame_idx / float(max(1, nframes))
     _wake(draw, phase)
-    _slug(draw, phase)
+    _slug(draw)
     return img.resize((FRAME_W, FRAME_H), Image.LANCZOS)
 
 
 def _impact(frame_idx: int, nframes: int) -> Image.Image:
     img, draw = _canvas()
     t = frame_idx / float(max(1, nframes - 1)) if nframes > 1 else 1.0
-    # A spatter that opens backwards from where the nose stopped.
-    _ellipse(draw, NOSE_X - 4.0, MID_Y, 2.0 + t * 9.0, 2.0 + t * 7.0, BRASS, 235 * (1.0 - t))
-    _ellipse(draw, NOSE_X - 4.0, MID_Y, 1.0 + t * 4.5, 1.0 + t * 3.6, CORE, 255 * (1.0 - t * 0.85))
-    for i in range(4):
-        sx = NOSE_X - 5.0 - t * (7.0 + i * 3.5)
-        sy = MID_Y + (i - 1.5) * t * 6.0
-        _ellipse(draw, sx, sy, 1.4 * (1.0 - t * 0.6), 1.4 * (1.0 - t * 0.6), DEEP, 210 * (1.0 - t))
+    cx = NOSE_X - 3.0
+    cy = MID_Y
+    gone = 1.0 - t
+    # flash core
+    _ellipse(draw, cx - 0.6, cy, 1.8 + t * 8.0, 1.6 + t * 6.2, BRASS, 220 * gone)
+    _ellipse(draw, cx - 0.2, cy, 1.2 + t * 4.8, 1.0 + t * 3.8, CORE, 255 * (1.0 - 0.82 * t))
+    # spark star and pressure ring
+    _star(draw, cx, cy, 2.4 + t * 5.8, 1.0 + t * 1.7, EMBER, 215 * gone, turn=0.2)
+    if t > 0.0:
+        rr = 2.2 + t * 8.4
+        draw.ellipse(
+            ((cx - rr) * SUPERSAMPLE, (cy - rr) * SUPERSAMPLE, (cx + rr) * SUPERSAMPLE, (cy + rr) * SUPERSAMPLE),
+            outline=tuple(STEEL) + (int(145 * gone),),
+            width=max(1, round(0.9 * SUPERSAMPLE)),
+        )
+    # fragments kick back from the stop point.
+    for i in range(5):
+        ang = -0.35 + i * 0.36
+        dist = 3.4 + t * (5.2 + i * 1.4)
+        sx = cx - math.cos(ang) * dist
+        sy = cy + math.sin(ang) * (1.0 + t * 4.4)
+        _ellipse(draw, sx, sy, max(0.45, 1.35 - 0.45 * t), max(0.45, 1.1 - 0.35 * t), DEEP if i % 2 else EMBER, 185 * gone)
     out = img.resize((FRAME_W, FRAME_H), Image.LANCZOS)
-    return out.filter(ImageFilter.GaussianBlur(0.4))
+    return out.filter(ImageFilter.GaussianBlur(0.35))
 
 
 def render_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
@@ -135,20 +163,17 @@ def render_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
     return _travel(frame_idx, nframes)
 
 
-# A projectile, not a character — declare a `prop_` id so the actor-contract
-# emitter does not misfile it into the `npc_` catalog namespace, exactly as the
-# glider does one module over.
 ACTOR_METADATA = {
     "actor": {"character_id": "prop_pistol_round", "display_name": "Service Round"},
     "visual_description": {
         "intent": (
-            "The Officer's sidearm round: a small brass slug with a hot tip and "
-            "a short smoke wake, authored travelling +x."
+            "The Officer's sidearm round: a small brass slug with a cool tracer ribbon, "
+            "smoke wake, and a spark-ring impact, authored travelling +x."
         ),
         "visual_language": [
-            "hot white ogive tip, brass body, deep base shadow",
+            "hot white ogive tip, brass body, steel-blue tracer sheen",
             "the wake trails BEHIND on the authored +x travel direction",
-            "the silhouette never pulses; only the wake and glow animate",
+            "the silhouette never pulses; only the wake and impact animate",
         ],
     },
     "gameplay_description": {
@@ -180,9 +205,7 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
 
 def render_canonical(out_dir: str | Path, **opts):
     del opts
-    return write_canonical(
-        TARGET_NAME, ROWS, render_frame, Path(out_dir), frame_size=(FRAME_W, FRAME_H)
-    )
+    return write_canonical(TARGET_NAME, ROWS, render_frame, Path(out_dir), frame_size=(FRAME_W, FRAME_H))
 
 
 __all__ = ["ACTOR_METADATA", "ROWS", "TARGET_NAME", "render", "render_canonical", "render_frame"]
