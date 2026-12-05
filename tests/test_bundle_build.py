@@ -1,4 +1,5 @@
 """A build uses frozen sources and publishes only its accepted request."""
+import json
 import shutil
 from pathlib import Path
 from types import SimpleNamespace
@@ -8,7 +9,7 @@ from ambition_sprite2d_renderer.registry.discovery import Target
 from ambition_sprite2d_renderer.publication_store import Store
 
 
-def test_source_changes_invalidate_the_bundle_and_an_inflight_edit_keeps_the_selection(tmp_path, monkeypatch):
+def test_source_changes_invalidate_the_bundle_and_an_inflight_edit_keeps_the_selection(tmp_path, monkeypatch, capsys):
     renderer = tmp_path / "repo/tools/ambition_sprite2d_renderer"
     package = renderer / "ambition_sprite2d_renderer"
     shutil.copytree(publication.RENDERER / "ambition_sprite2d_renderer", package,
@@ -37,7 +38,7 @@ def render(out_dir, **opts):
     target.publication_tiers = ["full"]
     report = SimpleNamespace(targets={"bundle_probe":target},failures=[],warnings=[])
     monkeypatch.setattr(publication,"RENDERER",renderer)
-    monkeypatch.setattr(publication,"names_in",lambda *_:(['bundle_probe'],report))
+    monkeypatch.setattr(publication,"names_in",lambda _, requested, **_kwargs:(list(requested),report))
     monkeypatch.setattr(publication,"pack_parents",lambda *_:{})
     monkeypatch.setenv("AMBITION_ART_STORE",str(tmp_path/'store'))
     monkeypatch.setenv("AMBITION_REPO_ROOT",str(tmp_path/'repo'))
@@ -73,3 +74,19 @@ def render(out_dir, **opts):
     state, reasons = publication.recipe_state(recipe, publication.source_files(), publication.toolchain())
     assert state == "stale"
     assert any(reason.get("path", "").endswith("probe_ink.txt") for reason in reasons), reasons
+
+    monkeypatch.setattr(Store, "accept", accept)
+    failed = module.with_name('broken_probe.py')
+    failed.write_text('def render(out_dir, **opts):\n    raise ValueError("draw failed")\n')
+    report.targets['broken_probe'] = Target.from_module(name='broken_probe', category='props',
+        module_path='ambition_sprite2d_renderer.targets.props.broken_probe', render=lambda *_: (),
+        sheet_files=('broken_probe.png',))
+    capsys.readouterr()
+    assert publication.main(['--target', 'bundle_probe', 'broken_probe', '--force', '--json']) == 1
+    receipt = json.loads(capsys.readouterr().out)
+    assert receipt['units']['target:broken_probe']['outcome'] == 'failed'
+    row = receipt['units']['target:bundle_probe']
+    assert row['outcome'] == 'built'
+    assert row['selected_before'] == edited['bundles']['target:bundle_probe']
+    assert row['accepted_bundle'] == row['selected_after'] == store.selected()['bundles']['target:bundle_probe']
+    assert row['selected_before'] != row['selected_after']

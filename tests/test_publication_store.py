@@ -1,5 +1,6 @@
 """Publication keeps accepted bytes, refuses incomplete bundles, and merges
 concurrent publications instead of refusing them."""
+import json
 from pathlib import Path
 import pytest
 from ambition_sprite2d_renderer.publication_store import Store, write_json
@@ -280,7 +281,7 @@ def test_a_target_check_does_not_require_library_atlases(tmp_path, monkeypatch, 
 
 
 @pytest.mark.parametrize('owner', ['target:one', 'producer:sprites'])
-def test_missing_only_keeps_accepted_bytes_and_unrelated_products(tmp_path, monkeypatch, owner):
+def test_missing_only_keeps_accepted_bytes_and_unrelated_products(tmp_path, monkeypatch, capsys, owner):
     """An explicit missing-only build must keep an accepted stale target."""
     from types import SimpleNamespace
     from ambition_sprite2d_renderer import publication
@@ -307,7 +308,12 @@ def test_missing_only_keeps_accepted_bytes_and_unrelated_products(tmp_path, monk
             raise OSError('Source inventory unavailable')
 
         context.setattr(publication, 'source_files', unavailable_inputs)
-        result = publication.build(requested=['one'], missing_only=True)
+        assert publication.main(['--target', 'one', '--missing-only', '--json']) == 0
+    receipt = json.loads(capsys.readouterr().out)
+    assert receipt['units']['target:one']['outcome'] == ('reused' if owner == 'target:one' else 'skipped')
+    assert receipt['units']['target:one']['accepted_bundle'] is None
+    assert receipt['selection'] == {'cut': 'publish', 'before': selected['generation'], 'after': selected['generation']}
+    result = store.selected()
     assert result['generation'] == selected['generation']
     after = selection.stat()
     assert (after.st_ino, after.st_mtime_ns) == (before.st_ino, before.st_mtime_ns)
@@ -319,6 +325,8 @@ def test_missing_only_keeps_accepted_bytes_and_unrelated_products(tmp_path, monk
 
 
 def test_missing_only_publication_keeps_a_concurrent_publish(tmp_path):
+    from ambition_sprite2d_renderer.publication_receipt import BuildReceipt
+
     store = Store(tmp_path / 'store')
     source = tmp_path / 'pixels'
     source.write_bytes(b'planned')
@@ -327,9 +335,18 @@ def test_missing_only_publication_keeps_a_concurrent_publish(tmp_path):
     source.write_bytes(b'published elsewhere')
     current = store.accept('target:one', {'sprites/one.png': (source, 'runtime', 'full')}, {})
     accepted = store.publish({'target:one': current}, base)
-    result = store.publish({'target:one': planned}, base, only_missing=True)
+    receipt = BuildReceipt('sprites', ['target:one'], 'only-missing')
+    receipt.store = store
+    receipt.record('target:one', 'built', bundle=planned)
+    result = store.publish({'target:one': planned}, base, only_missing=True, observe=receipt.selected)
     assert result['generation'] == accepted['generation']
     assert store.paths()['sprites/one.png'].read_bytes() == b'published elsewhere'
+    later = store.publish({'target:one': planned}, result)
+    assert later['generation'] != accepted['generation']
+    observed = receipt.describe(None)
+    assert observed['selection'] == {'cut': 'publish', 'before': accepted['generation'], 'after': accepted['generation']}
+    assert observed['units']['target:one'] == {
+        'outcome': 'built', 'accepted_bundle': planned, 'selected_before': current, 'selected_after': current}
 
 
 def test_missing_only_publication_keeps_files_owned_by_a_collection(tmp_path):

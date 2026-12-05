@@ -281,7 +281,8 @@ class Store:
         return {unit: defects for unit, key in sorted(self.selected()["bundles"].items())
                 if (defects := self.integrity(key, hashes=hashes))}
 
-    def publish(self, replacements: dict[str, str], base, *, replace: bool = False, only_missing=False, refresh_units=()) -> dict:
+    def publish(self, replacements: dict[str, str], base, *, replace: bool = False, only_missing=False,
+                refresh_units=(), observe=None) -> dict:
         """Select ``replacements`` and return the new selection.
 
         ``base`` is the selection the caller planned against: the selection
@@ -296,6 +297,8 @@ class Store:
         ``only_missing`` keeps accepted units and paths under the publication
         lock. A concurrent publisher's products are kept too.
         ``refresh_units`` can replace derived indexes when new units are added.
+        ``observe`` receives the selections before and after a successful cut,
+        while the publication lock still holds.
 
         Selection reads accepted manifests: a bundle that this publication
         newly selects must have its members present, and one already selected
@@ -326,6 +329,8 @@ class Store:
             else:
                 bundles = dict(replacements) if replace else previous["bundles"] | replacements
             if previous["generation"] is not None and "roots" in previous and bundles == previous["bundles"]:
+                if observe is not None:
+                    observe(previous, previous)
                 return previous
             files = {}
             stale: dict[str, list[str]] = {}
@@ -354,6 +359,8 @@ class Store:
                     print(f"publication: {unit} is stale: {'; '.join(reasons)}", file=sys.stderr)
             selection["generation"] = identity(selection)
             write_json(self.root / "published.json", selection)
+            if observe is not None:
+                observe(previous, selection)
             return selection
 
     def paths(self) -> dict[str, Path]:

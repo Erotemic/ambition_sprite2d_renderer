@@ -19,6 +19,7 @@ from . import artifacts, performance
 from .build_selection import BuildMode
 from .publication_budget import enter_budget
 from .publication_policy import policy, shared_part_owners, target_policy
+from .publication_receipt import BuildReceipt
 from .publication_worker import _worker, worker_spec, worker_recipe, validate_metadata
 from .publication_store import Store, TIERS, MANAGED_ROOTS, copy_digest, digest, identity, relative, write_json
 
@@ -36,7 +37,8 @@ def store_root() -> Path:
     return Path(os.environ.get("AMBITION_ART_STORE", publication_root()))
 
 
-def publish_sprites(store: Store, replacements: dict, selected: dict, *, replace: bool, only_missing=False, retired=()) -> dict:
+def publish_sprites(store: Store, replacements: dict, selected: dict, *, replace: bool, only_missing=False,
+                    retired=(), observe=None) -> dict:
     """Publish the selected sprite bundles. A full build retires old sprite bundles."""
     if replace:
         replacements = {unit: key for unit, key in selected["bundles"].items()
@@ -44,7 +46,7 @@ def publish_sprites(store: Store, replacements: dict, selected: dict, *, replace
     elif not only_missing and set(retired) & selected["bundles"].keys():
         replacements = {unit: key for unit, key in selected["bundles"].items() if unit not in retired} | replacements
         replace = True
-    return store.publish(replacements, selected, replace=replace, only_missing=only_missing)
+    return store.publish(replacements, selected, replace=replace, only_missing=only_missing, observe=observe)
 
 
 
@@ -67,13 +69,19 @@ def collection(scope: str, registered) -> list[str]:
     return sorted(set(registered) - set(excepted))
 
 
-def names_in(scope: str | None, requested=()) -> tuple[list[str], object]:
+def names_in(scope: str | None, requested=(), *, receipt=None) -> tuple[list[str], object]:
     scope = scope or library()["producers"]["sprites"]["collection"]
     report = discover()
     names = list(dict.fromkeys(requested)) if requested else sorted(report.targets) if scope == "all" else collection(scope, report.targets)
+    if receipt is not None:
+        receipt.include(f"target:{name}" for name in names)
     missing = sorted(set(names) - report.targets.keys())
     if missing:
-        raise ValueError(f"Unregistered publication targets: {', '.join(missing)}. {report.failures}")
+        error = f"Unregistered publication targets: {', '.join(missing)}. {report.failures}"
+        if receipt is not None:
+            for name in missing:
+                receipt.record(f"target:{name}", "refused", error=error)
+        raise ValueError(error)
     owners = shared_part_owners()
     companions = {primary: companion for companion, primary in owners.items()}
     selected_pairs = {form for name in names for form in (owners.get(name, name), companions.get(name, name))}
@@ -572,7 +580,7 @@ def reusable_sheet(store, bundle, spec, sources, chain, original):
 
 
 def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=False,
-          missing_only=False, possibly_stale_only=False) -> dict:
+          missing_only=False, possibly_stale_only=False, receipt=None) -> dict:
     """Publish the targets of `scope`. A target is rebuilt unless an accepted
     bundle is current. With `loose`, a bundle stale only for shared reasons
     (`stale_scope`) is kept too: it stays possibly stale until a strict build."""
@@ -580,7 +588,7 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
     build_started = time.monotonic()
     mode = BuildMode.from_flags(loose=loose, missing_only=missing_only,
                                 possibly_stale_only=possibly_stale_only, force=force)
-    names, report = names_in(scope, requested)
+    names, report = names_in(scope, requested, receipt=receipt)
     owners = shared_part_owners()
     companions = {primary: companion for companion, primary in owners.items()}
     names = [name for name in names if name not in owners]
@@ -588,6 +596,8 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
     if report.failures and not requested:
         raise ValueError(f"Target discovery failed: {report.failures}")
     store = Store(store_root())
+    if receipt is not None:
+        receipt.store = store
     selected = store.selected()
     maintain_atlases = not requested and mode not in {BuildMode.MISSING, BuildMode.POSSIBLY_STALE}
     if maintain_atlases:
@@ -612,6 +622,16 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
             store, selected, candidates, sources, chain, hashes, mode)
         performance.event("coordinator.reuse", started, **lookup_stats, pending=len(pending),
                           reused=len(replacements), manifest_cache_bytes=store._cache_bytes)
+    if receipt is not None:
+        receipt.include(f"target:{name}" for name in names)
+        for unit in receipt.units:
+            name = unit.removeprefix("target:")
+            if owner := owners.get(name):
+                receipt.record(unit, "shared", owner=f"target:{owner}")
+            elif unit in replacements or (missing_only and unit in selected["bundles"]):
+                receipt.record(unit, "reused", reused=replacements.get(unit, selected["bundles"].get(unit)))
+            elif name not in pending:
+                receipt.record(unit, "skipped")
     # Only units scheduled for rendering need a size estimate.
     sizes = {name: sum(member["bytes"] for member in store.bundle(selected["bundles"]["target:" + name])["files"].values())
              for name in pending if "target:" + name in selected["bundles"]}
@@ -674,10 +694,14 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
                         try:
                             name, key, seconds = future.result()
                             replacements["target:" + name] = key
+                            if receipt is not None:
+                                receipt.record("target:" + name, "built", bundle=key)
                             print(f"art: [{index}/{len(pending)}] {name} {seconds:.1f} s", file=sys.stderr, flush=True)
                         except (ValueError, OSError) as error:
                             failed_names.add(futures[future])
                             failures.append(str(error))
+                            if receipt is not None:
+                                receipt.record("target:" + futures[future], "failed", error=error)
                             print(f"art: [{index}/{len(pending)}] FAILED {futures[future]}: {error}", file=sys.stderr, flush=True)
                 except BaseException:
                     for future in futures:
@@ -712,7 +736,9 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
             unit = f"target:{name}"
             if unit in selected["bundles"]:
                 replacements[unit] = selected["bundles"][unit]
-    published = publish_sprites(store, replacements, selected, replace=maintain_atlases, only_missing=missing_only, retired=retired)
+    published = publish_sprites(store, replacements, selected, replace=maintain_atlases,
+                                only_missing=missing_only, retired=retired,
+                                observe=receipt.selected if receipt is not None else None)
     performance.event("coordinator.publish", started, bundles=len(published["bundles"]))
     performance.event("coordinator.total", build_started, targets=len(names), pending=len(pending), failures=len(failures))
     # The targets that built are published; the ones that failed keep their
@@ -944,7 +970,7 @@ def main(argv=None):
     parser.add_argument("--share-selected-pngs", action="store_true",
                         help="share repeated PNG bytes in the selected bundles")
     parser.add_argument("--deep", action="store_true")
-    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--json", action="store_true", help="print a query result or a build receipt as JSON")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--only-missing", "--missing-only", dest="missing_only", action="store_true", help="keep every selected target, including stale and partial products")
     parser.add_argument("--loose", action="store_true",
@@ -1009,6 +1035,11 @@ def main(argv=None):
                     if mode.includes(unit["status"]["state"], unit["status"]["scope"]):
                         result["would_build"].append(unit["target"])
         else:
+            if args.json and not args.resolve_layout:
+                receipt = BuildReceipt("sprites", (f"target:{name}" for name in args.target), mode.value)
+                return receipt.run(lambda receipt: build(
+                    args.scope, args.target, force=args.force, jobs=args.jobs, loose=args.loose,
+                    missing_only=args.missing_only, possibly_stale_only=args.only_possibly_stale, receipt=receipt))
             result = build(args.scope, args.target, force=args.force, jobs=args.jobs,
                            publish=not args.resolve_layout, loose=args.loose, missing_only=args.missing_only,
                            possibly_stale_only=args.only_possibly_stale)
