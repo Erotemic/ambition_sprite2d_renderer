@@ -445,9 +445,12 @@ def _finch_coat_at(ctx: Ctx, a: float, f: float) -> str:
     cap = ctx.fig.face.get("cap", 0.0)
     patch = ctx.fig.face.get("face_patch", 0.0)
     skin = ctx.skin
-    base = mix(skin, FINCH_CAP, .67*cap) if c > 0 else skin
+    crown_color = ctx.fig.spec.head.crown_color or FINCH_CAP
+    base = mix(skin, crown_color, .67*cap) if c > 0 else skin
     if patch > 0. and r > -.05:
         base = mix(skin, FINCH_RED, (.83 if r > .27 else .43)*patch)
+    if c > 0 and ctx.fig.spec.head.crown_color:
+        base = mix(skin, crown_color, .90*cap)
     if k > -.20:
         base = light(skin, .21 if k > .58 else .15 if k > .18 else .075)
     return base
@@ -473,11 +476,25 @@ def _finch_plumage(ctx: Ctx, pt: Paint) -> None:
             return _finch_fields(a, (y-fig.crown)/hh)[index]-level
         pt.flat(loft_region(ctx.view, shell, hd.top, hd.bottom, margin), color)
 
-    if cap > 0.:
+    if cap > 0. and not fig.spec.head.crown_color:
         paint_region(0, mix(skin, FINCH_CAP, .67*cap))
     if patch > 0.:
         paint_region(1, mix(skin, FINCH_RED, .43*patch), -.05)
         paint_region(1, mix(skin, FINCH_RED, .83*patch), .27)
+    if fig.spec.head.crown_color and cap > 0.:
+        # Blend the chosen crown over the forehead pigment, not a second
+        # opaque hair cap. A single soft crown tone connects the swept feathers.
+        crown_color = mix(skin, fig.spec.head.crown_color, .90*cap)
+        paint_region(0, crown_color)
+        if fig.spec.head.crown_sweep > 0.:
+            # Pigment must follow the volume of the upper skull. The usual
+            # base-head cel bands would otherwise be painted over by the cap.
+            def cap_margin(a,y):
+                return _finch_fields(a,(y-fig.crown)/hh)[0]
+            pt.flat(column_bands(ctx.view,shell,hd.top,fig.fy(.44),cap_margin,
+                                 side="left",frac=.24,cap=.22*hh),shade(crown_color,.21))
+            pt.flat(column_bands(ctx.view,shell,hd.top,fig.fy(.40),cap_margin,
+                                 side="right",frac=.16,cap=.11*hh,y_to=.84),light(crown_color,.11))
     paint_region(2, light(skin, .075), -.20)
     paint_region(2, light(skin, .15), .18)
     paint_region(2, light(skin, .21), .58)
@@ -510,6 +527,130 @@ def _finch_plumage(ctx: Ctx, pt: Paint) -> None:
                     q = [(a+sign*4.5,y-.012*hh) for a,y in points]
                     for run in surface_line(ctx,hd,q,out=.04,thresh=.25):
                         _tapered_contour(pt,run,light(c,.085),.019*hh,root=.02,tip=.02)
+
+
+def _finch_feather(ctx: Ctx, pt: Paint, sections: Sequence[Tuple[Vec3, Vec3, Vec3]],
+                   color: str) -> None:
+    """Curved contour feather: the embedded root blends into the crown,
+    the raised rachis divides the rounded vanes, and the tip lifts free.
+    """
+    upper, ridge, lower = [[ctx.p(q[i]) for q in sections] for i in range(3)]
+    shape = upper + lower[-2:0:-1]
+    pt.region([shape],color,smooth=True,outline=FINE*.92)
+    # Match the existing cel lighting. A broad occlusion shade tapers
+    # toward the root, and a small, softer highlight follows the ridge.
+    dx=lower[2][0]-upper[2][0]
+    dy=lower[2][1]-upper[2][1]
+    dark,lit=(lower,upper) if dy-.45*dx>=0. else (upper,lower)
+    def band(edge,amount):
+        return [(lerp(x,u,amount),lerp(y,v,amount)) for (x,y),(u,v) in zip(edge,ridge)]
+    shade_edge=band(dark,.48)
+    pt.flat([shade_edge+dark[-2:0:-1]],shade(color,.20),smooth=True)
+    shine=band(lit,.48)
+    inset=band(lit,.82)
+    pt.flat([shine+inset[-2:0:-1]],light(color,.13),smooth=True)
+    for i in (1,2):
+        # Small oblique vane marks, tapered into the neighboring plumage.
+        u,v=ridge[i],lit[i+1]
+        _tapered_contour(pt,[u,(lerp(u[0],v[0],.40),lerp(u[1],v[1],.54)),v],
+                         light(color,.105),.012*ctx.fig.hh,root=.04,tip=.02)
+
+
+def _finch_crown_feathers(ctx: Ctx, pt: Paint, *, foreground: bool) -> None:
+    """The swept crown has free silhouette tips and surface coverts.
+
+    Do not paint the free feathers as plates over the skull. Their roots
+    are buried under the head, and the visible vanes are a continuous
+    feather field on its curved upper surface. This also keeps the rear
+    view from acquiring long, floating horizontal "brows".
+    """
+    fig = ctx.fig
+    strength = fig.spec.head.crown_sweep
+    if fig.species != "finch" or strength <= 0.:
+        return
+    hh,hd=fig.hh,fig.head
+    crown=fig.spec.head.crown_color or mix(ctx.skin,FINCH_CAP,.42*fig.spec.head.cap)
+    crown=mix(ctx.skin,crown,.90*max(fig.spec.head.cap,.65))
+    if not foreground:
+        blades=[]
+        # The free tips of three layered coverts, with their broad roots
+        # hidden in the skull. Longer upper feather, shorter nape tips.
+        for sign in (-1.,1.):
+            for i,(f,a,ext) in enumerate(((.270,119.,.095),(.154,94.,.143),(.045,71.,.174))):
+                def at(angle,frac,out=0.):
+                    return hd.point(sign*angle,fig.fy(max(-.045*strength,frac)),out*hh)
+                root=at(a-48.,f+.070,-.018)
+                u1=at(a-23.,f-.028,.002)
+                d1=at(a-25.,f+.082,.005)
+                u2=at(a+14.,f-.035,.018)
+                d2=at(a+10.,f+.080,.026)
+                # Keep the longest tips near the back of the sagittal crown.
+                # Lateral, upward tips project like ears in front view.
+                tip_base=at(min(176.,a+96.),f-.006,.009)
+                tip=add3(tip_base,(0.,-.038*hh*strength,-ext*hh*strength))
+                u3=add3(at(min(166.,a+43.),f-.036,.018),(0.,-.030*hh*strength,-.07*hh*strength))
+                d3=add3(at(min(166.,a+40.),f+.043,.022),(0.,-.015*hh*strength,-.06*hh*strength))
+                sections=[(root,root,root)]
+                for u,d,r in ((u1,d1,.016),(u2,d2,.031),(u3,d3,.022)):
+                    mid=scale3(add3(u,d),.5)
+                    mid=add3(mid,(sign*.64*r*hh,-.65*r*hh,-.36*r*hh))
+                    sections.append((u,mid,d))
+                sections.append((tip,tip,tip))
+                sections=[tuple((x*.72,y,z) for x,y,z in section) for section in sections]
+                col=shade(crown,.06*(2-i))
+                blades.append((ctx.view.depth(sections[2][1]),sections,col))
+        for _,sections,col in sorted(blades,key=lambda item:item[0]):
+            _finch_feather(ctx,pt,sections,col)
+        return
+
+    shell=hd.shell(.002*hh)
+    # Render tapered, overlapping coverts that follow the crown and nape
+    # rather than a series of horizontal strips. In surface coordinates
+    # the feather grows down and sweeps posteriorly. The rear fields meet
+    # naturally at the nape. Broad soft shading follows each feather.
+    patches=[
+        # low nape / temporal coverts, mostly below the upper row
+        (57.,103.,.151,.331,19.),(87.,130.,.161,.367,22.),
+        (120.,155.,.172,.414,23.),(154.,177.,.155,.433,19.),
+        # Sweeping upper crown, rooted over the brow. Alternate slightly
+        # wider and narrower coverts rather than identical rounded scales.
+        (11.,39.,-.021,.212,20.),(35.,69.,-.025,.257,24.),
+        (67.,108.,-.026,.300,24.),(104.,145.,-.023,.340,25.),
+        (144.,175.,-.019,.375,21.),
+    ]
+    for i,(start,end,f0,f1,width) in enumerate(patches):
+        for sign in (-1.,1.):
+            def vane(a,y,*,inner=0.):
+                f=(y-fig.crown)/hh
+                t=(f-f0)/(f1-f0)
+                if not 0.<=t<=1.:
+                    return -1.
+                center=sign*lerp(start,end,t*(2.-t))
+                # Rounded broad root and long pointed end, rather than
+                # a symmetric ellipse around the center of the vane.
+                envelope=math.sin(math.pi*t)**.64*(1.42-.82*t)
+                w=max(.05,width*envelope-inner)
+                return min((w-abs(wrap180(a-center)))*.022,
+                           _finch_fields(a,f)[0], t,1.-t)
+            top,bottom=fig.fy(f0),fig.fy(f1)
+            # A very restrained tonal separation at the edge, consistent
+            # with the existing head outline and the cheek feather marks.
+            base=shade(crown,.11 if i<4 else .045)
+            if ctx.p(hd.point(sign*(start+end)*.5,fig.fy((f0+f1)*.5)))[0]<ctx.p((0.,fig.crown,0.))[0]:
+                base=shade(base,.06)
+            pt.flat(loft_region(ctx.view,shell,top,bottom,vane,step=.26*fig.k),base)
+            def inner(a,y):
+                return vane(a,y,inner=4.2)
+            pt.flat(loft_region(ctx.view,shell,top,bottom,inner,step=.26*fig.k),light(base,.075))
+            # A short tapered crest highlight follows the feather's
+            # growth direction, while leaving its root and tip quiet.
+            points=[]
+            for j in range(9):
+                t=lerp(.24,.77,j/8)
+                angle=sign*lerp(start,end,t*(2.-t))
+                points.append((angle,fig.fy(lerp(f0,f1,t))))
+            for run in surface_line(ctx,shell,points,out=.03,thresh=.22):
+                _tapered_contour(pt,run,light(base,.19),.021*hh,root=.04,tip=.02)
 
 
 def _eye_rings(ctx: Ctx, pt: Paint) -> None:
@@ -923,6 +1064,7 @@ def head_parts(ctx: Ctx) -> List[Part]:
         if not near:
             _paint_smooth_ear(ctx, pt, ear, skin, False)
     hd = fig.head
+    _finch_crown_feathers(ctx, pt, foreground=False)
     if fig.species == "human" and face_construction(fig.spec) == "smooth":
         _smooth_head_surface(ctx, pt, skin)
     else:
@@ -952,6 +1094,7 @@ def head_parts(ctx: Ctx) -> List[Part]:
     _tabby_stripes(ctx, pt)
     _face_mark(ctx, pt)
     _finch_plumage(ctx, pt)
+    _finch_crown_feathers(ctx, pt, foreground=True)
     _owl_disc(ctx, pt)
     _eye_rings(ctx, pt)
     if painted(ctx):

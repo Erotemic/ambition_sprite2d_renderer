@@ -639,6 +639,14 @@ def _finch(fig) -> HeadModel:
         (0.92, 0.34, 0.29, 0.34, -0.035, 2.0),
         (1.00, 0.28, 0.26, 0.29, -0.04, 2.0),
     ]
+    # The optional swept crown changes the actual upper skull envelope,
+    # not the eye or beak attachment levels. A slight posterior lift makes
+    # the crest read as continuous plumage in front, profile and rear view.
+    if h.crown_sweep > 0.:
+        k = h.crown_sweep
+        for i,(rise,back,volume) in enumerate(((.055,.080,0.),(.030,.055,.035))):
+            f,rx,rf,rb,cz,sq = rows[i]
+            rows[i] = (f-rise*k,rx+volume*k,rf,rb+volume*k,cz-back*k,sq)
     layout = {
         "eye_f": 0.405, "brow_f": 0.246,
         "eye_alpha": max(34., min(51., 42. * fig.spec.face.eye_spacing)),

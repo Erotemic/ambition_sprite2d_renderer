@@ -66,7 +66,8 @@ def mirrored_views(views: Sequence[View] = VIEWS) -> List[View]:
 
 def one_sided(spec: CharacterSpec) -> bool:
     """Whether ``spec`` wears a detail on one side of the body: a kimono's
-    wrap, a handed haircut, a nihongami's ornaments, or an overlay with mirrored cells. A
+    wrap, a handed haircut, a nihongami's ornaments, the pencil on a utility
+    coat, or an overlay with mirrored cells. A
     mirror of its right view puts that detail on the wrong side, so its
     left-facing rows are drawn from its mirror image."""
     from .overlay import one_sided as overlay_one_sided
@@ -76,7 +77,8 @@ def one_sided(spec: CharacterSpec) -> bool:
     hair_cuts = {spec.hair.style, *(v.split(":", 1)[1] for v in spec.outfit.wardrobe if v.startswith("hair:"))}
     handed_hair = (spec.head.species == "human" and face_construction(spec) == "smooth"
                    and bool(hair_cuts & ASYMMETRIC))
-    return (handed_hair or spec.outfit.outer == "kimono" or (spec.hair.style == "nihongami" and spec.hair.ornaments > 0)
+    return (handed_hair or ((spec.outfit.outer == "coat" or "outer:coat" in spec.outfit.wardrobe)
+                            and spec.outfit.outer_cut == "workwear" and spec.outfit.outer_finish == "utility") or spec.outfit.outer == "kimono" or (spec.hair.style == "nihongami" and spec.hair.ornaments > 0)
             or overlay_one_sided(getattr(spec, "overlay", "")))
 
 

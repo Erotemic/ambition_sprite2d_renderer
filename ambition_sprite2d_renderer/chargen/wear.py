@@ -426,7 +426,7 @@ def _finish_sleeve(ctx: Ctx, pt: Paint, profile: LimbProfile, tt: float,
 
 
 def _sleeve(ctx: Ctx, side: str, piece: str, reach: float, add: float, color: str, *, rolled: bool = False, cuff: bool = False,
-            wide: float = 0.0, shoulder_backing: Optional[Paint] = None, cloth: str = "") -> Paint:
+            wide: float = 0.0, shoulder_backing: Optional[Paint] = None, cloth: str = "", utility: bool = False) -> Paint:
     """Sleeve with common elbow radius and garment-specific construction."""
     fig = ctx.fig
     j = fig.joints
@@ -483,7 +483,45 @@ def _sleeve(ctx: Ctx, side: str, piece: str, reach: float, add: float, color: st
             tube3(ctx, pt, ca, cb, lerp(r0, r1, max(0., tt-.13)) + .30, rr1+.30,
                   light(color, .12) if rolled else shade(color, .10), band=False, round_a=False, round_b=False,
                   profile=profile.shell(.30,.30) if profile else None, span=(max(0.,tt-.13),tt))
+    if utility and profile and piece == "upper" and joint:
+        _utility_elbow_patch(ctx, pt, profile)
     return pt
+
+
+def _utility_elbow_patch(ctx: Ctx, pt: Paint, profile: LimbProfile) -> None:
+    """A reinforced oval on the posterolateral upper sleeve, above the hinge."""
+    lateral, depth = profile.frame
+    sign = math.copysign(1., profile.a[0])
+    a = math.atan2(-.64*math.copysign(1.,depth[2]),
+                   .77*sign*math.copysign(1.,lateral[0]))
+    normal = add3(scale3(lateral,math.cos(a)),scale3(depth,math.sin(a)))
+    if ctx.view.depth(normal) < .56:
+        return
+
+    def at(theta, scale=1., offset=0., shift=0.):
+        t = .79 + .145*scale*math.cos(theta) + shift
+        angle = a + .55*scale*math.sin(theta)
+        center = add3(profile.a,scale3(sub3(profile.b,profile.a),t))
+        r,d = profile.radii(t)
+        p = add3(center,add3(scale3(lateral,(r+offset)*math.cos(angle)),
+                            scale3(depth,(d+offset)*math.sin(angle))))
+        return ctx.p(p)
+
+    k=ctx.fig.k
+    angles=[i*math.tau/32 for i in range(32)]
+    points=[at(t,1.04,.13*k,.007) for t in angles]
+    pt.flat([points],"#3a302a",smooth=True)
+    pt.region([[at(t,1.,.24*k) for t in angles]],"#806044",smooth=True,outline=FINE*.74)
+    pt.flat([[at(t,.85,.32*k) for t in angles]],"#977658",smooth=True)
+    # Curved leather highlight and darker lower edge, on the same limb.
+    # Two separated angular runs are joined through the bottom pole.
+    arc=[-1.45+i*2.9/16 for i in range(17)]
+    pt.flat([[at(t,.83,.34*k) for t in arc]+[at(t,.53,.35*k) for t in reversed(arc)]],"#74583f",smooth=True)
+    arc=[1.70+i*2.86/16 for i in range(17)]
+    pt.flat([[at(t,.78,.34*k) for t in arc]+[at(t,.60,.35*k) for t in reversed(arc)]],"#b08e6c",smooth=True)
+    for i in range(16):
+        theta=i*math.tau/16
+        pt.line([at(theta,.90,.33*k),at(theta+.12,.90,.33*k)],"#c0a17b",FINE*.50,smooth=False)
 
 
 def sleeve_parts(ctx: Ctx, slot: str, feature: str, reach: float, add: float, color: str, zmap: Dict[str, float], **kw) -> List[Part]:
@@ -499,7 +537,9 @@ def sleeve_parts(ctx: Ctx, slot: str, feature: str, reach: float, add: float, co
             split = piece == "upper" and zmap[f"{depth}_{seg}"] > zmap["torso"]
             backing = ctx.new() if split else None
             pt = _sleeve(ctx, side, piece, end, add, color, shoulder_backing=backing,
-                         cloth=cloth, **kw)
+                         cloth=cloth, utility=(slot == "outer" and ctx.fig.spec.outfit.outer == "coat"
+                                               and ctx.fig.spec.outfit.outer_cut == "workwear"
+                                               and ctx.fig.spec.outfit.outer_finish == "utility"), **kw)
             p = _part(name, f"{depth}_{seg}", zmap[f"{depth}_{seg}"] + LAYER[slot], pt, f"Sleeve - {depth} {piece}", feature)
             if p:
                 out.append(p)
@@ -698,7 +738,7 @@ def _outer_finish(ctx, pt, shell, top, bottom, edge=None):
     fig, o = ctx.fig, ctx.fig.spec.outfit
     if o.outer_finish == 'plain' or o.outer not in ('apron', 'coat', 'vest'):
         return
-    contrast = o.accent_color if o.outer_finish == 'embroidered' else light(o.outer_color,.29)
+    contrast = light(o.outer_color,.37) if o.outer_finish == "utility" else o.accent_color if o.outer_finish == 'embroidered' else light(o.outer_color,.29)
     seam = shade(o.outer_color,.32)
     if o.outer == 'apron':
         bib = fig.y_chest - .04*fig.T
@@ -724,13 +764,88 @@ def _outer_finish(ctx, pt, shell, top, bottom, edge=None):
                 surface_polyline(ctx,pt,shell,[(a-8.,y+.018*fig.T),(a+8.,y+.018*fig.T)],contrast,FINE*.75)
 
 
+def _utility_pocket(ctx: Ctx, pt: Paint, shell: Loft, center: float,
+                    y0: float, y1: float, top: float, bottom: float,
+                    half: float, flap_height: float, margin, color: str,
+                    *, taper: float = .84) -> None:
+    """A filled canvas pocket and raised flap on the garment surface.
+
+    Project the padded pocket, gusset, flap and seams through the same
+    loft. Keep them clipped to their articulated garment piece. The flap
+    casts an attached occlusion band; it is not another rectangle drawn
+    over a flat torso decal.
+    """
+    k=ctx.fig.k
+    lo,hi=max(top,y0),min(bottom,y1)
+    if hi<=lo:
+        return
+    def pocket(a,y):
+        w=half*lerp(1.,taper,smoothstep(y0,y1,y))
+        # Clipped lower corners soften the canvas patch.
+        w-=2.8*smoothstep(y1-.75*k,y1,y)
+        return min((w-abs(wrap180(a-center)))*.20,y-y0,y1-y,
+                   margin(a,y) if margin else 1.)
+    # A shallow welt and thicker face give real depth when turning.
+    rim=shell.shell(.12*k)
+    body=shell.shell(.46*k)
+    pt.region(loft_region(ctx.view,rim,lo,hi,pocket),shade(color,.35),outline=FINE*.70)
+    face=light(color,.05)
+    pt.region(loft_region(ctx.view,body,lo,hi,pocket),face,outline=FINE*.60)
+    pt.flat(column_bands(ctx.view,body,lo,hi,pocket,side="left",frac=.26,cap=1.0*k),shade(face,.24))
+    pt.flat(column_bands(ctx.view,body,lo,hi,pocket,side="right",frac=.12,cap=.52*k,y_from=.07,y_to=.93),light(face,.13))
+    # The bottom seam and the gusset fold belong to the raised face.
+    def seam_points(y):
+        w=half*lerp(1.,taper,smoothstep(y0,y1,y))-3.5
+        return [(center+lerp(-w,w,i/12),y) for i in range(13)
+                if pocket(center+lerp(-w,w,i/12),y)>0.]
+    if lo<y1-.42*k<hi:
+        points=seam_points(y1-.42*k)
+        if len(points)>=2:
+            surface_polyline(ctx,pt,body,points,shade(face,.34),FINE*.72)
+    flap_end=min(y1,y0+flap_height)
+    # Attached shadow just beneath the flap edge.
+    if min(hi,flap_end+.62*k)>max(lo,flap_end):
+        pt.flat(loft_region(ctx.view,body,max(lo,flap_end),min(hi,flap_end+.62*k),pocket),shade(face,.27))
+    def flap(a,y):
+        w=half+1.5-2.0*smoothstep(flap_end-.5*k,flap_end,y)
+        # A shaped lower lip with a slightly pointed central tongue.
+        lip=flap_end-.28*k*smoothstep(0.,half,abs(wrap180(a-center)))
+        return min((w-abs(wrap180(a-center)))*.20,y-y0,lip-y,
+                   margin(a,y) if margin else 1.)
+    if min(hi,flap_end)>lo:
+        cover=body.shell(.23*k)
+        end=min(hi,flap_end)
+        flap_col=light(color,.115)
+        pt.region(loft_region(ctx.view,cover,lo,end,flap),flap_col,outline=FINE*.72)
+        pt.flat(column_bands(ctx.view,cover,lo,end,flap,side="left",frac=.22,cap=.72*k),shade(flap_col,.21))
+        pt.flat(loft_region(ctx.view,cover,lo,min(end,y0+.36*k),flap),light(flap_col,.13))
+        # Brass fastener is a small relief surface, not a screen-fixed dot.
+        by=flap_end-.62*k
+        if lo<by<end and visible(ctx,center,.20) and flap(center,by)>0:
+            metal='#efefef' if ctx.fig.spec.family=='void' else '#bd985e'
+            for r,dy,dx,col in ((1.,0.,0.,shade(metal,.38)),(.78,-.055*k,0.,metal),(.29,-.16*k,.08*k,light(metal,.44))):
+                points=[ctx.p(cover.point(center+dx+2.0*r*math.cos(i*math.tau/16),
+                                          by+dy+.46*k*r*math.sin(i*math.tau/16),.07*k)) for i in range(16)]
+                pt.flat([points],col,smooth=True)
+    # Twin stitched seams follow the taper and never run through the flap.
+    for sign in (-1.,1.):
+        points=[]
+        for i in range(17):
+            y=lerp(max(lo,flap_end+.26*k),min(hi,y1-.44*k),i/16)
+            a=center+sign*(half*lerp(1.,taper,smoothstep(y0,y1,y))-3.3)
+            if y>flap_end and pocket(a,y)>0.:
+                points.append((a,y))
+        if len(points)>=2:
+            surface_polyline(ctx,pt,body,points,light(face,.17),FINE*.53)
+
+
 def _lower_outer_finish(ctx, pt, shell, side, top, bottom, hem, margin):
     """Paint each skirt piece on its own leg track, including its pocket."""
     fig, o = ctx.fig, ctx.fig.spec.outfit
     if o.outer_finish == 'plain' or o.outer not in ('apron','coat','vest'):
         return
     sign = -1. if side == 'right' else 1.
-    contrast = o.accent_color if o.outer_finish=='embroidered' else light(o.outer_color,.30)
+    contrast = light(o.outer_color,.37) if o.outer_finish == "utility" else o.accent_color if o.outer_finish=='embroidered' else light(o.outer_color,.30)
     if o.outer == 'apron' and top <= fig.y_belt + .04*fig.T:
         y0 = top+.14*(hem-fig.y_belt)
         y1 = min(bottom-.03*fig.T,top+.58*(hem-fig.y_belt))
@@ -743,6 +858,12 @@ def _lower_outer_finish(ctx, pt, shell, side, top, bottom, hem, margin):
             polys=loft_region(ctx.view,surface,y0,y1,all_of(pocket,half_of(side)),solid=False)
             pt.region(polys,light(o.outer_color,.09),outline=FINE*.8)
             surface_polyline(ctx,pt,surface,[(center-12.,y0+.021*fig.T),(center+12.,y0+.021*fig.T)],contrast,FINE*.8)
+    if o.outer == "coat" and o.outer_cut == "workwear" and o.outer_finish == "utility":
+        # Each gusseted pocket belongs to its own articulated coat lobe.
+        y0 = fig.y_belt + .11*(hem-fig.y_belt)
+        y1 = fig.y_belt + .56*(hem-fig.y_belt)
+        m = all_of(half_of(side),margin) if margin else half_of(side)
+        _utility_pocket(ctx,pt,shell,sign*54.,y0,y1,top,bottom,21.,.083*fig.T,m,o.outer_color)
     if bottom >= hem-1e-6:
         y = hem-.055*fig.T
         if y > top:
@@ -965,17 +1086,35 @@ def _workcoat_details(ctx: Ctx, pt: Paint, shell: Loft, edge, color: str, bottom
     center=-47.*ctx.view.lateral
     y0,y1=fig.y_under-.015*T,fig.y_under+.135*T
     if visible(ctx,center,.16):
-        pocket=all_of(opening(edge),_box(center,13.,y0,y1))
-        pt.region(loft_region(ctx.view,shell,y0,y1,pocket),shade(color,.10),outline=FINE*.65)
-        flap_end=y0+.047*T
-        flap=all_of(opening(edge),_box(center,14.5,y0-.010*T,flap_end))
-        pt.region(loft_region(ctx.view,shell,y0-.010*T,flap_end,flap),light(color,.12),outline=FINE*.65)
-        yy=[lerp(flap_end+.012*T,y1-.012*T,i/8) for i in range(9)]
-        for sign in (-1.,1.):
-            for run in surface_line(ctx,shell,[(center+sign*10.4,y) for y in yy],thresh=.14):
-                pt.line(run,stitch,FINE*.52)
-        pt.dot(ctx.p(shell.point(center,flap_end-.012*T,.18*k)),.46*k,
-               '#e9e9e9' if fig.spec.family == 'void' else '#b58a4b')
+        if fig.spec.outfit.outer_finish == "utility":
+            _utility_pocket(ctx,pt,shell,center,y0,y1,y0,y1,13.5,.059*T,opening(edge),color,taper=.94)
+        else:
+            pocket=all_of(opening(edge),_box(center,13.,y0,y1))
+            pt.region(loft_region(ctx.view,shell,y0,y1,pocket),shade(color,.10),outline=FINE*.65)
+            flap_end=y0+.047*T
+            flap=all_of(opening(edge),_box(center,14.5,y0-.010*T,flap_end))
+            pt.region(loft_region(ctx.view,shell,y0-.010*T,flap_end,flap),light(color,.12),outline=FINE*.65)
+            yy=[lerp(flap_end+.012*T,y1-.012*T,i/8) for i in range(9)]
+            for sign in (-1.,1.):
+                for run in surface_line(ctx,shell,[(center+sign*10.4,y) for y in yy],thresh=.14):
+                    pt.line(run,stitch,FINE*.52)
+            pt.dot(ctx.p(shell.point(center,flap_end-.012*T,.18*k)),.46*k,
+                   '#e9e9e9' if fig.spec.family == 'void' else '#b58a4b')
+        if fig.spec.outfit.outer_finish == "utility":
+            # Pencil clipped into the chest pocket, following the coat's
+            # projected surface (including the mirrored anatomical side).
+            a = center + 4.*ctx.view.lateral
+            bottom_y = y0 + .006*T
+            top_y = y0 - .113*T
+            pts = [(a,top_y),(a,bottom_y)]
+            for run in surface_line(ctx,shell,pts,out=.34*k,thresh=.16):
+                pt.line(run,INK,1.2*k)
+                pt.line(run,"#d4a350",.77*k)
+            for run in surface_line(ctx,shell,[(a,top_y),(a,top_y+.021*T)],out=.36*k,thresh=.16):
+                pt.line(run,"#e7c8aa",.85*k)
+            for run in surface_line(ctx,shell,[(a,top_y+.025*T),(a,bottom_y+.016*T)],out=.52*k,thresh=.16):
+                pt.line(run,"#c9b7a2",FINE*1.15)
+
 
     # Back yoke and center seam are placed on the rear surface, including
     # the oblique rear views. Stitch marks follow the same curve.
@@ -1356,6 +1495,9 @@ def _workcoat_belt(ctx: Ctx, pt: Paint, shell: Loft, y: float) -> None:
     col = '#19191b' if monochrome else '#50382b'
     w = 1.35*k
     pt.region(loft_region(ctx.view,shell,y-w,y+w),col,outline=FINE*.95)
+    pt.flat(column_bands(ctx.view,shell,y-w,y+w,None,side="left",frac=.24,cap=1.8*k),shade(col,.24))
+    pt.flat(loft_region(ctx.view,shell,y+w-.45*k,y+w),shade(col,.25))
+    pt.flat(loft_region(ctx.view,shell,y-w,y-w+.42*k),light(col,.17))
     for off in (-.88*k,.88*k):
         for run in surface_line(ctx,shell,[(a,y+off) for a in range(-180,181,5)],thresh=.10):
             pt.line(run,light(col,.24),FINE*.60)
@@ -1366,8 +1508,10 @@ def _workcoat_belt(ctx: Ctx, pt: Paint, shell: Loft, y: float) -> None:
         def rect(rx,ry):
             return [ctx.p(add3(center,(x*k,z*k,0.))) for x,z in ((-rx,-ry),(rx,-ry),(rx,ry),(-rx,ry))]
         metal='#efefef' if monochrome else '#c79b52'
-        pt.region([rect(1.85,1.45)],metal,outline=FINE*.85)
-        pt.flat([rect(1.12,.78)],col)
+        pt.region([rect(1.85,1.45)],shade(metal,.29),outline=FINE*.85)
+        pt.flat([rect(1.64,1.24)],metal)
+        pt.flat([rect(1.12,.78)],shade(col,.10))
+        pt.line([rect(1.60,1.19)[0],rect(1.60,1.19)[1]],light(metal,.44),FINE*.78,smooth=False)
         pt.line([ctx.p(add3(center,(-.4*k,0.,.06))),ctx.p(add3(center,(1.12*k,0.,.06)))],metal,FINE*.80)
     for a in (-48,-32,32,48,160,180,200):
         if visible(ctx,a,.23):

@@ -311,6 +311,11 @@ class Head:
     #: Finch: a red patch round the beak and over the face (a goldfinch's, a
     #: house finch's), its strength; 0 for none.
     face_patch: float = 0.0
+    #: Finch: swept-back contour feathers on the crown and upper nape.
+    #: Zero retains the smooth wild-type head. An optional crown pigment
+    #: replaces the usual dark-cap tint, not the coat's base color.
+    crown_sweep: float = 0.0
+    crown_color: str = ""
     #: Rabbit: the ears lopped, 0 upright .. 1 hanging down beside the face.
     ear_lop: float = 0.0
     #: Ram: the horns' size, 1 as drawn; 0 for none (a polled head).
@@ -376,6 +381,7 @@ class Outfit:
     #: Workwear: structured canvas, a wider opening and sewn construction.
     outer_cut: str = "classic"
     #: Optional decorative finish on ordinary aprons, vests and coats.
+    #: Utility adds reinforced patch pockets and workshop tools to a workcoat.
     outer_finish: str = "plain"
     #: The top's fit (``TOP_FITS``) and how much looser than that it hangs
     #: (0 as fitted, 1 the loosest): body and sleeves more than the collar.
@@ -488,7 +494,7 @@ SPECIES_KNOBS: Dict[str, Tuple[str, ...]] = {
     "bird": ("crest", "crest_size"),
     "sea_lion": ("whisker_pads", "whiskers"),
     "alligator": ("snout_width", "scute_rows"),
-    "finch": ("beak_depth", "cap", "face_patch"),
+    "finch": ("beak_depth", "cap", "face_patch", "crown_sweep", "crown_color"),
     "rabbit": ("ear_length", "ear_lop"),
     "bear": ("ear_size",),
     "ram": ("horns", "horn_style", "beard"),
@@ -611,6 +617,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "head.beak_depth": (0.6, 1.6),
     "head.cap": (0.0, 1.0),
     "head.face_patch": (0.0, 1.0),
+    "head.crown_sweep": (0.0, 1.0),
     "head.ear_lop": (0.0, 1.0),
     "head.horns": (0.0, 1.5),
     "head.beard": (0.0, 1.5),
@@ -625,7 +632,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "body.bust_profile": ("classic", "natural"),
     "body.neck_profile": ("classic", "anatomical"),
     "outfit.outer_cut": ("classic", "workwear"),
-    "outfit.outer_finish": ("plain", "stitched", "embroidered"),
+    "outfit.outer_finish": ("plain", "stitched", "embroidered", "utility"),
     "face.eye_shape": EYE_SHAPES,
     "face.brow": BROWS,
     "face.nose": NOSES,
@@ -658,7 +665,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "outfit.gloves": GLOVES,
 }
 #: Colours that may be "" (derived from another colour).
-OPTIONAL_COLORS = ("hair.ornament_color", "outfit.trim_color", "outfit.obi_color", "outfit.glove_color")
+OPTIONAL_COLORS = ("head.crown_color", "hair.ornament_color", "outfit.trim_color", "outfit.obi_color", "outfit.glove_color")
 COLORS = ("palette.skin", "palette.hair", "palette.eyes", "outfit.top_color", "outfit.outer_color", "outfit.bottom_color",
           "outfit.shoe_color", "outfit.hat_color", "outfit.accent_color")
 

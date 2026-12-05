@@ -5,25 +5,25 @@ base: average_male
 seed: 1
 body:
   height_cm: 180
-  head: 0.175
-  shoulders: 0.99
-  chest: 1.02
-  waist: 1.07
-  hips: 1.0
-  belly: 0.26
+  head: 0.180
+  shoulders: 1.065
+  chest: 1.08
+  waist: 1.15
+  hips: 1.06
+  belly: 0.34
   bust: 0.0
-  legs: 0.97
+  legs: 0.94
   arms: 1.0
   neck: 0.8
-  limbs: 1.0
+  limbs: 1.035
   age: 0.68
 face:
   expression_profile: dennis
   eye_shape: round
-  eye_size: 1.12
-  eye_spacing: 1.0
+  eye_size: 1.16
+  eye_spacing: 0.97
   brow: soft
-  brow_weight: 0.73
+  brow_weight: 0.86
   nose: straight
   nose_size: 1.0
   mouth: neutral
@@ -48,9 +48,9 @@ hair:
   length: 0.5
   beard_length: 0.0
 palette:
-  skin: '#9b7959'
-  hair: '#bcb4a5'
-  eyes: '#463226'
+  skin: '#b59472'
+  hair: '#a15d43'
+  eyes: '#62402c'
 outfit:
   top: shirt
   sleeves: long
@@ -59,33 +59,37 @@ outfit:
   tucked: true
   outer: coat
   outer_length: knee
-  outer_color: '#323e60'
+  outer_color: '#30435f'
   outer_open: true
   bottom: trousers
   bottom_color: '#2a2c38'
   shoes: boots
+  shoe_style: chunky
   shoe_color: '#3a2a22'
   hat: none
   hat_color: '#5b6b3a'
   accessories:
   - scarf
   - glasses
-  accent_color: '#73508e'
+  - belt
+  accent_color: '#794b87'
   wardrobe: []
-  outer_flare: 0.14
+  outer_flare: 0.24
   outer_cut: workwear
-  outer_finish: stitched
+  outer_finish: utility
   tunic_extension: 0.32
 head:
   species: finch
-  muzzle: 1.1
+  muzzle: 1.06
   ears: default
-  beak_depth: 1.17
-  cap: 0.17
-  face_patch: 0.54
+  beak_depth: 1.24
+  cap: 0.88
+  face_patch: 0.74
+  crown_sweep: 0.92
+  crown_color: '#9a513b'
 game:
   character_id: npc_creator
-  description: 'Dennis, Scout''s creator: a middle-aged finch engineer in a navy work
+  description: 'Dennis, Scout''s creator: a sturdy, auburn-crowned finch engineer in a navy utility work
     coat, violet scarf, bronze spectacles and boots. He carries a steel workshop spanner
     and defends his lab with practical, grounded strikes.'
   rows: townsfolk
