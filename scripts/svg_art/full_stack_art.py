@@ -11,9 +11,9 @@ the rows.
 Who it is (the game's ``docs/planning/game/final-boss.md``): the
 bossofthegame's agent at its largest, the giant whose shoulders he stands on.
 A square robot built like a guitar amplifier stack, seen from the front: a
-robot's head of the 1960s on top (a riveted box of chrome with round bulb
-eyes, a grille for a mouth, ear bolts and an antenna with a lamp on it), on a
-short ribbed neck that rises out of the amp head; the amp head is its
+robot's head of the 1960s on top (a dark equipment housing with a warm
+metal faceplate, round bulb eyes, a grille mouth, ear bolts and a pilot
+light), on a short swivel seated in the amplifier chassis; the amp head is its
 shoulders (a gold panel of knobs, two VU meters, and a flat deck), a 4x12
 cabinet for a body, two short boxy legs, and two arms. A red electric bass
 sits across the cabinet, with its neck past the left shoulder.
@@ -77,6 +77,14 @@ PAL = dict(
     pick_guard="#f2ece0", chrome="#d8dce4",
 )
 
+# Independently addressable music hardware, in authored frame coordinates.
+SPEAKERS = {"speaker_ul": (222, 249), "speaker_ur": (378, 249),
+            "speaker_ll": (222, 367), "speaker_lr": (378, 367)}
+METERS = {"vu_left": (234, 160), "vu_right": (359, 160)}
+VALVES = {"tube_left": (128, 373), "tube_right": (472, 373)}
+MUSIC_JOINTS = {**SPEAKERS, **METERS, **VALVES,
+                "antenna_light": (300, 7), "volume_knob": (418, 151)}
+
 #: Where the drawing's joints are (frame px).
 JOINTS: Dict[str, Tuple[float, float]] = dict(
     pelvis=(300.0, 440.0),
@@ -86,6 +94,7 @@ JOINTS: Dict[str, Tuple[float, float]] = dict(
     near_shoulder=(460.0, 200.0), near_elbow=(505.0, 310.0), near_wrist=(386.0, 395.0),
     guitar=(380.0, 390.0),
     far_hip=(215.0, 440.0), near_hip=(385.0, 440.0),
+    **MUSIC_JOINTS,
 )
 
 #: Each bone: (parent, the joint it turns about). Parents first.
@@ -103,6 +112,9 @@ BONES = {
     "near_hand": ("near_arm_l", "near_wrist"),
     "far_leg": ("body", "far_hip"),
     "near_leg": ("body", "near_hip"),
+    **{name: ("torso", name) for name in (*SPEAKERS, *VALVES)},
+    **{name: ("head", name) for name in (*METERS, "volume_knob")},
+    "antenna_light": ("robot_head", "antenna_light"),
 }
 
 
@@ -137,21 +149,30 @@ def leg(x0, x1):
     return out
 
 
-def speaker(cx, cy):
+def speaker_mount(cx, cy):
+    """Fixed basket, retaining ring, mounting screws and dark backing."""
     out = [ellipse(cx, cy, 58, 58, PAL["brass_sh"]),
            ellipse(cx, cy, 55, 55, PAL["brass"]),
            ellipse(cx, cy, 51, 51, PAL["cone_sh"]),
-           ellipse(cx, cy, 47, 47, PAL["cone_lt"]),
-           ellipse(cx, cy, 44, 44, PAL["cone"]),
-           ellipse(cx, cy, 35, 35, PAL["cone_sh"]),
-           ellipse(cx, cy, 32, 32, PAL["cone"]),
-           ellipse(cx, cy, 16, 16, PAL["cone_sh"]),
-           ellipse(cx, cy, 13, 13, PAL["cap"])]
-    out.append(path(smooth([(cx-10,cy-4),(cx-5,cy-10),(cx+5,cy-9)], closed=False),
-                    "none", PAL["metal_lt"], 1.8))
+           ellipse(cx, cy, 47, 47, PAL["cone_lt"])]
     for dx, dy in ((0,-54),(54,0),(0,54),(-54,0)):
         out += bolt(cx+dx, cy+dy, 1.7)
     return out
+
+
+def speaker_cone(cx, cy):
+    """Moving diaphragm/dustcap, with room inside the stationary surround.
+
+    In front projection depth excursion is suggested by a small squash,
+    rather than moving the mounting hardware or the cabinet.
+    """
+    return [ellipse(cx, cy, 44, 44, PAL["cone"]),
+            ellipse(cx, cy, 35, 35, PAL["cone_sh"]),
+            ellipse(cx, cy, 32, 32, PAL["cone"]),
+            ellipse(cx, cy, 16, 16, PAL["cone_sh"]),
+            ellipse(cx, cy, 13, 13, PAL["cap"]),
+            path(smooth([(cx-10,cy-4),(cx-5,cy-10),(cx+5,cy-9)], closed=False),
+                 "none", PAL["metal_lt"], 1.8)]
 
 
 def cabinet():
@@ -161,9 +182,8 @@ def cabinet():
     weave = [line([(156,y), (444,y)], PAL["cloth_lt"], .8) for y in range(190,429,6)]
     weave += [line([(x,188),(x,428)], PAL["cloth_sh"], .9) for x in range(158,445,7)]
     out += plate(bevel(157, 190, 443, 426, 5), "cloth", weave)
-    for cx in (222,378):
-        for cy in (249,367):
-            out += speaker(cx,cy)
+    for cx, cy in SPEAKERS.values():
+        out += speaker_mount(cx, cy)
     for x in (140,440):
         for y in (176,422):
             out += plate(bevel(x,y,x+20,y+20,3), "brass", bolt(x+10,y+10))
@@ -188,106 +208,128 @@ def head():
             out += [line([(x,TOP_Y+5),(x+3,TOP_Y+9)], PAL["brass_lt"], 1.3)]
     # Control fascia.
     out += plate(bevel(155, 132, 445, 171, 4), "brass", s=(3,-2))
-    # Center neck well: a dark recessed bay beneath the robot head, with a
-    # brass surround that visually ties the robot assembly into the amp head.
-    socket = bevel(266, 113, 334, 139, 4)
-    socket_inner = bevel(272, 117, 328, 136, 3)
-    out += path(socket, PAL["brass_sh"], K.INK, 1.6),
-    out += [path(socket_inner, PAL["tolex_sh"], PAL["ink"], 1.0)]
-    # Lower collar / service plate under the neck.
-    collar = bevel(279, 108, 321, 123, 3)
-    out += plate(collar, "metal", [line([(286,115),(314,115)], PAL["metal_lt"], 1.4)], s=(2,-1))
-    # small anchor bolts, hinting the head is mechanically mounted.
-    for bx in (284, 316):
-        out += bolt(bx, 120.5, 2.0)
+    # Stationary socket: its top overlaps the moving spindle at the
+    # robot_neck pivot. All the mounting hardware is fixed to the chassis,
+    # not to the nodding head. Only the central bay interrupts the roof.
+    out += plate(bevel(270, 114, 330, 128, 3), "tolex", s=(3,-2))
+    out += plate(K.poly([(282,108),(318,108),(326,117),(326,123),
+                         (274,123),(274,117)]), "brass",
+                 bolt(281,118,2.2) + bolt(319,118,2.2),
+                 s=(2.5,-2), width=2.5)
+    out += plate(bevel(285,106,315,115,2), "tolex",
+                 [line([(290,109),(310,109)],PAL["metal_sh"],1.6)],
+                 s=(2,-1), width=2.0)
     for x in (173,194,273,295,317):
         out += [ellipse(x,151,8,8,PAL["tolex_sh"]), ellipse(x,150,6.3,6.3,PAL["metal"]),
                 line([(x,150),(x+3,146)],PAL["metal_lt"],1.5)]
-    for x in (234,359):
+    for x, y in METERS.values():
         out += [path(bevel(x-22,137,x+22,165,3),PAL["tolex_sh"],K.INK,1.2),
                 path(rect(x-18,140,x+18,161),PAL["meter"]),
-                path(smooth([(x-14,155),(x,144),(x+14,155)],closed=False),"none",PAL["gold_sh"],1.2),
-                line([(x,160),(x+9,146)],PAL["needle"],1.8)]
-    # A single oversized volume knob, with an engraved 11.
-    out += [ellipse(418,151,18,18,PAL["tolex_sh"]),ellipse(418,151,14,14,PAL["brass_lt"]),
-            ellipse(418,151,11,11,PAL["brass"])]
+                path(smooth([(x-14,155),(x,144),(x+14,155)],closed=False),"none",PAL["gold_sh"],1.2)]
+    # Fixed knob socket; the engraved cap turns on its own pivot.
+    out += [ellipse(418,151,18,18,PAL["tolex_sh"])]
+    return out
+
+
+def volume_knob():
+    out = [ellipse(418,151,14,14,PAL["brass_lt"]),
+           ellipse(418,151,11,11,PAL["brass"])]
     for x in (414,421):
         out += [line([(x-2,148),(x,145),(x,157)],PAL["tolex_sh"],2.2)]
     return out
 
 
-# Keep the original chrome robot's colors separate from the warmer cabinet.
-ROBOT_PAL = dict(
-    ink="#141418", metal="#8c919c", metal_sh="#5c616c", metal_lt="#b8bdc6",
-    joint="#3a3e48", chrome="#d8dce4", cone_sh="#0e0d0c", gold="#d8b048",
-    glow="#ff4a3a",
-)
+def vu_needle(x, y):
+    return [line([(x,y),(x+9,y-14)],PAL["needle"],1.8)]
+
 
 ROBOT_EYES = ((276.0, 58.0), (324.0, 58.0))
 
 
 def robot_head():
-    """A robot's head as the 1960s drew one: a riveted box of chrome, two
-    round bulb eyes in rings, a mouth that is a speaker grille, a bolt for
-    each ear and an antenna with a lamp on it. The neck now ends in a more
-    substantial yoke so the head visually keys into the amplifier body."""
+    """A square mid-century equipment housing, using the same materials as
+    the cabinet and limbs. Preserve the original eye spacing, proportions,
+    grille mouth, and pilot lamp. The spindle and head rotate together;
+    the fixed collar in head() masks their lower overlap."""
     x0, y0, x1, y1 = ROBOT_HEAD_BOX
-    out = []
-    # neck yoke and ribs: the yoke broadens where it meets the amp head,
-    # helping the assembly feel mounted rather than perched.
-    out += cel(bevel(276, 114, 324, 123, 3), ROBOT_PAL["metal"], ROBOT_PAL["metal_sh"], ROBOT_PAL["metal_lt"], s=(2,-1))
-    out += [line([(284,118),(316,118)], ROBOT_PAL["metal_sh"], 1.2)]
-    for i, y in enumerate((100.0, 106.0, 112.0)):
-        out += cel(rect(286 - i, y - 3, 314 + i, y + 3), ROBOT_PAL["metal_sh"], ROBOT_PAL["joint"], ROBOT_PAL["metal"], s=(1, -1))
-    # tie bars from the lowest rib into the yoke.
-    out += [line([(289,112),(283,117)], ROBOT_PAL["metal_lt"], 1.5),
-            line([(311,112),(317,117)], ROBOT_PAL["metal_lt"], 1.5)]
-    # the antenna and its lamp
-    out.append(line([(300, y0), (300, 9)], ROBOT_PAL["ink"], 5.0))
-    out.append(line([(300, y0), (300, 9)], ROBOT_PAL["metal_lt"], 2.6))
-    out.append(ellipse(300, 7, 6.5, 6.5, ROBOT_PAL["glow"]))
-    out.append(ellipse(298, 5, 2.2, 2.2, "#ffd0c8"))
-    # the ears: a drum on each side with a bolt in it
-    for ex, sx in ((x0 - 9, -1), (x1 + 9, 1)):
-        out += cel(rect(ex - 8, 44, ex + 8, 80), ROBOT_PAL["metal_sh"], ROBOT_PAL["joint"], ROBOT_PAL["metal"], s=(2, -1))
-        out.append(ellipse(ex, 62, 5.0, 5.0, ROBOT_PAL["chrome"]))
-        out.append(line([(ex + sx * 4, 46), (ex + sx * 12, 34)], ROBOT_PAL["metal_lt"], 2.0))
-        out.append(ellipse(ex + sx * 12, 34, 2.6, 2.6, ROBOT_PAL["gold"]))
-    # the box, its face plate, its rivets
-    face = []
-    face.append(path(rect(x0 + 10, y0 + 12, x1 - 10, y1 - 8), ROBOT_PAL["metal_sh"], ROBOT_PAL["ink"], 1.2))
-    for (ex, ey) in ROBOT_EYES:
-        face.append(ellipse(ex, ey, 15.0, 15.0, ROBOT_PAL["chrome"]))
-        face.append(ellipse(ex, ey, 11.0, 11.0, ROBOT_PAL["cone_sh"]))
-        face.append(ellipse(ex, ey, 7.5, 7.5, ROBOT_PAL["glow"]))
-        face.append(ellipse(ex - 2.5, ey - 2.5, 2.4, 2.4, "#ffe0d8"))
-    # the mouth: a grille of bars, like the cabinet below it
-    face.append(path(rect(268, 76, 332, 88), ROBOT_PAL["cone_sh"], ROBOT_PAL["ink"], 1.0))
-    face += [line([(x, 77.5), (x, 86.5)], ROBOT_PAL["metal_lt"], 1.4) for x in range(274, 330, 7)]
-    for rx in (x0 + 5, x1 - 5):
-        for ry in (y0 + 5, y1 - 5):
-            face.append(ellipse(rx, ry, 2.2, 2.2, ROBOT_PAL["chrome"]))
-    out += cel(rect(x0, y0, x1, y1), ROBOT_PAL["metal"], ROBOT_PAL["metal_sh"], ROBOT_PAL["metal_lt"], face, s=(7, -3))
-    return [item.replace(f'stroke="{K.INK}"', f'stroke="{ROBOT_PAL["ink"]}"') for item in out]
+    # Continuous spindle, not three separate rings. Its foot extends below
+    # the pivot and into the stationary collar at every authored nod angle.
+    cx, cy = JOINTS["robot_neck"]
+    out = plate(bevel(cx-15, y1-9, cx+15, cy+14, 3), "metal",
+                [line([(cx-8, y1-2),(cx-8,cy+10)],PAL["metal_lt"],3)],
+                s=(4,-2), width=2.6)
+    out += plate(bevel(cx-19, y1-5, cx+19, y1+5, 2), "tolex",
+                 [line([(cx-13,y1),(cx+13,y1)],PAL["metal_sh"],1.3)],
+                 s=(2,-1), width=2.0)
+    # One red pilot light in a brass lamp holder, like the cabinet's valves.
+    out += plate(bevel(294,15,306,y0+4,2), "brass", s=(2,-1), width=2.0)
+    out += [line([(300,17),(300,9)],K.INK,5),
+            line([(300,17),(300,9)],PAL["metal_lt"],2.2),
+            ellipse(300,7,6.5,6.5,PAL["glow"]),
+            ellipse(300,9,5.9,3.6,"#c03030"),
+            ellipse(298,5,2.2,2.2,"#ffe0d8")]
+    # Burgundy enamel side housings echo the shoulders. The circular brass
+    # fittings echo the speaker retaining rings; no extra side aerials.
+    for ex in (x0-8, x1+8):
+        out += plate(bevel(ex-9,44,ex+9,80,3), "burgundy",
+                     [line([(ex-5,48),(ex+5,48)],PAL["burgundy_lt"],1.2)],
+                     s=(2.5,-2),width=2.5)
+        out += [ellipse(ex,62,7.2,7.2,PAL["tolex_sh"]),
+                ellipse(ex,62,5.9,5.9,PAL["brass"]),
+                ellipse(ex-0.7,61.2,4.1,4.1,PAL["brass_lt"]),
+                line([(ex-2.7,64),(ex+2.7,60)],PAL["brass_sh"],1.4)]
+    # The dark cabinet shell and warm, inset stamped metal faceplate are
+    # separate materials; keep the box silhouette nearly rectangular.
+    out += plate(bevel(x0,y0,x1,y1,2.5), "tolex", s=(4,-2), width=3.2)
+    out += plate(bevel(x0+6,y0+6,x1-6,y1-6,2), "metal", s=(3.5,-2.5), width=1.8)
+    # Round incandescent optical bulbs in brass bezels, not a digital face.
+    for ex,ey in ROBOT_EYES:
+        out += [ellipse(ex,ey,15.7,15.7,PAL["tolex_sh"]),
+                ellipse(ex,ey,14.3,14.3,PAL["brass_sh"]),
+                ellipse(ex,ey,12.9,12.9,PAL["brass"]),
+                ellipse(ex-.6,ey-.8,11.7,11.7,PAL["brass_lt"]),
+                ellipse(ex,ey,10.5,10.5,PAL["tolex_sh"]),
+                ellipse(ex,ey,8.5,8.5,"#9c272c"),
+                ellipse(ex,ey-.7,7.1,7.1,PAL["glow"]),
+                ellipse(ex-2.5,ey-2.8,2.5,2.5,"#ffe0d8")]
+    # A black, recessed speaker/microphone grille, with legible vertical
+    # warm-metal bars and a thin brass lip. No smile or modern display.
+    out += [path(bevel(265,76,335,90,2),PAL["brass_sh"],K.INK,1.1),
+            path(bevel(267,78,333,88.5,1.5),PAL["tolex_sh"])]
+    for x in range(272,330,7):
+        out += [line([(x,79.5),(x,87)],PAL["metal_sh"],2.4),
+                line([(x-.45,79.5),(x-.45,86.5)],PAL["metal_lt"],1.2)]
+    # Small brass corner guards, like the cabinet's larger corner plates.
+    for rx in (x0+1.5,x1-11.5):
+        for ry in (y0+1.5,y1-11.5):
+            out += plate(bevel(rx,ry,rx+10,ry+10,2), "brass",
+                         bolt(rx+5,ry+5,1.7),s=(1.3,-1),width=1.2)
+    return out
 
 
 def robot_eye_glow():
-    """Its bulb eyes and its antenna lamp flare with the feedback."""
-    out = [K.glow(ex, ey, 24, 24, ROBOT_PAL["glow"], alpha=0.6) for ex, ey in ROBOT_EYES]
-    # The original beacon itself is unchanged; its halo must fit the frame.
-    out.append(K.glow(300, 7, 8, 6, ROBOT_PAL["glow"], alpha=0.6))
+    """Feedback illuminates the same bulbs and beacon on the head bone."""
+    out = [K.glow(ex, ey, 19, 19, PAL["glow"], alpha=0.42) for ex, ey in ROBOT_EYES]
     return out
 
 
-def eye_glow():
-    """The meters pinned in the red, and the cones glowing: feedback."""
-    out = []
-    for x in (234, 359):
-        out.append(K.glow(x, 151, 30, 22, PAL["glow"], alpha=0.55))
-    for cx in (222, 378):
-        for cy in (249, 367):
-            out.append(K.glow(cx, cy, 60, 60, PAL["glow"], alpha=0.32))
-    return out
+def antenna_glow():
+    return [K.glow(300, 7, 8, 6, PAL["glow"], alpha=0.6)]
+
+
+def speaker_glow(cx, cy):
+    # Reuse the original feedback tint, but bind it to the individual driver.
+    return [K.glow(cx, cy, 47, 47, PAL["glow"], alpha=0.32)]
+
+
+def meter_glow(x, y):
+    return [K.glow(x, y-9, 18, 11, PAL["glow"], alpha=0.4)]
+
+
+def tube_glow(x, y):
+    # Internal warm light, confined to the existing glass opening.
+    return [K.glow(x, y, 5, 18, PAL["amber"], alpha=.65),
+            K.glow(x, y, 2, 16, PAL["amber_lt"], alpha=.8)]
 
 
 def arm_upper(sh, el):
@@ -510,11 +552,20 @@ LAYERS = [
     ("near-leg", "Near Leg", "near_leg", "near_leg", 11, ""),
     ("far-arm-upper", "Far Arm - Upper", "far_arm_u", "far_arm_u", 20, ""),
     ("side-tubes", "Side Valves", "side_tubes", "torso", 25, ""),
+    *[(name+"-glow", name+" filament", name+"_glow", name, 26, name+"_light")
+      for name in VALVES],
     ("torso", "Cabinet", "torso", "torso", 30, ""),
+    *[(name, name+" diaphragm", name, name, 31, "") for name in SPEAKERS],
+    *[(name+"-glow", name+" glow", name+"_glow", name, 32, name+"_light")
+      for name in SPEAKERS],
     ("robot-head", "Robot Head", "robot_head", "robot_head", 35, ""),
     ("robot-glow", "Robot Eye Glow", "robot_glow", "robot_head", 36, "glow"),
+    ("antenna-glow", "Pilot lamp glow", "antenna_glow", "antenna_light", 37, "antenna_light"),
     ("head", "Amp Head", "head", "head", 40, ""),
-    ("glow", "Feedback Glow", "glow", "head", 41, "glow"),
+    *[(name, name+" needle", name, name, 41, "") for name in METERS],
+    *[(name+"-glow", name+" glow", name+"_glow", "head", 42, name+"_light")
+      for name in METERS],
+    ("volume-knob", "Volume knob", "volume_knob", "volume_knob", 43, ""),
     ("guitar", "Guitar", "guitar", "guitar", 50, ""),
     ("far-arm-lower", "Far Arm - Lower", "far_arm_l", "far_arm_l", 60, ""),
     ("far-hand", "Fretting Hand", "far_hand", "far_hand", 61, ""),
@@ -531,8 +582,14 @@ def drawn() -> Dict[str, list]:
         "far-leg": leg(180, 250), "near-leg": leg(350, 420),
         "far-arm-upper": arm_upper(J["far_shoulder"], J["far_elbow"]),
         "near-arm-upper": arm_upper(J["near_shoulder"], J["near_elbow"]),
-        "torso": cabinet(), "side-tubes": side_tubes(), "head": head(), "glow": eye_glow(), "guitar": guitar(),
+        "torso": cabinet(), "side-tubes": side_tubes(), "head": head(), "guitar": guitar(),
         "robot-head": robot_head(), "robot-glow": robot_eye_glow(),
+        **{name: speaker_cone(*xy) for name, xy in SPEAKERS.items()},
+        **{name+"-glow": speaker_glow(*xy) for name, xy in SPEAKERS.items()},
+        **{name: vu_needle(*xy) for name, xy in METERS.items()},
+        **{name+"-glow": meter_glow(*xy) for name, xy in METERS.items()},
+        **{name+"-glow": tube_glow(*xy) for name, xy in VALVES.items()},
+        "antenna-glow": antenna_glow(), "volume-knob": volume_knob(),
         "far-arm-lower": arm_lower(J["far_elbow"], J["far_wrist"]),
         "near-arm-lower": arm_lower(J["near_elbow"], J["near_wrist"]),
         "far-hand": hand(J["far_wrist"], True),

@@ -151,6 +151,106 @@
       ],
       "length": 0.0,
       "rest_angle": 0.0
+    },
+    {
+      "name": "speaker_ul",
+      "parent": "torso",
+      "offset": [
+        -78.0,
+        -191.0
+      ],
+      "length": 0.0,
+      "rest_angle": 0.0
+    },
+    {
+      "name": "speaker_ur",
+      "parent": "torso",
+      "offset": [
+        78.0,
+        -191.0
+      ],
+      "length": 0.0,
+      "rest_angle": 0.0
+    },
+    {
+      "name": "speaker_ll",
+      "parent": "torso",
+      "offset": [
+        -78.0,
+        -73.0
+      ],
+      "length": 0.0,
+      "rest_angle": 0.0
+    },
+    {
+      "name": "speaker_lr",
+      "parent": "torso",
+      "offset": [
+        78.0,
+        -73.0
+      ],
+      "length": 0.0,
+      "rest_angle": 0.0
+    },
+    {
+      "name": "tube_left",
+      "parent": "torso",
+      "offset": [
+        -172.0,
+        -67.0
+      ],
+      "length": 0.0,
+      "rest_angle": 0.0
+    },
+    {
+      "name": "tube_right",
+      "parent": "torso",
+      "offset": [
+        172.0,
+        -67.0
+      ],
+      "length": 0.0,
+      "rest_angle": 0.0
+    },
+    {
+      "name": "vu_left",
+      "parent": "head",
+      "offset": [
+        -66.0,
+        -16.0
+      ],
+      "length": 0.0,
+      "rest_angle": 0.0
+    },
+    {
+      "name": "vu_right",
+      "parent": "head",
+      "offset": [
+        59.0,
+        -16.0
+      ],
+      "length": 0.0,
+      "rest_angle": 0.0
+    },
+    {
+      "name": "volume_knob",
+      "parent": "head",
+      "offset": [
+        118.0,
+        -25.0
+      ],
+      "length": 0.0,
+      "rest_angle": 0.0
+    },
+    {
+      "name": "antenna_light",
+      "parent": "robot_head",
+      "offset": [
+        0.0,
+        -103.0
+      ],
+      "length": 0.0,
+      "rest_angle": 0.0
     }
   ],
   "parts": [
@@ -211,6 +311,38 @@
       "rest_angle": 0.0
     },
     {
+      "name": "tube_left_glow",
+      "bone": "tube_left",
+      "z": 26,
+      "kind": "sprite",
+      "include": [
+        "tube_left-glow"
+      ],
+      "pivot": [
+        128,
+        373
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "tube_left_light",
+      "opacity_default": 0
+    },
+    {
+      "name": "tube_right_glow",
+      "bone": "tube_right",
+      "z": 26,
+      "kind": "sprite",
+      "include": [
+        "tube_right-glow"
+      ],
+      "pivot": [
+        472,
+        373
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "tube_right_light",
+      "opacity_default": 0
+    },
+    {
       "name": "torso",
       "bone": "torso",
       "z": 30,
@@ -223,6 +355,126 @@
         440.0
       ],
       "rest_angle": 0.0
+    },
+    {
+      "name": "speaker_ul",
+      "bone": "speaker_ul",
+      "z": 31,
+      "kind": "sprite",
+      "include": [
+        "speaker_ul"
+      ],
+      "pivot": [
+        222,
+        249
+      ],
+      "rest_angle": 0.0
+    },
+    {
+      "name": "speaker_ur",
+      "bone": "speaker_ur",
+      "z": 31,
+      "kind": "sprite",
+      "include": [
+        "speaker_ur"
+      ],
+      "pivot": [
+        378,
+        249
+      ],
+      "rest_angle": 0.0
+    },
+    {
+      "name": "speaker_ll",
+      "bone": "speaker_ll",
+      "z": 31,
+      "kind": "sprite",
+      "include": [
+        "speaker_ll"
+      ],
+      "pivot": [
+        222,
+        367
+      ],
+      "rest_angle": 0.0
+    },
+    {
+      "name": "speaker_lr",
+      "bone": "speaker_lr",
+      "z": 31,
+      "kind": "sprite",
+      "include": [
+        "speaker_lr"
+      ],
+      "pivot": [
+        378,
+        367
+      ],
+      "rest_angle": 0.0
+    },
+    {
+      "name": "speaker_ul_glow",
+      "bone": "speaker_ul",
+      "z": 32,
+      "kind": "sprite",
+      "include": [
+        "speaker_ul-glow"
+      ],
+      "pivot": [
+        222,
+        249
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "speaker_ul_light",
+      "opacity_default": 0
+    },
+    {
+      "name": "speaker_ur_glow",
+      "bone": "speaker_ur",
+      "z": 32,
+      "kind": "sprite",
+      "include": [
+        "speaker_ur-glow"
+      ],
+      "pivot": [
+        378,
+        249
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "speaker_ur_light",
+      "opacity_default": 0
+    },
+    {
+      "name": "speaker_ll_glow",
+      "bone": "speaker_ll",
+      "z": 32,
+      "kind": "sprite",
+      "include": [
+        "speaker_ll-glow"
+      ],
+      "pivot": [
+        222,
+        367
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "speaker_ll_light",
+      "opacity_default": 0
+    },
+    {
+      "name": "speaker_lr_glow",
+      "bone": "speaker_lr",
+      "z": 32,
+      "kind": "sprite",
+      "include": [
+        "speaker_lr-glow"
+      ],
+      "pivot": [
+        378,
+        367
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "speaker_lr_light",
+      "opacity_default": 0
     },
     {
       "name": "robot_head",
@@ -255,6 +507,22 @@
       "opacity_default": 0
     },
     {
+      "name": "antenna_glow",
+      "bone": "antenna_light",
+      "z": 37,
+      "kind": "sprite",
+      "include": [
+        "antenna-glow"
+      ],
+      "pivot": [
+        300,
+        7
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "antenna_light",
+      "opacity_default": 0
+    },
+    {
       "name": "head",
       "bone": "head",
       "z": 40,
@@ -269,20 +537,78 @@
       "rest_angle": 0.0
     },
     {
-      "name": "glow",
-      "bone": "head",
+      "name": "vu_left",
+      "bone": "vu_left",
       "z": 41,
       "kind": "sprite",
       "include": [
-        "glow"
+        "vu_left"
+      ],
+      "pivot": [
+        234,
+        160
+      ],
+      "rest_angle": 0.0
+    },
+    {
+      "name": "vu_right",
+      "bone": "vu_right",
+      "z": 41,
+      "kind": "sprite",
+      "include": [
+        "vu_right"
+      ],
+      "pivot": [
+        359,
+        160
+      ],
+      "rest_angle": 0.0
+    },
+    {
+      "name": "vu_left_glow",
+      "bone": "head",
+      "z": 42,
+      "kind": "sprite",
+      "include": [
+        "vu_left-glow"
       ],
       "pivot": [
         300.0,
         176.0
       ],
       "rest_angle": 0.0,
-      "opacity_channel": "glow",
+      "opacity_channel": "vu_left_light",
       "opacity_default": 0
+    },
+    {
+      "name": "vu_right_glow",
+      "bone": "head",
+      "z": 42,
+      "kind": "sprite",
+      "include": [
+        "vu_right-glow"
+      ],
+      "pivot": [
+        300.0,
+        176.0
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "vu_right_light",
+      "opacity_default": 0
+    },
+    {
+      "name": "volume_knob",
+      "bone": "volume_knob",
+      "z": 43,
+      "kind": "sprite",
+      "include": [
+        "volume-knob"
+      ],
+      "pivot": [
+        418,
+        151
+      ],
+      "rest_angle": 0.0
     },
     {
       "name": "guitar",
@@ -433,6 +759,54 @@
         },
         "glow": {
           "expr": "0"
+        },
+        "bone.speaker_ul.scale_y": {
+          "expr": "1 + 0.35*(.12*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)-.06)"
+        },
+        "speaker_ul_light": {
+          "expr": ".025 + 0.35*.6*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)"
+        },
+        "bone.speaker_ur.scale_y": {
+          "expr": "1 + 0.35*(.12*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)-.06)"
+        },
+        "speaker_ur_light": {
+          "expr": ".025 + 0.35*.6*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)"
+        },
+        "bone.speaker_ll.scale_y": {
+          "expr": "1 + 0.35*(.12*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)-.06)"
+        },
+        "speaker_ll_light": {
+          "expr": ".025 + 0.35*.6*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+        },
+        "bone.speaker_lr.scale_y": {
+          "expr": "1 + 0.35*(.12*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)-.06)"
+        },
+        "speaker_lr_light": {
+          "expr": ".025 + 0.35*.6*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+        },
+        "vu_left": {
+          "expr": "-50 + 0.35*(12+52*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3))"
+        },
+        "vu_left_light": {
+          "expr": ".025 + 0.35*.30*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)"
+        },
+        "vu_right": {
+          "expr": "-50 + 0.35*(12+52*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3))"
+        },
+        "vu_right_light": {
+          "expr": ".025 + 0.35*.30*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)"
+        },
+        "tube_left_light": {
+          "expr": ".08 + 0.35*.8*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+        },
+        "tube_right_light": {
+          "expr": ".08 + 0.35*.8*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+        },
+        "antenna_light": {
+          "expr": ".025 + 0.35*.9*((0.5 + 0.5*cos(tau*(1*t-0)))**3)"
+        },
+        "volume_knob": {
+          "expr": "0*((0.5 + 0.5*cos(tau*(1*t-0.5)))**3)"
         }
       }
     },
@@ -458,6 +832,54 @@
         },
         "glow": {
           "expr": "1 if 0.45 < t < 0.8 else 0"
+        },
+        "bone.speaker_ul.scale_y": {
+          "expr": "1 + 0.85*(.12*(((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)*sin(pi*t)**2)-.06)"
+        },
+        "speaker_ul_light": {
+          "expr": ".025 + 0.85*.6*(((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)*sin(pi*t)**2)"
+        },
+        "bone.speaker_ur.scale_y": {
+          "expr": "1 + 0.85*(.12*(((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)*sin(pi*t)**2)-.06)"
+        },
+        "speaker_ur_light": {
+          "expr": ".025 + 0.85*.6*(((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)*sin(pi*t)**2)"
+        },
+        "bone.speaker_ll.scale_y": {
+          "expr": "1 + 0.85*(.12*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)-.06)"
+        },
+        "speaker_ll_light": {
+          "expr": ".025 + 0.85*.6*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)"
+        },
+        "bone.speaker_lr.scale_y": {
+          "expr": "1 + 0.85*(.12*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)-.06)"
+        },
+        "speaker_lr_light": {
+          "expr": ".025 + 0.85*.6*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)"
+        },
+        "vu_left": {
+          "expr": "-50 + 0.85*(12+52*(((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)*sin(pi*t)**2))"
+        },
+        "vu_left_light": {
+          "expr": ".025 + 0.85*.30*(((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)*sin(pi*t)**2)"
+        },
+        "vu_right": {
+          "expr": "-50 + 0.85*(12+52*(((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2))"
+        },
+        "vu_right_light": {
+          "expr": ".025 + 0.85*.30*(((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2)"
+        },
+        "tube_left_light": {
+          "expr": ".08 + 0.85*.8*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)"
+        },
+        "tube_right_light": {
+          "expr": ".08 + 0.85*.8*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)"
+        },
+        "antenna_light": {
+          "expr": ".025 + 0.85*.9*(((0.5 + 0.5*cos(tau*(1*t-0)))**3)*sin(pi*t)**2)"
+        },
+        "volume_knob": {
+          "expr": "0*(((0.5 + 0.5*cos(tau*(1*t-0.5)))**3)*sin(pi*t)**2)"
         }
       }
     },
@@ -483,6 +905,54 @@
         },
         "glow": {
           "expr": "0"
+        },
+        "bone.speaker_ul.scale_y": {
+          "expr": "1 + 0.7*(.12*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)-.06)"
+        },
+        "speaker_ul_light": {
+          "expr": ".025 + 0.7*.6*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)"
+        },
+        "bone.speaker_ur.scale_y": {
+          "expr": "1 + 0.7*(.12*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)-.06)"
+        },
+        "speaker_ur_light": {
+          "expr": ".025 + 0.7*.6*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)"
+        },
+        "bone.speaker_ll.scale_y": {
+          "expr": "1 + 0.7*(.12*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)-.06)"
+        },
+        "speaker_ll_light": {
+          "expr": ".025 + 0.7*.6*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+        },
+        "bone.speaker_lr.scale_y": {
+          "expr": "1 + 0.7*(.12*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)-.06)"
+        },
+        "speaker_lr_light": {
+          "expr": ".025 + 0.7*.6*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+        },
+        "vu_left": {
+          "expr": "-50 + 0.7*(12+52*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3))"
+        },
+        "vu_left_light": {
+          "expr": ".025 + 0.7*.30*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)"
+        },
+        "vu_right": {
+          "expr": "-50 + 0.7*(12+52*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3))"
+        },
+        "vu_right_light": {
+          "expr": ".025 + 0.7*.30*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)"
+        },
+        "tube_left_light": {
+          "expr": ".08 + 0.7*.8*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+        },
+        "tube_right_light": {
+          "expr": ".08 + 0.7*.8*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+        },
+        "antenna_light": {
+          "expr": ".025 + 0.7*.9*((0.5 + 0.5*cos(tau*(1*t-0)))**3)"
+        },
+        "volume_knob": {
+          "expr": "0*((0.5 + 0.5*cos(tau*(1*t-0.5)))**3)"
         }
       }
     },
@@ -511,6 +981,54 @@
         },
         "near_hand_pitch": {
           "expr": "-360*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.08)/0.62))))"
+        },
+        "bone.speaker_ul.scale_y": {
+          "expr": "1 + 0.95*(.12*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)-.06)"
+        },
+        "speaker_ul_light": {
+          "expr": ".025 + 0.95*.6*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)"
+        },
+        "bone.speaker_ur.scale_y": {
+          "expr": "1 + 0.95*(.12*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)-.06)"
+        },
+        "speaker_ur_light": {
+          "expr": ".025 + 0.95*.6*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)"
+        },
+        "bone.speaker_ll.scale_y": {
+          "expr": "1 + 0.95*(.12*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)-.06)"
+        },
+        "speaker_ll_light": {
+          "expr": ".025 + 0.95*.6*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+        },
+        "bone.speaker_lr.scale_y": {
+          "expr": "1 + 0.95*(.12*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)-.06)"
+        },
+        "speaker_lr_light": {
+          "expr": ".025 + 0.95*.6*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+        },
+        "vu_left": {
+          "expr": "-50 + 0.95*(12+52*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3))"
+        },
+        "vu_left_light": {
+          "expr": ".025 + 0.95*.30*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)"
+        },
+        "vu_right": {
+          "expr": "-50 + 0.95*(12+52*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3))"
+        },
+        "vu_right_light": {
+          "expr": ".025 + 0.95*.30*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)"
+        },
+        "tube_left_light": {
+          "expr": ".08 + 0.95*.8*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+        },
+        "tube_right_light": {
+          "expr": ".08 + 0.95*.8*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+        },
+        "antenna_light": {
+          "expr": ".025 + 0.95*.9*((0.5 + 0.5*cos(tau*(1*t-0)))**3)"
+        },
+        "volume_knob": {
+          "expr": "12*((0.5 + 0.5*cos(tau*(1*t-0.5)))**3)"
         }
       }
     },
@@ -536,6 +1054,54 @@
         },
         "glow": {
           "expr": "0"
+        },
+        "bone.speaker_ul.scale_y": {
+          "expr": "1 + 0.18*(.12*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)-.06)"
+        },
+        "speaker_ul_light": {
+          "expr": ".025 + 0.18*.6*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)"
+        },
+        "bone.speaker_ur.scale_y": {
+          "expr": "1 + 0.18*(.12*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)-.06)"
+        },
+        "speaker_ur_light": {
+          "expr": ".025 + 0.18*.6*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)"
+        },
+        "bone.speaker_ll.scale_y": {
+          "expr": "1 + 0.18*(.12*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)-.06)"
+        },
+        "speaker_ll_light": {
+          "expr": ".025 + 0.18*.6*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+        },
+        "bone.speaker_lr.scale_y": {
+          "expr": "1 + 0.18*(.12*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)-.06)"
+        },
+        "speaker_lr_light": {
+          "expr": ".025 + 0.18*.6*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+        },
+        "vu_left": {
+          "expr": "-50 + 0.18*(12+52*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3))"
+        },
+        "vu_left_light": {
+          "expr": ".025 + 0.18*.30*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)"
+        },
+        "vu_right": {
+          "expr": "-50 + 0.18*(12+52*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3))"
+        },
+        "vu_right_light": {
+          "expr": ".025 + 0.18*.30*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)"
+        },
+        "tube_left_light": {
+          "expr": ".08 + 0.18*.8*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+        },
+        "tube_right_light": {
+          "expr": ".08 + 0.18*.8*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+        },
+        "antenna_light": {
+          "expr": ".025 + 0.18*.9*((0.5 + 0.5*cos(tau*(1*t-0)))**3)"
+        },
+        "volume_knob": {
+          "expr": "0*((0.5 + 0.5*cos(tau*(1*t-0.5)))**3)"
         }
       }
     },
@@ -561,6 +1127,54 @@
         },
         "glow": {
           "expr": "1 if 0.2 < t < 0.8 else 0"
+        },
+        "bone.speaker_ul.scale_y": {
+          "expr": "1 + 0.4*(.12*(((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)*sin(pi*t)**2)-.06)"
+        },
+        "speaker_ul_light": {
+          "expr": ".025 + 0.4*.6*(((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)*sin(pi*t)**2)"
+        },
+        "bone.speaker_ur.scale_y": {
+          "expr": "1 + 0.4*(.12*(((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)*sin(pi*t)**2)-.06)"
+        },
+        "speaker_ur_light": {
+          "expr": ".025 + 0.4*.6*(((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)*sin(pi*t)**2)"
+        },
+        "bone.speaker_ll.scale_y": {
+          "expr": "1 + 0.4*(.12*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)-.06)"
+        },
+        "speaker_ll_light": {
+          "expr": ".025 + 0.4*.6*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)"
+        },
+        "bone.speaker_lr.scale_y": {
+          "expr": "1 + 0.4*(.12*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)-.06)"
+        },
+        "speaker_lr_light": {
+          "expr": ".025 + 0.4*.6*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)"
+        },
+        "vu_left": {
+          "expr": "-50 + 0.4*(12+52*(((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)*sin(pi*t)**2))"
+        },
+        "vu_left_light": {
+          "expr": ".025 + 0.4*.30*(((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)*sin(pi*t)**2)"
+        },
+        "vu_right": {
+          "expr": "-50 + 0.4*(12+52*(((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2))"
+        },
+        "vu_right_light": {
+          "expr": ".025 + 0.4*.30*(((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2)"
+        },
+        "tube_left_light": {
+          "expr": ".08 + 0.4*.8*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)"
+        },
+        "tube_right_light": {
+          "expr": ".08 + 0.4*.8*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)"
+        },
+        "antenna_light": {
+          "expr": ".025 + 0.4*.9*(((0.5 + 0.5*cos(tau*(1*t-0)))**3)*sin(pi*t)**2)"
+        },
+        "volume_knob": {
+          "expr": "0*(((0.5 + 0.5*cos(tau*(1*t-0.5)))**3)*sin(pi*t)**2)"
         }
       }
     },
@@ -586,6 +1200,54 @@
         },
         "glow": {
           "expr": "1"
+        },
+        "bone.speaker_ul.scale_y": {
+          "expr": "1 + 1.0*(.12*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)-.06)"
+        },
+        "speaker_ul_light": {
+          "expr": ".025 + 1.0*.6*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)"
+        },
+        "bone.speaker_ur.scale_y": {
+          "expr": "1 + 1.0*(.12*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)-.06)"
+        },
+        "speaker_ur_light": {
+          "expr": ".025 + 1.0*.6*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)"
+        },
+        "bone.speaker_ll.scale_y": {
+          "expr": "1 + 1.0*(.12*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)-.06)"
+        },
+        "speaker_ll_light": {
+          "expr": ".025 + 1.0*.6*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+        },
+        "bone.speaker_lr.scale_y": {
+          "expr": "1 + 1.0*(.12*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)-.06)"
+        },
+        "speaker_lr_light": {
+          "expr": ".025 + 1.0*.6*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+        },
+        "vu_left": {
+          "expr": "-50 + 1.0*(12+52*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3))"
+        },
+        "vu_left_light": {
+          "expr": ".025 + 1.0*.30*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)"
+        },
+        "vu_right": {
+          "expr": "-50 + 1.0*(12+52*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3))"
+        },
+        "vu_right_light": {
+          "expr": ".025 + 1.0*.30*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)"
+        },
+        "tube_left_light": {
+          "expr": ".08 + 1.0*.8*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+        },
+        "tube_right_light": {
+          "expr": ".08 + 1.0*.8*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+        },
+        "antenna_light": {
+          "expr": ".025 + 1.0*.9*((0.5 + 0.5*cos(tau*(1*t-0)))**3)"
+        },
+        "volume_knob": {
+          "expr": "12*((0.5 + 0.5*cos(tau*(1*t-0.5)))**3)"
         }
       }
     },
@@ -614,6 +1276,54 @@
         },
         "near_hand_pitch": {
           "expr": "-360*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.05)/0.85))))"
+        },
+        "bone.speaker_ul.scale_y": {
+          "expr": "1 + 0.9*(.12*(((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)*sin(pi*t)**2)-.06)"
+        },
+        "speaker_ul_light": {
+          "expr": ".025 + 0.9*.6*(((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)*sin(pi*t)**2)"
+        },
+        "bone.speaker_ur.scale_y": {
+          "expr": "1 + 0.9*(.12*(((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)*sin(pi*t)**2)-.06)"
+        },
+        "speaker_ur_light": {
+          "expr": ".025 + 0.9*.6*(((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)*sin(pi*t)**2)"
+        },
+        "bone.speaker_ll.scale_y": {
+          "expr": "1 + 0.9*(.12*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)-.06)"
+        },
+        "speaker_ll_light": {
+          "expr": ".025 + 0.9*.6*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)"
+        },
+        "bone.speaker_lr.scale_y": {
+          "expr": "1 + 0.9*(.12*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)-.06)"
+        },
+        "speaker_lr_light": {
+          "expr": ".025 + 0.9*.6*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)"
+        },
+        "vu_left": {
+          "expr": "-50 + 0.9*(12+52*(((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)*sin(pi*t)**2))"
+        },
+        "vu_left_light": {
+          "expr": ".025 + 0.9*.30*(((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)*sin(pi*t)**2)"
+        },
+        "vu_right": {
+          "expr": "-50 + 0.9*(12+52*(((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2))"
+        },
+        "vu_right_light": {
+          "expr": ".025 + 0.9*.30*(((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2)"
+        },
+        "tube_left_light": {
+          "expr": ".08 + 0.9*.8*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)"
+        },
+        "tube_right_light": {
+          "expr": ".08 + 0.9*.8*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)"
+        },
+        "antenna_light": {
+          "expr": ".025 + 0.9*.9*(((0.5 + 0.5*cos(tau*(1*t-0)))**3)*sin(pi*t)**2)"
+        },
+        "volume_knob": {
+          "expr": "12*(((0.5 + 0.5*cos(tau*(1*t-0.5)))**3)*sin(pi*t)**2)"
         }
       }
     },
@@ -648,6 +1358,54 @@
         },
         "rock_horns_vis": {
           "expr": "1 if .30 <= t <= .77 else 0"
+        },
+        "bone.speaker_ul.scale_y": {
+          "expr": "1 + 0.65*(.12*(((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)*sin(pi*t)**2)-.06)"
+        },
+        "speaker_ul_light": {
+          "expr": ".025 + 0.65*.6*(((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)*sin(pi*t)**2)"
+        },
+        "bone.speaker_ur.scale_y": {
+          "expr": "1 + 0.65*(.12*(((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)*sin(pi*t)**2)-.06)"
+        },
+        "speaker_ur_light": {
+          "expr": ".025 + 0.65*.6*(((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)*sin(pi*t)**2)"
+        },
+        "bone.speaker_ll.scale_y": {
+          "expr": "1 + 0.65*(.12*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)-.06)"
+        },
+        "speaker_ll_light": {
+          "expr": ".025 + 0.65*.6*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)"
+        },
+        "bone.speaker_lr.scale_y": {
+          "expr": "1 + 0.65*(.12*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)-.06)"
+        },
+        "speaker_lr_light": {
+          "expr": ".025 + 0.65*.6*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)"
+        },
+        "vu_left": {
+          "expr": "-50 + 0.65*(12+52*(((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)*sin(pi*t)**2))"
+        },
+        "vu_left_light": {
+          "expr": ".025 + 0.65*.30*(((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)*sin(pi*t)**2)"
+        },
+        "vu_right": {
+          "expr": "-50 + 0.65*(12+52*(((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2))"
+        },
+        "vu_right_light": {
+          "expr": ".025 + 0.65*.30*(((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2)"
+        },
+        "tube_left_light": {
+          "expr": ".08 + 0.65*.8*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)"
+        },
+        "tube_right_light": {
+          "expr": ".08 + 0.65*.8*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)"
+        },
+        "antenna_light": {
+          "expr": ".025 + 0.65*.9*(((0.5 + 0.5*cos(tau*(1*t-0)))**3)*sin(pi*t)**2)"
+        },
+        "volume_knob": {
+          "expr": "0*(((0.5 + 0.5*cos(tau*(1*t-0.5)))**3)*sin(pi*t)**2)"
         }
       }
     }

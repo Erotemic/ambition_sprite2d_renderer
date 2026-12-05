@@ -69,7 +69,7 @@ def playing(fret: str, pick: str, nod: str, glow: str = "0") -> dict:
         "far_hand_y": expr(f"{fy-art.GROUND_Y} + {uy}*({fret})"),
         "near_hand_x": expr(f"{px-art.CENTER_X} + {uy}*({pick})"),
         "near_hand_y": expr(f"{py-art.GROUND_Y} - {ux}*({pick})"),
-        # The restored ear aerials need clearance from the Director.
+        # Keep the rotating head clear of the Director on the shoulder.
         "robot_head": expr(f"(8/14)*({nod})"),
         "glow": expr(glow),
     }
@@ -138,6 +138,38 @@ CLIPS = {
     "windmill": windmill(False, 28, 45, .05, .90),
     "rock_salute": rock_salute(),
 }
+
+
+# Secondary music hardware animation is independent of the playing pose.
+# These are normalized-time demonstration envelopes, not a song clock.
+# The runtime can address the published tracks without altering the chassis.
+# Limit the diaphragm to 44*1.06 < the 47px stationary surround.
+def music_channels(clip_name: str, clip: dict) -> dict:
+    energy = {"idle": .35, "strum": .85, "riff": .7, "solo": .95,
+              "outro": .18, "hurt": .4, "feedback": 1.,
+              "windmill": .9, "rock_salute": .65}[clip_name]
+    loop = clip["loop"]
+    def envelope(hits, phase):
+        wave = f"(0.5 + 0.5*cos(tau*({hits}*t-{phase})))**3"
+        return wave if loop else f"({wave})*sin(pi*t)**2"
+    tracks = {}
+    for i, name in enumerate(art.SPEAKERS):
+        pulse = envelope(2 if i >= 2 else 4, (.0,.5,.0,.25)[i])
+        tracks[f"bone.{name}.scale_y"] = expr(f"1 + {energy}*(.12*({pulse})-.06)")
+        tracks[f"{name}_light"] = expr(f".025 + {energy}*.6*({pulse})")
+    for i, name in enumerate(art.METERS):
+        pulse = envelope(2+i*2, .1+i*.3)
+        tracks[name] = expr(f"-50 + {energy}*(12+52*({pulse}))")
+        tracks[f"{name}_light"] = expr(f".025 + {energy}*.30*({pulse})")
+    for i, name in enumerate(art.VALVES):
+        tracks[f"{name}_light"] = expr(f".08 + {energy}*.8*({envelope(2,i*.25)})")
+    tracks["antenna_light"] = expr(f".025 + {energy}*.9*({envelope(1,0)})")
+    tracks["volume_knob"] = expr(f"{12 if clip_name in ('solo','windmill','feedback') else 0}*({envelope(1,.5)})")
+    return tracks
+
+
+for name, row in CLIPS.items():
+    row["channels"].update(music_channels(name, row))
 
 
 def build() -> dict:
