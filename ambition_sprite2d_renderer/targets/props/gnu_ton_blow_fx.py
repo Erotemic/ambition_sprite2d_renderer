@@ -25,8 +25,11 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
+from ...authoring.fx_motion import Effect, Billow, fade, particles, polar, sparks, trajectory
+from ...authoring.array_curves import smoothstep_between as array_smooth
 from ..characters.gnu_ton_boss import _svg as svg
 from ..characters.gnu_ton_boss import giant_art as art
 from ._character_vfx_common import Canvas, make_spec, publish_canonical, publish_catalog, sheet_files
@@ -66,11 +69,6 @@ STONE = "#6b5a48"
 STONE_LIGHT = "#8d7a63"
 
 
-def _ease_out(t: float) -> float:
-    t = min(1.0, max(0.0, t))
-    return 1.0 - (1.0 - t) ** 3
-
-
 def _star(cx, cy, points, outer, inner, turn=0.0):
     pts = []
     for k in range(points * 2):
@@ -80,222 +78,147 @@ def _star(cx, cy, points, outer, inner, turn=0.0):
     return svg.poly(pts)
 
 
-def _jagged(cx, cy, n, outer, inner, seed, turn=0.0):
-    """A burst of ``n`` spikes whose lengths differ (a comic impact)."""
-    pts = []
-    for k in range(n * 2):
-        wobble = 0.78 + 0.22 * math.sin(seed + k * 2.39)
-        r = (outer * wobble) if k % 2 == 0 else inner
-        a = math.radians(turn) + math.pi * k / n
-        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-    return svg.poly(pts)
+# The encounter uses this local 256px canvas; the original surface positions
+# (y=120 and y=160 in 512 design units) map to y=188 and y=208.
+GOLD_PALETTE = ((84,43,31),(177,91,34),(245,174,53),(255,234,164),(255,253,240))
+ROCK_PALETTE = ((57,43,38),(101,78,54),(150,120,81),(218,187,132))
+DUST_PALETTE = ((77,59,48),(130,105,77),(191,160,118),(245,223,172))
 
 
-def glint(p: float) -> list[str]:
-    """A four-point star that flares, turns a little, and goes out."""
-    grow = math.sin(math.pi * min(1.0, p / 0.85))
-    if grow <= 0.02:
-        return []
-    out = []
-    long, short = 150.0 * grow, 22.0 * grow
-    turn = 12.0 * p
-    out.append(svg.path(_star(0.0, 0.0, 4, long, short * 0.6, turn - 90.0), WHITE, INK, 3.0))
-    out.append(svg.path(_star(0.0, 0.0, 4, long * 0.55, short * 0.35, turn - 45.0), GOLD_LIGHT, INK, 2.4))
-    out.append(svg.ellipse(0.0, 0.0, 16.0 * grow, 16.0 * grow, WHITE, INK, 2.4))
-    return out
+def _stone(c, x, y, radius, spin, alpha, tone):
+    points = [polar((x,y),spin+a,radius*(.82+.18*math.sin(a*3+tone)))
+              for a in (0.,1.08,2.39,3.74,5.02)]
+    c.poly(points,ROCK_PALETTE[0],alpha)
+    center=(x-.12*radius,y-.22*radius)
+    for i in range(len(points)):
+        col=ROCK_PALETTE[1+int(2.99*(.5+.5*math.cos(spin+i*math.tau/5+2.1)))]
+        c.poly([center,points[i],points[(i+1)%len(points)]],col,alpha)
 
 
-def streak(p: float) -> list[str]:
-    """Lines of speed along +X, out of a line at x = 0: they shoot out with the
-    limb and thin away behind it."""
-    out = []
-    reach = 240.0 * _ease_out(p / 0.45)
-    thin = max(0.0, 1.0 - max(0.0, p - 0.35) / 0.65)
-    if thin <= 0.02:
-        return out
-    for i, (dy, length, width) in enumerate(((-96, 0.7, 12), (-52, 1.0, 18), (-12, 0.85, 22), (30, 1.0, 18), (74, 0.75, 14),
-                                             (108, 0.55, 9))):
-        head = 10.0 + reach * length
-        tail = 10.0 + reach * length * max(0.0, (p - 0.2) / 0.8) ** 0.7
-        if head - tail < 6.0:
-            continue
-        w = width * thin
-        pts = [(tail, dy), (head - w, dy - w * 0.5), (head, dy), (head - w, dy + w * 0.5)]
-        out.append(svg.path(svg.poly(pts), CREAM if i % 2 else WHITE, INK, 2.4))
-    return out
-
-
-def quake(p: float) -> list[str]:
-    """A fist into the floor. The floor is the line y = 120: the cracks run
-    along it, a ring of dust goes out flat each way, and stones jump."""
-    floor = 120.0
-    out = []
-    # The flash of the blow, flat on the floor, gone at once.
-    if p < 0.3:
-        f = 1.0 - p / 0.3
-        out.append(svg.path(_jagged(0.0, floor - 30.0, 9, 170.0 * (0.6 + 0.4 * f), 50.0, 1.3), GOLD_LIGHT, INK, 3.0))
-        out.append(svg.ellipse(0.0, floor - 8.0, 70.0 * f, 22.0 * f, WHITE, INK, 2.4))
-    # The plume: dust thrown up where the fist went in, that billows and thins.
-    plume = max(0.0, 1.0 - max(0.0, p - 0.3) / 0.7)
-    if p > 0.04 and plume > 0.02:
-        rise = 170.0 * _ease_out(p / 0.6)
-        for k, (dx, up, r) in enumerate(((-30, 0.12, 54), (28, 0.28, 50), (-12, 0.48, 46), (16, 0.68, 40), (-6, 0.88, 32))):
-            rr = r * (0.5 + 0.7 * _ease_out(p / 0.5)) * (0.45 + 0.55 * plume)
-            out.append(svg.ellipse(dx * (1.0 + p), floor - 20.0 - rise * up, rr, rr * 0.9, DUST if k % 2 else DUST_DARK, INK, 2.2))
-    # The ring of dust: two rolls that go out along the floor each way.
-    spread = 40.0 + 150.0 * _ease_out(p)
-    dust = max(0.0, 1.0 - max(0.0, p - 0.45) / 0.55)
-    if dust > 0.02:
-        for s in (-1.0, 1.0):
-            for k, (back, r) in enumerate(((0.0, 34.0), (-36.0, 26.0), (-66.0, 18.0))):
-                x = s * (spread + back)
-                rr = r * (0.6 + 0.6 * p) * (0.4 + 0.6 * dust)
-                out.append(svg.ellipse(x, floor - rr * 0.7, rr * 1.35, rr, DUST if k == 0 else DUST_DARK, INK, 2.2))
-    # The cracks in the floor: zigzags out from the middle that stay a moment.
-    if p < 0.85:
-        reach = 170.0 * _ease_out(p / 0.25)
-        for s in (-1.0, 1.0):
-            pts = [(0.0, floor)]
-            for k in range(1, 6):
-                x = s * reach * k / 5.0
-                pts.append((x, floor - (6.0 if k % 2 else -4.0) - 2.0 * k))
-            out.append(svg.path("M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts), "none", INK, 5.0 * (1.0 - p)))
-    # Stones that jump and fall.
-    for k, (vx, vy, size) in enumerate(((-260, -760, 22), (-120, -900, 16), (70, -860, 19), (230, -720, 24), (-30, -1000, 14),
-                                        (300, -560, 15))):
-        t = p * 0.55
-        x, y = vx * t, floor - 10.0 + vy * t + 2600.0 * t * t
-        if y > floor or p > 0.95:
-            continue
-        r = size * (1.0 - 0.3 * p)
-        turn = 160.0 * p * (1 if k % 2 else -1)
-        pts = [(x + r * math.cos(math.radians(turn + a)), y + r * 0.8 * math.sin(math.radians(turn + a)))
-               for a in (0, 70, 150, 215, 290)]
-        out.append(svg.path(svg.poly(pts), STONE if k % 2 else STONE_LIGHT, INK, 2.2))
-    return out
-
-
-def impact(p: float) -> list[str]:
-    """A blow that lands: a burst that flares, and shards that fly out."""
-    out = []
-    if p < 0.55:
-        f = _ease_out(p / 0.2) * (1.0 - max(0.0, p - 0.25) / 0.3)
-        out.append(svg.path(_jagged(0.0, 0.0, 11, 190.0 * f + 20.0, 70.0 * f + 8.0, 0.7, 8.0), GOLD, INK, 3.2))
-        out.append(svg.path(_jagged(0.0, 0.0, 9, 120.0 * f + 10.0, 46.0 * f + 4.0, 2.1, -6.0), WHITE, INK, 2.6))
-    for k in range(8):
-        a = math.tau * k / 8.0 + 0.3
-        r0 = 60.0 + 260.0 * _ease_out(p)
-        length = 60.0 * (1.0 - p)
-        if length < 4.0:
-            continue
-        x0, y0 = r0 * math.cos(a), r0 * math.sin(a)
-        x1, y1 = (r0 + length) * math.cos(a), (r0 + length) * math.sin(a)
-        w = 9.0 * (1.0 - p)
-        nx, ny = -math.sin(a) * w, math.cos(a) * w
-        out.append(svg.path(svg.poly([(x0, y0), ((x0 + x1) / 2 + nx, (y0 + y1) / 2 + ny), (x1, y1),
-                                      ((x0 + x1) / 2 - nx, (y0 + y1) / 2 - ny)]), CREAM, INK, 2.0))
-    return out
-
-
-def clash(p: float) -> list[str]:
-    """Two blows that meet, along X: two wedges driven at the middle from each
-    side, a flash ring where they meet, and sparks thrown out square to them.
-    Equal and opposite: the picture is the same from each side."""
-    out = []
-    # The ring of the meeting: it goes out and thins.
-    ring = 40.0 + 200.0 * _ease_out(p / 0.7)
-    width = 22.0 * max(0.0, 1.0 - p / 0.8)
-    if width > 0.5:
-        out.append(svg.ellipse(0.0, 0.0, ring, ring * 0.82, "none", INK, width + 4.0))
-        out.append(svg.ellipse(0.0, 0.0, ring, ring * 0.82, "none", GOLD_LIGHT, width))
-    # The two wedges: driven in, then thrown back from each other.
-    back = 70.0 * _ease_out(max(0.0, p - 0.15) / 0.6)
-    size = 1.0 - max(0.0, p - 0.45) / 0.55
-    if size > 0.05:
-        for s in (-1.0, 1.0):
-            x0 = s * (24.0 + back)
-            pts = [(x0, 0.0), (x0 + s * 120.0 * size, -54.0 * size), (x0 + s * 96.0 * size, 0.0), (x0 + s * 120.0 * size, 54.0 * size)]
-            out.append(svg.path(svg.poly(pts), WHITE if s > 0 else CREAM, INK, 3.0))
-    # The flash where they met.
-    if p < 0.4:
-        f = 1.0 - p / 0.4
-        out.append(svg.path(_star(0.0, 0.0, 4, 150.0 * f + 20.0, 26.0 * f + 6.0, 90.0), WHITE, INK, 3.0))
-    # Sparks, square to the blows: up and down.
-    for k, (a, speed) in enumerate(((-90, 1.0), (-70, 0.8), (-110, 0.85), (90, 1.0), (70, 0.75), (110, 0.9), (-80, 0.6), (100, 0.65))):
-        r0 = 30.0 + 230.0 * speed * _ease_out(p)
-        length = 46.0 * (1.0 - p)
-        if length < 4.0:
-            continue
-        ar = math.radians(a)
-        x0, y0 = r0 * math.cos(ar), r0 * math.sin(ar)
-        x1, y1 = (r0 + length) * math.cos(ar), (r0 + length) * math.sin(ar)
-        out.append(svg.path(f"M{x0:.1f},{y0:.1f} L{x1:.1f},{y1:.1f}", "none", GOLD_LIGHT if k % 2 else WHITE, 6.0 * (1.0 - p)))
-    return out
-
-
-def power_up(p: float) -> list[str]:
-    """The scholar takes his power from the giant's shoulders: rings of gold
-    go up round him, and sparks rise. Upright: its bottom is his feet
-    (y = 200)."""
-    out = []
-    feet = 200.0
-    for k in range(3):
-        u = (p * 1.5 - k * 0.25) % 1.0
-        if u < 0.02 or u > 0.98:
-            continue
-        y = feet - 400.0 * u
-        r = 110.0 * (1.0 - 0.45 * u)
-        w = 10.0 * (1.0 - u)
-        out.append(svg.ellipse(0.0, y, r, r * 0.26, "none", INK, w + 3.0))
-        out.append(svg.ellipse(0.0, y, r, r * 0.26, "none", GOLD_LIGHT if k % 2 else GOLD, w))
-    for k in range(9):
-        u = (p * 2.0 + k * 0.37) % 1.0
-        x = 120.0 * math.sin(k * 2.1 + p * 3.0) * (1.0 - u * 0.4)
-        y = feet - 30.0 - 380.0 * u
-        size = 14.0 * (1.0 - u)
-        if size < 2.0:
-            continue
-        out.append(svg.path(_star(x, y, 4, size * 2.2, size * 0.5, 45.0 * k), WHITE if k % 3 else GOLD_LIGHT, INK, 1.8))
-    return out
-
-
-def liftoff(p: float) -> list[str]:
-    """The launch into space, from the floor (the line y = 160): a flat ring
-    of force goes out along it, and a column of smoke and fire is left under
-    what went up."""
-    floor = 160.0
-    out = []
-    # The ring along the floor.
-    spread = 60.0 + 200.0 * _ease_out(p)
-    fade = max(0.0, 1.0 - p / 0.9)
-    if fade > 0.02:
-        out.append(svg.ellipse(0.0, floor - 6.0, spread, 26.0 + 30.0 * p, "none", INK, 14.0 * fade + 4.0))
-        out.append(svg.ellipse(0.0, floor - 6.0, spread, 26.0 + 30.0 * p, "none", CREAM, 14.0 * fade))
-    # The column: fire at its foot at first, then smoke that climbs.
-    if p < 0.35:
-        f = 1.0 - p / 0.35
-        out.append(svg.path(_jagged(0.0, floor - 50.0, 8, 120.0 * f + 30.0, 40.0, 0.9, -90.0), GOLD, INK, 3.0))
-        out.append(svg.path(_jagged(0.0, floor - 40.0, 7, 70.0 * f + 16.0, 24.0, 2.3, -90.0), WHITE, INK, 2.4))
-    rise = 300.0 * _ease_out(p / 0.8)
-    for k, (dx, up, r) in enumerate(((-40, 0.0, 50), (36, 0.15, 46), (-20, 0.35, 42), (24, 0.55, 36), (-8, 0.78, 30), (10, 1.0, 22))):
-        rr = r * (0.6 + 0.8 * _ease_out(p / 0.5)) * (1.0 - 0.5 * max(0.0, p - 0.6) / 0.4)
-        if rr < 4.0:
-            continue
-        out.append(svg.ellipse(dx * (1.0 + p), floor - 30.0 - rise * up, rr, rr * 0.9, DUST if k % 2 else DUST_DARK, INK, 2.2))
-    return out
-
-
-def thrust_puff(p: float) -> list[str]:
-    """A push in space, along +X: a puff of vapour left behind (toward -X)
-    that grows and goes."""
-    out = []
-    for k, (dx, r) in enumerate(((-20, 30), (-60, 24), (-96, 16))):
-        x = dx * (1.0 + 1.6 * p)
-        rr = r * (0.6 + 1.0 * _ease_out(p)) * (1.0 - p)
-        if rr < 3.0:
-            continue
-        out.append(svg.ellipse(x, 0.0, rr, rr * 0.86, WHITE if k == 0 else CREAM, INK, 2.2))
-    return out
+def _giant_motion(anim: str, p: float) -> Image.Image:
+    c=Effect(FRAME_SIZE,scale=2)
+    if p>=1.:
+        return c.finish()
+    center=(128.,128.)
+    q=1-(1-p)**2.4
+    a=fade(p,.42,1.)
+    cream=(255,245,210)
+    gold=(246,181,58)
+    if anim=='gnu_blow_glint':
+        # A narrow line opens into a brief hot crossing, then converges again.
+        intensity=math.sin(math.pi*p)**.65
+        c.glow(center,54.,gold,.24*intensity,aspect=.64)
+        c.glint(center,67*intensity,gold,intensity,angle=-.08,aspect=.55)
+        for sign in (-1,1):
+            c.arc(center,24+28*q,sign*1.1,sign*1.3,3.2*intensity,gold,intensity*.85,core=cream)
+    elif anim=='gnu_blow_streak':
+        # A pressure front travels out of the portal along +x. Wake fibres
+        # retract from the start rather than the whole sheet translating.
+        for i,part in enumerate(particles(36,8)):
+            y=128+(i-3.5)*13
+            reach=108*(.68+.30*part.speed)*q
+            tail=reach*max(0,(p-.22)/.78)**.8
+            length=max(.1,reach-tail)
+            points=[(128+tail,y),(128+tail+.45*length,y+2*math.sin(i+p*3)),(128+reach,y)]
+            c.ribbon(points,[.1,3.7*part.size*a,.08],gold,a,core=cream,core_ratio=.39)
+        c.arc((128+90*q,128),16+9*q,-1.2,2.4,3.2*a,cream,a*.86)
+    elif anim=='gnu_hammer_quake':
+        ground=188.
+        origin=(128.,ground-3)
+        if p<.35:
+            flash=fade(p,.04,.35)
+            c.glow(origin,62,gold,.50*flash,aspect=.33)
+            c.glint((128.,ground-12),47*flash,gold,flash,angle=0.,aspect=.54)
+        # Two separate outward-moving rolls and a connected central plume.
+        lobes=[]
+        for sign in (-1,1):
+            for j in range(5):
+                reach=(14+74*q)*(1-.13*j)
+                r=(17+13*q)*(1-.09*j)
+                lobes.append(Billow((128+sign*reach,ground-6-r*.50-5*q*math.sin(j)),r*1.54,r*.69,.94-.07*j))
+        for j in range(6):
+            r=(22+16*q)*(1-.10*j)
+            lobes.append(Billow((128+math.sin(j*2.1+p*2)*9,ground-16-(6+83*q)*j/5),r,r*.95,.94-.06*j))
+        c.cloud(lobes,DUST_PALETTE,phase=3*p,detail=3.8,opacity=.88*a,ground=ground,threshold=.12,softness=.19)
+        # A fissure branches from the contact and becomes visible along its
+        # length. The geometry is stable; no new cracks appear at random.
+        for sign in (-1,1):
+            reach=92*min(1.,p*3+.20)
+            points=[(128+sign*reach*i/7,ground+(0 if i==0 else 2.5*math.sin(i*2.9)+1.0*i)) for i in range(8)]
+            c.line(points,(55,37,30),2.4,fade(p,.4,.86))
+            c.line([(x,y-1.2) for x,y in points],(224,185,122),.8,fade(p,.4,.86)*.55)
+        for i,part in enumerate(particles(113,14,angle=-math.pi/2,spread=math.pi*.93)):
+            t=p-part.delay*.25
+            if t<0: continue
+            x,y=trajectory(origin,part,t,190.,gravity=118.,drag=.9)
+            if 10<x<246 and 12<y<ground-3:
+                _stone(c,x,y,3.8*part.size,part.spin*t+i,a,part.tone)
+    elif anim in ('gnu_blow_impact','gnu_blow_clash'):
+        clash=anim=='gnu_blow_clash'
+        hot=fade(p,.08,.58)
+        c.glow(center,56 if clash else 46,gold,.42*hot,aspect=.7 if clash else 1.)
+        # One broad shock front, not nested static polygons. The opposing
+        # clash ejects vertically; an ordinary impact ejects in all directions.
+        c.pressure_wave(center,19+83*q,4.8*(1-.7*p),gold,a*.88*fade(p,.28,.82),aspect=.86 if clash else 1.,phase=2*p)
+        if clash:
+            for sign in (-1,1):
+                for i in range(3):
+                    dx=sign*(18+65*q+i*8)
+                    dy=(i-1)*15
+                    c.ribbon([(128+dx,128+dy),(128+dx*.55,128+dy*.5),(128+sign*4,128)],
+                             [.08,7*hot,1.2*hot],gold,hot,core=cream,core_ratio=.48)
+            c.glint(center,68*hot,gold,hot,angle=math.pi/2,aspect=.50)
+            for angle in (-math.pi/2,math.pi/2):
+                sparks(c,center,p,seed=51,count=9,speed=177.,angle=angle,spread=1.20,gravity=0.,
+                       colors=(gold,cream,(255,138,48)),alpha=a,length=24.,size=2.8)
+        else:
+            for i,part in enumerate(particles(61,12)):
+                ang=part.angle
+                root=polar(center,ang,5+12*p)
+                tip=polar(center,ang,(24+47*part.speed)*(1+.35*p))
+                c.ribbon([root,polar(center,ang+.09,22),tip],[3*hot,6*hot*part.size,.06],gold,hot,core=cream,core_ratio=.48)
+            c.glint(center,35*hot,cream,hot,angle=.2,aspect=.83)
+            sparks(c,center,p,seed=61,count=20,speed=178.,gravity=16.,colors=(gold,cream,(248,117,41)),alpha=a,length=22.,size=2.4)
+    elif anim=='gnu_power_up':
+        # Rising elliptical streams wrap a body; no opaque fill over the actor.
+        for i in range(4):
+            f=(p*1.5+i/4)%1.
+            y=226-194*f
+            r=51*(1-.42*f)
+            envelope=math.sin(math.pi*f)**.65*a
+            c.arc((128,y),r,p*5+i*1.6,math.pi*1.58,4.8*envelope,gold,envelope,aspect=.28,core=cream,ripple=1.0)
+        for i,part in enumerate(particles(98,24)):
+            f=(p*2+i/24)%1.
+            x=128+math.sin(part.angle+f*4)*47*(1-.45*f)
+            y=224-192*f
+            strength=math.sin(math.pi*f)**.6*a
+            c.ribbon([(x,y+13),(x+1,y)],[.05,2.7*part.size],gold,strength,core=cream)
+    elif anim=='gnu_liftoff':
+        ground=208.
+        origin=(128.,ground-5)
+        c.pressure_wave(origin,18+91*q,4.5*(1-.72*p),gold,a,aspect=.26,phase=1.1*p)
+        lobes=[Billow((128+math.sin(j*1.7+p*3)*14,ground-18-(27+127*q)*j/7),
+                     (23+26*q)*(1-.075*j),22+14*q,.94-.045*j) for j in range(8)]
+        c.cloud(lobes,DUST_PALETTE,phase=4*p,detail=4.2,opacity=.89*a,ground=ground,threshold=.12,softness=.19)
+        if p<.44:
+            hot=fade(p,.05,.44)
+            fire=[Billow((128+5*math.sin(j*2.4),ground-10-j*(7+9*q)),18-j*2,14,.96) for j in range(5)]
+            c.cloud(fire,GOLD_PALETTE,phase=p*5,detail=2.,opacity=hot,heat=.18,ground=ground)
+        sparks(c,origin,p,seed=78,count=18,speed=154.,angle=-math.pi/2,spread=1.9,gravity=16.,colors=(gold,cream),alpha=a,length=19.,size=2.1)
+    elif anim=='gnu_thrust_puff':
+        # Expansion and advection away from the source, even in zero gravity.
+        lobes=[Billow((128-(7+j*12)*(1+q),128+math.sin(j*2.4+p*4)*5),
+                     (14+j*2.0)*(1+q*.65),(14+j*1.3)*(1+q*.6),.96-.085*j) for j in range(6)]
+        c.cloud(lobes,((67,75,88),(117,138,152),(194,212,217),(249,255,245)),phase=3*p,detail=2.8,opacity=a,threshold=.12,softness=.20)
+    else:
+        raise ValueError(anim)
+    # Leave room around the published quad; no visible clipped particles.
+    pixels=np.array(c.image)
+    y,x=np.mgrid[:pixels.shape[0],:pixels.shape[1]]/c.scale
+    margin=np.minimum(np.minimum(x,256-x),np.minimum(y,256-y))
+    pixels[...,3]=np.round(pixels[...,3]*array_smooth(1.,5.,margin)).astype(np.uint8)
+    c.image=Image.fromarray(pixels)
+    return c.finish()
 
 
 APPLE = "#d6a21e"
@@ -344,14 +267,11 @@ def apple_bonk(p: float) -> list[str]:
     return out
 
 
-DRAWINGS = {"gnu_blow_glint": glint, "gnu_blow_streak": streak, "gnu_hammer_quake": quake, "gnu_blow_impact": impact,
-            "gnu_blow_clash": clash, "gnu_power_up": power_up, "gnu_liftoff": liftoff, "gnu_thrust_puff": thrust_puff,
-            "gnu_apple_bonk": apple_bonk}
-
-
 def render_row(anim: str, p: float) -> Image.Image:
+    if anim != "gnu_apple_bonk":
+        return _giant_motion(anim, p)
     svg.configure(dx=0.0, dy=0.0, ink=INK, ow=art.OW, colors=art.C)
-    svg.part("fx", "Effect", "fx", "fx", 10, DRAWINGS[anim](p))
+    svg.part("fx", "Effect", "fx", "fx", 10, apple_bonk(p))
     half = VIEW / 2.0
     return art._raster(art._document((-half, -half, VIEW, VIEW)), FRAME_SIZE)
 

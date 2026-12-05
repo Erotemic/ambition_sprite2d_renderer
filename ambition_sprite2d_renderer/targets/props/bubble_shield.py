@@ -9,9 +9,7 @@ and where a blow was taken, and the cracks grow as the guard is spent.
 All three are WHITE: the game gives the hue, because the hue is the state of
 the guard (blue whole, red spent, gold for a parry).
 
-* ``field``: a bubble seen from the front, in flat bands as the rest of the
-  game is drawn: a thin interior the body shows through, a deeper band toward
-  the edge, a bright crisp rim, and two glints of glass.
+* ``field``: a bubble seen from the front, with a translucent interior, Fresnel rim and curved directional reflections.
 * ``lattice``: a honeycomb of thin lines that TILES in both directions. The
   shader wraps it on the bubble as on a ball. Its alpha is the line.
 * ``cracks``: cracks that start at the rim and branch toward the middle. The
@@ -28,7 +26,9 @@ from pathlib import Path
 from shutil import copy2
 from typing import Iterable, List
 
+import numpy as np
 from PIL import Image, ImageChops, ImageDraw
+from ...authoring.array_curves import smoothstep_between as array_smooth
 
 from ...authoring.sheet_build import build_sheet
 
@@ -57,53 +57,43 @@ def _white(alpha: Image.Image) -> Image.Image:
 
 
 def _field() -> Image.Image:
+    """Spherical dielectric membrane, evaluated in orthographic projection.
+
+    White RGB is required by the runtime tint. The entire material (Fresnel
+    response, reflected light, and skin thickness) is encoded in alpha.
+    The projected edge remains exactly the shader's 0.94 radius.
+    """
     n = SIZE * SUPER
-    c = n / 2
-    alpha = Image.new("L", (n, n), 0)
-    d = ImageDraw.Draw(alpha)  # raw-draw-ok: a one-channel mask, with no colour to composite
-
-    def disc(radius: float, value: int) -> None:
-        r = radius * c
-        d.ellipse((c - r, c - r, c + r, c + r), fill=value)
-
-    # From the edge to the middle: the rim, the deep band, the thin interior.
-    disc(0.940, 245)
-    disc(0.895, 150)
-    disc(0.860, 112)
-    disc(0.700, 84)
-    disc(0.470, 66)
-    # A second thin ring inside the rim, as glass has.
-    ring = Image.new("L", (n, n), 0)
-    rd = ImageDraw.Draw(ring)  # raw-draw-ok: a one-channel mask, with no colour to composite
-    for radius, value in ((0.805, 150), (0.790, 0)):
-        r = radius * c
-        rd.ellipse((c - r, c - r, c + r, c + r), fill=value)
-    alpha = ImageChops.lighter(alpha, ring)
-    # The glints: a crescent at the upper left, and a short one at the lower right.
-    glint = Image.new("L", (n, n), 0)
-    gd = ImageDraw.Draw(glint)  # raw-draw-ok: a one-channel mask, with no colour to composite
-
-    def crescent(r_out: float, r_in: float, start: float, end: float, value: int) -> None:
-        pts = []
-        steps = 40
-        for i in range(steps + 1):
-            a = math.radians(start + (end - start) * i / steps)
-            pts.append((c + r_out * c * math.cos(a), c + r_out * c * math.sin(a)))
-        for i in range(steps + 1):
-            a = math.radians(end - (end - start) * i / steps)
-            # narrow at both ends
-            t = i / steps
-            r = r_in + (r_out - r_in) * (1.0 - math.sin(math.pi * t)) * 0.92
-            pts.append((c + r * c * math.cos(a), c + r * c * math.sin(a)))
-        gd.polygon(pts, fill=value)
-
-    crescent(0.74, 0.60, 196.0, 262.0, 225)
-    crescent(0.74, 0.66, 30.0, 58.0, 170)
-    r = 0.045 * c
-    gx, gy = c + 0.50 * c * math.cos(math.radians(276.0)), c + 0.50 * c * math.sin(math.radians(276.0))
-    gd.ellipse((gx - r, gy - r, gx + r, gy + r), fill=210)
-    alpha = ImageChops.lighter(alpha, glint)
-    return _white(alpha.resize((SIZE, SIZE), Image.Resampling.LANCZOS))
+    y, x = np.mgrid[:n, :n].astype(np.float32)
+    x = ((x+.5)/n*2-1)/.94
+    y = ((y+.5)/n*2-1)/.94
+    r = np.hypot(x,y)
+    z = np.sqrt(np.maximum(0,1-r*r))
+    # Grazing incidence: the membrane is nearly invisible face-on but catches
+    # substantially more light when the viewing ray skims its surface.
+    fresnel = (1-z)**2.5
+    angle = np.arctan2(y,x)
+    base = .082+.25*fresnel
+    # Two physical reflection bands: one long soft source above-left, and a
+    # smaller opposing reflection. Reflectance is directional, not dots.
+    def lobe(center, sharp):
+        return np.maximum(0.,np.cos(angle-center))**sharp
+    primary = lobe(-2.05,5.)
+    secondary = lobe(.62,14.)
+    rim = np.exp(-((r-.974)/.012)**2)
+    skin = np.exp(-((r-.93)/.045)**2)
+    base += skin*(.13+.28*primary+.10*secondary)
+    base += rim*(.48+.30*primary+.17*secondary)
+    # The reflection is a ribbon across the curved front. Its width varies
+    # with incidence and fades at both ends; no floating detached highlight.
+    reflection_r = .74+.045*np.sin(2*(angle+2.05))
+    broad = np.exp(-((r-reflection_r)/.075)**2)*primary
+    sharp = np.exp(-((r-reflection_r-.038)/.017)**2)*primary**2
+    base += .20*broad+.46*sharp
+    base += .22*np.exp(-((r-.80)/.028)**2)*secondary
+    # Anti-alias the silhouette before reduction.
+    alpha = np.clip(base,0,1)* (1-array_smooth(.993,1.,r))
+    return _white(Image.fromarray(np.round(255*alpha).astype(np.uint8)).resize((SIZE,SIZE), Image.Resampling.LANCZOS))
 
 
 def _lattice() -> Image.Image:
@@ -149,26 +139,26 @@ def _cracks() -> Image.Image:
     rng = random.Random(7)
 
     def grow(x: float, y: float, heading: float, length: float, width: float, t0: float, t1: float, depth: int) -> None:
-        steps = max(3, int(length / (0.035 * n)))
+        steps = max(3, int(length / (0.046 * n)))
         for k in range(steps):
             t = t0 + (t1 - t0) * k / steps
-            heading += rng.uniform(-0.38, 0.38)
+            heading += rng.uniform(-0.48, 0.48)
             step = length / steps
             nx, ny = x + step * math.cos(heading), y + step * math.sin(heading)
-            w = max(SUPER * 1.2, width * (1.0 - 0.6 * k / steps))
+            w = max(SUPER * 0.55, width * (1.0 - 0.78 * k / steps))
             ld.line([(x, y), (nx, ny)], fill=255, width=int(w))
             wd.line([(x, y), (nx, ny)], fill=int(255 * min(1.0, t)), width=int(w) + SUPER * 2)
             x, y = nx, ny
-            if depth < 2 and rng.random() < 0.42:
+            if depth < 2 and 0 < k < steps-1 and rng.random() < (0.30 if depth==0 else 0.19):
                 side = rng.choice((-1.0, 1.0))
-                grow(x, y, heading + side * rng.uniform(0.6, 1.1), length * rng.uniform(0.3, 0.5), w * 0.7,
+                grow(x, y, heading + side * rng.uniform(0.68, 1.28), length * rng.uniform(0.24, 0.48), w * 0.60,
                      t, min(1.0, t + (t1 - t0) * 0.6), depth + 1)
 
     # Each crack starts on the rim and goes toward the middle. They do not start at once.
     for start, first in ((38.0, 0.0), (205.0, 0.18), (300.0, 0.36), (118.0, 0.5)):
         a = math.radians(start)
         x, y = c + 0.93 * c * math.cos(a), c + 0.93 * c * math.sin(a)
-        grow(x, y, a + math.pi + rng.uniform(-0.2, 0.2), 0.72 * c, SUPER * 4.2, first, min(1.0, first + 0.55), 0)
+        grow(x, y, a + math.pi + rng.uniform(-0.2, 0.2), 0.76 * c, SUPER * 2.5, first, min(1.0, first + 0.55), 0)
     # Only inside the bubble.
     mask = Image.new("L", (n, n), 0)
     r = 0.93 * c
@@ -196,7 +186,7 @@ def render_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
 ACTOR_METADATA = {
     "actor": {"character_id": "prop_bubble_shield", "display_name": "Bubble Shield"},
     "visual_description": {
-        "intent": "The field about a body that guards: a flat-banded bubble, a honeycomb and cracks, all white.",
+        "intent": "The field about a body that guards: a spherical dielectric membrane, a honeycomb and cracks, all white.",
         "visual_language": ["white: the game gives the hue, which is the state of the guard"],
     },
     "tags": ["effect", "shield"],

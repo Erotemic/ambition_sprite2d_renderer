@@ -30,9 +30,9 @@ Styles:
 
 - ``arc``: a bright arc whose head travels from the hand to the tip over the
   first half of the row, the tail after it; it thins and goes out on the
-  follow through (the three polygons).
+  follow through (a sampled, advected surface).
 - ``blade``: a crescent with a hard bright edge and fibres behind it.
-- ``impact``: a fist or a kick: speed streaks along the blow and a burst
+- ``impact``: a fist or a kick: speed streaks along the blow and a brief compression flash and ballistic sparks
   where it lands.
 - ``ink``: a pen stroke that lifts, with drops off its tip.
 - ``shard``: a faceted crescent that breaks into triangles.
@@ -47,21 +47,22 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
-from typing import Callable, Dict, List, Sequence, Tuple
+from typing import Dict, List, Tuple
 
+import numpy as np
 from PIL import Image
 
-from ...authoring.common_draw import mix_color
 from ...authoring.sheet_build import build_sheet
-from ...core.draw import blending_draw
 from ...authoring.rig import clamp, smoothstep_between as _smooth
+from ...authoring.array_curves import smoothstep_between as array_smooth
+from ...authoring.fx_motion import Effect, fade, particles, polar, sparks
 
 RGB = Tuple[int, int, int]
 Point = Tuple[float, float]
 
 FRAME_SIZE = (192, 96)
-SUPER = 4
 REACH = float(FRAME_SIZE[0])
 AXIS_Y = FRAME_SIZE[1] / 2.0
 HALF = FRAME_SIZE[1] / 2.0
@@ -116,14 +117,6 @@ PATHS: Dict[str, Path_] = {
 }
 
 
-def _mix(a: RGB, b: RGB, k: float) -> RGB:
-    return mix_color(a, b, clamp(k))
-
-
-def _rgba(c: RGB, alpha: float = 1.0) -> Tuple[int, int, int, int]:
-    return (c[0], c[1], c[2], max(0, min(255, round(255 * alpha))))
-
-
 def _point(path: Path_, t: float) -> Point:
     """The line of the blow at `t` (0 at the hand, 1 at the tip), in pixels."""
     x0, y0 = path.start
@@ -160,306 +153,194 @@ def _normal(path: Path_, t: float) -> Point:
     return nx, ny
 
 
-def _band(path: Path_, t0: float, t1: float, scale: float, inset: float, steps: int = 56) -> List[Point]:
-    """The outline of the blow from `t0` to `t1`: its edge and an edge `scale`
-    of its width inside it, moved in by `inset` of the width. A centred blow is
-    a band about its line."""
-    outer: List[Point] = []
-    inner: List[Point] = []
-    for i in range(steps + 1):
-        t = t0 + (t1 - t0) * i / steps
-        x, y = _point(path, t)
-        nx, ny = _normal(path, t)
-        # A piece of the blow has a point at each of its ends.
-        ends = math.sin(math.pi * i / steps) ** 0.45 if (t0, t1) != (0.0, 1.0) else 1.0
-        w = _width(path, t) * ends
-        if path.centred:
-            # `inset` has no meaning for a band about the line: it narrows by
-            # `scale` alone.
-            half = w * scale * 0.5
-            outer.append((x + nx * half, y + ny * half))
-            inner.append((x - nx * half, y - ny * half))
-        else:
-            outer.append((x + nx * w * inset, y + ny * w * inset))
-            inner.append((x + nx * w * max(inset, scale), y + ny * w * max(inset, scale)))
-    return outer + inner[::-1]
+# --- Sampled motion and material ------------------------------------------------
 
 
-def _scaled(points: Sequence[Point]) -> List[Point]:
-    return [(x * SUPER, y * SUPER) for x, y in points]
+@lru_cache(maxsize=6)
+def _curve_coordinates(path: Path_, scale: int):
+    """Invert the monotone swing curve by x, then measure signed normal distance.
+
+    Coordinates are fixed throughout a clip. A cut is swept along this curve,
+    not rotated or translated as a complete picture. Path_ remains the one
+    description of the six swing directions.
+    """
+    y, x = np.mgrid[:FRAME_SIZE[1]*scale, :FRAME_SIZE[0]*scale].astype(np.float32)
+    x = (x+.5)/scale
+    y = (y+.5)/scale
+    ts = np.linspace(0., 1., 161)
+    points = np.array([_point(path, float(t)) for t in ts])
+    along = np.interp(x, points[:,0], ts).astype(np.float32)
+    py = np.interp(along, ts, points[:,1]).astype(np.float32)
+    ny = np.interp(along, ts, [_normal(path,float(t))[1] for t in ts]).astype(np.float32)
+    # Normal distance to first order about the curve. At this resolution it
+    # keeps the edge sharp without a per-pixel nearest-segment search.
+    across = (y-py)*ny
+    valid = (x >= points[0,0]) & (x <= points[-1,0])
+    width = np.interp(along,ts,[_width(path,float(t)) for t in ts]).astype(np.float32)
+    return along,across,width,valid
 
 
-def _inside_frame(x: float, y: float) -> bool:
-    return 0.0 <= x <= REACH * 0.99 and 0.0 <= y <= FRAME_SIZE[1]
+def _mix_field(a: RGB, b: RGB, t):
+    return np.asarray(a,dtype=np.float32) + (np.asarray(b,dtype=np.float32)-np.asarray(a,dtype=np.float32))*np.clip(t,0,1)[...,None]
 
 
-# ── what flies off ─────────────────────────────────────────────────────────
-
-
-def _bits(path: Path_, count: int, seed: int) -> List[Tuple[float, float, float, float]]:
-    """`count` bits along the blow: (t along it, way back, way out, size).
-    A fixed sequence, so each frame of a row draws the same bits further on."""
-    out = []
-    for i in range(count):
-        a = math.sin((i + 1) * 12.9898 + seed * 78.233) * 43758.5453
-        b = math.sin((i + 1) * 39.3468 + seed * 11.135) * 24634.6345
-        c = math.sin((i + 1) * 73.156 + seed * 52.235) * 13758.937
-        fa, fb, fc = a - math.floor(a), b - math.floor(b), c - math.floor(c)
-        out.append((0.35 + 0.6 * fa, 0.04 + 0.12 * fb, 0.18 + 0.5 * fc, 0.55 + 0.6 * fb))
-    return out
-
-
-def _bit_at(path: Path_, bit, fly: float) -> Tuple[float, float, float, float]:
-    """Where a bit is after flying `fly` (0..1): back along the blow and out
-    to the outside of its bow. Never ahead of the tip."""
-    t, back, out, size = bit
-    x, y = _point(path, t)
-    nx, ny = _normal(path, t)
-    x = x - REACH * back * fly
-    sign = -1.0 if not path.centred else (1.0 if t * 10 % 2 < 1 else -1.0)
-    x += nx * sign * HALF * out * fly
-    y += ny * sign * HALF * out * fly + HALF * 0.15 * fly * fly
-    return min(x, REACH * 0.97), y, size, 1.0 - fly
-
-
-def _mote(draw, kind: str, x: float, y: float, r: float, fill, rim) -> None:
-    """One bit of an energy blow, in its own shape."""
-    s = SUPER
-    if r <= 0.35:
-        return
-    if kind == "cell":
-        for grow, f in ((1.2, rim), (0.0, fill)):
-            q = r + grow
-            draw.rectangle((round((x - q) * s), round((y - q) * s), round((x + q) * s), round((y + q) * s)), fill=f)
-    elif kind == "star":
-        for grow, f in ((1.0, rim), (0.0, fill)):
-            q = r * 2.2 + grow
-            p = r * 0.45 + grow * 0.5
-            pts = [(x + q, y), (x + p, y + p), (x, y + q), (x - p, y + p), (x - q, y), (x - p, y - p), (x, y - q), (x + p, y - p)]
-            draw.polygon(_scaled(pts), fill=f)
-    elif kind == "chalk":
-        # A short dash of chalk, a little rough.
-        for grow, f in ((0.9, rim), (0.0, fill)):
-            q = r + grow
-            draw.polygon(_scaled([(x - q * 1.8, y - q * 0.5), (x + q * 1.6, y - q * 0.8), (x + q * 1.8, y + q * 0.5), (x - q * 1.5, y + q * 0.7)]), fill=f)
+def _surface(c: Effect, path: Path_, pal: Palette, p: float, style: str):
+    u,d,w,valid = _curve_coordinates(path,c.scale)
+    # The full stroke is present at contact, except the deliberately travelling
+    # arc. Follow-through starts at the hand and leaves the tip last.
+    head = min(1., .58+.50*_smooth(0.,.45,p)) if style == 'arc' else 1.
+    tail = .86*_smooth(.05,.96,p)
+    thin = 1.-.81*_smooth(.12,1.,p)
+    opacity = fade(p,.35,1.)
+    segment = np.clip((u-tail)/max(.001,head-tail),0,1)
+    tips = np.maximum(0.,np.sin(np.pi*segment))**.48
+    ends = array_smooth(tail,tail+.045,u)*(1-array_smooth(head-.045,head,u))*valid
+    # Slight advected folds have a fixed spatial frequency; they do not jump
+    # randomly between drawings. Blade edges are especially clean.
+    fold = np.sin(27*u-9*p+1.8*np.sin(u*13+2*p))
+    w = np.maximum(.18,w*thin*tips*(.65+.35*segment))
+    if style == 'impact':
+        w *= .54
+    elif style == 'blade':
+        w *= .64
+    elif style == 'energy':
+        w *= .76
+    centered = path.centred or style == 'impact'
+    q = np.abs(d)/(w*.53) if centered else d/w
+    inside = array_smooth(-.045,.035,q)*(1-array_smooth(.87,1.03,q))
+    if centered:
+        inside = 1-array_smooth(.79,1.04,q)
+    # A hot clean edge and translucent material behind it; ink instead has
+    # dark mass, a thin wet specular reflection, and tapering dry brush fibres.
+    if style == 'ink':
+        bristle = .5+.25*np.sin(37*q+3*np.sin(u*18))+ .25*np.sin(61*q-5*u)
+        coverage = inside*(.74+.26*bristle)
+        value = .12+.30*(1-np.clip(q,0,1))+.43*np.exp(-((q-.14)/.065)**2)
+        rgb = _mix_field(pal.edge,pal.body,value)
+        rgb = np.where((q<.095)[...,None],_mix_field(pal.body,pal.core,.60*np.ones_like(q)),rgb)
+    elif style == 'shard':
+        facet = (np.floor(u*9+q*1.3).astype(np.int32)%3)/2
+        value = .26+.40*facet+.21*np.clip(1-q,0,1)+.20*np.exp(-((q-.10)/.08)**2)
+        rgb = _mix_field(pal.edge,pal.core,value)
+        coverage = inside*(.8+.2*facet)
     else:
-        for grow, f in ((1.0, rim), (0.0, fill)):
-            q = r + grow
-            draw.ellipse(((x - q) * s, (y - q) * s, (x + q) * s, (y + q) * s), fill=f)
+        hot = np.exp(-((q-(0.08 if not centered else 0.))/ (.21 if style=='impact' else .13))**2)
+        body = .64*np.maximum(0,1-np.clip(q,0,1)) + .12*fold
+        value = np.maximum(hot,body)
+        rgb = _mix_field(pal.edge,pal.body,np.clip(value*1.9,0,1))
+        rgb = rgb + (np.asarray(pal.core,dtype=np.float32)-rgb)*np.clip((value-.54)/.46,0,1)[...,None]
+        coverage = inside*(.26+.74*np.maximum(hot,(1-np.clip(q,0,1))**1.5))
+        if style == 'energy':
+            # A narrow filament travelling through the broader plasma sheet.
+            filament = np.exp(-((q-(.44+.12*fold))/.052)**2)
+            rgb = rgb+(np.asarray(pal.core,dtype=np.float32)-rgb)*(.64*filament)[...,None]
+            coverage = np.maximum(coverage,inside*.85*filament)
+    # A crisp narrow dark rim is material, not a separate drop shadow.
+    edge = np.exp(-((q-.985)/.055)**2)
+    c.field(pal.edge,edge*ends*opacity*.56)
+    c.field(rgb,coverage*ends*opacity)
+    # Parallel air fibres follow the same curve and retract at different rates.
+    # Ink fibres have a ragged alpha; hard blades have fewer, cleaner strands.
+    offsets = {'impact':(.79,1.16,1.5),'blade':(1.12,1.38),'arc':(1.12,1.42),
+               'ink':(.89,1.12,1.30),'shard':(1.12,),'energy':(1.06,1.29,1.52)}[style]
+    for i,off in enumerate(offsets):
+        lag = tail+.06+.045*i
+        env = array_smooth(lag,lag+.13,u)*(1-array_smooth(head-.14,head-.03,u))*valid
+        v = off*(.93+.07*np.sin(10*u+3*p+i))
+        line = np.exp(-((q-v)/(.034+.013*(style=='energy')))**2)
+        a = line*env*opacity*(.55-.1*i)
+        if style=='ink':
+            a *= .35+.65*np.sin(55*u+i*3-2*p)**2
+        c.field(pal.accent if style=='ink' else pal.body,a)
 
 
-def _shard(draw, x: float, y: float, r: float, turn: float, fill, rim) -> None:
-    """A thrown triangle."""
-    if r <= 0.4:
+def _shed(c: Effect, path: Path_, pal: Palette, p: float, style: str, mote: str):
+    """A fixed population leaves the spent edge, with material-specific shapes."""
+    if p <= .02 or p >= 1.:
         return
-    for grow, f in ((1.1, rim), (0.0, fill)):
-        q = r + grow
-        pts = [(x + q * 1.6 * math.cos(turn + k * 2.2), y + q * math.sin(turn + k * 2.2)) for k in range(3)]
-        draw.polygon(_scaled(pts), fill=f)
-
-
-# ── the styles ─────────────────────────────────────────────────────────────
-
-
-def _spend(p: float) -> Tuple[float, float]:
-    """(where the blow now starts along its line, how thick it still is) at
-    progress `p`: it goes from the hand's end, and thins."""
-    return 0.82 * _smooth(0.0, 0.92, p), 1.0 - 0.78 * _smooth(0.08, 1.0, p)
-
-
-def _draw_crescent(draw, path: Path_, pal: Palette, p: float, fibres: bool) -> None:
-    start, thin = _spend(p)
-    span = (start, 1.0)
-    core = 1.0 - _smooth(0.15, 0.75, p)
-    draw.polygon(_scaled(_band(path, *span, thin, 0.0)), fill=_rgba(pal.edge))
-    draw.polygon(_scaled(_band(path, *span, thin * 0.9, 0.06)), fill=_rgba(pal.body))
-    if core > 0.04:
-        draw.polygon(_scaled(_band(path, *span, thin * (0.28 + 0.3 * core), 0.1)), fill=_rgba(pal.core))
-    if fibres:
-        # Lines behind the edge where the blade went: they say it moved.
-        for k, (off, alpha) in enumerate(((1.25, 0.75), (1.55, 0.5), (1.85, 0.3))):
-            lag = 0.08 * (k + 1)
-            t0 = min(0.95, start + lag)
-            if t0 >= 0.95:
-                continue
-            band = _band(path, t0, 0.97, thin * off * 0.12 + 0.02, thin * off * 0.92)
-            draw.polygon(_scaled(band), fill=_rgba(_mix(pal.body, pal.core, 0.75), alpha * (1.0 - 0.7 * p)))
-
-
-def _draw_blade(draw, path: Path_, pal: Palette, p: float, mote: str) -> None:
-    _draw_crescent(draw, path, pal, p, fibres=True)
-    # Sparks off the edge as the blade spends.
-    if p > 0.0:
-        fly = _smooth(0.0, 1.0, p)
-        for bit in _bits(path, 5, 3):
-            x, y, size, life = _bit_at(path, bit, fly)
-            if _inside_frame(x, y):
-                _mote(draw, "dot", x, y, size * 1.6 * life, _rgba(pal.core), _rgba(pal.accent))
-
-
-def _draw_impact(draw, path: Path_, pal: Palette, p: float, mote: str) -> None:
-    start, thin = _spend(p)
-    # Speed streaks along the blow: three thin bands, the middle one brightest.
-    streak = Path_(path.start, path.end, path.bow, path.belly * 0.55, path.peak, path.hook, centred=True)
-    for scale, colour, lag in ((1.0, pal.edge, 0.0), (0.62, pal.body, 0.06), (0.26, pal.core, 0.12)):
-        t0 = min(0.96, start + lag * (0.5 + p))
-        draw.polygon(_scaled(_band(streak, t0, 0.9, thin * scale, 0.0)), fill=_rgba(colour))
-    for side in (-1.0, 1.0):
-        # Two hair lines beside the streak, lagging behind it.
-        t0 = min(0.9, start + 0.18)
-        line = []
-        for i in range(25):
-            t = t0 + (0.82 - t0) * i / 24
-            x, y = _point(path, t)
-            nx, ny = _normal(path, t)
-            off = side * HALF * (0.42 + 0.1 * side) * (1.0 - 0.3 * p)
-            line.append((x + nx * off, y + ny * off))
-        if len(line) > 1:
-            draw.line(_scaled(line), fill=_rgba(pal.body, 0.8 * (1.0 - p)), width=max(1, round(1.6 * SUPER * (1.0 - 0.6 * p))))
-    # The burst where the blow lands: a star of rays that opens and goes, and a
-    # ring. It sits at the end of the blow, wholly behind its tip.
-    bx, by = _point(path, 0.84)
-    open_ = _smooth(0.0, 0.7, p)
-    gone = 1.0 - _smooth(0.3, 1.0, p)
-    if gone > 0.02:
-        # Full on the first frame, then it shrinks as it goes.
-        rays = 8
-        outer_r = HALF * (0.8 - 0.3 * open_)
-        inner_r = HALF * (0.26 - 0.08 * open_)
-        outer_r = min(outer_r, REACH * 0.985 - bx + inner_r)
-        for scale, colour in ((1.0, pal.edge), (0.78, pal.body), (0.5, pal.core)):
-            pts = []
-            for k in range(rays * 2):
-                a = math.pi * k / rays + 0.2
-                r = (outer_r if k % 2 == 0 else inner_r) * scale * (0.6 + 0.4 * gone)
-                pts.append((bx + r * math.cos(a), by + r * math.sin(a)))
-            draw.polygon(_scaled(pts), fill=_rgba(colour, min(1.0, gone * 1.3)))
-        ring = HALF * (0.3 + 0.55 * open_)
-        if p > 0.0:
-            w = max(1, round(SUPER * 2.2 * gone))
-            draw.ellipse(((bx - ring) * SUPER, (by - ring) * SUPER, (bx + min(ring, REACH * 0.985 - bx)) * SUPER, (by + ring) * SUPER), outline=_rgba(pal.core, gone), width=w)
-    if p > 0.0:
-        fly = _smooth(0.0, 1.0, p)
-        for bit in _bits(path, 6, 7):
-            x, y, size, life = _bit_at(path, bit, fly)
-            if _inside_frame(x, y):
-                _mote(draw, "dot", x, y, size * 1.4 * life, _rgba(pal.core), _rgba(pal.accent))
-
-
-def _draw_ink(draw, path: Path_, pal: Palette, p: float, mote: str) -> None:
-    # Ink is dark: the body of the stroke is the ink, and the light colour is
-    # the paper showing in its middle.
-    inked = Palette(core=pal.core, body=_mix(pal.edge, pal.body, 0.3), edge=pal.edge, accent=pal.accent)
-    _draw_crescent(draw, path, inked, p, fibres=False)
-    if p > 0.0:
-        fly = _smooth(0.0, 1.0, p)
-        for bit in _bits(path, 5, 11):
-            x, y, size, life = _bit_at(path, bit, fly)
-            if not _inside_frame(x, y):
-                continue
-            r = size * 2.4 * (1.0 - 0.6 * p)
-            # A drop: a round head with a point behind it.
-            for grow, fill in ((1.2, _rgba(pal.core)), (0.0, _rgba(pal.edge))):
-                q = r + grow
-                draw.polygon(_scaled([(x, y - q), (x - q * 2.6, y), (x, y + q)]), fill=fill)
-                draw.ellipse(((x - q) * SUPER, (y - q) * SUPER, (x + q) * SUPER, (y + q) * SUPER), fill=fill)
-
-
-def _draw_shard(draw, path: Path_, pal: Palette, p: float, mote: str) -> None:
-    start, thin = _spend(p)
-    # A crescent of a few hard facets: sample the band coarsely, so its edges
-    # are straight, and colour alternate facets.
-    steps = 7
-    for layer, (scale, inset, colour) in enumerate(((thin, 0.0, pal.edge), (thin * 0.86, 0.07, pal.body), (thin * 0.42, 0.12, pal.core))):
-        if layer == 2 and p > 0.6:
+    for i,part in enumerate(particles(87+len(style),12 if style=='energy' else 8)):
+        u = .24+.68*part.tone
+        if style == "arc" and u > min(1.,.58+.50*_smooth(0.,.45,p)):
             continue
-        band = _band(path, start, 1.0, scale, inset, steps=steps)
-        draw.polygon(_scaled(band), fill=_rgba(colour))
-    # Facet lines across the crescent.
-    for i in range(1, steps):
-        t = start + (1.0 - start) * i / steps
-        x, y = _point(path, t)
-        nx, ny = _normal(path, t)
-        w = _width(path, t) * thin
-        draw.line(_scaled([(x, y), (x + nx * w * 0.9, y + ny * w * 0.9)]), fill=_rgba(pal.edge, 0.7), width=max(1, round(SUPER * 1.2)))
-    if p > 0.0:
-        fly = _smooth(0.0, 1.0, p)
-        for k, bit in enumerate(_bits(path, 6, 5)):
-            x, y, size, life = _bit_at(path, bit, fly)
-            if _inside_frame(x, y):
-                _shard(draw, x, y, size * 3.0 * life, k * 1.7 + fly * 2.0, _rgba(pal.body), _rgba(pal.edge))
+        age = max(0.,p-.055-.22*(1-u)-part.delay*.35)
+        if age<=0.:
+            continue
+        x,y = _point(path,u)
+        nx,ny = _normal(path,u)
+        # The motes fall behind the cut, and move away from its inner surface.
+        distance = (1-math.exp(-2.2*age))*20*part.speed
+        at = (x-46*age*part.speed-nx*distance, y-ny*distance+15*age**2)
+        a = fade(p,.43,1.)*min(1.,age*12)
+        r = part.size*(2.8 if style in ('ink','shard') else 1.55)*(1-.55*age)
+        if not (4<at[0]<REACH-4 and 4<at[1]<FRAME_SIZE[1]-4):
+            continue
+        if style=='ink':
+            c.ribbon([(at[0]+r*3,at[1]-r),at],[.08,r],pal.edge,a,core=pal.body,core_ratio=.26)
+            c.ellipse(at,r,r*.68,pal.edge,a)
+        elif style=='shard' or mote=='cell':
+            sides=3 if style=='shard' else 4
+            ang=part.spin*age+i
+            pts=[polar(at,ang+math.tau*j/sides,r*1.6) for j in range(sides)]
+            c.poly(pts,pal.edge,a)
+            c.poly([at,pts[0],pts[1]],pal.core,a)
+            c.poly([at,pts[1],pts[2]],pal.body,a)
+        elif mote=='chalk':
+            # Dry chalk grains, not hot metal sparks.
+            c.poly([(at[0]-r,at[1]-r*.55),(at[0]+r*1.5,at[1]-r*.27),
+                    (at[0]+r,at[1]+r*.62),(at[0]-r*1.3,at[1]+r*.4)],pal.accent,a)
+            c.ellipse((at[0]+r*2.1,at[1]-.7*r),r*.32,r*.32,pal.core,a*.65)
+        elif mote=='star':
+            c.glint(at,r*2.7,pal.body,a,angle=part.spin*age,aspect=.65)
+        else:
+            tail=(at[0]+r*(5+age*3),at[1]+ny*r*2)
+            c.ribbon([tail,at],[.08,r],pal.accent,a,core=pal.core,core_ratio=.42)
 
 
-def _draw_energy(draw, path: Path_, pal: Palette, p: float, mote: str) -> None:
-    start, thin = _spend(p)
-    # A soft glow wider than the ribbon, then the ribbon, then its hot line.
-    draw.polygon(_scaled(_band(path, start, 1.0, thin * 0.85, 0.0)), fill=_rgba(pal.edge))
-    draw.polygon(_scaled(_band(path, start, 1.0, thin * 0.72, 0.08)), fill=_rgba(pal.body))
-    core = 1.0 - _smooth(0.2, 0.8, p)
-    if core > 0.04:
-        draw.polygon(_scaled(_band(path, start, 1.0, thin * 0.3 * (0.5 + core), 0.14)), fill=_rgba(pal.core))
-    # Motes: on the ribbon at first, then shed back and out.
-    fly = _smooth(0.0, 1.0, p)
-    for bit in _bits(path, 9, 13):
-        x, y, size, life = _bit_at(path, bit, fly)
-        if _inside_frame(x, y):
-            _mote(draw, mote, x, y, size * 1.7 * (0.5 + 0.5 * life), _rgba(pal.core), _rgba(pal.edge))
+def _impact_contact(c: Effect,path: Path_,pal: Palette,p: float):
+    bx,by = _point(path,.78)
+    # Compression is strongest immediately at contact, then breaks into a
+    # sideways spray. No circular icon stays stuck to the end of the punch.
+    origin=(min(REACH-31,max(31,bx)),min(70,max(26,by)))
+    a=fade(p,.05,.58)
+    c.glow(origin,27.,pal.body,.30*a,aspect=.68)
+    for i,part in enumerate(particles(519,9,angle=math.pi,spread=math.tau)):
+        ang=part.angle
+        length=(13+15*part.speed)*(1+.35*p)
+        root=polar(origin,ang,3+13*p)
+        tip=polar(origin,ang,length+15*p)
+        c.ribbon([root,polar(origin,ang+.07,length*.55),tip],
+                 [2.5*a,4*a*part.size,.05],pal.body,a,core=pal.core,core_ratio=.42)
+    if p<.65:
+        c.glint(origin,17*(1-.64*p),pal.core,a,angle=.11,aspect=.66,arms=4)
+    sparks(c,origin,p,seed=71,count=12,speed=62.,gravity=8.,colors=(pal.body,pal.accent,pal.core),
+           alpha=fade(p,.42,1.),length=13.,size=1.5)
 
 
-def _draw_arc(draw, path: Path_, pal: Palette, p: float, mote: str) -> None:
-    """A bright arc that TRAVELS with the blow. Its head goes from the hand's
-    end to the tip over the first half of the row, its tail follows, and the
-    whole thins and goes out on the follow through. Nothing is drawn ahead of
-    the head: the air the blow has not come to is empty, and no frame is the
-    same at both ends."""
-    head = min(1.0, 0.45 + 0.6 * _smooth(0.0, 0.55, p))
-    tail = 0.92 * _smooth(0.22, 1.0, p)
-    if head - tail < 0.04:
-        return
-    thin = 1.0 - 0.5 * _smooth(0.5, 1.0, p)
-    span = head - tail
-    # A soft rim, the body, and a hot core that goes out as the blow spends.
-    draw.polygon(_scaled(_band(path, tail, head, thin, 0.0)), fill=_rgba(pal.edge, 0.9))
-    draw.polygon(_scaled(_band(path, tail + 0.04 * span, head, thin * 0.84, 0.05)), fill=_rgba(pal.body))
-    core = 1.0 - _smooth(0.4, 0.95, p)
-    if core > 0.04:
-        draw.polygon(_scaled(_band(path, tail + 0.25 * span, head, thin * 0.42, 0.09)), fill=_rgba(pal.core, 0.55 + 0.45 * core))
-    # The head: a hot cap at the leading end.
-    hx, hy = _point(path, head)
-    r = max(1.5, min(_width(path, min(head, 0.94)) * 0.16 * thin, HALF * 0.14))
-    draw.ellipse(((hx - r) * SUPER, (hy - r) * SUPER, (hx + r) * SUPER, (hy + r) * SUPER), fill=_rgba(pal.core))
-    # Fibres behind the head, along the arc: they say it moved.
-    for k, (off, alpha) in enumerate(((1.28, 0.7), (1.62, 0.45))):
-        t0 = max(tail, head - 0.5 + 0.1 * k)
-        if head - 0.03 - t0 > 0.05:
-            draw.polygon(_scaled(_band(path, t0, head - 0.03, thin * off * 0.1 + 0.02, thin * off * 0.9)),
-                         fill=_rgba(_mix(pal.body, pal.core, 0.7), alpha * (1.0 - 0.6 * p)))
-    # Bits off the arc as it spends, never ahead of the head.
-    if p > 0.2:
-        fly = _smooth(0.2, 1.0, p)
-        for bit in _bits(path, 5, 17):
-            x, y, size, life = _bit_at(path, bit, fly)
-            if bit[0] < head and _inside_frame(x, y):
-                _mote(draw, mote, x, y, size * 1.5 * life, _rgba(pal.core), _rgba(pal.accent))
-
-
-STYLES: Dict[str, Callable] = {
-    "arc": _draw_arc,
-    "blade": _draw_blade,
-    "impact": _draw_impact,
-    "ink": _draw_ink,
-    "shard": _draw_shard,
-    "energy": _draw_energy,
-}
+STYLES = frozenset(('arc','blade','impact','ink','shard','energy'))
 
 
 def draw_frame(style: str, palette: Palette, mote: str, animation: str, frame_idx: int, frame_count: int) -> Image.Image:
-    """One frame of one row, at `FRAME_SIZE`."""
-    p = frame_idx / max(1, frame_count - 1)
-    canvas = Image.new("RGBA", (FRAME_SIZE[0] * SUPER, FRAME_SIZE[1] * SUPER), (0, 0, 0, 0))
-    if p < 1.0:
-        STYLES[style](blending_draw(canvas), PATHS[animation], palette, p, mote)
-    return canvas.resize(FRAME_SIZE, Image.Resampling.LANCZOS)
+    """One whole frame in unchanged swing space; the last frame is clear."""
+    if style not in STYLES:
+        raise ValueError(f'unknown strike style {style!r}')
+    p = frame_idx / max(1, frame_count-1)
+    c = Effect(FRAME_SIZE,scale=3)
+    if p >= 1.:
+        return c.finish()
+    path = PATHS[animation]
+    _surface(c,path,palette,p,style)
+    if style=='impact':
+        _impact_contact(c,path,palette,p)
+    _shed(c,path,palette,p,style,mote)
+    # Feather only the very edge of the logical canvas: a rotated hit volume
+    # must not expose a hard rectangular cutoff on its sides.
+    arr=np.array(c.image)
+    y,x=np.mgrid[:arr.shape[0],:arr.shape[1]]/c.scale
+    margin=np.minimum(np.minimum(x,REACH-x),np.minimum(y,FRAME_SIZE[1]-y))
+    arr[...,3]=np.round(arr[...,3]*array_smooth(1.,4.,margin)).astype(np.uint8)
+    c.image=Image.fromarray(arr)
+    result=c.finish()
+    return result
 
 
 def _frame_meta(animation: str, frame_idx: int, frame_count: int) -> dict:

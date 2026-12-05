@@ -11,7 +11,10 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from PIL import Image
+
 from ...authoring.rig import smoothstep
+from ...authoring.fx_motion import Effect, fade as motion_fade, particles, polar, sparks
 from ._character_vfx_common import (
     Canvas,
     fade,
@@ -83,16 +86,79 @@ def _oni_mask(c: Canvas, center, scale: float, alpha: float) -> None:
     c.line([(x + 8 * scale, y + 15 * scale), (x + 3 * scale, y + 9 * scale)], fade(BLADE, 0.60 * alpha), 1.6 * scale)
 
 
+def _counter_cut_effect(c: Canvas, p: float, mode: str) -> None:
+    """A steel cut and a counter-pressure wave, with different motion.
+
+    The ring marks actual contact; the whiff is only a blade afterimage and
+    must not falsely communicate a successful parry. Keep the existing
+    source/hit anchors and the catalog's runtime fade policy.
+    """
+    e = Effect(FRAME_SIZE, scale=2)
+    white = BLADE[:3]
+    steel = BLADE_SHADOW[:3]
+    red = EYE[:3]
+    hot = EYE_HOT[:3]
+    ink = SHADOW[:3]
+    q = 1-(1-p)**2.2
+    a = motion_fade(p,.42,1.)
+    if mode == 'answer':
+        center = (60.,78.)
+        head = -1.16+2.20*min(1.,.36+q)
+        tail = -1.16+1.87*smoothstep(p)
+        angles = [tail+(head-tail)*j/47 for j in range(48)]
+        # A curved blade edge with an asymmetric, tapering wake. The dense
+        # shadow is behind the sharp edge; the rest is dissipating air.
+        points=[polar(center,theta,50.+2.2*math.sin(theta*1.7)) for theta in angles]
+        widths=[(1.0+13.5*max(0.,math.sin(math.pi*j/47))**.75)*(1-.76*p) for j in range(48)]
+        e.ribbon(points,widths,ink,.95*a)
+        e.ribbon([polar(center,theta,53.) for theta in angles],[w*.21 for w in widths],steel,a,core=white,core_ratio=.53)
+        e.ribbon([polar(center,theta,44.-2*p) for theta in angles],[w*.11 for w in widths],red,.65*a)
+        e.glint(points[-1],8.5*motion_fade(p,.10,.70),hot,a,angle=head,aspect=.55)
+        for i,part in enumerate(particles(517,7)):
+            age=max(0.,p-part.delay-.06)
+            if age<=0: continue
+            angle=tail+(head-tail)*part.tone
+            start=polar(center,angle,48.)
+            x,y=polar(start,angle+math.pi*.55,age*24*part.speed)
+            e.ribbon([(x-5*math.cos(angle),y-5*math.sin(angle)),(x,y)],[.05,1.4*part.size],hot,a*.82,core=white)
+    elif mode == 'counter':
+        center=(72.,72.)
+        flash=motion_fade(p,.07,.48)
+        e.glow(center,24.,red,.34*flash)
+        # A wave front moves out from the actual contact, silver at the
+        # leading edge, red energy visible in the wake behind it.
+        radius=10+47*q
+        e.pressure_wave(center,radius,2.9*(1-.58*p),red,.88*a,phase=2*p)
+        for i in range(3):
+            e.arc(center,radius+1.2, i*math.tau/3+.28+q*.22,1.62,1.7*(1-.5*p),white,a*.90,core=white,ripple=.35)
+        e.glint(center,31*flash,white,flash,angle=-.64,aspect=.58)
+        for angle in (-.73,math.pi-.73):
+            sparks(e,center,p,seed=92,count=7,speed=88.,angle=angle,spread=.86,gravity=0.,
+                   colors=(steel,white,hot),alpha=a,length=16.,size=1.7)
+    else:
+        # Draw-cut is a punctual contact glint; the miss only leaves a thin
+        # receding diagonal, without impact particles or a contact flash.
+        contact=mode=='glint'
+        center=(86.,66.) if contact else (35+65*q,72.)
+        theta=-.34 if contact else -.78
+        length=43. if contact else 39.
+        intensity=motion_fade(p,.14 if contact else .38,.75 if contact else 1.)
+        pts=[polar(center,theta+math.pi,length),center,polar(center,theta,length)]
+        e.ribbon(pts,[.07,(4.8 if contact else 6.5)*intensity,.05],ink,a)
+        e.ribbon(pts,[.06,1.6*intensity,.06],steel,a*.86,core=white,core_ratio=.52)
+        if contact:
+            e.glint(center,19*intensity,hot,intensity,angle=theta,aspect=.34)
+        else:
+            offset=(center[0]-10-9*p,center[1]+5)
+            e.ribbon([polar(offset,theta+math.pi,length*.66),offset,polar(offset,theta,length*.66)],
+                     [.05,1.6*a,.05],red,a*.65)
+    # Composite in logical coordinates, using the same shared publisher as the
+    # other rows. The runtime's OverItsLife fade remains in place.
+    c.image.alpha_composite(e.finish().resize(c.image.size,Image.Resampling.LANCZOS))
+
+
 def _shadow_answer_slash(c: Canvas, p: float) -> None:
-    q = window(p, 0.24)
-    center = (60, 78)
-    sweep = 0.35 + 1.8 * smoothstep(p)
-    pts = _arc_points(center, 50, -1.16, sweep, 22)
-    c.line(pts, fade(SHADOW, 0.64 * q), 10.0)
-    c.line(pts, fade(BLADE_SHADOW, 0.70 * q), 3.2)
-    c.line(_arc_points(center, 47, -1.13, sweep, 22), fade(BLADE, q), 1.2)
-    tip = pts[-1]
-    c.star(tip, 6 + 5 * q, fade(EYE_HOT, q), points=4, inner=0.14, rotation=-0.2)
+    _counter_cut_effect(c,p,'answer')
 
 
 def _breath_warning(c: Canvas, p: float) -> None:
@@ -159,35 +225,15 @@ def _smoke_fold(c: Canvas, p: float) -> None:
 
 
 def _iaijutsu_glint(c: Canvas, p: float) -> None:
-    q = window(p, 0.12)
-    # Deliberately tiny and punctual: the blade was already drawn by the time it is noticed.
-    c.line([(27, 86), (118, 54)], fade(BLADE_SHADOW, q * 0.58), 2.0)
-    c.line([(43, 80), (105, 59)], fade(BLADE, q), 0.9)
-    center = (86, 66)
-    c.star(center, 10 + 14 * q, fade(BLADE, q), points=4, inner=0.10, rotation=-0.32)
-    c.star(center, 5 + 6 * q, fade(EYE_HOT, q * 0.76), points=4, inner=0.12, rotation=0.48)
+    _counter_cut_effect(c,p,'glint')
 
 
 def _counter_ring(c: Canvas, p: float) -> None:
-    q = window(p, 0.22)
-    center = (72, 72)
-    r = 13 + 41 * smoothstep(p)
-    c.ellipse(center, r, outline=fade(BLADE, q * 0.90), width=1.8)
-    c.ellipse(center, r * 0.72, outline=fade(EYE, q * 0.58), width=1.1)
-    for i in range(4):
-        a = math.pi / 4 + i * math.pi / 2
-        c.line([(72 + math.cos(a) * (r - 8), 72 + math.sin(a) * (r - 8)), (72 + math.cos(a) * (r + 8), 72 + math.sin(a) * (r + 8))], fade(BLADE_SHADOW, q * 0.55), 1.0)
-    c.star(center, 7 + 7 * q, fade(EYE_HOT, q), points=4, inner=0.15)
+    _counter_cut_effect(c,p,'counter')
 
 
 def _missed_answer_cut(c: Canvas, p: float) -> None:
-    q = window(p, 0.30)
-    x = 25 + p * 82
-    c.line([(x - 34, 104), (x + 32, 38)], fade(SHADOW, q * 0.48), 8.0)
-    c.line([(x - 32, 103), (x + 31, 40)], fade(BLADE_SHADOW, q * 0.64), 2.0)
-    # Delayed red echo emphasizes the cost of whiffing the one instant.
-    lag_x = x - 18
-    c.line([(lag_x - 20, 96), (lag_x + 22, 54)], fade(EYE, q * 0.32 * p), 1.2)
+    _counter_cut_effect(c,p,'miss')
 
 
 def _oni_mask_echo(c: Canvas, p: float) -> None:
@@ -265,7 +311,7 @@ SPECS = {
     "blink_arrive": make_spec("blink", "Inverse smoke fold and blade-white seam at reappearance.", placement="source", relationship="aftermath", size=116),
     "smoke_fold": make_spec("smoke", "Looping layered smoke crescents fold over one another instead of generic radial smoke particles.", loop=True, placement="source", attachment="source_follow", relationship="sustain", size=126),
     "iaijutsu_glint": make_spec("katana", "Tiny punctual draw-cut glint: the visible instant is intentionally shorter and smaller than a normal slash trail.", placement="hit_point", orientation="positive_x_is_forward", mirror_x=True, relationship="impact", extra_anchor="contact", size=112),
-    "counter_ring": make_spec("counter", "Two precise concentric response rings with diagonal timing ticks and a red center flash.", placement="hit_point", relationship="impact", extra_anchor="contact", size=118),
+    "counter_ring": make_spec("counter", "A silver pressure front expands from contact, with a red trailing wave and directional sparks.", placement="hit_point", relationship="impact", extra_anchor="contact", size=118),
     "missed_answer_cut": make_spec("whiff", "Blade-space scar followed by a delayed red echo, emphasizing the long commitment after the instant active window misses.", placement="world", orientation="positive_x_is_forward", mirror_x=True, relationship="aftermath", size=132),
     "oni_mask_echo": make_spec("oni", "Leader-mask silhouette appears as a restrained afterimage with horns, tusks, and the authored red eyes.", placement="source", relationship="release", size=120),
     "gaze_lock": make_spec("gaze", "Looping compressed eye geometry exerts target pressure without turning into a magical aura.", loop=True, placement="target", attachment="target_follow", relationship="sustain", extra_anchor="target", size=116),
