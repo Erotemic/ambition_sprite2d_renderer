@@ -1,6 +1,9 @@
 """The scenery publication's selection: what `--missing-only` with no scope
 looks at, and which command draws each kind of product."""
 from pathlib import Path
+from contextlib import contextmanager
+import json
+import subprocess
 
 import pytest
 
@@ -43,3 +46,41 @@ def test_scoped_scene_replaces_its_legacy_files_and_keeps_other_scenery(tmp_path
     assert result["files"][half]["unit"] == "theme:hub"
     assert store.paths()[other].read_bytes() == b"legacy"
     assert variant not in result["bundles"]
+
+
+def test_failed_scenery_batch_reports_accepted_bundle_without_selecting_it(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(sp.publication, 'store_root', lambda: tmp_path / 'store')
+    monkeypatch.setattr(sp.publication, 'source_files', lambda: {})
+    monkeypatch.setattr(sp.publication, 'toolchain', lambda: {'python': 'test'})
+    monkeypatch.setattr(sp, 'describe', lambda _: ({
+        uid: {'root': 'backgrounds', 'required': [uid + '.png'], 'tiers': []}
+        for uid in ('theme:valley', 'sky:cloud')}, []))
+
+    @contextmanager
+    def snapshot(_):
+        yield tmp_path, {'scene.py': 'frozen-source'}
+
+    def draw(uid, plan, renderer, source, work):
+        work.mkdir()
+        print('progress for ' + uid)
+        if uid == 'sky:cloud':
+            raise subprocess.CalledProcessError(2, 'draw cloud')
+        product = work / 'product.png'
+        product.write_bytes(b'valley')
+        return {'backgrounds/valley.png': (product, 'runtime', 'full')}
+
+    monkeypatch.setattr(sp.publication, 'source_snapshot', snapshot)
+    monkeypatch.setattr(sp, '_draw', draw)
+    assert sp.main(['--theme', 'valley', '--sky', 'cloud', '--missing-only', '--json']) == 1
+    output = capsys.readouterr()
+    receipt = json.loads(output.out)
+    assert 'progress for theme:valley' in output.err
+    assert 'draw cloud' in receipt['units']['sky:cloud']['error']
+    accepted = receipt['units']['theme:valley']
+    assert accepted['outcome'] == 'built'
+    key = accepted['accepted_bundle']
+    assert receipt['bundles'][key]['recipe']['inputs'] == {'scene.py': 'frozen-source'}
+    assert receipt['selection'] is None
+    store = sp.Store(tmp_path / 'store')
+    assert store.bundle(key)['unit'] == 'theme:valley'
+    assert store.selected()['bundles'] == {}

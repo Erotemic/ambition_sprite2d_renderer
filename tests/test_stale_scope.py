@@ -61,7 +61,7 @@ def render(out_dir, **opts):
     target.publication_tiers = ["full"]
     report = SimpleNamespace(targets={"scope_probe": target}, failures=[], warnings=[])
     monkeypatch.setattr(publication, "RENDERER", renderer)
-    monkeypatch.setattr(publication, "names_in", lambda *_: (["scope_probe"], report))
+    monkeypatch.setattr(publication, "names_in", lambda *_, **_kwargs: (["scope_probe"], report))
     monkeypatch.setattr(publication, "pack_parents", lambda *_: {})
     monkeypatch.setenv("AMBITION_ART_STORE", str(tmp_path / "store"))
     monkeypatch.setenv("AMBITION_REPO_ROOT", str(tmp_path / "repo"))

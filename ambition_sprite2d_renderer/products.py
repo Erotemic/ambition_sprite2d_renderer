@@ -130,9 +130,7 @@ def describe(targets: dict) -> tuple[dict, list[str]]:
                     "generator": {"family": book.family, "id": name},
                     "required": [path.relative_to(book.dest).as_posix() for path, _ in products],
                     "optional": [], "metadata": {}, "source": None, "tiers": tiers,
-                    "repair": book.command.format(unit=name)}
-                if prefix in {"theme", "skin"}:
-                    units[uid]["repair"] = f"./scripts/regen/backgrounds.sh --{prefix} {name}"
+                    "repair": f"./scripts/regen/backgrounds.sh --{prefix} {name}"}
     except Exception as error:
         warnings.append(f"background or terrain discovery failed: {error}")
     return units, warnings
