@@ -38,7 +38,7 @@ def render(out_dir, **_opts):
     # The robot renders without its gameplay sheet padding.
     pad_x, pad_y, _, _ = robot.PUBLISH_PADDING
     return _publish(
-        out_dir, "director_closeup", director._doc().rows(), director._raw_frame,
+        out_dir, "director_closeup", director._doc().rows(), director.closeup_frame,
         {"idle", "talk", "receive_low", "present_gift"}, (director_feet["x"], director_feet["y"]),
         texel_scale=16,
     ) + _publish(

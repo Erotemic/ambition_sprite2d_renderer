@@ -50,6 +50,20 @@ def paint(canvas, species, center, palette=bones.FLASH):
         line(horn, p.shade, 4.5)
         line(horn[:7], p.bone, 2.0)
 
+    if species == "nautilus":
+        # No skull: the flash shows the coiled shell, its hard part, and the
+        # cephalopod beak in the aperture.
+        import math
+        ring = [(-4 + 14 * math.cos(a / 16 * math.tau), -4 + 13 * math.sin(a / 16 * math.tau)) for a in range(16)]
+        poly(ring, p.bone, p.ink, 1.3)
+        whorl = [(-4 + r * math.cos(a), -4 + r * math.sin(a)) for r, a in
+                 ((10.5, 0.4), (9.0, 1.4), (7.0, 2.4), (5.0, 3.4), (3.4, 4.4), (2.2, 5.4))]
+        line(whorl, p.shade, 1.6)
+        disk(-4, -4, 2.0, p.cavity)
+        poly([(9, -1), (16, 1), (18, 4), (14, 7), (9, 5)], p.bone, p.ink, 1.0)
+        line([(-12, -12), (-6, -15), (1, -14)], p.light, 1.4)
+        return
+
     if species in BEAKS:
         poly([(-18, -7), (-14, -14), (-7, -17), (3, -16), (9, -11),
               (12, -5), (11, 1), (6, 8), (-2, 12), (-13, 9), (-17, 3)],

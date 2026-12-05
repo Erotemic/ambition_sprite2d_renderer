@@ -71,9 +71,12 @@ Q_TEAL = (45, 103, 111)
 def local(c, bounds, fn):
     """Clip local details at the already-declared district frame."""
     x0, y0, x1, y1 = bounds
-    obs_paint(c, (max(int(c.o[0]), int(x0)), max(int(c.o[1]), int(y0)),
-                  min(int(c.o[0]+c.W/c.k), int(x1)),
-                  min(int(c.o[1]+c.H/c.k), int(y1))), fn)
+    box = (max(int(c.o[0]), int(x0)), max(int(c.o[1]), int(y0)),
+           min(int(c.o[0]+c.W/c.k), int(x1)), min(int(c.o[1]+c.H/c.k), int(y1)))
+    # A detail wholly outside this prop's frame paints nothing here.
+    if box[2] <= box[0] or box[3] <= box[1]:
+        return
+    obs_paint(c, box, fn)
 
 
 def masonry_deck(p, a, b, y, depth=8):
