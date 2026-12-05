@@ -34,6 +34,7 @@ from ...authoring.fx_motion import (
     BLUE, CREAM, CYAN, DUST, GOLD, MAGIC, ORANGE, PINK, VIOLET, WHITE,
     Billow, Effect, cloud_burst, fade, particles, polar, sparks, trajectory,
 )
+from ...authoring.confetti import paint_confetti_burst
 from ...authoring.rig import clamp, ease_out_cubic as _ease_out, lerp, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...yaml_io import safe_dump
@@ -76,6 +77,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("charge_start", 8, 54),
     ("charge_pulse", 8, 58),
     ("release_ring", 7, 46),
+    ("confetti_burst", 20, 50),
 ]
 
 ACTOR_METADATA = {
@@ -283,6 +285,18 @@ EFFECT_SPECS: Dict[str, dict] = {
         "orientation": "radial",
         "mirror_x": False,
         "blend_mode_hint": "alpha_or_additive",
+        "nominal_diameter_px": 108,
+    },
+    "confetti_burst": {
+        "family": "celebration",
+        "intent": "A paper pop with tumbling confetti and curling streamers for a stage trick, reward, or celebration.",
+        "loop": False,
+        "placement": "effect_origin",
+        "orientation": "world_or_gravity_up",
+        "mirror_x": False,
+        "rotate_safe": False,
+        "blend_mode_hint": "alpha",
+        "tint_policy_hint": "preserve_authored_colors",
         "nominal_diameter_px": 108,
     },
 }
@@ -504,6 +518,8 @@ def _paint_action(c: Effect, anim: str, p: float) -> None:
         _charge(c,p,origin,anim=="charge_pulse")
     elif anim=="release_ring":
         _release_ring(c,p,origin)
+    elif anim=="confetti_burst":
+        paint_confetti_burst(c,p,origin)
     else:
         raise ValueError(f"unknown animation: {anim}")
 
@@ -530,6 +546,8 @@ def _phase(anim: str, p: float) -> str:
         return "brighten" if p < 0.5 else "fade"
     if anim == "release_ring":
         return "expand" if p < 0.55 else "dissipate"
+    if anim == "confetti_burst":
+        return "pop" if p < 0.15 else "disperse" if p < 0.65 else "flutter_fade"
     if p < 0.18:
         return "impact"
     if p < 0.58:
