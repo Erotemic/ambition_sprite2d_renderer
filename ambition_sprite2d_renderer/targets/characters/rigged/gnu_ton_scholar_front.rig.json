@@ -452,6 +452,31 @@
    "rest_angle": -90.0
   },
   {
+   "name": "eye_open",
+   "bone": "head",
+   "z": 65.0,
+   "kind": "sprite",
+   "include": [
+    "eye_open"
+   ],
+   "pivot": [236.0, 211.0],
+   "rest_angle": -90.0,
+   "opacity_channel": "eye.open",
+   "opacity_default": 1.0
+  },
+  {
+   "name": "eye_shut",
+   "bone": "head",
+   "z": 65.0,
+   "kind": "sprite",
+   "include": [
+    "eye_shut"
+   ],
+   "pivot": [236.0, 211.0],
+   "rest_angle": -90.0,
+   "opacity_channel": "eye.shut"
+  },
+  {
    "name": "wig_crown",
    "bone": "head",
    "z": 66.0,
@@ -527,31 +552,6 @@
    ],
    "pivot": [236.0, 211.0],
    "rest_angle": -90.0
-  },
-  {
-   "name": "eye_open",
-   "bone": "head",
-   "z": 71.0,
-   "kind": "sprite",
-   "include": [
-    "eye_open"
-   ],
-   "pivot": [236.0, 211.0],
-   "rest_angle": -90.0,
-   "opacity_channel": "eye.open",
-   "opacity_default": 1.0
-  },
-  {
-   "name": "eye_shut",
-   "bone": "head",
-   "z": 71.0,
-   "kind": "sprite",
-   "include": [
-    "eye_shut"
-   ],
-   "pivot": [236.0, 211.0],
-   "rest_angle": -90.0,
-   "opacity_channel": "eye.shut"
   },
   {
    "name": "mouth_closed",

@@ -14,6 +14,7 @@ import svgkit as svg
 from svgkit import ellipse as E, line as L, path as P, smooth as S
 from gnu_ton_scholar_villain_art import (
     C, INK, W, H, CENTER_X, GROUND_Y, DEST, piece, decoration, swap, along_joint, coat_upper_sleeve,
+    scholar_eye_open, scholar_rolled_curl, NEUTRAL_BROW,
 )
 
 X = CENTER_X - 44
@@ -197,35 +198,38 @@ def front_face():
 
     The three-quarter drawing is the reference: eyes at y=141, the long
     bridge starting at 136.4, tip/nostrils at 161.6/164, thin mouth at 174,
-    and the low, broad chin at 191.5. Widths here are frontal widths, not
+    and the low chin at about 191.5. Widths here are frontal widths, not
     the foreshortened distances in that drawing. Use its cheekbone, nose
     and jaw planes, rather than a generic round face with a U-shaped nose.
     """
-    outline = ax([(-27,121),(-19,112),(0,109),(19,112),(27,121),
-                  (32,135),(33,149),(31,158),(28,168),(26,177),
-                  (21,184),(12,189.6),(0,191.5),(-12,189.6),(-21,184),(-26,177),
-                  (-28,168),(-31,158),(-33,149),(-32,135)])
+    # Retain a curved cheek-to-jaw transition without a hollow, gaunt
+    # silhouette. The widths are midway between the broad original axial
+    # face and the narrow reconciliation; the vertical landmarks stay put.
+    outline = ax([(-26,121),(-18.5,112),(0,109),(18.5,112),(26,121),
+                  (30.4,135),(31.2,147),(29.8,154),(26.9,162),(24.6,171),
+                  (21.2,179),(15.6,186),(10.0,189.7),(4.5,191.3),
+                  (-4.5,191.3),(-10.0,189.7),(-15.6,186),(-21.2,179),
+                  (-24.6,171),(-26.9,162),(-29.8,154),(-31.2,147),(-30.4,135)])
     details = [
-        # Brow ridge: a broad illuminated plane above the recessed eyes.
-        P(ax([(-26,122),(-11,115),(0,118),(12,115),(26,124),
+        P(ax([(-25,122),(-11,115),(0,118),(12,115),(25,124),
               (18,128),(0,125),(-17,130)]),C["skin_light"]),
-        # The hollow below each cheekbone follows the angular mandibular
-        # plane. The light remains biased towards the viewer's upper right.
-        P(ax([(-30,137),(-23,132),(-14,134),(-12,142),(-19,150),
-              (-23,159),(-19,172),(-10,184),(-6,190),(-13,188.8),
-              (-23,182),(-29,169),(-32,151)]),C["skin_dark"]),
-        P(ax([(27,136),(23,135),(17,138),(20,148),(24,155),(25,162),
-              (20,176),(11,187),(13,188),(22,183),(27,173),
-              (30,158),(31,145)]),C["skin_dark"]),
-        P(ax([(-22,151),(-16,147),(-9,150),(-11,156),(-17,161),(-22,159)]),C["skin_light"]),
-        P(ax([(24,149),(16,146),(9,149),(11,155),(17,160),(23,157)]),C["skin_light"]),
-        L(fold([(-24,157),(-20,165),(-14,171)]),C["skin_dark"],1.65),
-        L(fold([(25,158),(21,165),(16,170)]),C["skin_dark"],1.15),
-        # Chin is a distinct, broad plane beneath the thin mouth, not a
-        # pointed continuation of a round cheek silhouette.
-        P(ax([(-13,181),(-7,183),(7,183),(13,181),(11,187),
-              (0,189),(-11,187)]),C["skin_light"]),
-        L(fold([(-7,180),(0,180.8),(7,180)]),C["skin_dark"],1.4),
+        # Shade the rounded cheek and mandibular plane, not a deeply
+        # sunken cavity. Keep the asymmetrical established light direction.
+        P(ax([(-28.5,137),(-22.5,132),(-14,134),(-12,142),(-19,149),
+              (-23.5,156),(-23.8,164),(-19.9,173),(-13.6,182),(-6,189.5),
+              (-13.5,187.4),(-20.5,180),(-24.4,171),(-27,162),(-29.5,150)]),C["skin_dark"]),
+        P(ax([(28,136),(22.5,135),(17,138),(20,148),(24.8,154),(25,162),
+              (22.1,171),(16.5,179),(10.6,186),(14,186),(20,179),
+              (24,169),(27.5,157),(30,146)]),C["skin_dark"]),
+        P(ax([(-24,150),(-16,147),(-9,150),(-11,156),(-17.5,161),(-23,158)]),C["skin_light"]),
+        P(ax([(24,149),(16,146),(9,149),(11,155),(17.5,160),(23,157)]),C["skin_light"]),
+        L(fold([(-24.5,157),(-21,165),(-15,172)]),C["skin_dark"],1.45),
+        L(fold([(24.5,157.5),(21,165),(15.5,171)]),C["skin_dark"],1.05),
+        # Round, moderately broad chin plane; the mouth and nose keep
+        # the same positions and articulation as the canonical face.
+        P(ax([(-10.75,181.4),(-5.75,183.4),(5.75,183.4),(10.75,181.4),
+              (9.4,187),(0,190),(-9.4,187)]),C["skin_light"]),
+        L(fold([(-5.75,180.4),(0,181.25),(5.75,180.4)]),C["skin_dark"],1.35),
         L(fold([(-12,120),(0,118.5),(12,120)]),C["skin_dark"],1.2),
         L(fold([(-7,115),(0,114.5),(7,115)]),C["skin_dark"],1.1),
         # Long, narrow nasal ridge, tapering to a slightly drooping tip.
@@ -242,7 +246,7 @@ def front_face():
         L(fold([(-3,136.4),(-4.1,143.4),(-4.7,151.4),(-5.7,156.3)]),INK,1.4),
         L(fold([(-6.8,157.4),(-7.4,159.2),(-6.2,161)]),INK,1.25),
         L(fold([(6.8,157.4),(7.4,159.2),(6.2,161)]),C["skin_dark"],1.35),
-        L(fold([(-4.4,160.8),(-2.8,163),(0,163.8),(2.8,163),(4.4,160.8)]),INK,1.7),
+        P(S(fold([(-4.4,160.8),(-2.8,162.6),(0,163.3),(2.8,162.6),(4.4,160.8)]),closed=False),"none",INK,1.55),
         L(fold([(-5.4,159.9),(-3.5,160.5)]),INK,1.45),
         L(fold([(3.5,160.5),(5.4,159.9)]),INK,1.45),
         L(fold([(0,166),(0,169)]),C["skin_dark"],1.2),
@@ -257,31 +261,28 @@ def front_expression():
     for state in ("open","shut"):
         shapes=[]
         for sign in (-1,1):
-            # Inner corners are just clear of the long nasal bridge. The
-            # frontal eye is the unforeshortened near eye of the 3/4 rig.
-            x=X+sign*15.5
+            # Each frontal eye is the oblique near eye seen head-on.
+            # Local x points from the outer corner towards the bridge.
+            x=X+sign*14.25
             y=141.
+            h=-sign*.94
             def eye(pts):
-                return [(x+sign*a,y+b) for a,b in pts]
+                return [(x+h*a,y+b) for a,b in pts]
             if state=="open":
-                shapes += [P(S(eye([(-8,0),(-3.8,-3.8),(2.2,-3.5),
-                                    (8,1),(2.2,3.6),(-3.8,3.6)])),C["linen"],INK,1.3),
-                           E(x,y+.2,3.25,3.35,C["eye"]),
-                           E(x+.8,y-.8,.8,.8,C["linen"]),
-                           L(eye([(-8,0),(-3.8,-4.2),(2.2,-4.0),(8.5,1)]),INK,2.35),
-                           L(eye([(-5.8,-5.7),(1,-7.1),(6,-5.3)]),C["skin_dark"],1.35)]
+                shapes += scholar_eye_open(x,y,h,gaze=.25)
+                shapes += [L(eye([(-6.8,-5.4),(1.2,-7.2),(7.2,-4.8)]),C["skin_dark"],1.4)]
             else:
-                shapes += [L(eye([(-8,0),(.0,3.2),(8,.2)]),INK,2.4)]
-            shapes += [L(eye([(8.9,-12.0),(1.8,-11.5),(-7.3,-6.8)]),C["wig_dark"],3.6),
-                       L(eye([(-5.7,6.0),(0,7.3),(5.7,5.5)]),C["skin_dark"],1.3)]
-        swap("eye_"+state,"head",71,shapes,"eye."+state,state=="open")
+                shapes += [L(eye([(-8.2,-.2),(-.4,3.2),(8,-.2)]),INK,2.5)]
+            shapes += [L(eye(NEUTRAL_BROW),C["wig_dark"],3.6),
+                       L(eye([(-4.8,6.4),(1.2,7.4),(6.2,5.4)]),C["skin_dark"],1.3)]
+        swap("eye_"+state,"head",65,shapes,"eye."+state,state=="open")
     swap("mouth_closed","head",72,[
-        L(fold([(-9.8,175.0),(-4.5,173.5),(0,173.1),(4.5,173.5),(9.8,175.0)]),INK,2.2),
+        L(fold([(-8.5,174.8),(-4.2,173.9),(0,173.4),(4.2,173.9),(8.5,174.8)]),INK,2.2),
         L(fold([(-4.5,178.4),(4.5,178.4)]),C["skin_dark"],1.45)],"mouth.closed",True)
 
 
 def head(back):
-    # Same crown height, chin height and curl sizes as the approved 3/4.
+    # Corresponding crown, jaw and curl landmarks in the oblique art.
     if back:
         piece("wig_queue","wig_queue",66.5,ax([(-10,164),(10,164),(13,177),(8,185),(11,197),(15,215),(10,230),(0,235),(-10,230),(-15,215),(-11,197),(-8,185),(-13,177)]),C["wig_shadow"],[
             P(ax([(-7,188),(-1,186),(-2,201),(-7,216),(-3,231),(-10,226),(-12,214),(-7,199)]),C["wig"]),
@@ -295,9 +296,29 @@ def head(back):
         piece("wig_queue","wig_queue",19,ax([(-37,141),(37,141),(40,172),(39,201),(32,221),(24,224),(18,204),(-18,204),(-24,224),(-32,221),(-39,201),(-40,172)]),C["wig_shadow"],[
             L(fold([(-32,170),(-33,198),(-29,216)]),C["wig_mid"],2.4),
             L(fold([(32,170),(33,198),(29,216)]),C["wig_light"],2.4)],width=3)
-    piece("wig_back_mass","head",57,ax([(-47,127),(-49,106),(-38,82),(-20,70),(0,76),(20,70),(38,82),(49,106),(47,127),(40,153),(30,171),(-30,171),(-40,153)]),C["wig_shadow"],[
-        P(ax([(-44,111),(-38,88),(-19,75),(-6,80),(-12,102),(-30,132),(-40,138)]),C["wig"]),
-        P(ax([(9,82),(27,78),(42,99),(41,127),(26,145),(14,133)]),C["wig"])],width=3.4)
+    if back:
+        # Rear hair volume occludes the inward portions of the curls.
+        # The curls are on the far (facial) side of this silhouette.
+        mass=ax([(-47,127),(-49,106),(-38,82),(-20,70),(0,76),
+                 (20,70),(38,82),(49,106),(47,127),(41,147),
+                 (38,164),(33,179),(24,188),(0,194),(-24,188),
+                 (-33,179),(-38,164),(-41,147)])
+        mass_details=[
+            P(ax([(-42,115),(-38,88),(-19,75),(-6,80),(-12,102),
+                  (-29,135),(-30,158),(-24,177),(-14,188),(-29,181),(-36,163),(-40,140)]),C["wig"]),
+            P(ax([(9,82),(27,78),(42,99),(41,127),(31,150),(27,171),
+                  (16,187),(8,190),(17,165),(18,139)]),C["wig"]),
+            L(fold([(-35,145),(-32,164),(-23,180),(-12,188)]),C["wig_mid"],1.8),
+            L(fold([(35,145),(32,164),(23,180),(12,188)]),C["wig_dark"],1.5),
+        ]
+    else:
+        mass=ax([(-47,127),(-49,106),(-38,82),(-20,70),(0,76),(20,70),(38,82),
+                 (49,106),(47,127),(40,153),(30,171),(-30,171),(-40,153)])
+        mass_details=[
+            P(ax([(-44,111),(-38,88),(-19,75),(-6,80),(-12,102),(-30,132),(-40,138)]),C["wig"]),
+            P(ax([(9,82),(27,78),(42,99),(41,127),(26,145),(14,133)]),C["wig"]),
+        ]
+    piece("wig_back_mass","head",57,mass,C["wig_shadow"],mass_details,width=3.4)
     if not back:
         front_face()
     # The peruke consists of two interlocking lobes, with curved shade bands.
@@ -319,17 +340,18 @@ def head(back):
                 L(fold([(6,87),(22,91),(35,104),(41,124)],s),C["wig_mid"],1.65)]
     details += [L(fold([(0,79),(0,91),(0,106),(0,117 if not back else 146)]),C["wig_dark"],1.55)]
     piece("wig_crown","head",66,ax(crown),C["wig"],details,width=3.4)
-    # Both sides have the original three rolled curls. Draw with the same
-    # crescent and nested spiral language, not generic circular hair blobs.
-    for s in (-1,1):
-        for i,(dx,y,rx,ry) in enumerate(((39,143,15,14.8),(39,166,15,14.5),(37,188,14,14))):
-            x=X+s*(dx+(2 if not back else 0))
-            def at(pts): return [(x+s*a*rx,y+b*ry) for a,b in pts]
-            name=f"wig_curl_{i}" if s==-1 else f"wig_curl_opposite_{i}"
-            piece(name,"head",67+i*.1,S(at([(-.90,-.60),(-.40,-.98),(.28,-.97),(.88,-.61),(1,.14),(.66,.81),(-.05,1),(-.76,.64),(-1,.04)])),C["wig_shadow"],[
-                P(S(at([(-.76,-.46),(-.32,-.82),(.29,-.79),(.73,-.43),(.69,.17),(.34,.58),(-.25,.57),(-.51,.31),(-.44,-.13),(-.13,-.32),(.25,-.20),(.35,.05),(.17,.25),(-.07,.16),(.05,-.02),(-.08,-.10),(-.25,.10),(-.19,.39),(.26,.43),(.59,.14),(.55,-.37),(.05,-.58),(-.48,-.43)])),C["wig"]),
-                L(at([(-.76,-.41),(-.28,-.73),(.31,-.66),(.64,-.39),(.61,.11)]),C["wig_light"],2.6),
-                L(at([(.73,.22),(.40,.65),(-.20,.64),(-.53,.29),(-.44,-.14),(-.13,-.33),(.25,-.20),(.35,.05),(.16,.23),(-.06,.15)]),C["wig_dark"],1.65)],width=2.6)
+    # The front rolls rise over the temples and cover the ears. In the
+    # rear they belong to the away-facing side of the head, even below
+    # the neck and coat. The rear silhouette and queue occlude them.
+    # Front curls allow the fuller cheeks and jaw to read. Rear curls
+    # retain their existing silhouette and occlusion exactly.
+    rolls = ((39,138,15,14.8),(35,160,15,14.5),(32.5,182,14,14)) if back else (
+        (40,138,15,14.8),(38,160,15,14.5),(35.75,182,14,14))
+    for side in (-1,1):
+        for i,(dx,y,rx,ry) in enumerate(rolls):
+            name=f"wig_curl_{i}" if side==-1 else f"wig_curl_opposite_{i}"
+            scholar_rolled_curl(name,X+side*dx,y,rx,ry,
+                                (34 if back else 67)+i*.1,horizontal=side)
     if not back:
         front_expression()
 

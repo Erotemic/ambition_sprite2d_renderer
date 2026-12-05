@@ -157,3 +157,42 @@ def test_axial_idle_has_stable_body_and_implements():
                 assert abs(bone.angle - rest[name].angle) < 1e-6, (view, name)
             assert abs(worlds['head'].angle - rest['head'].angle) <= 1.801
             assert math.dist(worlds['head'].origin, rest['head'].origin) < 1e-6
+
+
+def test_peruke_rolls_have_view_specific_occlusion_and_share_head_pivot():
+    """The temple curls are in front of skin but on the far side in rear view."""
+    from ambition_sprite2d_renderer.authoring.rigdoc import ordered_parts, visible_parts
+    from xml.etree import ElementTree as ET
+
+    for path, view in zip(AXIAL_RIGS, ('front', 'back')):
+        doc = RigDocument.load(path)
+        parts = {p['name']: p for p in doc.parts}
+        rolls = [p for name,p in parts.items() if name.startswith('wig_curl_')]
+        assert len(rolls) == 6
+        crown = parts['wig_crown']
+        source = (path.parent / doc.svg_source['path']).resolve()
+        layer = ET.parse(source).find(f'.//*[@id="scholar-{view}"]')
+        editor_ranks = {p.get('data-rig-part'): i for i,p in enumerate(layer)
+                        if p.get('data-rig-part')}
+        for roll in rolls:
+            assert roll['bone'] == crown['bone'] == 'head'
+            assert roll['pivot'] == crown['pivot']
+            assert 'opacity_channel' not in roll
+
+        def check(ranks):
+            for roll in rolls:
+                name = roll['name']
+                if view == 'back':
+                    assert ranks[name] < ranks['neck_base'] < ranks['wig_back_mass']
+                    assert ranks[name] < ranks['torso_coat']
+                    assert ranks[name] < ranks['wig_crown'] < ranks['wig_queue']
+                else:
+                    assert ranks['head_face'] < ranks['eye_open'] < ranks[name]
+                    assert ranks['head_face'] < ranks['eye_shut'] < ranks[name]
+                    assert ranks['wig_crown'] < ranks[name]
+        check(editor_ranks)
+        for i in range(129):
+            params = doc.sample('idle_' + view, i / 128)
+            ranks = {p['name']: j for j,p in enumerate(
+                ordered_parts(visible_parts(doc.parts, doc.features), params))}
+            check(ranks)

@@ -130,6 +130,37 @@ NEAR_EYE = (207.8, 141.0)
 FAR_EYE = (227.4, 140.4)
 
 
+
+# Canonical unforeshortened eye. Local x increases from the outer corner
+# towards the nose. A negative horizontal scale reflects the same anatomy
+# for the opposite frontal eye; gaze is a local displacement of the iris.
+NEUTRAL_BROW = ((-10.8, -12), (-1.8, -11.5), (9.2, -7))
+
+
+def scholar_eye_open(x, y, horizontal=1.0, aperture=1.12, gaze=1.8):
+    def at(points):
+        return [(x + horizontal*a, y+b) for a,b in points]
+    return [
+        P(S(at([(-7.8,1),(-3.8,-2.8*aperture),(2.2,-3.4*aperture),
+                (7.7,0),(2.2,3.6*aperture),(-3.8,3.6*aperture)])),C["linen"],INK,1.3),
+        E(x+horizontal*gaze,y+.2,3.2*abs(horizontal),3.3,C["eye"]),
+        E(x+horizontal*gaze+.8,y-.8,.8,.8,C["linen"]),
+        L(at([(-8.8,.6),(-3.8,-3.6*aperture),(2.2,-4.2*aperture),(8.6,-.4)]),INK,2.4),
+    ]
+
+
+def scholar_rolled_curl(name, x, y, rx, ry, z, horizontal=1):
+    """One rolled peruke lock, shared by frontal, rear and oblique art."""
+    def at(pts):
+        return [(x+horizontal*a*rx,y+b*ry) for a,b in pts]
+    d=S(at([(-.90,-.60),(-.40,-.98),(.28,-.97),(.88,-.61),(1,.14),(.66,.81),(-.05,1),(-.76,.64),(-1,.04)]))
+    piece(name,"head",z,d,C["wig_shadow"],[
+        P(S(at([(-.76,-.46),(-.32,-.82),(.29,-.79),(.73,-.43),(.69,.17),(.34,.58),(-.25,.57),(-.51,.31),(-.44,-.13),(-.13,-.32),(.25,-.20),(.35,.05),(.17,.25),(-.07,.16),(.05,-.02),(-.08,-.10),(-.25,.10),(-.19,.39),(.26,.43),(.59,.14),(.55,-.37),(.05,-.58),(-.48,-.43)])),C["wig"]),
+        L(at([(-.76,-.41),(-.28,-.73),(.31,-.66),(.64,-.39),(.61,.11)]),C["wig_light"],2.6),
+        L(at([(.73,.22),(.40,.65),(-.20,.64),(-.53,.29),(-.44,-.14),(-.13,-.33),(.25,-.20),(.35,.05),(.16,.23),(-.06,.15)]),C["wig_dark"],1.65),
+    ],width=2.6)
+
+
 def along_joint(a, b):
     """Normalized longitudinal coordinate, transverse offset in design px.
 
@@ -408,8 +439,9 @@ def draw():
               P(S([(223,151),(229,157),(230,160),(226,161),(221,158)]),C["skin_light"]),
               # the shade under the cheek, along the jaw
               P(S([(176,152), (183,171), (196,185), (209,190), (200,181), (189,169), (182,152)]), C["skin_dark"]),
-              E(178,150,5.6,8.4,C["skin"],INK,2.0),
-              L([(178,146), (180,150), (178,154)], C["skin_dark"], 1.4),
+              # The ear remains anatomically present beneath the front rolls.
+              E(174,148.5,4.8,7.4,C["skin"],INK,2.0),
+              L([(174,144.8), (176,148.5), (174,152.4)], C["skin_dark"], 1.4),
               # the nose: long, and BETWEEN his eyes (Jon, 2026-10-13: a nose in
               # profile on a face with two eyes "looks like Picasso"). Its
               # bridge starts between the eyes and goes down toward the far
@@ -448,15 +480,11 @@ def draw():
     # The curls have thick crescent bodies and recessed inner turns. Their
     # shared silhouette overlaps the crown and hanging wig; they are not
     # detached disks with spiral icons painted on top.
-    for idx,(x,y,rx,ry) in enumerate(((161,143,15.5,14.8),(158,166,15.5,14.5),(159,188,14.5,14.0))):
-        def at(pts):
-            return [(x+a*rx,y+b*ry) for a,b in pts]
-        d=S(at([(-.90,-.60),(-.40,-.98),(.28,-.97),(.88,-.61),(1,.14),(.66,.81),(-.05,1),(-.76,.64),(-1,.04)]))
-        piece(f"wig_curl_{idx}","head",67+idx*.1,d,C["wig_shadow"],[
-            P(S(at([(-.76,-.46),(-.32,-.82),(.29,-.79),(.73,-.43),(.69,.17),(.34,.58),(-.25,.57),(-.51,.31),(-.44,-.13),(-.13,-.32),(.25,-.20),(.35,.05),(.17,.25),(-.07,.16),(.05,-.02),(-.08,-.10),(-.25,.10),(-.19,.39),(.26,.43),(.59,.14),(.55,-.37),(.05,-.58),(-.48,-.43)])),C["wig"]),
-            L(at([(-.76,-.41),(-.28,-.73),(.31,-.66),(.64,-.39),(.61,.11)]),C["wig_light"],2.6),
-            L(at([(.73,.22),(.40,.65),(-.20,.64),(-.53,.29),(-.44,-.14),(-.13,-.33),(.25,-.20),(.35,.05),(.16,.23),(-.06,.15)]),C["wig_dark"],1.65),
-        ],width=2.6)
+    # Move the front rolls up and towards the temple, covering the ear
+    # as in the frontal drawing. The lower roll follows the jaw rather
+    # than hanging off the outside of the cheek.
+    for idx,(x,y,rx,ry) in enumerate(((168,138,15.5,14.8),(166.5,160,15.5,14.5),(164,182,14.5,14.0))):
+        scholar_rolled_curl(f"wig_curl_{idx}",x,y,rx,ry,67+idx*.1)
     # Every expression has the same layout. Eye anatomy (right/left) describes
     # the character, and near/far describe relative camera depth: the NEAR eye
     # is canvas-left and larger, the FAR eye is canvas-right, by the nose.
@@ -467,10 +495,7 @@ def draw():
     def whites(near_h=1.12, far_h=1.12):
         """The two eyes, open: white, iris, catchlight, and the heavy upper lid."""
         return [
-            P(S([(nx - 7.8, ny + 1), (nx - 3.8, ny - 2.8 * near_h), (nx + 2.2, ny - 3.4 * near_h), (nx + 7.7, ny), (nx + 2.2, ny + 3.6 * near_h), (nx - 3.8, ny + 3.6 * near_h)]), C["linen"], INK, 1.3),
-            E(nx + 1.8, ny + 0.2, 3.2, 3.3, C["eye"]),
-            E(nx + 2.6, ny - 0.8, 0.8, 0.8, C["linen"]),
-            L([(nx - 8.8, ny + 0.6), (nx - 3.8, ny - 3.6 * near_h), (nx + 2.2, ny - 4.2 * near_h), (nx + 8.6, ny - 0.4)], INK, 2.4),
+            *scholar_eye_open(nx,ny,aperture=near_h),
             P(S([(fx - 4.8, fy + 0.1), (fx - 1.8, fy - 2.9 * far_h), (fx + 2.2, fy - 2.5 * far_h), (fx + 4.6, fy + 0.3), (fx + 1.2, fy + 2.9 * far_h), (fx - 2.8, fy + 2.9 * far_h)]), C["linen"], INK, 1.2),
             E(fx + 1.0, fy + 0.1, 2.2, 2.5, C["eye"]),
             E(fx + 1.6, fy - 0.7, 0.6, 0.6, C["linen"]),
@@ -492,7 +517,7 @@ def draw():
     ], "eye.angry")
     swap("eye_open", "head", 71, [
         *whites(),
-        *brows([(-10.8, -12), (-1.8, -11.5), (9.2, -7)], [(-5.8, -6.3), (0.2, -9.8), (6.2, -9.8)]),
+        *brows(NEUTRAL_BROW, [(-5.8, -6.3), (0.2, -9.8), (6.2, -9.8)]),
         L([(nx - 6.8, ny - 5.4), (nx + 1.2, ny - 7.2), (nx + 7.2, ny - 4.8)], C["skin_dark"], 1.4),
         bag, crease,
     ], "eye.open", True)

@@ -184,3 +184,17 @@ previous tiny pelvis oscillation drove a disproportionate IK knee swing
 near full extension, and small subpixel joint translations caused the
 recorded raster phase to change. A restrained head nod and the existing
 blink remain; no combat clip or shared renderer policy is changed.
+
+### Facial silhouette and peruke occlusion
+
+The frontal face tapers below the cheekbones into a small rounded chin,
+using the oblique face's height landmarks. `scholar_eye_open` supplies the
+same open-eye contour and upper lid for both frontal eyes (reflected in
+head space) and the oblique near eye. The front brows use the same neutral
+brow control points. Front eye parts render below the crown and temple curls
+so hair naturally occludes the extreme outer brow ends. The oblique temple
+rolls move upwards and towards the face, concealing the ear. All views use
+`scholar_rolled_curl` for their roll geometry; in the rear the six rolls
+render beneath the rear wig mass, neck and coat. The enlarged rear nape
+continues into the tied queue. No new bones, pivots, pose channels or
+implement placement changes are required.

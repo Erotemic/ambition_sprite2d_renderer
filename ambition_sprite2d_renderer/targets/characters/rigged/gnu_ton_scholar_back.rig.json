@@ -278,6 +278,72 @@
    "rest_angle": 94.2588
   },
   {
+   "name": "wig_curl_0",
+   "bone": "head",
+   "z": 34.0,
+   "kind": "sprite",
+   "include": [
+    "wig_curl_0"
+   ],
+   "pivot": [236.0, 211.0],
+   "rest_angle": -90.0
+  },
+  {
+   "name": "wig_curl_opposite_0",
+   "bone": "head",
+   "z": 34.0,
+   "kind": "sprite",
+   "include": [
+    "wig_curl_opposite_0"
+   ],
+   "pivot": [236.0, 211.0],
+   "rest_angle": -90.0
+  },
+  {
+   "name": "wig_curl_1",
+   "bone": "head",
+   "z": 34.1,
+   "kind": "sprite",
+   "include": [
+    "wig_curl_1"
+   ],
+   "pivot": [236.0, 211.0],
+   "rest_angle": -90.0
+  },
+  {
+   "name": "wig_curl_opposite_1",
+   "bone": "head",
+   "z": 34.1,
+   "kind": "sprite",
+   "include": [
+    "wig_curl_opposite_1"
+   ],
+   "pivot": [236.0, 211.0],
+   "rest_angle": -90.0
+  },
+  {
+   "name": "wig_curl_2",
+   "bone": "head",
+   "z": 34.2,
+   "kind": "sprite",
+   "include": [
+    "wig_curl_2"
+   ],
+   "pivot": [236.0, 211.0],
+   "rest_angle": -90.0
+  },
+  {
+   "name": "wig_curl_opposite_2",
+   "bone": "head",
+   "z": 34.2,
+   "kind": "sprite",
+   "include": [
+    "wig_curl_opposite_2"
+   ],
+   "pivot": [236.0, 211.0],
+   "rest_angle": -90.0
+  },
+  {
    "name": "neck_base",
    "bone": "torso",
    "z": 36.0,
@@ -452,72 +518,6 @@
    ],
    "pivot": [236.0, 176.0],
    "rest_angle": 90.0
-  },
-  {
-   "name": "wig_curl_0",
-   "bone": "head",
-   "z": 67.0,
-   "kind": "sprite",
-   "include": [
-    "wig_curl_0"
-   ],
-   "pivot": [236.0, 211.0],
-   "rest_angle": -90.0
-  },
-  {
-   "name": "wig_curl_opposite_0",
-   "bone": "head",
-   "z": 67.0,
-   "kind": "sprite",
-   "include": [
-    "wig_curl_opposite_0"
-   ],
-   "pivot": [236.0, 211.0],
-   "rest_angle": -90.0
-  },
-  {
-   "name": "wig_curl_1",
-   "bone": "head",
-   "z": 67.1,
-   "kind": "sprite",
-   "include": [
-    "wig_curl_1"
-   ],
-   "pivot": [236.0, 211.0],
-   "rest_angle": -90.0
-  },
-  {
-   "name": "wig_curl_opposite_1",
-   "bone": "head",
-   "z": 67.1,
-   "kind": "sprite",
-   "include": [
-    "wig_curl_opposite_1"
-   ],
-   "pivot": [236.0, 211.0],
-   "rest_angle": -90.0
-  },
-  {
-   "name": "wig_curl_2",
-   "bone": "head",
-   "z": 67.2,
-   "kind": "sprite",
-   "include": [
-    "wig_curl_2"
-   ],
-   "pivot": [236.0, 211.0],
-   "rest_angle": -90.0
-  },
-  {
-   "name": "wig_curl_opposite_2",
-   "bone": "head",
-   "z": 67.2,
-   "kind": "sprite",
-   "include": [
-    "wig_curl_opposite_2"
-   ],
-   "pivot": [236.0, 211.0],
-   "rest_angle": -90.0
   }
  ],
  "ik_legs": [
