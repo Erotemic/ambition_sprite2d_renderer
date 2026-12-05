@@ -57,61 +57,100 @@ def ramp(a: float, b: float) -> str:
     return f"(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-{a})/{b - a})))"
 
 
-def playing(fret: str, pick: str, nod: str, glow: str = "0") -> dict:
-    """Hand motion in pixels along the neck and across the strings."""
-    dx, dy = art.BASS_NECK_DIRECTION
-    length = math.hypot(dx, dy)
-    ux, uy = -dx / length, -dy / length
-    fx, fy = art.JOINTS["far_wrist"]
-    px, py = art.JOINTS["near_wrist"]
+def pulse(cycles, phase=0.0, sharpness=3):
+    """Periodic attack/release in normalized clip time."""
+    return f"(0.5+0.5*cos(tau*({cycles}*t-{phase})))**{sharpness}"
+
+
+def fret_pattern(frets):
+    """Hold each note, and move between frets only at note changes."""
+    positions = [art.fret_position(fret) for fret in frets]
+    out = str(positions[0])
+    for i, (a,b) in enumerate(zip(positions, positions[1:]), 1):
+        boundary = i/(len(positions)-1)
+        out += f" + ({b-a})*{ramp(boundary-.10, boundary-.025)}"
+    return f"({out})"
+
+
+def playing(fret, pick, nod, cycles=2, *, slap=False, pitch="0"):
+    """String contacts are in the bass frame; arm lengths and IK are shared."""
+    x0,y0 = art.BASS_HEEL
+    dx,dy = art.BASS_NECK_DIRECTION
+    length = math.hypot(dx,dy)
+    ux,uy = dx/length,dy/length
+    nx,ny = -uy,ux
+    px,py = art.PICK_WRIST
+    index = pulse(cycles,.25,3)
+    middle = pulse(cycles,.75,3)
     return {
-        "far_hand_x": expr(f"{fx-art.CENTER_X} + {ux}*({fret})"),
-        "far_hand_y": expr(f"{fy-art.GROUND_Y} + {uy}*({fret})"),
-        "near_hand_x": expr(f"{px-art.CENTER_X} + {uy}*({pick})"),
-        "near_hand_y": expr(f"{py-art.GROUND_Y} - {ux}*({pick})"),
-        # Keep the rotating head clear of the Director on the shoulder.
+        "far_hand_x": expr(f"{x0-art.CENTER_X} + {ux}*({fret})"),
+        "far_hand_y": expr(f"{y0-art.GROUND_Y} + {uy}*({fret})"),
+        "near_hand_x": expr(f"{px-art.CENTER_X} + {nx}*({pick})"),
+        "near_hand_y": expr(f"{py-art.GROUND_Y} + {ny}*({pick})"),
+        "near_hand_pitch": expr(pitch),
         "robot_head": expr(f"(8/14)*({nod})"),
-        "glow": expr(glow),
+        "pick_index": expr(f"26*({index})"),
+        "pick_middle": expr(f"-22*({middle})"),
+        "pick_grip_vis": expr("0" if slap else "1"),
+        "slap_vis": expr("1" if slap else "0"),
+        "rock_horns_vis": expr("0"),
     }
 
 
-def clip(loop, frames, duration_ms, fret, pick, nod, glow="0"):
-    return dict(loop=loop, frames=frames, duration_ms=duration_ms,
-                channels=playing(fret, pick, nod, glow))
-
-
-def windmill(loop: bool, frames: int, duration_ms: int, start: float, stop: float) -> dict:
-    """A complete windmill, with the wrist returning to the string contact.
-    The arm is swept in front of the cabinet rather than through its grille.
-    The fretting hand stays on the instrument throughout."""
-    sx, sy = art.JOINTS["near_shoulder"]
-    wx, wy = art.JOINTS["near_wrist"]
-    radius = math.hypot(wx-sx, wy-sy)
-    start_angle = math.atan2(wy-sy, wx-sx)
-    phase = ramp(start, stop)
-    angle = f"({start_angle} - tau*({phase}))"
-    # Lengthen a little on the outward sweep, then fold the arm on return.
-    reach = f"({radius} + 15*sin(pi*({phase}))**2)"
-    tracks = playing("25*sin(tau*t)", "0", "9*sin(2*tau*t)",
-                     f"1 if {stop-.06} <= t <= {stop+.07} else 0")
-    tracks.update({
-        "near_hand_x": expr(f"{sx-art.CENTER_X} + {reach}*cos({angle})"),
-        "near_hand_y": expr(f"{sy-art.GROUND_Y} + {reach}*sin({angle})"),
-        "near_hand_pitch": expr(f"-360*({phase})"),
-    })
+def row(loop, frames, duration_ms, tracks):
     return dict(loop=loop, frames=frames, duration_ms=duration_ms, channels=tracks)
 
 
-def rock_salute() -> dict:
-    """Raise the picking hand into a held rock-horns pose, then resume playing."""
-    sx, sy = art.JOINTS["near_shoulder"]
-    wx, wy = art.JOINTS["near_wrist"]
-    a = math.atan2(wy-sy, wx-sx)
-    # Arc out to the side and up, rather than crossing the shoulder deck.
+def pluck(fret, cycles=2, nod="4*sin(2*tau*t)"):
+    # The fingers do most of the work. The palm moves less than 2 px.
+    return playing(fret, f"1.4*sin(tau*{cycles}*t)", nod, cycles,
+                   pitch=f"2.5*sin(tau*{cycles}*t)")
+
+
+def slap(fret, cycles=2, nod="8*sin(2*tau*t)"):
+    # Short thumb strike toward the low string, then a slower recovery.
+    hit = pulse(cycles,.36,5)
+    return playing(fret, f"10 - 8*({hit})", nod, cycles, slap=True,
+                   pitch=f"-7 + 10*({hit})")
+
+
+def windmill(loop, frames, duration_ms, start, stop, *, groove_cycles=0):
+    """One complete sweep. The hand returns to the pickup after the flourish."""
+    sx,sy = art.JOINTS["near_shoulder"]
+    wx,wy = art.PICK_WRIST
+    radius = math.hypot(wx-sx,wy-sy)
+    start_angle = math.atan2(wy-sy,wx-sx)
+    phase = ramp(start,stop)
+    angle = f"({start_angle} - tau*({phase}))"
+    # Extend the arm as it sweeps outward, then fold back to its playing pose.
+    reach = f"({radius} + 31*sin(pi*({phase}))**2)"
+    hold = f"({ramp(max(0,start-.025),start)} - {ramp(stop,min(1,stop+.035))})"
+    fret = fret_pattern((5,7,4,5)) if groove_cycles else str(art.fret_position(5))
+    pick = f"1.4*sin(tau*{groove_cycles}*t)*(1-({hold}))"
+    pitch = f"2.5*sin(tau*{groove_cycles}*t)*(1-({hold}))"
+    tracks = playing(fret,pick,"8*sin(2*tau*t)", max(1,groove_cycles),pitch=pitch)
+    dx,dy = art.BASS_NECK_DIRECTION
+    length = math.hypot(dx,dy)
+    nx,ny = -dy/length,dx/length
+    tracks.update({
+        "near_hand_x": expr(f"{sx-art.CENTER_X} + {reach}*cos({angle}) + {nx}*({pick})"),
+        "near_hand_y": expr(f"{sy-art.GROUND_Y} + {reach}*sin({angle}) + {ny}*({pick})"),
+        "near_hand_pitch": expr(f"({pitch}) - 360*({phase})"),
+        "pick_index": expr(f"26*({pulse(max(1,groove_cycles),.25,3)})*(1-({hold}))"),
+        "pick_middle": expr(f"-22*({pulse(max(1,groove_cycles),.75,3)})*(1-({hold}))"),
+    })
+    return row(loop,frames,duration_ms,tracks)
+
+
+def rock_salute():
+    """Raise the picking hand into a held rock-horns pose, then resume."""
+    sx,sy = art.JOINTS["near_shoulder"]
+    wx,wy = art.PICK_WRIST
+    a = math.atan2(wy-sy,wx-sx)
     lift = f"({ramp(.06,.35)} - {ramp(.72,.96)})"
     angle = f"({a} + ({math.radians(-63)-a})*({lift}))"
-    radius = math.hypot(wx-sx, wy-sy)
-    tracks = playing("0", "0", f"8*({lift})", "0")
+    radius = math.hypot(wx-sx,wy-sy)
+    tracks = playing(str(art.fret_position(5)),"0",f"8*({lift})")
     tracks.update({
         "near_hand_x": expr(f"{sx-art.CENTER_X} + {radius}*cos({angle})"),
         "near_hand_y": expr(f"{sy-art.GROUND_Y} + {radius}*sin({angle})"),
@@ -119,57 +158,75 @@ def rock_salute() -> dict:
         "pick_grip_vis": expr("0 if .30 <= t <= .77 else 1"),
         "rock_horns_vis": expr("1 if .30 <= t <= .77 else 0"),
     })
-    return dict(loop=False, frames=24, duration_ms=65, channels=tracks)
+    return row(False,24,65,tracks)
 
 
-# Keep the existing rows and loop semantics. The phase-transition solo
-# now includes a windmill; standalone flourishes are available by name.
+FIVE = str(art.fret_position(5))
+RIFF = fret_pattern((5,7,4,5))
+# Keep existing encounter-facing row names. Normal playing dominates every
+# repeating row. Only the inter-phase solo has a sweep: one in six seconds,
+# near the beginning, then regular plucking. The separate flourish is also
+# available for explicit choreography. No changes to the encounter code.
 CLIPS = {
-    "idle": clip(True, 8, 110, "3*sin(tau*t)", "7*sin(2*tau*t)", "4*sin(2*tau*t)"),
-    "strum": clip(False, 8, 80, "0",
-                  f"18*{ramp(0.0,0.4)} - 29*{ramp(0.4,0.55)} + 11*{ramp(0.7,1.0)}",
-                  f"-12*{ramp(0.0,0.4)} + 24*{ramp(0.4,0.55)} - 12*{ramp(0.7,1.0)}",
-                  "1 if 0.45 < t < 0.8 else 0"),
-    "riff": clip(True, 8, 70, "34*sin(tau*t)", "9*sin(3*tau*t)", "8*sin(2*tau*t)"),
-    "solo": windmill(True, 40, 50, .08, .70),
-    "outro": clip(True, 8, 160, "8*sin(tau*t)", "6*sin(tau*t)", "8+2*sin(tau*t)"),
-    "hurt": clip(False, 4, 80, "0", "16*sin(pi*t)", "-14*sin(pi*t)", "1 if 0.2 < t < 0.8 else 0"),
-    "feedback": clip(True, 6, 90, "0", "2*sin(3*tau*t)", "-9+3*sin(3*tau*t)", "1"),
-    "windmill": windmill(False, 28, 45, .05, .90),
+    "idle": row(True,32,60,pluck(fret_pattern((5,5,7,5)),2)),
+    "strum": row(False,16,40,playing(FIVE,
+        f"10*{ramp(0,.35)} - 8*{ramp(.35,.48)} - 2*{ramp(.68,1)}",
+        f"-8*{ramp(0,.35)} + 16*{ramp(.35,.48)} - 8*{ramp(.68,1)}",
+        slap=True,pitch=f"-7*{ramp(0,.35)}+10*{ramp(.35,.48)}-3*{ramp(.68,1)}")),
+    "riff": row(True,24,50,slap(RIFF,2)),
+    "solo": windmill(True,100,60,.04,.23,groove_cycles=6),
+    "outro": row(True,24,80,pluck(fret_pattern((5,4,5)),1,"6+2*sin(tau*t)")),
+    "hurt": row(False,8,40,playing(FIVE,"4*sin(pi*t)","-14*sin(pi*t)",1)),
+    "feedback": row(True,20,50,pluck(FIVE,2,"-6+3*sin(3*tau*t)")),
+    "windmill": windmill(False,28,45,.05,.90),
     "rock_salute": rock_salute(),
+    "slap": row(True,24,60,slap(FIVE,2)),
+    "pick": row(True,24,60,pluck(FIVE,2)),
 }
 
 
-# Secondary music hardware animation is independent of the playing pose.
-# These are normalized-time demonstration envelopes, not a song clock.
-# The runtime can address the published tracks without altering the chassis.
-# Limit the diaphragm to 44*1.06 < the 47px stationary surround.
-def music_channels(clip_name: str, clip: dict) -> dict:
-    energy = {"idle": .35, "strum": .85, "riff": .7, "solo": .95,
-              "outro": .18, "hurt": .4, "feedback": 1.,
-              "windmill": .9, "rock_salute": .65}[clip_name]
+# These channels are preview choreography, not an audio playback clock.
+# The same named hardware and finger tracks are available for music cues.
+def music_channels(clip_name, clip):
+    energy = {"idle": .40, "strum": .85, "riff": .7, "solo": .9,
+              "outro": .18, "hurt": .4, "feedback": 1., "windmill": .9,
+              "rock_salute": .65, "slap": .7, "pick": .4}[clip_name]
     loop = clip["loop"]
+    # Hardware pulses follow a plausible playing cadence, not clip length.
+    beats = max(1, round(clip["frames"]*clip["duration_ms"]/480))
     def envelope(hits, phase):
-        wave = f"(0.5 + 0.5*cos(tau*({hits}*t-{phase})))**3"
+        wave = pulse(hits,phase,3)
         return wave if loop else f"({wave})*sin(pi*t)**2"
     tracks = {}
-    for i, name in enumerate(art.SPEAKERS):
-        pulse = envelope(2 if i >= 2 else 4, (.0,.5,.0,.25)[i])
-        tracks[f"bone.{name}.scale_y"] = expr(f"1 + {energy}*(.12*({pulse})-.06)")
-        tracks[f"{name}_light"] = expr(f".025 + {energy}*.6*({pulse})")
-    for i, name in enumerate(art.METERS):
-        pulse = envelope(2+i*2, .1+i*.3)
-        tracks[name] = expr(f"-50 + {energy}*(12+52*({pulse}))")
-        tracks[f"{name}_light"] = expr(f".025 + {energy}*.30*({pulse})")
-    for i, name in enumerate(art.VALVES):
-        tracks[f"{name}_light"] = expr(f".08 + {energy}*.8*({envelope(2,i*.25)})")
-    tracks["antenna_light"] = expr(f".025 + {energy}*.9*({envelope(1,0)})")
-    tracks["volume_knob"] = expr(f"{12 if clip_name in ('solo','windmill','feedback') else 0}*({envelope(1,.5)})")
+    for i,name in enumerate(art.SPEAKERS):
+        hit = envelope(beats if i>=2 else beats*2,(0,.5,0,.25)[i])
+        # Moving paper cone, fixed basket. No emitted light.
+        tracks[f"bone.{name}.scale_y"] = expr(f"1 + {energy}*(.12*({hit})-.06)")
+    for i,name in enumerate(art.METERS):
+        hit = envelope(beats+i,.1+i*.3)
+        tracks[name] = expr(f"-50 + {energy}*(12+52*({hit}))")
+        tracks[f"{name}_light"] = expr(f".12 + {energy}*.22*({hit})")
+    for i,name in enumerate(art.VALVES):
+        tracks[f"{name}_light"] = expr(f".16 + {energy}*.65*({envelope(beats,i*.25)})")
+    tracks["antenna_light"] = expr(f".08 + {energy}*.65*({envelope(max(1,beats//2),0)})")
+    # The volume knob stays still in ordinary playing; its named track is
+    # still available when a director deliberately turns it.
+    tracks["volume_knob"] = expr("0")
+    for i,name in enumerate(art.ROBOT_EYES):
+        if clip_name == "hurt":
+            light = ".68 - .53*sin(pi*t)**2"
+        elif clip_name == "feedback":
+            light = f".86+.14*({pulse(beats,.09*i,2)})"
+        else:
+            # A small difference in timing between incandescent bulbs. Keep
+            # a visible hot filament in the glass, not a flat face halo.
+            light = f".48 + {energy}*.44*({pulse(max(1,beats//2),.08*i,2)})"
+        tracks[name+"_light"] = expr(light)
     return tracks
 
 
-for name, row in CLIPS.items():
-    row["channels"].update(music_channels(name, row))
+for name,clip_data in CLIPS.items():
+    clip_data["channels"].update(music_channels(name,clip_data))
 
 
 def build() -> dict:

@@ -33,6 +33,7 @@ THE ART IS THE BODY. The numbers here are the game's (``npc_full_stack`` in
 """
 from __future__ import annotations
 
+import math
 import sys
 from pathlib import Path
 from typing import Dict, Tuple
@@ -77,12 +78,49 @@ PAL = dict(
     pick_guard="#f2ece0", chrome="#d8dce4",
 )
 
+#: Bass dimensions in instrument-local coordinates, independent of the
+#: encounter's authored climbing polyline. The scale runs from bridge to nut.
+BASS_HEEL = (323.95, 347.96)
+BASS_NECK_DIRECTION = (-250.0, -190.0)
+BASS_NUT = 256.0
+BRIDGE_T = 114.0
+STRING_OFFSETS = (-6.6, -2.2, 2.2, 6.6)
+
+
+def bass_point(t, s):
+    """Instrument-local coordinates: t toward the nut; s to the bass side."""
+    a = BASS_HEEL
+    b = (a[0]+BASS_NECK_DIRECTION[0], a[1]+BASS_NECK_DIRECTION[1])
+    return K.along(a, b)(t, s)
+
+
+def fret_position(fret):
+    """String contact for the space immediately behind a fret."""
+    def edge(f):
+        return -BRIDGE_T + (BASS_NUT+BRIDGE_T)*2**(-f/12)
+    return (edge(fret-1)+edge(fret))/2
+
+
+# The wrist is on the bass side of the strings near the pickup. The hand
+# reaches across the strings, not along the face of the control knobs.
+PICK_T = -43.0
+PICK_S = 28.0
+PICK_WRIST = bass_point(PICK_T, PICK_S)
+PICK_ANGLE = math.degrees(math.atan2(-BASS_NECK_DIRECTION[0], BASS_NECK_DIRECTION[1]))
+PICK_FINGER_BASES = {"pick_index": (14, 4.5), "pick_middle": (14, -3.5)}
+ROBOT_EYES = {"eye_left": (276.0, 58.0), "eye_right": (324.0, 58.0)}
+
+
+def pick_point(x, y):
+    return K.xf(PICK_WRIST, PICK_ANGLE, [(x, y)])[0]
+
+
 # Independently addressable music hardware, in authored frame coordinates.
 SPEAKERS = {"speaker_ul": (222, 249), "speaker_ur": (378, 249),
             "speaker_ll": (222, 367), "speaker_lr": (378, 367)}
 METERS = {"vu_left": (234, 160), "vu_right": (359, 160)}
 VALVES = {"tube_left": (128, 373), "tube_right": (472, 373)}
-MUSIC_JOINTS = {**SPEAKERS, **METERS, **VALVES,
+MUSIC_JOINTS = {**SPEAKERS, **METERS, **VALVES, **ROBOT_EYES,
                 "antenna_light": (300, 7), "volume_knob": (418, 151)}
 
 #: Where the drawing's joints are (frame px).
@@ -91,10 +129,11 @@ JOINTS: Dict[str, Tuple[float, float]] = dict(
     neck=(300.0, 176.0),
     robot_neck=(300.0, 110.0),
     far_shoulder=(140.0, 200.0), far_elbow=(104.0, 300.0), far_wrist=(186.0, 243.0),
-    near_shoulder=(460.0, 200.0), near_elbow=(505.0, 310.0), near_wrist=(386.0, 395.0),
+    near_shoulder=(460.0, 200.0), near_elbow=(505.0, 310.0), near_wrist=PICK_WRIST,
     guitar=(380.0, 390.0),
     far_hip=(215.0, 440.0), near_hip=(385.0, 440.0),
     **MUSIC_JOINTS,
+    **{name: pick_point(*xy) for name, xy in PICK_FINGER_BASES.items()},
 )
 
 #: Each bone: (parent, the joint it turns about). Parents first.
@@ -115,6 +154,8 @@ BONES = {
     **{name: ("torso", name) for name in (*SPEAKERS, *VALVES)},
     **{name: ("head", name) for name in (*METERS, "volume_knob")},
     "antenna_light": ("robot_head", "antenna_light"),
+    **{name: ("robot_head", name) for name in ROBOT_EYES},
+    **{name: ("near_hand", name) for name in PICK_FINGER_BASES},
 }
 
 
@@ -243,9 +284,6 @@ def vu_needle(x, y):
     return [line([(x,y),(x+9,y-14)],PAL["needle"],1.8)]
 
 
-ROBOT_EYES = ((276.0, 58.0), (324.0, 58.0))
-
-
 def robot_head():
     """A square mid-century equipment housing, using the same materials as
     the cabinet and limbs. Preserve the original eye spacing, proportions,
@@ -283,15 +321,15 @@ def robot_head():
     out += plate(bevel(x0,y0,x1,y1,2.5), "tolex", s=(4,-2), width=3.2)
     out += plate(bevel(x0+6,y0+6,x1-6,y1-6,2), "metal", s=(3.5,-2.5), width=1.8)
     # Round incandescent optical bulbs in brass bezels, not a digital face.
-    for ex,ey in ROBOT_EYES:
+    for ex,ey in ROBOT_EYES.values():
         out += [ellipse(ex,ey,15.7,15.7,PAL["tolex_sh"]),
                 ellipse(ex,ey,14.3,14.3,PAL["brass_sh"]),
                 ellipse(ex,ey,12.9,12.9,PAL["brass"]),
                 ellipse(ex-.6,ey-.8,11.7,11.7,PAL["brass_lt"]),
                 ellipse(ex,ey,10.5,10.5,PAL["tolex_sh"]),
-                ellipse(ex,ey,8.5,8.5,"#9c272c"),
-                ellipse(ex,ey-.7,7.1,7.1,PAL["glow"]),
-                ellipse(ex-2.5,ey-2.8,2.5,2.5,"#ffe0d8")]
+                ellipse(ex,ey,8.5,8.5,"#54252b"),
+                ellipse(ex,ey,7.5,7.5,"#77282e"),
+                ellipse(ex-2.2,ey-2.7,2.1,1.7,"#b06c61")]
     # A black, recessed speaker/microphone grille, with legible vertical
     # warm-metal bars and a thin brass lip. No smile or modern display.
     out += [path(bevel(265,76,335,90,2),PAL["brass_sh"],K.INK,1.1),
@@ -307,23 +345,31 @@ def robot_head():
     return out
 
 
-def robot_eye_glow():
-    """Feedback illuminates the same bulbs and beacon on the head bone."""
-    out = [K.glow(ex, ey, 19, 19, PAL["glow"], alpha=0.42) for ex, ey in ROBOT_EYES]
-    return out
+def eye_light(name, x, y):
+    """Emissive glass only. The metal bezel stays dark and the lens stays red.
+
+    The bright filament has a warm center and darker glass at the edge.
+    Opacity blends this lit state over the unlit bulb, not over the face.
+    """
+    grad = f"{name}-lens-gradient"
+    return [f'<defs><radialGradient id="{grad}" cx="43%" cy="40%" r="62%">'
+            '<stop offset="0" stop-color="#fff1c6"/>'
+            '<stop offset=".24" stop-color="#ffc16e"/>'
+            '<stop offset=".52" stop-color="#f35735"/>'
+            '<stop offset=".82" stop-color="#b92925"/>'
+            '<stop offset="1" stop-color="#6d252a"/>'
+            '</radialGradient></defs>',
+            ellipse(x,y,8.4,8.4,f"url(#{grad})"),
+            ellipse(x-2.2,y-2.7,2.1,1.7,"#fff5dc"),
+            K.glow(x+2.3,y+3.3,2.8,1.0,"#ff9d5c",alpha=.6)]
 
 
 def antenna_glow():
     return [K.glow(300, 7, 8, 6, PAL["glow"], alpha=0.6)]
 
 
-def speaker_glow(cx, cy):
-    # Reuse the original feedback tint, but bind it to the individual driver.
-    return [K.glow(cx, cy, 47, 47, PAL["glow"], alpha=0.32)]
-
-
 def meter_glow(x, y):
-    return [K.glow(x, y-9, 18, 11, PAL["glow"], alpha=0.4)]
+    return [K.glow(x, y-9, 17, 9, PAL["amber_lt"], alpha=0.32)]
 
 
 def tube_glow(x, y):
@@ -354,12 +400,53 @@ def arm_lower(el, wr):
     return out
 
 
-def hand(wr, fretting):
-    # Keep the fretting hand across the neck and the picking hand near the
-    # strings. The hand bones have independent world-space pitch.
-    angle = 37.23 if fretting else -52.77
-    return K.hand_grip(wr, angle, PAL["metal"], PAL["metal_sh"],
-                       PAL["metal_lt"], k=1.42, side=-1 if fretting else 1)
+def fretting_hand(wr):
+    return K.hand_grip(wr, 37.23, PAL["metal"], PAL["metal_sh"],
+                       PAL["metal_lt"], k=1.42, side=-1)
+
+
+def pick_shape(points):
+    return smooth(K.xf(PICK_WRIST, PICK_ANGLE, points))
+
+
+def pick_segment(a, b, r0, r1):
+    return plate(capsule(pick_point(*a), pick_point(*b), r0, r1),
+                 "metal", s=(1.8,-1.2), width=1.8)
+
+
+def picking_palm():
+    """Palm and curled outer fingers. Index and middle have their own joints."""
+    out = plate(pick_shape([(-5,-7),(1,-10),(10,-11),(17,-8),
+                            (17,7),(12,10),(2,9),(-5,6)]),
+                "metal", s=(2.5,-1.6), width=2.4)
+    # Two folded fingers on the bridge side; the thumb rests toward the neck.
+    for y in (-9.0,-14.0):
+        out += pick_segment((10,y),(16,y+1),3.4,3.1)
+    out += pick_segment((5,7),(13,13),4.0,3.8)
+    out += pick_segment((13,13),(20,12),3.8,3.1)
+    return out
+
+
+def plucking_finger(name):
+    """A bent metal finger with a hinge centered on its own knuckle."""
+    x,y = PICK_FINGER_BASES[name]
+    reach = 12.5 if name == "pick_index" else 15.0
+    out = pick_segment((x,y),(x+7,y-.4),3.5,3.25)
+    out += pick_segment((x+7,y-.4),(x+reach,y-2.0),3.25,2.7)
+    out.append(ellipse(*pick_point(x+6.8,y-.4),1.8,1.8,PAL["joint"]))
+    return out
+
+
+def slap_hand():
+    """A closed hand with its thumb extended across the bass strings."""
+    out = plate(pick_shape([(-5,-7),(2,-10),(11,-11),(19,-8),
+                            (20,-1),(17,7),(8,9),(1,8),(-5,6)]),
+                "metal", s=(2.8,-1.5), width=2.5)
+    for y in (-6,-1,4):
+        out.append(line([pick_point(13,y),pick_point(18,y)],PAL["metal_sh"],1.3))
+    out += pick_segment((7,5),(15,10),4.6,4.1)
+    out += pick_segment((15,10),(25,8),4.1,3.6)
+    return out
 
 
 def rock_horns(wr):
@@ -393,13 +480,6 @@ def side_tubes():
     return out
 
 
-#: Bass dimensions in instrument-local coordinates, independent of the
-#: encounter's authored climbing polyline. The scale runs from bridge to nut.
-BASS_HEEL = (323.95, 347.96)
-BASS_NECK_DIRECTION = (-250.0, -190.0)
-BASS_NUT = 256.0
-BRIDGE_T = 114.0
-STRING_OFFSETS = (-6.6, -2.2, 2.2, 6.6)
 
 
 def guitar():
@@ -409,9 +489,7 @@ def guitar():
     rounded lower bout define the instrument, not the game's slope. All
     hardware, tapered fingerboard and strings share the same scale axis.
     """
-    a = BASS_HEEL
-    b = (a[0]+BASS_NECK_DIRECTION[0], a[1]+BASS_NECK_DIRECTION[1])
-    n = K.along(a, b)
+    n = bass_point
     nut = BASS_NUT
     red, red_sh, red_lt = "#d04b40", "#912c2d", "#f38468"
     cream, cream_sh = "#f5e5c5", "#bfa68d"
@@ -556,23 +634,24 @@ LAYERS = [
       for name in VALVES],
     ("torso", "Cabinet", "torso", "torso", 30, ""),
     *[(name, name+" diaphragm", name, name, 31, "") for name in SPEAKERS],
-    *[(name+"-glow", name+" glow", name+"_glow", name, 32, name+"_light")
-      for name in SPEAKERS],
     ("robot-head", "Robot Head", "robot_head", "robot_head", 35, ""),
-    ("robot-glow", "Robot Eye Glow", "robot_glow", "robot_head", 36, "glow"),
+    *[(name+"-light", name+" glass", name+"_light", name, 36, name+"_light")
+      for name in ROBOT_EYES],
     ("antenna-glow", "Pilot lamp glow", "antenna_glow", "antenna_light", 37, "antenna_light"),
     ("head", "Amp Head", "head", "head", 40, ""),
-    *[(name, name+" needle", name, name, 41, "") for name in METERS],
-    *[(name+"-glow", name+" glow", name+"_glow", "head", 42, name+"_light")
+    *[(name+"-glow", name+" glow", name+"_glow", "head", 41, name+"_light")
       for name in METERS],
+    *[(name, name+" needle", name, name, 42, "") for name in METERS],
     ("volume-knob", "Volume knob", "volume_knob", "volume_knob", 43, ""),
     ("guitar", "Guitar", "guitar", "guitar", 50, ""),
     ("far-arm-lower", "Far Arm - Lower", "far_arm_l", "far_arm_l", 60, ""),
     ("far-hand", "Fretting Hand", "far_hand", "far_hand", 61, ""),
     ("near-arm-upper", "Near Arm - Upper", "near_arm_u", "near_arm_u", 62, ""),
     ("near-arm-lower", "Near Arm - Lower", "near_arm_l", "near_arm_l", 63, ""),
-    ("near-hand", "Picking Hand", "near_hand", "near_hand", 64, "pick_grip_vis"),
-    ("near-hand-horns", "Rock Horns", "near_hand_horns", "near_hand", 65, "rock_horns_vis"),
+    ("near-hand", "Picking Palm", "near_hand", "near_hand", 64, "pick_grip_vis"),
+    *[(name, name, name, name, 65, "pick_grip_vis") for name in PICK_FINGER_BASES],
+    ("near-hand-slap", "Slap Thumb", "near_hand_slap", "near_hand", 66, "slap_vis"),
+    ("near-hand-horns", "Rock Horns", "near_hand_horns", "near_hand", 67, "rock_horns_vis"),
 ]
 
 
@@ -583,17 +662,19 @@ def drawn() -> Dict[str, list]:
         "far-arm-upper": arm_upper(J["far_shoulder"], J["far_elbow"]),
         "near-arm-upper": arm_upper(J["near_shoulder"], J["near_elbow"]),
         "torso": cabinet(), "side-tubes": side_tubes(), "head": head(), "guitar": guitar(),
-        "robot-head": robot_head(), "robot-glow": robot_eye_glow(),
+        "robot-head": robot_head(),
+        **{name+"-light": eye_light(name,*xy) for name,xy in ROBOT_EYES.items()},
         **{name: speaker_cone(*xy) for name, xy in SPEAKERS.items()},
-        **{name+"-glow": speaker_glow(*xy) for name, xy in SPEAKERS.items()},
         **{name: vu_needle(*xy) for name, xy in METERS.items()},
         **{name+"-glow": meter_glow(*xy) for name, xy in METERS.items()},
         **{name+"-glow": tube_glow(*xy) for name, xy in VALVES.items()},
         "antenna-glow": antenna_glow(), "volume-knob": volume_knob(),
         "far-arm-lower": arm_lower(J["far_elbow"], J["far_wrist"]),
         "near-arm-lower": arm_lower(J["near_elbow"], J["near_wrist"]),
-        "far-hand": hand(J["far_wrist"], True),
-        "near-hand": hand(J["near_wrist"], False),
+        "far-hand": fretting_hand(J["far_wrist"]),
+        "near-hand": picking_palm(),
+        **{name: plucking_finger(name) for name in PICK_FINGER_BASES},
+        "near-hand-slap": slap_hand(),
         "near-hand-horns": rock_horns(J["near_wrist"]),
     }
 

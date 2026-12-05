@@ -109,7 +109,14 @@ def render(out_dir: str | Path, **opts):
     doc = _doc()
     frame = doc.data["frame"]
     frame_transform: dict = {}
-    outputs = build_sheet(parts=True, 
+    # Keep hardware, fingers and limb pivots addressable through publication.
+    pose_tracks = tuple(part for _group, _label, part, _bone, _z, _channel in _art().LAYERS)
+    # All these rows use continuous poses. The salute swaps hand art; keep
+    # that row stepped so the swap occurs at its authored frame.
+    tweens = [name for name, _, _ in doc.rows() if name != "rock_salute"]
+    outputs = build_sheet(parts=True,
+        pose_tracks=pose_tracks,
+        tween_rows=tweens,
         frame_transform_out=frame_transform,
         target=TARGET_NAME,
         rows=doc.rows(),
@@ -123,7 +130,7 @@ def render(out_dir: str | Path, **opts):
         sheet_tuning=doc.sprite_tuning,
     )
     keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
-    parts = publish_rig_flipbook(TARGET_NAME, doc.rows(), _render_frame, outputs, frame_transform, Path(out_dir))
+    parts = publish_rig_flipbook(TARGET_NAME, doc.rows(), _render_frame, outputs, frame_transform, Path(out_dir), tween_rows=tweens, require_parts=True)
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
 
 

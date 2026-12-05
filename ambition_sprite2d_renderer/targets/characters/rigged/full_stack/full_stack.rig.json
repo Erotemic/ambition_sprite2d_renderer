@@ -119,18 +119,18 @@
         118.848643,
         -0.0
       ],
-      "length": 146.23953,
-      "rest_angle": 76.711346
+      "length": 136.398836,
+      "rest_angle": 94.453632
     },
     {
       "name": "near_hand",
       "parent": "near_arm_l",
       "offset": [
-        146.23953,
-        0.0
+        136.398836,
+        -0.0
       ],
       "length": 0.0,
-      "rest_angle": -144.462322
+      "rest_angle": -162.204608
     },
     {
       "name": "far_leg",
@@ -248,6 +248,46 @@
       "offset": [
         0.0,
         -103.0
+      ],
+      "length": 0.0,
+      "rest_angle": 0.0
+    },
+    {
+      "name": "eye_left",
+      "parent": "robot_head",
+      "offset": [
+        -24.0,
+        -52.0
+      ],
+      "length": 0.0,
+      "rest_angle": 0.0
+    },
+    {
+      "name": "eye_right",
+      "parent": "robot_head",
+      "offset": [
+        24.0,
+        -52.0
+      ],
+      "length": 0.0,
+      "rest_angle": 0.0
+    },
+    {
+      "name": "pick_index",
+      "parent": "near_hand",
+      "offset": [
+        -12.053896,
+        8.423396
+      ],
+      "length": 0.0,
+      "rest_angle": 0.0
+    },
+    {
+      "name": "pick_middle",
+      "parent": "near_hand",
+      "offset": [
+        -5.684598,
+        13.264062
       ],
       "length": 0.0,
       "rest_angle": 0.0
@@ -413,70 +453,6 @@
       "rest_angle": 0.0
     },
     {
-      "name": "speaker_ul_glow",
-      "bone": "speaker_ul",
-      "z": 32,
-      "kind": "sprite",
-      "include": [
-        "speaker_ul-glow"
-      ],
-      "pivot": [
-        222,
-        249
-      ],
-      "rest_angle": 0.0,
-      "opacity_channel": "speaker_ul_light",
-      "opacity_default": 0
-    },
-    {
-      "name": "speaker_ur_glow",
-      "bone": "speaker_ur",
-      "z": 32,
-      "kind": "sprite",
-      "include": [
-        "speaker_ur-glow"
-      ],
-      "pivot": [
-        378,
-        249
-      ],
-      "rest_angle": 0.0,
-      "opacity_channel": "speaker_ur_light",
-      "opacity_default": 0
-    },
-    {
-      "name": "speaker_ll_glow",
-      "bone": "speaker_ll",
-      "z": 32,
-      "kind": "sprite",
-      "include": [
-        "speaker_ll-glow"
-      ],
-      "pivot": [
-        222,
-        367
-      ],
-      "rest_angle": 0.0,
-      "opacity_channel": "speaker_ll_light",
-      "opacity_default": 0
-    },
-    {
-      "name": "speaker_lr_glow",
-      "bone": "speaker_lr",
-      "z": 32,
-      "kind": "sprite",
-      "include": [
-        "speaker_lr-glow"
-      ],
-      "pivot": [
-        378,
-        367
-      ],
-      "rest_angle": 0.0,
-      "opacity_channel": "speaker_lr_light",
-      "opacity_default": 0
-    },
-    {
       "name": "robot_head",
       "bone": "robot_head",
       "z": 35,
@@ -491,19 +467,35 @@
       "rest_angle": 0.0
     },
     {
-      "name": "robot_glow",
-      "bone": "robot_head",
+      "name": "eye_left_light",
+      "bone": "eye_left",
       "z": 36,
       "kind": "sprite",
       "include": [
-        "robot-glow"
+        "eye_left-light"
       ],
       "pivot": [
-        300.0,
-        110.0
+        276.0,
+        58.0
       ],
       "rest_angle": 0.0,
-      "opacity_channel": "glow",
+      "opacity_channel": "eye_left_light",
+      "opacity_default": 0
+    },
+    {
+      "name": "eye_right_light",
+      "bone": "eye_right",
+      "z": 36,
+      "kind": "sprite",
+      "include": [
+        "eye_right-light"
+      ],
+      "pivot": [
+        324.0,
+        58.0
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "eye_right_light",
       "opacity_default": 0
     },
     {
@@ -537,37 +529,9 @@
       "rest_angle": 0.0
     },
     {
-      "name": "vu_left",
-      "bone": "vu_left",
-      "z": 41,
-      "kind": "sprite",
-      "include": [
-        "vu_left"
-      ],
-      "pivot": [
-        234,
-        160
-      ],
-      "rest_angle": 0.0
-    },
-    {
-      "name": "vu_right",
-      "bone": "vu_right",
-      "z": 41,
-      "kind": "sprite",
-      "include": [
-        "vu_right"
-      ],
-      "pivot": [
-        359,
-        160
-      ],
-      "rest_angle": 0.0
-    },
-    {
       "name": "vu_left_glow",
       "bone": "head",
-      "z": 42,
+      "z": 41,
       "kind": "sprite",
       "include": [
         "vu_left-glow"
@@ -583,7 +547,7 @@
     {
       "name": "vu_right_glow",
       "bone": "head",
-      "z": 42,
+      "z": 41,
       "kind": "sprite",
       "include": [
         "vu_right-glow"
@@ -595,6 +559,34 @@
       "rest_angle": 0.0,
       "opacity_channel": "vu_right_light",
       "opacity_default": 0
+    },
+    {
+      "name": "vu_left",
+      "bone": "vu_left",
+      "z": 42,
+      "kind": "sprite",
+      "include": [
+        "vu_left"
+      ],
+      "pivot": [
+        234,
+        160
+      ],
+      "rest_angle": 0.0
+    },
+    {
+      "name": "vu_right",
+      "bone": "vu_right",
+      "z": 42,
+      "kind": "sprite",
+      "include": [
+        "vu_right"
+      ],
+      "pivot": [
+        359,
+        160
+      ],
+      "rest_angle": 0.0
     },
     {
       "name": "volume_knob",
@@ -678,7 +670,7 @@
         505.0,
         310.0
       ],
-      "rest_angle": 144.462322
+      "rest_angle": 162.204608
     },
     {
       "name": "near_hand",
@@ -689,24 +681,72 @@
         "near-hand"
       ],
       "pivot": [
-        386.0,
-        395.0
+        375.12730583823304,
+        351.6860390684961
       ],
       "rest_angle": 0.0,
       "opacity_channel": "pick_grip_vis",
       "opacity_default": 1
     },
     {
+      "name": "pick_index",
+      "bone": "pick_index",
+      "z": 65,
+      "kind": "sprite",
+      "include": [
+        "pick_index"
+      ],
+      "pivot": [
+        363.0734102192093,
+        360.1094350823185
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "pick_grip_vis",
+      "opacity_default": 1
+    },
+    {
+      "name": "pick_middle",
+      "bone": "pick_middle",
+      "z": 65,
+      "kind": "sprite",
+      "include": [
+        "pick_middle"
+      ],
+      "pivot": [
+        369.44270777219407,
+        364.95010122258697
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "pick_grip_vis",
+      "opacity_default": 1
+    },
+    {
+      "name": "near_hand_slap",
+      "bone": "near_hand",
+      "z": 66,
+      "kind": "sprite",
+      "include": [
+        "near-hand-slap"
+      ],
+      "pivot": [
+        375.12730583823304,
+        351.6860390684961
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "slap_vis",
+      "opacity_default": 0
+    },
+    {
       "name": "near_hand_horns",
       "bone": "near_hand",
-      "z": 65,
+      "z": 67,
       "kind": "sprite",
       "include": [
         "near-hand-horns"
       ],
       "pivot": [
-        386.0,
-        395.0
+        375.12730583823304,
+        351.6860390684961
       ],
       "rest_angle": 0.0,
       "opacity_channel": "rock_horns_vis",
@@ -730,8 +770,8 @@
       "lower": "near_arm_l",
       "end": "near_hand",
       "channel_prefix": "near_hand",
-      "rest_x": 86.0,
-      "rest_y": -105.0,
+      "rest_x": 75.12730583823304,
+      "rest_y": -148.3139609315039,
       "rest_pitch": 0.0,
       "bend": 1
     }
@@ -739,515 +779,575 @@
   "clips": {
     "idle": {
       "loop": true,
-      "frames": 8,
-      "duration_ms": 110,
+      "frames": 32,
+      "duration_ms": 60,
       "channels": {
         "far_hand_x": {
-          "expr": "-114.0 + 0.7961621941231025*(3*sin(tau*t))"
+          "expr": "23.94999999999999 + -0.7961621941231025*((171.4280019181515 + (0.0)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.2333333333333333)/0.07499999999999998))) + (-31.140560887912017)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.5666666666666667)/0.07499999999999996))) + (31.140560887912017)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.9)/0.07499999999999996)))))"
         },
         "far_hand_y": {
-          "expr": "-257.0 + 0.6050832675335579*(3*sin(tau*t))"
+          "expr": "-152.04000000000002 + -0.6050832675335579*((171.4280019181515 + (0.0)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.2333333333333333)/0.07499999999999998))) + (-31.140560887912017)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.5666666666666667)/0.07499999999999996))) + (31.140560887912017)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.9)/0.07499999999999996)))))"
         },
         "near_hand_x": {
-          "expr": "86.0 + 0.6050832675335579*(7*sin(2*tau*t))"
+          "expr": "75.12730583823304 + 0.6050832675335579*(1.4*sin(tau*2*t))"
         },
         "near_hand_y": {
-          "expr": "-105.0 - 0.7961621941231025*(7*sin(2*tau*t))"
+          "expr": "-148.3139609315039 + -0.7961621941231025*(1.4*sin(tau*2*t))"
+        },
+        "near_hand_pitch": {
+          "expr": "2.5*sin(tau*2*t)"
         },
         "robot_head": {
           "expr": "(8/14)*(4*sin(2*tau*t))"
         },
-        "glow": {
+        "pick_index": {
+          "expr": "26*((0.5+0.5*cos(tau*(2*t-0.25)))**3)"
+        },
+        "pick_middle": {
+          "expr": "-22*((0.5+0.5*cos(tau*(2*t-0.75)))**3)"
+        },
+        "pick_grip_vis": {
+          "expr": "1"
+        },
+        "slap_vis": {
+          "expr": "0"
+        },
+        "rock_horns_vis": {
           "expr": "0"
         },
         "bone.speaker_ul.scale_y": {
-          "expr": "1 + 0.35*(.12*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)-.06)"
-        },
-        "speaker_ul_light": {
-          "expr": ".025 + 0.35*.6*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)"
+          "expr": "1 + 0.4*(.12*((0.5+0.5*cos(tau*(8*t-0)))**3)-.06)"
         },
         "bone.speaker_ur.scale_y": {
-          "expr": "1 + 0.35*(.12*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)-.06)"
-        },
-        "speaker_ur_light": {
-          "expr": ".025 + 0.35*.6*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)"
+          "expr": "1 + 0.4*(.12*((0.5+0.5*cos(tau*(8*t-0.5)))**3)-.06)"
         },
         "bone.speaker_ll.scale_y": {
-          "expr": "1 + 0.35*(.12*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)-.06)"
-        },
-        "speaker_ll_light": {
-          "expr": ".025 + 0.35*.6*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+          "expr": "1 + 0.4*(.12*((0.5+0.5*cos(tau*(4*t-0)))**3)-.06)"
         },
         "bone.speaker_lr.scale_y": {
-          "expr": "1 + 0.35*(.12*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)-.06)"
-        },
-        "speaker_lr_light": {
-          "expr": ".025 + 0.35*.6*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+          "expr": "1 + 0.4*(.12*((0.5+0.5*cos(tau*(4*t-0.25)))**3)-.06)"
         },
         "vu_left": {
-          "expr": "-50 + 0.35*(12+52*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3))"
+          "expr": "-50 + 0.4*(12+52*((0.5+0.5*cos(tau*(4*t-0.1)))**3))"
         },
         "vu_left_light": {
-          "expr": ".025 + 0.35*.30*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)"
+          "expr": ".12 + 0.4*.22*((0.5+0.5*cos(tau*(4*t-0.1)))**3)"
         },
         "vu_right": {
-          "expr": "-50 + 0.35*(12+52*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3))"
+          "expr": "-50 + 0.4*(12+52*((0.5+0.5*cos(tau*(5*t-0.4)))**3))"
         },
         "vu_right_light": {
-          "expr": ".025 + 0.35*.30*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)"
+          "expr": ".12 + 0.4*.22*((0.5+0.5*cos(tau*(5*t-0.4)))**3)"
         },
         "tube_left_light": {
-          "expr": ".08 + 0.35*.8*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+          "expr": ".16 + 0.4*.65*((0.5+0.5*cos(tau*(4*t-0.0)))**3)"
         },
         "tube_right_light": {
-          "expr": ".08 + 0.35*.8*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+          "expr": ".16 + 0.4*.65*((0.5+0.5*cos(tau*(4*t-0.25)))**3)"
         },
         "antenna_light": {
-          "expr": ".025 + 0.35*.9*((0.5 + 0.5*cos(tau*(1*t-0)))**3)"
+          "expr": ".08 + 0.4*.65*((0.5+0.5*cos(tau*(2*t-0)))**3)"
         },
         "volume_knob": {
-          "expr": "0*((0.5 + 0.5*cos(tau*(1*t-0.5)))**3)"
+          "expr": "0"
+        },
+        "eye_left_light": {
+          "expr": ".48 + 0.4*.44*((0.5+0.5*cos(tau*(2*t-0.0)))**2)"
+        },
+        "eye_right_light": {
+          "expr": ".48 + 0.4*.44*((0.5+0.5*cos(tau*(2*t-0.08)))**2)"
         }
       }
     },
     "strum": {
       "loop": false,
-      "frames": 8,
-      "duration_ms": 80,
+      "frames": 16,
+      "duration_ms": 40,
       "channels": {
         "far_hand_x": {
-          "expr": "-114.0 + 0.7961621941231025*(0)"
+          "expr": "23.94999999999999 + -0.7961621941231025*(171.4280019181515)"
         },
         "far_hand_y": {
-          "expr": "-257.0 + 0.6050832675335579*(0)"
+          "expr": "-152.04000000000002 + -0.6050832675335579*(171.4280019181515)"
         },
         "near_hand_x": {
-          "expr": "86.0 + 0.6050832675335579*(18*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.0)/0.4))) - 29*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.4)/0.15000000000000002))) + 11*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.7)/0.30000000000000004))))"
+          "expr": "75.12730583823304 + 0.6050832675335579*(10*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0)/0.35))) - 8*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.35)/0.13))) - 2*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.68)/0.31999999999999995))))"
         },
         "near_hand_y": {
-          "expr": "-105.0 - 0.7961621941231025*(18*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.0)/0.4))) - 29*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.4)/0.15000000000000002))) + 11*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.7)/0.30000000000000004))))"
+          "expr": "-148.3139609315039 + -0.7961621941231025*(10*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0)/0.35))) - 8*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.35)/0.13))) - 2*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.68)/0.31999999999999995))))"
+        },
+        "near_hand_pitch": {
+          "expr": "-7*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0)/0.35)))+10*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.35)/0.13)))-3*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.68)/0.31999999999999995)))"
         },
         "robot_head": {
-          "expr": "(8/14)*(-12*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.0)/0.4))) + 24*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.4)/0.15000000000000002))) - 12*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.7)/0.30000000000000004))))"
+          "expr": "(8/14)*(-8*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0)/0.35))) + 16*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.35)/0.13))) - 8*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.68)/0.31999999999999995))))"
         },
-        "glow": {
-          "expr": "1 if 0.45 < t < 0.8 else 0"
+        "pick_index": {
+          "expr": "26*((0.5+0.5*cos(tau*(2*t-0.25)))**3)"
+        },
+        "pick_middle": {
+          "expr": "-22*((0.5+0.5*cos(tau*(2*t-0.75)))**3)"
+        },
+        "pick_grip_vis": {
+          "expr": "0"
+        },
+        "slap_vis": {
+          "expr": "1"
+        },
+        "rock_horns_vis": {
+          "expr": "0"
         },
         "bone.speaker_ul.scale_y": {
-          "expr": "1 + 0.85*(.12*(((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)*sin(pi*t)**2)-.06)"
-        },
-        "speaker_ul_light": {
-          "expr": ".025 + 0.85*.6*(((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)*sin(pi*t)**2)"
+          "expr": "1 + 0.85*(.12*(((0.5+0.5*cos(tau*(2*t-0)))**3)*sin(pi*t)**2)-.06)"
         },
         "bone.speaker_ur.scale_y": {
-          "expr": "1 + 0.85*(.12*(((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)*sin(pi*t)**2)-.06)"
-        },
-        "speaker_ur_light": {
-          "expr": ".025 + 0.85*.6*(((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)*sin(pi*t)**2)"
+          "expr": "1 + 0.85*(.12*(((0.5+0.5*cos(tau*(2*t-0.5)))**3)*sin(pi*t)**2)-.06)"
         },
         "bone.speaker_ll.scale_y": {
-          "expr": "1 + 0.85*(.12*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)-.06)"
-        },
-        "speaker_ll_light": {
-          "expr": ".025 + 0.85*.6*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)"
+          "expr": "1 + 0.85*(.12*(((0.5+0.5*cos(tau*(1*t-0)))**3)*sin(pi*t)**2)-.06)"
         },
         "bone.speaker_lr.scale_y": {
-          "expr": "1 + 0.85*(.12*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)-.06)"
-        },
-        "speaker_lr_light": {
-          "expr": ".025 + 0.85*.6*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)"
+          "expr": "1 + 0.85*(.12*(((0.5+0.5*cos(tau*(1*t-0.25)))**3)*sin(pi*t)**2)-.06)"
         },
         "vu_left": {
-          "expr": "-50 + 0.85*(12+52*(((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)*sin(pi*t)**2))"
+          "expr": "-50 + 0.85*(12+52*(((0.5+0.5*cos(tau*(1*t-0.1)))**3)*sin(pi*t)**2))"
         },
         "vu_left_light": {
-          "expr": ".025 + 0.85*.30*(((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)*sin(pi*t)**2)"
+          "expr": ".12 + 0.85*.22*(((0.5+0.5*cos(tau*(1*t-0.1)))**3)*sin(pi*t)**2)"
         },
         "vu_right": {
-          "expr": "-50 + 0.85*(12+52*(((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2))"
+          "expr": "-50 + 0.85*(12+52*(((0.5+0.5*cos(tau*(2*t-0.4)))**3)*sin(pi*t)**2))"
         },
         "vu_right_light": {
-          "expr": ".025 + 0.85*.30*(((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2)"
+          "expr": ".12 + 0.85*.22*(((0.5+0.5*cos(tau*(2*t-0.4)))**3)*sin(pi*t)**2)"
         },
         "tube_left_light": {
-          "expr": ".08 + 0.85*.8*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)"
+          "expr": ".16 + 0.85*.65*(((0.5+0.5*cos(tau*(1*t-0.0)))**3)*sin(pi*t)**2)"
         },
         "tube_right_light": {
-          "expr": ".08 + 0.85*.8*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)"
+          "expr": ".16 + 0.85*.65*(((0.5+0.5*cos(tau*(1*t-0.25)))**3)*sin(pi*t)**2)"
         },
         "antenna_light": {
-          "expr": ".025 + 0.85*.9*(((0.5 + 0.5*cos(tau*(1*t-0)))**3)*sin(pi*t)**2)"
+          "expr": ".08 + 0.85*.65*(((0.5+0.5*cos(tau*(1*t-0)))**3)*sin(pi*t)**2)"
         },
         "volume_knob": {
-          "expr": "0*(((0.5 + 0.5*cos(tau*(1*t-0.5)))**3)*sin(pi*t)**2)"
+          "expr": "0"
+        },
+        "eye_left_light": {
+          "expr": ".48 + 0.85*.44*((0.5+0.5*cos(tau*(1*t-0.0)))**2)"
+        },
+        "eye_right_light": {
+          "expr": ".48 + 0.85*.44*((0.5+0.5*cos(tau*(1*t-0.08)))**2)"
         }
       }
     },
     "riff": {
       "loop": true,
-      "frames": 8,
-      "duration_ms": 70,
+      "frames": 24,
+      "duration_ms": 50,
       "channels": {
         "far_hand_x": {
-          "expr": "-114.0 + 0.7961621941231025*(34*sin(tau*t))"
+          "expr": "23.94999999999999 + -0.7961621941231025*((171.4280019181515 + (-31.140560887912017)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.2333333333333333)/0.07499999999999998))) + (48.112993098756164)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.5666666666666667)/0.07499999999999996))) + (-16.972432210844147)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.9)/0.07499999999999996)))))"
         },
         "far_hand_y": {
-          "expr": "-257.0 + 0.6050832675335579*(34*sin(tau*t))"
+          "expr": "-152.04000000000002 + -0.6050832675335579*((171.4280019181515 + (-31.140560887912017)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.2333333333333333)/0.07499999999999998))) + (48.112993098756164)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.5666666666666667)/0.07499999999999996))) + (-16.972432210844147)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.9)/0.07499999999999996)))))"
         },
         "near_hand_x": {
-          "expr": "86.0 + 0.6050832675335579*(9*sin(3*tau*t))"
+          "expr": "75.12730583823304 + 0.6050832675335579*(10 - 8*((0.5+0.5*cos(tau*(2*t-0.36)))**5))"
         },
         "near_hand_y": {
-          "expr": "-105.0 - 0.7961621941231025*(9*sin(3*tau*t))"
+          "expr": "-148.3139609315039 + -0.7961621941231025*(10 - 8*((0.5+0.5*cos(tau*(2*t-0.36)))**5))"
+        },
+        "near_hand_pitch": {
+          "expr": "-7 + 10*((0.5+0.5*cos(tau*(2*t-0.36)))**5)"
         },
         "robot_head": {
           "expr": "(8/14)*(8*sin(2*tau*t))"
         },
-        "glow": {
+        "pick_index": {
+          "expr": "26*((0.5+0.5*cos(tau*(2*t-0.25)))**3)"
+        },
+        "pick_middle": {
+          "expr": "-22*((0.5+0.5*cos(tau*(2*t-0.75)))**3)"
+        },
+        "pick_grip_vis": {
+          "expr": "0"
+        },
+        "slap_vis": {
+          "expr": "1"
+        },
+        "rock_horns_vis": {
           "expr": "0"
         },
         "bone.speaker_ul.scale_y": {
-          "expr": "1 + 0.7*(.12*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)-.06)"
-        },
-        "speaker_ul_light": {
-          "expr": ".025 + 0.7*.6*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)"
+          "expr": "1 + 0.7*(.12*((0.5+0.5*cos(tau*(4*t-0)))**3)-.06)"
         },
         "bone.speaker_ur.scale_y": {
-          "expr": "1 + 0.7*(.12*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)-.06)"
-        },
-        "speaker_ur_light": {
-          "expr": ".025 + 0.7*.6*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)"
+          "expr": "1 + 0.7*(.12*((0.5+0.5*cos(tau*(4*t-0.5)))**3)-.06)"
         },
         "bone.speaker_ll.scale_y": {
-          "expr": "1 + 0.7*(.12*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)-.06)"
-        },
-        "speaker_ll_light": {
-          "expr": ".025 + 0.7*.6*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+          "expr": "1 + 0.7*(.12*((0.5+0.5*cos(tau*(2*t-0)))**3)-.06)"
         },
         "bone.speaker_lr.scale_y": {
-          "expr": "1 + 0.7*(.12*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)-.06)"
-        },
-        "speaker_lr_light": {
-          "expr": ".025 + 0.7*.6*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+          "expr": "1 + 0.7*(.12*((0.5+0.5*cos(tau*(2*t-0.25)))**3)-.06)"
         },
         "vu_left": {
-          "expr": "-50 + 0.7*(12+52*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3))"
+          "expr": "-50 + 0.7*(12+52*((0.5+0.5*cos(tau*(2*t-0.1)))**3))"
         },
         "vu_left_light": {
-          "expr": ".025 + 0.7*.30*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)"
+          "expr": ".12 + 0.7*.22*((0.5+0.5*cos(tau*(2*t-0.1)))**3)"
         },
         "vu_right": {
-          "expr": "-50 + 0.7*(12+52*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3))"
+          "expr": "-50 + 0.7*(12+52*((0.5+0.5*cos(tau*(3*t-0.4)))**3))"
         },
         "vu_right_light": {
-          "expr": ".025 + 0.7*.30*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)"
+          "expr": ".12 + 0.7*.22*((0.5+0.5*cos(tau*(3*t-0.4)))**3)"
         },
         "tube_left_light": {
-          "expr": ".08 + 0.7*.8*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+          "expr": ".16 + 0.7*.65*((0.5+0.5*cos(tau*(2*t-0.0)))**3)"
         },
         "tube_right_light": {
-          "expr": ".08 + 0.7*.8*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+          "expr": ".16 + 0.7*.65*((0.5+0.5*cos(tau*(2*t-0.25)))**3)"
         },
         "antenna_light": {
-          "expr": ".025 + 0.7*.9*((0.5 + 0.5*cos(tau*(1*t-0)))**3)"
+          "expr": ".08 + 0.7*.65*((0.5+0.5*cos(tau*(1*t-0)))**3)"
         },
         "volume_knob": {
-          "expr": "0*((0.5 + 0.5*cos(tau*(1*t-0.5)))**3)"
+          "expr": "0"
+        },
+        "eye_left_light": {
+          "expr": ".48 + 0.7*.44*((0.5+0.5*cos(tau*(1*t-0.0)))**2)"
+        },
+        "eye_right_light": {
+          "expr": ".48 + 0.7*.44*((0.5+0.5*cos(tau*(1*t-0.08)))**2)"
         }
       }
     },
     "solo": {
       "loop": true,
-      "frames": 40,
-      "duration_ms": 50,
+      "frames": 100,
+      "duration_ms": 60,
       "channels": {
         "far_hand_x": {
-          "expr": "-114.0 + 0.7961621941231025*(25*sin(tau*t))"
+          "expr": "23.94999999999999 + -0.7961621941231025*((171.4280019181515 + (-31.140560887912017)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.2333333333333333)/0.07499999999999998))) + (48.112993098756164)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.5666666666666667)/0.07499999999999996))) + (-16.972432210844147)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.9)/0.07499999999999996)))))"
         },
         "far_hand_y": {
-          "expr": "-257.0 + 0.6050832675335579*(25*sin(tau*t))"
+          "expr": "-152.04000000000002 + -0.6050832675335579*((171.4280019181515 + (-31.140560887912017)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.2333333333333333)/0.07499999999999998))) + (48.112993098756164)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.5666666666666667)/0.07499999999999996))) + (-16.972432210844147)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.9)/0.07499999999999996)))))"
         },
         "near_hand_x": {
-          "expr": "160.0 + (208.568933448872 + 15*sin(pi*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.08)/0.62)))))**2)*cos((1.9334951474559159 - tau*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.08)/0.62))))))"
+          "expr": "160.0 + (173.81607711188903 + 31*sin(pi*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.04)/0.19)))))**2)*cos((2.0809258012151286 - tau*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.04)/0.19)))))) + 0.6050832675335579*(1.4*sin(tau*6*t)*(1-(((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.015)/0.025))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.23)/0.035)))))))"
         },
         "near_hand_y": {
-          "expr": "-300.0 + (208.568933448872 + 15*sin(pi*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.08)/0.62)))))**2)*sin((1.9334951474559159 - tau*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.08)/0.62))))))"
-        },
-        "robot_head": {
-          "expr": "(8/14)*(9*sin(2*tau*t))"
-        },
-        "glow": {
-          "expr": "1 if 0.6399999999999999 <= t <= 0.77 else 0"
+          "expr": "-300.0 + (173.81607711188903 + 31*sin(pi*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.04)/0.19)))))**2)*sin((2.0809258012151286 - tau*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.04)/0.19)))))) + -0.7961621941231025*(1.4*sin(tau*6*t)*(1-(((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.015)/0.025))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.23)/0.035)))))))"
         },
         "near_hand_pitch": {
-          "expr": "-360*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.08)/0.62))))"
+          "expr": "(2.5*sin(tau*6*t)*(1-(((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.015)/0.025))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.23)/0.035))))))) - 360*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.04)/0.19))))"
+        },
+        "robot_head": {
+          "expr": "(8/14)*(8*sin(2*tau*t))"
+        },
+        "pick_index": {
+          "expr": "26*((0.5+0.5*cos(tau*(6*t-0.25)))**3)*(1-(((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.015)/0.025))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.23)/0.035))))))"
+        },
+        "pick_middle": {
+          "expr": "-22*((0.5+0.5*cos(tau*(6*t-0.75)))**3)*(1-(((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.015)/0.025))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.23)/0.035))))))"
+        },
+        "pick_grip_vis": {
+          "expr": "1"
+        },
+        "slap_vis": {
+          "expr": "0"
+        },
+        "rock_horns_vis": {
+          "expr": "0"
         },
         "bone.speaker_ul.scale_y": {
-          "expr": "1 + 0.95*(.12*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)-.06)"
-        },
-        "speaker_ul_light": {
-          "expr": ".025 + 0.95*.6*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)"
+          "expr": "1 + 0.9*(.12*((0.5+0.5*cos(tau*(24*t-0)))**3)-.06)"
         },
         "bone.speaker_ur.scale_y": {
-          "expr": "1 + 0.95*(.12*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)-.06)"
-        },
-        "speaker_ur_light": {
-          "expr": ".025 + 0.95*.6*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)"
+          "expr": "1 + 0.9*(.12*((0.5+0.5*cos(tau*(24*t-0.5)))**3)-.06)"
         },
         "bone.speaker_ll.scale_y": {
-          "expr": "1 + 0.95*(.12*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)-.06)"
-        },
-        "speaker_ll_light": {
-          "expr": ".025 + 0.95*.6*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+          "expr": "1 + 0.9*(.12*((0.5+0.5*cos(tau*(12*t-0)))**3)-.06)"
         },
         "bone.speaker_lr.scale_y": {
-          "expr": "1 + 0.95*(.12*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)-.06)"
-        },
-        "speaker_lr_light": {
-          "expr": ".025 + 0.95*.6*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+          "expr": "1 + 0.9*(.12*((0.5+0.5*cos(tau*(12*t-0.25)))**3)-.06)"
         },
         "vu_left": {
-          "expr": "-50 + 0.95*(12+52*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3))"
+          "expr": "-50 + 0.9*(12+52*((0.5+0.5*cos(tau*(12*t-0.1)))**3))"
         },
         "vu_left_light": {
-          "expr": ".025 + 0.95*.30*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)"
+          "expr": ".12 + 0.9*.22*((0.5+0.5*cos(tau*(12*t-0.1)))**3)"
         },
         "vu_right": {
-          "expr": "-50 + 0.95*(12+52*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3))"
+          "expr": "-50 + 0.9*(12+52*((0.5+0.5*cos(tau*(13*t-0.4)))**3))"
         },
         "vu_right_light": {
-          "expr": ".025 + 0.95*.30*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)"
+          "expr": ".12 + 0.9*.22*((0.5+0.5*cos(tau*(13*t-0.4)))**3)"
         },
         "tube_left_light": {
-          "expr": ".08 + 0.95*.8*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+          "expr": ".16 + 0.9*.65*((0.5+0.5*cos(tau*(12*t-0.0)))**3)"
         },
         "tube_right_light": {
-          "expr": ".08 + 0.95*.8*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+          "expr": ".16 + 0.9*.65*((0.5+0.5*cos(tau*(12*t-0.25)))**3)"
         },
         "antenna_light": {
-          "expr": ".025 + 0.95*.9*((0.5 + 0.5*cos(tau*(1*t-0)))**3)"
+          "expr": ".08 + 0.9*.65*((0.5+0.5*cos(tau*(6*t-0)))**3)"
         },
         "volume_knob": {
-          "expr": "12*((0.5 + 0.5*cos(tau*(1*t-0.5)))**3)"
+          "expr": "0"
+        },
+        "eye_left_light": {
+          "expr": ".48 + 0.9*.44*((0.5+0.5*cos(tau*(6*t-0.0)))**2)"
+        },
+        "eye_right_light": {
+          "expr": ".48 + 0.9*.44*((0.5+0.5*cos(tau*(6*t-0.08)))**2)"
         }
       }
     },
     "outro": {
       "loop": true,
-      "frames": 8,
-      "duration_ms": 160,
+      "frames": 24,
+      "duration_ms": 80,
       "channels": {
         "far_hand_x": {
-          "expr": "-114.0 + 0.7961621941231025*(8*sin(tau*t))"
+          "expr": "23.94999999999999 + -0.7961621941231025*((171.4280019181515 + (16.972432210844147)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.4)/0.07499999999999996))) + (-16.972432210844147)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.9)/0.07499999999999996)))))"
         },
         "far_hand_y": {
-          "expr": "-257.0 + 0.6050832675335579*(8*sin(tau*t))"
+          "expr": "-152.04000000000002 + -0.6050832675335579*((171.4280019181515 + (16.972432210844147)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.4)/0.07499999999999996))) + (-16.972432210844147)*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.9)/0.07499999999999996)))))"
         },
         "near_hand_x": {
-          "expr": "86.0 + 0.6050832675335579*(6*sin(tau*t))"
+          "expr": "75.12730583823304 + 0.6050832675335579*(1.4*sin(tau*1*t))"
         },
         "near_hand_y": {
-          "expr": "-105.0 - 0.7961621941231025*(6*sin(tau*t))"
+          "expr": "-148.3139609315039 + -0.7961621941231025*(1.4*sin(tau*1*t))"
+        },
+        "near_hand_pitch": {
+          "expr": "2.5*sin(tau*1*t)"
         },
         "robot_head": {
-          "expr": "(8/14)*(8+2*sin(tau*t))"
+          "expr": "(8/14)*(6+2*sin(tau*t))"
         },
-        "glow": {
+        "pick_index": {
+          "expr": "26*((0.5+0.5*cos(tau*(1*t-0.25)))**3)"
+        },
+        "pick_middle": {
+          "expr": "-22*((0.5+0.5*cos(tau*(1*t-0.75)))**3)"
+        },
+        "pick_grip_vis": {
+          "expr": "1"
+        },
+        "slap_vis": {
+          "expr": "0"
+        },
+        "rock_horns_vis": {
           "expr": "0"
         },
         "bone.speaker_ul.scale_y": {
-          "expr": "1 + 0.18*(.12*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)-.06)"
-        },
-        "speaker_ul_light": {
-          "expr": ".025 + 0.18*.6*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)"
+          "expr": "1 + 0.18*(.12*((0.5+0.5*cos(tau*(8*t-0)))**3)-.06)"
         },
         "bone.speaker_ur.scale_y": {
-          "expr": "1 + 0.18*(.12*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)-.06)"
-        },
-        "speaker_ur_light": {
-          "expr": ".025 + 0.18*.6*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)"
+          "expr": "1 + 0.18*(.12*((0.5+0.5*cos(tau*(8*t-0.5)))**3)-.06)"
         },
         "bone.speaker_ll.scale_y": {
-          "expr": "1 + 0.18*(.12*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)-.06)"
-        },
-        "speaker_ll_light": {
-          "expr": ".025 + 0.18*.6*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+          "expr": "1 + 0.18*(.12*((0.5+0.5*cos(tau*(4*t-0)))**3)-.06)"
         },
         "bone.speaker_lr.scale_y": {
-          "expr": "1 + 0.18*(.12*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)-.06)"
-        },
-        "speaker_lr_light": {
-          "expr": ".025 + 0.18*.6*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+          "expr": "1 + 0.18*(.12*((0.5+0.5*cos(tau*(4*t-0.25)))**3)-.06)"
         },
         "vu_left": {
-          "expr": "-50 + 0.18*(12+52*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3))"
+          "expr": "-50 + 0.18*(12+52*((0.5+0.5*cos(tau*(4*t-0.1)))**3))"
         },
         "vu_left_light": {
-          "expr": ".025 + 0.18*.30*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)"
+          "expr": ".12 + 0.18*.22*((0.5+0.5*cos(tau*(4*t-0.1)))**3)"
         },
         "vu_right": {
-          "expr": "-50 + 0.18*(12+52*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3))"
+          "expr": "-50 + 0.18*(12+52*((0.5+0.5*cos(tau*(5*t-0.4)))**3))"
         },
         "vu_right_light": {
-          "expr": ".025 + 0.18*.30*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)"
+          "expr": ".12 + 0.18*.22*((0.5+0.5*cos(tau*(5*t-0.4)))**3)"
         },
         "tube_left_light": {
-          "expr": ".08 + 0.18*.8*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+          "expr": ".16 + 0.18*.65*((0.5+0.5*cos(tau*(4*t-0.0)))**3)"
         },
         "tube_right_light": {
-          "expr": ".08 + 0.18*.8*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+          "expr": ".16 + 0.18*.65*((0.5+0.5*cos(tau*(4*t-0.25)))**3)"
         },
         "antenna_light": {
-          "expr": ".025 + 0.18*.9*((0.5 + 0.5*cos(tau*(1*t-0)))**3)"
+          "expr": ".08 + 0.18*.65*((0.5+0.5*cos(tau*(2*t-0)))**3)"
         },
         "volume_knob": {
-          "expr": "0*((0.5 + 0.5*cos(tau*(1*t-0.5)))**3)"
+          "expr": "0"
+        },
+        "eye_left_light": {
+          "expr": ".48 + 0.18*.44*((0.5+0.5*cos(tau*(2*t-0.0)))**2)"
+        },
+        "eye_right_light": {
+          "expr": ".48 + 0.18*.44*((0.5+0.5*cos(tau*(2*t-0.08)))**2)"
         }
       }
     },
     "hurt": {
       "loop": false,
-      "frames": 4,
-      "duration_ms": 80,
+      "frames": 8,
+      "duration_ms": 40,
       "channels": {
         "far_hand_x": {
-          "expr": "-114.0 + 0.7961621941231025*(0)"
+          "expr": "23.94999999999999 + -0.7961621941231025*(171.4280019181515)"
         },
         "far_hand_y": {
-          "expr": "-257.0 + 0.6050832675335579*(0)"
+          "expr": "-152.04000000000002 + -0.6050832675335579*(171.4280019181515)"
         },
         "near_hand_x": {
-          "expr": "86.0 + 0.6050832675335579*(16*sin(pi*t))"
+          "expr": "75.12730583823304 + 0.6050832675335579*(4*sin(pi*t))"
         },
         "near_hand_y": {
-          "expr": "-105.0 - 0.7961621941231025*(16*sin(pi*t))"
+          "expr": "-148.3139609315039 + -0.7961621941231025*(4*sin(pi*t))"
+        },
+        "near_hand_pitch": {
+          "expr": "0"
         },
         "robot_head": {
           "expr": "(8/14)*(-14*sin(pi*t))"
         },
-        "glow": {
-          "expr": "1 if 0.2 < t < 0.8 else 0"
+        "pick_index": {
+          "expr": "26*((0.5+0.5*cos(tau*(1*t-0.25)))**3)"
+        },
+        "pick_middle": {
+          "expr": "-22*((0.5+0.5*cos(tau*(1*t-0.75)))**3)"
+        },
+        "pick_grip_vis": {
+          "expr": "1"
+        },
+        "slap_vis": {
+          "expr": "0"
+        },
+        "rock_horns_vis": {
+          "expr": "0"
         },
         "bone.speaker_ul.scale_y": {
-          "expr": "1 + 0.4*(.12*(((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)*sin(pi*t)**2)-.06)"
-        },
-        "speaker_ul_light": {
-          "expr": ".025 + 0.4*.6*(((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)*sin(pi*t)**2)"
+          "expr": "1 + 0.4*(.12*(((0.5+0.5*cos(tau*(2*t-0)))**3)*sin(pi*t)**2)-.06)"
         },
         "bone.speaker_ur.scale_y": {
-          "expr": "1 + 0.4*(.12*(((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)*sin(pi*t)**2)-.06)"
-        },
-        "speaker_ur_light": {
-          "expr": ".025 + 0.4*.6*(((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)*sin(pi*t)**2)"
+          "expr": "1 + 0.4*(.12*(((0.5+0.5*cos(tau*(2*t-0.5)))**3)*sin(pi*t)**2)-.06)"
         },
         "bone.speaker_ll.scale_y": {
-          "expr": "1 + 0.4*(.12*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)-.06)"
-        },
-        "speaker_ll_light": {
-          "expr": ".025 + 0.4*.6*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)"
+          "expr": "1 + 0.4*(.12*(((0.5+0.5*cos(tau*(1*t-0)))**3)*sin(pi*t)**2)-.06)"
         },
         "bone.speaker_lr.scale_y": {
-          "expr": "1 + 0.4*(.12*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)-.06)"
-        },
-        "speaker_lr_light": {
-          "expr": ".025 + 0.4*.6*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)"
+          "expr": "1 + 0.4*(.12*(((0.5+0.5*cos(tau*(1*t-0.25)))**3)*sin(pi*t)**2)-.06)"
         },
         "vu_left": {
-          "expr": "-50 + 0.4*(12+52*(((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)*sin(pi*t)**2))"
+          "expr": "-50 + 0.4*(12+52*(((0.5+0.5*cos(tau*(1*t-0.1)))**3)*sin(pi*t)**2))"
         },
         "vu_left_light": {
-          "expr": ".025 + 0.4*.30*(((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)*sin(pi*t)**2)"
+          "expr": ".12 + 0.4*.22*(((0.5+0.5*cos(tau*(1*t-0.1)))**3)*sin(pi*t)**2)"
         },
         "vu_right": {
-          "expr": "-50 + 0.4*(12+52*(((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2))"
+          "expr": "-50 + 0.4*(12+52*(((0.5+0.5*cos(tau*(2*t-0.4)))**3)*sin(pi*t)**2))"
         },
         "vu_right_light": {
-          "expr": ".025 + 0.4*.30*(((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2)"
+          "expr": ".12 + 0.4*.22*(((0.5+0.5*cos(tau*(2*t-0.4)))**3)*sin(pi*t)**2)"
         },
         "tube_left_light": {
-          "expr": ".08 + 0.4*.8*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)"
+          "expr": ".16 + 0.4*.65*(((0.5+0.5*cos(tau*(1*t-0.0)))**3)*sin(pi*t)**2)"
         },
         "tube_right_light": {
-          "expr": ".08 + 0.4*.8*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)"
+          "expr": ".16 + 0.4*.65*(((0.5+0.5*cos(tau*(1*t-0.25)))**3)*sin(pi*t)**2)"
         },
         "antenna_light": {
-          "expr": ".025 + 0.4*.9*(((0.5 + 0.5*cos(tau*(1*t-0)))**3)*sin(pi*t)**2)"
+          "expr": ".08 + 0.4*.65*(((0.5+0.5*cos(tau*(1*t-0)))**3)*sin(pi*t)**2)"
         },
         "volume_knob": {
-          "expr": "0*(((0.5 + 0.5*cos(tau*(1*t-0.5)))**3)*sin(pi*t)**2)"
+          "expr": "0"
+        },
+        "eye_left_light": {
+          "expr": ".68 - .53*sin(pi*t)**2"
+        },
+        "eye_right_light": {
+          "expr": ".68 - .53*sin(pi*t)**2"
         }
       }
     },
     "feedback": {
       "loop": true,
-      "frames": 6,
-      "duration_ms": 90,
+      "frames": 20,
+      "duration_ms": 50,
       "channels": {
         "far_hand_x": {
-          "expr": "-114.0 + 0.7961621941231025*(0)"
+          "expr": "23.94999999999999 + -0.7961621941231025*(171.4280019181515)"
         },
         "far_hand_y": {
-          "expr": "-257.0 + 0.6050832675335579*(0)"
+          "expr": "-152.04000000000002 + -0.6050832675335579*(171.4280019181515)"
         },
         "near_hand_x": {
-          "expr": "86.0 + 0.6050832675335579*(2*sin(3*tau*t))"
+          "expr": "75.12730583823304 + 0.6050832675335579*(1.4*sin(tau*2*t))"
         },
         "near_hand_y": {
-          "expr": "-105.0 - 0.7961621941231025*(2*sin(3*tau*t))"
+          "expr": "-148.3139609315039 + -0.7961621941231025*(1.4*sin(tau*2*t))"
+        },
+        "near_hand_pitch": {
+          "expr": "2.5*sin(tau*2*t)"
         },
         "robot_head": {
-          "expr": "(8/14)*(-9+3*sin(3*tau*t))"
+          "expr": "(8/14)*(-6+3*sin(3*tau*t))"
         },
-        "glow": {
+        "pick_index": {
+          "expr": "26*((0.5+0.5*cos(tau*(2*t-0.25)))**3)"
+        },
+        "pick_middle": {
+          "expr": "-22*((0.5+0.5*cos(tau*(2*t-0.75)))**3)"
+        },
+        "pick_grip_vis": {
           "expr": "1"
         },
-        "bone.speaker_ul.scale_y": {
-          "expr": "1 + 1.0*(.12*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)-.06)"
+        "slap_vis": {
+          "expr": "0"
         },
-        "speaker_ul_light": {
-          "expr": ".025 + 1.0*.6*((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)"
+        "rock_horns_vis": {
+          "expr": "0"
+        },
+        "bone.speaker_ul.scale_y": {
+          "expr": "1 + 1.0*(.12*((0.5+0.5*cos(tau*(4*t-0)))**3)-.06)"
         },
         "bone.speaker_ur.scale_y": {
-          "expr": "1 + 1.0*(.12*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)-.06)"
-        },
-        "speaker_ur_light": {
-          "expr": ".025 + 1.0*.6*((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)"
+          "expr": "1 + 1.0*(.12*((0.5+0.5*cos(tau*(4*t-0.5)))**3)-.06)"
         },
         "bone.speaker_ll.scale_y": {
-          "expr": "1 + 1.0*(.12*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)-.06)"
-        },
-        "speaker_ll_light": {
-          "expr": ".025 + 1.0*.6*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+          "expr": "1 + 1.0*(.12*((0.5+0.5*cos(tau*(2*t-0)))**3)-.06)"
         },
         "bone.speaker_lr.scale_y": {
-          "expr": "1 + 1.0*(.12*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)-.06)"
-        },
-        "speaker_lr_light": {
-          "expr": ".025 + 1.0*.6*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+          "expr": "1 + 1.0*(.12*((0.5+0.5*cos(tau*(2*t-0.25)))**3)-.06)"
         },
         "vu_left": {
-          "expr": "-50 + 1.0*(12+52*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3))"
+          "expr": "-50 + 1.0*(12+52*((0.5+0.5*cos(tau*(2*t-0.1)))**3))"
         },
         "vu_left_light": {
-          "expr": ".025 + 1.0*.30*((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)"
+          "expr": ".12 + 1.0*.22*((0.5+0.5*cos(tau*(2*t-0.1)))**3)"
         },
         "vu_right": {
-          "expr": "-50 + 1.0*(12+52*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3))"
+          "expr": "-50 + 1.0*(12+52*((0.5+0.5*cos(tau*(3*t-0.4)))**3))"
         },
         "vu_right_light": {
-          "expr": ".025 + 1.0*.30*((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)"
+          "expr": ".12 + 1.0*.22*((0.5+0.5*cos(tau*(3*t-0.4)))**3)"
         },
         "tube_left_light": {
-          "expr": ".08 + 1.0*.8*((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)"
+          "expr": ".16 + 1.0*.65*((0.5+0.5*cos(tau*(2*t-0.0)))**3)"
         },
         "tube_right_light": {
-          "expr": ".08 + 1.0*.8*((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)"
+          "expr": ".16 + 1.0*.65*((0.5+0.5*cos(tau*(2*t-0.25)))**3)"
         },
         "antenna_light": {
-          "expr": ".025 + 1.0*.9*((0.5 + 0.5*cos(tau*(1*t-0)))**3)"
+          "expr": ".08 + 1.0*.65*((0.5+0.5*cos(tau*(1*t-0)))**3)"
         },
         "volume_knob": {
-          "expr": "12*((0.5 + 0.5*cos(tau*(1*t-0.5)))**3)"
+          "expr": "0"
+        },
+        "eye_left_light": {
+          "expr": ".86+.14*((0.5+0.5*cos(tau*(2*t-0.0)))**2)"
+        },
+        "eye_right_light": {
+          "expr": ".86+.14*((0.5+0.5*cos(tau*(2*t-0.09)))**2)"
         }
       }
     },
@@ -1257,73 +1357,79 @@
       "duration_ms": 45,
       "channels": {
         "far_hand_x": {
-          "expr": "-114.0 + 0.7961621941231025*(25*sin(tau*t))"
+          "expr": "23.94999999999999 + -0.7961621941231025*(171.4280019181515)"
         },
         "far_hand_y": {
-          "expr": "-257.0 + 0.6050832675335579*(25*sin(tau*t))"
+          "expr": "-152.04000000000002 + -0.6050832675335579*(171.4280019181515)"
         },
         "near_hand_x": {
-          "expr": "160.0 + (208.568933448872 + 15*sin(pi*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.05)/0.85)))))**2)*cos((1.9334951474559159 - tau*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.05)/0.85))))))"
+          "expr": "160.0 + (173.81607711188903 + 31*sin(pi*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.05)/0.85)))))**2)*cos((2.0809258012151286 - tau*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.05)/0.85)))))) + 0.6050832675335579*(1.4*sin(tau*0*t)*(1-(((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.025)/0.025))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.9)/0.03500000000000003)))))))"
         },
         "near_hand_y": {
-          "expr": "-300.0 + (208.568933448872 + 15*sin(pi*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.05)/0.85)))))**2)*sin((1.9334951474559159 - tau*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.05)/0.85))))))"
-        },
-        "robot_head": {
-          "expr": "(8/14)*(9*sin(2*tau*t))"
-        },
-        "glow": {
-          "expr": "1 if 0.8400000000000001 <= t <= 0.97 else 0"
+          "expr": "-300.0 + (173.81607711188903 + 31*sin(pi*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.05)/0.85)))))**2)*sin((2.0809258012151286 - tau*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.05)/0.85)))))) + -0.7961621941231025*(1.4*sin(tau*0*t)*(1-(((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.025)/0.025))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.9)/0.03500000000000003)))))))"
         },
         "near_hand_pitch": {
-          "expr": "-360*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.05)/0.85))))"
+          "expr": "(2.5*sin(tau*0*t)*(1-(((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.025)/0.025))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.9)/0.03500000000000003))))))) - 360*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.05)/0.85))))"
+        },
+        "robot_head": {
+          "expr": "(8/14)*(8*sin(2*tau*t))"
+        },
+        "pick_index": {
+          "expr": "26*((0.5+0.5*cos(tau*(1*t-0.25)))**3)*(1-(((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.025)/0.025))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.9)/0.03500000000000003))))))"
+        },
+        "pick_middle": {
+          "expr": "-22*((0.5+0.5*cos(tau*(1*t-0.75)))**3)*(1-(((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.025)/0.025))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.9)/0.03500000000000003))))))"
+        },
+        "pick_grip_vis": {
+          "expr": "1"
+        },
+        "slap_vis": {
+          "expr": "0"
+        },
+        "rock_horns_vis": {
+          "expr": "0"
         },
         "bone.speaker_ul.scale_y": {
-          "expr": "1 + 0.9*(.12*(((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)*sin(pi*t)**2)-.06)"
-        },
-        "speaker_ul_light": {
-          "expr": ".025 + 0.9*.6*(((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)*sin(pi*t)**2)"
+          "expr": "1 + 0.9*(.12*(((0.5+0.5*cos(tau*(6*t-0)))**3)*sin(pi*t)**2)-.06)"
         },
         "bone.speaker_ur.scale_y": {
-          "expr": "1 + 0.9*(.12*(((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)*sin(pi*t)**2)-.06)"
-        },
-        "speaker_ur_light": {
-          "expr": ".025 + 0.9*.6*(((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)*sin(pi*t)**2)"
+          "expr": "1 + 0.9*(.12*(((0.5+0.5*cos(tau*(6*t-0.5)))**3)*sin(pi*t)**2)-.06)"
         },
         "bone.speaker_ll.scale_y": {
-          "expr": "1 + 0.9*(.12*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)-.06)"
-        },
-        "speaker_ll_light": {
-          "expr": ".025 + 0.9*.6*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)"
+          "expr": "1 + 0.9*(.12*(((0.5+0.5*cos(tau*(3*t-0)))**3)*sin(pi*t)**2)-.06)"
         },
         "bone.speaker_lr.scale_y": {
-          "expr": "1 + 0.9*(.12*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)-.06)"
-        },
-        "speaker_lr_light": {
-          "expr": ".025 + 0.9*.6*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)"
+          "expr": "1 + 0.9*(.12*(((0.5+0.5*cos(tau*(3*t-0.25)))**3)*sin(pi*t)**2)-.06)"
         },
         "vu_left": {
-          "expr": "-50 + 0.9*(12+52*(((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)*sin(pi*t)**2))"
+          "expr": "-50 + 0.9*(12+52*(((0.5+0.5*cos(tau*(3*t-0.1)))**3)*sin(pi*t)**2))"
         },
         "vu_left_light": {
-          "expr": ".025 + 0.9*.30*(((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)*sin(pi*t)**2)"
+          "expr": ".12 + 0.9*.22*(((0.5+0.5*cos(tau*(3*t-0.1)))**3)*sin(pi*t)**2)"
         },
         "vu_right": {
-          "expr": "-50 + 0.9*(12+52*(((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2))"
+          "expr": "-50 + 0.9*(12+52*(((0.5+0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2))"
         },
         "vu_right_light": {
-          "expr": ".025 + 0.9*.30*(((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2)"
+          "expr": ".12 + 0.9*.22*(((0.5+0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2)"
         },
         "tube_left_light": {
-          "expr": ".08 + 0.9*.8*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)"
+          "expr": ".16 + 0.9*.65*(((0.5+0.5*cos(tau*(3*t-0.0)))**3)*sin(pi*t)**2)"
         },
         "tube_right_light": {
-          "expr": ".08 + 0.9*.8*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)"
+          "expr": ".16 + 0.9*.65*(((0.5+0.5*cos(tau*(3*t-0.25)))**3)*sin(pi*t)**2)"
         },
         "antenna_light": {
-          "expr": ".025 + 0.9*.9*(((0.5 + 0.5*cos(tau*(1*t-0)))**3)*sin(pi*t)**2)"
+          "expr": ".08 + 0.9*.65*(((0.5+0.5*cos(tau*(1*t-0)))**3)*sin(pi*t)**2)"
         },
         "volume_knob": {
-          "expr": "12*(((0.5 + 0.5*cos(tau*(1*t-0.5)))**3)*sin(pi*t)**2)"
+          "expr": "0"
+        },
+        "eye_left_light": {
+          "expr": ".48 + 0.9*.44*((0.5+0.5*cos(tau*(1*t-0.0)))**2)"
+        },
+        "eye_right_light": {
+          "expr": ".48 + 0.9*.44*((0.5+0.5*cos(tau*(1*t-0.08)))**2)"
         }
       }
     },
@@ -1333,79 +1439,243 @@
       "duration_ms": 65,
       "channels": {
         "far_hand_x": {
-          "expr": "-114.0 + 0.7961621941231025*(0)"
+          "expr": "23.94999999999999 + -0.7961621941231025*(171.4280019181515)"
         },
         "far_hand_y": {
-          "expr": "-257.0 + 0.6050832675335579*(0)"
+          "expr": "-152.04000000000002 + -0.6050832675335579*(171.4280019181515)"
         },
         "near_hand_x": {
-          "expr": "160.0 + 208.568933448872*cos((1.9334951474559159 + (-3.0330525762123433)*(((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.06)/0.29))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.72)/0.24)))))))"
+          "expr": "160.0 + 173.81607711188903*cos((2.0809258012151286 + (-3.180483229971556)*(((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.06)/0.29))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.72)/0.24)))))))"
         },
         "near_hand_y": {
-          "expr": "-300.0 + 208.568933448872*sin((1.9334951474559159 + (-3.0330525762123433)*(((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.06)/0.29))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.72)/0.24)))))))"
-        },
-        "robot_head": {
-          "expr": "(8/14)*(8*(((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.06)/0.29))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.72)/0.24))))))"
-        },
-        "glow": {
-          "expr": "0"
+          "expr": "-300.0 + 173.81607711188903*sin((2.0809258012151286 + (-3.180483229971556)*(((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.06)/0.29))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.72)/0.24)))))))"
         },
         "near_hand_pitch": {
           "expr": "-65*(((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.06)/0.29))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.72)/0.24))))) if t < .30 or t > .77 else 0"
         },
+        "robot_head": {
+          "expr": "(8/14)*(8*(((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.06)/0.29))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.72)/0.24))))))"
+        },
+        "pick_index": {
+          "expr": "26*((0.5+0.5*cos(tau*(2*t-0.25)))**3)"
+        },
+        "pick_middle": {
+          "expr": "-22*((0.5+0.5*cos(tau*(2*t-0.75)))**3)"
+        },
         "pick_grip_vis": {
           "expr": "0 if .30 <= t <= .77 else 1"
+        },
+        "slap_vis": {
+          "expr": "0"
         },
         "rock_horns_vis": {
           "expr": "1 if .30 <= t <= .77 else 0"
         },
         "bone.speaker_ul.scale_y": {
-          "expr": "1 + 0.65*(.12*(((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)*sin(pi*t)**2)-.06)"
-        },
-        "speaker_ul_light": {
-          "expr": ".025 + 0.65*.6*(((0.5 + 0.5*cos(tau*(4*t-0.0)))**3)*sin(pi*t)**2)"
+          "expr": "1 + 0.65*(.12*(((0.5+0.5*cos(tau*(6*t-0)))**3)*sin(pi*t)**2)-.06)"
         },
         "bone.speaker_ur.scale_y": {
-          "expr": "1 + 0.65*(.12*(((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)*sin(pi*t)**2)-.06)"
-        },
-        "speaker_ur_light": {
-          "expr": ".025 + 0.65*.6*(((0.5 + 0.5*cos(tau*(4*t-0.5)))**3)*sin(pi*t)**2)"
+          "expr": "1 + 0.65*(.12*(((0.5+0.5*cos(tau*(6*t-0.5)))**3)*sin(pi*t)**2)-.06)"
         },
         "bone.speaker_ll.scale_y": {
-          "expr": "1 + 0.65*(.12*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)-.06)"
-        },
-        "speaker_ll_light": {
-          "expr": ".025 + 0.65*.6*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)"
+          "expr": "1 + 0.65*(.12*(((0.5+0.5*cos(tau*(3*t-0)))**3)*sin(pi*t)**2)-.06)"
         },
         "bone.speaker_lr.scale_y": {
-          "expr": "1 + 0.65*(.12*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)-.06)"
-        },
-        "speaker_lr_light": {
-          "expr": ".025 + 0.65*.6*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)"
+          "expr": "1 + 0.65*(.12*(((0.5+0.5*cos(tau*(3*t-0.25)))**3)*sin(pi*t)**2)-.06)"
         },
         "vu_left": {
-          "expr": "-50 + 0.65*(12+52*(((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)*sin(pi*t)**2))"
+          "expr": "-50 + 0.65*(12+52*(((0.5+0.5*cos(tau*(3*t-0.1)))**3)*sin(pi*t)**2))"
         },
         "vu_left_light": {
-          "expr": ".025 + 0.65*.30*(((0.5 + 0.5*cos(tau*(2*t-0.1)))**3)*sin(pi*t)**2)"
+          "expr": ".12 + 0.65*.22*(((0.5+0.5*cos(tau*(3*t-0.1)))**3)*sin(pi*t)**2)"
         },
         "vu_right": {
-          "expr": "-50 + 0.65*(12+52*(((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2))"
+          "expr": "-50 + 0.65*(12+52*(((0.5+0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2))"
         },
         "vu_right_light": {
-          "expr": ".025 + 0.65*.30*(((0.5 + 0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2)"
+          "expr": ".12 + 0.65*.22*(((0.5+0.5*cos(tau*(4*t-0.4)))**3)*sin(pi*t)**2)"
         },
         "tube_left_light": {
-          "expr": ".08 + 0.65*.8*(((0.5 + 0.5*cos(tau*(2*t-0.0)))**3)*sin(pi*t)**2)"
+          "expr": ".16 + 0.65*.65*(((0.5+0.5*cos(tau*(3*t-0.0)))**3)*sin(pi*t)**2)"
         },
         "tube_right_light": {
-          "expr": ".08 + 0.65*.8*(((0.5 + 0.5*cos(tau*(2*t-0.25)))**3)*sin(pi*t)**2)"
+          "expr": ".16 + 0.65*.65*(((0.5+0.5*cos(tau*(3*t-0.25)))**3)*sin(pi*t)**2)"
         },
         "antenna_light": {
-          "expr": ".025 + 0.65*.9*(((0.5 + 0.5*cos(tau*(1*t-0)))**3)*sin(pi*t)**2)"
+          "expr": ".08 + 0.65*.65*(((0.5+0.5*cos(tau*(1*t-0)))**3)*sin(pi*t)**2)"
         },
         "volume_knob": {
-          "expr": "0*(((0.5 + 0.5*cos(tau*(1*t-0.5)))**3)*sin(pi*t)**2)"
+          "expr": "0"
+        },
+        "eye_left_light": {
+          "expr": ".48 + 0.65*.44*((0.5+0.5*cos(tau*(1*t-0.0)))**2)"
+        },
+        "eye_right_light": {
+          "expr": ".48 + 0.65*.44*((0.5+0.5*cos(tau*(1*t-0.08)))**2)"
+        }
+      }
+    },
+    "slap": {
+      "loop": true,
+      "frames": 24,
+      "duration_ms": 60,
+      "channels": {
+        "far_hand_x": {
+          "expr": "23.94999999999999 + -0.7961621941231025*(171.4280019181515)"
+        },
+        "far_hand_y": {
+          "expr": "-152.04000000000002 + -0.6050832675335579*(171.4280019181515)"
+        },
+        "near_hand_x": {
+          "expr": "75.12730583823304 + 0.6050832675335579*(10 - 8*((0.5+0.5*cos(tau*(2*t-0.36)))**5))"
+        },
+        "near_hand_y": {
+          "expr": "-148.3139609315039 + -0.7961621941231025*(10 - 8*((0.5+0.5*cos(tau*(2*t-0.36)))**5))"
+        },
+        "near_hand_pitch": {
+          "expr": "-7 + 10*((0.5+0.5*cos(tau*(2*t-0.36)))**5)"
+        },
+        "robot_head": {
+          "expr": "(8/14)*(8*sin(2*tau*t))"
+        },
+        "pick_index": {
+          "expr": "26*((0.5+0.5*cos(tau*(2*t-0.25)))**3)"
+        },
+        "pick_middle": {
+          "expr": "-22*((0.5+0.5*cos(tau*(2*t-0.75)))**3)"
+        },
+        "pick_grip_vis": {
+          "expr": "0"
+        },
+        "slap_vis": {
+          "expr": "1"
+        },
+        "rock_horns_vis": {
+          "expr": "0"
+        },
+        "bone.speaker_ul.scale_y": {
+          "expr": "1 + 0.7*(.12*((0.5+0.5*cos(tau*(6*t-0)))**3)-.06)"
+        },
+        "bone.speaker_ur.scale_y": {
+          "expr": "1 + 0.7*(.12*((0.5+0.5*cos(tau*(6*t-0.5)))**3)-.06)"
+        },
+        "bone.speaker_ll.scale_y": {
+          "expr": "1 + 0.7*(.12*((0.5+0.5*cos(tau*(3*t-0)))**3)-.06)"
+        },
+        "bone.speaker_lr.scale_y": {
+          "expr": "1 + 0.7*(.12*((0.5+0.5*cos(tau*(3*t-0.25)))**3)-.06)"
+        },
+        "vu_left": {
+          "expr": "-50 + 0.7*(12+52*((0.5+0.5*cos(tau*(3*t-0.1)))**3))"
+        },
+        "vu_left_light": {
+          "expr": ".12 + 0.7*.22*((0.5+0.5*cos(tau*(3*t-0.1)))**3)"
+        },
+        "vu_right": {
+          "expr": "-50 + 0.7*(12+52*((0.5+0.5*cos(tau*(4*t-0.4)))**3))"
+        },
+        "vu_right_light": {
+          "expr": ".12 + 0.7*.22*((0.5+0.5*cos(tau*(4*t-0.4)))**3)"
+        },
+        "tube_left_light": {
+          "expr": ".16 + 0.7*.65*((0.5+0.5*cos(tau*(3*t-0.0)))**3)"
+        },
+        "tube_right_light": {
+          "expr": ".16 + 0.7*.65*((0.5+0.5*cos(tau*(3*t-0.25)))**3)"
+        },
+        "antenna_light": {
+          "expr": ".08 + 0.7*.65*((0.5+0.5*cos(tau*(1*t-0)))**3)"
+        },
+        "volume_knob": {
+          "expr": "0"
+        },
+        "eye_left_light": {
+          "expr": ".48 + 0.7*.44*((0.5+0.5*cos(tau*(1*t-0.0)))**2)"
+        },
+        "eye_right_light": {
+          "expr": ".48 + 0.7*.44*((0.5+0.5*cos(tau*(1*t-0.08)))**2)"
+        }
+      }
+    },
+    "pick": {
+      "loop": true,
+      "frames": 24,
+      "duration_ms": 60,
+      "channels": {
+        "far_hand_x": {
+          "expr": "23.94999999999999 + -0.7961621941231025*(171.4280019181515)"
+        },
+        "far_hand_y": {
+          "expr": "-152.04000000000002 + -0.6050832675335579*(171.4280019181515)"
+        },
+        "near_hand_x": {
+          "expr": "75.12730583823304 + 0.6050832675335579*(1.4*sin(tau*2*t))"
+        },
+        "near_hand_y": {
+          "expr": "-148.3139609315039 + -0.7961621941231025*(1.4*sin(tau*2*t))"
+        },
+        "near_hand_pitch": {
+          "expr": "2.5*sin(tau*2*t)"
+        },
+        "robot_head": {
+          "expr": "(8/14)*(4*sin(2*tau*t))"
+        },
+        "pick_index": {
+          "expr": "26*((0.5+0.5*cos(tau*(2*t-0.25)))**3)"
+        },
+        "pick_middle": {
+          "expr": "-22*((0.5+0.5*cos(tau*(2*t-0.75)))**3)"
+        },
+        "pick_grip_vis": {
+          "expr": "1"
+        },
+        "slap_vis": {
+          "expr": "0"
+        },
+        "rock_horns_vis": {
+          "expr": "0"
+        },
+        "bone.speaker_ul.scale_y": {
+          "expr": "1 + 0.4*(.12*((0.5+0.5*cos(tau*(6*t-0)))**3)-.06)"
+        },
+        "bone.speaker_ur.scale_y": {
+          "expr": "1 + 0.4*(.12*((0.5+0.5*cos(tau*(6*t-0.5)))**3)-.06)"
+        },
+        "bone.speaker_ll.scale_y": {
+          "expr": "1 + 0.4*(.12*((0.5+0.5*cos(tau*(3*t-0)))**3)-.06)"
+        },
+        "bone.speaker_lr.scale_y": {
+          "expr": "1 + 0.4*(.12*((0.5+0.5*cos(tau*(3*t-0.25)))**3)-.06)"
+        },
+        "vu_left": {
+          "expr": "-50 + 0.4*(12+52*((0.5+0.5*cos(tau*(3*t-0.1)))**3))"
+        },
+        "vu_left_light": {
+          "expr": ".12 + 0.4*.22*((0.5+0.5*cos(tau*(3*t-0.1)))**3)"
+        },
+        "vu_right": {
+          "expr": "-50 + 0.4*(12+52*((0.5+0.5*cos(tau*(4*t-0.4)))**3))"
+        },
+        "vu_right_light": {
+          "expr": ".12 + 0.4*.22*((0.5+0.5*cos(tau*(4*t-0.4)))**3)"
+        },
+        "tube_left_light": {
+          "expr": ".16 + 0.4*.65*((0.5+0.5*cos(tau*(3*t-0.0)))**3)"
+        },
+        "tube_right_light": {
+          "expr": ".16 + 0.4*.65*((0.5+0.5*cos(tau*(3*t-0.25)))**3)"
+        },
+        "antenna_light": {
+          "expr": ".08 + 0.4*.65*((0.5+0.5*cos(tau*(1*t-0)))**3)"
+        },
+        "volume_knob": {
+          "expr": "0"
+        },
+        "eye_left_light": {
+          "expr": ".48 + 0.4*.44*((0.5+0.5*cos(tau*(1*t-0.0)))**2)"
+        },
+        "eye_right_light": {
+          "expr": ".48 + 0.4*.44*((0.5+0.5*cos(tau*(1*t-0.08)))**2)"
         }
       }
     }
