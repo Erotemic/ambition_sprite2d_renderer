@@ -44,6 +44,11 @@ def identity(value) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+def changed_members(expected: dict[str, str], files: dict) -> list[str]:
+    """Find inputs whose logical paths no longer select the recorded bytes."""
+    return [logical for logical, sha256 in expected.items() if files.get(logical, {}).get("sha256") != sha256]
+
+
 def relative(value: str) -> str:
     """Validate a canonical relative POSIX path."""
     if isinstance(value, str) and "\\" not in value:
@@ -161,7 +166,8 @@ class Store:
         return unit if isinstance(unit, str) else None
 
     def accept(self, unit: str, files: dict[str, tuple[Path, str, str]], recipe: dict | None,
-               *, parents: dict[str, str] | None = None, roots: list[str] | None = None) -> str:
+               *, parents: dict[str, str] | None = None, member_parents: dict[str, str] | None = None,
+               roots: list[str] | None = None) -> str:
         """Accept only the exact members supplied by a completed producer."""
         if not files:
             raise ValueError(f"Empty bundle: {unit}")
@@ -186,6 +192,8 @@ class Store:
                     self._link_png(target, sha256, target)
                 rows[logical] = {"path": destinations[logical], "sha256": sha256, "bytes": size, "role": role, "tier": tier}
             manifest = {"schema": BUNDLE_SCHEMA, "unit": unit, "recipe": recipe, "parents": parents or {}, "files": rows}
+            if member_parents:
+                manifest["member_parents"] = {relative(logical): sha256 for logical, sha256 in member_parents.items()}
             if roots is not None:
                 manifest["roots"] = sorted({relative(root) for root in roots})
             key = identity(manifest)
@@ -307,6 +315,8 @@ class Store:
         A bundle whose recorded parent is not the selected one is still
         selected. It is listed in ``stale`` with its reason, so a status query
         reports it and the next build of that unit replaces it.
+        A member dependency follows a logical path and digest across bundles.
+        New selections must satisfy member dependencies at this cut.
         """
         self.root.mkdir(parents=True, exist_ok=True)
         with (self.root / ".publish.lock").open("a") as lock:
@@ -334,6 +344,7 @@ class Store:
                 return previous
             files = {}
             stale: dict[str, list[str]] = {}
+            member_parents = {}
             managed_roots = set(MANAGED_ROOTS)
             for unit, key in sorted(bundles.items()):
                 manifest = self.bundle(key)
@@ -344,6 +355,8 @@ class Store:
                 for parent, expected in manifest["parents"].items():
                     if bundles.get(parent) != expected:
                         stale.setdefault(unit, []).append(f"parent {parent} is not the one it was built from")
+                if parents := manifest.get("member_parents"):
+                    member_parents[unit] = parents
                 managed_roots.update(manifest.get("roots", [logical.split("/", 1)[0] for logical, item in manifest["files"].items() if item["role"] == "runtime"]))
                 for logical, item in manifest["files"].items():
                     if item["role"] != "runtime":
@@ -351,6 +364,13 @@ class Store:
                     if logical in files:
                         raise ValueError(f"Two producers own {logical}")
                     files[logical] = dict(item, unit=unit, bundle=key, path=f"bundles/{key}/{item['path']}")
+            for unit, parents in member_parents.items():
+                changed = changed_members(parents, files)
+                if changed:
+                    reasons = [f"source member {logical} changed" for logical in changed]
+                    if bundles[unit] != previous["bundles"].get(unit):
+                        raise ValueError(f"Cannot select {unit}: {'; '.join(reasons)}")
+                    stale.setdefault(unit, []).extend(reasons)
             roots = sorted(managed_roots)
             selection = {"schema": SCHEMA, "bundles": bundles, "files": files, "roots": roots}
             if stale:

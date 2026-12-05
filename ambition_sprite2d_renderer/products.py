@@ -177,14 +177,18 @@ def evaluate(plan: dict, record: dict | None, root: Path, repo: Path, hashes: Di
                 changed_parents.append(parent["path"])
         if changed_parents:
             reasons.append({"code": "stale-parent-bundle", "members": changed_parents})
-        published_parents = known.get("parameters", {}).get("published_parents", {})
-        if published_parents:
+        parameters = known.get("parameters", {})
+        published_parents = parameters.get("published_parents", {})
+        member_parents = parameters.get("member_parents", {})
+        if published_parents or member_parents:
             from .content_library import publication_root
-            from .publication_store import Store
+            from .publication_store import Store, changed_members
             selected = publication if publication is not None else Store(publication_root()).selected()
             retired = [unit for unit, key in published_parents.items() if selected["bundles"].get(unit) != key]
             if retired:
                 reasons.append({"code": "stale-parent-bundle", "members": retired})
+            if changed := changed_members(member_parents, selected["files"]):
+                reasons.append({"code": "stale-source-member", "members": changed})
         changed_outputs = [item["path"] for item in record.get("outputs", [])
                            if item["path"] in members and item["path"] not in missing and hashes.file(root / item["path"]) != item.get("sha256")]
         if changed_outputs:

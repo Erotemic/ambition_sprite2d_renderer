@@ -12,6 +12,33 @@ def bundle(store, tmp_path, name, contents=b"pixels", parents=None):
     return store.accept(name, {f"sprites/{name}.png": (source, "runtime", "full")}, {"source": "fixture"}, parents=parents)
 
 
+def test_a_variant_built_during_source_replacement_cannot_replace_current_bytes(tmp_path):
+    store = Store(tmp_path / "store")
+    source = tmp_path / "source.png"
+    variant = tmp_path / "variant.png"
+    logical = "backgrounds/parallax_layers/sky.png"
+    reduced = "backgrounds/parallax_layers_0_5x/sky.png"
+    source.write_bytes(b"original sky")
+    original = store.accept("original", {logical: (source, "runtime", "full")}, {})
+    base = store.publish({"original": original}, None)
+    variant.write_bytes(b"original reduction")
+    old = store.accept("derived", {reduced: (variant, "runtime", "half")}, {},
+                       member_parents={logical: base["files"][logical]["sha256"]})
+
+    source.write_bytes(b"changed sky")
+    replacement = store.accept("replacement", {logical: (source, "runtime", "full")}, {})
+    moved = store.publish({"replacement": replacement}, base, replace=True)
+    variant.write_bytes(b"current reduction")
+    current = store.accept("derived", {reduced: (variant, "runtime", "half")}, {},
+                           member_parents={logical: moved["files"][logical]["sha256"]})
+    selected = store.publish({"derived": current}, moved)
+
+    with pytest.raises(ValueError, match="Cannot select derived: source member .*sky.png changed"):
+        store.publish({"derived": old}, base)
+    assert store.selected() == selected
+    assert store.paths()[reduced].read_bytes() == b"current reduction"
+
+
 @pytest.mark.parametrize(
     "path",
     [

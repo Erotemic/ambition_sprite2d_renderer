@@ -42,7 +42,7 @@ and decodes its page PNGs once for all three tiers instead of three times.
     --jobs N            build on N processes [default: up to 6]
 
 Without ``--force``, the publication owner checks the accepted conversion
-receipt against its source bundles, converter inputs, parameters, and outputs. An
+receipt against its source image, converter inputs, parameters, and outputs. An
 unfiltered run also prunes variant files whose source no longer exists, so
 dropping the tier-wide ``rmtree`` did not trade freshness for orphans.
 """
@@ -1489,23 +1489,17 @@ def assert_one_manifest_per_page(claims: dict[Path, list[Path]], src: Path) -> N
 
 
 
-def _conversion(inputs: tuple[Path, ...], destination: Path, variant: Variant, kind: str, target=None,
-                *, published_parents=None) -> dict:
+def _parallax_conversion(source: Path, variant: Variant, member_parents) -> dict:
     from ambition_sprite2d_renderer.products import conversion_evidence, parents_of
-    from ambition_sprite2d_renderer.provenance import read_record, provenance_root, repo_root
-    paths = list(inputs) + [Path(__file__).resolve()]
-    complete = True
-    if target is not None:
-        record = read_record(provenance_root() / "sprites" / f"{target.name}.json") or {}
-        generation = record.get("generation") or {}
-        paths += [repo_root() / row["path"] for row in generation.get("inputs", [])]
-        complete = generation.get("complete", False)
-    if published_parents is None:
-        published_parents = json.loads(os.environ.get("AMBITION_ART_PUBLISHED_PARENTS", "{}"))
-    return conversion_evidence(paths, {"kind": kind, "tier": variant.suffix,
-        "scale": variant.nominal_scale, "minimum": variant.min_frame_px, "parents": parents_of(list(inputs)),
-        "source_members": sorted(str(path.resolve()) for path in inputs),
-        "published_parents": published_parents}, complete=complete)
+    paths = [Path(__file__).resolve()]
+    parameters = {"kind": "parallax", "tier": variant.suffix, "scale": variant.nominal_scale,
+                  "minimum": variant.min_frame_px}
+    if member_parents is None:
+        paths.append(source)
+        parameters.update(parents=parents_of([source]), source_members=[str(source.resolve())])
+    else:
+        parameters["member_parents"] = member_parents
+    return conversion_evidence(paths, parameters)
 
 
 def _accept_variant(destination: Path, evidence: dict) -> None:
@@ -1587,7 +1581,9 @@ def generate_parallax_variants(
     """
     from ambition_sprite2d_renderer.products import conversion_current
     published = {}
-    if tier_roots:
+    selected_outputs = os.environ.get("AMBITION_QUALITY_OUTPUTS")
+    selected_outputs = json.loads(selected_outputs) if selected_outputs is not None else None
+    if tier_roots and selected_outputs is None:
         from .publication import store_root
         from .publication_store import Store
         published = Store(store_root()).selected()["files"]
@@ -1596,9 +1592,6 @@ def generate_parallax_variants(
         root = (tier_roots or {}).get(variant.suffix, asset_root)
         return root / "backgrounds" / f"parallax_layers_{variant.suffix}"
 
-    selected_outputs = os.environ.get("AMBITION_QUALITY_OUTPUTS")
-    selected_outputs = json.loads(selected_outputs) if selected_outputs is not None else None
-    source_parents = json.loads(os.environ.get("AMBITION_ART_PUBLISHED_PARENTS", "{}"))
     src = asset_root / "backgrounds" / "parallax_layers"
     if not src.exists():
         print(f"skip missing parallax root: {src}")
@@ -1631,9 +1624,8 @@ def generate_parallax_variants(
                 continue
             if missing_only and (dst.is_file() or logical in published):
                 continue
-            parent = selected_outputs[logical] if selected_outputs is not None else None
-            parents = {parent: source_parents[parent]} if parent else source_parents
-            evidence = _conversion((png,), dst, variant, "parallax", published_parents=parents)
+            parents = selected_outputs[logical] if selected_outputs is not None else None
+            evidence = _parallax_conversion(png, variant, parents)
             if force or not conversion_current(dst.parent, dst.stem, evidence):
                 with clock.phase("parallax png", unit=rel.as_posix()):
                     resize_png(
