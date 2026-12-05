@@ -230,6 +230,32 @@
    "rest_angle": 0.0
   },
   {
+   "name": "principia_book",
+   "bone": "far_hand",
+   "z": 25.0,
+   "kind": "sprite",
+   "include": [
+    "principia_book"
+   ],
+   "pivot": [185.0, 332.0],
+   "rest_angle": 0.0,
+   "opacity_channel": "prop.book",
+   "opacity_default": 1.0
+  },
+  {
+   "name": "quill",
+   "bone": "near_hand",
+   "z": 26.0,
+   "kind": "sprite",
+   "include": [
+    "quill"
+   ],
+   "pivot": [301.0, 260.0],
+   "rest_angle": 0.0,
+   "opacity_channel": "prop.quill",
+   "opacity_default": 1.0
+  },
+  {
    "name": "far_coat_tail",
    "bone": "tail_far",
    "z": 30.0,
@@ -307,6 +333,72 @@
    "rest_angle": -90.0
   },
   {
+   "name": "far_arm_lower",
+   "bone": "far_arm_l",
+   "z": 44.0,
+   "kind": "sprite",
+   "include": [
+    "far_arm_lower"
+   ],
+   "pivot": [180.0, 292.0],
+   "rest_angle": 82.875
+  },
+  {
+   "name": "near_arm_lower",
+   "bone": "near_arm_l",
+   "z": 44.0,
+   "kind": "sprite",
+   "include": [
+    "near_arm_lower"
+   ],
+   "pivot": [292.0, 292.0],
+   "rest_angle": -74.2914
+  },
+  {
+   "name": "far_cuff",
+   "bone": "far_arm_l",
+   "z": 45.0,
+   "kind": "sprite",
+   "include": [
+    "far_cuff"
+   ],
+   "pivot": [180.0, 292.0],
+   "rest_angle": 82.875
+  },
+  {
+   "name": "near_cuff",
+   "bone": "near_arm_l",
+   "z": 45.0,
+   "kind": "sprite",
+   "include": [
+    "near_cuff"
+   ],
+   "pivot": [292.0, 292.0],
+   "rest_angle": -74.2914
+  },
+  {
+   "name": "far_hand_fist",
+   "bone": "far_hand",
+   "z": 45.5,
+   "kind": "sprite",
+   "include": [
+    "far_hand_fist"
+   ],
+   "pivot": [185.0, 332.0],
+   "rest_angle": 0.0
+  },
+  {
+   "name": "near_hand_fist",
+   "bone": "near_hand",
+   "z": 45.5,
+   "kind": "sprite",
+   "include": [
+    "near_hand_fist"
+   ],
+   "pivot": [301.0, 260.0],
+   "rest_angle": 0.0
+  },
+  {
    "name": "far_arm_upper",
    "bone": "far_arm_u",
    "z": 46.2,
@@ -327,52 +419,6 @@
    ],
    "pivot": [274.0, 243.0],
    "rest_angle": 69.8293
-  },
-  {
-   "name": "far_arm_lower",
-   "bone": "far_arm_l",
-   "z": 53.0,
-   "kind": "sprite",
-   "include": [
-    "far_arm_lower"
-   ],
-   "pivot": [180.0, 292.0],
-   "rest_angle": 82.875
-  },
-  {
-   "name": "far_cuff",
-   "bone": "far_arm_l",
-   "z": 54.0,
-   "kind": "sprite",
-   "include": [
-    "far_cuff"
-   ],
-   "pivot": [180.0, 292.0],
-   "rest_angle": 82.875
-  },
-  {
-   "name": "principia_book",
-   "bone": "far_hand",
-   "z": 56.0,
-   "kind": "sprite",
-   "include": [
-    "principia_book"
-   ],
-   "pivot": [185.0, 332.0],
-   "rest_angle": 0.0,
-   "opacity_channel": "prop.book",
-   "opacity_default": 1.0
-  },
-  {
-   "name": "far_hand_fist",
-   "bone": "far_hand",
-   "z": 56.8,
-   "kind": "sprite",
-   "include": [
-    "far_hand_fist"
-   ],
-   "pivot": [185.0, 332.0],
-   "rest_angle": 0.0
   },
   {
    "name": "wig_back_mass",
@@ -472,52 +518,6 @@
    ],
    "pivot": [236.0, 211.0],
    "rest_angle": -90.0
-  },
-  {
-   "name": "near_arm_lower",
-   "bone": "near_arm_l",
-   "z": 79.0,
-   "kind": "sprite",
-   "include": [
-    "near_arm_lower"
-   ],
-   "pivot": [292.0, 292.0],
-   "rest_angle": -74.2914
-  },
-  {
-   "name": "near_cuff",
-   "bone": "near_arm_l",
-   "z": 80.0,
-   "kind": "sprite",
-   "include": [
-    "near_cuff"
-   ],
-   "pivot": [292.0, 292.0],
-   "rest_angle": -74.2914
-  },
-  {
-   "name": "quill",
-   "bone": "near_hand",
-   "z": 82.0,
-   "kind": "sprite",
-   "include": [
-    "quill"
-   ],
-   "pivot": [301.0, 260.0],
-   "rest_angle": 0.0,
-   "opacity_channel": "prop.quill",
-   "opacity_default": 1.0
-  },
-  {
-   "name": "near_hand_fist",
-   "bone": "near_hand",
-   "z": 84.0,
-   "kind": "sprite",
-   "include": [
-    "near_hand_fist"
-   ],
-   "pivot": [301.0, 260.0],
-   "rest_angle": 0.0
   }
  ],
  "ik_legs": [

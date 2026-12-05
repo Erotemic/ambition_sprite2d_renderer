@@ -162,3 +162,14 @@ These two extra parts follow the existing upper-arm tracks during interpolation.
 The guard depth policy, skeleton, implement grip, and all animation channels
 are unchanged. Rebuild the three-quarter art and its three rig documents,
 then the axial art and its two rig documents after modifying the shared helper.
+
+### Rear-view implement and sleeve depth
+
+The rear idle is not a mirrored front idle. Its Principia and quill are
+carried on the side of the torso away from the camera: both render behind
+its coat and arm artwork. The rear forearms and cuffs render below the
+upper sleeves, so the nearer elbows cover the overlapping distal fabric.
+The hands remain above their cuffs but below the upper sleeves. This order
+is fixed for the entire rear loop (and its identical alternate-facing row).
+The front and three-quarter book-presentation policies are unchanged;
+implement pivots, track parents, pose channels and bind geometry are unchanged.

@@ -104,3 +104,38 @@ def test_sleeve_cap_ink_remains_on_arm_below_jacket():
                 for side in ('near', 'far'):
                     assert ranks[side+'_shoulder_ink'] < ranks['torso_coat'], (doc.name,row,i,side)
                     assert ranks[side+'_shoulder_ink'] < ranks[side+'_arm_upper'], (doc.name,row,i,side)
+
+
+def test_rear_depth_places_implements_behind_sleeves_and_elbows_in_front():
+    """Rear view sees the backs of the sleeves, not the front of the book."""
+    from xml.etree import ElementTree as ET
+    from ambition_sprite2d_renderer.authoring.rigdoc import ordered_parts, visible_parts
+
+    for path, view in zip(AXIAL_RIGS, ('front', 'back')):
+        doc = RigDocument.load(path)
+        row = 'idle_' + view
+        # Keep the editor drawing and runtime rig in the same paint order.
+        source = (path.parent / doc.svg_source['path']).resolve()
+        layer = ET.parse(source).find(f'.//*[@id="scholar-{view}"]')
+        svg_parts = [p for p in layer if p.get('data-rig-part')]
+        svg_ranks = {p.get('data-rig-part'): i for i, p in enumerate(svg_parts)}
+        svg_z = {p.get('data-rig-part'): float(p.get('data-rig-z')) for p in svg_parts}
+        assert all(svg_z[p['name']] == p['z'] for p in doc.parts)
+
+        def check(ranks):
+            for side, prop in (('far', 'principia_book'), ('near', 'quill')):
+                upper, lower, cuff, hand = (side + suffix for suffix in (
+                    '_arm_upper', '_arm_lower', '_cuff', '_hand_fist'))
+                if view == 'back':
+                    assert ranks[prop] < ranks['torso_coat'] < ranks[lower]
+                    assert ranks[lower] < ranks[cuff] < ranks[hand] < ranks[upper]
+                else:
+                    assert ranks['torso_coat'] < ranks[upper] < ranks[lower]
+                    assert ranks[lower] < ranks[cuff] < ranks[prop] < ranks[hand]
+
+        check(svg_ranks)
+        for i in range(129):
+            params = doc.sample(row, i / 128)
+            ranks = {p['name']: j for j, p in enumerate(
+                ordered_parts(visible_parts(doc.parts, doc.features), params))}
+            check(ranks)

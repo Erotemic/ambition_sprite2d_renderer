@@ -137,12 +137,18 @@ def coat(j, back):
 
 def sleeve(j,side,back):
     # Independent sleeve, forearm, linen cuff and hand. Same wrist owns the
-    # prop and grip, with fixed depth ordering within each view.
+    # prop and grip, with fixed depth ordering within each view. In the rear
+    # view the implements are carried in front of the body (away from the
+    # camera), and the elbows are nearer than the raised forearms. Keep the
+    # cuff and hand visible at the end of each forearm; the upper sleeve
+    # covers their overlapping elbow end, not the other way around.
     shoulder,elbow,wrist=[j[f"{side}_{k}"] for k in ("shoulder","elbow","wrist")]
     coat_upper_sleeve(side, shoulder, elbow, 46.2 if side=="far" else 47, 13.6)
     def d(pts): return S([q(t,w) for t,w in pts])
     q=along_joint(elbow,wrist)
-    z=53 if side=="far" else 79
+    z = 44 if back else (53 if side == "far" else 79)
+    prop_z = (25 if side == "far" else 26) if back else (56 if side == "far" else 82)
+    hand_z = 45.5 if back else (56.8 if side == "far" else 84)
     piece(side+"_arm_lower",side+"_arm_l",z,d([(-.15,-10),(.14,-12),(.66,-10),(.82,-13),(1.05,-12),(1.07,12),(.84,13),(.62,9),(.15,12),(-.13,10)]),C["coat"],[
         P(d([(.01,-7),(.30,-9),(.72,-6),(.93,-8),(.91,-2),(.65,0),(.23,-2)]),C["coat_light"]),
         L([q(.80,-11),q(.80,11)],C["gold"],2.4),*gold_button(*q(.93,6),2.5)],width=3.1)
@@ -157,7 +163,7 @@ def sleeve(j,side,back):
         ux,uy=math.cos(angle),math.sin(angle)
         def at(t,w): return (x+ux*t-uy*w,y+uy*t+ux*w)
         def f(pts): return S([at(t,w) for t,w in pts])
-        piece("quill","near_hand",82,f([(-12,-2),(6,-2),(20,-8),(38,-13),(66,-12),(94,0),(65,9),(40,12),(19,7),(6,2),(-12,2)]),C["feather"],[
+        piece("quill","near_hand",prop_z,f([(-12,-2),(6,-2),(20,-8),(38,-13),(66,-12),(94,0),(65,9),(40,12),(19,7),(6,2),(-12,2)]),C["feather"],[
             P(f([(14,1),(37,1),(66,0),(91,0),(65,8),(40,10),(19,6)]),C["linen_dark"]),
             L([at(-11,0),at(92,0)],C["shaft"],2.1),
             *[L([at(t,0),at(t+9,sgn*w)],C["feather_line"],1.15) for t,w in ((24,7),(40,9),(56,7),(71,4)) for sgn in (-1,1)]],width=2.5,extra=' data-rig-opacity="prop.quill" data-rig-default="1"')
@@ -177,8 +183,8 @@ def sleeve(j,side,back):
         else:
             details += [L([(x-s*4,y-61),(x+s*20,y-61)],C["gold_dark"],1.5),
                         L([(x-s*4,y-6),(x+s*20,y-6)],C["gold_dark"],1.5)]
-        piece("principia_book","far_hand",56,b([(-16,-52),(23,-54),(30,-49),(32,12),(25,18),(-13,18),(-17,12)]),C["book"],details,width=2.7,extra=' data-rig-opacity="prop.book" data-rig-default="1"')
-    piece(side+"_hand_fist",side+"_hand",84 if side=="near" else 56.8,
+        piece("principia_book","far_hand",prop_z,b([(-16,-52),(23,-54),(30,-49),(32,12),(25,18),(-13,18),(-17,12)]),C["book"],details,width=2.7,extra=' data-rig-opacity="prop.book" data-rig-default="1"')
+    piece(side+"_hand_fist",side+"_hand",hand_z,
           p([(-8,-8),(1,-11),(9,-9),(13,-3),(11,5),(6,10),(-4,10),(-11,5),(-12,-2)]),C["skin"],[
           P(p([(-10,1),(-5,5),(4,6),(11,1),(9,7),(4,10),(-5,9),(-10,5)]),C["skin_dark"]),
           P(p([(-7,-6),(1,-9),(8,-6),(7,-2),(0,-3),(-6,0)]),C["skin_light"]),
