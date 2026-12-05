@@ -1,7 +1,7 @@
 """Static reusable plaza furniture keeps its authored placement anchors."""
 import numpy as np
 
-from ambition_sprite2d_renderer.targets.props import authority_props as a
+from ambition_sprite2d_renderer.targets.props import authority_plaza_props as a
 from ambition_sprite2d_renderer.targets.props._district_props import draw, frame_size
 
 

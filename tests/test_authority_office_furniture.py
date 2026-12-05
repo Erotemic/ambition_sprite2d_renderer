@@ -1,6 +1,6 @@
 """Reusable static furniture has explicit frame-local contact anchors."""
 import pytest
-from ambition_sprite2d_renderer.targets.props import authority_props as a
+from ambition_sprite2d_renderer.targets.props import authority_manifest_office_props as a
 from ambition_sprite2d_renderer.targets.props._district_props import draw, frame_size
 
 

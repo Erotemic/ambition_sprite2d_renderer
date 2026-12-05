@@ -1,6 +1,6 @@
 """The split baggage equipment keeps the original authored contact lines."""
 import pytest
-from ambition_sprite2d_renderer.targets.props import authority_props as a
+from ambition_sprite2d_renderer.targets.props import authority_concourse_props as a
 from ambition_sprite2d_renderer.targets.props._district_props import draw, frame_size
 
 
