@@ -1505,6 +1505,7 @@ def render_target_with_products(
     out_dir.mkdir(parents=True, exist_ok=True)
     frame_transform: dict = {}
     samples: Dict[Tuple[str, int], PiratePose] = {}
+    from ._pirate_body_rig import body_rig_for_pirate, clip_loops
 
     def render_fn(anim: str, frame_idx: int, nframes: int) -> Image.Image:
         key = (anim, frame_idx)
@@ -1516,6 +1517,7 @@ def render_target_with_products(
     outputs = build_sheet(parts=True,
         target=target,
         rows=rows_of(target),
+        row_looping={row: clip_loops(row) for row, _, _ in rows_of(target)},
         render_fn=render_fn,
         out_dir=out_dir,
         frame_size=rig_frame_size(frame_size),
@@ -1529,8 +1531,6 @@ def render_target_with_products(
     if not frame_transform:
         return outputs, {}
     import yaml
-
-    from ._pirate_body_rig import body_rig_for_pirate
 
     metrics = yaml.safe_load(Path(outputs["yaml"]).read_text()).get("body_metrics") or {}
     feet = metrics.get("feet_pixel")

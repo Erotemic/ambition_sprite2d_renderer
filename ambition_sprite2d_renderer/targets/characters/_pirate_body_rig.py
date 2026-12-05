@@ -32,6 +32,10 @@ if TYPE_CHECKING:
 #: admiral's fighter rows name their own loops.
 _LOOPING_ROWS = frozenset({"idle", "walk"}) | _admiral_fighter.LOOPS
 
+
+def clip_loops(name: str) -> bool:
+    return name in _LOOPING_ROWS
+
 _ATTACHMENTS = (
     ("hand_near", "front_hand"),
     ("hand_far", "back_hand"),
@@ -146,7 +150,7 @@ def body_rig_for_pirate(
                 a, b, _c, _d, tx, ty = local
                 poses.append(JointPose(translation=(tx, ty), rotation=math.atan2(b, a)))
             frames.append(poses)
-        clips[anim] = (anim in _LOOPING_ROWS, float(duration_ms) / 1000.0, frames)
+        clips[anim] = (clip_loops(anim), float(duration_ms) / 1000.0, frames)
     return BodyRigProduct(
         target=kind,
         joints=bones,

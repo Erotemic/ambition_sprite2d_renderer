@@ -142,6 +142,8 @@ class PartFlipbook:
     track_geometry: Dict[str, Dict[str, List[Optional[tuple]]]] = field(default_factory=dict)
     #: Tracks whose pose can tween across a raster change.
     pose_tracks: frozenset[str] = frozenset()
+    #: The sheet-clock rule of each clip that declares one.
+    row_looping: Dict[str, bool] = field(default_factory=dict)
 
     def hierarchy_tracks(self):
         from .part_hierarchy import mounted_tracks
@@ -293,7 +295,9 @@ class PartFlipbook:
                 if faded and any(v < 1.0 for v in faded)
                 else ""
             )
-            lines.append(f'        "{row}": (frame_duration_s: {num(duration)}{tween}{fade}, frames: [')
+            looping = self.row_looping.get(row)
+            loop_field = f", looping: Some({str(looping).lower()})" if looping is not None else ""
+            lines.append(f'        "{row}": (frame_duration_s: {num(duration)}{loop_field}{tween}{fade}, frames: [')
             for frame in frames:
                 lines.append("            [")
                 for d in frame:
@@ -448,6 +452,8 @@ class PartFlipbook:
             placement=placement,
             bilinear=table.get("rotation_filter") == "Bilinear",
             frame_opacity=frame_opacity,
+            row_looping={row: clip["looping"] for row, clip in table.get("clips", {}).items()
+                         if clip.get("looping") is not None},
             realize=realize,
             landmarks={row: [{name: in_texels(at) for name, at in frame.items()} for frame in frames]
                        for row, frames in table.get("landmarks", {}).items()},
@@ -1866,6 +1872,8 @@ def publish_rig_flipbook(
     published_clip = None if render_clip is None else (lambda row, count: [place(f) for f in render_clip(row, count)])
     flipbook = build_rig_flipbook(target, rows, published, part_rows, feet, size, tweened,
                                    render_clip=published_clip, track_parents=track_parents)
+    flipbook.row_looping = {row["animation"]: row["looping"] for row in sheet["rows"]
+                            if "looping" in row and row["animation"] in flipbook.clips}
     if landmarks is not None:
         flipbook.landmarks.update(landmarks(flipbook))
     if require_parts:

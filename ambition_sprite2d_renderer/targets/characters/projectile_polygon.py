@@ -410,6 +410,7 @@ def render(out_dir: str | Path, **opts):
         frame_transform_out=frame_transform,
         target=TARGET_NAME,
         rows=doc.rows(),
+        row_looping={row: clip["loop"] for row, clip in doc.clips.items() if "loop" in clip},
         render_fn=_render_frame,
         out_dir=Path(out_dir),
         frame_size=_publication_frame_size(),

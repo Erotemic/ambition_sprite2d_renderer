@@ -865,6 +865,7 @@ def build_sheet(
     geometry_tracks: Sequence[str] = (),
     pose_tracks: Sequence[str] = (),
     frame_crop: Optional[Tuple[int, int, int, int]] = None,
+    row_looping: Optional[Dict[str, bool]] = None,
 ):
     """Build one module target's sheet from a frame callable + rows.
 
@@ -903,6 +904,9 @@ def build_sheet(
     whose two sides differ. Each is emitted with ``mirror_of`` so the runtime
     draws it instead of flipping ``source_row``. Both rows must have the same
     frame count; the rows themselves are ordinary entries of ``rows``.
+
+    ``row_looping`` gives the sheet-clock rule for each named row. A mirror
+    takes the rule of its source row.
 
     ``column_tile`` (``(first row, row after the last)``, in the rows
     ``render_fn`` draws) declares a column that tiles: the rows before the
@@ -958,6 +962,7 @@ def build_sheet(
     source.tween_rows = tween_rows
     source.sits_on_ground = bool(sits_on_ground)
     source.frame_crop = frame_crop
+    source.row_looping = dict(row_looping or {})
     return render_sheet(source, out_dir, frame_transform_out=frame_transform_out)
 
 
@@ -1392,6 +1397,14 @@ def render_sheet(
         from .facing_rows import annotate_mirror_rows
 
         annotate_mirror_rows(rows_meta, mirror_of, target)
+    row_looping = getattr(source, "row_looping", {})
+    for row in rows_meta:
+        original = row.get("mirror_of", row["animation"])
+        if original in row_looping:
+            row["looping"] = row_looping[original]
+    if flipbook is not None:
+        flipbook.row_looping = {row["animation"]: row["looping"] for row in rows_meta
+                                if "looping" in row and row["animation"] in flipbook.clips}
     progress(
         f"phase layout/pack: done in {time.perf_counter() - layout_started:.2f}s | "
         f"pages={num_pages}"
