@@ -39,10 +39,9 @@ from typing import Dict, List, Tuple
 from PIL import Image
 
 from ...authoring.common_draw import scale_alpha as _mul_alpha
-from ...authoring.overlay_paint import OverlayPainter
 from ...authoring.rig import clamp, ease_out_cubic as _ease_out, lerp as _lerp, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
-from ...core.draw import overlay_draw
+from ._character_vfx_common import Canvas, mix
 from ...yaml_io import safe_dump
 
 RGBA = Tuple[int, int, int, int]
@@ -63,13 +62,6 @@ SHEET_FILES = [
 
 FRAME_SIZE = (128, 128)
 SUPER = 4
-_overlay = OverlayPainter(SUPER)
-_polygon = _overlay.polygon
-_ellipse = _overlay.ellipse
-_line = _overlay.line
-_arc = _overlay.arc
-W, H = FRAME_SIZE[0] * SUPER, FRAME_SIZE[1] * SUPER
-
 # Rows deliberately keep short gameplay punctuation compact.  Up-B windup is
 # pinned to the move's exact 0.18 s authored startup.
 ROWS: List[Tuple[str, int, int]] = [
@@ -219,7 +211,7 @@ EFFECT_SPECS: Dict[str, dict] = {
     ),
     "not_inversion": _spec(
         "boolean_operator",
-        "Unary NOT: a state disk crosses through a diagonal negation slash and returns inverted.",
+        "Unary NOT: a two-sided seal flips through a negation slash to its opposite truth value.",
         placement="entity_origin",
         relationship="active",
         move_id="not_fade",
@@ -240,7 +232,7 @@ EFFECT_SPECS: Dict[str, dict] = {
     ),
     "xor_split": _spec(
         "boolean_operator",
-        "Exclusive split: paired 0/1 paths cross and only the mismatched pair remains lit.",
+        "Exclusive OR: mismatched binary inputs pass through the curved XOR gate to produce TRUE.",
         placement="effect_origin",
         relationship="active",
         event_hint="exclusive_choice",
@@ -424,322 +416,485 @@ EFFECT_SPECS: Dict[str, dict] = {
 }
 
 
-def _s(v: float) -> int:
-    return int(round(v * SUPER))
+# George's material language: ivory cloth, charcoal cloth, bright green TRUE,
+# hot orange FALSE. Gold marks an operation rather than a third truth value.
+# All geometry uses logical pixels. The same drawing helpers serve every row.
+CENTER = (64., 64.)
+TAU = math.tau
 
 
-def _digit_zero(img: Image.Image, cx: float, cy: float, r: float, color: RGBA, alpha: float = 1.0, width: float = 3.0) -> None:
-    _ellipse(img, (cx - r * 0.72, cy - r, cx + r * 0.72, cy + r), outline=_mul_alpha(color, alpha), width=width)
+def _step(p, start, stop):
+    return smoothstep(clamp((p-start)/(stop-start)))
 
 
-def _digit_one(img: Image.Image, cx: float, cy: float, r: float, color: RGBA, alpha: float = 1.0, width: float = 3.0) -> None:
-    col = _mul_alpha(color, alpha)
-    _line(img, [(cx - r * 0.25, cy - r * 0.58), (cx + r * 0.12, cy - r), (cx + r * 0.12, cy + r)], fill=col, width=width)
-    _line(img, [(cx - r * 0.40, cy + r), (cx + r * 0.45, cy + r)], fill=col, width=width)
+def _fade(p, start=.64):
+    return 1-_step(p,start,1.)
 
 
-def _bit_disk(img: Image.Image, cx: float, cy: float, r: float, bit: int, alpha: float = 1.0, *, inverted: bool = False) -> None:
+def _polar(o, r, a):
+    return o[0]+r*math.cos(a), o[1]+r*math.sin(a)
+
+
+def _between(a,b,t):
+    return _lerp(a[0],b[0],t),_lerp(a[1],b[1],t)
+
+
+def _color(bit):
+    return LOGIC_GREEN if bit else LOGIC_RED
+
+
+def _shade(col, amount):
+    return mix(col,TRUE_HI if amount >= 0 else INK,abs(amount))
+
+
+def _path(o, rx, ry, a, b, n=36):
+    return [(o[0]+rx*math.cos(_lerp(a,b,i/n)),o[1]+ry*math.sin(_lerp(a,b,i/n))) for i in range(n+1)]
+
+
+def _ribbon(c, pts, color, width, alpha=1., taper=True):
+    """A swept, shaded strip. The two edges share the path's tangent."""
+    if alpha <= .005 or width <= .01 or len(pts)<2:
+        return
+    if len(pts)==2:
+        pts=[_between(*pts,j/16) for j in range(17)]
+    edges=[[] for _ in range(4)]
+    for i,(x,y) in enumerate(pts):
+        a,b=pts[max(0,i-1)],pts[min(len(pts)-1,i+1)]
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        length=max(.001,math.hypot(dx,dy))
+        u=i/(len(pts)-1)
+        half=width/2*(.10+.90*math.sin(math.pi*u)**.55 if taper else 1.)
+        nx,ny=-dy/length*half,dx/length*half
+        for e,s in zip(edges,(-1.,-.42,.25,1.)):
+            e.append((x+nx*s,y+ny*s))
+    c.polygon(edges[0]+edges[3][::-1],_mul_alpha(_shade(color,-.53),.9*alpha),_mul_alpha(INK,.45*alpha),.65)
+    c.polygon(edges[0]+edges[1][::-1],_mul_alpha(_shade(color,.78),.95*alpha))
+    c.polygon(edges[1]+edges[2][::-1],_mul_alpha(color,.92*alpha))
+    c.polygon(edges[2]+edges[3][::-1],_mul_alpha(_shade(color,-.22),.9*alpha))
+    c.line(edges[0],_mul_alpha(TRUE_HI,.76*alpha),.75)
+
+
+def _ring(c,o,r,color,width,alpha=1.,phase=0.,segments=3,aspect=1.):
+    if r<=0:
+        return
+    for i in range(segments):
+        a=phase+TAU*i/segments
+        _ribbon(c,_path(o,r,r*aspect,a,a+TAU/segments*.83),color,width,alpha)
+
+
+def _glyph(c,o,r,bit,color,alpha=1.,sx=1.):
+    """Legible 0/1 ink strokes. Horizontal compression supports a token flip."""
+    if r<=.15 or alpha<=.005:
+        return
+    x,y=o
     if bit:
-        fill = FALSE if inverted else TRUE
-        mark = LOGIC_RED if inverted else LOGIC_GREEN
-        outline = FALSE_HI if inverted else TRUE_SHADOW
+        pts=[(x-.35*r*sx,y-.46*r),(x+.06*r*sx,y-.86*r),(x+.06*r*sx,y+.80*r)]
+        base=[(x-.42*r*sx,y+.80*r),(x+.44*r*sx,y+.80*r)]
+        for path in (pts,base):
+            c.line(path,_mul_alpha(INK,.84*alpha),max(.7,r*.33))
+            c.line(path,_mul_alpha(color,alpha),max(.45,r*.20))
     else:
-        fill = TRUE if inverted else FALSE
-        mark = LOGIC_GREEN if inverted else LOGIC_RED
-        outline = TRUE_SHADOW if inverted else FALSE_HI
-    _ellipse(img, (cx - r, cy - r, cx + r, cy + r), fill=_mul_alpha(fill, 0.92 * alpha), outline=_mul_alpha(outline, 0.82 * alpha), width=1.3)
-    if bit:
-        _digit_one(img, cx, cy, r * 0.57, mark, alpha, max(1.4, r * 0.11))
+        path=_path(o,.53*r*sx,.82*r,0,TAU,40)
+        c.line(path,_mul_alpha(INK,.88*alpha),max(.7,r*.33))
+        c.line(path,_mul_alpha(color,alpha),max(.45,r*.20))
+
+
+def _seal(c,o,r,bit,alpha=1.,turn=0.):
+    """Cel-shaded spectral enamel with a convex face and a rotating thickness.
+
+    A half-turn exposes the other face; the displayed bit is selected by the
+    caller. Screen-space illumination remains fixed during the flip.
+    """
+    if alpha<=.005 or r<.2:
+        return
+    x,y=o
+    sx=max(.11,abs(math.cos(turn)))
+    depth=2.7*r/20*abs(math.sin(turn))
+    rx=r*sx
+    color=_color(bit)
+    body=TRUE if bit else FALSE
+    rim=TRUE_SHADOW if bit else FALSE_HI
+    c.ellipse((x-depth,y),rx,r,fill=_mul_alpha(_shade(color,-.48),alpha),outline=_mul_alpha(INK,alpha),width=1.5)
+    c.ellipse(o,rx,r,fill=_mul_alpha(body,alpha),outline=_mul_alpha(INK,alpha),width=max(.8,r*.075))
+    c.ellipse(o,rx*.85,r*.86,fill=_mul_alpha(_shade(body,-.11),alpha),outline=_mul_alpha(color,alpha),width=max(.6,r*.09))
+    # The broad highlight and low crescent follow the projected ellipse.
+    c.polygon(_path(o,rx*.78,r*.78,math.pi*.92,math.pi*1.89)+[(x+rx*.32,y-r*.24),(x-rx*.35,y-r*.10)],_mul_alpha(_shade(body,.38),.8*alpha))
+    c.arc(o,rx*.91,r*.91,34,142,_mul_alpha(_shade(rim,-.44),alpha),max(.6,r*.09))
+    c.arc(o,rx*.91,r*.91,202,315,_mul_alpha(TRUE_HI,.9*alpha),max(.6,r*.075))
+    _glyph(c,o,r*.72,bit,color,alpha,sx)
+
+
+def _cloth(c,o,s,alpha=1.,phase=0.,bit=1,stretch=1.,lean=0.,face=True):
+    """Draped ghost sheet: sampled cap, hanging folds, travelling hem waves."""
+    if alpha<=.005:
+        return
+    x,y=o
+    def at(u,v):
+        return x+s*(u+lean*(v+.4)),y+s*v*stretch
+    def hem(u):
+        return .91+.13*math.cos(3*math.pi*(u+1)+phase)+.065*math.sin(5*math.pi*u-phase)
+    cap=[at(math.cos(a),-.20+.88*math.sin(a)) for a in [math.pi+math.pi*i/32 for i in range(33)]]
+    bottom=[at(u,hem(u)) for u in [1-2*j/42 for j in range(43)]]
+    outline=cap+bottom
+    body=TRUE if bit else FALSE
+    light=TRUE_HI if bit else FALSE_HI
+    dark=TRUE_SHADOW if bit else FALSE_SHADOW
+    c.polygon(outline,_mul_alpha(body,.91*alpha),_mul_alpha(INK,.82*alpha),1.3)
+    # Curved fold strips are attached to the hem, not floating decoration.
+    for i,u in enumerate((-.78,-.32,.24,.68)):
+        w=.14+.03*(i%2)
+        v0=-.54+.09*abs(u)
+        mid=u+.07*math.sin(phase+i)
+        c.polygon([at(u-w,v0),at(u+w,v0+.1),at(mid+w,hem(mid)),at(mid-w,hem(mid-w))],_mul_alpha(dark,.69*alpha))
+        c.line([at(u-w,v0),at(mid-w,hem(mid-w)-.08)],_mul_alpha(light,.82*alpha),max(.65,s*.04))
+    c.line(cap[2:25],_mul_alpha(GHOST_HI if bit else GHOST_VIOLET,.8*alpha),1.15)
+    if face:
+        for u in (-.30,.30):
+            ex,ey=at(u,-.27)
+            c.ellipse((ex,ey),s*.145,s*.23*stretch,fill=_mul_alpha(INK if bit else LOGIC_RED,.96*alpha))
+            if not bit:
+                c.ellipse((ex,ey),s*.065,s*.12*stretch,fill=_mul_alpha(TRUE_HI,.85*alpha))
+
+
+def _shards(c,o,p,color,count=7,reach=42.,alpha=1.,start=8.,aspect=1.,phase=0.):
+    """Deterministic advected slivers, with finite lives and individual paths."""
+    for j in range(count):
+        a=phase+TAU*j/count+.15*math.sin(j*2.1)
+        u=clamp(p)
+        rr=start+(reach-start)*_ease_out(u)*(.76+.24*((j*7)%11)/10)
+        x,y=_polar(o,rr,a)
+        y=o[1]+(y-o[1])*aspect
+        size=(3.2+2.4*((j*3)%5)/4)*(1-.65*u)
+        q=alpha*(1-u)**.65
+        if q<=.005:
+            continue
+        v=(math.cos(a),math.sin(a)); n=(-v[1],v[0])
+        pts=[(x+v[0]*size,y+v[1]*size),(x+n[0]*size*.46,y+n[1]*size*.46),(x-v[0]*size*.7,y-v[1]*size*.7)]
+        c.polygon(pts,_mul_alpha(color,q),_mul_alpha(INK,.55*q),.75)
+        c.line(pts[:2],_mul_alpha(TRUE_HI,.8*q),.8)
+
+
+def _bolt_arrow(c,o,end,color,alpha=1.,width=11.):
+    """A shaped directional impulse with a swept shaft and a solid head."""
+    dx,dy=end[0]-o[0],end[1]-o[1]
+    length=math.hypot(dx,dy)
+    if length<1 or alpha<=.005:
+        return
+    ux,uy=dx/length,dy/length; nx,ny=-uy,ux
+    head=min(length*.42,width*1.55)
+    base=(end[0]-ux*head,end[1]-uy*head)
+    _ribbon(c,[o,base],color,width*.72,alpha,False)
+    pts=[end,(base[0]+nx*width*.72,base[1]+ny*width*.72),(base[0]-nx*width*.72,base[1]-ny*width*.72)]
+    c.polygon(pts,_mul_alpha(color,alpha),_mul_alpha(INK,.66*alpha),1.15)
+    c.polygon([end,base,pts[1]],_mul_alpha(_shade(color,.66),alpha))
+    c.line(pts[:2],_mul_alpha(TRUE_HI,.88*alpha),1.)
+
+
+def _draw_boo_pop(c,p):
+    q=_ease_out(p); a=_fade(p,.55)
+    # A ghost expands through a torn annulus, then folds into a trailing wisp.
+    r=17+31*q
+    _ring(c,CENTER,r,GHOST_CYAN,8*(1-.65*q),.82*a,phase=-.35,segments=5,aspect=.86)
+    scale=12+14*math.sin(math.pi*clamp(p*.94))
+    _cloth(c,(64,65-9*q),scale,a,TAU*p,stretch=1+.2*math.sin(TAU*p))
+    _shards(c,CENTER,p,LOGIC_GOLD,7,48,.86*a,start=20,phase=.25)
+
+
+def _draw_sigill(c,p,bit):
+    a=_fade(p,.65); q=_ease_out(p)
+    r=16+16*_step(p,0,.38)-2*_step(p,.4,.75)
+    color=_color(bit)
+    _ring(c,CENTER,22+25*q,color,8*(1-.68*q),a,phase=.5+q*.4,segments=4)
+    _seal(c,CENTER,r,bit,a,turn=.6*(1-q))
+    _shards(c,CENTER,p,color,6,45,a,start=20,phase=.3)
+
+
+def _toggle_positions(p):
+    angle=math.pi*smoothstep(p)
+    return _polar(CENTER,29,math.pi+angle),_polar(CENTER,29,angle)
+
+
+def _draw_binary_toggle(c,p):
+    a=_fade(p,.78); q=smoothstep(p)
+    for bit,start in ((1,math.pi),(0,0.)):
+        end=start+math.pi*q
+        _ribbon(c,_path(CENTER,29,29,start,end,28),_color(bit),7,.72*a)
+    left,right=_toggle_positions(p)
+    for bit,o in ((1,left),(0,right)):
+        _seal(c,o,17,bit,a,turn=TAU*q)
+    # The latch in the center is the selected binary state, not a third value.
+    _seal(c,CENTER,10,1 if q<.5 else 0,a,turn=math.pi*q)
+
+
+def _draw_not_inversion(c,p):
+    a=_fade(p,.78); q=_step(p,.07,.72)
+    # One half-turn of a double-sided seal implements NOT. No crossfade between
+    # mutually exclusive states is used.
+    _ring(c,CENTER,42,GHOST_VIOLET,8,a*.8,phase=-math.pi*q,segments=2,aspect=.82)
+    _seal(c,CENTER,30,1 if q<.5 else 0,a,turn=math.pi*q)
+    _ribbon(c,[(32,94),(47,77),(77,49),(96,30)],LOGIC_GOLD,5.5,a*(.55+.45*math.sin(math.pi*q)))
+    _shards(c,CENTER,p,_color(1 if q<.5 else 0),5,48,a*.65,start=29)
+
+
+def _logic_gate(c, p, xor=False):
+    a=_fade(p,.78); q=_step(p,0,.48); release=_step(p,.40,.75)
+    # Both inputs are explicit. AND receives (1,1); XOR receives (0,1).
+    bits=(0,1) if xor else (1,1)
+    for i,bit in enumerate(bits):
+        y=43+42*i
+        pts=[(19,y),(35,y),(48,64)]
+        _ribbon(c,pts,_color(bit),7,a*.8)
+        packet=_between(pts[0],pts[1],min(1.,2*q)) if q<.5 else _between(pts[1],pts[2],2*q-1)
+        c.ellipse(packet,3.5,fill=_mul_alpha(TRUE_HI,.95*a),outline=_mul_alpha(_color(bit),a),width=1.)
+        _seal(c,(19+17*q,y+(64-y)*q*.62),13,bit,a*(1-.24*release))
+    # D-shaped AND and curved XOR body. The input-side extra curve is the XOR
+    # operator, not an unrelated decorative stroke.
+    if xor:
+        left=[(49+9*math.sin(math.pi*j/24),37+54*j/24) for j in range(25)]
+        front=[(49+41*math.sin(math.pi*j/48),37+54*j/48) for j in range(49)]
+        pts=front+left[::-1]
+        _ribbon(c,[(x-7,y) for x,y in left],GHOST_CYAN,4.5,a,False)
     else:
-        _digit_zero(img, cx, cy, r * 0.57, mark, alpha, max(1.4, r * 0.11))
+        pts=[(47,38),(63,38)]+_path((63,64),24,26,-math.pi/2,math.pi/2,32)+[(47,90)]
+    c.polygon(pts,_mul_alpha(FALSE,.94*a),_mul_alpha(GHOST_CYAN,.98*a),2.5)
+    # A faceted spectral chamber, whose interior wave sweeps toward the output.
+    # The chamber boundary still has the standard logic-gate shape.
+    core=(63+10*release,64)
+    for j in range(0,len(pts)-1,3):
+        edge=pts[j:min(j+4,len(pts))]
+        if len(edge)>1:
+            tone=_shade(GHOST_CYAN,-.55+.18*math.cos(j*.19))
+            c.polygon([core,*edge],_mul_alpha(tone,.73*a))
+    c.line(pts[:len(pts)//2],_mul_alpha(TRUE_HI,.8*a),1.)
+    for k in range(3):
+        rr=3+2*k+8*release
+        _ribbon(c,_path(core,rr*.50,rr,-math.pi/2,math.pi/2,20),LOGIC_GREEN,2.8,a*(.28+.48*release))
+    c.ellipse(core,3+2*release,fill=_mul_alpha(LOGIC_GREEN,.9*a),outline=_mul_alpha(TRUE_HI,.78*a),width=1.)
+    if release>.01:
+        _bolt_arrow(c,(82,64),(100,64),LOGIC_GREEN,a*release,6.)
+        _seal(c,(106,64),8+7*release,1,a*release)
+        _shards(c,(106,64),p,LOGIC_GREEN,5,11,a*release,start=4)
 
 
-def _ghost_face(img: Image.Image, cx: float, cy: float, scale: float, alpha: float = 1.0) -> None:
-    # Minimal detached bedsheet silhouette: rounded cap, scalloped hem, two eye
-    # holes. This intentionally echoes the character without becoming a second
-    # body sprite.
-    w = 34 * scale
-    h = 36 * scale
-    points = [
-        (cx - w * 0.50, cy + h * 0.35),
-        (cx - w * 0.47, cy - h * 0.10),
-        (cx - w * 0.34, cy - h * 0.42),
-        (cx, cy - h * 0.58),
-        (cx + w * 0.34, cy - h * 0.42),
-        (cx + w * 0.47, cy - h * 0.10),
-        (cx + w * 0.50, cy + h * 0.35),
-        (cx + w * 0.30, cy + h * 0.22),
-        (cx + w * 0.12, cy + h * 0.42),
-        (cx - w * 0.08, cy + h * 0.23),
-        (cx - w * 0.27, cy + h * 0.43),
-    ]
-    _polygon(img, points, fill=_mul_alpha(TRUE, 0.55 * alpha), outline=_mul_alpha(GHOST_CYAN, 0.78 * alpha), width=1.2)
-    eye_y = cy - h * 0.16
-    for ex in (cx - w * 0.14, cx + w * 0.14):
-        _ellipse(img, (ex - 2.3 * scale, eye_y - 4.0 * scale, ex + 2.3 * scale, eye_y + 4.0 * scale), fill=_mul_alpha(INK, 0.92 * alpha))
+def _draw_and_converge(c,p):
+    _logic_gate(c,p)
 
 
-def _arrow(img: Image.Image, x0: float, y0: float, x1: float, y1: float, color: RGBA, alpha: float, width: float = 2.0) -> None:
-    _line(img, [(x0, y0), (x1, y1)], fill=_mul_alpha(color, alpha), width=width)
-    a = math.atan2(y1 - y0, x1 - x0)
-    h = 8.0
-    _polygon(
-        img,
-        [
-            (x1, y1),
-            (x1 - math.cos(a - 0.55) * h, y1 - math.sin(a - 0.55) * h),
-            (x1 - math.cos(a + 0.55) * h, y1 - math.sin(a + 0.55) * h),
-        ],
-        fill=_mul_alpha(color, alpha),
-    )
+def _draw_xor_split(c,p):
+    _logic_gate(c,p,True)
 
 
-def _draw_boo_pop(img: Image.Image, p: float) -> None:
-    q = math.sin(math.pi * clamp(p)) ** 0.72
-    fade = 1.0 - smoothstep(max(0.0, (p - 0.60) / 0.40))
-    r = _lerp(12, 45, _ease_out(p))
-    _ellipse(img, (64-r, 64-r, 64+r, 64+r), outline=_mul_alpha(GHOST_CYAN, 0.64 * fade), width=_lerp(3.2, 1.1, p))
-    _ghost_face(img, 64, 64, 0.55 + q * 0.78, fade)
-    for i in range(5):
-        a = -0.9 + i * 0.45
-        rr = 30 + 20 * _ease_out(p)
-        _line(img, [(64 + math.cos(a)*rr, 64 + math.sin(a)*rr), (64 + math.cos(a)*(rr+8), 64 + math.sin(a)*(rr+8))], fill=_mul_alpha(LOGIC_GOLD, 0.55 * fade), width=1.2)
+def _draw_ghost_afterimage(c,p):
+    p=p%1.
+    # Each echo enters and leaves with zero opacity. Age drives all its
+    # geometry, so an emitter recycle cannot introduce a visible discontinuity.
+    ages=sorted(((p+i/3)%1 for i in range(3)),reverse=True)
+    for age in ages:
+        a=.66*math.sin(math.pi*age)**1.8
+        x=95-70*age; y=62+5*math.sin(TAU*age)
+        _cloth(c,(x,y),13+3*age,a,TAU*age,stretch=1-.3*age,lean=-.34*age)
+        pts=[(x-9,y+4),(max(7,x-19),y+7),(max(6,x-27),y+12)]
+        _ribbon(c,pts,GHOST_CYAN,6,a*.75)
 
 
-def _draw_sigill(img: Image.Image, p: float, bit: int) -> None:
-    pulse = math.sin(math.pi * clamp(p)) ** 0.62
-    fade = 1.0 - smoothstep(max(0.0, (p - 0.72) / 0.28))
-    r = 8 + 23 * pulse
-    _bit_disk(img, 64, 64, r, bit, fade)
-    ring = r + 6 + 8 * pulse
-    _ellipse(img, (64-ring,64-ring,64+ring,64+ring), outline=_mul_alpha(LOGIC_GREEN if bit else LOGIC_RED, 0.38 * fade), width=1.0)
+def _draw_proof_collapse(c,p):
+    q=_step(p,.02,.9); a=_fade(p,.72)
+    # A supported Boolean lattice falls into separated strips and folded tokens.
+    for row in reversed(range(3)):
+        y=33+24*row+q*q*(14+4*row)
+        pts=[(24+20*j,y+q*5*math.sin(j*1.7+row)) for j in range(5)]
+        _ribbon(c,pts,GHOST_CYAN,5,a*(1-.7*q))
+        for j in range(4):
+            x=34+20*j+q*8*math.sin(row*2+j*1.9)
+            yy=y+q*6*math.sin(j*1.7+row)
+            _seal(c,(x,yy),9,(row+j)%2,a,turn=q*(.4+((row+j)%3)*.7))
+    if q>.1:
+        _shards(c,(64,79),q,GHOST_VIOLET,8,29,a,start=4,aspect=.75)
 
 
-def _draw_binary_toggle(img: Image.Image, p: float) -> None:
-    q = smoothstep(p)
-    fade = 1.0 - smoothstep(max(0.0, (p - 0.82) / 0.18))
-    # Paths cross vertically to make the state exchange unmistakable.
-    x0, x1 = 38.0, 90.0
-    y_a = _lerp(44.0, 84.0, q)
-    y_b = _lerp(84.0, 44.0, q)
-    _arc(img, (25, 29, 103, 99), 205, 335, fill=_mul_alpha(GHOST_VIOLET, 0.36 * fade), width=1.2)
-    _arc(img, (25, 29, 103, 99), 25, 155, fill=_mul_alpha(GHOST_CYAN, 0.36 * fade), width=1.2)
-    _bit_disk(img, _lerp(x0,64,q), y_a, 12, 1 if p < 0.5 else 0, fade)
-    _bit_disk(img, _lerp(x1,64,q), y_b, 12, 0 if p < 0.5 else 1, fade)
-    if 0.38 < p < 0.66:
-        _ellipse(img, (55,55,73,73), fill=_mul_alpha(TRUE_HI, 0.72 * fade), outline=_mul_alpha(LOGIC_GOLD, 0.68 * fade), width=1.2)
+def _half_disk(c,o,r,bit,alpha,angle):
+    """Exactly one semicircle per truth value; neither is a blended state."""
+    if r<1 or alpha<=.005:
+        return
+    color=_color(bit); body=TRUE if bit else FALSE
+    start=angle+(-math.pi/2 if bit else math.pi/2)
+    outline=_path(o,r,r,start,start+math.pi,42)+[o]
+    c.polygon(outline,_mul_alpha(body,.92*alpha),_mul_alpha(INK,.93*alpha),1.6)
+    inner=_path(o,r*.84,r*.84,start,start+math.pi,40)
+    c.polygon(inner+[o],_mul_alpha(_shade(body,-.13),alpha))
+    _ribbon(c,_path(o,r*.90,r*.90,start+.05,start+math.pi-.05),color,max(3,r*.13),alpha,False)
+    pos=_polar(o,r*.46,angle+(0 if bit else math.pi))
+    _glyph(c,pos,r*.34,bit,color,alpha)
 
 
-def _draw_not_inversion(img: Image.Image, p: float) -> None:
-    q = smoothstep(p)
-    fade = 1.0 - smoothstep(max(0.0, (p - 0.82) / 0.18))
-    bit = 1 if p < 0.50 else 0
-    _bit_disk(img, 64, 64, 25, bit, fade, inverted=p > 0.50)
-    slash = 18 + 28 * math.sin(math.pi * p)
-    _line(img, [(64-slash,64+slash),(64+slash,64-slash)], fill=_mul_alpha(LOGIC_RED if p < 0.5 else LOGIC_GREEN, 0.82 * fade), width=3.2)
-    _ellipse(img, (34,34,94,94), outline=_mul_alpha(GHOST_CYAN, 0.30 * fade), width=1.0)
+def _draw_bivalence(c,p,strong):
+    q=_ease_out(p); a=_fade(p,.60 if strong else .74)
+    r=15+(32 if strong else 18)*q
+    # Both halves share the same diameter. The strong answer releases two
+    # pressure fronts instead of merely scaling the weak animation.
+    for bit in (0,1):
+        _half_disk(c,CENTER,r,bit,a,0.)
+    if strong:
+        # Each binary half releases its own pressure sheet. The arcs retain
+        # their side of the diameter; their open ends peel away from the seal.
+        for bit in (0,1):
+            ang=math.pi if bit==0 else 0.
+            radius=24+28*q
+            _ribbon(c,_path(CENTER,radius,radius*.96,ang-1.31,ang+1.31,42),_color(bit),13*(1-.78*q),a)
+        _ring(c,CENTER,24+28*q,LOGIC_GOLD,5*(1-.60*q),a*.70,phase=.22,segments=4)
+        _shards(c,CENTER,p,GHOST_CYAN,10,52,a,start=20)
+    else:
+        _ring(c,CENTER,r+5,GHOST_CYAN,4,a*.55,phase=.3,segments=2)
 
 
-def _draw_and_converge(img: Image.Image, p: float) -> None:
-    q = _ease_out(p)
-    fade = 1.0 - smoothstep(max(0.0, (p - 0.78) / 0.22))
-    left = (30 + 20*q, 45 + 16*q)
-    right = (98 - 20*q, 83 - 16*q)
-    _bit_disk(img, *left, 11, 1, fade)
-    _bit_disk(img, *right, 11, 1, fade)
-    # Curved gate bracket, then resolved output.
-    _arc(img, (47,37,84,91), 270, 90, fill=_mul_alpha(LOGIC_GREEN, 0.58 * fade), width=2.3)
-    if p > 0.36:
-        outq = smoothstep((p - 0.36) / 0.64)
-        _arrow(img, 68,64, 92,64, LOGIC_GREEN_HI, 0.62*fade*outq, 1.8)
-        _bit_disk(img, 103,64, 10+5*outq, 1, fade*outq)
+def _draw_modus_dash(c,p):
+    q=_ease_out(p); a=_fade(p,.65)
+    for sign in (-1,1):
+        pts=[(8+94*j/30,64+sign*(8+14*math.sin(math.pi*j/30))*(1-.3*q)+3*math.sin(TAU*(j/30-p))) for j in range(31)]
+        _ribbon(c,pts,GHOST_CYAN,13,a*.83)
+    # A sequence of stretched cloth folds moves down the wake. They remain
+    # outside the arrow so its logical direction stays legible.
+    for i in range(3):
+        f=(i+q)/3
+        x=25+60*f
+        for side in (-1,1):
+            pts=[(x-16,64+side*(16+8*f)),(x-4,64+side*(24+5*f)),(x+10,64+side*16)]
+            _ribbon(c,pts,GHOST_HI,6*(1-.45*f),a*(.78-.30*f))
+    _bolt_arrow(c,(18,64),(111,64),LOGIC_GREEN,a,17.)
+    _seal(c,(24,64),13,1,a)
+    _seal(c,(106,64),13,1,a)
+    for i in range(3):
+        x=42+16*i-16*q
+        _glyph(c,(x,43 if i%2==0 else 85),6,1,LOGIC_GREEN,a*.70)
 
 
-def _draw_xor_split(img: Image.Image, p: float) -> None:
-    q = _ease_out(p)
-    fade = 1.0 - smoothstep(max(0.0, (p - 0.76) / 0.24))
-    _bit_disk(img, 44, 64, 12, 1 if int(p*8)%2==0 else 0, fade)
-    _bit_disk(img, 84, 64, 12, 0 if int(p*8)%2==0 else 1, fade)
-    # Crossed paths pull apart instead of converging.
-    _line(img, [(48,52),(80,76)], fill=_mul_alpha(LOGIC_GREEN, 0.56*fade), width=1.8)
-    _line(img, [(48,76),(80,52)], fill=_mul_alpha(LOGIC_RED, 0.56*fade), width=1.8)
-    spread = 17 + 25*q
-    _digit_one(img, 64-spread, 33, 7, LOGIC_GREEN_HI, 0.65*fade, 1.4)
-    _digit_zero(img, 64+spread, 95, 7, LOGIC_RED, 0.65*fade, 1.4)
+def _draw_modus_impact(c,p):
+    q=_ease_out(p); a=_fade(p,.56)
+    # Implication ends at the authored contact plane x=24. The outgoing stamp
+    # travels along +x, not behind the collision point.
+    _bolt_arrow(c,(24,64),(63+27*q,64),LOGIC_GREEN,a,16*(1-.45*q))
+    _ring(c,(33,64),9+15*q,LOGIC_GOLD,7*(1-.55*q),a,phase=-.8,segments=3,aspect=1.)
+    _seal(c,(71+23*q,64),12+4*q,1,a)
+    _shards(c,(48,64),p,GHOST_HI,8,43,a,start=7,phase=.2,aspect=.8)
 
 
-def _draw_ghost_afterimage(img: Image.Image, p: float) -> None:
-    phase = math.tau * p
-    for i in range(4):
-        f = (p + i / 4.0) % 1.0
-        x = 94 - 58 * f
-        y = 64 + math.sin(phase + i*1.3) * 6
-        alpha = (1.0 - f) * 0.72
-        _ghost_face(img, x, y, 0.72 + 0.10*math.sin(phase+i), alpha)
-        _digit_one(img, x+8, y+24, 5, LOGIC_GREEN, alpha*0.55, 1.0)
-        _digit_zero(img, x-9, y+26, 5, LOGIC_RED, alpha*0.45, 1.0)
+def _gate_wall(c,side,inner,top,bottom,width,bit,p,alpha):
+    """Vertical billowing panels with a straight inner edge. The gap stays
+    empty even when the outside of the cloth flutters."""
+    color=_color(bit); body=TRUE if bit else FALSE
+    edge=64+side*inner
+    ys=[_lerp(top,bottom,j/32) for j in range(33)]
+    outside=[(edge+side*width*(.76+.18*math.sin(TAU*j/32+p*TAU)+.06*math.cos(3*TAU*j/32-p*TAU)),y) for j,y in enumerate(ys)]
+    points=[(edge,top),(edge,bottom)]+outside[::-1]
+    c.polygon(points,_mul_alpha(body,.84*alpha),_mul_alpha(INK,.75*alpha),1.3)
+    for frac in (.28,.66):
+        _ribbon(c,[(edge+(x-edge)*frac,y) for x,y in outside],_shade(body,-.30 if frac==.28 else .43),4.2,.86*alpha,False)
+    _ribbon(c,[(edge,top),(edge,bottom)],color,5.5,alpha,False)
+    _glyph(c,(edge+side*width*.52,(top+bottom)/2),min(13,width*.41),bit,color,alpha)
 
 
-def _draw_proof_collapse(img: Image.Image, p: float) -> None:
-    q = smoothstep(p)
-    fade = 1.0 - smoothstep(max(0.0, (p - 0.78) / 0.22))
-    for row in range(3):
-        y = 36 + row*22 + q*q*(row+1)*14
-        for col in range(4):
-            x = 34 + col*20 + math.sin((row*4+col)*1.7)*q*4
-            bit = (row + col) % 2
-            _bit_disk(img, x, y, 6.2, bit, fade*(1-0.12*row))
-    # The once-straight proof bars buckle downward.
-    for row in range(2):
-        y = 47 + row*22 + q*q*(row+1)*15
-        _line(img, [(27,y),(101,y+5*q*math.sin(row+1))], fill=_mul_alpha(INK_SOFT,0.52*fade), width=1.0)
-
-
-def _draw_bivalence(img: Image.Image, p: float, strong: bool) -> None:
-    q = _ease_out(p)
-    fade = 1.0 - smoothstep(max(0.0, (p - (0.62 if strong else 0.72)) / (0.38 if strong else 0.28)))
-    r = _lerp(10, 52 if strong else 34, q)
-    # Two semicircular answers; no blended middle color.
-    layer, draw = overlay_draw(img)
-    box = tuple(_s(v) for v in (64-r,64-r,64+r,64+r))
-    draw.pieslice(box, 90, 270, fill=_mul_alpha(FALSE,0.82*fade), outline=_mul_alpha(FALSE_HI,0.82*fade))
-    draw.pieslice(box, -90, 90, fill=_mul_alpha(TRUE,0.82*fade), outline=_mul_alpha(TRUE_SHADOW,0.82*fade))
-    img.alpha_composite(layer)
-    _digit_zero(img, 64-r*0.34,64,r*0.34,LOGIC_RED,fade, max(1.1,r*0.07))
-    _digit_one(img, 64+r*0.34,64,r*0.34,LOGIC_GREEN,fade, max(1.1,r*0.07))
-    _ellipse(img,(64-r-6,64-r-6,64+r+6,64+r+6),outline=_mul_alpha(LOGIC_GOLD if strong else GHOST_CYAN,0.44*fade),width=2.1 if strong else 1.2)
-
-
-def _draw_modus_dash(img: Image.Image, p: float) -> None:
-    q = _ease_out(p)
-    fade = 1.0 - smoothstep(max(0.0,(p-0.70)/0.30))
-    _bit_disk(img, 24,64,11,1,fade)
-    _arrow(img, 37,64, 97,64, LOGIC_GREEN_HI, 0.82*fade, 2.7)
-    _bit_disk(img, 107,64,11,1,fade)
-    # Implication trail consists of alternating binary remnants rather than smoke.
-    for i in range(5):
-        x = 28 + i*14 - 18*q
-        y = 47 + (i%2)*34
-        if i%2:
-            _digit_zero(img,x,y,4.8,LOGIC_RED,0.32*fade,1.0)
-        else:
-            _digit_one(img,x,y,4.8,LOGIC_GREEN,0.32*fade,1.0)
-
-
-def _draw_modus_impact(img: Image.Image, p: float) -> None:
-    q = _ease_out(p)
-    fade = 1.0-smoothstep(max(0.0,(p-0.62)/0.38))
-    _arrow(img, 24,64, 69+23*q,64, LOGIC_GREEN_HI, 0.85*fade, 3.1)
-    x=92
-    _line(img,[(x,34),(x,94)],fill=_mul_alpha(LOGIC_GOLD,0.82*fade),width=3.0)
-    _line(img,[(x,34),(108,34)],fill=_mul_alpha(LOGIC_GOLD,0.82*fade),width=2.0)
-    _line(img,[(x,94),(108,94)],fill=_mul_alpha(LOGIC_GOLD,0.82*fade),width=2.0)
-    _bit_disk(img, 104,64, 10+7*q,1,fade)
-
-
-def _draw_upb_windup(img: Image.Image, p: float) -> None:
+def _draw_upb_windup(c,p):
     q=smoothstep(p)
-    # FALSE and TRUE walls squeeze toward the body. The narrowing middle is the
-    # readable tell; the launch frame then blows the corridor upward.
-    lx=_lerp(25,47,q); rx=_lerp(103,81,q)
-    _bit_disk(img,lx,64,14,0,1.0)
-    _bit_disk(img,rx,64,14,1,1.0)
-    _line(img,[(64,24),(64,104)],fill=_mul_alpha(LOGIC_GOLD,0.28+0.62*q),width=1.0+2.0*q)
-    _arc(img,(39,36,89,92),110,250,fill=_mul_alpha(LOGIC_RED,0.46*q),width=1.6)
-    _arc(img,(39,36,89,92),-70,70,fill=_mul_alpha(LOGIC_GREEN,0.46*q),width=1.6)
-    if p>0.55:
-        _ghost_face(img,64,67,0.58,0.28+0.40*q)
+    # Four frames, final frame clear as before. Compression is completed in the
+    # third visible frame so the exact 180 ms startup remains readable.
+    for side,bit in ((-1,0),(1,1)):
+        _gate_wall(c,side,24-13*q,24+7*q,104-7*q,29,bit,p,1.)
+    _ribbon(c,[(64,105),(64,27)],GHOST_HI,3+8*q,.48+.48*q)
+    _ring(c,CENTER,38-17*q,LOGIC_GOLD,4+3*q,.76,phase=p,segments=2,aspect=.68)
 
 
-def _draw_upb_launch(img: Image.Image, p: float) -> None:
-    q=_ease_out(p); fade=1.0-smoothstep(max(0.0,(p-0.68)/0.32))
-    # Vertical commanded impulse: bright center ray, split Boolean lobes, sheet
-    # ghost echo already leaving the origin.
-    h=_lerp(18,102,q)
-    _line(img,[(64,96),(64,96-h)],fill=_mul_alpha(GHOST_HI,0.92*fade),width=_lerp(5.0,1.5,q))
-    _arrow(img,64,84,64,22,LOGIC_GOLD,0.72*fade,2.1)
-    _bit_disk(img,45,75-24*q,11,0,fade)
-    _bit_disk(img,83,75-24*q,11,1,fade)
-    _ellipse(img,(35-8*q,79-6*q,93+8*q,104+4*q),outline=_mul_alpha(GHOST_CYAN,0.48*fade),width=2.1)
-    _ghost_face(img,64,57-16*q,0.52,0.52*fade)
+def _draw_upb_launch(c,p):
+    q=_ease_out(p); a=_fade(p,.58)
+    # The origin is (64,84). The plume expands UP from that point.
+    top=67-49*q
+    for side,bit in ((-1,0),(1,1)):
+        pts=[(64+side*(7+6*q),94),(64+side*(15+15*q),70),(64+side*(10+12*q),top+8),(64+side*6,top)]
+        _ribbon(c,pts,_color(bit),14*(1-.42*q),a)
+        _seal(c,(64+side*(19+15*q),76-30*q),11,bit,a*.9)
+    _bolt_arrow(c,(64,85),(64,max(12,top-4)),GHOST_HI,a,19*(1-.6*q))
+    _ring(c,(64,84),16+33*q,GHOST_CYAN,8*(1-.7*q),a,segments=4,aspect=.33)
+    _shards(c,(64,84),p,LOGIC_GOLD,9,42,a,start=8,aspect=.48)
 
 
-def _draw_upb_ascent(img: Image.Image, p: float) -> None:
-    q=_ease_out(p); fade=1.0-smoothstep(max(0.0,(p-0.78)/0.22))
-    # Binary ladder trails downward as the origin climbs. Keep the body itself out
-    # of the detached effect; a small ghost cap suggests source motion only.
-    for i in range(7):
-        y=100 - i*12 + q*18
-        a=fade*(0.75-i*0.07)
-        if i%2:
-            _digit_zero(img,51,y,5.5,LOGIC_RED,a,1.1)
-            _digit_one(img,77,y,5.5,LOGIC_GREEN,a,1.1)
-        else:
-            _digit_one(img,51,y,5.5,LOGIC_GREEN,a,1.1)
-            _digit_zero(img,77,y,5.5,LOGIC_RED,a,1.1)
-        _line(img,[(58,y),(70,y)],fill=_mul_alpha(GHOST_CYAN,0.22*a),width=1.0)
-    _ghost_face(img,64,31,0.48,0.46*fade)
-    _line(img,[(64,42),(64,87)],fill=_mul_alpha(GHOST_CYAN,0.34*fade),width=1.2)
+def _draw_upb_ascent(c,p):
+    q=_ease_out(p); a=_fade(p,.73)
+    # Follow-source wake, drawn below the origin. It is a downward-streaming
+    # sheet behind the upward-travelling actor, not a duplicate ghost body.
+    for side,bit in ((-1,0),(1,1)):
+        pts=[]
+        for j in range(32):
+            u=j/31
+            pts.append((64+side*(12+17*u)+4*math.sin(TAU*(u-p)),37+75*u))
+        _ribbon(c,pts,_color(bit),15*(1-.36*q),a*.81)
+        for i in range(3):
+            t=(p+i/3)%1
+            y=42+70*t
+            opacity=math.sin(math.pi*t)*a
+            _glyph(c,(64+side*(23+4*t),y),7,bit,_color(bit),opacity)
+    _ribbon(c,[(64,24),(60,61),(67,94),(64,116)],GHOST_CYAN,15*(1-.62*q),a*.61)
 
 
-def _draw_upb_gate(img: Image.Image, p: float) -> None:
-    q=smoothstep(p); fade=1.0-smoothstep(max(0.0,(p-0.80)/0.20))
-    gap=_lerp(8,28,q)
-    # Charcoal FALSE wall and pale TRUE wall physically part, leaving exactly one
-    # route. The effect works without literal text.
-    _polygon(img,[(18,22),(64-gap,22),(64-gap,106),(18,106)],fill=_mul_alpha(FALSE,0.26*fade),outline=_mul_alpha(LOGIC_RED,0.52*fade),width=1.2)
-    _polygon(img,[(64+gap,22),(110,22),(110,106),(64+gap,106)],fill=_mul_alpha(TRUE,0.22*fade),outline=_mul_alpha(LOGIC_GREEN,0.52*fade),width=1.2)
-    _digit_zero(img,34,64,14,LOGIC_RED,0.62*fade,2.2)
-    _digit_one(img,94,64,14,LOGIC_GREEN,0.62*fade,2.2)
-    _arrow(img,64,93,64,27,GHOST_HI,0.72*fade,1.8)
+def _draw_upb_gate(c,p):
+    q=_step(p,0,.48); a=_fade(p,.72)
+    for side,bit in ((-1,0),(1,1)):
+        _gate_wall(c,side,8+21*q,14+8*p,111-5*p,25,bit,p,a)
+    _bolt_arrow(c,(64,97),(64,25),GHOST_HI,a*.78,10.)
 
 
-def _draw_upb_tail(img: Image.Image, p: float) -> None:
-    q=_ease_out(p); fade=1.0-smoothstep(max(0.0,(p-0.66)/0.34))
-    for i in range(6):
-        a=math.pi*0.18+i*0.55
-        rr=_lerp(10,38+i*2,q)
-        x=64+math.cos(a)*rr
-        y=54+math.sin(a)*rr+18*q
-        alpha=(0.55-i*0.055)*fade
-        if i%2:
-            _digit_zero(img,x,y,4.4,LOGIC_RED,alpha,0.9)
-        else:
-            _digit_one(img,x,y,4.4,LOGIC_GREEN,alpha,0.9)
-    _ghost_face(img,64,55+18*q,0.58,0.28*fade)
+def _draw_upb_tail(c,p):
+    q=_ease_out(p); a=_fade(p,.55)*.64
+    # Residual cloth peels downward and apart; no arrow, upward front, or flash.
+    for side,bit in ((-1,0),(1,1)):
+        pts=[(64+side*(9+16*q),65+14*q),(64+side*(19+18*q),79+12*q),(64+side*(28+17*q),99+13*q)]
+        _ribbon(c,pts,GHOST_CYAN if bit else GHOST_VIOLET,10*(1-.58*q),a)
+        for j in range(3):
+            x=64+side*(16+8*j+11*q)
+            y=72+11*j+9*q
+            _glyph(c,(x,y),5.5*(1-.40*q),bit,_color(bit),a*(1-.17*j))
 
 
-def _draw_reductio_drop(img: Image.Image, p: float) -> None:
-    q=_ease_out(p); fade=1.0-smoothstep(max(0.0,(p-0.72)/0.28))
-    _bit_disk(img,42,35+42*q,11,1,fade)
-    _bit_disk(img,86,35+42*q,11,0,fade)
-    _line(img,[(42,48+32*q),(64,93)],fill=_mul_alpha(LOGIC_GREEN,0.52*fade),width=1.7)
-    _line(img,[(86,48+32*q),(64,93)],fill=_mul_alpha(LOGIC_RED,0.52*fade),width=1.7)
-    _arrow(img,64,55,64,105,LOGIC_GOLD,0.76*fade,2.4)
+def _draw_reductio_drop(c,p):
+    q=_step(p,0,.67); a=_fade(p,.70)
+    # Two opposed premises converge into the downward-pointing contradiction.
+    for side,bit in ((-1,1),(1,0)):
+        x=64+side*(30-22*q); y=26+25*q
+        pts=[(64+side*37,12),(x,y),(64,106)]
+        _ribbon(c,pts,_color(bit),18*(1-.24*q),a)
+        _seal(c,(x,y),13,bit,a)
+    _bolt_arrow(c,(64,44),(64,113),LOGIC_GOLD,a,14.)
 
 
-def _draw_reductio_impact(img: Image.Image, p: float) -> None:
-    q=_ease_out(p); fade=1.0-smoothstep(max(0.0,(p-0.62)/0.38))
-    r=_lerp(14,48,q)
-    _line(img,[(64-r,64-r),(64+r,64+r)],fill=_mul_alpha(LOGIC_RED,0.78*fade),width=3.0)
-    _line(img,[(64-r,64+r),(64+r,64-r)],fill=_mul_alpha(LOGIC_GREEN,0.78*fade),width=3.0)
-    _bit_disk(img,64,64,12+7*(1-q),0,fade)
-    _digit_one(img,64,64,8,LOGIC_GREEN_HI,0.88*fade,1.7)
-    _ellipse(img,(64-r-6,64-r-6,64+r+6,64+r+6),outline=_mul_alpha(GHOST_CYAN,0.34*fade),width=1.1)
+def _draw_reductio_impact(c,p):
+    q=_ease_out(p); a=_fade(p,.55); origin=(64.,94.)
+    # Surface contact is fixed. Fragments spread above it rather than through
+    # the terrain, and the contradiction mark fractures along its two arms.
+    for side,bit in ((-1,0),(1,1)):
+        x=64+side*(10+30*q); y=94-(10+24*q)
+        _ribbon(c,[origin,(64+side*20,85),(x,y)],_color(bit),15*(1-.52*q),a)
+        _seal(c,(x,y),12*(1-.30*q),bit,a,turn=side*q*1.2)
+    r=12+35*q
+    _ribbon(c,_path(origin,r,r*.43,math.pi,TAU,40),GHOST_HI,9*(1-.66*q),a)
+    # Crossed incompatible values at contact. No third truth value is assigned.
+    extent=12+7*q
+    for sign,col in ((-1,LOGIC_RED),(1,LOGIC_GREEN)):
+        _ribbon(c,[(64-sign*extent,79-extent),(64+sign*extent,79+extent)],col,8*(1-.4*q),a)
+    for i in range(8):
+        ang=math.pi+math.pi*(i+.5)/8
+        rr=12+38*q*(.7+.3*(i%3)/2)
+        pt=_polar(origin,rr,ang)
+        _glyph(c,pt,4.8*(1-.4*q),i%2,_color(i%2),a*(1-.5*q))
 
 
-def _draw_reductio_bounce(img: Image.Image, p: float) -> None:
-    q=_ease_out(p); fade=1.0-smoothstep(max(0.0,(p-0.72)/0.28))
-    _arrow(img,64,96,64,29,LOGIC_GOLD,0.76*fade,2.3)
-    # Reversed proof-tree: one contradiction at contact branches back into two
-    # propositions as George rebounds.
-    _bit_disk(img,64,93,9,0,fade)
-    _digit_one(img,64,93,6,LOGIC_GREEN_HI,0.82*fade,1.3)
-    spread=10+23*q
-    _line(img,[(64,80),(64-spread,47)],fill=_mul_alpha(LOGIC_RED,0.55*fade),width=1.6)
-    _line(img,[(64,80),(64+spread,47)],fill=_mul_alpha(LOGIC_GREEN,0.55*fade),width=1.6)
-    _bit_disk(img,64-spread,39,10,0,fade)
-    _bit_disk(img,64+spread,39,10,1,fade)
+def _draw_reductio_bounce(c,p):
+    q=_ease_out(p); a=_fade(p,.66)
+    root=(64,94)
+    # Reverse the proof-tree: two rising branches are separated from contact.
+    for side,bit in ((-1,0),(1,1)):
+        pt=(64+side*(11+26*q),77-46*q)
+        pts=[root,(64+side*7,76),(pt[0],pt[1]+5),pt]
+        _ribbon(c,pts,_color(bit),12*(1-.42*q),a)
+        _seal(c,pt,12,bit,a)
+    _bolt_arrow(c,root,(64,55-34*q),GHOST_HI,a,14*(1-.5*q))
 
 
 DRAWERS = {
@@ -819,12 +974,12 @@ def _draw_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
     p = _frame_progress(anim, frame_idx, nframes)
     if anim not in LOOPS and frame_idx == nframes - 1:
         return Image.new("RGBA", FRAME_SIZE, (0,0,0,0))
-    img = Image.new("RGBA", (W,H), (0,0,0,0))
+    canvas = Canvas(FRAME_SIZE, SUPER)
     try:
-        DRAWERS[anim](img,p)
+        DRAWERS[anim](canvas,p)
     except KeyError as exc:
         raise ValueError(f"unknown animation: {anim}") from exc
-    return img.resize(FRAME_SIZE, Image.Resampling.NEAREST)
+    return canvas.image.resize(FRAME_SIZE, Image.Resampling.LANCZOS)
 
 
 def _frame_meta(anim: str, frame_idx: int, nframes: int) -> dict:
@@ -885,7 +1040,7 @@ def _authoring_document() -> dict:
             "visual_language":"binary TRUE/FALSE logic plus restrained spectral comedy",
         },
         "status":"authoring_hints_not_yet_runtime_contract",
-        "coordinate_space":"logical_frame_pixels; manifest anchors are translated through auto-crop/trim",
+        "coordinate_space":"logical_frame_pixels; atlas frames are trimmed with logical offsets",
         "move_timing_notes":{
             "excluded_middle":{
                 "up_b":True,
@@ -940,7 +1095,8 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
         out_dir=out_dir,
         frame_size=FRAME_SIZE,
         frame_meta_fn=_frame_meta,
-        auto_crop=True,
+        auto_crop=False,
+        trim=True,
         crop_margin=5,
         actor_metadata=ACTOR_METADATA,
     )
