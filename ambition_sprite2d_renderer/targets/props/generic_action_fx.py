@@ -30,19 +30,20 @@ from typing import Dict, List, Tuple
 
 from PIL import Image
 
-from ...authoring.common_draw import scale_alpha as _mul_alpha
-from ...authoring.overlay_paint import OverlayPainter
-from ...authoring.rig import clamp, ease_out_cubic as _ease_out, lerp as _lerp, smoothstep
+from ...authoring.fx_motion import (
+    BLUE, CREAM, CYAN, DUST, GOLD, MAGIC, ORANGE, PINK, VIOLET, WHITE,
+    Billow, Effect, cloud_burst, fade, particles, polar, sparks, trajectory,
+)
+from ...authoring.rig import clamp, ease_out_cubic as _ease_out, lerp, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...yaml_io import safe_dump
 
-RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
 
 TARGET_NAME = "generic_action_fx"
 # An effect sheet (`SheetRecord::fx`): its sounds are `vfx.generic_action.<row>`; it is
-# decoded at boot and kept: the generic vocabulary any effect may use; the game fades each effect over its clip.
-FX = {"cue_family": "generic_action", "residency": "Core", "fade": "OverItsLife"}
+# decoded at boot. Each frame owns its opacity; do not fade it a second time.
+FX = {"cue_family": "generic_action", "residency": "Core", "fade": "InItsFrames"}
 AUTHORING_FILE = f"{TARGET_NAME}_authoring.yaml"
 SHEET_FILES = (
     f"{TARGET_NAME}_spritesheet.png",
@@ -53,13 +54,6 @@ SHEET_FILES = (
 )
 
 FRAME_SIZE = (128, 128)
-SUPER = 4
-_overlay = OverlayPainter(SUPER)
-_polygon = _overlay.polygon
-_ellipse = _overlay.ellipse
-_line = _overlay.line
-_arc = _overlay.arc
-W, H = FRAME_SIZE[0] * SUPER, FRAME_SIZE[1] * SUPER
 
 # Timing is part of the authored content.  The integration layer should use the
 # published row durations rather than inventing its own effect lifetimes.
@@ -83,28 +77,6 @@ ROWS: List[Tuple[str, int, int]] = [
     ("charge_pulse", 8, 58),
     ("release_ring", 7, 46),
 ]
-
-# Palette: the same warm-light / plum-outline family as generic_explosions,
-# expanded with cool energy and dusty neutrals. Effects should read as authored
-# marks on top of the world rather than as opaque geometry.
-OUTLINE = (42, 28, 48, 255)
-OUTLINE_SOFT = (63, 50, 72, 220)
-WHITE = (255, 255, 245, 255)
-CREAM = (255, 244, 201, 255)
-GOLD = (255, 211, 91, 255)
-CORAL = (244, 130, 92, 255)
-ROSE = (230, 112, 152, 255)
-CYAN = (139, 225, 239, 255)
-CYAN_HI = (218, 251, 255, 255)
-BLUE = (101, 166, 220, 255)
-VIOLET = (164, 120, 208, 255)
-MAGENTA = (221, 116, 190, 255)
-DUST = (177, 164, 177, 236)
-DUST_HI = (216, 205, 207, 242)
-DUST_DARK = (112, 96, 116, 220)
-STEEL = (148, 181, 201, 255)
-STEEL_DARK = (80, 112, 139, 230)
-
 
 ACTOR_METADATA = {
     "actor": {
@@ -316,73 +288,6 @@ EFFECT_SPECS: Dict[str, dict] = {
 }
 
 
-def _star_points(
-    cx: float,
-    cy: float,
-    outer: float,
-    inner: float,
-    spokes: int,
-    *,
-    rotation: float = 0.0,
-    aspect_y: float = 1.0,
-) -> List[Point]:
-    pts: List[Point] = []
-    for i in range(spokes * 2):
-        a = rotation + math.tau * i / (spokes * 2)
-        r = outer if i % 2 == 0 else inner
-        pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r * aspect_y))
-    return pts
-
-
-def _four_point_points(cx: float, cy: float, rx: float, ry: float, waist: float = 0.23) -> List[Point]:
-    return [
-        (cx, cy - ry),
-        (cx + rx * waist, cy - ry * waist),
-        (cx + rx, cy),
-        (cx + rx * waist, cy + ry * waist),
-        (cx, cy + ry),
-        (cx - rx * waist, cy + ry * waist),
-        (cx - rx, cy),
-        (cx - rx * waist, cy - ry * waist),
-    ]
-
-
-def _diamond(img: Image.Image, x: float, y: float, r: float, color: RGBA) -> None:
-    _polygon(img, [(x, y - r), (x + r * 0.58, y), (x, y + r), (x - r * 0.58, y)], fill=color)
-
-
-def _ring_cloud(
-    img: Image.Image,
-    cx: float,
-    cy: float,
-    radius: float,
-    puff_r: float,
-    count: int,
-    *,
-    fill: RGBA,
-    outline: RGBA,
-    phase: float = 0.0,
-    aspect_y: float = 0.86,
-) -> None:
-    # Deterministic hand-drawn irregularity: each puff is intentionally a little
-    # different, but no RNG means authored output stays byte-stable.
-    for i in range(count):
-        a = phase + math.tau * i / count
-        wobble = 1.0 + 0.08 * math.sin(i * 2.17 + phase * 1.9)
-        rr = radius * wobble
-        x = cx + math.cos(a) * rr
-        y = cy + math.sin(a) * rr * aspect_y
-        prx = puff_r * (0.88 + 0.13 * math.sin(i * 1.51 + 0.4))
-        pry = puff_r * (0.78 + 0.16 * math.cos(i * 1.73 + 0.7))
-        _ellipse(
-            img,
-            (x - prx, y - pry, x + prx, y + pry),
-            fill=fill,
-            outline=outline,
-            width=1.2,
-        )
-
-
 def _origin_for(anim: str) -> tuple[float, float]:
     if anim == "landing_puff":
         return 64.0, 89.0
@@ -397,300 +302,210 @@ def _origin_for(anim: str) -> tuple[float, float]:
     return 64.0, 64.0
 
 
-def _draw_hit_soft(img: Image.Image, p: float) -> None:
-    cx, cy = 64.0, 64.0
+def _impact(c: Effect, p: float, origin: Point, kind: str) -> None:
     q = _ease_out(p)
-    fade = 1.0 - smoothstep(max(0.0, (p - 0.34) / 0.66))
-    outer = _lerp(23.0, 34.0, q)
-    inner = _lerp(10.5, 6.0, q)
-    rot = -0.12 + p * 0.16
-    _polygon(
-        img,
-        _star_points(cx, cy, outer, inner, 7, rotation=rot, aspect_y=0.86),
-        fill=_mul_alpha(CREAM, 0.82 * fade),
-        outline=_mul_alpha(OUTLINE, 0.72 * fade),
-        width=1.4,
-    )
-    _ellipse(
-        img,
-        (cx - 10, cy - 8, cx + 10, cy + 8),
-        fill=_mul_alpha(WHITE, fade),
-        outline=_mul_alpha(CORAL, 0.68 * fade),
-        width=1.0,
-    )
-    for i, a in enumerate((-0.50, 0.53, 2.65)):
-        r0 = _lerp(22.0, 30.0, q)
-        r1 = r0 + _lerp(5.0, 10.0, q)
-        _line(
-            img,
-            [(cx + math.cos(a) * r0, cy + math.sin(a) * r0), (cx + math.cos(a) * r1, cy + math.sin(a) * r1)],
-            fill=_mul_alpha(CORAL if i != 1 else GOLD, 0.72 * fade),
-            width=2.0,
-        )
+    # The contact flash decays before the flying fragments. Do not scale a
+    # static star for the entire duration of a hit.
+    flash = fade(p, .12, .58)
+    if kind == "hit_energy":
+        c.glow(origin, 27-12*q, BLUE, .55*flash)
+        c.ring(origin, 12+34*q, 4.2*(1-.72*q), BLUE, fade(p,.35), phase=.7+p*.8, core=CYAN, ripple=2.)
+        c.ring(origin, 7+25*q, 2.2, VIOLET, .7*fade(p,.28), phase=-p, count=4, core=PINK)
+        for i in range(7):
+            a = i*math.tau/7 + .25
+            points = [origin] + [polar(origin, a+.11*math.sin(j*2.3+i), (10+21*q)*j/4) for j in range(1,5)]
+            c.bolt(points, 2.2, CYAN, flash, WHITE)
+        sparks(c,origin,p,seed=44,count=13,speed=100,gravity=0,colors=(CYAN,PINK,BLUE),alpha=.95,length=10)
+        c.glint(origin, 14*(1-.65*q), CYAN, flash, angle=.4, arms=4)
+        return
+    if kind == "hit_metal":
+        # Bright short tungsten-white core, then hot metal fragments.
+        c.glow(origin, 20, CYAN, .30*flash)
+        c.glint(origin, 31*(1-.60*q), CYAN, flash, angle=-.36, aspect=.63)
+        for a in (-2.85,.31):
+            c.arc(origin, 10+31*q, a, 1.05, 1.8*(1-.6*q), (173,205,224), .8*fade(p,.3), core=WHITE)
+        sparks(c,origin,p+.04,seed=64,count=22,speed=122,angle=-.75,spread=2.6,
+               gravity=15,colors=(WHITE,GOLD,ORANGE),length=24,size=1.45)
+        sparks(c,origin,p+.025,seed=65,count=7,speed=100,angle=2.2,spread=1.3,
+               gravity=9,colors=(WHITE,CREAM,GOLD),length=19,size=1.1)
+        return
+    hard = kind == "hit_hard"
+    radius = (44 if hard else 26)*(.66+.34*q)
+    c.glow(origin, radius*.72, GOLD if hard else CREAM, .38*flash)
+    # Irregular widening crescents cross at the contact. Use fewer, broader
+    # blades for a soft hit; the hard hit has a strong diagonal axis.
+    for i, a in enumerate((-.55,2.59,1.10,4.03,5.0) if hard else (-.35,2.2,4.1)):
+        r = radius*(1 if i<2 else .64+.08*math.sin(i))
+        path = [origin,polar(origin,a-.22,r*.26),polar(origin,a-.12,r*.60),polar(origin,a+.16,r)]
+        width = (7.6 if hard else 6.1)*(1-.6*q)*(1 if i<2 else .76)
+        c.ribbon(path,[width*.80,width,width*.47,.05],ORANGE if hard else (230,142,88),flash,core=CREAM,core_ratio=.58)
+    c.glint(origin, radius*.50, GOLD if hard else CREAM, flash, angle=-.55, aspect=.50)
+    sparks(c,origin,p+.025,seed=17 if hard else 18,count=15 if hard else 7,
+           speed=111 if hard else 70,gravity=8,colors=(GOLD,CREAM,ORANGE),length=14 if hard else 7,size=1.5 if hard else 1.1)
 
 
-def _draw_hit_hard(img: Image.Image, p: float) -> None:
-    cx, cy = 64.0, 64.0
+def _dust(c: Effect, p: float, origin: Point, kind: str) -> None:
+    ox, oy = origin
     q = _ease_out(p)
-    fade = 1.0 - smoothstep(max(0.0, (p - 0.30) / 0.70))
-    outer = _lerp(34.0, 50.0, q)
-    _polygon(
-        img,
-        _star_points(cx, cy, outer, _lerp(11.0, 6.0, q), 8, rotation=math.pi / 8, aspect_y=0.92),
-        fill=_mul_alpha(CORAL, 0.76 * fade),
-        outline=_mul_alpha(OUTLINE, 0.82 * fade),
-        width=1.5,
-    )
-    _polygon(
-        img,
-        _star_points(cx, cy, outer * 0.72, 8.0, 6, rotation=0.02, aspect_y=0.9),
-        fill=_mul_alpha(GOLD, 0.92 * fade),
-    )
-    _ellipse(img, (cx - 10, cy - 9, cx + 10, cy + 9), fill=_mul_alpha(WHITE, fade))
-    # Two broad hand-drawn cut marks give the impact a distinct, decisive beat.
-    slash = _lerp(27.0, 40.0, q)
-    _line(img, [(cx - slash, cy + slash * 0.44), (cx + slash, cy - slash * 0.44)], fill=_mul_alpha(WHITE, 0.82 * fade), width=3.2)
-    _line(img, [(cx - slash * 0.55, cy - slash * 0.62), (cx + slash * 0.55, cy + slash * 0.62)], fill=_mul_alpha(CREAM, 0.58 * fade), width=1.9)
-
-
-def _draw_hit_metal(img: Image.Image, p: float) -> None:
-    cx, cy = 64.0, 64.0
-    q = _ease_out(p)
-    fade = 1.0 - smoothstep(max(0.0, (p - 0.28) / 0.72))
-    rx = _lerp(19.0, 34.0, q)
-    ry = _lerp(25.0, 44.0, q)
-    _polygon(img, _four_point_points(cx, cy, rx, ry, 0.18), fill=_mul_alpha(CYAN_HI, fade), outline=_mul_alpha(STEEL_DARK, 0.8 * fade), width=1.2)
-    _polygon(img, _four_point_points(cx, cy, rx * 0.50, ry * 0.50, 0.22), fill=_mul_alpha(WHITE, fade))
-    spin = p * 0.45
-    for i in range(7):
-        a = spin + math.tau * i / 7.0
-        r0 = _lerp(20.0, 33.0, q)
-        r1 = r0 + _lerp(7.0, 20.0, q) * (0.72 + 0.25 * math.sin(i * 1.7))
-        col = GOLD if i % 3 == 0 else STEEL
-        _line(img, [(cx + math.cos(a) * r0, cy + math.sin(a) * r0), (cx + math.cos(a) * r1, cy + math.sin(a) * r1)], fill=_mul_alpha(col, 0.92 * fade), width=1.7)
-        if i % 2 == 0:
-            _diamond(img, cx + math.cos(a) * (r1 + 2.0), cy + math.sin(a) * (r1 + 2.0), 2.0, _mul_alpha(WHITE, 0.85 * fade))
-    _arc(img, (cx - 39, cy - 31, cx + 39, cy + 31), 208, 320, fill=_mul_alpha(STEEL, 0.45 * fade), width=1.4)
-
-
-def _draw_hit_energy(img: Image.Image, p: float) -> None:
-    cx, cy = 64.0, 64.0
-    q = _ease_out(p)
-    fade = 1.0 - smoothstep(max(0.0, (p - 0.42) / 0.58))
-    ring = _lerp(16.0, 44.0, q)
-    _ellipse(img, (cx - ring, cy - ring, cx + ring, cy + ring), outline=_mul_alpha(CYAN, 0.72 * fade), width=_lerp(3.1, 1.2, q))
-    _arc(img, (cx - ring * 1.05, cy - ring * 0.92, cx + ring * 1.05, cy + ring * 0.92), 22, 148, fill=_mul_alpha(MAGENTA, 0.72 * fade), width=2.2)
-    _arc(img, (cx - ring * 1.05, cy - ring * 0.92, cx + ring * 1.05, cy + ring * 0.92), 205, 326, fill=_mul_alpha(BLUE, 0.65 * fade), width=1.8)
-    bloom = _lerp(22.0, 29.0, q)
-    _polygon(img, _star_points(cx, cy, bloom, 9.0, 9, rotation=p * 0.25), fill=_mul_alpha(VIOLET, 0.46 * fade), outline=_mul_alpha(OUTLINE_SOFT, 0.45 * fade), width=1.0)
-    _ellipse(img, (cx - 11, cy - 11, cx + 11, cy + 11), fill=_mul_alpha(CYAN_HI, 0.96 * fade))
-    _ellipse(img, (cx - 5, cy - 5, cx + 5, cy + 5), fill=_mul_alpha(WHITE, fade))
-
-
-def _dust_puff(img: Image.Image, x: float, y: float, rx: float, ry: float, alpha: float, *, bright: bool = False) -> None:
-    fill = DUST_HI if bright else DUST
-    _ellipse(img, (x - rx, y - ry, x + rx, y + ry), fill=_mul_alpha(fill, alpha), outline=_mul_alpha(DUST_DARK, alpha * 0.75), width=1.1)
-
-
-def _draw_landing_puff(img: Image.Image, p: float) -> None:
-    ox, oy = _origin_for("landing_puff")
-    q = _ease_out(p)
-    fade = 1.0 - smoothstep(max(0.0, (p - 0.44) / 0.56))
-    for side in (-1, 1):
+    opacity = fade(p,.38)
+    if kind == "wall_kick_puff":
+        lobes = [Billow((ox+3+q*43*(.65+.35*part.speed), oy+math.sin(part.angle)*(8+q*19)),
+                        (5+6*q)*part.size, (4+7*q)*part.size, 1-.3*q)
+                 for part in particles(13,10,0.,2.2)]
+        c.cloud(lobes,DUST,phase=3*p,detail=1.5,opacity=.95*opacity,threshold=.13)
+        sparks(c,origin,p+.04,seed=12,count=10,speed=82,angle=0,spread=1.4,gravity=0,
+               colors=(DUST[2],DUST[3]),alpha=.68*opacity,length=7,size=1.)
+        return
+    sides = (-1,1) if kind == "landing_puff" else (-1,)
+    lobes = []
+    for side in sides:
+        # Large leading billows roll outward with finer dust behind them.
+        for i, part in enumerate(particles(20+side,9)):
+            dist = (4+3.0*i) * (.25+.75*q) + (7+1.1*i)*q
+            if kind == "skid_puff":
+                dist *= 1.28
+            x = ox + side*dist
+            r = (5.5 + 4.2*q) * part.size
+            y = oy - r*(.48+.46*q) - 2.4*math.sin(i*2.2)*q
+            lobes.append(Billow((x,y),r*(1.1+.3*q),r*.89, .75+.25*part.tone))
+        for i, part in enumerate(particles(32+side,7, -math.pi/2+side*1.02,1.0)):
+            a = p + .025
+            x,y = trajectory(origin,part,a,85,gravity=19)
+            if y < oy-1:
+                r = part.size*(1.0+.6*(1-q))
+                c.ellipse((x,y),r,r*.72,DUST[2+i%2],opacity*.72)
+    c.cloud(lobes,DUST,phase=p*3,detail=1.45,opacity=.96*opacity,threshold=.13,ground=oy)
+    # A few moving grain streaks, not a cast shadow under the dust.
+    for side in sides:
         for i in range(4):
-            dist = _lerp(7.0 + i * 4.0, 25.0 + i * 8.0, q)
-            x = ox + side * dist
-            y = oy - _lerp(4.0 + i * 1.8, 8.0 + i * 2.6, q) + 1.5 * math.sin(i * 1.9)
-            rx = _lerp(8.0, 11.0 + i * 0.7, q)
-            ry = _lerp(6.0, 3.5 + i * 0.4, q)
-            _dust_puff(img, x, y, rx, ry, 0.88 * fade * (1.0 - i * 0.08), bright=i < 2)
-    _line(img, [(ox - 16 - 15 * q, oy + 1), (ox + 16 + 15 * q, oy + 1)], fill=_mul_alpha(DUST_HI, 0.42 * fade), width=1.4)
+            x = ox+side*(7+i*6+q*(14+i*3))
+            c.ribbon([(x-side*(5+5*q),oy-1.7-i*.65),(x,oy-1.7-i*.65)], [.05,.9],DUST[3],.62*opacity)
 
 
-def _draw_skid_puff(img: Image.Image, p: float) -> None:
-    ox, oy = _origin_for("skid_puff")
-    q = _ease_out(p)
-    fade = 1.0 - smoothstep(max(0.0, (p - 0.46) / 0.54))
-    for i in range(6):
-        dist = _lerp(4.0 + i * 5.5, 10.0 + i * 12.0, q)
-        x = ox - dist
-        y = oy - 4.0 - (i % 2) * 4.0 - q * (2.0 + i * 0.8)
-        rx = 8.5 + i * 0.8
-        ry = max(3.2, 6.5 - i * 0.35)
-        _dust_puff(img, x, y, rx, ry, 0.9 * fade * (1.0 - i * 0.075), bright=i < 2)
-    for i in range(3):
-        x = ox - _lerp(18.0 + i * 17.0, 35.0 + i * 22.0, q)
-        _line(img, [(x, oy + 1.5), (x - 11.0 - i * 3.0, oy + 1.5)], fill=_mul_alpha(DUST_HI, 0.42 * fade), width=1.0 + i * 0.15)
-
-
-def _draw_wall_kick_puff(img: Image.Image, p: float) -> None:
-    ox, oy = _origin_for("wall_kick_puff")
-    q = _ease_out(p)
-    fade = 1.0 - smoothstep(max(0.0, (p - 0.42) / 0.58))
-    for i, ang in enumerate((-0.52, -0.26, 0.0, 0.25, 0.50)):
-        dist = _lerp(8.0, 42.0 + abs(i - 2) * 3.0, q)
-        x = ox + math.cos(ang) * dist
-        y = oy + math.sin(ang) * dist
-        _dust_puff(img, x, y, 8.0 + i % 2, 5.4, 0.86 * fade, bright=i in (1, 2, 3))
-        _line(img, [(ox + 4, oy), (ox + math.cos(ang) * (dist + 9), oy + math.sin(ang) * (dist + 9))], fill=_mul_alpha(DUST_HI, 0.30 * fade), width=1.0)
-
-
-def _draw_poof(img: Image.Image, p: float, *, scale: float, magic: bool) -> None:
-    cx, cy = 64.0, 64.0
-    q = _ease_out(p)
-    fade = 1.0 - smoothstep(max(0.0, (p - 0.52) / 0.48))
-    radius = scale * _lerp(8.0, 31.0, q)
-    puff = scale * _lerp(8.5, 12.5, q)
+def _poof(c: Effect, p: float, origin: Point, kind: str) -> None:
+    magic = kind == "poof_magic"
+    radius = {"poof_small":31.,"poof_large":46.,"poof_magic":43.}[kind]
     if magic:
-        fill = _mul_alpha(VIOLET, 0.66 * fade)
-        outline = _mul_alpha(OUTLINE, 0.72 * fade)
-        _ring_cloud(img, cx, cy, radius, puff, 8, fill=fill, outline=outline, phase=0.28 + p * 0.45)
-        _arc(img, (cx - radius * 1.2, cy - radius * 1.2, cx + radius * 1.2, cy + radius * 1.2), 198 - p * 35, 350 - p * 35, fill=_mul_alpha(CYAN, 0.82 * fade), width=2.0)
-        _arc(img, (cx - radius * 0.78, cy - radius * 0.78, cx + radius * 0.78, cy + radius * 0.78), 25 + p * 50, 175 + p * 50, fill=_mul_alpha(MAGENTA, 0.72 * fade), width=1.6)
+        c.glow(origin, radius*.75, VIOLET, .48*fade(p,.36))
+    cloud_burst(c,origin,p,radius,palette=MAGIC if magic else DUST,seed=52 if magic else 51,
+                rise=4,aspect=.85,opacity=.93*fade(p,.43),count=12,detail=1.7)
+    if magic:
         for i in range(3):
-            a = 0.7 + i * 2.1 + p * 0.8
-            r = radius + 9.0 + i * 2.0
-            x, y = cx + math.cos(a) * r, cy + math.sin(a) * r
-            _polygon(img, _four_point_points(x, y, 3.2, 5.0), fill=_mul_alpha(CYAN_HI if i != 1 else CREAM, 0.9 * fade))
-    else:
-        fill = _mul_alpha(DUST_HI, 0.84 * fade)
-        outline = _mul_alpha(DUST_DARK, 0.78 * fade)
-        _ring_cloud(img, cx, cy, radius, puff, 8 if scale > 1.0 else 7, fill=fill, outline=outline, phase=0.18)
-        if p < 0.58:
-            core_r = scale * _lerp(10.0, 20.0, q)
-            _ellipse(img, (cx - core_r, cy - core_r * 0.78, cx + core_r, cy + core_r * 0.78), fill=_mul_alpha(DUST, 0.62 * fade))
-        for i in range(4):
-            a = -0.8 + i * 1.7
-            r = radius + 5.0 + 8.0 * q
-            _diamond(img, cx + math.cos(a) * r, cy + math.sin(a) * r, 1.6 + (i % 2) * 0.7, _mul_alpha(CREAM, 0.48 * fade))
+            c.arc(origin, 8+radius*.83*_ease_out(p), i*math.tau/3+p*2.4, 1.52, 2.7*(1-.7*p),
+                  (BLUE,VIOLET,CYAN)[i], .92*fade(p,.55), core=WHITE)
+        for i, part in enumerate(particles(51,7)):
+            pt=trajectory(origin,part,p+.09,98,gravity=0)
+            c.glint(pt, (2.2+2.7*part.size)*math.sin(math.pi*clamp(p+.14)),CREAM if i%3==0 else CYAN,fade(p,.5),angle=part.angle)
 
 
-def _draw_four_point_glint(img: Image.Image, p: float) -> None:
-    cx, cy = 64.0, 64.0
-    pulse = math.sin(math.pi * clamp(p))
-    fade = pulse ** 0.58
-    rx = 5.0 + 27.0 * pulse
-    ry = 7.0 + 35.0 * pulse
-    _polygon(img, _four_point_points(cx, cy, rx, ry, 0.16), fill=_mul_alpha(CYAN_HI, fade), outline=_mul_alpha(BLUE, 0.46 * fade), width=1.0)
-    _polygon(img, _four_point_points(cx, cy, rx * 0.43, ry * 0.43, 0.20), fill=_mul_alpha(WHITE, fade))
-    if pulse > 0.35:
-        _ellipse(img, (cx - rx * 0.58, cy - ry * 0.58, cx + rx * 0.58, cy + ry * 0.58), outline=_mul_alpha(CYAN, 0.34 * fade), width=1.0)
+def _glint(c: Effect,p: float,origin: Point,pickup: bool) -> None:
+    pulse=math.sin(math.pi*clamp(p))**.8
+    c.glow(origin,19 if pickup else 16,GOLD if pickup else CYAN,.55*pulse)
+    c.glint(origin,(27 if pickup else 30)*pulse,GOLD if pickup else CYAN,pulse,angle=.14+(.6*p if pickup else 0),aspect=.76)
+    if pickup:
+        for i, part in enumerate(particles(73,5)):
+            pt=polar(origin,part.angle,12+30*_ease_out(p))
+            local=clamp((p-part.delay)/.84)
+            c.glint(pt, (5.8+2*part.size)*math.sin(math.pi*local),CREAM if i%2 else CYAN,pulse,angle=part.angle)
 
 
-def _draw_pickup_twinkle(img: Image.Image, p: float) -> None:
-    cx, cy = 64.0, 64.0
-    pulse = math.sin(math.pi * p) ** 0.72
-    fade = pulse
-    rot = -math.pi / 2 + p * 0.45
-    _polygon(img, _star_points(cx, cy, 28.0 * pulse + 3.0, 11.0 * pulse + 2.0, 5, rotation=rot), fill=_mul_alpha(GOLD, 0.90 * fade), outline=_mul_alpha(OUTLINE, 0.65 * fade), width=1.2)
-    _polygon(img, _star_points(cx, cy, 16.0 * pulse + 2.0, 7.0 * pulse + 1.0, 5, rotation=rot), fill=_mul_alpha(WHITE, 0.96 * fade))
-    for i in range(4):
-        a = p * 0.9 + math.tau * i / 4.0
-        r = 31.0 + 7.0 * math.sin(math.pi * p)
-        _diamond(img, cx + math.cos(a) * r, cy + math.sin(a) * r * 0.82, 2.0 + (i % 2), _mul_alpha(CREAM if i % 2 else CYAN_HI, 0.82 * fade))
-
-
-def _draw_muzzle_flash(img: Image.Image, p: float) -> None:
-    ox, oy = _origin_for("muzzle_flash")
-    q = _ease_out(p)
-    fade = 1.0 - smoothstep(p)
-    length = _lerp(82.0, 48.0, q)
-    half = _lerp(22.0, 9.0, q)
-    pts = [
-        (ox - 2, oy),
-        (ox + 13, oy - half * 0.42),
-        (ox + 20, oy - half),
-        (ox + length * 0.54, oy - half * 0.30),
-        (ox + length, oy),
-        (ox + length * 0.54, oy + half * 0.30),
-        (ox + 20, oy + half),
-        (ox + 13, oy + half * 0.42),
-    ]
-    _polygon(img, pts, fill=_mul_alpha(GOLD, 0.92 * fade), outline=_mul_alpha(OUTLINE, 0.75 * fade), width=1.2)
-    inner = [(ox, oy), (ox + length * 0.70, oy - half * 0.17), (ox + length * 0.92, oy), (ox + length * 0.70, oy + half * 0.17)]
-    _polygon(img, inner, fill=_mul_alpha(WHITE, fade))
-    _ellipse(img, (ox - 8, oy - 8, ox + 8, oy + 8), outline=_mul_alpha(CORAL, 0.65 * fade), width=2.0)
-
-
-def _draw_energy_release(img: Image.Image, p: float) -> None:
-    ox, oy = _origin_for("energy_release")
-    q = _ease_out(p)
-    fade = 1.0 - smoothstep(max(0.0, (p - 0.18) / 0.82))
-    length = _lerp(70.0, 94.0, q)
-    half = _lerp(13.0, 26.0, math.sin(math.pi * min(1.0, p * 1.1)))
-    pts = [(ox, oy), (ox + length * 0.58, oy - half), (ox + length, oy), (ox + length * 0.58, oy + half)]
-    _polygon(img, pts, fill=_mul_alpha(BLUE, 0.46 * fade), outline=_mul_alpha(OUTLINE_SOFT, 0.50 * fade), width=1.1)
-    inner = [(ox, oy), (ox + length * 0.52, oy - half * 0.38), (ox + length * 0.89, oy), (ox + length * 0.52, oy + half * 0.38)]
-    _polygon(img, inner, fill=_mul_alpha(CYAN_HI, 0.92 * fade))
-    _line(img, [(ox + 8, oy), (ox + length * 0.84, oy)], fill=_mul_alpha(WHITE, 0.92 * fade), width=2.5)
-    ring = _lerp(9.0, 26.0, q)
-    _ellipse(img, (ox - ring, oy - ring, ox + ring, oy + ring), outline=_mul_alpha(CYAN, 0.62 * fade), width=2.0)
-
-
-def _draw_beam_impact(img: Image.Image, p: float) -> None:
-    ox, oy = _origin_for("beam_impact")
-    q = _ease_out(p)
-    fade = 1.0 - smoothstep(max(0.0, (p - 0.40) / 0.60))
-    # Contact is on the left; the bloom opens into +X, so it can align to a
-    # struck surface normal just like the directional release effects.
-    for i, ang in enumerate((-1.08, -0.64, -0.26, 0.20, 0.62, 1.02)):
-        length = _lerp(17.0, 48.0 + (i % 2) * 7.0, q)
-        end = (ox + math.cos(ang) * length, oy + math.sin(ang) * length)
-        _line(img, [(ox + 4, oy), end], fill=_mul_alpha(CYAN if i % 2 else MAGENTA, 0.72 * fade), width=2.2 if i in (2, 3) else 1.5)
-        _diamond(img, end[0], end[1], 2.5, _mul_alpha(CYAN_HI, 0.85 * fade))
-    ring = _lerp(10.0, 34.0, q)
-    _arc(img, (ox - ring * 0.35, oy - ring, ox + ring * 1.65, oy + ring), 205, 515, fill=_mul_alpha(CYAN, 0.62 * fade), width=2.0)
-    _polygon(img, _star_points(ox + 11, oy, _lerp(16.0, 24.0, q), 7.0, 7, rotation=0.18), fill=_mul_alpha(VIOLET, 0.58 * fade), outline=_mul_alpha(OUTLINE, 0.55 * fade), width=1.0)
-    _ellipse(img, (ox + 3, oy - 8, ox + 19, oy + 8), fill=_mul_alpha(WHITE, fade))
-
-
-def _draw_charge_start(img: Image.Image, p: float) -> None:
-    cx, cy = 64.0, 64.0
-    q = smoothstep(p)
-    core = _lerp(2.0, 12.0, q)
-    ring = _lerp(47.0, 19.0, q)
-    _ellipse(img, (cx - core, cy - core, cx + core, cy + core), fill=_mul_alpha(CYAN_HI, 0.35 + 0.65 * q), outline=_mul_alpha(BLUE, 0.72), width=1.2)
-    _arc(img, (cx - ring, cy - ring, cx + ring, cy + ring), 18 + p * 80, 168 + p * 80, fill=_mul_alpha(CYAN, 0.75), width=1.8)
-    _arc(img, (cx - ring, cy - ring, cx + ring, cy + ring), 205 + p * 80, 332 + p * 80, fill=_mul_alpha(MAGENTA, 0.58), width=1.5)
-    for i in range(8):
-        a = math.tau * i / 8.0 + p * 0.55
-        r = _lerp(50.0 + (i % 2) * 5.0, 16.0 + (i % 3), q)
-        x, y = cx + math.cos(a) * r, cy + math.sin(a) * r
-        _diamond(img, x, y, _lerp(2.1, 3.0, q), _mul_alpha(CREAM if i % 3 == 0 else CYAN_HI, 0.88))
-        # tiny inward comet tail: the visual motion is authored into each frame
-        # rather than delegated to a particle system.
-        tail = 6.0 + 4.0 * (1.0 - q)
-        _line(img, [(x + math.cos(a) * tail, y + math.sin(a) * tail), (x, y)], fill=_mul_alpha(BLUE, 0.45), width=1.0)
-
-
-def _draw_charge_pulse(img: Image.Image, p: float) -> None:
-    # Sample a periodic function at n equally spaced points, not n-1: frame 0
-    # does not duplicate the last frame, so looping frame N-1 -> 0 is smooth.
-    cx, cy = 64.0, 64.0
-    phase = math.tau * p
-    pulse = 0.5 + 0.5 * math.sin(phase)
-    core = 9.0 + 3.5 * pulse
-    ring = 24.0 + 5.0 * pulse
-    _ellipse(img, (cx - core, cy - core, cx + core, cy + core), fill=_mul_alpha(CYAN_HI, 0.82), outline=_mul_alpha(BLUE, 0.80), width=1.3)
-    _ellipse(img, (cx - core * 0.42, cy - core * 0.42, cx + core * 0.42, cy + core * 0.42), fill=_mul_alpha(WHITE, 0.95))
-    _ellipse(img, (cx - ring, cy - ring, cx + ring, cy + ring), outline=_mul_alpha(CYAN, 0.46 + 0.18 * pulse), width=1.5)
+def _jet(c: Effect,p: float,origin: Point,magic: bool) -> None:
+    ox,oy=origin
+    q=_ease_out(p)
+    strength=fade(p,.11 if magic else .03,.79 if magic else .69)
+    length=(61+29*q) if magic else (87-35*q)
+    half=(13+7*math.sin(math.pi*p)) if magic else (20-11*q)
+    color,hot,outer=(CYAN,WHITE,BLUE) if magic else (GOLD,WHITE,ORANGE)
+    c.glow((ox+length*.22,oy),half*1.8,color,.6*strength,aspect=.78)
+    # Three continuous gas tongues fan out, narrow, and break into streaks.
     for i in range(5):
-        a = phase + math.tau * i / 5.0
-        r = 31.0 + 3.0 * math.sin(phase * 2 + i)
-        _diamond(img, cx + math.cos(a) * r, cy + math.sin(a) * r, 2.0 + (i % 2), _mul_alpha(CREAM if i == 0 else MAGENTA, 0.72))
+        side=(i-2)/2
+        reach=length*(1-.28*abs(side))
+        pts=[]; widths=[]
+        for j in range(17):
+            u=j/16
+            x=ox+reach*u
+            y=oy+side*half*math.sin(math.pi*u*.80)+math.sin(u*5.4+i*.9+p*4)*half*.12*u
+            pts.append((x,y))
+            widths.append(max(.05,half*(.23+.35*(1-abs(side)))*math.sin(math.pi*u)**.66*(1-.54*q)))
+        c.ribbon(pts,widths,outer,strength*(.85 if i%2 else .69),core=color,core_ratio=.64)
+        if i in (1,2,3):
+            c.ribbon(pts,[w*.24 for w in widths],hot,.91*strength)
+    c.arc((ox+2,oy), 8+16*q, -1.3,2.6,2.4*(1-.6*q),color,.78*fade(p,.30),aspect=1.05,core=hot)
+    sparks(c,origin,p+.035,seed=91 if magic else 92,count=14,speed=134 if magic else 115,
+           angle=0,spread=.84,gravity=0,colors=(color,hot,outer),alpha=fade(p,.38),length=19,size=1.4)
 
 
-def _draw_release_ring(img: Image.Image, p: float) -> None:
-    cx, cy = 64.0, 64.0
-    q = _ease_out(p)
-    fade = 1.0 - smoothstep(max(0.0, (p - 0.38) / 0.62))
-    r = _lerp(11.0, 54.0, q)
-    _ellipse(img, (cx - r, cy - r, cx + r, cy + r), outline=_mul_alpha(CYAN_HI, 0.76 * fade), width=_lerp(4.0, 1.2, q))
-    _arc(img, (cx - r * 1.05, cy - r * 1.05, cx + r * 1.05, cy + r * 1.05), 18, 102, fill=_mul_alpha(MAGENTA, 0.76 * fade), width=2.0)
-    _arc(img, (cx - r * 1.05, cy - r * 1.05, cx + r * 1.05, cy + r * 1.05), 197, 292, fill=_mul_alpha(GOLD, 0.58 * fade), width=1.7)
-    for i, a in enumerate((0.18, 1.72, 3.28, 4.86)):
-        rr = r + _lerp(3.0, 10.0, q)
-        _diamond(img, cx + math.cos(a) * rr, cy + math.sin(a) * rr, 2.2 + (i % 2), _mul_alpha(WHITE, 0.76 * fade))
+def _beam_impact(c: Effect,p: float,origin: Point) -> None:
+    q=_ease_out(p)
+    opacity=fade(p,.24)
+    c.glow(origin,20,CYAN,.55*opacity)
+    for i, part in enumerate(particles(93,9,0.,2.5)):
+        length=(14+47*q)*part.speed
+        pts=[origin]+[polar(origin,part.angle+.12*math.sin(j*2+i+p*3),length*j/5) for j in range(1,6)]
+        c.bolt(pts, (2.1+part.size)*fade(p,.3), VIOLET if i%3==0 else BLUE, opacity, CYAN)
+    c.arc(origin,9+29*q,-1.45,2.9,3.6*(1-.65*q),BLUE,opacity,aspect=1.15,core=CYAN)
+    c.glint(origin,19*(1-.54*q),CYAN,fade(p,.15,.6),angle=.23,aspect=1.35)
+    sparks(c,origin,p+.04,seed=94,count=15,speed=96,angle=0,spread=2.5,gravity=0,colors=(CYAN,WHITE,PINK),length=12,size=1.4)
+
+
+def _charge(c: Effect,p: float,origin: Point,hold: bool) -> None:
+    q=smoothstep(p)
+    phase=math.tau*p
+    pulse=.5+.5*math.cos(phase) if hold else q
+    core=10+2*pulse if hold else 3+8*q
+    reach=28+2*pulse if hold else 48-20*q
+    # Integral phase rotations and periodic size changes keep the held loop
+    # continuous across its last-to-first frame boundary.
+    c.glow(origin,core*2.7,BLUE,.64)
+    for i in range(3):
+        pts=[]; widths=[]
+        for j in range(33):
+            u=j/32
+            a=(phase if hold else phase*.7)+i*math.tau/3+u*3.2
+            r=core+(reach-core)*u**.84
+            pts.append(polar(origin,a,r, .91))
+            widths.append((2.4+.8*pulse)*math.sin(math.pi*u)**.68+.04)
+        c.ribbon(pts,widths,(BLUE,VIOLET,CYAN)[i],.88,core=CYAN if i!=1 else PINK)
+    c.ellipse(origin,core,core,BLUE,.91)
+    c.glow(origin,core*1.1,CYAN,.90)
+    c.glint(origin,core*1.05,CYAN,1.,angle=0.,aspect=.9)
+    for i, part in enumerate(particles(91,6)):
+        a=phase+part.angle
+        r=reach+4*math.sin(phase+i) if hold else lerp(49+5*part.speed,reach-5,q)
+        pt=polar(origin,a,r)
+        c.glint(pt,3.5+part.size,CYAN if i%3 else CREAM,.9,angle=a)
+
+
+def _release_ring(c: Effect,p: float,origin: Point) -> None:
+    q=_ease_out(p)
+    opacity=fade(p,.33)
+    c.ring(origin,9+44*q,5.0*(1-.80*q),BLUE,opacity,phase=.28+p*.5,core=CYAN,ripple=1.4)
+    c.ring(origin,6+35*q,2.1*(1-.55*q),VIOLET,.74*opacity,phase=-p*.8,count=4,core=PINK)
+    sparks(c,origin,p+.045,seed=99,count=10,speed=115,gravity=0,colors=(WHITE,CYAN,BLUE),alpha=.85,length=11,size=1.1)
+    c.glint(origin,13*(1-q),CYAN,fade(p,.02,.40),angle=.1)
+
+
+def _paint_action(c: Effect, anim: str, p: float) -> None:
+    origin=_origin_for(anim)
+    if anim.startswith("hit_"):
+        _impact(c,p,origin,anim)
+    elif anim in {"landing_puff","skid_puff","wall_kick_puff"}:
+        _dust(c,p,origin,anim)
+    elif anim.startswith("poof_"):
+        _poof(c,p,origin,anim)
+    elif anim in {"four_point_glint","pickup_twinkle"}:
+        _glint(c,p,origin,anim=="pickup_twinkle")
+    elif anim in {"muzzle_flash","energy_release"}:
+        _jet(c,p,origin,anim=="energy_release")
+    elif anim=="beam_impact":
+        _beam_impact(c,p,origin)
+    elif anim in {"charge_start","charge_pulse"}:
+        _charge(c,p,origin,anim=="charge_pulse")
+    elif anim=="release_ring":
+        _release_ring(c,p,origin)
+    else:
+        raise ValueError(f"unknown animation: {anim}")
 
 
 def _frame_progress(anim: str, frame_idx: int, nframes: int) -> float:
@@ -726,7 +541,7 @@ def _intensity(anim: str, p: float) -> float:
     if anim == "charge_pulse":
         return round(0.72 + 0.20 * (0.5 + 0.5 * math.sin(math.tau * p)), 4)
     if anim == "charge_start":
-        return round(_lerp(0.3, 1.0, smoothstep(p)), 4)
+        return round(lerp(0.3, 1.0, smoothstep(p)), 4)
     if anim in {"four_point_glint", "pickup_twinkle"}:
         return round(math.sin(math.pi * p) ** 0.72, 4)
     return round(1.0 - 0.72 * smoothstep(p), 4)
@@ -739,46 +554,9 @@ def _draw_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
     if anim != "charge_pulse" and frame_idx == nframes - 1:
         return Image.new("RGBA", FRAME_SIZE, (0, 0, 0, 0))
 
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    if anim == "hit_soft":
-        _draw_hit_soft(img, p)
-    elif anim == "hit_hard":
-        _draw_hit_hard(img, p)
-    elif anim == "hit_metal":
-        _draw_hit_metal(img, p)
-    elif anim == "hit_energy":
-        _draw_hit_energy(img, p)
-    elif anim == "landing_puff":
-        _draw_landing_puff(img, p)
-    elif anim == "skid_puff":
-        _draw_skid_puff(img, p)
-    elif anim == "wall_kick_puff":
-        _draw_wall_kick_puff(img, p)
-    elif anim == "poof_small":
-        _draw_poof(img, p, scale=0.76, magic=False)
-    elif anim == "poof_large":
-        _draw_poof(img, p, scale=1.15, magic=False)
-    elif anim == "poof_magic":
-        _draw_poof(img, p, scale=1.02, magic=True)
-    elif anim == "four_point_glint":
-        _draw_four_point_glint(img, p)
-    elif anim == "pickup_twinkle":
-        _draw_pickup_twinkle(img, p)
-    elif anim == "muzzle_flash":
-        _draw_muzzle_flash(img, p)
-    elif anim == "energy_release":
-        _draw_energy_release(img, p)
-    elif anim == "beam_impact":
-        _draw_beam_impact(img, p)
-    elif anim == "charge_start":
-        _draw_charge_start(img, p)
-    elif anim == "charge_pulse":
-        _draw_charge_pulse(img, p)
-    elif anim == "release_ring":
-        _draw_release_ring(img, p)
-    else:
-        raise ValueError(f"unknown animation: {anim}")
-    return img.resize(FRAME_SIZE, Image.Resampling.NEAREST)
+    c = Effect(FRAME_SIZE)
+    _paint_action(c, anim, p)
+    return c.finish()
 
 
 def _frame_meta(anim: str, frame_idx: int, nframes: int) -> dict:

@@ -1,8 +1,8 @@
 """Procedural sprite-sheet generator for generic explosion FX.
 
-Designed to stay mostly standalone for now so it can be iterated on without
-clobbering shared renderer helpers. The output is a sheet of several explosion
-variants that can be spawned as overlay entities in-game.
+Use the shared density-field and particle generators. The flame, smoke and
+pressure front have separate lifetimes. The changing topology requires a
+flipbook.
 
 Rows:
 - ``classic_burst`` — default classic cartoony blast
@@ -14,24 +14,23 @@ Rows:
 
 from __future__ import annotations
 
-import math
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import List, Tuple
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
-from ...authoring.common_draw import multiply_alpha
-from ...core.draw import overlay_draw as _overlay_draw
-from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, smoothstep
+from ...authoring.fx_motion import (
+    ASH, CREAM, FIRE, GOLD, ORANGE, Effect, cloud_burst, fade,
+    particles, polar, sparks,
+)
+from ...authoring.rig import clamp, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
-
-RGBA = Tuple[int, int, int, int]
-Point = Tuple[float, float]
 
 TARGET_NAME = "generic_explosions"
 # An effect sheet (`SheetRecord::fx`): its sounds are `vfx.explosion.<row>`; it is
-# decoded at boot and kept: the generic vocabulary any effect may use; the game fades each effect over its clip.
-FX = {"cue_family": "explosion", "residency": "Core", "fade": "OverItsLife"}
+# decoded at boot. Each frame owns its opacity; do not fade it a second time.
+FX = {"cue_family": "explosion", "residency": "Core", "fade": "InItsFrames"}
 SHEET_FILES = [
     f"{TARGET_NAME}_spritesheet.png",
     f"{TARGET_NAME}_spritesheet.yaml",
@@ -78,415 +77,93 @@ ROWS: List[Tuple[str, int, int]] = [
 ]
 
 FRAME_SIZE = (144, 144)
-SUPER = 4
-W, H = FRAME_SIZE[0] * SUPER, FRAME_SIZE[1] * SUPER
 
-OUTLINE = (40, 20, 28, 255)
-CORE = (255, 250, 222, 255)
-CORE_HI = (255, 255, 245, 255)
-FLAME_A = (255, 208, 96, 255)
-FLAME_B = (239, 129, 68, 255)
-SMOKE = (118, 72, 92, 220)
-SMOKE_DARK = (74, 40, 60, 228)
-EMBER = (255, 236, 164, 255)
-RING = (255, 232, 170, 200)
-
-
-def _s(v: float) -> int:
-    return int(round(v * SUPER))
+@dataclass(frozen=True)
+class Blast:
+    """Art parameters for a blast with independent flame and smoke stages."""
+    seed: int
+    radius: float
+    aspect: float
+    count: int
+    hot_life: float
+    smoke_alpha: float
+    speed: float
+    sparks: int
+    ring: bool = False
+    sharp: bool = False
 
 
-def _pt(x: float, y: float) -> Tuple[int, int]:
-    return (_s(x), _s(y))
-
-
-def _box(x1: float, y1: float, x2: float, y2: float) -> Tuple[int, int, int, int]:
-    return (_s(x1), _s(y1), _s(x2), _s(y2))
-
-
-# `_overlay_draw` now comes from core.draw (imported above) — the one canonical
-# alpha-clobber-safe scratch-layer helper. Kept as a local alias so the existing
-# call sites are untouched.
-
-
-def _composite_ellipse(
-    img: Image.Image,
-    bbox: Tuple[float, float, float, float],
-    *,
-    fill: RGBA,
-    outline: RGBA | None = None,
-    width: int = 1,
-) -> None:
-    layer, draw = _overlay_draw(img)
-    draw.ellipse(bbox, fill=fill, outline=outline, width=width)
-    img.alpha_composite(layer)
-
-
-def _composite_polygon(
-    img: Image.Image,
-    points: List[Point],
-    *,
-    fill: RGBA,
-    outline: RGBA | None = None,
-    width: int = 1,
-) -> None:
-    layer, draw = _overlay_draw(img)
-    draw.polygon(points, fill=fill, outline=outline)
-    if outline is not None and len(points) > 1:
-        draw.line(points + [points[0]], fill=outline, width=width, joint="curve")
-    img.alpha_composite(layer)
-
-
-def _draw_ring(
-    img: Image.Image,
-    cx: float,
-    cy: float,
-    rx: float,
-    ry: float,
-    *,
-    color: RGBA,
-    width_px: int,
-) -> None:
-    layer, draw = _overlay_draw(img)
-    draw.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), outline=color, width=width_px)
-    img.alpha_composite(layer)
-
-
-def _star_points(
-    cx: float,
-    cy: float,
-    inner_r: float,
-    outer_r: float,
-    spokes: int,
-    seed: float = 0.0,
-    aspect_y: float = 0.92,
-) -> List[Point]:
-    pts: List[Point] = []
-    for i in range(spokes * 2):
-        ang = (math.tau * i / (spokes * 2)) + seed
-        rr = outer_r if i % 2 == 0 else inner_r
-        pts.append((cx + math.cos(ang) * rr, cy + math.sin(ang) * rr * aspect_y))
-    return pts
-
-
-def _draw_smoke_puffs(
-    img: Image.Image,
-    cx: float,
-    cy: float,
-    radius: float,
-    t: float,
-    *,
-    density: int = 7,
-    seed: float = 0.0,
-    color: RGBA = SMOKE,
-) -> None:
-    layer, draw = _overlay_draw(img)
-    spread = radius * (0.48 + t * 0.78)
-    for i in range(density):
-        ang = (math.tau * i / max(1, density)) + seed * 0.67
-        orbit = spread * (0.62 + 0.09 * math.sin(seed + i * 1.6))
-        rx = radius * (0.22 + 0.05 * math.sin(seed * 1.1 + i * 1.9))
-        ry = radius * (0.18 + 0.04 * math.cos(seed * 1.5 + i * 1.3))
-        ox = cx + math.cos(ang) * orbit
-        oy = cy + math.sin(ang) * orbit * 0.82
-        draw.ellipse((ox - rx, oy - ry, ox + rx, oy + ry), fill=color)
-    draw.ellipse(
-        (
-            cx - radius * 0.44,
-            cy - radius * 0.38,
-            cx + radius * 0.44,
-            cy + radius * 0.38,
-        ),
-        fill=color,
-    )
-    img.alpha_composite(layer)
-
-
-def _draw_embers(
-    img: Image.Image,
-    cx: float,
-    cy: float,
-    radius: float,
-    t: float,
-    *,
-    count: int = 8,
-    seed: float = 0.0,
-    line_color: RGBA = EMBER,
-    tip_color: RGBA = FLAME_A,
-    length_scale: float = 1.0,
-) -> None:
-    layer, draw = _overlay_draw(img)
-    for i in range(count):
-        ang = (math.tau * i / max(1, count)) + seed * 0.53
-        start_r = radius * (0.62 + 0.08 * math.sin(seed + i))
-        end_r = (
-            radius * (0.94 + 0.34 * t + 0.08 * math.cos(seed * 1.2 + i)) * length_scale
-        )
-        x1 = cx + math.cos(ang) * start_r
-        y1 = cy + math.sin(ang) * start_r
-        x2 = cx + math.cos(ang) * end_r
-        y2 = cy + math.sin(ang) * end_r
-        draw.line(
-            (x1, y1, x2, y2), fill=line_color, width=max(1, int(round(radius * 0.08)))
-        )
-        rr = max(1.5, radius * 0.06)
-        draw.ellipse((x2 - rr, y2 - rr, x2 + rr, y2 + rr), fill=tip_color)
-    img.alpha_composite(layer)
-
-
-def _draw_explosion_sprite(img: Image.Image, spec: Dict[str, float]) -> None:
-    cx = spec["cx"]
-    cy = spec["cy"]
-    base_r = spec["base_r"]
-    t = spec["t"]
-    expansion = spec["expansion"]
-    fade = spec["fade"]
-    energy = spec["energy"]
-    style = spec["style"]
-    seed = spec.get("seed", 0.0)
-
-    smoke_r = base_r * _lerp(0.34, 1.18, expansion)
-    flame_outer = base_r * _lerp(0.18, 0.96, energy)
-    flame_inner = flame_outer * spec.get("inner_ratio", 0.46)
-    core_r = base_r * _lerp(0.10, 0.47, energy)
-
-    smoke_color = multiply_alpha(spec.get("smoke_color", SMOKE), _lerp(0.62, 0.22, fade))
-    smoke_dark = multiply_alpha(SMOKE_DARK, _lerp(0.56, 0.18, fade))
-    ember_line = multiply_alpha(EMBER, _lerp(0.95, 0.16, fade))
-    ember_tip = multiply_alpha(FLAME_A, _lerp(0.92, 0.10, fade))
-    flame_a = multiply_alpha(FLAME_A, _lerp(1.00, 0.18, fade))
-    flame_b = multiply_alpha(FLAME_B, _lerp(0.96, 0.12, fade))
-    core = multiply_alpha(CORE, _lerp(1.00, 0.10, fade))
-    core_hi = multiply_alpha(CORE_HI, _lerp(1.00, 0.05, fade))
-    outline = multiply_alpha(OUTLINE, _lerp(0.95, 0.22, fade))
-
-    density = int(spec.get("smoke_count", 7))
-    ember_count = max(
-        2, int(round(spec.get("ember_count", 8) * _lerp(1.0, 0.55, fade)))
-    )
-    spokes = int(spec.get("spokes", 6))
-
-    if style in {"round", "shockwave", "smoke", "classic"}:
-        _draw_smoke_puffs(
-            img,
-            cx,
-            cy,
-            smoke_r,
-            expansion,
-            density=density,
-            seed=seed,
-            color=smoke_color,
-        )
-    elif style == "star":
-        _draw_smoke_puffs(
-            img,
-            cx,
-            cy,
-            smoke_r * 0.9,
-            expansion,
-            density=max(5, density - 1),
-            seed=seed,
-            color=smoke_color,
-        )
-
-    if style == "shockwave":
-        ring_r = base_r * _lerp(0.42, 1.40, expansion)
-        ring_alpha = multiply_alpha(RING, _lerp(0.85, 0.14, fade))
-        _draw_ring(
-            img,
-            cx,
-            cy,
-            ring_r,
-            ring_r * 0.90,
-            color=ring_alpha,
-            width_px=max(1, int(round(_s(_lerp(1.6, 0.8, fade))))),
-        )
-
-    if flame_outer > base_r * 0.12:
-        if style == "smoke":
-            flame_pts = _star_points(
-                cx,
-                cy,
-                flame_inner * 0.82,
-                flame_outer * 0.82,
-                spokes=max(5, spokes - 1),
-                seed=seed * 0.7,
-                aspect_y=0.96,
-            )
-        else:
-            flame_pts = _star_points(
-                cx,
-                cy,
-                flame_inner,
-                flame_outer,
-                spokes=spokes,
-                seed=seed * 0.7,
-                aspect_y=0.92,
-            )
-        _composite_polygon(
-            img, flame_pts, fill=flame_b, outline=outline, width=max(1, _s(0.7))
-        )
-
-        hot_outer = _star_points(
-            cx,
-            cy,
-            flame_inner * 0.62,
-            flame_outer * 0.64,
-            spokes=spokes,
-            seed=seed * 1.1 + 0.35,
-            aspect_y=0.94,
-        )
-        _composite_polygon(img, hot_outer, fill=flame_a, outline=None)
-
-    if core_r > base_r * 0.06:
-        _composite_ellipse(
-            img,
-            (cx - core_r, cy - core_r, cx + core_r, cy + core_r),
-            fill=core,
-            outline=outline,
-            width=max(1, _s(0.7)),
-        )
-        _composite_ellipse(
-            img,
-            (
-                cx - core_r * 0.50,
-                cy - core_r * 0.50,
-                cx + core_r * 0.50,
-                cy + core_r * 0.50,
-            ),
-            fill=core_hi,
-        )
-
-    if style == "smoke":
-        _draw_smoke_puffs(
-            img,
-            cx,
-            cy,
-            smoke_r * 0.78,
-            expansion,
-            density=max(5, density - 1),
-            seed=seed + 0.9,
-            color=smoke_dark,
-        )
-
-    _draw_embers(
-        img,
-        cx,
-        cy,
-        smoke_r,
-        expansion,
-        count=ember_count,
-        seed=seed,
-        line_color=ember_line,
-        tip_color=ember_tip,
-        length_scale=_lerp(0.85, 1.08, expansion),
-    )
-
-
-def _frame_spec(anim: str, frame_idx: int, nframes: int) -> Dict[str, float]:
-    p = frame_idx / max(1, nframes - 1)
-    expansion = smoothstep(min(1.0, p / 0.58))
-    fade = smoothstep(max(0.0, (p - 0.50) / 0.50))
-    energy = math.sin(math.pi * p) ** 0.9
-    cx = FRAME_SIZE[0] * 0.5
-    cy = FRAME_SIZE[1] * 0.5
-    spec: Dict[str, float] = {
-        "cx": cx,
-        "cy": cy,
-        "t": p,
-        "expansion": expansion,
-        "fade": fade,
-        "energy": energy,
-        "style": "classic",
-        "base_r": 30.0,
-        "smoke_count": 7,
-        "ember_count": 8,
-        "spokes": 6,
-        "seed": 0.0,
-        "inner_ratio": 0.44,
-    }
-    if anim == "classic_burst":
-        spec.update(
-            {
-                "style": "classic",
-                "base_r": 27.0,
-                "spokes": 6,
-                "ember_count": 7,
-                "seed": 0.15,
-            }
-        )
-    elif anim == "burst_round":
-        spec.update(
-            {
-                "style": "round",
-                "base_r": 31.0,
-                "smoke_count": 8,
-                "spokes": 7,
-                "ember_count": 9,
-                "seed": 0.85,
-            }
-        )
-    elif anim == "shockwave":
-        spec.update(
-            {
-                "style": "shockwave",
-                "base_r": 29.0,
-                "spokes": 6,
-                "ember_count": 6,
-                "seed": 1.5,
-                "inner_ratio": 0.36,
-            }
-        )
-    elif anim == "smoke_burst":
-        spec.update(
-            {
-                "style": "smoke",
-                "base_r": 28.0,
-                "smoke_count": 10,
-                "spokes": 5,
-                "ember_count": 6,
-                "seed": 2.1,
-                "inner_ratio": 0.50,
-            }
-        )
-    elif anim == "starburst":
-        spec.update(
-            {
-                "style": "star",
-                "base_r": 30.0,
-                "smoke_count": 6,
-                "spokes": 8,
-                "ember_count": 10,
-                "seed": 2.8,
-                "inner_ratio": 0.32,
-            }
-        )
-    else:
-        raise ValueError(f"unknown animation: {anim}")
-    return spec
+BLASTS = {
+    "classic_burst": Blast(41, 56, .88, 13, .58, .90, 117, 21),
+    "burst_round": Blast(23, 61, .98, 18, .70, .90, 98, 16),
+    "shockwave": Blast(35, 46, .83, 10, .45, .78, 118, 13, ring=True),
+    "smoke_burst": Blast(74, 59, .89, 19, .34, 1., 89, 9),
+    "starburst": Blast(57, 44, .94, 9, .47, .66, 132, 28, sharp=True),
+}
 
 
 def _draw_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    spec = _frame_spec(anim, frame_idx, nframes)
-    spec["cx"] *= SUPER
-    spec["cy"] *= SUPER
-    spec["base_r"] *= SUPER
-    _draw_explosion_sprite(img, spec)
-    return img.resize(FRAME_SIZE, Image.Resampling.NEAREST)
+    c = Effect(FRAME_SIZE)
+    p = frame_idx / max(1, nframes - 1)
+    if frame_idx == nframes - 1:
+        return c.finish()
+    s = BLASTS[anim]
+    center = (72., 72.)
+    q = 1 - (1 - p)**2.5
+    # The hot gas expands much faster than the longer-lived smoke. The two
+    # layers have fixed particle identities and different expansion rates.
+    smoke_age = clamp((p+.04)/.94)
+    smoke_alpha = (.25+.75*smoothstep((p+.04)/.32))*s.smoke_alpha*fade(p,.55)
+    cloud_burst(c,center,smoke_age,s.radius,palette=ASH,seed=s.seed,
+                rise=9 if anim=="smoke_burst" else 3.,aspect=s.aspect,
+                opacity=smoke_alpha, count=s.count,detail=2.1,
+                core_life=.94 if anim=="smoke_burst" else .73,
+                lift_bias=3.5 if anim=="smoke_burst" else 0.)
+    fire_age = clamp((p+.045)/s.hot_life)
+    hot_alpha = fade(p,.18,s.hot_life)
+    if hot_alpha > .003:
+        # Broad billowing flame rather than spokes around a white disk.
+        flame_radius = s.radius*(.60 if anim=="smoke_burst" else .78 if s.sharp else .95)
+        c.glow(center,flame_radius*(.31+.48*q),ORANGE,.64*hot_alpha,aspect=s.aspect)
+        # Secondary smaller flame curls on the advancing gas front. They are
+        # drawn as curved tongues, not straight spokes through the core.
+        for i, part in enumerate(particles(s.seed+3,7 if s.sharp else 5)):
+            reach = flame_radius*(.25+.64*q)*part.speed
+            start = polar(center,part.angle-.17,reach*.25,s.aspect)
+            pts=[start,polar(center,part.angle-.22,reach*.50,s.aspect),
+                 polar(center,part.angle-.13,reach*.82,s.aspect),
+                 polar(center,part.angle+.22,reach*(1.15 if s.sharp else 1.),s.aspect)]
+            w=(4.5 if s.sharp else 6.5)*part.size*(1-.55*fire_age)
+            c.ribbon(pts,[w*.9,w,w*.55,.08],ORANGE,hot_alpha*.88,core=GOLD,core_ratio=.6)
+        cloud_burst(c,center,fire_age,flame_radius,palette=FIRE,seed=s.seed+12,
+                    rise=1.5,aspect=s.aspect,opacity=hot_alpha,heat=.075-.24*fire_age,
+                    count=max(8,s.count-3),detail=2.0, core_life=.87 if anim=="burst_round" else .61)
+    # The shock front decouples from the flame and keeps moving when the gas
+    # cools. It is a thick compressed front with a thin white inner edge.
+    if s.ring:
+        rr=12+48*q
+        c.pressure_wave(center,rr,3.3*(1-.67*q),ORANGE,.92*fade(p,.34),aspect=.87,phase=p*3)
+        c.pressure_wave(center,rr*.77,1.4*(1-.65*q),GOLD,.58*fade(p,.30),aspect=.91,phase=-p*3)
+    elif s.sharp:
+        flash=fade(p,.05,.39)
+        for i,part in enumerate(particles(s.seed,9)):
+            length=(17+43*q)*part.speed
+            a=part.angle
+            pts=[polar(center,a-.06,length*.17),polar(center,a-.025,length*.45),polar(center,a,length)]
+            c.ribbon(pts,[3.1*part.size,4.7*part.size,.04],ORANGE,flash,core=CREAM,core_ratio=.58)
+        c.glint(center,27*(1-.65*q),GOLD,flash,angle=.27,aspect=.72)
+    # Sparks travel along persistent drag-limited paths and detach from the
+    # expanding gas. A short flash is visible at the first authored sample.
+    sparks(c,center,p+.04,seed=s.seed+9,count=s.sparks,speed=s.speed,gravity=10,
+           colors=(GOLD,ORANGE,CREAM),alpha=.97,length=20 if s.sharp else 13,size=1.5)
+    c.glint(center, (18 if s.sharp else 15)*(1-.6*q),GOLD,fade(p,.025,.30),angle=.15,aspect=.75)
+    return c.finish()
 
 
 def _frame_meta(anim: str, frame_idx: int, nframes: int) -> dict:
-    spec = _frame_spec(anim, frame_idx, nframes)
     return {
-        "anchors": {
-            "origin": {"x": round(spec["cx"], 2), "y": round(spec["cy"], 2)},
-            "core": {"x": round(spec["cx"], 2), "y": round(spec["cy"], 2)},
-        },
-        "effect": {
-            "kind": anim,
-            "progress": round(spec["t"], 4),
-        },
+        "anchors": {"origin": {"x": 72., "y": 72.}, "core": {"x": 72., "y": 72.}},
+        "effect": {"kind": anim, "progress": round(frame_idx/max(1,nframes-1),4)},
     }
 
 
