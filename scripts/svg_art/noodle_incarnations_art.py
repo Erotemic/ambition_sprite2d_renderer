@@ -78,6 +78,44 @@ def ribbon(points, widths, color, shade, light, *, alpha=1., ink=None):
             S.path(outline(.76,-.1),color),S.path(outline(.25,-.43),light),'</g>']
 
 
+def rice_ribbon(points, widths, color, shade, light, *, alpha=1., ink=None):
+    """Flat rice noodle with two curved sides and straight transverse cuts.
+
+    Widths are projected half-widths, not radii. Narrow sections suggest
+    twists of the flat noodle. Both ends keep a finite width; the distal
+    edge is a straight cut, not a spline that rounds to a tip.
+    """
+    normals=[]
+    for i,(x,y) in enumerate(points):
+        a=points[max(i-1,0)]; b=points[min(i+1,len(points)-1)]
+        dx,dy=b[0]-a[0],b[1]-a[1]; n=math.hypot(dx,dy) or 1
+        normals.append((-dy/n,dx/n))
+
+    def edges(lo, hi):
+        def side(k):
+            return [(x+nx*w*k,y+ny*w*k)
+                    for (x,y),(nx,ny),w in zip(points,normals,widths)]
+        return side(lo),side(hi)
+
+    def shape(lo, hi):
+        left,right=edges(lo,hi)
+        # Curve along each side only. Join with an explicit straight line
+        # across the free end. Closing the path makes the root cut straight.
+        a=S.smooth(left,closed=False,tension=.78)
+        b=S.smooth(right[::-1],closed=False,tension=.78)
+        return a+' L'+b[1:]+' Z'
+
+    outer=shape(-1,1)
+    # A broad luminous face and a restrained edge highlight emphasize the
+    # sheet-like section, instead of a round noodle's central specular stripe.
+    return [f'<g opacity="{alpha:.3f}">',
+            S.path(outer,shade,ink,.9 if ink else None,
+                   extra=' data-noodle-section="flat-rice"'),
+            S.path(shape(-.88,.65),color),
+            S.path(shape(-.88,-.66),light,extra=' opacity="0.77"'),
+            '</g>']
+
+
 def pale_noodle(points,w,shade=1.):
     return A.noodle(points,w,tone('#dfcba3',shade))
 
@@ -350,7 +388,7 @@ def ghost_art(view):
         sign=1 if u>=0 else -1
         length=260+86*(1-abs(u))+26*math.sin(i*2.17)
         # Far outer strands sweep sideways in elegant hooks. Central tendrils
-        # taper down, and all end at distinct heights.
+        # hang down, and all end at distinct heights.
         width=8+5*(1-abs(u))+2*math.sin(i*2.4)
         x0,y0=base; drift=si*26+(18 if front else -13)*math.sin(i)
         reach=(116+24*math.sin(i*1.7))*u
@@ -360,7 +398,10 @@ def ghost_art(view):
              (x0+reach+44*math.sin(phase+.65)+drift,y0+length*.68),
              (x0+reach*.78+49*math.sin(phase+1.85)+drift*1.5,y0+length*.90),
              (x0+reach*.54+64*math.sin(phase+2.75)+drift*1.8,y0+length)]
-        art=ribbon(pts,[width*.69,width,width*.88,width*.63,width*.33,1.4],
+        # The free end is almost full width. A narrower middle segment
+        # suggests a twist, while the last segment opens into a flat cut.
+        twist=.50+.20*(.5+.5*math.sin(i*1.41))
+        art=rice_ribbon(pts,[width*.76,width,width*.92,width*twist,width*.82,width*.86],
                    '#ece9ff' if not front else '#fff3d8','#a69acb' if not front else '#bcaed4',
                    '#fffef4',alpha=.50 if not front else .86,ink='#9b8eb9')
         part(f'strand_{i:02}',f'strand_{i:02}',5+i if not front else 32+index,art)
@@ -371,7 +412,9 @@ def ghost_art(view):
             r=(143,189,165)[j]; y=hy-53+73*j+sg*(7+5*j)
             pts=[base,(hx+sg*(98+j*5),hy-18+j*28),(hx+sg*r*.84,y),
                  (hx+sg*r,y-13),(hx+sg*(r+23),y+3),(hx+sg*(r+19),y+26),(hx+sg*(r-1),y+39),(hx+sg*(r-20),y+27),(hx+sg*(r-13),y+13)]
-            art=ribbon(pts,[8.5,12,11,9,7,5,3.5,2,1.1],'#fff1db','#b8acd8','#fffef3',alpha=.86 if sg*si<=0 else .62,ink='#a598c2')
+            # Keep the hook open: the last turns retain a finite ribbon
+            # width but are narrower where the noodle turns edge-on.
+            art=rice_ribbon(pts,[8.5,11,10,8,6.3,5.3,5.8,6.6,7.0],'#fff1db','#b8acd8','#fffef3',alpha=.86 if sg*si<=0 else .62,ink='#a598c2')
             part(name,name,20+j,art)
     # Broad, softly luminous forehead and upper body. It is translucent,
     # with inner tapered pasta fibers, not a white solid bedsheet.

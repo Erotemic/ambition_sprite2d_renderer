@@ -99,3 +99,23 @@ def test_representative_poses_render_without_clipping(actor,poses):
             assert 2<bounds[1]<bounds[3]<im.height-2,(row,suffix,bounds)
     if actor is GHOST:
         assert actor.render_frame('death_idle',0,2).getbbox() is None
+
+
+def test_ghost_rice_noodles_have_flat_cut_ends_in_every_view():
+    import re
+    for path in sorted(GHOST.rig_dir.glob('*.rig.json')):
+        d=GHOST.doc(path.stem.removesuffix('.rig'))
+        svg=ET.parse(d._svg_path()).getroot()
+        strands=[p for p in d.parts if p['name'].startswith('strand_') or '_curl_' in p['name']]
+        assert len(strands)==24
+        for p in strands:
+            group=next(el for el in svg.iter() if el.get('id')==p['include'][0])
+            outline=next(el for el in group.iter() if el.get('data-noodle-section')=='flat-rice')
+            # The terminal cut joins the ends of the two curved side paths.
+            # It must be a straight segment with appreciable width, not a
+            # closed spline through a nearly coincident pair of points.
+            left,right=outline.get('d').split(' L',1)
+            a=tuple(map(float,left.split()[-1].split(',')))
+            b=tuple(map(float,right.split()[0].split(',')))
+            assert math.dist(a,b)>=10,(path.name,p['name'],a,b)
+            assert re.search(r' Z$',right)
