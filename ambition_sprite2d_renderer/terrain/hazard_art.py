@@ -41,7 +41,7 @@ STYLES = {
     "western": HazardStyle("wire", 8, (48, 30, 26), (132, 103, 84), (226, 190, 148), (203, 61, 35), (255, 183, 114), (103, 61, 42)),
     "science": HazardStyle("glass", 16, (33, 42, 56), (139, 174, 191), (233, 248, 255), (255, 104, 61), (255, 224, 169), (61, 83, 101)),
     "math": HazardStyle("prism", 16, (39, 38, 64), (88, 126, 201), (211, 245, 255), (229, 58, 75), (255, 174, 177), (83, 82, 119)),
-    "noodle": HazardStyle("fork", 16, (72, 28, 22), (175, 149, 96), (255, 241, 194), (203, 40, 29), (255, 161, 111), (125, 57, 36)),
+    "noodle": HazardStyle("fork", 16, (65, 36, 27), (183, 138, 77), (255, 231, 173), (199, 47, 29), (255, 212, 133), (130, 58, 34)),
     "art": HazardStyle("nib", 16, (51, 22, 55), (141, 118, 185), (251, 223, 180), (250, 65, 96), (255, 208, 143), (83, 41, 98)),
     "automaton": HazardStyle("tooth", 8, (36, 28, 56), (124, 113, 169), (221, 209, 255), (245, 70, 55), (255, 176, 108), (69, 59, 103)),
     "neural": HazardStyle("fang", 16, (65, 24, 46), (207, 147, 155), (255, 233, 215), (246, 54, 92), (255, 174, 177), (125, 49, 83)),
@@ -100,7 +100,21 @@ def hazard_fill(theme: str | None = None) -> Image.Image:
     elif family == "void":
         cracks = np.clip(1 - np.abs(heat - .49) / .022, 0, 1)
         tile.put(cracks, s.light, .24)
-    elif family in {"thorn", "neural", "noodle"}:
+    elif family == "noodle":
+        # Dark cooked marinara beneath the bright cutlery. Periodic swirls
+        # and small bubbles distinguish it from the walkable pasta material.
+        tile.put(np.ones_like(tile.alpha), (92, 30, 22), .84)
+        tile.put(np.clip((heat-.29)*1.8, 0, 1), (151, 42, 22), .66)
+        wave = np.sin(2*np.pi*(tile.y/16 + .28*np.sin(tile.x*np.pi/16)))
+        tile.put(np.clip((wave-.76)*2.8, 0, 1), (217, 92, 39), .32)
+        for _ in range(17):
+            x, y = tile.rng.uniform(0,64), tile.rng.uniform(0,64)
+            r = tile.rng.uniform(1.0, 2.4)
+            bubble = tile.mask(lambda p,dx,dy: _dot(p,dx,dy,x,y,r,ry=r*.74))
+            tile.put(bubble, (111,26,21), .70)
+            glint = tile.mask(lambda p,dx,dy: _dot(p,dx,dy,x-r*.22,y-r*.30,r*.58,ry=r*.24))
+            tile.put(glint, (229,111,50), .66)
+    elif family in {"thorn", "neural"}:
         veins = np.sin((tile.y / 8 + .60 * np.sin(tile.x * np.pi / 16)) * 2 * np.pi)
         tile.put(np.clip(veins - .53, 0, 1), s.warning, .46)
     else:
@@ -187,12 +201,29 @@ def hazard_edge(theme: str | None = None) -> Image.Image:
     collars: list[list[tuple[float, float]]] = []
     detail_paths: list[list[tuple[float, float]]] = []
     if s.shape == "fork":
-        # Three clearly separated, slightly tapered fork tines and a shoulder.
-        teeth = [[(x+off-1.25, 8.8), (x+off-.9, 4.2),
-                  (x+off, .35+abs(off)*.12), (x+off+.9, 4.2),
-                  (x+off+1.25, 8.8)] for _, x in centers for off in (-4.6, 0, 4.6)]
-        collars = [[(x-6.1, 8.1), (x+6.1, 8.1), (x+3.2, 10.9), (x-3.2, 10.9)]
-                   for _, x in centers]
+        # The temple's cutlery fence: alternating bronze fork heads and
+        # triangular, scalloped pasta-cutting blades. All share the existing
+        # edge height, footing and repeat pitch; no new collision types.
+        teeth = []
+        for i, x in centers:
+            if i % 2 == 0:
+                for off in (-4.3, 0.0, 4.3):
+                    teeth.append([(x+off-1.45, 8.8), (x+off-1.05, 3.8),
+                                  (x+off-.65, 1.2), (x+off, .12),
+                                  (x+off+.65, 1.2), (x+off+1.05, 3.8),
+                                  (x+off+1.45, 8.8)])
+                collars.append([(x-5.75, 7.1), (x+5.75, 7.1),
+                                (x+4.7, 8.6), (x+2.4, 9.7),
+                                (x+2.4, 10.9), (x-2.4, 10.9),
+                                (x-2.4, 9.7), (x-4.7, 8.6)])
+            else:
+                # A sharp, broad knife with a scalloped cutting edge.
+                teeth.append([(x-4.6, 10.9), (x-4.6, 6.2),
+                              (x-3.0, 3.6), (x+.15, .12),
+                              (x+1.35, 1.3), (x+1.05, 2.6),
+                              (x+2.45, 3.1), (x+1.95, 4.3),
+                              (x+3.35, 4.9), (x+2.9, 6.1),
+                              (x+4.5, 6.7), (x+4.6, 10.9)])
     elif s.shape == "wire":
         # Shared barbed-wire family: two cables and alternating upright barbs.
         teeth = []
