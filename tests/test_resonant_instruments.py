@@ -106,7 +106,16 @@ def test_cerebellum_reuses_bell_motion_and_is_distinct():
     assert ordinary.rows==variant.rows and ordinary.size==variant.size
     n=variant.rows[1][1]
     for i in range(n):
-        assert variant.anchors('ring',i,n)==ordinary.anchors('ring',i,n)
+        brain=variant.anchors('ring',i,n)
+        standard=ordinary.anchors('ring',i,n)
+        for name in ('origin','pivot','foot'):
+            assert brain[name]==standard[name]
+        t=r.progress('ring',i,n)
+        pose=r.brain_bell_pose(t)
+        cp=r.brain_clapper_pose(t)
+        assert brain['mouth']==pose.point((0,r._BRAIN_MOUTH_Y))
+        assert brain['clapper']==cp.point((0,r._BRAIN_CLAPPER_LENGTH))
+        assert brain['contact']==pose.point((0,89))
     assert variant.draw('idle',0,1).tobytes()!=ordinary.draw('idle',0,1).tobytes()
     # The cerebrum widens beyond the ordinary bell's waist.
     assert max(x for x,y in r._CEREBELLUM_CONTOUR if 25<y<80)>50
@@ -125,10 +134,9 @@ def test_brain_bell_has_continuous_cortex_and_asymmetric_posterior_lobule():
         xs=np.flatnonzero(mask[py+dy])
         assert xs[0]<px<xs[-1]
         assert mask[py+dy,xs[0]:xs[-1]+1].all()
-    # Cerebellar tissue sits below the rear of the cortex, on one side only.
-    lower=mask[py+114:py+119]
-    assert lower[:,px+12:].any()
-    assert not lower[:,:px-12].any()
+    # The posterior bulge is asymmetric, but no lobe or stem dangles below
+    # the shared mouth plane.
+    assert not mask[py+int(r._BRAIN_MOUTH_Y)+2:].any()
     assert not np.array_equal(mask,np.fliplr(mask))
 
 
@@ -143,3 +151,57 @@ def test_cerebral_sulci_follow_curves_instead_of_periodic_bands():
         assert field[iy,ix]>.94
     assert field[int((r.PIVOT[1]+49)*r.SUPER),int((r.PIVOT[0]+30)*r.SUPER)]<.01
     assert len(r._CEREBRAL_SULCI)>=18
+
+
+def test_brain_bell_tissue_ends_at_the_mouth_and_cavity_is_clear():
+    pose=r.Pose(r.PIVOT)
+    x,y=r._local(r.Canvas(r.SIZE,super_scale=r.SUPER),pose)
+    rx,ry=r._CEREBELLUM_MOUTH_RX,r._CEREBELLUM_MOUTH_RY
+    cy=r._BRAIN_MOUTH_Y
+    tissue=np.asarray(r._cerebellum_shell_image().getchannel('A'))
+    back,front=r._brain_bell_layers()
+    back_alpha=np.asarray(back.getchannel('A'))
+    front_alpha=np.asarray(front.getchannel('A'))
+    # The inside of the opening has a bronze back wall, not tissue or
+    # front-rim pixels. Leave a small rasterization allowance at the edge.
+    interior=(x/(rx-5))**2+((y-cy)/(ry-4.5))**2<1
+    assert interior.sum()>12000
+    assert not np.any(tissue[interior])
+    assert not np.any(front_alpha[interior])
+    assert np.all(back_alpha[interior]==255)
+    # Tissue reaches the lip continuously across the opening's breadth.
+    for xx in np.linspace(-.9*rx,.9*rx,37):
+        edge=cy-ry*math.sqrt(1-(xx/rx)**2)
+        ix=int((r.PIVOT[0]+xx)*r.SUPER)
+        iy=int((r.PIVOT[1]+edge-2)*r.SUPER)
+        assert tissue[iy,ix]>=128
+
+
+def test_brain_bell_clapper_clears_near_lip_throughout_swing():
+    x,y=r._local(r.Canvas(r.SIZE,super_scale=r.SUPER),r.Pose(r.PIVOT))
+    _,front=r._brain_bell_layers()
+    front_alpha=np.asarray(front.getchannel('A'))
+    radius=r._BRAIN_CLAPPER_RADIUS
+    n=r.BELL_ROWS[1][1]
+    # Sample between authored frames too, not just the visible extremes.
+    for t in np.linspace(0,1,4*n+1):
+        pose=r.brain_bell_pose(t)
+        cp=r.brain_clapper_pose(t)
+        center=pose.coordinates(*cp.point((0,r._BRAIN_CLAPPER_LENGTH)))
+        cx,cy=center
+        assert abs(cx)+radius<r._CEREBELLUM_MOUTH_RX-3.4
+        # A circle represents the projected clapper ball. It must remain
+        # entirely in front of the near edge, never inside the tissue layer.
+        disk=(x-cx)**2+(y-cy)**2 <= (radius+.6)**2
+        assert not front_alpha[disk].any(), (t,center)
+        assert math.dist(cp.origin,pose.point((0,28)))<1e-9
+
+
+def test_brain_bell_clears_stand_below_mount():
+    a=r.INSTRUMENTS['cerebellum_bell']
+    stand=np.asarray(r.INSTRUMENTS['bell_stand'].draw('idle',0,1).getchannel('A'))>=128
+    n=a.rows[1][1]
+    for i in range(n):
+        shell=np.asarray(a.draw('ring',i,n).getchannel('A'))>=128
+        # The bearing and moving saddle intentionally share a mount.
+        assert not np.any(shell[54:] & stand[54:]),i

@@ -214,27 +214,48 @@ _BELL_CONTOUR = [(-x,y) for x,y in _RIGHT]+_MOUTH+list(reversed(_RIGHT))
 
 
 
-# Lateral view of a whole brain (frontal lobe left, occipital lobe right).
-# A recognisable cerebrum is the main silhouette; the actual cerebellum is
-# tucked beneath the occipital lobe. The compact mouth is the only deliberate
-# departure from anatomical proportions. Coordinates are relative to PIVOT.
-_CEREBELLUM_MOUTH_RX = 33.
-_CEREBELLUM_MOUTH_RY = 8.
-_CEREBELLUM_MOUTH = _oval((0,113),_CEREBELLUM_MOUTH_RX,_CEREBELLUM_MOUTH_RY,math.pi,math.tau,64)
+# Lateral-view brain shell (frontal lobe left, cerebellum at lower right).
+# The tissue terminates on the same projected mouth curve as the metal rim.
+# This is a hollow instrument, not a conventional brain with a bell pasted
+# onto its face. No tissue or stem is allowed to extend into the opening.
+_BRAIN_MOUTH_Y = 120.
+_CEREBELLUM_MOUTH_RX = 48.
+_CEREBELLUM_MOUTH_RY = 16.
+_BRAIN_CLAPPER_LENGTH = 101.
+_BRAIN_CLAPPER_RADIUS = 7.5
+_CEREBELLUM_MOUTH = _oval((0,_BRAIN_MOUTH_Y),_CEREBELLUM_MOUTH_RX,
+                        _CEREBELLUM_MOUTH_RY,math.pi,math.tau,96)
 
+# From the right rim shoulder around the posterior and upper dome to the
+# left rim shoulder. The open curve is closed by the exact front mouth arc.
 _CEREBRUM_KNOTS = (
-    (-65,59),(-61,47),(-53,38),(-47,30),(-36,26),(-27,21),
-    (-16,22),(-6,17),(7,18),(17,22),(28,23),(39,27),
-    (48,34),(58,40),(62,50),(65,59),(62,69),(57,78),
-    (47,84),(35,85),(25,94),(15,100),(3,106),(-9,110),
-    (-21,109),(-31,112),(-42,105),(-52,98),(-58,89),
-    (-63,80),(-64,69),
+    (48,120),(54,111),(59,103),(60,93),(55,85),(60,80),
+    (64,69),(65,59),(63,48),(57,38),(47,30),(35,24),
+    (22,20),(8,17),(-7,17),(-22,18),(-36,21),(-48,27),
+    (-57,36),(-63,47),(-65,59),(-65,70),(-62,83),
+    (-57,96),(-51,109),(-48,120),
 )
-_CEREBELLUM_CONTOUR = catmull_rom_path(_CEREBRUM_KNOTS, steps=12)
+_CEREBELLUM_CONTOUR = (catmull_rom_path(_CEREBRUM_KNOTS,closed=False,steps=12)
+                       + _CEREBELLUM_MOUTH[1:])
+# The posterior folia occupy the rear of the shared bell shell. Their lower
+# extent is clipped by the very same tissue silhouette, not a separate lobe
+# hanging below the rim.
 _POSTERIOR_LOBULE = catmull_rom_path((
-    (10,85),(22,76),(39,77),(49,81),(57,89),(58,99),
-    (53,108),(44,114),(33,116),(23,111),(15,105),(9,96),
+    (65,78),(54,80),(45,79),(35,82),(27,88),(25,96),
+    (30,104),(40,114),(52,127),(69,119),(73,93),
 ),steps=12)
+
+
+def brain_bell_pose(p):
+    # This shell is wider than the ordinary cast bell. Limit its pendulum
+    # amplitude so that it clears the existing stand's inner faces.
+    return Pose(PIVOT,math.radians(9)*_damped(p,2.7,2.5))
+
+
+def brain_clapper_pose(p):
+    bell=brain_bell_pose(p)
+    return Pose(bell.point((0.,28.)),bell.angle-math.radians(23)*_damped(p,3.55,2.1))
+
 
 # Sulci trace the surface rather than being separate outlined ovals. Each
 # entry is a curved fissure, with a width and depth in logical pixels. Long
@@ -242,34 +263,33 @@ _POSTERIOR_LOBULE = catmull_rom_path((
 # from the primary paths. They meet at actual shared knots.
 _CEREBRAL_SULCI = (
     # Central sulcus and lateral (Sylvian) fissure.
-    (1.55,5.0, ((2,16),(4,29),(-5,39),(0,49),(-8,59),(-5,66))),
-    (1.65,5.5, ((-44,91),(-37,83),(-25,81),(-17,72),(-5,66),(8,65),(20,56),(29,57))),
-    # Frontal lobe: irregular hooked superior and middle frontal gyri.
-    (1.20,4.4, ((-35,25),(-30,36),(-19,39),(-15,47),(-23,54),(-34,49),(-43,55))),
-    (1.20,4.0, ((-59,44),(-49,43),(-41,34),(-30,36))),
-    (1.30,4.3, ((-66,63),(-55,59),(-46,65),(-46,72),(-35,76),(-27,69),(-30,61),(-23,54))),
-    (1.10,3.5, ((-59,87),(-53,81),(-46,82),(-40,75))),
-    (1.10,3.8, ((-16,22),(-18,31),(-10,35),(-5,39))),
-    (1.05,3.5, ((-34,49),(-36,42),(-43,38))),
-    (1.05,3.4, ((-25,81),(-21,89),(-31,96),(-29,102))),
+    (1.65,5.1, ((4,18),(6,31),(-2,42),(2,53),(-5,61),(-3,69))),
+    (1.75,5.8, ((-43,91),(-35,84),(-24,82),(-15,74),(-3,69),(11,68),(23,59),(31,60))),
+    # Frontal lobe: hooked superior and middle frontal gyri.
+    (1.25,4.5, ((-35,25),(-30,36),(-18,40),(-13,49),(-21,57),(-33,52),(-43,57))),
+    (1.15,4.0, ((-57,46),(-48,44),(-39,35),(-30,36))),
+    (1.25,4.2, ((-65,65),(-55,60),(-47,66),(-46,74),(-36,78),(-27,72),(-29,64),(-21,57))),
+    (1.05,3.5, ((-59,88),(-53,82),(-45,82),(-39,76))),
+    (1.05,3.5, ((-18,19),(-19,30),(-11,35),(-2,42))),
+    (1.00,3.3, ((-33,52),(-36,45),(-43,40))),
+    (1.05,3.5, ((-24,82),(-20,91),(-29,98),(-27,104))),
     # Parietal lobe: broad curved branches; avoid mirror symmetry.
-    (1.30,4.6, ((19,21),(14,32),(18,42),(12,50),(7,52),(-1,51))),
-    (1.15,4.0, ((38,26),(32,37),(37,45),(29,57),(20,56))),
-    (1.15,3.9, ((56,38),(46,40),(43,49),(37,53))),
-    (1.05,3.4, ((18,42),(26,44),(27,51))),
-    (1.05,3.3, ((2,29),(10,33),(11,39))),
-    (1.10,3.6, ((-8,59),(-18,58),(-23,62))),
+    (1.35,4.8, ((20,22),(16,33),(20,43),(15,52),(9,55),(0,54))),
+    (1.15,4.0, ((39,27),(34,38),(38,46),(31,60),(23,59))),
+    (1.10,3.8, ((57,39),(49,42),(45,51),(40,56))),
+    (1.00,3.2, ((20,43),(28,46),(29,53))),
+    (1.00,3.1, ((4,31),(11,35),(12,41))),
+    (1.05,3.4, ((-5,61),(-16,60),(-22,64))),
     # Occipital and temporal gyri.
-    (1.30,4.3, ((65,54),(55,54),(48,61),(51,70),(42,75),(35,71),(35,64))),
-    (1.15,3.9, ((58,77),(48,76),(43,84))),
-    (1.25,4.4, ((-17,72),(-9,80),(3,77),(10,84),(22,79),(28,70),(37,69))),
-    (1.20,4.0, ((-43,105),(-35,99),(-23,101),(-14,94),(-5,96),(4,90),(10,84))),
-    (1.05,3.5, ((-9,80),(-13,86),(-20,86))),
-    (1.10,3.7, ((3,106),(3,98),(11,96),(18,94))),
-    (1.05,3.5, ((22,79),(30,82),(35,85))),
-    (1.05,3.4, ((51,70),(57,67),(63,69))),
+    (1.25,4.2, ((66,55),(56,56),(49,63),(51,72),(42,77),(35,73),(35,66))),
+    (1.10,3.8, ((58,78),(49,77),(44,85))),
+    (1.20,4.3, ((-15,74),(-6,82),(5,79),(12,86),(24,81),(31,72),(40,71))),
+    (1.10,3.8, ((-41,104),(-33,99),(-22,101),(-13,95),(-4,97),(5,91),(12,86))),
+    (1.00,3.3, ((-8,82),(-12,88),(-19,88))),
+    (1.00,3.3, ((6,108),(5,99),(12,97),(20,94))),
+    (1.00,3.2, ((24,81),(31,84),(36,87))),
+    (1.00,3.2, ((41,71),(46,67),(52,68))),
 )
-
 
 def _sulcus_field(x,y,knots,width):
     """Gaussian distance to a smooth, open groove, in its local bounds.
@@ -308,34 +328,40 @@ def _tissue_shade(height,groove,dome,x,y):
 
 
 def _cerebellum_shell(c,x,y):
-    """Whole-brain lateral silhouette, with a smaller posterior cerebellum."""
-    # The tissue pedicle is recessed behind the upper cortex and connects
-    # its silhouette to the unchanged yoke.
-    _coat(c,[(-8,15),(8,15),(11,25),(10,32),(-10,32),(-11,25)],
-          _reflect(x/13),CEREBELLUM_TISSUE,outline='#542d3d',width=1.05)
-    # Cerebellum: its closely spaced transverse folia are quite different
-    # from the larger, meandering cerebral gyri. Draw it behind the cortex.
-    u=(x-34)/27
-    v=(y-95)/24
-    cdome=np.sqrt(np.clip(1-u*u-v*v,0,1))
-    phase=(y+5.5*u*u+2.1*np.sin(2.5*u))*math.tau/5.9
-    furrow=np.exp(-((np.cos(phase)+1)/.33)**2)
-    cheight=13*cdome-2.9*furrow
-    cval=_tissue_shade(cheight,furrow,cdome,x,y)-.08
-    _coat(c,_POSTERIOR_LOBULE,cval,CEREBELLUM_TISSUE,outline='#542d3d',width=1.2)
-    # Cortex: the main rounded hemisphere is a continuous relief surface.
-    dome=np.sqrt(np.clip(1-((x+1)/70)**2-((y-64)/52)**2,0,1))
+    """A continuous cortical shell with a distinct posterior cerebellum."""
+    # The saddle covers this short attachment; there is no dangling stem.
+    _coat(c,[(-12,8),(12,8),(15,18),(13,27),(-13,27),(-15,18)],
+          _reflect(x/16),CEREBELLUM_TISSUE,outline='#542d3d',width=1.0)
+    dome=np.sqrt(np.clip(1-((x+1)/72)**2-((y-64)/59)**2,0,1))
     depth=np.zeros_like(x)
     groove=np.zeros_like(x)
     for width,amplitude,knots in _CEREBRAL_SULCI:
         cut=_sulcus_field(x,y,knots,width)
         np.maximum(depth,amplitude*cut,out=depth)
         np.maximum(groove,cut,out=groove)
-    # Broad troughs shape rounded gyri while a narrower central groove
-    # preserves the dark crease at native sprite resolution.
-    height=27*dome-depth
+    height=28*dome-depth
     value=_tissue_shade(height,groove,dome,x,y)
-    _coat(c,_CEREBELLUM_CONTOUR,value,CEREBELLUM_TISSUE,outline='#542d3d',width=1.15)
+    value+=.03*np.exp(-((x+24)/20)**2)*np.exp(-((y-40)/27)**2)
+    value-=.04*np.exp(-((x-34)/18)**2)*np.exp(-((y-87)/17)**2)
+    _coat(c,_CEREBELLUM_CONTOUR,value,CEREBELLUM_TISSUE,outline=None)
+
+    # A separately lit cerebellar patch, clipped to the outer shell. Curved
+    # folia differ from the main cortex's meandering sulci in scale and flow.
+    patch=Canvas(c.size,super_scale=c.s,transform=c.transform)
+    u=(x-43)/25
+    v=(y-99)/24
+    cdome=np.sqrt(np.clip(1-u*u-v*v,0,1))
+    phase=(y+5.4*u*u-3.2*u+1.6*np.sin(2.6*u))*math.tau/5.4
+    furrow=np.exp(-((np.cos(phase)+1)/.36)**2)
+    cval=_tissue_shade(13.5*cdome-2.6*furrow,furrow,cdome,x,y)-.09
+    _coat(patch,_POSTERIOR_LOBULE,cval,CEREBELLUM_TISSUE,outline='#542d3d',width=1.2)
+    mask=Canvas(c.size,super_scale=c.s,transform=c.transform)
+    mask.poly(_CEREBELLUM_CONTOUR,'#ffffff',None)
+    alpha=np.asarray(patch.image.getchannel('A'),dtype=np.uint16)
+    alpha=alpha*np.asarray(mask.image.getchannel('A'),dtype=np.uint16)//255
+    patch.image.putalpha(Image.fromarray(alpha.astype(np.uint8)))
+    c.image.alpha_composite(patch.image)
+    c.line(_CEREBELLUM_CONTOUR,'#542d3d',1.15,closed=True)
 
 
 @lru_cache(maxsize=1)
@@ -348,7 +374,82 @@ def _cerebellum_shell_image():
     return c.image
 
 
+@lru_cache(maxsize=1)
+def _brain_bell_layers():
+    """Rigid back bowl and front shell, baked once in the bell's rest pose.
+
+    The clapper goes between these two layers. The far lip and cavity stay
+    behind it; the tissue and near lip hide the upper part of the rod.
+    """
+    pose=Pose(PIVOT)
+    back=Canvas(SIZE,super_scale=SUPER,transform=pose.point)
+    front=Canvas(SIZE,super_scale=SUPER,transform=pose.point)
+    x,y=_local(back,pose)
+    rx,ry=_CEREBELLUM_MOUTH_RX,_CEREBELLUM_MOUTH_RY
+    center=(0,_BRAIN_MOUTH_Y)
+    u=x/rx
+    v=(y-_BRAIN_MOUTH_Y)/ry
+    # Full bronze ellipse, with a deep curved interior and a thicker lip.
+    _coat(back,_oval(center,rx,ry,n=120),
+          .38+.31*_reflect(u)+.13*np.clip(v,-1,1),BRONZE,width=1.25)
+    inner_rx,inner_ry=rx-3.4,ry-3.0
+    ir=np.hypot(x/inner_rx,(y-_BRAIN_MOUTH_Y)/inner_ry)
+    bowl=.06+.16*np.clip(ir,0,1)+.19*np.clip(v,0,1)
+    bowl+=.07*np.exp(-((u+.36)/.48)**2)*np.clip(v+.5,0,1)
+    _coat(back,_oval(center,inner_rx,inner_ry,n=120),bowl,BRONZE,outline='#573521',width=.85)
+    # Far lip: continuous curved metal edge, behind the free clapper.
+    back.line(_oval(center,rx-1.3,ry-1.1,0,math.pi,80),'#d5a35a',1.0)
+    back.line(_oval(center,inner_rx,inner_ry,0,math.pi,80),'#9e693c',.8)
+
+    front.image.alpha_composite(_cerebellum_shell_image())
+    # One continuous curved collar. Its lower edge is the front half of the
+    # projected mouth; its upper edge extends into the tissue to seat it.
+    lip=_CEREBELLUM_MOUTH
+    upper=[(a,b-5.3*math.sin(math.pi*i/(len(lip)-1))-.9)
+           for i,(a,b) in enumerate(lip)]
+    collar=upper+list(reversed(lip))
+    metal=.32+.42*_reflect(u)+.10*np.clip((y-_BRAIN_MOUTH_Y+18)/20,0,1)
+    _coat(front,collar,metal,BRONZE,width=.95)
+    front.line(upper,'#e7c47f',.9)
+    front.line(lip,'#a7753d',1.0)
+    # Solid suspension saddle, seated on the top of the cortical dome.
+    cap=[(-15,16),(-12,10),(-5,7),(5,7),(12,10),(15,16),
+         (12,19),(-12,19)]
+    _coat(front,cap,.28+.44*_reflect(x/15),BRONZE,width=1.05)
+    front.line([(-11,17.8),(11,17.8)],'#efd08a',.9)
+    for bx in (-10,10):
+        _sphere(front,(bx,14.5),1.9,BRONZE,x,y)
+    front.box((0,6.5),6.0,6.5,'#926035',INK,1.0,r=2)
+    front.line([(-4,2),(-4,10)],'#e8bc73',1.0)
+    front.disk((0,3.3),3.0,'#e4c583',INK,.9)
+    return back.image,front.image
+
+
+def _rotate_bell_layer(image,pose):
+    if not pose.angle:
+        return image
+    return image.rotate(-math.degrees(pose.angle),resample=Image.Resampling.BICUBIC,
+                        center=(PIVOT[0]*SUPER,PIVOT[1]*SUPER))
+
+
+def _brain_bell(c,p):
+    pose=brain_bell_pose(p)
+    back,front=_brain_bell_layers()
+    c.image.alpha_composite(_rotate_bell_layer(back,pose))
+    cp=brain_clapper_pose(p)
+    u,v=_local(c,cp)
+    c.transform=cp.point
+    length=_BRAIN_CLAPPER_LENGTH
+    c.tube((0,0),(0,length),1.8,'#8b6038','#e0b773','#4c3327',INK)
+    _sphere(c,(0,length),_BRAIN_CLAPPER_RADIUS,BRONZE,u,v)
+    c.transform=None
+    c.image.alpha_composite(_rotate_bell_layer(front,pose))
+
+
 def _bell(c,p,*,cerebellum=False):
+    if cerebellum:
+        _brain_bell(c,p)
+        return
     pose=bell_pose(p)
     x,y=_local(c,pose)
     c.transform=pose.point
@@ -358,15 +459,9 @@ def _bell(c,p,*,cerebellum=False):
     c.box((0,13),10,4.8,'#b68a4e',INK,1,r=2)
     c.disk((0,4),3.2,'#e4c583',INK,.9)
     # Interior is visible below the front lip. Draw it before the clapper.
-    if cerebellum:
-        rx,ry=_CEREBELLUM_MOUTH_RX,_CEREBELLUM_MOUTH_RY
-        r=np.sqrt((x/rx)**2+((y-113)/ry)**2)
-        _coat(c,_oval((0,113),rx,ry), .20+.18*np.clip(r,0,1)+.08*(x/rx), BRONZE, width=1.4)
-        _coat(c,_oval((0,113),rx-4.1,ry-2.2), .06+.13*np.clip((y-109)/11,0,1), BRONZE,outline=None)
-    else:
-        r=np.sqrt((x/47)**2+((y-113)/10)**2)
-        _coat(c,_oval((0,113),47,10), .20+.18*np.clip(r,0,1)+.08*(x/47), BRONZE, width=1.4)
-        _coat(c,_oval((0,113),42.9,7.8), .06+.13*np.clip((y-109)/11,0,1), BRONZE,outline=None)
+    r=np.sqrt((x/47)**2+((y-113)/10)**2)
+    _coat(c,_oval((0,113),47,10), .20+.18*np.clip(r,0,1)+.08*(x/47), BRONZE, width=1.4)
+    _coat(c,_oval((0,113),42.9,7.8), .06+.13*np.clip((y-109)/11,0,1), BRONZE,outline=None)
     cp=clapper_pose(p)
     u,v=_local(c,cp)
     c.transform=cp.point
@@ -375,38 +470,29 @@ def _bell(c,p,*,cerebellum=False):
     c.line(_oval((0,88),6.9,2.8,0,math.pi,24),'#7d4c2c',.8)
     # The front shell occludes the upper part of the independent clapper.
     c.transform=pose.point
-    if cerebellum:
-        shell=_cerebellum_shell_image()
-        if pose.angle:
-            shell=shell.rotate(-math.degrees(pose.angle),resample=Image.Resampling.BICUBIC,
-                               center=(PIVOT[0]*SUPER,PIVOT[1]*SUPER))
-        c.image.alpha_composite(shell)
-    else:
-        radii=np.interp(y,[12,20,30,42,65,83,96,105,113],[9,23,28.5,30,32,34,39,44,47])
-        u=x/np.maximum(radii,1)
-        patina=.025*np.sin(y*.67+x*.17)+.012*np.sin(x*1.3+y*.37)
-        light=_reflect(u)+patina-.11*np.clip((y-94)/20,0,1)
-        light+=.075*np.exp(-((u+.40)/.16)**2)*np.exp(-((y-57)/32)**2)
-        light-=.065*np.exp(-((u-.22)/.26)**2)
-        _coat(c,_BELL_CONTOUR,light,BRONZE,width=1.35)
-        # Cast moldings follow the bell section, including the curved sound bow.
-        for yy,rr,ry in ((25,25,2.7),(34,29.5,3.3),(81,34,3.8),(88,36,4.2),(105,44,7.0)):
-            c.line(_oval((0,yy),rr,ry,0,math.pi,48),'#6a442a',1.9)
-            c.line(_oval((0,yy-1.6),rr-.8,ry,0,math.pi,48),'#ebc579',1.45)
-        # Simple cast relief, recessed into the face rather than floating above it.
-        for sx in (-1,1):
-            motif=[(sx*px,py) for px,py in _curve((4,57),(11,43),(23,50),(19,65))]
-            c.line(motif,'#81522e',2.7)
-            c.line([(a,b-1.0) for a,b in motif],'#d8aa5b',1.25)
-        diamond=[(0,48),(5.4,58),(0,68),(-5.4,58)]
-        c.poly(diamond,'#c69952','#8c5d35',1.0)
-        c.line([(0,49),(-4.3,58),(0,66)],'#edd08a',.8)
+    radii=np.interp(y,[12,20,30,42,65,83,96,105,113],[9,23,28.5,30,32,34,39,44,47])
+    u=x/np.maximum(radii,1)
+    patina=.025*np.sin(y*.67+x*.17)+.012*np.sin(x*1.3+y*.37)
+    light=_reflect(u)+patina-.11*np.clip((y-94)/20,0,1)
+    light+=.075*np.exp(-((u+.40)/.16)**2)*np.exp(-((y-57)/32)**2)
+    light-=.065*np.exp(-((u-.22)/.26)**2)
+    _coat(c,_BELL_CONTOUR,light,BRONZE,width=1.35)
+    # Cast moldings follow the bell section, including the curved sound bow.
+    for yy,rr,ry in ((25,25,2.7),(34,29.5,3.3),(81,34,3.8),(88,36,4.2),(105,44,7.0)):
+        c.line(_oval((0,yy),rr,ry,0,math.pi,48),'#6a442a',1.9)
+        c.line(_oval((0,yy-1.6),rr-.8,ry,0,math.pi,48),'#ebc579',1.45)
+    # Simple cast relief, recessed into the face rather than floating above it.
+    for sx in (-1,1):
+        motif=[(sx*px,py) for px,py in _curve((4,57),(11,43),(23,50),(19,65))]
+        c.line(motif,'#81522e',2.7)
+        c.line([(a,b-1.0) for a,b in motif],'#d8aa5b',1.25)
+    diamond=[(0,48),(5.4,58),(0,68),(-5.4,58)]
+    c.poly(diamond,'#c69952','#8c5d35',1.0)
+    c.line([(0,49),(-4.3,58),(0,66)],'#edd08a',.8)
     # Rim edge is the near half of the mouth and moves with the bell.
-    mouth=_CEREBELLUM_MOUTH if cerebellum else _MOUTH
-    c.line(mouth,'#6d4329',3.8)
-    c.line([(a,b-1.5) for a,b in mouth],'#e9c47d',1.4)
-    lip_rx,lip_ry=(_CEREBELLUM_MOUTH_RX-.5,_CEREBELLUM_MOUTH_RY-.5) if cerebellum else (46.5,9.5)
-    c.line(_oval((0,113),lip_rx,lip_ry,0,math.pi,48),'#b18249',1.55)
+    c.line(_MOUTH,'#6d4329',3.8)
+    c.line([(a,b-1.5) for a,b in _MOUTH],'#e9c47d',1.4)
+    c.line(_oval((0,113),46.5,9.5,0,math.pi,48),'#b18249',1.55)
     c.transform=None
 
 
@@ -521,9 +607,14 @@ def anchors(kind,mode,row,i,n):
     if kind in ('bell','cerebellum'):
         a={'origin':PIVOT,'pivot':PIVOT,'foot':FOOT}
         if mode!='stand':
-            pose=bell_pose(p)
-            a.update(contact=pose.point((0,89)), mouth=pose.point((0,113)),
-                     clapper=clapper_pose(p).point((0,88)))
+            if kind=='cerebellum':
+                pose=brain_bell_pose(p)
+                a.update(contact=pose.point((0,89)),mouth=pose.point((0,_BRAIN_MOUTH_Y)),
+                         clapper=brain_clapper_pose(p).point((0,_BRAIN_CLAPPER_LENGTH)))
+            else:
+                pose=bell_pose(p)
+                a.update(contact=pose.point((0,89)), mouth=pose.point((0,113)),
+                         clapper=clapper_pose(p).point((0,88)))
         return a
     a={'origin':(104.,36.),'mount_left':GONG_HOOKS[0],'mount_right':GONG_HOOKS[1],'foot':FOOT}
     if mode!='stand':
