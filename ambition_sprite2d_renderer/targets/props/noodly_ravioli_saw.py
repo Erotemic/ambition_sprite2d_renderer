@@ -1,10 +1,9 @@
 """Round ravioli spinning-saw hazard for the Noodle dimension.
 
 A round, face-on ravioli with a raised filling pocket and a sharp crimped rim.
-Use the idle frame for rotation from the physics system. The spin rows are
-optional flipbooks for presentation only. The blade rotates as one rigid
-piece, so the idle frame is sufficient for a physics-driven hazard. The
-flipbooks give a preview of the rotating outline and the fast motion smear.
+The blade turns as one rigid piece. The idle row IS the spin: prop animation
+ticks it on the sheet's own clock, and `row_looping` keeps it going. This is
+presentation only. A hazard's damage rule and motion path never read the art.
 """
 from __future__ import annotations
 
@@ -31,11 +30,9 @@ CENTER = (64.0, 64.0)
 RADIUS = 50.0
 TEETH = 18
 SUPERSAMPLE = 2
-ROWS = [
-    ("idle", 1, 1000),
-    ("spin", 48, 40),
-    ("spin_fast", 48, 20),
-]
+# One spinning idle row, as the registered circular saw families use. Prop
+# animation ticks `Idle` only, so a second row would be art nothing plays.
+ROWS = [("idle", 48, 30)]
 ACTOR_METADATA = {
     "actor": {
         "character_id": "hazard_noodly_ravioli_saw",
@@ -135,21 +132,9 @@ def _ravioli_rgba(angle: float) -> np.ndarray:
 
 
 def frame(anim: str, idx: int = 0, count: int = 1) -> Image.Image:
-    """The fast row has a short, alpha-correct angular exposure."""
-    angle = 0. if anim == "idle" else math.tau*(idx % count)/count
-    if anim == "spin_fast":
-        # Sample a fraction of the interval. Leave the blade solid and the
-        # tooth tips legible. Average premultiplied colors at the edges.
-        exposure = .42 * math.tau/count
-        accum = None
-        for offset, weight in [(-exposure,.20),(0.,.60),(exposure,.20)]:
-            sample = _ravioli_rgba(angle+offset).astype(np.float32)/255.
-            sample[:,:,:3] *= sample[:,:,3:4]
-            accum = sample*weight if accum is None else accum+sample*weight
-        accum[:,:,:3] /= np.maximum(accum[:,:,3:4],1e-8)
-        rgba = np.rint(np.clip(accum,0.,1.)*255).astype(np.uint8)
-    else:
-        rgba = _ravioli_rgba(angle)
+    """One blade pose. The frame index of the row is the blade angle."""
+    del anim
+    rgba = _ravioli_rgba(math.tau*(idx % count)/count)
     return Image.fromarray(rgba).resize(FRAME_SIZE,Image.Resampling.LANCZOS)
 
 
@@ -175,6 +160,7 @@ def render(out_dir: str | Path, **opts):
         auto_crop=False,
         trim=False,
         actor_metadata=ACTOR_METADATA,
+        row_looping={"idle": True},
     )
     return [
         out[k]
