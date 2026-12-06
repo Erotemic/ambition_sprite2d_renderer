@@ -1,0 +1,847 @@
+{
+  "name": "son_of_noodle",
+  "frame": {
+    "width": 920,
+    "height": 780,
+    "center_x": 460,
+    "ground_y": 720,
+    "ankle_h": 40,
+    "supersample": 1,
+    "render_scale": 1,
+    "trim": false
+  },
+  "svg_source": {
+    "path": "../../../../data/characters/son_of_noodle/back_three_quarter.svg",
+    "view": "back_three_quarter",
+    "ref_dpi": 25.4,
+    "scale": 1
+  },
+  "bones": [
+    {
+      "name": "pelvis",
+      "parent": null,
+      "offset": [
+        0.0,
+        -267
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "torso",
+      "parent": "pelvis",
+      "offset": [
+        0.0,
+        -13.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "head",
+      "parent": "torso",
+      "offset": [
+        18.735657,
+        -226.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "halo",
+      "parent": "head",
+      "offset": [
+        -18.735657,
+        -57.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "skirt_left",
+      "parent": "pelvis",
+      "offset": [
+        32.556349,
+        -14.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "skirt_right",
+      "parent": "pelvis",
+      "offset": [
+        -3.114602,
+        -14.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "cape",
+      "parent": "torso",
+      "offset": [
+        -18.066526,
+        -169.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "right_arm_u",
+      "parent": "torso",
+      "offset": [
+        109.985434,
+        -176.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "right_arm_l",
+      "parent": "right_arm_u",
+      "offset": [
+        20.907918,
+        93.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "right_hand",
+      "parent": "right_arm_l",
+      "offset": [
+        2.504411,
+        86.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "right_leg_u",
+      "parent": "pelvis",
+      "offset": [
+        44.58869,
+        0.0
+      ],
+      "length": 121.233542,
+      "rest_angle": 86.443043
+    },
+    {
+      "name": "right_leg_l",
+      "parent": "right_leg_u",
+      "offset": [
+        121.233542,
+        0.0
+      ],
+      "length": 106.016632,
+      "rest_angle": 4.571879
+    },
+    {
+      "name": "right_foot",
+      "parent": "right_leg_l",
+      "offset": [
+        106.016632,
+        -0.0
+      ],
+      "length": 0,
+      "rest_angle": -91.014922
+    },
+    {
+      "name": "right_stalk",
+      "parent": "head",
+      "offset": [
+        19.099723,
+        -14.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "right_eye",
+      "parent": "right_stalk",
+      "offset": [
+        21.527117,
+        -75.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "right_tendril",
+      "parent": "head",
+      "offset": [
+        12.553443,
+        -2.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "left_arm_u",
+      "parent": "torso",
+      "offset": [
+        -109.985434,
+        -176.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "left_arm_l",
+      "parent": "left_arm_u",
+      "offset": [
+        -7.525306,
+        93.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "left_hand",
+      "parent": "left_arm_l",
+      "offset": [
+        13.554723,
+        86.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "left_leg_u",
+      "parent": "pelvis",
+      "offset": [
+        -44.58869,
+        0.0
+      ],
+      "length": 121.518555,
+      "rest_angle": 84.704973
+    },
+    {
+      "name": "left_leg_l",
+      "parent": "left_leg_u",
+      "offset": [
+        121.518555,
+        0.0
+      ],
+      "length": 106.109233,
+      "rest_angle": 7.895039
+    },
+    {
+      "name": "left_foot",
+      "parent": "left_leg_l",
+      "offset": [
+        106.109233,
+        -0.0
+      ],
+      "length": 0,
+      "rest_angle": -92.600012
+    },
+    {
+      "name": "left_stalk",
+      "parent": "head",
+      "offset": [
+        -15.084939,
+        -14.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "left_eye",
+      "parent": "left_stalk",
+      "offset": [
+        -13.49755,
+        -83.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "left_tendril",
+      "parent": "head",
+      "offset": [
+        -37.980406,
+        -2.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    }
+  ],
+  "parts": [
+    {
+      "name": "halo",
+      "bone": "halo",
+      "z": 0,
+      "kind": "sprite",
+      "include": [
+        "halo"
+      ],
+      "pivot": [
+        460.0,
+        157
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "cape",
+      "bone": "cape",
+      "z": 36,
+      "kind": "sprite",
+      "include": [
+        "cape"
+      ],
+      "pivot": [
+        441.933474,
+        271
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "right_leg_u",
+      "bone": "right_leg_u",
+      "z": 20,
+      "kind": "sprite",
+      "include": [
+        "right-leg-u"
+      ],
+      "pivot": [
+        504.58869,
+        453
+      ],
+      "rest_angle": 86.443043
+    },
+    {
+      "name": "right_leg_l",
+      "bone": "right_leg_l",
+      "z": 21,
+      "kind": "sprite",
+      "include": [
+        "right-leg-l"
+      ],
+      "pivot": [
+        512.110109,
+        574
+      ],
+      "rest_angle": 91.014922
+    },
+    {
+      "name": "right_foot",
+      "bone": "right_foot",
+      "z": 22,
+      "kind": "sprite",
+      "include": [
+        "right-foot"
+      ],
+      "pivot": [
+        510.232257,
+        680
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "right_arm_u",
+      "bone": "right_arm_u",
+      "z": 52,
+      "kind": "sprite",
+      "include": [
+        "right-arm-u"
+      ],
+      "pivot": [
+        569.985434,
+        264
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "right_arm_l",
+      "bone": "right_arm_l",
+      "z": 53,
+      "kind": "sprite",
+      "include": [
+        "right-arm-l"
+      ],
+      "pivot": [
+        590.893352,
+        357
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "right_hand",
+      "bone": "right_hand",
+      "z": 54,
+      "kind": "sprite",
+      "include": [
+        "right-hand"
+      ],
+      "pivot": [
+        593.397764,
+        443
+      ],
+      "rest_angle": 0,
+      "opacity_channel": "grip_right",
+      "opacity_default": 1
+    },
+    {
+      "name": "right_hand_open",
+      "bone": "right_hand",
+      "z": 55,
+      "kind": "sprite",
+      "include": [
+        "right-hand-open"
+      ],
+      "pivot": [
+        593.397764,
+        443
+      ],
+      "rest_angle": 0,
+      "opacity_channel": "open_right",
+      "opacity_default": 0
+    },
+    {
+      "name": "left_leg_u",
+      "bone": "left_leg_u",
+      "z": 7,
+      "kind": "sprite",
+      "include": [
+        "left-leg-u"
+      ],
+      "pivot": [
+        415.41131,
+        453
+      ],
+      "rest_angle": 84.704973
+    },
+    {
+      "name": "left_leg_l",
+      "bone": "left_leg_l",
+      "z": 8,
+      "kind": "sprite",
+      "include": [
+        "left-leg-l"
+      ],
+      "pivot": [
+        426.625548,
+        574
+      ],
+      "rest_angle": 92.600012
+    },
+    {
+      "name": "left_foot",
+      "bone": "left_foot",
+      "z": 9,
+      "kind": "sprite",
+      "include": [
+        "left-foot"
+      ],
+      "pivot": [
+        421.812094,
+        680
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "left_arm_u",
+      "bone": "left_arm_u",
+      "z": 5,
+      "kind": "sprite",
+      "include": [
+        "left-arm-u"
+      ],
+      "pivot": [
+        350.014566,
+        264
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "left_arm_l",
+      "bone": "left_arm_l",
+      "z": 6,
+      "kind": "sprite",
+      "include": [
+        "left-arm-l"
+      ],
+      "pivot": [
+        342.48926,
+        357
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "left_hand",
+      "bone": "left_hand",
+      "z": 7,
+      "kind": "sprite",
+      "include": [
+        "left-hand"
+      ],
+      "pivot": [
+        356.043983,
+        443
+      ],
+      "rest_angle": 0,
+      "opacity_channel": "grip_left",
+      "opacity_default": 1
+    },
+    {
+      "name": "left_hand_open",
+      "bone": "left_hand",
+      "z": 8,
+      "kind": "sprite",
+      "include": [
+        "left-hand-open"
+      ],
+      "pivot": [
+        356.043983,
+        443
+      ],
+      "rest_angle": 0,
+      "opacity_channel": "open_left",
+      "opacity_default": 0
+    },
+    {
+      "name": "torso",
+      "bone": "torso",
+      "z": 30,
+      "kind": "sprite",
+      "include": [
+        "torso"
+      ],
+      "pivot": [
+        460.0,
+        440
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "right_deltoid",
+      "bone": "right_arm_u",
+      "z": 55,
+      "kind": "sprite",
+      "include": [
+        "right-deltoid"
+      ],
+      "pivot": [
+        569.985434,
+        264
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "left_deltoid",
+      "bone": "left_arm_u",
+      "z": 31,
+      "kind": "sprite",
+      "include": [
+        "left-deltoid"
+      ],
+      "pivot": [
+        350.014566,
+        264
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "pelvis",
+      "bone": "pelvis",
+      "z": 18,
+      "kind": "sprite",
+      "include": [
+        "pelvis"
+      ],
+      "pivot": [
+        460.0,
+        453
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "waist_sash",
+      "bone": "pelvis",
+      "z": 40,
+      "kind": "sprite",
+      "include": [
+        "waist-sash"
+      ],
+      "pivot": [
+        460.0,
+        453
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "skirt_left",
+      "bone": "skirt_left",
+      "z": 46,
+      "kind": "sprite",
+      "include": [
+        "skirt-left"
+      ],
+      "pivot": [
+        492.556349,
+        439
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "skirt_right",
+      "bone": "skirt_right",
+      "z": 46,
+      "kind": "sprite",
+      "include": [
+        "skirt-right"
+      ],
+      "pivot": [
+        456.885398,
+        439
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "shoulder_drape",
+      "bone": "torso",
+      "z": 48,
+      "kind": "sprite",
+      "include": [
+        "shoulder-drape"
+      ],
+      "pivot": [
+        460.0,
+        440
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "brooch",
+      "bone": "torso",
+      "z": 57,
+      "kind": "sprite",
+      "include": [
+        "brooch"
+      ],
+      "pivot": [
+        460.0,
+        440
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "medallion",
+      "bone": "pelvis",
+      "z": 58,
+      "kind": "sprite",
+      "include": [
+        "medallion"
+      ],
+      "pivot": [
+        460.0,
+        453
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "right_tendril",
+      "bone": "right_tendril",
+      "z": 12,
+      "kind": "sprite",
+      "include": [
+        "right-tendril"
+      ],
+      "pivot": [
+        491.2891,
+        212
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "left_tendril",
+      "bone": "left_tendril",
+      "z": 12,
+      "kind": "sprite",
+      "include": [
+        "left-tendril"
+      ],
+      "pivot": [
+        440.755251,
+        212
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "right_stalk",
+      "bone": "right_stalk",
+      "z": 60,
+      "kind": "sprite",
+      "include": [
+        "right-stalk"
+      ],
+      "pivot": [
+        497.83538,
+        200
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "right_eye",
+      "bone": "right_eye",
+      "z": 64,
+      "kind": "sprite",
+      "include": [
+        "right-eye"
+      ],
+      "pivot": [
+        519.362497,
+        125
+      ],
+      "rest_angle": 0,
+      "opacity_channel": "eye_normal",
+      "opacity_default": 1
+    },
+    {
+      "name": "right_eye_angry",
+      "bone": "right_eye",
+      "z": 65,
+      "kind": "sprite",
+      "include": [
+        "right-eye-angry"
+      ],
+      "pivot": [
+        519.362497,
+        125
+      ],
+      "rest_angle": 0,
+      "opacity_channel": "eye_angry",
+      "opacity_default": 0
+    },
+    {
+      "name": "left_stalk",
+      "bone": "left_stalk",
+      "z": 32,
+      "kind": "sprite",
+      "include": [
+        "left-stalk"
+      ],
+      "pivot": [
+        463.650718,
+        200
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "left_eye",
+      "bone": "left_eye",
+      "z": 61,
+      "kind": "sprite",
+      "include": [
+        "left-eye"
+      ],
+      "pivot": [
+        450.153168,
+        117
+      ],
+      "rest_angle": 0,
+      "opacity_channel": "eye_normal",
+      "opacity_default": 1
+    },
+    {
+      "name": "left_eye_angry",
+      "bone": "left_eye",
+      "z": 62,
+      "kind": "sprite",
+      "include": [
+        "left-eye-angry"
+      ],
+      "pivot": [
+        450.153168,
+        117
+      ],
+      "rest_angle": 0,
+      "opacity_channel": "eye_angry",
+      "opacity_default": 0
+    },
+    {
+      "name": "head",
+      "bone": "head",
+      "z": 62,
+      "kind": "sprite",
+      "include": [
+        "head"
+      ],
+      "pivot": [
+        478.735657,
+        214
+      ],
+      "rest_angle": 0
+    }
+  ],
+  "ik_legs": [
+    {
+      "upper": "right_leg_u",
+      "lower": "right_leg_l",
+      "foot": "right_foot",
+      "channel_prefix": "right_foot",
+      "rest_x": 50.232256640173944,
+      "rest_lift": 0,
+      "rest_pitch": 0,
+      "bend": 1
+    },
+    {
+      "upper": "left_leg_u",
+      "lower": "left_leg_l",
+      "foot": "left_foot",
+      "channel_prefix": "left_foot",
+      "rest_x": -38.18790572571453,
+      "rest_lift": 0,
+      "rest_pitch": 0,
+      "bend": 1
+    }
+  ],
+  "ik_chains": [],
+  "clips": {
+    "idle": {
+      "frames": 12,
+      "duration_ms": 120,
+      "loop": true,
+      "channels": {
+        "torso": {
+          "expr": "1.2*sin(tau*t)"
+        },
+        "head": {
+          "expr": "-1.8*sin(tau*t+.3)"
+        },
+        "halo": {
+          "expr": "4*sin(tau*t)"
+        },
+        "right_stalk": {
+          "expr": "2.4*sin(tau*t+.6)"
+        },
+        "left_stalk": {
+          "expr": "-2.4*sin(tau*t-.6)"
+        },
+        "right_eye": {
+          "expr": "-1.8*sin(tau*t+.6)"
+        },
+        "left_eye": {
+          "expr": "1.8*sin(tau*t-.6)"
+        },
+        "right_tendril": {
+          "expr": "3*sin(tau*t-.7)"
+        },
+        "left_tendril": {
+          "expr": "-3*sin(tau*t-.4)"
+        },
+        "cape": {
+          "expr": "1.5*sin(tau*t-.8)"
+        },
+        "skirt_left": {
+          "expr": "1.1*sin(tau*t-.4)"
+        },
+        "skirt_right": {
+          "expr": "-1.1*sin(tau*t-.4)"
+        }
+      }
+    }
+  }
+}
