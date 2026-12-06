@@ -2,9 +2,11 @@
 
 This target extends the generic VFX vocabulary with physically distinct
 materials that many characters and dimensions can share: feathers, bubbles,
-ink, paint, paper, and musical notes.  The painters are shared in authoring.material_bursts. These are baked
-flipbooks because fluid surfaces, thin films and bending paper change
-shape continuously; the runtime needs only the named effect and anchor.
+ink, paint, paper, musical notes, glass, frost, lava, silk, air vortices,
+magnetic collection, raster fracture and Void collapse. The painters are shared
+in authoring.material_bursts, authoring.environmental_bursts and
+authoring.motion_bursts. The flipbooks encode changes in material shape; the
+runtime needs only the named effect and anchor.
 """
 
 from __future__ import annotations
@@ -15,9 +17,15 @@ from typing import Dict, List, Tuple
 from PIL import Image
 
 from ...authoring.fx_motion import Effect
+from ...authoring.environmental_bursts import (
+    paint_glass_shatter, paint_frost_formation, paint_molten_eruption, paint_web_burst,
+)
 from ...authoring.material_bursts import (
     paint_feather_burst, paint_bubble_burst, paint_liquid_splash,
     paint_paper_burst, paint_music_burst,
+)
+from ...authoring.motion_bursts import (
+    paint_tornado, paint_magnetic_attraction, paint_digital_disintegration, paint_void_implosion,
 )
 from ...authoring.rig import smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
@@ -45,6 +53,14 @@ ROWS: List[Tuple[str, int, int]] = [
     ("paint_splash", 18, 50),
     ("paper_burst", 26, 50),
     ("music_burst", 22, 50),
+    ("glass_shatter", 24, 50),
+    ("frost_formation", 30, 50),
+    ("molten_eruption", 40, 50),
+    ("web_burst", 26, 50),
+    ("tornado", 40, 50),
+    ("magnetic_attraction", 30, 50),
+    ("digital_disintegration", 30, 50),
+    ("void_implosion", 30, 50),
 ]
 
 ACTOR_METADATA = {
@@ -131,11 +147,95 @@ EFFECT_SPECS: Dict[str, dict] = {
         "blend_mode_hint": "alpha_or_additive",
         "nominal_span_px": 100,
     },
+    "glass_shatter": {
+        "family": "fracture",
+        "intent": "A fractured glass pane separates into transparent rigid shards that turn and fall.",
+        "loop": False,
+        "placement": "entity_origin",
+        "orientation": "radial",
+        "mirror_x": False,
+        "blend_mode_hint": "alpha",
+        "nominal_span_px": 110,
+    },
+    "frost_formation": {
+        "family": "ice_growth",
+        "intent": "Rime and branching frost grow from a surface into a cluster of faceted ice crystals.",
+        "loop": False,
+        "placement": "contact_point",
+        "orientation": "surface_contact",
+        "mirror_x": False,
+        "blend_mode_hint": "alpha",
+        "nominal_span_px": 106,
+    },
+    "molten_eruption": {
+        "family": "liquid",
+        "intent": "A fixed vent ejects incandescent lava, cooling clots and a spreading molten pool.",
+        "loop": False,
+        "placement": "contact_point",
+        "orientation": "surface_contact",
+        "mirror_x": False,
+        "blend_mode_hint": "alpha",
+        "nominal_span_px": 106,
+    },
+    "web_burst": {
+        "family": "silk",
+        "intent": "A connected radial silk network opens and stretches before its threads break and recoil.",
+        "loop": False,
+        "placement": "entity_origin",
+        "orientation": "radial",
+        "mirror_x": False,
+        "blend_mode_hint": "alpha",
+        "nominal_span_px": 112,
+    },
+    "tornado": {
+        "family": "air_vortex",
+        "intent": "A finite anchored air vortex grows into a rotating funnel and dissipates with rising spiral debris.",
+        "loop": False,
+        "placement": "contact_point",
+        "orientation": "surface_contact",
+        "mirror_x": False,
+        "blend_mode_hint": "alpha",
+        "nominal_span_px": 110,
+    },
+    "magnetic_attraction": {
+        "family": "magnetic_collection",
+        "intent": "Shaded metal fragments accelerate toward a fixed attractor along curved paths and stylized paired field lobes.",
+        "loop": False,
+        "placement": "entity_origin",
+        "orientation": "radial",
+        "mirror_x": True,
+        "blend_mode_hint": "alpha",
+        "nominal_span_px": 108,
+    },
+    "digital_disintegration": {
+        "family": "raster_fracture",
+        "intent": "A neutral circuit tile dissolves into independently released source-raster fragments.",
+        "loop": False,
+        "placement": "entity_origin",
+        "orientation": "radial",
+        "mirror_x": False,
+        "blend_mode_hint": "alpha",
+        "nominal_span_px": 106,
+    },
+    "void_implosion": {
+        "family": "void",
+        "intent": "Monochrome fragments and filaments collapse inward into an opaque black aperture that closes.",
+        "loop": False,
+        "placement": "entity_origin",
+        "orientation": "radial",
+        "mirror_x": False,
+        "blend_mode_hint": "alpha",
+        "nominal_span_px": 112,
+    },
 }
 
 def _origin_for(anim: str) -> Point:
+    if anim == "tornado":
+        return 64., 108.
     if anim in {"ink_splash", "paint_splash"}:
         return 64., 88.
+    if anim in {"frost_formation", "molten_eruption"}:
+        return 64., 94.
     return 64., 64.
 
 
@@ -154,6 +254,14 @@ DRAWERS = {
     "paint_splash": _paint_splash,
     "paper_burst": paint_paper_burst,
     "music_burst": paint_music_burst,
+    "glass_shatter": paint_glass_shatter,
+    "frost_formation": paint_frost_formation,
+    "molten_eruption": paint_molten_eruption,
+    "web_burst": paint_web_burst,
+    "tornado": paint_tornado,
+    "magnetic_attraction": paint_magnetic_attraction,
+    "digital_disintegration": paint_digital_disintegration,
+    "void_implosion": paint_void_implosion,
 }
 
 
@@ -162,6 +270,20 @@ def _frame_progress(_anim: str, frame_idx: int, nframes: int) -> float:
 
 
 def _phase(anim: str, p: float) -> str:
+    if anim == "tornado":
+        return "form" if p < .23 else "vortex" if p < .62 else "dissipate"
+    if anim == "magnetic_attraction":
+        return "field" if p < .17 else "attract" if p < .76 else "resolve"
+    if anim == "digital_disintegration":
+        return "intact" if p < .12 else "fracture" if p < .63 else "dissipate"
+    if anim == "void_implosion":
+        return "open" if p < .25 else "contract" if p < .78 else "close"
+    if anim == "frost_formation":
+        return "grow" if p < .55 else "hold" if p < .79 else "dissipate"
+    if anim == "molten_eruption":
+        return "erupt" if p < .16 else "flow" if p < .43 else "settle"
+    if anim == "web_burst":
+        return "expand" if p < .29 else "tension" if p < .48 else "recoil"
     if p < 0.18:
         return "burst" if anim != "bubble_burst" else "swell"
     if p < 0.58:
@@ -244,7 +366,7 @@ def _authoring_document() -> dict:
         ],
         "runtime_promotion_notes": [
             "Treat authored anchors and row timing as authoritative immediately.",
-            "Most rows are radial bursts; ink_splash and paint_splash are grounded contact reads.",
+            "Contact rows use a fixed surface origin; radial rows use an entity origin.",
             "These are intended as reusable material vocabularies, so prefer row names plus runtime tinting / placement over bespoke forks where possible.",
             "One-shot rows end in a transparent clear frame so a simple animator can despawn them cleanly.",
         ],
