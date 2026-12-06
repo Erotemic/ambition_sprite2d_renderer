@@ -166,7 +166,6 @@ class CaseStyle:
         (209,175,122), (169,124,91), (143,150,113),
         (184,155,117), (148,100,92), (210,186,143))
     side_thread: tuple[int, int, int] = (175,111,79)
-    top_thread: tuple[int, int, int] = (202,136,96)
     lid_thread: tuple[int, int, int] = (212,153,104)
     outer_thread: tuple[int, int, int] = (171,108,81)
     pocket_thread: tuple[int, int, int] = (205,144,96)
@@ -179,7 +178,7 @@ GOBEL5_STYLE = CaseStyle(
     lining=(85, 79, 59), lining_dark=(49, 52, 39),
     pouch_colors=((219,187,130), (158,102,68), (191,158,109),
                   (163,169,122), (225,201,155), (177,128,90)),
-    side_thread=(121,151,111), top_thread=(166,178,123),
+    side_thread=(121,151,111),
     lid_thread=(180,183,135), outer_thread=(120,151,109),
     pocket_thread=(168,175,125), size=.82)
 GOBEL10_STYLE = CaseStyle(
@@ -187,7 +186,7 @@ GOBEL10_STYLE = CaseStyle(
     lining=(78, 73, 64), lining_dark=(49, 45, 38),
     pouch_colors=((122,146,165), (209,188,146), (139,155,155),
                   (171,112,76), (193,172,133), (106,126,145)),
-    side_thread=(192,144,87), top_thread=(223,172,103),
+    side_thread=(192,144,87),
     lid_thread=(231,184,120), outer_thread=(185,137,82),
     pocket_thread=(224,176,113), size=.94)
 TRUMP11_STYLE = CaseStyle(
@@ -195,7 +194,7 @@ TRUMP11_STYLE = CaseStyle(
     lining=(69, 75, 86), lining_dark=(38, 45, 57),
     pouch_colors=((212,188,151), (178,124,96), (147,156,175),
                   (216,177,119), (155,110,103), (191,201,183)),
-    side_thread=(114,139,165), top_thread=(146,165,184),
+    side_thread=(114,139,165),
     lid_thread=(166,184,191), outer_thread=(110,137,162),
     pocket_thread=(152,174,190))
 
@@ -206,21 +205,19 @@ FOOT = 100.0
 SIDE = 68.0
 DEPTH = 29.0
 LID_DEPTH = 7.0
-HINGE_OPEN = math.radians(102.0)
-YAW = math.radians(24.0)
-ELEV = math.radians(10.0)
+HINGE_OPEN = math.radians(108.0)
+YAW = math.radians(18.0)
+FEET_BOTTOM = 74.0
 BASE_X = 50.0
-# Preserve the existing map placement contract (hinge x=50, foot y=100).
-# The nearest right-hand foot has its lower edge on that ground line.
-BASE_Y = FOOT - .5 - (74*math.cos(ELEV) + math.sin(ELEV)*(
-    63*math.sin(YAW) - 2*math.cos(YAW)))
+# Keep the map placement reference at hinge x=50 and foot y=100.
+# The half-unit clearance leaves room for the foot outline.
+BASE_Y = FOOT - .5 - FEET_BOTTOM
 
 
 def project(x, y, z):
-    """Fixed orthographic view, very slightly elevated, like nearby luggage."""
-    depth = math.sin(YAW)*x + math.cos(YAW)*z
+    """Level orthographic view. Depth changes x, not ground height."""
     return (BASE_X + math.cos(YAW)*x - math.sin(YAW)*z,
-            BASE_Y + math.cos(ELEV)*y + math.sin(ELEV)*depth)
+            BASE_Y + y)
 
 
 def rect(x0, y0, x1, y1):
@@ -382,13 +379,13 @@ def shell(p, packing, layer, style=BIDWELL_STYLE):
     rim=rounded_rect(0,0,SIDE,SIDE,5.4)
     # Feet occupy the near and far edges of the real shell. Draw them before
     # the shell so they are visibly screwed into, rather than stuck onto, it.
-    for z in (-DEPTH+3,-2.):
-        for x in (5,54):
+    for z, color in ((-DEPTH+3, (63,47,40)), (-2., (87,65,53))):
+        for x in (9.5,58.5):
             f=lambda u,v:project(u,v,z)
-            b=lambda u,v:project(u,v,z-5)
-            extruded_panel(p,f,b,rounded_rect(x,65,x+9,74,2),
-                           (77,58,49),weight=.65,side_gain=.68)
-            panel(p,f,rounded_rect(x+1,69,x+8,72,1),BRASS_LOW,weight=0)
+            b=lambda u,v:project(u,v,z-3)
+            extruded_panel(p,f,b,rounded_rect(x-3,65,x+3,FEET_BOTTOM,1.5),
+                           color,weight=.65,side_gain=.68)
+            panel(p,f,rounded_rect(x-2,69,x+2,72,1),mix(color,BRASS_LOW,.65),weight=0)
     extruded_panel(p,front,back,rim,style.leather,side_gain=.69)
     # Broad visible right wall, with a curved seam running around the depth.
     side=lambda z,y:project(SIDE,y,z)
@@ -399,11 +396,6 @@ def shell(p, packing, layer, style=BIDWELL_STYLE):
     for z in (-DEPTH+4,-4):
         line(p,side,[(z,9),(z,58)],.7,style.leather_hi)
         stitch(p,side,(z+1.25,10),(z+1.25,57),style.side_thread)
-    # The top wall has a softly rounded ridge and mount plates.
-    top=lambda x,z:project(x,0,z)
-    panel(p,top,rounded_rect(7,-DEPTH+3,61,-4,3),
-          mix(style.leather,style.leather_hi,.45),style.leather_low,.55)
-    stitch(p,top,(9,-DEPTH+5),(59,-DEPTH+5),style.top_thread)
     # A wide, padded frame and a deep recessed liner. Pocket plane is below
     # the outer rim, not simply painted on the front of the case.
     padded_panel(p,front,(1,1,67,67),style.leather_hi,5)

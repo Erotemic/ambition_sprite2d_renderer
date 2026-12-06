@@ -48,3 +48,12 @@ def test_ground_anchor_and_closed_opacity(name):
         assert abs(y1 - m.FOOT*piece.px) <= 2
     empty = m.Piece(m.FRAME, m.draw_case(False, m.SquarePacking(packing.side, ()), style))
     assert np.array_equal(np.array(draw(name, closed, {})), np.array(draw(name, empty, {})))
+
+
+def test_level_projection():
+    # A horizontal surface stays horizontal at all depths and on both sides.
+    for y in (0., m.SIDE, m.FEET_BOTTOM):
+        for x in (0., m.SIDE):
+            for z in (-m.DEPTH, 0., m.LID_DEPTH):
+                assert m.project(x, y, z)[1] == m.BASE_Y + y
+    assert m.project(0., m.FEET_BOTTOM, 0.)[1] == m.FOOT - .5
