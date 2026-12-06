@@ -16,6 +16,7 @@ from ...authoring.rig import (
     add, lerp_tuple as mix, frame_phase as phase, rotate_point as rot, smooth_track as track,
 )
 from ...core.curves import bezier
+from ._appliance_art import projection, depth
 
 BASE_ROWS = [
     ("idle", 8, 140), ("walk", 12, 100), ("run", 12, 84),
@@ -214,13 +215,13 @@ def _gait(t, index):
 
 def _foot_goal(p, t, x, z, yaw, center_x=CENTER_X):
     P = _turn_projection(yaw)
-    dx, depth = P(x,z,0)
+    dx, _ = P(x,z,0)
     forward = math.cos(math.radians(yaw))
     fore, dial_side = x>0, z>0
     index = int(fore == dial_side)
     wave, lift = _gait(t,index)
     # Do not attach planted feet to the pitching chassis; only hips follow it.
-    ground = GROUND-5+depth*.32
+    ground = GROUND-4
     stride = 7*p.step
     reach = 3 + stride*wave + (6*p.lean+3*p.crouch)*(-1 if index else 1)
     return (center_x+dx+forward*reach,ground-8*p.step*lift)
@@ -280,11 +281,8 @@ def draw_spirit(c, case, p, root, yaw):
 def _turn_projection(yaw):
     # Orthographic yaw of a solid, beveled rectangular appliance. The side
     # and end are distinct surfaces; slots are actual parallel lid geometry.
-    a=math.radians(yaw)
-    co,si=math.cos(a),math.sin(a)
-    def project(x,z,y):
-        return (x*co-z*si, y+.46*(x*si+z*co))
-    return project
+    # Slightly more top visibility than a cabinet: both slots must read.
+    return projection(yaw, .18)
 
 
 def draw_turn_case(q, yaw, *, prop_form=False):
@@ -355,7 +353,7 @@ def draw_turn_case(q, yaw, *, prop_form=False):
     for z in SLOT_ZS:
         poly([(-18,z-3.1,LID_Y),(17,z-3.1,LID_Y),(20,z,LID_Y),
               (17,z+3.1,LID_Y),(-18,z+3.1,LID_Y),(-20,z,LID_Y)],INK,None)
-        line([(-17,z+3.2,LID_Y),(17,z+3.2,LID_Y)],STEEL_L,.65)
+        line([(-17,z+3.2,LID_Y),(17,z+3.2,LID_Y)],STEEL_L,.85)
 
 
 def _lever_art(q, yaw):
@@ -373,13 +371,14 @@ def _lever_art(q, yaw):
 def _rubber_foot(c, name, case, P, x, z, yaw):
     """The same four chassis mounts carry ordinary short rubber feet."""
     at = case.point(P(x,z,14))
-    with c.part(name, key=('rubber_foot',yaw), at=at, degrees=case.angle):
+    # Keep the real mounting points; vary the exposed length so all soles
+    # meet the same counter plane, rather than a second isometric plane.
+    sole = 7 + max(P(a,b,0)[1] for a in (-18,18) for b in (-12,12)) - P(x,z,0)[1]
+    with c.part(name, key=('rubber_foot',yaw,x,z), at=at, degrees=case.angle):
         if not c.cached:
             q = _local(c)
-            q.poly([P(-4,-3,0),P(4,-3,0),P(3,-3,7),P(-3,-3,7)],BASE,INK,1.)
-            q.poly([P(-4,3,0),P(4,3,0),P(3,3,7),P(-3,3,7)],BASE,INK,1.)
-            q.poly([P(4,-3,0),P(4,3,0),P(3,3,7),P(3,-3,7)],INK,INK,.8)
-            q.line([P(-3,3,5),P(3,3,5)],BASE_L,.9)
+            q.poly([(-4,-1),(4,-1),(3.5,sole),(-3.5,sole)],BASE,INK,1.)
+            q.line([(-2,sole-1.5),(2,sole-1.5)],BASE_L,.9)
 
 
 def _view_frame(p, t, yaw, *, mirrored=False, prop_form=False):
@@ -387,7 +386,7 @@ def _view_frame(p, t, yaw, *, mirrored=False, prop_form=False):
     # The runtime's mirror rows stand on the mirrored feet anchor. Both
     # directions share a world-space origin even though frame x differs.
     center_x=FRAME_SIZE[0]-CENTER_X if mirrored else CENTER_X
-    center=(center_x,99+(10 if prop_form else 0)+p.bob-8*p.dead)
+    center=(center_x,(109 if prop_form else 99)+p.bob-8*p.dead)
     forward=math.cos(math.radians(yaw))
     side=1 if forward>=0 else -1
     case=Part(None,center,p.pitch*side)
@@ -402,13 +401,13 @@ def _view_frame(p, t, yaw, *, mirrored=False, prop_form=False):
         for x,fore in ((-18,False),(18,True)):
             for z,dial_side in ((-12,False),(12,True)):
                 hip=case.point(P(x,z,14))
-                depth=P(x,z,0)[1]
+                d=depth((x,z,0),yaw)
                 foot=_foot_goal(p,t,x,z,yaw,center_x)
                 if p.dead:
                     foot=mix(foot,case.point(P(x*.55,z,5)),p.dead)
                 # Labels identify physical legs; depth sorting handles occlusion.
                 label=('near' if dial_side else 'far')+('_fore' if fore else '_rear')
-                legs.append((depth,label,hip,foot,depth<0))
+                legs.append((d,label,hip,foot,d<0))
         for _,label,hip,foot,far in sorted(legs):
             bend=-side if abs(forward)>.1 else (1 if hip[0]>center_x else -1)
             draw_leg(c,label,hip,foot,far,bend=bend,forward=forward)

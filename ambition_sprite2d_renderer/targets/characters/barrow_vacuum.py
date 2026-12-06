@@ -10,7 +10,7 @@ from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 from ...authoring.part_scene import PartScene
-from ._appliance_art import projection, surface, seam, draw_power_cord
+from ._appliance_art import side_on_projection as projection, surface, seam, draw_power_cord
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, norm, unit, perp, rotate_point as rot, frame_phase as phase, smooth_track as track,
 )
@@ -381,13 +381,13 @@ def view_frame(p,t,yaw,*,mirrored=False,rolling=0,prop_form=False):
     f=math.cos(math.radians(yaw)); side=1 if f>=0 else -1
     P=projection(yaw)
     # Axle height is fixed; only the upper assembly tilts at the hinge.
-    origin=(cx,GROUND-WHEEL_R-max(P(-15,z,0)[1] for z in (-WHEEL_Z,WHEEL_Z)))
+    origin=(cx,GROUND-WHEEL_R-1)
     base=lambda q:add(origin,q)
     hinge=base(P(-10,0,-8)); angle=p.tilt*side
     upper_origin=add(hinge,rot(sub(origin,hinge),angle));upper_origin=add(upper_origin,(0,p.bob))
     upper=lambda q:add(upper_origin,rot(q,angle))
     cord(c,P,base,p,yaw,cx)
-    wheels=[(P(-15,z,0)[1],name,base(P(-15,z,0))) for z,name in ((-WHEEL_Z,'wheel_a'),(WHEEL_Z,'wheel_b'))]
+    wheels=[(P(-15,z,0)[1],name,(cx+P(-15,z,0)[0],origin[1])) for z,name in ((-WHEEL_Z,'wheel_a'),(WHEEL_Z,'wheel_b'))]
     # At front yaw both wheels are visible. Their depths set the draw order.
     wheels.sort()
     roll=rolling*side

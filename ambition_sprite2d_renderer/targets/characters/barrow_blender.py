@@ -17,15 +17,15 @@ from ...authoring.part_scene import PartScene
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, norm, rotate_point as rot, frame_phase as phase, smooth_track as track,
 )
-from ._appliance_art import projection, surface, seam, draw_power_cord, appliance_foot_goal, telescoping_feet
+from ._appliance_art import side_on_projection as projection, surface, seam, draw_power_cord, appliance_foot_goal, telescoping_feet
 
 TARGET_NAME = 'barrow_blender'
 FRAME_SIZE = (224, 184)
 GROUND = 163
 CENTER_X = 112
 BODY_BOX = (84, 66, 140, 164)
-SIDE_YAW = 18
-TURN_YAWS = (162, 132, 90, 48, 18)
+SIDE_YAW = 30
+TURN_YAWS = (150, 120, 90, 60, 30)
 BASE_ROWS = [('idle',8,140), ('walk',12,90), ('run',12,70), ('turnaround',5,44),
              ('notice',6,95), ('windup',8,65), ('attack_side',22,65),
              ('hit',6,70), ('death',12,85), ('death_idle',4,200)]
@@ -224,13 +224,13 @@ def face_art(c,look,fierce):
 
 
 def foot_goal(x,z,yaw,t,stride,cx):
-    return appliance_foot_goal(x,z,yaw,t,stride,cx,mounts=MOUNTS,ground=GROUND)
+    return appliance_foot_goal(x,z,yaw,t,stride,cx,mounts=MOUNTS,ground=GROUND,project=projection,level_floor=True)
 
 
 def feet(c,p,yaw,t,origin,body,prop_form):
     return telescoping_feet(c,p,yaw,t,origin,body,prop_form,mounts=MOUNTS,
                             ground=GROUND,ink=INK,rubber=RUBBER,rubber_l=RUBBER_L,
-                            metal_d=METAL_D,metal_l=METAL_L)
+                            metal_d=METAL_D,metal_l=METAL_L,project=projection,level_floor=True,prop_support=True)
 
 
 def vortex(c,p,t,body):

@@ -18,7 +18,7 @@ from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 from ...authoring.part_scene import PartScene
 from ...authoring.rig import add, rotate_point as rot, frame_phase as phase, smooth_track as track
-from ._appliance_art import projection, surface, seam, draw_power_cord
+from ._appliance_art import SIDE_ON_RISE, side_on_projection as projection, surface, seam, draw_power_cord
 
 TARGET_NAME = 'barrow_hair_dryer'
 FRAME_SIZE = (256, 170)
@@ -89,7 +89,7 @@ def section(x,rz,ry,cy=-15,n=16):
 
 def tube(c,P,yaw,rings,palettes):
     """Cull and depth-sort actual loft faces, including the end caps."""
-    a=math.radians(yaw); eye=(math.sin(a),math.cos(a),-.35)
+    a=math.radians(yaw); eye=(math.sin(a),math.cos(a),-SIDE_ON_RISE)
     def visible(pts):
         u=[b-a for a,b in zip(pts[0],pts[1])];v=[b-a for a,b in zip(pts[0],pts[2])]
         cross=(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])
@@ -130,7 +130,7 @@ def shell_art(c,yaw,prop_form):
         r=section(x,12 if x==-29 else 15,13 if x==-29 else 16)
         for i in range(len(r)):
             a=math.tau*(i+.5)/len(r)
-            if math.cos(a)*math.cos(math.radians(yaw))-.35*math.sin(a)>.12:
+            if math.cos(a)*math.cos(math.radians(yaw))-SIDE_ON_RISE*math.sin(a)>.12:
                 seam(c,P,[r[i],r[(i+1)%len(r)]],METAL_D if x==-29 else DARK,.9)
     if math.cos(math.radians(yaw))>.12:
         seam(c,P,[(-10,15,-24),(2,13,-23),(13,11,-20)],LIGHT,1.8)

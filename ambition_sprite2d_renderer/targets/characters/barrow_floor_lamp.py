@@ -9,9 +9,9 @@ import math
 from types import SimpleNamespace
 
 from ...authoring.part_scene import PartScene
-from ._appliance_art import projection, draw_power_cord
+from ._appliance_art import SIDE_ON_RISE, side_on_projection as projection, draw_power_cord
 from ._lamp_art import draw_pleated_shade, TableShadePen, AMBER, KING_INK, GOLD, GOLD_DARK, GOLD_HI
-from .barrow_table_lamp import ring, chain_art
+from .barrow_table_lamp import weighted_base, chain_art
 
 TARGET_NAME = 'household_floor_lamp_art'
 FRAME_SIZE = (188, 260)
@@ -24,10 +24,8 @@ CHAIN_SOCKET = (9, -3, -153)
 
 
 def _draw_base(c, P):
-    ring(c, P, 0, 21, 17, GOLD_DARK, KING_INK, 1.2)
-    ring(c, P, -2.5, 21, 17, GOLD, GOLD_DARK, 1.0)
-    ring(c, P, -5.5, 16, 12, GOLD_HI, GOLD_DARK, .9)
-    ring(c, P, -7.5, 8, 6, GOLD, GOLD_DARK, .8)
+    weighted_base(c,P,[(0,21,17,GOLD_DARK,GOLD_HI),(-2.5,21,17,GOLD,GOLD_HI),
+                       (-5.5,16,12,GOLD_HI,GOLD_HI),(-7.5,8,6,GOLD,GOLD_HI)],KING_INK)
     c.disk(P(*BASE_SOCKET), 2.3, '#44423c', KING_INK, .8)
 
 
@@ -52,7 +50,7 @@ def prop_frame(yaw=SIDE_YAW):
     P = projection(yaw)
     cx = FRAME_SIZE[0] // 2
     a = math.radians(yaw)
-    base_depth = .35 * math.hypot(21*math.sin(a),17*math.cos(a))
+    base_depth = SIDE_ON_RISE * math.hypot(21*math.sin(a),17*math.cos(a))
     origin = (cx, GROUND-base_depth)
     body = lambda q: (origin[0]+q[0],origin[1]+q[1])
     draw_power_cord(c,P,body,SimpleNamespace(cord=0),yaw,cx,socket=BASE_SOCKET,ground=GROUND)

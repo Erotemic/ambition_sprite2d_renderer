@@ -13,15 +13,15 @@ def tracks(ops):
 
 
 @pytest.mark.parametrize('v', b.VARIANTS)
-@pytest.mark.parametrize('yaw', b.TURN_YAWS)
+@pytest.mark.parametrize('yaw', b.FRIDGE.turn_yaws)
 def test_ordinary_hardware(monkeypatch,v,yaw):
     monkeypatch.setattr(PartScene,'finish',lambda self,**kw:self.ops)
     for ordinary in (False,True):
         p=b.Pose(spirit=0) if ordinary else b.idle(v)
         t=tracks(b.view_frame(v,p,0,yaw,prop_form=ordinary))
         root=t['cabinet']
-        assert b.sub(t['cord'],root)==pytest.approx(b.projection(yaw)(*v.cord),abs=2/3)
-        expected=b.projection(yaw)(*v.hinge) if v.fridge else (0,0)
+        assert b.sub(t['cord'],root)==pytest.approx(v.project(yaw)(*v.cord),abs=2/3)
+        expected=v.project(yaw)(*v.hinge) if v.fridge else (0,0)
         assert b.sub(t['door'],root)==pytest.approx(expected,abs=2/3)
         assert ('spirit' in t or 'peek' in t)==(not ordinary)
         assert not ('spirit' in t and 'peek' in t)
@@ -33,19 +33,19 @@ def test_ordinary_hardware(monkeypatch,v,yaw):
 def test_fridge_door_hinge_and_width(yaw):
     v=b.FRIDGE
     root,F=b.door_transform(v,yaw,0)
-    assert root==b.projection(yaw)(*v.hinge)
+    assert root==v.project(yaw)(*v.hinge)
     for angle in (0,24,56,100):
         r,f=b.door_transform(v,yaw,angle)
         assert r==root
         assert f(0,0)==pytest.approx((0,0))
         assert f(0,40)==pytest.approx((0,40))
         # The physical free edge rotates about the hinge, not the cabinet center.
-        p=b.projection(yaw);a=math.radians(angle);hx,hz,hy=v.hinge;w=2*v.width-4
+        p=v.project(yaw);a=math.radians(angle);hx,hz,hy=v.hinge;w=2*v.width-4
         assert f(w,0)==pytest.approx(b.sub(p(hx+w*math.sin(a),hz+w*math.cos(a),hy),root))
 
 
 @pytest.mark.parametrize('v',b.VARIANTS)
-@pytest.mark.parametrize('yaw',(42,138))
+@pytest.mark.parametrize('yaw',(b.FRIDGE.side_yaw,180-b.FRIDGE.side_yaw))
 @pytest.mark.parametrize('row',('walk','run'))
 def test_forward_gait(monkeypatch,v,yaw,row):
     monkeypatch.setattr(PartScene,'finish',lambda self,**kw:self.ops)
@@ -58,7 +58,7 @@ def test_forward_gait(monkeypatch,v,yaw,row):
 
 
 @pytest.mark.parametrize('v',b.VARIANTS)
-@pytest.mark.parametrize('yaw',(42,138))
+@pytest.mark.parametrize('yaw',(b.FRIDGE.side_yaw,180-b.FRIDGE.side_yaw))
 def test_attack_window_and_emission(monkeypatch,v,yaw):
     monkeypatch.setattr(PartScene,'finish',lambda self,**kw:self.ops)
     n=v.startup+v.active+v.recovery
@@ -69,7 +69,7 @@ def test_attack_window_and_emission(monkeypatch,v,yaw):
         assert ('blast' in t)==active
         if active:
             side=1 if yaw<90 else -1
-            root=b.rot(b.projection(yaw)(v.depth+4,0 if v.fridge else -8,-v.height*.55),p.tilt*side)
+            root=b.rot(v.project(yaw)(v.depth+4,0 if v.fridge else -8,-v.height*.55),p.tilt*side)
             assert b.sub(t['blast'],t['cabinet'])==pytest.approx(root,abs=2/3)
             assert (p.door>=90)==v.fridge
 
@@ -80,12 +80,12 @@ def test_prop_targets():
             assert TARGETS[name+suffix]['actor_metadata']['body']['body_kind']=='Scenery'
 
 
-@pytest.mark.parametrize('yaw',(b.SIDE_YAW,180-b.SIDE_YAW))
+@pytest.mark.parametrize('yaw',(b.FRIDGE.side_yaw,180-b.FRIDGE.side_yaw))
 def test_cold_blast_door_clears_opening_and_frost_is_attached(monkeypatch,yaw):
     """The active door must not obscure the cavity in either facing."""
     monkeypatch.setattr(PartScene,'finish',lambda self,**kw:self.ops)
     v=b.FRIDGE
-    P=b.projection(yaw)
+    P=v.project(yaw)
     n=v.startup+v.active+v.recovery
     p=b.pose(v,'attack_side',v.startup,n)
     root,F=b.door_transform(v,yaw,p.door)

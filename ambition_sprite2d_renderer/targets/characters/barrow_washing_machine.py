@@ -16,14 +16,14 @@ from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 from ...authoring.part_scene import PartScene
 from ...authoring.rig import add, rotate_point as rot, frame_phase as phase, smooth_track as track
-from ._appliance_art import projection, surface, seam, draw_power_cord, telescoping_feet
+from ._appliance_art import side_on_projection as projection, surface, seam, draw_power_cord, telescoping_feet
 
 TARGET_NAME = 'barrow_washing_machine'
 FRAME_SIZE = (256, 176)
 CENTER_X, GROUND = 128, 154
 BODY_BOX = (91, 44, 165, 155)
-SIDE_YAW = 42
-TURN_YAWS = (138, 114, 90, 66, 42)
+SIDE_YAW = 60
+TURN_YAWS = (120, 105, 90, 75, 60)
 BASE_ROWS = [('idle',8,140), ('walk',12,90), ('run',12,70), ('turnaround',5,45),
              ('notice',6,95), ('windup',10,65), ('attack_side',24,65),
              ('hit',6,70), ('death',12,85), ('death_idle',4,200)]
@@ -111,13 +111,14 @@ def cabinet_art(c,yaw):
             side=28 if z>0 else -28
             seam(c,P,[(-19,side,-80),(18,side,-80),(18,side,-10)],'#d7d8c3',1.2)
             for y in (-17,-21,-25):seam(c,P,[(-17,side,y),(-6,side,y)],'#69766c',1.4)
-    surface(c,P,upper,ENAMEL_L,INK,1.4)
+    surface(c,P,upper,ENAMEL_L,INK,1.1)
     seam(c,P,[(-20,-24,-89),(19,-24,-89),(23,-20,-89)],'#fcf4dc',1.2)
     # Rear electrical and drain fittings are physical, not relocated when turning.
     if depth(CORD_SOCKET,yaw)>-12:
         c.disk(P(*CORD_SOCKET),2.8,RUBBER,INK,.85)
     # Front upper console and lower service panel; plane is the same as the door.
     front=lambda z,y:P(26.2,z,y)
+    c.line([front(-23,-67),front(23,-67)],'#f1e9d6',1.1)
     c.poly([front(-24,-89),front(24,-89),front(24,-68),front(-24,-68)],TEAL,INK,1.1)
     c.line([front(-23,-86),front(23,-86)],TEAL_L,1.2)
     c.line([front(-23,-8),front(23,-8)],ENAMEL_D,1.3)
@@ -233,7 +234,7 @@ def view_frame(p,t,yaw,*,mirrored=False,prop_form=False):
             c.line(q,INK,5.2);c.line(q,RUBBER_L,2.8)
             for x,y in q[1:-1]:c.line([(x-1.3,y-1),(x+1.3,y+1)],RUBBER,.75)
     telescoping_feet(c,p,yaw,t,origin,body,prop_form,mounts=MOUNTS,ground=GROUND,
-                     ink=INK,rubber=RUBBER,rubber_l=RUBBER_L,metal_d=METAL_D,metal_l=METAL_L)
+                     ink=INK,rubber=RUBBER,rubber_l=RUBBER_L,metal_d=METAL_D,metal_l=METAL_L,project=projection,level_floor=True,prop_support=True)
     with c.part('cabinet',key=('cabinet',yaw),at=origin,degrees=angle):
         if not c.cached:cabinet_art(c,yaw)
     spin=(round(t*24)%12)*30 if p.spin>.4 else 0

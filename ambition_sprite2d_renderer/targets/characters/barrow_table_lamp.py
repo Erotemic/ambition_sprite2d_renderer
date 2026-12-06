@@ -17,7 +17,7 @@ from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 from ...authoring.part_scene import PartScene
 from ...authoring.rig import add, rotate_point as rot, frame_phase as phase, smooth_track as track, sub
-from ._appliance_art import projection, surface, seam, draw_power_cord, telescoping_feet
+from ._appliance_art import side_on_projection as projection, surface, seam, draw_power_cord, telescoping_feet
 from ._lamp_art import draw_pleated_shade, TableShadePen, AMBER, CREAM
 
 FRAME_SIZE=(208,136)
@@ -104,15 +104,36 @@ def ring(c,P,y,rx,rz,fill,edge=INK,w=1.):
     surface(c,P,[(rx*math.cos(i*math.tau/40),rz*math.sin(i*math.tau/40),y) for i in range(40)],fill,edge,w)
 
 
+def weighted_base(c,P,levels,edge=INK):
+    """Solid turned plinth, using projected front arcs and joined sidewalls."""
+    def rim(y,rx,rz):
+        return [P(rx*math.cos(i*math.tau/64),rz*math.sin(i*math.tau/64),y) for i in range(64)]
+    def front(points):
+        l=min(range(len(points)),key=lambda i:points[i][0]);r=max(range(len(points)),key=lambda i:points[i][0])
+        def walk(step):
+            seq=[points[l]];i=l
+            while i!=r:
+                i=(i+step)%len(points);seq.append(points[i])
+            return seq
+        a,b=walk(1),walk(-1)
+        return max((a,b),key=lambda q:sum(p[1] for p in q)/len(q))
+    rims=[rim(y,rx,rz) for y,rx,rz,_,_ in levels]
+    for i in range(len(rims)-1):
+        low,high=front(rims[i]),front(rims[i+1])
+        c.poly(low+high[::-1],levels[i][3],edge,.8)
+        c.line(high,levels[i][4],.85)
+    c.poly(rims[-1],levels[-1][3],edge,.8)
+
+
 def base_art(c,P,v):
     # Circular weighted foot, shown as real projected rings rather than a
     # floor shadow. Rubber strain relief ends exactly at CORD_SOCKET.
     if v.ceramic:
-        ring(c,P,0,19,15,'#344f4a');ring(c,P,-4,20,16,'#597e70');ring(c,P,-7,17,13,'#88aa91')
-        ring(c,P,-8,13,10,'#719581')
+        weighted_base(c,P,[(0,19,15,'#344f4a','#719581'),(-4,20,16,'#597e70','#a5c4ad'),
+                           (-7,17,13,'#88aa91','#b3c8ad'),(-8,13,10,'#719581','#b3c8ad')])
     else:
-        ring(c,P,0,19,15,BRASS_D);ring(c,P,-3,20,16,BRASS);ring(c,P,-6,17,13,BRASS_L)
-        ring(c,P,-8,12,10,BRASS)
+        weighted_base(c,P,[(0,19,15,BRASS_D,BRASS_L),(-3,20,16,BRASS,BRASS_L),
+                           (-6,17,13,BRASS_L,METAL_L),(-8,12,10,BRASS,BRASS_L)])
     c.disk(P(*CORD_SOCKET),2.5,RUBBER,INK,.8)
     seam(c,P,[(-15,10,-5),(-10,13,-6),(-3,14,-6)],BRASS_L if not v.ceramic else '#b3c8ad',.9)
 
@@ -197,7 +218,7 @@ def view_frame(v,p,t,yaw,*,mirrored=False,prop_form=False):
     body=lambda q:add(origin,rot(q,angle))
     draw_power_cord(c,P,body,p,yaw,cx,socket=CORD_SOCKET,ground=GROUND)
     telescoping_feet(c,p,yaw,t,origin,body,prop_form,mounts=MOUNTS,ground=GROUND,
-                     ink=INK,rubber=RUBBER,rubber_l=RUBBER_L,metal_d=BRASS_D,metal_l=METAL_L)
+                     ink=INK,rubber=RUBBER,rubber_l=RUBBER_L,metal_d=BRASS_D,metal_l=METAL_L,project=projection,level_floor=True,prop_support=True)
     with c.part('base',key=('base',yaw),at=origin,degrees=angle):
         if not c.cached:base_art(c,P,v)
     with c.part('stem',key=('stem_art',yaw),at=origin,degrees=angle):

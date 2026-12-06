@@ -16,15 +16,15 @@ from ...core.measure import body_metrics_for_box
 from ...authoring.part_scene import PartScene
 from ...authoring.rig import add, sub, rotate_point as rot, frame_phase as phase, smooth_track as track
 from ...core.curves import bezier
-from ._appliance_art import projection, surface, seam, depth, draw_power_cord, telescoping_feet
+from ._appliance_art import side_on_projection as projection, surface, seam, depth, draw_power_cord, telescoping_feet
 
 TARGET_NAME='barrow_sewing_machine'
 FRAME_SIZE=(256,184)
 CENTER_X=128
 GROUND=163
 BODY_BOX=(83,72,173,164)
-SIDE_YAW=18
-TURN_YAWS=(162,132,90,48,18)
+SIDE_YAW=26
+TURN_YAWS=(154,122,90,58,26)
 BASE_ROWS=[('idle',8,140),('walk',12,90),('run',12,70),('turnaround',5,45),
            ('notice',6,95),('windup',8,65),('attack_side',22,65),('hit',6,70),
            ('death',12,85),('death_idle',4,200)]
@@ -248,7 +248,7 @@ def view_frame(p,t,yaw,*,mirrored=False,prop_form=False):
     body=lambda q:add(origin,rot(q,angle))
     draw_power_cord(c,P,body,p,yaw,cx,socket=CORD_SOCKET,ground=GROUND)
     telescoping_feet(c,p,yaw,t,origin,body,prop_form,mounts=MOUNTS,ground=GROUND,
-                     ink=INK,rubber=RUBBER,rubber_l=RUBBER_L,metal_d=METAL_D,metal_l=METAL_L)
+                     ink=INK,rubber=RUBBER,rubber_l=RUBBER_L,metal_d=METAL_D,metal_l=METAL_L,project=projection,level_floor=True,prop_support=True)
     with c.part('bed',key=('bed',yaw,prop_form),at=origin,degrees=angle):
         if not c.cached:base_art(c,yaw,prop_form)
     wheel_at=body(P(*WHEEL_SOCKET))
