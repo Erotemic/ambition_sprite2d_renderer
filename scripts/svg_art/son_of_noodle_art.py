@@ -17,10 +17,10 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'ambition_sprite2d_renderer/data/characters/son_of_noodle'
 SIZE = (920, 780)
 CX, GROUND = 460, 720
-INK = '#402419'
-PASTA = '#efb34f'
+INK = '#4b2518'
+PASTA = '#eeb048'
 LIGHT = '#ffe1a1'
-SHADOW = '#a65a24'
+SHADOW = '#a05a23'
 GOLD = '#f4c967'
 CLOTH = '#a42c34'
 CLOTH_DARK = '#571d2b'
@@ -33,50 +33,65 @@ VIEWS = {'front': 0, 'three_quarter': 42, 'side': 90, 'back_three_quarter': 138,
 
 
 def noodle(points, width, color=PASTA, *, highlight=True):
-    """A rounded, shaded strand, not a line drawn on a solid muscle."""
-    d = S.smooth(points, closed=False, tension=.88)
-    pieces = [S.path(d, 'none', INK, width + 1.55),
-              S.path(d, 'none', tone(color, .72), width),
-              S.path(S.smooth([(x-width*.085,y-width*.10) for x,y in points], closed=False, tension=.88),
-                     'none', color, width*.85)]
+    """Round pasta with a toasted underside and a broad, warm light band."""
+    d = S.smooth(points, closed=False, tension=.92)
+    def shifted(dx,dy):
+        return S.smooth([(x+width*dx,y+width*dy) for x,y in points], closed=False, tension=.92)
+    pieces = [S.path(d,'none',tone(INK,.94),width+1.3),
+              S.path(d,'none',tone(color,.69),width),
+              S.path(shifted(-.085,-.095),'none',color,width*.79)]
     if highlight:
-        pieces.append(S.line([(x-width*.20,y-width*.20) for x,y in points],
-                             tone(color, 1.52), max(1.,width*.22), tension=.88))
+        pieces += [S.path(shifted(-.17,-.18),'none',tone(color,1.36),max(1.,width*.37)),
+                   S.path(shifted(-.22,-.23),'none',tone(color,1.62),max(.65,width*.095))]
     return pieces
 
 
 def bundle(a, b, radii, n, *, shade=1., twist=.14, bow=0., seed=0):
-    """Taper a muscle along its axis; braid several continuous curved strands.
+    """Sculpt a muscle out of curved, interleaved noodles of varied thickness.
 
-    The core only closes gaps between strands. The outer contours and highlights
-    belong to the strands themselves. Radius samples locate the muscle belly.
+    Each strand has its own phase, width and end position. A second layer of
+    partial strands weaves over the first, instead of adding a diagonal strap.
     """
-    rnd = random.Random(seed)
-    point = along(a,b)
-    length = math.dist(a,b)
-    ts = [i/(len(radii)-1) for i in range(len(radii))]
-    def at(t,s):
-        return point(t*length,s+bow*math.sin(math.pi*t))
-    outline = [at(t,r) for t,r in zip(ts,radii)] + [at(t,-r) for t,r in reversed(list(zip(ts,radii)))]
-    art = [S.path(S.smooth(outline), tone(SHADOW,shade), INK, 2.6)]
-    # Lay the shadow-side fibers first. Strands curve into the tendon at both ends.
-    for i in range(n):
-        u = 2*i/max(n-1,1)-1
-        wobble = rnd.uniform(-.04,.04)
-        pts = []
-        for k,(t,r) in enumerate(zip(ts,radii)):
-            s = r*(u*.77 + (twist*2+wobble)*math.sin(math.tau*t+u*1.65)*math.sin(math.pi*t))
+    rnd=random.Random(seed)
+    point=along(a,b); length=math.dist(a,b)
+    def radius(t):
+        k=min(len(radii)-2,int(t*(len(radii)-1)))
+        q=t*(len(radii)-1)-k
+        return radii[k]*(1-q)+radii[k+1]*q
+    def at(t,s): return point(t*length,s+bow*math.sin(math.pi*t))
+    ts=[i/12 for i in range(13)]
+    outline=[at(t,radius(t)) for t in ts]+[at(t,-radius(t)) for t in reversed(ts)]
+    art=[S.path(S.smooth(outline),tone(SHADOW,shade*.83),INK,2.8)]
+    diameter=2*max(radii)/n
+    # The strand centers sweep across the muscle, but their endpoints remain
+    # near the joint. Different phases create curved gaps and local crossings.
+    order=sorted(range(n),key=lambda i:-abs(2*i/max(n-1,1)-1))
+    for i in order:
+        u=2*i/max(n-1,1)-1
+        phase=rnd.uniform(-.65,.65)+u*1.8
+        waviness=rnd.uniform(.15,.29)+twist*.7
+        t0=rnd.uniform(0,.055); t1=rnd.uniform(.945,1)
+        pts=[]
+        for j in range(11):
+            t=t0+(t1-t0)*j/10
+            envelope=math.sin(math.pi*t)**.7
+            cross=waviness*math.sin(math.tau*t+phase)*envelope
+            s=radius(t)*(u*.76+cross*(1-.36*abs(u)))
             pts.append(at(t,s))
-        width = max(5., 2*max(radii)/n*1.25)*rnd.uniform(.87,1.15)
-        color = tone(PASTA, shade*(.89+.22*(1-abs(u))+rnd.uniform(-.055,.055)))
-        art += noodle(pts,width,color)
-    # A loose strand wraps across the muscle, instead of every fiber being parallel.
-    if max(radii)>32:
-        for j in range(1 if seed%2 else 2):
-            t0=.25+j*.38+(seed%3)*.025
-            rr=max(radii)*.75
-            pts=[at(t0-.08,-rr*.67),at(t0,-rr*.22),at(t0+.065,rr*.34),at(t0+.13,rr*.61)]
-            art+=noodle(pts,width*.70,tone(PASTA,shade*1.04))
+        width=max(4.5,diameter*rnd.uniform(.98,1.34))
+        value=shade*(.91+.19*(1-abs(u))+rnd.uniform(-.09,.08))
+        art+=noodle(pts,width,tone(PASTA,value))
+    if max(radii)>32 and length>45:
+        # Larger muscle bellies expose two curved outer fibers. They follow
+        # the muscle axis and tuck into the neighboring bundle at their ends.
+        for j,sg in enumerate((-1,1)):
+            t0=.10+j*.22; t1=.77+j*.14
+            pts=[]
+            for k in range(8):
+                q=k/7; t=t0+(t1-t0)*q
+                s=radius(t)*sg*(.68-.83*math.sin(math.pi*q))
+                pts.append(at(t,s))
+            art+=noodle(pts,diameter*.81,tone(PASTA,shade*(1.07-j*.065)))
     return art
 
 
@@ -103,19 +118,25 @@ def eye(c,r,aim,*,back=False,shade=1.,angry=False,inner=1):
     x,y=c; art=meatball(c,r,19 if aim>=0 else 43,shade)
     if back:
         return art
-    ex=x+aim*r*.34; ey=y+r*.045; er=r*.66
-    art += [S.ellipse(ex,ey,er*.93,er,IVORY,INK,2.1),
-            S.ellipse(ex+aim*er*.26,ey+er*.05,er*.49,er*.56,'#b36c27',INK,1.1),
-            S.ellipse(ex+aim*er*.28,ey+er*.05,er*.28,er*.38,'#23171a'),
-            S.ellipse(ex+aim*er*.28-er*.12,ey-er*.13,er*.115,er*.12,'#ffffff')]
-    # Outer corners rise and inner corners fall: a determined expression.
-    # The wrath pose makes this slant more pronounced.
-    drop=.22 if angry else -.18
-    rim=[(ex-er*.91,ey-er*.27+inner*(-er*.22)),(ex-er*.53,ey-er*.88),
-         (ex+er*.53,ey-er*.88),(ex+er*.91,ey-er*.27+inner*(er*.22)),
-         (ex+er*.48,ey-er*.16+drop*er+inner*er*.13),
-         (ex-er*.48,ey-er*.16+drop*er-inner*er*.13)]
-    art.append(S.path(S.smooth(rim,tension=.55),tone('#ad572a',shade),INK,1.8))
+    ex=x+aim*r*.30; ey=y+r*.045; er=r*.70
+    # The inner corner is lower than the outer corner. In wrath, the brow
+    # presses further down without changing the eye's pivot or meatball size.
+    slope=.24 if angry else .12
+    lower=.02 if angry else -.38
+    upper_l=(ex-er*.92,ey+er*(lower-inner*slope))
+    upper_r=(ex+er*.92,ey+er*(lower+inner*slope))
+    opening=[upper_l,(ex-er*.40,ey+er*(lower-inner*slope*.45-.10)),
+             (ex+er*.40,ey+er*(lower+inner*slope*.45-.10)),upper_r,
+             (ex+er*.73,ey+er*.53),(ex,ey+er*.91),(ex-er*.73,ey+er*.53)]
+    sil=S.smooth(opening,tension=.58)
+    ix=ex+aim*er*.20; iy=ey+er*.28
+    iris=[S.ellipse(ix,iy,er*.46,er*.57,'#ae5e20','#6e3219',1.4),
+          S.ellipse(ix,iy,er*.24,er*.40,'#251a15'),
+          S.ellipse(ix-er*.14,iy-er*.18,er*.13,er*.14,'#fff8df')]
+    art+=cel(sil,IVORY,'#d4af80','#fffaf0',iris,s=(2,-2),l=(1,-1),width=2.1)
+    # Raised, toasted eyelid lip provides a readable expression at game scale.
+    art+=[S.line([upper_l,(ex,ey+er*(lower-.12)),upper_r],tone('#753319',shade),3.6),
+          S.line([(upper_l[0]+3,upper_l[1]-2),(ex,ey+er*(lower-.23)),(upper_r[0]-3,upper_r[1]-2)],tone('#c57739',shade),1.5)]
     return art
 
 
@@ -181,7 +202,16 @@ def meander(a,b,depth=6,spacing=14):
 
 
 def cloth(sil,base,shade,light,folds,trim=None):
-    items=[S.line(p, c, w) for p,c,w in folds]
+    items=[]
+    for pts,c,w in folds:
+        # Taper each fold to its ends; draw a fabric plane instead of a stripe.
+        lhs=[]; rhs=[]
+        for i,(x,y) in enumerate(pts):
+            a=pts[max(0,i-1)]; b=pts[min(len(pts)-1,i+1)]
+            dx,dy=b[0]-a[0],b[1]-a[1]; length=math.hypot(dx,dy) or 1
+            r=w*.65*(.25+.75*math.sin(math.pi*i/max(1,len(pts)-1)))
+            lhs.append((x-dy/length*r,y+dx/length*r)); rhs.append((x+dy/length*r,y-dx/length*r))
+        items.append(S.path(S.smooth(lhs+rhs[::-1],tension=.75),c))
     if trim:
         items += [S.line(trim,GOLD,7),S.line(trim,tone(base,.7),1.5)]
         # Use an interior offset toward the garment's top. The silhouette
@@ -202,9 +232,9 @@ def layout(yaw):
     # Joint landmarks. The side view keeps the arms and feet on distinct planes.
     joints={'pelvis':p(0,453),'torso':p(0,440),'head':p(0,214,28),
             'halo':p(0,157,0),'skirt_left':p(-24,439,22),'skirt_right':p(24,439,22),
-            'cape':p(0,271,-27)}
+            'cape':p(0,271,-27), 'radiance':p(0,168,0)}
     parents={'pelvis':None,'torso':'pelvis','head':'torso','halo':'head',
-             'skirt_left':'pelvis','skirt_right':'pelvis','cape':'torso'}
+             'skirt_left':'pelvis','skirt_right':'pelvis','cape':'torso','radiance':'halo'}
     dims={}
     for name,sg in [('right',-1),('left',1)]:
         near=-sg*si
@@ -223,6 +253,7 @@ def layout(yaw):
         joints[name+'_stalk']=stalk_base; parents[name+'_stalk']='head'
         joints[name+'_eye']=stalk_tip; parents[name+'_eye']=name+'_stalk'
         joints[name+'_tendril']=p(sg*34,212,9); parents[name+'_tendril']='head'
+        joints[name+'_aureole']=p(sg*95,190,-16); parents[name+'_aureole']='torso'
         dims[name]=(sg,near,1+.11*near)
     return joints,parents,dims,p,rear,co,si
 
@@ -234,21 +265,40 @@ def make_view(view):
     def part(name,bone,z,art,channel=None,default=0):
         pid=name.replace('_','-'); records.append((pid,name,bone,z,channel,default))
         S.part(pid,name.replace('_',' ').title(),name,bone,z,art)
-    # A ring is actual divine regalia, isolated from the head and limbs.
-    x,y=J['halo']; rx=118+22*abs(co); ry=105
-    halo=[S.ellipse(x,y,rx,ry,'none','#8b4e21',7),S.ellipse(x,y,rx,ry,'none','#f9b841',4.8),
-          S.ellipse(x,y,rx,ry,'none','#fff1b3',1.8),S.ellipse(x,y,rx-9,ry-8,'none','#db9030',2)]
-    for i in range(12):
-        a=math.tau*i/12; ux,uy=math.cos(a),math.sin(a)
-        tip=(x+(rx+17)*ux,y+(ry+17)*uy); base=(x+(rx+4)*ux,y+(ry+4)*uy)
-        halo.append(S.path(S.poly([tip,(base[0]-uy*4,base[1]+ux*4), (x+rx*ux,y+ry*uy),(base[0]+uy*4,base[1]-ux*4)]),GOLD,INK,1.0))
+    # Permanent halo plus a separate, animated radiance layer. The aura is
+    # transparent outside the glyphs; it never fills the gameplay silhouette.
+    x,y=J['halo']; rx=118+22*abs(co); ry=103
+    halo=[S.ellipse(x,y,rx,ry,'none','#763c17',8),S.ellipse(x,y,rx,ry,'none','#e5a030',5.8),
+          S.ellipse(x,y,rx,ry,'none','#fff3b6',2.1),S.ellipse(x,y,rx-10,ry-9,'none','#bd7929',1.7)]
+    for i in range(24):
+        a=math.tau*i/24; ux,uy=math.cos(a),math.sin(a)
+        base=(x+(rx+3)*ux,y+(ry+3)*uy)
+        tip=(x+(rx+(19 if i%2==0 else 10))*ux,y+(ry+(19 if i%2==0 else 10))*uy)
+        halo.append(S.path(S.poly([tip,(base[0]-uy*3,base[1]+ux*3),(x+(rx-4)*ux,y+(ry-4)*uy),(base[0]+uy*3,base[1]-ux*3)]),GOLD,INK,.75))
     part('halo','halo',0,halo)
+    x,y=J['radiance']; glow=[]
+    # Open arcs and pointed rays rather than a solid luminous disk.
+    for i in range(4):
+        pts=[(x+(rx+22)*math.cos(a),y+(ry+16)*math.sin(a)) for a in [i*math.pi/2+.13+k*1.30/14 for k in range(15)]]
+        glow += [S.path(S.smooth(pts,closed=False),'none','#e3a02a',11,extra=' opacity="0.20"'),
+                 S.line(pts,'#ffdb74',2.8),S.line(pts,'#fff4cd',1.1)]
+    for i in range(16):
+        a=math.tau*i/16+.13; ux,uy=math.cos(a),math.sin(a)
+        r1=rx+26; r2=rx+(62 if i%4==0 else 39)
+        t=(x+r2*ux,y+(ry+(25 if i%4==0 else 17))*uy)
+        m=(x+r1*ux,y+(ry+14)*uy)
+        glow.append(S.path(S.poly([t,(m[0]-uy*3,m[1]+ux*3),(x+(rx+12)*ux,y+(ry+7)*uy),(m[0]+uy*3,m[1]-ux*3)]),'#ffda6e',extra=' opacity="0.85"'))
+    part('radiance','radiance',-2,glow,'divine_radiance',.0)
     # Cape hangs from the shoulders, not the legs. Visible behind the body.
-    cx=J['torso'][0]; w=80+45*abs(co); drift=-37*si
-    cape=[(cx-w,276),(cx+w*.75,273),(cx+w+drift,432),(cx+w*.82+drift,532),(cx+drift-10,508),(cx-w+drift-38,548),(cx-w-18,422)]
-    part('cape','cape',36 if rear else 3,cloth(cape,CLOTH_DARK,'#351823','#7d2937',[
-        ([(cx-w*.55,302),(cx-w*.65,410),(cx-w*.8+drift,514)],'#7e2937',8),
-        ([(cx+w*.28,304),(cx+w*.16,436),(cx+w*.15+drift,505)],'#3e1724',12)],cape[3:6]))
+    cx=J['torso'][0]; w=86+48*abs(co); drift=-42*si
+    cape=[(cx-w*.82,264),(cx+w*.78,270),(cx+w*.85,342),(cx+w*1.17+drift,472),
+          (cx+w*.90+drift,552),(cx+w*.25+drift,530),(cx+drift-8,569),(cx-w*.58+drift,547),
+          (cx-w*1.16+drift,569),(cx-w-18,418)]
+    folds=[]
+    for u in (-.75,-.32,.14,.58):
+        folds.append(([(cx+w*u,282),(cx+w*u*.88+drift*.3,370),(cx+w*u*1.15+drift*.8,479),(cx+w*u*1.2+drift,538)],'#4e1928',13+abs(u)*6))
+        folds.append(([(cx+w*u+7,287),(cx+w*u*.9+drift*.3+9,371),(cx+w*u*1.15+drift*.8+10,479),(cx+w*u*1.2+drift+8,535)],'#a83b42',5))
+    part('cape','cape',49 if rear else 3,cloth(cape,'#81242f','#421724','#c34448',folds,cape[4:9]))
     # Leg and arm masses. The taper follows the joint axis, so strands overlap
     # the hinge rather than opening a crack when it rotates.
     for name,(sg,near,k) in dims.items():
@@ -266,11 +316,37 @@ def make_view(view):
         heading=math.atan2(wr[1]-el[1],wr[0]-el[0])
         part(name+'_hand',name+'_hand',az+2,hand(wr,heading,k*1.14,False,shad,sg),'grip_'+name,1)
         part(name+'_hand_open',name+'_hand',az+3,hand(wr,heading,k*1.14,True,shad,sg),'open_'+name,0)
+        # A cast effect follows the wrist. The small incomplete rings frame
+        # the palm; their opacity is controlled by the move, not the eye pose.
+        fx=along(wr,(wr[0]+math.cos(heading),wr[1]+math.sin(heading)))
+        cx,cy=fx(43*k,0); rad=38*k
+        aura=[]
+        for j in range(3):
+            pts=[(cx+rad*math.cos(a),cy+rad*math.sin(a)) for a in
+                 [heading+j*math.tau/3+.13+i*.14 for i in range(12)]]
+            aura += [S.path(S.smooth(pts,closed=False),'none','#e9a32d',9,extra=' opacity="0.22"'),
+                     S.line(pts,'#ffcf68',3.5),S.line(pts,'#fff1bd',1.25)]
+        for j in range(4):
+            a=heading+j*math.pi/2+.47; ux,uy=math.cos(a),math.sin(a)
+            x,y=cx+(rad+6)*ux,cy+(rad+6)*uy
+            aura.append(S.path(S.poly([(x+ux*9,y+uy*9),(x-uy*2.5,y+ux*2.5),
+                        (x-ux*6,y-uy*6),(x+uy*2.5,y-ux*2.5)]),'#fff0b0'))
+        part(name+'_cast_radiance',name+'_hand',az-1,aura,'cast_'+name,0)
     # Pelvis and V-shaped torso: sculpt separate pecs, abs, traps and obliques.
     w=math.hypot(150*co,83*si); waist=math.hypot(78*co,56*si)
     x=CX; face_x=x+si*30
     torso_sil=[(x-w*.78,244),(x-w,282),(x-w*.85,337),(x-waist,426),(x-waist*.78,460),(x+waist*.78,460),(x+waist,426),(x+w*.85,337),(x+w,282),(x+w*.78,244),(x,232)]
-    art=cel(S.smooth(torso_sil),SHADOW,'#67351d',PASTA,s=(8,-6),l=(3,-2))
+    art=cel(S.smooth(torso_sil),'#b97832','#79421f',PASTA,s=(8,-6),l=(3,-2))
+    # Deeper fibers support the visible pectorals and obliques, so gaps
+    # between the sculpted muscle groups never become plain brown panels.
+    for sg in (-1,1):
+        for i in range(5):
+            f=i/4
+            pts=[(x+sg*w*(.34+.12*f),263),
+                 (x+sg*w*(.59+.20*f),302+f*18),
+                 (x+sg*(waist*.42+w*.21*f),354+f*16),
+                 (x+sg*waist*(.30+.55*f),421)]
+            art+=noodle(pts,13+f*4,tone(PASTA,.73+.15*f))
     # Obliques and side bands, then the big pectoral/back muscle fans.
     for sg in (-1,1):
         a=(x+sg*w*.75,316); b=(x+sg*waist*.72,436)
@@ -296,6 +372,13 @@ def make_view(view):
         for sg in (-1,1):
             art+=bundle((center+sg*15,279),(center+sg*18,423),[14,24,25,20,11],5,shade=.94,twist=.08,bow=sg*7,seed=21)
     part('torso','torso',30,art)
+    # Meatballs nest among the upper shoulder strands, tying the body back to
+    # the original FSM's material rather than reading as metal armor.
+    for name,(sg,near,k) in dims.items():
+        sh=J[name+'_arm_u']
+        c=(sh[0]-sg*co*28,sh[1]-24)
+        part(name+'_shoulder_meatball','torso',29 if near<-.02 else 51,
+             meatball(c,22*k,73+(sg+1)*9,.89 if near<-.02 else 1.))
     # Deltoids on the shoulder sockets overlap the chest and upper arm.
     for name,(sg,near,k) in dims.items():
         sh=J[name+'_arm_u']; el=J[name+'_arm_l']; v=along(sh,el)
@@ -326,11 +409,12 @@ def make_view(view):
     # projection changes its screen position, not the shoulder it occupies.
     sh=J['left_arm_u']; sx=sh[0]; dest=p(-49,433,22 if not rear else -24)
     sw=28+9*abs(co)
-    drape=[(sx-15,244),(sx+15,244),(sx+18,269),((sx+dest[0])*.5+16,350),(dest[0]+22,435),
-           (dest[0]-16,450),(dest[0]-33,424),((sx+dest[0])*.5-19,334),(sx-23,266)]
+    drape=[(sx-16,242),(sx+17,244),(sx+23,267),((sx+dest[0])*.5+19,344),(dest[0]+24,427),
+           (dest[0]+6,447),(dest[0]-21,448),(dest[0]-35,422),((sx+dest[0])*.5-24,339),(sx-27,265)]
     part('shoulder_drape','torso',48,cloth(drape,IVORY,IVORY_DARK,'#fffaf0',[
-        ([(sx+2,271),((sx+dest[0])*.5+1,346),(dest[0]+4,423)],'#c4a891',8),
-        ([(sx-8,278),((sx+dest[0])*.5-11,350),(dest[0]-10,418)],'#fffaf2',4)],
+        ([(sx+2,271),((sx+dest[0])*.5+1,346),(dest[0]+4,423)],'#c4a891',13),
+        ([(sx-8,278),((sx+dest[0])*.5-11,350),(dest[0]-10,418)],'#fffaf2',7),
+        ([(sx-16,270),((sx+dest[0])*.5-17,345),(dest[0]-23,416)],'#d4b69a',4)],
         [(sx+13,269),((sx+dest[0])*.5+13,358),(dest[0]+18,426)]))
     if not rear:
         part('brooch','torso',57,medallion(sx+3,263,20))
@@ -338,19 +422,29 @@ def make_view(view):
         part('medallion','pelvis',58,medallion(mx,442,30))
     else:
         # The front clasps are on the far surface, not duplicated on the back.
-        part('brooch','torso',57,[S.ellipse(sx+3,263,11,6,'#af7530',INK,1.5)])
-        part('medallion','pelvis',58,[S.line([(x-20,442),(x+20,442)],CLOTH_DARK,3)])
-    # Hair-like trailing tendrils, independently articulated from head and eyes.
+        part('brooch','torso',38,[S.ellipse(sx+3,263,11,6,'#af7530',INK,1.5)])
+        part('medallion','pelvis',38,[S.line([(x-20,442),(x+20,442)],CLOTH_DARK,3)])
+    # Curl the free strands in unequal arcs. They should look alive even at
+    # rest, not like four parallel pipes emerging from each shoulder.
     hx,hy=J['head']; hr=math.hypot(51*co,42*si)
     for name,(sg,near,k) in dims.items():
         ox,oy=J[name+'_tendril']; sign=sg*(1 if co>=0 else -1)
         if abs(co)<.3: sign=-1 if near>0 else 1
         art=[]
-        for i in range(4):
-            art+=noodle([(ox,oy+8+i*8),(hx+sign*(hr+16+i*11),hy-27+i*10),
-                         (hx+sign*(hr+46+i*10),hy-43+i*17),(hx+sign*(hr+64+i*9),hy-36+i*17),
-                         (hx+sign*(hr+67+i*11),hy-16+i*16),(hx+sign*(hr+54+i*10),hy-10+i*16)],8+i*.6,tone(PASTA,.85 if near<0 else 1.03))
+        for i,(reach,rise,fall) in enumerate(((95,66,6),(131,30,28),(105,5,46),(74,47,58))):
+            off=8*i
+            pts=[(ox,oy+off*.4),(hx+sign*(hr+18),hy-rise*.50+off*.4),
+                 (hx+sign*(hr+reach*.64),hy-rise),(hx+sign*(hr+reach),hy-rise+22),
+                 (hx+sign*(hr+reach*(.81+.06*(i%2))),hy+fall*.40),(hx+sign*(hr+reach*(.58+.11*(i%3))),hy+fall)]
+            art+=noodle(pts,8.5+i*.7,tone(PASTA,.84 if near<0 else 1.02))
         part(name+'_tendril',name+'_tendril',12,art)
+        # These smaller unbound strands lift out of the body during divine
+        # exertion. A separate bone gives each a lagging, weightless motion.
+        ax,ay=J[name+'_aureole']; sign=sg*(1 if co>=0 else -1)
+        if abs(co)<.3: sign=-1 if near>0 else 1
+        arc=noodle([(ax+sign*71,ay-41),(ax+sign*99,ay-63),(ax+sign*132,ay-52),
+                    (ax+sign*139,ay-29),(ax+sign*121,ay-17)],7.5,tone(PASTA,1.08))
+        part(name+'_aureole',name+'_aureole',10,arc,'floating_noodles',0)
     # Two meatball eyes on separate flexible stalks. No duplicate face eyes.
     for name,(sg,near,k) in dims.items():
         a=J[name+'_stalk']; b=J[name+'_eye']; bend=(b[0]-a[0])*.45
@@ -358,31 +452,46 @@ def make_view(view):
         part(name+'_stalk',name+'_stalk',32 if near<0 else 60,art)
         part(name+'_eye',name+'_eye',61 if near<0 else 64,eye(b,24*k,si,back=rear,shade=.87 if near<0 else 1.,inner=1 if b[0]<hx else -1),'eye_normal',1)
         part(name+'_eye_angry',name+'_eye',62 if near<0 else 65,eye(b,24*k,si,back=rear,shade=.87 if near<0 else 1.,angry=True,inner=1 if b[0]<hx else -1),'eye_angry',0)
-    # A small, majestic noodle head rather than a human face painted gold.
+    # A compact crown of intertwined pasta, with a readable open mouth
+    # between the hanging strands. Only the stalks carry eyes.
     art=[]
-    for i in range(9):
-        u=(i-4)/4; x0=hx+u*hr*.5
-        art+=noodle([(x0,hy-28),(hx+u*hr*.98,hy-13),(hx+u*hr*.96,hy+8),
-                     (hx+u*hr*.70+9*math.sin(i),hy+24),(hx+u*hr*.52+8*math.sin(i+1),hy+36+13*(1-abs(u)))],12+(1-abs(u))*4,tone(PASTA,.94+.14*(1-abs(u))))
-    for sg in (-1,1):
-        art+=noodle([(hx+sg*3,hy-20),(hx+sg*hr*.43,hy-32),
-                     (hx+sg*hr*.80,hy-21),(hx+sg*hr*.55,hy-8)],12,tone(PASTA,1.12))
+    for i in range(7):
+        u=(i-3)/3
+        art+=noodle([(hx+u*hr*.50,hy-32),(hx+u*hr*.98,hy-19),(hx+u*hr*.91,hy+3),
+                     (hx+u*hr*.69+5*math.sin(i),hy+26),(hx+u*hr*.47+6*math.sin(i+1),hy+40)],
+                    12+(1-abs(u))*4,tone(PASTA,.90+.12*(1-abs(u))))
+    if rear:
+        # The nape has a continuous fall of long, crossing noodles; it is not
+        # a second copy of the front facial knot.
+        for i in range(6):
+            u=(i-2.5)/2.5
+            art+=noodle([(hx+u*hr*.66,hy-24),(hx+u*hr*.75-11*math.sin(i),hy-2),
+                         (hx+u*hr*.44+8*math.sin(i),hy+23),(hx+u*hr*.55,hy+52)],14,tone(PASTA,.94+i*.023))
+    else:
+        # Dark oral recess gives the expressive mouth a stable foundation.
+        mx=hx+si*9; my=hy+9
+        # The mouth is the only dark opening; no separate face mask.
+        for i in range(3):
+            u=(i-1)*10
+            art+=noodle([(mx+u,hy+15),(mx+u*.85,hy+31),(mx+u*1.2,hy+44),(mx+u*.9,hy+53)],10.5,tone(PASTA,.96+i*.04))
     part('head','head',62,art)
     if not rear:
-        # Mouth lives among the lower strands. Separate closed and roar shapes.
-        mx=hx+si*8; my=hy+6
-        closed=[S.path(S.smooth([(mx-19,my+1),(mx,my+4),(mx+19,my+1),(mx,my+8)],tension=.55),'#51271e')]
-        roar=[S.path(S.smooth([(mx-22,my-3),(mx,my-12),(mx+22,my-3),(mx+16,my+27),(mx,my+39),(mx-17,my+26)]),'#3a1b19',INK,2.2),
-              S.ellipse(mx,my+25,12,8,'#b85443'),
-              S.path(S.smooth([(mx-17,my-2),(mx,my-8),(mx+17,my-2),(mx+13,my+3),(mx-13,my+3)],tension=.4),IVORY)]
+        closed=[S.path(S.smooth([(mx-21,my+3),(mx-9,my-2),(mx+9,my-2),(mx+21,my+3),(mx+8,my+5),(mx-8,my+5)],tension=.60),'#48221a',INK,1.4),
+                S.line([(mx-13,my+9),(mx,my+7),(mx+13,my+9)],'#b87a34',2.3)]
+        roar=[S.path(S.smooth([(mx-25,my-9),(mx,my-15),(mx+25,my-9),(mx+21,my+21),(mx,my+42),(mx-21,my+21)]),'#3a1b19',INK,2.2),
+              S.ellipse(mx,my+25,15,8,'#b85443'),
+              S.path(S.smooth([(mx-20,my-7),(mx,my-12),(mx+20,my-7),(mx+14,my+1),(mx-14,my+1)],tension=.4),IVORY)]
         part('mouth','head',63,closed,'mouth_closed',1)
         part('mouth_roar','head',63,roar,'mouth_open',0)
-        # Flowing moustache/beard noodles overlap the mouth corners.
+        # Sculpt the moustache outward away from the mouth. Cheek strands
+        # frame the opening and never paint over its center.
         art=[]
         for sg in (-1,1):
             for i in range(3):
-                art+=noodle([(mx+sg*(5+i*8),hy-12-i*2),(mx+sg*(20+i*8),hy+3),
-                             (mx+sg*(33+i*7),hy+18),(mx+sg*(20+i*7),hy+38+i*3)],10.5,tone(PASTA,1.04+i*.025))
+                art+=noodle([(mx+sg*(7+i*7),hy-22+i*2),(mx+sg*(22+i*8),hy-14+i*7),
+                             (mx+sg*(33+i*6),hy+6+i*6),(mx+sg*(29+i*7),hy+25+i*7),
+                             (mx+sg*(18+i*10),hy+42+i*5)],11.5-i*.6,tone(PASTA,1.09-i*.045))
+            art+=noodle([(mx+sg*2,hy-23),(mx+sg*19,hy-30),(mx+sg*36,hy-27),(mx+sg*45,hy-18)],13,tone(PASTA,1.12))
         part('face_tendrils','head',66,art)
     text=S.document(size=SIZE,design='Son of Noodle',layer_id='son-of-noodle-'+view,label=view,
                     comment=['<!-- Generated by scripts/svg_art/son_of_noodle_art.py. -->'],joints=S.joints_layer(J))

@@ -88,6 +88,16 @@
       "rest_angle": 0
     },
     {
+      "name": "radiance",
+      "parent": "halo",
+      "offset": [
+        0.0,
+        11.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
       "name": "right_arm_u",
       "parent": "torso",
       "offset": [
@@ -173,6 +183,16 @@
       "offset": [
         37.980406,
         -2.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "right_aureole",
+      "parent": "torso",
+      "offset": [
+        81.304848,
+        -250.0
       ],
       "length": 0,
       "rest_angle": 0
@@ -266,6 +286,16 @@
       ],
       "length": 0,
       "rest_angle": 0
+    },
+    {
+      "name": "left_aureole",
+      "parent": "torso",
+      "offset": [
+        -59.892669,
+        -250.0
+      ],
+      "length": 0,
+      "rest_angle": 0
     }
   ],
   "parts": [
@@ -284,9 +314,25 @@
       "rest_angle": 0
     },
     {
+      "name": "radiance",
+      "bone": "radiance",
+      "z": -2,
+      "kind": "sprite",
+      "include": [
+        "radiance"
+      ],
+      "pivot": [
+        460.0,
+        168
+      ],
+      "rest_angle": 0,
+      "opacity_channel": "divine_radiance",
+      "opacity_default": 0.0
+    },
+    {
       "name": "cape",
       "bone": "cape",
-      "z": 36,
+      "z": 49,
       "kind": "sprite",
       "include": [
         "cape"
@@ -400,6 +446,22 @@
       "opacity_default": 0
     },
     {
+      "name": "right_cast_radiance",
+      "bone": "right_hand",
+      "z": 4,
+      "kind": "sprite",
+      "include": [
+        "right-cast-radiance"
+      ],
+      "pivot": [
+        601.565822,
+        443
+      ],
+      "rest_angle": 0,
+      "opacity_channel": "cast_right",
+      "opacity_default": 0
+    },
+    {
       "name": "left_leg_u",
       "bone": "left_leg_u",
       "z": 20,
@@ -502,12 +564,56 @@
       "opacity_default": 0
     },
     {
+      "name": "left_cast_radiance",
+      "bone": "left_hand",
+      "z": 51,
+      "kind": "sprite",
+      "include": [
+        "left-cast-radiance"
+      ],
+      "pivot": [
+        288.992432,
+        443
+      ],
+      "rest_angle": 0,
+      "opacity_channel": "cast_left",
+      "opacity_default": 0
+    },
+    {
       "name": "torso",
       "bone": "torso",
       "z": 30,
       "kind": "sprite",
       "include": [
         "torso"
+      ],
+      "pivot": [
+        460.0,
+        440
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "right_shoulder_meatball",
+      "bone": "torso",
+      "z": 29,
+      "kind": "sprite",
+      "include": [
+        "right-shoulder-meatball"
+      ],
+      "pivot": [
+        460.0,
+        440
+      ],
+      "rest_angle": 0
+    },
+    {
+      "name": "left_shoulder_meatball",
+      "bone": "torso",
+      "z": 51,
+      "kind": "sprite",
+      "include": [
+        "left-shoulder-meatball"
       ],
       "pivot": [
         460.0,
@@ -616,7 +722,7 @@
     {
       "name": "brooch",
       "bone": "torso",
-      "z": 57,
+      "z": 38,
       "kind": "sprite",
       "include": [
         "brooch"
@@ -630,7 +736,7 @@
     {
       "name": "medallion",
       "bone": "pelvis",
-      "z": 58,
+      "z": 38,
       "kind": "sprite",
       "include": [
         "medallion"
@@ -656,6 +762,22 @@
       "rest_angle": 0
     },
     {
+      "name": "right_aureole",
+      "bone": "right_aureole",
+      "z": 10,
+      "kind": "sprite",
+      "include": [
+        "right-aureole"
+      ],
+      "pivot": [
+        541.304848,
+        190
+      ],
+      "rest_angle": 0,
+      "opacity_channel": "floating_noodles",
+      "opacity_default": 0
+    },
+    {
       "name": "left_tendril",
       "bone": "left_tendril",
       "z": 12,
@@ -668,6 +790,22 @@
         212
       ],
       "rest_angle": 0
+    },
+    {
+      "name": "left_aureole",
+      "bone": "left_aureole",
+      "z": 10,
+      "kind": "sprite",
+      "include": [
+        "left-aureole"
+      ],
+      "pivot": [
+        400.107331,
+        190
+      ],
+      "rest_angle": 0,
+      "opacity_channel": "floating_noodles",
+      "opacity_default": 0
     },
     {
       "name": "right_stalk",
@@ -812,7 +950,19 @@
           "expr": "-1.8*sin(tau*t+.3)"
         },
         "halo": {
-          "expr": "4*sin(tau*t)"
+          "expr": "2*sin(tau*t)"
+        },
+        "radiance": {
+          "expr": "7*sin(tau*t-.5)"
+        },
+        "divine_radiance": {
+          "expr": ".03+.025*sin(tau*t)"
+        },
+        "right_aureole": {
+          "expr": "7*sin(tau*t-.4)"
+        },
+        "left_aureole": {
+          "expr": "-7*sin(tau*t+1.2)"
         },
         "right_stalk": {
           "expr": "2.4*sin(tau*t+.6)"

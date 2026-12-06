@@ -64,3 +64,27 @@ def test_idle_feet_stay_planted_and_cloth_ignores_leg_targets():
         shifted,_=d.solve('idle',0,channel_overrides={'right_foot_lift':35,'left_foot_lift':20})
         for name in ('cape','skirt_left','skirt_right','halo'):
             assert shifted[name]==base[name]
+
+
+def test_divine_effects_are_separate_and_move_with_their_anchors():
+    for view in ('three_quarter','left_three_quarter','front','back'):
+        d=N.doc(view)
+        parts={p['name']:p for p in d.parts}
+        assert parts['radiance']['bone']=='radiance'
+        assert parts['radiance']['opacity_channel']=='divine_radiance'
+        for side in ('right','left'):
+            assert parts[side+'_aureole']['bone']==side+'_aureole'
+            assert parts[side+'_cast_radiance']['bone']==side+'_hand'
+            assert parts[side+'_shoulder_meatball']['bone']=='torso'
+        for i in range(17):
+            _,q=d.solve('idle',i/16)
+            assert 0 <= q['divine_radiance'] < .1
+        if 'ascend' not in d.clips:
+            continue
+        idle,_=d.solve('idle',0)
+        asc,q=d.solve('ascend',.7)
+        assert q['divine_radiance']==1
+        assert q['cast_right']==q['cast_left']==1
+        assert all(asc[side+'_foot'].origin[1] < idle[side+'_foot'].origin[1]-10 for side in ('left','right'))
+        _,q=d.solve('death',1)
+        assert q['divine_radiance']==q['floating_noodles']==0

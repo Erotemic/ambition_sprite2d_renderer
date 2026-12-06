@@ -31,7 +31,9 @@ def motion(view, J):
     yaw=A.VIEWS[view]; facing=1 if yaw>=0 else -1
     near='right' if facing>0 else 'left'; far='left' if facing>0 else 'right'
     c={'torso':expr('1.2*sin(tau*t)'), 'head':expr('-1.8*sin(tau*t+.3)'),
-       'halo':expr('4*sin(tau*t)'), 'right_stalk':expr('2.4*sin(tau*t+.6)'),
+       'halo':expr('2*sin(tau*t)'), 'radiance':expr('7*sin(tau*t-.5)'),
+       'divine_radiance':expr('.03+.025*sin(tau*t)'),
+       'right_aureole':expr('7*sin(tau*t-.4)'), 'left_aureole':expr('-7*sin(tau*t+1.2)'), 'right_stalk':expr('2.4*sin(tau*t+.6)'),
        'left_stalk':expr('-2.4*sin(tau*t-.6)'),
        'right_eye':expr('-1.8*sin(tau*t+.6)'), 'left_eye':expr('1.8*sin(tau*t-.6)'),
        'right_tendril':expr('3*sin(tau*t-.7)'), 'left_tendril':expr('-3*sin(tau*t-.4)'),
@@ -61,7 +63,7 @@ def motion(view, J):
         all_keys=set().union(*(p.keys() for _,p in poses))
         channels={}
         for k in sorted(all_keys):
-            default=1 if k in ('eye_normal','mouth_closed','grip_right','grip_left') else 0
+            default=1 if k in ('eye_normal','mouth_closed','grip_right','grip_left') else (.03 if k=='divine_radiance' else 0)
             if k.endswith('_foot_x'):
                 default=J[k[:-2]][0]-A.CX
             ps=tuple((t,p.get(k,default)) for t,p in poses)
@@ -71,9 +73,14 @@ def motion(view, J):
         p={near+'_arm_u':facing*arm,near+'_arm_l':facing*elbow,far+'_arm_u':facing*other,
            far+'_arm_l':facing*other_elbow,'torso':facing*lean,'root_y':bob,'head':facing*head,
            'cape':facing*cloth,'skirt_left':facing*cloth*.32,'skirt_right':facing*cloth*.43,
-           'right_stalk':head*.45,'left_stalk':head*.45,'halo':halo,
-           'right_tendril':cloth*.35,'left_tendril':cloth*.35}
-        if anger:p.update(eye_normal=0,eye_angry=1)
+           'right_stalk':head*.45,'left_stalk':head*.45,'halo':max(-12,min(12,halo*.37)),
+           'right_tendril':cloth*.35,'left_tendril':cloth*.35,
+           'divine_radiance':.03, 'radiance':halo*.20,
+           'right_aureole':cloth*.8+halo*.32,'left_aureole':-cloth*.8-halo*.32}
+        if anger:p.update(eye_normal=0,eye_angry=1,divine_radiance=.60)
+        if halo:
+            p['divine_radiance']=min(1.,.36+abs(halo)*.024)
+            p['floating_noodles']=min(1.,abs(halo)/25)
         if roar:p.update(mouth_closed=0,mouth_open=1)
         if open_hand:p.update({'grip_'+near:0,'open_'+near:1})
         p.update(extra);return p
@@ -88,19 +95,19 @@ def motion(view, J):
         (.54,P(arm=-52,elbow=-21,other=-82,other_elbow=4,lean=11,anger=True,cloth=16,roar=True)),
         (.75,P(arm=-42,elbow=-30,other=-55,lean=6,cloth=10,anger=True)),(1,P())])
     result['meatball_barrage']=action(14,78,[(0,P()),(.26,P(arm=8,elbow=-90,other=-30,other_elbow=-62,lean=-4,anger=True,**{'grip_'+far:0,'open_'+far:1})),
-        (.48,P(arm=17,elbow=-40,other=-74,other_elbow=-3,lean=5,anger=True,halo=14,**{'grip_'+far:0,'open_'+far:1})),
-        (.7,P(arm=5,elbow=-42,other=-61,other_elbow=-18,lean=3,anger=True,halo=25,**{'grip_'+far:0,'open_'+far:1})),(1,P())])
+        (.48,P(arm=17,elbow=-40,other=-74,other_elbow=-3,lean=5,anger=True,halo=14,**{'grip_'+far:0,'open_'+far:1,'cast_'+far:1})),
+        (.7,P(arm=5,elbow=-42,other=-61,other_elbow=-18,lean=3,anger=True,halo=25,**{'grip_'+far:0,'open_'+far:1,'cast_'+far:.65})),(1,P())])
     result['noodle_grapple']=action(12,85,[(0,P()),(.32,P(arm=-12,elbow=-72,other=-38,other_elbow=-40,open_hand=True,anger=True)),
         (.56,P(arm=-68,elbow=-12,other=-70,other_elbow=-8,lean=7,open_hand=True,anger=True,**{'grip_'+far:0,'open_'+far:1})),
         (.8,P(arm=-35,elbow=-95,other=-28,other_elbow=-40,lean=-8,anger=True)),(1,P())])
     result['ascend']=action(16,110,[(0,P(bob=24,head=12)),(.35,P(arm=35,elbow=22,other=-35,other_elbow=-22,lean=-3,open_hand=True,halo=15,**{'grip_'+far:0,'open_'+far:1})),
-        (.7,P(arm=118,elbow=5,other=-118,other_elbow=-5,head=-8,roar=True,open_hand=True,halo=35,cloth=-8,**{'grip_'+far:0,'open_'+far:1})),(1,P())])
-    result['wrath']=action(12,115,[(0,P()),(.3,P(arm=30,elbow=62,other=-30,other_elbow=-62,lean=-4,head=-8,anger=True,roar=True,halo=10)),
-        (.7,P(arm=38,elbow=57,other=-38,other_elbow=-57,anger=True,roar=True,halo=25)),(1,P())])
+        (.7,P(arm=118,elbow=5,other=-118,other_elbow=-5,head=-8,bob=-12,roar=True,open_hand=True,halo=35,cloth=-8,**{'grip_'+far:0,'open_'+far:1,'right_foot_lift':12,'left_foot_lift':12,'cast_right':1,'cast_left':1})),(1,P())])
+    result['wrath']=action(12,115,[(0,P()),(.3,P(arm=30,elbow=62,other=-30,other_elbow=-62,lean=-4,head=-8,anger=True,roar=True,halo=10,cast_right=.6,cast_left=.6)),
+        (.7,P(arm=38,elbow=57,other=-38,other_elbow=-57,anger=True,roar=True,halo=25,cast_right=1,cast_left=1)),(1,P())])
     result['talk']=action(8,110,[(0,P()),(.20,P(arm=18,elbow=-30,head=3,roar=True)),(.40,P(arm=25,elbow=-35,head=2)),(.62,P(arm=20,elbow=-38,roar=True)),(.82,P(arm=8,head=-3)),(1,P())],loop=True)
     result['hurt']=action(6,90,[(0,P()),(.28,P(arm=20,elbow=-25,other=-15,lean=-13,bob=10,head=12,anger=True,cloth=-12)),(1,P())])
     result['death']=action(12,110,[(0,P(anger=True)),(.4,P(arm=-25,elbow=-40,other=17,lean=15,bob=28,head=17,roar=True)),
-        (1,P(arm=-35,elbow=-18,other=10,lean=24,bob=60,head=26,cloth=-7))])
+        (1,P(arm=-35,elbow=-18,other=10,lean=24,bob=60,head=26,cloth=-7,divine_radiance=0,floating_noodles=0))])
     result['death_idle']=clip(2,300,result['death']['channels'] and {k:{'const':v['keys'][-1][1]} for k,v in result['death']['channels'].items()},True)
     return result
 
