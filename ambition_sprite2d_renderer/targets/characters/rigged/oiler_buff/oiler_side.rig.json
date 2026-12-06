@@ -541,23 +541,7 @@
     "buff-side-bare_torso-15",
     "buff-side-bare_torso-16",
     "buff-side-bare_torso-17",
-    "buff-side-bare_torso-18",
-    "buff-side-bare_torso-19",
-    "buff-side-bare_torso-20",
-    "buff-side-bare_torso-21",
-    "buff-side-bare_torso-22",
-    "buff-side-bare_torso-23",
-    "buff-side-bare_torso-24",
-    "buff-side-bare_torso-25",
-    "buff-side-bare_torso-26",
-    "buff-side-bare_torso-27",
-    "buff-side-bare_torso-28",
-    "buff-side-bare_torso-29",
-    "buff-side-bare_torso-30",
-    "buff-side-bare_torso-31",
-    "buff-side-bare_torso-32",
-    "buff-side-bare_torso-33",
-    "buff-side-bare_torso-34"
+    "buff-side-bare_torso-18"
    ],
    "pivot": [
     1392.0,
@@ -565,6 +549,27 @@
    ],
    "rest_angle": 0.0,
    "svg_source_order": 12
+  },
+  {
+   "name": "waist_front",
+   "bone": "pelvis",
+   "z": 34.0,
+   "kind": "sprite",
+   "include": [
+    "buff-side-waist_front-1",
+    "buff-side-waist_front-2",
+    "buff-side-waist_front-3",
+    "buff-side-waist_front-4",
+    "buff-side-waist_front-5",
+    "buff-side-waist_front-6",
+    "buff-side-waist_front-7"
+   ],
+   "pivot": [
+    1388.5,
+    349.0
+   ],
+   "rest_angle": 0.0,
+   "svg_source_order": 13
   },
   {
    "name": "belt",
@@ -586,7 +591,7 @@
     349.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 13
+   "svg_source_order": 14
   },
   {
    "name": "neck",
@@ -609,7 +614,7 @@
     340.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 14
+   "svg_source_order": 15
   },
   {
    "name": "head",
@@ -670,7 +675,7 @@
     195.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 15
+   "svg_source_order": 16
   },
   {
    "name": "face_knowing",
@@ -697,7 +702,7 @@
     195.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 16,
+   "svg_source_order": 17,
    "opacity_channel": "face_knowing_vis",
    "opacity_default": 1.0
   },
@@ -726,7 +731,7 @@
     195.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 17,
+   "svg_source_order": 18,
    "opacity_channel": "face_pleased_vis"
   },
   {
@@ -751,7 +756,7 @@
     195.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 18,
+   "svg_source_order": 19,
    "opacity_channel": "face_delighted_vis"
   },
   {
@@ -778,7 +783,7 @@
     195.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 19,
+   "svg_source_order": 20,
    "opacity_channel": "face_surprised_vis"
   },
   {
@@ -806,7 +811,7 @@
     195.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 20,
+   "svg_source_order": 21,
    "opacity_channel": "face_thinking_vis"
   },
   {
@@ -835,7 +840,7 @@
     195.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 21,
+   "svg_source_order": 22,
    "opacity_channel": "face_stern_vis"
   },
   {
@@ -863,7 +868,7 @@
     195.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 22,
+   "svg_source_order": 23,
    "opacity_channel": "face_worried_vis"
   },
   {
@@ -891,7 +896,7 @@
     195.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 23,
+   "svg_source_order": 24,
    "opacity_channel": "face_hurt_vis"
   },
   {
@@ -908,7 +913,7 @@
     195.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 24,
+   "svg_source_order": 25,
    "opacity_channel": "blink_vis"
   },
   {
@@ -927,7 +932,7 @@
     195.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 25,
+   "svg_source_order": 26,
    "opacity_channel": "talk_vis"
   },
   {
@@ -947,7 +952,7 @@
     195.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 26,
+   "svg_source_order": 27,
    "opacity_channel": "sunglasses_vis",
    "opacity_default": 1.0,
    "feature": "sunglasses"
@@ -976,7 +981,7 @@
     296.0
    ],
    "rest_angle": 69.3411,
-   "svg_source_order": 27
+   "svg_source_order": 28
   },
   {
    "name": "near_arm_u",
@@ -1005,7 +1010,7 @@
     225.0
    ],
    "rest_angle": 102.6996,
-   "svg_source_order": 28
+   "svg_source_order": 29
   },
   {
    "name": "near_hand",
@@ -1020,7 +1025,7 @@
     357.0
    ],
    "rest_angle": 69.8293,
-   "svg_source_order": 29
+   "svg_source_order": 30
   }
  ],
  "ik_legs": [
@@ -21543,62 +21548,24 @@
   "land_light": {
    "loop": false,
    "frames": 3,
-   "duration_ms": 50,
+   "duration_ms": 70,
    "channels": {
-    "root_x": {
-     "keys": [
-      [
-       0.0,
-       0.0,
-       "linear"
-      ],
-      [
-       0.5,
-       0.0,
-       "linear"
-      ],
-      [
-       1.0,
-       0.0,
-       "linear"
-      ]
-     ]
-    },
     "root_y": {
      "keys": [
       [
        0.0,
-       6.0,
-       "linear"
+       5.0,
+       "smooth"
       ],
       [
        0.5,
-       3.0,
-       "linear"
+       2.5,
+       "smooth"
       ],
       [
        1.0,
        0.0,
-       "linear"
-      ]
-     ]
-    },
-    "pelvis": {
-     "keys": [
-      [
-       0.0,
-       0.0,
-       "linear"
-      ],
-      [
-       0.5,
-       0.0,
-       "linear"
-      ],
-      [
-       1.0,
-       0.0,
-       "linear"
+       "smooth"
       ]
      ]
     },
@@ -21606,18 +21573,18 @@
      "keys": [
       [
        0.0,
-       10.0,
-       "linear"
+       6.0,
+       "smooth"
       ],
       [
        0.5,
-       6.0,
-       "linear"
+       3.0,
+       "smooth"
       ],
       [
        1.0,
        0.0,
-       "linear"
+       "smooth"
       ]
      ]
     },
@@ -21626,17 +21593,17 @@
       [
        0.0,
        -2.0,
-       "linear"
+       "smooth"
       ],
       [
        0.5,
        -1.0,
-       "linear"
+       "smooth"
       ],
       [
        1.0,
        0.0,
-       "linear"
+       "smooth"
       ]
      ]
     },
@@ -21644,18 +21611,18 @@
      "keys": [
       [
        0.0,
-       13.28,
-       "linear"
+       11.0,
+       "smooth"
       ],
       [
        0.5,
-       6.2721,
-       "linear"
+       5.0,
+       "smooth"
       ],
       [
        1.0,
-       -2.161,
-       "linear"
+       -2.0,
+       "smooth"
       ]
      ]
     },
@@ -21663,94 +21630,18 @@
      "keys": [
       [
        0.0,
-       -36.9244,
-       "linear"
+       -37.0,
+       "smooth"
       ],
       [
        0.5,
-       -37.9457,
-       "linear"
+       -38.0,
+       "smooth"
       ],
       [
        1.0,
-       -39.6165,
-       "linear"
-      ]
-     ]
-    },
-    "near_hand_pitch": {
-     "keys": [
-      [
-       0.0,
-       49.8293,
-       "linear"
-      ],
-      [
-       0.5,
-       59.8293,
-       "linear"
-      ],
-      [
-       1.0,
-       69.8293,
-       "linear"
-      ]
-     ]
-    },
-    "near_foot_x": {
-     "keys": [
-      [
-       0.0,
-       4.9237,
-       "linear"
-      ],
-      [
-       0.5,
-       4.9237,
-       "linear"
-      ],
-      [
-       1.0,
-       2.9237,
-       "linear"
-      ]
-     ]
-    },
-    "near_foot_lift": {
-     "keys": [
-      [
-       0.0,
-       0.0,
-       "linear"
-      ],
-      [
-       0.5,
-       0.0,
-       "linear"
-      ],
-      [
-       1.0,
-       0.0,
-       "linear"
-      ]
-     ]
-    },
-    "near_foot_pitch": {
-     "keys": [
-      [
-       0.0,
-       26.5651,
-       "linear"
-      ],
-      [
-       0.5,
-       26.5651,
-       "linear"
-      ],
-      [
-       1.0,
-       26.5651,
-       "linear"
+       -40.0,
+       "smooth"
       ]
      ]
     },
@@ -21758,18 +21649,18 @@
      "keys": [
       [
        0.0,
-       11.6194,
-       "linear"
+       10.0,
+       "smooth"
       ],
       [
        0.5,
-       6.5598,
-       "linear"
+       5.0,
+       "smooth"
       ],
       [
        1.0,
-       1.3983,
-       "linear"
+       1.0,
+       "smooth"
       ]
      ]
     },
@@ -21777,18 +21668,37 @@
      "keys": [
       [
        0.0,
-       -34.9361,
-       "linear"
+       -35.0,
+       "smooth"
       ],
       [
        0.5,
-       -37.1927,
-       "linear"
+       -37.0,
+       "smooth"
       ],
       [
        1.0,
-       -39.65,
-       "linear"
+       -40.0,
+       "smooth"
+      ]
+     ]
+    },
+    "near_hand_pitch": {
+     "keys": [
+      [
+       0.0,
+       50.0,
+       "smooth"
+      ],
+      [
+       0.5,
+       60.0,
+       "smooth"
+      ],
+      [
+       1.0,
+       70.0,
+       "smooth"
       ]
      ]
     },
@@ -21796,75 +21706,18 @@
      "keys": [
       [
        0.0,
-       58.4047,
-       "linear"
+       58.0,
+       "smooth"
       ],
       [
        0.5,
-       64.4047,
-       "linear"
+       64.0,
+       "smooth"
       ],
       [
        1.0,
-       68.4047,
-       "linear"
-      ]
-     ]
-    },
-    "far_foot_x": {
-     "keys": [
-      [
-       0.0,
-       -7.2288,
-       "linear"
-      ],
-      [
-       0.5,
-       -7.2288,
-       "linear"
-      ],
-      [
-       1.0,
-       -6.2288,
-       "linear"
-      ]
-     ]
-    },
-    "far_foot_lift": {
-     "keys": [
-      [
-       0.0,
-       0.0,
-       "linear"
-      ],
-      [
-       0.5,
-       0.0,
-       "linear"
-      ],
-      [
-       1.0,
-       0.0,
-       "linear"
-      ]
-     ]
-    },
-    "far_foot_pitch": {
-     "keys": [
-      [
-       0.0,
-       26.5651,
-       "linear"
-      ],
-      [
-       0.5,
-       26.5651,
-       "linear"
-      ],
-      [
-       1.0,
-       26.5651,
-       "linear"
+       68.0,
+       "smooth"
       ]
      ]
     },
@@ -21875,7 +21728,7 @@
      "const": 0.0
     },
     "face_knowing_vis": {
-     "const": 1.0
+     "const": 0.0
     },
     "face_pleased_vis": {
      "const": 0.0
@@ -21890,7 +21743,7 @@
      "const": 0.0
     },
     "face_stern_vis": {
-     "const": 0.0
+     "const": 1.0
     },
     "face_worried_vis": {
      "const": 0.0
@@ -21903,77 +21756,29 @@
   "land_hard": {
    "loop": false,
    "frames": 4,
-   "duration_ms": 70,
+   "duration_ms": 90,
    "channels": {
-    "root_x": {
-     "keys": [
-      [
-       0.0,
-       0.0,
-       "linear"
-      ],
-      [
-       0.333333,
-       0.0,
-       "linear"
-      ],
-      [
-       0.666667,
-       0.0,
-       "linear"
-      ],
-      [
-       1.0,
-       0.0,
-       "linear"
-      ]
-     ]
-    },
     "root_y": {
      "keys": [
       [
        0.0,
-       17.0,
-       "linear"
+       14.0,
+       "smooth"
       ],
       [
        0.333333,
-       19.0,
-       "linear"
+       16.0,
+       "smooth"
       ],
       [
        0.666667,
-       11.0,
-       "linear"
+       9.0,
+       "smooth"
       ],
       [
        1.0,
-       4.0,
-       "linear"
-      ]
-     ]
-    },
-    "pelvis": {
-     "keys": [
-      [
-       0.0,
-       0.0,
-       "linear"
-      ],
-      [
-       0.333333,
-       0.0,
-       "linear"
-      ],
-      [
-       0.666667,
-       0.0,
-       "linear"
-      ],
-      [
-       1.0,
-       0.0,
-       "linear"
+       3.0,
+       "smooth"
       ]
      ]
     },
@@ -21981,23 +21786,23 @@
      "keys": [
       [
        0.0,
-       28.0,
-       "linear"
+       15.0,
+       "smooth"
       ],
       [
        0.333333,
-       32.0,
-       "linear"
+       18.0,
+       "smooth"
       ],
       [
        0.666667,
-       20.0,
-       "linear"
+       11.0,
+       "smooth"
       ],
       [
        1.0,
-       8.0,
-       "linear"
+       4.0,
+       "smooth"
       ]
      ]
     },
@@ -22005,23 +21810,23 @@
      "keys": [
       [
        0.0,
-       -14.0,
-       "linear"
+       -6.0,
+       "smooth"
       ],
       [
        0.333333,
-       -12.0,
-       "linear"
+       -5.0,
+       "smooth"
       ],
       [
        0.666667,
-       -6.0,
-       "linear"
+       -2.0,
+       "smooth"
       ],
       [
        1.0,
-       -2.0,
-       "linear"
+       0.0,
+       "smooth"
       ]
      ]
     },
@@ -22029,23 +21834,23 @@
      "keys": [
       [
        0.0,
-       35.0313,
-       "linear"
+       31.0,
+       "smooth"
       ],
       [
        0.333333,
-       29.0384,
-       "linear"
+       27.0,
+       "smooth"
       ],
       [
        0.666667,
-       17.128,
-       "linear"
+       16.0,
+       "smooth"
       ],
       [
        1.0,
-       5.1644,
-       "linear"
+       5.0,
+       "smooth"
       ]
      ]
     },
@@ -22053,119 +21858,23 @@
      "keys": [
       [
        0.0,
-       -32.8055,
-       "linear"
+       -33.0,
+       "smooth"
       ],
       [
        0.333333,
-       -24.9674,
-       "linear"
+       -28.0,
+       "smooth"
       ],
       [
        0.666667,
-       -31.4435,
-       "linear"
+       -33.0,
+       "smooth"
       ],
       [
        1.0,
-       -36.6272,
-       "linear"
-      ]
-     ]
-    },
-    "near_hand_pitch": {
-     "keys": [
-      [
-       0.0,
-       19.8293,
-       "linear"
-      ],
-      [
-       0.333333,
-       37.8293,
-       "linear"
-      ],
-      [
-       0.666667,
-       51.8293,
-       "linear"
-      ],
-      [
-       1.0,
-       63.8293,
-       "linear"
-      ]
-     ]
-    },
-    "near_foot_x": {
-     "keys": [
-      [
-       0.0,
-       6.9237,
-       "linear"
-      ],
-      [
-       0.333333,
-       6.9237,
-       "linear"
-      ],
-      [
-       0.666667,
-       5.9237,
-       "linear"
-      ],
-      [
-       1.0,
-       3.9237,
-       "linear"
-      ]
-     ]
-    },
-    "near_foot_lift": {
-     "keys": [
-      [
-       0.0,
-       0.0,
-       "linear"
-      ],
-      [
-       0.333333,
-       0.0,
-       "linear"
-      ],
-      [
-       0.666667,
-       0.0,
-       "linear"
-      ],
-      [
-       1.0,
-       0.0,
-       "linear"
-      ]
-     ]
-    },
-    "near_foot_pitch": {
-     "keys": [
-      [
-       0.0,
-       20.5651,
-       "linear"
-      ],
-      [
-       0.333333,
-       20.5651,
-       "linear"
-      ],
-      [
-       0.666667,
-       23.5651,
-       "linear"
-      ],
-      [
-       1.0,
-       26.5651,
-       "linear"
+       -37.0,
+       "smooth"
       ]
      ]
     },
@@ -22173,23 +21882,23 @@
      "keys": [
       [
        0.0,
-       31.7181,
-       "linear"
+       28.0,
+       "smooth"
       ],
       [
        0.333333,
-       27.3793,
-       "linear"
+       25.0,
+       "smooth"
       ],
       [
        0.666667,
-       16.3583,
-       "linear"
+       15.0,
+       "smooth"
       ],
       [
        1.0,
-       6.495,
-       "linear"
+       6.0,
+       "smooth"
       ]
      ]
     },
@@ -22197,23 +21906,47 @@
      "keys": [
       [
        0.0,
-       -26.3472,
-       "linear"
+       -28.0,
+       "smooth"
       ],
       [
        0.333333,
-       -20.7765,
-       "linear"
+       -24.0,
+       "smooth"
       ],
       [
        0.666667,
-       -29.2126,
-       "linear"
+       -30.0,
+       "smooth"
       ],
       [
        1.0,
-       -35.9959,
-       "linear"
+       -36.0,
+       "smooth"
+      ]
+     ]
+    },
+    "near_hand_pitch": {
+     "keys": [
+      [
+       0.0,
+       24.0,
+       "smooth"
+      ],
+      [
+       0.333333,
+       36.0,
+       "smooth"
+      ],
+      [
+       0.666667,
+       52.0,
+       "smooth"
+      ],
+      [
+       1.0,
+       64.0,
+       "smooth"
       ]
      ]
     },
@@ -22221,95 +21954,23 @@
      "keys": [
       [
        0.0,
-       33.4047,
-       "linear"
+       35.0,
+       "smooth"
       ],
       [
        0.333333,
-       46.4047,
-       "linear"
+       47.0,
+       "smooth"
       ],
       [
        0.666667,
-       58.4047,
-       "linear"
+       58.0,
+       "smooth"
       ],
       [
        1.0,
-       66.4047,
-       "linear"
-      ]
-     ]
-    },
-    "far_foot_x": {
-     "keys": [
-      [
-       0.0,
-       -10.2288,
-       "linear"
-      ],
-      [
-       0.333333,
-       -10.2288,
-       "linear"
-      ],
-      [
-       0.666667,
-       -9.2288,
-       "linear"
-      ],
-      [
-       1.0,
-       -7.2288,
-       "linear"
-      ]
-     ]
-    },
-    "far_foot_lift": {
-     "keys": [
-      [
-       0.0,
-       0.0,
-       "linear"
-      ],
-      [
-       0.333333,
-       0.0,
-       "linear"
-      ],
-      [
-       0.666667,
-       0.0,
-       "linear"
-      ],
-      [
-       1.0,
-       0.0,
-       "linear"
-      ]
-     ]
-    },
-    "far_foot_pitch": {
-     "keys": [
-      [
-       0.0,
-       36.5651,
-       "linear"
-      ],
-      [
-       0.333333,
-       36.5651,
-       "linear"
-      ],
-      [
-       0.666667,
-       32.5651,
-       "linear"
-      ],
-      [
-       1.0,
-       26.5651,
-       "linear"
+       66.0,
+       "smooth"
       ]
      ]
     },
@@ -22335,13 +21996,13 @@
      "const": 0.0
     },
     "face_stern_vis": {
-     "const": 0.0
+     "const": 1.0
     },
     "face_worried_vis": {
      "const": 0.0
     },
     "face_hurt_vis": {
-     "const": 1.0
+     "const": 0.0
     }
    }
   },

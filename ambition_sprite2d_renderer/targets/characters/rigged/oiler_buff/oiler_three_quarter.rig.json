@@ -541,23 +541,7 @@
     "buff-tq-bare_torso-38",
     "buff-tq-bare_torso-39",
     "buff-tq-bare_torso-40",
-    "buff-tq-bare_torso-41",
-    "buff-tq-bare_torso-42",
-    "buff-tq-bare_torso-43",
-    "buff-tq-bare_torso-44",
-    "buff-tq-bare_torso-45",
-    "buff-tq-bare_torso-46",
-    "buff-tq-bare_torso-47",
-    "buff-tq-bare_torso-48",
-    "buff-tq-bare_torso-49",
-    "buff-tq-bare_torso-50",
-    "buff-tq-bare_torso-51",
-    "buff-tq-bare_torso-52",
-    "buff-tq-bare_torso-53",
-    "buff-tq-bare_torso-54",
-    "buff-tq-bare_torso-55",
-    "buff-tq-bare_torso-56",
-    "buff-tq-bare_torso-57"
+    "buff-tq-bare_torso-41"
    ],
    "pivot": [
     278.0,
@@ -565,6 +549,27 @@
    ],
    "rest_angle": 0.0,
    "svg_source_order": 13
+  },
+  {
+   "name": "waist_front",
+   "bone": "pelvis",
+   "z": 34.0,
+   "kind": "sprite",
+   "include": [
+    "buff-tq-waist_front-1",
+    "buff-tq-waist_front-2",
+    "buff-tq-waist_front-3",
+    "buff-tq-waist_front-4",
+    "buff-tq-waist_front-5",
+    "buff-tq-waist_front-6",
+    "buff-tq-waist_front-7"
+   ],
+   "pivot": [
+    285.5,
+    348.5
+   ],
+   "rest_angle": 0.0,
+   "svg_source_order": 14
   },
   {
    "name": "belt",
@@ -586,7 +591,7 @@
     348.5
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 14
+   "svg_source_order": 15
   },
   {
    "name": "neck",
@@ -610,7 +615,7 @@
     340.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 15
+   "svg_source_order": 16
   },
   {
    "name": "head",
@@ -681,7 +686,7 @@
     197.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 16
+   "svg_source_order": 17
   },
   {
    "name": "face_knowing",
@@ -719,7 +724,7 @@
     197.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 17,
+   "svg_source_order": 18,
    "opacity_channel": "face_knowing_vis",
    "opacity_default": 1.0
   },
@@ -760,7 +765,7 @@
     197.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 18,
+   "svg_source_order": 19,
    "opacity_channel": "face_pleased_vis"
   },
   {
@@ -792,7 +797,7 @@
     197.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 19,
+   "svg_source_order": 20,
    "opacity_channel": "face_delighted_vis"
   },
   {
@@ -828,7 +833,7 @@
     197.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 20,
+   "svg_source_order": 21,
    "opacity_channel": "face_surprised_vis"
   },
   {
@@ -867,7 +872,7 @@
     197.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 21,
+   "svg_source_order": 22,
    "opacity_channel": "face_thinking_vis"
   },
   {
@@ -909,7 +914,7 @@
     197.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 22,
+   "svg_source_order": 23,
    "opacity_channel": "face_stern_vis"
   },
   {
@@ -950,7 +955,7 @@
     197.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 23,
+   "svg_source_order": 24,
    "opacity_channel": "face_worried_vis"
   },
   {
@@ -991,7 +996,7 @@
     197.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 24,
+   "svg_source_order": 25,
    "opacity_channel": "face_hurt_vis"
   },
   {
@@ -1010,7 +1015,7 @@
     197.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 25,
+   "svg_source_order": 26,
    "opacity_channel": "blink_vis"
   },
   {
@@ -1029,7 +1034,7 @@
     197.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 26,
+   "svg_source_order": 27,
    "opacity_channel": "talk_vis"
   },
   {
@@ -1056,7 +1061,7 @@
     197.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 27,
+   "svg_source_order": 28,
    "opacity_channel": "sunglasses_vis",
    "opacity_default": 1.0,
    "feature": "sunglasses"
@@ -1085,7 +1090,7 @@
     295.0
    ],
    "rest_angle": 76.6513,
-   "svg_source_order": 28
+   "svg_source_order": 29
   },
   {
    "name": "near_arm_u",
@@ -1114,7 +1119,7 @@
     224.0
    ],
    "rest_angle": 107.9494,
-   "svg_source_order": 29
+   "svg_source_order": 30
   },
   {
    "name": "near_hand",
@@ -1129,7 +1134,7 @@
     354.0
    ],
    "rest_angle": 76.7595,
-   "svg_source_order": 30
+   "svg_source_order": 31
   }
  ],
  "ik_legs": [

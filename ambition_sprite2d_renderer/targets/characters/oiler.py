@@ -33,8 +33,9 @@ from ...authoring.sheet_build import build_sheet
 
 TARGET_NAME = "oiler"
 RIG_DIR = Path(__file__).resolve().parent / "rigged" / "oiler"
-# Leave space above the rig for the ledge vault.
-PAINT_PADDING_TOP = 4
+# Leave room for the larger source body in the return transformation.
+# Auto-crop and the existing socket translation preserve ordinary rows.
+PAINT_PADDING_TOP = 36
 FRAME_ORIGIN_Y = PAINT_PADDING_TOP * 2
 FRAME_SIZE = (256, 256 + FRAME_ORIGIN_Y)
 # The four the Hall needs, then the eight a fight needs.  A platform-fighter
@@ -144,7 +145,7 @@ FIGHTER_ROWS: List[Tuple[str, int, int]] = [
     ("turnaround", 5, 44),
 ]
 #: Every row as he faces right; each has a `~mirrored` twin.
-BASE_ROWS: List[Tuple[str, int, int]] = MOVE_ROWS + FIGHTER_ROWS
+BASE_ROWS: List[Tuple[str, int, int]] = MOVE_ROWS + FIGHTER_ROWS + [("transform", 18, 75)]
 MIRRORED = "{}~mirrored"
 ROWS: List[Tuple[str, int, int]] = BASE_ROWS + [(MIRRORED.format(name), frames, ms) for name, frames, ms in BASE_ROWS]
 MIRROR_OF: Dict[str, str] = {MIRRORED.format(name): name for name, _frames, _ms in BASE_ROWS}
@@ -242,6 +243,7 @@ ACTOR_METADATA = {
     "actions": {"default_preset": "striker_swipe"},
     "animation_bindings": {
         "default": {"animation": "idle", "events": []},
+        "ability.transform": {"animation": "transform", "events": []},
         "locomotion.walk": {"animation": "walk", "events": []},
         "locomotion.run": {"animation": "run", "events": []},
         "locomotion.dash": {"animation": "dash", "events": []},
@@ -320,6 +322,9 @@ def _load_doc(filename: str) -> RigDocument:
 
 def _render_frame(animation: str, frame_idx: int, frame_count: int):
     base = animation.removesuffix("~mirrored")
+    if base == "transform":
+        from . import _oiler_transform
+        return _oiler_transform.render_frame(False, frame_idx, frame_count, base != animation)
     if base == "turnaround":
         views = TURN_VIEWS if base == animation else TURN_VIEWS_MIRRORED
         filename, mirrored = views[frame_idx * len(views) // frame_count]

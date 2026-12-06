@@ -26,7 +26,7 @@ ACTOR_METADATA['actor'] = {'character_id':'npc_oiler_buff','display_name':'Oiler
 ACTOR_METADATA['body']['mass_class'] = 'Heavy'
 ACTOR_METADATA['body']['traits'] += ['variant']
 ACTOR_METADATA['tags'] += ['variant']
-ACTOR_METADATA['authoring_description'] = 'Oiler at max power: enormous muscular frame, torn linen and blue-gold banyan, original head wrap and glasses.'
+ACTOR_METADATA['authoring_description'] = 'Oiler at max power: enormous muscular frame, bare upper body and torn blue-gold banyan, original head wrap and glasses.'
 ACTOR_METADATA['gameplay_description'] = 'Alternate visual body form of Oiler. Gameplay transformation, power and timing are authored separately.'
 # Retain the original expression and action vocabulary. Explicit sockets in the
 # normal actor are not a fit for the widened form, so use its authored frame
@@ -44,6 +44,9 @@ def _load_doc(filename):
 
 def _render_frame(animation, frame_idx, frame_count):
     base=animation.removesuffix('~mirrored')
+    if base=='transform':
+        from . import _oiler_transform
+        return _oiler_transform.render_frame(True, frame_idx, frame_count, base != animation)
     if base=='turnaround':
         views=oiler.TURN_VIEWS if base==animation else oiler.TURN_VIEWS_MIRRORED
         filename,mirrored=views[frame_idx*len(views)//frame_count]

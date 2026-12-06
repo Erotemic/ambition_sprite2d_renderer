@@ -2,8 +2,8 @@
 """Oiler's max-power form, derived from his canonical multiview source.
 
 The five head/face/wrap/glasses layers are carried over from the normal SVG,
-including the failing right eye. The expanded body has its own joints, ripped
-linen and banyan remnants. The ordinary rig's pose builders remain the motion
+including the failing right eye. The expanded body has its own joints, bare chest and
+torn banyan remnants. The ordinary rig's pose builders remain the motion
 authority; only the anatomy and the powered-up neutral stance change.
 """
 from __future__ import annotations
@@ -118,7 +118,7 @@ def project(view, points):
     """Project front-surface markings onto the same cross sections as the body.
 
     The far pec foreshortens, while a real side plane is revealed on the
-    near half. Preserve corner flags for the torn linen.
+    near half. Preserve corner flags for contour detail.
     """
     if form(view) == 'front': return points
     c,co,si = projection(view)
@@ -160,15 +160,7 @@ def torso(view):
             line([(282,212),(296,216),(309,225)],a.O['skin_lt'],2.0),
             line([(248,291),(254,307),(260,321)],a.O['skin_lt'],1.6),
         ]
-        out=skin(smooth(contour),detail,s=6,l=2.7,sw=3.1)
-        # The near collar strip lies on the chest surface; the rear strip
-        # comes over the trapezius and disappears beneath the deltoid.
-        out+=torn_linen([(291,197),(302,208),(307,219),(303,230,True),
-                         (299,225,True),(300,241,True),(294,233,True),
-                         (290,247,True),(290,229),(285,216)])
-        out+=torn_linen([(244,196),(253,195),(258,208),(251,221,True),
-                         (247,215,True),(241,233,True),(238,219),(233,220,True)])
-        return out
+        return skin(smooth(contour),detail,s=6,l=2.7,sw=3.1)
     p=lambda pts:project(view,pts)
     detail=[]
     if mode=='tq':
@@ -202,26 +194,7 @@ def torso(view):
                    crease(m([(31,318),(27,331),(23,339)]),1.1)]
     detail += [crease(p([(280,218),(279,232),(280,248),(280,255)]),1.65),
                ellipse(*p([(280,336)])[0],1.9,1.25,a.O['skin_dk'])]
-    out=skin(smooth(contour),detail,s=6,l=2.7,sw=3.1)
-    # A shirt strip is a marking on the anterior surface, not on the
-    # silhouette. Its foreshortening follows the same volume as the chest.
-    for sign in (-1,1):
-        m=lambda pts:p([(280+sign*x,y,*rest) for x,y,*rest in pts])
-        if sign<0:
-            scrap=[(19,192),(36,201),(44,215),(40,229,True),(34,221,True),
-                   (29,240,True),(24,233,True),(19,250,True),(18,242,True),
-                   (13,247,True),(18,229),(15,217)]
-        else:
-            scrap=[(18,192),(32,199),(42,210),(46,227,True),(38,222,True),
-                   (32,242,True),(27,230,True),(20,247,True),(22,223),(14,210)]
-        out+=torn_linen(m(scrap))
-    return out
-
-
-def torn_linen(pts):
-    # Thin fold highlight and a broken dark fold along the attached edge.
-    return a.C(smooth(pts), 'shirt', [line(pts[:3],a.O['shirt_lt'],1.5),
-              line([pts[1],pts[2],pts[3]],a.O['shirt_sh'],1.25)],s=3,l=1.5,sw=2.0)
+    return skin(smooth(contour),detail,s=6,l=2.7,sw=3.1)
 
 
 def neck(view):
@@ -286,8 +259,8 @@ def arm(view, side, piece):
         f=a.frame(sh,a.ang(sh,el)); L=math.dist(sh,el)
         def pts(ps):return [f(t*L,s*k*outer) for t,s in ps]
         contour=pts([(-.25,0),(-.17,-19),(.03,-30),(.24,-29),(.42,-27),(.63,-29),
-                     (.82,-22),(1.05,-15),(1.15,0),(1.07,15),(.82,23),(.57,29),
-                     (.34,32),(.11,34),(-.13,24)])
+                     (.84,-22),(1.08,-14),(1.18,0),(1.10,16),(.84,24),(.58,30),
+                     (.34,32),(.10,34),(-.15,25)])
         # Deltoid cap above a separate biceps belly and broad triceps.
         detail=[shade(pts([(.05,26),(.20,31),(.41,26),(.56,12),(.44,6),(.31,19),(.12,21)])),
                 shade(pts([(.35,-17),(.47,-25),(.68,-24),(.89,-15),(1.04,-6),(.81,-7),(.61,-12),(.45,-9)])),
@@ -299,21 +272,21 @@ def arm(view, side, piece):
                 line(pts([(.49,-16),(.63,-18),(.75,-13)]),a.O['skin_lt'],2.0)]
         # Don't ink a complete ring across the elbow or shoulder socket.
         return skin(smooth(contour),detail,near=lit,sw=2.6,
-                    edges=[contour[1:8],contour[9:]+contour[:2]])
+                    edges=[contour[1:9],contour[9:]+contour[:2]])
     if piece=='lower':
         _, _, _, wrist_radius = fist_geometry(view, side)
         # pts scales lateral dimensions by k, so compensate at the wrist.
         wrist_width = (wrist_radius + .45) / k
         f=a.frame(el,a.ang(el,wr)); L=math.dist(el,wr)
         def pts(ps):return [f(t*L,s*k*outer) for t,s in ps]
-        contour=pts([(-.25,0),(-.19,-13),(.04,-19),(.23,-24),(.46,-23),(.75,-15),
-                     (1.08,-wrist_width),(1.08,wrist_width),(.78,15),(.43,24),(.20,23),(-.11,15)])
+        contour=pts([(-.31,0),(-.23,-14),(.01,-20),(.22,-24),(.47,-23),(.76,-15),
+                     (1.10,-wrist_width),(1.10,wrist_width),(.80,16),(.44,25),(.18,24),(-.14,16)])
         detail=[shade(pts([(-.06,-11),(.19,-21),(.44,-19),(.81,-11),(1.04,-8),(.77,-5),(.43,-9)])),
                 shade(pts([(.07,14),(.27,20),(.52,17),(.75,9),(.40,10),(.21,10)])),
                 crease(pts([(.10,11),(.37,15),(.62,8),(.88,5)]),1.4),
                 crease(pts([(.80,-4),(.95,-3),(1.02,-5)]),1.0),
                 line(pts([(.23,0),(.43,-1),(.69,3)]),a.O['skin_lt'],2.2)]
-        return skin(smooth(contour),detail,near=lit,sw=2.5,edges=[contour[1:7],contour[7:]])
+        return skin(smooth(contour),detail,near=lit,sw=2.5,edges=[contour[1:8],contour[7:]])
     # Reuse the actual shared 3D hand model, with a closed fist and thicker
     # palm/wrist proportions. The wrist stub fades under the forearm.
     spec, roll, scale, _ = fist_geometry(view, side)
@@ -366,7 +339,7 @@ def legs(view, side, piece):
     return out+cloth(hem,folds,[hem[1:-1]])
 
 
-def waist(view, belt_only=False):
+def waist(view, belt_only=False, *, foreground=False):
     mode=form(view)
     l,r=silhouette(view,338)
     # Belt and top of the pelvis meet the lower thorax in every direction.
@@ -377,6 +350,15 @@ def waist(view, belt_only=False):
        (center,376),(l+9,374),(l-5,355)]
     belt=[(l-1,338),(center,340),(r+1,338),(r+1,349),
           (center,352),(l-1,349)]
+    if foreground:
+        # Just the upper trouser fabric in front of the abdomen. The full
+        # pelvis yoke stays behind the thighs: otherwise their sockets
+        # become visible above the waistband on a deeply bent pose.
+        # The lower edge is a short, uninked transition into the pants.
+        cap=[(l+1,340),(center,342),(r-1,340),(r+4,353),
+             (r+2,359),(center+7,362),(l+6,359),(l-4,353)]
+        return a.C(smooth(cap),'buff_pants',s=2,l=1,sw=2.0,
+                   edges=[cap[2:5],cap[-2:]+cap[:1]])
     if not belt_only:
         return a.C(smooth(c),'buff_pants',[line([(cx,352),(cx-1,361),(cx-5,370)],a.O['buff_pants_sh'],1.5)],s=3,l=1.5,sw=2.4,edges=[c[:2],c[2:4],c[-2:]])
     return a.C(smooth(belt),'boot',s=3,l=2,sw=2.2)+a.buckle(cx,345,10 if mode=='side' else 17 if mode=='tq' else 21,11)
@@ -416,7 +398,7 @@ def joints(view):
 
 def make_svg():
     root=ET.parse(NORMAL).getroot()
-    root.set('data-character-design','oiler-max-power-v7')
+    root.set('data-character-design','oiler-max-power-v10')
     a.use('blue_gold'); a.O.update(buff_pants='#65503e',buff_pants_sh='#443329',buff_pants_lt='#836950'); a._N[0]=0
     for idx,layer in enumerate(root):
         view=layer.get('data-view-key')
@@ -441,8 +423,11 @@ def make_svg():
             z=10 if side in ('far','left') else 20
             for piece,bone_suffix in [('thigh','leg_u'),('shin','leg_l'),('foot','leg_foot')]:
                 bn=f'{side}_{bone_suffix}';add(bn,bn,z,legs(view,side,piece));z+=1
+        # Keep the thigh sockets behind the abdomen; the foreground
+        # waistband covers the rotating lower torso below the belt.
         add('pelvis_yoke','pelvis',9,waist(view))
         add('bare_torso','torso',30,torso(view))
+        add('waist_front','pelvis',34,waist(view,foreground=True))
         add('belt','pelvis',41,waist(view,belt_only=True))
         for side in leg:
             remnant=tatters(view,side)

@@ -481,23 +481,7 @@
     "buff-front-bare_torso-35",
     "buff-front-bare_torso-36",
     "buff-front-bare_torso-37",
-    "buff-front-bare_torso-38",
-    "buff-front-bare_torso-39",
-    "buff-front-bare_torso-40",
-    "buff-front-bare_torso-41",
-    "buff-front-bare_torso-42",
-    "buff-front-bare_torso-43",
-    "buff-front-bare_torso-44",
-    "buff-front-bare_torso-45",
-    "buff-front-bare_torso-46",
-    "buff-front-bare_torso-47",
-    "buff-front-bare_torso-48",
-    "buff-front-bare_torso-49",
-    "buff-front-bare_torso-50",
-    "buff-front-bare_torso-51",
-    "buff-front-bare_torso-52",
-    "buff-front-bare_torso-53",
-    "buff-front-bare_torso-54"
+    "buff-front-bare_torso-38"
    ],
    "pivot": [
     840.0,
@@ -505,6 +489,27 @@
    ],
    "rest_angle": 0.0,
    "svg_source_order": 10
+  },
+  {
+   "name": "waist_front",
+   "bone": "pelvis",
+   "z": 34.0,
+   "kind": "sprite",
+   "include": [
+    "buff-front-waist_front-1",
+    "buff-front-waist_front-2",
+    "buff-front-waist_front-3",
+    "buff-front-waist_front-4",
+    "buff-front-waist_front-5",
+    "buff-front-waist_front-6",
+    "buff-front-waist_front-7"
+   ],
+   "pivot": [
+    840.0,
+    349.0
+   ],
+   "rest_angle": 0.0,
+   "svg_source_order": 11
   },
   {
    "name": "belt",
@@ -526,7 +531,7 @@
     349.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 11
+   "svg_source_order": 12
   },
   {
    "name": "neck",
@@ -550,7 +555,7 @@
     340.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 12
+   "svg_source_order": 13
   },
   {
    "name": "head",
@@ -641,7 +646,7 @@
     199.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 13
+   "svg_source_order": 14
   },
   {
    "name": "face_knowing",
@@ -679,7 +684,7 @@
     199.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 14,
+   "svg_source_order": 15,
    "opacity_channel": "face_knowing_vis",
    "opacity_default": 1.0
   },
@@ -720,7 +725,7 @@
     199.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 15,
+   "svg_source_order": 16,
    "opacity_channel": "face_pleased_vis"
   },
   {
@@ -752,7 +757,7 @@
     199.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 16,
+   "svg_source_order": 17,
    "opacity_channel": "face_delighted_vis"
   },
   {
@@ -788,7 +793,7 @@
     199.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 17,
+   "svg_source_order": 18,
    "opacity_channel": "face_surprised_vis"
   },
   {
@@ -827,7 +832,7 @@
     199.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 18,
+   "svg_source_order": 19,
    "opacity_channel": "face_thinking_vis"
   },
   {
@@ -869,7 +874,7 @@
     199.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 19,
+   "svg_source_order": 20,
    "opacity_channel": "face_stern_vis"
   },
   {
@@ -910,7 +915,7 @@
     199.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 20,
+   "svg_source_order": 21,
    "opacity_channel": "face_worried_vis"
   },
   {
@@ -951,7 +956,7 @@
     199.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 21,
+   "svg_source_order": 22,
    "opacity_channel": "face_hurt_vis"
   },
   {
@@ -970,7 +975,7 @@
     199.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 22,
+   "svg_source_order": 23,
    "opacity_channel": "blink_vis"
   },
   {
@@ -989,7 +994,7 @@
     199.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 23,
+   "svg_source_order": 24,
    "opacity_channel": "talk_vis"
   },
   {
@@ -1017,7 +1022,7 @@
     199.0
    ],
    "rest_angle": 0.0,
-   "svg_source_order": 24,
+   "svg_source_order": 25,
    "opacity_channel": "sunglasses_vis",
    "opacity_default": 1.0,
    "feature": "sunglasses"
@@ -1046,7 +1051,7 @@
     295.0
    ],
    "rest_angle": 97.7218,
-   "svg_source_order": 25
+   "svg_source_order": 26
   },
   {
    "name": "far_arm_u",
@@ -1075,7 +1080,7 @@
     224.0
    ],
    "rest_angle": 69.1791,
-   "svg_source_order": 26
+   "svg_source_order": 27
   },
   {
    "name": "far_hand",
@@ -1090,7 +1095,7 @@
     354.0
    ],
    "rest_angle": 97.8153,
-   "svg_source_order": 27
+   "svg_source_order": 28
   },
   {
    "name": "near_arm_l",
@@ -1116,7 +1121,7 @@
     295.0
    ],
    "rest_angle": 82.2782,
-   "svg_source_order": 28
+   "svg_source_order": 29
   },
   {
    "name": "near_arm_u",
@@ -1145,7 +1150,7 @@
     224.0
    ],
    "rest_angle": 110.8209,
-   "svg_source_order": 29
+   "svg_source_order": 30
   },
   {
    "name": "near_hand",
@@ -1160,7 +1165,7 @@
     354.0
    ],
    "rest_angle": 82.1847,
-   "svg_source_order": 30
+   "svg_source_order": 31
   }
  ],
  "ik_legs": [
