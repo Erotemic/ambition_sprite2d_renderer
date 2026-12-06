@@ -13,7 +13,7 @@ import math
 from pathlib import Path
 from typing import Literal
 
-from PIL import ImageColor
+from PIL import ImageColor, ImageDraw
 
 from ... import handgen as HG
 from ...authoring import rigdoc
@@ -31,6 +31,7 @@ ROPE='#c4a46d'; ROPE_L='#f0d49c'; ROPE_D='#846641'
 WRAP='#e3d6ba'; WRAP_D='#b7a487'; WRAP_L='#f8edd3'
 WOOD='#80563d'; WOOD_L='#b98c5d'; WOOD_D='#503a32'; IRON='#54505a'; IRON_L='#9a9297'
 STRIPE='#40323b'
+HANDLE_RADIUS=4.
 BASE_ROWS = [('idle',8,120),('walk',12,105),('run',12,85),('turnaround',5,80),
              ('notice',6,90),('windup',13,50),('attack_side',20,50),
              ('hit',6,85),('death',14,85),('death_idle',1,200),('talk',8,120)]
@@ -203,7 +204,6 @@ class Motion:
     bob: float = 1.
     swing: float = 1.
     hang: float = 0.
-    near_arm_over_head: bool = False
     strike_angles: tuple[float,float,float] = (-5.,18.,38.)
     strike_lift: float = 0.
     relaxed_curl: float = 0.
@@ -286,7 +286,7 @@ def grip_geometry(breadth,scale,mirrored,weapon,finger_length=1.,relaxed_curl=0.
     if mirrored:
         spec=spec.mirrored()
     if weapon:
-        pose,rod=HG.grip(spec,5./scale)
+        pose,rod=HG.grip(spec,HANDLE_RADIUS/scale,HG.HandPose(hook=.45,thumb_cross=.65))
         return HG.HandGeometry(spec,pose),rod.centre
     else:
         pose=HG.HandPose(tuple(x+relaxed_curl for x in (.33,.39,.43,.48)),.35,spread=.13-relaxed_curl*.19)
@@ -986,15 +986,16 @@ class BruteArt:
         with c.part(placement.name,placement.at,key=self.spec.equipment):
             shape,poly,line,oval=local(c,placement.at)
             if self.spec.equipment=='stone_club':
-                forms.paint_stone_club((shape,poly,line,oval))
+                forms.paint_stone_club((shape,poly,line,oval),handle_radius=HANDLE_RADIUS)
                 return
             # Grip centered on the handgen contact point; the shaft grows away from it.
-            shape((-23,-5),((-27,-4),(-27,4),(-23,5)),((3,5),(11,5),(23,8)),
+            r=HANDLE_RADIUS
+            shape((-23,-r),((-27,-r*.8),(-27,r*.8),(-23,r)),((3,r),(11,r),(23,8)),
                   ((46,13),(79,17),(99,17)),((110,15),(110,-15),(99,-17)),
-                  ((72,-17),(42,-12),(23,-8)),((11,-5),(3,-5),(-23,-5)),fill=WOOD,w=2.3)
+                  ((72,-17),(42,-12),(23,-8)),((11,-r),(3,-r),(-23,-r)),fill=WOOD,w=2.3)
             shape((24,-5),((54,-12),(84,-14),(99,-12)),((105,-8),(104,-4),(100,-3)),((73,-5),(42,-3),(24,-5)),fill=WOOD_L,edge=None)
             shape((22,5),((51,6),(80,10),(104,9)),((104,14),(101,17),(96,16)),((66,15),(39,11),(22,5)),fill=WOOD_D,edge=None)
-            for x in (-20,-14,-8,-2,4,10):line([(x,-5),(x+3,5)],WRAP_D,2.)
+            for x in (-20,-14,-8,-2,4,10):line([(x,-r),(x+3,r)],WRAP_D,1.8)
             for x,r in ((20,9),(99,17)):
                 poly([(x-3,-r),(x+3,-r),(x+3,r),(x-3,r)],IRON,INK,1.4)
                 line([(x-1,-r+2),(x-1,r-2)],IRON_L,1.4)
@@ -1004,7 +1005,7 @@ class BruteArt:
                     line([(x-3,d*(r-1)),(x,d*(r+4))],IRON_L,1.)
                 poly([(x-4,-3),(x, -7),(x+5,-3),(x,3)],IRON,INK,1.)
                 line([(x-3,-3),(x,-6),(x+2,-4)],IRON_L,1.)
-            oval(-24,0,4,7,IRON,INK,1.4)
+            oval(-24,0,4,6,IRON,INK,1.4)
 
 
     def hand_geometry(self,mirrored,weapon):
@@ -1029,16 +1030,73 @@ class BruteArt:
         else:
             forms.paint_muscle_segment(self,c,name,a,b,ra,rb,color,light,far,kind,bulk)
 
+    def weapon_arm_joints(self, shoulder, elbow, wrist, palm_angle):
+        """Fit a fixed-length arm to the authored grip, not a backwards wrist.
+
+        For a given forearm direction the nearest admissible elbow lies on
+        the shoulder circle. Search only the small physiological wrist cone;
+        prefer the original wrist trajectory and an uncrossed elbow. No new
+        animation tracks or species-specific IK are needed.
+        """
+        def turn(a,b): return (a-b+180.)%360.-180.
+        fore=direction_degrees(elbow,wrist)
+        limit=40.
+        if abs(turn(fore,palm_angle))<=limit:
+            return elbow,wrist
+        upper_len,lower_len=self.ARMS
+        def candidate(delta):
+            a=math.radians(palm_angle+delta)
+            dx,dy=lower_len*math.cos(a),lower_len*math.sin(a)
+            ex,ey=wrist[0]-dx-shoulder[0],wrist[1]-dy-shoulder[1]
+            length=math.hypot(ex,ey)
+            if length<1e-6:
+                ex,ey=elbow[0]-shoulder[0],elbow[1]-shoulder[1]
+                length=math.hypot(ex,ey)
+            e=(shoulder[0]+upper_len*ex/length,shoulder[1]+upper_len*ey/length)
+            w=(e[0]+dx,e[1]+dy)
+            fold=abs(turn(palm_angle+delta,direction_degrees(shoulder,e)))
+            cost=math.dist(w,wrist)**2+.16*math.dist(e,elbow)**2+max(0.,fold-145.)**2
+            return cost,e,w
+        # A narrow, deterministic one-dimensional fit around the grip axis.
+        _,e,w=min((candidate(d) for d in range(-40,41,2)),key=lambda v:v[0])
+        return e,w
+
     def arm(self,c,identity,shoulder,goal,view,far,opposite,weapon,club_angle):
         label=identity+'_arm'
         # Outward elbows in the front, rearward elbows in profile.
         elbow,wrist=self.arm_joints(shoulder,goal,view,far,weapon)
+        fore_angle=direction_degrees(elbow,wrist)
+        mirrored=(identity=='left') != opposite
+        geo,contact=self.hand_geometry(mirrored,weapon)
+        # The club head exits the index/thumb end of a hammer grip. Keep
+        # handed orientation stable within a view, including sampled variants.
+        head_side=-1
+        if weapon:
+            if view!='side':
+                head_side=-1 if shoulder[0]<0 else 1
+            if self.spec.carry=='trailing':head_side=-head_side
+            palm_angle=club_angle-90.*head_side
+            elbow,wrist=self.weapon_arm_joints(shoulder,elbow,wrist,palm_angle)
+            fore_angle=direction_degrees(elbow,wrist)
+            # The camera's projected thumb is on the head side of the handle.
+            roll=12. if (mirrored==(head_side==1)) else 145.
+        else:
+            palm_angle=fore_angle
+            roll=150. if not far else 25.
+            if view=='front':roll=145. if identity=='right' else 35.
+        camera=HG.Camera(c.center,0,roll,scale=self.HAND_SCALE)
+        # Fit the forearm and cuff to the projected heel of the same hand
+        # model, rather than using an unrelated species-scaled wrist radius.
+        rcam=math.radians(roll+camera.pitch)
+        heel=self.HAND_SCALE*(.95*geo.spec.palm_half_width*abs(math.cos(rcam))+
+                              .5*geo.spec.palm_depth*abs(math.sin(rcam)))
         base,light=(self.FAR,self.FAR_L) if far else (self.SKIN,self.LIGHT)
         b=self.spec.body
         r=b.arm_bulk*b.upper_arm_bulk
         lower=b.arm_bulk*b.forearm_bulk
         elbow_bulk=(r+lower)/2
-        self.limb_segment(c,label+'_lower',elbow,wrist,15.5*elbow_bulk,10.2*lower,base,light,far,'forearm',bulk=1.25*max(1.,b.forearm_bulk**.45))
+        wrist_radius=min(10.2*lower,heel)
+        self.limb_segment(c,label+'_lower',elbow,wrist,15.5*elbow_bulk,wrist_radius,base,light,far,'forearm',bulk=1.25*max(1.,b.forearm_bulk**.45))
         self.limb_segment(c,label+'_upper',shoulder,elbow,21.5*r,15.5*elbow_bulk,base,light,far,'upper_arm',bulk=1.36)
         # Rounded deltoid fills the shoulder root; it follows the upper bone.
         angle=direction_degrees(shoulder,elbow)-90
@@ -1052,21 +1110,22 @@ class BruteArt:
                       ((5,-6),(-2,-4),(-7,4)),((-9,8),(-12,10),(-15,8)),fill=light,edge=None)
                 if self.spec.outfit.mantle:
                     forms.paint_fur_cap(self,(shape,poly,line,oval))
-        fore_angle=direction_degrees(elbow,wrist)
         if self.spec.outfit.wraps:
-            self.wrapped(c,label+'_wrap',wrist,fore_angle-90,15.*lower,10.4*lower,23.*b.arm_length*b.forearm_length)
-        palm_angle=club_angle+90 if weapon else fore_angle
-        # Match the handgen's wrist and palm plane to the physical side.
-        roll=165. if not far else 30.
-        if view=='front':roll=100. if identity=='right' else 260.
-        geo,contact=self.hand_geometry((identity=='left') != opposite,weapon)
+            self.wrapped(c,label+'_wrap',wrist,fore_angle-90,15.*lower,wrist_radius,23.*b.arm_length*b.forearm_length)
         hand=c.bind(label+'_hand',wrist,degrees=palm_angle,parent=label+'_lower')
         if weapon:
             offset=HG.Camera((0.,0.),0,roll,scale=self.HAND_SCALE).project(contact)
-            self.club(c,c.attach('kanabo',hand.name,offset=offset,degrees=-90.))
-        with c.part(hand.name,hand.at,key=(identity,far,view,opposite,weapon)):
+            self.club(c,c.attach('kanabo',hand.name,offset=offset,degrees=90.*head_side))
+        with c.part(hand.name,hand.at,key=(identity,far,view,opposite,weapon,head_side)):
             if not c.cached:
-                drawing=HG.paint_hand(geo,HG.Camera(c.center,0,roll,scale=self.HAND_SCALE),c.local_size,self.FAR_HAND_STYLE if far else self.HAND_STYLE,c.s,wrist='none')
+                # Keep the weapon as an independent part. At the handgen's
+                # depth-sorted held-object step, clear only the narrow shaft
+                # footprint; subsequently drawn fingers occlude the shaft.
+                def shaft(layer,marks,ss):
+                    x,y=camera.project(contact)
+                    ImageDraw.Draw(layer).rectangle((round((x-HANDLE_RADIUS+.3)*ss),0,round((x+HANDLE_RADIUS-.3)*ss),layer.height),fill=(0,0,0,0))
+                drawing=HG.paint_hand(geo,camera,c.local_size,self.FAR_HAND_STYLE if far else self.HAND_STYLE,c.s,
+                    wrist='none',between=shaft if weapon else None,held_at=contact if weapon else None)
                 c.local.image.alpha_composite(drawing.image)
 
 
@@ -1100,16 +1159,16 @@ class BruteArt:
             return {'raised':(31,-15,-63.),'shoulder':(24,-61,-151.),
                     'low':(19,0,22.),'ready':(39,-21,-19.),'trailing':(-19,-2,-206.)}[self.spec.carry]
         gx,gy=shoulder_x*1.5,1
-        a=-115. if view=='front' else (-125. if j else -55.)
+        a=-115. if view=='front' else -125.
         if not weapon:return gx,gy+self.spec.motion.hang,a
-        if self.spec.carry=='raised':return shoulder_x*1.35,-21,a
-        if self.spec.carry=='shoulder':
-            return shoulder_x*1.25,-60,(-115. if shoulder_x<0 else -65.) if view=='front' else -145.
-        if self.spec.carry=='low':
-            return shoulder_x*1.12,0,(155. if shoulder_x<0 else 25.) if view=='front' else 22.
-        if self.spec.carry=='trailing':
-            return shoulder_x*1.20,-4,(156. if shoulder_x<0 else 24.) if view=='front' else 146.
-        return shoulder_x*1.45,-24,(-155. if shoulder_x<0 else -25.) if view=='front' else -19.
+        # A carry is authored on the negative-X side; reflect its direction
+        # for the opposite visible arm, not its anatomical handedness.
+        def angle(a):return a if shoulder_x<0 else (180.-a+180.)%360.-180.
+        if self.spec.carry=='raised':return shoulder_x*1.35,-21,angle(a)
+        if self.spec.carry=='shoulder':return shoulder_x*1.25,-60,angle(-145.)
+        if self.spec.carry=='low':return shoulder_x*1.12,0,angle(22.)
+        if self.spec.carry=='trailing':return shoulder_x*1.20,-4,angle(146.)
+        return shoulder_x*1.45,-24,angle(-19.)
 
     def pose_scene(self,view,anim,t,opposite=False):
         cyc=math.tau*t
@@ -1184,12 +1243,11 @@ class BruteArt:
         draw_leg(0);draw_leg(1)
         if view!='front':draw_arm(0)
         self.torso(c,view,opposite)
-        foreground=None
-        if self.spec.motion.near_arm_over_head:
-            if view!='front':
-                foreground=1
-            elif self.spec.equipment!='none':
-                foreground=ids.index(self.spec.weapon_hand)
+        # In oblique views j=1 is viewer-near, independent of anatomical
+        # identity or which hand holds the weapon. In a frontal view there
+        # is no near arm; let the armed arm cross the face when necessary.
+        foreground = (1 if view != 'front' else
+                      ids.index(self.spec.weapon_hand) if self.spec.equipment != 'none' else None)
         if view=='front' and foreground!=0:draw_arm(0)
         if foreground!=1:draw_arm(1)
         expression='closed' if hurt>.5 or dead>.5 or (anim=='idle' and .7<t<.87) else 'angry' if load>.3 or strike>.3 else 'talk' if anim=='talk' and math.sin(cyc*2)>0 else 'neutral'

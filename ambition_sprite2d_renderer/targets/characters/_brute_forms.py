@@ -314,13 +314,14 @@ def paint_patchwork(art,painter,l,r,f,view):
     line([(l+w*.32,11),(l+w*.35,22),(l+w*.32,34)],art.TIGER_L,1.55)
 
 
-def paint_stone_club(painter):
+def paint_stone_club(painter, *, handle_radius=5.):
     """A rough stone hammer lashed to a wood haft; same grip as the clubs."""
     shape,poly,line,oval=painter
-    shape((-24,-5),((-29,-4),(-29,4),(-24,5)),((8,5),(37,6),(72,7)),
-          ((76,3),(76,-4),(72,-7)),((38,-6),(8,-5),(-24,-5)),fill='#80563d',w=2.)
+    r=handle_radius
+    shape((-24,-r),((-29,-r*.8),(-29,r*.8),(-24,r)),((8,r),(37,6),(72,7)),
+          ((76,3),(76,-4),(72,-7)),((38,-6),(8,-r),(-24,-r)),fill='#80563d',w=2.)
     line([(-21,-2),(16,-2),(38,-3),(67,-4)],'#b98c5d',1.8)
-    for x in (-21,-15,-9,-3,3,9):line([(x,-4),(x+3,4)],'#b7a487',1.7)
+    for x in (-21,-15,-9,-3,3,9):line([(x,-r+.6),(x+3,r-.6)],'#b7a487',1.7)
     # A single faceted stone head with a wrapped lashing around the neck.
     poly([(48,-9),(54,-20),(76,-25),(103,-19),(115,-5),(111,17),(92,27),(64,20),(52,11)],'#777772',INK,2.2)
     poly([(54,-20),(76,-25),(103,-19),(93,-6),(70,-9),(48,-9)],'#a5a49a',None)

@@ -73,7 +73,7 @@ CYCLOPS = BruteSpec('cyclops_brute','Cyclops (Brute Family)','cyclops',skin=GIAN
               nose_length=.86,hair_style='cropped',beard=True,skull='giant',nose_form='flat',ear_form='round',eye_scale=.96,brow_style='hair'),
     outfit=Outfit(sash_width=0,beads=False,earrings=False,stripe_positions=(),belt='leather',wraps=True,
                   barefoot=True,waist_style='patchwork',mantle=True,bare_thighs=True,pendant=True),
-    equipment='stone_club',carry='low',motion=Motion(stride=.92,lift=.78,stance=.76,bob=.82,swing=.72,near_arm_over_head=True,relaxed_curl=.16),
+    equipment='stone_club',carry='low',motion=Motion(stride=.92,lift=.78,stance=.76,bob=.82,swing=.72,relaxed_curl=.16),
     description='A massive one-eyed giant with a fur mantle, patched leather kilt, bandaged limbs and a lashed stone club.')
 
 TROLL = BruteSpec('troll_brute','Troll (Brute Family)','troll',skin=BRIDGE_SKIN,hair=COARSE_HAIR,cloth=EARTH,hide=LEATHER,sash=LEATHER,
@@ -85,7 +85,7 @@ TROLL = BruteSpec('troll_brute','Troll (Brute Family)','troll',skin=BRIDGE_SKIN,
               nose_length=1.06,hair_style='cropped',beard=False,skull='craggy',nose_form='hooked',
               eye_scale=.91,surface='weathered',brow_style='hair'),
     outfit=Outfit(sash_width=0,beads=False,earrings=False,stripe_positions=(),belt='leather',wraps=False,barefoot=True,waist_style='ragged',bare_thighs=True,pendant=True),
-    equipment='none',motion=Motion(stride=1.15,lift=.72,stance=.74,bob=1.42,swing=1.45,hang=2.,near_arm_over_head=True,relaxed_curl=.27),
+    equipment='none',motion=Motion(stride=1.15,lift=.72,stance=.74,bob=1.42,swing=1.45,hang=2.,relaxed_curl=.27),
     description='A craggy bridge troll with hunched shoulders, long forearms, heavy hands, a hooked nose, coarse hair and ragged hide.')
 
 ORC = BruteSpec('orc','Orc','orc',skin=GREEN,hair=BROWN_HAIR,cloth=OXBLOOD,hide=LEATHER,sash=MOSS,
@@ -111,7 +111,7 @@ CYCLOPS_SHEPHERD = replace(CYCLOPS,name='cyclops_shepherd',display='Cyclops Shep
                  upper_arm_bulk=.93,forearm_bulk=.95,head_width=.88,head_height=1.0,hand_breadth=.98),
     face=replace(CYCLOPS.face,hair_style='shaggy',beard=True,surface='smooth',eye_scale=1.02),
     outfit=replace(CYCLOPS.outfit,mantle=False,wraps=False,waist_style='tunic',torso_cover='tunic',bare_thighs=False),
-    motion=Motion(stride=1.08,lift=1.0,stance=.68,bob=1.03,swing=1.0,near_arm_over_head=True),
+    motion=Motion(stride=1.08,lift=1.0,stance=.68,bob=1.03,swing=1.0),
     description='A rangy, shaggy-haired one-eyed shepherd in a draped tunic.')
 TROLL_CAVE = replace(TROLL,name='troll_cave',display='Cave Troll',skin=ASH,hair=BROWN_HAIR,
     body=replace(TROLL.body,width=1.26,depth=1.35,leg_length=.89,arm_length=1.31,arm_bulk=1.17,
@@ -119,7 +119,7 @@ TROLL_CAVE = replace(TROLL,name='troll_cave',display='Cave Troll',skin=ASH,hair=
     face=replace(TROLL.face,hair_style='cropped',beard=True,ear_length=.80,nose_form='bulb',nose_length=1.04,
                  left_tusk=1.12,right_tusk=.60),
     outfit=replace(TROLL.outfit,waist_style='patchwork',belt='leather'),equipment='club',carry='trailing',
-    motion=Motion(stride=.88,lift=.60,stance=.78,bob=1.05,swing=.8,hang=5.,near_arm_over_head=True,strike_angles=(-20.,-29.,-40.),strike_lift=12.),
+    motion=Motion(stride=.88,lift=.60,stance=.78,bob=1.05,swing=.8,hang=5.,strike_angles=(-20.,-29.,-40.),strike_lift=12.),
     description='A stocky, broad-handed cave troll carrying a hardwood cudgel behind the body.')
 TROLL_BOG = replace(TROLL,name='troll_bog',display='Bog Troll',skin=BOG_SKIN,hair=WHITE_HAIR,hide=MOSS,
     body=replace(TROLL.body,width=.83,depth=1.05,torso_height=1.17,leg_length=1.20,arm_length=1.43,
@@ -127,7 +127,7 @@ TROLL_BOG = replace(TROLL,name='troll_bog',display='Bog Troll',skin=BOG_SKIN,hai
                  head_forward=20,head_drop=25,stoop=24),
     face=replace(TROLL.face,left_tusk=.48,right_tusk=.88,ear_length=1.40,nose_length=1.28,hair_style='shaggy'),
     outfit=replace(TROLL.outfit,waist_style='ragged'),
-    motion=Motion(stride=1.20,lift=1.04,stance=.70,bob=1.35,swing=1.58,hang=5.,near_arm_over_head=True),
+    motion=Motion(stride=1.20,lift=1.04,stance=.70,bob=1.35,swing=1.58,hang=5.),
     description='A taller, lankier bog troll with long fingers, pale coarse hair and greenish skin.')
 ORC_VETERAN = replace(ORC,name='orc_veteran',display='Orc Veteran',skin=ASH,hair=BROWN_HAIR,
     body=replace(ORC.body,width=1.04,depth=.91,arm_bulk=1.05,leg_length=.98,head_width=.94),
