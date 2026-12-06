@@ -1,4 +1,3 @@
-<?xml version='1.0' encoding='utf-8'?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1600mm" height="600mm" viewBox="0 0 1600 600" data-overlay-ref="height:188 head:30.5970 trunk:55.1103 leg:88.8300">
   <g data-view="front">
     <g data-overlay-part="head" data-overlay-mode="replace" data-overlay-anchor="neck" data-overlay-scale="head head" transform="translate(160.00,180.94)">
@@ -35,6 +34,7 @@
       <path d="M-10,-112.66 L10,-112.66 L28,-104.58 L37,-93.8 L38,26.08 L-38,26.08 L-37,-93.8 L-28,-104.58 Z" fill="#27212b" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-10,-112.66 L10,-112.66 L28,-104.58 L37,-93.8 L38,26.08 L-38,26.08 L-37,-93.8 L-28,-104.58 Z" fill="#f4efe4" />
       <path d="M-17,-112.66 L-6,-112.66 L-2,-60.13 L-17,-60.13 Z" fill="#c8c4bc" />
+      <path d="M-40,20 Q0,23 40,20 L43,39 Q0,45 -43,39 Z" fill="#464954" />
       <path d="M0,-53.39 L9.5,-104.58 L18,-104.58 L18,26.08 C12,28.77 6,32.14 0.5,37.53 Z" fill="#27212b" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M0,-53.39 L9.5,-104.58 L18,-104.58 L18,26.08 C12,28.77 6,32.14 0.5,37.53 Z" fill="#777c87" />
       <path d="M0,-53.39 L-9.5,-104.58 L-18,-104.58 L-18,26.08 C-12,28.77 -6,32.14 -0.5,37.53 Z" fill="#27212b" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
@@ -58,49 +58,49 @@
       <path d="M1.6,-25.11 C5,-18.37 9,-16.35 13,-16.35" fill="none" stroke="#ead3a0" stroke-width=".5" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g data-overlay-part="torso__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height trunk" transform="translate(160.00,305.57)">
-      <path d="M-10.5,-115.35 C-18.0,-115.35 -27.0,-110.64 -34.0,-102.56 C-38.5,-97.17 -39.8,-88.41 -39.6,-78.98 C-39.6,-60.13 -39.2,-33.19 -38.0,-8.94 C-37.4,4.53 -37.6,18.0 -38.4,34.83 M-15.5,34.83 C-15.0,9.92 -14.6,-14.33 -14.0,-38.57 C-12.6,-60.13 -11.4,-81.68 -10.4,-100.54 C-10.2,-105.92 -10.2,-111.31 -10.5,-115.35 L-10.5,-115.35" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-10.5,-115.35 C-18,-115.35 -27,-110.64 -34,-102.56 C-38.5,-97.17 -39.8,-88.41 -39.6,-78.98 C-39.6,-60.13 -39.2,-33.19 -38,-8.94 C-37.4,4.53 -37.6,18 -38.4,34.83 L-15.5,34.83 C-15,9.92 -14.6,-14.33 -14,-38.57 C-12.6,-60.13 -11.4,-81.68 -10.4,-100.54 C-10.2,-105.92 -10.2,-111.31 -10.5,-115.35 Z" fill="#34465b" />
-      <path d="M-38,-8.94 C-37.4,4.53 -37.6,18 -38.4,34.83 L-29,34.83 C-29,7.22 -31,-33.19 -35,-60.13 C-36.5,-76.29 -37.5,-89.76 -39,-92.45 C-39.8,-87.07 -39.6,-81.68 -39.6,-78.98 C-39.6,-60.13 -39.2,-33.19 -38,-8.94 Z" fill="#223043" />
-      <path d="M-34,-99 Q-25,-106 -20,-111 L-21,-86 Q-30,-70 -30,-45 L-30,30 L-35,30 Q-36,-25 -35,-70 Z" fill="#3c5168" />
-      <path d="M-10.4,-103.23 C-11.6,-84.37 -12.8,-60.13 -14,-38.57 C-17.5,-53.39 -21.5,-68.21 -25.5,-80.33 L-21.6,-85.18 C-21.4,-93.8 -20.2,-101.88 -18.6,-110.5 C-15.6,-109.69 -12.8,-107 -10.4,-103.23 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-10.4,-103.23 C-11.6,-84.37 -12.8,-60.13 -14,-38.57 C-17.5,-53.39 -21.5,-68.21 -25.5,-80.33 L-21.6,-85.18 C-21.4,-93.8 -20.2,-101.88 -18.6,-110.5 C-15.6,-109.69 -12.8,-107 -10.4,-103.23 Z" fill="#283749" />
-      <path d="M10.5,-115.35 C18.0,-115.35 27.0,-110.64 34.0,-102.56 C38.5,-97.17 39.8,-88.41 39.6,-78.98 C39.6,-60.13 39.2,-33.19 38.0,-8.94 C37.4,4.53 37.6,18.0 38.4,34.83 M15.5,34.83 C15.0,9.92 14.6,-14.33 14.0,-38.57 C12.6,-60.13 11.4,-81.68 10.4,-100.54 C10.2,-105.92 10.2,-111.31 10.5,-115.35 L10.5,-115.35" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M10.5,-115.35 C18,-115.35 27,-110.64 34,-102.56 C38.5,-97.17 39.8,-88.41 39.6,-78.98 C39.6,-60.13 39.2,-33.19 38,-8.94 C37.4,4.53 37.6,18 38.4,34.83 L15.5,34.83 C15,9.92 14.6,-14.33 14,-38.57 C12.6,-60.13 11.4,-81.68 10.4,-100.54 C10.2,-105.92 10.2,-111.31 10.5,-115.35 Z" fill="#34465b" />
-      <path d="M33,-60.13 C33.6,-46.66 31.5,-26.45 30.6,-8.94 C31.8,-22.41 34,-41.27 35.6,-60.13 C36.2,-70.9 35.8,-81.68 34.6,-89.76 C34,-81.68 33.4,-70.9 33,-60.13 Z" fill="#596c7f" />
-      <path d="M10.4,-103.23 C11.6,-84.37 12.8,-60.13 14,-38.57 C17.5,-53.39 21.5,-68.21 25.5,-80.33 L21.6,-85.18 C21.4,-93.8 20.2,-101.88 18.6,-110.5 C15.6,-109.69 12.8,-107 10.4,-103.23 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M10.4,-103.23 C11.6,-84.37 12.8,-60.13 14,-38.57 C17.5,-53.39 21.5,-68.21 25.5,-80.33 L21.6,-85.18 C21.4,-93.8 20.2,-101.88 18.6,-110.5 C15.6,-109.69 12.8,-107 10.4,-103.23 Z" fill="#283749" />
+      <path d="M-10.5,-115.35 C-18,-115.35 -27.06,-110.64 -34.265,-102.56 C-39.031,-97.17 -40.873,-88.41 -41.466,-78.98 C-42.595,-60.13 -40.559,-33.19 -39.185,-8.94 C-40.181,4.53 -42.116,18 -44,40.83 M-15.734,40.83 C-15.076,9.92 -14.602,-14.33 -14,-38.57 C-12.6,-60.13 -11.4,-81.68 -10.4,-100.54 C-10.2,-105.92 -10.2,-111.31 -10.5,-115.35 L-10.5,-115.35" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-10.5,-115.35 C-18,-115.35 -27.06,-110.64 -34.265,-102.56 C-39.031,-97.17 -40.873,-88.41 -41.466,-78.98 C-42.595,-60.13 -40.559,-33.19 -39.185,-8.94 C-40.181,4.53 -42.116,18 -44,40.83 L-15.734,40.83 C-15.076,9.92 -14.602,-14.33 -14,-38.57 C-12.6,-60.13 -11.4,-81.68 -10.4,-100.54 C-10.2,-105.92 -10.2,-111.31 -10.5,-115.35 Z" fill="#34465b" />
+      <path d="M-39.185,-8.94 C-40.181,4.53 -42.116,18 -44,40.83 L-32.398,40.83 C-30.99,7.22 -31.93,-33.19 -37.68,-60.13 C-38.547,-76.29 -38.474,-89.76 -39.793,-92.45 C-40.976,-87.07 -41.227,-81.68 -41.466,-78.98 C-42.595,-60.13 -40.559,-33.19 -39.185,-8.94 Z" fill="#2c3e51" />
+      <path d="M-34.377,-99 Q-25.08,-106 -20.013,-111 L-21.199,-86 Q-31.641,-70 -31.501,-45 L-36.531,34.801 L-36.839,34.801 Q-36.646,-25 -37.325,-70 Z" fill="#3c5065" />
+      <path d="M-10.4,-103.23 C-11.6,-84.37 -12.8,-60.13 -14,-38.57 C-17.5,-53.39 -22,-68.21 -26.189,-80.33 L-21.852,-85.18 C-21.527,-93.8 -20.239,-101.88 -18.604,-110.5 C-15.6,-109.69 -12.8,-107 -10.4,-103.23 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-10.4,-103.23 C-11.6,-84.37 -12.8,-60.13 -14,-38.57 C-17.5,-53.39 -22,-68.21 -26.189,-80.33 L-21.852,-85.18 C-21.527,-93.8 -20.239,-101.88 -18.604,-110.5 C-15.6,-109.69 -12.8,-107 -10.4,-103.23 Z" fill="#283749" />
+      <path d="M10.5,-115.35 C18,-115.35 27.06,-110.64 34.265,-102.56 C39.031,-97.17 40.873,-88.41 41.466,-78.98 C42.595,-60.13 40.559,-33.19 39.185,-8.94 C40.181,4.53 42.116,18 44,40.83 M15.734,40.83 C15.076,9.92 14.602,-14.33 14,-38.57 C12.6,-60.13 11.4,-81.68 10.4,-100.54 C10.2,-105.92 10.2,-111.31 10.5,-115.35 L10.5,-115.35" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M10.5,-115.35 C18,-115.35 27.06,-110.64 34.265,-102.56 C39.031,-97.17 40.873,-88.41 41.466,-78.98 C42.595,-60.13 40.559,-33.19 39.185,-8.94 C40.181,4.53 42.116,18 44,40.83 L15.734,40.83 C15.076,9.92 14.602,-14.33 14,-38.57 C12.6,-60.13 11.4,-81.68 10.4,-100.54 C10.2,-105.92 10.2,-111.31 10.5,-115.35 Z" fill="#34465b" />
+      <path d="M35.365,-60.13 C35.655,-46.66 32.105,-26.45 31.409,-8.94 C32.267,-22.41 35.738,-41.27 38.375,-60.13 C38.628,-70.9 37.325,-81.68 35.451,-89.76 C35.37,-81.68 35.455,-70.9 35.365,-60.13 Z" fill="#596c7f" />
+      <path d="M10.4,-103.23 C11.6,-84.37 12.8,-60.13 14,-38.57 C17.5,-53.39 22,-68.21 26.189,-80.33 L21.852,-85.18 C21.527,-93.8 20.239,-101.88 18.604,-110.5 C15.6,-109.69 12.8,-107 10.4,-103.23 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M10.4,-103.23 C11.6,-84.37 12.8,-60.13 14,-38.57 C17.5,-53.39 22,-68.21 26.189,-80.33 L21.852,-85.18 C21.527,-93.8 20.239,-101.88 18.604,-110.5 C15.6,-109.69 12.8,-107 10.4,-103.23 Z" fill="#283749" />
       <path d="M12.4,-97.84 C13,-81.68 13.4,-62.82 14,-46.66" fill="none" stroke="#596c7f" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-12.4,-97.84 C-13,-81.68 -13.4,-62.82 -14,-46.66" fill="none" stroke="#596c7f" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M27,-101 Q34,-92 35,-73 Q32,-54 31,-38 L29,27 L23,29 Q26,-2 26,-40 Z" fill="#3c5168" />
-      <path d="M19,8 Q25,10 31,8 L30,15 Q25,17 19,15 Z" fill="#223043" stroke="#192432" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-19,8 Q-25,10 -31,8 L-30,15 Q-25,17 -19,15 Z" fill="#223043" stroke="#192432" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M19,8 L31,8 L30,11 L19,11 Z" fill="#3c5168" />
-      <path d="M-19,8 L-31,8 L-30,11 L-19,11 Z" fill="#3c5168" />
-      <path d="M19,8 L31,8" fill="none" stroke="#596c7f" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-19,8 L-31,8" fill="none" stroke="#596c7f" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M24,-59 L34,-62 L34,-58 L24,-55 Z" fill="#223043" stroke="#192432" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M24,-59 L33,-62" fill="none" stroke="#596c7f" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M27.174,-101 Q34.692,-92 37.126,-73 Q34.146,-54 32.215,-38 L28.801,30.312 L28.473,33.339 Q26.962,-2 26.822,-40 Z" fill="#3c5065" />
+      <path d="M19.636,8 Q26.61,10 33.34,8 L32.802,15 Q27.003,17 19.813,15 Z" fill="#223043" stroke="#192432" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-19.636,8 Q-26.61,10 -33.34,8 L-32.802,15 Q-27.003,17 -19.813,15 Z" fill="#223043" stroke="#192432" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M19.636,8 L33.34,8 L32.466,11 L19.715,11 Z" fill="#3c5168" />
+      <path d="M-19.636,8 L-33.34,8 L-32.466,11 L-19.715,11 Z" fill="#3c5168" />
+      <path d="M19.636,8 L33.34,8" fill="none" stroke="#596c7f" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-19.636,8 L-33.34,8" fill="none" stroke="#596c7f" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M24.947,-59 L36.499,-62 L36.523,-58 L24.93,-55 Z" fill="#223043" stroke="#192432" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M24.947,-59 L35.343,-62" fill="none" stroke="#596c7f" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
     </g>
-    <g data-overlay-part="near_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="near_hip" data-overlay-scale="height leg" transform="translate(138.22,358.01)">
-      <path d="M-16.6,-22.2 L6.3,-22.2 C5.3,10.3 8.8,57.33 9.8,80.33 Q9.8,85.33 4.800000000000001,85.33 Q-6.699999999999999,87.33 -18.2,84.33 Q-23.2,83.33 -23.2,78.33 C-22.2,57.33 -15.600000000000001,10.3 -16.6,-22.2 Z" fill="#34465b" stroke="#27212b" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-14.600000000000001,-17.7 Q-12.600000000000001,22.3 -18.2,82.33 Q-22.2,82.33 -23.2,78.33 C-22.2,57.33 -15.600000000000001,10.3 -16.6,-21.7 Z" fill="#223043" />
-      <path d="M-8.356000000000002,-18.7 C-5.6080000000000005,10.3 -6.753,63.33 -9.01,84.33 L-1.4199999999999982,84.33 Q-1.943999999999999,28.3 -3.3180000000000014,-18.7 Z" fill="#3a4d62" />
-      <path d="M4.5,-15.7 Q4.3,19.3 7.500000000000001,77.33" fill="none" stroke="#465b71" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-18.2,81.33 Q-6.699999999999999,84.33 4.800000000000001,82.33" fill="none" stroke="#465b71" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+    <g data-overlay-part="near_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height leg" transform="translate(160.00,305.57)" data-overlay-bone="near_coat" data-overlay-parent="torso" data-overlay-pivot="-21.7829 37.0" data-overlay-z="32.5">
+      <path d="M-39,333.4 Q-29.85,324.4 -18.7,333.4 Q-16.7,341.4 -15.7,346.4 C-16.7,370.4 -28,414 -31,438 Q-32,443 -37,443 Q-47.0,446 -59,441 Q-63,440 -63,435 C-61,407 -49,371.4 -44,346.4 Q-43,337.4 -39,333.4 Z" fill="#34465b" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.002860 -305.569507)" />
+      <path d="M-15.7,346.4 C-16.7,370.4 -28,414 -31,438 Q-32,443 -37,443 Q-47.0,446 -59,441 Q-63,440 -63,435 C-61,407 -49,371.4 -44,346.4" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.002860 -305.569507)" stroke="#27212b" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M-43,347.4 C-39,375.4 -52,410 -51,439 Q-56,439 -61,435 C-60,407 -48,371.4 -43,347.4 Z" fill="#2c3e51" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.002860 -305.569507)" />
+      <path d="M-32.85,343.4 C-27.85,370.4 -41.0,412 -42.0,439 L-52.0,439 C-50.0,406 -33.85,371.4 -32.85,343.4 Z" fill="#3c5165" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.002860 -305.569507)" />
+      <path d="M-19.7,346.4 C-20.7,371.4 -32,414 -35,438 L-38,440 C-36,414 -22.7,369.4 -19.7,346.4 Z" fill="#2b3b4d" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.002860 -305.569507)" />
+      <path d="M-59,437 Q-47.0,442 -36,439" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.002860 -305.569507)" stroke="#4a5e73" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round" />
     </g>
-    <g data-overlay-part="far_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="far_hip" data-overlay-scale="height leg" transform="translate(181.78,358.01)">
-      <path d="M-6.3,-22.2 L16.6,-22.2 C15.600000000000001,10.3 22.2,57.33 23.2,80.33 Q23.2,85.33 18.2,85.33 Q6.699999999999999,87.33 -4.800000000000001,84.33 Q-9.8,83.33 -9.8,78.33 C-8.8,57.33 -5.3,10.3 -6.3,-22.2 Z" fill="#34465b" stroke="#27212b" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-4.3,-17.7 Q-2.3,22.3 -4.800000000000001,82.33 Q-8.8,82.33 -9.8,78.33 C-8.8,57.33 -5.3,10.3 -6.3,-21.7 Z" fill="#223043" />
-      <path d="M1.944,-18.7 C4.692000000000001,10.3 3.5470000000000015,63.33 4.389999999999999,84.33 L11.98,84.33 Q8.356000000000002,28.3 6.982,-18.7 Z" fill="#3a4d62" />
-      <path d="M14.8,-15.7 Q14.600000000000001,19.3 20.9,77.33" fill="none" stroke="#465b71" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-4.800000000000001,81.33 Q6.699999999999999,84.33 18.2,82.33" fill="none" stroke="#465b71" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+    <g data-overlay-part="far_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height leg" transform="translate(160.00,305.57)" data-overlay-bone="far_coat" data-overlay-parent="torso" data-overlay-pivot="21.7829 37.0" data-overlay-z="32.0">
+      <path d="M-39,333.4 Q-29.85,324.4 -18.7,333.4 Q-16.7,341.4 -15.7,346.4 C-16.7,370.4 -28,414 -31,438 Q-32,443 -37,443 Q-47.0,446 -59,441 Q-63,440 -63,435 C-61,407 -49,371.4 -44,346.4 Q-43,337.4 -39,333.4 Z" fill="#34465b" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002860 -305.569507)" />
+      <path d="M-15.7,346.4 C-16.7,370.4 -28,414 -31,438 Q-32,443 -37,443 Q-47.0,446 -59,441 Q-63,440 -63,435 C-61,407 -49,371.4 -44,346.4" fill="none" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002860 -305.569507)" stroke="#27212b" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M-43,347.4 C-39,375.4 -52,410 -51,439 Q-56,439 -61,435 C-60,407 -48,371.4 -43,347.4 Z" fill="#2c3e51" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002860 -305.569507)" />
+      <path d="M-32.85,343.4 C-27.85,370.4 -41.0,412 -42.0,439 L-52.0,439 C-50.0,406 -33.85,371.4 -32.85,343.4 Z" fill="#3c5165" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002860 -305.569507)" />
+      <path d="M-19.7,346.4 C-20.7,371.4 -32,414 -35,438 L-38,440 C-36,414 -22.7,369.4 -19.7,346.4 Z" fill="#2b3b4d" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002860 -305.569507)" />
+      <path d="M-59,437 Q-47.0,442 -36,439" fill="none" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002860 -305.569507)" stroke="#4a5e73" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round" />
     </g>
     <g data-overlay-part="near_leg_u__outer_drape" data-overlay-mode="replace" data-overlay-anchor="near_hip" data-overlay-scale="height leg" transform="translate(138.22,358.01)">
-    
-  </g>
+      </g>
     <g data-overlay-part="far_leg_u__outer_drape" data-overlay-mode="replace" data-overlay-anchor="far_hip" data-overlay-scale="height leg" transform="translate(181.78,358.01)">
-    
-  </g>
+      </g>
     <g data-overlay-part="torso__bow_tie" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height trunk" transform="translate(160.00,305.57)">
       <path d="M-2,-96 L-11,-100 Q-12,-95 -11,-90 L-2,-94 Z" fill="#262a36" stroke="#27212b" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M2,-96 L10,-100 Q11,-95 10,-90 L2,-94 Z" fill="#262a36" stroke="#27212b" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
@@ -136,10 +136,6 @@
       <path d="M-5.947,-6.214 Q-5.947,-7.464 -4.697,-7.464 Q-3.447,-7.464 -3.447,-6.214 Q-3.447,-4.964 -4.697,-4.964 Q-5.947,-4.964 -5.947,-6.214 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-5.947,-3.214 Q-5.947,-4.464 -4.697,-4.464 Q-3.447,-4.464 -3.447,-3.214 Q-3.447,-1.964 -4.697,-1.964 Q-5.947,-1.964 -5.947,-3.214 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
     </g>
-    <g data-overlay-part="near_leg_l__legwear" data-overlay-mode="over" data-overlay-anchor="near_knee" data-overlay-scale="height height" transform="translate(137.124,452.817)">
-      <path d="M-2.003,20.111 Q-1.359,52.933 -1.242,98.442" fill="none" stroke="#646571" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-0.503,23.111 Q-0.159,52.933 -0.442,97.442" fill="none" stroke="#343640" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
-    </g>
     <g data-overlay-part="near_foot__footwear" data-overlay-mode="over" data-overlay-anchor="near_ankle" data-overlay-scale="height height" transform="translate(136.031,558.679)">
       <path d="M-3.789,4.198 Q-0.001,5.398 3.787,4.198" fill="none" stroke="#736b69" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-3.789,7.115 Q-0.001,8.315 3.787,7.115" fill="none" stroke="#736b69" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
@@ -151,10 +147,6 @@
       <path d="M9.693,-11.277 Q0.794,-11.875 -8.105,-12.472" fill="none" stroke="#596c7f" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M3.447,-6.214 Q3.447,-7.464 4.697,-7.464 Q5.947,-7.464 5.947,-6.214 Q5.947,-4.964 4.697,-4.964 Q3.447,-4.964 3.447,-6.214 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M3.447,-3.214 Q3.447,-4.464 4.697,-4.464 Q5.947,-4.464 5.947,-3.214 Q5.947,-1.964 4.697,-1.964 Q3.447,-1.964 3.447,-3.214 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
-    </g>
-    <g data-overlay-part="far_leg_l__legwear" data-overlay-mode="over" data-overlay-anchor="far_knee" data-overlay-scale="height height" transform="translate(182.876,452.817)">
-      <path d="M-1.585,20.149 Q-0.268,52.950 0.790,98.447" fill="none" stroke="#646571" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-0.085,23.149 Q0.932,52.950 1.590,97.447" fill="none" stroke="#343640" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g data-overlay-part="far_foot__footwear" data-overlay-mode="over" data-overlay-anchor="far_ankle" data-overlay-scale="height height" transform="translate(183.969,558.679)">
       <path d="M-3.787,4.198 Q0.001,5.398 3.789,4.198" fill="none" stroke="#736b69" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
@@ -200,6 +192,7 @@
       <path d="M-14,-114 L10,-114 L30,-105.92 L40,-92.45 L40,26.08 L-40,26.08 L-40,-92.45 L-30,-105.92 Z" fill="#27212b" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-14,-114 L10,-114 L30,-105.92 L40,-92.45 L40,26.08 L-40,26.08 L-40,-92.45 L-30,-105.92 Z" fill="#f4efe4" />
       <path d="M12,-53.39 L5,-104.58 L-12,-104.58 L-12,26.08 C-3,28.77 5,32.14 12.5,37.53 Z" fill="#27212b" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-40,20 Q2,24 40,20 L42,40 Q4,45 -42,38 Z" fill="#464954" />
       <path d="M12,-53.39 L5,-104.58 L-12,-104.58 L-12,26.08 C-3,28.77 5,32.14 12.5,37.53 Z" fill="#777c87" />
       <path d="M12,-53.39 L18,-104.58 L30,-104.58 L30,26.08 C24,28.77 18,32.14 12.5,37.53 Z" fill="#27212b" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M12,-53.39 L18,-104.58 L30,-104.58 L30,26.08 C24,28.77 18,32.14 12.5,37.53 Z" fill="#777c87" />
@@ -222,40 +215,43 @@
       <path d="M13.2,-25.11 C15.54,-18.37 18.32,-16.35 21.1,-16.35" fill="none" stroke="#ead3a0" stroke-width=".5" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g data-overlay-part="torso__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height trunk" transform="translate(480.00,305.57)">
-      <path d="M-2.0,-115.35 C-12.0,-115.35 -24.0,-111.31 -32.0,-104.04 C-38.0,-98.65 -40.6,-89.76 -40.6,-78.98 C-40.6,-57.43 -40.4,-33.19 -39.4,-8.94 C-38.8,4.53 -39.0,18.0 -39.6,34.83 M3.6,34.83 C3.4,9.92 3.6,-14.33 4.0,-38.57 C3.2,-60.13 2.2,-81.68 1.6,-100.54 C1.4,-105.92 0.0,-111.31 -2.0,-115.35 L-2.0,-115.35" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-2,-115.35 C-12,-115.35 -24,-111.31 -32,-104.04 C-38,-98.65 -40.6,-89.76 -40.6,-78.98 C-40.6,-57.43 -40.4,-33.19 -39.4,-8.94 C-38.8,4.53 -39,18 -39.6,34.83 L3.6,34.83 C3.4,9.92 3.6,-14.33 4,-38.57 C3.2,-60.13 2.2,-81.68 1.6,-100.54 C1.4,-105.92 0,-111.31 -2,-115.35 Z" fill="#34465b" />
-      <path d="M-39.4,-8.94 C-38.8,4.53 -39,18 -39.6,34.83 L-31,34.83 C-31,7.22 -33,-33.19 -36,-60.13 C-37.4,-76.29 -38.6,-89.76 -39.6,-92.45 C-40.6,-87.07 -40.6,-81.68 -40.6,-78.98 C-40.6,-57.43 -40.4,-33.19 -39.4,-8.94 Z" fill="#223043" />
-      <path d="M-33,-99 Q-24,-109 -12,-111 L-12,-90 Q-24,-69 -24,-42 L-23,29 L-32,29 Q-34,-16 -35,-65 Z" fill="#3c5168" />
+      <path d="M-2,-115.35 C-12,-115.35 -24.037,-111.31 -32.198,-104.04 C-38.463,-98.65 -41.574,-89.76 -42.466,-78.98 C-43.591,-57.43 -41.759,-33.19 -40.374,-8.94 C-41.044,4.53 -42.621,18 -44,40.83 M3.56,40.83 C3.361,9.92 3.596,-14.33 4,-38.57 C3.2,-60.13 2.2,-81.68 1.6,-100.54 C1.4,-105.92 0,-111.31 -2,-115.35 L-2,-115.35" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-2,-115.35 C-12,-115.35 -24.037,-111.31 -32.198,-104.04 C-38.463,-98.65 -41.574,-89.76 -42.466,-78.98 C-43.591,-57.43 -41.759,-33.19 -40.374,-8.94 C-41.044,4.53 -42.621,18 -44,40.83 L3.56,40.83 C3.361,9.92 3.596,-14.33 4,-38.57 C3.2,-60.13 2.2,-81.68 1.6,-100.54 C1.4,-105.92 0,-111.31 -2,-115.35 Z" fill="#34465b" />
+      <path d="M-40.374,-8.94 C-41.044,4.53 -42.621,18 -44,40.83 L-34.532,40.83 C-33.07,7.22 -34.073,-33.19 -38.838,-60.13 C-39.503,-76.29 -39.574,-89.76 -40.393,-92.45 C-41.776,-87.07 -42.227,-81.68 -42.466,-78.98 C-43.591,-57.43 -41.759,-33.19 -40.374,-8.94 Z" fill="#2c3e51" />
+      <path d="M-33.353,-99 Q-24.048,-109 -12,-111 L-12,-90 Q-24.841,-69 -24.672,-42 L-30.388,33.339 L-30.883,33.339 Q-33.601,-16 -37.572,-65 Z" fill="#3c5065" />
       <path d="M1.6,-103.23 C2.4,-84.37 3.2,-60.13 4,-38.57 C-0.6,-53.39 -5.6,-68.21 -11,-80.33 L-7,-85.18 C-6.6,-93.8 -5,-101.88 -2.6,-110.5 C-0.6,-109.16 0.8,-106.73 1.6,-103.23 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M1.6,-103.23 C2.4,-84.37 3.2,-60.13 4,-38.57 C-0.6,-53.39 -5.6,-68.21 -11,-80.33 L-7,-85.18 C-6.6,-93.8 -5,-101.88 -2.6,-110.5 C-0.6,-109.16 0.8,-106.73 1.6,-103.23 Z" fill="#283749" />
-      <path d="M22.0,-115.35 C28.0,-114.0 33.0,-109.96 36.0,-103.23 C39.4,-96.49 41.0,-88.41 40.6,-78.98 C40.4,-57.43 39.6,-33.19 38.4,-8.94 C37.8,4.53 38.0,18.0 38.6,34.83 M24.6,34.83 C24.4,9.92 24.2,-14.33 24.0,-38.57 C23.4,-60.13 22.6,-81.68 22.4,-100.54 C22.2,-105.92 22.0,-111.31 22.0,-115.35 L22.0,-115.35" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M22,-115.35 C28,-114 33,-109.96 36,-103.23 C39.4,-96.49 41,-88.41 40.6,-78.98 C40.4,-57.43 39.6,-33.19 38.4,-8.94 C37.8,4.53 38,18 38.6,34.83 L24.6,34.83 C24.4,9.92 24.2,-14.33 24,-38.57 C23.4,-60.13 22.6,-81.68 22.4,-100.54 C22.2,-105.92 22,-111.31 22,-115.35 Z" fill="#223043" />
-      <path d="M22.4,-103.23 C23,-84.37 23.6,-60.13 24,-38.57 C26,-53.39 28.4,-68.21 31,-80.33 L28.4,-84.91 C28.4,-93.8 27.8,-101.88 26.6,-110.5 C25,-109.16 23.4,-106.46 22.4,-103.23 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M22.4,-103.23 C23,-84.37 23.6,-60.13 24,-38.57 C26,-53.39 28.4,-68.21 31,-80.33 L28.4,-84.91 C28.4,-93.8 27.8,-101.88 26.6,-110.5 C25,-109.16 23.4,-106.46 22.4,-103.23 Z" fill="#283749" />
+      <path d="M22.014,-115.35 C28.043,-114 33.108,-109.96 36.278,-103.23 C39.964,-96.49 42.073,-88.41 42.466,-78.98 C43.391,-57.43 40.959,-33.19 39.366,-8.94 C39.961,4.53 41.521,18 43,40.83 M24.781,40.83 C24.482,9.92 24.297,-14.33 24.577,-38.57 C24.251,-60.13 22.994,-81.68 22.489,-100.54 C22.248,-105.92 22.024,-111.31 22.014,-115.35 L22.014,-115.35" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M22.014,-115.35 C28.043,-114 33.108,-109.96 36.278,-103.23 C39.964,-96.49 42.073,-88.41 42.466,-78.98 C43.391,-57.43 40.959,-33.19 39.366,-8.94 C39.961,4.53 41.521,18 43,40.83 L24.781,40.83 C24.482,9.92 24.297,-14.33 24.577,-38.57 C24.251,-60.13 22.994,-81.68 22.489,-100.54 C22.248,-105.92 22.024,-111.31 22.014,-115.35 Z" fill="#2c3e51" />
+      <path d="M22.468,-103.23 C23.367,-84.37 24.483,-60.13 24.577,-38.57 C27.217,-53.39 29.885,-68.21 32.195,-80.33 L29.139,-84.91 C28.789,-93.8 27.974,-101.88 26.658,-110.5 C25.055,-109.16 23.459,-106.46 22.468,-103.23 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M22.468,-103.23 C23.367,-84.37 24.483,-60.13 24.577,-38.57 C27.217,-53.39 29.885,-68.21 32.195,-80.33 L29.139,-84.91 C28.789,-93.8 27.974,-101.88 26.658,-110.5 C25.055,-109.16 23.459,-106.46 22.468,-103.23 Z" fill="#283749" />
       <path d="M0,-97.84 C1,-81.68 2,-62.82 3,-46.66" fill="none" stroke="#596c7f" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-16,7 Q-7,8 0,5 L-.5,12 Q-9,15 -16,14 Z" fill="#223043" stroke="#192432" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-16,7 Q-7,8 0,5 L-.5,9 Q-7,12 -16,11 Z" fill="#3c5168" />
-      <path d="M-16,7 Q-8,8 0,5" fill="none" stroke="#596c7f" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-17.165,7 Q-7.669,8 -0.212,5 L-0.819,12 Q-10.011,15 -17.51,14 Z" fill="#223043" stroke="#192432" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-17.165,7 Q-7.669,8 -0.212,5 L-0.785,9 Q-7.779,12 -17.367,11 Z" fill="#3c5168" />
+      <path d="M-17.165,7 Q-8.73,8 -0.212,5" fill="none" stroke="#596c7f" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-11,-58 L-1,-61 L-1,-57 L-11,-54 Z" fill="#223043" stroke="#192432" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-11,-58 L-1,-61" fill="none" stroke="#596c7f" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round" />
     </g>
-    <g data-overlay-part="near_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="near_hip" data-overlay-scale="height leg" transform="translate(465.18,359.60)">
-      <path d="M-25.2,-23.55 L18.4,-23.55 C17.4,8.95 19.0,55.56999999999999 20.0,78.57 Q20.0,83.57 15.0,83.57 Q-5.199999999999999,85.57 -25.4,82.57 Q-30.4,81.57 -30.4,76.57 C-29.4,55.56999999999999 -24.2,8.95 -25.2,-23.55 Z" fill="#34465b" stroke="#27212b" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-23.2,-19.05 Q-21.2,20.95 -25.4,80.57 Q-29.4,80.57 -30.4,76.57 C-29.4,55.56999999999999 -24.2,8.95 -25.2,-23.05 Z" fill="#223043" />
-      <path d="M-9.504000000000001,-20.05 C-4.272000000000002,8.95 -6.452000000000002,61.56999999999999 -8.727999999999998,82.57 L2.8640000000000043,82.57 Q2.703999999999997,26.95 0.08799999999999741,-20.05 Z" fill="#3a4d62" />
-      <path d="M16.599999999999998,-17.05 Q16.4,17.95 17.7,75.57" fill="none" stroke="#465b71" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-25.4,79.57 Q-5.199999999999999,82.57 15.0,80.57" fill="none" stroke="#465b71" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+    <g data-overlay-part="near_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height leg" transform="translate(480.00,305.57)" data-overlay-bone="near_coat" data-overlay-parent="torso" data-overlay-pivot="-14.8231 37.0" data-overlay-z="32.5">
+      <path d="M-39,333.4 Q-20.22,324.4 0.56,333.4 Q2.56,341.4 3.56,346.4 C2.56,370.4 -8,415 -11,439 Q-12,444 -17,444 Q-35.5,447 -56,442 Q-60,441 -60,436 C-58,408 -49,371.4 -44,346.4 Q-43,337.4 -39,333.4 Z" fill="#34465b" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.003145 -305.574573)" />
+      <path d="M3.56,346.4 C2.56,370.4 -8,415 -11,439 Q-12,444 -17,444 Q-35.5,447 -56,442 Q-60,441 -60,436 C-58,408 -49,371.4 -44,346.4" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.003145 -305.574573)" stroke="#27212b" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M-43,347.4 C-39,375.4 -49,411 -48,440 Q-53,440 -58,436 C-57,408 -48,371.4 -43,347.4 Z" fill="#2c3e51" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.003145 -305.574573)" />
+      <path d="M-23.22,343.4 C-18.22,370.4 -29.5,413 -30.5,440 L-40.5,440 C-38.5,407 -24.22,371.4 -23.22,343.4 Z" fill="#3c5165" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.003145 -305.574573)" />
+      <path d="M-0.43999999999999995,346.4 C-1.44,371.4 -12,415 -15,439 L-18,441 C-16,415 -3.44,369.4 -0.43999999999999995,346.4 Z" fill="#2b3b4d" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.003145 -305.574573)" />
+      <path d="M-56,438 Q-35.5,443 -16,440" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.003145 -305.574573)" stroke="#4a5e73" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round" />
     </g>
-    <g data-overlay-part="far_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="far_hip" data-overlay-scale="height leg" transform="translate(495.98,356.38)">
-      <path d="M8.6,-20.86 L23.0,-20.86 C22.0,11.64 25.6,58.0 26.6,81.0 Q26.6,86.0 21.6,86.0 Q17.1,88.0 12.6,85.0 Q7.6,84.0 7.6,79.0 C8.6,58.0 9.6,11.64 8.6,-20.86 Z" fill="#223043" stroke="#27212b" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M12.6,82.0 Q17.1,85.0 21.6,83.0" fill="none" stroke="#34465b" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+    <g data-overlay-part="far_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height leg" transform="translate(480.00,305.57)" data-overlay-bone="far_coat" data-overlay-parent="torso" data-overlay-pivot="15.9825 37.0" data-overlay-z="5.4">
+      <path d="M-44,333.4 Q-38.5,324.4 -31,333.4 Q-29,341.4 -28,346.4 C-29,370.4 -36,412 -39,436 Q-40,441 -45,441 Q-49.5,444 -56,439 Q-60,438 -60,433 C-58,405 -54,371.4 -49,346.4 Q-48,337.4 -44,333.4 Z" fill="#34465b" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002471 -305.574637)" />
+      <path d="M-28,346.4 C-29,370.4 -36,412 -39,436 Q-40,441 -45,441 Q-49.5,444 -56,439 Q-60,438 -60,433 C-58,405 -54,371.4 -49,346.4" fill="none" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002471 -305.574637)" stroke="#27212b" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M-48,347.4 C-44,375.4 -49,408 -48,437 Q-53,437 -58,433 C-57,405 -53,371.4 -48,347.4 Z" fill="#2c3e51" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002471 -305.574637)" />
+      <path d="M-41.5,343.4 C-36.5,370.4 -43.5,410 -44.5,437 L-54.5,437 C-52.5,404 -42.5,371.4 -41.5,343.4 Z" fill="#3c5165" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002471 -305.574637)" />
+      <path d="M-32,346.4 C-33,371.4 -40,412 -43,436 L-46,438 C-44,412 -35,369.4 -32,346.4 Z" fill="#2b3b4d" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002471 -305.574637)" />
+      <path d="M-56,435 Q-49.5,440 -44,437" fill="none" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002471 -305.574637)" stroke="#4a5e73" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round" />
     </g>
     <g data-overlay-part="near_leg_u__outer_drape" data-overlay-mode="replace" data-overlay-anchor="near_hip" data-overlay-scale="height leg" transform="translate(465.18,359.60)">
-    
-  </g>
+      </g>
     <g data-overlay-part="far_leg_u__outer_drape" data-overlay-mode="replace" data-overlay-anchor="far_hip" data-overlay-scale="height leg" transform="translate(495.98,356.38)">
-    
-  </g>
+      </g>
     <g data-overlay-part="torso__bow_tie" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height trunk" transform="translate(480.00,305.57)">
       <path d="M10,-96 L1,-100 Q0,-95 1,-90 L10,-94 Z" fill="#262a36" stroke="#27212b" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M14,-96 L22,-100 Q23,-95 22,-90 L14,-94 Z" fill="#262a36" stroke="#27212b" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
@@ -273,10 +269,6 @@
       <path d="M-7.450,-5.016 Q-7.450,-6.266 -6.200,-6.266 Q-4.950,-6.266 -4.950,-5.016 Q-4.950,-3.766 -6.200,-3.766 Q-7.450,-3.766 -7.450,-5.016 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-7.450,-2.016 Q-7.450,-3.266 -6.200,-3.266 Q-4.950,-3.266 -4.950,-2.016 Q-4.950,-0.766 -6.200,-0.766 Q-7.450,-0.766 -7.450,-2.016 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
     </g>
-    <g data-overlay-part="near_leg_l__legwear" data-overlay-mode="over" data-overlay-anchor="near_knee" data-overlay-scale="height height" transform="translate(466.916,454.374)">
-      <path d="M-3.579,20.048 Q-4.213,52.994 -4.919,98.676" fill="none" stroke="#646571" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-2.079,23.048 Q-3.013,52.994 -4.119,97.676" fill="none" stroke="#343640" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
-    </g>
     <g data-overlay-part="near_foot__footwear" data-overlay-mode="over" data-overlay-anchor="near_ankle" data-overlay-scale="height height" transform="translate(461.892,560.500)">
       <path d="M26.656,13.670 Q23.614,17.264 23.006,20.858" fill="none" stroke="#18151b" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M7.798,4.984 L10.840,7.230" fill="none" stroke="#736b69" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
@@ -288,10 +280,6 @@
       <path d="M5.845,-13.848 Q-2.814,-11.778 -11.473,-9.707" fill="none" stroke="#596c7f" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M1.361,-7.438 Q1.361,-8.688 2.611,-8.688 Q3.861,-8.688 3.861,-7.438 Q3.861,-6.188 2.611,-6.188 Q1.361,-6.188 1.361,-7.438 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M1.361,-4.438 Q1.361,-5.688 2.611,-5.688 Q3.861,-5.688 3.861,-4.438 Q3.861,-3.188 2.611,-3.188 Q1.361,-3.188 1.361,-4.438 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
-    </g>
-    <g data-overlay-part="far_leg_l__legwear" data-overlay-mode="over" data-overlay-anchor="far_knee" data-overlay-scale="height height" transform="translate(499.267,450.992)">
-      <path d="M-3.289,20.052 Q-3.439,52.935 -3.482,98.527" fill="none" stroke="#646571" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-1.789,23.052 Q-2.239,52.935 -2.682,97.527" fill="none" stroke="#343640" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g data-overlay-part="far_foot__footwear" data-overlay-mode="over" data-overlay-anchor="far_ankle" data-overlay-scale="height height" transform="translate(495.789,556.957)">
       <path d="M26.651,13.663 Q23.610,17.257 23.002,20.851" fill="none" stroke="#18151b" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" />
@@ -331,6 +319,7 @@
       <path d="M-14,-115.35 L12,-115.35 C20,-108.62 26,-95.15 28,-73.6 C29.4,-46.66 28.6,-12.98 25.6,26.08 L-26,26.08 C-28,-19.72 -29,-73.6 -26,-100.54 Z" fill="#27212b" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-14,-115.35 L12,-115.35 C20,-108.62 26,-95.15 28,-73.6 C29.4,-46.66 28.6,-12.98 25.6,26.08 L-26,26.08 C-28,-19.72 -29,-73.6 -26,-100.54 Z" fill="#f4efe4" />
       <path d="M16,-104.58 C24,-92.45 28.6,-68.21 28.6,-35.88 C28.4,-11.64 27,9.92 25,28.1 L14,28.77 Z" fill="#27212b" stroke="#27212b" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-27,21 Q0,23 26,20 L28,39 Q0,44 -29,39 Z" fill="#464954" />
       <path d="M16,-104.58 C24,-92.45 28.6,-68.21 28.6,-35.88 C28.4,-11.64 27,9.92 25,28.1 L14,28.77 Z" fill="#777c87" />
       <path d="M27.7,-19.72 C27.7,-18.9 27.21,-18.24 26.6,-18.24 C25.99,-18.24 25.5,-18.9 25.5,-19.72 C25.5,-20.54 25.99,-21.2 26.6,-21.2 C27.21,-21.2 27.7,-20.54 27.7,-19.72 Z" fill="#bf9b5b" stroke="#27212b" stroke-width="0.5" />
       <path d="M6,-117.24 C10,-116.7 14,-115.89 16.4,-114.54 L16,-106.73 C13,-108.08 9.6,-108.62 6,-108.89 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
@@ -339,43 +328,42 @@
       <path d="M15.6,-105.92 L21.4,-109.43 L22.2,-99.73 L16.4,-101.88 Z" fill="#1a1a22" />
     </g>
     <g data-overlay-part="torso__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height trunk" transform="translate(800.00,305.57)">
-      <path d="M-12.0,-115.89 C-20.0,-114.54 -27.0,-108.62 -29.4,-95.15 C-31.4,-73.6 -30.4,-33.19 -27.6,0.49 C-26.6,13.96 -26.4,26.08 -26.6,34.83 M21.6,34.83 C21.4,12.61 22.2,-17.02 23.4,-46.66 C24.0,-62.82 22.6,-78.98 19.6,-92.45 C17.4,-101.88 14.4,-108.62 11.6,-113.47 C4.0,-116.7 -4.0,-116.97 -12.0,-115.89 L-12.0,-115.89" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-12,-115.89 C-20,-114.54 -27,-108.62 -29.4,-95.15 C-31.4,-73.6 -30.4,-33.19 -27.6,0.49 C-26.6,13.96 -26.4,26.08 -26.6,34.83 L21.6,34.83 C21.4,12.61 22.2,-17.02 23.4,-46.66 C24,-62.82 22.6,-78.98 19.6,-92.45 C17.4,-101.88 14.4,-108.62 11.6,-113.47 C4,-116.7 -4,-116.97 -12,-115.89 Z" fill="#34465b" />
-      <path d="M-29.4,-95.15 C-31.4,-73.6 -30.4,-33.19 -27.6,0.49 C-26.6,13.96 -26.4,26.08 -26.6,34.83 L-19,34.83 C-20,7.22 -22,-33.19 -24.6,-65.51 C-25.6,-78.98 -27,-89.76 -29.4,-95.15 Z" fill="#223043" />
-      <path d="M-23,-105 Q-13,-115 -4,-113 L-1,-92 Q-10,-67 -10,-40 L-10,29 L-20,30 Q-22,-13 -23,-52 Z" fill="#3c5168" />
-      <path d="M11.6,-113.47 C14.4,-108.62 17.4,-101.88 19.6,-92.45 C22.4,-78.98 23.6,-62.82 23.2,-46.66 C19.6,-57.43 16,-70.9 13.4,-82.22 L16.6,-85.72 C14.4,-95.15 12,-104.58 8.6,-112.12 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M11.6,-113.47 C14.4,-108.62 17.4,-101.88 19.6,-92.45 C22.4,-78.98 23.6,-62.82 23.2,-46.66 C19.6,-57.43 16,-70.9 13.4,-82.22 L16.6,-85.72 C14.4,-95.15 12,-104.58 8.6,-112.12 Z" fill="#283749" />
-      <path d="M18,-60.13 C19,-38.57 19.4,-11.64 19.4,26.08" fill="none" stroke="#596c7f" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M3,8 L17,6 L17,13 L3,15 Z" fill="#223043" stroke="#192432" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M3,8 L17,6 L17,10 L3,12 Z" fill="#3c5168" />
-      <path d="M3,8 L17,6" fill="none" stroke="#596c7f" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-12,-115.89 C-20.008,-114.54 -27.076,-108.62 -29.781,-95.15 C-33.042,-73.6 -31.287,-33.19 -29.298,0.49 C-29.548,13.96 -30.158,28.901 -30.541,40.83 M24.8,40.83 C23.672,12.61 22.451,-17.02 24.111,-46.66 C24.931,-62.82 23.052,-78.98 19.667,-92.45 C17.4,-101.88 14.4,-108.62 11.6,-113.47 C4,-116.7 -4,-116.97 -12,-115.89 L-12,-115.89" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-12,-115.89 C-20.008,-114.54 -27.076,-108.62 -29.781,-95.15 C-33.042,-73.6 -31.287,-33.19 -29.298,0.49 C-29.548,13.96 -30.158,28.901 -30.541,40.83 L24.8,40.83 C23.672,12.61 22.451,-17.02 24.111,-46.66 C24.931,-62.82 23.052,-78.98 19.667,-92.45 C17.4,-101.88 14.4,-108.62 11.6,-113.47 C4,-116.7 -4,-116.97 -12,-115.89 Z" fill="#34465b" />
+      <path d="M-29.781,-95.15 C-33.042,-73.6 -31.287,-33.19 -29.298,0.49 C-29.548,13.96 -30.158,28.901 -30.541,40.83 L-21.815,40.83 C-21.729,7.22 -22.286,-33.19 -25.591,-65.51 C-26.347,-78.98 -27.461,-89.76 -29.781,-95.15 Z" fill="#2c3e51" />
+      <path d="M-23.064,-105 Q-13,-115 -4,-113 L-1,-92 Q-10,-67 -10,-40 L-16.905,33.339 L-17.492,34.801 Q-20.993,-13 -23.745,-52 Z" fill="#3c5065" />
+      <path d="M11.6,-113.47 C14.4,-108.62 17.4,-101.88 19.667,-92.45 C22.832,-78.98 24.469,-62.82 23.885,-46.66 C19.852,-57.43 16,-70.9 13.4,-82.22 L16.6,-85.72 C14.4,-95.15 12,-104.58 8.6,-112.12 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M11.6,-113.47 C14.4,-108.62 17.4,-101.88 19.667,-92.45 C22.832,-78.98 24.469,-62.82 23.885,-46.66 C19.852,-57.43 16,-70.9 13.4,-82.22 L16.6,-85.72 C14.4,-95.15 12,-104.58 8.6,-112.12 Z" fill="#283749" />
+      <path d="M18,-60.13 C19.096,-38.57 19.803,-11.64 22.161,28.901" fill="none" stroke="#596c7f" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M3.268,8 L18.389,6 L18.827,13 L3.343,15 Z" fill="#223043" stroke="#192432" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M3.268,8 L18.389,6 L18.644,10 L3.312,12 Z" fill="#3c5168" />
+      <path d="M3.268,8 L18.389,6" fill="none" stroke="#596c7f" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round" />
     </g>
-    <g data-overlay-part="near_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="near_hip" data-overlay-scale="height leg" transform="translate(800.82,360.20)">
-      <path d="M-27.4,-23.63 L20.8,-23.63 C19.8,8.870000000000001 23.8,55.730000000000004 24.8,78.73 Q24.8,83.73 19.8,83.73 Q-3.5,85.73 -26.8,82.73 Q-31.8,81.73 -31.8,76.73 C-30.8,55.730000000000004 -26.4,8.870000000000001 -27.4,-23.63 Z" fill="#34465b" stroke="#27212b" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-25.4,-19.13 Q-23.4,20.87 -26.8,80.73 Q-30.8,80.73 -31.8,76.73 C-30.8,55.730000000000004 -26.4,8.870000000000001 -27.4,-23.13 Z" fill="#223043" />
-      <path d="M-10.047999999999998,-20.13 C-4.263999999999999,8.870000000000001 -6.673999999999996,61.730000000000004 -7.462,82.73 L5.556000000000001,82.73 Q3.448000000000004,26.87 0.5560000000000009,-20.13 Z" fill="#3a4d62" />
-      <path d="M19.0,-17.13 Q18.8,17.87 22.5,75.73" fill="none" stroke="#465b71" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-26.8,79.73 Q-3.5,82.73 19.8,80.73" fill="none" stroke="#465b71" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+    <g data-overlay-part="near_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height leg" transform="translate(800.00,305.57)" data-overlay-bone="near_coat" data-overlay-parent="torso" data-overlay-pivot="0.8198 37.0" data-overlay-z="32.5">
+      <path d="M-25.54,333.4 Q-2.869999999999999,324.4 21.8,333.4 Q23.8,341.4 24.8,346.4 C23.8,370.4 25,415 22,439 Q21,444 16,444 Q-12.5,447 -43,442 Q-47,441 -47,436 C-45,408 -35.54,371.4 -30.54,346.4 Q-29.54,337.4 -25.54,333.4 Z" fill="#34465b" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.568267)" />
+      <path d="M24.8,346.4 C23.8,370.4 25,415 22,439 Q21,444 16,444 Q-12.5,447 -43,442 Q-47,441 -47,436 C-45,408 -35.54,371.4 -30.54,346.4" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.568267)" stroke="#27212b" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M-29.54,347.4 C-25.54,375.4 -36,411 -35,440 Q-40,440 -45,436 C-44,408 -34.54,371.4 -29.54,347.4 Z" fill="#2c3e51" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.568267)" />
+      <path d="M-5.869999999999999,343.4 C-0.8699999999999992,370.4 -6.5,413 -7.5,440 L-17.5,440 C-15.5,407 -6.869999999999999,371.4 -5.869999999999999,343.4 Z" fill="#3c5165" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.568267)" />
+      <path d="M20.8,346.4 C19.8,371.4 21,415 18,439 L15,441 C17,415 17.8,369.4 20.8,346.4 Z" fill="#2b3b4d" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.568267)" />
+      <path d="M-43,438 Q-12.5,443 17,440" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.568267)" stroke="#4a5e73" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round" />
     </g>
-    <g data-overlay-part="far_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="far_hip" data-overlay-scale="height leg" transform="translate(800.82,355.65)">
-      <path d="M-27.4,-23.63 L20.8,-23.63 C19.8,8.870000000000001 23.8,55.730000000000004 24.8,78.73 Q24.8,83.73 19.8,83.73 Q-3.5,85.73 -26.8,82.73 Q-31.8,81.73 -31.8,76.73 C-30.8,55.730000000000004 -26.4,8.870000000000001 -27.4,-23.63 Z" fill="#223043" stroke="#27212b" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-26.8,79.73 Q-3.5,82.73 19.8,80.73" fill="none" stroke="#34465b" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+    <g data-overlay-part="far_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height leg" transform="translate(800.00,305.57)" data-overlay-bone="far_coat" data-overlay-parent="torso" data-overlay-pivot="0.8198 37.0" data-overlay-z="5.4">
+      <path d="M-25.54,333.4 Q-2.869999999999999,324.4 21.8,333.4 Q23.8,341.4 24.8,346.4 C23.8,370.4 25,411 22,435 Q21,440 16,440 Q-12.5,443 -43,438 Q-47,437 -47,432 C-45,404 -35.54,371.4 -30.54,346.4 Q-29.54,337.4 -25.54,333.4 Z" fill="#34465b" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.572125)" />
+      <path d="M24.8,346.4 C23.8,370.4 25,411 22,435 Q21,440 16,440 Q-12.5,443 -43,438 Q-47,437 -47,432 C-45,404 -35.54,371.4 -30.54,346.4" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.572125)" stroke="#27212b" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M-29.54,347.4 C-25.54,375.4 -36,407 -35,436 Q-40,436 -45,432 C-44,404 -34.54,371.4 -29.54,347.4 Z" fill="#2c3e51" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.572125)" />
+      <path d="M-5.869999999999999,343.4 C-0.8699999999999992,370.4 -6.5,409 -7.5,436 L-17.5,436 C-15.5,403 -6.869999999999999,371.4 -5.869999999999999,343.4 Z" fill="#3c5165" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.572125)" />
+      <path d="M20.8,346.4 C19.8,371.4 21,411 18,435 L15,437 C17,411 17.8,369.4 20.8,346.4 Z" fill="#2b3b4d" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.572125)" />
+      <path d="M-43,434 Q-12.5,439 17,436" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.572125)" stroke="#4a5e73" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round" />
     </g>
     <g data-overlay-part="near_leg_u__outer_drape" data-overlay-mode="replace" data-overlay-anchor="near_hip" data-overlay-scale="height leg" transform="translate(800.82,360.20)">
-    
-  </g>
+      </g>
     <g data-overlay-part="far_leg_u__outer_drape" data-overlay-mode="replace" data-overlay-anchor="far_hip" data-overlay-scale="height leg" transform="translate(800.82,355.65)">
-    
-  </g>
+      </g>
     <g data-overlay-part="near_arm_l__outer" data-overlay-mode="over" data-overlay-anchor="near_wrist" data-overlay-scale="height height" transform="translate(819.068,381.442)">
       <path d="M3.422,-14.747 L-12.969,-7.812 L-8.596,0.898 L6.634,-5.545 Z" fill="#28394c" />
       <path d="M3.422,-14.747 Q-4.773,-11.279 -12.969,-7.812" fill="none" stroke="#596c7f" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-7.794,-4.511 Q-7.794,-5.761 -6.544,-5.761 Q-5.294,-5.761 -5.294,-4.511 Q-5.294,-3.261 -6.544,-3.261 Q-7.794,-3.261 -7.794,-4.511 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-7.794,-1.511 Q-7.794,-2.761 -6.544,-2.761 Q-5.294,-2.761 -5.294,-1.511 Q-5.294,-0.261 -6.544,-0.261 Q-7.794,-0.261 -7.794,-1.511 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
-    </g>
-    <g data-overlay-part="near_leg_l__legwear" data-overlay-mode="over" data-overlay-anchor="near_knee" data-overlay-scale="height height" transform="translate(804.372,454.751)">
-      <path d="M-4.113,20.074 Q-5.045,53.189 -5.852,99.111" fill="none" stroke="#646571" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-2.613,23.074 Q-3.845,53.189 -5.052,98.111" fill="none" stroke="#343640" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g data-overlay-part="near_foot__footwear" data-overlay-mode="over" data-overlay-anchor="near_ankle" data-overlay-scale="height height" transform="translate(798.360,561.355)">
       <path d="M37.185,13.387 Q33.514,16.899 32.780,20.411" fill="none" stroke="#18151b" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" />
@@ -388,10 +376,6 @@
       <path d="M3.439,-14.868 Q-4.774,-11.443 -12.986,-8.018" fill="none" stroke="#596c7f" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M0.076,-7.905 Q0.076,-9.155 1.326,-9.155 Q2.576,-9.155 2.576,-7.905 Q2.576,-6.655 1.326,-6.655 Q0.076,-6.655 0.076,-7.905 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M0.076,-4.905 Q0.076,-6.155 1.326,-6.155 Q2.576,-6.155 2.576,-4.905 Q2.576,-3.655 1.326,-3.655 Q0.076,-3.655 0.076,-4.905 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
-    </g>
-    <g data-overlay-part="far_leg_l__legwear" data-overlay-mode="over" data-overlay-anchor="far_knee" data-overlay-scale="height height" transform="translate(804.372,449.969)">
-      <path d="M-4.113,20.033 Q-5.046,53.076 -5.852,98.899" fill="none" stroke="#646571" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-2.613,23.033 Q-3.846,53.076 -5.052,97.899" fill="none" stroke="#343640" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g data-overlay-part="far_foot__footwear" data-overlay-mode="over" data-overlay-anchor="far_ankle" data-overlay-scale="height height" transform="translate(798.360,556.345)">
       <path d="M37.185,13.387 Q33.514,16.900 32.780,20.412" fill="none" stroke="#18151b" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" />
@@ -418,48 +402,45 @@
       <path d="M19,-44 Q13,-42 13,-33 L10,-31 Q9,-37 12,-42 Z" fill="#8a8990" />
     </g>
     <g data-overlay-part="torso__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height trunk" transform="translate(1120.00,305.57)">
-      <path d="M-20.0,-115.35 C-28.0,-114.0 -36.0,-108.62 -40.0,-100.54 C-43.0,-92.45 -44.0,-84.37 -43.6,-76.29 C-43.0,-57.43 -42.0,-33.19 -41.0,-8.94 C-40.4,4.53 -40.6,18.0 -41.4,34.83 M36.6,34.83 C36.0,18.0 36.2,4.53 36.8,-8.94 C38.0,-33.19 39.0,-57.43 39.4,-76.29 C39.6,-87.07 38.0,-97.84 34.0,-104.58 C28.0,-112.66 20.0,-115.89 12.0,-116.16 C2.0,-116.43 -10.0,-116.16 -20.0,-115.35 L-20.0,-115.35" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-20,-115.35 C-28,-114 -36,-108.62 -40,-100.54 C-43,-92.45 -44,-84.37 -43.6,-76.29 C-43,-57.43 -42,-33.19 -41,-8.94 C-40.4,4.53 -40.6,18 -41.4,34.83 L36.6,34.83 C36,18 36.2,4.53 36.8,-8.94 C38,-33.19 39,-57.43 39.4,-76.29 C39.6,-87.07 38,-97.84 34,-104.58 C28,-112.66 20,-115.89 12,-116.16 C2,-116.43 -10,-116.16 -20,-115.35 Z" fill="#34465b" />
-      <path d="M-43.6,-76.29 C-43,-57.43 -42,-33.19 -41,-8.94 C-40.4,4.53 -40.6,18 -41.4,34.83 L-30,34.83 C-30,7.22 -32,-33.19 -36,-62.82 C-38,-78.98 -40,-92.45 -40,-100.54 C-43,-92.45 -44,-84.37 -43.6,-76.29 Z" fill="#223043" />
-      <path d="M-31,-105 Q-17,-116 -4,-111 Q-8,-76 -14,-49 Q-17,-12 -12,29 L-25,29 Q-32,-8 -34,-65 Z" fill="#3c5168" />
-      <path d="M-22,-114.81 C-12,-118.31 4,-118.58 14,-115.62 L14.6,-107 C4,-109.43 -12,-109.43 -22.6,-106.46 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-22,-114.81 C-12,-118.31 4,-118.58 14,-115.62 L14.6,-107 C4,-109.43 -12,-109.43 -22.6,-106.46 Z" fill="#283749" />
-      <path d="M-4,-105.92 L-4,34.16" fill="none" stroke="#223043" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-18,-103.23 C-23,-73.6 -23,-19.72 -18,31.47" fill="none" stroke="#223043" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M10,-103.23 C15,-73.6 15,-19.72 10,31.47" fill="none" stroke="#223043" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-7.2,27.43 C-7.2,28.47 -7.83,29.31 -8.6,29.31 C-9.37,29.31 -10,28.47 -10,27.43 C-10,26.38 -9.37,25.54 -8.6,25.54 C-7.83,25.54 -7.2,26.38 -7.2,27.43 Z" fill="#596c7f" stroke="#27212b" stroke-width="0.6" />
-      <path d="M2,27.43 C2,28.47 1.37,29.31 0.6,29.31 C-0.17,29.31 -0.8,28.47 -0.8,27.43 C-0.8,26.38 -0.17,25.54 0.6,25.54 C1.37,25.54 2,26.38 2,27.43 Z" fill="#596c7f" stroke="#27212b" stroke-width="0.6" />
-      <path d="M-11,21 Q-1,24 11,21 L11,30 Q-1,32 -11,30 Z" fill="#283749" stroke="#192432" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-10,22 Q-1,25 10,22" fill="none" stroke="#596c7f" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-20.007,-115.35 C-28.043,-114 -36.152,-108.62 -40.386,-100.54 C-43.793,-92.45 -45.396,-84.37 -45.703,-76.29 C-45.991,-57.43 -43.359,-33.19 -42.007,-8.94 C-42.731,4.53 -44.365,18 -46,40.83 M40.667,40.83 C39.338,18 38.29,4.53 37.718,-8.94 C39.359,-33.19 41.991,-57.43 41.503,-76.29 C40.776,-87.07 38.499,-97.84 34.214,-104.58 C28.051,-112.66 20.007,-115.89 12,-116.16 C2,-116.43 -10,-116.16 -20.007,-115.35 L-20.007,-115.35" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-20.007,-115.35 C-28.043,-114 -36.152,-108.62 -40.386,-100.54 C-43.793,-92.45 -45.396,-84.37 -45.703,-76.29 C-45.991,-57.43 -43.359,-33.19 -42.007,-8.94 C-42.731,4.53 -44.365,18 -46,40.83 L40.667,40.83 C39.338,18 38.29,4.53 37.718,-8.94 C39.359,-33.19 41.991,-57.43 41.503,-76.29 C40.776,-87.07 38.499,-97.84 34.214,-104.58 C28.051,-112.66 20.007,-115.89 12,-116.16 C2,-116.43 -10,-116.16 -20.007,-115.35 Z" fill="#34465b" />
+      <path d="M-45.703,-76.29 C-45.991,-57.43 -43.359,-33.19 -42.007,-8.94 C-42.731,4.53 -44.365,18 -46,40.83 L-33.333,40.83 C-31.953,7.22 -33.001,-33.19 -38.793,-62.82 C-39.866,-78.98 -40.793,-92.45 -40.386,-100.54 C-43.793,-92.45 -45.396,-84.37 -45.703,-76.29 Z" fill="#2c3e51" />
+      <path d="M-31.166,-105 Q-17,-116 -4,-111 Q-8,-76 -14,-49 Q-17.573,-12 -20.167,33.339 L-20.888,33.339 Q-28.577,-8 -36.42,-65 Z" fill="#3c5065" />
+      <path d="M-22.016,-114.81 C-12,-118.31 4,-118.58 14,-115.62 L14.6,-107 C4,-109.43 -12,-109.43 -22.65,-106.46 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-22.016,-114.81 C-12,-118.31 4,-118.58 14,-115.62 L14.6,-107 C4,-109.43 -12,-109.43 -22.65,-106.46 Z" fill="#283749" />
+      <path d="M-4,-105.92 L-4.444,40.132" fill="none" stroke="#223043" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-18,-103.23 C-23.613,-73.6 -23.186,-19.72 -19.996,36.848" fill="none" stroke="#223043" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M10,-103.23 C15,-73.6 15.039,-19.72 11.109,36.848" fill="none" stroke="#223043" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-7.979,30.97 C-7.986,32.547 -8.69,33.797 -9.544,33.797 C-10.399,33.797 -11.092,32.547 -11.082,30.97 C-11.071,29.361 -10.364,28.074 -9.512,28.074 C-8.661,28.074 -7.971,29.361 -7.979,30.97 Z" fill="#596c7f" stroke="#27212b" stroke-width="0.6" />
+      <path d="M2.216,30.97 C2.218,32.547 1.52,33.797 0.666,33.797 C-0.189,33.797 -0.887,32.547 -0.887,30.97 C-0.886,29.361 -0.188,28.074 0.664,28.074 C1.515,28.074 2.214,29.361 2.216,30.97 Z" fill="#596c7f" stroke="#27212b" stroke-width="0.6" />
+      <path d="M-12.087,21.504 Q-1.104,25.744 12.087,21.504 L12.213,34.801 Q-1.111,37.548 -12.213,34.801 Z" fill="#283749" stroke="#192432" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-11.006,22.856 Q-1.105,27.25 11.006,22.856" fill="none" stroke="#596c7f" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round" />
     </g>
-    <g data-overlay-part="near_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="near_hip" data-overlay-scale="height leg" transform="translate(1135.98,359.47)">
-      <path d="M-20.0,-23.04 L20.6,-23.04 C19.6,9.46 26.0,55.400000000000006 27.0,78.4 Q27.0,83.4 22.0,83.4 Q2.9000000000000004,85.4 -16.2,82.4 Q-21.2,81.4 -21.2,76.4 C-20.2,55.400000000000006 -19.0,9.46 -20.0,-23.04 Z" fill="#34465b" stroke="#27212b" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-18.0,-18.54 Q-16.0,21.46 -16.2,80.4 Q-20.2,80.4 -21.2,76.4 C-20.2,55.400000000000006 -19.0,9.46 -20.0,-22.54 Z" fill="#223043" />
-      <path d="M-5.384,-19.54 C-0.5120000000000005,9.46 -2.541999999999998,61.400000000000006 -0.47399999999999665,82.4 L10.612000000000005,82.4 Q5.984000000000002,27.46 3.5479999999999983,-19.54 Z" fill="#3a4d62" />
-      <path d="M18.8,-16.54 Q18.6,18.46 24.7,75.4" fill="none" stroke="#465b71" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-16.2,79.4 Q2.9000000000000004,82.4 22.0,80.4" fill="none" stroke="#465b71" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+    <g data-overlay-part="near_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height leg" transform="translate(1120.00,305.57)" data-overlay-bone="near_coat" data-overlay-parent="torso" data-overlay-pivot="15.9825 37.0" data-overlay-z="32.5">
+      <path d="M-35.67,333.4 Q-19.835,324.4 -2,333.4 Q0,341.4 1,346.4 C0,370.4 1,415 -2,439 Q-3,444 -8,444 Q-29.5,447 -53,442 Q-57,441 -57,436 C-55,408 -45.67,371.4 -40.67,346.4 Q-39.67,337.4 -35.67,333.4 Z" fill="#34465b" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002471 -305.565755)" />
+      <path d="M1,346.4 C0,370.4 1,415 -2,439 Q-3,444 -8,444 Q-29.5,447 -53,442 Q-57,441 -57,436 C-55,408 -45.67,371.4 -40.67,346.4" fill="none" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002471 -305.565755)" stroke="#27212b" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M-39.67,347.4 C-35.67,375.4 -46,411 -45,440 Q-50,440 -55,436 C-54,408 -44.67,371.4 -39.67,347.4 Z" fill="#2c3e51" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002471 -305.565755)" />
+      <path d="M-22.835,343.4 C-17.835,370.4 -23.5,413 -24.5,440 L-34.5,440 C-32.5,407 -23.835,371.4 -22.835,343.4 Z" fill="#3c5165" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002471 -305.565755)" />
+      <path d="M-3,346.4 C-4,371.4 -3,415 -6,439 L-9,441 C-7,415 -6,369.4 -3,346.4 Z" fill="#2b3b4d" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002471 -305.565755)" />
+      <path d="M-53,438 Q-29.5,443 -7,440" fill="none" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002471 -305.565755)" stroke="#4a5e73" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round" />
     </g>
-    <g data-overlay-part="far_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="far_hip" data-overlay-scale="height leg" transform="translate(1105.18,356.25)">
-      <path d="M-26.6,-20.35 L11.8,-20.35 C10.8,12.149999999999999 11.8,58.09 12.8,81.09 Q12.8,86.09 7.800000000000001,86.09 Q-10.200000000000001,88.09 -28.200000000000003,85.09 Q-33.2,84.09 -33.2,79.09 C-32.2,58.09 -25.6,12.149999999999999 -26.6,-20.35 Z" fill="#34465b" stroke="#27212b" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-24.6,-15.850000000000001 Q-22.6,24.15 -28.200000000000003,83.09 Q-32.2,83.09 -33.2,79.09 C-32.2,58.09 -25.6,12.149999999999999 -26.6,-19.85 Z" fill="#223043" />
-      <path d="M-12.776,-16.85 C-8.168,12.149999999999999 -10.088000000000001,64.09 -13.420000000000002,85.09 L-2.84,85.09 Q-2.0239999999999974,30.15 -4.327999999999999,-16.85 Z" fill="#3a4d62" />
-      <path d="M10.0,-13.850000000000001 Q9.8,21.15 10.5,78.09" fill="none" stroke="#465b71" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-28.200000000000003,82.09 Q-10.200000000000001,85.09 7.800000000000001,83.09" fill="none" stroke="#465b71" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+    <g data-overlay-part="far_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height leg" transform="translate(1120.00,305.57)" data-overlay-bone="far_coat" data-overlay-parent="torso" data-overlay-pivot="-14.8231 37.0" data-overlay-z="32.0">
+      <path d="M-41,333.4 Q-23.5,324.4 -4,333.4 Q-2,341.4 -1,346.4 C-2,370.4 -3,412 -6,436 Q-7,441 -12,441 Q-32.0,444 -54,439 Q-58,438 -58,433 C-56,405 -51,371.4 -46,346.4 Q-45,337.4 -41,333.4 Z" fill="#34465b" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.003145 -305.565819)" />
+      <path d="M-1,346.4 C-2,370.4 -3,412 -6,436 Q-7,441 -12,441 Q-32.0,444 -54,439 Q-58,438 -58,433 C-56,405 -51,371.4 -46,346.4" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.003145 -305.565819)" stroke="#27212b" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M-45,347.4 C-41,375.4 -47,408 -46,437 Q-51,437 -56,433 C-55,405 -50,371.4 -45,347.4 Z" fill="#2c3e51" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.003145 -305.565819)" />
+      <path d="M-26.5,343.4 C-21.5,370.4 -26.0,410 -27.0,437 L-37.0,437 C-35.0,404 -27.5,371.4 -26.5,343.4 Z" fill="#3c5165" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.003145 -305.565819)" />
+      <path d="M-5,346.4 C-6,371.4 -7,412 -10,436 L-13,438 C-11,412 -8,369.4 -5,346.4 Z" fill="#2b3b4d" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.003145 -305.565819)" />
+      <path d="M-54,435 Q-32.0,440 -11,437" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.003145 -305.565819)" stroke="#4a5e73" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round" />
     </g>
     <g data-overlay-part="near_leg_u__outer_drape" data-overlay-mode="replace" data-overlay-anchor="near_hip" data-overlay-scale="height leg" transform="translate(1135.98,359.47)">
-    
-  </g>
+      </g>
     <g data-overlay-part="far_leg_u__outer_drape" data-overlay-mode="replace" data-overlay-anchor="far_hip" data-overlay-scale="height leg" transform="translate(1105.18,356.25)">
-    
-  </g>
+      </g>
     <g data-overlay-part="near_arm_l__outer" data-overlay-mode="over" data-overlay-anchor="near_wrist" data-overlay-scale="height height" transform="translate(1171.837,378.372)">
       <path d="M5.808,-13.177 L-11.440,-8.740 L-8.585,-0.198 L7.423,-4.317 Z" fill="#28394c" />
       <path d="M5.808,-13.177 Q-2.816,-10.958 -11.440,-8.740" fill="none" stroke="#596c7f" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-6.928,-4.935 Q-6.928,-6.185 -5.678,-6.185 Q-4.428,-6.185 -4.428,-4.935 Q-4.428,-3.685 -5.678,-3.685 Q-6.928,-3.685 -6.928,-4.935 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-6.928,-1.935 Q-6.928,-3.185 -5.678,-3.185 Q-4.428,-3.185 -4.428,-1.935 Q-4.428,-0.685 -5.678,-0.685 Q-6.928,-0.685 -6.928,-1.935 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
-    </g>
-    <g data-overlay-part="near_leg_l__legwear" data-overlay-mode="over" data-overlay-anchor="near_knee" data-overlay-scale="height height" transform="translate(1139.267,453.727)">
-      <path d="M-0.930,26.763 Q-1.713,67.429 -2.357,99.541" fill="none" stroke="#383b46" stroke-width="0.95" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g data-overlay-part="near_foot__footwear" data-overlay-mode="over" data-overlay-anchor="near_ankle" data-overlay-scale="height height" transform="translate(1135.789,560.743)">
       <path d="M6.233,4.053 Q7.533,11.120 6.233,17.905" fill="none" stroke="#1b181e" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" />
@@ -469,9 +450,6 @@
       <path d="M4.458,-14.059 Q-3.937,-11.073 -12.331,-8.088" fill="none" stroke="#596c7f" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M0.620,-7.494 Q0.620,-8.744 1.870,-8.744 Q3.120,-8.744 3.120,-7.494 Q3.120,-6.244 1.870,-6.244 Q0.620,-6.244 0.620,-7.494 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M0.620,-4.494 Q0.620,-5.744 1.870,-5.744 Q3.120,-5.744 3.120,-4.494 Q3.120,-3.244 1.870,-3.244 Q0.620,-3.244 0.620,-4.494 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
-    </g>
-    <g data-overlay-part="far_leg_l__legwear" data-overlay-mode="over" data-overlay-anchor="far_knee" data-overlay-scale="height height" transform="translate(1106.916,450.346)">
-      <path d="M-1.318,26.728 Q-2.689,67.338 -3.795,99.407" fill="none" stroke="#383b46" stroke-width="0.95" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g data-overlay-part="far_foot__footwear" data-overlay-mode="over" data-overlay-anchor="far_ankle" data-overlay-scale="height height" transform="translate(1101.892,557.200)">
       <path d="M6.230,4.056 Q7.530,11.124 6.230,17.908" fill="none" stroke="#1b181e" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" />
@@ -506,49 +484,46 @@
       <path d="M0,-66 Q2,-45 0,-20" fill="none" stroke="#17171d" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g data-overlay-part="torso__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height trunk" transform="translate(1440.00,305.57)">
-      <path d="M0.0,-116.16 C9.0,-116.16 18.0,-114.81 25.0,-110.5 C30.0,-107.27 35.0,-102.42 37.4,-96.49 C39.6,-89.76 39.8,-83.02 39.6,-76.29 C39.6,-57.43 39.0,-33.19 37.6,-8.94 C37.0,4.53 37.2,18.0 38.0,34.83 M-38.0,34.83 C-37.2,18.0 -37.0,4.53 -37.6,-8.94 C-39.0,-33.19 -39.6,-57.43 -39.6,-76.29 C-39.8,-83.02 -39.6,-89.76 -37.4,-96.49 C-35.0,-102.42 -30.0,-107.27 -25.0,-110.5 C-18.0,-114.81 -9.0,-116.16 0.0,-116.16 L0.0,-116.16" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M0,-116.16 C9,-116.16 18,-114.81 25,-110.5 C30,-107.27 35,-102.42 37.4,-96.49 C39.6,-89.76 39.8,-83.02 39.6,-76.29 C39.6,-57.43 39,-33.19 37.6,-8.94 C37,4.53 37.2,18 38,34.83 C25,34.83 13,34.83 0,34.83 C-13,34.83 -25,34.83 -38,34.83 C-37.2,18 -37,4.53 -37.6,-8.94 C-39,-33.19 -39.6,-57.43 -39.6,-76.29 C-39.8,-83.02 -39.6,-89.76 -37.4,-96.49 C-35,-102.42 -30,-107.27 -25,-110.5 C-18,-114.81 -9,-116.16 0,-116.16 Z" fill="#34465b" />
-      <path d="M39.6,-76.29 C39.6,-57.43 39,-33.19 37.6,-8.94 C37,4.53 37.2,18 38,34.83 L30,34.83 C30,7.22 31.6,-33.19 35,-62.82 C36,-76.29 37.4,-89.76 37.4,-96.49 C39.6,-89.76 39.8,-83.02 39.6,-76.29 Z" fill="#223043" />
-      <path d="M-33,-101 Q-19,-114 -5,-111 Q-8,-80 -13,-60 Q-20,-24 -16,29 L-28,29 Q-33,-8 -35,-65 Z" fill="#3c5168" />
+      <path d="M0,-116.16 C9,-116.16 18,-114.81 25.047,-110.5 C30.119,-107.27 35.285,-102.42 37.964,-96.49 C40.574,-89.76 41.311,-83.02 41.703,-76.29 C42.591,-57.43 40.359,-33.19 38.866,-8.94 C40.026,4.53 42.101,18 44,40.83 M-44,40.83 C-42.101,18 -40.026,4.53 -38.866,-8.94 C-40.359,-33.19 -42.591,-57.43 -41.703,-76.29 C-41.311,-83.02 -40.574,-89.76 -37.964,-96.49 C-35.285,-102.42 -30.119,-107.27 -25.047,-110.5 C-18,-114.81 -9,-116.16 0,-116.16 L0,-116.16" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M0,-116.16 C9,-116.16 18,-114.81 25.047,-110.5 C30.119,-107.27 35.285,-102.42 37.964,-96.49 C40.574,-89.76 41.311,-83.02 41.703,-76.29 C42.591,-57.43 40.359,-33.19 38.866,-8.94 C40.026,4.53 42.101,18 44,40.83 C28.947,40.83 15.053,40.83 0,40.83 C-15.053,40.83 -28.947,40.83 -44,40.83 C-42.101,18 -40.026,4.53 -38.866,-8.94 C-40.359,-33.19 -42.591,-57.43 -41.703,-76.29 C-41.311,-83.02 -40.574,-89.76 -37.964,-96.49 C-35.285,-102.42 -30.119,-107.27 -25.047,-110.5 C-18,-114.81 -9,-116.16 0,-116.16 Z" fill="#34465b" />
+      <path d="M41.703,-76.29 C42.591,-57.43 40.359,-33.19 38.866,-8.94 C40.026,4.53 42.101,18 44,40.83 L34.737,40.83 C32.772,7.22 32.573,-33.19 37.638,-62.82 C37.992,-76.29 38.374,-89.76 37.964,-96.49 C40.574,-89.76 41.311,-83.02 41.703,-76.29 Z" fill="#2c3e51" />
+      <path d="M-33.291,-101 Q-19.004,-114 -5,-111 Q-8,-80 -13,-60 Q-20.135,-24 -25.08,33.339 L-25.773,33.339 Q-30.684,-8 -37.572,-65 Z" fill="#3c5065" />
       <path d="M-13,-115.35 C-6,-118.58 6,-118.58 13,-115.35 L14,-106.73 C6,-109.16 -6,-109.16 -14,-106.73 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-13,-115.35 C-6,-118.58 6,-118.58 13,-115.35 L14,-106.73 C6,-109.16 -6,-109.16 -14,-106.73 Z" fill="#283749" />
-      <path d="M0,-105.92 L0,34.16" fill="none" stroke="#223043" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M14,-103.23 C20,-73.6 20,-19.72 15,31.47" fill="none" stroke="#223043" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-14,-103.23 C-20,-73.6 -20,-19.72 -15,31.47" fill="none" stroke="#223043" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-4.2,27.43 C-4.2,28.47 -4.83,29.31 -5.6,29.31 C-6.37,29.31 -7,28.47 -7,27.43 C-7,26.38 -6.37,25.54 -5.6,25.54 C-4.83,25.54 -4.2,26.38 -4.2,27.43 Z" fill="#596c7f" stroke="#27212b" stroke-width="0.6" />
-      <path d="M7,27.43 C7,28.47 6.37,29.31 5.6,29.31 C4.83,29.31 4.2,28.47 4.2,27.43 C4.2,26.38 4.83,25.54 5.6,25.54 C6.37,25.54 7,26.38 7,27.43 Z" fill="#596c7f" stroke="#27212b" stroke-width="0.6" />
-      <path d="M6,-111 Q24,-110 33,-98 Q35,-75 29,-61 Q22,-83 6,-103 Z" fill="#3c5168" />
-      <path d="M-11,21 Q0,24 11,21 L11,30 Q0,32 -11,30 Z" fill="#283749" stroke="#192432" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-10,22 Q0,25 10,22" fill="none" stroke="#596c7f" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M0,-105.92 L0,40.132" fill="none" stroke="#223043" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M14,-103.23 C20.245,-73.6 20.124,-19.72 17.364,36.848" fill="none" stroke="#223043" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-14,-103.23 C-20.245,-73.6 -20.124,-19.72 -17.364,36.848" fill="none" stroke="#223043" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-4.846,30.97 C-4.852,32.547 -5.584,33.797 -6.474,33.797 C-7.364,33.797 -8.086,32.547 -8.077,30.97 C-8.065,29.361 -7.33,28.074 -6.444,28.074 C-5.558,28.074 -4.839,29.361 -4.846,30.97 Z" fill="#596c7f" stroke="#27212b" stroke-width="0.6" />
+      <path d="M8.077,30.97 C8.086,32.547 7.364,33.797 6.474,33.797 C5.584,33.797 4.852,32.547 4.846,30.97 C4.839,29.361 5.558,28.074 6.444,28.074 C7.33,28.074 8.065,29.361 8.077,30.97 Z" fill="#596c7f" stroke="#27212b" stroke-width="0.6" />
+      <path d="M6,-111 Q24.043,-110 33.388,-98 Q36.98,-75 30.729,-61 Q22.318,-83 6,-103 Z" fill="#3c5168" />
+      <path d="M-12.545,21.504 Q0,25.744 12.545,21.504 L12.723,34.801 Q0,37.548 -12.723,34.801 Z" fill="#283749" stroke="#192432" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-11.43,22.856 Q0,27.25 11.43,22.856" fill="none" stroke="#596c7f" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round" />
     </g>
-    <g data-overlay-part="near_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="near_hip" data-overlay-scale="height leg" transform="translate(1461.78,357.84)">
-      <path d="M-23.0,-22.2 L16.6,-22.2 C15.600000000000001,10.3 22.2,57.33 23.2,80.33 Q23.2,85.33 18.2,85.33 Q-0.5,87.33 -19.2,84.33 Q-24.2,83.33 -24.2,78.33 C-23.2,57.33 -22.0,10.3 -23.0,-22.2 Z" fill="#34465b" stroke="#27212b" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-21.0,-17.7 Q-19.0,22.3 -19.2,82.33 Q-23.2,82.33 -24.2,78.33 C-23.2,57.33 -22.0,10.3 -23.0,-21.7 Z" fill="#223043" />
-      <path d="M-8.744,-18.7 C-3.992000000000001,10.3 -5.972000000000001,63.33 -3.8180000000000014,84.33 L7.084,84.33 Q2.344000000000001,28.3 -0.03200000000000003,-18.7 Z" fill="#3a4d62" />
-      <path d="M14.8,-15.7 Q14.600000000000001,19.3 20.9,77.33" fill="none" stroke="#465b71" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-19.2,81.33 Q-0.5,84.33 18.2,82.33" fill="none" stroke="#465b71" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+    <g data-overlay-part="near_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height leg" transform="translate(1440.00,305.57)" data-overlay-bone="near_coat" data-overlay-parent="torso" data-overlay-pivot="21.7829 37.0" data-overlay-z="32.5">
+      <path d="M-39,333.4 Q-21.5,324.4 -2,333.4 Q0,341.4 1,346.4 C0,370.4 -1,414 -4,438 Q-5,443 -10,443 Q-32.5,446 -57,441 Q-61,440 -61,435 C-59,407 -49,371.4 -44,346.4 Q-43,337.4 -39,333.4 Z" fill="#34465b" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002860 -305.570885)" />
+      <path d="M1,346.4 C0,370.4 -1,414 -4,438 Q-5,443 -10,443 Q-32.5,446 -57,441 Q-61,440 -61,435 C-59,407 -49,371.4 -44,346.4" fill="none" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002860 -305.570885)" stroke="#27212b" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M-43,347.4 C-39,375.4 -50,410 -49,439 Q-54,439 -59,435 C-58,407 -48,371.4 -43,347.4 Z" fill="#2c3e51" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002860 -305.570885)" />
+      <path d="M-24.5,343.4 C-19.5,370.4 -26.5,412 -27.5,439 L-37.5,439 C-35.5,406 -25.5,371.4 -24.5,343.4 Z" fill="#3c5165" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002860 -305.570885)" />
+      <path d="M-3,346.4 C-4,371.4 -5,414 -8,438 L-11,440 C-9,414 -6,369.4 -3,346.4 Z" fill="#2b3b4d" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002860 -305.570885)" />
+      <path d="M-57,437 Q-32.5,442 -9,439" fill="none" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002860 -305.570885)" stroke="#4a5e73" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round" />
     </g>
-    <g data-overlay-part="far_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="far_hip" data-overlay-scale="height leg" transform="translate(1418.22,357.84)">
-      <path d="M-16.6,-22.2 L23.0,-22.2 C22.0,10.3 23.2,57.33 24.2,80.33 Q24.2,85.33 19.2,85.33 Q0.5,87.33 -18.2,84.33 Q-23.2,83.33 -23.2,78.33 C-22.2,57.33 -15.600000000000001,10.3 -16.6,-22.2 Z" fill="#34465b" stroke="#27212b" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-14.600000000000001,-17.7 Q-12.600000000000001,22.3 -18.2,82.33 Q-22.2,82.33 -23.2,78.33 C-22.2,57.33 -15.600000000000001,10.3 -16.6,-21.7 Z" fill="#223043" />
-      <path d="M-2.344000000000001,-18.7 C2.4079999999999977,10.3 0.42799999999999727,63.33 -2.8180000000000014,84.33 L8.084,84.33 Q8.744,28.3 6.3679999999999986,-18.7 Z" fill="#3a4d62" />
-      <path d="M21.2,-15.7 Q21.0,19.3 21.9,77.33" fill="none" stroke="#465b71" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-18.2,81.33 Q0.5,84.33 19.2,82.33" fill="none" stroke="#465b71" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+    <g data-overlay-part="far_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height leg" transform="translate(1440.00,305.57)" data-overlay-bone="far_coat" data-overlay-parent="torso" data-overlay-pivot="-21.7829 37.0" data-overlay-z="32.0">
+      <path d="M-39,333.4 Q-21.5,324.4 -2,333.4 Q0,341.4 1,346.4 C0,370.4 -1,414 -4,438 Q-5,443 -10,443 Q-32.5,446 -57,441 Q-61,440 -61,435 C-59,407 -49,371.4 -44,346.4 Q-43,337.4 -39,333.4 Z" fill="#34465b" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.002860 -305.570885)" />
+      <path d="M1,346.4 C0,370.4 -1,414 -4,438 Q-5,443 -10,443 Q-32.5,446 -57,441 Q-61,440 -61,435 C-59,407 -49,371.4 -44,346.4" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.002860 -305.570885)" stroke="#27212b" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M-43,347.4 C-39,375.4 -50,410 -49,439 Q-54,439 -59,435 C-58,407 -48,371.4 -43,347.4 Z" fill="#2c3e51" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.002860 -305.570885)" />
+      <path d="M-24.5,343.4 C-19.5,370.4 -26.5,412 -27.5,439 L-37.5,439 C-35.5,406 -25.5,371.4 -24.5,343.4 Z" fill="#3c5165" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.002860 -305.570885)" />
+      <path d="M-3,346.4 C-4,371.4 -5,414 -8,438 L-11,440 C-9,414 -6,369.4 -3,346.4 Z" fill="#2b3b4d" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.002860 -305.570885)" />
+      <path d="M-57,437 Q-32.5,442 -9,439" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.002860 -305.570885)" stroke="#4a5e73" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round" />
     </g>
     <g data-overlay-part="near_leg_u__outer_drape" data-overlay-mode="replace" data-overlay-anchor="near_hip" data-overlay-scale="height leg" transform="translate(1461.78,357.84)">
-    
-  </g>
+      </g>
     <g data-overlay-part="far_leg_u__outer_drape" data-overlay-mode="replace" data-overlay-anchor="far_hip" data-overlay-scale="height leg" transform="translate(1418.22,357.84)">
-    
-  </g>
+      </g>
     <g data-overlay-part="near_arm_l__outer" data-overlay-mode="over" data-overlay-anchor="near_wrist" data-overlay-scale="height height" transform="translate(1494.241,373.779)">
       <path d="M9.693,-10.226 L-8.105,-11.528 L-8.068,-2.843 L8.394,-1.637 Z" fill="#28394c" />
       <path d="M9.693,-10.226 Q0.794,-10.877 -8.105,-11.528" fill="none" stroke="#596c7f" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-5.075,-6.266 Q-5.075,-7.516 -3.825,-7.516 Q-2.575,-7.516 -2.575,-6.266 Q-2.575,-5.016 -3.825,-5.016 Q-5.075,-5.016 -5.075,-6.266 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-5.075,-3.266 Q-5.075,-4.516 -3.825,-4.516 Q-2.575,-4.516 -2.575,-3.266 Q-2.575,-2.016 -3.825,-2.016 Q-5.075,-2.016 -5.075,-3.266 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
-    </g>
-    <g data-overlay-part="near_leg_l__legwear" data-overlay-mode="over" data-overlay-anchor="near_knee" data-overlay-scale="height height" transform="translate(1462.876,451.903)">
-      <path d="M1.161,26.791 Q1.707,67.477 1.919,99.607" fill="none" stroke="#383b46" stroke-width="0.95" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g data-overlay-part="near_foot__footwear" data-overlay-mode="over" data-overlay-anchor="near_ankle" data-overlay-scale="height height" transform="translate(1463.969,559.021)">
       <path d="M-3.222,4.472 Q-2.685,10.832 -3.222,16.937" fill="none" stroke="#1b181e" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" />
@@ -558,9 +533,6 @@
       <path d="M8.105,-11.528 Q-0.794,-10.877 -9.693,-10.226" fill="none" stroke="#596c7f" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M2.575,-6.266 Q2.575,-7.516 3.825,-7.516 Q5.075,-7.516 5.075,-6.266 Q5.075,-5.016 3.825,-5.016 Q2.575,-5.016 2.575,-6.266 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M2.575,-3.266 Q2.575,-4.516 3.825,-4.516 Q5.075,-4.516 5.075,-3.266 Q5.075,-2.016 3.825,-2.016 Q2.575,-2.016 2.575,-3.266 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
-    </g>
-    <g data-overlay-part="far_leg_l__legwear" data-overlay-mode="over" data-overlay-anchor="far_knee" data-overlay-scale="height height" transform="translate(1417.124,451.903)">
-      <path d="M0.619,26.809 Q0.338,67.498 -0.112,99.625" fill="none" stroke="#383b46" stroke-width="0.95" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g data-overlay-part="far_foot__footwear" data-overlay-mode="over" data-overlay-anchor="far_ankle" data-overlay-scale="height height" transform="translate(1416.031,559.021)">
       <path d="M-3.224,4.472 Q-2.687,10.832 -3.224,16.937" fill="none" stroke="#1b181e" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" />
@@ -601,6 +573,7 @@
       <path d="M-10,-112.66 L10,-112.66 L28,-104.58 L37,-93.8 L38,26.08 L-38,26.08 L-37,-93.8 L-28,-104.58 Z" fill="#27212b" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-10,-112.66 L10,-112.66 L28,-104.58 L37,-93.8 L38,26.08 L-38,26.08 L-37,-93.8 L-28,-104.58 Z" fill="#f4efe4" />
       <path d="M-17,-112.66 L-6,-112.66 L-2,-60.13 L-17,-60.13 Z" fill="#c8c4bc" />
+      <path d="M-40,20 Q0,23 40,20 L43,39 Q0,45 -43,39 Z" fill="#464954" />
       <path d="M0,-53.39 L9.5,-104.58 L18,-104.58 L18,26.08 C12,28.77 6,32.14 0.5,37.53 Z" fill="#27212b" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M0,-53.39 L9.5,-104.58 L18,-104.58 L18,26.08 C12,28.77 6,32.14 0.5,37.53 Z" fill="#777c87" />
       <path d="M0,-53.39 L-9.5,-104.58 L-18,-104.58 L-18,26.08 C-12,28.77 -6,32.14 -0.5,37.53 Z" fill="#27212b" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
@@ -624,49 +597,49 @@
       <path d="M1.6,-25.11 C-1.8,-18.37 -5.8,-16.35 -9.8,-16.35" fill="none" stroke="#ead3a0" stroke-width=".5" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g data-overlay-part="torso__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height trunk" transform="translate(160.00,305.57)">
-      <path d="M-10.5,-115.35 C-18.0,-115.35 -27.0,-110.64 -34.0,-102.56 C-38.5,-97.17 -39.8,-88.41 -39.6,-78.98 C-39.6,-60.13 -39.2,-33.19 -38.0,-8.94 C-37.4,4.53 -37.6,18.0 -38.4,34.83 M-15.5,34.83 C-15.0,9.92 -14.6,-14.33 -14.0,-38.57 C-12.6,-60.13 -11.4,-81.68 -10.4,-100.54 C-10.2,-105.92 -10.2,-111.31 -10.5,-115.35 L-10.5,-115.35" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-10.5,-115.35 C-18,-115.35 -27,-110.64 -34,-102.56 C-38.5,-97.17 -39.8,-88.41 -39.6,-78.98 C-39.6,-60.13 -39.2,-33.19 -38,-8.94 C-37.4,4.53 -37.6,18 -38.4,34.83 L-15.5,34.83 C-15,9.92 -14.6,-14.33 -14,-38.57 C-12.6,-60.13 -11.4,-81.68 -10.4,-100.54 C-10.2,-105.92 -10.2,-111.31 -10.5,-115.35 Z" fill="#34465b" />
-      <path d="M-38,-8.94 C-37.4,4.53 -37.6,18 -38.4,34.83 L-29,34.83 C-29,7.22 -31,-33.19 -35,-60.13 C-36.5,-76.29 -37.5,-89.76 -39,-92.45 C-39.8,-87.07 -39.6,-81.68 -39.6,-78.98 C-39.6,-60.13 -39.2,-33.19 -38,-8.94 Z" fill="#223043" />
-      <path d="M-34,-99 Q-25,-106 -20,-111 L-21,-86 Q-30,-70 -30,-45 L-30,30 L-35,30 Q-36,-25 -35,-70 Z" fill="#3c5168" />
-      <path d="M-10.4,-103.23 C-11.6,-84.37 -12.8,-60.13 -14,-38.57 C-17.5,-53.39 -21.5,-68.21 -25.5,-80.33 L-21.6,-85.18 C-21.4,-93.8 -20.2,-101.88 -18.6,-110.5 C-15.6,-109.69 -12.8,-107 -10.4,-103.23 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-10.4,-103.23 C-11.6,-84.37 -12.8,-60.13 -14,-38.57 C-17.5,-53.39 -21.5,-68.21 -25.5,-80.33 L-21.6,-85.18 C-21.4,-93.8 -20.2,-101.88 -18.6,-110.5 C-15.6,-109.69 -12.8,-107 -10.4,-103.23 Z" fill="#283749" />
-      <path d="M10.5,-115.35 C18.0,-115.35 27.0,-110.64 34.0,-102.56 C38.5,-97.17 39.8,-88.41 39.6,-78.98 C39.6,-60.13 39.2,-33.19 38.0,-8.94 C37.4,4.53 37.6,18.0 38.4,34.83 M15.5,34.83 C15.0,9.92 14.6,-14.33 14.0,-38.57 C12.6,-60.13 11.4,-81.68 10.4,-100.54 C10.2,-105.92 10.2,-111.31 10.5,-115.35 L10.5,-115.35" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M10.5,-115.35 C18,-115.35 27,-110.64 34,-102.56 C38.5,-97.17 39.8,-88.41 39.6,-78.98 C39.6,-60.13 39.2,-33.19 38,-8.94 C37.4,4.53 37.6,18 38.4,34.83 L15.5,34.83 C15,9.92 14.6,-14.33 14,-38.57 C12.6,-60.13 11.4,-81.68 10.4,-100.54 C10.2,-105.92 10.2,-111.31 10.5,-115.35 Z" fill="#34465b" />
-      <path d="M33,-60.13 C33.6,-46.66 31.5,-26.45 30.6,-8.94 C31.8,-22.41 34,-41.27 35.6,-60.13 C36.2,-70.9 35.8,-81.68 34.6,-89.76 C34,-81.68 33.4,-70.9 33,-60.13 Z" fill="#596c7f" />
-      <path d="M10.4,-103.23 C11.6,-84.37 12.8,-60.13 14,-38.57 C17.5,-53.39 21.5,-68.21 25.5,-80.33 L21.6,-85.18 C21.4,-93.8 20.2,-101.88 18.6,-110.5 C15.6,-109.69 12.8,-107 10.4,-103.23 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M10.4,-103.23 C11.6,-84.37 12.8,-60.13 14,-38.57 C17.5,-53.39 21.5,-68.21 25.5,-80.33 L21.6,-85.18 C21.4,-93.8 20.2,-101.88 18.6,-110.5 C15.6,-109.69 12.8,-107 10.4,-103.23 Z" fill="#283749" />
+      <path d="M-10.5,-115.35 C-18,-115.35 -27.06,-110.64 -34.265,-102.56 C-39.031,-97.17 -40.873,-88.41 -41.466,-78.98 C-42.595,-60.13 -40.559,-33.19 -39.185,-8.94 C-40.181,4.53 -42.116,18 -44,40.83 M-15.734,40.83 C-15.076,9.92 -14.602,-14.33 -14,-38.57 C-12.6,-60.13 -11.4,-81.68 -10.4,-100.54 C-10.2,-105.92 -10.2,-111.31 -10.5,-115.35 L-10.5,-115.35" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-10.5,-115.35 C-18,-115.35 -27.06,-110.64 -34.265,-102.56 C-39.031,-97.17 -40.873,-88.41 -41.466,-78.98 C-42.595,-60.13 -40.559,-33.19 -39.185,-8.94 C-40.181,4.53 -42.116,18 -44,40.83 L-15.734,40.83 C-15.076,9.92 -14.602,-14.33 -14,-38.57 C-12.6,-60.13 -11.4,-81.68 -10.4,-100.54 C-10.2,-105.92 -10.2,-111.31 -10.5,-115.35 Z" fill="#34465b" />
+      <path d="M-39.185,-8.94 C-40.181,4.53 -42.116,18 -44,40.83 L-32.398,40.83 C-30.99,7.22 -31.93,-33.19 -37.68,-60.13 C-38.547,-76.29 -38.474,-89.76 -39.793,-92.45 C-40.976,-87.07 -41.227,-81.68 -41.466,-78.98 C-42.595,-60.13 -40.559,-33.19 -39.185,-8.94 Z" fill="#2c3e51" />
+      <path d="M-34.377,-99 Q-25.08,-106 -20.013,-111 L-21.199,-86 Q-31.641,-70 -31.501,-45 L-36.531,34.801 L-36.839,34.801 Q-36.646,-25 -37.325,-70 Z" fill="#3c5065" />
+      <path d="M-10.4,-103.23 C-11.6,-84.37 -12.8,-60.13 -14,-38.57 C-17.5,-53.39 -22,-68.21 -26.189,-80.33 L-21.852,-85.18 C-21.527,-93.8 -20.239,-101.88 -18.604,-110.5 C-15.6,-109.69 -12.8,-107 -10.4,-103.23 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-10.4,-103.23 C-11.6,-84.37 -12.8,-60.13 -14,-38.57 C-17.5,-53.39 -22,-68.21 -26.189,-80.33 L-21.852,-85.18 C-21.527,-93.8 -20.239,-101.88 -18.604,-110.5 C-15.6,-109.69 -12.8,-107 -10.4,-103.23 Z" fill="#283749" />
+      <path d="M10.5,-115.35 C18,-115.35 27.06,-110.64 34.265,-102.56 C39.031,-97.17 40.873,-88.41 41.466,-78.98 C42.595,-60.13 40.559,-33.19 39.185,-8.94 C40.181,4.53 42.116,18 44,40.83 M15.734,40.83 C15.076,9.92 14.602,-14.33 14,-38.57 C12.6,-60.13 11.4,-81.68 10.4,-100.54 C10.2,-105.92 10.2,-111.31 10.5,-115.35 L10.5,-115.35" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M10.5,-115.35 C18,-115.35 27.06,-110.64 34.265,-102.56 C39.031,-97.17 40.873,-88.41 41.466,-78.98 C42.595,-60.13 40.559,-33.19 39.185,-8.94 C40.181,4.53 42.116,18 44,40.83 L15.734,40.83 C15.076,9.92 14.602,-14.33 14,-38.57 C12.6,-60.13 11.4,-81.68 10.4,-100.54 C10.2,-105.92 10.2,-111.31 10.5,-115.35 Z" fill="#34465b" />
+      <path d="M35.365,-60.13 C35.655,-46.66 32.105,-26.45 31.409,-8.94 C32.267,-22.41 35.738,-41.27 38.375,-60.13 C38.628,-70.9 37.325,-81.68 35.451,-89.76 C35.37,-81.68 35.455,-70.9 35.365,-60.13 Z" fill="#596c7f" />
+      <path d="M10.4,-103.23 C11.6,-84.37 12.8,-60.13 14,-38.57 C17.5,-53.39 22,-68.21 26.189,-80.33 L21.852,-85.18 C21.527,-93.8 20.239,-101.88 18.604,-110.5 C15.6,-109.69 12.8,-107 10.4,-103.23 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M10.4,-103.23 C11.6,-84.37 12.8,-60.13 14,-38.57 C17.5,-53.39 22,-68.21 26.189,-80.33 L21.852,-85.18 C21.527,-93.8 20.239,-101.88 18.604,-110.5 C15.6,-109.69 12.8,-107 10.4,-103.23 Z" fill="#283749" />
       <path d="M12.4,-97.84 C13,-81.68 13.4,-62.82 14,-46.66" fill="none" stroke="#596c7f" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-12.4,-97.84 C-13,-81.68 -13.4,-62.82 -14,-46.66" fill="none" stroke="#596c7f" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M27,-101 Q34,-92 35,-73 Q32,-54 31,-38 L29,27 L23,29 Q26,-2 26,-40 Z" fill="#3c5168" />
-      <path d="M19,8 Q25,10 31,8 L30,15 Q25,17 19,15 Z" fill="#223043" stroke="#192432" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-19,8 Q-25,10 -31,8 L-30,15 Q-25,17 -19,15 Z" fill="#223043" stroke="#192432" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M19,8 L31,8 L30,11 L19,11 Z" fill="#3c5168" />
-      <path d="M-19,8 L-31,8 L-30,11 L-19,11 Z" fill="#3c5168" />
-      <path d="M19,8 L31,8" fill="none" stroke="#596c7f" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-19,8 L-31,8" fill="none" stroke="#596c7f" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M24,-59 L34,-62 L34,-58 L24,-55 Z" fill="#223043" stroke="#192432" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M24,-59 L33,-62" fill="none" stroke="#596c7f" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M27.174,-101 Q34.692,-92 37.126,-73 Q34.146,-54 32.215,-38 L28.801,30.312 L28.473,33.339 Q26.962,-2 26.822,-40 Z" fill="#3c5065" />
+      <path d="M19.636,8 Q26.61,10 33.34,8 L32.802,15 Q27.003,17 19.813,15 Z" fill="#223043" stroke="#192432" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-19.636,8 Q-26.61,10 -33.34,8 L-32.802,15 Q-27.003,17 -19.813,15 Z" fill="#223043" stroke="#192432" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M19.636,8 L33.34,8 L32.466,11 L19.715,11 Z" fill="#3c5168" />
+      <path d="M-19.636,8 L-33.34,8 L-32.466,11 L-19.715,11 Z" fill="#3c5168" />
+      <path d="M19.636,8 L33.34,8" fill="none" stroke="#596c7f" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-19.636,8 L-33.34,8" fill="none" stroke="#596c7f" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M24.947,-59 L36.499,-62 L36.523,-58 L24.93,-55 Z" fill="#223043" stroke="#192432" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M24.947,-59 L35.343,-62" fill="none" stroke="#596c7f" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
     </g>
-    <g data-overlay-part="near_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="near_hip" data-overlay-scale="height leg" transform="translate(138.22,358.01)">
-      <path d="M-16.6,-22.2 L6.3,-22.2 C5.3,10.3 8.8,57.33 9.8,80.33 Q9.8,85.33 4.800000000000001,85.33 Q-6.699999999999999,87.33 -18.2,84.33 Q-23.2,83.33 -23.2,78.33 C-22.2,57.33 -15.600000000000001,10.3 -16.6,-22.2 Z" fill="#34465b" stroke="#27212b" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-14.600000000000001,-17.7 Q-12.600000000000001,22.3 -18.2,82.33 Q-22.2,82.33 -23.2,78.33 C-22.2,57.33 -15.600000000000001,10.3 -16.6,-21.7 Z" fill="#223043" />
-      <path d="M-8.356000000000002,-18.7 C-5.6080000000000005,10.3 -6.753,63.33 -9.01,84.33 L-1.4199999999999982,84.33 Q-1.943999999999999,28.3 -3.3180000000000014,-18.7 Z" fill="#3a4d62" />
-      <path d="M4.5,-15.7 Q4.3,19.3 7.500000000000001,77.33" fill="none" stroke="#465b71" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-18.2,81.33 Q-6.699999999999999,84.33 4.800000000000001,82.33" fill="none" stroke="#465b71" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+    <g data-overlay-part="near_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height leg" transform="translate(160.00,305.57)" data-overlay-bone="near_coat" data-overlay-parent="torso" data-overlay-pivot="-21.7829 37.0" data-overlay-z="32.5">
+      <path d="M-39,333.4 Q-29.85,324.4 -18.7,333.4 Q-16.7,341.4 -15.7,346.4 C-16.7,370.4 -28,414 -31,438 Q-32,443 -37,443 Q-47.0,446 -59,441 Q-63,440 -63,435 C-61,407 -49,371.4 -44,346.4 Q-43,337.4 -39,333.4 Z" fill="#34465b" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.002860 -305.569507)" />
+      <path d="M-15.7,346.4 C-16.7,370.4 -28,414 -31,438 Q-32,443 -37,443 Q-47.0,446 -59,441 Q-63,440 -63,435 C-61,407 -49,371.4 -44,346.4" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.002860 -305.569507)" stroke="#27212b" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M-43,347.4 C-39,375.4 -52,410 -51,439 Q-56,439 -61,435 C-60,407 -48,371.4 -43,347.4 Z" fill="#2c3e51" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.002860 -305.569507)" />
+      <path d="M-32.85,343.4 C-27.85,370.4 -41.0,412 -42.0,439 L-52.0,439 C-50.0,406 -33.85,371.4 -32.85,343.4 Z" fill="#3c5165" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.002860 -305.569507)" />
+      <path d="M-19.7,346.4 C-20.7,371.4 -32,414 -35,438 L-38,440 C-36,414 -22.7,369.4 -19.7,346.4 Z" fill="#2b3b4d" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.002860 -305.569507)" />
+      <path d="M-59,437 Q-47.0,442 -36,439" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.002860 -305.569507)" stroke="#4a5e73" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round" />
     </g>
-    <g data-overlay-part="far_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="far_hip" data-overlay-scale="height leg" transform="translate(181.78,358.01)">
-      <path d="M-6.3,-22.2 L16.6,-22.2 C15.600000000000001,10.3 22.2,57.33 23.2,80.33 Q23.2,85.33 18.2,85.33 Q6.699999999999999,87.33 -4.800000000000001,84.33 Q-9.8,83.33 -9.8,78.33 C-8.8,57.33 -5.3,10.3 -6.3,-22.2 Z" fill="#34465b" stroke="#27212b" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-4.3,-17.7 Q-2.3,22.3 -4.800000000000001,82.33 Q-8.8,82.33 -9.8,78.33 C-8.8,57.33 -5.3,10.3 -6.3,-21.7 Z" fill="#223043" />
-      <path d="M1.944,-18.7 C4.692000000000001,10.3 3.5470000000000015,63.33 4.389999999999999,84.33 L11.98,84.33 Q8.356000000000002,28.3 6.982,-18.7 Z" fill="#3a4d62" />
-      <path d="M14.8,-15.7 Q14.600000000000001,19.3 20.9,77.33" fill="none" stroke="#465b71" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-4.800000000000001,81.33 Q6.699999999999999,84.33 18.2,82.33" fill="none" stroke="#465b71" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+    <g data-overlay-part="far_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height leg" transform="translate(160.00,305.57)" data-overlay-bone="far_coat" data-overlay-parent="torso" data-overlay-pivot="21.7829 37.0" data-overlay-z="32.0">
+      <path d="M-39,333.4 Q-29.85,324.4 -18.7,333.4 Q-16.7,341.4 -15.7,346.4 C-16.7,370.4 -28,414 -31,438 Q-32,443 -37,443 Q-47.0,446 -59,441 Q-63,440 -63,435 C-61,407 -49,371.4 -44,346.4 Q-43,337.4 -39,333.4 Z" fill="#34465b" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002860 -305.569507)" />
+      <path d="M-15.7,346.4 C-16.7,370.4 -28,414 -31,438 Q-32,443 -37,443 Q-47.0,446 -59,441 Q-63,440 -63,435 C-61,407 -49,371.4 -44,346.4" fill="none" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002860 -305.569507)" stroke="#27212b" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M-43,347.4 C-39,375.4 -52,410 -51,439 Q-56,439 -61,435 C-60,407 -48,371.4 -43,347.4 Z" fill="#2c3e51" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002860 -305.569507)" />
+      <path d="M-32.85,343.4 C-27.85,370.4 -41.0,412 -42.0,439 L-52.0,439 C-50.0,406 -33.85,371.4 -32.85,343.4 Z" fill="#3c5165" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002860 -305.569507)" />
+      <path d="M-19.7,346.4 C-20.7,371.4 -32,414 -35,438 L-38,440 C-36,414 -22.7,369.4 -19.7,346.4 Z" fill="#2b3b4d" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002860 -305.569507)" />
+      <path d="M-59,437 Q-47.0,442 -36,439" fill="none" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002860 -305.569507)" stroke="#4a5e73" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round" />
     </g>
     <g data-overlay-part="near_leg_u__outer_drape" data-overlay-mode="replace" data-overlay-anchor="near_hip" data-overlay-scale="height leg" transform="translate(138.22,358.01)">
-    
-  </g>
+      </g>
     <g data-overlay-part="far_leg_u__outer_drape" data-overlay-mode="replace" data-overlay-anchor="far_hip" data-overlay-scale="height leg" transform="translate(181.78,358.01)">
-    
-  </g>
+      </g>
     <g data-overlay-part="torso__bow_tie" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height trunk" transform="translate(160.00,305.57)">
       <path d="M-2,-96 L-11,-100 Q-12,-95 -11,-90 L-2,-94 Z" fill="#262a36" stroke="#27212b" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M2,-96 L10,-100 Q11,-95 10,-90 L2,-94 Z" fill="#262a36" stroke="#27212b" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
@@ -702,10 +675,6 @@
       <path d="M-5.947,-6.214 Q-5.947,-7.464 -4.697,-7.464 Q-3.447,-7.464 -3.447,-6.214 Q-3.447,-4.964 -4.697,-4.964 Q-5.947,-4.964 -5.947,-6.214 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-5.947,-3.214 Q-5.947,-4.464 -4.697,-4.464 Q-3.447,-4.464 -3.447,-3.214 Q-3.447,-1.964 -4.697,-1.964 Q-5.947,-1.964 -5.947,-3.214 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
     </g>
-    <g data-overlay-part="near_leg_l__legwear" data-overlay-mode="over" data-overlay-anchor="near_knee" data-overlay-scale="height height" transform="translate(137.124,452.817)">
-      <path d="M-2.003,20.111 Q-1.359,52.933 -1.242,98.442" fill="none" stroke="#646571" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-0.503,23.111 Q-0.159,52.933 -0.442,97.442" fill="none" stroke="#343640" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
-    </g>
     <g data-overlay-part="near_foot__footwear" data-overlay-mode="over" data-overlay-anchor="near_ankle" data-overlay-scale="height height" transform="translate(136.031,558.679)">
       <path d="M-3.789,4.198 Q-0.001,5.398 3.787,4.198" fill="none" stroke="#736b69" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-3.789,7.115 Q-0.001,8.315 3.787,7.115" fill="none" stroke="#736b69" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
@@ -717,10 +686,6 @@
       <path d="M9.693,-11.277 Q0.794,-11.875 -8.105,-12.472" fill="none" stroke="#596c7f" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M3.447,-6.214 Q3.447,-7.464 4.697,-7.464 Q5.947,-7.464 5.947,-6.214 Q5.947,-4.964 4.697,-4.964 Q3.447,-4.964 3.447,-6.214 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M3.447,-3.214 Q3.447,-4.464 4.697,-4.464 Q5.947,-4.464 5.947,-3.214 Q5.947,-1.964 4.697,-1.964 Q3.447,-1.964 3.447,-3.214 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
-    </g>
-    <g data-overlay-part="far_leg_l__legwear" data-overlay-mode="over" data-overlay-anchor="far_knee" data-overlay-scale="height height" transform="translate(182.876,452.817)">
-      <path d="M-1.585,20.149 Q-0.268,52.950 0.790,98.447" fill="none" stroke="#646571" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-0.085,23.149 Q0.932,52.950 1.590,97.447" fill="none" stroke="#343640" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g data-overlay-part="far_foot__footwear" data-overlay-mode="over" data-overlay-anchor="far_ankle" data-overlay-scale="height height" transform="translate(183.969,558.679)">
       <path d="M-3.787,4.198 Q0.001,5.398 3.789,4.198" fill="none" stroke="#736b69" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
@@ -766,6 +731,7 @@
       <path d="M-14,-114 L10,-114 L30,-105.92 L40,-92.45 L40,26.08 L-40,26.08 L-40,-92.45 L-30,-105.92 Z" fill="#27212b" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-14,-114 L10,-114 L30,-105.92 L40,-92.45 L40,26.08 L-40,26.08 L-40,-92.45 L-30,-105.92 Z" fill="#f4efe4" />
       <path d="M12,-53.39 L5,-104.58 L-12,-104.58 L-12,26.08 C-3,28.77 5,32.14 12.5,37.53 Z" fill="#27212b" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-40,20 Q2,24 40,20 L42,40 Q4,45 -42,38 Z" fill="#464954" />
       <path d="M12,-53.39 L5,-104.58 L-12,-104.58 L-12,26.08 C-3,28.77 5,32.14 12.5,37.53 Z" fill="#777c87" />
       <path d="M12,-53.39 L18,-104.58 L30,-104.58 L30,26.08 C24,28.77 18,32.14 12.5,37.53 Z" fill="#27212b" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M12,-53.39 L18,-104.58 L30,-104.58 L30,26.08 C24,28.77 18,32.14 12.5,37.53 Z" fill="#777c87" />
@@ -788,40 +754,43 @@
       <path d="M13.2,-25.11 C9,-18.37 4,-16.35 -1,-16.35" fill="none" stroke="#ead3a0" stroke-width=".5" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g data-overlay-part="torso__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height trunk" transform="translate(480.00,305.57)">
-      <path d="M-2.0,-115.35 C-12.0,-115.35 -24.0,-111.31 -32.0,-104.04 C-38.0,-98.65 -40.6,-89.76 -40.6,-78.98 C-40.6,-57.43 -40.4,-33.19 -39.4,-8.94 C-38.8,4.53 -39.0,18.0 -39.6,34.83 M3.6,34.83 C3.4,9.92 3.6,-14.33 4.0,-38.57 C3.2,-60.13 2.2,-81.68 1.6,-100.54 C1.4,-105.92 0.0,-111.31 -2.0,-115.35 L-2.0,-115.35" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-2,-115.35 C-12,-115.35 -24,-111.31 -32,-104.04 C-38,-98.65 -40.6,-89.76 -40.6,-78.98 C-40.6,-57.43 -40.4,-33.19 -39.4,-8.94 C-38.8,4.53 -39,18 -39.6,34.83 L3.6,34.83 C3.4,9.92 3.6,-14.33 4,-38.57 C3.2,-60.13 2.2,-81.68 1.6,-100.54 C1.4,-105.92 0,-111.31 -2,-115.35 Z" fill="#34465b" />
-      <path d="M-39.4,-8.94 C-38.8,4.53 -39,18 -39.6,34.83 L-31,34.83 C-31,7.22 -33,-33.19 -36,-60.13 C-37.4,-76.29 -38.6,-89.76 -39.6,-92.45 C-40.6,-87.07 -40.6,-81.68 -40.6,-78.98 C-40.6,-57.43 -40.4,-33.19 -39.4,-8.94 Z" fill="#223043" />
-      <path d="M-33,-99 Q-24,-109 -12,-111 L-12,-90 Q-24,-69 -24,-42 L-23,29 L-32,29 Q-34,-16 -35,-65 Z" fill="#3c5168" />
+      <path d="M-2,-115.35 C-12,-115.35 -24.037,-111.31 -32.198,-104.04 C-38.463,-98.65 -41.574,-89.76 -42.466,-78.98 C-43.591,-57.43 -41.759,-33.19 -40.374,-8.94 C-41.044,4.53 -42.621,18 -44,40.83 M3.56,40.83 C3.361,9.92 3.596,-14.33 4,-38.57 C3.2,-60.13 2.2,-81.68 1.6,-100.54 C1.4,-105.92 0,-111.31 -2,-115.35 L-2,-115.35" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-2,-115.35 C-12,-115.35 -24.037,-111.31 -32.198,-104.04 C-38.463,-98.65 -41.574,-89.76 -42.466,-78.98 C-43.591,-57.43 -41.759,-33.19 -40.374,-8.94 C-41.044,4.53 -42.621,18 -44,40.83 L3.56,40.83 C3.361,9.92 3.596,-14.33 4,-38.57 C3.2,-60.13 2.2,-81.68 1.6,-100.54 C1.4,-105.92 0,-111.31 -2,-115.35 Z" fill="#34465b" />
+      <path d="M-40.374,-8.94 C-41.044,4.53 -42.621,18 -44,40.83 L-34.532,40.83 C-33.07,7.22 -34.073,-33.19 -38.838,-60.13 C-39.503,-76.29 -39.574,-89.76 -40.393,-92.45 C-41.776,-87.07 -42.227,-81.68 -42.466,-78.98 C-43.591,-57.43 -41.759,-33.19 -40.374,-8.94 Z" fill="#2c3e51" />
+      <path d="M-33.353,-99 Q-24.048,-109 -12,-111 L-12,-90 Q-24.841,-69 -24.672,-42 L-30.388,33.339 L-30.883,33.339 Q-33.601,-16 -37.572,-65 Z" fill="#3c5065" />
       <path d="M1.6,-103.23 C2.4,-84.37 3.2,-60.13 4,-38.57 C-0.6,-53.39 -5.6,-68.21 -11,-80.33 L-7,-85.18 C-6.6,-93.8 -5,-101.88 -2.6,-110.5 C-0.6,-109.16 0.8,-106.73 1.6,-103.23 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M1.6,-103.23 C2.4,-84.37 3.2,-60.13 4,-38.57 C-0.6,-53.39 -5.6,-68.21 -11,-80.33 L-7,-85.18 C-6.6,-93.8 -5,-101.88 -2.6,-110.5 C-0.6,-109.16 0.8,-106.73 1.6,-103.23 Z" fill="#283749" />
-      <path d="M22.0,-115.35 C28.0,-114.0 33.0,-109.96 36.0,-103.23 C39.4,-96.49 41.0,-88.41 40.6,-78.98 C40.4,-57.43 39.6,-33.19 38.4,-8.94 C37.8,4.53 38.0,18.0 38.6,34.83 M24.6,34.83 C24.4,9.92 24.2,-14.33 24.0,-38.57 C23.4,-60.13 22.6,-81.68 22.4,-100.54 C22.2,-105.92 22.0,-111.31 22.0,-115.35 L22.0,-115.35" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M22,-115.35 C28,-114 33,-109.96 36,-103.23 C39.4,-96.49 41,-88.41 40.6,-78.98 C40.4,-57.43 39.6,-33.19 38.4,-8.94 C37.8,4.53 38,18 38.6,34.83 L24.6,34.83 C24.4,9.92 24.2,-14.33 24,-38.57 C23.4,-60.13 22.6,-81.68 22.4,-100.54 C22.2,-105.92 22,-111.31 22,-115.35 Z" fill="#223043" />
-      <path d="M22.4,-103.23 C23,-84.37 23.6,-60.13 24,-38.57 C26,-53.39 28.4,-68.21 31,-80.33 L28.4,-84.91 C28.4,-93.8 27.8,-101.88 26.6,-110.5 C25,-109.16 23.4,-106.46 22.4,-103.23 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M22.4,-103.23 C23,-84.37 23.6,-60.13 24,-38.57 C26,-53.39 28.4,-68.21 31,-80.33 L28.4,-84.91 C28.4,-93.8 27.8,-101.88 26.6,-110.5 C25,-109.16 23.4,-106.46 22.4,-103.23 Z" fill="#283749" />
+      <path d="M22.014,-115.35 C28.043,-114 33.108,-109.96 36.278,-103.23 C39.964,-96.49 42.073,-88.41 42.466,-78.98 C43.391,-57.43 40.959,-33.19 39.366,-8.94 C39.961,4.53 41.521,18 43,40.83 M24.781,40.83 C24.482,9.92 24.297,-14.33 24.577,-38.57 C24.251,-60.13 22.994,-81.68 22.489,-100.54 C22.248,-105.92 22.024,-111.31 22.014,-115.35 L22.014,-115.35" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M22.014,-115.35 C28.043,-114 33.108,-109.96 36.278,-103.23 C39.964,-96.49 42.073,-88.41 42.466,-78.98 C43.391,-57.43 40.959,-33.19 39.366,-8.94 C39.961,4.53 41.521,18 43,40.83 L24.781,40.83 C24.482,9.92 24.297,-14.33 24.577,-38.57 C24.251,-60.13 22.994,-81.68 22.489,-100.54 C22.248,-105.92 22.024,-111.31 22.014,-115.35 Z" fill="#2c3e51" />
+      <path d="M22.468,-103.23 C23.367,-84.37 24.483,-60.13 24.577,-38.57 C27.217,-53.39 29.885,-68.21 32.195,-80.33 L29.139,-84.91 C28.789,-93.8 27.974,-101.88 26.658,-110.5 C25.055,-109.16 23.459,-106.46 22.468,-103.23 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M22.468,-103.23 C23.367,-84.37 24.483,-60.13 24.577,-38.57 C27.217,-53.39 29.885,-68.21 32.195,-80.33 L29.139,-84.91 C28.789,-93.8 27.974,-101.88 26.658,-110.5 C25.055,-109.16 23.459,-106.46 22.468,-103.23 Z" fill="#283749" />
       <path d="M0,-97.84 C1,-81.68 2,-62.82 3,-46.66" fill="none" stroke="#596c7f" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-16,7 Q-7,8 0,5 L-.5,12 Q-9,15 -16,14 Z" fill="#223043" stroke="#192432" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-16,7 Q-7,8 0,5 L-.5,9 Q-7,12 -16,11 Z" fill="#3c5168" />
-      <path d="M-16,7 Q-8,8 0,5" fill="none" stroke="#596c7f" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-17.165,7 Q-7.669,8 -0.212,5 L-0.819,12 Q-10.011,15 -17.51,14 Z" fill="#223043" stroke="#192432" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-17.165,7 Q-7.669,8 -0.212,5 L-0.785,9 Q-7.779,12 -17.367,11 Z" fill="#3c5168" />
+      <path d="M-17.165,7 Q-8.73,8 -0.212,5" fill="none" stroke="#596c7f" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-11,-58 L-1,-61 L-1,-57 L-11,-54 Z" fill="#223043" stroke="#192432" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-11,-58 L-1,-61" fill="none" stroke="#596c7f" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round" />
     </g>
-    <g data-overlay-part="near_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="near_hip" data-overlay-scale="height leg" transform="translate(465.18,359.60)">
-      <path d="M-25.2,-23.55 L18.4,-23.55 C17.4,8.95 19.0,55.56999999999999 20.0,78.57 Q20.0,83.57 15.0,83.57 Q-5.199999999999999,85.57 -25.4,82.57 Q-30.4,81.57 -30.4,76.57 C-29.4,55.56999999999999 -24.2,8.95 -25.2,-23.55 Z" fill="#34465b" stroke="#27212b" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-23.2,-19.05 Q-21.2,20.95 -25.4,80.57 Q-29.4,80.57 -30.4,76.57 C-29.4,55.56999999999999 -24.2,8.95 -25.2,-23.05 Z" fill="#223043" />
-      <path d="M-9.504000000000001,-20.05 C-4.272000000000002,8.95 -6.452000000000002,61.56999999999999 -8.727999999999998,82.57 L2.8640000000000043,82.57 Q2.703999999999997,26.95 0.08799999999999741,-20.05 Z" fill="#3a4d62" />
-      <path d="M16.599999999999998,-17.05 Q16.4,17.95 17.7,75.57" fill="none" stroke="#465b71" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-25.4,79.57 Q-5.199999999999999,82.57 15.0,80.57" fill="none" stroke="#465b71" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+    <g data-overlay-part="near_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height leg" transform="translate(480.00,305.57)" data-overlay-bone="near_coat" data-overlay-parent="torso" data-overlay-pivot="-14.8231 37.0" data-overlay-z="32.5">
+      <path d="M-39,333.4 Q-20.22,324.4 0.56,333.4 Q2.56,341.4 3.56,346.4 C2.56,370.4 -8,415 -11,439 Q-12,444 -17,444 Q-35.5,447 -56,442 Q-60,441 -60,436 C-58,408 -49,371.4 -44,346.4 Q-43,337.4 -39,333.4 Z" fill="#34465b" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.003145 -305.574573)" />
+      <path d="M3.56,346.4 C2.56,370.4 -8,415 -11,439 Q-12,444 -17,444 Q-35.5,447 -56,442 Q-60,441 -60,436 C-58,408 -49,371.4 -44,346.4" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.003145 -305.574573)" stroke="#27212b" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M-43,347.4 C-39,375.4 -49,411 -48,440 Q-53,440 -58,436 C-57,408 -48,371.4 -43,347.4 Z" fill="#2c3e51" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.003145 -305.574573)" />
+      <path d="M-23.22,343.4 C-18.22,370.4 -29.5,413 -30.5,440 L-40.5,440 C-38.5,407 -24.22,371.4 -23.22,343.4 Z" fill="#3c5165" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.003145 -305.574573)" />
+      <path d="M-0.43999999999999995,346.4 C-1.44,371.4 -12,415 -15,439 L-18,441 C-16,415 -3.44,369.4 -0.43999999999999995,346.4 Z" fill="#2b3b4d" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.003145 -305.574573)" />
+      <path d="M-56,438 Q-35.5,443 -16,440" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.003145 -305.574573)" stroke="#4a5e73" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round" />
     </g>
-    <g data-overlay-part="far_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="far_hip" data-overlay-scale="height leg" transform="translate(495.98,356.38)">
-      <path d="M8.6,-20.86 L23.0,-20.86 C22.0,11.64 25.6,58.0 26.6,81.0 Q26.6,86.0 21.6,86.0 Q17.1,88.0 12.6,85.0 Q7.6,84.0 7.6,79.0 C8.6,58.0 9.6,11.64 8.6,-20.86 Z" fill="#223043" stroke="#27212b" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M12.6,82.0 Q17.1,85.0 21.6,83.0" fill="none" stroke="#34465b" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+    <g data-overlay-part="far_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height leg" transform="translate(480.00,305.57)" data-overlay-bone="far_coat" data-overlay-parent="torso" data-overlay-pivot="15.9825 37.0" data-overlay-z="5.4">
+      <path d="M-44,333.4 Q-38.5,324.4 -31,333.4 Q-29,341.4 -28,346.4 C-29,370.4 -36,412 -39,436 Q-40,441 -45,441 Q-49.5,444 -56,439 Q-60,438 -60,433 C-58,405 -54,371.4 -49,346.4 Q-48,337.4 -44,333.4 Z" fill="#34465b" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002471 -305.574637)" />
+      <path d="M-28,346.4 C-29,370.4 -36,412 -39,436 Q-40,441 -45,441 Q-49.5,444 -56,439 Q-60,438 -60,433 C-58,405 -54,371.4 -49,346.4" fill="none" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002471 -305.574637)" stroke="#27212b" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M-48,347.4 C-44,375.4 -49,408 -48,437 Q-53,437 -58,433 C-57,405 -53,371.4 -48,347.4 Z" fill="#2c3e51" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002471 -305.574637)" />
+      <path d="M-41.5,343.4 C-36.5,370.4 -43.5,410 -44.5,437 L-54.5,437 C-52.5,404 -42.5,371.4 -41.5,343.4 Z" fill="#3c5165" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002471 -305.574637)" />
+      <path d="M-32,346.4 C-33,371.4 -40,412 -43,436 L-46,438 C-44,412 -35,369.4 -32,346.4 Z" fill="#2b3b4d" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002471 -305.574637)" />
+      <path d="M-56,435 Q-49.5,440 -44,437" fill="none" transform="matrix(-1.000000 0.000000 0.000000 1.000000 0.002471 -305.574637)" stroke="#4a5e73" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round" />
     </g>
     <g data-overlay-part="near_leg_u__outer_drape" data-overlay-mode="replace" data-overlay-anchor="near_hip" data-overlay-scale="height leg" transform="translate(465.18,359.60)">
-    
-  </g>
+      </g>
     <g data-overlay-part="far_leg_u__outer_drape" data-overlay-mode="replace" data-overlay-anchor="far_hip" data-overlay-scale="height leg" transform="translate(495.98,356.38)">
-    
-  </g>
+      </g>
     <g data-overlay-part="torso__bow_tie" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height trunk" transform="translate(480.00,305.57)">
       <path d="M10,-96 L1,-100 Q0,-95 1,-90 L10,-94 Z" fill="#262a36" stroke="#27212b" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M14,-96 L22,-100 Q23,-95 22,-90 L14,-94 Z" fill="#262a36" stroke="#27212b" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
@@ -839,10 +808,6 @@
       <path d="M-7.450,-5.016 Q-7.450,-6.266 -6.200,-6.266 Q-4.950,-6.266 -4.950,-5.016 Q-4.950,-3.766 -6.200,-3.766 Q-7.450,-3.766 -7.450,-5.016 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-7.450,-2.016 Q-7.450,-3.266 -6.200,-3.266 Q-4.950,-3.266 -4.950,-2.016 Q-4.950,-0.766 -6.200,-0.766 Q-7.450,-0.766 -7.450,-2.016 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
     </g>
-    <g data-overlay-part="near_leg_l__legwear" data-overlay-mode="over" data-overlay-anchor="near_knee" data-overlay-scale="height height" transform="translate(466.916,454.374)">
-      <path d="M-3.579,20.048 Q-4.213,52.994 -4.919,98.676" fill="none" stroke="#646571" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-2.079,23.048 Q-3.013,52.994 -4.119,97.676" fill="none" stroke="#343640" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
-    </g>
     <g data-overlay-part="near_foot__footwear" data-overlay-mode="over" data-overlay-anchor="near_ankle" data-overlay-scale="height height" transform="translate(461.892,560.500)">
       <path d="M26.656,13.670 Q23.614,17.264 23.006,20.858" fill="none" stroke="#18151b" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M7.798,4.984 L10.840,7.230" fill="none" stroke="#736b69" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
@@ -854,10 +819,6 @@
       <path d="M5.845,-13.848 Q-2.814,-11.778 -11.473,-9.707" fill="none" stroke="#596c7f" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M1.361,-7.438 Q1.361,-8.688 2.611,-8.688 Q3.861,-8.688 3.861,-7.438 Q3.861,-6.188 2.611,-6.188 Q1.361,-6.188 1.361,-7.438 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M1.361,-4.438 Q1.361,-5.688 2.611,-5.688 Q3.861,-5.688 3.861,-4.438 Q3.861,-3.188 2.611,-3.188 Q1.361,-3.188 1.361,-4.438 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
-    </g>
-    <g data-overlay-part="far_leg_l__legwear" data-overlay-mode="over" data-overlay-anchor="far_knee" data-overlay-scale="height height" transform="translate(499.267,450.992)">
-      <path d="M-3.289,20.052 Q-3.439,52.935 -3.482,98.527" fill="none" stroke="#646571" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-1.789,23.052 Q-2.239,52.935 -2.682,97.527" fill="none" stroke="#343640" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g data-overlay-part="far_foot__footwear" data-overlay-mode="over" data-overlay-anchor="far_ankle" data-overlay-scale="height height" transform="translate(495.789,556.957)">
       <path d="M26.651,13.663 Q23.610,17.257 23.002,20.851" fill="none" stroke="#18151b" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" />
@@ -897,6 +858,7 @@
       <path d="M-14,-115.35 L12,-115.35 C20,-108.62 26,-95.15 28,-73.6 C29.4,-46.66 28.6,-12.98 25.6,26.08 L-26,26.08 C-28,-19.72 -29,-73.6 -26,-100.54 Z" fill="#27212b" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-14,-115.35 L12,-115.35 C20,-108.62 26,-95.15 28,-73.6 C29.4,-46.66 28.6,-12.98 25.6,26.08 L-26,26.08 C-28,-19.72 -29,-73.6 -26,-100.54 Z" fill="#f4efe4" />
       <path d="M16,-104.58 C24,-92.45 28.6,-68.21 28.6,-35.88 C28.4,-11.64 27,9.92 25,28.1 L14,28.77 Z" fill="#27212b" stroke="#27212b" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-27,21 Q0,23 26,20 L28,39 Q0,44 -29,39 Z" fill="#464954" />
       <path d="M16,-104.58 C24,-92.45 28.6,-68.21 28.6,-35.88 C28.4,-11.64 27,9.92 25,28.1 L14,28.77 Z" fill="#777c87" />
       <path d="M27.7,-19.72 C27.7,-18.9 27.21,-18.24 26.6,-18.24 C25.99,-18.24 25.5,-18.9 25.5,-19.72 C25.5,-20.54 25.99,-21.2 26.6,-21.2 C27.21,-21.2 27.7,-20.54 27.7,-19.72 Z" fill="#bf9b5b" stroke="#27212b" stroke-width="0.5" />
       <path d="M26.6,-19.72 C24,-14.33 21,-12.31 18,-12.31" fill="none" stroke="#bf9b5b" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" />
@@ -906,43 +868,42 @@
       <path d="M15.6,-105.92 L21.4,-109.43 L22.2,-99.73 L16.4,-101.88 Z" fill="#1a1a22" />
     </g>
     <g data-overlay-part="torso__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height trunk" transform="translate(800.00,305.57)">
-      <path d="M-12.0,-115.89 C-20.0,-114.54 -27.0,-108.62 -29.4,-95.15 C-31.4,-73.6 -30.4,-33.19 -27.6,0.49 C-26.6,13.96 -26.4,26.08 -26.6,34.83 M21.6,34.83 C21.4,12.61 22.2,-17.02 23.4,-46.66 C24.0,-62.82 22.6,-78.98 19.6,-92.45 C17.4,-101.88 14.4,-108.62 11.6,-113.47 C4.0,-116.7 -4.0,-116.97 -12.0,-115.89 L-12.0,-115.89" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-12,-115.89 C-20,-114.54 -27,-108.62 -29.4,-95.15 C-31.4,-73.6 -30.4,-33.19 -27.6,0.49 C-26.6,13.96 -26.4,26.08 -26.6,34.83 L21.6,34.83 C21.4,12.61 22.2,-17.02 23.4,-46.66 C24,-62.82 22.6,-78.98 19.6,-92.45 C17.4,-101.88 14.4,-108.62 11.6,-113.47 C4,-116.7 -4,-116.97 -12,-115.89 Z" fill="#34465b" />
-      <path d="M-29.4,-95.15 C-31.4,-73.6 -30.4,-33.19 -27.6,0.49 C-26.6,13.96 -26.4,26.08 -26.6,34.83 L-19,34.83 C-20,7.22 -22,-33.19 -24.6,-65.51 C-25.6,-78.98 -27,-89.76 -29.4,-95.15 Z" fill="#223043" />
-      <path d="M-23,-105 Q-13,-115 -4,-113 L-1,-92 Q-10,-67 -10,-40 L-10,29 L-20,30 Q-22,-13 -23,-52 Z" fill="#3c5168" />
-      <path d="M11.6,-113.47 C14.4,-108.62 17.4,-101.88 19.6,-92.45 C22.4,-78.98 23.6,-62.82 23.2,-46.66 C19.6,-57.43 16,-70.9 13.4,-82.22 L16.6,-85.72 C14.4,-95.15 12,-104.58 8.6,-112.12 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M11.6,-113.47 C14.4,-108.62 17.4,-101.88 19.6,-92.45 C22.4,-78.98 23.6,-62.82 23.2,-46.66 C19.6,-57.43 16,-70.9 13.4,-82.22 L16.6,-85.72 C14.4,-95.15 12,-104.58 8.6,-112.12 Z" fill="#283749" />
-      <path d="M18,-60.13 C19,-38.57 19.4,-11.64 19.4,26.08" fill="none" stroke="#596c7f" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M3,8 L17,6 L17,13 L3,15 Z" fill="#223043" stroke="#192432" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M3,8 L17,6 L17,10 L3,12 Z" fill="#3c5168" />
-      <path d="M3,8 L17,6" fill="none" stroke="#596c7f" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-12,-115.89 C-20.008,-114.54 -27.076,-108.62 -29.781,-95.15 C-33.042,-73.6 -31.287,-33.19 -29.298,0.49 C-29.548,13.96 -30.158,28.901 -30.541,40.83 M24.8,40.83 C23.672,12.61 22.451,-17.02 24.111,-46.66 C24.931,-62.82 23.052,-78.98 19.667,-92.45 C17.4,-101.88 14.4,-108.62 11.6,-113.47 C4,-116.7 -4,-116.97 -12,-115.89 L-12,-115.89" fill="none" stroke="#27212b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M-12,-115.89 C-20.008,-114.54 -27.076,-108.62 -29.781,-95.15 C-33.042,-73.6 -31.287,-33.19 -29.298,0.49 C-29.548,13.96 -30.158,28.901 -30.541,40.83 L24.8,40.83 C23.672,12.61 22.451,-17.02 24.111,-46.66 C24.931,-62.82 23.052,-78.98 19.667,-92.45 C17.4,-101.88 14.4,-108.62 11.6,-113.47 C4,-116.7 -4,-116.97 -12,-115.89 Z" fill="#34465b" />
+      <path d="M-29.781,-95.15 C-33.042,-73.6 -31.287,-33.19 -29.298,0.49 C-29.548,13.96 -30.158,28.901 -30.541,40.83 L-21.815,40.83 C-21.729,7.22 -22.286,-33.19 -25.591,-65.51 C-26.347,-78.98 -27.461,-89.76 -29.781,-95.15 Z" fill="#2c3e51" />
+      <path d="M-23.064,-105 Q-13,-115 -4,-113 L-1,-92 Q-10,-67 -10,-40 L-16.905,33.339 L-17.492,34.801 Q-20.993,-13 -23.745,-52 Z" fill="#3c5065" />
+      <path d="M11.6,-113.47 C14.4,-108.62 17.4,-101.88 19.667,-92.45 C22.832,-78.98 24.469,-62.82 23.885,-46.66 C19.852,-57.43 16,-70.9 13.4,-82.22 L16.6,-85.72 C14.4,-95.15 12,-104.58 8.6,-112.12 Z" fill="#27212b" stroke="#27212b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M11.6,-113.47 C14.4,-108.62 17.4,-101.88 19.667,-92.45 C22.832,-78.98 24.469,-62.82 23.885,-46.66 C19.852,-57.43 16,-70.9 13.4,-82.22 L16.6,-85.72 C14.4,-95.15 12,-104.58 8.6,-112.12 Z" fill="#283749" />
+      <path d="M18,-60.13 C19.096,-38.57 19.803,-11.64 22.161,28.901" fill="none" stroke="#596c7f" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M3.268,8 L18.389,6 L18.827,13 L3.343,15 Z" fill="#223043" stroke="#192432" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M3.268,8 L18.389,6 L18.644,10 L3.312,12 Z" fill="#3c5168" />
+      <path d="M3.268,8 L18.389,6" fill="none" stroke="#596c7f" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round" />
     </g>
-    <g data-overlay-part="near_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="near_hip" data-overlay-scale="height leg" transform="translate(800.82,360.20)">
-      <path d="M-27.4,-23.63 L20.8,-23.63 C19.8,8.870000000000001 23.8,55.730000000000004 24.8,78.73 Q24.8,83.73 19.8,83.73 Q-3.5,85.73 -26.8,82.73 Q-31.8,81.73 -31.8,76.73 C-30.8,55.730000000000004 -26.4,8.870000000000001 -27.4,-23.63 Z" fill="#34465b" stroke="#27212b" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-25.4,-19.13 Q-23.4,20.87 -26.8,80.73 Q-30.8,80.73 -31.8,76.73 C-30.8,55.730000000000004 -26.4,8.870000000000001 -27.4,-23.13 Z" fill="#223043" />
-      <path d="M-10.047999999999998,-20.13 C-4.263999999999999,8.870000000000001 -6.673999999999996,61.730000000000004 -7.462,82.73 L5.556000000000001,82.73 Q3.448000000000004,26.87 0.5560000000000009,-20.13 Z" fill="#3a4d62" />
-      <path d="M19.0,-17.13 Q18.8,17.87 22.5,75.73" fill="none" stroke="#465b71" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-26.8,79.73 Q-3.5,82.73 19.8,80.73" fill="none" stroke="#465b71" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+    <g data-overlay-part="near_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height leg" transform="translate(800.00,305.57)" data-overlay-bone="near_coat" data-overlay-parent="torso" data-overlay-pivot="0.8198 37.0" data-overlay-z="32.5">
+      <path d="M-25.54,333.4 Q-2.869999999999999,324.4 21.8,333.4 Q23.8,341.4 24.8,346.4 C23.8,370.4 25,415 22,439 Q21,444 16,444 Q-12.5,447 -43,442 Q-47,441 -47,436 C-45,408 -35.54,371.4 -30.54,346.4 Q-29.54,337.4 -25.54,333.4 Z" fill="#34465b" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.568267)" />
+      <path d="M24.8,346.4 C23.8,370.4 25,415 22,439 Q21,444 16,444 Q-12.5,447 -43,442 Q-47,441 -47,436 C-45,408 -35.54,371.4 -30.54,346.4" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.568267)" stroke="#27212b" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M-29.54,347.4 C-25.54,375.4 -36,411 -35,440 Q-40,440 -45,436 C-44,408 -34.54,371.4 -29.54,347.4 Z" fill="#2c3e51" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.568267)" />
+      <path d="M-5.869999999999999,343.4 C-0.8699999999999992,370.4 -6.5,413 -7.5,440 L-17.5,440 C-15.5,407 -6.869999999999999,371.4 -5.869999999999999,343.4 Z" fill="#3c5165" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.568267)" />
+      <path d="M20.8,346.4 C19.8,371.4 21,415 18,439 L15,441 C17,415 17.8,369.4 20.8,346.4 Z" fill="#2b3b4d" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.568267)" />
+      <path d="M-43,438 Q-12.5,443 17,440" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.568267)" stroke="#4a5e73" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round" />
     </g>
-    <g data-overlay-part="far_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="far_hip" data-overlay-scale="height leg" transform="translate(800.82,355.65)">
-      <path d="M-27.4,-23.63 L20.8,-23.63 C19.8,8.870000000000001 23.8,55.730000000000004 24.8,78.73 Q24.8,83.73 19.8,83.73 Q-3.5,85.73 -26.8,82.73 Q-31.8,81.73 -31.8,76.73 C-30.8,55.730000000000004 -26.4,8.870000000000001 -27.4,-23.63 Z" fill="#223043" stroke="#27212b" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-26.8,79.73 Q-3.5,82.73 19.8,80.73" fill="none" stroke="#34465b" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" />
+    <g data-overlay-part="far_skirt__outer" data-overlay-mode="replace" data-overlay-anchor="waist" data-overlay-scale="height leg" transform="translate(800.00,305.57)" data-overlay-bone="far_coat" data-overlay-parent="torso" data-overlay-pivot="0.8198 37.0" data-overlay-z="5.4">
+      <path d="M-25.54,333.4 Q-2.869999999999999,324.4 21.8,333.4 Q23.8,341.4 24.8,346.4 C23.8,370.4 25,411 22,435 Q21,440 16,440 Q-12.5,443 -43,438 Q-47,437 -47,432 C-45,404 -35.54,371.4 -30.54,346.4 Q-29.54,337.4 -25.54,333.4 Z" fill="#34465b" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.572125)" />
+      <path d="M24.8,346.4 C23.8,370.4 25,411 22,435 Q21,440 16,440 Q-12.5,443 -43,438 Q-47,437 -47,432 C-45,404 -35.54,371.4 -30.54,346.4" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.572125)" stroke="#27212b" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M-29.54,347.4 C-25.54,375.4 -36,407 -35,436 Q-40,436 -45,432 C-44,404 -34.54,371.4 -29.54,347.4 Z" fill="#2c3e51" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.572125)" />
+      <path d="M-5.869999999999999,343.4 C-0.8699999999999992,370.4 -6.5,409 -7.5,436 L-17.5,436 C-15.5,403 -6.869999999999999,371.4 -5.869999999999999,343.4 Z" fill="#3c5165" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.572125)" />
+      <path d="M20.8,346.4 C19.8,371.4 21,411 18,435 L15,437 C17,411 17.8,369.4 20.8,346.4 Z" fill="#2b3b4d" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.572125)" />
+      <path d="M-43,434 Q-12.5,439 17,436" fill="none" transform="matrix(1.000000 0.000000 0.000000 1.000000 -0.000233 -305.572125)" stroke="#4a5e73" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round" />
     </g>
     <g data-overlay-part="near_leg_u__outer_drape" data-overlay-mode="replace" data-overlay-anchor="near_hip" data-overlay-scale="height leg" transform="translate(800.82,360.20)">
-    
-  </g>
+      </g>
     <g data-overlay-part="far_leg_u__outer_drape" data-overlay-mode="replace" data-overlay-anchor="far_hip" data-overlay-scale="height leg" transform="translate(800.82,355.65)">
-    
-  </g>
+      </g>
     <g data-overlay-part="near_arm_l__outer" data-overlay-mode="over" data-overlay-anchor="near_wrist" data-overlay-scale="height height" transform="translate(819.068,381.442)">
       <path d="M3.422,-14.747 L-12.969,-7.812 L-8.596,0.898 L6.634,-5.545 Z" fill="#28394c" />
       <path d="M3.422,-14.747 Q-4.773,-11.279 -12.969,-7.812" fill="none" stroke="#596c7f" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-7.794,-4.511 Q-7.794,-5.761 -6.544,-5.761 Q-5.294,-5.761 -5.294,-4.511 Q-5.294,-3.261 -6.544,-3.261 Q-7.794,-3.261 -7.794,-4.511 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M-7.794,-1.511 Q-7.794,-2.761 -6.544,-2.761 Q-5.294,-2.761 -5.294,-1.511 Q-5.294,-0.261 -6.544,-0.261 Q-7.794,-0.261 -7.794,-1.511 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
-    </g>
-    <g data-overlay-part="near_leg_l__legwear" data-overlay-mode="over" data-overlay-anchor="near_knee" data-overlay-scale="height height" transform="translate(804.372,454.751)">
-      <path d="M-4.113,20.074 Q-5.045,53.189 -5.852,99.111" fill="none" stroke="#646571" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-2.613,23.074 Q-3.845,53.189 -5.052,98.111" fill="none" stroke="#343640" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g data-overlay-part="near_foot__footwear" data-overlay-mode="over" data-overlay-anchor="near_ankle" data-overlay-scale="height height" transform="translate(798.360,561.355)">
       <path d="M37.185,13.387 Q33.514,16.899 32.780,20.411" fill="none" stroke="#18151b" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" />
@@ -955,10 +916,6 @@
       <path d="M3.439,-14.868 Q-4.774,-11.443 -12.986,-8.018" fill="none" stroke="#596c7f" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M0.076,-7.905 Q0.076,-9.155 1.326,-9.155 Q2.576,-9.155 2.576,-7.905 Q2.576,-6.655 1.326,-6.655 Q0.076,-6.655 0.076,-7.905 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M0.076,-4.905 Q0.076,-6.155 1.326,-6.155 Q2.576,-6.155 2.576,-4.905 Q2.576,-3.655 1.326,-3.655 Q0.076,-3.655 0.076,-4.905 Z" fill="#b5bbc1" stroke="#202b3a" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" />
-    </g>
-    <g data-overlay-part="far_leg_l__legwear" data-overlay-mode="over" data-overlay-anchor="far_knee" data-overlay-scale="height height" transform="translate(804.372,449.969)">
-      <path d="M-4.113,20.033 Q-5.046,53.076 -5.852,98.899" fill="none" stroke="#646571" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M-2.613,23.033 Q-3.846,53.076 -5.052,97.899" fill="none" stroke="#343640" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g data-overlay-part="far_foot__footwear" data-overlay-mode="over" data-overlay-anchor="far_ankle" data-overlay-scale="height height" transform="translate(798.360,556.345)">
       <path d="M37.185,13.387 Q33.514,16.900 32.780,20.412" fill="none" stroke="#18151b" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" />

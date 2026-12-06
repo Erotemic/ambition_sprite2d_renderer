@@ -491,23 +491,6 @@ def fia_clips(fig, view, doc, names=None, *, library=None):
                    "root_y": 4.5 * strength}, response_seconds=0.12,
             limit=15.0 * strength, bias=bias * strength,
             settle_end=name in {"land", "land_light", "land_hard", "land_recovery", "hurt", "walk_stop", "run_stop"})
-        # Hang from the torso at the cinched belt; both sides trail together.
-        # Positive angles tip a hanging part back in the right-facing view.
-        # Use authored travel bias for treadmill locomotion, which has no
-        # horizontal root translation. The hems lag their own panel roots.
-        travel = 15.0 if name in {"run", "dash"} else 6.0 if name in {"walk", "fight_walk"} else 0.0
-        settle = name in {"land", "land_light", "land_hard", "land_recovery", "hurt", "walk_stop", "run_stop"}
-        for side, delay in (("far", .19), ("near", .16)):
-            bone = f"{side}_coat"
-            clip["channels"][bone] = lagged_rotation_track(
-                clip, {"torso": .40, "pelvis": .30, "root_y": 2.3 * strength},
-                response_seconds=delay, limit=20.0, bias=travel * strength,
-                rest_drivers={"torso": -.65, "pelvis": -.50}, rest_limit=12.0,
-                settle_end=settle)
-            clip["channels"][f"{bone}_hem"] = lagged_rotation_track(
-                clip, {bone: .85, "torso": .30, "root_y": 1.4 * strength},
-                response_seconds=delay * 1.35, limit=9.0, bias=travel * .30 * strength,
-                settle_end=settle)
     return clips
 
 

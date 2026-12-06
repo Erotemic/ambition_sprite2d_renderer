@@ -1306,8 +1306,18 @@ MAX_TURN_PER_FRAME = 112.0
 def _solve_frames(clip: Clip, solver: ViewSolver) -> List[dict]:
     solver.reset()
     stage = bool(clip.turn) and solver.view.key in ("side", "front_3q", "back_3q")
-    frames = [solver.solve(pose_at(clip, t, solver.rest), stage=stage)
-              for t in _frame_times(clip)]
+    # An axial view hides the forward motion of a standing knee. The fixed
+    # screen-space limb lengths convert a small breathing bob into sideways
+    # knee flexion. Keep the drawn stance for quiet idle clips with no foot
+    # choreography. The head and face still move; locomotion and deliberate
+    # crouches keep their normal foot targets.
+    axial_idle = (clip.category == "idle" and clip.loop and abs(solver.view.s) < 1e-6
+                  and all(not p.feet and not p.spin and not p.root[0] and not p.root[2]
+                          for _, p in clip.keys))
+    poses = [pose_at(clip, t, solver.rest) for t in _frame_times(clip)]
+    if axial_idle:
+        poses = [replace(p, root=(0.0, 0.0, 0.0)) for p in poses]
+    frames = [solver.solve(p, stage=stage) for p in poses]
     # A leg keeps one bend through a clip (its knee does not flip sides as
     # the foot passes under the hip): the side most frames clearly want. An
     # arm's side is read from its drawn elbow, frame by frame.
@@ -1318,7 +1328,13 @@ def _solve_frames(clip: Clip, solver: ViewSolver) -> List[dict]:
         side = 1.0 if weight >= 0 else -1.0
         for f in frames:
             if f"{pre}_bend" in f:
-                f[f"{pre}_bend"] = side
+                if axial_idle:
+                    leg = solver.legs[pre]
+                    for key in ("x", "lift", "pitch"):
+                        f[f"{pre}_{key}"] = float(leg[f"rest_{key}"])
+                    f[f"{pre}_bend"] = float(leg["bend"])
+                else:
+                    f[f"{pre}_bend"] = side
     for pre in ("near_hand", "far_hand"):
         key, ikey = f"{pre}_wrist", f"{pre}_item"
         if any(f.get(key) or ikey in f for f in frames):
@@ -1464,6 +1480,39 @@ def _world(pre: str, frame: dict, solver: ViewSolver) -> Tuple[float, float]:
     return a + rel, a
 
 
+def coat_motion(clips: Mapping[str, dict], view: View, doc: dict) -> None:
+    """Animate waist-hung coat panels, not the legs under them.
+
+    Overlay authors use near_coat/far_coat, with an optional child hem.
+    Use one secondary-motion policy for Fia and other tailored coats.
+    """
+    from ..authoring.secondary_motion import lagged_rotation_track
+
+    parents = {b["name"]: b["parent"] for b in doc["bones"]}
+    panels = [side for side in ("near", "far")
+              if parents.get(f"{side}_coat") == "torso"]
+    if not panels:
+        return
+    strength = .30 + .70 * abs(view.s)
+    for name, clip in clips.items():
+        travel = 15.0 if name in {"run", "dash"} else 6.0 if name in {"walk", "fight_walk"} else 0.0
+        settle = name in {"land", "land_light", "land_hard", "land_recovery", "hurt", "walk_stop", "run_stop"}
+        for side in panels:
+            bone = f"{side}_coat"
+            delay = .19 if side == "far" else .16
+            clip["channels"][bone] = lagged_rotation_track(
+                clip, {"torso": .40, "pelvis": .30, "root_y": 2.3 * strength},
+                response_seconds=delay, limit=20.0, bias=travel * strength,
+                rest_drivers={"torso": -.65, "pelvis": -.50}, rest_limit=12.0,
+                settle_end=settle)
+            hem = f"{bone}_hem"
+            if parents.get(hem) == bone:
+                clip["channels"][hem] = lagged_rotation_track(
+                    clip, {bone: .85, "torso": .30, "root_y": 1.4 * strength},
+                    response_seconds=delay * 1.35, limit=9.0, bias=travel * .30 * strength,
+                    settle_end=settle)
+
+
 def library_clips(fig: Figure, view: View, doc: dict, names: Optional[Sequence[str]] = None, *, grip: str = "blade",
                   library: Optional[Mapping[str, Clip]] = None) -> Dict[str, dict]:
     """Every clip of the library (or ``names``) solved for one view's rig,
@@ -1473,7 +1522,9 @@ def library_clips(fig: Figure, view: View, doc: dict, names: Optional[Sequence[s
 
     lib = build_library(fig, grip) if library is None else library
     solver = ViewSolver(fig, view, doc, PX_PER_CM)
-    return {name: solve_clip(c, solver) for name, c in lib.items() if names is None or name in names}
+    clips = {name: solve_clip(c, solver) for name, c in lib.items() if names is None or name in names}
+    coat_motion(clips, view, doc)
+    return clips
 
 
 def publish_views(fig: Figure, library: Optional[Mapping[str, Clip]] = None) -> Dict[str, str]:

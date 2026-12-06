@@ -34,12 +34,21 @@ def test_tezla_overlay_parts_follow_existing_bones(view):
     for dv, original in zip(drawn, base):
         parts = {p.name: p for p in dv.parts}
         reference = {p.name: p for p in original.parts}
-        assert dv.joints == original.joints
+        assert {k: v for k, v in dv.joints.items() if k in original.joints} == original.joints
+        assert set(dv.joints) - set(original.joints) == {'near_coat', 'far_coat'}
+        assert not any('__outer_drape' in name for name in parts)
+        for side in ('near', 'far'):
+            panel = parts[f'{side}_skirt__outer']
+            assert panel.bone == f'{side}_coat' and panel.attachment[0] == 'torso'
+            assert panel.z < parts['torso__outer'].z
+        if dv.view.key in ('side', 'front_3q'):
+            assert parts['far_skirt__outer'].z < parts['far_leg_u__legwear'].z
+            assert parts['near_skirt__outer'].z > parts['near_leg_u__legwear'].z
         for side in ('near', 'far'):
             for name in (side + '_hand', side + '_hand_open'):
                 assert parts[name].els == reference[name].els
                 assert parts[name].bone == reference[name].bone
-            for name in (side + '_arm_l__outer', side + '_leg_l__legwear', side + '_foot__footwear'):
+            for name in (side + '_arm_l__outer', side + '_foot__footwear'):
                 assert parts[name + '__overlay'].bone == parts[name].bone
                 assert parts[name + '__overlay'].z >= parts[name].z
         if dv.view.key in ('front', 'front_3q', 'side'):
@@ -47,3 +56,78 @@ def test_tezla_overlay_parts_follow_existing_bones(view):
                 assert name in parts
                 assert parts[name].bone == 'head'
                 assert parts[name].els == reference[name].els
+
+
+def test_coat_panels_are_waist_hung_in_all_overlay_cells():
+    spec, _ = load(SPECS / 'science_nikobolt.chargen.yaml')
+    for key, groups in overlay.load(spec.overlay).cells.items():
+        for side in ('near', 'far'):
+            panel = next(g for g in groups if g.part == f'{side}_skirt__outer')
+            assert panel.bone == f'{side}_coat' and panel.parent == 'torso'
+            assert panel.anchor == 'waist' and panel.els
+            drape = next(g for g in groups if g.part == f'{side}_leg_u__outer_drape')
+            assert drape.mode == 'replace' and not drape.els
+            if key.split('~')[0] in ('side', 'front_3q') and side == 'far':
+                assert panel.z == 5.4
+            else:
+                assert 31.9 < panel.z < 33.0
+
+
+def test_coat_uses_shared_secondary_motion_and_ignores_leg_targets(tmp_path):
+    from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument, sample_channel_spec
+    from ambition_sprite2d_renderer.chargen.geometry import VIEW_BY_KEY
+    from ambition_sprite2d_renderer.chargen.motion import library_clips
+    from ambition_sprite2d_renderer.chargen.rig import view_document
+
+    spec, _ = load(SPECS / 'science_nikobolt.chargen.yaml')
+    view = VIEW_BY_KEY['side']
+    fig, (dv,) = draw_views(spec, [view])
+    doc = view_document(spec, fig, dv, tmp_path / 'probe.svg', tmp_path)
+    doc['clips'] = library_clips(fig, view, doc, names=['idle', 'walk', 'run', 'crouch', 'jump', 'land'])
+    rig = RigDocument(doc)
+    for name, clip in doc['clips'].items():
+        for side in ('near', 'far'):
+            bone = f'{side}_coat'
+            track = clip['channels'][bone]
+            assert max(abs(sample_channel_spec(track, t/16, clip['loop'])) for t in range(17)) <= 20.0
+        for t in (0, .125, .25, .5, .75, 1):
+            a, channels = rig.solve(name, t)
+            b, _ = rig.solve(name, t, channel_overrides={
+                'near_foot_x': channels['near_foot_x'] + 15,
+                'far_foot_x': channels['far_foot_x'] - 15,
+                'near_foot_lift': channels['near_foot_lift'] + 12,
+                'far_foot_lift': channels['far_foot_lift'] + 5,
+            })
+            assert a['near_coat'] == b['near_coat']
+            assert a['far_coat'] == b['far_coat']
+            assert a['near_leg_l'] != b['near_leg_l']
+    # The two coat tracks are articulated, not a static replacement image.
+    run = doc['clips']['run']
+    assert 'keys' in run['channels']['near_coat']
+
+
+@pytest.mark.parametrize('key', ['front', 'back'])
+def test_axial_idle_preserves_drawn_leg_stance(key, tmp_path):
+    from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
+    from ambition_sprite2d_renderer.chargen.geometry import VIEW_BY_KEY
+    from ambition_sprite2d_renderer.chargen.motion import library_clips
+    from ambition_sprite2d_renderer.chargen.rig import view_document
+
+    spec, _ = load(SPECS / 'science_nikobolt.chargen.yaml')
+    view = VIEW_BY_KEY[key]
+    fig, (dv,) = draw_views(spec, [view])
+    doc = view_document(spec, fig, dv, tmp_path / 'probe.svg', tmp_path)
+    doc['clips'] = library_clips(fig, view, doc, names=['idle', 'walk'])
+    rig = RigDocument(doc)
+    rest, _ = rig.solve('', 0, sampled_channels={})
+    for t in (0, .125, .25, .375, .5, .625, .75, .875, 1):
+        world, _ = rig.solve('idle', t)
+        for side in ('near', 'far'):
+            for suffix in ('leg_u', 'leg_l', 'leg_foot'):
+                bone = f'{side}_{suffix}'
+                assert world[bone].origin == pytest.approx(rest[bone].origin)
+                assert world[bone].angle == pytest.approx(rest[bone].angle)
+    # Do not freeze real walking motion.
+    a, _ = rig.solve('walk', .125)
+    b, _ = rig.solve('walk', .625)
+    assert a['near_leg_l'] != b['near_leg_l']
