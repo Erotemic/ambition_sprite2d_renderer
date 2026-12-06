@@ -274,130 +274,316 @@ class LiquidMaterial:
     shine: RGB
 
 
-INK = LiquidMaterial((9, 10, 20), (32, 27, 48), (96, 83, 124), (209, 196, 235))
+INK = LiquidMaterial((6, 8, 14), (27, 32, 43), (78, 92, 110), (206, 225, 241))
 PIGMENTS = (
-    LiquidMaterial((105, 17, 42), (232, 50, 90), (255, 111, 136), (255, 217, 203)),
-    LiquidMaterial((133, 63, 17), (251, 166, 35), (255, 217, 92), (255, 249, 190)),
-    LiquidMaterial((19, 73, 112), (33, 154, 216), (97, 218, 248), (220, 253, 255)),
-    LiquidMaterial((70, 27, 118), (153, 76, 220), (204, 151, 255), (246, 222, 255)),
+    LiquidMaterial((111, 15, 44), (220, 34, 83), (255, 111, 145), (255, 223, 223)),
+    LiquidMaterial((138, 66, 12), (246, 154, 24), (255, 221, 93), (255, 250, 201)),
+    LiquidMaterial((12, 68, 115), (21, 155, 209), (108, 225, 246), (220, 255, 255)),
+    LiquidMaterial((77, 25, 115), (151, 63, 210), (218, 160, 249), (250, 222, 255)),
 )
 
 
 class LiquidSurface:
-    """Join all liquid components into one mask before lighting the material.
+    """Render connected liquid geometry with a rounded edge and curved folds."""
 
-    The broad gradient represents the rounded surface; a smaller, sharper
-    specular band is aligned with the gradient normal. No per-lobe outlines.
-    """
     def __init__(self, effect: Effect):
         self.effect = effect
         self.mask = Image.new('L', effect.image.size)
         self.draw = ImageDraw.Draw(self.mask)
+        self.ridges = Image.new('L', effect.image.size)
+        self.ridge_draw = ImageDraw.Draw(self.ridges)
 
-    def poly(self, points):
+    def _pixels(self, points):
         s = self.effect.scale
-        self.draw.polygon([(round(x*s),round(y*s)) for x,y in points],fill=255)
+        return [(round(x*s), round(y*s)) for x, y in points]
 
-    def drop(self, center: Point, rx: float, ry: float, angle: float = 0.):
-        if min(rx,ry) <= .05:
+    def poly(self, points, value=255):
+        self.draw.polygon(self._pixels(points), fill=value)
+
+    def drop(self, center: Point, rx: float, ry: float, angle: float = 0., *, taper=0.):
+        if min(rx, ry) <= .05:
             return
-        self.poly([_rot(center,angle,rx*math.cos(i*math.tau/32),ry*math.sin(i*math.tau/32)) for i in range(32)])
+        # The front is round. The tail narrows along the velocity axis.
+        self.poly([_rot(center, angle, rx*math.cos(a),
+                        ry*math.sin(a)*(1-taper*max(0., -math.cos(a))))
+                   for a in (i*math.tau/40 for i in range(40))])
 
     def ribbon(self, points, radii):
         self.poly(tube_outline(points, radii))
         self.drop(points[-1], radii[-1], radii[-1])
 
-    def finish(self, material: LiquidMaterial, opacity: float):
+    def fold(self, points, width: float, strength: float):
+        """Mark a raised fold on the same surface, not a separate white line."""
+        self.ridge_draw.line(self._pixels(points), fill=round(255*strength),
+                             width=max(1, round(width*self.effect.scale)), joint='curve')
+
+    def finish(self, material: LiquidMaterial, opacity: float, *, depth=1.):
         if opacity <= .003 or not self.mask.getbbox():
             return
         s = self.effect.scale
-        mask = self.mask.filter(ImageFilter.GaussianBlur(.62*s))
-        a = np.asarray(mask,dtype=np.float32)/255
-        broad = np.asarray(self.mask.filter(ImageFilter.GaussianBlur(2.4*s)),dtype=np.float32)/255
-        dy,dx = np.gradient(broad)
-        n = np.hypot(dx,dy)+.006/s
-        lambert = np.clip(.53+.47*(.52*dx+.85*dy)/n,0,1)
-        body = np.clip(.30+.45*lambert+.22*broad,0,1)
-        body *= .53+.47*array_smooth(.24,.82,a)
-        low = np.asarray(material.dark); mid=np.asarray(material.middle); high=np.asarray(material.light)
-        k = np.clip(body*2,0,1)[...,None]
+        a = np.asarray(self.mask.filter(ImageFilter.GaussianBlur(.38*s)), dtype=np.float32)/255
+        broad = np.asarray(self.mask.filter(ImageFilter.GaussianBlur(2.1*s)), dtype=np.float32)/255
+        folds = np.asarray(self.ridges.filter(ImageFilter.GaussianBlur(1.5*s)), dtype=np.float32)/255
+        # Coherent elevation from the actual mask and fold paths. The
+        # large-scale slope lights the surface, the sharper slope lights
+        # the meniscus. Transparent tears stay transparent.
+        height = broad*.81 + folds*.75
+        dy, dx = np.gradient(height)
+        n = np.hypot(dx, dy)+.008/s
+        lambert = np.clip(.52+.48*(.56*dx+.83*dy)/n, 0, 1)
+        volume = np.clip(.20+.49*lambert+.20*broad+.18*folds,0,1)
+        volume *= .63+.37*array_smooth(.28,.85,a)
+        low, mid, high = map(np.asarray, (material.dark, material.middle, material.light))
+        k = np.clip(volume*2,0,1)[...,None]
         rgb = low*(1-k)+mid*k
-        k = np.clip(body*2-1,0,1)[...,None]
+        k = np.clip(volume*2-1,0,1)[...,None]
         rgb = rgb*(1-k)+high*k
-        # Narrow bright glints along rounded, lit liquid edges.
-        spec = array_smooth(.72,.97,lambert)*array_smooth(.39,.72,broad)*(1-array_smooth(.76,.95,broad))
-        spec = spec[...,None]*.82
-        rgb=rgb*(1-spec)+np.asarray(material.shine)*spec
-        self.effect.field(rgb, array_smooth(.30,.70,a)*opacity)
+        # Small directional wet glints along the rounded lip and fold crests.
+        lip = array_smooth(.78,.985,lambert)*array_smooth(.35,.67,broad)*(1-array_smooth(.76,.95,broad))
+        ridge = array_smooth(.58,.91,lambert)*array_smooth(.13,.57,folds)*.83
+        # Finer curvature resolves small wet beads that are too narrow to
+        # produce a broad surface normal at the scale of a sheet.
+        fine = np.asarray(self.mask.filter(ImageFilter.GaussianBlur(.88*s)), dtype=np.float32)/255
+        fy, fx = np.gradient(fine)
+        fn = np.hypot(fx, fy)+.012/s
+        reflected = np.clip(.5+.5*(.56*fx+.83*fy)/fn, 0, 1)
+        bead = array_smooth(.84,.98,reflected)*array_smooth(.42,.65,fine)*(1-array_smooth(.76,.93,fine))
+        bead *= (1-array_smooth(.50,.82,broad))
+        spec = np.maximum(np.maximum(lip*.85,ridge), bead*.79)[...,None]
+        rgb = (rgb*(1-spec)+np.asarray(material.shine)*spec)*depth
+        self.effect.field(rgb, array_smooth(.26,.74,a)*opacity)
 
 
-def _finger(surface: LiquidSurface, origin: Point, angle: float, reach: float,
-            width: float, curve: float, stretch: float):
-    path=[]; radii=[]
-    for j in range(25):
-        u=j/24
-        x,y=polar(origin,angle+curve*u*u,reach*u,stretch)
-        path.append((x,y))
-        neck = (1-u)**1.02
-        bulb = .30*math.exp(-((u-.91)/.15)**2)
-        radii.append(max(.36,width*(neck + bulb)))
-    surface.ribbon(path,radii)
+def _curve(points: tuple[Point, ...], subdivisions=5) -> list[Point]:
+    """Cubic Catmull-Rom interpolation of an open rim or fold."""
+    out = []
+    for i in range(len(points)-1):
+        a, b, c, d = (points[max(0,i-1)],points[i],points[i+1],points[min(len(points)-1,i+2)])
+        for j in range(subdivisions):
+            t = j/subdivisions
+            out.append(tuple(.5*((2*y)+(-x+z)*t+(2*x-5*y+4*z-w)*t*t+
+                                      (-x+3*y-3*z+w)*t*t*t) for x,y,z,w in zip(a,b,c,d)))
+    return out+[points[-1]]
 
 
-def paint_liquid_splash(c: Effect, p: float, origin: Point, *, paint: bool = False) -> None:
-    """Grounded crown, stretched ligaments, detached drops and a settling pool.
+@dataclass(frozen=True)
+class CrownSheet:
+    # The open crest is described in local coordinates at maximum extension.
+    # The base is a narrow curved strip at the contact plane.
+    rim: tuple[Point, ...]
+    root: tuple[float, float]
+    delay: float = 0.
+    height: float = 1.
+    curl: float = 0.
+    depth: float = 1.
 
-    A single material is ink. Paint has several overlapping pigment sheets,
-    each with its own connected silhouette and corresponding droplets.
+    def envelope(self, p: float, viscous: bool) -> tuple[float, float]:
+        t = max(0., p+.055-self.delay)
+        spread = .28+.72*(1-math.exp(-10*t))
+        peak = .25 if viscous else .19
+        # Rapid ascent followed by collapse. Paint retains a lifted sheet
+        # longer than ink, which tears into free droplets sooner.
+        up = smoothstep(t/peak)
+        down = fade(t, peak+.035, .65 if viscous else .53)
+        return spread, (.12+.88*up)*down*self.height
+
+    def point(self, origin: Point, rim: Point, u: float, v: float, p: float,
+              viscous: bool) -> Point:
+        sx, sy = self.envelope(p, viscous)
+        root_x = self.root[0]+(self.root[1]-self.root[0])*u
+        x, y = rim
+        t=max(0., p+.055-self.delay)
+        bend = self.curl*math.sin(math.pi*v)*sy*(.55+.45*math.sin(math.pi*u))
+        # A travelling fold crosses the unsupported lip. Root motion stays
+        # fixed to the contact surface. The phase lag across the sheet makes
+        # different parts of the crest retract at different times.
+        ripple=math.sin(12*u-16*t+self.curl*.17)
+        swing=sy*v*v*(.065*abs(y)*ripple + .045*y*math.sin(7*t+self.curl))
+        stretch=1+.085*v*v*math.sin(11*u-12*t+self.curl*.1)
+        return (origin[0]+sx*(root_x+(x-root_x)*v+bend)+swing,
+                origin[1]+sy*y*v*stretch + 1.7*(1-v)*math.sin(math.pi*u))
+
+    def crest(self, origin: Point, p: float, viscous: bool) -> list[Point]:
+        rim = _curve(self.rim)
+        return [self.point(origin, pt, i/(len(rim)-1), 1., p, viscous) for i,pt in enumerate(rim)]
+
+
+# Each sheet has a different raised, scalloped lip and a different curvature.
+# Rear and front surfaces overlap at the impact point, not as a row of blobs.
+INK_CROWN = (
+    CrownSheet(((-51,-12),(-41,-19),(-46,-40),(-35,-31),(-29,-40),
+                (-23,-65),(-17,-52),(-18,-38),(-8,-42),(-2,-28),(8,-12)),
+               (-26,5), .0, 1., -5., .76),
+    CrownSheet(((-19,-15),(-14,-30),(-8,-38),(-3,-69),(5,-59),(6,-37),
+                (14,-43),(22,-56),(26,-43),(27,-27),(43,-40),(49,-30),(51,-13)),
+               (-12,26), .025, 1., 6., 1.),
+    CrownSheet(((-49,-5),(-38,-14),(-29,-9),(-21,-27),(-14,-16),(-4,-12),
+                (5,-23),(13,-13),(24,-18),(34,-10),(49,-6)),
+               (-36,36), .055, .83, -4., .92),
+)
+
+PAINT_CROWN = (
+    CrownSheet(((-50,-10),(-43,-25),(-46,-42),(-35,-34),(-28,-48),(-20,-61),
+                (-14,-54),(-17,-33),(-5,-23),(9,-12)),(-31,8),0.,1.,-7.,.91),
+    CrownSheet(((-25,-13),(-20,-34),(-12,-38),(-12,-60),(-4,-71),(5,-57),
+                (1,-43),(12,-39),(17,-49),(24,-36),(22,-15)),(-18,15),.018,1.,5.,1.),
+    CrownSheet(((-6,-10),(-1,-26),(10,-34),(17,-53),(23,-60),(29,-48),
+                (21,-30),(36,-35),(46,-45),(51,-31),(44,-19),(51,-10)),(-7,32),.038,1.,9.,1.),
+    CrownSheet(((-49,-5),(-36,-12),(-26,-22),(-18,-18),(-9,-30),(-2,-24),
+                (0,-12),(12,-17),(19,-25),(25,-18),(38,-9),(47,-6)),(-32,34),.062,.9,-5.,1.),
+)
+
+
+def _pool(surface: LiquidSurface, origin: Point, p: float, center: float, width: float,
+          *, phase: float):
+    # Thin paint spreads along the contact plane. A changing irregular
+    # perimeter and several small spill tongues avoid a perfect ellipse.
+    spread=.40+.60*(1-math.exp(-8*(p+.06)))
+    h=2.4+2.0*fade(p,.21,.67)
+    pts=[]
+    for i in range(80):
+        a=i*math.tau/80
+        irregular=1+.15*math.sin(5*a+phase)+.075*math.sin(9*a-phase)
+        pts.append((origin[0]+(center+width*math.cos(a)*irregular)*spread,
+                    origin[1]+h*math.sin(a)*irregular+1.4))
+    surface.poly(pts)
+    surface.fold([(origin[0]+spread*(center+width*x),origin[1]-.8+.55*math.sin(x*8+phase))
+                  for x in (-.68,-.44,-.19,.10,.32,.56)],.9,.50)
+
+
+def _draw_crown(surface: LiquidSurface, sheet: CrownSheet, origin: Point, p: float,
+                viscous: bool, index: int):
+    sx,sy=sheet.envelope(p,viscous)
+    if sy<.035:
+        return
+    rim = _curve(sheet.rim)
+    samples = [(pt,i/(len(rim)-1)) for i,pt in enumerate(rim)]
+    def at(pt,u,v):
+        return sheet.point(origin,pt,u,v,p,viscous)
+    crest=[at(pt,u,1.) for pt,u in samples]
+    base=[at(pt,u,0.) for pt,u in samples]
+    # Short curved edges join the lip to the base, while the lip itself
+    # provides the long fingers and deep valleys of the moving liquid sheet.
+    side1=[at(*samples[-1],v/12) for v in range(11,-1,-1)]
+    side0=[at(*samples[0],v/12) for v in range(1,12)]
+    surface.poly(crest+side1+base[::-1]+side0)
+    # Open holes in the thinning sheet. They grow before the lip tears.
+    tear=smoothstep((p-.15-sheet.delay)/.18)*fade(p,.40,.58)
+    for k,(u,v) in enumerate(((.23,.79),(.58,.77),(.80,.84))):
+        if (k+index)%3==2 or tear<.07:
+            continue
+        pts=[]
+        rx=(.027+.021*k)*tear
+        ry=(.035+.045*k)*tear
+        for j in range(32):
+            a=j*math.tau/32
+            uu=min(.98,max(.02,u+rx*math.cos(a)))
+            ii=round(uu*(len(rim)-1))
+            vv=v+ry*math.sin(a)*(1+.19*math.cos(3*a+index))
+            pts.append(at(rim[ii],uu,vv))
+        surface.poly(pts,0)
+    # Shaded fluid folds emerge from the same projected coordinates as
+    # the sheet. The outer fold follows a portion of the irregular lip.
+    for k in range(3):
+        start=.08+k*.28
+        end=min(.96,start+.19)
+        section=[at(pt,u,.66+.09*math.sin(u*11+index)) for pt,u in samples if start<=u<=end]
+        if len(section)>1:
+            surface.fold(section,1.3+1.4*sy,.69+.10*(k%2))
+    for u in (.19,.45,.72):
+        j=round(u*(len(rim)-1)); pt=rim[j]
+        path=[at(pt,u,v) for v in (.12,.27,.43,.58,.72)]
+        surface.fold(path,1.0+1.9*sy,.45)
+
+
+def _drop_at(surface: LiquidSurface, center: Point, velocity: Point, radius: float,
+             origin: Point, *, taper: float):
+    # A descending drop merges into the thin contact pool rather than
+    # abruptly vanishing at the ground. The launch geometry constrains the
+    # horizontal reach; do not silently discard particles at frame edges.
+    radius *= fade(center[1]-origin[1], -1.0, 4.5) if velocity[1]>0 else 1.
+    if radius <= .05:
+        return
+    speed=math.hypot(*velocity)
+    elongation=1+.85*min(1.,speed/170)
+    surface.drop(center,radius*elongation,radius,math.atan2(velocity[1],velocity[0]),taper=taper)
+
+
+def _spray(surface: LiquidSurface, p: float, origin: Point, index: int, paint: bool):
+    # Ballistic droplets from the initial impact. Depth and speed vary
+    # throughout the volume rather than forming one circular particle ring.
+    seed=910+index if paint else 944
+    for i, part in enumerate(particles(seed, 10 if paint else 32, -math.pi/2, 2.98)):
+        age=p+.085-part.delay*.52
+        if age<=0:
+            continue
+        power=(.33+.67*part.tone**.65)*part.speed
+        vx=math.cos(part.angle)*145*power
+        vy=math.sin(part.angle)*315*power
+        drag=2.7
+        gravity=109 if paint else 121
+        travel=(1-math.exp(-drag*age))/drag
+        x=origin[0]+vx*travel
+        y=origin[1]+vy*travel+gravity*age*age
+        vel=(vx*math.exp(-drag*age),vy*math.exp(-drag*age)+2*gravity*age)
+        r=(.9+(2.1 if paint else 1.55)*part.size)*(1-.20*p)
+        _drop_at(surface,(x,y),vel,r,origin,taper=.37)
+
+
+def _shed(surface: LiquidSurface, sheet: CrownSheet, p: float, origin: Point, index: int, paint: bool):
+    # Detach beads from actual points on the rising crest. Their paths
+    # begin at the sheet at their release time, not at a new arbitrary origin.
+    for i, u in enumerate((.11,.29,.43,.57,.74,.89)):
+        t0=.16+sheet.delay+.032*((i+2*index)%5)
+        age=p-t0
+        if age<0:
+            continue
+        rim=sheet.crest(origin,t0,paint)
+        pos=rim[round(u*(len(rim)-1))]
+        later=sheet.crest(origin,t0+.002,paint)[round(u*(len(rim)-1))]
+        vx=(later[0]-pos[0])/.002 + (pos[0]-origin[0])*.67
+        vy=min(-5., (later[1]-pos[1])/.002*.42) - (8+6*(i%3))
+        # Avoid excessively fast secondary jets during the initial rise.
+        vx=max(-45.,min(45.,vx)); vy=max(-63.,vy)
+        vx*=max(.20,1-abs(pos[0]-origin[0])/58.)
+        drag=3.2
+        t=(1-math.exp(-drag*age))/drag
+        g=95.
+        center=(pos[0]+vx*t,pos[1]+vy*t+g*age*age)
+        velocity=(vx*math.exp(-drag*age),vy*math.exp(-drag*age)+2*g*age)
+        r=(1.1+.37*((i+index)%4))*(1-.30*age)
+        _drop_at(surface,center,velocity,r,origin,taper=.42)
+
+
+def paint_liquid_splash(c: Effect, p: float, origin: Point, *, paint: bool = False,
+                        pigments: tuple[LiquidMaterial, ...] = PIGMENTS) -> None:
+    """An impact unfolds into curved liquid sheets, torn rims and free spray.
+
+    The same construction handles ink and paint. Paint uses a longer sheet
+    lifetime and different pigments; ink has a darker, faster wet material.
+    Pass one pigment to make a monochrome paint splash without new geometry.
     """
-    materials = PIGMENTS if paint else (INK,)
-    # First frame already has a contact sheet, maximum splash at ~.2, then
-    # the ligaments retract. A shallow pool stays near the original contact.
-    spread=1-math.exp(-9*(p+.05))
-    lift=math.sin(math.pi*clamp((p+.11)/.57))**.85
-    pool_fade=fade(p,.58)
-    for k, material in enumerate(materials):
-        surface=LiquidSurface(c)
+    if paint and not pigments:
+        raise ValueError('paint requires at least one pigment')
+    # Composite the entire material event before fading it. Overlapping
+    # sheets should remain opaque relative to one another as they disappear.
+    work=Effect(c.size,c.scale)
+    sheets=PAINT_CROWN if paint else INK_CROWN
+    materials=tuple(pigments[i%len(pigments)] for i in range(len(sheets))) if paint else (INK,)*len(sheets)
+    for i, (sheet, material) in enumerate(zip(sheets, materials)):
+        surface=LiquidSurface(work)
         if paint:
-            # Four lobes overlap near their common source, but each has
-            # different primary fingers and does not form a rainbow arc.
-            a0=-math.pi+.42+k*(math.pi-.84)/3
-            off=math.cos(a0)*24*spread
-            surface.drop((origin[0]+off,origin[1]-2.4),8+8*spread,3.3+3*lift,0.)
-            angles=[a0-.22,a0+.14,a0+.29]
-        else:
-            surface.drop((origin[0],origin[1]-2),9+27*spread,3.2+5.5*lift)
-            angles=[-2.91,-2.50,-2.17,-1.81,-1.30,-1.04,-.52,-.24]
-        for i, angle in enumerate(angles):
-            # Stagger ligament contraction to create holes between lobes.
-            local=lift*(.72+.28*math.sin(i*2.1+k+1))
-            if local < .03:
-                continue
-            reach=(10+38*local)*(.55+.45*math.sin(i*3.7+k+1)**2)
-            base=(origin[0]+math.cos(angle)*(7 if not paint else 12)*spread,origin[1]-2)
-            _finger(surface,base,angle,reach,3.8+3.6*local,
-                    .20*math.sin(i*2.7+k),.90)
-        # Detached drops share a ballistic arc and elongate along velocity;
-        # their speed varies across the splash volume, not just its perimeter.
-        count=19 if paint else 29
-        for i, part in enumerate(particles(701+k if paint else 710,count,-math.pi/2,2.96)):
-            if paint and i%4 != k:
-                continue
-            age=p+.13-part.delay*.72
-            if age<=0 or p>.96:
-                continue
-            speed=252*(.32+.68*part.tone**.58)
-            x,y=trajectory(origin,part,age+part.delay,speed,gravity=47.,drag=3.0)
-            if y>origin[1]+5:
-                continue
-            # A ballistic derivative gives the major axis. No arbitrary
-            # horizontal smear. The drop becomes round near its apex.
-            vx=math.cos(part.angle)*speed*part.speed*math.exp(-3.0*age)
-            vy=math.sin(part.angle)*speed*part.speed*math.exp(-3.0*age)+94*age
-            r=(1.25+2.05*part.size)*(1-.25*p)
-            stretch=1+.68*min(1.,math.hypot(vx,vy)/80)
-            surface.drop((x,y),r*stretch,r,math.atan2(vy,vx))
-        surface.finish(material,pool_fade)
+            _pool(surface,origin,p,(-25.,-7.,20.,7.)[i],(22.,20.,25.,32.)[i],phase=i*1.5)
+        elif i==0:
+            _pool(surface,origin,p,0.,44.,phase=.5)
+        _draw_crown(surface,sheet,origin,p,paint,i)
+        _shed(surface,sheet,p,origin,i,paint)
+        if paint or i==1:
+            _spray(surface,p,origin,i,paint)
+        surface.finish(material,1.,depth=sheet.depth)
+    opacity=fade(p,.57,.98)
+    work.image.putalpha(work.image.getchannel('A').point(lambda a: round(a*opacity)))
+    c.image.alpha_composite(work.image)
 
 
 # Musical notation is drawn from geometry, including genuinely separate

@@ -64,3 +64,19 @@ def test_material_fx_publishes_and_reconstructs_logical_frames(tmp_path: Path):
         # Duplicate consecutive frames are not forbidden, but the catalog
         # should not accidentally publish a single static image as a burst.
         assert len(unique) > 2
+
+
+def test_liquid_splashes_rise_break_and_settle():
+    for name in ('ink_splash', 'paint_splash'):
+        count = next(n for row, n, _ in fx.ROWS if row == name)
+        frames = [np.array(fx._draw_frame(name, i, count).getchannel('A')) >= 96
+                  for i in (0, 3, 8, 13)]
+        # The first contact is compact. The rising sheet has a tall, broad
+        # opaque silhouette, before the free spray and thin pool remain.
+        initial, crest, spray, settle = frames
+        assert crest[:32].any() and crest.sum() > initial.sum() * 3
+        assert crest.sum() > spray.sum() > settle.sum()
+        assert spray[:56].any()
+        assert settle[85:94].any()
+        for mask in frames:
+            assert not mask[99:].any()
