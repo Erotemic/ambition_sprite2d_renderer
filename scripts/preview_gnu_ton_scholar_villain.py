@@ -3,7 +3,7 @@
 
 Uses RigDocument frame rendering (SVG part isolation + bone transforms), not a
 painted mock-up or AI generated image. Individual frames can be compared with
-what ``scripts/regen/sprites.sh --target gnu_ton_scholar_villain`` packs.
+the internal support rig; runtime publication is consolidated through ``scripts/regen/sprites.sh --target gnu_ton_scholar_fighter``.
 
     cd tools/ambition_sprite2d_renderer
     python scripts/preview_gnu_ton_scholar_villain.py --output /tmp/gnu_scholar.png

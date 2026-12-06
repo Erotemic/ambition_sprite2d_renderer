@@ -228,3 +228,21 @@ def test_guard_depth_can_change_at_stance_boundaries_without_visual_pop():
                                  solved=doc.solve(row, t, channel_overrides=normal))
         assert ImageChops.difference(guard, ordinary).convert("RGB").getbbox() is None, (row, t)
         assert ImageChops.difference(guard.getchannel("A"), ordinary.getchannel("A")).getbbox() is None, (row, t)
+
+
+def test_consolidated_publication_preserves_every_distinct_pose():
+    from ambition_sprite2d_renderer.targets.characters.gnu_ton_scholar_fighter import (
+        load_consolidated_doc, scholar_row_documents, SUPPORT_RIG,
+    )
+    fighter = RigDocument.load(FIGHTER)
+    rider = RigDocument.load(SUPPORT_RIG)
+    merged = load_consolidated_doc()
+    assert all(merged.clips[row] == clip for row, clip in fighter.clips.items())
+    assert all(merged.clips["boss_tumble" if row == "tumble" else row] == clip
+               for row, clip in rider.clips.items())
+    assert set(merged.clips) == set(fighter.clips) | set(rider.clips) | {"boss_tumble"}
+    assert merged.clips["boss_tumble"] != merged.clips["tumble"]
+    owners = scholar_row_documents(merged)
+    assert set(owners) == set(merged.clips) | {"idle_front", "idle_back"}
+    assert {name for name in discover_module_targets().targets
+            if name.startswith("gnu_ton_scholar_")} == {merged.name}

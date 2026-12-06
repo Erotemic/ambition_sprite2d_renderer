@@ -371,13 +371,11 @@ lineages:
     continues: gnu_ton_scholar
     current_products:
       - sprites/gnu_ton_scholar_fighter_spritesheet.ron
-      - sprites/gnu_ton_scholar_villain_spritesheet.ron
-      - sprites/gnu_ton_scholar_boss_spritesheet.ron
-    # `gnu_ton_scholar_boss` is the boss sheet: the same SVG and bones, its own rows.
+    # One current product; keep historical IDs for lineage lookup.
     ids: [gnu_ton_scholar_fighter, gnu_ton_scholar_villain, gnu_ton_scholar_boss]
     paths: ['gnu_ton_scholar']
     summary: "a round face with a blush, then an old stern man in a full wig"
-    # This is the scholar the game draws (the fighter and the boss sheets). The
+    # This is the scholar the game draws (one shared sheet). The
     # lineage above is the rider on the fused boss sheet, which is other art.
     eras:
       - commit: "2fc2a3e3bf99"
@@ -1198,9 +1196,9 @@ lineages:
         note: "A spiked crown helm with a red visor slit, black plate, a crimson-lined cape, a rune halberd. Jon chose A of three; B Sorcerer-King and C Warlord kept as possible skins. Claude Opus 5.5 declared."
   creator:
     character_id: npc_creator
-    ids: [creator, dennis_finch]
-    paths: ['creator', 'dennis_finch']
-    summary: "a procedural creator, a silver-bearded man in a navy coat, then Dennis the finch engineer made by chargen"
+    ids: [creator]
+    paths: ['creator']
+    summary: "a procedural creator, then a silver-bearded man in a long navy coat as a cel-shaded SVG rig"
     eras:
       - commit: "2c82625"
         label: "The procedural creator"

@@ -4,15 +4,14 @@
 In his boss fight the scholar rides the giant gnu and conducts (the ten rows
 of `gnu_ton_scholar_villain`), and on the giant's back he fights with moves of
 his fighter's table (rows of `gnu_ton_scholar_fighter`). A boss body draws ONE
-sheet. This target is that sheet: the villain's rows first and in their order
-(a boss sheet's first six rows are fixed slots), then the fighter rows the
-duel plays.
+sheet. This is an authoring rig. The shared fighter target publishes its distinct
+rows with the fighter rows. The boss uses named row bindings.
 
 The same SVG, bones and parts as the two other targets; only the list of rows
 is its own.
 
     uv run python scripts/build_gnu_ton_scholar_boss_rig.py
-    ./scripts/regen/sprites.sh --target gnu_ton_scholar_boss
+    ./scripts/regen/sprites.sh --target gnu_ton_scholar_fighter
 """
 from __future__ import annotations
 

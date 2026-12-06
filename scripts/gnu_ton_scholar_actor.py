@@ -1,8 +1,9 @@
-"""What the three targets of GNU-ton the scholar say of the actor.
+"""What GNU-ton's support rigs and published sheet say of the actor.
 
-One man, three sheets (`gnu_ton_scholar_villain`, `gnu_ton_scholar_fighter`,
-`gnu_ton_scholar_boss`). Each rig document carries this as its
-`actor_metadata`, with the bindings of the rows that sheet has.
+One man, one published sheet (`gnu_ton_scholar_fighter`) and two internal
+support rigs (`gnu_ton_scholar_villain`, `gnu_ton_scholar_boss`). Each rig
+document carries this as its `actor_metadata`, with the bindings of the rows
+that sheet has.
 """
 from __future__ import annotations
 

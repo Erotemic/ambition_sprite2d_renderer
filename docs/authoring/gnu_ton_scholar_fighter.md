@@ -198,3 +198,12 @@ rolls move upwards and towards the face, concealing the ear. All views use
 render beneath the rear wig mass, neck and coat. The enlarged rear nape
 continues into the tied queue. No new bones, pivots, pose channels or
 implement placement changes are required.
+
+
+## Shared publication
+
+Publish only `gnu_ton_scholar_fighter`. It includes the distinct rider rows,
+the rider apple reaction as `boss_tumble`, and both axial idle views with
+their alternate facings. The four support rigs are authoring inputs, not
+publication targets. The rider keeps its own gameplay scale and named boss
+row bindings. The shared sheet retains baked pages for the boss renderer.

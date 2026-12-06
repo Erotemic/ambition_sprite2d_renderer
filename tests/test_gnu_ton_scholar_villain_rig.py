@@ -17,7 +17,7 @@ NAME = "gnu_ton_scholar_villain"
 
 def test_generated_scholar_is_a_registered_articulated_svg_rig():
     doc = RigDocument.load(RIG)
-    assert NAME in discover_module_targets().targets
+    assert NAME not in discover_module_targets().targets
     assert svg_rig_tool.validate(SVG) == []
     bones = {bone["name"] for bone in doc.bones}
     assert {"pelvis", "torso", "head", "near_arm_u", "near_arm_l",
@@ -53,7 +53,7 @@ def test_scholar_clips_move_real_bones_and_toggle_separate_props():
 
 
 def test_boss_animation_contract_matches_the_shipped_rider():
-    """The candidate must not silently drop one of the game's move states."""
+    """The support rig must still carry every authored rider state."""
     from ambition_sprite2d_renderer.targets.characters.gnu_ton_boss import scholar
 
     doc = RigDocument.load(RIG)

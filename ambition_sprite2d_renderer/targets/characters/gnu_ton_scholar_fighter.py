@@ -1,5 +1,10 @@
-"""GNU-ton scholar fighter and its maintained head art."""
+"""One published GNU-ton scholar sheet for the fighter, rider and story.
 
+The three-quarter pose libraries share one skeleton. The axial views have
+separate bind poses and join the same runtime atlas.
+"""
+
+from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
@@ -11,6 +16,7 @@ from ...authoring.sheet_build import build_sheet, rendering_canonical_only, writ
 
 NAME = "gnu_ton_scholar_fighter"
 RIG = Path(__file__).with_name("rigged") / f"{NAME}.rig.json"
+SUPPORT_RIG = RIG.with_name("gnu_ton_scholar_boss.rig.json")
 ROUND_FACE = (
     Path(__file__).resolve().parents[2]
     / "data/characters/gnu_ton_scholar_villain/round_face.svg"
@@ -23,6 +29,30 @@ def _actor_metadata():
 
 AXIAL_RIGS = tuple(RIG.with_name(f"gnu_ton_scholar_{view}.rig.json")
                    for view in ("front", "back"))
+
+
+def load_consolidated_doc() -> RigDocument:
+    """Add the rider-only poses to the fighter without duplicating common rows."""
+    fighter = RigDocument.load(RIG)
+    rider = RigDocument.load(SUPPORT_RIG)
+    # A pose can transfer only between identical bind geometries.
+    for key in ("svg_source", "bones", "parts", "ik_legs", "ik_chains",
+                "palette", "features", "sprite_tuning"):
+        if fighter.data.get(key) != rider.data.get(key):
+            raise ValueError(f"GNU-ton fighter and rider differ in {key}")
+    for key in ("width", "height", "center_x", "ground_y", "ankle_h",
+                "supersample", "render_scale", "trim"):
+        if fighter.frame.get(key) != rider.frame.get(key):
+            raise ValueError(f"GNU-ton fighter and rider differ in frame.{key}")
+    for row, clip in rider.clips.items():
+        if row == "tumble":
+            # The apple reaction is not the ordinary fighter tumble.
+            fighter.clips["boss_tumble"] = deepcopy(clip)
+        elif row not in fighter.clips:
+            fighter.clips[row] = deepcopy(clip)
+        elif fighter.clips[row] != clip:
+            raise ValueError(f"Conflicting GNU-ton pose: {row}")
+    return fighter
 
 
 def scholar_view_documents(doc: RigDocument) -> tuple[RigDocument, ...]:
@@ -107,7 +137,7 @@ def render_scholar(doc: RigDocument, out_dir: Path) -> list[Path]:
 
 
 def render(out_dir: Path, **_opts) -> list[Path]:
-    return render_scholar(RigDocument.load(RIG), out_dir)
+    return render_scholar(load_consolidated_doc(), out_dir)
 
 
 def _replace_head(source: Path, output: Path) -> None:
@@ -147,6 +177,6 @@ TARGETS = {
         "render_canonical": render_canonical,
         "canonical_looks": ("round_face",),
         "actor_metadata": _actor_metadata,
-        "data": [RIG, *AXIAL_RIGS],
+        "data": [RIG, SUPPORT_RIG, *AXIAL_RIGS, ROUND_FACE],
     },
 }

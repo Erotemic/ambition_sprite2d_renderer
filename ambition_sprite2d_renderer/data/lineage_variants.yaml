@@ -267,15 +267,13 @@ variants:
     label: Gnu Ton Scholar Villain
     source:
       kind: target
-      name: gnu_ton_scholar_villain
-      module: rigged
+      name: gnu_ton_scholar_fighter
   gnu_ton_scholar_rig.gnu_ton_scholar_boss:
     lineage: gnu_ton_scholar_rig
     label: Gnu Ton Scholar Boss
     source:
       kind: target
-      name: gnu_ton_scholar_boss
-      module: rigged
+      name: gnu_ton_scholar_fighter
   ninja_heavy.iron_lotus:
     lineage: ninja_heavy
     label: Iron Lotus
