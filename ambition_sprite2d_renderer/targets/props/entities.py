@@ -1058,35 +1058,6 @@ def one_way_tile(d: ImageDraw.ImageDraw, s: float) -> None:
         d.polygon(poly_scaled([(x - 3, 11), (x, 5), (x + 3, 11)], s), fill=plate_top)
 
 
-def hazard_tile(d: ImageDraw.ImageDraw, s: float) -> None:
-    """Hazard / spike tile, 32×16 — same 32×16 sizing rationale as
-    `one_way_tile` (most authored hazard rows are 16 px tall, so
-    matching the texture height keeps spikes at native scale).
-
-    Bright red base + lighter spike-tip highlight so the player
-    reads "danger" at a glance regardless of palette. Three spikes
-    per repeat unit, anchored so the rightmost spike's right edge
-    meets the leftmost spike's left edge across the horizontal
-    tile boundary."""
-    base = rgba("#5A1418")
-    spike = rgba("#F04450")
-    spike_hi = rgba("#FFB1B5")
-    edge = rgba("#220404")
-    # Solid base in the lower 6 rows — what the player visually
-    # "stands on" when they get hit.
-    d.rectangle((0, 9 * s, 32 * s, 16 * s), fill=base)
-    d.line([(0, 9 * s), (32 * s, 9 * s)], fill=edge, width=max(1, int(1 * s)))
-    # Three spikes rooted at y=9, tips at y=1. Half-width 4 each.
-    # x-positions chosen so x=5 and x=27 are 5px from each edge —
-    # adjacent tiles' spikes interleave at x=±5 from the tile
-    # seam, reading as one continuous strip.
-    for x in (5, 16, 27):
-        d.polygon(
-            poly_scaled([(x - 4, 9), (x, 1), (x + 4, 9)], s), fill=spike, outline=edge
-        )
-        d.polygon(poly_scaled([(x - 1, 5), (x, 1), (x + 1, 5)], s), fill=spike_hi)
-
-
 def soft_blink_tile(d: ImageDraw.ImageDraw, s: float) -> None:
     """Soft blink-passable wall tile. Translucent purple with a
     diagonal hatch the player learns to associate with "blinks
@@ -2016,7 +1987,6 @@ DRAWERS: Dict[str, Callable[[ImageDraw.ImageDraw, float], None]] = {
     "spent_block_tile": spent_block_tile,
     "solid_tile": solid_tile,
     "one_way_tile": one_way_tile,
-    "hazard_tile": hazard_tile,
     "soft_blink_tile": soft_blink_tile,
     "hard_blink_tile": hard_blink_tile,
     "switch_armed": switch_armed,
@@ -2058,6 +2028,10 @@ def _render_rig_state(spec: EntitySpriteSpec) -> Image.Image:
 def render_entity_sprite(spec: EntitySpriteSpec, supersample: int = 4) -> Image.Image:
     from .item_pickups import ENTITY_PICKUPS, render_pickup_frame
 
+    if spec.key == "hazard_tile":
+        from ambition_sprite2d_renderer.terrain.hazard_art import fallback_tile
+
+        return fallback_tile()
     if spec.key in ENTITY_PICKUPS:
         # Keep the entity crop contract, but share the actual object artwork
         # with its world prop and inventory publication.

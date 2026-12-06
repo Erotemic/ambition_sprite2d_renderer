@@ -17,9 +17,9 @@
                    a line of light. Its top row is the outer side
 
     hazard_fill    64 by 64 units, repeats each way: the body of a surface
-                   that sends a body back to its start. Dark red, part clear
+                   that sends a body back to its start. Themed, part clear
     hazard_edge    64 by 12 units, repeats along an open edge of that
-                   surface: a row of spikes. Its top row is the outer side
+                   surface: a themed row of spikes. Its top row is the outer side
 
     structure_post 16 by 32 units, repeats down an upright of a built
                    structure, stretched to its width: a timber post, a steel
@@ -33,7 +33,8 @@
 The theme sets the ladder material, and the build of its structures
 (`structure_build`: the style of its one-way platform says what its
 builders build with). It can also supply a liquid body and
-surface. Blink walls and spikes use the same colors in all themes.
+surface. Blink walls use the same colors in all themes. Hazard edges and fills use
+the themed families in `hazard_art`.
 """
 
 from __future__ import annotations
@@ -44,6 +45,7 @@ import numpy as np
 from PIL import Image
 
 from .skins import SKINS, Skin, Tile, _box, _dot, _line, _mix, _poly
+from .hazard_art import HAZARD, HAZARD_EDGE, hazard_fill, hazard_edge
 
 RGB = tuple[int, int, int]
 
@@ -52,8 +54,6 @@ WATER = (64, 64)
 SURFACE = (64, 8)
 BLINK = (64, 64)
 BLINK_EDGE = (64, 6)
-HAZARD = (64, 64)
-HAZARD_EDGE = (64, 12)
 STRUCTURE_POST = (16, 32)
 STRUCTURE_SPAN = (32, 16)
 
@@ -237,38 +237,6 @@ def blink_edge() -> Image.Image:
     tile.put(np.clip(1.0 - np.abs(tile.y - 0.8) / 0.9, 0.0, 1.0), (244, 232, 255), 0.96)
     # A node on the line each 16 units.
     tile.put(tile.mask(lambda p, dx, dy: [_dot(p, dx, dy, x, 1.3, 1.25) for x in (8.0, 24.0, 40.0, 56.0)]), (255, 255, 255), 0.95)
-    return tile.publish()
-
-
-def hazard_fill() -> Image.Image:
-    tile = Tile(HAZARD, True, True, "hazard", "fill")
-    tile.put(np.ones_like(tile.alpha), (44, 8, 16), 0.62)
-    heat = tile.noise(3, 3, 3)
-    tile.put(np.clip((heat - 0.52) * 4.0, 0.0, 1.0), (150, 24, 30), 0.34)
-    tile.put(np.clip((0.44 - heat) * 4.0, 0.0, 1.0), (12, 2, 6), 0.4)
-    # Stripes at a slant, as on a warning sign. Two in a tile, so the tile
-    # repeats.
-    stripe = np.mod((tile.x + tile.y) / 64.0 * 4.0, 1.0)
-    tile.put((stripe < 0.22).astype(np.float32), (232, 60, 52), 0.20)
-    return tile.publish()
-
-
-def hazard_edge() -> Image.Image:
-    tile = Tile(HAZARD_EDGE, True, False, "hazard", "edge")
-    steel, light, dark, hot = (150, 158, 172), (226, 232, 240), (64, 68, 84), (255, 74, 58)
-    # A glow of the red of the tips behind the row, so it shows on dark ground.
-    tile.put(np.clip(1.0 - np.abs(tile.y - 3.0) / 6.0, 0.0, 1.0), hot, 0.22)
-    for k in range(8):
-        x = k * 8.0
-        spike = [(x + 0.6, 12.0), (x + 4.0, 0.4), (x + 7.4, 12.0)]
-        tile.put(tile.mask(lambda p, dx, dy: _poly(p, dx, dy, spike)), steel)
-        tile.put(tile.mask(lambda p, dx, dy: _poly(p, dx, dy, [(x + 0.6, 12.0), (x + 4.0, 0.4), (x + 3.2, 12.0)])), light, 0.8)
-        tile.put(tile.mask(lambda p, dx, dy: _poly(p, dx, dy, [(x + 5.4, 12.0), (x + 4.0, 0.4), (x + 7.4, 12.0)])), dark, 0.8)
-        tile.put(tile.mask(lambda p, dx, dy: _poly(p, dx, dy, [(x + 2.9, 4.2), (x + 4.0, 0.4), (x + 5.1, 4.2)])), hot, 0.95)
-        tile.put(tile.mask(lambda p, dx, dy: _dot(p, dx, dy, x + 4.0, 1.2, 0.5)), (255, 220, 200), 0.9)
-    # The bar the spikes stand on.
-    tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 10.4, 64.0, 12.0)), dark)
-    tile.put(tile.mask(lambda p, dx, dy: _box(p, dx, dy, 0.0, 10.4, 64.0, 10.9)), steel, 0.7)
     return tile.publish()
 
 

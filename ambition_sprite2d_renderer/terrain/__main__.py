@@ -37,7 +37,8 @@ ROLE_PAINTERS = {**ornaments.PAINTERS, **hotel_roles.PAINTERS}
 #: it (for the provenance record) and the call that draws it.
 Job = tuple[str, str, Callable, Callable[[], Image.Image]]
 
-_WATER = ("water_clear", "water_murky", "water_surface", "blink_soft", "blink_hard", "blink_edge", "hazard_fill", "hazard_edge")
+_WATER = ("water_clear", "water_murky", "water_surface", "blink_soft", "blink_hard", "blink_edge")
+_HAZARDS = ("hazard_fill", "hazard_edge")
 
 
 def _skin_part(skin: skins.Skin, part: str) -> Job:
@@ -68,6 +69,9 @@ def jobs(names: list[str]) -> list[Job]:
     for skin in chosen:
         out.append((skin.key, "ladder", fixtures.ladder, lambda key=skin.key: fixtures.ladder(key)))
         for part in ("structure_post", "structure_beam", "structure_rail"):
+            fn = getattr(fixtures, part)
+            out.append((skin.key, part, fn, lambda key=skin.key, fn=fn: fn(key)))
+        for part in _HAZARDS:
             fn = getattr(fixtures, part)
             out.append((skin.key, part, fn, lambda key=skin.key, fn=fn: fn(key)))
         for part in _WATER:
