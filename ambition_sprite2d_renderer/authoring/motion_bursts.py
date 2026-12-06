@@ -36,7 +36,7 @@ def funnel_geometry(origin: Point, height: float, width: float, phase: float,
 
 
 def _air_column(c: Effect, origin: Point, height: float, width: float,
-                phase: float, alpha: float, tint: RGB) -> None:
+                phase: float, alpha: float, tint: RGB, *, periodic=False) -> None:
     # A continuous translucent density surface gives the spinning bands a
     # coherent volume. Its edges and internal ridges move with the funnel.
     y,x=np.mgrid[:c.size[1]*c.scale,:c.size[0]*c.scale].astype(np.float32)
@@ -51,7 +51,7 @@ def _air_column(c: Effect, origin: Point, height: float, width: float,
     # In contrast to the thin highlight streaks, these folds carry volume
     # through the whole funnel and remain legible when scaled down.
     theta=np.arccos(np.clip(side,-1.,1.))
-    twist=phase-theta+20*u+.55*np.sin(11*u+phase*.45)
+    twist=phase-theta+20*u+.55*np.sin(11*u+phase*(.5 if periodic else .45))
     ridges=.5+.5*np.cos(twist)
     opacity=cap*np.sqrt(inside)*(.22+.36*ridges**1.8)*alpha
     lit=np.clip(.35-.17*side+.47*ridges,0,1)
@@ -61,22 +61,27 @@ def _air_column(c: Effect, origin: Point, height: float, width: float,
 
 
 def paint_tornado(c: Effect, p: float, origin: Point, *,
-                  tint: RGB=(156,205,218), seed: int=284) -> None:
-    """An anchored, finite dust devil: form, rotate, dissipate, clear."""
-    form=_smooth(0.,.23,p)
-    die=_smooth(.62,1.,p)
+                  tint: RGB=(156,205,218), seed: int=284, loop: bool=False) -> None:
+    """Anchored vortex; finite by default, fully formed and periodic when loop=True."""
+    if loop:
+        p %= 1.
+    form=1. if loop else _smooth(0.,.23,p)
+    die=0. if loop else _smooth(.62,1.,p)
     height=(17+71*form)*(1-.24*die)
     width=(8+34*form)*(1-.23*die)
-    phase=math.tau*2.6*p
-    a=fade(p,.68,1.)*(.28+.72*form)
+    phase=math.tau*(2. if loop else 2.6)*p
+    a=1. if loop else fade(p,.68,1.)*(.28+.72*form)
     # Short, shallow helices ride upward on the funnel. Their differing
     # elevations, pitch and broken silhouettes prevent a woven/net appearance.
     bands=[]
     rng=random.Random(seed+1)
     for k in range(18):
         base=(k+.3)/18
-        u0=(base+p*rng.uniform(.28,.52))%1.
-        theta0=rng.uniform(0,math.tau)+phase*rng.uniform(.85,1.13)
+        speed=rng.uniform(.28,.52)
+        u0=(base+p*(1. if loop else speed))%1.
+        offset=rng.uniform(0,math.tau)
+        turn=rng.uniform(.85,1.13)
+        theta0=offset+phase*(1. if loop else turn)
         span=rng.uniform(1.7,4.8)
         pitch=rng.uniform(.045,.135)
         breadth=rng.uniform(1.1,3.6)
@@ -112,7 +117,7 @@ def paint_tornado(c: Effect, p: float, origin: Point, *,
                  core=mix(tint,(246,254,255),.8),core_ratio=.28)
     for z,seg,opacity in bands:
         if z<0: band(z,seg,opacity)
-    _air_column(c,origin,height,width,phase,a,tint)
+    _air_column(c,origin,height,width,phase,a,tint,periodic=loop)
     for z,seg,opacity in bands:
         if z>=0: band(z,seg,opacity)
     # Broad, translucent curls leave the open crown. The eye of the vortex
@@ -120,7 +125,7 @@ def paint_tornado(c: Effect, p: float, origin: Point, *,
     for k in range(3):
         u=.83+.047*k
         center,r=funnel_geometry(origin,height,width,phase,u)
-        theta=phase*.83+k*2.2
+        theta=phase*(1. if loop else .83)+k*2.2
         c.arc(center,r,theta,2.2,(1.7+1.3*form)*(.8+.2*math.sin(phase+k)),
               tint,a*.41,aspect=.17,core=(224,245,246),ripple=.6)
     # Individual flecks rise on spiral paths with varied radii, speeds, and
@@ -128,8 +133,10 @@ def paint_tornado(c: Effect, p: float, origin: Point, *,
     rng=random.Random(seed)
     for i in range(43):
         speed=rng.uniform(.66,1.48)
-        u=(rng.random()+p*speed)%1.
-        theta=rng.uniform(0,math.tau)+phase*rng.uniform(.75,1.18)+u*3.2
+        u=(rng.random()+p*(1. if loop else speed))%1.
+        offset=rng.uniform(0,math.tau)
+        turn=rng.uniform(.75,1.18)
+        theta=offset+phase*(1. if loop else turn)+u*3.2
         center,r=funnel_geometry(origin,height,width,phase,u)
         r*=rng.uniform(.52,1.02)
         x=center[0]+r*math.cos(theta);y=center[1]+r*.14*math.sin(theta)
