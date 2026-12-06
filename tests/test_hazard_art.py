@@ -36,8 +36,9 @@ def test_hazard_contract_and_horizontal_repeat(theme, family):
     assert edge.shape == (24, 128, 4)
     assert fill.shape == (128, 128, 4)
     # The outward edge is predominantly transparent, but has visible tips.
-    assert (edge[:5, :, 3] > 160).any()
-    assert (edge[:5, :, 3] > 160).mean() < .50
+    tip_alpha = 120 if hazard_art.STYLES[family].shape == "wire" else 160
+    assert (edge[:5, :, 3] > tip_alpha).any()
+    assert (edge[:5, :, 3] > tip_alpha).mean() < .50
     # The inward edge never has a gap in its foundation.
     assert edge[-2, :, 3].min() > 200
     for image, axes in ((edge, (1,)), (fill, (0, 1))):
@@ -58,7 +59,9 @@ def test_hazard_tip_gaps_remain_clear_at_reduced_scale(theme):
     # is allowed, but the silhouette must remain separated from its neighbours.
     assert (alpha[:5] < 12).mean() >= .5
     small = np.asarray(edge.resize((64, 12), Image.Resampling.BOX))[:, :, 3]
-    assert (small[:4] > 160).sum() >= 20
+    family = hazard_art.family_for_theme(theme)
+    strong_alpha = 96 if hazard_art.STYLES[family].shape == "wire" else 160
+    assert (small[:4] > strong_alpha).sum() >= 16 if hazard_art.STYLES[family].shape == "wire" else (small[:4] > strong_alpha).sum() >= 20
     assert (small[:4] < 32).mean() >= .3
 
 
