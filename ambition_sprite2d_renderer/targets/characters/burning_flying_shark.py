@@ -27,8 +27,12 @@ from __future__ import annotations
 import argparse
 import math
 import random
+from contextlib import contextmanager
+from copy import deepcopy
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Dict, List, Sequence, Tuple
+from xml.etree import ElementTree
 
 from PIL import Image
 
@@ -495,9 +499,28 @@ def render_frame(animation: str, frame_idx: int, frame_count: int) -> Image.Imag
     return compose_rig_frame(_doc(), animation, frame_idx, frame_count, behind=_behind, front=_front, fx_pieces=True)
 
 
-def saddle_landmarks(flipbook, frame_transform: dict) -> dict[str, list]:
+@contextmanager
+def unlit_document():
+    """Use the same geometry, rig and paint order with the heat paths hidden."""
+    doc = RigDocument(deepcopy(_doc().data), source_path=RIG_PATH)
+    source = (RIG_PATH.parent / str(doc.svg_source["path"])).resolve()
+    svg = ElementTree.parse(source)
+    for group in svg.getroot().iter():
+        for shape in list(group):
+            if shape.get("data-shark-heat") == "true":
+                group.remove(shape)
+    ElementTree.register_namespace("", "http://www.w3.org/2000/svg")
+    ElementTree.register_namespace("inkscape", "http://www.inkscape.org/namespaces/inkscape")
+    with TemporaryDirectory(prefix="flying-shark-") as scratch:
+        path = Path(scratch) / source.name
+        svg.write(path, encoding="utf-8", xml_declaration=True)
+        doc.svg_source["path"] = str(path)
+        yield doc
+
+
+def saddle_landmarks(flipbook, frame_transform: dict, doc: RigDocument | None = None) -> dict[str, list]:
     """Get each seat position from the body bone that carries the saddle."""
-    doc = _doc()
+    doc = doc if doc is not None else _doc()
     saddle = FX.anchor(FX.rest_frames(doc), "body", SADDLE, ART_SCALE)
     density = flipbook.texel_scale
     ox = frame_transform["dx"] * density - flipbook.feet[0]
@@ -527,8 +550,10 @@ FACE = FaceGuide(
 def render_portraits(out_dir: Path, **opts) -> List[Path]:
     """Dialog portraits rerendered from the rig at 6x, never the sheet."""
     del opts
-    doc = _doc()
+    return render_form_portraits(out_dir, TARGET_NAME, _doc())
 
+
+def render_form_portraits(out_dir: Path, target: str, doc: RigDocument) -> List[Path]:
     def portrait_frame(animation: str, frame_idx: int, frame_count: int) -> Image.Image:
         source = doc.render_at(animation, doc.frame_time(animation, frame_idx, frame_count), supersample=3, scale=6)
         return render_framed_portrait(source, FACE, view_width=180.0 * ART_SCALE, center_y=206.0 * ART_SCALE)
@@ -541,7 +566,7 @@ def render_portraits(out_dir: Path, **opts) -> List[Path]:
             looping=True,
         ),
     }
-    return write_portrait_sheet(TARGET_NAME, clips, Path(out_dir))
+    return write_portrait_sheet(target, clips, Path(out_dir))
 
 
 #: The body of the shark on the drawn frame (before the sheet's crop), in
@@ -555,6 +580,10 @@ BODY_BOX = (10, 29, 185, 81)
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
     del opts
+    return render_form(out_dir, TARGET_NAME, ACTOR_METADATA, _doc(), render_frame)
+
+
+def render_form(out_dir, target, metadata, doc, frame, *, auto_crop=True) -> List[Path]:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     frame_transform: dict = {}
@@ -574,18 +603,19 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
 
     outputs = build_sheet(parts=True, 
         frame_transform_out=frame_transform,
-        target=TARGET_NAME,
+        target=target,
         rows=ROWS,
-        render_fn=render_frame,
+        render_fn=frame,
         out_dir=out_dir,
         frame_size=FRAME_SIZE,
+        auto_crop=auto_crop,
         label_width=118,
-        actor_metadata=ACTOR_METADATA,
+        actor_metadata=metadata,
         body_metrics_fn=body_metrics,
     )
     parts = publish_rig_flipbook(
-        TARGET_NAME, ROWS, render_frame, outputs, frame_transform, out_dir,
-        landmarks=lambda flipbook: saddle_landmarks(flipbook, frame_transform),
+        target, ROWS, frame, outputs, frame_transform, out_dir,
+        landmarks=lambda flipbook: saddle_landmarks(flipbook, frame_transform, doc),
     )
     keys = ("canonical", "canonical_transparent", "spritesheet", "yaml", "ron", "actor", "preview")
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
