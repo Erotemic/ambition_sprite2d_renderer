@@ -35,6 +35,7 @@ from ...authoring.fx_motion import (
     Billow, Effect, cloud_burst, fade, particles, polar, sparks, trajectory,
 )
 from ...authoring.confetti import paint_confetti_burst
+from ...authoring.soda import paint_soda_burst, paint_soda_geyser
 from ...authoring.rig import clamp, ease_out_cubic as _ease_out, lerp, smoothstep
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...yaml_io import safe_dump
@@ -78,6 +79,8 @@ ROWS: List[Tuple[str, int, int]] = [
     ("charge_pulse", 8, 58),
     ("release_ring", 7, 46),
     ("confetti_burst", 20, 50),
+    ("soda_burst", 26, 50),
+    ("soda_geyser", 48, 50),
 ]
 
 ACTOR_METADATA = {
@@ -299,10 +302,34 @@ EFFECT_SPECS: Dict[str, dict] = {
         "tint_policy_hint": "preserve_authored_colors",
         "nominal_diameter_px": 108,
     },
+    "soda_burst": {
+        "family": "carbonated_liquid",
+        "intent": "Radial pressure release of fizzy liquid, spreading wet sheets, foam, and falling droplets.",
+        "loop": False,
+        "placement": "effect_origin",
+        "orientation": "world_or_gravity_up",
+        "mirror_x": False,
+        "rotate_safe": False,
+        "blend_mode_hint": "alpha",
+        "nominal_diameter_px": 108,
+    },
+    "soda_geyser": {
+        "family": "carbonated_liquid",
+        "intent": "A finite upward eruption from a surface vent, with a sustained jet, foamy crest, shutoff, and falling spray.",
+        "loop": False,
+        "placement": "surface_contact",
+        "orientation": "align_negative_y_to_surface_normal",
+        "mirror_x": False,
+        "rotate_safe": False,
+        "blend_mode_hint": "alpha",
+        "nominal_span_px": 104,
+    },
 }
 
 
 def _origin_for(anim: str) -> tuple[float, float]:
+    if anim == "soda_geyser":
+        return 64.0, 110.0
     if anim == "landing_puff":
         return 64.0, 89.0
     if anim == "skid_puff":
@@ -520,6 +547,10 @@ def _paint_action(c: Effect, anim: str, p: float) -> None:
         _release_ring(c,p,origin)
     elif anim=="confetti_burst":
         paint_confetti_burst(c,p,origin)
+    elif anim=="soda_burst":
+        paint_soda_burst(c,p,origin)
+    elif anim=="soda_geyser":
+        paint_soda_geyser(c,p,origin)
     else:
         raise ValueError(f"unknown animation: {anim}")
 
@@ -548,6 +579,10 @@ def _phase(anim: str, p: float) -> str:
         return "expand" if p < 0.55 else "dissipate"
     if anim == "confetti_burst":
         return "pop" if p < 0.15 else "disperse" if p < 0.65 else "flutter_fade"
+    if anim == "soda_burst":
+        return "rupture" if p < 0.15 else "spray" if p < 0.62 else "dissipate"
+    if anim == "soda_geyser":
+        return "erupt" if p < .17 else "jet" if p < .40 else "fallout"
     if p < 0.18:
         return "impact"
     if p < 0.58:
