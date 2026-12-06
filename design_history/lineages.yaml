@@ -1196,9 +1196,9 @@ lineages:
         note: "A spiked crown helm with a red visor slit, black plate, a crimson-lined cape, a rune halberd. Jon chose A of three; B Sorcerer-King and C Warlord kept as possible skins. Claude Opus 5.5 declared."
   creator:
     character_id: npc_creator
-    ids: [creator]
-    paths: ['creator']
-    summary: "a procedural creator, then a silver-bearded man in a long navy coat as a cel-shaded SVG rig"
+    ids: [creator, dennis_finch]
+    paths: ['creator', 'dennis_finch']
+    summary: "a procedural creator, then a silver-bearded man in a long navy coat as a cel-shaded SVG rig, then Dennis the Finch, a generated finch engineer"
     eras:
       - commit: "2c82625"
         label: "The procedural creator"
@@ -1206,6 +1206,9 @@ lineages:
       - commit: "104ec30"
         label: "The mantle"
         note: "A long navy coat, violet scarf, silver hair and beard, a pendant, a tablet; one hand in his pocket. Jon chose B of three; A lab coat and C tinkerer kept. Claude Opus 5.5 declared."
+      - commit: "7a6a7875"
+        label: "Dennis the Finch"
+        note: "A character-generator finch (dennis_finch): an auburn-crowned finch engineer in a navy utility coat, violet scarf, bronze spectacles and boots, with a workshop spanner and fighter rows. A new target beside the human rig, which stays published. GPT-6.2 declared."
   president_portrait:
     character_id: npc_president_portrait
     ids: [president_portrait]

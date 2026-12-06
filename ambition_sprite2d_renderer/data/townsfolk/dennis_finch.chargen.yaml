@@ -110,6 +110,39 @@ game:
   - air_dodge
   - skid
   - wave
+  # The full fighter suite (`movesets/dennis.ron`): the jab opener, the
+  # tilts, smashes and aerials, the dash attack, the grab and its throws, the
+  # four specials, the wrench swings each way, and the taunt.
+  - jab
+  - attack_up
+  - attack_down
+  - dash
+  - dash_attack
+  - smash_charge
+  - smash_forward
+  - smash_up
+  - smash_down
+  - air_neutral
+  - air_forward
+  - air_back
+  - air_up
+  - air_down
+  - special_neutral
+  - special_side
+  - special_up
+  - special_down
+  - grab
+  - grab_hold
+  - pummel
+  - throw_forward
+  - throw_back
+  - throw_up
+  - throw_down
+  - item_swing_up
+  - item_swing_down
+  - item_swing_back
+  - getup_attack
+  - taunt
   # Clearance for the long coat and tool in grounded recovery poses.
   frame_bottom_padding: 32
   grip: tool
