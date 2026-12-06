@@ -11,7 +11,7 @@ from dataclasses import replace
 from functools import lru_cache
 import math
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from ...authoring import rigdoc
 from ...authoring.rigdoc import RigDocument
@@ -171,7 +171,8 @@ def _burst(canvas,u):
 # height and body mass have settled, with a brief bare-chested hold.
 _SHRINK_END = .43
 _DRESS_START = .55
-_DRESS_END = .83
+_DRESS_END = .86
+_MANIFOLD_LOCK = .50
 
 
 @lru_cache(maxsize=1)
@@ -226,13 +227,11 @@ def _morph_pose(gw,nw,t,center,ground):
     return world
 
 
-def _return_frame(u):
-    from . import oiler
+def _bare_draws(u):
+    """Retain the accepted opaque body shrink."""
     giant,normal,gw,gp,nw,bare = _return_rigs()
     fr = normal.frame
     S = 4.
-    pad = oiler.PAINT_PADDING_TOP
-    canvas = Image.new('RGBA',(int(fr['width']*S),int((fr['height']+pad)*S)))
     t = _smooth(u/_SHRINK_END)
     world = _morph_pose(gw,bare,t,fr['center_x'],fr['ground_y'])
     big = BUFF_HEIGHT/NORMAL_HEIGHT
@@ -240,14 +239,6 @@ def _return_frame(u):
     torso_ratio = (bare['torso'].origin[1]-nw['head'].origin[1])/(gw['torso'].origin[1]-gw['head'].origin[1])
     head_ratio = normal.svg_source['scale']/giant.svg_source['scale']
     def blend(end): return big+(end-big)*t
-    dress = max(0.,min(1.,(u-_DRESS_START)/(_DRESS_END-_DRESS_START)))
-    pants = _smooth(dress/.38)
-    vest = _smooth(dress/.55)
-    coat = _smooth((dress-.18)/.82)
-    # Keep the old fabric/skin solid under the new garment until it covers
-    # the body; a whole-body fade would make the wearer look ghostly.
-    pants_cover = pants**5
-    coat_cover = coat**5
     draws=[]
     for part in rigdoc.visible_parts(giant.parts,giant.features):
         name,bone = part['name'],part['bone']
@@ -262,51 +253,140 @@ def _return_frame(u):
         elif bone=='torso':
             sx=blend(.76 if name=='neck' else shoulder_ratio*1.04)
             sy=blend(torso_ratio)
-            if name!='neck': alpha *= 1.-coat_cover
         elif bone=='pelvis':
             sx,sy=blend(.58),blend(.82)
-            alpha *= 1.-pants_cover
         elif bone.endswith(('arm_u','arm_l','leg_u','leg_l')):
             raster,pivot = _upright_part(name)
             angle=b.angle-90.
             sy=b.length/gw[bone].length
             sx=blend(.46 if 'arm_u' in bone else .56 if 'arm_l' in bone else .55)
-            alpha *= 1.-(coat_cover if '_arm_' in bone else pants_cover)
         elif bone.endswith('arm_hand'):
             sx=sy=blend(.78)
-            alpha *= 1.-coat_cover
         else:
             sx,sy=blend(.75),blend(.92)
-            alpha *= 1.-pants_cover
         if alpha>.01:
             draws.append((part['z'],f'return_bare_{name}',raster,pivot,b.origin,angle,alpha,sx,sy))
-    if dress>0.:
-        for part in rigdoc.visible_parts(normal.parts,normal.features):
-            name,bone=part['name'],part['bone']
-            if bone=='head' or name=='neck': continue
-            if bone=='pelvis' or '_leg_' in bone: alpha=pants
-            elif name=='vest': alpha=vest
-            else: alpha=coat
-            if alpha<=.01: continue
-            source=normal.sprite_raster(part,S)
-            b=nw[bone]
-            if name=='gown':
-                # The actual authored coat comes around both shoulders.
-                split=round(source.pivot[0])
-                for sign,box in ((-1,(0,0,split,source.image.height)),(1,(split,0,source.image.width,source.image.height))):
-                    im=source.image.crop(box)
-                    pivot=(source.pivot[0]-box[0],source.pivot[1])
-                    x,y=b.origin
-                    draws.append((part['z'],f'return_gown_{sign}',im,pivot,
-                        (x+sign*12*(1-coat),y-6*(1-coat)),sign*-15*(1-coat),alpha,1.,1.))
-                continue
-            draws.append((part['z']+.01,f'return_clothed_{name}',source.image,source.pivot,
-                          b.origin,b.angle-float(part['rest_angle']),alpha,1.,1.))
+    return draws
+
+
+@lru_cache(maxsize=1)
+def _dressed_draws():
+    """Exact normal front pose, with each garment in its final position."""
+    _,normal,_,_,nw,_ = _return_rigs()
+    _,params=normal.solve('turnaround',0.)
+    draws=[]
+    for part in rigdoc.visible_parts(normal.parts,normal.features):
+        alpha=rigdoc.part_channel_opacity(part,params)
+        if alpha<=.01:continue
+        source=normal.sprite_raster(part,4.)
+        b=nw[part['bone']]
+        draws.append((part['z'],f"return_dressed_{part['name']}",source.image,
+                      source.pivot,b.origin,b.angle-float(part['rest_angle']),alpha,1.,1.))
+    return draws
+
+
+def _paint_draws(canvas,draws,pad):
     for _,name,raster,pivot,(x,y),angle,alpha,sx,sy in sorted(draws,key=lambda d:d[0]):
-        # Paint every draw on the same grid as the rig. The publisher records
-        # independent parts, not a flattened transition sprite.
-        rigdoc.blit_rotated(canvas,raster,pivot,(x*S,(y+pad)*S),angle,alpha,
+        rigdoc.blit_rotated(canvas,raster,pivot,(x*4.,(y+pad)*4.),angle,alpha,
                             scale_x=round(sx,4),scale_y=round(sy,4),part_name=name)
+
+
+@lru_cache(maxsize=1)
+def _wardrobe_outline():
+    """Fit a continuous surface to the actual wardrobe/body outlines, as Hinter does.
+
+    Input canvases really paint even during part-first recording. The wearer
+    and garments still publish as their independent rig parts.
+    """
+    from . import oiler
+    _,normal,*_=_return_rigs()
+    fr=normal.frame
+    pad=oiler.PAINT_PADDING_TOP
+    size=(int(fr['width']*4),int((fr['height']+pad)*4))
+    field=rigdoc.raster_input_canvas(size)
+    protected=rigdoc.raster_input_canvas(size)
+    for draws in (_bare_draws(_SHRINK_END),_dressed_draws()):
+        for draw in draws:
+            name=draw[1].removeprefix('return_bare_').removeprefix('return_dressed_')
+            if name in {'wrap_back','head','sunglasses','blink','talk_mouth'} or name.startswith('face_'):
+                _paint_draws(protected,[draw],pad)
+            elif not (name.endswith('_hand') or name=='neck'):
+                _paint_draws(field,[draw],pad)
+    body=field.getchannel('A').point(lambda v:255 if v>56 else 0)
+    head=protected.getchannel('A').point(lambda v:255 if v>40 else 0)
+    return body,head
+
+
+def _manifold_surface(p):
+    """Continuous glowing sheath: fit, opaque lock, then reveal the outfit."""
+    body,head=_wardrobe_outline()
+    fit=_smooth(p/_MANIFOLD_LOCK)
+    loose=22.*(1.-fit)**1.5
+    if loose>.6:
+        shell=body.filter(ImageFilter.GaussianBlur(loose)).point(lambda v:255 if v>40 else 0)
+        shell=ImageChops.lighter(shell,body)
+    else:
+        shell=body.copy()
+    shell=ImageChops.subtract(shell,head)
+    box=body.getbbox()
+    size=body.size
+    glow=Image.new('RGBA',size)
+    def lay(color,mask,strength=1.):
+        layer=Image.new('RGBA',size,color+(255,))
+        layer.putalpha(mask.point(lambda v:round(v*max(0.,min(1.,strength)))))
+        glow.alpha_composite(layer)
+    reveal=max(0.,min(1.,(p-_MANIFOLD_LOCK)/(1.-_MANIFOLD_LOCK)))
+    if reveal>0.:
+        y0,y1=box[1],box[3]
+        front=y0+(y1-y0+48)*reveal-24
+        sweep=Image.new('L',size)
+        band=Image.new('L',size)
+        d,bd=ImageDraw.Draw(sweep),ImageDraw.Draw(band)
+        for y in range(max(0,y0-36),min(size[1],y1+36)):
+            d.line((0,y,size[0],y),fill=round(255*max(0.,min(1.,(y-front+9)/18.))))
+            bd.line((0,y,size[0],y),fill=round(255*math.exp(-((y-front)/11.)**2)))
+        shell=ImageChops.multiply(shell,sweep)
+        wave=ImageChops.multiply(body,band)
+    else:
+        wave=None
+    strength=_smooth(p/.20)
+    solid=min(1.,.22+.85*fit) if p<_MANIFOLD_LOCK else 1.
+    halo=ImageChops.subtract(shell.filter(ImageFilter.GaussianBlur(12.)),head)
+    lay((88,218,239),halo,.86*strength)
+    lay((191,248,255),shell,strength*solid)
+    inner=shell.filter(ImageFilter.MinFilter(9))
+    rim=ImageChops.subtract(shell,inner)
+    lay((92,203,229),rim,.93*strength)
+    lay((255,255,236),ImageChops.subtract(shell,shell.filter(ImageFilter.MinFilter(3))),strength)
+    # Fine fitting grid disappears at the lock, leaving a uniform material.
+    if p<_MANIFOLD_LOCK:
+        grid=Image.new('L',size)
+        d=ImageDraw.Draw(grid)
+        for x in range(box[0],box[2]+24,24):
+            d.line((x,box[1]-24,x,box[3]+24),fill=150,width=2)
+        for y in range(box[1],box[3]+24,24):
+            d.line((box[0]-24,y,box[2]+24,y),fill=150,width=2)
+        lay((46,157,195),ImageChops.multiply(grid,inner),.50*strength*(1.-fit))
+    flash=max(0.,1.-abs(p-_MANIFOLD_LOCK)/.21)
+    lay((255,255,242),shell,flash*.95)
+    if wave is not None:lay((255,255,245),wave,.95)
+    return glow
+
+
+def _return_frame(u):
+    from . import oiler
+    _,normal,*_=_return_rigs()
+    fr=normal.frame
+    pad=oiler.PAINT_PADDING_TOP
+    canvas=Image.new('RGBA',(int(fr['width']*4),int((fr['height']+pad)*4)))
+    p=max(0.,min(1.,(u-_DRESS_START)/(_DRESS_END-_DRESS_START)))
+    _paint_draws(canvas,_bare_draws(u) if p<_MANIFOLD_LOCK else _dressed_draws(),pad)
+    if 0.<p<1.:
+        effect=_manifold_surface(p)
+        box=effect.getbbox()
+        if box:
+            rigdoc.blit_rotated(canvas,effect.crop(box),(0.,0.),(box[0],box[1]),0.,
+                                part_name='wardrobe_manifold')
     return rigdoc.downsampled_canvas(canvas,(int(fr['width']*2),int((fr['height']+pad)*2)))
 
 
