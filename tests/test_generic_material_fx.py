@@ -55,8 +55,9 @@ def test_material_fx_publishes_and_reconstructs_logical_frames(tmp_path: Path):
             restored = Image.new("RGBA", fx.FRAME_SIZE)
             restored.paste(atlas.crop((x, y, x+w, y+h)), tuple(rect.get("off", (0, 0))))
             assert np.array_equal(_visible_pixels(frame), _visible_pixels(restored)), (name, i)
-            assert rect["effect"]["clear_frame"] == (i == count-1)
-            if i == count-1:
+            clear = name not in fx.LOOPS and i == count-1
+            assert rect["effect"]["clear_frame"] == clear
+            if clear:
                 assert not frame.getbbox()
             else:
                 assert frame.getbbox(), (name, i)

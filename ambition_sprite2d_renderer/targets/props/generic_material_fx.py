@@ -3,9 +3,9 @@
 This target extends the generic VFX vocabulary with physically distinct
 materials that many characters and dimensions can share: feathers, bubbles,
 ink, paint, paper, musical notes, glass, frost, lava, silk, air vortices,
-magnetic collection, raster fracture and Void collapse. The painters are shared
+magnetic collection, raster fracture, Void collapse and periodic environmental motion. The painters are shared
 in authoring.material_bursts, authoring.environmental_bursts and
-authoring.motion_bursts. The flipbooks encode changes in material shape; the
+authoring.motion_bursts and authoring.ambient_cycles. The flipbooks encode changes in material shape; the
 runtime needs only the named effect and anchor.
 """
 
@@ -17,6 +17,9 @@ from typing import Dict, List, Tuple
 from PIL import Image
 
 from ...authoring.fx_motion import Effect
+from ...authoring.ambient_cycles import (
+    paint_water_fountain, paint_falling_leaves, paint_snow_flurries, paint_firefly_swarm,
+)
 from ...authoring.environmental_bursts import (
     paint_glass_shatter, paint_frost_formation, paint_molten_eruption, paint_web_burst,
 )
@@ -61,6 +64,10 @@ ROWS: List[Tuple[str, int, int]] = [
     ("magnetic_attraction", 30, 50),
     ("digital_disintegration", 30, 50),
     ("void_implosion", 30, 50),
+    ("water_fountain", 48, 50),
+    ("falling_leaves", 48, 80),
+    ("snow_flurries", 48, 90),
+    ("firefly_swarm", 48, 90),
 ]
 
 ACTOR_METADATA = {
@@ -227,9 +234,51 @@ EFFECT_SPECS: Dict[str, dict] = {
         "blend_mode_hint": "alpha",
         "nominal_span_px": 112,
     },
+    "water_fountain": {
+        "family": "liquid_flow",
+        "intent": "Continuous parabolic water jets, detaching spray and returning surface ripples at fixed contacts.",
+        "loop": True,
+        "placement": "contact_point",
+        "orientation": "surface_contact",
+        "mirror_x": False,
+        "blend_mode_hint": "alpha",
+        "nominal_span_px": 112,
+    },
+    "falling_leaves": {
+        "family": "ambient_organic",
+        "intent": "Individually rotating autumn leaves with midribs, veins and gravity-relative downward drift.",
+        "loop": True,
+        "placement": "entity_origin",
+        "orientation": "local_gravity_upright",
+        "mirror_x": False,
+        "blend_mode_hint": "alpha",
+        "nominal_span_px": 112,
+    },
+    "snow_flurries": {
+        "family": "ambient_weather",
+        "intent": "Multi-depth snowfall with sixfold ice crystals, drifting independently in a wind field.",
+        "loop": True,
+        "placement": "entity_origin",
+        "orientation": "local_gravity_upright",
+        "mirror_x": False,
+        "blend_mode_hint": "alpha",
+        "nominal_span_px": 112,
+    },
+    "firefly_swarm": {
+        "family": "ambient_organic",
+        "intent": "Wandering fireflies with asynchronously pulsing bioluminescent abdomens and beating wings.",
+        "loop": True,
+        "placement": "entity_origin",
+        "orientation": "radial",
+        "mirror_x": False,
+        "blend_mode_hint": "alpha",
+        "nominal_span_px": 112,
+    },
 }
 
 def _origin_for(anim: str) -> Point:
+    if anim == "water_fountain":
+        return 64., 105.
     if anim == "tornado":
         return 64., 108.
     if anim in {"ink_splash", "paint_splash"}:
@@ -262,14 +311,23 @@ DRAWERS = {
     "magnetic_attraction": paint_magnetic_attraction,
     "digital_disintegration": paint_digital_disintegration,
     "void_implosion": paint_void_implosion,
+    "water_fountain": paint_water_fountain,
+    "falling_leaves": paint_falling_leaves,
+    "snow_flurries": paint_snow_flurries,
+    "firefly_swarm": paint_firefly_swarm,
 }
 
 
-def _frame_progress(_anim: str, frame_idx: int, nframes: int) -> float:
-    return frame_idx / max(1, nframes - 1)
+LOOPS = frozenset(name for name, spec in EFFECT_SPECS.items() if spec["loop"])
+
+
+def _frame_progress(anim: str, frame_idx: int, nframes: int) -> float:
+    return frame_idx / max(1, nframes if anim in LOOPS else nframes - 1)
 
 
 def _phase(anim: str, p: float) -> str:
+    if anim in LOOPS:
+        return "loop"
     if anim == "tornado":
         return "form" if p < .23 else "vortex" if p < .62 else "dissipate"
     if anim == "magnetic_attraction":
@@ -291,13 +349,13 @@ def _phase(anim: str, p: float) -> str:
     return "settle"
 
 
-def _intensity(_anim: str, p: float) -> float:
-    return round(1.0 - smoothstep(p), 4)
+def _intensity(anim: str, p: float) -> float:
+    return 1.0 if anim in LOOPS else round(1.0 - smoothstep(p), 4)
 
 
 def _draw_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
     p = _frame_progress(anim, frame_idx, nframes)
-    if frame_idx == nframes - 1:
+    if anim not in LOOPS and frame_idx == nframes - 1:
         return Image.new("RGBA", FRAME_SIZE, (0, 0, 0, 0))
     c = Effect(FRAME_SIZE, scale=3)
     DRAWERS[anim](c, p, _origin_for(anim))
@@ -317,7 +375,7 @@ def _frame_meta(anim: str, frame_idx: int, nframes: int) -> dict:
             "phase": _phase(anim, p),
             "progress": round(p, 4),
             "intensity_hint": _intensity(anim, p),
-            "clear_frame": bool(frame_idx == nframes - 1),
+            "clear_frame": bool(anim not in LOOPS and frame_idx == nframes - 1),
         },
     }
 
@@ -329,7 +387,7 @@ def _frame_notes(anim: str, nframes: int) -> List[dict]:
             "phase": _phase(anim, _frame_progress(anim, i, nframes)),
             "progress": round(_frame_progress(anim, i, nframes), 4),
             "intensity_hint": _intensity(anim, _frame_progress(anim, i, nframes)),
-            "clear_frame": bool(i == nframes - 1),
+            "clear_frame": bool(anim not in LOOPS and i == nframes - 1),
         }
         for i in range(nframes)
     ]
@@ -346,6 +404,7 @@ def _authoring_document() -> dict:
             "frame_duration_ms": duration_ms,
             "total_duration_ms": nframes * duration_ms,
             "origin_anchor": "origin",
+            **({"completion_hint": "loop_until_cancelled"} if name in LOOPS else {}),
             "frames": _frame_notes(name, nframes),
         }
     return {
@@ -369,6 +428,7 @@ def _authoring_document() -> dict:
             "Contact rows use a fixed surface origin; radial rows use an entity origin.",
             "These are intended as reusable material vocabularies, so prefer row names plus runtime tinting / placement over bespoke forks where possible.",
             "One-shot rows end in a transparent clear frame so a simple animator can despawn them cleanly.",
+            "Periodic environmental rows sample [0, 1); loop them in a sustained room or emitter presentation. The authoring hint alone does not create a persistent runtime emitter.",
         ],
         "animations": animations,
     }
