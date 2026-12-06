@@ -1,0 +1,1221 @@
+{
+  "name": "ghost_noodle",
+  "frame": {
+    "width": 860,
+    "height": 780,
+    "center_x": 430,
+    "ground_y": 680,
+    "ankle_h": 0,
+    "supersample": 1,
+    "render_scale": 1,
+    "trim": false
+  },
+  "svg_source": {
+    "path": "../../../../data/characters/ghost_noodle/front.svg",
+    "view": "front",
+    "ref_dpi": 25.4,
+    "scale": 1
+  },
+  "bones": [
+    {
+      "name": "root",
+      "parent": null,
+      "offset": [
+        0,
+        -250
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "head",
+      "parent": "root",
+      "offset": [
+        0.0,
+        -172
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "halo",
+      "parent": "head",
+      "offset": [
+        0.0,
+        -92
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "aura",
+      "parent": "root",
+      "offset": [
+        0.0,
+        -190
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_00",
+      "parent": "head",
+      "offset": [
+        -66.0,
+        28.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_01",
+      "parent": "head",
+      "offset": [
+        -49.5,
+        31.25
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_02",
+      "parent": "head",
+      "offset": [
+        -33.0,
+        34.5
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_03",
+      "parent": "head",
+      "offset": [
+        -16.5,
+        37.75
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_04",
+      "parent": "head",
+      "offset": [
+        0.0,
+        41.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_05",
+      "parent": "head",
+      "offset": [
+        16.5,
+        37.75
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_06",
+      "parent": "head",
+      "offset": [
+        33.0,
+        34.5
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_07",
+      "parent": "head",
+      "offset": [
+        49.5,
+        31.25
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_08",
+      "parent": "head",
+      "offset": [
+        66.0,
+        28.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_09",
+      "parent": "head",
+      "offset": [
+        -60.0,
+        28.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_10",
+      "parent": "head",
+      "offset": [
+        -45.0,
+        31.25
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_11",
+      "parent": "head",
+      "offset": [
+        -30.0,
+        34.5
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_12",
+      "parent": "head",
+      "offset": [
+        -15.0,
+        37.75
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_13",
+      "parent": "head",
+      "offset": [
+        0.0,
+        41.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_14",
+      "parent": "head",
+      "offset": [
+        15.0,
+        37.75
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_15",
+      "parent": "head",
+      "offset": [
+        30.0,
+        34.5
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_16",
+      "parent": "head",
+      "offset": [
+        45.0,
+        31.25
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_17",
+      "parent": "head",
+      "offset": [
+        60.0,
+        28.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "left_curl_0",
+      "parent": "head",
+      "offset": [
+        -65.0,
+        -8
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "left_curl_1",
+      "parent": "head",
+      "offset": [
+        -65.0,
+        18
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "left_curl_2",
+      "parent": "head",
+      "offset": [
+        -65.0,
+        44
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "right_curl_0",
+      "parent": "head",
+      "offset": [
+        65.0,
+        -8
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "right_curl_1",
+      "parent": "head",
+      "offset": [
+        65.0,
+        18
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "right_curl_2",
+      "parent": "head",
+      "offset": [
+        65.0,
+        44
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "mote_0",
+      "parent": "aura",
+      "offset": [
+        0.0,
+        18
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "mote_1",
+      "parent": "aura",
+      "offset": [
+        0.0,
+        18
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "mote_2",
+      "parent": "aura",
+      "offset": [
+        0.0,
+        18
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "mote_3",
+      "parent": "aura",
+      "offset": [
+        0.0,
+        18
+      ],
+      "length": 0,
+      "rest_angle": 0
+    }
+  ],
+  "parts": [
+    {
+      "name": "aura",
+      "bone": "aura",
+      "z": -5,
+      "kind": "sprite",
+      "include": [
+        "aura"
+      ],
+      "pivot": [
+        380.0,
+        200
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "aura_power",
+      "opacity_default": 0
+    },
+    {
+      "name": "spirit_ring",
+      "bone": "aura",
+      "z": -4,
+      "kind": "sprite",
+      "include": [
+        "spirit-ring"
+      ],
+      "pivot": [
+        380.0,
+        200
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "pulse_power",
+      "opacity_default": 0
+    },
+    {
+      "name": "halo",
+      "bone": "halo",
+      "z": 1,
+      "kind": "sprite",
+      "include": [
+        "halo"
+      ],
+      "pivot": [
+        380.0,
+        126
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_00",
+      "bone": "strand_00",
+      "z": 5,
+      "kind": "sprite",
+      "include": [
+        "strand-00"
+      ],
+      "pivot": [
+        314.0,
+        246.0
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_01",
+      "bone": "strand_01",
+      "z": 6,
+      "kind": "sprite",
+      "include": [
+        "strand-01"
+      ],
+      "pivot": [
+        330.5,
+        249.25
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_02",
+      "bone": "strand_02",
+      "z": 7,
+      "kind": "sprite",
+      "include": [
+        "strand-02"
+      ],
+      "pivot": [
+        347.0,
+        252.5
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_03",
+      "bone": "strand_03",
+      "z": 8,
+      "kind": "sprite",
+      "include": [
+        "strand-03"
+      ],
+      "pivot": [
+        363.5,
+        255.75
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_04",
+      "bone": "strand_04",
+      "z": 9,
+      "kind": "sprite",
+      "include": [
+        "strand-04"
+      ],
+      "pivot": [
+        380.0,
+        259.0
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_05",
+      "bone": "strand_05",
+      "z": 10,
+      "kind": "sprite",
+      "include": [
+        "strand-05"
+      ],
+      "pivot": [
+        396.5,
+        255.75
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_06",
+      "bone": "strand_06",
+      "z": 11,
+      "kind": "sprite",
+      "include": [
+        "strand-06"
+      ],
+      "pivot": [
+        413.0,
+        252.5
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_07",
+      "bone": "strand_07",
+      "z": 12,
+      "kind": "sprite",
+      "include": [
+        "strand-07"
+      ],
+      "pivot": [
+        429.5,
+        249.25
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_08",
+      "bone": "strand_08",
+      "z": 13,
+      "kind": "sprite",
+      "include": [
+        "strand-08"
+      ],
+      "pivot": [
+        446.0,
+        246.0
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_09",
+      "bone": "strand_09",
+      "z": 32,
+      "kind": "sprite",
+      "include": [
+        "strand-09"
+      ],
+      "pivot": [
+        320.0,
+        246.0
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_10",
+      "bone": "strand_10",
+      "z": 33,
+      "kind": "sprite",
+      "include": [
+        "strand-10"
+      ],
+      "pivot": [
+        335.0,
+        249.25
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_11",
+      "bone": "strand_11",
+      "z": 34,
+      "kind": "sprite",
+      "include": [
+        "strand-11"
+      ],
+      "pivot": [
+        350.0,
+        252.5
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_12",
+      "bone": "strand_12",
+      "z": 35,
+      "kind": "sprite",
+      "include": [
+        "strand-12"
+      ],
+      "pivot": [
+        365.0,
+        255.75
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_13",
+      "bone": "strand_13",
+      "z": 36,
+      "kind": "sprite",
+      "include": [
+        "strand-13"
+      ],
+      "pivot": [
+        380.0,
+        259.0
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_14",
+      "bone": "strand_14",
+      "z": 37,
+      "kind": "sprite",
+      "include": [
+        "strand-14"
+      ],
+      "pivot": [
+        395.0,
+        255.75
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_15",
+      "bone": "strand_15",
+      "z": 38,
+      "kind": "sprite",
+      "include": [
+        "strand-15"
+      ],
+      "pivot": [
+        410.0,
+        252.5
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_16",
+      "bone": "strand_16",
+      "z": 39,
+      "kind": "sprite",
+      "include": [
+        "strand-16"
+      ],
+      "pivot": [
+        425.0,
+        249.25
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_17",
+      "bone": "strand_17",
+      "z": 40,
+      "kind": "sprite",
+      "include": [
+        "strand-17"
+      ],
+      "pivot": [
+        440.0,
+        246.0
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "left_curl_0",
+      "bone": "left_curl_0",
+      "z": 20,
+      "kind": "sprite",
+      "include": [
+        "left-curl-0"
+      ],
+      "pivot": [
+        315.0,
+        210
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "left_curl_1",
+      "bone": "left_curl_1",
+      "z": 21,
+      "kind": "sprite",
+      "include": [
+        "left-curl-1"
+      ],
+      "pivot": [
+        315.0,
+        236
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "left_curl_2",
+      "bone": "left_curl_2",
+      "z": 22,
+      "kind": "sprite",
+      "include": [
+        "left-curl-2"
+      ],
+      "pivot": [
+        315.0,
+        262
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "right_curl_0",
+      "bone": "right_curl_0",
+      "z": 20,
+      "kind": "sprite",
+      "include": [
+        "right-curl-0"
+      ],
+      "pivot": [
+        445.0,
+        210
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "right_curl_1",
+      "bone": "right_curl_1",
+      "z": 21,
+      "kind": "sprite",
+      "include": [
+        "right-curl-1"
+      ],
+      "pivot": [
+        445.0,
+        236
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "right_curl_2",
+      "bone": "right_curl_2",
+      "z": 22,
+      "kind": "sprite",
+      "include": [
+        "right-curl-2"
+      ],
+      "pivot": [
+        445.0,
+        262
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "mantle",
+      "bone": "head",
+      "z": 29,
+      "kind": "sprite",
+      "include": [
+        "mantle"
+      ],
+      "pivot": [
+        380.0,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "crown_0",
+      "bone": "head",
+      "z": 30,
+      "kind": "sprite",
+      "include": [
+        "crown-0"
+      ],
+      "pivot": [
+        380.0,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "crown_1",
+      "bone": "head",
+      "z": 30,
+      "kind": "sprite",
+      "include": [
+        "crown-1"
+      ],
+      "pivot": [
+        380.0,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "crown_2",
+      "bone": "head",
+      "z": 30,
+      "kind": "sprite",
+      "include": [
+        "crown-2"
+      ],
+      "pivot": [
+        380.0,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "crown_3",
+      "bone": "head",
+      "z": 30,
+      "kind": "sprite",
+      "include": [
+        "crown-3"
+      ],
+      "pivot": [
+        380.0,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "crown_4",
+      "bone": "head",
+      "z": 30,
+      "kind": "sprite",
+      "include": [
+        "crown-4"
+      ],
+      "pivot": [
+        380.0,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "crown_5",
+      "bone": "head",
+      "z": 30,
+      "kind": "sprite",
+      "include": [
+        "crown-5"
+      ],
+      "pivot": [
+        380.0,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "crown_6",
+      "bone": "head",
+      "z": 30,
+      "kind": "sprite",
+      "include": [
+        "crown-6"
+      ],
+      "pivot": [
+        380.0,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "eyes",
+      "bone": "head",
+      "z": 48,
+      "kind": "sprite",
+      "include": [
+        "eyes"
+      ],
+      "pivot": [
+        380.0,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "eyes_open",
+      "opacity_default": 1
+    },
+    {
+      "name": "eyes_blink",
+      "bone": "head",
+      "z": 48,
+      "kind": "sprite",
+      "include": [
+        "eyes-blink"
+      ],
+      "pivot": [
+        380.0,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "eyes_blink",
+      "opacity_default": 0
+    },
+    {
+      "name": "eyes_concerned",
+      "bone": "head",
+      "z": 48,
+      "kind": "sprite",
+      "include": [
+        "eyes-concerned"
+      ],
+      "pivot": [
+        380.0,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "eyes_concerned",
+      "opacity_default": 0
+    },
+    {
+      "name": "mouth",
+      "bone": "head",
+      "z": 49,
+      "kind": "sprite",
+      "include": [
+        "mouth"
+      ],
+      "pivot": [
+        380.0,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "mouth_closed",
+      "opacity_default": 1
+    },
+    {
+      "name": "mouth_open",
+      "bone": "head",
+      "z": 49,
+      "kind": "sprite",
+      "include": [
+        "mouth-open"
+      ],
+      "pivot": [
+        380.0,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "mouth_open",
+      "opacity_default": 0
+    },
+    {
+      "name": "mote_0",
+      "bone": "mote_0",
+      "z": 55,
+      "kind": "sprite",
+      "include": [
+        "mote-0"
+      ],
+      "pivot": [
+        380.0,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "motes",
+      "opacity_default": 0
+    },
+    {
+      "name": "mote_1",
+      "bone": "mote_1",
+      "z": 55,
+      "kind": "sprite",
+      "include": [
+        "mote-1"
+      ],
+      "pivot": [
+        380.0,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "motes",
+      "opacity_default": 0
+    },
+    {
+      "name": "mote_2",
+      "bone": "mote_2",
+      "z": 55,
+      "kind": "sprite",
+      "include": [
+        "mote-2"
+      ],
+      "pivot": [
+        380.0,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "motes",
+      "opacity_default": 0
+    },
+    {
+      "name": "mote_3",
+      "bone": "mote_3",
+      "z": 55,
+      "kind": "sprite",
+      "include": [
+        "mote-3"
+      ],
+      "pivot": [
+        380.0,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "motes",
+      "opacity_default": 0
+    }
+  ],
+  "ik_legs": [],
+  "ik_chains": [],
+  "clips": {
+    "idle": {
+      "frames": 16,
+      "duration_ms": 100,
+      "loop": true,
+      "channels": {
+        "root_y": {
+          "expr": "-12.0*sin(tau*t)"
+        },
+        "root_x": {
+          "expr": "5.0*sin(tau*t+.4)"
+        },
+        "head": {
+          "expr": "2.5*sin(tau*t+.8)"
+        },
+        "halo": {
+          "expr": "2*sin(tau*t-.6)"
+        },
+        "aura": {
+          "expr": "3*sin(tau*t)"
+        },
+        "strand_00": {
+          "expr": "4.000*sin(tau*t+0.000)"
+        },
+        "strand_01": {
+          "expr": "5.000*sin(tau*t+0.470)"
+        },
+        "strand_02": {
+          "expr": "6.000*sin(tau*t+0.940)"
+        },
+        "strand_03": {
+          "expr": "7.000*sin(tau*t+1.410)"
+        },
+        "strand_04": {
+          "expr": "4.000*sin(tau*t+1.880)"
+        },
+        "strand_05": {
+          "expr": "5.000*sin(tau*t+2.350)"
+        },
+        "strand_06": {
+          "expr": "6.000*sin(tau*t+2.820)"
+        },
+        "strand_07": {
+          "expr": "7.000*sin(tau*t+3.290)"
+        },
+        "strand_08": {
+          "expr": "4.000*sin(tau*t+3.760)"
+        },
+        "strand_09": {
+          "expr": "5.000*sin(tau*t+4.230)"
+        },
+        "strand_10": {
+          "expr": "6.000*sin(tau*t+4.700)"
+        },
+        "strand_11": {
+          "expr": "7.000*sin(tau*t+5.170)"
+        },
+        "strand_12": {
+          "expr": "4.000*sin(tau*t+5.640)"
+        },
+        "strand_13": {
+          "expr": "5.000*sin(tau*t+6.110)"
+        },
+        "strand_14": {
+          "expr": "6.000*sin(tau*t+6.580)"
+        },
+        "strand_15": {
+          "expr": "7.000*sin(tau*t+7.050)"
+        },
+        "strand_16": {
+          "expr": "4.000*sin(tau*t+7.520)"
+        },
+        "strand_17": {
+          "expr": "5.000*sin(tau*t+7.990)"
+        },
+        "left_curl_0": {
+          "expr": "-4.0*sin(tau*t+-0.7)"
+        },
+        "left_curl_1": {
+          "expr": "-6.0*sin(tau*t+0.20000000000000007)"
+        },
+        "left_curl_2": {
+          "expr": "-8.0*sin(tau*t+1.1)"
+        },
+        "right_curl_0": {
+          "expr": "4.0*sin(tau*t+0.7)"
+        },
+        "right_curl_1": {
+          "expr": "6.0*sin(tau*t+1.6)"
+        },
+        "right_curl_2": {
+          "expr": "8.0*sin(tau*t+2.5)"
+        },
+        "mote_0": {
+          "expr": "4*sin(tau*t+0.0)"
+        },
+        "mote_1": {
+          "expr": "6*sin(tau*t+0.9)"
+        },
+        "mote_2": {
+          "expr": "8*sin(tau*t+1.8)"
+        },
+        "mote_3": {
+          "expr": "10*sin(tau*t+2.7)"
+        },
+        "eyes_open": {
+          "keys": [
+            [
+              0,
+              1,
+              "hold"
+            ],
+            [
+              0.74,
+              1,
+              "hold"
+            ],
+            [
+              0.79,
+              0,
+              "hold"
+            ],
+            [
+              0.87,
+              1,
+              "hold"
+            ],
+            [
+              1,
+              1,
+              "hold"
+            ]
+          ]
+        },
+        "eyes_blink": {
+          "keys": [
+            [
+              0,
+              0,
+              "hold"
+            ],
+            [
+              0.74,
+              0,
+              "hold"
+            ],
+            [
+              0.79,
+              1,
+              "hold"
+            ],
+            [
+              0.87,
+              0,
+              "hold"
+            ],
+            [
+              1,
+              0,
+              "hold"
+            ]
+          ]
+        },
+        "aura_power": {
+          "const": 0.1
+        },
+        "motes": {
+          "const": 0.2
+        }
+      }
+    }
+  }
+}

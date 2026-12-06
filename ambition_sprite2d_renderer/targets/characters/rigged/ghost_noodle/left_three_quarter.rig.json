@@ -1,0 +1,2751 @@
+{
+  "name": "ghost_noodle",
+  "frame": {
+    "width": 860,
+    "height": 780,
+    "center_x": 430,
+    "ground_y": 680,
+    "ankle_h": 0,
+    "supersample": 1,
+    "render_scale": 1,
+    "trim": false
+  },
+  "svg_source": {
+    "path": "../../../../data/characters/ghost_noodle/left_three_quarter.svg",
+    "view": "left_three_quarter",
+    "ref_dpi": 25.4,
+    "scale": 1
+  },
+  "bones": [
+    {
+      "name": "root",
+      "parent": null,
+      "offset": [
+        0,
+        -250
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "head",
+      "parent": "root",
+      "offset": [
+        -10.70609,
+        -172
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "halo",
+      "parent": "head",
+      "offset": [
+        0.0,
+        -92
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "aura",
+      "parent": "root",
+      "offset": [
+        -10.70609,
+        -190
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_00",
+      "parent": "head",
+      "offset": [
+        -66.0,
+        28.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_01",
+      "parent": "head",
+      "offset": [
+        -49.5,
+        31.25
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_02",
+      "parent": "head",
+      "offset": [
+        -33.0,
+        34.5
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_03",
+      "parent": "head",
+      "offset": [
+        -16.5,
+        37.75
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_04",
+      "parent": "head",
+      "offset": [
+        0.0,
+        41.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_05",
+      "parent": "head",
+      "offset": [
+        16.5,
+        37.75
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_06",
+      "parent": "head",
+      "offset": [
+        33.0,
+        34.5
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_07",
+      "parent": "head",
+      "offset": [
+        49.5,
+        31.25
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_08",
+      "parent": "head",
+      "offset": [
+        66.0,
+        28.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_09",
+      "parent": "head",
+      "offset": [
+        -60.0,
+        28.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_10",
+      "parent": "head",
+      "offset": [
+        -45.0,
+        31.25
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_11",
+      "parent": "head",
+      "offset": [
+        -30.0,
+        34.5
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_12",
+      "parent": "head",
+      "offset": [
+        -15.0,
+        37.75
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_13",
+      "parent": "head",
+      "offset": [
+        0.0,
+        41.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_14",
+      "parent": "head",
+      "offset": [
+        15.0,
+        37.75
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_15",
+      "parent": "head",
+      "offset": [
+        30.0,
+        34.5
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_16",
+      "parent": "head",
+      "offset": [
+        45.0,
+        31.25
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "strand_17",
+      "parent": "head",
+      "offset": [
+        60.0,
+        28.0
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "left_curl_0",
+      "parent": "head",
+      "offset": [
+        -65.0,
+        -8
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "left_curl_1",
+      "parent": "head",
+      "offset": [
+        -65.0,
+        18
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "left_curl_2",
+      "parent": "head",
+      "offset": [
+        -65.0,
+        44
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "right_curl_0",
+      "parent": "head",
+      "offset": [
+        65.0,
+        -8
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "right_curl_1",
+      "parent": "head",
+      "offset": [
+        65.0,
+        18
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "right_curl_2",
+      "parent": "head",
+      "offset": [
+        65.0,
+        44
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "mote_0",
+      "parent": "aura",
+      "offset": [
+        0.0,
+        18
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "mote_1",
+      "parent": "aura",
+      "offset": [
+        0.0,
+        18
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "mote_2",
+      "parent": "aura",
+      "offset": [
+        0.0,
+        18
+      ],
+      "length": 0,
+      "rest_angle": 0
+    },
+    {
+      "name": "mote_3",
+      "parent": "aura",
+      "offset": [
+        0.0,
+        18
+      ],
+      "length": 0,
+      "rest_angle": 0
+    }
+  ],
+  "parts": [
+    {
+      "name": "aura",
+      "bone": "aura",
+      "z": -5,
+      "kind": "sprite",
+      "include": [
+        "aura"
+      ],
+      "pivot": [
+        369.29391029825825,
+        200
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "aura_power",
+      "opacity_default": 0
+    },
+    {
+      "name": "spirit_ring",
+      "bone": "aura",
+      "z": -4,
+      "kind": "sprite",
+      "include": [
+        "spirit-ring"
+      ],
+      "pivot": [
+        369.29391029825825,
+        200
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "pulse_power",
+      "opacity_default": 0
+    },
+    {
+      "name": "halo",
+      "bone": "halo",
+      "z": 1,
+      "kind": "sprite",
+      "include": [
+        "halo"
+      ],
+      "pivot": [
+        369.29391029825825,
+        126
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_00",
+      "bone": "strand_00",
+      "z": 5,
+      "kind": "sprite",
+      "include": [
+        "strand-00"
+      ],
+      "pivot": [
+        303.29391029825825,
+        246.0
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_01",
+      "bone": "strand_01",
+      "z": 6,
+      "kind": "sprite",
+      "include": [
+        "strand-01"
+      ],
+      "pivot": [
+        319.79391029825825,
+        249.25
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_02",
+      "bone": "strand_02",
+      "z": 7,
+      "kind": "sprite",
+      "include": [
+        "strand-02"
+      ],
+      "pivot": [
+        336.29391029825825,
+        252.5
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_03",
+      "bone": "strand_03",
+      "z": 8,
+      "kind": "sprite",
+      "include": [
+        "strand-03"
+      ],
+      "pivot": [
+        352.79391029825825,
+        255.75
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_04",
+      "bone": "strand_04",
+      "z": 9,
+      "kind": "sprite",
+      "include": [
+        "strand-04"
+      ],
+      "pivot": [
+        369.29391029825825,
+        259.0
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_05",
+      "bone": "strand_05",
+      "z": 10,
+      "kind": "sprite",
+      "include": [
+        "strand-05"
+      ],
+      "pivot": [
+        385.79391029825825,
+        255.75
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_06",
+      "bone": "strand_06",
+      "z": 11,
+      "kind": "sprite",
+      "include": [
+        "strand-06"
+      ],
+      "pivot": [
+        402.29391029825825,
+        252.5
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_07",
+      "bone": "strand_07",
+      "z": 12,
+      "kind": "sprite",
+      "include": [
+        "strand-07"
+      ],
+      "pivot": [
+        418.79391029825825,
+        249.25
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_08",
+      "bone": "strand_08",
+      "z": 13,
+      "kind": "sprite",
+      "include": [
+        "strand-08"
+      ],
+      "pivot": [
+        435.29391029825825,
+        246.0
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_09",
+      "bone": "strand_09",
+      "z": 32,
+      "kind": "sprite",
+      "include": [
+        "strand-09"
+      ],
+      "pivot": [
+        309.29391029825825,
+        246.0
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_10",
+      "bone": "strand_10",
+      "z": 33,
+      "kind": "sprite",
+      "include": [
+        "strand-10"
+      ],
+      "pivot": [
+        324.29391029825825,
+        249.25
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_11",
+      "bone": "strand_11",
+      "z": 34,
+      "kind": "sprite",
+      "include": [
+        "strand-11"
+      ],
+      "pivot": [
+        339.29391029825825,
+        252.5
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_12",
+      "bone": "strand_12",
+      "z": 35,
+      "kind": "sprite",
+      "include": [
+        "strand-12"
+      ],
+      "pivot": [
+        354.29391029825825,
+        255.75
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_13",
+      "bone": "strand_13",
+      "z": 36,
+      "kind": "sprite",
+      "include": [
+        "strand-13"
+      ],
+      "pivot": [
+        369.29391029825825,
+        259.0
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_14",
+      "bone": "strand_14",
+      "z": 37,
+      "kind": "sprite",
+      "include": [
+        "strand-14"
+      ],
+      "pivot": [
+        384.29391029825825,
+        255.75
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_15",
+      "bone": "strand_15",
+      "z": 38,
+      "kind": "sprite",
+      "include": [
+        "strand-15"
+      ],
+      "pivot": [
+        399.29391029825825,
+        252.5
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_16",
+      "bone": "strand_16",
+      "z": 39,
+      "kind": "sprite",
+      "include": [
+        "strand-16"
+      ],
+      "pivot": [
+        414.29391029825825,
+        249.25
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "strand_17",
+      "bone": "strand_17",
+      "z": 40,
+      "kind": "sprite",
+      "include": [
+        "strand-17"
+      ],
+      "pivot": [
+        429.29391029825825,
+        246.0
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "left_curl_0",
+      "bone": "left_curl_0",
+      "z": 20,
+      "kind": "sprite",
+      "include": [
+        "left-curl-0"
+      ],
+      "pivot": [
+        304.29391029825825,
+        210
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "left_curl_1",
+      "bone": "left_curl_1",
+      "z": 21,
+      "kind": "sprite",
+      "include": [
+        "left-curl-1"
+      ],
+      "pivot": [
+        304.29391029825825,
+        236
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "left_curl_2",
+      "bone": "left_curl_2",
+      "z": 22,
+      "kind": "sprite",
+      "include": [
+        "left-curl-2"
+      ],
+      "pivot": [
+        304.29391029825825,
+        262
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "right_curl_0",
+      "bone": "right_curl_0",
+      "z": 20,
+      "kind": "sprite",
+      "include": [
+        "right-curl-0"
+      ],
+      "pivot": [
+        434.29391029825825,
+        210
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "right_curl_1",
+      "bone": "right_curl_1",
+      "z": 21,
+      "kind": "sprite",
+      "include": [
+        "right-curl-1"
+      ],
+      "pivot": [
+        434.29391029825825,
+        236
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "right_curl_2",
+      "bone": "right_curl_2",
+      "z": 22,
+      "kind": "sprite",
+      "include": [
+        "right-curl-2"
+      ],
+      "pivot": [
+        434.29391029825825,
+        262
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "mantle",
+      "bone": "head",
+      "z": 29,
+      "kind": "sprite",
+      "include": [
+        "mantle"
+      ],
+      "pivot": [
+        369.29391029825825,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "crown_0",
+      "bone": "head",
+      "z": 30,
+      "kind": "sprite",
+      "include": [
+        "crown-0"
+      ],
+      "pivot": [
+        369.29391029825825,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "crown_1",
+      "bone": "head",
+      "z": 30,
+      "kind": "sprite",
+      "include": [
+        "crown-1"
+      ],
+      "pivot": [
+        369.29391029825825,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "crown_2",
+      "bone": "head",
+      "z": 30,
+      "kind": "sprite",
+      "include": [
+        "crown-2"
+      ],
+      "pivot": [
+        369.29391029825825,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "crown_3",
+      "bone": "head",
+      "z": 30,
+      "kind": "sprite",
+      "include": [
+        "crown-3"
+      ],
+      "pivot": [
+        369.29391029825825,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "crown_4",
+      "bone": "head",
+      "z": 30,
+      "kind": "sprite",
+      "include": [
+        "crown-4"
+      ],
+      "pivot": [
+        369.29391029825825,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "crown_5",
+      "bone": "head",
+      "z": 30,
+      "kind": "sprite",
+      "include": [
+        "crown-5"
+      ],
+      "pivot": [
+        369.29391029825825,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "crown_6",
+      "bone": "head",
+      "z": 30,
+      "kind": "sprite",
+      "include": [
+        "crown-6"
+      ],
+      "pivot": [
+        369.29391029825825,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "ghost_opacity",
+      "opacity_default": 1
+    },
+    {
+      "name": "eyes",
+      "bone": "head",
+      "z": 48,
+      "kind": "sprite",
+      "include": [
+        "eyes"
+      ],
+      "pivot": [
+        369.29391029825825,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "eyes_open",
+      "opacity_default": 1
+    },
+    {
+      "name": "eyes_blink",
+      "bone": "head",
+      "z": 48,
+      "kind": "sprite",
+      "include": [
+        "eyes-blink"
+      ],
+      "pivot": [
+        369.29391029825825,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "eyes_blink",
+      "opacity_default": 0
+    },
+    {
+      "name": "eyes_concerned",
+      "bone": "head",
+      "z": 48,
+      "kind": "sprite",
+      "include": [
+        "eyes-concerned"
+      ],
+      "pivot": [
+        369.29391029825825,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "eyes_concerned",
+      "opacity_default": 0
+    },
+    {
+      "name": "mouth",
+      "bone": "head",
+      "z": 49,
+      "kind": "sprite",
+      "include": [
+        "mouth"
+      ],
+      "pivot": [
+        369.29391029825825,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "mouth_closed",
+      "opacity_default": 1
+    },
+    {
+      "name": "mouth_open",
+      "bone": "head",
+      "z": 49,
+      "kind": "sprite",
+      "include": [
+        "mouth-open"
+      ],
+      "pivot": [
+        369.29391029825825,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "mouth_open",
+      "opacity_default": 0
+    },
+    {
+      "name": "mote_0",
+      "bone": "mote_0",
+      "z": 55,
+      "kind": "sprite",
+      "include": [
+        "mote-0"
+      ],
+      "pivot": [
+        369.29391029825825,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "motes",
+      "opacity_default": 0
+    },
+    {
+      "name": "mote_1",
+      "bone": "mote_1",
+      "z": 55,
+      "kind": "sprite",
+      "include": [
+        "mote-1"
+      ],
+      "pivot": [
+        369.29391029825825,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "motes",
+      "opacity_default": 0
+    },
+    {
+      "name": "mote_2",
+      "bone": "mote_2",
+      "z": 55,
+      "kind": "sprite",
+      "include": [
+        "mote-2"
+      ],
+      "pivot": [
+        369.29391029825825,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "motes",
+      "opacity_default": 0
+    },
+    {
+      "name": "mote_3",
+      "bone": "mote_3",
+      "z": 55,
+      "kind": "sprite",
+      "include": [
+        "mote-3"
+      ],
+      "pivot": [
+        369.29391029825825,
+        218
+      ],
+      "rest_angle": 0.0,
+      "opacity_channel": "motes",
+      "opacity_default": 0
+    }
+  ],
+  "ik_legs": [],
+  "ik_chains": [],
+  "clips": {
+    "idle": {
+      "frames": 16,
+      "duration_ms": 100,
+      "loop": true,
+      "channels": {
+        "root_y": {
+          "expr": "-12.0*sin(tau*t)"
+        },
+        "root_x": {
+          "expr": "-5.0*sin(tau*t+.4)"
+        },
+        "head": {
+          "expr": "2.5*sin(tau*t+.8)"
+        },
+        "halo": {
+          "expr": "2*sin(tau*t-.6)"
+        },
+        "aura": {
+          "expr": "3*sin(tau*t)"
+        },
+        "strand_00": {
+          "expr": "4.000*sin(tau*t+0.000)"
+        },
+        "strand_01": {
+          "expr": "5.000*sin(tau*t+0.470)"
+        },
+        "strand_02": {
+          "expr": "6.000*sin(tau*t+0.940)"
+        },
+        "strand_03": {
+          "expr": "7.000*sin(tau*t+1.410)"
+        },
+        "strand_04": {
+          "expr": "4.000*sin(tau*t+1.880)"
+        },
+        "strand_05": {
+          "expr": "5.000*sin(tau*t+2.350)"
+        },
+        "strand_06": {
+          "expr": "6.000*sin(tau*t+2.820)"
+        },
+        "strand_07": {
+          "expr": "7.000*sin(tau*t+3.290)"
+        },
+        "strand_08": {
+          "expr": "4.000*sin(tau*t+3.760)"
+        },
+        "strand_09": {
+          "expr": "5.000*sin(tau*t+4.230)"
+        },
+        "strand_10": {
+          "expr": "6.000*sin(tau*t+4.700)"
+        },
+        "strand_11": {
+          "expr": "7.000*sin(tau*t+5.170)"
+        },
+        "strand_12": {
+          "expr": "4.000*sin(tau*t+5.640)"
+        },
+        "strand_13": {
+          "expr": "5.000*sin(tau*t+6.110)"
+        },
+        "strand_14": {
+          "expr": "6.000*sin(tau*t+6.580)"
+        },
+        "strand_15": {
+          "expr": "7.000*sin(tau*t+7.050)"
+        },
+        "strand_16": {
+          "expr": "4.000*sin(tau*t+7.520)"
+        },
+        "strand_17": {
+          "expr": "5.000*sin(tau*t+7.990)"
+        },
+        "left_curl_0": {
+          "expr": "-4.0*sin(tau*t+-0.7)"
+        },
+        "left_curl_1": {
+          "expr": "-6.0*sin(tau*t+0.20000000000000007)"
+        },
+        "left_curl_2": {
+          "expr": "-8.0*sin(tau*t+1.1)"
+        },
+        "right_curl_0": {
+          "expr": "4.0*sin(tau*t+0.7)"
+        },
+        "right_curl_1": {
+          "expr": "6.0*sin(tau*t+1.6)"
+        },
+        "right_curl_2": {
+          "expr": "8.0*sin(tau*t+2.5)"
+        },
+        "mote_0": {
+          "expr": "4*sin(tau*t+0.0)"
+        },
+        "mote_1": {
+          "expr": "6*sin(tau*t+0.9)"
+        },
+        "mote_2": {
+          "expr": "8*sin(tau*t+1.8)"
+        },
+        "mote_3": {
+          "expr": "10*sin(tau*t+2.7)"
+        },
+        "eyes_open": {
+          "keys": [
+            [
+              0,
+              1,
+              "hold"
+            ],
+            [
+              0.74,
+              1,
+              "hold"
+            ],
+            [
+              0.79,
+              0,
+              "hold"
+            ],
+            [
+              0.87,
+              1,
+              "hold"
+            ],
+            [
+              1,
+              1,
+              "hold"
+            ]
+          ]
+        },
+        "eyes_blink": {
+          "keys": [
+            [
+              0,
+              0,
+              "hold"
+            ],
+            [
+              0.74,
+              0,
+              "hold"
+            ],
+            [
+              0.79,
+              1,
+              "hold"
+            ],
+            [
+              0.87,
+              0,
+              "hold"
+            ],
+            [
+              1,
+              0,
+              "hold"
+            ]
+          ]
+        },
+        "aura_power": {
+          "const": 0.1
+        },
+        "motes": {
+          "const": 0.2
+        }
+      }
+    },
+    "glide": {
+      "frames": 14,
+      "duration_ms": 85,
+      "loop": true,
+      "channels": {
+        "root_y": {
+          "expr": "-14.399999999999999*sin(tau*t)"
+        },
+        "root_x": {
+          "expr": "-6.0*sin(tau*t+.4)"
+        },
+        "head": {
+          "expr": "-7+2*sin(tau*t)"
+        },
+        "halo": {
+          "expr": "2*sin(tau*t-.6)"
+        },
+        "aura": {
+          "expr": "3*sin(tau*t)"
+        },
+        "strand_00": {
+          "expr": "-9+5*sin(tau*t+0.000)"
+        },
+        "strand_01": {
+          "expr": "-9+6*sin(tau*t+0.470)"
+        },
+        "strand_02": {
+          "expr": "-9+7*sin(tau*t+0.940)"
+        },
+        "strand_03": {
+          "expr": "-9+8*sin(tau*t+1.410)"
+        },
+        "strand_04": {
+          "expr": "-9+5*sin(tau*t+1.880)"
+        },
+        "strand_05": {
+          "expr": "-9+6*sin(tau*t+2.350)"
+        },
+        "strand_06": {
+          "expr": "-9+7*sin(tau*t+2.820)"
+        },
+        "strand_07": {
+          "expr": "-9+8*sin(tau*t+3.290)"
+        },
+        "strand_08": {
+          "expr": "-9+5*sin(tau*t+3.760)"
+        },
+        "strand_09": {
+          "expr": "-9+6*sin(tau*t+4.230)"
+        },
+        "strand_10": {
+          "expr": "-9+7*sin(tau*t+4.700)"
+        },
+        "strand_11": {
+          "expr": "-9+8*sin(tau*t+5.170)"
+        },
+        "strand_12": {
+          "expr": "-9+5*sin(tau*t+5.640)"
+        },
+        "strand_13": {
+          "expr": "-9+6*sin(tau*t+6.110)"
+        },
+        "strand_14": {
+          "expr": "-9+7*sin(tau*t+6.580)"
+        },
+        "strand_15": {
+          "expr": "-9+8*sin(tau*t+7.050)"
+        },
+        "strand_16": {
+          "expr": "-9+5*sin(tau*t+7.520)"
+        },
+        "strand_17": {
+          "expr": "-9+6*sin(tau*t+7.990)"
+        },
+        "left_curl_0": {
+          "expr": "-6.24*sin(tau*t+-0.7)"
+        },
+        "left_curl_1": {
+          "expr": "-9.36*sin(tau*t+0.20000000000000007)"
+        },
+        "left_curl_2": {
+          "expr": "-12.48*sin(tau*t+1.1)"
+        },
+        "right_curl_0": {
+          "expr": "6.24*sin(tau*t+0.7)"
+        },
+        "right_curl_1": {
+          "expr": "9.36*sin(tau*t+1.6)"
+        },
+        "right_curl_2": {
+          "expr": "12.48*sin(tau*t+2.5)"
+        },
+        "mote_0": {
+          "expr": "4*sin(tau*t+0.0)"
+        },
+        "mote_1": {
+          "expr": "6*sin(tau*t+0.9)"
+        },
+        "mote_2": {
+          "expr": "8*sin(tau*t+1.8)"
+        },
+        "mote_3": {
+          "expr": "10*sin(tau*t+2.7)"
+        }
+      }
+    },
+    "talk": {
+      "frames": 14,
+      "duration_ms": 100,
+      "loop": true,
+      "channels": {
+        "root_y": {
+          "expr": "-8.399999999999999*sin(tau*t)"
+        },
+        "root_x": {
+          "expr": "-3.5*sin(tau*t+.4)"
+        },
+        "head": {
+          "expr": "1.75*sin(tau*t+.8)"
+        },
+        "halo": {
+          "expr": "2*sin(tau*t-.6)"
+        },
+        "aura": {
+          "expr": "3*sin(tau*t)"
+        },
+        "strand_00": {
+          "expr": "1.820*sin(tau*t+0.000)"
+        },
+        "strand_01": {
+          "expr": "2.275*sin(tau*t+0.470)"
+        },
+        "strand_02": {
+          "expr": "2.730*sin(tau*t+0.940)"
+        },
+        "strand_03": {
+          "expr": "3.185*sin(tau*t+1.410)"
+        },
+        "strand_04": {
+          "expr": "1.820*sin(tau*t+1.880)"
+        },
+        "strand_05": {
+          "expr": "2.275*sin(tau*t+2.350)"
+        },
+        "strand_06": {
+          "expr": "2.730*sin(tau*t+2.820)"
+        },
+        "strand_07": {
+          "expr": "3.185*sin(tau*t+3.290)"
+        },
+        "strand_08": {
+          "expr": "1.820*sin(tau*t+3.760)"
+        },
+        "strand_09": {
+          "expr": "2.275*sin(tau*t+4.230)"
+        },
+        "strand_10": {
+          "expr": "2.730*sin(tau*t+4.700)"
+        },
+        "strand_11": {
+          "expr": "3.185*sin(tau*t+5.170)"
+        },
+        "strand_12": {
+          "expr": "1.820*sin(tau*t+5.640)"
+        },
+        "strand_13": {
+          "expr": "2.275*sin(tau*t+6.110)"
+        },
+        "strand_14": {
+          "expr": "2.730*sin(tau*t+6.580)"
+        },
+        "strand_15": {
+          "expr": "3.185*sin(tau*t+7.050)"
+        },
+        "strand_16": {
+          "expr": "1.820*sin(tau*t+7.520)"
+        },
+        "strand_17": {
+          "expr": "2.275*sin(tau*t+7.990)"
+        },
+        "left_curl_0": {
+          "expr": "-1.8199999999999998*sin(tau*t+-0.7)"
+        },
+        "left_curl_1": {
+          "expr": "-2.7299999999999995*sin(tau*t+0.20000000000000007)"
+        },
+        "left_curl_2": {
+          "expr": "-3.6399999999999997*sin(tau*t+1.1)"
+        },
+        "right_curl_0": {
+          "expr": "1.8199999999999998*sin(tau*t+0.7)"
+        },
+        "right_curl_1": {
+          "expr": "2.7299999999999995*sin(tau*t+1.6)"
+        },
+        "right_curl_2": {
+          "expr": "3.6399999999999997*sin(tau*t+2.5)"
+        },
+        "mote_0": {
+          "expr": "4*sin(tau*t+0.0)"
+        },
+        "mote_1": {
+          "expr": "6*sin(tau*t+0.9)"
+        },
+        "mote_2": {
+          "expr": "8*sin(tau*t+1.8)"
+        },
+        "mote_3": {
+          "expr": "10*sin(tau*t+2.7)"
+        },
+        "mouth_closed": {
+          "keys": [
+            [
+              0,
+              1,
+              "hold"
+            ],
+            [
+              0.14,
+              0,
+              "hold"
+            ],
+            [
+              0.35,
+              1,
+              "hold"
+            ],
+            [
+              0.53,
+              0,
+              "hold"
+            ],
+            [
+              0.72,
+              1,
+              "hold"
+            ],
+            [
+              0.85,
+              0,
+              "hold"
+            ],
+            [
+              1,
+              1,
+              "hold"
+            ]
+          ]
+        },
+        "mouth_open": {
+          "keys": [
+            [
+              0,
+              0,
+              "hold"
+            ],
+            [
+              0.14,
+              1,
+              "hold"
+            ],
+            [
+              0.35,
+              0,
+              "hold"
+            ],
+            [
+              0.53,
+              1,
+              "hold"
+            ],
+            [
+              0.72,
+              0,
+              "hold"
+            ],
+            [
+              0.85,
+              1,
+              "hold"
+            ],
+            [
+              1,
+              0,
+              "hold"
+            ]
+          ]
+        }
+      }
+    },
+    "manifest": {
+      "frames": 16,
+      "duration_ms": 95,
+      "loop": false,
+      "channels": {
+        "root_y": {
+          "keys": [
+            [
+              0,
+              32
+            ],
+            [
+              0.52,
+              -30
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "root_x": {
+          "expr": "-8.0*sin(tau*t+.4)"
+        },
+        "head": {
+          "expr": "4.0*sin(tau*t+.8)"
+        },
+        "halo": {
+          "expr": "2*sin(tau*t-.6)"
+        },
+        "aura": {
+          "expr": "3*sin(tau*t)"
+        },
+        "strand_00": {
+          "expr": "10.560*sin(tau*t+0.000)"
+        },
+        "strand_01": {
+          "expr": "13.200*sin(tau*t+0.470)"
+        },
+        "strand_02": {
+          "expr": "15.840*sin(tau*t+0.940)"
+        },
+        "strand_03": {
+          "expr": "18.480*sin(tau*t+1.410)"
+        },
+        "strand_04": {
+          "expr": "10.560*sin(tau*t+1.880)"
+        },
+        "strand_05": {
+          "expr": "13.200*sin(tau*t+2.350)"
+        },
+        "strand_06": {
+          "expr": "15.840*sin(tau*t+2.820)"
+        },
+        "strand_07": {
+          "expr": "18.480*sin(tau*t+3.290)"
+        },
+        "strand_08": {
+          "expr": "10.560*sin(tau*t+3.760)"
+        },
+        "strand_09": {
+          "expr": "13.200*sin(tau*t+4.230)"
+        },
+        "strand_10": {
+          "expr": "15.840*sin(tau*t+4.700)"
+        },
+        "strand_11": {
+          "expr": "18.480*sin(tau*t+5.170)"
+        },
+        "strand_12": {
+          "expr": "10.560*sin(tau*t+5.640)"
+        },
+        "strand_13": {
+          "expr": "13.200*sin(tau*t+6.110)"
+        },
+        "strand_14": {
+          "expr": "15.840*sin(tau*t+6.580)"
+        },
+        "strand_15": {
+          "expr": "18.480*sin(tau*t+7.050)"
+        },
+        "strand_16": {
+          "expr": "10.560*sin(tau*t+7.520)"
+        },
+        "strand_17": {
+          "expr": "13.200*sin(tau*t+7.990)"
+        },
+        "left_curl_0": {
+          "expr": "-10.56*sin(tau*t+-0.7)"
+        },
+        "left_curl_1": {
+          "expr": "-15.840000000000002*sin(tau*t+0.20000000000000007)"
+        },
+        "left_curl_2": {
+          "expr": "-21.12*sin(tau*t+1.1)"
+        },
+        "right_curl_0": {
+          "expr": "10.56*sin(tau*t+0.7)"
+        },
+        "right_curl_1": {
+          "expr": "15.840000000000002*sin(tau*t+1.6)"
+        },
+        "right_curl_2": {
+          "expr": "21.12*sin(tau*t+2.5)"
+        },
+        "mote_0": {
+          "expr": "4*sin(tau*t+0.0)"
+        },
+        "mote_1": {
+          "expr": "6*sin(tau*t+0.9)"
+        },
+        "mote_2": {
+          "expr": "8*sin(tau*t+1.8)"
+        },
+        "mote_3": {
+          "expr": "10*sin(tau*t+2.7)"
+        },
+        "aura_power": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.4,
+              1
+            ],
+            [
+              0.76,
+              0.8
+            ],
+            [
+              1,
+              0.1
+            ]
+          ]
+        },
+        "motes": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.35,
+              1
+            ],
+            [
+              0.8,
+              0.7
+            ],
+            [
+              1,
+              0.2
+            ]
+          ]
+        }
+      }
+    },
+    "spirit_pulse": {
+      "frames": 14,
+      "duration_ms": 75,
+      "loop": false,
+      "channels": {
+        "root_y": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.44,
+              -22
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "root_x": {
+          "expr": "-6.0*sin(tau*t+.4)"
+        },
+        "head": {
+          "expr": "3.0*sin(tau*t+.8)"
+        },
+        "halo": {
+          "expr": "2*sin(tau*t-.6)"
+        },
+        "aura": {
+          "expr": "3*sin(tau*t)"
+        },
+        "strand_00": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.52,
+              28
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_01": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.52,
+              21
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_02": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.52,
+              14
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_03": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.52,
+              7
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_04": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.52,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_05": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.52,
+              -7
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_06": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.52,
+              -14
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_07": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.52,
+              -21
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_08": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.52,
+              -28
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_09": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.52,
+              28
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_10": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.52,
+              21
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_11": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.52,
+              14
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_12": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.52,
+              7
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_13": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.52,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_14": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.52,
+              -7
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_15": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.52,
+              -14
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_16": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.52,
+              -21
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_17": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.52,
+              -28
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "left_curl_0": {
+          "expr": "-8.64*sin(tau*t+-0.7)"
+        },
+        "left_curl_1": {
+          "expr": "-12.959999999999999*sin(tau*t+0.20000000000000007)"
+        },
+        "left_curl_2": {
+          "expr": "-17.28*sin(tau*t+1.1)"
+        },
+        "right_curl_0": {
+          "expr": "8.64*sin(tau*t+0.7)"
+        },
+        "right_curl_1": {
+          "expr": "12.959999999999999*sin(tau*t+1.6)"
+        },
+        "right_curl_2": {
+          "expr": "17.28*sin(tau*t+2.5)"
+        },
+        "mote_0": {
+          "expr": "4*sin(tau*t+0.0)"
+        },
+        "mote_1": {
+          "expr": "6*sin(tau*t+0.9)"
+        },
+        "mote_2": {
+          "expr": "8*sin(tau*t+1.8)"
+        },
+        "mote_3": {
+          "expr": "10*sin(tau*t+2.7)"
+        },
+        "aura_power": {
+          "keys": [
+            [
+              0,
+              0.1
+            ],
+            [
+              0.28,
+              0.25
+            ],
+            [
+              0.52,
+              1
+            ],
+            [
+              1,
+              0.1
+            ]
+          ]
+        },
+        "motes": {
+          "keys": [
+            [
+              0,
+              0.2
+            ],
+            [
+              0.52,
+              1
+            ],
+            [
+              1,
+              0.2
+            ]
+          ]
+        },
+        "pulse_power": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.28,
+              0
+            ],
+            [
+              0.52,
+              1
+            ],
+            [
+              0.82,
+              0.25
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "mouth_closed": {
+          "keys": [
+            [
+              0,
+              1,
+              "hold"
+            ],
+            [
+              0.35,
+              0,
+              "hold"
+            ],
+            [
+              0.8,
+              1,
+              "hold"
+            ]
+          ]
+        },
+        "mouth_open": {
+          "keys": [
+            [
+              0,
+              0,
+              "hold"
+            ],
+            [
+              0.35,
+              1,
+              "hold"
+            ],
+            [
+              0.8,
+              0,
+              "hold"
+            ]
+          ]
+        }
+      }
+    },
+    "hurt": {
+      "frames": 8,
+      "duration_ms": 90,
+      "loop": false,
+      "channels": {
+        "root_y": {
+          "expr": "-7.800000000000001*sin(tau*t)"
+        },
+        "root_x": {
+          "expr": "-3.25*sin(tau*t+.4)"
+        },
+        "head": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.35,
+              12
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "halo": {
+          "expr": "2*sin(tau*t-.6)"
+        },
+        "aura": {
+          "expr": "3*sin(tau*t)"
+        },
+        "strand_00": {
+          "expr": "1.560*sin(tau*t+0.000)"
+        },
+        "strand_01": {
+          "expr": "1.950*sin(tau*t+0.470)"
+        },
+        "strand_02": {
+          "expr": "2.340*sin(tau*t+0.940)"
+        },
+        "strand_03": {
+          "expr": "2.730*sin(tau*t+1.410)"
+        },
+        "strand_04": {
+          "expr": "1.560*sin(tau*t+1.880)"
+        },
+        "strand_05": {
+          "expr": "1.950*sin(tau*t+2.350)"
+        },
+        "strand_06": {
+          "expr": "2.340*sin(tau*t+2.820)"
+        },
+        "strand_07": {
+          "expr": "2.730*sin(tau*t+3.290)"
+        },
+        "strand_08": {
+          "expr": "1.560*sin(tau*t+3.760)"
+        },
+        "strand_09": {
+          "expr": "1.950*sin(tau*t+4.230)"
+        },
+        "strand_10": {
+          "expr": "2.340*sin(tau*t+4.700)"
+        },
+        "strand_11": {
+          "expr": "2.730*sin(tau*t+5.170)"
+        },
+        "strand_12": {
+          "expr": "1.560*sin(tau*t+5.640)"
+        },
+        "strand_13": {
+          "expr": "1.950*sin(tau*t+6.110)"
+        },
+        "strand_14": {
+          "expr": "2.340*sin(tau*t+6.580)"
+        },
+        "strand_15": {
+          "expr": "2.730*sin(tau*t+7.050)"
+        },
+        "strand_16": {
+          "expr": "1.560*sin(tau*t+7.520)"
+        },
+        "strand_17": {
+          "expr": "1.950*sin(tau*t+7.990)"
+        },
+        "left_curl_0": {
+          "expr": "-1.56*sin(tau*t+-0.7)"
+        },
+        "left_curl_1": {
+          "expr": "-2.3400000000000003*sin(tau*t+0.20000000000000007)"
+        },
+        "left_curl_2": {
+          "expr": "-3.12*sin(tau*t+1.1)"
+        },
+        "right_curl_0": {
+          "expr": "1.56*sin(tau*t+0.7)"
+        },
+        "right_curl_1": {
+          "expr": "2.3400000000000003*sin(tau*t+1.6)"
+        },
+        "right_curl_2": {
+          "expr": "3.12*sin(tau*t+2.5)"
+        },
+        "mote_0": {
+          "expr": "4*sin(tau*t+0.0)"
+        },
+        "mote_1": {
+          "expr": "6*sin(tau*t+0.9)"
+        },
+        "mote_2": {
+          "expr": "8*sin(tau*t+1.8)"
+        },
+        "mote_3": {
+          "expr": "10*sin(tau*t+2.7)"
+        },
+        "eyes_open": {
+          "keys": [
+            [
+              0,
+              1,
+              "hold"
+            ],
+            [
+              0.16,
+              0,
+              "hold"
+            ],
+            [
+              0.8,
+              1,
+              "hold"
+            ]
+          ]
+        },
+        "eyes_concerned": {
+          "keys": [
+            [
+              0,
+              0,
+              "hold"
+            ],
+            [
+              0.16,
+              1,
+              "hold"
+            ],
+            [
+              0.8,
+              0,
+              "hold"
+            ]
+          ]
+        }
+      }
+    },
+    "death": {
+      "frames": 18,
+      "duration_ms": 100,
+      "loop": false,
+      "channels": {
+        "root_y": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              -38
+            ],
+            [
+              1,
+              -67
+            ]
+          ]
+        },
+        "root_x": {
+          "expr": "-5.0*sin(tau*t+.4)"
+        },
+        "head": {
+          "expr": "2.5*sin(tau*t+.8)"
+        },
+        "halo": {
+          "expr": "2*sin(tau*t-.6)"
+        },
+        "aura": {
+          "expr": "3*sin(tau*t)"
+        },
+        "strand_00": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              32
+            ],
+            [
+              1,
+              48
+            ]
+          ]
+        },
+        "strand_01": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              24
+            ],
+            [
+              1,
+              36
+            ]
+          ]
+        },
+        "strand_02": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              16
+            ],
+            [
+              1,
+              24
+            ]
+          ]
+        },
+        "strand_03": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              8
+            ],
+            [
+              1,
+              12
+            ]
+          ]
+        },
+        "strand_04": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_05": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              -8
+            ],
+            [
+              1,
+              -12
+            ]
+          ]
+        },
+        "strand_06": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              -16
+            ],
+            [
+              1,
+              -24
+            ]
+          ]
+        },
+        "strand_07": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              -24
+            ],
+            [
+              1,
+              -36
+            ]
+          ]
+        },
+        "strand_08": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              -32
+            ],
+            [
+              1,
+              -48
+            ]
+          ]
+        },
+        "strand_09": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              32
+            ],
+            [
+              1,
+              48
+            ]
+          ]
+        },
+        "strand_10": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              24
+            ],
+            [
+              1,
+              36
+            ]
+          ]
+        },
+        "strand_11": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              16
+            ],
+            [
+              1,
+              24
+            ]
+          ]
+        },
+        "strand_12": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              8
+            ],
+            [
+              1,
+              12
+            ]
+          ]
+        },
+        "strand_13": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "strand_14": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              -8
+            ],
+            [
+              1,
+              -12
+            ]
+          ]
+        },
+        "strand_15": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              -16
+            ],
+            [
+              1,
+              -24
+            ]
+          ]
+        },
+        "strand_16": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              -24
+            ],
+            [
+              1,
+              -36
+            ]
+          ]
+        },
+        "strand_17": {
+          "keys": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              -32
+            ],
+            [
+              1,
+              -48
+            ]
+          ]
+        },
+        "left_curl_0": {
+          "expr": "-4.0*sin(tau*t+-0.7)"
+        },
+        "left_curl_1": {
+          "expr": "-6.0*sin(tau*t+0.20000000000000007)"
+        },
+        "left_curl_2": {
+          "expr": "-8.0*sin(tau*t+1.1)"
+        },
+        "right_curl_0": {
+          "expr": "4.0*sin(tau*t+0.7)"
+        },
+        "right_curl_1": {
+          "expr": "6.0*sin(tau*t+1.6)"
+        },
+        "right_curl_2": {
+          "expr": "8.0*sin(tau*t+2.5)"
+        },
+        "mote_0": {
+          "expr": "4*sin(tau*t+0.0)"
+        },
+        "mote_1": {
+          "expr": "6*sin(tau*t+0.9)"
+        },
+        "mote_2": {
+          "expr": "8*sin(tau*t+1.8)"
+        },
+        "mote_3": {
+          "expr": "10*sin(tau*t+2.7)"
+        },
+        "aura_power": {
+          "keys": [
+            [
+              0,
+              0.1
+            ],
+            [
+              0.38,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "motes": {
+          "keys": [
+            [
+              0,
+              0.2
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "ghost_opacity": {
+          "keys": [
+            [
+              0,
+              1
+            ],
+            [
+              0.3,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "eyes_open": {
+          "const": 0
+        },
+        "eyes_concerned": {
+          "keys": [
+            [
+              0,
+              1
+            ],
+            [
+              0.3,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "mouth_closed": {
+          "keys": [
+            [
+              0,
+              1
+            ],
+            [
+              0.3,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "eyes_blink": {
+          "const": 0
+        },
+        "mouth_open": {
+          "const": 0
+        }
+      }
+    },
+    "death_idle": {
+      "frames": 2,
+      "duration_ms": 300,
+      "loop": true,
+      "channels": {
+        "ghost_opacity": {
+          "const": 0
+        },
+        "aura_power": {
+          "const": 0
+        },
+        "motes": {
+          "const": 0
+        },
+        "eyes_open": {
+          "const": 0
+        },
+        "eyes_blink": {
+          "const": 0
+        },
+        "eyes_concerned": {
+          "const": 0
+        },
+        "mouth_open": {
+          "const": 0
+        },
+        "mouth_closed": {
+          "const": 0
+        }
+      }
+    }
+  }
+}
