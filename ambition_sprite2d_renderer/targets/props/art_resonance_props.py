@@ -214,94 +214,155 @@ PIANO_FRAME = (384, 224)
 
 
 def _draw_piano():
-    w, h = PIANO_FRAME
     f = K.Frame(PIANO_FRAME)
-    foot = h - 3.0
-    # The plan of the case: x along the piano from the keys, z across from
-    # the straight side (far) to the curved side (near).
-    length, width = 300.0, 112.0
-    plan = [(0.0, 0.0), (length * 0.86, 0.0)]
-    plan += [(length * 0.86 + 28.0 * math.sin(math.radians(a)), 22.0 - 22.0 * math.cos(math.radians(a))) for a in range(20, 181, 20)]
-    plan += [(length * 0.70, width * 0.42), (length * 0.52, width * 0.62), (length * 0.34, width * 0.86), (length * 0.18, width), (0.0, width)]
-    x0, rim = 58.0, 112.0
-    depth = 26.0
+    foot = PIANO_FRAME[1] - 5.0
+    lacquer = (34, 30, 46, 255)
+    lacquer_dark = (21, 19, 32, 255)
+    reflection = (93, 103, 146, 255)
+    width, depth = 112.0, 27.0
+    # The straight side is the lid hinge. The bent side narrows at the tail.
+    plan = [(0.0, 0.0), (235.0, 0.0)]
+
+    def curve(a, b, c, d):
+        for i in range(1, 17):
+            t = i / 16.0
+            u = 1.0 - t
+            yield tuple(u**3 * a[j] + 3*u*u*t*b[j] + 3*u*t*t*c[j] + t**3*d[j] for j in range(2))
+
+    plan += list(curve(plan[-1], (286, 0), (302, 14), (300, 39)))
+    plan += list(curve(plan[-1], (298, 70), (251, 74), (206, 68)))
+    plan += list(curve(plan[-1], (158, 62), (135, width), (78, width)))
+    plan += [(0.0, width)]
 
     def flat(x: float, z: float, up: float = 0.0) -> Point:
-        """A point of the plan, seen from the front and a little above."""
-        return (x0 + x + z * 0.18, rim - 30.0 + z * 0.30 - up)
+        # Shallow elevation, with more width at the keyboard end.
+        return (56.0 + x * 0.90 + z * 0.60, 113.0 - x * 0.065 + z * 0.12 - up)
 
-    # The lid, up on its stick: it turns about the straight side.
-    lift = math.radians(48.0)
+    lift = math.radians(51.0)
 
-    def lid(x: float, z: float) -> Point:
-        return (x0 + x + z * math.cos(lift) * 0.18, rim - 34.0 + z * math.cos(lift) * 0.30 - z * math.sin(lift))
+    def lid(x: float, z: float, thick: float = 0.0) -> Point:
+        return flat(x, z * math.cos(lift), 3.0 + z * math.sin(lift) + thick)
 
-    # The legs, the far ones first.
-    for lx, lz, colour in ((length * 0.82, 6.0, EBONY), (20.0, width - 8.0, EBONY_LIGHT), (length * 0.52, width * 0.6, EBONY_LIGHT)):
-        top_x, top_y = flat(lx, lz)
-        top_y += depth - 2.0
-        base_y = foot - 6.0 if colour is EBONY else foot - 4.0
-        f.poly([(top_x - 6.0, top_y), (top_x + 6.0, top_y), (top_x + 4.0, base_y), (top_x - 4.0, base_y)], colour)
-        f.ellipse(top_x, base_y + 1.0, 4.4, 3.0, BRASS)
-    # The lid and its stick.
-    lid_pts = [lid(x, z) for x, z in plan]
-    f.poly(lid_pts, EBONY)
-    f.poly([lid(x, z * 0.92) for x, z in plan], EBONY_LIGHT, body=False)
-    f.poly([lid(x, z * 0.84) for x, z in plan], EBONY, body=False)
-    stick_base = flat(length * 0.42, width * 0.66)
-    stick_top = lid(length * 0.42, width * 0.66)
-    f.limb([stick_base, stick_top], 2.2, EBONY_LIGHT)
-    # The case: its side below the near edge, and its top.
-    near = [p for p in plan if p[1] > 1.0]
-    side = [flat(x, z) for x, z in near] + [(flat(x, z)[0], flat(x, z)[1] + depth) for x, z in reversed(near)]
-    f.poly(side, EBONY)
-    f.poly([(flat(x, z)[0], flat(x, z)[1] + depth - 6.0) for x, z in near] + [(flat(x, z)[0], flat(x, z)[1] + depth) for x, z in reversed(near)], K.shade(EBONY, 0.7), body=False)
-    f.ink([(flat(x, z)[0], flat(x, z)[1] + 4.0) for x, z in near], 1.4, NIGHT_LIGHT)
-    top = [flat(x, z) for x, z in plan]
-    f.poly(top, EBONY)
-    # Inside the open case: the gold of the iron frame and the strings.
-    inner = [flat(x * 0.94 + 8.0, z * 0.84 + 6.0) for x, z in plan]
-    f.poly(inner, BRASS, body=False)
-    f.poly([flat(x * 0.94 + 8.0, z * 0.84 + 6.0) for x, z in plan if x > length * 0.4] + [flat(length * 0.4, 6.0)], BRASS_DARK, body=False)
-    for k in range(10):
-        z = 12.0 + k * 8.0
-        f.ink([flat(24.0, z), flat(length * (0.86 - k * 0.05), z * 0.6 + 4.0)], 0.6, K.alpha(IVORY_SHADE, 0.8))
-    # The keys: a strip of ivory at the front, with the black keys on it.
-    kx0, kx1 = -24.0, 6.0
-    keybed = [flat(kx0, width * 0.06), flat(kx1, width * 0.06), flat(kx1, width), flat(kx0, width)]
-    f.poly([(x, y + 6.0) for x, y in keybed], EBONY)
-    f.poly(keybed, IVORY)
-    for k in range(1, 18):
-        z = width * 0.06 + k * (width * 0.94) / 18.0
-        f.ink([flat(kx0, z), flat(kx1, z)], 0.6, IVORY_SHADE)
-        if k % 7 not in (0, 3):
-            a, b = flat(kx0 + 8.0, z - 1.6), flat(kx1, z + 1.6)
-            f.poly([a, (b[0], a[1] + 0.6), b, (a[0], b[1] - 0.6)], EBONY, body=False)
-    f.poly([flat(kx0 - 6.0, width * 0.04), flat(kx0, width * 0.04), flat(kx0, width + 2.0), flat(kx0 - 6.0, width + 2.0)], EBONY)
-    # The music stand, with a page of music on it.
-    sa, sb = flat(14.0, width * 0.30), flat(14.0, width * 0.80)
-    stand = [sa, sb, (sb[0] - 6.0, sb[1] - 34.0), (sa[0] - 6.0, sa[1] - 34.0)]
-    f.poly(stand, EBONY)
-    page = [(sa[0] + 1.0, sa[1] - 6.0), (sb[0] - 1.0, sb[1] - 6.0), (sb[0] - 6.0, sb[1] - 30.0), (sa[0] - 4.0, sa[1] - 30.0)]
-    f.poly(page, IVORY, body=False)
-    for k in range(4):
-        u = 0.25 + k * 0.17
-        y0 = page[0][1] + (page[3][1] - page[0][1]) * u
-        y1 = page[1][1] + (page[2][1] - page[1][1]) * u
-        f.ink([(page[0][0] + (page[3][0] - page[0][0]) * u + 1.0, y0), (page[1][0] + (page[2][0] - page[1][0]) * u - 1.0, y1)], 0.6, K.alpha(EBONY, 0.7))
-    # The lyre under the keys, and its three brass pedals.
-    lx, ly = flat(4.0, width * 0.6)
-    ly += depth
-    f.poly([(lx - 7.0, ly), (lx + 7.0, ly), (lx + 5.0, foot - 14.0), (lx - 5.0, foot - 14.0)], EBONY_LIGHT)
-    for k in (-1, 0, 1):
-        f.limb([(lx + k * 5.0, foot - 14.0), (lx + k * 5.0 + 6.0, foot - 11.0)], 2.0, BRASS)
-    # The sheen of the lacquer along the case.
-    f.ink([flat(length * 0.3, width * 0.9 + 4.0), flat(length * 0.55, width * 0.58 + 4.0)], 1.4, K.alpha(NIGHT_LIGHT, 0.9))
-    # Two little notes rise from the open case.
-    for k, (nx, ny) in enumerate(((250.0, 52.0), (282.0, 34.0))):
-        f.glow(nx, ny, 3.0, K.alpha(SOUND, 0.8))
-        f.glow_line([(nx + 2.4, ny), (nx + 2.4, ny - 11.0), (nx + 7.0, ny - 7.0)], 1.0, K.alpha(SOUND, 0.8))
-    return f.finish(width=1.6, glow_blur=2.0)
+    def edge(points, dy):
+        return [(x, y + dy) for x, y in points]
+
+    def leg(x, z, far=False):
+        tx, ty = flat(x, z)
+        ty += depth - 4.0
+        # All three casters stand on one floor line.
+        fill = lacquer_dark if far else lacquer
+        f.poly([(tx-10, ty), (tx+10, ty), (tx+7, ty+13),
+                (tx+4, foot-8), (tx-5, foot-8), (tx-7, ty+14)], fill)
+        f.ink([(tx-5, ty+12), (tx-2, foot-11)], 2.0, EBONY_LIGHT)
+        f.poly([(tx-5, foot-13), (tx+5, foot-13), (tx+5, foot-5), (tx-5, foot-5)], BRASS_DARK)
+        f.ellipse(tx, foot-3.4, 5.1, 3.4, BRASS_DARK)
+        f.ellipse(tx-1, foot-4.3, 2.4, 1.8, BRASS_LIGHT, body=False)
+
+    leg(267, 30, True)
+    leg(13, 9, True)
+    leg(15, width-8)
+    # Pedal lyre, braced from the key bed.
+    px, py = flat(18.0, width * 0.51)
+    py += depth - 4
+    f.limb([(px-9, py), (px-5, foot-18), (px+6, foot-17), (px+9, py)], 5.0, lacquer)
+    f.ink([(px-7, py+5), (px-3, foot-21)], 1.3, EBONY_LIGHT)
+    f.poly([(px-11, foot-21), (px+10, foot-21), (px+10, foot-15), (px-11, foot-15)], EBONY_LIGHT)
+    for j in (-1, 0, 1):
+        x = px + j * 6
+        f.limb([(x, foot-18), (x-5, foot-11), (x-10, foot-11)], 3.5, BRASS_DARK)
+        f.ink([(x-9, foot-12), (x-5, foot-12)], 1.4, BRASS_LIGHT)
+    # Open lid: the dark underside and the polished rounded edge.
+    lip = [lid(x, z) for x, z in plan]
+    top_lip = [lid(x, z, 4.0) for x, z in plan]
+    f.poly(lip, lacquer_dark)
+    f.poly(top_lip, lacquer)
+    f.poly(top_lip[1:] + list(reversed(lip[1:])), EBONY_LIGHT)
+    f.ink(top_lip[1:], 1.5, reflection)
+    inset = [lid(x*0.94+5, z*0.88+3, 0.4) for x, z in plan]
+    f.ink(inset + inset[:1], 1.3, (57, 53, 78, 255))
+    # The bent rim: a continuous side with a lower moulding and reflections.
+    projected = [flat(x, z) for x, z in plan]
+    tail = max(range(len(projected)), key=lambda i: projected[i][0])
+    near = projected[tail:]
+    f.poly(near + list(reversed(edge(near, depth))), lacquer)
+    f.poly(edge(near, depth-6) + list(reversed(edge(near, depth))), lacquer_dark, body=False)
+    f.poly(edge(near, 3) + list(reversed(edge(near, 9))), EBONY_LIGHT, body=False)
+    f.ink(edge(near, 3), 1.1, reflection)
+    f.ink(edge(near, depth-5), 1.1, (74, 66, 93, 255))
+    # Front panel above the keys.
+    front = [flat(0, 0), flat(0, width)]
+    f.poly(front + list(reversed(edge(front, depth))), lacquer_dark)
+    # Soundboard. The shallow view shows the rim and a narrow band of strings.
+    f.poly([flat(x, z) for x, z in plan], lacquer_dark)
+    inner = [flat(x*0.95+5, z*0.84+7, -1.0) for x, z in plan]
+    f.poly(inner, (158, 110, 53, 255), body=False)
+    f.poly([flat(x*0.92+9, z*0.77+9) for x, z in plan], (204, 156, 77, 255), body=False)
+    for k in range(22):
+        z = 10.0 + k * 4.1
+        f.ink([flat(20, z), flat(278-k*3.6, 12+z*0.42)], 0.65, IVORY_SHADE if k%3 else BRASS_DARK)
+    for x, z in ((48, 20), (238, 17), (150, 68)):
+        xx, yy = flat(x, z)
+        f.ellipse(xx, yy, 5, 1.5, BRASS_DARK, body=False)
+    f.ink(near, 2.0, lacquer_dark)
+    # The prop stick goes from the frame to the underside of the lid.
+    sx, sy = flat(130, 81)
+    ex, ey = lid(130, 81)
+    f.limb([(sx, sy), (ex, ey)], 4.0, lacquer_dark)
+    f.ink([(sx-0.7, sy-1), (ex-0.7, ey+1)], 1.1, reflection)
+    # A full keyboard, including the visible ivory ends of the white keys.
+    za, zb = 6.0, width - 6.0
+    ka, kb = -28.0, -1.0
+    keybed = [flat(ka-3, 0, -1), flat(kb, 0, -1), flat(kb, width, -1), flat(ka-3, width, -1)]
+    f.poly(keybed, lacquer)
+    kfront = [flat(ka-3, 0, -1), flat(ka-3, width, -1)]
+    f.poly(kfront + list(reversed(edge(kfront, 11))), lacquer)
+    f.ink(edge(kfront, 9), 1.0, reflection)
+    count = 28
+    spacing = (zb-za)/count
+    for j in range(count):
+        a, b = za+j*spacing+0.17, za+(j+1)*spacing-0.17
+        q = [flat(ka, a, 1), flat(kb-4, a, 1), flat(kb-4, b, 1), flat(ka, b, 1)]
+        f.poly(q, IVORY, body=False)
+        face = [q[0], q[3]]
+        f.poly(face + list(reversed(edge(face, 3.5))), IVORY_SHADE, body=False)
+        f.ink([q[0], (q[0][0], q[0][1]+3.5)], .55, (104, 98, 112, 255))
+        f.ink([q[0], q[1]], .42, IVORY_SHADE)
+    for j in range(1, count):
+        if j%7 not in (0, 3):
+            z = za+j*spacing
+            q = [flat(-17, z-1.05, 3.5), flat(-5, z-1.05, 3.5), flat(-5, z+1.05, 3.5), flat(-17, z+1.05, 3.5)]
+            f.poly(q, lacquer_dark, body=False)
+            f.ink([q[0], q[1]], 0.6, EBONY_LIGHT)
+    for z in (0, width-5):
+        q = [flat(ka-2, z, 2), flat(kb+5, z, 2), flat(kb+5, z+5, 2), flat(ka-2, z+5, 2)]
+        f.poly(q, lacquer)
+        f.ink(q[:2], 1.2, EBONY_LIGHT)
+    # Fallboard, brass hinge, and a broad music desk with an open score.
+    a,b = flat(3, 5, 7), flat(3, width-5, 7)
+    f.poly([a,b,(b[0],b[1]+7),(a[0],a[1]+7)], lacquer)
+    f.ink([a,b], 1.0, BRASS_DARK)
+    a,b = flat(20, 17, 7), flat(20, 94, 7)
+    stand = [a,b,(b[0]+4,b[1]-27),(a[0]+4,a[1]-27)]
+    f.poly(stand, lacquer)
+    f.ink([stand[0],stand[1]], 2.5, EBONY_LIGHT)
+    for j in (0,1):
+        u0,u1 = 0.06+j*0.45, 0.48+j*0.45
+        def page(u,v):
+            return (a[0]+(b[0]-a[0])*u+4*v, a[1]+(b[1]-a[1])*u-25*v)
+        f.poly([page(u0,.10),page(u1,.10),page(u1,.98),page(u0,.94)], IVORY, body=False)
+        for k in range(5):
+            v = .28+.115*k
+            f.ink([page(u0+.035,v),page(u1-.035,v)], .55, IVORY_SHADE)
+        for k in range(3):
+            nx,ny = page(u0+.08+k*.095,.30+(k%2)*.15)
+            f.ellipse(nx,ny,.9,.6,EBONY,body=False)
+            f.ink([(nx+.6,ny),(nx+.6,ny-3)],.55,EBONY)
+    # A short reflection and a pair of brass badges on the long side.
+    f.ink([flat(42,112, -12),flat(82,112,-12)],1.3,reflection)
+    for x,z in ((65,112),(72,112)):
+        xx,yy=flat(x,z,-17)
+        f.ellipse(xx,yy,1.3,1.3,BRASS_DARK,body=False)
+    return f.finish(width=1.6)
 
 
 # ---------------------------------------------------------------------------
