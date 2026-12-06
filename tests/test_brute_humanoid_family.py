@@ -105,6 +105,23 @@ def test_carry_and_attack_recovery(carry):
         assert rest['kanabo'].parent=='right_arm_hand'
 
 
+
+def test_overhead_swing_preserves_elbow_branch_through_grip_fit():
+    from ambition_sprite2d_renderer.authoring.rig import direction_degrees, frame_phase
+    art=BruteArt(ONI)
+    for opposite in (False,True):
+        for row,n,_ in art.BASE_ROWS:
+            if row not in ('windup','attack_side'):
+                continue
+            for i in range(n):
+                c,_=art.pose_scene('side',row,frame_phase(i,n,False),opposite)
+                parts={d.name:d for d in c.ops}
+                s,e,w=(parts['right_arm_'+name].at for name in ('upper','lower','hand'))
+                bend=(direction_degrees(e,w)-direction_degrees(s,e)+180.)%360.-180.
+                # Recorded part anchors are quantized; tolerate sub-degree
+                # rounding, but never allow the reverse elbow branch.
+                assert bend<=.5,(row,i,opposite,bend)
+
 def test_left_handed_weapon_keeps_anatomical_attachment():
     art=BruteArt(replace(CYCLOPS,weapon_hand='left'))
     for view,opposite in [('side',False),('side',True),('quarter',False),('front',False)]:

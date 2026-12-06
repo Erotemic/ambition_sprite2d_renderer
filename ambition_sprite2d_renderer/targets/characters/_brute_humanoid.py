@@ -1030,41 +1030,123 @@ class BruteArt:
         else:
             forms.paint_muscle_segment(self,c,name,a,b,ra,rb,color,light,far,kind,bulk)
 
-    def weapon_arm_joints(self, shoulder, elbow, wrist, palm_angle):
+    def weapon_arm_joints(self, shoulder, elbow, wrist, palm_angle, *, elbow_sign=None):
         """Fit a fixed-length arm to the authored grip, not a backwards wrist.
 
         For a given forearm direction the nearest admissible elbow lies on
         the shoulder circle. Search only the small physiological wrist cone;
-        prefer the original wrist trajectory and an uncrossed elbow. No new
-        animation tracks or species-specific IK are needed.
+        prefer the original wrist trajectory and an uncrossed elbow. When an
+        anatomical elbow sign is supplied, the final fit must preserve it;
+        a wrist-compatible solution on the opposite branch is not admissible.
         """
         def turn(a,b): return (a-b+180.)%360.-180.
+        def correct_branch(e,w):
+            return (elbow_sign is None or elbow_sign * turn(
+                direction_degrees(e,w),direction_degrees(shoulder,e)) >= -1e-8)
         fore=direction_degrees(elbow,wrist)
         limit=40.
-        if abs(turn(fore,palm_angle))<=limit:
+        if abs(turn(fore,palm_angle))<=limit and correct_branch(elbow,wrist):
             return elbow,wrist
         upper_len,lower_len=self.ARMS
-        def candidate(delta):
-            a=math.radians(palm_angle+delta)
+        def candidate(delta, constrain=False):
+            fore_angle=palm_angle+delta
+            a=math.radians(fore_angle)
             dx,dy=lower_len*math.cos(a),lower_len*math.sin(a)
             ex,ey=wrist[0]-dx-shoulder[0],wrist[1]-dy-shoulder[1]
             length=math.hypot(ex,ey)
             if length<1e-6:
                 ex,ey=elbow[0]-shoulder[0],elbow[1]-shoulder[1]
                 length=math.hypot(ex,ey)
-            e=(shoulder[0]+upper_len*ex/length,shoulder[1]+upper_len*ey/length)
-            w=(e[0]+dx,e[1]+dy)
-            fold=abs(turn(palm_angle+delta,direction_degrees(shoulder,e)))
-            cost=math.dist(w,wrist)**2+.16*math.dist(e,elbow)**2+max(0.,fold-145.)**2
-            return cost,e,w
-        # A narrow, deterministic one-dimensional fit around the grip axis.
+            upper=math.degrees(math.atan2(ey,ex))
+            def at_angle(u):
+                r=math.radians(u)
+                e=(shoulder[0]+upper_len*math.cos(r),shoulder[1]+upper_len*math.sin(r))
+                w=(e[0]+dx,e[1]+dy)
+                fold=abs(turn(fore_angle,u))
+                cost=math.dist(w,wrist)**2+.16*math.dist(e,elbow)**2+max(0.,fold-145.)**2
+                return cost,e,w
+            if not constrain:
+                return at_angle(upper)
+            # For this forearm direction, the upper arm may only lie on the
+            # anatomical side. Include the closest admissible upper angle
+            # and the arc endpoints. A small flex avoids a locked elbow when
+            # the target can only be approached from the extension boundary.
+            flex=-elbow_sign*turn(upper,fore_angle)
+            angles=[fore_angle-elbow_sign*f for f in (5.,145.)]
+            if 5. <= flex <= 145.:
+                angles.append(upper)
+            return min((at_angle(u) for u in angles),key=lambda v:v[0])
+        # Keep the ordinary fit exactly when it already respects the hinge.
         _,e,w=min((candidate(d) for d in range(-40,41,2)),key=lambda v:v[0])
+        if not correct_branch(e,w):
+            # The target and fixed grip angle cannot both be reached on the
+            # original branch. Move the wrist as little as practical while
+            # enforcing both the wrist cone and the elbow's signed flexion.
+            _,e,w=min((candidate(d,True) for d in range(-40,41,2)),key=lambda v:v[0])
         return e,w
 
-    def arm(self,c,identity,shoulder,goal,view,far,opposite,weapon,club_angle):
+    def overhead_weapon_pose(self, shoulder, rest_goal, rest_angle, far, anim, t):
+        """Wind up over the head, swing from the shoulder, and settle to carry.
+
+        The ordinary carry IK supplies the exact endpoint poses. Between them
+        author the upper arm and signed elbow angle together, with the hand
+        following the forearm. Angles are in the right-facing body frame:
+        +90 points down, -90 points up. The club exits the thumb side at -90
+        degrees to the palm. Do not interpolate wrapped absolute angles.
+        """
+        e,w=self.arm_joints(shoulder,rest_goal,'side',far,True)
+        e,w=self.weapon_arm_joints(shoulder,e,w,rest_angle+90.,elbow_sign=-1)
+        if (anim=='windup' and t==0.) or (anim=='attack_side' and t==1.):
+            return e,w,rest_angle+90.
+        def signed(a):return (a+180.)%360.-180.
+        u=direction_degrees(shoulder,e)
+        f=direction_degrees(e,w)
+        rest=(u,signed(f-u),signed(rest_angle+90.-f))
+        # The hand travels above and behind the head, not down behind the
+        # shoulder. The elbow leads the first part of the downward swing.
+        prep=(5.,-20.,0.)
+        cock=(-125.,60.,0.)
+        launch=(-50.,45.,10.)
+        a0,a1,a2=self.spec.motion.strike_angles
+        def strike(a,bend,wrist):return (a+90.-bend-wrist,bend,wrist)
+        impact=strike(a0,25.,40.)
+        through=strike(min(a1,5.),18.,38.)
+        finish=strike(min(a2,10.),12.,26.)
+        if anim=='windup':
+            keys=[(0.,rest),(.30,prep),(.72,cock),(1.,cock)]
+        else:
+            keys=[(0.,cock),(.055,launch),(.105,impact),(.20,through),
+                  (.42,finish),(.58,finish),(.78,(65.,-18.,10.)),(1.,rest)]
+        upper,bend,wrist=(track(t,[(k,v[i]) for k,v in keys]) for i in range(3))
+        # The far shoulder projects farther forward and down when the
+        # torso leans into a strike. Lift its follow-through slightly so
+        # the club clears the floor in both facing directions.
+        if far and anim=='attack_side':
+            upper-=track(t,[(0.,0.),(.105,0.),(.20,8.),(.42,12.),(.58,8.),(.78,0.),(1.,0.)])
+        if anim=='attack_side' and self.spec.motion.strike_lift:
+            lift=math.degrees(math.asin(min(1.,self.spec.motion.strike_lift/sum(self.ARMS))))
+            upper-=lift*track(t,[(0.,0.),(.105,1.),(.20,1.),(.42,.70),(1.,0.)])
+        fore=upper+bend
+        def extend(p,length,a):
+            a=math.radians(a)
+            return p[0]+length*math.cos(a),p[1]+length*math.sin(a)
+        desired_e=extend(shoulder,self.ARMS[0],upper)
+        desired_w=extend(desired_e,self.ARMS[1],fore)
+        palm=fore+wrist
+        # The authored tracks describe the accepted club path. Reflect the
+        # elbow to its anatomical branch when needed, then constrain the
+        # final grip fit as well: that fit must never undo the branch choice.
+        if bend > 0.:
+            desired_e,desired_w=two_bone_ik_points(
+                shoulder,desired_w,*self.ARMS,bend=-1,extension_margin=.2)
+        e,w=self.weapon_arm_joints(shoulder,desired_e,desired_w,palm,elbow_sign=-1)
+        return e,w,palm
+
+    def arm(self,c,identity,shoulder,goal,view,far,opposite,weapon,club_angle,*,joint_pose=None):
         label=identity+'_arm'
         # Outward elbows in the front, rearward elbows in profile.
-        elbow,wrist=self.arm_joints(shoulder,goal,view,far,weapon)
+        elbow,wrist=(self.arm_joints(shoulder,goal,view,far,weapon)
+                     if joint_pose is None else joint_pose[:2])
         fore_angle=direction_degrees(elbow,wrist)
         mirrored=(identity=='left') != opposite
         geo,contact=self.hand_geometry(mirrored,weapon)
@@ -1076,7 +1158,14 @@ class BruteArt:
                 head_side=-1 if shoulder[0]<0 else 1
             if self.spec.carry=='trailing':head_side=-head_side
             palm_angle=club_angle-90.*head_side
-            elbow,wrist=self.weapon_arm_joints(shoulder,elbow,wrist,palm_angle)
+            if joint_pose is None:
+                # The overhead attack must begin/end at its ordinary carry.
+                # Use the same anatomical hinge in those side-view poses.
+                elbow_sign=-1 if view=='side' and self.spec.carry!='trailing' else None
+                elbow,wrist=self.weapon_arm_joints(shoulder,elbow,wrist,palm_angle,
+                                                   elbow_sign=elbow_sign)
+            else:
+                elbow,wrist,palm_angle=joint_pose
             fore_angle=direction_degrees(elbow,wrist)
             # The camera's projected thumb is on the head side of the handle.
             roll=12. if (mirrored==(head_side==1)) else 145.
@@ -1208,6 +1297,14 @@ class BruteArt:
             identity=ids[j];action_arm=identity==self.spec.weapon_hand;weapon=action_arm and self.spec.equipment!='none';sx,sy=shoulders[j]
             gx,gy,a=self.rest_arm(view,j,sx/width,weapon)
             rest_x,rest_y,rest_angle=gx,gy,a
+            if (view=='side' and weapon and self.spec.carry!='trailing'
+                    and anim in ('windup','attack_side')):
+                reach=sum(self.ARMS)/80.
+                rest_goal=(sx+(gx*width-sx)*reach,
+                           sy+(gy-sy/body.torso_height)*reach)
+                pose=self.overhead_weapon_pose((sx,sy),rest_goal,a,j==0,anim,t)
+                self.arm(c,identity,(sx,sy),rest_goal,view,j==0,opposite,True,a,joint_pose=pose)
+                return
             if view=='side':
                 if gait and not weapon:gx+=18*self.spec.motion.swing*math.sin(cyc+j*math.pi)
                 if action_arm and weapon:
