@@ -28,7 +28,7 @@ from .. import provenance
 if __name__ == "__main__":
     from .. import read_record
     read_record.start(provenance.repo_root(), [provenance.asset_root(), Path(__file__).resolve().parents[2] / ".cache"])
-from . import decor, doors, fixtures, hotel_roles, liquid_motion, motes, ornaments, shimmer, skins, two_state, water_backdrops
+from . import decor, doors, fixtures, hotel_roles, liquid_hazards, liquid_motion, motes, ornaments, shimmer, skins, two_state, water_backdrops
 
 #: Each skin's art for the structural roles, by (skin, role).
 ROLE_PAINTERS = {**ornaments.PAINTERS, **hotel_roles.PAINTERS}
@@ -79,6 +79,9 @@ def jobs(names: list[str]) -> list[Job]:
             out.append((skin.key, part, fn, fn))
     if wanted is None or "liquid" in wanted:
         out += [("liquid", part, paint, paint) for part, paint in liquid_motion.PAINTERS.items()]
+    for key, painters in liquid_hazards.THEMED_PAINTERS.items():
+        if wanted is None or key in wanted:
+            out += [(key, part, paint, paint) for part, paint in painters.items()]
     out += [(key, "water_backdrop", render, render) for key, render in water_backdrops.BACKDROPS.items() if wanted is None or key in wanted]
     for key in keyed(doors.DOORS):
         out.append((key, "door", doors.door, lambda key=key: doors.door(key)))
@@ -106,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     known = {skin.key: skin for skin in skins.SKINS}
-    valid = known.keys() | doors.DOORS.keys() | {"liquid"} if args.command == "draw" else known.keys()
+    valid = known.keys() | doors.DOORS.keys() | {"liquid"} | liquid_hazards.THEMED_PAINTERS.keys() if args.command == "draw" else known.keys()
     unknown = [name for name in args.skins if name not in valid]
     if unknown:
         raise SystemExit(f"no product named {unknown}; available products are {sorted(valid)}")
