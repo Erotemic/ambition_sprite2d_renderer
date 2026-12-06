@@ -21,13 +21,14 @@ TARGET_NAME = 'math_show_car'
 # Room under the ground: the spring rows' coil glow reaches y 209.
 FRAME_SIZE = (420, 212)
 GROUND = 199.
-# The car at rest, windshield to tyre contact: not the width of smoke or bow.
-# The sizing reads the idle pose's box and the boss draw centres this one, so
-# the two must agree or the car floats over its body.
+# Preserve the published body scale and feet anchor. This box reserves the
+# windshield and suspension pose envelope, not the width of smoke or bow.
 BODY_BOX = (5, 71, 415, 202)
-SIDE_YAW = 77.
-# Slightly more frontal combat view to keep both the face and bumper readable.
-BOSS_YAW = 66.
+# Yaw shows the end of the car without lifting the camera above the floor.
+# Use the same level projection for the wheels, body and props.
+CAMERA_PITCH = 0.
+SIDE_YAW = 80.
+BOSS_YAW = 72.
 TURN_YAWS = tuple(SIDE_YAW*(1-i/6) for i in range(13))
 BASE_ROWS = [('idle',12,110),('walk',12,55),('turnaround',13,40),
              ('notice',8,80),('boss_idle',12,110),('boss_turnaround',13,40),
@@ -61,7 +62,7 @@ INK='#321b24'; RED='#bb2836'; DARK='#671b2b'; MID='#941e31'; LIGHT='#e34b47'; HI
 CHROME='#c5ccd0'; STEEL='#717f8b'; WHITE='#fff7e7'; BLACK='#24212b'; RUBBER='#34343f'
 CREAM='#f2deb4'; LEATHER='#bd9872'; GLASS='#8cbac7'; GLASS_DARK='#4b7184'; GOLD='#dfad42'; GOLD_DARK='#91601c'; GOLD_HI='#ffe7a2'
 AXLES=(-105.,112.); HALF_TRACK=54.; RADIUS=27.
-TRACK_PARENTS={'cockpit':'chassis','hood':'chassis','ribbon':'chassis','bow':'chassis',
+TRACK_PARENTS={'hood':'chassis','ribbon':'chassis','bow':'chassis',
                'lamp_left':'chassis','lamp_right':'chassis','grille_expression':'chassis',
                'tail_left':'chassis','tail_right':'chassis','damage':'chassis','steam':'chassis'}
 for end in ('rear','front'):
@@ -217,6 +218,9 @@ def _wheel(c,v,side,flat,hub=False,angle=0.):
     ring=lambda l,r,ry: _ring(v,l,0.,0.,r,ry)
     if not hub:
         c.poly(hull(ring(outside,r,ry)+ring(inside,r,ry)),BLACK,INK,1.8)
+        # The inner sidewall is visible when the far tyre is not occluded.
+        if v.depth((side,0,0))<0:
+            c.poly(ring(inside,r-1.5,ry-1.5),'#2b2931',INK,.9)
         if v.depth((side,0,0))>=0:
             c.poly(ring(outside,r-1.8,ry-1.8),RUBBER,INK,1.2)
             c.poly(ring(outside+.3*side,21,20*(1-.15*flat)),WHITE,BLACK,1.2)
@@ -232,7 +236,9 @@ def _wheel(c,v,side,flat,hub=False,angle=0.):
     c.poly(ring(outside+1.5*side,3.9,3.9),STEEL,INK,.8)
 
 # Upper sill profiles, including raised rear fins and rounded hood.
-TOP=[(-185,-18),(-178,-35),(-167,-51),(-146,-41),(-111,-39),(-81,-38),(-39,-38),(34,-38),(78,-38),(128,-39),(157,-36),(177,-32),(185,-24)]
+TOP=[(-185,-18),(-182,-29),(-176,-40),(-167,-51),(-159,-46),
+     (-146,-41),(-111,-39),(-81,-38),(-39,-38),(34,-38),
+     (78,-39),(113,-40),(137,-39),(157,-36),(174,-31),(182,-27),(185,-24)]
 
 def _top_at(z):
     for (a,y0),(b,y1) in zip(TOP,TOP[1:]):
@@ -245,13 +251,14 @@ def _side_shape(side):
     pts=[(l,y,z) for z,y in TOP]+[(l,10,185),(l,16,174)]
     for z0 in reversed(AXLES):
         # Open wheel arches on the lower contour, not black painted circles.
-        pts.extend((l,12-34*math.sin(math.pi*i/24),z0+33*math.cos(math.pi*i/24)) for i in range(25))
+        pts.extend((l,12-44*math.sin(math.pi*i/24),z0+33*math.cos(math.pi*i/24)) for i in range(25))
     pts.extend([(l,16,-176),(l,9,-185)])
     return pts
 
 
 def _chassis(c,v):
     near=-1 if v.s>=0 else 1; far=-near
+    _bumper(c,v,-1 if v.c>=0 else 1)
     _poly(c,v,_side_shape(far),MID)
     # Top deck, cabin opening and curved fender shoulders are all real
     # surfaces connecting the two sides of the same vehicle.
@@ -275,42 +282,96 @@ def _chassis(c,v):
         _poly(c,v,[(-17,-15,end-1.5),(17,-15,end-1.5),(17,-2,end-1.5),(-17,-2,end-1.5)],CHROME,INK,1.)
         _poly(c,v,[(-14,-12,end-2),(14,-12,end-2),(14,-5,end-2),(-14,-5,end-2)],CREAM,STEEL,.8)
         for l in (-9,-3,3,9): _line(c,v,[(l,-11,end-2.2),(l+1,-6,end-2.2)],INK,.9)
+    # The cockpit is rigid with the chassis. Paint it before the near side
+    # so the door and sill cover the bottom of the seats and dashboard.
+    _cockpit(c,v)
+    # The inner wheel wells are dark cavities, not the red far body panel.
+    for z0 in AXLES:
+        pts=[(near*63.8,12-44*math.sin(math.pi*i/24),z0+33*math.cos(math.pi*i/24))
+             for i in range(25)]
+        _poly(c,v,pts,BLACK,None)
     # Visible side with a broad curved highlight and tapered side spear.
     _poly(c,v,_side_shape(near),RED)
     l=near*64.3
     _poly(c,v,[(l,_top_at(z)+2,z) for z,_ in TOP]+[(l,_top_at(z)+9,z) for z,_ in reversed(TOP)],LIGHT,None)
+    # Shade the lower body below the character line. Keep the paint clear of
+    # the wheel openings. The fender lips follow the actual arch contour.
+    for a,b in [(-183,-139),(-71,78),(146,183)]:
+        _poly(c,v,[(l,-7,a),(l,-7,b),(l,9,b),(l,9,a)],MID,None)
+    for z0 in AXLES:
+        pts=[(l,12-44*math.sin(math.pi*i/24),z0+33*math.cos(math.pi*i/24))
+             for i in range(25)]
+        _line(c,v,pts,DARK,2.7)
+        _line(c,v,[(l,y-2,z) for l,y,z in pts[2:-2]],LIGHT,1.3)
     # Lower rocker chrome is split around the two arches.
     for a,b in [(-184,-140),(-70,77),(147,184)]:
         _poly(c,v,[(l,9,a),(l,9,b),(l,15,b),(l,15,a)],DARK,None)
         _line(c,v,[(l,9,a),(l,9,b)],STEEL,1.6)
-    _poly(c,v,[(l,-22,-139),(l,-28,-32),(l,-24,175),(l,-19,175),(l,-17,-24),(l,-18,-138)],CREAM,STEEL,1.)
-    _line(c,v,[(l,-23,-138),(l,-26,-32),(l,-22,175)],WHITE,1.2)
+    # The cream side spear follows the fenders above both wheel openings.
+    # It must not bridge an empty arch when the springs extend.
+    lower=[]
+    for z in range(-139,176,2):
+        y=-19.-4.*max(0.,1.-abs(z+28)/112.)
+        for z0 in AXLES:
+            d=(z-z0)/33.
+            if abs(d)<1.:
+                y=min(y,10.-44.*math.sqrt(1.-d*d))
+        lower.append((l,y,z))
+    upper=[(l,y-5.,z) for l,y,z in lower]
+    _poly(c,v,upper+lower[::-1],CREAM,STEEL,.8)
+    _line(c,v,upper,WHITE,.9)
     # Two-door body seam, handle, rear fin, fuel cap.
     _line(c,v,[(l,-37,-66),(l,-16,-68),(l,7,-64),(l,9,46),(l,-37,51)],DARK,1.5)
     _line(c,v,[(l,-32,-55),(l,-32,-39)],CHROME,3.)
     _line(c,v,[(l,-33,-55),(l,-33,-40)],WHITE,.9)
     _poly(c,v,[(l,-42,-168),(l,-32,-174),(l,-20,-182),(l,-23,-172)],'#ff6860',DARK,1.)
     _line(c,v,[(l,-41,-168),(l,-24,-178)],WHITE,1.)
-    # Massive rounded chrome bumper bars and overriders, attached to body.
-    for e in (-1,1):
-        z=e*187
-        _poly(c,v,[(-68,1,z),(68,1,z),(68,8,z),(58,11,z),(-58,11,z),(-68,8,z)],STEEL,INK,1.4)
-        _poly(c,v,[(-67,1,z),(67,1,z),(63,6,z),(-63,6,z)],CHROME,None)
-        _line(c,v,[(-64,2,z),(64,2,z)],WHITE,1.5)
-        for l0 in (-36,36):_line(c,v,[(l0,-3,z),(l0,13,z)],CHROME,4.)
+    _bumper(c,v,1 if v.c>=0 else -1)
+    # Wrap the bumper ends onto the visible side at both corners.
+    if abs(v.s)>.12:
+        for end in (-1,1):
+            _poly(c,v,[(near*68,1,end*187),(near*66,2,end*174),
+                       (near*66,8,end*174),(near*68,9,end*187)],CHROME,INK,1.)
+            _line(c,v,[(near*68,2,end*186),(near*66,3,end*175)],WHITE,1.)
     # Hood seam and subtle fins on the deck.
-    _line(c,v,[(-40,-41,48),(-40,-40,154),(-32,-36,174),(32,-36,174),(40,-40,154),(40,-41,48)],MID,1.15)
-    _line(c,v,[(0,-42,45),(0,-39,171)],HI,1.5)
-    for side in (-1,1): _line(c,v,[(side*50,-41,-92),(side*50,-42,-147),(side*54,-49,-166)],HI,1.3)
+    # At eye level the hood is read by its rounded shoulder, not by lines
+    # painted across a nearly edge-on horizontal surface.
+    for side in (-1,1):
+        if v.depth((side,0,0))>=0:
+            _line(c,v,[(side*58,_top_at(z)+1,z) for z in (48,78,113,137,157,174)],HI,1.1)
+
+
+def _bumper(c,v,end):
+    # The far bumper is behind the body. Round the ends around the corners.
+    z=end*187
+    outline=[(-68,1,z),(-65,0,z+end*3),(65,0,z+end*3),(68,1,z),
+             (68,8,z),(58,11,z),(-58,11,z),(-68,8,z)]
+    _poly(c,v,outline,STEEL,INK,1.4)
+    _poly(c,v,[(-67,1,z),(67,1,z),(63,6,z),(-63,6,z)],CHROME,None)
+    _line(c,v,[(-64,2,z+end),(64,2,z+end)],WHITE,1.5)
+    for l0 in (-36,36):
+        _line(c,v,[(l0,-3,z+end*2),(l0,13,z+end*2)],STEEL,4.8)
+        _line(c,v,[(l0,-2,z+end*3),(l0,11,z+end*3)],CHROME,2.8)
+
 
 
 def _cockpit(c,v):
-    # Recessed leather bench seats, backrest front and rear faces.
-    for z in (-52.,13.):
+    # Recessed leather benches with a thick, rounded backrest. Paint the
+    # farther bench first; the near door covers the lower cushions.
+    for z in sorted((-52.,13.),key=lambda z:v.depth((0,0,z))):
         _poly(c,v,[(-43,-32,z-17),(43,-32,z-17),(42,-37,z+14),(-42,-37,z+14)],LEATHER)
-        _poly(c,v,[(-43,-32,z-16),(43,-32,z-16),(40,-62,z-23),(-40,-62,z-23)],CREAM,INK,1.4)
-        _poly(c,v,[(-40,-62,z-23),(40,-62,z-23),(39,-60,z-28),(-39,-60,z-28)],WHITE,INK,1.)
-        for l in (-28,-14,0,14,28):_line(c,v,[(l,-34,z-16),(l,-59,z-22)],LEATHER,1.)
+        back=[(-43,-32,z-16),(43,-32,z-16),(42,-55,z-22),
+              (38,-61,z-23),(31,-63,z-23),(-31,-63,z-23),
+              (-38,-61,z-23),(-42,-55,z-22)]
+        _poly(c,v,[(l,y,p-5) for l,y,p in back],LEATHER,INK,1.3)
+        near=-1 if v.s>=0 else 1
+        _poly(c,v,[(near*43,-32,z-16),(near*43,-32,z-21),
+                   (near*42,-55,z-27),(near*38,-61,z-28),
+                   (near*38,-61,z-23),(near*42,-55,z-22)],LEATHER,INK,1.)
+        _poly(c,v,back,CREAM,INK,1.2)
+        for l in (-28,-14,0,14,28):
+            _line(c,v,[(l,-34,z-16),(l,-55,z-22),(l,-60,z-23)],LEATHER,.9)
+        _line(c,v,[(-36,-59,z-23),(-30,-61,z-23),(30,-61,z-23),(36,-59,z-23)],WHITE,1.5)
     # Folded soft top, dashboard and steering wheel (on physical left).
     _poly(c,v,[(-43,-39,-84),(43,-39,-84),(40,-47,-75),(-40,-47,-75)],DARK)
     _line(c,v,[(-40,-43,-81),(40,-43,-81)],LEATHER,1.3)
@@ -458,21 +519,26 @@ def _grille_expression(c,v,q):
     _line(c,v,down,CHROME,1.1)
 
 
-def _spring(c,extension,glow):
-    # Behind the tyre (local origin: its hub): a glowing rim (the tell), and
-    # the coil from the tyre's top up into the arch, `extension` px longer
-    # than at rest.
+def _spring(c,mount,glow):
+    # Local origin is the wheel hub. The upper mount follows the body pitch;
+    # the lower mount follows the wheel. Draw the glow behind the tyre.
     if glow>.02:
         a=round(200*glow)
-        c.oval((0,0),RADIUS+5+4*glow,RADIUS+5+4*glow,(255,214,64,a),(255,244,170,a),2.)
-    top=-(RADIUS-8.);arch=-(22.+extension+3.)
-    if arch>=top-2.:return
-    turns=5;pts=[(0.,top)]
+        c.oval((0,0),RADIUS+4+3*glow,RADIUS+4+3*glow,None,(255,214,64,a),2.4)
+    top=(0.,-(RADIUS-8.)); dx=mount[0]-top[0];dy=mount[1]-top[1]
+    length=math.hypot(dx,dy)
+    if dy>=-2. or length<3.:return
+    nx,ny=-dy/length,dx/length
+    c.line([top,mount],INK,6.)
+    c.line([top,mount],STEEL,3.3)
+    turns=5;pts=[top]
     for k in range(1,2*turns):
-        pts.append(((-9. if k%2 else 9.),top+(arch-top)*k/(2*turns)))
-    pts.append((0.,arch))
-    c.line(pts,INK,5.2)
-    c.line(pts,GOLD if glow>.5 else CHROME,3.)
+        u=k/(2*turns);offset=-7. if k%2 else 7.
+        pts.append((top[0]+dx*u+nx*offset,top[1]+dy*u+ny*offset))
+    pts.append(mount)
+    c.line(pts,INK,4.5)
+    c.line(pts,GOLD if glow>.5 else CHROME,2.7)
+    c.oval(mount,5.,2.6,STEEL,INK,1.)
 
 
 def _tail_lamp(c,v,side):
@@ -520,7 +586,7 @@ def _raised_hood(c,v,angle):
 
 
 def view_frame(q:Pose,yaw:float,*,gift=True):
-    c=PartScene(sys.modules[__name__],subpixel=True); v=View('car',yaw,'Car',pitch=9.)
+    c=PartScene(sys.modules[__name__],subpixel=True); v=View('car',yaw,'Car',pitch=CAMERA_PITCH)
     # Nose-up suspension pitch follows the physical forward axis in either facing.
     q=replace(q,tilt=q.tilt*v.s/math.sin(math.radians(BOSS_YAW)))
     near=-1 if v.s>=0 else 1; far=-near
@@ -533,7 +599,7 @@ def view_frame(q:Pose,yaw:float,*,gift=True):
     def wheel(side,z,end):
         dx,dy=v.project((side*HALF_TRACK,0,z));at=(base[0]+dx,base[1]+dy+RADIUS*.15*q.flat)
         name=end+('_left' if side>0 else '_right')
-        wheel_v=View('wheel',yaw+(q.steer if end=='front' else 0.),'Wheel',pitch=9.)
+        wheel_v=View('wheel',yaw+(q.steer if end=='front' else 0.),'Wheel',pitch=CAMERA_PITCH)
         roll=q.rear_roll if end=='rear' and q.rear_roll is not None else q.roll
         wk=(key,round(q.steer if end=='front' else 0.,2),round(q.flat,2))
         _part(c,name+'_tire',at,wk,lambda a:_wheel(a,wheel_v,side,q.flat))
@@ -541,23 +607,26 @@ def view_frame(q:Pose,yaw:float,*,gift=True):
             # Roll is drawn on the physically projected hub plane, rather
             # than rotating the elliptical side view about the screen axis.
             _part(c,name+'_hub',at,(*wk,round(roll%72,2)),lambda a:_wheel(a,wheel_v,side,q.flat,True,roll))
+    def draw_springs(side):
+        if q.spring<1. and q.coil<=.02:return
+        for z,end in zip(AXLES,('rear','front')):
+            dx,dy=v.project((side*HALF_TRACK,0,z))
+            hub=(base[0]+dx,base[1]+dy+RADIUS*.15*q.flat)
+            mx,my=v.project((side*HALF_TRACK,-31.,z))
+            r=math.radians(q.tilt)
+            mount=(body[0]+mx*math.cos(r)-my*math.sin(r)-hub[0],
+                   body[1]+mx*math.sin(r)+my*math.cos(r)-hub[1])
+            mount=tuple(round(x,2) for x in mount)
+            _part(c,'spring_'+end+('_left' if side>0 else '_right'),hub,
+                  (key,mount,round(q.coil,2)),lambda a,m=mount:_spring(a,m,q.coil))
+    draw_springs(far)
     for z,end in sorted(zip(AXLES,('rear','front')),key=lambda x:v.depth((far*HALF_TRACK,0,x[0]))):wheel(far,z,end)
-    if q.spring>=1. or q.coil>.02:
-        # The coils: from each tyre up into its arch on the chassis, behind
-        # the chassis and the near tyres.
-        for side in (far,near):
-            for z,end in zip(AXLES,('rear','front')):
-                dx,dy=v.project((side*HALF_TRACK,0,z))
-                hub=(base[0]+dx,base[1]+dy)
-                ext=q.spring+q.lift-2*q.flat
-                _part(c,'spring_'+end+('_left' if side>0 else '_right'),hub,(key,round(ext,1),round(q.coil,2)),
-                      lambda a,e=ext:_spring(a,e,q.coil))
     # On a front view both wheel pairs are behind the front fascia.
     front=abs(v.s)<.2
     if front:
+        draw_springs(near)
         for z,end in sorted(zip(AXLES,('rear','front')),key=lambda x:v.depth((near*HALF_TRACK,0,x[0]))):wheel(near,z,end)
     _part(c,'chassis',body,key,lambda a:_chassis(a,v),q.tilt)
-    _part(c,'cockpit',body,key,lambda a:_cockpit(a,v),q.tilt)
     if q.damage>.01:
         _part(c,'damage',body,(key,round(q.damage,2),q.hood>.02),lambda a:_damage(a,v,q.damage,q.hood),q.tilt)
     if q.hood>.02:
@@ -577,6 +646,7 @@ def view_frame(q:Pose,yaw:float,*,gift=True):
         if v.c<.08:
             _part(c,'tail_'+name,body,key,lambda a:_tail_lamp(a,v,side),q.tilt)
     if not front:
+        draw_springs(near)
         for z,end in sorted(zip(AXLES,('rear','front')),key=lambda x:v.depth((near*HALF_TRACK,0,x[0]))):wheel(near,z,end)
     if q.smoke>.04 and (q.burnout>.02 or q.damage<.6):
         # Contact-patch smoke from rear driven wheels. Puffs rise and expand
