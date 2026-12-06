@@ -117,21 +117,6 @@ def _body(buff, into_buff, mirrored, *, hands=None,
     return image
 
 
-@lru_cache(maxsize=1)
-def _wardrobe():
-    """The real front-view banyan and waistcoat from Oiler's normal rig."""
-    doc = _target(False)._load_doc('oiler_front.rig.json')
-    parts = {p['name']:p for p in doc.parts}
-    gown = doc.sprite_raster(parts['gown'], 4.)
-    vest = doc.sprite_raster(parts['vest'], 4.)
-    split = round(gown.pivot[0])
-    left = gown.image.crop((0,0,split,gown.image.height))
-    right = gown.image.crop((split,0,gown.image.width,gown.image.height))
-    return ((left,gown.pivot),
-            (right,(gown.pivot[0]-split,gown.pivot[1])),
-            (vest.image,vest.pivot))
-
-
 @lru_cache(maxsize=12)
 def _scrap(kind, variant):
     """Small frayed cloth strips, in Oiler's existing costume palette.
@@ -182,32 +167,147 @@ def _burst(canvas,u):
     rigdoc.composite_canvas(canvas,rigdoc.downsampled_canvas(layer,canvas.size))
 
 
-def _dress(canvas,u):
-    """The full coat is brought onto the arms and shoulders. The panels
-    wrap inward and the actual clothed rig takes over at the fit frame."""
+# The return has two distinct beats. No wardrobe appears until both the
+# height and body mass have settled, with a brief bare-chested hold.
+_SHRINK_END = .43
+_DRESS_START = .55
+_DRESS_END = .83
+
+
+@lru_cache(maxsize=1)
+def _return_rigs():
+    giant = _target(True)._load_doc('oiler_front.rig.json')
+    normal = _target(False)._load_doc('oiler_front.rig.json')
+    gw, gp = giant.solve('turnaround', 0.)
+    nw, _ = normal.solve('turnaround', 0.)
+    # The giant's torso is bound at his belt, the normal one at mid-chest.
+    # Keep the bare torso's waist binding attached to the destination pelvis.
+    bare = dict(nw)
+    x,y = nw['pelvis'].origin
+    waist_offset = gw['torso'].origin[1]-gw['pelvis'].origin[1]
+    bare['torso'] = replace(nw['torso'],origin=(x,y+waist_offset))
+    return giant,normal,gw,gp,nw,bare
+
+
+@lru_cache(maxsize=64)
+def _upright_part(name):
+    """Align a limb to its long axis once for stretching along the bone."""
+    giant,*_ = _return_rigs()
+    part = next(p for p in giant.parts if p['name']==name)
+    raster = giant.sprite_raster(part,4.)
+    return rigdoc._rotate_bounded(raster.image,raster.pivot,
+                                 90.-float(part['rest_angle']),
+                                 Image.Resampling.BICUBIC)
+
+
+def _morph_pose(gw,nw,t,center,ground):
+    """Interpolate joint positions, with the feet anchored to the floor."""
+    big = BUFF_HEIGHT/NORMAL_HEIGHT
+    world = {}
+    for name,src in gw.items():
+        dst = nw[name]
+        x,y = src.origin
+        start = (center+(x-center)*big,ground+(y-ground)*big)
+        origin = tuple(a+(b-a)*t for a,b in zip(start,dst.origin))
+        world[name] = replace(src,origin=origin)
+    # Derive the limb angle and length from the moving endpoints to keep
+    # elbows and knees connected throughout the change in proportions.
+    for side in ('near','far'):
+        for chain in (('arm_u','arm_l','arm_hand'),('leg_u','leg_l','leg_foot')):
+            for a,b in zip(chain,chain[1:]):
+                name,tip = f'{side}_{a}',f'{side}_{b}'
+                x,y = world[name].origin
+                tx,ty = world[tip].origin
+                world[name] = replace(world[name],angle=math.degrees(math.atan2(ty-y,tx-x)),
+                                      length=math.hypot(tx-x,ty-y))
+            name = f'{side}_{chain[-1]}'
+            src,dst = gw[name],nw[name]
+            world[name] = replace(world[name],angle=src.angle+t*rigdoc.normalize_degrees(dst.angle-src.angle))
+    return world
+
+
+def _return_frame(u):
     from . import oiler
-    t=_smooth((u-.11)/.43)
-    if not .11 <= u < .56:return
-    left,right,vest=_wardrobe()
-    layer=Image.new('RGBA',(2*canvas.width,2*canvas.height))
-    # Fit to the normal form's torso joint, not an arbitrary screen position.
-    doc=_target(False)._load_doc('oiler_front.rig.json')
-    world,_=doc.solve('turnaround',0.)
-    x,y=world['torso'].origin
-    x*=2;y=2*(y+oiler.PAINT_PADDING_TOP)
-    # The vest and linen come into place from below the hands. Then the two
-    # real blue-and-gold panels swing around the shoulders and settle.
-    if t>.35:
-        im,p=vest
-        a=_smooth((t-.35)/.5)
-        rigdoc.blit_rotated(layer,im,p,(2*x,2*(y+24*(1-a))),0,a,
-                            part_name='wardrobe_vest')
-    for k,(sign,(im,p)) in enumerate(((-1,left),(1,right))):
-        a=_smooth((u-.11)/.15)
-        rigdoc.blit_rotated(layer,im,p,(2*(x+sign*(56*(1-t))),2*(y-31*(1-t))),
-                            sign*(-24*(1-t)),a,
-                            part_name=f'wardrobe_banyan_{k}')
-    rigdoc.composite_canvas(canvas,rigdoc.downsampled_canvas(layer,canvas.size))
+    giant,normal,gw,gp,nw,bare = _return_rigs()
+    fr = normal.frame
+    S = 4.
+    pad = oiler.PAINT_PADDING_TOP
+    canvas = Image.new('RGBA',(int(fr['width']*S),int((fr['height']+pad)*S)))
+    t = _smooth(u/_SHRINK_END)
+    world = _morph_pose(gw,bare,t,fr['center_x'],fr['ground_y'])
+    big = BUFF_HEIGHT/NORMAL_HEIGHT
+    shoulder_ratio = (nw['far_arm_u'].origin[0]-nw['near_arm_u'].origin[0])/(gw['far_arm_u'].origin[0]-gw['near_arm_u'].origin[0])
+    torso_ratio = (bare['torso'].origin[1]-nw['head'].origin[1])/(gw['torso'].origin[1]-gw['head'].origin[1])
+    head_ratio = normal.svg_source['scale']/giant.svg_source['scale']
+    def blend(end): return big+(end-big)*t
+    dress = max(0.,min(1.,(u-_DRESS_START)/(_DRESS_END-_DRESS_START)))
+    pants = _smooth(dress/.38)
+    vest = _smooth(dress/.55)
+    coat = _smooth((dress-.18)/.82)
+    # Keep the old fabric/skin solid under the new garment until it covers
+    # the body; a whole-body fade would make the wearer look ghostly.
+    pants_cover = pants**5
+    coat_cover = coat**5
+    draws=[]
+    for part in rigdoc.visible_parts(giant.parts,giant.features):
+        name,bone = part['name'],part['bone']
+        alpha = rigdoc.part_channel_opacity(part,gp)
+        if alpha<=.01: continue
+        b = world[bone]
+        source = giant.sprite_raster(part,S)
+        raster,pivot = source.image,source.pivot
+        angle = b.angle-float(part['rest_angle'])
+        if bone=='head':
+            sx=sy=blend(head_ratio)
+        elif bone=='torso':
+            sx=blend(.76 if name=='neck' else shoulder_ratio*1.04)
+            sy=blend(torso_ratio)
+            if name!='neck': alpha *= 1.-coat_cover
+        elif bone=='pelvis':
+            sx,sy=blend(.58),blend(.82)
+            alpha *= 1.-pants_cover
+        elif bone.endswith(('arm_u','arm_l','leg_u','leg_l')):
+            raster,pivot = _upright_part(name)
+            angle=b.angle-90.
+            sy=b.length/gw[bone].length
+            sx=blend(.46 if 'arm_u' in bone else .56 if 'arm_l' in bone else .55)
+            alpha *= 1.-(coat_cover if '_arm_' in bone else pants_cover)
+        elif bone.endswith('arm_hand'):
+            sx=sy=blend(.78)
+            alpha *= 1.-coat_cover
+        else:
+            sx,sy=blend(.75),blend(.92)
+            alpha *= 1.-pants_cover
+        if alpha>.01:
+            draws.append((part['z'],f'return_bare_{name}',raster,pivot,b.origin,angle,alpha,sx,sy))
+    if dress>0.:
+        for part in rigdoc.visible_parts(normal.parts,normal.features):
+            name,bone=part['name'],part['bone']
+            if bone=='head' or name=='neck': continue
+            if bone=='pelvis' or '_leg_' in bone: alpha=pants
+            elif name=='vest': alpha=vest
+            else: alpha=coat
+            if alpha<=.01: continue
+            source=normal.sprite_raster(part,S)
+            b=nw[bone]
+            if name=='gown':
+                # The actual authored coat comes around both shoulders.
+                split=round(source.pivot[0])
+                for sign,box in ((-1,(0,0,split,source.image.height)),(1,(split,0,source.image.width,source.image.height))):
+                    im=source.image.crop(box)
+                    pivot=(source.pivot[0]-box[0],source.pivot[1])
+                    x,y=b.origin
+                    draws.append((part['z'],f'return_gown_{sign}',im,pivot,
+                        (x+sign*12*(1-coat),y-6*(1-coat)),sign*-15*(1-coat),alpha,1.,1.))
+                continue
+            draws.append((part['z']+.01,f'return_clothed_{name}',source.image,source.pivot,
+                          b.origin,b.angle-float(part['rest_angle']),alpha,1.,1.))
+    for _,name,raster,pivot,(x,y),angle,alpha,sx,sy in sorted(draws,key=lambda d:d[0]):
+        # Paint every draw on the same grid as the rig. The publisher records
+        # independent parts, not a flattened transition sprite.
+        rigdoc.blit_rotated(canvas,raster,pivot,(x*S,(y+pad)*S),angle,alpha,
+                            scale_x=round(sx,4),scale_y=round(sy,4),part_name=name)
+    return rigdoc.downsampled_canvas(canvas,(int(fr['width']*2),int((fr['height']+pad)*2)))
 
 
 def render_frame(into_buff, i, n, mirrored=False):
@@ -231,14 +331,9 @@ def render_frame(into_buff, i, n, mirrored=False):
         frame=_body(True,True,mirrored,hands=hands,size=size,face='stern' if u<.74 else 'knowing')
         _burst(frame,u)
         return frame
-    if u<.56:
-        hands=_keys(u,[(0.,(23,-37,82)),(.20,(37,-48,40)),
-                      (.35,(41,-56,17)),(.48,(39,-54,32)),(.56,(33,-53,38))])
-        size=_keys(u,[(0.,1.),(.11,1.),(.48,.77),(.56,.77)])
-        size=round(size/.055)*.055 if .11<u<.48 else size
-        frame=_body(True,False,mirrored,hands=hands,size=size,face='knowing')
-        _dress(frame,u)
-        return frame
-    hands=_keys(u,[(.56,(25,-54,38)),(.72,(8,-64,10)),
-                  (.84,(9,-58,35)),(1.,(12,-42,93))])
+    if u < _DRESS_END:
+        return _return_frame(u)
+    # Fully dressed: a small collar adjustment and the exact normal idle.
+    hands=_keys(u,[(_DRESS_END,(12,-42,93)),(.90,(8,-64,10)),
+                  (.96,(10,-56,45)),(1.,(12,-42,93))])
     return _body(False,False,mirrored,hands=hands,face='knowing')
