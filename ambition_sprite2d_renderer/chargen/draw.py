@@ -110,8 +110,8 @@ def draw_hand(ctx: Ctx, side: str, shape: str = "") -> List:
     if modeled_hands(fig):
         from .hand import REST_SHAPE, draw_hand_model
 
-        if shape == "open":
-            return draw_hand_model(ctx, side, _hand_frame(fig, side), fig.joints[f"{side}_wrist"], rel, "open", turn_to=None)
+        if shape in ("open", "relaxed"):
+            return draw_hand_model(ctx, side, _hand_frame(fig, side), fig.joints[f"{side}_wrist"], rel, shape, turn_to=None)
         return draw_hand_model(ctx, side, _hand_frame(fig, side), grip_point(fig, side), rel, shape or REST_SHAPE, turn_to=ITEM_REST_ANGLE)
     pt = ctx.new()
     W, u, v, w, L = _hand_frame(fig, side)
@@ -182,8 +182,28 @@ def hand_parts(ctx: Ctx, depth: str, side: str, zmap: Dict[str, float]) -> List[
     label = f"Hand - {depth.title()}"
     if not modeled_hands(ctx.fig):
         return [Part(f"{depth}_hand", f"{depth}_grip", z, draw_hand(ctx, side), label)]
-    return [Part(f"{depth}_hand", f"{depth}_grip", z, draw_hand(ctx, side), label, f"{depth}_hand_vis", 1),
-            Part(f"{depth}_hand_open", f"{depth}_grip", z, draw_hand(ctx, side, "open"), f"{label} (open)", f"{depth}_hand_open_vis", 0)]
+    parts = [Part(f"{depth}_hand", f"{depth}_grip", z, draw_hand(ctx, side), label, f"{depth}_hand_vis", 1),
+             Part(f"{depth}_hand_open", f"{depth}_grip", z, draw_hand(ctx, side, "open"), f"{label} (open)", f"{depth}_hand_open_vis", 0)]
+    if ctx.fig.spec.motion_profile == "inventor":
+        parts.append(Part(f"{depth}_hand_relaxed", f"{depth}_grip", z, draw_hand(ctx, side, "relaxed"),
+                          f"{label} (relaxed)", f"{depth}_hand_relaxed_vis", 0))
+        if depth == "near":
+            # A small electrical arc at the end of the open palm. Keep it
+            # on the same grip bone as the hand, not on a screen-space FX layer.
+            pt = ctx.new()
+            W, u, v, w, L = _hand_frame(ctx.fig, side)
+            tip = ctx.p(add3(W, scale3(u, L * 0.90)))
+            x, y = tip
+            k = ctx.fig.k
+            arcs = [[(-4, -1), (-2, -5), (0, -2), (3, -7), (4, -1)],
+                    [(-3, -3), (-5, -5), (-4, -7)], [(2, -3), (6, -4), (5, -7)]]
+            for arc in arcs:
+                pts = [(x + dx * k, y + dy * k) for dx, dy in arc]
+                pt.line(pts, "#478bc6", 1.15 * k, smooth=False)
+                pt.line(pts, "#e6faff", .46 * k, smooth=False)
+            parts.append(Part("inventor_spark", "near_grip", z + .2, pt.els,
+                              "Electrical demonstration", "inventor_spark_vis", 0))
+    return parts
 
 
 def hand_channels(depth: str, open_: bool) -> Dict[str, float]:

@@ -1,8 +1,9 @@
 """Detached bureaucratic/relativity VFX authored for the Patent Clerk.
 
-The Clerk's effects should feel like office instruments and thought-experiment
-diagrams brought to life: stamps, ruled frames, clocks, labels, light rays, and
-measurement ticks.  They are intentionally diagrammatic rather than wizardly.
+Brass instruments, stamped ink, and optical geometry. The same Lorentz boost
+drives the reference lattice and simultaneity slice, while local clocks and
+mechanical apparatus convey the Clerk's thought experiments. All drawing is
+authored in the shared supersampled Canvas.
 """
 
 from __future__ import annotations
@@ -15,19 +16,20 @@ from ._character_vfx_common import (
     Canvas,
     fade,
     make_spec,
+    mix,
     publish_canonical,
     publish_catalog,
-    pulse,
     sheet_files,
-    window,
 )
 
 TARGET_NAME = "patent_clerk_vfx"
-# An effect sheet (`SheetRecord::fx`): its sounds are `vfx.patent_clerk.<row>`; it is
-# decoded when a character whose moveset names one of its rows is realized; the game fades each effect over its clip.
 FX = {"cue_family": "patent_clerk", "residency": "OwnedByCharacter", "fade": "OverItsLife"}
 SHEET_FILES = sheet_files(TARGET_NAME)
 FRAME_SIZE = (144, 144)
+CENTER = (72.0, 72.0)
+TAU = math.tau
+Point = tuple[float, float]
+RGBA = tuple[int, int, int, int]
 
 ROWS = [
     ("stamp_mass", 8, 48),
@@ -46,207 +48,553 @@ ROWS = [
     ("known_result_stamp", 9, 54),
 ]
 
-OUTLINE = (31, 31, 38, 255)
-INK = (44, 48, 58, 255)
-PAPER = (244, 236, 211, 255)
-PAPER_DIM = (207, 199, 180, 255)
-STAMP = (160, 56, 59, 255)
-STAMP_LIGHT = (224, 119, 103, 255)
-MASS = (196, 87, 71, 255)
-ENERGY = (90, 178, 224, 255)
-FRAME_BLUE = (92, 132, 178, 255)
-FRAME_LIGHT = (191, 222, 236, 255)
-CLOCK_GOLD = (221, 181, 98, 255)
-CONVERSION = (242, 211, 115, 255)
+# The Clerk's apparatus is brass, enamel, dark ink, and optical blue glass.
+# Gold indicates an instrument/reference, blue light, and vermilion matter.
+OUTLINE = (36, 30, 39, 255)
+INK = (52, 52, 70, 255)
+PAPER = (255, 242, 209, 255)
+PAPER_WARM = (204, 178, 132, 255)
+MASS = (214, 80, 66, 255)
+ENERGY = (59, 193, 234, 255)
+BLUE = (70, 128, 205, 255)
+WHITE = (234, 252, 255, 255)
+BRASS = (222, 169, 71, 255)
+GOLD = (255, 231, 150, 255)
+DARK_BLUE = (29, 51, 82, 255)
+RED = (173, 44, 50, 255)
 
 
-def _stamp(c: Canvas, p: float, text: str, color) -> None:
-    q = window(p, 0.28)
-    impact = smoothstep(min(1.0, p / 0.30))
-    settle = max(0.0, (p - 0.30) / 0.70)
-    # The imprint enters vertically, squashes slightly on contact, then fades as ink.
-    cy = 49 + 24 * impact + 2 * math.sin(min(1.0, settle) * math.pi)
-    scale_y = 0.76 + 0.24 * impact
-    half_w = 47.0
-    half_h = 17.0 * scale_y
-    c.rect((72 - half_w, cy - half_h, 72 + half_w, cy + half_h), fill=fade(PAPER, 0.08 * q), outline=fade(color, 0.88 * q), width=2.0)
-    c.rect((72 - half_w + 4, cy - half_h + 4, 72 + half_w - 4, cy + half_h - 4), outline=fade(color, 0.44 * q), width=0.8)
-    c.pixel_text((72, cy), text, fade(color, 0.96 * q), scale=2.15 if len(text) <= 6 else 1.65, shadow=fade(OUTLINE, 0.25 * q))
-    if p > 0.22:
-        splash = min(1.0, (p - 0.22) / 0.30)
-        for i in range(8):
-            a = i * math.tau / 8 + 0.2
-            rr = 54 + 8 * splash
-            pt = (72 + math.cos(a) * rr, cy + math.sin(a) * rr * 0.32)
-            c.ellipse(pt, 1.2 + (i % 2), fill=fade(color, q * (1.0 - splash) * 0.55))
+def _lerp(a: float, b: float, t: float) -> float:
+    return a + (b-a)*t
 
 
-def _stamp_mass(c: Canvas, p: float) -> None:
-    _stamp(c, p, "MASS", MASS)
+def _unit(t: float) -> float:
+    return max(0., min(1., t))
 
 
-def _stamp_energy(c: Canvas, p: float) -> None:
-    _stamp(c, p, "ENERGY", ENERGY)
+def _step(p: float, start: float, end: float) -> float:
+    return smoothstep(_unit((p-start)/(end-start)))
 
 
-def _stamp_moving(c: Canvas, p: float) -> None:
-    _stamp(c, p, "MOVING", FRAME_BLUE)
+def _oneshot_alpha(p: float) -> float:
+    return _step(p, -.10, .12)*(1.-_step(p, .77, 1.))
 
 
-def _stamp_at_rest(c: Canvas, p: float) -> None:
-    _stamp(c, p, "AT REST", CLOCK_GOLD)
+def _add(a: Point, b: Point) -> Point:
+    return a[0]+b[0], a[1]+b[1]
 
 
-def _reference_frame_grid(c: Canvas, p: float) -> None:
-    phase = p * 18.0
-    c.rect((22, 24, 122, 120), fill=fade(PAPER, 0.035), outline=fade(FRAME_LIGHT, 0.26), width=0.8)
-    for i in range(-6, 8):
-        x = 72 + i * 12 + (phase % 12)
-        c.line([(x, 28), (x, 116)], fade(FRAME_BLUE, 0.20), 0.6)
-    for i in range(-5, 7):
-        y = 72 + i * 12
-        c.line([(26, y), (118, y)], fade(FRAME_BLUE, 0.16), 0.6)
-    c.arrow((34, 104), (110, 104), fade(FRAME_LIGHT, 0.74), 1.1, 4.2)
-    c.arrow((34, 104), (34, 42), fade(FRAME_LIGHT, 0.74), 1.1, 4.2)
-    c.ellipse((72, 72), 4.0, fill=ENERGY, outline=OUTLINE, width=0.7)
-    c.pixel_text((72, 18), "LOCAL FRAME", fade(FRAME_LIGHT, 0.78), scale=1.15)
+def _polar(center: Point, radius: float, a: float) -> Point:
+    return center[0]+radius*math.cos(a), center[1]+radius*math.sin(a)
 
 
-def _relative_velocity_arrows(c: Canvas, p: float) -> None:
-    q = window(p, 0.52)
-    center_y = 72.0
-    left_len = 22 + 35 * smoothstep(p)
-    right_len = 57 - 35 * smoothstep(p)
-    c.arrow((72, center_y - 17), (72 + left_len, center_y - 17), fade(ENERGY, 0.86 * q), 2.0, 6.0)
-    c.arrow((72, center_y + 17), (72 - right_len, center_y + 17), fade(MASS, 0.86 * q), 2.0, 6.0)
-    c.line([(72, 42), (72, 102)], fade(FRAME_LIGHT, 0.28 * q), 0.8)
-    c.pixel_text((72, 120), "RELATIVE", fade(FRAME_LIGHT, 0.62 * q), scale=1.25)
+def _between(a: Point, b: Point, t: float) -> Point:
+    return _lerp(a[0],b[0],t), _lerp(a[1],b[1],t)
 
 
-def _clock(c: Canvas, center: tuple[float, float], radius: float, angle: float, alpha: float, accent) -> None:
-    c.ellipse(center, radius, fill=fade(PAPER, 0.10 * alpha), outline=fade(accent, 0.80 * alpha), width=1.2)
+def _tone(color: RGBA, light: float) -> RGBA:
+    return mix(color, WHITE if light >= 0 else OUTLINE, abs(light))
+
+
+def _poly(c: Canvas, points: list[Point], color: RGBA, q: float, edge: float = 1.3) -> None:
+    c.polygon(points, fade(color,q), fade(OUTLINE,.94*q) if edge else None, edge)
+
+
+def _beam(c: Canvas, a: Point, b: Point, color: RGBA, width: float, q: float) -> None:
+    if q < .008 or math.dist(a,b) < .02:
+        return
+    c.line([a,b], fade(color,.10*q), width+7)
+    c.line([a,b], fade(_tone(color,-.35),.85*q), width+2)
+    c.line([a,b], fade(color,q), width)
+    c.line([a,b], fade(_tone(color,.88),.96*q), max(.75,width*.32))
+
+
+def _ribbon(c: Canvas, points: list[Point], color: RGBA, width: float, q: float) -> None:
+    """A swept strip with a tapered cross section and a bright optical edge."""
+    if q < .008 or width < .05:
+        return
+    edges: list[list[Point]] = [[],[],[]]
+    for i,(x,y) in enumerate(points):
+        a,b=points[max(i-1,0)],points[min(i+1,len(points)-1)]
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        mag=max(.001,math.hypot(dx,dy))
+        half=width*.5*(.10+.90*math.sin(math.pi*i/(len(points)-1))**.6)
+        nx,ny=-dy/mag*half,dx/mag*half
+        for edge,s in zip(edges,(-1.,-.48,1.)):
+            edge.append((x+nx*s,y+ny*s))
+    c.polygon(edges[0]+edges[2][::-1],fade(_tone(color,-.25),.85*q),fade(_tone(color,-.5),.8*q),.7)
+    c.polygon(edges[0]+edges[1][::-1],fade(_tone(color,.78),.95*q))
+    c.line(edges[0],fade(WHITE,.78*q),.8)
+
+
+def _flash(c: Canvas, center: Point, r: float, color: RGBA, q: float) -> None:
+    if q < .008:
+        return
+    c.star(center,r,fade(color,.24*q),points=4,inner=.18)
+    c.star(center,r*.73,fade(color,.94*q),points=4,inner=.22)
+    c.star(center,r*.38,fade(WHITE,q),points=4,inner=.3)
+
+
+def _lens(c: Canvas, center: Point, r: float, color: RGBA, q: float) -> None:
+    if r < .05 or q < .008:
+        return
+    c.ellipse(center,r+3,fill=fade(color,.15*q))
+    c.ellipse(center,r,fill=fade(_tone(color,-.40),q),outline=fade(OUTLINE,q),width=1.2)
+    c.ellipse(_add(center,(-r*.09,-r*.13)),r*.79,fill=fade(color,q))
+    c.ellipse(_add(center,(-r*.26,-r*.31)),r*.32,fill=fade(_tone(color,.86),q))
+    c.arc(center,r*.79,r*.79,35,145,fade(_tone(color,.56),.9*q),1.)
+
+
+def _rail(c: Canvas, a: Point, b: Point, color: RGBA, q: float, width: float = 4.) -> None:
+    """Machined brass/enamel strut: dark outline, broad body, inset edge."""
+    c.line([a,b],fade(OUTLINE,q),width+2.6)
+    c.line([a,b],fade(_tone(color,-.20),q),width)
+    c.line([_add(a,(-.65,-.65)),_add(b,(-.65,-.65))],fade(_tone(color,.63),q),max(.75,width*.27))
+
+
+def _chamfer(center: Point, w: float, h: float, corner: float) -> list[Point]:
+    x,y=center; a,b=w*.5,h*.5
+    return [(x-a+corner,y-b),(x+a-corner,y-b),(x+a,y-b+corner),(x+a,y+b-corner),
+            (x+a-corner,y+b),(x-a+corner,y+b),(x-a,y+b-corner),(x-a,y-b+corner)]
+
+
+def _sign(c: Canvas, text: str, color: RGBA, center: Point, q: float, width: float = 106., height: float = 27.) -> None:
+    """A heavy printed classification imprint, not a floating UI panel."""
+    _poly(c,_chamfer(center,width,height,4),_tone(color,-.28),q,1.4)
+    _poly(c,_chamfer(center,width-5,height-5,2.5),PAPER,.98*q,.8)
+    c.polygon(_chamfer(center,width-10,height-10,2),outline=fade(color,.85*q),width=1.)
+    scale=min(3.0,(width-16)/(4*len(text)-1))
+    c.pixel_text(center,text,fade(_tone(color,-.30),q),scale=scale)
+
+
+def _stamp_head(c: Canvas, y: float, color: RGBA, q: float, compression: float) -> None:
+    """Side-on rubber stamp head, with turned wood handle and metal collar."""
+    x=72.; h=8.-compression
+    # The foot's lower edge is the contact surface.
+    _poly(c,_chamfer((x,y-h*.5),94,h,2.),_tone(color,-.38),q)
+    _poly(c,_chamfer((x,y-h-4),86,9,2.5),BRASS,q)
+    c.line([(34,y-h-7),(110,y-h-7)],fade(GOLD,q),1.6)
+    neck=y-h-9
+    _poly(c,[(63,neck),(65,neck-12),(58,neck-17),(60,neck-23),
+             (84,neck-23),(86,neck-17),(79,neck-12),(81,neck)],(115,61,41,255),q)
+    c.ellipse((72,neck-23),15,5,fill=fade((171,98,57,255),q),outline=fade(OUTLINE,q),width=1.2)
+    c.line([(64,neck-19),(68,neck-13),(67,neck-3)],fade((234,160,93,255),.92*q),2.3)
+
+
+def _stamp_contact(p: float) -> float:
+    # Arrive on the third frame, compress at contact, then lift clear.
+    return 47+22*_step(p,.0,2/7)-27*_step(p,3/7,.80)
+
+
+def _classification_stamp(c: Canvas, p: float, text: str, color: RGBA) -> None:
+    q=_oneshot_alpha(p)
+    if q < .008:
+        return
+    hit=_step(p,.21,2/7)
+    after=_step(p,2/7,.87)
+    # The ink is deposited only after the face reaches the target.
+    if hit > .008:
+        y=78+5*math.sin(math.pi*after)
+        for side in (-1,1):
+            for i in range(5):
+                a=math.pi*(.06+.13*i)
+                dx=side*(31+21*after+5*math.cos(a))
+                dy=(9+19*after)*math.sin(a)*(1 if i%2 else -1)
+                start=(72+dx-side*(7+4*after),y+dy*.6)
+                end=(72+dx,y+dy)
+                _beam(c,start,end,color,1.4+1*(i%2),q*hit*(1-after)**1.2)
+        _sign(c,text,color,(72,y),q*hit,width=110,height=28)
+        for side in (-1,1):
+            _flash(c,(72+side*(48+8*after),y-9),12+5*after,color,q*hit*(1-after))
+    # Lift away quickly, leaving just the ink mark on the target.
+    head_q=q*(1-_step(p,.46,.77))
+    if head_q > .008:
+        _stamp_head(c,_stamp_contact(p),color,head_q,2*math.sin(math.pi*_step(p,.18,.48)))
+        if p < .29:
+            for x in (29,115):
+                _beam(c,(x,_stamp_contact(p)-19),(x,_stamp_contact(p)-7),GOLD,1.7,head_q*.65)
+
+
+def _stamp_mass(c: Canvas,p: float) -> None:
+    _classification_stamp(c,p,"MASS",MASS)
+
+
+def _stamp_energy(c: Canvas,p: float) -> None:
+    _classification_stamp(c,p,"ENERGY",ENERGY)
+
+
+def _stamp_moving(c: Canvas,p: float) -> None:
+    _classification_stamp(c,p,"MOVING",BLUE)
+
+
+def _stamp_at_rest(c: Canvas,p: float) -> None:
+    _classification_stamp(c,p,"AT REST",BRASS)
+
+
+# Spacetime coordinates are (x, ct) with positive time upward. Boosting a
+# primed event to the lab uses the inverse Lorentz transform. Both axes and
+# the grid derive from the same transform; no independent decorative skew.
+def _beta(p: float) -> float:
+    return .60*math.sin(TAU*(p%1.))
+
+
+def _boost(x: float, t: float, beta: float) -> Point:
+    gamma=1/math.sqrt(1-beta*beta)
+    return gamma*(x+beta*t),gamma*(t+beta*x)
+
+
+def _screen(x: float,t: float) -> Point:
+    return 72+x,72-t
+
+
+def _boost_screen(x: float,t: float,beta: float) -> Point:
+    return _screen(*_boost(x,t,beta))
+
+
+def _arrow(c: Canvas,a: Point,b: Point,color: RGBA,q: float,width: float=8.) -> None:
+    length=math.dist(a,b)
+    if q < .008 or length < 1.:
+        return
+    ux,uy=(b[0]-a[0])/length,(b[1]-a[1])/length
+    nx,ny=-uy,ux
+    def at(s,t):
+        return a[0]+ux*s+nx*t,a[1]+uy*s+ny*t
+    head=min(width*1.6,length*.48)
+    tip=length-head
+    pts=[at(0,-width*.25),at(tip,-width*.42),at(tip,-width*.8),b,
+         at(tip,width*.8),at(tip,width*.42),at(0,width*.25)]
+    _poly(c,pts,color,q)
+    c.polygon([at(0,-width*.23),at(tip,-width*.39),at(tip,-width*.73),b,at(tip,-.4),at(0,-.4)],fade(_tone(color,.66),.95*q))
+    c.line([at(1,0),at(tip+head*.73,0)],fade(WHITE,.84*q),.9)
+
+
+def _reference_frame_grid(c: Canvas,p: float) -> None:
+    phase=p%1.; beta=_beta(phase)
+    # Fixed laboratory coordinate axes. The boosted grid is a transparent
+    # glass-like lattice, not a filled rectangular UI surface.
+    for k in (-40,-20,20,40):
+        c.line([_screen(k,-48),_screen(k,48)],fade(BLUE,.20),.9)
+        c.line([_screen(-48,k),_screen(48,k)],fade(BLUE,.20),.9)
+    _rail(c,(15,72),(129,72),BRASS,.70,2.5)
+    _rail(c,(72,129),(72,15),BRASS,.70,2.5)
+    corners=[_boost_screen(x,t,beta) for x,t in [(-30,-30),(30,-30),(30,30),(-30,30)]]
+    c.polygon(corners,fade(DARK_BLUE,.22))
+    for k in (-30,-15,15,30):
+        for ends in [((k,-30),(k,30)),((-30,k),(30,k))]:
+            a,b=(_boost_screen(x,t,beta) for x,t in ends)
+            _beam(c,a,b,BLUE,1.8,.68)
+    for k in (-15,15):
+        for l in (-15,15):
+            _lens(c,_boost_screen(k,l,beta),2.4,ENERGY,.95)
+    for point in corners:
+        _lens(c,point,3.6,BRASS,.95)
+    _arrow(c,_boost_screen(-30,0,beta),_boost_screen(30,0,beta),ENERGY,.98,4.5)
+    _arrow(c,_boost_screen(0,-30,beta),_boost_screen(0,30,beta),ENERGY,.98,4.5)
+    # A light pulse walks along a null ray (not a massive particle).
+    u=phase
+    a=_boost_screen(0,0,beta); b=_boost_screen(23,23,beta)
+    _beam(c,a,b,WHITE,1.4,.60)
+    _lens(c,_between(a,b,u),3.8,ENERGY,math.sin(math.pi*u)**.4)
+    _lens(c,CENTER,4.7,BRASS,1.)
+
+
+def _velocity_lengths(p: float) -> tuple[float,float]:
+    a=_step(p,.05,.86)
+    return 23+34*a,57-34*a
+
+
+def _relative_velocity_arrows(c: Canvas,p: float) -> None:
+    q=_oneshot_alpha(p)
+    if q < .008:
+        return
+    lengths=_velocity_lengths(p)
+    # Same origin, opposite directions, changing magnitudes. Motion streaks
+    # are detached from the arrowhead so the arrow keeps its precise length.
+    _rail(c,(72,33),(72,111),BRASS,.83*q,3.)
+    for direction,y,color,length in ((1,51,ENERGY,lengths[0]),(-1,93,MASS,lengths[1])):
+        start=(72.,y); end=(72+direction*length,y)
+        for k in range(3):
+            y2=y+(k-1)*14
+            d=3+((p*2+k/3)%1)*9
+            _ribbon(c,[(72-direction*d+direction*length*.62*j/16,y2) for j in range(17)],color,3.0,q*.35)
+        _arrow(c,start,end,color,q,11.)
+        _lens(c,start,4.,BRASS,q)
+        # Scale ticks stay on the baseline rather than in a boxed panel.
+        for i in range(1,5):
+            x=72+direction*i*12
+            c.line([(x,y+12),(x,y+16+(i%2)*2)],fade(_tone(color,.55),.72*q),1.1)
+    _flash(c,CENTER,8.,GOLD,q)
+
+
+def _clock(c: Canvas, center: Point,r: float,angle: float,color: RGBA,q: float,*,
+           second: float|None=None) -> None:
+    """Pocket chronometer with machined rim, dial, applied hour indices and
+    one indication. A second hand is optional and explicitly parameterized.
+    """
+    if q < .008:
+        return
+    x,y=center
+    # Crown is attached to the actual body, not a floating decoration.
+    _poly(c,_chamfer((x,y-r-3),r*.40,6,1.5),BRASS,q)
+    c.ellipse(center,r,fill=fade(_tone(BRASS,-.48),q),outline=fade(OUTLINE,q),width=1.8)
+    c.ellipse(center,r-1.6,fill=fade(BRASS,q))
+    c.arc(center,r-2,r-2,190,306,fade(GOLD,q),2.3)
+    c.arc(center,r-2,r-2,15,136,fade(_tone(BRASS,-.4),q),2.2)
+    c.ellipse(center,r-4.2,fill=fade(INK,q),outline=fade(GOLD,.8*q),width=.9)
+    c.ellipse(center,r-5.6,fill=fade(PAPER,q))
+    c.arc(center,r-6.8,r-6.8,195,300,fade(WHITE,.94*q),1.0)
     for i in range(12):
-        a = i * math.tau / 12 - math.pi / 2
-        r0 = radius * (0.77 if i % 3 == 0 else 0.84)
-        r1 = radius * 0.94
-        c.line([(center[0] + math.cos(a) * r0, center[1] + math.sin(a) * r0), (center[0] + math.cos(a) * r1, center[1] + math.sin(a) * r1)], fade(INK, 0.42 * alpha), 0.6)
-    c.line([center, (center[0] + math.cos(angle) * radius * 0.62, center[1] + math.sin(angle) * radius * 0.62)], fade(INK, 0.88 * alpha), 1.0)
-    c.line([center, (center[0] + math.cos(angle * 0.37 - 0.7) * radius * 0.42, center[1] + math.sin(angle * 0.37 - 0.7) * radius * 0.42)], fade(INK, 0.74 * alpha), 1.2)
-    c.ellipse(center, 1.5, fill=accent)
+        a=TAU*i/12-math.pi/2
+        c.line([_polar(center,r*(.61 if i%3==0 else .70),a),_polar(center,r*.78,a)],fade(INK,.94*q),1.8 if i%3==0 else 1.)
+    # A diamond-shaped counterweighted pointer; dark silhouette on paper.
+    tip=_polar(center,r*.66,angle)
+    back=_polar(center,r*.20,angle+math.pi)
+    left=_polar(center,r*.11,angle+math.pi/2)
+    right=_polar(center,r*.11,angle-math.pi/2)
+    _poly(c,[tip,left,back,right],_tone(color,-.45),q,.9)
+    c.line([center,tip],fade(color,q),1.2)
+    if second is not None:
+        c.line([_polar(center,r*.12,second+math.pi),_polar(center,r*.71,second)],fade(RED,q),1.1)
+    _lens(c,center,r*.09,BRASS,q)
 
 
-def _clock_sync(c: Canvas, p: float) -> None:
-    q = window(p, 0.58)
-    target = -math.pi / 2 + p * math.pi * 0.4
-    delta = (1.0 - smoothstep(p)) * 1.25
-    _clock(c, (44, 72), 23, target - delta, q, CLOCK_GOLD)
-    _clock(c, (100, 72), 23, target + delta, q, CLOCK_GOLD)
-    c.line([(67, 72), (77, 72)], fade(FRAME_BLUE, 0.52 * q), 1.0)
-    if p > 0.68:
-        s = smoothstep((p - 0.68) / 0.32)
-        c.star((72, 72), 3.5 + 5 * s, fade(CONVERSION, q * (1 - s * 0.35)), points=4)
+def _sync_gap(p: float) -> float:
+    return 1.30*(1.-_step(p,.06,.65))
 
 
-def _clock_desync(c: Canvas, p: float) -> None:
-    q = window(p, 0.48)
-    base = -math.pi / 2 + p * math.pi * 0.35
-    delta = smoothstep(p) * 1.35
-    _clock(c, (44, 72), 23, base - delta, q, CLOCK_GOLD)
-    _clock(c, (100, 72), 23, base + delta, q, ENERGY)
-    c.line([(67, 72), (77, 72)], fade(STAMP_LIGHT, 0.38 * q), 1.0)
-    c.line([(69, 67), (75, 77)], fade(STAMP, 0.62 * q), 1.2)
-    c.line([(75, 67), (69, 77)], fade(STAMP, 0.62 * q), 1.2)
+def _desync_gap(p: float) -> float:
+    return 1.30*_step(p,.04,.70)
 
 
-def _proper_time_tick(c: Canvas, p: float) -> None:
-    center = (72.0, 72.0)
-    phase = p * math.tau
-    _clock(c, center, 29, phase - math.pi / 2, 1.0, CLOCK_GOLD)
-    # Outer ticks slip at different rates while the proper-time clock remains the reference.
-    for i in range(16):
-        a = i * math.tau / 16 + phase * (0.15 if i % 2 == 0 else -0.08)
-        r0 = 39 + (i % 3) * 2
-        r1 = r0 + (8 if i % 4 == 0 else 4)
-        color = ENERGY if i % 2 == 0 else FRAME_BLUE
-        c.line([(72 + math.cos(a) * r0, 72 + math.sin(a) * r0), (72 + math.cos(a) * r1, 72 + math.sin(a) * r1)], fade(color, 0.42), 0.8)
-    c.pixel_text((72, 121), "PROPER TIME", fade(CLOCK_GOLD, 0.66), scale=1.0)
+def _clock_pair(c: Canvas,p: float,sync: bool) -> None:
+    q=_oneshot_alpha(p)
+    if q < .008:
+        return
+    gap=_sync_gap(p) if sync else _desync_gap(p)
+    separation=26+4*_step(p,.1,.73)*(1 if not sync else -1)
+    a,b=(72-separation,72.),(72+separation,72.)
+    # Travelling synchronization signal; divergence produces two separating
+    # curved wavefronts instead of just an X icon between the watches.
+    if sync:
+        for i in range(3):
+            u=(p*1.75+i/3)%1.
+            curve=[(a[0]+(b[0]-a[0])*j/24,72-29*math.sin(math.pi*j/24)*(1 if i%2==0 else -1)) for j in range(25)]
+            _ribbon(c,curve,ENERGY,3.8,q*.38)
+            _lens(c,curve[min(24,int(u*24))],2.9,ENERGY,q*math.sin(math.pi*u)**.5)
+        _flash(c,CENTER,11+8*_step(p,.56,.75),GOLD,q*_step(p,.48,.68))
+    else:
+        for sign in (-1,1):
+            r=24+14*_step(p,.10,.83)
+            pts=[(72+sign*r*math.cos(-1.0+2*j/24),72+r*math.sin(-1+2*j/24)) for j in range(25)]
+            _ribbon(c,pts,MASS if sign<0 else ENERGY,5.,q*.62)
+        _flash(c,CENTER,11.,MASS,q*_step(p,.20,.45)*(1-_step(p,.62,.90)))
+    base=-math.pi/2+1.0*p
+    _clock(c,a,22,base-gap,BRASS,q)
+    _clock(c,b,22,base+gap,BRASS if sync else BLUE,q)
+    # An exact agreement marker persists through the synchronization hold.
+    if sync:
+        _lens(c,(72,108),4.,BRASS,q*_step(p,.53,.65))
 
 
-def _mass_energy_exchange(c: Canvas, p: float) -> None:
-    q = window(p, 0.55)
-    amount = smoothstep(p)
-    # Matter block contracts as energy radiance expands.
-    half = 18 * (1 - amount) + 4
-    c.rect((39 - half, 72 - half, 39 + half, 72 + half), fill=fade(MASS, 0.42 * q), outline=fade(MASS, 0.90 * q), width=1.2)
-    c.pixel_text((39, 72), "M", fade(PAPER, 0.88 * q), scale=2.0)
-    radius = 6 + amount * 25
-    c.ellipse((103, 72), radius, outline=fade(ENERGY, 0.82 * q), width=2.0)
-    c.star((103, 72), 4 + amount * 8, fade(CONVERSION, 0.84 * q), points=6, outline=fade(ENERGY, q))
-    c.arrow((61, 72), (83, 72), fade(CONVERSION, 0.72 * q), 1.4, 5)
-    for i in range(5):
-        a = i * math.tau / 5 + p
-        c.star((103 + math.cos(a) * (radius + 7), 72 + math.sin(a) * (radius + 7)), 1.8 + i % 2, fade(ENERGY, 0.44 * q), points=4)
+def _clock_sync(c: Canvas,p: float) -> None:
+    _clock_pair(c,p,True)
 
 
-def _light_cone(c: Canvas, p: float) -> None:
-    q = window(p, 0.48)
-    event = (72.0, 74.0)
-    length = 12 + 53 * smoothstep(p)
-    c.line([event, (72 - length, 74 - length)], fade(FRAME_LIGHT, 0.86 * q), 2.0)
-    c.line([event, (72 + length, 74 - length)], fade(FRAME_LIGHT, 0.86 * q), 2.0)
-    c.line([event, (72 - length, 74 + length)], fade(FRAME_BLUE, 0.42 * q), 1.0)
-    c.line([event, (72 + length, 74 + length)], fade(FRAME_BLUE, 0.42 * q), 1.0)
-    c.line([(16, 74), (128, 74)], fade(PAPER_DIM, 0.22 * q), 0.7)
-    c.line([(72, 13), (72, 131)], fade(PAPER_DIM, 0.22 * q), 0.7)
-    c.star(event, 3.6, fade(CONVERSION, q), points=4)
+def _clock_desync(c: Canvas,p: float) -> None:
+    _clock_pair(c,p,False)
 
 
-def _simultaneity_slice(c: Canvas, p: float) -> None:
-    center = (72.0, 72.0)
-    for x in (36, 54, 72, 90, 108):
-        c.line([(x, 30), (x, 113)], fade(FRAME_BLUE, 0.18), 0.7)
-        c.ellipse((x, 50 + (x % 3) * 8), 2.6, fill=fade(ENERGY, 0.72))
-        c.ellipse((x, 92 - (x % 4) * 5), 2.6, fill=fade(MASS, 0.72))
-    angle = -0.72 + 1.44 * (0.5 + 0.5 * math.sin(math.tau * p))
-    dx = math.cos(angle) * 62
-    dy = math.sin(angle) * 62
-    c.line([(center[0] - dx, center[1] - dy), (center[0] + dx, center[1] + dy)], fade(CLOCK_GOLD, 0.88), 2.0)
-    c.pixel_text((72, 123), "SIMULTANEOUS", fade(CLOCK_GOLD, 0.62), scale=0.85)
+def _proper_time_tick(c: Canvas,p: float) -> None:
+    phase=p%1.
+    # Two indications complete integer turns per loop, one at half the other
+    # rate. This represents comparative elapsed proper time, not a change
+    # in the local rate of a physical clock as seen in its own frame.
+    for r,col,turns in ((43,ENERGY,1),(53,BLUE,2)):
+        c.ellipse(CENTER,r,outline=fade(_tone(col,-.4),.80),width=3.)
+        for i in range(16):
+            a=TAU*i/16-math.pi/2
+            _beam(c,_polar(CENTER,r-2,a),_polar(CENTER,r+2.4,a),col,1.,.65)
+        a=TAU*turns*phase-math.pi/2
+        pts=[_polar(CENTER,r,a-.95+.95*j/24) for j in range(25)]
+        _ribbon(c,pts,col,8.,.95)
+        _lens(c,_polar(CENTER,r,a),3.7,col,.96)
+    _clock(c,CENTER,30,TAU*phase-math.pi/2,BRASS,1.,second=2*TAU*phase-math.pi/2)
 
 
-def _elevator_frame(c: Canvas, p: float) -> None:
-    q = window(p, 0.55)
-    shift = 8 * smoothstep(p)
-    c.rect((39, 26 + shift, 105, 116 + shift), fill=fade(PAPER, 0.035 * q), outline=fade(FRAME_BLUE, 0.68 * q), width=1.5)
-    c.line([(39, 96 + shift), (105, 96 + shift)], fade(FRAME_BLUE, 0.52 * q), 1.2)
-    # Apparent downward frame acceleration with a free marker inside.
-    for x in (29, 115):
-        c.arrow((x, 46), (x, 84 + 10 * smoothstep(p)), fade(MASS, 0.70 * q), 1.4, 5)
-    c.ellipse((72, 68), 4.5, fill=fade(ENERGY, q), outline=OUTLINE, width=0.8)
-    c.pixel_text((72, 19), "FRAME", fade(FRAME_LIGHT, 0.68 * q), scale=1.3)
+def _exchange_amount(p: float) -> float:
+    return _step(p,.07,.77)
 
 
-def _known_result_stamp(c: Canvas, p: float) -> None:
-    q = window(p, 0.38)
-    c.rect((29, 35, 115, 109), fill=fade(PAPER, 0.12 * q), outline=fade(INK, 0.54 * q), width=1.0)
-    for y in (49, 60, 71, 82):
-        c.line([(39, y), (103, y)], fade(INK, 0.20 * q), 0.7)
-    c.pixel_text((72, 45), "KNOWN RESULT", fade(FRAME_BLUE, 0.86 * q), scale=1.25)
-    # The check arrives only after the document is visually established.
-    if p > 0.32:
-        local = smoothstep((p - 0.32) / 0.68)
-        start = (50, 85)
-        mid = (65, 98)
-        end = (98, 66)
-        if local < 0.45:
-            u = local / 0.45
-            point = (start[0] + (mid[0] - start[0]) * u, start[1] + (mid[1] - start[1]) * u)
-            c.line([start, point], fade(STAMP, 0.92 * q), 4.0)
-        else:
-            c.line([start, mid], fade(STAMP, 0.92 * q), 4.0)
-            u = (local - 0.45) / 0.55
-            point = (mid[0] + (end[0] - mid[0]) * u, mid[1] + (end[1] - mid[1]) * u)
-            c.line([mid, point], fade(STAMP, 0.92 * q), 4.0)
+def _matter_cube(c: Canvas,center: Point,r: float,q: float) -> None:
+    if r < .3 or q < .008:
+        return
+    x,y=center
+    # A faceted massive block (orthographic projection), no fake drop shadow.
+    top=[(x,y-r),(x+r*.92,y-r*.48),(x,y),(x-r*.92,y-r*.48)]
+    front=[top[3],top[2],(x,y+r),(x-r*.92,y+r*.48)]
+    side=[top[2],top[1],(x+r*.92,y+r*.48),(x,y+r)]
+    for points,col in [(front,MASS),(side,_tone(MASS,-.42)),(top,_tone(MASS,.42))]:
+        _poly(c,points,col,q,1.1)
+    c.line([top[3],top[0],top[1]],fade(_tone(MASS,.85),q),1.4)
+    if r>8:
+        c.line([(x-r*.67,y-r*.32),(x-r*.19,y-r*.06)],fade(_tone(MASS,.55),.9*q),1.8)
+
+
+def _mass_energy_exchange(c: Canvas,p: float) -> None:
+    q=_oneshot_alpha(p)
+    if q < .008:
+        return
+    amount=_exchange_amount(p)
+    # Visual volume of the solid decreases with its remaining mass; energy
+    # grows as a packet of light, not as an independently created object.
+    r=25*(1-amount)**(1/3)
+    origin=(38.,72.); receiver=(103.,72.)
+    if r>.3:
+        _matter_cube(c,origin,r,q)
+    flow=math.sin(math.pi*amount)**.6
+    if flow>.008:
+        for i in range(4):
+            phase=TAU*(p+i/4)
+            pts=[(38+65*j/32,72+math.sin(math.pi*j/32)*(10+3*i)*math.sin(phase+5*j/32)) for j in range(33)]
+            _ribbon(c,pts,ENERGY if i%2 else GOLD,3+3*flow,q*flow)
+    radius=23*math.sqrt(amount)
+    if radius>.3:
+        for i in range(5):
+            a=TAU*i/5+p*2.4
+            pts=[_polar(receiver,radius*(.28+.86*j/24),a+1.7*j/24) for j in range(25)]
+            _ribbon(c,pts,ENERGY,8*math.sqrt(amount),q*.9)
+        _lens(c,receiver,max(.8,radius*.62),ENERGY,q)
+        _flash(c,receiver,radius*1.1,GOLD,q*.94)
+    # A small stamped equation identifies the thought experiment. It is
+    # secondary to the transfer animation, not the primary visual.
+    if .1 < amount < 1.:
+        c.pixel_text((72,113),"E=MC2",fade(GOLD,q*.94),scale=2.2,shadow=fade(OUTLINE,q*.75))
+
+
+def _light_cone(c: Canvas,p: float) -> None:
+    q=_oneshot_alpha(p)
+    if q < .008:
+        return
+    # Exact null boundaries x = +/-ct in equal units. The interior shows
+    # successive wavefronts in a spacetime diagram, not a spatial spotlight.
+    reach=10+46*_step(p,.03,.72)
+    for direction,color in ((1,ENERGY),(-1,BLUE)):
+        end1=_screen(-reach,direction*reach); end2=_screen(reach,direction*reach)
+        c.polygon([CENTER,end1,end2],fade(color,q*(.27 if direction>0 else .15)))
+        for j in range(1,5):
+            t=reach*j/5
+            a,b=_screen(-t,direction*t),_screen(t,direction*t)
+            _beam(c,a,b,color,1.2,q*(.6 if direction>0 else .36))
+        for side in (-1,1):
+            end=_screen(side*reach,direction*reach)
+            _beam(c,CENTER,end,color,4.0 if direction>0 else 2.5,q*(1 if direction>0 else .7))
+            for i in range(2):
+                u=(p*1.5+i*.45)%1.
+                _lens(c,_between(CENTER,end,u),2.7,color,q*math.sin(math.pi*u)**.6)
+    # Lab axes are intentionally restrained and do not obscure the cone.
+    c.line([(10,72),(134,72)],fade(GOLD,.63*q),1.3)
+    c.line([(72,10),(72,134)],fade(GOLD,.42*q),1.)
+    _flash(c,CENTER,15.,GOLD,q)
+
+
+def _simultaneity_angle(p: float) -> float:
+    return -math.atan(_beta(p))
+
+
+def _simultaneity_event(x: float,p: float) -> Point:
+    # t' = 0 implies ct = beta*x. Intersection with the stationary
+    # laboratory worldline x=constant; beta always subluminal.
+    return _screen(x,_beta(p)*x)
+
+
+def _simultaneity_slice(c: Canvas,p: float) -> None:
+    phase=p%1.
+    # Stationary laboratory worldlines. Selected events move along them as
+    # simultaneity changes. Old (laboratory t=0) events remain fixed and dim.
+    for x in (-48,-24,0,24,48):
+        a,b=_screen(x,-50),_screen(x,50)
+        _beam(c,a,b,BLUE,1.9,.66)
+        for t in (-36,-18,18,36):
+            c.line([_screen(x-2.7,t),_screen(x+2.7,t)],fade(BLUE,.70),1.1)
+        _lens(c,_screen(x,0),2.5,BLUE,.60)
+    _beam(c,_screen(-57,0),_screen(57,0),BLUE,1.3,.55)
+    a,b=_simultaneity_event(-55,phase),_simultaneity_event(55,phase)
+    # The highlighted slice is spacelike, bounded strictly between the two
+    # null directions. Wide beveled brass edges make its slope readable.
+    _beam(c,a,b,BRASS,5.5,1.)
+    for x in (-48,-24,0,24,48):
+        pos=_simultaneity_event(x,phase)
+        _lens(c,pos,4.5,GOLD,1.)
+    # A scanning optical glint distinguishes forward and backward sweeps
+    # without inventing a different simultaneity plane.
+    _flash(c,_between(a,b,phase),7.,WHITE,math.sin(math.pi*phase)**.45)
+
+
+def _elevator_offset(p: float) -> float:
+    return -19*_unit(p)**2
+
+
+def _elevator_frame(c: Canvas,p: float) -> None:
+    q=_oneshot_alpha(p)
+    if q < .008:
+        return
+    dy=_elevator_offset(p)
+    top,bottom=38+dy,121+dy
+    # Open cage side elevation: real rigid struts, floor and roof, with a
+    # freely floating test mass. In an inertial view the cabin accelerates
+    # upward while the mass remains at its initial position.
+    for x in (38,106):
+        for j in range(3):
+            y=top+7+j*23
+            _ribbon(c,[(x-13,y+35*k/18) for k in range(19)],ENERGY,3.,q*.55*_step(p,.03,.60))
+    c.rect((42,top+5,102,bottom-6),fill=fade(DARK_BLUE,.18*q))
+    for x in (39,105):
+        _rail(c,(x,top+4),(x,bottom-4),BRASS,q,5.5)
+        for y in (top+11,bottom-12):
+            _lens(c,(x,y),2.8,BRASS,q)
+    _poly(c,_chamfer((72,top),82,10,3),_tone(BRASS,-.18),q)
+    _poly(c,_chamfer((72,bottom),82,12,3),_tone(BRASS,-.18),q)
+    c.line([(35,bottom-3),(109,bottom-3)],fade(GOLD,.97*q),1.6)
+    c.line([(35,top-2),(109,top-2)],fade(GOLD,.97*q),1.6)
+    # Rulers attached to the accelerating frame expose relative displacement.
+    for y in range(1,7):
+        yy=top+8+10*y
+        c.line([(45,yy),(49+(y%2)*2,yy)],fade(GOLD,.9*q),1.1)
+    _lens(c,(72,72),9.0,ENERGY,q)
+    _flash(c,(72,72),11.,WHITE,.50*q)
+    for x in (22,122):
+        _arrow(c,(x,top+30),(x,top+8),ENERGY,q*.85,6.)
+
+
+def _known_result_stamp(c: Canvas,p: float) -> None:
+    q=_oneshot_alpha(p)
+    if q < .008:
+        return
+    # A real paper dossier unfolds (rather than a translucent rectangle).
+    open_amount=_step(p,-.04,.27)
+    y0=72-44*open_amount; y1=72+44*open_amount
+    pts=[(39,y0),(91,y0),(106,y0+15*open_amount),(106,y1),(39,y1)]
+    _poly(c,pts,PAPER,q,1.6)
+    _poly(c,[(91,y0),(106,y0+15*open_amount),(91,y0+15*open_amount)],PAPER_WARM,q,.8)
+    if open_amount>.65:
+        for j,length in enumerate((43,48,33,48,38)):
+            y=y0+20+j*8
+            c.line([(46,y),(46+length,y)],fade(INK,.43*q),1.35)
+    hit=_step(p,.33,.50)
+    if hit>.008:
+        # Two-line seal over the writing. Big enough to read at game scale.
+        _sign(c,"KNOWN",RED,(72,62),q*hit,width=78,height=23)
+        _sign(c,"RESULT",RED,(72,86),q*hit,width=78,height=23)
+        local=_step(p,.45,.69)
+        a,b,d=(96,100),(103,107),(120,86)
+        if local>.008:
+            points=[a,_between(a,b,min(1.,local/.32))] if local<.32 else [a,b,_between(b,d,(local-.32)/.68)]
+            c.line(points,fade(OUTLINE,q*hit),7.5)
+            c.line(points,fade(RED,q*hit),5.)
+            c.line(points,fade(_tone(RED,.45),q*hit),1.8)
+        after=_step(p,.42,.90)
+        _flash(c,(31,67),15.,MASS,q*hit*(1-after))
+        _flash(c,(113,65),15.,MASS,q*hit*(1-after))
 
 
 DRAWERS = {
@@ -271,19 +619,19 @@ SPECS = {
     "stamp_energy": make_spec("classification_stamp", "Bureaucratic ENERGY classification imprint in the Clerk's cool energy color.", placement="target", relationship="impact", extra_anchor="target", rotate_safe=False, size=112),
     "stamp_moving": make_spec("classification_stamp", "MOVING classification imprint; deliberately administrative rather than magical.", placement="target", relationship="impact", extra_anchor="target", rotate_safe=False, size=112),
     "stamp_at_rest": make_spec("classification_stamp", "AT REST classification imprint with clock-gold ink.", placement="target", relationship="impact", extra_anchor="target", rotate_safe=False, size=112),
-    "reference_frame_grid": make_spec("reference_frame", "A moving local coordinate grid gives the target an explicit observational frame.", loop=True, placement="source", attachment="follow_source", relationship="sustain", extra_anchor="emitter", rotate_safe=False, size=122),
+    "reference_frame_grid": make_spec("reference_frame", "A Lorentz-boosted lattice and its axes move together against fixed laboratory axes.", loop=True, placement="source", attachment="follow_source", relationship="sustain", extra_anchor="emitter", rotate_safe=False, size=122),
     "relative_velocity_arrows": make_spec("reference_frame", "Complementary velocity arrows change length to express frame-dependent motion.", placement="world", orientation="positive_x_is_reference_forward", mirror_x=True, relationship="active", size=118),
-    "clock_sync": make_spec("time", "Two initially disagreeing clocks converge to a synchronized indication.", placement="world", relationship="active", size=118),
+    "clock_sync": make_spec("time", "Two brass chronometers converge to a synchronized indication as optical signals pass between them.", placement="world", relationship="active", size=118),
     "clock_desync": make_spec("time", "Two clocks diverge from a previously shared indication.", placement="target", relationship="active", extra_anchor="target", size=118),
-    "proper_time_tick": make_spec("time", "A central proper-time clock remains the reference while exterior ticks slip around it.", loop=True, placement="source", attachment="follow_source", relationship="sustain", extra_anchor="emitter", rotate_safe=False, size=116),
-    "mass_energy_exchange": make_spec("mass_energy", "Dense matter contracts while an energy packet expands, linked by a measured conversion arrow.", placement="world", orientation="positive_x_is_conversion_direction", mirror_x=True, relationship="release", size=126),
-    "light_cone": make_spec("spacetime_diagram", "A clean event and light cone expand over restrained spacetime axes.", placement="target", relationship="active", extra_anchor="target", rotate_safe=False, size=132),
-    "simultaneity_slice": make_spec("spacetime_diagram", "A simultaneity slice tilts through fixed event markers as reference-frame interpretation changes.", loop=True, placement="source", attachment="follow_source", relationship="sustain", extra_anchor="emitter", rotate_safe=False, size=128),
-    "elevator_frame": make_spec("thought_experiment", "A compact elevator/reference cabin accelerates around a free marker.", placement="world", relationship="active", rotate_safe=False, size=126),
+    "proper_time_tick": make_spec("time", "A brass reference clock and optical indicators show periodic comparative rates.", loop=True, placement="source", attachment="follow_source", relationship="sustain", extra_anchor="emitter", rotate_safe=False, size=116),
+    "mass_energy_exchange": make_spec("mass_energy", "Dense matter contracts while an energy packet expands, linked by a traveling optical conversion stream.", placement="world", orientation="positive_x_is_conversion_direction", mirror_x=True, relationship="release", size=126),
+    "light_cone": make_spec("spacetime_diagram", "Future and past light cones expand along exact null directions.", placement="target", relationship="active", extra_anchor="target", rotate_safe=False, size=132),
+    "simultaneity_slice": make_spec("spacetime_diagram", "The spacelike t-prime=0 slice selects intersections with fixed laboratory worldlines.", loop=True, placement="source", attachment="follow_source", relationship="sustain", extra_anchor="emitter", rotate_safe=False, size=128),
+    "elevator_frame": make_spec("thought_experiment", "An open brass elevator cabin accelerates upward past a fixed free test mass.", placement="world", relationship="active", rotate_safe=False, size=126),
     "known_result_stamp": make_spec("bureaucratic_resolution", "Document-like known result receives a decisive authored check mark.", placement="target", relationship="aftermath", extra_anchor="target", rotate_safe=False, size=116),
 }
 
-ORIGINS = {name: (72.0, 72.0) for name, _, _ in ROWS}
+ORIGINS = {name: CENTER for name, _, _ in ROWS}
 
 
 def render(out_dir: str | Path, **opts):
@@ -299,6 +647,7 @@ def render(out_dir: str | Path, **opts):
         origins=ORIGINS,
         out_dir=out_dir,
         frame_size=FRAME_SIZE,
+        crop_margin=FRAME_SIZE[0] // 2,  # Keep the logical square; runtime honors atlas trim.
     )
 
 
@@ -311,4 +660,5 @@ def render_canonical(out_dir: str | Path, **opts):
         specs=SPECS,
         out_dir=out_dir,
         frame_size=FRAME_SIZE,
+        crop_margin=FRAME_SIZE[0] // 2,
     )

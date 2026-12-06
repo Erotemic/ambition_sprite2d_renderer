@@ -407,6 +407,8 @@ class CharacterSpec:
     #: Hand-drawn art over its parts (``overlay.py``: the name of a file in
     #: ``data/overlays``), or "" for none. The seed does not draw it.
     overlay: str = ""
+    # Optional social motion style. Combat uses the common library.
+    motion_profile: str = "standard"
 
     @property
     def sex(self) -> str:
@@ -419,6 +421,8 @@ class CharacterSpec:
             del d["family"]
         if not d["overlay"]:
             del d["overlay"]
+        if d["motion_profile"] == "standard":
+            del d["motion_profile"]
         for (section, name), default in OPTIONAL_DEFAULTS.items():
             if d[section][name] == default:
                 del d[section][name]
@@ -684,6 +688,8 @@ def validate(spec: CharacterSpec) -> List[str]:
 
     if spec.family not in FAMILIES:
         errors.append(f"family {spec.family!r} is not one of {sorted(FAMILIES)}")
+    if spec.motion_profile not in ("standard", "inventor"):
+        errors.append(f"unknown motion_profile {spec.motion_profile!r}")
     if spec.overlay:
         from .overlay import available
 

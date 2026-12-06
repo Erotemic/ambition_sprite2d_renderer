@@ -284,7 +284,7 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
     pose = SHAPES[shape]
     if turn_to is not None:
         W,u,v,w,L = orient_grasp_frame(ctx.view, frame, grip, turn_to)
-    else:
+    elif shape != "relaxed":
         # The palm to the camera: the camera's direction off the hand's
         # length. Seen down its length (a hand pointing at us) the palm
         # keeps its own normal.

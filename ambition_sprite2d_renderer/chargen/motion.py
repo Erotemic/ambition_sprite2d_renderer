@@ -1268,6 +1268,10 @@ def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
     add(_seq("petted", 6, 120, True, _cycle([k.pose(head=(10, 8), face="happy"), k.pose(head=(12, 10), face="happy", blink=1.0)]), view="front_3q",
               cat="social"))
     add(_seq("bark", 4, 80, False, _even([stand, k.pose(lean=8, head=(-8, 0), face="angry", vis="a"), stand]), view="front_3q", cat="social"))
+    if fig.spec.motion_profile == "inventor":
+        from .inventor_motion import apply_profile
+
+        apply_profile(k, out)
     return with_combat_turns(out)
 
 
@@ -1459,6 +1463,18 @@ def solve_clip(clip: Clip, solver: ViewSolver) -> dict:
         else:
             ease = "linear" if name.endswith(("_bend", "_vis")) else "smooth"
             channels[name] = (loop_keys(vals, ease=ease) if clip.loop else shot(vals, ease=ease))
+    if solver.fig.spec.motion_profile == "inventor" and any(
+            "relaxed_right" in pose.extra or "relaxed_left" in pose.extra for _, pose in clip.keys):
+        # The social hand drawings replace one another. Keep their exact
+        # frame clock, so the hand never cross-fades or swaps a frame late.
+        discrete = {f"{side}_{shape}_vis" for side in ("near", "far")
+                    for shape in ("hand", "hand_open", "hand_relaxed")}
+        discrete.add("inventor_spark_vis")
+        for name in discrete:
+            track = channels.get(name, {})
+            if "keys" in track:
+                track["keys"] = [[t, key[1], "hold"]
+                                 for t, key in zip(_frame_times(clip), track["keys"])]
     result = {"loop": clip.loop, "frames": clip.frames, "duration_ms": clip.ms, "channels": channels}
     if clip.turn:
         result["publish_turn"] = [list(key) for key in clip.turn]

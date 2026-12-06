@@ -8,6 +8,7 @@ name: Nicholas Tezla
 base: slim_male
 seed: 1
 overlay: nikobolt_tezla
+motion_profile: inventor
 body:
   height_cm: 188
   age: 0.55
@@ -39,9 +40,9 @@ outfit:
   top_color: '#f2efe6'
   outer: coat
   outer_length: knee
-  outer_color: '#34465b'
+  outer_color: '#303e52'
   bottom: trousers
-  bottom_color: '#464954'
+  bottom_color: '#3e414d'
   shoes: shoes
   shoe_color: '#302b30'
   hat: none
@@ -56,3 +57,4 @@ game:
     collar and bow tie, a dark frock coat. His wife (a later character) is a pigeon-headed resident, after Tesla's
     fondness for pigeons. The overlay art is drawn by hand over the generated figure.
   rows: full
+  extra_rows: [think, adjust_cuffs, inspect_palm, contemplative_idle, explain_excited]

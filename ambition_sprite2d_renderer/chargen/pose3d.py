@@ -445,7 +445,13 @@ class ViewSolver:
 
             ua3, fa3 = self.rest.ua[side], self.rest.fa[side]
             reach = math.sqrt(sum(c * c for c in hand.at))
-            at = hand.at if reach <= 0.95 * (ua3 + fa3) else scale3(hand.at, 0.95 * (ua3 + fa3) / reach)
+            # Social poses can straighten a resting arm without changing the
+            # existing reach limit used by action and item animations.
+            social = (self.fig.spec.motion_profile == "inventor"
+                      and pose.extra.get(f"relaxed_{side}", 0.0) >= 0.5
+                      and hand.item is None)
+            reach_limit = 0.997 if social else 0.95
+            at = hand.at if reach <= reach_limit * (ua3 + fa3) else scale3(hand.at, reach_limit * (ua3 + fa3) / reach)
             E3 = _ik3((0.0, 0.0, 0.0), at, ua3, fa3, hand.pole, self._last.get((pre, "pole")))
             self._last[(pre, "pole")] = norm3(E3)
             # The hand: in the direction the shoulder->hand reach is drawn,
@@ -457,7 +463,7 @@ class ViewSolver:
             hdir = _rot2(seen(at, "h"), trunk_rot)
             frac = math.sqrt(sum(c * c for c in at)) / (ua3 + fa3)
             r_min = math.sqrt(l1 * l1 + l2 * l2 - 2 * l1 * l2 * math.cos(math.radians(180.0 - ELBOW_FOLD)))
-            r = min(0.97 * (l1 + l2), max(r_min, frac * (l1 + l2)))
+            r = min((0.997 if social else 0.97) * (l1 + l2), max(r_min, frac * (l1 + l2)))
             target = (sw[0] + hdir[0] * r, sw[1] + hdir[1] * r)
             # The elbow's side: where the 3D elbow shows. It changes sides
             # only where that is cheap (the arm near straight, both sides
@@ -466,12 +472,16 @@ class ViewSolver:
             mids = {bb: _ik2_middle(sw, target, l1, l2, bb) for bb in (1.0, -1.0)}
             want = (sw[0] + e_seen[0] * l1, sw[1] + e_seen[1] * l1)
             raw = min(mids, key=lambda bb: math.dist(mids[bb], want))
+            if social and hand.at[2] > 0.08 * (ua3 + fa3):
+                # When explaining or inspecting a hand, the elbow hangs
+                # below the shoulder rather than leading the forearm upward.
+                raw = max(mids, key=lambda bb: mids[bb][1])
             prev_bend = self._last.get((pre, "bend"))
             if prev_bend is None or raw == prev_bend:
                 bend = raw
             else:
                 cheap = math.dist(mids[1.0], mids[-1.0]) < 0.45 * l1
-                bend = raw if cheap else prev_bend
+                bend = raw if cheap or social else prev_bend
             self._last[(pre, "bend")] = bend
             e2 = mids[bend]
             out[f"{pre}_x"] = target[0] - cx
@@ -547,8 +557,20 @@ class ViewSolver:
             # A hand shape (``open_<side>``, 0 a fist, 1 open) shows the
             # hand's open alternate where the rig has one (``draw.hand_parts``).
             amount = extra.pop(f"open_{side}", None)
-            if amount is not None and f"{depth}_hand_open_vis" in self.opacity_channels:
+            relaxed = extra.pop(f"relaxed_{side}", 0.0)
+            if f"{depth}_hand_relaxed_vis" in self.opacity_channels:
+                # Select exactly one drawing. A held item still uses the grip.
+                opened = amount is not None and amount >= 0.5
+                resting = not opened and relaxed >= 0.5
+                out.update(hand_channels(depth, opened))
+                out[f"{depth}_hand_relaxed_vis"] = float(resting)
+                if resting:
+                    out[f"{depth}_hand_vis"] = 0.0
+            elif amount is not None and f"{depth}_hand_open_vis" in self.opacity_channels:
                 out.update(hand_channels(depth, amount >= 0.5))
+        if "inventor_spark_vis" in self.opacity_channels:
+            extra["inventor_spark_vis"] = (extra.get("inventor_spark_vis", 0.0)
+                                           * out.get("near_hand_open_vis", 0.0))
         out.update(extra)
         return out
 
