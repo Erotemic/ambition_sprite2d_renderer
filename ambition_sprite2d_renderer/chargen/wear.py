@@ -1660,7 +1660,7 @@ def _bow_tie(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     return [Part("torso__bow_tie", "torso", zmap["torso"] + LAYER["acc"] + 0.05, pt.els, "Bow tie", feature="acc:bow_tie")]
 
 
-def _webbing(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
+def _webbing(ctx: Ctx, zmap: Dict[str, float], *, color: str | None = None, strap_scale: float = 1.0, pouch_scale: float = 1.0) -> List[Part]:
     """A duty belt of canvas webbing with a brass buckle, four pouches on
     it, and a strap over each shoulder from the belt in front to the belt
     behind. It is worn over everything on the torso."""
@@ -1668,7 +1668,7 @@ def _webbing(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
 
     fig, o, plan = ctx.fig, ctx.fig.spec.outfit, ctx.plan
     T, k = fig.T, fig.k
-    web = UNIFORM["webbing"]
+    web = color if color is not None else UNIFORM["webbing"]
     shell = outer_shell(ctx).shell(.7)
     y = fig.y_belt + 0.015 * T
     w = 0.04 * T
@@ -1680,8 +1680,8 @@ def _webbing(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
                 (sgn * 156.0, y)]
         dense = [(lerp(a0, a1, i / 4.0), lerp(y0, y1, i / 4.0)) for (a0, y0), (a1, y1) in zip(path, path[1:]) for i in range(4)] + [path[-1]]
         for run in surface_line(ctx, shell, dense, out=0.2, thresh=0.0):
-            pt.line(run, INK, 1.8, smooth=True)
-            pt.line(run, web, 1.2, smooth=True)
+            pt.line(run, INK, 1.8 * strap_scale, smooth=True)
+            pt.line(run, web, 1.2 * strap_scale, smooth=True)
         if visible(ctx, sgn * 27.0, 0.2):
             c = shell.point(sgn * 27.0, fig.y_under + 0.02 * T, 0.5)
             q = [ctx.p(add3(c, d)) for d in ((-0.9, -0.7, 0), (0.9, -0.7, 0), (0.9, 0.7, 0), (-0.9, 0.7, 0))]
@@ -1699,8 +1699,8 @@ def _webbing(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         ra = math.radians(a)
         n, tg = (math.sin(ra), 0.0, math.cos(ra)), (math.cos(ra), 0.0, -math.sin(ra))
         base = shell.point(a, y, 0.0)
-        hw, d = 3.0 * k, 3.2 * k
-        top, bot = -0.03 * T, 0.075 * T
+        hw, d = 3.0 * k * pouch_scale, 3.2 * k * pouch_scale
+        top, bot = -0.03 * T, 0.075 * T * pouch_scale
 
         def corner(u: float, v: float, e: float, _b=base, _n=n, _t=tg) -> Vec3:
             return add3(_b, (_t[0] * u + _n[0] * e, v, _t[2] * u + _n[2] * e))

@@ -245,6 +245,8 @@ class Hair:
     streak_color: str = ""
     #: Extra fullness at the scalp in gathered cuts, separate from the bun.
     crown_volume: float = 0.0
+    #: Bun only: lift and round curl-clump relief of the gathered puff.
+    bun_puff: float = 0.0
 
     #: Extra length of a full, fan or braided beard, from 0 (short) to 1 (long).
     beard_length: float = 0.0
@@ -534,6 +536,7 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("hair", "ornament_color"): "",
     ("hair", "streak_color"): "",
     ("hair", "crown_volume"): 0.0,
+    ("hair", "bun_puff"): 0.0,
     ("outfit", "trim_color"): "",
     ("outfit", "motif"): "none",
     ("outfit", "obi_color"): "",
@@ -605,6 +608,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "face.chin_projection": (-1.0, 1.0),
     "hair.volume": (0.0, 1.0),
     "hair.crown_volume": (0.0, 1.0),
+    "hair.bun_puff": (0.0, 1.0),
     "hair.length": (0.0, 1.0),
     "hair.beard_length": (0.0, 1.0),
     "hair.beard_width": (0.75, 1.35),

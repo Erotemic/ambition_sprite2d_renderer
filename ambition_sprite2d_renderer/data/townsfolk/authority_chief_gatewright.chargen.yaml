@@ -1,0 +1,79 @@
+# Chief engineer; independent of military command and rank.
+schema: ambition-chargen-v1
+name: Chief Gatewright
+base: heavy_female
+seed: 7139
+body:
+  height_cm: 163
+  head: 0.164
+  shoulders: 1.17
+  chest: 1.14
+  waist: 1.10
+  hips: 1.16
+  belly: 0.23
+  bust: 0.74
+  bust_profile: natural
+  limbs: 1.16
+  age: 0.39
+face:
+  construction: smooth
+  eye_shape: almond
+  eye_size: 1.04
+  brow: arched
+  brow_weight: 1.08
+  nose: broad
+  nose_size: 1.14
+  mouth: smile
+  mouth_width: 1.08
+  lips: 1.36
+  jaw: round
+  jaw_width: 1.07
+  cheekbones: 0.20
+  relief: 0.76
+  freckles: 0.44
+  jaw_roundness: 0.88
+hair:
+  style: bun
+  facial: none
+  volume: 1.0
+  crown_volume: 0.45
+  bun_puff: 1.0
+palette:
+  skin: '#694028'
+  hair: '#241f27'
+  eyes: '#3b2823'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#8894a4'
+  top_fit: regular
+  tucked: true
+  outer: vest
+  outer_length: hip
+  outer_color: '#43516a'
+  outer_open: false
+  bottom: trousers
+  bottom_color: '#3c475b'
+  fit: baggy
+  shoes: boots
+  shoe_style: chunky
+  shoe_color: '#44382f'
+  hat: none
+  accessories: []
+  accent_color: '#d9b266'
+  gloves: fingerless
+  glove_color: '#594533'
+  wardrobe: []
+game:
+  character_id: npc_authority_chief_gatewright
+  description: The Gate Authority's chief gate engineer. Practical slate work clothes, brass forehead goggles, leather tool webbing and a triangular gate analyzer.
+  rows: townsfolk
+  extra_rows: [run, skid, jump, fall, land, crouch, item_hold, item_pickup]
+  grip: blade
+  gear: [authority_engineering_goggles, authority_engineering_harness, authority_delta_earrings, authority_gate_analyzer]
+  traits: [human, authority, faction_leader, ga_duty_engineering]
+  concept: authority_chief_gatewright
+  identity_kind: original
+  action_set: bare_hands
+  frame_bottom_padding: 32

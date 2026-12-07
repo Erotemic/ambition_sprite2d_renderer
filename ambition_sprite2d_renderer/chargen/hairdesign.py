@@ -842,9 +842,10 @@ def gathered_mass(fig: Figure, cut: str, thickness: float) -> GatheredMass:
     if cut == 'bun':
         # A rounded coil, not a disc lying in a single plane. Its anterior
         # third overlaps the cap, so the root is always connected.
-        r = (.148 + .071*volume)*hh
-        cy = attach_y-.28*r
-        cz = z-.42*r
+        puff = fig.spec.hair.bun_puff
+        r = (.148 + .071*volume + .075*puff)*hh
+        cy = attach_y-(.28+.60*puff)*r
+        cz = z-(.42-.24*puff)*r
         keys = []
         for i in range(25):
             u = -1.+2.*i/24
@@ -854,6 +855,15 @@ def gathered_mass(fig: Figure, cut: str, thickness: float) -> GatheredMass:
         def coils(a,y):
             u=(y-cy)/(.88*r)
             return .045*r*max(0.,1.-u*u)*math.cos(math.radians(3*a)+4*u)
+        if puff:
+            # Reuse the same dominant-clump field as curly scalp hair, mapped
+            # to this compact gathered volume rather than the whole skull.
+            field = curl_field(fig, 'curly', -.05)
+            def curls(a,y):
+                u=(y-cy)/(.88*r)
+                f=-.05+.90*(u+1.)/2.
+                return .36*r*puff*max(0.,1.-u*u)**.5*field(a,f)[0]
+            return GatheredMass(HairLoft(keys,[curls],shape_preserving=True))
         return GatheredMass(HairLoft(keys,[coils],shape_preserving=True))
 
     # The root is buried in the cap. A narrow gathered neck leads into a
@@ -1018,6 +1028,38 @@ def paint_gathered_mass(ctx: Ctx, pt: Paint, cut: str, mass: GatheredMass, color
             rr=sorted(r(a,y))
             return min(.007-(rr[-1]-rr[-2])/ctx.fig.hh,u(y)-.23,.88-u(y))
         pt.flat(_polys(ctx,lf,creases),shade(color,.35))
+    elif cut=='bun' and ctx.fig.spec.hair.bun_puff:
+        field=curl_field(ctx.fig,'curly',-.05)
+        def crest(a,y):
+            h,x,v,gap=field(a,-.05+.90*u(y))
+            return min(h-.25,.22-v, x+.44, .30-x, u(y)-.04,.96-u(y))
+        def seam(a,y):
+            h,x,v,gap=field(a,-.05+.90*u(y))
+            return min(h-.055,.14-gap,u(y)-.05,.95-u(y))
+        pt.flat(_polys(ctx,lf,seam),shade(color,.13))
+        pt.flat(_polys(ctx,lf,crest),light(color,.075))
+        # Curved highlights within each clump, sampled on the same mass.
+        for c in curl_sites(ctx.fig.spec.seed,'curly',-.05):
+            if c.lift < .90: continue
+            for sign in ((1.,) if c.angle in (0.,180.) else (-1.,1.)):
+                run=[]
+                def flush():
+                    if len(run)>=7:
+                        pt.line(run,light(color,.15),ctx.fig.hh*.012,fixed=True)
+                    run.clear()
+                for i in range(21):
+                    theta=math.radians(-160.+240.*i/20.)
+                    radius=lerp(.66,.30,i/20.)
+                    x,v=radius*math.cos(theta),radius*math.sin(theta)
+                    a=sign*(c.angle+c.width*(x+c.lean*v))
+                    f=c.height+c.radius*v
+                    y=lf.top+span*(f+.05)/.90
+                    h=field(a,f)[0]
+                    own=c.lift*(1.-x*x-v*v)**1.10
+                    if abs(a)<=180. and lf.top<y<lf.bottom and ctx.view.facing(a)>.42 and h-own<.05:
+                        run.append(ctx.p(lf.point(a,y)))
+                    else:flush()
+                flush()
     else:
         # Broad highlights and narrow folds follow the tied hair's direction.
         # On the bun the tracks wind around the three-dimensional coil.

@@ -178,6 +178,8 @@ def write_resident(spec: CharacterSpec, game: dict, out_dir: Path):
 RECIPE_CODE = (Path(__file__), Path(__file__).with_name("_townsfolk_gear.py"),
                Path(__file__).with_name("_fantasy_gear.py"),
                Path(__file__).with_name("_authority_leadership.py"),
+               Path(__file__).with_name("_gatewright_gear.py"),
+               Path(__file__).parent.parent / "_gate_analyzer_art.py",
                Path(__file__).parent.parent / "_authority_insignia.py",
                Path(__file__).with_name("_band_agents_gear.py"),
                Path(__file__).with_name("_authority_gear.py"))

@@ -8,6 +8,7 @@ from ...chargen.headdraw import _smooth_human_ear
 from ...chargen.svgout import FINE, shade, light
 from ...chargen.wear import outer_sleeve_profile
 from .._authority_insignia import polygons
+from . import _gatewright_gear
 
 
 def commissioner_mantle(ctx, zmap):
@@ -108,4 +109,5 @@ def delta_earrings(ctx,zmap):
 
 
 GEAR={'authority_commissioner_mantle':commissioner_mantle,
-      'authority_delta_earrings':delta_earrings}
+      'authority_delta_earrings':delta_earrings,
+      **_gatewright_gear.GEAR}
