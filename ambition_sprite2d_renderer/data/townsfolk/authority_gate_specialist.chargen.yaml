@@ -1,0 +1,72 @@
+# Gate Authority uniform; gear uses the shared chargen rig.
+schema: ambition-chargen-v1
+name: GA Gate Operations Specialist
+base: average_female
+seed: 6139
+body:
+  height_cm: 173
+  age: 0.31
+face:
+  brow: straight
+  mouth: neutral
+hair:
+  style: short
+  facial: none
+  volume: 0.28
+palette:
+  skin: '#d7a47f'
+  hair: '#51342b'
+  eyes: '#4a453d'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#606f89'
+  top_fit: fitted
+  tucked: true
+  outer: field_jacket
+  outer_length: hip
+  outer_color: '#29334e'
+  outer_open: false
+  bottom: trousers
+  bottom_color: '#303951'
+  fit: regular
+  shoes: boots
+  shoe_style: chunky
+  shoe_color: '#242938'
+  hat: authority_ops_helmet
+  hat_color: '#35435f'
+  accessories:
+  - belt
+  accent_color: '#d6b363'
+  gloves: full
+  glove_color: '#292e3c'
+  wardrobe: []
+game:
+  character_id: npc_authority_gate_specialist
+  description: Gate Authority technical specialist with amber eye protection, a gate diagnostic backpack
+    and sensor modules. Handheld instruments use item sockets.
+  rows: townsfolk
+  extra_rows:
+  - run
+  - skid
+  - jump
+  - fall
+  - land
+  - crouch
+  - item_hold
+  - item_pickup
+  - item_swing
+  - shield_hold
+  - aim
+  - shoot
+  grip: gun
+  gear:
+  - authority_ops_kit
+  traits:
+  - authority
+  - military
+  concept: authority_gate_specialist
+  identity_kind: original
+  frame_bottom_padding: 32
+  action_set: bare_hands

@@ -27,7 +27,7 @@ def test_variant_covers_fitted_scalp(kind,base,cuts):
     shell=helmetdesign.crown(fig,kind,cuts)
     assert shell.top<fig.skull.top
     assert all(a.y<b.y for a,b in zip(shell.keys,shell.keys[1:]))
-    if kind!='great_helm':
+    if kind not in ('great_helm',helmetdesign.GA_CLOSED):
         assert helmetdesign.hem(fig,kind,0.)<fig.face['brow_f']
     else:
         assert min(helmetdesign.hem(fig,kind,a) for a in range(-180,180,5))>1.
@@ -124,11 +124,16 @@ def test_open_face_helmet_pixels_keep_the_eyes_visible(family):
             with_hat=replace(dv,parts=sorted(dv.parts+parts,key=lambda p:p.z))
             img=px(sp,fig,with_hat)
             ratio=(eye&changed(bare,img)).sum()/eye.sum()
-            if kind=='great_helm':
+            if kind in ('great_helm',helmetdesign.GA_CLOSED):
                 # The slit may have a similar dark color to the eye. Check
                 # that toggling the eyes makes no visible change instead.
                 hidden=px(sp,fig,with_hat,{eyes_part('neutral')+'_vis':0})
                 assert not changed(img,hidden).any(),(family,view.key,kind)
+            elif kind in ('authority_enforcement_helmet','authority_ops_helmet'):
+                # A tinted shield intentionally changes eye pixels. The eyes
+                # must remain distinguishable through the glass.
+                hidden=px(sp,fig,with_hat,{eyes_part('neutral')+'_vis':0})
+                assert (eye&changed(img,hidden)).sum() >= .25*eye.sum(),(family,view.key,kind)
             else:
                 assert ratio<=.05,(family,view.key,kind,ratio)
 

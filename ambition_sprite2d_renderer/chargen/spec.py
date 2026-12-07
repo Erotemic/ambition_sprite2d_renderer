@@ -79,10 +79,12 @@ TOP_FITS = ("auto", "fitted", "regular", "relaxed", "baggy")
 GLOVES = ("none", "full", "fingerless")
 #: Rigid helmets for authored occupational and faction outfits, not random
 #: civilian hats. The great helm intentionally covers the face.
-HELMET_VARIANTS = ("sallet", "hard_hat", "kettle_helm", "great_helm", "authority_helmet")
+HELMET_VARIANTS = ("sallet", "hard_hat", "kettle_helm", "great_helm", "authority_helmet",
+                   "authority_patrol_helmet", "authority_enforcement_helmet",
+                   "authority_ops_helmet", "authority_suppression_helmet")
 #: ``helmet`` retains the generic military steel shell.
 HATS = ("none", "cap", "flat_cap", "brimmed", "beanie", "headscarf", "top_hat", "bowler", "helmet", "beret", "garrison_cap", "peaked_cap",
-        "campaign") + HELMET_VARIANTS
+        "campaign", "authority_command_cap") + HELMET_VARIANTS
 #: ``obi``: the wide sash of a kimono, knotted at the back (``outfit.obi_knot``).
 # The eyewear styles have their own wardrobe feature keys. Only one may be
 # worn in the default outfit; additional pairs can be hidden alternates.
@@ -636,7 +638,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "body.bust_profile": ("classic", "natural"),
     "body.neck_profile": ("classic", "anatomical"),
     "outfit.outer_cut": ("classic", "workwear"),
-    "outfit.outer_finish": ("plain", "stitched", "embroidered", "utility"),
+    "outfit.outer_finish": ("plain", "stitched", "embroidered", "utility", "ceremonial_arch"),
     "face.eye_shape": EYE_SHAPES,
     "face.brow": BROWS,
     "face.nose": NOSES,

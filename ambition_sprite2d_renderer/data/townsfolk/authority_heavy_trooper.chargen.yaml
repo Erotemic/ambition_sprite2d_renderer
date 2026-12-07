@@ -1,0 +1,70 @@
+# Gate Authority uniform; gear uses the shared chargen rig.
+schema: ambition-chargen-v1
+name: GA Heavy Suppression Trooper
+base: broad_male
+seed: 6117
+body:
+  height_cm: 190
+  age: 0.4
+face:
+  brow: straight
+  mouth: neutral
+hair:
+  style: buzz
+  facial: none
+  volume: 0.28
+palette:
+  skin: '#714735'
+  hair: '#242323'
+  eyes: '#4a453d'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#606f89'
+  top_fit: fitted
+  tucked: true
+  outer: field_jacket
+  outer_length: hip
+  outer_color: '#29334e'
+  outer_open: false
+  bottom: trousers
+  bottom_color: '#2d3346'
+  fit: regular
+  shoes: boots
+  shoe_style: chunky
+  shoe_color: '#242938'
+  hat: authority_suppression_helmet
+  hat_color: '#333b50'
+  accessories:
+  - belt
+  accent_color: '#d6b363'
+  gloves: full
+  glove_color: '#292e3c'
+  wardrobe: []
+game:
+  character_id: npc_authority_heavy_trooper
+  description: Gate Authority heavy suppression trooper with a sealed visor, reinforced armor and utility
+    belt.
+  rows: townsfolk
+  extra_rows:
+  - run
+  - skid
+  - jump
+  - fall
+  - land
+  - crouch
+  - item_hold
+  - item_pickup
+  - item_swing
+  - shield_hold
+  grip: shield
+  gear:
+  - authority_heavy_kit
+  traits:
+  - authority
+  - military
+  concept: authority_heavy_trooper
+  identity_kind: original
+  frame_bottom_padding: 32
+  action_set: bare_hands

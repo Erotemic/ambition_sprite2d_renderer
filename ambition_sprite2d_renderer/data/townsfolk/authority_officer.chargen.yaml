@@ -1,0 +1,73 @@
+# Gate Authority uniform; gear uses the shared chargen rig.
+schema: ambition-chargen-v1
+name: GA Field Commander
+base: average_female
+seed: 6121
+body:
+  height_cm: 177
+  age: 0.53
+face:
+  brow: straight
+  mouth: neutral
+hair:
+  style: bun
+  facial: none
+  volume: 0.28
+palette:
+  skin: '#ba8569'
+  hair: '#3d3030'
+  eyes: '#4a453d'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#343e59'
+  top_fit: fitted
+  tucked: true
+  outer: coat
+  outer_length: knee
+  outer_color: '#29334e'
+  outer_open: true
+  bottom: trousers
+  bottom_color: '#303951'
+  fit: regular
+  shoes: boots
+  shoe_style: regular
+  shoe_color: '#242938'
+  hat: authority_command_cap
+  hat_color: '#29334e'
+  accessories:
+  - belt
+  accent_color: '#d6b363'
+  gloves: full
+  glove_color: '#292e3c'
+  wardrobe: []
+  outer_flare: 0.38
+  outer_finish: ceremonial_arch
+game:
+  character_id: npc_authority_officer
+  description: Gate Authority field commander in a formal knee-length coat, gold braid, and service cap.
+  rows: townsfolk
+  extra_rows:
+  - run
+  - skid
+  - jump
+  - fall
+  - land
+  - crouch
+  - item_hold
+  - item_pickup
+  - item_swing
+  - shield_hold
+  - aim
+  - shoot
+  grip: gun
+  gear:
+  - authority_officer_kit
+  traits:
+  - authority
+  - military
+  concept: authority_officer
+  identity_kind: original
+  frame_bottom_padding: 32
+  action_set: bare_hands

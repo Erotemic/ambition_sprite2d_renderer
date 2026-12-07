@@ -738,7 +738,7 @@ def _outer_finish(ctx, pt, shell, top, bottom, edge=None):
     fig, o = ctx.fig, ctx.fig.spec.outfit
     if o.outer_finish == 'plain' or o.outer not in ('apron', 'coat', 'vest'):
         return
-    contrast = light(o.outer_color,.37) if o.outer_finish == "utility" else o.accent_color if o.outer_finish == 'embroidered' else light(o.outer_color,.29)
+    contrast = light(o.outer_color,.37) if o.outer_finish == "utility" else o.accent_color if o.outer_finish in ('embroidered','ceremonial_arch') else light(o.outer_color,.29)
     seam = shade(o.outer_color,.32)
     if o.outer == 'apron':
         bib = fig.y_chest - .04*fig.T
@@ -753,7 +753,7 @@ def _outer_finish(ctx, pt, shell, top, bottom, edge=None):
         for sign in (-1.,1.):
             points = [(sign*edge(y,1.0*fig.k), y) for y in
                       [lerp(max(fig.y_nb+.035*fig.T, top),bottom-.025*fig.T,i/24) for i in range(25)]]
-            surface_polyline(ctx,pt,shell,points,contrast,FINE*(1.3 if o.outer_finish=='embroidered' else .8))
+            surface_polyline(ctx,pt,shell,points,contrast,FINE*(2.0 if o.outer_finish=='ceremonial_arch' else 1.3 if o.outer_finish=='embroidered' else .8))
         if o.outer == 'vest':
             y = bottom-.15*fig.T
             for sign in (-1.,1.):
@@ -845,7 +845,7 @@ def _lower_outer_finish(ctx, pt, shell, side, top, bottom, hem, margin):
     if o.outer_finish == 'plain' or o.outer not in ('apron','coat','vest'):
         return
     sign = -1. if side == 'right' else 1.
-    contrast = light(o.outer_color,.37) if o.outer_finish == "utility" else o.accent_color if o.outer_finish=='embroidered' else light(o.outer_color,.30)
+    contrast = light(o.outer_color,.37) if o.outer_finish == "utility" else o.accent_color if o.outer_finish in ('embroidered','ceremonial_arch') else light(o.outer_color,.30)
     if o.outer == 'apron' and top <= fig.y_belt + .04*fig.T:
         y0 = top+.14*(hem-fig.y_belt)
         y1 = min(bottom-.03*fig.T,top+.58*(hem-fig.y_belt))
@@ -864,6 +864,26 @@ def _lower_outer_finish(ctx, pt, shell, side, top, bottom, hem, margin):
         y1 = fig.y_belt + .56*(hem-fig.y_belt)
         m = all_of(half_of(side),margin) if margin else half_of(side)
         _utility_pocket(ctx,pt,shell,sign*54.,y0,y1,top,bottom,21.,.083*fig.T,m,o.outer_color)
+    if o.outer == 'coat' and o.outer_finish == 'ceremonial_arch':
+        # Two concentric arches on each cloth lobe, clipped to this piece.
+        # The design moves with the coat and does not bridge its opening.
+        length=hem-fig.y_belt
+        def inside(a,y):
+            return min(half_of(side)(a,y),margin(a,y) if margin else 1.,
+                       y-top,bottom-y)
+        for center in (sign*55.,sign*134.):
+            for radius,rise in ((27.,.41),(19.,.32)):
+                def arc(a,y):
+                    u=wrap180(a-center)/radius
+                    v=(hem-.10*fig.T-y)/(rise*length)
+                    return min(inside(a,y),v,.105-abs(math.hypot(u,v)-1.))
+                pt.flat(loft_region(ctx.view,shell,top,bottom,arc,solid=False),contrast)
+        # A narrow upright strip follows the open edge down to the hem.
+        if margin:
+            for a in (sign*13.,sign*17.):
+                path=[(a,lerp(top+.01*fig.T,bottom-.018*fig.T,i/20)) for i in range(21)]
+                if all(inside(x,y)>0 for x,y in path):
+                    surface_polyline(ctx,pt,shell,path,contrast,FINE*1.1)
     if bottom >= hem-1e-6:
         y = hem-.055*fig.T
         if y > top:

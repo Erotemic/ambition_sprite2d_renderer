@@ -3973,10 +3973,11 @@ def glasses_parts(ctx: Ctx) -> List[Part]:
 
 _BANDS = {"cap": (0.25, 0.36), "flat_cap": (0.26, 0.33), "beanie": (0.27, 0.34), "headscarf": (0.24, 0.5), "top_hat": (0.24, 0.3),
           "bowler": (0.24, 0.3), "brimmed": (0.23, 0.29), "campaign": (0.23, 0.29), "helmet": (0.22, 0.46), "beret": (0.2, 0.3),
-          "garrison_cap": (0.17, 0.24), "peaked_cap": (0.24, 0.28)}
+          "garrison_cap": (0.17, 0.24), "peaked_cap": (0.24, 0.28),
+          "authority_command_cap": (0.24, 0.28)}
 _BANDS.update({kind: _BANDS["helmet"] for kind in HELMET_VARIANTS})
 #: The military hats: drawn by ``_military_hat``.
-_MILITARY = ("helmet", "beret", "garrison_cap", "peaked_cap")
+_MILITARY = ("helmet", "beret", "garrison_cap", "peaked_cap", "authority_command_cap")
 
 
 def hat_parts(ctx: Ctx, hat: str, color: str, feature: str) -> List[Part]:
@@ -4260,10 +4261,12 @@ def _military_hat(ctx: Ctx, pt: Paint, hat: str, col: str, t: float, band: Calla
         rx, rzf, rzb = sec.rx + t + 0.3, sec.rzf + t + 0.3, sec.rzb + t + 0.3
         y_bt = yb - 0.13 * hh - rise
         band_loft = Loft([RingKey(yb + 0.04 * hh, rx, rzf, rzb, 0.0, sec.cz, 2.1), RingKey(y_bt, rx * 1.01, rzf * 1.01, rzb * 1.01, 0.0, sec.cz, 2.1)])
+        command=hat=="authority_command_cap"
+        height=.075*hh if command else 0.
         crown = Loft([RingKey(y_bt + 0.01 * hh, rx * 1.01, rzf * 1.01, rzb * 1.01, 0.0, sec.cz, 2.1),
-                      RingKey(y_bt - 0.05 * hh, rx * 1.14, rzf * 1.3, rzb * 1.08, 0.0, sec.cz + 0.04 * hh, 2.3),
-                      RingKey(y_bt - 0.085 * hh, rx * 1.1, rzf * 1.26, rzb * 1.05, 0.0, sec.cz + 0.04 * hh, 2.4),
-                      RingKey(y_bt - 0.09 * hh, 0.0, 0.0, 0.0, 0.0, sec.cz + 0.04 * hh, 2.4)])
+                      RingKey(y_bt - 0.05 * hh - height*.60, rx * (1.19 if command else 1.14), rzf * 1.3, rzb * 1.08, 0.0, sec.cz + 0.04 * hh, 2.3),
+                      RingKey(y_bt - 0.085 * hh - height, rx * (1.15 if command else 1.1), rzf * 1.26, rzb * 1.05, 0.0, sec.cz + 0.04 * hh, 2.4),
+                      RingKey(y_bt - 0.09 * hh - height, 0.0, 0.0, 0.0, 0.0, sec.cz + 0.04 * hh, 2.4)])
         visor_col = "#2a2622"
         pts3 = [band_loft.point(a, yb + 0.03 * hh, 0.0) for a in range(-75, 76, 10)]
         tip3 = [band_loft.point(a, yb + 0.03 * hh + 0.11 * hh * math.cos(math.radians(a)), 0.2 * hh * math.cos(math.radians(a)) ** 0.8)
@@ -4278,7 +4281,18 @@ def _military_hat(ctx: Ctx, pt: Paint, hat: str, col: str, t: float, band: Calla
             pt.line(run, INK, 0.7)
             pt.line(run, UNIFORM["brass"], 0.4)
         shaded_region(ctx, pt, crown, crown.top, crown.bottom, col, lit=True, shade_frac=0.22, shade_cap=0.08 * hh)
-        insignia(ctx, pt, crown.point(0.0, y_bt - 0.035 * hh, 0.1), (0.0, -0.25, 1.0), 0.08 * hh)
+        if command:
+            from .helmetdesign import _surface_disc
+            gold='#d6b363'
+            for run in surface_line(ctx,crown,[(a,y_bt-.035*hh-height*.4) for a in range(-180,181,5)],out=.12,thresh=.08):
+                pt.line(run,gold,.025*hh,fixed=True)
+            cy=(y_bt-.049*hh-height*.5-fig.crown)/hh
+            _surface_disc(ctx,pt,crown,0.,cy,13.,.037,gold)
+            _surface_disc(ctx,pt,crown,0.,cy,8.5,.022,shade(col,.35))
+            if ctx.view.facing(0.)>.16:
+                pt.line([ctx.p(crown.point(0.,fig.fy(cy+f),.10)) for f in (-.043,.043)],gold,.020*hh,fixed=True)
+        else:
+            insignia(ctx, pt, crown.point(0.0, y_bt - 0.035 * hh, 0.1), (0.0, -0.25, 1.0), 0.08 * hh)
         if visor_front:
             pt.region([visor], visor_col, smooth=True)
             pt.flat([hull(ctx.p(q) for q in pts3[3:-3] + tip3[3:-3])], light(visor_col, 0.12), smooth=True)
