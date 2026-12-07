@@ -480,12 +480,19 @@ def _lamp(c,v,side,charge,dead):
 
 
 def _boss_eye(c,v,side,q):
-    """Headlight eye on a real outward-facing fender lens, not a decal.
+    """Articulate the headlight lens about its fixed fender mount.
 
-    The lens normal wraps 35 degrees toward the corner for profile reads.
-    Upper and lower metal shutters are drawn in the same projected plane.
+    The near lens faces outwards. In a front-quarter view, turn the far
+    lens towards the visible side to keep both eyes readable. Reduce this
+    turn to zero as the front passes out of view. The metal shutters and
+    pupil follow the same lens plane.
     """
-    ang=math.radians(38.*q.face)
+    wrap=38.
+    if side*v.s>0.:
+        # Keep the normal outward in the front view and rear views.
+        turn=smooth(abs(v.s))*smooth(v.c/.30)
+        wrap=38.-60.*turn
+    ang=math.radians(wrap*q.face)
     normal=(side*math.sin(ang),0.,math.cos(ang))
     if v.depth(normal)<=.015: return
     # Avoid seeing the far corner through the hood during rear-quarter turns.
