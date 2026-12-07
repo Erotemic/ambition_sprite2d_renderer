@@ -79,7 +79,9 @@ class Key:
     ``torso`` bends it over them, ``head`` nods (+ chin down); ``x``/``y`` move
     the root (+ forward / + down). ``pivot``: turn about the point this far
     above the hips instead of the hips (a roll spins about his middle).
-    ``rel``: limb angles are relative to the trunk (a spin carries them)."""
+    ``rel``: limb angles are relative to the trunk (a spin carries them).
+    ``view``: the rig document the pose is drawn on (``side``,
+    ``three_quarter`` or ``front``); a row may turn him between frames."""
 
     tilt: float = 0.0
     torso: float = 0.0
@@ -92,6 +94,7 @@ class Key:
     ff: Union[Foot, Leg] = Foot()
     pivot: Optional[float] = None
     rel: bool = False
+    view: str = "side"
 
 
 STAND = Key()
@@ -115,6 +118,7 @@ def tween(a: Key, b: Key, u: float) -> Key:
         x=_lerp(a.x, b.x, u), y=_lerp(a.y, b.y, u),
         near=limb(a.near, b.near), far=limb(a.far, b.far), nf=limb(a.nf, b.nf), ff=limb(a.ff, b.ff),
         pivot=b.pivot if u >= 0.5 else a.pivot, rel=b.rel if u >= 0.5 else a.rel,
+        view=b.view if u >= 0.5 else a.view,
     )
 
 

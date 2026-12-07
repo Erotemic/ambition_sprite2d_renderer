@@ -64,6 +64,23 @@ ROWS: List[Tuple[str, int, int]] = [
     ("anvil_meteor_spark", 7, 36),
     ("vent_down", 12, 45),
     ("redline_flex", 12, 60),
+    # The diagram of the motion (the second max-power pass).
+    ("half_turn_arc", 8, 38),
+    ("torque_arc", 7, 36),
+    ("torque_arc_low", 7, 36),
+    ("rivet_flash", 6, 34),
+    ("log_spiral", 10, 35),
+    ("polyhedron_burst", 10, 35),
+    ("standing_wave", 10, 40),
+    ("unit_circle", 12, 38),
+    ("protractor_arc", 8, 38),
+    ("heel_impulse", 6, 34),
+    ("convergence", 9, 34),
+    ("cycloid_trail", 8, 38),
+    ("impulse_series", 15, 40),
+    ("impulse_release", 6, 34),
+    ("euler_steps", 12, 38),
+    ("rising_vector", 10, 35),
 ]
 
 LOOPS = {"pressure_gauge_charge"}
@@ -137,6 +154,54 @@ EFFECT_SPECS: Dict[str, dict] = {
     "redline_flex": _spec(
         "Redline: a gauge over his head swings into the red and trembles there while steam bursts from both sides.",
         "taunt", relationship="active", orientation="radial", size=110),
+    "half_turn_arc": _spec(
+        "Half Turn: a semicircle drawn about the shoulder from +1 in front over the top to -1 behind, a dot at each end and a blue diameter between them.",
+        "up tilt", relationship="active", size=124),
+    "torque_arc": _spec(
+        "Moment Arm: a pivot at the shoulder, the radius swings from high to level and its tip draws an arc ticked every 10 degrees with an arrowhead.",
+        "forward tilt", relationship="active", size=120),
+    "torque_arc_low": _spec(
+        "Moment Arm (side kick): a pivot at the hip, the leg's radius swings up from forward-down to level and its tip draws a ticked arc with an arrowhead.",
+        "forward tilt (side kick)", relationship="active", size=110),
+    "rivet_flash": _spec(
+        "Rivet Hammer lands: a small rivet head with a ring, four ticks and a short four-point glint.",
+        "jab 3", orientation="radial", size=72),
+    "log_spiral": _spec(
+        "Angular Momentum: a logarithmic spiral winds 1.5 turns into the fist, a sharp radial burst at the fist, then the spiral runs into it.",
+        "forward smash", size=124),
+    "polyhedron_burst": _spec(
+        "Euler's Polyhedron: a turning wireframe icosahedron (brass front edges, blue back edges) glints, then bursts along its edges.",
+        "up smash", orientation="radial", size=110),
+    "standing_wave": _spec(
+        "Standing Wave: on the floor line, one damped hump stands between the fists and damped crests run out both ways, with grit at the fists.",
+        "down smash", orientation="surface_normal", size=124),
+    "unit_circle": _spec(
+        "Flywheel: one turn of a circle about the hips, traced clockwise from the top by a turning radius vector, with quarter ticks; it fades from its tail.",
+        "neutral air", relationship="active", orientation="radial", size=124),
+    "protractor_arc": _spec(
+        "Trip Hammer: an arc from behind and above, over the front to below, with a protractor scale of ticks; its bright head follows the swing.",
+        "forward air", relationship="active", size=124),
+    "heel_impulse": _spec(
+        "Back Piston: a short impulse arrow back from the heel with a small shock ring at its tip.",
+        "back air", orientation="negative_x_is_forward", size=84),
+    "convergence": _spec(
+        "Convergence Clap: nested arcs close in from both sides, each smaller by a constant ratio, to a flash and a ring at the limit point.",
+        "up air", orientation="radial", size=110),
+    "cycloid_trail": _spec(
+        "Brachistochrone: half an arch of a cycloid from upper back to the soles, its rolling circle in blue, a dot at each equal time step.",
+        "down air", relationship="active", orientation="gravity_down", size=124),
+    "impulse_series": _spec(
+        "Pressure Punch charge: arrows of L, L/2, L/4, L/8, L/16 stack head to tail and close on a blue limit tick at 2L; the stack lights up.",
+        "Pressure Punch (charge)", relationship="startup", size=124),
+    "impulse_release": _spec(
+        "Pressure Punch release: one long arrow (the sum, 2L) fires forward from the fist with a piston ring at its tip.",
+        "Pressure Punch (release)", relationship="release", size=124),
+    "euler_steps": _spec(
+        "Euler Step: three straight steps, each turned further down, with a node dot and a blue tangent tick at each node; the oldest goes first.",
+        "air side special", relationship="active", size=124),
+    "rising_vector": _spec(
+        "Boiler Uppercut: a vertical impulse arrow grows up out of a puff of steam, with cross ticks along it.",
+        "up special", relationship="active", orientation="gravity_up", size=124),
 }
 
 
@@ -440,6 +505,520 @@ def _redline_flex(c: Effect, p: float) -> None:
         c.pressure_wave(o, r + 4.0 + 22.0 * ring, 3.0, fx.RED, (1.0 - ring) * gone)
 
 
+# --- the diagram of the motion ---------------------------------------------------
+#
+# The strong moves draw the diagram of their own motion with construction
+# lines (`fx.Diagram`): brass for the motion, steel blue for the marks on it.
+# A drawer here works in body-local world units about its event point, so
+# its first line states the scale it was drawn for; widths are world px and
+# a brass line is at least 2.5 world px across with its edge.
+
+LINE = 1.6
+FINE = 1.2
+BLUE = fx.BLUE_LINE
+LIT = (fx.BRASS_LINE[0], fx.BRASS_HI, fx.WHITE)
+
+
+def _taper(n: int, lo: float, hi: float = 1.0) -> list[float]:
+    """Per-point weights from `lo` at the tail to `hi` at the head."""
+    return [lerp(lo, hi, i / max(1, n - 1)) for i in range(n)]
+
+
+def _half_turn_arc(c: Effect, p: float) -> None:
+    # Up tilt at the shoulder (4, -26), scale 1.5: the semicircle from +1 (in
+    # front) over the top to -1 (behind), drawn in the first 0.1 s.
+    d = fx.Diagram(c, 1.5)
+    r = 34.0
+    run = fx.ease_out(fx.between(0.0, 0.36, p))
+    a = -math.pi * (0.14 + 0.86 * run)
+    gone = 1.0 - fx.between(0.5, 1.0, p)
+    done = fx.between(0.3, 0.45, p)
+    d.stroke([(r, 0.0), (-r, 0.0)], FINE, 0.7 * done * gone, tone=BLUE)
+    d.dot((0.0, 0.0), 1.3, 0.8 * done * gone, tone=BLUE)
+    pts = d.arc_points((0.0, 0.0), r, 0.0, a)
+    if run > 0.5:
+        d.tick((0.0, -r), -math.pi / 2, 6.0, FINE, gone, centred=True)
+    d.stroke(pts, LINE, gone, weights=_taper(len(pts), 0.75))
+    d.dot((r, 0.0), 2.3, gone)
+    d.dot(fx.polar((0.0, 0.0), a, r), 2.3 + 0.5 * done, gone, tone=LIT)
+    flash = done * (1.0 - fx.between(0.4, 0.7, p))
+    d.glint((-r, 0.0), 6.0, flash)
+
+
+def _torque(c: Effect, p: float, scale: float, r: float, a0_deg: int, a1_deg: int) -> None:
+    """A moment arm about the frame centre (the pivot) swings from `a0_deg`
+    to `a1_deg`; its tip draws the arc, ticked every 10 degrees, with an
+    arrowhead at the end the swing reaches."""
+    d = fx.Diagram(c, scale)
+    a0, a1 = math.radians(a0_deg), math.radians(a1_deg)
+    turn = 1.0 if a1 > a0 else -1.0
+    swing = fx.ease_out(fx.between(0.0, 0.5, p))
+    a = lerp(a0, a1, 0.12 + 0.88 * swing)
+    gone = 1.0 - fx.between(0.5, 1.0, p)
+    d.stroke([(0.0, 0.0), fx.polar((0.0, 0.0), a0, r * 0.7)], FINE, 0.55 * gone, tone=BLUE)
+    for deg in sorted({a0_deg, a1_deg, *range(10 * math.ceil(min(a0_deg, a1_deg) / 10), max(a0_deg, a1_deg) + 1, 10)}):
+        t = math.radians(deg)
+        if (t - a) * turn <= 1e-3:
+            d.tick(fx.polar((0.0, 0.0), t, r + 2.0), t, 5.0 if deg in (a0_deg, a1_deg) else 3.0, FINE, gone)
+    pts = d.arc_points((0.0, 0.0), r, a0, a)
+    d.stroke(pts, LINE, gone, weights=_taper(len(pts), 0.6))
+    tip = fx.polar((0.0, 0.0), a, r)
+    d.stroke([(0.0, 0.0), fx.polar((0.0, 0.0), a, r - 2.0)], LINE, gone)
+    ahead = a + turn * math.pi / 2
+    d.arrowhead(fx.polar(tip, ahead, 3.0), ahead, 7.0, gone)
+    d.dot((0.0, 0.0), 2.2, gone, tone=BLUE)
+
+
+def _torque_arc(c: Effect, p: float) -> None:
+    # Forward tilt (the arm) at the shoulder (4, -26), scale 1.8: the moment
+    # arm swings from -50 to 0 degrees at radius 40.
+    _torque(c, p, 1.8, 40.0, -50, 0)
+
+
+def _torque_arc_low(c: Effect, p: float) -> None:
+    # Forward tilt (the side kick) at the hip (2, -2), scale 1.55: the leg is
+    # the moment arm; it swings UP from 36 degrees below level to level at
+    # radius 32.
+    _torque(c, p, 1.55, 32.0, 36, 0)
+
+
+def _rivet_flash(c: Effect, p: float) -> None:
+    # Jab 3 at the fist, scale 0.6: a rivet head about 16 px across.
+    d = fx.Diagram(c, 0.6)
+    flash = 1.0 - fx.between(0.0, 0.55, p)
+    gone = 1.0 - fx.between(0.35, 1.0, p)
+    d.ring((0.0, 0.0), lerp(5.0, 8.5, fx.ease_out(p)), 1.4, 1.0 - fx.between(0.25, 0.85, p))
+    for k in range(4):
+        ang = math.pi / 4 + k * math.pi / 2
+        d.tick(fx.polar((0.0, 0.0), ang, lerp(6.5, 9.5, fx.ease_out(p))), ang, 2.0, 0.9, gone)
+    d.dot((0.0, 0.0), 3.2, gone, tone=LIT)
+    d.glint((0.0, 0.0), lerp(10.0, 6.0, p), flash, color=fx.WHITE)
+
+
+_SPIRAL_R, _SPIRAL_B, _SPIRAL_TURN = 45.0, 0.257, 3.0 * math.pi
+
+
+def _spiral_at(s: float, spin: float = 0.0, loosen: float = 0.0) -> Point:
+    """The log spiral r = R e^(-b theta), `s` 0 at the outer end and 1 at
+    the inner; it winds clockwise and comes into the fist going forward.
+    `loosen` (0..1) lowers b, so the coil opens out from the fist."""
+    th = -math.pi / 2 - _SPIRAL_TURN * (1.0 - s) + spin
+    return fx.polar((0.0, 0.0), th, _SPIRAL_R * math.exp(-_SPIRAL_B * (1.0 - 0.65 * loosen) * _SPIRAL_TURN * s))
+
+
+def _log_spiral(c: Effect, p: float) -> None:
+    # Forward smash at the fist (~(40, -14)), scale 1.75: a 1.5-turn
+    # logarithmic spiral, 45 px out, wound into the fist in 4 frames.
+    d = fx.Diagram(c, 1.75)
+    head = 0.1 + 0.83 * fx.between(0.0, 0.33, p) ** 0.8
+    unwind = fx.ease_out(fx.between(0.38, 1.0, p))
+    spin = -0.7 * unwind
+    gone = 1.0 - fx.between(0.6, 1.0, p)
+    n = 90
+    ss = [head * i / n for i in range(n + 1)]
+    pts = [_spiral_at(s, spin, unwind) for s in ss]
+    d.stroke(pts, LINE, gone, weights=[lerp(0.45, 1.0, s) * (1.0 - 0.5 * unwind * (1.0 - s)) for s in ss])
+    # Equiangular: blue ticks cross it at the same angle each quarter turn.
+    for j in range(1, 6):
+        s = j / 4.0 * (2.0 * math.pi) / _SPIRAL_TURN
+        if s < head - 0.02:
+            q = _spiral_at(s, spin, unwind)
+            if math.hypot(*q) < 14.0:
+                continue
+            q2 = _spiral_at(s + 0.004, spin, unwind)
+            ang = math.atan2(q2[1] - q[1], q2[0] - q[0]) + math.pi / 2
+            d.tick(q, ang, 5.0, FINE, gone * (1.0 - unwind), centred=True)
+    if head < 0.92:
+        d.dot(pts[-1], 2.0, gone, tone=LIT)
+    burst = fx.between(0.3, 0.42, p) * (1.0 - fx.between(0.45, 0.85, p))
+    if burst > 0.0:
+        out = fx.ease_out(fx.between(0.3, 0.7, p))
+        for k in range(8):
+            ang = k * math.tau / 8 + 0.2
+            long = k % 2 == 0
+            r0, r1 = 3.0 + 6.0 * out, (8.0 if long else 5.0) + (16.0 if long else 9.0) * out
+            d.stroke([fx.polar((0.0, 0.0), ang, r0), fx.polar((0.0, 0.0), ang, r1)], LINE if long else FINE, burst,
+                     tone=fx.BRASS_LINE if long else BLUE, weights=[1.0, 0.3])
+        d.ring((0.0, 0.0), 4.0 + 12.0 * out, FINE, burst * (1.0 - out))
+        d.glint((0.0, 0.0), 11.0 * (1.0 - 0.5 * out), burst, color=fx.WHITE)
+    d.dot((0.0, 0.0), 1.8, gone * fx.between(0.25, 0.35, p) * (1.0 - fx.between(0.4, 0.8, p)), tone=LIT)
+
+
+_PHI = (1.0 + math.sqrt(5.0)) / 2.0
+_ICO_V = [(0.0, s1, s2 * _PHI) for s1 in (-1, 1) for s2 in (-1, 1)] + \
+         [(s1, s2 * _PHI, 0.0) for s1 in (-1, 1) for s2 in (-1, 1)] + \
+         [(s2 * _PHI, 0.0, s1) for s1 in (-1, 1) for s2 in (-1, 1)]
+_ICO_E = [(i, j) for i in range(12) for j in range(i + 1, 12)
+          if abs(math.dist(_ICO_V[i], _ICO_V[j]) - 2.0) < 1e-6]
+
+
+def _ico_project(yaw: float, pitch: float, r: float) -> list[tuple[float, float, float]]:
+    """Each vertex as (x, y, depth): world px about the centre, depth > 0 is
+    toward the viewer."""
+    out = []
+    unit = r / math.sqrt(1.0 + _PHI * _PHI)
+    cy, sy, cp, sp = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch)
+    for x, y, z in _ICO_V:
+        x, z = x * cy + z * sy, -x * sy + z * cy
+        y, z = y * cp - z * sp, y * sp + z * cp
+        f = 4.2 / (4.2 - z / math.sqrt(1.0 + _PHI * _PHI))
+        out.append((x * unit * f, y * unit * f, z))
+    return out
+
+
+def _polyhedron_burst(c: Effect, p: float) -> None:
+    # Up smash at (0, -70), scale 1.5: a wireframe icosahedron 22 px in
+    # radius turns a little, its vertices glint, then it bursts along its
+    # edges.
+    d = fx.Diagram(c, 1.5)
+    grow = 0.82 + 0.18 * fx.ease_out(fx.between(0.0, 0.15, p))
+    verts = _ico_project(0.35 + 0.9 * p, 0.42 + 0.25 * p, 22.0 * grow)
+    burst = fx.between(0.36, 1.0, p)
+    fly = 16.0 * fx.ease_out(burst)
+    gone = 1.0 - fx.between(0.55, 1.0, p)
+    hold = 1.0 - fx.between(0.0, 0.12, p)
+    c.glow(d.at((0.0, 0.0)), 26.0 * d.k, fx.CREAM, 0.22 * hold)
+    edges = sorted(_ICO_E, key=lambda e: verts[e[0]][2] + verts[e[1]][2])
+    for i, j in edges:
+        (x0, y0, z0), (x1, y1, z1) = verts[i], verts[j]
+        front = (z0 + z1) > 0.0
+        mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+        m = math.hypot(mx, my) or 1.0
+        dx, dy = mx / m * fly, my / m * fly
+        shrink = 1.0 - 0.6 * burst
+        a = ((x0 - mx) * shrink + mx + dx, (y0 - my) * shrink + my + dy)
+        b = ((x1 - mx) * shrink + mx + dx, (y1 - my) * shrink + my + dy)
+        w = (LINE * 0.85 if front else FINE * 0.85) * (1.0 - 0.45 * burst)
+        d.stroke([a, b], w, gone * (1.0 if front else 0.6), tone=fx.BRASS_LINE if front else BLUE)
+    glint = fx.between(0.04, 0.14, p) * (1.0 - fx.between(0.22, 0.4, p))
+    for k, (x, y, z) in enumerate(verts):
+        if z > -0.2:
+            d.dot((x, y), 1.4, (1.0 - fx.between(0.36, 0.48, p)) * gone, tone=LIT)
+            if glint > 0.0 and k % 2 == 0:
+                d.glint((x, y), 6.0, glint, angle=0.4 * k)
+
+
+def _grit(d: fx.Diagram, at: Point, p: float, *, seed: int, count: int = 7) -> None:
+    """Chips knocked up out of the floor at `at`: each flies up and falls
+    back, and is gone before it reaches the floor line again."""
+    for i, part in enumerate(fx.particles(seed, count, -math.pi / 2, 1.9)):
+        t = max(0.0, p - part.delay * 0.5)
+        v = 70.0 * part.speed
+        x = at[0] + math.cos(part.angle) * v * t
+        y = at[1] + math.sin(part.angle) * v * t + 150.0 * t * t
+        if y > at[1] - 1.0 or t <= 0.0:
+            continue
+        s = 1.3 * part.size * (1.0 - 0.4 * t)
+        chip = [fx.polar((x, y), part.spin * t * 3.0 + i + k * math.tau / 4, s * (1.0 if k % 2 == 0 else 0.55)) for k in range(4)]
+        fx.rimmed(d.c, [d.at(q) for q in chip], ((128, 112, 96), fx.STEEL, fx.BRASS)[i % 3], fx.fade(t, 0.25, 0.6), grow=0.6)
+
+
+def _standing_wave(c: Effect, p: float) -> None:
+    # Down smash at the floor under him (0, 44), scale 2.7: the fists land at
+    # x +-30; between them the floor stands in one damped hump (nodes at the
+    # fists), and crests run out from each fist to +-70.
+    d = fx.Diagram(c, 2.7)
+    gone = 1.0 - fx.between(0.6, 1.0, p)
+    front = 30.0 + 42.0 * fx.ease_out(fx.between(0.0, 0.6, p))
+    d.stroke([(-front, 0.0), (front, 0.0)], FINE * 1.1, 0.6 * gone, tone=BLUE)
+    for side in (-1.0, 1.0):
+        d.tick((side * 30.0, 0.0), math.pi / 2, 9.0, FINE * 1.2, gone, centred=True)
+    # The standing part: A cos(pi x / 60) cos(w t), drawn where it is up.
+    stand = 18.0 * math.cos(p * math.tau * 1.6) * math.exp(-2.2 * p)
+    if stand > 0.6:
+        xs = [-30.0 + 60.0 * i / 40 for i in range(41)]
+        d.stroke([(x, -stand * math.cos(math.pi * x / 60.0)) for x in xs], LINE * 1.3, gone)
+    # The travelling part: crests out of each fist, lower as they go.
+    lam = 32.0
+    shift = 70.0 * p
+    for side in (-1.0, 1.0):
+        lobe: list[Point] = []
+        weights: list[float] = []
+        x = 30.0
+        while x <= front + 1e-6:
+            u = x - 30.0
+            amp = 22.0 * math.exp(-u / 36.0) * fx.between(0.0, 4.0, u) * (1.0 - 0.6 * p) * (1.0 - fx.between(front - 12.0, front, x) * 0.7)
+            ph = math.cos(math.tau * (u - shift) / lam)
+            if ph > 0.0 and u > 0.5:
+                lobe.append((side * x, -amp * ph))
+                weights.append(1.0 - fx.between(62.0, 72.0, x))
+            elif lobe:
+                if len(lobe) > 2:
+                    d.stroke(lobe, LINE * 1.3, gone, weights=weights)
+                lobe, weights = [], []
+            x += 0.75
+        if len(lobe) > 2:
+            d.stroke(lobe, LINE * 1.3, gone, weights=weights)
+        _grit(d, (side * 30.0, 0.0), p, seed=81 + int(side > 0))
+
+
+def _unit_circle(c: Effect, p: float) -> None:
+    # Neutral air about his hips (0, -4), scale 1.65: one turn of radius 38,
+    # clockwise from the top (rolling forward), with the turning radius.
+    d = fx.Diagram(c, 1.65)
+    r = 38.0
+    head = 0.05 + 0.95 * fx.between(0.0, 0.72, p)
+    tail = fx.between(0.32, 1.0, p) ** 1.3
+    gone = 1.0 - fx.between(0.78, 1.0, p)
+    for k in range(4):
+        ang = k * math.pi / 2
+        d.tick(fx.polar((0.0, 0.0), ang, r), ang, 6.0, FINE, 0.85 * gone, centred=True)
+    th = -math.pi / 2 + math.tau * head
+    if head > tail + 0.005:
+        pts = d.arc_points((0.0, 0.0), r, -math.pi / 2 + math.tau * tail, th)
+        d.stroke(pts, LINE, gone, weights=_taper(len(pts), 0.15))
+    tip = fx.polar((0.0, 0.0), th, r)
+    spoke = 1.0 - fx.between(0.7, 0.95, p)
+    d.arrow((0.0, 0.0), fx.polar((0.0, 0.0), th, r - 1.0), LINE, spoke, head=7.0)
+    d.dot((0.0, 0.0), 2.2, gone, tone=BLUE)
+    closed = fx.between(0.66, 0.74, p) * (1.0 - fx.between(0.74, 0.92, p))
+    d.glint(tip, 6.0, closed)
+
+
+def _protractor_arc(c: Effect, p: float) -> None:
+    # Forward air at the shoulder (4, -26), scale 1.55: the two fists swing
+    # from -110 to +60 degrees at radius 36; the arc carries a protractor
+    # scale (a tick each 10 degrees, a long one each 30).
+    d = fx.Diagram(c, 1.55)
+    r = 36.0
+    a0, a1 = math.radians(-110.0), math.radians(60.0)
+    head = fx.ease_out(fx.between(0.0, 0.45, p))
+    tail = fx.between(0.25, 1.0, p) ** 1.2
+    gone = 1.0 - fx.between(0.8, 1.0, p)
+    ah = lerp(a0, a1, 0.12 + 0.88 * head)
+    at_ = lerp(a0, a1, tail)
+    if ah <= at_ + 0.01:
+        return
+    for deg in range(-110, 61, 10):
+        t = math.radians(deg)
+        if at_ < t < ah:
+            w = (t - at_) / (ah - at_)
+            long = deg % 30 == 0
+            d.tick(fx.polar((0.0, 0.0), t, r - 1.5), t + math.pi, 5.5 if long else 3.0, FINE * (1.0 if long else 0.8),
+                   gone * (0.25 + 0.75 * w))
+    pts = d.arc_points((0.0, 0.0), r, at_, ah)
+    d.stroke(pts, LINE, gone, weights=_taper(len(pts), 0.15))
+    swing = 1.0 - fx.between(0.45, 0.7, p)
+    tip = fx.polar((0.0, 0.0), ah, r)
+    d.dot(tip, 2.6, gone, tone=LIT)
+    d.glint(tip, 5.0, swing, angle=ah)
+
+
+def _heel_impulse(c: Effect, p: float) -> None:
+    # Back air at the heel (~(-38, 6)), scale 1.4: a short impulse arrow back.
+    d = fx.Diagram(c, 1.4)
+    out = fx.ease_out(fx.between(0.0, 0.35, p))
+    length = lerp(9.0, 21.0, out)
+    tail = -2.0 - 12.0 * fx.between(0.4, 1.0, p)
+    gone = 1.0 - fx.between(0.45, 1.0, p)
+    d.arrow((tail, 0.0), (-2.0 - length, 0.0), LINE, gone, head=6.5)
+    ring = fx.between(0.1, 0.25, p)
+    spread = fx.ease_out(fx.between(0.1, 0.9, p))
+    d.ring((-2.0 - length - 1.0 - 3.0 * spread, 0.0), lerp(4.0, 9.0, spread), FINE, ring * (1.0 - fx.between(0.35, 0.95, p)),
+           aspect=0.34, angle=math.pi / 2)
+    d.dot((-2.0, 0.0), 1.6, gone * (1.0 - fx.between(0.2, 0.5, p)), tone=BLUE)
+
+
+def _convergence(c: Effect, p: float) -> None:
+    # Up air at the meeting point (0, -62), scale 1.6: arcs close in from both
+    # sides, each 0.6 of the last, at times that also shrink by 0.6, so they
+    # reach the point at a finite time (p 0.55): a flash and a ring.
+    d = fx.Diagram(c, 1.6)
+    q, limit = 0.6, 0.55
+    gone = 1.0 - fx.between(0.8, 1.0, p)
+    for n in range(7):
+        t_n = limit * (1.0 - q ** n)
+        if p < t_n - 1e-6:
+            break
+        rn = 38.0 * q ** n
+        local = (p - t_n) / max(0.02, limit * q ** n * (1.0 - q))
+        grow = fx.ease_out(min(1.0, local + 0.35))
+        age = fx.between(t_n + 0.05, limit + 0.1, p)
+        a = (1.0 - 0.55 * age) * gone * (1.0 - fx.between(limit + 0.05, limit + 0.3, p))
+        if a <= 0.0 or rn < 2.5:
+            continue
+        span = math.radians(50.0) * grow
+        w = max(0.9, LINE * (1.0 - 0.08 * n)) * (1.0 - 0.3 * age)
+        for side in (1.0, -1.0):
+            mid = math.radians(18.0) if side > 0 else math.pi - math.radians(18.0)
+            pts = d.arc_points((0.0, 0.0), rn, mid - span, mid + span)
+            d.stroke(pts, w, a)
+    d.tick((0.0, 0.0), 0.0, 5.0, FINE, 0.6 * (1.0 - fx.between(limit - 0.05, limit, p)), centred=True)
+    d.tick((0.0, 0.0), math.pi / 2, 5.0, FINE, 0.6 * (1.0 - fx.between(limit - 0.05, limit, p)), centred=True)
+    hit = fx.between(limit - 0.02, limit + 0.03, p)
+    if hit > 0.0:
+        out = fx.ease_out(fx.between(limit, 1.0, p))
+        d.ring((0.0, 0.0), 4.0 + 18.0 * out, LINE * (1.0 - 0.5 * out), hit * (1.0 - fx.between(limit + 0.1, 1.0, p)))
+        d.glint((0.0, 0.0), 12.0 * (1.0 - 0.6 * out), hit * (1.0 - fx.between(limit + 0.05, limit + 0.35, p)), color=fx.WHITE)
+        d.dot((0.0, 0.0), 2.0, hit * gone, tone=LIT)
+
+
+def _cycloid_at(th: float, r: float) -> Point:
+    """The cycloid from its cusp (upper back, th 0) to its low point (the
+    frame centre, th pi). Time on a brachistochrone is linear in th."""
+    return (r * (th - math.sin(th)) - math.pi * r, -r * (1.0 + math.cos(th)))
+
+
+def _cycloid_trail(c: Effect, p: float) -> None:
+    # Down air at his soles (0, 40), scale 2: half an arch of a cycloid of
+    # radius 14 (rolled along the floor line) from 44 px back and 28 up down
+    # to the soles, with a dot at each equal time step.
+    d = fx.Diagram(c, 2.0)
+    r = 14.0
+    run = min(1.0, 0.1 + p / 0.5)
+    th = math.pi * run
+    tail = math.pi * fx.between(0.45, 1.0, p) ** 1.2
+    gone = 1.0 - fx.between(0.8, 1.0, p)
+    roll = 1.0 - fx.between(0.45, 0.65, p)
+    if roll > 0.0:
+        centre = (r * th - math.pi * r, -r)
+        d.ring(centre, r, FINE * 0.9, 0.45 * roll, tone=BLUE)
+        d.stroke([centre, _cycloid_at(th, r)], FINE * 0.9, 0.55 * roll, tone=BLUE)
+        d.stroke([(-math.pi * r - 2.0, 0.0), (6.0, 0.0)], FINE * 0.9, 0.4 * roll, tone=BLUE)
+    if th > tail + 0.01:
+        n = 60
+        ts = [lerp(tail, th, i / n) for i in range(n + 1)]
+        d.stroke([_cycloid_at(t, r) for t in ts], LINE, gone, weights=_taper(n + 1, 0.2 if tail > 0 else 0.7))
+    for j in range(7):
+        tj = math.pi * j / 6
+        if tail - 0.05 <= tj <= th + 1e-6:
+            d.dot(_cycloid_at(tj, r), 1.6, gone, tone=LIT if j == 6 else fx.BRASS_LINE)
+    land = fx.between(0.45, 0.5, p)
+    if land > 0.0:
+        out = fx.ease_out(fx.between(0.48, 1.0, p))
+        d.ring((0.0, 0.0), 4.0 + 14.0 * out, FINE, land * (1.0 - out), aspect=0.35)
+        d.glint((0.0, 0.0), 9.0 * (1.0 - out), land * (1.0 - fx.between(0.5, 0.75, p)), color=fx.WHITE)
+
+
+def _impulse_series(c: Effect, p: float) -> None:
+    # Pressure Punch's charge at the drawn-back fist (~(-10, -20)), scale
+    # 1.75: arrows of L, L/2, L/4 ... (L 22) stack head to tail and close on
+    # the limit 2L (a blue tick); there the stack lights up.
+    d = fx.Diagram(c, 1.75)
+    L = 22.0
+    gone = 1.0 - fx.between(0.86, 1.0, p)
+    reached = fx.between(0.62, 0.7, p)
+    glow = reached * (1.0 - fx.between(0.78, 1.0, p))
+    d.dot((0.0, 0.0), 1.8, gone, tone=BLUE)
+    d.tick((2.0 * L, 0.0), math.pi / 2, lerp(9.0, 12.0, reached), FINE * (1.0 + 0.3 * reached), lerp(0.6, 1.0, reached) * gone, centred=True)
+    if glow > 0.0:
+        c.glow(d.at((L, 0.0)), 1.15 * L * d.k, fx.CREAM, 0.35 * glow, aspect=0.22)
+    for n in range(5):
+        t_n = 0.13 * n
+        if p < t_n:
+            break
+        grow = fx.ease_out(min(1.0, (p - t_n) / 0.1 + 0.3))
+        x0 = 2.0 * L * (1.0 - 0.5 ** n)
+        length = L * 0.5 ** n
+        x1 = x0 + length * grow
+        a = (1.0 - 0.13 * n) * gone
+        w = LINE * (1.0 - 0.13 * n)
+        head = max(1.3, min(7.0, length * 0.45))
+        d.arrow((x0 + 0.6, 0.0), (x1, 0.0), w, a, head=head)
+        if glow > 0.0:
+            d.arrow((x0 + 0.6, 0.0), (x1, 0.0), w, a * glow, head=head, tone=LIT)
+
+
+def _impulse_release(c: Effect, p: float) -> None:
+    # Pressure Punch's release at the fist (36, -12), scale 1.9: the sum,
+    # one arrow 2L (44) long, fired forward with a piston ring at its tip.
+    d = fx.Diagram(c, 1.9)
+    x1 = lerp(14.0, 44.0, fx.ease_out(fx.between(0.0, 0.3, p)))
+    x0 = 44.0 * fx.between(0.3, 0.9, p) ** 1.5
+    gone = 1.0 - fx.between(0.45, 1.0, p)
+    if x1 > x0 + 1.0:
+        d.arrow((x0, 0.0), (x1, 0.0), LINE * 1.25, gone, head=8.0)
+        d.arrow((x0, 0.0), (x1, 0.0), LINE * 1.25, gone * (1.0 - fx.between(0.0, 0.4, p)), head=8.0, tone=LIT)
+    out = fx.ease_out(p)
+    d.ring((x1 + 1.0, 0.0), lerp(7.0, 11.0, out), FINE, 1.0 - fx.between(0.25, 0.9, p), aspect=0.32, angle=math.pi / 2)
+    d.ring((x1 - 3.0 - 6.0 * out, 0.0), lerp(5.0, 8.0, out), FINE * 0.8, 0.7 * (1.0 - fx.between(0.15, 0.7, p)), tone=BLUE,
+           aspect=0.32, angle=math.pi / 2)
+
+
+def _euler_nodes(h: float = 18.0, turn: float = math.radians(12.0)) -> list[Point]:
+    """Euler's method: three straight steps, each turned `turn` further down,
+    ending at the frame centre."""
+    dirs = [k * turn for k in range(3)]
+    x, y = 0.0, 0.0
+    nodes = [(x, y)]
+    for a in reversed(dirs):
+        x, y = x - h * math.cos(a), y - h * math.sin(a)
+        nodes.append((x, y))
+    return nodes[::-1]
+
+
+def _euler_true_curve(start: Point, length: float, turn: float, n: int = 24) -> list[Point]:
+    """A curve from `start` whose direction turns evenly from 0 to `turn`
+    over `length` (the exact path the Euler steps approximate)."""
+    pts = [start]
+    x, y = start
+    ds = length / n
+    for i in range(n):
+        a = turn * (i + 0.5) / n
+        x, y = x + ds * math.cos(a), y + ds * math.sin(a)
+        pts.append((x, y))
+    return pts
+
+
+def _euler_steps(c: Effect, p: float) -> None:
+    # Air side special behind him at (-20, 0), scale 2.2: three 18 px steps,
+    # each 12 degrees steeper, from 52 px back to the frame centre, with a
+    # node dot and a blue tangent tick at each node.
+    d = fx.Diagram(c, 2.2)
+    nodes = _euler_nodes()
+    turn = math.radians(12.0)
+    # The true curve the steps follow: its slope turns all the way, not in
+    # steps, so it runs below them. Faint blue dashes, drawn with the steps.
+    true = _euler_true_curve(nodes[0], 54.0, 3.0 * turn)
+    drawn = fx.between(0.0, 0.55, p)
+    dashes = 1.0 - fx.between(0.55, 0.85, p)
+    for j in range(0, len(true) - 1, 2):
+        if j / (len(true) - 1) <= drawn:
+            d.stroke(true[j:j + 2], FINE * 0.75, 0.55 * dashes, tone=BLUE, edge=0.3)
+    for k in range(4):
+        born = 0.2 * k
+        fade_k = 1.0 - fx.between(0.52 + 0.1 * k, 0.72 + 0.1 * k, p)
+        if p < born - 0.08:
+            break
+        if k < 3:
+            grow = fx.ease_out(min(1.0, (p - born) / 0.12 + 0.15))
+            a, b = nodes[k], nodes[k + 1]
+            tip = (lerp(a[0], b[0], grow), lerp(a[1], b[1], grow))
+            if p >= born:
+                d.stroke([a, tip], LINE, fade_k, weights=[0.75, 1.0])
+        show = fx.between(born - 0.08, born, p) * fade_k
+        # The tangent he was on, carried past the node: the next step turns
+        # down from it.
+        if k == 0:
+            d.tick(nodes[0], math.pi, 4.0, FINE, show)
+        else:
+            d.tick(nodes[k], (k - 1) * turn, 9.0, FINE, show)
+        d.dot(nodes[k], 1.7, show, tone=LIT if k == 3 else fx.BRASS_LINE)
+
+
+def _rising_vector(c: Effect, p: float) -> None:
+    # Up special at the launch point (0, 30), scale 2.1: a vertical impulse
+    # arrow grows 54 px up out of a puff of steam, ticked across every 9 px.
+    d = fx.Diagram(c, 2.1)
+    top = lerp(10.0, 54.0, fx.ease_out(fx.between(0.0, 0.4, p)))
+    bottom = 54.0 * fx.between(0.45, 0.95, p) ** 1.4
+    gone = 1.0 - fx.between(0.6, 1.0, p)
+    base = d.at((0.0, 0.0))
+    k = d.k
+    puff = fx.ease_out(fx.between(0.0, 0.5, p))
+    billows = fx.jet_billows(base, (base[0], base[1] - 30.0 * k), 0.2 + 0.8 * puff, 0.6 * fx.between(0.3, 1.0, p),
+                             r0=6.0 * k, r1=10.0 * k, count=7, wobble=2.0 * k, phase=p * 5)
+    billows += [Billow((base[0] + side * (5.0 + 9.0 * puff) * k, base[1] - 2.0 * k), (6.0 + 3.0 * puff) * k, (5.0 + 2.0 * puff) * k, 0.9)
+                for side in (-1.0, 1.0)]
+    fx.steam(c, billows, phase=p * 4, opacity=0.95 * (1.0 - fx.between(0.4, 0.8, p)), detail=1.3)
+    if top > bottom + 2.0:
+        for j in range(1, 6):
+            y = 9.0 * j
+            if bottom < y < top - 7.0:
+                d.tick((0.0, -y), 0.0, 5.5, FINE, gone, centred=True)
+        d.arrow((0.0, -bottom), (0.0, -top), LINE * 1.2, gone, head=8.0)
+
+
 DRAWERS = {
     "piston_knuckle_burst": _piston_knuckle_burst,
     "piston_drive": _piston_drive,
@@ -453,6 +1032,22 @@ DRAWERS = {
     "anvil_meteor_spark": _anvil_meteor_spark,
     "vent_down": _vent_down,
     "redline_flex": _redline_flex,
+    "half_turn_arc": _half_turn_arc,
+    "torque_arc": _torque_arc,
+    "torque_arc_low": _torque_arc_low,
+    "rivet_flash": _rivet_flash,
+    "log_spiral": _log_spiral,
+    "polyhedron_burst": _polyhedron_burst,
+    "standing_wave": _standing_wave,
+    "unit_circle": _unit_circle,
+    "protractor_arc": _protractor_arc,
+    "heel_impulse": _heel_impulse,
+    "convergence": _convergence,
+    "cycloid_trail": _cycloid_trail,
+    "impulse_series": _impulse_series,
+    "impulse_release": _impulse_release,
+    "euler_steps": _euler_steps,
+    "rising_vector": _rising_vector,
 }
 
 

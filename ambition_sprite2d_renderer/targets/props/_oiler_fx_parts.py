@@ -18,10 +18,13 @@ Rules for every part here:
 from __future__ import annotations
 
 import math
+from contextlib import contextmanager
 from typing import Callable, Sequence
 
+from PIL import Image
+
 from ...authoring.fx_motion import Billow, Effect, fade, particles, polar
-from ...authoring.rig import clamp, lerp, smoothstep
+from ...authoring.rig import clamp, lerp, smoothstep, tube_outline
 
 Point = tuple[float, float]
 RGB = tuple[int, int, int]
@@ -270,3 +273,128 @@ def gauge(c: Effect, center: Point, r: float, needle: float, alpha: float, *, re
     back = polar(center, a + math.pi, r * 0.16)
     c.ribbon([back, center, tip], [r * 0.05, r * 0.07, 0.2], RED if needle > red_from else INK, alpha)
     disc(c, center, r * 0.1, BRASS_HI, alpha, rim=INK, grow=0.6)
+
+
+# --- construction lines (max power) --------------------------------------------
+#
+# At max power a strong move draws the diagram of its own motion: thin lines
+# made by the motion and gone with it. Each line has three bands: a dark brown
+# edge (it reads on a pale room), a body and a light core (it reads on a dark
+# room). Brass is the motion; steel blue is a secondary mark (a tick, a pivot,
+# a construction line).
+
+#: (edge, body, core) of a line.
+BRASS_LINE = ((66, 38, 12), (216, 160, 64), (255, 238, 186))
+BLUE_LINE = ((22, 36, 56), (104, 152, 198), (204, 228, 246))
+#: The world size of a logical effect frame at scale 1 (`draw_effect_clip`).
+FX_WORLD_SIZE = 56.0
+
+
+@contextmanager
+def group(c: Effect, alpha: float):
+    """Paint the body of the block at full strength, then lay it down at
+    `alpha`, so a fading shape fades as one (its bands do not show through
+    each other)."""
+    saved = c.image
+    c.image = Image.new("RGBA", saved.size)
+    try:
+        yield
+    finally:
+        layer, c.image = c.image, saved
+        a = clamp(alpha)
+        if a > 0.003:
+            if a < 0.997:
+                layer.putalpha(layer.getchannel("A").point(lambda v: round(v * a)))
+            saved.alpha_composite(layer)
+
+
+class Diagram:
+    """Draw in body-local world units about the event point.
+
+    The frame's centre is the event point. The game draws the frame as a
+    square of ``FX_WORLD_SIZE * scale`` world px, so a drawer that states its
+    scale draws its geometry and its line widths in world units, and they
+    keep their size in the game. +x is the way he faces, +y is down."""
+
+    def __init__(self, c: Effect, scale: float):
+        self.c = c
+        self.scale = scale
+        self.k = c.size[0] / (FX_WORLD_SIZE * scale)
+        self.cx, self.cy = c.size[0] / 2.0, c.size[1] / 2.0
+
+    def at(self, p: Point) -> Point:
+        return (self.cx + p[0] * self.k, self.cy + p[1] * self.k)
+
+    def stroke(self, pts: Sequence[Point], width: float, alpha: float = 1.0, *, tone=BRASS_LINE,
+               weights: Sequence[float] | None = None, edge: float = 0.45, caps: bool = True) -> None:
+        """A line through world points: `width` is the body's width, the edge
+        adds `edge` on each side. `weights` (0..1 per point) taper it."""
+        if alpha <= 0.003 or len(pts) < 2:
+            return
+        px = [self.at(p) for p in pts]
+        w = list(weights) if weights is not None else [1.0] * len(px)
+        with group(self.c, alpha):
+            for color, half in ((tone[0], width / 2 + edge), (tone[1], width / 2), (tone[2], width * 0.19)):
+                hw = [half * self.k * clamp(v) for v in w]
+                self.c.poly(tube_outline(px, hw), color)
+                if caps:
+                    for end, r in ((px[0], hw[0]), (px[-1], hw[-1])):
+                        self.c.ellipse(end, r, r, color)
+
+    def arc_points(self, center: Point, r: float, a0: float, a1: float, *, aspect: float = 1.0) -> list[Point]:
+        n = max(2, int(abs(a1 - a0) * 18) + 1)
+        return [polar(center, lerp(a0, a1, i / n), r, aspect) for i in range(n + 1)]
+
+    def arrowhead(self, tip: Point, angle: float, size: float, alpha: float = 1.0, *, tone=BRASS_LINE, edge: float = 0.45) -> None:
+        """A barbed head at `tip` pointing along `angle`, `size` long."""
+        if alpha <= 0.003 or size <= 0.0:
+            return
+        back = polar(tip, angle + math.pi, size)
+        notch = polar(tip, angle + math.pi, size * 0.68)
+        head = [tip, polar(back, angle + math.pi / 2, size * 0.42), notch, polar(back, angle - math.pi / 2, size * 0.42)]
+        cx = sum(x for x, _ in head) / 4
+        cy = sum(y for _, y in head) / 4
+        span = max(math.hypot(x - cx, y - cy) for x, y in head)
+        with group(self.c, alpha):
+            self.c.poly([self.at(p) for p in scaled(head, (cx, cy), (span + edge * 1.6) / span)], tone[0])
+            self.c.poly([self.at(p) for p in head], tone[1])
+            self.c.line([self.at(notch), self.at(polar(tip, angle + math.pi, size * 0.15))], tone[2], max(0.5, size * 0.12 * self.k))
+
+    def arrow(self, tail: Point, tip: Point, width: float, alpha: float = 1.0, *, head: float | None = None, tone=BRASS_LINE) -> None:
+        """A straight vector from `tail` to `tip` with its head on the tip."""
+        length = math.hypot(tip[0] - tail[0], tip[1] - tail[1])
+        if alpha <= 0.003 or length < 1e-3:
+            return
+        ang = math.atan2(tip[1] - tail[1], tip[0] - tail[0])
+        size = min(head if head is not None else width * 3.6, length)
+        with group(self.c, alpha):
+            neck = polar(tip, ang + math.pi, size * 0.6)
+            if length > size * 0.6:
+                self.stroke([tail, neck], width, tone=tone)
+            self.arrowhead(tip, ang, size, tone=tone)
+
+    def dot(self, p: Point, r: float, alpha: float = 1.0, *, tone=BRASS_LINE, edge: float = 0.45) -> None:
+        """A node: a disc with a dark edge and a light centre."""
+        if alpha <= 0.003 or r <= 0.0:
+            return
+        x, y = self.at(p)
+        k = self.k
+        with group(self.c, alpha):
+            self.c.ellipse((x, y), (r + edge) * k, (r + edge) * k, tone[0])
+            self.c.ellipse((x, y), r * k, r * k, tone[1])
+            self.c.ellipse((x - 0.2 * r * k, y - 0.2 * r * k), 0.45 * r * k, 0.45 * r * k, tone[2])
+
+    def ring(self, p: Point, r: float, width: float, alpha: float = 1.0, *, tone=BRASS_LINE, aspect: float = 1.0, angle: float = 0.0) -> None:
+        """A closed ring (an ellipse of `aspect` turned by `angle`)."""
+        pts = [polar((0.0, 0.0), math.tau * i / 48, r, aspect) for i in range(49)]
+        self.stroke(rotate([(p[0] + x, p[1] + y) for x, y in pts], p, angle), width, alpha, tone=tone, caps=False)
+
+    def tick(self, p: Point, angle: float, length: float, width: float, alpha: float = 1.0, *, tone=BLUE_LINE, centred: bool = False) -> None:
+        """A short straight mark from `p` along `angle` (or centred on `p`)."""
+        a = polar(p, angle + math.pi, length / 2) if centred else p
+        b = polar(p, angle, length / 2) if centred else polar(p, angle, length)
+        self.stroke([a, b], width, alpha, tone=tone, edge=0.35)
+
+    def glint(self, p: Point, r: float, alpha: float = 1.0, *, angle: float = 0.0, color: RGB = CREAM) -> None:
+        """A short four-point glint, `r` world px to a point."""
+        self.c.glint(self.at(p), r * self.k, color, alpha, angle=angle)

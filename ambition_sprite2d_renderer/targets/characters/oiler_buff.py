@@ -23,18 +23,27 @@ RIG_DIR = Path(__file__).resolve().parent / 'rigged' / TARGET_NAME
 #: frame. A fight row is slaved to its move, so the frame count sets which
 #: frames show the strike; the ms is the move's duration over the frames.
 BRAWLER_ROWS = {
-    'jab': (8, 42), 'attack_side': (10, 55), 'attack_up': (8, 67), 'attack_down': (8, 62),
-    'dash_attack': (10, 73), 'smash_forward': (10, 90), 'smash_up': (10, 80), 'smash_down': (10, 83),
-    'air_neutral': (8, 100), 'air_forward': (8, 112), 'air_back': (8, 83), 'air_up': (8, 79),
-    'air_down': (8, 108), 'special': (12, 62), 'special_side': (10, 100), 'special_up': (12, 62),
-    'special_down': (10, 45), 'grab': (8, 79), 'pummel': (4, 58),
-    'throw_forward': (6, 61), 'throw_back': (6, 83), 'throw_up': (6, 67), 'throw_down': (6, 67),
+    'jab': (8, 42), 'jab_2': (8, 46), 'jab_3': (12, 46),
+    'attack_side': (12, 49), 'attack_up': (12, 44), 'attack_down': (10, 50),
+    'dash_attack': (14, 52), 'smash_forward': (16, 56), 'smash_up': (14, 57), 'smash_down': (14, 60),
+    'air_neutral': (14, 57), 'air_forward': (14, 64), 'air_back': (10, 67), 'air_up': (10, 63),
+    'air_down': (14, 62), 'special': (14, 54), 'special_air': (14, 54), 'special_side': (16, 62),
+    'special_air_side': (12, 56), 'special_up': (14, 54),
+    'special_down': (10, 45), 'grab': (8, 79), 'grab_dash': (10, 80), 'pummel': (4, 58),
+    'throw_forward': (8, 46), 'throw_back': (10, 50), 'throw_up': (8, 50), 'throw_down': (8, 50),
 }
-BASE_ROWS = [(name, *BRAWLER_ROWS.get(name, (frames, ms))) for name, frames, ms in oiler.BASE_ROWS]
+#: His own rows, which the caster has no use for.
+OWN_ROWS = ('jab_2', 'jab_3', 'special_air', 'special_air_side', 'grab_dash')
+#: A charging smash draws its own windup, frozen (Melee's model), so he has
+#: no shared ``smash_charge`` row: it would show one smash's windup for all.
+BASE_ROWS = [(name, *BRAWLER_ROWS.get(name, (frames, ms))) for name, frames, ms in oiler.BASE_ROWS
+             if name != 'smash_charge']
+BASE_ROWS += [(name, *BRAWLER_ROWS[name]) for name in OWN_ROWS]
 BASE_ROWS += [('power_up', 6, 90)]
 ROWS = BASE_ROWS + [(oiler.MIRRORED.format(n), count, ms) for n,count,ms in BASE_ROWS]
 MIRROR_OF = {oiler.MIRRORED.format(n):n for n,_,_ in BASE_ROWS}
-CLIP_SOURCE = {**oiler.CLIP_SOURCE, 'power_up': ('oiler_front.rig.json', 'power_up')}
+CLIP_SOURCE = {**oiler.CLIP_SOURCE, 'power_up': ('oiler_front.rig.json', 'power_up'),
+               **{name: ('oiler_side.rig.json', name) for name in OWN_ROWS}}
 ACTOR_METADATA = deepcopy(oiler.ACTOR_METADATA)
 ACTOR_METADATA['actor'] = {'character_id':'npc_oiler_buff','display_name':'Oiler (Max Power)'}
 ACTOR_METADATA['body']['mass_class'] = 'Heavy'
@@ -56,6 +65,30 @@ def _load_doc(filename):
     return RigDocument.load(RIG_DIR / filename)
 
 
+#: The document of each view a brawler frame may be drawn in
+#: (``Key.view`` in ``scripts/oiler_buff_brawler.py``).
+VIEW_DOCS = {'side':'oiler_side.rig.json','three_quarter':'oiler_three_quarter.rig.json',
+             'front':'oiler_front.rig.json'}
+
+
+def frame_source(animation, frame_idx):
+    """``(document, clip, mirrored)`` that draw a frame of a row. A brawler
+    row that turns him names each frame's view (the side clip's ``views``);
+    a left-facing row draws his left side, mirrored, and the front view
+    (which has no left side) mirrored."""
+    base=animation.removesuffix('~mirrored')
+    filename,clip=CLIP_SOURCE[base]
+    views=_load_doc(filename).clips.get(clip,{}).get('views') if filename=='oiler_side.rig.json' else None
+    if views:
+        filename=VIEW_DOCS[views[min(int(frame_idx),len(views)-1)]]
+    mirrored=base!=animation
+    if mirrored and filename in oiler.LEFT_SIDE_OF:
+        filename=oiler.LEFT_SIDE_OF[filename]
+    elif mirrored and not views:
+        mirrored=False
+    return _load_doc(filename),clip,mirrored
+
+
 def _render_frame(animation, frame_idx, frame_count):
     base=animation.removesuffix('~mirrored')
     if base=='transform':
@@ -64,12 +97,10 @@ def _render_frame(animation, frame_idx, frame_count):
     if base=='turnaround':
         views=oiler.TURN_VIEWS if base==animation else oiler.TURN_VIEWS_MIRRORED
         filename,mirrored=views[frame_idx*len(views)//frame_count]
-        clip,frame_idx,frame_count=base,0,1
+        doc,clip,frame_idx,frame_count=_load_doc(filename),base,0,1
     else:
-        filename,clip=CLIP_SOURCE[base]
-        mirrored=base!=animation and filename in oiler.LEFT_SIDE_OF
-        if mirrored:filename=oiler.LEFT_SIDE_OF[filename]
-    frame=_load_doc(filename).render_frame(clip,frame_idx,frame_count,padding=(0,oiler.PAINT_PADDING_TOP,0,0))
+        doc,clip,mirrored=frame_source(animation,frame_idx)
+    frame=doc.render_frame(clip,frame_idx,frame_count,padding=(0,oiler.PAINT_PADDING_TOP,0,0))
     return rigdoc.mirrored_canvas(frame) if mirrored else frame
 
 

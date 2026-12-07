@@ -113,6 +113,15 @@ def main():
                 _set_face(clip['channels'],faces[name])
             doc['clips'].update(clips)
             doc['frame']['plant'].update(plants)
+        if base in ('three_quarter','front'):
+            # The frames of a brawler row that turn him to this view.
+            frames={name:count for name,count,_ms in target.BASE_ROWS}
+            ms={name:row_ms for name,_count,row_ms in target.BASE_ROWS}
+            clips,faces,plants=brawler_clips(doc,frames,ms,view=base)
+            for name,clip in clips.items():
+                _set_face(clip['channels'],faces[name])
+            doc['clips'].update(clips)
+            doc['frame'].setdefault('plant',{}).update(plants)
         if base=='three_quarter':doc['clips']['idle']=neutral(doc)
         if base=='front':doc['clips']['power_up']=power_pose(doc)
         # Use the widened neutral rest on all five turnaround views. No old
