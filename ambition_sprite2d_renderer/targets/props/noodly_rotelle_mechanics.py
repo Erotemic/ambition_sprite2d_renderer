@@ -28,7 +28,8 @@ ROWS = [
     ("rotelle_pulley_spin", 36, 55),
     ("rotelle_double_pulley_spin", 36, 55),
 ]
-FX = {"cue_family": "dimension_noodle", "residency": "Core", "fade": "InItsFrames"}
+# Decoded on demand, not at boot: no move or room names these rows yet.
+FX = {"cue_family": "dimension_noodle", "residency": "OwnedByCharacter", "fade": "InItsFrames"}
 
 INK = (75, 45, 28, 255)
 WOOD_DARK = (91, 54, 31, 255)

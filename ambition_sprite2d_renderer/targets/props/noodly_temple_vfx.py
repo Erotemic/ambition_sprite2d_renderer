@@ -21,7 +21,8 @@ from ._character_vfx_common import (
 TARGET_NAME = "noodly_temple_vfx"
 # These can be fired by scenery as well as the FSM: no character owns them.
 # The frames already fade (including each emitter's periodic births/deaths).
-FX = {"cue_family": "noodly_temple", "residency": "Core", "fade": "InItsFrames"}
+# Decoded on demand, not at boot: no move or room names these rows yet.
+FX = {"cue_family": "noodly_temple", "residency": "OwnedByCharacter", "fade": "InItsFrames"}
 SHEET_FILES = sheet_files(TARGET_NAME)
 FRAME_SIZE = (144, 144)
 ROWS = [
