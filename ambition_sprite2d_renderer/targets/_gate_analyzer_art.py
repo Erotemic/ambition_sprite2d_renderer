@@ -18,9 +18,19 @@ def draw(poly, stroke, *, rear=False):
     # Thick case in perspective, rubberized chamfered corners and handle.
     poly([(-5,-3.1),(3,-3.1),(6,-1.8),(6,1.8),(3,3.1),(-5,3.1),(-6,1.9),(-6,-1.9)],'#202633','#111923')
     rect(-4,-1.9,4,1.9,'#6b5240')
+    stroke([(-4,-2.1),(4,-2.1)],'#a0805b',.55)
     for x in (-3.,-1.,1.,3.):stroke([(x,-1.7),(x,1.7)],'#342d2c',.55)
     poly([(4,-8),(7,-10),(23,-10),(25,-7.7),(25,7.7),(23,10),(7,10),(4,8)],'#374456','#18202b')
     poly([(5,-7.2),(7.7,-9),(22,-9),(23.6,-7.1),(23.6,7.1),(22,8.8),(7.7,8.8),(5,7.2)],'#667587')
+    # Side rails, slightly projecting sensor head and rubber bumpers.
+    for sign in (-1,1):
+        poly([(6,sign*8.1),(8,sign*10.6),(20,sign*10.6),(22,sign*8.6)],'#29313b','#18202b')
+        stroke([(8,sign*9.7),(20,sign*9.7)],'#82909d',.65)
+        for x in (9.,12.,15.,18.):
+            stroke([(x,sign*9.0),(x,sign*10.0)],'#121e2c',.5)
+    # Recessed emitter port remains within the original tip anchor.
+    poly([(21,-4),(24,-3.3),(25,0),(24,3.3),(21,4)],'#23313c','#18202b')
+    poly([(23.0,-1.8),(24.6,0),(23.0,1.8),(22.3,0)],'#8dd9de')
     if rear:
         rect(7,-6.6,21.4,6.6,'#283445')
         rect(9,-5.2,19.8,5.2,'#475469')
@@ -37,6 +47,11 @@ def draw(poly, stroke, *, rear=False):
         # Local +x is up when the tablet is held upright. Transform the seal accordingly.
         for pts in polygons(lambda x,y:(14.6-4.35*y,4.35*x)):
             poly(pts,'#9be5e4')
+        # Three range contacts and a thin diagnostic sweep line. Keep them
+        # distinct from the central emblem at handheld sprite scale.
+        for x,y in ((19.8,0.),(10.2,-4.6),(10.2,4.6)):
+            rect(x-.48,y-.48,x+.48,y+.48,'#e9be69')
+        stroke([(8.5,-4.9),(12.3,-4.9)],'#70aab6',.4)
         stroke([(9,-4.7),(9,-2.7)],'#e9be69',.65)
         stroke([(9,2.7),(9,4.7)],'#e9be69',.65)
         for x in (10.,14.5,19.):rect(x-.75,7.15,x+.75,8.0,'#d9ad58')

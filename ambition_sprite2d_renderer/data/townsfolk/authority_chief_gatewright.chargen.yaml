@@ -24,34 +24,35 @@ face:
   nose: broad
   nose_size: 1.14
   mouth: smile
-  mouth_width: 1.08
+  mouth_width: 1.14
+  expression_profile: chief_gatewright
   lips: 1.36
   jaw: round
   jaw_width: 1.07
   cheekbones: 0.20
   relief: 0.76
-  freckles: 0.44
+  freckles: 0.68
   jaw_roundness: 0.88
 hair:
   style: bun
   facial: none
   volume: 1.0
-  crown_volume: 0.45
+  crown_volume: 0.62
   bun_puff: 1.0
 palette:
   skin: '#694028'
-  hair: '#241f27'
+  hair: '#28222b'
   eyes: '#3b2823'
 outfit:
   top: shirt
   sleeves: rolled
   neckline: collar
-  top_color: '#8894a4'
+  top_color: '#9aa4b0'
   top_fit: regular
   tucked: true
   outer: vest
   outer_length: hip
-  outer_color: '#43516a'
+  outer_color: '#41536d'
   outer_open: false
   bottom: trousers
   bottom_color: '#3c475b'
@@ -71,7 +72,7 @@ game:
   rows: townsfolk
   extra_rows: [run, skid, jump, fall, land, crouch, item_hold, item_pickup]
   grip: blade
-  gear: [authority_engineering_goggles, authority_engineering_harness, authority_delta_earrings, authority_gate_analyzer]
+  gear: [authority_engineering_goggles, authority_engineering_harness, authority_engineering_field_pack, authority_delta_earrings, authority_gate_analyzer]
   traits: [human, authority, faction_leader, ga_duty_engineering]
   concept: authority_chief_gatewright
   identity_kind: original

@@ -38,3 +38,17 @@ def test_resident_uses_registered_gear_and_rows():
     inspection=townsfolk.inspection(path)
     assert set(inspection['selected']) <= set(inspection['available'])
     assert townsfolk.TARGETS[path.name.removesuffix('.chargen.yaml')]['actor_metadata']()['actor']['character_id']==game['character_id']
+
+
+def test_gatewright_polish_uses_authored_expression_and_pack():
+    from ambition_sprite2d_renderer.chargen.face import expression_palette
+    from ambition_sprite2d_renderer.targets.characters._townsfolk_gear import gear_parts
+    path = townsfolk.SPECS/'authority_chief_gatewright.chargen.yaml'
+    spec, game = townsfolk.load(path)
+    assert 'authority_engineering_field_pack' in game['gear']
+    assert len(gear_parts(game['gear'])) == len(game['gear'])
+    profile = expression_palette(spec.face.expression_profile)
+    assert profile['neutral'].smile > 0.5
+    assert profile['happy'].open > profile['neutral'].open
+    assert townsfolk._profile_inputs(path)[0].is_file()
+    assert art.GRIP == (0., 0.) and art.TIP == (25., 0.) and art.BUTT == (-5., 0.)

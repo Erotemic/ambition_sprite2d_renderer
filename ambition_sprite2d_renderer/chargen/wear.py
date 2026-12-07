@@ -1660,7 +1660,10 @@ def _bow_tie(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     return [Part("torso__bow_tie", "torso", zmap["torso"] + LAYER["acc"] + 0.05, pt.els, "Bow tie", feature="acc:bow_tie")]
 
 
-def _webbing(ctx: Ctx, zmap: Dict[str, float], *, color: str | None = None, strap_scale: float = 1.0, pouch_scale: float = 1.0) -> List[Part]:
+def _webbing(ctx: Ctx, zmap: Dict[str, float], *, color: str | None = None,
+             strap_scale: float = 1.0, pouch_scale: float = 1.0,
+             pouch_angles: tuple[float, ...] = (-48., 48., -100., 100.),
+             pouch_drop: float = 1.0, leather_detail: bool = False) -> List[Part]:
     """A duty belt of canvas webbing with a brass buckle, four pouches on
     it, and a strap over each shoulder from the belt in front to the belt
     behind. It is worn over everything on the torso."""
@@ -1693,14 +1696,14 @@ def _webbing(ctx: Ctx, zmap: Dict[str, float], *, color: str | None = None, stra
         pt.region([q], UNIFORM["brass"], outline=FINE * 0.8)
         pt.flat([[ctx.p(add3(c, d)) for d in ((-0.8, -0.6, 0.1), (0.8, -0.6, 0.1), (0.8, 0.6, 0.1), (-0.8, 0.6, 0.1))]], shade(UNIFORM["brass"], 0.35))
     # Pouches: boxes of 3D points hung on the belt, each with a flap.
-    for a in (-48.0, 48.0, -100.0, 100.0):
+    for a in (sorted(pouch_angles, key=ctx.view.facing) if leather_detail else pouch_angles):
         if not visible(ctx, a, -0.3):
             continue
         ra = math.radians(a)
         n, tg = (math.sin(ra), 0.0, math.cos(ra)), (math.cos(ra), 0.0, -math.sin(ra))
         base = shell.point(a, y, 0.0)
         hw, d = 3.0 * k * pouch_scale, 3.2 * k * pouch_scale
-        top, bot = -0.03 * T, 0.075 * T * pouch_scale
+        top, bot = -0.03 * T, 0.075 * T * pouch_scale * pouch_drop
 
         def corner(u: float, v: float, e: float, _b=base, _n=n, _t=tg) -> Vec3:
             return add3(_b, (_t[0] * u + _n[0] * e, v, _t[2] * u + _n[2] * e))
@@ -1710,7 +1713,30 @@ def _webbing(ctx: Ctx, zmap: Dict[str, float], *, color: str | None = None, stra
         flap = [corner(u, v, e) for u in (-hw * 1.04, hw * 1.04) for v in (top - 0.2, top + 0.38 * (bot - top)) for e in (0.0, d + 0.25)]
         pt.region([hull(ctx.p(q) for q in flap)], shade(web, 0.2), outline=FINE * 0.8)
         if visible(ctx, a, 0.2):
-            pt.dot(ctx.p(corner(0.0, top + 0.3 * (bot - top), d + 0.3)), 0.32, UNIFORM["brass"])
+            if leather_detail:
+                # Fitted front face, broad flap and stitch line on the same
+                # pouch surface, so they foreshorten along with the box.
+                def face(points, col, edge=None):
+                    poly = [ctx.p(corner(u, v, d + .36*k)) for u, v in points]
+                    if edge is None:
+                        pt.flat([poly], col)
+                    else:
+                        pt.region([poly], col, outline=edge)
+                h = bot - top
+                face([(-hw*.82, top+.38*h), (hw*.82, top+.38*h),
+                      (hw*.72, bot-.10*h), (-hw*.72, bot-.10*h)], light(web,.10))
+                face([(-hw*.96, top+.05*h), (hw*.96, top+.05*h),
+                      (hw*.88, top+.35*h), (0., top+.50*h),
+                      (-hw*.88, top+.35*h)], light(web,.18), FINE*.65)
+                pt.line([ctx.p(corner(-hw*.75,bot-.11*h,d+.40*k)),
+                         ctx.p(corner(hw*.75,bot-.11*h,d+.40*k))], shade(web,.25), FINE*.65)
+                face([(-.63*k, top+.20*h), (.63*k, top+.20*h),
+                      (.63*k, top+.63*h), (-.63*k, top+.63*h)], shade(web,.28))
+                face([(-.80*k, top+.40*h), (.80*k, top+.40*h),
+                      (.80*k, top+.58*h), (-.80*k, top+.58*h)], UNIFORM["brass"], FINE*.55)
+                pt.dot(ctx.p(corner(0., top+.49*h,d+.48*k)), .30*k, shade(UNIFORM["brass"],.5))
+            else:
+                pt.dot(ctx.p(corner(0.0, top + 0.3 * (bot - top), d + 0.3)), 0.32, UNIFORM["brass"])
     return [Part("torso__webbing", "torso", 33.6, pt.els, "Webbing", feature="acc:webbing")] if pt.els else []
 
 

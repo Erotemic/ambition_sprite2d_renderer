@@ -1,0 +1,9 @@
+{
+  "neutral": {"brow_raise": 0.12, "brow_inner": 0.05, "squint": 0.20, "smile": 0.85, "open": 0.34, "wide": 0.15, "teeth": 0.80},
+  "happy": {"brow_raise": 0.28, "squint": 0.55, "smile": 1.15, "open": 0.46, "wide": 0.24, "teeth": 0.85},
+  "smug": {"smile": 0.85, "skew": 0.4, "squint": 0.20, "open": 0.22, "teeth": 0.60},
+  "look_left": {"smile": 0.62, "squint": 0.15},
+  "look_right": {"smile": 0.62, "squint": 0.15},
+  "look_up": {"smile": 0.50, "brow_raise": 0.34},
+  "look_down": {"smile": 0.34, "lid": 0.28}
+}
