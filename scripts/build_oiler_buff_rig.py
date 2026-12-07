@@ -2,7 +2,8 @@
 """Refresh the max-power Oiler SVG and rig documents from shared Oiler authoring.
 
 Run from the sprite-renderer root with `uv run python scripts/build_oiler_buff_rig.py`.
-The canonical normal Oiler is never modified.
+The canonical normal Oiler is never modified. The side documents take the
+brawler's attack rows (`oiler_buff_brawler.py`) over the caster's.
 """
 from __future__ import annotations
 
@@ -12,6 +13,8 @@ from pathlib import Path
 
 from build_oiler_rig import VIEWS, seed_clips, _set_face, _with_visibility
 from oiler_fighter_vocabulary import PLANT
+from oiler_buff_brawler import brawler_clips
+from ambition_sprite2d_renderer.targets.characters import oiler_buff as target
 from ambition_sprite2d_renderer.authoring.humanoid_svg_rig import build_humanoid_view_document
 from ambition_sprite2d_renderer.authoring.rig_clip_keys import rest, rest_pitch, const, expr, shot
 from svg_art import oiler_buff_art as art
@@ -103,6 +106,13 @@ def main():
         if base=='side':
             doc['clips']['land_light'] = _side_land(doc, hard=False)
             doc['clips']['land_hard'] = _side_land(doc, hard=True)
+            frames={name:count for name,count,_ms in target.BASE_ROWS}
+            ms={name:row_ms for name,_count,row_ms in target.BASE_ROWS}
+            clips,faces,plants=brawler_clips(doc,frames,ms)
+            for name,clip in clips.items():
+                _set_face(clip['channels'],faces[name])
+            doc['clips'].update(clips)
+            doc['frame']['plant'].update(plants)
         if base=='three_quarter':doc['clips']['idle']=neutral(doc)
         if base=='front':doc['clips']['power_up']=power_pose(doc)
         # Use the widened neutral rest on all five turnaround views. No old

@@ -4,7 +4,8 @@
 The five head/face/wrap/glasses layers are carried over from the normal SVG,
 including the failing right eye. The expanded body has its own joints, bare chest and
 torn banyan remnants. The ordinary rig's pose builders remain the motion
-authority; only the anatomy and the powered-up neutral stance change.
+authority for his body language; his attack rows are the brawler's own
+(``scripts/oiler_buff_brawler.py``).
 """
 from __future__ import annotations
 

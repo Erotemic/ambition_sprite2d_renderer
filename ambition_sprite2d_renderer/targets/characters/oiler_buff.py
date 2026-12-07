@@ -1,7 +1,9 @@
-"""Oiler's max-power form: same authored fighter vocabulary and face, larger rig.
+"""Oiler's max-power form: his face and fighter vocabulary on a larger rig.
 
 Regenerate the view SVG and rig documents with scripts/build_oiler_buff_rig.py.
-`power_up` is a final-form flex/roar clip, not a gameplay form-change operation.
+His attack rows are the brawler's own (``scripts/oiler_buff_brawler.py``), not
+the caster's. `power_up` is a final-form flex/roar clip, not a gameplay
+form-change operation.
 """
 from __future__ import annotations
 
@@ -17,7 +19,19 @@ from ...authoring.sheet_build import build_sheet
 
 TARGET_NAME = 'oiler_buff'
 RIG_DIR = Path(__file__).resolve().parent / 'rigged' / TARGET_NAME
-BASE_ROWS = [*oiler.BASE_ROWS, ('power_up', 6, 90)]
+#: His brawler rows (``scripts/oiler_buff_brawler.py``): frames and ms per
+#: frame. A fight row is slaved to its move, so the frame count sets which
+#: frames show the strike; the ms is the move's duration over the frames.
+BRAWLER_ROWS = {
+    'jab': (8, 42), 'attack_side': (10, 55), 'attack_up': (8, 67), 'attack_down': (8, 62),
+    'dash_attack': (10, 73), 'smash_forward': (10, 90), 'smash_up': (10, 80), 'smash_down': (10, 83),
+    'air_neutral': (8, 100), 'air_forward': (8, 112), 'air_back': (8, 83), 'air_up': (8, 79),
+    'air_down': (8, 108), 'special': (12, 62), 'special_side': (10, 100), 'special_up': (12, 62),
+    'special_down': (10, 45), 'grab': (8, 79), 'pummel': (4, 58),
+    'throw_forward': (6, 61), 'throw_back': (6, 83), 'throw_up': (6, 67), 'throw_down': (6, 67),
+}
+BASE_ROWS = [(name, *BRAWLER_ROWS.get(name, (frames, ms))) for name, frames, ms in oiler.BASE_ROWS]
+BASE_ROWS += [('power_up', 6, 90)]
 ROWS = BASE_ROWS + [(oiler.MIRRORED.format(n), count, ms) for n,count,ms in BASE_ROWS]
 MIRROR_OF = {oiler.MIRRORED.format(n):n for n,_,_ in BASE_ROWS}
 CLIP_SOURCE = {**oiler.CLIP_SOURCE, 'power_up': ('oiler_front.rig.json', 'power_up')}
