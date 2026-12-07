@@ -26,7 +26,8 @@ from ...authoring.sheet_build import build_sheet, write_canonical
 from ...yaml_io import safe_dump
 
 TARGET_NAME = "noodle_vfx"
-FX = {"cue_family": "noodle", "residency": "Core", "fade": "InItsFrames"}
+# Decoded on demand, not at boot: no move or room names these rows yet.
+FX = {"cue_family": "noodle", "residency": "OwnedByCharacter", "fade": "InItsFrames"}
 FRAME_SIZE = (128,128)
 AUTHORING_FILE = f"{TARGET_NAME}_authoring.yaml"
 SHEET_FILES = tuple(f"{TARGET_NAME}_{suffix}" for suffix in (

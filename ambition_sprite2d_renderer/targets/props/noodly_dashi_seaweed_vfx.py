@@ -16,7 +16,8 @@ from ._character_vfx_common import (
 )
 
 TARGET_NAME = "noodly_dashi_seaweed_vfx"
-FX = {"cue_family": "noodly_dashi_seaweed", "residency": "Core", "fade": "InItsFrames"}
+# Decoded on demand, not at boot: no move or room names these rows yet.
+FX = {"cue_family": "noodly_dashi_seaweed", "residency": "OwnedByCharacter", "fade": "InItsFrames"}
 SHEET_FILES = sheet_files(TARGET_NAME)
 FRAME_SIZE = (144, 144)
 CENTER = (72., 72.)
