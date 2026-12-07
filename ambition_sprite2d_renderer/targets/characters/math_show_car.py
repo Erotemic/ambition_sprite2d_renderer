@@ -166,8 +166,11 @@ def _pose(row,i,n):
                     lamp=.7,face=1,squint=-.9,blink=.82*u,gaze=-.5,
                     mouth=.85,ribbon=3*u,phase=t)
     if row=='death':
-        u=smooth(t);return Pose(lift=-2*u,tilt=1.5*u,flat=u,damage=.72+.28*u,
-                    hood=.19+.81*u,smoke=.5+.25*u,ribbon=-5*u,
+        u=smooth(t)
+        collapse=track(t,[(0,0),(.20,.15),(.40,.85),(.58,.64),(.76,1),(1,1)])
+        hood=track(t,[(0,.19),(.28,.22),(.46,1.12),(.65,.89),(.80,1),(1,1)])
+        return Pose(lift=-2*collapse,tilt=1.5*collapse,flat=collapse,damage=.72+.28*u,
+                    hood=hood,smoke=.5+.25*u,ribbon=-5*u,
                     face=1,squint=-.85,blink=smooth((t-.45)/.4),mouth=.65,phase=t)
     if row=='death_idle': return Pose(lift=-2,tilt=1.5,flat=1,damage=1,hood=1,
                     smoke=.65,ribbon=-5,face=1,blink=1.,mouth=.4,phase=t)
@@ -216,39 +219,59 @@ def _ring(v,l,y,z,r,ry=None):
 
 
 def _wheel(c,v,side,flat,hub=False,angle=0.):
-    # Geometry is relative to the wheel centre: the whitewall is on the
-    # physical outer face, and the hub spokes rotate in its own plane.
+    # The tire has a curved shoulder and a recessed rim. Use the same
+    # center and contact radius for the tread, sidewall and rotating hub.
     r=RADIUS; ry=r*(1-.15*flat); outside=side*10.; inside=-outside
     ring=lambda l,r,ry: _ring(v,l,0.,0.,r,ry)
+    def rr(l,r):return ring(l,r,r*(1-.15*flat))
     if not hub:
-        c.poly(hull(ring(outside,r,ry)+ring(inside,r,ry)),BLACK,INK,1.8)
-        # Curved tread strips across the visible part of the cylinder.
-        # The sidewall covers their edges where it faces the observer.
+        c.poly(hull(rr(-7.3,r)+rr(7.3,r)+rr(-10.4,r-2.3)+rr(10.4,r-2.3)),BLACK,INK,1.5)
         front=1. if v.c>=0 else -1.
-        for k in range(12):
-            a=-math.pi/2+math.pi*k/12
-            b=-math.pi/2+math.pi*(k+1)/12
-            def pt(l,t):return (l,ry*math.sin(t),front*r*math.cos(t))
-            shade=round(37+22*math.sin(math.pi*(k+.5)/12)**.7)
-            _poly(c,v,[pt(-9.6,a),pt(9.6,a),pt(9.6,b),pt(-9.6,b)],(shade,shade+1,shade+7),None)
+        def pt(l,rad,t):return (l,rad*(1-.15*flat)*math.sin(t),front*rad*math.cos(t))
+        # Three tread bands meet the rounded shoulders, not a flat cylinder.
+        bands=[(-10.4,r-2.3),(-7.3,r),(-3.1,r), (3.1,r),(7.3,r),(10.4,r-2.3)]
+        for k in range(18):
+            a=-math.pi/2+math.pi*k/18; b=-math.pi/2+math.pi*(k+1)/18
+            shade=round(31+28*math.sin(math.pi*(k+.5)/18)**.8)
+            for j,((l0,r0),(l1,r1)) in enumerate(zip(bands,bands[1:])):
+                g=shade+(7 if j in (0,4) else 0)
+                _poly(c,v,[pt(l0,r0,a),pt(l1,r1,a),pt(l1,r1,b),pt(l0,r0,b)],(g,g+2,g+7),None)
         for l in (-5.,0.,5.):
-            _line(c,v,[(l,ry*math.sin(-math.pi/2+math.pi*i/32),front*r*math.cos(-math.pi/2+math.pi*i/32)) for i in range(33)],'#24232b',.95)
-        # The inner sidewall is visible when the far tyre is not occluded.
+            _line(c,v,[pt(l,r,-math.pi/2+math.pi*i/36) for i in range(37)],'#23242a',.9)
+        for k in range(1,12):
+            a=-math.pi/2+math.pi*k/12
+            for sign in (-1,1):
+                _line(c,v,[pt(sign*1.1,r,a),pt(sign*5.,r,a+.06),pt(sign*9.,r-.8,a+.10)],'#23242a',.85)
         if v.depth((side,0,0))<0:
-            c.poly(ring(inside,r-1.5,ry-1.5),'#2b2931',INK,.9)
-        if v.depth((side,0,0))>=0:
-            c.poly(ring(outside,r-1.8,ry-1.8),RUBBER,INK,1.2)
-            c.poly(ring(outside+.3*side,21,20*(1-.15*flat)),WHITE,BLACK,1.2)
-            c.poly(ring(outside+.5*side,14.8,14.8),STEEL,INK,1.1)
+            c.poly(rr(inside,24.7),'#353740',INK,.8)
+            c.poly(rr(inside+.2*(-side),18.6),'#292b32','#484952',.8)
+            c.poly(rr(inside+.4*(-side),12.3),'#555961',INK,.9)
+        else:
+            c.poly(rr(outside,24.7),'#3c3e47',INK,1.)
+            c.poly(rr(outside+.12*side,23.1),'#555661',None)
+            c.poly(rr(outside+.24*side,22.2),'#303139',None)
+            c.poly(rr(outside+.34*side,20.6),'#d3c9b8',INK,.8)
+            c.poly(rr(outside+.45*side,19.5),WHITE,None)
+            c.poly(rr(outside+.55*side,15.5),'#9a9388',None)
+            c.poly(ring(outside+.65*side,14.6,14.6),STEEL,INK,1.)
+            # A soft crescent along the upper shoulder gives the rubber volume.
+            _line(c,v,[(outside+.15*side,-23.7*math.sin(math.pi*i/24)*(1-.15*flat),23.7*math.cos(math.pi*i/24)) for i in range(2,23)],'#777983',.85)
         return
     if v.depth((side,0,0))<-.0001:return
-    c.poly(ring(outside+side,13.4,13.4),CHROME,STEEL,1.)
-    c.poly(ring(outside+1.2*side,9.5,9.5),WHITE,STEEL,.8)
+    # A dished chrome hubcap with five pressed spokes and a center cap.
+    c.poly(ring(outside+side,13.7,13.7),'#9ca7ad',INK,.85)
+    c.poly(ring(outside+1.15*side,12.5,12.5),'#e9eff0',None)
+    c.poly(ring(outside+1.3*side,11.,11.),'#626c77',STEEL,.7)
+    def polar(radius,a,offset):return (outside+offset*side,radius*math.sin(a),radius*math.cos(a))
     for k in range(5):
         a=math.radians(angle+k*72)
-        pts=[(outside+1.4*side,5*math.sin(a),5*math.cos(a)),(outside+1.4*side,11*math.sin(a),11*math.cos(a))]
-        _line(c,v,pts,STEEL,2.)
-    c.poly(ring(outside+1.5*side,3.9,3.9),STEEL,INK,.8)
+        _poly(c,v,[polar(4.5,a-.26,1.6),polar(10.9,a-.16,1.55),polar(10.9,a+.16,1.55),polar(4.5,a+.26,1.6)],CHROME,INK,.65)
+        _line(c,v,[polar(5.4,a-.12,1.7),polar(10.3,a-.08,1.7)],WHITE,.85)
+        _poly(c,v,[polar(6.5,a+.52,1.4),polar(8.1,a+.52,1.4),polar(8.1,a+.71,1.4),polar(6.5,a+.71,1.4)],BLACK,None)
+    c.poly(ring(outside+1.85*side,5.2,5.2),CHROME,INK,.85)
+    c.poly(ring(outside+2.1*side,3.6,3.6),'#75838b',STEEL,.7)
+    c.poly(ring(outside+2.3*side,2.1,2.1),WHITE,None)
+
 
 # Upper sill profiles, including raised rear fins and rounded hood.
 TOP=[(-185,-18),(-182,-29),(-176,-40),(-167,-51),(-159,-46),
@@ -302,7 +325,49 @@ def _rear_deck(c,v):
     _line(c,v,[(-49,-21,-180),(49,-21,-180)],MID,1.2)
 
 
-def _body_skin(c,v):
+def _side_surface(side,y,z,damage=0.):
+    # The middle of a door is convex. A dent reduces the depth and bends
+    # the panel lines. The wheel openings and bumper mounts stay fixed.
+    door=math.exp(-((z+14.)/61.)**4)
+    roundness=3.1*door*math.sin(math.pi*max(0.,min(1.,(y+38.)/53.)))
+    dent=damage*math.exp(-((z+27.)/24.)**2)*math.exp(-((y+18.)/19.)**2)
+    return (side*(64.3+roundness-7.5*dent),y+5.8*dent,z+3.5*dent)
+
+
+def _panel_color(t):
+    # Color stops describe a curved enamel panel in one lighting environment.
+    stops=((0.,(232,91,83)),(.12,(222,66,65)),(.28,(190,40,53)),
+           (.51,(164,29,48)),(.71,(142,24,42)),(.89,(112,22,37)),(1.,(145,31,46)))
+    for (a,c0),(b,c1) in zip(stops,stops[1:]):
+        if t<=b:
+            u=(t-a)/(b-a)
+            return tuple(round(x+(y-x)*u) for x,y in zip(c0,c1))
+    return stops[-1][1]
+
+
+def _lower_profile():
+    # Use the same sampled contour as the side shape, in increasing z order.
+    return sorted([(z,y) for _,y,z in _side_shape(1)[len(TOP):]])
+
+
+def _enamel(c,v,side,damage):
+    # Each strip ends at the physical wheel arch or rocker. Do not paint
+    # highlights into a wheel opening when the suspension extends.
+    profile=_lower_profile()
+    def point(z,bottom,t):
+        return _side_surface(side,_top_at(z)+(bottom-_top_at(z))*t,z,damage)
+    # Include the top-sill corners in the lower profile by interpolation.
+    for z in sorted({z for z,_ in TOP} | set(range(-184,185,4))):
+        if any(abs(z-p[0])<1e-7 for p in profile):continue
+        for (a,ya),(b,yb) in zip(profile,profile[1:]):
+            if a<z<b:
+                profile.append((z,ya+(yb-ya)*(z-a)/(b-a)));profile.sort();break
+    for k in range(24):
+        a=k/24.;b=(k+1)/24.
+        _poly(c,v,[point(z,y,a) for z,y in profile]+[point(z,y,b) for z,y in reversed(profile)],_panel_color((a+b)/2),None)
+
+
+def _body_skin(c,v,damage=0.):
     near=-1 if v.s>=0 else 1
     # Rear/front fascias. Only the visible end is painted in front of the shell.
     end=185 if v.c>=0 else -185
@@ -317,22 +382,26 @@ def _body_skin(c,v):
         _poly(c,v,[(-14,-12,end-2),(14,-12,end-2),(14,-5,end-2),(-14,-5,end-2)],CREAM,STEEL,.8)
         for l in (-9,-3,3,9): _line(c,v,[(l,-11,end-2.2),(l+1,-6,end-2.2)],INK,.9)
     # Visible side with a broad curved highlight and tapered side spear.
-    _poly(c,v,_side_shape(near),RED)
+    def surface(pts):return [_side_surface(near,y,z,damage) for _,y,z in pts]
+    def panel(pts,color,edge=INK,w=1.4):_poly(c,v,surface(pts),color,edge,w)
+    def line(pts,color,w=1.4):_line(c,v,surface(pts),color,w)
+    _poly(c,v,surface(_side_shape(near)),RED,INK,1.4)
+    _enamel(c,v,near,damage)
     l=near*64.3
-    _poly(c,v,[(l,_top_at(z)+2,z) for z,_ in TOP]+[(l,_top_at(z)+9,z) for z,_ in reversed(TOP)],LIGHT,None)
-    # Shade the lower body below the character line. Keep the paint clear of
-    # the wheel openings. The fender lips follow the actual arch contour.
-    for a,b in [(-183,-139),(-71,78),(146,183)]:
-        _poly(c,v,[(l,-7,a),(l,-7,b),(l,9,b),(l,9,a)],MID,None)
+    # Reflections follow the curved sill and door rather than a flat stripe.
+    line([(l,_top_at(z)+3,z) for z,_ in TOP],HI,1.15)
+    panel([(l,-34,-68),(l,-33,-30),(l,-32,10),(l,-34,47),(l,-29,45),
+           (l,-28,9),(l,-29,-30),(l,-31,-67)],'#e75b59',None)
+    # The fender lips follow the actual arch contour.
     for z0 in AXLES:
         pts=[(l,12-44*math.sin(math.pi*i/24),z0+33*math.cos(math.pi*i/24))
              for i in range(25)]
-        _line(c,v,pts,DARK,2.7)
-        _line(c,v,[(l,y-2,z) for l,y,z in pts[2:-2]],LIGHT,1.3)
+        line(pts,DARK,2.7)
+        line([(l,y-2,z) for l,y,z in pts[2:-2]],LIGHT,1.3)
     # Lower rocker chrome is split around the two arches.
     for a,b in [(-184,-140),(-70,77),(147,184)]:
-        _poly(c,v,[(l,9,a),(l,9,b),(l,15,b),(l,15,a)],DARK,None)
-        _line(c,v,[(l,9,a),(l,9,b)],STEEL,1.6)
+        panel([(l,9,a),(l,9,b),(l,15,b),(l,15,a)],DARK,None)
+        line([(l,9,a),(l,9,b)],STEEL,1.6)
     # The cream side spear follows the fenders above both wheel openings.
     # It must not bridge an empty arch when the springs extend.
     lower=[]
@@ -344,14 +413,21 @@ def _body_skin(c,v):
                 y=min(y,10.-44.*math.sqrt(1.-d*d))
         lower.append((l,y,z))
     upper=[(l,y-5.,z) for l,y,z in lower]
-    _poly(c,v,upper+lower[::-1],CREAM,STEEL,.8)
-    _line(c,v,upper,WHITE,.9)
+    panel(upper+lower[::-1],CREAM,STEEL,.8)
+    line(upper,WHITE,.9)
     # Two-door body seam, handle, rear fin, fuel cap.
-    _line(c,v,[(l,-37,-66),(l,-16,-68),(l,7,-64),(l,9,46),(l,-37,51)],DARK,1.5)
-    _line(c,v,[(l,-32,-55),(l,-32,-39)],CHROME,3.)
-    _line(c,v,[(l,-33,-55),(l,-33,-40)],WHITE,.9)
-    _poly(c,v,[(l,-42,-168),(l,-32,-174),(l,-20,-182),(l,-23,-172)],'#ff6860',DARK,1.)
-    _line(c,v,[(l,-41,-168),(l,-24,-178)],WHITE,1.)
+    line([(l,-37,-66),(l,-16,-68),(l,7,-64),(l,9,46),(l,-37,51)],DARK,1.5)
+    line([(l,-31,-57),(l,-31,-39)],DARK,4.4)
+    line([(l,-32,-56),(l,-32,-40)],STEEL,3.4)
+    line([(l,-33,-55),(l,-33,-41)],WHITE,1.4)
+    # A small key cylinder and a second reflection above the rocker.
+    panel([(l,-31,-36),(l,-33,-34),(l,-31,-32),(l,-29,-34)],CHROME,INK,.65)
+    line([(l,4,-64),(l,6,-30),(l,6,18),(l,4,48)],'#d4474a',1.1)
+    if abs(v.s)>.25:
+        panel([(l,-28,-151),(l,-31,-145),(l,-29,-137),(l,-24,-139),(l,-23,-148)],MID,INK,.7)
+        line([(l,-28,-151),(l,-31,-145),(l,-29,-138)],HI,.8)
+    panel([(l,-42,-168),(l,-32,-174),(l,-20,-182),(l,-23,-172)],'#ff6860',DARK,1.)
+    line([(l,-41,-168),(l,-24,-178)],WHITE,1.)
     _bumper(c,v,1 if v.c>=0 else -1)
     # Wrap the bumper ends onto the visible side at both corners.
     if abs(v.s)>.12:
@@ -383,25 +459,40 @@ def _bumper(c,v,end):
 
 def _bench(c,v,z):
     near=-1 if v.s>=0 else 1
-    _poly(c,v,[(-43,-32,z-17),(43,-32,z-17),(42,-37,z+14),(-42,-37,z+14)],LEATHER)
-    back=[(-43,-32,z-16),(43,-32,z-16),(42,-55,z-22),
-          (38,-61,z-23),(31,-63,z-23),(-31,-63,z-23),
-          (-38,-61,z-23),(-42,-55,z-22)]
-    rear=[(l,y,p-5) for l,y,p in back]
-    _poly(c,v,rear if v.c>=0 else back,LEATHER,INK,1.3)
-    _poly(c,v,[(near*43,-32,z-16),(near*43,-32,z-21),
-               (near*42,-55,z-27),(near*38,-61,z-28),
-               (near*38,-61,z-23),(near*42,-55,z-22)],LEATHER,INK,1.)
-    if v.c>=0:
-        _poly(c,v,back,CREAM,INK,1.2)
-        for l in (-28,-14,0,14,28):
-            _line(c,v,[(l,-34,z-16),(l,-55,z-22),(l,-60,z-23)],LEATHER,.9)
-        _line(c,v,[(-36,-59,z-23),(-30,-61,z-23),(30,-61,z-23),(36,-59,z-23)],WHITE,1.5)
-    else:
-        # Smooth leather backs, with piping. No front-seat pleats on the back.
-        _poly(c,v,rear,'#a67b56',INK,1.2)
-        _line(c,v,[(-36,-36,z-22),(-36,-54,z-27),(-30,-59,z-28),
-                   (30,-59,z-28),(36,-54,z-27),(36,-36,z-22)],CREAM,1.4)
+    # Rounded upholstered cushion with a separate padded back and piping.
+    cushion=[(-43,-34,z-19),(43,-34,z-19),(46,-34,z+6),(43,-36,z+20),
+             (34,-39,z+22),(-34,-39,z+22),(-43,-36,z+20),(-46,-34,z+6)]
+    back=[(-43,-32,z-16),(43,-32,z-16),(44,-47,z-20),(42,-57,z-23),
+          (36,-64,z-24),(26,-66,z-24),(-26,-66,z-24),(-36,-64,z-24),
+          (-42,-57,z-23),(-44,-47,z-20)]
+    rear=[(l*.97,y+1,p-9) for l,y,p in back]
+    def base():
+        _poly(c,v,[(l,y+6,p) for l,y,p in cushion],LEATHER,INK,1.1)
+        _poly(c,v,cushion,CREAM,INK,1.1)
+        _line(c,v,[(-37,-36,z+18),(-26,-38,z+21),(26,-38,z+21),(37,-36,z+18)],WHITE,1.5)
+    def padded_back():
+        _poly(c,v,back if v.c<0 else rear,'#a57954',INK,1.2)
+        # The rounded side joins both surfaces at the same physical contour.
+        edge=[p for p in back if p[0]*near>25]
+        outer=[(l*.97,y+1,p-9) for l,y,p in edge]
+        _poly(c,v,edge+outer[::-1],'#c49a6f',INK,.9)
+        if v.c>=0:
+            _poly(c,v,back,CREAM,INK,1.2)
+            _poly(c,v,[(-35,-38,z-17),(35,-38,z-17),(36,-53,z-21),(31,-61,z-23),
+                        (-31,-61,z-23),(-36,-53,z-21)],'#d5b68a',None)
+            for l in (-28,-14,0,14,28):
+                _line(c,v,[(l,-37,z-17),(l,-49,z-20),(l,-60,z-23)],'#9c7553',1.05)
+                _line(c,v,[(l-2,-38,z-17),(l-2,-50,z-21),(l-2,-59,z-23)],'#f7e1b9',1.2)
+            _line(c,v,[(-40,-53,z-22),(-35,-62,z-24),(-26,-64,z-24),(26,-64,z-24),
+                       (35,-62,z-24),(40,-53,z-22)],WHITE,1.4)
+        else:
+            _poly(c,v,rear,'#a97f5d',INK,1.2)
+            _poly(c,v,[(-32,-39,z-29),(32,-39,z-29),(34,-53,z-31),(27,-60,z-33),
+                        (-27,-60,z-33),(-34,-53,z-31)],'#ba9068',None)
+            _line(c,v,[(-36,-37,z-27),(-37,-53,z-31),(-29,-61,z-33),
+                       (29,-61,z-33),(37,-53,z-31),(36,-37,z-27)],CREAM,1.3)
+    if v.c>=0:padded_back();base()
+    else:base();padded_back()
 
 
 def _soft_top(c,v):
@@ -410,9 +501,26 @@ def _soft_top(c,v):
 
 
 def _dashboard(c,v):
-    _poly(c,v,[(-55,-37,41),(55,-37,41),(49,-47,32),(-49,-47,32)],DARK)
-    pts=[v.project((24+10*math.cos(math.tau*i/32),-49+8*math.sin(math.tau*i/32),24)) for i in range(33)]
-    c.line(pts,INK,2.4)
+    _poly(c,v,[(-55,-37,41),(55,-37,41),(49,-47,32),(-49,-47,32)],DARK,INK,1.3)
+    _poly(c,v,[(-49,-47,32),(49,-47,32),(47,-34,29),(-47,-34,29)],'#713238',INK,1.1)
+    _line(c,v,[(-48,-46,31),(48,-46,31)],CHROME,1.4)
+    # The gauges face the cabin. Do not draw them through the hood.
+    if v.c<.1:
+        for l,r in ((17,4.8),(29,3.4),(6,3.4)):
+            pts=[(l+r*math.cos(math.tau*i/28),-41+r*math.sin(math.tau*i/28),28.5) for i in range(28)]
+            _poly(c,v,pts,BLACK,CHROME,.9)
+            _line(c,v,[(l,-41,28),(l+r*.53,-43,28)],CREAM,.85)
+        for l in (-29,-19,-9):
+            _line(c,v,[(l,-41,28),(l+5,-41,28)],CHROME,1.)
+    # Steering column and three-spoke wheel on the physical driver's side.
+    _line(c,v,[(24,-42,30),(24,-49,18)],INK,4.5)
+    _line(c,v,[(24,-42,30),(24,-49,18)],STEEL,2.3)
+    def p(a,r):return (24+r*math.cos(a),-49+r*.82*math.sin(a),18+r*.45*math.sin(a))
+    pts=[p(math.tau*i/40,12.) for i in range(41)]
+    _line(c,v,pts,INK,3.7)
+    _line(c,v,pts,'#e5ceb0',2.1)
+    for a in (math.pi*.5,math.pi*1.17,math.pi*1.83):_line(c,v,[(24,-49,18),p(a,10.)],CHROME,1.9)
+    c.oval(v.project((24,-49,18)),2.1,2.6,STEEL,INK,.7)
 
 
 def _windshield(c,v):
@@ -420,8 +528,10 @@ def _windshield(c,v):
     top=[(-46,-81,24),(46,-81,24)]
     _poly(c,v,[base[0],base[1],top[1],top[0]],GLASS_DARK,INK,2.)
     _poly(c,v,[(-50,-42,41),(50,-42,41),(43,-77,25),(-43,-77,25)],GLASS,CHROME,1.7)
-    _line(c,v,[(-28,-45,39),(-4,-74,27)],WHITE,2.1)
-    _line(c,v,[(-17,-45,39),(5,-67,30)],'#bfe0df',1.2)
+    _poly(c,v,[(-48,-45,39),(48,-45,39),(45,-57,35),(-45,-57,35)],'#6c9caa',None)
+    _poly(c,v,[(-34,-45,39),(-23,-45,39),(-1,-75,26),(-10,-75,26)],'#c0e1e1',None)
+    _line(c,v,[(-30,-45,39),(-7,-76,26)],WHITE,1.25)
+    _line(c,v,[(14,-45,39),(35,-74,27)],'#a8d3d8',1.4)
     _line(c,v,[(0,-40,42),(0,-80,24)],STEEL,1.5)
     _line(c,v,[base[0],top[0],top[1],base[1]],CHROME,2.6)
 
@@ -459,7 +569,10 @@ def _gift(c,v,bow=False,ribbon=0.):
             a=math.tau*i/32;u=(1-math.cos(a))*.5;w=math.sin(a)
             pts.append((sign*(5+24*u),-45-11*u-3.8*w,z+sign*7*u+6*w))
         _poly(c,v,pts,GOLD_DARK,None)
-        _line(c,v,[(sign*6,-49,z-5),(sign*19,-61,z-8+sign*5),(sign*31,-59,z+sign*8)],GOLD_HI,1.7)
+        _poly(c,v,[(sign*5,-49,z-6),(sign*17,-61,z-8+sign*5),
+                   (sign*29,-64,z+sign*8),(sign*32,-60,z+sign*9),
+                   (sign*19,-56,z-4+sign*4)],'#f4cc6b',None)
+        _line(c,v,[(sign*6,-49,z-5),(sign*19,-61,z-8+sign*5),(sign*31,-59,z+sign*8)],GOLD_HI,1.3)
         _poly(c,v,[(0,-44,z),(sign*12,-39,z+12),(sign*20,-38,z+29+ribbon),(sign*10,-38,z+23+ribbon),(sign*5,-38,z+30+ribbon)],GOLD,GOLD_DARK,1.)
     c.oval(knot,5.6,4.8,GOLD,GOLD_DARK,1.1);c.oval((knot[0]-1.5,knot[1]-1.4),2.6,1.4,GOLD_HI,None)
 
@@ -511,8 +624,9 @@ def _boss_eye(c,v,side,q):
     f=q.face;rx=10.+5.2*f;ry=10.+5.8*f
     oval(0,0,rx+1.6,ry+1.5,STEEL,INK,1.25,0.)
     oval(0,0,rx,ry,CHROME,INK,.85,.8)
-    oval(0,0,rx-2.,ry-2.,'#f8e9c9' if q.damage<.98 else '#645b5c',STEEL,.75,1.3)
-    if q.damage>=.98:
+    failed=q.damage>=(.92 if side<0 else .98)
+    oval(0,0,rx-2.,ry-2.,'#645b5c' if failed else '#f8e9c9',STEEL,.75,1.3)
+    if failed:
         _line(c,v,[p(-5,-4,2),p(0,0,2),p(4,6,2)],INK,1.2)
         return
     # Local gaze points ahead, away, or back across the arena; both eyes
@@ -548,6 +662,10 @@ def _boss_eye(c,v,side,q):
     if q.damage>.30 and side<0:
         _line(c,v,[p(-6,-8,3.),p(-2,-3,3.),p(1,-4,3.),p(3,5,3.),p(7,8,3.)],DARK,1.15)
         _line(c,v,[p(-2,-3,3.),p(-6,2,3.),p(-8,6,3.)],STEEL,.9)
+    if q.damage>.6 and side<0:
+        # Missing glass at the lower corner exposes the dark reflector.
+        poly([(5,7,3.1),(9,4,3.1),(13,7,3.1),(9,11,3.1),(4,12,3.1)],'#403c42',STEEL,.85)
+        _line(c,v,[p(5,7,3.2),p(9,4,3.2),p(13,7,3.2)],WHITE,.95)
     if q.damage>.6 and side>0:
         _line(c,v,[p(-7,4,3.),p(-1,1,3.),p(5,-7,3.)],DARK,1.3)
 
@@ -580,6 +698,14 @@ def _spring(c,mount):
     nx,ny=-dy/length,dx/length
     def point(u,w=0.):
         return (hub[0]+dx*u+nx*w,hub[1]+dy*u+ny*w)
+    # The lower control arm and steering knuckle remain attached at both ends.
+    # Paint behind the piston. Their depth is already set by the wheel track.
+    if length>36.:
+        pivot=point(.91,-9.)
+        joint=point(.07,-4.)
+        c.line([pivot,joint,point(.13,2.)],INK,5.4)
+        c.line([pivot,joint,point(.13,2.)],STEEL,3.0)
+        c.oval(pivot,2.7,2.7,CHROME,INK,.8)
     # Piston rod, lower cylinder and upper/lower spring seats.
     c.line([hub,mount],INK,8.)
     c.line([hub,mount],CHROME,4.3)
@@ -643,36 +769,58 @@ def _tail_lamp(c,v,side):
 
 def _damage(c,v,amount,hood):
     near=-1 if v.s>=0 else 1;l=near*65
-    # Actual persistent surface marks. A scraped front fender, bent trim,
-    # and dented door are already visible in stage 2, with more in stage 3.
-    if amount>.15:
-        for pts in [[(l,-29,128),(l,-23,140),(l,-15,136),(l,-10,149)],
-                    [(l,-25,115),(l,-19,124),(l,-17,135)],
-                    [(l,-25,-29),(l,-16,-20),(l,-9,-32),(l,-2,-24)]]:
-            _line(c,v,pts,DARK,2.4)
-        _poly(c,v,[(l,-24,112),(l,-21,128),(l,-9,133),(l,-13,116)],MID,None)
-        _line(c,v,[(l,-23,-27),(l,-16,-18),(l,-9,-30)],HI,1.1)
-        # Scuffed metal shows through the missing paint.
-        for z in (119,125,132):_line(c,v,[(l,-18,z),(l,-15,z+7)],CHROME,1.15)
+    def panel(pts,color,edge=None,w=1.):
+        _poly(c,v,[_side_surface(near,y,z,amount) for _,y,z in pts],color,edge,w)
+    def line(pts,color,w=1.):
+        _line(c,v,[_side_surface(near,y,z,amount) for _,y,z in pts],color,w)
+    if amount>.15 and abs(v.s)>.13:
+        # The dent shares the deformation of the door and its side spear.
+        # Dark inner folds and bright exposed metal describe the impact.
+        size=.40+.60*amount
+        def dent(pts):return [(l,-17+(y+17)*size,-27+(z+27)*size) for y,z in pts]
+        panel(dent([(-30,-52),(-34,-38),(-27,-20),(-12,-7),(-4,-24),(-9,-47)]),'#792034')
+        panel(dent([(-28,-49),(-27,-35),(-20,-21),(-11,-12),(-14,-36)]),'#a62e3f')
+        panel(dent([(-30,-51),(-34,-38),(-28,-23),(-25,-40)]),'#ef6b60')
+        line(dent([(-28,-48),(-23,-38),(-17,-30),(-12,-14)]),'#4b1c29',2.0)
+        line(dent([(-12,-42),(-15,-31),(-10,-21)]),HI,1.2)
+        # Scraped fender above the arch, never across the empty wheel well.
+        for z in (123,130,138):
+            line([(l,-35,z),(l,-33,z+6),(l,-35,z+10)],'#c2b9ab',1.1)
     if amount>.6:
-        _poly(c,v,[(l,-30,-60),(l,-21,-69),(l,-9,-55),(l,-6,-26),(l,-18,-35)],DARK,None)
-        _line(c,v,[(l,-29,-60),(l,-22,-67),(l,-12,-55),(l,-9,-29)],HI,1.3)
-        _line(c,v,[(l,9,-176),(l,4,-159),(l,11,-143)],STEEL,3.2)
-        _line(c,v,[(l,-30,159),(l,-21,169),(l,-11,171)],DARK,3.)
-        # Cracked windshield: glass is still attached to its original frame.
+        if abs(v.s)>.13:
+            panel([(l,-29,-65),(l,-24,-72),(l,-13,-61),(l,-8,-53),(l,-18,-58)],'#4e202c')
+            line([(l,-29,-65),(l,-24,-72),(l,-13,-61),(l,-8,-53)],'#ef6c62',1.3)
+            # Buckled rocker. Keep the original bumper geometry intact.
+            line([(l,9,-64),(l,5,-40),(l,10,-23),(l,9,4)],STEEL,2.6)
+            line([(l,8,-63),(l,4,-40),(l,9,-23),(l,8,4)],CHROME,.9)
+        # Cracks remain within the windshield frame.
         for pts in [[(-26,-74,26),(-12,-60,33),(0,-57,34),(9,-42,41)],
                     [(-12,-60,33),(-25,-49,38)],[(0,-57,34),(20,-66,30)]]:
             _line(c,v,pts,WHITE,1.2)
     if hood>.02:
-        # Exposed bay only when the hood actually opens, not on the first hit.
+        # A small hood gap exposes a dark engine bay. The engine becomes
+        # visible only as the hood opens further during the breakdown.
         _poly(c,v,[(-43,-39,50),(43,-39,50),(42,-36,168),(-42,-36,168)],BLACK)
-        _poly(c,v,[(-29,-41,73),(29,-41,73),(29,-41,122),(-29,-41,122)],STEEL,INK,1.4)
-        for z in (80,91,102,113): _line(c,v,[(-26,-43,z),(26,-43,z)],CHROME,1.5)
+        if hood<.35:return
+        height=min(1.,(hood-.35)/.65)
+        top=-40-9*height
+        _poly(c,v,[(-25,-39,73),(25,-39,73),(25,top,73),(-25,top,73)],STEEL,INK,1.1)
+        _poly(c,v,[(-25,top,73),(25,top,73),(25,top,123),(-25,top,123)],CHROME,INK,1.)
+        for side in (-1,1):
+            l=side*21
+            _poly(c,v,[(l-8,top,81),(l+8,top,81),(l+8,top-3*height,113),(l-8,top-3*height,113)],STEEL,INK,1.)
+            for z in range(84,115,7):_line(c,v,[(l-6,top-1,z),(l+6,top-1,z)],CHROME,.9)
+        _line(c,v,[(0,top,116),(0,top+4,132),(0,-39,153)],BLACK,4.)
+        _line(c,v,[(0,top,116),(0,top+4,132),(0,-39,153)],STEEL,1.2)
+        _poly(c,v,[(-34,-40,152),(34,-40,152),(34,-36,163),(-34,-36,163)],STEEL,INK,1.)
+
 
 def _raised_hood(c,v,angle):
     a=math.radians(17*angle)
     def point(l,z):return (l,-40-(z-45)*math.sin(a),45+(z-45)*math.cos(a))
-    _poly(c,v,[point(-45,45),point(45,45),point(42,160),point(32,174),point(-32,174),point(-42,160)],RED,INK,1.6)
+    outline=[point(-45,45),point(45,45),point(42,160),point(32,174),point(-32,174),point(-42,160)]
+    _poly(c,v,[(l,y+2.8,z) for l,y,z in outline],DARK,INK,1.3)
+    _poly(c,v,outline,RED,INK,1.6)
     _line(c,v,[point(0,49),point(0,169)],HI,1.6)
     _line(c,v,[point(-41,55),point(-38,154)],LIGHT,2.)
 
@@ -743,7 +891,7 @@ def view_frame(q:Pose,yaw:float,*,gift=True):
     _part(c,'cockpit',body,key,lambda a:_cockpit(a,v),q.tilt)
     if v.c<0:
         _part(c,'rear_deck',body,key,lambda a:_rear_deck(a,v),q.tilt)
-    _part(c,'body_skin',body,key,lambda a:_body_skin(a,v),q.tilt)
+    _part(c,'body_skin',body,(key,round(q.damage,2)),lambda a:_body_skin(a,v,q.damage),q.tilt)
     if q.damage>.01:
         _part(c,'damage',body,(key,round(q.damage,2),q.hood>.02),lambda a:_damage(a,v,q.damage,q.hood),q.tilt)
     if q.hood>.02:
@@ -766,15 +914,24 @@ def view_frame(q:Pose,yaw:float,*,gift=True):
     if not smoke_behind:draw_smoke(near)
     if q.damage>.6 and q.smoke>.04:
         # Steam is a separate, chassis-mounted effect, never a hidden hitbox.
-        pos=v.project((0,-48,96))
+        pos=v.project((near*44,-38,113))
         r=math.radians(q.tilt);dx=pos[0]*math.cos(r)-pos[1]*math.sin(r);dy=pos[0]*math.sin(r)+pos[1]*math.cos(r)
         at=(body[0]+dx,body[1]+dy)
         def steam(a):
-            for j in range(5):
-                u=(q.phase*1.8+j*.2)%1;alpha=round(180*q.smoke*(1-u))
-                x=8*u*math.sin(u*4+q.phase*math.tau);y=-6-27*u
-                a.oval((x,y),4+7*u,3+5*u,(193,201,204,alpha),None)
-                a.oval((x-2,y-2),3+4*u,2+3*u,(244,241,223,alpha),None)
+            origin=(37.,64.)
+            lobes=[]
+            for j in range(9):
+                u=(q.phase+j/9.)%1.
+                weight=smooth(u/.10)*(1-smooth((u-.65)/.35))
+                x=math.sin(math.tau*(u*.72+j*.22))*(2+5*u)-8*v.s*u
+                y=-3-39*u
+                rad=3.5+9*u
+                lobes.append(Billow((origin[0]+x,origin[1]+y),rad,rad*.83,weight))
+            fx=Effect((74,70),a.s)
+            fx.cloud(lobes,((100,109,120),(158,167,173),(210,219,221),(246,247,241)),
+                     phase=math.tau*q.phase,detail=1.7,opacity=min(.85,.42+q.smoke*.45),
+                     threshold=.12,softness=.19,ground=origin[1]+1.)
+            a.local.image.alpha_composite(fx.image,tuple(round((p-o)*a.s) for p,o in zip(a.center,origin)))
         _part(c,'steam',at,(key,round(q.phase,4),round(q.smoke,3)),steam)
     return c.finish()
 
