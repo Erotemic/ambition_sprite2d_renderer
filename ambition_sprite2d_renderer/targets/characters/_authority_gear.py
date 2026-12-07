@@ -138,6 +138,9 @@ def _armor(ctx: Ctx, zmap: dict[str,float], role: str) -> list[Part]:
             # Inset face and lower bevel on the molded breastplate.
             _panel(ctx,pt,panel_shell,center,yy(.095),yy(.455),width-9.,FACE_PLATE,.13)
             surface_polyline(ctx,pt,panel_shell,[(center-width+8,yy(.41)),(center-width*.53,yy(.49)),(center+width*.53,yy(.49)),(center+width-8,yy(.41))],SHADOW_PLATE,FINE*2.)
+            surface_polyline(ctx,pt,panel_shell,[(center-width*.78,yy(.23)),(center-width*.28,yy(.105)),(center,yy(.20)),(center+width*.28,yy(.105)),(center+width*.78,yy(.23))],RIM,FINE*1.2)
+            for sign in (-1.,1.):
+                surface_polyline(ctx,pt,panel_shell,[(center+sign*10,yy(.20)),(center+sign*24,yy(.31)),(center+sign*37,yy(.44))],SHADOW_PLATE,FINE*1.65)
         surface_polyline(ctx,pt,panel_shell,[(center-width+8,yy(.18)),(center-width*.62,yy(.09)),(center+width*.62,yy(.09)),(center+width-8,yy(.18))],RIM,FINE*1.0)
         _badge(ctx,pt,panel_shell,center,yy(.27),17. if heavy else 14.)
         if heavy:
@@ -186,13 +189,15 @@ def _armor(ctx: Ctx, zmap: dict[str,float], role: str) -> list[Part]:
             pt.line(edge.end_cap,GOLD if suffix in ('arm_u','arm_l') else RIM,FINE*1.5,smooth=False)
             if suffix=='arm_u':
                 if heavy:
-                    # Two overlapping shoulder scales on the same arm.
-                    upper=profile.shell((ease+.9)*fig.k,(ease+.25)*fig.k)
+                    # Two overlapping angular shoulder scales on the same arm.
+                    upper=profile.shell((ease+1.0)*fig.k,(ease+.28)*fig.k)
                     tube3(ctx,pt,upper.a,upper.b,upper.r0,upper.r1,FACE_PLATE,
                           profile=upper,span=(start,.245),round_b=False)
                     lip=upper.outline(ctx.view,start,.245,round_a=True,round_b=False)
                     pt.line(lip.end_cap,SHADOW_PLATE,FINE*2.,smooth=False)
                     pt.line(upper.outline(ctx.view,start,.21,round_b=False).end_cap,GOLD,FINE*1.8,smooth=False)
+                    _limb_inset(ctx,pt,upper,90.,(start+.015,.17),60.,SHADOW_PLATE)
+                    _limb_inset(ctx,pt,upper,180. if side=='right' else 0.,(start+.05,.20),32.,light(PLATE,.15))
                 _limb_inset(ctx,pt,main,180. if side=='right' else 0.,(start+.05,.19 if heavy else cut-.025),53.,light(PLATE,.10))
                 _shoulder_seal(ctx,pt,upper if heavy else main,side,.12 if heavy else (start+cut)*.5)
             elif heavy:
@@ -320,6 +325,7 @@ def ops_kit(ctx,zmap):
         _panel(ctx,pt,chest,sign*43.,fig.y_sh+.16*T,fig.y_sh+.28*T,11.,DARK,.07)
         _panel(ctx,pt,chest,sign*43.,fig.y_sh+.18*T,fig.y_sh+.205*T,7.,GOLD_LIGHT,.02)
         _panel(ctx,pt,chest,sign*43.,fig.y_sh+.222*T,fig.y_sh+.247*T,7.,GOLD,.02)
+        _panel(ctx,pt,chest,sign*28.,fig.y_sh+.23*T,fig.y_sh+.31*T,7.,shade(NAVY,.12),.06)
     parts.append(Part('authority_ops_controls','torso',33.6,pt.els,'Harness controls'))
     return parts
 

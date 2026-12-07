@@ -297,11 +297,13 @@ def _authority_details(ctx, pt, lf, kind, color, shell_margin):
     # Closed shell has a low, separate armored jaw and dark visor aperture.
     eye=fig.face['eye_f']
     if kind==GA_CLOSED:
-        def visor_y(a): return eye+.058*(1.-abs(wrap180(a))/76.)
-        def visor(a,y): return min((78.-abs(wrap180(a)))/90.,.082-abs(f(y)-visor_y(a)))
+        def visor_y(a):
+            aa=abs(wrap180(a))
+            return eye+.044-.020*smoothstep(0.,44.,aa)+.028*smoothstep(44.,78.,aa)
+        def visor(a,y): return min((78.-abs(wrap180(a)))/90.,.072-abs(f(y)-visor_y(a)))
         pt.flat(region(visor),dark)
-        pt.flat(region(lambda a,y:min((70.-abs(wrap180(a)))/90.,.040-abs(f(y)-visor_y(a)))), '#e8ac47')
-        stroke(lf,[(a,visor_y(a)-.008) for a in range(-67,68,3)],'#fff0b3',.019)
+        pt.flat(region(lambda a,y:min((69.-abs(wrap180(a)))/90.,.032-abs(f(y)-visor_y(a)+.002*smoothstep(40.,78.,abs(wrap180(a)))))), '#e8ac47')
+        stroke(lf,[(a,visor_y(a)-.009-.004*smoothstep(46.,72.,abs(a))) for a in range(-67,68,3)],'#fff0b3',.017)
         for sign in (-1.,1.):
             a0=sign*57.
             panel(a0,28.,eye+.105,.91,shade(color,.30))
@@ -310,10 +312,12 @@ def _authority_details(ctx, pt, lf, kind, color, shell_margin):
             panel(a0,19.,eye+.15,.84,light(color,.16))
             stroke(lf,[(sign*34.,eye+.12),(sign*48.,.76),(sign*73.,.89)],steel,.020)
             stroke(lf,[(sign*39.,eye+.14),(sign*51.,.75)],dark,.020)
-        panel(0.,24.,.75,1.01,dark)
+        panel(0.,25.,.74,1.02,dark)
         panel(0.,18.,.79,.97,steel)
-        for y in (.83,.88,.93):
+        panel(0.,11.,.77,.99,shade(color,.18))
+        for y in (.82,.87,.92):
             stroke(lf,[(-13.,y),(13.,y)],dark,.016)
+        stroke(lf,[(-18.,.78),(-8.,.86),(0.,.95),(8.,.86),(18.,.78)],steel,.017)
         # Rear seam and latch.
         panel(180.,26.,.63,.90,dark)
         stroke(lf,[(a,.72) for a in range(160,201,5)],steel,.018)

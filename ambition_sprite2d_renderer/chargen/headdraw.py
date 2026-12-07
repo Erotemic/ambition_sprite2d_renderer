@@ -4262,11 +4262,12 @@ def _military_hat(ctx: Ctx, pt: Paint, hat: str, col: str, t: float, band: Calla
         y_bt = yb - 0.13 * hh - rise
         band_loft = Loft([RingKey(yb + 0.04 * hh, rx, rzf, rzb, 0.0, sec.cz, 2.1), RingKey(y_bt, rx * 1.01, rzf * 1.01, rzb * 1.01, 0.0, sec.cz, 2.1)])
         command=hat=="authority_command_cap"
-        height=.075*hh if command else 0.
+        height=.095*hh if command else 0.
         crown = Loft([RingKey(y_bt + 0.01 * hh, rx * 1.01, rzf * 1.01, rzb * 1.01, 0.0, sec.cz, 2.1),
-                      RingKey(y_bt - 0.05 * hh - height*.60, rx * (1.19 if command else 1.14), rzf * 1.3, rzb * 1.08, 0.0, sec.cz + 0.04 * hh, 2.3),
-                      RingKey(y_bt - 0.085 * hh - height, rx * (1.15 if command else 1.1), rzf * 1.26, rzb * 1.05, 0.0, sec.cz + 0.04 * hh, 2.4),
-                      RingKey(y_bt - 0.09 * hh - height, 0.0, 0.0, 0.0, 0.0, sec.cz + 0.04 * hh, 2.4)])
+                      RingKey(y_bt - 0.04 * hh - height*.32, rx * (1.24 if command else 1.14), rzf * (1.37 if command else 1.3), rzb * (1.10 if command else 1.08), 0.0, sec.cz + (0.02 if command else 0.04) * hh, 2.15 if command else 2.3),
+                      RingKey(y_bt - 0.072 * hh - height*.78, rx * (1.26 if command else 1.1), rzf * (1.34 if command else 1.26), rzb * (1.08 if command else 1.05), 0.0, sec.cz + (0.00 if command else 0.04) * hh, 2.0 if command else 2.4),
+                      RingKey(y_bt - 0.082 * hh - height, rx * (.76 if command else 0.), rzf * (.78 if command else 0.), rzb * (.68 if command else 0.), 0.0, sec.cz + (-0.02 if command else 0.04) * hh, 1.8 if command else 2.4),
+                      RingKey(y_bt - 0.088 * hh - height, 0.0, 0.0, 0.0, 0.0, sec.cz + (-0.02 if command else 0.04) * hh, 1.8 if command else 2.4)])
         visor_col = "#2a2622"
         pts3 = [band_loft.point(a, yb + 0.03 * hh, 0.0) for a in range(-75, 76, 10)]
         tip3 = [band_loft.point(a, yb + 0.03 * hh + 0.11 * hh * math.cos(math.radians(a)), 0.2 * hh * math.cos(math.radians(a)) ** 0.8)
@@ -4284,13 +4285,16 @@ def _military_hat(ctx: Ctx, pt: Paint, hat: str, col: str, t: float, band: Calla
         if command:
             from .helmetdesign import _surface_disc
             gold='#d6b363'
-            for run in surface_line(ctx,crown,[(a,y_bt-.035*hh-height*.4) for a in range(-180,181,5)],out=.12,thresh=.08):
-                pt.line(run,gold,.025*hh,fixed=True)
-            cy=(y_bt-.049*hh-height*.5-fig.crown)/hh
+            for run in surface_line(ctx,crown,[(a,y_bt-.028*hh-height*.30-.014*hh*math.cos(math.radians(a))) for a in range(-180,181,5)],out=.12,thresh=.08):
+                pt.line(run,gold,.024*hh,fixed=True)
+            cy=(y_bt-.047*hh-height*.46-fig.crown)/hh
             _surface_disc(ctx,pt,crown,0.,cy,13.,.037,gold)
             _surface_disc(ctx,pt,crown,0.,cy,8.5,.022,shade(col,.35))
             if ctx.view.facing(0.)>.16:
                 pt.line([ctx.p(crown.point(0.,fig.fy(cy+f),.10)) for f in (-.043,.043)],gold,.020*hh,fixed=True)
+            if visor_front:
+                run=[ctx.p(crown.point(a, y_bt-.022*hh-height*.18-.012*hh*math.cos(math.radians(a)), .06)) for a in range(-58,59,6)]
+                pt.line(run, gold, .013*hh, fixed=True, smooth=True)
         else:
             insignia(ctx, pt, crown.point(0.0, y_bt - 0.035 * hh, 0.1), (0.0, -0.25, 1.0), 0.08 * hh)
         if visor_front:

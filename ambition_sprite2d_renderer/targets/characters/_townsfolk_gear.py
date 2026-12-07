@@ -208,6 +208,52 @@ def apron_spoon(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
     return [Part("apron_spoon", "torso", 33.25, pt.els, "Apron pocket and tasting spoon")]
 
 
+
+
+GA_SCANNER_DARK = "#2b3344"
+GA_SCANNER_BODY = "#53617a"
+GA_SCANNER_LIGHT = "#7f8daa"
+GA_SCANNER_GOLD = "#d6b363"
+GA_SCANNER_GLOW = "#f0bd62"
+
+
+def authority_diagnostic_scanner(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
+    """A Gate Authority handheld scanner, held on the existing right-hand grip.
+
+    The item is separate from the specialist's backpack: a rugged reader with a
+    ring-emitter head, short aerial and compact display. Any humanoid resident
+    may equip it by listing ``authority_diagnostic_scanner`` in ``game.gear``.
+    """
+    fist = _in_fist(ctx, angle=-53.0)
+
+    def at(s: float, w: float) -> Point:
+        return fist(s * 1.18, w * 1.18)
+
+    pt = ctx.new()
+    # Rear grip and body.
+    pt.region([[at(-7.0, 2.2), at(3.0, 2.6), at(3.0, -2.6), at(-7.0, -2.2)]], GA_SCANNER_DARK, outline=FINE * 0.85)
+    pt.region([[at(2.0, 4.1), at(15.5, 4.5), at(18.0, 2.0), at(18.0, -2.0), at(15.5, -4.5), at(2.0, -4.1)]], GA_SCANNER_BODY, outline=FINE * 0.85)
+    pt.flat([[at(5.0, 2.6), at(11.0, 2.8), at(11.0, -2.8), at(5.0, -2.6)]], GA_SCANNER_LIGHT)
+    # Display and readout bars.
+    pt.flat([[at(5.8, 1.85), at(10.2, 1.95), at(10.2, -1.95), at(5.8, -1.85)]], "#1f2431")
+    for off in (-1.0, 0.0, 1.0):
+        pt.line([at(6.5, off), at(9.4, off)], GA_SCANNER_GLOW, FINE * 0.75, smooth=False)
+    # Emitter head.
+    head = at(18.8, 0.0)
+    pt.region([_circle(head[0], head[1], 4.2 * ctx.fig.k)], GA_SCANNER_GOLD, outline=FINE * 0.9)
+    pt.flat([_circle(head[0], head[1], 2.6 * ctx.fig.k)], GA_SCANNER_DARK)
+    pt.line([at(15.5, 0.0), at(22.2, 0.0)], GA_SCANNER_GOLD, FINE * 1.15, smooth=False)
+    # Small antenna and trailing grip cable motif.
+    pt.line([at(12.8, 3.6), at(14.2, 8.0), at(15.8, 8.8)], GA_SCANNER_DARK, FINE * 0.95, smooth=True)
+    pt.line([at(12.8, 3.6), at(14.2, 8.0), at(15.8, 8.8)], GA_SCANNER_LIGHT, FINE * 0.45, smooth=True)
+    c0, c1, c2 = at(-3.8, -1.3), at(-8.2, -5.3), at(-10.7, -8.1)
+    pt.line([c0, c1, c2], GA_SCANNER_GOLD, FINE * 0.7, smooth=True)
+    pt.line([c0, c1, c2], GA_SCANNER_DARK, FINE * 0.28, smooth=True)
+    parts = [Part("authority_diagnostic_scanner", "near_grip", 48.0, pt.els, "Authority handheld diagnostic scanner")]
+    parts = [replace(p, opacity="near_hand_vis", opacity_default=1) for p in parts]
+    return _over(parts, zmap, "near_arm_hand", -0.2)
+
+
 HELM = "#9aa3ad"
 
 
@@ -255,6 +301,7 @@ GEAR: Dict[str, Callable[[Ctx, Dict[str, float]], List[Part]]] = {
     "laser_sword": laser_sword,
     "workshop_wrench": workshop_wrench,
     "calculator": calculator,
+    "authority_diagnostic_scanner": authority_diagnostic_scanner,
     "gnome_cap": gnome_cap,
     **_gnome.GEAR,
     **_fantasy.GEAR,
