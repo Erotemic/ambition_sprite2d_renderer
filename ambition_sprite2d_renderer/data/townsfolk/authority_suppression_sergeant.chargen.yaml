@@ -1,0 +1,72 @@
+# Gate Authority duty kit and rank are independent.
+schema: ambition-chargen-v1
+name: GA Suppression Sergeant
+base: broad_female
+seed: 6179
+body:
+  height_cm: 187
+  age: 0.43
+face:
+  brow: straight
+  mouth: neutral
+hair:
+  style: buzz
+  facial: none
+  volume: 0.28
+palette:
+  skin: '#a16f55'
+  hair: '#261f20'
+  eyes: '#4a453d'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#606f89'
+  top_fit: fitted
+  tucked: true
+  outer: field_jacket
+  outer_length: hip
+  outer_color: '#29334e'
+  outer_open: false
+  bottom: trousers
+  bottom_color: '#2d3346'
+  fit: regular
+  shoes: boots
+  shoe_style: chunky
+  shoe_color: '#242938'
+  hat: authority_suppression_helmet
+  hat_color: '#333b50'
+  accessories:
+  - belt
+  accent_color: '#d6b363'
+  gloves: full
+  glove_color: '#292e3c'
+  wardrobe: []
+game:
+  character_id: npc_authority_suppression_sergeant
+  description: Heavy suppression squad leader with enlisted rank chevrons.
+  rows: townsfolk
+  extra_rows:
+  - run
+  - skid
+  - jump
+  - fall
+  - land
+  - crouch
+  - item_hold
+  - item_pickup
+  - item_swing
+  - shield_hold
+  grip: shield
+  gear:
+  - authority_heavy_kit
+  - authority_rank_sergeant
+  traits:
+  - authority
+  - military
+  - ga_rank_sergeant
+  - ga_duty_suppression
+  concept: authority_suppression_sergeant
+  identity_kind: original
+  frame_bottom_padding: 32
+  action_set: bare_hands

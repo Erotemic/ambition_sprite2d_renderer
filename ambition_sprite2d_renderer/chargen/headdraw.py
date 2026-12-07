@@ -4262,12 +4262,18 @@ def _military_hat(ctx: Ctx, pt: Paint, hat: str, col: str, t: float, band: Calla
         y_bt = yb - 0.13 * hh - rise
         band_loft = Loft([RingKey(yb + 0.04 * hh, rx, rzf, rzb, 0.0, sec.cz, 2.1), RingKey(y_bt, rx * 1.01, rzf * 1.01, rzb * 1.01, 0.0, sec.cz, 2.1)])
         command=hat=="authority_command_cap"
-        height=.095*hh if command else 0.
-        crown = Loft([RingKey(y_bt + 0.01 * hh, rx * 1.01, rzf * 1.01, rzb * 1.01, 0.0, sec.cz, 2.1),
-                      RingKey(y_bt - 0.04 * hh - height*.32, rx * (1.24 if command else 1.14), rzf * (1.37 if command else 1.3), rzb * (1.10 if command else 1.08), 0.0, sec.cz + (0.02 if command else 0.04) * hh, 2.15 if command else 2.3),
-                      RingKey(y_bt - 0.072 * hh - height*.78, rx * (1.26 if command else 1.1), rzf * (1.34 if command else 1.26), rzb * (1.08 if command else 1.05), 0.0, sec.cz + (0.00 if command else 0.04) * hh, 2.0 if command else 2.4),
-                      RingKey(y_bt - 0.082 * hh - height, rx * (.76 if command else 0.), rzf * (.78 if command else 0.), rzb * (.68 if command else 0.), 0.0, sec.cz + (-0.02 if command else 0.04) * hh, 1.8 if command else 2.4),
-                      RingKey(y_bt - 0.088 * hh - height, 0.0, 0.0, 0.0, 0.0, sec.cz + (-0.02 if command else 0.04) * hh, 1.8 if command else 2.4)])
+        if command:
+            height=.095*hh
+            crown = Loft([RingKey(y_bt + 0.01 * hh, rx * 1.01, rzf * 1.01, rzb * 1.01, 0.0, sec.cz, 2.1),
+                          RingKey(y_bt - 0.04 * hh - height*.32, rx * 1.24, rzf * 1.37, rzb * 1.10, 0.0, sec.cz + 0.02 * hh, 2.15),
+                          RingKey(y_bt - 0.072 * hh - height*.78, rx * 1.26, rzf * 1.34, rzb * 1.08, 0.0, sec.cz + 0.00 * hh, 2.0),
+                          RingKey(y_bt - 0.082 * hh - height, rx * .76, rzf * .78, rzb * .68, 0.0, sec.cz + -0.02 * hh, 1.8),
+                          RingKey(y_bt - 0.088 * hh - height, 0.0, 0.0, 0.0, 0.0, sec.cz + -0.02 * hh, 1.8)])
+        else:
+            crown = Loft([RingKey(y_bt + 0.01 * hh, rx * 1.01, rzf * 1.01, rzb * 1.01, 0.0, sec.cz, 2.1),
+                          RingKey(y_bt - 0.05 * hh, rx * 1.14, rzf * 1.3, rzb * 1.08, 0.0, sec.cz + 0.04 * hh, 2.3),
+                          RingKey(y_bt - 0.085 * hh, rx * 1.1, rzf * 1.26, rzb * 1.05, 0.0, sec.cz + 0.04 * hh, 2.4),
+                          RingKey(y_bt - 0.09 * hh, 0.0, 0.0, 0.0, 0.0, sec.cz + 0.04 * hh, 2.4)])
         visor_col = "#2a2622"
         pts3 = [band_loft.point(a, yb + 0.03 * hh, 0.0) for a in range(-75, 76, 10)]
         tip3 = [band_loft.point(a, yb + 0.03 * hh + 0.11 * hh * math.cos(math.radians(a)), 0.2 * hh * math.cos(math.radians(a)) ** 0.8)

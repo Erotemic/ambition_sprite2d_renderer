@@ -1,4 +1,4 @@
-# Gate Authority uniform; gear uses the shared chargen rig.
+# Gate Authority duty kit and rank are independent.
 schema: ambition-chargen-v1
 name: GA Heavy Suppression Trooper
 base: broad_male
@@ -44,8 +44,8 @@ outfit:
   wardrobe: []
 game:
   character_id: npc_authority_heavy_trooper
-  description: Gate Authority heavy suppression trooper with a sealed visor, reinforced armor and utility
-    belt.
+  description: Gate Authority heavy suppression trooper with a sealed visor, reinforced
+    armor and utility belt.
   rows: townsfolk
   extra_rows:
   - run
@@ -61,9 +61,12 @@ game:
   grip: shield
   gear:
   - authority_heavy_kit
+  - authority_rank_trooper
   traits:
   - authority
   - military
+  - ga_rank_trooper
+  - ga_duty_suppression
   concept: authority_heavy_trooper
   identity_kind: original
   frame_bottom_padding: 32

@@ -1,4 +1,4 @@
-# Gate Authority uniform; gear uses the shared chargen rig.
+# Gate Authority duty kit and rank are independent.
 schema: ambition-chargen-v1
 name: GA Gate Operations Specialist
 base: average_female
@@ -44,8 +44,8 @@ outfit:
   wardrobe: []
 game:
   character_id: npc_authority_gate_specialist
-  description: Gate Authority technical specialist with amber eye protection, a gate diagnostic backpack
-    and sensor modules. Handheld instruments use item sockets.
+  description: Gate Authority technical specialist with amber eye protection, a gate
+    diagnostic backpack and sensor modules. Handheld instruments use item sockets.
   rows: townsfolk
   extra_rows:
   - run
@@ -63,9 +63,12 @@ game:
   grip: gun
   gear:
   - authority_ops_kit
+  - authority_rank_senior_trooper
   traits:
   - authority
   - military
+  - ga_rank_senior_trooper
+  - ga_duty_gate_ops
   concept: authority_gate_specialist
   identity_kind: original
   frame_bottom_padding: 32

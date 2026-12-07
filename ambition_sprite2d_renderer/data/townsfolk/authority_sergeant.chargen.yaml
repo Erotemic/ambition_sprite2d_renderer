@@ -1,0 +1,74 @@
+# Gate Authority duty kit and rank are independent.
+schema: ambition-chargen-v1
+name: GA Sergeant
+base: broad_male
+seed: 6157
+body:
+  height_cm: 183
+  age: 0.44
+face:
+  brow: straight
+  mouth: neutral
+hair:
+  style: short
+  facial: mustache
+  volume: 0.28
+palette:
+  skin: '#b98c6b'
+  hair: '#3b3028'
+  eyes: '#4a453d'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#606f89'
+  top_fit: fitted
+  tucked: true
+  outer: field_jacket
+  outer_length: hip
+  outer_color: '#26314a'
+  outer_open: false
+  bottom: trousers
+  bottom_color: '#303951'
+  fit: regular
+  shoes: boots
+  shoe_style: chunky
+  shoe_color: '#242938'
+  hat: authority_enforcement_helmet
+  hat_color: '#26324d'
+  accessories:
+  - belt
+  accent_color: '#d6b363'
+  gloves: full
+  glove_color: '#292e3c'
+  wardrobe: []
+game:
+  character_id: npc_authority_sergeant
+  description: Enforcement squad leader with two gold chevrons.
+  rows: townsfolk
+  extra_rows:
+  - run
+  - skid
+  - jump
+  - fall
+  - land
+  - crouch
+  - item_hold
+  - item_pickup
+  - item_swing
+  - shield_hold
+  - aim
+  - shoot
+  grip: gun
+  gear:
+  - authority_field_kit
+  - authority_rank_sergeant
+  traits:
+  - authority
+  - military
+  - ga_rank_sergeant
+  - ga_duty_enforcement
+  concept: authority_sergeant
+  identity_kind: original
+  frame_bottom_padding: 32
+  action_set: bare_hands

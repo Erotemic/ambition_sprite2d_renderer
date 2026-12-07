@@ -1,0 +1,74 @@
+# Gate Authority duty kit and rank are independent.
+schema: ambition-chargen-v1
+name: GA Cadet
+base: slim_female
+seed: 6151
+body:
+  height_cm: 171
+  age: 0.21
+face:
+  brow: straight
+  mouth: neutral
+hair:
+  style: short
+  facial: none
+  volume: 0.28
+palette:
+  skin: '#cfab91'
+  hair: '#583d2f'
+  eyes: '#4a453d'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#606f89'
+  top_fit: fitted
+  tucked: true
+  outer: field_jacket
+  outer_length: hip
+  outer_color: '#36435c'
+  outer_open: false
+  bottom: trousers
+  bottom_color: '#303951'
+  fit: regular
+  shoes: boots
+  shoe_style: regular
+  shoe_color: '#242938'
+  hat: authority_patrol_helmet
+  hat_color: '#41506b'
+  accessories:
+  - belt
+  accent_color: '#d6b363'
+  gloves: full
+  glove_color: '#292e3c'
+  wardrobe: []
+game:
+  character_id: npc_authority_cadet
+  description: Gate Authority recruit in a light training vest and open helmet.
+  rows: townsfolk
+  extra_rows:
+  - run
+  - skid
+  - jump
+  - fall
+  - land
+  - crouch
+  - item_hold
+  - item_pickup
+  - item_swing
+  - shield_hold
+  - aim
+  - shoot
+  grip: gun
+  gear:
+  - authority_cadet_kit
+  - authority_rank_cadet
+  traits:
+  - authority
+  - military
+  - ga_rank_cadet
+  - ga_duty_patrol
+  concept: authority_cadet
+  identity_kind: original
+  frame_bottom_padding: 32
+  action_set: bare_hands

@@ -1,0 +1,75 @@
+# Gate Authority duty kit and rank are independent.
+schema: ambition-chargen-v1
+name: GA Diagnostic Operator
+base: average_male
+seed: 6167
+body:
+  height_cm: 174
+  age: 0.36
+face:
+  brow: straight
+  mouth: neutral
+hair:
+  style: short
+  facial: none
+  volume: 0.28
+palette:
+  skin: '#bd9675'
+  hair: '#544138'
+  eyes: '#4a453d'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#606f89'
+  top_fit: fitted
+  tucked: true
+  outer: field_jacket
+  outer_length: hip
+  outer_color: '#29334e'
+  outer_open: false
+  bottom: trousers
+  bottom_color: '#303951'
+  fit: regular
+  shoes: boots
+  shoe_style: regular
+  shoe_color: '#242938'
+  hat: authority_ops_helmet
+  hat_color: '#3e4a63'
+  accessories:
+  - belt
+  accent_color: '#d6b363'
+  gloves: full
+  glove_color: '#292e3c'
+  wardrobe: []
+game:
+  character_id: npc_authority_diagnostic_operator
+  description: Mobile gate diagnostics operator with a light vest, amber visor and
+    separately equipped scanner.
+  rows: townsfolk
+  extra_rows:
+  - run
+  - skid
+  - jump
+  - fall
+  - land
+  - crouch
+  - item_hold
+  - item_pickup
+  - item_swing
+  - shield_hold
+  - aim
+  - shoot
+  grip: gun
+  gear:
+  - authority_diagnostics_kit
+  - authority_rank_senior_trooper
+  traits:
+  - authority
+  - military
+  - ga_rank_senior_trooper
+  - ga_duty_diagnostics
+  concept: authority_diagnostic_operator
+  identity_kind: original
+  frame_bottom_padding: 32
+  action_set: bare_hands

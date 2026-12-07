@@ -1,4 +1,4 @@
-# Gate Authority uniform; gear uses the shared chargen rig.
+# Gate Authority duty kit and rank are independent.
 schema: ambition-chargen-v1
 name: GA Enforcement Trooper B
 base: average_female
@@ -44,8 +44,8 @@ outfit:
   wardrobe: []
 game:
   character_id: npc_authority_soldier_female
-  description: Gate Authority enforcement trooper in an issued open-face helmet, segmented armor and duty
-    harness.
+  description: Gate Authority enforcement trooper in an issued open-face helmet, segmented
+    armor and duty harness.
   rows: townsfolk
   extra_rows:
   - run
@@ -63,9 +63,12 @@ game:
   grip: gun
   gear:
   - authority_field_kit
+  - authority_rank_trooper
   traits:
   - authority
   - military
+  - ga_rank_trooper
+  - ga_duty_enforcement
   concept: authority_soldier_female
   identity_kind: original
   frame_bottom_padding: 32

@@ -7,11 +7,12 @@ art is deliberately separate from the uniform and uses ordinary item sockets.
 from __future__ import annotations
 
 import math
+from functools import partial
 
 from ...chargen.drawkit import Ctx, Part, SIDES, shaded_region, surface_polyline, tube3
 from ...chargen.garment import outer_shell
 from ...chargen.geometry import hull, lerp, smoothstep, wrap180
-from ...chargen.wear import foot_points
+from ...chargen.wear import foot_points, outer_sleeve_profile
 from ...chargen.limbs import arm_profile, calf_profile, thigh_profile
 from ...chargen.svgout import FINE, light, shade
 
@@ -117,7 +118,7 @@ def _boot_trim(ctx,zmap,heavy=False):
 
 
 def _armor(ctx: Ctx, zmap: dict[str,float], role: str) -> list[Part]:
-    fig=ctx.fig; heavy=role=='heavy'; patrol=role=='patrol'; ops=role=='ops'
+    fig=ctx.fig; heavy=role=='heavy'; cadet=role=='cadet'; patrol=role in ('patrol','cadet','diagnostics'); ops=role=='ops'
     shell=outer_shell(ctx).shell((2.45 if heavy else .85 if patrol else 1.15)*fig.k)
     top=fig.y_sh+.065*fig.T
     bottom=fig.y_belt-.018*fig.T
@@ -132,7 +133,7 @@ def _armor(ctx: Ctx, zmap: dict[str,float], role: str) -> list[Part]:
     # A substantial upper breastplate, then smaller articulated abdominal
     # segments over the issued tunic. Patrol armor is deliberately shorter.
     for center in (0.,180.):
-        width=64. if heavy else 56. if not patrol else 49.
+        width=64. if heavy else 56. if not patrol else 42. if cadet else 49.
         _panel(ctx,pt,panel_shell,center,yy(.055),yy(.52 if heavy else .46),width,PLATE,.12)
         if heavy:
             # Inset face and lower bevel on the molded breastplate.
@@ -152,7 +153,7 @@ def _armor(ctx: Ctx, zmap: dict[str,float], role: str) -> list[Part]:
                 surface_polyline(ctx,pt,panel_shell,[(center-w+7,yy(u0+.04)),(center,yy(u0+.035)),(center+w-7,yy(u0+.04))],RIM,FINE*.75)
         # Equipment straps run from the outer chest toward the center of
         # the waist. The gold tracer makes the issued harness identifiable.
-        for sign in (-1.,1.):
+        for sign in (() if cadet else (-1.,1.)):
             path=[(center+sign*55,yy(.10)),(center+sign*66,yy(.46)),(center+sign*36,yy(.92))]
             surface_polyline(ctx,pt,panel_shell,path,STRAP,FINE*4.5)
             surface_polyline(ctx,pt,panel_shell,path,GOLD,FINE*1.65)
@@ -163,7 +164,7 @@ def _armor(ctx: Ctx, zmap: dict[str,float], role: str) -> list[Part]:
     _panel(ctx,pt,belt.shell(.35*fig.k),0.,by-.044*T,by+.052*T,11.,GOLD,.05)
     _panel(ctx,pt,belt.shell(.42*fig.k),0.,by-.026*T,by+.029*T,7.,DARK,.04)
     pouch_shell=belt.shell(1.0*fig.k if heavy else .82*fig.k)
-    for a in (-145.,-99.,-36.,36.,99.,145.):
+    for a in ((-99.,99.) if cadet else (-145.,-99.,-36.,36.,99.,145.)):
         if ops and abs(a)>120.:continue
         _panel(ctx,pt,pouch_shell,a,by-.053*T,by+.105*T,15.,STRAP,.08)
         _panel(ctx,pt,pouch_shell.shell(.12*fig.k),a,by-.045*T,by+.009*T,14.,PLATE,.07)
@@ -176,7 +177,7 @@ def _armor(ctx: Ctx, zmap: dict[str,float], role: str) -> list[Part]:
         if heavy:
             shapes.append(('leg_u',thigh_profile(fig,side),(.30,.68),1.9))
         for suffix,profile,span,ease in shapes:
-            if profile is None or (patrol and suffix=='leg_l'):continue
+            if profile is None or (patrol and suffix=='leg_l') or (cadet and suffix=='arm_l'):continue
             pt=ctx.new(); base=profile.shell(ease*fig.k,ease*fig.k)
             start,end=span
             tube3(ctx,pt,base.a,base.b,base.r0,base.r1,DARK,profile=base,span=span,round_a=True,round_b=False)
@@ -215,7 +216,7 @@ def _armor(ctx: Ctx, zmap: dict[str,float], role: str) -> list[Part]:
                     _limb_inset(ctx,pt,main,180. if side=='right' else 0.,(.35,.67),24.,FACE_PLATE)
             bone=f'{depth}_{suffix}'
             parts.append(Part(f'{bone}_authority_armor',bone,zmap[bone]+.60,pt.els,'Articulated Authority armor'))
-    return parts+(_heavy_boots(ctx,zmap)+_neck_guard(ctx) if heavy else [])+_boot_trim(ctx,zmap,heavy)
+    return parts+(_heavy_boots(ctx,zmap)+_neck_guard(ctx) if heavy else [])+([] if cadet else _boot_trim(ctx,zmap,heavy))
 
 
 def _neck_guard(ctx):
@@ -271,9 +272,13 @@ def heavy_kit(ctx,zmap):
     return _armor(ctx,zmap,'heavy')
 
 
-def ops_kit(ctx,zmap):
-    """A symmetric, torso-mounted gate diagnostic pack and two sensor cells."""
-    parts=_armor(ctx,zmap,'ops')
+def cadet_kit(ctx,zmap):
+    return _armor(ctx,zmap,'cadet')
+
+
+def ops_kit(ctx,zmap,*,pack=True):
+    """Gate instruments and controls. The field pack is optional."""
+    parts=_armor(ctx,zmap,'ops' if pack else 'diagnostics')
     fig=ctx.fig; T=fig.T; k=fig.k
     shell=outer_shell(ctx)
     top=fig.y_sh+.075*T; bottom=fig.y_belt-.075*T
@@ -317,7 +322,8 @@ def ops_kit(ctx,zmap):
             tube3(ctx,pt,(x,ya-1.2*k,a[2]),(x,ya+1.2*k,a[2]),2.75*k,2.75*k,PLATE,round_a=False,round_b=False)
     # In rear views the pack covers the vest; in front and side views the
     # torso masks it. The arms retain the ordinary near/far order.
-    parts.append(Part('authority_gate_pack','torso',34.2 if ctx.view.c<-.10 else 24.0,pt.els,'Gate diagnostic pack'))
+    if pack:
+        parts.append(Part('authority_gate_pack','torso',34.2 if ctx.view.c<-.10 else 24.0,pt.els,'Gate diagnostic pack'))
     # A compact chest control panel is fixed to the harness; the handheld
     # diagnostic is a separate item and is not part of the uniform.
     pt=ctx.new(); chest=shell.shell(2.2*k)
@@ -330,7 +336,7 @@ def ops_kit(ctx,zmap):
     return parts
 
 
-def officer_kit(ctx,zmap):
+def officer_kit(ctx,zmap,*,ceremonial=True):
     """Gold braid and shoulder boards on the existing fitted service jacket."""
     fig=ctx.fig
     shell=outer_shell(ctx).shell(.20*fig.k)
@@ -346,13 +352,13 @@ def officer_kit(ctx,zmap):
     _panel(ctx,pt,belt.shell(.20*fig.k),0.,by-.042*T,by+.045*T,13.,GOLD,.045)
     _panel(ctx,pt,belt.shell(.30*fig.k),0.,by-.024*T,by+.025*T,8.,DARK,.045)
     # A symmetrical ceremonial harness over the fitted service coat.
-    for center in (0.,180.):
+    for center in ((0.,180.) if ceremonial else (0.,)):
         for sign in (-1.,1.):
             path=[(center+sign*48,top+.015*fig.T),(center+sign*36,top+.22*fig.T),(center+sign*25,top+.42*fig.T),(center+sign*8,fig.y_belt-.01*fig.T)]
             surface_polyline(ctx,pt,shell,path,DARK,FINE*5.4)
             surface_polyline(ctx,pt,shell,path,GOLD,FINE*3.8)
     # Two arcs of dress braid beneath the shoulder board.
-    for off in (0.,.035):
+    for off in ((0.,.035) if ceremonial else (0.,)):
         for sign in (-1.,1.):
             pts=[(sign*(39.-34*i/20),top+(.02+off+.13*math.sin(math.pi*i/20))*fig.T) for i in range(21)]
             surface_polyline(ctx,pt,shell,pts,GOLD_LIGHT,FINE*1.35)
@@ -366,7 +372,7 @@ def officer_kit(ctx,zmap):
             pt=ctx.new()
             for span in spans:
                 tube3(ctx,pt,plate.a,plate.b,plate.r0,plate.r1,GOLD,profile=plate,span=span,round_a=False,round_b=False)
-                if upper:
+                if upper and ceremonial:
                     board=arm.shell(1.85*fig.k,1.65*fig.k)
                     tube3(ctx,pt,board.a,board.b,board.r0,board.r1,GOLD,profile=board,span=(.015,.16),round_a=True,round_b=False)
                     _limb_inset(ctx,pt,board,180. if side=='right' else 0.,(.045,.135),60.,GOLD_LIGHT)
@@ -375,5 +381,74 @@ def officer_kit(ctx,zmap):
     return parts+_boot_trim(ctx,zmap)
 
 
+# Rank is independent of the duty kit. Marks are on the same part of the
+# sleeve for patrol, technical, armored and command uniforms.
+RANKS = ('cadet','trooper','senior_trooper','sergeant','lieutenant','captain','commander')
+
+
+def rank_kit(ctx, zmap, *, rank):
+    """Apply the rank patch to the outer sleeves of an issued uniform."""
+    level=RANKS.index(rank)
+    fig=ctx.fig
+    parts=[]
+    for depth,side,_ in SIDES:
+        profile=outer_sleeve_profile(ctx,side,True)
+        if profile is None:
+            continue
+        # Place below the longest shoulder plate. Use the actual jacket
+        # surface so the patch cannot float above a light uniform.
+        profile=profile.shell(.22*fig.k,.22*fig.k)
+        lateral=180. if side=='right' else 0.
+        pt=ctx.new()
+        # A broad patch spans the outer arm. It remains visible in oblique
+        # views, unlike a narrow decal on a single screen-facing plane.
+        _limb_inset(ctx,pt,profile,lateral,(.47,.83),76.,DARK)
+        def stroke(points,color=GOLD,width=2.0):
+            # Sample the curved surface, and stop each line at its horizon.
+            run=[]
+            def flush():
+                if len(run)>1:
+                    pt.line(run,color,FINE*width,smooth=False)
+                run.clear()
+            for (a,t),(b,u) in zip(points,points[1:]):
+                for i in range(9):
+                    f=i/8
+                    ang=lateral+lerp(a,b,f)
+                    if _limb_facing(ctx,profile,ang)>.16:
+                        run.append(_limb_point(ctx,profile,lerp(t,u,f),ang,.16*fig.k))
+                    else:
+                        flush()
+            flush()
+        # Short gold edge at the patch top identifies the issued cloth.
+        stroke([(-55.,.50),(55.,.50)],GOLD,2.2 if level>=3 else 1.1)
+        if level==0:
+            # Recruit: a silver training tab, no gold rank bars.
+            stroke([(-35.,.65),(35.,.65)],RIM,2.2)
+        elif level in (1,2):
+            for i in range(level):
+                t=.66+(i-(level-1)*.5)*.095
+                stroke([(-54.,t),(54.,t)],GOLD_LIGHT,2.7)
+        elif level==3:
+            for t in (.59,.71):
+                stroke([(-54.,t+.065),(0.,t),(54.,t+.065)],GOLD_LIGHT,2.8)
+        else:
+            # Commissioned ranks use gate-shaped pips, not enlisted bars.
+            # Arrange the pips vertically so the count is not lost when
+            # the arm turns away from the observer.
+            count=level-3
+            for i in range(count):
+                t=.665+(i-(count-1)*.5)*.092
+                stroke([(-21.,t),(0.,t-.040),(21.,t),(0.,t+.040),(-21.,t)],GOLD_LIGHT,2.1)
+            if level==6:
+                stroke([(-55.,.805),(55.,.805)],GOLD,1.8)
+        if pt.els:
+            bone=f'{depth}_arm_u'
+            parts.append(Part(f'{bone}_authority_rank_patch',bone,zmap[bone]+.72,pt.els,'Authority rank patch'))
+    return parts
+
+
 GEAR={'authority_field_kit':field_kit,'authority_heavy_kit':heavy_kit,'authority_officer_kit':officer_kit,
-      'authority_patrol_kit':patrol_kit,'authority_ops_kit':ops_kit}
+      'authority_patrol_kit':patrol_kit,'authority_ops_kit':ops_kit,
+      'authority_cadet_kit':cadet_kit,'authority_diagnostics_kit':partial(ops_kit,pack=False),
+      'authority_field_officer_kit':partial(officer_kit,ceremonial=False),
+      **{f'authority_rank_{rank}':partial(rank_kit,rank=rank) for rank in RANKS}}

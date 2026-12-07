@@ -1,0 +1,76 @@
+# Gate Authority duty kit and rank are independent.
+schema: ambition-chargen-v1
+name: GA Captain
+base: average_male
+seed: 6163
+body:
+  height_cm: 182
+  age: 0.47
+face:
+  brow: straight
+  mouth: neutral
+hair:
+  style: short
+  facial: mustache
+  volume: 0.28
+palette:
+  skin: '#92664f'
+  hair: '#362a25'
+  eyes: '#4a453d'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#343e59'
+  top_fit: fitted
+  tucked: true
+  outer: coat
+  outer_length: hip
+  outer_color: '#29334e'
+  outer_open: false
+  bottom: trousers
+  bottom_color: '#303951'
+  fit: regular
+  shoes: boots
+  shoe_style: regular
+  shoe_color: '#242938'
+  hat: authority_command_cap
+  hat_color: '#29334e'
+  accessories:
+  - belt
+  accent_color: '#d6b363'
+  gloves: full
+  glove_color: '#292e3c'
+  wardrobe: []
+  outer_flare: 0.1
+  outer_finish: embroidered
+game:
+  character_id: npc_authority_captain
+  description: Field officer in a fitted duty coat with two gate rank pips.
+  rows: townsfolk
+  extra_rows:
+  - run
+  - skid
+  - jump
+  - fall
+  - land
+  - crouch
+  - item_hold
+  - item_pickup
+  - item_swing
+  - shield_hold
+  - aim
+  - shoot
+  grip: gun
+  gear:
+  - authority_field_officer_kit
+  - authority_rank_captain
+  traits:
+  - authority
+  - military
+  - ga_rank_captain
+  - ga_duty_command
+  concept: authority_captain
+  identity_kind: original
+  frame_bottom_padding: 32
+  action_set: bare_hands

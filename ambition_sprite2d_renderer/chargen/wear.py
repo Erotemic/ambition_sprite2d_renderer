@@ -336,6 +336,24 @@ def _sleeve_profile(anatomy: LimbProfile, fig: Figure, add: float, wide: float,
     return replace(anatomy.shell(ease0, ease1), cloth=cloth)
 
 
+def outer_sleeve_fit(ctx: Ctx) -> tuple[float, float]:
+    """Ease and width of the outer garment sleeve."""
+    fig, o = ctx.fig, ctx.fig.spec.outfit
+    profile, _ = fitted_top(ctx)
+    return (max(1.0 + (0.9 if o.outer == "robe" else 0.0), profile.sleeve_add + .65*fig.k),
+            max(2.0 if o.outer == "robe" else 0.0, profile.sleeve_wide + .30*fig.k))
+
+
+def outer_sleeve_profile(ctx: Ctx, side: str, upper: bool) -> LimbProfile | None:
+    """Surface for details attached to the outer sleeve."""
+    anatomy = arm_profile(ctx.fig, side, upper)
+    if anatomy is None:
+        return None
+    add, wide = outer_sleeve_fit(ctx)
+    cloth = _sleeve_fabric(ctx.fig, "outer")
+    return _sleeve_profile(anatomy, ctx.fig, add, wide, cloth)
+
+
 def _rolled_reach(fig: Figure, side: str, reach: float, add: float,
                   wide: float) -> float:
     """Keep a rolled band beyond the rounded elbow articulation.
@@ -971,9 +989,7 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     _outer_finish(ctx,pt,shell,top,torso_bottom,edge)
     out.append(Part("torso__outer", "torso", 33.0, pt.els, "Outer", feature=feature))
     if o.outer in ("jacket", "coat", "robe", "cardigan", "field_jacket"):
-        profile, _ = fitted_top(ctx)
-        add = max(1.0 + (0.9 if o.outer == "robe" else 0.0), profile.sleeve_add + .65*fig.k)
-        wide = max(2.0 if o.outer == "robe" else 0.0, profile.sleeve_wide + .30*fig.k)
+        add, wide = outer_sleeve_fit(ctx)
         out += sleeve_parts(ctx, "outer", feature, 0.97 if o.outer == "robe" else 1.0, add, col, zmap,
                             cuff=o.outer in ("coat", "jacket", "field_jacket"), wide=wide)
     if hem > torso_bottom + 0.02 * T:

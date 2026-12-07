@@ -1,4 +1,4 @@
-# Gate Authority uniform; gear uses the shared chargen rig.
+# Gate Authority duty kit and rank are independent.
 schema: ambition-chargen-v1
 name: GA Field Commander
 base: average_female
@@ -46,7 +46,8 @@ outfit:
   outer_finish: ceremonial_arch
 game:
   character_id: npc_authority_officer
-  description: Gate Authority field commander in a formal knee-length coat, gold braid, and service cap.
+  description: Gate Authority field commander in a formal knee-length coat, gold braid,
+    and service cap.
   rows: townsfolk
   extra_rows:
   - run
@@ -64,9 +65,12 @@ game:
   grip: gun
   gear:
   - authority_officer_kit
+  - authority_rank_commander
   traits:
   - authority
   - military
+  - ga_rank_commander
+  - ga_duty_command
   concept: authority_officer
   identity_kind: original
   frame_bottom_padding: 32

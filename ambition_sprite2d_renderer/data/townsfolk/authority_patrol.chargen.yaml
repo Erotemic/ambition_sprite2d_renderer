@@ -1,4 +1,4 @@
-# Gate Authority uniform; gear uses the shared chargen rig.
+# Gate Authority duty kit and rank are independent.
 schema: ambition-chargen-v1
 name: GA Patrol Officer
 base: average_male
@@ -44,8 +44,8 @@ outfit:
   wardrobe: []
 game:
   character_id: npc_authority_patrol
-  description: Public-facing Gate Authority checkpoint and transit patrol officer with a light duty vest
-    and open helmet.
+  description: Public-facing Gate Authority checkpoint and transit patrol officer
+    with a light duty vest and open helmet.
   rows: townsfolk
   extra_rows:
   - run
@@ -63,9 +63,12 @@ game:
   grip: gun
   gear:
   - authority_patrol_kit
+  - authority_rank_trooper
   traits:
   - authority
   - military
+  - ga_rank_trooper
+  - ga_duty_patrol
   concept: authority_patrol
   identity_kind: original
   frame_bottom_padding: 32
