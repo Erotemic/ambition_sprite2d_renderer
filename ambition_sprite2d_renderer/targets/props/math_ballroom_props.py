@@ -29,6 +29,10 @@ and 872, each 48 wide); a closet's floor (y 256).
   panel, with the number. The raised panel is behind it.
 - `math_show_lights`: the lit bulbs round an alcove, which flash for a win
   (`set_piece.blink`).
+- `math_show_wing_west`, `math_show_wing_east`: the wings past the stage's
+  walls (`make_specs.py` `STAGE_WING`): the valance goes on, and a velvet
+  leg hangs to the floor. A wall portal's window is seen over them, so the
+  wall is not the room's edge.
 
 Animations: ``idle``, 1 frame each. No drop shadows.
 """
@@ -440,6 +444,48 @@ def stage(c, k):
     _paint_opaque(c, draw)
 
 
+#: The width of a wing past a stage wall (`make_specs.py` `STAGE_WING`).
+WING_W = 160
+
+
+def wing(east):
+    """A wing: backstage dark, the valance carried on from the stage, and a
+    velvet leg hung from a rail to the floor, gathered toward the stage."""
+
+    def draw_wing(c, k):
+        del k
+        g = STAGE_FLOOR
+        c.paint(c.mask(box(0, CEILING, WING_W, g)),
+                c.ramp([(CEILING, (24, 20, 32)), (360, (40, 29, 38)), (g, (30, 21, 29))]))
+
+        def x(v):
+            return WING_W - v if east else v
+
+        def draw(p):
+            # The leg: wide at the rail, drawn in a little toward the stage
+            # at the floor, so it hangs and does not read as a wall.
+            leg = [(CEILING + 58, x(4), x(WING_W)), (260, x(10), x(WING_W)), (520, x(16), x(WING_W)),
+                   (g - 1, x(12), x(WING_W))]
+            leg = [(y, min(a, b), max(a, b)) for y, a, b in leg]
+            _velvet(p, leg, SHOW_RED, folds=5)
+            p.line([(leg[-1][1] + 2, g - 12), (leg[-1][2] - 2, g - 12)], 2.0, SHOW_GOLD)
+            # The valance and its bulbs, as the stage's.
+            p.rect(0, CEILING, WING_W, CEILING + 70, SHOW_INK)
+            _metal_strip(p, 0, CEILING + 2, WING_W, CEILING + 11)
+            p.rect(0, CEILING + 12, WING_W, CEILING + 58, (112, 23, 39))
+            for cx in (x(40), x(104)):
+                p.ellipse(cx, CEILING + 57, 34, 17, (97, 20, 37))
+                p.ellipse(cx, CEILING + 52, 31, 15, (159, 39, 57))
+                p.line([(cx - 28, CEILING + 60), (cx, CEILING + 66), (cx + 28, CEILING + 60)], 1.3, SHOW_GOLD)
+            _metal_strip(p, 0, CEILING + 11, WING_W, CEILING + 16)
+            for bx in range(15, WING_W, 34):
+                _bulb(p, x(bx), CEILING + 7, 2.2)
+
+        _paint_opaque(c, draw)
+
+    return draw_wing
+
+
 def panel(n):
     """Door panel n: a lacquered roller door with the number in a lit disc."""
     def make(c, k):
@@ -538,6 +584,8 @@ PIECES: Dict[str, Piece] = {
     "math_show_stage": Piece((16, CEILING, STAGE_W - 16, STAGE_FLOOR), stage, px=1.0),
     **{f"math_show_panel_{n}": Piece((ALCOVES[n - 1] - ALCOVE_HALF, ALCOVE_TOP, ALCOVES[n - 1] + ALCOVE_HALF, STAGE_FLOOR), panel(n)) for n in (1, 2, 3)},
     **{f"math_show_header_{n}": Piece((ALCOVES[n - 1] - HEADER_HALF, HEADER_TOP, ALCOVES[n - 1] + HEADER_HALF, HEADER_BOTTOM), header(n)) for n in (1, 2, 3)},
+    "math_show_wing_west": Piece((0, CEILING, WING_W, STAGE_FLOOR), wing(False)),
+    "math_show_wing_east": Piece((0, CEILING, WING_W, STAGE_FLOOR), wing(True)),
     "math_show_lights": Piece((ALCOVES[0] - LIGHTS_HALF - 10, HEADER_BOTTOM - 24, ALCOVES[0] + LIGHTS_HALF + 10, STAGE_FLOOR), lights),
 }
 
