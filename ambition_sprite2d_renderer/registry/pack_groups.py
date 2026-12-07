@@ -54,6 +54,7 @@ _UNTRIMMED = (
     "alice_strike_fx",
     "bob_strike_fx",
     "oiler_strike_fx",
+    "oiler_buff_strike_fx",
     "perfect_cellular_automaton_strike_fx",
     "goblin_strike_fx",
     "emmy_noether_strike_fx",

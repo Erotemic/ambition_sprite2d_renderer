@@ -12,7 +12,7 @@ from ambition_sprite2d_renderer.core.manifest_ron import record_to_ron
 
 FX_TARGETS = [
     "generic_action_fx", "generic_world_fx", "generic_exotic_fx", "generic_explosions",
-    "george_booul_vfx", "oiler_vfx", "pirate_admiral_vfx", "ninja_shadow_oni_leader_vfx",
+    "george_booul_vfx", "oiler_vfx", "oiler_buff_vfx", "pirate_admiral_vfx", "ninja_shadow_oni_leader_vfx",
     "pca_vfx", "patent_clerk_vfx", "carl_stargan_vfx", "noether_vfx", "gnu_ton_vfx",
     "projectile_polygon_vfx", "ninja_kagero_vfx", "kagero_great_seal",
 ]

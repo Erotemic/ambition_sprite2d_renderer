@@ -27,7 +27,10 @@ from ...authoring.common_draw import multiply_alpha
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, clamp, smoothstep
+from ...authoring.fx_motion import Billow, Effect, cloud_burst, sparks
 from ...authoring.sheet_build import build_sheet, write_canonical
+from . import _oiler_fx_parts as fx
+from ._oiler_fx_parts import lerp
 from ...yaml_io import safe_dump
 
 RGBA = Tuple[int, int, int, int]
@@ -74,9 +77,20 @@ ROWS: List[Tuple[str, int, int]] = [
     ("oil_geyser_emerge", 9, 48),
     ("oil_geyser_stream", 12, 56),
     ("oil_geyser_impact", 8, 46),
+    # The caster's Smash kit (`movesets/oiler.ron`), drawn with the shared
+    # workshop parts (`_oiler_fx_parts`): see `CASTER_DRAWERS`.
+    ("cog_spin", 6, 40),
+    ("steam_burst", 9, 50),
+    ("oil_slick_idle", 12, 80),
+    ("slide_rule_extend", 7, 40),
+    ("tangent_line", 8, 40),
+    ("unit_circle_burst", 9, 45),
+    ("governor_spin", 12, 30),
+    ("steam_plume_up", 9, 45),
+    ("oil_spray_floor", 8, 42),
 ]
 
-LOOPS = {"invariant_loop", "gate_calibration", "portal_leak", "oil_geyser_stream"}
+LOOPS = {"invariant_loop", "gate_calibration", "portal_leak", "oil_geyser_stream", "oil_slick_idle"}
 
 # Palette shared conceptually with oiler_mechanic.py, copied here rather than
 # importing a body renderer so detached VFX remain independently renderable.
@@ -345,6 +359,87 @@ EFFECT_SPECS: Dict[str, dict] = {
         blend="alpha_or_additive",
         size=112,
         sfx="vfx.oiler.oil_geyser_impact",
+    ),
+    "cog_spin": _spec(
+        "caster_kit",
+        "Cog Toss: one mark of the cog's trail. A brass cog at full size spins, shrinks and sheds filings; the shot lays a mark each 0.08 s, so the newest is the cog and the older ones are its trail.",
+        orientation="radial_unmirrored",
+        size=44,
+        sfx="vfx.oiler.cog_spin",
+    ),
+    "steam_burst": _spec(
+        "caster_kit",
+        "Pressure Burst: a round burst of steam with brass shrapnel where the slug lands. The burst sits right of the event point, on the hit circle.",
+        placement="target_point",
+        orientation="positive_x_is_forward",
+        mirror_x=True,
+        relationship="impact",
+        size=110,
+        sfx="vfx.oiler.steam_burst",
+    ),
+    "oil_slick_idle": _spec(
+        "caster_kit",
+        "The slick lying on the floor (down smash, the geyser's pool): a thin lens of dark oil whose sheen drifts across it. A seamless loop.",
+        placement="surface_contact",
+        orientation="surface_tangent",
+        loop=True,
+        relationship="aftermath",
+        size=104,
+        sfx="vfx.oiler.oil_slick_idle",
+    ),
+    "slide_rule_extend": _spec(
+        "caster_kit",
+        "Forward tilt: the brass slide rule runs out to its length; a chalk tick marks the length at its tip, and the rule goes from the hand end first.",
+        placement="feature_point",
+        orientation="positive_x_is_forward",
+        mirror_x=True,
+        size=124,
+        sfx="vfx.oiler.slide_rule_extend",
+    ),
+    "tangent_line": _spec(
+        "caster_kit",
+        "Forward air: a chalk line ruled ahead along a brass straightedge, tangent to a faint circle behind it; it is erased from the back and its dust falls.",
+        placement="feature_point",
+        orientation="positive_x_is_forward",
+        mirror_x=True,
+        size=124,
+        sfx="vfx.oiler.tangent_line",
+    ),
+    "unit_circle_burst": _spec(
+        "caster_kit",
+        "Forward smash, final hit: the unit circle with its radius at -1 flashes and breaks into chalk arcs and brass sparks (e^(i pi) + 1 = 0).",
+        placement="target_point",
+        relationship="impact",
+        size=124,
+        sfx="vfx.oiler.unit_circle_burst",
+    ),
+    "governor_spin": _spec(
+        "caster_kit",
+        "Up smash: a flyball governor over his head spins up; its brass balls rise and swing wide as it speeds.",
+        placement="feature_point",
+        orientation="gravity_up",
+        relationship="startup",
+        size=100,
+        sfx="vfx.oiler.governor_spin",
+    ),
+    "steam_plume_up": _spec(
+        "caster_kit",
+        "Up tilt and back air: a jet of steam from a valve flash below goes up and opens into a crown; the base lets go first.",
+        placement="emitter_socket",
+        orientation="gravity_up",
+        mirror_x=True,
+        size=110,
+        sfx="vfx.oiler.steam_plume_up",
+    ),
+    "oil_spray_floor": _spec(
+        "caster_kit",
+        "Down tilt and down smash: a low sheet of dark oil skims forward along the floor and throws drops; a short lobe goes back.",
+        placement="surface_contact",
+        orientation="positive_x_is_forward",
+        mirror_x=True,
+        relationship="impact",
+        size=116,
+        sfx="vfx.oiler.oil_spray_floor",
     ),
 }
 
@@ -744,6 +839,318 @@ def _draw_oil_geyser_impact(img: Image.Image, p: float) -> None:
         _arc(img,(76,44,116,84),242,118,multiply_alpha(BRASS_HI,0.58*shove),1.4)
 
 
+# --- The caster's Smash kit --------------------------------------------------
+#
+# Drawn on an `fx_motion.Effect` canvas with the parts both forms share
+# (`_oiler_fx_parts`). The frame is the logical 128 px square; the game draws
+# it as a square of 56 * scale world px centred on the event's `at`, so each
+# drawer's notes give the scale it was sized for.
+
+
+def _fx_cog_spin(c: Effect, p: float) -> None:
+    # The shot's trail mark (`trail_vfx`, scale 1, radius 9 px): a 20 px cog.
+    # A mark is not mirrored, so it reads the same in both directions.
+    center = (64.0, 64.0)
+    r = 20.0 * (1.0 - 0.5 * fx.ease_out(p))
+    spin = -p * math.tau * 0.9
+    alive = 1.0 - fx.between(0.55, 1.0, p)
+    for i in range(2):
+        c.arc(center, r + 5.0, spin + math.pi * i + 0.3, 1.5, 2.4 * (1.0 - 0.6 * p), fx.CHALK_HI, 0.85 * alive * (1.0 - p))
+    if p > 0.15:
+        fx.steam(c, [Billow((64 + 7 * math.cos(i * 2.4), 60 - 16 * p - 5 * i), 5 + 7 * p, 5 + 6 * p, 0.8) for i in range(3)],
+                 phase=p * 3, opacity=0.55 * (1.0 - p))
+    fx.cog(c, center, r, spin, alive, teeth=9, hot=1.0 - p)
+    fx.shrapnel(c, center, p, seed=11, count=5, speed=46.0, gravity=70.0, size=1.7, alpha=alive)
+
+
+def _fx_steam_burst(c: Effect, p: float) -> None:
+    # Pressure Burst at (110, -14) * 1.4: the hit circle (radius 28 at x 124)
+    # is 23 px right of the event point, so the burst is centred there.
+    o = (87.0, 64.0)
+    flash = 1.0 - fx.between(0.0, 0.32, p)
+    c.glow(o, 34.0, fx.CREAM, 0.55 * flash)
+    c.pressure_wave(o, lerp(8.0, 40.0, fx.ease_out(p)), 4.0 * (1.0 - p) + 1.0, (196, 206, 210), 0.9 * (1.0 - fx.between(0.2, 0.7, p)))
+    cloud_burst(c, o, p, 33.0, palette=fx.STEAM, seed=31, rise=8.0, opacity=0.95 * (1.0 - fx.between(0.55, 1.0, p)), count=13, core_life=0.6)
+    fx.shrapnel(c, o, min(1.0, p * 1.2), seed=33, count=10, speed=120.0, gravity=60.0, size=2.6)
+    if p < 0.3:
+        c.glint(o, 20.0 * (1.0 - 2.5 * p) + 4.0, fx.WHITE, flash, angle=0.3)
+
+
+_SLICK_LOBES = ((-44.0, 10.0, 2.2), (-30.0, 17.0, 3.2), (-11.0, 22.0, 4.0), (11.0, 24.0, 4.2), (31.0, 18.0, 3.4), (46.0, 9.0, 2.0))
+
+
+def _fx_oil_slick_idle(c: Effect, p: float) -> None:
+    # A plate's cue (scale 1): the plate is 48 to 52 px wide, so the puddle is
+    # 104 frame px. It is thin and black, lit only by its sheen. It loops.
+    cx, cy = 64.0, 66.0
+    ph = math.tau * p
+    lobes = [(cx + dx, cy - ry, rx * (1 + 0.025 * math.sin(ph + i)), ry) for i, (dx, rx, ry) in enumerate(_SLICK_LOBES)]
+    for x, y, rx, ry in lobes:
+        c.ellipse((x, y), rx + 1.0, ry + 1.0, fx.OIL_BLACK, 1.0)
+    for x, y, rx, ry in lobes:
+        c.ellipse((x, y + ry * 0.2), rx * 0.9, ry * 0.6, fx.OIL_DARK, 1.0)
+    for x, y, rx, ry in lobes:
+        c.arc((x, y), rx * 0.9, math.pi + 0.35, math.pi - 0.7, 0.9, fx.OIL_AMBER, 0.9, aspect=ry / rx)
+    # Two sheens drift across the slick; each comes and goes inside it.
+    for k in range(2):
+        u = (p + 0.5 * k) % 1.0
+        x = lerp(cx - 40.0, cx + 40.0, u)
+        a = math.sin(math.pi * u) ** 1.5
+        c.ellipse((x, cy - 5.2), 10.0, 1.1, fx.OIL_SHEEN, 0.9 * a)
+        c.ellipse((x - 2.0, cy - 5.4), 4.0, 0.6, fx.WHITE, 0.85 * a)
+    # Fixed glints, so the slick never reads as a plain dark bar.
+    for x, w in ((cx - 28.0, 4.0), (cx + 24.0, 5.0)):
+        c.ellipse((x, cy - 4.6), w, 0.7, fx.OIL_SHEEN, 0.55)
+    # One bubble swells and pops each cycle.
+    b = 1.2 + 1.8 * p
+    a = math.sin(math.pi * p)
+    c.ellipse((cx + 18.0, cy - 5.0), b + 0.6, b + 0.6, fx.OIL_BLACK, a)
+    c.ellipse((cx + 18.0, cy - 5.0), b, b, fx.OIL_AMBER, a * 0.8)
+    c.ellipse((cx + 17.4, cy - 5.6), b * 0.35, b * 0.3, fx.WHITE, a)
+
+
+def _rect(x0: float, y0: float, x1: float, y1: float) -> list[Point]:
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+def _fx_slide_rule_extend(c: Effect, p: float) -> None:
+    # Forward tilt at (40, -4) * 0.8: the frame is x 18..62 of his reach, so
+    # the rule runs out to the right edge and its tip marks the length.
+    y = 64.0
+    out = fx.ease_out(fx.between(0.0, 0.3, p))
+    tip = lerp(74.0, 122.0, out)
+    gone = fx.between(0.4, 1.0, p)
+    hand = lerp(6.0, 96.0, gone)
+    a = 1.0 - fx.between(0.8, 1.0, p)
+    stock_end = 76.0
+    if hand < stock_end:
+        fx.rimmed(c, _rect(hand, y - 8.0, stock_end, y + 8.0), fx.BRASS, a, grow=1.2)
+        c.poly(_rect(hand, y - 8.0, stock_end, y - 5.0), fx.BRASS_HI, a)
+        for k in range(int(hand // 4) + 1, int(stock_end // 4)):
+            x = k * 4.0
+            c.line([(x, y + 8.0), (x, y + (3.0 if k % 5 == 0 else 5.5))], fx.INK, 0.7, a)
+    slide0 = max(hand, 40.0)
+    if slide0 < tip:
+        fx.rimmed(c, _rect(slide0, y - 3.4, tip, y + 3.4), fx.GAUGE_FACE, a, grow=1.0)
+        for k in range(int(slide0 // 5) + 1, int(tip // 5)):
+            x = k * 5.0
+            c.line([(x, y - 3.4), (x, y - (0.4 if k % 2 == 0 else 1.6))], fx.INK, 0.6, a)
+    cursor = lerp(46.0, tip - 14.0, out)
+    if cursor > hand:
+        c.line(_rect(cursor - 5.0, y - 11.0, cursor + 5.0, y + 11.0) + [(cursor - 5.0, y - 11.0)], fx.STEEL_DARK, 1.6, a)
+        c.poly(_rect(cursor - 4.0, y - 10.0, cursor + 4.0, y + 10.0), (214, 232, 236), 0.3 * a)
+        c.line([(cursor, y - 10.0), (cursor, y + 10.0)], fx.RED, 0.8, a)
+    lines = 1.0 - fx.between(0.25, 0.55, p)
+    fx.speed_lines(c, (y - 14.0, y + 14.0, y - 18.0, y + 17.0), tip - 56.0, tip - 8.0, fx.CHALK, 0.8 * lines)
+    # The length he chose: a chalk tick at the tip, never past it.
+    tick = 1.0 - fx.between(0.45, 0.95, p)
+    fx.chalk_stroke(c, [(tip, y - 15.0), (tip + 0.6, y), (tip, y + 15.0)], 2.2, tick)
+    if p > 0.2:
+        fx.chalk_dust(c, [(tip - 2.0, y - 12.0 + 2.0 * k) for k in range(12)], (p - 0.2) / 0.8, seed=17, alpha=tick)
+
+
+def _fx_tangent_line(c: Effect, p: float) -> None:
+    # Forward air at (56, -6) * 1: a long thin line across the whole frame.
+    tilt = -0.06
+    o, radius = (34.0, 92.0), 26.0
+    touch = (o[0] + radius * math.sin(tilt), o[1] - radius * math.cos(tilt))
+    d = (math.cos(tilt), math.sin(tilt))
+
+    def at(s: float) -> Point:
+        return (touch[0] + d[0] * s, touch[1] + d[1] * s)
+
+    head = lerp(-30.0, 92.0, fx.ease_out(fx.between(0.0, 0.28, p)))
+    tail = lerp(-30.0, 92.0, fx.between(0.3, 0.95, p))
+    circle = 0.6 * (1.0 - fx.between(0.4, 0.9, p))
+    arc = [(o[0] + radius * math.cos(a), o[1] + radius * math.sin(a)) for a in [-math.pi / 2 + tilt + (i / 16 - 0.5) * 2.2 for i in range(17)]]
+    fx.chalk_stroke(c, arc, 1.4, circle)
+    c.line([o, touch], fx.CHALK, 0.8, circle * 0.7)
+    box = [at(-5.0), (at(-5.0)[0], at(-5.0)[1] + 5.0), (touch[0], touch[1] + 5.0)]
+    c.line(box, fx.CHALK, 0.8, circle)
+    if head > tail:
+        edge = 1.0 - fx.between(0.25, 0.6, p)
+        s0, s1 = max(tail, -30.0), head
+        ruler = [(x, y + 3.2) for x, y in (at(s0), at(s1))] + [(x, y + 5.6) for x, y in (at(s1), at(s0))]
+        fx.rimmed(c, ruler, fx.BRASS, 0.8 * edge, grow=0.8)
+        pts = [at(lerp(s0, s1, i / 20)) for i in range(21)]
+        c.ribbon(pts, [3.5] * 21, fx.CHALK, 0.22 * (1.0 - p))
+        fx.chalk_stroke(c, pts, 3.0 * (1.0 - 0.5 * fx.between(0.3, 1.0, p)), 1.0)
+        if p < 0.3:
+            c.ellipse(at(s1), 2.6, 2.6, fx.CHALK_HI, 1.0)
+        if p > 0.25:
+            fx.chalk_dust(c, pts, (p - 0.25) / 0.75, seed=23, alpha=1.0 - fx.between(0.7, 1.0, p))
+
+
+def _fx_unit_circle_burst(c: Effect, p: float) -> None:
+    # Forward smash's final hit at (80, -10) * 1.1: the hit circle (radius
+    # 32) fills the frame.
+    o, radius = (64.0, 64.0), 40.0
+    minus_one = (o[0] - radius, o[1])
+    hold = 1.0 - fx.between(0.06, 0.3, p)
+    flash = 1.0 - fx.between(0.0, 0.36, p)
+    c.glow(o, 50.0, fx.CREAM, 0.4 * flash)
+    if hold > 0.0:
+        ring = [(o[0] + radius * math.cos(a), o[1] + radius * math.sin(a)) for a in [math.tau * i / 48 for i in range(49)]]
+        fx.chalk_stroke(c, ring, 2.6, hold)
+        c.line([(o[0] - radius - 8, o[1]), (o[0] + radius + 8, o[1])], fx.CHALK, 0.9, 0.6 * hold)
+        c.line([(o[0], o[1] - radius - 8), (o[0], o[1] + radius + 8)], fx.CHALK, 0.9, 0.6 * hold)
+        c.ribbon([o, minus_one], [1.6, 1.2], fx.BRASS_DARK, hold)
+        c.ribbon([o, minus_one], [1.0, 0.7], fx.BRASS_HI, hold)
+    c.pressure_wave(o, lerp(38.0, 54.0, fx.ease_out(p)), 2.2, fx.BRASS_HI, 0.75 * (1.0 - fx.between(0.25, 0.8, p)))
+    if p > 0.06:
+        local = (p - 0.06) / 0.94
+        for k in range(10):
+            a0 = math.tau * k / 10 + 0.12
+            dist = radius + 13.0 * fx.ease_out(min(1.0, local * 1.3))
+            spin = (1 if k % 2 else -1) * local * 0.5
+            seg = [(o[0] + dist * math.cos(a0 + spin + j * 0.12), o[1] + dist * math.sin(a0 + spin + j * 0.12) + 6.0 * local * local) for j in range(5)]
+            fx.chalk_stroke(c, seg, 3.2 * (1.0 - 0.5 * local), 1.0 - fx.between(0.45, 1.0, p))
+    zero = fx.between(0.12, 0.3, p) * (1.0 - fx.between(0.4, 0.7, p))
+    if zero > 0.0:
+        r0 = lerp(12.0, 3.0, fx.between(0.2, 0.7, p))
+        fx.chalk_stroke(c, [(o[0] + r0 * 0.75 * math.cos(a), o[1] + r0 * math.sin(a)) for a in [math.tau * i / 20 for i in range(21)]], 2.2, zero)
+    sparks(c, minus_one, p, seed=5, count=10, speed=90.0, angle=math.pi, spread=2.6, gravity=20.0,
+           colors=(fx.BRASS_HI, fx.CREAM, fx.BRASS), length=12.0)
+    if p < 0.36:
+        c.glint(minus_one, 16.0 * flash + 3.0, fx.CREAM, flash, angle=0.2)
+        fx.disc(c, minus_one, 4.0, fx.BRASS_HI, flash)
+
+
+def _fx_governor_spin(c: Effect, p: float) -> None:
+    # Up smash at (0, -56) * 0.9: the governor fills the frame's width (the
+    # box is 48 px wide) and stands on his head.
+    cx, top = 64.0, 30.0
+    phi = math.tau * (1.4 * p + 2.2 * p * p)
+    theta = lerp(0.25, 1.15, fx.ease_out(fx.between(0.0, 0.8, p)))
+    arm = 44.0
+    a = 1.0 - fx.between(0.84, 1.0, p)
+    rx = math.sin(theta) * arm
+    by = top + math.cos(theta) * arm
+    aspect = 0.24
+    speed = fx.between(0.1, 0.7, p)
+    balls = []
+    for k in range(2):
+        ang = phi + math.pi * k
+        balls.append((math.sin(ang), (cx + rx * math.cos(ang), by + rx * aspect * math.sin(ang)), ang))
+    collar_y = top + arm * math.cos(theta) * 1.05 + 6.0
+
+    def draw_ball(depth: float, pos: Point, ang: float) -> None:
+        # The motion trail: an orbit arc behind the ball.
+        if speed > 0.05:
+            c.arc((cx, by), rx, ang - 1.9 * speed, 1.9 * speed, 3.0 * speed + 0.4, fx.BRASS_HI, 0.75 * speed * a, aspect=aspect, core=fx.CREAM)
+        mid = ((cx + pos[0]) / 2, (top + pos[1]) / 2)
+        c.line([(cx, top), pos], fx.INK, 3.2, a)
+        c.line([(cx, top), pos], fx.BRASS, 1.8, a)
+        c.line([mid, (cx, collar_y)], fx.INK, 2.4, a)
+        c.line([mid, (cx, collar_y)], fx.BRASS_HI, 1.2, a)
+        r = 8.0 * (1.0 + 0.12 * depth)
+        fx.disc(c, pos, r, fx.BRASS, a)
+        c.ellipse((pos[0] - r * 0.3, pos[1] - r * 0.35), r * 0.45, r * 0.35, fx.BRASS_HI, a)
+
+    for depth, pos, ang in sorted(balls):
+        if depth < 0:
+            draw_ball(depth, pos, ang)
+    fx.rimmed(c, _rect(cx - 2.6, top, cx + 2.6, 118.0), fx.STEEL, a, grow=1.0)
+    fx.rimmed(c, _rect(cx - 6.0, collar_y - 3.0, cx + 6.0, collar_y + 3.0), fx.BRASS, a, grow=1.0)
+    fx.disc(c, (cx, top), 4.5, fx.BRASS_HI, a)
+    fx.disc(c, (cx, top - 6.0), 2.4, fx.BRASS, a)
+    for depth, pos, ang in sorted(balls):
+        if depth >= 0:
+            draw_ball(depth, pos, ang)
+    if p > 0.6:
+        for depth, pos, ang in balls:
+            sparks(c, pos, (p - 0.6) / 0.4, seed=40 + int(depth > 0), count=4, speed=60.0, angle=ang + math.pi / 2,
+                   spread=1.2, gravity=30.0, colors=(fx.BRASS_HI, fx.CREAM), length=8.0, size=1.2)
+
+
+def _fx_steam_plume_up(c: Effect, p: float) -> None:
+    # Up tilt at (6, -48) * 0.9 and back air at (-48, -4) * 1.2. The plume
+    # leans a little back, so it vents behind him in the back air.
+    base, top = (64.0, 118.0), (56.0, 18.0)
+    head = fx.ease_out(fx.between(0.0, 0.4, p))
+    tail = fx.between(0.3, 1.0, p)
+    billows = fx.jet_billows(base, top, 0.08 + 0.92 * head, 0.85 * tail, r0=5.0, r1=17.0, count=10, wobble=4.0, phase=p * 6.0)
+    if head > 0.5:
+        hx, hy = lerp(base[0], top[0], 0.08 + 0.92 * head), lerp(base[1], top[1], 0.08 + 0.92 * head)
+        spread = 8.0 + 10.0 * p
+        billows += [Billow((hx - spread, hy + 6.0), 11.0, 9.0, 0.9), Billow((hx + spread, hy + 5.0), 10.0, 8.0, 0.85)]
+    fx.steam(c, billows, phase=p * 3.0, opacity=0.96 * (1.0 - fx.between(0.7, 1.0, p)))
+    streak = 1.0 - fx.between(0.15, 0.45, p)
+    for dx in (-3.0, 2.0, 5.0):
+        y1 = lerp(base[1], top[1], 0.08 + 0.85 * head)
+        c.ribbon([(base[0] + dx, base[1] - 4), (base[0] + dx * 0.6 - 3, (base[1] + y1) / 2), (base[0] - 6 + dx * 0.3, y1)],
+                 [0.1, 1.0, 1.4], fx.WHITE, 0.8 * streak)
+    valve = 1.0 - fx.between(0.1, 0.35, p)
+    c.glow((base[0], base[1] - 2), 14.0, fx.CREAM, 0.5 * valve)
+    c.arc((base[0], base[1] - 1), 8.0, 0.0, math.tau, 2.4, fx.BRASS_HI, valve, aspect=0.35)
+
+
+def _fx_oil_spray_floor(c: Effect, p: float) -> None:
+    # Down tilt at (62, 18) * 0.8 and down smash at (+-42, 22) * 1: the floor
+    # is 25 to 43 frame px below the event point; the sheet hugs y 96.
+    floor = 96.0
+    a = 1.0 - fx.between(0.72, 1.0, p)
+    head = fx.ease_out(fx.between(0.0, 0.35, p))
+    xh = lerp(36.0, 122.0, head)
+    xt = lerp(30.0, 112.0, fx.between(0.3, 1.0, p))
+    xb = lerp(30.0, 10.0, head)
+    for i in range(4):
+        u = (i + 0.5) / 4
+        x = lerp(30.0, xb, u)
+        ry = 2.4 * (1.0 - 0.5 * u)
+        fx.oil_lobe(c, (x, floor - ry), 6.0, ry, a * (1.0 - fx.between(0.4, 0.9, p)), sheen=0.6)
+    if xh > xt + 2.0:
+        n = 18
+        top = []
+        for i in range(n + 1):
+            u = i / n
+            x = lerp(xt, xh, u)
+            h = 1.6 + 9.0 * u ** 1.6 + 1.2 * math.sin(u * 9.0 + p * 7.0) * u
+            top.append((x, floor - h))
+        crest = 1.0 - fx.between(0.35, 0.8, p)
+        curl = [(xh + 1.5, floor - 6.0), (xh - 1.0, floor - 12.0 - 4.0 * crest), (xh - 6.0, floor - 13.0 - 3.0 * crest)]
+        sheet = top + curl + [(xh, floor), (xt, floor)]
+        fx.rimmed(c, sheet, fx.OIL_DARK, a, rim=fx.OIL_BLACK, grow=1.2)
+        c.line([(x, y + 1.2) for x, y in top], fx.OIL_AMBER, 1.6, a * 0.8)
+        c.line([(x, y + 0.9) for x, y in top[n // 3:]], fx.OIL_SHEEN, 0.9, a)
+        c.ellipse((xh - 5.0, floor - 11.0), 2.0, 1.0, fx.WHITE, a * crest)
+    for i, part in enumerate(fx.particles(21, 10, -0.75, 1.1)):
+        local = p - 0.06 - part.delay
+        if local <= 0.0:
+            continue
+        x0 = lerp(40.0, 104.0, part.tone) * (0.4 + 0.6 * head)
+        v = 95.0 * part.speed
+
+        def pos(t: float) -> Point:
+            return (x0 + v * math.cos(part.angle) * t, floor - 8.0 + v * math.sin(part.angle) * t + 150.0 * t * t)
+
+        hd, tl = pos(local), pos(max(0.0, local - 0.07))
+        if hd[1] < floor - 1.0:
+            fx.droplet(c, hd, tl, 2.0 + 1.0 * part.size, a)
+    for i, part in enumerate(fx.particles(27, 3, math.pi + 0.8, 0.6)):
+        local = p - 0.05 - part.delay
+        if local > 0.0:
+            hd = (30.0 + 60.0 * math.cos(part.angle) * local, floor - 6.0 + 60.0 * math.sin(part.angle) * local + 120.0 * local * local)
+            lt = max(0.0, local - 0.07)
+            tl = (30.0 + 60.0 * math.cos(part.angle) * lt, floor - 6.0 + 60.0 * math.sin(part.angle) * lt + 120.0 * lt * lt)
+            if hd[1] < floor - 1.0:
+                fx.droplet(c, hd, tl, 1.8, a)
+
+
+#: The rows drawn on an `Effect` canvas (the rest draw on `_draw`'s image).
+CASTER_DRAWERS = {
+    "cog_spin": _fx_cog_spin,
+    "steam_burst": _fx_steam_burst,
+    "oil_slick_idle": _fx_oil_slick_idle,
+    "slide_rule_extend": _fx_slide_rule_extend,
+    "tangent_line": _fx_tangent_line,
+    "unit_circle_burst": _fx_unit_circle_burst,
+    "governor_spin": _fx_governor_spin,
+    "steam_plume_up": _fx_steam_plume_up,
+    "oil_spray_floor": _fx_oil_spray_floor,
+}
+
+
 DRAWERS = {
     "chalk_spiral": _draw_chalk_spiral,
     "curve_trace": _draw_curve_trace,
@@ -792,7 +1199,8 @@ def _progress(anim: str, frame_idx: int, frames: int) -> float:
 def _phase(anim: str, p: float) -> str:
     if anim in LOOPS:
         return "loop"
-    if anim in {"oil_splash", "brass_spark", "wrench_strike", "friction_tick", "oil_geyser_impact"}:
+    if anim in {"oil_splash", "brass_spark", "wrench_strike", "friction_tick", "oil_geyser_impact",
+                "steam_burst", "unit_circle_burst", "oil_spray_floor"}:
         return "impact" if p < 0.34 else "dissipate"
     if anim in {"stabilizer_spinup", "gauge_sweep", "convergence_ticks", "tolerance_brackets"}:
         return "calibrate" if p < 0.72 else "settle"
@@ -805,6 +1213,10 @@ def _draw_frame(anim: str, frame_idx: int, frames: int) -> Image.Image:
     p = _progress(anim, frame_idx, frames)
     if anim not in LOOPS and frame_idx == frames - 1:
         return Image.new("RGBA", FRAME_SIZE, (0, 0, 0, 0))
+    if anim in CASTER_DRAWERS:
+        canvas = Effect(FRAME_SIZE, scale=3)
+        CASTER_DRAWERS[anim](canvas, p)
+        return canvas.finish()
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     DRAWERS[anim](img, p)
     return img.resize(FRAME_SIZE, Image.Resampling.NEAREST)
