@@ -554,27 +554,75 @@ def _gift(c,v,bow=False,ribbon=0.):
                 # Keep band above the wheel arch at this longitudinal position.
                 _poly(c,v,[(side*64.8,-36,z-5),(side*64.8,-36,z+6),(side*64.8,-14,z+6),(side*64.8,-14,z-5)],GOLD,GOLD_DARK,.8)
         return
-    knot=v.project((0,-44,z))
+
+    knot=(0,-44,z)
+    knot2=v.project(knot)
+
+    def ribbon_strip(sign, front=True):
+        dz = 28 if front else 17
+        lift = ribbon if front else ribbon * 0.55
+        y0 = -40 if front else -43
+        pts=[
+            knot,
+            (sign*7,y0,z+8),
+            (sign*15,y0-1,z+18),
+            (sign*22,y0-2,z+dz+lift),
+            (sign*18,y0-1,z+dz-5+lift),
+            (sign*11,y0+1,z+dz+4+lift),
+            (sign*5,y0+2,z+18),
+        ]
+        _poly(c,v,pts,GOLD,GOLD_DARK,1.)
+        # Slight fork at the tail end helps it read as ribbon instead of a rod.
+        _line(c,v,[(sign*16,y0,z+dz-1+lift),(sign*21,y0-2,z+dz+lift)],GOLD_HI,1.0)
+        _line(c,v,[(sign*12,y0+2,z+dz+2+lift),(sign*17,y0+1,z+dz-3+lift)],GOLD_HI,.9)
+
+    # Put the far tail first so the knot and near tail sit above it.
+    ribbon_strip(-1, front=False)
+    ribbon_strip(1, front=True)
+
     for sign in (-1,1):
-        # Two loops open in the transverse plane: front and profile agree.
-        # Rounded loop laid out diagonally across the hood; enough depth to
-        # retain the ribbon's width in side view as well as head-on.
-        pts=[]
-        for i in range(40):
-            a=math.tau*i/40; u=(1-math.cos(a))*.5; w=math.sin(a)
-            pts.append((sign*36*u,-44-18*u-7*w,z+sign*10*u+13*w))
-        _poly(c,v,pts,GOLD,GOLD_DARK,1.2)
-        pts=[]
-        for i in range(32):
-            a=math.tau*i/32;u=(1-math.cos(a))*.5;w=math.sin(a)
-            pts.append((sign*(5+24*u),-45-11*u-3.8*w,z+sign*7*u+6*w))
-        _poly(c,v,pts,GOLD_DARK,None)
-        _poly(c,v,[(sign*5,-49,z-6),(sign*17,-61,z-8+sign*5),
-                   (sign*29,-64,z+sign*8),(sign*32,-60,z+sign*9),
-                   (sign*19,-56,z-4+sign*4)],'#f4cc6b',None)
-        _line(c,v,[(sign*6,-49,z-5),(sign*19,-61,z-8+sign*5),(sign*31,-59,z+sign*8)],GOLD_HI,1.3)
-        _poly(c,v,[(0,-44,z),(sign*12,-39,z+12),(sign*20,-38,z+29+ribbon),(sign*10,-38,z+23+ribbon),(sign*5,-38,z+30+ribbon)],GOLD,GOLD_DARK,1.)
-    c.oval(knot,5.6,4.8,GOLD,GOLD_DARK,1.1);c.oval((knot[0]-1.5,knot[1]-1.4),2.6,1.4,GOLD_HI,None)
+        # More sculpted loops: taller outer crest, pinched inner throat.
+        outer=[
+            knot,
+            (sign*8,-49,z+sign*4),
+            (sign*20,-58,z+sign*8),
+            (sign*32,-61,z+sign*15),
+            (sign*42,-57,z+sign*24),
+            (sign*45,-49,z+sign*31),
+            (sign*39,-41,z+sign*31),
+            (sign*27,-38,z+sign*23),
+            (sign*15,-39,z+sign*14),
+            (sign*6,-42,z+sign*7),
+        ]
+        inner=[
+            (sign*8,-45,z+sign*9),
+            (sign*16,-51,z+sign*12),
+            (sign*25,-53,z+sign*17),
+            (sign*30,-49,z+sign*21),
+            (sign*26,-43,z+sign*21),
+            (sign*18,-42,z+sign*16),
+            (sign*10,-43,z+sign*11),
+        ]
+        _poly(c,v,outer,GOLD,GOLD_DARK,1.2)
+        _poly(c,v,inner,'#9e6d16',None)
+        # Lit upper ribbon edge and underside fold.
+        _line(c,v,[outer[i] for i in (0,1,2,3,4)],GOLD_HI,1.4)
+        _line(c,v,[outer[i] for i in (6,7,8,9,0)],'#cc952d',1.0)
+        fold=[
+            (sign*6,-46,z+sign*1),
+            (sign*18,-56,z+sign*5),
+            (sign*28,-58,z+sign*11),
+            (sign*29,-55,z+sign*13),
+            (sign*17,-51,z+sign*7),
+        ]
+        _poly(c,v,fold,'#f1c55a',None)
+
+    # Narrow vertical wrap that visibly ties the hood band to the bow.
+    _poly(c,v,[(-6,-49,z-4),(6,-49,z+4),(7,-39,z+4),(-7,-39,z-4)],GOLD,GOLD_DARK,1.)
+    _poly(c,v,[(-3.5,-48,z-1),(3.5,-48,z+1),(4,-40,z+1),(-4,-40,z-1)],'#f0cb67',None)
+    c.oval(knot2,6.5,5.4,GOLD,GOLD_DARK,1.1)
+    c.oval((knot2[0]-1.8,knot2[1]-1.6),3.2,1.6,GOLD_HI,None)
+    c.oval((knot2[0]+1.6,knot2[1]+1.1),2.1,1.4,'#b67a1e',None)
 
 
 def _lamp(c,v,side,charge,dead):
