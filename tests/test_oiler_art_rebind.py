@@ -72,3 +72,32 @@ def test_satchel_keeps_anatomical_left_side_through_turnaround():
             assert bag["z"] < coat["z"], key
         else:
             assert bag["z"] > coat["z"], key
+
+
+@pytest.mark.parametrize("kind,svg_name", [
+    ("oiler", "oiler-multiview.svg"),
+    ("oiler_buff", "oiler-buff-multiview.svg"),
+])
+def test_pixel_sunglasses_match_all_view_bindings(kind, svg_name):
+    """Both forms use the same stepped accessory, with no stale drawable IDs."""
+    import json
+    import xml.etree.ElementTree as ET
+
+    from scripts.build_oiler_rig import ROOT, VIEWS
+
+    root = ROOT / "ambition_sprite2d_renderer"
+    svg = ET.parse(root / "data/characters" / kind / svg_name).getroot()
+    label = "{http://www.inkscape.org/namespaces/inkscape}label"
+    views = {layer.get(label): layer for layer in svg if layer.get("data-view-key")}
+    for view, spec in VIEWS.items():
+        group, = [g for g in views[spec.view] if g.get("data-rig-part") == "sunglasses"]
+        doc = json.loads((root / "targets/characters/rigged" / kind / f"{spec.name}.rig.json").read_text())
+        part, = [p for p in doc["parts"] if p["name"] == "sunglasses"]
+        assert part["include"] == [p.get("id") for p in group]
+        assert part["bone"] == "head" and part["opacity_channel"] == "sunglasses_vis"
+        assert part["opacity_default"] == 1.0 and part["feature"] == "sunglasses"
+        assert all(p.tag.endswith("}path") and not p.get("stroke") for p in group)
+        assert all("C" not in p.get("d", "") for p in group)
+        glints = [p for p in group if p.get("fill") == "#f9fafb"]
+        assert len(glints) == (1 if view.startswith("side") else 2)
+        assert all(p.get("d").count("M") == 5 for p in glints)

@@ -29,7 +29,7 @@ a heavier, lower lid over a muted pale-blue iris, a lower brow and a few creases
 side view faces right and so shows his right side; the three-quarter view
 turns toward screen-right with his right side near; the front view has it on
 screen-left.  Mirroring a sheet moves the bad eye to the other side, so a
-left-facing Oiler needs its own drawing rather than a flip. Sunglasses are a separate head-bound layer, controlled by
+left-facing Oiler needs its own drawing rather than a flip. Eight-bit sunglasses are a separate head-bound layer, controlled by
 ``sunglasses_vis`` (default 1); none of the facial artwork is removed.
 
 House style: the Colonial Statesman's (flat cel shading, thin warm ink, the
@@ -1429,43 +1429,71 @@ def blink_patch(eyes, k_of):
 
 
 def sunglasses(eyes, ks):
-    """Dark smoke lenses in a fine bronze frame, above the original eyes.
+    """Black, stepped pixel shades, following the supplied 25-column reference.
 
-    Use the actual view's authored eye anchors, not a mirror of the face.
-    A separate opacity channel allows a future clip to take the glasses off.
+    The original motif has broad twelve-column lenses, a single continuous
+    top row, and four descending steps. Keep the reflection on the upper-left
+    of each lens, rather than letting it fill the lens like a pair of eyes.
+    Only the horizontal cell scale changes with the view's foreshortening.
     """
-    frame_ink = "#352820"
-    metal = "#ba945e"
-    lens = "#202f39"
-    glint = "#526c79"
-    out = []
-    if len(eyes) == 1:
-        (x,y), = eyes
-        # Temple goes back to the ear; the nose-facing rim is foreshortened.
-        out += [line([(x-11,y-2),(x-28,y-3),(x-30,y+3)],frame_ink,3.0),
-                line([(x-11,y-2.3),(x-28,y-3.3)],metal,0.9)]
-        out += [path(smooth([(x-10,y-7,True),(x+5,y-7,True),(x+8,y-4,True),
-                             (x+6,y+7),(x-2,y+9),(x-9,y+5)]),lens,frame_ink,2.0),
-                line([(x-7,y-5),(x+4,y-5)],metal,1.25),
-                line([(x-7,y-2),(x-3,y+2)],glint,1.1)]
-        return out
-    (x,y),(X,Y) = eyes
-    front = ks[1] == 1.0
-    # Temples travel from the outer rims to the anatomical ears.
-    out += [line([(x-11,y-2),(x-19,y-4),(x-23,y+1)],frame_ink,2.8),
-            line([(x-11,y-2.4),(x-19,y-4.4)],metal,0.85)]
-    if front:
-        out += [line([(X+11,Y-2),(X+20,Y-4),(X+23,Y+1)],frame_ink,2.8)]
-    # A compact arched nose bridge, not a continuous black strip.
-    out += [line([(x+9,y-2),((x+X)/2,(y+Y)/2-4),(X-9*ks[1],Y-2)],frame_ink,2.9),
-            line([(x+9,y-2.4),((x+X)/2,(y+Y)/2-4.4),(X-9*ks[1],Y-2.4)],metal,0.8)]
-    for (cx,cy),k in zip(eyes,ks):
-        def p(u,v,corner=False): return (cx+u*k,cy+v,corner)
-        rim = smooth([p(-11,-7,True),p(9.5,-7,True),p(12,-4,True),p(9,6),p(3,9),p(-6,8),p(-10,4)])
-        out += [path(rim,lens,frame_ink,1.8),
-                path(smooth([p(-8,-5,True),p(8,-5,True),p(5,-2),p(-3,-2)]),"#30434f"),
-                line([p(-8,-5),p(7,-5)],metal,0.95),
-                line([p(-7,-2),p(-3,2)],glint,1.05)]
+    black, white = "#08080a", "#f9fafb"
+    px, py = 2.50, 2.75
+    # The shades sit wider than the eye anchors, like the broad reference
+    # frame. In profile there is only the one near-side lens.
+    if len(eyes) == 2:
+        (x, y), (X, Y) = eyes
+        if ks[1] == 1.0:
+            eyes = [(x - 3.75, y), (X + 3.75, Y)]
+        else:
+            eyes = [(x - 2.5, y), (X + 1.0, Y)]
+    cy = sum(y for _, y in eyes) / len(eyes)
+    top = cy - 7.0
+    bottom = top + py
+
+    def shape(points, color=black):
+        return path(svg.poly(points), color)
+
+    def lens(cx, k):
+        def p(u, v):
+            return cx + (u - 6) * px * k, top + v * py
+
+        # 12, 10, 8, 6, 4 cells per row: reproduce the reference's
+        # broad trapezoids and flat four-cell bottoms, with no rounded rim.
+        outline = [(0,0),(12,0),(12,1),(11,1),(11,2),(10,2),(10,3),
+                   (9,3),(9,4),(8,4),(8,5),(4,5),(4,4),(3,4),(3,3),
+                   (2,3),(2,2),(1,2),(1,1),(0,1)]
+        glints = [(3,1),(5,1),(4,2),(6,2),(5,3)]
+        light = " ".join(svg.poly([p(u,v), p(u+1,v), p(u+1,v+1), p(u,v+1)])
+                         for u,v in glints)
+        return [shape([p(u,v) for u,v in outline]), path(light, white)]
+
+    x, _ = eyes[0]
+    left_edge = x - 6 * px * ks[0]
+    profile = len(eyes) == 1
+    front = not profile and ks[1] == 1.0
+    reach = 17.0 if profile else (3.5 if front else 10.0)
+
+    def temple(edge, direction):
+        # Rearward arm rises by one pixel in two short steps. Its thin
+        # silhouette stays distinct from the broad lens itself.
+        def p(u,v):
+            return edge + direction * u, top + v * py
+        return shape([p(-px,0),p(reach*0.35,0),p(reach*0.35,-0.5),
+                      p(reach*0.75,-0.5),p(reach*0.75,-1),p(reach,-1),
+                      p(reach,0),p(reach*0.75,0),p(reach*0.75,0.5),
+                      p(reach*0.35,0.5),p(reach*0.35,1),p(-px,1)])
+
+    out = [temple(left_edge,-1)]
+    if not profile:
+        X, _ = eyes[1]
+        inner_left = x + 6 * px * ks[0] - px
+        inner_right = X - 6 * px * ks[1] + px
+        out.append(shape([(inner_left,top),(inner_right,top),
+                          (inner_right,bottom),(inner_left,bottom)]))
+        if front:
+            out.append(temple(X + 6 * px,1))
+    for (cx, _), k in zip(eyes, ks):
+        out.extend(lens(cx,k))
     return out
 
 
