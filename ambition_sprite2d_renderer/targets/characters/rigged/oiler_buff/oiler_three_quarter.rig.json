@@ -74,8 +74,8 @@
     14.4656,
     -0.0
    ],
-   "length": 6.48,
-   "rest_angle": -0.6433
+   "length": 6.3558,
+   "rest_angle": -0.5787
   },
   {
    "name": "far_leg_u",
@@ -263,7 +263,7 @@
     354.0,
     352.0
    ],
-   "rest_angle": 93.3019,
+   "rest_angle": 93.3665,
    "svg_source_order": 3
   },
   {
@@ -1173,7 +1173,7 @@
    "channel_prefix": "far_hand",
    "rest_x": 17.0438,
    "rest_y": -38.0687,
-   "rest_pitch": 93.3019,
+   "rest_pitch": 93.3665,
    "pitch_mode": "world",
    "bend": 1.0,
    "pose_authority": "svg-layout"
@@ -1216,7 +1216,7 @@
      "expr": "-38.06870 - 0.5*sin(tau*t)"
     },
     "far_hand_pitch": {
-     "const": 93.3019
+     "const": 93.3665
     },
     "face_knowing_vis": {
      "const": 1.0
@@ -1522,7 +1522,7 @@
      ]
     },
     "far_hand_pitch": {
-     "const": 93.3019
+     "const": 93.3665
     },
     "blink_vis": {
      "const": 0.0

@@ -12,6 +12,7 @@ import base64
 from dataclasses import replace
 import io
 import math
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -399,7 +400,13 @@ def joints(view):
 def make_svg():
     root=ET.parse(NORMAL).getroot()
     root.set('data-character-design','oiler-max-power-v10')
-    a.use('blue_gold'); a.O.update(buff_pants='#65503e',buff_pants_sh='#443329',buff_pants_lt='#836950'); a._N[0]=0
+    a.use('blue_gold'); a.O.update(buff_pants='#65503e',buff_pants_sh='#443329',buff_pants_lt='#836950')
+    # The new body's generated ids (`oil<tag><n>`) count on from the kept head
+    # layers' own. Counting from 0 gave the body clip paths the head's ids, so
+    # `url(#oilc87)` found the body's clip, and the front and three-quarter
+    # heads were drawn as outlines with no fill.
+    kept=[int(m.group(1)) for e in root.iter() if (m:=re.fullmatch(r'oil[a-z]*(\d+)s?',e.get('id','')))]
+    a._N[0]=max(kept,default=0)
     for idx,layer in enumerate(root):
         view=layer.get('data-view-key')
         if view is None:continue
