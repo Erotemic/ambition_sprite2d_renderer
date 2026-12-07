@@ -1244,7 +1244,11 @@ class BruteArt:
         to it. The held part remains attached to the handgen grip socket.
         """
         if view=='side':
-            if not weapon:return (-27 if j else 18,self.spec.motion.hang,-63.)
+            if not weapon:
+                if j==0 and self.spec.equipment!='none' and self.spec.carry!='trailing':
+                    # Show the far hand past the chest in the ready pose.
+                    return (47.,-9.+self.spec.motion.hang,-63.)
+                return (-27 if j else 18,self.spec.motion.hang,-63.)
             return {'raised':(31,-15,-63.),'shoulder':(24,-61,-151.),
                     'low':(19,0,22.),'ready':(39,-21,-19.),'trailing':(-19,-2,-206.)}[self.spec.carry]
         gx,gy=shoulder_x*1.5,1
@@ -1307,6 +1311,20 @@ class BruteArt:
                 return
             if view=='side':
                 if gait and not weapon:gx+=18*self.spec.motion.swing*math.sin(cyc+j*math.pi)
+                if (not action_arm and self.spec.equipment!='none'
+                        and self.spec.carry!='trailing' and anim in ('windup','attack_side')):
+                    # The free arm counterbalances the club while remaining
+                    # attached to its actual shoulder and anatomical depth.
+                    brace_x=sx/width+36.
+                    brace_y=-35.
+                    if anim=='windup':
+                        gx=track(t,[(0.,rest_x),(.40,brace_x-5.),(.72,brace_x),(1.,brace_x)])
+                        gy=track(t,[(0.,rest_y),(.40,-22.),(.72,brace_y),(1.,brace_y)])
+                    else:
+                        gx=track(t,[(0.,brace_x),(.105,brace_x+8.),(.20,brace_x+10.),
+                                    (.42,brace_x+5.),(.60,brace_x),(.85,rest_x),(1.,rest_x)])
+                        gy=track(t,[(0.,brace_y),(.105,-42.),(.20,-39.),(.42,-30.),
+                                    (.60,-26.),(.85,rest_y),(1.,rest_y)])
                 if action_arm and weapon:
                     if anim=='windup':
                         gx=rest_x+(-27-rest_x)*load;gy=rest_y+(-96-rest_y)*load
