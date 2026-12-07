@@ -240,6 +240,11 @@ class Hair:
     #: their colour ("": the outfit's accent colour).
     ornaments: int = 0
     ornament_color: str = ""
+    #: Optional contrasting locks swept toward the gather in a smooth human
+    #: bun, ponytail or braid. Empty preserves the existing material.
+    streak_color: str = ""
+    #: Extra fullness at the scalp in gathered cuts, separate from the bun.
+    crown_volume: float = 0.0
 
     #: Extra length of a full, fan or braided beard, from 0 (short) to 1 (long).
     beard_length: float = 0.0
@@ -527,6 +532,8 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("face", "construction"): "auto",
     ("hair", "ornaments"): 0,
     ("hair", "ornament_color"): "",
+    ("hair", "streak_color"): "",
+    ("hair", "crown_volume"): 0.0,
     ("outfit", "trim_color"): "",
     ("outfit", "motif"): "none",
     ("outfit", "obi_color"): "",
@@ -597,6 +604,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "face.orbit_depth": (0.5, 1.5),
     "face.chin_projection": (-1.0, 1.0),
     "hair.volume": (0.0, 1.0),
+    "hair.crown_volume": (0.0, 1.0),
     "hair.length": (0.0, 1.0),
     "hair.beard_length": (0.0, 1.0),
     "hair.beard_width": (0.75, 1.35),
@@ -638,7 +646,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "body.bust_profile": ("classic", "natural"),
     "body.neck_profile": ("classic", "anatomical"),
     "outfit.outer_cut": ("classic", "workwear"),
-    "outfit.outer_finish": ("plain", "stitched", "embroidered", "utility", "ceremonial_arch"),
+    "outfit.outer_finish": ("plain", "stitched", "embroidered", "utility", "ceremonial_arch", "ceremonial_delta"),
     "face.eye_shape": EYE_SHAPES,
     "face.brow": BROWS,
     "face.nose": NOSES,
@@ -671,7 +679,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "outfit.gloves": GLOVES,
 }
 #: Colours that may be "" (derived from another colour).
-OPTIONAL_COLORS = ("head.crown_color", "hair.ornament_color", "outfit.trim_color", "outfit.obi_color", "outfit.glove_color")
+OPTIONAL_COLORS = ("head.crown_color", "hair.ornament_color", "hair.streak_color", "outfit.trim_color", "outfit.obi_color", "outfit.glove_color")
 COLORS = ("palette.skin", "palette.hair", "palette.eyes", "outfit.top_color", "outfit.outer_color", "outfit.bottom_color",
           "outfit.shoe_color", "outfit.hat_color", "outfit.accent_color")
 

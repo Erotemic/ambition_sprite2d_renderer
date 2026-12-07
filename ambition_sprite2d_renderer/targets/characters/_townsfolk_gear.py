@@ -25,6 +25,7 @@ from ...chargen.wear import outer_shell
 from . import _western_gear as _western
 from . import _gnome_gear as _gnome
 from . import _fantasy_gear as _fantasy
+from . import _authority_leadership as _leadership
 from . import _authority_gear as _authority
 
 Point = Tuple[float, float]
@@ -305,6 +306,7 @@ GEAR: Dict[str, Callable[[Ctx, Dict[str, float]], List[Part]]] = {
     "gnome_cap": gnome_cap,
     **_gnome.GEAR,
     **_fantasy.GEAR,
+    **_leadership.GEAR,
     **_authority.GEAR,
     "wizard_hat": wizard_hat,
     "chef_toque": chef_toque,

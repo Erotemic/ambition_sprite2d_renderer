@@ -1735,6 +1735,8 @@ def hair_thickness(fig: Figure, style: Optional[str] = None) -> float:
         return {"horse": 0.04, "dog": 0.0, "cat": 0.04, "bird": 0.05, "pigeon": 0.0, "sea_lion": 0.0, "alligator": 0.0,
                 "finch": 0.0, "rabbit": 0.03, "bear": 0.035, "ram": 0.06, "owl": 0.0, "nautilus": 0.0}[fig.species] * hh
     if face_construction(fig.spec) == "smooth":
+        if st in ("bun", "ponytail", "braid") and fig.spec.hair.crown_volume:
+            return (.025 + .085*fig.spec.hair.crown_volume)*hh
         redesigned = {
             "short": .039 + .048*v, "side_part": .046 + .060*v,
             "pixie": .045 + .055*v, "curly": .066 + .085*v,

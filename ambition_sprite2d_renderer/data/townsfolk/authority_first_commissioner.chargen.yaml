@@ -1,0 +1,78 @@
+# Civilian leadership; no military rank or duty kit.
+schema: ambition-chargen-v1
+name: First Commissioner
+base: slim_female
+seed: 7126
+body:
+  height_cm: 184
+  head: 0.153
+  shoulders: 1.04
+  chest: 0.98
+  waist: 0.91
+  hips: 1.01
+  belly: 0.10
+  bust: 0.65
+  bust_profile: natural
+  age: 0.65
+  neck: 1.04
+  legs: 1.04
+face:
+  construction: smooth
+  eye_shape: hooded
+  eye_size: 0.94
+  brow: arched
+  brow_weight: 0.95
+  nose: broad
+  nose_size: 1.08
+  mouth: neutral
+  lips: 1.24
+  jaw: long
+  jaw_width: 0.98
+  cheekbones: 0.35
+  relief: 0.8
+  jaw_roundness: 0.7
+hair:
+  style: bun
+  facial: none
+  volume: 0.85
+  crown_volume: 0.8
+  streak_color: '#b8b4b2'
+palette:
+  skin: '#92573c'
+  hair: '#28242d'
+  eyes: '#4a3531'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#e5d9c2'
+  top_fit: fitted
+  tucked: true
+  outer: coat
+  outer_length: ankle
+  outer_color: '#26334f'
+  outer_open: false
+  outer_flare: 0.66
+  outer_finish: ceremonial_delta
+  bottom: trousers
+  bottom_color: '#293247'
+  fit: regular
+  shoes: boots
+  shoe_style: regular
+  shoe_color: '#24252d'
+  hat: none
+  accessories: []
+  accent_color: '#dfb769'
+  gloves: none
+  wardrobe: []
+game:
+  character_id: npc_authority_first_commissioner
+  description: The civilian head of the Gate Authority. A restrained navy formal coat with angular gold piping, a single office seal and silver-streaked hair.
+  rows: townsfolk
+  extra_rows: [run, skid, jump, fall, land, crouch]
+  gear: [authority_commissioner_mantle, authority_delta_earrings]
+  traits: [human, authority, faction_leader, ga_duty_civilian_command]
+  concept: authority_first_commissioner
+  identity_kind: original
+  action_set: bare_hands
+  frame_bottom_padding: 32

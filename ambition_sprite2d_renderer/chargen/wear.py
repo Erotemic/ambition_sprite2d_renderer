@@ -756,7 +756,7 @@ def _outer_finish(ctx, pt, shell, top, bottom, edge=None):
     fig, o = ctx.fig, ctx.fig.spec.outfit
     if o.outer_finish == 'plain' or o.outer not in ('apron', 'coat', 'vest'):
         return
-    contrast = light(o.outer_color,.37) if o.outer_finish == "utility" else o.accent_color if o.outer_finish in ('embroidered','ceremonial_arch') else light(o.outer_color,.29)
+    contrast = light(o.outer_color,.37) if o.outer_finish == "utility" else o.accent_color if o.outer_finish in ('embroidered','ceremonial_arch','ceremonial_delta') else light(o.outer_color,.29)
     seam = shade(o.outer_color,.32)
     if o.outer == 'apron':
         bib = fig.y_chest - .04*fig.T
@@ -771,7 +771,7 @@ def _outer_finish(ctx, pt, shell, top, bottom, edge=None):
         for sign in (-1.,1.):
             points = [(sign*edge(y,1.0*fig.k), y) for y in
                       [lerp(max(fig.y_nb+.035*fig.T, top),bottom-.025*fig.T,i/24) for i in range(25)]]
-            surface_polyline(ctx,pt,shell,points,contrast,FINE*(2.0 if o.outer_finish=='ceremonial_arch' else 1.3 if o.outer_finish=='embroidered' else .8))
+            surface_polyline(ctx,pt,shell,points,contrast,FINE*(2.0 if o.outer_finish in ('ceremonial_arch','ceremonial_delta') else 1.3 if o.outer_finish=='embroidered' else .8))
         if o.outer == 'vest':
             y = bottom-.15*fig.T
             for sign in (-1.,1.):
@@ -863,7 +863,7 @@ def _lower_outer_finish(ctx, pt, shell, side, top, bottom, hem, margin):
     if o.outer_finish == 'plain' or o.outer not in ('apron','coat','vest'):
         return
     sign = -1. if side == 'right' else 1.
-    contrast = light(o.outer_color,.37) if o.outer_finish == "utility" else o.accent_color if o.outer_finish in ('embroidered','ceremonial_arch') else light(o.outer_color,.30)
+    contrast = light(o.outer_color,.37) if o.outer_finish == "utility" else o.accent_color if o.outer_finish in ('embroidered','ceremonial_arch','ceremonial_delta') else light(o.outer_color,.30)
     if o.outer == 'apron' and top <= fig.y_belt + .04*fig.T:
         y0 = top+.14*(hem-fig.y_belt)
         y1 = min(bottom-.03*fig.T,top+.58*(hem-fig.y_belt))
@@ -902,6 +902,26 @@ def _lower_outer_finish(ctx, pt, shell, side, top, bottom, hem, margin):
                 path=[(a,lerp(top+.01*fig.T,bottom-.018*fig.T,i/20)) for i in range(21)]
                 if all(inside(x,y)>0 for x,y in path):
                     surface_polyline(ctx,pt,shell,path,contrast,FINE*1.1)
+    if o.outer == 'coat' and o.outer_finish == 'ceremonial_delta':
+        # Angular embroidery belongs to individual cloth pieces. Keep the
+        # hem motifs wholly below the articulated knee overlap, rather than
+        # trying to register a single gold line across two moving pieces.
+        def inside_delta(a,y):
+            return min(half_of(side)(a,y),margin(a,y) if margin else 1.,y-top,bottom-y)
+        if bottom >= hem-1e-6:
+            base=hem-.078*fig.T
+            rise=max(0., min(.31*(hem-fig.y_belt),base-top-.10*fig.T))
+            if rise>.10*fig.T:
+                for center in (sign*52.,sign*133.):
+                    for width,height,stroke in ((31.,rise,1.7),(20.,rise*.70,1.15)):
+                        points=[(center-width,base),(center,base-height),(center+width,base)]
+                        if all(inside_delta(a,y)>0 for a,y in points):
+                            surface_polyline(ctx,pt,shell,points,contrast,FINE*stroke)
+        # Paired placket lines, following their respective coat panels.
+        for center in (sign*(15. if margin else 5.),):
+            points=[(center,lerp(top+.012*fig.T,bottom-.028*fig.T,i/20)) for i in range(21)]
+            if all(inside_delta(a,y)>0 for a,y in points):
+                surface_polyline(ctx,pt,shell,points,contrast,FINE*.9)
     if bottom >= hem-1e-6:
         y = hem-.055*fig.T
         if y > top:

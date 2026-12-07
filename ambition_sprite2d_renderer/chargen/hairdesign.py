@@ -651,6 +651,21 @@ def paint(ctx: Ctx, pt: Paint, cut: str, thickness: float, color: str, *, far: P
                 w=width*math.sin(math.pi*u)**.65
                 return min(m(a,y)-.008,w-abs(f_of(y)-center))
             pt.flat(_polys(ctx,lf,swept),tint)
+        if cut in GATHERED and fig.spec.hair.streak_color:
+            # Symmetric, swept locks; the same material follows the scalp
+            # through every view and terminates at the actual gather.
+            # Broad silver planes rather than a sprinkling of grey hairs.
+            for start, height, width, tint in (
+                (12., .180, .045, fig.spec.hair.streak_color),
+                (35., .275, .026, shade(fig.spec.hair.streak_color,.18)),
+            ):
+                def streak(a,y,start=start,height=height,width=width):
+                    u=(abs(wrap180(a))-start)/(180.-start)
+                    if not 0.<u<1.: return -1.
+                    center=lerp(height,target,smoothstep(0.,1.,u))-.052*math.sin(math.pi*u)
+                    w=width*math.sin(math.pi*u)**.55
+                    return min(m(a,y)-.005,w-abs(f_of(y)-center))
+                pt.flat(_polys(ctx,lf,streak),tint,smooth=True)
 
 
 def paint_curl_hooks(ctx: Ctx, pt: Paint, loft: HairLoft, margin, cut: str,
