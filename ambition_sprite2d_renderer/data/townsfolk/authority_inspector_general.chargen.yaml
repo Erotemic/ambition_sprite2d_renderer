@@ -1,0 +1,87 @@
+# Civilian oversight and internal security, not an army rank.
+schema: ambition-chargen-v1
+name: Inspector General
+base: average_male
+seed: 7163
+body:
+  height_cm: 187
+  head: 0.158
+  shoulders: 1.20
+  chest: 1.14
+  waist: 0.94
+  hips: 0.96
+  belly: 0.08
+  arms: 1.02
+  limbs: 1.08
+  age: 0.55
+  neck_profile: anatomical
+  neck: 1.03
+face:
+  construction: smooth
+  eye_shape: hooded
+  eye_size: 0.94
+  eye_spacing: 0.95
+  brow: angled
+  brow_weight: 1.56
+  nose: long
+  nose_size: 1.14
+  mouth: neutral
+  expression_profile: inspector_general
+  mouth_width: 0.95
+  jaw: square
+  jaw_width: 1.07
+  facial_length: 1.05
+  relief: 0.92
+  jaw_roundness: 0.7
+  cheekbones: 0.55
+  orbit_depth: 1.2
+  chin_projection: 0.16
+hair:
+  style: slicked_back
+  volume: 1.0
+  facial: full_beard
+  beard_length: 0.09
+  beard_width: 1.04
+  streak_color: '#a29fa0'
+palette:
+  skin: '#ad7650'
+  hair: '#28252b'
+  eyes: '#48322a'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: crew
+  top_color: '#292d37'
+  top_fit: fitted
+  tucked: true
+  outer: coat
+  outer_length: knee
+  outer_color: '#333746'
+  outer_open: false
+  outer_flare: 0.30
+  outer_vent: 0.72
+  outer_finish: tailored
+  bottom: trousers
+  bottom_color: '#262a35'
+  fit: regular
+  shoes: boots
+  shoe_style: regular
+  shoe_color: '#23232b'
+  hat: none
+  accessories: []
+  accent_color: '#c6a46b'
+  trim_color: '#747987'
+  gloves: full
+  glove_color: '#292a32'
+  wardrobe: []
+game:
+  character_id: npc_authority_inspector_general
+  description: The Gate Authority's head of inspection and internal security. A charcoal greatcoat with a raised collar, vented knee-length panels, restrained angular insignia, swept greying hair and dark gloves.
+  rows: townsfolk
+  extra_rows: [run, skid, jump, fall, land, crouch]
+  gear: [authority_inspector_dress]
+  traits: [human, authority, faction_leader, ga_duty_internal_security]
+  concept: authority_inspector_general
+  identity_kind: original
+  action_set: bare_hands
+  frame_bottom_padding: 32

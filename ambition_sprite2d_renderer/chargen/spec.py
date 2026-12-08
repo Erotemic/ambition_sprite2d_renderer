@@ -240,8 +240,8 @@ class Hair:
     #: their colour ("": the outfit's accent colour).
     ornaments: int = 0
     ornament_color: str = ""
-    #: Optional contrasting locks swept toward the gather in a smooth human
-    #: bun, ponytail or braid. Empty preserves the existing material.
+    #: Optional contrasting locks on gathered cuts or greying temple locks
+    #: on sculpted short cuts. Empty preserves the existing material.
     streak_color: str = ""
     #: Extra fullness at the scalp in gathered cuts, separate from the bun.
     crown_volume: float = 0.0
@@ -387,6 +387,9 @@ class Outfit:
     #: How much a long coat's skirt flares out at its hem (0 as cut, 1 a
     #: full swing).
     outer_flare: float = 0.0
+    #: Front and rear coat vents: fraction of the hanging length opened
+    #: from the hem upward. Zero retains the original uninterrupted skirt.
+    outer_vent: float = 0.0
     #: Workwear: structured canvas, a wider opening and sewn construction.
     outer_cut: str = "classic"
     #: Optional decorative finish on ordinary aprons, vests and coats.
@@ -547,6 +550,7 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("outfit", "gloves"): "none",
     ("outfit", "glove_color"): "",
     ("outfit", "outer_flare"): 0.0,
+    ("outfit", "outer_vent"): 0.0,
     ("outfit", "top_fit"): "auto",
     ("outfit", "top_bagginess"): 0.0,
 }
@@ -643,6 +647,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "head.disc": (0.0, 1.5),
     "outfit.geta_height": (3.0, 16.0),
     "outfit.outer_flare": (0.0, 1.0),
+    "outfit.outer_vent": (0.0, 1.0),
     "outfit.top_bagginess": (0.0, 1.0),
 }
 
@@ -650,7 +655,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "body.bust_profile": ("classic", "natural"),
     "body.neck_profile": ("classic", "anatomical"),
     "outfit.outer_cut": ("classic", "workwear"),
-    "outfit.outer_finish": ("plain", "stitched", "embroidered", "utility", "ceremonial_arch", "ceremonial_delta"),
+    "outfit.outer_finish": ("plain", "stitched", "embroidered", "utility", "ceremonial_arch", "ceremonial_delta", "tailored"),
     "face.eye_shape": EYE_SHAPES,
     "face.brow": BROWS,
     "face.nose": NOSES,

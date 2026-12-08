@@ -1,0 +1,7 @@
+{
+  "neutral": {"brow_raise": -0.25, "brow_inner": -0.31, "lid": 0.18, "squint": 0.10, "smile": -0.27, "wide": -0.08},
+  "determined": {"brow_inner": -0.50, "lid": 0.16, "smile": -0.24},
+  "look_left": {"brow_raise": -0.12, "lid": 0.12, "smile": -0.16},
+  "look_right": {"brow_raise": -0.12, "lid": 0.12, "smile": -0.16},
+  "smug": {"smile": 0.14, "lid": 0.26, "skew": 0.20}
+}

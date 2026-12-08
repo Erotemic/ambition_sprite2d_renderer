@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from ...chargen.drawkit import Part, SIDES, shaded_region, surface_polyline, tube3
 from ...chargen.garment import outer_shell
-from ...chargen.geometry import wrap180
+from ...chargen.geometry import Loft, RingKey, wrap180
 from ...chargen.headdraw import _smooth_human_ear
 from ...chargen.svgout import FINE, shade, light
 from ...chargen.wear import outer_sleeve_profile
@@ -108,6 +108,125 @@ def delta_earrings(ctx,zmap):
     return parts
 
 
-GEAR={'authority_commissioner_mantle':commissioner_mantle,
+def inspector_dress(ctx, zmap):
+    """Raised-collar security greatcoat, with a fitted angular shoulder yoke.
+
+    Cloth and insignia are projected on the coat/neck shells, not drawn at
+    screen offsets. The upper sleeve continuations follow their arm bones.
+    The ordinary coat's articulated lower panels and gloves remain in use.
+    """
+    fig, o = ctx.fig, ctx.fig.spec.outfit
+    if o.outer != 'coat':
+        return []
+    T, k, hh = fig.T, fig.k, fig.hh
+    cloth = o.outer_color
+    trim = o.trim_color or light(cloth,.24)
+    brass = o.accent_color
+    shell = outer_shell(ctx).shell(.42*k)
+    angles = list(range(-180,181,4))
+    top = shell.top
+    def edge(a):
+        aa = abs(wrap180(a))
+        # A broad, shallow back yoke; a point where each front facing ends.
+        return fig.y_sh + T*(.135 + .095*max(0.,1.-abs(aa-22.)/44.) + .035*max(0.,(aa-105.)/75.))
+    pt = ctx.new()
+    shaded_region(ctx,pt,shell,top,fig.y_sh+.25*T,light(cloth,.095),
+                  lambda a,y:min(y-top,edge(a)-y),lit=True)
+    surface_polyline(ctx,pt,shell,[(a,edge(a)-.017*T) for a in angles],trim,FINE*1.35)
+    # Two angular facings lead into the closed front. No bright medal rack.
+    for sign in (-1.,1.):
+        surface_polyline(ctx,pt,shell,[(sign*14.,fig.y_sh+.04*T),
+                            (sign*31.,fig.y_sh+.10*T),(sign*16.,fig.y_sh+.18*T)],
+                         shade(trim,.1),FINE*1.7)
+    # A single small badge on the chest; the mirrored view keeps the seal
+    # on the same anatomical side, not whichever side faces the observer.
+    a=-22.*ctx.view.lateral
+    cy=fig.y_sh+.29*T
+    if ctx.view.facing(a)>.35:
+        badge_shell=shell.shell(.16*k)
+        def plaque(x,y): return ctx.p(badge_shell.point(a+13.*x,cy+.047*T*y,.10*k))
+        pt.region([[plaque(-1.,-.95),plaque(1.,-.95),plaque(1.,.47),
+                    plaque(0.,1.05),plaque(-1.,.47)]],shade(cloth,.31),outline=FINE*.85)
+        pt.flat(polygons(lambda x,y:plaque(.69*x,.70*y)),brass)
+    # A closed placket and two welt pockets distinguish a tailored coat
+    # from body armour. All are painted on the fitted torso surface.
+    low=fig.y_belt-.075*T
+    for sign in (-1.,1.):
+        surface_polyline(ctx,pt,shell,[(sign*9.,fig.y_sh+.25*T),
+                     (sign*7.,fig.y_sh+.43*T),(sign*7.,low)],shade(cloth,.36),FINE*1.15)
+        surface_polyline(ctx,pt,shell,[(sign*36.,fig.y_sh+.49*T),
+                     (sign*58.,fig.y_sh+.52*T)],shade(cloth,.48),FINE*2.0)
+        surface_polyline(ctx,pt,shell,[(sign*36.,fig.y_sh+.475*T),
+                     (sign*58.,fig.y_sh+.505*T)],trim,FINE*.72)
+    for y in (fig.y_sh+.37*T,fig.y_sh+.47*T,fig.y_sh+.57*T):
+        if y<low and ctx.view.facing(0.)>.30:
+            pt.dot(ctx.p(shell.point(0.,y,.20*k)),.34*k,shade(trim,.27))
+    # A muted back seam, echoing the triangular gateway without a large logo.
+    for sign in (-1.,1.):
+        surface_polyline(ctx,pt,shell,[(180.+sign*49.,fig.y_sh+.07*T),
+                                     (180.,fig.y_sh+.15*T)],trim,FINE*1.15)
+    parts=[Part('inspector_yoke','torso',33.46,pt.els,'Security coat shoulder yoke')]
+
+    # The tall collar is an open curved shell with the rear edge higher
+    # than the front. Its visible surface goes below the head in front
+    # views and over the lower nape in rear views.
+    y0=fig.chin-.27*hh
+    y1=fig.y_nb+.18*(fig.y_sh-fig.y_nb)
+    n=fig.neck.section(fig.chin+.08*hh)
+    j=fig.skull.section(fig.chin-.17*hh)
+    collar=Loft([
+        RingKey(y0,max(n.rx+2.0*k,j.rx+2.25*k),max(n.rzf+1.6*k,j.rzf+1.5*k),
+                max(n.rzb+2.1*k,j.rzb+1.6*k),j.cl,j.cz,2.5),
+        RingKey(fig.chin+.13*hh,n.rx+1.75*k,n.rzf+1.7*k,n.rzb+1.8*k,n.cl,n.cz,2.4),
+        RingKey(y1,shell.section(y1).rx*.83,shell.section(y1).rzf*.86,
+                shell.section(y1).rzb*.87,n.cl,n.cz,2.3),
+    ],shape_preserving=True)
+    def rim(a):
+        aa=abs(wrap180(a))
+        return y0 + .31*hh*max(0.,1.-aa/100.) - .022*hh*max(0.,1.-abs(aa-66.)/28.)
+    def coverage(a,y):
+        return min(y-rim(a),y1-y,(abs(wrap180(a))-29.)*.12)
+    pt=ctx.new()
+    shaded_region(ctx,pt,collar,y0,y1,shade(cloth,.20),coverage,lit=True)
+    for sign in (-1.,1.):
+        surface_polyline(ctx,pt,collar,[(sign*a,rim(sign*a)+.045*hh) for a in range(32,181,4)],trim,FINE*1.65)
+        surface_polyline(ctx,pt,collar,[(sign*31.,rim(sign*31.)+.045*hh),(sign*31.,y1-.045*hh)],trim,FINE*1.35)
+    # The collar belongs to the torso; the rear observer sees it over the
+    # bottom of the head. In front/side views keep it behind the beard/face.
+    parts.append(Part('inspector_raised_collar','torso',55.2 if ctx.view.c<-.45 else 34.1,
+                      pt.els,'Raised security collar'))
+
+    # Discrete cloth belt and dark square clasp (not a ceremonial sash).
+    pt=ctx.new()
+    b=fig.y_belt+.01*T
+    shaded_region(ctx,pt,shell.shell(.20*k),b-.035*T,b+.035*T,shade(cloth,.38),lit=True)
+    if ctx.view.facing(0.)>.30:
+        def q(a,y):return ctx.p(shell.point(a,y,.65*k))
+        pt.region([[q(-12,b-.035*T),q(12,b-.035*T),q(12,b+.035*T),q(-12,b+.035*T)]],trim,outline=FINE*.7)
+        pt.flat([[q(-7,b-.020*T),q(7,b-.020*T),q(7,b+.020*T),q(-7,b+.020*T)]],shade(cloth,.45))
+        pt.line([q(0,b-.022*T),q(0,b+.022*T)],brass,FINE*1.4,smooth=False)
+    parts.append(Part('inspector_belt','torso',33.6,pt.els,'Greatcoat belt'))
+    for depth,side,_ in SIDES:
+        for upper in (True,False):
+            arm=outer_sleeve_profile(ctx,side,upper)
+            if arm is None: continue
+            sleeve=arm.shell(.13*k,.13*k)
+            pt=ctx.new()
+            if upper:
+                tube3(ctx,pt,sleeve.a,sleeve.b,sleeve.r0,sleeve.r1,light(cloth,.095),
+                      profile=sleeve,span=(.01,.19),round_a=True,round_b=False)
+                pt.line(sleeve.outline(ctx.view,.01,.19,round_a=True,round_b=False).end_cap,
+                        trim,FINE*1.7,smooth=False)
+            else:
+                pt.flat([sleeve.outline(ctx.view,.76,.89,round_a=False,round_b=False).polygon],shade(cloth,.23))
+                for lo,hi in ((.76,.785),(.865,.89)):
+                    pt.flat([sleeve.outline(ctx.view,lo,hi,round_a=False,round_b=False).polygon],trim)
+            bone=f'{depth}_arm_{"u" if upper else "l"}'
+            parts.append(Part(f'{bone}_inspector_trim',bone,zmap[bone]+.74,pt.els,'Security sleeve facing'))
+    return parts
+
+
+GEAR={'authority_inspector_dress':inspector_dress,
+      'authority_commissioner_mantle':commissioner_mantle,
       'authority_delta_earrings':delta_earrings,
       **_gatewright_gear.GEAR}

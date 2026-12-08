@@ -751,6 +751,27 @@ def paint_sculpted(ctx: Ctx, pt: Paint, loft: HairLoft, margin, cut: str,
                    u-.23,.56-u,ownership-.11)
     pt.flat(_polys(ctx,loft,shine),light(color,.155))
 
+    if fig.spec.hair.streak_color:
+        # A broad greying temple lock follows the same sculpted scalp as
+        # the short cut. Restrict the tint to its physical coverage and
+        # follow the direction from the temple toward the rear crown.
+        silver = fig.spec.hair.streak_color
+        def temple(a,y):
+            f=(y-fig.crown)/fig.hh
+            aa=abs(wrap180(a*lateral))
+            u=(aa-39.)/111.
+            if not 0.<u<1.: return -1.
+            center=.19+.37*smoothstep(0.,1.,u)
+            # Taper and separate the light into sculpted locks instead of
+            # painting an uninterrupted stripe across the temples.
+            width=.080*math.sin(math.pi*u)**.65
+            _,h,x,_,ownership=params(a,y)
+            return min(margin(a,y)-.006,width-abs(f-center),
+                       h-.055,ownership+.012)
+        pt.flat(_polys(ctx,loft,temple),shade(silver,.25),smooth=True)
+        pt.flat(_polys(ctx,loft,lambda a,y:min(temple(a,y)-.007,
+                  .58-abs(params(a,y)[2]+.22))),silver,smooth=True)
+
     if cut in ('side_part','center_part'):
         def crease(a,y,scale=1.):
             f=(y-fig.crown)/fig.hh

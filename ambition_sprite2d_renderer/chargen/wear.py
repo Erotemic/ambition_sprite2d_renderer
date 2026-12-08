@@ -195,7 +195,8 @@ def lobe_parts(ctx: Ctx, slot: str, feature: str, loft: Loft, y0: float, y1: flo
     split = y1 > knee + 0.12 * (knee - y0)
     lap = 0.05 * (knee - y0)
     for depth, side, _sgn in SIDES:
-        m = half_of(side) if margin is None else all_of(margin, half_of(side))
+        half = garment_lobe_half(ctx, slot, side, y1)
+        m = half if margin is None else all_of(margin, half)
         zz = z[0] if depth == "far" else z[1]
         pieces = [(y0, knee + lap, "leg_u", ""), (knee - lap, y1, "leg_l", "_lower")] if split else [(y0, y1, "leg_u", "")]
         for a, b, bone, suffix in pieces:
@@ -220,6 +221,40 @@ def lobe_parts(ctx: Ctx, slot: str, feature: str, loft: Loft, y0: float, y1: flo
     return out
 
 
+def coat_vent_start(fig: Figure, hem: float) -> float:
+    """Height of the top of the coat vents (at the hem if disabled)."""
+    return lerp(hem, fig.y_belt, fig.spec.outfit.outer_vent)
+
+
+def garment_lobe_half(ctx: Ctx, slot: str, side: str, hem: float):
+    """Maintain waist overlap, but never bridge a deliberately opened slit."""
+    fig, o = ctx.fig, ctx.fig.spec.outfit
+    if slot != "outer" or o.outer != "coat" or o.outer_vent <= 0.0:
+        return half_of(side)
+    start = coat_vent_start(fig, hem)
+    centre = -90.0 if side == "right" else 90.0
+    def margin(a, y):
+        overlap = 12.0 * (1.0 - smoothstep(fig.y_belt, start, y))
+        return (90.0 + overlap - abs(wrap180(a - centre))) * .20
+    return margin
+
+
+def coat_vent_margin(fig: Figure, hem: float):
+    """Open two opposed slits in the skirt, independent of the torso closure.
+
+    Both lobes use this same coverage function, including their decorations.
+    A smooth widening from the vent's root leaves the waist overlap intact.
+    """
+    start = coat_vent_start(fig, hem)
+    def margin(a, y):
+        if y <= start or start >= hem:
+            return 1.0
+        distance = min(abs(wrap180(a)), abs(wrap180(a - 180.)))
+        half_width = 19.0 * smoothstep(start, hem, y)
+        return (distance - half_width) * .20
+    return margin
+
+
 def drape_color(ctx: Ctx, slot: str) -> Optional[Tuple[str, float]]:
     """The cloth of ``slot`` that hangs over the knees, and its hem."""
     fig, o, plan = ctx.fig, ctx.fig.spec.outfit, ctx.plan
@@ -230,7 +265,13 @@ def drape_color(ctx: Ctx, slot: str) -> Optional[Tuple[str, float]]:
     if slot == "top" and o.top == "tunic" and not plan["tucked"] and plan["top_hem"] > knee:
         found = (o.top_color, plan["top_hem"])
     if slot == "outer" and o.outer in ("coat", "robe", "cardigan", "kimono") and plan["outer_hem"] > knee:
-        found = (o.outer_color, plan["outer_hem"])
+        # A vent is an opening, not merely a line painted over solid cloth.
+        # Stop the fallback leg drape above it so trousers remain visible.
+        hem = plan["outer_hem"]
+        if o.outer == "coat" and o.outer_vent > 0.0:
+            hem = coat_vent_start(fig, hem)
+        if hem > knee:
+            found = (o.outer_color, hem)
     # Stop short of the hem: at rest the drape stays under the skirt, whose
     # hem curves up at the sides in a view from a little above.
     return None if found is None else (found[0], found[1] - 0.06 * fig.T)
@@ -863,6 +904,7 @@ def _lower_outer_finish(ctx, pt, shell, side, top, bottom, hem, margin):
     if o.outer_finish == 'plain' or o.outer not in ('apron','coat','vest'):
         return
     sign = -1. if side == 'right' else 1.
+    half = garment_lobe_half(ctx, 'outer', side, hem)
     contrast = light(o.outer_color,.37) if o.outer_finish == "utility" else o.accent_color if o.outer_finish in ('embroidered','ceremonial_arch','ceremonial_delta') else light(o.outer_color,.30)
     if o.outer == 'apron' and top <= fig.y_belt + .04*fig.T:
         y0 = top+.14*(hem-fig.y_belt)
@@ -873,21 +915,21 @@ def _lower_outer_finish(ctx, pt, shell, side, top, bottom, hem, margin):
                 w = lerp(15.,11.,smoothstep(y0,y1,y))
                 return min((w-abs(wrap180(a-center)))*.2,y-y0,y1-y)
             surface=shell.shell(.22*fig.k)
-            polys=loft_region(ctx.view,surface,y0,y1,all_of(pocket,half_of(side)),solid=False)
+            polys=loft_region(ctx.view,surface,y0,y1,all_of(pocket,half),solid=False)
             pt.region(polys,light(o.outer_color,.09),outline=FINE*.8)
             surface_polyline(ctx,pt,surface,[(center-12.,y0+.021*fig.T),(center+12.,y0+.021*fig.T)],contrast,FINE*.8)
     if o.outer == "coat" and o.outer_cut == "workwear" and o.outer_finish == "utility":
         # Each gusseted pocket belongs to its own articulated coat lobe.
         y0 = fig.y_belt + .11*(hem-fig.y_belt)
         y1 = fig.y_belt + .56*(hem-fig.y_belt)
-        m = all_of(half_of(side),margin) if margin else half_of(side)
+        m = all_of(half,margin) if margin else half
         _utility_pocket(ctx,pt,shell,sign*54.,y0,y1,top,bottom,21.,.083*fig.T,m,o.outer_color)
     if o.outer == 'coat' and o.outer_finish == 'ceremonial_arch':
         # Two concentric arches on each cloth lobe, clipped to this piece.
         # The design moves with the coat and does not bridge its opening.
         length=hem-fig.y_belt
         def inside(a,y):
-            return min(half_of(side)(a,y),margin(a,y) if margin else 1.,
+            return min(half(a,y),margin(a,y) if margin else 1.,
                        y-top,bottom-y)
         for center in (sign*55.,sign*134.):
             for radius,rise in ((27.,.41),(19.,.32)):
@@ -902,12 +944,50 @@ def _lower_outer_finish(ctx, pt, shell, side, top, bottom, hem, margin):
                 path=[(a,lerp(top+.01*fig.T,bottom-.018*fig.T,i/20)) for i in range(21)]
                 if all(inside(x,y)>0 for x,y in path):
                     surface_polyline(ctx,pt,shell,path,contrast,FINE*1.1)
+    if o.outer == 'coat' and o.outer_finish == 'tailored':
+        # Restrained two-tone facings on each articulated half. Unlike
+        # embroidery, the dark seam and broad facing describe construction.
+        # Clip to the same coverage and knee overlap as the owning cloth.
+        length=max(hem-fig.y_belt,1e-6)
+        def inside(a,y):
+            return min(half(a,y), margin(a,y) if margin else 1.,
+                       y-top,bottom-y)
+        def center(y):
+            return sign*lerp(24.,34.,smoothstep(fig.y_belt,hem,y))
+        def front_panel(a,y):
+            return min(inside(a,y),(10.-abs(wrap180(a-center(y))))*.16)
+        def rear_panel(a,y):
+            return min(inside(a,y),(13.-abs(wrap180(a-sign*145.)))*.16)
+        pt.flat(loft_region(ctx.view,shell,top,bottom,front_panel,solid=False),light(o.outer_color,.13))
+        pt.flat(loft_region(ctx.view,shell,top,bottom,rear_panel,solid=False),shade(o.outer_color,.18))
+        # Fine facing edges are clipped to the lobe's own cloth, including
+        # vents. Sample the full line so it never bridges a cutout.
+        for offset in (-9., 9.):
+            points = [(center(y)+sign*offset,y) for y in
+                      (lerp(top+.015*fig.T,bottom-.028*fig.T,i/24) for i in range(25))]
+            runs = []
+            for a,y in points:
+                if inside(a,y)>0:
+                    runs.append((a,y))
+                elif runs:
+                    if len(runs)>1:
+                        surface_polyline(ctx,pt,shell,runs,shade(o.outer_color,.32),FINE*.72)
+                    runs=[]
+            if len(runs)>1:
+                surface_polyline(ctx,pt,shell,runs,shade(o.outer_color,.32),FINE*.72)
+        # Welt pocket on the thigh piece, not a decal floating over a knee.
+        cy=fig.y_belt+.16*length
+        a=sign*50.
+        points=[(a-sign*9.,cy-.018*fig.T),(a+sign*11.,cy+.018*fig.T)]
+        if all(inside(x,y)>0 for x,y in points):
+            surface_polyline(ctx,pt,shell,points,shade(o.outer_color,.40),FINE*2.2)
+            surface_polyline(ctx,pt,shell,[(x,y-.017*fig.T) for x,y in points],contrast,FINE*.8)
     if o.outer == 'coat' and o.outer_finish == 'ceremonial_delta':
         # Angular embroidery belongs to individual cloth pieces. Keep the
         # hem motifs wholly below the articulated knee overlap, rather than
         # trying to register a single gold line across two moving pieces.
         def inside_delta(a,y):
-            return min(half_of(side)(a,y),margin(a,y) if margin else 1.,y-top,bottom-y)
+            return min(half(a,y),margin(a,y) if margin else 1.,y-top,bottom-y)
         if bottom >= hem-1e-6:
             base=hem-.078*fig.T
             rise=max(0., min(.31*(hem-fig.y_belt),base-top-.10*fig.T))
@@ -926,7 +1006,7 @@ def _lower_outer_finish(ctx, pt, shell, side, top, bottom, hem, margin):
         y = hem-.055*fig.T
         if y > top:
             def band(a,z):
-                return min(half_of(side)(a,z), margin(a,z) if margin else 1.,
+                return min(half(a,z), margin(a,z) if margin else 1.,
                            .012*fig.T-abs(z-y))
             pt.flat(loft_region(ctx.view,shell,y-.014*fig.T,y+.014*fig.T,band,solid=o.outer!='apron'),contrast)
             if o.outer_finish=='embroidered':
@@ -1019,6 +1099,9 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         lo = skirt_loft(fig, fig.y_belt, hem, .55*fig.k, flare, base=shell)
         if open_lower:
             lower_margin = opening(opening_edge(fig, lo, half, 0.0))
+        if o.outer == "coat" and o.outer_vent > 0.0:
+            vent = coat_vent_margin(fig, hem)
+            lower_margin = all_of(lower_margin, vent) if lower_margin else vent
 
         def extra(p: Paint, side: str) -> None:
             if o.outer == "robe":
