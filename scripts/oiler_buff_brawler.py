@@ -77,6 +77,16 @@ def phase_of(move: str, at_s: float) -> float:
     return at_s / moves()[move]["duration_s"]
 
 
+def event_phase(move: str, kind: str, effect: str | None = None) -> float:
+    """Read the pose phase from one move event."""
+    event, = (
+        event for event in moves()[move]["events"]
+        if event["kind"]["__variant__"] == kind
+        and (effect is None or event["kind"]["__data__"][0]["key"] == effect)
+    )
+    return phase_of(move, event["at_s"])
+
+
 def live_frames(row: str, frames: int) -> List[int]:
     """The frames of ``row`` that show an Active window of one of its moves."""
     out = set()
@@ -506,6 +516,10 @@ def _rows(frames: Dict[str, int]) -> Dict[str, Row]:
     # foe like a press's jaws (the capture window); the squeeze (its pummel)
     # hunches him over his hands, he hoists it, and slams it into the floor
     # before him (its throw). Whiffed, the jaws shut on air: same motion.
+    clamp = "max_hydraulic_clamp"
+    lunge = event_phase(clamp, "Impulse")
+    squeeze = event_phase(clamp, "Effect", "smash.capture_pummel")
+    release = event_phase(clamp, "Effect", "smash.capture_throw")
     lunge_n, lunge_f = Foot(17, 0, -8), Foot(-14, 3, 34)
     add("special_side", [
         K(torso=22, head=-10, x=10, y=5, near=Arm(-20, 0.98), far=Arm(30, 0.98), nf=lunge_n, ff=lunge_f),
@@ -513,10 +527,10 @@ def _rows(frames: Dict[str, int]) -> Dict[str, Row]:
         K(torso=20, head=-8, x=10, y=5, near=Arm(10, 0.7), far=Arm(16, 0.7), nf=lunge_n, ff=lunge_f),
     ], [
         (0.0, K(torso=-6, head=1, x=-3, y=6, near=Arm(150, 0.7), far=Arm(160, 0.7), nf=Foot(6, 0, -4), ff=Foot(-10, 0, 12))),
-        (0.13, K(torso=20, head=-10, x=6, y=6, near=Arm(-50, 0.9), far=Arm(60, 0.9), nf=Foot(15, 0, -8), ff=Foot(-14, 3, 34))),
-        (0.4333, K(torso=28, head=10, x=9, y=8, near=Arm(14, 0.62), far=Arm(18, 0.6), nf=lunge_n, ff=Foot(-12, 0, 24))),
-        (0.52, K(torso=-6, head=-8, x=6, y=2, near=Arm(-60, 0.9), far=Arm(-54, 0.9), nf=Foot(15, 0, -6), ff=Foot(-11, 0, 12))),
-        (0.6, K(torso=38, head=2, x=10, y=18, near=Arm(70, 0.99), far=Arm(74, 0.99), nf=Foot(16, 0, -6), ff=Foot(-14, 0, 34))),
+        (lunge, K(torso=20, head=-10, x=6, y=6, near=Arm(-50, 0.9), far=Arm(60, 0.9), nf=Foot(15, 0, -8), ff=Foot(-14, 3, 34))),
+        (squeeze, K(torso=28, head=10, x=9, y=8, near=Arm(14, 0.62), far=Arm(18, 0.6), nf=lunge_n, ff=Foot(-12, 0, 24))),
+        ((squeeze + release) * 0.5, K(torso=-6, head=-8, x=6, y=2, near=Arm(-60, 0.9), far=Arm(-54, 0.9), nf=Foot(15, 0, -6), ff=Foot(-11, 0, 12))),
+        (release, K(torso=38, head=2, x=10, y=18, near=Arm(70, 0.99), far=Arm(74, 0.99), nf=Foot(16, 0, -6), ff=Foot(-14, 0, 34))),
         (0.72, K(torso=34, head=1, x=10, y=16, near=Arm(72, 0.96), far=Arm(76, 0.96), nf=Foot(16, 0, -6), ff=Foot(-14, 0, 30))),
         (1.0, GUARD),
     ])
