@@ -136,6 +136,10 @@ SUGGESTED_BARKS = {
         "The proposition stands.",
         "Decided conclusively.",
     ],
+    "hall": [
+        "A proposition does not become true merely because it is loud.",
+        "I haunt the space between yes and no. It is busier than one expects.",
+    ],
 }
 
 FALLBACK_DIALOGUE = [
