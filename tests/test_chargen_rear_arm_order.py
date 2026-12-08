@@ -1,10 +1,13 @@
 """Rear-view occlusion applies to the shared arms, clothes and held items."""
 from dataclasses import replace
+import copy
 
 import pytest
 
 from ambition_sprite2d_renderer.chargen import extras
-from ambition_sprite2d_renderer.chargen.draw import zmap_for
+from ambition_sprite2d_renderer.chargen.body import build
+from ambition_sprite2d_renderer.chargen.draw import draw_view, zmap_for
+from ambition_sprite2d_renderer.chargen.svgout import Canvas
 from ambition_sprite2d_renderer.chargen.geometry import VIEW_BY_KEY, VIEWS
 from ambition_sprite2d_renderer.chargen.rig import draw_views, view_document
 from ambition_sprite2d_renderer.chargen.spec import generate
@@ -59,3 +62,48 @@ def test_rear_arm_clothing_and_held_prop_share_occlusion(tmp_path):
         for p in dv.parts:
             assert bindings[p.name]['bone'] == p.bone
             assert bindings[p.name]['z'] == p.z
+
+
+def _arm_part_z(parts, prefix):
+    return min(p.z for p in parts if p.backing_for is None and p.bone.startswith(prefix))
+
+
+def test_pose_depth_sorting_can_send_a_front_arm_behind_the_trunk():
+    fig = build(generate('average_male', 7))
+    for name in ('right_elbow', 'right_wrist', 'right_handtip'):
+        l, y, _z = fig.joints[name]
+        fig.joints[name] = (l, y, -18.0)
+    parts = draw_view(fig, VIEW_BY_KEY['front'], Canvas(1.0, (0.0, 0.0)))
+    torso = min(p.z for p in parts if p.name == 'torso')
+    assert _arm_part_z(parts, 'near_arm_') < torso
+
+
+def test_pose_depth_sorting_can_pull_a_back_arm_in_front_of_the_trunk():
+    fig = build(generate('average_male', 7))
+    for name in ('right_elbow', 'right_wrist', 'right_handtip'):
+        l, y, _z = fig.joints[name]
+        fig.joints[name] = (l, y, -18.0)
+    parts = draw_view(fig, VIEW_BY_KEY['back'], Canvas(1.0, (0.0, 0.0)))
+    torso = max(p.z for p in parts if p.name == 'torso')
+    head = max(p.z for p in parts if p.bone == 'head')
+    near = [p.z for p in parts if p.backing_for is None and (p.bone.startswith('near_arm_') or p.bone == 'near_grip')]
+    assert min(near) > torso
+    assert min(near) > head
+
+
+def test_pose_depth_sorting_keeps_same_bone_ordering():
+    spec = generate('average_female', 4, {'outfit': {
+        'top': 'shirt', 'sleeves': 'long', 'tucked': True,
+        'outer': 'coat', 'outer_length': 'knee', 'accessories': ['webbing'],
+    }})
+    with extras.using(calculator):
+        fig, _views = draw_views(spec, [VIEW_BY_KEY['back']])
+    posed = copy.deepcopy(fig)
+    for name in ('right_elbow', 'right_wrist', 'right_handtip'):
+        l, y, _z = posed.joints[name]
+        posed.joints[name] = (l, y, -18.0)
+    with extras.using(calculator):
+        parts = draw_view(posed, VIEW_BY_KEY['back'], Canvas(1.0, (0.0, 0.0)))
+    z = {p.name: p.z for p in parts}
+    assert z['near_arm_l'] < z['calculator'] < z['near_hand']
+    assert z['near_arm_l__outer'] < z['near_hand']

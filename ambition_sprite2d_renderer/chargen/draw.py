@@ -459,26 +459,26 @@ def _draw_view(fig: Figure, view: View, canvas: Canvas) -> List[Part]:
     assert len(names) == len(set(names)), sorted(n for n in names if names.count(n) > 1)
     # Resolve depth *after* overlays and optional wardrobe parts have been
     # assembled: a custom hat, glasses, hair or face can exceed the base
-    # head's layer. The whole foreground arm (including the grip and its
-    # prop) moves as a group, retaining its internal paint order.
-    if abs(view.s) > 0.5 or any(p.bone == "near_grip" and p.name == "pole" for p in parts):
-        parts = foreground_arm(parts)
+    # head's layer. Arm depth is pose-dependent: each segment (and anything
+    # attached to its bone, such as sleeves or held props) is sorted in
+    # front of or behind the trunk from the solved 3D pose, while keeping
+    # its own internal paint order.
+    parts = pose_dependent_arm_depth(parts, fig, view)
     parts.sort(key=lambda p: p.z)
     return parts
 
 
-def foreground_arm(parts: List[Part]) -> List[Part]:
-    """Keep all near-arm parts above the finished head assembly.
+_ARM_FRONT_Z = {
+    "far_arm_u": 40.5, "far_arm_l": 40.0, "far_grip": 41.0,
+    "near_arm_u": 43.5, "near_arm_l": 43.0, "near_grip": 44.0,
+}
+_ARM_BACK_Z = {
+    "far_arm_u": 15.5, "far_arm_l": 15.0, "far_grip": 16.0,
+    "near_arm_u": 17.5, "near_arm_l": 17.0, "near_grip": 18.0,
+}
 
-    This is a depth convention for the near-facing art, not a per-part
-    override. Preserve the ordering between sleeve, hand and held item.
-    """
-    def near(p: Part) -> bool:
-        # A split shoulder outline is deliberately behind the torso. It
-        # shares the moving sleeve bone but is not a foreground arm layer.
-        return p.backing_for is None and (p.bone.startswith("near_arm_") or p.bone == "near_grip")
 
-    arm = [p.z for p in parts if near(p)]
+def _head_bones(parts: List[Part]) -> set[str]:
     head_bones = {"head"}
     # Auxiliary hair/hat parts are head art, regardless of their own pivot.
     for _ in range(len(parts)):
@@ -486,11 +486,64 @@ def foreground_arm(parts: List[Part]) -> List[Part]:
         head_bones.update(p.bone for p in parts if p.attachment and p.attachment[0] in head_bones)
         if len(head_bones) == before:
             break
-    head = [p.z for p in parts if p.bone in head_bones]
-    if not arm or not head:
-        return parts
-    offset = max(0.0, max(head) + 1.0 - min(arm))
-    return [replace(p, z=p.z + offset) if near(p) else p for p in parts]
+    return head_bones
+
+
+def _arm_pose_depths(fig: Figure, view: View) -> Dict[str, float]:
+    j = fig.joints
+    depths: Dict[str, float] = {}
+    for depth, side, _sgn in SIDES:
+        S, E, W = j[f"{side}_shoulder"], j[f"{side}_elbow"], j[f"{side}_wrist"]
+        G = grip_point(fig, side)
+        depths[f"{depth}_arm_u"] = 0.5 * (view.depth(S) + view.depth(E))
+        depths[f"{depth}_arm_l"] = 0.5 * (view.depth(E) + view.depth(W))
+        depths[f"{depth}_grip"] = 0.5 * (view.depth(W) + view.depth(G))
+    return depths
+
+
+def pose_dependent_arm_depth(parts: List[Part], fig: Figure, view: View) -> List[Part]:
+    """Sort arm-attached parts from the solved pose rather than the view alone.
+
+    Each arm segment chooses a background or foreground limb plane from its
+    actual 3D depth relative to the trunk. All parts riding that segment's
+    bone move together, preserving sleeve/hand/held-item ordering.
+    """
+    body_depth = sum(view.depth(fig.joints[name]) for name in ("waist", "neck", "right_shoulder", "left_shoulder")) / 4.0
+    pose_depth = _arm_pose_depths(fig, view)
+    eps = max(0.5, 1.2 * fig.k)
+
+    def default_front(bone: str) -> bool:
+        if abs(view.s) > 0.5:
+            return bone.startswith("near_")
+        return view.c > 0.0
+
+    out = parts
+    front_bones: set[str] = set()
+    for bone, depth in pose_depth.items():
+        owned = [p for p in out if p.backing_for is None and p.bone == bone]
+        if not owned:
+            continue
+        if depth > body_depth + eps:
+            front = True
+        elif depth < body_depth - eps:
+            front = False
+        else:
+            front = default_front(bone)
+        target_map = _ARM_FRONT_Z if front else _ARM_BACK_Z
+        anchor = min(p.z for p in owned)
+        delta = target_map[bone] - anchor
+        if abs(delta) > 1e-9:
+            out = [replace(p, z=p.z + delta) if p.backing_for is None and p.bone == bone else p for p in out]
+        if front and bone.startswith("near_"):
+            front_bones.add(bone)
+
+    head = [p.z for p in out if p.bone in _head_bones(out)]
+    front_parts = [p.z for p in out if p.backing_for is None and p.bone in front_bones]
+    if head and front_parts:
+        offset = max(0.0, max(head) + 1.0 - min(front_parts))
+        if offset > 0.0:
+            out = [replace(p, z=p.z + offset) if p.backing_for is None and p.bone in front_bones else p for p in out]
+    return out
 
 
 def _with_slot(spec, slot: str, kind: str):

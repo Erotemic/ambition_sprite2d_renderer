@@ -20,9 +20,16 @@ def test_alice_foreground_arm_includes_every_sleeve_hand_and_prop():
         _, drawn = draw_views(alice_v2.load_spec())
     for dv in drawn:
         head = max(p.z for p in dv.parts if p.bone == 'head')
-        near = [p for p in dv.parts if p.bone.startswith('near_arm_') or p.bone == 'near_grip']
-        assert min(p.z for p in near) > head, dv.view.key
         z = {p.name: p.z for p in dv.parts}
+        near = [p for p in dv.parts if p.bone.startswith('near_arm_') or p.bone == 'near_grip']
+        if dv.view.key == 'back':
+            # Pose-dependent sorting lets the rear turnaround rest with both
+            # forearms behind the trunk instead of forcing the held arm over
+            # the whole head assembly.
+            torso = z['torso']
+            assert max(p.z for p in near) < torso, dv.view.key
+        else:
+            assert min(p.z for p in near) > head, dv.view.key
         assert z['near_arm_l'] < z['pole'] < z['near_hand']
         assert z['near_hand_open'] == z['near_hand']
         assert z['far_arm_l'] < head
