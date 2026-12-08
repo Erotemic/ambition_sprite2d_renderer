@@ -81,4 +81,14 @@ def test_regalia_uses_articulated_rig(leader,tmp_path):
                 name=bone+'_state_regalia'
                 assert parts[name].bone==bone
                 assert bindings[name]['depth_group']==bone
-            assert bindings[f'{side}_skirt__outer']['depth_group']==f'{side}_leg_u:skirt_outer'
+        from ambition_sprite2d_renderer.chargen.drape import PANEL_BONES
+        for bone in PANEL_BONES:
+            name = bone+'__outer'
+            assert parts[name].bone == bone
+            assert parts[name].attachment[0] == 'pelvis'
+            assert 'depth_group' not in bindings[name]
+        assert not any('_skirt__outer' in name or '_outer_drape' in name for name in parts)
+        front_z = parts['outer_drape_front__outer'].z
+        back_z = parts['outer_drape_back__outer'].z
+        assert (front_z > back_z) == (dv.view.c >= 0.)
+

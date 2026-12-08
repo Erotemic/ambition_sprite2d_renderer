@@ -373,7 +373,8 @@ class ViewSolver:
         i = max(range(len(points)), key=lambda i: rotated[i][1])
         return (target[0] + points[i][0] - rotated[i][0], ground - rotated[i][1])
 
-    def solve(self, pose: Pose, *, stage: bool = False, rest_legs: bool = False) -> Dict[str, float]:
+    def solve(self, pose: Pose, *, stage: bool = False, rest_legs: bool = False,
+              defer_cloth: bool = False) -> Dict[str, float]:
         v = self.view
         stage_view = VIEW_BY_KEY["side"] if stage else v
         body = self.body_channels(pose, stage=stage)
@@ -595,7 +596,18 @@ class ViewSolver:
             extra["inventor_spark_vis"] = (extra.get("inventor_spark_vis", 0.0)
                                            * out.get("near_hand_open_vis", 0.0))
         out.update(extra)
+        if not defer_cloth:
+            self.finish_cloth(out)
         return out
+
+    def finish_cloth(self, channels: Dict[str, float]) -> None:
+        """Resolve cloth after the final leg bend has been chosen."""
+        from .drape import PANEL_BONES, cloth_channels
+
+        if PANEL_BONES[0] not in self.bone_len:
+            return
+        world, _ = self._probe.solve("rest", 0., sampled_channels=channels)
+        channels.update(cloth_channels(world, self.rest_world, self.view, px_per_cm=self.px))
 
 
 def _wrap(a: float) -> float:

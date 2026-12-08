@@ -392,6 +392,8 @@ class Outfit:
     #: Front and rear coat vents: fraction of the hanging length opened
     #: from the hem upward. Zero retains the original uninterrupted skirt.
     outer_vent: float = 0.0
+    #: Hanging: broad waist-suspended front/rear panels on a closed long coat.
+    outer_drape: str = "legged"
     #: Workwear: structured canvas, a wider opening and sewn construction.
     outer_cut: str = "classic"
     #: Optional decorative finish on ordinary aprons, vests and coats.
@@ -553,6 +555,7 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("outfit", "glove_color"): "",
     ("outfit", "outer_flare"): 0.0,
     ("outfit", "outer_vent"): 0.0,
+    ("outfit", "outer_drape"): "legged",
     ("outfit", "top_fit"): "auto",
     ("outfit", "top_bagginess"): 0.0,
 }
@@ -657,6 +660,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "body.bust_profile": ("classic", "natural"),
     "body.neck_profile": ("classic", "anatomical"),
     "outfit.outer_cut": ("classic", "workwear"),
+    "outfit.outer_drape": ("legged", "hanging"),
     "outfit.outer_finish": ("plain", "stitched", "embroidered", "utility", "ceremonial_arch", "ceremonial_delta", "tailored", "woven_delta", "mantled_delta"),
     "face.eye_shape": EYE_SHAPES,
     "face.brow": BROWS,
@@ -758,6 +762,11 @@ def validate(spec: CharacterSpec) -> List[str]:
     n = spec.hair.ornaments
     if not isinstance(n, int) or isinstance(n, bool) or not 0 <= n <= 6:
         errors.append(f"hair.ornaments={n!r} is not a whole number in [0, 6]")
+    if spec.outfit.outer_drape == "hanging":
+        from .drape import hanging_enabled
+
+        if not hanging_enabled(spec.outfit):
+            errors.append("outfit.outer_drape: hanging requires a closed knee/ankle coat or robe without vents")
     # Geta raise the whole figure, so the rig's bones differ from a figure in
     # shoes: geta and other footwear cannot be swapped in one rig.
     shoes = {spec.outfit.shoes} | {i.partition(":")[2] for i in spec.outfit.wardrobe if i.startswith("footwear:")}

@@ -40,7 +40,8 @@ outfit:
   outer_length: ankle
   outer_color: '#29334f'
   outer_open: false
-  outer_vent: 0.64
+  outer_vent: 0.0
+  outer_drape: hanging
   outer_flare: 0.53
   outer_finish: mantled_delta
   bottom: trousers

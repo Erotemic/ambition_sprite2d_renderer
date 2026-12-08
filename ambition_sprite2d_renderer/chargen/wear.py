@@ -1097,6 +1097,93 @@ def _lower_outer_finish(ctx, pt, shell, side, top, bottom, hem, margin):
                         surface_polyline(ctx,pt,shell,points,contrast,FINE*.78)
 
 
+def _hanging_woven_finish(ctx, pt, lo, top, hem, margin):
+    """Unbroken woven trim on a full-width hanging panel."""
+    fig, o = ctx.fig, ctx.fig.spec.outfit
+    cloth = o.trim_color or shade(o.outer_color,.35)
+    gold = o.accent_color
+    start = max(top, hem-.14*fig.T)
+    def inside(a,y):
+        return min(margin(a,y),y-top,hem-y)
+    if o.outer_finish == 'mantled_delta':
+        def mantle(a,y):
+            edge = lerp(72.,59.,smoothstep(top,hem,y))
+            return min(inside(a,y),(abs(wrap180(a))-edge)*.2)
+        pt.flat(loft_region(ctx.view,lo,top,hem,mantle),cloth)
+        for sign in (-1.,1.):
+            def edging(a,y):
+                edge = lerp(72.,59.,smoothstep(top,hem,y))
+                return min(inside(a,y),1.7-abs(wrap180(a-sign*edge)))
+            pt.flat(loft_region(ctx.view,lo,top,hem,edging),gold)
+    for sign in (-1.,1.):
+        def facing(a,y):
+            c = sign*lerp(24.,36.,smoothstep(top,hem,y))
+            return min(inside(a,y),(6.-abs(wrap180(a-c)))*.2,start-y)
+        pt.flat(loft_region(ctx.view,lo,top,start,facing),cloth)
+    pt.flat(loft_region(ctx.view,lo,start,hem,margin),cloth)
+    for cy in (start+.012*fig.T, hem-.025*fig.T):
+        def line(a,y):
+            return min(margin(a,y),.008*fig.T-abs(y-cy))
+        pt.flat(loft_region(ctx.view,lo,cy-.012*fig.T,cy+.012*fig.T,line,step=.12),gold)
+    # Use full surface-projected triangles, not tiny angular slices whose
+    # samples can merge with an adjacent motif or cross the center seam.
+    low=hem-.043*fig.T
+    high=start+.033*fig.T
+    for centre in range(-180,180,24):
+        points=((centre-7.,low),(centre,high),(centre+7.,low))
+        if all(margin(a,y)>0. and ctx.view.facing(a)>.17 for a,y in points):
+            pt.flat([[ctx.p(lo.point(a,y,.04*fig.k)) for a,y in points]],gold)
+
+
+def hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, color: str) -> List[Part]:
+    """Two full-length cloth shells hung at the same waist attachment.
+
+    Paint the farther panel first. At rest, the visible outer surface reads
+    as one coat, not two trouser legs. In motion each panel can swing without
+    introducing a knee seam or painting a fallback tube on a bare leg.
+    """
+    from .drape import PANEL_BONES, hanging_loft, panel_margin
+
+    fig, o = ctx.fig, ctx.fig.spec.outfit
+    lo = hanging_loft(fig, loft)
+    top = fig.y_belt
+    ring = lo.section(top)
+    pivot = ctx.p((ring.cl, top, ring.cz))
+    result = []
+    for front, bone in zip((True, False), PANEL_BONES):
+        margin = panel_margin(front)
+        pt = ctx.new()
+        # The whole panel must exist even when it is mostly hidden at rest.
+        # Use the same visible surface for the texture and all decoration.
+        pt.region(loft_region(ctx.view, lo, top, hem, margin, solid=True), color)
+        shaded_region(ctx, pt, lo, top, hem, color, margin, ink=False,
+                      lit=True, shade_frac=.12)
+        if o.outer_finish in ('woven_delta', 'mantled_delta'):
+            _hanging_woven_finish(ctx, pt, lo, top, hem, margin)
+        else:
+            for side in ('right', 'left'):
+                _lower_outer_finish(ctx, pt, lo, side, top, hem, hem, margin)
+        # Quiet long folds follow the fall of the fabric, instead of a hard
+        # horizontal joint line. Restrict them to the panel and above the hem.
+        fold_end = hem-.17*fig.T
+        fold_start = top+.10*(hem-top)
+        for centre in ((-47., 0., 47.) if front else (-133., 180., 133.)):
+            def fold(a, y):
+                u = smoothstep(fold_start, fold_end, y)
+                width = 2.5+3.0*u
+                return min(margin(a,y), y-fold_start, fold_end-y,
+                           (width-abs(wrap180(a-centre)))*.20)
+            fold_color = o.trim_color if not front and o.outer_finish == 'mantled_delta' and o.trim_color else color
+            pt.flat(loft_region(ctx.view, lo, fold_start, fold_end, fold), shade(fold_color,.12))
+        # This ordering is independent of the leg depth groups. Both panels
+        # cover the legs and remain below the upper coat's waist overlap.
+        nearer = (ctx.view.c >= 0.) == front
+        z = 32.5 if nearer else 32.0
+        result.append(Part(bone+'__outer', bone, z, pt.els, 'Hanging coat panel',
+                           feature=feature, attachment=('pelvis', pivot), depth_layer='fixed'))
+    return result
+
+
 def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     fig, o, plan = ctx.fig, ctx.fig.spec.outfit, ctx.plan
     if o.outer == "none":
@@ -1191,6 +1278,11 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         def finish(p: Paint, side: str, a: float, b: float) -> None:
             _lower_outer_finish(ctx,p,lo,side,a,b,hem,lower_margin)
 
+        from .drape import hanging_enabled
+
+        if hanging_enabled(o):
+            out += hanging_outer_parts(ctx, feature, lo, hem, col)
+            return out
         out += lobe_parts(ctx, "outer", feature, lo, fig.y_belt, hem, col, lower_margin, z=(32.0, 32.5), extra=extra,
                           solid=o.outer != "apron", piece_extra=finish if o.outer_finish != "plain" else None)
         out += drape_parts(ctx, "outer", feature, zmap)

@@ -1321,7 +1321,7 @@ def _solve_frames(clip: Clip, solver: ViewSolver) -> List[dict]:
     poses = [pose_at(clip, t, solver.rest) for t in _frame_times(clip)]
     if axial_idle:
         poses = [replace(p, root=(0.0, 0.0, 0.0)) for p in poses]
-    frames = [solver.solve(p, stage=stage, rest_legs=axial_idle) for p in poses]
+    frames = [solver.solve(p, stage=stage, rest_legs=axial_idle, defer_cloth=True) for p in poses]
     # A leg keeps one bend through a clip (its knee does not flip sides as
     # the foot passes under the hip): the side most frames clearly want. An
     # arm's side is read from its drawn elbow, frame by frame.
@@ -1339,6 +1339,8 @@ def _solve_frames(clip: Clip, solver: ViewSolver) -> List[dict]:
                     f[f"{pre}_bend"] = float(leg["bend"])
                 else:
                     f[f"{pre}_bend"] = side
+    for f in frames:
+        solver.finish_cloth(f)
     for pre in ("near_hand", "far_hand"):
         key, ikey = f"{pre}_wrist", f"{pre}_item"
         if any(f.get(key) or ikey in f for f in frames):
