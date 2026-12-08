@@ -1023,6 +1023,10 @@ def head_parts(ctx: Ctx) -> List[Part]:
     fig = ctx.fig
     model = fig.model
     pt = ctx.new()
+    if fig.species == "elephant":
+        from .elephant import head_parts as elephant_head_parts
+
+        return elephant_head_parts(ctx)
     if fig.species == "nautilus":
         from .nautilus import shell_paint
 
@@ -1733,7 +1737,7 @@ def hair_thickness(fig: Figure, style: Optional[str] = None) -> float:
         return 0.05 * hh
     if fig.species != "human":
         return {"horse": 0.04, "dog": 0.0, "cat": 0.04, "bird": 0.05, "pigeon": 0.0, "sea_lion": 0.0, "alligator": 0.0,
-                "finch": 0.0, "rabbit": 0.03, "bear": 0.035, "ram": 0.06, "owl": 0.0, "nautilus": 0.0}[fig.species] * hh
+                "finch": 0.0, "rabbit": 0.03, "bear": 0.035, "ram": 0.06, "owl": 0.0, "nautilus": 0.0, "elephant": 0.0}[fig.species] * hh
     if face_construction(fig.spec) == "smooth":
         if st in ("bun", "ponytail", "braid") and fig.spec.hair.crown_volume:
             return (.025 + .085*fig.spec.hair.crown_volume)*hh
@@ -2575,7 +2579,7 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression) -> Dict[str, object]:
     lay = fig.face
     shape = s.eye_shape if fig.species == "human" else {"horse": "almond", "dog": "round", "cat": "almond", "bird": "round", "pigeon": "round",
                                                                 "sea_lion": "round", "alligator": "almond", "finch": "round", "rabbit": "round",
-                                                                "bear": "round", "ram": "almond", "owl": "round", "nautilus": "round"}[fig.species]
+                                                                "bear": "round", "ram": "almond", "owl": "round", "nautilus": "round", "elephant": "almond"}[fig.species]
     ratio = {"almond": 0.42, "round": 0.56, "narrow": 0.3, "hooded": 0.36, "downturned": 0.42, "upturned": 0.42}[shape]
     if fig.species == "human":
         ratio *= family_of(fig.spec).face.eye_open
@@ -3045,7 +3049,7 @@ def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
             eye_col = fig.spec.palette.eyes if fig.species == "human" else {"horse": "#3a261c", "dog": "#4a2e1e", "cat": "#9aa83a",
                                                                              "bird": "#2a2020", "pigeon": "#d8681f", "sea_lion": "#1e1612",
                                                                              "finch": "#1a1312", "rabbit": "#2a1a14", "bear": "#2e1e14",
-                                                                             "ram": "#c8962c", "owl": "#f0a81e", "nautilus": "#533b2b",
+                                                                             "ram": "#c8962c", "owl": "#f0a81e", "nautilus": "#533b2b", "elephant": "#9c723d",
                                                                              "alligator": "#c4405a" if luminance(ctx.skin) > 0.75 else
                                                                              "#b39a3c"}[fig.species]
             if fig.species == "human" and family_of(fig.spec).face.pupil == "dot":
@@ -3531,6 +3535,11 @@ def _mouth(ctx: Ctx, pt: Paint, e: Expression) -> None:
             else:
                 _beak(ctx, pt, e.open)
         return
+    if kind == "elephant":
+        from .elephant import mouth_paint
+
+        mouth_paint(ctx, pt, e)
+        return
     if kind == "nautilus":
         from .nautilus import mouth_paint
 
@@ -3786,7 +3795,8 @@ def face_parts(ctx: Ctx) -> List[Part]:
             _mouth(ctx, mouth, with_viseme(expressions[name], vis))
             if mouth.els:
                 default = 1 if (name, vis) == ("neutral", "rest") else 0
-                z = 49.4 if fig.species == "nautilus" and ctx.view.c < -.25 else 54.6
+                z = (27.0 if fig.species == "elephant" and ctx.view.c < -.15 else
+                     49.4 if fig.species == "nautilus" and ctx.view.c < -.25 else 54.6)
                 out.append(Part(mouth_part(name, vis), "head", z, mouth.els, f"Mouth - {name} {vis}", mouth_part(name, vis) + "_vis", default))
     blink, blink_far = ctx.new(), ctx.new()
     for _n, _s, sgn in SIDES:

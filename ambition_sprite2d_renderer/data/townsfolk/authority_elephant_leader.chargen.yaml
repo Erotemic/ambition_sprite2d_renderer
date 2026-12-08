@@ -1,0 +1,69 @@
+# Provisional highest-office candidate; keep the First Commissioner distinct.
+schema: ambition-chargen-v1
+name: Gate Authority Chancellor
+base: heavy_male
+seed: 7201
+head:
+  species: elephant
+  muzzle: 1.03
+body:
+  height_cm: 200
+  head: 0.168
+  shoulders: 1.25
+  chest: 1.30
+  waist: 1.30
+  hips: 1.20
+  belly: 0.57
+  limbs: 1.28
+  age: 0.78
+  neck: 0.94
+  legs: 0.97
+face:
+  eye_size: 1.06
+  brow_weight: 1.10
+  expression_profile: authority_elephant_leader
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#9a8683'
+  hair: '#5f5254'
+  eyes: '#936b3b'
+outfit:
+  top: shirt
+  top_color: '#e4d7bd'
+  top_fit: regular
+  neckline: collar
+  sleeves: long
+  tucked: true
+  outer: coat
+  outer_length: ankle
+  outer_color: '#29334f'
+  outer_open: false
+  outer_vent: 0.64
+  outer_flare: 0.53
+  outer_finish: mantled_delta
+  bottom: trousers
+  bottom_color: '#252d41'
+  fit: regular
+  shoes: boots
+  shoe_style: chunky
+  shoe_color: '#292733'
+  gloves: full
+  glove_color: '#ded5c4'
+  accent_color: '#d5ac60'
+  trim_color: '#803c4c'
+  hat: none
+  accessories: []
+  wardrobe: []
+game:
+  character_id: npc_authority_elephant_leader
+  description: A senior elephant official in the Gate Authority's highest ceremonial dress. Wide ears, curled trunk, paired tusks and a navy-and-burgundy angular mantle. Title and biography remain provisional.
+  rows: townsfolk
+  extra_rows: [run, skid, jump, fall, land, crouch]
+  gear: [authority_state_cap, authority_state_regalia]
+  traits: [elephant, authority, faction_leader, ga_duty_civilian_command]
+  concept: authority_elephant_leader
+  identity_kind: original
+  action_set: bare_hands
+  frame_bottom_padding: 32

@@ -27,10 +27,10 @@ from .family import face_construction, family_of
 from .nasal import NasalForm
 from .geometry import Loft, RingKey, gauss, lerp, interp_knots, smoothstep, wrap180
 
-SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl", "nautilus")
+SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl", "nautilus", "elephant")
 #: A species' head height against a human's of the same build.
 HEAD_SCALE = {"human": 1.0, "horse": 1.16, "dog": 1.05, "cat": 0.98, "bird": 1.0, "pigeon": 0.94, "sea_lion": 1.02, "alligator": 0.64, "finch": 0.94,
-              "rabbit": 1.0, "bear": 1.12, "ram": 1.08, "owl": 1.05, "nautilus": 1.16}
+              "rabbit": 1.0, "bear": 1.12, "ram": 1.08, "owl": 1.05, "nautilus": 1.16, "elephant": 1.18}
 #: Coats: fur and feathers, by species.
 COATS: Dict[str, Tuple[str, ...]] = {
     "horse": ("#7a4a2c", "#5c3a24", "#a8672f", "#2e2622", "#8d8a86", "#c9a26a", "#e6dfd2", "#4a3528"),
@@ -52,6 +52,7 @@ COATS: Dict[str, Tuple[str, ...]] = {
     # Wool white, cream, a black face, a brown goat, tan, grey.
     "ram": ("#ece4d2", "#ddd0b6", "#3a3230", "#8a6e52", "#b49a78", "#9a928a", "#c9bda8", "#6e6258"),
     # Tawny, a barn owl's buff, grey, snowy white, dark brown.
+    "elephant": ("#89858a", "#8e817c", "#9c9290", "#777d85", "#777274"),
     "nautilus": ("#bd8870", "#ae795e", "#c39574", "#a46e58", "#b99079", "#d2ab87"),
     "owl": ("#8a6a4a", "#c9a06a", "#9a9690", "#ece6da", "#6e5440", "#b88a56", "#7a7068", "#a88460"),
 }
@@ -984,8 +985,30 @@ def _nautilus(fig) -> HeadModel:
                      skull_keys=_rows(fig.fy, fig.hh, shell))
 
 
+def _elephant(fig) -> HeadModel:
+    """Broad domed cranium and cheek/jaw volume; the trunk, pinnae and
+    tusks are separate projected anatomy, not bumps on a human face."""
+    rows = [
+        (0., 0., 0., 0., -.06, 2.),
+        (.065,.26,.28,.29,-.06,2.),
+        (.17,.42,.38,.41,-.055,2.),
+        (.33,.49,.47,.47,-.035,2.),
+        (.47,.50,.49,.45,-.025,2.),
+        (.62,.46,.46,.39,-.015,2.),
+        (.77,.39,.39,.33,.0,2.),
+        (.90,.32,.32,.26,.015,2.),
+        (1.,.22,.24,.21,.015,2.),
+    ]
+    layout = {"eye_f": .44, "brow_f": .35, "eye_alpha": 50.,
+              "eye_w": .172 * fig.spec.face.eye_size, "iris": .70,
+              "nose_tip_f": .54, "mouth_f": .86, "mouth_alpha": 27.,
+              "nose": "elephant", "pupil": "round"}
+    return HeadModel("elephant", _rows(fig.fy, fig.hh, rows), [], layout,
+                     ears="none", hair="none", neck_f=.89, shape_preserving=True)
+
+
 _BUILDERS = {"human": _human, "horse": _horse, "dog": _dog, "cat": _cat, "bird": _bird, "pigeon": _pigeon, "sea_lion": _sea_lion, "alligator": _alligator,
-             "finch": _finch, "rabbit": _rabbit, "bear": _bear, "ram": _ram, "owl": _owl, "nautilus": _nautilus}
+             "finch": _finch, "rabbit": _rabbit, "bear": _bear, "ram": _ram, "owl": _owl, "nautilus": _nautilus, "elephant": _elephant}
 
 
 def head_model(fig) -> HeadModel:
