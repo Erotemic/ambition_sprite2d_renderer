@@ -113,3 +113,43 @@ def test_zebra_jaw_is_articulated_at_cheek(target):
             assert jaw.degrees == pytest.approx(head.degrees)
         else:
             assert jaw.degrees > head.degrees + 5
+
+
+@pytest.mark.parametrize('target', [grevys_zebra, plains_zebra])
+@pytest.mark.parametrize('view', ['side', 'quarter'])
+def test_zebra_neck_is_opaque_at_source_resolution(target, view):
+    """No opacity ramp in the buried shoulder attachment.
+
+    Test the source raster before rotation/downsampling; normal edge
+    antialiasing in the final composite is still expected.
+    """
+    from ambition_sprite2d_renderer.authoring.part_scene import PartScene
+    art = target.ART
+    scene = PartScene(art)
+    art.neck(scene, (200., 170.), 20., view, 0.)
+    neck = next(op for op in scene.ops if op.name == 'neck')
+    hist = neck.image.getchannel('A').histogram()
+    assert hist[0] > 0 and hist[255] > 0
+    assert sum(hist[1:255]) == 0
+
+
+@pytest.mark.parametrize('target', [grevys_zebra, plains_zebra])
+@pytest.mark.parametrize('view', ['side', 'quarter'])
+def test_zebra_mouth_has_bounded_gape_and_recessed_cavity(target, view):
+    from ambition_sprite2d_renderer.authoring.part_scene import PartScene
+    art = target.ART
+    for gape in (0., 12., 35.):
+        scene = PartScene(art)
+        art.head(scene, (200., 120.), 25., view, gape, False, 0.)
+        parts = {op.name: op for op in scene.ops}
+        head, jaw = parts['head'], parts['jaw']
+        assert jaw.parent == 'head'
+        assert jaw.degrees - head.degrees == pytest.approx(min(21., gape*.60))
+        assert ('mouth_interior' in parts) == (gape > 0.)
+        if gape:
+            cavity = parts['mouth_interior']
+            assert cavity.parent == 'head'
+            assert cavity.at == head.at and cavity.degrees == head.degrees
+            assert scene.ops.index(cavity) < scene.ops.index(jaw) < scene.ops.index(head)
+            # Source art is fully opaque; no alpha-faded mouth membrane.
+            assert sum(cavity.image.getchannel('A').histogram()[1:255]) == 0

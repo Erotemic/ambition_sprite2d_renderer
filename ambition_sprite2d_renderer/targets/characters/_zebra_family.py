@@ -210,56 +210,39 @@ class ZebraArt(EquineArt):
         if view == 'front':
             return super().neck(c, base, pitch, view, sway)
         back, throat = self.neck_profile(view)
-        # The basal cap is buried in the ribcage, not an outlined separate
-        # object. The rear edge feathers into the withers and the fore edge
-        # into the scapular mass. Keep the moving neck and mane independent.
+        # The moving neck overlaps the shoulder with an opaque curved
+        # attachment. Hide the raster boundary in a coat stripe rather than
+        # making the animal's skin translucent. The near foreleg covers the
+        # forward portion of the attachment in side and quarter views.
         with c.part('neck', key=('zebra_neck', view), at=base, degrees=pitch,
                     parent='torso', scale_y=self.posture.neck_length):
             if not c.cached:
-                cap = catmull_rom_path([back[-1],(-37,15),(-23,27),(-5,30),throat[-1]],
-                                        closed=False,steps=5)
+                cap = catmull_rom_path([back[-1],(-35,12),(-23,22),(-5,29),throat[-1]],
+                                        closed=False,steps=6)
                 c.poly(back+cap[1:]+throat[::-1], self.p.COAT, None)
+                # Opaque, low-contrast throat plane. The coat markings remain
+                # opaque even where the neck covers the torso.
+                with self.clipped_marks(c):
+                    self.shape(c,(23,-58),((14,-30),(19,-10),(17,5)),
+                               ((12,17),(5,24),(-5,30)),((18,34),(34,13),(34,-11)),
+                               ((33,-29),(31,-50),(23,-58)),fill=self.p.SHADE,edge=None)
                 self.coat_marks(c, 'neck', view)
-                # Shade all the pelage (including the dark stripes).
-                self.shade_neck(c)
-                # Trace only the externally visible edges; no transverse
-                # outline across the neck/body joint or poll beneath the head.
-                c.line(back[:-3], self.p.INK, 1.45)
-                c.line(throat[2:-1], self.p.INK, 1.45)
-                # Blend the buried overlap into the torso below. Alpha is
-                # continuous in neck-local coordinates and moves with it.
-                alpha=c.local.image.getchannel('A')
-                box=alpha.getbbox()
-                sx,sy=(v*c.local.s for v in c.center)
-                mask=Image.new('L',(box[2]-box[0],box[3]-box[1]))
-                def opacity(x,y):
-                    # The dorsal root overlaps the barrel earlier than the
-                    # forward chest; follow that slanted attachment rather
-                    # than introducing a horizontal cut across the pelage.
-                    start=3.-14.*max(0.,min(1.,(-x+5.)/40.))
-                    t=max(0.,min(1.,(y-start)/(29.-start)))
-                    return round(255*(1-t*t*(3-2*t)))
-                mask.putdata([opacity((x-sx)/c.local.s,(y-sy)/c.local.s)
-                              for y in range(box[1],box[3])
-                              for x in range(box[0],box[2])])
-                alpha.paste(ImageChops.multiply(alpha.crop(box),mask),box[:2])
-                c.local.image.putalpha(alpha)
+                with self.clipped_marks(c):
+                    # Follow the cap, with the stripe entirely inside the
+                    # silhouette. It reads as a curved scapular marking.
+                    self.band(c,[(-41,0),(-35,10),(-23,20),(-5,27),(18,23)],
+                              [4.2,5.2,5.0,4.6,2.4] if self.fine else
+                              [5.5,6.5,7.5,7.0,3.5])
+                    # Small branching shoulder stripe divides the triangular
+                    # field between the last neck band and the attachment.
+                    if self.fine:
+                        self.band(c,[(-37,-1),(-29,6),(-20,13),(-10,21),(-2,25)],
+                                  [1.8,3.2,3.6,3.0,.3])
+                # The only ink contours are those on the external silhouette.
+                c.line(back[:-3], self.p.INK, 1.35)
+                c.line(throat[2:-1], self.p.INK, 1.35)
         self.neck_mane(c, base, pitch, view, sway)
         return add(base, rot((12 if view=='quarter' else 18,-78*self.posture.neck_length),pitch))
-
-    def shade_neck(self,c):
-        image=c.local.image
-        box=image.getbbox()
-        crop=image.crop(box)
-        alpha=crop.getchannel('A')
-        w,h=crop.size
-        for color, strength in [('#fff9ec', lambda t: 23*max(0.,1-abs(t-.28)/.35)),
-                                ('#514c47', lambda t: 45*max(0.,(t-.55)/.45)**1.4)]:
-            profile=Image.new('L',(w,1))
-            profile.putdata([round(strength(x/max(1,w-1))) for x in range(w)])
-            crop=Image.composite(Image.new('RGBA',crop.size,color),crop,profile.resize(crop.size))
-        crop.putalpha(alpha)
-        image.paste(crop,box[:2])
 
     def neck_marks(self,c,view):
         fine=self.fine
@@ -274,7 +257,7 @@ class ZebraArt(EquineArt):
         # near the withers they flare down onto the shoulder.
         for j in range(n):
             t=(j+.15)/(n-1)
-            y=-85+104*t
+            y=-85+91*t
             w=(4.0 if fine else 8.1)*(1+.09*math.sin(j*1.7))
             rise=16+15*t
             self.band(c,[(-47,y-9),(-24,y-5),(-5,y+rise*.28),
@@ -314,6 +297,9 @@ class ZebraArt(EquineArt):
             return super().head(c,at,angle,view,jaw,blink,ear_sway)
         q=view=='quarter'
         sx=.76 if q else 1.
+        # Lift the muzzle as the jaw opens, rather than tipping both lips
+        # downward with the reaching neck. The skull still follows the poll.
+        angle -= min(21., jaw*.60)
         # The narrower Grevy's head has a slightly longer bridge. In a
         # three-quarter view all muzzle and hinge landmarks foreshorten
         # together, so upper and lower lip cannot drift apart.
@@ -325,52 +311,101 @@ class ZebraArt(EquineArt):
         for j,(x,y) in enumerate(((-17,-14),(-4,-23))):
             a=angle+ear_sway+(-19 if j==0 else 9)-self.posture.neck_pitch*.42
             self.ear(c,'ear_far' if j==0 else 'ear_near',H(x,y),a,j==1,False)
-        # Jaw hinge at the rear of the cheek. At rest the jaw's dorsal edge
-        # lies under the upper lip. During a bite, only the lower jaw rotates.
+        # The lips share a common rest profile. A short, muscular jaw
+        # rotates around the mandibular joint; a dark oral cavity is drawn
+        # behind both lips rather than leaving a transparent triangular hole.
         hx,hy=-9,4
+        opening = max(0., min(21., jaw * .60))
         def J(x,y): return P(x-hx,y-hy)
         def jshape(start,*segs,**kwargs):
             self.shape(c,J(*start),*(tuple(J(*p) for p in seg) for seg in segs),**kwargs)
-        with c.part('jaw',key=('zebra_jaw',view,jaw>5),at=H(hx,hy),degrees=angle+jaw,parent='head'):
-            jshape((-16,1),((-8,-4),(5,0),(15,5)),
-                   ((26,11),(length-12,14),(length-2,17)),
-                   ((length+1,21),(length-2,26),(length-10,27)),
-                   ((length-25,27),(15,23),(0,20)),
-                   ((-11,19),(-19,10),(-16,1)),fill=self.p.COAT,edge=None)
+        tip=length-3
+        corner=(length-26,14)
+        seam=[corner,(length-16,17),(length-8,18),(tip,17)]
+        # The rear cheek remains covered by the head and jaw. Only the
+        # anterior opening is exposed. Derive the cavity from the same lip
+        # landmarks as the jaw, not a guessed mouth-sized black rectangle.
+        # Attack/rear/hit are stepped clips; quantize the local cavity shape
+        # and jaw angle together to reuse matching local rasters.
+        opening=round(opening,1)
+        def lower(p):
+            return add(P(hx,hy),rot(J(*p),opening))
+        show_teeth = opening >= 8.
+        if opening > 0:
+            # The mouth is open to the air at its front. The dark tissue at
+            # the commissure is recessed behind the incisors, not a membrane
+            # stretched all the way across the gap between the two lips.
+            upper=[P(*v) for v in seam[:2]]
+            bottom=[lower(v) for v in seam[:2]]
+            inner=tuple((a+b)*.5 for a,b in zip(upper[-1],bottom[-1]))
+            inner=(inner[0]-4*sx,inner[1])
+            with c.part('mouth_interior',key=('zebra_mouth',view,opening),at=at,
+                        degrees=angle,parent='head'):
+                c.spline_polygon([P(5,7),*upper,inner,*bottom[::-1]],
+                                 '#302528',None,0,steps=5)
+                if show_teeth:
+                    a,b=bottom
+                    c.spline_line([(a[0]+2,a[1]-1),(b[0]-3,b[1]-2)],
+                                  '#855558',1.4,steps=5)
+        with c.part('jaw',key=('zebra_jaw',view,show_teeth),at=H(hx,hy),degrees=angle+opening,parent='head'):
+            if show_teeth:
+                # Incisors are rooted in the lower lip and move with it.
+                # Draw under the jaw so their bases cannot float in the gap.
+                c.poly([J(length-13,18),J(length-12,14.5),J(length-6,15.5),
+                        J(length-5,18.5)],self.p.TEETH,None)
+            # Dorsal edge is buried inside the head near the hinge and
+            # follows the upper lip at the tip. A broad cheek tapers into
+            # the lower lip, not a long thin rod with a second muzzle pad.
+            jshape((-16,-2),((-8,-9),(5,-6),(15,4)),
+                   ((27,11),(length-14,16),(tip,17)),
+                   ((length,19),(length-2,23),(length-8,25)),
+                   ((length-17,27),(length-27,25),(10,25)),
+                   ((-2,25),(-13,20),(-16,8)),
+                   ((-18,4),(-18,1),(-16,-2)),fill=self.p.COAT,edge=None)
             if not c.cached:
                 with self.clipped_marks(c):
-                    for x in range(-10,37,5 if self.fine else 9):
-                        w=2.7 if self.fine else 4.7
-                        self.band(c,[J(x-4,2),J(x,10),J(x+3,18),J(x+6,26)],[w,w,w,w*.65])
-                    jshape((length-22,14),((length-13,11),(length-2,13),(length-1,17)),
-                           ((length+1,22),(length-3,26),(length-10,27)),
-                           ((length-17,26),(length-24,20),(length-22,14)),fill=self.p.MUZZLE,edge=None)
-            # The rear outline is hidden under the cheek. A single chin
-            # contour, and not two bulbous muzzle pads, defines the lower lip.
-            c.spline_line([J(-11,12),J(-2,20),J(15,23),J(length-10,27),J(length-4,25),J(length-2,21)],self.p.INK,1.2,steps=5)
-            if jaw>5:
-                c.spline_line([J(15,6),J(length-18,12),J(length-3,17)],self.p.MOUTH,2.8,steps=5)
-                for x in (length-14,length-9):
-                    c.poly([J(x,12),J(x+4,13),J(x+3,17),J(x,16)],self.p.TEETH,None)
-        with c.part('head',key=('zebra_head',view,blink),at=at,degrees=angle,parent='neck'):
+                    for x in range(-14,length-20,5 if self.fine else 8):
+                        w=2.4 if self.fine else 4.0
+                        self.band(c,[J(x-5,0),J(x-2,9),J(x+1,17),J(x+6,26)],
+                                  [w,w,w,w*.55])
+                    jshape((length-24,12),((length-16,12),(length-7,14),(tip,17)),
+                           ((length+1,19),(length-1,23),(length-7,25)),
+                           ((length-15,27),(length-25,22),(length-24,12)),
+                           fill=self.p.MUZZLE,edge=None)
+                    jshape((length-23,20),((length-16,23),(length-10,24),(length-5,23)),
+                           ((length-10,27),(length-20,27),(length-23,20)),
+                           fill='#85817a' if self.fine else '#2a282a',edge=None)
+            c.spline_line([J(-13,13),J(-5,22),J(10,25),J(length-17,25),
+                           J(length-7,25),J(length-3,22)],self.p.INK,1.2,steps=5)
+            c.spline_line([J(*p) for p in seam],self.p.INK,.9,steps=5)
+        with c.part('head',key=('zebra_head',view,blink,show_teeth),at=at,degrees=angle,parent='neck'):
+            if show_teeth:
+                # Upper incisors sit immediately behind the fixed lip.
+                c.poly([P(length-14,16),P(length-5,16),P(length-5,19.5),
+                        P(length-13,20)],self.p.TEETH,None)
+            # The upper lip ends at the same rest seam as the lower lip.
+            # Only the outer skull contour is outlined, not the overlapping
+            # cheek / mandible construction boundary.
             shape((-23,-10),((-26,-25),(-10,-32),(6,-27)),
                   ((17,-25),(22,-14),(30,-6)),
                   ((37,0),(length-8,3),(length-2,9)),
-                  ((length+3,13),(length+1,19),(length-5,21)),
-                  ((length-13,22),(length-25,16),(15,13)),
-                  ((5,17),(-5,18),(-15,11)),
-                  ((-22,7),(-24,-1),(-23,-10)),fill=self.p.COAT,w=1.35)
+                  ((length+2,12),(length+1,16),(tip,17)),
+                  ((length-9,19),(length-17,17),corner),
+                  ((18,12),(10,19),(0,19)),
+                  ((-10,19),(-21,11),(-23,-10)),fill=self.p.COAT,edge=None)
             self.coat_marks(c,'head',view)
-            # One continuous upper muzzle cap, painted after the stripes
-            # and before the nostril. The chin shares the same material.
             shape((length-21,4),((length-12,3),(length-5,6),(length-2,9)),
-                  ((length+3,13),(length+1,19),(length-5,21)),
-                  ((length-13,22),(length-23,17),(length-25,13)),
-                  ((length-26,8),(length-24,5),(length-21,4)),fill=self.p.MUZZLE,edge=None)
-            c.oval(P(length-8,11),4.6*sx,3.4,self.p.INK,None,angle=-18)
-            c.spline_line([P(length-15,7),P(length-9,6),P(length-4,9)],
-                          '#d6d1c6' if self.fine else '#77716e',1.2,steps=4)
-            c.spline_line([P(length-18,17),P(length-11,19),P(length-5,19)],self.p.INK,1.05,steps=4)
+                  ((length+2,12),(length+1,16),(tip,17)),
+                  ((length-9,19),(length-17,17),corner),
+                  ((length-29,10),(length-25,5),(length-21,4)),
+                  fill=self.p.MUZZLE,edge=None)
+            c.spline_line([P(-21,5),P(-23,-10),P(-19,-24),P(0,-28),
+                           P(13,-23),P(24,-13),P(33,-3),P(length-9,4),
+                           P(length-2,9),P(length,14),P(tip,17)],self.p.INK,1.35,steps=5)
+            c.oval(P(length-8,10),4.3*sx,3.2,self.p.INK,None,angle=-18)
+            c.spline_line([P(length-14,7),P(length-9,6),P(length-4,8)],
+                          '#d6d1c6' if self.fine else '#77716e',1.15,steps=4)
+            c.spline_line([P(*p) for p in seam],self.p.INK,1.05,steps=5)
             # Small warm orbital plane preserves eye readability without
             # interrupting the facial pattern with a giant unstriped patch.
             if q:
