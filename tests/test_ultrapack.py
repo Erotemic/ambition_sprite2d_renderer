@@ -463,3 +463,45 @@ def test_the_runtime_groups_packed_alone_are_their_pages_in_the_whole_pack(tmp_p
     assert not list(runtime.glob("*.png"))
     with pytest.raises(ValueError):
         PackPlan(groups={"intro": ["cart"]}, runtime_groups=["outro"])
+
+
+def test_fill_uses_cropped_pages_and_unique_raster_area():
+    from ambition_sprite2d_renderer.authoring.ultrapack import UltraPack, PackedFrame
+    from dataclasses import replace
+
+    frame = PackedFrame("a", "Idle", 0, 100, 0, 1, 1, 20, 20, 0, 0, 30, 40)
+    pack = UltraPack(256, [Image.new("RGBA", (22, 22))], frames=[frame, replace(frame, index=1)])
+    assert pack.allocated_texels() == 484
+    assert pack.unique_raster_texels() == 400
+    assert pack.logical_frame_texels() == 2400
+    assert pack.fill_fraction() == pytest.approx(400 / 484)
+
+
+def test_stem_order_and_duplicates_do_not_change_incremental_layout(tmp_path):
+    sheets = tmp_path / "sheets"
+    sheets.mkdir()
+    for stem in ("a", "b"):
+        _write_sheet(sheets, stem, fw=32, fh=32, n_frames=2, cols=2)
+    out = tmp_path / "out"
+    state = tmp_path / "state.json"
+    pack_tier(sheets, out, state, stems=["a", "b"], page_size=128)
+    original = {p.name: p.read_bytes() for p in out.iterdir()}
+    how, _ = pack_tier(sheets, out, state, stems=["b", "a", "a"], page_size=128)
+    assert how.startswith("patched 0 sheet(s)")
+    fresh = tmp_path / "fresh"
+    pack_tier(sheets, fresh, tmp_path / "fresh.json", stems=["b", "a"], page_size=128)
+    assert original == {p.name: p.read_bytes() for p in fresh.iterdir()}
+
+
+def test_group_order_change_invalidates_incremental_layout(tmp_path):
+    sheets = tmp_path / "sheets"
+    sheets.mkdir()
+    for stem in ("a", "b"):
+        _write_sheet(sheets, stem, fw=32, fh=32, n_frames=2, cols=2)
+    out = tmp_path / "out"
+    state = tmp_path / "state.json"
+    pack_tier(sheets, out, state, plan=PackPlan({"first": ["a"], "second": ["b"]}), page_size=128)
+    plan = PackPlan({"second": ["b"], "first": ["a"]})
+    how, _ = pack_tier(sheets, out, state, plan=plan, page_size=128)
+    assert how.startswith("packed ")
+    assert json.loads((out / "ultrapack.json").read_text())["page_groups"] == ["second", "first"]

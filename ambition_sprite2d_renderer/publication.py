@@ -391,7 +391,7 @@ def build_packs(store: Store, bundles: dict, report, sources: dict, chain: dict,
         return {}
     if set(parents) != set(owners.values()):
         raise ValueError(f"Missing atlas dependencies: {sorted(set(owners.values()) - parents.keys())}")
-    inputs = {name: digest(path) for name, path in sources.items() if name.endswith(("/authoring/ultrapack.py", "/authoring/packer.py", "/data/pack_plan.yaml", "/publication.py", "/publication_store.py"))}
+    inputs = {name: digest(path) for name, path in sources.items() if name.endswith(("/authoring/ultrapack.py", "/authoring/packer.py", "/authoring/rectangle_layout.py", "/data/pack_plan.yaml", "/publication.py", "/publication_store.py"))}
     # An atlas reads its parents' bundles and the packer, never a listing.
     recipe = {"inputs": inputs, "listings": {}, "toolchain": chain, "quality": True}
     def needs_pack(tier):

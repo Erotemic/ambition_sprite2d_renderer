@@ -1,15 +1,12 @@
-"""Ultrapacking: repack every target's frames into shared, uniformly-sized pages.
+"""Ultrapacking: repack target frames into shared, cropped atlas pages.
 
 At publish time a single-frame static prop is no longer its own PNG file — its
 frame is packed into whatever shared atlas page it fits in, alongside frames
-from every other target. Every page is the same size (``page_size``). This is
-the cross-target counterpart to per-target sheet building: one frame pool, one
-MaxRects packer, N uniform pages.
+from other targets in its locality group. Each page is cropped to its
+occupied dimensions and is no larger than ``page_size``.
 
-First pass = general packing (best-fit across the whole pool). Memory-locality
-grouping (keep a target's or a zone's frames co-resident on a page) can be
-layered on later via pack groups; this pass deliberately packs everything into
-the tightest set of uniform pages.
+The default algorithm uses deterministic shelves. A pack plan partitions
+the pool into locality groups that use separate pages.
 
 Frames enter the pool two ways:
 
@@ -41,7 +38,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple, TYPE_CHECKING
 
 from PIL import Image, ImageDraw
 from ..profiling import profile
@@ -49,6 +46,9 @@ from ..yaml_io import safe_load
 
 from .packer import FrameInput, _trim, pack_frames, prepare_frame_for_linear_sampling
 from ambition_sprite2d_renderer.core.draw import blending_draw
+
+if TYPE_CHECKING:
+    from .layout_search import LayoutSearch
 
 
 @dataclass
@@ -83,16 +83,24 @@ class UltraPack:
     #: pool uses group ``"shared"``.
     page_groups: List[str] = field(default_factory=list)
 
+    def allocated_texels(self) -> int:
+        return sum(page.width * page.height for page in self.pages)
+
+    def unique_raster_texels(self) -> int:
+        """Count each stored rectangle once, even if several frames use it."""
+        rects = {(f.page, f.x, f.y, f.w, f.h) for f in self.frames}
+        return sum(w * h for _, _, _, w, h in rects)
+
+    def logical_frame_texels(self) -> int:
+        return sum(f.src_w * f.src_h for f in self.frames)
+
     def fill_fraction(self) -> float:
-        """Packed pixel area / total page area — how tightly the pool packed."""
-        if not self.pages:
-            return 0.0
-        used = sum(f.w * f.h for f in self.frames)
-        total = self.page_size * self.page_size * len(self.pages)
-        return used / total if total else 0.0
+        """Stored raster area / actual cropped page area, excluding gutters."""
+        total = self.allocated_texels()
+        return self.unique_raster_texels() / total if total else 0.0
 
     def catalog(self, page_names: List[str]) -> dict:
-        """A plain-dict catalog: uniform page list + every frame's placement,
+        """A plain-dict catalog: page list + every frame's placement,
         grouped by target -> animation -> [frames]."""
         by_target: Dict[str, Dict[str, list]] = {}
         for f in self.frames:
@@ -275,8 +283,9 @@ def _pack_pool(
     page_size: int,
     max_dim: int,
     plan: Optional["PackPlan"] = None,
+    layout_search: LayoutSearch | None = None,
 ) -> UltraPack:
-    """Pack a pool of ``(FrameInput, meta)`` pairs into uniform shared pages.
+    """Pack a pool of ``(FrameInput, meta)`` pairs into shared pages.
 
     With a ``plan``, the pool is partitioned by locality group and each group
     packs into its OWN page sequence (concatenated into one global page list,
@@ -286,7 +295,9 @@ def _pack_pool(
     """
     plan = plan or PackPlan()
     by_group: Dict[str, List[Tuple[FrameInput, dict]]] = {}
-    for fi, m in pairs:
+    # The order within a target is its authored frame order. Target order
+    # must not depend on the caller or the incremental cache lookup.
+    for fi, m in sorted(pairs, key=lambda pair: pair[1]["target"]):
         by_group.setdefault(plan.group_of(m["target"]), []).append((fi, m))
 
     packed = UltraPack(page_size=page_size, pages=[], scale=scale)
@@ -302,7 +313,7 @@ def _pack_pool(
         # A patch can change the pixels of one frame at its current location.
         result = pack_frames(
             inputs, max_dim=max_dim, page_size=page_size, padding=1, trim=True,
-            share_identical=False,
+            share_identical=False, layout_search=layout_search,
         )
         page_base = len(packed.pages)
         packed.pages.extend(result.pages)
@@ -339,7 +350,7 @@ def ultrapack(
     max_dim: int = 16384,
     plan: Optional[PackPlan] = None,
 ) -> UltraPack:
-    """Render every target fresh and pool its frames into uniform pages.
+    """Render every target fresh and pool its frames into shared pages.
 
     Same no-silent-coverage-caps rule as :func:`ultrapack_rendered`: a target
     whose render/read raises is reported loudly on stderr, never dropped
@@ -375,6 +386,7 @@ def ultrapack_rendered(
     max_dim: int = 16384,
     plan: Optional[PackPlan] = None,
     jobs: int = 1,
+    layout_search: LayoutSearch | None = None,
 ) -> UltraPack:
     """Pool frames from the *already-published* per-target sheets in ``sheet_dir``
     (no re-render). ``stems`` limits which sheets to include; ``None`` packs
@@ -392,6 +404,8 @@ def ultrapack_rendered(
             p.name[: -len("_spritesheet.yaml")]
             for p in sheet_dir.glob("*_spritesheet.yaml")
         )
+    else:
+        stems = sorted(set(stems))
     pairs: List[Tuple[FrameInput, dict]] = []
     no_frames: List[str] = []
 
@@ -419,7 +433,8 @@ def ultrapack_rendered(
             f"(bespoke targets, not packed): {', '.join(no_frames)}",
             file=sys.stderr,
         )
-    return _pack_pool(pairs, scale=scale, page_size=page_size, max_dim=max_dim, plan=plan)
+    return _pack_pool(pairs, scale=scale, page_size=page_size, max_dim=max_dim, plan=plan,
+                      layout_search=layout_search)
 
 
 def _ordered_map(fn, items, jobs: int) -> list:
@@ -527,7 +542,7 @@ def _code_key() -> str:
     must not be patched."""
     here = Path(__file__).resolve().parent
     digest = hashlib.sha1()
-    for module in ("packer.py", "ultrapack.py"):
+    for module in ("packer.py", "rectangle_layout.py", "ultrapack.py"):
         digest.update((here / module).read_bytes())
     return digest.hexdigest()
 
@@ -711,7 +726,8 @@ def pack_tier(
         "page_size": page_size,
         "max_dim": max_dim,
         "groups": plan.groups,
-        "stems": None if stems is None else sorted(stems),
+        "group_order": plan.group_names(),
+        "stems": None if stems is None else sorted(set(stems)),
     }
     state = _load_state(state_path)
     sheets, memo = _sheet_digests(sheet_dir, state.get("digests", {}) if state else {}, stems)
@@ -810,6 +826,9 @@ def write_debug_views(
         f"frames       : {len(pack.frames)}",
         f"targets      : {len(by_target)}",
         f"fill         : {pack.fill_fraction() * 100:.1f}%",
+        f"page texels  : {pack.allocated_texels():,}",
+        f"raster texels: {pack.unique_raster_texels():,}",
+        f"logical texels: {pack.logical_frame_texels():,}",
     ]
     if pack.page_groups:
         lines.append("")
@@ -865,11 +884,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--debug-views", action="store_true")
     parser.add_argument("--debug-dir", type=Path, default=None)
     parser.add_argument("--jobs", type=int, default=1, help="threads that read sheets and encode pages")
+    parser.add_argument("--layout-cache", type=Path,
+                        help="reuse or seed offline rectangle layouts; full repack from rendered sheets")
+    parser.add_argument("--layout-trials", type=int, default=0,
+                        help="total extra layout trials per pool (requires --layout-cache)")
     parser.add_argument(
         "--runtime-only", action="store_true",
         help="pack only the targets of the plan's runtime groups",
     )
     args = parser.parse_args(argv)
+    if args.layout_trials < 0 or (args.layout_trials and args.layout_cache is None):
+        parser.error("--layout-trials must be nonnegative and requires --layout-cache")
+    search = None
+    if args.layout_cache is not None:
+        from .layout_search import LayoutSearch
+        search = LayoutSearch(args.layout_cache, trials=args.layout_trials)
     plan = PackPlan.load(args.pack_plan) if args.pack_plan else None
     # The packager ships every file under the runtime roots, and the game
     # reads a pack only through the targets a prop row names (one,
@@ -877,9 +906,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     # can reach (measured 2026-10-15). A group packs onto pages of its own,
     # so the runtime groups packed alone are their pages in the whole pack.
     stems = (plan.runtime_stems() if plan else []) if args.runtime_only else None
-    if args.debug_views:
-        # The views need the whole pack, so this is a full pack. It writes
-        # no state, and the next run packs in full.
+    if args.debug_views or search is not None:
+        # A searched layout can change without a sheet change. Do not reuse
+        # or write the fast path incremental state for an offline layout.
         args.state.unlink(missing_ok=True)
         pack = ultrapack_rendered(
             args.from_rendered,
@@ -889,11 +918,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             scale=args.scale,
             min_frame_px=args.min_frame_px,
             page_size=args.page_size,
-            plan=plan,
+            plan=plan, jobs=args.jobs, layout_search=search,
         )
-        written = write_pack(pack, args.out, name=args.name)
-        written += write_debug_views(pack, args.out, name=args.name, debug_dir=args.debug_dir)
-        how = f"packed {len(pack.frames)} frames -> {len(pack.pages)} pages, with debug views"
+        written = write_pack(pack, args.out, name=args.name, jobs=args.jobs)
+        if args.debug_views:
+            written += write_debug_views(pack, args.out, name=args.name, debug_dir=args.debug_dir)
+        how = f"packed {len(pack.frames)} frames -> {len(pack.pages)} pages ({pack.fill_fraction() * 100:.1f}% fill)"
+        if search is not None:
+            for report in search.reports:
+                print(f"layout: {report.summary()}")
     else:
         how, written = pack_tier(
             args.from_rendered,
@@ -922,7 +955,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.pack_plan:
         inputs.append(args.pack_plan)
     evidence = conversion_evidence(inputs, {"kind": "ultrapack", "scale": args.scale, "minimum": args.min_frame_px,
-        "page_size": args.page_size, "runtime_only": args.runtime_only, "parents": parents_of(inputs), "targets": sorted(catalog["targets"])})
+        "page_size": args.page_size, "runtime_only": args.runtime_only,
+        **({"layout_trials": args.layout_trials,
+            "layout_sha256": hashlib.sha256(catalog_path.read_bytes()).hexdigest()}
+           if search is not None else {}),
+        "parents": parents_of(inputs), "targets": sorted(catalog["targets"])})
     accept_conversion(args.out, args.name, evidence, [catalog_path] + [args.out / name for name in catalog["pages"]])
     print(f"ultrapack '{args.name}' @ scale {args.scale:g}: {how}")
     for path in written:

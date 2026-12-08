@@ -324,10 +324,13 @@ so the next publication patches the pages of a sheet whose pixels alone
 changed and packs again only when a frame's trimmed size or the sheet set
 changed (`publication.build_packs`, `ultrapack.pack_tier`).
 
+The default packer does not read layout caches or run extra optimization
+trials. For release preparation, see [offline atlas layout optimization](docs/authoring/atlas-layout-optimization.md).
+
 **Pipeline commands** (their own semantics; see `--help` for flags):
 
 ```
-python -m ambition_sprite2d_renderer ultrapack ...           # pool ALL targets into shared uniform
+python -m ambition_sprite2d_renderer ultrapack ...           # pool ALL targets into shared cropped
                                                              # atlas pages at one quality tier
                                                              # (locality via data/pack_plan.yaml)
 python -m ambition_sprite2d_renderer ldtk-manifest --out <f> # LDtk visual manifest for

@@ -1,5 +1,5 @@
-"""Professional sprite-atlas packing: per-frame alpha-trim + rectpack atlas
-packing across one or more page images.
+"""Sprite-atlas packing: per-frame alpha trim and rectangle placement
+across one or more page images.
 
 Our generated sheets are 84-97% transparent because every frame reserves the
 full logical canvas (a tall jump pose dictates the height, a wide attack the
@@ -27,13 +27,16 @@ target/animation/frame it belongs to so callers can emit per-target manifests.
 from __future__ import annotations
 
 import hashlib
-import math
 from dataclasses import dataclass
-from typing import Any, Dict, Hashable, List, Sequence, Tuple
+from typing import Any, Dict, Hashable, List, Sequence, Tuple, TYPE_CHECKING
 
 from PIL import Image, ImageChops
 from ..image_io import MAX_TEXTURE_SIDE
 from ..profiling import profile
+from .rectangle_layout import _pack_near_square, _pack_rects_once, page_extents
+
+if TYPE_CHECKING:
+    from .layout_search import LayoutSearch
 
 
 @dataclass
@@ -130,6 +133,7 @@ def pack_frames(
     trim: bool = True,
     share_identical: bool = True,
     background: Tuple[int, int, int, int] = (0, 0, 0, 0),
+    layout_search: LayoutSearch | None = None,
 ) -> PackResult:
     """Trim frames and pack each distinct raster once.
 
@@ -137,7 +141,9 @@ def pack_frames(
     size and offset. Frames in the same animation can use different pages.
     The page size cannot exceed the GPU limit in ``max_dim``.
     Set ``share_identical=False`` to reserve a separate rectangle per frame
-    for updates in place.
+    for updates in place. An explicit ``layout_search`` can use an offline
+    geometry cache and try additional layouts. The default runs only the
+    fast shelf algorithm.
 
     Raises ``ValueError`` if a single trimmed frame (plus gutter) exceeds the
     page — it can never fit.
@@ -176,14 +182,15 @@ def pack_frames(
             matches.append(raster_index)
         raster_indices.append(raster_index)
 
-    # Start from an area-derived near-square estimate, grow geometrically until
-    # MaxRects succeeds, and reuse that placement. Final pages are cropped to
-    # occupied extents, so exact pixel-level size search is unnecessary.
+    # Place the unique padded rectangles before allocating any page images.
     sizes = [
         (raster.width + 2 * padding, raster.height + 2 * padding)
         for raster in rasters
     ]
-    _bin_dim, rects = _pack_near_square(sizes, page_cap=page_cap)
+    if layout_search is None:
+        _bin_dim, rects = _pack_near_square(sizes, page_cap=page_cap)
+    else:
+        rects = layout_search.solve(sizes, page_cap=page_cap)
     if len(rects) != len(rasters):
         placed = {rect[5] for rect in rects}
         missing = [
@@ -192,13 +199,10 @@ def pack_frames(
         raise ValueError(f"rectpack failed to place {len(missing)} frame(s): {missing[:5]}")
 
     # First pass: page extents (tight, not the full max_dim).
-    num_pages = max(r[0] for r in rects) + 1
-    page_extent = [(0, 0)] * num_pages
+    page_extent = page_extents(rects)
     placement_by_idx: Dict[int, Tuple[int, int, int]] = {}  # idx -> (page, bx, by)
     for binid, x, y, w, h, rid in rects:
         placement_by_idx[rid] = (binid, x, y)
-        ew, eh = page_extent[binid]
-        page_extent[binid] = (max(ew, x + w), max(eh, y + h))
 
     from ..core.memory_budget import reserve_images
 
@@ -233,149 +237,6 @@ def pack_frames(
         crop = (bx + padding, by + padding, raster.width, raster.height)
         prepare_frame_for_linear_sampling(pages[page], crop, padding)
     return PackResult(pages=pages, placements=placements)
-
-
-@profile
-def _pack_rects_once(
-    sizes: Sequence[Tuple[int, int]],
-    *,
-    side: int,
-    bin_count: int | float,
-) -> List[Tuple[int, int, int, int, int, int]]:
-    """Pack rectangles with deterministic first-fit-decreasing shelves.
-
-    Runtime sprite publication needs stable, lossless placement much more than
-    a globally near-optimal bin solution. The previous MaxRects search consumed
-    minutes of a full regeneration. This O(n * shelves) packer sorts by height
-    once, fills existing shelves by best remaining width, and opens a new shelf
-    or page only when necessary. It performs no rotations.
-
-    The return shape matches ``rectpack.rect_list()``:
-    ``(page, x, y, w, h, input_index)``. With ``bin_count=1`` a failed one-page
-    trial returns the placements completed before the first overflow so the
-    near-square caller can cheaply grow the candidate side and retry.
-    """
-    if side <= 0:
-        raise ValueError(f"side must be positive, got {side!r}")
-    if not sizes:
-        return []
-
-    max_bins = None if isinstance(bin_count, float) and math.isinf(bin_count) else max(0, int(bin_count))
-    if max_bins == 0:
-        return []
-
-    order = sorted(
-        range(len(sizes)),
-        key=lambda rid: (-sizes[rid][1], -sizes[rid][0], -(sizes[rid][0] * sizes[rid][1]), rid),
-    )
-    # Each page is ``[used_height, shelves]``; each shelf is mutable
-    # ``[y, height, used_width]``. Height-sorted input guarantees that a later
-    # rectangle never needs to make an existing shelf taller.
-    pages: List[list] = []
-    out: List[Tuple[int, int, int, int, int, int]] = []
-
-    for rid in order:
-        w, h = sizes[rid]
-        if w > side or h > side:
-            continue
-
-        placed = False
-        for page_idx, page in enumerate(pages):
-            used_height, shelves = page
-            best_shelf = None
-            best_remaining = None
-            for shelf_idx, shelf in enumerate(shelves):
-                sy, sh, sx = shelf
-                if h <= sh and sx + w <= side:
-                    remaining = side - (sx + w)
-                    if best_remaining is None or remaining < best_remaining:
-                        best_remaining = remaining
-                        best_shelf = shelf_idx
-            if best_shelf is not None:
-                shelf = shelves[best_shelf]
-                x, y = shelf[2], shelf[0]
-                shelf[2] += w
-                out.append((page_idx, x, y, w, h, rid))
-                placed = True
-                break
-
-            if used_height + h <= side:
-                y = used_height
-                shelves.append([y, h, w])
-                page[0] = used_height + h
-                out.append((page_idx, 0, y, w, h, rid))
-                placed = True
-                break
-
-        if placed:
-            continue
-
-        if max_bins is not None and len(pages) >= max_bins:
-            break
-        page_idx = len(pages)
-        pages.append([h, [[0, h, w]]])
-        out.append((page_idx, 0, 0, w, h, rid))
-
-    return out
-
-
-def _align_up(value: int, quantum: int) -> int:
-    return ((int(value) + quantum - 1) // quantum) * quantum
-
-
-@profile
-def _pack_near_square(
-    sizes: Sequence[Tuple[int, int]],
-    *,
-    page_cap: int,
-    target_fill: float = 0.78,
-    alignment: int = 64,
-) -> Tuple[int, List[Tuple[int, int, int, int, int, int]]]:
-    """Pack rectangles with a bounded near-square search.
-
-    The area lower bound estimates a compact one-page square. The deterministic
-    shelf heuristic gets roughly 22 percent slack by default, which is usually
-    enough for irregular sprite rectangles. If the estimate fails, the side
-    grows by 25 percent.
-    The first successful trial is returned directly. If one page is impossible
-    even at ``page_cap``, one final unbounded-page pass uses that cap.
-
-    This intentionally optimizes for regeneration latency rather than the exact
-    mathematically smallest side. Occupied page extents are cropped after
-    packing, so a conservative candidate does not force full-size output PNGs.
-    """
-    if not sizes:
-        return max(1, min(page_cap, alignment)), []
-    if page_cap <= 0:
-        raise ValueError(f"page_cap must be positive, got {page_cap!r}")
-
-    largest = max(max(w, h) for (w, h) in sizes)
-    total_area = sum(w * h for (w, h) in sizes)
-    if largest > page_cap:
-        raise ValueError(
-            f"rectangle dimension {largest} exceeds the {page_cap}px page cap"
-        )
-
-    # If area alone proves a single page impossible, skip a doomed trial.
-    if total_area > page_cap * page_cap:
-        rects = _pack_rects_once(sizes, side=page_cap, bin_count=float("inf"))
-        return page_cap, rects
-
-    fill = min(0.95, max(0.25, float(target_fill)))
-    estimated = max(largest, math.ceil(math.sqrt(total_area / fill)))
-    candidate = min(page_cap, _align_up(estimated, max(1, alignment)))
-
-    while True:
-        rects = _pack_rects_once(sizes, side=candidate, bin_count=1)
-        if len(rects) == len(sizes):
-            return candidate, rects
-        if candidate >= page_cap:
-            break
-        grown = max(candidate + alignment, math.ceil(candidate * 1.25))
-        candidate = min(page_cap, _align_up(grown, max(1, alignment)))
-
-    rects = _pack_rects_once(sizes, side=page_cap, bin_count=float("inf"))
-    return page_cap, rects
 
 
 @profile

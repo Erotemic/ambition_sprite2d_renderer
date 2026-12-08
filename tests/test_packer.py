@@ -1,4 +1,4 @@
-"""Tests for the alpha-trim + MaxRects atlas packer (authoring/packer.py)."""
+"""Tests for the alpha-trim + shelf atlas packer (authoring/packer.py)."""
 from PIL import Image, ImageDraw
 
 from ambition_sprite2d_renderer.authoring.packer import FrameInput, pack_frames
@@ -93,7 +93,7 @@ def test_untrimmed_passthrough_keeps_full_frames():
 
 
 def test_near_square_search_reuses_first_success(monkeypatch):
-    import ambition_sprite2d_renderer.authoring.packer as packer_mod
+    import ambition_sprite2d_renderer.authoring.rectangle_layout as packer_mod
 
     calls = []
 
@@ -118,7 +118,7 @@ def test_near_square_search_reuses_first_success(monkeypatch):
 
 
 def test_near_square_skips_impossible_single_page_trial(monkeypatch):
-    import ambition_sprite2d_renderer.authoring.packer as packer_mod
+    import ambition_sprite2d_renderer.authoring.rectangle_layout as packer_mod
 
     calls = []
 
@@ -197,3 +197,101 @@ def test_linear_sampling_keeps_coverage_and_each_frames_own_edge_colour():
         # The cut's transparent neighbour has this frame's colour, not black
         # or the colour of the next packed frame.
         assert region.getpixel((0, 2)) == (*source.getpixel((1, 2))[:3], 0)
+
+
+def test_offline_search_improves_shelf_stress_and_preserves_orientation(tmp_path):
+    from ambition_sprite2d_renderer.authoring.layout_search import LayoutSearch
+    from ambition_sprite2d_renderer.authoring.rectangle_layout import layout_cost, validate_layout
+
+    sizes = [(50, 100), (50, 60), (50, 40)]
+    seed = LayoutSearch(tmp_path, trials=0)
+    baseline = seed.solve(sizes, page_cap=100)
+    assert seed.reports[-1].trials_run == 0
+    search = LayoutSearch(tmp_path, trials=12)
+    improved = search.solve(sizes, page_cap=100)
+    validate_layout(sizes, improved, page_cap=100)
+    assert search.reports[-1].cache_hit
+    assert layout_cost(improved)[0] < layout_cost(baseline)[0]
+    assert layout_cost(improved)[1] <= layout_cost(baseline)[1]
+    # A later cache-only pack retains the improvement without more trials.
+    reuse = LayoutSearch(tmp_path, trials=0)
+    assert reuse.solve(sizes, page_cap=100) == improved
+    assert reuse.reports[-1].trials_run == 0
+    assert reuse.reports[-1].cache_hit
+
+
+def test_offline_search_is_deterministic_when_resumed(tmp_path):
+    from ambition_sprite2d_renderer.authoring.layout_search import LayoutSearch
+    from ambition_sprite2d_renderer.authoring.rectangle_layout import layout_cost, validate_layout
+
+    sizes = [(90, 40), (70, 60), (55, 55), (40, 80), (25, 25), (80, 30)]
+    seed = LayoutSearch(tmp_path / "resume", trials=2)
+    before = seed.solve(sizes, page_cap=160)
+    resumed = LayoutSearch(tmp_path / "resume", trials=20)
+    after = resumed.solve(sizes, page_cap=160)
+    fresh = LayoutSearch(tmp_path / "fresh", trials=20).solve(sizes, page_cap=160)
+    assert after == fresh
+    assert all(a <= b for a, b in zip(layout_cost(after), layout_cost(before)))
+    validate_layout(sizes, after, page_cap=160)
+    assert resumed.reports[-1].trials_done <= 20
+
+
+def test_invalid_cached_layout_is_not_used(tmp_path):
+    import json
+    import pytest
+    from ambition_sprite2d_renderer.authoring.layout_search import LayoutSearch
+
+    sizes = [(20, 20), (20, 20)]
+    search = LayoutSearch(tmp_path)
+    baseline = search.solve(sizes, page_cap=128)
+    path = next(tmp_path.glob("*.json"))
+    record = json.loads(path.read_text())
+    record["rects"][1][1:3] = record["rects"][0][1:3]
+    path.write_text(json.dumps(record))
+    with pytest.warns(RuntimeWarning, match="overlapping rectangles"):
+        assert search.solve(sizes, page_cap=128) == baseline
+    assert not search.reports[-1].cache_hit
+
+
+def test_cached_layout_reused_for_new_pixels_and_offsets(tmp_path):
+    from ambition_sprite2d_renderer.authoring.layout_search import LayoutSearch
+
+    def frames(colour, delta):
+        return [FrameInput(i, _blob(100, 100, 40 + delta, 40, 10 + i, colour), (100, 100))
+                for i in range(3)]
+
+    search = LayoutSearch(tmp_path, trials=4)
+    first = pack_frames(frames((30, 40, 50, 255), 0), layout_search=search)
+    reuse = LayoutSearch(tmp_path)
+    inputs = frames((200, 30, 50, 255), 5)
+    second = pack_frames(inputs, layout_search=reuse)
+    assert reuse.reports[-1].cache_hit and reuse.reports[-1].trials_run == 0
+    for frame in inputs:
+        a, b = first.placements[frame.key], second.placements[frame.key]
+        assert (a.page, a.x, a.y, a.w, a.h) == (b.page, b.x, b.y, b.w, b.h)
+        assert b.off_x == a.off_x + 5
+        image = Image.new("RGBA", frame.logical_size)
+        image.alpha_composite(second.pages[b.page].crop((b.x, b.y, b.x + b.w, b.y + b.h)), (b.off_x, b.off_y))
+        assert image.tobytes() == frame.image.tobytes()
+
+
+def test_offline_search_stops_at_area_and_page_lower_bounds(tmp_path):
+    from ambition_sprite2d_renderer.authoring.layout_search import LayoutSearch
+
+    search = LayoutSearch(tmp_path, trials=100)
+    search.solve([(100, 100)], page_cap=100)
+    report = search.reports[-1]
+    assert report.best == report.baseline == (10000, 1)
+    assert report.trials_run == 0
+
+
+def test_geometry_only_resume_does_not_need_images(tmp_path, capsys):
+    from ambition_sprite2d_renderer.authoring.layout_search import LayoutSearch, main
+    from ambition_sprite2d_renderer.authoring.rectangle_layout import layout_cost
+
+    sizes = [(50, 100), (50, 60), (50, 40)]
+    baseline = LayoutSearch(tmp_path).solve(sizes, page_cap=100)
+    assert main(["--cache-dir", str(tmp_path), "--trials", "12", "--max-pools", "1"]) == 0
+    assert "Extended 1 of 1 eligible pools" in capsys.readouterr().out
+    improved = LayoutSearch(tmp_path).solve(sizes, page_cap=100)
+    assert layout_cost(improved)[0] < layout_cost(baseline)[0]
