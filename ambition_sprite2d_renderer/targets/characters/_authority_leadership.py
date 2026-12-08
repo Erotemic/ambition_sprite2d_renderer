@@ -425,36 +425,56 @@ def registrar_dress(ctx, zmap):
     return parts
 
 
-def manifest_folio(ctx, zmap):
-    """Indexed document folio in the gripping hand, projected in 3D.
+# Folio dimensions in its own cover coordinates (cm at reference scale).
+_FOLIO_X = (-8.6, 12.8)
+_FOLIO_Y = (-29., 1.8)
+_FOLIO_D = (-1.8, 1.8)
 
-    Front/back covers, paper edge and spine are separate physical faces.
-    The folio and seal do not billboard towards every camera. An open hand
-    hides the held item using the shared grip visibility channel.
-    """
+
+def _folio_geometry(fig, view):
+    """Physical hand, grip track and cover-to-body transform for this folio."""
     from ...chargen.draw import grip_point
 
-    fig=ctx.fig
-    k=fig.k
     # A mirrored authoring view is flipped at publication. Reflect the
     # item into its other pre-flip grip to preserve physical handedness.
-    mirrored=ctx.view.mirrored
-    side,depth=('left','far') if mirrored else ('right','near')
-    lateral=-1. if mirrored else 1.
+    side,depth=('left','far') if view.mirrored else ('right','near')
+    lateral=-1. if view.mirrored else 1.
     g=grip_point(fig,side)
-    # Tilt the rectangular cover towards the right/front quadrant; the
-    # bottom edge passes through the fist. Keep a real thickness in profile.
+    k=fig.k
+    # The upper binding corner sits inside the grasp. With the old bottom
+    # edge in the fist, the cover ran up over the sleeve and the wrist was
+    # hidden, leaving a seemingly detached hand painted over the cover.
+    grip_x = _FOLIO_X[0] + 3.
+    grip_y = _FOLIO_Y[0] + 1.5
+
     def point(x,y,d):
+        x -= grip_x
+        y -= grip_y
         return (g[0]+lateral*k*(.68*x+.10*y-.733*d),
                 g[1]+k*(-.15*x+.989*y),
                 g[2]+k*(.733*x+.11*y+.68*d))
+
+    return side, depth, point
+
+
+def manifest_folio(ctx, zmap):
+    """Indexed document folio, carried by its upper binding corner.
+
+    The cover hangs below the fingers, leaving the wrist and cuff visible.
+    The book remains below the gripping hand in their shared depth group,
+    so the fingers wrap over the binding even as the arm changes depth.
+    Front/back covers, paper edge and spine are physical projected faces;
+    the same grip visibility channel hides the book when the hand opens.
+    """
+    _,depth,point = _folio_geometry(ctx.fig, ctx.view)
     pt=ctx.new()
     def p(x,y,d):return ctx.p(point(x,y,d))
     def face(coords,color):
         pt.region([[p(*v) for v in coords]],color,outline=FINE*.85)
     cover='#394563'; spine='#50384a'; paper='#e6dac1'; gold='#d1aa62'
-    x0,x1,y0,y1=-8.6,12.8,-29.,1.8
-    back,front=-1.8,1.8
+    x0,x1 = _FOLIO_X
+    y0,y1 = _FOLIO_Y
+    back,front = _FOLIO_D
     # Painter-sort the six faces of the box and embellish each one directly
     # after its face, so a more distant cover cannot overwrite the spine.
     faces=[('front',[(x0,y0,front),(x1,y0,front),(x1,y1,front),(x0,y1,front)],cover),
@@ -491,7 +511,7 @@ def manifest_folio(ctx, zmap):
                 pt.line(line,'#aa9c83',FINE*.55,smooth=False)
     # Three index tabs rise from the paper block; their back and front use
     # the same geometry. Tabs are above the covers, not pasted on the torso.
-    for x,h,col in ((-3.8,3.0,'#bb9965'),(2.1,4.2,'#e6d9b7'),(8.0,2.5,'#a85b50')):
+    for x,h,col in ((-2.0,2.3,'#bb9965'),(3.2,3.6,'#e6d9b7'),(8.1,2.5,'#a85b50')):
         pt.region([[p(x,y0+.10,0),p(x,y0-h,0),p(x+3.2,y0-h,0),p(x+3.2,y0+.10,0)]],col,outline=FINE*.7)
     return [Part('manifest_folio',f'{depth}_grip',zmap[f'{depth}_arm_hand']-.2,pt.els,
                  'Sealed indexed manifest folio',opacity=f'{depth}_hand_vis',opacity_default=1)]

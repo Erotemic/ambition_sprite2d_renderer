@@ -1,15 +1,21 @@
 """High Registrar's dress and optional folio use the shared articulated rig."""
 from dataclasses import replace
+from itertools import product
 
 import pytest
 
+from ambition_sprite2d_renderer.authoring.rigdoc import ordered_parts
 from ambition_sprite2d_renderer.chargen import extras
+from ambition_sprite2d_renderer.chargen.draw import grip_point
 from ambition_sprite2d_renderer.chargen.face import expression_palette
 from ambition_sprite2d_renderer.chargen.geometry import VIEW_BY_KEY, VIEWS
 from ambition_sprite2d_renderer.chargen.rig import draw_views, one_sided, view_document
 from ambition_sprite2d_renderer.chargen.spec import validate
 from ambition_sprite2d_renderer.targets.characters import townsfolk
 from ambition_sprite2d_renderer.targets.characters._townsfolk_gear import gear_parts
+from ambition_sprite2d_renderer.targets.characters._authority_leadership import (
+    _folio_geometry, _FOLIO_X, _FOLIO_Y, _FOLIO_D,
+)
 
 
 @pytest.fixture(scope='module')
@@ -47,7 +53,14 @@ def test_folio_attachment_and_mirror(registrar, tmp_path):
         assert book.z < parts[f'{depth}_hand'].z
         raw = view_document(spec, fig, dv, tmp_path/'registrar.svg', tmp_path)
         bindings = {p['name']:p for p in raw['parts']}
-        assert bindings[book.name]['depth_group'] == f'{depth}_grip'
+        group = f'{depth}_grip'
+        hand = f'{depth}_hand'
+        assert bindings[book.name]['depth_group'] == bindings[hand]['depth_group'] == group
+        # Animated group depth must not reverse the local book/hand order.
+        for z in (-100.,100.):
+            names = [p['name'] for p in ordered_parts(raw['parts'], {f'depth_group.{group}.z': z})]
+            assert names.index(book.name) < names.index(hand)
+            assert (names.index(hand) < names.index('torso')) == (z < 0.)
         for depth in ('near','far'):
             for seg in ('u','l'):
                 bone=f'{depth}_arm_{seg}'
@@ -66,3 +79,16 @@ def test_folio_is_optional_and_changes_physical_view(registrar):
     assert 'manifest_folio' not in {p.name for p in without[0].parts}
     front, back = (next(p for p in dv.parts if p.name == 'manifest_folio') for dv in (drawn[0],drawn[4]))
     assert front.els != back.els
+
+
+def test_folio_cover_clears_wrist_in_both_facings(registrar):
+    _, _, fig, _ = registrar
+    for view in [*VIEWS, *(replace(v, mirrored=True) for v in VIEWS)]:
+        side, _, point = _folio_geometry(fig, view)
+        assert point(_FOLIO_X[0]+3., _FOLIO_Y[0]+1.5, 0.) == pytest.approx(grip_point(fig,side))
+        wrist_y = view.project(fig.joints[f'{side}_wrist'])[1]
+        # All cover vertices must be distal to the wrist in the authored
+        # view. This is why changing z alone cannot repair the old grasp.
+        cover_top = min(view.project(point(*corner))[1]
+                        for corner in product(_FOLIO_X, _FOLIO_Y, _FOLIO_D))
+        assert cover_top > wrist_y + .5*fig.k, (view.key,view.mirrored)
