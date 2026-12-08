@@ -32,7 +32,7 @@ import math
 from dataclasses import replace
 from typing import Dict, List, Sequence, Tuple
 
-from ...chargen.motion import Clip, Kit, build_library
+from ...chargen.motion import Clip, Kit, build_library, strike_keys
 from ...chargen.combat_turn import with_combat_turns
 from ...chargen.pose3d import Pose
 from ._alice_v2_contacts import with_contacts
@@ -243,14 +243,11 @@ def alice_library(fig) -> Dict[str, Clip]:
     # ---- strikes with the pole -------------------------------------------------------------------
     def strike(name: str, wind_: Pose, hit: Pose, follow: Pose, frames: int = 8, ms: int = 65, start: Pose = guard, end=None,
                at=(0.28, 0.45, 0.62), *, recoil: Pose | None = None, recover_at=0.78, through_trail=0.0) -> None:
-        # The through pose is still travelling with the blow. A separate
-        # recoil lets the hands draw back before the body settles to guard;
-        # the whole recovery must not be one slow reversal of the strike.
-        keys = [(0.0, start), (at[0], wind_), (at[1], _x(hit, fx_trail=1.0, fx_spark=1.0)),
-                (at[2], _x(follow, fx_trail=through_trail, fx_spark=0.35))]
-        if recoil is not None:
-            keys.append((recover_at, recoil))
-        keys.append((1.0, end or start))
+        keys = strike_keys(
+            start, wind_, _x(hit, fx_trail=1.0, fx_spark=1.0),
+            _x(follow, fx_trail=through_trail, fx_spark=0.35),
+            phases=at, recoil=None if recoil is None else (recover_at, recoil), end=end,
+        )
         add(_seq(name, frames, ms, False, keys, cat="attack"))
 
     # Ground strikes: a surveyor's pole is a long reach weapon, not a
@@ -350,17 +347,15 @@ def alice_library(fig) -> Dict[str, Clip]:
                                                           pole_=(0.4, 0.5, -0.6)), rf=k.bfoot(R, 0.35, 0.55), lf=k.bfoot(L, 0.25, 0.6)),
                                                 fx_compass=1.0 if 0 < i < 8 else 0.0)))
     add(_seq("air_neutral", 12, 40, False, [(0.0, hang)] + spin + [(1.0, hang)], cat="aerial"))
-    # The airborne cut curls around the pole: a tucked load, a long leg
-    # counterweight at contact, then both knees pull clear of the low arc.
-    # Contact precedes the old .45 landmark so the exported strike is
-    # visible during signature's existing active window.
-    strike("air_forward", air(lean=-18, side=-4, rh=pole(0.06, -0.64, 117, pole_=(0.6, 0.2, -0.6)),
+    # Keep the pole close during the load. Cut forward and down while the
+    # rear leg balances the reach. Pull both knees clear of the pole.
+    strike("air_forward", air(lean=-12, side=-4, rh=pole(0.15, -0.44, 104, pole_=(0.6, 0.2, -0.6)),
                                rf=k.bfoot(R, 0.52, 0.43, toe=-12), lf=k.bfoot(L, -0.08, 0.68, toe=18)),
-           air(lean=24, head=(-9, 0), rh=pole(0.91, -0.14, 16),
+           air(lean=24, head=(-9, 0), rh=pole(0.82, 0.22, 2),
                rf=k.bfoot(R, -0.43, 0.80, toe=24), lf=k.bfoot(L, 0.48, 0.39, toe=-18), face="angry"),
-           air(lean=32, head=(-10, 0), rh=pole(0.84, 0.38, -8),
+           air(lean=32, head=(-10, 0), rh=pole(0.72, 0.48, -18),
                rf=k.bfoot(R, -0.38, 0.58, toe=28), lf=k.bfoot(L, 0.38, 0.43, toe=-12)),
-           frames=8, ms=48, start=hang, end=hang, at=(0.18, 0.36, 0.54), through_trail=0.45,
+           frames=8, ms=48, start=hang, end=hang, at=(0.15, 0.26, 0.50), through_trail=0.45,
            recoil=air(lean=12, rh=pole(0.30, 0.28, 16), rf=k.bfoot(R, 0.20, 0.55, toe=8),
                       lf=k.bfoot(L, -0.18, 0.76, toe=12)), recover_at=0.76)
     # Back air uses one hand throughout, with the free arm as counterweight.

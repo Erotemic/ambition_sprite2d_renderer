@@ -21,7 +21,7 @@ CONTACT_CUES = {
     "smash_up": (ContactCue("rise", 4 / 10, 6 / 10),),
     "smash_down": (ContactCue("sweep", 4 / 11, 7 / 11),),
     "dash_attack": (ContactCue("thrust", 3 / 10, 5 / 10),),
-    "air_forward": (ContactCue("cut", 3 / 12, 6 / 12),),
+    "air_forward": (ContactCue("cut", 0.23, 0.50),),
     "air_back": (ContactCue("back_cut", 3 / 12, 6 / 12),),
     "air_up": (ContactCue("rise", 0.07 / 0.32, 0.15 / 0.32),),
     "air_down": (ContactCue("downstroke", 0.11 / 0.40, 0.18 / 0.40),),
