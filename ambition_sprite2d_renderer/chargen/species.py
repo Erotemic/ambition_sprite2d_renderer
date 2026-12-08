@@ -27,10 +27,10 @@ from .family import face_construction, family_of
 from .nasal import NasalForm
 from .geometry import Loft, RingKey, gauss, lerp, interp_knots, smoothstep, wrap180
 
-SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl", "nautilus", "elephant")
+SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl", "nautilus", "elephant", "cephalopod")
 #: A species' head height against a human's of the same build.
 HEAD_SCALE = {"human": 1.0, "horse": 1.16, "dog": 1.05, "cat": 0.98, "bird": 1.0, "pigeon": 0.94, "sea_lion": 1.02, "alligator": 0.64, "finch": 0.94,
-              "rabbit": 1.0, "bear": 1.12, "ram": 1.08, "owl": 1.05, "nautilus": 1.16, "elephant": 1.18}
+              "rabbit": 1.0, "bear": 1.12, "ram": 1.08, "owl": 1.05, "nautilus": 1.16, "elephant": 1.18, "cephalopod": 1.25}
 #: Coats: fur and feathers, by species.
 COATS: Dict[str, Tuple[str, ...]] = {
     "horse": ("#7a4a2c", "#5c3a24", "#a8672f", "#2e2622", "#8d8a86", "#c9a26a", "#e6dfd2", "#4a3528"),
@@ -52,6 +52,7 @@ COATS: Dict[str, Tuple[str, ...]] = {
     # Wool white, cream, a black face, a brown goat, tan, grey.
     "ram": ("#ece4d2", "#ddd0b6", "#3a3230", "#8a6e52", "#b49a78", "#9a928a", "#c9bda8", "#6e6258"),
     # Tawny, a barn owl's buff, grey, snowy white, dark brown.
+    "cephalopod": ("#858eaa", "#9c879d", "#748e99", "#aa8186", "#747587"),
     "elephant": ("#89858a", "#8e817c", "#9c9290", "#777d85", "#777274"),
     "nautilus": ("#bd8870", "#ae795e", "#c39574", "#a46e58", "#b99079", "#d2ab87"),
     "owl": ("#8a6a4a", "#c9a06a", "#9a9690", "#ece6da", "#6e5440", "#b88a56", "#7a7068", "#a88460"),
@@ -1007,8 +1008,37 @@ def _elephant(fig) -> HeadModel:
                      ears="none", hair="none", neck_f=.89, shape_preserving=True)
 
 
+def _cephalopod(fig) -> HeadModel:
+    """A bulbous, backward-swept mantle narrowing into a soft oral crown."""
+    rows = [
+        (-.16,0.,0.,0.,-.36,2.),
+        (-.10,.23,.26,.34,-.34,2.),
+        (.02,.38,.40,.51,-.31,2.),
+        (.16,.49,.47,.65,-.27,2.),
+        (.32,.53,.49,.67,-.22,2.),
+        (.46,.52,.49,.60,-.13,2.),
+        (.58,.47,.45,.48,-.05,2.),
+        (.71,.39,.37,.34,.01,2.),
+        (.84,.31,.29,.25,.035,2.),
+        (.94,.22,.21,.20,.025,2.),
+        (1.,.15,.17,.15,.015,2.),
+    ]
+    layout = {"eye_f": .49, "brow_f": .36, "eye_alpha": 35.,
+              "eye_w": .23 * fig.spec.face.eye_size, "iris": .75,
+              "nose_tip_f": .66, "mouth_f": .86, "mouth_alpha": 14.,
+              "nose": "cephalopod", "pupil": "round"}
+    # Orbital hoods are actual relief in the shared head loft.
+    def orbital_ridge(a, y):
+        f=(y-fig.crown)/fig.hh
+        alpha=abs(wrap180(a))
+        return fig.hh*(.045*gauss(alpha,35.,19.)*gauss(f,.37,.085)
+                       +.025*gauss(alpha,54.,21.)*gauss(f,.59,.085))
+    return HeadModel("cephalopod", _rows(fig.fy, fig.hh, rows), [orbital_ridge], layout,
+                     ears="none", hair="none", neck_f=.94, shape_preserving=True)
+
+
 _BUILDERS = {"human": _human, "horse": _horse, "dog": _dog, "cat": _cat, "bird": _bird, "pigeon": _pigeon, "sea_lion": _sea_lion, "alligator": _alligator,
-             "finch": _finch, "rabbit": _rabbit, "bear": _bear, "ram": _ram, "owl": _owl, "nautilus": _nautilus, "elephant": _elephant}
+             "finch": _finch, "rabbit": _rabbit, "bear": _bear, "ram": _ram, "owl": _owl, "nautilus": _nautilus, "elephant": _elephant, "cephalopod": _cephalopod}
 
 
 def head_model(fig) -> HeadModel:

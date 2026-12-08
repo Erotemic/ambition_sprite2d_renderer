@@ -1,0 +1,7 @@
+{
+  "neutral": {"lid": 0.10, "brow_raise": 0.05, "smile": 0.06},
+  "happy": {"lid": 0.04, "squint": 0.18, "smile": 0.62},
+  "determined": {"lid": 0.24, "brow_inner": -0.25, "smile": -0.08},
+  "look_left": {"lid": 0.10, "smile": 0.06},
+  "look_right": {"lid": 0.10, "smile": 0.06}
+}

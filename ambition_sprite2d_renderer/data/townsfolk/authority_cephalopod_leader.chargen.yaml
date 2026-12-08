@@ -1,0 +1,69 @@
+# Alternative high-office candidate, distinct from the elephant Chancellor.
+schema: ambition-chargen-v1
+name: Gate Authority Councillor
+base: slim_male
+seed: 7312
+head:
+  species: cephalopod
+  muzzle: 1.0
+body:
+  height_cm: 192
+  head: 0.169
+  shoulders: 1.16
+  chest: 1.08
+  waist: 0.93
+  hips: 1.02
+  belly: 0.12
+  limbs: 1.02
+  age: 0.60
+  neck: 0.95
+  legs: 0.98
+face:
+  eye_size: 1.14
+  expression_profile: authority_cephalopod_leader
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#8492ac'
+  hair: '#5e607a'
+  eyes: '#e4b963'
+outfit:
+  top: shirt
+  top_color: '#e6dac5'
+  top_fit: regular
+  neckline: collar
+  sleeves: long
+  tucked: true
+  outer: coat
+  outer_length: ankle
+  outer_color: '#263551'
+  outer_open: false
+  outer_vent: 0.0
+  outer_drape: hanging
+  outer_flare: 0.44
+  outer_finish: mantled_delta
+  bottom: trousers
+  bottom_color: '#253047'
+  fit: regular
+  shoes: boots
+  shoe_style: chunky
+  shoe_color: '#222831'
+  gloves: full
+  glove_color: '#d9cebb'
+  accent_color: '#b58a45'
+  trim_color: '#d9ccb5'
+  hat: none
+  accessories: []
+  wardrobe: []
+game:
+  character_id: npc_authority_cephalopod_leader
+  description: A shell-less cephalopod official of the Gate Authority, with eight curling oral arms, a mottled mantle and gold-edged ivory and navy state dress. Office and biography remain provisional.
+  rows: townsfolk
+  extra_rows: [run, skid, jump, fall, land, crouch]
+  gear: [authority_council_regalia]
+  traits: [cephalopod, authority, faction_leader, ga_duty_civilian_command]
+  concept: authority_cephalopod_leader
+  identity_kind: original
+  action_set: bare_hands
+  frame_bottom_padding: 32

@@ -114,4 +114,69 @@ def state_regalia(ctx,zmap):
     return parts
 
 
-GEAR={'authority_state_cap':state_cap,'authority_state_regalia':state_regalia}
+def council_regalia(ctx, zmap):
+    """State dress with a woven mantle border and articulated wide cuffs.
+
+    Optional council variation, leaving the Chancellor's regalia unchanged.
+    All ornament follows the existing garment surfaces and bone bindings.
+    """
+    parts = state_regalia(ctx,zmap)
+    f, o = ctx.fig, ctx.fig.spec.outfit
+    if not parts:
+        return parts
+    T, k = f.T, f.k
+    gold, navy = o.accent_color, o.outer_color
+    cloth = o.trim_color
+    plum = '#68536f'
+    shell = outer_shell(ctx).shell(.42*k)
+    top, bottom = shell.top, f.y_belt
+    pt = ctx.new()
+    def edge(y):
+        return 42.+30.*smoothstep(f.y_sh,bottom,y)
+    def facing(a,y):
+        return min(y-top,bottom-y,(abs(wrap180(a))-edge(y)-3.)*.20,
+                   (edge(y)+17.-abs(wrap180(a)))*.20)
+    pt.flat(loft_region(ctx.view,shell,top,bottom,facing),plum)
+    for sign in (-1,1):
+        for offset in (3.,17.):
+            surface_polyline(ctx,pt,shell,[(sign*(edge(y)+offset),y) for y in
+                (top+(bottom-top)*i/32 for i in range(1,33))],gold,FINE*1.4)
+        for fraction in (.20,.37,.54,.71,.88):
+            cy=top+(bottom-top)*fraction
+            a=sign*(edge(cy)+10.)
+            points=[(a-sign*4.,cy+.025*T),(a,cy-.025*T),(a+sign*4.,cy+.025*T)]
+            if all(ctx.view.facing(alpha)>.18 for alpha,y in points):
+                pt.flat([[ctx.p(shell.point(alpha,y,.10*k)) for alpha,y in points]],gold)
+    # A pointed rear yoke border surrounds the existing Authority seal.
+    for sign in (-1,1):
+        surface_polyline(ctx,pt,shell,[(180.+sign*55.,f.y_sh+.10*T),
+             (180.+sign*34.,f.y_sh+.38*T),(180.,f.y_sh+.53*T)],gold,FINE*2.1)
+        surface_polyline(ctx,pt,shell,[(180.+sign*58.,f.y_sh+.14*T),
+             (180.+sign*39.,f.y_sh+.42*T),(180.,f.y_sh+.58*T)],plum,FINE*1.45)
+    # Narrow waist band, with a central geometric clasp.
+    y0=bottom-.075*T
+    shaded_region(ctx,pt,shell,y0,bottom,navy,lit=True,shade_frac=.14)
+    for y in (y0+.012*T,bottom-.012*T):
+        surface_polyline(ctx,pt,shell,[(a,y) for a in range(-180,181,4)],gold,FINE*1.15)
+    if ctx.view.facing(0.)>.28:
+        def P(x,y):return ctx.p(shell.point(13.*x,y0+.037*T+.038*T*y,.30*k))
+        pt.region([[P(-1.,-.65),P(0.,-1.),P(1.,-.65),P(.8,.7),P(0.,1.),P(-.8,.7)]],plum,outline=FINE)
+        pt.flat(polygons(lambda x,y:P(x*.66,y*.66)),gold)
+    parts.append(Part('council_mantle_border','torso',33.49,pt.els,'Woven council mantle border'))
+    for depth, side, _ in SIDES:
+        for upper in (True,False):
+            profile=outer_sleeve_profile(ctx,side,upper)
+            if profile is None:continue
+            pt=ctx.new()
+            sleeve=profile.shell((.90 if upper else .25)*k,.35*k)
+            lo,hi=(.12,.23) if upper else (.65,.91)
+            band=sleeve.outline(ctx.view,lo,hi,round_a=False,round_b=False)
+            pt.region([band.polygon],plum if upper else cloth,outline=FINE*.75)
+            for t in (lo+.017,hi-.014):
+                pt.line(sleeve.outline(ctx.view,lo,t,round_a=False,round_b=False).end_cap,gold,FINE*1.6,smooth=False)
+            bone=f'{depth}_arm_{"u" if upper else "l"}'
+            parts.append(Part(f'{bone}_council_braid',bone,zmap[bone]+.79,pt.els,'Council sleeve braid'))
+    return parts
+
+
+GEAR={'authority_state_cap':state_cap,'authority_state_regalia':state_regalia,'authority_council_regalia':council_regalia}
