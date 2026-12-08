@@ -15,7 +15,7 @@ FIGHTER_ROWS = (
 
 
 def fighter_library(fig):
-    clips = build_library(fig)
+    clips = build_library(fig, walk_stride_scale=2.25, run_stride_scale=1.15)
     kit = Kit(fig)
     right, left = "right", "left"
     rear_guard = kit.hand(left, 0.20, -0.11, 0.22)

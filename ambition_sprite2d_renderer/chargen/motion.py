@@ -585,7 +585,8 @@ def _grip_poses(k: "Kit", grip: str) -> Dict[str, object]:
             "brakes": brakes, "variants": variants, **throw}
 
 
-def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
+def build_library(fig: Figure, grip: str = "blade", *,
+                  walk_stride_scale: float = 1.0, run_stride_scale: float = 1.0) -> Dict[str, Clip]:
     """The clip union for ``fig``; the item clips (``item_*``) are posed for
     the grip class ``grip`` (one of :data:`GRIPS`)."""
     if grip not in GRIPS:
@@ -622,12 +623,13 @@ def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
 
     gait = family_of(fig.spec).body
     add(_seq("walk", 8, 100, True, _cycle([
-        walk_pose(2 * math.pi * i / 8, stride=gait.walk_stride, bob=gait.walk_bob, arm=gait.walk_arm_swing)
+        walk_pose(2 * math.pi * i / 8, stride=gait.walk_stride * walk_stride_scale, bob=gait.walk_bob, arm=gait.walk_arm_swing)
         for i in range(8)
     ]), cat="locomotion"))
     add(_seq("walk_away", 8, 100, True, out["walk"].keys, view="back_3q", cat="locomotion"))
     add(_seq("walk_toward", 8, 100, True, out["walk"].keys, view="front_3q", cat="locomotion"))
-    add(_seq("walk_stop", 4, 70, False, _even([walk_pose(0.0), k.pose(root=(0.01, -0.01, 0), lean=-3), stand]), cat="locomotion"))
+    walk_start = out["walk"].keys[0][1]
+    add(_seq("walk_stop", 4, 70, False, _even([walk_start, k.pose(root=(0.01, -0.01, 0), lean=-3), stand]), cat="locomotion"))
 
     # Squared up to a foe: the guard, breathing, and the guard carried forward
     # in short steps (feet never cross, fists stay up). A provoked resident
@@ -651,7 +653,7 @@ def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
     add(_seq("fight_idle", 8, 110, True, _cycle([fight_pose(2 * math.pi * i / 4) for i in range(4)]), cat="idle"))
     add(_seq("fight_walk", 8, 95, True, _cycle([fight_step(2 * math.pi * i / 8) for i in range(8)]), cat="locomotion"))
 
-    run_poses = running_poses(k)
+    run_poses = running_poses(k, stride_scale=run_stride_scale)
     dash_poses = running_poses(k, sprint=True)
     run_start = run_poses[0]
     add(_seq("run", 8, 75, True, _cycle(run_poses), cat="locomotion"))
