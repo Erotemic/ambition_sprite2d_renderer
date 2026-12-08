@@ -253,7 +253,8 @@ def catalog() -> dict:
         accepted = uid in selected["bundles"] or any(path in selected["files"] for path in logical)
         unit["status"] = {"state": "not-checked" if accepted else "missing"}
     return {"schema": "ambition.art_products.v1", "units": units, "publication": selected,
-            "store": str(store.root), "complete": plan["complete"], "warnings": plan["warnings"] + warnings}
+            "store": str(store.root), "complete": plan["complete"], "warnings": plan["warnings"] + warnings,
+            "failures": list(plan["failures"])}
 
 
 def inventory(repo: Path, *, deep: bool = False, requested=None) -> dict:

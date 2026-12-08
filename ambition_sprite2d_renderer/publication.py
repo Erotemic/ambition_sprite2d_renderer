@@ -862,6 +862,7 @@ def inventory(*, deep=False, requested=None, include_atlases=True) -> dict:
                       "evidence_complete":bool(manifest and manifest["recipe"]),"tiers":{},"repair":"./scripts/regen/sprites.sh"}}
     hashes.save()
     return {"schema": "ambition.art_products.v1", "complete": requested is not None or not report.failures, "warnings": list(report.warnings),
+            "failures": list(report.failures),
             "units": units, "receipts": [], "publication": selected, "store": str(store.root)}
 
 
