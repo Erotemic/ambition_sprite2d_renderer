@@ -137,11 +137,19 @@ def build(spec: CharacterSpec) -> Figure:
     # The female rib cage also has a shallow profile; the bust is separate.
     chest_rzf = (9.35 if female else 9.45) * k * b.chest
     chest_rzb = 9.6 * k * b.chest
-    waist_rx = (13.2 * k * b.waist * (0.86 if female else 1.0) + 2.0 * k * b.belly) * P.torso
-    waist_rzf = 8.8 * k * b.waist + 4.5 * k * b.belly
-    hip_rx = 15.6 * k * b.hips * (1.08 if female else 1.0) * P.torso
-    hip_rzf = 9.4 * k * b.hips + 2.5 * k * b.belly
-    hip_rzb = 10.4 * k * b.hips * (1.07 if female else 1.0)
+    # Belly is soft abdominal volume, not a bump placed on the front of
+    # an otherwise unchanged torso. Put the fullness into the actual rings:
+    # it spreads around the flanks and lower back, with a broader lower
+    # abdomen and a gradual transition from the ribs into the pelvis.
+    # All dimensions are in reference-body cm; at belly=0 the old ring
+    # dimensions and articulation are unchanged.
+    fullness = k * b.belly
+    waist_rx = (13.2 * k * b.waist * (0.86 if female else 1.0) + 5.2 * fullness) * P.torso
+    waist_rzf = 8.8 * k * b.waist + 6.6 * fullness
+    waist_rzb = 8.6 * k + 4.2 * fullness
+    hip_rx = (15.6 * k * b.hips * (1.08 if female else 1.0) + 2.4 * fullness) * P.torso
+    hip_rzf = 9.4 * k * b.hips + 5.3 * fullness
+    hip_rzb = 10.4 * k * b.hips * (1.07 if female else 1.0) + 2.4 * fullness
     # The upper thigh has an oval rather than circular cross-section.
     # Match its sagittal depth to the lower pelvis, within the proportions
     # of the leg. Preserve the joint positions and the knee dimensions.
@@ -161,16 +169,22 @@ def build(spec: CharacterSpec) -> Figure:
     natural_bust = female and b.bust_profile == "natural" and b.bust > 0.0
     # The rib cage is the support, not the bust itself. A small reduction in
     # lower-rib depth lets the front volume return smoothly to the torso.
-    under_depth = 0.56 * chest_rzf + 0.44 * waist_rzf
+    # Distribute the gain up over the lower ribs and down over the hips.
+    # Do not leave a thin sternum immediately above a sharp abdominal peak.
+    under_depth = 0.56 * chest_rzf + 0.44 * waist_rzf + 1.4 * fullness
+    # A fuller abdomen has a rounded transverse section rather than a
+    # square waist with a separate protruding nose of soft tissue.
+    waist_sq = 2.3 - .20 * b.belly
+    hip_sq = 2.4 - .20 * b.belly
     torso_keys = [
         RingKey(y_nb - 0.5, neck_r + 1.2, neck_r + 0.4, neck_r + 1.2, 0.0, -1.0 * k, 2.0),
         RingKey(y_sh - 2.2 * k, sh_hw * 0.74, 7.4 * k, 7.9 * k, 0.0, -1.0 * k, 2.3),
         RingKey(y_sh + 0.6 * k, sh_hw * 0.98, 8.8 * k * b.chest, 8.6 * k * b.chest, 0.0, -0.7 * k, 2.8),
         RingKey(y_sh + 3.2 * k, shoulder_cap, 9.4 * k * b.chest, 9.0 * k * b.chest, 0.0, -0.5 * k, 2.8),
-        RingKey(fig.y_chest, chest_rx, chest_rzf, chest_rzb, 0.0, -0.15 * k, chest_sq),
-        RingKey(fig.y_under, 0.58 * chest_rx + 0.42 * waist_rx, under_depth, (chest_rzb + 8.6 * k) / 2, 0.0, 0.0, 0.5 * (chest_sq + 2.3)),
-        RingKey(fig.y_waist, waist_rx, waist_rzf, 8.6 * k + 0.8 * k * b.belly, 0.0, 0.2 * k * b.belly, 2.3),
-        RingKey(fig.y_hipw, hip_rx, hip_rzf, hip_rzb, 0.0, 0.0, 2.4),
+        RingKey(fig.y_chest, chest_rx, chest_rzf + 1.4 * fullness, chest_rzb + 1.1 * fullness, 0.0, -0.15 * k, chest_sq),
+        RingKey(fig.y_under, 0.58 * chest_rx + 0.42 * waist_rx, under_depth, (chest_rzb + waist_rzb) / 2, 0.0, 0.0, 0.5 * (chest_sq + waist_sq)),
+        RingKey(fig.y_waist, waist_rx, waist_rzf, waist_rzb, 0.0, 0.0, waist_sq),
+        RingKey(fig.y_hipw, hip_rx, hip_rzf, hip_rzb, 0.0, 0.0, hip_sq),
         RingKey(fig.y_crotch, seat_rx, seat_rzf, seat_rzb, 0.0, 0.0, 2.0),
     ]
     if P.torso_depth != 1.0:
@@ -180,10 +194,6 @@ def build(spec: CharacterSpec) -> Figure:
         chest_rzb *= P.torso_depth
     bumps = []
     forward_bumps = []
-    if b.belly > 0.0:
-        def belly(alpha: float, y: float, _b=b.belly, _k=k, _y=fig.y_waist + 0.08 * T, _T=T) -> float:
-            return 4.2 * _k * _b * gauss(y, _y, 0.22 * _T) * gauss(wrap180(alpha), 0.0, 55.0)
-        bumps.append(belly)
     if female and b.bust > 0.0:
         if natural_bust:
             forward_bumps.append(BustVolume(fig.y_sh, T, k, b.bust, b.bust_height, b.bust_width, b.bust_lift))
@@ -278,10 +288,10 @@ def build(spec: CharacterSpec) -> Figure:
         # The rest arm is bent a little in EVERY view: back and then forward
         # (seen from the side), out and then in (seen from the front). A
         # straight arm leaves the IK no elbow to bend.
-        splay = math.radians(P.arm_splay + 3.0 * (b.belly + max(0.0, b.hips - 1.0)))
+        splay = math.radians(P.arm_splay + 9.0 * b.belly + 3.0 * max(0.0, b.hips - 1.0))
         du = norm3((sgn * math.sin(splay), 1.0, -0.09))
         E = add3(S, scale3(du, ua))
-        df = norm3((sgn * math.sin(math.radians(-4.0)), 1.0, 0.42))
+        df = norm3((sgn * math.sin(math.radians(-4.0 + 4.0 * b.belly)), 1.0, 0.42))
         W = add3(E, scale3(df, fa))
         dh = norm3((sgn * -0.04, 1.0, 0.34))
         Hp = (sgn * hip_l, y_hip, 0.3 * k)

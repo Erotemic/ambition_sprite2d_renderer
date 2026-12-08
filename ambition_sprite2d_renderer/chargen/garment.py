@@ -124,8 +124,8 @@ def top_shell(fig: Figure, plan: dict, profile: TopProfile) -> Loft:
 
     @lru_cache(maxsize=1024)
     def body_front(y: float) -> float:
-        # Radial relief here is only the legacy bust or the belly. The
-        # natural bust has its own anterior field, handled separately below.
+        # Radial relief here is the legacy bust. Abdominal fullness is
+        # part of the body rings; natural bust uses the anterior field.
         return max((sum(b(a, y) for b in body.bumps) for a in range(-85, 86, 5)), default=0.)
 
     @lru_cache(maxsize=1024)
@@ -245,7 +245,16 @@ def outer_shell(ctx: Ctx) -> Loft:
         def section(y: float) -> RingKey:
             a, b = bare_section(y), inner.section(y)
             if not workwear:
-                return replace(a, rx=max(a.rx, b.rx+room), rzf=max(a.rzf, b.rzf+room), rzb=max(a.rzb, b.rzb+room))
+                # An outer coat is not tucked into the trousers with the
+                # shirt. In particular, avoid copying the tight gather of
+                # a shirt into a fuller abdomen's coat at the belt. Ease
+                # fades into the ordinary fit above and below that region.
+                ease = (1.05 * fig.k * fig.spec.body.belly
+                        * smoothstep(fig.y_under, fig.y_waist, y)
+                        * (1. - smoothstep(fig.y_belt, fig.y_crotch, y)))
+                return replace(a, rx=max(a.rx+.55*ease, b.rx+room),
+                               rzf=max(a.rzf+ease, b.rzf+room),
+                               rzb=max(a.rzb+.65*ease, b.rzb+room))
             # A canvas coat has room at the shoulders and through the chest,
             # then gathers toward a belt. Front depth bridges residual shirt
             # lobes; it does not use an inflated uniformly round torso.

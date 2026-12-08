@@ -178,7 +178,45 @@ def skirt_loft(fig: Figure, y_top: float, hem: float, t: float, flare: float, *,
     rx_hem = max(leg_x, (h.rx + t) * flare)
     keys.append(RingKey(hem, rx_hem, max(h.rzf + t, 10.0 * fig.k) * (0.9 + 0.25 * (flare - 1.0)) + 1.5,
                         (h.rzb + t) * (0.95 + 0.2 * (flare - 1.0)), 0.0, 0.0, 2.1))
-    return Loft([kk for kk in keys if kk.y <= hem + 1e-6])
+    # For an ample abdomen the cloth should fall from the fitted waist,
+    # not abruptly narrow to the skeletal hip ring. Preserve the old cut
+    # at zero fullness, and progressively retain the waist's support in
+    # the hanging panel. The blend below the torso overlap keeps the same
+    # section (including centre and squareness) as the garment above it.
+    legacy = Loft([kk for kk in keys if kk.y <= hem + 1e-6])
+    fullness = fig.spec.body.belly
+    if fullness <= 0.0 or hem <= fig.y_crotch:
+        return legacy
+    join = min(fig.y_belt + .06 * fig.T, fig.y_hipw)
+    support = tk.section(max(y_top, join))
+    # Carry the lower abdomen's silhouette into the skirt. Use the hip as
+    # the minimum clearance, and gradually release into the usual hem.
+    front = fullness * max(0., support.rzf - h.rzf)
+    back = fullness * max(0., support.rzb - h.rzb)
+    width = fullness * max(0., support.rx - h.rx)
+    hanging = Loft([replace(r, rx=r.rx + width * weight,
+                            rzf=r.rzf + front * weight,
+                            rzb=r.rzb + back * weight)
+                    for r, weight in zip(keys, (0., 1., .85, .35))
+                    if r.y <= hem + 1e-6])
+
+    def section(y: float) -> RingKey:
+        r = hanging.section(y)
+        if y >= fig.y_crotch:
+            return r
+        # Match the garment's upper shell through the overlap. At small
+        # fullness blend continuously from the existing construction.
+        fitted = tk.section(y)
+        release = smoothstep(max(y_top, join), fig.y_crotch, y)
+        weight = fullness * (1. - release)
+        return RingKey(y, lerp(r.rx, fitted.rx + t, weight),
+                       lerp(r.rzf, fitted.rzf + t, weight),
+                       lerp(r.rzb, fitted.rzb + t, weight),
+                       lerp(r.cl, fitted.cl, weight),
+                       lerp(r.cz, fitted.cz, weight),
+                       lerp(r.sq, fitted.sq, weight))
+
+    return GarmentLoft([r.y for r in hanging.keys], section)
 
 
 def lobe_parts(ctx: Ctx, slot: str, feature: str, loft: Loft, y0: float, y1: float, color: str, margin=None, *,

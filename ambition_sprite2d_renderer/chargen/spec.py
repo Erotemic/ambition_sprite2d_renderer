@@ -157,6 +157,8 @@ class Body:
     chest: float = 1.0
     waist: float = 1.0
     hips: float = 1.0
+    #: Abdominal fullness (0..1): expands the waist, flanks, lower back
+    #: and upper pelvis; independent of skeletal shoulder and hip width.
     belly: float = 0.0
     bust: float = 0.0
     #: Optional lower, fuller chest geometry; classic keeps older art stable.
