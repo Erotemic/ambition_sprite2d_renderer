@@ -342,7 +342,164 @@ def woven_headband(ctx,zmap):
     return [Part('woven_headband','head',52.6,pt.els,'Gold-edged woven headband')]
 
 
-GEAR={'authority_diplomatic_stole':diplomatic_stole,
+def registrar_dress(ctx, zmap):
+    """Civil-service coat facings, high collar and restrained office insignia.
+
+    Surface decorations follow the shell; short cuff and shoulder facings
+    follow the arm segments, including the animated depth groups.
+    """
+    fig, o = ctx.fig, ctx.fig.spec.outfit
+    if o.outer != 'coat':
+        return []
+    T, k, hh = fig.T, fig.k, fig.hh
+    gold = o.accent_color
+    facing = o.trim_color or light(o.outer_color, .22)
+    shell = outer_shell(ctx).shell(.30*k)
+    pt = ctx.new()
+    top = fig.torso.top
+    bottom = fig.y_belt-.035*T
+    # Long angular facings and narrow inset gold edges. Unlike the First
+    # Commissioner's cape-like yoke these taper in towards the waist.
+    def center(y):
+        u = max(0., min(1., (y-fig.y_sh)/(bottom-fig.y_sh)))
+        return 40.-21.*u
+    def width(y):
+        u = max(0., min(1., (y-fig.y_sh)/(bottom-fig.y_sh)))
+        return 12.-6.*u
+    for sign in (-1., 1.):
+        def margin(a,y):
+            return min((width(y)-abs(wrap180(a-sign*center(y))))*.25, y-top, bottom-y)
+        shaded_region(ctx,pt,shell,top,bottom,facing,margin,lit=True)
+        for off in (-1.,1.):
+            points=[(sign*(center(y)+off*(width(y)-1.7)),y) for y in
+                    [top+(bottom-top)*i/28 for i in range(1,28)]]
+            surface_polyline(ctx,pt,shell,points,gold,FINE*1.25)
+    # One seal on the sternum, separate from the facings. A dark lozenge
+    # supports the small mark so it is legible against the navy coat.
+    cy=fig.y_sh+.20*T
+    if ctx.view.facing(0.)>.22:
+        def q(x,y):return ctx.p(shell.point(12.*x,cy+.058*T*y,.28*k))
+        pt.region([[q(0,-1.32),q(1.12,0),q(0,1.32),q(-1.12,0)]],shade(o.outer_color,.28),outline=FINE*.8)
+        pt.flat(polygons(lambda x,y:q(.76*x,.76*y)),gold)
+    # Back yoke is a narrow V, not a second rank badge.
+    for sign in (-1.,1.):
+        surface_polyline(ctx,pt,shell,[(180.+sign*56.,fig.y_sh+.044*T),
+                         (180.+sign*36.,fig.y_sh+.092*T),(180.,fig.y_sh+.18*T)],facing,FINE*3.)
+        surface_polyline(ctx,pt,shell,[(180.+sign*56.,fig.y_sh+.051*T),
+                         (180.+sign*36.,fig.y_sh+.099*T),(180.,fig.y_sh+.188*T)],gold,FINE*.85)
+    # Slim welt pockets suggest a tailored civil-service coat, not armor.
+    py=fig.y_sh+.52*T
+    if py+.018*T<bottom:
+        for sign in (-1.,1.):
+            surface_polyline(ctx,pt,shell,[(sign*38.,py),(sign*56.,py-.024*T)],shade(o.outer_color,.44),FINE*2.5)
+            surface_polyline(ctx,pt,shell,[(sign*38.,py-.012*T),(sign*56.,py-.036*T)],light(o.outer_color,.16),FINE*.85)
+    parts=[Part('registrar_facings','torso',33.48,pt.els,'Manifest Office coat facings')]
+    neck=fig.neck.shell(.63*k)
+    lo=max(neck.top,fig.chin+.055*hh)
+    hi=min(neck.bottom,fig.y_nb+.6*k)
+    if hi>lo:
+        pt=ctx.new()
+        shaded_region(ctx,pt,neck,lo,hi,shade(o.outer_color,.16),lit=True)
+        surface_polyline(ctx,pt,neck,[(a,lo+.025*hh) for a in range(-180,181,4)],gold,FINE*1.55)
+        for sign in (-1.,1.):
+            surface_polyline(ctx,pt,neck,[(sign*9.,lo+.035*hh),(sign*7.,hi-.02*hh)],o.top_color,FINE*1.6)
+        parts.append(Part('registrar_collar','torso',33.57,pt.els,'Civil service stand collar'))
+    for depth,side,_ in SIDES:
+        for upper in (True,False):
+            arm=outer_sleeve_profile(ctx,side,upper)
+            if arm is None:
+                continue
+            sleeve=arm.shell(.15*k,.15*k)
+            pt=ctx.new()
+            if upper:
+                tube3(ctx,pt,sleeve.a,sleeve.b,sleeve.r0,sleeve.r1,light(o.outer_color,.12),
+                      profile=sleeve,span=(.015,.13),round_a=True,round_b=False)
+                pt.line(sleeve.outline(ctx.view,.015,.13,round_a=True,round_b=False).end_cap,
+                        gold,FINE*1.35,smooth=False)
+            else:
+                pt.flat([sleeve.outline(ctx.view,.80,.96,round_a=False,round_b=False).polygon],facing)
+                for lo,hi in ((.80,.826),(.929,.956)):
+                    pt.flat([sleeve.outline(ctx.view,lo,hi,round_a=False,round_b=False).polygon],gold)
+            bone=f'{depth}_arm_{"u" if upper else "l"}'
+            parts.append(Part(f'{bone}_registrar_trim',bone,zmap[bone]+.74,pt.els,'Civil service sleeve facing'))
+    return parts
+
+
+def manifest_folio(ctx, zmap):
+    """Indexed document folio in the gripping hand, projected in 3D.
+
+    Front/back covers, paper edge and spine are separate physical faces.
+    The folio and seal do not billboard towards every camera. An open hand
+    hides the held item using the shared grip visibility channel.
+    """
+    from ...chargen.draw import grip_point
+
+    fig=ctx.fig
+    k=fig.k
+    # A mirrored authoring view is flipped at publication. Reflect the
+    # item into its other pre-flip grip to preserve physical handedness.
+    mirrored=ctx.view.mirrored
+    side,depth=('left','far') if mirrored else ('right','near')
+    lateral=-1. if mirrored else 1.
+    g=grip_point(fig,side)
+    # Tilt the rectangular cover towards the right/front quadrant; the
+    # bottom edge passes through the fist. Keep a real thickness in profile.
+    def point(x,y,d):
+        return (g[0]+lateral*k*(.68*x+.10*y-.733*d),
+                g[1]+k*(-.15*x+.989*y),
+                g[2]+k*(.733*x+.11*y+.68*d))
+    pt=ctx.new()
+    def p(x,y,d):return ctx.p(point(x,y,d))
+    def face(coords,color):
+        pt.region([[p(*v) for v in coords]],color,outline=FINE*.85)
+    cover='#394563'; spine='#50384a'; paper='#e6dac1'; gold='#d1aa62'
+    x0,x1,y0,y1=-8.6,12.8,-29.,1.8
+    back,front=-1.8,1.8
+    # Painter-sort the six faces of the box and embellish each one directly
+    # after its face, so a more distant cover cannot overwrite the spine.
+    faces=[('front',[(x0,y0,front),(x1,y0,front),(x1,y1,front),(x0,y1,front)],cover),
+           ('back',[(x0,y0,back),(x1,y0,back),(x1,y1,back),(x0,y1,back)],shade(cover,.12)),
+           ('top',[(x0,y0,back),(x1,y0,back),(x1,y0,front),(x0,y0,front)],paper),
+           ('bottom',[(x0,y1,back),(x1,y1,back),(x1,y1,front),(x0,y1,front)],shade(paper,.24)),
+           ('spine',[(x0,y0,back),(x0,y0,front),(x0,y1,front),(x0,y1,back)],spine),
+           ('edge',[(x1,y0,back),(x1,y0,front),(x1,y1,front),(x1,y1,back)],paper)]
+    def face_depth(entry):return sum(ctx.view.depth(point(*v)) for v in entry[1])/4
+    for kind,coords,col in sorted(faces,key=face_depth):
+        face(coords,col)
+        if kind in ('front','back'):
+            d=front if kind=='front' else back
+            # Inset ruling and bound corners on both covers.
+            rect=[p(x0+1.4,y0+1.8,d),p(x1-1.4,y0+1.8,d),p(x1-1.4,y1-1.8,d),p(x0+1.4,y1-1.8,d)]
+            pt.line(rect+[rect[0]],gold,FINE*.75,smooth=False)
+            pt.flat([[p(x0,y0,d),p(x0+2.8,y0,d),p(x0+2.8,y1,d),p(x0,y1,d)]],spine)
+            for y in (y0+2.,y1-2.):
+                pt.line([p(x0+.3,y,d),p(x0+2.5,y,d)],gold,FINE*1.1,smooth=False)
+            if kind=='front':
+                pt.flat(polygons(lambda x,y:p(3.+4.25*x,-16.0+4.25*y,d)),gold)
+                # Blank title plate and red document seal, no tiny fake text.
+                pt.region([[p(-2.,-24.8,d),p(9.,-24.8,d),p(9.,-21.5,d),p(-2.,-21.5,d)]],paper,outline=FINE*.55)
+                pt.line([p(0,-23.1,d),p(7,-23.1,d)],'#84745e',FINE*.65,smooth=False)
+                pt.region([[p(8.8,-10.,d),p(12.8,-10.,d),p(12.8,-6.4,d),p(8.8,-6.4,d)]],spine,outline=FINE*.6)
+                seal=[p(9.1+1.25*x,-8.2+1.25*y,d) for x,y in ((0,-1),(.8,-.5),(1,.4),(0,1),(-1,.4),(-.8,-.5))]
+                pt.region([seal],'#a24742',outline=FINE*.55)
+        elif kind in ('top','edge','bottom'):
+            for d in (-.85,.25,.95):
+                if kind=='edge': line=[p(x1,y0+.55,d),p(x1,y1-.55,d)]
+                else:
+                    y=y0 if kind=='top' else y1
+                    line=[p(x0+.55,y,d),p(x1-.55,y,d)]
+                pt.line(line,'#aa9c83',FINE*.55,smooth=False)
+    # Three index tabs rise from the paper block; their back and front use
+    # the same geometry. Tabs are above the covers, not pasted on the torso.
+    for x,h,col in ((-3.8,3.0,'#bb9965'),(2.1,4.2,'#e6d9b7'),(8.0,2.5,'#a85b50')):
+        pt.region([[p(x,y0+.10,0),p(x,y0-h,0),p(x+3.2,y0-h,0),p(x+3.2,y0+.10,0)]],col,outline=FINE*.7)
+    return [Part('manifest_folio',f'{depth}_grip',zmap[f'{depth}_arm_hand']-.2,pt.els,
+                 'Sealed indexed manifest folio',opacity=f'{depth}_hand_vis',opacity_default=1)]
+
+
+GEAR={'authority_registrar_dress':registrar_dress,
+      'authority_manifest_folio':manifest_folio,
+      'authority_diplomatic_stole':diplomatic_stole,
       'authority_woven_headband':woven_headband,
       'authority_inspector_dress':inspector_dress,
       'authority_commissioner_mantle':commissioner_mantle,

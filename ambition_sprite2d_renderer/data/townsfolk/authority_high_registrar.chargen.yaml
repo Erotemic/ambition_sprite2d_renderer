@@ -1,0 +1,80 @@
+# Civilian leadership of the Manifest Office; distinct from the existing clerk.
+schema: ambition-chargen-v1
+name: High Registrar
+base: slim_male
+seed: 7193
+body:
+  height_cm: 182
+  head: 0.160
+  shoulders: 0.90
+  chest: 0.92
+  waist: 0.86
+  hips: 0.92
+  belly: 0.03
+  limbs: 0.91
+  age: 0.46
+  neck_profile: anatomical
+  neck: 1.04
+face:
+  construction: smooth
+  eye_shape: narrow
+  eye_size: 0.97
+  eye_spacing: 0.98
+  brow: straight
+  brow_weight: 1.20
+  nose: straight
+  nose_size: 0.99
+  mouth: neutral
+  mouth_width: 0.92
+  expression_profile: high_registrar
+  jaw: long
+  jaw_width: 0.88
+  head_width: 0.93
+  cheekbones: 0.43
+  jaw_roundness: 0.45
+  relief: 0.78
+hair:
+  style: side_part
+  volume: 0.95
+  facial: none
+palette:
+  skin: '#c18f64'
+  hair: '#25232c'
+  eyes: '#413028'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#d9d2bf'
+  top_fit: fitted
+  tucked: true
+  outer: coat
+  outer_length: knee
+  outer_color: '#303e60'
+  outer_open: false
+  outer_vent: 0.64
+  outer_flare: 0.24
+  outer_finish: ceremonial_delta
+  bottom: trousers
+  bottom_color: '#283145'
+  fit: regular
+  shoes: shoes
+  shoe_color: '#242630'
+  shoe_style: regular
+  hat: none
+  accessories: [rectangular_glasses]
+  accent_color: '#cba560'
+  trim_color: '#626d87'
+  gloves: none
+  wardrobe: []
+game:
+  character_id: npc_authority_high_registrar
+  description: The High Registrar of the Gate Authority, responsible for travel authorization and records policy. A narrow tailored coat, rectangular spectacles and a sealed indexed folio. Distinct from the Registrar of the Manifest Office.
+  rows: townsfolk
+  extra_rows: [run, skid, jump, fall, land, crouch]
+  gear: [authority_registrar_dress, authority_manifest_folio]
+  traits: [human, authority, faction_leader, ga_duty_registration]
+  concept: authority_high_registrar
+  identity_kind: original
+  action_set: bare_hands
+  frame_bottom_padding: 32
