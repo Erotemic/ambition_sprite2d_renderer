@@ -179,8 +179,11 @@ def target(part,vertical):
         else: points.update(axle_start=(w/2-dw/2,h/2),axle_end=(w/2+dw/2,h/2))
         return {'anchors':{k:{'x':x,'y':y} for k,(x,y) in points.items()}}
     def render(out_dir,**_):
+        # A turn is one long row of wide frames. Packed (`trim=True`), its
+        # frames go onto 4096 px pages a device draws; as a grid row it
+        # was a page up to 11812 px wide, past wgpu's default 8192 limit.
         out=build_sheet(target=name,rows=rows,render_fn=frame,out_dir=Path(out_dir),
-                        frame_size=size,frame_meta_fn=anchors,auto_crop=False,trim=False,
+                        frame_size=size,frame_meta_fn=anchors,auto_crop=False,trim=True,
                         actor_metadata=meta)
         return [out[k] for k in ('canonical','canonical_transparent','spritesheet','yaml','ron','actor','preview')]
     def canonical(out_dir,**_):
