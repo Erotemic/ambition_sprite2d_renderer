@@ -30,6 +30,10 @@ class Amphibian:
     trousers: RGBA
     trousers_dark: RGBA
     stout: bool = False
+    #: Catalog character id and review display name of the resident this
+    #: rig publishes as; the sheet stem follows ``name``.
+    character_id: str = ''
+    display: str = ''
 
 
 def color(r, g, b):
@@ -37,22 +41,24 @@ def color(r, g, b):
 
 
 FROG = Amphibian(
-    'frog', Build(hip_up=48.5, thigh=23.5, shin=23., neck=(1., -30.),
+    'civilian_frog', Build(hip_up=48.5, thigh=23.5, shin=23., neck=(1., -30.),
                   upper=17., fore=17., near_shoulder=(-7., -25.5),
                   far_shoulder=(7., -25.5), near_hip=(-4., 0.), far_hip=(4., 0.),
                   ankle_up=4., head_up=(2., -7.), height=104., half_width=(14., 19.)),
     color(119, 151, 79), color(64, 99, 54), color(169, 188, 104), color(202, 211, 151),
     color(61, 113, 107), color(39, 76, 75), color(108, 150, 135),
-    color(232, 221, 183), color(172, 144, 96), color(116, 93, 61))
+    color(232, 221, 183), color(172, 144, 96), color(116, 93, 61),
+    character_id='npc_frog_fred', display='Fredrick Frog')
 
 TOAD = Amphibian(
-    'toad', Build(hip_up=36.5, thigh=17.5, shin=17., neck=(0., -29.),
+    'civilian_toad', Build(hip_up=36.5, thigh=17.5, shin=17., neck=(0., -29.),
                   upper=14., fore=13., near_shoulder=(-10., -24.),
                   far_shoulder=(10., -24.), near_hip=(-5., 0.), far_hip=(5., 0.),
                   ankle_up=4., head_up=(1., -7.), height=92., half_width=(21., 23.)),
     color(157, 121, 77), color(103, 74, 49), color(194, 158, 107), color(219, 188, 133),
     color(164, 120, 69), color(99, 73, 47), color(194, 156, 103),
-    color(119, 70, 57), color(81, 103, 81), color(49, 67, 52), True)
+    color(119, 70, 57), color(81, 103, 81), color(49, 67, 52), True,
+    character_id='npc_toad_theo', display='Theodore Toad')
 
 INK = color(48, 45, 32)
 CREAM = color(245, 230, 182)
@@ -386,7 +392,8 @@ def metadata(a,X):
     face_y=X.ground-b.hip_up+b.neck[1]+b.head_up[1]
     traits=['humanoid','amphibian','civilian','toad' if a.stout else 'frog']
     return {
-        'actor':{'character_id':'npc_'+a.name,'display_name':a.name.capitalize()},
+        'actor':{'character_id':a.character_id or 'npc_'+a.name,
+                 'display_name':a.display or a.name.capitalize()},
         'body':{'body_plan':'HumanoidBiped','body_kind':'Standard','mass_class':'Light',
                 'traits':traits,'locomotion_hint':'Walk'},
         'capabilities':{'traversal':{'walk':True,'jump':True,'swim':True,'door_access':['public']},
