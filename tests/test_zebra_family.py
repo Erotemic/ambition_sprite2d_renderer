@@ -92,3 +92,24 @@ def test_runtime_publication(target, tmp_path):
             box = visible_bbox(im)
             assert box is not None
             assert min(box[0], box[1], im.width - box[2], im.height - box[3]) >= 2
+
+
+@pytest.mark.parametrize('target', [grevys_zebra, plains_zebra])
+def test_zebra_jaw_is_articulated_at_cheek(target):
+    """The jaw shares the head frame at rest, but opens independently."""
+    from ambition_sprite2d_renderer.authoring.rig import rotate_point
+    for row, i, n in [('idle', 0, 12), ('attack_side', 5, 12)]:
+        with recorded_paint(paint=False) as record:
+            image = target.render_frame(row, i, n)
+        parts = {op.name: op for op in record.ops_for(image)}
+        head, jaw = parts['head'], parts['jaw']
+        assert jaw.parent == 'head'
+        assert head.parent == 'neck'
+        assert parts['neck'].parent == 'torso'
+        dx, dy = (a-b for a,b in zip(jaw.world, head.world))
+        hinge = rotate_point((dx, dy), -head.degrees)
+        assert hinge == pytest.approx((-9., 4.), abs=.6)
+        if row == 'idle':
+            assert jaw.degrees == pytest.approx(head.degrees)
+        else:
+            assert jaw.degrees > head.degrees + 5

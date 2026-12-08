@@ -1,7 +1,7 @@
 """Zebra pelage and crest anatomy on the common articulated equine rig.
 
-The coat is drawn in each part's own frame. Broad tapered bands wrap the
-barrel, neck, and rump; limb-local chevrons bend with the bones. No per-pose
+The coat is drawn in each part's own frame. Species-specific tapered bands wrap the
+barrel, neck, and rump; limb-local bands bend with the bones. No per-pose
 marking rasters or separate locomotion implementation are necessary.
 """
 from __future__ import annotations
@@ -10,22 +10,23 @@ import math
 from contextlib import contextmanager
 from dataclasses import replace
 
-from PIL import ImageChops
+from PIL import Image, ImageChops
 
 from ...authoring.common_draw import Canvas
-from ...core.curves import catmull_rom_path
+from ...authoring.rig import add, rotate_point as rot
+from ...core.curves import bezier, catmull_rom_path
 from ._equine_family import EquineArt, LAND_POSTURE, Palette
 
 
 PALETTES = {
     'grevys_zebra': Palette(
-        '#151516', '#f1f0ea', '#fffdf6', '#d3d0c8', '#b4b1ab', '#ffffff',
-        '#aaa7a2', '#151516', '#3b3d40', '#241f21', '#111111', '#47484a',
+        '#17191b', '#f3f1e9', '#fffdf7', '#dfddd5', '#bdbbb4', '#ffffff',
+        '#aaa8a1', '#202225', '#55585b', '#232528', '#151719', '#535457',
         '#7b7c80', '#dcc7b7', '#846345', '#362220', '#fbf6e8',
     ),
     'plains_zebra': Palette(
-        '#171718', '#f4f2eb', '#fffef9', '#d0ccc2', '#aeaaa1', '#ffffff',
-        '#353236', '#171718', '#36383b', '#282322', '#111111', '#505154',
+        '#19191a', '#f2eee4', '#fffaf0', '#d4cfc4', '#b5afa5', '#ffffff',
+        '#393638', '#202124', '#535357', '#242324', '#141415', '#535154',
         '#828488', '#d5c1af', '#765039', '#3b241f', '#f9f4e4',
     ),
 }
@@ -35,12 +36,12 @@ class ZebraArt(EquineArt):
     def __init__(self, species: str):
         self.kind = species
         self.fine = species == 'grevys_zebra'
-        posture = replace(LAND_POSTURE, body_y=-6., neck_pitch=21., head_pitch=17.,
-                          fore_scale=1.045, hind_scale=.99, shoulder=.85,
-                          barrel_span=1.22, neck_length=.88) if self.fine else replace(
-                              LAND_POSTURE, body_y=1., neck_pitch=25., head_pitch=13.,
+        posture = replace(LAND_POSTURE, body_y=-8., neck_pitch=19., head_pitch=7.,
+                          fore_scale=1.075, hind_scale=1.02, shoulder=.74,
+                          barrel_span=1.31, neck_length=.94) if self.fine else replace(
+                              LAND_POSTURE, body_y=1., neck_pitch=24., head_pitch=4.,
                               fore_scale=.975, hind_scale=.92, shoulder=1.05,
-                              barrel_span=1.20, neck_length=.82)
+                              barrel_span=1.25, neck_length=.83)
         super().__init__('horse', posture=posture, target_name=species,
                          palette=PALETTES[species], fire_capable=False)
         self.BODY_BOX = (104, 106 if self.fine else 113, 289, 307)
@@ -102,7 +103,44 @@ class ZebraArt(EquineArt):
         if c.cached:
             return
         with self.clipped_marks(c):
-            {'torso':self.torso_marks,'neck':self.neck_marks,'head':self.head_marks,'jaw':self.jaw_marks}[region](c,view)
+            {'torso':self.torso_marks,'neck':self.neck_marks,'head':self.head_marks}[region](c,view)
+
+    def torso(self, c, at, pitch, view):
+        if view == 'front':
+            return super().torso(c, at, pitch, view)
+        with c.part('torso', key=('zebra_torso', view), at=at, degrees=pitch):
+            if c.cached:
+                return
+            center = c.center[0]
+            scale = self.posture.barrel_span
+            c.local.transform = lambda p: (center + (p[0]-center)*scale, p[1])
+            q = view == 'quarter'
+            back, front = (-55, 52) if q else (-65, 64)
+            # Grevy's is long-bodied with a flatter back, a narrower chest,
+            # and a pale ventral surface. Plains has a rounder barrel and croup.
+            bottom = 36 if self.fine else 44
+            outline = [(back, -12), (back+5, -35), (back+23, -39),
+                       (-15, -33), (12, -36), (front-17, -40),
+                       (front+1, -24), (front+4, -4), (front-7, 22),
+                       (front-25, bottom-5), (6, bottom+4),
+                       (-20, bottom-4), (back+19, bottom-13), (back+5, 11)]
+            c.spline_polygon(outline, self.p.COAT, self.p.INK, 1.55, steps=8)
+            self.coat_marks(c, 'torso', view)
+            # Soft light across the barrel tones the dark bands as well as
+            # the white fur. Work only inside the existing part alpha.
+            image = c.local.image
+            bbox = image.getbbox()
+            crop = image.crop(bbox)
+            alpha = crop.getchannel('A')
+            height = crop.height
+            for color, strength in [('#e5e1d6', lambda t: 24*max(0.,1-abs(t-.19)/.42)),
+                                    ('#514b47', lambda t: 50*max(0.,(t-.56)/.44)**1.5)]:
+                profile = Image.new('L', (1, height))
+                profile.putdata([round(strength(y/max(1,height-1))) for y in range(height)])
+                mask = profile.resize(crop.size)
+                crop = Image.composite(Image.new('RGBA',crop.size,color), crop, mask)
+            crop.putalpha(alpha)
+            image.paste(crop,bbox[:2])
 
     def torso_marks(self, c, view):
         fine = self.fine
@@ -118,109 +156,239 @@ class ZebraArt(EquineArt):
         sx=.83 if view=='quarter' else 1.
         def B(knots, widths, color=None):
             self.band(c,[(x*sx,y) for x,y in knots], [w*sx for w in widths], color)
-        # Rump bands wrap in a fan. Grevy's rear has many close, angular bands;
-        # the plains zebra has broad sweeps around the croup and thighs.
+        # Lay out the pattern on the coat rather than stamping uniform
+        # straight lines. The rear bands arc into the rump and haunch;
+        # the flank ribbons terminate at the Grevy's white belly.
         if fine:
             for j in range(10):
-                y=-51+j*8.4
-                B([(-79,y-5),(-65,y-1),(-54,y+7),(-47,y+18),(-39,y+25)], [4.5,4.7,4.1,3.8,2.6])
-            for j,x in enumerate(range(-37,42,7)):
-                tip=27-2.5*math.cos(j*.8)
-                B([(x-9,-53),(x-4,-28),(x+1,-5),(x+5,13),(x+4,tip)], [4.7,4.7,4.5,3.8,.3])
-            # A few convergent branches at the flank break mechanical spacing.
-            B([(-25,-20),(-24,-6),(-22,7),(-21,15)],[1.2,1.9,2.2,.3])
-            B([(27,-29),(31,-15),(32,4),(31,15)],[2.,2.6,2.,.25])
+                y = -50 + j*7.8
+                B([(-80,y-8),(-66,y-4),(-56,y+2),(-49,y+11),(-45,y+19)],
+                  [3.7,4.0,3.8,3.4,1.8])
+            for j in range(15):
+                x = -41 + j*5.9 + .4*math.sin(j*1.8)
+                tip = 24 + 2.5*math.cos(j*.72) + 1.2*math.sin(j*2.1)
+                bend = 1.5*math.sin(j*.39)
+                B([(x-5,-48),(x-2,-27),(x+bend,-8),(x+3+bend,9),(x+4+bend,tip)],
+                  [3.8,3.8,3.45+0.2*math.sin(j),3.1,.1])
+            # The last stripe meets the shoulder rather than leaving a
+            # rectangular white patch just behind the foreleg.
+            B([(47,-47),(50,-24),(54,-5),(49,15),(46,34)], [4.4,4.6,4.1,3.4,.2])
         else:
-            for j in range(5):
-                y=-56+j*20
-                B([(-81,y-10),(-63,y-1),(-47,y+12),(-34,y+30)], [11.,12.6,11.6,9.5])
-            for j,x in enumerate((-29,-9,12,33,54)):
-                B([(x-11,-55),(x-6,-24),(x+2,1),(x+7,25),(x+4,47)], [11.8,12.2,11.9,10.6,9.2])
-                if j in (0,1,3):
-                    B([(x-17,-37),(x-13,-16),(x-9,6),(x-5,28),(x-4,39)], [1.4,2.1,2.0,1.7,.4], '#827e78')
-        # Transition from the barrel into the foreground shoulder. The
-        # separate upper-arm raster owns the nested lambda bands, so there
-        # are no overlapping fans painted on top of one another.
-        for j in range(3 if fine else 2):
-            x=40+j*(7 if fine else 13)
-            w=4.2 if fine else 9.5
-            B([(x-9,-48),(x-4,-20),(x+4,3),(x+1,25),(x-3,39)], [w,w,w,w*.8,w*.4])
+            # The rump is a series of concentric sweeping arcs, rather
+            # than several stripes converging into a black patch.
+            for knots,w in [
+                ([(-62,-47),(-65,-32),(-72,-20),(-83,-13)],9.),
+                ([(-49,-49),(-53,-31),(-59,-15),(-69,-4),(-79,0)],10.),
+                ([(-34,-49),(-37,-29),(-45,-8),(-56,9),(-73,22)],10.5),
+                ([(-20,-49),(-20,-29),(-26,-7),(-35,17),(-49,43)],10.5),
+            ]:
+                B(knots,[w]*len(knots))
+            # Broad, irregular vertical bands continue to the belly.
+            for x,w,bend in [(-4,10.,-1),(14,11.,3),(33,10.,4),(51,9.,-2)]:
+                B([(x-9,-51),(x-5,-29),(x+bend*.4,-5),(x+bend,18),(x+bend-2,50)],
+                  [w*.90,w,w*1.06,w,w*.81])
+            # A secondary branch of the haunch stripe fans out into the
+            # widening ventral flank, avoiding a triangular unstriped gap.
+            B([(-16,-20),(-15,-7),(-19,11),(-24,27),(-26,49)],
+              [.4,4.5,6.6,7.3,7.])
+            # A faint brown-grey shadow stripe between a few main stripes.
+            # This varies by population, so keep it subsidiary to the pattern.
+            for x in (5,24):
+                B([(x-7,-38),(x-2,-16),(x+2,5),(x+4,26),(x+2,41)],
+                  [.4,1.4,2.,1.7,.2], '#9d9588')
 
-    def neck_marks(self, c, view):
-        fine = self.fine
-        n=12 if fine else 8
-        step=8.8 if fine else 13.7
+    def neck_profile(self, view):
+        """Dorsal and ventral curves, also used to root the crest."""
+        top = 12 if view == 'quarter' else 18
+        back = bezier((top-18, -79), (top-31, -64), (-29, -28), (-40, 1), n=24)
+        throat = catmull_rom_path([(top+16,-79),(top+15,-67),(23,-43),
+                                  (24,-23),(28,-7),(25,10),(17,23)],
+                                 closed=False, steps=6)
+        return back, throat
+
+    def neck(self, c, base, pitch, view, sway):
+        if view == 'front':
+            return super().neck(c, base, pitch, view, sway)
+        back, throat = self.neck_profile(view)
+        # The basal cap is buried in the ribcage, not an outlined separate
+        # object. The rear edge feathers into the withers and the fore edge
+        # into the scapular mass. Keep the moving neck and mane independent.
+        with c.part('neck', key=('zebra_neck', view), at=base, degrees=pitch,
+                    parent='torso', scale_y=self.posture.neck_length):
+            if not c.cached:
+                cap = catmull_rom_path([back[-1],(-37,15),(-23,27),(-5,30),throat[-1]],
+                                        closed=False,steps=5)
+                c.poly(back+cap[1:]+throat[::-1], self.p.COAT, None)
+                self.coat_marks(c, 'neck', view)
+                # Shade all the pelage (including the dark stripes).
+                self.shade_neck(c)
+                # Trace only the externally visible edges; no transverse
+                # outline across the neck/body joint or poll beneath the head.
+                c.line(back[:-3], self.p.INK, 1.45)
+                c.line(throat[2:-1], self.p.INK, 1.45)
+                # Blend the buried overlap into the torso below. Alpha is
+                # continuous in neck-local coordinates and moves with it.
+                alpha=c.local.image.getchannel('A')
+                box=alpha.getbbox()
+                sx,sy=(v*c.local.s for v in c.center)
+                mask=Image.new('L',(box[2]-box[0],box[3]-box[1]))
+                def opacity(x,y):
+                    # The dorsal root overlaps the barrel earlier than the
+                    # forward chest; follow that slanted attachment rather
+                    # than introducing a horizontal cut across the pelage.
+                    start=3.-14.*max(0.,min(1.,(-x+5.)/40.))
+                    t=max(0.,min(1.,(y-start)/(29.-start)))
+                    return round(255*(1-t*t*(3-2*t)))
+                mask.putdata([opacity((x-sx)/c.local.s,(y-sy)/c.local.s)
+                              for y in range(box[1],box[3])
+                              for x in range(box[0],box[2])])
+                alpha.paste(ImageChops.multiply(alpha.crop(box),mask),box[:2])
+                c.local.image.putalpha(alpha)
+        self.neck_mane(c, base, pitch, view, sway)
+        return add(base, rot((12 if view=='quarter' else 18,-78*self.posture.neck_length),pitch))
+
+    def shade_neck(self,c):
+        image=c.local.image
+        box=image.getbbox()
+        crop=image.crop(box)
+        alpha=crop.getchannel('A')
+        w,h=crop.size
+        for color, strength in [('#fff9ec', lambda t: 23*max(0.,1-abs(t-.28)/.35)),
+                                ('#514c47', lambda t: 45*max(0.,(t-.55)/.45)**1.4)]:
+            profile=Image.new('L',(w,1))
+            profile.putdata([round(strength(x/max(1,w-1))) for x in range(w)])
+            crop=Image.composite(Image.new('RGBA',crop.size,color),crop,profile.resize(crop.size))
+        crop.putalpha(alpha)
+        image.paste(crop,box[:2])
+
+    def neck_marks(self,c,view):
+        fine=self.fine
         if view=='front':
-            for j in range(n):
-                y=-83+j*step
-                w=4.1 if fine else 7.8
-                self.band(c,[(-38,y-9),(-17,y+2),(0,y+10),(17,y+2),(38,y-9)], [w]*5)
+            for j in range(14 if fine else 9):
+                y=-86+j*(7.6 if fine else 12.5)
+                w=3.8 if fine else 7.2
+                self.band(c,[(-39,y-7),(-18,y+2),(0,y+8),(18,y+2),(39,y-7)], [w]*5)
             return
-        # The coat follows the long axis of the neck in cross-section, with
-        # the lines bending toward the throat, not parallel vertical bars.
+        n=14 if fine else 8
+        # Ribbons sweep from the dorsal crest toward the lower throat;
+        # near the withers they flare down onto the shoulder.
         for j in range(n):
-            y=-82+j*step
-            dx=18 if view=='side' else 12
-            w=4.9 if fine else 8.5
-            self.band(c,[(-39,y-15),(-12+dx*(1-j/n),y-7),(3,y+5),(17,y+13),(41,y+14)], [w,w,w*1.05,w,w*.8])
+            t=(j+.15)/(n-1)
+            y=-85+104*t
+            w=(4.0 if fine else 8.1)*(1+.09*math.sin(j*1.7))
+            rise=16+15*t
+            self.band(c,[(-47,y-9),(-24,y-5),(-5,y+rise*.28),
+                         (13,y+rise*.72),(40,y+rise)], [w*.9,w,w,w*.93,w*.55])
 
-    def head_marks(self, c, view):
+    def head_marks(self,c,view):
         fine=self.fine
         if view=='front':
             for j in range(5 if fine else 4):
-                x=2.5+j*(3.5 if fine else 4.4)
+                x=2.8+j*(3.6 if fine else 4.7)
                 for sign in (-1,1):
                     a=sign*x
-                    w=2.0 if fine else 2.6
-                    self.band(c,[(a*.45,-31),(a,-20),(a*1.1,-10),(a*.84,1),(a*.52,20)], [w,w,w,w,.3])
-            for sign in (-1,1):
-                for j in range(5 if fine else 3):
-                    y=-10+j*(6.4 if fine else 10.)
-                    w=2.6 if fine else 4.4
-                    self.band(c,[(sign*26,y-4),(sign*17,y+1),(sign*11,y+6)], [w,w,w*.7])
-            c.oval((0,29),18,10,self.p.MUZZLE,self.p.INK,.8)
+                    self.band(c,[(a*.55,-31),(a,-20),(a*1.12,-9),
+                                 (a*.85,3),(a*.55,20)], [2.1 if fine else 3.1]*4+[.3])
             return
-        end=39 if view=='quarter' else 52
-        # Forehead bands converge along the bridge; cheek bands curve
-        # under the eye, rather than crossing the forehead like a grid.
-        for j in range(7 if fine else 5):
-            x=-15+j*(4.8 if fine else 7.)
-            w=2.4 if fine else 3.8
-            self.band(c,[(x,-36),(x+2,-25),(x+5,-16),
-                         (x+10,-8),(min(end-10,x+15),-1)], [w,w,w,w,.45])
-        for j in range(5 if fine else 3):
-            y=-7+j*(5.8 if fine else 10.4)
-            w=2.8 if fine else 4.9
-            self.band(c,[(-26,y-7),(-16,y-3),(-7,y+2),
-                         (5,y+1),(end-11,y+8)], [w,w,w,w,w*.55])
-        # A few thin, oblique nasal bands run into the muzzle patch.
-        for j in range(4 if fine else 2):
-            x=19+j*(6.7 if fine else 13.0)
-            self.band(c,[(x,-15),(x+2,-4),(x+4,7),(x+8,18)],
-                      [2.2 if fine else 3.8]*4)
-        # Zebra muzzle is a compact patch, not the domestic horse blaze.
-        self.shape(c,(end-14,9),((end-7,8),(end+1,9),(end+4,14)),((end+7,23),(end+1,29),(end-10,28)),((end-18,28),(end-22,22),(end-20,17)),((end-18,13),(end-16,10),(end-14,9)),fill=self.p.MUZZLE,edge=None)
+        sx=.76 if view=='quarter' else 1.
+        def B(points,widths):
+            self.band(c,[(x*sx,y) for x,y in points],[w*sx for w in widths])
+        # Non-crossing stripes follow the bridge toward the nose; nested
+        # cheek arcs curl around the eye and run down to the jawline.
+        for j in range(7 if fine else 4):
+            x=-9+j*(4.7 if fine else 8.2)
+            w=2.5 if fine else 4.4
+            B([(x-5,-35),(x,-25),(x+7,-14),(x+14,-5),(x+21,4),(x+24,13)],
+              [w,w,w,w*.95,w*.8,.3])
+        for j in range(6 if fine else 4):
+            y=-23+j*(6.0 if fine else 9.0)
+            w=2.5 if fine else 4.5
+            B([(-30,y),(-20,y+4),(-12,y+13),(-5,y+19),(3,y+23),(15,y+25)],
+              [w,w,w,w,w*.8,.45])
+        # Extend the front-most cheek marking toward the lip, without
+        # painting across the muzzle or covering the nostril.
+        B([(11,4),(20,7),(27,12),(32,18)], [2.5 if fine else 4.5]*3+[.6])
 
-    def jaw_marks(self,c,view):
+    def head(self,c,at,angle,view,jaw,blink,ear_sway):
         if view=='front':
-            return
-        end=30 if view=='quarter' else 43
-        for x in range(-14,end-3,7 if self.fine else 12):
-            w=3.0 if self.fine else 5.8
-            self.band(c,[(x-4,-11),(x,-1),(x+6,10),(x+13,31)], [w,w,w,w*.8])
-        self.band(c,[(end-4,4),(end-2,17),(end-7,30)], [15.,18.,14.],self.p.MUZZLE)
+            return super().head(c,at,angle,view,jaw,blink,ear_sway)
+        q=view=='quarter'
+        sx=.76 if q else 1.
+        # The narrower Grevy's head has a slightly longer bridge. In a
+        # three-quarter view all muzzle and hinge landmarks foreshorten
+        # together, so upper and lower lip cannot drift apart.
+        length=55 if self.fine else 51
+        def P(x,y): return (x*sx,y)
+        def H(x,y): return add(at,rot(P(x,y),angle))
+        def shape(start,*segs,**kwargs):
+            self.shape(c,P(*start),*(tuple(P(*p) for p in seg) for seg in segs),**kwargs)
+        for j,(x,y) in enumerate(((-17,-14),(-4,-23))):
+            a=angle+ear_sway+(-19 if j==0 else 9)-self.posture.neck_pitch*.42
+            self.ear(c,'ear_far' if j==0 else 'ear_near',H(x,y),a,j==1,False)
+        # Jaw hinge at the rear of the cheek. At rest the jaw's dorsal edge
+        # lies under the upper lip. During a bite, only the lower jaw rotates.
+        hx,hy=-9,4
+        def J(x,y): return P(x-hx,y-hy)
+        def jshape(start,*segs,**kwargs):
+            self.shape(c,J(*start),*(tuple(J(*p) for p in seg) for seg in segs),**kwargs)
+        with c.part('jaw',key=('zebra_jaw',view,jaw>5),at=H(hx,hy),degrees=angle+jaw,parent='head'):
+            jshape((-16,1),((-8,-4),(5,0),(15,5)),
+                   ((26,11),(length-12,14),(length-2,17)),
+                   ((length+1,21),(length-2,26),(length-10,27)),
+                   ((length-25,27),(15,23),(0,20)),
+                   ((-11,19),(-19,10),(-16,1)),fill=self.p.COAT,edge=None)
+            if not c.cached:
+                with self.clipped_marks(c):
+                    for x in range(-10,37,5 if self.fine else 9):
+                        w=2.7 if self.fine else 4.7
+                        self.band(c,[J(x-4,2),J(x,10),J(x+3,18),J(x+6,26)],[w,w,w,w*.65])
+                    jshape((length-22,14),((length-13,11),(length-2,13),(length-1,17)),
+                           ((length+1,22),(length-3,26),(length-10,27)),
+                           ((length-17,26),(length-24,20),(length-22,14)),fill=self.p.MUZZLE,edge=None)
+            # The rear outline is hidden under the cheek. A single chin
+            # contour, and not two bulbous muzzle pads, defines the lower lip.
+            c.spline_line([J(-11,12),J(-2,20),J(15,23),J(length-10,27),J(length-4,25),J(length-2,21)],self.p.INK,1.2,steps=5)
+            if jaw>5:
+                c.spline_line([J(15,6),J(length-18,12),J(length-3,17)],self.p.MOUTH,2.8,steps=5)
+                for x in (length-14,length-9):
+                    c.poly([J(x,12),J(x+4,13),J(x+3,17),J(x,16)],self.p.TEETH,None)
+        with c.part('head',key=('zebra_head',view,blink),at=at,degrees=angle,parent='neck'):
+            shape((-23,-10),((-26,-25),(-10,-32),(6,-27)),
+                  ((17,-25),(22,-14),(30,-6)),
+                  ((37,0),(length-8,3),(length-2,9)),
+                  ((length+3,13),(length+1,19),(length-5,21)),
+                  ((length-13,22),(length-25,16),(15,13)),
+                  ((5,17),(-5,18),(-15,11)),
+                  ((-22,7),(-24,-1),(-23,-10)),fill=self.p.COAT,w=1.35)
+            self.coat_marks(c,'head',view)
+            # One continuous upper muzzle cap, painted after the stripes
+            # and before the nostril. The chin shares the same material.
+            shape((length-21,4),((length-12,3),(length-5,6),(length-2,9)),
+                  ((length+3,13),(length+1,19),(length-5,21)),
+                  ((length-13,22),(length-23,17),(length-25,13)),
+                  ((length-26,8),(length-24,5),(length-21,4)),fill=self.p.MUZZLE,edge=None)
+            c.oval(P(length-8,11),4.6*sx,3.4,self.p.INK,None,angle=-18)
+            c.spline_line([P(length-15,7),P(length-9,6),P(length-4,9)],
+                          '#d6d1c6' if self.fine else '#77716e',1.2,steps=4)
+            c.spline_line([P(length-18,17),P(length-11,19),P(length-5,19)],self.p.INK,1.05,steps=4)
+            # Small warm orbital plane preserves eye readability without
+            # interrupting the facial pattern with a giant unstriped patch.
+            if q:
+                self.eye(c,*P(-15,-10),rx=2.7,ry=2.6,angle=-10,blink=blink)
+            self.eye(c,*P(5,-11),rx=5.7,ry=3.9,angle=8,blink=blink)
+            self.forelock(c,view)
 
     def face_blaze(self):
         return False
 
     def eye(self,c,x,y,*,rx,ry,angle=0.,blink=False):
         if not blink:
-            # Eye socket is a pale almond amid the cheek stripes, not a
-            # ring of white sclera. The dark eye fills almost all of it.
-            c.spline_polygon([(x-rx-1.6,y-.2),(x-rx*.5,y-ry-1.3),
-                              (x+rx*.4,y-ry-1.1),(x+rx+1.1,y-.3),
-                              (x+rx*.5,y+ry*.65),(x-rx*.5,y+ry*.65)],
-                              '#c9bdb0',None,0,steps=6)
+            # A dark almond with a small, warm orbital highlight; no pale
+            # goggle ring. The eye remains legible on the dense coat.
+            c.spline_polygon([(x-rx-1.5,y-.3),(x-rx*.55,y-ry-1.5),
+                              (x+rx*.4,y-ry-1.0),(x+rx+1.,y-.5),
+                              (x+rx*.4,y+ry*.75),(x-rx*.55,y+ry*.6)],
+                              '#b0a396' if self.fine else '#a99a89',None,0,steps=6)
         super().eye(c,x,y,rx=rx,ry=ry,angle=angle,blink=blink)
 
     def forelock(self,c,view):
@@ -229,9 +397,9 @@ class ZebraArt(EquineArt):
             c.spline_polygon([(-5,-23),(-5,-31),(-2,-37),(1,-40),(4,-32),(6,-25),(2,-20),(-2,-20)], self.p.MANE,self.p.INK,.9,steps=5)
             c.line([(0,-36),(1,-26)],self.p.LIGHT,1.2)
         else:
-            c.spline_polygon([(-16,-23),(-15,-30),(-10,-35),(-6,-34),(-3,-38),(2,-33),(4,-25),(0,-20),(-7,-21)],self.p.MANE,self.p.INK,.9,steps=5)
-            c.line([(-10,-33),(-7,-23)],self.p.LIGHT,1.8)
-            c.line([(-3,-33),(-1,-24)],self.p.LIGHT,1.4)
+            c.spline_polygon([(-16,-23),(-14,-29),(-10,-32),(-6,-31),(-3,-34),(1,-30),(3,-25),(0,-21),(-7,-21)],self.p.MANE,self.p.INK,.9,steps=5)
+            c.line([(-10,-30),(-7,-23)],self.p.LIGHT,1.8)
+            c.line([(-3,-30),(-1,-24)],self.p.LIGHT,1.4)
 
     def neck_mane(self,c,base,pitch,view,sway):
         # Head-on the dorsal crest is hidden by the neck. Only the short
@@ -240,37 +408,46 @@ class ZebraArt(EquineArt):
             return
         with c.part('mane_0',key=('zebra_crest',view),at=base,degrees=pitch,
                     parent='neck',scale_y=self.posture.neck_length):
-            topx=12 if view=='quarter' else 18
-            roots=catmull_rom_path([(topx-14,-80),(topx-23,-65),(-22,-48),
-                                    (-27,-30),(-29,-13),(-23,1)],closed=False,steps=4)
+            # Use the same dorsal curve as the zebra neck. Draw a compact
+            # erect brush, tapering naturally toward the withers.
+            roots,_=self.neck_profile(view)
             outer=[]
             for j,(x,y) in enumerate(roots):
                 t=j/(len(roots)-1)
-                height=(19.0 if self.fine else 15.5)*math.sin(math.pi*(.18+.82*t))
-                h=max(1.,height*(1.+.10*((j%3)-1)))
-                outer.append((x-h*.85,y-h*.62))
-            c.poly(roots+outer[::-1],self.p.MANE,self.p.INK,1.1)
-            # Hair stripes follow the coat into the crest. The pale bands
-            # are finer on Grevy's than on plains zebra.
+                ax,ay=roots[max(0,j-1)]
+                bx,by=roots[min(len(roots)-1,j+1)]
+                d=max(.01,math.hypot(bx-ax,by-ay))
+                h=(15.5 if self.fine else 12.5)*(1-t**1.65)+2
+                h*=1+.085*math.sin(j*2.8)
+                outer.append((x-(by-ay)*h/d,y+(bx-ax)*h/d))
+            c.poly(roots+outer[::-1],self.p.MANE,self.p.INK,.95)
             for j in range(1,len(roots)-1,2 if self.fine else 3):
                 x,y=roots[j];u,v=outer[j]
-                self.band(c,[(x-1,y),(x+(u-x)*.52,y+(v-y)*.52),(u+.8,v+.7)],
-                          [1.5 if self.fine else 2.7,1.9 if self.fine else 3.3,1.2],self.p.LIGHT)
+                self.band(c,[(x,y),(x+(u-x)*.48,y+(v-y)*.48),(u,v)],
+                          [1.8 if self.fine else 3.0,2.0 if self.fine else 3.4,1.6],self.p.LIGHT)
+            # Individual hair tips break up the silhouette without adding a
+            # second disconnected mane layer.
+            for j in range(2,len(roots)-2):
+                x,y=roots[j];u,v=outer[j]
+                c.line([(u+(x-u)*.22,v+(y-v)*.22),(u+(u-x)*.12,v+(v-y)*.12)],
+                       self.p.MANE,.7)
 
     def ear(self,c,name,at,angle,near,front):
         with c.part(name,key=('zebra_ear',near,front),at=at,degrees=angle-13,parent='head'):
             if self.fine:
-                outer=[(-7,6),(-13,-6),(-14,-18),(-10,-29),(-3,-34),(4,-32),(11,-23),(13,-12),(10,0),(6,6)]
-                inner=[(-5,2),(-9,-6),(-10,-17),(-7,-26),(-2,-29),(4,-27),(8,-19),(8,-10),(5,1)]
+                outer=[(-7,6),(-14,-6),(-16,-20),(-13,-31),(-5,-37),(4,-36),(13,-30),(16,-19),(13,-6),(7,6)]
+                inner=[(-5,2),(-10,-7),(-12,-20),(-9,-29),(-3,-33),(4,-31),(10,-25),(11,-17),(8,-7),(5,1)]
             else:
-                outer=[(-7,6),(-10,-6),(-10,-18),(-5,-29),(0,-31),(6,-26),(10,-15),(9,-4),(5,6)]
+                outer=[(-6,6),(-9,-5),(-10,-16),(-5,-28),(0,-31),(5,-26),(9,-14),(8,-3),(5,6)]
                 inner=[(-4,1),(-7,-7),(-6,-17),(-3,-25),(1,-26),(5,-21),(6,-12),(5,0)]
             c.spline_polygon(outer,self.p.COAT if near else self.p.FAR,self.p.INK,1.3,steps=5)
             c.spline_polygon(inner,self.p.FIN if near else self.p.SHADE,None,0,steps=5)
-            c.spline_line([(-5,-18),(-3,-7),(2,0)],self.p.SHADE,1.4,steps=5)
+            c.spline_line([(-5,-20),(-3,-9),(2,0)],'#998c7f' if near else '#99958b',1.0,steps=5)
             c.spline_line([(-9,-12),(-7,-23),(-3,-29)],self.p.LIGHT,1.2,steps=5)
             # Dark ear backs/edges and pale interior are recognizable at scale.
-            c.spline_line([(-7,0),(-10,-10),(-10,-21)],self.p.INK,2.3,steps=4)
+            c.spline_line([(-7,0),(-10,-10),(-11 if self.fine else -8,-21)],self.p.INK,2.0,steps=4)
+            c.spline_polygon([(-7,5),(-7,-3),(-4,-10),(1,-5),(5,1),(5,6)],
+                             self.p.MANE,None,0,steps=5)
 
     def tail(self,c,at,pitch,view,wave,swimming):
         # Thin horse-like tail with a terminal switch; no broad root paddle.
@@ -295,23 +472,22 @@ class ZebraArt(EquineArt):
         # past the contour and are clipped to its silhouette. This also marks
         # the fetlock/cannon instead of leaving bare white shins.
         fine=self.fine
-        color=self.p.INK if near else '#48454a'
+        color=self.p.INK if near else '#3e3c3d'
         start=min(left[0][1],right[0][1])-2
         stop=max(left[-1][1],right[-1][1])+2
         span=max(abs(x) for x,y in left+right)+2
         # Lambda-shaped bands are prominent on BOTH species' forequarters.
         # Grevy's also has angled hindquarter patterns; plains hind legs use
         # unbranched, sweeping cross-bands.
-        chevron=fine or (fore and segment=='upper')
-        step=(7.0 if fine else 12.2) if segment=='upper' else (5.4 if fine else 8.8)
-        w=(2.9 if fine else 5.6) if segment=='upper' else (2.55 if fine else 4.3)
+        chevron=segment=='upper' and (fore or fine)
+        step=(6.6 if fine else 11.9) if segment=='upper' else (5.5 if fine else 8.5)
+        w=(2.9 if fine else 5.4) if segment=='upper' else (2.45 if fine else 4.0)
         with self.clipped_marks(c):
             y=start
             j=0
             while y<=stop+step:
                 if chevron:
-                    amp=(min(10.,span*.75) if segment=='upper' else min(4.6,span*.52))
-                    if segment=='cannon': amp*=.6
+                    amp=min(7.,span*.48)
                     if not fore:
                         # Grevy's hind-leg markings wrap the thigh and hock
                         # asymmetrically, with irregular changes of direction.
@@ -322,7 +498,7 @@ class ZebraArt(EquineArt):
                         knots=[(-span,y+amp*.68),(-span*.40,y+amp*.22),
                                (.7,y-amp*.70),(span*.48,y+.08*amp),(span,y+amp*.68)]
                 else:
-                    amp=span*.37 if fore else span*.26
+                    amp=span*(.16 if fine else .28) if fore else span*.32
                     knots=[(-span,y-amp),(-span*.45,y-amp*.3),(0,y+amp*.32),(span*.5,y+amp*.55),(span,y+amp*.25)]
                 self.band(c,knots,[w*.88,w,w*1.06,w,w*.85],color)
-                y+=step;j+=1
+                y+=step*(1+.10*math.sin(j*1.9));j+=1
