@@ -32,7 +32,7 @@ import math
 from dataclasses import replace
 from typing import Dict, List, Sequence, Tuple
 
-from ...chargen.motion import Clip, Kit, build_library, strike_keys
+from ...chargen.motion import Clip, Kit, build_library, running_poses, strike_keys
 from ...chargen.combat_turn import with_combat_turns
 from ...chargen.pose3d import Pose
 from ._alice_v2_contacts import with_contacts
@@ -187,30 +187,33 @@ def alice_library(fig) -> Dict[str, Clip]:
 
     # ---- locomotion: the pole carried --------------------------------------------------------
     def walk_pose(ph: float) -> Pose:
-        c, s = math.cos(ph), math.sin(ph)
+        c = math.cos(ph)
+        phase = ph / math.tau
         return k.pose(root=(0.0, -0.012 * abs(c) + 0.006, 0.0), lean=3.0, head=(-1.5, 0.0),
-                      rf=k.foot(R, 0.13 * c, max(0.0, -s) * 0.12, 0.0, toe=18 * max(0.0, -s) - 10 * max(0.0, c)),
-                      lf=k.foot(L, -0.13 * c, max(0.0, s) * 0.12, 0.0, toe=18 * max(0.0, s) - 10 * max(0.0, -c)),
+                      rf=k.step(R, phase, 0.32, 0.16),
+                      lf=k.step(L, phase + 0.5, 0.32, 0.16),
                       rh=carry(0.16 - 0.1 * c, 0.74, 74.0 + 5.0 * c, 0.2), lh=k.hand(L, 0.12 + 0.3 * c, 0.88, 0.16, pole=(0.25, 0.2, -1.0)))
 
     walk = _cycle([walk_pose(2 * math.pi * i / 8) for i in range(8)])
-    add(_seq("walk", 8, 95, True, walk, cat="locomotion"))
+    add(_seq("walk", 8, 60, True, walk, cat="locomotion"))
     add(_seq("walk_away", 8, 100, True, walk, view="back_3q", cat="locomotion"))
     add(_seq("walk_toward", 8, 100, True, walk, view="front_3q", cat="locomotion"))
 
-    def run_pose(ph: float) -> Pose:
-        c, s = math.cos(ph), math.sin(ph)
-        return k.pose(root=(0.0, -0.035 + 0.03 * abs(s), 0.0), lean=17.0, head=(-11.0, 0.0),
-                      rf=k.bfoot(R, 0.42 * c, 0.86 - 0.32 * max(0.0, -s), 0.04, toe=20 * max(0.0, -s)),
-                      lf=k.bfoot(L, -0.42 * c, 0.86 - 0.32 * max(0.0, s), 0.04, toe=20 * max(0.0, s)),
-                      rh=carry(0.3 - 0.08 * c, 0.62, 18.0 + 4.0 * c, 0.14), lh=k.hand(L, 0.3 + 0.45 * c, 0.6, 0.14, pole=(0.2, 0.4, -1.0)),
-                      face="determined")
+    def run_poses(sprint: bool) -> List[Pose]:
+        poses = running_poses(k, sprint=sprint, stride_scale=1.35)
+        out = []
+        for i, pose in enumerate(poses):
+            c = math.cos(math.tau * i / len(poses))
+            hands = {**pose.hands, R: carry(0.3 - 0.08 * c, 0.62, 18.0 + 4.0 * c, 0.14)}
+            out.append(replace(pose, hands=hands, lean=pose.lean + 2.0))
+        return out
 
-    run = _cycle([run_pose(2 * math.pi * i / 8) for i in range(8)])
-    add(_seq("run", 8, 72, True, run, cat="locomotion"))
-    add(_seq("dash", 6, 60, True, _cycle([_x(run_pose(2 * math.pi * i / 6), fx_speed=0.6) for i in range(6)]), cat="locomotion"))
+    run = _cycle(run_poses(False))
+    dash = run_poses(True)
+    add(_seq("run", 8, 43, True, run, cat="locomotion"))
+    add(_seq("dash", 6, 43, True, _cycle([_x(p, fx_speed=0.6) for p in dash]), cat="locomotion"))
     add(_seq("dash_startup", 4, 50, False, _even([at_ease(), _x(k.crouch(0.1, lean=26, rh=carry(-0.1, 0.6, 10.0), lh=k.hand(L, 0.45, 0.55)),
-                                                                 fx_speed=0.3), _x(run_pose(0.0), fx_speed=0.6)]), cat="locomotion"))
+                                                                 fx_speed=0.3), _x(dash[0], fx_speed=0.6)]), cat="locomotion"))
 
     # ---- talk, interact, the letter ---------------------------------------------------------------
     def talk_keys() -> List[Tuple[float, Pose]]:

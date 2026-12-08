@@ -32,6 +32,7 @@ from .family import family_of
 from .geometry import View
 from .pose3d import ITEM_REST, Foot, Hand, Pose, RestFrame, ViewSolver, blend
 from ..authoring.contact_cues import ContactCue
+from ..authoring.surface_gait import sample_step
 
 Vec = Tuple[float, float, float]
 
@@ -98,6 +99,13 @@ class Kit:
     def bfoot(self, side: str, fwd: float, down: float, out: float = 0.05, toe: float = 0.0, *, pole: Vec = (0.0, 0.0, 1.0)) -> Foot:
         sgn = -1.0 if side == "right" else 1.0
         return Foot((sgn * out * self.L, down * self.L, fwd * self.L), toe, (sgn * pole[0], pole[1], pole[2]), True)
+
+    def step(self, side: str, phase: float, half_stride: float, lift: float, *, stance: float = 0.5) -> Foot:
+        """Move the sole back at constant speed while it supports the body."""
+        fwd, height, pitch = sample_step(phase, 0.0, half_stride, lift,
+                                         stance=stance, pitch_per_lift=110.)
+        support = phase % 1.0 <= stance
+        return self.foot(side, fwd, height, toe=pitch, roll=float(support))
 
     def relax(self, side: str) -> Hand:
         f, d, o = self.rest_hand
@@ -310,7 +318,7 @@ def _stride_root_up(k: Kit, feet: Dict[str, Foot], clearance: float) -> float:
     return (max(bottoms)-fig.sole_y)/k.H + clearance
 
 
-def stride_poses(k: Kit, phases: Sequence[StridePhase]) -> List[Pose]:
+def stride_poses(k: Kit, phases: Sequence[StridePhase], *, stride_scale: float = 1.0) -> List[Pose]:
     """Counter-swing and support/flight on the existing humanoid solver.
 
     Ankles are root-relative here; the existing row-planting pass aligns
@@ -323,7 +331,7 @@ def stride_poses(k: Kit, phases: Sequence[StridePhase]) -> List[Pose]:
     for i, a in enumerate(phases):
         b = phases[(i+n//2) % n]
         def foot(side, key):
-            return k.bfoot(side, key.ankle_fwd, key.ankle_down, .045, toe=key.toe)
+            return k.bfoot(side, key.ankle_fwd * stride_scale, key.ankle_down, .045, toe=key.toe)
         def hand(side, key):
             # Keep the elbow on the posterior side of the reach throughout
             # the swing. A fixed world pole crosses the reach direction at
@@ -337,6 +345,10 @@ def stride_poses(k: Kit, phases: Sequence[StridePhase]) -> List[Pose]:
                             rh=hand("right", b), lh=hand("left", a),
                             face="determined"))
     return poses
+
+
+def running_poses(k: Kit, *, sprint: bool = False, stride_scale: float = 1.0) -> List[Pose]:
+    return stride_poses(k, _DASH if sprint else _RUN, stride_scale=stride_scale)
 
 
 # ---- the library -----------------------------------------------------------------------------
@@ -600,12 +612,11 @@ def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
     add(_seq("idle_look_up", 6, 90, False, _even([stand, k.pose(lean=-6, head=(-26, 0), face="surprised")]), view="front_3q", cat="idle"))
 
     def walk_pose(ph: float, stride: float = 0.26, bob: float = 0.012, lean: float = 3.0, arm: float = 0.28, face: str = "neutral") -> Pose:
-        c, s = math.cos(ph), math.sin(ph)
-        lift_r = max(0.0, -s) * 0.12
-        lift_l = max(0.0, s) * 0.12
+        c = math.cos(ph)
+        phase = ph / math.tau
         return k.pose(root=(0.0, -bob * abs(c) + bob * 0.5, 0.0), lean=lean, head=(-lean * 0.5, 0.0),
-                      rf=k.foot(R, stride * c * 0.5, lift_r, 0.0, toe=18 * max(0.0, -s) - 10 * max(0.0, c)),
-                      lf=k.foot(Lf, -stride * c * 0.5, lift_l, 0.0, toe=18 * max(0.0, s) - 10 * max(0.0, -c)),
+                      rf=k.step(R, phase, stride * 0.5, 0.12),
+                      lf=k.step(Lf, phase + 0.5, stride * 0.5, 0.12),
                       rh=k.hand(R, 0.12 - arm * c, 0.88, 0.16, pole=(0.25, 0.2, -1.0)),
                       lh=k.hand(Lf, 0.12 + arm * c, 0.88, 0.16, pole=(0.25, 0.2, -1.0)), face=face)
 
@@ -640,8 +651,8 @@ def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
     add(_seq("fight_idle", 8, 110, True, _cycle([fight_pose(2 * math.pi * i / 4) for i in range(4)]), cat="idle"))
     add(_seq("fight_walk", 8, 95, True, _cycle([fight_step(2 * math.pi * i / 8) for i in range(8)]), cat="locomotion"))
 
-    run_poses = stride_poses(k, _RUN)
-    dash_poses = stride_poses(k, _DASH)
+    run_poses = running_poses(k)
+    dash_poses = running_poses(k, sprint=True)
     run_start = run_poses[0]
     add(_seq("run", 8, 75, True, _cycle(run_poses), cat="locomotion"))
     # A planted rear foot takes the load; the front knee drives as the
