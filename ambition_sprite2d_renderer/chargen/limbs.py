@@ -360,10 +360,10 @@ class LimbOutline:
 def has_modeled_arms(fig: Figure) -> bool:
     """Humanoid arms that can share the articulated hand's wrist section.
 
-    Finches, elephants and cephalopods have human-like tool-using arms, not wings or paws. Other
+    Finches, elephants, cephalopods and tortoises have human-like tool-using arms, not wings or paws. Other
     species retain their existing authored limb profiles until reviewed.
     """
-    return fig.species in ("human", "finch", "elephant", "cephalopod")
+    return fig.species in ("human", "finch", "elephant", "cephalopod", "tortoise")
 
 
 def arm_profile(fig: Figure, side: str, upper: bool) -> LimbProfile | None:

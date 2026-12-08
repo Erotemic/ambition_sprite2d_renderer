@@ -1272,6 +1272,9 @@ def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
         from .inventor_motion import apply_profile
 
         apply_profile(k, out)
+    if fig.species == "tortoise":
+        from .tortoise import elder_posture
+        out = elder_posture(fig, out)
     return with_combat_turns(out)
 
 

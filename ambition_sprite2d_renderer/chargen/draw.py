@@ -224,6 +224,10 @@ def _throat(ctx: Ctx, pt, y0: float, y1: float) -> None:
 
     fig = ctx.fig
     paint = painted(ctx)
+    if fig.species == "tortoise":
+        from .tortoise import neck_detail
+        neck_detail(ctx, pt, y0, y1)
+        return
     if fig.model.sheen:
         # A pigeon's neck: green all round, over purple lower down.
         from .headdraw import sheen_colors, sheen_patch
@@ -425,6 +429,9 @@ def _draw_view(fig: Figure, view: View, canvas: Canvas) -> List[Part]:
     zmap = zmap_for(view, ctx.plan["tucked"])
     parts: List[Part] = []
     parts += body_parts(ctx, zmap)
+    if fig.species == "tortoise":
+        from .tortoise import carapace_parts
+        parts += carapace_parts(ctx)
     fam = family_of(fig.spec)
     if authored_head is None:
         with using(replace(fam.style, ink=fam.face.ink) if fam.face.ink else fam.style):

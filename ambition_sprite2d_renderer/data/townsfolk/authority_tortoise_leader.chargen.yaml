@@ -1,0 +1,67 @@
+schema: ambition-chargen-v1
+name: Gate Authority Elder
+base: heavy_male
+seed: 7483
+head:
+  species: tortoise
+  muzzle: 1.0
+body:
+  height_cm: 173
+  head: 0.165
+  shoulders: 1.21
+  chest: 1.24
+  waist: 1.44
+  hips: 1.25
+  belly: 0.58
+  limbs: 1.30
+  age: 1.0
+  neck: 1.10
+  legs: 0.90
+face:
+  eye_size: 1.03
+  expression_profile: authority_tortoise_leader
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#827e63'
+  hair: '#777050'
+  eyes: '#9a7745'
+outfit:
+  top: shirt
+  top_color: '#e6d7ba'
+  top_fit: regular
+  neckline: collar
+  sleeves: long
+  tucked: true
+  outer: coat
+  outer_length: ankle
+  outer_color: '#25374e'
+  outer_open: false
+  outer_vent: 0.0
+  outer_drape: hanging
+  outer_flare: 0.42
+  outer_finish: woven_delta
+  bottom: trousers
+  bottom_color: '#333846'
+  fit: regular
+  shoes: boots
+  shoe_style: chunky
+  shoe_color: '#41382f'
+  gloves: none
+  accent_color: '#d2ae67'
+  trim_color: '#70556a'
+  hat: none
+  accessories: []
+  wardrobe: []
+game:
+  character_id: npc_authority_tortoise_leader
+  description: An elderly tortoise statesman with a broad scuted carapace, weathered blunt keratin jaws and gold-edged ivory and navy state dress. Office and biography remain provisional.
+  rows: townsfolk
+  extra_rows: [run, skid, jump, fall, land, crouch]
+  gear: [authority_elder_regalia]
+  traits: [tortoise, authority, faction_leader, ga_duty_civilian_command]
+  concept: authority_tortoise_leader
+  identity_kind: original
+  action_set: bare_hands
+  frame_bottom_padding: 32

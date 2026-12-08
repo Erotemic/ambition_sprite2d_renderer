@@ -47,7 +47,7 @@ def state_cap(ctx,zmap):
     return [Part('authority_state_cap','head',57.6,pt.els,'High ceremonial cap')]
 
 
-def state_regalia(ctx,zmap):
+def state_regalia(ctx,zmap, *, shoulder_caps=True, stand_collar=True):
     """Two-color ceremonial mantle with a gold collar and dress cuffs.
 
     The lower continuation is the coat's mantled_delta finish. Arms own
@@ -87,13 +87,15 @@ def state_regalia(ctx,zmap):
     # clearance and letting the head turn without dragging the costume.
     neck=f.neck.shell(.85*k)
     y0=max(neck.top,f.chin+.015*h);y1=min(neck.bottom,f.y_nb+.3*k)
-    if y1>y0:
+    if y1>y0 and stand_collar:
         pt=ctx.new()
         shaded_region(ctx,pt,neck,y0,y1,navy,lit=True)
         surface_polyline(ctx,pt,neck,[(a,y0+.06*(y1-y0)) for a in range(-180,181,4)],gold,FINE*1.65)
         parts.append(Part('state_collar','torso',33.56,pt.els,'Gold-lined stand collar'))
     for depth,side,_ in SIDES:
         for upper in (True,False):
+            if upper and not shoulder_caps:
+                continue
             sleeve=outer_sleeve_profile(ctx,side,upper)
             if sleeve is None:continue
             pt=ctx.new()
@@ -179,4 +181,56 @@ def council_regalia(ctx, zmap):
     return parts
 
 
-GEAR={'authority_state_cap':state_cap,'authority_state_regalia':state_regalia,'authority_council_regalia':council_regalia}
+def elder_regalia(ctx,zmap):
+    """A soft civilian mantle, wide woven sleeves and a single office seal.
+
+    The carapace remains exposed and the longer neck is not hidden by a
+    military standing collar. The yoke and braid follow the standard rig.
+    """
+    parts=state_regalia(ctx,zmap,shoulder_caps=False,stand_collar=False)
+    f,o=ctx.fig,ctx.fig.spec.outfit
+    if not parts:return parts
+    T,k=f.T,f.k
+    gold,navy=o.accent_color,o.outer_color
+    ivory='#d4c5a4'
+    shell=outer_shell(ctx).shell(.46*k)
+    top,bottom=shell.top,f.y_belt
+    pt=ctx.new()
+    def edge(y):return 42.+30.*smoothstep(f.y_sh,bottom,y)
+    def facing(a,y):
+        u=abs(wrap180(a))
+        return min(y-top,bottom-y,(u-edge(y))*.20,(edge(y)+13.-u)*.20)
+    pt.flat(loft_region(ctx.view,shell,top,bottom,facing),ivory)
+    for sign in (-1.,1.):
+        for d in (1.,13.):
+            surface_polyline(ctx,pt,shell,[(sign*(edge(y)+d),y) for y in
+                (top+(bottom-top)*i/32 for i in range(1,33))],gold,FINE*1.4)
+    # Central pendant with a double border on the curved cloth surface.
+    if ctx.view.facing(0.)>.23:
+        cy=f.y_sh+.29*T
+        def P(x,y):return ctx.p(shell.point(13.*x,cy+.075*T*y,.20*k))
+        poly=[(-.85,-.55),(0.,-1.),(.85,-.55),(.85,.45),(0.,1.),(-.85,.45)]
+        pt.region([[P(x,y) for x,y in poly]],gold,outline=FINE*.9)
+        pt.flat([[P(x*.75,y*.75) for x,y in poly]],shade(navy,.15))
+        pt.flat(polygons(lambda x,y:P(.55*x,.60*y)),gold)
+        for sign in (-1.,1.):
+            surface_polyline(ctx,pt,shell,[(sign*30.,f.y_sh+.06*T),(sign*23.,f.y_sh+.18*T),
+                (sign*8.,cy-.065*T)],gold,FINE*1.5)
+    parts.append(Part('elder_woven_facing','torso',33.50,pt.els,'Elder civilian facings and office seal'))
+    for depth,side,_ in SIDES:
+        for upper in (True,False):
+            profile=outer_sleeve_profile(ctx,side,upper)
+            if profile is None:continue
+            pt=ctx.new()
+            sleeve=profile.shell(.20*k,.30*k)
+            lo,hi=(.20,.29) if upper else (.64,.92)
+            band=sleeve.outline(ctx.view,lo,hi,round_a=False,round_b=False)
+            pt.region([band.polygon],ivory if not upper else o.trim_color,outline=FINE*.7)
+            for t in (lo+.016,hi-.015):
+                pt.line(sleeve.outline(ctx.view,lo,t,round_a=False,round_b=False).end_cap,gold,FINE*1.25,smooth=False)
+            bone=f'{depth}_arm_{"u" if upper else "l"}'
+            parts.append(Part(bone+'_elder_braid',bone,zmap[bone]+.80,pt.els,'Elder woven sleeve band'))
+    return parts
+
+
+GEAR={'authority_state_cap':state_cap,'authority_state_regalia':state_regalia,'authority_council_regalia':council_regalia,'authority_elder_regalia':elder_regalia}
