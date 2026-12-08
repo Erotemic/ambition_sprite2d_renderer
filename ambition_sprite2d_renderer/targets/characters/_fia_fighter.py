@@ -10,12 +10,12 @@ FIGHTER_ROWS = (
     "launch_horizontal", "launch_down", "land_light", "land_hard",
     "land_recovery", "air_dodge", "spot_dodge", "roll", "roll_back",
     "prone_face_up", "prone_face_down", "getup", "getup_roll", "getup_attack",
-    "fia_lift",
+    "fia_lift", "fia_set_pin",
 )
 
 
 def fighter_library(fig):
-    clips = build_library(fig, walk_stride_scale=2.25, run_stride_scale=1.15)
+    clips = build_library(fig, walk_stride_scale=3.35, run_stride_scale=1.15)
     kit = Kit(fig)
     right, left = "right", "left"
     rear_guard = kit.hand(left, 0.20, -0.11, 0.22)
@@ -31,6 +31,18 @@ def fighter_library(fig):
                         strike_keys(guard, jab_load, jab_contact, jab_follow,
                                     phases=(0.16, 2/7, 0.46), recoil=(0.71, jab_load)),
                         category="attack")
+
+    pin_load = kit.braced(front=0.29, rear=-0.31, weight=0.32, drop=0.12,
+                          rh=kit.hand(right, 0.18, 0.22, 0.18), lh=rear_guard)
+    pin_contact = kit.braced(front=0.29, rear=-0.31, weight=0.68, drop=0.08, lean=16,
+                             rh=kit.hand(right, 0.87, 0.16, 0.04, wrist=-26), lh=rear_guard)
+    pin_follow = kit.braced(front=0.29, rear=-0.31, weight=0.71, drop=0.065, lean=18,
+                            rh=kit.hand(right, 0.88, 0.11, 0.04, wrist=-29), lh=rear_guard)
+    clips["fia_set_pin"] = Clip(
+        "fia_set_pin", 8, 35, False,
+        strike_keys(guard, pin_load, pin_contact, pin_follow,
+                    phases=(0.15, 2/7, 4/7), recoil=(5/7, jab_load)), category="attack",
+    )
 
     hover = kit.air(lean=7, rh=kit.hand(right, 0.35, 0.26), lh=rear_guard)
     load = kit.air(lean=-7, rh=kit.hand(right, -0.08, 0.08, 0.26), lh=rear_guard,
