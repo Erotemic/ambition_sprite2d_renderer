@@ -2,8 +2,8 @@
 from . import _person_rig as R
 from ._amphibian_friends import TOAD, make_person, metadata
 
-TARGET_NAME = 'toad'
-DISPLAY_NAME = TARGET_NAME.capitalize()
+TARGET_NAME = 'civilian_toad'
+DISPLAY_NAME = 'Toad'
 X = make_person(TOAD)
 ACTOR_METADATA = metadata(TOAD, X)
 ROWS = X.rows

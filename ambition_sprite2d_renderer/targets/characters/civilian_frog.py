@@ -2,8 +2,8 @@
 from . import _person_rig as R
 from ._amphibian_friends import FROG, make_person, metadata
 
-TARGET_NAME = 'frog'
-DISPLAY_NAME = TARGET_NAME.capitalize()
+TARGET_NAME = 'civilian_frog'
+DISPLAY_NAME = 'Frog'
 X = make_person(FROG)
 ACTOR_METADATA = metadata(FROG, X)
 ROWS = X.rows

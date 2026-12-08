@@ -4,10 +4,10 @@ import math
 import pytest
 
 from ambition_sprite2d_renderer.authoring.part_flipbook import recorded_paint
-from ambition_sprite2d_renderer.targets.characters import frog, toad
+from ambition_sprite2d_renderer.targets.characters import civilian_frog, civilian_toad
 
 
-@pytest.mark.parametrize('module', [frog, toad])
+@pytest.mark.parametrize('module', [civilian_frog, civilian_toad])
 @pytest.mark.parametrize('row', ['idle', 'walk', 'run'])
 def test_amphibian_ground_contact(module, row):
     person = module.X
@@ -30,7 +30,7 @@ def test_amphibian_ground_contact(module, row):
                 previous.pop(key, None)
 
 
-@pytest.mark.parametrize('module', [frog, toad])
+@pytest.mark.parametrize('module', [civilian_frog, civilian_toad])
 @pytest.mark.parametrize('row', ['idle', 'talk', 'jump', 'swim', 'front', 'front_talk'])
 def test_face_layers_follow_head(module, row):
     n = next(count for name, count, _ in module.ROWS if name == row)
