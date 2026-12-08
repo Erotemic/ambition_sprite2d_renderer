@@ -1041,9 +1041,9 @@ lineages:
         note: "On the paint box of the cast: the head of a puppy, the eye stalks of a slug, fur that goes over into wet green skin, a face asleep on its back and two eyes in its flank. Claude Opus 5.5 declared."
   general:
     character_id: npc_general
-    ids: [absurd_general]
-    paths: ['absurd_general']
-    summary: "a preset of the toon template, then a box of a coat on stick legs under an officer's cap"
+    ids: [absurd_general, authority_general]
+    paths: ['absurd_general', 'authority_general']
+    summary: "a preset of the toon template, then a box of a coat on stick legs under an officer's cap, then the Gate Authority duty uniform"
     eras:
       - commit: "300775d85"
         label: "Toon-template general"
@@ -1051,6 +1051,12 @@ lineages:
       - commit: "8cf95a5"
         label: "Box coat, stick legs, a chest of medals"
         note: "An SVG rig of his own. Jon gave a cartoon general as inspiration, not to copy; he refused the tall leaning hat of the first draft for a normal officer's cap, and asked for more medals. Claude Opus 5.5 declared."
+      - commit: "6348feb"
+        label: "Gate Authority duty uniforms"
+        note: "The composable rank and duty-uniform system the General's uniform draws from. GPT-6.2 declared."
+      - commit: "9e3d0ab"
+        label: "General in the Authority uniform"
+        note: "The authority_general target: the General in the Gate Authority uniform, with his slim command pointer restored after the redesign. GPT-6.2 declared."
   hunny_horror_boss:
     character_id: npc_hunny_horror_boss
     ids: [hunny_horror_boss]
