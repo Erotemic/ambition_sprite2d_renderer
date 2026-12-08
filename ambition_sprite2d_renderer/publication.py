@@ -136,12 +136,30 @@ def definition(target) -> dict:
             "repair": f"./scripts/regen/sprites.sh --target {target.name}"}
 
 
-def plan(scope=None, requested=()) -> dict:
+def actor_hint(target) -> dict | None:
+    """The character a target's own actor metadata proposes: a discovery hint
+    for authoring tools, never a game identity or a registration."""
+    if target.category != "characters":
+        return None
+    actor = (target._actor_metadata or {}).get("actor") or {}
+    hint = {key: actor[key] for key in ("character_id", "display_name") if actor.get(key)}
+    if target._config_path is not None and "review" in target._config_path.parts:
+        hint["review"] = True
+    return hint or None
+
+
+def plan(scope=None, requested=(), *, actor_hints=False) -> dict:
+    """With `actor_hints`, each character unit also carries `actor_hint`."""
     scope = scope or library()["producers"]["sprites"]["collection"]
     names, report = names_in(scope, requested)
+    units = {"target:" + name: definition(report.targets[name]) for name in names}
+    if actor_hints:
+        for name in names:
+            if hint := actor_hint(report.targets[name]):
+                units["target:" + name]["actor_hint"] = hint
     return {"schema": "ambition.art_plan.v1", "scope": scope, "complete": bool(requested) or not report.failures,
             "warnings": report.warnings, "failures": report.failures,
-            "units": {"target:" + name: definition(report.targets[name]) for name in names},
+            "units": units,
             "exact": False, "unresolved": [name for name in names if any(p.endswith("_spritesheet.ron") for p in artifacts.required_names(report.targets[name]))]}
 
 

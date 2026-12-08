@@ -238,7 +238,7 @@ def catalog() -> dict:
     """Describe products from source without reading generated payloads."""
     from . import publication
     from .publication_store import Store
-    plan = publication.plan(scope="all")
+    plan = publication.plan(scope="all", actor_hints=True)
     units = plan["units"]
     for unit in units.values():
         unit["required"] = [path.removeprefix(unit["root"] + "/") for path in unit["required"]]
