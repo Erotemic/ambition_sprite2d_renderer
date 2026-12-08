@@ -695,3 +695,14 @@ variants:
       commit: 5d206dc8bd74caa30fb6e3ec15b0ff3b49a533a4
     review: Normalized with the current toon framework. Compare with the archived
       appearance before selecting it for the game.
+  general.box_coat_medals:
+    lineage: general
+    label: Box coat, stick legs, a chest of medals
+    source:
+      kind: target
+      name: absurd_general
+    reference:
+      commit: 8cf95a5
+    review: The retired absurd_general target still renders the recorded box-coat
+      look from its own rig, so the lineage keeps it for comparison after the
+      Gate Authority uniform became the default appearance.
