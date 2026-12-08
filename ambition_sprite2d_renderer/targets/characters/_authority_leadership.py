@@ -226,7 +226,125 @@ def inspector_dress(ctx, zmap):
     return parts
 
 
-GEAR={'authority_inspector_dress':inspector_dress,
+def diplomatic_stole(ctx, zmap):
+    """Woven formal stole: a shoulder wrap and paired hanging panels.
+
+    Trim and motifs are projected on the cloth. Symmetry preserves the
+    costume in mirrored rows; sleeve facings follow the shared arm rig.
+    """
+    fig, o = ctx.fig, ctx.fig.spec.outfit
+    if o.outer != 'coat':
+        return []
+    T, k = fig.T, fig.k
+    fabric = o.trim_color or '#65415f'
+    gold, lining = o.accent_color, o.top_color
+    shell = outer_shell(ctx).shell(.48*k)
+    top, low = shell.top, fig.y_belt-.035*T
+    def hem(a):
+        aa = abs(wrap180(a))
+        return fig.y_sh+T*(.13+.08*max(0.,1.-abs(aa-90.)/90.))
+    def center(y):
+        return 35.-12.*max(0.,min(1.,(y-fig.y_sh)/(.50*T)))
+    def width(y):
+        return 16.+3.*max(0.,min(1.,(y-fig.y_sh)/(.50*T)))
+    def covered(a,y):
+        u=abs(wrap180(a))
+        tail=min(low-y-.06*T*abs(u-center(y))/width(y),y-fig.y_sh,
+                 (width(y)-abs(u-center(y)))*.25)
+        return max(min(y-top,hem(a)-y),tail)
+    pt=ctx.new()
+    shaded_region(ctx,pt,shell,top,low,fabric,covered,lit=True)
+    def border(a,y):
+        return min(covered(a,y),.027*T-abs(y-(hem(a)-.046*T)))
+    shaded_region(ctx,pt,shell,top,low,lining,border,ink=False,shade_frac=0.)
+    angles=list(range(-180,181,3))
+    for offset, thick in ((.018,1.35),(.071,.95)):
+        surface_polyline(ctx,pt,shell,[(a,hem(a)-offset*T) for a in angles],gold,FINE*thick)
+    start,end=fig.y_sh+.205*T,low-.038*T
+    if end>start:
+        for sign in (-1.,1.):
+            for edge in (-1.,1.):
+                points=[(sign*(center(y)+edge*(width(y)-3.)),y)
+                        for y in (start,start+.10*T,start+.20*T,end-.035*T)]
+                points=sorted(((a,y) for a,y in points if covered(a,y)>0),key=lambda p:p[1])
+                if len(points)>1:
+                    surface_polyline(ctx,pt,shell,points,gold,FINE*1.25)
+            for y in (start+.018*T,start+.115*T,start+.212*T):
+                if y+.066*T>=end:continue
+                pts=[(sign*(center(y)-10.),y+.06*T),(sign*center(y+.03*T),y),
+                     (sign*(center(y)+10.),y+.06*T)]
+                if all(covered(a,z)>0 for a,z in pts):
+                    surface_polyline(ctx,pt,shell,pts,gold,FINE*1.45)
+    for a in (0.,180.):
+        if ctx.view.facing(a)<.46:continue
+        cy=fig.y_sh+.070*T
+        def q(x,y):return ctx.p(shell.point(a+16.*x,cy+.046*T*y,.22*k))
+        pt.region([[q(-1.,0.),q(0.,-1.),q(1.,0.),q(0.,1.)]],lining,outline=FINE)
+        pt.flat(polygons(lambda x,y:q(.65*x,.68*y)),gold)
+    parts=[Part('diplomatic_stole','torso',33.43,pt.els,'Patterned diplomatic stole')]
+    # A narrow cloth girdle closes the coat at the waist. This anchors the
+    # lower panels visually, while preserving the actual coat openings.
+    pt=ctx.new()
+    y=fig.y_belt-.008*T
+    belt=shell.shell(.23*k)
+    shaded_region(ctx,pt,belt,y-.041*T,y+.041*T,lining,lit=True)
+    for offset in (-.028,.028):
+        surface_polyline(ctx,pt,belt,[(a,y+offset*T) for a in angles],gold,FINE*.95)
+    if ctx.view.facing(0.)>.33:
+        def q(x,dy):return ctx.p(belt.point(14.*x,y+.037*T*dy,.28*k))
+        pt.region([[q(-1,-.90),q(1,-.90),q(1,.90),q(-1,.90)]],gold,outline=FINE*.85)
+        pt.flat([[q(-.72,-.66),q(.72,-.66),q(.72,.66),q(-.72,.66)]],lining)
+        pt.flat(polygons(lambda x,dy:q(.54*x,.59*dy)),gold)
+    parts.append(Part('diplomatic_girdle','torso',33.55,pt.els,'Woven dress girdle'))
+    for depth,side,_ in SIDES:
+        for upper in (True,False):
+            profile=outer_sleeve_profile(ctx,side,upper)
+            if profile is None:continue
+            sleeve=profile.shell(.16*k,.16*k)
+            pt=ctx.new()
+            if upper:
+                tube3(ctx,pt,sleeve.a,sleeve.b,sleeve.r0,sleeve.r1,fabric,
+                      profile=sleeve,span=(.015,.22),round_a=True,round_b=False)
+                pt.line(sleeve.outline(ctx.view,.015,.22,round_a=True,round_b=False).end_cap,
+                        gold,FINE*1.65,smooth=False)
+            else:
+                pt.flat([sleeve.outline(ctx.view,.76,.93,round_a=False,round_b=False).polygon],lining)
+                for lo,hi in ((.76,.79),(.89,.93)):
+                    pt.flat([sleeve.outline(ctx.view,lo,hi,round_a=False,round_b=False).polygon],gold)
+            bone=f'{depth}_arm_{"u" if upper else "l"}'
+            parts.append(Part(f'{bone}_diplomatic_trim',bone,zmap[bone]+.74,pt.els,'Woven shoulder and cuff facings'))
+    return parts
+
+
+def woven_headband(ctx,zmap):
+    """Gold-edged cloth fitted to the volumetric human haircut."""
+    from ...chargen import hairdesign
+    from ...chargen.headdraw import hair_thickness
+    fig,o=ctx.fig,ctx.fig.spec.outfit
+    cut=fig.spec.hair.style
+    if not hairdesign.supported(fig,cut):return []
+    hh=fig.hh
+    shell=hairdesign.surface(fig,cut,hair_thickness(fig,cut),ctx.view.lateral).shell(.035*hh)
+    fabric=o.trim_color or '#65415f'
+    gold=o.accent_color
+    def mid(a):return fig.fy(.13+.21*abs(wrap180(a))/180.)
+    def margin(a,y):return .076*hh-abs(y-mid(a))
+    pt=ctx.new()
+    shaded_region(ctx,pt,shell,fig.fy(.04),fig.fy(.43),gold,margin,lit=True)
+    shaded_region(ctx,pt,shell,fig.fy(.04),fig.fy(.43),fabric,
+                  lambda a,y:.046*hh-abs(y-mid(a)),ink=False,shade_frac=0.)
+    angles=list(range(-180,181,4))
+    for offset in (-.055,.055):
+        surface_polyline(ctx,pt,shell,[(a,mid(a)+offset*hh) for a in angles],shade(gold,.17),FINE*.72)
+    for a in range(-165,180,30):
+        points=[(a-8,mid(a-8)+.025*hh),(a,mid(a)-.025*hh),(a+8,mid(a+8)+.025*hh)]
+        surface_polyline(ctx,pt,shell,points,gold,FINE*.95)
+    return [Part('woven_headband','head',52.6,pt.els,'Gold-edged woven headband')]
+
+
+GEAR={'authority_diplomatic_stole':diplomatic_stole,
+      'authority_woven_headband':woven_headband,
+      'authority_inspector_dress':inspector_dress,
       'authority_commissioner_mantle':commissioner_mantle,
       'authority_delta_earrings':delta_earrings,
       **_gatewright_gear.GEAR}

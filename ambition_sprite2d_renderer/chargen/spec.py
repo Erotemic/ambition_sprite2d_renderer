@@ -655,7 +655,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "body.bust_profile": ("classic", "natural"),
     "body.neck_profile": ("classic", "anatomical"),
     "outfit.outer_cut": ("classic", "workwear"),
-    "outfit.outer_finish": ("plain", "stitched", "embroidered", "utility", "ceremonial_arch", "ceremonial_delta", "tailored"),
+    "outfit.outer_finish": ("plain", "stitched", "embroidered", "utility", "ceremonial_arch", "ceremonial_delta", "tailored", "woven_delta"),
     "face.eye_shape": EYE_SHAPES,
     "face.brow": BROWS,
     "face.nose": NOSES,

@@ -1,0 +1,81 @@
+# Civilian leadership: external relations, cultural exchange and diplomacy.
+schema: ambition-chargen-v1
+name: Commissioner for Interdimensional Affairs
+base: average_female
+seed: 7181
+body:
+  height_cm: 171
+  head: 0.160
+  shoulders: 1.03
+  chest: 1.06
+  waist: 1.02
+  hips: 1.13
+  belly: 0.18
+  bust: 0.69
+  bust_profile: natural
+  neck_profile: anatomical
+  limbs: 1.0
+  age: 0.43
+face:
+  construction: smooth
+  eye_shape: almond
+  eye_size: 1.03
+  eye_spacing: 1.03
+  brow: soft
+  brow_weight: 0.98
+  nose: broad
+  nose_size: 0.99
+  mouth: smile
+  mouth_width: 1.14
+  expression_profile: diplomatic_commissioner
+  lips: 1.32
+  jaw: round
+  jaw_width: 1.01
+  cheekbones: 0.23
+  relief: 0.82
+  jaw_roundness: 0.85
+hair:
+  style: afro
+  facial: none
+  volume: 1.0
+palette:
+  skin: '#9e6142'
+  hair: '#392433'
+  eyes: '#473127'
+outfit:
+  top: blouse
+  sleeves: long
+  neckline: collar
+  top_color: '#2a3557'
+  top_fit: fitted
+  tucked: true
+  outer: coat
+  outer_length: knee
+  outer_color: '#e9ddc5'
+  outer_open: true
+  outer_flare: 0.50
+  outer_vent: 0.54
+  outer_finish: woven_delta
+  bottom: long_skirt
+  bottom_color: '#2a3557'
+  fit: regular
+  shoes: shoes
+  shoe_style: regular
+  shoe_color: '#3b3038'
+  hat: none
+  accessories: []
+  accent_color: '#c89b4d'
+  trim_color: '#65415f'
+  gloves: none
+  wardrobe: []
+game:
+  character_id: npc_authority_diplomatic_commissioner
+  description: The Gate Authority's commissioner for interdimensional affairs. Ivory dress coat, indigo underlayers, plum woven stole and a golden headband; an approachable public representative.
+  rows: townsfolk
+  extra_rows: [run, skid, jump, fall, land, crouch]
+  gear: [authority_diplomatic_stole, authority_woven_headband, authority_delta_earrings]
+  traits: [human, authority, faction_leader, ga_duty_diplomacy]
+  concept: authority_diplomatic_commissioner
+  identity_kind: original
+  action_set: bare_hands
+  frame_bottom_padding: 32
