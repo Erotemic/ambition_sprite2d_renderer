@@ -30,7 +30,9 @@ def _fmt_value(v) -> str:
 
 
 def _fmt_key(k) -> str:
-    parts = [_fmt_value(float(k[0])), _fmt_value(float(k[1]))]
+    # Discrete tracks must retain the exact frame timestamp and depth anchor.
+    fmt = repr if len(k) > 2 and k[2] == "hold" else _fmt_value
+    parts = [fmt(float(k[0])), fmt(float(k[1]))]
     if len(k) > 2 and k[2] != "smooth":
         parts.append(repr(k[2]))
     return f"({', '.join(parts)})"
@@ -47,7 +49,7 @@ def _fmt_channel(spec: dict) -> str:
 
 def _fmt_part(part: dict) -> str:
     keys = (
-        "name", "bone", "z", "kind", "points", "radius", "ry", "a", "b",
+        "name", "bone", "z", "depth_group", "depth_backing_group", "kind", "points", "radius", "ry", "a", "b",
         "center", "fill", "outline", "outline_w", "opacity_channel", "opacity_default",
     )
     items = [f"{k!r}: {part[k]!r}" for k in keys if k in part]
@@ -83,7 +85,7 @@ def doc_to_python(doc: RigDocument) -> str:
     )
     a("")
     a("from ambition_sprite2d_renderer.authoring.rig import clamp, lerp, smoothstep  # noqa: F401 - for lambdas")
-    a("from ambition_sprite2d_renderer.authoring.rigdoc import paint_part")
+    a("from ambition_sprite2d_renderer.authoring.rigdoc import paint_part, ordered_parts")
     a("from ambition_sprite2d_renderer.authoring.scalar_tracks import Channel, Clip")
     a("from ambition_sprite2d_renderer.authoring.skeleton import Skeleton, two_bone_ik")
     a("from ambition_sprite2d_renderer.authoring.sheet_build import build_sheet, write_canonical")
@@ -180,7 +182,7 @@ def doc_to_python(doc: RigDocument) -> str:
     a("    img = Image.new('RGBA', (int(FRAME_W * S), int(FRAME_H * S)), (0, 0, 0, 0))")
     a("    draw = blending_draw(img)")
     a("    world, params = _solve(animation, t)")
-    a("    for part in PARTS:")
+    a("    for part in ordered_parts(PARTS, params):")
     a("        paint_part(img, draw, part, world, S, params, PALETTE)")
     a("    if SS == 1:")
     a("        return img")

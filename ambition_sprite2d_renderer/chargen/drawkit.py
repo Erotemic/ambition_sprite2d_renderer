@@ -39,6 +39,9 @@ class Part:
     backing_for: Optional[str] = None
     # Optional auxiliary attachment: parent bone, projected pivot (cm).
     attachment: Optional[Tuple[str, Point]] = None
+    # Optional independently ordered garment layer; "fixed" opts out of
+    # animated depth. Unmarked parts inherit their limb segment.
+    depth_layer: Optional[str] = None
 
 
 @dataclass

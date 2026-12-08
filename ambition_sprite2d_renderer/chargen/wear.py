@@ -216,7 +216,7 @@ def lobe_parts(ctx: Ctx, slot: str, feature: str, loft: Loft, y0: float, y1: flo
             p = _part(f"{depth}_skirt{suffix}__{slot}", f"{depth}_{bone}", zz + (0.05 if suffix else 0.0), pt,
                       f"Skirt{' (below the knee)' if suffix else ''} - {depth.title()} ({slot})", feature)
             if p:
-                out.append(p)
+                out.append(replace(p, depth_layer=f"skirt_{slot}"))
     return out
 
 

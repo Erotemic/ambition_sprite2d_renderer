@@ -567,16 +567,29 @@ def ordered_parts(parts: List[dict], params: Dict[str, float]) -> List[dict]:
     ``bone.<name>.z`` raises (or lowers) every part on that bone for the frame,
     on top of its authored ``z``. A limb on the far side of a body draws behind
     it until it swings round in front — a sword arm cutting across the chest —
-    and a static z cannot say both. A clip that never keys it paints in
-    authored order; the sort is stable, so equal z keeps authored order.
+    and a static z cannot say both. ``depth_group.<name>.z`` sets the base
+    of an authored paint group, ordered internally by its authored z,
+    independently of transform ownership. Split backings stay below it. Bone offsets remain additive overrides. Clips
+    without either channel retain authored order; ties are stable.
     """
-    if not any(key.startswith("bone.") and key.endswith(".z") for key in params):
+    if not any(key.endswith(".z") and key.startswith(("bone.", "depth_group.")) for key in params):
         return parts
-    return sorted(
-        parts,
-        key=lambda part: float(part.get("z", 0.0))
-        + float(params.get(f"bone.{part.get('bone')}.z", 0.0)),
-    )
+
+    def effective_z(part):
+        authored_z = float(part.get("z", 0.0))
+        z = authored_z
+        group = part.get("depth_group")
+        active_group = group is not None and f"depth_group.{group}.z" in params
+        if active_group:
+            z = float(params[f"depth_group.{group}.z"])
+        backing = part.get("depth_backing_group")
+        if backing is not None:
+            anchor = params.get(f"depth_group.{backing}.z")
+            if anchor is not None:
+                z = min(z, math.nextafter(float(anchor), -math.inf))
+        return (z + float(params.get(f"bone.{part.get('bone')}.z", 0.0)), authored_z if active_group else 0.0)
+
+    return sorted(parts, key=effective_z)
 
 
 def visible_parts(parts: List[dict], features: Dict[str, bool]) -> List[dict]:

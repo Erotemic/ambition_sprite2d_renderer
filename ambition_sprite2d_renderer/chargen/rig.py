@@ -246,6 +246,9 @@ def view_document(spec: CharacterSpec, fig: Figure, dv: "DrawnView", svg_path: P
         rig_dir=Path(rig_dir),
         pixel_origin=(dv.cell_x, 0.0),
     )
+    from .depth import bind_depth_groups
+
+    bind_depth_groups(dv.parts, doc)
     for chain in doc["ik_chains"]:
         # The hand follows its forearm unless a clip names its angle.
         chain["pitch_mode"] = "follow_lower"

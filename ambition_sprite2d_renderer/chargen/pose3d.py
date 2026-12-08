@@ -31,7 +31,8 @@ from dataclasses import dataclass, field
 from typing import Dict, Mapping, Optional, Tuple
 
 from .body import Figure
-from .draw import hand_channels
+from .draw import grip_point, hand_channels
+from .depth import BodyDepthFrame, DepthSorter
 from .face import blend_face_channels
 from .geometry import VIEW_BY_KEY, Vec3, View, add3, norm3, scale3, sub3
 from ..authoring.rig import lerp as _lerp
@@ -276,6 +277,7 @@ class ViewSolver:
         from ..authoring.rigdoc import RigDocument
 
         self.fig, self.view, self.doc, self.px = fig, view, doc, px_per_cm
+        self.depth_sorter = DepthSorter(doc, view, fig.k)
         self.reset()
         self.rest = RestFrame(fig)
         self.frame = doc["frame"]
@@ -299,6 +301,7 @@ class ViewSolver:
 
     def reset(self) -> None:
         """Forget the last frame (a new clip starts)."""
+        self.depth_sorter.reset()
         self.votes: Dict[str, list] = {}
         self._last: Dict[tuple, object] = {}
 
@@ -370,7 +373,7 @@ class ViewSolver:
         i = max(range(len(points)), key=lambda i: rotated[i][1])
         return (target[0] + points[i][0] - rotated[i][0], ground - rotated[i][1])
 
-    def solve(self, pose: Pose, *, stage: bool = False) -> Dict[str, float]:
+    def solve(self, pose: Pose, *, stage: bool = False, rest_legs: bool = False) -> Dict[str, float]:
         v = self.view
         stage_view = VIEW_BY_KEY["side"] if stage else v
         body = self.body_channels(pose, stage=stage)
@@ -379,6 +382,8 @@ class ViewSolver:
         cx, gy = float(self.frame["center_x"]), float(self.frame["ground_y"])
         trunk_rot = body["pelvis"] + body["torso"]
         j = self.fig.joints
+        depth_frame = BodyDepthFrame(self.fig, pose, v)
+        samples = {}
         for depth, side in SIDES:
             # ---- the hand ----
             hand = pose.hands.get(side) or self.rest.rest_hand(side)
@@ -454,6 +459,13 @@ class ViewSolver:
             at = hand.at if reach <= reach_limit * (ua3 + fa3) else scale3(hand.at, reach_limit * (ua3 + fa3) / reach)
             E3 = _ik3((0.0, 0.0, 0.0), at, ua3, fa3, hand.pole, self._last.get((pre, "pole")))
             self._last[(pre, "pole")] = norm3(E3)
+            shoulder = j[f"{side}_shoulder"]
+            elbow, wrist = add3(shoulder, E3), add3(shoulder, at)
+            palm = add3(wrist, scale3(norm3(sub3(wrist, elbow)),
+                        math.dist(j[f"{side}_wrist"], grip_point(self.fig, side))))
+            samples[up] = depth_frame.arm(shoulder, elbow)
+            samples[lo] = depth_frame.arm(elbow, wrist)
+            samples[f"{depth}_grip"] = depth_frame.arm(wrist, palm)
             # The hand: in the direction the shoulder->hand reach is drawn,
             # at the same fraction of the drawn arm's reach as the 3D hand is
             # of the 3D arm's (the rig's bones keep their length, so a reach
@@ -543,6 +555,16 @@ class ViewSolver:
             if dist > hi_r:
                 tgt = (hip2[0] + dx * hi_r / dist, hip2[1] + dy * hi_r / dist)
             knee3 = _ik3(H3, A3, self.rest.th[side], self.rest.sh[side], foot.pole)
+            if rest_legs:
+                dh, dk, da = (j[f"{side}_{joint}"] for joint in ("hip", "knee", "ankle"))
+                dt = j[f"{side}_toe"]
+                depth_body = True
+            else:
+                dh, dk, da, dt = H3, knee3, A3, add3(A3, toe)
+                depth_body = foot.body
+            samples[leg["upper"]] = depth_frame.leg(dh, dk, body=depth_body)
+            samples[leg["lower"]] = depth_frame.leg(dk, da, body=depth_body)
+            samples[f"{depth}_leg_foot"] = depth_frame.leg(da, dt, body=depth_body)
             k_rel = _rot2((v.project(knee3)[0] - v.project(H3)[0], v.project(knee3)[1] - v.project(H3)[1]),
                           body["pelvis"] if foot.body else 0.0)
             k2 = (hip2[0] + k_rel[0] * self.px, hip2[1] + k_rel[1] * self.px)
@@ -551,6 +573,7 @@ class ViewSolver:
             out[f"{fpre}_lift"] = (gy - ankle_h) - tgt[1]
             out[f"{fpre}_bend"] = bend
             out[f"{fpre}_pitch"] = pitch
+        out.update(self.depth_sorter.resolve(samples))
         out.update(pose.face)
         extra = dict(pose.extra)
         for depth, side in SIDES:

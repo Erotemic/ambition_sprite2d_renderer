@@ -1321,7 +1321,7 @@ def _solve_frames(clip: Clip, solver: ViewSolver) -> List[dict]:
     poses = [pose_at(clip, t, solver.rest) for t in _frame_times(clip)]
     if axial_idle:
         poses = [replace(p, root=(0.0, 0.0, 0.0)) for p in poses]
-    frames = [solver.solve(p, stage=stage) for p in poses]
+    frames = [solver.solve(p, stage=stage, rest_legs=axial_idle) for p in poses]
     # A leg keeps one bend through a clip (its knee does not flip sides as
     # the foot passes under the hip): the side most frames clearly want. An
     # arm's side is read from its drawn elbow, frame by frame.
@@ -1455,8 +1455,8 @@ def solve_clip(clip: Clip, solver: ViewSolver) -> dict:
         vals = [v if v is not None else known[0] for v in vals]
         if max(vals) - min(vals) < 1e-6:
             channels[name] = const(vals[0])
-        elif is_face_swap_channel(name):
-            # These are complete opaque replacement drawings, not glows.
+        elif is_face_swap_channel(name) or name.startswith("depth_group."):
+            # Complete replacement drawings and paint order are discrete, not glows.
             # Use the exact frame clock (not rounded key times): a hold at
             # a rounded-up timestamp would otherwise delay a swap a frame.
             channels[name] = {"keys": [[t, v, "hold"] for t, v in zip(_frame_times(clip), vals)]}

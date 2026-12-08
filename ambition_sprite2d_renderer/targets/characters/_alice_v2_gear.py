@@ -612,7 +612,7 @@ def teal_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             if sp.els:
                 zz = (32.0 if depth == "far" else 32.5) + (0.05 if suffix else 0.0) + 0.02
                 out.append(Part(f"{depth}_skirt_teal{suffix}", f"{depth}_{bone}", zz, sp.els, f"Skirt Lines{suffix} - {depth}",
-                                feature="acc:coat_teal"))
+                                feature="acc:coat_teal", depth_layer="skirt_outer"))
     # The sleeves: a light fold line down the lit side of each segment, and
     # a light line at the top of each cuff.
     j = fig.joints
