@@ -80,6 +80,7 @@ from ...chargen.sheets import COMPOSED, PUBLISH_ROWS, RiggedCharacter, actor_met
 from ...chargen.spec import CharacterSpec, check, complete
 from ...core.draw import blending_draw
 from ._fia_head import fia_head_parts
+from ._fia_fighter import FIGHTER_ROWS, fighter_library
 from ambition_sprite2d_renderer.authoring.rig import smoothstep_between
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "characters" / "fia"
@@ -499,13 +500,16 @@ def _rigs(target: str, out_dir: Path) -> CharacterFiles:
     files = _RIGS.get(key)
     if files is None or not all(p.is_file() for p in (*files.rigs.values(), *files.mirrored_rigs.values())):
         with using_art(target):
-            files = write_character(load_spec(target), out_dir, clips=fia_clips, rows=PUBLISH_ROWS)
+            spec = load_spec(target)
+            library = fighter_library(build(check(spec))) if target == "fia" else None
+            files = write_character(spec, out_dir, clips=partial(fia_clips, library=library),
+                                    rows=_rows(target), library=library)
         _RIGS[key] = files
     return files
 
 
 def _make_sheet(target: str, out_dir: Path) -> FiaSheet:
-    return _with_transforms(target, _rigs(target, out_dir), PUBLISH_ROWS, out_dir)
+    return _with_transforms(target, _rigs(target, out_dir), _rows(target), out_dir)
 
 
 def _with_transforms(target: str, files: CharacterFiles, rows: Sequence[str], out_dir: Path) -> FiaSheet:
@@ -526,8 +530,12 @@ def _with_transforms(target: str, files: CharacterFiles, rows: Sequence[str], ou
                     mirrored=files.mirrored_rigs, mirrored_transform=mirrored_transform)
 
 
-def pose_rows(spec: CharacterSpec) -> List[str]:
-    rows = list(PUBLISH_ROWS)
+def _rows(target: str) -> Tuple[str, ...]:
+    return PUBLISH_ROWS + FIGHTER_ROWS if target == "fia" else PUBLISH_ROWS
+
+
+def pose_rows(target: str, spec: CharacterSpec) -> List[str]:
+    rows = list(_rows(target))
     mirrored = one_sided(spec)
     if mirrored:
         rows += [MIRRORED_ROW.format(name) for name in rows]
@@ -536,10 +544,11 @@ def pose_rows(spec: CharacterSpec) -> List[str]:
 
 def prepare_pose(target: str, spec: CharacterSpec, row: str, out_dir: Path) -> RiggedCharacter:
     """Prepare the rigs used by one sheet row."""
-    if row not in pose_rows(spec):
+    if row not in pose_rows(target, spec):
         raise ValueError(f"{target}: unknown pose row {row!r}")
     base = row.removesuffix(MIRRORED_ROW.format(""))
-    library = build_library(build(check(spec)))
+    figure = build(check(spec))
+    library = fighter_library(figure) if target == "fia" else build_library(figure)
     demand = ({TRANSFORM_VIEW: {TRANSFORM_POSE}} if base == "transform"
               else row_demand((base,), library, tuple(VIEW_BY_KEY), keep_idle=False))
     with using_art(target):
@@ -594,11 +603,11 @@ def _make(target: str):
             return write_idle_canonical(target, load_spec(target), Path(out_dir), clips=fia_clips)
 
     return {"render": render, "render_canonical": render_canonical, "actor_metadata": lambda: _metadata(target),
-            "pose_preview": PosePreview(DATA / LOOKS[target].spec_file, pose_rows, partial(prepare_pose, target),
+            "pose_preview": PosePreview(DATA / LOOKS[target].spec_file, partial(pose_rows, target), partial(prepare_pose, target),
                                         partial(_pose_inputs, target)),
             "data": [DATA / look.spec_file for look in LOOKS.values()] + [overlay_path(t) for t in LOOKS]
             + [expression_profile_path("fia"), Path(__file__).with_name("_fia_head_art.py"),
-               Path(__file__).with_name("_fia_head.py")]}
+               Path(__file__).with_name("_fia_head.py"), Path(__file__).with_name("_fia_fighter.py")]}
 
 
 TARGETS = {target: _make(target) for target in LOOKS}

@@ -202,6 +202,25 @@ def _seq(name, frames, ms, loop, keys, view="side", cat="misc") -> Clip:
     return Clip(name, frames, ms, loop, keys, view, cat)
 
 
+def strike_keys(
+    start: Pose, wind: Pose, contact: Pose, follow: Pose, *,
+    phases: Tuple[float, float, float] = (0.28, 0.45, 0.62),
+    recoil: Optional[Tuple[float, Pose]] = None,
+    end: Optional[Pose] = None,
+) -> List[Tuple[float, Pose]]:
+    """Set the load, contact, and follow-through poses of a strike.
+
+    A recoil key can bring the limb back before the body returns to its stance.
+    Phase values refer to pose time from 0 to 1.
+    """
+    load_at, contact_at, follow_at = phases
+    keys = [(0.0, start), (load_at, wind), (contact_at, contact), (follow_at, follow)]
+    if recoil is not None:
+        keys.append(recoil)
+    keys.append((1.0, start if end is None else end))
+    return keys
+
+
 def _sampled_landmarks(frames: int, keys: Sequence[Tuple[float, Pose]]) -> List[Tuple[float, Pose]]:
     """Keep a short pose hold through the nearest published frame.
 
@@ -849,7 +868,7 @@ def build_library(fig: Figure, grip: str = "blade") -> Dict[str, Clip]:
 
     def strike(name: str, wind: Pose, hit: Pose, follow: Pose, frames: int = 8, ms: int = 60, cat: str = "attack", start: Pose = combat_guard,
                end: Optional[Pose] = None, sampled: bool = False) -> None:
-        keys = [(0.0, start), (0.28, wind), (0.45, hit), (0.62, follow), (1.0, end or start)]
+        keys = strike_keys(start, wind, hit, follow, end=end)
         add(_seq(name, frames, ms, False, _sampled_landmarks(frames, keys) if sampled else keys, cat=cat))
 
     # Keep the free hand at cheek height. Small punches transfer weight

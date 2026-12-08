@@ -32,7 +32,7 @@ import math
 from dataclasses import replace
 from typing import Dict, List, Sequence, Tuple
 
-from ...chargen.motion import Clip, Kit, build_library
+from ...chargen.motion import Clip, Kit, build_library, strike_keys
 from ...chargen.combat_turn import with_combat_turns
 from ...chargen.pose3d import Pose
 from ._alice_v2_contacts import with_contacts
@@ -243,14 +243,11 @@ def alice_library(fig) -> Dict[str, Clip]:
     # ---- strikes with the pole -------------------------------------------------------------------
     def strike(name: str, wind_: Pose, hit: Pose, follow: Pose, frames: int = 8, ms: int = 65, start: Pose = guard, end=None,
                at=(0.28, 0.45, 0.62), *, recoil: Pose | None = None, recover_at=0.78, through_trail=0.0) -> None:
-        # The through pose is still travelling with the blow. A separate
-        # recoil lets the hands draw back before the body settles to guard;
-        # the whole recovery must not be one slow reversal of the strike.
-        keys = [(0.0, start), (at[0], wind_), (at[1], _x(hit, fx_trail=1.0, fx_spark=1.0)),
-                (at[2], _x(follow, fx_trail=through_trail, fx_spark=0.35))]
-        if recoil is not None:
-            keys.append((recover_at, recoil))
-        keys.append((1.0, end or start))
+        keys = strike_keys(
+            start, wind_, _x(hit, fx_trail=1.0, fx_spark=1.0),
+            _x(follow, fx_trail=through_trail, fx_spark=0.35),
+            phases=at, recoil=None if recoil is None else (recover_at, recoil), end=end,
+        )
         add(_seq(name, frames, ms, False, keys, cat="attack"))
 
     # Ground strikes: a surveyor's pole is a long reach weapon, not a
