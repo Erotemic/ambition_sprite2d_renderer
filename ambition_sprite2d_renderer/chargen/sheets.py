@@ -314,6 +314,18 @@ def row_demand(rows: Sequence[str], library: Mapping[str, Clip], view_keys: Sequ
     return {key: names for key, names in demand.items() if names}
 
 
+def gait_cycles(rows, document):
+    """Get travel for the walk and run rows that the sheet publishes."""
+    from ..authoring.motion_review import gait_cycle_travel
+
+    return {
+        row: travel
+        for row in rows
+        if row in ("walk", "run")
+        if (travel := gait_cycle_travel(document(row), row)) is not None
+    }
+
+
 class RiggedCharacter:
     """The rigs of one generated character, rendered as sheet rows. A row is
     a motion-library clip drawn from the view the library names for it
@@ -355,6 +367,9 @@ class RiggedCharacter:
 
     def rows(self) -> List[Tuple[str, int, int]]:
         return self.publication.rows()
+
+    def gait_cycles(self) -> Dict[str, float]:
+        return gait_cycles((row for row, _, _ in self.rows()), lambda row: self.docs[self.views[row]])
 
     def mirror_of(self) -> Dict[str, str]:
         """Each left-facing twin row's row (empty for a symmetric character)."""
@@ -657,7 +672,7 @@ def publish_sheet(spec: CharacterSpec, out_dir: Path, rigs: Optional[Dict[str, P
     )
     keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
     parts = publish_rig_flipbook(target, resolved_rows, rc.render_frame, outputs, frame_transform, out_dir,
-                                 tween_rows=tweened)
+                                 tween_rows=tweened, gait_cycle_px=rc.gait_cycles())
     return [Path(outputs[k]) for k in keys if outputs.get(k)] + list(parts.values())
 
 

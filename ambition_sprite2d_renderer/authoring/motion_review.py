@@ -359,6 +359,25 @@ def _foot_slide_metrics(
     }
 
 
+def _cycle_estimates(frames: list[MotionFrame], loop: bool) -> dict[str, list[float]]:
+    return {
+        foot: _foot_travel_estimates(frames, foot, loop)
+        for foot in ("near_foot", "far_foot")
+        if all(foot in frame.endpoints for frame in frames)
+    }
+
+
+def gait_cycle_travel(doc: RigDocument, clip_name: str) -> float | None:
+    """Return the travel per cycle in full-resolution sheet pixels."""
+    if not doc.clips[clip_name].get("loop", True):
+        return None
+    estimates = _cycle_estimates(_frame_samples(doc, clip_name), True)
+    distances = [value for foot in estimates.values() for value in foot]
+    if distances and fmean(distances) > 0.0:
+        return fmean(distances) * float(doc.frame.get("render_scale", 1))
+    return None
+
+
 def review_document(
     doc: RigDocument,
     clip_name: str,
@@ -389,10 +408,7 @@ def review_document(
             "vertical_excursion_px": round(max(p[1] for p in pelvis) - min(p[1] for p in pelvis), 3),
         }
 
-    travel_estimates: dict[str, list[float]] = {}
-    for foot in ("near_foot", "far_foot"):
-        if all(foot in frame.endpoints for frame in frames):
-            travel_estimates[foot] = _foot_travel_estimates(frames, foot, loop)
+    travel_estimates = _cycle_estimates(frames, loop)
     flattened_estimates = [value for values in travel_estimates.values() for value in values]
     resolved_travel = travel_px_per_cycle
     travel_source = "explicit" if travel_px_per_cycle is not None else "unavailable"

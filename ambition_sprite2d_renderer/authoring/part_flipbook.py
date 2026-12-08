@@ -140,6 +140,8 @@ class PartFlipbook:
     #: these tracks' geometry from here and every other track's from the draws
     #: (`Published::track_geometry`). Flipbook pixels from the feet.
     track_geometry: Dict[str, Dict[str, List[Optional[tuple]]]] = field(default_factory=dict)
+    #: Travel per cycle in full-resolution sheet pixels.
+    gait_cycle_px: Dict[str, float] = field(default_factory=dict)
     #: Tracks whose pose can tween across a raster change.
     pose_tracks: frozenset[str] = frozenset()
     #: The sheet-clock rule of each clip that declares one.
@@ -285,6 +287,9 @@ class PartFlipbook:
                 points = ["{" + ", ".join(f'"{name}": {logical(at)}' for name, at in frame.items()) + "}" for frame in frames]
                 rows.append(f'"{row}": [' + ", ".join(points) + "]")
             lines.append("    landmarks: {" + ", ".join(rows) + "},")
+        if self.gait_cycle_px:
+            entries = ", ".join(f'"{row}": {num(distance)}' for row, distance in sorted(self.gait_cycle_px.items()))
+            lines.append("    gait_cycle_px: {" + entries + "},")
         lines.append("    clips: {")
         for row, (duration, frames) in self.clips.items():
             mode = self.tweens.get(row, TWEEN_STEP)
@@ -459,6 +464,7 @@ class PartFlipbook:
                        for row, frames in table.get("landmarks", {}).items()},
             texel_scale=texel_scale,
             track_parents=track_parents,
+            gait_cycle_px=table.get("gait_cycle_px", {}),
             pose_tracks=frozenset(names),
             track_geometry={
                 row: {track: [None if g is None else (in_texels(g[0]), in_texels(g[1])) for g in frames]
@@ -1810,6 +1816,7 @@ def publish_rig_flipbook(
     part_rows: Optional[Sequence[str]] = None,
     require_parts: bool = False,
     landmarks: Optional[Callable[[PartFlipbook], Dict[str, list]]] = None,
+    gait_cycle_px: Optional[Mapping[str, float]] = None,
 ) -> Dict[str, Path]:
     """Build and write the part flipbook of a rig-document target that
     ``build_sheet`` just published, and return its files.
@@ -1828,6 +1835,7 @@ def publish_rig_flipbook(
     Use ``part_rows`` to keep the other rows on the baked sheet.
     Use ``require_parts`` when a runtime consumer needs the named tracks.
     Supply ``landmarks`` to publish points relative to the feet of the flipbook.
+    Supply ``gait_cycle_px`` for loops that follow ground travel.
     """
     from .sheet_build import rendering_canonical_only, rendering_quality_tier
 
@@ -1838,7 +1846,10 @@ def publish_rig_flipbook(
         return {}
     selected = {row for row, _, _ in rows} if part_rows is None else set(part_rows)
     tweened = resolve_tween_modes(target, selected, tween_rows)
+    distances = {row: distance for row, distance in (gait_cycle_px or {}).items() if row in selected}
     flipbook = outputs.get("flipbook")
+    if flipbook is not None:
+        flipbook.gait_cycle_px.update(distances)
     if flipbook is not None and outputs.get("spritesheet") is None:
         if part_rows is not None and selected != flipbook.clips.keys():
             raise ValueError(f"{target}: published rows differ from the recorded part rows")
@@ -1872,6 +1883,7 @@ def publish_rig_flipbook(
     published_clip = None if render_clip is None else (lambda row, count: [place(f) for f in render_clip(row, count)])
     flipbook = build_rig_flipbook(target, rows, published, part_rows, feet, size, tweened,
                                    render_clip=published_clip, track_parents=track_parents)
+    flipbook.gait_cycle_px.update(distances)
     flipbook.row_looping = {row["animation"]: row["looping"] for row in sheet["rows"]
                             if "looping" in row and row["animation"] in flipbook.clips}
     if landmarks is not None:

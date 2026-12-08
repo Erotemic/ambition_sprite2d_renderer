@@ -594,7 +594,7 @@ def _make(target: str):
         )
         keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
         parts = publish_rig_flipbook(target, sheet.rows(), sheet.render_frame, outputs, frame_transform, out_dir,
-                                     track_parents=sheet.track_parents)
+                                     track_parents=sheet.track_parents, gait_cycle_px=sheet.gait_cycles())
         return [Path(outputs[k]) for k in keys if outputs.get(k)] + list(parts.values())
 
     def render_canonical(out_dir: str | Path, **opts) -> Path:
