@@ -17,7 +17,8 @@ from ._character_vfx_common import (
 )
 
 TARGET_NAME = "math_sign_wave_vfx"
-FX = {"cue_family": "math_sign_wave", "residency": "Core", "fade": "InItsFrames"}
+# Decoded on demand, not at boot: no move or room names these rows yet.
+FX = {"cue_family": "math_sign_wave", "residency": "OwnedByCharacter", "fade": "InItsFrames"}
 SHEET_FILES = sheet_files(TARGET_NAME)
 FRAME_SIZE = (144, 144)
 BASE = (72.0, 116.0)

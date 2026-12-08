@@ -16,7 +16,8 @@ from ...authoring.sheet_build import build_sheet, write_canonical
 from ...core.draw import blending_draw, overlay_draw, resize_transparent_sprite
 
 TARGET_NAME = "automaton_explosions"
-FX = {"cue_family": "automaton_explosion", "residency": "Core", "fade": "InItsFrames"}
+# Decoded on demand, not at boot: no move or room names these rows yet.
+FX = {"cue_family": "automaton_explosion", "residency": "OwnedByCharacter", "fade": "InItsFrames"}
 ROWS = [
     ("automaton_clockwork_rupture", 12, 48),
     ("automaton_electrical_overload", 12, 48),
