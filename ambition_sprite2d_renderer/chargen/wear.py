@@ -550,8 +550,8 @@ def sleeve_parts(ctx: Ctx, slot: str, feature: str, reach: float, add: float, co
                if cloth and kw.get("rolled",False) else reach)
         for piece, seg in (("upper", "arm_u"), ("lower", "arm_l")):
             name = f"{depth}_{seg}__{slot}"
-            # The far arm in a turned view is already behind the torso.
-            # Near shoulders (both in front/back views) get a split cap.
+            # Arms behind the torso need no split cap. Foreground shoulders
+            # get a separate silhouette backing to blend into the trunk.
             split = piece == "upper" and zmap[f"{depth}_{seg}"] > zmap["torso"]
             backing = ctx.new() if split else None
             pt = _sleeve(ctx, side, piece, end, add, color, shoulder_backing=backing,

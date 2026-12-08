@@ -6,8 +6,8 @@ component (``wear``) and the head's (``headdraw``) as separate parts, each
 tagged with the feature that swaps it. Every part is drawn by projecting the
 figure's 3D primitives through the view, so all five views agree.
 
-The paint order depends on the view: in the front and back views both arms are
-over the body and long hair hangs behind it (front) or over it (back); in the
+The paint order depends on the view: in the front view both arms are over
+the body; from directly behind they emerge from behind the trunk. In the
 turned views the far arm and leg are behind the body and the near ones in
 front. The near side is always the character's RIGHT (``l < 0``).
 
@@ -48,10 +48,16 @@ UNDERWEAR = "#d8d0c2"
 
 def zmap_for(view: View, tucked: bool) -> Dict[str, float]:
     turned = abs(view.s) > 0.5
+    rear_axial = not turned and view.c < 0.0
     z: Dict[str, float] = {}
     for depth, _side, _sgn in SIDES:
         far = depth == "far"
         arm = (2.0 if turned else 40.0) if far else (60.0 if turned else 43.0)
+        if rear_axial:
+            # The rest arms bend forward, away from a rear observer. Let the
+            # trunk, hips, and worn gear occlude their overlapping portions.
+            # Above the leg layers, below the pelvis even when untucked.
+            arm = 15.0 if far else 17.0
         leg = (6.0 if turned else 10.0) if far else 13.0
         # The upper limb paints over the lower one: its round end is the
         # elbow (the knee), and the lower limb's end hides under it.

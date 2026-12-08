@@ -1,0 +1,61 @@
+"""Rear-view occlusion applies to the shared arms, clothes and held items."""
+from dataclasses import replace
+
+import pytest
+
+from ambition_sprite2d_renderer.chargen import extras
+from ambition_sprite2d_renderer.chargen.draw import zmap_for
+from ambition_sprite2d_renderer.chargen.geometry import VIEW_BY_KEY, VIEWS
+from ambition_sprite2d_renderer.chargen.rig import draw_views, view_document
+from ambition_sprite2d_renderer.chargen.spec import generate
+from ambition_sprite2d_renderer.targets.characters._townsfolk_gear import calculator
+
+
+@pytest.mark.parametrize('tucked', [False, True])
+def test_rear_axial_depth_and_oblique_conventions(tucked):
+    for view in VIEWS:
+        z = zmap_for(view, tucked)
+        for depth in ('near', 'far'):
+            lower, upper, hand = (z[f'{depth}_arm_{part}'] for part in ('l', 'u', 'hand'))
+            assert lower < upper < hand
+            if view.key == 'back':
+                assert max(z['near_leg_foot'], z['far_leg_foot']) < lower
+                assert hand < min(z['pelvis'], z['torso'])
+            elif view.key == 'front':
+                assert z['torso'] < lower
+            else:
+                assert (lower > z['torso']) == (depth == 'near')
+        assert z == zmap_for(replace(view, mirrored=True), tucked)
+
+
+def test_rear_arm_clothing_and_held_prop_share_occlusion(tmp_path):
+    spec = generate('average_female', 4, {'outfit': {
+        'top': 'shirt', 'sleeves': 'long', 'tucked': True,
+        'outer': 'coat', 'outer_length': 'knee', 'accessories': ['webbing'],
+        'wardrobe': ['top:sweater'],
+    }})
+    with extras.using(calculator):
+        fig, views = draw_views(spec, [VIEW_BY_KEY['front'], VIEW_BY_KEY['back'],
+                                      replace(VIEW_BY_KEY['back'], mirrored=True)])
+    for dv in views:
+        parts = {p.name: p for p in dv.parts}
+        trunk = [parts[n].z for n in ('torso', 'torso__top', 'torso__outer', 'torso__webbing')]
+        assert parts['near_arm_l'].z < parts['calculator'].z < parts['near_hand'].z
+        for depth in ('near', 'far'):
+            # The same ordering is applied to skin, sleeves, alternate
+            # wardrobe and hand-attached artwork, without changing pivots.
+            arm = [p for p in dv.parts if p.backing_for is None and (
+                p.bone.startswith(f'{depth}_arm_') or p.bone == f'{depth}_grip')]
+            assert arm
+            if dv.view.key == 'back':
+                assert max(p.z for p in arm) < min(trunk)
+                assert not any(p.backing_for and p.bone.startswith(f'{depth}_arm_') for p in dv.parts)
+            else:
+                assert min(p.z for p in arm) > max(trunk)
+                assert parts[f'{depth}_arm_u__top_backing'].z < parts['torso'].z
+        # The authored ordering survives the conversion to rig part bindings.
+        doc = view_document(spec, fig, dv, tmp_path/'body.svg', tmp_path)
+        bindings = {p['name']: p for p in doc['parts']}
+        for p in dv.parts:
+            assert bindings[p.name]['bone'] == p.bone
+            assert bindings[p.name]['z'] == p.z
