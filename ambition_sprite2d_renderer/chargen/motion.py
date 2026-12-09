@@ -254,6 +254,31 @@ def rising_palm(kit: Kit, name: str, start: Pose, *, airborne: bool,
                 category="aerial" if airborne else "attack")
 
 
+def split_kick(kit: Kit, name: str, start: Pose, *, reach: float = 0.92, height: float = 0.20,
+               phases: Tuple[float, float, float] = (0.16, 0.34, 0.62), frames: int = 10, ms: int = 40) -> Clip:
+    """An aerial that threatens both sides at once.
+
+    The knees tuck to the chest, then the front foot drives forward and the
+    rear heel drives back on one line at hip height (``height`` leg lengths
+    below the hip, ``reach`` leg lengths out). The arms open against the legs.
+    The legs stay out through the lingering hit, then fold back to ``start``.
+    """
+    hand, foot = kit.hand, kit.bfoot
+    tuck = kit.air(lean=11, head=(-6, 0), rh=hand("right", 0.22, 0.26, 0.20), lh=hand("left", 0.12, 0.30, 0.24),
+                   rf=foot("right", 0.30, 0.36, toe=-10), lf=foot("left", 0.06, 0.40, toe=-6), face="determined")
+    split = kit.air(lean=2, head=(-3, 0), rh=hand("right", 0.58, 0.10, 0.30, pole=(0.6, 0.2, -0.6)),
+                    lh=hand("left", -0.52, 0.14, 0.30, pole=(0.6, 0.2, -0.6)),
+                    rf=foot("right", reach, height, toe=-14), lf=foot("left", -reach * 0.94, height + 0.06, toe=24),
+                    face="angry")
+    hold = kit.air(lean=4, head=(-4, 0), rh=hand("right", 0.52, 0.16, 0.30), lh=hand("left", -0.46, 0.20, 0.30),
+                   rf=foot("right", reach * 0.86, height + 0.05, toe=-10), lf=foot("left", -reach * 0.80, height + 0.10, toe=20),
+                   face="determined")
+    fold = kit.air(lean=8, rh=hand("right", 0.30, 0.20, 0.30), lh=hand("left", 0.0, 0.24, 0.32),
+                   rf=foot("right", 0.36, 0.52), lf=foot("left", -0.20, 0.62))
+    keys = strike_keys(start, tuck, split, hold, phases=phases, recoil=(0.80, fold))
+    return Clip(name, frames, ms, False, _sampled_landmarks(frames, keys), category="aerial")
+
+
 def _sampled_landmarks(frames: int, keys: Sequence[Tuple[float, Pose]]) -> List[Tuple[float, Pose]]:
     """Keep a short pose hold through the nearest published frame.
 

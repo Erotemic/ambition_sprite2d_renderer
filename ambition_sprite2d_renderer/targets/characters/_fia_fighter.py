@@ -1,6 +1,6 @@
 """Combat poses for Fia's ordinary body."""
 
-from ...chargen.motion import Clip, Kit, build_library, rising_palm, strike_keys
+from ...chargen.motion import Clip, Kit, build_library, rising_palm, split_kick, strike_keys
 
 FIGHTER_ROWS = (
     "air_forward", "air_back", "air_up", "air_down", "dash_attack",
@@ -51,6 +51,7 @@ def fighter_library(fig):
     clips["air_up"] = rising_palm(
         kit, "air_up", hover, airborne=True, reach=0.37, phases=(0.17, 0.40, 0.60),
     )
+    clips["air_neutral"] = split_kick(kit, "air_neutral", hover, phases=(0.12, 0.24, 0.62))
     load = kit.air(lean=-7, rh=kit.hand(right, -0.08, 0.08, 0.26), lh=rear_guard,
                    rf=kit.bfoot(right, 0.48, 0.27, toe=-18), lf=kit.bfoot(left, -0.15, 0.76))
     contact = kit.air(lean=21, rh=kit.hand(right, 0.92, 0.40, 0.04, wrist=-12), lh=rear_guard,
