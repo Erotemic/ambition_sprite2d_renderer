@@ -177,6 +177,9 @@ GOBLIN_ROWS: Final[tuple[tuple[str, int, int], ...]] = LEGACY_ROWS + (
     ("item_heavy_pickup", 7, 80),
     ("item_heavy_carry", 8, 100),
     ("item_throw", 6, 60),
+    # A draw from the belt pouch: 8 x 60 ms is the game's draw gesture
+    # (0.48 s, `ambition_platformer2d_actor::body::direction::items::DRAW`).
+    ("item_draw", 8, 60),
     ("item_drop", 4, 58),
     ("item_swing", 7, 58),
     # Presentation.
@@ -328,6 +331,7 @@ FIGHTER_MOTION_COVERAGE: Final[dict[str, str]] = {
     "item_heavy_pickup": "item_heavy_pickup",
     "item_heavy_carry": "item_heavy_carry",
     "item_throw": "item_throw",
+    "item_draw": "item_draw",
     "item_drop": "item_drop",
     "item_swing": "item_swing",
 }

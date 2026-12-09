@@ -1350,6 +1350,29 @@ _move("item_throw", [
     (1.0, HOME),
 ])
 _move("item_drop", [(0.0, {**item_hold(0.0)}), (0.5, {"fu": 70.0, "fl": 80.0, "by": 6.0, "ease": "out"}), (1.0, HOME)])
+
+#: Where in `item_draw` the hand closes on the item: the game makes the item
+#: in the hand at this fraction of the row (its draw gesture's beat, 0.26 s of
+#: 0.48 s, `ambition_platformer2d_actor::body::direction::items::DRAW`). Before
+#: it the hand is empty; after it the item rides the hand out of the pouch.
+ITEM_DRAW_GRIP_AT = 0.54
+
+# A draw from the pouch at the back of the belt. The item rides the far hand,
+# which is drawn behind the body, so the draw reads as a reach behind the
+# hip and a pull forward: the near arm swings its weapon back out of the way
+# (as `item_hold` carries it), the head drops toward the pouch, the far hand
+# closes on the item at the grip, then brings it round into the carry. Not a
+# pickup: the body stays upright and nothing is taken from the floor.
+_move("item_draw", [
+    (0.0, {}),
+    (0.25, {"x": -1.0, "by": 2.0, "tilt": 4.0, "head": 12.0, "nu": 150.0, "nl": -150.0, "wa": -140.0,
+            "fu": 150.0, "fl": 130.0, "ease": "out"}),
+    (ITEM_DRAW_GRIP_AT, {"x": -2.0, "by": 3.0, "tilt": 6.0, "head": 16.0, "nu": 150.0, "nl": -150.0,
+                         "wa": -140.0, "fu": 158.0, "fl": 140.0, "squint": 0.4}),
+    (0.78, {"x": 0.0, "by": 2.0, "tilt": 0.0, "head": 2.0, "nu": 150.0, "nl": -150.0, "wa": -140.0,
+            "fu": 70.0, "fl": 35.0, "mouth": 0.4, "ease": "in"}),
+    (1.0, {**item_hold(0.0)}),
+])
 _move("item_swing", [
     (0.0, {**item_hold(0.0)}),
     (0.33, {"x": -2.0, "tilt": -8.0, "fu": -120.0, "fl": -150.0, "ease": "out"}),

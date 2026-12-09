@@ -31,6 +31,7 @@ animations:
 - item_heavy_pickup
 - item_heavy_carry
 - item_throw
+- item_draw
 - item_drop
 - throw_forward
 - smash_down
