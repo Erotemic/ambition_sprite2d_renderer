@@ -1,6 +1,6 @@
 """Combat poses for Fia's ordinary body."""
 
-from ...chargen.motion import Clip, Kit, build_library, strike_keys
+from ...chargen.motion import Clip, Kit, build_library, rising_palm, strike_keys
 
 FIGHTER_ROWS = (
     "air_forward", "air_back", "air_up", "air_down", "dash_attack",
@@ -10,7 +10,7 @@ FIGHTER_ROWS = (
     "launch_horizontal", "launch_down", "land_light", "land_hard",
     "land_recovery", "air_dodge", "spot_dodge", "roll", "roll_back",
     "prone_face_up", "prone_face_down", "getup", "getup_roll", "getup_attack",
-    "fia_lift", "fia_set_pin",
+    "fia_lift", "fia_set_pin", "fia_rising_palm",
 )
 
 
@@ -45,6 +45,12 @@ def fighter_library(fig):
     )
 
     hover = kit.air(lean=7, rh=kit.hand(right, 0.35, 0.26), lh=rear_guard)
+    clips["fia_rising_palm"] = rising_palm(
+        kit, "fia_rising_palm", guard, airborne=False, reach=0.43, phases=(0.18, 0.41, 0.57),
+    )
+    clips["air_up"] = rising_palm(
+        kit, "air_up", hover, airborne=True, reach=0.37, phases=(0.17, 0.40, 0.60),
+    )
     load = kit.air(lean=-7, rh=kit.hand(right, -0.08, 0.08, 0.26), lh=rear_guard,
                    rf=kit.bfoot(right, 0.48, 0.27, toe=-18), lf=kit.bfoot(left, -0.15, 0.76))
     contact = kit.air(lean=21, rh=kit.hand(right, 0.92, 0.40, 0.04, wrist=-12), lh=rear_guard,

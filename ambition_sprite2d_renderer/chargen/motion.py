@@ -229,6 +229,31 @@ def strike_keys(
     return keys
 
 
+def rising_palm(kit: Kit, name: str, start: Pose, *, airborne: bool,
+                reach: float, phases: Tuple[float, float, float]) -> Clip:
+    """Sweep the striking palm from chest height to above the head."""
+    hand = kit.hand
+    guard = hand("left", 0.18, -0.10, 0.25)
+    load = dict(lean=12, rh=hand("right", 0.13, 0.45, 0.21), lh=guard)
+    hit = dict(lean=-9, rh=hand("right", reach, -0.79, 0.10, wrist=-18),
+               lh=guard, face="determined")
+    follow = dict(lean=-13, rh=hand("right", 0.05, -0.87, 0.24, wrist=-8),
+                  lh=hand("left", 0.24, 0.30, 0.22))
+    if airborne:
+        wind = kit.air(rf=kit.bfoot("right", 0.33, 0.38), lf=kit.bfoot("left", -0.16, 0.62), **load)
+        contact = kit.air(rf=kit.bfoot("right", 0.11, 0.54), lf=kit.bfoot("left", -0.33, 0.78), **hit)
+        finish = kit.air(rf=kit.bfoot("right", 0.08, 0.69), lf=kit.bfoot("left", -0.28, 0.76), **follow)
+    else:
+        feet = dict(front=0.25, rear=-0.29, front_toe=5, rear_toe=-10)
+        wind = kit.braced(weight=0.34, drop=0.16, **feet, **load)
+        contact = kit.braced(weight=0.66, drop=0.05, **feet, **hit)
+        finish = kit.braced(weight=0.62, drop=0.07, **feet, **follow)
+    frames = 9
+    keys = strike_keys(start, wind, contact, finish, phases=phases)
+    return Clip(name, frames, 39, False, _sampled_landmarks(frames, keys),
+                category="aerial" if airborne else "attack")
+
+
 def _sampled_landmarks(frames: int, keys: Sequence[Tuple[float, Pose]]) -> List[Tuple[float, Pose]]:
     """Keep a short pose hold through the nearest published frame.
 
