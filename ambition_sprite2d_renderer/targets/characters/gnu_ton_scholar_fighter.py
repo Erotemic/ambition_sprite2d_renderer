@@ -52,7 +52,25 @@ def load_consolidated_doc() -> RigDocument:
             fighter.clips[row] = deepcopy(clip)
         elif fighter.clips[row] != clip:
             raise ValueError(f"Conflicting GNU-ton pose: {row}")
+    fighter.clips["action_at_a_distance"] = _recovery_cast(fighter.clips["special_up"])
     return fighter
+
+
+def _recovery_cast(clip):
+    """Hold the open book in the air, then finish the original gesture."""
+    cast = deepcopy(clip)
+    cast["frames"] = 23
+    cast["duration_ms"] = 60
+    for channel in cast["channels"].values():
+        if "keys" not in channel:
+            continue
+        keys = channel["keys"]
+        hold_at = 0.444444
+        opening = [(t / hold_at * 0.21, value) for t, value in keys if t <= hold_at]
+        finish = [(0.69 + (t - hold_at) / (1.0 - hold_at) * 0.31, value)
+                  for t, value in keys if t >= hold_at]
+        channel["keys"] = opening + finish
+    return cast
 
 
 def scholar_view_documents(doc: RigDocument) -> tuple[RigDocument, ...]:
