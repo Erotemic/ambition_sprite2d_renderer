@@ -447,11 +447,16 @@ def alice_library(fig) -> Dict[str, Clip]:
     # sheet).
     drop = k.air(lean=-4, head=(-6.0, 0.0), rh=pole(0.15, -0.9, 92.0, pole_=(0.6, 0.2, -0.6)), lh=k.hand(L, 0.0, -0.75, 0.3, pole=(0.6, 0.2, -0.6)),
                  rf=k.bfoot(R, 0.05, 0.98, toe=-20), lf=k.bfoot(L, -0.02, 0.98, toe=-20), face="determined")
-    add(_seq("elliptic_curve", 9, 53, False, [(0.0, guard), (0.14, k.crouch(0.18, lean=14, rh=pole(0.5, 0.75, -20.0), face="angry")),
-                                              (0.34, _x(k.pose(root=(0.0, 0.04, 0.0), lean=-8, head=(-22.0, 0.0),
-                                                               rh=pole(0.25, -0.95, 100.0, pole_=(0.6, 0.2, -0.6)), rf=k.foot(R, 0.04, 0.06, toe=30),
-                                                               lf=k.foot(L, -0.06, 0.1, toe=30), face="angry"), fx_trail=1.0, fx_spark=1.0)),
-                                              (0.6, drop), (1.0, replace(drop, lean=-2.0))], cat="special"))
+    cast = k.pose(lean=-9, head=(-17.0, 0.0),
+                  rh=pole(0.25, -0.83, 100.0, pole_=(0.6, 0.2, -0.6)),
+                  rf=k.foot(R, 0.04, 0.15, toe=24), lf=k.foot(L, -0.10, 0.21, toe=34))
+    unveil = replace(cast, lean=-3.0, head=(-8.0, 0.0))
+    add(_seq("elliptic_curve", 23, 60, False, [
+        (0.0, guard), (0.14, _x(cast, fx_spark=0.55)),
+        (0.42, cast), (0.67, unveil),
+        (0.75, _x(unveil, fx_trail=0.75, fx_spark=1.0)),
+        (0.86, drop), (1.0, replace(drop, lean=-2.0)),
+    ], cat="special"))
     # Hash collision keeps both feet planted while the weight crosses the
     # base: front pin, rear pin, then an uncoiling launcher. A 122 cm pole
     # needs a high grip even for a low strike; the old knee-height grip
