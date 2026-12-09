@@ -1224,12 +1224,17 @@ def hit_shape(spec: dict) -> dict:
 def authored_hit_frames(images, spec: dict, axes=None):
     """Sample the visible blade and its lingering sweep in frame coordinates."""
     axes = axes if axes is not None else [blade_axis(image) for image in images]
+    return strike_track(axes, spec)
+
+
+def strike_track(axes, spec: dict):
+    """Make the sampled volumes from a sequence of strike axes."""
     windows = hit_windows(spec.get("hitbox") or {})
     effect = spec.get("effect", "trail")
     swept = hit_shape(spec)
     style = spec.get(effect) or {}
     frames = []
-    for i in range(len(images)):
+    for i in range(len(axes)):
         first = window_start(windows, i)
         points = []
         if first is not None:
@@ -1243,6 +1248,13 @@ def authored_hit_frames(images, spec: dict, axes=None):
         frames.append({"poly": [(float(x), float(y)) for x, y in _hull(points)]
                        if len(points) >= 3 else []})
     return frames
+
+
+def strike_track_hitbox(axes, spec: dict):
+    """Publish the samples and their union in the sheet hitbox format."""
+    frames = strike_track(axes, spec)
+    polygon = _hull([point for frame in frames for point in frame["poly"]])
+    return {"frames": frames, "poly": polygon}
 
 
 def authored_hit_volume(images, spec: dict, axes=None):

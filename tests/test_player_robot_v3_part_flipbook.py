@@ -46,6 +46,17 @@ from ambition_sprite2d_renderer.targets.characters import player_robot_v3 as rob
 PARITY_BOUND = 0.01
 BLOB_BOUND = 6
 
+
+def test_directional_aerials_publish_distinct_contact_poses():
+    art = robot.sword_hitboxes(robot.load_doc())
+    front = art["air_forward"]["frames"]
+    back = art["air_back"]["frames"]
+    assert front[3]["poly"] == back[3]["poly"] == []
+    assert front[4]["poly"] != front[5]["poly"]
+    assert back[4]["poly"] != back[5]["poly"]
+    assert max(x for x, _ in front[4]["poly"]) > robot.BODY_BOX_CENTER_X
+    assert max(x for x, _ in back[4]["poly"]) < robot.BODY_BOX_CENTER_X
+
 #: One row per mechanism: rigid parts (idle), a tweened loop and its mirror
 #: (walk), a frame fade (death), a body in its portal pieces (blink_out), blurred
 #: effect pieces (hover), a faded part and its mirror (smash_forward), a

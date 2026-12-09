@@ -27,7 +27,8 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
-from ...authoring import rigdoc
+from ...authoring import rigdoc, swing_effects
+from ...authoring.rig import rotate_point
 from ...authoring.rigdoc import RigDocument
 from ...authoring.sheet_build import build_sheet, rendering_canonical_only, write_canonical
 from ...authoring.portrait import (
@@ -1051,6 +1052,27 @@ def _translated_legacy_hitboxes() -> Dict[str, dict]:
     return hitboxes
 
 
+def sword_hitboxes(doc: RigDocument) -> Dict[str, dict]:
+    """Sample the sword at its contact poses from the hand that draws it."""
+    blade = next(part for part in doc.parts if part["name"] == "blade")
+    hitboxes = {}
+    for row, frames, _ in ROBOT_ROWS:
+        if row not in ("air_forward", "air_back"):
+            continue
+        axes = []
+        for i in range(frames):
+            world, _ = doc.solve(row, doc.frame_time(row, i, frames))
+            hand = world[blade["bone"]]
+            dx, dy = rotate_point((39.0, 0.0), hand.angle - blade["rest_angle"])
+            axes.append((hand.origin, (hand.origin[0] + dx, hand.origin[1] + dy)))
+        hitboxes[row] = swing_effects.strike_track_hitbox(axes, {
+            "effect": "poke",
+            "poke": {"extend": 1.35, "width": 36.0, "inner": 0.0},
+            "hitbox": {"active": [4, 5, 6], "inflate": 10.0},
+        })
+    return hitboxes
+
+
 # --- Authored gameplay collision box -----------------------------------------
 #
 # The sheet builder's default body box is the idle frame's ALPHA bbox, and for
@@ -1160,7 +1182,7 @@ def _render_with_products(out_dir: str | Path, **opts):
     del opts
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    hitboxes: Dict[str, dict] = _translated_legacy_hitboxes()
+    hitboxes = {**_translated_legacy_hitboxes(), **sword_hitboxes(load_doc())}
     meta = remembered_frame_meta()
     outputs = build_sheet(
         parts=True,
