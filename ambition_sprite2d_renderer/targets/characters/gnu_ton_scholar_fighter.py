@@ -57,17 +57,17 @@ def load_consolidated_doc() -> RigDocument:
 
 
 def _recovery_cast(clip):
-    """Hold the open book in the air, then finish the original gesture."""
+    """Open the book, then extend into the fall."""
     cast = deepcopy(clip)
-    cast["frames"] = 23
-    cast["duration_ms"] = 60
+    cast["frames"] = 18
+    cast["duration_ms"] = 49
     for channel in cast["channels"].values():
         if "keys" not in channel:
             continue
         keys = channel["keys"]
         hold_at = 0.444444
-        opening = [(t / hold_at * 0.21, value) for t, value in keys if t <= hold_at]
-        finish = [(0.69 + (t - hold_at) / (1.0 - hold_at) * 0.31, value)
+        opening = [(t / hold_at * 0.26, value) for t, value in keys if t <= hold_at]
+        finish = [(0.42 + (t - hold_at) / (1.0 - hold_at) * 0.58, value)
                   for t, value in keys if t >= hold_at]
         channel["keys"] = opening + finish
     return cast

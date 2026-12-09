@@ -442,20 +442,17 @@ def alice_library(fig) -> Dict[str, Clip]:
                               lf=k.foot(L, -0.28, 0.08, 0.055, toe=-12)), fx_key=0.45)),
         (0.78, staff_stance(0.40, 0.40, 12, lean=6, weight=0.48, drop=0.075,
                            rf=k.foot(R, 0.24, 0.04, 0.055, toe=8))), (1.0, fight_guard)], cat="special"))
-    # Elliptic curve: a rising cut, then she drops feet first into the
-    # portal the game opens under her (the game draws the portal, never her
-    # sheet).
+    # Alice raises the staff and extends her feet toward the opening.
     drop = k.air(lean=-4, head=(-6.0, 0.0), rh=pole(0.15, -0.9, 92.0, pole_=(0.6, 0.2, -0.6)), lh=k.hand(L, 0.0, -0.75, 0.3, pole=(0.6, 0.2, -0.6)),
                  rf=k.bfoot(R, 0.05, 0.98, toe=-20), lf=k.bfoot(L, -0.02, 0.98, toe=-20), face="determined")
     cast = k.pose(lean=-9, head=(-17.0, 0.0),
                   rh=pole(0.25, -0.83, 100.0, pole_=(0.6, 0.2, -0.6)),
                   rf=k.foot(R, 0.04, 0.15, toe=24), lf=k.foot(L, -0.10, 0.21, toe=34))
     unveil = replace(cast, lean=-3.0, head=(-8.0, 0.0))
-    add(_seq("elliptic_curve", 23, 60, False, [
-        (0.0, guard), (0.14, _x(cast, fx_spark=0.55)),
-        (0.42, cast), (0.67, unveil),
-        (0.75, _x(unveil, fx_trail=0.75, fx_spark=1.0)),
-        (0.86, drop), (1.0, replace(drop, lean=-2.0)),
+    add(_seq("elliptic_curve", 18, 49, False, [
+        (0.0, guard), (0.13, _x(cast, fx_spark=0.55)),
+        (0.32, unveil), (0.49, _x(drop, fx_trail=0.75, fx_spark=1.0)),
+        (0.66, drop), (1.0, replace(drop, lean=-2.0)),
     ], cat="special"))
     # Hash collision keeps both feet planted while the weight crosses the
     # base: front pin, rear pin, then an uncoiling launcher. A 122 cm pole

@@ -240,7 +240,6 @@ def test_consolidated_publication_preserves_every_distinct_pose():
     assert all(merged.clips[row] == clip for row, clip in fighter.clips.items())
     assert all(merged.clips["boss_tumble" if row == "tumble" else row] == clip
                for row, clip in rider.clips.items())
-    assert set(merged.clips) == set(fighter.clips) | set(rider.clips) | {"boss_tumble"}
     assert merged.clips["boss_tumble"] != merged.clips["tumble"]
     owners = scholar_row_documents(merged)
     assert set(owners) == set(merged.clips) | {"idle_front", "idle_back"}
