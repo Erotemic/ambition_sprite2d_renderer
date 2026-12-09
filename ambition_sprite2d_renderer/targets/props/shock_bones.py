@@ -74,6 +74,9 @@ def _table(name, data):
 def render(out_dir, **_opts):
     """Paint the atlas and publish its skull cells and species by sheet."""
     palette = bones.FLASH
+    missing = sorted(set(SPECIES) - _shock_skulls.SKULLS.keys())
+    if missing:
+        raise KeyError(f"chargen species without a shock skull: {missing}; draw them in _shock_skulls.SKULLS")
     painters = [
         lambda c: _shock_skulls.paint(c, "human", CENTER, palette),
         lambda c: bones.trunk(c, (32, 52), (32, 12), palette),

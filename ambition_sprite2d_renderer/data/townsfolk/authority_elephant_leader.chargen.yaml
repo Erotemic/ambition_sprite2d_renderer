@@ -10,14 +10,14 @@ body:
   height_cm: 200
   head: 0.168
   shoulders: 1.25
-  chest: 1.30
-  waist: 1.30
-  hips: 1.20
-  belly: 0.57
-  limbs: 1.28
+  chest: 1.35
+  waist: 1.60
+  hips: 1.40
+  belly: 1.00
+  limbs: 1.40
   age: 0.78
-  neck: 0.94
-  legs: 0.97
+  neck: 0.90
+  legs: 0.90
 face:
   eye_size: 1.06
   brow_weight: 1.10

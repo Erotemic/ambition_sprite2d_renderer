@@ -2136,6 +2136,8 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
             assert len(groups) <= 1, f"{target} {row}:{index} fades its draws by {sorted(groups)}"
             opacities.append(groups.pop() if groups else 1.0)
             draws: List[PartDraw] = []
+            # Draws composited at the supersample, before the frame is reduced.
+            supersampled = set()
             for op in ops:
                 if isinstance(op, PaintedPart):
                     observed_parents.setdefault(op.name, set()).add(op.parent)
@@ -2167,6 +2169,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
                     else:
                         placements.add(PLACEMENT_CONTINUOUS)
                         pivot, at = op.pivot, op.world
+                        supersampled.add(len(draws))
                     draws.append(
                         PartDraw(
                             intern("part", sprite, pivot),
@@ -2201,6 +2204,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
                             track=f"overlay:{op.name}",
                         )
                     )
+            draws = _without_hidden_repeats(draws, supersampled, supplied_parents)
             tracks = [d.track for d in draws]
             assert len(set(tracks)) == len(tracks), f"{target} {row}:{index} names a track twice: {tracks}"
             frames.append(draws)
@@ -2609,6 +2613,37 @@ class _PaintOnDemand(Mapping):
 
     def __len__(self):
         return len(self.references)
+
+
+def _without_hidden_repeats(draws: List[PartDraw], supersampled: Collection[int],
+                            parents: Mapping[str, str]) -> List[PartDraw]:
+    """``draws`` without each ``supersampled`` draw that a later, opaque one of
+    the same raster at the same transform paints over.
+
+    The paint composites at its supersample and shows only the repeat; the
+    replay composites reduced rasters and drew a resampled edge twice (85
+    over 85 is 142). Head-on, the car's rear wheels sit exactly behind its
+    front ones: a column of 11 at the tire's edge failed the replay
+    (``math_show_car`` ``turnaround``:6, 2026-12-09). Such a repeat is kept
+    while a draw that stays is mounted on its track (``validate_hierarchy``).
+    A snapped draw is composited at frame pixels in the paint too: its repeat
+    is painted twice there, and replayed twice.
+    """
+    def placed(d):
+        return (d.part, d.at, d.rotation, d.scale, d.tint)
+
+    hidden = {index for index, d in enumerate(draws) if index in supersampled
+              and any(later in supersampled and draws[later].opacity >= 1.0 and placed(draws[later]) == placed(d)
+                      for later in range(index + 1, len(draws)))}
+    while hidden:
+        kept = {d.track for index, d in enumerate(draws) if index not in hidden}
+        needed = {d.parent if d.parent is not None else parents.get(d.track)
+                  for index, d in enumerate(draws) if index not in hidden}
+        restored = {index for index in hidden if draws[index].track in needed - kept}
+        if not restored:
+            break
+        hidden -= restored
+    return [d for index, d in enumerate(draws) if index not in hidden]
 
 
 def replay_sample(count: int) -> List[int]:
