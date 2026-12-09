@@ -64,6 +64,49 @@ def paint(canvas, species, center, palette=bones.FLASH):
         line([(-12, -12), (-6, -15), (1, -14)], p.light, 1.4)
         return
 
+    if species == "cephalopod":
+        # No skull: the flash shows the cartilage capsule around the eyes and
+        # the two-part beak below it.
+        import math
+        capsule = [(-6 + 11 * math.cos(a / 16 * math.tau), -4 + 9 * math.sin(a / 16 * math.tau)) for a in range(16)]
+        poly(capsule, p.bone, p.ink, 1.3)
+        poly([(-17, -3), (-13, 3), (-5, 5), (-9, 0), (-13, -6)], p.shade)
+        disk(-3, -5, 3.6, p.cavity)
+        poly([(4, -3), (12, -6), (19, -2), (20, 4), (15, 1), (7, 3)], p.bone, p.ink, 1.0)
+        poly([(5, 4), (14, 3), (18, 8), (13, 12), (6, 10)], p.shade, p.ink, 1.0)
+        line([(-13, -9), (-7, -12), (0, -11)], p.light, 1.4)
+        return
+
+    if species == "elephant":
+        # A tall domed cranium, the nasal opening high on the face, the tusk
+        # sockets below it, and tusks curving forward.
+        poly([(-14, -4), (-15, -14), (-10, -21), (-1, -23), (8, -20), (13, -13),
+              (14, -5), (12, 2), (6, 6), (-4, 8), (-12, 5)], p.bone, p.ink, 1.3)
+        poly([(-14, -4), (-12, 5), (-4, 8), (-6, 0), (-10, -6)], p.shade)
+        poly([(5, -15), (11, -13), (11, -7), (6, -6)], p.cavity)
+        disk(0, -5, 3.0, p.cavity)
+        poly([(-10, 6), (-8, 13), (0, 15), (7, 12), (6, 7), (-4, 9)], p.shade, p.ink, 1.1)
+        poly([(6, -3), (13, -4), (15, 4), (9, 7)], p.bone, p.ink, 1.1)
+        tusk = [(11, 3), (15, 9), (19, 12), (24, 13)]
+        line(tusk, p.ink, 4.6)
+        line(tusk, p.bone, 3.0)
+        line(tusk[1:], p.light, 1.0)
+        line([(-9, -18), (-2, -21), (5, -19)], p.light, 1.4)
+        return
+
+    if species == "tortoise":
+        # A low toothless skull: deep temporal notch, a big orbit, and a
+        # hooked horny beak over the lower jaw.
+        poly([(-18, -2), (-16, -8), (-9, -12), (1, -13), (9, -11), (15, -7),
+              (18, -2), (19, 3), (15, 6), (5, 6), (-6, 5), (-14, 4)], p.bone, p.ink, 1.3)
+        poly([(-18, -2), (-14, 4), (-6, 5), (-9, 0), (-13, -4)], p.shade)
+        disk(8, -4, 4.2, p.cavity)
+        disk(16, -4, 1.3, p.cavity)
+        poly([(-8, 5), (-4, 10), (8, 11), (17, 8), (16, 5), (5, 7)], p.shade, p.ink, 1.1)
+        poly([(15, 0), (20, 1), (21, 6), (18, 10), (16, 5)], p.bone, p.ink, 1.0)
+        line([(-10, -9), (-2, -11), (5, -10)], p.light, 1.4)
+        return
+
     if species in BEAKS:
         poly([(-18, -7), (-14, -14), (-7, -17), (3, -16), (9, -11),
               (12, -5), (11, 1), (6, 8), (-2, 12), (-13, 9), (-17, 3)],
