@@ -23,11 +23,13 @@ PAL = np.array([
     [[150,104,48],[222,176,84],[244,208,113]], # gold
     [[113,71,37],[150,104,48],[206,149,65]],   # brass shadow
     [[117,124,141],[170,176,190],[205,216,218]], # metal
-    [[22,28,54],[35,44,83],[52,65,111]],       # navy coat
-    [[15,21,43],[27,35,69],[43,53,91]],        # collar
+    [[20,26,51],[31,43,80],[55,71,119]],       # navy coat
+    [[15,20,40],[25,32,60],[40,51,86]],        # collar
     [[172,152,144],[233,216,197],[255,244,226]], # ivory
     [[36,27,47],[59,40,57],[86,52,66]],        # waistcoat
     [[23,19,36],[37,30,49],[59,47,65]],        # glove / boot
+    [[100,25,41],[153,38,50],[193,54,62]],     # sculptural locks
+    [[48,34,57],[76,53,76],[105,70,90]],      # coat lining
 ], dtype=np.uint8)
 
 
@@ -66,52 +68,87 @@ def insignia(meshes, center, right, down, scale):
         meshes.append((Mesh(vertices, geo.triangulate_contour(contour)), 3))
 
 def hair():
-    """Coarse beveled crown with a tall, asymmetric sweeping forelock.
-    Geometry, rather than a separately painted silhouette for each view.
-    """
+    """Asymmetric sweep: rounded rear crown and a localized raised forelock."""
     m = sculpt.angular_hair()
     v = m.vertices.copy()
     n = 16
     for j in range(6):
         for k in range(n):
-            i = j * n + k
-            x, y, z = v[i]
-            theta = 2 * np.pi * k / n
-
+            i = j*n+k
+            theta = 2*np.pi*k/n
             def lobe(a, w):
-                return math.exp(-(math.atan2(math.sin(theta - a), math.cos(theta - a)) / w) ** 2)
-            peak = lobe(0.36, 0.66)
-            side = lobe(-1.03, 0.75)
-            rear = lobe(np.pi, 1.25)
+                return math.exp(-(math.atan2(math.sin(theta-a), math.cos(theta-a))/w)**2)
+            peak, sweep, rear = lobe(.38,.47), lobe(-.46,.82), lobe(np.pi,1.13)
             if j == 0:
-                v[i, 1] += 0.002 - 0.033 * rear - 0.115 * peak - 0.035 * side - 0.022 * (1 - peak)
-                v[i, 2] += 0.055 * peak
-                v[i, 0] *= 1.09
-                v[i, 2] *= 1.09
+                v[i,0] *= .93+.15*sweep
+                v[i,1] += .012-.125*peak-.060*sweep-.050*rear
+                v[i,2] = .98*v[i,2]+.047*peak+.020*sweep
             elif j == 1:
-                v[i, 1] -= 0.024 + 0.075 * peak + 0.025 * side + 0.025 * rear
-                v[i, 2] += 0.045 * peak
-                v[i, 0] *= 1.035
-                v[i, 2] *= 1.035
+                v[i,1] -= .018+.115*peak+.045*sweep+.048*rear
+                v[i,2] += .044*peak+.027*sweep
+                v[i,0] *= 1.015+.035*sweep
             elif j == 2:
-                v[i, 1] -= 0.042 * peak
-                v[i, 2] += 0.03 * peak
+                v[i,1] -= .060*peak+.024*sweep
+                v[i,2] += .024*peak+.020*sweep
             elif j == 3:
-                v[i, 1] -= 0.03 * peak
-                v[i, 2] += 0.024 * peak
+                v[i,1] -= .028*peak
+                v[i,2] += .018*sweep
     return subdivide(Mesh(v, m.faces))
 
+
 def hair_tail():
-    rows = [(-0.035, 0.48, -0.278, 0.105, 0.09), (-0.055, 0.59, -0.345, 0.13, 0.115), (-0.075, 0.7, -0.405, 0.14, 0.105), (-0.095, 0.8, -0.445, 0.134, 0.095), (-0.1, 0.91, -0.47, 0.117, 0.085), (-0.065, 1.025, -0.47, 0.09, 0.073), (-0.03, 1.12, -0.46, 0.044, 0.036), (-0.01, 1.17, -0.44, 0.012, 0.014)]
-    return geo.tube(rows, n=12)
+    # S-shaped mass with a swept, tapered end rather than a straight leaf.
+    rows = [(-.035,.48,-.278,.105,.090),(-.052,.59,-.345,.130,.115),
+            (-.087,.69,-.400,.132,.105),(-.128,.81,-.444,.119,.099),
+            (-.125,.91,-.477,.108,.083),(-.077,1.015,-.499,.098,.073),
+            (-.030,1.105,-.494,.074,.051),(.016,1.16,-.456,.041,.035),
+            (.027,1.18,-.410,.010,.011)]
+    return geo.tube(rows, n=16)
+
+
+def swept_forelock():
+    """A broad sculpted lock flowing from temple up to the crown.
+
+    Rings are oriented across the path, not horizontally. The width tapers
+    toward each root so the lock merges with the crown instead of forming a
+    stack of separate hair bulbs.
+    """
+    points = [(-.281,.304,.185),(-.245,.267,.251),(-.174,.212,.338),
+              (-.071,.154,.380),(.039,.090,.405),(.131,.042,.390),
+              (.181,.067,.303),(.187,.110,.247)]
+    radii = [(.025,.027),(.059,.042),(.081,.045),(.095,.047),
+             (.080,.046),(.053,.039),(.034,.031),(.012,.012)]
+    parts = []
+    limb(points, radii, 11, parts, n=12)
+    return subdivide(parts[0][0])
+
+
+def temple_lock(sign):
+    """Swept curl rooted in the cap, ending beside the ear."""
+    if sign < 0:
+        points = [(-.246,.225,.176),(-.295,.285,.201),(-.307,.359,.175),
+                  (-.283,.421,.139),(-.251,.445,.155)]
+        radii = [(.070,.048),(.063,.057),(.048,.046),(.028,.031),(.009,.011)]
+    else:
+        points = [(.235,.247,.171),(.292,.306,.178),(.298,.365,.151),
+                  (.280,.402,.128),(.258,.419,.142)]
+        radii = [(.043,.036),(.045,.043),(.031,.034),(.021,.024),(.008,.009)]
+    meshes = []
+    limb(points, radii, 11, meshes, n=12)
+    return subdivide(meshes[0][0])
+
+
+GLASSES_RIM = ((.055,.431),(.083,.401),(.224,.401),(.260,.420),
+               (.242,.501),(.079,.505),(.055,.431))
+
 
 def head_scene(glasses=True):
     meshes = []
     head = sculpt.make_head()
     v = head.vertices.copy()
-    v[:, 2] = np.where((v[:, 1] > 0.46) & (v[:, 1] < 0.7) & (v[:, 2] > 0.31), 0.31 + (v[:, 2] - 0.31) * 0.78, v[:, 2])
+    v[:, 2] = np.where((v[:, 1] > 0.46) & (v[:, 1] < 0.7) & (v[:, 2] > 0.31), 0.31 + (v[:, 2] - 0.31) * 0.80, v[:, 2])
     head = Mesh(v, head.faces)
-    for m, mat in [(head, 0), (hair(), 1), (hair_tail(), 1)]:
+    for m, mat in [(head, 0), (hair(), 1), (hair_tail(), 1), (swept_forelock(), 11), (temple_lock(-1), 11), (temple_lock(1), 11)]:
         v = m.vertices.copy()
         v[:, 1] = sculpt.yfinal(v[:, 1])
         meshes.append((Mesh(v, m.faces), mat))
@@ -125,17 +162,18 @@ def head_scene(glasses=True):
         project = Surface(head)
         rims = []
         for s in (-1, 1):
-            coords = [(0.06, 0.439), (0.09, 0.432), (0.226, 0.436), (0.253, 0.451), (0.232, 0.498), (0.081, 0.491), (0.06, 0.439)]
+            coords = [(0.055,.431),(.083,.409),(.224,.410),(.259,.426),
+                      (.241,.499),(.079,.505),(.055,.431)]
             pts = []
             for x, y in coords:
                 p = project.point(s * x, y)
                 p[2] += 0.037
                 pts.append(p)
-            trim(pts, 2, meshes, 0.0095)
+            trim(pts, 2, meshes, 0.0100)
             outer = pts[3]
-            trim([outer, (s * 0.296, 0.447, 0.136), (s * 0.334, 0.454, 0.025)], 2, meshes, 0.0105)
+            trim([outer, (s * 0.302, 0.433, 0.136), (s * 0.334, 0.454, 0.025)], 2, meshes, 0.0105)
             rims.append(pts)
-        trim([rims[0][0], (0, 0.435, 0.3), rims[1][0]], 2, meshes, 0.0105)
+        trim([rims[0][0], (0, 0.422, 0.3), rims[1][0]], 2, meshes, 0.0105)
     return meshes
 
 def shoulder_boards(meshes):
@@ -173,6 +211,8 @@ def shoulder_boards(meshes):
             trim(edge, 3, meshes, .009)
         x,y,z = point(sign*.265,0.)
         meshes.append((geo.ellipsoid((x,y-.008,z),(.021,.014,.021)),3))
+        for x in (.322,.354):
+            trim([point(sign*x,-.042),point(sign*x,.042)],3,meshes,.006)
 
 
 def coat_scene(*, sleeves=True):
@@ -190,16 +230,31 @@ def coat_scene(*, sleeves=True):
         trim(collar[:4], 3, m, 0.016)
         lapel = [(s * 0.26, 1.19, 0.164), (s * 0.187, 1.25, 0.218), (s * 0.266, 1.35, 0.198), (s * 0.107, 1.57, 0.235), (s * 0.092, 1.38, 0.242)]
         panel(lapel, 7, m)
-        trim(lapel[1:4], 3, m, 0.014)
+        trim(lapel[1:4], 3, m, .013)
+        # Small lighter inner facing and fine seam separate the lapel from
+        # the jacket; the major gold edge remains the primary visual line.
+        facing = [(s*.188,1.265,.226),(s*.245,1.35,.207),
+                  (s*.111,1.545,.239),(s*.112,1.397,.244)]
+        panel(facing,6,m)
+        trim([lapel[0],lapel[1]],7,m,.008)
     panel([(-0.095, 1.35, 0.237), (0.095, 1.35, 0.237), (0.1, 1.61, 0.205), (0.079, 2.06, 0.203), (-0.079, 2.06, 0.203), (-0.1, 1.61, 0.205)], 9, m)
-    folds = [(-0.075, 1.11, 0.198), (-0.025, 1.105, 0.235), (0, 1.16, 0.255), (0.031, 1.105, 0.234), (0.075, 1.11, 0.198), (0.118, 1.4, 0.275), (0.038, 1.385, 0.289), (0, 1.46, 0.28), (-0.06, 1.395, 0.29), (-0.126, 1.435, 0.265)]
-    for ids in [(0, 1, 2, 8, 9), (1, 2, 7, 8), (2, 3, 6, 7), (3, 4, 5, 6)]:
-        panel([folds[i] for i in ids], 8, m)
-    m.append((geo.ellipsoid((0, 1.248, 0.277), (0.091, 0.091, 0.024)), 3))
-    m.append((geo.ellipsoid((0, 1.248, 0.3), (0.073, 0.073, 0.014)), 7))
-    insignia(m, (0, 1.248, 0.318), (1, 0, 0), (0, 1, 0), 0.06)
+    # A broad folded jabot, with a central knot and asymmetric descending
+    # silk leaves. All points are in garment space and depth-tested.
+    folds = [(-.081,1.105,.207),(-.028,1.100,.237),(0,1.164,.260),
+             (.036,1.102,.237),(.079,1.116,.210),(.126,1.371,.281),
+             (.060,1.407,.298),(.010,1.494,.285),(-.061,1.421,.300),
+             (-.132,1.408,.265)]
+    for ids in [(0,1,2,8,9),(1,2,7,8),(2,3,6,7),(3,4,5,6)]:
+        panel([folds[i] for i in ids],8,m)
+    panel([(-.025,1.120,.245),(.028,1.122,.248),(.044,1.181,.266),
+           (0,1.211,.274),(-.042,1.181,.263)],8,m)
+    trim([folds[1],folds[2],folds[7]],8,m,.007)
+    m.append((geo.ellipsoid((0, 1.248, 0.294), (0.094, 0.094, 0.023)), 3))
+    m.append((geo.ellipsoid((0, 1.248, 0.316), (0.074, 0.074, 0.014)), 7))
+    insignia(m, (0, 1.248, 0.334), (1, 0, 0), (0, 1, 0), 0.06)
     for y, z in [(1.51, 0.228), (1.67, 0.204), (1.83, 0.204), (1.99, 0.204)]:
-        m.append((geo.ellipsoid((0, y, z), (0.021, 0.023, 0.012)), 3))
+        m.append((geo.ellipsoid((0,y,z+.009),(.025,.025,.012)),4))
+        m.append((geo.ellipsoid((0,y,z+.020),(.018,.018,.009)),3))
     return m
 
 def limb(points, radii, mat, meshes, n=14):
@@ -236,14 +291,28 @@ def cuff(meshes, forearm, wrist):
 
 def uniform_full():
     m = coat_scene(sleeves=False)
-    rows = [(1.62, 0.282, 0.184, 0.025, 0.12), (1.91, 0.324, 0.212, 0.005, 0.23), (2.32, 0.356, 0.225, -0.035, 0.43), (2.72, 0.405, 0.254, -0.079, 0.59), (3.07, 0.437, 0.273, -0.113, 0.69)]
+    rows = [(1.62,.280,.184,.025,.12),(1.91,.324,.211,.005,.24),
+            (2.32,.365,.227,-.035,.43),(2.72,.410,.254,-.079,.60),
+            (3.08,.456,.274,-.113,.76)]
     nr = 25
     vs = []
     for y, rx, rz, z, gap in rows:
         for t in np.linspace(gap, math.tau - gap, nr):
-            vs.append((rx * math.sin(t), y, z + rz * math.cos(t)))
+            # The lower coat edge sweeps down behind her rather than a level slab.
+            hem = .085 * max(0.,(y-2.32)/.76) * (1.-math.cos(t))/2.
+            vs.append((rx*math.sin(t),y+hem,z+rz*math.cos(t)))
     faces = [(j * nr + k, j * nr + k + 1, (j + 1) * nr + k + 1, (j + 1) * nr + k) for j in range(len(rows) - 1) for k in range(nr - 1)]
-    m.append((Mesh(np.array(vs), tuple(faces)), 6))
+    m.append((Mesh(np.array(vs),tuple(faces)),6))
+    # Inner facing with a real thickness near the opening. It is a narrow
+    # strip, not an independent coat, and follows the same authored points.
+    for k, inward in ((0,1),(nr-1,-1)):
+        edge = np.array([vs[j*nr+k] for j in range(len(rows))])
+        inside = np.array([vs[j*nr+k+inward] for j in range(len(rows))])
+        inner = edge + .48*(inside-edge)
+        # Put the lining just inside the garment; side with legs occludes it.
+        edge[:,2] -= .006; inner[:,2] -= .012
+        pts = np.concatenate([edge,inner]); n=len(edge)
+        m.append((Mesh(pts,tuple((j,j+1,j+1+n,j+n) for j in range(n-1))),12))
     for k in (0, nr - 1):
         trim([vs[j * nr + k] for j in range(len(rows))], 3, m, 0.012)
     trim(vs[-nr:], 3, m, 0.016)
@@ -263,16 +332,28 @@ def uniform_full():
     for sign in (-1,1):
         x,y=sign*.133,1.687
         m.append((geo.ellipsoid((x,y,back_at(y,x)-.008),(.020,.020,.014)),3))
-    seam = [(0,1.75,back_at(1.75,0.))]+[(0,y,z-rz-.006) for y,rx,rz,z,gap in rows[1:]]
+    seam = [(0,1.75,back_at(1.75,0.))]+[(0,y+.085*max(0.,(y-2.32)/.76),z-rz-.006) for y,rx,rz,z,gap in rows[1:]]
     trim(seam,7,m,.009)
     for s in (-1, 1):
         dx = s * 0.144
         m.append((ring([(dx, 1.82, 0.011, 0.144, 0.155), (dx, 2.1, 0.016, 0.139, 0.141), (dx + s * 0.025, 2.57, 0.035, 0.107, 0.11), (dx + s * 0.032, 3.04, 0.028, 0.092, 0.089), (dx + s * 0.042, 3.38, 0.019, 0.078, 0.079)]), 10))
         m.append((ring([(dx + s * 0.035, 2.98, 0.025, 0.102, 0.103), (dx + s * 0.041, 3.16, 0.022, 0.1, 0.1), (dx + s * 0.05, 3.52, 0.018, 0.081, 0.083), (dx + s * 0.047, 3.8, 0.023, 0.075, 0.081)]), 10))
-        m.append((ring([(dx + s * 0.047, 3.73, 0.061, 0.087, 0.129), (dx + s * 0.047, 3.81, 0.09, 0.098, 0.166), (dx + s * 0.047, 3.93, 0.093, 0.102, 0.173), (dx + s * 0.047, 3.99, 0.093, 0.105, 0.174)], n=12), 10))
-        m.append((ring([(dx + s * 0.035, 2.99, 0.025, 0.105, 0.107), (dx + s * 0.035, 3.035, 0.025, 0.105, 0.107)]), 7))
-        m.append((ring([(dx+s*.047,3.955,.093,.105,.174),
-                        (dx+s*.047,3.99,.093,.108,.178)],n=12),2))
+        # Leather boot foot: a sloped instep and narrow heel, with the
+        # sole split into a forefoot and heel. No rectangular toe slab.
+        bx = dx+s*.047
+        m.append((ring([(bx,3.69,.036,.079,.091),
+                        (bx,3.77,.062,.085,.133),
+                        (bx,3.85,.112,.094,.173),
+                        (bx,3.935,.121,.091,.184),
+                        (bx,3.955,.126,.088,.180)],n=16),10))
+        m.append((ring([(bx,3.937,.162,.093,.148),
+                        (bx,3.974,.167,.094,.146)],n=16),2))
+        m.append((ring([(bx,3.865,-.033,.068,.069),
+                        (bx,3.985,-.040,.071,.068)],n=12),2))
+        m.append((ring([(dx+s*.035,2.99,.025,.105,.107),
+                        (dx+s*.035,3.035,.025,.105,.107)]),7))
+        # Small brass closure on the outside of the shaft.
+        m.append((geo.ellipsoid((dx+s*.122,3.10,.041),(.012,.025,.026)),4))
     limb([(-0.35, 1.17, -0.02), (-0.426, 1.29, 0.005), (-0.49, 1.54, 0.054), (-0.44, 1.67, 0.142), (-0.279, 1.7, 0.23)], [(0.102, 0.12), (0.104, 0.116), (0.085, 0.097), (0.077, 0.085), (0.068, 0.074)], 6, m)
     cuff(m, (-0.44, 1.67, 0.142), (-0.279, 1.7, 0.23))
     limb([(-0.279, 1.7, 0.23), (-0.232, 1.71, 0.25), (-0.185, 1.68, 0.254)], [(0.067, 0.072), (0.055, 0.06), (0.049, 0.055)], 10, m)
@@ -283,7 +364,9 @@ def uniform_full():
     q = np.array([(0.09, 1.28, 0.331), (0.35, 1.32, 0.368), (0.3, 1.66, 0.43), (0.04, 1.62, 0.392)])
     vv = np.concatenate([q, q + np.array([0, 0, 0.035])])
     m.append((Mesh(vv, ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0))), 7))
-    trim([tuple(vv[i]) for i in (4, 5, 6, 7, 4)], 3, m, 0.006)
+    trim([tuple(vv[i]) for i in (4,5,6,7,4)],3,m,.006)
+    spine_a,spine_b = vv[4],vv[7]
+    trim([spine_a+.07*(vv[5]-vv[4]),spine_b+.07*(vv[6]-vv[7])],5,m,.006)
     cen = vv[4:].mean(axis=0)
     u = vv[5] - vv[4]
     u /= np.linalg.norm(u)
@@ -340,10 +423,13 @@ def eyes(mood='sly', size=1100):
         top = [(0.066, 0.451 + sh), (0.106, 0.425 + sh - lift), (0.149, 0.419 + sh - lift), (0.193, 0.43 + sh - lift), (0.237, 0.45 + sh)]
         bot = [(0.217, 0.474 + sh + lift * 0.55), (0.177, 0.488 + sh + lift), (0.134, 0.488 + sh + lift), (0.096, 0.475 + sh), (0.066, 0.451 + sh)]
         if mood == 'sly':
-            top = [(0.066, 0.452 + sh), (0.11, 0.439 + sh), (0.153, 0.429 + sh), (0.193, 0.434 + sh), (0.237, 0.449 + sh)]
+            top = [(.066,.451+sh),(.110,.437+sh),(.154,.426+sh),
+                   (.204,.429+sh),(.239,.444+sh)]
+            bot = [(.216,.474+sh),(.177,.488+sh),(.130,.483+sh),
+                   (.093,.466+sh),(.066,.451+sh)]
         if mood == 'delight':
-            top = [(0.066, 0.452 + sh), (0.111, 0.435 + sh), (0.154, 0.431 + sh), (0.197, 0.437 + sh), (0.237, 0.451 + sh)]
-            bot = [(0.212, 0.471 + sh), (0.166, 0.48 + sh), (0.12, 0.477 + sh), (0.066, 0.452 + sh)]
+            top = [(.066,.450+sh),(.112,.434+sh),(.155,.429+sh),(.199,.433+sh),(.237,.446+sh)]
+            bot = [(.213,.459+sh),(.166,.468+sh),(.120,.467+sh),(.066,.450+sh)]
 
         def mirror(pts):
             return [(s * x, y) for x, y in pts]
@@ -360,29 +446,30 @@ def eyes(mood='sly', size=1100):
         oval(s * 0.134, 0.436 + sh, 0.009, 0.01, (255, 250, 240, 255))
         layer.putalpha(ap)
         im.alpha_composite(layer)
-        marks.append((mirror(top), LASH, 0.021))
-        marks.append((mirror([top[-2], top[-1], (0.247, 0.438 + sh)]), LASH, 0.017))
+        marks.append((mirror(top), LASH, 0.024))
+        marks.append((mirror([top[-2], top[-1], (0.250, 0.433 + sh)]), LASH, 0.019))
         marks.append((mirror(bot[:-1]), (159, 111, 99), 0.006))
         if mood == 'surprise':
             b = [(0.072, 0.37), (0.128, 0.323), (0.19, 0.322), (0.239, 0.355)]
         elif mood == 'delight':
             b = [(0.072, 0.39), (0.132, 0.345), (0.185, 0.337), (0.236, 0.36)]
         else:
-            b = [(0.064, 0.394), (0.13, 0.348), (0.189, 0.34), (0.239, 0.359)]
+            b = [(.065,.383),(.124,.351),(.178,.346),(.238,.365)]
         if s < 0 and mood == 'sly':
-            b = [(x, y - 0.007) for x, y in b]
-        marks.append((mirror(b), BROW, 0.028))
+            b = [(x, y-.010-.008*(x-.065)/.173) for x,y in b]
+        marks.append((mirror(b), BROW, 0.030))
     if mood == 'delight':
         d = ImageDraw.Draw(im)
-        shape = [(-0.101, 0.706), (-0.04, 0.727), (0.025, 0.724), (0.1, 0.695), (0.069, 0.754), (0.007, 0.773), (-0.055, 0.749)]
+        shape = [(-.109,.695),(-.051,.718),(.018,.718),(.112,.681),(.091,.751),(.028,.788),(-.036,.774),(-.082,.746)]
         d.polygon([p(*a) for a in shape], fill=(92, 29, 44, 255))
-        d.polygon([p(*a) for a in [(-0.075, 0.715), (-0.026, 0.735), (0.033, 0.733), (0.075, 0.709), (0.059, 0.731), (0.006, 0.745), (-0.05, 0.736)]], fill=(250, 239, 220, 255))
-        marks.append((shape + [shape[0]], LIP, 0.013))
+        d.polygon([p(*a) for a in [(-.081,.711),(-.031,.730),(.032,.725),(.091,.697),(.075,.724),(.014,.748),(-.043,.741)]], fill=(250, 239, 220, 255))
+        marks.append((shape + [shape[0]], LIP, .015))
     elif mood == 'surprise':
         d = ImageDraw.Draw(im)
         d.ellipse([p(-0.033, 0.701), p(0.039, 0.77)], fill=(107, 40, 47, 255))
     else:
-        marks.append(([(-0.086, 0.71), (-0.035, 0.722), (0.018, 0.729), (0.082, 0.706)], LIP, 0.019))
+        marks.append(([(-.087,.710),(-.040,.723),(.012,.727),(.060,.714),(.091,.704)], LIP, .022))
+        marks.append(([(-.027,.745),(.010,.745),(.035,.738)], (190,125,115), .008))
     return (np.asarray(im), marks)
 
 def render(meshes, yaw, *, size=550, bust=False, full=False, mood='sly', ss=2, stable_ink=True):
@@ -425,13 +512,15 @@ def render(meshes, yaw, *, size=550, bust=False, full=False, mood='sly', ss=2, s
     colors[skin] = skincol
     H = mat == 1
     colors[H] = [165, 41, 52]
-    colors[H & ((dot < -0.2) | (y > 0.37) & (z < 0.02))] = [108, 25, 43]
-    colors[H & (y < 0.26) & (dot > 0.52)] = [191, 52, 59]
-    for pts, width in [([(-0.235, 0.337), (-0.12, 0.2), (0.08, 0.105), (0.25, 0.065)], 0.012), ([(-0.16, 0.31), (0.015, 0.228), (0.18, 0.177), (0.3, 0.122)], 0.011)]:
+    colors[H & ((dot < -.20) | ((y > .34+.21*np.abs(x)) & (z < -.035)))] = [112,27,44]
+    colors[H & (y < .225+.14*x) & (dot > .38)] = [195,55,60]
+    for pts, width in [([(-.26,.35),(-.19,.25),(-.06,.165),(.10,.120),(.23,.075)],.011),
+                       ([(-.18,.327),(-.075,.262),(.055,.211),(.20,.165)],.007)]:
         band = H & (np.abs(x) > 0.13) & (y < 0.46) & (geo.line_dist(z, y, pts) < width)
-        colors[band] = [102, 27, 42]
+        colors[band] = [119, 29, 44]
     tail = H & (y > 0.57) & (z < -0.25)
-    colors[tail & (x + 0.18 * y < 0.06) & (dot < 0.33)] = [122, 27, 44]
+    colors[tail & (x + .18*y < .06) & (dot < .33)] = [122,27,44]
+    colors[tail & (dot > .40) & (geo.line_dist(z,y,[(-.37,.63),(-.435,.77),(-.478,.90),(-.48,1.02),(-.44,1.13)]) < .028)] = [191,47,57]
     tex, marks = eyes(mood)
     T = len(tex)
     yy = np.where(y > 0.48, 0.48 + (y - 0.48) / sculpt.SQUASH, y)
@@ -459,11 +548,11 @@ def render(meshes, yaw, *, size=550, bust=False, full=False, mood='sly', ss=2, s
             iy0 = int(np.clip(round(apy), 0, S - 1))
             if skinmask[iy0, ix0] and anchor @ cam >= depth[iy0, ix0] - 0.035:
                 flip = 1 if yaw >= 0 else -1
-                q = [(-0.021, -0.013), (-0.007, 0.004), (0.023, 0.005)] if abs(yaw) > 15 else [(-0.02, -0.008), (-0.006, 0.005), (0.018, 0.005)]
+                q = [(-.014,-.008),(-.003,.004),(.016,.004)]
                 pts = [(apx + flip * a * sc, apy + b * sc) for a, b in q]
                 layer = Image.new('RGBA', body.size)
                 dr = ImageDraw.Draw(layer)
-                dr.line(pts, fill=(*NOSE, 255), width=max(1, round(0.017 * sc)), joint='curve')
+                dr.line(pts, fill=(*NOSE, 255), width=max(1, round(0.021 * sc)), joint='curve')
                 aa = np.asarray(layer.getchannel('A')).copy()
                 aa[~skinmask] = 0
                 layer.putalpha(Image.fromarray(aa))

@@ -97,3 +97,39 @@ def test_glasses_surface_points_resolve():
     points = surface.path([(.06,.439),(.09,.432),(.226,.436),(.253,.451)])
     assert np.isfinite(points).all()
     assert np.all(points[:,2] > 0)
+
+
+@pytest.mark.parametrize('make', [mallory.hair, mallory.hair_tail,
+                                 mallory.swept_forelock,
+                                 lambda: mallory.temple_lock(-1),
+                                 lambda: mallory.temple_lock(1)])
+def test_polished_hair_closed_meshes(make):
+    mesh = make()
+    edges = Counter(tuple(sorted((a, b))) for face in mesh.faces
+                    for a, b in zip(face, face[1:] + face[:1]))
+    assert set(edges.values()) == {2}
+    assert np.isfinite(mesh.vertices).all()
+    assert np.all(np.linalg.norm(np.cross(
+        mesh.vertices[g.triangles(mesh)[:, 1]] - mesh.vertices[g.triangles(mesh)[:, 0]],
+        mesh.vertices[g.triangles(mesh)[:, 2]] - mesh.vertices[g.triangles(mesh)[:, 0]],
+    ), axis=1) > 1e-12)
+
+
+def test_polished_lens_rims_attached_to_head():
+    surface = mallory.Surface(mallory.head_scene(glasses=False)[0][0])
+    for side in (-1, 1):
+        pts = surface.path([(side*x, y) for x, y in mallory.GLASSES_RIM])
+        assert np.isfinite(pts).all()
+        assert np.all(pts[:, 2] > 0)
+
+
+@pytest.mark.parametrize('yaw', [0, 45, 90, 135, 180, -45])
+def test_polished_full_scene_fits_frame(yaw):
+    meshes = mallory.head_scene() + mallory.uniform_full()
+    assert all(np.isfinite(mesh.vertices).all() and 0 <= mat < len(mallory.PAL)
+               for mesh, mat in meshes)
+    image = mallory.render(meshes, yaw, size=128, ss=1, full=True)
+    box = image.getchannel('A').getbbox()
+    assert box is not None
+    assert 0 < box[0] < box[2] < image.width
+    assert 0 < box[1] < box[3] < image.height

@@ -47,3 +47,22 @@ these images into a flattened runtime flipbook. The next integration should
 attach the new head to the existing articulated humanoid authoring contract,
 then move the clothing and poses into that same contract. The experimental
 rasterizer is for authoring, not the Rust runtime.
+
+## Second art polish pass
+
+The swept forelock and temple curls are closed, subdivided volumes with
+separate material shading. The main crown remains a continuous cap fitted
+to the skull; all hair is composited before the joined outline. The curved
+tail, higher lens rims, bolder lashes and revised smile retain the same
+head coordinate system and depth-tested, output-space facial ink.
+
+The uniform now has layered lapel facings, a folded jabot, seated brass
+buttons, a gently sloping coat hem, inner coat facings, shoulder rank bars,
+and shaped boots with heel and forefoot soles. The medallion and dossier
+still consume the existing shared GA contours without modifying them.
+
+The regression tests additionally exercise the five closed hair volumes,
+the actual authored glasses paths, and frame coverage in six full-body
+views. This is not a proof of absence of mesh intersections or a visual
+quality metric. The posed hands and long coat still need character acting,
+more elegant tailoring and production rigging before publication.
