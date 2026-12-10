@@ -10,7 +10,7 @@ Drawn in each room's coordinates (`_district_props`) on the numbers of
 - `math_hotel_lobby_room`: the lobby (1280 x 576, floor y 512): the front
   desk (its top y 464) with the bell and the register, the key rack behind
   it whose rows of hooks run off to a point and never end, a chandelier, the
-  lift with its dial, the ballroom door, the cold arch of the haunted
+  lift's plaque (its doors are `math_hotel_lift_doors`), the ballroom door, the cold arch of the haunted
   spectral wing, and the passage to floor 0's rooms.
 - `math_hotel_corridor_room`: a floor's corridor (1600 x 448, floor y 384):
   patterned paper, a runner, a brass number plate over each of the six doors
@@ -18,7 +18,16 @@ Drawn in each room's coordinates (`_district_props`) on the numbers of
   lobby on floor 0 and is the lift's landing on every other floor; its east
   end is a wall.
 
-Animations: ``idle``, 1 frame each. No drop shadows.
+- `math_hotel_lift_doors`: the lift's doors (120 x 200, the floor at the
+  bottom; the doorway 88 x 156 at x 16): a brass surround, two brass leaves
+  with reeding and a sunburst, a black indicator window over them (the game
+  writes the floor in it). Row ``open``: 8 frames, the leaves closed (0) to
+  open (7), the cabin's warm light behind; the game shows the frame the
+  lift's state asks for.
+- `math_hotel_lift_cabin`: the cabin (640 x 448, floor y 384): mahogany
+  panels, a brass handrail, a mirror, a ceiling lamp, the panel's plate.
+
+Animations: ``idle``, 1 frame each (and the doors' ``open``). No drop shadows.
 """
 
 from __future__ import annotations
@@ -208,17 +217,10 @@ def lobby_room(c, k):
     c.put(c.mask(lambda p: p.poly([(rx - 22, DESK_TOP - 2), (rx + 22, DESK_TOP - 2), (rx + 18, DESK_TOP - 8), (rx - 18, DESK_TOP - 8)])), PAPER)
     c.put(c.mask(lambda p: [p.rect(rx - 16, DESK_TOP - 7 + i * 1.4, rx + (8 if i % 2 else 14), DESK_TOP - 6.6 + i * 1.4) for i in range(4)]), (90, 80, 70))
     c.put(c.mask(lambda p: p.line([(rx + 10, DESK_TOP - 4), (rx + 26, DESK_TOP - 16)], 1.0)), (40, 40, 60))
-    # The lift: a brass gate and its dial, whose last mark is an infinity.
-    lx0, lx1 = 930, 1030
-    c.put(c.mask(box(lx0 - 8, g - 170, lx1 + 8, g)), BRASS)
-    c.put(c.mask(box(lx0, g - 160, lx1, g)), (40, 30, 26))
-    dcx, dcy = (lx0 + lx1) / 2, g - 196
-    c.put(c.mask(lambda p: p.ellipse(dcx, dcy, 26, 26) ), BRASS)
-    c.put(c.mask(lambda p: p.ellipse(dcx, dcy, 22, 22)), CREAM)
-    c.put(c.mask(lambda p: [p.ellipse(dcx + 18 * math.cos(a), dcy + 18 * math.sin(a), 1.2) for a in np.linspace(math.pi, 2 * math.pi, 7)[:-1]]), (60, 50, 40))
-    infinity(c, dcx + 18, dcy, 3.2, (60, 50, 40), 0.9)
-    c.put(c.mask(lambda p: p.line([(dcx, dcy), (dcx + 16, dcy - 2)], 1.4)), CLARET)
-    lobby_plaque(c, dcx, dcy - 56, 70, "LIFT")
+    # The lift: its doors are a prop of their own (`math_hotel_lift_doors`,
+    # x 920..1040), which the game opens and shuts; the wall over them has
+    # the lift's plaque.
+    lobby_plaque(c, 980, g - 232, 70, "LIFT")
     rooms_passage(c, g, x1)
     # A chandelier, palms, an armchair and a rug.
     cx, cy = 300, LOBBY_CEILING + 70
@@ -296,6 +298,155 @@ def lift_shaft(c, k):
     c.put(c.mask(lambda p: [p.line([(x, SHAFT_LANDING - 110), (x + 18, SHAFT_LANDING)], 1.2) for x in np.arange(120, 260, 12)] + [p.line([(x + 18, SHAFT_LANDING - 110), (x, SHAFT_LANDING)], 1.2) for x in np.arange(120, 260, 12)]), BRASS, 0.9)
 
 
+# The lift's doors: a prop of its own (`lift_doors_target`), its frames the
+# leaves from closed to open.
+LIFT_DOORS_W, LIFT_DOORS_H = 120, 200
+LIFT_OPENING = (16, 44, 104, 200)
+LIFT_DOOR_FRAMES = 8
+BRASS_DARK = (122, 88, 40)
+BRASS_LIGHT = (246, 214, 140)
+MAHOGANY = (92, 40, 30)
+MAHOGANY_DARK = (58, 24, 20)
+
+
+def lift_doors(c, openness: float):
+    """The doors, `openness` 0 (shut) to 1 (open)."""
+    ox0, oy0, ox1, oy1 = LIFT_OPENING
+    # The surround: a brass frame with a step at the top.
+    c.put(c.mask(box(4, 32, LIFT_DOORS_W - 4, oy1)), BRASS_DARK)
+    c.put(c.mask(box(7, 35, LIFT_DOORS_W - 7, oy1)), BRASS)
+    c.put(c.mask(box(7, 35, LIFT_DOORS_W - 7, 37)), BRASS_LIGHT)
+    for x in (9.0, LIFT_DOORS_W - 11.0):
+        c.put(c.mask(box(x, 40, x + 2, oy1)), BRASS_LIGHT, 0.6)
+    # The indicator over the doors: a black glass window in a brass plate.
+    c.put(c.mask(lambda p: p.arch(26, 2, LIFT_DOORS_W - 26, 34)), BRASS_DARK)
+    c.put(c.mask(lambda p: p.arch(29, 5, LIFT_DOORS_W - 29, 34)), BRASS)
+    c.put(c.mask(box(34, 12, LIFT_DOORS_W - 34, 30)), (14, 10, 8))
+    c.put(c.mask(box(34, 12, LIFT_DOORS_W - 34, 14)), (60, 50, 40), 0.6)
+    # The cabin behind: its warm wood and light, seen through the doorway.
+    inside = c.mask(box(ox0, oy0, ox1, oy1))
+    c.put(inside, MAHOGANY_DARK)
+    c.put(c.mask(box(ox0, oy0 + 40, ox1, oy1 - 4)), MAHOGANY)
+    c.put(c.mask(box(ox0, oy0 + 92, ox1, oy0 + 95)), BRASS)
+    c.light(c.mask(lambda p: p.ellipse((ox0 + ox1) / 2, oy0 + 10, 40, 30), blur=12), (255, 220, 160), 0.8)
+    c.put(c.mask(box(ox0, oy1 - 4, ox1, oy1)), (150, 110, 70))
+    # The leaves: each slides into the surround on its own side.
+    half = (ox1 - ox0) / 2
+    shift = half * openness
+    for side in (-1, 1):
+        if side < 0:
+            lx0, lx1 = ox0, ox0 + half - shift
+        else:
+            lx0, lx1 = ox0 + half + shift, ox1
+        if lx1 - lx0 < 0.5:
+            continue
+        leaf = c.mask(box(lx0, oy0, lx1, oy1))
+        c.put(leaf, BRASS)
+        # Reeding: fine vertical grooves.
+        reeds = ((np.floor((c.x - lx0) / 3.0) % 2) == 0).astype(np.float32)
+        c.tone(leaf * reeds, -0.06)
+        c.tone(leaf * (c.noise("lift_leaf", 3, 20, 2) - 0.5), 0.08)
+        # A sunburst on each leaf at the height of a hand, cut by the leaf.
+        cx, cy = (ox0 + half) + side * (half * 0.45) + side * shift, oy0 + 70
+        rays = c.mask(lambda p, cx=cx, cy=cy: [p.line([(cx, cy), (cx + 16 * np.cos(a), cy + 16 * np.sin(a))], 1.0) for a in np.linspace(0, np.pi * 2, 13)[:-1]])
+        c.put(rays * leaf, BRASS_LIGHT, 0.8)
+        c.put(c.mask(lambda p, cx=cx, cy=cy: p.ellipse(cx, cy, 4, 4)) * leaf, BRASS_DARK)
+        # The meeting edge, and the leaf's frame.
+        edge = lx1 if side < 0 else lx0
+        c.put(c.mask(box(edge - 0.8, oy0, edge + 0.8, oy1)) * leaf, BRASS_DARK)
+        c.put(c.mask(box(lx0, oy0, lx1, oy0 + 2)) * leaf, BRASS_LIGHT, 0.7)
+    # The sill.
+    c.put(c.mask(box(4, oy1 - 3, LIFT_DOORS_W - 4, oy1)), BRASS_DARK)
+
+
+def lift_doors_target() -> dict:
+    """The doors' registry entry: rows ``idle`` (shut) and ``open``."""
+    from ...authoring.sheet_build import build_sheet
+    from ._district_props import _actor
+    from ._town_kit import Canvas
+
+    name, px = "math_hotel_lift_doors", 2.0
+    size = (int(LIFT_DOORS_W * px), int(LIFT_DOORS_H * px))
+
+    def picture(openness: float):
+        c = Canvas(name, LIFT_DOORS_W, LIFT_DOORS_H, origin=(0.0, 0.0), ppu=px)
+        lift_doors(c, openness)
+        return c.image()
+
+    def render(out_dir, **opts):
+        del opts
+        from pathlib import Path as _Path
+        out_dir = _Path(out_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        frames = [picture(k / (LIFT_DOOR_FRAMES - 1)) for k in range(LIFT_DOOR_FRAMES)]
+
+        def render_frame(anim, frame_idx, nframes):
+            del nframes
+            return frames[0] if anim == "idle" else frames[frame_idx]
+
+        def frame_meta(anim, frame_idx, nframes):
+            del anim, frame_idx, nframes
+            return {"anchors": {"foot": {"x": size[0] / 2, "y": float(size[1])}}, "forward": {"x": 0.0, "y": -1.0}, "angle_deg": 0.0}
+
+        outputs = build_sheet(
+            target=name,
+            rows=[("idle", 1, 400), ("open", LIFT_DOOR_FRAMES, 100)],
+            render_fn=render_frame,
+            out_dir=out_dir,
+            frame_size=size,
+            frame_meta_fn=frame_meta,
+            auto_crop=False,
+            actor_metadata=_actor(name, Piece((0, 0, LIFT_DOORS_W, LIFT_DOORS_H), lambda c, k: None)),
+        )
+        return [outputs[key] for key in ("canonical", "canonical_transparent", "spritesheet", "yaml", "ron", "actor", "preview")]
+
+    actor = _actor(name, Piece((0, 0, LIFT_DOORS_W, LIFT_DOORS_H), lambda c, k: None))
+    return {name: {"render": render, "actor_metadata": actor}}
+
+
+# The cabin (640 x 448).
+CABIN_W, CABIN_H, CABIN_FLOOR, CABIN_CEILING = 640, 448, 384, 32
+
+
+def lift_cabin(c, k):
+    """The cabin: mahogany panels to a brass rail, a mirror, a lamp, the
+    panel's brass plate beside the doors."""
+    x0, x1, g = 16, CABIN_W - 16, CABIN_FLOOR
+    k.ground = g
+    wall = c.mask(box(x0, CABIN_CEILING, x1, g))
+    c.put(wall, MAHOGANY)
+    c.tone(wall * (c.noise("cabin_grain", 30, 4, 3) - 0.5), 0.12)
+    # Panels: raised squares above the rail, tall below it.
+    for px0 in range(40, x1 - 40, 96):
+        for (py0, py1) in ((CABIN_CEILING + 40, g - 170), (g - 150, g - 20)):
+            c.put(c.mask(box(px0, py0, px0 + 80, py1)), MAHOGANY_DARK)
+            c.put(c.mask(box(px0 + 3, py0 + 3, px0 + 77, py1 - 3)), MAHOGANY)
+            c.put(c.mask(box(px0 + 3, py0 + 3, px0 + 77, py0 + 5)), (130, 64, 46), 0.7)
+    # The rail.
+    c.put(c.mask(box(x0, g - 164, x1, g - 156)), BRASS)
+    c.put(c.mask(box(x0, g - 164, x1, g - 162)), BRASS_LIGHT)
+    # A mirror at the back, between the panels.
+    c.put(c.mask(box(380, CABIN_CEILING + 46, 520, g - 176)), BRASS)
+    mirror = c.mask(box(384, CABIN_CEILING + 50, 516, g - 180))
+    c.put(mirror, (150, 160, 170))
+    c.put(c.mask(lambda p: p.poly([(400, CABIN_CEILING + 50), (430, CABIN_CEILING + 50), (390, g - 180), (384, g - 180)])) * mirror, (220, 230, 236), 0.6)
+    # The ceiling: a brass band and a lamp.
+    c.put(c.mask(box(x0, CABIN_CEILING, x1, CABIN_CEILING + 16)), BRASS_DARK)
+    c.put(c.mask(box(x0, CABIN_CEILING + 14, x1, CABIN_CEILING + 16)), BRASS_LIGHT)
+    c.put(c.mask(lambda p: p.ellipse(CABIN_W / 2, CABIN_CEILING + 22, 70, 8)), (255, 236, 190))
+    c.light(c.mask(lambda p: p.ellipse(CABIN_W / 2, CABIN_CEILING + 60, 240, 130), blur=50), (255, 220, 160), 0.35)
+    # The floor: a brass threshold and a carpet.
+    c.put(c.mask(box(x0, g - 4, x1, g)), CLARET)
+    # The panel's plate (the switch is the button on it).
+    c.put(c.mask(box(CABIN_W / 2 - 34, g - 120, CABIN_W / 2 + 34, g - 10)), BRASS_DARK)
+    c.put(c.mask(box(CABIN_W / 2 - 31, g - 117, CABIN_W / 2 + 31, g - 13)), BRASS)
+    for row in range(5):
+        for col in range(3):
+            bx, by = CABIN_W / 2 - 16 + col * 16, g - 106 + row * 14
+            c.put(c.mask(lambda p, bx=bx, by=by: p.ellipse(bx, by, 4, 4)), (236, 226, 200))
+            c.put(c.mask(lambda p, bx=bx, by=by: p.ellipse(bx, by, 2.2, 2.2)), BRASS_DARK, 0.5)
+
+
 PIECES: Dict[str, Piece] = {
     "math_hotel_planter": Piece((0, 0, 24, 50), hotel_planter),
     "math_hotel_palm": Piece((0, 0, 148, 108), hotel_palm),
@@ -305,8 +456,9 @@ PIECES: Dict[str, Piece] = {
     "math_hotel_lobby_room": Piece((16, LOBBY_CEILING, LOBBY_W - 16, LOBBY_FLOOR), lobby_room),
     "math_hotel_corridor_room": Piece((0, CORR_CEILING, CORR_W, CORR_FLOOR), corridor_room),
     "math_hotel_lift_shaft": Piece((16, 0, SHAFT_W - 16, SHAFT_H), lift_shaft),
+    "math_hotel_lift_cabin": Piece((16, CABIN_CEILING, CABIN_W - 16, CABIN_FLOOR), lift_cabin),
 }
 
-TARGETS = targets(PIECES, PAL)
+TARGETS = {**targets(PIECES, PAL), **lift_doors_target()}
 
 __all__ = ["PIECES", "TARGETS"]
